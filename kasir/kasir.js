@@ -104,8 +104,8 @@ function vSheet(){const it=cat().items.find(i=>String(i.id)===String(J.sheet));i
   ${vOpsi(it)}<div class="varian">${(it.variants||[]).map(v=>`<button type="button" data-var="${esc(v.id)}">${esc(v.name)} · ${rp(v.price+opsiHarga(J.opsi))}${habis(v.id)?` <span class="lencana merah">stok habis?</span>`:""}</button>`).join("")||`<p class="muted">Belum ada ukuran.</p>`}</div>
   <button type="button" class="btn ghost" id="sheet-x">Batal</button></div></div>`}
 function vKeranjang(){if(!J.cart.length)return `<p class="muted">Keranjang kosong. Pilih menu di atas.</p>`;
-  return J.cart.map((l,i)=>`<div class="baris"><div><b>${esc(l.item)}</b> ${esc(l.variant)}${l.opsiLabel?`<div class="small">${esc(l.opsiLabel)}</div>`:""}<div class="small muted">${rp(l.price)} × ${l.qty} = ${rp(l.price*l.qty)}</div></div>
-  <div class="qty"><button type="button" data-min="${i}" aria-label="Kurangi satu"${l.qty<=1?" disabled":""}>−</button><span aria-label="Jumlah">${l.qty}</span><button type="button" data-plus="${i}" aria-label="Tambah satu">+</button><button type="button" data-del="${i}" aria-label="Hapus baris">✕</button></div></div>`).join("")}
+  return J.cart.map((l,i)=>`<div class="baris"><div><b>${esc(l.item)}</b> ${esc(l.variant)}${l.opsiLabel?`<div class="small">${esc(l.opsiLabel)}</div>`:""}${l.note?`<div class="small catatan">“${esc(l.note)}”</div>`:""}<div class="small muted">${rp(l.price)} × ${l.qty} = ${rp(l.price*l.qty)}</div></div>
+  <div class="qty"><button type="button" data-min="${i}" aria-label="Kurangi satu"${l.qty<=1?" disabled":""}>−</button><span aria-label="Jumlah">${l.qty}</span><button type="button" data-plus="${i}" aria-label="Tambah satu">+</button><button type="button" data-note="${i}" aria-label="Catatan item">✎</button><button type="button" data-del="${i}" aria-label="Hapus baris">✕</button></div></div>`).join("")}
 function vMenu(){const items=cat().items,kats=[...new Set(items.map(i=>i.category||"Lainnya"))];
   const total=J.cart.reduce((a,l)=>a+l.qty*l.price,0);
   return `<section class="card"><h2>Menu</h2>${items.length?kats.map(k=>`<h3>${esc(k)}</h3><div class="menu">${items.filter(i=>(i.category||"Lainnya")===k)
@@ -177,7 +177,7 @@ function vJual(){
   return kepala+(J.tahap==="bayar"?vBayar():J.tahap==="selesai"?vSelesai():vMenu())}
 
 function tambah(v,it,opsi){const ids=[...(opsi||[])].map(Number).sort((a,b)=>a-b),kunci=ids.join(",");
-  const l=J.cart.find(x=>String(x.vid)===String(v.id)&&(x.opsi||[]).join(",")===kunci);
+  const l=J.cart.find(x=>String(x.vid)===String(v.id)&&(x.opsi||[]).join(",")===kunci&&!x.note);
   if(l)l.qty=Math.min(l.qty+1,999);
   else J.cart.push({vid:v.id,item:it.name,variant:v.name,price:v.price+opsiHarga(ids),qty:1,opsi:ids,opsiLabel:opsiLabel(ids)})}
 // Harga/menu berubah di server: muat ulang katalog, hitung ulang harga keranjang, buang baris yang sudah tidak ada.
@@ -191,11 +191,11 @@ async function muatUlangMenu(){S.catalog=await rpc("pos_catalog");tulisJson("kas
 
 function bangunPayload(){const h=hitung(),m=metodeAktif();
   return {id:J.notaId,device:S.device,client_at:new Date().toISOString(),offline:false,
-    lines:J.cart.map(l=>({variant_id:l.vid,qty:l.qty,options:l.opsi&&l.opsi.length?l.opsi:undefined})),discount_id:J.disc?Number(J.disc):null,
+    lines:J.cart.map(l=>({variant_id:l.vid,qty:l.qty,options:l.opsi&&l.opsi.length?l.opsi:undefined,note:l.note||undefined})),discount_id:J.disc?Number(J.disc):null,
     voucher_code:voucherDipakai()||null,method_id:m.id,total:h.total,cash_received:h.tunai?h.uang:null,cash_part:h.campur||0,
     photo_path:`${S.user.id}/${J.notaId}.jpg`,customer_phone:null,code:J.kode,test:ujiAktif()}}
 // Baris untuk teks nota ke WA toko: seperti nota di server (voucher = 1 porsi baris pertama gratis).
-function barisNota(){const l=J.cart.map(x=>({qty:x.qty,item:x.item,variant:x.variant+(x.opsiLabel?" ("+x.opsiLabel+")":""),price:x.price}));
+function barisNota(){const l=J.cart.map(x=>({qty:x.qty,item:x.item,variant:x.variant+(x.opsiLabel?" ("+x.opsiLabel+")":"")+(x.note?" “"+x.note+"”":""),price:x.price}));
   if(voucherDipakai()&&l.length){const f=l[0];if(f.qty>1){l[0]={...f,qty:f.qty-1};l.push({...f,qty:1,variant:f.variant+" (voucher)",price:0})}else l[0]={...f,variant:f.variant+" (voucher)",price:0}}
   return l}
 // Lunas: nota (dengan kode klaim dan foto) selalu masuk antrean dulu, lalu dicoba dikirim.
@@ -234,6 +234,9 @@ function bindJual(){
   if(J.tahap==="bayar"){bindBayar();return}
   document.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>{J.sheet=b.dataset.item;J.opsi=[];render()});
   document.querySelectorAll("[data-opsi]").forEach(b=>b.onclick=()=>{pilihOpsi(b.dataset.opsi);render()});
+  // Catatan per item (mis. nama di cup): maks 40 huruf
+  document.querySelectorAll("[data-note]").forEach(b=>b.onclick=()=>{const l=J.cart[Number(b.dataset.note)];if(!l)return;
+    const t=prompt("Catatan untuk item ini (mis. nama di cup):",l.note||"");if(t===null)return;l.note=t.replace(/\s+/g," ").trim().slice(0,40);render()});
   document.querySelectorAll("[data-var]").forEach(b=>b.onclick=()=>{const it=cat().items.find(i=>String(i.id)===String(J.sheet));
     const v=it&&(it.variants||[]).find(x=>String(x.id)===b.dataset.var);if(v)tambah(v,it,opsiMenu(it).length?J.opsi:[]);J.sheet=null;J.opsi=[];render()});
   const sx=$("sheet-x");if(sx)sx.onclick=()=>{J.sheet=null;render()};
@@ -462,7 +465,7 @@ function vNota(){
   return `<section class="card"><div class="head"><h2>Nota shift ini</h2><button type="button" class="btn sm ghost" id="muat-nota"${N.memuat?" disabled":""}>Muat ulang</button></div>
   ${N.galat?`<p class="err small" role="alert">${esc(N.galat)}</p>`:""}${vBaris()}</section>`}
 function vDetailServer(){const n=(N.server||[]).find(x=>x.id===N.sel.id);if(!n)return "";
-  const lines=(n.lines||[]).map(l=>`<div class="rg"><span>${esc(l.qty)}× ${esc(l.item)} ${esc(l.variant)}${l.options?" ("+esc(l.options)+")":""}${l.free?" (gratis)":""}</span><span>${rp(l.price*l.qty)}</span></div>`).join("");
+  const lines=(n.lines||[]).map(l=>`<div class="rg"><span>${esc(l.qty)}× ${esc(l.item)} ${esc(l.variant)}${l.options?" ("+esc(l.options)+")":""}${l.note?" “"+esc(l.note)+"”":""}${l.free?" (gratis)":""}</span><span>${rp(l.price*l.qty)}</span></div>`).join("");
   const status=n.status==="uji"?"UJI (latihan)":n.status==="batal"?"Batal":n.has_void_request?"Menunggu persetujuan":"Lunas";
   return `<section class="card"><div class="head"><h2>Nota ${esc(n.no)}</h2><button type="button" class="btn sm ghost" id="balik-nota">← Daftar</button></div>
   <p class="small muted">${esc(waktuHP(n.client_at))} · ${esc(n.method)}${n.offline?" · dibuat offline":""}</p>

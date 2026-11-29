@@ -316,6 +316,8 @@ create table if not exists public.pos_options(
 );
 alter table public.pos_nota_lines add column if not exists options text not null default '';
 alter table public.pos_nota_lines add column if not exists option_ids bigint[] not null default '{}';
+-- Catatan per item (mis. nama di cup), maks 40 huruf, tidak mengubah harga.
+alter table public.pos_nota_lines add column if not exists note text not null default '';
 -- Menu minuman (nama berisi "tarik") memakai pilihan: hanya saat kolom pertama kali dibuat,
 -- jadi pilihan pemilik tidak tertimpa saat SQL dijalankan ulang.
 do $$ begin
@@ -1265,7 +1267,8 @@ begin
   if jsonb_typeof(p->'lines') is distinct from 'array' or jsonb_array_length(p->'lines') = 0 then
     raise exception 'Keranjang kosong';
   end if;
-  for e in select (x->>'variant_id')::bigint as vid, (x->>'qty')::int as qty, x->'options' as opts
+  for e in select (x->>'variant_id')::bigint as vid, (x->>'qty')::int as qty, x->'options' as opts,
+                  left(regexp_replace(trim(coalesce(x->>'note', '')), '\s+', ' ', 'g'), 40) as note
              from jsonb_array_elements(p->'lines') with ordinality as t(x, i) order by i loop
     if e.qty is null or e.qty <= 0 or e.qty > 999 then raise exception 'Jumlah item tidak valid'; end if;
     select x.name as vname, x.price, x.active and i.active as active, i.name as iname, i.has_options into v_var
@@ -1303,7 +1306,7 @@ begin
     end if;
     v_lines := v_lines || jsonb_build_object('variant_id', e.vid, 'item_name', v_var.iname,
       'variant_name', v_var.vname, 'qty', e.qty, 'price', v_price + v_opt_price, 'free', false,
-      'options', coalesce(v_opt_label, ''), 'option_ids', to_jsonb(v_opt_ids));
+      'options', coalesce(v_opt_label, ''), 'option_ids', to_jsonb(v_opt_ids), 'note', e.note);
   end loop;
 
   -- Voucher TK-: online saja; satu porsi dari baris pertama menjadi gratis.
@@ -1392,10 +1395,11 @@ begin
     v_phone, v_voucher, v_held, coalesce(not v_disc.active, false), not v_method.active,
     case when v_test then 'uji' else 'lunas' end, v_cash_part);
 
-  insert into pos_nota_lines(nota_id, variant_id, item_name, variant_name, qty, price, free, options, option_ids)
+  insert into pos_nota_lines(nota_id, variant_id, item_name, variant_name, qty, price, free, options, option_ids, note)
   select v_id, (x->>'variant_id')::bigint, x->>'item_name', x->>'variant_name', (x->>'qty')::int,
          (x->>'price')::int, (x->>'free')::boolean, coalesce(x->>'options', ''),
-         coalesce((select array_agg(y::text::bigint) from jsonb_array_elements(x->'option_ids') y), '{}')
+         coalesce((select array_agg(y::text::bigint) from jsonb_array_elements(x->'option_ids') y), '{}'),
+         coalesce(x->>'note', '')
     from jsonb_array_elements(v_lines) with ordinality as t(x, i)
    order by t.i;
 
@@ -1450,7 +1454,7 @@ begin
              'offline', n.offline, 'held', n.held, 'photo_path', n.photo_path,
              'lines', coalesce((select jsonb_agg(jsonb_build_object('item', l.item_name, 'variant', l.variant_name,
                                                                     'qty', l.qty, 'price', l.price, 'free', l.free,
-                                                                    'options', l.options) order by l.id)
+                                                                    'options', l.options, 'note', l.note) order by l.id)
                                   from pos_nota_lines l where l.nota_id = n.id), '[]'::jsonb),
              'has_void_request', exists (select 1 from pos_void_requests q
                                           where q.nota_id = n.id and q.decided_at is null))
