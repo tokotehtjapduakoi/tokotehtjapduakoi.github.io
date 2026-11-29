@@ -308,3 +308,39 @@ test("halaman salin SQL: kolam (bawaan) dan kasir (?f=kasir)", () => lingkungan(
   }
   await h.context.close();
 }));
+
+test("riwayat tarikan per nota, lalu ganti PIN sendiri (PIN lama dicek)", () => lingkungan(async ({ server, browser, sql }) => {
+  await buatNota(sql);
+  const h = await bukaHalaman(browser, server);
+  await buka(h, server, `/kolam/?kode=${KODE}`);
+  await daftarMember(h.page, "081234567890");
+  const dlg = h.page.getByRole("dialog", { name: "Hasil tarikan" });
+  for (let i = 0; i < 2; i++) { // 2 tarikan dari Rp45.000
+    await dlg.locator(".flip").click();
+    if (i === 0) { // tanpa navigator.share (headless): gambar Story diunduh sebagai PNG
+      const [unduh] = await Promise.all([h.page.waitForEvent("download"), dlg.getByRole("button", { name: "Bagikan ke Story" }).click()]);
+      assert.match(unduh.suggestedFilename(), /^kolam-koi-.+\.png$/);
+    }
+    await dlg.locator("button.gold").click();
+  }
+  await h.page.locator('nav button[data-k="kolam"]').click();
+  await h.page.getByRole("button", { name: "Lihat 50 tarikan terakhir" }).click();
+  await h.page.locator("#hist").getByText("POS-UJI-1").waitFor();
+
+  await h.page.locator('nav button[data-k="akun"]').click();
+  await h.page.getByLabel("PIN lama").fill("111222");
+  await h.page.getByLabel("PIN baru (6 angka)").fill("582947");
+  await h.page.getByLabel("Ulangi PIN baru").fill("582947");
+  await h.page.getByRole("button", { name: "Ganti PIN" }).click();
+  await h.page.getByText("PIN lama salah.").waitFor();
+  await h.page.getByLabel("PIN lama").fill("493817");
+  await h.page.getByRole("button", { name: "Ganti PIN" }).click();
+  await h.page.getByText("PIN berhasil diganti").waitFor();
+
+  await h.page.getByRole("button", { name: "Keluar" }).click();
+  await h.page.getByLabel("Nomor HP").fill("081234567890");
+  await h.page.getByLabel("PIN 6 angka").fill("582947");
+  await h.page.locator("#ab").click();
+  await h.page.getByRole("heading", { name: "Masukkan kode" }).waitFor();
+  await h.context.close();
+}));

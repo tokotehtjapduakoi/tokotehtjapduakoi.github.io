@@ -33,19 +33,31 @@ const CARDS=[
 const SECRET={id:"tjap",t:"UR",nm:"Koi Tjap (rahasia)",scene:"tjap",bg:"#7a1f2b",p:{b:"#f6efdf",s:[["#7a1f2b",.0,-.04,.22]]}};
 const byId=Object.fromEntries([...CARDS,SECRET].map(c=>[c.id,c]));
 
-/* ilustrasi koi: badan, ekor, sirip, motif */
-function koi(cx,cy,len,rot,p,id){const w=len*.34,clip="k"+id+Math.round(cx)+Math.round(cy);
-  const spots=p.s.map(([c,dx,dy,r])=>`<ellipse cx="${dx*len}" cy="${dy*len}" rx="${r*len}" ry="${r*len*.62}" fill="${c}"/>`).join("");
-  return `<g transform="translate(${cx} ${cy}) rotate(${rot})"><g class="kb">
-   <g class="tail"><path d="M${-len*.42} 0 C ${-len*.62} ${-w*.9}, ${-len*.72} ${-w*.9}, ${-len*.76} ${-w*.75} L ${-len*.6} 0 L ${-len*.76} ${w*.75} C ${-len*.72} ${w*.9}, ${-len*.62} ${w*.9}, ${-len*.42} 0Z" fill="${p.b}" opacity=".92"/></g>
-   <g class="fin"><path d="M${len*.05} ${-w*.42} q ${-len*.1} ${-w*.75} ${-len*.25} ${-w*.62} q ${len*.05} ${w*.35} ${len*.12} ${w*.5}Z M${len*.05} ${w*.42} q ${-len*.1} ${w*.75} ${-len*.25} ${w*.62} q ${len*.05} ${-w*.35} ${len*.12} ${-w*.5}Z" fill="${p.b}" opacity=".85"/></g>
-   <clipPath id="${clip}"><ellipse cx="0" cy="0" rx="${len*.5}" ry="${w/2}"/></clipPath>
-   <ellipse cx="0" cy="0" rx="${len*.5}" ry="${w/2}" fill="${p.b}"/>
-   <g clip-path="url(#${clip})">${spots}<ellipse cx="0" cy="${-w*.12}" rx="${len*.45}" ry="${w*.12}" fill="#fff" opacity=".18"/></g>
-   <circle cx="${len*.36}" cy="${-w*.18}" r="${len*.025}" fill="#111"/>
-   <path d="M${len*.48} ${w*.06} q ${len*.06} ${w*.2} ${len*.02} ${w*.35}" stroke="${p.b}" stroke-width="${len*.012}" fill="none"/>
+/* ilustrasi koi (tampak atas): badan meruncing bergradasi, sisik, sirip & ekor panjang bergaris, garis tinta, dua mata */
+function koi(cx,cy,L,rot,p,id){const u=n=>+(n*L).toFixed(1),k="k"+id+Math.round(cx)+Math.round(cy),ink="#1F2A25",sw=Math.max(.8,L*.011);
+  const body=`M${u(.5)} 0 C${u(.49)} ${u(-.11)} ${u(.31)} ${u(-.2)} ${u(.08)} ${u(-.19)} C${u(-.15)} ${u(-.18)} ${u(-.32)} ${u(-.09)} ${u(-.44)} ${u(-.035)} L${u(-.44)} ${u(.035)} C${u(-.32)} ${u(.09)} ${u(-.15)} ${u(.18)} ${u(.08)} ${u(.19)} C${u(.31)} ${u(.2)} ${u(.49)} ${u(.11)} ${u(.5)} 0Z`;
+  const tail=`M${u(-.42)} ${u(-.03)} C${u(-.55)} ${u(-.1)} ${u(-.7)} ${u(-.3)} ${u(-.88)} ${u(-.27)} C${u(-.79)} ${u(-.15)} ${u(-.75)} ${u(-.06)} ${u(-.67)} 0 C${u(-.75)} ${u(.06)} ${u(-.79)} ${u(.15)} ${u(-.88)} ${u(.27)} C${u(-.7)} ${u(.3)} ${u(-.55)} ${u(.1)} ${u(-.42)} ${u(.03)}Z`;
+  const rays=[-.24,-.15,-.07,.07,.15,.24].map(y=>`M${u(-.45)} ${u(y*.12)} Q${u(-.62)} ${u(y*.6)} ${u(-.84)} ${u(y)}`).join(" ");
+  const fin=s=>`M${u(.22)} ${u(.15*s)} C${u(.14)} ${u(.4*s)} ${u(-.04)} ${u(.46*s)} ${u(-.14)} ${u(.38*s)} C${u(-.03)} ${u(.31*s)} ${u(.08)} ${u(.22*s)} ${u(.12)} ${u(.17*s)}Z`;
+  const finRays=s=>[.2,.27,.33].map(y=>`M${u(.17)} ${u(.17*s)} Q${u(.06)} ${u((y+.03)*s)} ${u(-.1)} ${u((y+.07)*s)}`).join(" ");
+  const back=`M${u(-.3)} ${u(-.06)} C${u(-.42)} ${u(-.14)} ${u(-.5)} ${u(-.12)} ${u(-.54)} ${u(-.09)} C${u(-.46)} ${u(-.07)} ${u(-.4)} ${u(-.03)} ${u(-.36)} 0 C${u(-.4)} ${u(.03)} ${u(-.46)} ${u(.07)} ${u(-.54)} ${u(.09)} C${u(-.5)} ${u(.12)} ${u(-.42)} ${u(.14)} ${u(-.3)} ${u(.06)}Z`;
+  const spots=p.s.map(([c,dx,dy,r])=>`<ellipse cx="${u(dx)}" cy="${u(dy)}" rx="${u(r)}" ry="${u(r*.62)}" fill="${c}"/>`).join("");
+  const sc=u(.045);
+  return `<g transform="translate(${cx} ${cy}) rotate(${rot})"><defs>
+   <clipPath id="${k}"><path d="${body}"/></clipPath>
+   <linearGradient id="${k}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".35" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>
+   <linearGradient id="${k}t" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="${p.b}" stop-opacity=".95"/><stop offset="1" stop-color="${p.b}" stop-opacity=".45"/></linearGradient>
+   <pattern id="${k}p" width="${sc}" height="${sc*.8}" patternUnits="userSpaceOnUse"><path d="M0 ${sc*.8} Q${sc/2} ${-sc*.1} ${sc} ${sc*.8}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="${Math.max(.4,sc*.08)}"/></pattern></defs>
+   <g class="kb">
+   <g class="tail"><path d="${tail}" fill="url(#${k}t)" stroke="${ink}" stroke-width="${sw}" stroke-linejoin="round"/><path d="${rays}" fill="none" stroke="${ink}" stroke-opacity=".28" stroke-width="${sw*.6}"/></g>
+   <g class="fin"><path d="${fin(-1)} ${fin(1)}" fill="${p.b}" fill-opacity=".72" stroke="${ink}" stroke-width="${sw}" stroke-linejoin="round"/><path d="${finRays(-1)} ${finRays(1)}" fill="none" stroke="${ink}" stroke-opacity=".3" stroke-width="${sw*.6}"/></g>
+   <path d="${back}" fill="${p.b}" fill-opacity=".7" stroke="${ink}" stroke-width="${sw*.8}"/>
+   <path d="${body}" fill="${p.b}"/>
+   <g clip-path="url(#${k})">${spots}<rect x="${u(-.5)}" y="${u(-.22)}" width="${u(1)}" height="${u(.44)}" fill="url(#${k}p)"/><rect x="${u(-.5)}" y="${u(-.2)}" width="${u(1)}" height="${u(.4)}" fill="url(#${k}s)"/><path d="M${u(.3)} ${u(-.02)} Q${u(-.05)} ${u(-.045)} ${u(-.36)} 0" stroke="#fff" stroke-opacity=".45" stroke-width="${u(.025)}" fill="none" stroke-linecap="round"/></g>
+   <path d="${body}" fill="none" stroke="${ink}" stroke-width="${sw}" stroke-linejoin="round"/>
+   ${[-1,1].map(s=>`<circle cx="${u(.39)}" cy="${u(.085*s)}" r="${u(.028)}" fill="${ink}"/><circle cx="${u(.398)}" cy="${u(.085*s-.008)}" r="${u(.009)}" fill="#fff"/><path d="M${u(.48)} ${u(.05*s)} q${u(.06)} ${u(.04*s)} ${u(.04)} ${u(.11*s)}" stroke="${ink}" stroke-width="${sw*.7}" fill="none" stroke-linecap="round"/>`).join("")}
   </g></g>`}
-function art(c){const W=300,H=400;let bg=`<rect width="${W}" height="${H}" fill="${c.bg}"/>`,extra="",body="";
+function scene(c){const W=300,H=400;let bg=`<rect width="${W}" height="${H}" fill="${c.bg}"/>`,extra="",body="";
   const ripple=(n,col)=>Array.from({length:n},(_,i)=>`<ellipse cx="${150+Math.sin(i*2.1)*90}" cy="${70+i*60}" rx="${40+i*6}" ry="${8+i}" fill="none" stroke="${col}" stroke-width="2" opacity=".35"/>`).join("");
   if(c.t==="R"){bg+=ripple(6,"#9fb7ae");bg+=`<circle cx="230" cy="80" r="26" fill="#3f7d4f" opacity=".55"/><circle cx="70" cy="320" r="20" fill="#3f7d4f" opacity=".45"/>`;body=koi(150,200,210,-24,c.p,c.id)}
   else if(c.scene==="api"){for(let i=0;i<9;i++){const x=20+i*33,h=90+(i*53)%90;bg+=`<path d="M${x} 400 Q ${x-18} ${400-h*.6} ${x} ${400-h} Q ${x+18} ${400-h*.6} ${x} 400Z" fill="${i%2?"#ff5a1f":"#ffb23f"}" opacity=".75"/>`}
@@ -61,9 +73,40 @@ function art(c){const W=300,H=400;let bg=`<rect width="${W}" height="${H}" fill=
   else if(c.scene==="matahari"){for(let i=0;i<16;i++){const a=i*Math.PI/8;bg+=`<path d="M150 170 L${150+Math.cos(a-.09)*260} ${170+Math.sin(a-.09)*260} L${150+Math.cos(a+.09)*260} ${170+Math.sin(a+.09)*260}Z" fill="#ffb23f" opacity=".28"/>`}
     bg+=`<circle cx="150" cy="170" r="80" fill="#ffd45c"/><circle cx="150" cy="170" r="62" fill="#ffe89a"/>`;body=koi(150,250,200,-16,c.p,c.id)}
   else if(c.scene==="tjap"){bg+=`<rect x="40" y="70" width="220" height="260" fill="none" stroke="#f6efdf" stroke-width="8"/><text x="150" y="250" text-anchor="middle" font-size="180" font-weight="700" fill="#f6efdf" font-family="'Noto Serif SC','Songti SC',serif">茶</text>`;body=koi(150,120,120,0,c.p,c.id)}
-  return `<svg viewBox="0 0 300 400" role="img" aria-label="${c.nm}">${extra}${bg}${body}</svg>`}
+  return extra+bg+body}
+/* Bingkai kartu gaya TCG (desain sendiri): papan nama, jendela gambar, baris jenis, kotak cerita, nilai POIN. */
+const LORE={kohaku:["Koi pertama di kolam Tjap.","Merah-putihnya setia menemani","teh tarik sore pertamamu."],
+ showa:["Hitam pekat bertabur merah.","Kalem di luar, kental di dalam,","seperti teh tarik kesukaannya."],
+ sanke:["Tiga warna, satu hati.","Paling ramai kalau kolam","sedang penuh teman."],
+ asagi:["Sisik biru seperti langit","Mahakam menjelang senja.","Datang awal, pulang terakhir."],
+ ogon:["Kilau emasnya kata orang","membawa rezeki. Kata kasir,","membawa antrean."],
+ tancho:["Satu bulatan merah di kepala,","seperti stempel di cup","Tjap Dua Koi."],
+ api:["Lahir dari bara tungku teh.","Siripnya hangat, ekornya","meninggalkan percik api."],
+ listrik:["Bergerak secepat tarikan teh","dari gelas ke gelas.","Sentuh, rasakan setrumnya."],
+ air:["Penjaga arus Mahakam.","Gelembungnya membawa sejuk","di siang paling terik."],
+ batu:["Sabar dan keras kepala.","Diam di dasar kolam bertahun-","tahun menunggu teman setia."],
+ bulan:["Muncul saat lampion menyala.","Cahayanya menuntun pulang","pelanggan yang lupa waktu."],
+ matahari:["Raja kolam di siang hari.","Sinarnya cukup untuk","menghangatkan satu kota."],
+ tjap:["Tak tercatat di buku mana pun.","Hanya muncul bagi yang sudah","mengenal ke-12 koi lainnya."]};
+const FOCUS={bulan:150,matahari:135,tjap:60};
+const FRAME={R:["#1d6b47","#0E4D32","#C9A24B"],SR:["#b8c2cc","#5d6b78","#eef2f5"],UR:["#f3d27a","#9a6a1c","#fff4c8"]};
+function art(c){const [a,b,hl]=FRAME[c.t],g="fr"+c.id,no=[...CARDS,SECRET].indexOf(c)+1,pips=c.t==="R"?1:c.t==="SR"?3:5;
+  const type=(c.el?"KOI "+ELN[c.el]:c.id==="tjap"?"KOI RAHASIA":"KOI KOLAM")+" / "+(c.t==="R"?"RARE":c.t==="SR"?"SUPER RARE":"ULTRA RARE");
+  return `<svg viewBox="0 0 300 400" role="img" aria-label="${c.nm}, ${c.t}"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs>
+  <rect width="300" height="400" fill="url(#${g})"/><rect x="5" y="5" width="290" height="390" rx="8" fill="none" stroke="${hl}" stroke-width="2"/>
+  <rect x="11" y="11" width="278" height="30" rx="4" fill="#F6EFDF" stroke="#1F2A25" stroke-width="2"/>
+  <text x="20" y="33" font-family="Oswald,'Arial Narrow',sans-serif" font-weight="700" font-size="18" fill="#1F2A25">${esc(c.nm.toUpperCase())}</text>
+  <circle cx="272" cy="26" r="12" fill="${b}" stroke="${hl}" stroke-width="2"/><text x="272" y="31" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="700" font-size="${c.t==="R"?13:11}" fill="${c.t==="UR"?"#1F2A25":"#F6EFDF"}">${c.t}</text>
+  <g fill="${hl}" stroke="#1F2A25" stroke-width="1">${Array.from({length:pips},(_,i)=>`<path d="M${280-i*14} 45 l5 5 l-5 5 l-5 -5z"/>`).join("")}</g>
+  <rect x="15" y="58" width="270" height="182" fill="#1F2A25"/><svg x="16" y="59" width="268" height="180" viewBox="0 ${FOCUS[c.id]??100} 300 202" preserveAspectRatio="xMidYMid slice">${scene(c)}</svg>
+  <rect x="11" y="246" width="278" height="18" rx="3" fill="${b}" stroke="${hl}" stroke-width="1.5"/>
+  <text x="150" y="259" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="600" font-size="11" letter-spacing="1.5" fill="${c.t==="UR"?"#1F2A25":"#F6EFDF"}">[ ${type} ]</text>
+  <rect x="11" y="268" width="278" height="94" rx="3" fill="#F6EFDF" stroke="#1F2A25" stroke-width="2"/>
+  <text font-family="Georgia,serif" font-style="italic" font-size="13" fill="#1F2A25">${(LORE[c.id]||[]).map((l,i)=>`<tspan x="22" y="${292+i*20}">${esc(l)}</tspan>`).join("")}</text>
+  <text x="16" y="384" font-family="Oswald,sans-serif" font-size="10" letter-spacing="1" fill="${hl}">TJAP DUA KOI · ${String(no).padStart(2,"0")}/13</text>
+  <rect x="200" y="368" width="89" height="22" rx="3" fill="#1F2A25" stroke="${hl}" stroke-width="1.5"/><text x="244" y="384" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="700" font-size="13" letter-spacing="1" fill="#F6EFDF">POIN ${RULE.pts[c.t]}</text></svg>`}
 const ELN={api:"API",listrik:"LISTRIK",air:"AIR",batu:"BATU",bulan:"BULAN",matahari:"MATAHARI"};
-const cardHTML=(c,cls,count)=>`<div class="kc ${c.t} ${cls||""}">${art(c)}<span class="tag">${c.t}</span>${c.el?`<span class="el">${ELN[c.el]}</span>`:""}${count>1?`<span class="cnt">×${count}</span>`:""}<span class="nm">${c.nm}</span></div>`;
+const cardHTML=(c,cls,count)=>`<div class="kc ${c.t} ${cls||""}">${art(c)}${count>1?`<span class="cnt">×${count}</span>`:""}</div>`;
 
 /* ===== state: dari server + pilihan tampilan di HP ini ===== */
 let sb=null,S=null,phone="",legacy=false,legacyOpen=false,tab="tarik",sel={},lbCat="tukar",queue=[],board=null,busy=false;
@@ -107,11 +150,34 @@ function showReveal(){if(!queue.length){render();if(toast.pending){const m=toast
    <div class="face front glow-${c.t}">${cardHTML(c)}</div></div></div>
    <div class="rl ${c.t}" hidden>${c.t==="R"?"RARE":c.t==="SR"?"SUPER RARE":"ULTRA RARE"}</div>
    <p class="nmx" hidden><b>${c.nm}</b> · +${RULE.pts[c.t]} poin<br><span style="opacity:.75;font-size:13px">Sudah masuk ke kolam</span></p>
-   <button class="btn gold" hidden>${queue.length?"Tarik berikutnya":"Masukkan ke kolam"}</button></div>`;
-  document.body.append(ov);const f=ov.querySelector(".flip"),b=ov.querySelector("button");
-  const open=()=>{if(f.classList.contains("open"))return;f.classList.add("open");ov.classList.add("open");setTimeout(()=>{ov.querySelector(".rl").hidden=false;ov.querySelector(".nmx").hidden=false;b.hidden=false;b.focus()},650)};
+   <button class="btn gold" hidden>${queue.length?"Tarik berikutnya":"Masukkan ke kolam"}</button>
+   <button type="button" class="btn ghost shr" style="color:#fff;border-color:#fff" hidden>Bagikan ke Story</button></div>`;
+  document.body.append(ov);const f=ov.querySelector(".flip"),b=ov.querySelector("button.gold"),sh=ov.querySelector(".shr");sh.onclick=()=>shareCard(c,sh);
+  const open=()=>{if(f.classList.contains("open"))return;f.classList.add("open");ov.classList.add("open");setTimeout(()=>{ov.querySelector(".rl").hidden=false;ov.querySelector(".nmx").hidden=false;b.hidden=false;sh.hidden=false;b.focus()},650)};
   f.addEventListener("click",open);f.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}});
   b.addEventListener("click",()=>{ov.remove();showReveal()});f.focus()}
+
+/* Gambar Story 1080×1920 dari kartu, lalu bagikan (HP) atau unduh (komputer). */
+const TIERNM={R:"RARE",SR:"SUPER RARE",UR:"ULTRA RARE"};
+function storySVG(c){const col={R:"#0E4D32",SR:"#C9A24B",UR:"#7A1F2B"}[c.t],inner=art(c).replace(/^<svg /,'<svg x="190" y="420" width="700" height="933" ');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><rect width="1080" height="1920" fill="#F6EFDF"/>
+  <rect x="40" y="40" width="1000" height="1840" fill="none" stroke="#1F2A25" stroke-width="8"/>
+  <text x="540" y="200" text-anchor="middle" font-family="Georgia,serif" font-size="44" letter-spacing="14" fill="${col}">TJAP DUA KOI</text>
+  <text x="540" y="320" text-anchor="middle" font-family="Impact,'Arial Narrow',sans-serif" font-size="84" fill="#1F2A25">AKU DAPAT ${TIERNM[c.t]}!</text>
+  <rect x="176" y="406" width="728" height="961" fill="${col}"/>${inner}
+  <text x="540" y="1500" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="88" fill="#1F2A25">${esc(c.nm)}</text>
+  <text x="540" y="1600" text-anchor="middle" font-family="Arial,sans-serif" font-size="44" fill="#1F2A25">Belanja, tarik kartu koi, tukar minuman gratis</text>
+  <text x="540" y="1760" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="52" fill="${col}">@tokoteh.tjapduakoi</text></svg>`}
+function shareCard(c,btn){btn.disabled=true;const url=URL.createObjectURL(new Blob([storySVG(c)],{type:"image/svg+xml"})),im=new Image();
+  const done=()=>{URL.revokeObjectURL(url);btn.disabled=false};
+  im.onerror=()=>{done();toast("Gambar belum bisa dibuat di HP ini.")};
+  im.onload=()=>{const cv=document.createElement("canvas");cv.width=1080;cv.height=1920;cv.getContext("2d").drawImage(im,0,0);
+    cv.toBlob(async blob=>{done();if(!blob)return toast("Gambar belum bisa dibuat di HP ini.");
+      const file=new File([blob],"kolam-koi-"+c.id+".png",{type:"image/png"});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:"Aku dapat "+c.nm+" di Kolam Koi @tokoteh.tjapduakoi"})}catch(e){}return}
+      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+      toast("Gambar tersimpan. Unggah ke Story dan tag @tokoteh.tjapduakoi.")},"image/png")};
+  im.src=url}
 
 /* ===== tampilan ===== */
 const ICON={tarik:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',kolam:'<path d="M3 12c3-4 6-4 9 0s6 4 9 0M3 17c3-4 6-4 9 0s6 4 9 0M7 7c2-2 4-2 6 0"/>',tukar:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',peringkat:'<path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',akun:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'};
@@ -234,7 +300,16 @@ function vKolam(){const all=[...CARDS,...(S.ever.includes("tjap")?[SECRET]:[])];
   <p class="small muted">${(()=>{const nx=SKINS.find(k=>!unlocked(k)&&!k.cost&&!k.photo);return nx?`Berikutnya: ${nx.nm} · ${nx.prog()}`:"Semua skin dari transaksi sudah terbuka."})()} Foto kolam & ikon hanya tersimpan di HP ini.</p></section>
   <section class="card"><h2>Koleksiku</h2><p class="small muted">Kartu abu-abu gelap belum pernah didapat. Kartu pudar sudah pernah dimiliki lalu ditukar, jadi tetap tercatat di koleksi.</p>
   ${sec("R")}${sec("SR")}${sec("UR")}
-  ${S.ever.includes("tjap")?"":`<p class="small" style="color:var(--marun)">Lengkapi ke-12 koi untuk membuka kartu rahasia ke-13.</p>`}</section>`}
+  ${S.ever.includes("tjap")?"":`<p class="small" style="color:var(--marun)">Lengkapi ke-12 koi untuk membuka kartu rahasia ke-13.</p>`}</section>
+  <section class="card"><h2>Riwayat tarikan</h2><div id="hist"><button type="button" class="btn sm ghost" id="hb">Lihat 50 tarikan terakhir</button></div></section>`}
+/* kk_pulls boleh dibaca pemilik barisnya (policy baca di setup.sql) */
+async function loadHist(){const box=$("hist");if(!box)return;box.innerHTML=`<p class="small muted">Memuat...</p>`;
+  const {data,error}=await sb.from("kk_pulls").select("nota,card_id,tier,created_at").order("created_at",{ascending:false}).limit(50);
+  if(!box.isConnected)return;if(error){box.innerHTML=`<p class="small muted">${esc(errMsg(error))}</p>`;return}
+  if(!data.length){box.innerHTML=`<p class="small muted">Belum ada tarikan. Belanja minimal ${rp(RULE.pulls[RULE.pulls.length-1][0])} untuk 1 tarikan.</p>`;return}
+  const groups=[];data.forEach(p=>{const g=groups[groups.length-1];if(g&&g.nota===p.nota&&Math.abs(new Date(g.at)-new Date(p.created_at))<6e4)g.c.push(p);else groups.push({nota:p.nota,at:p.created_at,c:[p]})});
+  box.innerHTML=groups.map(g=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row"><b class="small" style="font-family:var(--f-mono)">${g.nota==="BONUS-POSTING"?"Bonus posting":esc(g.nota)}</b><span class="small muted">${new Date(g.at).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span></div>
+   <div class="small">${g.c.map(p=>`<span style="white-space:nowrap">${esc((byId[p.card_id]||{nm:p.card_id}).nm)} <b>${esc(p.tier)}</b></span>`).join(" · ")}</div></div>`).join("")}
 
 const selPts=()=>(S.bank||0)+Object.entries(sel).reduce((s,[id,n])=>s+RULE.pts[byId[id].t]*n,0);
 function vTukar(){const list=owned().sort((a,b)=>RULE.pts[byId[b[0]].t]-RULE.pts[byId[a[0]].t]);
@@ -291,6 +366,11 @@ function vAkun(){return header()+`<section class="card"><h2>Akunku</h2>
   <label for="nn">Nama panggilan (tampil di peringkat)<input id="nn" class="txt" style="text-transform:none" maxlength="24" value="${esc(S.name)}"></label>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="show" style="width:22px;height:22px" ${S.show?"checked":""}> Tampilkan namaku di Kolam Kehormatan</label>
   <button type="button" class="btn" id="sv">Simpan</button></section>
+  <section class="card"><h2>Ganti PIN</h2>
+  <label for="op">PIN lama<input id="op" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••••"></label>
+  <label for="np">PIN baru (6 angka)<input id="np" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
+  <label for="np2">Ulangi PIN baru<input id="np2" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
+  <button type="button" class="btn" id="cp">Ganti PIN</button></section>
   <section class="card"><h2>Lupa PIN?</h2><p class="small muted">PIN bisa direset oleh pemilik toko. Hubungi kami lewat WhatsApp dari nomor HP yang terdaftar.</p>
   <a class="btn ghost" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink("Halo Toko Teh Tjap Dua Koi! Aku mau reset PIN Kolam Koi untuk nomor 0"+S._phone.slice(2))}">Chat WhatsApp toko</a></section>
   <section class="card"><h2>Aturan singkat</h2><ul class="small" style="margin:0;padding-left:18px;display:grid;gap:4px">
@@ -298,6 +378,15 @@ function vAkun(){return header()+`<section class="card"><h2>Akunku</h2>
   <button type="button" class="btn ghost" id="out">Keluar</button>`}
 function bindAkun(){$("sv").onclick=async()=>{const n=$("nn").value.trim();if(!n)return toast("Nama panggilan tidak boleh kosong.");
     try{await rpc("kk_update_profile",{p_nickname:n,p_show:$("show").checked});await loadMe();board=null;toast("Tersimpan.");render()}catch(e){toast(errMsg(e))}};
+  $("cp").onclick=async()=>{const op=$("op").value.trim(),np=$("np").value.trim();
+    if(!/^\d{6}$/.test(op))return toast("Isi PIN lama (6 angka).");if(!/^\d{6}$/.test(np))return toast("PIN baru harus 6 angka.");
+    if($("np2").value.trim()!==np)return toast("PIN baru tidak sama. Ulangi.");if(np===op)return toast("PIN baru sama dengan PIN lama.");
+    if(weakPin(np))return toast("PIN terlalu mudah ditebak. Pilih yang lain.");if(busy)return;busy=true;const b=$("cp");b.disabled=true;b.textContent="Mengganti...";
+    try{// cek PIN lama dulu: updateUser sendiri tidak memeriksanya
+      const v=await sb.auth.signInWithPassword({email:mail(S._phone),password:op});if(v.error)throw new Error(/invalid login|credentials/i.test(v.error.message)?"PIN lama salah.":v.error.message);
+      const {error}=await sb.auth.updateUser({password:np});if(error)throw error;
+      ["op","np","np2"].forEach(i=>$(i).value="");toast("PIN berhasil diganti. Pakai PIN baru saat masuk berikutnya.")}
+    catch(e){toast(errMsg(e))}finally{busy=false;if(b.isConnected){b.disabled=false;b.textContent="Ganti PIN"}}};
   $("out").onclick=async()=>{await sb.auth.signOut().catch(()=>{});S=null;board=null;tab="tarik";authMode="masuk";render()}}
 
 /* ===== masuk / daftar ===== */
@@ -305,6 +394,7 @@ const URL_REF=(()=>{try{return (new URLSearchParams(location.search).get("ref")|
 let authMode=URL_REF?"daftar":"masuk";
 function normPhone(v){let d=String(v||"").replace(/\D/g,"");if(d.startsWith("0"))d="62"+d.slice(1);else if(d.startsWith("8"))d="62"+d;return /^62\d{8,13}$/.test(d)?d:null}
 const mail=p=>p+"@member.tjapduakoi.id";
+const weakPin=p=>/^(\d)\1{5}$|^123456$|^654321$/.test(p);
 function vAuth(){const d=authMode==="daftar";
   return `<section class="card hero"><span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1><svg viewBox="0 0 300 200" width="220" aria-hidden="true"><circle cx="150" cy="100" r="90" fill="none" stroke="var(--gold)" stroke-width="5"/>${koi(150,78,120,0,{b:"#e9e1cc",s:[["#d3352c",.1,-.05,.28]]},"h1")}${koi(150,128,120,180,{b:"#d9602a",s:[]},"h2")}</svg>
   <ol class="steps"><li>Belanja di Toko Teh Tjap Dua Koi</li><li>Tarik kartu koi dari notamu</li><li>Kumpulkan poin, tukar minuman gratis</li></ol>
@@ -324,7 +414,7 @@ function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=(
   $("af").onsubmit=async e=>{e.preventDefault();if(busy)return;const p=normPhone($("hp").value),pin=$("pin").value.trim();
     if(!p)return toast("Nomor HP belum benar. Contoh: 0812 3456 7890");if(!/^\d{6}$/.test(pin))return toast("PIN harus 6 angka.");
     const d=authMode==="daftar";let nk="";
-    let rf="";if(d){rf=$("rf").value.trim().toUpperCase();nk=$("nk").value.trim();if(!nk)return toast("Isi nama panggilan.");if($("pin2").value.trim()!==pin)return toast("PIN tidak sama. Ulangi.");if(/^(\d)\1{5}$|^123456$|^654321$/.test(pin))return toast("PIN terlalu mudah ditebak. Pilih yang lain.")}
+    let rf="";if(d){rf=$("rf").value.trim().toUpperCase();nk=$("nk").value.trim();if(!nk)return toast("Isi nama panggilan.");if($("pin2").value.trim()!==pin)return toast("PIN tidak sama. Ulangi.");if(weakPin(pin))return toast("PIN terlalu mudah ditebak. Pilih yang lain.")}
     busy=true;const ab=$("ab");ab.disabled=true;ab.textContent=d?"Mendaftar...":"Masuk...";
     try{let res;
       if(d&&rf){const who=await rpc("kk_ref_check",{p_code:rf}).catch(e=>/function|schema cache/i.test(e.message||"")?"?":Promise.reject(e));if(!who)throw new Error("Kode teman "+rf+" tidak ditemukan. Periksa lagi, atau kosongkan.")}
@@ -399,6 +489,7 @@ function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)r
     if(tab==="kolam"&&document.getElementById("pond"))pondRAF=requestAnimationFrame(step)};step();
   const setBg=()=>pickImage(900,d=>{S.customBg=d;S.skin="foto";try{save();render()}catch(e){toast("Foto terlalu besar untuk disimpan.")}});
   const setAv=()=>pickImage(200,d=>{S.avatar=d;save();render();toast("Ikonmu sekarang mengapung di kolam. Geser untuk memindahkan.")});
+  $("hb")&&($("hb").onclick=loadHist);
   $("pbg")&&($("pbg").onclick=setBg);$("pav")&&($("pav").onclick=setAv);
   $("pdel")&&($("pdel").onclick=()=>{delete S.avatar;delete S.avatarPos;save();render()});
   document.querySelectorAll("[data-skin]").forEach(b=>b.onclick=()=>{const k=SKINS.find(x=>x.id===b.dataset.skin);if(k.photo&&!S.customBg)return setBg();if(!unlocked(k))return toast(k.cost?`Tukar di tab Tukar (${k.cost} poin).`:k.how+" · "+k.prog());S.skin=k.id;save();render()})}
