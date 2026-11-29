@@ -1,0 +1,208 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import pg from "pg";
+import { ambilFoto, bukaHalaman, buatFoto, chromium, isiKeranjang, jalankanServer, masuk, rpcSebagai, siapJual, siapkanDb } from "./bantu.mjs";
+
+async function lingkungan(isi) {
+  const db = await siapkanDb();
+  const server = await jalankanServer(db.conninfo);
+  const browser = await chromium.launch();
+  const sql = new pg.Client({ connectionString: db.conninfo });
+  await sql.connect();
+  const foto = buatFoto();
+  try { await isi({ db, server, browser, sql, foto }); }
+  finally { await sql.end(); await browser.close(); await server.tutup(); await db.tutup(); }
+}
+const tab = (page, nama) => page.locator("#tab").getByRole("button", { name: nama, exact: true });
+const varian = async (sql, item, nama) =>
+  (await sql.query("select x.id from pos_variants x join pos_items i on i.id = x.item_id where i.name = $1 and x.name = $2", [item, nama])).rows[0].id;
+const bahan = async (sql, nama) => (await sql.query("select id from pos_ingredients where name = $1", [nama])).rows[0].id;
+const sisa = async (sql, nama) => Number((await sql.query(
+  "select coalesce(sum(m.qty), 0) as n from pos_stock_moves m join pos_ingredients i on i.id = m.ingredient_id where i.name = $1", [nama])).rows[0].n);
+async function pilihFoto(page, tombol, foto, alt) {
+  const [fc] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: tombol }).click()]);
+  await fc.setFiles(foto);
+  await page.getByAltText(alt).waitFor();
+}
+async function jualTunai(page, foto) {
+  await isiKeranjang(page, 1);
+  await page.getByRole("button", { name: "Bayar", exact: true }).click();
+  await page.getByRole("button", { name: "Tunai" }).click();
+  await page.getByRole("button", { name: "Uang pas" }).click();
+  await ambilFoto(page, foto);
+  await page.getByRole("button", { name: "Lunas" }).click();
+  await page.locator(".selesai .kode").first().waitFor();
+}
+
+test("Bayar: petunjuk foto bukti sesuai metode", () => lingkungan(async ({ server, browser }) => {
+  const { context, page, buka } = await bukaHalaman(browser, server);
+  await siapJual(page, buka, server);
+  await isiKeranjang(page, 1);
+  await page.getByRole("button", { name: "Bayar", exact: true }).click();
+  for (const [m, t] of [["Tunai", "Foto uang + pesanan di meja"], ["QRIS", "Foto layar pembayaran berhasil"],
+    ["Transfer bank", "Foto bukti transfer"]]) {
+    await page.locator(".metode").getByRole("button", { name: m, exact: true }).click();
+    await page.locator("#foto-petunjuk", { hasText: t }).waitFor();
+  }
+  await context.close();
+}));
+
+test("tutup toko: hitung stok buta dulu (foto rak wajib), lalu tutup; pemilik melihat selisih", () => lingkungan(async ({ server, browser, sql, foto }) => {
+  const v14 = await varian(sql, "Teh Tarik", "14 oz");
+  await rpcSebagai(server, "pemilik@uji.id", "pos_recipe_template_c", { p_variant: v14, p_size: "14", p_powder: null });
+  // stok awal: SKM 980 g, bahan resep lain 1000
+  for (const [n, q] of [["SKM Tiga Sapi", 980], ["Konsentrat teh", 1000], ["Evaporasi Tiga Sapi", 1000], ["Rich milk Diamond", 1000],
+    ["Gula cair", 1000], ["Cup 14 oz set", 1000], ["Es batu 14 oz", 1000]]) {
+    await rpcSebagai(server, "pemilik@uji.id", "pos_stock_in", { p_ingredient: await bahan(sql, n), p_qty: q, p_cost: null, p_note: null, p_photo_path: null });
+  }
+
+  const { context, page, buka } = await bukaHalaman(browser, server);
+  await siapJual(page, buka, server);
+  await jualTunai(page, foto);
+  assert.equal(await sisa(sql, "SKM Tiga Sapi"), 950);
+  await page.getByRole("button", { name: "Nota baru" }).click();
+  await tab(page, "Kas").click();
+  // serah terima tidak wajib hitung stok
+  await page.getByRole("button", { name: "Serah terima ke kasir berikutnya" }).click();
+  await page.getByLabel("Uang di laci (Rp)").waitFor();
+  await page.getByRole("button", { name: "Tutup toko", exact: true }).click();
+  await page.getByRole("heading", { name: "Hitung stok" }).waitFor();
+  const isian = page.locator("#hitung-stok input[inputmode=decimal]");
+  await isian.first().waitFor();
+  assert.equal(await isian.count(), 7);
+  assert.equal(await page.getByLabel("Uang di laci (Rp)").count(), 0, "form tutup laci belum tampil");
+  // buta: tidak ada angka stok seharusnya di layar
+  const teks = await page.locator("#app").innerText();
+  assert.doesNotMatch(teks, /950|980/);
+  await page.getByLabel(/^SKM Tiga Sapi/).pressSequentially("900.5");
+  assert.equal(await page.getByLabel(/^SKM Tiga Sapi/).inputValue(), "900,5", "titik jadi koma");
+  // bahan lain cocok dengan rak (1 cup terjual): tidak ada selisih
+  for (const [n, q] of [["Konsentrat teh", "890"], ["Evaporasi Tiga Sapi", "970"], ["Rich milk Diamond", "976"], ["Gula cair", "990"],
+    ["Cup 14 oz set", "999"], ["Es batu 14 oz", "999"]]) await page.getByLabel(new RegExp("^" + n)).fill(q);
+  const kirim = page.getByRole("button", { name: "Kirim hitung stok" });
+  assert.equal(await kirim.isDisabled(), true, "foto rak wajib");
+  await pilihFoto(page, "Ambil foto rak", foto, "Pratinjau foto rak");
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  await page.screenshot({ path: process.env.STOK_SHOT_KASIR || "/dev/null", fullPage: true }).catch(() => {});
+  await kirim.click();
+  await page.getByLabel("Uang di laci (Rp)").waitFor();
+  assert.doesNotMatch(await page.locator("#app").innerText(), /−49,5|49,5/);
+  const { rows: [c] } = await sql.query("select kind, photo_path from pos_stock_counts");
+  assert.equal(c.kind, "tutup");
+  assert.match(c.photo_path, /^[0-9a-f-]{36}\/rak-\d+-[0-9a-f]{8}\.jpg$/);
+  assert.equal(await sisa(sql, "SKM Tiga Sapi"), 900.5);
+  await page.getByLabel("Uang di laci (Rp)").fill("115000");
+  const [fc] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Ambil foto laci" }).click()]);
+  await fc.setFiles(foto);
+  await page.getByAltText("Pratinjau foto laci").waitFor();
+  await page.getByRole("button", { name: "Tutup toko sekarang" }).click();
+  await page.getByRole("heading", { name: "Toko ditutup" }).waitFor();
+  assert.deepEqual((await sql.query("select handover from pos_shifts")).rows, [{ handover: false }]);
+  await context.close();
+
+  // pemilik: laporan harian memuat blok stok, tab Stok → Selisih menunjukkan kurang 49,5 g ≈ 1,7 cup
+  const p = await bukaHalaman(browser, server);
+  await p.buka();
+  await masuk(p.page, "pemilik@uji.id");
+  await tab(p.page, "Laporan").click();
+  await p.page.locator("#lap-stok", { hasText: "SKM Tiga Sapi −49,5 g" }).waitFor();
+  assert.match(await p.page.locator("#lap-stok").innerText(), /≈ −1,7 cup/);
+  await p.page.locator(".peringatan", { hasText: "Selisih hitung stok −Rp1.495" }).waitFor();
+  await tab(p.page, "Stok").click();
+  await p.page.getByRole("group", { name: "Bagian stok" }).getByRole("button", { name: "Selisih" }).click();
+  await p.page.locator("#sel-peringatan", { hasText: "SKM Tiga Sapi kurang 49,5 g (≈ 1,7 cup 14 oz), senilai Rp1.495" }).waitFor();
+  await p.page.locator("#sel-tabel tr", { hasText: "SKM Tiga Sapi" }).getByText("−Rp1.495").waitFor();
+  await p.page.locator("#sel-ringkas", { hasText: "1 kali hitung stok" }).waitFor();
+  await p.context.close();
+}));
+
+test("pemilik tab Stok: 5 tab muat di 390 px, resep versi C, belanja masuk, produksi, hitung", () => lingkungan(async ({ server, browser, sql, foto }) => {
+  const { context, page, buka } = await bukaHalaman(browser, server);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await buka();
+  await masuk(page, "pemilik@uji.id");
+  await tab(page, "Stok").click();
+  assert.deepEqual((await page.locator("#tab button").allInnerTexts()).map((t) => t.replace(/\d+$/, "")),
+    ["Jual", "Laporan", "Setujui", "Stok", "Atur"]);
+  for (const b of await page.locator("#tab button").all()) {
+    const k = await b.boundingBox();
+    assert.ok(k.x >= 0 && k.x + k.width <= 390.5, "tab muat di layar");
+    assert.equal(await b.evaluate((e) => e.scrollWidth <= e.clientWidth), true, "label tab tidak terpotong");
+  }
+  await page.locator("#stok-sisa", { hasText: "SKM Tiga Sapi" }).waitFor();
+  await page.getByText("Belum ada resep.").waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  const seksi = (n) => page.getByRole("group", { name: "Bagian stok" }).getByRole("button", { name: n, exact: true });
+
+  // Resep: pilih menu, isi versi C 22 oz
+  await seksi("Resep").click();
+  const v22 = await varian(sql, "Teh Tarik", "22 oz");
+  await page.getByLabel("Menu dan ukuran").selectOption(String(v22));
+  await page.getByText("Belum ada resep untuk Teh Tarik · 22 oz").waitFor();
+  await page.getByRole("button", { name: "Isi resep versi C 22 oz" }).click();
+  await page.locator("#stok-hasil", { hasText: "Resep versi C 22 oz terisi." }).waitFor();
+  await page.locator("#stok-resep", { hasText: "Cup 22 oz set" }).waitFor();
+  assert.equal(await page.getByLabel(/Jumlah Rich milk Diamond/).inputValue(), "38,4");
+  assert.equal((await sql.query("select count(*)::int n from pos_recipes where variant_id = $1", [v22])).rows[0].n, 7);
+  // ubah satu jumlah lalu simpan; isi ulang dengan Milo butuh dua ketukan
+  await page.getByLabel(/Jumlah Gula cair/).fill("12");
+  await page.getByRole("button", { name: "Simpan resep" }).click();
+  await page.locator("#stok-hasil", { hasText: "Resep tersimpan." }).waitFor();
+  assert.equal(Number((await sql.query("select r.qty from pos_recipes r join pos_ingredients i on i.id = r.ingredient_id where variant_id = $1 and i.name = 'Gula cair'", [v22])).rows[0].qty), 12);
+  await page.getByLabel("Rasa tambahan").selectOption("milo");
+  await page.getByRole("button", { name: "Isi resep versi C 22 oz" }).click();
+  await page.getByRole("button", { name: "Ganti resep? Ketuk lagi" }).click();
+  await page.locator("#stok-resep", { hasText: "Milo" }).waitFor();
+  assert.equal(await page.getByLabel(/Jumlah Milo/).inputValue(), "32");
+
+  // Belanja masuk: 2 kaleng SKM = 980 g, harga, foto nota
+  await seksi("Belanja masuk").click();
+  await page.locator("#bm-bahan").selectOption({ label: "SKM Tiga Sapi (g)" });
+  await page.getByLabel(/^Jumlah/).fill("2");
+  await page.locator("#bm-konversi", { hasText: "= 980 g · sisa jadi 980 g" }).waitFor();
+  await page.getByLabel(/Harga dibayar/).pressSequentially("27400");
+  assert.equal(await page.getByLabel(/Harga dibayar/).inputValue(), "27.400");
+  await pilihFoto(page, "Foto nota belanja (opsional)", foto, "Pratinjau foto nota belanja");
+  await page.getByRole("button", { name: "Catat belanja" }).click();
+  await page.locator("#stok-hasil", { hasText: "SKM Tiga Sapi +980 g tercatat. Sisa sekarang 980 g." }).waitFor();
+  const { rows: [m] } = await sql.query("select kind, qty, cost, source, photo_path from pos_stock_moves where kind = 'masuk'");
+  assert.equal(m.kind, "masuk"); assert.equal(Number(m.qty), 980); assert.equal(Number(m.cost), 27400); assert.equal(m.source, "app");
+  assert.match(m.photo_path, /\/belanja-[0-9a-f]{16}\.jpg$/);
+  // bahan kedua dari nota belanja yang sama memakai foto yang sama
+  await page.locator("#bm-bahan").selectOption({ label: "Milo (g)" });
+  await page.getByRole("button", { name: "g", exact: true }).click();
+  await page.getByLabel(/^Jumlah/).fill("495,5");
+  await page.getByRole("button", { name: "Catat belanja" }).click();
+  await page.locator("#stok-hasil", { hasText: "Milo +495,5 g" }).waitFor();
+  assert.equal((await sql.query("select count(distinct photo_path)::int n from pos_stock_moves where kind = 'masuk'")).rows[0].n, 1);
+
+  // Produksi konsentrat dari contoh
+  await seksi("Produksi").click();
+  await page.getByRole("group", { name: "Contoh produksi" }).getByRole("button", { name: "Konsentrat teh" }).click();
+  assert.equal(await page.getByLabel(/Jumlah hasil/).inputValue(), "16000");
+  await page.getByRole("button", { name: "Catat produksi" }).click();
+  await page.locator("#stok-hasil", { hasText: "Produksi Konsentrat teh +16.000 ml tercatat" }).waitFor();
+  assert.deepEqual([await sisa(sql, "Konsentrat teh"), await sisa(sql, "Teh daun"), await sisa(sql, "Air konsentrat")], [16000, -800, -19000]);
+
+  // Sisa stok: batas menipis -> peringatan marun
+  await seksi("Sisa stok").click();
+  await page.getByRole("button", { name: "Atur SKM Tiga Sapi" }).click();
+  await page.getByLabel(/Batas menipis/).fill("1000");
+  await page.getByRole("button", { name: "Simpan", exact: true }).click();
+  await page.locator("#stok-tipis", { hasText: "SKM Tiga Sapi: sisa 980 g (batas 1.000)" }).waitFor();
+  assert.equal(await page.locator(".stok-baris.tipis", { hasText: "SKM Tiga Sapi" }).count(), 1);
+
+  // Hitung pemilik: hanya bahan yang diisi; pemilik melihat seharusnya + selisih
+  await seksi("Hitung").click();
+  await page.getByLabel(/^SKM Tiga Sapi/).fill("970");
+  await page.getByRole("button", { name: "Simpan hitungan" }).click();
+  await page.locator("#hp-hasil", { hasText: "seharusnya 980, hitung 970" }).getByText("−10 g").waitFor();
+  assert.deepEqual((await sql.query("select kind, source from pos_stock_counts")).rows, [{ kind: "pemilik", source: "app" }]);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  await seksi("Selisih").click();
+  await page.locator("#sel-tabel tr", { hasText: "SKM Tiga Sapi" }).getByText("−10").first().waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  await page.screenshot({ path: process.env.STOK_SHOT_PEMILIK || "/dev/null", fullPage: true }).catch(() => {});
+  await context.close();
+}));

@@ -1,13 +1,14 @@
 /* Layar pemilik Kasir Tjap Dua Koi: Laporan, Setujui (batal + nota ditahan + perangkat), Atur (menu, metode, diskon, laci kas, perangkat, staf),
    dan verifikasi 2 langkah. Dimuat sesudah kasir.js dan memakai window.KasirApp. Semua RPC lewat sb.rpc, tanpa sb.from().
-   Tab pemilik: Jual · Laporan · Setujui · Atur. Kas dan Nota tetap bisa dibuka dari Atur ("Kas shift saya" / "Nota shift ini"). */
+   Tab pemilik: Jual · Laporan · Setujui · Stok (stok.js) · Atur. Kas dan Nota tetap bisa dibuka dari Atur ("Kas shift saya" / "Nota shift ini"). */
 (function(){
 "use strict";
 const A=window.KasirApp,S=A.S,esc=A.esc,rp=A.rp;
 const CFG=window.KASIR_CONFIG||{};
 const digit=s=>String(s||"").replace(/\D/g,"");
 const $=id=>document.getElementById(id);
-const OWNER_TABS=["laporan","setujui","atur"];
+const OWNER_TABS=["laporan","setujui","stok","atur"];
+const ST=()=>window.KasirStok; // tab Stok (stok.js)
 const P0=()=>({
   lap:{mode:"harian",day:null,data:null,memuat:false,galat:"",rg:{dari:"",sampai:"",data:null,memuat:false,galat:""}},
   set:{void:[],tahan:[],dev:[],memuat:false,galat:"",yakin:null,hasil:[],foto:{}},
@@ -77,7 +78,14 @@ function peringatan(d){const w=[];
     if(s.selisih_terima!=null&&s.selisih_terima!==0)w.push(`Selisih saat terima laci (kasir penerima setelah ${nm}): ${esc(tanda(s.selisih_terima))}.`);
     if(s.start_mismatch)w.push(`Modal awal shift ${nm} tidak sama dengan hitungan penutupan shift sebelumnya.`)}
   for(const x of d.suspicious||[])w.push(`Nota ${esc(x.no)}: ${esc(x.reason)}.`);
+  if(d.stock&&d.stock.selisih_value<0)w.push(`Selisih hitung stok ${esc(tanda(d.stock.selisih_value))}. Rinciannya di tab Stok → Selisih.`);
   return w}
+// Ringkasan hitung stok (laporan harian/rentang): jumlah hitung, nilai selisih, 5 selisih terbesar.
+function vStokLaporan(st,id){if(!st)return "";const K=window.KasirStok;
+  const w=(st.worst||[]).map(x=>baris(`${esc(x.name)} ${esc(K.fmtTanda(x.selisih))} ${esc(K.sat(x.unit))}${x.cups!=null?`<span class="small muted"> ≈ ${esc(K.fmtTanda(x.cups))} cup</span>`:""}`,
+    x.value?esc(tanda(x.value)):"-")).join("");
+  return `<section class="card" id="${id}"><h3>Stok</h3>${baris("Hitung stok",`${esc(st.counts)} kali`)}
+    ${baris("Nilai selisih",st.counts?esc(st.selisih_value?tanda(st.selisih_value):"Rp0"):"-")}${w}</section>`}
 function vHarian(){const L=P.lap,d=L.data;
   const pilih=`<label for="lap-hari">Tanggal<input id="lap-hari" type="date" value="${esc(L.day||"")}"></label>`;
   const kepala=`<section class="card"><div class="head"><h2>Laporan</h2><button type="button" class="btn sm ghost" id="lap-muat"${L.memuat?" disabled":""}>Muat ulang</button></div>${saklar()}${pilih}
@@ -94,6 +102,7 @@ function vHarian(){const L=P.lap,d=L.data;
   <section class="card" id="lap-shift"><h3>Shift</h3>${daftarBaris(d.shifts,s=>baris(`${esc(s.cashier||"-")} · ${esc(A.waktuHP(s.opened_at))}${s.closed_at?"–"+esc(A.waktuHP(s.closed_at)):" (berjalan)"}${kasShift(s)}`,
       s.counted==null?"belum ditutup":`hitung ${rp(s.counted)} / seharusnya ${rp(s.expected)}`))}</section>
   ${vKasLaporan(d.cash)}
+  ${vStokLaporan(d.stock,"lap-stok")}
   <section class="card"><h3>Kode klaim kartu</h3>${baris("Diterbitkan",esc(d.codes.issued))}${baris("Sudah diklaim",esc(d.codes.claimed))}${baris("Kedaluwarsa belum diklaim",esc(d.codes.expired_unclaimed))}
     ${d.storage_mb!=null?`<p class="small muted">Foto bukti memakai ${esc(d.storage_mb)} MB.</p>`:""}</section>`}
 // Ambil/tambah kas pemilik di baris shift (selama shift = masuk hitungan seharusnya; setelah tutup toko = modal besok).
@@ -205,7 +214,8 @@ function vRentang(){const L=P.lap,R=L.rg,d=R.data;
   <section class="card"><h3>Per metode bayar</h3>${daftarBaris(d.by_method,m=>baris(`${esc(m.name)} · ${esc(m.count)} nota`,rp(m.total)))}</section>
   <section class="card"><h3>Per kasir</h3>${daftarBaris(d.by_cashier,c=>baris(`${esc(c.name||"-")} · ${esc(c.count)} nota`,rp(c.total)))}</section>
   <section class="card"><h3>Menu terlaris</h3>${daftarBaris(d.top_items,t=>baris(`${esc(t.item)} ${esc(t.variant)} × ${esc(t.qty)}`,rp(t.total)))}</section>
-  <section class="card" id="rg-catatan"><h3>Catatan</h3>${cat.join("")}</section>`}
+  <section class="card" id="rg-catatan"><h3>Catatan</h3>${cat.join("")}</section>
+  ${vStokLaporan(d.stock,"rg-stok")}`}
 function bindRentang(){const a=$("rg-dari"),b=$("rg-sampai");
   const ubah=()=>{if(a.value&&b.value)muatRentang(a.value,b.value)};
   if(a)a.onchange=ubah;if(b)b.onchange=ubah;
@@ -424,19 +434,20 @@ async function catatKas(){const k=P.kas;k.sibuk=true;k.pesan="";A.render();
 const tahanHp=()=>S.me&&S.me.role==="pemilik"&&S.me.device!=="approved"&&["jual","nota","kas"].includes(S.tab);
 function view(tab){
   if(!S.me||S.me.role!=="pemilik")return null;
-  if(OWNER_TABS.includes(tab)){if(!mfaOk())return vMfa();return tab==="laporan"?vLaporan():tab==="setujui"?vSetuju():vAtur()}
+  if(OWNER_TABS.includes(tab)){if(!mfaOk())return vMfa();return tab==="laporan"?vLaporan():tab==="setujui"?vSetuju():tab==="stok"?ST().view():vAtur()}
   if(tahanHp())return `<section class="card"><h2>HP ini belum disetujui</h2>
     <p class="muted">Setujui HP ini dulu di tab Setujui (perlu verifikasi 2 langkah), lalu tekan Cek lagi.</p>
     <button type="button" class="btn" id="cek-hp">Cek lagi</button></section>`;
   return null}
 function bind(tab){
   if(!S.me||S.me.role!=="pemilik")return false;
-  if(OWNER_TABS.includes(tab)){if(!mfaOk())bindMfa();else if(tab==="laporan")bindLaporan();else if(tab==="setujui")bindSetuju();else bindAtur();return true}
+  if(OWNER_TABS.includes(tab)){if(!mfaOk())bindMfa();else if(tab==="laporan")bindLaporan();else if(tab==="setujui")bindSetuju();else if(tab==="stok")ST().bind();else bindAtur();return true}
   if(tahanHp()){$("cek-hp").onclick=async()=>{try{await A.muatMe()}catch(e){A.toast(A.errMsg(e))}A.render()};return true}
   return false}
 function masuk(tab){if(!OWNER_TABS.includes(tab))return;
   if(!mfaOk()){muatMfa();return}
   if(tab==="laporan"){muatMode();return}
+  if(tab==="stok"){ST().masuk();return}
   if(tab==="setujui")muatSetuju();else{if(!P.atur.cat)muatAtur();if(P.atur.sec==="laci")muatKas()}}
 // Angka badge Setujui: dimuat diam-diam setelah masuk dan tiap menit.
 async function segarBadge(){if(!mfaOk()||!A.daring()||P.set.memuat)return;
@@ -445,7 +456,7 @@ async function segarBadge(){if(!mfaOk()||!A.daring()||P.set.memuat)return;
     P.set.void=v;P.set.tahan=t;P.set.dev=dev;if(b!==P.badge){P.badge=b;A.renderTab()}if(S.tab==="setujui")fotoSemua()}catch(e){}}
 function sesudahMe(){if(S.me&&S.me.role==="pemilik"&&mfaOk())segarBadge()}
 setInterval(()=>{if(S.me&&S.me.role==="pemilik"&&S.tab!=="setujui")segarBadge()},60*1000);
-function tabs(){return [["jual","Jual"],["laporan","Laporan"],["setujui","Setujui",P.badge>0?String(P.badge):"" ],["atur","Atur",null,["nota","kas"]]]}
+function tabs(){return [["jual","Jual"],["laporan","Laporan"],["setujui","Setujui",P.badge>0?String(P.badge):"" ],["stok","Stok"],["atur","Atur",null,["nota","kas"]]]}
 simpanan();
-window.KasirPemilik={tabs,view,bind,masuk,sesudahMe,reset(){P=P0();simpanan()}};
+window.KasirPemilik={tabs,view,bind,masuk,sesudahMe,reset(){P=P0();simpanan();if(ST())ST().reset()}};
 })();

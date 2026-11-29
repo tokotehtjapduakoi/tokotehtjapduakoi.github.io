@@ -1,0 +1,305 @@
+/* Tab Stok pemilik Kasir Tjap Dua Koi: sisa stok, belanja masuk, produksi bahan olahan, resep per menu (versi C),
+   selisih hitung stok, dan hitung stok pemilik. Dimuat sesudah kasir.js, sebelum pemilik.js (yang memanggil
+   window.KasirStok untuk tab "stok"). Semua lewat sb.rpc; semua teks dari server lewat esc(). */
+(function(){
+"use strict";
+const A=window.KasirApp,S=A.S,esc=A.esc,rp=A.rp;
+const $=id=>document.getElementById(id);
+const digit=s=>String(s||"").replace(/\D/g,"");
+const ribuan=d=>String(d||"").replace(/\B(?=(\d{3})+(?!\d))/g,".");
+const acakHex=()=>{const b=new Uint8Array(8);crypto.getRandomValues(b);return Array.from(b,x=>x.toString(16).padStart(2,"0")).join("")};
+// Angka desimal ala Indonesia: koma, paling banyak 2 angka di belakang koma.
+const fmt=n=>Number(n||0).toLocaleString("id-ID",{maximumFractionDigits:2});
+const fmtTanda=n=>(Number(n)>0?"+":Number(n)<0?"−":"")+fmt(Math.abs(Number(n)));
+const SATUAN={g:"g",ml:"ml",pcs:"pcs",porsi:"porsi"};
+const sat=u=>SATUAN[u]||u||"";
+// Ketikan desimal (koma atau titik) -> teks dengan koma; ke angka -> titik. Paling banyak 4 angka di belakang koma (harga per gram).
+const desimal=v=>{let t=String(v||"").replace(/[^\d.,]/g,"").replace(/\./g,",");const i=t.indexOf(",");
+  if(i>=0)t=t.slice(0,i+1)+t.slice(i+1).replace(/,/g,"").slice(0,4);return t.slice(0,12)};
+const angkaOk=t=>/^\d+(,\d+)?$/.test(t||"");
+const keAngka=t=>Number(String(t||"").replace(",","."));
+const keTeks=t=>String(t||"").replace(",",".");
+const rpTanda=n=>(n<0?"−":n>0?"+":"")+rp(Math.abs(n));
+const SEKSI=[["sisa","Sisa stok"],["belanja","Belanja masuk"],["produksi","Produksi"],["resep","Resep"],["selisih","Selisih"],["hitung","Hitung"]];
+const hariIni=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Makassar",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const geser=(s,n)=>{const d=new Date(s+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const tglJam=iso=>{const d=new Date(iso);if(isNaN(d))return "";
+  return new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(d).replace(".",":")};
+
+const M0=()=>({bahan:"",jumlah:"",pakaiKemasan:true,harga:"",catatan:"",foto:null,fotoUrl:null,fotoPath:null,sibuk:false,pesan:""});
+const R0=()=>({hasil:"",jumlah:"",inputs:[{bahan:"",qty:""}],catatan:"",sibuk:false,pesan:""});
+const T0=()=>({sec:"sisa",st:null,cat:null,memuat:false,galat:"",hasil:"",edit:null,baru:{nama:"",unit:"g"},
+  masuk:M0(),prod:R0(),resep:{vid:"",rows:null,tambah:{bahan:"",qty:""},rasa:"",yakin:null,sibuk:false,pesan:""},
+  sel:{dari:"",sampai:"",data:null,memuat:false,galat:""},
+  hit:{isi:{},foto:null,fotoUrl:null,fotoPath:null,sibuk:false,pesan:"",hasil:null}});
+let T=T0();
+const segar=()=>{if(S.screen==="jual"&&S.tab==="stok")A.render()};
+const bahanList=()=>(T.st&&T.st.ingredients)||[];
+const bahan=id=>bahanList().find(b=>String(b.id)===String(id));
+const aktif=()=>bahanList().filter(b=>b.active);
+const opsiBahan=(pilih,daftar,kosong)=>`<option value="">${esc(kosong||"Pilih bahan")}</option>`+(daftar||aktif()).map(b=>
+  `<option value="${esc(b.id)}"${String(b.id)===String(pilih)?" selected":""}>${esc(b.name)} (${esc(sat(b.unit))})</option>`).join("");
+
+async function muat(){T.memuat=true;T.galat="";segar();
+  try{[T.st,T.cat]=await Promise.all([A.rpc("pos_stock_status"),A.rpc("pos_catalog_all")])}
+  catch(e){T.galat=A.errMsg(e)}
+  T.memuat=false;segar()}
+async function muatStatus(){try{T.st=await A.rpc("pos_stock_status")}catch(e){T.galat=A.errMsg(e)}}
+async function unggah(foto,awal){const path=`${S.user.id}/${awal}-${acakHex()}.jpg`;
+  const {error}=await S.sb.storage.from("bukti").upload(path,foto,{contentType:"image/jpeg",upsert:false});
+  if(error)throw error;return path}
+async function ambilFoto(o){try{const x=await KasirFoto.ambil();const k=await KasirFoto.kecilkan(x);
+    if(o.fotoUrl)URL.revokeObjectURL(o.fotoUrl);o.foto=k;o.fotoUrl=URL.createObjectURL(k);o.fotoPath=null;o.pesan="";A.render()}
+  catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))A.toast(A.errMsg(e))}}
+
+/* ---------- Sisa stok + atur bahan ---------- */
+function kemasan(b,n){if(!b.buy_unit||Number(b.buy_qty)<=1)return "";
+  return ` · ≈ ${fmt(Number(n)/Number(b.buy_qty))} ${esc(b.buy_unit)}`}
+function vSisa(){const L=aktif(),tipis=L.filter(b=>b.low),mati=bahanList().filter(b=>!b.active);
+  const baris=b=>`<button type="button" class="stok-baris nota-baris${b.low?" tipis":""}" data-edit="${esc(b.id)}" aria-label="Atur ${esc(b.name)}">
+    <span class="nama">${esc(b.name)}${b.processed?` <span class="lencana abu">olahan</span>`:""}${b.low?` <span class="lencana merah">menipis</span>`:""}
+    <span class="small muted">${b.in_recipe?"di resep":"belum di resep"}${b.last_count_at?` · hitung ${esc(tglJam(b.last_count_at))}`:""}</span></span>
+    <b>${esc(fmt(b.level))} ${esc(sat(b.unit))}<span class="small muted">${kemasan(b,b.level)}</span></b></button>${String(T.edit)===String(b.id)?vEdit(b):""}`;
+  return `${tipis.length?`<section class="card peringatan" role="alert" id="stok-tipis"><h2>Stok menipis</h2>${tipis.map(b=>
+      `<p class="warn">${esc(b.name)}: sisa ${esc(fmt(b.level))} ${esc(sat(b.unit))} (batas ${esc(fmt(b.min_qty))})</p>`).join("")}</section>`:""}
+  ${T.st&&!T.st.required?`<section class="card"><p class="muted">Belum ada resep. Atur resep di bagian Resep supaya stok berkurang otomatis saat jual dan kasir wajib hitung stok saat tutup toko.</p></section>`:""}
+  <section class="card" id="stok-sisa"><h3>Sisa stok</h3>${L.length?L.map(baris).join(""):`<p class="muted">Belum ada bahan.</p>`}</section>
+  ${mati.length?`<section class="card"><details><summary>${esc(mati.length)} bahan nonaktif</summary>${mati.map(baris).join("")}</details></section>`:""}
+  <section class="card"><h3>Bahan baru</h3>
+    <label for="bb-nama">Nama bahan<input id="bb-nama" autocomplete="off" value="${esc(T.baru.nama)}"></label>
+    <label for="bb-unit">Satuan dasar<select id="bb-unit">${["g","ml","pcs","porsi"].map(u=>`<option value="${u}"${T.baru.unit===u?" selected":""}>${u}</option>`).join("")}</select></label>
+    <button type="button" class="btn" id="bb-tambah">Tambah bahan</button></section>`}
+function vEdit(b){return `<div class="card" id="stok-edit"><h3>Atur ${esc(b.name)}</h3>
+  <label for="ed-min">Batas menipis (${esc(sat(b.unit))})<input id="ed-min" inputmode="decimal" autocomplete="off" value="${esc(fmt(b.min_qty).replace(/\./g,""))}"></label>
+  <label for="ed-harga">Harga per ${esc(sat(b.unit))} (Rp, sudah termasuk buffer)<input id="ed-harga" inputmode="decimal" autocomplete="off" value="${esc(String(Number(b.cost_per_unit)).replace(".",","))}"></label>
+  <div class="aksi2"><label for="ed-kemasan">Kemasan belanja<input id="ed-kemasan" autocomplete="off" placeholder="mis. kaleng" value="${esc(b.buy_unit)}"></label>
+  <label for="ed-isi">Isi kemasan (${esc(sat(b.unit))})<input id="ed-isi" inputmode="decimal" autocomplete="off" value="${esc(String(Number(b.buy_qty)).replace(".",","))}"></label></div>
+  <div class="aksi2"><button type="button" class="btn" id="ed-simpan">Simpan</button>
+  <button type="button" class="btn ghost" id="ed-aktif" data-aktif="${b.active?"0":"1"}">${b.active?"Nonaktifkan":"Aktifkan"}</button></div></div>`}
+async function simpanBahan(p,teks){T.galat="";
+  try{await A.rpc("pos_ingredient_save",{p});await muatStatus();A.toast(teks||"Tersimpan.")}
+  catch(e){T.galat=A.errMsg(e)}
+  A.render()}
+function bindSisa(){
+  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{T.edit=String(T.edit)===b.dataset.edit?null:b.dataset.edit;A.render()});
+  const n=$("bb-nama");if(n)n.oninput=()=>{T.baru.nama=n.value};
+  const u=$("bb-unit");if(u)u.onchange=()=>{T.baru.unit=u.value};
+  const t=$("bb-tambah");if(t)t.onclick=()=>{if(!T.baru.nama.trim()){T.galat="Isi nama bahan.";A.render();return}
+    const p={name:T.baru.nama.trim(),unit:T.baru.unit};T.baru={nama:"",unit:"g"};simpanBahan(p,"Bahan ditambah.")};
+  const s=$("ed-simpan");if(s)s.onclick=()=>{const v=id=>desimal($(id).value);
+    const min=v("ed-min"),hrg=v("ed-harga"),isi=v("ed-isi");
+    if(![min,hrg,isi].every(angkaOk)||keAngka(isi)<=0){T.galat="Isi angka yang benar (isi kemasan lebih dari 0).";A.render();return}
+    simpanBahan({id:Number(T.edit),min_qty:keTeks(min),cost_per_unit:keTeks(hrg),buy_qty:keTeks(isi),buy_unit:$("ed-kemasan").value.trim()},"Bahan tersimpan.")};
+  const a=$("ed-aktif");if(a)a.onclick=()=>simpanBahan({id:Number(T.edit),active:a.dataset.aktif==="1"})}
+
+/* ---------- Belanja masuk ---------- */
+const pakaiKemasan=b=>!!b&&!!b.buy_unit&&Number(b.buy_qty)!==1;
+function jumlahDasar(){const m=T.masuk,b=bahan(m.bahan);if(!b||!angkaOk(m.jumlah))return 0;
+  return keAngka(m.jumlah)*(m.pakaiKemasan&&pakaiKemasan(b)?Number(b.buy_qty):1)}
+const bisaMasuk=()=>!T.masuk.sibuk&&!!bahan(T.masuk.bahan)&&jumlahDasar()>0;
+function teksKonversi(){const m=T.masuk,b=bahan(m.bahan);if(!b)return "";const n=jumlahDasar();if(!n)return "";
+  return `= ${fmt(n)} ${sat(b.unit)} · sisa jadi ${fmt(Number(b.level)+n)} ${sat(b.unit)}`}
+function vBelanja(){const m=T.masuk,b=bahan(m.bahan),kem=pakaiKemasan(b);
+  return `<section class="card" id="stok-belanja"><h3>Belanja masuk</h3>
+    <p class="small muted">Hanya pemilik (atau Claude lewat chat) yang mencatat belanja.</p>
+    <label for="bm-bahan">Bahan<select id="bm-bahan">${opsiBahan(m.bahan)}</select></label>
+    ${kem?`<div class="metode" role="group" aria-label="Satuan jumlah"><button type="button" data-bm-sat="1" aria-pressed="${m.pakaiKemasan}">${esc(b.buy_unit)} (${esc(fmt(b.buy_qty))} ${esc(sat(b.unit))})</button>
+      <button type="button" data-bm-sat="0" aria-pressed="${!m.pakaiKemasan}">${esc(sat(b.unit))}</button></div>`:""}
+    <label for="bm-jumlah">Jumlah${b?` (${esc(kem&&m.pakaiKemasan?b.buy_unit:sat(b.unit))})`:""}<input id="bm-jumlah" inputmode="decimal" autocomplete="off" value="${esc(m.jumlah)}"></label>
+    <p class="small muted" id="bm-konversi">${esc(teksKonversi())}</p>
+    <label for="bm-harga">Harga dibayar (Rp, opsional)<input id="bm-harga" inputmode="numeric" autocomplete="off" value="${esc(ribuan(m.harga))}"></label>
+    <label for="bm-catatan">Catatan (opsional)<input id="bm-catatan" maxlength="200" autocomplete="off" placeholder="mis. toko tempat beli" value="${esc(m.catatan)}"></label>
+    <div class="fotobox"><button type="button" class="btn ghost" id="bm-foto"${m.sibuk?" disabled":""}>${m.foto?"Ganti foto nota belanja":"Foto nota belanja (opsional)"}</button>
+    ${m.fotoUrl?`<img class="prat" src="${esc(m.fotoUrl)}" alt="Pratinjau foto nota belanja">${m.fotoPath?`<span class="small muted">Nota yang sama dipakai untuk bahan berikutnya.</span>`:""}`:""}</div>
+    <p class="err" id="bm-pesan" role="alert">${esc(m.pesan)}</p>
+    <button type="button" class="btn" id="bm-kirim"${bisaMasuk()?"":" disabled"}>Catat belanja</button></section>`}
+function bindBelanja(){const m=T.masuk;
+  const segarTombol=()=>{$("bm-kirim").disabled=!bisaMasuk();$("bm-konversi").textContent=teksKonversi()};
+  const b=$("bm-bahan");if(b)b.onchange=()=>{m.bahan=b.value;m.pakaiKemasan=true;A.render()};
+  document.querySelectorAll("[data-bm-sat]").forEach(x=>x.onclick=()=>{m.pakaiKemasan=x.dataset.bmSat==="1";A.render()});
+  const j=$("bm-jumlah");if(j)j.oninput=()=>{m.jumlah=desimal(j.value);j.value=m.jumlah;segarTombol()};
+  const h=$("bm-harga");if(h)h.oninput=()=>{m.harga=digit(h.value).replace(/^0+/,"").slice(0,10);h.value=ribuan(m.harga)};
+  const c=$("bm-catatan");if(c)c.oninput=()=>{m.catatan=c.value};
+  const f=$("bm-foto");if(f)f.onclick=()=>ambilFoto(m);
+  const k=$("bm-kirim");if(k)k.onclick=catatBelanja}
+async function catatBelanja(){const m=T.masuk;if(!bisaMasuk())return;const b=bahan(m.bahan),n=jumlahDasar();
+  m.sibuk=true;m.pesan="";A.render();
+  try{if(m.foto&&!m.fotoPath)m.fotoPath=await unggah(m.foto,"belanja");
+    const r=await A.rpc("pos_stock_in",{p_ingredient:b.id,p_qty:n,p_cost:m.harga?Number(m.harga):null,p_note:m.catatan.trim()||null,p_photo_path:m.fotoPath});
+    T.hasil=`${b.name} +${fmt(n)} ${sat(b.unit)} tercatat. Sisa sekarang ${fmt(r.level)} ${sat(b.unit)}.`;
+    // foto nota belanja tetap dipakai untuk bahan berikutnya dari nota yang sama
+    Object.assign(m,{bahan:"",jumlah:"",harga:"",catatan:"",pakaiKemasan:true,sibuk:false});await muatStatus()}
+  catch(e){m.pesan=A.errMsg(e);m.sibuk=false}
+  A.render()}
+
+/* ---------- Produksi bahan olahan ---------- */
+const PRESET={konsentrat:{hasil:"Konsentrat teh",jumlah:"16000",inputs:[["Teh daun","800"],["Air konsentrat","19000"]]},
+  gula:{hasil:"Gula cair",jumlah:"",inputs:[["Gula pasir",""]]}};
+const idNama=n=>{const b=bahanList().find(x=>x.name===n);return b?String(b.id):""};
+const bisaProduksi=()=>{const p=T.prod;return !p.sibuk&&!!bahan(p.hasil)&&angkaOk(p.jumlah)&&keAngka(p.jumlah)>0&&
+  p.inputs.length>0&&p.inputs.every(i=>bahan(i.bahan)&&angkaOk(i.qty)&&keAngka(i.qty)>0)};
+function vProduksi(){const p=T.prod,olah=aktif().filter(b=>b.processed),h=bahan(p.hasil);
+  return `<section class="card" id="stok-produksi"><h3>Produksi bahan olahan</h3>
+    <p class="small muted">Contoh: 800 g teh daun + 19.000 ml air menjadi 16.000 ml konsentrat. Stok bahan mentah berkurang, stok olahan bertambah.</p>
+    <div class="metode" role="group" aria-label="Contoh produksi"><button type="button" data-preset="konsentrat">Konsentrat teh</button><button type="button" data-preset="gula">Gula cair</button></div>
+    <label for="pr-hasil">Hasil<select id="pr-hasil">${opsiBahan(p.hasil,olah.length?olah:aktif(),"Pilih bahan olahan")}</select></label>
+    <label for="pr-jumlah">Jumlah hasil${h?` (${esc(sat(h.unit))})`:""}<input id="pr-jumlah" inputmode="decimal" autocomplete="off" value="${esc(p.jumlah)}"></label>
+    <div class="small muted">Bahan mentah yang dipakai</div>
+    ${p.inputs.map((i,k)=>{const b=bahan(i.bahan);return `<div class="resep-baris"><select data-pr-bahan="${k}" aria-label="Bahan mentah ${k+1}">${opsiBahan(i.bahan)}</select>
+      <input data-pr-qty="${k}" inputmode="decimal" autocomplete="off" aria-label="Jumlah bahan mentah ${k+1}${b?" ("+esc(sat(b.unit))+")":""}" value="${esc(i.qty)}">
+      <button type="button" class="btn sm ghost" data-pr-hapus="${k}" aria-label="Hapus bahan mentah ${k+1}">✕</button></div>`}).join("")}
+    <button type="button" class="btn sm ghost" id="pr-tambah">Tambah bahan mentah</button>
+    <label for="pr-catatan">Catatan (opsional)<input id="pr-catatan" maxlength="200" autocomplete="off" value="${esc(p.catatan)}"></label>
+    <p class="err" id="pr-pesan" role="alert">${esc(p.pesan)}</p>
+    <button type="button" class="btn" id="pr-kirim"${bisaProduksi()?"":" disabled"}>Catat produksi</button></section>`}
+function bindProduksi(){const p=T.prod;const tombol=()=>{$("pr-kirim").disabled=!bisaProduksi()};
+  document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{const x=PRESET[b.dataset.preset];
+    Object.assign(p,{hasil:idNama(x.hasil),jumlah:x.jumlah,inputs:x.inputs.map(([n,q])=>({bahan:idNama(n),qty:q})),pesan:""});A.render()});
+  const h=$("pr-hasil");if(h)h.onchange=()=>{p.hasil=h.value;A.render()};
+  const j=$("pr-jumlah");if(j)j.oninput=()=>{p.jumlah=desimal(j.value);j.value=p.jumlah;tombol()};
+  document.querySelectorAll("[data-pr-bahan]").forEach(s=>s.onchange=()=>{p.inputs[s.dataset.prBahan].bahan=s.value;A.render()});
+  document.querySelectorAll("[data-pr-qty]").forEach(s=>s.oninput=()=>{const i=p.inputs[s.dataset.prQty];i.qty=desimal(s.value);s.value=i.qty;tombol()});
+  document.querySelectorAll("[data-pr-hapus]").forEach(b=>b.onclick=()=>{p.inputs.splice(Number(b.dataset.prHapus),1);A.render()});
+  const t=$("pr-tambah");if(t)t.onclick=()=>{p.inputs.push({bahan:"",qty:""});A.render()};
+  const c=$("pr-catatan");if(c)c.oninput=()=>{p.catatan=c.value};
+  const k=$("pr-kirim");if(k)k.onclick=async()=>{if(!bisaProduksi())return;p.sibuk=true;p.pesan="";A.render();const hb=bahan(p.hasil);
+    try{const r=await A.rpc("pos_stock_produce",{p_output:Number(p.hasil),p_output_qty:keTeks(p.jumlah),
+        p_inputs:p.inputs.map(i=>({ingredient_id:Number(i.bahan),qty:keTeks(i.qty)})),p_note:p.catatan.trim()||null});
+      T.hasil=`Produksi ${hb.name} +${fmt(keAngka(p.jumlah))} ${sat(hb.unit)} tercatat. Sisa sekarang ${fmt(r.level)} ${sat(hb.unit)}.`;
+      T.prod=R0();await muatStatus()}
+    catch(e){p.pesan=A.errMsg(e);p.sibuk=false}
+    A.render()}}
+
+/* ---------- Resep per ukuran menu ---------- */
+function varianList(){const c=T.cat;if(!c)return [];const out=[];
+  for(const i of c.items)for(const v of i.variants)out.push({id:v.id,label:`${i.name} · ${v.name}`,aktif:i.active&&v.active,nama:`${i.name} ${v.name}`});
+  return out}
+function resepServer(vid){const r=((T.st&&T.st.recipes)||[]).find(x=>String(x.variant_id)===String(vid));
+  return r?r.items.map(x=>({bahan:String(x.ingredient_id),qty:String(Number(x.qty)).replace(".",",")})):[]}
+const tebakUkuran=nama=>/22/.test(nama)?"22":"14";
+const tebakRasa=nama=>/milo/i.test(nama)?"milo":/matcha/i.test(nama)?"matcha":/houji/i.test(nama)?"houjicha":"";
+function vResep(){const R=T.resep,vs=varianList(),v=vs.find(x=>String(x.id)===String(R.vid));
+  const pilih=`<label for="rs-varian">Menu dan ukuran<select id="rs-varian"><option value="">Pilih menu</option>${vs.map(x=>
+    `<option value="${esc(x.id)}"${String(x.id)===String(R.vid)?" selected":""}>${esc(x.label)}${x.aktif?"":" (nonaktif)"}${resepServer(x.id).length?"":" · belum ada resep"}</option>`).join("")}</select></label>`;
+  if(!v)return `<section class="card" id="stok-resep"><h3>Resep</h3><p class="small muted">Resep = bahan untuk satu porsi. Stok berkurang otomatis setiap menu ini terjual.</p>${pilih}</section>`;
+  const rows=R.rows||resepServer(v.id),ada=resepServer(v.id).length>0;
+  const yakin=k=>R.yakin===k;
+  return `<section class="card" id="stok-resep"><h3>Resep</h3>${pilih}
+    ${rows.length?rows.map((r,k)=>{const b=bahan(r.bahan);return `<div class="resep-baris"><span class="nama">${esc(b?b.name:"Bahan")}</span>
+      <input data-rs-qty="${k}" inputmode="decimal" autocomplete="off" aria-label="Jumlah ${esc(b?b.name:"bahan")}${b?" ("+esc(sat(b.unit))+")":""}" value="${esc(r.qty)}">
+      <button type="button" class="btn sm ghost" data-rs-hapus="${k}" aria-label="Hapus ${esc(b?b.name:"bahan")} dari resep">✕</button></div>`}).join("")
+      :`<p class="muted">Belum ada resep untuk ${esc(v.label)}.</p>`}
+    <div class="resep-baris"><select id="rs-bahan" aria-label="Bahan baru di resep">${opsiBahan(R.tambah.bahan)}</select>
+      <input id="rs-qty" inputmode="decimal" autocomplete="off" aria-label="Jumlah bahan baru" value="${esc(R.tambah.qty)}">
+      <button type="button" class="btn sm ghost" id="rs-tambah">Tambah</button></div>
+    <p class="err" id="rs-pesan" role="alert">${esc(R.pesan)}</p>
+    <button type="button" class="btn" id="rs-simpan"${R.rows&&!R.sibuk?"":" disabled"}>Simpan resep</button></section>
+  <section class="card"><h3>Isi resep versi C</h3>
+    <p class="small muted">Teh tarik versi C: konsentrat 110 ml, SKM Tiga Sapi 30 g, evaporasi Tiga Sapi 30 g, rich milk 24 ml, gula cair 10 ml, cup dan es 14 oz. 22 oz = bahan cair/bubuk × 1,6 dengan cup dan es 22 oz.</p>
+    <label for="rs-rasa">Rasa tambahan<select id="rs-rasa">${[["","Tanpa (teh tarik biasa)"],["milo","Milo (+20 g)"],["matcha","Matcha (+2 g)"],["houjicha","Houjicha (+3 g)"]].map(([k,n])=>
+      `<option value="${k}"${R.rasa===k?" selected":""}>${n}</option>`).join("")}</select></label>
+    <div class="aksi2"><button type="button" class="btn${yakin("14")?" lunas":" ghost"}" data-templat="14"${R.sibuk?" disabled":""}>${yakin("14")?"Ganti resep? Ketuk lagi":"Isi resep versi C 14 oz"}</button>
+    <button type="button" class="btn${yakin("22")?" lunas":" ghost"}" data-templat="22"${R.sibuk?" disabled":""}>${yakin("22")?"Ganti resep? Ketuk lagi":"Isi resep versi C 22 oz"}</button></div>
+    ${ada?`<p class="small muted">Resep yang ada akan diganti.</p>`:""}</section>`}
+function bindResep(){const R=T.resep;
+  const v=$("rs-varian");if(v)v.onchange=()=>{const x=varianList().find(y=>String(y.id)===v.value);
+    Object.assign(R,{vid:v.value,rows:null,yakin:null,pesan:"",tambah:{bahan:"",qty:""},rasa:x?tebakRasa(x.nama):""});A.render()};
+  const ubah=()=>{if(!R.rows)R.rows=resepServer(R.vid)};
+  document.querySelectorAll("[data-rs-qty]").forEach(i=>i.oninput=()=>{ubah();const r=R.rows[i.dataset.rsQty];r.qty=desimal(i.value);i.value=r.qty;$("rs-simpan").disabled=R.sibuk});
+  document.querySelectorAll("[data-rs-hapus]").forEach(b=>b.onclick=()=>{ubah();R.rows.splice(Number(b.dataset.rsHapus),1);A.render()});
+  const tb=$("rs-bahan");if(tb)tb.onchange=()=>{R.tambah.bahan=tb.value};
+  const tq=$("rs-qty");if(tq)tq.oninput=()=>{R.tambah.qty=desimal(tq.value);tq.value=R.tambah.qty};
+  const ta=$("rs-tambah");if(ta)ta.onclick=()=>{ubah();const t=R.tambah;
+    if(!bahan(t.bahan)||!angkaOk(t.qty)||keAngka(t.qty)<=0){R.pesan="Pilih bahan dan isi jumlahnya.";A.render();return}
+    if(R.rows.some(r=>r.bahan===t.bahan)){R.pesan="Bahan itu sudah ada di resep.";A.render();return}
+    R.rows.push({bahan:t.bahan,qty:t.qty});R.tambah={bahan:"",qty:""};R.pesan="";A.render()};
+  const rs=$("rs-rasa");if(rs)rs.onchange=()=>{R.rasa=rs.value;R.yakin=null;A.render()};
+  const sm=$("rs-simpan");if(sm)sm.onclick=async()=>{if(!R.rows)return;
+    if(!R.rows.every(r=>angkaOk(r.qty)&&keAngka(r.qty)>0)){R.pesan="Jumlah setiap bahan harus lebih dari 0.";A.render();return}
+    await kirimResep("pos_recipe_set",{p_variant:Number(R.vid),p_items:R.rows.map(r=>({ingredient_id:Number(r.bahan),qty:keTeks(r.qty)}))},"Resep tersimpan.")};
+  document.querySelectorAll("[data-templat]").forEach(b=>b.onclick=()=>{const k=b.dataset.templat;
+    if(resepServer(R.vid).length&&R.yakin!==k){R.yakin=k;A.render();return}
+    kirimResep("pos_recipe_template_c",{p_variant:Number(R.vid),p_size:k,p_powder:R.rasa||null},`Resep versi C ${k} oz terisi.`)})}
+async function kirimResep(fn,args,teks){const R=T.resep;R.sibuk=true;R.pesan="";R.yakin=null;A.render();
+  try{await A.rpc(fn,args);R.rows=null;await muatStatus();T.hasil=teks}
+  catch(e){R.pesan=A.errMsg(e)}
+  R.sibuk=false;A.render()}
+
+/* ---------- Selisih (laporan stok rentang) ---------- */
+const CEPAT=[["hari","Hari ini",t=>[t,t]],["7h","7 hari",t=>[geser(t,-6),t]],["bulan","Bulan ini",t=>[t.slice(0,8)+"01",t]]];
+async function muatSelisih(dari,sampai){const L=T.sel;if(dari!==undefined){L.dari=dari;L.sampai=sampai}
+  if(!L.dari||!L.sampai){const t=hariIni();L.dari=geser(t,-6);L.sampai=t}
+  if(L.dari>L.sampai){L.galat="Tanggal Sampai tidak boleh sebelum tanggal Dari.";L.data=null;segar();return}
+  L.memuat=true;L.galat="";segar();
+  try{L.data=await A.rpc("pos_stock_report",{p_from:L.dari,p_to:L.sampai})}catch(e){L.galat=A.errMsg(e);L.data=null}
+  L.memuat=false;segar()}
+const teksCup=c=>c==null?"":`≈ ${fmtTanda(c)} cup`;
+function peringatanSelisih(rows){return rows.filter(r=>Number(r.selisih)<0&&r.counts>0).sort((a,b)=>a.value-b.value||a.selisih-b.selisih).map(r=>
+  `${esc(r.name)} kurang ${esc(fmt(-r.selisih))} ${esc(sat(r.unit))}${r.cups!=null?` (≈ ${esc(fmt(-r.cups))} cup 14 oz)`:""}${r.value?`, senilai ${rp(-r.value)}`:""}.`)}
+function vSelisih(){const L=T.sel,d=L.data;
+  const kepala=`<section class="card"><h3>Selisih hitung stok</h3>
+    <p class="small muted">Selisih = hitungan di rak dikurangi stok seharusnya (belanja + produksi − terjual + batal + koreksi). Minus berarti bahan hilang/terpakai tanpa nota.</p>
+    <div class="cepat" role="group" aria-label="Pilih cepat rentang stok">${CEPAT.map(c=>`<button type="button" data-sel-cepat="${c[0]}">${c[1]}</button>`).join("")}</div>
+    <div class="aksi2"><label for="sel-dari">Dari<input id="sel-dari" type="date" value="${esc(L.dari)}"></label>
+    <label for="sel-sampai">Sampai<input id="sel-sampai" type="date" value="${esc(L.sampai)}"></label></div>
+    ${L.galat?`<p class="err" role="alert">${esc(L.galat)}</p>`:""}</section>`;
+  if(!d)return kepala+(L.memuat?`<p class="muted tengah">Memuat...</p>`:"");
+  const rows=d.rows.filter(r=>r.counts>0||Number(r.masuk)||Number(r.jual)||Number(r.produksi)||Number(r.koreksi)||Number(r.batal)),w=peringatanSelisih(rows);
+  return kepala+`${w.length?`<section class="card peringatan" role="alert" id="sel-peringatan"><h2>Perlu diperhatikan</h2>${w.map(x=>`<p class="warn">${x}</p>`).join("")}</section>`:""}
+  <section class="card" id="sel-ringkas"><div class="total"><span>Nilai selisih</span><b${d.selisih_value<0?' class="minus"':""}>${esc(rpTanda(d.selisih_value))}</b></div>
+    <p class="small muted">${esc(d.counts)} kali hitung stok dalam rentang ini.</p></section>
+  <section class="card"><h3>Per bahan</h3>${rows.length?`<div class="tabel-wrap"><table class="selisih-tabel" id="sel-tabel"><thead><tr><th>Bahan</th><th>Seharusnya</th><th>Hitung</th><th>Selisih</th><th>Rp</th></tr></thead><tbody>
+    ${rows.map(r=>`<tr><td>${esc(r.name)}<div class="small muted">${esc(sat(r.unit))}</div></td><td>${esc(fmt(r.expected_end))}</td>
+      <td>${r.last_counted==null?"-":esc(fmt(r.last_counted))}</td>
+      <td class="${Number(r.selisih)<0?"minus":""}">${r.counts?esc(fmtTanda(r.selisih)):"-"}${r.cups!=null&&Number(r.selisih)!==0?`<div class="small">${esc(teksCup(r.cups))}</div>`:""}</td>
+      <td class="${r.value<0?"minus":""}">${r.counts&&r.value?esc(rpTanda(r.value)):"-"}</td></tr>`).join("")}</tbody></table></div>`
+    :`<p class="muted">Belum ada pergerakan stok di rentang ini.</p>`}
+    <p class="small muted">Seharusnya = stok akhir sebelum koreksi hitung. Hitung = hitungan terakhir di rentang. ≈ cup = setara berapa cup 14 oz resep versi C.</p></section>`}
+function bindSelisih(){const a=$("sel-dari"),b=$("sel-sampai");const ubah=()=>{if(a.value&&b.value)muatSelisih(a.value,b.value)};
+  if(a)a.onchange=ubah;if(b)b.onchange=ubah;
+  document.querySelectorAll("[data-sel-cepat]").forEach(x=>x.onclick=()=>{const c=CEPAT.find(c=>c[0]===x.dataset.selCepat);const [d1,d2]=c[2](hariIni());muatSelisih(d1,d2)})}
+
+/* ---------- Hitung stok pemilik ---------- */
+const terisi=()=>Object.entries(T.hit.isi).filter(([,v])=>v!=="");
+const bisaHitung=()=>!T.hit.sibuk&&terisi().length>0&&terisi().every(([,v])=>angkaOk(v));
+function vHitung(){const H=T.hit,L=aktif();
+  return `<section class="card" id="stok-hitung"><h3>Hitung stok (pemilik)</h3>
+    <p class="small muted">Isi bahan yang kamu hitung saja. Kasir menghitung semua bahan resep setiap tutup toko tanpa melihat angka seharusnya.</p>
+    ${L.map(b=>`<label for="hp-${esc(b.id)}" class="hs-baris"><span>${esc(b.name)} <span class="small muted">(${esc(sat(b.unit))})</span></span>
+      <input id="hp-${esc(b.id)}" data-hp="${esc(b.id)}" inputmode="decimal" autocomplete="off" value="${esc(H.isi[b.id]||"")}"></label>`).join("")}
+    <div class="fotobox"><button type="button" class="btn ghost" id="hp-foto"${H.sibuk?" disabled":""}>${H.foto?"Ganti foto rak":"Foto rak (opsional)"}</button>
+    ${H.fotoUrl?`<img class="prat" src="${esc(H.fotoUrl)}" alt="Pratinjau foto rak pemilik">`:""}</div>
+    <p class="err" id="hp-pesan" role="alert">${esc(H.pesan)}</p>
+    <button type="button" class="btn" id="hp-kirim"${bisaHitung()?"":" disabled"}>Simpan hitungan</button></section>
+  ${H.hasil?`<section class="card hasil" id="hp-hasil"><h3>Hasil hitung</h3>${H.hasil.map(x=>{const b=bahan(x.ingredient_id)||{name:"Bahan",unit:""};
+    return `<div class="stok-baris${Number(x.selisih)<0?" tipis":""}"><span class="nama">${esc(b.name)}<span class="small muted"> · seharusnya ${esc(fmt(x.expected))}, hitung ${esc(fmt(x.counted))}</span></span><b>${esc(fmtTanda(x.selisih))} ${esc(sat(b.unit))}</b></div>`}).join("")}</section>`:""}`}
+function bindHitung(){const H=T.hit;
+  document.querySelectorAll("[data-hp]").forEach(i=>i.oninput=()=>{H.isi[i.dataset.hp]=desimal(i.value);i.value=H.isi[i.dataset.hp];$("hp-kirim").disabled=!bisaHitung()});
+  const f=$("hp-foto");if(f)f.onclick=()=>ambilFoto(H);
+  const k=$("hp-kirim");if(k)k.onclick=async()=>{if(!bisaHitung())return;H.sibuk=true;H.pesan="";A.render();
+    try{if(H.foto&&!H.fotoPath)H.fotoPath=await unggah(H.foto,"rak");
+      const r=await A.rpc("pos_stock_count_owner",{p_items:terisi().map(([id,v])=>({ingredient_id:Number(id),counted:keTeks(v)})),p_photo_path:H.fotoPath});
+      if(H.fotoUrl)URL.revokeObjectURL(H.fotoUrl);
+      T.hit={isi:{},foto:null,fotoUrl:null,fotoPath:null,sibuk:false,pesan:"",hasil:r.items};T.hasil="Hitungan stok tersimpan.";
+      T.sel.data=null;await muatStatus()}
+    catch(e){H.pesan=A.errMsg(e);H.sibuk=false}
+    A.render()}}
+
+/* ---------- Penghubung ke pemilik.js ---------- */
+function view(){
+  const seksi=`<div class="metode" role="group" aria-label="Bagian stok">${SEKSI.map(s=>`<button type="button" data-stok-seksi="${s[0]}" aria-pressed="${T.sec===s[0]}">${s[1]}</button>`).join("")}</div>`;
+  const kepala=`<section class="card"><div class="head"><h2>Stok</h2><button type="button" class="btn sm ghost" id="stok-muat"${T.memuat?" disabled":""}>Muat ulang</button></div>${seksi}
+    ${T.galat?`<p class="err" role="alert">${esc(T.galat)}</p>`:""}
+    ${T.hasil?`<p class="hasil" role="status" id="stok-hasil"><b>${esc(T.hasil)}</b></p>`:""}</section>`;
+  if(T.sec==="selisih")return kepala+vSelisih();
+  if(!T.st)return kepala+`<p class="muted tengah">${T.memuat?"Memuat...":""}</p>`;
+  return kepala+({sisa:vSisa,belanja:vBelanja,produksi:vProduksi,resep:vResep,hitung:vHitung}[T.sec])()}
+function bind(){
+  const m=$("stok-muat");if(m)m.onclick=()=>{T.hasil="";if(T.sec==="selisih")muatSelisih();else muat()};
+  document.querySelectorAll("[data-stok-seksi]").forEach(b=>b.onclick=()=>{if(T.sec===b.dataset.stokSeksi)return;
+    T.sec=b.dataset.stokSeksi;T.hasil="";T.galat="";T.edit=null;A.render();if(T.sec==="selisih"&&!T.sel.data)muatSelisih()});
+  if(!T.st&&T.sec!=="selisih")return;
+  ({sisa:bindSisa,belanja:bindBelanja,produksi:bindProduksi,resep:bindResep,selisih:bindSelisih,hitung:bindHitung}[T.sec])()}
+function masuk(){if(!T.memuat)muat();if(T.sec==="selisih")muatSelisih()}
+window.KasirStok={view,bind,masuk,reset(){T=T0()},fmt,fmtTanda,sat};
+})();
