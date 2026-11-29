@@ -45,10 +45,29 @@ export async function jalankanServer(conninfo) {
 
 /** Konteks + halaman baru (localStorage kosong = HP baru) dengan config.js diarahkan ke server tiruan.
  *  Rute dipasang di konteks (bukan halaman) supaya permintaan dari service worker juga kena. */
+// Diagnosa: bila waitFor/click gagal, pesan galat diawali teks layar saat itu (anotasi CI tanpa tangkapan layar).
+let lokatorDipasang = false;
+function pasangDiagnosaLokator(page) {
+  if (lokatorDipasang) return;
+  lokatorDipasang = true;
+  const proto = Object.getPrototypeOf(page.locator("body"));
+  for (const nama of ["waitFor", "click"]) {
+    const asli = proto[nama];
+    proto[nama] = async function (...a) {
+      try { return await asli.apply(this, a); } catch (e) {
+        const teks = await this.page().evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 400)).catch(() => "?");
+        e.message = `LAYAR[${teks}] ` + e.message;
+        throw e;
+      }
+    };
+  }
+}
+
 export async function bukaHalaman(browser, server) {
   const context = await browser.newContext();
   await context.route(/^https:\/\/fonts\./, (r) => r.abort()); // uji tidak butuh font dari internet
   const page = await context.newPage();
+  pasangDiagnosaLokator(page);
   await context.route("**/kasir/config.js", (r) => r.fulfill({
     contentType: "application/javascript",
     body: `window.KASIR_CONFIG=${JSON.stringify({ supabaseUrl: server.url, supabaseKey: "uji-anon",
