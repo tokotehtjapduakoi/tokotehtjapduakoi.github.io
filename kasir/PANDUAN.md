@@ -81,6 +81,8 @@ Kasir otomatis keluar kalau 30 menit tidak dipakai. Keluar ditolak selama masih 
 
 **Nota ditahan:** nota yang dibuat saat offline di HP yang kemudian dicabut muncul di **Setujui → Nota ditahan**. Periksa rinciannya dan fotonya, lalu ketuk **Lepas tahanan** dua kali. Kode klaimnya langsung bisa dipakai lagi.
 
+**Antrean & pengamanan (Tahap 7–8):** tab **Antrean** (buka di HP karyawan mana pun): kartu #nomor + NAMA, takaran resep per gelas, **SIAP** (HP mengucapkan "Nomor 12, Budi, pesanan siap") lalu **DIAMBIL**; HP berbunyi saat pesanan baru. Isi **Nama di gelas** saat Bayar. Laporan pemilik: **Minta hitung sekarang** (3 bahan acak, kasir hitung buta + foto dalam 5 menit), **Jejak & kecepatan** (rata-rata waktu buat, item yang dihapus sebelum Lunas per kasir, jeda > 60 menit tanpa nota, nota di luar jam buka — cocokkan dengan CCTV). Jam buka diatur di Atur → Laci kas → Pengaturan toko. Kasbon sudah dihapus.
+
 **Karyawan (Tahap 6):** kasir absen **masuk/pulang dengan selfie** (lokasi ikut bila HP mengizinkan) di layar Buka toko atau tab Kas, dan melihat jadwal 7 hari, jam kerja bulan ini, serta kasbonnya. Pemilik: **Atur → Karyawan**: pilih tanggal, isi upah per jam, catat kasbon (tandai Lunas setelah dipotong), atur jadwal per hari. Gaji bersih = jam kerja × upah − kasbon belum lunas.
 
 **Tahap 5 (30 Nov):** simpan pesanan (bayar nanti) & pisah bill (tombol ⇥ di keranjang) · menu digital untuk QR meja: Atur → Menu → QR menu · perkiraan omzet besok & daftar belanja di laporan harian · diskon happy hour (isi jam dari/sampai saat membuat diskon).

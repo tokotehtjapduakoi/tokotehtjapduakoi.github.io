@@ -276,9 +276,9 @@ function bindJual(){
   document.querySelectorAll("[data-var]").forEach(b=>b.onclick=()=>{const it=cat().items.find(i=>String(i.id)===String(J.sheet));
     const v=it&&(it.variants||[]).find(x=>String(x.id)===b.dataset.var);if(v)tambah(v,it,opsiMenu(it).length?J.opsi:[]);J.sheet=null;J.opsi=[];render()});
   const sx=$("sheet-x");if(sx)sx.onclick=()=>{J.sheet=null;render()};
-  document.querySelectorAll("[data-min]").forEach(b=>b.onclick=()=>{const l=J.cart[b.dataset.min];if(l&&l.qty>1)l.qty--;render()});
+  document.querySelectorAll("[data-min]").forEach(b=>b.onclick=()=>{const l=J.cart[b.dataset.min];if(l&&l.qty>1){l.qty--;jejakKeranjang("kurang",l,1)}render()});
   document.querySelectorAll("[data-plus]").forEach(b=>b.onclick=()=>{const l=J.cart[b.dataset.plus];if(l)l.qty=Math.min(l.qty+1,999);render()});
-  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{J.cart.splice(Number(b.dataset.del),1);render()});
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{const l=J.cart[Number(b.dataset.del)];if(l)jejakKeranjang("hapus",l,l.qty);J.cart.splice(Number(b.dataset.del),1);render()});
   $("bayar").onclick=()=>{if(!J.cart.length)return;if(!J.notaId){J.notaId=crypto.randomUUID();J.kode=KasirKode.buat()}
     if(!J.metode&&cat().methods.length)J.metode=cat().methods[0].id;J.pesan="";J.tahap="bayar";render()}}
 function bindBayar(){
@@ -348,26 +348,37 @@ function bindSpot(){if(!SP.data)return;
       await rpc("pos_spot_submit",{p_id:SP.data.id,p_items:items,p_photo_path:path});if(SP.fotoUrl)URL.revokeObjectURL(SP.fotoUrl);
       SP={data:null,n:{},foto:null,fotoUrl:null,sibuk:false,pesan:""};toast("Hitungan terkirim ke pemilik.")}
     catch(e){SP.sibuk=false;SP.pesan=errMsg(e)}render()}}
+// Jejak keranjang untuk pemilik: item dihapus/dikurangi/keranjang dikosongkan sebelum Lunas. Tidak menghalangi kasir.
+function jejakKeranjang(kind,l,qty){if(!S.user||!daring()||!l)return;
+  rpc("pos_cart_event",{p_kind:kind,p_item:`${l.item} ${l.variant}`,p_qty:qty,p_amount:(l.price||0)*qty,p_device:S.device}).catch(()=>{})}
 /* ---------- Antrean pesanan (layar pembuat minuman, juga di HP karyawan lain) ---------- */
 // Nota Lunas otomatis masuk; dicek tiap 5 detik selama tab ini terbuka. SIAP -> panggil; DIAMBIL -> hilang.
 let AQ={data:null,teks:"",galat:"",ts:0};
+// Bunyi singkat + getar saat ada pesanan baru; suara "Nomor 12, Budi" saat SIAP (fitur bawaan HP, gratis).
+function bunyiBaru(){try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}
+  try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.15;
+    o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.25)}catch(e){}}
+function panggil(o){try{const na=KasirKode.antrean(o.no),u=new SpeechSynthesisUtterance(`Nomor ${na!=null?na:""}${o.name?", "+o.name:""}, pesanan siap`);
+  u.lang="id-ID";speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 async function muatAntrean(){if(!S.user||!daring())return;
-  try{const d=await rpc("pos_queue",{}),t=JSON.stringify(d);AQ.galat="";AQ.ts=Date.now();if(t!==AQ.teks){AQ.teks=t;AQ.data=d;if(S.tab==="antrean")render()}}
+  try{const d=await rpc("pos_queue",{}),t=JSON.stringify(d);AQ.galat="";AQ.ts=Date.now();
+    if(t!==AQ.teks){const lama=new Set((AQ.data||[]).map(o=>o.id));if(AQ.data&&d.some(o=>!lama.has(o.id)))bunyiBaru();AQ.teks=t;AQ.data=d;if(S.tab==="antrean")render()}}
   catch(e){AQ.galat=errMsg(e);if(S.tab==="antrean")render()}}
 setInterval(()=>{if(S.tab==="antrean"&&!document.hidden)muatAntrean()},5000);
 const menitLalu=t=>Math.max(0,Math.floor((Date.now()-new Date(t).getTime())/60000));
 function kartuAntrean(o){const m=menitLalu(o.at),na=KasirKode.antrean(o.no);
   return `<section class="card antrean-kartu${o.state==="siap"?" siap":m>=5?" lama":""}" data-q="${esc(o.id)}"><div class="head"><h2>${na!=null?"#"+na:esc(o.no)} ${esc((o.name||"").toUpperCase())}</h2><span class="small">${esc(waktuHP(o.at).slice(-5))} · ${m} mnt${o.test?" · UJI":""}</span></div>
-  ${(o.lines||[]).map(l=>`<div class="baris-q"><b>${esc(l.qty)}×</b> ${esc(l.item)} ${esc(l.variant)}${l.options?`<div class="small">${esc(l.options)}</div>`:""}${l.note?`<div class="small catatan">“${esc(l.note)}”</div>`:""}</div>`).join("")}
+  ${(o.lines||[]).map(l=>`<div class="baris-q"><b>${esc(l.qty)}×</b> ${esc(l.item)} ${esc(l.variant)}${l.options?`<div class="small">${esc(l.options)}</div>`:""}${l.note?`<div class="small catatan">“${esc(l.note)}”</div>`:""}${(l.recipe||[]).length&&o.state!=="siap"?`<div class="small muted resep-q">${l.recipe.map(r=>`${esc(r.name)} ${esc(r.qty)}${esc(r.unit)}`).join(" · ")} /gelas</div>`:""}</div>`).join("")}
   <div class="aksi2">${o.state==="siap"?`<button type="button" class="btn lunas" data-q-ambil="${esc(o.id)}">DIAMBIL ✓</button><button type="button" class="btn ghost" data-q-balik="${esc(o.id)}">Belum siap</button>`
-    :`<button type="button" class="btn lunas" data-q-siap="${esc(o.id)}">SIAP ✓</button>`}</div></section>`}
+    :`<button type="button" class="btn lunas" data-q-siap="${esc(o.id)}">SIAP ✓</button>`}${o.state==="siap"?`<button type="button" class="btn ghost" data-q-panggil="${esc(o.id)}">🔊 Panggil lagi</button>`:""}</div></section>`}
 function vAntrean(){const d=AQ.data;if(!d){setTimeout(muatAntrean,0);return `<p class="muted tengah">Memuat antrean...</p>`}
   const buat=d.filter(o=>o.state!=="siap"),siap=d.filter(o=>o.state==="siap");
   return `${AQ.galat?`<p class="err">${esc(AQ.galat)}</p>`:""}<h2>Dibuat (${buat.length})</h2>${buat.map(kartuAntrean).join("")||`<p class="muted">Tidak ada pesanan.</p>`}
   ${siap.length?`<h2>Siap diambil (${siap.length})</h2>${siap.map(kartuAntrean).join("")}`:""}
   ${S.me.shift?"":`<div class="aksi"><button type="button" class="btn ghost" id="ke-jual">Kembali</button></div>`}`}
 function bindAntrean(){const tandai=async(id,st)=>{try{await rpc("pos_queue_mark",{p_nota:id,p_state:st});await muatAntrean()}catch(e){toast(errMsg(e))}};
-  document.querySelectorAll("[data-q-siap]").forEach(b=>b.onclick=()=>{b.disabled=true;tandai(b.dataset.qSiap,"siap")});
+  document.querySelectorAll("[data-q-siap]").forEach(b=>b.onclick=()=>{b.disabled=true;const o=(AQ.data||[]).find(x=>x.id===b.dataset.qSiap);if(o)panggil(o);tandai(b.dataset.qSiap,"siap")});
+  document.querySelectorAll("[data-q-panggil]").forEach(b=>b.onclick=()=>{const o=(AQ.data||[]).find(x=>x.id===b.dataset.qPanggil);if(o)panggil(o)});
   document.querySelectorAll("[data-q-ambil]").forEach(b=>b.onclick=()=>{b.disabled=true;tandai(b.dataset.qAmbil,"diambil")});
   document.querySelectorAll("[data-q-balik]").forEach(b=>b.onclick=()=>{b.disabled=true;tandai(b.dataset.qBalik,"antre")});
   const kj=$("ke-jual");if(kj)kj.onclick=()=>pindahTab("jual")}
@@ -686,6 +697,7 @@ async function mulai(nama){S.device=deviceId();
   aktif=Date.now();render();kirimAntrean()}
 // otomatis=true: dipanggil sistem (diam/gagal masuk). Keluar manual ditolak selama antrean belum kosong.
 async function keluar(otomatis){const n=await antrean();
+  if(n===0&&J.cart.length)for(const l of J.cart)jejakKeranjang("kosong",l,l.qty);
   if(n>0){if(!otomatis)toast(`Masih ada ${n} nota belum terkirim. Sambungkan internet dulu.`);return}
   const r=await S.sb.auth.signOut().catch(e=>({error:e}));
   if(r&&r.error)await S.sb.auth.signOut({scope:"local"}).catch(()=>{});

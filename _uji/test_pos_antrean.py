@@ -21,7 +21,7 @@ def test_antrean(db, toko):
     lain = db.user("lain@x.id", peran="kasir")  # kasir lain tanpa shift (HP pembuat minuman)
     q = antre(db, lain)
     assert [(o["no"], o["name"], o["state"]) for o in q] == [(r["no"], "Budi Santoso", "antre")]
-    assert q[0]["lines"] == [{"qty": 2, "item": "Teh Tarik", "variant": "14 oz", "options": "", "note": ""}]
+    assert q[0]["lines"] == [{"qty": 2, "item": "Teh Tarik", "variant": "14 oz", "options": "", "note": "", "recipe": None}]
     db.sql(f"select pos_queue_mark('{r['id']}', 'siap')", sebagai=lain)
     assert antre(db, toko.kasir)[0]["state"] == "siap"
     db.sql(f"select pos_queue_mark('{r['id']}', 'antre')", sebagai=lain)
@@ -37,3 +37,20 @@ def test_antrean(db, toko):
 def test_nama_panjang_dipotong(db, toko):
     toko.checkout(toko.payload(customer_name="x" * 50))
     assert db.sql("select customer_name from pos_notas") == [("x" * 30,)]
+
+
+def test_jejak_keranjang_dan_laporan(db, toko):
+    db.sql("select pos_cart_event('hapus', 'Teh Tarik 14 oz', 2, 30000, 'dev1')", sebagai=toko.kasir)
+    db.sql("select pos_cart_event('kurang', 'Teh Tarik 14 oz', 1, 15000, 'dev1')", sebagai=toko.kasir)
+    with pytest.raises(SqlError, match="tidak valid"):
+        db.sql("select pos_cart_event('x', '', 1, 0, 'dev1')", sebagai=toko.kasir)
+    r = toko.checkout(toko.payload())
+    db.sql(f"select pos_queue_mark('{r['id']}', 'siap')", sebagai=toko.kasir)
+    x = json.loads(db.sql("select pos_report_extra()", sebagai=toko.pemilik)[0][0])
+    assert x["cart"] == [{"cashier": "kasir@x.id", "count": 2, "amount": 45000}]
+    assert x["prep_avg_min"] is not None and x["outside_hours"] is None
+    jam = int(db.sql("select extract(hour from now() at time zone 'Asia/Makassar')::int")[0][0])
+    db.sql(f"select pos_settings_save('{{\"open_from\": {(jam + 2) % 24}, \"open_to\": {(jam + 3) % 24}}}')", sebagai=toko.pemilik)
+    assert json.loads(db.sql("select pos_report_extra()", sebagai=toko.pemilik)[0][0])["outside_hours"] == 1
+    with pytest.raises(SqlError, match="Khusus pemilik"):
+        db.sql("select pos_report_extra()", sebagai=toko.kasir)
