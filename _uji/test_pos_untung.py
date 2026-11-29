@@ -55,7 +55,8 @@ def test_prediksi_dan_belanja(db, stok):
     stok.template(stok.vid, "14")
     skm = stok.bahan("SKM Tiga Sapi")
     db.sql(f"insert into pos_stock_moves(ingredient_id, kind, qty, at) values ({skm}, 'masuk', 100, now() - interval '1 day')")
-    stok.jual(stok.vid, 2)  # 60 g SKM keluar -> 40 g sisa, pemakaian 60/14 g per hari
+    db.sql(f"update pos_ingredients set min_qty = 50 where id = {skm}")
+    stok.jual(stok.vid, 2)  # 60 g SKM keluar -> 40 g sisa (di bawah batas 50)
     lap = json.loads(db.sql("select pos_report()", sebagai=stok.pemilik)[0][0])
     b = {x["name"]: x for x in lap["shopping"]}
     assert "SKM Tiga Sapi" in b and b["SKM Tiga Sapi"]["buy"] >= 1 and b["SKM Tiga Sapi"]["buy_unit"] == "kaleng"
