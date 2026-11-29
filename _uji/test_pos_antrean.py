@@ -30,7 +30,7 @@ def test_antrean(db, toko):
     assert antre(db, toko.kasir) == []
     with pytest.raises(SqlError, match="tidak valid"):
         db.sql(f"select pos_queue_mark('{r['id']}', 'x')", sebagai=toko.kasir)
-    with pytest.raises(SqlError, match="Khusus kasir"):
+    with pytest.raises(SqlError, match="permission denied"):  # anon tidak punya hak fungsi sama sekali
         db.sql("select pos_queue()", sebagai={"role": "anon"})
 
 
