@@ -105,7 +105,16 @@ function vSheet(){const it=cat().items.find(i=>String(i.id)===String(J.sheet));i
   <button type="button" class="btn ghost" id="sheet-x">Batal</button></div></div>`}
 function vKeranjang(){if(!J.cart.length)return `<p class="muted">Keranjang kosong. Pilih menu di atas.</p>`;
   return J.cart.map((l,i)=>`<div class="baris"><div><b>${esc(l.item)}</b> ${esc(l.variant)}${l.opsiLabel?`<div class="small">${esc(l.opsiLabel)}</div>`:""}${l.note?`<div class="small catatan">“${esc(l.note)}”</div>`:""}<div class="small muted">${rp(l.price)} × ${l.qty} = ${rp(l.price*l.qty)}</div></div>
-  <div class="qty"><button type="button" data-min="${i}" aria-label="Kurangi satu"${l.qty<=1?" disabled":""}>−</button><span aria-label="Jumlah">${l.qty}</span><button type="button" data-plus="${i}" aria-label="Tambah satu">+</button><button type="button" data-note="${i}" aria-label="Catatan item">✎</button><button type="button" data-del="${i}" aria-label="Hapus baris">✕</button></div></div>`).join("")}
+  <div class="qty"><button type="button" data-min="${i}" aria-label="Kurangi satu"${l.qty<=1?" disabled":""}>−</button><span aria-label="Jumlah">${l.qty}</span><button type="button" data-plus="${i}" aria-label="Tambah satu">+</button><button type="button" data-note="${i}" aria-label="Catatan item">✎</button><button type="button" data-pisah="${i}" aria-label="Pisah ke bill lain">⇥</button><button type="button" data-del="${i}" aria-label="Hapus baris">✕</button></div></div>`).join("")}
+// Pesanan tersimpan (bayar nanti) & pisah bill: keranjang disimpan di HP ini per kasir (bukan nota, belum dibayar).
+const kunciTahan=()=>"kasir.tahan."+(S.user?S.user.id:"");
+const daftarTahan=()=>{try{return JSON.parse(localStorage.getItem(kunciTahan())||"[]")}catch(e){return []}};
+const simpanDaftarTahan=x=>{try{localStorage.setItem(kunciTahan(),JSON.stringify(x))}catch(e){toast("Penyimpanan HP penuh.")}};
+function tahanKeranjang(baris,nama){if(!baris.length)return;const x=daftarTahan(),ada=x.find(t=>t.nama===nama);
+  if(ada)ada.cart.push(...baris);else x.push({nama,cart:baris,at:Date.now()});simpanDaftarTahan(x)}
+const vTahanan=()=>{const x=daftarTahan();if(!x.length)return "";
+  return `<section class="card" id="tahanan"><h2>Pesanan tersimpan (${x.length})</h2>${x.map((t,i)=>`<div class="baris"><div><b>${esc(t.nama)}</b><div class="small muted">${t.cart.reduce((a,l)=>a+l.qty,0)} item · ${rp(t.cart.reduce((a,l)=>a+l.qty*l.price,0))}</div></div>
+    <div class="qty"><button type="button" class="btn sm" data-tahan-ambil="${i}">Buka</button><button type="button" data-tahan-hapus="${i}" aria-label="Hapus pesanan ${esc(t.nama)}">✕</button></div></div>`).join("")}</section>`};
 // Tombol menu; cari = saring nama (tanpa beda huruf besar/kecil); Terlaris = 6 menu terlaris 14 hari (dari server).
 const tombolMenu=i=>`<button type="button" data-item="${esc(i.id)}">${esc(i.name)}${(i.variants||[]).length&&(i.variants||[]).every(v=>habis(v.id))?` <span class="lencana merah">habis?</span>`:""}</button>`;
 function vMenu(){const q=J.cari.trim().toLowerCase(),semua=cat().items,items=q?semua.filter(i=>i.name.toLowerCase().includes(q)):semua,kats=[...new Set(items.map(i=>i.category||"Lainnya"))];
@@ -118,7 +127,8 @@ function vMenu(){const q=J.cari.trim().toLowerCase(),semua=cat().items,items=q?s
     .map(tombolMenu).join("")}</div>`).join(""):`<p class="muted">${q?"Menu tidak ditemukan.":"Belum ada menu. Pemilik menambah menu di halaman pengaturan."}</p>`}</section>
   <section class="card"><h2>Keranjang</h2>${vKeranjang()}
   <div class="total"><span>Total</span><b>${rp(total)}</b></div>
-  <button type="button" class="btn" id="bayar"${J.cart.length?"":" disabled"}>Bayar</button></section>${vSheet()}`}
+  <button type="button" class="btn" id="bayar"${J.cart.length?"":" disabled"}>Bayar</button>
+  ${J.cart.length?`<button type="button" class="btn ghost" id="tahan">Simpan pesanan (bayar nanti)</button>`:""}</section>${vTahanan()}${vSheet()}`}
 
 function vBayar(){const c=cat(),h=hitung();
   return `<section class="card"><div class="head"><h2>Bayar</h2><button type="button" class="btn sm ghost" id="balik">← Keranjang</button></div>
@@ -240,6 +250,17 @@ function bindJual(){
   if(J.tahap==="bayar"){bindBayar();return}
   document.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>{J.sheet=b.dataset.item;J.opsi=[];render()});
   document.querySelectorAll("[data-opsi]").forEach(b=>b.onclick=()=>{pilihOpsi(b.dataset.opsi);render()});
+  const th=$("tahan");if(th)th.onclick=()=>{const n=prompt("Nama pesanan (mis. Meja 3 / Budi):","Meja "+(daftarTahan().length+1));if(n===null)return;
+    tahanKeranjang(J.cart,(n.trim()||"Pesanan").slice(0,30));J.cart=[];toast("Pesanan disimpan.");render()};
+  document.querySelectorAll("[data-pisah]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.pisah),l=J.cart[i];if(!l)return;
+    const n=prompt("Pindahkan ke bill/pesanan bernama:","Bill 2");if(n===null)return;
+    tahanKeranjang([l],(n.trim()||"Bill 2").slice(0,30));J.cart.splice(i,1);toast("Item dipindah ke pesanan "+(n.trim()||"Bill 2")+".");render()});
+  document.querySelectorAll("[data-tahan-ambil]").forEach(b=>b.onclick=()=>{const x=daftarTahan(),t=x[Number(b.dataset.tahanAmbil)];if(!t)return;
+    x.splice(Number(b.dataset.tahanAmbil),1);simpanDaftarTahan(x);
+    if(J.cart.length)tahanKeranjang(J.cart,"Keranjang "+new Date().toTimeString().slice(0,5)); // keranjang sekarang ikut disimpan
+    J.cart=t.cart;muatUlangMenu().catch(()=>{}).then(render)});
+  document.querySelectorAll("[data-tahan-hapus]").forEach(b=>b.onclick=()=>{const x=daftarTahan(),i=Number(b.dataset.tahanHapus);
+    if(!confirm(`Hapus pesanan tersimpan "${x[i]&&x[i].nama}"?`))return;x.splice(i,1);simpanDaftarTahan(x);render()});
   const cm=$("cari-menu");if(cm)cm.oninput=()=>{J.cari=cm.value;const pos=cm.selectionStart;render();const c2=$("cari-menu");if(c2){c2.focus();c2.setSelectionRange(pos,pos)}};
   // Catatan per item (mis. nama di cup): maks 40 huruf
   document.querySelectorAll("[data-note]").forEach(b=>b.onclick=()=>{const l=J.cart[Number(b.dataset.note)];if(!l)return;
