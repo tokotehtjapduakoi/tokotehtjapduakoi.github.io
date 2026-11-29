@@ -333,6 +333,14 @@ select v.grp, v.name, v.price, v.single, v.sort
                ('Extra', 'Extra shot', 3000, false, 5)) as v(grp, name, price, single, sort)
  where not exists (select 1 from public.pos_options);
 
+-- ---------- Pengaturan toko (satu baris) ----------
+-- auto_close_hour: jam WITA (0-23) shift yang masih terbuka ditutup otomatis (seperti tutup paksa); null = mati.
+create table if not exists public.pos_settings(
+  id int primary key default 1 check (id = 1),
+  auto_close_hour int check (auto_close_hour between 0 and 23)
+);
+insert into public.pos_settings(id, auto_close_hour) values (1, 3) on conflict (id) do nothing;
+
 -- ---------- Kunci tabel: RLS aktif, tanpa policy, tanpa hak untuk klien ----------
 -- Berlaku untuk SEMUA tabel dan sequence pos_* (termasuk yang ditambah nanti). service_role diberi hak eksplisit.
 do $$ declare t record; begin
@@ -726,11 +734,55 @@ begin
 end $$;
 
 -- ---------- Siapa saya ----------
+-- Tutup otomatis: shift yang dibuka sebelum jam tutup otomatis terakhir (mis. 03.00 WITA) dan masih terbuka
+-- ditutup seperti tutup paksa (laci dihitung kasir berikutnya, HP kasir keluar). Dipanggil dari pos_me,
+-- pos_cash_status, buka/terima shift; tanpa penjadwal. Internal.
+create or replace function public.pos__auto_close() returns void
+language plpgsql security definer set search_path = public as $$
+declare v_h int; v_cut timestamptz; v_old pos_shifts;
+begin
+  select auto_close_hour into v_h from pos_settings where id = 1;
+  if v_h is null then return; end if;
+  v_cut := ((now() at time zone 'Asia/Makassar')::date + make_interval(hours => v_h))::timestamp at time zone 'Asia/Makassar';
+  if v_cut > now() then v_cut := v_cut - interval '1 day'; end if;
+  if not exists (select 1 from pos_shifts where closed_at is null and opened_at < v_cut) then return; end if;
+  perform pg_advisory_xact_lock(hashtextextended('pos_shift', 0));
+  for v_old in select * from pos_shifts where closed_at is null and opened_at < v_cut for update loop
+    update pos_shifts set closed_at = now(), handover = true, cash_counted = null, close_photo = null,
+           forced_by = null, forced_at = now(),
+           forced_reason = 'Otomatis: shift masih terbuka jam ' || lpad(v_h::text, 2, '0') || '.00'
+     where id = v_old.id;
+    perform pos__audit('pos_shifts', v_old.id::text, 'tutup_otomatis', to_jsonb(v_old),
+      (select to_jsonb(s) from pos_shifts s where s.id = v_old.id));
+  end loop;
+end $$;
+revoke execute on function public.pos__auto_close() from public, anon, authenticated;
+
+-- Pengaturan toko (pemilik): {"auto_close_hour": 0-23 atau null}.
+create or replace function public.pos_settings_save(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_old jsonb; v_new jsonb;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if jsonb_typeof(p) is distinct from 'object' then raise exception 'Isian tidak valid'; end if;
+  if p ? 'auto_close_hour' and jsonb_typeof(p->'auto_close_hour') <> 'null'
+     and coalesce(p->>'auto_close_hour', '') !~ '^([0-9]|1[0-9]|2[0-3])$' then
+    raise exception 'Jam tutup otomatis 0 sampai 23';
+  end if;
+  select to_jsonb(s) into v_old from pos_settings s where id = 1;
+  update pos_settings set auto_close_hour = case when p ? 'auto_close_hour' then (p->>'auto_close_hour')::int else auto_close_hour end
+   where id = 1;
+  select to_jsonb(s) into v_new from pos_settings s where id = 1;
+  perform pos__audit('pos_settings', '1', 'ubah', v_old, v_new);
+  return v_new;
+end $$;
+
 create or replace function public.pos_me(p_device text) returns jsonb
-language plpgsql stable security definer set search_path = public as $$
+language plpgsql security definer set search_path = public as $$
 declare v_shift pos_shifts; v_wait pos_shifts; v_forced pos_shifts;
 begin
   if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  perform pos__auto_close();
   select * into v_shift from pos_shifts where cashier = auth.uid() and closed_at is null
    order by opened_at desc, id desc limit 1;
   select * into v_wait from pos_shifts where closed_at is not null and coalesce(handover, false)
@@ -833,6 +885,7 @@ begin
   if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
   if not pos_device_ok(p_device) then raise exception 'Perangkat belum disetujui pemilik'; end if;
   if p_cash_start is null or p_cash_start < 0 then raise exception 'Modal awal tidak valid'; end if;
+  perform pos__auto_close();
   perform pg_advisory_xact_lock(hashtextextended('pos_shift', 0));
   if exists (select 1 from pos_shifts where closed_at is null) then
     raise exception 'Masih ada shift terbuka';
@@ -1026,11 +1079,13 @@ end $$;
 
 -- Keadaan laci untuk pemilik: shift pemegang laci + uang yang seharusnya ada + ambil/tambah kas hari ini (WITA).
 create or replace function public.pos_cash_status() returns jsonb
-language plpgsql stable security definer set search_path = public as $$
+language plpgsql security definer set search_path = public as $$
 declare d date := (now() at time zone 'Asia/Makassar')::date;
 begin
   if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  perform pos__auto_close();
   return jsonb_build_object('target', pos__cash_target(),
+    'auto_close_hour', (select auto_close_hour from pos_settings where id = 1),
     'handover_waiting', exists (select 1 from pos_shifts where closed_at is not null and coalesce(handover, false)
                                    and received_at is null),
     'forced_waiting', exists (select 1 from pos_shifts where closed_at is not null and forced_at is not null
@@ -2210,6 +2265,7 @@ grant execute on function public.pos_device_request(text, text), public.pos_devi
   public.pos_me(text), public.pos_checkout(jsonb), public.pos_my_notas(),
   public.pos_shift_open(text, int), public.pos_shift_close(int, text, boolean), public.pos_shift_receive(text, int),
   public.pos_shift_force_close(bigint, text), public.pos_shift_forced_ack(bigint), public.pos_test_mode(text, int),
+  public.pos_settings_save(jsonb),
   public.pos_void_request(uuid, text), public.pos_void_pending(), public.pos_void_decide(bigint, boolean),
   public.pos_report(date), public.pos_report_range(date, date), public.pos_export_notas(date, date), public.pos_held_list(), public.pos_hold_release(uuid),
   public.pos_cash_move(text, int, text, text), public.pos_cash_status(),

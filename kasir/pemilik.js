@@ -78,7 +78,7 @@ function peringatan(d){const w=[];
   for(const x of (d.offline&&d.offline.inactive)||[]){const apa=[x.discount?`diskon "${esc(x.discount)}"`:"",x.method?`metode bayar "${esc(x.method)}"`:""].filter(Boolean).join(" dan ");
     w.push(`Nota offline ${esc(x.no)} (${rp(x.total)}) memakai ${apa} yang sudah nonaktif.`)}
   for(const s of d.shifts||[]){const nm=esc(s.cashier||"Kasir");
-    if(s.forced)w.push(`Shift ${nm} DITUTUP PAKSA oleh ${esc(s.forced_by||"pemilik")} ${esc(A.waktuHP(s.forced_at))}. Alasan: ${esc(s.forced_reason||"-")}. Hitung stok tutup toko dilewati${s.received_count==null?"; laci belum dihitung":""}.`);
+    if(s.forced)w.push(`Shift ${nm} DITUTUP PAKSA oleh ${esc(s.forced_by||"sistem (otomatis)")} ${esc(A.waktuHP(s.forced_at))}. Alasan: ${esc(s.forced_reason||"-")}. Hitung stok tutup toko dilewati${s.received_count==null?"; laci belum dihitung":""}.`);
     if(s.selisih!=null&&s.selisih!==0)w.push(`Selisih kas shift ${nm}: ${esc(tanda(s.selisih))} (hitungan ${rp(s.forced?s.received_count:s.counted)}${s.forced?" oleh kasir penerima":""}, seharusnya ${rp(s.expected)}).`);
     if(s.selisih_terima!=null&&s.selisih_terima!==0)w.push(`Selisih saat terima laci (kasir penerima setelah ${nm}): ${esc(tanda(s.selisih_terima))}.`);
     if(s.start_mismatch)w.push(`Modal awal shift ${nm} tidak sama dengan hitungan penutupan shift sebelumnya.`)}
@@ -492,8 +492,13 @@ function vLaci(){const k=P.kas,st=k.st,t=st&&st.target;
     <p class="err" id="pk-pesan" role="alert">${esc(k.pkPesan)}</p>
     <button type="button" class="btn${k.pkYakin?" lunas":""}" id="pk-kirim"${k.pkSibuk||k.pkAlasan.trim().length<3?" disabled":""}>${k.pkYakin?"Yakin tutup paksa? Ketuk lagi":"Tutup paksa sekarang"}</button>
     <button type="button" class="btn ghost" id="pk-batal">Tidak jadi</button>`}</section>`;
+  // Tutup otomatis: shift yang lupa ditutup ditutup sendiri jam sekian (seperti tutup paksa).
+  const oto=!st?"":`<section class="card" id="tutup-oto"><h3>Tutup shift otomatis</h3>
+    <p class="small muted">Shift yang masih terbuka pada jam ini (WITA) ditutup sendiri, seperti tutup paksa. Kosongkan untuk mematikan.</p>
+    <div class="baris-atur"><input id="oto-jam" inputmode="numeric" maxlength="2" autocomplete="off" value="${st.auto_close_hour==null?"":esc(st.auto_close_hour)}" aria-label="Jam tutup otomatis" placeholder="mati">
+    <button type="button" class="btn sm" id="oto-simpan">Simpan</button></div></section>`;
   const gerak=st?`<section class="card" id="kas-hari-ini"><h3>Hari ini</h3>${daftarBaris(st.moves,barisGerak)}</section>`:"";
-  return kepala+form+paksa+gerak}
+  return kepala+form+paksa+oto+gerak}
 function resetForm(){const k=P.kas;if(k.fotoUrl)URL.revokeObjectURL(k.fotoUrl);Object.assign(k,{mode:null,jumlah:"",alasan:"",foto:null,fotoUrl:null,fotoPath:null,yakin:false,pesan:""})}
 function bindLaci(){const k=P.kas;
   // Ubah isian: tombol kembali ke ketukan pertama (tanpa render ulang supaya ketikan tidak hilang).
@@ -509,6 +514,10 @@ function bindLaci(){const k=P.kas;
     catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))A.toast(A.errMsg(e))}};
   const bt=$("kas-batal");if(bt)bt.onclick=()=>{resetForm();A.render()};
   const kr=$("kas-kirim");if(kr)kr.onclick=()=>{if(!bisaKas())return;if(!k.yakin){k.yakin=true;A.render();return}catatKas()};
+  const os=$("oto-simpan");if(os)os.onclick=async()=>{const v=digit($("oto-jam").value);
+    if(v!==""&&Number(v)>23){A.toast("Jam 0 sampai 23.");return}os.disabled=true;
+    try{await A.rpc("pos_settings_save",{p:{auto_close_hour:v===""?null:Number(v)}});A.toast(v===""?"Tutup otomatis dimatikan.":`Tutup otomatis jam ${v.padStart(2,"0")}.00.`);await muatKas()}
+    catch(e){A.toast(A.errMsg(e))}os.disabled=false};
   const pb=$("pk-buka");if(pb)pb.onclick=()=>{k.pk=true;k.pkPesan="";A.render();const x=$("pk-alasan");if(x)x.focus()};
   const pa=$("pk-alasan");if(pa)pa.oninput=()=>{k.pkAlasan=pa.value;k.pkYakin=false;const b=$("pk-kirim");
     if(b){b.disabled=k.pkSibuk||k.pkAlasan.trim().length<3;b.textContent="Tutup paksa sekarang";b.classList.remove("lunas")}};

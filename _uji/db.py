@@ -87,6 +87,9 @@ class Db:
                       AKAR / "kasir" / "setup.sql"):
                 if f.exists():
                     cls._psql(nama, f.read_text())
+            # tutup shift otomatis dimatikan di uji (shift uji sengaja dibuka berhari-hari lalu); diuji tersendiri
+            cls._psql(nama, "do $$ begin if to_regclass('public.pos_settings') is not null then "
+                            "update public.pos_settings set auto_close_hour = null; end if; end $$;")
             cls._templat = nama
         return cls._templat
 
