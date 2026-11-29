@@ -213,13 +213,17 @@ begin
     execute format('create policy baca on public.%I for select using (true)', t);
   end loop;
   -- data pribadi: pemilik baris atau staf
-  foreach t in array array['kk_inventory','kk_collection','kk_pulls','kk_exchanges','kk_posts'] loop
+  foreach t in array array['kk_inventory','kk_collection','kk_pulls','kk_posts'] loop
     execute format('drop policy if exists baca on public.%I', t);
     execute format('create policy baca on public.%I for select using (member_id = auth.uid() or public.kk_is_staff())', t);
   end loop;
 end $$;
+-- Kode voucher & nomor HP semua member: hanya member itu sendiri atau pemilik (audit 29 Nov).
+-- Kasir cek voucher lewat kk_check_voucher dan cari member lewat kk_member_lookup (satu nomor, tanpa daftar).
+drop policy if exists baca on public.kk_exchanges;
+create policy baca on public.kk_exchanges for select using (member_id = auth.uid() or public.kk_is_owner());
 drop policy if exists baca on public.kk_members;
-create policy baca on public.kk_members for select using (user_id = auth.uid() or public.kk_is_staff());
+create policy baca on public.kk_members for select using (user_id = auth.uid() or public.kk_is_owner());
 drop policy if exists baca on public.kk_receipts;
 create policy baca on public.kk_receipts for select using (public.kk_is_staff());
 drop policy if exists baca on public.kk_staff;
@@ -648,6 +652,17 @@ begin
   if not found then raise exception 'Nota tidak ada atau sudah diklaim'; end if;
 end $$;
 
+-- Staf mencari satu member dengan nomor HP lengkap (tidak bisa melihat daftar semua member).
+create or replace function public.kk_member_lookup(p_phone text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_phone text := regexp_replace(coalesce(p_phone, ''), '\D', '', 'g');
+begin
+  if not kk_is_staff() then raise exception 'Khusus staf'; end if;
+  if v_phone like '0%' then v_phone := '62' || substr(v_phone, 2); elsif v_phone like '8%' then v_phone := '62' || v_phone; end if;
+  if v_phone !~ '^62[0-9]{8,13}$' then raise exception 'Nomor HP tidak valid'; end if;
+  return (select to_jsonb(m) from kk_members m where m.phone = v_phone);
+end $$;
+
 create or replace function public.kk_check_voucher(p_code text) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare v record;
@@ -855,7 +870,7 @@ do $$ declare f record; begin
 end $$;
 grant execute on function public.kk_me(), public.kk_update_profile(text, boolean), public.kk_claim(text, integer),
   public.kk_exchange(jsonb, text), public.kk_add_receipt(text, integer), public.kk_add_receipts(jsonb),
-  public.kk_delete_receipt(text), public.kk_check_voucher(text), public.kk_use_voucher(text, text),
+  public.kk_delete_receipt(text), public.kk_check_voucher(text), public.kk_use_voucher(text, text), public.kk_member_lookup(text),
   public.kk_reset_pin(text, text), public.kk_set_staff(text, text, text, text), public.kk_admin_summary(),
   public.kk_is_staff(), public.kk_is_owner(), public.kk_owner_mfa(),
   public.kk_claim_code(text), public.kk_set_legacy_claim(boolean), public.kk_set_kasir_nota_manual(boolean),
