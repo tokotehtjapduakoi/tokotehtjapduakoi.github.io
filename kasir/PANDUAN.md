@@ -80,6 +80,8 @@ Kasir otomatis keluar kalau 30 menit tidak dipakai. Keluar ditolak selama masih 
 
 **Nota ditahan:** nota yang dibuat saat offline di HP yang kemudian dicabut muncul di **Setujui → Nota ditahan**. Periksa rinciannya dan fotonya, lalu ketuk **Lepas tahanan** dua kali. Kode klaimnya langsung bisa dipakai lagi.
 
+**Mode uji (latihan kasir):** buka **Atur → Perangkat**, ketuk **Mode uji** di HP yang mau dipakai latihan. Selama 2 jam HP itu menampilkan tulisan kuning **MODE UJI**. Semua nota bernomor **U...** dan tidak masuk omzet, kas laci, stok, atau kartu koi. Ketuk **Matikan** kalau sudah selesai. Laporan harian menyebut berapa nota UJI dibuat hari itu.
+
 **Tutup paksa shift (kasir lupa tutup shift / lupa keluar):** buka **Atur → Laci kas**. Selama shift berjalan ada tombol **Tutup paksa shift ...**. Tulis alasan, lalu ketuk **Tutup paksa sekarang** dua kali. Bisa dari mana saja, tidak harus di toko.
 - Shift langsung ditutup. HP kasir itu keluar sendiri dalam ±1 menit (saat online). Nota offline yang belum terkirim dikirim dulu, baru HP keluar.
 - Uang laci belum dihitung. Kasir berikutnya (boleh kasir yang sama) harus **menghitung laci** dulu sebelum bisa jual. Selisihnya dicatat untuk shift yang ditutup paksa.
