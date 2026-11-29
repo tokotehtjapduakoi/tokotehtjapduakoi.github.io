@@ -1,0 +1,131 @@
+/* Mahjong Koi (halaman member). Login sama dengan Kolam Koi. Semua skor & hadiah ditentukan server. */
+(function(){
+"use strict";
+const CFG=window.KOLAM_CONFIG||{},M=window.MjInti;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const mmss=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+const tgl=t=>new Date(t).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3400)}
+const errMsg=e=>{const m=(e&&e.message)||String(e);if(/Failed to fetch|NetworkError|Load failed/i.test(m))return "Koneksi internet bermasalah. Coba lagi.";return m};
+const simpan=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const baca=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}};
+const newId=()=>crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(+c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>+c/4).toString(16));
+
+let sb=null,me=null,board=null,view="lobi",tanya=null,G=null,hasil=null,busy=false,timer=0;
+
+/* ---------- gambar ubin (geometris & huruf, tanpa ilustrasi) ---------- */
+const POS=[[10,12],[20,12],[30,12],[10,26],[20,26],[30,26],[10,40],[20,40],[30,40]];
+const POLA={1:[4],2:[1,7],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8],7:[0,1,2,4,6,7,8],8:[0,1,2,3,5,6,7,8],9:[0,1,2,3,4,5,6,7,8]};
+const ANGKA="一二三四五六七八九",ANGIN="東南西北";
+function wajah(f){const s=f[0],v=+f.slice(1);let isi="";
+  if(s==="d")isi=POLA[v].map((p,i)=>`<circle cx="${POS[p][0]}" cy="${POS[p][1]}" r="${v===1?9:4.6}" fill="none" stroke="${["var(--hijau-ubin)","var(--merah-ubin)","var(--biru-ubin)"][(i+v)%3]}" stroke-width="2.6"/>`).join("");
+  else if(s==="b")isi=POLA[v].map(p=>`<rect x="${POS[p][0]-2.2}" y="${POS[p][1]-5.5}" width="4.4" height="11" rx="2" fill="${v===1||p===4&&v%2?"var(--merah-ubin)":"var(--hijau-ubin)"}"/>`).join("");
+  else if(s==="k")isi=`<text x="20" y="22" text-anchor="middle" font-size="18" font-weight="700" fill="var(--tinta)">${ANGKA[v-1]}</text><text x="20" y="45" text-anchor="middle" font-size="17" font-weight="700" fill="var(--merah-ubin)">萬</text>`;
+  else if(s==="w")isi=`<text x="20" y="35" text-anchor="middle" font-size="24" font-weight="700" fill="var(--tinta)">${ANGIN[v-1]}</text>`;
+  else if(v===3)isi=`<rect x="9" y="10" width="22" height="32" rx="3" fill="none" stroke="var(--biru-ubin)" stroke-width="3"/>`;
+  else isi=`<text x="20" y="35" text-anchor="middle" font-size="24" font-weight="700" fill="${v===1?"var(--merah-ubin)":"var(--hijau-ubin)"}">${v===1?"中":"發"}</text>`;
+  return `<svg viewBox="0 0 40 52" aria-hidden="true" font-family="'Noto Serif CJK SC','Songti SC','SimSun',serif">${isi}</svg>`}
+
+/* ---------- data ---------- */
+async function rpc(fn,a){const {data,error}=await sb.rpc(fn,a||{});if(error)throw error;return data}
+async function muat(){me=await rpc("mj_me");board=null;rpc("mj_board").then(b=>{board=b;if(view==="lobi")render()}).catch(()=>{})}
+
+/* ---------- permainan ---------- */
+function pasang(g){const simpanan=baca("mj-game");
+  const moves=simpanan&&simpanan.id===g.id&&Array.isArray(simpanan.moves)?simpanan.moves:[];
+  const geser=Date.now()-new Date(g.now).getTime();   // jam HP vs server
+  const r=M.replay(g.board,moves);
+  G={id:g.id,mode:g.mode,board:g.board,grid:M.grid(g.board),moves:r.ok?moves:[],alive:r.ok?r.alive:g.board.map(()=>true),
+     mulai:new Date(g.started_at).getTime()+geser,pilih:-1,petunjuk:[]};
+  simpan("mj-game",{id:G.id,moves:G.moves});view="main";hasil=null;render()}
+const detik=()=>G?(Date.now()-G.mulai)/1000:0;
+async function mulai(mode){if(busy)return;busy=true;
+  let req=baca("mj-mulai");if(!req||req.mode!==mode)req={id:newId(),mode};simpan("mj-mulai",req);  // kiriman ulang memakai id yang sama
+  try{const g=await rpc("mj_start",{p_id:req.id,p_mode:mode});simpan("mj-mulai",null);tanya=null;busy=false;pasang(g)}
+  catch(e){toast(errMsg(e));if(!/Koneksi/.test(errMsg(e)))simpan("mj-mulai",null);render()}finally{busy=false}}
+async function akhiri(menyerah){if(busy||!G)return;busy=true;render();
+  try{const r=await rpc("mj_finish",{p_id:G.id,p_moves:G.moves,p_give_up:!!menyerah});
+    simpan("mj-game",null);hasil=r;G=null;view="hasil";await muat().catch(()=>{})}
+  catch(e){toast(errMsg(e))}finally{busy=false;render()}}
+function ketuk(i){if(!G||busy)return;const el=document.querySelector(`[data-i="${i}"]`);
+  if(!M.isFree(G.grid,G.alive,i)){el&&el.classList.remove("goyang");void(el&&el.offsetWidth);el&&el.classList.add("goyang");toast("Ubin ini masih terkunci. Pilih ubin di tepi yang terbuka.");return}
+  G.petunjuk=[];
+  if(G.pilih===i){G.pilih=-1;gambarPapan();return}
+  if(G.pilih>=0&&G.board[G.pilih][3]===G.board[i][3]){const a=G.pilih;G.pilih=-1;G.alive[a]=G.alive[i]=false;G.moves.push([a,i]);
+    simpan("mj-game",{id:G.id,moves:G.moves});gambarPapan();
+    if(G.moves.length===G.board.length/2)akhiri(false);return}
+  G.pilih=i;gambarPapan()}
+function urungkan(){if(!G||!G.moves.length)return;const [a,b]=G.moves.pop();G.alive[a]=G.alive[b]=true;G.pilih=-1;G.petunjuk=[];simpan("mj-game",{id:G.id,moves:G.moves});gambarPapan()}
+function petunjuk(){if(!G)return;const p=M.freePairs(G.board,G.grid,G.alive);if(!p.length)return toast("Tidak ada pasangan bebas. Urungkan langkah.");
+  G.petunjuk=p[Math.floor(Math.random()*p.length)];gambarPapan()}
+
+/* ---------- tampilan ---------- */
+const kepala=judul=>`<header class="top"><div class="brand"><a class="back" href="${view==="main"?"#":"../"}" id="kembali" aria-label="${view==="main"?"Kembali ke lobi":"Kembali ke Kolam Koi"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><div><span class="tjap">TJAP DUA KOI</span><h1>${judul}</h1></div></div></header>`;
+
+function vLobi(){const s=me,sisa=Math.max(0,s.ranked_per_day-s.ranked_today);
+  if(!s.enabled)return kepala("Mahjong Koi")+`<section class="card"><h2>Sedang ditutup</h2><p class="small muted">Mahjong Koi sedang tidak dibuka. Coba lagi nanti.</p></section>`;
+  if(s.blocked)return kepala("Mahjong Koi")+`<section class="card"><h2>Akses dihentikan</h2><p class="small muted">Akses Mahjong Koi untuk akun ini dihentikan sementara. Hubungi toko lewat WhatsApp.</p></section>`;
+  const open=s.open?`<section class="card tanya"><h2>Permainan belum selesai</h2><p class="small muted">${s.open.mode==="harian"?"Main harian":"Latihan"} dimulai ${tgl(s.open.started_at)}. Lanjutkan sebelum ${Math.round(s.max_seconds/60)} menit sejak mulai.</p><button type="button" class="btn gold" id="lanjut">Lanjutkan</button></section>`:"";
+  const hadiah=s.reward_on?`<p class="small">Selesaikan papan harian dengan skor minimal <b>${s.reward_min_score}</b>: <b>${esc(s.reward_item)}</b>. Pasti didapat selama kuota toko bulan ini masih ada (sisa <b>${s.reward_left_month}</b>), maksimal sekali sebulan per member.${s.eligible?"":` <span class="bad">Hadiah khusus member yang sudah pernah memasukkan nota belanja di Kolam Koi.</span>`}</p>`:`<p class="small muted">Saat ini belum ada hadiah. Skor tetap masuk peringkat bulan ini.</p>`;
+  const konfirmasi=tanya==="harian"?`<div class="card tanya" style="box-shadow:none"><p class="small"><b>Pakai 1 jatah main harian?</b> Gratis. Tidak memotong poin, kartu, atau voucher. Sisa jatah setelah ini: ${sisa-1}.</p><div class="row"><button type="button" class="btn" style="flex:1" id="ya">Ya, mulai</button><button type="button" class="btn ghost" style="flex:1" id="batal">Batal</button></div></div>`:"";
+  const rows=board&&board.rows||[];
+  return kepala("Mahjong Koi")+open+`<section class="card"><h2>Main harian</h2>
+   <p class="small">Jatah hari ini: <b>${sisa}</b> dari ${s.ranked_per_day}. Skor terbaikmu bulan ini: <b>${s.best_month??"belum ada"}</b>.</p>${hadiah}
+   ${konfirmasi||`<button type="button" class="btn gold" id="harian"${sisa&&!busy?"":" disabled"}>${sisa?"Main harian":"Jatah hari ini habis"}</button>`}</section>
+  <section class="card"><h2>Latihan</h2><p class="small muted">Main sepuasnya. Tidak masuk peringkat dan tidak ada hadiah.</p><button type="button" class="btn ghost" id="latihan"${busy?" disabled":""}>Main latihan</button></section>
+  <section class="card"><h2>Cara main</h2><ol class="steps"><li>Ketuk dua ubin yang gambarnya sama untuk mengambilnya.</li><li>Ubin hanya bisa diambil kalau tidak tertutup ubin lain di atasnya, dan sisi kiri atau kanannya kosong. Ubin yang terkunci tampak lebih gelap.</li><li>Ambil semua 80 ubin. Papan selalu bisa diselesaikan; kalau buntu, pakai Urungkan.</li><li>Skor: 10 per pasangan. Papan selesai +1.000, ditambah bonus waktu kalau selesai di bawah 15 menit.</li></ol></section>
+  <section class="card"><h2>Peringkat bulan ini</h2>${rows.length?`<ol class="peringkat">${rows.map((r,i)=>`<li class="${r.me?"aku":""}"><span class="no">${i+1}</span><span>${esc(r.n)}</span><b>${r.v}</b></li>`).join("")}</ol>`:`<p class="small muted">${board?"Belum ada yang menyelesaikan papan harian bulan ini.":"Memuat..."}</p>`}</section>
+  ${s.recent.length?`<section class="card"><h2>Riwayat</h2><ol class="peringkat">${s.recent.map(r=>`<li><span class="no">${r.mode==="harian"?"H":"L"}</span><span class="small">${tgl(r.started_at)} · ${({selesai:"selesai",menyerah:"berhenti",kedaluwarsa:"waktu habis",ditolak:"ditolak"})[r.status]||r.status}${r.reward_code?" · dapat hadiah":""}</span><b>${r.score??"-"}</b></li>`).join("")}</ol></section>`:""}
+  <p class="catatan">Mahjong Koi gratis. Tanpa uang, tanpa taruhan, tanpa undian. Hadiah ditentukan skor dan kuota toko.</p>`}
+
+function vMain(){const total=G.board.length/2;
+  return kepala(G.mode==="harian"?"Main harian":"Latihan")+`<section class="card" style="gap:10px">
+   <div class="bar-main"><div class="info"><span>Waktu <b id="jam">${mmss(detik())}</b></span><span>Pasangan <b id="psg">${G.moves.length}/${total}</b></span></div></div>
+   <div class="alat"><button type="button" class="btn sm ghost" id="urung">Urungkan</button><button type="button" class="btn sm ghost" id="tunjuk">Petunjuk</button><button type="button" class="btn sm ghost" id="henti"${busy?" disabled":""}>Berhenti</button></div>
+   <div id="macet" role="status" aria-live="polite"></div>
+   <div class="papan" id="papan" role="group" aria-label="Papan ubin"></div></section>`}
+
+function gambarPapan(){const el=$("papan");if(!el||!G)return;
+  const lebar=Math.min(el.parentElement.clientWidth-4,500),W=Math.floor((lebar-6)/6.5),H=Math.round(W*1.3),d=Math.max(4,Math.round(W*.14));
+  el.style.width=(6*W+2*d+4)+"px";el.style.height=(8*H+2*d+6)+"px";
+  if(!el.childElementCount)el.innerHTML=G.board.map(([x,y,z,f],i)=>`<button type="button" class="ubin" data-i="${i}" style="left:${x*W-z*d+2*d}px;top:${y*H-z*d+2*d}px;width:${W-3}px;height:${H-4}px;z-index:${z*100+y*8+x}">${wajah(f)}</button>`).join("");
+  el.querySelectorAll(".ubin").forEach(b=>{const i=+b.dataset.i,ada=G.alive[i],bebas=ada&&M.isFree(G.grid,G.alive,i);
+    b.classList.toggle("hilang",!ada);b.classList.toggle("terkunci",ada&&!bebas);b.classList.toggle("pilih",i===G.pilih);
+    b.classList.toggle("petunjuk",G.petunjuk.includes(i));b.tabIndex=ada?0:-1;b.disabled=!ada;
+    b.setAttribute("aria-label",M.label(G.board[i][3])+(bebas?"":", terkunci")+(i===G.pilih?", dipilih":""));
+    b.onclick=()=>ketuk(i)});
+  $("psg").textContent=`${G.moves.length}/${G.board.length/2}`;
+  const habis=G.moves.length<G.board.length/2&&!M.freePairs(G.board,G.grid,G.alive).length;
+  $("macet").innerHTML=habis?`<div class="card macet" style="box-shadow:none;padding:12px"><p class="small"><b>Buntu: tidak ada pasangan bebas.</b> Urungkan beberapa langkah, atau berhenti dan simpan skor ${M.score(G.moves.length,G.board.length/2,detik())}.</p></div>`:""}
+
+function vHasil(){const r=hasil,ok=r.status==="selesai";
+  const judul={selesai:"Papan selesai",menyerah:"Permainan berhenti",kedaluwarsa:"Waktu habis",ditolak:"Hasil ditolak"}[r.status]||"Hasil";
+  return kepala("Hasil")+`<section class="card hasil"><h2>${judul}</h2>${r.status==="kedaluwarsa"?`<p class="small muted">Permainan melewati batas waktu, jadi tidak dihitung.</p>`:r.status==="ditolak"?`<p class="small muted">Langkah yang terkirim tidak cocok dengan papan. Tidak dihitung.</p>`:`<div class="skor">${r.score}</div><span class="small muted">skor ${r.mode==="harian"?"(masuk peringkat)":"latihan"}</span>
+   <div class="angka3"><div><b>${mmss(r.seconds)}</b><span>waktu</span></div><div><b>${r.pairs}/40</b><span>pasangan</span></div><div><b>${ok?"Ya":"Belum"}</b><span>selesai</span></div></div>`}
+   ${r.flag?`<p class="small wait">Permainan ini ditandai untuk diperiksa toko (${esc(r.flag)}), jadi tidak masuk peringkat.</p>`:""}
+   ${r.reward_code?`<div class="voucher"><b>Hadiahmu</b><code>${esc(r.reward_code)}</code><span class="small muted">Voucher juga muncul di Hadiahku di Kolam Koi. Tunjukkan kode ini ke kasir.</span></div>`:r.reward_note?`<p class="small muted">${esc(r.reward_note)}</p>`:""}
+   <button type="button" class="btn gold" id="lobi" style="width:100%">Kembali ke lobi</button></section>`}
+
+function render(){const app=$("app");clearInterval(timer);
+  if(!sb){app.innerHTML=kepala("Mahjong Koi")+`<section class="card"><h2>Segera dibuka</h2><p class="small muted">Mahjong Koi belum disambungkan.</p></section>`;return}
+  if(!me){app.innerHTML=kepala("Mahjong Koi")+`<section class="card"><h2>Masuk dulu</h2><p class="small">Mahjong Koi memakai akun Kolam Koi. Masuk dengan nomor HP dan PIN di Kolam Koi, lalu kembali ke sini.</p><a class="btn gold" style="display:grid;place-items:center;text-decoration:none" href="../">Buka Kolam Koi</a></section>`;return}
+  if(view==="main"&&G){app.innerHTML=vMain();gambarPapan();
+    $("urung").onclick=urungkan;$("tunjuk").onclick=petunjuk;$("henti").onclick=()=>{if(confirm("Berhenti sekarang? Skor dihitung dari pasangan yang sudah diambil."+(G.mode==="harian"?" Jatah harian tetap terpakai.":"")))akhiri(true)};
+    $("kembali").onclick=e=>{e.preventDefault();view="lobi";render()};
+    timer=setInterval(()=>{const j=$("jam");if(j)j.textContent=mmss(detik())},1000);return}
+  if(view==="hasil"&&hasil){app.innerHTML=vHasil();$("lobi").onclick=()=>{view="lobi";render()};return}
+  view="lobi";app.innerHTML=vLobi();
+  const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
+  on("lanjut",()=>pasang(me.open));on("harian",()=>{tanya="harian";render()});on("batal",()=>{tanya=null;render()});
+  on("ya",()=>mulai("harian"));on("latihan",()=>mulai("latihan"))}
+function ubahUkuran(){const el=$("papan");if(el){el.innerHTML="";gambarPapan()}}
+
+async function boot(){if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}
+  // storageKey sama dengan Kolam Koi: sekali masuk di Kolam Koi, langsung bisa main di sini.
+  sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-auth"}});
+  try{const {data}=await sb.auth.getSession();if(data.session)await muat()}catch(e){toast(errMsg(e))}
+  render()}
+addEventListener("resize",ubahUkuran);
+boot();
+})();
