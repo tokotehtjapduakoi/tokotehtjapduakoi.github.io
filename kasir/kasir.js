@@ -84,6 +84,8 @@ function hitung(){const sub=J.cart.reduce((a,l)=>a+l.qty*l.price,0);
 function bisaLunas(){const h=hitung();
   return !J.sibuk&&J.cart.length>0&&!!metodeAktif()&&!!J.foto&&(!h.tunai||h.uang>=h.total)&&(h.campur===0||h.campur<h.total)}
 
+// Tanda stok habis dari server (bahan tercatat kurang); tetap bisa dijual.
+const habis=id=>(cat().sold_out||[]).some(x=>String(x)===String(id));
 // Pilihan pesanan (less sugar, extra shot, ...): hanya untuk menu yang memakainya. single = satu per grup.
 const opsiKatalog=()=>cat().options||[];
 const opsiMenu=it=>it&&it.has_options?opsiKatalog():[];
@@ -99,7 +101,7 @@ function vOpsi(it){const os=opsiMenu(it);if(!os.length)return "";const grp=[...n
     .map(o=>`<button type="button" data-opsi="${esc(o.id)}" aria-pressed="${J.opsi.some(x=>String(x)===String(o.id))}">${esc(o.name)}${o.price?" +"+rp(o.price):""}</button>`).join("")}</div>`).join("")}
 function vSheet(){const it=cat().items.find(i=>String(i.id)===String(J.sheet));if(!it)return "";
   return `<div class="tirai"><div class="sheet" role="dialog" aria-label="Pilih ukuran ${esc(it.name)}"><h2>${esc(it.name)}</h2>
-  ${vOpsi(it)}<div class="varian">${(it.variants||[]).map(v=>`<button type="button" data-var="${esc(v.id)}">${esc(v.name)} · ${rp(v.price+opsiHarga(J.opsi))}</button>`).join("")||`<p class="muted">Belum ada ukuran.</p>`}</div>
+  ${vOpsi(it)}<div class="varian">${(it.variants||[]).map(v=>`<button type="button" data-var="${esc(v.id)}">${esc(v.name)} · ${rp(v.price+opsiHarga(J.opsi))}${habis(v.id)?` <span class="lencana merah">stok habis?</span>`:""}</button>`).join("")||`<p class="muted">Belum ada ukuran.</p>`}</div>
   <button type="button" class="btn ghost" id="sheet-x">Batal</button></div></div>`}
 function vKeranjang(){if(!J.cart.length)return `<p class="muted">Keranjang kosong. Pilih menu di atas.</p>`;
   return J.cart.map((l,i)=>`<div class="baris"><div><b>${esc(l.item)}</b> ${esc(l.variant)}${l.opsiLabel?`<div class="small">${esc(l.opsiLabel)}</div>`:""}<div class="small muted">${rp(l.price)} × ${l.qty} = ${rp(l.price*l.qty)}</div></div>
@@ -107,7 +109,7 @@ function vKeranjang(){if(!J.cart.length)return `<p class="muted">Keranjang koson
 function vMenu(){const items=cat().items,kats=[...new Set(items.map(i=>i.category||"Lainnya"))];
   const total=J.cart.reduce((a,l)=>a+l.qty*l.price,0);
   return `<section class="card"><h2>Menu</h2>${items.length?kats.map(k=>`<h3>${esc(k)}</h3><div class="menu">${items.filter(i=>(i.category||"Lainnya")===k)
-    .map(i=>`<button type="button" data-item="${esc(i.id)}">${esc(i.name)}</button>`).join("")}</div>`).join(""):`<p class="muted">Belum ada menu. Pemilik menambah menu di halaman pengaturan.</p>`}</section>
+    .map(i=>`<button type="button" data-item="${esc(i.id)}">${esc(i.name)}${(i.variants||[]).length&&(i.variants||[]).every(v=>habis(v.id))?` <span class="lencana merah">habis?</span>`:""}</button>`).join("")}</div>`).join(""):`<p class="muted">Belum ada menu. Pemilik menambah menu di halaman pengaturan.</p>`}</section>
   <section class="card"><h2>Keranjang</h2>${vKeranjang()}
   <div class="total"><span>Total</span><b>${rp(total)}</b></div>
   <button type="button" class="btn" id="bayar"${J.cart.length?"":" disabled"}>Bayar</button></section>${vSheet()}`}

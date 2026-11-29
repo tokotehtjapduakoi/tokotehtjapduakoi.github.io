@@ -563,7 +563,13 @@ begin
         order by m.sort, m.id) from pos_pay_methods m where m.active), '[]'::jsonb),
     'discounts', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'name', d.name, 'kind', d.kind, 'value', d.value)
         order by d.id) from pos_discounts d where d.active), '[]'::jsonb));
-  return v || jsonb_build_object('version', md5(v::text));
+  -- Ukuran yang bahannya tercatat kurang dari satu porsi (hanya bahan yang pernah dibeli/dihitung): tanda "stok habis"
+  -- di layar kasir, tetap bisa dijual (angka stok bisa belum akurat). Di luar 'version' supaya katalog tidak dianggap berubah.
+  return v || jsonb_build_object('version', md5(v::text), 'sold_out', coalesce((
+    select jsonb_agg(distinct r.variant_id) from pos_recipes r join pos_ingredients i on i.id = r.ingredient_id
+     where i.active and pos__stock_level(r.ingredient_id) < r.qty
+       and exists (select 1 from pos_stock_moves m where m.ingredient_id = r.ingredient_id
+                    and m.kind in ('masuk', 'hitung', 'produksi_masuk'))), '[]'::jsonb));
 end $$;
 
 -- Semua menu, ukuran, metode, dan diskon termasuk yang nonaktif (layar Atur pemilik).

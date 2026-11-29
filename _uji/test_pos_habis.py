@@ -1,0 +1,28 @@
+"""Tanda "stok habis" di katalog: hanya bahan yang pernah dibeli/dihitung dan kini kurang dari satu porsi."""
+import json
+
+import pytest
+
+from test_pos_stok import Stok
+
+
+@pytest.fixture
+def stok(db):
+    return Stok(db)
+
+
+def habis(db, stok):
+    return json.loads(db.sql("select pos_catalog()", sebagai=stok.kasir)[0][0])["sold_out"]
+
+
+def test_tanda_habis(db, stok):
+    stok.template(stok.vid, "14")
+    v1 = json.loads(db.sql("select pos_catalog()", sebagai=stok.kasir)[0][0])["version"]
+    assert habis(db, stok) == []  # stok belum pernah dicatat: tidak ditandai
+    skm = stok.bahan("SKM Tiga Sapi")
+    db.sql(f"insert into pos_stock_moves(ingredient_id, kind, qty) values ({skm}, 'masuk', 10)")  # < 30 g per porsi
+    assert habis(db, stok) == [stok.vid]
+    assert json.loads(db.sql("select pos_catalog()", sebagai=stok.kasir)[0][0])["version"] == v1
+    stok.jual(stok.vid)  # tetap bisa dijual
+    db.sql(f"insert into pos_stock_moves(ingredient_id, kind, qty) values ({skm}, 'masuk', 1000)")
+    assert habis(db, stok) == []
