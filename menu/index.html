@@ -4,44 +4,72 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Menu Tjap Dua Koi</title>
-<meta name="description" content="Menu dan harga Toko Teh Tjap Dua Koi, Mahakam Lampion Garden">
+<meta name="description" content="Menu dan harga Toko Teh Tjap Dua Koi, Mahakam Lampion Garden. Pesan dari meja, bayar di kasir.">
 <style>
-:root{--hijau:#0E4D32;--marun:#7A1F2B;--emas:#C9A24B;--krem:#F6EFDF;--tinta:#1d2a22;--muted:#5f6b63}
+:root{--hijau:#0E4D32;--marun:#7A1F2B;--emas:#C9A24B;--krem:#F6EFDF;--tinta:#1d2a22;--muted:#5f6b63;--garis:#e7dcc3}
 *{box-sizing:border-box}
 body{margin:0;background:var(--krem);color:var(--tinta);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+main{max-width:560px;margin:0 auto;padding:20px 16px 140px}
 h1{margin:0;color:var(--hijau);font-size:26px;letter-spacing:.5px}
 .sub{margin:2px 0 18px;color:var(--muted);font-size:14px}
 h2{margin:22px 0 8px;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--marun)}
-.item{background:#fff;border-radius:14px;padding:12px 14px;margin:8px 0;border:1px solid #e7dcc3}
+.item{background:#fff;border-radius:14px;padding:12px 14px;margin:8px 0;border:1px solid var(--garis)}
 .item b{font-size:17px}
-.harga{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px;color:var(--muted);font-size:14px}
-.harga span b{color:var(--hijau)}
-.opsi{font-size:14px;color:var(--muted)}
+.var{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.var span b{color:var(--hijau)}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:44px;height:44px;border-radius:10px;border:1.5px solid var(--garis);background:#fff;font:700 20px system-ui;color:var(--hijau)}
+.step output{min-width:22px;text-align:center;font-weight:700}
 .muted{color:var(--muted)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--garis);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}
+.bar .in{max-width:560px;margin:0 auto;display:grid;gap:8px}
+.bar input{font:16px system-ui;padding:10px;border:1px solid var(--garis);border-radius:10px;width:100%}
+.baris2{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+.kirim{min-height:48px;border:none;border-radius:12px;background:var(--marun);color:#fff;font:700 16px system-ui}
+.kirim:disabled{opacity:.45}
+.kode{font-size:40px;font-weight:800;letter-spacing:4px;color:var(--marun)}
+:focus-visible{outline:2px solid var(--emas);outline-offset:2px}
 </style>
 </head>
 <body>
 <main>
 <h1>Tjap Dua Koi</h1>
-<p class="sub">Teh tarik &amp; teman makan · Mahakam Lampion Garden</p>
+<p class="sub">Teh tarik &amp; teman makan · Mahakam Lampion Garden<br>Pilih menu, kirim, lalu bayar di kasir.</p>
 <div id="menu"><p class="muted">Memuat menu...</p></div>
 </main>
+<div class="bar" id="bar" hidden><div class="in">
+  <div class="baris2"><input id="nama" maxlength="30" autocomplete="off" placeholder="Nama (untuk di gelas)" aria-label="Nama untuk di gelas">
+  <input id="meja" maxlength="10" autocomplete="off" placeholder="Meja" aria-label="Nomor meja"></div>
+  <button class="kirim" id="kirim" type="button">Kirim pesanan</button>
+  <p class="muted" id="pesan" role="status" style="margin:0"></p>
+</div></div>
 <script src="../kasir/config.js"></script>
 <script>
 (function(){
-const C=window.KASIR_CONFIG||{},el=document.getElementById("menu");
+const C=window.KASIR_CONFIG||{},el=document.getElementById("menu"),bar=document.getElementById("bar"),q={};let harga={};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rp=n=>"Rp"+Math.round(Number(n)||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
-fetch(C.supabaseUrl+"/rest/v1/rpc/pos_public_menu",{method:"POST",headers:{apikey:C.supabaseKey,"Content-Type":"application/json"},body:"{}"})
-  .then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
-  .then(d=>{const items=d.items||[];if(!items.length){el.innerHTML='<p class="muted">Menu belum tersedia.</p>';return}
-    const kats=[...new Set(items.map(i=>i.category||"Menu"))];
-    const grp={};for(const o of d.options||[])(grp[o.grp]=grp[o.grp]||[]).push(o.name+(o.price?" +"+rp(o.price):""));
-    el.innerHTML=kats.map(k=>`<h2>${esc(k)}</h2>`+items.filter(i=>(i.category||"Menu")===k).map(i=>`<div class="item"><b>${esc(i.name)}</b>
-      <div class="harga">${(i.variants||[]).map(v=>`<span>${esc(v.name)} <b>${rp(v.price)}</b></span>`).join("")}</div></div>`).join("")).join("")
-      +(Object.keys(grp).length?`<h2>Pilihan</h2>`+Object.entries(grp).map(([g,x])=>`<p class="opsi"><b>${esc(g)}:</b> ${esc(x.join(", "))}</p>`).join(""):"")})
+const rpc=(f,b)=>fetch(C.supabaseUrl+"/rest/v1/rpc/"+f,{method:"POST",headers:{apikey:C.supabaseKey,"Content-Type":"application/json"},body:JSON.stringify(b||{})})
+  .then(async r=>{const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||("Galat "+r.status));return j});
+function segar(){const n=Object.values(q).reduce((a,b)=>a+b,0),t=Object.entries(q).reduce((a,[id,k])=>a+k*(harga[id]||0),0);
+  bar.hidden=n===0;document.getElementById("kirim").textContent=`Kirim pesanan (${n} item · ${rp(t)})`;
+  document.querySelectorAll("output[data-v]").forEach(o=>o.textContent=q[o.dataset.v]||0)}
+rpc("pos_public_order_menu").then(items=>{if(!items.length){el.innerHTML='<p class="muted">Menu belum tersedia.</p>';return}
+  for(const i of items)for(const v of i.variants||[])harga[v.id]=v.price;
+  const kats=[...new Set(items.map(i=>i.category||"Menu"))];
+  el.innerHTML=kats.map(k=>`<h2>${esc(k)}</h2>`+items.filter(i=>(i.category||"Menu")===k).map(i=>`<div class="item"><b>${esc(i.name)}</b>
+    ${(i.variants||[]).map(v=>`<div class="var"><span>${esc(v.name)} <b>${rp(v.price)}</b></span><span class="step">
+      <button type="button" data-m="${v.id}" aria-label="Kurangi ${esc(i.name)} ${esc(v.name)}">−</button><output data-v="${v.id}">0</output>
+      <button type="button" data-p="${v.id}" aria-label="Tambah ${esc(i.name)} ${esc(v.name)}">+</button></span></div>`).join("")}</div>`).join("")).join("");
+  el.onclick=e=>{const b=e.target.closest("button");if(!b)return;const id=b.dataset.p||b.dataset.m;if(!id)return;
+    q[id]=Math.max(0,Math.min(20,(q[id]||0)+(b.dataset.p?1:-1)));if(!q[id])delete q[id];segar()}})
   .catch(()=>{el.innerHTML='<p class="muted">Menu belum bisa dimuat. Coba lagi sebentar.</p>'});
+document.getElementById("kirim").onclick=async e=>{const b=e.target,p=document.getElementById("pesan");b.disabled=true;p.textContent="";
+  try{const r=await rpc("pos_preorder_create",{p_lines:Object.entries(q).map(([id,k])=>({variant_id:Number(id),qty:k})),
+      p_name:document.getElementById("nama").value,p_table:document.getElementById("meja").value});
+    bar.hidden=true;el.innerHTML=`<div class="item"><p>Pesanan terkirim. Tunjukkan kode ini ke kasir dan bayar:</p><p class="kode">${esc(r.code)}</p>
+      <p class="muted">Setelah bayar, kamu dapat nota & kartu koi lewat QR.</p></div>`}
+  catch(x){p.textContent=x.message;b.disabled=false}};
 })();
 </script>
 </body>

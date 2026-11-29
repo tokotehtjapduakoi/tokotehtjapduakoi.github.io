@@ -1,0 +1,49 @@
+"""Tahap 11: pesan dari meja (tanpa login), absen jauh dari caravan, rapor 7 hari."""
+import json
+
+import pytest
+
+from db import SqlError
+from test_pos_checkout import Toko
+from test_pos_shift import Laci
+
+ANON = {"role": "anon"}
+
+
+def j(db, q, siapa):
+    return json.loads(db.sql(q, sebagai=siapa)[0][0])
+
+
+def test_pesan_dari_meja(db):
+    t = Toko(db)
+    menu = j(db, "select pos_public_order_menu()", ANON)
+    vid = menu[0]["variants"][0]["id"]
+    r = j(db, f"select pos_preorder_create('[{{\"variant_id\": {vid}, \"qty\": 2}}]', 'Rina', '3')", ANON)
+    assert len(r["code"]) == 4
+    with pytest.raises(SqlError, match="tidak valid"):
+        db.sql("select pos_preorder_create('[{\"variant_id\": 999999, \"qty\": 1}]', '', '')", sebagai=ANON)
+    with pytest.raises(SqlError, match="1 sampai 10"):
+        db.sql("select pos_preorder_create('[]', '', '')", sebagai=ANON)
+    with pytest.raises(SqlError, match="permission denied"):
+        db.sql("select pos_preorder_list()", sebagai=ANON)
+    L = j(db, "select pos_preorder_list()", t.kasir)
+    assert [(p["name"], p["table"], p["lines"]) for p in L] == [("Rina", "3", [{"variant_id": vid, "qty": 2}])]
+    assert j(db, f"select pos_preorder_take({L[0]['id']})", t.kasir)["name"] == "Rina"
+    with pytest.raises(SqlError, match="sudah dimuat"):
+        db.sql(f"select pos_preorder_take({L[0]['id']})", sebagai=t.kasir)
+    assert j(db, "select pos_preorder_list()", t.kasir) == []
+
+
+def test_absen_jauh_dan_rapor(db):
+    laci = Laci(db)
+    db.sql("select pos_site_set(-0.5, 117.15, 200)", sebagai=laci.pemilik)
+    for lat, nama in ((-0.5, "dekat"), (-0.6, "jauh")):  # 0,1 derajat ≈ 11 km
+        f = laci.foto(laci.a, nama)
+        kind = "masuk" if nama == "dekat" else "pulang"
+        db.sql(f"select pos_attend('{kind}', '{f}', {lat}, 117.15, 'dev1')", sebagai=laci.a)
+    assert db.sql("select kind, far from pos_attendance order by id") == [("masuk", "f"), ("pulang", "t")]
+    r = j(db, "select pos_weekly_report()", laci.pemilik)
+    a = next(x for x in r if x["name"] == "a@x.id")
+    assert a["far"] == 1
+    with pytest.raises(SqlError, match="Khusus pemilik"):
+        db.sql("select pos_weekly_report()", sebagai=laci.a)

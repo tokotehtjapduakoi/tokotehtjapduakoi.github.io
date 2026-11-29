@@ -164,3 +164,6 @@ html.besar body{zoom:1.15}
 .resep-q{margin-top:2px}
 /* keranjang: 6 tombol 44px tidak muat satu baris di HP 360px, jadi boleh turun baris */
 .baris>.qty{flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end}
+
+/* cetak laporan: sembunyikan navigasi & tombol */
+@media print{.tab,.bilah,button,.btn,#toast{display:none!important}body{background:#fff;color:#000}.card{break-inside:avoid;border-color:#999}}
