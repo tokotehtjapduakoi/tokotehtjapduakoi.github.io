@@ -615,7 +615,6 @@ language sql stable security definer set search_path = public as $$
     'options', coalesce((select jsonb_agg(jsonb_build_object('grp', o.grp, 'name', o.name, 'price', o.price) order by o.sort, o.id)
       from pos_options o where o.active), '[]'::jsonb))
 $$;
-grant execute on function public.pos_public_menu() to anon, authenticated;
 
 -- Semua menu, ukuran, metode, dan diskon termasuk yang nonaktif (layar Atur pemilik).
 create or replace function public.pos_catalog_all() returns jsonb
@@ -2492,6 +2491,8 @@ begin
   return jsonb_build_object('app', 'Kasir Tjap Dua Koi', 'at', now(), 'rows', n, 'tables', v);
 end $$;
 
+-- Menu publik (/menu/): tanpa login. Di-grant setelah pencabutan massal hak fungsi pos_*.
+grant execute on function public.pos_public_menu() to anon, authenticated;
 -- Fungsi stok pemilik: pemilik (aal2) lewat aplikasi, dan Claude lewat kunci service (service_role).
 grant execute on function public.pos_backup(), public.pos_menu_margin(int), public.pos_stock_status(), public.pos_ingredient_save(jsonb),
   public.pos_recipe_set(bigint, jsonb), public.pos_recipe_template_c(bigint, text, text),
