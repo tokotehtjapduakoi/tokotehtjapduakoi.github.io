@@ -45,7 +45,7 @@ function koi(cx,cy,len,rot,p,id){const w=len*.34,clip="k"+id+Math.round(cx)+Math
    <circle cx="${len*.36}" cy="${-w*.18}" r="${len*.025}" fill="#111"/>
    <path d="M${len*.48} ${w*.06} q ${len*.06} ${w*.2} ${len*.02} ${w*.35}" stroke="${p.b}" stroke-width="${len*.012}" fill="none"/>
   </g></g>`}
-function art(c){const W=300,H=400;let bg=`<rect width="${W}" height="${H}" fill="${c.bg}"/>`,extra="",body="";
+function scene(c){const W=300,H=400;let bg=`<rect width="${W}" height="${H}" fill="${c.bg}"/>`,extra="",body="";
   const ripple=(n,col)=>Array.from({length:n},(_,i)=>`<ellipse cx="${150+Math.sin(i*2.1)*90}" cy="${70+i*60}" rx="${40+i*6}" ry="${8+i}" fill="none" stroke="${col}" stroke-width="2" opacity=".35"/>`).join("");
   if(c.t==="R"){bg+=ripple(6,"#9fb7ae");bg+=`<circle cx="230" cy="80" r="26" fill="#3f7d4f" opacity=".55"/><circle cx="70" cy="320" r="20" fill="#3f7d4f" opacity=".45"/>`;body=koi(150,200,210,-24,c.p,c.id)}
   else if(c.scene==="api"){for(let i=0;i<9;i++){const x=20+i*33,h=90+(i*53)%90;bg+=`<path d="M${x} 400 Q ${x-18} ${400-h*.6} ${x} ${400-h} Q ${x+18} ${400-h*.6} ${x} 400Z" fill="${i%2?"#ff5a1f":"#ffb23f"}" opacity=".75"/>`}
@@ -61,9 +61,40 @@ function art(c){const W=300,H=400;let bg=`<rect width="${W}" height="${H}" fill=
   else if(c.scene==="matahari"){for(let i=0;i<16;i++){const a=i*Math.PI/8;bg+=`<path d="M150 170 L${150+Math.cos(a-.09)*260} ${170+Math.sin(a-.09)*260} L${150+Math.cos(a+.09)*260} ${170+Math.sin(a+.09)*260}Z" fill="#ffb23f" opacity=".28"/>`}
     bg+=`<circle cx="150" cy="170" r="80" fill="#ffd45c"/><circle cx="150" cy="170" r="62" fill="#ffe89a"/>`;body=koi(150,250,200,-16,c.p,c.id)}
   else if(c.scene==="tjap"){bg+=`<rect x="40" y="70" width="220" height="260" fill="none" stroke="#f6efdf" stroke-width="8"/><text x="150" y="250" text-anchor="middle" font-size="180" font-weight="700" fill="#f6efdf" font-family="'Noto Serif SC','Songti SC',serif">茶</text>`;body=koi(150,120,120,0,c.p,c.id)}
-  return `<svg viewBox="0 0 300 400" role="img" aria-label="${c.nm}">${extra}${bg}${body}</svg>`}
+  return extra+bg+body}
+/* Bingkai kartu gaya TCG (desain sendiri): papan nama, jendela gambar, baris jenis, kotak cerita, nilai POIN. */
+const LORE={kohaku:["Koi pertama di kolam Tjap.","Merah-putihnya setia menemani","teh tarik sore pertamamu."],
+ showa:["Hitam pekat bertabur merah.","Kalem di luar, kental di dalam,","seperti teh tarik kesukaannya."],
+ sanke:["Tiga warna, satu hati.","Paling ramai kalau kolam","sedang penuh teman."],
+ asagi:["Sisik biru seperti langit","Mahakam menjelang senja.","Datang awal, pulang terakhir."],
+ ogon:["Kilau emasnya kata orang","membawa rezeki. Kata kasir,","membawa antrean."],
+ tancho:["Satu bulatan merah di kepala,","seperti stempel di cup","Tjap Dua Koi."],
+ api:["Lahir dari bara tungku teh.","Siripnya hangat, ekornya","meninggalkan percik api."],
+ listrik:["Bergerak secepat tarikan teh","dari gelas ke gelas.","Sentuh, rasakan setrumnya."],
+ air:["Penjaga arus Mahakam.","Gelembungnya membawa sejuk","di siang paling terik."],
+ batu:["Sabar dan keras kepala.","Diam di dasar kolam bertahun-","tahun menunggu teman setia."],
+ bulan:["Muncul saat lampion menyala.","Cahayanya menuntun pulang","pelanggan yang lupa waktu."],
+ matahari:["Raja kolam di siang hari.","Sinarnya cukup untuk","menghangatkan satu kota."],
+ tjap:["Tak tercatat di buku mana pun.","Hanya muncul bagi yang sudah","mengenal ke-12 koi lainnya."]};
+const FOCUS={bulan:150,matahari:135,tjap:60};
+const FRAME={R:["#1d6b47","#0E4D32","#C9A24B"],SR:["#b8c2cc","#5d6b78","#eef2f5"],UR:["#f3d27a","#9a6a1c","#fff4c8"]};
+function art(c){const [a,b,hl]=FRAME[c.t],g="fr"+c.id,no=[...CARDS,SECRET].indexOf(c)+1,pips=c.t==="R"?1:c.t==="SR"?3:5;
+  const type=(c.el?"KOI "+ELN[c.el]:c.id==="tjap"?"KOI RAHASIA":"KOI KOLAM")+" / "+(c.t==="R"?"RARE":c.t==="SR"?"SUPER RARE":"ULTRA RARE");
+  return `<svg viewBox="0 0 300 400" role="img" aria-label="${c.nm}, ${c.t}"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs>
+  <rect width="300" height="400" fill="url(#${g})"/><rect x="5" y="5" width="290" height="390" rx="8" fill="none" stroke="${hl}" stroke-width="2"/>
+  <rect x="11" y="11" width="278" height="30" rx="4" fill="#F6EFDF" stroke="#1F2A25" stroke-width="2"/>
+  <text x="20" y="33" font-family="Oswald,'Arial Narrow',sans-serif" font-weight="700" font-size="18" fill="#1F2A25">${esc(c.nm.toUpperCase())}</text>
+  <circle cx="272" cy="26" r="12" fill="${b}" stroke="${hl}" stroke-width="2"/><text x="272" y="31" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="700" font-size="${c.t==="R"?13:11}" fill="${c.t==="UR"?"#1F2A25":"#F6EFDF"}">${c.t}</text>
+  <g fill="${hl}" stroke="#1F2A25" stroke-width="1">${Array.from({length:pips},(_,i)=>`<path d="M${280-i*14} 45 l5 5 l-5 5 l-5 -5z"/>`).join("")}</g>
+  <rect x="15" y="58" width="270" height="182" fill="#1F2A25"/><svg x="16" y="59" width="268" height="180" viewBox="0 ${FOCUS[c.id]??100} 300 202" preserveAspectRatio="xMidYMid slice">${scene(c)}</svg>
+  <rect x="11" y="246" width="278" height="18" rx="3" fill="${b}" stroke="${hl}" stroke-width="1.5"/>
+  <text x="150" y="259" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="600" font-size="11" letter-spacing="1.5" fill="${c.t==="UR"?"#1F2A25":"#F6EFDF"}">[ ${type} ]</text>
+  <rect x="11" y="268" width="278" height="94" rx="3" fill="#F6EFDF" stroke="#1F2A25" stroke-width="2"/>
+  <text font-family="Georgia,serif" font-style="italic" font-size="13" fill="#1F2A25">${(LORE[c.id]||[]).map((l,i)=>`<tspan x="22" y="${292+i*20}">${esc(l)}</tspan>`).join("")}</text>
+  <text x="16" y="384" font-family="Oswald,sans-serif" font-size="10" letter-spacing="1" fill="${hl}">TJAP DUA KOI · ${String(no).padStart(2,"0")}/13</text>
+  <rect x="200" y="368" width="89" height="22" rx="3" fill="#1F2A25" stroke="${hl}" stroke-width="1.5"/><text x="244" y="384" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="700" font-size="13" letter-spacing="1" fill="#F6EFDF">POIN ${RULE.pts[c.t]}</text></svg>`}
 const ELN={api:"API",listrik:"LISTRIK",air:"AIR",batu:"BATU",bulan:"BULAN",matahari:"MATAHARI"};
-const cardHTML=(c,cls,count)=>`<div class="kc ${c.t} ${cls||""}">${art(c)}<span class="tag">${c.t}</span>${c.el?`<span class="el">${ELN[c.el]}</span>`:""}${count>1?`<span class="cnt">×${count}</span>`:""}<span class="nm">${c.nm}</span></div>`;
+const cardHTML=(c,cls,count)=>`<div class="kc ${c.t} ${cls||""}">${art(c)}${count>1?`<span class="cnt">×${count}</span>`:""}</div>`;
 
 /* ===== state: dari server + pilihan tampilan di HP ini ===== */
 let sb=null,S=null,phone="",legacy=false,legacyOpen=false,tab="tarik",sel={},lbCat="tukar",queue=[],board=null,busy=false;
