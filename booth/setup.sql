@@ -248,7 +248,8 @@ declare k text; hasil jsonb := '{}'::jsonb; v int; total int := 0;
 begin
   if p is null or jsonb_typeof(p) <> 'object' then raise exception 'Peluang kartu harus objek'; end if;
   foreach k in array array['Common','Uncommon','Rare','Super Rare','Ultra Rare','Epic','Legendary','Secret Rare'] loop
-    if jsonb_typeof(p->k) <> 'number' then raise exception 'Peluang % wajib angka', k; end if;
+    -- coalesce: kunci yang tidak ada = NULL, dan "NULL <> 'number'" tidak pernah benar
+    if coalesce(jsonb_typeof(p->k), '') <> 'number' then raise exception 'Peluang % wajib angka', k; end if;
     v := (p->>k)::numeric::int;
     if v < 0 or v > 1000 then raise exception 'Peluang % harus 0-1000', k; end if;
     total := total + v; hasil := hasil || jsonb_build_object(k, v);
