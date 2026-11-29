@@ -376,7 +376,7 @@ function bindSpot(){if(!SP.data)return;
 function jejakKeranjang(kind,l,qty){if(!S.user||!daring()||!l)return;
   rpc("pos_cart_event",{p_kind:kind,p_item:`${l.item} ${l.variant}`,p_qty:qty,p_amount:(l.price||0)*qty,p_device:S.device}).catch(()=>{})}
 // Versi database yang dibutuhkan aplikasi ini (sama dengan 'schema' di pos_me, kasir/setup.sql).
-const SKEMA=11;
+const SKEMA=12;
 const vSkema=()=>!S.me||(S.me.schema||0)>=SKEMA?"":`<p class="uji-banner" role="status" id="skema-lama">${S.me.role==="pemilik"
   ?"Database belum diperbarui. Jalankan ulang SQL Kolam Koi lalu Kasir Koi (Admin Kolam Koi → Salin SQL), lalu muat ulang aplikasi."
   :"Aplikasi baru, database lama: minta pemilik menjalankan ulang SQL. Jualan tetap bisa."}</p>`;
@@ -404,7 +404,8 @@ function vAntrean(){const d=AQ.data;if(!d){setTimeout(muatAntrean,0);return `<p 
   const buat=d.filter(o=>o.state!=="siap"),siap=d.filter(o=>o.state==="siap"),jml={};
   for(const o of buat)for(const l of o.lines||[]){const k=`${l.item} ${l.variant}`;jml[k]=(jml[k]||0)+l.qty}
   const ringkas=Object.entries(jml).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<b>${n}×</b> ${esc(k)}`).join(" · ");
-  return `${AQ.galat?`<p class="err">${esc(AQ.galat)}</p>`:""}${ringkas?`<p class="card small" id="ringkas-antre">Total dibuat: ${ringkas}</p>`:""}<h2>Dibuat (${buat.length})</h2>${buat.map(kartuAntrean).join("")||`<p class="muted">Tidak ada pesanan.</p>`}
+  const panjang=buat.length>=8?`<p class="uji-banner" role="status" id="antre-panjang">Antrean panjang (${buat.length} pesanan). Minta bantuan teman${CFG.waNomor?`, atau <a href="https://wa.me/${esc(CFG.waNomor)}?text=${encodeURIComponent("Antrean panjang di caravan ("+buat.length+" pesanan), butuh bantuan")}" target="_blank" rel="noopener">kabari pemilik</a>`:""}.</p>`:"";
+  return `${AQ.galat?`<p class="err">${esc(AQ.galat)}</p>`:""}${panjang}${ringkas?`<p class="card small" id="ringkas-antre">Total dibuat: ${ringkas}</p>`:""}<h2>Dibuat (${buat.length})</h2>${buat.map(kartuAntrean).join("")||`<p class="muted">Tidak ada pesanan.</p>`}
   ${siap.length?`<h2>Siap diambil (${siap.length})</h2>${siap.map(kartuAntrean).join("")}`:""}
   ${S.me.shift?"":`<div class="aksi"><button type="button" class="btn ghost" id="ke-jual">Kembali</button></div>`}`}
 function bindAntrean(){const tandai=async(id,st)=>{try{await rpc("pos_queue_mark",{p_nota:id,p_state:st});await muatAntrean()}catch(e){toast(errMsg(e))}};

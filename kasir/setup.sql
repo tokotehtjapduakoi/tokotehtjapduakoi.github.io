@@ -891,7 +891,7 @@ begin
    order by id desc limit 1;
   return jsonb_build_object(
     -- naikkan setiap kali setup.sql berubah dan aplikasi memakai fungsi/kolom barunya (cocokkan SKEMA di kasir.js)
-    'schema', 11,
+    'schema', 12,
     'forced_close', case when v_forced.id is null then null else jsonb_build_object(
       'shift_id', v_forced.id, 'at', v_forced.forced_at, 'reason', v_forced.forced_reason) end,
     'role', (select role from kk_staff where user_id = auth.uid()),
@@ -899,9 +899,9 @@ begin
     'mfa', coalesce(auth.jwt()->>'aal', '') = 'aal2',
     'device', pos__device_status(p_device),
     -- target omzet harian: persen tercapai saja (kasir tidak perlu angka rupiah)
-    'target_pct', (select case when s.daily_target is null then null else least(999, round(coalesce((select sum(total) from pos_notas
+    'target_pct', (select case when pos__target((now() at time zone 'Asia/Makassar')::date) is null then null else least(999, round(coalesce((select sum(total) from pos_notas
                        where status = 'lunas' and client_at >= (now() at time zone 'Asia/Makassar')::date::timestamp at time zone 'Asia/Makassar'), 0)
-                       * 100.0 / s.daily_target))::int end from pos_settings s where s.id = 1),
+                       * 100.0 / pos__target((now() at time zone 'Asia/Makassar')::date)))::int end from pos_settings s where s.id = 1),
     'test_until', (select test_until from pos_devices where id = p_device and test_until > now()),
     -- kasir hanya tahu ADA ambil/tambah kas hari ini (tanpa jumlah); hitungan laci tetap buta
     'my_expenses', case when v_shift.id is null then '[]'::jsonb else coalesce((select jsonb_agg(jsonb_build_object(
@@ -1803,7 +1803,8 @@ begin
        where n.status = 'batal' and n.client_at >= v_from and n.client_at < v_to), '[]'::jsonb),
     'pending_voids', (select count(*) from pos_void_requests where decided_at is null),
     'last_backup_at', (select max(at) from pos_audit where tbl = 'backup'),
-    'target', (select daily_target from pos_settings where id = 1),
+    'target', pos__target(d),
+    'weekday_targets', (select to_jsonb(s)->'weekday_targets' from pos_settings s where id = 1),
     -- prediksi omzet besok = rata-rata hari yang sama (Senin, Selasa, ...) 4 minggu terakhir yang ada penjualan
     'forecast', (select round(avg(x.omzet))::bigint from (
         select (client_at at time zone 'Asia/Makassar')::date as dd, sum(total) as omzet from pos_notas
@@ -1815,9 +1816,9 @@ begin
     -- saran beli = kemasan untuk 7 hari pemakaian dikurangi sisa
     'shopping', coalesce((select jsonb_agg(jsonb_build_object('name', b.name, 'unit', b.unit, 'level', round(b.lvl, 1),
         'per_day', round(b.per_day, 1), 'days_left', case when b.per_day > 0 then round(b.lvl / b.per_day, 1) end,
-        'buy_unit', b.buy_unit, 'buy', greatest(1, ceil(greatest(b.per_day * 7 - b.lvl, b.min_qty - b.lvl, 0) / greatest(b.buy_qty, 1)))::int)
+        'buy_unit', b.buy_unit, 'supplier', b.sup->>'supplier_name', 'supplier_wa', b.sup->>'supplier_wa', 'buy', greatest(1, ceil(greatest(b.per_day * 7 - b.lvl, b.min_qty - b.lvl, 0) / greatest(b.buy_qty, 1)))::int)
         order by case when b.per_day > 0 then b.lvl / b.per_day end nulls last, b.name)
-      from (select i.name, i.unit, i.buy_unit, i.buy_qty, i.min_qty, pos__stock_level(i.id) as lvl,
+      from (select i.name, i.unit, i.buy_unit, i.buy_qty, i.min_qty, pos__stock_level(i.id) as lvl, to_jsonb(i) as sup,
                    coalesce((select -sum(m.qty) / 14 from pos_stock_moves m where m.ingredient_id = i.id and m.kind = 'jual'
                               and m.at >= now() - interval '14 days'), 0) as per_day
               from pos_ingredients i where i.active
@@ -3010,7 +3011,8 @@ begin
         'days', i.expires_on - v_today, 'level', round(pos__stock_level(i.id), 1), 'unit', i.unit) order by i.expires_on)
       from pos_ingredients i where i.active and i.expires_on is not null and i.expires_on <= v_today + 3
        and pos__stock_level(i.id) > 0), '[]'::jsonb),
-    'ingredients', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'name', i.name, 'expires_on', i.expires_on) order by i.name)
+    'ingredients', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'name', i.name, 'expires_on', i.expires_on,
+        'supplier', to_jsonb(i)->>'supplier_name', 'supplier_wa', to_jsonb(i)->>'supplier_wa') order by i.name)
       from pos_ingredients i where i.active), '[]'::jsonb),
     'closed_until', (select closed_until from pos_settings where id = 1));
 end $$;
@@ -3173,4 +3175,59 @@ do $$ declare f text; begin
   foreach f in array array['public.pos_public_order_menu()', 'public.pos_preorder_create(jsonb, text, text)'] loop
     execute format('grant execute on function %s to anon, authenticated', f);
   end loop;
+end $$;
+
+-- =====================================================================
+-- ---------- Tahap 12: target per hari dalam seminggu, pemasok bahan ----------
+-- =====================================================================
+-- Target omzet per hari (indeks 1 = Senin ... 7 = Minggu, ISO). Kosong/null = pakai daily_target.
+alter table public.pos_settings add column if not exists weekday_targets int[];
+alter table public.pos_ingredients add column if not exists supplier_name text;
+alter table public.pos_ingredients add column if not exists supplier_wa text;
+
+-- Target omzet untuk tanggal WITA p_day. Internal.
+create or replace function public.pos__target(p_day date) returns int
+language plpgsql stable security definer set search_path = public as $$
+declare s pos_settings; v int;
+begin
+  select * into s from pos_settings where id = 1;
+  if s.weekday_targets is not null and cardinality(s.weekday_targets) >= 7 then
+    v := s.weekday_targets[extract(isodow from p_day)::int];
+  end if;
+  return coalesce(nullif(v, 0), s.daily_target);
+end $$;
+revoke execute on function public.pos__target(date) from public, anon, authenticated;
+
+-- Pemilik: target per hari (7 angka Senin..Minggu, 0/null = pakai target harian umum). null = hapus semua.
+create or replace function public.pos_weekday_targets_set(p_targets int[]) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_targets is not null and (cardinality(p_targets) <> 7
+       or exists (select 1 from unnest(p_targets) t where t is not null and (t < 0 or t > 1000000000))) then
+    raise exception 'Isi 7 target (Senin sampai Minggu), angka 0 atau lebih';
+  end if;
+  update pos_settings set weekday_targets = p_targets where id = 1;
+  perform pos__audit('pos_settings', '1', 'target_hari', null, jsonb_build_object('targets', p_targets));
+end $$;
+
+-- Pemilik/Claude: pemasok bahan (nama + nomor WA, format 62...). Nama kosong = hapus.
+create or replace function public.pos_supplier_set(p_ingredient bigint, p_name text, p_wa text) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_wa text := regexp_replace(coalesce(p_wa, ''), '\D', '', 'g');
+begin
+  perform pos__stock_actor();
+  if v_wa like '0%' then v_wa := '62' || substr(v_wa, 2); elsif v_wa like '8%' then v_wa := '62' || v_wa; end if;
+  if v_wa <> '' and v_wa !~ '^62[0-9]{8,13}$' then raise exception 'Nomor WA pemasok tidak valid'; end if;
+  update pos_ingredients set supplier_name = nullif(left(trim(coalesce(p_name, '')), 40), ''), supplier_wa = nullif(v_wa, '')
+   where id = p_ingredient;
+  if not found then raise exception 'Bahan tidak ada'; end if;
+  perform pos__audit('pos_ingredients', p_ingredient::text, 'pemasok', null, jsonb_build_object('name', p_name, 'wa', v_wa));
+end $$;
+
+do $$ begin
+  execute 'revoke execute on function public.pos_weekday_targets_set(int[]) from public, anon';
+  execute 'grant execute on function public.pos_weekday_targets_set(int[]) to authenticated';
+  execute 'revoke execute on function public.pos_supplier_set(bigint, text, text) from public, anon';
+  execute 'grant execute on function public.pos_supplier_set(bigint, text, text) to authenticated, service_role';
 end $$;
