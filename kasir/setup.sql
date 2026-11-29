@@ -2539,11 +2539,16 @@ create table if not exists public.pos_schedule(
   note text not null default ''
 );
 create index if not exists pos_schedule_day on public.pos_schedule(day);
+-- tabel & sequence baru di bagian ini dikunci sama seperti di atas (RLS, tanpa hak klien)
 do $$ declare t text; begin
   foreach t in array array['pos_attendance','pos_pay_rates','pos_kasbon','pos_schedule'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on table public.%I from public, anon, authenticated', t);
     execute format('grant select, insert, update, delete on table public.%I to service_role', t);
+  end loop;
+  foreach t in array array['pos_attendance_id_seq','pos_kasbon_id_seq','pos_schedule_id_seq'] loop
+    execute format('revoke all on sequence public.%I from public, anon, authenticated', t);
+    execute format('grant usage, select on sequence public.%I to service_role', t);
   end loop;
 end $$;
 
