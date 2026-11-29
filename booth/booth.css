@@ -52,7 +52,9 @@ input:focus{outline:none;border-color:var(--emas)}
 .sambut-isi{max-width:760px}
 .slogan{font:500 15px var(--f-mono);letter-spacing:.32em;text-transform:uppercase;color:var(--emas);margin:0 0 18px}
 .judul-besar{font-size:clamp(40px,6.2vw,76px);font-weight:600;margin:0 0 36px}
-.ajak{display:inline-flex;align-items:center;gap:14px;font-size:20px;color:rgba(246,239,223,.85)}
+.ajak{display:inline-flex;align-items:center;gap:14px;min-height:var(--sentuh);padding:0 24px;border:0;border-radius:999px;background:transparent;
+  font:400 20px var(--f-isi);color:rgba(246,239,223,.85);cursor:pointer}
+.ajak:focus-visible{outline:3px solid var(--emas);outline-offset:3px}
 .denyut{width:14px;height:14px;border-radius:50%;background:var(--emas);box-shadow:0 0 0 0 rgba(201,162,75,.6);animation:denyut 2.2s infinite}
 @keyframes denyut{0%{box-shadow:0 0 0 0 rgba(201,162,75,.55)}70%{box-shadow:0 0 0 22px rgba(201,162,75,0)}100%{box-shadow:0 0 0 0 rgba(201,162,75,0)}}
 .sambut-bawah{position:absolute;bottom:26px;display:flex;gap:48px;font:400 22px var(--f-judul);color:rgba(201,162,75,.45);letter-spacing:.3em}

@@ -52,11 +52,11 @@ const V={
     <div class="baris"><button class="btn" id="cek">Cek lagi</button><button class="btn ghost" id="keluar">Keluar</button></div></div>`},
   rawat:()=>`<div class="layar-penuh sambut">${brand()}<h1 class="judul-besar">${esc(t("rawat"))}</h1>
     <p class="muted">${esc(st().maintenance_note||"")}</p><button class="btn ghost kecil" id="cek">Cek lagi</button></div>`,
-  sambut:()=>`<div class="layar-penuh sambut" id="mulai" role="button" tabindex="0" aria-label="${esc(t("mulai"))}">
+  sambut:()=>`<div class="layar-penuh sambut" id="mulai">
     <div class="sambut-atas">${brand()}<div class="bahasa" role="group" aria-label="Bahasa">
       ${["id","en"].map(l=>`<button type="button" class="chip${S.lang===l?" on":""}" data-lang="${l}">${l.toUpperCase()}</button>`).join("")}</div></div>
     <div class="sambut-isi"><p class="slogan">${esc(t("slogan"))}</p><h1 class="judul-besar">${esc(t("sambut"))}</h1>
-    <p class="ajak"><span class="denyut" aria-hidden="true"></span>${esc(t("mulai"))}</p></div>
+    <button type="button" class="ajak"><span class="denyut" aria-hidden="true"></span>${esc(t("mulai"))}</button></div>
     <div class="sambut-bawah" aria-hidden="true"><span>写</span><span>体</span><span>集</span></div></div>`,
   setuju:()=>`<div class="layar langkah">${brand()}<h1>${esc(t("setuju"))}</h1>
     <p class="isi-setuju">${esc(t("setujuIsi",{hari:st().retention_days||14}))}</p>
@@ -72,11 +72,11 @@ const V={
         <canvas data-pv="${esc(x.id)}" aria-hidden="true"></canvas><span>${esc(x.name)}</span></button>`).join("")}</div>
     <div class="baris">${tombolKembali("gaya")}</div></div>`},
   kamera:()=>`<div class="layar-kamera"><video id="vid" playsinline muted autoplay class="${cerminAktif()?"cermin":""}"></video>
-    <div class="kamera-atas"><span class="label" id="ke"></span><span class="label" id="rek" hidden>● MOTION</span></div>
+    <div class="kamera-atas"><span class="label" id="ke"></span><span class="label" id="rek" hidden><span aria-hidden="true">● </span>MOTION</span></div>
     <div class="hitung" id="hitung" aria-live="assertive"></div><div class="kilat" id="kilat"></div>
     <div class="kamera-bawah" id="kbawah"><button class="btn ghost" id="batal">${esc(t("batal"))}</button>
       <button class="tombol-jepret" id="jepret" aria-label="${esc(t("ambil"))}"></button>
-      <span class="ruang"><button class="btn ghost" id="ganti" hidden>⟲ ${esc(t("ganti"))}</button></span></div></div>`,
+      <span class="ruang"><button class="btn ghost" id="ganti" hidden><span aria-hidden="true">⟲ </span>${esc(t("ganti"))}</button></span></div></div>`,
   tinjau:()=>`<div class="layar tinjau"><div class="tinjau-pratinjau"><canvas id="pv"></canvas></div>
     <div class="tinjau-atur"><h1>${esc(t("tinjau"))}</h1>
       <div class="jepretan">${S.shots.map((s,i)=>`<div class="mini"><canvas data-mini="${i}"></canvas>
@@ -86,14 +86,14 @@ const V={
         return `<label class="geser"><span>${esc(t(l))}</span><input type="range" min="0.7" max="1.3" step="0.05" value="${S.atur[k]}" data-atur="${k}"></label>`}).join("")}
       <label>${esc(t("pesan"))}<input id="teks" maxlength="40" value="${esc(S.teks)}" autocomplete="off"></label>
       <label class="cek"><input type="checkbox" id="tgl" ${S.tanggal?"checked":""}><span>${esc(t("tanggal"))}</span></label>
-      ${S.motion?`<p class="small muted">✦ ${esc(t("gerak"))}</p>`:(S.motionTidak?`<p class="small muted">${esc(t("tanpaGerak"))}</p>`:"")}
+      ${S.motion?`<p class="small muted"><span aria-hidden="true">✦ </span>${esc(t("gerak"))}</p>`:(S.motionTidak?`<p class="small muted">${esc(t("tanpaGerak"))}</p>`:"")}
       <div class="baris"><button class="btn ghost" id="batal">${esc(t("batal"))}</button><button class="btn" id="simpan">${esc(t("simpan"))}</button></div></div></div>`,
   proses:()=>`<div class="layar-penuh sambut"><div class="tinta" aria-hidden="true"></div><h1>${esc(t("proses"))}</h1>
     <p class="muted" id="prog">${esc(t("unggah",{p:0}))}</p></div>`,
   hasil:()=>`<div class="layar hasil"><div class="hasil-foto"><img id="hf" alt="" src="${esc(S.fotoUrl)}"></div>
     <div class="hasil-qr"><h1>${esc(t("hasil"))}</h1><div class="qr" id="qr" aria-label="QR"></div>
       <p>${esc(t("pindai"))}</p><p class="small muted">${esc(t("berlaku",{tgl:I.tglWita(new Date(S.hasil.expires_at),S.lang)}))}</p>
-      ${S.motion?`<p class="small">✦ ${esc(t("gerak"))}</p>`:""}
+      ${S.motion?`<p class="small"><span aria-hidden="true">✦ </span>${esc(t("gerak"))}</p>`:""}
       <button class="btn" id="selesai">${esc(t("selesai"))} <span id="sisa"></span></button></div></div>`,
   galat:()=>`<div class="layar-penuh sambut">${brand()}<h1>${esc(t("gagal"))}</h1><p class="err">${esc(S.galat)}</p>
     <div class="baris"><button class="btn ghost" id="awal">${esc(t("batal"))}</button>${S.ulangi?`<button class="btn" id="ulangi">${esc(t("cobaLagi"))}</button>`:""}</div></div>`,
@@ -120,7 +120,6 @@ const B={
   rawat(){$("cek").onclick=()=>segarkan().catch(()=>{})},
   sambut(){const m=$("mulai");
     m.onclick=e=>{if(e.target.closest("[data-lang]")||e.target.closest("#logo-staf"))return;S.setuju=false;ke("setuju")};
-    m.onkeydown=e=>{if(e.key==="Enter"||e.key===" ")m.click()};
     m.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{S.lang=b.dataset.lang;document.documentElement.lang=S.lang;render()});
     tahanStaf($("logo-staf"))},
   setuju(){$("ok").onchange=e=>{S.setuju=e.target.checked;$("lanjut").disabled=!S.setuju};
