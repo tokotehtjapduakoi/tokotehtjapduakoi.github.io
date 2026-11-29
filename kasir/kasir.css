@@ -135,3 +135,5 @@ table.selisih-tabel{width:100%;border-collapse:collapse;font-size:13px}
 .selisih-tabel .minus{color:var(--marun);font-weight:600}
 @media (max-width:420px){.tab button{font-size:13px}.badge{margin-left:2px;padding:1px 5px}}
 .total b.minus{color:var(--marun)}
+
+.uji-banner{margin:8px 0;padding:10px 12px;border-radius:10px;background:#fff4d6;border:2px dashed #d9b04a;color:#6b4500;font-weight:700}

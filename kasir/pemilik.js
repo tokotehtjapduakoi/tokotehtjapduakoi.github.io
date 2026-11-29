@@ -68,6 +68,7 @@ const baris=(a,b)=>`<div class="rg"><span>${a}</span><span>${b}</span></div>`;
 const tanda=n=>(n<0?"−":"+")+rp(Math.abs(n));
 function peringatan(d){const w=[];
   for(const v of d.voids||[])w.push(`Nota <s class="coret">${esc(v.no)}</s> dibatalkan (${rp(v.total)}). Alasan: ${esc(v.reason)}. Diajukan ${esc(v.by||"-")}, disetujui ${esc(v.approved_by||"-")}.`);
+  if(d.test_notas&&d.test_notas.count>0)w.push(`${esc(d.test_notas.count)} nota UJI (latihan, ${rp(d.test_notas.total)}) tidak dihitung di laporan ini.`);
   if(d.pending_voids>0)w.push(`${esc(d.pending_voids)} pengajuan batal menunggu keputusanmu di tab Setujui.`);
   for(const m of (d.offline&&d.offline.mismatch)||[])w.push(`Nota offline ${esc(m.no)} beda harga: di HP ${rp(m.total)}, hitungan server ${rp(m.server_total)}.`);
   if(d.offline&&d.offline.held>0)w.push(`${esc(d.offline.held)} nota ditahan (kode klaim belum aktif). Periksa di tab Setujui.`);
@@ -330,10 +331,14 @@ function vDiskonAtur(c){return `<section class="card"><h3>Diskon</h3>${c.discoun
   <label for="dk-nilai">Nilai<input id="dk-nilai" inputmode="numeric" autocomplete="off"></label>
   <button type="button" class="btn" id="dk-tambah">Tambah diskon</button></section>`}
 const statusDev={approved:"Disetujui",pending:"Menunggu",revoked:"Dicabut"};
+// Mode uji per HP: 2 jam latihan (nota UJI tidak masuk omzet/kas/stok/kartu), bisa dimatikan kapan saja.
+const ujiNyala=d=>d.test_until&&new Date(d.test_until).getTime()>Date.now();
 function vPerangkatAtur(){const G=P.atur;
-  return `<section class="card"><h3>Perangkat</h3>${G.devs.length?G.devs.map(d=>{const yakin=G.yakin===d.id;
+  return `<section class="card"><h3>Perangkat</h3><p class="small muted">Mode uji: HP itu membuat nota latihan (UJI) selama 2 jam. Nota UJI tidak masuk omzet, kas, stok, atau kartu.</p>${G.devs.length?G.devs.map(d=>{const yakin=G.yakin===d.id,nama=esc(d.label||devKode(d.id));
     return vDev(d,`<div class="qty"><span class="lencana ${d.status==="approved"?"":"kuning"}">${esc(statusDev[d.status]||d.status)}</span>${d.status==="approved"
-      ?`<button type="button" class="btn sm ghost" data-cabut="${esc(d.id)}" aria-label="Cabut perangkat ${esc(d.label||devKode(d.id))}">${yakin?"Yakin? Ketuk lagi":"Cabut"}</button>`
+      ?`${ujiNyala(d)?`<button type="button" class="btn sm" data-uji="${esc(d.id)}" data-menit="0" aria-label="Matikan mode uji ${nama}">Uji s/d ${esc(A.waktuHP(d.test_until))} · Matikan</button>`
+        :`<button type="button" class="btn sm ghost" data-uji="${esc(d.id)}" data-menit="120" aria-label="Nyalakan mode uji ${nama}">Mode uji</button>`}
+      <button type="button" class="btn sm ghost" data-cabut="${esc(d.id)}" aria-label="Cabut perangkat ${nama}">${yakin?"Yakin? Ketuk lagi":"Cabut"}</button>`
       :`<button type="button" class="btn sm" data-dev-atur="${esc(d.id)}" aria-label="Setujui perangkat ${esc(d.label||devKode(d.id))}">Setujui</button>`}</div>`)}).join(""):`<p class="muted">Belum ada perangkat.</p>`}</section>`}
 function vStafAtur(){const u=(CFG.kolamUrl||"")+"admin/";
   return `<section class="card"><h3>Staf</h3><p class="muted">Menambah atau mengubah kasir dilakukan di Admin Kolam Koi.</p>
@@ -370,7 +375,11 @@ function bindAtur(){const G=P.atur;
     if(nilai("dk-jenis")==="persen"&&Number(v)>100){G.galat="Diskon persen maksimal 100.";A.render();return}
     simpan("pos_discount_save",{name:n,kind:nilai("dk-jenis"),value:Number(v)},"Diskon ditambah.")});
   klik("[data-cabut]",b=>{if(G.yakin!==b.dataset.cabut){G.yakin=b.dataset.cabut;A.render();return}G.yakin=null;b.disabled=true;putusDev(b.dataset.cabut,false)});
-  klik("[data-dev-atur]",b=>{b.disabled=true;putusDev(b.dataset.devAtur,true)})}
+  klik("[data-dev-atur]",b=>{b.disabled=true;putusDev(b.dataset.devAtur,true)});
+  klik("[data-uji]",async b=>{b.disabled=true;
+    try{await A.rpc("pos_test_mode",{p_device:b.dataset.uji,p_minutes:Number(b.dataset.menit)});
+      A.toast(b.dataset.menit==="0"?"Mode uji dimatikan.":"Mode uji menyala 2 jam di HP itu.");await A.muatMe();await muatAtur()}
+    catch(e){G.galat=A.errMsg(e);A.render()}})}
 
 /* ---------- Atur → Laci kas: ambil / tambah uang laci (pemilik) ---------- */
 // Menempel ke shift yang memegang laci (shift berjalan kasir siapa pun, atau tutup toko terakhir). Semua lewat pos_cash_move.

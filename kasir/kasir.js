@@ -125,7 +125,15 @@ function segarBayar(){const h=hitung();
   $("ringkas").innerHTML=vRingkas(h);const k=$("kembali");if(k)k.textContent=vKembali(h);
   $("lunas").disabled=!bisaLunas()}
 
+// Mode uji HP ini (dinyalakan pemilik, terbatas waktu): nota latihan, tidak dihitung di mana pun.
+const ujiAktif=()=>!!(S.me&&S.me.test_until&&new Date(S.me.test_until).getTime()>Date.now());
+const vBannerUji=()=>ujiAktif()?`<p class="uji-banner" role="status">MODE UJI sampai ${esc(waktuHP(S.me.test_until))}: nota tidak masuk omzet, kas, stok, atau kartu.</p>`:"";
 function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
+  if(s.uji)return `<section class="card selesai"><h2>Nota UJI</h2><p class="small muted">${r.no?`Nota <b class="kode">${esc(r.no)}</b>`:"Tersimpan di HP, akan terkirim otomatis"}</p>
+  <div class="total"><span>Total</span><b>${rp(r.total)}</b></div>
+  ${s.tunai&&r.change!=null?`<p class="kembali besar">Kembalian ${rp(r.change)}</p>`:""}
+  <p class="muted">Latihan saja: tidak masuk omzet, kas, stok, atau kartu koi.</p>
+  <div class="aksi"><button type="button" class="btn" id="baru">Nota baru</button></div></section>`;
   const ada=r.code_status==="aktif"||r.code_status==="ditahan",wa=K.waNomorAda();
   const teks=K.teksNotaToko({no:r.no,lines:s.baris,total:r.total,kode:ada?s.kode:null});
   const tautan=wa?K.linkWaToko(teks):ada?K.urlKlaim(s.kode):"";
@@ -140,7 +148,7 @@ function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
   <div class="aksi"><button type="button" class="btn" id="baru">Nota baru</button></div></section>`}
 
 function vJual(){
-  const kepala=`<div class="head"><h1>Kasir</h1><button type="button" class="btn sm ghost" id="out">Keluar</button></div><p class="small muted">${esc(S.me.name||S.user.email)}</p>`;
+  const kepala=`<div class="head"><h1>Kasir</h1><button type="button" class="btn sm ghost" id="out">Keluar</button></div><p class="small muted">${esc(S.me.name||S.user.email)}</p>${vBannerUji()}`;
   const P=window.KasirPemilik,h=P&&P.view(S.tab);if(h!=null)return kepala+h; // layar pemilik (pemilik.js)
   if(!S.me.shift)return kepala+vTanpaShift();
   if(S.tab==="nota")return kepala+vNota();
@@ -160,7 +168,7 @@ function bangunPayload(){const h=hitung(),m=metodeAktif();
   return {id:J.notaId,device:S.device,client_at:new Date().toISOString(),offline:false,
     lines:J.cart.map(l=>({variant_id:l.vid,qty:l.qty})),discount_id:J.disc?Number(J.disc):null,
     voucher_code:voucherDipakai()||null,method_id:m.id,total:h.total,cash_received:h.tunai?h.uang:null,
-    photo_path:`${S.user.id}/${J.notaId}.jpg`,customer_phone:null,code:J.kode}}
+    photo_path:`${S.user.id}/${J.notaId}.jpg`,customer_phone:null,code:J.kode,test:ujiAktif()}}
 // Baris untuk teks nota ke WA toko: seperti nota di server (voucher = 1 porsi baris pertama gratis).
 function barisNota(){const l=J.cart.map(x=>({qty:x.qty,item:x.item,variant:x.variant,price:x.price}));
   if(voucherDipakai()&&l.length){const f=l[0];if(f.qty>1){l[0]={...f,qty:f.qty-1};l.push({...f,qty:1,variant:f.variant+" (voucher)",price:0})}else l[0]={...f,variant:f.variant+" (voucher)",price:0}}
@@ -169,8 +177,8 @@ function barisNota(){const l=J.cart.map(x=>({qty:x.qty,item:x.item,variant:x.var
 // Gagal jaringan: layar Selesai tetap tampil dari data HP. Ditolak server: nota dibuang dari antrean, kasir memperbaiki.
 async function lunas(){if(!bisaLunas())return;J.sibuk=true;J.pesan="";segarBayar();$("lunas").textContent="Menyimpan...";
   const p=bangunPayload(),h=hitung(),m=metodeAktif();
-  const s={id:p.id,tunai:h.tunai,baris:barisNota(),metode:m.name,kode:p.code,antre:true,
-    hasil:{no:null,total:h.total,change:h.tunai?h.uang-h.total:null,code_status:h.total>0?"aktif":"tidak_ada"}};
+  const s={id:p.id,tunai:h.tunai,baris:barisNota(),metode:m.name,kode:p.code,antre:true,uji:p.test,
+    hasil:{no:null,total:h.total,change:h.tunai?h.uang-h.total:null,code_status:h.total>0&&!p.test?"aktif":"tidak_ada"}};
   try{await Antrean.simpan({id:p.id,uid:S.user.id,payload:p,foto:J.foto,fotoPath:p.photo_path,dibuat:Date.now()})}
   catch(err){J.sibuk=false;J.pesan="Nota gagal disimpan di HP: "+errMsg(err);render();return}
   J.fotoKunci=true; // sejak masuk antrean, foto ini bukti nota ini
@@ -383,7 +391,7 @@ function vBaris(){const q=antreKu(),sv=N.server||[];
       return `<button type="button" class="nota-baris" data-q="${esc(it.id)}"><span><b>${rp(p.total)}</b> · ${esc(namaMetode(p.method_id))}<span class="small muted"> · ${esc(waktuHP(p.client_at))}</span></span>
       <span class="lencana ${it.error?"merah":"kuning"}">${it.error?"Ditolak server":"Belum terkirim"}</span></button>`}),
     ...sv.map(n=>`<button type="button" class="nota-baris" data-n="${esc(n.id)}"><span><b>${esc(n.no)}</b> · ${rp(n.total)}<span class="small muted"> · ${esc(n.method)} · ${esc(waktuHP(n.client_at))}</span></span>
-      ${n.status==="batal"?`<span class="lencana abu">Batal</span>`:n.has_void_request?`<span class="lencana kuning">Menunggu persetujuan</span>`:""}</button>`)];
+      ${n.status==="uji"?`<span class="lencana kuning">UJI</span>`:n.status==="batal"?`<span class="lencana abu">Batal</span>`:n.has_void_request?`<span class="lencana kuning">Menunggu persetujuan</span>`:""}</button>`)];
   return baris.length?baris.join(""):(N.memuat?`<p class="muted">Memuat...</p>`:`<p class="muted">Belum ada nota di shift ini.</p>`)}
 function vNota(){
   if(N.sel){const d=N.sel.tipe==="server"?vDetailServer():vDetailAntre();if(d)return d;N.sel=null}
@@ -391,7 +399,7 @@ function vNota(){
   ${N.galat?`<p class="err small" role="alert">${esc(N.galat)}</p>`:""}${vBaris()}</section>`}
 function vDetailServer(){const n=(N.server||[]).find(x=>x.id===N.sel.id);if(!n)return "";
   const lines=(n.lines||[]).map(l=>`<div class="rg"><span>${esc(l.qty)}× ${esc(l.item)} ${esc(l.variant)}${l.free?" (gratis)":""}</span><span>${rp(l.price*l.qty)}</span></div>`).join("");
-  const status=n.status==="batal"?"Batal":n.has_void_request?"Menunggu persetujuan":"Lunas";
+  const status=n.status==="uji"?"UJI (latihan)":n.status==="batal"?"Batal":n.has_void_request?"Menunggu persetujuan":"Lunas";
   return `<section class="card"><div class="head"><h2>Nota ${esc(n.no)}</h2><button type="button" class="btn sm ghost" id="balik-nota">← Daftar</button></div>
   <p class="small muted">${esc(waktuHP(n.client_at))} · ${esc(n.method)}${n.offline?" · dibuat offline":""}</p>
   ${lines}<div class="total"><span>Total</span><b>${rp(n.total)}</b></div>

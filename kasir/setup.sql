@@ -138,6 +138,12 @@ create table if not exists public.pos_notas(
 alter table public.pos_notas add column if not exists discount_inactive boolean not null default false;
 alter table public.pos_notas add column if not exists method_inactive boolean not null default false;
 create index if not exists pos_notas_shift on public.pos_notas(shift_id);
+-- Mode uji: status 'uji' = nota latihan (tidak masuk omzet, kas, stok, kartu Kolam Koi).
+alter table public.pos_notas drop constraint if exists pos_notas_status_check;
+alter table public.pos_notas add constraint pos_notas_status_check check (status in ('lunas','batal','uji'));
+-- Mode uji per HP, dinyalakan pemilik untuk waktu terbatas.
+alter table public.pos_devices add column if not exists test_from timestamptz;
+alter table public.pos_devices add column if not exists test_until timestamptz;
 create index if not exists pos_notas_client_at on public.pos_notas(client_at);
 
 create table if not exists public.pos_nota_lines(
@@ -400,7 +406,7 @@ revoke execute on function public.pos__stock_required() from public, anon, authe
 create or replace function public.pos__stock_count_ok(p_shift bigint) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from pos_stock_counts c where c.shift_id = p_shift and c.kind = 'tutup'
-                    and c.at >= coalesce((select max(n.received_at) from pos_notas n where n.shift_id = p_shift),
+                    and c.at >= coalesce((select max(n.received_at) from pos_notas n where n.shift_id = p_shift and n.status <> 'uji'),
                                          '-infinity'::timestamptz))
 $$;
 revoke execute on function public.pos__stock_count_ok(bigint) from public, anon, authenticated;
@@ -462,6 +468,26 @@ begin
   end if;
   select to_jsonb(d) into v_new from pos_devices d where d.id = p_device;
   perform pos__audit('pos_devices', p_device, case when p_approve then 'setujui' else 'cabut' end, v_old, v_new);
+end $$;
+
+-- Mode uji untuk satu HP: p_minutes 1..240 = nyala sampai sekian menit lagi, 0 = matikan.
+create or replace function public.pos_test_mode(p_device text, p_minutes int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_old jsonb; v_new jsonb;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_minutes is null or p_minutes < 0 or p_minutes > 240 then raise exception 'Lama mode uji 0 sampai 240 menit'; end if;
+  select to_jsonb(d) into v_old from pos_devices d where d.id = p_device;
+  if v_old is null then raise exception 'Perangkat tidak ada'; end if;
+  if p_minutes > 0 and pos__device_status(p_device) <> 'approved' then raise exception 'Perangkat belum disetujui'; end if;
+  if p_minutes = 0 then
+    update pos_devices set test_until = least(test_until, now()) where id = p_device;
+  else
+    update pos_devices set test_from = now(), test_until = now() + make_interval(mins => p_minutes) where id = p_device;
+  end if;
+  select to_jsonb(d) into v_new from pos_devices d where d.id = p_device;
+  perform pos__audit('pos_devices', p_device, case when p_minutes = 0 then 'uji_mati' else 'uji_nyala' end, v_old, v_new);
+  return jsonb_build_object('device', p_device, 'test_until', v_new->'test_until');
 end $$;
 
 -- ---------- Katalog ----------
@@ -614,6 +640,7 @@ begin
     'name', (select name from kk_staff where user_id = auth.uid()),
     'mfa', coalesce(auth.jwt()->>'aal', '') = 'aal2',
     'device', pos__device_status(p_device),
+    'test_until', (select test_until from pos_devices where id = p_device and test_until > now()),
     -- kasir hanya tahu ADA ambil/tambah kas hari ini (tanpa jumlah); hitungan laci tetap buta
     'cash_moves_today', exists (select 1 from pos_cash_moves
                                  where at >= (now() at time zone 'Asia/Makassar')::date::timestamp at time zone 'Asia/Makassar'),
@@ -933,6 +960,7 @@ declare
   v_no text;
   v_constraint text;
   v_kk_total int;
+  v_test boolean := coalesce((p->>'test')::boolean, false);
 begin
   if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
   if coalesce(p->>'id', '') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
@@ -970,6 +998,15 @@ begin
     else
       raise exception 'Perangkat belum disetujui pemilik';
     end if;
+  end if;
+
+  -- Nota uji: HP ini sedang mode uji pada jam nota dibuat (offline pun dicek dengan jam nota).
+  if v_test then
+    if not exists (select 1 from pos_devices where id = v_device and v_client_at >= test_from and v_client_at < test_until) then
+      raise exception 'Mode uji sudah berakhir';
+    end if;
+    if v_held then raise exception 'Perangkat belum disetujui pemilik'; end if;
+    if nullif(upper(trim(p->>'voucher_code')), '') is not null then raise exception 'Voucher tidak bisa dipakai di mode uji'; end if;
   end if;
 
   -- Online: shift terbuka kasir. Offline: shift kasir yang berlaku pada client_at (boleh sudah tertutup).
@@ -1069,7 +1106,7 @@ begin
 
   -- Total untuk Kolam Koi: tidak pernah melebihi hitungan server (nota offline boleh beda,
   -- tapi tarikan kartu tidak ikut membesar). Total tersimpan di nota tetap uang yang diterima.
-  v_kk_total := least(v_total, v_server);
+  v_kk_total := case when v_test then 0 else least(v_total, v_server) end;  -- nota uji: tanpa kartu
 
   -- Kode klaim (dibuat HP): wajib bila ada total untuk Kolam Koi.
   if v_kk_total > 0 then
@@ -1078,17 +1115,23 @@ begin
   end if;
 
   v_day := (v_now at time zone 'Asia/Makassar')::date;
-  insert into pos_counters(day, seq) values (v_day, 1)
-  on conflict (day) do update set seq = pos_counters.seq + 1
-  returning seq into v_seq;
-  v_no := 'K' || to_char(v_day, 'YYMMDD') || '-' || case when v_seq < 1000 then lpad(v_seq::text, 3, '0') else v_seq::text end;
+  if v_test then
+    -- nomor nota uji terpisah (U...), urutan nota asli K... tidak loncat
+    v_no := 'U' || to_char(v_day, 'YYMMDD') || '-' || upper(substr(replace(v_id::text, '-', ''), 1, 6));
+  else
+    insert into pos_counters(day, seq) values (v_day, 1)
+    on conflict (day) do update set seq = pos_counters.seq + 1
+    returning seq into v_seq;
+    v_no := 'K' || to_char(v_day, 'YYMMDD') || '-' || case when v_seq < 1000 then lpad(v_seq::text, 3, '0') else v_seq::text end;
+  end if;
 
   insert into pos_notas(id, no, cashier, device, shift_id, client_at, received_at, offline, subtotal, discount_id,
     discount_amt, total, server_total, price_mismatch, method_id, cash_received, change, photo_path,
-    customer_phone, voucher_code, held, discount_inactive, method_inactive)
+    customer_phone, voucher_code, held, discount_inactive, method_inactive, status)
   values (v_id, v_no, v_uid, v_device, v_shift, v_client_at, v_now, v_offline, v_sub, v_disc.id,
     v_disc_amt, v_total, v_server, v_total <> v_server, v_method.id, v_cash, v_change, v_photo,
-    v_phone, v_voucher, v_held, coalesce(not v_disc.active, false), not v_method.active);
+    v_phone, v_voucher, v_held, coalesce(not v_disc.active, false), not v_method.active,
+    case when v_test then 'uji' else 'lunas' end);
 
   insert into pos_nota_lines(nota_id, variant_id, item_name, variant_name, qty, price, free)
   select v_id, (x->>'variant_id')::bigint, x->>'item_name', x->>'variant_name', (x->>'qty')::int,
@@ -1100,7 +1143,7 @@ begin
   insert into pos_stock_moves(ingredient_id, kind, qty, nota_id, by_user, at)
   select r.ingredient_id, 'jual', -sum(r.qty * l.qty), v_id, v_uid, v_now
     from pos_nota_lines l join pos_recipes r on r.variant_id = l.variant_id
-   where l.nota_id = v_id
+   where l.nota_id = v_id and not v_test
    group by r.ingredient_id;
 
   if v_disc.id is not null then
@@ -1163,6 +1206,7 @@ begin
   select * into n from pos_notas where id = p_nota for update;
   if not found then raise exception 'Nota tidak ada'; end if;
   if n.cashier <> auth.uid() and not kk_is_owner() then raise exception 'Bukan nota kamu'; end if;
+  if n.status = 'uji' then raise exception 'Nota uji tidak perlu dibatalkan'; end if;
   if n.status <> 'lunas' then raise exception 'Nota sudah batal'; end if;
   if exists (select 1 from pos_void_requests where nota_id = p_nota and decided_at is null) then
     raise exception 'Sudah ada pengajuan void untuk nota ini';
@@ -1370,6 +1414,9 @@ begin
         left join kk_staff ap on ap.user_id = q.decided_by
        where n.status = 'batal' and n.client_at >= v_from and n.client_at < v_to), '[]'::jsonb),
     'pending_voids', (select count(*) from pos_void_requests where decided_at is null),
+    -- nota latihan mode uji hari ini (tidak masuk angka mana pun)
+    'test_notas', (select jsonb_build_object('count', count(*), 'total', coalesce(sum(total), 0))
+                     from pos_notas where status = 'uji' and client_at >= v_from and client_at < v_to),
     'offline', jsonb_build_object(
       'count', (select count(*) from pos_notas where status = 'lunas' and offline
                    and client_at >= v_from and client_at < v_to),
@@ -1923,7 +1970,7 @@ grant execute on function public.pos_device_request(text, text), public.pos_devi
   public.pos_variant_save(jsonb), public.pos_method_save(jsonb), public.pos_discount_save(jsonb),
   public.pos_me(text), public.pos_checkout(jsonb), public.pos_my_notas(),
   public.pos_shift_open(text, int), public.pos_shift_close(int, text, boolean), public.pos_shift_receive(text, int),
-  public.pos_shift_force_close(bigint, text), public.pos_shift_forced_ack(bigint),
+  public.pos_shift_force_close(bigint, text), public.pos_shift_forced_ack(bigint), public.pos_test_mode(text, int),
   public.pos_void_request(uuid, text), public.pos_void_pending(), public.pos_void_decide(bigint, boolean),
   public.pos_report(date), public.pos_report_range(date, date), public.pos_held_list(), public.pos_hold_release(uuid),
   public.pos_cash_move(text, int, text, text), public.pos_cash_status(),
