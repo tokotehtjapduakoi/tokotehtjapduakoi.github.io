@@ -273,12 +273,25 @@ const TIPE = { ".html": "text/html; charset=utf-8", ".js": "application/javascri
   ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg",
   ".ico": "image/x-icon", ".webp": "image/webp", ".woff2": "font/woff2",
   ".webmanifest": "application/manifest+json" };
+// config.js asli menunjuk Supabase PRODUKSI. Server ini selalu menyajikan config uji (menunjuk dirinya sendiri),
+// karena permintaan dari service worker tidak lewat context.route Playwright: tanpa ini, halaman yang dimuat ulang
+// lewat SW memakai config asli dan uji mengirim token palsu ke Supabase produksi.
+const CONFIG_UJI = {
+  "/kasir/config.js": (b) => `window.KASIR_CONFIG=${JSON.stringify({ supabaseUrl: b, supabaseKey: "uji-anon",
+    kolamUrl: "https://tokotehtjapduakoi.github.io/kolam/", waNomor: "6281345306571" })};`,
+  "/kolam/config.js": (b) => `window.KOLAM_CONFIG=${JSON.stringify({ supabaseUrl: b, supabaseKey: "uji-anon", waNomor: "6281345306571" })};`,
+  "/booth/config.js": (b) => `window.BOOTH_CONFIG=${JSON.stringify({ supabaseUrl: b, supabaseKey: "uji-anon", memoriUrl: b + "/booth/m/" })};`,
+};
+const tambahanJs = new Map(); // path -> teks yang ditambahkan ke berkas statis (POST /__uji/tambah-js), meniru deploy baru
 function statis(req, res, url) {
+  const cfg = CONFIG_UJI[url.pathname];
+  if (cfg) return kirim(res, 200, cfg(`http://${req.headers.host}`), "application/javascript");
   let f = path.join(WEB, decodeURIComponent(url.pathname));
   if (f !== WEB && !f.startsWith(WEB + path.sep)) return kirim(res, 403, { message: "dilarang" });
   if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html");
   if (!fs.existsSync(f)) return kirim(res, 404, "tidak ada", "text/plain");
-  kirim(res, 200, fs.readFileSync(f), TIPE[path.extname(f)] || "application/octet-stream");
+  const isi = fs.readFileSync(f), tambah = tambahanJs.get(url.pathname);
+  kirim(res, 200, tambah ? Buffer.concat([isi, Buffer.from("\n" + tambah)]) : isi, TIPE[path.extname(f)] || "application/octet-stream");
 }
 
 // ---------- Server ----------
@@ -293,6 +306,11 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === "/__uji/berkas" && req.method === "GET") { // isi berkas storage, untuk pemeriksaan uji
       const f = berkas.get(url.searchParams.get("path"));
       return f ? kirim(res, 200, f.bytes, f.tipe) : kirim(res, 404, { message: "tidak ada" });
+    }
+    if (url.pathname === "/__uji/tambah-js" && req.method === "POST") { // {path, isi}; isi kosong = hapus
+      const { path: p, isi = "" } = json(await bacaBody(req));
+      if (isi) tambahanJs.set(p, isi); else tambahanJs.delete(p);
+      return kirim(res, 200, { path: p });
     }
     if (url.pathname === "/__uji/lambat" && req.method === "POST") {
       const { fn, ms = 0, kali = 1 } = json(await bacaBody(req));

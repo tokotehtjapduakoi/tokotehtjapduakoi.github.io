@@ -227,19 +227,17 @@ test("berkas kasir yang berubah di server langsung dipakai pada pembukaan beriku
   await page.evaluate(() => navigator.serviceWorker.controller || new Promise((ok) => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true })));
   await page.reload(); // pastikan cache terisi dan halaman dikendalikan SW
   assert.equal(await page.evaluate(() => window.__versiUji), undefined);
-  let dirute = 0;
-  const jejak = [];
-  page.on("response", (r) => { if (/kasir\.js/.test(r.url())) jejak.push(`${r.status()} sw=${r.fromServiceWorker()}`); });
-  await context.route(/\/kasir\/kasir\.js(\?.*)?$/, async (r) => {
-    dirute++;
-    const asli = await r.fetch();
-    await r.fulfill({ response: asli, body: (await asli.text()) + "\nwindow.__versiUji='baru';" });
-  });
-  await page.reload();
-  assert.equal(await page.evaluate(() => window.__versiUji), "baru", `dirute=${dirute} respons=${jejak.join(",")}`);
-  // offline: kembali ke salinan cache (yang sudah versi baru)
-  await internet(context, false);
-  await page.reload();
-  assert.equal(await page.evaluate(() => window.__versiUji), "baru");
+  // "Deploy baru" di server (bukan context.route: permintaan service worker tidak melewati route Playwright)
+  await uji("/__uji/tambah-js", { path: "/kasir/kasir.js", isi: "window.__versiUji='baru';" });
+  try {
+    await page.reload();
+    assert.equal(await page.evaluate(() => window.__versiUji), "baru");
+    // offline: kembali ke salinan cache (yang sudah versi baru)
+    await internet(context, false);
+    await page.reload();
+    assert.equal(await page.evaluate(() => window.__versiUji), "baru");
+  } finally {
+    await uji("/__uji/tambah-js", { path: "/kasir/kasir.js", isi: "" }); // server dipakai bersama uji lain
+  }
   await context.close();
 });
