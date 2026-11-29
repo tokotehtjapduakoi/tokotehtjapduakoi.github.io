@@ -59,11 +59,11 @@ Kasir otomatis keluar kalau 30 menit tidak dipakai. Keluar ditolak selama masih 
 
 ## 7. Alur harian
 1. **Buka toko:** kasir masuk, ketik modal awal (uang di laci), ketuk **Buka toko**.
-2. **Jual:** tab **Jual** → ketuk menu → pilih metode bayar (dan diskon bila ada) → ambil foto bukti (wajib) → **Lunas**. Layar menampilkan **QR**; kode klaim `XXXXX-XXXXX` tampil kecil di bawahnya.
+2. **Jual:** tab **Jual** → ketuk menu → pilih metode bayar (dan diskon bila ada) → ambil foto bukti (wajib) → **Lunas**. Yang difoto: **Tunai** = uang dari pelanggan + pesanan di meja; **QRIS** = layar pembayaran berhasil; **Transfer** = bukti transfer (petunjuknya tampil di layar Bayar). Layar menampilkan **QR**; kode klaim `XXXXX-XXXXX` tampil kecil di bawahnya.
 3. **Pelanggan klaim kartu:** kasir menunjukkan QR di layar. Pelanggan scan dengan kamera HP-nya: WhatsApp terbuka ke nomor WhatsApp toko dengan teks nota yang sudah terisi, pelanggan tinggal ketuk **Kirim**, lalu ketuk tautan **Tarik kartu koi** di teks itu untuk membuka Kolam Koi. Kode berlaku 24 jam kalau tidak terikat nomor HP, 7 hari kalau terikat nomor HP.
 4. **Salah input:** kasir mengajukan batal di tab **Nota**. Pemilik memutuskan di tab **Setujui** (**Pengajuan batal**).
 5. **Ganti kasir:** tab **Kas** → ketuk **Serah terima ke kasir berikutnya** → hitung uang, foto laci → **Serahkan laci**. Kasir berikutnya masuk di HP-nya, menghitung uang, lalu ketuk **Terima laci**.
-6. **Tutup toko:** kasir terakhir → tab **Kas** → **Tutup toko** → hitung uang, foto laci → **Tutup toko sekarang**.
+6. **Tutup toko:** kasir terakhir → tab **Kas** → **Tutup toko** → **hitung stok dulu** (lihat bagian Stok di bawah) → hitung uang, foto laci → **Tutup toko sekarang**.
 7. **Pemilik:** tab **Laporan** menampilkan omzet, rata-rata nota, menu terlaris, selisih kas tiap shift, dan hal yang perlu diperiksa.
 
 **Kalau pemilik ikut jualan:** pemilik memakai tab **Jual** seperti kasir. Tab **Kas** dan **Nota** untuk pemilik ada di **Atur** → tombol **Kas shift saya** dan **Nota shift ini** (muncul setelah toko dibuka).
@@ -80,7 +80,36 @@ Kasir otomatis keluar kalau 30 menit tidak dipakai. Keluar ditolak selama masih 
 
 **Nota ditahan:** nota yang dibuat saat offline di HP yang kemudian dicabut muncul di **Setujui → Nota ditahan**. Periksa rinciannya dan fotonya, lalu ketuk **Lepas tahanan** dua kali. Kode klaimnya langsung bisa dipakai lagi.
 
-## 8. Kalau ada masalah
+## 8. Stok bahan
+Stok berkurang sendiri setiap menu terjual, sesuai **resep** menu itu. Kalau ada minuman yang dibuat tanpa nota, bahannya tetap terpakai, jadi akan kelihatan sebagai **selisih** saat stok dihitung.
+
+**Siapa mencatat apa**
+- **Belanja (stok masuk) hanya pemilik atau Claude.** Kasir tidak bisa menambah stok, supaya selisih tidak bisa ditutupi.
+- **Kasir wajib hitung stok setiap tutup toko.** Ini SOP harian.
+- Serah terima ke kasir berikutnya **tidak** perlu hitung stok.
+
+**SOP hitung stok saat tutup toko (kasir)**
+1. Tab **Kas** → **Tutup toko**. Muncul layar **Hitung stok** berisi daftar bahan dan satuannya (gram, ml, pcs, porsi).
+2. Hitung sisa setiap bahan di rak, ketik angkanya. Boleh pakai koma, misalnya `1,5`. Bahan yang habis diisi `0`.
+3. Ketuk **Ambil foto rak** (wajib), foto rak bahan yang baru dihitung.
+4. Ketuk **Kirim hitung stok**. Sesudah itu baru muncul hitung uang laci seperti biasa.
+- Kasir **tidak** melihat angka stok yang seharusnya, dan tidak diberi tahu selisihnya. Hitung apa adanya.
+- Kalau sesudah hitung stok masih ada penjualan, hitung stok lagi sebelum tutup toko.
+- Hitung stok baru wajib setelah pemilik mengatur resep. Selama belum ada resep, tutup toko seperti biasa.
+
+**Pemilik: tab Stok** (perlu verifikasi 2 langkah)
+- **Sisa stok:** sisa setiap bahan. Bahan di bawah batas menipis ditandai merah. Ketuk bahan untuk mengatur batas menipis, harga per satuan, dan kemasan belanja (mis. kaleng = 490 g).
+- **Belanja masuk:** pilih bahan, ketik jumlah dalam kemasan (mis. 2 kaleng) atau satuan dasar; layar menunjukkan jumlah dalam gram/ml. Harga dan catatan boleh diisi. Foto nota belanja boleh; satu foto nota dipakai untuk semua barang dari nota yang sama.
+- **Produksi:** untuk bahan olahan. Contoh **Konsentrat teh**: 800 g teh daun + 19.000 ml air → 16.000 ml konsentrat. **Gula cair**: gula pasir yang dipakai → ml gula cair yang jadi. Stok bahan mentah berkurang, stok olahan bertambah.
+- **Resep:** pilih menu dan ukuran → ubah jumlah bahan, tambah/hapus bahan → **Simpan resep**. Untuk teh tarik ketuk **Isi resep versi C 14 oz** atau **22 oz** (pilih rasa Milo/Matcha/Houjicha bila perlu). Paket diisi gabungan bahan isinya. Bagel dan wrap diisi sendiri.
+- **Resep versi C** (per 14 oz): konsentrat 110 ml, SKM Tiga Sapi 30 g, evaporasi Tiga Sapi 30 g, rich milk 24 ml, gula cair 10 ml, 1 cup 14 oz, 1 es 14 oz. **22 oz** = bahan cair dan bubuk × 1,6, cup dan es 22 oz. Milo +20 g, Matcha +2 g, Houjicha +3 g (× 1,6 untuk 22 oz).
+- **Selisih:** pilih tanggal. Tabel per bahan: stok seharusnya, hitungan terakhir, selisih (≈ berapa cup 14 oz) dan nilainya dalam rupiah. Minus = bahan hilang atau terpakai tanpa nota.
+- **Hitung:** pemilik juga bisa menghitung sendiri bahan mana saja (tidak harus semua). Pemilik melihat stok seharusnya dan selisihnya.
+- **Laporan** harian dan rentang menampilkan ringkasan stok: berapa kali hitung, nilai selisih, dan 5 selisih terbesar.
+
+**Lewat chat dengan Claude:** pemilik bisa menulis misalnya "belanja 2 kaleng SKM Tiga Sapi Rp27.400" atau "hitung stok: konsentrat 3 liter". Claude mencatatnya (tercatat sebagai sumber **Claude** di catatan perubahan).
+
+## 9. Kalau ada masalah
 - **Kasir lupa kata sandi:** pemilik membuka Supabase → **SQL Editor** → **New query**, tempel lalu **Run** (ganti sandi baru minimal 10 karakter dan emailnya):
   ```sql
   update auth.users set encrypted_password = extensions.crypt('SANDI_BARU', extensions.gen_salt('bf'))
@@ -93,3 +122,4 @@ Kasir otomatis keluar kalau 30 menit tidak dipakai. Keluar ditolak selama masih 
 - **"Jam HP tidak sesuai":** atur jam HP ke otomatis (Pengaturan → Tanggal & waktu → Otomatis), lalu coba lagi.
 - **Harga berubah saat jualan:** menu dimuat ulang otomatis, cek total lalu simpan lagi.
 - **Layar bilang "butuh verifikasi 2 langkah":** buka Google Authenticator, ketik 6 angkanya.
+- **"Hitung stok dulu sebelum tutup toko":** buka lagi **Kas → Tutup toko**, isi layar **Hitung stok**, lalu tutup toko.
