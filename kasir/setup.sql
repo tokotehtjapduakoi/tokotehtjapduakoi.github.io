@@ -570,7 +570,13 @@ begin
         order by d.id) from pos_discounts d where d.active), '[]'::jsonb));
   -- Ukuran yang bahannya tercatat kurang dari satu porsi (hanya bahan yang pernah dibeli/dihitung): tanda "stok habis"
   -- di layar kasir, tetap bisa dijual (angka stok bisa belum akurat). Di luar 'version' supaya katalog tidak dianggap berubah.
-  return v || jsonb_build_object('version', md5(v::text), 'sold_out', coalesce((
+  -- popular: 6 menu terlaris 14 hari (tombol cepat di atas). Di luar 'version' seperti sold_out.
+  return v || jsonb_build_object('version', md5(v::text), 'popular', coalesce((
+    select jsonb_agg(t.item_id order by t.qty desc, t.item_id) from (
+      select x.item_id, sum(l.qty) as qty from pos_nota_lines l join pos_notas n on n.id = l.nota_id
+        join pos_variants x on x.id = l.variant_id join pos_items i on i.id = x.item_id
+       where n.status = 'lunas' and n.client_at >= now() - interval '14 days' and i.active
+       group by x.item_id order by sum(l.qty) desc, x.item_id limit 6) t), '[]'::jsonb), 'sold_out', coalesce((
     select jsonb_agg(distinct r.variant_id) from pos_recipes r join pos_ingredients i on i.id = r.ingredient_id
      where i.active and pos__stock_level(r.ingredient_id) < r.qty
        and exists (select 1 from pos_stock_moves m where m.ingredient_id = r.ingredient_id

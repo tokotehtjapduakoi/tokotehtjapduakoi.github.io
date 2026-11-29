@@ -64,7 +64,7 @@ function bindTunggu(){$("cek").onclick=async()=>{if(sibuk)return;sibuk=true;$("c
 
 /* ---------- Jual: menu -> keranjang -> bayar -> foto -> lunas -> QR/WA ---------- */
 const rp=n=>KasirKode.rp(n);
-const J0=()=>({tahap:"menu",cart:[],sheet:null,opsi:[],notaId:null,metode:null,uang:"",campur:"",disc:"",voucher:"",
+const J0=()=>({tahap:"menu",cart:[],sheet:null,opsi:[],cari:"",notaId:null,metode:null,uang:"",campur:"",disc:"",voucher:"",
   foto:null,fotoUrl:null,fotoKunci:false,kode:null,pesan:"",sibuk:false,selesai:null});
 let J=J0();
 const digit=s=>String(s||"").replace(/\D/g,"");
@@ -106,10 +106,15 @@ function vSheet(){const it=cat().items.find(i=>String(i.id)===String(J.sheet));i
 function vKeranjang(){if(!J.cart.length)return `<p class="muted">Keranjang kosong. Pilih menu di atas.</p>`;
   return J.cart.map((l,i)=>`<div class="baris"><div><b>${esc(l.item)}</b> ${esc(l.variant)}${l.opsiLabel?`<div class="small">${esc(l.opsiLabel)}</div>`:""}${l.note?`<div class="small catatan">“${esc(l.note)}”</div>`:""}<div class="small muted">${rp(l.price)} × ${l.qty} = ${rp(l.price*l.qty)}</div></div>
   <div class="qty"><button type="button" data-min="${i}" aria-label="Kurangi satu"${l.qty<=1?" disabled":""}>−</button><span aria-label="Jumlah">${l.qty}</span><button type="button" data-plus="${i}" aria-label="Tambah satu">+</button><button type="button" data-note="${i}" aria-label="Catatan item">✎</button><button type="button" data-del="${i}" aria-label="Hapus baris">✕</button></div></div>`).join("")}
-function vMenu(){const items=cat().items,kats=[...new Set(items.map(i=>i.category||"Lainnya"))];
+// Tombol menu; cari = saring nama (tanpa beda huruf besar/kecil); Terlaris = 6 menu terlaris 14 hari (dari server).
+const tombolMenu=i=>`<button type="button" data-item="${esc(i.id)}">${esc(i.name)}${(i.variants||[]).length&&(i.variants||[]).every(v=>habis(v.id))?` <span class="lencana merah">habis?</span>`:""}</button>`;
+function vMenu(){const q=J.cari.trim().toLowerCase(),semua=cat().items,items=q?semua.filter(i=>i.name.toLowerCase().includes(q)):semua,kats=[...new Set(items.map(i=>i.category||"Lainnya"))];
   const total=J.cart.reduce((a,l)=>a+l.qty*l.price,0);
-  return `<section class="card"><h2>Menu</h2>${items.length?kats.map(k=>`<h3>${esc(k)}</h3><div class="menu">${items.filter(i=>(i.category||"Lainnya")===k)
-    .map(i=>`<button type="button" data-item="${esc(i.id)}">${esc(i.name)}${(i.variants||[]).length&&(i.variants||[]).every(v=>habis(v.id))?` <span class="lencana merah">habis?</span>`:""}</button>`).join("")}</div>`).join(""):`<p class="muted">Belum ada menu. Pemilik menambah menu di halaman pengaturan.</p>`}</section>
+  const laris=q||semua.length<=6?[]:(cat().popular||[]).map(id=>semua.find(i=>String(i.id)===String(id))).filter(Boolean);
+  return `<section class="card"><h2>Menu</h2>${semua.length>6?`<input id="cari-menu" type="search" autocomplete="off" placeholder="Cari menu..." aria-label="Cari menu" value="${esc(J.cari)}">`:""}
+  ${laris.length?`<h3>Terlaris</h3><div class="menu">${laris.map(tombolMenu).join("")}</div>`:""}
+  ${items.length?kats.map(k=>`<h3>${esc(k)}</h3><div class="menu">${items.filter(i=>(i.category||"Lainnya")===k)
+    .map(tombolMenu).join("")}</div>`).join(""):`<p class="muted">${q?"Menu tidak ditemukan.":"Belum ada menu. Pemilik menambah menu di halaman pengaturan."}</p>`}</section>
   <section class="card"><h2>Keranjang</h2>${vKeranjang()}
   <div class="total"><span>Total</span><b>${rp(total)}</b></div>
   <button type="button" class="btn" id="bayar"${J.cart.length?"":" disabled"}>Bayar</button></section>${vSheet()}`}
@@ -234,6 +239,7 @@ function bindJual(){
   if(J.tahap==="bayar"){bindBayar();return}
   document.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>{J.sheet=b.dataset.item;J.opsi=[];render()});
   document.querySelectorAll("[data-opsi]").forEach(b=>b.onclick=()=>{pilihOpsi(b.dataset.opsi);render()});
+  const cm=$("cari-menu");if(cm)cm.oninput=()=>{J.cari=cm.value;const pos=cm.selectionStart;render();const c2=$("cari-menu");if(c2){c2.focus();c2.setSelectionRange(pos,pos)}};
   // Catatan per item (mis. nama di cup): maks 40 huruf
   document.querySelectorAll("[data-note]").forEach(b=>b.onclick=()=>{const l=J.cart[Number(b.dataset.note)];if(!l)return;
     const t=prompt("Catatan untuk item ini (mis. nama di cup):",l.note||"");if(t===null)return;l.note=t.replace(/\s+/g," ").trim().slice(0,40);render()});

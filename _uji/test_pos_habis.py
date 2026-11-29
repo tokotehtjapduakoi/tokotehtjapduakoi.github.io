@@ -26,3 +26,11 @@ def test_tanda_habis(db, stok):
     stok.jual(stok.vid)  # tetap bisa dijual
     db.sql(f"insert into pos_stock_moves(ingredient_id, kind, qty) values ({skm}, 'masuk', 1000)")
     assert habis(db, stok) == []
+
+
+def test_menu_terlaris(db, stok):
+    stok.jual(stok.milo, 3, harga=18000)
+    stok.jual(stok.vid, 1)
+    cat = json.loads(db.sql("select pos_catalog()", sebagai=stok.kasir)[0][0])
+    milo_item = int(db.sql(f"select item_id from pos_variants where id = {stok.milo}")[0][0])
+    assert cat["popular"] == [milo_item, stok.item]
