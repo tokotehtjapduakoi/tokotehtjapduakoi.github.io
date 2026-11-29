@@ -31,15 +31,19 @@ jobs:
         working-directory: _uji
         run: |
           set -o pipefail
-          sudo env PATH="$PATH" python3 -m pytest -q -p no:cacheprovider 2>&1 | tee /tmp/pytest.txt
+          sudo env PATH="$PATH" python3 -m pytest -q -p no:cacheprovider --maxfail=30 2>&1 | tee /tmp/pytest.txt || {
+            grep -nE "FAILED|ERROR|Error|^E " /tmp/pytest.txt | head -60 > /tmp/r.txt; tail -30 /tmp/pytest.txt >> /tmp/r.txt
+            split -l 20 /tmp/r.txt /tmp/q-; for q in /tmp/q-*; do echo "::error title=pytest::$(sed 's/%/%25/g' $q | awk '{printf "%s%%0A", $0}')"; done
+            exit 1; }
       - name: e2e
         if: success() || failure()
+        timeout-minutes: 12
         working-directory: _uji
         run: |
           set -o pipefail
           sudo env PATH="$PATH" PLAYWRIGHT_BROWSERS_PATH=/opt/pw node --test test_kode_js.mjs e2e/*.spec.mjs 2>&1 | tee /tmp/e2e.txt
       - name: Ringkasan gagal (anotasi)
-        if: failure()
+        if: failure() || cancelled()
         run: |
           for f in /tmp/pytest.txt /tmp/e2e.txt; do
             [ -f "$f" ] || continue
