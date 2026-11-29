@@ -19,7 +19,8 @@ def test_minggu(db, laci):
     s = laci.buka(laci.a, 0)
     laci.jual(laci.a, s["id"], 20000)
     laci.jual(laci.a, s["id"], 10000)
-    db.sql("update pos_notas set client_at = now() - interval '9 days' where total = 10000")
+    db.sql("begin; set local session_replication_role = replica; "
+           "update pos_notas set client_at = now() - interval '9 days' where total = 10000; commit")
     w = lap(db, laci)["week"]
     assert w == {"omzet": 20000, "notas": 1, "omzet_prev": 10000, "notas_prev": 1}
 
