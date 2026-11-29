@@ -194,6 +194,14 @@ create table if not exists public.pos_cash_moves(
   constraint pos_cash_moves_foto_ambil check (kind <> 'ambil' or photo_path is not null)
 );
 create index if not exists pos_cash_moves_shift on public.pos_cash_moves(shift_id);
+-- Pengeluaran kecil oleh kasir (es batu, gas, ...): langsung mengurangi uang seharusnya di laci (uangnya memang keluar),
+-- status 'menunggu' sampai pemilik memutuskan. 'ditolak' = tidak diakui, jadi muncul sebagai selisih kas shift itu.
+alter table public.pos_cash_moves add column if not exists by_cashier boolean not null default false;
+alter table public.pos_cash_moves add column if not exists status text not null default 'ok';
+alter table public.pos_cash_moves drop constraint if exists pos_cash_moves_status_check;
+alter table public.pos_cash_moves add constraint pos_cash_moves_status_check check (status in ('ok','menunggu','ditolak'));
+alter table public.pos_cash_moves add column if not exists decided_by uuid;
+alter table public.pos_cash_moves add column if not exists decided_at timestamptz;
 create index if not exists pos_cash_moves_at on public.pos_cash_moves(at);
 create unique index if not exists pos_cash_moves_foto_unik on public.pos_cash_moves(photo_path)
   where photo_path is not null;
@@ -735,6 +743,9 @@ begin
     'device', pos__device_status(p_device),
     'test_until', (select test_until from pos_devices where id = p_device and test_until > now()),
     -- kasir hanya tahu ADA ambil/tambah kas hari ini (tanpa jumlah); hitungan laci tetap buta
+    'my_expenses', case when v_shift.id is null then '[]'::jsonb else coalesce((select jsonb_agg(jsonb_build_object(
+        'id', c.id, 'amount', c.amount, 'reason', c.reason, 'status', c.status, 'at', c.at) order by c.id)
+        from pos_cash_moves c where c.shift_id = v_shift.id and c.by_cashier), '[]'::jsonb) end,
     'cash_moves_today', exists (select 1 from pos_cash_moves
                                  where at >= (now() at time zone 'Asia/Makassar')::date::timestamp at time zone 'Asia/Makassar'),
     'shift', case when v_shift.id is null then null else jsonb_build_object(
@@ -759,7 +770,7 @@ language sql stable security definer set search_path = public as $$
     select sum(n.total) from pos_notas n join pos_pay_methods m on m.id = n.method_id
      where n.shift_id = s.id and n.status = 'lunas' and m.kind = 'tunai'), 0)::int
     + coalesce((select sum(case when c.kind = 'tambah' then c.amount else -c.amount end)
-                  from pos_cash_moves c where c.shift_id = s.id and not c.after_close), 0)::int
+                  from pos_cash_moves c where c.shift_id = s.id and not c.after_close and c.status <> 'ditolak'), 0)::int
     from pos_shifts s where s.id = p_shift
 $$;
 revoke execute on function public.pos_shift_expected(bigint) from public, anon, authenticated;
@@ -768,7 +779,7 @@ revoke execute on function public.pos_shift_expected(bigint) from public, anon, 
 create or replace function public.pos__cash_after(p_shift bigint) returns int
 language sql stable security definer set search_path = public as $$
   select coalesce(sum(case when kind = 'tambah' then amount else -amount end), 0)::int
-    from pos_cash_moves where shift_id = p_shift and after_close
+    from pos_cash_moves where shift_id = p_shift and after_close and status <> 'ditolak'
 $$;
 revoke execute on function public.pos__cash_after(bigint) from public, anon, authenticated;
 
@@ -793,7 +804,8 @@ revoke execute on function public.pos__cash_target() from public, anon, authenti
 create or replace function public.pos__cash_moves(p_from timestamptz, p_to timestamptz, p_limit int) returns jsonb
 language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'at', x.at, 'kind', x.kind, 'amount', x.amount,
-                    'reason', x.reason, 'by', x.by, 'shift_id', x.shift_id, 'after_close', x.after_close)
+                    'reason', x.reason, 'by', x.by, 'shift_id', x.shift_id, 'after_close', x.after_close,
+                    'by_cashier', x.by_cashier, 'status', x.status)
                   order by x.at desc, x.id desc), '[]'::jsonb)
     from (select c.*, coalesce(st.name, '') as by from pos_cash_moves c left join kk_staff st on st.user_id = c.by_user
            where c.at >= p_from and c.at < p_to order by c.at desc, c.id desc limit p_limit) x
@@ -950,6 +962,60 @@ begin
   return jsonb_build_object('id', v_id, 'shift_id', (v_t->>'shift_id')::bigint, 'kind', p_kind, 'amount', p_amount,
     'after_close', not (v_t->>'open')::boolean,
     'expected', v_exp + case when p_kind = 'tambah' then p_amount else -p_amount end);
+end $$;
+
+-- Kasir mencatat pengeluaran kecil dari laci (shift sendiri, foto wajib, maks Rp200.000). Menunggu keputusan pemilik.
+create or replace function public.pos_cash_expense(p_amount int, p_reason text, p_photo_path text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_reason text := trim(coalesce(p_reason, '')); v_photo text := nullif(trim(coalesce(p_photo_path, '')), '');
+  v_shift bigint; v_id bigint; v_new jsonb;
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  if p_amount is null or p_amount <= 0 then raise exception 'Jumlah uang tidak valid'; end if;
+  if p_amount > 200000 then raise exception 'Pengeluaran kasir maksimal Rp200.000, minta pemilik'; end if;
+  if length(v_reason) < 3 then raise exception 'Tulis untuk apa (minimal 3 huruf)'; end if;
+  if length(v_reason) > 200 then raise exception 'Alasan terlalu panjang (maksimal 200 huruf)'; end if;
+  if v_photo is null then raise exception 'Foto nota/barang wajib'; end if;
+  if not pos__photo_ok(v_photo) then raise exception 'Foto bukti tidak ditemukan'; end if;
+  if pos__photo_used(v_photo, false) then raise exception 'Foto bukti sudah dipakai'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('pos_shift', 0));
+  select id into v_shift from pos_shifts where cashier = auth.uid() and closed_at is null
+   order by opened_at desc, id desc limit 1 for key share;
+  if v_shift is null then raise exception 'Buka shift dulu'; end if;
+  if p_amount > pos_shift_expected(v_shift) then raise exception 'Uang di laci tidak cukup'; end if;
+  insert into pos_cash_moves(shift_id, kind, amount, reason, photo_path, by_user, at, after_close, by_cashier, status)
+  values (v_shift, 'ambil', p_amount, v_reason, v_photo, auth.uid(), clock_timestamp(), false, true, 'menunggu')
+  returning id, to_jsonb(pos_cash_moves.*) into v_id, v_new;
+  perform pos__audit('pos_cash_moves', v_id::text, 'pengeluaran', null, v_new);
+  return jsonb_build_object('id', v_id, 'amount', p_amount, 'status', 'menunggu');
+end $$;
+
+-- Pengeluaran kasir yang menunggu keputusan pemilik (terlama dulu).
+create or replace function public.pos_cash_expense_pending() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'amount', c.amount, 'reason', c.reason, 'at', c.at,
+      'photo_path', c.photo_path, 'cashier', coalesce(st.name, '')) order by c.id)
+    from pos_cash_moves c left join kk_staff st on st.user_id = c.by_user where c.status = 'menunggu'), '[]'::jsonb);
+end $$;
+
+-- Pemilik menyetujui (ok) atau menolak (ditolak: uang dianggap belum keluar, jadi selisih kas shift itu).
+create or replace function public.pos_cash_expense_decide(p_id bigint, p_approve boolean) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_old pos_cash_moves; v_new jsonb;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_approve is null then raise exception 'Pilih setujui atau tolak'; end if;
+  select * into v_old from pos_cash_moves where id = p_id for update;
+  if v_old.id is null or not v_old.by_cashier then raise exception 'Pengeluaran tidak ada'; end if;
+  if v_old.status <> 'menunggu' then raise exception 'Pengeluaran sudah diputuskan'; end if;
+  update pos_cash_moves set status = case when p_approve then 'ok' else 'ditolak' end,
+         decided_by = auth.uid(), decided_at = now() where id = p_id
+  returning to_jsonb(pos_cash_moves.*) into v_new;
+  perform pos__audit('pos_cash_moves', p_id::text, case when p_approve then 'pengeluaran_setuju' else 'pengeluaran_tolak' end,
+                     to_jsonb(v_old), v_new);
+  return jsonb_build_object('id', p_id, 'status', v_new->>'status', 'amount', v_old.amount);
 end $$;
 
 -- Keadaan laci untuk pemilik: shift pemegang laci + uang yang seharusnya ada + ambil/tambah kas hari ini (WITA).
@@ -1572,9 +1638,9 @@ begin
                'forced', s.forced_at is not null, 'forced_at', s.forced_at, 'forced_reason', s.forced_reason,
                'forced_by', (select name from kk_staff where user_id = s.forced_by),
                -- ambil/tambah kas pemilik selama shift (masuk hitungan seharusnya) dan setelah tutup toko
-               'ambil', coalesce((select sum(amount) from pos_cash_moves c where c.shift_id = s.id and c.kind = 'ambil' and not c.after_close), 0),
+               'ambil', coalesce((select sum(amount) from pos_cash_moves c where c.shift_id = s.id and c.kind = 'ambil' and not c.after_close and c.status <> 'ditolak'), 0),
                'tambah', coalesce((select sum(amount) from pos_cash_moves c where c.shift_id = s.id and c.kind = 'tambah' and not c.after_close), 0),
-               'ambil_setelah_tutup', coalesce((select sum(amount) from pos_cash_moves c where c.shift_id = s.id and c.kind = 'ambil' and c.after_close), 0),
+               'ambil_setelah_tutup', coalesce((select sum(amount) from pos_cash_moves c where c.shift_id = s.id and c.kind = 'ambil' and c.after_close and c.status <> 'ditolak'), 0),
                'tambah_setelah_tutup', coalesce((select sum(amount) from pos_cash_moves c where c.shift_id = s.id and c.kind = 'tambah' and c.after_close), 0),
                'start_mismatch', s.received_from is null and exists (
                   select 1 from pos_shifts p where p.id = (
@@ -1586,7 +1652,9 @@ begin
         from pos_shifts s left join kk_staff st on st.user_id = s.cashier
        where s.opened_at >= v_from and s.opened_at < v_to), '[]'::jsonb),
     'cash', (select jsonb_build_object(
-               'ambil_total', coalesce(sum(amount) filter (where kind = 'ambil'), 0),
+               'ambil_total', coalesce(sum(amount) filter (where kind = 'ambil' and status <> 'ditolak'), 0),
+               'pengeluaran_kasir', coalesce(sum(amount) filter (where by_cashier and status <> 'ditolak'), 0),
+               'pengeluaran_ditolak', count(*) filter (where status = 'ditolak'),
                'tambah_total', coalesce(sum(amount) filter (where kind = 'tambah'), 0),
                'count', count(*), 'moves', pos__cash_moves(v_from, v_to, 1000))
                from pos_cash_moves where at >= v_from and at < v_to),
@@ -1680,7 +1748,8 @@ begin
                             - pos_shift_expected(s.id) as selisih from pos_shifts s
                       where s.opened_at >= v_from and s.opened_at < v_to) x)
             || (select jsonb_build_object(
-                  'ambil_total', coalesce(sum(amount) filter (where kind = 'ambil'), 0),
+                  'ambil_total', coalesce(sum(amount) filter (where kind = 'ambil' and status <> 'ditolak'), 0),
+                  'pengeluaran_kasir', coalesce(sum(amount) filter (where by_cashier and status <> 'ditolak'), 0),
                   'tambah_total', coalesce(sum(amount) filter (where kind = 'tambah'), 0),
                   'moves_count', count(*), 'moves', pos__cash_moves(v_from, v_to, 50))
                   from pos_cash_moves where at >= v_from and at < v_to),
@@ -2102,6 +2171,7 @@ grant execute on function public.pos_device_request(text, text), public.pos_devi
   public.pos_void_request(uuid, text), public.pos_void_pending(), public.pos_void_decide(bigint, boolean),
   public.pos_report(date), public.pos_report_range(date, date), public.pos_held_list(), public.pos_hold_release(uuid),
   public.pos_cash_move(text, int, text, text), public.pos_cash_status(),
+  public.pos_cash_expense(int, text, text), public.pos_cash_expense_pending(), public.pos_cash_expense_decide(bigint, boolean),
   public.pos_stock_count_list(), public.pos_stock_count_submit(jsonb, text)
   to authenticated;
 -- Fungsi stok pemilik: pemilik (aal2) lewat aplikasi, dan Claude lewat kunci service (service_role).

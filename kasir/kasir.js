@@ -285,7 +285,7 @@ function bindTanpaShift(){
     S.tutup=null;B={...B0(),hasil:{selisih:r.selisih,forced:!!r.forced}}})}
 
 /* ---------- Kas: serah terima / tutup toko ---------- */
-const K0=()=>({mode:null,hitung:"",foto:null,fotoUrl:null,fotoPath:null,sibuk:false,pesan:""});
+const K0=()=>({mode:null,hitung:"",alasan:"",foto:null,fotoUrl:null,fotoPath:null,sibuk:false,pesan:"",yakin:false});
 let K=K0();
 const acak=()=>{const b=new Uint8Array(4);crypto.getRandomValues(b);return Array.from(b,x=>x.toString(16).padStart(2,"0")).join("")};
 const nPending=()=>S.antre.filter(it=>!it.error&&Antrean.milik(it)===S.user.id).length;
@@ -297,7 +297,9 @@ function vKas(){const sh=S.me.shift,n=nPending(),kunci=n>0;
     ${S.me.cash_moves_today?`<p class="small muted" id="kas-pemilik">Pemilik mencatat ambil/tambah kas hari ini.</p>`:""}
     ${kunci?`<p class="err" role="alert">${esc(pesanAntre(n))}</p>`:""}
     <div class="aksi"><button type="button" class="btn${K.mode==="serah"?"":" ghost"}" id="m-serah"${kunci?" disabled":""}>Serah terima ke kasir berikutnya</button>
-    <button type="button" class="btn${K.mode==="tutup"?"":" ghost"}" id="m-tutup"${kunci?" disabled":""}>Tutup toko</button></div></section>`;
+    <button type="button" class="btn${K.mode==="tutup"?"":" ghost"}" id="m-tutup"${kunci?" disabled":""}>Tutup toko</button>
+    <button type="button" class="btn${K.mode==="keluar"?"":" ghost"}" id="m-keluar">Pengeluaran kecil (es, gas, ...)</button></div>${vPengeluaranSaya()}</section>`;
+  if(K.mode==="keluar")return kepala+vKeluar();
   if(!K.mode||kunci)return kepala;
   if(K.mode==="tutup"&&perluHitung())return kepala+vHitungStok();
   return kepala+`<section class="card"><h2>${K.mode==="serah"?"Serah terima laci":"Tutup toko"}</h2>
@@ -307,10 +309,44 @@ function vKas(){const sh=S.me.shift,n=nPending(),kunci=n>0;
     ${K.fotoUrl?`<img class="prat" src="${esc(K.fotoUrl)}" alt="Pratinjau foto laci">`:`<span class="small muted">Foto laci wajib.</span>`}</div>
     <p class="err" id="pesan" role="alert">${esc(K.pesan)}</p>
     <button type="button" class="btn lunas" id="kirim-tutup"${bisaTutup()?"":" disabled"}>${K.mode==="serah"?"Serahkan laci":"Tutup toko sekarang"}</button></section>`}
+/* ---------- Pengeluaran kecil dari laci (kasir): foto wajib, menunggu persetujuan pemilik ---------- */
+const ALASAN_KELUAR=["Es batu","Gas","Plastik / cup","Air galon"];
+const STATUS_KELUAR={menunggu:"menunggu pemilik",ok:"disetujui",ditolak:"ditolak"};
+function vPengeluaranSaya(){const x=S.me.my_expenses||[];if(!x.length)return "";
+  return `<div id="keluar-saya"><div class="small muted">Pengeluaran shift ini</div>${x.map(e=>`<div class="rg"><span>${esc(e.reason)} · <span class="lencana ${e.status==="ditolak"?"merah":e.status==="menunggu"?"kuning":"abu"}">${esc(STATUS_KELUAR[e.status]||e.status)}</span></span><span>${rp(e.amount)}</span></div>`).join("")}</div>`}
+const bisaKeluar=()=>!K.sibuk&&angka(K.hitung)>0&&K.alasan.trim().length>=3&&!!K.foto;
+function vKeluar(){return `<section class="card" id="keluar-form"><h2>Pengeluaran kecil</h2>
+    <p class="muted">Uang diambil dari laci untuk keperluan toko. Foto nota atau barangnya. Pemilik akan menyetujui.</p>
+    <label for="hitung">Jumlah (Rp, maks 200.000)<input id="hitung" inputmode="numeric" autocomplete="off" value="${esc(K.hitung)}"></label>
+    <div class="metode" role="group" aria-label="Untuk apa">${ALASAN_KELUAR.map(a=>`<button type="button" data-keluar-alasan="${esc(a)}" aria-pressed="${K.alasan===a}">${esc(a)}</button>`).join("")}</div>
+    <label for="keluar-alasan">Untuk apa (minimal 3 huruf)<input id="keluar-alasan" maxlength="200" autocomplete="off" value="${esc(K.alasan)}"></label>
+    <div class="fotobox"><button type="button" class="btn ghost" id="foto-laci"${K.sibuk?" disabled":""}>${K.foto?"Ganti foto":"Foto nota / barang"}</button>
+    ${K.fotoUrl?`<img class="prat" src="${esc(K.fotoUrl)}" alt="Pratinjau foto pengeluaran">`:`<span class="small muted">Foto wajib.</span>`}</div>
+    <p class="err" id="pesan" role="alert">${esc(K.pesan)}</p>
+    <button type="button" class="btn${K.yakin?" lunas":""}" id="kirim-keluar"${bisaKeluar()?"":" disabled"}>${K.yakin?`Yakin ambil ${rp(angka(K.hitung))}? Ketuk lagi`:"Catat pengeluaran"}</button>
+    <button type="button" class="btn ghost" id="keluar-batal">Tidak jadi</button></section>`}
+function bindKeluar(){
+  const segar=()=>{K.yakin=false;const b=$("kirim-keluar");if(b){b.disabled=!bisaKeluar();b.textContent="Catat pengeluaran";b.classList.remove("lunas")}};
+  const h=$("hitung");if(h)h.oninput=()=>{K.hitung=digit(h.value).slice(0,6);h.value=K.hitung;segar()};
+  const a=$("keluar-alasan");if(a)a.oninput=()=>{K.alasan=a.value;segar()};
+  document.querySelectorAll("[data-keluar-alasan]").forEach(b=>b.onclick=()=>{K.alasan=b.dataset.keluarAlasan;K.yakin=false;render()});
+  const bt=$("keluar-batal");if(bt)bt.onclick=()=>{if(K.fotoUrl)URL.revokeObjectURL(K.fotoUrl);K=K0();render()};
+  const k=$("kirim-keluar");if(k)k.onclick=()=>{if(!bisaKeluar())return;if(!K.yakin){K.yakin=true;render();return}catatKeluar()}}
+async function catatKeluar(){K.sibuk=true;K.pesan="";render();
+  try{// foto terunggah sekali; bila pencatatan gagal lalu diulang, foto yang sama dipakai lagi
+    if(!K.fotoPath){const path=`${S.user.id}/keluar-${acak()}.jpg`;
+      const {error}=await S.sb.storage.from("bukti").upload(path,K.foto,{contentType:"image/jpeg",upsert:false});
+      if(error)throw error;K.fotoPath=path}
+    const r=await rpc("pos_cash_expense",{p_amount:angka(K.hitung),p_reason:K.alasan.trim(),p_photo_path:K.fotoPath});
+    if(K.fotoUrl)URL.revokeObjectURL(K.fotoUrl);K=K0();toast(`Pengeluaran ${rp(r.amount)} tercatat, menunggu pemilik.`);
+    await muatMe().catch(()=>{})}
+  catch(e){K.pesan=errMsg(e);K.yakin=false}
+  K.sibuk=false;render()}
 function bindKas(){
-  const m=(id,mode)=>{const b=$(id);if(b)b.onclick=()=>{K.mode=mode;K.pesan="";render();if(mode==="tutup"&&perluHitung())muatDaftarStok()}};m("m-serah","serah");m("m-tutup","tutup");
+  const m=(id,mode)=>{const b=$(id);if(b)b.onclick=()=>{if((K.mode==="keluar")!==(mode==="keluar")&&K.mode!==null){if(K.fotoUrl)URL.revokeObjectURL(K.fotoUrl);K=K0()}K.mode=mode;K.pesan="";render();if(mode==="tutup"&&perluHitung())muatDaftarStok()}};m("m-serah","serah");m("m-tutup","tutup");m("m-keluar","keluar");
   if(K.mode==="tutup"&&perluHitung()){bindHitungStok();return}
-  const h=$("hitung");if(h)h.oninput=()=>{K.hitung=digit(h.value);h.value=K.hitung;$("kirim-tutup").disabled=!bisaTutup()};
+  if(K.mode!=="keluar"){const h=$("hitung");if(h)h.oninput=()=>{K.hitung=digit(h.value);h.value=K.hitung;$("kirim-tutup").disabled=!bisaTutup()}}
+  else bindKeluar();
   const f=$("foto-laci");if(f)f.onclick=async()=>{try{const x=await KasirFoto.ambil();const k=await KasirFoto.kecilkan(x);
       if(K.fotoUrl)URL.revokeObjectURL(K.fotoUrl);K.foto=k;K.fotoUrl=URL.createObjectURL(k);K.fotoPath=null;K.pesan="";render()}
     catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))toast(errMsg(e))}};

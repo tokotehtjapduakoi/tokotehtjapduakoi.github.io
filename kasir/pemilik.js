@@ -11,7 +11,7 @@ const OWNER_TABS=["laporan","setujui","stok","atur"];
 const ST=()=>window.KasirStok; // tab Stok (stok.js)
 const P0=()=>({
   lap:{mode:"harian",day:null,data:null,memuat:false,galat:"",rg:{dari:"",sampai:"",data:null,memuat:false,galat:""}},
-  set:{void:[],tahan:[],dev:[],memuat:false,galat:"",yakin:null,hasil:[],foto:{}},
+  set:{void:[],tahan:[],dev:[],keluar:[],memuat:false,galat:"",yakin:null,hasil:[],foto:{}},
   atur:{sec:"menu",cat:null,devs:[],memuat:false,galat:"",yakin:null},
   kas:K0(),
   mfa:{tahap:null,faktor:null,enroll:null,kode:"",pesan:"",sibuk:false},
@@ -115,8 +115,9 @@ function kasShift(s){const a=[];
   if(s.ambil_setelah_tutup)a.push(`ambil kas ${rp(s.ambil_setelah_tutup)} setelah tutup`);
   if(s.tambah_setelah_tutup)a.push(`tambah kas ${rp(s.tambah_setelah_tutup)} setelah tutup`);
   return a.length?`<span class="small muted kas-shift"> · ${a.join(" · ")}</span>`:""}
-const barisGerak=m=>baris(`${esc(A.waktuHP(m.at))} · ${m.kind==="ambil"?"Ambil":"Tambah"} · ${esc(m.reason)}<span class="small muted"> · ${esc(m.by||"-")}</span>`,
-  `${m.kind==="ambil"?"−":"+"}${rp(m.amount)}`);
+const statusGerak=m=>m.status==="menunggu"?` <span class="lencana kuning">menunggu</span>`:m.status==="ditolak"?` <span class="lencana merah">ditolak</span>`:"";
+const barisGerak=m=>baris(`${esc(A.waktuHP(m.at))} · ${m.by_cashier?"Pengeluaran kasir":m.kind==="ambil"?"Ambil":"Tambah"} · ${esc(m.reason)}<span class="small muted"> · ${esc(m.by||"-")}</span>${statusGerak(m)}`,
+  m.status==="ditolak"?`<s>${rp(m.amount)}</s>`:`${m.kind==="ambil"?"−":"+"}${rp(m.amount)}`);
 function vKasLaporan(c){if(!c||!c.count)return "";
   return `<section class="card" id="lap-kas"><h3>Ambil / tambah kas</h3>${baris("Ambil kas","−"+rp(c.ambil_total))}${baris("Tambah kas","+"+rp(c.tambah_total))}
     ${(c.moves||[]).map(barisGerak).join("")}</section>`}
@@ -240,12 +241,25 @@ const bukaFoto=async n=>{const f=P.set.foto,e=f[n.nota_id];if(!n.photo_path||(e&
   try{const r=await S.sb.storage.from("bukti").createSignedUrl(n.photo_path,300);if(!r.error&&r.data)url=r.data.signedUrl}catch(x){}
   f[n.nota_id]={at:Date.now(),url};segar("setujui")};
 async function muatSetuju(){const T=P.set;T.memuat=true;T.galat="";
-  try{[T.void,T.tahan,T.dev]=await Promise.all([A.rpc("pos_void_pending"),A.rpc("pos_held_list"),A.rpc("pos_devices_list")]);T.dev=T.dev.filter(d=>d.status==="pending");
+  try{[T.void,T.tahan,T.dev,T.keluar]=await Promise.all([A.rpc("pos_void_pending"),A.rpc("pos_held_list"),A.rpc("pos_devices_list"),A.rpc("pos_cash_expense_pending")]);T.dev=T.dev.filter(d=>d.status==="pending");
     hitungBadge();fotoSemua()}
   catch(e){T.galat=A.errMsg(e)}
   T.memuat=false;segar("setujui");A.renderTab()}
-function hitungBadge(){P.badge=P.set.void.length+P.set.tahan.length+P.set.dev.length}
-const fotoSemua=()=>{P.set.void.forEach(bukaFoto);P.set.tahan.forEach(n=>bukaFoto({nota_id:n.id,photo_path:n.photo_path}))};
+function hitungBadge(){P.badge=P.set.void.length+P.set.tahan.length+P.set.dev.length+(P.set.keluar||[]).length}
+const fotoSemua=()=>{P.set.void.forEach(bukaFoto);P.set.tahan.forEach(n=>bukaFoto({nota_id:n.id,photo_path:n.photo_path}));
+  (P.set.keluar||[]).forEach(e=>bukaFoto({nota_id:"k"+e.id,photo_path:e.photo_path}))};
+// Pengeluaran kecil kasir: uang sudah keluar dari laci. Tolak = tidak diakui, jadi selisih kas shift itu.
+function vKeluarKasir(e){const T=P.set,k="k"+e.id,f=(T.foto[k]||{}).url,yakin=T.yakin&&T.yakin.k===k?T.yakin.setuju:null;
+  return `<section class="card kartu-keluar"><div class="head"><h3>${esc(e.reason)}</h3><b>${rp(e.amount)}</b></div>
+  <p class="small muted">${esc(e.cashier||"Kasir")} · ${esc(A.waktuHP(e.at))}</p>
+  ${f?`<img class="foto-nota" src="${esc(f)}" alt="Foto pengeluaran ${esc(e.reason)}">`:`<p class="small muted">${f===false?"Foto tidak bisa dimuat.":"Memuat foto..."}</p>`}
+  <div class="aksi2"><button type="button" class="btn${yakin===true?"":" ghost"}" data-keluar="${esc(e.id)}" data-setuju="1">${yakin===true?"Yakin setujui? Ketuk lagi":"Setujui"}</button>
+  <button type="button" class="btn${yakin===false?" lunas":" ghost"}" data-keluar="${esc(e.id)}" data-setuju="0">${yakin===false?"Yakin tolak? Ketuk lagi":"Tolak"}</button></div></section>`}
+async function putusKeluar(id,setuju){const T=P.set,e=(T.keluar||[]).find(x=>String(x.id)===String(id));if(!e)return;
+  try{await A.rpc("pos_cash_expense_decide",{p_id:Number(id),p_approve:setuju});
+    T.hasil.unshift({teks:setuju?`Pengeluaran ${e.reason} ${rp(e.amount)} disetujui.`:`Pengeluaran ${e.reason} ${rp(e.amount)} ditolak: dihitung sebagai selisih kas shift ${e.cashier||"kasir"}.`});
+    T.hasil=T.hasil.slice(0,5);T.yakin=null;P.lap.data=null;await muatSetuju()}
+  catch(x){T.galat=A.errMsg(x);T.yakin=null;A.render()}}
 // Nota ditahan: dibuat saat offline di HP yang kemudian dicabut. Lepas tahanan = kode klaim aktif.
 function vTahan(n){const T=P.set,k="t"+n.id,f=(T.foto[n.id]||{}).url,yakin=T.yakin&&T.yakin.k===k;
   return `<section class="card kartu-tahan" data-nota="${esc(n.no)}"><div class="head"><h3>Nota ${esc(n.no)}</h3><b>${rp(n.total)}</b></div>
@@ -277,6 +291,7 @@ function vSetuju(){const T=P.set;
   ${T.hasil.map(h=>`<section class="card hasil" role="status"><p><b>${esc(h.teks)}</b></p>${h.hilang&&h.hilang.length?`<p class="warn" id="kartu-hilang">Kartu sudah tidak ada di inventori member: ${esc(h.hilang.join(", "))}. Periksa manual.</p>`:""}</section>`).join("")}
   <h3>Pengajuan batal (${T.void.length})</h3>${T.void.length?T.void.map(vVoid).join(""):`<p class="muted">${T.memuat?"Memuat...":"Tidak ada pengajuan."}</p>`}
   ${T.tahan.length?`<h3>Nota ditahan (${T.tahan.length})</h3>${T.tahan.map(vTahan).join("")}`:""}
+  ${(T.keluar||[]).length?`<h3>Pengeluaran kasir (${T.keluar.length})</h3>${T.keluar.map(vKeluarKasir).join("")}`:""}
   <h3>Perangkat menunggu (${T.dev.length})</h3>${T.dev.length?T.dev.map(d=>vDev(d,`<div class="qty"><button type="button" class="btn sm" data-dev="${esc(d.id)}" data-setuju="1" aria-label="Setujui perangkat ${esc(d.label||devKode(d.id))}">Setujui</button>
     <button type="button" class="btn sm ghost" data-dev="${esc(d.id)}" data-setuju="0" aria-label="Tolak perangkat ${esc(d.label||devKode(d.id))}">Tolak</button></div>`)).join(""):`<p class="muted">${T.memuat?"Memuat...":"Tidak ada perangkat menunggu."}</p>`}`}
 async function putusVoid(id,setuju){const T=P.set,n=T.void.find(x=>String(x.id)===String(id));if(!n)return;
@@ -292,7 +307,9 @@ function bindSetuju(){const m=$("set-muat");if(m)m.onclick=()=>muatSetuju();
     if(y&&y.k===k&&y.setuju===setuju){b.disabled=true;putusVoid(b.dataset.void,setuju)}else{P.set.yakin={k,setuju};A.render()}});
   document.querySelectorAll("[data-lepas]").forEach(b=>b.onclick=()=>{const k="t"+b.dataset.lepas,y=P.set.yakin;
     if(y&&y.k===k){b.disabled=true;lepasTahan(b.dataset.lepas)}else{P.set.yakin={k};A.render()}});
-  document.querySelectorAll("[data-dev]").forEach(b=>b.onclick=()=>{b.disabled=true;putusDev(b.dataset.dev,b.dataset.setuju==="1")})}
+  document.querySelectorAll("[data-dev]").forEach(b=>b.onclick=()=>{b.disabled=true;putusDev(b.dataset.dev,b.dataset.setuju==="1")});
+  document.querySelectorAll("[data-keluar]").forEach(b=>b.onclick=()=>{const k="k"+b.dataset.keluar,setuju=b.dataset.setuju==="1",y=P.set.yakin;
+    if(y&&y.k===k&&y.setuju===setuju){b.disabled=true;putusKeluar(b.dataset.keluar,setuju)}else{P.set.yakin={k,setuju};A.render()}})}
 
 /* ---------- Atur ---------- */
 const SEKSI=[["menu","Menu"],["metode","Metode bayar"],["diskon","Diskon"],["laci","Laci kas"],["perangkat","Perangkat"],["staf","Staf"]];
@@ -503,9 +520,9 @@ function masuk(tab){if(!OWNER_TABS.includes(tab))return;
   if(tab==="setujui")muatSetuju();else{if(!P.atur.cat)muatAtur();if(P.atur.sec==="laci")muatKas()}}
 // Angka badge Setujui: dimuat diam-diam setelah masuk dan tiap menit.
 async function segarBadge(){if(!mfaOk()||!A.daring()||P.set.memuat)return;
-  try{const [v,t,d]=await Promise.all([A.rpc("pos_void_pending"),A.rpc("pos_held_list"),A.rpc("pos_devices_list")]);
-    const dev=d.filter(x=>x.status==="pending"),b=v.length+t.length+dev.length;
-    P.set.void=v;P.set.tahan=t;P.set.dev=dev;if(b!==P.badge){P.badge=b;A.renderTab()}if(S.tab==="setujui")fotoSemua()}catch(e){}}
+  try{const [v,t,d,k]=await Promise.all([A.rpc("pos_void_pending"),A.rpc("pos_held_list"),A.rpc("pos_devices_list"),A.rpc("pos_cash_expense_pending")]);
+    const dev=d.filter(x=>x.status==="pending"),b=v.length+t.length+dev.length+k.length;
+    P.set.void=v;P.set.tahan=t;P.set.dev=dev;P.set.keluar=k;if(b!==P.badge){P.badge=b;A.renderTab()}if(S.tab==="setujui")fotoSemua()}catch(e){}}
 function sesudahMe(){if(S.me&&S.me.role==="pemilik"&&mfaOk())segarBadge()}
 setInterval(()=>{if(S.me&&S.me.role==="pemilik"&&S.tab!=="setujui")segarBadge()},60*1000);
 function tabs(){return [["jual","Jual"],["laporan","Laporan"],["setujui","Setujui",P.badge>0?String(P.badge):"" ],["stok","Stok"],["atur","Atur",null,["nota","kas"]]]}
