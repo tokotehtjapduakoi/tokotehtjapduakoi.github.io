@@ -150,7 +150,8 @@ function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
   const ada=r.code_status==="aktif"||r.code_status==="ditahan",wa=K.waNomorAda();
   const teks=K.teksNotaToko({no:r.no,lines:s.baris,total:r.total,kode:ada?s.kode:null});
   const tautan=wa?K.linkWaToko(teks):ada?K.urlKlaim(s.kode):"";
-  return `<section class="card selesai"><h2>Lunas</h2>${s.antre?`<p class="antre">Tersimpan di HP, akan terkirim otomatis</p>`:`<p class="small muted">Nota <b class="kode">${esc(r.no)}</b></p>`}
+  const na=K.antrean(r.no);
+  return `<section class="card selesai"><h2>Lunas</h2>${na!=null?`<p class="no-antre" aria-label="Nomor antrean ${na}">Antrean <b>${na}</b></p>`:""}${s.antre?`<p class="antre">Tersimpan di HP, akan terkirim otomatis</p>`:`<p class="small muted">Nota <b class="kode">${esc(r.no)}</b></p>`}
   <div class="total"><span>Total</span><b>${rp(r.total)}</b></div>
   ${s.tunai&&r.change!=null?`<p class="kembali besar">Kembalian ${rp(r.change)}</p>`:""}
   ${tautan?`<div class="qr" aria-label="QR kirim nota ke WhatsApp toko" data-link="${esc(tautan)}">${K.qrSvg(tautan)}</div>

@@ -19,9 +19,11 @@ function teksNotaToko({no,lines,total,kode}){
   const baris=(lines||[]).map(l=>`${l.qty}× ${l.item} ${l.variant}`).join(", ");
   const kepala=`Halo Tjap Dua Koi! Nota saya ${no||"nota baru"} · ${baris} · ${rp(total)}.`;
   return Number(total)>0&&kode?kepala+"\nTarik kartu koi: "+urlKlaim(kode):kepala}
+// Nomor antrean = urutan nota harian (K261125-007 -> 7). Nota uji/antre offline: null.
+const antrean=no=>{const m=/^K\d{6}-(\d+)$/.exec(String(no||""));return m?parseInt(m[1],10):null};
 const linkWaToko=teks=>`https://wa.me/${(g.KASIR_CONFIG||{}).waNomor||""}?text=${encodeURIComponent(teks)}`;
 const waNomorAda=()=>!!((g.KASIR_CONFIG||{}).waNomor);
-const K={buat,tampil,normal,urlKlaim,qrSvg,teksNotaToko,linkWaToko,waNomorAda,rp};
+const K={buat,tampil,normal,urlKlaim,qrSvg,teksNotaToko,linkWaToko,waNomorAda,rp,antrean};
 g.KasirKode=K;
 if(typeof module==="object"&&module.exports)module.exports=K;
 })(typeof globalThis!=="undefined"?globalThis:window);

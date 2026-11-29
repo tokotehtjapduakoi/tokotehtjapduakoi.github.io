@@ -141,3 +141,5 @@ table.selisih-tabel{width:100%;border-collapse:collapse;font-size:13px}
 label.cek{display:flex;align-items:center;gap:8px}
 label.cek input{width:auto}
 .sheet .opsi{margin-bottom:8px}
+.no-antre{font-size:20px;margin:4px 0 8px}
+.no-antre b{font-size:44px;color:var(--hijau);margin-left:6px}

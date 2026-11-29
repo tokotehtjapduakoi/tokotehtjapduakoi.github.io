@@ -52,3 +52,10 @@ test("urlKlaim, teksNotaToko, linkWaToko", () => {
     "Halo Tjap Dua Koi! Nota saya K1 · 2× Teh Tarik 14 oz · Rp0.");
   assert.equal(K.linkWaToko("a b\nc"), "https://wa.me/6281345306571?text=a%20b%0Ac");
 });
+
+test("antrean dari nomor nota", () => {
+  assert.equal(K.antrean("K261125-007"), 7);
+  assert.equal(K.antrean("K261125-1234"), 1234);
+  assert.equal(K.antrean("U261125-AB12CD"), null);
+  assert.equal(K.antrean(null), null);
+});
