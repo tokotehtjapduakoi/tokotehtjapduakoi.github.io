@@ -114,6 +114,7 @@ function vHarian(){const L=P.lap,d=L.data;
   ${vKasLaporan(d.cash)}
   ${vTargetHari(d)}
   ${vSpotPemilik()}
+  ${vKedaluwarsa()}
   ${vExtra(d.extra)}
   ${vMinggu(d.week)}
   ${vKirimRingkasan(d)}
@@ -276,6 +277,7 @@ function vKaryawan(){const d=KY.data;if(!d&&!KY.sibuk&&!KY.galat)setTimeout(muat
     ${baris("Jam kerja",`${esc(s.hours)} jam`)}${baris("<b>Gaji</b>",`<b>${rp(s.gross)}</b>`)}
     <div class="baris-atur"><input id="up-${esc(s.user_id)}" inputmode="numeric" autocomplete="off" value="${s.hourly==null?"":esc(s.hourly)}" placeholder="Upah per jam" aria-label="Upah per jam ${esc(s.name)}">
       <button type="button" class="btn sm" data-upah="${esc(s.user_id)}">Simpan upah</button></div>
+    <a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Slip gaji Tjap Dua Koi\n${s.name||"-"}\n${KY.dari} s/d ${KY.sampai}\nJam kerja: ${s.hours} jam\nUpah per jam: ${rp(s.hourly||0)}\nGaji: ${rp(s.gross)}`)}">Kirim slip gaji ke WA</a>
     <div class="small">Jadwal 7 hari: ${(s.schedule||[]).length?s.schedule.map(j=>`${esc(j.day.slice(5))} ${esc(j.start)}-${esc(j.end)}`).join(" · "):"belum ada"}</div>
     <div class="baris-atur"><input id="jd-h-${esc(s.user_id)}" type="date" value="${esc(hariIniWita())}" aria-label="Hari jadwal ${esc(s.name)}">
       <input id="jd-m-${esc(s.user_id)}" type="time" value="16:00" aria-label="Jam mulai ${esc(s.name)}"><input id="jd-s-${esc(s.user_id)}" type="time" value="23:00" aria-label="Jam selesai ${esc(s.name)}">
@@ -346,14 +348,28 @@ const SPP={data:null,sibuk:false};
 async function muatSpot(){try{SPP.data=await A.rpc("pos_spot_list",{})}catch(e){A.toast(A.errMsg(e))}A.render()}
 function vSpotPemilik(){const L=SPP.data;
   return `<section class="card" id="lap-spot"><h3>Hitung stok mendadak</h3><p class="small muted">HP kasir yang memegang shift diminta menghitung 3 bahan acak + foto rak dalam 5 menit (hitungan buta).</p>
-  <div class="aksi2"><button type="button" class="btn" id="spot-minta"${SPP.sibuk?" disabled":""}>Minta hitung sekarang</button><button type="button" class="btn ghost" id="spot-lihat">Lihat hasil</button></div>
+  <div class="aksi2"><button type="button" class="btn" id="spot-minta"${SPP.sibuk?" disabled":""}>Minta hitung sekarang</button><button type="button" class="btn ghost" id="foto-minta"${SPP.sibuk?" disabled":""}>Minta foto laci</button></div>
+  <button type="button" class="btn ghost" id="spot-lihat">Lihat hasil</button>
   ${L?L.length?L.map(c=>`<div class="spot-hasil"><div class="small"><b>${esc(A.waktuHP(c.requested_at))}</b> · ${c.done_at?`${esc(c.by||"-")} ${esc(A.waktuHP(c.done_at).slice(-5))}`:"belum dijawab"}${c.late?` <span class="lencana merah">terlambat</span>`:""}</div>
-    ${(c.results||[]).map(x=>baris(`${esc(x.name)} <span class="small muted">hitung ${esc(x.counted)} / seharusnya ${esc(x.expected)} ${esc(x.unit)}</span>`,`${Number(x.selisih)<0?"−":"+"}${esc(Math.abs(Number(x.selisih)))} ${esc(x.unit)}${x.value?` (${rp(x.value)})`:""}`)).join("")||`<div class="small muted">${esc((c.names||[]).join(", "))}</div>`}</div>`).join(""):`<p class="muted">Belum ada.</p>`:""}</section>`}
+    ${(c.results||[]).length?"":`<div class="small">${(c.names||[]).length?"":"Foto laci & caravan"}${c.photo_path?" · foto terkirim":""}</div>`}${(c.results||[]).map(x=>baris(`${esc(x.name)} <span class="small muted">hitung ${esc(x.counted)} / seharusnya ${esc(x.expected)} ${esc(x.unit)}</span>`,`${Number(x.selisih)<0?"−":"+"}${esc(Math.abs(Number(x.selisih)))} ${esc(x.unit)}${x.value?` (${rp(x.value)})`:""}`)).join("")||`<div class="small muted">${esc((c.names||[]).join(", "))}</div>`}</div>`).join(""):`<p class="muted">Belum ada.</p>`:""}</section>`}
+// Kedaluwarsa bahan (<= 3 hari) + mode libur toko.
+const KD={data:null,muat:false};
+async function muatKd(){if(KD.muat)return;KD.muat=true;try{KD.data=await A.rpc("pos_expiry_status",{})}catch(e){KD.data={gagal:true}}KD.muat=false;A.render()}
+function vKedaluwarsa(){const k=KD.data;if(!k){setTimeout(muatKd,0);return ""}if(k.gagal)return "";
+  return `<section class="card" id="lap-kedaluwarsa"><h3>Kedaluwarsa & libur</h3>
+  ${(k.soon||[]).map(x=>baris(`${esc(x.name)} <span class="small muted">sisa ${esc(x.level)} ${esc(x.unit)}</span>`,x.days<0?`<b class="warn">lewat ${esc(-x.days)} hari</b>`:x.days===0?`<b class="warn">hari ini</b>`:`${esc(x.days)} hari lagi`)).join("")||`<p class="small muted">Tidak ada bahan yang kedaluwarsa ≤ 3 hari.</p>`}
+  <div class="aksi2"><label for="kd-bahan">Bahan<select id="kd-bahan"><option value="">Pilih bahan</option>${(k.ingredients||[]).map(i=>`<option value="${esc(i.id)}">${esc(i.name)}${i.expires_on?` (${esc(i.expires_on)})`:""}</option>`).join("")}</select></label>
+  <label for="kd-tgl">Kedaluwarsa<input id="kd-tgl" type="date"></label></div>
+  <button type="button" class="btn sm ghost" id="kd-simpan">Simpan tanggal</button>
+  <label for="libur-tgl">Toko libur sampai (kosong = buka normal)<input id="libur-tgl" type="date" value="${esc(k.closed_until||"")}"></label>
+  <button type="button" class="btn sm ghost" id="libur-simpan">Simpan libur</button></section>`}
 // Tahap 8: waktu buat, jeda tanpa nota, keranjang dihapus, nota di luar jam buka.
 function vExtra(x){if(!x)return "";const r=[];
   if(x.prep_avg_min!=null)r.push(baris("Rata-rata Lunas → siap",`${esc(x.prep_avg_min)} menit`));
   for(const c of x.cart||[])r.push(baris(`Item dihapus sebelum Lunas · ${esc(c.cashier||"-")}`,`${esc(c.count)}× · ${rp(c.amount)}`));
   for(const g of x.gaps||[])r.push(baris(`Tanpa nota ${esc(A.waktuHP(g.from).slice(-5))}–${esc(A.waktuHP(g.to).slice(-5))}`,`${esc(g.min)} menit`));
+  for(const m of x.multi_device||[])r.push(baris(`Akun ${esc(m.name||"-")} masuk dari`,`${esc(m.devices)} HP`));
+  for(const c of x.disc_by_cashier||[])r.push(baris(`Diskon/voucher · ${esc(c.cashier||"-")}`,`${esc(c.count)} nota · ${rp(c.amount)}`));
   if(x.outside_hours)r.push(baris(`Nota di luar jam buka (${esc(x.open_from)}.00–${esc(x.open_to)}.00)`,esc(x.outside_hours)));
   return r.length?`<section class="card" id="lap-jejak"><h3>Jejak & kecepatan</h3>${r.join("")}<p class="small muted">Cocokkan jam-jam ini dengan rekaman CCTV bila perlu.</p></section>`:""}
 // Target omzet & catatan hari (cuaca/acara).
@@ -381,7 +397,14 @@ async function muatUntung(){UM.sibuk=true;UM.galat="";A.render();
 function bindLaporan(){const sm=$("spot-minta");if(sm)sm.onclick=async()=>{SPP.sibuk=true;A.render();
     try{const r=await A.rpc("pos_spot_request",{p_ingredients:null,p_minutes:5});A.toast("Diminta: "+(r.names||[]).join(", "));await muatSpot()}
     catch(e){A.toast(A.errMsg(e))}SPP.sibuk=false;A.render()};
-  const sl=$("spot-lihat");if(sl)sl.onclick=muatSpot;const cs=$("cat-simpan");if(cs)cs.onclick=async()=>{cs.disabled=true;
+  const sl=$("spot-lihat");if(sl)sl.onclick=muatSpot;
+  const fm=$("foto-minta");if(fm)fm.onclick=async()=>{SPP.sibuk=true;A.render();
+    try{await A.rpc("pos_photo_request",{p_minutes:3});A.toast("Kasir diminta foto laci & caravan (3 menit).");await muatSpot()}
+    catch(e){A.toast(A.errMsg(e))}SPP.sibuk=false;A.render()};
+  const ks=$("kd-simpan");if(ks)ks.onclick=async()=>{const i=$("kd-bahan").value,t=$("kd-tgl").value;if(!i){A.toast("Pilih bahan.");return}
+    try{await A.rpc("pos_expiry_set",{p_ingredient:Number(i),p_date:t||null});A.toast("Tanggal kedaluwarsa disimpan.");KD.data=null;muatKd()}catch(e){A.toast(A.errMsg(e))}};
+  const lb=$("libur-simpan");if(lb)lb.onclick=async()=>{const t=$("libur-tgl").value;
+    try{await A.rpc("pos_holiday_set",{p_until:t||null});A.toast(t?`Toko libur sampai ${t}.`:"Mode libur dimatikan.");KD.data=null;muatKd()}catch(e){A.toast(A.errMsg(e))}};const cs=$("cat-simpan");if(cs)cs.onclick=async()=>{cs.disabled=true;
     try{await A.rpc("pos_day_note_save",{p_day:P.lap.data.day,p_note:$("cat-hari").value});A.toast("Catatan disimpan.");P.lap.data.day_note=$("cat-hari").value}
     catch(e){A.toast(A.errMsg(e))}cs.disabled=false};const um=$("um-muat");if(um)um.onclick=muatUntung;const u=$("rg-unduh");if(u)u.onclick=unduhNota;document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{if(P.lap.mode===b.dataset.mode)return;
     P.lap.mode=b.dataset.mode;ingat();A.render();muatMode()});

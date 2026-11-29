@@ -890,6 +890,8 @@ begin
   select * into v_forced from pos_shifts where cashier = auth.uid() and forced_at is not null and forced_ack_at is null
    order by id desc limit 1;
   return jsonb_build_object(
+    -- naikkan setiap kali setup.sql berubah dan aplikasi memakai fungsi/kolom barunya (cocokkan SKEMA di kasir.js)
+    'schema', 10,
     'forced_close', case when v_forced.id is null then null else jsonb_build_object(
       'shift_id', v_forced.id, 'at', v_forced.forced_at, 'reason', v_forced.forced_reason) end,
     'role', (select role from kk_staff where user_id = auth.uid()),
@@ -988,6 +990,9 @@ begin
   if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
   if not pos_device_ok(p_device) then raise exception 'Perangkat belum disetujui pemilik'; end if;
   if p_cash_start is null or p_cash_start < 0 then raise exception 'Modal awal tidak valid'; end if;
+  if (select (to_jsonb(s)->>'closed_until')::date from pos_settings s where id = 1) >= (now() at time zone 'Asia/Makassar')::date then
+    raise exception 'Toko sedang libur (diatur pemilik), tidak bisa buka toko';
+  end if;
   perform pos__auto_close();
   perform pg_advisory_xact_lock(hashtextextended('pos_shift', 0));
   if exists (select 1 from pos_shifts where closed_at is null) then
@@ -2939,7 +2944,18 @@ begin
     'outside_hours', case when s.open_from is null or s.open_to is null then null else (select count(*) from pos_notas n
        where n.status = 'lunas' and n.client_at >= v_from and n.client_at < v_to
          and not pos__disc_hour_ok(s.open_from, s.open_to, n.client_at)) end,
-    'open_from', s.open_from, 'open_to', s.open_to);
+    'open_from', s.open_from, 'open_to', s.open_to,
+    -- satu akun masuk dari lebih dari satu HP di hari itu (sandi dipinjamkan?)
+    'multi_device', coalesce((select jsonb_agg(jsonb_build_object('name', x.name, 'devices', x.n)) from (
+        select coalesce(st.name, '') as name, count(distinct a.row_id) as n from pos_audit a left join kk_staff st on st.user_id = a.by_user
+         where a.tbl = 'masuk' and a.at >= v_from and a.at < v_to group by coalesce(st.name, '') having count(distinct a.row_id) > 1) x), '[]'::jsonb),
+    -- diskon & voucher per kasir hari itu
+    'disc_by_cashier', coalesce((select jsonb_agg(jsonb_build_object('cashier', x.name, 'count', x.n, 'amount', x.amt) order by x.amt desc) from (
+        select coalesce(st.name, '') as name, count(*) as n, sum(n.discount_amt + coalesce((select sum(l.price) from pos_nota_lines l
+                 where l.nota_id = n.id and l.free), 0)) as amt
+          from pos_notas n left join kk_staff st on st.user_id = n.cashier
+         where n.status = 'lunas' and n.client_at >= v_from and n.client_at < v_to and (n.discount_amt > 0 or n.voucher_code is not null)
+         group by coalesce(st.name, '')) x), '[]'::jsonb));
 end $$;
 
 do $$ declare f text; begin
@@ -2947,4 +2963,72 @@ do $$ declare f text; begin
     execute format('revoke execute on function %s from public, anon', f);
     execute format('grant execute on function %s to authenticated', f);
   end loop;
+end $$;
+
+-- =====================================================================
+-- ---------- Tahap 10: foto mendadak, mode libur, kedaluwarsa bahan ----------
+-- =====================================================================
+-- Mode libur: toko tidak bisa dibuka (buka shift ditolak) sampai tanggal ini (WITA). null = buka normal.
+alter table public.pos_settings add column if not exists closed_until date;
+-- Tanggal kedaluwarsa stok bahan yang sedang dipakai (diisi pemilik/Claude saat belanja).
+alter table public.pos_ingredients add column if not exists expires_on date;
+
+-- Pemilik: minta foto laci & caravan sekarang (tanpa hitung bahan). Memakai antrean permintaan hitung mendadak.
+create or replace function public.pos_photo_request(p_minutes int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_id bigint; v_min int := coalesce(p_minutes, 3);
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if v_min < 1 or v_min > 30 then raise exception 'Batas waktu 1 sampai 30 menit'; end if;
+  if exists (select 1 from pos_spot_checks where done_at is null and due_at > now() - interval '1 hour') then
+    raise exception 'Masih ada permintaan yang belum dijawab';
+  end if;
+  insert into pos_spot_checks(requested_by, ingredient_ids, due_at)
+  values (auth.uid(), '{}', now() + make_interval(mins => v_min)) returning id into v_id;
+  perform pos__audit('pos_spot_checks', v_id::text, 'minta_foto', null, jsonb_build_object('minutes', v_min));
+  return jsonb_build_object('id', v_id, 'due_at', now() + make_interval(mins => v_min));
+end $$;
+
+-- Pemilik/Claude: tanggal kedaluwarsa stok bahan (null = hapus).
+create or replace function public.pos_expiry_set(p_ingredient bigint, p_date date) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform pos__stock_actor();
+  update pos_ingredients set expires_on = p_date where id = p_ingredient;
+  if not found then raise exception 'Bahan tidak ada'; end if;
+  perform pos__audit('pos_ingredients', p_ingredient::text, 'kedaluwarsa', null, jsonb_build_object('expires_on', p_date));
+end $$;
+
+-- Laporan pemilik: bahan kedaluwarsa <= 3 hari lagi (masih ada stok) + daftar bahan aktif untuk diisi tanggalnya.
+create or replace function public.pos_expiry_status() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_today date := (now() at time zone 'Asia/Makassar')::date;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  return jsonb_build_object(
+    'soon', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'name', i.name, 'expires_on', i.expires_on,
+        'days', i.expires_on - v_today, 'level', round(pos__stock_level(i.id), 1), 'unit', i.unit) order by i.expires_on)
+      from pos_ingredients i where i.active and i.expires_on is not null and i.expires_on <= v_today + 3
+       and pos__stock_level(i.id) > 0), '[]'::jsonb),
+    'ingredients', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'name', i.name, 'expires_on', i.expires_on) order by i.name)
+      from pos_ingredients i where i.active), '[]'::jsonb),
+    'closed_until', (select closed_until from pos_settings where id = 1));
+end $$;
+
+-- Pemilik: mode libur sampai tanggal (null = buka lagi).
+create or replace function public.pos_holiday_set(p_until date) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  update pos_settings set closed_until = p_until where id = 1;
+  perform pos__audit('pos_settings', '1', 'libur', null, jsonb_build_object('closed_until', p_until));
+end $$;
+
+do $$ declare f text; begin
+  foreach f in array array['public.pos_photo_request(int)', 'public.pos_expiry_status()', 'public.pos_holiday_set(date)'] loop
+    execute format('revoke execute on function %s from public, anon', f);
+    execute format('grant execute on function %s to authenticated', f);
+  end loop;
+  execute 'revoke execute on function public.pos_expiry_set(bigint, date) from public, anon';
+  execute 'grant execute on function public.pos_expiry_set(bigint, date) to authenticated, service_role';
 end $$;

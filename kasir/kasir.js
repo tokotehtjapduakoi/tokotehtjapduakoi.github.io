@@ -106,6 +106,8 @@ function vSheet(){const it=cat().items.find(i=>String(i.id)===String(J.sheet));i
 function vKeranjang(){if(!J.cart.length)return `<p class="muted">Keranjang kosong. Pilih menu di atas.</p>`;
   return J.cart.map((l,i)=>`<div class="baris"><div><b>${esc(l.item)}</b> ${esc(l.variant)}${l.opsiLabel?`<div class="small">${esc(l.opsiLabel)}</div>`:""}${l.note?`<div class="small catatan">“${esc(l.note)}”</div>`:""}<div class="small muted">${rp(l.price)} × ${l.qty} = ${rp(l.price*l.qty)}</div></div>
   <div class="qty"><button type="button" data-min="${i}" aria-label="Kurangi satu"${l.qty<=1?" disabled":""}>−</button><span aria-label="Jumlah">${l.qty}</span><button type="button" data-plus="${i}" aria-label="Tambah satu">+</button><button type="button" data-note="${i}" aria-label="Catatan item">✎</button><button type="button" data-pisah="${i}" aria-label="Pisah ke bill lain">⇥</button><button type="button" data-del="${i}" aria-label="Hapus baris">✕</button></div></div>`).join("")}
+// Pesanan terakhir yang Lunas (untuk tombol Ulangi), per kasir di HP ini.
+const pesananTerakhir=()=>{try{return JSON.parse(localStorage.getItem("kasir.terakhir."+(S.user?S.user.id:""))||"[]")}catch(e){return []}};
 // Pesanan tersimpan (bayar nanti) & pisah bill: keranjang disimpan di HP ini per kasir (bukan nota, belum dibayar).
 const kunciTahan=()=>"kasir.tahan."+(S.user?S.user.id:"");
 const daftarTahan=()=>{try{return JSON.parse(localStorage.getItem(kunciTahan())||"[]")}catch(e){return []}};
@@ -128,7 +130,7 @@ function vMenu(){const q=J.cari.trim().toLowerCase(),semua=cat().items,items=q?s
   <section class="card"><h2>Keranjang</h2>${vKeranjang()}
   <div class="total"><span>Total</span><b>${rp(total)}</b></div>
   <button type="button" class="btn" id="bayar"${J.cart.length?"":" disabled"}>Bayar</button>
-  ${J.cart.length?`<button type="button" class="btn ghost" id="tahan">Simpan pesanan (bayar nanti)</button>`:""}</section>${vTahanan()}${vSheet()}`}
+  ${J.cart.length?`<button type="button" class="btn ghost" id="tahan">Simpan pesanan (bayar nanti)</button>`:pesananTerakhir().length?`<button type="button" class="btn ghost" id="ulangi">Ulangi pesanan terakhir</button>`:""}</section>${vTahanan()}${vSheet()}`}
 
 function vBayar(){const c=cat(),h=hitung();
   return `<section class="card"><div class="head"><h2>Bayar</h2><button type="button" class="btn sm ghost" id="balik">← Keranjang</button></div>
@@ -181,6 +183,7 @@ function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
   return `<section class="card selesai"><h2>Lunas</h2>${na!=null?`<p class="no-antre" aria-label="Nomor antrean ${na}">Antrean <b>${na}</b>${s.nama?` <span class="nama-antre">${esc(s.nama)}</span>`:""}</p>`:""}${s.antre?`<p class="antre">Tersimpan di HP, akan terkirim otomatis</p>`:`<p class="small muted">Nota <b class="kode">${esc(r.no)}</b></p>`}
   <div class="total"><span>Total</span><b>${rp(r.total)}</b></div>
   ${s.tunai&&r.change!=null?`<p class="kembali besar">Kembalian ${rp(r.change)}</p>`:""}
+  ${s.tunggu!=null?`<p class="small" id="tunggu">Perkiraan siap ± ${esc(s.tunggu)} menit (${esc(s.depan)} pesanan di depan)</p>`:""}
   ${tautan?`<div class="qr" aria-label="QR kirim nota ke WhatsApp toko" data-link="${esc(tautan)}">${K.qrSvg(tautan)}</div>
   ${ada?`<p class="tengah-teks small">Kode: <span class="kode" id="kode-klaim">${esc(K.tampil(s.kode))}</span></p>`:""}
   <p class="small muted tengah-teks">${wa?"Scan untuk kirim nota ke WhatsApp toko &amp; tarik kartu koi":"Pelanggan scan QR ini untuk menarik kartu koi di Kolam Koi."}</p>`:""}
@@ -189,7 +192,7 @@ function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
   <div class="aksi"><button type="button" class="btn" id="baru">Nota baru</button></div></section>`}
 
 function vJual(){
-  const kepala=`<div class="head"><h1>Kasir</h1><span><button type="button" class="btn sm ghost" id="huruf" aria-label="Ukuran huruf" aria-pressed="${document.documentElement.classList.contains("besar")}">A+</button> <button type="button" class="btn sm ghost" id="out">Keluar</button></span></div><p class="small muted">${esc(S.me.name||S.user.email)}</p>${vBannerUji()}`;
+  const kepala=`<div class="head"><h1>Kasir</h1><span><button type="button" class="btn sm ghost" id="huruf" aria-label="Ukuran huruf" aria-pressed="${document.documentElement.classList.contains("besar")}">A+</button> <button type="button" class="btn sm ghost" id="out">Keluar</button></span></div><p class="small muted">${esc(S.me.name||S.user.email)}</p>${vSkema()}${vBannerUji()}`;
   const P=window.KasirPemilik,h=P&&P.view(S.tab);if(h!=null)return kepala+h; // layar pemilik (pemilik.js)
   if(S.tab==="antrean")return kepala+vAntrean();
   if(!S.me.shift)return kepala+`<div class="aksi"><button type="button" class="btn ghost" id="ke-antrean">Lihat antrean pesanan</button></div>`+vTanpaShift();
@@ -243,6 +246,10 @@ async function lunas(){if(!bisaLunas())return;J.sibuk=true;J.pesan="";segarBayar
     if(ok)Object.assign(s,{hasil:ok.hasil,kode:ok.kode,antre:false});
     else{const it=await Antrean.ambil(p.id).catch(()=>null);if(it)s.kode=it.payload.code}
     J.selesai=s;J.tahap="selesai";
+    try{localStorage.setItem("kasir.terakhir."+S.user.id,JSON.stringify(J.cart.map(l=>({...l,note:""}))))}catch(e){}
+    // perkiraan tunggu: pesanan yang belum siap di antrean × ±3 menit (rata-rata kasar)
+    if(!s.uji&&daring())rpc("pos_queue",{}).then(q=>{const depan=q.filter(o=>o.state!=="siap"&&o.id!==s.id).length;
+      if(J.selesai===s){s.depan=depan;s.tunggu=Math.max(2,(depan+1)*3);render()}}).catch(()=>{});
     if(J.fotoUrl)URL.revokeObjectURL(J.fotoUrl);J.fotoUrl=null;J.foto=null}
   J.sibuk=false;await segarBilah();render()}
 
@@ -258,6 +265,7 @@ function bindJual(){
   if(J.tahap==="bayar"){bindBayar();return}
   document.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>{J.sheet=b.dataset.item;J.opsi=[];render()});
   document.querySelectorAll("[data-opsi]").forEach(b=>b.onclick=()=>{pilihOpsi(b.dataset.opsi);render()});
+  const ul=$("ulangi");if(ul)ul.onclick=()=>{J.cart=pesananTerakhir();muatUlangMenu().catch(()=>{}).then(render)};
   const th=$("tahan");if(th)th.onclick=()=>{const n=prompt("Nama pesanan (mis. Meja 3 / Budi):","Meja "+(daftarTahan().length+1));if(n===null)return;
     tahanKeranjang(J.cart,(n.trim()||"Pesanan").slice(0,30));J.cart=[];toast("Pesanan disimpan.");render()};
   document.querySelectorAll("[data-pisah]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.pisah),l=J.cart[i];if(!l)return;
@@ -330,10 +338,11 @@ async function cekSpot(){if(!S.user||!S.me||!S.me.shift||!daring())return;
 setInterval(cekSpot,30*1000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)cekSpot()});
 function vSpot(){const d=SP.data;if(!d)return "";const sisa=Math.round((new Date(d.due_at).getTime()-Date.now())/60000);
-  return `<section class="card spot" id="spot" role="alert"><h2>Pemilik minta hitung stok sekarang</h2>
-  <p class="small">${sisa>0?`Sisa ±${sisa} menit`:"Batas waktu lewat, tetap kirim sekarang"}. Hitung isi rak, ketik angkanya, lalu foto rak.</p>
+  const fotoSaja=!(d.items||[]).length;
+  return `<section class="card spot" id="spot" role="alert"><h2>${fotoSaja?"Pemilik minta foto laci & caravan sekarang":"Pemilik minta hitung stok sekarang"}</h2>
+  <p class="small">${sisa>0?`Sisa ±${sisa} menit`:"Batas waktu lewat, tetap kirim sekarang"}. ${fotoSaja?"Foto laci terbuka dan meja kerja dalam satu foto.":"Hitung isi rak, ketik angkanya, lalu foto rak."}</p>
   ${(d.items||[]).map(i=>`<label for="sp-${esc(i.id)}">${esc(i.name)} (${esc(i.unit)})<input id="sp-${esc(i.id)}" data-sp="${esc(i.id)}" inputmode="decimal" autocomplete="off" value="${esc(SP.n[i.id]||"")}"></label>`).join("")}
-  <div class="fotobox"><button type="button" class="btn ghost" id="sp-foto"${SP.sibuk?" disabled":""}>${SP.foto?"Ganti foto rak":"Foto rak"}</button>
+  <div class="fotobox"><button type="button" class="btn ghost" id="sp-foto"${SP.sibuk?" disabled":""}>${SP.foto?"Ganti foto":(d.items||[]).length?"Foto rak":"Foto laci & caravan"}</button>
   ${SP.fotoUrl?`<img class="prat" src="${esc(SP.fotoUrl)}" alt="Pratinjau foto rak">`:""}</div>
   ${SP.pesan?`<p class="err">${esc(SP.pesan)}</p>`:""}
   <button type="button" class="btn lunas" id="sp-kirim"${SP.sibuk?" disabled":""}>${SP.sibuk?"Mengirim...":"Kirim hitungan"}</button></section>`}
@@ -342,7 +351,7 @@ function bindSpot(){if(!SP.data)return;
   const f=$("sp-foto");if(f)f.onclick=async()=>{try{const x=await KasirFoto.kecilkan(await KasirFoto.ambil());if(SP.fotoUrl)URL.revokeObjectURL(SP.fotoUrl);
       SP.foto=x;SP.fotoUrl=URL.createObjectURL(x);render()}catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))toast(errMsg(e))}};
   const k=$("sp-kirim");if(k)k.onclick=async()=>{const items=(SP.data.items||[]).map(i=>({ingredient_id:i.id,counted:SP.n[i.id]||""}));
-    if(items.some(x=>x.counted==="")){SP.pesan="Isi semua hitungan.";render();return}if(!SP.foto){SP.pesan="Foto rak wajib.";render();return}
+    if(items.some(x=>x.counted==="")){SP.pesan="Isi semua hitungan.";render();return}if(!SP.foto){SP.pesan="Foto wajib.";render();return}
     SP.sibuk=true;SP.pesan="";render();
     try{const path=`${S.user.id}/cek-${acak()}.jpg`;const {error}=await S.sb.storage.from("bukti").upload(path,SP.foto,{contentType:"image/jpeg",upsert:false});if(error)throw error;
       await rpc("pos_spot_submit",{p_id:SP.data.id,p_items:items,p_photo_path:path});if(SP.fotoUrl)URL.revokeObjectURL(SP.fotoUrl);
@@ -351,6 +360,11 @@ function bindSpot(){if(!SP.data)return;
 // Jejak keranjang untuk pemilik: item dihapus/dikurangi/keranjang dikosongkan sebelum Lunas. Tidak menghalangi kasir.
 function jejakKeranjang(kind,l,qty){if(!S.user||!daring()||!l)return;
   rpc("pos_cart_event",{p_kind:kind,p_item:`${l.item} ${l.variant}`,p_qty:qty,p_amount:(l.price||0)*qty,p_device:S.device}).catch(()=>{})}
+// Versi database yang dibutuhkan aplikasi ini (sama dengan 'schema' di pos_me, kasir/setup.sql).
+const SKEMA=10;
+const vSkema=()=>!S.me||(S.me.schema||0)>=SKEMA?"":`<p class="uji-banner" role="status" id="skema-lama">${S.me.role==="pemilik"
+  ?"Database belum diperbarui. Jalankan ulang SQL Kolam Koi lalu Kasir Koi (Admin Kolam Koi → Salin SQL), lalu muat ulang aplikasi."
+  :"Aplikasi baru, database lama: minta pemilik menjalankan ulang SQL. Jualan tetap bisa."}</p>`;
 /* ---------- Antrean pesanan (layar pembuat minuman, juga di HP karyawan lain) ---------- */
 // Nota Lunas otomatis masuk; dicek tiap 5 detik selama tab ini terbuka. SIAP -> panggil; DIAMBIL -> hilang.
 let AQ={data:null,teks:"",galat:"",ts:0};
@@ -372,8 +386,10 @@ function kartuAntrean(o){const m=menitLalu(o.at),na=KasirKode.antrean(o.no);
   <div class="aksi2">${o.state==="siap"?`<button type="button" class="btn lunas" data-q-ambil="${esc(o.id)}">DIAMBIL ✓</button><button type="button" class="btn ghost" data-q-balik="${esc(o.id)}">Belum siap</button>`
     :`<button type="button" class="btn lunas" data-q-siap="${esc(o.id)}">SIAP ✓</button>`}${o.state==="siap"?`<button type="button" class="btn ghost" data-q-panggil="${esc(o.id)}">Panggil lagi</button>`:""}</div></section>`}
 function vAntrean(){const d=AQ.data;if(!d){setTimeout(muatAntrean,0);return `<p class="muted tengah">Memuat antrean...</p>`}
-  const buat=d.filter(o=>o.state!=="siap"),siap=d.filter(o=>o.state==="siap");
-  return `${AQ.galat?`<p class="err">${esc(AQ.galat)}</p>`:""}<h2>Dibuat (${buat.length})</h2>${buat.map(kartuAntrean).join("")||`<p class="muted">Tidak ada pesanan.</p>`}
+  const buat=d.filter(o=>o.state!=="siap"),siap=d.filter(o=>o.state==="siap"),jml={};
+  for(const o of buat)for(const l of o.lines||[]){const k=`${l.item} ${l.variant}`;jml[k]=(jml[k]||0)+l.qty}
+  const ringkas=Object.entries(jml).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<b>${n}×</b> ${esc(k)}`).join(" · ");
+  return `${AQ.galat?`<p class="err">${esc(AQ.galat)}</p>`:""}${ringkas?`<p class="card small" id="ringkas-antre">Total dibuat: ${ringkas}</p>`:""}<h2>Dibuat (${buat.length})</h2>${buat.map(kartuAntrean).join("")||`<p class="muted">Tidak ada pesanan.</p>`}
   ${siap.length?`<h2>Siap diambil (${siap.length})</h2>${siap.map(kartuAntrean).join("")}`:""}
   ${S.me.shift?"":`<div class="aksi"><button type="button" class="btn ghost" id="ke-jual">Kembali</button></div>`}`}
 function bindAntrean(){const tandai=async(id,st)=>{try{await rpc("pos_queue_mark",{p_nota:id,p_state:st});await muatAntrean()}catch(e){toast(errMsg(e))}};
@@ -446,7 +462,8 @@ function vKas(){const sh=S.me.shift,n=nPending(),kunci=n>0;
     ${kunci?`<p class="err" role="alert">${esc(pesanAntre(n))}</p>`:""}
     <div class="aksi"><button type="button" class="btn${K.mode==="serah"?"":" ghost"}" id="m-serah"${kunci?" disabled":""}>Serah terima ke kasir berikutnya</button>
     <button type="button" class="btn${K.mode==="tutup"?"":" ghost"}" id="m-tutup"${kunci?" disabled":""}>Tutup toko</button>
-    <button type="button" class="btn${K.mode==="keluar"?"":" ghost"}" id="m-keluar">Pengeluaran kecil (es, gas, ...)</button></div>${vPengeluaranSaya()}</section>`+vAbsen();
+    <button type="button" class="btn${K.mode==="keluar"?"":" ghost"}" id="m-keluar">Pengeluaran kecil (es, gas, ...)</button>
+    ${CFG.waNomor?`<a class="btn ghost" id="lapor-masalah" target="_blank" rel="noopener" href="https://wa.me/${esc(CFG.waNomor)}?text=${encodeURIComponent("Masalah di caravan Tjap Dua Koi ("+(S.me.name||"kasir")+"): ")}">Lapor masalah ke pemilik (WA)</a>`:""}</div>${vPengeluaranSaya()}</section>`+vAbsen();
   if(K.mode==="keluar")return kepala+vKeluar();
   if(!K.mode||kunci)return kepala;
   if(K.mode==="tutup"&&perluHitung())return kepala+vHitungStok();
