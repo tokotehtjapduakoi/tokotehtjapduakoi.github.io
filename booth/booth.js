@@ -14,7 +14,8 @@ const HASIL_DETIK=90;
 const S={sb:null,user:null,device:null,kiosk:null,screen:"muat",lang:"id",galat:"",sibuk:false,
   layout:null,tema:null,overlay:null,sesi:null,shots:[],motion:null,motionMime:null,
   atur:{filter:null,brightness:1,contrast:1,saturation:1},teks:"",tanggal:true,setuju:false,
-  hasil:null,fotoUrl:null,jalan:false,hadap:"user",cermin:[],motionCermin:false};
+  hasil:null,fotoUrl:null,jalan:false,hadap:"user",cermin:[],motionCermin:false,
+  struk:"klasik",kartu:null,kartuNama:"",elemen:"air"};
 // Cermin hanya untuk kamera depan (seperti kaca); kamera belakang tidak pernah dibalik.
 const cerminAktif=()=>S.hadap==="user"&&st().mirror!==false;
 let logo=null,diamSejak=Date.now(),hasilSampai=0;
@@ -84,6 +85,10 @@ const V={
       <p class="lbl">${esc(t("filter"))}</p><div class="chips">${I.FILTER_URUT.map(f=>`<button type="button" class="chip${filterAktif()===f?" on":""}" data-filter="${f}">${esc(t(f))}</button>`).join("")}</div>
       ${["brightness:terang","contrast:kontras","saturation:saturasi"].map(p=>{const [k,l]=p.split(":");
         return `<label class="geser"><span>${esc(t(l))}</span><input type="range" min="0.7" max="1.3" step="0.05" value="${S.atur[k]}" data-atur="${k}"></label>`}).join("")}
+      ${S.layout==="receipt"?`<p class="lbl">${esc(t("jenisStruk"))}</p><div class="chips">${I.STRUK_URUT.map(j=>`<button type="button" class="chip${S.struk===j?" on":""}" data-struk="${j}">${esc(I.STRUK[j][S.lang])}</button>`).join("")}</div>`:""}
+      ${S.layout==="card"?`<label>${esc(t("namaKartu"))}<input id="nama" maxlength="20" value="${esc(S.kartuNama)}" autocomplete="off"></label>
+        <p class="lbl">${esc(t("elemen"))}</p><div class="chips">${I.ELEMEN_URUT.map(e=>`<button type="button" class="chip${S.elemen===e?" on":""}" data-elemen="${e}">${esc(I.ELEMEN[e][S.lang])}</button>`).join("")}</div>
+        ${S.kartu?`<p class="small muted">${esc(S.kartu.rarity)} · ${esc(S.kartu.serial)}</p>`:""}`:""}
       <label>${esc(t("pesan"))}<input id="teks" maxlength="40" value="${esc(S.teks)}" autocomplete="off"></label>
       <label class="cek"><input type="checkbox" id="tgl" ${S.tanggal?"checked":""}><span>${esc(t("tanggal"))}</span></label>
       ${S.motion?`<p class="small muted"><span aria-hidden="true">✦ </span>${esc(t("gerak"))}</p>`:(S.motionTidak?`<p class="small muted">${esc(t("tanpaGerak"))}</p>`:"")}
@@ -106,7 +111,7 @@ function ikonLayout(l){const L=I.tataLetak(l);
   return `<svg viewBox="0 0 ${L.w} ${L.h}" class="ikon-layout" aria-hidden="true"><rect width="${L.w}" height="${L.h}" rx="24" class="kertas"/>
   ${L.slots.map(r=>`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="8" class="slot"/>`).join("")}
   <rect x="${L.w*0.3}" y="${L.footer.y+L.footer.h*0.35}" width="${L.w*0.4}" height="${L.footer.h*0.12}" rx="6" class="slot"/></svg>`.replace(/\s+/g," ")}
-const filterAktif=()=>S.atur.filter||I.temaCfg(S.tema&&S.tema.config).filter;
+const filterAktif=()=>S.atur.filter||(S.layout==="receipt"?"mono":I.temaCfg(S.tema&&S.tema.config).filter); // struk thermal: hitam-putih
 
 /* ---------- Pengikat ---------- */
 const B={
@@ -136,6 +141,10 @@ const B={
   kamera(){$("batal").onclick=()=>batalkan();$("jepret").onclick=()=>jalankanFoto(semuaIndeks());
     $("ganti").onclick=async()=>{if(S.jalan)return;S.hadap=S.hadap==="user"?"environment":"user";await bukaKamera()}},
   tinjau(){gambarMini();pratinjau();
+    const pilih=(attr,kunci)=>document.querySelectorAll(`[data-${attr}]`).forEach(b=>b.onclick=()=>{S[kunci]=b.dataset[attr];
+      document.querySelectorAll(`[data-${attr}]`).forEach(x=>x.classList.toggle("on",x===b));pratinjau()});
+    pilih("struk","struk");pilih("elemen","elemen");
+    const nm=$("nama");if(nm)nm.oninput=()=>{S.kartuNama=nm.value;pratinjau()};
     document.querySelectorAll("[data-ulang]").forEach(b=>b.onclick=()=>ulangFoto(Number(b.dataset.ulang)));
     document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{S.atur.filter=b.dataset.filter;
       document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("on",x===b));pratinjau()});
@@ -202,7 +211,11 @@ async function jalankanFoto(daftar){
       else if(motion&&!S.motion)S.motionTidak=true;
       await tunda(600);$("hitung").textContent="";
     }
-    K.tutup();ke("tinjau");
+    K.tutup();
+    if(S.layout==="card"&&!S.kartu){ // rarity & serial diundi server, sekali per sesi
+      try{S.kartu=await rpc("booth_card_draw",{p_session:S.sesi})}
+      catch(e){S.galat=pesanGalat(e);S.ulangi=null;ke("galat");return}}
+    ke("tinjau");
   }catch(e){S.galat=t("kameraGagal");S.ulangi=()=>{ke("kamera");bukaKamera()};ke("galat")}
   finally{S.jalan=false}
 }
@@ -217,7 +230,8 @@ function gambarMini(){document.querySelectorAll("[data-mini]").forEach(cv=>{cons
   const w=160,h=Math.round(160*s.height/s.width);cv.width=w;cv.height=h;const x=cv.getContext("2d");
   if(S.cermin[Number(cv.dataset.mini)]){x.translate(w,0);x.scale(-1,1)}x.drawImage(s,0,0,w,h)})}
 const opsiRangkai=sk=>({layout:S.layout,shots:S.shots,config:S.tema&&S.tema.config,overlay:S.overlay,logo,
-  atur:Object.assign({},S.atur,{filter:filterAktif()}),mirror:S.shots.map((_,i)=>!!S.cermin[i]),teks:S.teks,tanggal:S.tanggal,lang:S.lang,skala:sk});
+  atur:Object.assign({},S.atur,{filter:filterAktif()}),mirror:S.shots.map((_,i)=>!!S.cermin[i]),teks:S.teks,tanggal:S.tanggal,lang:S.lang,skala:sk,
+  struk:{jenis:S.struk},kartu:Object.assign({nama:S.kartuNama.trim()||"Koi",elemen:S.elemen},S.kartu||{})});
 
 async function unggah(path,blob,tipe){
   const {error}=await S.sb.storage.from("booth").upload(path,blob,{contentType:tipe,upsert:false,cacheControl:"3600"});
@@ -246,7 +260,7 @@ const urlQr=()=>I.urlMemori(CFG.memoriUrl||new URL("m/",location.href).href,S.ha
 
 function bersihkan(){K.tutup();if(S.fotoUrl)URL.revokeObjectURL(S.fotoUrl);
   Object.assign(S,{layout:null,tema:null,overlay:null,sesi:null,shots:[],motion:null,motionMime:null,motionTidak:false,
-    hadap:"user",cermin:[],motionCermin:false,
+    hadap:"user",cermin:[],motionCermin:false,struk:"klasik",kartu:null,kartuNama:"",elemen:"air",
     atur:{filter:null,brightness:1,contrast:1,saturation:1},teks:"",tanggal:true,setuju:false,hasil:null,fotoUrl:null,ulangi:null,galat:""});
   S.lang="id";document.documentElement.lang="id"}
 function batalkan(){if(S.sesi&&!S.hasil)rpc("booth_session_abandon",{p_session:S.sesi}).catch(()=>{});bersihkan();ke("sambut")}

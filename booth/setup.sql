@@ -116,6 +116,17 @@ insert into public.booth_themes(id, name, category, config, sort) values
   '{"paper":"#EFE3C8","ink":"#5B3A1E","accent":"#B3262E","pattern":"wave","font":"mono","title":"Teh Sore","subtitle":"Tjap Dua Koi","showLogo":true,"filter":"sepia"}', 4)
 on conflict (id) do nothing;
 
+-- ---------- Tahap 2: Receipt Studio + Kartu Koi (TCG) ----------
+-- Gaya baru 'receipt' dan 'card' (1 foto). extra = data sesi dari server (kartu: serial, rarity, kekuatan).
+alter table public.booth_sessions add column if not exists extra jsonb not null default '{}'::jsonb;
+alter table public.booth_sessions drop constraint if exists booth_sessions_layout_check;
+alter table public.booth_sessions add constraint booth_sessions_layout_check
+  check (layout in ('single','strip2','strip3','strip4','grid4','receipt','card'));
+-- Peluang rarity kartu (bobot relatif, diatur pemilik).
+alter table public.booth_settings add column if not exists card_rates jsonb not null default
+  '{"Common":40,"Uncommon":25,"Rare":15,"Super Rare":9,"Ultra Rare":5,"Epic":3,"Legendary":2,"Secret Rare":1}'::jsonb;
+create sequence if not exists public.booth_card_serial;
+
 -- ---------- Kunci tabel: RLS aktif, tanpa policy, tanpa hak untuk klien ----------
 do $$ declare t record; begin
   for t in select c.oid::regclass as rel, c.relkind from pg_class c
@@ -191,7 +202,7 @@ revoke execute on function public.booth__device_status(text) from public, anon, 
 create or replace function public.booth__layout_shots(p_layout text) returns int
 language sql immutable as $$
   select case p_layout when 'single' then 1 when 'strip2' then 2 when 'strip3' then 3
-                       when 'strip4' then 4 when 'grid4' then 4 end
+                       when 'strip4' then 4 when 'grid4' then 4 when 'receipt' then 1 when 'card' then 1 end
 $$;
 revoke execute on function public.booth__layout_shots(text) from public, anon, authenticated;
 
@@ -230,6 +241,23 @@ begin
 end $$;
 revoke execute on function public.booth__theme_cfg(jsonb) from public, anon, authenticated;
 
+-- Peluang kartu: tepat 8 rarity, bilangan bulat 0..1000, total > 0.
+create or replace function public.booth__card_rates(p jsonb) returns jsonb
+language plpgsql immutable as $$
+declare k text; hasil jsonb := '{}'::jsonb; v int; total int := 0;
+begin
+  if p is null or jsonb_typeof(p) <> 'object' then raise exception 'Peluang kartu harus objek'; end if;
+  foreach k in array array['Common','Uncommon','Rare','Super Rare','Ultra Rare','Epic','Legendary','Secret Rare'] loop
+    if jsonb_typeof(p->k) <> 'number' then raise exception 'Peluang % wajib angka', k; end if;
+    v := (p->>k)::numeric::int;
+    if v < 0 or v > 1000 then raise exception 'Peluang % harus 0-1000', k; end if;
+    total := total + v; hasil := hasil || jsonb_build_object(k, v);
+  end loop;
+  if total = 0 then raise exception 'Total peluang kartu tidak boleh 0'; end if;
+  return hasil;
+end $$;
+revoke execute on function public.booth__card_rates(jsonb) from public, anon, authenticated;
+
 create or replace function public.booth__theme_out(t public.booth_themes) returns jsonb
 language sql stable as $$
   select jsonb_build_object('id', t.id, 'name', t.name, 'category', t.category, 'config', t.config,
@@ -241,7 +269,7 @@ create or replace function public.booth__settings_out() returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object('retention_days', s.retention_days, 'idle_seconds', s.idle_seconds,
     'motion_enabled', s.motion_enabled, 'mirror', s.mirror, 'maintenance', s.maintenance,
-    'maintenance_note', s.maintenance_note, 'max_sessions_10min', s.max_sessions_10min)
+    'maintenance_note', s.maintenance_note, 'max_sessions_10min', s.max_sessions_10min, 'card_rates', s.card_rates)
   from booth_settings s where s.id = 1
 $$;
 revoke execute on function public.booth__settings_out() from public, anon, authenticated;
@@ -332,6 +360,35 @@ begin
    where id = p_session and started_by = auth.uid() and status = 'open';
 end $$;
 
+-- Kartu Koi: rarity diundi DI SERVER (bobot booth_settings.card_rates), serial berurutan per kartu
+-- (serial bukan kunci akses; akses tetap lewat token QR). Dipanggil ulang = hasil yang sama.
+create or replace function public.booth_card_draw(p_session uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare s booth_sessions; v_rates jsonb; v_total numeric; v_r numeric; v_acc numeric := 0; k text; v int;
+        v_rar text; v_tier int; v_card jsonb;
+        v_urut text[] := array['Common','Uncommon','Rare','Super Rare','Ultra Rare','Epic','Legendary','Secret Rare'];
+begin
+  if not kk_is_staff() then raise exception 'Khusus staf'; end if;
+  s := booth__my_open(p_session);
+  if s.layout <> 'card' then raise exception 'Sesi ini bukan kartu'; end if;
+  if s.extra ? 'card' then return s.extra->'card'; end if;
+  select card_rates into v_rates from booth_settings where id = 1;
+  select coalesce(sum(greatest((v_rates->>x)::numeric, 0)), 0) into v_total from unnest(v_urut) x;
+  if v_total <= 0 then raise exception 'Peluang kartu belum diatur'; end if;
+  v_r := random() * v_total;
+  foreach k in array v_urut loop
+    v_acc := v_acc + greatest(coalesce((v_rates->>k)::numeric, 0), 0);
+    if v_rar is null and v_r < v_acc then v_rar := k; end if;
+  end loop;
+  v_rar := coalesce(v_rar, 'Common');
+  v_tier := array_position(v_urut, v_rar);
+  v_card := jsonb_build_object('rarity', v_rar,
+    'serial', 'KOI-' || to_char(now() at time zone 'Asia/Makassar', 'YYMM') || '-' || lpad(nextval('booth_card_serial')::text, 5, '0'),
+    'power', 100 * v_tier + floor(random() * 300)::int, 'defense', 100 * v_tier + floor(random() * 300)::int);
+  update booth_sessions set extra = extra || jsonb_build_object('card', v_card) where id = s.id;
+  return v_card;
+end $$;
+
 -- Selesaikan sesi: berkas sudah terunggah, kiosk mengirim tanda tangan URL; server membuat token QR.
 -- Token dikembalikan SEKALI; database hanya menyimpan hash-nya.
 create or replace function public.booth_finish(p jsonb) returns jsonb
@@ -358,6 +415,7 @@ begin
     if coalesce(p->>'motion_sig', '') !~ '^[A-Za-z0-9._~-]+$' or length(p->>'motion_sig') not between 16 and 4000 then raise exception 'Tanda tangan video tidak sah'; end if;
   end if;
   if coalesce((p->>'shots')::int, 0) <> booth__layout_shots(s.layout) then raise exception 'Jumlah foto tidak sesuai layout'; end if;
+  if s.layout = 'card' and not (s.extra ? 'card') then raise exception 'Kartu belum diundi'; end if;
   select coalesce(sum((o.metadata->>'size')::bigint), 0) into v_bytes from storage.objects o
    where o.bucket_id = 'booth' and o.name in (v_photo, v_motion);
   select name into v_theme from booth_themes where id = s.theme_id;
@@ -387,7 +445,9 @@ begin
   -- Tidak ada data pribadi: hanya berkas, tema, layout, waktu.
   return jsonb_build_object('status', 'ok', 'photo_path', m.photo_path, 'photo_sig', m.photo_sig,
     'motion_path', m.motion_path, 'motion_sig', m.motion_sig, 'mirror', m.mirror, 'theme_name', m.theme_name, 'layout', m.layout,
-    'created_at', m.created_at, 'expires_at', m.expires_at);
+    'created_at', m.created_at, 'expires_at', m.expires_at,
+    -- verifikasi kartu asli (data undian server, tanpa data pribadi)
+    'card', (select s.extra->'card' from booth_sessions s where s.id = m.session_id));
 end $$;
 
 -- ---------- Pemilik (aal2) ----------
@@ -468,6 +528,7 @@ begin
     maintenance = coalesce((p->>'maintenance')::boolean, maintenance),
     maintenance_note = coalesce(trim(p->>'maintenance_note'), maintenance_note),
     max_sessions_10min = coalesce((p->>'max_sessions_10min')::int, max_sessions_10min),
+    card_rates = case when p ? 'card_rates' then booth__card_rates(p->'card_rates') else card_rates end,
     updated_at = now()
   where id = 1;
   perform pos__audit('booth_settings', '1', 'ubah', v_old, booth__settings_out());
@@ -570,6 +631,7 @@ grant execute on function public.booth_me(), public.booth_device_request(text, t
   public.booth_device_decide(text, boolean),
   public.booth_kiosk(text), public.booth_session_start(text, text, text, text),
   public.booth_session_event(uuid, text), public.booth_session_abandon(uuid), public.booth_finish(jsonb),
+  public.booth_card_draw(uuid),
   public.booth_admin_overview(int), public.booth_settings_save(jsonb), public.booth_admin_themes(),
   public.booth_theme_save(jsonb), public.booth_admin_memories(int), public.booth_memory_revoke(uuid),
   public.booth_cleanup_list(), public.booth_cleanup_done() to authenticated;

@@ -37,8 +37,10 @@ function tampil(m,token){
   const ext=m.motion_path?m.motion_path.split(".").pop():"";
   const video=m.motion_path?I.urlBerkas(u,m.motion_path,m.motion_sig):null;
   const videoUnduh=m.motion_path?I.urlBerkas(u,m.motion_path,m.motion_sig,nama+"."+ext):null;
+  const k=m.card;
   $("app").innerHTML=`<h1>${esc(T.judul)}</h1>
     <p class="meta">${esc(m.theme_name||"")} · ${esc(T.sampai)} ${esc(I.tglWita(new Date(m.expires_at),en?"en":"id"))}</p>
+    ${k?`<p class="asli"><b>✓ ${esc(I.t(en?"en":"id","kartuAsli"))}</b><br>${esc(k.rarity)} · ${esc(k.serial)} · ATK ${esc(k.power)} · DEF ${esc(k.defense)}</p>`:""}
     <figure class="foto"><img id="img" src="${esc(foto)}" alt="${esc(T.judul)}"></figure>
     <div class="aksi"><a class="btn" href="${esc(fotoUnduh)}" download="${esc(nama)}.jpg">${esc(T.foto)}</a>
       <button class="btn ghost" id="bagi">${esc(T.bagikan)}</button></div>

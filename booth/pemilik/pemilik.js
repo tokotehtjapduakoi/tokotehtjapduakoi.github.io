@@ -12,6 +12,7 @@ function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout
 const errMsg=e=>/Failed to fetch|NetworkError|Load failed/i.test((e&&e.message)||"")?"Koneksi internet bermasalah.":((e&&e.message)||String(e));
 const KATEGORI={originals:"Tjap Dua Koi Originals",music:"Music Universe",movie:"Movie & Series",anime:"Anime & Animation",gaming:"Gaming",
   retro:"Retro & Nostalgia",fantasy:"Fantasy",seasonal:"Seasonal Collection",event:"Special Event",custom:"Custom Customer"};
+const RARITY=["Common","Uncommon","Rare","Super Rare","Ultra Rare","Epic","Legendary","Secret Rare"];
 const TABS=[["ringkas","Ringkasan"],["tema","Tema"],["perangkat","Perangkat"],["memori","Memori"],["atur","Atur"]];
 
 const S={sb:null,user:null,screen:"muat",tab:"ringkas",galat:"",sibuk:false,hari:7,
@@ -77,6 +78,8 @@ const T={
       <label class="cek"><input type="checkbox" id="s-cer" ${s.mirror?"checked":""}> Cerminkan foto (seperti kaca)</label>
       <label class="cek"><input type="checkbox" id="s-raw" ${s.maintenance?"checked":""}> Mode perawatan (booth berhenti menerima pelanggan)</label>
       <label class="penuh">Catatan perawatan<input id="s-cat" maxlength="200" value="${esc(s.maintenance_note)}"></label>
+      <p class="penuh small muted">Peluang rarity Kartu Koi (bobot relatif, diundi di server):</p>
+      ${RARITY.map((r,i)=>`<label>${r}<input type="number" min="0" max="1000" data-rate="${r}" value="${Number((s.card_rates||{})[r]||0)}"></label>`).join("")}
       <button class="btn penuh">Simpan pengaturan</button></form>
       <p class="small muted">Retensi baru berlaku untuk hasil berikutnya. Berkas lama dihapus lewat Memori → Bersihkan.</p></section>`}
 };
@@ -162,7 +165,9 @@ function bMem(){document.querySelectorAll("[data-cabut]").forEach(b=>b.onclick=(
 function bAtur(){const f=$("fs");if(!f)return;f.onsubmit=e=>{e.preventDefault();
   coba(async()=>{const s=await rpc("booth_settings_save",{p:{retention_days:Number($("s-ret").value),idle_seconds:Number($("s-idle").value),
     max_sessions_10min:Number($("s-max").value),motion_enabled:$("s-mot").checked,mirror:$("s-cer").checked,maintenance:$("s-raw").checked,
-    maintenance_note:$("s-cat").value}});S.ov.settings=s},"Pengaturan tersimpan")}}
+    maintenance_note:$("s-cat").value,
+    card_rates:Object.fromEntries([...document.querySelectorAll("[data-rate]")].map(e=>[e.dataset.rate,Number(e.value||0)]))}});
+    S.ov.settings=s},"Pengaturan tersimpan")}}
 
 async function muatTab(){
   try{if(S.tab==="ringkas"||S.tab==="atur"){if(!S.ov||S.tab==="ringkas")S.ov=await rpc("booth_admin_overview",{p_days:S.hari})}

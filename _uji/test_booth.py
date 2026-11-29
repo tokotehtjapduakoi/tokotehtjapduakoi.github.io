@@ -7,7 +7,7 @@ from db import AKAR, Db, SqlError, aal2
 
 DEV = "a" * 32
 INTERNAL = ["booth__device_status", "booth__layout_shots", "booth__theme_live", "booth__theme_cfg",
-            "booth__theme_out", "booth__settings_out", "booth__my_open"]
+            "booth__theme_out", "booth__settings_out", "booth__my_open", "booth__card_rates"]
 
 
 def j(db, q, sebagai=None):
@@ -259,3 +259,44 @@ def test_setup_dijalankan_ulang(db):
     assert j(db, f"select booth_kiosk('{DEV}')", kru)["device"] == "approved"
     unggah(db, kru, s)
     assert len(selesai(db, kru, s)["token"]) == 32
+
+
+def test_kartu_koi_diundi_server(db):
+    kru, pemilik = siap(db)
+    s = mulai(db, kru, layout="card")
+    unggah(db, kru, s)
+    with pytest.raises(SqlError, match="Kartu belum diundi"):
+        selesai(db, kru, s, shots=1)
+    k1 = j(db, f"select booth_card_draw('{s}')", kru)
+    assert j(db, f"select booth_card_draw('{s}')", kru) == k1  # diulang = sama, tidak bisa diundi ulang
+    assert k1["rarity"] in ("Common", "Uncommon", "Rare", "Super Rare", "Ultra Rare", "Epic", "Legendary", "Secret Rare")
+    assert k1["serial"].startswith("KOI-") and 100 <= k1["power"] < 1200
+    tok = selesai(db, kru, s, shots=1)["token"]
+    assert j(db, f"select booth_memory('{tok}')", {"role": "anon"})["card"] == k1
+    # bukan sesi kartu / bukan milik kru
+    s2 = mulai(db, kru, layout="receipt")
+    with pytest.raises(SqlError, match="bukan kartu"):
+        db.sql(f"select booth_card_draw('{s2}')", sebagai=kru)
+    lain = db.user("lain@x.id", peran="kasir")
+    s3 = mulai(db, kru, layout="card")
+    with pytest.raises(SqlError, match="tidak ditemukan"):
+        db.sql(f"select booth_card_draw('{s3}')", sebagai=lain)
+    # struk = 1 foto, tanpa kartu
+    unggah(db, kru, s2)
+    assert j(db, f"select booth_memory('{selesai(db, kru, s2, shots=1)['token']}')", {"role": "anon"})["card"] is None
+
+
+def test_peluang_kartu_diatur_pemilik(db):
+    kru, pemilik = siap(db)
+    hanya_rahasia = {k: 0 for k in ("Common", "Uncommon", "Rare", "Super Rare", "Ultra Rare", "Epic", "Legendary")}
+    hanya_rahasia["Secret Rare"] = 5
+    db.sql(f"select booth_settings_save($p${json.dumps({'card_rates': hanya_rahasia})}$p$::jsonb)", sebagai=pemilik)
+    s = mulai(db, kru, layout="card")
+    assert j(db, f"select booth_card_draw('{s}')", kru)["rarity"] == "Secret Rare"
+    for buruk, pesan in (({**hanya_rahasia, "Secret Rare": 0}, "tidak boleh 0"), ({"Common": 1}, "wajib angka"),
+                         ({**hanya_rahasia, "Epic": 5000}, "0-1000")):
+        with pytest.raises(SqlError, match=pesan):
+            db.sql(f"select booth_settings_save($p${json.dumps({'card_rates': buruk})}$p$::jsonb)", sebagai=pemilik)
+    for peran in ("anon", "authenticated"):
+        for hak in ("usage", "select", "update"):
+            assert db.sql(f"select has_sequence_privilege('{peran}', 'public.booth_card_serial', '{hak}')") == [("f",)]

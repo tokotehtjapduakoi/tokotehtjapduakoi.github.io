@@ -10,6 +10,12 @@ Modul di repo website yang sudah ada (JS murni + Supabase yang sama, GitHub Page
 - Uji: `_uji/test_booth_inti.mjs` (lolos lokal), `_uji/test_booth.py` (17 uji SQL), `_uji/e2e/booth.spec.mjs` — dua terakhir BELUM pernah jalan (butuh Postgres Linux, jalan di CI GitHub).
 - Flow kiosk diverifikasi manual lokal dengan backend tiruan + kamera palsu.
 
+## Selesai (Phase 2 sebagian)
+- HP juga bisa jadi booth; kamera depan/belakang (cermin hanya kamera depan, dicatat per foto).
+- Receipt Studio (gaya `receipt`): 4 jenis (Kenangan, Persahabatan, Ulang Tahun, Kencan) + pesan; selalu tercetak "BUKAN BUKTI PEMBAYARAN", bukan nomor POS.
+- Kartu Koi / TCG (gaya `card`): nama, 6 elemen, rarity 8 tingkat + serial + ATK/DEF diundi SERVER (`booth_card_draw`, bobot di Pemilik → Atur). Halaman QR menampilkan verifikasi kartu asli.
+- Aksesibilitas kiosk: tombol mulai asli, hitung mundur tidak dibacakan berulang.
+
 ## Pasang (pemilik)
 1. Supabase SQL Editor: jalankan `booth/setup.sql` (setelah kolam & kasir).
 2. iPad: buka `https://tokotehtjapduakoi.github.io/booth/`, Add to Home Screen, aktifkan Guided Access. Pakai akun kru khusus.
@@ -18,7 +24,8 @@ Modul di repo website yang sudah ada (JS murni + Supabase yang sama, GitHub Page
 ## Berikutnya
 1. Cek hasil CI branch `claude/ipadbooth`, perbaiki bila gagal.
 2. Uji di iPad nyata (kamera Safari, mp4 MediaRecorder, ukuran file).
-3. Phase 2: Receipt Studio, TCG Card, Scene Memory, Music Memory, Reference Upload (pakai ulang komposisi.js + layout baru).
+3. Phase 2 sisa: Scene Memory, Music Memory, Reference Upload, Customer Submission (pakai ulang komposisi.js + layout baru).
+4. 7 uji e2e KASIR gagal juga di main (bukan dari booth) — perlu diperbaiki terpisah.
 4. Phase 3: integrasi member (kk_members), arsip, paspor.
 
 ## Risiko diketahui

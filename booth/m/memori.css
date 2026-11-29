@@ -17,6 +17,8 @@ figure{margin:0;border-radius:10px;overflow:hidden;background:#e9e1cd;box-shadow
   background:var(--hijau);color:var(--krem);font:600 16px var(--f-isi);text-decoration:none;cursor:pointer}
 .btn.ghost{background:transparent;color:var(--hijau);box-shadow:inset 0 0 0 1.5px var(--hijau)}
 .btn:focus-visible{outline:3px solid var(--emas);outline-offset:2px}
+.asli{margin:0 0 14px;padding:10px 14px;border-radius:10px;background:rgba(14,77,50,.08);font:500 14px "JetBrains Mono",monospace}
+.asli b{color:var(--hijau);font-family:var(--f-isi)}
 .catatan{font-size:13px;color:var(--redup);margin-top:24px}
 .kosong{min-height:60dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
 .kosong .btn{flex:none;margin-top:14px}

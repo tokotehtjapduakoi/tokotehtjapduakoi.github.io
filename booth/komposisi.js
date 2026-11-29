@@ -72,9 +72,93 @@ function footer(x,c,L,o){
   x.restore();
 }
 
+/* Foto ke slot: cover-crop, cermin per foto, filter piksel. */
+function gambarSlot(x,o,c,s,i,sk){
+  const src=o.shots[i],sw=Math.round(s.w*sk),sh=Math.round(s.h*sk);
+  const tmp=kanvas(sw,sh),tx=tmp.getContext("2d");
+  if(src){const W=src.videoWidth||src.width,H=src.videoHeight||src.height,p=I.potongCover(W,H,sw,sh);
+    if(Array.isArray(o.mirror)?o.mirror[i]:o.mirror){tx.translate(sw,0);tx.scale(-1,1)}
+    tx.drawImage(src,p.sx,p.sy,p.sw,p.sh,0,0,sw,sh);tx.setTransform(1,0,0,1,0,0);
+    const d=tx.getImageData(0,0,sw,sh);I.filterPiksel(d.data,Object.assign({filter:c.filter},o.atur||{}));tx.putImageData(d,0,0);
+  }else{tx.fillStyle="rgba(0,0,0,.08)";tx.fillRect(0,0,sw,sh)}
+  x.drawImage(tmp,s.x,s.y,s.w,s.h);
+}
+function garisPutus(x,y,w,warna){x.save();x.strokeStyle=warna;x.lineWidth=2;x.setLineDash([8,6]);x.beginPath();x.moveTo(36,y);x.lineTo(w-36,y);x.stroke();x.restore()}
+
+/* Receipt Studio: struk thermal kenangan. Selalu bertanda BUKAN BUKTI PEMBAYARAN. */
+function struk(o){
+  const L=I.tataLetak("receipt"),sk=o.skala||1,lang=o.lang==="en"?"en":"id",T=I.STRUK[(o.struk&&o.struk.jenis)]||I.STRUK.klasik;
+  const cv=kanvas(L.w*sk,L.h*sk),x=cv.getContext("2d");x.scale(sk,sk);
+  const kertas="#FBFAF6",tinta="#1F1F1C",mono=I.FONT.mono;
+  x.fillStyle="#FFFFFF";x.fillRect(0,0,L.w,L.h); // di luar gerigi: putih, bukan hitam di JPEG
+  x.fillStyle=kertas;x.beginPath();x.moveTo(0,10); // tepi bergerigi atas & bawah
+  for(let i=0;i<=L.w;i+=20)x.lineTo(i,i%40?0:10);
+  for(let i=L.w;i>=0;i-=20)x.lineTo(i,L.h-(i%40?0:10));x.closePath();x.fill();
+  x.fillStyle=tinta;x.textAlign="center";
+  if(o.logo){x.globalAlpha=0.9;x.drawImage(o.logo,(L.w-96)/2,26,96,96);x.globalAlpha=1}
+  x.font=`700 26px ${mono}`;x.fillText("TOKO TEH · TJAP DUA KOI",L.w/2,150);
+  x.font=`500 20px ${mono}`;x.fillText(T[lang].toUpperCase(),L.w/2,182);
+  const w=o.waktu||new Date();
+  x.font=`500 17px ${mono}`;x.fillText(I.tglWita(w,lang).toUpperCase()+"  "+w.toLocaleTimeString("id-ID",{timeZone:"Asia/Makassar",hour:"2-digit",minute:"2-digit"}),L.w/2,212);
+  garisPutus(x,232,L.w,tinta);
+  gambarSlot(x,o,{filter:"mono"},L.slots[0],0,sk);
+  garisPutus(x,758,L.w,tinta);
+  x.textAlign="left";x.font=`500 22px ${mono}`;let y=800;
+  for(const it of T.item[lang]){x.fillText("1x "+it,48,y,400);x.textAlign="right";x.fillText("∞",L.w-48,y);x.textAlign="left";y+=40}
+  garisPutus(x,y-6,L.w,tinta);y+=34;
+  x.font=`700 26px ${mono}`;x.fillText(lang==="en"?"TOTAL MEMORY":"TOTAL KENANGAN",48,y);x.textAlign="right";x.fillText("∞",L.w-48,y);x.textAlign="center";
+  const pesan=(o.teks||"").trim();y+=60;
+  if(pesan){x.font=`italic 500 24px ${mono}`;x.fillText("“"+pesan+"”",L.w/2,y,L.w-72);y+=50}
+  x.font=`700 20px ${mono}`;x.fillText("*** "+I.t(lang,"bukanBayar")+" ***",L.w/2,L.h-110,L.w-60);
+  x.font=`500 18px ${mono}`;x.fillText(lang==="en"?"Thank you for the memory":"Terima kasih untuk kenangannya",L.w/2,L.h-74,L.w-60);
+  // "barcode" hias (bukan kode transaksi)
+  for(let i=0,bx=150;bx<450;i++){const bw=1+((i*7)%4);x.fillRect(bx,L.h-60,bw,30);bx+=bw+2+((i*3)%3)}
+  return cv;
+}
+
+/* Kartu Koi (TCG original Koi Universe): bingkai warna rarity, foto, nama, elemen, kekuatan, serial dari server. */
+function kartu(o){
+  const L=I.tataLetak("card"),sk=o.skala||1,lang=o.lang==="en"?"en":"id",k=o.kartu||{},c=I.temaCfg(o.config);
+  const el=I.ELEMEN[k.elemen]||I.ELEMEN.air,warnaR=I.RARITY_WARNA[k.rarity]||"#8f9993",judul=I.FONT.serif,mono=I.FONT.mono;
+  const cv=kanvas(L.w*sk,L.h*sk),x=cv.getContext("2d");x.scale(sk,sk);
+  const bulat=(X,Y,W,H,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath()};
+  // bingkai luar warna rarity (Legendary/Secret: gradasi)
+  let bingkai=warnaR;
+  if(k.rarity==="Legendary"||k.rarity==="Secret Rare"){const g=x.createLinearGradient(0,0,L.w,L.h);
+    (k.rarity==="Legendary"?["#8a6d2c","#f3d98a","#C9A24B","#fff1c4","#8a6d2c"]:["#b9c7d6","#f6d6e8","#d4f0e4","#efe6b8","#c9c2e8"])
+      .forEach((w,i,a)=>g.addColorStop(i/(a.length-1),w));bingkai=g}
+  x.fillStyle="#FFFFFF";x.fillRect(0,0,L.w,L.h); // sudut putih (JPEG tanpa transparansi; panduan potong cetak)
+  bulat(0,0,L.w,L.h,36);x.fillStyle=bingkai;x.fill();
+  bulat(22,22,L.w-44,L.h-44,24);x.fillStyle=c.paper;x.fill();
+  // kepala: nama + elemen
+  x.fillStyle=c.ink;x.textAlign="left";x.font=`600 40px ${judul}`;x.fillText((k.nama||"Koi").slice(0,20),58,90,470);
+  bulat(L.w-212,52,154,48,24);x.fillStyle=el.warna;x.fill();
+  x.fillStyle="#fff";x.textAlign="center";x.font=`600 20px ${I.FONT.sans}`;x.fillText(el[lang].toUpperCase(),L.w-135,83);
+  gambarSlot(x,o,c,L.slots[0],0,sk);
+  const s=L.slots[0];x.strokeStyle=warnaR;x.lineWidth=5;x.strokeRect(s.x,s.y,s.w,s.h);
+  // rarity + kekuatan
+  x.textAlign="left";x.fillStyle=c.ink;x.font=`600 24px ${mono}`;x.fillText((k.rarity||"").toUpperCase(),58,676);
+  x.textAlign="right";x.fillText("ATK "+(k.power??"—")+"  DEF "+(k.defense??"—"),L.w-58,676);
+  x.textAlign="left";x.font=`400 24px ${I.FONT.sans}`;
+  const teks=el.kekuatan[lang];let baris="",yy=726;
+  for(const kata of teks.split(" ")){const uji=baris?baris+" "+kata:kata;
+    if(x.measureText(uji).width>L.w-116){x.fillText(baris,58,yy);yy+=34;baris=kata}else baris=uji}
+  if(baris)x.fillText(baris,58,yy);
+  const pesan=(o.teks||"").trim();
+  if(pesan){x.font=`italic 400 22px ${judul}`;x.fillStyle=c.ink;x.globalAlpha=0.8;x.fillText("“"+pesan+"”",58,yy+48,L.w-116);x.globalAlpha=1}
+  // kaki: logo + koleksi + serial
+  if(o.logo)x.drawImage(o.logo,58,L.h-120,64,64);
+  x.fillStyle=c.ink;x.font=`600 18px ${mono}`;x.fillText("KOI UNIVERSE · TJAP DUA KOI",138,L.h-90);
+  x.font=`500 18px ${mono}`;x.fillText(k.serial||"",138,L.h-62);
+  x.textAlign="right";x.fillText(I.tglWita(o.waktu||new Date(),lang).toUpperCase(),L.w-58,L.h-62);
+  return cv;
+}
+
 /* o: {layout, shots:[CanvasImageSource], config, overlay?:Image, logo?:Image, atur:{filter,brightness,contrast,saturation},
-       mirror, teks, tanggal, lang, waktu, skala} -> HTMLCanvasElement */
+       mirror, teks, tanggal, lang, waktu, skala, struk:{jenis}, kartu:{nama,elemen,rarity,serial,power,defense}} -> HTMLCanvasElement */
 function rangkai(o){
+  if(o.layout==="receipt")return struk(o);
+  if(o.layout==="card"){const cv=kartu(o);if(o.overlay){const x=cv.getContext("2d");x.setTransform(o.skala||1,0,0,o.skala||1,0,0);x.drawImage(o.overlay,0,0,744,1039)}return cv}
   const L=I.tataLetak(o.layout),c=I.temaCfg(o.config),sk=o.skala||1;
   const cv=kanvas(L.w*sk,L.h*sk),x=cv.getContext("2d");x.scale(sk,sk);
   x.fillStyle=c.paper;x.fillRect(0,0,L.w,L.h);

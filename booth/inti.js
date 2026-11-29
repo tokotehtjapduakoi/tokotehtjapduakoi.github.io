@@ -10,12 +10,16 @@ const LAYOUT={
   strip2:{shots:2,w:600,h:1800},
   strip3:{shots:3,w:600,h:1800},
   strip4:{shots:4,w:600,h:1800},
-  grid4:{shots:4,w:1200,h:1800}
+  grid4:{shots:4,w:1200,h:1800},
+  receipt:{shots:1,w:600,h:1300}, // struk thermal 2 inci
+  card:{shots:1,w:744,h:1039}     // kartu 63x88 mm @300dpi
 };
-const LAYOUT_URUT=["single","strip2","strip3","strip4","grid4"];
+const LAYOUT_URUT=["single","strip2","strip3","strip4","grid4","receipt","card"];
 
 function tataLetak(nama){
   const L=LAYOUT[nama];if(!L)throw new Error("Layout tidak dikenal: "+nama);
+  if(nama==="receipt")return {w:L.w,h:L.h,shots:1,margin:36,slots:[{x:56,y:250,w:488,h:488}],footer:{x:0,y:770,w:L.w,h:L.h-770}};
+  if(nama==="card")return {w:L.w,h:L.h,shots:1,margin:34,slots:[{x:58,y:122,w:628,h:500}],footer:{x:0,y:640,w:L.w,h:L.h-640}};
   const strip=L.w===600,m=strip?36:60,gap=strip?18:30,footer=strip?300:320;
   const slots=[];const areaH=L.h-m-footer;
   if(nama==="grid4"){
@@ -73,6 +77,28 @@ function filterPiksel(data,atur){
   return data;
 }
 
+/* ---------- Receipt Studio (kenangan, BUKAN bukti bayar) ---------- */
+const STRUK={
+  klasik:{id:"Struk Kenangan",en:"Memory Receipt",item:{id:["Teh tarik hangat","Tawa lepas","Momen spesial"],en:["Warm teh tarik","Free laughter","A special moment"]}},
+  sahabat:{id:"Struk Persahabatan",en:"Friendship Receipt",item:{id:["Teman setia","Cerita tanpa ujung","Lelucon rahasia"],en:["Loyal friend","Endless stories","Inside jokes"]}},
+  ultah:{id:"Struk Ulang Tahun",en:"Birthday Receipt",item:{id:["Kue & lilin","Doa terbaik","Satu tahun lagi"],en:["Cake & candles","Best wishes","One more year"]}},
+  kencan:{id:"Struk Kencan",en:"Date Receipt",item:{id:["Senyum curi-curi","Obrolan sampai malam","Janji ketemu lagi"],en:["Stolen smiles","Late-night talks","A promise to meet again"]}}
+};
+const STRUK_URUT=["klasik","sahabat","ultah","kencan"];
+
+/* ---------- Kartu Koi (TCG original Koi Universe) ---------- */
+const ELEMEN={
+  air:{id:"Air",en:"Water",warna:"#3d6fb6",kekuatan:{id:"Arus Tenang: memulihkan semangat teman satu kolam.",en:"Calm Current: restores the spirit of pond-mates."}},
+  api:{id:"Api",en:"Fire",warna:"#b3262e",kekuatan:{id:"Sisik Bara: menghangatkan suasana paling dingin.",en:"Ember Scales: warms the coldest room."}},
+  angin:{id:"Angin",en:"Wind",warna:"#4c9b78",kekuatan:{id:"Riak Angin: selalu datang tepat waktu.",en:"Wind Ripple: always arrives right on time."}},
+  tanah:{id:"Tanah",en:"Earth",warna:"#8a6d2c",kekuatan:{id:"Batu Kolam: teguh menjaga janji.",en:"Pond Stone: keeps every promise."}},
+  bulan:{id:"Bulan",en:"Moon",warna:"#5b5f8f",kekuatan:{id:"Cahaya Bulan: bersinar paling terang di malam hari.",en:"Moonlight: shines brightest at night."}},
+  matahari:{id:"Matahari",en:"Sun",warna:"#C9A24B",kekuatan:{id:"Fajar Emas: membawa keberuntungan pagi.",en:"Golden Dawn: brings morning luck."}}
+};
+const ELEMEN_URUT=["air","api","angin","tanah","bulan","matahari"];
+const RARITY_WARNA={"Common":"#8f9993","Uncommon":"#4c9b78","Rare":"#3d6fb6","Super Rare":"#7b4fb3","Ultra Rare":"#C9A24B",
+  "Epic":"#b3262e","Legendary":"#e0b84f","Secret Rare":"#d8d2c4"};
+
 /* ---------- Tema ---------- */
 const TEMA_DASAR={paper:"#F6EFDF",ink:"#0E4D32",accent:"#C9A24B",pattern:"fret",font:"serif",
   title:"Tjap Dua Koi",subtitle:"",showLogo:true,filter:"asli"};
@@ -87,6 +113,8 @@ const TEKS={
     setujuCek:"Saya setuju difoto dan hasilnya disimpan sesuai aturan di atas",lanjut:"Lanjut",kembali:"Kembali",
     pilihGaya:"Pilih gaya foto",pilihTema:"Pilih tema",
     single:"Satu Foto",strip2:"Strip 2 Foto",strip3:"Strip 3 Foto",strip4:"Strip 4 Foto",grid4:"Kolase 2×2",
+    receipt:"Struk Kenangan",card:"Kartu Koi",jenisStruk:"Jenis struk",namaKartu:"Nama karakter",elemen:"Elemen",
+    bukanBayar:"BUKAN BUKTI PEMBAYARAN",kartuAsli:"Kartu asli Koi Universe",
     fotoKe:"Foto {i} dari {n}",siap:"Siap?",senyum:"Senyum!",ambil:"Ambil foto",
     tinjau:"Cek hasilnya",ulang:"Ulang",filter:"Filter",terang:"Terang",kontras:"Kontras",saturasi:"Warna",
     pesan:"Tulisan (opsional)",tanggal:"Tampilkan tanggal",simpan:"Jadikan kenangan",
@@ -102,6 +130,8 @@ const TEKS={
     setujuCek:"I agree to be photographed and to have the result stored as described above",lanjut:"Continue",kembali:"Back",
     pilihGaya:"Choose your format",pilihTema:"Choose a theme",
     single:"Single Photo",strip2:"2-Photo Strip",strip3:"3-Photo Strip",strip4:"4-Photo Strip",grid4:"2×2 Collage",
+    receipt:"Memory Receipt",card:"Koi Card",jenisStruk:"Receipt type",namaKartu:"Character name",elemen:"Element",
+    bukanBayar:"NOT A PROOF OF PAYMENT",kartuAsli:"Genuine Koi Universe card",
     fotoKe:"Photo {i} of {n}",siap:"Ready?",senyum:"Smile!",ambil:"Take photo",
     tinjau:"Review",ulang:"Retake",filter:"Filter",terang:"Brightness",kontras:"Contrast",saturasi:"Colour",
     pesan:"Caption (optional)",tanggal:"Show date",simpan:"Make it a memory",
@@ -147,6 +177,7 @@ const tokenSah=s=>/^[0-9a-f]{32}$/.test(String(s||""));
 const urlMemori=(dasar,token)=>String(dasar).replace(/#.*$/,"")+"#"+token;
 
 const BoothInti={LAYOUT,LAYOUT_URUT,tataLetak,potongCover,FILTER,FILTER_URUT,filterPiksel,TEMA_DASAR,temaCfg,FONT,
+  STRUK,STRUK_URUT,ELEMEN,ELEMEN_URUT,RARITY_WARNA,
   TEKS,t,tglWita,pilihMime,mimeDasar,ekstensi,jalur,tandaTangan,urlBerkas,tokenSah,urlMemori};
 if(typeof module!=="undefined"&&module.exports)module.exports=BoothInti;else g.BoothInti=BoothInti;
 })(typeof window!=="undefined"?window:globalThis);
