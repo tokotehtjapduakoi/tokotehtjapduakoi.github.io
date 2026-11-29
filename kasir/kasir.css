@@ -149,3 +149,5 @@ label.cek input{width:auto}
 .pecahan{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0}
 .pecahan label{font-size:12px}
 .pecahan input{padding:6px;text-align:center}
+html.besar body{zoom:1.15}
+.ceklis{display:grid;gap:4px;margin:6px 0 10px}

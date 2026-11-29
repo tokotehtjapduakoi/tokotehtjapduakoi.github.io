@@ -174,7 +174,7 @@ function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
   <div class="aksi"><button type="button" class="btn" id="baru">Nota baru</button></div></section>`}
 
 function vJual(){
-  const kepala=`<div class="head"><h1>Kasir</h1><button type="button" class="btn sm ghost" id="out">Keluar</button></div><p class="small muted">${esc(S.me.name||S.user.email)}</p>${vBannerUji()}`;
+  const kepala=`<div class="head"><h1>Kasir</h1><span><button type="button" class="btn sm ghost" id="huruf" aria-label="Ukuran huruf" aria-pressed="${document.documentElement.classList.contains("besar")}">A+</button> <button type="button" class="btn sm ghost" id="out">Keluar</button></span></div><p class="small muted">${esc(S.me.name||S.user.email)}</p>${vBannerUji()}`;
   const P=window.KasirPemilik,h=P&&P.view(S.tab);if(h!=null)return kepala+h; // layar pemilik (pemilik.js)
   if(!S.me.shift)return kepala+vTanpaShift();
   if(S.tab==="nota")return kepala+vNota();
@@ -269,6 +269,16 @@ function bindBayar(){
 const B0=()=>({modal:"",hitung:"",sibuk:false,pesan:"",hasil:null});
 let B=B0();
 const angka=s=>parseInt(digit(s)||"0",10);
+// Checklist buka/tutup toko (pengingat, tidak menghalangi). Centang disimpan di HP ini per hari.
+const CEKLIS={buka:["Gas & kompor aman","Es batu cukup","Konsentrat teh siap","Meja & caravan bersih","Uang kecil di laci"],
+  tutup:["Kompor & gas dimatikan","Alat dicuci","Bahan disimpan di kulkas","Sampah dibuang","Caravan dikunci"]};
+const kunciCeklis=j=>"kasir.ceklis."+j+"."+new Date(Date.now()+8*36e5).toISOString().slice(0,10);
+const ceklis=j=>{try{return JSON.parse(localStorage.getItem(kunciCeklis(j))||"[]")}catch(e){return []}};
+const vCeklis=j=>{const c=ceklis(j);return `<div class="ceklis" id="ceklis-${j}"><div class="small muted">Checklist ${j==="buka"?"buka":"tutup"} toko (${c.length}/${CEKLIS[j].length})</div>
+  ${CEKLIS[j].map((t,i)=>`<label class="cek"><input type="checkbox" data-ceklis="${j}" data-i="${i}"${c.includes(i)?" checked":""}> ${esc(t)}</label>`).join("")}</div>`};
+function bindCeklis(){document.querySelectorAll("[data-ceklis]").forEach(e=>e.onchange=()=>{const j=e.dataset.ceklis,i=Number(e.dataset.i);
+  let c=ceklis(j).filter(x=>x!==i);if(e.checked)c.push(i);try{localStorage.setItem(kunciCeklis(j),JSON.stringify(c))}catch(x){}
+  const h=document.querySelector(`#ceklis-${j} .small`);if(h)h.textContent=`Checklist ${j==="buka"?"buka":"tutup"} toko (${c.length}/${CEKLIS[j].length})`})}
 // Hitung laci per pecahan (bantuan): jumlah lembar/keping x nilai, totalnya mengisi kolom "Uang di laci".
 const PECAHAN=[100000,50000,20000,10000,5000,2000,1000,500,200,100];
 let PC={buka:false,n:{}};
@@ -293,11 +303,11 @@ function vTanpaShift(){const w=S.me.handover_waiting;
     <label for="hitung">Uang di laci (Rp)<input id="hitung" inputmode="numeric" autocomplete="off" value="${esc(B.hitung)}"></label>${vPecahan()}${pesan}
     <button type="button" class="btn" id="terima"${B.sibuk||B.hitung===""?" disabled":""}>Terima laci</button>
     <button type="button" class="btn ghost" id="cek-shift">Cek lagi</button></section>`;
-  return `<section class="card"><h2>Buka toko</h2><p class="muted">Ketik modal awal: uang yang ada di laci sekarang.</p>
+  return `<section class="card"><h2>Buka toko</h2>${vCeklis("buka")}<p class="muted">Ketik modal awal: uang yang ada di laci sekarang.</p>
     <label for="modal">Modal awal di laci (Rp)<input id="modal" inputmode="numeric" autocomplete="off" value="${esc(B.modal)}"></label>${pesan}
     <button type="button" class="btn" id="buka"${B.sibuk||B.modal===""?" disabled":""}>Buka toko</button>
     <button type="button" class="btn ghost" id="cek-shift">Cek lagi</button></section>`}
-function bindTanpaShift(){bindPecahan();
+function bindTanpaShift(){bindPecahan();bindCeklis();
   const cs=$("cek-shift");if(cs)cs.onclick=async()=>{cs.disabled=true;try{await muatMe()}catch(e){toast(errMsg(e))}render()};
   const ml=$("mulai-jual");if(ml)ml.onclick=async()=>{B=B0();try{await muatMe()}catch(e){toast(errMsg(e))}render()};
   const bl=$("buka-lagi");if(bl)bl.onclick=()=>{S.tutup=null;render()};
@@ -327,7 +337,7 @@ function vKas(){const sh=S.me.shift,n=nPending(),kunci=n>0;
   if(K.mode==="keluar")return kepala+vKeluar();
   if(!K.mode||kunci)return kepala;
   if(K.mode==="tutup"&&perluHitung())return kepala+vHitungStok();
-  return kepala+`<section class="card"><h2>${K.mode==="serah"?"Serah terima laci":"Tutup toko"}</h2>
+  return kepala+`<section class="card"><h2>${K.mode==="serah"?"Serah terima laci":"Tutup toko"}</h2>${K.mode==="tutup"?vCeklis("tutup"):""}
     <p class="muted">Hitung semua uang di laci, ketik jumlahnya, lalu foto laci.</p>
     <label for="hitung">Uang di laci (Rp)<input id="hitung" inputmode="numeric" autocomplete="off" value="${esc(K.hitung)}"></label>${vPecahan()}
     <div class="fotobox"><button type="button" class="btn ghost" id="foto-laci"${K.sibuk?" disabled":""}>${K.foto?"Ganti foto laci":"Ambil foto laci"}</button>
@@ -367,7 +377,7 @@ async function catatKeluar(){K.sibuk=true;K.pesan="";render();
     await muatMe().catch(()=>{})}
   catch(e){K.pesan=errMsg(e);K.yakin=false}
   K.sibuk=false;render()}
-function bindKas(){bindPecahan();
+function bindKas(){bindPecahan();bindCeklis();
   const m=(id,mode)=>{const b=$(id);if(b)b.onclick=()=>{if((K.mode==="keluar")!==(mode==="keluar")&&K.mode!==null){if(K.fotoUrl)URL.revokeObjectURL(K.fotoUrl);K=K0()}K.mode=mode;K.pesan="";render();if(mode==="tutup"&&perluHitung())muatDaftarStok()}};m("m-serah","serah");m("m-tutup","tutup");m("m-keluar","keluar");
   if(K.mode==="tutup"&&perluHitung()){bindHitungStok();return}
   if(K.mode!=="keluar"){const h=$("hitung");if(h)h.oninput=()=>{K.hitung=digit(h.value);h.value=K.hitung;$("kirim-tutup").disabled=!bisaTutup()}}
@@ -554,7 +564,8 @@ function bindPutus(){$("ulang").onclick=()=>mulai("")}
 function render(){const app=$("app");
   if(!S.sb){app.innerHTML=`<section class="card"><h2>Belum disambungkan</h2><p class="muted">Isi <code>kasir/config.js</code> dengan Project URL dan kunci publishable Supabase.</p></section>`;return}
   const V={masuk:[vMasuk,bindMasuk],tunggu:[vTunggu,bindTunggu],jual:[vJual,bindJual],putus:[vPutus,bindPutus]}[S.screen];
-  app.innerHTML=V[0]();V[1]();const o=$("out");if(o)o.onclick=()=>keluar(false);renderBilah();renderTab()}
+  app.innerHTML=V[0]();V[1]();const o=$("out");if(o)o.onclick=()=>keluar(false);
+  const hb=$("huruf");if(hb)hb.onclick=()=>{const on=document.documentElement.classList.toggle("besar");try{localStorage.setItem("kasir.huruf",on?"besar":"")}catch(e){}render()};renderBilah();renderTab()}
 
 /* ---------- Alur ---------- */
 async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});
@@ -592,6 +603,7 @@ async function cekSesi(){if(!S.sb||!S.user||document.hidden||!daring())return;
   try{const {data,error}=await S.sb.auth.getSession();if(!data.session&&!(error&&putus(error)))await sesiHabis()}catch(e){}}
 addEventListener("focus",cekSesi);
 
+try{if(localStorage.getItem("kasir.huruf")==="besar")document.documentElement.classList.add("besar")}catch(e){}
 /* ---------- Tutup paksa oleh pemilik ---------- */
 // Shift kasir ditutup paksa pemilik: HP ini keluar. Nota offline yang menunggu dikirim dulu (keluar ditunda
 // sampai antrean kosong; nota sebelum jam tutup tetap diterima server). true = sudah keluar.
