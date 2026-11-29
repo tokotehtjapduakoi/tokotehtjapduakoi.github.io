@@ -118,7 +118,7 @@ function vHarian(){const L=P.lap,d=L.data;
   ${vStokLaporan(d.stock,"lap-stok")}
   ${vUntung()}
   <section class="card"><h3>Kode klaim kartu</h3>${baris("Diterbitkan",esc(d.codes.issued))}${baris("Sudah diklaim",esc(d.codes.claimed))}${baris("Kedaluwarsa belum diklaim",esc(d.codes.expired_unclaimed))}
-    ${d.storage_mb!=null?`<p class="small muted">Foto bukti memakai ${esc(d.storage_mb)} MB.</p>`:""}</section>`}
+    ${d.storage_mb!=null?`<p class="small muted">Foto bukti memakai ${esc(d.storage_mb)} MB${d.db_mb!=null?` · database ${esc(d.db_mb)} MB (batas gratis 500 MB)`:""}.</p>`:""}</section>`}
 // Ambil/tambah kas pemilik di baris shift (selama shift = masuk hitungan seharusnya; setelah tutup toko = modal besok).
 function kasShift(s){const a=[];
   if(s.ambil)a.push(`ambil kas ${rp(s.ambil)}`);if(s.tambah)a.push(`tambah kas ${rp(s.tambah)}`);
@@ -295,12 +295,18 @@ function teksRingkasan(d){const L=[`Ringkasan Tjap Dua Koi ${d.day}`,`Omzet ${rp
   for(const s of d.shifts||[])if(s.selisih)L.push(`Selisih kas ${s.cashier||"kasir"}: ${s.selisih>0?"+":"−"}${rp(Math.abs(s.selisih))}`);
   if((d.voids||[]).length)L.push(`Nota batal: ${d.voids.length}`);
   const low=d.low_stock||[];if(low.length)L.push("Stok menipis: "+low.map(x=>`${x.name} (${Math.round(Number(x.level))} ${x.unit})`).join(", "));
+  if((d.shopping||[]).length)L.push("Belanja: "+d.shopping.map(x=>`${x.name} ${x.buy} ${x.buy_unit||"kemasan"}`).join(", "));
+  if(d.forecast)L.push(`Perkiraan omzet besok ${rp(d.forecast)}`);
   return L.join("\n")}
-const vKirimRingkasan=d=>`<section class="card" id="lap-wa"><a class="btn ghost" id="wa-ringkas" href="https://wa.me/?text=${encodeURIComponent(teksRingkasan(d))}" target="_blank" rel="noopener">Kirim ringkasan ke WhatsApp</a>
+// Daftar belanja: bahan yang hampir habis + saran jumlah beli (7 hari pemakaian).
+const vBelanja=d=>!(d.shopping||[]).length?"":`<section class="card" id="lap-belanja"><h3>Daftar belanja</h3>${d.shopping.map(x=>baris(`${esc(x.name)}<div class="small muted">sisa ${esc(x.level)} ${esc(x.unit)}${x.days_left!=null?` · habis ±${esc(x.days_left)} hari`:""}</div>`,
+  `beli ${esc(x.buy)} ${esc(x.buy_unit||"kemasan")}`)).join("")}</section>`;
+const vKirimRingkasan=d=>vBelanja(d)+`<section class="card" id="lap-wa"><a class="btn ghost" id="wa-ringkas" href="https://wa.me/?text=${encodeURIComponent(teksRingkasan(d))}" target="_blank" rel="noopener">Kirim ringkasan ke WhatsApp</a>
   ${(d.low_stock||[]).length?`<p class="small warn">Stok menipis: ${esc(d.low_stock.map(x=>x.name).join(", "))}</p>`:""}</section>`;
 // Target omzet & catatan hari (cuaca/acara).
 function vTargetHari(d){const p=d.target?Math.round(d.omzet*100/d.target):null;
   return `<section class="card" id="lap-catatan">${p!=null?`${baris("Target harian",`${rp(d.omzet)} / ${rp(d.target)} · ${p}%`)}`:""}
+  ${d.forecast?baris("Perkiraan omzet besok",rp(d.forecast)):""}
   <label for="cat-hari">Catatan hari ini (cuaca, acara)<input id="cat-hari" maxlength="300" autocomplete="off" value="${esc(d.day_note||"")}" placeholder="mis. hujan sore, ada konser"></label>
   <button type="button" class="btn sm ghost" id="cat-simpan">Simpan catatan</button></section>`}
 // 7 hari terakhir vs 7 hari sebelumnya.

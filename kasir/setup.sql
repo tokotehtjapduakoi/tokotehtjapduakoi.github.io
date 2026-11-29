@@ -1773,6 +1773,25 @@ begin
     'pending_voids', (select count(*) from pos_void_requests where decided_at is null),
     'last_backup_at', (select max(at) from pos_audit where tbl = 'backup'),
     'target', (select daily_target from pos_settings where id = 1),
+    -- prediksi omzet besok = rata-rata hari yang sama (Senin, Selasa, ...) 4 minggu terakhir yang ada penjualan
+    'forecast', (select round(avg(x.omzet))::bigint from (
+        select (client_at at time zone 'Asia/Makassar')::date as dd, sum(total) as omzet from pos_notas
+         where status = 'lunas' and client_at >= v_to - interval '29 days' and client_at < v_to
+           and extract(isodow from (client_at at time zone 'Asia/Makassar')) = extract(isodow from d + 1)
+         group by 1) x),
+    'db_mb', round(pg_database_size(current_database())::numeric / 1048576, 1),
+    -- daftar belanja: bahan aktif yang habis < 4 hari lagi (pemakaian rata-rata 14 hari) atau di bawah batas menipis;
+    -- saran beli = kemasan untuk 7 hari pemakaian dikurangi sisa
+    'shopping', coalesce((select jsonb_agg(jsonb_build_object('name', b.name, 'unit', b.unit, 'level', round(b.lvl, 1),
+        'per_day', round(b.per_day, 1), 'days_left', case when b.per_day > 0 then round(b.lvl / b.per_day, 1) end,
+        'buy_unit', b.buy_unit, 'buy', greatest(1, ceil(greatest(b.per_day * 7 - b.lvl, b.min_qty - b.lvl, 0) / greatest(b.buy_qty, 1)))::int)
+        order by case when b.per_day > 0 then b.lvl / b.per_day end nulls last, b.name)
+      from (select i.name, i.unit, i.buy_unit, i.buy_qty, i.min_qty, pos__stock_level(i.id) as lvl,
+                   coalesce((select -sum(m.qty) / 14 from pos_stock_moves m where m.ingredient_id = i.id and m.kind = 'jual'
+                              and m.at >= now() - interval '14 days'), 0) as per_day
+              from pos_ingredients i where i.active
+               and exists (select 1 from pos_stock_moves m where m.ingredient_id = i.id)) b
+     where (b.per_day > 0 and b.lvl / b.per_day < 4) or (b.min_qty > 0 and b.lvl <= b.min_qty)), '[]'::jsonb),
     'day_note', (select note from pos_day_notes where day = d),
     -- uang seharusnya di laci melewati batas: ingatkan setor
     'drawer_over', (select case when s.drawer_limit is not null and (t->>'open')::boolean and (t->>'expected')::int > s.drawer_limit

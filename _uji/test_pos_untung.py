@@ -49,3 +49,18 @@ def test_stok_menipis_di_laporan(db, stok):
     db.sql(f"insert into pos_stock_moves(ingredient_id, kind, qty) values ({skm}, 'masuk', 200)")
     lap = json.loads(db.sql("select pos_report()", sebagai=stok.pemilik)[0][0])
     assert [x["name"] for x in lap["low_stock"]] == ["SKM Tiga Sapi"]
+
+
+def test_prediksi_dan_belanja(db, stok):
+    stok.template(stok.vid, "14")
+    skm = stok.bahan("SKM Tiga Sapi")
+    db.sql(f"insert into pos_stock_moves(ingredient_id, kind, qty, at) values ({skm}, 'masuk', 100, now() - interval '1 day')")
+    stok.jual(stok.vid, 2)  # 60 g SKM keluar -> 40 g sisa, pemakaian 60/14 g per hari
+    lap = json.loads(db.sql("select pos_report()", sebagai=stok.pemilik)[0][0])
+    b = {x["name"]: x for x in lap["shopping"]}
+    assert "SKM Tiga Sapi" in b and b["SKM Tiga Sapi"]["buy"] >= 1 and b["SKM Tiga Sapi"]["buy_unit"] == "kaleng"
+    assert lap["db_mb"] > 0
+    # minggu lalu hari yang sama dengan besok ada penjualan -> ada perkiraan
+    db.sql("begin; set local session_replication_role = replica; "
+           "update pos_notas set client_at = now() - interval '6 days'; commit")
+    assert json.loads(db.sql("select pos_report()", sebagai=stok.pemilik)[0][0])["forecast"] == 30000
