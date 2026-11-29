@@ -82,6 +82,7 @@ function peringatan(d){const w=[];
     if(s.selisih!=null&&s.selisih!==0)w.push(`Selisih kas shift ${nm}: ${esc(tanda(s.selisih))} (hitungan ${rp(s.forced?s.received_count:s.counted)}${s.forced?" oleh kasir penerima":""}, seharusnya ${rp(s.expected)}).`);
     if(s.selisih_terima!=null&&s.selisih_terima!==0)w.push(`Selisih saat terima laci (kasir penerima setelah ${nm}): ${esc(tanda(s.selisih_terima))}.`);
     if(s.start_mismatch)w.push(`Modal awal shift ${nm} tidak sama dengan hitungan penutupan shift sebelumnya.`)}
+  if(d.drawer_over)w.push(`Uang seharusnya di laci ${rp(d.drawer_over)}, melewati batas. Ambil/setor sebagian (Atur → Laci kas).`);
   for(const k of d.selisih_berulang||[])w.push(`Kasir ${esc(k.cashier||"-")}: kas kurang di ${esc(k.shifts)} shift dalam 30 hari (total ${esc(tanda(k.total))}).`);
   for(const x of d.suspicious||[])w.push(`Nota ${esc(x.no)}: ${esc(x.reason)}.`);
   if(d.stock&&d.stock.selisih_minus<0)w.push(`Kekurangan hitung stok ${esc(tanda(d.stock.selisih_minus))}. Rinciannya di tab Stok → Selisih.`);
@@ -110,6 +111,7 @@ function vHarian(){const L=P.lap,d=L.data;
       s.forced?`DITUTUP PAKSA · ${s.received_count==null?"laci belum dihitung":`hitung ${rp(s.received_count)}`} / seharusnya ${rp(s.expected)}`:
       s.counted==null?"belum ditutup":`hitung ${rp(s.counted)} / seharusnya ${rp(s.expected)}`))}</section>
   ${vKasLaporan(d.cash)}
+  ${vTargetHari(d)}
   ${vMinggu(d.week)}
   ${vKirimRingkasan(d)}
   ${vJamRamai(d.by_hour,"lap-jam")}
@@ -205,6 +207,10 @@ function vRentang(){const L=P.lap,R=L.rg,d=R.data;
   if(!d)return kepala+(R.memuat?`<p class="muted tengah">Memuat...</p>`:"");
   const unduh=`<section class="card"><button type="button" class="btn ghost" id="rg-unduh"${R.unduh?" disabled":""}>${R.unduh?"Menyiapkan...":"Unduh daftar nota (Excel)"}</button></section>`;
   const cs=d.cash||{},cat=[];
+  if(d.hpp_total!=null){cat.push(baris("HPP bahan (perkiraan)","−"+rp(d.hpp_total)));cat.push(baris("Pengeluaran kasir","−"+rp(d.pengeluaran)));
+    cat.push(baris("<b>Laba kasar (perkiraan)</b>",`<b>${rp(d.omzet-d.hpp_total-d.pengeluaran)}</b>`));
+    cat.push(baris("PPh final UMKM 0,5% (perkiraan)",rp(d.pajak_umkm)));}
+  for(const n of d.notes||[])cat.push(baris(`Catatan ${esc(n.day)}`,esc(n.note)));
   cat.push(baris("Nota batal",`${esc(d.voids.count)} nota · ${rp(d.voids.total)}`));
   cat.push(baris("Diskon",`${esc(d.discounts.count)} nota · ${rp(d.discounts.total)}`));
   cat.push(baris("Selisih kas",cs.shifts_with_selisih?`${esc(tanda(cs.total_selisih))} · ${esc(cs.shifts_with_selisih)} dari ${esc(cs.shifts)} shift`:`tidak ada · ${esc(cs.shifts||0)} shift`));
@@ -292,6 +298,11 @@ function teksRingkasan(d){const L=[`Ringkasan Tjap Dua Koi ${d.day}`,`Omzet ${rp
   return L.join("\n")}
 const vKirimRingkasan=d=>`<section class="card" id="lap-wa"><a class="btn ghost" id="wa-ringkas" href="https://wa.me/?text=${encodeURIComponent(teksRingkasan(d))}" target="_blank" rel="noopener">Kirim ringkasan ke WhatsApp</a>
   ${(d.low_stock||[]).length?`<p class="small warn">Stok menipis: ${esc(d.low_stock.map(x=>x.name).join(", "))}</p>`:""}</section>`;
+// Target omzet & catatan hari (cuaca/acara).
+function vTargetHari(d){const p=d.target?Math.round(d.omzet*100/d.target):null;
+  return `<section class="card" id="lap-catatan">${p!=null?`${baris("Target harian",`${rp(d.omzet)} / ${rp(d.target)} · ${p}%`)}`:""}
+  <label for="cat-hari">Catatan hari ini (cuaca, acara)<input id="cat-hari" maxlength="300" autocomplete="off" value="${esc(d.day_note||"")}" placeholder="mis. hujan sore, ada konser"></label>
+  <button type="button" class="btn sm ghost" id="cat-simpan">Simpan catatan</button></section>`}
 // 7 hari terakhir vs 7 hari sebelumnya.
 const persenNaik=(a,b)=>b?Math.round((a-b)*100/b):null;
 function vMinggu(w){if(!w)return "";const p=persenNaik(w.omzet,w.omzet_prev);
@@ -308,7 +319,9 @@ function vUntung(){const d=UM.data;
 async function muatUntung(){UM.sibuk=true;UM.galat="";A.render();
   try{UM.data=await A.rpc("pos_menu_margin",{p_days:30})}catch(e){UM.galat=A.errMsg(e)}
   UM.sibuk=false;A.render()}
-function bindLaporan(){const um=$("um-muat");if(um)um.onclick=muatUntung;const u=$("rg-unduh");if(u)u.onclick=unduhNota;document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{if(P.lap.mode===b.dataset.mode)return;
+function bindLaporan(){const cs=$("cat-simpan");if(cs)cs.onclick=async()=>{cs.disabled=true;
+    try{await A.rpc("pos_day_note_save",{p_day:P.lap.data.day,p_note:$("cat-hari").value});A.toast("Catatan disimpan.");P.lap.data.day_note=$("cat-hari").value}
+    catch(e){A.toast(A.errMsg(e))}cs.disabled=false};const um=$("um-muat");if(um)um.onclick=muatUntung;const u=$("rg-unduh");if(u)u.onclick=unduhNota;document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{if(P.lap.mode===b.dataset.mode)return;
     P.lap.mode=b.dataset.mode;ingat();A.render();muatMode()});
   if(P.lap.mode==="rentang")bindRentang();else bindHarian()}
 
@@ -447,9 +460,14 @@ function vPerangkatAtur(){const G=P.atur;
         :`<button type="button" class="btn sm ghost" data-uji="${esc(d.id)}" data-menit="120" aria-label="Nyalakan mode uji ${nama}">Mode uji</button>`}
       <button type="button" class="btn sm ghost" data-cabut="${esc(d.id)}" aria-label="Cabut perangkat ${nama}">${yakin?"Yakin? Ketuk lagi":"Cabut"}</button>`
       :`<button type="button" class="btn sm" data-dev-atur="${esc(d.id)}" aria-label="Setujui perangkat ${esc(d.label||devKode(d.id))}">Setujui</button>`}</div>`)}).join(""):`<p class="muted">Belum ada perangkat.</p>`}</section>`}
+// Riwayat masuk 14 hari (sekali per akun per HP per hari).
+const LG={data:null,galat:""};
+async function muatLogin(){try{LG.data=await A.rpc("pos_login_log",{})}catch(e){LG.galat=A.errMsg(e)}A.render()}
+const vLogin=()=>`<section class="card" id="log-masuk"><h3>Riwayat masuk (14 hari)</h3>${LG.galat?`<p class="err">${esc(LG.galat)}</p>`:""}
+  ${!LG.data?`<button type="button" class="btn sm ghost" id="lg-muat">Lihat</button>`:LG.data.length?LG.data.map(x=>baris(`${esc(x.name||"-")}<div class="small muted">${esc(x.device)}</div>`,esc(A.waktuHP(x.at)))).join(""):`<p class="muted">Belum ada.</p>`}</section>`;
 function vStafAtur(){const u=(CFG.kolamUrl||"")+"admin/";
   return `<section class="card"><h3>Staf</h3><p class="muted">Menambah atau mengubah kasir dilakukan di Admin Kolam Koi.</p>
-  ${CFG.kolamUrl?`<a class="btn" id="staf-link" href="${esc(u)}" target="_blank" rel="noopener">Buka Admin Kolam Koi</a>`:`<p class="small muted">Alamat Kolam Koi belum diatur.</p>`}</section>`}
+  ${CFG.kolamUrl?`<a class="btn" id="staf-link" href="${esc(u)}" target="_blank" rel="noopener">Buka Admin Kolam Koi</a>`:`<p class="small muted">Alamat Kolam Koi belum diatur.</p>`}</section>`+vLogin()}
 function vAtur(){const G=P.atur,c=G.cat;
   const tabs=`<div class="metode" role="group" aria-label="Bagian pengaturan">${SEKSI.map(s=>`<button type="button" data-seksi="${s[0]}" aria-pressed="${G.sec===s[0]}">${s[1]}</button>`).join("")}</div>`;
   const laci=S.me.shift?`<div class="aksi2"><button type="button" class="btn ghost" id="ke-kas">Kas shift saya</button><button type="button" class="btn ghost" id="ke-nota">Nota shift ini</button></div>`:"";
@@ -464,6 +482,7 @@ function bindAtur(){const G=P.atur;
   const id=$;const tekan=(i,fn)=>{const b=id(i);if(b)b.onclick=fn};
   tekan("atur-muat",()=>{if(G.sec==="laci")muatKas();else muatAtur()});
   if(G.sec==="laci")bindLaci();
+  const lg=$("lg-muat");if(lg)lg.onclick=muatLogin;
   if(G.sec==="backup"){const b=$("bk-unduh");if(b)b.onclick=unduhBackup;const c=$("fl-cek");if(c)c.onclick=cekFotoLama;
     const h=$("fl-hapus");if(h)h.onclick=()=>{if(!BK.yakin){BK.yakin=true;A.render();return}hapusFotoLama()}}
   tekan("ke-kas",()=>A.pindahTab("kas"));tekan("ke-nota",()=>A.pindahTab("nota"));
@@ -540,10 +559,13 @@ function vLaci(){const k=P.kas,st=k.st,t=st&&st.target;
     <button type="button" class="btn${k.pkYakin?" lunas":""}" id="pk-kirim"${k.pkSibuk||k.pkAlasan.trim().length<3?" disabled":""}>${k.pkYakin?"Yakin tutup paksa? Ketuk lagi":"Tutup paksa sekarang"}</button>
     <button type="button" class="btn ghost" id="pk-batal">Tidak jadi</button>`}</section>`;
   // Tutup otomatis: shift yang lupa ditutup ditutup sendiri jam sekian (seperti tutup paksa).
-  const oto=!st?"":`<section class="card" id="tutup-oto"><h3>Tutup shift otomatis</h3>
-    <p class="small muted">Shift yang masih terbuka pada jam ini (WITA) ditutup sendiri, seperti tutup paksa. Kosongkan untuk mematikan.</p>
-    <div class="baris-atur"><input id="oto-jam" inputmode="numeric" maxlength="2" autocomplete="off" value="${st.auto_close_hour==null?"":esc(st.auto_close_hour)}" aria-label="Jam tutup otomatis" placeholder="mati">
-    <button type="button" class="btn sm" id="oto-simpan">Simpan</button></div></section>`;
+  const nilaiAtur=v=>v==null?"":esc(v);
+  const oto=!st?"":`<section class="card" id="tutup-oto"><h3>Pengaturan toko</h3>
+    <p class="small muted">Kosongkan untuk mematikan.</p>
+    <label for="oto-jam">Tutup shift otomatis jam (WITA, 0-23)<input id="oto-jam" inputmode="numeric" maxlength="2" autocomplete="off" value="${nilaiAtur(st.auto_close_hour)}" placeholder="mati"></label>
+    <label for="oto-target">Target omzet harian (Rp)<input id="oto-target" inputmode="numeric" autocomplete="off" value="${nilaiAtur(st.daily_target)}" placeholder="mati"></label>
+    <label for="oto-batas">Batas uang di laci sebelum diingatkan setor (Rp)<input id="oto-batas" inputmode="numeric" autocomplete="off" value="${nilaiAtur(st.drawer_limit)}" placeholder="mati"></label>
+    <button type="button" class="btn sm" id="oto-simpan">Simpan pengaturan</button></section>`;
   const gerak=st?`<section class="card" id="kas-hari-ini"><h3>Hari ini</h3>${daftarBaris(st.moves,barisGerak)}</section>`:"";
   return kepala+form+paksa+oto+gerak}
 function resetForm(){const k=P.kas;if(k.fotoUrl)URL.revokeObjectURL(k.fotoUrl);Object.assign(k,{mode:null,jumlah:"",alasan:"",foto:null,fotoUrl:null,fotoPath:null,yakin:false,pesan:""})}
@@ -561,9 +583,10 @@ function bindLaci(){const k=P.kas;
     catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))A.toast(A.errMsg(e))}};
   const bt=$("kas-batal");if(bt)bt.onclick=()=>{resetForm();A.render()};
   const kr=$("kas-kirim");if(kr)kr.onclick=()=>{if(!bisaKas())return;if(!k.yakin){k.yakin=true;A.render();return}catatKas()};
-  const os=$("oto-simpan");if(os)os.onclick=async()=>{const v=digit($("oto-jam").value);
+  const os=$("oto-simpan");if(os)os.onclick=async()=>{const v=digit($("oto-jam").value),tg=digit($("oto-target").value),bt=digit($("oto-batas").value);
     if(v!==""&&Number(v)>23){A.toast("Jam 0 sampai 23.");return}os.disabled=true;
-    try{await A.rpc("pos_settings_save",{p:{auto_close_hour:v===""?null:Number(v)}});A.toast(v===""?"Tutup otomatis dimatikan.":`Tutup otomatis jam ${v.padStart(2,"0")}.00.`);await muatKas()}
+    const n=x=>x===""||Number(x)===0?null:Number(x);
+    try{await A.rpc("pos_settings_save",{p:{auto_close_hour:v===""?null:Number(v),daily_target:n(tg),drawer_limit:n(bt)}});A.toast("Pengaturan disimpan.");await muatKas()}
     catch(e){A.toast(A.errMsg(e))}os.disabled=false};
   const pb=$("pk-buka");if(pb)pb.onclick=()=>{k.pk=true;k.pkPesan="";A.render();const x=$("pk-alasan");if(x)x.focus()};
   const pa=$("pk-alasan");if(pa)pa.oninput=()=>{k.pkAlasan=pa.value;k.pkYakin=false;const b=$("pk-kirim");

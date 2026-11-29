@@ -111,7 +111,8 @@ const tombolMenu=i=>`<button type="button" data-item="${esc(i.id)}">${esc(i.name
 function vMenu(){const q=J.cari.trim().toLowerCase(),semua=cat().items,items=q?semua.filter(i=>i.name.toLowerCase().includes(q)):semua,kats=[...new Set(items.map(i=>i.category||"Lainnya"))];
   const total=J.cart.reduce((a,l)=>a+l.qty*l.price,0);
   const laris=q||semua.length<=6?[]:(cat().popular||[]).map(id=>semua.find(i=>String(i.id)===String(id))).filter(Boolean);
-  return `<section class="card"><h2>Menu</h2>${semua.length>6?`<input id="cari-menu" type="search" autocomplete="off" placeholder="Cari menu..." aria-label="Cari menu" value="${esc(J.cari)}">`:""}
+  const tg=S.me&&S.me.target_pct;
+  return `<section class="card"><h2>Menu</h2>${tg!=null?`<div class="target" aria-label="Target hari ini ${tg} persen"><span class="small">Target hari ini ${esc(tg)}%</span><span class="batang-luar"><span class="batang" style="width:${Math.min(100,tg)}%"></span></span></div>`:""}${semua.length>6?`<input id="cari-menu" type="search" autocomplete="off" placeholder="Cari menu..." aria-label="Cari menu" value="${esc(J.cari)}">`:""}
   ${laris.length?`<h3>Terlaris</h3><div class="menu">${laris.map(tombolMenu).join("")}</div>`:""}
   ${items.length?kats.map(k=>`<h3>${esc(k)}</h3><div class="menu">${items.filter(i=>(i.category||"Lainnya")===k)
     .map(tombolMenu).join("")}</div>`).join(""):`<p class="muted">${q?"Menu tidak ditemukan.":"Belum ada menu. Pemilik menambah menu di halaman pengaturan."}</p>`}</section>

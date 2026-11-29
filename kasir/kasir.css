@@ -151,3 +151,6 @@ label.cek input{width:auto}
 .pecahan input{padding:6px;text-align:center}
 html.besar body{zoom:1.15}
 .ceklis{display:grid;gap:4px;margin:6px 0 10px}
+.target{display:grid;gap:4px;margin-bottom:8px}
+.batang-luar{display:block;height:8px;border-radius:4px;background:var(--line)}
+.batang-luar .batang{display:block;height:8px;border-radius:4px;background:var(--emas,#C9A24B)}

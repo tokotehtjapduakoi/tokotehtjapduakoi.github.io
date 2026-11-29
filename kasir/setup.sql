@@ -342,6 +342,16 @@ create table if not exists public.pos_settings(
   auto_close_hour int check (auto_close_hour between 0 and 23)
 );
 insert into public.pos_settings(id, auto_close_hour) values (1, 3) on conflict (id) do nothing;
+-- daily_target: target omzet harian (Rp), drawer_limit: batas uang di laci sebelum pemilik diingatkan setor. null = mati.
+alter table public.pos_settings add column if not exists daily_target int check (daily_target > 0);
+alter table public.pos_settings add column if not exists drawer_limit int check (drawer_limit > 0);
+-- Catatan hari (cuaca, acara di Lampion Garden) oleh pemilik, untuk membaca laporan.
+create table if not exists public.pos_day_notes(
+  day date primary key,
+  note text not null check (length(note) <= 300),
+  by_user uuid,
+  at timestamptz not null default now()
+);
 
 -- ---------- Kunci tabel: RLS aktif, tanpa policy, tanpa hak untuk klien ----------
 -- Berlaku untuk SEMUA tabel dan sequence pos_* (termasuk yang ditambah nanti). service_role diberi hak eksplisit.
@@ -786,12 +796,46 @@ begin
      and coalesce(p->>'auto_close_hour', '') !~ '^([0-9]|1[0-9]|2[0-3])$' then
     raise exception 'Jam tutup otomatis 0 sampai 23';
   end if;
+  if p ? 'daily_target' and jsonb_typeof(p->'daily_target') <> 'null' and coalesce(p->>'daily_target', '') !~ '^[1-9][0-9]{0,8}$' then
+    raise exception 'Target harian harus angka';
+  end if;
+  if p ? 'drawer_limit' and jsonb_typeof(p->'drawer_limit') <> 'null' and coalesce(p->>'drawer_limit', '') !~ '^[1-9][0-9]{0,8}$' then
+    raise exception 'Batas laci harus angka';
+  end if;
   select to_jsonb(s) into v_old from pos_settings s where id = 1;
-  update pos_settings set auto_close_hour = case when p ? 'auto_close_hour' then (p->>'auto_close_hour')::int else auto_close_hour end
+  update pos_settings set auto_close_hour = case when p ? 'auto_close_hour' then (p->>'auto_close_hour')::int else auto_close_hour end,
+         daily_target = case when p ? 'daily_target' then (p->>'daily_target')::int else daily_target end,
+         drawer_limit = case when p ? 'drawer_limit' then (p->>'drawer_limit')::int else drawer_limit end
    where id = 1;
   select to_jsonb(s) into v_new from pos_settings s where id = 1;
   perform pos__audit('pos_settings', '1', 'ubah', v_old, v_new);
   return v_new;
+end $$;
+
+-- Catatan hari (pemilik). Teks kosong = hapus catatan hari itu.
+create or replace function public.pos_day_note_save(p_day date, p_note text) returns void
+language plpgsql security definer set search_path = public as $$
+declare v text := trim(coalesce(p_note, ''));
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_day is null then raise exception 'Pilih tanggal'; end if;
+  if length(v) > 300 then raise exception 'Catatan maksimal 300 huruf'; end if;
+  if v = '' then delete from pos_day_notes where day = p_day;
+  else insert into pos_day_notes(day, note, by_user) values (p_day, v, auth.uid())
+       on conflict (day) do update set note = excluded.note, by_user = excluded.by_user, at = now();
+  end if;
+  perform pos__audit('pos_day_notes', p_day::text, 'catatan', null, jsonb_build_object('note', v));
+end $$;
+
+-- Riwayat masuk aplikasi (sekali per akun per HP per hari WITA), 14 hari terakhir. Pemilik.
+create or replace function public.pos_login_log() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('at', a.at, 'name', coalesce(st.name, ''),
+      'device', coalesce(d.label, a.row_id)) order by a.at desc)
+    from pos_audit a left join kk_staff st on st.user_id = a.by_user left join pos_devices d on d.id = a.row_id
+   where a.tbl = 'masuk' and a.at >= now() - interval '14 days'), '[]'::jsonb);
 end $$;
 
 create or replace function public.pos_me(p_device text) returns jsonb
@@ -800,6 +844,11 @@ declare v_shift pos_shifts; v_wait pos_shifts; v_forced pos_shifts;
 begin
   if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
   perform pos__auto_close();
+  -- log masuk: sekali per akun per HP per hari WITA
+  if p_device is not null and not exists (select 1 from pos_audit where tbl = 'masuk' and by_user = auth.uid() and row_id = p_device
+       and at >= (now() at time zone 'Asia/Makassar')::date::timestamp at time zone 'Asia/Makassar') then
+    perform pos__audit('masuk', left(p_device, 80), 'masuk', null, null);
+  end if;
   select * into v_shift from pos_shifts where cashier = auth.uid() and closed_at is null
    order by opened_at desc, id desc limit 1;
   select * into v_wait from pos_shifts where closed_at is not null and coalesce(handover, false)
@@ -814,6 +863,10 @@ begin
     'name', (select name from kk_staff where user_id = auth.uid()),
     'mfa', coalesce(auth.jwt()->>'aal', '') = 'aal2',
     'device', pos__device_status(p_device),
+    -- target omzet harian: persen tercapai saja (kasir tidak perlu angka rupiah)
+    'target_pct', (select case when s.daily_target is null then null else least(999, round(coalesce((select sum(total) from pos_notas
+                       where status = 'lunas' and client_at >= (now() at time zone 'Asia/Makassar')::date::timestamp at time zone 'Asia/Makassar'), 0)
+                       * 100.0 / s.daily_target))::int end from pos_settings s where s.id = 1),
     'test_until', (select test_until from pos_devices where id = p_device and test_until > now()),
     -- kasir hanya tahu ADA ambil/tambah kas hari ini (tanpa jumlah); hitungan laci tetap buta
     'my_expenses', case when v_shift.id is null then '[]'::jsonb else coalesce((select jsonb_agg(jsonb_build_object(
@@ -1103,6 +1156,8 @@ begin
   perform pos__auto_close();
   return jsonb_build_object('target', pos__cash_target(),
     'auto_close_hour', (select auto_close_hour from pos_settings where id = 1),
+    'daily_target', (select daily_target from pos_settings where id = 1),
+    'drawer_limit', (select drawer_limit from pos_settings where id = 1),
     'handover_waiting', exists (select 1 from pos_shifts where closed_at is not null and coalesce(handover, false)
                                    and received_at is null),
     'forced_waiting', exists (select 1 from pos_shifts where closed_at is not null and forced_at is not null
@@ -1704,6 +1759,11 @@ begin
        where n.status = 'batal' and n.client_at >= v_from and n.client_at < v_to), '[]'::jsonb),
     'pending_voids', (select count(*) from pos_void_requests where decided_at is null),
     'last_backup_at', (select max(at) from pos_audit where tbl = 'backup'),
+    'target', (select daily_target from pos_settings where id = 1),
+    'day_note', (select note from pos_day_notes where day = d),
+    -- uang seharusnya di laci melewati batas: ingatkan setor
+    'drawer_over', (select case when s.drawer_limit is not null and (t->>'open')::boolean and (t->>'expected')::int > s.drawer_limit
+                         then (t->>'expected')::int end from pos_settings s, pos__cash_target() t where s.id = 1),
     -- 7 hari sampai hari laporan vs 7 hari sebelumnya (nota lunas)
     'week', (select jsonb_build_object(
         'omzet', coalesce(sum(total) filter (where client_at >= v_to - interval '7 days'), 0),
@@ -1851,6 +1911,17 @@ begin
   v_sales := pos__sales(v_from, v_to);
   return v_sales || jsonb_build_object(
     'from', p_from, 'to', p_to, 'days_count', v_n, 'days_elapsed', v_elapsed, 'bucket', v_bucket,
+    -- PPh final UMKM 0,5% dari omzet (perkiraan; cek aturan & batas omzet bebas pajak terbaru)
+    'pajak_umkm', round((v_sales->>'omzet')::numeric * 0.005)::bigint,
+    -- laba kasar perkiraan = omzet − HPP bahan (resep × harga bahan sekarang) − pengeluaran kasir yang diakui
+    'hpp_total', coalesce((select round(sum(l.qty * h.hpp)) from pos_nota_lines l join pos_notas n on n.id = l.nota_id
+        join (select r.variant_id, sum(r.qty * g.cost_per_unit) as hpp from pos_recipes r join pos_ingredients g on g.id = r.ingredient_id
+               group by r.variant_id) h on h.variant_id = l.variant_id
+       where n.status = 'lunas' and n.client_at >= v_from and n.client_at < v_to), 0)::bigint,
+    'pengeluaran', coalesce((select sum(amount) from pos_cash_moves where by_cashier and status <> 'ditolak'
+       and at >= v_from and at < v_to), 0)::bigint,
+    'notes', coalesce((select jsonb_agg(jsonb_build_object('day', day, 'note', note) order by day) from pos_day_notes
+       where day between p_from and p_to), '[]'::jsonb),
     'avg_per_day', case when v_elapsed = 0 then 0 else round((v_sales->>'omzet')::numeric / v_elapsed)::bigint end,
     'days', coalesce((
       select jsonb_agg(jsonb_build_object('day', g.d, 'omzet', coalesce(x.omzet, 0), 'notas', coalesce(x.notas, 0)) order by g.d)
@@ -2307,7 +2378,7 @@ grant execute on function public.pos_device_request(text, text), public.pos_devi
   public.pos_me(text), public.pos_checkout(jsonb), public.pos_my_notas(),
   public.pos_shift_open(text, int), public.pos_shift_close(int, text, boolean), public.pos_shift_receive(text, int),
   public.pos_shift_force_close(bigint, text), public.pos_shift_forced_ack(bigint), public.pos_test_mode(text, int),
-  public.pos_settings_save(jsonb), public.pos_old_photos(),
+  public.pos_settings_save(jsonb), public.pos_old_photos(), public.pos_day_note_save(date, text), public.pos_login_log(),
   public.pos_void_request(uuid, text), public.pos_void_pending(), public.pos_void_decide(bigint, boolean),
   public.pos_report(date), public.pos_report_range(date, date), public.pos_export_notas(date, date), public.pos_held_list(), public.pos_hold_release(uuid),
   public.pos_cash_move(text, int, text, text), public.pos_cash_status(),
