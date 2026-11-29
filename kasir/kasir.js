@@ -181,6 +181,7 @@ function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
   return `<section class="card selesai"><h2>Lunas</h2>${na!=null?`<p class="no-antre" aria-label="Nomor antrean ${na}">Antrean <b>${na}</b>${s.nama?` <span class="nama-antre">${esc(s.nama)}</span>`:""}</p>`:""}${s.antre?`<p class="antre">Tersimpan di HP, akan terkirim otomatis</p>`:`<p class="small muted">Nota <b class="kode">${esc(r.no)}</b></p>`}
   <div class="total"><span>Total</span><b>${rp(r.total)}</b></div>
   ${s.tunai&&r.change!=null?`<p class="kembali besar">Kembalian ${rp(r.change)}</p>`:""}
+  ${s.tunggu!=null?`<p class="small" id="tunggu">Perkiraan siap ± ${esc(s.tunggu)} menit (${esc(s.depan)} pesanan di depan)</p>`:""}
   ${tautan?`<div class="qr" aria-label="QR kirim nota ke WhatsApp toko" data-link="${esc(tautan)}">${K.qrSvg(tautan)}</div>
   ${ada?`<p class="tengah-teks small">Kode: <span class="kode" id="kode-klaim">${esc(K.tampil(s.kode))}</span></p>`:""}
   <p class="small muted tengah-teks">${wa?"Scan untuk kirim nota ke WhatsApp toko &amp; tarik kartu koi":"Pelanggan scan QR ini untuk menarik kartu koi di Kolam Koi."}</p>`:""}
@@ -189,7 +190,7 @@ function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
   <div class="aksi"><button type="button" class="btn" id="baru">Nota baru</button></div></section>`}
 
 function vJual(){
-  const kepala=`<div class="head"><h1>Kasir</h1><span><button type="button" class="btn sm ghost" id="huruf" aria-label="Ukuran huruf" aria-pressed="${document.documentElement.classList.contains("besar")}">A+</button> <button type="button" class="btn sm ghost" id="out">Keluar</button></span></div><p class="small muted">${esc(S.me.name||S.user.email)}</p>${vBannerUji()}`;
+  const kepala=`<div class="head"><h1>Kasir</h1><span><button type="button" class="btn sm ghost" id="huruf" aria-label="Ukuran huruf" aria-pressed="${document.documentElement.classList.contains("besar")}">A+</button> <button type="button" class="btn sm ghost" id="out">Keluar</button></span></div><p class="small muted">${esc(S.me.name||S.user.email)}</p>${vSkema()}${vBannerUji()}`;
   const P=window.KasirPemilik,h=P&&P.view(S.tab);if(h!=null)return kepala+h; // layar pemilik (pemilik.js)
   if(S.tab==="antrean")return kepala+vAntrean();
   if(!S.me.shift)return kepala+`<div class="aksi"><button type="button" class="btn ghost" id="ke-antrean">Lihat antrean pesanan</button></div>`+vTanpaShift();
@@ -243,6 +244,9 @@ async function lunas(){if(!bisaLunas())return;J.sibuk=true;J.pesan="";segarBayar
     if(ok)Object.assign(s,{hasil:ok.hasil,kode:ok.kode,antre:false});
     else{const it=await Antrean.ambil(p.id).catch(()=>null);if(it)s.kode=it.payload.code}
     J.selesai=s;J.tahap="selesai";
+    // perkiraan tunggu: pesanan yang belum siap di antrean × ±3 menit (rata-rata kasar)
+    if(!s.uji&&daring())rpc("pos_queue",{}).then(q=>{const depan=q.filter(o=>o.state!=="siap"&&o.id!==s.id).length;
+      if(J.selesai===s){s.depan=depan;s.tunggu=Math.max(2,(depan+1)*3);render()}}).catch(()=>{});
     if(J.fotoUrl)URL.revokeObjectURL(J.fotoUrl);J.fotoUrl=null;J.foto=null}
   J.sibuk=false;await segarBilah();render()}
 
@@ -351,6 +355,11 @@ function bindSpot(){if(!SP.data)return;
 // Jejak keranjang untuk pemilik: item dihapus/dikurangi/keranjang dikosongkan sebelum Lunas. Tidak menghalangi kasir.
 function jejakKeranjang(kind,l,qty){if(!S.user||!daring()||!l)return;
   rpc("pos_cart_event",{p_kind:kind,p_item:`${l.item} ${l.variant}`,p_qty:qty,p_amount:(l.price||0)*qty,p_device:S.device}).catch(()=>{})}
+// Versi database yang dibutuhkan aplikasi ini (sama dengan 'schema' di pos_me, kasir/setup.sql).
+const SKEMA=9;
+const vSkema=()=>!S.me||(S.me.schema||0)>=SKEMA?"":`<p class="uji-banner" role="status" id="skema-lama">${S.me.role==="pemilik"
+  ?"Database belum diperbarui. Jalankan ulang SQL Kolam Koi lalu Kasir Koi (Admin Kolam Koi → Salin SQL), lalu muat ulang aplikasi."
+  :"Aplikasi baru, database lama: minta pemilik menjalankan ulang SQL. Jualan tetap bisa."}</p>`;
 /* ---------- Antrean pesanan (layar pembuat minuman, juga di HP karyawan lain) ---------- */
 // Nota Lunas otomatis masuk; dicek tiap 5 detik selama tab ini terbuka. SIAP -> panggil; DIAMBIL -> hilang.
 let AQ={data:null,teks:"",galat:"",ts:0};

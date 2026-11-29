@@ -276,6 +276,7 @@ function vKaryawan(){const d=KY.data;if(!d&&!KY.sibuk&&!KY.galat)setTimeout(muat
     ${baris("Jam kerja",`${esc(s.hours)} jam`)}${baris("<b>Gaji</b>",`<b>${rp(s.gross)}</b>`)}
     <div class="baris-atur"><input id="up-${esc(s.user_id)}" inputmode="numeric" autocomplete="off" value="${s.hourly==null?"":esc(s.hourly)}" placeholder="Upah per jam" aria-label="Upah per jam ${esc(s.name)}">
       <button type="button" class="btn sm" data-upah="${esc(s.user_id)}">Simpan upah</button></div>
+    <a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Slip gaji Tjap Dua Koi\n${s.name||"-"}\n${KY.dari} s/d ${KY.sampai}\nJam kerja: ${s.hours} jam\nUpah per jam: ${rp(s.hourly||0)}\nGaji: ${rp(s.gross)}`)}">Kirim slip gaji ke WA</a>
     <div class="small">Jadwal 7 hari: ${(s.schedule||[]).length?s.schedule.map(j=>`${esc(j.day.slice(5))} ${esc(j.start)}-${esc(j.end)}`).join(" · "):"belum ada"}</div>
     <div class="baris-atur"><input id="jd-h-${esc(s.user_id)}" type="date" value="${esc(hariIniWita())}" aria-label="Hari jadwal ${esc(s.name)}">
       <input id="jd-m-${esc(s.user_id)}" type="time" value="16:00" aria-label="Jam mulai ${esc(s.name)}"><input id="jd-s-${esc(s.user_id)}" type="time" value="23:00" aria-label="Jam selesai ${esc(s.name)}">
@@ -354,6 +355,8 @@ function vExtra(x){if(!x)return "";const r=[];
   if(x.prep_avg_min!=null)r.push(baris("Rata-rata Lunas → siap",`${esc(x.prep_avg_min)} menit`));
   for(const c of x.cart||[])r.push(baris(`Item dihapus sebelum Lunas · ${esc(c.cashier||"-")}`,`${esc(c.count)}× · ${rp(c.amount)}`));
   for(const g of x.gaps||[])r.push(baris(`Tanpa nota ${esc(A.waktuHP(g.from).slice(-5))}–${esc(A.waktuHP(g.to).slice(-5))}`,`${esc(g.min)} menit`));
+  for(const m of x.multi_device||[])r.push(baris(`Akun ${esc(m.name||"-")} masuk dari`,`${esc(m.devices)} HP`));
+  for(const c of x.disc_by_cashier||[])r.push(baris(`Diskon/voucher · ${esc(c.cashier||"-")}`,`${esc(c.count)} nota · ${rp(c.amount)}`));
   if(x.outside_hours)r.push(baris(`Nota di luar jam buka (${esc(x.open_from)}.00–${esc(x.open_to)}.00)`,esc(x.outside_hours)));
   return r.length?`<section class="card" id="lap-jejak"><h3>Jejak & kecepatan</h3>${r.join("")}<p class="small muted">Cocokkan jam-jam ini dengan rekaman CCTV bila perlu.</p></section>`:""}
 // Target omzet & catatan hari (cuaca/acara).

@@ -890,6 +890,8 @@ begin
   select * into v_forced from pos_shifts where cashier = auth.uid() and forced_at is not null and forced_ack_at is null
    order by id desc limit 1;
   return jsonb_build_object(
+    -- naikkan setiap kali setup.sql berubah dan aplikasi memakai fungsi/kolom barunya (cocokkan SKEMA di kasir.js)
+    'schema', 9,
     'forced_close', case when v_forced.id is null then null else jsonb_build_object(
       'shift_id', v_forced.id, 'at', v_forced.forced_at, 'reason', v_forced.forced_reason) end,
     'role', (select role from kk_staff where user_id = auth.uid()),
@@ -2939,7 +2941,18 @@ begin
     'outside_hours', case when s.open_from is null or s.open_to is null then null else (select count(*) from pos_notas n
        where n.status = 'lunas' and n.client_at >= v_from and n.client_at < v_to
          and not pos__disc_hour_ok(s.open_from, s.open_to, n.client_at)) end,
-    'open_from', s.open_from, 'open_to', s.open_to);
+    'open_from', s.open_from, 'open_to', s.open_to,
+    -- satu akun masuk dari lebih dari satu HP di hari itu (sandi dipinjamkan?)
+    'multi_device', coalesce((select jsonb_agg(jsonb_build_object('name', x.name, 'devices', x.n)) from (
+        select coalesce(st.name, '') as name, count(distinct a.row_id) as n from pos_audit a left join kk_staff st on st.user_id = a.by_user
+         where a.tbl = 'masuk' and a.at >= v_from and a.at < v_to group by coalesce(st.name, '') having count(distinct a.row_id) > 1) x), '[]'::jsonb),
+    -- diskon & voucher per kasir hari itu
+    'disc_by_cashier', coalesce((select jsonb_agg(jsonb_build_object('cashier', x.name, 'count', x.n, 'amount', x.amt) order by x.amt desc) from (
+        select coalesce(st.name, '') as name, count(*) as n, sum(n.discount_amt + coalesce((select sum(l.price) from pos_nota_lines l
+                 where l.nota_id = n.id and l.free), 0)) as amt
+          from pos_notas n left join kk_staff st on st.user_id = n.cashier
+         where n.status = 'lunas' and n.client_at >= v_from and n.client_at < v_to and (n.discount_amt > 0 or n.voucher_code is not null)
+         group by coalesce(st.name, '')) x), '[]'::jsonb));
 end $$;
 
 do $$ declare f text; begin

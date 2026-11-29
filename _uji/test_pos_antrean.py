@@ -54,3 +54,16 @@ def test_jejak_keranjang_dan_laporan(db, toko):
     assert json.loads(db.sql("select pos_report_extra()", sebagai=toko.pemilik)[0][0])["outside_hours"] == 1
     with pytest.raises(SqlError, match="Khusus pemilik"):
         db.sql("select pos_report_extra()", sebagai=toko.kasir)
+
+
+def test_skema_dua_hp_dan_diskon(db, toko):
+    me = json.loads(db.sql("select pos_me('dev1')", sebagai=toko.kasir)[0][0])
+    import re, pathlib
+    js = (pathlib.Path(__file__).resolve().parent.parent / "kasir" / "kasir.js").read_text(encoding="utf-8")
+    assert me["schema"] == int(re.search(r"const SKEMA=(\d+);", js).group(1))  # aplikasi & database sepakat
+    db.sql("select pos_me('dev2')", sebagai=toko.kasir)
+    did = int(db.sql("select pos_discount_save('{\"name\":\"Teman\",\"kind\":\"rupiah\",\"value\":5000}')", sebagai=toko.pemilik)[0][0])
+    toko.checkout(toko.payload(discount_id=did, total=25000))
+    x = json.loads(db.sql("select pos_report_extra()", sebagai=toko.pemilik)[0][0])
+    assert x["multi_device"] == [{"name": "kasir@x.id", "devices": 2}]
+    assert x["disc_by_cashier"] == [{"cashier": "kasir@x.id", "count": 1, "amount": 5000}]
