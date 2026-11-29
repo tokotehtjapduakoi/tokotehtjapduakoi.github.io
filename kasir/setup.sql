@@ -2307,7 +2307,7 @@ grant execute on function public.pos_device_request(text, text), public.pos_devi
   public.pos_me(text), public.pos_checkout(jsonb), public.pos_my_notas(),
   public.pos_shift_open(text, int), public.pos_shift_close(int, text, boolean), public.pos_shift_receive(text, int),
   public.pos_shift_force_close(bigint, text), public.pos_shift_forced_ack(bigint), public.pos_test_mode(text, int),
-  public.pos_settings_save(jsonb), public.pos_old_photos(),
+  public.pos_settings_save(jsonb),
   public.pos_void_request(uuid, text), public.pos_void_pending(), public.pos_void_decide(bigint, boolean),
   public.pos_report(date), public.pos_report_range(date, date), public.pos_export_notas(date, date), public.pos_held_list(), public.pos_hold_release(uuid),
   public.pos_cash_move(text, int, text, text), public.pos_cash_status(),
@@ -2353,6 +2353,8 @@ begin
                           order by created_at limit 1000) x), '[]'::jsonb))
     from storage.objects o where o.bucket_id = 'bukti' and o.created_at < now() - interval '90 days');
 end $$;
+-- di-grant di sini karena dibuat setelah daftar grant utama
+grant execute on function public.pos_old_photos() to authenticated;
 
 -- ---------- Backup ----------
 -- Semua baris tabel pos_* dan kk_* (tanpa file foto, hanya jalurnya) sebagai satu JSON. Pemilik (aal2) lewat aplikasi,
