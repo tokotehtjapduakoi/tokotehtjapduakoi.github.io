@@ -227,7 +227,7 @@ def test_nota_terkunci(db, toko):
         "and has_function_privilege('authenticated', p.oid, 'execute')")}
     assert klien == {"pos_device_request", "pos_devices_list", "pos_device_decide", "pos_catalog", "pos_public_menu", "pos_catalog_all", "pos_item_save",
                      "pos_variant_save", "pos_option_save", "pos_method_save", "pos_discount_save", "pos_me", "pos_checkout",
-                     "pos_my_notas", "pos_shift_open", "pos_shift_close", "pos_shift_receive",
+                     "pos_my_notas", "pos_queue", "pos_queue_mark", "pos_shift_open", "pos_shift_close", "pos_shift_receive",
                          "pos_shift_force_close", "pos_shift_forced_ack", "pos_test_mode", "pos_settings_save", "pos_old_photos", "pos_day_note_save", "pos_login_log",
                      "pos_attend", "pos_my_work", "pos_pay_rate_save", "pos_kasbon_add", "pos_kasbon_settle", "pos_schedule_save", "pos_payroll",
                      "pos_void_request", "pos_void_pending", "pos_void_decide", "pos_report", "pos_report_range", "pos_export_notas",

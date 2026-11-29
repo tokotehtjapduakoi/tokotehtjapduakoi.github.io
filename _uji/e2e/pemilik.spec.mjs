@@ -140,7 +140,7 @@ test("perangkat: setujui HP sendiri lalu cabut dengan dua ketuk", () => lingkung
 test("kasir tidak melihat tab pemilik", () => lingkungan(async ({ server, browser }) => {
   const { context, page, buka } = await bukaHalaman(browser, server);
   await siapJual(page, buka, server);
-  assert.deepEqual(await page.locator("#tab button").allInnerTexts(), ["Jual", "Nota", "Kas"]);
+  assert.deepEqual(await page.locator("#tab button").allInnerTexts(), ["Jual", "Antrean", "Nota", "Kas"]);
   for (const n of ["Laporan", "Atur", "Setujui"]) assert.equal(await page.getByRole("button", { name: n, exact: true }).count(), 0);
   await context.close();
 }));

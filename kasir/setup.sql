@@ -1480,11 +1480,12 @@ begin
 
   insert into pos_notas(id, no, cashier, device, shift_id, client_at, received_at, offline, subtotal, discount_id,
     discount_amt, total, server_total, price_mismatch, method_id, cash_received, change, photo_path,
-    customer_phone, voucher_code, held, discount_inactive, method_inactive, status, cash_part)
+    customer_phone, voucher_code, held, discount_inactive, method_inactive, status, cash_part, customer_name)
   values (v_id, v_no, v_uid, v_device, v_shift, v_client_at, v_now, v_offline, v_sub, v_disc.id,
     v_disc_amt, v_total, v_server, v_total <> v_server, v_method.id, v_cash, v_change, v_photo,
     v_phone, v_voucher, v_held, coalesce(not v_disc.active, false), not v_method.active,
-    case when v_test then 'uji' else 'lunas' end, v_cash_part);
+    case when v_test then 'uji' else 'lunas' end, v_cash_part,
+    left(regexp_replace(trim(coalesce(p->>'customer_name', '')), '\s+', ' ', 'g'), 30));
 
   insert into pos_nota_lines(nota_id, variant_id, item_name, variant_name, qty, price, free, options, option_ids, note)
   select v_id, (x->>'variant_id')::bigint, x->>'item_name', x->>'variant_name', (x->>'qty')::int,
@@ -2691,6 +2692,57 @@ do $$ declare f text; begin
   foreach f in array array['public.pos_attend(text, text, numeric, numeric, text)', 'public.pos_my_work()',
     'public.pos_pay_rate_save(uuid, int)', 'public.pos_kasbon_add(uuid, int, text)', 'public.pos_kasbon_settle(bigint)',
     'public.pos_schedule_save(date, uuid, time, time, text)', 'public.pos_payroll(date, date)'] loop
+    execute format('revoke execute on function %s from public, anon', f);
+    execute format('grant execute on function %s to authenticated', f);
+  end loop;
+end $$;
+
+-- =====================================================================
+-- ---------- Antrean pesanan (Tahap 7): layar pembuat minuman di HP karyawan ----------
+-- =====================================================================
+-- Nama di gelas (opsional, maks 30 huruf), diisi kasir saat bayar.
+alter table public.pos_notas add column if not exists customer_name text not null default '';
+-- Keadaan pesanan di antrean: tanpa baris = sedang dibuat; 'siap' = tinggal dipanggil; 'diambil' = selesai.
+create table if not exists public.pos_order_states(
+  nota_id uuid primary key references public.pos_notas(id),
+  state text not null check (state in ('siap','diambil')),
+  at timestamptz not null default now(),
+  by_user uuid
+);
+alter table public.pos_order_states enable row level security;
+revoke all on table public.pos_order_states from public, anon, authenticated;
+grant select, insert, update, delete on table public.pos_order_states to service_role;
+
+-- Antrean: nota lunas/uji 4 jam terakhir yang belum diambil, terlama dulu. Untuk semua staf (tanpa perlu shift).
+create or replace function public.pos_queue() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', n.id, 'no', n.no, 'name', n.customer_name, 'at', n.client_at,
+      'test', n.status = 'uji', 'state', coalesce(o.state, 'antre'), 'state_at', o.at,
+      'lines', (select jsonb_agg(jsonb_build_object('qty', l.qty, 'item', l.item_name, 'variant', l.variant_name,
+                  'options', l.options, 'note', l.note) order by l.id) from pos_nota_lines l where l.nota_id = n.id))
+      order by n.client_at, n.no)
+    from pos_notas n left join pos_order_states o on o.nota_id = n.id
+   where n.status in ('lunas', 'uji') and n.client_at >= now() - interval '4 hours'
+     and coalesce(o.state, 'antre') <> 'diambil'), '[]'::jsonb);
+end $$;
+
+-- Ubah keadaan pesanan: 'antre' (kembalikan), 'siap', 'diambil'.
+create or replace function public.pos_queue_mark(p_nota uuid, p_state text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  if p_state is null or p_state not in ('antre', 'siap', 'diambil') then raise exception 'Keadaan pesanan tidak valid'; end if;
+  if not exists (select 1 from pos_notas where id = p_nota and status in ('lunas', 'uji')) then raise exception 'Pesanan tidak ada'; end if;
+  if p_state = 'antre' then delete from pos_order_states where nota_id = p_nota;
+  else insert into pos_order_states(nota_id, state, by_user) values (p_nota, p_state, auth.uid())
+       on conflict (nota_id) do update set state = excluded.state, at = now(), by_user = excluded.by_user;
+  end if;
+end $$;
+
+do $$ declare f text; begin
+  foreach f in array array['public.pos_queue()', 'public.pos_queue_mark(uuid, text)'] loop
     execute format('revoke execute on function %s from public, anon', f);
     execute format('grant execute on function %s to authenticated', f);
   end loop;
