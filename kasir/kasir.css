@@ -146,3 +146,6 @@ label.cek input{width:auto}
 .catatan{color:var(--marun);font-style:italic}
 .jam-ramai{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;margin:4px 0}
 .jam-ramai .batang{display:block;height:10px;border-radius:5px;background:var(--hijau)}
+.pecahan{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0}
+.pecahan label{font-size:12px}
+.pecahan input{padding:6px;text-align:center}

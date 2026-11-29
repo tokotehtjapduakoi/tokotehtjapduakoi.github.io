@@ -269,6 +269,14 @@ function bindBayar(){
 const B0=()=>({modal:"",hitung:"",sibuk:false,pesan:"",hasil:null});
 let B=B0();
 const angka=s=>parseInt(digit(s)||"0",10);
+// Hitung laci per pecahan (bantuan): jumlah lembar/keping x nilai, totalnya mengisi kolom "Uang di laci".
+const PECAHAN=[100000,50000,20000,10000,5000,2000,1000,500,200,100];
+let PC={buka:false,n:{}};
+const vPecahan=()=>!PC.buka?`<button type="button" class="btn sm ghost" id="pec-buka">Hitung per lembar</button>`:
+  `<div class="pecahan" id="pecahan">${PECAHAN.map(v=>`<label>${v>=1000?v/1000+"rb":v}<input inputmode="numeric" autocomplete="off" data-pec="${v}" value="${esc(PC.n[v]||"")}" aria-label="Jumlah ${v>=1000?v/1000+" ribu":v}"></label>`).join("")}</div>`;
+function bindPecahan(){if(!$("hitung")){PC={buka:false,n:{}};return}const b=$("pec-buka");if(b)b.onclick=()=>{PC={buka:true,n:{}};render()};
+  document.querySelectorAll("[data-pec]").forEach(e=>e.oninput=()=>{PC.n[e.dataset.pec]=digit(e.value).slice(0,4);e.value=PC.n[e.dataset.pec];
+    const t=PECAHAN.reduce((a,v)=>a+v*angka(PC.n[v]),0),h=$("hitung");if(h){h.value=String(t);h.dispatchEvent(new Event("input"))}})}
 const selisihTeks=n=>(n<0?"−":"+")+rp(Math.abs(n));
 function vTanpaShift(){const w=S.me.handover_waiting;
   if(B.hasil){const x=B.hasil.selisih;
@@ -282,14 +290,14 @@ function vTanpaShift(){const w=S.me.handover_waiting;
   if(w&&w.is_mine&&!w.forced)return `<section class="card"><h2>Laci sudah diserahkan</h2><p class="muted">Menunggu kasir berikutnya menerima laci. Kamu bisa keluar.</p></section>`;
   if(w)return `<section class="card"><h2>${w.forced?`Laci ditutup paksa oleh pemilik`:`Terima laci dari ${esc(w.cashier_name||"kasir sebelumnya")}`}</h2>
     <p class="muted">${w.forced?`Shift ${esc(w.cashier_name||"kasir")} ditutup pemilik sebelum laci dihitung. `:""}Hitung uang di laci sekarang, lalu ketik jumlahnya.</p>
-    <label for="hitung">Uang di laci (Rp)<input id="hitung" inputmode="numeric" autocomplete="off" value="${esc(B.hitung)}"></label>${pesan}
+    <label for="hitung">Uang di laci (Rp)<input id="hitung" inputmode="numeric" autocomplete="off" value="${esc(B.hitung)}"></label>${vPecahan()}${pesan}
     <button type="button" class="btn" id="terima"${B.sibuk||B.hitung===""?" disabled":""}>Terima laci</button>
     <button type="button" class="btn ghost" id="cek-shift">Cek lagi</button></section>`;
   return `<section class="card"><h2>Buka toko</h2><p class="muted">Ketik modal awal: uang yang ada di laci sekarang.</p>
     <label for="modal">Modal awal di laci (Rp)<input id="modal" inputmode="numeric" autocomplete="off" value="${esc(B.modal)}"></label>${pesan}
     <button type="button" class="btn" id="buka"${B.sibuk||B.modal===""?" disabled":""}>Buka toko</button>
     <button type="button" class="btn ghost" id="cek-shift">Cek lagi</button></section>`}
-function bindTanpaShift(){
+function bindTanpaShift(){bindPecahan();
   const cs=$("cek-shift");if(cs)cs.onclick=async()=>{cs.disabled=true;try{await muatMe()}catch(e){toast(errMsg(e))}render()};
   const ml=$("mulai-jual");if(ml)ml.onclick=async()=>{B=B0();try{await muatMe()}catch(e){toast(errMsg(e))}render()};
   const bl=$("buka-lagi");if(bl)bl.onclick=()=>{S.tutup=null;render()};
@@ -321,7 +329,7 @@ function vKas(){const sh=S.me.shift,n=nPending(),kunci=n>0;
   if(K.mode==="tutup"&&perluHitung())return kepala+vHitungStok();
   return kepala+`<section class="card"><h2>${K.mode==="serah"?"Serah terima laci":"Tutup toko"}</h2>
     <p class="muted">Hitung semua uang di laci, ketik jumlahnya, lalu foto laci.</p>
-    <label for="hitung">Uang di laci (Rp)<input id="hitung" inputmode="numeric" autocomplete="off" value="${esc(K.hitung)}"></label>
+    <label for="hitung">Uang di laci (Rp)<input id="hitung" inputmode="numeric" autocomplete="off" value="${esc(K.hitung)}"></label>${vPecahan()}
     <div class="fotobox"><button type="button" class="btn ghost" id="foto-laci"${K.sibuk?" disabled":""}>${K.foto?"Ganti foto laci":"Ambil foto laci"}</button>
     ${K.fotoUrl?`<img class="prat" src="${esc(K.fotoUrl)}" alt="Pratinjau foto laci">`:`<span class="small muted">Foto laci wajib.</span>`}</div>
     <p class="err" id="pesan" role="alert">${esc(K.pesan)}</p>
@@ -359,7 +367,7 @@ async function catatKeluar(){K.sibuk=true;K.pesan="";render();
     await muatMe().catch(()=>{})}
   catch(e){K.pesan=errMsg(e);K.yakin=false}
   K.sibuk=false;render()}
-function bindKas(){
+function bindKas(){bindPecahan();
   const m=(id,mode)=>{const b=$(id);if(b)b.onclick=()=>{if((K.mode==="keluar")!==(mode==="keluar")&&K.mode!==null){if(K.fotoUrl)URL.revokeObjectURL(K.fotoUrl);K=K0()}K.mode=mode;K.pesan="";render();if(mode==="tutup"&&perluHitung())muatDaftarStok()}};m("m-serah","serah");m("m-tutup","tutup");m("m-keluar","keluar");
   if(K.mode==="tutup"&&perluHitung()){bindHitungStok();return}
   if(K.mode!=="keluar"){const h=$("hitung");if(h)h.oninput=()=>{K.hitung=digit(h.value);h.value=K.hitung;$("kirim-tutup").disabled=!bisaTutup()}}
