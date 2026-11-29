@@ -1,4 +1,4 @@
-﻿# Uji otomatis kasir/kolam (database tiruan, tidak pernah menyentuh Supabase asli).
+# Uji otomatis kasir/kolam (database tiruan, tidak pernah menyentuh Supabase asli).
 name: Uji
 on:
   push:

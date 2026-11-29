@@ -95,7 +95,7 @@ const TEKS={
     selesai:"Selesai",gerak:"Motion Memory ikut tersimpan",tanpaGerak:"Video gerak tidak tersedia di perangkat ini; foto tetap tersimpan",
     kameraGagal:"Kamera tidak bisa dibuka. Panggil kru kami ya.",kameraIzin:"Izinkan kamera di Pengaturan iPad → Safari → Kamera.",
     gagal:"Ada kendala. Coba lagi atau panggil kru.",cobaLagi:"Coba lagi",rawat:"Sedang dirapikan sebentar",
-    batal:"Batal",habis:"Waktu habis, kembali ke awal",
+    batal:"Batal",habis:"Waktu habis, kembali ke awal",ganti:"Ganti kamera",
     asli:"Asli",hangat:"Hangat",sejuk:"Sejuk",mono:"Monokrom",sepia:"Sepia",pudar:"Pudar",cerah:"Cerah"},
   en:{mulai:"Touch to begin",slogan:"Create. Experience. Collect.",sambut:"Craft a memory in our atelier",
     setuju:"Before we begin",setujuIsi:"Your photos and motion clip are stored securely for {hari} days and can only be opened with your own QR. After that they are deleted automatically.",
@@ -110,7 +110,7 @@ const TEKS={
     selesai:"Done",gerak:"Motion Memory saved too",tanpaGerak:"Motion video isn't available on this device; your photo is saved",
     kameraGagal:"The camera couldn't start. Please call our crew.",kameraIzin:"Allow camera in iPad Settings → Safari → Camera.",
     gagal:"Something went wrong. Try again or call our crew.",cobaLagi:"Try again",rawat:"We'll be right back",
-    batal:"Cancel",habis:"Time's up, back to start",
+    batal:"Cancel",habis:"Time's up, back to start",ganti:"Switch camera",
     asli:"Original",hangat:"Warm",sejuk:"Cool",mono:"Mono",sepia:"Sepia",pudar:"Faded",cerah:"Vivid"}
 };
 function t(lang,kunci,isi){

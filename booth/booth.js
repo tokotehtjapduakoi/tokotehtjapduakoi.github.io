@@ -14,7 +14,9 @@ const HASIL_DETIK=90;
 const S={sb:null,user:null,device:null,kiosk:null,screen:"muat",lang:"id",galat:"",sibuk:false,
   layout:null,tema:null,overlay:null,sesi:null,shots:[],motion:null,motionMime:null,
   atur:{filter:null,brightness:1,contrast:1,saturation:1},teks:"",tanggal:true,setuju:false,
-  hasil:null,fotoUrl:null,jalan:false};
+  hasil:null,fotoUrl:null,jalan:false,hadap:"user",cermin:[],motionCermin:false};
+// Cermin hanya untuk kamera depan (seperti kaca); kamera belakang tidak pernah dibalik.
+const cerminAktif=()=>S.hadap==="user"&&st().mirror!==false;
 let logo=null,diamSejak=Date.now(),hasilSampai=0;
 const t=(k,isi)=>I.t(S.lang,k,isi);
 const st=()=>(S.kiosk&&S.kiosk.settings)||{};
@@ -39,7 +41,7 @@ const V={
     <p class="muted">Login sekali dengan akun staf. Setelah itu iPad siap dipakai pelanggan.</p>
     <form id="fm"><label>Email<input id="em" type="email" autocomplete="username" required></label>
     <label>Kata sandi<input id="pw" type="password" autocomplete="current-password" required></label>
-    <label>Nama iPad (opsional)<input id="nm" maxlength="40" placeholder="mis. iPad Booth Lampion"></label>
+    <label>Nama perangkat (opsional)<input id="nm" maxlength="40" placeholder="mis. iPad Lampion / HP kru"></label>
     ${S.galat?`<p class="err" role="alert">${esc(S.galat)}</p>`:""}
     <button class="btn" id="fb">Masuk</button></form></div>`,
   tunggu:()=>{const cabut=S.kiosk&&S.kiosk.device==="revoked";
@@ -69,11 +71,12 @@ const V={
     <div class="kisi-tema">${tm.map(x=>`<button type="button" class="kartu-tema" data-tema="${esc(x.id)}">
         <canvas data-pv="${esc(x.id)}" aria-hidden="true"></canvas><span>${esc(x.name)}</span></button>`).join("")}</div>
     <div class="baris">${tombolKembali("gaya")}</div></div>`},
-  kamera:()=>`<div class="layar-kamera"><video id="vid" playsinline muted autoplay class="${st().mirror!==false?"cermin":""}"></video>
+  kamera:()=>`<div class="layar-kamera"><video id="vid" playsinline muted autoplay class="${cerminAktif()?"cermin":""}"></video>
     <div class="kamera-atas"><span class="label" id="ke"></span><span class="label" id="rek" hidden>● MOTION</span></div>
     <div class="hitung" id="hitung" aria-live="assertive"></div><div class="kilat" id="kilat"></div>
     <div class="kamera-bawah" id="kbawah"><button class="btn ghost" id="batal">${esc(t("batal"))}</button>
-      <button class="tombol-jepret" id="jepret" aria-label="${esc(t("ambil"))}"></button><span class="ruang"></span></div></div>`,
+      <button class="tombol-jepret" id="jepret" aria-label="${esc(t("ambil"))}"></button>
+      <span class="ruang"><button class="btn ghost" id="ganti" hidden>⟲ ${esc(t("ganti"))}</button></span></div></div>`,
   tinjau:()=>`<div class="layar tinjau"><div class="tinjau-pratinjau"><canvas id="pv"></canvas></div>
     <div class="tinjau-atur"><h1>${esc(t("tinjau"))}</h1>
       <div class="jepretan">${S.shots.map((s,i)=>`<div class="mini"><canvas data-mini="${i}"></canvas>
@@ -131,7 +134,8 @@ const B={
       const c=R.rangkai({layout:S.layout,shots:[],config:x.config,logo,tanggal:true,lang:S.lang,teks:"",skala:0.22});
       cv.width=c.width;cv.height=c.height;cv.getContext("2d").drawImage(c,0,0)}));
     kembali()},
-  kamera(){$("batal").onclick=()=>batalkan();$("jepret").onclick=()=>jalankanFoto(semuaIndeks())},
+  kamera(){$("batal").onclick=()=>batalkan();$("jepret").onclick=()=>jalankanFoto(semuaIndeks());
+    $("ganti").onclick=async()=>{if(S.jalan)return;S.hadap=S.hadap==="user"?"environment":"user";await bukaKamera()}},
   tinjau(){gambarMini();pratinjau();
     document.querySelectorAll("[data-ulang]").forEach(b=>b.onclick=()=>ulangFoto(Number(b.dataset.ulang)));
     document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{S.atur.filter=b.dataset.filter;
@@ -170,7 +174,8 @@ async function pilihTema(x){if(!x)return;S.tema=x;S.atur={filter:null,brightness
   ke("kamera");await bukaKamera();
 }
 async function bukaKamera(){
-  try{await K.buka($("vid"))}
+  try{await K.buka($("vid"),S.hadap);const v=$("vid");if(v)v.classList.toggle("cermin",cerminAktif());
+    K.jumlahKamera().then(n=>{const g=$("ganti");if(g)g.hidden=n<2})}
   catch(e){catat("fail");S.galat=e.kode==="izin"?t("kameraIzin"):t("kameraGagal")+" ("+(e.message||e)+")";S.ulangi=()=>{ke("kamera");bukaKamera()};ke("galat");return false}
   $("ke").textContent=t("fotoKe",{i:1,n:I.tataLetak(S.layout).shots});return true;
 }
@@ -192,7 +197,7 @@ async function jalankanFoto(daftar){
       }
       $("hitung").textContent=t("senyum");
       let c;try{c=K.jepret($("vid"))}catch(e){catat("fail");throw e}
-      S.shots[i]=c;$("kilat").classList.remove("anim");void $("kilat").offsetWidth;$("kilat").classList.add("anim");
+      S.shots[i]=c;S.cermin[i]=cerminAktif();if(motion)S.motionCermin=cerminAktif();$("kilat").classList.remove("anim");void $("kilat").offsetWidth;$("kilat").classList.add("anim");
       if(rek){await tunda(900);const b=await rek.selesai();$("rek").hidden=true;
         if(b){S.motion=b;S.motionMime=rek.mime;S.motionTidak=false}else if(!S.motion)S.motionTidak=true}
       else if(motion&&!S.motion)S.motionTidak=true;
@@ -211,9 +216,9 @@ function pratinjau(){cancelAnimationFrame(antri);antri=requestAnimationFrame(()=
   const c=R.rangkai(opsiRangkai(sk));pv.width=c.width;pv.height=c.height;pv.getContext("2d").drawImage(c,0,0)})}
 function gambarMini(){document.querySelectorAll("[data-mini]").forEach(cv=>{const s=S.shots[Number(cv.dataset.mini)];if(!s)return;
   const w=160,h=Math.round(160*s.height/s.width);cv.width=w;cv.height=h;const x=cv.getContext("2d");
-  if(st().mirror!==false){x.translate(w,0);x.scale(-1,1)}x.drawImage(s,0,0,w,h)})}
+  if(S.cermin[Number(cv.dataset.mini)]){x.translate(w,0);x.scale(-1,1)}x.drawImage(s,0,0,w,h)})}
 const opsiRangkai=sk=>({layout:S.layout,shots:S.shots,config:S.tema&&S.tema.config,overlay:S.overlay,logo,
-  atur:Object.assign({},S.atur,{filter:filterAktif()}),mirror:st().mirror!==false,teks:S.teks,tanggal:S.tanggal,lang:S.lang,skala:sk});
+  atur:Object.assign({},S.atur,{filter:filterAktif()}),mirror:S.shots.map((_,i)=>!!S.cermin[i]),teks:S.teks,tanggal:S.tanggal,lang:S.lang,skala:sk});
 
 async function unggah(path,blob,tipe){
   const {error}=await S.sb.storage.from("booth").upload(path,blob,{contentType:tipe,upsert:false,cacheControl:"3600"});
@@ -234,7 +239,7 @@ async function simpan(){
       catch(e){motion_path=null;motion_sig=null;S.motion=null;S.motionTidak=true}} // video gagal: foto tetap jadi
     prog(90);
     S.hasil=await rpc("booth_finish",{p:{session:S.sesi,photo_path:dasar+"photo.jpg",photo_sig,motion_path,motion_sig,
-      shots:S.shots.length,mirror:st().mirror!==false}});
+      shots:S.shots.length,mirror:!!(motion_path&&S.motionCermin)}}); // mirror = cara memutar video gerak
     prog(100);S.fotoUrl=URL.createObjectURL(foto);ke("hasil");
   }catch(e){S.galat=pesanGalat(e);S.ulangi=()=>simpan();ke("galat")}
 }
@@ -242,6 +247,7 @@ const urlQr=()=>I.urlMemori(CFG.memoriUrl||new URL("m/",location.href).href,S.ha
 
 function bersihkan(){K.tutup();if(S.fotoUrl)URL.revokeObjectURL(S.fotoUrl);
   Object.assign(S,{layout:null,tema:null,overlay:null,sesi:null,shots:[],motion:null,motionMime:null,motionTidak:false,
+    hadap:"user",cermin:[],motionCermin:false,
     atur:{filter:null,brightness:1,contrast:1,saturation:1},teks:"",tanggal:true,setuju:false,hasil:null,fotoUrl:null,ulangi:null,galat:""});
   S.lang="id";document.documentElement.lang="id"}
 function batalkan(){if(S.sesi&&!S.hasil)rpc("booth_session_abandon",{p_session:S.sesi}).catch(()=>{});bersihkan();ke("sambut")}
@@ -275,3 +281,4 @@ async function mulai(){
 window.BoothApp={S};// untuk uji
 mulai();
 })();
+

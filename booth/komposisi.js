@@ -85,7 +85,7 @@ function rangkai(o){
     const sw=Math.round(s.w*sk),sh=Math.round(s.h*sk);
     const tmp=kanvas(sw,sh),tx=tmp.getContext("2d");
     if(src){const W=src.videoWidth||src.width,H=src.videoHeight||src.height,p=I.potongCover(W,H,sw,sh);
-      if(o.mirror){tx.translate(sw,0);tx.scale(-1,1)}
+      if(Array.isArray(o.mirror)?o.mirror[i]:o.mirror){tx.translate(sw,0);tx.scale(-1,1)} // per foto: depan dicermin, belakang tidak
       tx.drawImage(src,p.sx,p.sy,p.sw,p.sh,0,0,sw,sh);
       tx.setTransform(1,0,0,1,0,0);
       const atur=Object.assign({filter:c.filter},o.atur||{});

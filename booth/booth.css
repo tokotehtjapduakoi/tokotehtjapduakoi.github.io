@@ -123,4 +123,27 @@ input:focus{outline:none;border-color:var(--emas)}
 .qr svg{width:100%;height:100%}
 @media (orientation:portrait){.hasil{flex-direction:column}.hasil-foto img{max-height:48dvh}}
 
+/* HP (layar sempit): satu kolom, tombol tetap besar, kamera penuh layar */
+.kamera-bawah .ruang{display:flex;justify-content:flex-end}
+@media (max-width:640px){
+  html,body{font-size:16px}
+  .layar{padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+  .layar-penuh{padding:24px 16px}
+  .sambut-atas{padding:16px}
+  .merek{font-size:17px}.merek-logo{width:44px;height:44px}
+  .judul-besar{font-size:34px;margin-bottom:24px}
+  .slogan{font-size:12px;letter-spacing:.22em}
+  .sambut-bawah{gap:28px;font-size:18px}
+  .kisi-gaya{grid-template-columns:repeat(2,1fr);gap:12px}
+  .ikon-layout{height:130px}
+  .kisi-tema .kartu-tema{width:calc(50% - 9px);padding:12px 8px}
+  .kartu-tema canvas{height:32dvh}
+  .isi-setuju,.cek{font-size:16px}
+  .tombol-jepret{width:80px;height:80px}
+  .kamera-bawah{padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+  .kamera-bawah .ruang{width:auto}.kamera-bawah .btn{padding:0 16px;font-size:16px}
+  .tinjau{gap:16px}.mini canvas{width:72px}
+  .hasil{gap:20px}.qr{width:210px;height:210px}
+  .baris .btn{flex:1 1 auto}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}

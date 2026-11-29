@@ -25,5 +25,5 @@ figure{margin:0;border-radius:10px;overflow:hidden;background:#e9e1cd;box-shadow
 .kaki{text-align:center;font-size:13px;padding:24px 0 0}.kaki a{color:var(--redup)}
 @media (prefers-color-scheme:dark){html,body{background:#101512;color:#ece6d8}.meta,.catatan,.kaki a{color:#a7ab9f}
   .btn{background:var(--emas);color:var(--malam)}.btn.ghost{background:transparent;color:var(--emas);box-shadow:inset 0 0 0 1.5px var(--emas)}
-  h2{color:var(--emas)}figure{background:#18201b}}
+  h2,.kepala small{color:var(--emas)}figure{background:#18201b}}
 @media (prefers-reduced-motion:reduce){.putar{animation:none}}

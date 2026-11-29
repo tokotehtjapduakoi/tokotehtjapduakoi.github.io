@@ -4,17 +4,21 @@
 (function(g){
 "use strict";
 const I=g.BoothInti;
-let stream=null;
+let stream=null,hadapAktif=null;
 
 class GalatKamera extends Error{constructor(kode,pesan){super(pesan);this.kode=kode}}
 
-async function buka(video){
+/* hadap: "user" (depan, selfie) atau "environment" (belakang). "ideal" = tetap jalan di perangkat berkamera satu. */
+async function buka(video,hadap){
+  hadap=hadap==="environment"?"environment":"user";
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)
     throw new GalatKamera("tidak-didukung","Browser ini tidak mendukung kamera (butuh HTTPS + Safari/Chrome terbaru)");
-  if(stream&&stream.active){video.srcObject=stream;await video.play().catch(()=>{});return stream}
+  if(stream&&stream.active&&hadapAktif===hadap){video.srcObject=stream;await video.play().catch(()=>{});return stream}
+  tutup(); // iOS tidak bisa membuka dua kamera sekaligus
   try{
     stream=await navigator.mediaDevices.getUserMedia({audio:false,
-      video:{facingMode:"user",width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}}});
+      video:{facingMode:{ideal:hadap},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}}});
+    hadapAktif=hadap;
   }catch(e){
     const n=e&&e.name;
     throw new GalatKamera(n==="NotAllowedError"||n==="SecurityError"?"izin":n==="NotFoundError"||n==="OverconstrainedError"?"tidak-ada":"lain",
@@ -25,7 +29,9 @@ async function buka(video){
   if(!video.videoWidth)await new Promise(ok=>{video.onloadedmetadata=()=>ok();setTimeout(ok,2500)});
   return stream;
 }
-function tutup(){if(stream){for(const t of stream.getTracks())t.stop();stream=null}}
+function tutup(){if(stream){for(const t of stream.getTracks())t.stop();stream=null;hadapAktif=null}}
+// Jumlah kamera (label baru lengkap setelah izin diberikan). Gagal = 1.
+async function jumlahKamera(){try{return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput").length}catch(e){return 1}}
 
 /* Jepret bingkai video saat ini ke kanvas resolusi asli (belum dicerminkan; cermin diterapkan saat merangkai). */
 function jepret(video){
@@ -55,5 +61,5 @@ function rekam(){
     batal(){try{if(rec.state!=="inactive")rec.stop()}catch(e){}}};
 }
 
-g.BoothKamera={buka,tutup,jepret,rekam,mimeRekam,GalatKamera};
+g.BoothKamera={buka,tutup,jepret,rekam,mimeRekam,jumlahKamera,GalatKamera};
 })(window);
