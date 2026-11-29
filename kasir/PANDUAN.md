@@ -45,6 +45,7 @@ Buka tab **Atur**:
 1. **Menu**: tambah menu dan ukurannya, isi harga (angka saja), ketuk simpan.
 2. **Metode bayar**: cek daftar yang ada (tunai, QRIS, dan sebagainya). Nanti kalau sudah daftar, tambahkan **QRIS GoPay** dan **QRIS ShopeePay** di sini.
 3. **Diskon**: tambah diskon (persen atau rupiah) kalau perlu.
+4. **Pilihan pesanan** (di bawah daftar menu): Less sugar, Tanpa gula, Less ice, Tanpa es, Extra shot (+Rp3.000) sudah disiapkan. Menu yang namanya berisi "Tarik" otomatis **Pakai pilihan**. Ketuk **Jangan pakai** di menu lain yang tidak perlu (bagel, wrap). Harga tambahan bisa diubah, pilihan bisa dinonaktifkan, atau tambah pilihan baru (mis. grup Topping). Supaya extra shot ikut memotong stok, minta Claude lewat chat: "extra shot pakai konsentrat teh 30 ml".
 
 Setiap perubahan harga, menu, metode bayar, diskon, dan perangkat tercatat otomatis.
 

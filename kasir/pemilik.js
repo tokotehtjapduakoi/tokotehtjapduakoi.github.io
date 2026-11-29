@@ -307,8 +307,21 @@ async function simpan(fn,p,teks){const G=P.atur;G.galat="";
 const nilai=id=>{const e=$(id);return e?e.value.trim():""};
 const toggle=(attr,id,aktif)=>`<button type="button" class="btn sm ghost" ${attr}="${esc(id)}" data-aktif="${aktif?"0":"1"}">${aktif?"Nonaktifkan":"Aktifkan"}</button>`;
 const lencanaOff=a=>a?"":` <span class="lencana abu">Nonaktif</span>`;
+// Pilihan pesanan (less sugar, extra shot, ...). Bahan untuk extra diatur lewat chat Claude (pos_option_save).
+function vOpsiAtur(c){const os=c.options||[];
+  return `<section class="card" id="opsi-atur"><h3>Pilihan pesanan</h3><p class="small muted">Muncul saat kasir memilih menu yang "Pakai pilihan". Grup bertanda "satu saja" hanya boleh dipilih satu (mis. Gula).</p>
+  ${os.length?os.map(o=>`<div class="baris-atur"><span class="nama">${esc(o.grp)}: ${esc(o.name)}${o.single?"":` <span class="small muted">(boleh banyak)</span>`}${o.ingredient?` <span class="small muted">· ${esc(o.ingredient)} ${esc(o.ingredient_qty)}</span>`:""}${lencanaOff(o.active)}</span>
+    <input id="oh-${esc(o.id)}" inputmode="numeric" autocomplete="off" value="${esc(o.price)}" aria-label="Harga tambahan ${esc(o.name)}">
+    <button type="button" class="btn sm" data-opsi-harga="${esc(o.id)}" aria-label="Simpan harga ${esc(o.name)}">Simpan</button>
+    ${toggle("data-opsi-aktif",o.id,o.active)}</div>`).join(""):`<p class="muted">Belum ada pilihan.</p>`}
+  <label for="op-grp">Grup<input id="op-grp" autocomplete="off" placeholder="mis. Gula, Es, Extra, Topping"></label>
+  <label for="op-nama">Nama pilihan<input id="op-nama" autocomplete="off" placeholder="mis. Extra shot"></label>
+  <label for="op-harga">Harga tambahan (Rp)<input id="op-harga" inputmode="numeric" autocomplete="off" value="0"></label>
+  <label class="cek"><input type="checkbox" id="op-satu" checked> Satu saja per grup</label>
+  <button type="button" class="btn" id="op-tambah">Tambah pilihan</button></section>`}
 function vMenuAtur(c){return c.items.map(i=>`<section class="card"><div class="head"><h3>${esc(i.name)}${lencanaOff(i.active)}</h3>${toggle("data-item",i.id,i.active)}</div>
   ${i.category?`<p class="small muted">${esc(i.category)}</p>`:""}
+  <div class="baris"><span class="small">Pilihan pesanan: <b>${i.has_options?"dipakai":"tidak"}</b></span><button type="button" class="btn sm ghost" data-item-opsi="${esc(i.id)}" data-pakai="${i.has_options?"0":"1"}">${i.has_options?"Jangan pakai":"Pakai pilihan"}</button></div>
   ${i.variants.map(v=>`<div class="baris-atur"><span class="nama">${esc(v.name)}${lencanaOff(v.active)}</span>
     <input id="hrg-${esc(v.id)}" inputmode="numeric" autocomplete="off" value="${esc(v.price)}" aria-label="Harga ${esc(i.name)} ${esc(v.name)}">
     <button type="button" class="btn sm" data-harga="${esc(v.id)}" aria-label="Simpan harga ${esc(i.name)} ${esc(v.name)}">Simpan</button>
@@ -318,7 +331,7 @@ function vMenuAtur(c){return c.items.map(i=>`<section class="card"><div class="h
     <button type="button" class="btn sm ghost" data-tambah-var="${esc(i.id)}" aria-label="Tambah ukuran ${esc(i.name)}">Tambah</button></div></section>`).join("")
   +`<section class="card"><h3>Menu baru</h3><label for="im-nama">Nama menu<input id="im-nama" autocomplete="off"></label>
   <label for="im-kat">Kategori<input id="im-kat" autocomplete="off" placeholder="mis. Minuman"></label>
-  <button type="button" class="btn" id="im-tambah">Tambah menu</button></section>`}
+  <button type="button" class="btn" id="im-tambah">Tambah menu</button></section>`+vOpsiAtur(c)}
 const jenisMetode=k=>({tunai:"Tunai",qris:"QRIS",transfer:"Transfer"}[k]||k);
 function vMetodeAtur(c){return `<section class="card"><h3>Metode bayar</h3>${c.methods.map(m=>`<div class="baris"><span>${esc(m.name)} <span class="small muted">(${esc(jenisMetode(m.kind))})</span>${lencanaOff(m.active)}</span>${toggle("data-metode",m.id,m.active)}</div>`).join("")}</section>
   <section class="card"><h3>Metode baru</h3><label for="mt-nama">Nama<input id="mt-nama" autocomplete="off"></label>
@@ -359,6 +372,13 @@ function bindAtur(){const G=P.atur;
   tekan("ke-kas",()=>A.pindahTab("kas"));tekan("ke-nota",()=>A.pindahTab("nota"));
   klik("[data-seksi]",b=>{G.sec=b.dataset.seksi;G.yakin=null;A.render();if(G.sec==="laci")muatKas()});
   klik("[data-item]",b=>simpan("pos_item_save",{id:Number(b.dataset.item),active:b.dataset.aktif==="1"}));
+  klik("[data-item-opsi]",b=>simpan("pos_item_save",{id:Number(b.dataset.itemOpsi),has_options:b.dataset.pakai==="1"}));
+  klik("[data-opsi-aktif]",b=>simpan("pos_option_save",{id:Number(b.dataset.opsiAktif),active:b.dataset.aktif==="1"}));
+  klik("[data-opsi-harga]",b=>{const v=digit(nilai("oh-"+b.dataset.opsiHarga));if(v===""){G.galat="Isi harga tambahan (0 boleh).";A.render();return}
+    simpan("pos_option_save",{id:Number(b.dataset.opsiHarga),price:Number(v)},"Harga pilihan disimpan.")});
+  tekan("op-tambah",()=>{const g=nilai("op-grp"),n=nilai("op-nama"),v=digit(nilai("op-harga"))||"0";
+    if(!g||!n){G.galat="Isi grup dan nama pilihan.";A.render();return}
+    simpan("pos_option_save",{grp:g,name:n,price:Number(v),single:!!($("op-satu")&&$("op-satu").checked)},"Pilihan ditambah.")});
   klik("[data-var]",b=>simpan("pos_variant_save",{id:Number(b.dataset.var),active:b.dataset.aktif==="1"}));
   klik("[data-metode]",b=>simpan("pos_method_save",{id:Number(b.dataset.metode),active:b.dataset.aktif==="1"}));
   klik("[data-diskon]",b=>simpan("pos_discount_save",{id:Number(b.dataset.diskon),active:b.dataset.aktif==="1"}));

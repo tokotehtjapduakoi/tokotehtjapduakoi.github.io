@@ -64,7 +64,7 @@ function bindTunggu(){$("cek").onclick=async()=>{if(sibuk)return;sibuk=true;$("c
 
 /* ---------- Jual: menu -> keranjang -> bayar -> foto -> lunas -> QR/WA ---------- */
 const rp=n=>KasirKode.rp(n);
-const J0=()=>({tahap:"menu",cart:[],sheet:null,notaId:null,metode:null,uang:"",disc:"",voucher:"",
+const J0=()=>({tahap:"menu",cart:[],sheet:null,opsi:[],notaId:null,metode:null,uang:"",disc:"",voucher:"",
   foto:null,fotoUrl:null,fotoKunci:false,kode:null,pesan:"",sibuk:false,selesai:null});
 let J=J0();
 const digit=s=>String(s||"").replace(/\D/g,"");
@@ -83,12 +83,25 @@ function hitung(){const sub=J.cart.reduce((a,l)=>a+l.qty*l.price,0);
 function bisaLunas(){const h=hitung();
   return !J.sibuk&&J.cart.length>0&&!!metodeAktif()&&!!J.foto&&(!h.tunai||h.uang>=h.total)}
 
+// Pilihan pesanan (less sugar, extra shot, ...): hanya untuk menu yang memakainya. single = satu per grup.
+const opsiKatalog=()=>cat().options||[];
+const opsiMenu=it=>it&&it.has_options?opsiKatalog():[];
+const opsiHarga=ids=>ids.reduce((a,id)=>{const o=opsiKatalog().find(x=>String(x.id)===String(id));return a+(o?o.price:0)},0);
+const opsiLabel=ids=>opsiKatalog().filter(o=>ids.some(id=>String(id)===String(o.id))).map(o=>o.name).join(", ");
+function pilihOpsi(id){const o=opsiKatalog().find(x=>String(x.id)===String(id));if(!o)return;
+  const ada=J.opsi.some(x=>String(x)===String(o.id));
+  if(ada){J.opsi=J.opsi.filter(x=>String(x)!==String(o.id));return}
+  if(o.single)J.opsi=J.opsi.filter(x=>{const y=opsiKatalog().find(z=>String(z.id)===String(x));return !(y&&y.grp===o.grp&&y.single)});
+  J.opsi.push(o.id)}
+function vOpsi(it){const os=opsiMenu(it);if(!os.length)return "";const grp=[...new Set(os.map(o=>o.grp))];
+  return grp.map(g=>`<div class="small muted">${esc(g)}</div><div class="metode opsi" role="group" aria-label="${esc(g)}">${os.filter(o=>o.grp===g)
+    .map(o=>`<button type="button" data-opsi="${esc(o.id)}" aria-pressed="${J.opsi.some(x=>String(x)===String(o.id))}">${esc(o.name)}${o.price?" +"+rp(o.price):""}</button>`).join("")}</div>`).join("")}
 function vSheet(){const it=cat().items.find(i=>String(i.id)===String(J.sheet));if(!it)return "";
   return `<div class="tirai"><div class="sheet" role="dialog" aria-label="Pilih ukuran ${esc(it.name)}"><h2>${esc(it.name)}</h2>
-  <div class="varian">${(it.variants||[]).map(v=>`<button type="button" data-var="${esc(v.id)}">${esc(v.name)} · ${rp(v.price)}</button>`).join("")||`<p class="muted">Belum ada ukuran.</p>`}</div>
+  ${vOpsi(it)}<div class="varian">${(it.variants||[]).map(v=>`<button type="button" data-var="${esc(v.id)}">${esc(v.name)} · ${rp(v.price+opsiHarga(J.opsi))}</button>`).join("")||`<p class="muted">Belum ada ukuran.</p>`}</div>
   <button type="button" class="btn ghost" id="sheet-x">Batal</button></div></div>`}
 function vKeranjang(){if(!J.cart.length)return `<p class="muted">Keranjang kosong. Pilih menu di atas.</p>`;
-  return J.cart.map((l,i)=>`<div class="baris"><div><b>${esc(l.item)}</b> ${esc(l.variant)}<div class="small muted">${rp(l.price)} × ${l.qty} = ${rp(l.price*l.qty)}</div></div>
+  return J.cart.map((l,i)=>`<div class="baris"><div><b>${esc(l.item)}</b> ${esc(l.variant)}${l.opsiLabel?`<div class="small">${esc(l.opsiLabel)}</div>`:""}<div class="small muted">${rp(l.price)} × ${l.qty} = ${rp(l.price*l.qty)}</div></div>
   <div class="qty"><button type="button" data-min="${i}" aria-label="Kurangi satu"${l.qty<=1?" disabled":""}>−</button><span aria-label="Jumlah">${l.qty}</span><button type="button" data-plus="${i}" aria-label="Tambah satu">+</button><button type="button" data-del="${i}" aria-label="Hapus baris">✕</button></div></div>`).join("")}
 function vMenu(){const items=cat().items,kats=[...new Set(items.map(i=>i.category||"Lainnya"))];
   const total=J.cart.reduce((a,l)=>a+l.qty*l.price,0);
@@ -155,22 +168,26 @@ function vJual(){
   if(S.tab==="kas")return kepala+vKas();
   return kepala+(J.tahap==="bayar"?vBayar():J.tahap==="selesai"?vSelesai():vMenu())}
 
-function tambah(v,it){const l=J.cart.find(x=>String(x.vid)===String(v.id));
-  if(l)l.qty=Math.min(l.qty+1,999);else J.cart.push({vid:v.id,item:it.name,variant:v.name,price:v.price,qty:1})}
+function tambah(v,it,opsi){const ids=[...(opsi||[])].map(Number).sort((a,b)=>a-b),kunci=ids.join(",");
+  const l=J.cart.find(x=>String(x.vid)===String(v.id)&&(x.opsi||[]).join(",")===kunci);
+  if(l)l.qty=Math.min(l.qty+1,999);
+  else J.cart.push({vid:v.id,item:it.name,variant:v.name,price:v.price+opsiHarga(ids),qty:1,opsi:ids,opsiLabel:opsiLabel(ids)})}
 // Harga/menu berubah di server: muat ulang katalog, hitung ulang harga keranjang, buang baris yang sudah tidak ada.
 async function muatUlangMenu(){S.catalog=await rpc("pos_catalog");tulisJson("kasir.catalog",S.catalog);
   const peta={};for(const i of S.catalog.items)for(const v of i.variants||[])peta[v.id]={i,v};
   if(J.disc&&!S.catalog.discounts.some(d=>String(d.id)===String(J.disc)))J.disc="";
   if(J.metode&&!S.catalog.methods.some(m=>String(m.id)===String(J.metode)))J.metode=S.catalog.methods.length?S.catalog.methods[0].id:null;
-  J.cart=J.cart.filter(l=>peta[l.vid]).map(l=>{const {i,v}=peta[l.vid];return {...l,item:i.name,variant:v.name,price:v.price}})}
+  const opsiAda=l=>(l.opsi||[]).every(id=>opsiKatalog().some(o=>String(o.id)===String(id)))&&(!(l.opsi||[]).length||peta[l.vid].i.has_options);
+  J.cart=J.cart.filter(l=>peta[l.vid]&&opsiAda(l)).map(l=>{const {i,v}=peta[l.vid];
+    return {...l,item:i.name,variant:v.name,price:v.price+opsiHarga(l.opsi||[]),opsiLabel:opsiLabel(l.opsi||[])}})}
 
 function bangunPayload(){const h=hitung(),m=metodeAktif();
   return {id:J.notaId,device:S.device,client_at:new Date().toISOString(),offline:false,
-    lines:J.cart.map(l=>({variant_id:l.vid,qty:l.qty})),discount_id:J.disc?Number(J.disc):null,
+    lines:J.cart.map(l=>({variant_id:l.vid,qty:l.qty,options:l.opsi&&l.opsi.length?l.opsi:undefined})),discount_id:J.disc?Number(J.disc):null,
     voucher_code:voucherDipakai()||null,method_id:m.id,total:h.total,cash_received:h.tunai?h.uang:null,
     photo_path:`${S.user.id}/${J.notaId}.jpg`,customer_phone:null,code:J.kode,test:ujiAktif()}}
 // Baris untuk teks nota ke WA toko: seperti nota di server (voucher = 1 porsi baris pertama gratis).
-function barisNota(){const l=J.cart.map(x=>({qty:x.qty,item:x.item,variant:x.variant,price:x.price}));
+function barisNota(){const l=J.cart.map(x=>({qty:x.qty,item:x.item,variant:x.variant+(x.opsiLabel?" ("+x.opsiLabel+")":""),price:x.price}));
   if(voucherDipakai()&&l.length){const f=l[0];if(f.qty>1){l[0]={...f,qty:f.qty-1};l.push({...f,qty:1,variant:f.variant+" (voucher)",price:0})}else l[0]={...f,variant:f.variant+" (voucher)",price:0}}
   return l}
 // Lunas: nota (dengan kode klaim dan foto) selalu masuk antrean dulu, lalu dicoba dikirim.
@@ -207,9 +224,10 @@ function bindJual(){
   if(S.tab==="kas"){bindKas();return}
   if(J.tahap==="selesai"){$("baru").onclick=()=>{J=J0();render()};return}
   if(J.tahap==="bayar"){bindBayar();return}
-  document.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>{J.sheet=b.dataset.item;render()});
+  document.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>{J.sheet=b.dataset.item;J.opsi=[];render()});
+  document.querySelectorAll("[data-opsi]").forEach(b=>b.onclick=()=>{pilihOpsi(b.dataset.opsi);render()});
   document.querySelectorAll("[data-var]").forEach(b=>b.onclick=()=>{const it=cat().items.find(i=>String(i.id)===String(J.sheet));
-    const v=it&&(it.variants||[]).find(x=>String(x.id)===b.dataset.var);if(v)tambah(v,it);J.sheet=null;render()});
+    const v=it&&(it.variants||[]).find(x=>String(x.id)===b.dataset.var);if(v)tambah(v,it,opsiMenu(it).length?J.opsi:[]);J.sheet=null;J.opsi=[];render()});
   const sx=$("sheet-x");if(sx)sx.onclick=()=>{J.sheet=null;render()};
   document.querySelectorAll("[data-min]").forEach(b=>b.onclick=()=>{const l=J.cart[b.dataset.min];if(l&&l.qty>1)l.qty--;render()});
   document.querySelectorAll("[data-plus]").forEach(b=>b.onclick=()=>{const l=J.cart[b.dataset.plus];if(l)l.qty=Math.min(l.qty+1,999);render()});
@@ -376,7 +394,8 @@ const antreKu=()=>S.antre.filter(it=>S.user&&Antrean.milik(it)===S.user.id).slic
 const namaMetode=id=>{const m=cat().methods.find(x=>String(x.id)===String(id));return m?m.name:"-"};
 function barisAntre(it){const p=it.payload||{},peta={};
   for(const i of cat().items)for(const v of i.variants||[])peta[v.id]={item:i.name,variant:v.name,price:v.price};
-  return (p.lines||[]).map(l=>({qty:l.qty,...(peta[l.variant_id]||{item:"Menu",variant:"",price:0})}))}
+  return (p.lines||[]).map(l=>{const m=peta[l.variant_id]||{item:"Menu",variant:"",price:0},o=l.options||[];
+    return {qty:l.qty,...m,variant:m.variant+(o.length?" ("+opsiLabel(o)+")":""),price:m.price+opsiHarga(o)}})}
 const linkLaporWa=t=>CFG.waNomor?"https://wa.me/"+CFG.waNomor+"?text="+encodeURIComponent(t):"";
 function teksLaporAntre(it){const p=it.payload||{};
   return ["Nota kasir gagal terkirim ke server.",`Kasir: ${S.me&&S.me.name||""}`,`ID: ${it.id}`,`Waktu di HP: ${p.client_at||"-"}`,
@@ -398,7 +417,7 @@ function vNota(){
   return `<section class="card"><div class="head"><h2>Nota shift ini</h2><button type="button" class="btn sm ghost" id="muat-nota"${N.memuat?" disabled":""}>Muat ulang</button></div>
   ${N.galat?`<p class="err small" role="alert">${esc(N.galat)}</p>`:""}${vBaris()}</section>`}
 function vDetailServer(){const n=(N.server||[]).find(x=>x.id===N.sel.id);if(!n)return "";
-  const lines=(n.lines||[]).map(l=>`<div class="rg"><span>${esc(l.qty)}× ${esc(l.item)} ${esc(l.variant)}${l.free?" (gratis)":""}</span><span>${rp(l.price*l.qty)}</span></div>`).join("");
+  const lines=(n.lines||[]).map(l=>`<div class="rg"><span>${esc(l.qty)}× ${esc(l.item)} ${esc(l.variant)}${l.options?" ("+esc(l.options)+")":""}${l.free?" (gratis)":""}</span><span>${rp(l.price*l.qty)}</span></div>`).join("");
   const status=n.status==="uji"?"UJI (latihan)":n.status==="batal"?"Batal":n.has_void_request?"Menunggu persetujuan":"Lunas";
   return `<section class="card"><div class="head"><h2>Nota ${esc(n.no)}</h2><button type="button" class="btn sm ghost" id="balik-nota">← Daftar</button></div>
   <p class="small muted">${esc(waktuHP(n.client_at))} · ${esc(n.method)}${n.offline?" · dibuat offline":""}</p>

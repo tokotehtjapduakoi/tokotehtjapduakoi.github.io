@@ -287,6 +287,40 @@ select v.name, v.unit, v.buy_unit, v.buy_qty, round(v.price::numeric / v.buy_qty
     as v(name, unit, buy_unit, buy_qty, price, processed)
 on conflict (name) do nothing;
 
+-- ---------- Pilihan pesanan (less sugar, less ice, extra shot, ...) ----------
+-- single = paling banyak satu pilihan per grup (Gula, Es); grup lain boleh banyak. Harga ditambah ke harga baris;
+-- bahan (opsional) ikut terpotong stok per porsi. Menu memakai pilihan hanya bila pos_items.has_options.
+create table if not exists public.pos_options(
+  id bigserial primary key,
+  grp text not null,
+  name text not null,
+  price int not null default 0 check (price >= 0),
+  single boolean not null default true,
+  ingredient_id bigint references public.pos_ingredients(id),
+  ingredient_qty numeric check (ingredient_qty is null or ingredient_qty > 0),
+  sort int not null default 0,
+  active boolean not null default true,
+  unique (grp, name)
+);
+alter table public.pos_nota_lines add column if not exists options text not null default '';
+alter table public.pos_nota_lines add column if not exists option_ids bigint[] not null default '{}';
+-- Menu minuman (nama berisi "tarik") memakai pilihan: hanya saat kolom pertama kali dibuat,
+-- jadi pilihan pemilik tidak tertimpa saat SQL dijalankan ulang.
+do $$ begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'pos_items'
+                   and column_name = 'has_options') then
+    alter table public.pos_items add column has_options boolean not null default false;
+    update public.pos_items set has_options = true where name ilike '%tarik%';
+  end if;
+end $$;
+-- Pilihan awal (sekali, bila belum ada pilihan sama sekali). Bahan extra shot diatur pemilik (beda per menu).
+insert into public.pos_options(grp, name, price, single, sort)
+select v.grp, v.name, v.price, v.single, v.sort
+  from (values ('Gula', 'Less sugar', 0, true, 1), ('Gula', 'Tanpa gula', 0, true, 2),
+               ('Es', 'Less ice', 0, true, 3), ('Es', 'Tanpa es', 0, true, 4),
+               ('Extra', 'Extra shot', 3000, false, 5)) as v(grp, name, price, single, sort)
+ where not exists (select 1 from public.pos_options);
+
 -- ---------- Kunci tabel: RLS aktif, tanpa policy, tanpa hak untuk klien ----------
 -- Berlaku untuk SEMUA tabel dan sequence pos_* (termasuk yang ditambah nanti). service_role diberi hak eksplisit.
 do $$ declare t record; begin
@@ -498,10 +532,13 @@ begin
   if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
   v := jsonb_build_object(
     'items', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'name', i.name, 'category', i.category,
+        'has_options', i.has_options,
         'variants', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'price', x.price)
                                     order by x.id)
                                from pos_variants x where x.item_id = i.id and x.active), '[]'::jsonb))
         order by i.sort, i.id) from pos_items i where i.active), '[]'::jsonb),
+    'options', coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'grp', o.grp, 'name', o.name, 'price', o.price,
+        'single', o.single) order by o.sort, o.id) from pos_options o where o.active), '[]'::jsonb),
     'methods', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'kind', m.kind)
         order by m.sort, m.id) from pos_pay_methods m where m.active), '[]'::jsonb),
     'discounts', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'name', d.name, 'kind', d.kind, 'value', d.value)
@@ -516,7 +553,7 @@ begin
   if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
   return jsonb_build_object(
     'items', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'name', i.name, 'category', i.category,
-        'sort', i.sort, 'active', i.active,
+        'sort', i.sort, 'active', i.active, 'has_options', i.has_options,
         'variants', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'price', x.price,
                                     'active', x.active) order by x.id)
                                from pos_variants x where x.item_id = i.id), '[]'::jsonb))
@@ -524,7 +561,9 @@ begin
     'methods', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'kind', m.kind,
         'active', m.active, 'sort', m.sort) order by m.sort, m.id) from pos_pay_methods m), '[]'::jsonb),
     'discounts', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'name', d.name, 'kind', d.kind,
-        'value', d.value, 'active', d.active) order by d.id) from pos_discounts d), '[]'::jsonb));
+        'value', d.value, 'active', d.active) order by d.id) from pos_discounts d), '[]'::jsonb),
+    'options', coalesce((select jsonb_agg(to_jsonb(o) || jsonb_build_object('ingredient',
+        (select name from pos_ingredients g where g.id = o.ingredient_id)) order by o.sort, o.id) from pos_options o), '[]'::jsonb));
 end $$;
 
 -- ---------- Simpan (pemilik + 2 langkah). p.id null = baru; kolom yang tak disebut tidak diubah ----------
@@ -544,10 +583,64 @@ begin
     if v_old is null then raise exception 'Menu tidak ada'; end if;
     update pos_items set name = coalesce(nullif(trim(p->>'name'), ''), name),
       category = coalesce(p->>'category', category), sort = coalesce((p->>'sort')::int, sort),
-      active = coalesce((p->>'active')::boolean, active) where id = v_id;
+      active = coalesce((p->>'active')::boolean, active),
+      has_options = coalesce((p->>'has_options')::boolean, has_options) where id = v_id;
   end if;
   select to_jsonb(i) into v_new from pos_items i where i.id = v_id;
   perform pos__audit('pos_items', v_id::text, case when v_old is null then 'tambah' else 'ubah' end, v_old, v_new);
+  return v_id;
+end $$;
+
+-- Tambah / ubah pilihan pesanan. p.id null = baru (grp + name wajib). Kolom yang tak disebut tidak diubah.
+-- ingredient_id 0 = lepas bahan.
+create or replace function public.pos_option_save(p jsonb) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare v_id bigint; v_old jsonb; v_new jsonb; v_ing bigint;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if jsonb_typeof(p) is distinct from 'object' then raise exception 'Isian pilihan tidak valid'; end if;
+  if p->>'id' is not null and p->>'id' !~ '^[0-9]+$' then raise exception 'Pilihan tidak ada'; end if;
+  if p->>'price' is not null and p->>'price' !~ '^[0-9]{1,7}$' then raise exception 'Harga pilihan harus angka 0 atau lebih'; end if;
+  if p->>'ingredient_id' is not null and p->>'ingredient_id' !~ '^[0-9]+$' then raise exception 'Bahan tidak ada'; end if;
+  if p->>'ingredient_qty' is not null and p->>'ingredient_qty' !~ '^[0-9]+(\.[0-9]+)?$' then
+    raise exception 'Jumlah bahan harus angka';
+  end if;
+  if p->>'active' is not null and p->>'active' not in ('true', 'false') then raise exception 'Pilihan aktif tidak valid'; end if;
+  if p->>'single' is not null and p->>'single' not in ('true', 'false') then raise exception 'Pilihan satu per grup tidak valid'; end if;
+  if length(coalesce(p->>'name', '')) > 40 or length(coalesce(p->>'grp', '')) > 30 then raise exception 'Nama terlalu panjang'; end if;
+  v_id := nullif(p->>'id', '')::bigint;
+  v_ing := nullif(p->>'ingredient_id', '')::bigint;
+  if v_ing is not null and v_ing <> 0 and not exists (select 1 from pos_ingredients where id = v_ing) then
+    raise exception 'Bahan tidak ada';
+  end if;
+  begin
+    if v_id is null then
+      if coalesce(trim(p->>'grp'), '') = '' or coalesce(trim(p->>'name'), '') = '' then
+        raise exception 'Grup dan nama pilihan wajib diisi';
+      end if;
+      insert into pos_options(grp, name, price, single, ingredient_id, ingredient_qty, sort, active)
+      values (trim(p->>'grp'), trim(p->>'name'), coalesce((p->>'price')::int, 0), coalesce((p->>'single')::boolean, true),
+              nullif(v_ing, 0), (p->>'ingredient_qty')::numeric, coalesce((p->>'sort')::int, 0),
+              coalesce((p->>'active')::boolean, true))
+      returning id into v_id;
+    else
+      select to_jsonb(o) into v_old from pos_options o where o.id = v_id;
+      if v_old is null then raise exception 'Pilihan tidak ada'; end if;
+      update pos_options set grp = coalesce(nullif(trim(p->>'grp'), ''), grp), name = coalesce(nullif(trim(p->>'name'), ''), name),
+        price = coalesce((p->>'price')::int, price), single = coalesce((p->>'single')::boolean, single),
+        ingredient_id = case when p ? 'ingredient_id' then nullif(v_ing, 0) else ingredient_id end,
+        ingredient_qty = case when p ? 'ingredient_id' and coalesce(v_ing, 0) = 0 then null
+                              else coalesce((p->>'ingredient_qty')::numeric, ingredient_qty) end,
+        sort = coalesce((p->>'sort')::int, sort), active = coalesce((p->>'active')::boolean, active)
+       where id = v_id;
+    end if;
+  exception when unique_violation then raise exception 'Pilihan dengan nama itu sudah ada di grup ini';
+  end;
+  select to_jsonb(o) into v_new from pos_options o where o.id = v_id;
+  if (v_new->>'ingredient_id') is not null and (v_new->>'ingredient_qty') is null then
+    raise exception 'Isi jumlah bahan per porsi';
+  end if;
+  perform pos__audit('pos_options', v_id::text, case when v_old is null then 'tambah' else 'ubah' end, v_old, v_new);
   return v_id;
 end $$;
 
@@ -961,6 +1054,9 @@ declare
   v_constraint text;
   v_kk_total int;
   v_test boolean := coalesce((p->>'test')::boolean, false);
+  v_opt_ids bigint[];
+  v_opt_label text;
+  v_opt_price int;
 begin
   if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
   if coalesce(p->>'id', '') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
@@ -1035,10 +1131,10 @@ begin
   if jsonb_typeof(p->'lines') is distinct from 'array' or jsonb_array_length(p->'lines') = 0 then
     raise exception 'Keranjang kosong';
   end if;
-  for e in select (x->>'variant_id')::bigint as vid, (x->>'qty')::int as qty
+  for e in select (x->>'variant_id')::bigint as vid, (x->>'qty')::int as qty, x->'options' as opts
              from jsonb_array_elements(p->'lines') with ordinality as t(x, i) order by i loop
     if e.qty is null or e.qty <= 0 or e.qty > 999 then raise exception 'Jumlah item tidak valid'; end if;
-    select x.name as vname, x.price, x.active and i.active as active, i.name as iname into v_var
+    select x.name as vname, x.price, x.active and i.active as active, i.name as iname, i.has_options into v_var
       from pos_variants x join pos_items i on i.id = x.item_id where x.id = e.vid;
     if not found then raise exception 'Menu tidak ada, muat ulang menu'; end if;
     if v_offline then
@@ -1049,8 +1145,31 @@ begin
       if not v_var.active then raise exception 'Menu sudah tidak dijual, muat ulang menu'; end if;
       v_price := v_var.price;
     end if;
+    -- Pilihan pesanan: id unik, ada (aktif, atau nota offline), menu memakai pilihan, satu per grup single.
+    -- shortcut: nota offline memakai harga pilihan sekarang (tanpa riwayat harga pilihan); bila nanti harga pilihan sering berubah, tambah riwayat.
+    v_opt_ids := '{}'; v_opt_label := ''; v_opt_price := 0;
+    if e.opts is not null and jsonb_typeof(e.opts) <> 'null' then
+      if jsonb_typeof(e.opts) <> 'array' or jsonb_array_length(e.opts) > 10 then raise exception 'Pilihan pesanan tidak valid'; end if;
+      if exists (select 1 from jsonb_array_elements(e.opts) o where jsonb_typeof(o) <> 'number' or o::text !~ '^[0-9]{1,12}$') then
+        raise exception 'Pilihan pesanan tidak valid';
+      end if;
+      select coalesce(array_agg(distinct o::text::bigint), '{}') into v_opt_ids from jsonb_array_elements(e.opts) o;
+      if cardinality(v_opt_ids) <> jsonb_array_length(e.opts) then raise exception 'Pilihan pesanan tidak valid'; end if;
+    end if;
+    if cardinality(v_opt_ids) > 0 then
+      if not v_var.has_options then raise exception 'Menu ini tanpa pilihan pesanan, muat ulang menu'; end if;
+      if (select count(*) from pos_options where id = any(v_opt_ids) and (active or v_offline)) <> cardinality(v_opt_ids) then
+        raise exception 'Pilihan pesanan sudah tidak ada, muat ulang menu';
+      end if;
+      if exists (select 1 from pos_options where id = any(v_opt_ids) and single group by grp having count(*) > 1) then
+        raise exception 'Pilih satu saja per grup pilihan';
+      end if;
+      select coalesce(sum(price), 0), string_agg(name, ', ' order by sort, id), array_agg(id order by sort, id)
+        into v_opt_price, v_opt_label, v_opt_ids from pos_options where id = any(v_opt_ids);
+    end if;
     v_lines := v_lines || jsonb_build_object('variant_id', e.vid, 'item_name', v_var.iname,
-      'variant_name', v_var.vname, 'qty', e.qty, 'price', v_price, 'free', false);
+      'variant_name', v_var.vname, 'qty', e.qty, 'price', v_price + v_opt_price, 'free', false,
+      'options', coalesce(v_opt_label, ''), 'option_ids', to_jsonb(v_opt_ids));
   end loop;
 
   -- Voucher TK-: online saja; satu porsi dari baris pertama menjadi gratis.
@@ -1133,18 +1252,26 @@ begin
     v_phone, v_voucher, v_held, coalesce(not v_disc.active, false), not v_method.active,
     case when v_test then 'uji' else 'lunas' end);
 
-  insert into pos_nota_lines(nota_id, variant_id, item_name, variant_name, qty, price, free)
+  insert into pos_nota_lines(nota_id, variant_id, item_name, variant_name, qty, price, free, options, option_ids)
   select v_id, (x->>'variant_id')::bigint, x->>'item_name', x->>'variant_name', (x->>'qty')::int,
-         (x->>'price')::int, (x->>'free')::boolean
+         (x->>'price')::int, (x->>'free')::boolean, coalesce(x->>'options', ''),
+         coalesce((select array_agg(y::text::bigint) from jsonb_array_elements(x->'option_ids') y), '{}')
     from jsonb_array_elements(v_lines) with ordinality as t(x, i)
    order by t.i;
 
   -- Stok keluar sesuai resep (termasuk porsi gratis voucher). Menu tanpa resep tidak mengubah stok.
+  -- Bahan pilihan pesanan (mis. extra shot) ikut keluar per porsi.
   insert into pos_stock_moves(ingredient_id, kind, qty, nota_id, by_user, at)
-  select r.ingredient_id, 'jual', -sum(r.qty * l.qty), v_id, v_uid, v_now
-    from pos_nota_lines l join pos_recipes r on r.variant_id = l.variant_id
-   where l.nota_id = v_id and not v_test
-   group by r.ingredient_id;
+  select b.ingredient_id, 'jual', -sum(b.qty), v_id, v_uid, v_now
+    from (select r.ingredient_id, r.qty * l.qty as qty
+            from pos_nota_lines l join pos_recipes r on r.variant_id = l.variant_id
+           where l.nota_id = v_id
+          union all
+          select o.ingredient_id, o.ingredient_qty * l.qty
+            from pos_nota_lines l join pos_options o on o.id = any(l.option_ids)
+           where l.nota_id = v_id and o.ingredient_id is not null) b
+   where not v_test
+   group by b.ingredient_id;
 
   if v_disc.id is not null then
     perform pos__audit('pos_notas', v_id::text, 'diskon', null,
@@ -1182,7 +1309,8 @@ begin
              'received_at', n.received_at, 'total', n.total, 'method', m.name, 'status', n.status,
              'offline', n.offline, 'held', n.held, 'photo_path', n.photo_path,
              'lines', coalesce((select jsonb_agg(jsonb_build_object('item', l.item_name, 'variant', l.variant_name,
-                                                                    'qty', l.qty, 'price', l.price, 'free', l.free) order by l.id)
+                                                                    'qty', l.qty, 'price', l.price, 'free', l.free,
+                                                                    'options', l.options) order by l.id)
                                   from pos_nota_lines l where l.nota_id = n.id), '[]'::jsonb),
              'has_void_request', exists (select 1 from pos_void_requests q
                                           where q.nota_id = n.id and q.decided_at is null))
@@ -1967,7 +2095,7 @@ end $$;
 -- pos__recipe_replace, pos__stock_count_apply.
 grant execute on function public.pos_device_request(text, text), public.pos_devices_list(),
   public.pos_device_decide(text, boolean), public.pos_catalog(), public.pos_catalog_all(), public.pos_item_save(jsonb),
-  public.pos_variant_save(jsonb), public.pos_method_save(jsonb), public.pos_discount_save(jsonb),
+  public.pos_variant_save(jsonb), public.pos_option_save(jsonb), public.pos_method_save(jsonb), public.pos_discount_save(jsonb),
   public.pos_me(text), public.pos_checkout(jsonb), public.pos_my_notas(),
   public.pos_shift_open(text, int), public.pos_shift_close(int, text, boolean), public.pos_shift_receive(text, int),
   public.pos_shift_force_close(bigint, text), public.pos_shift_forced_ack(bigint), public.pos_test_mode(text, int),
