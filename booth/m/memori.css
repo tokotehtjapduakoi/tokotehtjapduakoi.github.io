@@ -5,7 +5,7 @@ html{background:var(--krem)}
 body{margin:0 auto;max-width:640px;min-height:100dvh;padding:0 16px calc(24px + env(safe-area-inset-bottom));color:var(--tinta);
   font:16px/1.55 var(--f-isi);background:var(--krem)}
 .kepala{display:flex;align-items:center;gap:12px;padding:18px 0}
-.kepala b{display:block;font:600 18px var(--f-judul)}.kepala small{font:500 11px "JetBrains Mono",monospace;letter-spacing:.18em;text-transform:uppercase;color:#8a6d2c}
+.kepala b{display:block;font:600 18px var(--f-judul)}.kepala small{font:500 11px "JetBrains Mono",monospace;letter-spacing:.18em;text-transform:uppercase;color:#6b5220}
 h1{font:600 30px/1.2 var(--f-judul);margin:8px 0 4px}
 h2{font:600 22px var(--f-judul);margin:28px 0 10px;color:var(--hijau)}
 .meta{color:var(--redup);margin:0 0 16px;font-size:14px}

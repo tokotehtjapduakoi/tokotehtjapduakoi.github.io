@@ -208,6 +208,10 @@ def test_perawatan_batas_sesi_tema(db):
 
 def test_pemilik_wajib_aal2(db):
     kru, pemilik = siap(db)
+    assert db.sql("select booth_me()", sebagai=kru) == [("kasir",)]
+    assert db.sql("select booth_me()", sebagai=db.member("6281200000009")) == [(None,)]
+    with pytest.raises(SqlError, match="permission denied"):
+        db.sql("select booth_me()", sebagai={"role": "anon"})
     pemilik_aal1 = {**pemilik, "aal": "aal1"}
     for s in (kru, pemilik_aal1):
         for q in ("select booth_admin_overview(7)", "select booth_admin_themes()", "select booth_devices_list()",

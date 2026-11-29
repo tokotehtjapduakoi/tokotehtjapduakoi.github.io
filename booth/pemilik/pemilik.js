@@ -175,6 +175,7 @@ async function muatTab(){
 
 /* Sudah login: pastikan aal2, lalu pastikan pemilik (server yang memutuskan). */
 async function siap(){
+  if(await rpc("booth_me")!=="pemilik"){S.galat="";S.screen="bukan";return render()}
   const {data:a}=await S.sb.auth.mfa.getAuthenticatorAssuranceLevel();
   if(!a||a.currentLevel!=="aal2"){S.mfa.faktor=await KoiMfa.faktor(S.sb);S.mfa.tahap=S.mfa.faktor?"kode":"belum";S.screen="mfa";return render()}
   try{S.ov=await rpc("booth_admin_overview",{p_days:S.hari})}

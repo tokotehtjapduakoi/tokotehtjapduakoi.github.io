@@ -347,14 +347,15 @@ begin
   if v_photo is distinct from v_dasar || 'photo.jpg' then raise exception 'Path foto tidak sah'; end if;
   if not exists (select 1 from storage.objects where bucket_id = 'booth' and name = v_photo) then
     raise exception 'Foto belum terunggah'; end if;
-  if coalesce(p->>'photo_sig', '') !~ '^[A-Za-z0-9._~-]{16,4000}$' then raise exception 'Tanda tangan foto tidak sah'; end if;
+  -- Batas regex Postgres maks 255 pengulangan: panjang diperiksa terpisah.
+  if coalesce(p->>'photo_sig', '') !~ '^[A-Za-z0-9._~-]+$' or length(p->>'photo_sig') not between 16 and 4000 then raise exception 'Tanda tangan foto tidak sah'; end if;
   v_motion := nullif(p->>'motion_path', '');
   if v_motion is not null then
     if not st.motion_enabled then raise exception 'Motion Memory sedang dimatikan'; end if;
     if v_motion not in (v_dasar || 'motion.mp4', v_dasar || 'motion.webm') then raise exception 'Path video tidak sah'; end if;
     if not exists (select 1 from storage.objects where bucket_id = 'booth' and name = v_motion) then
       raise exception 'Video belum terunggah'; end if;
-    if coalesce(p->>'motion_sig', '') !~ '^[A-Za-z0-9._~-]{16,4000}$' then raise exception 'Tanda tangan video tidak sah'; end if;
+    if coalesce(p->>'motion_sig', '') !~ '^[A-Za-z0-9._~-]+$' or length(p->>'motion_sig') not between 16 and 4000 then raise exception 'Tanda tangan video tidak sah'; end if;
   end if;
   if coalesce((p->>'shots')::int, 0) <> booth__layout_shots(s.layout) then raise exception 'Jumlah foto tidak sesuai layout'; end if;
   select coalesce(sum((o.metadata->>'size')::bigint), 0) into v_bytes from storage.objects o
@@ -390,6 +391,12 @@ begin
 end $$;
 
 -- ---------- Pemilik (aal2) ----------
+-- Peran staf saja (tanpa data lain), supaya halaman pemilik tidak meminta verifikasi 2 langkah ke kru biasa.
+create or replace function public.booth_me() returns text
+language sql stable security definer set search_path = public as $$
+  select role from kk_staff where user_id = auth.uid()
+$$;
+
 create or replace function public.booth_devices_list() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 begin
@@ -559,7 +566,7 @@ end $$;
 -- Internal tanpa hak klien: booth__device_status, booth__layout_shots, booth__theme_live, booth__theme_cfg,
 -- booth__theme_out, booth__settings_out, booth__my_open. booth__upload_ok hanya untuk policy storage (authenticated).
 grant execute on function public.booth__upload_ok(text) to authenticated;
-grant execute on function public.booth_device_request(text, text), public.booth_devices_list(),
+grant execute on function public.booth_me(), public.booth_device_request(text, text), public.booth_devices_list(),
   public.booth_device_decide(text, boolean),
   public.booth_kiosk(text), public.booth_session_start(text, text, text, text),
   public.booth_session_event(uuid, text), public.booth_session_abandon(uuid), public.booth_finish(jsonb),
