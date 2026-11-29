@@ -82,6 +82,7 @@ function peringatan(d){const w=[];
     if(s.selisih!=null&&s.selisih!==0)w.push(`Selisih kas shift ${nm}: ${esc(tanda(s.selisih))} (hitungan ${rp(s.forced?s.received_count:s.counted)}${s.forced?" oleh kasir penerima":""}, seharusnya ${rp(s.expected)}).`);
     if(s.selisih_terima!=null&&s.selisih_terima!==0)w.push(`Selisih saat terima laci (kasir penerima setelah ${nm}): ${esc(tanda(s.selisih_terima))}.`);
     if(s.start_mismatch)w.push(`Modal awal shift ${nm} tidak sama dengan hitungan penutupan shift sebelumnya.`)}
+  for(const k of d.selisih_berulang||[])w.push(`Kasir ${esc(k.cashier||"-")}: kas kurang di ${esc(k.shifts)} shift dalam 30 hari (total ${esc(tanda(k.total))}).`);
   for(const x of d.suspicious||[])w.push(`Nota ${esc(x.no)}: ${esc(x.reason)}.`);
   if(d.stock&&d.stock.selisih_minus<0)w.push(`Kekurangan hitung stok ${esc(tanda(d.stock.selisih_minus))}. Rinciannya di tab Stok → Selisih.`);
   return w}
@@ -109,6 +110,7 @@ function vHarian(){const L=P.lap,d=L.data;
       s.forced?`DITUTUP PAKSA · ${s.received_count==null?"laci belum dihitung":`hitung ${rp(s.received_count)}`} / seharusnya ${rp(s.expected)}`:
       s.counted==null?"belum ditutup":`hitung ${rp(s.counted)} / seharusnya ${rp(s.expected)}`))}</section>
   ${vKasLaporan(d.cash)}
+  ${vMinggu(d.week)}
   ${vKirimRingkasan(d)}
   ${vJamRamai(d.by_hour,"lap-jam")}
   ${vStokLaporan(d.stock,"lap-stok")}
@@ -290,6 +292,11 @@ function teksRingkasan(d){const L=[`Ringkasan Tjap Dua Koi ${d.day}`,`Omzet ${rp
   return L.join("\n")}
 const vKirimRingkasan=d=>`<section class="card" id="lap-wa"><a class="btn ghost" id="wa-ringkas" href="https://wa.me/?text=${encodeURIComponent(teksRingkasan(d))}" target="_blank" rel="noopener">Kirim ringkasan ke WhatsApp</a>
   ${(d.low_stock||[]).length?`<p class="small warn">Stok menipis: ${esc(d.low_stock.map(x=>x.name).join(", "))}</p>`:""}</section>`;
+// 7 hari terakhir vs 7 hari sebelumnya.
+const persenNaik=(a,b)=>b?Math.round((a-b)*100/b):null;
+function vMinggu(w){if(!w)return "";const p=persenNaik(w.omzet,w.omzet_prev);
+  return `<section class="card" id="lap-minggu"><h3>7 hari terakhir</h3>${baris(`${esc(w.notas)} nota`,rp(w.omzet))}
+  <p class="small muted">7 hari sebelumnya ${rp(w.omzet_prev)} (${esc(w.notas_prev)} nota)${p==null?"":` · ${p>=0?"naik":"turun"} ${Math.abs(p)}%`}</p></section>`}
 function vJamRamai(h,id){if(!h||!h.length)return "";const mx=Math.max(...h.map(x=>x.count));
   return `<section class="card" id="${id}"><h3>Jam ramai</h3>${h.map(x=>`<div class="jam-ramai"><span class="small">${String(x.hour).padStart(2,"0")}.00</span><span class="batang" style="width:${Math.max(4,Math.round(x.count*100/mx))}%"></span><span class="small">${esc(x.count)} nota · ${rp(x.total)}</span></div>`).join("")}</section>`}
 function vUntung(){const d=UM.data;

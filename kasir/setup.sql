@@ -1704,6 +1704,21 @@ begin
        where n.status = 'batal' and n.client_at >= v_from and n.client_at < v_to), '[]'::jsonb),
     'pending_voids', (select count(*) from pos_void_requests where decided_at is null),
     'last_backup_at', (select max(at) from pos_audit where tbl = 'backup'),
+    -- 7 hari sampai hari laporan vs 7 hari sebelumnya (nota lunas)
+    'week', (select jsonb_build_object(
+        'omzet', coalesce(sum(total) filter (where client_at >= v_to - interval '7 days'), 0),
+        'notas', count(*) filter (where client_at >= v_to - interval '7 days'),
+        'omzet_prev', coalesce(sum(total) filter (where client_at < v_to - interval '7 days'), 0),
+        'notas_prev', count(*) filter (where client_at < v_to - interval '7 days'))
+      from pos_notas where status = 'lunas' and client_at >= v_to - interval '14 days' and client_at < v_to),
+    -- kasir dengan selisih kas kurang (minus) di 3 shift atau lebih dalam 30 hari terakhir
+    'selisih_berulang', coalesce((select jsonb_agg(jsonb_build_object('cashier', x.name, 'shifts', x.n, 'total', x.total) order by x.n desc)
+      from (select coalesce(st.name, '') as name, count(*) as n, sum(y.sel) as total
+              from (select s.cashier, coalesce(s.cash_counted, case when s.forced_at is not null then s.received_count end)
+                           - pos_shift_expected(s.id) as sel
+                      from pos_shifts s where s.closed_at >= v_to - interval '30 days' and s.closed_at < v_to) y
+              left join kk_staff st on st.user_id = y.cashier
+             where y.sel < 0 group by coalesce(st.name, '') having count(*) >= 3) x), '[]'::jsonb),
     -- bahan menipis sekarang (aktif, batas menipis diisi, sisa <= batas)
     'low_stock', coalesce((select jsonb_agg(jsonb_build_object('name', i.name, 'unit', i.unit, 'level', pos__stock_level(i.id),
                      'min', i.min_qty) order by i.name)
