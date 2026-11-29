@@ -69,7 +69,8 @@ const tanda=n=>(n<0?"−":"+")+rp(Math.abs(n));
 function peringatan(d){const w=[];
   for(const v of d.voids||[])w.push(`Nota <s class="coret">${esc(v.no)}</s> dibatalkan (${rp(v.total)}). Alasan: ${esc(v.reason)}. Diajukan ${esc(v.by||"-")}, disetujui ${esc(v.approved_by||"-")}.`);
   if(d.test_notas&&d.test_notas.count>0)w.push(`${esc(d.test_notas.count)} nota UJI (latihan, ${rp(d.test_notas.total)}) tidak dihitung di laporan ini.`);
-  if(d.last_backup_at!==undefined&&(!d.last_backup_at||Date.now()-new Date(d.last_backup_at).getTime()>7*864e5))
+  // pengingat backup hanya di laporan hari ini (WITA), bukan saat melihat tanggal lama
+  if(d.last_backup_at!==undefined&&String(d.day)===new Date(Date.now()+8*36e5).toISOString().slice(0,10)&&(!d.last_backup_at||Date.now()-new Date(d.last_backup_at).getTime()>7*864e5))
     w.push(`Belum backup ${d.last_backup_at?"lebih dari 7 hari":"sama sekali"}. Buka Atur → Backup → Unduh backup sekarang.`);
   if(d.pending_voids>0)w.push(`${esc(d.pending_voids)} pengajuan batal menunggu keputusanmu di tab Setujui.`);
   for(const m of (d.offline&&d.offline.mismatch)||[])w.push(`Nota offline ${esc(m.no)} beda harga: di HP ${rp(m.total)}, hitungan server ${rp(m.server_total)}.`);
