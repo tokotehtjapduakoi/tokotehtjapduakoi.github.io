@@ -285,7 +285,7 @@ const CONFIG_UJI = {
 const tambahanJs = new Map(); // path -> teks yang ditambahkan ke berkas statis (POST /__uji/tambah-js), meniru deploy baru
 function statis(req, res, url) {
   const cfg = CONFIG_UJI[url.pathname];
-  if (cfg) return kirim(res, 200, cfg(`http://${req.headers.host}`), "application/javascript");
+  if (cfg) return kirim(res, 200, Buffer.from(cfg(`http://${req.headers.host}`)), "application/javascript"); // Buffer: kirim() meng-JSON-kan string
   let f = path.join(WEB, decodeURIComponent(url.pathname));
   if (f !== WEB && !f.startsWith(WEB + path.sep)) return kirim(res, 403, { message: "dilarang" });
   if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html");
