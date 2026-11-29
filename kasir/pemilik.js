@@ -112,6 +112,7 @@ function vHarian(){const L=P.lap,d=L.data;
       s.counted==null?"belum ditutup":`hitung ${rp(s.counted)} / seharusnya ${rp(s.expected)}`))}</section>
   ${vKasLaporan(d.cash)}
   ${vTargetHari(d)}
+  ${vSpotPemilik()}
   ${vMinggu(d.week)}
   ${vKirimRingkasan(d)}
   ${vJamRamai(d.by_hour,"lap-jam")}
@@ -326,6 +327,9 @@ function teksRingkasan(d){const L=[`Ringkasan Tjap Dua Koi ${d.day}`,`Omzet ${rp
   const top=(d.top_items||[]).slice(0,3).map(t=>`${t.item} ${t.variant} ×${t.qty}`);if(top.length)L.push("Terlaris: "+top.join(", "));
   for(const s of d.shifts||[])if(s.selisih)L.push(`Selisih kas ${s.cashier||"kasir"}: ${s.selisih>0?"+":"−"}${rp(Math.abs(s.selisih))}`);
   if((d.voids||[]).length)L.push(`Nota batal: ${d.voids.length}`);
+  // selisih hitung stok hari ini (kekurangan saja) + bahan terburuk
+  const sk=d.stock||{};if(sk.selisih_minus<0){const w=(sk.worst||[]).filter(x=>Number(x.value)<0).slice(0,3).map(x=>`${x.name} ${x.selisih} ${x.unit}`);
+    L.push(`Selisih stok: −${rp(Math.abs(sk.selisih_minus))}${w.length?" ("+w.join(", ")+")":""}`)}
   const low=d.low_stock||[];if(low.length)L.push("Stok menipis: "+low.map(x=>`${x.name} (${Math.round(Number(x.level))} ${x.unit})`).join(", "));
   if((d.shopping||[]).length)L.push("Belanja: "+d.shopping.map(x=>`${x.name} ${x.buy} ${x.buy_unit||"kemasan"}`).join(", "));
   if(d.forecast)L.push(`Perkiraan omzet besok ${rp(d.forecast)}`);
@@ -335,6 +339,14 @@ const vBelanja=d=>!(d.shopping||[]).length?"":`<section class="card" id="lap-bel
   `beli ${esc(x.buy)} ${esc(x.buy_unit||"kemasan")}`)).join("")}</section>`;
 const vKirimRingkasan=d=>vBelanja(d)+`<section class="card" id="lap-wa"><a class="btn ghost" id="wa-ringkas" href="https://wa.me/?text=${encodeURIComponent(teksRingkasan(d))}" target="_blank" rel="noopener">Kirim ringkasan ke WhatsApp</a>
   ${(d.low_stock||[]).length?`<p class="small warn">Stok menipis: ${esc(d.low_stock.map(x=>x.name).join(", "))}</p>`:""}</section>`;
+// Hitung stok mendadak: minta 3 bahan acak, kasir wajib hitung buta + foto dalam 5 menit; hasil 7 hari.
+const SPP={data:null,sibuk:false};
+async function muatSpot(){try{SPP.data=await A.rpc("pos_spot_list",{})}catch(e){A.toast(A.errMsg(e))}A.render()}
+function vSpotPemilik(){const L=SPP.data;
+  return `<section class="card" id="lap-spot"><h3>Hitung stok mendadak</h3><p class="small muted">HP kasir yang memegang shift diminta menghitung 3 bahan acak + foto rak dalam 5 menit (hitungan buta).</p>
+  <div class="aksi2"><button type="button" class="btn" id="spot-minta"${SPP.sibuk?" disabled":""}>Minta hitung sekarang</button><button type="button" class="btn ghost" id="spot-lihat">Lihat hasil</button></div>
+  ${L?L.length?L.map(c=>`<div class="spot-hasil"><div class="small"><b>${esc(A.waktuHP(c.requested_at))}</b> · ${c.done_at?`${esc(c.by||"-")} ${esc(A.waktuHP(c.done_at).slice(-5))}`:"belum dijawab"}${c.late?` <span class="lencana merah">terlambat</span>`:""}</div>
+    ${(c.results||[]).map(x=>baris(`${esc(x.name)} <span class="small muted">hitung ${esc(x.counted)} / seharusnya ${esc(x.expected)} ${esc(x.unit)}</span>`,`${Number(x.selisih)<0?"−":"+"}${esc(Math.abs(Number(x.selisih)))} ${esc(x.unit)}${x.value?` (${rp(x.value)})`:""}`)).join("")||`<div class="small muted">${esc((c.names||[]).join(", "))}</div>`}</div>`).join(""):`<p class="muted">Belum ada.</p>`:""}</section>`}
 // Target omzet & catatan hari (cuaca/acara).
 function vTargetHari(d){const p=d.target?Math.round(d.omzet*100/d.target):null;
   return `<section class="card" id="lap-catatan">${p!=null?`${baris("Target harian",`${rp(d.omzet)} / ${rp(d.target)} · ${p}%`)}`:""}
@@ -357,7 +369,10 @@ function vUntung(){const d=UM.data;
 async function muatUntung(){UM.sibuk=true;UM.galat="";A.render();
   try{UM.data=await A.rpc("pos_menu_margin",{p_days:30})}catch(e){UM.galat=A.errMsg(e)}
   UM.sibuk=false;A.render()}
-function bindLaporan(){const cs=$("cat-simpan");if(cs)cs.onclick=async()=>{cs.disabled=true;
+function bindLaporan(){const sm=$("spot-minta");if(sm)sm.onclick=async()=>{SPP.sibuk=true;A.render();
+    try{const r=await A.rpc("pos_spot_request",{p_ingredients:null,p_minutes:5});A.toast("Diminta: "+(r.names||[]).join(", "));await muatSpot()}
+    catch(e){A.toast(A.errMsg(e))}SPP.sibuk=false;A.render()};
+  const sl=$("spot-lihat");if(sl)sl.onclick=muatSpot;const cs=$("cat-simpan");if(cs)cs.onclick=async()=>{cs.disabled=true;
     try{await A.rpc("pos_day_note_save",{p_day:P.lap.data.day,p_note:$("cat-hari").value});A.toast("Catatan disimpan.");P.lap.data.day_note=$("cat-hari").value}
     catch(e){A.toast(A.errMsg(e))}cs.disabled=false};const um=$("um-muat");if(um)um.onclick=muatUntung;const u=$("rg-unduh");if(u)u.onclick=unduhNota;document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{if(P.lap.mode===b.dataset.mode)return;
     P.lap.mode=b.dataset.mode;ingat();A.render();muatMode()});

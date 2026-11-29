@@ -159,3 +159,5 @@ html.besar body{zoom:1.15}
 .antrean-kartu.siap{border-left:6px solid var(--hijau);opacity:.85}
 .baris-q{font-size:17px;margin:4px 0}
 .nama-antre{font-size:24px;font-weight:800;color:var(--marun);margin-left:8px}
+.spot{border:2px solid var(--marun)}
+.spot-hasil{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}

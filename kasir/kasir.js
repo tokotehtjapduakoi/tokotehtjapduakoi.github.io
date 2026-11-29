@@ -193,9 +193,9 @@ function vJual(){
   const P=window.KasirPemilik,h=P&&P.view(S.tab);if(h!=null)return kepala+h; // layar pemilik (pemilik.js)
   if(S.tab==="antrean")return kepala+vAntrean();
   if(!S.me.shift)return kepala+`<div class="aksi"><button type="button" class="btn ghost" id="ke-antrean">Lihat antrean pesanan</button></div>`+vTanpaShift();
-  if(S.tab==="nota")return kepala+vNota();
-  if(S.tab==="kas")return kepala+vKas();
-  return kepala+(J.tahap==="bayar"?vBayar():J.tahap==="selesai"?vSelesai():vMenu())}
+  if(S.tab==="nota")return kepala+vSpot()+vNota();
+  if(S.tab==="kas")return kepala+vSpot()+vKas();
+  return kepala+vSpot()+(J.tahap==="bayar"?vBayar():J.tahap==="selesai"?vSelesai():vMenu())}
 
 function tambah(v,it,opsi){const ids=[...(opsi||[])].map(Number).sort((a,b)=>a-b),kunci=ids.join(",");
   const l=J.cart.find(x=>String(x.vid)===String(v.id)&&(x.opsi||[]).join(",")===kunci&&!x.note);
@@ -251,6 +251,7 @@ function bindJual(){
   if(S.tab==="antrean"){bindAntrean();return}
   const ka=$("ke-antrean");if(ka)ka.onclick=()=>pindahTab("antrean");
   if(!S.me.shift){bindTanpaShift();return}
+  bindSpot();
   if(S.tab==="nota"){bindNota();return}
   if(S.tab==="kas"){bindKas();return}
   if(J.tahap==="selesai"){$("baru").onclick=()=>{J=J0();render()};return}
@@ -319,6 +320,34 @@ function bindAbsen(){const b=$("absen-btn");if(!b)return;b.onclick=async()=>{if(
     await rpc("pos_attend",{p_kind:kind,p_photo_path:path,p_lat:c?Math.round(c.latitude*1e5)/1e5:null,p_lng:c?Math.round(c.longitude*1e5)/1e5:null,p_device:S.device});
     toast(kind==="masuk"?"Absen masuk tercatat.":"Absen pulang tercatat.");AB.data=null}
   catch(e){AB.pesan=errMsg(e)}AB.sibuk=false;render()}}
+/* ---------- Hitung stok mendadak (diminta pemilik): hitung buta + foto rak sebelum batas waktu ---------- */
+let SP={data:null,n:{},foto:null,fotoUrl:null,sibuk:false,pesan:""};
+async function cekSpot(){if(!S.user||!S.me||!S.me.shift||!daring())return;
+  try{const d=await rpc("pos_spot_pending",{}),baru=d&&(!SP.data||SP.data.id!==d.id);
+    if(!d&&SP.data){SP={data:null,n:{},foto:null,fotoUrl:null,sibuk:false,pesan:""};render();return}
+    if(baru){SP={data:d,n:{},foto:null,fotoUrl:null,sibuk:false,pesan:""};try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}render()}}
+  catch(e){}}
+setInterval(cekSpot,30*1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)cekSpot()});
+function vSpot(){const d=SP.data;if(!d)return "";const sisa=Math.round((new Date(d.due_at).getTime()-Date.now())/60000);
+  return `<section class="card spot" id="spot" role="alert"><h2>Pemilik minta hitung stok sekarang</h2>
+  <p class="small">${sisa>0?`Sisa ±${sisa} menit`:"Batas waktu lewat, tetap kirim sekarang"}. Hitung isi rak, ketik angkanya, lalu foto rak.</p>
+  ${(d.items||[]).map(i=>`<label for="sp-${esc(i.id)}">${esc(i.name)} (${esc(i.unit)})<input id="sp-${esc(i.id)}" data-sp="${esc(i.id)}" inputmode="decimal" autocomplete="off" value="${esc(SP.n[i.id]||"")}"></label>`).join("")}
+  <div class="fotobox"><button type="button" class="btn ghost" id="sp-foto"${SP.sibuk?" disabled":""}>${SP.foto?"Ganti foto rak":"Foto rak"}</button>
+  ${SP.fotoUrl?`<img class="prat" src="${esc(SP.fotoUrl)}" alt="Pratinjau foto rak">`:""}</div>
+  ${SP.pesan?`<p class="err">${esc(SP.pesan)}</p>`:""}
+  <button type="button" class="btn lunas" id="sp-kirim"${SP.sibuk?" disabled":""}>${SP.sibuk?"Mengirim...":"Kirim hitungan"}</button></section>`}
+function bindSpot(){if(!SP.data)return;
+  document.querySelectorAll("[data-sp]").forEach(e=>e.oninput=()=>{SP.n[e.dataset.sp]=e.value.replace(",",".").replace(/[^0-9.]/g,"")});
+  const f=$("sp-foto");if(f)f.onclick=async()=>{try{const x=await KasirFoto.kecilkan(await KasirFoto.ambil());if(SP.fotoUrl)URL.revokeObjectURL(SP.fotoUrl);
+      SP.foto=x;SP.fotoUrl=URL.createObjectURL(x);render()}catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))toast(errMsg(e))}};
+  const k=$("sp-kirim");if(k)k.onclick=async()=>{const items=(SP.data.items||[]).map(i=>({ingredient_id:i.id,counted:SP.n[i.id]||""}));
+    if(items.some(x=>x.counted==="")){SP.pesan="Isi semua hitungan.";render();return}if(!SP.foto){SP.pesan="Foto rak wajib.";render();return}
+    SP.sibuk=true;SP.pesan="";render();
+    try{const path=`${S.user.id}/cek-${acak()}.jpg`;const {error}=await S.sb.storage.from("bukti").upload(path,SP.foto,{contentType:"image/jpeg",upsert:false});if(error)throw error;
+      await rpc("pos_spot_submit",{p_id:SP.data.id,p_items:items,p_photo_path:path});if(SP.fotoUrl)URL.revokeObjectURL(SP.fotoUrl);
+      SP={data:null,n:{},foto:null,fotoUrl:null,sibuk:false,pesan:""};toast("Hitungan terkirim ke pemilik.")}
+    catch(e){SP.sibuk=false;SP.pesan=errMsg(e)}render()}}
 /* ---------- Antrean pesanan (layar pembuat minuman, juga di HP karyawan lain) ---------- */
 // Nota Lunas otomatis masuk; dicek tiap 5 detik selama tab ini terbuka. SIAP -> panggil; DIAMBIL -> hilang.
 let AQ={data:null,teks:"",galat:"",ts:0};
