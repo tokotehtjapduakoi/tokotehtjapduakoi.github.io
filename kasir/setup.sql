@@ -372,7 +372,10 @@ create policy pos_bukti_unggah on storage.objects for insert to authenticated
 drop policy if exists pos_bukti_baca on storage.objects;
 create policy pos_bukti_baca on storage.objects for select to authenticated
   using (bucket_id = 'bukti' and public.kk_is_staff());
--- Sengaja tidak ada policy update/delete.
+-- Tidak ada policy update. Hapus hanya foto lebih dari 90 hari, oleh pemilik (aal2), lewat tombol Atur → Backup.
+drop policy if exists pos_bukti_hapus_lama on storage.objects;
+create policy pos_bukti_hapus_lama on storage.objects for delete to authenticated
+  using (bucket_id = 'bukti' and public.kk_owner_mfa() and created_at < now() - interval '90 days');
 
 -- ---------- Internal ----------
 -- Tiap fungsi internal langsung dicabut haknya setelah dibuat (tidak di-grant ke klien).
@@ -2283,7 +2286,7 @@ grant execute on function public.pos_device_request(text, text), public.pos_devi
   public.pos_me(text), public.pos_checkout(jsonb), public.pos_my_notas(),
   public.pos_shift_open(text, int), public.pos_shift_close(int, text, boolean), public.pos_shift_receive(text, int),
   public.pos_shift_force_close(bigint, text), public.pos_shift_forced_ack(bigint), public.pos_test_mode(text, int),
-  public.pos_settings_save(jsonb),
+  public.pos_settings_save(jsonb), public.pos_old_photos(),
   public.pos_void_request(uuid, text), public.pos_void_pending(), public.pos_void_decide(bigint, boolean),
   public.pos_report(date), public.pos_report_range(date, date), public.pos_export_notas(date, date), public.pos_held_list(), public.pos_hold_release(uuid),
   public.pos_cash_move(text, int, text, text), public.pos_cash_status(),
@@ -2315,6 +2318,19 @@ begin
                    from pos_nota_lines l join pos_notas n on n.id = l.nota_id
                   where n.status = 'lunas' and not l.free and n.client_at >= v_from group by l.variant_id) j on j.variant_id = v.id
      where v.active and i.active) t), '[]'::jsonb);
+end $$;
+
+-- Foto bukti lebih dari 90 hari (untuk dihapus pemilik supaya ruang Supabase gratis cukup). Maks 1000 per panggilan.
+create or replace function public.pos_old_photos() returns jsonb
+language plpgsql stable security definer set search_path = public, storage as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  return (select jsonb_build_object('count', count(*),
+      'mb', round(coalesce(sum((o.metadata->>'size')::numeric), 0) / 1048576, 1),
+      'paths', coalesce((select jsonb_agg(x.name) from (select name from storage.objects
+                          where bucket_id = 'bukti' and created_at < now() - interval '90 days'
+                          order by created_at limit 1000) x), '[]'::jsonb))
+    from storage.objects o where o.bucket_id = 'bukti' and o.created_at < now() - interval '90 days');
 end $$;
 
 -- ---------- Backup ----------

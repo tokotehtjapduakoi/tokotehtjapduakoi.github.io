@@ -81,6 +81,8 @@ Kasir otomatis keluar kalau 30 menit tidak dipakai. Keluar ditolak selama masih 
 
 **Nota ditahan:** nota yang dibuat saat offline di HP yang kemudian dicabut muncul di **Setujui → Nota ditahan**. Periksa rinciannya dan fotonya, lalu ketuk **Lepas tahanan** dua kali. Kode klaimnya langsung bisa dipakai lagi.
 
+**Tahap 2 (30 Nov):** Tutup shift otomatis jam 03.00 (ubah/matikan di Atur → Laci kas) · tanda "stok habis?" di menu bila bahan tercatat kurang (tetap bisa dijual) · catatan per item (tombol ✎ di keranjang, mis. nama di cup) · Laporan: HPP, saran harga & untung per menu 30 hari, jam ramai, tombol **Kirim ringkasan ke WhatsApp** (termasuk stok menipis) · Atur → Backup → **Hapus foto lama** (> 3 bulan, permanen, unduh backup dulu).
+
 **Backup data (minimal seminggu sekali):** buka **Atur → Backup → Unduh backup sekarang**. File `backup-koi-TANGGAL.json` berisi semua data kasir & Kolam Koi (tanpa foto). Simpan di Google Drive. Laporan harian mengingatkan bila lebih dari 7 hari belum backup.
 - Backup otomatis mingguan (opsional): di GitHub repo toko → Settings → Secrets and variables → Actions, tambah `SUPABASE_SECRET` (kunci secret Supabase kolam-koi) dan `BACKUP_SANDI` (sandi buatan sendiri, catat di tempat aman). Tiap Senin 00.00 WITA backup terenkripsi tersimpan 90 hari di tab Actions → Backup. Tanpa dua secret itu tidak terjadi apa-apa.
 

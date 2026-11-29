@@ -253,11 +253,23 @@ async function unduhNota(){const R=P.lap.rg;R.unduh=true;segar("laporan");
   R.unduh=false;segar("laporan")}
 /* ---------- Atur → Backup: unduh semua data (JSON) ke HP pemilik ---------- */
 // Supabase gratis tidak punya pemulihan titik waktu: simpan file ini di Google Drive/WA ke diri sendiri tiap minggu.
-const BK={sibuk:false,hasil:"",galat:""};
+const BK={sibuk:false,hasil:"",galat:"",lama:null,yakin:false};
 function vBackup(){return `<section class="card" id="backup"><h3>Backup data</h3>
   <p class="small muted">Mengunduh semua data kasir & Kolam Koi (nota, shift, stok, member) sebagai satu file. Foto tidak ikut. Simpan file ini di Google Drive atau kirim ke WA sendiri, minimal seminggu sekali.</p>
   ${BK.galat?`<p class="err" role="alert">${esc(BK.galat)}</p>`:""}${BK.hasil?`<p class="hasil" role="status"><b>${esc(BK.hasil)}</b></p>`:""}
-  <button type="button" class="btn" id="bk-unduh"${BK.sibuk?" disabled":""}>${BK.sibuk?"Menyiapkan...":"Unduh backup sekarang"}</button></section>`}
+  <button type="button" class="btn" id="bk-unduh"${BK.sibuk?" disabled":""}>${BK.sibuk?"Menyiapkan...":"Unduh backup sekarang"}</button></section>
+  <section class="card" id="foto-lama"><h3>Hapus foto lama</h3>
+  <p class="small muted">Foto bukti lebih dari 3 bulan bisa dihapus supaya ruang Supabase gratis cukup. Data nota tetap ada, hanya fotonya hilang. <b>Tidak bisa dibatalkan</b>: unduh backup dulu.</p>
+  ${BK.lama?`<p>${esc(BK.lama.count)} foto · ${esc(BK.lama.mb)} MB</p>`:""}
+  ${!BK.lama?`<button type="button" class="btn ghost" id="fl-cek"${BK.sibuk?" disabled":""}>Cek foto lebih dari 3 bulan</button>`
+    :BK.lama.count?`<button type="button" class="btn${BK.yakin?" lunas":" ghost"}" id="fl-hapus"${BK.sibuk?" disabled":""}>${BK.yakin?`Yakin hapus ${BK.lama.paths.length} foto selamanya? Ketuk lagi`:`Hapus ${BK.lama.paths.length} foto`}</button>`:`<p class="small muted">Tidak ada foto lama.</p>`}</section>`}
+async function cekFotoLama(){BK.sibuk=true;BK.galat="";A.render();
+  try{BK.lama=await A.rpc("pos_old_photos",{})}catch(e){BK.galat=A.errMsg(e)}BK.sibuk=false;A.render()}
+async function hapusFotoLama(){const p=(BK.lama&&BK.lama.paths)||[];BK.sibuk=true;BK.galat="";A.render();let n=0;
+  try{for(let i=0;i<p.length;i+=100){const {error}=await S.sb.storage.from("bukti").remove(p.slice(i,i+100));if(error)throw error;n+=Math.min(100,p.length-i)}
+    BK.hasil=`${n} foto lama dihapus.`}
+  catch(e){BK.galat=(n?`${n} foto terhapus, lalu gagal: `:"")+A.errMsg(e)}
+  BK.lama=null;BK.yakin=false;BK.sibuk=false;A.render()}
 async function unduhBackup(){BK.sibuk=true;BK.galat="";BK.hasil="";A.render();
   try{const d=await A.rpc("pos_backup",{});const tgl=String(d.at||"").slice(0,10);
     const url=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:"application/json"}));
@@ -445,7 +457,8 @@ function bindAtur(){const G=P.atur;
   const id=$;const tekan=(i,fn)=>{const b=id(i);if(b)b.onclick=fn};
   tekan("atur-muat",()=>{if(G.sec==="laci")muatKas();else muatAtur()});
   if(G.sec==="laci")bindLaci();
-  if(G.sec==="backup"){const b=$("bk-unduh");if(b)b.onclick=unduhBackup}
+  if(G.sec==="backup"){const b=$("bk-unduh");if(b)b.onclick=unduhBackup;const c=$("fl-cek");if(c)c.onclick=cekFotoLama;
+    const h=$("fl-hapus");if(h)h.onclick=()=>{if(!BK.yakin){BK.yakin=true;A.render();return}hapusFotoLama()}}
   tekan("ke-kas",()=>A.pindahTab("kas"));tekan("ke-nota",()=>A.pindahTab("nota"));
   klik("[data-seksi]",b=>{G.sec=b.dataset.seksi;G.yakin=null;A.render();if(G.sec==="laci")muatKas()});
   klik("[data-item]",b=>simpan("pos_item_save",{id:Number(b.dataset.item),active:b.dataset.aktif==="1"}));
