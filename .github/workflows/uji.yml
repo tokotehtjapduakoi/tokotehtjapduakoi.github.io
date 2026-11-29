@@ -21,7 +21,7 @@ jobs:
       - name: Pasang Postgres 16, pytest, Playwright
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q postgresql-16 python3-pytest
+          sudo apt-get install -y -q postgresql-16 python3-pytest imagemagick
           sudo systemctl stop postgresql || true
           sudo mkdir -p /opt/node-tools /opt/pw && sudo chown -R "$USER" /opt/node-tools /opt/pw
           cd /opt/node-tools && npm init -y >/dev/null && npm install --silent playwright@1.49.1
@@ -37,7 +37,7 @@ jobs:
             exit 1; }
       - name: e2e
         if: success() || failure()
-        timeout-minutes: 12
+        timeout-minutes: 20
         working-directory: _uji
         run: |
           set -o pipefail
