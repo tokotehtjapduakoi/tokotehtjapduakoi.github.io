@@ -110,9 +110,13 @@ function vBayar(){const c=cat(),h=hitung();
   ${daring()?"":`<span class="small muted">Voucher TK- tidak bisa dipakai saat offline.</span>`}
   <div class="fotobox"><button type="button" class="btn ghost" id="foto"${J.fotoKunci?" disabled":""}>${J.fotoKunci?"Foto terkunci":J.foto?"Ganti foto bukti":"Ambil foto bukti"}</button>
   ${J.fotoKunci?`<span class="small muted">Foto sudah terunggah sebagai bukti nota ini, tidak bisa diganti.</span>`:""}
+  ${petunjukFoto()?`<p class="small petunjuk" id="foto-petunjuk">${esc(petunjukFoto())}</p>`:""}
   ${J.fotoUrl?`<img class="prat" src="${esc(J.fotoUrl)}" alt="Pratinjau foto bukti">`:`<span class="small muted">Foto bukti wajib sebelum Lunas.</span>`}</div>
   <p class="err" id="pesan" role="alert">${esc(J.pesan)}</p>
   <button type="button" class="btn lunas" id="lunas">Lunas</button></section>`}
+// Apa yang difoto sebagai bukti, menurut jenis metode bayar.
+const PETUNJUK_FOTO={tunai:"Foto uang + pesanan di meja",qris:"Foto layar pembayaran berhasil",transfer:"Foto bukti transfer"};
+const petunjukFoto=()=>{const m=metodeAktif();return m?PETUNJUK_FOTO[m.kind]||"":""};
 function vRingkas(h){return `${h.vc?`<div class="rg"><span>Voucher (1 porsi gratis)</span><span>−${rp(h.vc)}</span></div>`:""}
   ${h.pot?`<div class="rg"><span>Diskon ${esc(h.d.name)}</span><span>−${rp(h.pot)}</span></div>`:""}
   <div class="total"><span>Total</span><b>${rp(h.total)}</b></div>`}
@@ -268,6 +272,7 @@ function vKas(){const sh=S.me.shift,n=nPending(),kunci=n>0;
     <div class="aksi"><button type="button" class="btn${K.mode==="serah"?"":" ghost"}" id="m-serah"${kunci?" disabled":""}>Serah terima ke kasir berikutnya</button>
     <button type="button" class="btn${K.mode==="tutup"?"":" ghost"}" id="m-tutup"${kunci?" disabled":""}>Tutup toko</button></div></section>`;
   if(!K.mode||kunci)return kepala;
+  if(K.mode==="tutup"&&perluHitung())return kepala+vHitungStok();
   return kepala+`<section class="card"><h2>${K.mode==="serah"?"Serah terima laci":"Tutup toko"}</h2>
     <p class="muted">Hitung semua uang di laci, ketik jumlahnya, lalu foto laci.</p>
     <label for="hitung">Uang di laci (Rp)<input id="hitung" inputmode="numeric" autocomplete="off" value="${esc(K.hitung)}"></label>
@@ -276,7 +281,8 @@ function vKas(){const sh=S.me.shift,n=nPending(),kunci=n>0;
     <p class="err" id="pesan" role="alert">${esc(K.pesan)}</p>
     <button type="button" class="btn lunas" id="kirim-tutup"${bisaTutup()?"":" disabled"}>${K.mode==="serah"?"Serahkan laci":"Tutup toko sekarang"}</button></section>`}
 function bindKas(){
-  const m=(id,mode)=>{const b=$(id);if(b)b.onclick=()=>{K.mode=mode;K.pesan="";render()}};m("m-serah","serah");m("m-tutup","tutup");
+  const m=(id,mode)=>{const b=$(id);if(b)b.onclick=()=>{K.mode=mode;K.pesan="";render();if(mode==="tutup"&&perluHitung())muatDaftarStok()}};m("m-serah","serah");m("m-tutup","tutup");
+  if(K.mode==="tutup"&&perluHitung()){bindHitungStok();return}
   const h=$("hitung");if(h)h.oninput=()=>{K.hitung=digit(h.value);h.value=K.hitung;$("kirim-tutup").disabled=!bisaTutup()};
   const f=$("foto-laci");if(f)f.onclick=async()=>{try{const x=await KasirFoto.ambil();const k=await KasirFoto.kecilkan(x);
       if(K.fotoUrl)URL.revokeObjectURL(K.fotoUrl);K.foto=k;K.fotoUrl=URL.createObjectURL(k);K.fotoPath=null;K.pesan="";render()}
@@ -292,12 +298,58 @@ async function tutupShift(){if(!bisaTutup())return;
       if(error)throw error;K.fotoPath=path}
     await rpc("pos_shift_close",{p_cash_counted:angka(K.hitung),p_photo_path:K.fotoPath,p_handover:serah});
     if(K.fotoUrl)URL.revokeObjectURL(K.fotoUrl);
-    K=K0();J=J0();N=N0();B=B0();S.tab="jual";S.tutup={handover:serah,shift:sid};
+    K=K0();J=J0();N=N0();B=B0();HS=H0();S.tab="jual";S.tutup={handover:serah,shift:sid};
     await muatMe().catch(()=>{S.me={...S.me,shift:null}})}
   catch(e){K.pesan=errMsg(e);
     // Jawaban bisa hilang setelah server menutup shift: cocokkan ulang dengan server.
-    if(putus(e))await muatMe().catch(()=>{})}
+    // Ditolak karena hitung stok belum ada / basi: perbarui tanda dari server supaya layar Hitung stok tampil.
+    if(putus(e)||/Hitung stok|hitung stok/.test(K.pesan))await muatMe().catch(()=>{});
+    if(K.mode==="tutup"&&perluHitung()){K.pesan="";muatDaftarStok()}}
   K.sibuk=false;render()}
+
+/* ---------- Hitung stok (buta) sebelum tutup toko ---------- */
+// Wajib bila pemilik sudah mengatur resep. Kasir hanya melihat nama bahan + satuan, tidak pernah angka seharusnya.
+const H0=()=>({daftar:null,isi:{},foto:null,fotoUrl:null,fotoPath:null,sibuk:false,memuat:false,pesan:""});
+let HS=H0();
+const perluHitung=()=>{const c=S.me&&S.me.shift&&S.me.shift.stock_count;return !!(c&&c.required&&!c.done)};
+const SATUAN={g:"gram",ml:"ml",pcs:"pcs",porsi:"porsi"};
+// Angka desimal: koma atau titik, paling banyak 3 angka di belakang koma.
+const desimal=v=>{let t=String(v||"").replace(/[^\d.,]/g,"").replace(/\./g,",");const i=t.indexOf(",");
+  if(i>=0)t=t.slice(0,i+1)+t.slice(i+1).replace(/,/g,"").slice(0,3);return t.slice(0,12)};
+const bisaKirimStok=()=>!!HS.daftar&&HS.daftar.length>0&&!HS.sibuk&&!!HS.foto&&HS.daftar.every(b=>/^\d+(,\d+)?$/.test(HS.isi[b.id]||""));
+async function muatDaftarStok(){if(HS.memuat)return;HS.memuat=true;HS.pesan="";
+  try{HS.daftar=await rpc("pos_stock_count_list")}catch(e){HS.pesan=errMsg(e)}
+  HS.memuat=false;if(S.screen==="jual"&&S.tab==="kas")render()}
+function vHitungStok(){const d=HS.daftar;
+  return `<section class="card" id="hitung-stok"><h2>Hitung stok</h2>
+    <p class="muted">Sebelum tutup toko, hitung sisa setiap bahan di rak lalu ketik angkanya. Boleh pakai koma, mis. 1,5.</p>
+    ${!d?`<p class="muted">${HS.memuat?"Memuat daftar bahan...":""}</p>${HS.pesan?"":`<button type="button" class="btn ghost" id="hs-muat">Muat daftar bahan</button>`}`
+      :d.length?d.map(b=>`<label for="hs-${esc(b.id)}" class="hs-baris"><span>${esc(b.name)} <span class="small muted">(${esc(SATUAN[b.unit]||b.unit)})</span></span>
+        <input id="hs-${esc(b.id)}" data-hs="${esc(b.id)}" inputmode="decimal" autocomplete="off" value="${esc(HS.isi[b.id]||"")}"></label>`).join("")
+      :`<p class="muted">Belum ada bahan yang perlu dihitung.</p>`}
+    <div class="fotobox"><button type="button" class="btn ghost" id="foto-rak"${HS.sibuk?" disabled":""}>${HS.foto?"Ganti foto rak":"Ambil foto rak"}</button>
+    ${HS.fotoUrl?`<img class="prat" src="${esc(HS.fotoUrl)}" alt="Pratinjau foto rak">`:`<span class="small muted">Foto rak bahan wajib.</span>`}</div>
+    <p class="err" id="hs-pesan" role="alert">${esc(HS.pesan)}</p>
+    <button type="button" class="btn lunas" id="hs-kirim"${bisaKirimStok()?"":" disabled"}>Kirim hitung stok</button></section>`}
+function bindHitungStok(){
+  const mu=$("hs-muat");if(mu)mu.onclick=()=>muatDaftarStok();
+  document.querySelectorAll("[data-hs]").forEach(i=>i.oninput=()=>{HS.isi[i.dataset.hs]=desimal(i.value);i.value=HS.isi[i.dataset.hs];$("hs-kirim").disabled=!bisaKirimStok()});
+  const f=$("foto-rak");if(f)f.onclick=async()=>{try{const x=await KasirFoto.ambil();const k=await KasirFoto.kecilkan(x);
+      if(HS.fotoUrl)URL.revokeObjectURL(HS.fotoUrl);HS.foto=k;HS.fotoUrl=URL.createObjectURL(k);HS.fotoPath=null;HS.pesan="";render()}
+    catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))toast(errMsg(e))}};
+  const t=$("hs-kirim");if(t)t.onclick=kirimHitungStok}
+async function kirimHitungStok(){if(!bisaKirimStok())return;HS.sibuk=true;HS.pesan="";render();
+  try{// Foto rak terunggah sekali; bila kiriman gagal lalu diulang, foto yang sama dipakai lagi.
+    if(!HS.fotoPath){const path=`${S.user.id}/rak-${S.me.shift.id}-${acak()}.jpg`;
+      const {error}=await S.sb.storage.from("bukti").upload(path,HS.foto,{contentType:"image/jpeg",upsert:false});
+      if(error)throw error;HS.fotoPath=path}
+    await rpc("pos_stock_count_submit",{p_items:HS.daftar.map(b=>({ingredient_id:b.id,counted:HS.isi[b.id].replace(",",".")})),p_photo_path:HS.fotoPath});
+    if(HS.fotoUrl)URL.revokeObjectURL(HS.fotoUrl);HS=H0();await muatMe();toast("Hitung stok tersimpan.")}
+  catch(e){HS.pesan=errMsg(e);HS.sibuk=false;
+    // Jawaban bisa hilang setelah server menyimpan: cocokkan ulang dengan server.
+    if(putus(e))await muatMe().catch(()=>{});
+    if(!perluHitung()){if(HS.fotoUrl)URL.revokeObjectURL(HS.fotoUrl);HS=H0()}}
+  HS.sibuk=false;render()}
 
 /* ---------- Nota: nota shift ini + antrean, ajukan batal ---------- */
 const N0=()=>({server:null,galat:"",memuat:false,sel:null,foto:null,fotoMuat:null,batal:null,hapusTap:null});
@@ -431,14 +483,14 @@ async function keluar(otomatis){const n=await antrean();
   const r=await S.sb.auth.signOut().catch(e=>({error:e}));
   if(r&&r.error)await S.sb.auth.signOut({scope:"local"}).catch(()=>{});
   localStorage.removeItem("kasir.me");
-  Object.assign(S,{user:null,me:null,catalog:null,screen:"masuk",antre:[],tab:"jual",tutup:null});J=J0();K=K0();N=N0();B=B0();galat="";if(window.KasirPemilik)window.KasirPemilik.reset();render()}
+  Object.assign(S,{user:null,me:null,catalog:null,screen:"masuk",antre:[],tab:"jual",tutup:null});J=J0();K=K0();N=N0();B=B0();HS=H0();galat="";if(window.KasirPemilik)window.KasirPemilik.reset();render()}
 
 // Sesi login habis (HP lama didiamkan): keluar lokal dan tampilkan layar masuk. Antrean offline (IndexedDB) tidak disentuh;
 // nota menunggu terkirim setelah kasir masuk lagi. Jangan pernah menampilkan galat Inggris mentah.
 let habisJalan=false;
 async function sesiHabis(){if(!S.user||habisJalan)return;habisJalan=true;
   try{await S.sb.auth.signOut({scope:"local"}).catch(()=>{});localStorage.removeItem("kasir.me");
-    Object.assign(S,{user:null,me:null,catalog:null,screen:"masuk",tab:"jual",tutup:null});J=J0();K=K0();N=N0();B=B0();galat="";
+    Object.assign(S,{user:null,me:null,catalog:null,screen:"masuk",tab:"jual",tutup:null});J=J0();K=K0();N=N0();B=B0();HS=H0();galat="";
     if(window.KasirPemilik)window.KasirPemilik.reset();await segarBilah();toast(KoiMfa.PESAN_HABIS);render()}
   finally{habisJalan=false}}
 // Halaman dibuka lagi: sesi sudah hilang padahal layar masih menampilkan kasir yang masuk (hanya dicek saat online).

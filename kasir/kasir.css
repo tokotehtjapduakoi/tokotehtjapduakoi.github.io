@@ -117,3 +117,21 @@ select{width:100%}
 .aksi2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .aksi2 label{min-width:0}
 input[type="date"]{min-width:0}
+/* Stok: petunjuk foto bayar, hitung stok kasir, tab Stok pemilik */
+.petunjuk{color:var(--marun);font-weight:600}
+.hs-baris{display:grid;grid-template-columns:minmax(0,1fr) 110px;align-items:center;gap:10px;padding-top:8px;border-top:1px solid var(--line);font-size:15px;color:var(--ink);font-weight:500}
+.hs-baris input{text-align:right}
+.stok-baris{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.stok-baris .nama{min-width:0;overflow-wrap:anywhere}
+.stok-baris b{flex:none;font-variant-numeric:tabular-nums}
+.stok-baris.tipis b,.stok-baris.tipis .nama{color:var(--marun)}
+.resep-baris{display:grid;grid-template-columns:minmax(0,1fr) 96px auto;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
+.resep-baris input{text-align:right;padding:10px}
+.tabel-wrap{overflow-x:auto;margin:0 -4px}
+table.selisih-tabel{width:100%;border-collapse:collapse;font-size:13px}
+.selisih-tabel th,.selisih-tabel td{padding:6px 4px;border-top:1px solid var(--line);text-align:right;vertical-align:top}
+.selisih-tabel th:first-child,.selisih-tabel td:first-child{text-align:left}
+.selisih-tabel th{color:var(--muted);font-weight:600}
+.selisih-tabel .minus{color:var(--marun);font-weight:600}
+@media (max-width:420px){.tab button{font-size:13px}.badge{margin-left:2px;padding:1px 5px}}
+.total b.minus{color:var(--marun)}
