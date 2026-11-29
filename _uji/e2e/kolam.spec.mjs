@@ -317,7 +317,11 @@ test("riwayat tarikan per nota, lalu ganti PIN sendiri (PIN lama dicek)", () => 
   const dlg = h.page.getByRole("dialog", { name: "Hasil tarikan" });
   for (let i = 0; i < 2; i++) { // 2 tarikan dari Rp45.000
     await dlg.locator(".flip").click();
-    await dlg.getByRole("button").click();
+    if (i === 0) { // tanpa navigator.share (headless): gambar Story diunduh sebagai PNG
+      const [unduh] = await Promise.all([h.page.waitForEvent("download"), dlg.getByRole("button", { name: "Bagikan ke Story" }).click()]);
+      assert.match(unduh.suggestedFilename(), /^kolam-koi-.+\.png$/);
+    }
+    await dlg.locator("button.gold").click();
   }
   await h.page.locator('nav button[data-k="kolam"]').click();
   await h.page.getByRole("button", { name: "Lihat 50 tarikan terakhir" }).click();

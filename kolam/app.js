@@ -107,11 +107,34 @@ function showReveal(){if(!queue.length){render();if(toast.pending){const m=toast
    <div class="face front glow-${c.t}">${cardHTML(c)}</div></div></div>
    <div class="rl ${c.t}" hidden>${c.t==="R"?"RARE":c.t==="SR"?"SUPER RARE":"ULTRA RARE"}</div>
    <p class="nmx" hidden><b>${c.nm}</b> · +${RULE.pts[c.t]} poin<br><span style="opacity:.75;font-size:13px">Sudah masuk ke kolam</span></p>
-   <button class="btn gold" hidden>${queue.length?"Tarik berikutnya":"Masukkan ke kolam"}</button></div>`;
-  document.body.append(ov);const f=ov.querySelector(".flip"),b=ov.querySelector("button");
-  const open=()=>{if(f.classList.contains("open"))return;f.classList.add("open");ov.classList.add("open");setTimeout(()=>{ov.querySelector(".rl").hidden=false;ov.querySelector(".nmx").hidden=false;b.hidden=false;b.focus()},650)};
+   <button class="btn gold" hidden>${queue.length?"Tarik berikutnya":"Masukkan ke kolam"}</button>
+   <button type="button" class="btn ghost shr" style="color:#fff;border-color:#fff" hidden>Bagikan ke Story</button></div>`;
+  document.body.append(ov);const f=ov.querySelector(".flip"),b=ov.querySelector("button.gold"),sh=ov.querySelector(".shr");sh.onclick=()=>shareCard(c,sh);
+  const open=()=>{if(f.classList.contains("open"))return;f.classList.add("open");ov.classList.add("open");setTimeout(()=>{ov.querySelector(".rl").hidden=false;ov.querySelector(".nmx").hidden=false;b.hidden=false;sh.hidden=false;b.focus()},650)};
   f.addEventListener("click",open);f.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}});
   b.addEventListener("click",()=>{ov.remove();showReveal()});f.focus()}
+
+/* Gambar Story 1080×1920 dari kartu, lalu bagikan (HP) atau unduh (komputer). */
+const TIERNM={R:"RARE",SR:"SUPER RARE",UR:"ULTRA RARE"};
+function storySVG(c){const col={R:"#0E4D32",SR:"#C9A24B",UR:"#7A1F2B"}[c.t],inner=art(c).replace(/^<svg /,'<svg x="190" y="420" width="700" height="933" ');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><rect width="1080" height="1920" fill="#F6EFDF"/>
+  <rect x="40" y="40" width="1000" height="1840" fill="none" stroke="#1F2A25" stroke-width="8"/>
+  <text x="540" y="200" text-anchor="middle" font-family="Georgia,serif" font-size="44" letter-spacing="14" fill="${col}">TJAP DUA KOI</text>
+  <text x="540" y="320" text-anchor="middle" font-family="Impact,'Arial Narrow',sans-serif" font-size="84" fill="#1F2A25">AKU DAPAT ${TIERNM[c.t]}!</text>
+  <rect x="176" y="406" width="728" height="961" fill="${col}"/>${inner}
+  <text x="540" y="1500" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="88" fill="#1F2A25">${esc(c.nm)}</text>
+  <text x="540" y="1600" text-anchor="middle" font-family="Arial,sans-serif" font-size="44" fill="#1F2A25">Belanja, tarik kartu koi, tukar minuman gratis</text>
+  <text x="540" y="1760" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="52" fill="${col}">@tokoteh.tjapduakoi</text></svg>`}
+function shareCard(c,btn){btn.disabled=true;const url=URL.createObjectURL(new Blob([storySVG(c)],{type:"image/svg+xml"})),im=new Image();
+  const done=()=>{URL.revokeObjectURL(url);btn.disabled=false};
+  im.onerror=()=>{done();toast("Gambar belum bisa dibuat di HP ini.")};
+  im.onload=()=>{const cv=document.createElement("canvas");cv.width=1080;cv.height=1920;cv.getContext("2d").drawImage(im,0,0);
+    cv.toBlob(async blob=>{done();if(!blob)return toast("Gambar belum bisa dibuat di HP ini.");
+      const file=new File([blob],"kolam-koi-"+c.id+".png",{type:"image/png"});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:"Aku dapat "+c.nm+" di Kolam Koi @tokoteh.tjapduakoi"})}catch(e){}return}
+      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+      toast("Gambar tersimpan. Unggah ke Story dan tag @tokoteh.tjapduakoi.")},"image/png")};
+  im.src=url}
 
 /* ===== tampilan ===== */
 const ICON={tarik:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',kolam:'<path d="M3 12c3-4 6-4 9 0s6 4 9 0M3 17c3-4 6-4 9 0s6 4 9 0M7 7c2-2 4-2 6 0"/>',tukar:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',peringkat:'<path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',akun:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'};
