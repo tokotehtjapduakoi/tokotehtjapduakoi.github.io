@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Menu Tjap Dua Koi</title>
+<meta name="description" content="Menu dan harga Toko Teh Tjap Dua Koi, Mahakam Lampion Garden">
+<style>
+:root{--hijau:#0E4D32;--marun:#7A1F2B;--emas:#C9A24B;--krem:#F6EFDF;--tinta:#1d2a22;--muted:#5f6b63}
+*{box-sizing:border-box}
+body{margin:0;background:var(--krem);color:var(--tinta);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+h1{margin:0;color:var(--hijau);font-size:26px;letter-spacing:.5px}
+.sub{margin:2px 0 18px;color:var(--muted);font-size:14px}
+h2{margin:22px 0 8px;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--marun)}
+.item{background:#fff;border-radius:14px;padding:12px 14px;margin:8px 0;border:1px solid #e7dcc3}
+.item b{font-size:17px}
+.harga{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px;color:var(--muted);font-size:14px}
+.harga span b{color:var(--hijau)}
+.opsi{font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<h1>Tjap Dua Koi</h1>
+<p class="sub">Teh tarik &amp; teman makan · Mahakam Lampion Garden</p>
+<div id="menu"><p class="muted">Memuat menu...</p></div>
+</main>
+<script src="../kasir/config.js"></script>
+<script>
+(function(){
+const C=window.KASIR_CONFIG||{},el=document.getElementById("menu");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rp=n=>"Rp"+Math.round(Number(n)||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
+fetch(C.supabaseUrl+"/rest/v1/rpc/pos_public_menu",{method:"POST",headers:{apikey:C.supabaseKey,"Content-Type":"application/json"},body:"{}"})
+  .then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
+  .then(d=>{const items=d.items||[];if(!items.length){el.innerHTML='<p class="muted">Menu belum tersedia.</p>';return}
+    const kats=[...new Set(items.map(i=>i.category||"Menu"))];
+    const grp={};for(const o of d.options||[])(grp[o.grp]=grp[o.grp]||[]).push(o.name+(o.price?" +"+rp(o.price):""));
+    el.innerHTML=kats.map(k=>`<h2>${esc(k)}</h2>`+items.filter(i=>(i.category||"Menu")===k).map(i=>`<div class="item"><b>${esc(i.name)}</b>
+      <div class="harga">${(i.variants||[]).map(v=>`<span>${esc(v.name)} <b>${rp(v.price)}</b></span>`).join("")}</div></div>`).join("")).join("")
+      +(Object.keys(grp).length?`<h2>Pilihan</h2>`+Object.entries(grp).map(([g,x])=>`<p class="opsi"><b>${esc(g)}:</b> ${esc(x.join(", "))}</p>`).join(""):"")})
+  .catch(()=>{el.innerHTML='<p class="muted">Menu belum bisa dimuat. Coba lagi sebentar.</p>'});
+})();
+</script>
+</body>
+</html>

@@ -225,7 +225,7 @@ def test_nota_terkunci(db, toko):
     klien = {r[0] for r in db.sql(
         "select p.proname from pg_proc p where p.pronamespace='public'::regnamespace and p.proname like 'pos%' "
         "and has_function_privilege('authenticated', p.oid, 'execute')")}
-    assert klien == {"pos_device_request", "pos_devices_list", "pos_device_decide", "pos_catalog", "pos_catalog_all", "pos_item_save",
+    assert klien == {"pos_device_request", "pos_devices_list", "pos_device_decide", "pos_catalog", "pos_public_menu", "pos_catalog_all", "pos_item_save",
                      "pos_variant_save", "pos_option_save", "pos_method_save", "pos_discount_save", "pos_me", "pos_checkout",
                      "pos_my_notas", "pos_shift_open", "pos_shift_close", "pos_shift_receive",
                          "pos_shift_force_close", "pos_shift_forced_ack", "pos_test_mode", "pos_settings_save", "pos_old_photos", "pos_day_note_save", "pos_login_log",

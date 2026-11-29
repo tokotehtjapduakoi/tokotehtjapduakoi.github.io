@@ -593,6 +593,19 @@ begin
                     and m.kind in ('masuk', 'hitung', 'produksi_masuk'))), '[]'::jsonb));
 end $$;
 
+-- Menu publik untuk QR di meja (/menu/): nama, kategori, ukuran & harga aktif, pilihan pesanan. Tanpa login.
+create or replace function public.pos_public_menu() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'items', coalesce((select jsonb_agg(jsonb_build_object('name', i.name, 'category', i.category,
+        'variants', (select jsonb_agg(jsonb_build_object('name', x.name, 'price', x.price) order by x.price, x.id)
+                       from pos_variants x where x.item_id = i.id and x.active)) order by i.sort, i.id)
+      from pos_items i where i.active and exists (select 1 from pos_variants x where x.item_id = i.id and x.active)), '[]'::jsonb),
+    'options', coalesce((select jsonb_agg(jsonb_build_object('grp', o.grp, 'name', o.name, 'price', o.price) order by o.sort, o.id)
+      from pos_options o where o.active), '[]'::jsonb))
+$$;
+grant execute on function public.pos_public_menu() to anon, authenticated;
+
 -- Semua menu, ukuran, metode, dan diskon termasuk yang nonaktif (layar Atur pemilik).
 create or replace function public.pos_catalog_all() returns jsonb
 language plpgsql stable security definer set search_path = public as $$

@@ -436,6 +436,8 @@ function vMenuAtur(c){return c.items.map(i=>`<section class="card"><div class="h
   <div class="baris-atur"><input id="vn-${esc(i.id)}" autocomplete="off" placeholder="Ukuran baru" aria-label="Nama ukuran baru ${esc(i.name)}">
     <input id="vh-${esc(i.id)}" inputmode="numeric" autocomplete="off" placeholder="Harga" aria-label="Harga ukuran baru ${esc(i.name)}">
     <button type="button" class="btn sm ghost" data-tambah-var="${esc(i.id)}" aria-label="Tambah ukuran ${esc(i.name)}">Tambah</button></div></section>`).join("")
+  +`<section class="card" id="qr-menu"><h3>QR menu untuk meja</h3><p class="small muted">Cetak dan tempel di meja: pelanggan melihat menu & harga terbaru.</p>
+  <div class="qr">${KasirKode.qrSvg(new URL("../menu/",location.href).href)}</div><p class="small tengah-teks"><a href="../menu/" target="_blank" rel="noopener">${esc(new URL("../menu/",location.href).href)}</a></p></section>`
   +`<section class="card"><h3>Menu baru</h3><label for="im-nama">Nama menu<input id="im-nama" autocomplete="off"></label>
   <label for="im-kat">Kategori<input id="im-kat" autocomplete="off" placeholder="mis. Minuman"></label>
   <button type="button" class="btn" id="im-tambah">Tambah menu</button></section>`+vOpsiAtur(c)}
