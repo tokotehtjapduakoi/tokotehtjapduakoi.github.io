@@ -109,6 +109,7 @@ function vHarian(){const L=P.lap,d=L.data;
       s.forced?`DITUTUP PAKSA · ${s.received_count==null?"laci belum dihitung":`hitung ${rp(s.received_count)}`} / seharusnya ${rp(s.expected)}`:
       s.counted==null?"belum ditutup":`hitung ${rp(s.counted)} / seharusnya ${rp(s.expected)}`))}</section>
   ${vKasLaporan(d.cash)}
+  ${vJamRamai(d.by_hour,"lap-jam")}
   ${vStokLaporan(d.stock,"lap-stok")}
   ${vUntung()}
   <section class="card"><h3>Kode klaim kartu</h3>${baris("Diterbitkan",esc(d.codes.issued))}${baris("Sudah diklaim",esc(d.codes.claimed))}${baris("Kedaluwarsa belum diklaim",esc(d.codes.expired_unclaimed))}
@@ -213,7 +214,7 @@ function vRentang(){const L=P.lap,R=L.rg,d=R.data;
   cat.push(baris("Kode klaim diklaim",`${esc(d.codes.claimed)} dari ${esc(d.codes.issued)}`));
   if(d.pending_voids>0)cat.push(`<p class="warn">${esc(d.pending_voids)} pengajuan batal menunggu keputusanmu di tab Setujui.</p>`);
   const terbaik=d.best_day?`${esc(tglPendek(d.best_day.day))}<span class="small muted"> ${rp(d.best_day.omzet)}</span>`:"-";
-  return kepala+unduh+`<section class="card"><p class="judul-rentang" id="rg-judul">${esc(teksRentang(d.from,d.to))}</p>
+  return kepala+unduh+vJamRamai(d.by_hour,"rg-jam")+`<section class="card"><p class="judul-rentang" id="rg-judul">${esc(teksRentang(d.from,d.to))}</p>
     <div class="angka angka2"><div><span class="small muted">Omzet</span><b id="rg-omzet">${rp(d.omzet)}</b></div>
     <div><span class="small muted">Jumlah nota</span><b id="rg-nota">${esc(d.notas)}</b></div>
     <div><span class="small muted">Rata-rata per nota</span><b id="rg-avg">${rp(d.avg)}</b></div>
@@ -265,6 +266,9 @@ async function unduhBackup(){BK.sibuk=true;BK.galat="";BK.hasil="";A.render();
   BK.sibuk=false;A.render()}
 // Untung per menu 30 hari (HPP dari resep & harga bahan). Dimuat saat diminta.
 const UM={data:null,sibuk:false,galat:""};
+// Jam ramai: batang per jam (nota terbanyak = penuh).
+function vJamRamai(h,id){if(!h||!h.length)return "";const mx=Math.max(...h.map(x=>x.count));
+  return `<section class="card" id="${id}"><h3>Jam ramai</h3>${h.map(x=>`<div class="jam-ramai"><span class="small">${String(x.hour).padStart(2,"0")}.00</span><span class="batang" style="width:${Math.max(4,Math.round(x.count*100/mx))}%"></span><span class="small">${esc(x.count)} nota · ${rp(x.total)}</span></div>`).join("")}</section>`}
 function vUntung(){const d=UM.data;
   return `<section class="card" id="lap-untung"><h3>Untung per menu (30 hari)</h3>
   ${UM.galat?`<p class="err" role="alert">${esc(UM.galat)}</p>`:""}

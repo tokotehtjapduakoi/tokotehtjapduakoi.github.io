@@ -33,3 +33,11 @@ def test_hanya_pemilik(db, stok):
         db.sql("select pos_menu_margin(30)", sebagai=stok.kasir)
     with pytest.raises(SqlError, match="1 sampai 366"):
         db.sql("select pos_menu_margin(0)", sebagai=stok.pemilik)
+
+
+def test_jam_ramai(db, stok):
+    stok.jual(stok.vid, 1)
+    stok.jual(stok.vid, 1)
+    lap = json.loads(db.sql("select pos_report()", sebagai=stok.pemilik)[0][0])
+    jam = int(db.sql("select extract(hour from now() at time zone 'Asia/Makassar')::int")[0][0])
+    assert lap["by_hour"] == [{"hour": jam, "count": 2, "total": 30000}]

@@ -1664,7 +1664,11 @@ language sql stable security definer set search_path = public as $$
                group by l.item_name, l.variant_name
                order by qty desc, total desc, item, variant limit 10) x), '[]'::jsonb),
     'discounts', (select jsonb_build_object('count', count(*), 'total', coalesce(sum(discount_amt), 0))
-                    from n where discount_amt > 0))
+                    from n where discount_amt > 0),
+    -- jam ramai: nota & omzet per jam WITA (jam yang ada penjualan saja)
+    'by_hour', coalesce((select jsonb_agg(jsonb_build_object('hour', h.hr, 'count', h.cnt, 'total', h.total) order by h.hr)
+        from (select extract(hour from n.client_at at time zone 'Asia/Makassar')::int as hr, count(*) as cnt, sum(n.total) as total
+                from n group by 1) h), '[]'::jsonb))
   from t
 $$;
 revoke execute on function public.pos__sales(timestamptz, timestamptz) from public, anon, authenticated;
