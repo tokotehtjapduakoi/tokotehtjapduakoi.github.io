@@ -217,7 +217,8 @@ test("pemilik tanpa 2 langkah di admin: daftar TOTP lewat KoiMfa, lalu tab Nota 
   await page.getByLabel(/Kode 6 angka/).fill("123456");
   await page.getByRole("button", { name: "Verifikasi", exact: true }).click();
   await page.locator("#tabs").getByRole("button", { name: "Nota" }).waitFor();
-  assert.equal(await page.getByRole("heading", { name: "Verifikasi 2 langkah" }).count(), 0);
+  // Tab Nota bisa muncul sedikit sebelum layar verifikasi digambar ulang: tunggu judulnya hilang.
+  await page.getByRole("heading", { name: "Verifikasi 2 langkah" }).waitFor({ state: "detached", timeout: 5000 });
   await context.close();
 }));
 

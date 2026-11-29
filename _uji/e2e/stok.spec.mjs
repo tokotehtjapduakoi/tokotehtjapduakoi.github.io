@@ -125,13 +125,18 @@ test("pemilik tab Stok: 5 tab muat di 390 px, resep versi C, belanja masuk, prod
   await tab(page, "Stok").click();
   assert.deepEqual((await page.locator("#tab button").allInnerTexts()).map((t) => t.replace(/\d+$/, "")),
     ["Jual", "Laporan", "Setujui", "Stok", "Atur"]);
-  for (const b of await page.locator("#tab button").all()) {
-    const k = await b.boundingBox();
-    assert.ok(k.x >= 0 && k.x + k.width <= 390.5, "tab muat di layar");
-    assert.equal(await b.evaluate((e) => e.scrollWidth <= e.clientWidth), true, "label tab tidak terpotong");
-  }
   await page.locator("#stok-sisa", { hasText: "SKM Tiga Sapi" }).waitFor();
   await page.getByText("Belum ada resep.").waitFor();
+  // Ukur semua tab dalam satu evaluate: bilah tab digambar ulang saat data dimuat, jadi handle per tombol bisa terlepas.
+  const kotak = await page.locator("#tab").evaluate((t) => [...t.querySelectorAll("button")].map((e) => {
+    const r = e.getBoundingClientRect();
+    return { x: r.x, w: r.width, muat: e.scrollWidth <= e.clientWidth };
+  }));
+  assert.equal(kotak.length, 5);
+  for (const k of kotak) {
+    assert.ok(k.x >= 0 && k.x + k.w <= 390.5, "tab muat di layar");
+    assert.equal(k.muat, true, "label tab tidak terpotong");
+  }
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   const seksi = (n) => page.getByRole("group", { name: "Bagian stok" }).getByRole("button", { name: n, exact: true });
 
