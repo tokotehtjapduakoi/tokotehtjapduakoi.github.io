@@ -12,7 +12,7 @@ const simpan=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem
 const baca=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}};
 const newId=()=>crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(+c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>+c/4).toString(16));
 
-let sb=null,me=null,board=null,view="lobi",tanya=null,G=null,hasil=null,busy=false,timer=0;
+let belum=false,sb=null,me=null,board=null,view="lobi",tanya=null,G=null,hasil=null,busy=false,timer=0;
 
 /* ---------- gambar ubin (geometris & huruf, tanpa ilustrasi) ---------- */
 const POS=[[10,12],[20,12],[30,12],[10,26],[20,26],[30,26],[10,40],[20,40],[30,40]];
@@ -108,7 +108,7 @@ function vHasil(){const r=hasil,ok=r.status==="selesai";
    <button type="button" class="btn gold" id="lobi" style="width:100%">Kembali ke lobi</button></section>`}
 
 function render(){const app=$("app");clearInterval(timer);
-  if(!sb){app.innerHTML=kepala("Mahjong Koi")+`<section class="card"><h2>Segera dibuka</h2><p class="small muted">Mahjong Koi belum disambungkan.</p></section>`;return}
+  if(!sb||belum){app.innerHTML=kepala("Mahjong Koi")+`<section class="card"><h2>Segera dibuka</h2><p class="small muted">Mahjong Koi belum disambungkan.</p></section>`;return}
   if(!me){app.innerHTML=kepala("Mahjong Koi")+`<section class="card"><h2>Masuk dulu</h2><p class="small">Mahjong Koi memakai akun Kolam Koi. Masuk dengan nomor HP dan PIN di Kolam Koi, lalu kembali ke sini.</p><a class="btn gold" style="display:grid;place-items:center;text-decoration:none" href="../">Buka Kolam Koi</a></section>`;return}
   if(view==="main"&&G){app.innerHTML=vMain();gambarPapan();
     $("urung").onclick=urungkan;$("tunjuk").onclick=petunjuk;$("henti").onclick=()=>{if(confirm("Berhenti sekarang? Skor dihitung dari pasangan yang sudah diambil."+(G.mode==="harian"?" Jatah harian tetap terpakai.":"")))akhiri(true)};
@@ -124,7 +124,8 @@ function ubahUkuran(){const el=$("papan");if(el){el.innerHTML="";gambarPapan()}}
 async function boot(){if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}
   // storageKey sama dengan Kolam Koi: sekali masuk di Kolam Koi, langsung bisa main di sini.
   sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-auth"}});
-  try{const {data}=await sb.auth.getSession();if(data.session)await muat()}catch(e){toast(errMsg(e))}
+  try{const {data}=await sb.auth.getSession();if(data.session)await muat()}
+  catch(e){if(/mj_me|schema cache|does not exist|PGRST202/i.test(errMsg(e)+(e&&e.code||"")))belum=true;else toast(errMsg(e))}  // SQL Mahjong belum dipasang: "Segera dibuka"
   render()}
 addEventListener("resize",ubahUkuran);
 boot();
