@@ -81,6 +81,9 @@ Kasir otomatis keluar kalau 30 menit tidak dipakai. Keluar ditolak selama masih 
 
 **Nota ditahan:** nota yang dibuat saat offline di HP yang kemudian dicabut muncul di **Setujui → Nota ditahan**. Periksa rinciannya dan fotonya, lalu ketuk **Lepas tahanan** dua kali. Kode klaimnya langsung bisa dipakai lagi.
 
+**Backup data (minimal seminggu sekali):** buka **Atur → Backup → Unduh backup sekarang**. File `backup-koi-TANGGAL.json` berisi semua data kasir & Kolam Koi (tanpa foto). Simpan di Google Drive. Laporan harian mengingatkan bila lebih dari 7 hari belum backup.
+- Backup otomatis mingguan (opsional): di GitHub repo toko → Settings → Secrets and variables → Actions, tambah `SUPABASE_SECRET` (kunci secret Supabase kolam-koi) dan `BACKUP_SANDI` (sandi buatan sendiri, catat di tempat aman). Tiap Senin 00.00 WITA backup terenkripsi tersimpan 90 hari di tab Actions → Backup. Tanpa dua secret itu tidak terjadi apa-apa.
+
 **Unduh daftar nota (Excel):** di **Laporan → Rentang**, pilih tanggal, lalu ketuk **Unduh daftar nota (Excel)**. File `.csv` bisa dibuka di Excel atau Google Sheets (satu baris per nota: waktu, kasir, metode, item, total).
 
 **Bayar campur:** di layar Bayar, pilih QRIS atau transfer, lalu isi **Sebagian tunai** dengan uang tunai yang diterima (pas, tanpa kembalian). Sisanya dibayar lewat QRIS/transfer. Bagian tunai masuk hitungan laci dan baris Tunai di laporan.

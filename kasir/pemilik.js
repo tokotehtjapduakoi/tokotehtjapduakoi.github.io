@@ -69,6 +69,8 @@ const tanda=n=>(n<0?"−":"+")+rp(Math.abs(n));
 function peringatan(d){const w=[];
   for(const v of d.voids||[])w.push(`Nota <s class="coret">${esc(v.no)}</s> dibatalkan (${rp(v.total)}). Alasan: ${esc(v.reason)}. Diajukan ${esc(v.by||"-")}, disetujui ${esc(v.approved_by||"-")}.`);
   if(d.test_notas&&d.test_notas.count>0)w.push(`${esc(d.test_notas.count)} nota UJI (latihan, ${rp(d.test_notas.total)}) tidak dihitung di laporan ini.`);
+  if(d.last_backup_at!==undefined&&(!d.last_backup_at||Date.now()-new Date(d.last_backup_at).getTime()>7*864e5))
+    w.push(`Belum backup ${d.last_backup_at?"lebih dari 7 hari":"sama sekali"}. Buka Atur → Backup → Unduh backup sekarang.`);
   if(d.pending_voids>0)w.push(`${esc(d.pending_voids)} pengajuan batal menunggu keputusanmu di tab Setujui.`);
   for(const m of (d.offline&&d.offline.mismatch)||[])w.push(`Nota offline ${esc(m.no)} beda harga: di HP ${rp(m.total)}, hitungan server ${rp(m.server_total)}.`);
   if(d.offline&&d.offline.held>0)w.push(`${esc(d.offline.held)} nota ditahan (kode klaim belum aktif). Periksa di tab Setujui.`);
@@ -245,6 +247,20 @@ async function unduhNota(){const R=P.lap.rg;R.unduh=true;segar("laporan");
     setTimeout(()=>URL.revokeObjectURL(url),10000);A.toast(`${rows.length} nota diunduh.`)}
   catch(e){R.galat=A.errMsg(e)}
   R.unduh=false;segar("laporan")}
+/* ---------- Atur → Backup: unduh semua data (JSON) ke HP pemilik ---------- */
+// Supabase gratis tidak punya pemulihan titik waktu: simpan file ini di Google Drive/WA ke diri sendiri tiap minggu.
+const BK={sibuk:false,hasil:"",galat:""};
+function vBackup(){return `<section class="card" id="backup"><h3>Backup data</h3>
+  <p class="small muted">Mengunduh semua data kasir & Kolam Koi (nota, shift, stok, member) sebagai satu file. Foto tidak ikut. Simpan file ini di Google Drive atau kirim ke WA sendiri, minimal seminggu sekali.</p>
+  ${BK.galat?`<p class="err" role="alert">${esc(BK.galat)}</p>`:""}${BK.hasil?`<p class="hasil" role="status"><b>${esc(BK.hasil)}</b></p>`:""}
+  <button type="button" class="btn" id="bk-unduh"${BK.sibuk?" disabled":""}>${BK.sibuk?"Menyiapkan...":"Unduh backup sekarang"}</button></section>`}
+async function unduhBackup(){BK.sibuk=true;BK.galat="";BK.hasil="";A.render();
+  try{const d=await A.rpc("pos_backup",{});const tgl=String(d.at||"").slice(0,10);
+    const url=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:"application/json"}));
+    const a=document.createElement("a");a.href=url;a.download=`backup-koi-${tgl}.json`;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),10000);BK.hasil=`Backup ${tgl} diunduh (${d.rows} baris). Simpan di Google Drive.`;P.lap.data=null}
+  catch(e){BK.galat=A.errMsg(e)}
+  BK.sibuk=false;A.render()}
 function bindLaporan(){const u=$("rg-unduh");if(u)u.onclick=unduhNota;document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{if(P.lap.mode===b.dataset.mode)return;
     P.lap.mode=b.dataset.mode;ingat();A.render();muatMode()});
   if(P.lap.mode==="rentang")bindRentang();else bindHarian()}
@@ -326,7 +342,7 @@ function bindSetuju(){const m=$("set-muat");if(m)m.onclick=()=>muatSetuju();
     if(y&&y.k===k&&y.setuju===setuju){b.disabled=true;putusKeluar(b.dataset.keluar,setuju)}else{P.set.yakin={k,setuju};A.render()}})}
 
 /* ---------- Atur ---------- */
-const SEKSI=[["menu","Menu"],["metode","Metode bayar"],["diskon","Diskon"],["laci","Laci kas"],["perangkat","Perangkat"],["staf","Staf"]];
+const SEKSI=[["menu","Menu"],["metode","Metode bayar"],["diskon","Diskon"],["laci","Laci kas"],["perangkat","Perangkat"],["staf","Staf"],["backup","Backup"]];
 async function muatAtur(){const G=P.atur;G.memuat=true;G.galat="";
   try{[G.cat,G.devs]=await Promise.all([A.rpc("pos_catalog_all"),A.rpc("pos_devices_list")])}
   catch(e){G.galat=A.errMsg(e)}
@@ -393,6 +409,7 @@ function vAtur(){const G=P.atur,c=G.cat;
   const kepala=`<section class="card"><div class="head"><h2>Atur</h2><button type="button" class="btn sm ghost" id="atur-muat"${G.memuat?" disabled":""}>Muat ulang</button></div>${tabs}${laci}
     ${G.galat?`<p class="err" role="alert">${esc(G.galat)}</p>`:""}</section>`;
   if(G.sec==="laci")return kepala+vLaci();
+  if(G.sec==="backup")return kepala+vBackup();
   if(!c)return kepala+`<p class="muted tengah">${G.memuat?"Memuat...":""}</p>`;
   return kepala+({menu:vMenuAtur,metode:vMetodeAtur,diskon:vDiskonAtur,perangkat:vPerangkatAtur,staf:vStafAtur}[G.sec])(c)}
 function bindAtur(){const G=P.atur;
@@ -400,6 +417,7 @@ function bindAtur(){const G=P.atur;
   const id=$;const tekan=(i,fn)=>{const b=id(i);if(b)b.onclick=fn};
   tekan("atur-muat",()=>{if(G.sec==="laci")muatKas();else muatAtur()});
   if(G.sec==="laci")bindLaci();
+  if(G.sec==="backup"){const b=$("bk-unduh");if(b)b.onclick=unduhBackup}
   tekan("ke-kas",()=>A.pindahTab("kas"));tekan("ke-nota",()=>A.pindahTab("nota"));
   klik("[data-seksi]",b=>{G.sec=b.dataset.seksi;G.yakin=null;A.render();if(G.sec==="laci")muatKas()});
   klik("[data-item]",b=>simpan("pos_item_save",{id:Number(b.dataset.item),active:b.dataset.aktif==="1"}));

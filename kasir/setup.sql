@@ -1625,6 +1625,7 @@ begin
         left join kk_staff ap on ap.user_id = q.decided_by
        where n.status = 'batal' and n.client_at >= v_from and n.client_at < v_to), '[]'::jsonb),
     'pending_voids', (select count(*) from pos_void_requests where decided_at is null),
+    'last_backup_at', (select max(at) from pos_audit where tbl = 'backup'),
     -- nota latihan mode uji hari ini (tidak masuk angka mana pun)
     'test_notas', (select jsonb_build_object('count', count(*), 'total', coalesce(sum(total), 0))
                      from pos_notas where status = 'uji' and client_at >= v_from and client_at < v_to),
@@ -2215,8 +2216,26 @@ grant execute on function public.pos_device_request(text, text), public.pos_devi
   public.pos_cash_expense(int, text, text), public.pos_cash_expense_pending(), public.pos_cash_expense_decide(bigint, boolean),
   public.pos_stock_count_list(), public.pos_stock_count_submit(jsonb, text)
   to authenticated;
+-- ---------- Backup ----------
+-- Semua baris tabel pos_* dan kk_* (tanpa file foto, hanya jalurnya) sebagai satu JSON. Pemilik (aal2) lewat aplikasi,
+-- atau kunci service (backup mingguan GitHub Actions). Tercatat di pos_audit (tbl 'backup') untuk pengingat.
+create or replace function public.pos_backup() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare t record; v jsonb := '{}'::jsonb; r jsonb; n int := 0;
+begin
+  perform pos__stock_actor();  -- pemilik aal2 atau service_role, selain itu 'Khusus pemilik'
+  for t in select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+             and (c.relname like 'pos\_%' or c.relname like 'kk\_%') order by c.relname loop
+    execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]''::jsonb) from public.%I x', t.relname) into r;
+    v := v || jsonb_build_object(t.relname, r);
+    n := n + jsonb_array_length(r);
+  end loop;
+  perform pos__audit('backup', null, 'backup', null, jsonb_build_object('tables', (select count(*) from jsonb_object_keys(v)), 'rows', n));
+  return jsonb_build_object('app', 'Kasir Tjap Dua Koi', 'at', now(), 'rows', n, 'tables', v);
+end $$;
+
 -- Fungsi stok pemilik: pemilik (aal2) lewat aplikasi, dan Claude lewat kunci service (service_role).
-grant execute on function public.pos_stock_status(), public.pos_ingredient_save(jsonb),
+grant execute on function public.pos_backup(), public.pos_stock_status(), public.pos_ingredient_save(jsonb),
   public.pos_recipe_set(bigint, jsonb), public.pos_recipe_template_c(bigint, text, text),
   public.pos_stock_in(bigint, numeric, int, text, text), public.pos_stock_produce(bigint, numeric, jsonb, text),
   public.pos_stock_adjust(bigint, numeric, text), public.pos_stock_count_owner(jsonb, text),
