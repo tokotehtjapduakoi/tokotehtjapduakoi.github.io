@@ -229,7 +229,10 @@ def test_nota_terkunci(db, toko):
                      "pos_variant_save", "pos_method_save", "pos_discount_save", "pos_me", "pos_checkout",
                      "pos_my_notas", "pos_shift_open", "pos_shift_close", "pos_shift_receive",
                      "pos_void_request", "pos_void_pending", "pos_void_decide", "pos_report", "pos_report_range",
-                     "pos_held_list", "pos_hold_release", "pos_cash_move", "pos_cash_status"}
+                     "pos_held_list", "pos_hold_release", "pos_cash_move", "pos_cash_status",
+                     "pos_stock_count_list", "pos_stock_count_submit", "pos_stock_status", "pos_ingredient_save",
+                     "pos_recipe_set", "pos_recipe_template_c", "pos_stock_in", "pos_stock_produce", "pos_stock_adjust",
+                     "pos_stock_count_owner", "pos_stock_report"}
 
 
 def voucher(db, kode="TK-ABCDE"):

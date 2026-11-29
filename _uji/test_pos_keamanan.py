@@ -5,7 +5,9 @@ from db import AKAR, Db, SqlError, aal2
 
 INTERNAL = ["pos__audit", "pos__device_status", "pos_device_ok", "pos__nota_out", "pos__nota_lock",
             "pos__nota_lines_lock", "pos__photo_ok", "pos__shift_out", "pos_shift_expected", "pos__sales",
-            "pos__cash_after", "pos__cash_target", "pos__cash_moves",
+            "pos__cash_after", "pos__cash_target", "pos__cash_moves", "pos__photo_used", "pos__stock_actor",
+            "pos__stock_photo_ok", "pos__stock_level", "pos__stock_required", "pos__stock_count_ok", "pos__resep_c",
+            "pos__stock_rows", "pos__stock_summary", "pos__recipe_replace", "pos__stock_count_apply",
             "kk__use_voucher", "kk__draw", "kk__nota_manual_ok"]
 
 

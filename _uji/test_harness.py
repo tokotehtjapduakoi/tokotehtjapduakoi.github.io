@@ -32,7 +32,7 @@ def test_null_dan_baris_baru(db):
 
 def test_role_tidak_didukung(db):
     with pytest.raises(ValueError):
-        db.sql("select 1", sebagai={"role": "service_role"})
+        db.sql("select 1", sebagai={"role": "postgres"})
 
 
 def test_rls_berlaku_dan_foldername(db):

@@ -103,7 +103,7 @@ class Db:
         awal = ""
         if sebagai is not None:
             peran = sebagai.get("role", "authenticated")
-            if peran not in ("anon", "authenticated"):
+            if peran not in ("anon", "authenticated", "service_role"):
                 raise ValueError(f"role tidak didukung: {peran!r}")
             awal = (f"set role {peran};\n"
                     f"do $kk$ begin perform set_config('request.jwt.claims', "
