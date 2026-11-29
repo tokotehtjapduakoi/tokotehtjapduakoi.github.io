@@ -41,3 +41,11 @@ def test_jam_ramai(db, stok):
     lap = json.loads(db.sql("select pos_report()", sebagai=stok.pemilik)[0][0])
     jam = int(db.sql("select extract(hour from now() at time zone 'Asia/Makassar')::int")[0][0])
     assert lap["by_hour"] == [{"hour": jam, "count": 2, "total": 30000}]
+
+
+def test_stok_menipis_di_laporan(db, stok):
+    skm = stok.bahan("SKM Tiga Sapi")
+    db.sql(f"update pos_ingredients set min_qty = 500 where id = {skm}")
+    db.sql(f"insert into pos_stock_moves(ingredient_id, kind, qty) values ({skm}, 'masuk', 200)")
+    lap = json.loads(db.sql("select pos_report()", sebagai=stok.pemilik)[0][0])
+    assert [x["name"] for x in lap["low_stock"]] == ["SKM Tiga Sapi"]

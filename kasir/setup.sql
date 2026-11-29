@@ -1695,6 +1695,10 @@ begin
        where n.status = 'batal' and n.client_at >= v_from and n.client_at < v_to), '[]'::jsonb),
     'pending_voids', (select count(*) from pos_void_requests where decided_at is null),
     'last_backup_at', (select max(at) from pos_audit where tbl = 'backup'),
+    -- bahan menipis sekarang (aktif, batas menipis diisi, sisa <= batas)
+    'low_stock', coalesce((select jsonb_agg(jsonb_build_object('name', i.name, 'unit', i.unit, 'level', pos__stock_level(i.id),
+                     'min', i.min_qty) order by i.name)
+                   from pos_ingredients i where i.active and i.min_qty > 0 and pos__stock_level(i.id) <= i.min_qty), '[]'::jsonb),
     -- nota latihan mode uji hari ini (tidak masuk angka mana pun)
     'test_notas', (select jsonb_build_object('count', count(*), 'total', coalesce(sum(total), 0))
                      from pos_notas where status = 'uji' and client_at >= v_from and client_at < v_to),

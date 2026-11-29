@@ -109,6 +109,7 @@ function vHarian(){const L=P.lap,d=L.data;
       s.forced?`DITUTUP PAKSA · ${s.received_count==null?"laci belum dihitung":`hitung ${rp(s.received_count)}`} / seharusnya ${rp(s.expected)}`:
       s.counted==null?"belum ditutup":`hitung ${rp(s.counted)} / seharusnya ${rp(s.expected)}`))}</section>
   ${vKasLaporan(d.cash)}
+  ${vKirimRingkasan(d)}
   ${vJamRamai(d.by_hour,"lap-jam")}
   ${vStokLaporan(d.stock,"lap-stok")}
   ${vUntung()}
@@ -267,6 +268,16 @@ async function unduhBackup(){BK.sibuk=true;BK.galat="";BK.hasil="";A.render();
 // Untung per menu 30 hari (HPP dari resep & harga bahan). Dimuat saat diminta.
 const UM={data:null,sibuk:false,galat:""};
 // Jam ramai: batang per jam (nota terbanyak = penuh).
+// Ringkasan harian siap kirim lewat WhatsApp (pemilik pilih tujuan sendiri; tanpa layanan berbayar).
+function teksRingkasan(d){const L=[`Ringkasan Tjap Dua Koi ${d.day}`,`Omzet ${rp(d.omzet)} · ${d.notas} nota · rata-rata ${rp(d.avg)}`];
+  for(const m of d.by_method||[])L.push(`- ${m.name}: ${rp(m.total)} (${m.count})`);
+  const top=(d.top_items||[]).slice(0,3).map(t=>`${t.item} ${t.variant} ×${t.qty}`);if(top.length)L.push("Terlaris: "+top.join(", "));
+  for(const s of d.shifts||[])if(s.selisih)L.push(`Selisih kas ${s.cashier||"kasir"}: ${s.selisih>0?"+":"−"}${rp(Math.abs(s.selisih))}`);
+  if((d.voids||[]).length)L.push(`Nota batal: ${d.voids.length}`);
+  const low=d.low_stock||[];if(low.length)L.push("Stok menipis: "+low.map(x=>`${x.name} (${Math.round(Number(x.level))} ${x.unit})`).join(", "));
+  return L.join("\n")}
+const vKirimRingkasan=d=>`<section class="card" id="lap-wa"><a class="btn ghost" id="wa-ringkas" href="https://wa.me/?text=${encodeURIComponent(teksRingkasan(d))}" target="_blank" rel="noopener">Kirim ringkasan ke WhatsApp</a>
+  ${(d.low_stock||[]).length?`<p class="small warn">Stok menipis: ${esc(d.low_stock.map(x=>x.name).join(", "))}</p>`:""}</section>`;
 function vJamRamai(h,id){if(!h||!h.length)return "";const mx=Math.max(...h.map(x=>x.count));
   return `<section class="card" id="${id}"><h3>Jam ramai</h3>${h.map(x=>`<div class="jam-ramai"><span class="small">${String(x.hour).padStart(2,"0")}.00</span><span class="batang" style="width:${Math.max(4,Math.round(x.count*100/mx))}%"></span><span class="small">${esc(x.count)} nota · ${rp(x.total)}</span></div>`).join("")}</section>`}
 function vUntung(){const d=UM.data;
