@@ -32,7 +32,7 @@ test("pemilik ambil kas dengan foto: laci seharusnya turun, kasir tidak melihat 
   await k.page.getByRole("button", { name: "Lunas" }).click();
   await k.page.locator(".selesai .kode").first().waitFor();
   await tab(k.page, "Kas").click();
-  await k.page.getByRole("heading", { name: "Kas" }).waitFor();
+  await k.page.getByRole("heading", { name: "Kas", exact: true }).waitFor(); // "Kasir" (judul layar) juga cocok tanpa exact
   assert.equal(await k.page.locator("#kas-pemilik").count(), 0);
 
   const { context, page, buka } = await bukaHalaman(browser, server);

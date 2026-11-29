@@ -47,7 +47,9 @@ jobs:
         run: |
           for f in /tmp/pytest.txt /tmp/e2e.txt; do
             [ -f "$f" ] || continue
-            grep -nE "FAILED|ERROR|Error|not ok|AssertionError|SqlError|^E " "$f" | head -150 > /tmp/ring.txt || true
+            # baris galat + 10 baris sesudah "not ok" (pesan galat & lokasi) supaya penyebab terbaca di anotasi
+            grep -nE -A10 "^not ok" "$f" | head -200 > /tmp/ring.txt || true
+            grep -nE "FAILED|SqlError|^E " "$f" | head -60 >> /tmp/ring.txt || true
             tail -40 "$f" >> /tmp/ring.txt
             split -l 25 /tmp/ring.txt /tmp/pot-
             for p in /tmp/pot-*; do

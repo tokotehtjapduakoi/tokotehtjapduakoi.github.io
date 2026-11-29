@@ -61,6 +61,17 @@ export async function bukaHalaman(browser, server) {
   return { context, page, buka: () => page.goto(server.url + "/kasir/") };
 }
 
+/** Pengganti page.waitForFunction: fungsi itu memakai eval di halaman dan diblok CSP script-src 'self'.
+ *  page.evaluate (lewat CDP) tidak terkena CSP, jadi kondisi dicek berulang dari sisi uji. */
+export async function tungguHalaman(page, fn, arg, ms = 15000) {
+  const akhir = Date.now() + ms;
+  for (;;) {
+    if (await page.evaluate(fn, arg).catch(() => false)) return;
+    if (Date.now() > akhir) throw new Error("tungguHalaman: waktu habis " + String(fn).slice(0, 80));
+    await new Promise((r) => setTimeout(r, 100));
+  }
+}
+
 export async function masuk(page, email, sandi = SANDI) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Kata sandi").fill(sandi);
