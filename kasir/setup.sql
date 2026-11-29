@@ -2500,3 +2500,192 @@ grant execute on function public.pos_backup(), public.pos_menu_margin(int), publ
   public.pos_stock_adjust(bigint, numeric, text), public.pos_stock_count_owner(jsonb, text),
   public.pos_stock_report(date, date)
   to authenticated, service_role;
+
+-- =====================================================================
+-- ---------- Karyawan: absensi, jadwal, gaji per jam, kasbon (Tahap 6) ----------
+-- Bagian ini di akhir file: tabel dikunci (RLS, tanpa hak klien) dan fungsi di-grant di sini.
+-- =====================================================================
+create table if not exists public.pos_attendance(
+  id bigserial primary key,
+  user_id uuid not null,
+  kind text not null check (kind in ('masuk','pulang')),
+  at timestamptz not null default now(),
+  photo_path text not null unique,
+  lat numeric, lng numeric,
+  device text
+);
+create index if not exists pos_attendance_user on public.pos_attendance(user_id, at);
+-- Upah per jam per staf (Rp). Tanpa baris = belum diatur.
+create table if not exists public.pos_pay_rates(
+  user_id uuid primary key,
+  hourly int not null check (hourly >= 0),
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.pos_kasbon(
+  id bigserial primary key,
+  user_id uuid not null,
+  amount int not null check (amount > 0),
+  reason text not null check (length(trim(reason)) >= 3),
+  at timestamptz not null default now(),
+  by_user uuid,
+  settled_at timestamptz
+);
+create table if not exists public.pos_schedule(
+  id bigserial primary key,
+  day date not null,
+  user_id uuid not null,
+  start_time time not null,
+  end_time time not null,
+  note text not null default ''
+);
+create index if not exists pos_schedule_day on public.pos_schedule(day);
+do $$ declare t text; begin
+  foreach t in array array['pos_attendance','pos_pay_rates','pos_kasbon','pos_schedule'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on table public.%I from public, anon, authenticated', t);
+    execute format('grant select, insert, update, delete on table public.%I to service_role', t);
+  end loop;
+end $$;
+
+-- Absen masuk/pulang dengan selfie (wajib) dan lokasi (opsional, dari HP). Masuk dua kali tanpa pulang ditolak.
+create or replace function public.pos_attend(p_kind text, p_photo_path text, p_lat numeric, p_lng numeric, p_device text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_photo text := nullif(trim(coalesce(p_photo_path, '')), ''); v_last text; v_id bigint;
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  if p_kind is null or p_kind not in ('masuk', 'pulang') then raise exception 'Pilih masuk atau pulang'; end if;
+  if v_photo is null then raise exception 'Foto selfie wajib'; end if;
+  if not pos__photo_ok(v_photo) then raise exception 'Foto bukti tidak ditemukan'; end if;
+  if pos__photo_used(v_photo, false) or exists (select 1 from pos_attendance where photo_path = v_photo) then
+    raise exception 'Foto bukti sudah dipakai';
+  end if;
+  if (p_lat is not null and (p_lat < -90 or p_lat > 90)) or (p_lng is not null and (p_lng < -180 or p_lng > 180)) then
+    raise exception 'Lokasi tidak valid';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('pos_attend:' || auth.uid()::text, 0));
+  select kind into v_last from pos_attendance where user_id = auth.uid() order by at desc, id desc limit 1;
+  if p_kind = 'masuk' and v_last = 'masuk' then raise exception 'Sudah absen masuk, absen pulang dulu'; end if;
+  if p_kind = 'pulang' and coalesce(v_last, 'pulang') = 'pulang' then raise exception 'Belum absen masuk'; end if;
+  insert into pos_attendance(user_id, kind, photo_path, lat, lng, device)
+  values (auth.uid(), p_kind, v_photo, p_lat, p_lng, left(p_device, 80)) returning id into v_id;
+  return jsonb_build_object('id', v_id, 'kind', p_kind, 'at', now());
+end $$;
+
+-- Jam kerja per staf dalam rentang [p_from, p_to): pasangan masuk -> pulang berikutnya (maks 16 jam). Internal.
+create or replace function public.pos__work_hours(p_user uuid, p_from timestamptz, p_to timestamptz) returns numeric
+language sql stable security definer set search_path = public as $$
+  select coalesce(round(sum(extract(epoch from (p.at - m.at)) / 3600)::numeric, 2), 0)
+    from pos_attendance m
+    join lateral (select x.at from pos_attendance x where x.user_id = m.user_id and x.at > m.at
+                   order by x.at limit 1) p on true
+   where m.user_id = p_user and m.kind = 'masuk' and m.at >= p_from and m.at < p_to
+     and exists (select 1 from pos_attendance y where y.user_id = m.user_id and y.at = p.at and y.kind = 'pulang')
+     and p.at - m.at <= interval '16 hours'
+$$;
+revoke execute on function public.pos__work_hours(uuid, timestamptz, timestamptz) from public, anon, authenticated;
+
+-- Untuk kasir: status absen, jadwal 7 hari ke depan, jam kerja & kasbon belum lunas sendiri.
+create or replace function public.pos_my_work() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_today date := (now() at time zone 'Asia/Makassar')::date;
+  v_bulan timestamptz := date_trunc('month', now() at time zone 'Asia/Makassar')::timestamp at time zone 'Asia/Makassar';
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  return jsonb_build_object(
+    'last', (select jsonb_build_object('kind', kind, 'at', at) from pos_attendance where user_id = auth.uid() order by at desc, id desc limit 1),
+    'schedule', coalesce((select jsonb_agg(jsonb_build_object('day', day, 'start', to_char(start_time, 'HH24:MI'),
+        'end', to_char(end_time, 'HH24:MI'), 'note', note) order by day, start_time)
+      from pos_schedule where user_id = auth.uid() and day between v_today and v_today + 6), '[]'::jsonb),
+    'hours_month', pos__work_hours(auth.uid(), v_bulan, now()),
+    'kasbon', coalesce((select sum(amount) from pos_kasbon where user_id = auth.uid() and settled_at is null), 0));
+end $$;
+
+-- Pemilik: upah per jam.
+create or replace function public.pos_pay_rate_save(p_user uuid, p_hourly int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if not exists (select 1 from kk_staff where user_id = p_user) then raise exception 'Staf tidak ada'; end if;
+  if p_hourly is null or p_hourly < 0 or p_hourly > 1000000 then raise exception 'Upah per jam tidak valid'; end if;
+  insert into pos_pay_rates(user_id, hourly) values (p_user, p_hourly)
+  on conflict (user_id) do update set hourly = excluded.hourly, updated_at = now();
+  perform pos__audit('pos_pay_rates', p_user::text, 'upah', null, jsonb_build_object('hourly', p_hourly));
+end $$;
+
+-- Pemilik: kasbon baru / tandai lunas (dipotong gaji).
+create or replace function public.pos_kasbon_add(p_user uuid, p_amount int, p_reason text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare v_id bigint;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if not exists (select 1 from kk_staff where user_id = p_user) then raise exception 'Staf tidak ada'; end if;
+  if p_amount is null or p_amount <= 0 or p_amount > 100000000 then raise exception 'Jumlah kasbon tidak valid'; end if;
+  if length(trim(coalesce(p_reason, ''))) < 3 then raise exception 'Tulis alasan (minimal 3 huruf)'; end if;
+  insert into pos_kasbon(user_id, amount, reason, by_user) values (p_user, p_amount, left(trim(p_reason), 200), auth.uid())
+  returning id into v_id;
+  perform pos__audit('pos_kasbon', v_id::text, 'kasbon', null, jsonb_build_object('user', p_user, 'amount', p_amount));
+  return v_id;
+end $$;
+
+create or replace function public.pos_kasbon_settle(p_id bigint) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  update pos_kasbon set settled_at = now() where id = p_id and settled_at is null;
+  if not found then raise exception 'Kasbon tidak ada atau sudah lunas'; end if;
+  perform pos__audit('pos_kasbon', p_id::text, 'lunas', null, null);
+end $$;
+
+-- Pemilik: jadwal. p_start null = hapus jadwal staf itu di hari itu.
+create or replace function public.pos_schedule_save(p_day date, p_user uuid, p_start time, p_end time, p_note text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_day is null or p_user is null then raise exception 'Pilih hari dan staf'; end if;
+  if not exists (select 1 from kk_staff where user_id = p_user) then raise exception 'Staf tidak ada'; end if;
+  delete from pos_schedule where day = p_day and user_id = p_user;
+  if p_start is not null then
+    if p_end is null then raise exception 'Isi jam selesai'; end if;
+    insert into pos_schedule(day, user_id, start_time, end_time, note) values (p_day, p_user, p_start, p_end, left(coalesce(p_note, ''), 100));
+  end if;
+  perform pos__audit('pos_schedule', p_day::text, 'jadwal', null,
+    jsonb_build_object('user', p_user, 'start', p_start, 'end', p_end));
+end $$;
+
+-- Pemilik: rekap karyawan untuk rentang tanggal WITA (maks 62 hari): jam kerja, upah, kasbon belum lunas, gaji bersih,
+-- absen terakhir, jadwal 7 hari, dan daftar kasbon belum lunas.
+create or replace function public.pos_payroll(p_from date, p_to date) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_from timestamptz; v_to timestamptz; v_today date := (now() at time zone 'Asia/Makassar')::date;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_from is null or p_to is null or p_to < p_from then raise exception 'Rentang tanggal tidak valid'; end if;
+  if p_to - p_from + 1 > 62 then raise exception 'Rentang paling panjang 62 hari'; end if;
+  v_from := p_from::timestamp at time zone 'Asia/Makassar';
+  v_to := (p_to + 1)::timestamp at time zone 'Asia/Makassar';
+  return jsonb_build_object('from', p_from, 'to', p_to, 'staff', coalesce((select jsonb_agg(x order by x->>'name') from (
+    select jsonb_build_object('user_id', st.user_id, 'name', coalesce(st.name, ''), 'role', st.role,
+      'hourly', r.hourly, 'hours', h.hours, 'gross', round(h.hours * coalesce(r.hourly, 0)),
+      'kasbon', k.total, 'net', round(h.hours * coalesce(r.hourly, 0)) - k.total,
+      'last', (select jsonb_build_object('kind', a.kind, 'at', a.at) from pos_attendance a where a.user_id = st.user_id
+                order by a.at desc, a.id desc limit 1),
+      'schedule', coalesce((select jsonb_agg(jsonb_build_object('day', s.day, 'start', to_char(s.start_time, 'HH24:MI'),
+          'end', to_char(s.end_time, 'HH24:MI')) order by s.day) from pos_schedule s
+          where s.user_id = st.user_id and s.day between v_today and v_today + 6), '[]'::jsonb),
+      'kasbon_list', coalesce((select jsonb_agg(jsonb_build_object('id', b.id, 'amount', b.amount, 'reason', b.reason, 'at', b.at) order by b.at)
+          from pos_kasbon b where b.user_id = st.user_id and b.settled_at is null), '[]'::jsonb)) as x
+      from kk_staff st
+      left join pos_pay_rates r on r.user_id = st.user_id
+      cross join lateral (select pos__work_hours(st.user_id, v_from, v_to) as hours) h
+      cross join lateral (select coalesce(sum(amount), 0)::bigint as total from pos_kasbon b
+                           where b.user_id = st.user_id and b.settled_at is null) k) t), '[]'::jsonb));
+end $$;
+
+do $$ declare f text; begin
+  foreach f in array array['public.pos_attend(text, text, numeric, numeric, text)', 'public.pos_my_work()',
+    'public.pos_pay_rate_save(uuid, int)', 'public.pos_kasbon_add(uuid, int, text)', 'public.pos_kasbon_settle(bigint)',
+    'public.pos_schedule_save(date, uuid, time, time, text)', 'public.pos_payroll(date, date)'] loop
+    execute format('revoke execute on function %s from public, anon', f);
+    execute format('grant execute on function %s to authenticated', f);
+  end loop;
+end $$;

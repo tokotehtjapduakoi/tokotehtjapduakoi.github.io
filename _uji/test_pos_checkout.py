@@ -229,6 +229,7 @@ def test_nota_terkunci(db, toko):
                      "pos_variant_save", "pos_option_save", "pos_method_save", "pos_discount_save", "pos_me", "pos_checkout",
                      "pos_my_notas", "pos_shift_open", "pos_shift_close", "pos_shift_receive",
                          "pos_shift_force_close", "pos_shift_forced_ack", "pos_test_mode", "pos_settings_save", "pos_old_photos", "pos_day_note_save", "pos_login_log",
+                     "pos_attend", "pos_my_work", "pos_pay_rate_save", "pos_kasbon_add", "pos_kasbon_settle", "pos_schedule_save", "pos_payroll",
                      "pos_void_request", "pos_void_pending", "pos_void_decide", "pos_report", "pos_report_range", "pos_export_notas",
                      "pos_held_list", "pos_hold_release", "pos_cash_move", "pos_cash_status", "pos_cash_expense", "pos_cash_expense_pending", "pos_cash_expense_decide",
                      "pos_stock_count_list", "pos_stock_count_submit", "pos_stock_status", "pos_ingredient_save",

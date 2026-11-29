@@ -81,6 +81,10 @@ Kasir otomatis keluar kalau 30 menit tidak dipakai. Keluar ditolak selama masih 
 
 **Nota ditahan:** nota yang dibuat saat offline di HP yang kemudian dicabut muncul di **Setujui → Nota ditahan**. Periksa rinciannya dan fotonya, lalu ketuk **Lepas tahanan** dua kali. Kode klaimnya langsung bisa dipakai lagi.
 
+**Karyawan (Tahap 6):** kasir absen **masuk/pulang dengan selfie** (lokasi ikut bila HP mengizinkan) di layar Buka toko atau tab Kas, dan melihat jadwal 7 hari, jam kerja bulan ini, serta kasbonnya. Pemilik: **Atur → Karyawan**: pilih tanggal, isi upah per jam, catat kasbon (tandai Lunas setelah dipotong), atur jadwal per hari. Gaji bersih = jam kerja × upah − kasbon belum lunas.
+
+**Tahap 5 (30 Nov):** simpan pesanan (bayar nanti) & pisah bill (tombol ⇥ di keranjang) · menu digital untuk QR meja: Atur → Menu → QR menu · perkiraan omzet besok & daftar belanja di laporan harian · diskon happy hour (isi jam dari/sampai saat membuat diskon).
+
 **Tahap 2 (30 Nov):** Tutup shift otomatis jam 03.00 (ubah/matikan di Atur → Laci kas) · tanda "stok habis?" di menu bila bahan tercatat kurang (tetap bisa dijual) · catatan per item (tombol ✎ di keranjang, mis. nama di cup) · Laporan: HPP, saran harga & untung per menu 30 hari, jam ramai, tombol **Kirim ringkasan ke WhatsApp** (termasuk stok menipis) · Atur → Backup → **Hapus foto lama** (> 3 bulan, permanen, unduh backup dulu).
 
 **Backup data (minimal seminggu sekali):** buka **Atur → Backup → Unduh backup sekarang**. File `backup-koi-TANGGAL.json` berisi semua data kasir & Kolam Koi (tanpa foto). Simpan di Google Drive. Laporan harian mengingatkan bila lebih dari 7 hari belum backup.

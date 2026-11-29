@@ -294,6 +294,26 @@ function bindBayar(){
 const B0=()=>({modal:"",hitung:"",sibuk:false,pesan:"",hasil:null});
 let B=B0();
 const angka=s=>parseInt(digit(s)||"0",10);
+// Absen masuk/pulang (selfie wajib, lokasi bila diizinkan HP), jadwal 7 hari, jam kerja bulan ini, kasbon.
+let AB={data:null,sibuk:false,muat:false,pesan:"",gagal:false};
+async function muatAbsen(){if(AB.muat||AB.gagal||!daring())return;AB.muat=true;try{AB.data=await rpc("pos_my_work",{})}catch(e){AB.gagal=true}AB.muat=false;if(AB.data)render()}
+const lokasi=()=>new Promise(ok=>{if(!navigator.geolocation)return ok(null);
+  navigator.geolocation.getCurrentPosition(p=>ok(p.coords),()=>ok(null),{timeout:6000,maximumAge:60000})});
+function vAbsen(){const d=AB.data;if(!d){if(!AB.muat&&!AB.gagal)setTimeout(muatAbsen,0);return ""}
+  const masuk=d.last&&d.last.kind==="masuk",hari=["Min","Sen","Sel","Rab","Kam","Jum","Sab"];
+  return `<section class="card" id="absen"><div class="head"><h3>Absen</h3><span class="small muted">${d.last?`${masuk?"Masuk":"Pulang"} ${esc(waktuHP(d.last.at))}`:"Belum pernah absen"}</span></div>
+  ${AB.pesan?`<p class="err">${esc(AB.pesan)}</p>`:""}
+  <button type="button" class="btn${masuk?" ghost":""}" id="absen-btn"${AB.sibuk?" disabled":""}>${AB.sibuk?"Menyimpan...":masuk?"Absen pulang (selfie)":"Absen masuk (selfie)"}</button>
+  <p class="small muted">Jam kerja bulan ini ${esc(d.hours_month)} jam${d.kasbon?` · kasbon ${rp(d.kasbon)}`:""}</p>
+  ${(d.schedule||[]).length?`<div class="small">Jadwal: ${d.schedule.map(s=>`${hari[new Date(s.day+"T00:00:00").getDay()]} ${esc(s.start)}-${esc(s.end)}`).join(" · ")}</div>`:""}</section>`}
+function bindAbsen(){const b=$("absen-btn");if(!b)return;b.onclick=async()=>{if(AB.sibuk)return;const kind=AB.data&&AB.data.last&&AB.data.last.kind==="masuk"?"pulang":"masuk";
+  let foto;try{foto=await KasirFoto.kecilkan(await KasirFoto.ambil())}catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))toast(errMsg(e));return}
+  AB.sibuk=true;AB.pesan="";render();
+  try{const c=await lokasi(),path=`${S.user.id}/absen-${acak()}.jpg`;
+    const {error}=await S.sb.storage.from("bukti").upload(path,foto,{contentType:"image/jpeg",upsert:false});if(error)throw error;
+    await rpc("pos_attend",{p_kind:kind,p_photo_path:path,p_lat:c?Math.round(c.latitude*1e5)/1e5:null,p_lng:c?Math.round(c.longitude*1e5)/1e5:null,p_device:S.device});
+    toast(kind==="masuk"?"Absen masuk tercatat.":"Absen pulang tercatat.");AB.data=null}
+  catch(e){AB.pesan=errMsg(e)}AB.sibuk=false;render()}}
 // Checklist buka/tutup toko (pengingat, tidak menghalangi). Centang disimpan di HP ini per hari.
 const CEKLIS={buka:["Gas & kompor aman","Es batu cukup","Konsentrat teh siap","Meja & caravan bersih","Uang kecil di laci"],
   tutup:["Kompor & gas dimatikan","Alat dicuci","Bahan disimpan di kulkas","Sampah dibuang","Caravan dikunci"]};
@@ -328,11 +348,11 @@ function vTanpaShift(){const w=S.me.handover_waiting;
     <label for="hitung">Uang di laci (Rp)<input id="hitung" inputmode="numeric" autocomplete="off" value="${esc(B.hitung)}"></label>${vPecahan()}${pesan}
     <button type="button" class="btn" id="terima"${B.sibuk||B.hitung===""?" disabled":""}>Terima laci</button>
     <button type="button" class="btn ghost" id="cek-shift">Cek lagi</button></section>`;
-  return `<section class="card"><h2>Buka toko</h2>${vCeklis("buka")}<p class="muted">Ketik modal awal: uang yang ada di laci sekarang.</p>
+  return vAbsen()+`<section class="card"><h2>Buka toko</h2>${vCeklis("buka")}<p class="muted">Ketik modal awal: uang yang ada di laci sekarang.</p>
     <label for="modal">Modal awal di laci (Rp)<input id="modal" inputmode="numeric" autocomplete="off" value="${esc(B.modal)}"></label>${pesan}
     <button type="button" class="btn" id="buka"${B.sibuk||B.modal===""?" disabled":""}>Buka toko</button>
     <button type="button" class="btn ghost" id="cek-shift">Cek lagi</button></section>`}
-function bindTanpaShift(){bindPecahan();bindCeklis();
+function bindTanpaShift(){bindPecahan();bindCeklis();bindAbsen();
   const cs=$("cek-shift");if(cs)cs.onclick=async()=>{cs.disabled=true;try{await muatMe()}catch(e){toast(errMsg(e))}render()};
   const ml=$("mulai-jual");if(ml)ml.onclick=async()=>{B=B0();try{await muatMe()}catch(e){toast(errMsg(e))}render()};
   const bl=$("buka-lagi");if(bl)bl.onclick=()=>{S.tutup=null;render()};
@@ -358,7 +378,7 @@ function vKas(){const sh=S.me.shift,n=nPending(),kunci=n>0;
     ${kunci?`<p class="err" role="alert">${esc(pesanAntre(n))}</p>`:""}
     <div class="aksi"><button type="button" class="btn${K.mode==="serah"?"":" ghost"}" id="m-serah"${kunci?" disabled":""}>Serah terima ke kasir berikutnya</button>
     <button type="button" class="btn${K.mode==="tutup"?"":" ghost"}" id="m-tutup"${kunci?" disabled":""}>Tutup toko</button>
-    <button type="button" class="btn${K.mode==="keluar"?"":" ghost"}" id="m-keluar">Pengeluaran kecil (es, gas, ...)</button></div>${vPengeluaranSaya()}</section>`;
+    <button type="button" class="btn${K.mode==="keluar"?"":" ghost"}" id="m-keluar">Pengeluaran kecil (es, gas, ...)</button></div>${vPengeluaranSaya()}</section>`+vAbsen();
   if(K.mode==="keluar")return kepala+vKeluar();
   if(!K.mode||kunci)return kepala;
   if(K.mode==="tutup"&&perluHitung())return kepala+vHitungStok();
@@ -402,7 +422,7 @@ async function catatKeluar(){K.sibuk=true;K.pesan="";render();
     await muatMe().catch(()=>{})}
   catch(e){K.pesan=errMsg(e);K.yakin=false}
   K.sibuk=false;render()}
-function bindKas(){bindPecahan();bindCeklis();
+function bindKas(){bindPecahan();bindCeklis();bindAbsen();
   const m=(id,mode)=>{const b=$(id);if(b)b.onclick=()=>{if((K.mode==="keluar")!==(mode==="keluar")&&K.mode!==null){if(K.fotoUrl)URL.revokeObjectURL(K.fotoUrl);K=K0()}K.mode=mode;K.pesan="";render();if(mode==="tutup"&&perluHitung())muatDaftarStok()}};m("m-serah","serah");m("m-tutup","tutup");m("m-keluar","keluar");
   if(K.mode==="tutup"&&perluHitung()){bindHitungStok();return}
   if(K.mode!=="keluar"){const h=$("hitung");if(h)h.oninput=()=>{K.hitung=digit(h.value);h.value=K.hitung;$("kirim-tutup").disabled=!bisaTutup()}}
@@ -593,7 +613,7 @@ function render(){const app=$("app");
   const hb=$("huruf");if(hb)hb.onclick=()=>{const on=document.documentElement.classList.toggle("besar");try{localStorage.setItem("kasir.huruf",on?"besar":"")}catch(e){}render()};renderBilah();renderTab()}
 
 /* ---------- Alur ---------- */
-async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});
+async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});AB={data:null,sibuk:false,muat:false,pesan:"",gagal:false}; // absen dimuat ulang (bisa ganti akun)
   if(S.me.forced_close&&await tutupPaksa(S.me.forced_close))return;
   // Pemilik selalu masuk ke layar kerja: HP-nya sendiri disetujui dari tab Setujui.
   if(S.me.device==="approved"||S.me.role==="pemilik"){S.catalog=await rpc("pos_catalog");S.screen="jual"}else S.screen="tunggu";
