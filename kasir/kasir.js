@@ -138,7 +138,7 @@ function vBayar(){const c=cat(),h=hitung();
   <div class="cepat"><button type="button" data-cepat="pas">Uang pas</button>${[20000,50000,100000].map(n=>`<button type="button" data-cepat="${n}">${n/1000}rb</button>`).join("")}</div>
   <p id="kembali" class="kembali">${vKembali(h)}</p></div>`:metodeAktif()?`<div class="tunai"><label for="campur">Sebagian tunai? (opsional, Rp)<input id="campur" inputmode="numeric" autocomplete="off" value="${esc(J.campur)}" placeholder="0"></label>
   <p id="sisa-campur" class="small">${vCampur(h)}</p></div>`:""}
-  ${c.discounts.length?`<label for="dk">Diskon (opsional)<select id="dk"><option value="">Tanpa diskon</option>${c.discounts.map(d=>`<option value="${esc(d.id)}"${String(d.id)===String(J.disc)?" selected":""}>${esc(d.name)} (${d.kind==="persen"?esc(d.value)+"%":rp(d.value)})</option>`).join("")}</select></label>`:""}
+  ${c.discounts.some(diskonJam)?`<label for="dk">Diskon (opsional)<select id="dk"><option value="">Tanpa diskon</option>${c.discounts.filter(diskonJam).map(d=>`<option value="${esc(d.id)}"${String(d.id)===String(J.disc)?" selected":""}>${esc(d.name)} (${d.kind==="persen"?esc(d.value)+"%":rp(d.value)})</option>`).join("")}</select></label>`:""}
   <label for="vc">Voucher TK- (opsional)<input id="vc" autocomplete="off" autocapitalize="characters" placeholder="TK-..." value="${esc(J.voucher)}"${daring()?"":" disabled"}></label>
   ${daring()?"":`<span class="small muted">Voucher TK- tidak bisa dipakai saat offline.</span>`}
   <div class="fotobox"><button type="button" class="btn ghost" id="foto"${J.fotoKunci?" disabled":""}>${J.fotoKunci?"Foto terkunci":J.foto?"Ganti foto bukti":"Ambil foto bukti"}</button>
@@ -147,6 +147,9 @@ function vBayar(){const c=cat(),h=hitung();
   ${J.fotoUrl?`<img class="prat" src="${esc(J.fotoUrl)}" alt="Pratinjau foto bukti">`:`<span class="small muted">Foto bukti wajib sebelum Lunas.</span>`}</div>
   <p class="err" id="pesan" role="alert">${esc(J.pesan)}</p>
   <button type="button" class="btn lunas" id="lunas">Lunas</button></section>`}
+// Happy hour: diskon berjam tampil hanya di jamnya (WITA). Server memeriksa lagi.
+function diskonJam(d){if(d.hour_from==null||d.hour_to==null||d.hour_from===d.hour_to)return true;
+  const h=new Date(Date.now()+8*36e5).getUTCHours();return d.hour_from<d.hour_to?h>=d.hour_from&&h<d.hour_to:h>=d.hour_from||h<d.hour_to}
 // Apa yang difoto sebagai bukti, menurut jenis metode bayar.
 const PETUNJUK_FOTO={tunai:"Foto uang + pesanan di meja",qris:"Foto layar pembayaran berhasil",transfer:"Foto bukti transfer"};
 const petunjukFoto=()=>{const m=metodeAktif();return m?PETUNJUK_FOTO[m.kind]||"":""};

@@ -453,10 +453,12 @@ function vMetodeAtur(c){return `<section class="card"><h3>Metode bayar</h3>${c.m
   <label for="mt-jenis">Jenis<select id="mt-jenis"><option value="tunai">Tunai</option><option value="qris">QRIS</option><option value="transfer">Transfer</option></select></label>
   <button type="button" class="btn" id="mt-tambah">Tambah metode</button></section>`}
 const teksDiskon=d=>d.kind==="persen"?esc(d.value)+"%":rp(d.value);
-function vDiskonAtur(c){return `<section class="card"><h3>Diskon</h3>${c.discounts.length?c.discounts.map(d=>`<div class="baris"><span>${esc(d.name)} <span class="small muted">(${teksDiskon(d)})</span>${lencanaOff(d.active)}</span>${toggle("data-diskon",d.id,d.active)}</div>`).join(""):`<p class="muted">Belum ada diskon.</p>`}</section>
+function vDiskonAtur(c){return `<section class="card"><h3>Diskon</h3>${c.discounts.length?c.discounts.map(d=>`<div class="baris"><span>${esc(d.name)} <span class="small muted">(${teksDiskon(d)}${d.hour_from!=null&&d.hour_to!=null?` · jam ${esc(d.hour_from)}.00-${esc(d.hour_to)}.00`:""})</span>${lencanaOff(d.active)}</span>${toggle("data-diskon",d.id,d.active)}</div>`).join(""):`<p class="muted">Belum ada diskon.</p>`}</section>
   <section class="card"><h3>Diskon baru</h3><label for="dk-nama">Nama<input id="dk-nama" autocomplete="off"></label>
   <label for="dk-jenis">Jenis<select id="dk-jenis"><option value="persen">Persen (%)</option><option value="rupiah">Rupiah</option></select></label>
   <label for="dk-nilai">Nilai<input id="dk-nilai" inputmode="numeric" autocomplete="off"></label>
+  <div class="aksi2"><label for="dk-dari">Happy hour dari jam (opsional)<input id="dk-dari" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="mis. 14"></label>
+  <label for="dk-sampai">sampai jam<input id="dk-sampai" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="mis. 17"></label></div>
   <button type="button" class="btn" id="dk-tambah">Tambah diskon</button></section>`}
 const statusDev={approved:"Disetujui",pending:"Menunggu",revoked:"Dicabut"};
 // Mode uji per HP: 2 jam latihan (nota UJI tidak masuk omzet/kas/stok/kartu), bisa dimatikan kapan saja.
@@ -517,7 +519,8 @@ function bindAtur(){const G=P.atur;
     simpan("pos_method_save",{name:n,kind:nilai("mt-jenis")},"Metode ditambah.")});
   tekan("dk-tambah",()=>{const n=nilai("dk-nama"),v=digit(nilai("dk-nilai"));if(!n||v===""){G.galat="Isi nama dan nilai diskon.";A.render();return}
     if(nilai("dk-jenis")==="persen"&&Number(v)>100){G.galat="Diskon persen maksimal 100.";A.render();return}
-    simpan("pos_discount_save",{name:n,kind:nilai("dk-jenis"),value:Number(v)},"Diskon ditambah.")});
+    const hf=digit(nilai("dk-dari")),ht=digit(nilai("dk-sampai"));if((hf==="")!==(ht==="")||Number(hf)>23||Number(ht)>23){G.galat="Isi jam dari & sampai (0-23), atau kosongkan keduanya.";A.render();return}
+    simpan("pos_discount_save",{name:n,kind:nilai("dk-jenis"),value:Number(v),hour_from:hf===""?null:Number(hf),hour_to:ht===""?null:Number(ht)},"Diskon ditambah.")});
   klik("[data-cabut]",b=>{if(G.yakin!==b.dataset.cabut){G.yakin=b.dataset.cabut;A.render();return}G.yakin=null;b.disabled=true;putusDev(b.dataset.cabut,false)});
   klik("[data-dev-atur]",b=>{b.disabled=true;putusDev(b.dataset.devAtur,true)});
   klik("[data-uji]",async b=>{b.disabled=true;

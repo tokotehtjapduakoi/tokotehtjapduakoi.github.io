@@ -65,6 +65,16 @@ create table if not exists public.pos_discounts(
 );
 alter table public.pos_discounts drop constraint if exists pos_discounts_persen_maks;
 alter table public.pos_discounts add constraint pos_discounts_persen_maks check (kind <> 'persen' or value <= 100);
+-- Happy hour: diskon hanya berlaku jam hour_from sampai sebelum hour_to (WITA); boleh lewat tengah malam. null = selalu.
+alter table public.pos_discounts add column if not exists hour_from int check (hour_from between 0 and 23);
+alter table public.pos_discounts add column if not exists hour_to int check (hour_to between 0 and 23);
+create or replace function public.pos__disc_hour_ok(p_from int, p_to int, p_at timestamptz) returns boolean
+language sql immutable set search_path = public as $$
+  select p_from is null or p_to is null or p_from = p_to or case
+    when p_from < p_to then extract(hour from p_at at time zone 'Asia/Makassar') >= p_from and extract(hour from p_at at time zone 'Asia/Makassar') < p_to
+    else extract(hour from p_at at time zone 'Asia/Makassar') >= p_from or extract(hour from p_at at time zone 'Asia/Makassar') < p_to end
+$$;
+revoke execute on function public.pos__disc_hour_ok(int, int, timestamptz) from public, anon, authenticated;
 
 create table if not exists public.pos_audit(
   id bigserial primary key,
@@ -576,7 +586,8 @@ begin
         'single', o.single) order by o.sort, o.id) from pos_options o where o.active), '[]'::jsonb),
     'methods', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'kind', m.kind)
         order by m.sort, m.id) from pos_pay_methods m where m.active), '[]'::jsonb),
-    'discounts', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'name', d.name, 'kind', d.kind, 'value', d.value)
+    'discounts', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'name', d.name, 'kind', d.kind, 'value', d.value,
+        'hour_from', d.hour_from, 'hour_to', d.hour_to)
         order by d.id) from pos_discounts d where d.active), '[]'::jsonb));
   -- Ukuran yang bahannya tercatat kurang dari satu porsi (hanya bahan yang pernah dibeli/dihitung): tanda "stok habis"
   -- di layar kasir, tetap bisa dijual (angka stok bisa belum akurat). Di luar 'version' supaya katalog tidak dianggap berubah.
@@ -621,7 +632,7 @@ begin
     'methods', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'kind', m.kind,
         'active', m.active, 'sort', m.sort) order by m.sort, m.id) from pos_pay_methods m), '[]'::jsonb),
     'discounts', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'name', d.name, 'kind', d.kind,
-        'value', d.value, 'active', d.active) order by d.id) from pos_discounts d), '[]'::jsonb),
+        'value', d.value, 'active', d.active, 'hour_from', d.hour_from, 'hour_to', d.hour_to) order by d.id) from pos_discounts d), '[]'::jsonb),
     'options', coalesce((select jsonb_agg(to_jsonb(o) || jsonb_build_object('ingredient',
         (select name from pos_ingredients g where g.id = o.ingredient_id)) order by o.sort, o.id) from pos_options o), '[]'::jsonb));
 end $$;
@@ -759,8 +770,9 @@ begin
   if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
   if v_id is null then
     if coalesce(trim(p->>'name'), '') = '' then raise exception 'Nama diskon wajib diisi'; end if;
-    insert into pos_discounts(name, kind, value, active)
-    values (trim(p->>'name'), p->>'kind', (p->>'value')::int, coalesce((p->>'active')::boolean, true))
+    insert into pos_discounts(name, kind, value, active, hour_from, hour_to)
+    values (trim(p->>'name'), p->>'kind', (p->>'value')::int, coalesce((p->>'active')::boolean, true),
+            nullif(p->>'hour_from', '')::int, nullif(p->>'hour_to', '')::int)
     returning id into v_id;
   else
     select to_jsonb(d) into v_old from pos_discounts d where d.id = v_id;
@@ -1410,6 +1422,9 @@ begin
     select * into v_disc from pos_discounts
      where id = (p->>'discount_id')::bigint and (active or v_offline);
     if not found then raise exception 'Diskon tidak ada'; end if;
+    if not pos__disc_hour_ok(v_disc.hour_from, v_disc.hour_to, v_client_at) then
+      raise exception 'Diskon % hanya berlaku jam %.00-%.00', v_disc.name, v_disc.hour_from, v_disc.hour_to;
+    end if;
     v_disc_amt := case v_disc.kind when 'persen' then (v_sub::bigint * v_disc.value / 100)::int
                                    else least(v_disc.value, v_sub) end;
   end if;
