@@ -87,7 +87,8 @@ test("kiosk: kru masuk, iPad disetujui, pelanggan foto strip 2, QR membuka kenan
   assert.deepEqual(s, { status: "done", shots: 2 });
 
   // Halaman QR di HP pelanggan (tanpa login)
-  const hp = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  // Halaman QR memilih bahasa dari HP (navigator.language); HP uji berbahasa Indonesia.
+  const hp = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "id-ID" });
   await hp.route(/^https:\/\/fonts\./, (r) => r.abort());
   await hp.route(/\/booth\/config\.js(\?.*)?$/, (r) => r.fulfill({ contentType: "application/javascript",
     body: `window.BOOTH_CONFIG=${JSON.stringify({ supabaseUrl: server.url, supabaseKey: "uji-anon" })};` }));
