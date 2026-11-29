@@ -1711,6 +1711,30 @@ end $$;
 -- Rentang = tanggal WITA p_from s.d. p_to (keduanya ikut), paling panjang 366 hari. Nota batal tidak dihitung penjualan.
 -- days: tiap hari dalam rentang sampai hari ini (hari tanpa penjualan = 0). series: untuk grafik, ember per hari
 -- (rentang <= 62 hari), per minggu mulai Senin (<= 200 hari), atau per bulan; ember kosong ikut, dipotong ke rentang.
+-- Daftar nota per rentang tanggal WITA (maks 366 hari) untuk diunduh sebagai CSV/Excel. Nota uji tidak ikut.
+create or replace function public.pos_export_notas(p_from date, p_to date) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_from timestamptz; v_to timestamptz;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_from is null or p_to is null then raise exception 'Pilih tanggal awal dan akhir'; end if;
+  if p_to < p_from then raise exception 'Tanggal akhir tidak boleh sebelum tanggal awal'; end if;
+  if p_to - p_from + 1 > 366 then raise exception 'Rentang paling panjang 366 hari'; end if;
+  v_from := p_from::timestamp at time zone 'Asia/Makassar';
+  v_to := (p_to + 1)::timestamp at time zone 'Asia/Makassar';
+  return coalesce((select jsonb_agg(jsonb_build_object(
+      'no', n.no, 'waktu', to_char(n.client_at at time zone 'Asia/Makassar', 'YYYY-MM-DD HH24:MI'),
+      'kasir', coalesce(st.name, ''), 'metode', m.name, 'status', n.status, 'subtotal', n.subtotal,
+      'diskon', n.discount_amt, 'total', n.total, 'tunai_campur', n.cash_part, 'offline', n.offline,
+      'item', coalesce((select string_agg(l.qty || 'x ' || l.item_name || ' ' || l.variant_name
+                                          || case when l.options <> '' then ' (' || l.options || ')' else '' end
+                                          || case when l.free then ' (gratis)' else '' end, ', ' order by l.id)
+                          from pos_nota_lines l where l.nota_id = n.id), ''))
+      order by n.client_at, n.no)
+    from pos_notas n join pos_pay_methods m on m.id = n.method_id left join kk_staff st on st.user_id = n.cashier
+   where n.status <> 'uji' and n.client_at >= v_from and n.client_at < v_to), '[]'::jsonb);
+end $$;
+
 create or replace function public.pos_report_range(p_from date, p_to date) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare
@@ -2186,7 +2210,7 @@ grant execute on function public.pos_device_request(text, text), public.pos_devi
   public.pos_shift_open(text, int), public.pos_shift_close(int, text, boolean), public.pos_shift_receive(text, int),
   public.pos_shift_force_close(bigint, text), public.pos_shift_forced_ack(bigint), public.pos_test_mode(text, int),
   public.pos_void_request(uuid, text), public.pos_void_pending(), public.pos_void_decide(bigint, boolean),
-  public.pos_report(date), public.pos_report_range(date, date), public.pos_held_list(), public.pos_hold_release(uuid),
+  public.pos_report(date), public.pos_report_range(date, date), public.pos_export_notas(date, date), public.pos_held_list(), public.pos_hold_release(uuid),
   public.pos_cash_move(text, int, text, text), public.pos_cash_status(),
   public.pos_cash_expense(int, text, text), public.pos_cash_expense_pending(), public.pos_cash_expense_decide(bigint, boolean),
   public.pos_stock_count_list(), public.pos_stock_count_submit(jsonb, text)

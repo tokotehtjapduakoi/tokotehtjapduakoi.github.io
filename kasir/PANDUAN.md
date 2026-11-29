@@ -81,6 +81,8 @@ Kasir otomatis keluar kalau 30 menit tidak dipakai. Keluar ditolak selama masih 
 
 **Nota ditahan:** nota yang dibuat saat offline di HP yang kemudian dicabut muncul di **Setujui → Nota ditahan**. Periksa rinciannya dan fotonya, lalu ketuk **Lepas tahanan** dua kali. Kode klaimnya langsung bisa dipakai lagi.
 
+**Unduh daftar nota (Excel):** di **Laporan → Rentang**, pilih tanggal, lalu ketuk **Unduh daftar nota (Excel)**. File `.csv` bisa dibuka di Excel atau Google Sheets (satu baris per nota: waktu, kasir, metode, item, total).
+
 **Bayar campur:** di layar Bayar, pilih QRIS atau transfer, lalu isi **Sebagian tunai** dengan uang tunai yang diterima (pas, tanpa kembalian). Sisanya dibayar lewat QRIS/transfer. Bagian tunai masuk hitungan laci dan baris Tunai di laporan.
 
 **Pengeluaran kecil kasir (es batu, gas, plastik):** kasir buka tab **Kas → Pengeluaran kecil**, isi jumlah (maks Rp200.000), untuk apa, dan foto nota/barangnya. Uangnya langsung dianggap keluar dari laci. Pemilik memutuskan di tab **Setujui → Pengeluaran kasir**: **Setujui** = sah; **Tolak** = tidak diakui, jadi muncul sebagai selisih kas shift kasir itu.

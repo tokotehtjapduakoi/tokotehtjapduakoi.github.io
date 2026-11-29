@@ -195,6 +195,7 @@ function vRentang(){const L=P.lap,R=L.rg,d=R.data;
     <label for="rg-sampai">Sampai<input id="rg-sampai" type="date" value="${esc(R.sampai)}"></label></div>
     ${R.galat?`<p class="err" role="alert">${esc(R.galat)}</p>`:""}</section>`;
   if(!d)return kepala+(R.memuat?`<p class="muted tengah">Memuat...</p>`:"");
+  const unduh=`<section class="card"><button type="button" class="btn ghost" id="rg-unduh"${R.unduh?" disabled":""}>${R.unduh?"Menyiapkan...":"Unduh daftar nota (Excel)"}</button></section>`;
   const cs=d.cash||{},cat=[];
   cat.push(baris("Nota batal",`${esc(d.voids.count)} nota · ${rp(d.voids.total)}`));
   cat.push(baris("Diskon",`${esc(d.discounts.count)} nota · ${rp(d.discounts.total)}`));
@@ -208,7 +209,7 @@ function vRentang(){const L=P.lap,R=L.rg,d=R.data;
   cat.push(baris("Kode klaim diklaim",`${esc(d.codes.claimed)} dari ${esc(d.codes.issued)}`));
   if(d.pending_voids>0)cat.push(`<p class="warn">${esc(d.pending_voids)} pengajuan batal menunggu keputusanmu di tab Setujui.</p>`);
   const terbaik=d.best_day?`${esc(tglPendek(d.best_day.day))}<span class="small muted"> ${rp(d.best_day.omzet)}</span>`:"-";
-  return kepala+`<section class="card"><p class="judul-rentang" id="rg-judul">${esc(teksRentang(d.from,d.to))}</p>
+  return kepala+unduh+`<section class="card"><p class="judul-rentang" id="rg-judul">${esc(teksRentang(d.from,d.to))}</p>
     <div class="angka angka2"><div><span class="small muted">Omzet</span><b id="rg-omzet">${rp(d.omzet)}</b></div>
     <div><span class="small muted">Jumlah nota</span><b id="rg-nota">${esc(d.notas)}</b></div>
     <div><span class="small muted">Rata-rata per nota</span><b id="rg-avg">${rp(d.avg)}</b></div>
@@ -231,7 +232,20 @@ const saklar=()=>`<div class="metode" role="group" aria-label="Jenis laporan">${
   `<button type="button" data-mode="${m[0]}" aria-pressed="${P.lap.mode===m[0]}">${m[1]}</button>`).join("")}</div>`;
 function muatMode(){const L=P.lap;if(L.mode==="rentang"){if(!L.rg.memuat)muatRentang()}else if(!L.memuat)muatLaporan()}
 const vLaporan=()=>P.lap.mode==="rentang"?vRentang():vHarian();
-function bindLaporan(){document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{if(P.lap.mode===b.dataset.mode)return;
+// Unduh daftar nota rentang sebagai CSV (dibuka Excel/Google Sheets). Sel diawali = + - @ diberi ' supaya tidak dijalankan sebagai rumus.
+const selCsv=v=>{let t=String(v??"");if(/^[=+\-@\t\r]/.test(t))t="'"+t;return /[";\n\r]/.test(t)?`"${t.replace(/"/g,'""')}"`:t};
+const KOLOM_CSV=[["no","Nota"],["waktu","Waktu (WITA)"],["kasir","Kasir"],["metode","Metode"],["status","Status"],["item","Item"],
+  ["subtotal","Subtotal"],["diskon","Diskon"],["total","Total"],["tunai_campur","Bagian tunai (campur)"],["offline","Offline"]];
+function csvNota(rows){return "\ufeffsep=;\r\n"+[KOLOM_CSV.map(k=>k[1]),...rows.map(r=>KOLOM_CSV.map(k=>k[0]==="offline"?(r.offline?"ya":""):r[k[0]]))]
+  .map(b=>b.map(selCsv).join(";")).join("\r\n")}
+async function unduhNota(){const R=P.lap.rg;R.unduh=true;segar("laporan");
+  try{const rows=await A.rpc("pos_export_notas",{p_from:R.dari,p_to:R.sampai});
+    const url=URL.createObjectURL(new Blob([csvNota(rows)],{type:"text/csv;charset=utf-8"}));
+    const a=document.createElement("a");a.href=url;a.download=`nota-${R.dari}-sd-${R.sampai}.csv`;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),10000);A.toast(`${rows.length} nota diunduh.`)}
+  catch(e){R.galat=A.errMsg(e)}
+  R.unduh=false;segar("laporan")}
+function bindLaporan(){const u=$("rg-unduh");if(u)u.onclick=unduhNota;document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{if(P.lap.mode===b.dataset.mode)return;
     P.lap.mode=b.dataset.mode;ingat();A.render();muatMode()});
   if(P.lap.mode==="rentang")bindRentang();else bindHarian()}
 
