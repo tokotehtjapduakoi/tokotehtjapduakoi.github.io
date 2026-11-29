@@ -154,10 +154,73 @@ function kartu(o){
   return cv;
 }
 
+// Bungkus teks ke maksimal n baris dalam lebar w; kembalikan daftar baris.
+function bungkus(x,teks,w,n){const out=[];let b="";
+  for(const kata of String(teks).split(/\s+/).filter(Boolean)){const u=b?b+" "+kata:kata;
+    if(x.measureText(u).width>w&&b){out.push(b);b=kata}else b=u}
+  if(b)out.push(b);return out.slice(0,n)}
+
+/* Koi Scene Memory: poster film original (tanpa logo studio/film asli). */
+function poster(o){
+  const L=I.tataLetak("poster"),sk=o.skala||1,lang=o.lang==="en"?"en":"id",c=I.temaCfg(o.config),a=o.adegan||{};
+  const cv=kanvas(L.w*sk,L.h*sk),x=cv.getContext("2d");x.scale(sk,sk);
+  x.fillStyle="#0b0f0d";x.fillRect(0,0,L.w,L.h);
+  gambarSlot(x,o,c,L.slots[0],0,sk);
+  const g=x.createLinearGradient(0,900,0,L.h);g.addColorStop(0,"rgba(5,8,6,0)");g.addColorStop(0.45,"rgba(5,8,6,.82)");g.addColorStop(1,"rgba(5,8,6,.96)");
+  x.fillStyle=g;x.fillRect(0,900,L.w,900);
+  const atas=x.createLinearGradient(0,0,0,220);atas.addColorStop(0,"rgba(5,8,6,.7)");atas.addColorStop(1,"rgba(5,8,6,0)");x.fillStyle=atas;x.fillRect(0,0,L.w,220);
+  x.textAlign="center";x.fillStyle="#F6EFDF";
+  x.font=`500 26px ${I.FONT.mono}`;x.fillText(lang==="en"?"TJAP DUA KOI PICTURES PRESENTS":"TJAP DUA KOI PICTURES MEMPERSEMBAHKAN",L.w/2,90,L.w-120);
+  const pemeran=(a.pemeran||"").trim();
+  if(pemeran){x.font=`500 34px ${I.FONT.sans}`;x.fillText(pemeran.toUpperCase(),L.w/2,1240,L.w-120)}
+  x.font=`600 120px ${I.FONT.serif}`;const baris=bungkus(x,(a.judul||"Kenangan Kita").trim(),L.w-140,2);
+  let y=1400;for(const b of baris){x.fillText(b,L.w/2,y,L.w-120);y+=128}
+  const pesan=(o.teks||"").trim();
+  if(pesan){x.font=`italic 400 36px ${I.FONT.serif}`;x.fillStyle=c.accent;x.fillText(pesan,L.w/2,y+10,L.w-160);x.fillStyle="#F6EFDF";y+=60}
+  x.font=`500 22px ${I.FONT.mono}`;x.globalAlpha=0.75;
+  x.fillText((lang==="en"?"A MEMORY CRAFTED AT ":"SEBUAH KENANGAN DARI ")+"TOKO TEH TJAP DUA KOI · SAMARINDA",L.w/2,L.h-110,L.w-120);
+  x.globalAlpha=1;x.font=`600 30px ${I.FONT.mono}`;x.fillStyle=c.accent;
+  x.fillText((lang==="en"?"NOW SHOWING · ":"TAYANG · ")+I.tglWita(o.waktu||new Date(),lang).toUpperCase(),L.w/2,L.h-60);
+  if(o.logo)x.drawImage(o.logo,L.w-150,L.h-190,100,100);
+  return cv;
+}
+
+/* Koi Music Memory: tiket konser original. Info lagu hanya teks (tanpa memutar lagu berhak cipta). */
+function tiket(o){
+  const L=I.tataLetak("tiket"),sk=o.skala||1,lang=o.lang==="en"?"en":"id",c=I.temaCfg(o.config),m=o.musik||{};
+  const cv=kanvas(L.w*sk,L.h*sk),x=cv.getContext("2d");x.scale(sk,sk);
+  x.fillStyle=c.paper;x.fillRect(0,0,L.w,L.h);
+  x.strokeStyle=c.accent;x.lineWidth=6;x.strokeRect(14,14,L.w-28,L.h-28);
+  gambarSlot(x,o,c,L.slots[0],0,sk);
+  const potong=1440;x.save();x.strokeStyle=c.ink;x.globalAlpha=0.5;x.lineWidth=3;x.setLineDash([10,10]);
+  x.beginPath();x.moveTo(potong,30);x.lineTo(potong,L.h-30);x.stroke();x.restore();
+  for(const yy of [0,L.h]){x.fillStyle="#FFFFFF";x.beginPath();x.arc(potong,yy,34,0,7);x.fill()} // takik sobek
+  const w=o.waktu||new Date(),kiri=650,lebar=potong-kiri-50;
+  x.fillStyle=c.ink;x.textAlign="left";
+  x.font=`500 24px ${I.FONT.mono}`;x.fillText(lang==="en"?"KOI MUSIC MEMORY · LIVE":"KOI MUSIC MEMORY · LIVE",kiri,110);
+  x.font=`600 96px ${I.FONT.serif}`;const art=bungkus(x,(m.artis||"Tjap Dua Koi").trim(),lebar,2);
+  let y=220;for(const b of art){x.fillText(b,kiri,y,lebar);y+=100}
+  x.font=`italic 400 44px ${I.FONT.serif}`;x.fillStyle=c.accent;x.fillText("“"+((m.lagu||"Teh Tarik Sore").trim())+"”",kiri,y+10,lebar);
+  x.fillStyle=c.ink;x.font=`500 26px ${I.FONT.mono}`;
+  x.fillText("TOKO TEH TJAP DUA KOI · SAMARINDA",kiri,L.h-140,lebar);
+  x.fillText(I.tglWita(w,lang).toUpperCase()+" · "+w.toLocaleTimeString("id-ID",{timeZone:"Asia/Makassar",hour:"2-digit",minute:"2-digit"}),kiri,L.h-100,lebar);
+  const pesan=(o.teks||"").trim();if(pesan){x.font=`italic 400 28px ${I.FONT.serif}`;x.fillText(pesan,kiri,L.h-190,lebar)}
+  // potongan tiket: kursi dari waktu (hiasan, bukan tiket sah)
+  const kursi=`${"ABCDEFGH"[w.getMinutes()%8]}${(w.getSeconds()%20)+1}`;
+  x.textAlign="center";x.font=`600 34px ${I.FONT.mono}`;x.fillText(lang==="en"?"ADMIT ONE":"MASUK 1",(potong+L.w)/2,150);
+  x.font=`600 80px ${I.FONT.serif}`;x.fillText(kursi,(potong+L.w)/2,300);
+  x.font=`500 22px ${I.FONT.mono}`;x.fillText(lang==="en"?"SEAT":"KURSI",(potong+L.w)/2,340);
+  if(o.logo)x.drawImage(o.logo,(potong+L.w)/2-60,L.h-200,120,120);
+  x.font=`500 16px ${I.FONT.mono}`;x.globalAlpha=0.7;x.fillText(lang==="en"?"SOUVENIR · NOT A VALID TICKET":"SUVENIR · BUKAN TIKET SAH",(potong+L.w)/2,L.h-50,L.w-potong-40);x.globalAlpha=1;
+  return cv;
+}
+
 /* o: {layout, shots:[CanvasImageSource], config, overlay?:Image, logo?:Image, atur:{filter,brightness,contrast,saturation},
        mirror, teks, tanggal, lang, waktu, skala, struk:{jenis}, kartu:{nama,elemen,rarity,serial,power,defense}} -> HTMLCanvasElement */
 function rangkai(o){
   if(o.layout==="receipt")return struk(o);
+  if(o.layout==="poster")return poster(o);
+  if(o.layout==="tiket")return tiket(o);
   if(o.layout==="card"){const cv=kartu(o);if(o.overlay){const x=cv.getContext("2d");x.setTransform(o.skala||1,0,0,o.skala||1,0,0);x.drawImage(o.overlay,0,0,744,1039)}return cv}
   const L=I.tataLetak(o.layout),c=I.temaCfg(o.config),sk=o.skala||1;
   const cv=kanvas(L.w*sk,L.h*sk),x=cv.getContext("2d");x.scale(sk,sk);

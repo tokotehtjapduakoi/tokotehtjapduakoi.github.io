@@ -15,7 +15,7 @@ const S={sb:null,user:null,device:null,kiosk:null,screen:"muat",lang:"id",galat:
   layout:null,tema:null,overlay:null,sesi:null,shots:[],motion:null,motionMime:null,
   atur:{filter:null,brightness:1,contrast:1,saturation:1},teks:"",tanggal:true,setuju:false,
   hasil:null,fotoUrl:null,jalan:false,hadap:"user",cermin:[],motionCermin:false,
-  struk:"klasik",kartu:null,kartuNama:"",elemen:"air"};
+  struk:"klasik",kartu:null,kartuNama:"",elemen:"air",judul:"",pemeran:"",artis:"",lagu:""};
 // Cermin hanya untuk kamera depan (seperti kaca); kamera belakang tidak pernah dibalik.
 const cerminAktif=()=>S.hadap==="user"&&st().mirror!==false;
 let logo=null,diamSejak=Date.now(),hasilSampai=0;
@@ -89,6 +89,10 @@ const V={
       ${S.layout==="card"?`<label>${esc(t("namaKartu"))}<input id="nama" maxlength="20" value="${esc(S.kartuNama)}" autocomplete="off"></label>
         <p class="lbl">${esc(t("elemen"))}</p><div class="chips">${I.ELEMEN_URUT.map(e=>`<button type="button" class="chip${S.elemen===e?" on":""}" data-elemen="${e}">${esc(I.ELEMEN[e][S.lang])}</button>`).join("")}</div>
         ${S.kartu?`<p class="small muted">${esc(S.kartu.rarity)} · ${esc(S.kartu.serial)}</p>`:""}`:""}
+      ${S.layout==="poster"?`<label>${esc(t("judulAdegan"))}<input id="judul" maxlength="40" value="${esc(S.judul)}" autocomplete="off"></label>
+        <label>${esc(t("pemeran"))}<input id="pemeran" maxlength="40" value="${esc(S.pemeran)}" autocomplete="off"></label>`:""}
+      ${S.layout==="tiket"?`<label>${esc(t("artis"))}<input id="artis" maxlength="40" value="${esc(S.artis)}" autocomplete="off"></label>
+        <label>${esc(t("lagu"))}<input id="lagu" maxlength="40" value="${esc(S.lagu)}" autocomplete="off"></label>`:""}
       <label>${esc(t("pesan"))}<input id="teks" maxlength="40" value="${esc(S.teks)}" autocomplete="off"></label>
       <label class="cek"><input type="checkbox" id="tgl" ${S.tanggal?"checked":""}><span>${esc(t("tanggal"))}</span></label>
       ${S.motion?`<p class="small muted"><span aria-hidden="true">✦ </span>${esc(t("gerak"))}</p>`:(S.motionTidak?`<p class="small muted">${esc(t("tanpaGerak"))}</p>`:"")}
@@ -144,7 +148,8 @@ const B={
     const pilih=(attr,kunci)=>document.querySelectorAll(`[data-${attr}]`).forEach(b=>b.onclick=()=>{S[kunci]=b.dataset[attr];
       document.querySelectorAll(`[data-${attr}]`).forEach(x=>x.classList.toggle("on",x===b));pratinjau()});
     pilih("struk","struk");pilih("elemen","elemen");
-    const nm=$("nama");if(nm)nm.oninput=()=>{S.kartuNama=nm.value;pratinjau()};
+    for(const [id,k] of [["nama","kartuNama"],["judul","judul"],["pemeran","pemeran"],["artis","artis"],["lagu","lagu"]]){
+      const el=$(id);if(el)el.oninput=()=>{S[k]=el.value;pratinjau()}}
     document.querySelectorAll("[data-ulang]").forEach(b=>b.onclick=()=>ulangFoto(Number(b.dataset.ulang)));
     document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{S.atur.filter=b.dataset.filter;
       document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("on",x===b));pratinjau()});
@@ -231,7 +236,7 @@ function gambarMini(){document.querySelectorAll("[data-mini]").forEach(cv=>{cons
   if(S.cermin[Number(cv.dataset.mini)]){x.translate(w,0);x.scale(-1,1)}x.drawImage(s,0,0,w,h)})}
 const opsiRangkai=sk=>({layout:S.layout,shots:S.shots,config:S.tema&&S.tema.config,overlay:S.overlay,logo,
   atur:Object.assign({},S.atur,{filter:filterAktif()}),mirror:S.shots.map((_,i)=>!!S.cermin[i]),teks:S.teks,tanggal:S.tanggal,lang:S.lang,skala:sk,
-  struk:{jenis:S.struk},kartu:Object.assign({nama:S.kartuNama.trim()||"Koi",elemen:S.elemen},S.kartu||{})});
+  struk:{jenis:S.struk},adegan:{judul:S.judul,pemeran:S.pemeran},musik:{artis:S.artis,lagu:S.lagu},kartu:Object.assign({nama:S.kartuNama.trim()||"Koi",elemen:S.elemen},S.kartu||{})});
 
 async function unggah(path,blob,tipe){
   const {error}=await S.sb.storage.from("booth").upload(path,blob,{contentType:tipe,upsert:false,cacheControl:"3600"});
@@ -260,7 +265,7 @@ const urlQr=()=>I.urlMemori(CFG.memoriUrl||new URL("m/",location.href).href,S.ha
 
 function bersihkan(){K.tutup();if(S.fotoUrl)URL.revokeObjectURL(S.fotoUrl);
   Object.assign(S,{layout:null,tema:null,overlay:null,sesi:null,shots:[],motion:null,motionMime:null,motionTidak:false,
-    hadap:"user",cermin:[],motionCermin:false,struk:"klasik",kartu:null,kartuNama:"",elemen:"air",
+    hadap:"user",cermin:[],motionCermin:false,struk:"klasik",kartu:null,kartuNama:"",elemen:"air",judul:"",pemeran:"",artis:"",lagu:"",
     atur:{filter:null,brightness:1,contrast:1,saturation:1},teks:"",tanggal:true,setuju:false,hasil:null,fotoUrl:null,ulangi:null,galat:""});
   S.lang="id";document.documentElement.lang="id"}
 function batalkan(){if(S.sesi&&!S.hasil)rpc("booth_session_abandon",{p_session:S.sesi}).catch(()=>{});bersihkan();ke("sambut")}

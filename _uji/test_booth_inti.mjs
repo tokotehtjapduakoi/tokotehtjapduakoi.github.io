@@ -10,7 +10,8 @@ test("tiap layout: slot di dalam kanvas, tidak bertumpuk, di atas footer", () =>
     const L = I.tataLetak(nama);
     assert.equal(L.slots.length, L.shots, nama);
     for (const s of L.slots) {
-      assert.ok(s.x >= 0 && s.y >= 0 && s.x + s.w <= L.w && s.y + s.h <= L.footer.y, nama);
+      assert.ok(s.x >= 0 && s.y >= 0 && s.x + s.w <= L.w && s.y + s.h <= L.h, nama);
+      if (!I.LAYOUT_PENUH.includes(nama)) assert.ok(s.y + s.h <= L.footer.y, nama); // bingkai: foto di atas area merek
       assert.ok(s.w > 200 && s.h > 200, nama);
     }
     for (let i = 0; i < L.slots.length; i++) for (let j = i + 1; j < L.slots.length; j++) {

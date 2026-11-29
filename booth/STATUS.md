@@ -14,6 +14,8 @@ Modul di repo website yang sudah ada (JS murni + Supabase yang sama, GitHub Page
 - HP juga bisa jadi booth; kamera depan/belakang (cermin hanya kamera depan, dicatat per foto).
 - Receipt Studio (gaya `receipt`): 4 jenis (Kenangan, Persahabatan, Ulang Tahun, Kencan) + pesan; selalu tercetak "BUKAN BUKTI PEMBAYARAN", bukan nomor POS.
 - Kartu Koi / TCG (gaya `card`): nama, 6 elemen, rarity 8 tingkat + serial + ATK/DEF diundi SERVER (`booth_card_draw`, bobot di Pemilik → Atur). Halaman QR menampilkan verifikasi kartu asli.
+- Koi Scene Memory (gaya `poster`): poster film original — judul momen, dibintangi, tagline; tanpa logo/aset film asli.
+- Koi Music Memory (gaya `tiket`): tiket konser suvenir — artis, lagu favorit, kursi hiasan, "BUKAN TIKET SAH"; tanpa memutar lagu berhak cipta.
 - Aksesibilitas kiosk: tombol mulai asli, hitung mundur tidak dibacakan berulang.
 
 ## Pasang (pemilik)
@@ -24,7 +26,7 @@ Modul di repo website yang sudah ada (JS murni + Supabase yang sama, GitHub Page
 ## Berikutnya
 1. Cek hasil CI branch `claude/ipadbooth`, perbaiki bila gagal.
 2. Uji di iPad nyata (kamera Safari, mp4 MediaRecorder, ukuran file).
-3. Phase 2 sisa: Scene Memory, Music Memory, Reference Upload, Customer Submission (pakai ulang komposisi.js + layout baru).
+3. Phase 2 sisa: katalog Scene/Music dari pemilik, Reference Upload + Customer Submission (butuh bucket & moderasi), Vinyl Player di halaman QR.
 4. 7 uji e2e KASIR gagal juga di main (bukan dari booth) — perlu diperbaiki terpisah.
 4. Phase 3: integrasi member (kk_members), arsip, paspor.
 

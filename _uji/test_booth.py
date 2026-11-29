@@ -286,6 +286,16 @@ def test_kartu_koi_diundi_server(db):
     assert j(db, f"select booth_memory('{selesai(db, kru, s2, shots=1)['token']}')", {"role": "anon"})["card"] is None
 
 
+@pytest.mark.parametrize("layout", ["poster", "tiket", "receipt"])
+def test_gaya_satu_foto(db, layout):
+    kru, _ = siap(db)
+    s = mulai(db, kru, layout=layout)
+    unggah(db, kru, s)
+    with pytest.raises(SqlError, match="Jumlah foto"):
+        selesai(db, kru, s, shots=2)
+    assert len(selesai(db, kru, s, shots=1)["token"]) == 32
+
+
 def test_peluang_kartu_diatur_pemilik(db):
     kru, pemilik = siap(db)
     hanya_rahasia = {k: 0 for k in ("Common", "Uncommon", "Rare", "Super Rare", "Ultra Rare", "Epic", "Legendary")}

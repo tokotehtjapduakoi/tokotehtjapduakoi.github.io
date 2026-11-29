@@ -117,11 +117,11 @@ insert into public.booth_themes(id, name, category, config, sort) values
 on conflict (id) do nothing;
 
 -- ---------- Tahap 2: Receipt Studio + Kartu Koi (TCG) ----------
--- Gaya baru 'receipt' dan 'card' (1 foto). extra = data sesi dari server (kartu: serial, rarity, kekuatan).
+-- Gaya baru 'receipt', 'card', 'poster' (Scene Memory), 'tiket' (Music Memory); semuanya 1 foto. extra = data sesi dari server (kartu: serial, rarity, kekuatan).
 alter table public.booth_sessions add column if not exists extra jsonb not null default '{}'::jsonb;
 alter table public.booth_sessions drop constraint if exists booth_sessions_layout_check;
 alter table public.booth_sessions add constraint booth_sessions_layout_check
-  check (layout in ('single','strip2','strip3','strip4','grid4','receipt','card'));
+  check (layout in ('single','strip2','strip3','strip4','grid4','receipt','card','poster','tiket'));
 -- Peluang rarity kartu (bobot relatif, diatur pemilik).
 alter table public.booth_settings add column if not exists card_rates jsonb not null default
   '{"Common":40,"Uncommon":25,"Rare":15,"Super Rare":9,"Ultra Rare":5,"Epic":3,"Legendary":2,"Secret Rare":1}'::jsonb;
@@ -202,7 +202,7 @@ revoke execute on function public.booth__device_status(text) from public, anon, 
 create or replace function public.booth__layout_shots(p_layout text) returns int
 language sql immutable as $$
   select case p_layout when 'single' then 1 when 'strip2' then 2 when 'strip3' then 3
-                       when 'strip4' then 4 when 'grid4' then 4 when 'receipt' then 1 when 'card' then 1 end
+                       when 'strip4' then 4 when 'grid4' then 4 when 'receipt' then 1 when 'card' then 1 when 'poster' then 1 when 'tiket' then 1 end
 $$;
 revoke execute on function public.booth__layout_shots(text) from public, anon, authenticated;
 

@@ -12,13 +12,18 @@ const LAYOUT={
   strip4:{shots:4,w:600,h:1800},
   grid4:{shots:4,w:1200,h:1800},
   receipt:{shots:1,w:600,h:1300}, // struk thermal 2 inci
-  card:{shots:1,w:744,h:1039}     // kartu 63x88 mm @300dpi
+  card:{shots:1,w:744,h:1039},    // kartu 63x88 mm @300dpi
+  poster:{shots:1,w:1200,h:1800}, // Koi Scene Memory: poster film 4x6
+  tiket:{shots:1,w:1800,h:700}    // Koi Music Memory: tiket konser 6x2.3 inci
 };
-const LAYOUT_URUT=["single","strip2","strip3","strip4","grid4","receipt","card"];
+const LAYOUT_URUT=["single","strip2","strip3","strip4","grid4","receipt","card","poster","tiket"];
+const LAYOUT_PENUH=["poster","tiket"]; // foto memenuhi area; teks ditumpuk di atas foto
 
 function tataLetak(nama){
   const L=LAYOUT[nama];if(!L)throw new Error("Layout tidak dikenal: "+nama);
   if(nama==="receipt")return {w:L.w,h:L.h,shots:1,margin:36,slots:[{x:56,y:250,w:488,h:488}],footer:{x:0,y:770,w:L.w,h:L.h-770}};
+  if(nama==="poster")return {w:L.w,h:L.h,shots:1,margin:0,slots:[{x:0,y:0,w:1200,h:1800}],footer:{x:0,y:1100,w:L.w,h:700}};
+  if(nama==="tiket")return {w:L.w,h:L.h,shots:1,margin:40,slots:[{x:40,y:40,w:560,h:620}],footer:{x:640,y:40,w:1120,h:620}};
   if(nama==="card")return {w:L.w,h:L.h,shots:1,margin:34,slots:[{x:58,y:122,w:628,h:500}],footer:{x:0,y:640,w:L.w,h:L.h-640}};
   const strip=L.w===600,m=strip?36:60,gap=strip?18:30,footer=strip?300:320;
   const slots=[];const areaH=L.h-m-footer;
@@ -115,6 +120,7 @@ const TEKS={
     single:"Satu Foto",strip2:"Strip 2 Foto",strip3:"Strip 3 Foto",strip4:"Strip 4 Foto",grid4:"Kolase 2×2",
     receipt:"Struk Kenangan",card:"Kartu Koi",jenisStruk:"Jenis struk",namaKartu:"Nama karakter",elemen:"Elemen",
     bukanBayar:"BUKAN BUKTI PEMBAYARAN",kartuAsli:"Kartu asli Koi Universe",
+    poster:"Poster Film",tiket:"Tiket Konser",judulAdegan:"Judul film / momen",pemeran:"Dibintangi",artis:"Artis / band",lagu:"Lagu favorit",
     fotoKe:"Foto {i} dari {n}",siap:"Siap?",senyum:"Senyum!",ambil:"Ambil foto",
     tinjau:"Cek hasilnya",ulang:"Ulang",filter:"Filter",terang:"Terang",kontras:"Kontras",saturasi:"Warna",
     pesan:"Tulisan (opsional)",tanggal:"Tampilkan tanggal",simpan:"Jadikan kenangan",
@@ -132,6 +138,7 @@ const TEKS={
     single:"Single Photo",strip2:"2-Photo Strip",strip3:"3-Photo Strip",strip4:"4-Photo Strip",grid4:"2×2 Collage",
     receipt:"Memory Receipt",card:"Koi Card",jenisStruk:"Receipt type",namaKartu:"Character name",elemen:"Element",
     bukanBayar:"NOT A PROOF OF PAYMENT",kartuAsli:"Genuine Koi Universe card",
+    poster:"Movie Poster",tiket:"Concert Ticket",judulAdegan:"Film / moment title",pemeran:"Starring",artis:"Artist / band",lagu:"Favourite song",
     fotoKe:"Photo {i} of {n}",siap:"Ready?",senyum:"Smile!",ambil:"Take photo",
     tinjau:"Review",ulang:"Retake",filter:"Filter",terang:"Brightness",kontras:"Contrast",saturasi:"Colour",
     pesan:"Caption (optional)",tanggal:"Show date",simpan:"Make it a memory",
@@ -176,7 +183,7 @@ const tokenSah=s=>/^[0-9a-f]{32}$/.test(String(s||""));
 // Halaman QR memakai fragmen (#token): token tidak terkirim ke server web/log/referer.
 const urlMemori=(dasar,token)=>String(dasar).replace(/#.*$/,"")+"#"+token;
 
-const BoothInti={LAYOUT,LAYOUT_URUT,tataLetak,potongCover,FILTER,FILTER_URUT,filterPiksel,TEMA_DASAR,temaCfg,FONT,
+const BoothInti={LAYOUT,LAYOUT_URUT,LAYOUT_PENUH,tataLetak,potongCover,FILTER,FILTER_URUT,filterPiksel,TEMA_DASAR,temaCfg,FONT,
   STRUK,STRUK_URUT,ELEMEN,ELEMEN_URUT,RARITY_WARNA,
   TEKS,t,tglWita,pilihMime,mimeDasar,ekstensi,jalur,tandaTangan,urlBerkas,tokenSah,urlMemori};
 if(typeof module!=="undefined"&&module.exports)module.exports=BoothInti;else g.BoothInti=BoothInti;
