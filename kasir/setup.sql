@@ -138,6 +138,10 @@ create table if not exists public.pos_notas(
 alter table public.pos_notas add column if not exists discount_inactive boolean not null default false;
 alter table public.pos_notas add column if not exists method_inactive boolean not null default false;
 create index if not exists pos_notas_shift on public.pos_notas(shift_id);
+-- Bayar campur: bagian tunai dari nota bermetode non-tunai (sisanya lewat QRIS/transfer). 0 = tidak campur.
+alter table public.pos_notas add column if not exists cash_part int not null default 0;
+alter table public.pos_notas drop constraint if exists pos_notas_cash_part_check;
+alter table public.pos_notas add constraint pos_notas_cash_part_check check (cash_part >= 0 and cash_part <= total);
 -- Mode uji: status 'uji' = nota latihan (tidak masuk omzet, kas, stok, kartu Kolam Koi).
 alter table public.pos_notas drop constraint if exists pos_notas_status_check;
 alter table public.pos_notas add constraint pos_notas_status_check check (status in ('lunas','batal','uji'));
@@ -769,6 +773,8 @@ language sql stable security definer set search_path = public as $$
   select s.cash_start + coalesce((
     select sum(n.total) from pos_notas n join pos_pay_methods m on m.id = n.method_id
      where n.shift_id = s.id and n.status = 'lunas' and m.kind = 'tunai'), 0)::int
+    + coalesce((select sum(n.cash_part) from pos_notas n
+     where n.shift_id = s.id and n.status = 'lunas' and n.cash_part > 0), 0)::int
     + coalesce((select sum(case when c.kind = 'tambah' then c.amount else -c.amount end)
                   from pos_cash_moves c where c.shift_id = s.id and not c.after_close and c.status <> 'ditolak'), 0)::int
     from pos_shifts s where s.id = p_shift
@@ -1068,7 +1074,7 @@ create trigger pos_nota_lines_lock before update or delete on public.pos_nota_li
 create or replace function public.pos__nota_out(p_id uuid) returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
-    'id', n.id, 'no', n.no, 'total', n.total, 'change', n.change,
+    'id', n.id, 'no', n.no, 'total', n.total, 'change', n.change, 'cash_part', n.cash_part,
     'pulls', case when r.nota is null then 0
                   else coalesce((select t.pulls from kk_tiers t where t.min_total <= r.total
                                   order by t.min_total desc limit 1), 0) end,
@@ -1123,6 +1129,7 @@ declare
   v_opt_ids bigint[];
   v_opt_label text;
   v_opt_price int;
+  v_cash_part int := coalesce(nullif(p->>'cash_part', '')::int, 0);
 begin
   if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
   if coalesce(p->>'id', '') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
@@ -1273,6 +1280,12 @@ begin
 
   select * into v_method from pos_pay_methods where id = (p->>'method_id')::bigint and (active or v_offline);
   if not found then raise exception 'Metode bayar tidak ada'; end if;
+  -- Bayar campur: sebagian tunai (tepat, tanpa kembalian) + sisanya metode non-tunai ini.
+  if v_cash_part < 0 then raise exception 'Bagian tunai tidak valid'; end if;
+  if v_cash_part > 0 then
+    if v_method.kind = 'tunai' then raise exception 'Bayar campur: pilih QRIS atau transfer untuk sisanya'; end if;
+    if v_cash_part >= v_total then raise exception 'Bagian tunai harus lebih kecil dari total'; end if;
+  end if;
   if v_method.kind = 'tunai' then
     v_cash := (p->>'cash_received')::int;
     if v_cash is null or v_cash < v_total then raise exception 'Uang diterima kurang dari total'; end if;
@@ -1312,11 +1325,11 @@ begin
 
   insert into pos_notas(id, no, cashier, device, shift_id, client_at, received_at, offline, subtotal, discount_id,
     discount_amt, total, server_total, price_mismatch, method_id, cash_received, change, photo_path,
-    customer_phone, voucher_code, held, discount_inactive, method_inactive, status)
+    customer_phone, voucher_code, held, discount_inactive, method_inactive, status, cash_part)
   values (v_id, v_no, v_uid, v_device, v_shift, v_client_at, v_now, v_offline, v_sub, v_disc.id,
     v_disc_amt, v_total, v_server, v_total <> v_server, v_method.id, v_cash, v_change, v_photo,
     v_phone, v_voucher, v_held, coalesce(not v_disc.active, false), not v_method.active,
-    case when v_test then 'uji' else 'lunas' end);
+    case when v_test then 'uji' else 'lunas' end, v_cash_part);
 
   insert into pos_nota_lines(nota_id, variant_id, item_name, variant_name, qty, price, free, options, option_ids)
   select v_id, (x->>'variant_id')::bigint, x->>'item_name', x->>'variant_name', (x->>'qty')::int,
@@ -1567,8 +1580,12 @@ language sql stable security definer set search_path = public as $$
     'avg', case when t.notas = 0 then 0 else round(t.omzet::numeric / t.notas)::bigint end,
     'by_method', coalesce((
       select jsonb_agg(jsonb_build_object('name', x.name, 'total', x.total, 'count', x.cnt) order by x.total desc, x.name)
-        from (select m.name, sum(n.total) as total, count(*) as cnt
-                from n join pos_pay_methods m on m.id = n.method_id group by m.name) x), '[]'::jsonb),
+        from (select b.name, sum(b.amt) as total, count(*) as cnt
+                from (select m.name, n.total - n.cash_part as amt from n join pos_pay_methods m on m.id = n.method_id
+                      union all
+                      select coalesce((select t.name from pos_pay_methods t where t.kind = 'tunai' order by t.sort, t.id limit 1),
+                                      'Tunai'), n.cash_part
+                        from n where n.cash_part > 0) b group by b.name) x), '[]'::jsonb),
     'by_cashier', coalesce((
       select jsonb_agg(jsonb_build_object('name', x.name, 'total', x.total, 'count', x.cnt) order by x.total desc, x.name)
         from (select coalesce(st.name, '') as name, sum(n.total) as total, count(*) as cnt

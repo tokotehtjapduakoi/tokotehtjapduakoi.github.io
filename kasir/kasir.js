@@ -64,7 +64,7 @@ function bindTunggu(){$("cek").onclick=async()=>{if(sibuk)return;sibuk=true;$("c
 
 /* ---------- Jual: menu -> keranjang -> bayar -> foto -> lunas -> QR/WA ---------- */
 const rp=n=>KasirKode.rp(n);
-const J0=()=>({tahap:"menu",cart:[],sheet:null,opsi:[],notaId:null,metode:null,uang:"",disc:"",voucher:"",
+const J0=()=>({tahap:"menu",cart:[],sheet:null,opsi:[],notaId:null,metode:null,uang:"",campur:"",disc:"",voucher:"",
   foto:null,fotoUrl:null,fotoKunci:false,kode:null,pesan:"",sibuk:false,selesai:null});
 let J=J0();
 const digit=s=>String(s||"").replace(/\D/g,"");
@@ -79,9 +79,10 @@ function hitung(){const sub=J.cart.reduce((a,l)=>a+l.qty*l.price,0);
   const dasar=sub-vc;
   const pot=!d?0:d.kind==="persen"?Math.floor(dasar*d.value/100):Math.min(d.value,dasar);
   const total=dasar-pot,tunai=!!metodeAktif()&&metodeAktif().kind==="tunai",uang=parseInt(digit(J.uang)||"0",10);
-  return {sub,vc,pot,total,tunai,uang,kembali:uang-total,d}}
+  const campur=tunai?0:parseInt(digit(J.campur)||"0",10);
+  return {sub,vc,pot,total,tunai,uang,kembali:uang-total,d,campur}}
 function bisaLunas(){const h=hitung();
-  return !J.sibuk&&J.cart.length>0&&!!metodeAktif()&&!!J.foto&&(!h.tunai||h.uang>=h.total)}
+  return !J.sibuk&&J.cart.length>0&&!!metodeAktif()&&!!J.foto&&(!h.tunai||h.uang>=h.total)&&(h.campur===0||h.campur<h.total)}
 
 // Pilihan pesanan (less sugar, extra shot, ...): hanya untuk menu yang memakainya. single = satu per grup.
 const opsiKatalog=()=>cat().options||[];
@@ -117,7 +118,8 @@ function vBayar(){const c=cat(),h=hitung();
   <div><div class="small muted">Cara bayar</div><div class="metode">${c.methods.map(m=>`<button type="button" data-metode="${esc(m.id)}" aria-pressed="${String(m.id)===String(J.metode)}">${esc(m.name)}</button>`).join("")}</div></div>
   ${h.tunai?`<div class="tunai"><label for="uang">Uang diterima<input id="uang" inputmode="numeric" autocomplete="off" value="${esc(J.uang)}"></label>
   <div class="cepat"><button type="button" data-cepat="pas">Uang pas</button>${[20000,50000,100000].map(n=>`<button type="button" data-cepat="${n}">${n/1000}rb</button>`).join("")}</div>
-  <p id="kembali" class="kembali">${vKembali(h)}</p></div>`:""}
+  <p id="kembali" class="kembali">${vKembali(h)}</p></div>`:metodeAktif()?`<div class="tunai"><label for="campur">Sebagian tunai? (opsional, Rp)<input id="campur" inputmode="numeric" autocomplete="off" value="${esc(J.campur)}" placeholder="0"></label>
+  <p id="sisa-campur" class="small">${vCampur(h)}</p></div>`:""}
   ${c.discounts.length?`<label for="dk">Diskon (opsional)<select id="dk"><option value="">Tanpa diskon</option>${c.discounts.map(d=>`<option value="${esc(d.id)}"${String(d.id)===String(J.disc)?" selected":""}>${esc(d.name)} (${d.kind==="persen"?esc(d.value)+"%":rp(d.value)})</option>`).join("")}</select></label>`:""}
   <label for="vc">Voucher TK- (opsional)<input id="vc" autocomplete="off" autocapitalize="characters" placeholder="TK-..." value="${esc(J.voucher)}"${daring()?"":" disabled"}></label>
   ${daring()?"":`<span class="small muted">Voucher TK- tidak bisa dipakai saat offline.</span>`}
@@ -133,9 +135,12 @@ const petunjukFoto=()=>{const m=metodeAktif();return m?PETUNJUK_FOTO[m.kind]||""
 function vRingkas(h){return `${h.vc?`<div class="rg"><span>Voucher (1 porsi gratis)</span><span>−${rp(h.vc)}</span></div>`:""}
   ${h.pot?`<div class="rg"><span>Diskon ${esc(h.d.name)}</span><span>−${rp(h.pot)}</span></div>`:""}
   <div class="total"><span>Total</span><b>${rp(h.total)}</b></div>`}
+// Bayar campur: tunai diterima pas (tanpa kembalian), sisanya lewat metode non-tunai yang dipilih.
+function vCampur(h){if(!h.campur)return "";if(h.campur>=h.total)return `<span class="err">Bagian tunai harus lebih kecil dari total.</span>`;
+  return `Tunai ${rp(h.campur)} + ${esc(metodeAktif().name)} ${rp(h.total-h.campur)}`}
 function vKembali(h){if(!h.uang)return "";return h.kembali>=0?`Kembalian ${rp(h.kembali)}`:`Kurang ${rp(-h.kembali)}`}
 function segarBayar(){const h=hitung();
-  $("ringkas").innerHTML=vRingkas(h);const k=$("kembali");if(k)k.textContent=vKembali(h);
+  $("ringkas").innerHTML=vRingkas(h);const k=$("kembali");if(k)k.textContent=vKembali(h);const c=$("sisa-campur");if(c)c.innerHTML=vCampur(h);
   $("lunas").disabled=!bisaLunas()}
 
 // Mode uji HP ini (dinyalakan pemilik, terbatas waktu): nota latihan, tidak dihitung di mana pun.
@@ -185,7 +190,7 @@ async function muatUlangMenu(){S.catalog=await rpc("pos_catalog");tulisJson("kas
 function bangunPayload(){const h=hitung(),m=metodeAktif();
   return {id:J.notaId,device:S.device,client_at:new Date().toISOString(),offline:false,
     lines:J.cart.map(l=>({variant_id:l.vid,qty:l.qty,options:l.opsi&&l.opsi.length?l.opsi:undefined})),discount_id:J.disc?Number(J.disc):null,
-    voucher_code:voucherDipakai()||null,method_id:m.id,total:h.total,cash_received:h.tunai?h.uang:null,
+    voucher_code:voucherDipakai()||null,method_id:m.id,total:h.total,cash_received:h.tunai?h.uang:null,cash_part:h.campur||0,
     photo_path:`${S.user.id}/${J.notaId}.jpg`,customer_phone:null,code:J.kode,test:ujiAktif()}}
 // Baris untuk teks nota ke WA toko: seperti nota di server (voucher = 1 porsi baris pertama gratis).
 function barisNota(){const l=J.cart.map(x=>({qty:x.qty,item:x.item,variant:x.variant+(x.opsiLabel?" ("+x.opsiLabel+")":""),price:x.price}));
@@ -239,6 +244,7 @@ function bindBayar(){
   $("balik").onclick=()=>{J.tahap="menu";render()};
   document.querySelectorAll("[data-metode]").forEach(b=>b.onclick=()=>{J.metode=b.dataset.metode;render()});
   const u=$("uang");if(u)u.oninput=()=>{J.uang=u.value;segarBayar()};
+  const cp=$("campur");if(cp)cp.oninput=()=>{J.campur=digit(cp.value).slice(0,9);segarBayar()};
   document.querySelectorAll("[data-cepat]").forEach(b=>b.onclick=()=>{
     J.uang=String(b.dataset.cepat==="pas"?hitung().total:b.dataset.cepat);$("uang").value=J.uang;segarBayar()});
   const dk=$("dk");if(dk)dk.onchange=()=>{J.disc=dk.value;segarBayar()};
