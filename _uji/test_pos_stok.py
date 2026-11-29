@@ -369,6 +369,14 @@ def test_pemilik_belanja_produksi_koreksi_hitung(db, stok):
     r = j(db, f"select pos_stock_produce({kons}, 16000, {js([{'ingredient_id': teh, 'qty': '800'}, {'ingredient_id': air, 'qty': '19000'}])}, 'masak pagi')",
           stok.pemilik)
     assert r["cost"] == 160 and Decimal(str(r["level"])) == 16000
+    # harga per ml konsentrat = harga bahan mentah / hasil
+    assert db.sql(f"select cost_per_unit from pos_ingredients where id = {kons}") == [("0.0100",)]
+    gula, cair = stok.bahan("Gula pasir"), stok.bahan("Gula cair")
+    j(db, f"select pos_stock_produce({cair}, 1500, {js([{'ingredient_id': gula, 'qty': '1000'}])}, null)", stok.pemilik)
+    assert db.sql(f"select cost_per_unit from pos_ingredients where id = {cair}") == [("17.2800",)]  # 25.920 / 1.500
+    # bahan mentah tanpa harga: harga olahan tidak diubah
+    j(db, f"select pos_stock_produce({cair}, 10, {js([{'ingredient_id': stok.bahan('Saus / sirup'), 'qty': '10'}])}, null)", stok.pemilik)
+    assert db.sql(f"select cost_per_unit from pos_ingredients where id = {cair}") == [("17.2800",)]
     assert (stok.sisa("Teh daun"), stok.sisa("Air konsentrat"), stok.sisa("Konsentrat teh")) == (200, 0, 16000)
     for q, pesan in ((f"select pos_stock_produce({kons}, 1, {js([{'ingredient_id': kons, 'qty': '1'}])}, null)", "sendiri"),
                      (f"select pos_stock_produce({kons}, 0, {js([{'ingredient_id': teh, 'qty': '1'}])}, null)", "Jumlah hasil"),
@@ -402,13 +410,74 @@ def test_simpan_bahan(db, stok):
     assert db.sql(f"select name, unit, buy_unit, buy_qty, cost_per_unit from pos_ingredients where id = {i}") \
         == [("Boba", "g", "pack", "1000", "0.05")]
     for p, pesan in (('{"name":"Boba","unit":"g"}', "Nama bahan sudah ada"), ('{"name":"Y","unit":"kg"}', "Satuan harus"),
-                     ('{"name":"Y"}', "Satuan wajib"), ('{"name":"Y","unit":"g","buy_qty":0}', "Isian bahan tidak valid")):
+                     ('{"name":"Y"}', "Satuan wajib"), ('{"name":"Y","unit":"g","buy_qty":0}', "Isian bahan tidak valid"),
+                     (f'{{"id":{i},"buy_qty":"abc"}}', "Isi kemasan harus angka"),
+                     (f'{{"id":{i},"cost_per_unit":-1}}', "Harga per satuan harus angka"),
+                     (f'{{"id":{i},"min_qty":"1,5"}}', "Batas menipis harus angka"),
+                     (f'{{"id":{i},"active":"ya"}}', "Pilihan aktif tidak valid"),
+                     (f'{{"id":{i},"processed":1}}', "Pilihan olahan tidak valid"),
+                     ('{"id":"abc"}', "Bahan tidak ada"), ('[1]', "Isian bahan tidak valid")):
         with pytest.raises(SqlError, match=pesan):
             db.sql(f"select pos_ingredient_save('{p}')", sebagai=stok.pemilik)
     db.sql(f"select pos_stock_in({i}, 10, null, null, null)", sebagai=stok.pemilik)
     with pytest.raises(SqlError, match="Satuan tidak bisa diubah"):
         db.sql(f"select pos_ingredient_save('{{\"id\":{i},\"unit\":\"ml\"}}')", sebagai=stok.pemilik)
     assert db.sql("select string_agg(action, ',' order by id) from pos_audit where tbl = 'pos_ingredients'") == [("tambah",)]
+
+
+def test_klaim_service_saja_tidak_cukup(db, stok):
+    """Kunci service = klaim JWT role service_role DAN peran database service_role; salah satu saja ditolak."""
+    for peran, klaim in (("authenticated", "service_role"), ("service_role", "authenticated")):
+        with pytest.raises(SqlError, match="Khusus pemilik"):
+            db.sql(f"set role {peran}; select set_config('request.jwt.claims', '{{\"role\":\"{klaim}\"}}', false); "
+                   "select pos_stock_status()")
+    # audit hanya bersumber claude bila keduanya service_role
+    db.sql("set role service_role; select set_config('request.jwt.claims', '{\"role\":\"authenticated\"}', false); "
+           "select public.pos__audit('x', '1', 'uji', null, null)")
+    assert db.sql("select source from pos_audit where tbl = 'x'") == [("app",)]
+
+
+def test_void_setelah_hitung_tanpa_kurang_palsu(db, stok):
+    """Kasir hitung saat tutup, pemilik menyetujui void malamnya: hitung besok dengan rak sama = selisih 0."""
+    stok.template(stok.vid, "14")
+    for b in stok.daftar():
+        db.sql(f"select pos_stock_in({b['id']}, 1000, null, null, null)", sebagai=stok.pemilik)
+    n = stok.jual(stok.vid, 1)
+    rak = {b["name"]: str(stok.sisa(b["name"])) for b in stok.daftar()}  # rak utuh (porsi itu memang dibuat)
+    stok.hitung(rak)
+    putuskan(db, stok, ajukan(db, stok, n["id"]), True)
+    assert stok.sisa("SKM Tiga Sapi") == 970  # tidak naik lagi: rak sudah dihitung tanpa porsi itu
+    assert db.sql(f"select count(*), sum(qty), bool_and(note like 'penyeimbang void%' and count_id is not null) "
+                  f"from pos_stock_moves where kind = 'hitung' and nota_id = '{n['id']}'") == [("7", "-206", "t")]
+    stok.hitung(rak)  # besok, rak sama
+    assert db.sql("select count(*) from pos_stock_moves where kind = 'hitung' and nota_id is null and qty <> 0") == [("0",)]
+    r = j(db, f"select pos_stock_report({H}, {H})", stok.pemilik)
+    s = next(x for x in r["rows"] if x["name"] == "SKM Tiga Sapi")
+    assert (s["selisih"], s["batal"], s["jual"], s["end"], s["counts"], s["last_counted"]) == (0, 0, -30, 970, 2, 970)
+    assert (r["selisih_value"], r["selisih_minus"]) == (0, 0)
+    assert j(db, "select pos_report()", stok.pemilik)["stock"]["worst"] == []
+
+
+def test_void_sebelum_hitung_tetap_dikembalikan(db, stok):
+    stok.template(stok.vid, "14")
+    stok.hitung({"SKM Tiga Sapi": "500"})  # hitung lama, sebelum nota dijual
+    n = stok.jual(stok.vid, 1)
+    putuskan(db, stok, ajukan(db, stok, n["id"]), True)
+    assert stok.sisa("SKM Tiga Sapi") == 500
+    assert db.sql(f"select count(*) from pos_stock_moves where kind = 'hitung' and nota_id = '{n['id']}'") == [("0",)]
+
+
+def test_selisih_minus_tidak_ditutupi_kelebihan(db, stok):
+    skm, milk = stok.bahan("SKM Tiga Sapi"), stok.bahan("Rich milk Diamond")
+    for b in (skm, milk):
+        db.sql(f"select pos_stock_in({b}, 1000, null, null, null)", sebagai=stok.pemilik)
+    j(db, f"select pos_stock_count_owner({js([{'ingredient_id': skm, 'counted': '980'}, {'ingredient_id': milk, 'counted': '1010'}])}, null)",
+      stok.pemilik)
+    r = j(db, f"select pos_stock_report({H}, {H})", stok.pemilik)
+    assert (r["selisih_value"], r["selisih_minus"]) == (-604 + 270, -604)
+    for q in ("select pos_report()", f"select pos_report_range({H}, {H})"):
+        st = j(db, q, stok.pemilik)["stock"]
+        assert (st["selisih_value"], st["selisih_minus"]) == (-334, -604)
 
 
 # ---------- laporan selisih ----------

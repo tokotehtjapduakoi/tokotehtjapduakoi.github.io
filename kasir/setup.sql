@@ -314,7 +314,8 @@ returns void language sql security definer set search_path = public as $$
   -- sumber 'claude' bila dipanggil dengan kunci service (Claude lewat chat), selain itu 'app'
   insert into pos_audit(tbl, row_id, action, old, new, by_user, source)
   values (p_tbl, p_row, p_action, p_old, p_new, auth.uid(),
-          case when coalesce(auth.jwt()->>'role', '') = 'service_role' then 'claude' else 'app' end)
+          case when coalesce(auth.jwt()->>'role', '') = 'service_role'
+                     and coalesce(current_setting('role', true), '') = 'service_role' then 'claude' else 'app' end)
 $$;
 revoke execute on function public.pos__audit(text, text, text, jsonb, jsonb) from public, anon, authenticated;
 
@@ -360,7 +361,9 @@ create or replace function public.pos__stock_actor() returns text
 language plpgsql stable security definer set search_path = public as $$
 begin
   if kk_owner_mfa() then return 'app'; end if;
-  if coalesce(auth.jwt()->>'role', '') = 'service_role' then return 'claude'; end if;
+  -- klaim JWT DAN peran database harus service_role (PostgREST: set local role service_role)
+  if coalesce(auth.jwt()->>'role', '') = 'service_role'
+     and coalesce(current_setting('role', true), '') = 'service_role' then return 'claude'; end if;
   raise exception 'Khusus pemilik';
 end $$;
 revoke execute on function public.pos__stock_actor() from public, anon, authenticated;
@@ -1176,6 +1179,18 @@ begin
   select ingredient_id, 'batal', -sum(qty), n.id, auth.uid(), 'Nota ' || n.no || ' dibatalkan'
     from pos_stock_moves where nota_id = n.id and kind = 'jual'
    group by ingredient_id;
+  -- Bahan yang sudah dihitung SETELAH nota ini terjual: hitungan rak sudah tanpa porsi itu, jadi stok seharusnya
+  -- tidak boleh naik lagi. Baris penyeimbang (kind 'hitung', nota_id nota ini) menahan stok sama dengan hitungan,
+  -- supaya hitung berikutnya tidak menunjukkan kekurangan palsu. Laporan menghitungnya sebagai batal, bukan selisih.
+  insert into pos_stock_moves(ingredient_id, kind, qty, nota_id, count_id, by_user, note)
+  select j.ingredient_id, 'hitung', j.qty, n.id,
+         (select h.count_id from pos_stock_moves h where h.ingredient_id = j.ingredient_id and h.kind = 'hitung'
+             and h.nota_id is null order by h.at desc, h.id desc limit 1),
+         auth.uid(), 'penyeimbang void nota ' || n.no
+    from (select ingredient_id, sum(qty) as qty, max(at) as at from pos_stock_moves
+           where nota_id = n.id and kind = 'jual' group by ingredient_id) j
+   where exists (select 1 from pos_stock_moves h where h.ingredient_id = j.ingredient_id and h.kind = 'hitung'
+                    and h.nota_id is null and h.at > j.at);
   -- Total 0 tidak punya baris kk_receipts.
   select * into r from kk_receipts where pos_nota_id = n.id for update;
   if found then
@@ -1454,6 +1469,7 @@ end $$;
 
 -- Rincian stok per bahan untuk rentang [p_from, p_to). Internal (dipakai laporan stok dan laporan harian/rentang).
 -- selisih = jumlah koreksi hasil hitung ('hitung') di rentang; cups = setara berapa cup 14 oz resep versi C.
+-- Baris 'hitung' ber-nota_id = penyeimbang void (batal disetujui sesudah hitung stok): ikut kolom batal, bukan selisih.
 create or replace function public.pos__stock_rows(p_from timestamptz, p_to timestamptz) returns jsonb
 language sql stable security definer set search_path = public as $$
   with c14 as (select name, max(qty) as qty from pos__resep_c() where size = '14' group by name),
@@ -1463,10 +1479,10 @@ language sql stable security definer set search_path = public as $$
            coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind = 'masuk'), 0) as masuk,
            coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind = 'jual'), 0) as jual,
            coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind in ('produksi_masuk', 'produksi_keluar')), 0) as produksi,
-           coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind = 'batal'), 0) as batal,
+           coalesce(sum(m.qty) filter (where m.at >= p_from and (m.kind = 'batal' or (m.kind = 'hitung' and m.nota_id is not null))), 0) as batal,
            coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind = 'koreksi'), 0) as koreksi,
-           coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind = 'hitung'), 0) as selisih,
-           count(*) filter (where m.at >= p_from and m.kind = 'hitung') as hitung_n,
+           coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind = 'hitung' and m.nota_id is null), 0) as selisih,
+           count(*) filter (where m.at >= p_from and m.kind = 'hitung' and m.nota_id is null) as hitung_n,
            count(*) filter (where m.at >= p_from) as gerak_n
       from pos_ingredients i
       left join pos_stock_moves m on m.ingredient_id = i.id and m.at < p_to
@@ -1486,7 +1502,7 @@ language sql stable security definer set search_path = public as $$
          order by x.id), '[]'::jsonb)
     from x
     left join lateral (select m.counted, m.at from pos_stock_moves m
-                        where m.ingredient_id = x.id and m.kind = 'hitung' and m.at >= p_from and m.at < p_to
+                        where m.ingredient_id = x.id and m.kind = 'hitung' and m.nota_id is null and m.at >= p_from and m.at < p_to
                         order by m.at desc, m.id desc limit 1) l on true
    where x.active or x.gerak_n > 0
 $$;
@@ -1499,6 +1515,8 @@ language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
     'counts', (select count(*) from pos_stock_counts where at >= p_from and at < p_to),
     'selisih_value', coalesce((select sum((e->>'value')::bigint) from r), 0),
+    -- kekurangan saja (nilai minus), supaya kelebihan satu bahan tidak menutupi kekurangan bahan lain
+    'selisih_minus', coalesce((select sum((e->>'value')::bigint) from r where (e->>'value')::bigint < 0), 0),
     'worst', coalesce((select jsonb_agg(w.e order by abs((w.e->>'value')::numeric) desc, abs((w.e->>'selisih')::numeric) desc)
                          from (select jsonb_build_object('name', e->>'name', 'unit', e->>'unit',
                                         'selisih', (e->>'selisih')::numeric, 'value', (e->>'value')::bigint,
@@ -1572,7 +1590,8 @@ begin
         'level', pos__stock_level(i.id),
         'low', i.active and i.min_qty > 0 and pos__stock_level(i.id) <= i.min_qty,
         'in_recipe', exists (select 1 from pos_recipes r where r.ingredient_id = i.id),
-        'last_count_at', (select max(m.at) from pos_stock_moves m where m.ingredient_id = i.id and m.kind = 'hitung'))
+        'last_count_at', (select max(m.at) from pos_stock_moves m where m.ingredient_id = i.id and m.kind = 'hitung'
+                            and m.nota_id is null))
         order by i.active desc, i.id) from pos_ingredients i), '[]'::jsonb),
     'recipes', coalesce((select jsonb_agg(jsonb_build_object('variant_id', r.variant_id, 'items', r.items) order by r.variant_id)
         from (select variant_id, jsonb_agg(jsonb_build_object('ingredient_id', ingredient_id, 'qty', qty) order by ingredient_id) as items
@@ -1587,12 +1606,27 @@ end $$;
 -- Tambah / ubah bahan. p.id null = baru (name + unit wajib). Kolom yang tak disebut tidak diubah.
 create or replace function public.pos_ingredient_save(p jsonb) returns bigint
 language plpgsql security definer set search_path = public as $$
-declare v_id bigint := nullif(p->>'id', '')::bigint; v_old jsonb; v_new jsonb;
+declare v_id bigint; v_old jsonb; v_new jsonb;
 begin
   perform pos__stock_actor();
+  if jsonb_typeof(p) is distinct from 'object' then raise exception 'Isian bahan tidak valid'; end if;
+  if p->>'id' is not null and p->>'id' !~ '^[0-9]+$' then raise exception 'Bahan tidak ada'; end if;
+  if p->>'buy_qty' is not null and p->>'buy_qty' !~ '^[0-9]+(\.[0-9]+)?$' then raise exception 'Isi kemasan harus angka'; end if;
+  if p->>'cost_per_unit' is not null and p->>'cost_per_unit' !~ '^[0-9]+(\.[0-9]+)?$' then
+    raise exception 'Harga per satuan harus angka 0 atau lebih';
+  end if;
+  if p->>'min_qty' is not null and p->>'min_qty' !~ '^[0-9]+(\.[0-9]+)?$' then
+    raise exception 'Batas menipis harus angka 0 atau lebih';
+  end if;
+  if p->>'active' is not null and p->>'active' not in ('true', 'false') then raise exception 'Pilihan aktif tidak valid'; end if;
+  if p->>'processed' is not null and p->>'processed' not in ('true', 'false') then raise exception 'Pilihan olahan tidak valid'; end if;
+  if length(coalesce(p->>'name', '')) > 80 or length(coalesce(p->>'buy_unit', '')) > 40 then
+    raise exception 'Nama terlalu panjang';
+  end if;
   if p->>'unit' is not null and p->>'unit' not in ('g', 'ml', 'pcs', 'porsi') then
     raise exception 'Satuan harus g, ml, pcs, atau porsi';
   end if;
+  v_id := nullif(p->>'id', '')::bigint;
   begin
     if v_id is null then
       if coalesce(trim(p->>'name'), '') = '' then raise exception 'Nama bahan wajib diisi'; end if;
@@ -1704,8 +1738,13 @@ begin
   end loop;
   insert into pos_stock_moves(ingredient_id, kind, qty, cost, note, by_user, source)
   values (p_output, 'produksi_masuk', p_output_qty, round(v_cost), v_note, auth.uid(), v_actor) returning id into v_id;
+  -- harga per satuan bahan olahan = harga bahan mentah / hasil (bila bahan mentah berharga)
+  if v_cost > 0 then
+    update pos_ingredients set cost_per_unit = round(v_cost / p_output_qty, 4) where id = p_output;
+  end if;
   perform pos__audit('pos_stock_moves', v_id::text, 'produksi', null,
-    jsonb_build_object('output', p_output, 'qty', p_output_qty, 'inputs', p_inputs, 'cost', round(v_cost)));
+    jsonb_build_object('output', p_output, 'qty', p_output_qty, 'inputs', p_inputs, 'cost', round(v_cost),
+                       'cost_per_unit', (select cost_per_unit from pos_ingredients where id = p_output)));
   return jsonb_build_object('id', v_id, 'level', pos__stock_level(p_output), 'cost', round(v_cost)::bigint);
 end $$;
 
@@ -1763,7 +1802,9 @@ begin
   v_rows := pos__stock_rows(v_from, v_to);
   return jsonb_build_object('from', p_from, 'to', p_to, 'rows', v_rows,
     'counts', (select count(*) from pos_stock_counts where at >= v_from and at < v_to),
-    'selisih_value', coalesce((select sum((e->>'value')::bigint) from jsonb_array_elements(v_rows) e), 0));
+    'selisih_value', coalesce((select sum((e->>'value')::bigint) from jsonb_array_elements(v_rows) e), 0),
+    'selisih_minus', coalesce((select sum((e->>'value')::bigint) from jsonb_array_elements(v_rows) e
+                                 where (e->>'value')::bigint < 0), 0));
 end $$;
 
 -- ---------- Hitung stok kasir (buta) ----------
