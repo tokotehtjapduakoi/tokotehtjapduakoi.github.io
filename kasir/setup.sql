@@ -2282,6 +2282,33 @@ grant execute on function public.pos_device_request(text, text), public.pos_devi
   public.pos_cash_expense(int, text, text), public.pos_cash_expense_pending(), public.pos_cash_expense_decide(bigint, boolean),
   public.pos_stock_count_list(), public.pos_stock_count_submit(jsonb, text)
   to authenticated;
+-- ---------- HPP & untung per menu ----------
+-- Per ukuran aktif: HPP = jumlah (resep × harga bahan per satuan); untung = (harga jual − HPP) × porsi terjual
+-- (nota lunas, bukan porsi gratis) dalam p_days hari terakhir; saran harga = HPP / 35% (margin 65%), dibulatkan ke
+-- atas per Rp1.000. Harga pilihan pesanan tidak dihitung. Pemilik (aal2) atau kunci service.
+create or replace function public.pos_menu_margin(p_days int default 30) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_from timestamptz;
+begin
+  perform pos__stock_actor();
+  if p_days is null or p_days < 1 or p_days > 366 then raise exception 'Hari 1 sampai 366'; end if;
+  v_from := now() - make_interval(days => p_days);
+  return coalesce((select jsonb_agg(x order by (x->>'untung')::numeric desc nulls last, x->>'item', x->>'variant') from (
+    select jsonb_build_object('variant_id', v.id, 'item', i.name, 'variant', v.name, 'price', v.price,
+      'has_recipe', h.hpp is not null, 'hpp', round(coalesce(h.hpp, 0)),
+      'margin_pct', case when v.price > 0 and h.hpp is not null then round((v.price - h.hpp) * 100 / v.price, 1) end,
+      'sold', coalesce(j.qty, 0), 'omzet', coalesce(j.omzet, 0),
+      'untung', case when h.hpp is not null then round(coalesce(j.omzet, 0) - coalesce(j.qty, 0) * h.hpp) end,
+      'saran_harga', case when h.hpp is not null then (ceil(h.hpp / 0.35 / 1000) * 1000)::int end) as x
+      from pos_variants v join pos_items i on i.id = v.item_id
+      left join (select r.variant_id, sum(r.qty * g.cost_per_unit) as hpp from pos_recipes r
+                   join pos_ingredients g on g.id = r.ingredient_id group by r.variant_id) h on h.variant_id = v.id
+      left join (select l.variant_id, sum(l.qty) as qty, sum(l.qty * l.price) as omzet
+                   from pos_nota_lines l join pos_notas n on n.id = l.nota_id
+                  where n.status = 'lunas' and not l.free and n.client_at >= v_from group by l.variant_id) j on j.variant_id = v.id
+     where v.active and i.active) t), '[]'::jsonb);
+end $$;
+
 -- ---------- Backup ----------
 -- Semua baris tabel pos_* dan kk_* (tanpa file foto, hanya jalurnya) sebagai satu JSON. Pemilik (aal2) lewat aplikasi,
 -- atau kunci service (backup mingguan GitHub Actions). Tercatat di pos_audit (tbl 'backup') untuk pengingat.
@@ -2301,7 +2328,7 @@ begin
 end $$;
 
 -- Fungsi stok pemilik: pemilik (aal2) lewat aplikasi, dan Claude lewat kunci service (service_role).
-grant execute on function public.pos_backup(), public.pos_stock_status(), public.pos_ingredient_save(jsonb),
+grant execute on function public.pos_backup(), public.pos_menu_margin(int), public.pos_stock_status(), public.pos_ingredient_save(jsonb),
   public.pos_recipe_set(bigint, jsonb), public.pos_recipe_template_c(bigint, text, text),
   public.pos_stock_in(bigint, numeric, int, text, text), public.pos_stock_produce(bigint, numeric, jsonb, text),
   public.pos_stock_adjust(bigint, numeric, text), public.pos_stock_count_owner(jsonb, text),

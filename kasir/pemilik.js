@@ -110,6 +110,7 @@ function vHarian(){const L=P.lap,d=L.data;
       s.counted==null?"belum ditutup":`hitung ${rp(s.counted)} / seharusnya ${rp(s.expected)}`))}</section>
   ${vKasLaporan(d.cash)}
   ${vStokLaporan(d.stock,"lap-stok")}
+  ${vUntung()}
   <section class="card"><h3>Kode klaim kartu</h3>${baris("Diterbitkan",esc(d.codes.issued))}${baris("Sudah diklaim",esc(d.codes.claimed))}${baris("Kedaluwarsa belum diklaim",esc(d.codes.expired_unclaimed))}
     ${d.storage_mb!=null?`<p class="small muted">Foto bukti memakai ${esc(d.storage_mb)} MB.</p>`:""}</section>`}
 // Ambil/tambah kas pemilik di baris shift (selama shift = masuk hitungan seharusnya; setelah tutup toko = modal besok).
@@ -262,7 +263,18 @@ async function unduhBackup(){BK.sibuk=true;BK.galat="";BK.hasil="";A.render();
     setTimeout(()=>URL.revokeObjectURL(url),10000);BK.hasil=`Backup ${tgl} diunduh (${d.rows} baris). Simpan di Google Drive.`;P.lap.data=null}
   catch(e){BK.galat=A.errMsg(e)}
   BK.sibuk=false;A.render()}
-function bindLaporan(){const u=$("rg-unduh");if(u)u.onclick=unduhNota;document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{if(P.lap.mode===b.dataset.mode)return;
+// Untung per menu 30 hari (HPP dari resep & harga bahan). Dimuat saat diminta.
+const UM={data:null,sibuk:false,galat:""};
+function vUntung(){const d=UM.data;
+  return `<section class="card" id="lap-untung"><h3>Untung per menu (30 hari)</h3>
+  ${UM.galat?`<p class="err" role="alert">${esc(UM.galat)}</p>`:""}
+  ${!d?`<button type="button" class="btn ghost" id="um-muat"${UM.sibuk?" disabled":""}>${UM.sibuk?"Memuat...":"Lihat HPP & untung per menu"}</button>`:
+    d.length?d.map(x=>baris(`${esc(x.item)} ${esc(x.variant)}<div class="small muted">${x.has_recipe?`HPP ${rp(x.hpp)} · margin ${esc(x.margin_pct)}% · ${esc(x.sold)} terjual${x.saran_harga&&x.saran_harga>x.price?` · saran harga ${rp(x.saran_harga)}`:""}`:"Belum ada resep (HPP tidak diketahui)"}</div>`,
+      x.has_recipe?rp(x.untung):"–")).join("")+`<p class="small muted">Untung = (harga − HPP) × porsi terjual, tanpa biaya sewa/gaji. Saran harga = margin 65%.</p>`:`<p class="muted">Belum ada menu aktif.</p>`}</section>`}
+async function muatUntung(){UM.sibuk=true;UM.galat="";A.render();
+  try{UM.data=await A.rpc("pos_menu_margin",{p_days:30})}catch(e){UM.galat=A.errMsg(e)}
+  UM.sibuk=false;A.render()}
+function bindLaporan(){const um=$("um-muat");if(um)um.onclick=muatUntung;const u=$("rg-unduh");if(u)u.onclick=unduhNota;document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{if(P.lap.mode===b.dataset.mode)return;
     P.lap.mode=b.dataset.mode;ingat();A.render();muatMode()});
   if(P.lap.mode==="rentang")bindRentang();else bindHarian()}
 

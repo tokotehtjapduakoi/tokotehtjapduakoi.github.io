@@ -1,0 +1,35 @@
+"""HPP, margin, saran harga, dan untung per menu (pemilik / kunci service)."""
+import json
+import math
+from decimal import Decimal
+
+import pytest
+
+from db import SqlError
+from test_pos_stok import Stok
+
+
+@pytest.fixture
+def stok(db):
+    return Stok(db)
+
+
+def test_hpp_dan_untung(db, stok):
+    stok.template(stok.vid, "14")
+    hpp = Decimal(db.sql(f"select sum(r.qty * g.cost_per_unit) from pos_recipes r join pos_ingredients g "
+                         f"on g.id = r.ingredient_id where r.variant_id = {stok.vid}")[0][0])
+    stok.jual(stok.vid, 2)
+    rows = {x["variant_id"]: x for x in json.loads(db.sql("select pos_menu_margin(30)", sebagai=stok.pemilik)[0][0])}
+    x = rows[stok.vid]
+    assert x["has_recipe"] is True and x["hpp"] == round(hpp) and x["sold"] == 2 and x["omzet"] == 30000
+    assert x["untung"] == round(30000 - 2 * hpp)
+    assert x["saran_harga"] == math.ceil(hpp / Decimal("0.35") / 1000) * 1000
+    assert rows[stok.bagel]["has_recipe"] is False and rows[stok.bagel]["untung"] is None
+    assert json.loads(db.sql("select pos_menu_margin()", sebagai={"role": "service_role"})[0][0])
+
+
+def test_hanya_pemilik(db, stok):
+    with pytest.raises(SqlError, match="Khusus pemilik"):
+        db.sql("select pos_menu_margin(30)", sebagai=stok.kasir)
+    with pytest.raises(SqlError, match="1 sampai 366"):
+        db.sql("select pos_menu_margin(0)", sebagai=stok.pemilik)
