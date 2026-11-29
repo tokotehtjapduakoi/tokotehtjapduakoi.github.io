@@ -246,7 +246,8 @@ function vSelisih(){const L=T.sel,d=L.data;
   if(!d)return kepala+(L.memuat?`<p class="muted tengah">Memuat...</p>`:"");
   const rows=d.rows.filter(r=>r.counts>0||Number(r.masuk)||Number(r.jual)||Number(r.produksi)||Number(r.koreksi)||Number(r.batal)),w=peringatanSelisih(rows);
   return kepala+`${w.length?`<section class="card peringatan" role="alert" id="sel-peringatan"><h2>Perlu diperhatikan</h2>${w.map(x=>`<p class="warn">${x}</p>`).join("")}</section>`:""}
-  <section class="card" id="sel-ringkas"><div class="total"><span>Nilai selisih</span><b${d.selisih_value<0?' class="minus"':""}>${esc(rpTanda(d.selisih_value))}</b></div>
+  <section class="card" id="sel-ringkas"><div class="total"><span>Kekurangan</span><b${d.selisih_minus<0?' class="minus"':""}>${esc(rpTanda(d.selisih_minus))}</b></div>
+    <div class="rg"><span>Nilai selisih bersih (kurang + lebih)</span><span>${esc(rpTanda(d.selisih_value))}</span></div>
     <p class="small muted">${esc(d.counts)} kali hitung stok dalam rentang ini.</p></section>
   <section class="card"><h3>Per bahan</h3>${rows.length?`<div class="tabel-wrap"><table class="selisih-tabel" id="sel-tabel"><thead><tr><th>Bahan</th><th>Seharusnya</th><th>Hitung</th><th>Selisih</th><th>Rp</th></tr></thead><tbody>
     ${rows.map(r=>`<tr><td>${esc(r.name)}<div class="small muted">${esc(sat(r.unit))}</div></td><td>${esc(fmt(r.expected_end))}</td>

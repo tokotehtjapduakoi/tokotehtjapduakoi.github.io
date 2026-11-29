@@ -317,13 +317,14 @@ const SATUAN={g:"gram",ml:"ml",pcs:"pcs",porsi:"porsi"};
 const desimal=v=>{let t=String(v||"").replace(/[^\d.,]/g,"").replace(/\./g,",");const i=t.indexOf(",");
   if(i>=0)t=t.slice(0,i+1)+t.slice(i+1).replace(/,/g,"").slice(0,3);return t.slice(0,12)};
 const bisaKirimStok=()=>!!HS.daftar&&HS.daftar.length>0&&!HS.sibuk&&!!HS.foto&&HS.daftar.every(b=>/^\d+(,\d+)?$/.test(HS.isi[b.id]||""));
-async function muatDaftarStok(){if(HS.memuat)return;HS.memuat=true;HS.pesan="";
+// simpanPesan: pesan galat kiriman tetap tampil (daftar dimuat ulang karena berubah di server).
+async function muatDaftarStok(simpanPesan){if(HS.memuat)return;HS.memuat=true;if(!simpanPesan)HS.pesan="";
   try{HS.daftar=await rpc("pos_stock_count_list")}catch(e){HS.pesan=errMsg(e)}
   HS.memuat=false;if(S.screen==="jual"&&S.tab==="kas")render()}
 function vHitungStok(){const d=HS.daftar;
   return `<section class="card" id="hitung-stok"><h2>Hitung stok</h2>
     <p class="muted">Sebelum tutup toko, hitung sisa setiap bahan di rak lalu ketik angkanya. Boleh pakai koma, mis. 1,5.</p>
-    ${!d?`<p class="muted">${HS.memuat?"Memuat daftar bahan...":""}</p>${HS.pesan?"":`<button type="button" class="btn ghost" id="hs-muat">Muat daftar bahan</button>`}`
+    ${!d?`<p class="muted">${HS.memuat?"Memuat daftar bahan...":""}</p>${HS.memuat?"":`<button type="button" class="btn ghost" id="hs-muat">${HS.pesan?"Muat ulang daftar":"Muat daftar bahan"}</button>`}`
       :d.length?d.map(b=>`<label for="hs-${esc(b.id)}" class="hs-baris"><span>${esc(b.name)} <span class="small muted">(${esc(SATUAN[b.unit]||b.unit)})</span></span>
         <input id="hs-${esc(b.id)}" data-hs="${esc(b.id)}" inputmode="decimal" autocomplete="off" value="${esc(HS.isi[b.id]||"")}"></label>`).join("")
       :`<p class="muted">Belum ada bahan yang perlu dihitung.</p>`}
@@ -348,7 +349,10 @@ async function kirimHitungStok(){if(!bisaKirimStok())return;HS.sibuk=true;HS.pes
   catch(e){HS.pesan=errMsg(e);HS.sibuk=false;
     // Jawaban bisa hilang setelah server menyimpan: cocokkan ulang dengan server.
     if(putus(e))await muatMe().catch(()=>{});
-    if(!perluHitung()){if(HS.fotoUrl)URL.revokeObjectURL(HS.fotoUrl);HS=H0()}}
+    if(!perluHitung()){if(HS.fotoUrl)URL.revokeObjectURL(HS.fotoUrl);HS=H0()}
+    // Daftar bahan berubah di server (pemilik mengubah resep): muat ulang daftar, isian yang sama tetap.
+    else if(/daftar hitung|semua bahan|Belum ada bahan/.test(HS.pesan)){HS.sibuk=false;await muatDaftarStok(true);
+      if(HS.daftar)HS.pesan="Daftar bahan berubah. Periksa dan isi lagi, lalu kirim."}}
   HS.sibuk=false;render()}
 
 /* ---------- Nota: nota shift ini + antrean, ajukan batal ---------- */

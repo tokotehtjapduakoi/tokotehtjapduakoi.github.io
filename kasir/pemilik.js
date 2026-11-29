@@ -78,14 +78,15 @@ function peringatan(d){const w=[];
     if(s.selisih_terima!=null&&s.selisih_terima!==0)w.push(`Selisih saat terima laci (kasir penerima setelah ${nm}): ${esc(tanda(s.selisih_terima))}.`);
     if(s.start_mismatch)w.push(`Modal awal shift ${nm} tidak sama dengan hitungan penutupan shift sebelumnya.`)}
   for(const x of d.suspicious||[])w.push(`Nota ${esc(x.no)}: ${esc(x.reason)}.`);
-  if(d.stock&&d.stock.selisih_value<0)w.push(`Selisih hitung stok ${esc(tanda(d.stock.selisih_value))}. Rinciannya di tab Stok → Selisih.`);
+  if(d.stock&&d.stock.selisih_minus<0)w.push(`Kekurangan hitung stok ${esc(tanda(d.stock.selisih_minus))}. Rinciannya di tab Stok → Selisih.`);
   return w}
 // Ringkasan hitung stok (laporan harian/rentang): jumlah hitung, nilai selisih, 5 selisih terbesar.
 function vStokLaporan(st,id){if(!st)return "";const K=window.KasirStok;
   const w=(st.worst||[]).map(x=>baris(`${esc(x.name)} ${esc(K.fmtTanda(x.selisih))} ${esc(K.sat(x.unit))}${x.cups!=null?`<span class="small muted"> ≈ ${esc(K.fmtTanda(x.cups))} cup</span>`:""}`,
     x.value?esc(tanda(x.value)):"-")).join("");
   return `<section class="card" id="${id}"><h3>Stok</h3>${baris("Hitung stok",`${esc(st.counts)} kali`)}
-    ${baris("Nilai selisih",st.counts?esc(st.selisih_value?tanda(st.selisih_value):"Rp0"):"-")}${w}</section>`}
+    ${baris("Kekurangan",st.counts?esc(st.selisih_minus?tanda(st.selisih_minus):"Rp0"):"-")}
+    ${baris("Nilai selisih (bersih)",st.counts?esc(st.selisih_value?tanda(st.selisih_value):"Rp0"):"-")}${w}</section>`}
 function vHarian(){const L=P.lap,d=L.data;
   const pilih=`<label for="lap-hari">Tanggal<input id="lap-hari" type="date" value="${esc(L.day||"")}"></label>`;
   const kepala=`<section class="card"><div class="head"><h2>Laporan</h2><button type="button" class="btn sm ghost" id="lap-muat"${L.memuat?" disabled":""}>Muat ulang</button></div>${saklar()}${pilih}

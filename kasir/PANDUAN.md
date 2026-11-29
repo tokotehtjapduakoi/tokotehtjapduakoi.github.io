@@ -100,12 +100,13 @@ Stok berkurang sendiri setiap menu terjual, sesuai **resep** menu itu. Kalau ada
 **Pemilik: tab Stok** (perlu verifikasi 2 langkah)
 - **Sisa stok:** sisa setiap bahan. Bahan di bawah batas menipis ditandai merah. Ketuk bahan untuk mengatur batas menipis, harga per satuan, dan kemasan belanja (mis. kaleng = 490 g).
 - **Belanja masuk:** pilih bahan, ketik jumlah dalam kemasan (mis. 2 kaleng) atau satuan dasar; layar menunjukkan jumlah dalam gram/ml. Harga dan catatan boleh diisi. Foto nota belanja boleh; satu foto nota dipakai untuk semua barang dari nota yang sama.
-- **Produksi:** untuk bahan olahan. Contoh **Konsentrat teh**: 800 g teh daun + 19.000 ml air → 16.000 ml konsentrat. **Gula cair**: gula pasir yang dipakai → ml gula cair yang jadi. Stok bahan mentah berkurang, stok olahan bertambah.
+- **Produksi:** untuk bahan olahan. Contoh **Konsentrat teh**: 800 g teh daun + 19.000 ml air → 16.000 ml konsentrat. **Gula cair**: gula pasir yang dipakai → ml gula cair yang jadi. Stok bahan mentah berkurang, stok olahan bertambah. Harga per ml bahan olahan dihitung otomatis dari harga bahan mentahnya, jadi **isi dulu harga Teh daun** (Sisa stok → ketuk Teh daun → Harga per g); kalau tidak, nilai rupiah selisih konsentrat tetap Rp0. Harga bahan lain yang masih Rp0 juga perlu diisi.
 - **Resep:** pilih menu dan ukuran → ubah jumlah bahan, tambah/hapus bahan → **Simpan resep**. Untuk teh tarik ketuk **Isi resep versi C 14 oz** atau **22 oz** (pilih rasa Milo/Matcha/Houjicha bila perlu). Paket diisi gabungan bahan isinya. Bagel dan wrap diisi sendiri.
 - **Resep versi C** (per 14 oz): konsentrat 110 ml, SKM Tiga Sapi 30 g, evaporasi Tiga Sapi 30 g, rich milk 24 ml, gula cair 10 ml, 1 cup 14 oz, 1 es 14 oz. **22 oz** = bahan cair dan bubuk × 1,6, cup dan es 22 oz. Milo +20 g, Matcha +2 g, Houjicha +3 g (× 1,6 untuk 22 oz).
-- **Selisih:** pilih tanggal. Tabel per bahan: stok seharusnya, hitungan terakhir, selisih (≈ berapa cup 14 oz) dan nilainya dalam rupiah. Minus = bahan hilang atau terpakai tanpa nota.
+- **Selisih:** pilih tanggal. **Kekurangan** = jumlah rupiah bahan yang kurang (kelebihan bahan lain tidak menutupinya). Tabel per bahan: stok seharusnya, hitungan terakhir, selisih (≈ berapa cup 14 oz) dan nilainya dalam rupiah. Minus = bahan hilang atau terpakai tanpa nota.
 - **Hitung:** pemilik juga bisa menghitung sendiri bahan mana saja (tidak harus semua). Pemilik melihat stok seharusnya dan selisihnya.
-- **Laporan** harian dan rentang menampilkan ringkasan stok: berapa kali hitung, nilai selisih, dan 5 selisih terbesar.
+- **Laporan** harian dan rentang menampilkan ringkasan stok: berapa kali hitung, kekurangan (rupiah), nilai selisih bersih, dan 5 selisih terbesar.
+- **Batal disetujui setelah hitung stok** (mis. kasir sudah hitung saat tutup, pemilik menyetujui batal malamnya): bahan nota itu tidak dikembalikan ke stok seharusnya, karena rak sudah dihitung tanpa porsi itu. Jadi hitungan besok tidak menunjukkan kekurangan palsu.
 
 **Lewat chat dengan Claude:** pemilik bisa menulis misalnya "belanja 2 kaleng SKM Tiga Sapi Rp27.400" atau "hitung stok: konsentrat 3 liter". Claude mencatatnya (tercatat sebagai sumber **Claude** di catatan perubahan).
 

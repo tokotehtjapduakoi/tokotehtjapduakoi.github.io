@@ -108,7 +108,7 @@ test("tutup toko: hitung stok buta dulu (foto rak wajib), lalu tutup; pemilik me
   await tab(p.page, "Laporan").click();
   await p.page.locator("#lap-stok", { hasText: "SKM Tiga Sapi −49,5 g" }).waitFor();
   assert.match(await p.page.locator("#lap-stok").innerText(), /≈ −1,7 cup/);
-  await p.page.locator(".peringatan", { hasText: "Selisih hitung stok −Rp1.495" }).waitFor();
+  await p.page.locator(".peringatan", { hasText: "Kekurangan hitung stok −Rp1.495" }).waitFor();
   await tab(p.page, "Stok").click();
   await p.page.getByRole("group", { name: "Bagian stok" }).getByRole("button", { name: "Selisih" }).click();
   await p.page.locator("#sel-peringatan", { hasText: "SKM Tiga Sapi kurang 49,5 g (≈ 1,7 cup 14 oz), senilai Rp1.495" }).waitFor();
@@ -204,5 +204,31 @@ test("pemilik tab Stok: 5 tab muat di 390 px, resep versi C, belanja masuk, prod
   await page.locator("#sel-tabel tr", { hasText: "SKM Tiga Sapi" }).getByText("−10").first().waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   await page.screenshot({ path: process.env.STOK_SHOT_PEMILIK || "/dev/null", fullPage: true }).catch(() => {});
+  await context.close();
+}));
+
+test("hitung stok: daftar bahan berubah saat mengisi -> daftar dimuat ulang, isian lama tetap", () => lingkungan(async ({ server, browser, sql, foto }) => {
+  await rpcSebagai(server, "pemilik@uji.id", "pos_recipe_template_c", { p_variant: await varian(sql, "Teh Tarik", "14 oz"), p_size: "14", p_powder: null });
+  const { context, page, buka } = await bukaHalaman(browser, server);
+  await siapJual(page, buka, server);
+  await tab(page, "Kas").click();
+  await page.getByRole("button", { name: "Tutup toko", exact: true }).click();
+  const isian = page.locator("#hitung-stok input[inputmode=decimal]");
+  await isian.first().waitFor();
+  assert.equal(await isian.count(), 7);
+  for (let i = 0; i < 7; i++) await isian.nth(i).fill("5");
+  await pilihFoto(page, "Ambil foto rak", foto, "Pratinjau foto rak");
+  // pemilik menambah resep 22 oz: cup & es 22 oz ikut dihitung
+  await rpcSebagai(server, "pemilik@uji.id", "pos_recipe_template_c", { p_variant: await varian(sql, "Teh Tarik", "22 oz"), p_size: "22", p_powder: null });
+  await page.getByRole("button", { name: "Kirim hitung stok" }).click();
+  await page.locator("#hs-pesan", { hasText: "Daftar bahan berubah" }).waitFor();
+  assert.equal(await isian.count(), 9);
+  assert.equal(await page.getByLabel(/^SKM Tiga Sapi/).inputValue(), "5");
+  assert.equal(await page.getByRole("button", { name: "Kirim hitung stok" }).isDisabled(), true);
+  await page.getByLabel(/^Cup 22 oz set/).fill("3");
+  await page.getByLabel(/^Es batu 22 oz/).fill("3");
+  await page.getByRole("button", { name: "Kirim hitung stok" }).click();
+  await page.getByLabel("Uang di laci (Rp)").waitFor();
+  assert.equal((await sql.query("select count(*)::int n from pos_stock_moves where kind = 'hitung'")).rows[0].n, 9);
   await context.close();
 }));
