@@ -80,6 +80,12 @@ Kasir otomatis keluar kalau 30 menit tidak dipakai. Keluar ditolak selama masih 
 
 **Nota ditahan:** nota yang dibuat saat offline di HP yang kemudian dicabut muncul di **Setujui → Nota ditahan**. Periksa rinciannya dan fotonya, lalu ketuk **Lepas tahanan** dua kali. Kode klaimnya langsung bisa dipakai lagi.
 
+**Tutup paksa shift (kasir lupa tutup shift / lupa keluar):** buka **Atur → Laci kas**. Selama shift berjalan ada tombol **Tutup paksa shift ...**. Tulis alasan, lalu ketuk **Tutup paksa sekarang** dua kali. Bisa dari mana saja, tidak harus di toko.
+- Shift langsung ditutup. HP kasir itu keluar sendiri dalam ±1 menit (saat online). Nota offline yang belum terkirim dikirim dulu, baru HP keluar.
+- Uang laci belum dihitung. Kasir berikutnya (boleh kasir yang sama) harus **menghitung laci** dulu sebelum bisa jual. Selisihnya dicatat untuk shift yang ditutup paksa.
+- Hitung stok tutup toko dilewati; selisih stok tertangkap di hitung stok berikutnya.
+- Di **Laporan**, shift itu bertanda **DITUTUP PAKSA** beserta alasan, siapa, dan jamnya.
+
 ## 8. Stok bahan
 Stok berkurang sendiri setiap menu terjual, sesuai **resep** menu itu. Kalau ada minuman yang dibuat tanpa nota, bahannya tetap terpakai, jadi akan kelihatan sebagai **selisih** saat stok dihitung.
 

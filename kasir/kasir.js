@@ -49,7 +49,7 @@ function vMasuk(){return `<div class="head"><h1>Kasir</h1><span class="small mut
 function bindMasuk(){$("af").onsubmit=async e=>{e.preventDefault();if(sibuk)return;sibuk=true;$("ab").disabled=true;galat="";
   const nama=$("nm")?$("nm").value.trim():"";emailTerakhir=$("em").value.trim();
   try{const r=await S.sb.auth.signInWithPassword({email:emailTerakhir,password:$("pw").value});
-    if(r.error)throw r.error;S.user=r.data.user;await mulai(nama)}
+    if(r.error)throw r.error;S.user=r.data.user;baruMasuk=true;try{await mulai(nama)}finally{baruMasuk=false}}
   catch(err){galat=/invalid login|credentials/i.test(err.message)?"Email atau kata sandi salah.":errMsg(err);render()}
   finally{sibuk=false;const b=$("ab");if(b)b.disabled=false}}}
 
@@ -229,15 +229,15 @@ const selisihTeks=n=>(n<0?"−":"+")+rp(Math.abs(n));
 function vTanpaShift(){const w=S.me.handover_waiting;
   if(B.hasil){const x=B.hasil.selisih;
     return `<section class="card"><h2>Laci diterima</h2>
-    ${x===0?`<p>Hitunganmu cocok dengan kasir sebelumnya. Tidak ada selisih.</p>`:`<p class="selisih" role="status">Selisih ${esc(selisihTeks(x))}</p><p class="muted small">Hitunganmu ${x<0?"kurang":"lebih"} ${rp(Math.abs(x))} dari hitungan kasir sebelumnya. Pemilik akan melihat selisih ini.</p>`}
+    ${x===0?`<p>Hitunganmu cocok dengan ${B.hasil.forced?"uang yang seharusnya ada":"kasir sebelumnya"}. Tidak ada selisih.</p>`:`<p class="selisih" role="status">Selisih ${esc(selisihTeks(x))}</p><p class="muted small">Hitunganmu ${x<0?"kurang":"lebih"} ${rp(Math.abs(x))} dari ${B.hasil.forced?"uang yang seharusnya ada":"hitungan kasir sebelumnya"}. Pemilik akan melihat selisih ini.</p>`}
     <button type="button" class="btn" id="mulai-jual">Mulai jual</button></section>`}
   if(S.tutup)return `<section class="card"><h2>${S.tutup.handover?"Laci diserahkan":"Toko ditutup"}</h2>
     <p class="muted">${S.tutup.handover?"Menunggu kasir berikutnya menerima laci. Kamu bisa keluar.":"Shift sudah ditutup. Terima kasih!"}</p>
     ${S.tutup.handover?"":`<button type="button" class="btn" id="buka-lagi">Buka toko lagi</button>`}</section>`;
   const pesan=`<p class="err" id="pesan" role="alert">${esc(B.pesan)}</p>`;
-  if(w&&w.is_mine)return `<section class="card"><h2>Laci sudah diserahkan</h2><p class="muted">Menunggu kasir berikutnya menerima laci. Kamu bisa keluar.</p></section>`;
-  if(w)return `<section class="card"><h2>Terima laci dari ${esc(w.cashier_name||"kasir sebelumnya")}</h2>
-    <p class="muted">Hitung uang di laci sekarang, lalu ketik jumlahnya.</p>
+  if(w&&w.is_mine&&!w.forced)return `<section class="card"><h2>Laci sudah diserahkan</h2><p class="muted">Menunggu kasir berikutnya menerima laci. Kamu bisa keluar.</p></section>`;
+  if(w)return `<section class="card"><h2>${w.forced?`Laci ditutup paksa oleh pemilik`:`Terima laci dari ${esc(w.cashier_name||"kasir sebelumnya")}`}</h2>
+    <p class="muted">${w.forced?`Shift ${esc(w.cashier_name||"kasir")} ditutup pemilik sebelum laci dihitung. `:""}Hitung uang di laci sekarang, lalu ketik jumlahnya.</p>
     <label for="hitung">Uang di laci (Rp)<input id="hitung" inputmode="numeric" autocomplete="off" value="${esc(B.hitung)}"></label>${pesan}
     <button type="button" class="btn" id="terima"${B.sibuk||B.hitung===""?" disabled":""}>Terima laci</button>
     <button type="button" class="btn ghost" id="cek-shift">Cek lagi</button></section>`;
@@ -255,7 +255,7 @@ function bindTanpaShift(){
     try{await fn()}catch(e){B.pesan=errMsg(e)}B.sibuk=false;render()}};
   kerja("buka",async()=>{await rpc("pos_shift_open",{p_device:S.device,p_cash_start:angka(B.modal)});S.tutup=null;B=B0();await muatMe()});
   kerja("terima",async()=>{const r=await rpc("pos_shift_receive",{p_device:S.device,p_count:angka(B.hitung)});
-    S.tutup=null;B={...B0(),hasil:{selisih:r.selisih}}})}
+    S.tutup=null;B={...B0(),hasil:{selisih:r.selisih,forced:!!r.forced}}})}
 
 /* ---------- Kas: serah terima / tutup toko ---------- */
 const K0=()=>({mode:null,hitung:"",foto:null,fotoUrl:null,fotoPath:null,sibuk:false,pesan:""});
@@ -469,6 +469,7 @@ function render(){const app=$("app");
 
 /* ---------- Alur ---------- */
 async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});
+  if(S.me.forced_close&&await tutupPaksa(S.me.forced_close))return;
   // Pemilik selalu masuk ke layar kerja: HP-nya sendiri disetujui dari tab Setujui.
   if(S.me.device==="approved"||S.me.role==="pemilik"){S.catalog=await rpc("pos_catalog");S.screen="jual"}else S.screen="tunggu";
   simpanSiap();if(adaPemilik())window.KasirPemilik.sesudahMe()}
@@ -501,6 +502,26 @@ async function sesiHabis(){if(!S.user||habisJalan)return;habisJalan=true;
 async function cekSesi(){if(!S.sb||!S.user||document.hidden||!daring())return;
   try{const {data,error}=await S.sb.auth.getSession();if(!data.session&&!(error&&putus(error)))await sesiHabis()}catch(e){}}
 addEventListener("focus",cekSesi);
+
+/* ---------- Tutup paksa oleh pemilik ---------- */
+// Shift kasir ditutup paksa pemilik: HP ini keluar. Nota offline yang menunggu dikirim dulu (keluar ditunda
+// sampai antrean kosong; nota sebelum jam tutup tetap diterima server). true = sudah keluar.
+// Baru masuk dengan sandi (bukan sesi lama di HP): cukup tandai sudah dibaca, tidak dikeluarkan lagi.
+let paksaJalan=false,baruMasuk=false;
+async function tutupPaksa(f){if(paksaJalan||!S.user||S.me.role==="pemilik")return false;paksaJalan=true;
+  try{if(baruMasuk){await rpc("pos_shift_forced_ack",{p_shift:f.shift_id});S.me.forced_close=null;
+      toast("Shift sebelumnya ditutup paksa oleh pemilik. Hitung laci dulu.");return false}
+    if(await antrean()>0){kirimAntrean();return false}
+    await rpc("pos_shift_forced_ack",{p_shift:f.shift_id});
+    await keluar(true);if(S.user)return false;
+    toast("Shift kamu ditutup paksa oleh pemilik"+(f.reason?": "+f.reason:"")+". Masuk lagi bila perlu.");return true}
+  catch(e){return false}finally{paksaJalan=false}}
+// Cek ringan tiap menit selama shift berjalan (atau keluar tertunda) dan online (pos_me saja, tanpa memuat katalog).
+async function cekPaksa(){if(!S.user||!S.me||!(S.me.shift||S.me.forced_close)||document.hidden||!daring())return;
+  try{const me=await rpc("pos_me",{p_device:S.device});if(me.forced_close){S.me=me;if(!await tutupPaksa(me.forced_close))render()}}
+  catch(e){}}
+setInterval(cekPaksa,60*1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)cekPaksa()});
 
 /* ---------- Logout otomatis ---------- */
 let aktif=Date.now();

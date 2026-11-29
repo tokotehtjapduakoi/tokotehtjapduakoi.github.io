@@ -17,7 +17,7 @@ const P0=()=>({
   mfa:{tahap:null,faktor:null,enroll:null,kode:"",pesan:"",sibuk:false},
   badge:0});
 let P=P0();
-function K0(){return {st:null,memuat:false,galat:"",mode:null,jumlah:"",alasan:"",foto:null,fotoUrl:null,fotoPath:null,yakin:false,sibuk:false,pesan:"",hasil:null}}
+function K0(){return {st:null,memuat:false,galat:"",mode:null,jumlah:"",alasan:"",foto:null,fotoUrl:null,fotoPath:null,yakin:false,sibuk:false,pesan:"",hasil:null,pk:false,pkAlasan:"",pkYakin:false,pkSibuk:false,pkPesan:""}}
 const mfaOk=()=>!!(S.me&&S.me.mfa);
 const ini=()=>S.tab; // tab yang sedang tampil
 const segar=tab=>{if(S.screen==="jual"&&S.tab===tab)A.render()};
@@ -74,7 +74,8 @@ function peringatan(d){const w=[];
   for(const x of (d.offline&&d.offline.inactive)||[]){const apa=[x.discount?`diskon "${esc(x.discount)}"`:"",x.method?`metode bayar "${esc(x.method)}"`:""].filter(Boolean).join(" dan ");
     w.push(`Nota offline ${esc(x.no)} (${rp(x.total)}) memakai ${apa} yang sudah nonaktif.`)}
   for(const s of d.shifts||[]){const nm=esc(s.cashier||"Kasir");
-    if(s.selisih!=null&&s.selisih!==0)w.push(`Selisih kas shift ${nm}: ${esc(tanda(s.selisih))} (hitungan ${rp(s.counted)}, seharusnya ${rp(s.expected)}).`);
+    if(s.forced)w.push(`Shift ${nm} DITUTUP PAKSA oleh ${esc(s.forced_by||"pemilik")} ${esc(A.waktuHP(s.forced_at))}. Alasan: ${esc(s.forced_reason||"-")}. Hitung stok tutup toko dilewati${s.received_count==null?"; laci belum dihitung":""}.`);
+    if(s.selisih!=null&&s.selisih!==0)w.push(`Selisih kas shift ${nm}: ${esc(tanda(s.selisih))} (hitungan ${rp(s.forced?s.received_count:s.counted)}${s.forced?" oleh kasir penerima":""}, seharusnya ${rp(s.expected)}).`);
     if(s.selisih_terima!=null&&s.selisih_terima!==0)w.push(`Selisih saat terima laci (kasir penerima setelah ${nm}): ${esc(tanda(s.selisih_terima))}.`);
     if(s.start_mismatch)w.push(`Modal awal shift ${nm} tidak sama dengan hitungan penutupan shift sebelumnya.`)}
   for(const x of d.suspicious||[])w.push(`Nota ${esc(x.no)}: ${esc(x.reason)}.`);
@@ -101,6 +102,7 @@ function vHarian(){const L=P.lap,d=L.data;
   <section class="card"><h3>Per kasir</h3>${daftarBaris(d.by_cashier,c=>baris(`${esc(c.name||"-")} · ${esc(c.count)} nota`,rp(c.total)))}</section>
   <section class="card"><h3>Menu terlaris</h3>${daftarBaris(d.top_items,t=>baris(`${esc(t.item)} ${esc(t.variant)} × ${esc(t.qty)}`,rp(t.total)))}</section>
   <section class="card" id="lap-shift"><h3>Shift</h3>${daftarBaris(d.shifts,s=>baris(`${esc(s.cashier||"-")} · ${esc(A.waktuHP(s.opened_at))}${s.closed_at?"–"+esc(A.waktuHP(s.closed_at)):" (berjalan)"}${kasShift(s)}`,
+      s.forced?`DITUTUP PAKSA · ${s.received_count==null?"laci belum dihitung":`hitung ${rp(s.received_count)}`} / seharusnya ${rp(s.expected)}`:
       s.counted==null?"belum ditutup":`hitung ${rp(s.counted)} / seharusnya ${rp(s.expected)}`))}</section>
   ${vKasLaporan(d.cash)}
   ${vStokLaporan(d.stock,"lap-stok")}
@@ -385,7 +387,7 @@ const teksYakin=()=>{const k=P.kas,ambil=k.mode==="ambil";
 function vLaci(){const k=P.kas,st=k.st,t=st&&st.target;
   let keadaan;
   if(!st)keadaan=`<p class="muted">${k.memuat?"Memuat...":""}</p>`;
-  else if(!t)keadaan=`<p class="muted" id="kas-keadaan">${st.handover_waiting?"Laci sedang diserahterimakan. Catat setelah kasir berikutnya menerima laci.":"Belum ada laci yang bisa dicatat. Buka toko dulu."}</p>`;
+  else if(!t)keadaan=`<p class="muted" id="kas-keadaan">${st.forced_waiting?"Shift ditutup paksa. Laci menunggu dihitung kasir berikutnya saat buka toko.":st.handover_waiting?"Laci sedang diserahterimakan. Catat setelah kasir berikutnya menerima laci.":"Belum ada laci yang bisa dicatat. Buka toko dulu."}</p>`;
   else keadaan=`<p class="small muted" id="kas-keadaan">${t.open?`Shift ${esc(t.cashier||"kasir")} sedang berjalan.`:`Toko sudah tutup (ditutup ${esc(t.cashier||"kasir")} ${esc(A.waktuHP(t.closed_at))}). Dicatat untuk modal saat toko dibuka lagi.`}</p>
     <div class="total"><span>Seharusnya di laci</span><b id="kas-seharusnya">${rp(t.expected)}</b></div>`;
   const kepala=`<section class="card"><h3>Laci kas</h3>${keadaan}
@@ -403,8 +405,16 @@ function vLaci(){const k=P.kas,st=k.st,t=st&&st.target;
     <p class="err" id="kas-pesan" role="alert">${esc(k.pesan)}</p>
     <button type="button" class="btn${k.yakin?" lunas":""}" id="kas-kirim"${bisaKas()?"":" disabled"}>${esc(teksYakin())}</button>
     <button type="button" class="btn ghost" id="kas-batal">Tidak jadi</button></section>`;
+  // Tutup paksa: kasir lupa tutup shift/keluar. Laci tidak dihitung di sini; kasir berikutnya menghitung buta.
+  const paksa=!t||!t.open?"":`<section class="card" id="paksa">${!k.pk?`<button type="button" class="btn ghost" id="pk-buka">Tutup paksa shift ${esc(t.cashier||"kasir")}</button>`:
+    `<h3>Tutup paksa shift ${esc(t.cashier||"kasir")}</h3>
+    <p class="small muted">Shift langsung ditutup dan HP kasir keluar sendiri (saat online). Uang laci belum dihitung: kasir berikutnya menghitungnya saat buka toko, selisihnya dicatat untuk shift ini. Hitung stok tutup toko dilewati.</p>
+    <label for="pk-alasan">Alasan (minimal 3 huruf)<input id="pk-alasan" maxlength="200" autocomplete="off" value="${esc(k.pkAlasan)}" placeholder="mis. Kasir lupa tutup shift"></label>
+    <p class="err" id="pk-pesan" role="alert">${esc(k.pkPesan)}</p>
+    <button type="button" class="btn${k.pkYakin?" lunas":""}" id="pk-kirim"${k.pkSibuk||k.pkAlasan.trim().length<3?" disabled":""}>${k.pkYakin?"Yakin tutup paksa? Ketuk lagi":"Tutup paksa sekarang"}</button>
+    <button type="button" class="btn ghost" id="pk-batal">Tidak jadi</button>`}</section>`;
   const gerak=st?`<section class="card" id="kas-hari-ini"><h3>Hari ini</h3>${daftarBaris(st.moves,barisGerak)}</section>`:"";
-  return kepala+form+gerak}
+  return kepala+form+paksa+gerak}
 function resetForm(){const k=P.kas;if(k.fotoUrl)URL.revokeObjectURL(k.fotoUrl);Object.assign(k,{mode:null,jumlah:"",alasan:"",foto:null,fotoUrl:null,fotoPath:null,yakin:false,pesan:""})}
 function bindLaci(){const k=P.kas;
   // Ubah isian: tombol kembali ke ketukan pertama (tanpa render ulang supaya ketikan tidak hilang).
@@ -419,7 +429,19 @@ function bindLaci(){const k=P.kas;
       if(k.fotoUrl)URL.revokeObjectURL(k.fotoUrl);k.foto=kc;k.fotoUrl=URL.createObjectURL(kc);k.fotoPath=null;k.pesan="";k.yakin=false;A.render()}
     catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))A.toast(A.errMsg(e))}};
   const bt=$("kas-batal");if(bt)bt.onclick=()=>{resetForm();A.render()};
-  const kr=$("kas-kirim");if(kr)kr.onclick=()=>{if(!bisaKas())return;if(!k.yakin){k.yakin=true;A.render();return}catatKas()}}
+  const kr=$("kas-kirim");if(kr)kr.onclick=()=>{if(!bisaKas())return;if(!k.yakin){k.yakin=true;A.render();return}catatKas()};
+  const pb=$("pk-buka");if(pb)pb.onclick=()=>{k.pk=true;k.pkPesan="";A.render();const x=$("pk-alasan");if(x)x.focus()};
+  const pa=$("pk-alasan");if(pa)pa.oninput=()=>{k.pkAlasan=pa.value;k.pkYakin=false;const b=$("pk-kirim");
+    if(b){b.disabled=k.pkSibuk||k.pkAlasan.trim().length<3;b.textContent="Tutup paksa sekarang";b.classList.remove("lunas")}};
+  const pt=$("pk-batal");if(pt)pt.onclick=()=>{Object.assign(k,{pk:false,pkAlasan:"",pkYakin:false,pkPesan:""});A.render()};
+  const pkk=$("pk-kirim");if(pkk)pkk.onclick=()=>{if(k.pkSibuk||k.pkAlasan.trim().length<3)return;if(!k.pkYakin){k.pkYakin=true;A.render();return}tutupPaksa()}}
+async function tutupPaksa(){const k=P.kas,t=k.st&&k.st.target;if(!t)return;k.pkSibuk=true;k.pkPesan="";A.render();
+  try{const r=await A.rpc("pos_shift_force_close",{p_shift:t.shift_id,p_reason:k.pkAlasan.trim()});
+    Object.assign(k,{pk:false,pkAlasan:"",pkYakin:false,pkSibuk:false,
+      hasil:`Shift ${r.cashier||"kasir"} ditutup paksa. Seharusnya di laci: ${rp(r.expected)}. Kasir berikutnya menghitung laci saat buka toko.`});
+    P.lap.data=null;P.lap.rg.data=null;await A.muatMe().catch(()=>{});await muatKas();return}
+  catch(e){k.pkPesan=A.errMsg(e);k.pkYakin=false}
+  k.pkSibuk=false;A.render()}
 async function catatKas(){const k=P.kas;k.sibuk=true;k.pesan="";A.render();
   try{// Foto terunggah sekali; bila pencatatan gagal lalu diulang, foto yang sama dipakai lagi.
     if(k.foto&&!k.fotoPath){const path=`${S.user.id}/kas-${acakHex()}.jpg`;
