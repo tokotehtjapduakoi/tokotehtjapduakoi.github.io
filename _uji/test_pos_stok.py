@@ -325,7 +325,7 @@ def test_hak_fungsi_eksplisit(db):
     boleh = {r[0] for r in db.sql("select p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace "
                                   "and p.proname like 'pos%' and has_function_privilege('service_role', p.oid, 'execute')")}
     assert boleh == {"pos_stock_status", "pos_ingredient_save", "pos_recipe_set", "pos_recipe_template_c", "pos_stock_in",
-                     "pos_stock_produce", "pos_stock_adjust", "pos_stock_count_owner", "pos_stock_report"}
+                     "pos_stock_produce", "pos_stock_adjust", "pos_stock_count_owner", "pos_stock_report", "pos_backup", "pos_menu_margin"}
     for t in ("pos_ingredients", "pos_recipes", "pos_stock_moves", "pos_stock_counts"):
         assert db.sql(f"select relrowsecurity from pg_class where oid = 'public.{t}'::regclass") == [("t",)]
         for peran in ("anon", "authenticated"):

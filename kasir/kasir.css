@@ -135,3 +135,22 @@ table.selisih-tabel{width:100%;border-collapse:collapse;font-size:13px}
 .selisih-tabel .minus{color:var(--marun);font-weight:600}
 @media (max-width:420px){.tab button{font-size:13px}.badge{margin-left:2px;padding:1px 5px}}
 .total b.minus{color:var(--marun)}
+
+.uji-banner{margin:8px 0;padding:10px 12px;border-radius:10px;background:#fff4d6;border:2px dashed #d9b04a;color:#6b4500;font-weight:700}
+
+label.cek{display:flex;align-items:center;gap:8px}
+label.cek input{width:auto}
+.sheet .opsi{margin-bottom:8px}
+.no-antre{font-size:20px;margin:4px 0 8px}
+.no-antre b{font-size:44px;color:var(--hijau);margin-left:6px}
+.catatan{color:var(--marun);font-style:italic}
+.jam-ramai{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;margin:4px 0}
+.jam-ramai .batang{display:block;height:10px;border-radius:5px;background:var(--hijau)}
+.pecahan{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0}
+.pecahan label{font-size:12px}
+.pecahan input{padding:6px;text-align:center}
+html.besar body{zoom:1.15}
+.ceklis{display:grid;gap:4px;margin:6px 0 10px}
+.target{display:grid;gap:4px;margin-bottom:8px}
+.batang-luar{display:block;height:8px;border-radius:4px;background:var(--line)}
+.batang-luar .batang{display:block;height:8px;border-radius:4px;background:var(--emas,#C9A24B)}

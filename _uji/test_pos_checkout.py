@@ -225,15 +225,15 @@ def test_nota_terkunci(db, toko):
     klien = {r[0] for r in db.sql(
         "select p.proname from pg_proc p where p.pronamespace='public'::regnamespace and p.proname like 'pos%' "
         "and has_function_privilege('authenticated', p.oid, 'execute')")}
-    assert klien == {"pos_device_request", "pos_devices_list", "pos_device_decide", "pos_catalog", "pos_catalog_all", "pos_item_save",
-                     "pos_variant_save", "pos_method_save", "pos_discount_save", "pos_me", "pos_checkout",
+    assert klien == {"pos_device_request", "pos_devices_list", "pos_device_decide", "pos_catalog", "pos_public_menu", "pos_catalog_all", "pos_item_save",
+                     "pos_variant_save", "pos_option_save", "pos_method_save", "pos_discount_save", "pos_me", "pos_checkout",
                      "pos_my_notas", "pos_shift_open", "pos_shift_close", "pos_shift_receive",
-                         "pos_shift_force_close", "pos_shift_forced_ack",
-                     "pos_void_request", "pos_void_pending", "pos_void_decide", "pos_report", "pos_report_range",
-                     "pos_held_list", "pos_hold_release", "pos_cash_move", "pos_cash_status",
+                         "pos_shift_force_close", "pos_shift_forced_ack", "pos_test_mode", "pos_settings_save", "pos_old_photos", "pos_day_note_save", "pos_login_log",
+                     "pos_void_request", "pos_void_pending", "pos_void_decide", "pos_report", "pos_report_range", "pos_export_notas",
+                     "pos_held_list", "pos_hold_release", "pos_cash_move", "pos_cash_status", "pos_cash_expense", "pos_cash_expense_pending", "pos_cash_expense_decide",
                      "pos_stock_count_list", "pos_stock_count_submit", "pos_stock_status", "pos_ingredient_save",
                      "pos_recipe_set", "pos_recipe_template_c", "pos_stock_in", "pos_stock_produce", "pos_stock_adjust",
-                     "pos_stock_count_owner", "pos_stock_report"}
+                     "pos_stock_count_owner", "pos_stock_report", "pos_backup", "pos_menu_margin"}
 
 
 def voucher(db, kode="TK-ABCDE"):
@@ -307,7 +307,7 @@ def test_nota_shift_saya(db, toko):
     assert rows[0]["has_void_request"] is False
     # rincian untuk layar Nota kasir: foto bukti dan baris nota
     assert rows[0]["photo_path"] and rows[0]["photo_path"] != rows[1]["photo_path"]
-    assert len(rows[0]["lines"]) == 1 and set(rows[0]["lines"][0]) == {"item", "variant", "qty", "price", "free"}
+    assert len(rows[0]["lines"]) == 1 and set(rows[0]["lines"][0]) == {"item", "variant", "qty", "price", "free", "options", "note"}
     assert sum(l["qty"] * l["price"] for l in rows[0]["lines"]) == rows[0]["total"]
     # shift berikutnya (kasir lain) hanya melihat notanya sendiri; shift kasir pertama sudah tertutup
     lain = db.user("lain@x.id", peran="kasir")

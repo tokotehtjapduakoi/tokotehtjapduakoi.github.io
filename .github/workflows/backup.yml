@@ -1,0 +1,40 @@
+# Backup mingguan database kasir & Kolam Koi (pos_backup), dienkripsi, disimpan 90 hari sebagai artifact.
+# Aktif hanya bila pemilik memasang 2 secret repo: SUPABASE_SECRET (kunci secret Supabase kolam-koi) dan
+# BACKUP_SANDI (sandi enkripsi, simpan juga di tempat aman). Tanpa itu workflow berhenti tanpa melakukan apa-apa.
+# Buka file: openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in backup.json.gz.enc -out backup.json.gz -pass pass:SANDI && gunzip backup.json.gz
+name: Backup
+on:
+  schedule:
+    - cron: "0 16 * * 0"   # Senin 00.00 WITA
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Ambil, enkripsi
+        env:
+          KUNCI: ${{ secrets.SUPABASE_SECRET }}
+          BACKUP_SANDI: ${{ secrets.BACKUP_SANDI }}
+        run: |
+          if [ -z "$KUNCI" ] || [ -z "$BACKUP_SANDI" ]; then
+            echo "::notice::Backup belum diaktifkan (secret SUPABASE_SECRET / BACKUP_SANDI belum ada)."; echo "AKTIF=0" >> "$GITHUB_ENV"; exit 0
+          fi
+          curl -sf -X POST "https://trqjrhgtvvfviwcdhccp.supabase.co/rest/v1/rpc/pos_backup" \
+            -H "apikey: $KUNCI" -H "Content-Type: application/json" -d '{}' -o /tmp/backup.json
+          python3 -c "import json;d=json.load(open('/tmp/backup.json'));assert 'tables' in d and d['rows']>0;print('baris',d['rows'])"
+          gzip -9 /tmp/backup.json
+          mkdir -p /tmp/keluar
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in /tmp/backup.json.gz \
+            -out "/tmp/keluar/backup-$(date -u +%F).json.gz.enc" -pass env:BACKUP_SANDI
+          rm -f /tmp/backup.json.gz
+          echo "AKTIF=1" >> "$GITHUB_ENV"
+      - name: Simpan 90 hari
+        if: env.AKTIF == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-koi
+          path: /tmp/keluar/
+          retention-days: 90

@@ -45,6 +45,7 @@ Buka tab **Atur**:
 1. **Menu**: tambah menu dan ukurannya, isi harga (angka saja), ketuk simpan.
 2. **Metode bayar**: cek daftar yang ada (tunai, QRIS, dan sebagainya). Nanti kalau sudah daftar, tambahkan **QRIS GoPay** dan **QRIS ShopeePay** di sini.
 3. **Diskon**: tambah diskon (persen atau rupiah) kalau perlu.
+4. **Pilihan pesanan** (di bawah daftar menu): Less sugar, Tanpa gula, Less ice, Tanpa es, Extra shot (+Rp3.000) sudah disiapkan. Menu yang namanya berisi "Tarik" otomatis **Pakai pilihan**. Ketuk **Jangan pakai** di menu lain yang tidak perlu (bagel, wrap). Harga tambahan bisa diubah, pilihan bisa dinonaktifkan, atau tambah pilihan baru (mis. grup Topping). Supaya extra shot ikut memotong stok, minta Claude lewat chat: "extra shot pakai konsentrat teh 30 ml".
 
 Setiap perubahan harga, menu, metode bayar, diskon, dan perangkat tercatat otomatis.
 
@@ -79,6 +80,19 @@ Kasir otomatis keluar kalau 30 menit tidak dipakai. Keluar ditolak selama masih 
 - Semua catatan muncul di **Laporan** (Harian: bagian **Ambil / tambah kas** dan baris shift; Rentang: bagian **Catatan**).
 
 **Nota ditahan:** nota yang dibuat saat offline di HP yang kemudian dicabut muncul di **Setujui → Nota ditahan**. Periksa rinciannya dan fotonya, lalu ketuk **Lepas tahanan** dua kali. Kode klaimnya langsung bisa dipakai lagi.
+
+**Tahap 2 (30 Nov):** Tutup shift otomatis jam 03.00 (ubah/matikan di Atur → Laci kas) · tanda "stok habis?" di menu bila bahan tercatat kurang (tetap bisa dijual) · catatan per item (tombol ✎ di keranjang, mis. nama di cup) · Laporan: HPP, saran harga & untung per menu 30 hari, jam ramai, tombol **Kirim ringkasan ke WhatsApp** (termasuk stok menipis) · Atur → Backup → **Hapus foto lama** (> 3 bulan, permanen, unduh backup dulu).
+
+**Backup data (minimal seminggu sekali):** buka **Atur → Backup → Unduh backup sekarang**. File `backup-koi-TANGGAL.json` berisi semua data kasir & Kolam Koi (tanpa foto). Simpan di Google Drive. Laporan harian mengingatkan bila lebih dari 7 hari belum backup.
+- Backup otomatis mingguan (opsional): di GitHub repo toko → Settings → Secrets and variables → Actions, tambah `SUPABASE_SECRET` (kunci secret Supabase kolam-koi) dan `BACKUP_SANDI` (sandi buatan sendiri, catat di tempat aman). Tiap Senin 00.00 WITA backup terenkripsi tersimpan 90 hari di tab Actions → Backup. Tanpa dua secret itu tidak terjadi apa-apa.
+
+**Unduh daftar nota (Excel):** di **Laporan → Rentang**, pilih tanggal, lalu ketuk **Unduh daftar nota (Excel)**. File `.csv` bisa dibuka di Excel atau Google Sheets (satu baris per nota: waktu, kasir, metode, item, total).
+
+**Bayar campur:** di layar Bayar, pilih QRIS atau transfer, lalu isi **Sebagian tunai** dengan uang tunai yang diterima (pas, tanpa kembalian). Sisanya dibayar lewat QRIS/transfer. Bagian tunai masuk hitungan laci dan baris Tunai di laporan.
+
+**Pengeluaran kecil kasir (es batu, gas, plastik):** kasir buka tab **Kas → Pengeluaran kecil**, isi jumlah (maks Rp200.000), untuk apa, dan foto nota/barangnya. Uangnya langsung dianggap keluar dari laci. Pemilik memutuskan di tab **Setujui → Pengeluaran kasir**: **Setujui** = sah; **Tolak** = tidak diakui, jadi muncul sebagai selisih kas shift kasir itu.
+
+**Mode uji (latihan kasir):** buka **Atur → Perangkat**, ketuk **Mode uji** di HP yang mau dipakai latihan. Selama 2 jam HP itu menampilkan tulisan kuning **MODE UJI**. Semua nota bernomor **U...** dan tidak masuk omzet, kas laci, stok, atau kartu koi. Ketuk **Matikan** kalau sudah selesai. Laporan harian menyebut berapa nota UJI dibuat hari itu.
 
 **Tutup paksa shift (kasir lupa tutup shift / lupa keluar):** buka **Atur → Laci kas**. Selama shift berjalan ada tombol **Tutup paksa shift ...**. Tulis alasan, lalu ketuk **Tutup paksa sekarang** dua kali. Bisa dari mana saja, tidak harus di toko.
 - Shift langsung ditutup. HP kasir itu keluar sendiri dalam ±1 menit (saat online). Nota offline yang belum terkirim dikirim dulu, baru HP keluar.
