@@ -1,0 +1,126 @@
+// iPadBooth e2e: kiosk (kamera palsu Chromium) → unggah → QR → halaman memori → kedaluwarsa → pemilik.
+import assert from "node:assert/strict";
+import pg from "pg";
+import { after, before, test } from "node:test";
+import { chromium, jalankanServer, masuk, rpcSebagai, siapkanDb } from "./bantu.mjs";
+
+let db, server, browser, sql;
+before(async () => {
+  db = await siapkanDb();
+  server = await jalankanServer(db.conninfo);
+  sql = new pg.Client({ connectionString: db.conninfo });
+  await sql.connect();
+  browser = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
+});
+after(async () => {
+  await browser?.close();
+  await sql?.end();
+  await server?.tutup();
+  await db?.tutup();
+});
+
+async function konteks() {
+  const context = await browser.newContext({ viewport: { width: 1180, height: 820 }, permissions: ["camera"] });
+  await context.route(/^https:\/\/fonts\./, (r) => r.abort());
+  await context.route(/\/booth\/config\.js(\?.*)?$/, (r) => r.fulfill({
+    contentType: "application/javascript",
+    body: `window.BOOTH_CONFIG=${JSON.stringify({ supabaseUrl: server.url, supabaseKey: "uji-anon", memoriUrl: server.url + "/booth/m/" })};`,
+  }));
+  const page = await context.newPage();
+  const galat = [];
+  page.on("pageerror", (e) => galat.push(e.message));
+  return { context, page, galat };
+}
+
+test("kiosk: kru masuk, iPad disetujui, pelanggan foto strip 2, QR membuka kenangan", { timeout: 120000 }, async () => {
+  const { context, page, galat } = await konteks();
+  await page.goto(server.url + "/booth/");
+  await masuk(page, "ocha@uji.id");
+  await page.getByText("Menunggu persetujuan pemilik").waitFor();
+  const device = await page.evaluate(() => localStorage.getItem("booth.device"));
+  assert.match(device, /^[0-9a-f]{32}$/);
+  await rpcSebagai(server, "pemilik@uji.id", "booth_device_decide", { p_device: device, p_approve: true });
+  await page.getByRole("button", { name: "Cek lagi" }).click();
+
+  await page.getByText("Sentuh untuk mulai").click();
+  const lanjut = page.getByRole("button", { name: "Lanjut" });
+  assert.equal(await lanjut.isDisabled(), true); // persetujuan wajib
+  await page.locator("#ok").check();
+  await lanjut.click();
+  await page.getByRole("button", { name: "Strip 2 Foto" }).click();
+  await page.getByRole("button", { name: "Koi Klasik" }).click();
+  await page.getByRole("button", { name: "Ambil foto" }).click();
+  await page.getByRole("heading", { name: "Cek hasilnya" }).waitFor({ timeout: 30000 });
+  await page.getByRole("button", { name: "Hangat" }).click();
+  await page.getByLabel("Tulisan (opsional)").fill("Uji Booth");
+  await page.getByRole("button", { name: "Jadikan kenangan" }).click();
+  await page.getByRole("heading", { name: "Kenanganmu siap" }).waitFor({ timeout: 30000 });
+  assert.equal(await page.locator("#qr svg").count(), 1);
+  const { token, motion } = await page.evaluate(() => ({ token: window.BoothApp.S.hasil.token, motion: !!window.BoothApp.S.motion }));
+  assert.match(token, /^[0-9a-f]{32}$/);
+
+  const { rows: [m] } = await sql.query("select photo_path, motion_path, layout from booth_memories");
+  assert.equal(m.layout, "strip2");
+  assert.equal(Boolean(m.motion_path), motion);
+  const f = await fetch(`${server.url}/__uji/berkas?path=${encodeURIComponent("booth/" + m.photo_path)}`);
+  const b = Buffer.from(await f.arrayBuffer());
+  assert.equal(f.headers.get("content-type"), "image/jpeg");
+  assert.equal(b[0], 0xff); assert.equal(b[1], 0xd8);
+  const { rows: [s] } = await sql.query("select status, shots from booth_sessions");
+  assert.deepEqual(s, { status: "done", shots: 2 });
+
+  // Halaman QR di HP pelanggan (tanpa login)
+  const hp = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await hp.route(/^https:\/\/fonts\./, (r) => r.abort());
+  await hp.route(/\/booth\/config\.js(\?.*)?$/, (r) => r.fulfill({ contentType: "application/javascript",
+    body: `window.BOOTH_CONFIG=${JSON.stringify({ supabaseUrl: server.url, supabaseKey: "uji-anon" })};` }));
+  const p2 = await hp.newPage();
+  await p2.goto(server.url + "/booth/m/#" + token);
+  await p2.getByRole("link", { name: "Unduh foto" }).waitFor();
+  await p2.waitForFunction(() => document.getElementById("img").naturalWidth > 0);
+  assert.deepEqual(await p2.evaluate(() => [document.getElementById("img").naturalWidth, document.getElementById("img").naturalHeight]), [600, 1800]);
+  if (motion) await p2.locator("video").waitFor();
+
+  await sql.query("update booth_memories set expires_at = now() - interval '1 minute'");
+  await p2.reload();
+  await p2.getByText("Kenangan ini sudah kedaluwarsa").waitFor();
+  await p2.goto(server.url + "/booth/m/#bukan-token");
+  await p2.getByText("Kenangan tidak ditemukan").waitFor();
+  await hp.close();
+
+  // Selesai -> kembali ke layar sambut, kamera dilepas
+  await page.getByRole("button", { name: /Selesai/ }).click();
+  await page.getByText("Sentuh untuk mulai").waitFor();
+  assert.deepEqual(galat, []);
+  await context.close();
+});
+
+test("pemilik: ringkasan, tema, perangkat; kru biasa ditolak", { timeout: 60000 }, async () => {
+  const { context, page, galat } = await konteks();
+  await page.goto(server.url + "/booth/pemilik/");
+  await masuk(page, "budi@uji.id");
+  await page.getByRole("heading", { name: "Khusus pemilik" }).waitFor();
+  await page.getByRole("button", { name: "Keluar" }).click();
+  await masuk(page, "pemilik@uji.id");
+  await page.getByRole("heading", { name: "Ringkasan" }).waitFor();
+  await page.getByRole("tab", { name: "Tema" }).click();
+  await page.getByText("Koi Klasik").waitFor();
+  await page.getByRole("button", { name: "+ Tema baru" }).click();
+  await page.getByLabel("Kode (huruf kecil, minus)").fill("natal-uji");
+  await page.getByLabel("Nama", { exact: true }).fill("Natal Uji");
+  await page.getByLabel("Kategori").selectOption("seasonal");
+  assert.equal(await page.locator("#pv canvas").count(), 3); // pratinjau pemilik
+  await page.getByRole("button", { name: "Simpan tema" }).click();
+  await page.locator("#toast").getByText("Tema tersimpan").waitFor();
+  const { rows: [t] } = await sql.query("select category, active from booth_themes where id = 'natal-uji'");
+  assert.deepEqual(t, { category: "seasonal", active: true });
+  await page.getByRole("tab", { name: "Perangkat" }).click();
+  await page.getByText(/iPadBooth/).first().waitFor();
+  await page.getByRole("tab", { name: "Atur" }).click();
+  await page.getByLabel("Simpan hasil (hari)").fill("7");
+  await page.getByRole("button", { name: "Simpan pengaturan" }).click();
+  await page.locator("#toast").getByText("Pengaturan tersimpan").waitFor();
+  assert.equal((await sql.query("select retention_days from booth_settings")).rows[0].retention_days, 7);
+  assert.deepEqual(galat, []);
+  await context.close();
+});

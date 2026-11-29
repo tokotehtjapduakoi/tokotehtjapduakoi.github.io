@@ -1,0 +1,193 @@
+/* Pemilik Booth · Tjap Dua Koi: Ringkasan (analitik), Tema (Theme Engine + pratinjau), Perangkat, Memori (QR), Atur.
+   Wajib pemilik + verifikasi 2 langkah (aal2); server memeriksa ulang di setiap fungsi booth_* (kk_owner_mfa). */
+(function(){
+"use strict";
+const CFG=window.BOOTH_CONFIG||{},I=window.BoothInti,R=window.BoothKomposisi;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const angka=n=>Number(n||0).toLocaleString("id-ID");
+const mb=b=>(Number(b||0)/1048576).toFixed(1)+" MB";
+const waktu=s=>s?new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(s)):"-";
+function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3200)}
+const errMsg=e=>/Failed to fetch|NetworkError|Load failed/i.test((e&&e.message)||"")?"Koneksi internet bermasalah.":((e&&e.message)||String(e));
+const KATEGORI={originals:"Tjap Dua Koi Originals",music:"Music Universe",movie:"Movie & Series",anime:"Anime & Animation",gaming:"Gaming",
+  retro:"Retro & Nostalgia",fantasy:"Fantasy",seasonal:"Seasonal Collection",event:"Special Event",custom:"Custom Customer"};
+const TABS=[["ringkas","Ringkasan"],["tema","Tema"],["perangkat","Perangkat"],["memori","Memori"],["atur","Atur"]];
+
+const S={sb:null,user:null,screen:"muat",tab:"ringkas",galat:"",sibuk:false,hari:7,
+  ov:null,tema:null,edit:null,dev:null,mem:null,mfa:{tahap:null,faktor:null,enroll:null,kode:"",pesan:""}};
+async function rpc(fn,a){const {data,error}=await S.sb.rpc(fn,a||{});if(error)throw error;return data}
+
+function render(){$("app").innerHTML=(V[S.screen]||(()=>""))();(B[S.screen]||(()=>{}))()}
+const kepala=()=>`<div class="head"><h1>Pemilik Booth</h1><button type="button" class="btn sm ghost" id="out">Keluar</button></div>`;
+
+const V={
+  muat:()=>`<p class="muted tengah">Memuat...</p>`,
+  masuk:()=>`<div class="head"><h1>Pemilik Booth</h1><span class="small muted">iPadBooth · Tjap Dua Koi</span></div>
+    <section class="card"><h2>Masuk</h2><form id="af"><label>Email<input id="em" type="email" autocomplete="username" required></label>
+    <label>Kata sandi<input id="pw" type="password" autocomplete="current-password" required></label>
+    ${S.galat?`<p class="err" role="alert">${esc(S.galat)}</p>`:""}<button class="btn" id="ab">Masuk</button></form></section>`,
+  mfa:()=>{const m=S.mfa,pesan=m.pesan?`<p class="err" role="alert">${esc(m.pesan)}</p>`:"";
+    const kode=`<label>Kode 6 angka dari aplikasi autentikator<input id="mk" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="${esc(m.kode)}"></label>${pesan}
+      <button class="btn" id="mb">Verifikasi</button>`;
+    if(m.tahap==="daftar")return kepala()+`<section class="card"><h2>Verifikasi 2 langkah</h2><p class="muted">Pindai dengan aplikasi autentikator, lalu ketik kodenya.</p>
+      <div class="qr"><img src="${esc(m.enroll.qr)}" alt="QR verifikasi" width="220" height="220"></div><p class="small muted">Kode rahasia: <span class="kode">${esc(m.enroll.secret)}</span></p>${kode}</section>`;
+    if(m.tahap==="belum")return kepala()+`<section class="card"><h2>Verifikasi 2 langkah</h2><p class="muted">Menu pemilik wajib verifikasi 2 langkah (sama seperti Kasir).</p>${pesan}
+      <button class="btn" id="md">Pasang verifikasi 2 langkah</button></section>`;
+    return kepala()+`<section class="card"><h2>Verifikasi 2 langkah</h2>${kode}</section>`},
+  bukan:()=>kepala()+`<section class="card"><h2>Khusus pemilik</h2><p class="muted">Akun ini bukan pemilik. Pengelolaan kru tetap di Kasir → Atur → Staf.</p>${S.galat?`<p class="err">${esc(S.galat)}</p>`:""}</section>`,
+  utama:()=>kepala()+`<nav class="tabs" role="tablist">${TABS.map(([k,l])=>`<button type="button" role="tab" data-tab="${k}" class="${S.tab===k?"on":""}" aria-selected="${S.tab===k}">${l}</button>`).join("")}</nav>
+    ${S.galat?`<p class="err" role="alert">${esc(S.galat)}</p>`:""}${(T[S.tab]||(()=>""))()}`
+};
+
+/* ---------- Tab ---------- */
+const batang=(rows,label,nilai)=>{const maks=Math.max(1,...rows.map(nilai));
+  return rows.length?`<ul class="batang-list">${rows.map(r=>`<li><span>${esc(label(r))}</span><span class="isi" style="width:${Math.round(nilai(r)/maks*100)}%"></span><span class="n">${angka(nilai(r))}</span></li>`).join("")}</ul>`
+    :`<p class="muted small">Belum ada data di rentang ini.</p>`};
+const T={
+  ringkas(){const o=S.ov;if(!o)return `<p class="muted">Memuat ringkasan...</p>`;const x=o.totals;
+    return `<section class="card"><div class="baris"><h2>Ringkasan</h2><div class="chips">${[1,7,30].map(d=>`<button type="button" class="btn sm ${S.hari===d?"":"ghost"}" data-hari="${d}">${d===1?"Hari ini":d+" hari"}</button>`).join("")}</div></div>
+      <div class="angka-kisi">${[["Sesi",x.sessions],["Selesai",x.done],["Ditinggal",x.abandoned],["Foto",x.photos],["Motion",x.motion],
+        ["Ulang foto",x.retakes],["Gagal kamera",x.capture_fails],["Rata-rata (detik)",x.avg_seconds],["Memori aktif",o.memories.active],["Dibuka lewat QR",o.memories.views]]
+        .map(([l,v])=>`<div><b>${angka(v)}</b><span>${l}</span></div>`).join("")}</div>
+      <p class="small muted">Tamu ${angka(x.guest)} · Member ${angka(x.member)} (integrasi member belum aktif: semua sesi tercatat sebagai tamu). Storage ${mb(o.storage_bytes)} dari 1 GB paket gratis Supabase.</p></section>
+      <section class="card"><h2>Per hari</h2>${batang(o.daily,r=>r.day,r=>r.sessions)}</section>
+      <section class="card"><h2>Tema terpopuler</h2>${batang(o.by_theme,r=>r.theme,r=>r.sessions)}</section>
+      <section class="card"><h2>Gaya terpopuler</h2>${batang(o.by_layout,r=>I.t("id",r.layout),r=>r.sessions)}</section>`},
+  tema(){if(S.edit)return formTema();const tm=S.tema;if(!tm)return `<p class="muted">Memuat tema...</p>`;
+    return `<section class="card"><div class="baris"><h2>Tema</h2><button class="btn sm" id="baru">+ Tema baru</button></div>
+      <ul class="daftar">${tm.map(x=>`<li><span><b>${esc(x.name)}</b><br><span class="small muted">${esc(KATEGORI[x.category]||x.category)} · ${esc(x.id)}${x.starts_at||x.ends_at?` · ${waktu(x.starts_at)} → ${waktu(x.ends_at)}`:""}</span></span>
+        <span><span class="status ${x.live?"active":"revoked"}">${x.live?"tayang":x.active?"terjadwal":"mati"}</span> <button class="btn sm ghost" data-edit="${esc(x.id)}">Ubah</button></span></li>`).join("")}</ul></section>`},
+  perangkat(){const d=S.dev;if(!d)return `<p class="muted">Memuat perangkat...</p>`;
+    return `<section class="card"><h2>iPad booth</h2><p class="small muted">iPad meminta izin saat kru pertama kali masuk di /booth/. iPad booth tidak bisa dipakai sebagai kasir.</p>
+      ${d.length?`<ul class="daftar">${d.map(x=>`<li><span><b>${esc(x.label||"iPad")}</b><br><span class="small muted">Kode ${esc(x.id.slice(0,4).toUpperCase())}-${esc(x.id.slice(4,8).toUpperCase())} · ${esc(x.by_name||"")} · ${waktu(x.requested_at)}</span></span>
+        <span><span class="status ${esc(x.status)}">${esc(x.status)}</span> ${x.status!=="approved"?`<button class="btn sm" data-dev="${esc(x.id)}" data-ok="1">Setujui</button>`:`<button class="btn sm ghost" data-dev="${esc(x.id)}" data-ok="0">Blokir</button>`}</span></li>`).join("")}</ul>`:`<p class="muted">Belum ada iPad yang meminta izin.</p>`}</section>`},
+  memori(){const m=S.mem;if(!m)return `<p class="muted">Memuat memori...</p>`;
+    return `<section class="card"><div class="baris"><h2>Memori terbaru</h2><button class="btn sm" id="bersih">Bersihkan berkas kedaluwarsa</button></div>
+      <p class="small muted">Token QR tidak disimpan (hanya hash-nya), jadi tautan tidak bisa dibuka ulang dari sini. Cabut = QR langsung tidak bisa dibuka.</p>
+      ${m.length?`<ul class="daftar">${m.map(x=>`<li><span>${waktu(x.created_at)} · ${esc(x.theme_name)} · ${esc(I.t("id",x.layout))}${x.motion?" · ✦ Motion":""}<br>
+        <span class="small muted">${mb(x.bytes)} · dibuka ${angka(x.views)}× · habis ${waktu(x.expires_at)}</span></span>
+        <span><span class="status ${esc(x.status)}">${esc(x.status)}</span>${x.status==="active"?` <button class="btn sm ghost" data-cabut="${esc(x.id)}">Cabut</button>`:""}</span></li>`).join("")}</ul>`:`<p class="muted">Belum ada memori.</p>`}</section>`},
+  atur(){const s=S.ov&&S.ov.settings;if(!s)return `<p class="muted">Memuat pengaturan...</p>`;
+    return `<section class="card"><h2>Pengaturan booth</h2><form id="fs" class="form-tema">
+      <label>Simpan hasil (hari)<input id="s-ret" type="number" min="1" max="90" value="${s.retention_days}"></label>
+      <label>Kembali ke awal bila diam (detik)<input id="s-idle" type="number" min="30" max="600" value="${s.idle_seconds}"></label>
+      <label>Batas sesi per iPad / 10 menit<input id="s-max" type="number" min="1" max="500" value="${s.max_sessions_10min}"></label>
+      <label class="cek"><input type="checkbox" id="s-mot" ${s.motion_enabled?"checked":""}> Motion Memory (video gerak)</label>
+      <label class="cek"><input type="checkbox" id="s-cer" ${s.mirror?"checked":""}> Cerminkan foto (seperti kaca)</label>
+      <label class="cek"><input type="checkbox" id="s-raw" ${s.maintenance?"checked":""}> Mode perawatan (booth berhenti menerima pelanggan)</label>
+      <label class="penuh">Catatan perawatan<input id="s-cat" maxlength="200" value="${esc(s.maintenance_note)}"></label>
+      <button class="btn penuh">Simpan pengaturan</button></form>
+      <p class="small muted">Retensi baru berlaku untuk hasil berikutnya. Berkas lama dihapus lewat Memori → Bersihkan.</p></section>`}
+};
+
+function formTema(){const e=S.edit,c=I.temaCfg(e.config);const opsi=(arr,v)=>arr.map(([k,l])=>`<option value="${k}"${k===v?" selected":""}>${esc(l)}</option>`).join("");
+  const lokal=s=>s?new Date(new Date(s).getTime()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):"";
+  return `<section class="card"><h2>${e.baru?"Tema baru":"Ubah tema"}</h2><form id="ft" class="form-tema">
+    <label>Kode (huruf kecil, minus)<input id="t-id" value="${esc(e.id||"")}" ${e.baru?"":"readonly"} required pattern="[a-z0-9][a-z0-9-]{1,39}"></label>
+    <label>Nama<input id="t-nama" maxlength="60" value="${esc(e.name||"")}" required></label>
+    <label>Kategori<select id="t-kat">${opsi(Object.entries(KATEGORI),e.category||"originals")}</select></label>
+    <label>Urutan<input id="t-urut" type="number" value="${Number(e.sort||0)}"></label>
+    <label>Warna kertas<input id="t-paper" type="color" value="${esc(c.paper)}"></label>
+    <label>Warna tinta<input id="t-ink" type="color" value="${esc(c.ink)}"></label>
+    <label>Warna aksen<input id="t-acc" type="color" value="${esc(c.accent)}"></label>
+    <label>Pola<select id="t-pola">${opsi([["none","Polos"],["fret","Meander (kaminari)"],["seigaiha","Seigaiha (ombak)"],["wave","Gelombang"],["dots","Titik"]],c.pattern)}</select></label>
+    <label>Huruf<select id="t-font">${opsi([["serif","Mincho (serif)"],["sans","Sans"],["mono","Mono"]],c.font)}</select></label>
+    <label>Filter bawaan<select id="t-fil">${opsi(I.FILTER_URUT.map(f=>[f,I.t("id",f)]),c.filter)}</select></label>
+    <label>Judul (≤40)<input id="t-judul" maxlength="40" value="${esc(c.title)}"></label>
+    <label>Subjudul (≤40)<input id="t-sub" maxlength="40" value="${esc(c.subtitle||"")}"></label>
+    <label class="cek"><input type="checkbox" id="t-logo" ${c.showLogo?"checked":""}> Tampilkan logo koi</label>
+    <label class="cek"><input type="checkbox" id="t-aktif" ${e.active!==false?"checked":""}> Aktif</label>
+    <label>Mulai tayang (opsional)<input id="t-mulai" type="datetime-local" value="${lokal(e.starts_at)}"></label>
+    <label>Berhenti tayang (opsional)<input id="t-akhir" type="datetime-local" value="${lokal(e.ends_at)}"></label>
+    <label class="penuh">Overlay bingkai PNG transparan 1200×1800 / 600×1800 (opsional, ≤3 MB)<input id="t-ov" type="file" accept="image/png"></label>
+    <p class="small muted penuh">${e.overlay_path?`Overlay: ${esc(e.overlay_path)} <button type="button" class="btn sm ghost" id="t-ovhapus">Lepas overlay</button>`:"Tanpa overlay: bingkai dibuat dari warna & pola."}</p>
+    <div class="penuh"><p class="small muted">Pratinjau pemilik (foto contoh kosong):</p><div class="pratinjau-tema" id="pv"></div></div>
+    ${S.galat?`<p class="err penuh">${esc(S.galat)}</p>`:""}
+    <div class="baris penuh"><button type="button" class="btn ghost" id="t-batal">Batal</button><button class="btn" id="t-simpan">Simpan tema</button></div></form></section>`}
+
+function bacaForm(){const v=id=>$(id).value,iso=s=>s?new Date(s).toISOString():"";
+  return {id:v("t-id").trim().toLowerCase(),name:v("t-nama").trim(),category:v("t-kat"),sort:Number(v("t-urut")||0),active:$("t-aktif").checked,
+    starts_at:iso(v("t-mulai")),ends_at:iso(v("t-akhir")),overlay_path:S.edit.overlay_path||"",
+    config:{paper:v("t-paper").toUpperCase(),ink:v("t-ink").toUpperCase(),accent:v("t-acc").toUpperCase(),pattern:v("t-pola"),font:v("t-font"),
+      filter:v("t-fil"),title:v("t-judul"),subtitle:v("t-sub"),showLogo:$("t-logo").checked}}}
+let logo=null,overlayImg=null;
+function pratinjauTema(){const pv=$("pv");if(!pv)return;const f=bacaForm();pv.innerHTML="";
+  for(const l of ["strip4","single","grid4"]){const c=R.rangkai({layout:l,shots:[],config:f.config,logo,overlay:overlayImg,tanggal:true,lang:"id",teks:"",skala:0.2});pv.appendChild(c)}}
+
+/* ---------- Pengikat ---------- */
+const B={
+  masuk(){$("af").onsubmit=async e=>{e.preventDefault();if(S.sibuk)return;S.sibuk=true;$("ab").disabled=true;S.galat="";
+    try{const r=await S.sb.auth.signInWithPassword({email:$("em").value.trim(),password:$("pw").value});if(r.error)throw r.error;S.user=r.data.user;await siap()}
+    catch(err){S.galat=/invalid login|credentials/i.test(err.message)?"Email atau kata sandi salah.":errMsg(err);render()}finally{S.sibuk=false;const b=$("ab");if(b)b.disabled=false}}},
+  mfa(){keluarBtn();const k=$("mk");
+    if(k){k.oninput=()=>{S.mfa.kode=k.value.replace(/\D/g,"").slice(0,6);k.value=S.mfa.kode};k.focus();
+      $("mb").onclick=async()=>{if(S.mfa.kode.length!==6)return;try{await KoiMfa.buktikan(S.sb,{daftar:S.mfa.tahap==="daftar"?S.mfa.enroll:null,faktorId:S.mfa.faktor,kode:S.mfa.kode});S.mfa={tahap:null};await siap()}
+        catch(e){S.mfa.pesan=KoiMfa.kodeSalah(e)?"Kode salah atau kedaluwarsa.":errMsg(e);S.mfa.kode="";render()}}}
+    const d=$("md");if(d)d.onclick=async()=>{try{S.mfa.enroll=await KoiMfa.daftar(S.sb,"Booth");S.mfa.tahap="daftar"}catch(e){S.mfa.pesan=errMsg(e)}render()}},
+  bukan(){keluarBtn()},
+  utama(){keluarBtn();document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;S.edit=null;S.galat="";render();muatTab()});
+    ({ringkas:bRingkas,tema:bTema,perangkat:bDev,memori:bMem,atur:bAtur}[S.tab]||(()=>{}))()}
+};
+function keluarBtn(){const o=$("out");if(o)o.onclick=async()=>{await S.sb.auth.signOut().catch(()=>{});S.user=null;S.screen="masuk";render()}}
+const coba=async(f,pesan)=>{try{S.galat="";await f();if(pesan)toast(pesan)}catch(e){S.galat=errMsg(e)}render()};
+function bRingkas(){document.querySelectorAll("[data-hari]").forEach(b=>b.onclick=()=>{S.hari=Number(b.dataset.hari);S.ov=null;render();muatTab()})}
+function bTema(){
+  if(!S.edit){const n=$("baru");if(n)n.onclick=()=>{S.edit={baru:true,config:{},active:true};overlayImg=null;render()};
+    document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=async()=>{S.edit=Object.assign({},S.tema.find(x=>x.id===b.dataset.edit));
+      overlayImg=S.edit.overlay_path?await R.muatGambar(urlAset(S.edit.overlay_path)).catch(()=>null):null;render()});return}
+  $("ft").oninput=pratinjauTema;pratinjauTema();
+  $("t-batal").onclick=()=>{S.edit=null;S.galat="";render()};
+  const lepas=$("t-ovhapus");if(lepas)lepas.onclick=()=>{S.edit.overlay_path="";overlayImg=null;render()};
+  $("t-ov").onchange=async e=>{const f=e.target.files[0];if(!f)return;
+    if(f.type!=="image/png"||f.size>3145728){toast("Overlay harus PNG ≤ 3 MB");e.target.value="";return}
+    const id=$("t-id").value.trim().toLowerCase();if(!/^[a-z0-9][a-z0-9-]{1,39}$/.test(id)){toast("Isi kode tema dulu");e.target.value="";return}
+    const b=new Uint8Array(8);crypto.getRandomValues(b);const path="tema/"+id+"/"+Array.from(b,x=>x.toString(16).padStart(2,"0")).join("")+".png";
+    const {error}=await S.sb.storage.from("booth-aset").upload(path,f,{contentType:"image/png",upsert:false});
+    if(error){toast(errMsg(error));return}
+    const simpan=bacaForm();S.edit=Object.assign(S.edit,simpan,{overlay_path:path});overlayImg=await R.muatGambar(URL.createObjectURL(f)).catch(()=>null);toast("Overlay terunggah");render()};
+  $("ft").onsubmit=e=>{e.preventDefault();const f=bacaForm();
+    coba(async()=>{await rpc("booth_theme_save",{p:f});S.edit=null;S.tema=await rpc("booth_admin_themes")},"Tema tersimpan")}}
+const urlAset=p=>CFG.supabaseUrl.replace(/\/+$/,"")+"/storage/v1/object/public/booth-aset/"+p.split("/").map(encodeURIComponent).join("/");
+function bDev(){document.querySelectorAll("[data-dev]").forEach(b=>b.onclick=()=>{const ok=b.dataset.ok==="1";
+  if(!ok&&!confirm("Blokir iPad ini? Booth di iPad itu langsung berhenti."))return;
+  coba(async()=>{await rpc("booth_device_decide",{p_device:b.dataset.dev,p_approve:ok});S.dev=await rpc("booth_devices_list")},ok?"iPad disetujui":"iPad diblokir")})}
+function bMem(){document.querySelectorAll("[data-cabut]").forEach(b=>b.onclick=()=>{if(!confirm("Cabut memori ini? QR pelanggan langsung tidak bisa dibuka. Tidak bisa dibatalkan."))return;
+    coba(async()=>{await rpc("booth_memory_revoke",{p_id:b.dataset.cabut});S.mem=await rpc("booth_admin_memories",{p_limit:100})},"Memori dicabut")});
+  const c=$("bersih");if(c)c.onclick=()=>coba(async()=>{const daftar=await rpc("booth_cleanup_list");
+    if(!daftar.length){toast("Tidak ada berkas yang perlu dihapus");return}
+    if(!confirm(`Hapus permanen ${daftar.length} berkas kedaluwarsa/dicabut/yatim? Tidak bisa dikembalikan.`))return;
+    for(let i=0;i<daftar.length;i+=100){const {error}=await S.sb.storage.from("booth").remove(daftar.slice(i,i+100));if(error)throw error}
+    const n=await rpc("booth_cleanup_done");S.mem=await rpc("booth_admin_memories",{p_limit:100});toast(`${daftar.length} berkas dihapus, ${n} memori ditandai`)})}
+function bAtur(){const f=$("fs");if(!f)return;f.onsubmit=e=>{e.preventDefault();
+  coba(async()=>{const s=await rpc("booth_settings_save",{p:{retention_days:Number($("s-ret").value),idle_seconds:Number($("s-idle").value),
+    max_sessions_10min:Number($("s-max").value),motion_enabled:$("s-mot").checked,mirror:$("s-cer").checked,maintenance:$("s-raw").checked,
+    maintenance_note:$("s-cat").value}});S.ov.settings=s},"Pengaturan tersimpan")}}
+
+async function muatTab(){
+  try{if(S.tab==="ringkas"||S.tab==="atur"){if(!S.ov||S.tab==="ringkas")S.ov=await rpc("booth_admin_overview",{p_days:S.hari})}
+    else if(S.tab==="tema")S.tema=await rpc("booth_admin_themes");
+    else if(S.tab==="perangkat")S.dev=await rpc("booth_devices_list");
+    else if(S.tab==="memori")S.mem=await rpc("booth_admin_memories",{p_limit:100});
+  }catch(e){S.galat=errMsg(e)}
+  if(S.screen==="utama")render();
+}
+
+/* Sudah login: pastikan aal2, lalu pastikan pemilik (server yang memutuskan). */
+async function siap(){
+  const {data:a}=await S.sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if(!a||a.currentLevel!=="aal2"){S.mfa.faktor=await KoiMfa.faktor(S.sb);S.mfa.tahap=S.mfa.faktor?"kode":"belum";S.screen="mfa";return render()}
+  try{S.ov=await rpc("booth_admin_overview",{p_days:S.hari})}
+  catch(e){S.galat=errMsg(e);S.screen=/Khusus pemilik/.test(S.galat)?"bukan":"utama";if(S.screen==="bukan")S.galat="";return render()}
+  S.screen="utama";render();
+}
+async function mulai(){
+  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"booth.pemilik.auth"}});
+  logo=await R.muatGambar("../../assets/logo.png").catch(()=>null);
+  const {data}=await S.sb.auth.getSession();
+  if(!data||!data.session){S.screen="masuk";return render()}
+  S.user=data.session.user;
+  try{await siap()}catch(e){S.galat=errMsg(e);S.screen="masuk";render()}
+}
+mulai();
+})();

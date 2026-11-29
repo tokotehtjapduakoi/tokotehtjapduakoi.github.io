@@ -1,4 +1,4 @@
-# Uji otomatis kasir/kolam (database tiruan, tidak pernah menyentuh Supabase asli).
+﻿# Uji otomatis kasir/kolam (database tiruan, tidak pernah menyentuh Supabase asli).
 name: Uji
 on:
   push:
@@ -41,7 +41,7 @@ jobs:
         working-directory: _uji
         run: |
           set -o pipefail
-          sudo env PATH="$PATH" PLAYWRIGHT_BROWSERS_PATH=/opt/pw node --test test_kode_js.mjs e2e/*.spec.mjs 2>&1 | tee /tmp/e2e.txt
+          sudo env PATH="$PATH" PLAYWRIGHT_BROWSERS_PATH=/opt/pw node --test test_kode_js.mjs test_booth_inti.mjs e2e/*.spec.mjs 2>&1 | tee /tmp/e2e.txt
       - name: Ringkasan gagal (anotasi)
         if: failure() || cancelled()
         run: |

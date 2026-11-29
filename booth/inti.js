@@ -1,0 +1,152 @@
+/* iPadBooth · logika murni (tanpa DOM): layout cetak, filter piksel, bahasa, util.
+   Dipakai kiosk (booth.js, komposisi.js), halaman QR, dan uji Node (_uji/test_booth_inti.mjs). */
+(function(g){
+"use strict";
+
+/* ---------- Layout cetak 300 dpi ----------
+   strip = 2x6 inci (600x1800), single/grid = 4x6 inci (1200x1800). Footer = area merek. */
+const LAYOUT={
+  single:{shots:1,w:1200,h:1800},
+  strip2:{shots:2,w:600,h:1800},
+  strip3:{shots:3,w:600,h:1800},
+  strip4:{shots:4,w:600,h:1800},
+  grid4:{shots:4,w:1200,h:1800}
+};
+const LAYOUT_URUT=["single","strip2","strip3","strip4","grid4"];
+
+function tataLetak(nama){
+  const L=LAYOUT[nama];if(!L)throw new Error("Layout tidak dikenal: "+nama);
+  const strip=L.w===600,m=strip?36:60,gap=strip?18:30,footer=strip?300:320;
+  const slots=[];const areaH=L.h-m-footer;
+  if(nama==="grid4"){
+    const sw=(L.w-2*m-gap)/2,sh=(areaH-gap)/2;
+    for(let r=0;r<2;r++)for(let c=0;c<2;c++)slots.push({x:m+c*(sw+gap),y:m+r*(sh+gap),w:sw,h:sh});
+  }else{
+    const n=L.shots,sh=(areaH-(n-1)*gap)/n,sw=L.w-2*m;
+    for(let i=0;i<n;i++)slots.push({x:m,y:m+i*(sh+gap),w:sw,h:sh});
+  }
+  const bulat=r=>({x:Math.ceil(r.x),y:Math.ceil(r.y),w:Math.floor(r.w),h:Math.floor(r.h)}); // tak pernah melewati footer
+  return {w:L.w,h:L.h,shots:L.shots,margin:m,slots:slots.map(bulat),footer:bulat({x:0,y:L.h-footer,w:L.w,h:footer})};
+}
+
+/* Potongan sumber supaya gambar sw x sh menutupi kotak tujuan tanpa gepeng (object-fit: cover). */
+function potongCover(sw,sh,dw,dh){
+  const rs=sw/sh,rd=dw/dh;
+  if(rs>rd){const w=sh*rd;return {sx:(sw-w)/2,sy:0,sw:w,sh:sh}}
+  const h=sw/rd;return {sx:0,sy:(sh-h)/2,sw:sw,sh:h};
+}
+
+/* ---------- Filter ----------
+   Diproses per piksel (Safari iPad belum andal mendukung ctx.filter). */
+const FILTER={
+  asli:{},
+  hangat:{r:1.07,b:0.9,s:1.05},
+  sejuk:{r:0.93,b:1.08,s:0.95},
+  mono:{s:0,c:1.08},
+  sepia:{sepia:1,c:1.02},
+  pudar:{c:0.86,s:0.82,lift:22},
+  cerah:{br:1.07,c:1.08,s:1.15}
+};
+const FILTER_URUT=["asli","hangat","sejuk","mono","sepia","pudar","cerah"];
+const jepit=v=>v<0?0:v>255?255:v;
+
+/* data: Uint8ClampedArray RGBA. atur: {filter, brightness, contrast, saturation} dengan 1 = netral (0.5..1.5). */
+function filterPiksel(data,atur){
+  const f=FILTER[(atur&&atur.filter)||"asli"]||FILTER.asli;
+  const br=(f.br||1)*((atur&&atur.brightness)||1),c=(f.c||1)*((atur&&atur.contrast)||1);
+  const s=(f.s===undefined?1:f.s)*((atur&&atur.saturation)||1);
+  const rk=f.r||1,bk=f.b||1,sep=f.sepia||0,lift=f.lift||0;
+  if(br===1&&c===1&&s===1&&rk===1&&bk===1&&!sep&&!lift)return data;
+  for(let i=0;i<data.length;i+=4){
+    let r=data[i]*br,gg=data[i+1]*br,b=data[i+2]*br;
+    r=(r-128)*c+128;gg=(gg-128)*c+128;b=(b-128)*c+128;
+    const y=0.299*r+0.587*gg+0.114*b;
+    r=y+(r-y)*s;gg=y+(gg-y)*s;b=y+(b-y)*s;
+    r*=rk;b*=bk;
+    if(sep){const r0=r,g0=gg,b0=b;
+      r=r0*(1-0.607*sep)+g0*0.769*sep+b0*0.189*sep;
+      gg=r0*0.349*sep+g0*(1-0.314*sep)+b0*0.168*sep;
+      b=r0*0.272*sep+g0*0.534*sep+b0*(1-0.869*sep)}
+    if(lift){r=lift+r*(255-lift)/255;gg=lift+gg*(255-lift)/255;b=lift+b*(255-lift)/255}
+    data[i]=jepit(r);data[i+1]=jepit(gg);data[i+2]=jepit(b);
+  }
+  return data;
+}
+
+/* ---------- Tema ---------- */
+const TEMA_DASAR={paper:"#F6EFDF",ink:"#0E4D32",accent:"#C9A24B",pattern:"fret",font:"serif",
+  title:"Tjap Dua Koi",subtitle:"",showLogo:true,filter:"asli"};
+const temaCfg=c=>Object.assign({},TEMA_DASAR,c||{});
+const FONT={serif:'"Shippori Mincho","Noto Serif JP",Georgia,serif',sans:'"Inter",system-ui,sans-serif',
+  mono:'"JetBrains Mono",ui-monospace,monospace'};
+
+/* ---------- Bahasa ---------- */
+const TEKS={
+  id:{mulai:"Sentuh untuk mulai",slogan:"Create. Experience. Collect.",sambut:"Ciptakan kenangan di atelier kami",
+    setuju:"Sebelum mulai",setujuIsi:"Foto dan video gerak kamu disimpan aman selama {hari} hari, hanya bisa dibuka lewat QR milikmu. Setelah itu dihapus otomatis.",
+    setujuCek:"Saya setuju difoto dan hasilnya disimpan sesuai aturan di atas",lanjut:"Lanjut",kembali:"Kembali",
+    pilihGaya:"Pilih gaya foto",pilihTema:"Pilih tema",
+    single:"Satu Foto",strip2:"Strip 2 Foto",strip3:"Strip 3 Foto",strip4:"Strip 4 Foto",grid4:"Kolase 2×2",
+    fotoKe:"Foto {i} dari {n}",siap:"Siap?",senyum:"Senyum!",ambil:"Ambil foto",
+    tinjau:"Cek hasilnya",ulang:"Ulang",filter:"Filter",terang:"Terang",kontras:"Kontras",saturasi:"Warna",
+    pesan:"Tulisan (opsional)",tanggal:"Tampilkan tanggal",simpan:"Jadikan kenangan",
+    proses:"Merangkai kenanganmu…",unggah:"Mengunggah {p}%",hasil:"Kenanganmu siap",
+    pindai:"Pindai QR dengan HP untuk unduh, putar ulang, dan bagikan",berlaku:"Berlaku sampai {tgl}",
+    selesai:"Selesai",gerak:"Motion Memory ikut tersimpan",tanpaGerak:"Video gerak tidak tersedia di perangkat ini; foto tetap tersimpan",
+    kameraGagal:"Kamera tidak bisa dibuka. Panggil kru kami ya.",kameraIzin:"Izinkan kamera di Pengaturan iPad → Safari → Kamera.",
+    gagal:"Ada kendala. Coba lagi atau panggil kru.",cobaLagi:"Coba lagi",rawat:"Sedang dirapikan sebentar",
+    batal:"Batal",habis:"Waktu habis, kembali ke awal",
+    asli:"Asli",hangat:"Hangat",sejuk:"Sejuk",mono:"Monokrom",sepia:"Sepia",pudar:"Pudar",cerah:"Cerah"},
+  en:{mulai:"Touch to begin",slogan:"Create. Experience. Collect.",sambut:"Craft a memory in our atelier",
+    setuju:"Before we begin",setujuIsi:"Your photos and motion clip are stored securely for {hari} days and can only be opened with your own QR. After that they are deleted automatically.",
+    setujuCek:"I agree to be photographed and to have the result stored as described above",lanjut:"Continue",kembali:"Back",
+    pilihGaya:"Choose your format",pilihTema:"Choose a theme",
+    single:"Single Photo",strip2:"2-Photo Strip",strip3:"3-Photo Strip",strip4:"4-Photo Strip",grid4:"2×2 Collage",
+    fotoKe:"Photo {i} of {n}",siap:"Ready?",senyum:"Smile!",ambil:"Take photo",
+    tinjau:"Review",ulang:"Retake",filter:"Filter",terang:"Brightness",kontras:"Contrast",saturasi:"Colour",
+    pesan:"Caption (optional)",tanggal:"Show date",simpan:"Make it a memory",
+    proses:"Crafting your memory…",unggah:"Uploading {p}%",hasil:"Your memory is ready",
+    pindai:"Scan the QR with your phone to download, replay and share",berlaku:"Available until {tgl}",
+    selesai:"Done",gerak:"Motion Memory saved too",tanpaGerak:"Motion video isn't available on this device; your photo is saved",
+    kameraGagal:"The camera couldn't start. Please call our crew.",kameraIzin:"Allow camera in iPad Settings → Safari → Camera.",
+    gagal:"Something went wrong. Try again or call our crew.",cobaLagi:"Try again",rawat:"We'll be right back",
+    batal:"Cancel",habis:"Time's up, back to start",
+    asli:"Original",hangat:"Warm",sejuk:"Cool",mono:"Mono",sepia:"Sepia",pudar:"Faded",cerah:"Vivid"}
+};
+function t(lang,kunci,isi){
+  let s=(TEKS[lang]&&TEKS[lang][kunci])||TEKS.id[kunci]||kunci;
+  if(isi)for(const k of Object.keys(isi))s=s.split("{"+k+"}").join(String(isi[k]));
+  return s;
+}
+
+/* ---------- Util ---------- */
+// Tanggal WITA (Samarinda), mis. "30 Nov 2026".
+function tglWita(d,lang){
+  try{return new Intl.DateTimeFormat(lang==="en"?"en-GB":"id-ID",{timeZone:"Asia/Makassar",day:"numeric",month:"short",year:"numeric"}).format(d)}
+  catch(e){return d.toISOString().slice(0,10)}
+}
+// Jenis video yang bisa direkam (iPad Safari: mp4; Chrome: webm). null = tidak bisa (fallback foto saja).
+function pilihMime(bisa){
+  for(const m of ["video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"])
+    if(bisa(m))return m;
+  return null;
+}
+const mimeDasar=m=>String(m||"").split(";")[0].trim();
+const ekstensi=m=>mimeDasar(m)==="video/mp4"?"mp4":"webm";
+const jalur=(uid,sesi,nama)=>uid+"/"+sesi+"/"+nama;
+// Ambil token tanda tangan dari URL bertanda tangan Supabase.
+function tandaTangan(url){const m=/[?&]token=([A-Za-z0-9._~-]+)/.exec(String(url||""));return m?m[1]:null}
+// URL berkas bertanda tangan untuk halaman QR. unduh = nama berkas (opsional).
+function urlBerkas(supabaseUrl,path,sig,unduh){
+  const p=String(path).split("/").map(encodeURIComponent).join("/");
+  return supabaseUrl.replace(/\/+$/,"")+"/storage/v1/object/sign/booth/"+p+"?token="+encodeURIComponent(sig)
+    +(unduh?"&download="+encodeURIComponent(unduh):"");
+}
+const tokenSah=s=>/^[0-9a-f]{32}$/.test(String(s||""));
+// Halaman QR memakai fragmen (#token): token tidak terkirim ke server web/log/referer.
+const urlMemori=(dasar,token)=>String(dasar).replace(/#.*$/,"")+"#"+token;
+
+const BoothInti={LAYOUT,LAYOUT_URUT,tataLetak,potongCover,FILTER,FILTER_URUT,filterPiksel,TEMA_DASAR,temaCfg,FONT,
+  TEKS,t,tglWita,pilihMime,mimeDasar,ekstensi,jalur,tandaTangan,urlBerkas,tokenSah,urlMemori};
+if(typeof module!=="undefined"&&module.exports)module.exports=BoothInti;else g.BoothInti=BoothInti;
+})(typeof window!=="undefined"?window:globalThis);
