@@ -304,7 +304,7 @@ function vAbsen(){const d=AB.data;if(!d){if(!AB.muat&&!AB.gagal)setTimeout(muatA
   return `<section class="card" id="absen"><div class="head"><h3>Absen</h3><span class="small muted">${d.last?`${masuk?"Masuk":"Pulang"} ${esc(waktuHP(d.last.at))}`:"Belum pernah absen"}</span></div>
   ${AB.pesan?`<p class="err">${esc(AB.pesan)}</p>`:""}
   <button type="button" class="btn${masuk?" ghost":""}" id="absen-btn"${AB.sibuk?" disabled":""}>${AB.sibuk?"Menyimpan...":masuk?"Absen pulang (selfie)":"Absen masuk (selfie)"}</button>
-  <p class="small muted">Jam kerja bulan ini ${esc(d.hours_month)} jam${d.kasbon?` · kasbon ${rp(d.kasbon)}`:""}</p>
+  <p class="small muted">Jam kerja bulan ini ${esc(d.hours_month)} jam</p>
   ${(d.schedule||[]).length?`<div class="small">Jadwal: ${d.schedule.map(s=>`${hari[new Date(s.day+"T00:00:00").getDay()]} ${esc(s.start)}-${esc(s.end)}`).join(" · ")}</div>`:""}</section>`}
 function bindAbsen(){const b=$("absen-btn");if(!b)return;b.onclick=async()=>{if(AB.sibuk)return;const kind=AB.data&&AB.data.last&&AB.data.last.kind==="masuk"?"pulang":"masuk";
   let foto;try{foto=await KasirFoto.kecilkan(await KasirFoto.ambil())}catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))toast(errMsg(e));return}

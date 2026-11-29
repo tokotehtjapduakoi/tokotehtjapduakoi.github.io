@@ -259,7 +259,7 @@ async function unduhNota(){const R=P.lap.rg;R.unduh=true;segar("laporan");
     setTimeout(()=>URL.revokeObjectURL(url),10000);A.toast(`${rows.length} nota diunduh.`)}
   catch(e){R.galat=A.errMsg(e)}
   R.unduh=false;segar("laporan")}
-/* ---------- Atur → Karyawan: jam kerja dari absen, upah per jam, kasbon, jadwal ---------- */
+/* ---------- Atur → Karyawan: jam kerja dari absen, upah per jam, jadwal (kasbon dihapus 30 Nov atas permintaan pemilik) ---------- */
 const hariIniWita=()=>new Date(Date.now()+8*36e5).toISOString().slice(0,10);
 const KY={dari:hariIniWita().slice(0,8)+"01",sampai:hariIniWita(),data:null,sibuk:false,galat:""};
 async function muatKaryawan(){KY.sibuk=true;KY.galat="";A.render();
@@ -267,16 +267,12 @@ async function muatKaryawan(){KY.sibuk=true;KY.galat="";A.render();
 function vKaryawan(){const d=KY.data;if(!d&&!KY.sibuk&&!KY.galat)setTimeout(muatKaryawan,0);
   const kepala=`<section class="card"><h3>Karyawan</h3><div class="aksi2"><label for="ky-dari">Dari<input id="ky-dari" type="date" value="${esc(KY.dari)}"></label>
     <label for="ky-sampai">Sampai<input id="ky-sampai" type="date" value="${esc(KY.sampai)}"></label></div>
-    ${KY.galat?`<p class="err" role="alert">${esc(KY.galat)}</p>`:""}<p class="small muted">Jam kerja = absen masuk sampai absen pulang. Gaji bersih = jam × upah − kasbon belum lunas.</p></section>`;
+    ${KY.galat?`<p class="err" role="alert">${esc(KY.galat)}</p>`:""}<p class="small muted">Jam kerja = absen masuk sampai absen pulang. Gaji = jam kerja × upah per jam.</p></section>`;
   if(!d)return kepala+`<p class="muted tengah">${KY.sibuk?"Memuat...":""}</p>`;
   const kartu=d.staff.map(s=>`<section class="card karyawan" data-staf="${esc(s.user_id)}"><div class="head"><h3>${esc(s.name||"-")}</h3><span class="small muted">${s.last?`${s.last.kind==="masuk"?"masuk":"pulang"} ${esc(A.waktuHP(s.last.at))}`:"belum absen"}</span></div>
-    ${baris("Jam kerja",`${esc(s.hours)} jam`)}${baris("Gaji kotor",rp(s.gross))}${s.kasbon?baris("Kasbon belum lunas","−"+rp(s.kasbon)):""}${baris("<b>Gaji bersih</b>",`<b>${rp(s.net)}</b>`)}
+    ${baris("Jam kerja",`${esc(s.hours)} jam`)}${baris("<b>Gaji</b>",`<b>${rp(s.gross)}</b>`)}
     <div class="baris-atur"><input id="up-${esc(s.user_id)}" inputmode="numeric" autocomplete="off" value="${s.hourly==null?"":esc(s.hourly)}" placeholder="Upah per jam" aria-label="Upah per jam ${esc(s.name)}">
       <button type="button" class="btn sm" data-upah="${esc(s.user_id)}">Simpan upah</button></div>
-    ${(s.kasbon_list||[]).map(k=>baris(`${esc(k.reason)} <span class="small muted">${esc(A.waktuHP(k.at))}</span>`,`${rp(k.amount)} <button type="button" class="btn sm ghost" data-lunas="${esc(k.id)}">Lunas</button>`)).join("")}
-    <div class="baris-atur"><input id="kb-j-${esc(s.user_id)}" inputmode="numeric" autocomplete="off" placeholder="Kasbon (Rp)" aria-label="Jumlah kasbon ${esc(s.name)}">
-      <input id="kb-a-${esc(s.user_id)}" autocomplete="off" placeholder="Alasan" aria-label="Alasan kasbon ${esc(s.name)}">
-      <button type="button" class="btn sm ghost" data-kasbon="${esc(s.user_id)}">Catat kasbon</button></div>
     <div class="small">Jadwal 7 hari: ${(s.schedule||[]).length?s.schedule.map(j=>`${esc(j.day.slice(5))} ${esc(j.start)}-${esc(j.end)}`).join(" · "):"belum ada"}</div>
     <div class="baris-atur"><input id="jd-h-${esc(s.user_id)}" type="date" value="${esc(hariIniWita())}" aria-label="Hari jadwal ${esc(s.name)}">
       <input id="jd-m-${esc(s.user_id)}" type="time" value="16:00" aria-label="Jam mulai ${esc(s.name)}"><input id="jd-s-${esc(s.user_id)}" type="time" value="23:00" aria-label="Jam selesai ${esc(s.name)}">

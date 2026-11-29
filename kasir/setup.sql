@@ -2671,7 +2671,8 @@ begin
   return jsonb_build_object('from', p_from, 'to', p_to, 'staff', coalesce((select jsonb_agg(x order by x->>'name') from (
     select jsonb_build_object('user_id', st.user_id, 'name', coalesce(st.name, ''), 'role', st.role,
       'hourly', r.hourly, 'hours', h.hours, 'gross', round(h.hours * coalesce(r.hourly, 0)),
-      'kasbon', k.total, 'net', round(h.hours * coalesce(r.hourly, 0)) - k.total,
+      -- kasbon tidak lagi memotong gaji (fitur kasbon disembunyikan atas permintaan pemilik; data lama tetap ada)
+      'kasbon', k.total, 'net', round(h.hours * coalesce(r.hourly, 0)),
       'last', (select jsonb_build_object('kind', a.kind, 'at', a.at) from pos_attendance a where a.user_id = st.user_id
                 order by a.at desc, a.id desc limit 1),
       'schedule', coalesce((select jsonb_agg(jsonb_build_object('day', s.day, 'start', to_char(s.start_time, 'HH24:MI'),
