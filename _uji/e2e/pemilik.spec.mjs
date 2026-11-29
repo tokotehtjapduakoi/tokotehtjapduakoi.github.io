@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import pg from "pg";
-import { ambilFoto, bukaHalaman, buatFoto, chromium, isiKeranjang, jalankanServer, masuk, rpcSebagai, siapJual, siapkanDb } from "./bantu.mjs";
+import { ambilFoto, bukaHalaman, buatFoto, chromium, isiKeranjang, jalankanServer, masuk, rpcSebagai, siapJual, siapkanDb, tungguHalaman } from "./bantu.mjs";
 
 async function lingkungan(isi) {
   const db = await siapkanDb();
@@ -53,7 +53,7 @@ test("pemilik menyetujui void", () => lingkungan(async ({ server, browser, sql, 
   await kartu.getByText("Ocha").waitFor();
   await kartu.getByText(/2× Teh Tarik 14 oz/).waitFor();
   await kartu.locator("img.foto-nota").waitFor();
-  await page.waitForFunction(() => { const i = document.querySelector(".foto-nota"); return i && i.complete && i.naturalWidth > 0; });
+  await tungguHalaman(page, () => { const i = document.querySelector(".foto-nota"); return i && i.complete && i.naturalWidth > 0; });
   await kartu.getByRole("button", { name: "Setujui", exact: true }).click();
   assert.equal((await sql.query("select status from pos_notas")).rows[0].status, "lunas", "ketukan pertama belum membatalkan");
   await kartu.getByRole("button", { name: /Yakin setujui/ }).click();
@@ -90,7 +90,7 @@ test("ubah harga tercatat", () => lingkungan(async ({ server, browser, sql }) =>
   await tab(page, "Atur").click();
   await page.getByLabel("Harga Teh Tarik 14 oz", { exact: true }).fill("16.000");
   await page.getByRole("button", { name: "Simpan harga Teh Tarik 14 oz" }).click();
-  await page.waitForFunction(() => document.querySelector("#toast").textContent === "Harga tersimpan.");
+  await tungguHalaman(page, () => document.querySelector("#toast").textContent === "Harga tersimpan.");
   const a = await sql.query("select old->>'price' as lama, new->>'price' as baru from pos_audit where tbl = 'pos_variants' and action = 'ubah'");
   assert.deepEqual(a.rows, [{ lama: "15000", baru: "16000" }]);
   assert.equal(await page.getByLabel("Harga Teh Tarik 14 oz", { exact: true }).inputValue(), "16000");
@@ -140,7 +140,7 @@ test("perangkat: setujui HP sendiri lalu cabut dengan dua ketuk", () => lingkung
 test("kasir tidak melihat tab pemilik", () => lingkungan(async ({ server, browser }) => {
   const { context, page, buka } = await bukaHalaman(browser, server);
   await siapJual(page, buka, server);
-  assert.deepEqual(await page.locator("#tab button").allInnerTexts(), ["Jual", "Nota", "Kas"]);
+  assert.deepEqual(await page.locator("#tab button").allInnerTexts(), ["Jual", "Antrean", "Nota", "Kas"]);
   for (const n of ["Laporan", "Atur", "Setujui"]) assert.equal(await page.getByRole("button", { name: n, exact: true }).count(), 0);
   await context.close();
 }));

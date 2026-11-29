@@ -37,7 +37,7 @@ def test_absen_dan_gaji(db, laci):
     p = j(db, f"select pos_payroll('{awal}', '{hari}')", laci.pemilik)
     a = next(s for s in p["staff"] if s["name"] == "a@x.id")
     assert float(a["hours"]) == pytest.approx(8, abs=0.05) and a["hourly"] == 10000
-    assert a["kasbon"] == 25000 and a["net"] == a["gross"] - 25000 and a["gross"] == pytest.approx(80000, abs=600)
+    assert a["kasbon"] == 25000 and a["net"] == a["gross"] and a["gross"] == pytest.approx(80000, abs=600)
     db.sql(f"select pos_kasbon_settle({kid})", sebagai=laci.pemilik)
     ditolak(db, f"select pos_kasbon_settle({kid})", "sudah lunas", laci.pemilik)
     assert j(db, "select pos_my_work()", laci.a)["kasbon"] == 0

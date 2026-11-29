@@ -23,7 +23,7 @@ input{font:500 16px var(--f-body);padding:12px;border:1px solid var(--line);bord
 input:focus-visible,button:focus-visible{outline:2px solid var(--emas);outline-offset:2px}
 .btn{min-height:48px;border:none;border-radius:12px;background:var(--hijau);color:#fff;font:600 15px var(--f-body);padding:0 16px;cursor:pointer}
 .btn.ghost{background:transparent;border:1.5px solid var(--hijau);color:var(--hijau)}
-.btn.sm{min-height:38px;font-size:13px;padding:0 12px;border-radius:10px}
+.btn.sm{min-height:44px;font-size:13px;padding:0 12px;border-radius:10px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .kode{font:700 15px var(--f-mono);letter-spacing:.06em;color:var(--marun)}
 .menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -35,7 +35,7 @@ h3{margin:4px 0 0;font:600 13px var(--f-body);color:var(--muted);text-transform:
 .baris{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
 .qty{display:flex;align-items:center;gap:6px;flex:none}
 .qty span{min-width:24px;text-align:center;font-weight:600}
-.qty button{min-width:40px;min-height:40px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:600 16px var(--f-body);cursor:pointer}
+.qty button{min-width:44px;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:600 16px var(--f-body);cursor:pointer}
 .qty button:disabled{opacity:.4}
 .total{display:flex;justify-content:space-between;align-items:baseline;font-size:18px}
 .total b{font:800 22px var(--f-display);color:var(--hijau)}
@@ -154,3 +154,13 @@ html.besar body{zoom:1.15}
 .target{display:grid;gap:4px;margin-bottom:8px}
 .batang-luar{display:block;height:8px;border-radius:4px;background:var(--line)}
 .batang-luar .batang{display:block;height:8px;border-radius:4px;background:var(--emas,#C9A24B)}
+.antrean-kartu h2{font-size:22px}
+.antrean-kartu.lama{border-left:6px solid var(--marun)}
+.antrean-kartu.siap{border-left:6px solid var(--hijau);opacity:.85}
+.baris-q{font-size:17px;margin:4px 0}
+.nama-antre{font-size:24px;font-weight:800;color:var(--marun);margin-left:8px}
+.spot{border:2px solid var(--marun)}
+.spot-hasil{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}
+.resep-q{margin-top:2px}
+/* keranjang: 6 tombol 44px tidak muat satu baris di HP 360px, jadi boleh turun baris */
+.baris>.qty{flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end}
