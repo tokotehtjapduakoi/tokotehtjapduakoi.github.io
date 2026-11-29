@@ -27,7 +27,9 @@ Modul di repo website yang sudah ada (JS murni + Supabase yang sama, GitHub Page
 1. Cek hasil CI branch `claude/ipadbooth`, perbaiki bila gagal.
 2. Uji di iPad nyata (kamera Safari, mp4 MediaRecorder, ukuran file).
 3. Phase 2 sisa: katalog Scene/Music dari pemilik, Reference Upload + Customer Submission (butuh bucket & moderasi), Vinyl Player di halaman QR.
-4. 7 uji e2e KASIR gagal juga di main (bukan dari booth) — perlu diperbaiki terpisah.
+4. Uji: CI hijau penuh (pytest + e2e kasir/kolam/booth) sejak merge `claude/uji-kasir`. Catatan: server tiruan
+   kini menyajikan config uji sendiri — permintaan service worker tidak lewat context.route Playwright, dulu
+   halaman yang dimuat ulang di uji memakai config PRODUKSI.
 4. Phase 3: integrasi member (kk_members), arsip, paspor.
 
 ## Risiko diketahui
