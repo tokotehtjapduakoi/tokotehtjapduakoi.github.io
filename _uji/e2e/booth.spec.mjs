@@ -19,6 +19,15 @@ after(async () => {
   await db?.tutup();
 });
 
+// Galat diberi nama langkah + keadaan layar kiosk supaya anotasi CI langsung menunjuk penyebabnya.
+async function langkah(page, nama, fn) {
+  try { return await fn(); } catch (e) {
+    const s = await page.evaluate(() => { const S = window.BoothApp && window.BoothApp.S;
+      return S ? { layar: S.screen, galat: S.galat } : null; }).catch(() => null);
+    throw new Error(`LANGKAH GAGAL [${nama}] ${JSON.stringify(s)} :: ${e.message.split("\n")[0]}`);
+  }
+}
+
 async function konteks() {
   const context = await browser.newContext({ viewport: { width: 1180, height: 820 }, permissions: ["camera"] });
   await context.route(/^https:\/\/fonts\./, (r) => r.abort());
@@ -35,26 +44,34 @@ async function konteks() {
 test("kiosk: kru masuk, iPad disetujui, pelanggan foto strip 2, QR membuka kenangan", { timeout: 120000 }, async () => {
   const { context, page, galat } = await konteks();
   await page.goto(server.url + "/booth/");
-  await masuk(page, "ocha@uji.id");
-  await page.getByText("Menunggu persetujuan pemilik").waitFor();
+  await langkah(page, "masuk", async () => {
+    await masuk(page, "ocha@uji.id");
+    await page.getByText("Menunggu persetujuan pemilik").waitFor({ timeout: 15000 });
+  });
   const device = await page.evaluate(() => localStorage.getItem("booth.device"));
   assert.match(device, /^[0-9a-f]{32}$/);
   await rpcSebagai(server, "pemilik@uji.id", "booth_device_decide", { p_device: device, p_approve: true });
   await page.getByRole("button", { name: "Cek lagi" }).click();
 
-  await page.getByText("Sentuh untuk mulai").click();
-  const lanjut = page.getByRole("button", { name: "Lanjut" });
-  assert.equal(await lanjut.isDisabled(), true); // persetujuan wajib
-  await page.locator("#ok").check();
-  await lanjut.click();
-  await page.getByRole("button", { name: "Strip 2 Foto" }).click();
-  await page.getByRole("button", { name: "Koi Klasik" }).click();
-  await page.getByRole("button", { name: "Ambil foto" }).click();
-  await page.getByRole("heading", { name: "Cek hasilnya" }).waitFor({ timeout: 30000 });
-  await page.getByRole("button", { name: "Hangat" }).click();
-  await page.getByLabel("Tulisan (opsional)").fill("Uji Booth");
-  await page.getByRole("button", { name: "Jadikan kenangan" }).click();
-  await page.getByRole("heading", { name: "Kenanganmu siap" }).waitFor({ timeout: 30000 });
+  await langkah(page, "sambut-gaya-tema", async () => {
+    await page.getByRole("button", { name: "Sentuh untuk mulai" }).click({ timeout: 10000 });
+    const lanjut = page.getByRole("button", { name: "Lanjut" });
+    assert.equal(await lanjut.isDisabled(), true); // persetujuan wajib
+    await page.locator("#ok").check();
+    await lanjut.click();
+    await page.getByRole("button", { name: "Strip 2 Foto" }).click({ timeout: 10000 });
+    await page.getByRole("button", { name: "Koi Klasik" }).click({ timeout: 10000 });
+  });
+  await langkah(page, "kamera", async () => {
+    await page.getByRole("button", { name: "Ambil foto" }).click({ timeout: 15000 });
+    await page.getByRole("heading", { name: "Cek hasilnya" }).waitFor({ timeout: 30000 });
+  });
+  await langkah(page, "simpan", async () => {
+    await page.getByRole("button", { name: "Hangat" }).click();
+    await page.getByLabel("Tulisan (opsional)").fill("Uji Booth");
+    await page.getByRole("button", { name: "Jadikan kenangan" }).click();
+    await page.getByRole("heading", { name: "Kenanganmu siap" }).waitFor({ timeout: 30000 });
+  });
   assert.equal(await page.locator("#qr svg").count(), 1);
   const { token, motion } = await page.evaluate(() => ({ token: window.BoothApp.S.hasil.token, motion: !!window.BoothApp.S.motion }));
   assert.match(token, /^[0-9a-f]{32}$/);
@@ -76,8 +93,10 @@ test("kiosk: kru masuk, iPad disetujui, pelanggan foto strip 2, QR membuka kenan
     body: `window.BOOTH_CONFIG=${JSON.stringify({ supabaseUrl: server.url, supabaseKey: "uji-anon" })};` }));
   const p2 = await hp.newPage();
   await p2.goto(server.url + "/booth/m/#" + token);
-  await p2.getByRole("link", { name: "Unduh foto" }).waitFor();
-  await p2.waitForFunction(() => document.getElementById("img").naturalWidth > 0);
+  await langkah(p2, "halaman-qr", async () => {
+    await p2.getByRole("link", { name: "Unduh foto" }).waitFor({ timeout: 15000 });
+    await p2.waitForFunction(() => document.getElementById("img").naturalWidth > 0, null, { timeout: 15000 });
+  });
   assert.deepEqual(await p2.evaluate(() => [document.getElementById("img").naturalWidth, document.getElementById("img").naturalHeight]), [600, 1800]);
   if (motion) await p2.locator("video").waitFor();
 
