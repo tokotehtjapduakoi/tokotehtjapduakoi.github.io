@@ -120,6 +120,12 @@ async function auth(req, res, url) {
     const u = klaim.sub && (await ambilUser("id = $1", [klaim.sub]));
     return u ? kirim(res, 200, pengguna(u)) : kirim(res, 401, { message: "invalid JWT", code: 401 });
   }
+  if (rute === "/user" && req.method === "PUT") { // ganti sandi (PIN member)
+    const b = json(await bacaBody(req));
+    if (!klaim.sub) return kirim(res, 401, { message: "invalid JWT", code: 401 });
+    if (b.password) await pool.query("update auth.users set encrypted_password = extensions.crypt($2, extensions.gen_salt('bf')) where id = $1", [klaim.sub, String(b.password)]);
+    return kirim(res, 200, pengguna(await ambilUser("id = $1", [klaim.sub])));
+  }
   if (rute === "/logout" && req.method === "POST") {
     for (const [t, id] of refreshTokens) if (id === klaim.sub) refreshTokens.delete(t);
     return kirim(res, 204);

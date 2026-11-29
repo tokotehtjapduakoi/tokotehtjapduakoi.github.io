@@ -234,7 +234,16 @@ function vKolam(){const all=[...CARDS,...(S.ever.includes("tjap")?[SECRET]:[])];
   <p class="small muted">${(()=>{const nx=SKINS.find(k=>!unlocked(k)&&!k.cost&&!k.photo);return nx?`Berikutnya: ${nx.nm} · ${nx.prog()}`:"Semua skin dari transaksi sudah terbuka."})()} Foto kolam & ikon hanya tersimpan di HP ini.</p></section>
   <section class="card"><h2>Koleksiku</h2><p class="small muted">Kartu abu-abu gelap belum pernah didapat. Kartu pudar sudah pernah dimiliki lalu ditukar, jadi tetap tercatat di koleksi.</p>
   ${sec("R")}${sec("SR")}${sec("UR")}
-  ${S.ever.includes("tjap")?"":`<p class="small" style="color:var(--marun)">Lengkapi ke-12 koi untuk membuka kartu rahasia ke-13.</p>`}</section>`}
+  ${S.ever.includes("tjap")?"":`<p class="small" style="color:var(--marun)">Lengkapi ke-12 koi untuk membuka kartu rahasia ke-13.</p>`}</section>
+  <section class="card"><h2>Riwayat tarikan</h2><div id="hist"><button type="button" class="btn sm ghost" id="hb">Lihat 50 tarikan terakhir</button></div></section>`}
+/* kk_pulls boleh dibaca pemilik barisnya (policy baca di setup.sql) */
+async function loadHist(){const box=$("hist");if(!box)return;box.innerHTML=`<p class="small muted">Memuat...</p>`;
+  const {data,error}=await sb.from("kk_pulls").select("nota,card_id,tier,created_at").order("created_at",{ascending:false}).limit(50);
+  if(!box.isConnected)return;if(error){box.innerHTML=`<p class="small muted">${esc(errMsg(error))}</p>`;return}
+  if(!data.length){box.innerHTML=`<p class="small muted">Belum ada tarikan. Belanja minimal ${rp(RULE.pulls[RULE.pulls.length-1][0])} untuk 1 tarikan.</p>`;return}
+  const groups=[];data.forEach(p=>{const g=groups[groups.length-1];if(g&&g.nota===p.nota&&Math.abs(new Date(g.at)-new Date(p.created_at))<6e4)g.c.push(p);else groups.push({nota:p.nota,at:p.created_at,c:[p]})});
+  box.innerHTML=groups.map(g=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row"><b class="small" style="font-family:var(--f-mono)">${g.nota==="BONUS-POSTING"?"Bonus posting":esc(g.nota)}</b><span class="small muted">${new Date(g.at).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span></div>
+   <div class="small">${g.c.map(p=>`<span style="white-space:nowrap">${esc((byId[p.card_id]||{nm:p.card_id}).nm)} <b>${esc(p.tier)}</b></span>`).join(" · ")}</div></div>`).join("")}
 
 const selPts=()=>(S.bank||0)+Object.entries(sel).reduce((s,[id,n])=>s+RULE.pts[byId[id].t]*n,0);
 function vTukar(){const list=owned().sort((a,b)=>RULE.pts[byId[b[0]].t]-RULE.pts[byId[a[0]].t]);
@@ -291,6 +300,11 @@ function vAkun(){return header()+`<section class="card"><h2>Akunku</h2>
   <label for="nn">Nama panggilan (tampil di peringkat)<input id="nn" class="txt" style="text-transform:none" maxlength="24" value="${esc(S.name)}"></label>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="show" style="width:22px;height:22px" ${S.show?"checked":""}> Tampilkan namaku di Kolam Kehormatan</label>
   <button type="button" class="btn" id="sv">Simpan</button></section>
+  <section class="card"><h2>Ganti PIN</h2>
+  <label for="op">PIN lama<input id="op" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••••"></label>
+  <label for="np">PIN baru (6 angka)<input id="np" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
+  <label for="np2">Ulangi PIN baru<input id="np2" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
+  <button type="button" class="btn" id="cp">Ganti PIN</button></section>
   <section class="card"><h2>Lupa PIN?</h2><p class="small muted">PIN bisa direset oleh pemilik toko. Hubungi kami lewat WhatsApp dari nomor HP yang terdaftar.</p>
   <a class="btn ghost" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink("Halo Toko Teh Tjap Dua Koi! Aku mau reset PIN Kolam Koi untuk nomor 0"+S._phone.slice(2))}">Chat WhatsApp toko</a></section>
   <section class="card"><h2>Aturan singkat</h2><ul class="small" style="margin:0;padding-left:18px;display:grid;gap:4px">
@@ -298,6 +312,15 @@ function vAkun(){return header()+`<section class="card"><h2>Akunku</h2>
   <button type="button" class="btn ghost" id="out">Keluar</button>`}
 function bindAkun(){$("sv").onclick=async()=>{const n=$("nn").value.trim();if(!n)return toast("Nama panggilan tidak boleh kosong.");
     try{await rpc("kk_update_profile",{p_nickname:n,p_show:$("show").checked});await loadMe();board=null;toast("Tersimpan.");render()}catch(e){toast(errMsg(e))}};
+  $("cp").onclick=async()=>{const op=$("op").value.trim(),np=$("np").value.trim();
+    if(!/^\d{6}$/.test(op))return toast("Isi PIN lama (6 angka).");if(!/^\d{6}$/.test(np))return toast("PIN baru harus 6 angka.");
+    if($("np2").value.trim()!==np)return toast("PIN baru tidak sama. Ulangi.");if(np===op)return toast("PIN baru sama dengan PIN lama.");
+    if(weakPin(np))return toast("PIN terlalu mudah ditebak. Pilih yang lain.");if(busy)return;busy=true;const b=$("cp");b.disabled=true;b.textContent="Mengganti...";
+    try{// cek PIN lama dulu: updateUser sendiri tidak memeriksanya
+      const v=await sb.auth.signInWithPassword({email:mail(S._phone),password:op});if(v.error)throw new Error(/invalid login|credentials/i.test(v.error.message)?"PIN lama salah.":v.error.message);
+      const {error}=await sb.auth.updateUser({password:np});if(error)throw error;
+      ["op","np","np2"].forEach(i=>$(i).value="");toast("PIN berhasil diganti. Pakai PIN baru saat masuk berikutnya.")}
+    catch(e){toast(errMsg(e))}finally{busy=false;if(b.isConnected){b.disabled=false;b.textContent="Ganti PIN"}}};
   $("out").onclick=async()=>{await sb.auth.signOut().catch(()=>{});S=null;board=null;tab="tarik";authMode="masuk";render()}}
 
 /* ===== masuk / daftar ===== */
@@ -305,6 +328,7 @@ const URL_REF=(()=>{try{return (new URLSearchParams(location.search).get("ref")|
 let authMode=URL_REF?"daftar":"masuk";
 function normPhone(v){let d=String(v||"").replace(/\D/g,"");if(d.startsWith("0"))d="62"+d.slice(1);else if(d.startsWith("8"))d="62"+d;return /^62\d{8,13}$/.test(d)?d:null}
 const mail=p=>p+"@member.tjapduakoi.id";
+const weakPin=p=>/^(\d)\1{5}$|^123456$|^654321$/.test(p);
 function vAuth(){const d=authMode==="daftar";
   return `<section class="card hero"><span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1><svg viewBox="0 0 300 200" width="220" aria-hidden="true"><circle cx="150" cy="100" r="90" fill="none" stroke="var(--gold)" stroke-width="5"/>${koi(150,78,120,0,{b:"#e9e1cc",s:[["#d3352c",.1,-.05,.28]]},"h1")}${koi(150,128,120,180,{b:"#d9602a",s:[]},"h2")}</svg>
   <ol class="steps"><li>Belanja di Toko Teh Tjap Dua Koi</li><li>Tarik kartu koi dari notamu</li><li>Kumpulkan poin, tukar minuman gratis</li></ol>
@@ -324,7 +348,7 @@ function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=(
   $("af").onsubmit=async e=>{e.preventDefault();if(busy)return;const p=normPhone($("hp").value),pin=$("pin").value.trim();
     if(!p)return toast("Nomor HP belum benar. Contoh: 0812 3456 7890");if(!/^\d{6}$/.test(pin))return toast("PIN harus 6 angka.");
     const d=authMode==="daftar";let nk="";
-    let rf="";if(d){rf=$("rf").value.trim().toUpperCase();nk=$("nk").value.trim();if(!nk)return toast("Isi nama panggilan.");if($("pin2").value.trim()!==pin)return toast("PIN tidak sama. Ulangi.");if(/^(\d)\1{5}$|^123456$|^654321$/.test(pin))return toast("PIN terlalu mudah ditebak. Pilih yang lain.")}
+    let rf="";if(d){rf=$("rf").value.trim().toUpperCase();nk=$("nk").value.trim();if(!nk)return toast("Isi nama panggilan.");if($("pin2").value.trim()!==pin)return toast("PIN tidak sama. Ulangi.");if(weakPin(pin))return toast("PIN terlalu mudah ditebak. Pilih yang lain.")}
     busy=true;const ab=$("ab");ab.disabled=true;ab.textContent=d?"Mendaftar...":"Masuk...";
     try{let res;
       if(d&&rf){const who=await rpc("kk_ref_check",{p_code:rf}).catch(e=>/function|schema cache/i.test(e.message||"")?"?":Promise.reject(e));if(!who)throw new Error("Kode teman "+rf+" tidak ditemukan. Periksa lagi, atau kosongkan.")}
@@ -399,6 +423,7 @@ function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)r
     if(tab==="kolam"&&document.getElementById("pond"))pondRAF=requestAnimationFrame(step)};step();
   const setBg=()=>pickImage(900,d=>{S.customBg=d;S.skin="foto";try{save();render()}catch(e){toast("Foto terlalu besar untuk disimpan.")}});
   const setAv=()=>pickImage(200,d=>{S.avatar=d;save();render();toast("Ikonmu sekarang mengapung di kolam. Geser untuk memindahkan.")});
+  $("hb")&&($("hb").onclick=loadHist);
   $("pbg")&&($("pbg").onclick=setBg);$("pav")&&($("pav").onclick=setAv);
   $("pdel")&&($("pdel").onclick=()=>{delete S.avatar;delete S.avatarPos;save();render()});
   document.querySelectorAll("[data-skin]").forEach(b=>b.onclick=()=>{const k=SKINS.find(x=>x.id===b.dataset.skin);if(k.photo&&!S.customBg)return setBg();if(!unlocked(k))return toast(k.cost?`Tukar di tab Tukar (${k.cost} poin).`:k.how+" · "+k.prog());S.skin=k.id;save();render()})}
