@@ -33,17 +33,29 @@ const CARDS=[
 const SECRET={id:"tjap",t:"UR",nm:"Koi Tjap (rahasia)",scene:"tjap",bg:"#7a1f2b",p:{b:"#f6efdf",s:[["#7a1f2b",.0,-.04,.22]]}};
 const byId=Object.fromEntries([...CARDS,SECRET].map(c=>[c.id,c]));
 
-/* ilustrasi koi: badan, ekor, sirip, motif */
-function koi(cx,cy,len,rot,p,id){const w=len*.34,clip="k"+id+Math.round(cx)+Math.round(cy);
-  const spots=p.s.map(([c,dx,dy,r])=>`<ellipse cx="${dx*len}" cy="${dy*len}" rx="${r*len}" ry="${r*len*.62}" fill="${c}"/>`).join("");
-  return `<g transform="translate(${cx} ${cy}) rotate(${rot})"><g class="kb">
-   <g class="tail"><path d="M${-len*.42} 0 C ${-len*.62} ${-w*.9}, ${-len*.72} ${-w*.9}, ${-len*.76} ${-w*.75} L ${-len*.6} 0 L ${-len*.76} ${w*.75} C ${-len*.72} ${w*.9}, ${-len*.62} ${w*.9}, ${-len*.42} 0Z" fill="${p.b}" opacity=".92"/></g>
-   <g class="fin"><path d="M${len*.05} ${-w*.42} q ${-len*.1} ${-w*.75} ${-len*.25} ${-w*.62} q ${len*.05} ${w*.35} ${len*.12} ${w*.5}Z M${len*.05} ${w*.42} q ${-len*.1} ${w*.75} ${-len*.25} ${w*.62} q ${len*.05} ${-w*.35} ${len*.12} ${-w*.5}Z" fill="${p.b}" opacity=".85"/></g>
-   <clipPath id="${clip}"><ellipse cx="0" cy="0" rx="${len*.5}" ry="${w/2}"/></clipPath>
-   <ellipse cx="0" cy="0" rx="${len*.5}" ry="${w/2}" fill="${p.b}"/>
-   <g clip-path="url(#${clip})">${spots}<ellipse cx="0" cy="${-w*.12}" rx="${len*.45}" ry="${w*.12}" fill="#fff" opacity=".18"/></g>
-   <circle cx="${len*.36}" cy="${-w*.18}" r="${len*.025}" fill="#111"/>
-   <path d="M${len*.48} ${w*.06} q ${len*.06} ${w*.2} ${len*.02} ${w*.35}" stroke="${p.b}" stroke-width="${len*.012}" fill="none"/>
+/* ilustrasi koi (tampak atas): badan meruncing bergradasi, sisik, sirip & ekor panjang bergaris, garis tinta, dua mata */
+function koi(cx,cy,L,rot,p,id){const u=n=>+(n*L).toFixed(1),k="k"+id+Math.round(cx)+Math.round(cy),ink="#1F2A25",sw=Math.max(.8,L*.011);
+  const body=`M${u(.5)} 0 C${u(.49)} ${u(-.11)} ${u(.31)} ${u(-.2)} ${u(.08)} ${u(-.19)} C${u(-.15)} ${u(-.18)} ${u(-.32)} ${u(-.09)} ${u(-.44)} ${u(-.035)} L${u(-.44)} ${u(.035)} C${u(-.32)} ${u(.09)} ${u(-.15)} ${u(.18)} ${u(.08)} ${u(.19)} C${u(.31)} ${u(.2)} ${u(.49)} ${u(.11)} ${u(.5)} 0Z`;
+  const tail=`M${u(-.42)} ${u(-.03)} C${u(-.55)} ${u(-.1)} ${u(-.7)} ${u(-.3)} ${u(-.88)} ${u(-.27)} C${u(-.79)} ${u(-.15)} ${u(-.75)} ${u(-.06)} ${u(-.67)} 0 C${u(-.75)} ${u(.06)} ${u(-.79)} ${u(.15)} ${u(-.88)} ${u(.27)} C${u(-.7)} ${u(.3)} ${u(-.55)} ${u(.1)} ${u(-.42)} ${u(.03)}Z`;
+  const rays=[-.24,-.15,-.07,.07,.15,.24].map(y=>`M${u(-.45)} ${u(y*.12)} Q${u(-.62)} ${u(y*.6)} ${u(-.84)} ${u(y)}`).join(" ");
+  const fin=s=>`M${u(.22)} ${u(.15*s)} C${u(.14)} ${u(.4*s)} ${u(-.04)} ${u(.46*s)} ${u(-.14)} ${u(.38*s)} C${u(-.03)} ${u(.31*s)} ${u(.08)} ${u(.22*s)} ${u(.12)} ${u(.17*s)}Z`;
+  const finRays=s=>[.2,.27,.33].map(y=>`M${u(.17)} ${u(.17*s)} Q${u(.06)} ${u((y+.03)*s)} ${u(-.1)} ${u((y+.07)*s)}`).join(" ");
+  const back=`M${u(-.3)} ${u(-.06)} C${u(-.42)} ${u(-.14)} ${u(-.5)} ${u(-.12)} ${u(-.54)} ${u(-.09)} C${u(-.46)} ${u(-.07)} ${u(-.4)} ${u(-.03)} ${u(-.36)} 0 C${u(-.4)} ${u(.03)} ${u(-.46)} ${u(.07)} ${u(-.54)} ${u(.09)} C${u(-.5)} ${u(.12)} ${u(-.42)} ${u(.14)} ${u(-.3)} ${u(.06)}Z`;
+  const spots=p.s.map(([c,dx,dy,r])=>`<ellipse cx="${u(dx)}" cy="${u(dy)}" rx="${u(r)}" ry="${u(r*.62)}" fill="${c}"/>`).join("");
+  const sc=u(.045);
+  return `<g transform="translate(${cx} ${cy}) rotate(${rot})"><defs>
+   <clipPath id="${k}"><path d="${body}"/></clipPath>
+   <linearGradient id="${k}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".35" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>
+   <linearGradient id="${k}t" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="${p.b}" stop-opacity=".95"/><stop offset="1" stop-color="${p.b}" stop-opacity=".45"/></linearGradient>
+   <pattern id="${k}p" width="${sc}" height="${sc*.8}" patternUnits="userSpaceOnUse"><path d="M0 ${sc*.8} Q${sc/2} ${-sc*.1} ${sc} ${sc*.8}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="${Math.max(.4,sc*.08)}"/></pattern></defs>
+   <g class="kb">
+   <g class="tail"><path d="${tail}" fill="url(#${k}t)" stroke="${ink}" stroke-width="${sw}" stroke-linejoin="round"/><path d="${rays}" fill="none" stroke="${ink}" stroke-opacity=".28" stroke-width="${sw*.6}"/></g>
+   <g class="fin"><path d="${fin(-1)} ${fin(1)}" fill="${p.b}" fill-opacity=".72" stroke="${ink}" stroke-width="${sw}" stroke-linejoin="round"/><path d="${finRays(-1)} ${finRays(1)}" fill="none" stroke="${ink}" stroke-opacity=".3" stroke-width="${sw*.6}"/></g>
+   <path d="${back}" fill="${p.b}" fill-opacity=".7" stroke="${ink}" stroke-width="${sw*.8}"/>
+   <path d="${body}" fill="${p.b}"/>
+   <g clip-path="url(#${k})">${spots}<rect x="${u(-.5)}" y="${u(-.22)}" width="${u(1)}" height="${u(.44)}" fill="url(#${k}p)"/><rect x="${u(-.5)}" y="${u(-.2)}" width="${u(1)}" height="${u(.4)}" fill="url(#${k}s)"/><path d="M${u(.3)} ${u(-.02)} Q${u(-.05)} ${u(-.045)} ${u(-.36)} 0" stroke="#fff" stroke-opacity=".45" stroke-width="${u(.025)}" fill="none" stroke-linecap="round"/></g>
+   <path d="${body}" fill="none" stroke="${ink}" stroke-width="${sw}" stroke-linejoin="round"/>
+   ${[-1,1].map(s=>`<circle cx="${u(.39)}" cy="${u(.085*s)}" r="${u(.028)}" fill="${ink}"/><circle cx="${u(.398)}" cy="${u(.085*s-.008)}" r="${u(.009)}" fill="#fff"/><path d="M${u(.48)} ${u(.05*s)} q${u(.06)} ${u(.04*s)} ${u(.04)} ${u(.11*s)}" stroke="${ink}" stroke-width="${sw*.7}" fill="none" stroke-linecap="round"/>`).join("")}
   </g></g>`}
 function scene(c){const W=300,H=400;let bg=`<rect width="${W}" height="${H}" fill="${c.bg}"/>`,extra="",body="";
   const ripple=(n,col)=>Array.from({length:n},(_,i)=>`<ellipse cx="${150+Math.sin(i*2.1)*90}" cy="${70+i*60}" rx="${40+i*6}" ry="${8+i}" fill="none" stroke="${col}" stroke-width="2" opacity=".35"/>`).join("");
