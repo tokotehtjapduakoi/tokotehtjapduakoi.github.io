@@ -69,6 +69,9 @@ async function bukaPoin(){if(busy)return;busy=true;bukaId=bukaId||newId();render
 const pilihFoto=()=>new Promise((ok,gagal)=>{const i=document.createElement("input");i.type="file";i.accept="image/*";i.style.display="none";
   document.body.appendChild(i);i.addEventListener("change",()=>{const f=i.files&&i.files[0];i.remove();f?ok(f):gagal(new Error("Tidak ada foto"))});
   i.addEventListener("cancel",()=>{i.remove();gagal(new Error("batal"))});i.click()});
+async function pakaiKode(){if(busy)return;const v=($("kode").value||"").trim();if(v.length<4)return toast("Ketik kode dari toko.");
+  busy=true;render();try{await rpc("mj_code_use",{p_code:v});toast("Kode diterima. Mahjong Koi terbuka!");await muat()}
+  catch(e){toast(errMsg(e))}finally{busy=false;render()}}
 async function kirimBukti(){if(busy)return;let file;try{file=await pilihFoto()}catch(e){return}
   busy=true;render();toast("Mengirim bukti...");
   try{const foto=await window.KasirFoto.kecilkan(file),path=`${uid}/${newId()}.jpg`;
@@ -104,7 +107,7 @@ function vKunci(){const g=me.gate,lama=g.days?`selama ${g.days} hari`:"selamanya
   if(g.price_rp)h+=`<section class="card"><h2>Bayar QRIS ${rupiah(g.price_rp)}</h2><ol class="steps"><li>Simpan gambar QRIS di bawah, lalu buka dari galeri di aplikasi bank atau e-wallet. Bisa juga scan dari HP lain.</li><li>Bayar tepat <b>${rupiah(g.price_rp)}</b>.</li><li>Screenshot layar "pembayaran berhasil", lalu kirim di sini.</li><li>Kasir mengecek uang masuk, lalu game terbuka.</li></ol>
    <div id="qris-box"><img class="qris" id="qris" src="qris.png?v=1" alt="QRIS Toko Teh Tjap Dua Koi"><a class="btn ghost sm" href="qris.png?v=1" download="QRIS-Tjap-Dua-Koi.png" style="display:grid;place-items:center;text-decoration:none">Simpan gambar QRIS</a></div>
    <button type="button" class="btn gold" id="bukti"${busy?" disabled":""}>Kirim screenshot bukti bayar</button></section>`;
-  if(!g.price_points&&!g.price_rp)h+=`<section class="card"><p class="small muted">Cara membuka belum diatur toko. Coba lagi nanti.</p></section>`;
+  h+=`<section class="card"><h2>Punya kode dari toko?</h2><label for="kode">Kode akses<input id="kode" class="txt" autocomplete="off" autocapitalize="characters" maxlength="20" placeholder="MJ-XXXXXXXX"></label><button type="button" class="btn ghost" id="pakai-kode"${busy?" disabled":""}>Pakai kode</button></section>`;
   return h}
 
 function vMain(){const total=G.board.length/2;
@@ -147,7 +150,7 @@ function render(){const app=$("app");clearInterval(timer);
   const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
   on("lanjut",()=>pasang(me.open));on("harian",()=>{tanya="harian";render()});on("batal",()=>{tanya=null;render()});
   on("ya",()=>mulai("harian"));on("latihan",()=>mulai("latihan"));
-  on("poin",()=>{tanya="poin";render()});on("ya-poin",bukaPoin);on("bukti",kirimBukti);
+  on("poin",()=>{tanya="poin";render()});on("ya-poin",bukaPoin);on("bukti",kirimBukti);on("pakai-kode",pakaiKode);
   on("cek",async()=>{busy=true;render();try{await muat()}catch(e){toast(errMsg(e))}finally{busy=false;render()}});
   const q=$("qris");if(q)q.onerror=()=>{$("qris-box").innerHTML=`<p class="small bad">Gambar QRIS toko belum dipasang. Bayar langsung di kasir, lalu kirim screenshot buktinya di sini.</p>`}}
 function ubahUkuran(){const el=$("papan");if(el){el.innerHTML="";gambarPapan()}}

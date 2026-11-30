@@ -8,7 +8,8 @@ import pytest
 from db import AKAR, SqlError, aal2
 
 FUNGSI_KLIEN = {"mj_me", "mj_start", "mj_finish", "mj_board", "mj_admin", "mj_admin_set", "mj_block",
-                "mj_unlock_points", "mj_unlock_qris", "mj_pass_list", "mj_pass_decide", "mj_gate_set"}
+                "mj_unlock_points", "mj_unlock_qris", "mj_pass_list", "mj_pass_decide", "mj_gate_set",
+                "mj_code_use", "mj_code_make", "mj_code_off"}
 
 
 def j(db, q, siapa):
@@ -262,7 +263,7 @@ def test_hak_fungsi_dan_tabel(db):
     assert all(anon == "f" for _, anon, _a in rows), rows
     assert {n for n, _, a in rows if a == "t"} == FUNGSI_KLIEN
     m = db.member("6281200000001")
-    for t in ("mj_games", "mj_settings", "mj_blocks", "mj_audit", "mj_gates", "mj_passes"):
+    for t in ("mj_games", "mj_settings", "mj_blocks", "mj_audit", "mj_gates", "mj_passes", "mj_codes"):
         with pytest.raises(SqlError, match="permission denied"):
             db.sql(f"select count(*) from {t}", sebagai=m)
         with pytest.raises(SqlError, match="permission denied"):
@@ -411,3 +412,29 @@ def test_buka_kunci_lagi_semua_bisa_main(db):
     mulai(db, m, "latihan")
     a = j(db, "select mj_admin()", p)
     assert a["gates"][0]["locked"] is False and a["passes"]["pending"] == 0
+
+
+def test_kode_akses_pemilik(db):
+    p = aal2(db.user("pemilik@x.id", peran="pemilik"))
+    a, b, c = (db.member(f"628120000000{i}") for i in (1, 2, 3))
+    kunci(db, price_rp=5000)
+    with pytest.raises(SqlError, match="Khusus pemilik"):
+        db.sql("select mj_code_make('mahjong', '{}'::jsonb)", sebagai=db.user("kasir@x.id", peran="kasir"))
+    k = j(db, "select mj_code_make('mahjong', '{\"max_uses\": 2, \"days\": 7, \"note\": \"tes\"}'::jsonb)", p)
+    assert k["code"].startswith("MJ-") and len(k["code"]) == 11
+    with pytest.raises(SqlError, match="tidak berlaku"):
+        db.sql("select mj_code_use('MJ-SALAH123')", sebagai=a)
+    g = j(db, f"select mj_code_use(' {k['code'][3:].lower()} ')", a)      # tanpa MJ-, huruf kecil, spasi: tetap bisa
+    assert g["open"] is True and g["until"]
+    mulai(db, a, "latihan")
+    with pytest.raises(SqlError, match="sudah kamu pakai"):
+        db.sql(f"select mj_code_use('{k['code']}')", sebagai=a)
+    j(db, f"select mj_code_use('{k['code']}')", b)
+    with pytest.raises(SqlError, match="habis"):
+        db.sql(f"select mj_code_use('{k['code']}')", sebagai=c)
+    k2 = j(db, "select mj_code_make('mahjong', '{}'::jsonb)", p)
+    db.sql(f"select mj_code_off('{k2['code']}')", sebagai=p)
+    with pytest.raises(SqlError, match="tidak berlaku"):
+        db.sql(f"select mj_code_use('{k2['code']}')", sebagai=c)
+    codes = j(db, "select mj_admin()", p)["codes"]
+    assert {(x["code"], x["used"], x["active"]) for x in codes} == {(k["code"], 2, True), (k2["code"], 0, False)}

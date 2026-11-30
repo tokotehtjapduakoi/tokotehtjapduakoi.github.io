@@ -255,8 +255,20 @@ function vKunciAdmin(){const g=(mj.gates||[]).find(x=>x.game==="mahjong");if(!g)
    <label for="gk-rp">Harga QRIS dalam rupiah (kosongkan = tidak bisa pakai QRIS)<input id="gk-rp" inputmode="numeric" value="${g.price_rp??""}"></label>
    <label for="gk-hari">Terbuka berapa hari (kosongkan = selamanya)<input id="gk-hari" inputmode="numeric" value="${g.days??""}"></label>
    <p class="small muted">Bulan ini: ${ps.poin_month||0} dibuka dengan poin (${ps.points_month||0} poin), ${ps.qris_month||0} dengan QRIS (${rp(ps.rp_month||0)}). Menunggu dicek: ${ps.pending||0}.</p>
-   <button type="button" class="btn" id="gk-simpan">Simpan kunci</button></section>`}
+   <button type="button" class="btn" id="gk-simpan">Simpan kunci</button></section>
+  <section class="card"><h2>Kode akses</h2>
+   <p class="small muted">Kode membuka game tanpa poin dan tanpa QRIS. Untuk tes pemilik (masuk Kolam Koi dengan nomor HP-mu sendiri, lalu pakai kode di layar kunci), hadiah, atau tamu.</p>
+   <label for="kd-hari">Terbuka berapa hari setelah dipakai (kosongkan = selamanya)<input id="kd-hari" inputmode="numeric" value="7"></label>
+   <label for="kd-max">Bisa dipakai berapa orang<input id="kd-max" inputmode="numeric" value="1"></label>
+   <label for="kd-cat">Catatan (untuk siapa)<input id="kd-cat" style="font-size:16px" maxlength="80" placeholder="tes pemilik"></label>
+   <button type="button" class="btn gold" id="kd-buat">Buat kode</button>
+   ${(mj.codes||[]).length?`<div class="list">${mj.codes.map(c=>`<div class="row"><span><b class="mono">${esc(c.code)}</b> <span class="small muted">${esc(c.note||"")} · ${c.days?c.days+" hari":"selamanya"} · dipakai ${c.used}/${c.max_uses}</span></span>${c.active?`<button type="button" class="btn sm ghost" data-kdoff="${esc(c.code)}">Matikan</button>`:`<span class="pill bad">mati</span>`}</div>`).join("")}</div>`:`<p class="small muted">Belum ada kode.</p>`}</section>`}
 function bindMj(){if(!mj||!$("mj-simpan"))return;
+  const kb=$("kd-buat");if(kb)kb.onclick=async()=>{if(busy)return;const n=id=>{const v=$(id).value.replace(/\D/g,"");return v?+v:null};
+    busy=true;try{const c=await rpc("mj_code_make",{p_game:"mahjong",p:{days:n("kd-hari"),max_uses:n("kd-max")||1,note:$("kd-cat").value.trim()}});
+      try{await navigator.clipboard.writeText(c.code)}catch(e){}toast(`Kode ${c.code} dibuat dan disalin.`);await render()}catch(e){toast(errMsg(e))}finally{busy=false}};
+  document.querySelectorAll("[data-kdoff]").forEach(b=>b.onclick=async()=>{if(busy||!confirm(`Matikan kode ${b.dataset.kdoff}? Yang sudah terbuka tetap terbuka.`))return;
+    busy=true;try{await rpc("mj_code_off",{p_code:b.dataset.kdoff});toast("Kode dimatikan.");await render()}catch(e){toast(errMsg(e))}finally{busy=false}});
   const gk=$("gk-simpan");if(gk)gk.onclick=async()=>{if(busy)return;const p={locked:$("gk-on").checked};
     for(const [k,id] of [["price_points","gk-poin"],["price_rp","gk-rp"],["days","gk-hari"]]){const v=$(id).value.replace(/\D/g,"");p[k]=v?+v:null}
     busy=true;try{await rpc("mj_gate_set",{p_game:"mahjong",p});toast(p.locked?"Mahjong Koi dikunci.":"Kunci Mahjong Koi dibuka.");await render()}catch(e){toast(errMsg(e))}finally{busy=false}};

@@ -89,7 +89,8 @@ create table if not exists public.mj_passes(
   id uuid primary key,
   member_id uuid not null references public.kk_members(user_id) on delete cascade,
   game text not null references public.mj_gates(game) on delete cascade,
-  via text not null check (via in ('poin','qris')),
+  via text not null check (via in ('poin','qris','kode')),
+  code text,                     -- kode akses yang dipakai (via = 'kode')
   points integer,
   amount_rp integer,
   proof text unique,             -- path foto bukti QRIS di bucket 'bukti-game'
@@ -101,6 +102,21 @@ create table if not exists public.mj_passes(
   valid_until timestamptz        -- kosong = selamanya
 );
 create index if not exists mj_passes_member on public.mj_passes(member_id, game, status);
+
+-- Kode akses dari pemilik: untuk tes, hadiah, atau tamu. Membuka game tanpa poin/QRIS.
+create table if not exists public.mj_codes(
+  code text primary key,
+  game text not null references public.mj_gates(game) on delete cascade,
+  days integer check (days between 1 and 3650),            -- lama terbuka; kosong = selamanya
+  max_uses integer not null default 1 check (max_uses between 1 and 10000),
+  used integer not null default 0,
+  note text not null default '',
+  active boolean not null default true,
+  expires_at timestamptz,                                  -- kode tidak bisa dipakai setelah ini; kosong = tidak ada batas
+  created_at timestamptz not null default now(),
+  created_by uuid references auth.users(id) on delete set null
+);
+alter table public.mj_codes enable row level security;
 create index if not exists mj_passes_status on public.mj_passes(status, created_at);
 
 alter table public.mj_gates enable row level security;
@@ -449,6 +465,32 @@ begin
   return mj__gate(me, g.game);
 end $$;
 
+-- Pakai kode akses. Tidak memakai kode kalau game sudah terbuka untuk member ini.
+create or replace function public.mj_code_use(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); m kk_members; c mj_codes; v text := upper(regexp_replace(coalesce(p_code, ''), '\s', '', 'g'));
+begin
+  select * into m from kk_members where user_id = me for update;
+  if not found then raise exception 'Masuk sebagai member dulu'; end if;
+  if v !~ '^MJ-' then v := 'MJ-' || v; end if;
+  select * into c from mj_codes where code = v for update;
+  if not found or not c.active or (c.expires_at is not null and c.expires_at < now()) then
+    raise exception 'Kode tidak berlaku. Periksa lagi hurufnya.';
+  end if;
+  if exists (select 1 from mj_blocks where member_id = me) then raise exception 'Akses game untuk akun ini dihentikan. Hubungi toko.'; end if;
+  if exists (select 1 from mj_passes where member_id = me and code = c.code) then raise exception 'Kode ini sudah kamu pakai'; end if;
+  if c.used >= c.max_uses then raise exception 'Kode ini sudah habis dipakai'; end if;
+  if exists (select 1 from mj_passes where member_id = me and game = c.game and status = 'aktif'
+               and (valid_until is null or valid_until > now())) then
+    raise exception 'Game ini sudah terbuka untukmu. Simpan kodenya untuk orang lain.';
+  end if;
+  update mj_codes set used = used + 1 where code = c.code;
+  insert into mj_passes(id, member_id, game, via, code, status, decided_at, valid_until)
+    values (gen_random_uuid(), me, c.game, 'kode', c.code, 'aktif', now(),
+            case when c.days is null then null else now() + make_interval(days => c.days) end);
+  return mj__gate(me, c.game);
+end $$;
+
 -- ---------- Cek bukti QRIS (semua staf: kasir & pemilik) ----------
 create or replace function public.mj_pass_list() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
@@ -527,12 +569,46 @@ begin
               'reason', k.reason, 'at', k.at) order by k.at desc)
          from mj_blocks k join kk_members m on m.user_id = k.member_id), '[]'::jsonb),
     'gates', coalesce((select jsonb_agg(to_jsonb(g) - 'updated_by' order by g.game) from mj_gates g), '[]'::jsonb),
+    'codes', coalesce((select jsonb_agg(x order by x->>'created_at' desc) from (
+       select to_jsonb(c) - 'created_by' x from mj_codes c order by c.created_at desc limit 30) k), '[]'::jsonb),
     'passes', jsonb_build_object(
       'pending', (select count(*) from mj_passes where status = 'menunggu'),
       'poin_month', (select count(*) from mj_passes where via = 'poin' and status = 'aktif' and created_at >= mon),
       'points_month', (select coalesce(sum(points), 0) from mj_passes where via = 'poin' and status = 'aktif' and created_at >= mon),
       'qris_month', (select count(*) from mj_passes where via = 'qris' and status = 'aktif' and decided_at >= mon),
       'rp_month', (select coalesce(sum(amount_rp), 0) from mj_passes where via = 'qris' and status = 'aktif' and decided_at >= mon)));
+end $$;
+
+-- Buat kode akses (pemilik). p: {"days":7,"max_uses":1,"note":"tes pemilik","expires_days":30}
+create or replace function public.mj_code_make(p_game text, p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare k text; c mj_codes; v_exp integer;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if jsonb_typeof(p) <> 'object' then raise exception 'Pengaturan tidak valid'; end if;
+  for k in select jsonb_object_keys(p) loop
+    if k not in ('days','max_uses','note','expires_days') then raise exception 'Pengaturan % tidak dikenal', k; end if;
+  end loop;
+  if not exists (select 1 from mj_gates where game = p_game) then raise exception 'Game tidak dikenal'; end if;
+  v_exp := nullif(p->>'expires_days', '')::integer;
+  if v_exp is not null and v_exp not between 1 and 3650 then raise exception 'Batas pakai kode 1-3650 hari'; end if;
+  insert into mj_codes(code, game, days, max_uses, note, expires_at, created_by)
+    values ('MJ-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8)), p_game,
+            nullif(p->>'days', '')::integer, coalesce(nullif(p->>'max_uses', '')::integer, 1),
+            left(trim(coalesce(p->>'note', '')), 80),
+            case when v_exp is null then null else now() + make_interval(days => v_exp) end, auth.uid())
+    returning * into c;
+  perform mj__audit('kode_buat', jsonb_build_object('code', c.code, 'max_uses', c.max_uses, 'days', c.days));
+  return to_jsonb(c) - 'created_by';
+end $$;
+
+create or replace function public.mj_code_off(p_code text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  update mj_codes set active = false where code = p_code;
+  if not found then raise exception 'Kode tidak ditemukan'; end if;
+  perform mj__audit('kode_matikan', jsonb_build_object('code', p_code));
 end $$;
 
 -- p: {"locked":true,"price_points":50,"price_rp":5000,"days":30}. null = kosongkan harga/lama.
@@ -621,7 +697,8 @@ end $$;
 grant execute on function public.mj_me(), public.mj_start(uuid, text), public.mj_finish(uuid, jsonb, boolean),
   public.mj_board(date), public.mj_admin(), public.mj_admin_set(jsonb), public.mj_block(text, boolean, text),
   public.mj_unlock_points(uuid, text), public.mj_unlock_qris(uuid, text, text), public.mj_pass_list(),
-  public.mj_pass_decide(uuid, boolean, text), public.mj_gate_set(text, jsonb)
+  public.mj_pass_decide(uuid, boolean, text), public.mj_gate_set(text, jsonb),
+  public.mj_code_use(text), public.mj_code_make(text, jsonb), public.mj_code_off(text)
   to authenticated;
 
 do $$ declare t record; begin
@@ -644,10 +721,11 @@ end $$;
 --     public.mj__free(integer[], boolean[], integer), public.mj__grid(), public.mj__today(),
 --     public.mj__month_start(), public.mj__audit(text, jsonb), public.mj__out(public.mj_games),
 --     public.mj__gate(uuid, text), public.mj_unlock_points(uuid, text), public.mj_unlock_qris(uuid, text, text),
---     public.mj_pass_list(), public.mj_pass_decide(uuid, boolean, text), public.mj_gate_set(text, jsonb);
+--     public.mj_pass_list(), public.mj_pass_decide(uuid, boolean, text), public.mj_gate_set(text, jsonb),
+--     public.mj_code_use(text), public.mj_code_make(text, jsonb), public.mj_code_off(text);
 --   drop policy if exists mj_bukti_unggah on storage.objects;
 --   drop policy if exists mj_bukti_baca on storage.objects;
---   drop table if exists public.mj_passes, public.mj_gates, public.mj_audit, public.mj_blocks, public.mj_games, public.mj_settings;
+--   drop table if exists public.mj_codes, public.mj_passes, public.mj_gates, public.mj_audit, public.mj_blocks, public.mj_games, public.mj_settings;
 --   (Foto bukti di bucket 'bukti-game' hapus lewat Supabase > Storage bila perlu.)
 --
 -- Cara menutup sementara tanpa menghapus: Admin Kolam Koi → Mahjong → matikan "Mahjong dibuka".
