@@ -127,6 +127,41 @@ alter table public.booth_settings add column if not exists card_rates jsonb not 
   '{"Common":40,"Uncommon":25,"Rare":15,"Super Rare":9,"Ultra Rare":5,"Epic":3,"Legendary":2,"Secret Rare":1}'::jsonb;
 create sequence if not exists public.booth_card_serial;
 
+-- ---------- Tahap 3: Bayar (tiket booth) ----------
+-- Pemilik menyalakan pay_enabled → kiosk meminta KODE TIKET sebelum foto. Tiket didapat member Kolam Koi di
+-- /booth/bayar/: tukar poin (langsung siap) atau QRIS + foto bukti (menunggu dicek kasir/admin di /booth/kasir/).
+-- Voucher = tiket gratis buatan pemilik. Kartu Koi dari booth = kenang-kenangan, tidak bernilai tukar.
+alter table public.booth_settings add column if not exists pay_enabled boolean not null default false;
+alter table public.booth_settings add column if not exists pay_points boolean not null default true;
+alter table public.booth_settings add column if not exists pay_qris boolean not null default true;
+alter table public.booth_settings add column if not exists price_points int not null default 30 check (price_points between 1 and 10000);
+alter table public.booth_settings add column if not exists price_rupiah int not null default 25000 check (price_rupiah between 1000 and 10000000);
+alter table public.booth_settings add column if not exists proof_days int not null default 30 check (proof_days between 1 and 365);
+
+create table if not exists public.booth_tickets(
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique check (code ~ '^[A-Z2-9]{6}$'),
+  method text not null check (method in ('poin', 'qris', 'voucher')),
+  status text not null default 'siap' check (status in ('menunggu', 'siap', 'ditolak', 'dipakai')),
+  member_id uuid references public.kk_members(user_id) on delete set null,
+  points int not null default 0,
+  cards jsonb not null default '{}'::jsonb,
+  amount int not null default 0,
+  proof_path text unique,
+  note text not null default '' check (length(note) <= 200),
+  created_by uuid,
+  created_at timestamptz not null default now(),
+  decided_by uuid,
+  decided_at timestamptz,
+  used_at timestamptz,
+  used_session uuid,
+  used_device text,
+  proof_purged_at timestamptz
+);
+create index if not exists booth_tickets_member on public.booth_tickets(member_id, created_at);
+create index if not exists booth_tickets_status on public.booth_tickets(status, created_at);
+alter table public.booth_sessions add column if not exists ticket_id uuid references public.booth_tickets(id) on delete set null;
+
 -- ---------- Kunci tabel: RLS aktif, tanpa policy, tanpa hak untuk klien ----------
 do $$ declare t record; begin
   for t in select c.oid::regclass as rel, c.relkind from pg_class c
@@ -189,6 +224,32 @@ create policy booth_aset_baca on storage.objects for select to authenticated
 drop policy if exists booth_aset_hapus on storage.objects;
 create policy booth_aset_hapus on storage.objects for delete to authenticated
   using (bucket_id = 'booth-aset' and public.kk_owner_mfa());
+
+-- 'booth-bukti' PRIVAT: foto bukti bayar QRIS dari member. Member hanya mengunggah ke foldernya sendiri
+-- (<uid>/<uuid>.jpg|png|webp) dan tidak bisa membaca; staf membaca lewat URL bertanda tangan; pemilik menghapus.
+insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
+values ('booth-bukti', 'booth-bukti', false, 5242880, '{image/jpeg,image/png,image/webp}')
+on conflict (id) do update set public = false, file_size_limit = 5242880,
+  allowed_mime_types = '{image/jpeg,image/png,image/webp}';
+create or replace function public.booth__bukti_ok(p_name text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(
+    (string_to_array(p_name, '/'))[1] = auth.uid()::text
+    and cardinality(string_to_array(p_name, '/')) = 2
+    and (string_to_array(p_name, '/'))[2] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$'
+    and exists (select 1 from kk_members m where m.user_id = auth.uid()), false)
+$$;
+revoke execute on function public.booth__bukti_ok(text) from public, anon, authenticated;
+grant execute on function public.booth__bukti_ok(text) to authenticated; -- dipanggil policy storage
+drop policy if exists booth_bukti_unggah on storage.objects;
+create policy booth_bukti_unggah on storage.objects for insert to authenticated
+  with check (bucket_id = 'booth-bukti' and public.booth__bukti_ok(name));
+drop policy if exists booth_bukti_baca on storage.objects;
+create policy booth_bukti_baca on storage.objects for select to authenticated
+  using (bucket_id = 'booth-bukti' and public.kk_is_staff());
+drop policy if exists booth_bukti_hapus on storage.objects;
+create policy booth_bukti_hapus on storage.objects for delete to authenticated
+  using (bucket_id = 'booth-bukti' and public.kk_owner_mfa());
 
 -- ---------- Internal ----------
 create or replace function public.booth__device_status(p_device text) returns text
@@ -270,7 +331,9 @@ create or replace function public.booth__settings_out() returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object('retention_days', s.retention_days, 'idle_seconds', s.idle_seconds,
     'motion_enabled', s.motion_enabled, 'mirror', s.mirror, 'maintenance', s.maintenance,
-    'maintenance_note', s.maintenance_note, 'max_sessions_10min', s.max_sessions_10min, 'card_rates', s.card_rates)
+    'maintenance_note', s.maintenance_note, 'max_sessions_10min', s.max_sessions_10min, 'card_rates', s.card_rates,
+    'pay_enabled', s.pay_enabled, 'pay_points', s.pay_points, 'pay_qris', s.pay_qris,
+    'price_points', s.price_points, 'price_rupiah', s.price_rupiah, 'proof_days', s.proof_days)
   from booth_settings s where s.id = 1
 $$;
 revoke execute on function public.booth__settings_out() from public, anon, authenticated;
@@ -316,9 +379,19 @@ begin
                           from booth_themes t where booth__theme_live(t)), '[]'::jsonb));
 end $$;
 
-create or replace function public.booth_session_start(p_device text, p_layout text, p_theme text, p_lang text)
+-- Tiket dari sesi yang ditinggal (tanpa hasil) dikembalikan supaya pelanggan bisa mencoba lagi.
+create or replace function public.booth__ticket_release(p_sessions uuid[]) returns void
+language sql security definer set search_path = public as $$
+  update booth_tickets set status = 'siap', used_at = null, used_session = null, used_device = null
+   where status = 'dipakai' and used_session = any(p_sessions)
+$$;
+revoke execute on function public.booth__ticket_release(uuid[]) from public, anon, authenticated;
+
+drop function if exists public.booth_session_start(text, text, text, text);
+create or replace function public.booth_session_start(p_device text, p_layout text, p_theme text, p_lang text,
+                                                      p_ticket text default null)
 returns uuid language plpgsql security definer set search_path = public as $$
-declare st booth_settings; v_id uuid; t booth_themes;
+declare st booth_settings; v_id uuid; t booth_themes; tk booth_tickets; v_lama uuid[];
 begin
   if not kk_is_staff() then raise exception 'Khusus staf'; end if;
   if booth__device_status(p_device) <> 'approved' then raise exception 'Perangkat belum disetujui pemilik'; end if;
@@ -330,15 +403,37 @@ begin
   if t.id is null or not booth__theme_live(t) then raise exception 'Tema tidak tersedia'; end if;
   -- satu kiosk diproses berurutan; sesi lama yang menggantung ditandai ditinggal
   perform pg_advisory_xact_lock(hashtextextended('booth:' || p_device, 0));
-  update booth_sessions set status = 'abandoned'
-   where device = p_device and status = 'open' and created_at < now() - interval '30 minutes';
+  with x as (update booth_sessions set status = 'abandoned'
+              where device = p_device and status = 'open' and created_at < now() - interval '30 minutes' returning id)
+  select array_agg(id) into v_lama from x;
+  if v_lama is not null then perform booth__ticket_release(v_lama); end if;
   if (select count(*) from booth_sessions where device = p_device and created_at > now() - interval '10 minutes')
      >= st.max_sessions_10min then
     raise exception 'Terlalu banyak sesi, tunggu sebentar';
   end if;
-  insert into booth_sessions(device, started_by, theme_id, layout, lang)
-  values (p_device, auth.uid(), p_theme, p_layout, p_lang) returning id into v_id;
+  if st.pay_enabled then
+    select * into tk from booth_tickets where code = upper(trim(coalesce(p_ticket, ''))) for update;
+    if tk.id is null or tk.status <> 'siap' then raise exception 'Kode tiket tidak berlaku'; end if;
+  end if;
+  insert into booth_sessions(device, started_by, theme_id, layout, lang, ticket_id)
+  values (p_device, auth.uid(), p_theme, p_layout, p_lang, tk.id) returning id into v_id;
+  if tk.id is not null then
+    update booth_tickets set status = 'dipakai', used_at = now(), used_session = v_id, used_device = p_device where id = tk.id;
+  end if;
   return v_id;
+end $$;
+
+-- Cek kode tiket di kiosk sebelum pelanggan memilih gaya (tidak memakai tiket).
+create or replace function public.booth_ticket_check(p_device text, p_code text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare tk booth_tickets;
+begin
+  if not kk_is_staff() then raise exception 'Khusus staf'; end if;
+  if booth__device_status(p_device) <> 'approved' then raise exception 'Perangkat belum disetujui pemilik'; end if;
+  select * into tk from booth_tickets where code = upper(trim(coalesce(p_code, '')));
+  if tk.id is null then return jsonb_build_object('ok', false, 'why', 'tidak_ada'); end if;
+  if tk.status <> 'siap' then return jsonb_build_object('ok', false, 'why', tk.status); end if;
+  return jsonb_build_object('ok', true, 'method', tk.method);
 end $$;
 
 -- Catat ulang-foto / gagal-kamera (analitik kegagalan capture).
@@ -359,6 +454,7 @@ begin
   if not kk_is_staff() then raise exception 'Khusus staf'; end if;
   update booth_sessions set status = 'abandoned', finished_at = now()
    where id = p_session and started_by = auth.uid() and status = 'open';
+  if found then perform booth__ticket_release(array[p_session]); end if;
 end $$;
 
 -- Kartu Koi: rarity diundi DI SERVER (bobot booth_settings.card_rates), serial berurutan per kartu
@@ -530,6 +626,12 @@ begin
     maintenance_note = coalesce(trim(p->>'maintenance_note'), maintenance_note),
     max_sessions_10min = coalesce((p->>'max_sessions_10min')::int, max_sessions_10min),
     card_rates = case when p ? 'card_rates' then booth__card_rates(p->'card_rates') else card_rates end,
+    pay_enabled = coalesce((p->>'pay_enabled')::boolean, pay_enabled),
+    pay_points = coalesce((p->>'pay_points')::boolean, pay_points),
+    pay_qris = coalesce((p->>'pay_qris')::boolean, pay_qris),
+    price_points = coalesce((p->>'price_points')::int, price_points),
+    price_rupiah = coalesce((p->>'price_rupiah')::int, price_rupiah),
+    proof_days = coalesce((p->>'proof_days')::int, proof_days),
     updated_at = now()
   where id = 1;
   perform pos__audit('booth_settings', '1', 'ubah', v_old, booth__settings_out());
@@ -617,6 +719,230 @@ begin
   return n;
 end $$;
 
+-- ---------- Tiket booth (bayar) ----------
+-- Kode 6 huruf tanpa huruf/angka yang mirip (0/O, 1/I/L).
+create or replace function public.booth__ticket_code() returns text
+language plpgsql volatile security definer set search_path = public, extensions as $$
+declare a text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; b bytea; v text; x int;
+begin
+  loop
+    v := '';
+    while length(v) < 6 loop
+      b := extensions.gen_random_bytes(16);
+      for i in 0..15 loop
+        x := get_byte(b, i);
+        -- 248 = 8 × 31: byte di atasnya dibuang supaya setiap huruf sama peluangnya
+        if x < 248 and length(v) < 6 then v := v || substr(a, x % 31 + 1, 1); end if;
+      end loop;
+    end loop;
+    exit when not exists (select 1 from booth_tickets where code = v);
+  end loop;
+  return v;
+end $$;
+revoke execute on function public.booth__ticket_code() from public, anon, authenticated;
+
+-- Tampilan tiket untuk member: kode hanya terlihat setelah tiket siap.
+create or replace function public.booth__ticket_out(t public.booth_tickets) returns jsonb
+language sql stable as $$
+  select jsonb_build_object('id', t.id, 'code', case when t.status in ('siap', 'dipakai') then t.code end,
+    'method', t.method, 'status', t.status, 'points', t.points, 'amount', t.amount, 'note', t.note,
+    'created_at', t.created_at, 'decided_at', t.decided_at, 'used_at', t.used_at)
+$$;
+revoke execute on function public.booth__ticket_out(public.booth_tickets) from public, anon, authenticated;
+
+-- Halaman /booth/bayar/: harga, poin & kartu yang bisa ditukar, tiket milik member.
+create or replace function public.booth_member() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare m kk_members; st booth_settings;
+begin
+  select * into m from kk_members where user_id = auth.uid();
+  if m.user_id is null then raise exception 'Masuk sebagai member Kolam Koi dulu'; end if;
+  select * into st from booth_settings where id = 1;
+  return jsonb_build_object(
+    'pay', jsonb_build_object('enabled', st.pay_enabled, 'points', st.pay_points, 'qris', st.pay_qris,
+                              'price_points', st.price_points, 'price_rupiah', st.price_rupiah),
+    'nickname', m.nickname, 'bank', m.bank,
+    'cards', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'tier', c.tier, 'qty', i.qty)
+                                         order by array_position(array['R','SR','UR'], c.tier), c.id)
+                         from kk_inventory i join kk_cards c on c.id = i.card_id
+                        where i.member_id = m.user_id and i.qty > 0), '[]'::jsonb),
+    'tickets', coalesce((select jsonb_agg(booth__ticket_out(t) order by t.created_at desc)
+                           from (select * from booth_tickets where member_id = m.user_id
+                                  order by created_at desc limit 20) t), '[]'::jsonb));
+end $$;
+
+-- Tukar poin → tiket langsung siap. Aturan poin sama dengan kk_exchange (saldo + kartu R1/SR5/UR25, sisa ke saldo).
+create or replace function public.booth_buy_points(p_cards jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m kk_members; st booth_settings; k text; q int; have int; v_tier text; pts int; t booth_tickets;
+        pt jsonb := '{"R":1,"SR":5,"UR":25}';
+begin
+  select * into st from booth_settings where id = 1;
+  if not (st.pay_enabled and st.pay_points) then raise exception 'Tukar poin untuk booth sedang ditutup'; end if;
+  select * into m from kk_members where user_id = auth.uid() for update;
+  if not found then raise exception 'Masuk sebagai member Kolam Koi dulu'; end if;
+  if p_cards is not null and jsonb_typeof(p_cards) <> 'object' then raise exception 'Data kartu tidak sah'; end if;
+  pts := m.bank;
+  for k, q in select key, (value)::int from jsonb_each_text(coalesce(p_cards, '{}'::jsonb)) loop
+    if q < 0 then raise exception 'Jumlah kartu tidak valid'; end if;
+    if q = 0 then continue; end if;
+    select tier into v_tier from kk_cards where id = k;
+    if v_tier is null then raise exception 'Kartu tidak dikenal'; end if;
+    select i.qty into have from kk_inventory i where i.member_id = m.user_id and i.card_id = k for update;
+    if coalesce(have, 0) < q then raise exception 'Kartu % tidak cukup', k; end if;
+    pts := pts + q * (pt->>v_tier)::int;
+  end loop;
+  if pts < st.price_points then raise exception 'Poin belum cukup'; end if;
+  for k, q in select key, (value)::int from jsonb_each_text(coalesce(p_cards, '{}'::jsonb)) loop
+    if q > 0 then update kk_inventory set qty = qty - q where member_id = m.user_id and card_id = k; end if;
+  end loop;
+  update kk_members set bank = pts - st.price_points where user_id = m.user_id;
+  insert into booth_tickets(code, method, status, member_id, points, cards, created_by)
+  values (booth__ticket_code(), 'poin', 'siap', m.user_id, st.price_points, coalesce(p_cards, '{}'::jsonb), auth.uid())
+  returning * into t;
+  return booth__ticket_out(t) || jsonb_build_object('bank', pts - st.price_points);
+end $$;
+
+-- QRIS: member sudah mengunggah foto bukti ke booth-bukti/<uid>/<uuid>.ext → tiket menunggu dicek staf.
+create or replace function public.booth_buy_qris(p_proof text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare st booth_settings; t booth_tickets;
+begin
+  select * into st from booth_settings where id = 1;
+  if not (st.pay_enabled and st.pay_qris) then raise exception 'Bayar QRIS untuk booth sedang ditutup'; end if;
+  if not exists (select 1 from kk_members where user_id = auth.uid()) then raise exception 'Masuk sebagai member Kolam Koi dulu'; end if;
+  if not booth__bukti_ok(p_proof) then raise exception 'Berkas bukti tidak sah'; end if;
+  if not exists (select 1 from storage.objects where bucket_id = 'booth-bukti' and name = p_proof) then
+    raise exception 'Foto bukti belum terunggah'; end if;
+  if exists (select 1 from booth_tickets where proof_path = p_proof) then raise exception 'Bukti ini sudah dipakai'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('booth-qris:' || auth.uid()::text, 0));
+  if (select count(*) from booth_tickets where member_id = auth.uid() and status = 'menunggu') >= 3 then
+    raise exception 'Masih ada 3 bukti yang menunggu dicek kasir';
+  end if;
+  insert into booth_tickets(code, method, status, member_id, amount, proof_path, created_by)
+  values (booth__ticket_code(), 'qris', 'menunggu', auth.uid(), st.price_rupiah, p_proof, auth.uid())
+  returning * into t;
+  return booth__ticket_out(t);
+end $$;
+
+-- Kasir/admin: daftar bukti QRIS (menunggu dulu, lalu yang diputuskan 24 jam terakhir).
+create or replace function public.booth_qris_list() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not kk_is_staff() then raise exception 'Khusus staf'; end if;
+  return coalesce((select jsonb_agg(x.j order by x.urut, x.w) from (
+    select case when t.status = 'menunggu' then 0 else 1 end urut,
+           case when t.status = 'menunggu' then extract(epoch from t.created_at) else -extract(epoch from t.decided_at) end w,
+           jsonb_build_object('id', t.id, 'status', t.status, 'amount', t.amount, 'proof_path', t.proof_path,
+             'note', t.note, 'created_at', t.created_at, 'decided_at', t.decided_at,
+             'nickname', m.nickname, 'phone4', right(m.phone, 4),
+             'by_name', (select s.name from kk_staff s where s.user_id = t.decided_by)) j
+      from booth_tickets t left join kk_members m on m.user_id = t.member_id
+     where t.method = 'qris' and (t.status = 'menunggu' or t.decided_at > now() - interval '24 hours')
+     order by 1, 2 limit 100) x), '[]'::jsonb);
+end $$;
+
+create or replace function public.booth_qris_decide(p_id uuid, p_ok boolean, p_note text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare t booth_tickets; v_old jsonb; v_note text := trim(coalesce(p_note, ''));
+begin
+  if not kk_is_staff() then raise exception 'Khusus staf'; end if;
+  select * into t from booth_tickets where id = p_id and method = 'qris' for update;
+  if t.id is null then raise exception 'Bukti tidak ada'; end if;
+  if t.status <> 'menunggu' then raise exception 'Bukti ini sudah diputuskan'; end if;
+  if t.member_id = auth.uid() then raise exception 'Tidak boleh memeriksa bukti milik sendiri'; end if;
+  if p_ok is null then raise exception 'Pilih terima atau tolak'; end if;
+  if not p_ok and length(v_note) not between 3 and 200 then raise exception 'Tulis alasan penolakan (3-200 huruf)'; end if;
+  if length(v_note) > 200 then raise exception 'Catatan paling panjang 200 huruf'; end if;
+  v_old := to_jsonb(t);
+  update booth_tickets set status = case when p_ok then 'siap' else 'ditolak' end, note = v_note,
+         decided_by = auth.uid(), decided_at = now()
+   where id = p_id returning * into t;
+  perform pos__audit('booth_tickets', p_id::text, case when p_ok then 'terima' else 'tolak' end, v_old, to_jsonb(t));
+  return jsonb_build_object('id', t.id, 'status', t.status);
+end $$;
+
+-- Pemilik: voucher = tiket gratis siap pakai (kode diketik di kiosk).
+create or replace function public.booth_voucher_create(p_count int, p_note text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_codes jsonb := '[]'::jsonb; t booth_tickets; v_note text := trim(coalesce(p_note, ''));
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if coalesce(p_count, 0) not between 1 and 50 then raise exception 'Jumlah voucher 1-50'; end if;
+  if length(v_note) > 200 then raise exception 'Catatan paling panjang 200 huruf'; end if;
+  for i in 1..p_count loop
+    insert into booth_tickets(code, method, status, note, created_by)
+    values (booth__ticket_code(), 'voucher', 'siap', v_note, auth.uid()) returning * into t;
+    v_codes := v_codes || to_jsonb(t.code);
+  end loop;
+  perform pos__audit('booth_tickets', 'voucher', 'buat', null, jsonb_build_object('count', p_count, 'note', v_note, 'codes', v_codes));
+  return v_codes;
+end $$;
+
+-- Pemilik: batalkan tiket yang belum dipakai (voucher bocor, salah terima, dll.).
+create or replace function public.booth_ticket_cancel(p_id uuid, p_note text) returns void
+language plpgsql security definer set search_path = public as $$
+declare t booth_tickets; v_old jsonb; v_note text := trim(coalesce(p_note, ''));
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if length(v_note) not between 3 and 200 then raise exception 'Tulis alasan (3-200 huruf)'; end if;
+  select * into t from booth_tickets where id = p_id for update;
+  if t.id is null then raise exception 'Tiket tidak ada'; end if;
+  if t.status not in ('siap', 'menunggu') then raise exception 'Tiket ini sudah dipakai atau ditolak'; end if;
+  v_old := to_jsonb(t);
+  update booth_tickets set status = 'ditolak', note = v_note, decided_by = auth.uid(), decided_at = now()
+   where id = p_id returning * into t;
+  perform pos__audit('booth_tickets', p_id::text, 'batal', v_old, to_jsonb(t));
+end $$;
+
+create or replace function public.booth_admin_tickets(p_limit int) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_dari timestamptz := now() - interval '30 days';
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  return jsonb_build_object(
+    'summary', (select jsonb_build_object(
+        'qris_rupiah', coalesce(sum(amount) filter (where method = 'qris' and status in ('siap', 'dipakai')), 0),
+        'qris', count(*) filter (where method = 'qris' and status in ('siap', 'dipakai')),
+        'qris_waiting', count(*) filter (where method = 'qris' and status = 'menunggu'),
+        'points', coalesce(sum(points) filter (where method = 'poin'), 0),
+        'poin', count(*) filter (where method = 'poin'),
+        'voucher_used', count(*) filter (where method = 'voucher' and status = 'dipakai'),
+        'unused', count(*) filter (where status = 'siap'))
+      from booth_tickets where created_at >= v_dari),
+    'tickets', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'code', t.code, 'method', t.method, 'status', t.status,
+        'points', t.points, 'amount', t.amount, 'note', t.note, 'created_at', t.created_at, 'used_at', t.used_at,
+        'nickname', m.nickname) order by t.created_at desc)
+      from (select * from booth_tickets order by created_at desc limit least(greatest(coalesce(p_limit, 100), 1), 300)) t
+      left join kk_members m on m.user_id = t.member_id), '[]'::jsonb));
+end $$;
+
+-- Foto bukti yang boleh dihapus: sudah diputuskan > proof_days hari, atau yatim (> 1 hari tanpa tiket).
+create or replace function public.booth_proof_cleanup_list() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_hari int := (select proof_days from booth_settings where id = 1);
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  return coalesce((select jsonb_agg(o.name order by o.name) from storage.objects o
+    where o.bucket_id = 'booth-bukti' and (
+      exists (select 1 from booth_tickets t where t.proof_path = o.name and t.status <> 'menunggu'
+                and t.decided_at < now() - make_interval(days => v_hari))
+      or (o.created_at < now() - interval '1 day'
+          and not exists (select 1 from booth_tickets t where t.proof_path = o.name)))), '[]'::jsonb);
+end $$;
+
+create or replace function public.booth_proof_cleanup_done() returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  update booth_tickets t set proof_purged_at = now()
+   where t.proof_path is not null and t.proof_purged_at is null and t.status <> 'menunggu'
+     and not exists (select 1 from storage.objects o where o.bucket_id = 'booth-bukti' and o.name = t.proof_path);
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
 -- ---------- Hak akses fungsi ----------
 -- Hanya fungsi booth_* yang dicabut ulang (hak kk_*/pos_* tidak tersentuh), lalu diberi satu per satu.
 do $$ declare f record; begin
@@ -627,10 +953,14 @@ do $$ declare f record; begin
 end $$;
 -- Internal tanpa hak klien: booth__device_status, booth__layout_shots, booth__theme_live, booth__theme_cfg,
 -- booth__theme_out, booth__settings_out, booth__my_open. booth__upload_ok hanya untuk policy storage (authenticated).
-grant execute on function public.booth__upload_ok(text) to authenticated;
+grant execute on function public.booth__upload_ok(text), public.booth__bukti_ok(text) to authenticated;
 grant execute on function public.booth_me(), public.booth_device_request(text, text), public.booth_devices_list(),
   public.booth_device_decide(text, boolean),
-  public.booth_kiosk(text), public.booth_session_start(text, text, text, text),
+  public.booth_kiosk(text), public.booth_session_start(text, text, text, text, text), public.booth_ticket_check(text, text),
+  public.booth_member(), public.booth_buy_points(jsonb), public.booth_buy_qris(text),
+  public.booth_qris_list(), public.booth_qris_decide(uuid, boolean, text),
+  public.booth_voucher_create(int, text), public.booth_ticket_cancel(uuid, text), public.booth_admin_tickets(int),
+  public.booth_proof_cleanup_list(), public.booth_proof_cleanup_done(),
   public.booth_session_event(uuid, text), public.booth_session_abandon(uuid), public.booth_finish(jsonb),
   public.booth_card_draw(uuid),
   public.booth_admin_overview(int), public.booth_settings_save(jsonb), public.booth_admin_themes(),

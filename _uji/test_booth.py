@@ -7,7 +7,8 @@ from db import AKAR, Db, SqlError, aal2
 
 DEV = "a" * 32
 INTERNAL = ["booth__device_status", "booth__layout_shots", "booth__theme_live", "booth__theme_cfg",
-            "booth__theme_out", "booth__settings_out", "booth__my_open", "booth__card_rates"]
+            "booth__theme_out", "booth__settings_out", "booth__my_open", "booth__card_rates",
+            "booth__ticket_code", "booth__ticket_out", "booth__ticket_release"]
 
 
 def j(db, q, sebagai=None):
@@ -310,3 +311,178 @@ def test_peluang_kartu_diatur_pemilik(db):
     for peran in ("anon", "authenticated"):
         for hak in ("usage", "select", "update"):
             assert db.sql(f"select has_sequence_privilege('{peran}', 'public.booth_card_serial', '{hak}')") == [("f",)]
+
+
+# ---------- Tahap 3: bayar (tiket booth) ----------
+def bayar_nyala(db, pemilik, **atur):
+    p = {"pay_enabled": True, "price_points": 10, "price_rupiah": 25000} | atur
+    j(db, f"select booth_settings_save($p${json.dumps(p)}$p$::jsonb)", pemilik)
+
+
+def member_berkartu(db, phone="6281200000050", bank=0, kartu=None):
+    m = db.member(phone)
+    db.sql(f"insert into kk_members(user_id, phone, nickname) values ('{m['sub']}', '{phone}', 'Mem') "
+           f"on conflict (user_id) do nothing")
+    db.sql(f"update kk_members set bank = {bank} where user_id = '{m['sub']}'")
+    for card, qty in (kartu or {}).items():
+        db.sql(f"insert into kk_inventory(member_id, card_id, qty) values ('{m['sub']}', '{card}', {qty})")
+    return m
+
+
+def mulai_tiket(db, kru, kode, layout="strip2"):
+    (b,) = db.sql(f"select booth_session_start('{DEV}', '{layout}', 'koi-klasik', 'id', '{kode}')", sebagai=kru)
+    return b[0]
+
+
+def bukti(db, m, nama="11111111-2222-3333-4444-555555555555.jpg"):
+    path = f"{m['sub']}/{nama}"
+    db.sql(f"insert into storage.objects(bucket_id, name, owner, metadata) values "
+           f"('booth-bukti', '{path}', '{m['sub']}', '{{\"size\": 99}}')", sebagai=m)
+    return path
+
+
+def test_bayar_mati_bawaan_kiosk_tanpa_tiket(db):
+    kru, pemilik = siap(db)
+    assert j(db, f"select booth_kiosk('{DEV}')", kru)["settings"]["pay_enabled"] is False
+    assert mulai(db, kru)  # gratis seperti sebelumnya
+    assert db.sql("select public from storage.buckets where id = 'booth-bukti'") == [("f",)]
+
+
+def test_tukar_poin_jadi_tiket_lalu_dipakai_sekali(db):
+    kru, pemilik = siap(db)
+    bayar_nyala(db, pemilik)
+    m = member_berkartu(db, bank=5, kartu={"kohaku": 4, "showa": 2})  # kartu R = 1 poin
+    info = j(db, "select booth_member()", m)
+    assert info["pay"]["price_points"] == 10 and len(info["cards"]) == 2
+    with pytest.raises(SqlError, match="belum cukup"):
+        db.sql("""select booth_buy_points('{"kohaku": 4}')""", sebagai=m)  # 5 + 4 = 9
+    with pytest.raises(SqlError, match="tidak cukup"):
+        db.sql("""select booth_buy_points('{"kohaku": 9}')""", sebagai=m)
+    with pytest.raises(SqlError, match="tidak dikenal"):
+        db.sql("""select booth_buy_points('{"palsu": 1}')""", sebagai=m)
+    t = j(db, """select booth_buy_points('{"kohaku": 4, "showa": 2}')""", m)  # 5 + 6 = 11, sisa 1
+    assert t["status"] == "siap" and len(t["code"]) == 6 and t["bank"] == 1
+    assert db.sql(f"select bank from kk_members where user_id = '{m['sub']}'") == [("1",)]
+    assert db.sql(f"select coalesce(sum(qty), 0) from kk_inventory where member_id = '{m['sub']}'") == [("0",)]
+    # kiosk: kode wajib, dicek dulu, dipakai sekali
+    with pytest.raises(SqlError, match="tidak berlaku"):
+        mulai(db, kru)
+    assert j(db, f"select booth_ticket_check('{DEV}', '{t['code'].lower()}')", kru)["ok"] is True
+    sesi = mulai_tiket(db, kru, t["code"])
+    assert j(db, f"select booth_ticket_check('{DEV}', '{t['code']}')", kru) == {"ok": False, "why": "dipakai"}
+    with pytest.raises(SqlError, match="tidak berlaku"):
+        mulai_tiket(db, kru, t["code"])
+    unggah(db, kru, sesi)
+    selesai(db, kru, sesi)
+    assert j(db, "select booth_member()", m)["tickets"][0]["status"] == "dipakai"
+
+
+def test_tiket_kembali_bila_sesi_ditinggal(db):
+    kru, pemilik = siap(db)
+    pemilik_tiket = j(db, "select booth_voucher_create(1, 'uji')", pemilik)
+    bayar_nyala(db, pemilik)
+    sesi = mulai_tiket(db, kru, pemilik_tiket[0])
+    db.sql(f"select booth_session_abandon('{sesi}')", sebagai=kru)
+    assert j(db, f"select booth_ticket_check('{DEV}', '{pemilik_tiket[0]}')", kru)["ok"] is True
+    # sesi menggantung > 30 menit juga mengembalikan tiket saat sesi berikutnya dimulai
+    sesi = mulai_tiket(db, kru, pemilik_tiket[0])
+    db.sql(f"update booth_sessions set created_at = now() - interval '31 minutes' where id = '{sesi}'")
+    lain = j(db, "select booth_voucher_create(1, '')", pemilik)[0]
+    mulai_tiket(db, kru, lain)
+    assert j(db, f"select booth_ticket_check('{DEV}', '{pemilik_tiket[0]}')", kru)["ok"] is True
+
+
+def test_qris_bukti_dicek_kasir(db):
+    kru, pemilik = siap(db)
+    bayar_nyala(db, pemilik)
+    m = member_berkartu(db)
+    lain = member_berkartu(db, phone="6281200000051")
+    kasir2 = db.user("kasir2@x.id", peran="kasir")
+    # unggah hanya ke folder sendiri, nama uuid
+    with pytest.raises(SqlError):
+        bukti(db, m, nama="bukti.jpg")
+    with pytest.raises(SqlError):
+        db.sql(f"insert into storage.objects(bucket_id, name, owner) values "
+               f"('booth-bukti', '{lain['sub']}/11111111-2222-3333-4444-555555555555.jpg', '{m['sub']}')", sebagai=m)
+    with pytest.raises(SqlError, match="belum terunggah"):
+        db.sql(f"select booth_buy_qris('{m['sub']}/99999999-2222-3333-4444-555555555555.jpg')", sebagai=m)
+    p = bukti(db, m)
+    t = j(db, f"select booth_buy_qris('{p}')", m)
+    assert t["status"] == "menunggu" and t["code"] is None and t["amount"] == 25000
+    with pytest.raises(SqlError, match="sudah dipakai"):
+        db.sql(f"select booth_buy_qris('{p}')", sebagai=m)
+    # member tidak bisa membaca bukti, staf bisa; member tidak bisa memutuskan
+    assert db.sql("select count(*) from storage.objects where bucket_id = 'booth-bukti'", sebagai=m) == [("0",)]
+    assert db.sql("select count(*) from storage.objects where bucket_id = 'booth-bukti'", sebagai=kru) == [("1",)]
+    with pytest.raises(SqlError, match="Khusus staf"):
+        db.sql(f"select booth_qris_list()", sebagai=m)
+    daftar = j(db, "select booth_qris_list()", kru)
+    assert daftar[0]["status"] == "menunggu" and daftar[0]["phone4"] == "0050" and daftar[0]["proof_path"] == p
+    with pytest.raises(SqlError, match="alasan"):
+        db.sql(f"select booth_qris_decide('{t['id']}', false, '')", sebagai=kru)
+    assert j(db, f"select booth_qris_decide('{t['id']}', true, '')", kru)["status"] == "siap"
+    with pytest.raises(SqlError, match="sudah diputuskan"):
+        db.sql(f"select booth_qris_decide('{t['id']}', false, 'telat')", sebagai=kasir2)
+    kode = j(db, "select booth_member()", m)["tickets"][0]["code"]
+    assert len(kode) == 6 and mulai_tiket(db, kru, kode)
+    assert db.sql(f"select count(*) from pos_audit where tbl = 'booth_tickets' and action = 'terima'") == [("1",)]
+    # ditolak: alasan terlihat member, kode tidak pernah muncul
+    p2 = bukti(db, m, nama="22222222-2222-3333-4444-555555555555.png")
+    t2 = j(db, f"select booth_buy_qris('{p2}')", m)
+    j(db, f"select booth_qris_decide('{t2['id']}', false, 'nominal kurang')", kasir2)
+    t2 = j(db, "select booth_member()", m)["tickets"][0]
+    assert t2["status"] == "ditolak" and t2["note"] == "nominal kurang" and t2["code"] is None
+
+
+def test_qris_batas_menunggu_dan_staf_bukan_untuk_diri_sendiri(db):
+    kru, pemilik = siap(db)
+    bayar_nyala(db, pemilik)
+    m = member_berkartu(db)
+    for i in range(3):
+        j(db, f"select booth_buy_qris('{bukti(db, m, nama=f'1111111{i}-2222-3333-4444-555555555555.jpg')}')", m)
+    with pytest.raises(SqlError, match="menunggu dicek"):
+        db.sql(f"select booth_buy_qris('{bukti(db, m, nama='19999999-2222-3333-4444-555555555555.jpg')}')", sebagai=m)
+    # staf yang juga member tidak boleh menerima buktinya sendiri
+    db.sql(f"insert into kk_staff(user_id, role, name) values ('{m['sub']}', 'kasir', 'Mem')")
+    tid = j(db, "select booth_qris_list()", kru)[0]["id"]
+    with pytest.raises(SqlError, match="milik sendiri"):
+        db.sql(f"select booth_qris_decide('{tid}', true, '')", sebagai=m)
+
+
+def test_bayar_ditutup_dan_voucher_pemilik(db):
+    kru, pemilik = siap(db)
+    m = member_berkartu(db, bank=50)
+    with pytest.raises(SqlError, match="ditutup"):
+        db.sql("select booth_buy_points('{}')", sebagai=m)
+    bayar_nyala(db, pemilik, pay_qris=False)
+    with pytest.raises(SqlError, match="ditutup"):
+        db.sql(f"select booth_buy_qris('{bukti(db, m)}')", sebagai=m)
+    with pytest.raises(SqlError, match="Khusus pemilik"):
+        db.sql("select booth_voucher_create(1, '')", sebagai=kru)
+    with pytest.raises(SqlError, match="1-50"):
+        db.sql("select booth_voucher_create(51, '')", sebagai=pemilik)
+    kode = j(db, "select booth_voucher_create(3, 'promo')", pemilik)
+    assert len(set(kode)) == 3
+    adm = j(db, "select booth_admin_tickets(10)", pemilik)
+    assert adm["summary"]["unused"] == 3
+    tid = next(t["id"] for t in adm["tickets"] if t["code"] == kode[0])
+    db.sql(f"select booth_ticket_cancel('{tid}', 'bocor')", sebagai=pemilik)
+    assert j(db, f"select booth_ticket_check('{DEV}', '{kode[0]}')", kru) == {"ok": False, "why": "ditolak"}
+    assert mulai_tiket(db, kru, kode[1])
+    # bukan member → halaman bayar menolak
+    with pytest.raises(SqlError, match="member Kolam Koi"):
+        db.sql("select booth_member()", sebagai=kru)
+
+
+def test_bukti_dibersihkan_setelah_masa_simpan(db):
+    kru, pemilik = siap(db)
+    bayar_nyala(db, pemilik, proof_days=7)
+    m = member_berkartu(db)
+    p = bukti(db, m)
+    t = j(db, f"select booth_buy_qris('{p}')", m)
+    assert j(db, "select booth_proof_cleanup_list()", pemilik) == []
+    j(db, f"select booth_qris_decide('{t['id']}', true, '')", kru)
+    db.sql(f"update booth_tickets set decided_at = now() - interval '8 days' where id = '{t['id']}'")
+    assert j(db, "select booth_proof_cleanup_list()", pemilik) == [p]
+    db.sql(f"delete from storage.objects where bucket_id = 'booth-bukti' and name = '{p}'", sebagai=pemilik)
+    assert db.sql("select booth_proof_cleanup_done()", sebagai=pemilik) == [("1",)]

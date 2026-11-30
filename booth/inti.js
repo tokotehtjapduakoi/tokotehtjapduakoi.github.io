@@ -130,6 +130,11 @@ const TEKS={
     kameraGagal:"Kamera tidak bisa dibuka. Panggil kru kami ya.",kameraIzin:"Izinkan kamera di Pengaturan iPad → Safari → Kamera.",
     gagal:"Ada kendala. Coba lagi atau panggil kru.",cobaLagi:"Coba lagi",rawat:"Sedang dirapikan sebentar",
     batal:"Batal",habis:"Waktu habis, kembali ke awal",ganti:"Ganti kamera",
+    tiketJudul:"Masukkan kode tiket",tiketIsi:"Kode 6 huruf dari halaman tiket di HP kamu.",tiketKode:"Kode tiket",tiketCek:"Pakai kode",
+    tiketBeli:"Belum punya tiket? Pindai untuk beli dengan poin Kolam Koi atau QRIS.",
+    tiket_tidak_ada:"Kode tidak ditemukan. Cek lagi hurufnya.",tiket_dipakai:"Kode ini sudah dipakai.",
+    tiket_menunggu:"Pembayaranmu masih dicek kasir. Tunggu sebentar ya.",tiket_ditolak:"Kode ini tidak berlaku. Hubungi kasir.",
+    kenangan:"KARTU KENANGAN · TANPA NILAI TUKAR",kenanganIsi:"Kartu kenang-kenangan: tidak bisa ditukar, dijual, atau dipakai di Kolam Koi.",
     asli:"Asli",hangat:"Hangat",sejuk:"Sejuk",mono:"Monokrom",sepia:"Sepia",pudar:"Pudar",cerah:"Cerah"},
   en:{mulai:"Touch to begin",slogan:"Create. Experience. Collect.",sambut:"Craft a memory in our atelier",
     setuju:"Before we begin",setujuIsi:"Your photos and motion clip are stored securely for {hari} days and can only be opened with your own QR. After that they are deleted automatically.",
@@ -148,6 +153,11 @@ const TEKS={
     kameraGagal:"The camera couldn't start. Please call our crew.",kameraIzin:"Allow camera in iPad Settings → Safari → Camera.",
     gagal:"Something went wrong. Try again or call our crew.",cobaLagi:"Try again",rawat:"We'll be right back",
     batal:"Cancel",habis:"Time's up, back to start",ganti:"Switch camera",
+    tiketJudul:"Enter your ticket code",tiketIsi:"The 6-letter code from the ticket page on your phone.",tiketKode:"Ticket code",tiketCek:"Use code",
+    tiketBeli:"No ticket yet? Scan to buy with Kolam Koi points or QRIS.",
+    tiket_tidak_ada:"Code not found. Check the letters.",tiket_dipakai:"This code has already been used.",
+    tiket_menunggu:"Your payment is still being checked by our cashier.",tiket_ditolak:"This code isn't valid. Please see our cashier.",
+    kenangan:"SOUVENIR CARD · NO EXCHANGE VALUE",kenanganIsi:"Souvenir card: it can't be exchanged, sold or used in Kolam Koi.",
     asli:"Original",hangat:"Warm",sejuk:"Cool",mono:"Mono",sepia:"Sepia",pudar:"Faded",cerah:"Vivid"}
 };
 function t(lang,kunci,isi){

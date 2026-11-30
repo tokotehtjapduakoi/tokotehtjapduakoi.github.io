@@ -1,0 +1,12 @@
+/* Cek bukti booth: di atas kasir.css + pemilik.css */
+.baris-judul{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bukti-list{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.bukti{display:grid;grid-template-columns:minmax(120px,200px) 1fr;gap:14px;align-items:start;padding-top:12px;border-top:1px solid var(--line)}
+.bukti-foto{display:grid;place-items:center;min-height:160px;background:var(--bg);border-radius:12px;overflow:hidden}
+.bukti-foto img{width:100%;height:auto;display:block}
+.bukti-isi{display:grid;gap:6px;align-content:start}
+.nominal{font:700 24px var(--f-mono)}
+.aksi{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.btn.merah{background:var(--marun)}
+.tolak{display:grid;gap:8px}
+@media (max-width:520px){.bukti{grid-template-columns:1fr}}

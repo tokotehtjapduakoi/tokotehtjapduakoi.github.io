@@ -13,10 +13,12 @@ const errMsg=e=>/Failed to fetch|NetworkError|Load failed/i.test((e&&e.message)|
 const KATEGORI={originals:"Tjap Dua Koi Originals",music:"Music Universe",movie:"Movie & Series",anime:"Anime & Animation",gaming:"Gaming",
   retro:"Retro & Nostalgia",fantasy:"Fantasy",seasonal:"Seasonal Collection",event:"Special Event",custom:"Custom Customer"};
 const RARITY=["Common","Uncommon","Rare","Super Rare","Ultra Rare","Epic","Legendary","Secret Rare"];
-const TABS=[["ringkas","Ringkasan"],["tema","Tema"],["perangkat","Perangkat"],["memori","Memori"],["atur","Atur"]];
+const TABS=[["ringkas","Ringkasan"],["tiket","Tiket"],["tema","Tema"],["perangkat","Perangkat"],["memori","Memori"],["atur","Atur"]];
+const rp=n=>"Rp "+angka(n);
+const CARA={poin:"Poin",qris:"QRIS",voucher:"Voucher"};
 
 const S={sb:null,user:null,screen:"muat",tab:"ringkas",galat:"",sibuk:false,hari:7,
-  ov:null,tema:null,edit:null,dev:null,mem:null,mfa:{tahap:null,faktor:null,enroll:null,kode:"",pesan:""}};
+  ov:null,tema:null,edit:null,dev:null,mem:null,tk:null,vbaru:null,mfa:{tahap:null,faktor:null,enroll:null,kode:"",pesan:""}};
 async function rpc(fn,a){const {data,error}=await S.sb.rpc(fn,a||{});if(error)throw error;return data}
 
 function render(){$("app").innerHTML=(V[S.screen]||(()=>""))();(B[S.screen]||(()=>{}))()}
@@ -55,6 +57,20 @@ const T={
       <section class="card"><h2>Per hari</h2>${batang(o.daily,r=>r.day,r=>r.sessions)}</section>
       <section class="card"><h2>Tema terpopuler</h2>${batang(o.by_theme,r=>r.theme,r=>r.sessions)}</section>
       <section class="card"><h2>Gaya terpopuler</h2>${batang(o.by_layout,r=>I.t("id",r.layout),r=>r.sessions)}</section>`},
+  tiket(){const d=S.tk,s=S.ov&&S.ov.settings;if(!d)return `<p class="muted">Memuat tiket...</p>`;const x=d.summary;
+    return `<section class="card"><h2>Bayar booth ${s&&s.pay_enabled?`<span class="status active">menyala</span>`:`<span class="status revoked">mati (booth gratis)</span>`}</h2>
+      <p class="small muted">Nyalakan/atur harga di tab Atur. Kasir mengecek bukti QRIS di <a href="../kasir/">/booth/kasir/</a>. Member membeli tiket di <a href="../bayar/">/booth/bayar/</a>.</p>
+      <div class="angka-kisi">${[["QRIS diterima (30 hari)",rp(x.qris_rupiah)],["Tiket QRIS",angka(x.qris)],["Bukti menunggu",angka(x.qris_waiting)],
+        ["Tiket poin",angka(x.poin)],["Poin terpakai",angka(x.points)],["Voucher terpakai",angka(x.voucher_used)],["Tiket belum dipakai",angka(x.unused)]]
+        .map(([l,v])=>`<div><b>${v}</b><span>${l}</span></div>`).join("")}</div></section>
+      <section class="card"><h2>Buat voucher</h2><p class="small muted">Voucher = kode tiket gratis sekali pakai, diketik pelanggan di iPad booth.</p>
+      <form id="fv" class="form-tema"><label>Jumlah (1-50)<input id="v-n" type="number" min="1" max="50" value="1" required></label>
+        <label>Catatan<input id="v-cat" maxlength="200" placeholder="mis. hadiah IG giveaway"></label><button class="btn penuh">Buat voucher</button></form>
+      ${S.vbaru?`<p class="small">Kode baru (salin sekarang):</p><p class="kode">${S.vbaru.map(esc).join(" · ")}</p>`:""}</section>
+      <section class="card"><h2>Tiket terbaru</h2>${d.tickets.length?`<ul class="daftar">${d.tickets.map(t=>`<li><span><span class="kode">${esc(t.code)}</span> · ${CARA[t.method]||t.method}${t.method==="qris"?" "+rp(t.amount):t.method==="poin"?" "+t.points+" poin":""}${t.nickname?" · "+esc(t.nickname):""}<br>
+        <span class="small muted">${waktu(t.created_at)}${t.used_at?" · dipakai "+waktu(t.used_at):""}${t.note?" · "+esc(t.note):""}</span></span>
+        <span><span class="status ${t.status==="ditolak"?"revoked":t.status==="siap"?"active":""}">${esc(t.status)}</span>${t.status==="siap"||t.status==="menunggu"?` <button class="btn sm ghost" data-batal="${esc(t.id)}">Batalkan</button>`:""}</span></li>`).join("")}</ul>`
+        :`<p class="muted">Belum ada tiket.</p>`}</section>`},
   tema(){if(S.edit)return formTema();const tm=S.tema;if(!tm)return `<p class="muted">Memuat tema...</p>`;
     return `<section class="card"><div class="baris"><h2>Tema</h2><button class="btn sm" id="baru">+ Tema baru</button></div>
       <ul class="daftar">${tm.map(x=>`<li><span><b>${esc(x.name)}</b><br><span class="small muted">${esc(KATEGORI[x.category]||x.category)} · ${esc(x.id)}${x.starts_at||x.ends_at?` · ${waktu(x.starts_at)} → ${waktu(x.ends_at)}`:""}</span></span>
@@ -80,6 +96,13 @@ const T={
       <label class="penuh">Catatan perawatan<input id="s-cat" maxlength="200" value="${esc(s.maintenance_note)}"></label>
       <p class="penuh small muted">Peluang rarity Kartu Koi (bobot relatif, diundi di server):</p>
       ${RARITY.map((r,i)=>`<label>${r}<input type="number" min="0" max="1000" data-rate="${r}" value="${Number((s.card_rates||{})[r]||0)}"></label>`).join("")}
+      <p class="penuh small muted">Bayar booth (Kartu Koi dari booth tetap kenang-kenangan, tidak bernilai tukar):</p>
+      <label class="cek penuh"><input type="checkbox" id="s-bayar" ${s.pay_enabled?"checked":""}> Wajib tiket (pelanggan mengetik kode tiket di iPad)</label>
+      <label class="cek"><input type="checkbox" id="s-poin" ${s.pay_points?"checked":""}> Boleh tukar poin Kolam Koi</label>
+      <label class="cek"><input type="checkbox" id="s-qris" ${s.pay_qris?"checked":""}> Boleh bayar QRIS + bukti</label>
+      <label>Harga poin<input id="s-hpoin" type="number" min="1" max="10000" value="${s.price_points}"></label>
+      <label>Harga QRIS (Rp)<input id="s-hrp" type="number" min="1000" max="10000000" step="500" value="${s.price_rupiah}"></label>
+      <label>Simpan foto bukti (hari)<input id="s-bukti" type="number" min="1" max="365" value="${s.proof_days}"></label>
       <button class="btn penuh">Simpan pengaturan</button></form>
       <p class="small muted">Retensi baru berlaku untuk hasil berikutnya. Berkas lama dihapus lewat Memori → Bersihkan.</p></section>`}
 };
@@ -130,7 +153,7 @@ const B={
     const d=$("md");if(d)d.onclick=async()=>{try{S.mfa.enroll=await KoiMfa.daftar(S.sb,"Booth");S.mfa.tahap="daftar"}catch(e){S.mfa.pesan=errMsg(e)}render()}},
   bukan(){keluarBtn()},
   utama(){keluarBtn();document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;S.edit=null;S.galat="";render();muatTab()});
-    ({ringkas:bRingkas,tema:bTema,perangkat:bDev,memori:bMem,atur:bAtur}[S.tab]||(()=>{}))()}
+    ({ringkas:bRingkas,tiket:bTiket,tema:bTema,perangkat:bDev,memori:bMem,atur:bAtur}[S.tab]||(()=>{}))()}
 };
 function keluarBtn(){const o=$("out");if(o)o.onclick=async()=>{await S.sb.auth.signOut().catch(()=>{});S.user=null;S.screen="masuk";render()}}
 const coba=async(f,pesan)=>{try{S.galat="";await f();if(pesan)toast(pesan)}catch(e){S.galat=errMsg(e)}render()};
@@ -157,20 +180,29 @@ function bDev(){document.querySelectorAll("[data-dev]").forEach(b=>b.onclick=()=
   coba(async()=>{await rpc("booth_device_decide",{p_device:b.dataset.dev,p_approve:ok});S.dev=await rpc("booth_devices_list")},ok?"iPad disetujui":"iPad diblokir")})}
 function bMem(){document.querySelectorAll("[data-cabut]").forEach(b=>b.onclick=()=>{if(!confirm("Cabut memori ini? QR pelanggan langsung tidak bisa dibuka. Tidak bisa dibatalkan."))return;
     coba(async()=>{await rpc("booth_memory_revoke",{p_id:b.dataset.cabut});S.mem=await rpc("booth_admin_memories",{p_limit:100})},"Memori dicabut")});
-  const c=$("bersih");if(c)c.onclick=()=>coba(async()=>{const daftar=await rpc("booth_cleanup_list");
-    if(!daftar.length){toast("Tidak ada berkas yang perlu dihapus");return}
-    if(!confirm(`Hapus permanen ${daftar.length} berkas kedaluwarsa/dicabut/yatim? Tidak bisa dikembalikan.`))return;
-    for(let i=0;i<daftar.length;i+=100){const {error}=await S.sb.storage.from("booth").remove(daftar.slice(i,i+100));if(error)throw error}
-    const n=await rpc("booth_cleanup_done");S.mem=await rpc("booth_admin_memories",{p_limit:100});toast(`${daftar.length} berkas dihapus, ${n} memori ditandai`)})}
+  const c=$("bersih");if(c)c.onclick=()=>coba(async()=>{const daftar=await rpc("booth_cleanup_list"),bukti=await rpc("booth_proof_cleanup_list");
+    if(!daftar.length&&!bukti.length){toast("Tidak ada berkas yang perlu dihapus");return}
+    if(!confirm(`Hapus permanen ${daftar.length} berkas foto kedaluwarsa/dicabut/yatim dan ${bukti.length} foto bukti bayar lama? Tidak bisa dikembalikan.`))return;
+    for(const [bucket,isi] of [["booth",daftar],["booth-bukti",bukti]])
+      for(let i=0;i<isi.length;i+=100){const {error}=await S.sb.storage.from(bucket).remove(isi.slice(i,i+100));if(error)throw error}
+    const n=await rpc("booth_cleanup_done");await rpc("booth_proof_cleanup_done");S.mem=await rpc("booth_admin_memories",{p_limit:100});
+    toast(`${daftar.length+bukti.length} berkas dihapus, ${n} memori ditandai`)})}
+function bTiket(){const f=$("fv");if(f)f.onsubmit=e=>{e.preventDefault();
+    coba(async()=>{S.vbaru=await rpc("booth_voucher_create",{p_count:Number($("v-n").value),p_note:$("v-cat").value});S.tk=await rpc("booth_admin_tickets",{p_limit:100})},"Voucher dibuat")};
+  document.querySelectorAll("[data-batal]").forEach(b=>b.onclick=()=>{const alasan=prompt("Alasan membatalkan tiket ini? (min. 3 huruf)");if(!alasan)return;
+    coba(async()=>{await rpc("booth_ticket_cancel",{p_id:b.dataset.batal,p_note:alasan});S.tk=await rpc("booth_admin_tickets",{p_limit:100})},"Tiket dibatalkan")})}
 function bAtur(){const f=$("fs");if(!f)return;f.onsubmit=e=>{e.preventDefault();
   coba(async()=>{const s=await rpc("booth_settings_save",{p:{retention_days:Number($("s-ret").value),idle_seconds:Number($("s-idle").value),
     max_sessions_10min:Number($("s-max").value),motion_enabled:$("s-mot").checked,mirror:$("s-cer").checked,maintenance:$("s-raw").checked,
     maintenance_note:$("s-cat").value,
-    card_rates:Object.fromEntries([...document.querySelectorAll("[data-rate]")].map(e=>[e.dataset.rate,Number(e.value||0)]))}});
+    card_rates:Object.fromEntries([...document.querySelectorAll("[data-rate]")].map(e=>[e.dataset.rate,Number(e.value||0)])),
+    pay_enabled:$("s-bayar").checked,pay_points:$("s-poin").checked,pay_qris:$("s-qris").checked,
+    price_points:Number($("s-hpoin").value),price_rupiah:Number($("s-hrp").value),proof_days:Number($("s-bukti").value)}});
     S.ov.settings=s},"Pengaturan tersimpan")}}
 
 async function muatTab(){
   try{if(S.tab==="ringkas"||S.tab==="atur"){if(!S.ov||S.tab==="ringkas")S.ov=await rpc("booth_admin_overview",{p_days:S.hari})}
+    else if(S.tab==="tiket"){S.tk=await rpc("booth_admin_tickets",{p_limit:100});if(!S.ov)S.ov=await rpc("booth_admin_overview",{p_days:S.hari})}
     else if(S.tab==="tema")S.tema=await rpc("booth_admin_themes");
     else if(S.tab==="perangkat")S.dev=await rpc("booth_devices_list");
     else if(S.tab==="memori")S.mem=await rpc("booth_admin_memories",{p_limit:100});

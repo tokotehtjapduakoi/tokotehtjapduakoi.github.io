@@ -63,6 +63,14 @@ const V={
     <p class="isi-setuju">${esc(t("setujuIsi",{hari:st().retention_days||14}))}</p>
     <label class="cek"><input type="checkbox" id="ok" ${S.setuju?"checked":""}><span>${esc(t("setujuCek"))}</span></label>
     <div class="baris">${tombolKembali("sambut")}<button class="btn" id="lanjut" ${S.setuju?"":"disabled"}>${esc(t("lanjut"))}</button></div></div>`,
+  tiket:()=>`<div class="layar langkah">${brand()}<h1>${esc(t("tiketJudul"))}</h1>
+    <div class="tiket-kiosk"><form id="ftk" class="kolom" autocomplete="off"><p class="muted">${esc(t("tiketIsi"))}</p>
+      <label>${esc(t("tiketKode"))}<input id="kode" class="kode-tiket" maxlength="6" autocapitalize="characters" spellcheck="false"
+        value="${esc(S.tiket||"")}" aria-describedby="tkerr" autofocus></label>
+      <p class="err" id="tkerr" role="alert">${esc(S.tiketGalat||"")}</p>
+      <button class="btn" id="tkok">${esc(t("tiketCek"))}</button></form>
+      <div class="tiket-beli"><div class="qr" id="qrbeli" aria-hidden="true"></div><p class="small">${esc(t("tiketBeli"))}</p></div></div>
+    <div class="baris">${tombolKembali("setuju")}</div></div>`,
   gaya:()=>`<div class="layar langkah">${brand()}<h1>${esc(t("pilihGaya"))}</h1>
     <div class="kisi-gaya">${I.LAYOUT_URUT.map(l=>`<button type="button" class="kartu-gaya" data-layout="${l}">
       ${ikonLayout(l)}<span>${esc(t(l))}</span></button>`).join("")}</div>
@@ -132,7 +140,19 @@ const B={
     m.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{S.lang=b.dataset.lang;document.documentElement.lang=S.lang;render()});
     tahanStaf($("logo-staf"))},
   setuju(){$("ok").onchange=e=>{S.setuju=e.target.checked;$("lanjut").disabled=!S.setuju};
-    $("lanjut").onclick=()=>{if(S.setuju)ke("gaya")};kembali()},
+    $("lanjut").onclick=()=>{if(S.setuju)ke(st().pay_enabled?"tiket":"gaya")};kembali()},
+  tiket(){const q=window.qrcode(0,"M");q.addData(new URL("bayar/",location.href).href);q.make();
+    $("qrbeli").innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true});
+    const inp=$("kode");inp.oninput=()=>{inp.value=inp.value.toUpperCase().replace(/[^A-Z0-9]/g,"")};
+    $("ftk").onsubmit=async e=>{e.preventDefault();if(S.sibuk)return;const kode=inp.value.trim().toUpperCase();
+      if(kode.length!==6){S.tiketGalat=t("tiket_tidak_ada");$("tkerr").textContent=S.tiketGalat;return}
+      S.sibuk=true;$("tkok").disabled=true;
+      try{const r=await rpc("booth_ticket_check",{p_device:S.device,p_code:kode});
+        if(r.ok){S.tiket=kode;S.tiketGalat="";ke("gaya")}
+        else{S.tiketGalat=t("tiket_"+r.why);$("tkerr").textContent=S.tiketGalat}}
+      catch(err){S.tiketGalat=pesanGalat(err);$("tkerr").textContent=S.tiketGalat}
+      finally{S.sibuk=false;const b=$("tkok");if(b)b.disabled=false}};
+    kembali()},
   gaya(){document.querySelectorAll("[data-layout]").forEach(b=>b.onclick=()=>{S.layout=b.dataset.layout;
     const tm=S.kiosk.themes||[];if(tm.length===1){pilihTema(tm[0])}else ke("tema")});kembali()},
   tema(){const tm=S.kiosk.themes||[];
@@ -181,7 +201,8 @@ async function keluar(){await S.sb.auth.signOut().catch(()=>{});S.user=null;S.ki
 async function pilihTema(x){if(!x)return;S.tema=x;S.atur={filter:null,brightness:1,contrast:1,saturation:1};S.overlay=null;
   if(x.overlay_path)S.overlay=await R.muatGambar(CFG.supabaseUrl.replace(/\/+$/,"")+"/storage/v1/object/public/booth-aset/"+
     x.overlay_path.split("/").map(encodeURIComponent).join("/")).catch(()=>null);
-  try{S.sesi=await rpc("booth_session_start",{p_device:S.device,p_layout:S.layout,p_theme:x.id,p_lang:S.lang})}
+  const a={p_device:S.device,p_layout:S.layout,p_theme:x.id,p_lang:S.lang};if(S.tiket)a.p_ticket=S.tiket;
+  try{S.sesi=await rpc("booth_session_start",a)}
   catch(e){S.galat=pesanGalat(e);S.ulangi=null;return ke("galat")}
   S.shots=[];S.motion=null;S.motionTidak=false;
   ke("kamera");await bukaKamera();
@@ -266,13 +287,14 @@ const urlQr=()=>I.urlMemori(CFG.memoriUrl||new URL("m/",location.href).href,S.ha
 function bersihkan(){K.tutup();if(S.fotoUrl)URL.revokeObjectURL(S.fotoUrl);
   Object.assign(S,{layout:null,tema:null,overlay:null,sesi:null,shots:[],motion:null,motionMime:null,motionTidak:false,
     hadap:"user",cermin:[],motionCermin:false,struk:"klasik",kartu:null,kartuNama:"",elemen:"air",judul:"",pemeran:"",artis:"",lagu:"",
-    atur:{filter:null,brightness:1,contrast:1,saturation:1},teks:"",tanggal:true,setuju:false,hasil:null,fotoUrl:null,ulangi:null,galat:""});
+    atur:{filter:null,brightness:1,contrast:1,saturation:1},teks:"",tanggal:true,setuju:false,hasil:null,fotoUrl:null,ulangi:null,galat:"",
+    tiket:null,tiketGalat:""});
   S.lang="id";document.documentElement.lang="id"}
 function batalkan(){if(S.sesi&&!S.hasil)rpc("booth_session_abandon",{p_session:S.sesi}).catch(()=>{});bersihkan();ke("sambut")}
 function selesaikan(){bersihkan();ke("sambut")}
 
 /* ---------- Batas waktu diam ---------- */
-const LAYAR_DIAM=new Set(["setuju","gaya","tema","kamera","tinjau","galat"]);
+const LAYAR_DIAM=new Set(["setuju","tiket","gaya","tema","kamera","tinjau","galat"]);
 ["pointerdown","keydown","input"].forEach(ev=>document.addEventListener(ev,()=>{diamSejak=Date.now()},{passive:true,capture:true}));
 setInterval(()=>{
   if(S.screen==="hasil"){const sisa=Math.max(0,Math.round((hasilSampai-Date.now())/1000));const e=$("sisa");if(e)e.textContent="("+sisa+")";

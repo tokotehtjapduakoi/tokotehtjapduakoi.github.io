@@ -1,0 +1,23 @@
+/* Tiket iPadBooth: di atas kolam.css (krem, garis tebal, bayangan stiker). */
+.app{padding-bottom:40px}
+.top h1{color:var(--krem)}
+.harga{font:700 22px var(--f-display);color:var(--marun)}
+.tiket-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.tiket{display:grid;gap:6px;justify-items:start;padding:12px;border:2px solid var(--line);border-radius:14px;background:var(--bg)}
+.tiket.siap{background:var(--hijau);color:var(--krem);box-shadow:var(--bayang-kecil)}
+.tiket.bekas{border-style:dashed;opacity:.75}
+.tiket .pill{color:inherit}
+.pill.tunggu{color:var(--emas-tua)}.pill.tolak{color:var(--merah)}
+.kode-besar{font:700 40px/1 var(--f-display);letter-spacing:.28em;color:var(--emas);user-select:all;-webkit-user-select:all}
+.qris-kartu{margin:0;display:grid;justify-items:center;gap:10px;padding:16px;background:var(--krem);color:var(--hitam);
+  border:var(--garis);border-radius:20px;box-shadow:var(--bayang)}
+.qris-kepala{display:flex;align-items:center;gap:10px;align-self:stretch}
+.qris-kepala b{display:block;font:700 22px var(--f-display);text-transform:uppercase;color:var(--hijau)}
+.qris-kepala img{border-radius:12px}
+.qris-kode{width:min(100%,280px);height:auto;background:#fff;border:3px solid var(--hijau);border-radius:14px;image-rendering:pixelated}
+.qris-kartu figcaption{display:grid;justify-items:center;gap:4px}
+.qris-nominal{font:700 28px var(--f-display);color:var(--marun)}
+.qris-kaki{display:flex;align-items:center;gap:8px;font:600 12.5px var(--f-body);color:#3d4741}
+.qris-logo{font:800 13px var(--f-body);letter-spacing:.06em;padding:1px 6px;border:2px solid var(--hitam);border-radius:6px}
+.langkah-bayar{margin:0;padding-left:20px;display:grid;gap:6px}
+.bukti-pv{max-width:100%;max-height:320px;justify-self:center;border:2px solid var(--line);border-radius:12px}
