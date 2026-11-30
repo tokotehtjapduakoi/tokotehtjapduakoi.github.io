@@ -1,0 +1,1985 @@
+-- =====================================================================
+-- KASIR · Toko Teh Tjap Dua Koi
+-- Skema POS: perangkat, katalog (menu, harga, metode bayar, diskon), audit.
+--
+-- Cara pakai: jalankan SETELAH kolam/setup.sql (fungsi kk_is_staff,
+-- kk_is_owner, kk_owner_mfa dipakai di sini). Buka Supabase > SQL Editor >
+-- New query, tempel SELURUH isi file ini, lalu Run. Aman dijalankan ulang.
+--
+-- Klien tidak membaca/menulis tabel pos_* langsung: semua lewat fungsi pos_*.
+-- =====================================================================
+
+-- ---------- Tabel ----------
+create table if not exists public.pos_devices(
+  id text primary key,
+  label text not null default '',
+  requested_by uuid,
+  requested_at timestamptz not null default now(),
+  approved_by uuid,
+  approved_at timestamptz,
+  revoked_at timestamptz
+);
+
+create table if not exists public.pos_items(
+  id bigserial primary key,
+  name text not null,
+  category text not null default '',
+  sort int not null default 0,
+  active boolean not null default true
+);
+
+create table if not exists public.pos_variants(
+  id bigserial primary key,
+  item_id bigint not null references public.pos_items(id),
+  name text not null,
+  price int not null check (price >= 0),
+  active boolean not null default true
+);
+
+create table if not exists public.pos_price_history(
+  variant_id bigint not null references public.pos_variants(id),
+  price int not null,
+  valid_from timestamptz not null default now(),
+  set_by uuid
+);
+
+create table if not exists public.pos_pay_methods(
+  id bigserial primary key,
+  name text not null unique,
+  kind text not null check (kind in ('tunai','qris','transfer')),
+  active boolean not null default true,
+  sort int not null default 0
+);
+-- Metode bawaan hanya saat daftar masih kosong (daftar milik pemilik tidak ditambahi lagi).
+insert into public.pos_pay_methods(name, kind, sort)
+select v.name, v.kind, v.sort from (values ('Tunai','tunai',1), ('QRIS','qris',2), ('Transfer bank','transfer',3))
+  as v(name, kind, sort)
+where not exists (select 1 from public.pos_pay_methods);
+
+create table if not exists public.pos_discounts(
+  id bigserial primary key,
+  name text not null,
+  kind text not null check (kind in ('persen','rupiah')),
+  value int not null check (value >= 0),
+  active boolean not null default true
+);
+alter table public.pos_discounts drop constraint if exists pos_discounts_persen_maks;
+alter table public.pos_discounts add constraint pos_discounts_persen_maks check (kind <> 'persen' or value <= 100);
+
+create table if not exists public.pos_audit(
+  id bigserial primary key,
+  tbl text not null,
+  row_id text,
+  action text not null,
+  old jsonb,
+  new jsonb,
+  by_user uuid,
+  at timestamptz not null default now(),
+  source text not null default 'app'
+);
+
+-- Shift kasir. Shift terbuka = closed_at kosong. Aturan buka/tutup/serah terima: fungsi pos_shift_* di bawah.
+create table if not exists public.pos_shifts(
+  id bigserial primary key,
+  cashier uuid,
+  device text,
+  opened_at timestamptz default now(),
+  cash_start int,
+  received_from bigint,
+  closed_at timestamptz,
+  cash_counted int,
+  close_photo text,
+  received_count int,
+  received_by uuid,
+  received_at timestamptz
+);
+-- Kolom tambahan (aman dijalankan ulang): shift ditutup untuk serah terima (true) atau tutup toko (false).
+alter table public.pos_shifts add column if not exists handover boolean;
+-- Tutup paksa oleh pemilik (kasir lupa tutup/keluar): siapa, kapan, alasan; forced_ack_at = HP kasir sudah keluar.
+alter table public.pos_shifts add column if not exists forced_by uuid;
+alter table public.pos_shifts add column if not exists forced_at timestamptz;
+alter table public.pos_shifts add column if not exists forced_reason text;
+alter table public.pos_shifts add column if not exists forced_ack_at timestamptz;
+-- Satu laci: paling banyak satu shift "memegang laci" = terbuka, atau tertutup untuk serah terima
+-- yang belum diterima. Dijaga di tingkat database, di luar pemeriksaan fungsi.
+create unique index if not exists pos_shifts_satu_laci on public.pos_shifts ((true))
+  where closed_at is null or (coalesce(handover, false) and received_at is null);
+-- Satu foto tutup shift hanya untuk satu shift.
+create unique index if not exists pos_shifts_foto_unik on public.pos_shifts(close_photo)
+  where close_photo is not null;
+
+-- Nota lunas. Terkunci setelah dibuat: hanya status, voided_at, held yang boleh berubah (trigger di bawah).
+create table if not exists public.pos_notas(
+  id uuid primary key,                    -- dibuat HP (idempoten untuk kiriman ulang)
+  no text not null unique,                -- K + yymmdd + '-' + urut harian (WITA)
+  cashier uuid not null,
+  device text not null,
+  shift_id bigint not null references public.pos_shifts(id),
+  client_at timestamptz not null,
+  received_at timestamptz not null default now(),
+  offline boolean not null default false,
+  subtotal int not null,
+  discount_id bigint references public.pos_discounts(id),
+  discount_amt int not null default 0,
+  total int not null check (total >= 0),  -- total yang tercatat di HP
+  server_total int not null,              -- hitungan server dari harga yang berlaku
+  price_mismatch boolean not null default false,
+  method_id bigint not null references public.pos_pay_methods(id),
+  cash_received int,
+  change int,
+  photo_path text not null unique,
+  customer_phone text,
+  voucher_code text,
+  status text not null default 'lunas' check (status in ('lunas','batal')),
+  voided_at timestamptz,
+  held boolean not null default false
+);
+-- Nota offline yang memakai diskon/metode bayar yang saat diterima server sudah nonaktif (diperiksa pemilik).
+alter table public.pos_notas add column if not exists discount_inactive boolean not null default false;
+alter table public.pos_notas add column if not exists method_inactive boolean not null default false;
+create index if not exists pos_notas_shift on public.pos_notas(shift_id);
+-- Mode uji: status 'uji' = nota latihan (tidak masuk omzet, kas, stok, kartu Kolam Koi).
+alter table public.pos_notas drop constraint if exists pos_notas_status_check;
+alter table public.pos_notas add constraint pos_notas_status_check check (status in ('lunas','batal','uji'));
+-- Mode uji per HP, dinyalakan pemilik untuk waktu terbatas.
+alter table public.pos_devices add column if not exists test_from timestamptz;
+alter table public.pos_devices add column if not exists test_until timestamptz;
+create index if not exists pos_notas_client_at on public.pos_notas(client_at);
+
+create table if not exists public.pos_nota_lines(
+  id bigserial primary key,
+  nota_id uuid not null references public.pos_notas(id),
+  variant_id bigint not null references public.pos_variants(id),
+  item_name text not null,
+  variant_name text not null,
+  qty int not null check (qty > 0),
+  price int not null check (price >= 0),
+  free boolean not null default false
+);
+create index if not exists pos_nota_lines_nota on public.pos_nota_lines(nota_id);
+
+-- Pengajuan void nota. Maksimal satu pengajuan terbuka (decided_at kosong) per nota.
+create table if not exists public.pos_void_requests(
+  id bigserial primary key,
+  nota_id uuid not null references public.pos_notas(id),
+  reason text not null,
+  requested_by uuid,
+  requested_at timestamptz not null default now(),
+  decided_by uuid,
+  decided_at timestamptz,
+  approved boolean,
+  cards_note text
+);
+create unique index if not exists pos_void_satu_terbuka on public.pos_void_requests(nota_id) where decided_at is null;
+
+-- Nomor urut nota per hari WITA.
+create table if not exists public.pos_counters(
+  day date primary key,
+  seq int not null
+);
+
+-- Ambil / tambah uang laci oleh pemilik (mis. setor ke bank, tambah uang kecil). Menempel ke shift yang
+-- memegang laci: shift terbuka, atau tutup toko terakhir (after_close = true: dicatat setelah toko tutup,
+-- tidak mengubah selisih shift itu tetapi mengubah modal yang diharapkan saat toko dibuka lagi).
+create table if not exists public.pos_cash_moves(
+  id bigserial primary key,
+  shift_id bigint not null references public.pos_shifts(id),
+  kind text not null check (kind in ('ambil','tambah')),
+  amount int not null check (amount > 0),
+  reason text not null check (length(trim(reason)) >= 3),
+  photo_path text,
+  by_user uuid,
+  at timestamptz not null default now(),
+  after_close boolean not null default false,
+  constraint pos_cash_moves_foto_ambil check (kind <> 'ambil' or photo_path is not null)
+);
+create index if not exists pos_cash_moves_shift on public.pos_cash_moves(shift_id);
+create index if not exists pos_cash_moves_at on public.pos_cash_moves(at);
+create unique index if not exists pos_cash_moves_foto_unik on public.pos_cash_moves(photo_path)
+  where photo_path is not null;
+
+-- ---------- Stok bahan ----------
+-- Bahan dengan satuan dasar (g, ml, pcs, porsi). buy_unit/buy_qty = kemasan belanja (mis. kaleng = 490 g).
+-- cost_per_unit = harga per satuan dasar (sudah termasuk buffer). processed = bahan olahan (konsentrat, gula cair).
+create table if not exists public.pos_ingredients(
+  id bigserial primary key,
+  name text not null unique,
+  unit text not null check (unit in ('g','ml','pcs','porsi')),
+  buy_unit text not null default '',
+  buy_qty numeric not null default 1 check (buy_qty > 0),
+  cost_per_unit numeric not null default 0 check (cost_per_unit >= 0),
+  min_qty numeric not null default 0 check (min_qty >= 0),
+  active boolean not null default true,
+  processed boolean not null default false
+);
+
+-- Resep per ukuran menu (varian): bahan yang terpakai untuk satu porsi.
+create table if not exists public.pos_recipes(
+  variant_id bigint not null references public.pos_variants(id),
+  ingredient_id bigint not null references public.pos_ingredients(id),
+  qty numeric not null check (qty > 0),
+  primary key (variant_id, ingredient_id)
+);
+
+-- Sesi hitung stok: kasir saat tutup toko ('tutup', buta, foto rak wajib) atau pemilik/Claude ('pemilik').
+create table if not exists public.pos_stock_counts(
+  id bigserial primary key,
+  shift_id bigint references public.pos_shifts(id),
+  by_user uuid,
+  at timestamptz not null default now(),
+  photo_path text unique,
+  kind text not null check (kind in ('tutup','pemilik')),
+  source text not null default 'app' check (source in ('app','claude')),
+  constraint pos_stock_counts_foto_tutup check (kind <> 'tutup' or photo_path is not null)
+);
+create index if not exists pos_stock_counts_shift on public.pos_stock_counts(shift_id);
+
+-- Pergerakan stok. Sisa stok = jumlah qty per bahan (qty bertanda). 'hitung' menyimpan selisih terhadap
+-- stok seharusnya (counted = angka hitungan), jadi setelah hitung jumlahnya sama dengan hitungan.
+create table if not exists public.pos_stock_moves(
+  id bigserial primary key,
+  ingredient_id bigint not null references public.pos_ingredients(id),
+  kind text not null check (kind in ('masuk','jual','produksi_masuk','produksi_keluar','hitung','koreksi','batal')),
+  qty numeric not null,
+  counted numeric,
+  nota_id uuid references public.pos_notas(id),
+  count_id bigint references public.pos_stock_counts(id),
+  cost numeric,
+  note text,
+  photo_path text,
+  by_user uuid,
+  source text not null default 'app' check (source in ('app','claude')),
+  at timestamptz not null default now()
+);
+create index if not exists pos_stock_moves_bahan on public.pos_stock_moves(ingredient_id, at);
+create index if not exists pos_stock_moves_at on public.pos_stock_moves(at);
+create index if not exists pos_stock_moves_nota on public.pos_stock_moves(nota_id) where nota_id is not null;
+
+-- Bahan awal dari sheet "Database Bahan & HPP" (harga per satuan dasar = harga kemasan / isi × 1,08).
+-- Hanya menambah bahan yang belum ada (nama sama tidak ditimpa). Resep tidak diisi di sini.
+insert into public.pos_ingredients(name, unit, buy_unit, buy_qty, cost_per_unit, processed)
+select v.name, v.unit, v.buy_unit, v.buy_qty, round(v.price::numeric / v.buy_qty * 1.08, 4), v.processed
+  from (values
+    ('Teh daun', 'g', 'kg', 1000, 0, false),
+    ('Air konsentrat', 'ml', 'liter', 1000, 0, false),
+    ('Konsentrat teh', 'ml', 'liter', 1000, 0, true),
+    ('SKM Tiga Sapi', 'g', 'kaleng', 490, 13700, false),
+    ('Evaporasi Tiga Sapi', 'g', 'kotak', 500, 14900, false),
+    ('Rich milk Diamond', 'ml', 'kotak 1 L', 1000, 25000, false),
+    ('Gula pasir', 'g', 'kg', 1000, 24000, false),
+    ('Gula cair', 'ml', 'liter', 1000, 0, true),
+    ('Milo', 'g', 'pouch', 990, 100700, false),
+    ('Matcha', 'g', 'kaleng', 100, 144045, false),
+    ('Houjicha', 'g', 'kaleng', 100, 92000, false),
+    ('Cup 14 oz set', 'pcs', 'pcs', 1, 1300, false),
+    ('Cup 22 oz set', 'pcs', 'pcs', 1, 1800, false),
+    ('Es batu 14 oz', 'porsi', 'porsi', 1, 300, false),
+    ('Es batu 22 oz', 'porsi', 'porsi', 1, 500, false),
+    -- bahan lain dari sheet, belum dipakai resep awal (harga diisi pemilik)
+    ('SKM Carnation', 'g', '', 1, 0, false),
+    ('SKM Omela', 'g', '', 1, 0, false),
+    ('Dairy Champ', 'g', '', 1, 0, false),
+    ('Dairy Crown', 'g', '', 1, 0, false),
+    ('Evaporasi Carnation', 'g', '', 1, 0, false),
+    ('Krimer', 'g', '', 1, 0, false),
+    ('Gula aren', 'g', '', 1, 0, false),
+    ('Saus / sirup', 'ml', '', 1, 0, false))
+    as v(name, unit, buy_unit, buy_qty, price, processed)
+on conflict (name) do nothing;
+
+-- ---------- Kunci tabel: RLS aktif, tanpa policy, tanpa hak untuk klien ----------
+-- Berlaku untuk SEMUA tabel dan sequence pos_* (termasuk yang ditambah nanti). service_role diberi hak eksplisit.
+do $$ declare t record; begin
+  for t in select c.oid::regclass as rel, c.relkind from pg_class c
+           where c.relnamespace = 'public'::regnamespace and c.relname like 'pos\_%' and c.relkind in ('r', 'S') loop
+    if t.relkind = 'r' then
+      execute format('alter table %s enable row level security', t.rel);
+      execute format('revoke all on table %s from public, anon, authenticated', t.rel);
+      -- service_role (skrip uji asap & perbaikan oleh pemilik; kunci secret tidak pernah ada di website)
+      execute format('grant select, insert, update, delete on table %s to service_role', t.rel);
+    else
+      execute format('revoke all on sequence %s from public, anon, authenticated', t.rel);
+      execute format('grant usage, select on sequence %s to service_role', t.rel);
+    end if;
+  end loop;
+end $$;
+
+-- ---------- Bukti (foto) ----------
+-- Foto bukti: JPEG saja, paling besar 200 KB (HP mengecilkan ke ±40 KB).
+insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
+values ('bukti', 'bukti', false, 204800, '{image/jpeg}')
+on conflict (id) do update set public = false, file_size_limit = 204800, allowed_mime_types = '{image/jpeg}';
+
+drop policy if exists pos_bukti_unggah on storage.objects;
+create policy pos_bukti_unggah on storage.objects for insert to authenticated
+  with check (bucket_id = 'bukti' and public.kk_is_staff() and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists pos_bukti_baca on storage.objects;
+create policy pos_bukti_baca on storage.objects for select to authenticated
+  using (bucket_id = 'bukti' and public.kk_is_staff());
+-- Sengaja tidak ada policy update/delete.
+
+-- ---------- Internal ----------
+-- Tiap fungsi internal langsung dicabut haknya setelah dibuat (tidak di-grant ke klien).
+create or replace function public.pos__audit(p_tbl text, p_row text, p_action text, p_old jsonb, p_new jsonb)
+returns void language sql security definer set search_path = public as $$
+  -- sumber 'claude' bila dipanggil dengan kunci service (Claude lewat chat), selain itu 'app'
+  insert into pos_audit(tbl, row_id, action, old, new, by_user, source)
+  values (p_tbl, p_row, p_action, p_old, p_new, auth.uid(),
+          case when coalesce(auth.jwt()->>'role', '') = 'service_role'
+                     and coalesce(current_setting('role', true), '') = 'service_role' then 'claude' else 'app' end)
+$$;
+revoke execute on function public.pos__audit(text, text, text, jsonb, jsonb) from public, anon, authenticated;
+
+create or replace function public.pos__device_status(p_device text) returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce((select case when revoked_at is not null then 'revoked'
+                               when approved_at is not null then 'approved'
+                               else 'pending' end
+                     from pos_devices where id = p_device), 'unknown')
+$$;
+revoke execute on function public.pos__device_status(text) from public, anon, authenticated;
+
+create or replace function public.pos_device_ok(p_device text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.pos__device_status(p_device) = 'approved'
+$$;
+revoke execute on function public.pos_device_ok(text) from public, anon, authenticated;
+
+-- Aturan foto bukti: path di folder kasir yang login dan sudah terunggah di bucket 'bukti'.
+create or replace function public.pos__photo_ok(p_path text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(starts_with(p_path, auth.uid()::text || '/'), false)
+     and exists (select 1 from storage.objects o where o.bucket_id = 'bukti' and o.name = p_path)
+$$;
+revoke execute on function public.pos__photo_ok(text) from public, anon, authenticated;
+
+-- Foto sudah dipakai sebagai bukti lain (nota, tutup shift, kas, hitung stok, belanja). p_masuk = true:
+-- untuk belanja masuk, nota belanja yang sama boleh dipakai beberapa bahan (satu nota, banyak barang).
+create or replace function public.pos__photo_used(p_path text, p_masuk boolean) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from pos_notas where photo_path = p_path)
+      or exists (select 1 from pos_shifts where close_photo = p_path)
+      or exists (select 1 from pos_cash_moves where photo_path = p_path)
+      or exists (select 1 from pos_stock_counts where photo_path = p_path)
+      or exists (select 1 from pos_stock_moves where photo_path = p_path and not (p_masuk and kind = 'masuk'))
+$$;
+revoke execute on function public.pos__photo_used(text, boolean) from public, anon, authenticated;
+
+-- ---------- Stok: internal ----------
+-- Siapa yang mencatat stok: pemilik (2 langkah) = 'app'; kunci service (Claude lewat chat) = 'claude'.
+-- Selain itu ditolak. Fungsi stok pemilik di-grant ke authenticated DAN service_role.
+create or replace function public.pos__stock_actor() returns text
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if kk_owner_mfa() then return 'app'; end if;
+  -- klaim JWT DAN peran database harus service_role (PostgREST: set local role service_role)
+  if coalesce(auth.jwt()->>'role', '') = 'service_role'
+     and coalesce(current_setting('role', true), '') = 'service_role' then return 'claude'; end if;
+  raise exception 'Khusus pemilik';
+end $$;
+revoke execute on function public.pos__stock_actor() from public, anon, authenticated;
+
+-- Foto bukti stok: pemilik = di foldernya sendiri; Claude = berkas apa pun yang ada di bucket 'bukti'.
+create or replace function public.pos__stock_photo_ok(p_path text, p_actor text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select case when p_actor = 'claude'
+              then exists (select 1 from storage.objects o where o.bucket_id = 'bukti' and o.name = p_path)
+              else pos__photo_ok(p_path) end
+$$;
+revoke execute on function public.pos__stock_photo_ok(text, text) from public, anon, authenticated;
+
+-- Sisa stok satu bahan = jumlah semua pergerakan.
+create or replace function public.pos__stock_level(p_ing bigint) returns numeric
+language sql stable security definer set search_path = public as $$
+  select coalesce(sum(qty), 0) from pos_stock_moves where ingredient_id = p_ing
+$$;
+revoke execute on function public.pos__stock_level(bigint) from public, anon, authenticated;
+
+-- Hitung stok wajib saat tutup toko bila sudah ada resep (bahan aktif). Belum ada resep = tidak wajib.
+create or replace function public.pos__stock_required() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from pos_recipes r join pos_ingredients i on i.id = r.ingredient_id where i.active)
+$$;
+revoke execute on function public.pos__stock_required() from public, anon, authenticated;
+
+-- Shift sudah dihitung stoknya (tutup toko) setelah nota terakhirnya.
+create or replace function public.pos__stock_count_ok(p_shift bigint) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from pos_stock_counts c where c.shift_id = p_shift and c.kind = 'tutup'
+                    and c.at >= coalesce((select max(n.received_at) from pos_notas n where n.shift_id = p_shift and n.status <> 'uji'),
+                                         '-infinity'::timestamptz))
+$$;
+revoke execute on function public.pos__stock_count_ok(bigint) from public, anon, authenticated;
+
+-- Resep versi C (sheet "Database Bahan & HPP"): per 14 oz; 22 oz = bahan cair/bubuk × 1,6 + cup & es 22 oz.
+-- powder null = bahan dasar semua teh tarik; 'milo' / 'matcha' / 'houjicha' = tambahan rasa.
+create or replace function public.pos__resep_c() returns table(size text, powder text, name text, qty numeric)
+language sql immutable security definer set search_path = public as $$
+  with dasar(powder, name, qty) as (values
+    (null::text, 'Konsentrat teh', 110::numeric), (null, 'SKM Tiga Sapi', 30), (null, 'Evaporasi Tiga Sapi', 30),
+    (null, 'Rich milk Diamond', 24), (null, 'Gula cair', 10),
+    ('milo', 'Milo', 20), ('matcha', 'Matcha', 2), ('houjicha', 'Houjicha', 3))
+  select '14', powder, name, qty from dasar
+  union all select '14', null, 'Cup 14 oz set', 1
+  union all select '14', null, 'Es batu 14 oz', 1
+  union all select '22', powder, name, qty * 1.6 from dasar
+  union all select '22', null, 'Cup 22 oz set', 1
+  union all select '22', null, 'Es batu 22 oz', 1
+$$;
+revoke execute on function public.pos__resep_c() from public, anon, authenticated;
+
+-- ---------- Perangkat ----------
+create or replace function public.pos_device_request(p_device text, p_label text) returns text
+language plpgsql security definer set search_path = public as $$
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  if coalesce(trim(p_device), '') = '' then raise exception 'Kode perangkat kosong'; end if;
+  if length(p_device) > 64 then raise exception 'Kode perangkat terlalu panjang'; end if;
+  if length(coalesce(trim(p_label), '')) > 80 then raise exception 'Nama perangkat terlalu panjang'; end if;
+  -- on conflict: dua permintaan bersamaan untuk HP yang sama tidak gagal
+  insert into pos_devices(id, label, requested_by) values (p_device, coalesce(trim(p_label), ''), auth.uid())
+  on conflict (id) do nothing;
+  if found then
+    perform pos__audit('pos_devices', p_device, 'minta', null,
+      (select to_jsonb(d) from pos_devices d where d.id = p_device));
+  end if;
+  return pos__device_status(p_device);
+end $$;
+
+create or replace function public.pos_devices_list() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  return coalesce((select jsonb_agg(to_jsonb(d) || jsonb_build_object('status', pos__device_status(d.id))
+                                    order by d.requested_at desc) from pos_devices d), '[]'::jsonb);
+end $$;
+
+create or replace function public.pos_device_decide(p_device text, p_approve boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_old jsonb; v_new jsonb;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  select to_jsonb(d) into v_old from pos_devices d where d.id = p_device;
+  if v_old is null then raise exception 'Perangkat tidak ada'; end if;
+  if p_approve then
+    update pos_devices set approved_by = auth.uid(), approved_at = now(), revoked_at = null where id = p_device;
+  else
+    update pos_devices set revoked_at = now() where id = p_device;
+  end if;
+  select to_jsonb(d) into v_new from pos_devices d where d.id = p_device;
+  perform pos__audit('pos_devices', p_device, case when p_approve then 'setujui' else 'cabut' end, v_old, v_new);
+end $$;
+
+-- Mode uji untuk satu HP: p_minutes 1..240 = nyala sampai sekian menit lagi, 0 = matikan.
+create or replace function public.pos_test_mode(p_device text, p_minutes int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_old jsonb; v_new jsonb;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_minutes is null or p_minutes < 0 or p_minutes > 240 then raise exception 'Lama mode uji 0 sampai 240 menit'; end if;
+  select to_jsonb(d) into v_old from pos_devices d where d.id = p_device;
+  if v_old is null then raise exception 'Perangkat tidak ada'; end if;
+  if p_minutes > 0 and pos__device_status(p_device) <> 'approved' then raise exception 'Perangkat belum disetujui'; end if;
+  if p_minutes = 0 then
+    update pos_devices set test_until = least(test_until, now()) where id = p_device;
+  else
+    update pos_devices set test_from = now(), test_until = now() + make_interval(mins => p_minutes) where id = p_device;
+  end if;
+  select to_jsonb(d) into v_new from pos_devices d where d.id = p_device;
+  perform pos__audit('pos_devices', p_device, case when p_minutes = 0 then 'uji_mati' else 'uji_nyala' end, v_old, v_new);
+  return jsonb_build_object('device', p_device, 'test_until', v_new->'test_until');
+end $$;
+
+-- ---------- Katalog ----------
+create or replace function public.pos_catalog() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v jsonb;
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  v := jsonb_build_object(
+    'items', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'name', i.name, 'category', i.category,
+        'variants', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'price', x.price)
+                                    order by x.id)
+                               from pos_variants x where x.item_id = i.id and x.active), '[]'::jsonb))
+        order by i.sort, i.id) from pos_items i where i.active), '[]'::jsonb),
+    'methods', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'kind', m.kind)
+        order by m.sort, m.id) from pos_pay_methods m where m.active), '[]'::jsonb),
+    'discounts', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'name', d.name, 'kind', d.kind, 'value', d.value)
+        order by d.id) from pos_discounts d where d.active), '[]'::jsonb));
+  return v || jsonb_build_object('version', md5(v::text));
+end $$;
+
+-- Semua menu, ukuran, metode, dan diskon termasuk yang nonaktif (layar Atur pemilik).
+create or replace function public.pos_catalog_all() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  return jsonb_build_object(
+    'items', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'name', i.name, 'category', i.category,
+        'sort', i.sort, 'active', i.active,
+        'variants', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'price', x.price,
+                                    'active', x.active) order by x.id)
+                               from pos_variants x where x.item_id = i.id), '[]'::jsonb))
+        order by i.sort, i.id) from pos_items i), '[]'::jsonb),
+    'methods', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'kind', m.kind,
+        'active', m.active, 'sort', m.sort) order by m.sort, m.id) from pos_pay_methods m), '[]'::jsonb),
+    'discounts', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'name', d.name, 'kind', d.kind,
+        'value', d.value, 'active', d.active) order by d.id) from pos_discounts d), '[]'::jsonb));
+end $$;
+
+-- ---------- Simpan (pemilik + 2 langkah). p.id null = baru; kolom yang tak disebut tidak diubah ----------
+create or replace function public.pos_item_save(p jsonb) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare v_id bigint := nullif(p->>'id', '')::bigint; v_old jsonb; v_new jsonb;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if v_id is null then
+    if coalesce(trim(p->>'name'), '') = '' then raise exception 'Nama menu wajib diisi'; end if;
+    insert into pos_items(name, category, sort, active)
+    values (trim(p->>'name'), coalesce(p->>'category', ''), coalesce((p->>'sort')::int, 0),
+            coalesce((p->>'active')::boolean, true))
+    returning id into v_id;
+  else
+    select to_jsonb(i) into v_old from pos_items i where i.id = v_id;
+    if v_old is null then raise exception 'Menu tidak ada'; end if;
+    update pos_items set name = coalesce(nullif(trim(p->>'name'), ''), name),
+      category = coalesce(p->>'category', category), sort = coalesce((p->>'sort')::int, sort),
+      active = coalesce((p->>'active')::boolean, active) where id = v_id;
+  end if;
+  select to_jsonb(i) into v_new from pos_items i where i.id = v_id;
+  perform pos__audit('pos_items', v_id::text, case when v_old is null then 'tambah' else 'ubah' end, v_old, v_new);
+  return v_id;
+end $$;
+
+create or replace function public.pos_variant_save(p jsonb) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare v_id bigint := nullif(p->>'id', '')::bigint; v_old jsonb; v_new jsonb; v_price int;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if v_id is null then
+    if coalesce(trim(p->>'name'), '') = '' then raise exception 'Nama ukuran wajib diisi'; end if;
+    if p->>'price' is null then raise exception 'Harga wajib diisi'; end if;
+    insert into pos_variants(item_id, name, price, active)
+    values ((p->>'item_id')::bigint, trim(p->>'name'), (p->>'price')::int, coalesce((p->>'active')::boolean, true))
+    returning id into v_id;
+  else
+    select to_jsonb(x) into v_old from pos_variants x where x.id = v_id;
+    if v_old is null then raise exception 'Ukuran tidak ada'; end if;
+    update pos_variants set item_id = coalesce((p->>'item_id')::bigint, item_id),
+      name = coalesce(nullif(trim(p->>'name'), ''), name), price = coalesce((p->>'price')::int, price),
+      active = coalesce((p->>'active')::boolean, active) where id = v_id;
+  end if;
+  select to_jsonb(x) into v_new from pos_variants x where x.id = v_id;
+  v_price := (v_new->>'price')::int;
+  if v_old is null or (v_old->>'price')::int is distinct from v_price then
+    insert into pos_price_history(variant_id, price, set_by) values (v_id, v_price, auth.uid());
+  end if;
+  perform pos__audit('pos_variants', v_id::text, case when v_old is null then 'tambah' else 'ubah' end, v_old, v_new);
+  return v_id;
+end $$;
+
+create or replace function public.pos_method_save(p jsonb) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare v_id bigint := nullif(p->>'id', '')::bigint; v_old jsonb; v_new jsonb;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if v_id is null then
+    if coalesce(trim(p->>'name'), '') = '' then raise exception 'Nama metode wajib diisi'; end if;
+    insert into pos_pay_methods(name, kind, active, sort)
+    values (trim(p->>'name'), p->>'kind', coalesce((p->>'active')::boolean, true), coalesce((p->>'sort')::int, 0))
+    returning id into v_id;
+  else
+    select to_jsonb(m) into v_old from pos_pay_methods m where m.id = v_id;
+    if v_old is null then raise exception 'Metode tidak ada'; end if;
+    update pos_pay_methods set name = coalesce(nullif(trim(p->>'name'), ''), name), kind = coalesce(p->>'kind', kind),
+      active = coalesce((p->>'active')::boolean, active), sort = coalesce((p->>'sort')::int, sort) where id = v_id;
+  end if;
+  select to_jsonb(m) into v_new from pos_pay_methods m where m.id = v_id;
+  perform pos__audit('pos_pay_methods', v_id::text, case when v_old is null then 'tambah' else 'ubah' end, v_old, v_new);
+  return v_id;
+end $$;
+
+create or replace function public.pos_discount_save(p jsonb) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare v_id bigint := nullif(p->>'id', '')::bigint; v_old jsonb; v_new jsonb;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if v_id is null then
+    if coalesce(trim(p->>'name'), '') = '' then raise exception 'Nama diskon wajib diisi'; end if;
+    insert into pos_discounts(name, kind, value, active)
+    values (trim(p->>'name'), p->>'kind', (p->>'value')::int, coalesce((p->>'active')::boolean, true))
+    returning id into v_id;
+  else
+    select to_jsonb(d) into v_old from pos_discounts d where d.id = v_id;
+    if v_old is null then raise exception 'Diskon tidak ada'; end if;
+    update pos_discounts set name = coalesce(nullif(trim(p->>'name'), ''), name), kind = coalesce(p->>'kind', kind),
+      value = coalesce((p->>'value')::int, value), active = coalesce((p->>'active')::boolean, active) where id = v_id;
+  end if;
+  select to_jsonb(d) into v_new from pos_discounts d where d.id = v_id;
+  perform pos__audit('pos_discounts', v_id::text, case when v_old is null then 'tambah' else 'ubah' end, v_old, v_new);
+  return v_id;
+end $$;
+
+-- ---------- Siapa saya ----------
+create or replace function public.pos_me(p_device text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_shift pos_shifts; v_wait pos_shifts; v_forced pos_shifts;
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  select * into v_shift from pos_shifts where cashier = auth.uid() and closed_at is null
+   order by opened_at desc, id desc limit 1;
+  select * into v_wait from pos_shifts where closed_at is not null and coalesce(handover, false)
+     and received_at is null order by id desc limit 1;
+  -- shift saya yang ditutup paksa pemilik dan HP-nya belum keluar
+  select * into v_forced from pos_shifts where cashier = auth.uid() and forced_at is not null and forced_ack_at is null
+   order by id desc limit 1;
+  return jsonb_build_object(
+    'forced_close', case when v_forced.id is null then null else jsonb_build_object(
+      'shift_id', v_forced.id, 'at', v_forced.forced_at, 'reason', v_forced.forced_reason) end,
+    'role', (select role from kk_staff where user_id = auth.uid()),
+    'name', (select name from kk_staff where user_id = auth.uid()),
+    'mfa', coalesce(auth.jwt()->>'aal', '') = 'aal2',
+    'device', pos__device_status(p_device),
+    'test_until', (select test_until from pos_devices where id = p_device and test_until > now()),
+    -- kasir hanya tahu ADA ambil/tambah kas hari ini (tanpa jumlah); hitungan laci tetap buta
+    'cash_moves_today', exists (select 1 from pos_cash_moves
+                                 where at >= (now() at time zone 'Asia/Makassar')::date::timestamp at time zone 'Asia/Makassar'),
+    'shift', case when v_shift.id is null then null else jsonb_build_object(
+      'id', v_shift.id, 'opened_at', v_shift.opened_at, 'cash_start', v_shift.cash_start,
+      -- hitung stok saat tutup toko: wajib bila ada resep; done = sudah dihitung setelah nota terakhir (tanpa angka)
+      'stock_count', jsonb_build_object('required', pos__stock_required(), 'done', pos__stock_count_ok(v_shift.id))) end,
+    'handover_waiting', case when v_wait.id is null then null else jsonb_build_object(
+      'shift_id', v_wait.id, 'is_mine', v_wait.cashier = auth.uid(), 'forced', v_wait.forced_at is not null,
+      'cashier_name', (select name from kk_staff where user_id = v_wait.cashier))
+      -- hitungan penutup hanya terlihat pemilik; kasir penerima menghitung buta
+      || case when kk_is_owner() then jsonb_build_object('cash_counted', v_wait.cash_counted)
+              else '{}'::jsonb end
+      end);
+end $$;
+
+-- ---------- Shift & serah terima kas ----------
+-- Tunai seharusnya di laci untuk satu shift = modal awal + nota tunai lunas − ambil + tambah kas pemilik
+-- selama shift (yang dicatat setelah tutup toko tidak dihitung di sini). Internal (tidak di-grant).
+create or replace function public.pos_shift_expected(p_shift bigint) returns int
+language sql stable security definer set search_path = public as $$
+  select s.cash_start + coalesce((
+    select sum(n.total) from pos_notas n join pos_pay_methods m on m.id = n.method_id
+     where n.shift_id = s.id and n.status = 'lunas' and m.kind = 'tunai'), 0)::int
+    + coalesce((select sum(case when c.kind = 'tambah' then c.amount else -c.amount end)
+                  from pos_cash_moves c where c.shift_id = s.id and not c.after_close), 0)::int
+    from pos_shifts s where s.id = p_shift
+$$;
+revoke execute on function public.pos_shift_expected(bigint) from public, anon, authenticated;
+
+-- Tambah − ambil kas pemilik yang dicatat setelah shift ini ditutup sebagai tutup toko. Internal.
+create or replace function public.pos__cash_after(p_shift bigint) returns int
+language sql stable security definer set search_path = public as $$
+  select coalesce(sum(case when kind = 'tambah' then amount else -amount end), 0)::int
+    from pos_cash_moves where shift_id = p_shift and after_close
+$$;
+revoke execute on function public.pos__cash_after(bigint) from public, anon, authenticated;
+
+-- Shift yang sekarang memegang laci untuk ambil/tambah kas: shift terbuka (kasir siapa pun), atau tutup toko
+-- terakhir yang belum disusul shift baru. Laci yang sedang diserahterimakan tidak bisa dicatat. Internal.
+create or replace function public.pos__cash_target() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(
+    (select jsonb_build_object('shift_id', s.id, 'open', true, 'cashier', coalesce(st.name, ''),
+                               'expected', pos_shift_expected(s.id))
+       from pos_shifts s left join kk_staff st on st.user_id = s.cashier
+      where s.closed_at is null order by s.id desc limit 1),
+    (select jsonb_build_object('shift_id', s.id, 'open', false, 'cashier', coalesce(st.name, ''),
+                               'expected', s.cash_counted + pos__cash_after(s.id), 'closed_at', s.closed_at)
+       from pos_shifts s left join kk_staff st on st.user_id = s.cashier
+      where s.id = (select max(p.id) from pos_shifts p where exists (select 1 from kk_staff k where k.user_id = p.cashier))
+        and s.closed_at is not null and s.handover = false))
+$$;
+revoke execute on function public.pos__cash_target() from public, anon, authenticated;
+
+-- Daftar ambil/tambah kas untuk laporan (rentang waktu [p_from, p_to)), terbaru dulu. Internal.
+create or replace function public.pos__cash_moves(p_from timestamptz, p_to timestamptz, p_limit int) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'at', x.at, 'kind', x.kind, 'amount', x.amount,
+                    'reason', x.reason, 'by', x.by, 'shift_id', x.shift_id, 'after_close', x.after_close)
+                  order by x.at desc, x.id desc), '[]'::jsonb)
+    from (select c.*, coalesce(st.name, '') as by from pos_cash_moves c left join kk_staff st on st.user_id = c.by_user
+           where c.at >= p_from and c.at < p_to order by c.at desc, c.id desc limit p_limit) x
+$$;
+revoke execute on function public.pos__cash_moves(timestamptz, timestamptz, int) from public, anon, authenticated;
+
+create or replace function public.pos__shift_out(p_id bigint) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('id', id, 'opened_at', opened_at, 'cash_start', cash_start)
+    from pos_shifts where id = p_id
+$$;
+revoke execute on function public.pos__shift_out(bigint) from public, anon, authenticated;
+
+-- Buka shift pertama (modal awal diketik). Ditolak bila laci masih dipegang shift lain.
+create or replace function public.pos_shift_open(p_device text, p_cash_start int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_id bigint;
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  if not pos_device_ok(p_device) then raise exception 'Perangkat belum disetujui pemilik'; end if;
+  if p_cash_start is null or p_cash_start < 0 then raise exception 'Modal awal tidak valid'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('pos_shift', 0));
+  if exists (select 1 from pos_shifts where closed_at is null) then
+    raise exception 'Masih ada shift terbuka';
+  end if;
+  if exists (select 1 from pos_shifts where closed_at is not null and coalesce(handover, false) and received_at is null) then
+    raise exception 'Ada serah terima kas yang menunggu, terima dulu';
+  end if;
+  insert into pos_shifts(cashier, device, cash_start) values (auth.uid(), p_device, p_cash_start)
+  returning id into v_id;
+  return pos__shift_out(v_id);
+end $$;
+
+-- Tutup shift sendiri. p_handover = true: laci menunggu kasir berikutnya; false: tutup toko.
+create or replace function public.pos_shift_close(p_cash_counted int, p_photo_path text, p_handover boolean)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_photo text := nullif(trim(p_photo_path), ''); v_id bigint;
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  if p_cash_counted is null or p_cash_counted < 0 then raise exception 'Hitungan uang tidak valid'; end if;
+  if p_handover is null then raise exception 'Pilih serah terima atau tutup toko'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('pos_shift', 0));
+  -- FOR UPDATE: bentrok dengan FOR KEY SHARE di pos_checkout, jadi tutup shift dan checkout berurutan.
+  select id into v_id from pos_shifts where cashier = auth.uid() and closed_at is null
+   order by opened_at desc, id desc limit 1 for update;
+  if v_id is null then raise exception 'Tidak ada shift terbuka'; end if;
+  -- SOP: tutup toko (bukan serah terima) wajib hitung stok dulu, bila resep sudah diatur.
+  if not p_handover and pos__stock_required() and not pos__stock_count_ok(v_id) then
+    if exists (select 1 from pos_stock_counts where shift_id = v_id and kind = 'tutup') then
+      raise exception 'Ada penjualan setelah hitung stok. Hitung stok lagi sebelum tutup toko';
+    end if;
+    raise exception 'Hitung stok dulu sebelum tutup toko';
+  end if;
+  if v_photo is null then raise exception 'Foto bukti wajib'; end if;
+  if not pos__photo_ok(v_photo) then raise exception 'Foto bukti tidak ditemukan'; end if;
+  if pos__photo_used(v_photo, false) then
+    raise exception 'Foto bukti sudah dipakai';
+  end if;
+  update pos_shifts set closed_at = now(), cash_counted = p_cash_counted, close_photo = v_photo,
+         handover = p_handover where id = v_id;
+  return jsonb_build_object('shift_id', v_id, 'handover', p_handover);
+end $$;
+
+-- Kasir lain (atau pemilik) menerima laci: hitungannya dicatat, shift baru dibuka dengan modal = hitungan itu.
+create or replace function public.pos_shift_receive(p_device text, p_count int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_old pos_shifts; v_id bigint;
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  if not pos_device_ok(p_device) then raise exception 'Perangkat belum disetujui pemilik'; end if;
+  if p_count is null or p_count < 0 then raise exception 'Hitungan uang tidak valid'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('pos_shift', 0));
+  select * into v_old from pos_shifts where closed_at is not null and coalesce(handover, false)
+     and received_at is null order by id desc limit 1 for update;
+  if v_old.id is null then raise exception 'Tidak ada serah terima yang menunggu'; end if;
+  -- Laci tutup paksa belum dihitung siapa pun, jadi kasir yang sama boleh menghitungnya.
+  if v_old.cashier = auth.uid() and v_old.forced_at is null then
+    raise exception 'Serah terima harus diterima kasir lain';
+  end if;
+  update pos_shifts set received_count = p_count, received_by = auth.uid(), received_at = now()
+   where id = v_old.id;
+  insert into pos_shifts(cashier, device, cash_start, received_from)
+  values (auth.uid(), p_device, p_count, v_old.id) returning id into v_id;
+  -- tutup paksa: dibanding uang yang seharusnya ada (tanpa hitungan penutup)
+  return jsonb_build_object('shift', pos__shift_out(v_id), 'forced', v_old.forced_at is not null,
+    'selisih', p_count - coalesce(v_old.cash_counted, pos_shift_expected(v_old.id)));
+end $$;
+
+-- Pemilik menutup paksa shift yang masih terbuka (kasir lupa tutup/keluar). Laci menunggu dihitung kasir
+-- berikutnya (seperti serah terima, tanpa hitungan penutup); HP kasir keluar sendiri saat membaca pos_me.
+create or replace function public.pos_shift_force_close(p_shift bigint, p_reason text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_reason text := trim(coalesce(p_reason, '')); v_old pos_shifts;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if length(v_reason) < 3 then raise exception 'Tulis alasan (minimal 3 huruf)'; end if;
+  if length(v_reason) > 200 then raise exception 'Alasan terlalu panjang'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('pos_shift', 0));
+  -- FOR UPDATE: sama seperti pos_shift_close, checkout yang sedang berjalan selesai dulu.
+  select * into v_old from pos_shifts where id = p_shift for update;
+  if v_old.id is null then raise exception 'Shift tidak ada'; end if;
+  if v_old.closed_at is not null then raise exception 'Shift sudah ditutup'; end if;
+  update pos_shifts set closed_at = now(), handover = true, cash_counted = null, close_photo = null,
+         forced_by = auth.uid(), forced_at = now(), forced_reason = v_reason
+   where id = v_old.id;
+  perform pos__audit('pos_shifts', v_old.id::text, 'tutup_paksa', to_jsonb(v_old),
+    (select to_jsonb(s) from pos_shifts s where s.id = v_old.id));
+  return jsonb_build_object('shift_id', v_old.id, 'expected', pos_shift_expected(v_old.id),
+    'cashier', (select name from kk_staff where user_id = v_old.cashier));
+end $$;
+
+-- HP kasir sudah keluar setelah tutup paksa: pemberitahuan tidak muncul lagi saat kasir masuk kembali.
+create or replace function public.pos_shift_forced_ack(p_shift bigint) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  update pos_shifts set forced_ack_at = now()
+   where id = p_shift and cashier = auth.uid() and forced_at is not null and forced_ack_at is null;
+end $$;
+
+-- ---------- Ambil / tambah uang laci (pemilik) ----------
+-- 'ambil' wajib foto bukti dan tidak boleh melebihi uang yang seharusnya ada di laci; 'tambah' foto boleh kosong.
+create or replace function public.pos_cash_move(p_kind text, p_amount int, p_reason text, p_photo_path text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_reason text := trim(coalesce(p_reason, '')); v_photo text := nullif(trim(coalesce(p_photo_path, '')), '');
+  v_t jsonb; v_id bigint; v_new jsonb; v_exp int;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_kind is null or p_kind not in ('ambil', 'tambah') then raise exception 'Pilih ambil atau tambah kas'; end if;
+  if p_amount is null or p_amount <= 0 then raise exception 'Jumlah uang tidak valid'; end if;
+  if length(v_reason) < 3 then raise exception 'Tulis alasan (minimal 3 huruf)'; end if;
+  if length(v_reason) > 200 then raise exception 'Alasan terlalu panjang (maksimal 200 huruf)'; end if;
+  if p_kind = 'ambil' and v_photo is null then raise exception 'Foto bukti wajib untuk ambil kas'; end if;
+  if v_photo is not null then
+    if not pos__photo_ok(v_photo) then raise exception 'Foto bukti tidak ditemukan'; end if;
+    if pos__photo_used(v_photo, false) then
+      raise exception 'Foto bukti sudah dipakai';
+    end if;
+  end if;
+  -- Kunci yang sama dengan buka/tutup/terima shift: laci tidak berpindah selama dicatat.
+  perform pg_advisory_xact_lock(hashtextextended('pos_shift', 0));
+  v_t := pos__cash_target();
+  if v_t is null then raise exception 'Tidak ada laci yang bisa dicatat'; end if;
+  v_exp := (v_t->>'expected')::int;
+  if p_kind = 'ambil' and p_amount > v_exp then
+    raise exception 'Ambil kas melebihi uang di laci (seharusnya %)', replace(to_char(v_exp, 'FM999G999G999G990'), ',', '.');
+  end if;
+  insert into pos_cash_moves(shift_id, kind, amount, reason, photo_path, by_user, at, after_close)
+  values ((v_t->>'shift_id')::bigint, p_kind, p_amount, v_reason, v_photo, auth.uid(), clock_timestamp(),
+          not (v_t->>'open')::boolean)
+  returning id, to_jsonb(pos_cash_moves.*) into v_id, v_new;
+  perform pos__audit('pos_cash_moves', v_id::text, p_kind, null, v_new);
+  return jsonb_build_object('id', v_id, 'shift_id', (v_t->>'shift_id')::bigint, 'kind', p_kind, 'amount', p_amount,
+    'after_close', not (v_t->>'open')::boolean,
+    'expected', v_exp + case when p_kind = 'tambah' then p_amount else -p_amount end);
+end $$;
+
+-- Keadaan laci untuk pemilik: shift pemegang laci + uang yang seharusnya ada + ambil/tambah kas hari ini (WITA).
+create or replace function public.pos_cash_status() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare d date := (now() at time zone 'Asia/Makassar')::date;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  return jsonb_build_object('target', pos__cash_target(),
+    'handover_waiting', exists (select 1 from pos_shifts where closed_at is not null and coalesce(handover, false)
+                                   and received_at is null),
+    'forced_waiting', exists (select 1 from pos_shifts where closed_at is not null and forced_at is not null
+                                 and received_at is null),
+    'moves', pos__cash_moves(d::timestamp at time zone 'Asia/Makassar', (d + 1)::timestamp at time zone 'Asia/Makassar', 100));
+end $$;
+
+-- ---------- Nota terkunci ----------
+create or replace function public.pos__nota_lock() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if tg_op = 'DELETE' then raise exception 'Nota terkunci: tidak bisa dihapus'; end if;
+  if (to_jsonb(new) - '{status,voided_at,held}'::text[]) is distinct from (to_jsonb(old) - '{status,voided_at,held}'::text[]) then
+    raise exception 'Nota terkunci: hanya status yang boleh berubah';
+  end if;
+  -- status hanya lunas -> batal (sekali); voided_at hanya diisi sekali
+  if new.status is distinct from old.status and not (old.status = 'lunas' and new.status = 'batal') then
+    raise exception 'Nota terkunci: status hanya bisa lunas -> batal';
+  end if;
+  if new.voided_at is distinct from old.voided_at and old.voided_at is not null then
+    raise exception 'Nota terkunci: waktu batal tidak bisa diubah';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.pos__nota_lock() from public, anon, authenticated;
+drop trigger if exists pos_nota_lock on public.pos_notas;
+create trigger pos_nota_lock before update or delete on public.pos_notas
+  for each row execute function public.pos__nota_lock();
+
+create or replace function public.pos__nota_lines_lock() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  raise exception 'Nota terkunci: baris item tidak bisa diubah';
+end $$;
+revoke execute on function public.pos__nota_lines_lock() from public, anon, authenticated;
+drop trigger if exists pos_nota_lines_lock on public.pos_nota_lines;
+create trigger pos_nota_lines_lock before update or delete on public.pos_nota_lines
+  for each row execute function public.pos__nota_lines_lock();
+
+-- Hasil checkout dari data tersimpan (dipakai juga untuk kiriman ulang, jadi hasilnya selalu sama).
+create or replace function public.pos__nota_out(p_id uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'id', n.id, 'no', n.no, 'total', n.total, 'change', n.change,
+    'pulls', case when r.nota is null then 0
+                  else coalesce((select t.pulls from kk_tiers t where t.min_total <= r.total
+                                  order by t.min_total desc limit 1), 0) end,
+    'code_status', case when r.nota is null then 'tidak_ada' when r.held then 'ditahan' else 'aktif' end,
+    'expires_at', r.expires_at)
+  from pos_notas n left join kk_receipts r on r.pos_nota_id = n.id
+  where n.id = p_id
+$$;
+revoke execute on function public.pos__nota_out(uuid) from public, anon, authenticated;
+
+-- ---------- Checkout ----------
+-- p: {id, device, client_at, offline, lines:[{variant_id, qty}], discount_id, voucher_code,
+--     method_id, total, cash_received, photo_path, customer_phone, code}
+-- Satu transaksi: nota + baris + voucher + kk_receipts (kode klaim, hanya hash-nya).
+create or replace function public.pos_checkout(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_now timestamptz := now();
+  v_id uuid;
+  v_device text := p->>'device';
+  v_offline boolean;
+  v_client_at timestamptz;
+  v_photo text := nullif(trim(p->>'photo_path'), '');
+  v_voucher text := nullif(upper(trim(p->>'voucher_code')), '');
+  v_total int;
+  v_cashier uuid;
+  v_dev pos_devices;
+  v_held boolean := false;
+  v_shift bigint;
+  e record;
+  v_var record;
+  v_price int;
+  v_lines jsonb := '[]'::jsonb;
+  v_first jsonb;
+  v_sub int;
+  v_paid int;
+  v_disc pos_discounts;
+  v_disc_amt int := 0;
+  v_server int;
+  v_method pos_pay_methods;
+  v_cash int;
+  v_change int;
+  v_phone text;
+  v_code text;
+  v_day date;
+  v_seq int;
+  v_no text;
+  v_constraint text;
+  v_kk_total int;
+  v_test boolean := coalesce((p->>'test')::boolean, false);
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  if coalesce(p->>'id', '') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    raise exception 'ID nota tidak valid';
+  end if;
+  v_id := (p->>'id')::uuid;
+  v_offline := coalesce((p->>'offline')::boolean, false);
+  v_client_at := (p->>'client_at')::timestamptz;
+  v_total := (p->>'total')::int;
+
+  -- Idempoten: kiriman ulang (id sama, kasir sama) mengembalikan hasil yang sama tanpa perubahan.
+  perform pg_advisory_xact_lock(hashtextextended('pos_checkout:' || v_id::text, 0));
+  select cashier into v_cashier from pos_notas where id = v_id;
+  if found then
+    if v_cashier is distinct from v_uid then raise exception 'ID nota sudah dipakai'; end if;
+    return pos__nota_out(v_id);
+  end if;
+
+  if v_client_at is null then raise exception 'Waktu nota kosong'; end if;
+  if v_client_at > v_now + interval '5 minutes' then raise exception 'Jam HP tidak sesuai, periksa jam HP'; end if;
+  -- Nota online dibuat saat ini juga: jam HP harus dalam 5 menit dari jam server.
+  if not v_offline and v_client_at < v_now - interval '5 minutes' then
+    raise exception 'Jam HP tidak sesuai, periksa jam HP';
+  end if;
+  if v_client_at < v_now - interval '3 days' then
+    raise exception 'Nota lebih dari 3 hari, laporkan ke pemilik';
+  end if;
+
+  -- Perangkat: harus disetujui. Nota offline yang dibuat sebelum HP dicabut tetap diterima tapi ditahan.
+  if pos__device_status(v_device) <> 'approved' then
+    select * into v_dev from pos_devices where id = v_device;
+    if v_offline and v_dev.approved_at is not null and v_dev.revoked_at is not null
+       and v_client_at < v_dev.revoked_at then
+      v_held := true;
+    else
+      raise exception 'Perangkat belum disetujui pemilik';
+    end if;
+  end if;
+
+  -- Nota uji: HP ini sedang mode uji pada jam nota dibuat (offline pun dicek dengan jam nota).
+  if v_test then
+    if not exists (select 1 from pos_devices where id = v_device and v_client_at >= test_from and v_client_at < test_until) then
+      raise exception 'Mode uji sudah berakhir';
+    end if;
+    if v_held then raise exception 'Perangkat belum disetujui pemilik'; end if;
+    if nullif(upper(trim(p->>'voucher_code')), '') is not null then raise exception 'Voucher tidak bisa dipakai di mode uji'; end if;
+  end if;
+
+  -- Online: shift terbuka kasir. Offline: shift kasir yang berlaku pada client_at (boleh sudah tertutup).
+  -- Baris shift dikunci key share supaya penutupan bersamaan tidak menyelinap.
+  if v_offline then
+    select id into v_shift from pos_shifts
+     where cashier = v_uid and opened_at <= v_client_at and (closed_at is null or closed_at >= v_client_at)
+     order by opened_at desc, id desc limit 1 for key share;
+    if v_shift is null then raise exception 'Tidak ada shift saat nota dibuat'; end if;
+  else
+    select id into v_shift from pos_shifts where cashier = v_uid and closed_at is null
+     order by opened_at desc, id desc limit 1 for key share;
+    if v_shift is null then raise exception 'Buka shift dulu'; end if;
+  end if;
+
+  -- Foto bukti: wajib, di folder kasir sendiri, sudah terunggah, belum dipakai nota lain.
+  if v_photo is null then raise exception 'Foto bukti wajib'; end if;
+  if not pos__photo_ok(v_photo) then
+    raise exception 'Foto bukti tidak ditemukan';
+  end if;
+  if pos__photo_used(v_photo, false) then
+    raise exception 'Foto bukti sudah dipakai nota lain';
+  end if;
+
+  -- Baris: harga dari server. Online = harga sekarang; offline = harga yang berlaku pada client_at.
+  if jsonb_typeof(p->'lines') is distinct from 'array' or jsonb_array_length(p->'lines') = 0 then
+    raise exception 'Keranjang kosong';
+  end if;
+  for e in select (x->>'variant_id')::bigint as vid, (x->>'qty')::int as qty
+             from jsonb_array_elements(p->'lines') with ordinality as t(x, i) order by i loop
+    if e.qty is null or e.qty <= 0 or e.qty > 999 then raise exception 'Jumlah item tidak valid'; end if;
+    select x.name as vname, x.price, x.active and i.active as active, i.name as iname into v_var
+      from pos_variants x join pos_items i on i.id = x.item_id where x.id = e.vid;
+    if not found then raise exception 'Menu tidak ada, muat ulang menu'; end if;
+    if v_offline then
+      select h.price into v_price from pos_price_history h
+       where h.variant_id = e.vid and h.valid_from <= v_client_at order by h.valid_from desc limit 1;
+      v_price := coalesce(v_price, v_var.price);
+    else
+      if not v_var.active then raise exception 'Menu sudah tidak dijual, muat ulang menu'; end if;
+      v_price := v_var.price;
+    end if;
+    v_lines := v_lines || jsonb_build_object('variant_id', e.vid, 'item_name', v_var.iname,
+      'variant_name', v_var.vname, 'qty', e.qty, 'price', v_price, 'free', false);
+  end loop;
+
+  -- Voucher TK-: online saja; satu porsi dari baris pertama menjadi gratis.
+  if v_voucher is not null then
+    if v_offline then raise exception 'Voucher tidak bisa dipakai saat offline'; end if;
+    -- dipakai (kk__use_voucher, jalur voucher satu-satunya) setelah nomor nota dibuat, di bawah;
+    -- di sini hanya dicek supaya baris gratis tidak dihitung untuk voucher yang tidak ada
+    if not exists (select 1 from kk_exchanges where code = v_voucher and kind in ('hadiah','bonus') and used_at is null) then
+      raise exception 'Voucher tidak ada atau sudah dipakai';
+    end if;
+    v_first := v_lines->0;
+    if (v_first->>'qty')::int = 1 then
+      v_lines := v_lines - 0;
+    else
+      v_lines := jsonb_set(v_lines, '{0,qty}', to_jsonb((v_first->>'qty')::int - 1));
+    end if;
+    v_lines := v_lines || (v_first || jsonb_build_object('qty', 1, 'price', 0, 'free', true));
+  end if;
+
+  select coalesce(sum(l.qty * l.price), 0), count(*) filter (where not l.free) into v_sub, v_paid
+    from jsonb_to_recordset(v_lines) as l(qty int, price int, free boolean);
+
+  if p->>'discount_id' is not null then
+    select * into v_disc from pos_discounts
+     where id = (p->>'discount_id')::bigint and (active or v_offline);
+    if not found then raise exception 'Diskon tidak ada'; end if;
+    v_disc_amt := case v_disc.kind when 'persen' then (v_sub::bigint * v_disc.value / 100)::int
+                                   else least(v_disc.value, v_sub) end;
+  end if;
+  v_server := v_sub - v_disc_amt;
+
+  if v_total is null or v_total < 0 then raise exception 'Total tidak valid'; end if;
+  if v_total = 0 and v_paid > 0 then raise exception 'Total tidak boleh 0'; end if;
+  if not v_offline and v_total <> v_server then raise exception 'Harga berubah, muat ulang menu'; end if;
+
+  select * into v_method from pos_pay_methods where id = (p->>'method_id')::bigint and (active or v_offline);
+  if not found then raise exception 'Metode bayar tidak ada'; end if;
+  if v_method.kind = 'tunai' then
+    v_cash := (p->>'cash_received')::int;
+    if v_cash is null or v_cash < v_total then raise exception 'Uang diterima kurang dari total'; end if;
+    v_change := v_cash - v_total;
+  end if;
+
+  -- Nomor HP pelanggan -> 62...
+  v_phone := regexp_replace(coalesce(p->>'customer_phone', ''), '\D', '', 'g');
+  if v_phone = '' then
+    v_phone := null;
+  else
+    if v_phone like '0%' then v_phone := '62' || substr(v_phone, 2);
+    elsif v_phone like '8%' then v_phone := '62' || v_phone; end if;
+    if v_phone !~ '^62[0-9]{8,13}$' then raise exception 'Nomor HP pelanggan tidak valid'; end if;
+  end if;
+
+  -- Total untuk Kolam Koi: tidak pernah melebihi hitungan server (nota offline boleh beda,
+  -- tapi tarikan kartu tidak ikut membesar). Total tersimpan di nota tetap uang yang diterima.
+  v_kk_total := case when v_test then 0 else least(v_total, v_server) end;  -- nota uji: tanpa kartu
+
+  -- Kode klaim (dibuat HP): wajib bila ada total untuk Kolam Koi.
+  if v_kk_total > 0 then
+    v_code := upper(regexp_replace(coalesce(p->>'code', ''), '[\s-]', '', 'g'));
+    if v_code !~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$' then raise exception 'Kode klaim tidak valid'; end if;
+  end if;
+
+  v_day := (v_now at time zone 'Asia/Makassar')::date;
+  if v_test then
+    -- nomor nota uji terpisah (U...), urutan nota asli K... tidak loncat
+    v_no := 'U' || to_char(v_day, 'YYMMDD') || '-' || upper(substr(replace(v_id::text, '-', ''), 1, 6));
+  else
+    insert into pos_counters(day, seq) values (v_day, 1)
+    on conflict (day) do update set seq = pos_counters.seq + 1
+    returning seq into v_seq;
+    v_no := 'K' || to_char(v_day, 'YYMMDD') || '-' || case when v_seq < 1000 then lpad(v_seq::text, 3, '0') else v_seq::text end;
+  end if;
+
+  insert into pos_notas(id, no, cashier, device, shift_id, client_at, received_at, offline, subtotal, discount_id,
+    discount_amt, total, server_total, price_mismatch, method_id, cash_received, change, photo_path,
+    customer_phone, voucher_code, held, discount_inactive, method_inactive, status)
+  values (v_id, v_no, v_uid, v_device, v_shift, v_client_at, v_now, v_offline, v_sub, v_disc.id,
+    v_disc_amt, v_total, v_server, v_total <> v_server, v_method.id, v_cash, v_change, v_photo,
+    v_phone, v_voucher, v_held, coalesce(not v_disc.active, false), not v_method.active,
+    case when v_test then 'uji' else 'lunas' end);
+
+  insert into pos_nota_lines(nota_id, variant_id, item_name, variant_name, qty, price, free)
+  select v_id, (x->>'variant_id')::bigint, x->>'item_name', x->>'variant_name', (x->>'qty')::int,
+         (x->>'price')::int, (x->>'free')::boolean
+    from jsonb_array_elements(v_lines) with ordinality as t(x, i)
+   order by t.i;
+
+  -- Stok keluar sesuai resep (termasuk porsi gratis voucher). Menu tanpa resep tidak mengubah stok.
+  insert into pos_stock_moves(ingredient_id, kind, qty, nota_id, by_user, at)
+  select r.ingredient_id, 'jual', -sum(r.qty * l.qty), v_id, v_uid, v_now
+    from pos_nota_lines l join pos_recipes r on r.variant_id = l.variant_id
+   where l.nota_id = v_id and not v_test
+   group by r.ingredient_id;
+
+  if v_disc.id is not null then
+    perform pos__audit('pos_notas', v_id::text, 'diskon', null,
+      jsonb_build_object('no', v_no, 'discount_id', v_disc.id, 'name', v_disc.name, 'amount', v_disc_amt));
+  end if;
+  if v_voucher is not null then
+    -- pakai voucher = transaksi: tercatat dengan nomor nota Kasir Koi ini (laporan voucher pemilik)
+    perform kk__use_voucher(v_voucher, v_uid, v_no);
+    perform pos__audit('pos_notas', v_id::text, 'voucher', null, jsonb_build_object('no', v_no, 'code', v_voucher));
+  end if;
+
+  -- Semua gratis (total 0): tidak ada kode klaim.
+  if v_kk_total > 0 then
+    begin
+      insert into kk_receipts(nota, total, created_by, code_hash, bound_phone, expires_at, pos_nota_id, held)
+      values (v_no, v_kk_total, v_uid, encode(extensions.digest(v_code, 'sha256'), 'hex'), v_phone,
+              v_now + case when v_phone is not null then interval '7 days' else interval '24 hours' end, v_id, v_held);
+    exception when unique_violation then
+      get stacked diagnostics v_constraint = constraint_name;
+      if v_constraint like '%code_hash%' then raise exception 'Kode bentrok, coba lagi'; end if;
+      raise exception 'Nomor nota % sudah terdaftar di Kolam Koi', v_no;
+    end;
+  end if;
+
+  return pos__nota_out(v_id);
+end $$;
+
+-- Nota shift terbuka milik kasir yang login (terbaru dulu).
+create or replace function public.pos_my_notas() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('id', n.id, 'no', n.no, 'client_at', n.client_at,
+             'received_at', n.received_at, 'total', n.total, 'method', m.name, 'status', n.status,
+             'offline', n.offline, 'held', n.held, 'photo_path', n.photo_path,
+             'lines', coalesce((select jsonb_agg(jsonb_build_object('item', l.item_name, 'variant', l.variant_name,
+                                                                    'qty', l.qty, 'price', l.price, 'free', l.free) order by l.id)
+                                  from pos_nota_lines l where l.nota_id = n.id), '[]'::jsonb),
+             'has_void_request', exists (select 1 from pos_void_requests q
+                                          where q.nota_id = n.id and q.decided_at is null))
+           order by n.received_at desc, n.no desc)
+      from pos_notas n
+      join pos_shifts s on s.id = n.shift_id
+      join pos_pay_methods m on m.id = n.method_id
+     where n.cashier = auth.uid() and s.cashier = auth.uid() and s.closed_at is null), '[]'::jsonb);
+end $$;
+
+-- ---------- Void lewat persetujuan pemilik ----------
+-- Kasir pembuat nota (atau pemilik) mengajukan; hanya pemilik (aal2) yang memutuskan.
+create or replace function public.pos_void_request(p_nota uuid, p_reason text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare n pos_notas; v_reason text := trim(coalesce(p_reason, '')); v_id bigint;
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  if length(v_reason) < 5 then raise exception 'Alasan minimal 5 huruf'; end if;
+  if length(v_reason) > 300 then raise exception 'Alasan terlalu panjang'; end if;
+  -- kunci nota: pengajuan dan keputusan untuk nota yang sama berurutan
+  select * into n from pos_notas where id = p_nota for update;
+  if not found then raise exception 'Nota tidak ada'; end if;
+  if n.cashier <> auth.uid() and not kk_is_owner() then raise exception 'Bukan nota kamu'; end if;
+  if n.status = 'uji' then raise exception 'Nota uji tidak perlu dibatalkan'; end if;
+  if n.status <> 'lunas' then raise exception 'Nota sudah batal'; end if;
+  if exists (select 1 from pos_void_requests where nota_id = p_nota and decided_at is null) then
+    raise exception 'Sudah ada pengajuan void untuk nota ini';
+  end if;
+  insert into pos_void_requests(nota_id, reason, requested_by) values (p_nota, v_reason, auth.uid())
+    returning id into v_id;
+  perform pos__audit('pos_void_requests', v_id::text, 'ajukan_void', null,
+    jsonb_build_object('nota', n.no, 'reason', v_reason));
+  return v_id;
+end $$;
+
+-- Pengajuan terbuka (terlama dulu) dengan rincian nota, nama kasir, alasan, status klaim.
+create or replace function public.pos_void_pending() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'id', q.id, 'nota_id', n.id, 'no', n.no, 'total', n.total, 'method', m.name,
+      'client_at', n.client_at, 'cashier', coalesce(st.name, ''), 'reason', q.reason, 'photo_path', n.photo_path,
+      'requested_at', q.requested_at,
+      'claimed', coalesce(r.claimed_by is not null, false),
+      'pulls', (select count(*) from kk_pulls p where r.claimed_by is not null and p.nota = r.nota),
+      'lines', coalesce((select jsonb_agg(jsonb_build_object('item', l.item_name, 'variant', l.variant_name,
+                                                              'qty', l.qty, 'price', l.price, 'free', l.free) order by l.id)
+                           from pos_nota_lines l where l.nota_id = n.id), '[]'::jsonb))
+      order by q.requested_at, q.id)
+    from pos_void_requests q
+    join pos_notas n on n.id = q.nota_id
+    join pos_pay_methods m on m.id = n.method_id
+    left join kk_staff st on st.user_id = n.cashier
+    left join kk_receipts r on r.pos_nota_id = n.id
+    where q.decided_at is null), '[]'::jsonb);
+end $$;
+
+-- Putuskan pengajuan. Disetujui: nota batal, kode klaim mati, kartu yang sudah ditarik member dicabut.
+create or replace function public.pos_void_decide(p_req bigint, p_approve boolean) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  q pos_void_requests; n pos_notas; r kk_receipts; pl record; have int;
+  missing text[] := '{}'; v_note text;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_approve is null then raise exception 'Pilih setujui atau tolak'; end if;
+  select * into q from pos_void_requests where id = p_req;
+  if not found then raise exception 'Pengajuan tidak ada'; end if;
+  -- urutan kunci: nota, lalu pengajuan (sama seperti pos_void_request: nota lebih dulu)
+  select * into n from pos_notas where id = q.nota_id for update;
+  select * into q from pos_void_requests where id = p_req for update;
+  if q.decided_at is not null then raise exception 'Pengajuan sudah diputuskan'; end if;
+
+  if not p_approve then
+    update pos_void_requests set decided_by = auth.uid(), decided_at = now(), approved = false where id = p_req;
+    perform pos__audit('pos_void_requests', p_req::text, 'tolak_void', null,
+      jsonb_build_object('nota', n.no, 'reason', q.reason));
+    return jsonb_build_object('approved', false, 'cards_missing', '[]'::jsonb);
+  end if;
+
+  if n.status <> 'lunas' then raise exception 'Nota sudah batal'; end if;
+  update pos_notas set status = 'batal', voided_at = now() where id = n.id;
+  -- Stok bahan dikembalikan: kebalikan dari stok keluar nota ini.
+  insert into pos_stock_moves(ingredient_id, kind, qty, nota_id, by_user, note)
+  select ingredient_id, 'batal', -sum(qty), n.id, auth.uid(), 'Nota ' || n.no || ' dibatalkan'
+    from pos_stock_moves where nota_id = n.id and kind = 'jual'
+   group by ingredient_id;
+  -- Bahan yang sudah dihitung SETELAH nota ini terjual: hitungan rak sudah tanpa porsi itu, jadi stok seharusnya
+  -- tidak boleh naik lagi. Baris penyeimbang (kind 'hitung', nota_id nota ini) menahan stok sama dengan hitungan,
+  -- supaya hitung berikutnya tidak menunjukkan kekurangan palsu. Laporan menghitungnya sebagai batal, bukan selisih.
+  insert into pos_stock_moves(ingredient_id, kind, qty, nota_id, count_id, by_user, note)
+  select j.ingredient_id, 'hitung', j.qty, n.id,
+         (select h.count_id from pos_stock_moves h where h.ingredient_id = j.ingredient_id and h.kind = 'hitung'
+             and h.nota_id is null order by h.at desc, h.id desc limit 1),
+         auth.uid(), 'penyeimbang void nota ' || n.no
+    from (select ingredient_id, sum(qty) as qty, max(at) as at from pos_stock_moves
+           where nota_id = n.id and kind = 'jual' group by ingredient_id) j
+   where exists (select 1 from pos_stock_moves h where h.ingredient_id = j.ingredient_id and h.kind = 'hitung'
+                    and h.nota_id is null and h.at > j.at);
+  -- Total 0 tidak punya baris kk_receipts.
+  select * into r from kk_receipts where pos_nota_id = n.id for update;
+  if found then
+    update kk_receipts set voided_at = now() where nota = r.nota;
+    if r.claimed_by is not null then
+      -- hitungan member yang naik saat klaim ikut diturunkan (kk__draw selalu menaikkan trx/spent,
+      -- juga untuk nota too_small; tak boleh di bawah 0)
+      update kk_members set trx = greatest(trx - 1, 0), spent = greatest(spent - r.total, 0)
+       where user_id = r.claimed_by;
+      -- tarik kartu hasil klaim: satu kartu per baris tarikan, selama inventori member masih ada
+      for pl in select id, member_id, card_id from kk_pulls where nota = r.nota order by id loop
+        select qty into have from kk_inventory where member_id = pl.member_id and card_id = pl.card_id for update;
+        if coalesce(have, 0) > 0 then
+          update kk_inventory set qty = qty - 1 where member_id = pl.member_id and card_id = pl.card_id;
+        else
+          missing := missing || pl.card_id;
+        end if;
+      end loop;
+    end if;
+  end if;
+  if cardinality(missing) > 0 then
+    v_note := 'Kartu sudah tidak ada di inventori: ' || array_to_string(missing, ', ');
+  end if;
+  update pos_void_requests set decided_by = auth.uid(), decided_at = now(), approved = true, cards_note = v_note
+   where id = p_req;
+  perform pos__audit('pos_notas', n.id::text, 'void', jsonb_build_object('status', 'lunas'),
+    jsonb_build_object('status', 'batal', 'nota', n.no, 'reason', q.reason, 'request', p_req,
+                       'cards_missing', to_jsonb(missing)));
+  return jsonb_build_object('approved', true, 'cards_missing', to_jsonb(missing));
+end $$;
+
+-- ---------- Nota ditahan (HP dicabut saat offline) ----------
+-- Nota lunas yang ditahan, terlama dulu (layar Setujui pemilik).
+create or replace function public.pos_held_list() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'id', n.id, 'no', n.no, 'total', n.total, 'method', m.name, 'client_at', n.client_at,
+      'received_at', n.received_at, 'cashier', coalesce(st.name, ''), 'device', n.device,
+      'device_label', coalesce(d.label, ''), 'photo_path', n.photo_path,
+      'lines', coalesce((select jsonb_agg(jsonb_build_object('item', l.item_name, 'variant', l.variant_name,
+                                                              'qty', l.qty, 'price', l.price, 'free', l.free) order by l.id)
+                           from pos_nota_lines l where l.nota_id = n.id), '[]'::jsonb))
+      order by n.received_at, n.no)
+    from pos_notas n
+    join pos_pay_methods m on m.id = n.method_id
+    left join kk_staff st on st.user_id = n.cashier
+    left join pos_devices d on d.id = n.device
+    where n.held and n.status = 'lunas'), '[]'::jsonb);
+end $$;
+
+-- Lepas tahanan: kode klaim aktif, masa berlaku dihitung ulang dari sekarang.
+create or replace function public.pos_hold_release(p_nota uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare n pos_notas; r kk_receipts;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  select * into n from pos_notas where id = p_nota for update;
+  if not found then raise exception 'Nota tidak ada'; end if;
+  if n.status <> 'lunas' then raise exception 'Nota sudah batal'; end if;
+  if not n.held then raise exception 'Nota tidak ditahan'; end if;
+  update pos_notas set held = false where id = n.id;
+  select * into r from kk_receipts where pos_nota_id = n.id for update;
+  if found then
+    update kk_receipts set held = false,
+           expires_at = now() + case when bound_phone is not null then interval '7 days' else interval '24 hours' end
+     where nota = r.nota;
+  end if;
+  perform pos__audit('pos_notas', n.id::text, 'lepas_tahan', jsonb_build_object('held', true, 'expires_at', r.expires_at),
+    jsonb_build_object('held', false, 'nota', n.no,
+                       'expires_at', (select expires_at from kk_receipts where pos_nota_id = n.id)));
+  return pos__nota_out(n.id);
+end $$;
+
+-- ---------- Laporan (pemilik) ----------
+-- Angka penjualan untuk rentang [p_from, p_to) pada client_at: nota lunas saja (nota batal tidak dihitung).
+-- Dipakai laporan harian dan bulanan. Internal (tidak di-grant).
+create or replace function public.pos__sales(p_from timestamptz, p_to timestamptz) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with n as (select * from pos_notas where status = 'lunas' and client_at >= p_from and client_at < p_to),
+  t as (select coalesce(sum(total), 0)::bigint as omzet, count(*)::int as notas from n)
+  select jsonb_build_object(
+    'omzet', t.omzet,
+    'notas', t.notas,
+    'avg', case when t.notas = 0 then 0 else round(t.omzet::numeric / t.notas)::bigint end,
+    'by_method', coalesce((
+      select jsonb_agg(jsonb_build_object('name', x.name, 'total', x.total, 'count', x.cnt) order by x.total desc, x.name)
+        from (select m.name, sum(n.total) as total, count(*) as cnt
+                from n join pos_pay_methods m on m.id = n.method_id group by m.name) x), '[]'::jsonb),
+    'by_cashier', coalesce((
+      select jsonb_agg(jsonb_build_object('name', x.name, 'total', x.total, 'count', x.cnt) order by x.total desc, x.name)
+        from (select coalesce(st.name, '') as name, sum(n.total) as total, count(*) as cnt
+                from n left join kk_staff st on st.user_id = n.cashier group by coalesce(st.name, '')) x), '[]'::jsonb),
+    'top_items', coalesce((
+      select jsonb_agg(jsonb_build_object('item', x.item, 'variant', x.variant, 'qty', x.qty, 'total', x.total)
+                       order by x.qty desc, x.total desc, x.item, x.variant)
+        from (select l.item_name as item, l.variant_name as variant, sum(l.qty) as qty,
+                     sum(case when l.free then 0 else l.qty * l.price end) as total
+                from pos_nota_lines l join n on n.id = l.nota_id
+               group by l.item_name, l.variant_name
+               order by qty desc, total desc, item, variant limit 10) x), '[]'::jsonb),
+    'discounts', (select jsonb_build_object('count', count(*), 'total', coalesce(sum(discount_amt), 0))
+                    from n where discount_amt > 0))
+  from t
+$$;
+revoke execute on function public.pos__sales(timestamptz, timestamptz) from public, anon, authenticated;
+
+-- Laporan harian. Hari = tanggal WITA dari client_at nota (nota offline dihitung di hari ia dijual); shift di hari ia dibuka.
+create or replace function public.pos_report(p_day date default null) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  d date := coalesce(p_day, (now() at time zone 'Asia/Makassar')::date);
+  v_from timestamptz; v_to timestamptz;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  v_from := d::timestamp at time zone 'Asia/Makassar';
+  v_to := (d + 1)::timestamp at time zone 'Asia/Makassar';
+  return pos__sales(v_from, v_to) || jsonb_build_object(
+    'day', d,
+    'voids', coalesce((
+      select jsonb_agg(jsonb_build_object('no', n.no, 'total', n.total, 'reason', q.reason,
+                         'by', coalesce(rq.name, ''), 'approved_by', coalesce(ap.name, '')) order by n.no)
+        from pos_notas n
+        join pos_void_requests q on q.nota_id = n.id and q.approved
+        left join kk_staff rq on rq.user_id = q.requested_by
+        left join kk_staff ap on ap.user_id = q.decided_by
+       where n.status = 'batal' and n.client_at >= v_from and n.client_at < v_to), '[]'::jsonb),
+    'pending_voids', (select count(*) from pos_void_requests where decided_at is null),
+    -- nota latihan mode uji hari ini (tidak masuk angka mana pun)
+    'test_notas', (select jsonb_build_object('count', count(*), 'total', coalesce(sum(total), 0))
+                     from pos_notas where status = 'uji' and client_at >= v_from and client_at < v_to),
+    'offline', jsonb_build_object(
+      'count', (select count(*) from pos_notas where status = 'lunas' and offline
+                   and client_at >= v_from and client_at < v_to),
+      'mismatch', coalesce((select jsonb_agg(jsonb_build_object('no', no, 'total', total, 'server_total', server_total) order by no)
+                              from pos_notas where status = 'lunas' and price_mismatch
+                               and client_at >= v_from and client_at < v_to), '[]'::jsonb),
+      'held', (select count(*) from pos_notas where status = 'lunas' and held
+                  and client_at >= v_from and client_at < v_to),
+      'inactive', coalesce((select jsonb_agg(jsonb_build_object('no', n.no, 'total', n.total,
+                             'discount', case when n.discount_inactive then d.name end,
+                             'method', case when n.method_inactive then m.name end) order by n.no)
+                              from pos_notas n join pos_pay_methods m on m.id = n.method_id
+                              left join pos_discounts d on d.id = n.discount_id
+                             where n.status = 'lunas' and (n.discount_inactive or n.method_inactive)
+                               and n.client_at >= v_from and n.client_at < v_to), '[]'::jsonb)),
+    'shifts', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'cashier', coalesce(st.name, ''), 'opened_at', s.opened_at, 'closed_at', s.closed_at,
+               'cash_start', s.cash_start, 'expected', pos_shift_expected(s.id), 'counted', s.cash_counted,
+               'received_count', s.received_count,
+               -- tutup paksa: tanpa hitungan penutup, selisih = hitungan kasir penerima − seharusnya
+               'selisih', coalesce(s.cash_counted, case when s.forced_at is not null then s.received_count end)
+                          - pos_shift_expected(s.id),
+               'selisih_terima', s.received_count - s.cash_counted,
+               'forced', s.forced_at is not null, 'forced_at', s.forced_at, 'forced_reason', s.forced_reason,
+               'forced_by', (select name from kk_staff where user_id = s.forced_by),
+               -- ambil/tambah kas pemilik selama shift (masuk hitungan seharusnya) dan setelah tutup toko
+               'ambil', coalesce((select sum(amount) from pos_cash_moves c where c.shift_id = s.id and c.kind = 'ambil' and not c.after_close), 0),
+               'tambah', coalesce((select sum(amount) from pos_cash_moves c where c.shift_id = s.id and c.kind = 'tambah' and not c.after_close), 0),
+               'ambil_setelah_tutup', coalesce((select sum(amount) from pos_cash_moves c where c.shift_id = s.id and c.kind = 'ambil' and c.after_close), 0),
+               'tambah_setelah_tutup', coalesce((select sum(amount) from pos_cash_moves c where c.shift_id = s.id and c.kind = 'tambah' and c.after_close), 0),
+               'start_mismatch', s.received_from is null and exists (
+                  select 1 from pos_shifts p where p.id = (
+                    -- tutup toko sebelumnya oleh staf yang masih terdaftar (shift user uji yang sudah dihapus diabaikan)
+                    select max(p2.id) from pos_shifts p2 where p2.id < s.id and p2.handover = false
+                       and exists (select 1 from kk_staff k where k.user_id = p2.cashier))
+                   -- modal yang diharapkan = hitungan tutup toko − ambil + tambah kas setelah tutup
+                   and s.cash_start <> p.cash_counted + pos__cash_after(p.id))) order by s.opened_at, s.id)
+        from pos_shifts s left join kk_staff st on st.user_id = s.cashier
+       where s.opened_at >= v_from and s.opened_at < v_to), '[]'::jsonb),
+    'cash', (select jsonb_build_object(
+               'ambil_total', coalesce(sum(amount) filter (where kind = 'ambil'), 0),
+               'tambah_total', coalesce(sum(amount) filter (where kind = 'tambah'), 0),
+               'count', count(*), 'moves', pos__cash_moves(v_from, v_to, 1000))
+               from pos_cash_moves where at >= v_from and at < v_to),
+    'codes', (select jsonb_build_object(
+                'issued', count(*),
+                'claimed', count(*) filter (where r.claimed_by is not null),
+                'expired_unclaimed', count(*) filter (where r.claimed_by is null and r.expires_at < now()))
+                from kk_receipts r join pos_notas n on n.id = r.pos_nota_id
+               where n.status = 'lunas' and n.client_at >= v_from and n.client_at < v_to),
+    -- Klaim dicurigai: member yang dalam 7 hari sudah mengklaim >= 3 nota dari kasir yang sama
+    -- (berapa pun cepatnya). Klaim cepat saja (QR dipindai di kasir) wajar, tidak ditandai sendiri;
+    -- alasan menyebut jumlahnya dan berapa yang diklaim kurang dari 60 detik setelah nota.
+    'suspicious', coalesce((
+      select jsonb_agg(jsonb_build_object('no', x.nota, 'reason',
+               'Member ini sudah mengklaim ' || x.n || ' nota dari kasir yang sama dalam 7 hari'
+               || case when x.cepat > 0 then ' (' || x.cepat || ' di antaranya kurang dari 60 detik setelah nota)'
+                       else ' (tidak ada yang kurang dari 60 detik setelah nota)' end)
+             order by x.nota)
+        from (select r.nota, c.n, c.cepat
+                from kk_receipts r join pos_notas n on n.id = r.pos_nota_id
+                cross join lateral (
+                  select count(*) as n,
+                         count(*) filter (where r2.claimed_at - coalesce(n2.received_at, r2.created_at) < interval '60 seconds') as cepat
+                    from kk_receipts r2 left join pos_notas n2 on n2.id = r2.pos_nota_id
+                   where r2.claimed_by = r.claimed_by and r2.created_by = r.created_by
+                     and r2.claimed_at <= r.claimed_at and r2.claimed_at > r.claimed_at - interval '7 days') c
+               where n.status = 'lunas' and n.client_at >= v_from and n.client_at < v_to
+                 and r.claimed_by is not null and c.n >= 3) x), '[]'::jsonb),
+    'storage_mb', (select round(sum((metadata->>'size')::numeric) / 1048576, 2)
+                     from storage.objects where bucket_id = 'bukti'),
+    -- hitung stok hari ini: jumlah hitungan, nilai rupiah selisih, 5 selisih terbesar
+    'stock', pos__stock_summary(v_from, v_to)
+  );
+end $$;
+
+-- ---------- Laporan rentang tanggal (pemilik) ----------
+-- Rentang = tanggal WITA p_from s.d. p_to (keduanya ikut), paling panjang 366 hari. Nota batal tidak dihitung penjualan.
+-- days: tiap hari dalam rentang sampai hari ini (hari tanpa penjualan = 0). series: untuk grafik, ember per hari
+-- (rentang <= 62 hari), per minggu mulai Senin (<= 200 hari), atau per bulan; ember kosong ikut, dipotong ke rentang.
+create or replace function public.pos_report_range(p_from date, p_to date) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  v_today date := (now() at time zone 'Asia/Makassar')::date;
+  v_from timestamptz; v_to timestamptz; v_n int; v_elapsed int; v_bucket text; v_sales jsonb;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_from is null or p_to is null then raise exception 'Pilih tanggal awal dan akhir'; end if;
+  if p_to < p_from then raise exception 'Tanggal akhir tidak boleh sebelum tanggal awal'; end if;
+  v_n := p_to - p_from + 1;
+  if v_n > 366 then raise exception 'Rentang paling panjang 366 hari'; end if;
+  v_from := p_from::timestamp at time zone 'Asia/Makassar';
+  v_to := (p_to + 1)::timestamp at time zone 'Asia/Makassar';
+  v_elapsed := greatest(least(p_to, v_today) - p_from + 1, 0);
+  v_bucket := case when v_n <= 62 then 'day' when v_n <= 200 then 'week' else 'month' end;
+  v_sales := pos__sales(v_from, v_to);
+  return v_sales || jsonb_build_object(
+    'from', p_from, 'to', p_to, 'days_count', v_n, 'days_elapsed', v_elapsed, 'bucket', v_bucket,
+    'avg_per_day', case when v_elapsed = 0 then 0 else round((v_sales->>'omzet')::numeric / v_elapsed)::bigint end,
+    'days', coalesce((
+      select jsonb_agg(jsonb_build_object('day', g.d, 'omzet', coalesce(x.omzet, 0), 'notas', coalesce(x.notas, 0)) order by g.d)
+        from (select t::date as d from generate_series(p_from, least(p_to, v_today), interval '1 day') as t) g
+        left join (select (client_at at time zone 'Asia/Makassar')::date as d, sum(total)::bigint as omzet, count(*)::int as notas
+                     from pos_notas where status = 'lunas' and client_at >= v_from and client_at < v_to group by 1) x
+          on x.d = g.d), '[]'::jsonb),
+    'best_day', (
+      select jsonb_build_object('day', x.d, 'omzet', x.omzet)
+        from (select (client_at at time zone 'Asia/Makassar')::date as d, sum(total)::bigint as omzet
+                from pos_notas where status = 'lunas' and client_at >= v_from and client_at < v_to
+               group by 1 order by 2 desc, 1 limit 1) x),
+    'series', (
+      select jsonb_agg(jsonb_build_object('label_start', b.s, 'label_end', b.e,
+               'omzet', coalesce(x.omzet, 0), 'notas', coalesce(x.notas, 0)) order by b.s)
+        from (select greatest(k::date, p_from) as s,
+                     least((k + case v_bucket when 'day' then interval '1 day' when 'week' then interval '7 days'
+                                     else interval '1 month' end)::date - 1, p_to) as e
+                from generate_series(date_trunc(v_bucket, p_from::timestamp),
+                                     p_to::timestamp,
+                                     case v_bucket when 'day' then interval '1 day' when 'week' then interval '7 days'
+                                          else interval '1 month' end) as k) b
+        left join lateral (
+          select sum(total)::bigint as omzet, count(*)::int as notas from pos_notas
+           where status = 'lunas' and client_at >= b.s::timestamp at time zone 'Asia/Makassar'
+             and client_at < (b.e + 1)::timestamp at time zone 'Asia/Makassar') x on true),
+    'voids', (select jsonb_build_object('count', count(*), 'total', coalesce(sum(total), 0))
+                from pos_notas where status = 'batal' and client_at >= v_from and client_at < v_to),
+    'pending_voids', (select count(*) from pos_void_requests where decided_at is null),
+    'cash', (select jsonb_build_object('shifts', count(*),
+                      'total_selisih', coalesce(sum(x.selisih), 0),
+                      'shifts_with_selisih', count(*) filter (where x.selisih <> 0))
+               from (select coalesce(s.cash_counted, case when s.forced_at is not null then s.received_count end)
+                            - pos_shift_expected(s.id) as selisih from pos_shifts s
+                      where s.opened_at >= v_from and s.opened_at < v_to) x)
+            || (select jsonb_build_object(
+                  'ambil_total', coalesce(sum(amount) filter (where kind = 'ambil'), 0),
+                  'tambah_total', coalesce(sum(amount) filter (where kind = 'tambah'), 0),
+                  'moves_count', count(*), 'moves', pos__cash_moves(v_from, v_to, 50))
+                  from pos_cash_moves where at >= v_from and at < v_to),
+    'offline', (select jsonb_build_object('count', count(*) filter (where offline),
+                         'mismatch', count(*) filter (where price_mismatch), 'held', count(*) filter (where held))
+                  from pos_notas where status = 'lunas' and client_at >= v_from and client_at < v_to),
+    'codes', (select jsonb_build_object('issued', count(*), 'claimed', count(*) filter (where r.claimed_by is not null))
+                from kk_receipts r join pos_notas n on n.id = r.pos_nota_id
+               where n.status = 'lunas' and n.client_at >= v_from and n.client_at < v_to),
+    'stock', pos__stock_summary(v_from, v_to));
+end $$;
+
+-- ---------- Stok bahan (pemilik / Claude) ----------
+-- Semua fungsi pemilik: kk_owner_mfa() ATAU kunci service (Claude, source 'claude', by_user kosong). Diaudit.
+
+-- Rincian stok per bahan untuk rentang [p_from, p_to). Internal (dipakai laporan stok dan laporan harian/rentang).
+-- selisih = jumlah koreksi hasil hitung ('hitung') di rentang; cups = setara berapa cup 14 oz resep versi C.
+-- Baris 'hitung' ber-nota_id = penyeimbang void (batal disetujui sesudah hitung stok): ikut kolom batal, bukan selisih.
+create or replace function public.pos__stock_rows(p_from timestamptz, p_to timestamptz) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with c14 as (select name, max(qty) as qty from pos__resep_c() where size = '14' group by name),
+  x as (
+    select i.id, i.name, i.unit, i.cost_per_unit, i.active, c14.qty as qty14,
+           coalesce(sum(m.qty) filter (where m.at < p_from), 0) as start,
+           coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind = 'masuk'), 0) as masuk,
+           coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind = 'jual'), 0) as jual,
+           coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind in ('produksi_masuk', 'produksi_keluar')), 0) as produksi,
+           coalesce(sum(m.qty) filter (where m.at >= p_from and (m.kind = 'batal' or (m.kind = 'hitung' and m.nota_id is not null))), 0) as batal,
+           coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind = 'koreksi'), 0) as koreksi,
+           coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind = 'hitung' and m.nota_id is null), 0) as selisih,
+           count(*) filter (where m.at >= p_from and m.kind = 'hitung' and m.nota_id is null) as hitung_n,
+           count(*) filter (where m.at >= p_from) as gerak_n
+      from pos_ingredients i
+      left join pos_stock_moves m on m.ingredient_id = i.id and m.at < p_to
+      left join c14 on c14.name = i.name
+     group by i.id, i.name, i.unit, i.cost_per_unit, i.active, c14.qty)
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'ingredient_id', x.id, 'name', x.name, 'unit', x.unit, 'cost_per_unit', x.cost_per_unit,
+           'start', x.start, 'masuk', x.masuk, 'jual', x.jual, 'produksi', x.produksi, 'batal', x.batal,
+           'koreksi', x.koreksi,
+           'expected_end', x.start + x.masuk + x.jual + x.produksi + x.batal + x.koreksi,
+           'end', x.start + x.masuk + x.jual + x.produksi + x.batal + x.koreksi + x.selisih,
+           'counts', x.hitung_n,
+           'last_counted', l.counted, 'last_count_at', l.at,
+           'selisih', x.selisih,
+           'value', round(x.selisih * x.cost_per_unit)::bigint,
+           'cups', case when x.qty14 is null or x.hitung_n = 0 then null else round(x.selisih / x.qty14, 1) end)
+         order by x.id), '[]'::jsonb)
+    from x
+    left join lateral (select m.counted, m.at from pos_stock_moves m
+                        where m.ingredient_id = x.id and m.kind = 'hitung' and m.nota_id is null and m.at >= p_from and m.at < p_to
+                        order by m.at desc, m.id desc limit 1) l on true
+   where x.active or x.gerak_n > 0
+$$;
+revoke execute on function public.pos__stock_rows(timestamptz, timestamptz) from public, anon, authenticated;
+
+-- Ringkasan stok untuk laporan harian/rentang: jumlah hitung, nilai rupiah selisih, 5 selisih terbesar. Internal.
+create or replace function public.pos__stock_summary(p_from timestamptz, p_to timestamptz) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with r as (select e from jsonb_array_elements(pos__stock_rows(p_from, p_to)) e)
+  select jsonb_build_object(
+    'counts', (select count(*) from pos_stock_counts where at >= p_from and at < p_to),
+    'selisih_value', coalesce((select sum((e->>'value')::bigint) from r), 0),
+    -- kekurangan saja (nilai minus), supaya kelebihan satu bahan tidak menutupi kekurangan bahan lain
+    'selisih_minus', coalesce((select sum((e->>'value')::bigint) from r where (e->>'value')::bigint < 0), 0),
+    'worst', coalesce((select jsonb_agg(w.e order by abs((w.e->>'value')::numeric) desc, abs((w.e->>'selisih')::numeric) desc)
+                         from (select jsonb_build_object('name', e->>'name', 'unit', e->>'unit',
+                                        'selisih', (e->>'selisih')::numeric, 'value', (e->>'value')::bigint,
+                                        'cups', e->'cups') as e
+                                 from r where (e->>'selisih')::numeric <> 0
+                                order by abs((e->>'value')::numeric) desc, abs((e->>'selisih')::numeric) desc limit 5) w),
+                      '[]'::jsonb))
+$$;
+revoke execute on function public.pos__stock_summary(timestamptz, timestamptz) from public, anon, authenticated;
+
+-- Simpan resep satu ukuran menu (mengganti seluruh resep lama). Internal; pemanggil sudah memeriksa hak.
+create or replace function public.pos__recipe_replace(p_variant bigint, p_items jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_old jsonb; v_new jsonb; e record;
+begin
+  if not exists (select 1 from pos_variants where id = p_variant) then raise exception 'Ukuran menu tidak ada'; end if;
+  if jsonb_typeof(coalesce(p_items, '[]'::jsonb)) <> 'array' then raise exception 'Daftar bahan tidak valid'; end if;
+  select coalesce(jsonb_agg(jsonb_build_object('ingredient_id', ingredient_id, 'qty', qty) order by ingredient_id), '[]'::jsonb)
+    into v_old from pos_recipes where variant_id = p_variant;
+  delete from pos_recipes where variant_id = p_variant;
+  for e in select (x->>'ingredient_id')::bigint as ing, x->>'qty' as qty from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) x loop
+    if e.ing is null or not exists (select 1 from pos_ingredients where id = e.ing) then raise exception 'Bahan tidak ada'; end if;
+    if e.qty is null or e.qty !~ '^[0-9]+(\.[0-9]+)?$' or e.qty::numeric <= 0 or e.qty::numeric > 100000 then
+      raise exception 'Jumlah bahan resep tidak valid';
+    end if;
+    if exists (select 1 from pos_recipes where variant_id = p_variant and ingredient_id = e.ing) then
+      raise exception 'Bahan yang sama ditulis dua kali';
+    end if;
+    insert into pos_recipes(variant_id, ingredient_id, qty) values (p_variant, e.ing, e.qty::numeric);
+  end loop;
+  select coalesce(jsonb_agg(jsonb_build_object('ingredient_id', ingredient_id, 'qty', qty) order by ingredient_id), '[]'::jsonb)
+    into v_new from pos_recipes where variant_id = p_variant;
+  perform pos__audit('pos_recipes', p_variant::text, 'resep', v_old, v_new);
+  return v_new;
+end $$;
+revoke execute on function public.pos__recipe_replace(bigint, jsonb) from public, anon, authenticated;
+
+-- Hitung stok (kasir atau pemilik): baris 'hitung' dengan selisih = hitungan − stok seharusnya. Internal.
+-- p_items: [{ingredient_id, counted}]. Mengembalikan rincian (hanya untuk pemilik; kasir tidak menerimanya).
+create or replace function public.pos__stock_count_apply(p_count bigint, p_items jsonb, p_allowed bigint[],
+                                                         p_actor text, p_note text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare e record; v_lvl numeric; v_out jsonb := '[]'::jsonb; v_seen bigint[] := '{}';
+begin
+  for e in select (x->>'ingredient_id')::bigint as ing, x->>'counted' as c from jsonb_array_elements(p_items) x loop
+    if e.ing is null or not (e.ing = any (p_allowed)) then raise exception 'Bahan tidak ada di daftar hitung'; end if;
+    if e.ing = any (v_seen) then raise exception 'Bahan yang sama ditulis dua kali'; end if;
+    if e.c is null or e.c !~ '^[0-9]+(\.[0-9]+)?$' or e.c::numeric > 1000000000 then
+      raise exception 'Hitungan stok tidak valid';
+    end if;
+    v_seen := v_seen || e.ing;
+    v_lvl := pos__stock_level(e.ing);
+    insert into pos_stock_moves(ingredient_id, kind, qty, counted, count_id, by_user, source, note)
+    values (e.ing, 'hitung', e.c::numeric - v_lvl, e.c::numeric, p_count, auth.uid(), p_actor, p_note);
+    v_out := v_out || jsonb_build_object('ingredient_id', e.ing, 'expected', v_lvl, 'counted', e.c::numeric,
+                                         'selisih', e.c::numeric - v_lvl);
+  end loop;
+  return v_out;
+end $$;
+revoke execute on function public.pos__stock_count_apply(bigint, jsonb, bigint[], text, text) from public, anon, authenticated;
+
+-- Sisa stok semua bahan + resep yang sudah diatur (layar Stok pemilik).
+create or replace function public.pos_stock_status() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform pos__stock_actor();
+  return jsonb_build_object(
+    'ingredients', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', i.id, 'name', i.name, 'unit', i.unit, 'buy_unit', i.buy_unit, 'buy_qty', i.buy_qty,
+        'cost_per_unit', i.cost_per_unit, 'min_qty', i.min_qty, 'active', i.active, 'processed', i.processed,
+        'level', pos__stock_level(i.id),
+        'low', i.active and i.min_qty > 0 and pos__stock_level(i.id) <= i.min_qty,
+        'in_recipe', exists (select 1 from pos_recipes r where r.ingredient_id = i.id),
+        'last_count_at', (select max(m.at) from pos_stock_moves m where m.ingredient_id = i.id and m.kind = 'hitung'
+                            and m.nota_id is null))
+        order by i.active desc, i.id) from pos_ingredients i), '[]'::jsonb),
+    'recipes', coalesce((select jsonb_agg(jsonb_build_object('variant_id', r.variant_id, 'items', r.items) order by r.variant_id)
+        from (select variant_id, jsonb_agg(jsonb_build_object('ingredient_id', ingredient_id, 'qty', qty) order by ingredient_id) as items
+                from pos_recipes group by variant_id) r), '[]'::jsonb),
+    'last_counts', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'at', c.at, 'kind', c.kind, 'source', c.source,
+                               'by', coalesce(st.name, case when c.source = 'claude' then 'Claude' else '' end)) order by c.at desc)
+        from (select * from pos_stock_counts order by at desc, id desc limit 5) c
+        left join kk_staff st on st.user_id = c.by_user), '[]'::jsonb),
+    'required', pos__stock_required());
+end $$;
+
+-- Tambah / ubah bahan. p.id null = baru (name + unit wajib). Kolom yang tak disebut tidak diubah.
+create or replace function public.pos_ingredient_save(p jsonb) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare v_id bigint; v_old jsonb; v_new jsonb;
+begin
+  perform pos__stock_actor();
+  if jsonb_typeof(p) is distinct from 'object' then raise exception 'Isian bahan tidak valid'; end if;
+  if p->>'id' is not null and p->>'id' !~ '^[0-9]+$' then raise exception 'Bahan tidak ada'; end if;
+  if p->>'buy_qty' is not null and p->>'buy_qty' !~ '^[0-9]+(\.[0-9]+)?$' then raise exception 'Isi kemasan harus angka'; end if;
+  if p->>'cost_per_unit' is not null and p->>'cost_per_unit' !~ '^[0-9]+(\.[0-9]+)?$' then
+    raise exception 'Harga per satuan harus angka 0 atau lebih';
+  end if;
+  if p->>'min_qty' is not null and p->>'min_qty' !~ '^[0-9]+(\.[0-9]+)?$' then
+    raise exception 'Batas menipis harus angka 0 atau lebih';
+  end if;
+  if p->>'active' is not null and p->>'active' not in ('true', 'false') then raise exception 'Pilihan aktif tidak valid'; end if;
+  if p->>'processed' is not null and p->>'processed' not in ('true', 'false') then raise exception 'Pilihan olahan tidak valid'; end if;
+  if length(coalesce(p->>'name', '')) > 80 or length(coalesce(p->>'buy_unit', '')) > 40 then
+    raise exception 'Nama terlalu panjang';
+  end if;
+  if p->>'unit' is not null and p->>'unit' not in ('g', 'ml', 'pcs', 'porsi') then
+    raise exception 'Satuan harus g, ml, pcs, atau porsi';
+  end if;
+  v_id := nullif(p->>'id', '')::bigint;
+  begin
+    if v_id is null then
+      if coalesce(trim(p->>'name'), '') = '' then raise exception 'Nama bahan wajib diisi'; end if;
+      if p->>'unit' is null then raise exception 'Satuan wajib diisi'; end if;
+      insert into pos_ingredients(name, unit, buy_unit, buy_qty, cost_per_unit, min_qty, active, processed)
+      values (trim(p->>'name'), p->>'unit', coalesce(trim(p->>'buy_unit'), ''), coalesce((p->>'buy_qty')::numeric, 1),
+              coalesce((p->>'cost_per_unit')::numeric, 0), coalesce((p->>'min_qty')::numeric, 0),
+              coalesce((p->>'active')::boolean, true), coalesce((p->>'processed')::boolean, false))
+      returning id into v_id;
+    else
+      select to_jsonb(i) into v_old from pos_ingredients i where i.id = v_id;
+      if v_old is null then raise exception 'Bahan tidak ada'; end if;
+      if p->>'unit' is not null and p->>'unit' <> v_old->>'unit'
+         and exists (select 1 from pos_stock_moves where ingredient_id = v_id) then
+        raise exception 'Satuan tidak bisa diubah setelah ada pergerakan stok';
+      end if;
+      update pos_ingredients set name = coalesce(nullif(trim(p->>'name'), ''), name), unit = coalesce(p->>'unit', unit),
+        buy_unit = coalesce(trim(p->>'buy_unit'), buy_unit), buy_qty = coalesce((p->>'buy_qty')::numeric, buy_qty),
+        cost_per_unit = coalesce((p->>'cost_per_unit')::numeric, cost_per_unit),
+        min_qty = coalesce((p->>'min_qty')::numeric, min_qty), active = coalesce((p->>'active')::boolean, active),
+        processed = coalesce((p->>'processed')::boolean, processed)
+       where id = v_id;
+    end if;
+  exception
+    when unique_violation then raise exception 'Nama bahan sudah ada';
+    when check_violation then raise exception 'Isian bahan tidak valid (isi kemasan > 0, harga dan batas menipis >= 0)';
+  end;
+  select to_jsonb(i) into v_new from pos_ingredients i where i.id = v_id;
+  perform pos__audit('pos_ingredients', v_id::text, case when v_old is null then 'tambah' else 'ubah' end, v_old, v_new);
+  return v_id;
+end $$;
+
+-- Ganti resep satu ukuran menu. p_items: [{ingredient_id, qty}] (satuan dasar per porsi); [] = hapus resep.
+create or replace function public.pos_recipe_set(p_variant bigint, p_items jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  perform pos__stock_actor();
+  return pos__recipe_replace(p_variant, p_items);
+end $$;
+
+-- Isi resep versi C untuk satu ukuran menu. p_size '14' | '22'; p_powder null | 'milo' | 'matcha' | 'houjicha'.
+-- Bahan dicari menurut nama; bila ada yang belum ada, ditolak (tambahkan bahannya dulu).
+create or replace function public.pos_recipe_template_c(p_variant bigint, p_size text, p_powder text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_powder text := nullif(lower(trim(coalesce(p_powder, ''))), ''); v_missing text; v_items jsonb;
+begin
+  perform pos__stock_actor();
+  if p_size is null or p_size not in ('14', '22') then raise exception 'Ukuran resep harus 14 atau 22'; end if;
+  if v_powder is not null and v_powder not in ('milo', 'matcha', 'houjicha') then
+    raise exception 'Rasa harus milo, matcha, houjicha, atau kosong';
+  end if;
+  select string_agg(c.name, ', ' order by c.name) into v_missing
+    from pos__resep_c() c where c.size = p_size and (c.powder is null or c.powder = v_powder)
+     and not exists (select 1 from pos_ingredients i where i.name = c.name);
+  if v_missing is not null then raise exception 'Bahan belum ada: %', v_missing; end if;
+  select jsonb_agg(jsonb_build_object('ingredient_id', i.id, 'qty', c.qty) order by i.id) into v_items
+    from pos__resep_c() c join pos_ingredients i on i.name = c.name
+   where c.size = p_size and (c.powder is null or c.powder = v_powder);
+  return pos__recipe_replace(p_variant, v_items);
+end $$;
+
+-- Belanja masuk (hanya pemilik/Claude). p_qty dalam SATUAN DASAR bahan (g/ml/pcs/porsi), mis. 2 kaleng SKM = 980.
+-- p_cost = uang yang dibayar (rupiah, boleh kosong). Foto nota belanja boleh kosong; satu nota boleh untuk banyak bahan.
+create or replace function public.pos_stock_in(p_ingredient bigint, p_qty numeric, p_cost int, p_note text,
+                                               p_photo_path text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_actor text := pos__stock_actor(); v_photo text := nullif(trim(coalesce(p_photo_path, '')), '');
+  v_id bigint; v_new jsonb;
+begin
+  if not exists (select 1 from pos_ingredients where id = p_ingredient) then raise exception 'Bahan tidak ada'; end if;
+  if p_qty is null or p_qty <= 0 or p_qty > 1000000000 then raise exception 'Jumlah belanja tidak valid'; end if;
+  if p_cost is not null and p_cost < 0 then raise exception 'Harga belanja tidak valid'; end if;
+  if length(coalesce(p_note, '')) > 200 then raise exception 'Catatan terlalu panjang (maksimal 200 huruf)'; end if;
+  if v_photo is not null then
+    if not pos__stock_photo_ok(v_photo, v_actor) then raise exception 'Foto bukti tidak ditemukan'; end if;
+    if pos__photo_used(v_photo, true) then raise exception 'Foto bukti sudah dipakai'; end if;
+  end if;
+  insert into pos_stock_moves(ingredient_id, kind, qty, cost, note, photo_path, by_user, source)
+  values (p_ingredient, 'masuk', p_qty, p_cost, nullif(trim(coalesce(p_note, '')), ''), v_photo, auth.uid(), v_actor)
+  returning id, to_jsonb(pos_stock_moves.*) into v_id, v_new;
+  perform pos__audit('pos_stock_moves', v_id::text, 'masuk', null, v_new);
+  return jsonb_build_object('id', v_id, 'level', pos__stock_level(p_ingredient));
+end $$;
+
+-- Produksi bahan olahan: mis. 800 g teh daun + 19.000 ml air -> 16.000 ml konsentrat.
+-- p_inputs: [{ingredient_id, qty}] (qty positif, satuan dasar). Biaya hasil = jumlah harga bahan mentah.
+create or replace function public.pos_stock_produce(p_output bigint, p_output_qty numeric, p_inputs jsonb, p_note text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_actor text := pos__stock_actor(); e record; v_cost numeric := 0; v_seen bigint[] := '{}'; v_id bigint;
+  v_note text := nullif(trim(coalesce(p_note, '')), '');
+begin
+  if not exists (select 1 from pos_ingredients where id = p_output) then raise exception 'Bahan hasil tidak ada'; end if;
+  if p_output_qty is null or p_output_qty <= 0 or p_output_qty > 1000000000 then raise exception 'Jumlah hasil tidak valid'; end if;
+  if jsonb_typeof(p_inputs) is distinct from 'array' or jsonb_array_length(p_inputs) = 0 then
+    raise exception 'Isi bahan mentah yang dipakai';
+  end if;
+  if length(coalesce(v_note, '')) > 200 then raise exception 'Catatan terlalu panjang (maksimal 200 huruf)'; end if;
+  for e in select (x->>'ingredient_id')::bigint as ing, x->>'qty' as qty from jsonb_array_elements(p_inputs) x loop
+    if e.ing is null or not exists (select 1 from pos_ingredients where id = e.ing) then raise exception 'Bahan tidak ada'; end if;
+    if e.ing = p_output then raise exception 'Bahan hasil tidak boleh jadi bahan mentahnya sendiri'; end if;
+    if e.ing = any (v_seen) then raise exception 'Bahan yang sama ditulis dua kali'; end if;
+    if e.qty is null or e.qty !~ '^[0-9]+(\.[0-9]+)?$' or e.qty::numeric <= 0 or e.qty::numeric > 1000000000 then
+      raise exception 'Jumlah bahan mentah tidak valid';
+    end if;
+    v_seen := v_seen || e.ing;
+    v_cost := v_cost + e.qty::numeric * (select cost_per_unit from pos_ingredients where id = e.ing);
+    insert into pos_stock_moves(ingredient_id, kind, qty, note, by_user, source)
+    values (e.ing, 'produksi_keluar', -e.qty::numeric, v_note, auth.uid(), v_actor);
+  end loop;
+  insert into pos_stock_moves(ingredient_id, kind, qty, cost, note, by_user, source)
+  values (p_output, 'produksi_masuk', p_output_qty, round(v_cost), v_note, auth.uid(), v_actor) returning id into v_id;
+  -- harga per satuan bahan olahan = harga bahan mentah / hasil (bila bahan mentah berharga)
+  if v_cost > 0 then
+    update pos_ingredients set cost_per_unit = round(v_cost / p_output_qty, 4) where id = p_output;
+  end if;
+  perform pos__audit('pos_stock_moves', v_id::text, 'produksi', null,
+    jsonb_build_object('output', p_output, 'qty', p_output_qty, 'inputs', p_inputs, 'cost', round(v_cost),
+                       'cost_per_unit', (select cost_per_unit from pos_ingredients where id = p_output)));
+  return jsonb_build_object('id', v_id, 'level', pos__stock_level(p_output), 'cost', round(v_cost)::bigint);
+end $$;
+
+-- Koreksi manual (mis. tumpah, rusak, salah catat). p_delta bertanda (negatif = berkurang). Alasan wajib.
+create or replace function public.pos_stock_adjust(p_ingredient bigint, p_delta numeric, p_note text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_actor text := pos__stock_actor(); v_note text := trim(coalesce(p_note, '')); v_id bigint; v_new jsonb;
+begin
+  if not exists (select 1 from pos_ingredients where id = p_ingredient) then raise exception 'Bahan tidak ada'; end if;
+  if p_delta is null or p_delta = 0 or abs(p_delta) > 1000000000 then raise exception 'Jumlah koreksi tidak valid'; end if;
+  if length(v_note) < 3 then raise exception 'Tulis alasan (minimal 3 huruf)'; end if;
+  if length(v_note) > 200 then raise exception 'Alasan terlalu panjang (maksimal 200 huruf)'; end if;
+  insert into pos_stock_moves(ingredient_id, kind, qty, note, by_user, source)
+  values (p_ingredient, 'koreksi', p_delta, v_note, auth.uid(), v_actor)
+  returning id, to_jsonb(pos_stock_moves.*) into v_id, v_new;
+  perform pos__audit('pos_stock_moves', v_id::text, 'koreksi', null, v_new);
+  return jsonb_build_object('id', v_id, 'level', pos__stock_level(p_ingredient));
+end $$;
+
+-- Hitung stok oleh pemilik/Claude (bahan aktif mana pun, tidak harus semua). Foto rak boleh kosong.
+-- Mengembalikan stok seharusnya, hitungan, dan selisih per bahan.
+create or replace function public.pos_stock_count_owner(p_items jsonb, p_photo_path text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_actor text := pos__stock_actor(); v_photo text := nullif(trim(coalesce(p_photo_path, '')), '');
+  v_count bigint; v_rows jsonb;
+begin
+  if jsonb_typeof(p_items) is distinct from 'array' or jsonb_array_length(p_items) = 0 then
+    raise exception 'Isi hitungan minimal satu bahan';
+  end if;
+  if v_photo is not null then
+    if not pos__stock_photo_ok(v_photo, v_actor) then raise exception 'Foto bukti tidak ditemukan'; end if;
+    if pos__photo_used(v_photo, false) then raise exception 'Foto bukti sudah dipakai'; end if;
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('pos_stock', 0));
+  insert into pos_stock_counts(shift_id, by_user, photo_path, kind, source)
+  values ((select id from pos_shifts where closed_at is null order by id desc limit 1), auth.uid(), v_photo, 'pemilik', v_actor)
+  returning id into v_count;
+  v_rows := pos__stock_count_apply(v_count, p_items,
+    (select coalesce(array_agg(id), '{}') from pos_ingredients where active), v_actor, null);
+  perform pos__audit('pos_stock_counts', v_count::text, 'hitung', null, jsonb_build_object('kind', 'pemilik', 'items', v_rows));
+  return jsonb_build_object('count_id', v_count, 'items', v_rows);
+end $$;
+
+-- Laporan stok rentang tanggal WITA p_from s.d. p_to (keduanya ikut, paling panjang 366 hari).
+create or replace function public.pos_stock_report(p_from date, p_to date) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_from timestamptz; v_to timestamptz; v_rows jsonb;
+begin
+  perform pos__stock_actor();
+  if p_from is null or p_to is null then raise exception 'Pilih tanggal awal dan akhir'; end if;
+  if p_to < p_from then raise exception 'Tanggal akhir tidak boleh sebelum tanggal awal'; end if;
+  if p_to - p_from + 1 > 366 then raise exception 'Rentang paling panjang 366 hari'; end if;
+  v_from := p_from::timestamp at time zone 'Asia/Makassar';
+  v_to := (p_to + 1)::timestamp at time zone 'Asia/Makassar';
+  v_rows := pos__stock_rows(v_from, v_to);
+  return jsonb_build_object('from', p_from, 'to', p_to, 'rows', v_rows,
+    'counts', (select count(*) from pos_stock_counts where at >= v_from and at < v_to),
+    'selisih_value', coalesce((select sum((e->>'value')::bigint) from jsonb_array_elements(v_rows) e), 0),
+    'selisih_minus', coalesce((select sum((e->>'value')::bigint) from jsonb_array_elements(v_rows) e
+                                 where (e->>'value')::bigint < 0), 0));
+end $$;
+
+-- ---------- Hitung stok kasir (buta) ----------
+-- Daftar bahan yang dihitung saat tutup toko: bahan aktif yang dipakai resep. TANPA angka stok.
+create or replace function public.pos_stock_count_list() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'name', i.name, 'unit', i.unit) order by i.id)
+                     from pos_ingredients i
+                    where i.active and exists (select 1 from pos_recipes r where r.ingredient_id = i.id)), '[]'::jsonb);
+end $$;
+
+-- Kirim hitung stok tutup toko: shift terbuka kasir, HP disetujui, foto rak wajib, semua bahan di daftar diisi.
+-- Selisih dihitung server dan TIDAK dikembalikan ke kasir.
+create or replace function public.pos_stock_count_submit(p_items jsonb, p_photo_path text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_photo text := nullif(trim(coalesce(p_photo_path, '')), ''); v_shift pos_shifts; v_count bigint;
+  v_list bigint[]; v_rows jsonb;
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  select * into v_shift from pos_shifts where cashier = auth.uid() and closed_at is null
+   order by opened_at desc, id desc limit 1;
+  if v_shift.id is null then raise exception 'Tidak ada shift terbuka'; end if;
+  if not pos_device_ok(v_shift.device) then raise exception 'Perangkat belum disetujui pemilik'; end if;
+  if v_photo is null then raise exception 'Foto rak wajib'; end if;
+  if not pos__photo_ok(v_photo) then raise exception 'Foto bukti tidak ditemukan'; end if;
+  if pos__photo_used(v_photo, false) then raise exception 'Foto bukti sudah dipakai'; end if;
+  select coalesce(array_agg(i.id), '{}') into v_list from pos_ingredients i
+   where i.active and exists (select 1 from pos_recipes r where r.ingredient_id = i.id);
+  if cardinality(v_list) = 0 then raise exception 'Belum ada bahan untuk dihitung'; end if;
+  if jsonb_typeof(p_items) is distinct from 'array' then raise exception 'Isi hitungan semua bahan'; end if;
+  if (select count(distinct (x->>'ingredient_id')) from jsonb_array_elements(p_items) x
+       where (x->>'ingredient_id')::bigint = any (v_list)) < cardinality(v_list) then
+    raise exception 'Isi hitungan semua bahan';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('pos_stock', 0));
+  insert into pos_stock_counts(shift_id, by_user, photo_path, kind) values (v_shift.id, auth.uid(), v_photo, 'tutup')
+  returning id into v_count;
+  v_rows := pos__stock_count_apply(v_count, p_items, v_list, 'app', null);
+  perform pos__audit('pos_stock_counts', v_count::text, 'hitung', null,
+    jsonb_build_object('kind', 'tutup', 'shift_id', v_shift.id, 'items', v_rows));
+  return jsonb_build_object('ok', true, 'count_id', v_count);
+end $$;
+
+-- ---------- Hak akses fungsi ----------
+-- kolam/setup.sql sudah mencabut + memberi hak fungsi kk_*; di sini hanya fungsi pos_*
+-- yang dicabut ulang (supaya hak kk_* tidak ikut terhapus), lalu diberi satu per satu.
+do $$ declare f record; begin
+  for f in select p.oid::regprocedure as sig from pg_proc p
+           where p.pronamespace = 'public'::regnamespace and p.proname like 'pos\_%' loop
+    execute format('revoke execute on function %s from public, anon, authenticated', f.sig);
+  end loop;
+end $$;
+-- Internal, sengaja tidak di-grant (juga dicabut tepat setelah dibuat): pos__audit, pos__device_status, pos_device_ok,
+-- pos__photo_ok, pos__nota_out, pos__nota_lock, pos__nota_lines_lock, pos__shift_out, pos_shift_expected, pos__sales,
+-- pos__cash_after, pos__cash_target, pos__cash_moves, pos__photo_used, pos__stock_actor, pos__stock_photo_ok,
+-- pos__stock_level, pos__stock_required, pos__stock_count_ok, pos__resep_c, pos__stock_rows, pos__stock_summary,
+-- pos__recipe_replace, pos__stock_count_apply.
+grant execute on function public.pos_device_request(text, text), public.pos_devices_list(),
+  public.pos_device_decide(text, boolean), public.pos_catalog(), public.pos_catalog_all(), public.pos_item_save(jsonb),
+  public.pos_variant_save(jsonb), public.pos_method_save(jsonb), public.pos_discount_save(jsonb),
+  public.pos_me(text), public.pos_checkout(jsonb), public.pos_my_notas(),
+  public.pos_shift_open(text, int), public.pos_shift_close(int, text, boolean), public.pos_shift_receive(text, int),
+  public.pos_shift_force_close(bigint, text), public.pos_shift_forced_ack(bigint), public.pos_test_mode(text, int),
+  public.pos_void_request(uuid, text), public.pos_void_pending(), public.pos_void_decide(bigint, boolean),
+  public.pos_report(date), public.pos_report_range(date, date), public.pos_held_list(), public.pos_hold_release(uuid),
+  public.pos_cash_move(text, int, text, text), public.pos_cash_status(),
+  public.pos_stock_count_list(), public.pos_stock_count_submit(jsonb, text)
+  to authenticated;
+-- Fungsi stok pemilik: pemilik (aal2) lewat aplikasi, dan Claude lewat kunci service (service_role).
+grant execute on function public.pos_stock_status(), public.pos_ingredient_save(jsonb),
+  public.pos_recipe_set(bigint, jsonb), public.pos_recipe_template_c(bigint, text, text),
+  public.pos_stock_in(bigint, numeric, int, text, text), public.pos_stock_produce(bigint, numeric, jsonb, text),
+  public.pos_stock_adjust(bigint, numeric, text), public.pos_stock_count_owner(jsonb, text),
+  public.pos_stock_report(date, date)
+  to authenticated, service_role;
