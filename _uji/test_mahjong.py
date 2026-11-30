@@ -7,7 +7,8 @@ import pytest
 
 from db import AKAR, SqlError, aal2
 
-FUNGSI_KLIEN = {"mj_me", "mj_start", "mj_finish", "mj_board", "mj_admin", "mj_admin_set", "mj_block"}
+FUNGSI_KLIEN = {"mj_me", "mj_start", "mj_finish", "mj_board", "mj_admin", "mj_admin_set", "mj_block",
+                "mj_unlock_points", "mj_unlock_qris", "mj_pass_list", "mj_pass_decide", "mj_gate_set"}
 
 
 def j(db, q, siapa):
@@ -261,7 +262,7 @@ def test_hak_fungsi_dan_tabel(db):
     assert all(anon == "f" for _, anon, _a in rows), rows
     assert {n for n, _, a in rows if a == "t"} == FUNGSI_KLIEN
     m = db.member("6281200000001")
-    for t in ("mj_games", "mj_settings", "mj_blocks", "mj_audit"):
+    for t in ("mj_games", "mj_settings", "mj_blocks", "mj_audit", "mj_gates", "mj_passes"):
         with pytest.raises(SqlError, match="permission denied"):
             db.sql(f"select count(*) from {t}", sebagai=m)
         with pytest.raises(SqlError, match="permission denied"):
@@ -276,3 +277,137 @@ def test_jalankan_ulang_semua_setup_aman(db):
     assert db.sql(f"select status from mj_games where id = '{g['id']}'") == [("main",)]
     assert db.sql("select has_function_privilege('authenticated', 'public.mj_start(uuid, text)', 'execute')") == [("t",)]
     assert akhiri(db, m, g["id"], jawaban(db, g["id"]))["status"] == "selesai"
+
+
+# ---------- kunci game (poin / QRIS) ----------
+def kunci(db, **harga):
+    p = aal2(db.user("pemilik@x.id", peran="pemilik"))
+    return j(db, f"select mj_gate_set('mahjong', $p${json.dumps({'locked': True, **harga})}$p$::jsonb)", p)
+
+
+def unggah_bukti(db, m, nama=None, uid=None):
+    path = f"{uid or m['sub']}/{nama or uuid.uuid4().hex}.jpg"
+    db.sql(f"insert into storage.objects(bucket_id, name, owner, metadata) values "
+           f"('bukti-game', '{path}', '{m['sub']}', '{{\"size\": 1234}}')", sebagai=m)
+    return path
+
+
+def test_kunci_mati_bawaan(db):
+    m = db.member("6281200000001")
+    g = j(db, "select mj_me()", m)["gate"]
+    assert (g["locked"], g["open"]) == (False, True)
+    mulai(db, m, "latihan")
+
+
+def test_kunci_butuh_harga_dan_khusus_pemilik(db):
+    kasir = db.user("kasir@x.id", peran="kasir")
+    with pytest.raises(SqlError, match="Khusus pemilik"):
+        db.sql("select mj_gate_set('mahjong', '{\"locked\": true}'::jsonb)", sebagai=aal2(kasir))
+    with pytest.raises(SqlError, match="Isi harga"):
+        kunci(db)
+    with pytest.raises(SqlError, match="tidak dikenal"):
+        kunci(db, price_points=5, bank=1)
+
+
+def test_terkunci_tidak_bisa_main(db):
+    m = db.member("6281200000001")
+    kunci(db, price_points=50)
+    assert j(db, "select mj_me()", m)["gate"]["open"] is False
+    for mode in ("latihan", "harian"):
+        with pytest.raises(SqlError, match="terkunci"):
+            mulai(db, m, mode)
+
+
+def test_buka_dengan_poin(db):
+    m = db.member("6281200000001")
+    kunci(db, price_points=50, days=30)
+    db.sql(f"update kk_members set bank = 40 where user_id = '{m['sub']}'")
+    with pytest.raises(SqlError, match="Poin belum cukup"):
+        db.sql(f"select mj_unlock_points('{uuid.uuid4()}', 'mahjong')", sebagai=m)
+    db.sql(f"update kk_members set bank = 70 where user_id = '{m['sub']}'")
+    pid = str(uuid.uuid4())
+    r = j(db, f"select mj_unlock_points('{pid}', 'mahjong')", m)
+    assert (r["open"], r["bank"]) == (True, 20) and r["until"]
+    assert j(db, f"select mj_unlock_points('{pid}', 'mahjong')", m)["bank"] == 20   # kiriman ulang tidak memotong lagi
+    assert db.sql(f"select bank from kk_members where user_id = '{m['sub']}'") == [("20",)]
+    with pytest.raises(SqlError, match="sudah terbuka"):
+        db.sql(f"select mj_unlock_points('{uuid.uuid4()}', 'mahjong')", sebagai=m)
+    mulai(db, m, "latihan")
+    # masa berlaku habis: terkunci lagi
+    db.sql("update mj_passes set valid_until = now() - interval '1 minute'")
+    with pytest.raises(SqlError, match="terkunci"):
+        mulai(db, m, "latihan")
+
+
+def test_poin_tidak_bisa_kalau_harga_poin_kosong(db):
+    m = db.member("6281200000001")
+    kunci(db, price_rp=5000)
+    db.sql(f"update kk_members set bank = 999 where user_id = '{m['sub']}'")
+    with pytest.raises(SqlError, match="tidak bisa dibuka dengan poin"):
+        db.sql(f"select mj_unlock_points('{uuid.uuid4()}', 'mahjong')", sebagai=m)
+
+
+def test_qris_bukti_disetujui_kasir(db):
+    m = db.member("6281200000001")
+    kasir = db.user("kasir@x.id", peran="kasir")
+    kunci(db, price_rp=5000)
+    with pytest.raises(SqlError, match="belum terunggah"):
+        db.sql(f"select mj_unlock_qris('{uuid.uuid4()}', 'mahjong', '{m['sub']}/x.jpg')", sebagai=m)
+    path = unggah_bukti(db, m)
+    pid = str(uuid.uuid4())
+    g = j(db, f"select mj_unlock_qris('{pid}', 'mahjong', '{path}')", m)
+    assert g["open"] is False and g["pending"]["amount_rp"] == 5000
+    with pytest.raises(SqlError, match="masih dicek"):
+        db.sql(f"select mj_unlock_qris('{uuid.uuid4()}', 'mahjong', '{unggah_bukti(db, m)}')", sebagai=m)
+    with pytest.raises(SqlError, match="terkunci"):
+        mulai(db, m, "latihan")
+    lst = j(db, "select mj_pass_list()", kasir)
+    assert [(x["id"], x["amount_rp"], x["proof"]) for x in lst["pending"]] == [(pid, 5000, path)]
+    with pytest.raises(SqlError, match="Khusus staf"):
+        db.sql(f"select mj_pass_decide('{pid}', true, '')", sebagai=m)
+    assert j(db, f"select mj_pass_decide('{pid}', true, '')", kasir)["status"] == "aktif"
+    with pytest.raises(SqlError, match="sudah diputuskan"):
+        db.sql(f"select mj_pass_decide('{pid}', false, 'dobel')", sebagai=kasir)
+    me = j(db, "select mj_me()", m)["gate"]
+    assert me["open"] is True and me["until"] is None and me["pending"] is None   # days kosong = selamanya
+    mulai(db, m, "latihan")
+    assert j(db, "select mj_pass_list()", kasir)["recent"][0]["status"] == "aktif"
+
+
+def test_qris_ditolak_butuh_alasan_lalu_bisa_kirim_ulang(db):
+    m = db.member("6281200000001")
+    kasir = db.user("kasir@x.id", peran="kasir")
+    kunci(db, price_rp=5000)
+    pid = str(uuid.uuid4())
+    db.sql(f"select mj_unlock_qris('{pid}', 'mahjong', '{unggah_bukti(db, m)}')", sebagai=m)
+    with pytest.raises(SqlError, match="alasan"):
+        db.sql(f"select mj_pass_decide('{pid}', false, '')", sebagai=kasir)
+    db.sql(f"select mj_pass_decide('{pid}', false, 'nominal tidak cocok')", sebagai=kasir)
+    g = j(db, "select mj_me()", m)["gate"]
+    assert g["open"] is False and g["rejected"]["note"] == "nominal tidak cocok"
+    g = j(db, f"select mj_unlock_qris('{uuid.uuid4()}', 'mahjong', '{unggah_bukti(db, m)}')", m)
+    assert g["pending"] and g["rejected"] is None
+
+
+def test_bukti_qris_hanya_milik_sendiri(db):
+    m = db.member("6281200000001")
+    lain = db.member("6281200000002")
+    kunci(db, price_rp=5000)
+    path = unggah_bukti(db, m)
+    with pytest.raises(SqlError, match="belum terunggah"):
+        db.sql(f"select mj_unlock_qris('{uuid.uuid4()}', 'mahjong', '{path}')", sebagai=lain)
+    with pytest.raises(SqlError):
+        unggah_bukti(db, lain, uid=m["sub"])          # tidak bisa mengunggah ke folder orang lain
+    assert db.sql("select count(*) from storage.objects where bucket_id = 'bukti-game'", sebagai=lain) == [("0",)]
+    kasir = db.user("kasir@x.id", peran="kasir")
+    assert db.sql("select count(*) from storage.objects where bucket_id = 'bukti-game'", sebagai=kasir) == [("1",)]
+
+
+def test_buka_kunci_lagi_semua_bisa_main(db):
+    m = db.member("6281200000001")
+    kunci(db, price_points=10)
+    p = aal2(db.user("pemilik@x.id", peran="pemilik"))
+    db.sql("select mj_gate_set('mahjong', '{\"locked\": false}'::jsonb)", sebagai=p)
+    mulai(db, m, "latihan")
+    a = j(db, "select mj_admin()", p)
+    assert a["gates"][0]["locked"] is False and a["passes"]["pending"] == 0

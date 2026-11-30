@@ -5,6 +5,7 @@ const CFG=window.KOLAM_CONFIG||{},M=window.MjInti;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const mmss=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+const rupiah=n=>"Rp"+Math.round(n||0).toLocaleString("id-ID");
 const tgl=t=>new Date(t).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3400)}
 const errMsg=e=>{const m=(e&&e.message)||String(e);if(/Failed to fetch|NetworkError|Load failed/i.test(m))return "Koneksi internet bermasalah. Coba lagi.";return m};
@@ -12,7 +13,7 @@ const simpan=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem
 const baca=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}};
 const newId=()=>crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(+c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>+c/4).toString(16));
 
-let belum=false,sb=null,me=null,board=null,view="lobi",tanya=null,G=null,hasil=null,busy=false,timer=0;
+let belum=false,sb=null,uid=null,bukaId=null,me=null,board=null,view="lobi",tanya=null,G=null,hasil=null,busy=false,timer=0;
 
 /* ---------- gambar ubin (geometris & huruf, tanpa ilustrasi) ---------- */
 const POS=[[10,12],[20,12],[30,12],[10,26],[20,26],[30,26],[10,40],[20,40],[30,40]];
@@ -60,12 +61,28 @@ function urungkan(){if(!G||!G.moves.length)return;const [a,b]=G.moves.pop();G.al
 function petunjuk(){if(!G)return;const p=M.freePairs(G.board,G.grid,G.alive);if(!p.length)return toast("Tidak ada pasangan bebas. Urungkan langkah.");
   G.petunjuk=p[Math.floor(Math.random()*p.length)];gambarPapan()}
 
+/* ---------- kunci game: tukar poin atau bayar QRIS (dicek kasir) ---------- */
+async function bukaPoin(){if(busy)return;busy=true;bukaId=bukaId||newId();render();   // kiriman ulang memakai id yang sama
+  try{await rpc("mj_unlock_points",{p_id:bukaId,p_game:"mahjong"});bukaId=null;tanya=null;toast("Mahjong Koi terbuka. Selamat main!");await muat()}
+  catch(e){toast(errMsg(e));if(!/Koneksi/.test(errMsg(e)))bukaId=null}finally{busy=false;render()}}
+// Dari galeri (screenshot bukti bayar), bukan kamera.
+const pilihFoto=()=>new Promise((ok,gagal)=>{const i=document.createElement("input");i.type="file";i.accept="image/*";i.style.display="none";
+  document.body.appendChild(i);i.addEventListener("change",()=>{const f=i.files&&i.files[0];i.remove();f?ok(f):gagal(new Error("Tidak ada foto"))});
+  i.addEventListener("cancel",()=>{i.remove();gagal(new Error("batal"))});i.click()});
+async function kirimBukti(){if(busy)return;let file;try{file=await pilihFoto()}catch(e){return}
+  busy=true;render();toast("Mengirim bukti...");
+  try{const foto=await window.KasirFoto.kecilkan(file),path=`${uid}/${newId()}.jpg`;
+    const {error}=await sb.storage.from("bukti-game").upload(path,foto,{contentType:"image/jpeg",upsert:false});if(error)throw error;
+    await rpc("mj_unlock_qris",{p_id:newId(),p_game:"mahjong",p_proof:path});toast("Bukti terkirim. Tunggu kasir mengecek.");await muat()}
+  catch(e){toast(errMsg(e))}finally{busy=false;render()}}
+
 /* ---------- tampilan ---------- */
 const kepala=judul=>`<header class="top"><div class="brand"><a class="back" href="${view==="main"?"#":"../?tab=game"}" id="kembali" aria-label="${view==="main"?"Kembali ke lobi":"Kembali ke Kolam Koi"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><div><span class="tjap">TJAP DUA KOI</span><h1>${judul}</h1></div></div></header>`;
 
 function vLobi(){const s=me,sisa=Math.max(0,s.ranked_per_day-s.ranked_today);
   if(!s.enabled)return kepala("Mahjong Koi")+`<section class="card"><h2>Sedang ditutup</h2><p class="small muted">Mahjong Koi sedang tidak dibuka. Coba lagi nanti.</p></section>`;
   if(s.blocked)return kepala("Mahjong Koi")+`<section class="card"><h2>Akses dihentikan</h2><p class="small muted">Akses Mahjong Koi untuk akun ini dihentikan sementara. Hubungi toko lewat WhatsApp.</p></section>`;
+  if(s.gate&&!s.gate.open)return vKunci();
   const open=s.open?`<section class="card tanya"><h2>Permainan belum selesai</h2><p class="small muted">${s.open.mode==="harian"?"Main harian":"Latihan"} dimulai ${tgl(s.open.started_at)}. Lanjutkan sebelum ${Math.round(s.max_seconds/60)} menit sejak mulai.</p><button type="button" class="btn gold" id="lanjut">Lanjutkan</button></section>`:"";
   const hadiah=s.reward_on?`<p class="small">Selesaikan papan harian dengan skor minimal <b>${s.reward_min_score}</b>: <b>${esc(s.reward_item)}</b>. Pasti didapat selama kuota toko bulan ini masih ada (sisa <b>${s.reward_left_month}</b>), maksimal sekali sebulan per member.${s.eligible?"":` <span class="bad">Hadiah khusus member yang sudah pernah memasukkan nota belanja di Kolam Koi.</span>`}</p>`:`<p class="small muted">Saat ini belum ada hadiah. Skor tetap masuk peringkat bulan ini.</p>`;
   const konfirmasi=tanya==="harian"?`<div class="card tanya" style="box-shadow:none"><p class="small"><b>Pakai 1 jatah main harian?</b> Gratis. Tidak memotong poin, kartu, atau voucher. Sisa jatah setelah ini: ${sisa-1}.</p><div class="row"><button type="button" class="btn" style="flex:1" id="ya">Ya, mulai</button><button type="button" class="btn ghost" style="flex:1" id="batal">Batal</button></div></div>`:"";
@@ -77,7 +94,18 @@ function vLobi(){const s=me,sisa=Math.max(0,s.ranked_per_day-s.ranked_today);
   <section class="card"><h2>Cara main</h2><ol class="steps"><li>Ketuk dua ubin yang gambarnya sama untuk mengambilnya.</li><li>Ubin hanya bisa diambil kalau tidak tertutup ubin lain di atasnya, dan sisi kiri atau kanannya kosong. Ubin yang terkunci tampak lebih gelap.</li><li>Ambil semua 80 ubin. Papan selalu bisa diselesaikan; kalau buntu, pakai Urungkan.</li><li>Skor: 10 per pasangan. Papan selesai +1.000, ditambah bonus waktu kalau selesai di bawah 15 menit.</li></ol></section>
   <section class="card"><h2>Peringkat bulan ini</h2>${rows.length?`<ol class="peringkat">${rows.map((r,i)=>`<li class="${r.me?"aku":""}"><span class="no">${i+1}</span><span>${esc(r.n)}</span><b>${r.v}</b></li>`).join("")}</ol>`:`<p class="small muted">${board?"Belum ada yang menyelesaikan papan harian bulan ini.":"Memuat..."}</p>`}</section>
   ${s.recent.length?`<section class="card"><h2>Riwayat</h2><ol class="peringkat">${s.recent.map(r=>`<li><span class="no">${r.mode==="harian"?"H":"L"}</span><span class="small">${tgl(r.started_at)} · ${({selesai:"selesai",menyerah:"berhenti",kedaluwarsa:"waktu habis",ditolak:"ditolak"})[r.status]||r.status}${r.reward_code?" · dapat hadiah":""}</span><b>${r.score??"-"}</b></li>`).join("")}</ol></section>`:""}
-  <p class="catatan">Mahjong Koi gratis. Tanpa uang, tanpa taruhan, tanpa undian. Hadiah ditentukan skor dan kuota toko.</p>`}
+  ${s.gate&&s.gate.locked?`<p class="catatan">Mahjong Koi terbuka untukmu ${s.gate.until?"sampai "+tgl(s.gate.until):"selamanya"}.</p>`:""}
+  <p class="catatan">Tanpa taruhan, tanpa undian. Hadiah ditentukan skor dan kuota toko.</p>`}
+
+function vKunci(){const g=me.gate,lama=g.days?`selama ${g.days} hari`:"selamanya",cukup=me.bank>=g.price_points;
+  let h=kepala(g.name||"Mahjong Koi")+`<section class="card"><h2>Game ini terkunci</h2><p class="small">Buka sekali, lalu main ${lama}: main harian, latihan, dan peringkat.</p>${g.rejected?`<p class="small bad">Bukti bayar sebelumnya ditolak kasir: ${esc(g.rejected.note||"-")}. Kirim bukti yang benar di bawah.</p>`:""}</section>`;
+  if(g.pending)return h+`<section class="card tanya"><h2>Bukti sedang dicek</h2><p class="small">Bukti bayar ${rupiah(g.pending.amount_rp)} terkirim ${tgl(g.pending.at)}. Kasir mencocokkan dengan uang masuk di QRIS toko. Setelah disetujui, game langsung terbuka.</p><button type="button" class="btn gold" id="cek"${busy?" disabled":""}>Cek lagi</button></section>`;
+  if(g.price_points)h+=`<section class="card"><h2>Tukar poin</h2><p class="small">Pakai <b>${g.price_points} poin</b> Kolam Koi. Poinmu sekarang: <b>${me.bank}</b>.</p>${tanya==="poin"?`<div class="card tanya" style="box-shadow:none"><p class="small"><b>Pakai ${g.price_points} poin untuk membuka Mahjong Koi ${lama}?</b> Poin yang sudah dipakai tidak kembali.</p><div class="row"><button type="button" class="btn" style="flex:1" id="ya-poin"${busy?" disabled":""}>Ya, buka</button><button type="button" class="btn ghost" style="flex:1" id="batal">Batal</button></div></div>`:`<button type="button" class="btn gold" id="poin"${cukup&&!busy?"":" disabled"}>${cukup?`Buka dengan ${g.price_points} poin`:"Poin belum cukup"}</button>`}</section>`;
+  if(g.price_rp)h+=`<section class="card"><h2>Bayar QRIS ${rupiah(g.price_rp)}</h2><ol class="steps"><li>Simpan gambar QRIS di bawah, lalu buka dari galeri di aplikasi bank atau e-wallet. Bisa juga scan dari HP lain.</li><li>Bayar tepat <b>${rupiah(g.price_rp)}</b>.</li><li>Screenshot layar "pembayaran berhasil", lalu kirim di sini.</li><li>Kasir mengecek uang masuk, lalu game terbuka.</li></ol>
+   <div id="qris-box"><img class="qris" id="qris" src="qris.png?v=1" alt="QRIS Toko Teh Tjap Dua Koi"><a class="btn ghost sm" href="qris.png?v=1" download="QRIS-Tjap-Dua-Koi.png" style="display:grid;place-items:center;text-decoration:none">Simpan gambar QRIS</a></div>
+   <button type="button" class="btn gold" id="bukti"${busy?" disabled":""}>Kirim screenshot bukti bayar</button></section>`;
+  if(!g.price_points&&!g.price_rp)h+=`<section class="card"><p class="small muted">Cara membuka belum diatur toko. Coba lagi nanti.</p></section>`;
+  return h}
 
 function vMain(){const total=G.board.length/2;
   return kepala(G.mode==="harian"?"Main harian":"Latihan")+`<section class="card" style="gap:10px">
@@ -118,13 +146,16 @@ function render(){const app=$("app");clearInterval(timer);
   view="lobi";app.innerHTML=vLobi();
   const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
   on("lanjut",()=>pasang(me.open));on("harian",()=>{tanya="harian";render()});on("batal",()=>{tanya=null;render()});
-  on("ya",()=>mulai("harian"));on("latihan",()=>mulai("latihan"))}
+  on("ya",()=>mulai("harian"));on("latihan",()=>mulai("latihan"));
+  on("poin",()=>{tanya="poin";render()});on("ya-poin",bukaPoin);on("bukti",kirimBukti);
+  on("cek",async()=>{busy=true;render();try{await muat()}catch(e){toast(errMsg(e))}finally{busy=false;render()}});
+  const q=$("qris");if(q)q.onerror=()=>{$("qris-box").innerHTML=`<p class="small bad">Gambar QRIS toko belum dipasang. Bayar langsung di kasir, lalu kirim screenshot buktinya di sini.</p>`}}
 function ubahUkuran(){const el=$("papan");if(el){el.innerHTML="";gambarPapan()}}
 
 async function boot(){if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}
   // storageKey sama dengan Kolam Koi: sekali masuk di Kolam Koi, langsung bisa main di sini.
   sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-auth"}});
-  try{const {data}=await sb.auth.getSession();if(data.session)await muat()}
+  try{const {data}=await sb.auth.getSession();if(data.session){uid=data.session.user.id;await muat()}}
   catch(e){if(/mj_me|schema cache|does not exist|PGRST202/i.test(errMsg(e)+(e&&e.code||"")))belum=true;else toast(errMsg(e))}  // SQL Mahjong belum dipasang: "Segera dibuka"
   render()}
 addEventListener("resize",ubahUkuran);

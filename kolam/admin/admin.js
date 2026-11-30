@@ -111,11 +111,33 @@ async function vVoucher(){openV=openV||(!owner()?[]:await q(sb.from("kk_exchange
    ${ownerMfa()||sum.nota_manual?`<p class="small muted" style="margin:0">Transaksi di POS ESB (masa transisi):</p><ol class="small" style="margin:0;padding-left:18px;display:grid;gap:4px"><li>Catat minumannya di POS ESB sebagai transaksi <b>Voucher Kolam Koi</b> (diskon 100% / Rp0).</li><li>Ketik nomor nota ESB transaksi itu di bawah.</li><li>Berikan minumannya. Voucher langsung hangus.</li></ol>
    <label for="vn">Nomor nota POS transaksi voucher<input id="vn" class="txt" autocomplete="off" autocapitalize="characters" placeholder="POS-1123-0311"></label>
    <button type="button" class="btn gold" id="use">Pakai voucher</button>`:""}`}`:""}</section>
+  ${await vQris()}
   ${ownerMfa()?await vLaporan():""}
   <section class="card"${owner()?"":" hidden"}><h2>Hadiah belum diambil (${openV.length})</h2><div class="list">${openV.length?openV.map(v=>`<div class="row"><div><b>${esc(v.item)}</b><div class="small muted">${esc(v.kk_members&&v.kk_members.nickname)} · ${hp(v.kk_members&&v.kk_members.phone)} · ${jam(v.created_at)}</div></div><code class="mono small">${esc(v.code)}</code></div>`).join(""):`<p class="small muted">Tidak ada.</p>`}</div></section>`}
-function bindVoucher(){$("vf").onsubmit=async e=>{e.preventDefault();const c=$("vcode").value.trim().toUpperCase();if(!c)return;try{vc=(await rpc("kk_check_voucher",{p_code:c}))||false}catch(err){toast(errMsg(err))}render()};
+function bindVoucher(){bindQris();$("vf").onsubmit=async e=>{e.preventDefault();const c=$("vcode").value.trim().toUpperCase();if(!c)return;try{vc=(await rpc("kk_check_voucher",{p_code:c}))||false}catch(err){toast(errMsg(err))}render()};
   const lh=$("lh");if(lh)lh.onchange=()=>{lapDay=lh.value;lap=null;render()};
   const u=$("use");if(u)u.onclick=async()=>{if(busy)return;const nota=$("vn").value.trim().toUpperCase();if(nota.length<3){$("vn").focus();return toast("Isi nomor nota POS transaksi voucher ini.")}busy=true;u.disabled=true;try{await rpc("kk_use_voucher",{p_code:vc.code,p_nota:nota});toast(`Voucher dipakai · nota POS ${nota}.`);lap=null;vc=await rpc("kk_check_voucher",{p_code:vc.code});openV=null;await refresh()}catch(err){toast(errMsg(err))}finally{busy=false;render()}}}
+
+/* ---------- Bukti QRIS buka kunci game (semua staf). Butuh mahjong/setup.sql terbaru. ---------- */
+let qr=null;
+async function vQris(){try{qr=await rpc("mj_pass_list")}catch(e){qr=null;return ""}   // SQL belum dipasang: bagian ini tidak tampil
+  const P=qr.pending,url={};
+  if(P.length){try{const {data}=await sb.storage.from("bukti-game").createSignedUrls(P.map(x=>x.proof),600);(data||[]).forEach(d=>{if(d.signedUrl)url[d.path]=d.signedUrl})}catch(e){}}
+  const hasil=x=>x.via==="poin"?`${x.points} poin`:`${rp(x.amount_rp)} QRIS`;
+  return `<section class="card"><h2>Bukti bayar game (${P.length})</h2>
+   <p class="small muted">Cocokkan dengan uang masuk di aplikasi QRIS toko: nominal dan jamnya harus sama. Setujui hanya kalau uangnya sudah masuk.</p>
+   ${P.length?`<div class="list">${P.map(x=>`<div style="display:grid;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)">
+     <div class="row"><span><b>${esc(x.nickname)}</b> <span class="small muted">${hp(x.phone)} · ${jam(x.at)}</span></span><b>${rp(x.amount_rp)}</b></div>
+     <span class="small">${esc(x.game)}</span>
+     ${url[x.proof]?`<a href="${esc(url[x.proof])}" target="_blank" rel="noopener"><img src="${esc(url[x.proof])}" alt="Bukti bayar ${esc(x.nickname)}" style="max-width:100%;max-height:320px;border-radius:10px;border:1px solid var(--line)"></a>`:`<p class="small err">Foto bukti tidak bisa dimuat.</p>`}
+     <div class="row" style="gap:8px"><button type="button" class="btn" style="flex:1" data-qok="${esc(x.id)}">Setujui</button><button type="button" class="btn ghost" style="flex:1" data-qno="${esc(x.id)}">Tolak</button></div></div>`).join("")}</div>`:`<p class="small muted">Tidak ada bukti yang menunggu.</p>`}
+   ${qr.recent.length?`<details><summary class="small">Riwayat terakhir</summary><div class="list">${qr.recent.map(x=>`<div class="row"><span><b>${esc(x.nickname)}</b> <span class="small muted">${jam(x.at)}${x.by?" · "+esc(x.by):""}</span></span><span class="small">${hasil(x)} ${x.status==="aktif"?`<span class="pill ok">disetujui</span>`:`<span class="pill bad">ditolak</span>`}${x.note?" · "+esc(x.note):""}</span></div>`).join("")}</div></details>`:""}</section>`}
+function bindQris(){const putus=async(id,ok)=>{if(busy)return;let note="";
+    if(!ok){note=prompt("Alasan ditolak (dibaca pelanggan), misalnya: nominal tidak cocok, uang belum masuk.")||"";if(note.trim().length<3)return toast("Tulis alasan penolakan.")}
+    else if(!confirm("Uang sudah masuk di QRIS toko dengan nominal yang sama?"))return;
+    busy=true;try{await rpc("mj_pass_decide",{p_id:id,p_ok:ok,p_note:note.trim()});toast(ok?"Disetujui. Game terbuka untuk pelanggan.":"Ditolak. Pelanggan diminta kirim ulang.")}catch(e){toast(errMsg(e))}finally{busy=false;render()}};
+  document.querySelectorAll("[data-qok]").forEach(b=>b.onclick=()=>putus(b.dataset.qok,true));
+  document.querySelectorAll("[data-qno]").forEach(b=>b.onclick=()=>putus(b.dataset.qno,false))}
 
 /* ---------- Laporan voucher (pemilik) ---------- */
 let lap=null,lapDay=new Date(Date.now()+8*36e5).toISOString().slice(0,10);
@@ -217,6 +239,7 @@ async function vMj(){const kartu=isi=>head()+`<section class="card"><h2>Mahjong 
    ${MJ_ANGKA.map(([k,l])=>`<label for="mj-${k}">${l}<input id="mj-${k}" inputmode="numeric" value="${s[k]}"></label>`).join("")}
    <p class="small muted">Hadiah hanya untuk main harian yang selesai tanpa tanda, skor cukup, dan member yang pernah memasukkan nota belanja. Hadiah pasti, bukan undian.</p>
    <button type="button" class="btn" id="mj-simpan">Simpan pengaturan</button></section>
+  ${vKunciAdmin()}
   <section class="card"><h2>Perlu diperiksa</h2>${daftar(mj.flagged,f=>`<div class="row"><span><b>${esc(f.nickname)}</b> <span class="small muted">${hp(f.phone)} · ${jam(f.at)}</span></span><span class="small">${esc(f.flag)} · ${f.score} · ${f.seconds} dtk</span></div>`,"Belum ada permainan yang ditandai.")}</section>
   <section class="card"><h2>Hadiah bulan ini</h2>${daftar(mj.rewards,r=>`<div class="row"><span><b>${esc(r.nickname)}</b> <span class="small muted">${hp(r.phone)} · ${jam(r.at)}</span></span><span class="small"><span class="mono">${esc(r.code)}</span> ${r.used?`<span class="pill ok">dipakai</span>`:`<span class="pill wait">belum</span>`}</span></div>`,"Belum ada hadiah Mahjong bulan ini.")}</section>
   <section class="card"><h2>Hentikan akses member</h2><p class="small muted">Hanya menghentikan Mahjong Koi. Kartu, poin, dan voucher member tidak disentuh.</p>
@@ -224,7 +247,19 @@ async function vMj(){const kartu=isi=>head()+`<section class="card"><h2>Mahjong 
    <label for="mj-al">Alasan (catatan pemilik)<input id="mj-al" style="font-size:16px" maxlength="200"></label>
    <div class="row" style="gap:8px"><button type="button" class="btn" style="flex:1" id="mj-blok">Hentikan</button><button type="button" class="btn ghost" style="flex:1" id="mj-buka">Buka lagi</button></div>
    ${daftar(mj.blocked,b=>`<div class="row"><span><b>${esc(b.nickname)}</b> <span class="small muted">${hp(b.phone)}</span></span><span class="small">${esc(b.reason)}</span></div>`,"Tidak ada member yang dihentikan.")}</section>`}
+function vKunciAdmin(){const g=(mj.gates||[]).find(x=>x.game==="mahjong");if(!g)return "";const ps=mj.passes||{};
+  return `<section class="card"><h2>Kunci game</h2>
+   <p class="small muted">Kalau dikunci, member harus membuka dulu: tukar poin (langsung terbuka) atau bayar QRIS toko lalu kirim screenshot bukti. Bukti QRIS dicek kasir atau pemilik di tab Voucher.</p>
+   <label class="row" for="gk-on" style="justify-content:flex-start;gap:10px"><input id="gk-on" type="checkbox"${g.locked?" checked":""}><span>Dikunci</span></label>
+   <label for="gk-poin">Harga poin (kosongkan = tidak bisa pakai poin)<input id="gk-poin" inputmode="numeric" value="${g.price_points??""}"></label>
+   <label for="gk-rp">Harga QRIS dalam rupiah (kosongkan = tidak bisa pakai QRIS)<input id="gk-rp" inputmode="numeric" value="${g.price_rp??""}"></label>
+   <label for="gk-hari">Terbuka berapa hari (kosongkan = selamanya)<input id="gk-hari" inputmode="numeric" value="${g.days??""}"></label>
+   <p class="small muted">Bulan ini: ${ps.poin_month||0} dibuka dengan poin (${ps.points_month||0} poin), ${ps.qris_month||0} dengan QRIS (${rp(ps.rp_month||0)}). Menunggu dicek: ${ps.pending||0}.</p>
+   <button type="button" class="btn" id="gk-simpan">Simpan kunci</button></section>`}
 function bindMj(){if(!mj||!$("mj-simpan"))return;
+  const gk=$("gk-simpan");if(gk)gk.onclick=async()=>{if(busy)return;const p={locked:$("gk-on").checked};
+    for(const [k,id] of [["price_points","gk-poin"],["price_rp","gk-rp"],["days","gk-hari"]]){const v=$(id).value.replace(/\D/g,"");p[k]=v?+v:null}
+    busy=true;try{await rpc("mj_gate_set",{p_game:"mahjong",p});toast(p.locked?"Mahjong Koi dikunci.":"Kunci Mahjong Koi dibuka.");await render()}catch(e){toast(errMsg(e))}finally{busy=false}};
   $("mj-simpan").onclick=async()=>{if(busy)return;const p={enabled:$("mj-on").checked,reward_on:$("mj-rw").checked,reward_item:$("mj-item").value.trim()};
     for(const [k] of MJ_ANGKA){const v=$("mj-"+k).value.trim();if(!/^\d+$/.test(v))return toast("Isi angka bulat untuk semua kolom.");p[k]=+v}
     busy=true;try{await rpc("mj_admin_set",{p});toast("Pengaturan Mahjong tersimpan.");await render()}catch(e){toast(errMsg(e))}finally{busy=false}};

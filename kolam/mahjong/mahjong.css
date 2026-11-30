@@ -33,3 +33,7 @@
 .peringkat .no{font:700 16px var(--f-display);color:var(--muted)}
 .tanya{border-color:var(--emas)}
 .catatan{font-size:13px;color:var(--muted);text-align:center}
+
+/* kunci game: gambar QRIS toko */
+img.qris{display:block;width:100%;max-width:280px;margin:4px auto 8px;border-radius:12px;background:#fff;padding:8px;border:var(--garis)}
+#qris-box{display:grid;gap:8px;justify-items:center}
