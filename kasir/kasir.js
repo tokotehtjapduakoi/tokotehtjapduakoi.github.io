@@ -106,6 +106,15 @@ function vSheet(){const it=cat().items.find(i=>String(i.id)===String(J.sheet));i
 function vKeranjang(){if(!J.cart.length)return `<p class="muted">Keranjang kosong. Pilih menu di atas.</p>`;
   return J.cart.map((l,i)=>`<div class="baris"><div><b>${esc(l.item)}</b> ${esc(l.variant)}${l.opsiLabel?`<div class="small">${esc(l.opsiLabel)}</div>`:""}${l.note?`<div class="small catatan">“${esc(l.note)}”</div>`:""}<div class="small muted">${rp(l.price)} × ${l.qty} = ${rp(l.price*l.qty)}</div></div>
   <div class="qty"><button type="button" data-min="${i}" aria-label="Kurangi satu"${l.qty<=1?" disabled":""}>−</button><span aria-label="Jumlah">${l.qty}</span><button type="button" data-plus="${i}" aria-label="Tambah satu">+</button><button type="button" data-note="${i}" aria-label="Catatan item">✎</button><button type="button" data-pisah="${i}" aria-label="Pisah ke bill lain">⇥</button><button type="button" data-del="${i}" aria-label="Hapus baris">✕</button></div></div>`).join("")}
+// Pesanan dari meja (QR /menu/): dicek tiap 20 detik di layar menu; Muat = isi keranjang + nama, lalu bayar seperti biasa.
+let PO={data:[],teks:""};
+async function muatPesananMeja(){if(!S.user||!S.me||!S.me.shift||!daring())return;
+  try{const d=await rpc("pos_preorder_list",{}),t=JSON.stringify(d);if(t!==PO.teks){const baru=d.some(x=>!PO.data.some(y=>y.id===x.id));PO={data:d,teks:t};
+    if(baru&&d.length)try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}if(S.tab==="jual"&&J.tahap==="menu")render()}}catch(e){}}
+setInterval(()=>{if(S.tab==="jual"&&!document.hidden)muatPesananMeja()},20000);
+function vPesananMeja(){if(!PO.data.length)return "";const peta={};for(const i of cat().items)for(const v of i.variants||[])peta[v.id]=`${i.name} ${v.name}`;
+  return `<section class="card" id="pesanan-meja"><h2>Pesanan dari meja (${PO.data.length})</h2>${PO.data.map(p=>`<div class="baris"><div><b>${esc(p.code)}</b> ${esc(p.name||"")}${p.table?` · meja ${esc(p.table)}`:""}
+    <div class="small muted">${(p.lines||[]).map(l=>`${esc(l.qty)}× ${esc(peta[l.variant_id]||"menu")}`).join(", ")}</div></div><button type="button" class="btn sm" data-po="${esc(p.id)}">Muat</button></div>`).join("")}</section>`}
 // Pesanan terakhir yang Lunas (untuk tombol Ulangi), per kasir di HP ini.
 const pesananTerakhir=()=>{try{return JSON.parse(localStorage.getItem("kasir.terakhir."+(S.user?S.user.id:""))||"[]")}catch(e){return []}};
 // Pesanan tersimpan (bayar nanti) & pisah bill: keranjang disimpan di HP ini per kasir (bukan nota, belum dibayar).
@@ -123,7 +132,7 @@ function vMenu(){const q=J.cari.trim().toLowerCase(),semua=cat().items,items=q?s
   const total=J.cart.reduce((a,l)=>a+l.qty*l.price,0);
   const laris=q||semua.length<=6?[]:(cat().popular||[]).map(id=>semua.find(i=>String(i.id)===String(id))).filter(Boolean);
   const tg=S.me&&S.me.target_pct;
-  return `<section class="card"><h2>Menu</h2>${tg!=null?`<div class="target" aria-label="Target hari ini ${tg} persen"><span class="small">Target hari ini ${esc(tg)}%</span><span class="batang-luar"><span class="batang" style="width:${Math.min(100,tg)}%"></span></span></div>`:""}${semua.length>6?`<input id="cari-menu" type="search" autocomplete="off" placeholder="Cari menu..." aria-label="Cari menu" value="${esc(J.cari)}">`:""}
+  return vPesananMeja()+`<section class="card"><h2>Menu</h2>${tg!=null?`<div class="target" aria-label="Target hari ini ${tg} persen"><span class="small">Target hari ini ${esc(tg)}%</span><span class="batang-luar"><span class="batang" style="width:${Math.min(100,tg)}%"></span></span></div>`:""}${semua.length>6?`<input id="cari-menu" type="search" autocomplete="off" placeholder="Cari menu..." aria-label="Cari menu" value="${esc(J.cari)}">`:""}
   ${laris.length?`<h3>Terlaris</h3><div class="menu">${laris.map(tombolMenu).join("")}</div>`:""}
   ${items.length?kats.map(k=>`<h3>${esc(k)}</h3><div class="menu">${items.filter(i=>(i.category||"Lainnya")===k)
     .map(tombolMenu).join("")}</div>`).join(""):`<p class="muted">${q?"Menu tidak ditemukan.":"Belum ada menu. Pemilik menambah menu di halaman pengaturan."}</p>`}</section>
@@ -265,6 +274,12 @@ function bindJual(){
   if(J.tahap==="bayar"){bindBayar();return}
   document.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>{J.sheet=b.dataset.item;J.opsi=[];render()});
   document.querySelectorAll("[data-opsi]").forEach(b=>b.onclick=()=>{pilihOpsi(b.dataset.opsi);render()});
+  document.querySelectorAll("[data-po]").forEach(b=>b.onclick=async()=>{b.disabled=true;
+    try{const r=await rpc("pos_preorder_take",{p_id:Number(b.dataset.po)}),peta={};for(const i of cat().items)for(const v of i.variants||[])peta[v.id]={i,v};
+      if(J.cart.length)tahanKeranjang(J.cart,"Keranjang "+new Date().toTimeString().slice(0,5));J.cart=[];
+      for(const l of r.lines||[]){const m=peta[l.variant_id];if(m)for(let k=0;k<l.qty;k++)tambah(m.v,m.i,[])}
+      J.nama=r.name||"";PO.data=PO.data.filter(x=>x.id!==r.id);PO.teks="";toast("Pesanan dimuat. Periksa lalu Bayar.")}
+    catch(e){toast(errMsg(e))}render()});
   const ul=$("ulangi");if(ul)ul.onclick=()=>{J.cart=pesananTerakhir();muatUlangMenu().catch(()=>{}).then(render)};
   const th=$("tahan");if(th)th.onclick=()=>{const n=prompt("Nama pesanan (mis. Meja 3 / Budi):","Meja "+(daftarTahan().length+1));if(n===null)return;
     tahanKeranjang(J.cart,(n.trim()||"Pesanan").slice(0,30));J.cart=[];toast("Pesanan disimpan.");render()};
@@ -361,7 +376,7 @@ function bindSpot(){if(!SP.data)return;
 function jejakKeranjang(kind,l,qty){if(!S.user||!daring()||!l)return;
   rpc("pos_cart_event",{p_kind:kind,p_item:`${l.item} ${l.variant}`,p_qty:qty,p_amount:(l.price||0)*qty,p_device:S.device}).catch(()=>{})}
 // Versi database yang dibutuhkan aplikasi ini (sama dengan 'schema' di pos_me, kasir/setup.sql).
-const SKEMA=10;
+const SKEMA=12;
 const vSkema=()=>!S.me||(S.me.schema||0)>=SKEMA?"":`<p class="uji-banner" role="status" id="skema-lama">${S.me.role==="pemilik"
   ?"Database belum diperbarui. Jalankan ulang SQL Kolam Koi lalu Kasir Koi (Admin Kolam Koi → Salin SQL), lalu muat ulang aplikasi."
   :"Aplikasi baru, database lama: minta pemilik menjalankan ulang SQL. Jualan tetap bisa."}</p>`;
@@ -389,7 +404,8 @@ function vAntrean(){const d=AQ.data;if(!d){setTimeout(muatAntrean,0);return `<p 
   const buat=d.filter(o=>o.state!=="siap"),siap=d.filter(o=>o.state==="siap"),jml={};
   for(const o of buat)for(const l of o.lines||[]){const k=`${l.item} ${l.variant}`;jml[k]=(jml[k]||0)+l.qty}
   const ringkas=Object.entries(jml).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<b>${n}×</b> ${esc(k)}`).join(" · ");
-  return `${AQ.galat?`<p class="err">${esc(AQ.galat)}</p>`:""}${ringkas?`<p class="card small" id="ringkas-antre">Total dibuat: ${ringkas}</p>`:""}<h2>Dibuat (${buat.length})</h2>${buat.map(kartuAntrean).join("")||`<p class="muted">Tidak ada pesanan.</p>`}
+  const panjang=buat.length>=8?`<p class="uji-banner" role="status" id="antre-panjang">Antrean panjang (${buat.length} pesanan). Minta bantuan teman${CFG.waNomor?`, atau <a href="https://wa.me/${esc(CFG.waNomor)}?text=${encodeURIComponent("Antrean panjang di caravan ("+buat.length+" pesanan), butuh bantuan")}" target="_blank" rel="noopener">kabari pemilik</a>`:""}.</p>`:"";
+  return `${AQ.galat?`<p class="err">${esc(AQ.galat)}</p>`:""}${panjang}${ringkas?`<p class="card small" id="ringkas-antre">Total dibuat: ${ringkas}</p>`:""}<h2>Dibuat (${buat.length})</h2>${buat.map(kartuAntrean).join("")||`<p class="muted">Tidak ada pesanan.</p>`}
   ${siap.length?`<h2>Siap diambil (${siap.length})</h2>${siap.map(kartuAntrean).join("")}`:""}
   ${S.me.shift?"":`<div class="aksi"><button type="button" class="btn ghost" id="ke-jual">Kembali</button></div>`}`}
 function bindAntrean(){const tandai=async(id,st)=>{try{await rpc("pos_queue_mark",{p_nota:id,p_state:st});await muatAntrean()}catch(e){toast(errMsg(e))}};

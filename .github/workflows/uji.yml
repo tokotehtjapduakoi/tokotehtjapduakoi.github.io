@@ -41,13 +41,15 @@ jobs:
         working-directory: _uji
         run: |
           set -o pipefail
-          sudo env PATH="$PATH" PLAYWRIGHT_BROWSERS_PATH=/opt/pw node --test test_kode_js.mjs test_mahjong_inti.mjs e2e/*.spec.mjs 2>&1 | tee /tmp/e2e.txt
+          sudo env PATH="$PATH" PLAYWRIGHT_BROWSERS_PATH=/opt/pw node --test test_kode_js.mjs test_booth_inti.mjs test_mahjong_inti.mjs e2e/*.spec.mjs 2>&1 | tee /tmp/e2e.txt
       - name: Ringkasan gagal (anotasi)
         if: failure() || cancelled()
         run: |
           for f in /tmp/pytest.txt /tmp/e2e.txt; do
             [ -f "$f" ] || continue
-            grep -nE "FAILED|ERROR|Error|not ok|AssertionError|SqlError|^E " "$f" | head -150 > /tmp/ring.txt || true
+            # baris galat + 10 baris sesudah "not ok" (pesan galat & lokasi) supaya penyebab terbaca di anotasi
+            grep -nE -A10 "^not ok" "$f" | head -200 > /tmp/ring.txt || true
+            grep -nE "FAILED|SqlError|LANGKAH GAGAL|^E " "$f" | head -60 >> /tmp/ring.txt || true
             tail -40 "$f" >> /tmp/ring.txt
             split -l 25 /tmp/ring.txt /tmp/pot-
             for p in /tmp/pot-*; do

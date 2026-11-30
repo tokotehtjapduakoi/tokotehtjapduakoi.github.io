@@ -209,7 +209,8 @@ function vRentang(){const L=P.lap,R=L.rg,d=R.data;
     <label for="rg-sampai">Sampai<input id="rg-sampai" type="date" value="${esc(R.sampai)}"></label></div>
     ${R.galat?`<p class="err" role="alert">${esc(R.galat)}</p>`:""}</section>`;
   if(!d)return kepala+(R.memuat?`<p class="muted tengah">Memuat...</p>`:"");
-  const unduh=`<section class="card"><button type="button" class="btn ghost" id="rg-unduh"${R.unduh?" disabled":""}>${R.unduh?"Menyiapkan...":"Unduh daftar nota (Excel)"}</button></section>`;
+  const unduh=`<section class="card"><button type="button" class="btn ghost" id="rg-unduh"${R.unduh?" disabled":""}>${R.unduh?"Menyiapkan...":"Unduh daftar nota (Excel)"}</button>
+    <button type="button" class="btn ghost" id="rg-cetak">Cetak / simpan PDF</button></section>`;
   const cs=d.cash||{},cat=[];
   if(d.hpp_total!=null){cat.push(baris("HPP bahan (perkiraan)","−"+rp(d.hpp_total)));cat.push(baris("Pengeluaran kasir","−"+rp(d.pengeluaran)));
     cat.push(baris("<b>Laba kasar (perkiraan)</b>",`<b>${rp(d.omzet-d.hpp_total-d.pengeluaran)}</b>`));
@@ -282,10 +283,21 @@ function vKaryawan(){const d=KY.data;if(!d&&!KY.sibuk&&!KY.galat)setTimeout(muat
     <div class="baris-atur"><input id="jd-h-${esc(s.user_id)}" type="date" value="${esc(hariIniWita())}" aria-label="Hari jadwal ${esc(s.name)}">
       <input id="jd-m-${esc(s.user_id)}" type="time" value="16:00" aria-label="Jam mulai ${esc(s.name)}"><input id="jd-s-${esc(s.user_id)}" type="time" value="23:00" aria-label="Jam selesai ${esc(s.name)}">
       <button type="button" class="btn sm ghost" data-jadwal="${esc(s.user_id)}">Simpan jadwal</button><button type="button" class="btn sm ghost" data-jadwal-hapus="${esc(s.user_id)}">Hapus</button></div></section>`).join("");
-  return kepala+(kartu||`<p class="muted">Belum ada staf.</p>`)}
+  const lok=`<section class="card" id="lokasi"><h3>Lokasi caravan untuk absen</h3><p class="small muted">Tekan saat kamu berada di caravan. Absen lebih dari 200 m dari sini ditandai "jauh".</p>
+    <button type="button" class="btn sm ghost" id="lok-simpan">Simpan lokasi caravan (di sini)</button></section>`;
+  const R=KY.rapor;
+  const rapor=`<section class="card" id="rapor"><h3>Rapor 7 hari</h3>${!R?`<button type="button" class="btn sm ghost" id="rapor-muat">Lihat rapor</button>`:R.map(x=>`<div class="spot-hasil"><b>${esc(x.name||"-")}</b>
+    ${baris("Jam kerja · nota · omzet",`${esc(x.hours)} jam · ${esc(x.notas)} · ${rp(x.omzet)}`)}${x.kas_kurang?baris("Kas kurang",rp(x.kas_kurang)):""}
+    ${x.spot_late?baris("Hitung mendadak terlambat",`${esc(x.spot_late)}×`):""}${Number(x.spot_minus)<0?baris("Selisih hitung mendadak",rp(x.spot_minus)):""}
+    ${x.cart_removed?baris("Item dihapus sebelum Lunas",rp(x.cart_removed)):""}${x.far?baris("Absen jauh dari caravan",`${esc(x.far)}×`):""}</div>`).join("")}</section>`;
+  return kepala+rapor+(kartu||`<p class="muted">Belum ada staf.</p>`)+lok}
 function bindKaryawan(){const ul=()=>{KY.data=null;muatKaryawan()};
   const d1=$("ky-dari"),d2=$("ky-sampai");if(d1)d1.onchange=()=>{KY.dari=d1.value;ul()};if(d2)d2.onchange=()=>{KY.sampai=d2.value;ul()};
   const kerja=async(fn,p,teks)=>{try{await A.rpc(fn,p);A.toast(teks);ul()}catch(e){A.toast(A.errMsg(e))}};
+  const rm=$("rapor-muat");if(rm)rm.onclick=async()=>{try{KY.rapor=await A.rpc("pos_weekly_report",{})}catch(e){A.toast(A.errMsg(e))}A.render()};
+  const ls=$("lok-simpan");if(ls)ls.onclick=()=>{if(!navigator.geolocation){A.toast("HP ini tidak memberi lokasi.");return}ls.disabled=true;
+    navigator.geolocation.getCurrentPosition(async p=>{try{await A.rpc("pos_site_set",{p_lat:Math.round(p.coords.latitude*1e5)/1e5,p_lng:Math.round(p.coords.longitude*1e5)/1e5,p_radius:200});A.toast("Lokasi caravan disimpan.")}
+      catch(e){A.toast(A.errMsg(e))}ls.disabled=false},()=>{A.toast("Lokasi tidak didapat. Izinkan lokasi untuk aplikasi ini.");ls.disabled=false},{timeout:10000,enableHighAccuracy:true})};
   document.querySelectorAll("[data-upah]").forEach(b=>b.onclick=()=>{const v=digit($("up-"+b.dataset.upah).value);if(v===""){A.toast("Isi upah per jam.");return}
     kerja("pos_pay_rate_save",{p_user:b.dataset.upah,p_hourly:Number(v)},"Upah disimpan.")});
   document.querySelectorAll("[data-kasbon]").forEach(b=>b.onclick=()=>{const u=b.dataset.kasbon,v=digit($("kb-j-"+u).value),a=$("kb-a-"+u).value.trim();
@@ -339,7 +351,9 @@ function teksRingkasan(d){const L=[`Ringkasan Tjap Dua Koi ${d.day}`,`Omzet ${rp
   if(d.forecast)L.push(`Perkiraan omzet besok ${rp(d.forecast)}`);
   return L.join("\n")}
 // Daftar belanja: bahan yang hampir habis + saran jumlah beli (7 hari pemakaian).
-const vBelanja=d=>!(d.shopping||[]).length?"":`<section class="card" id="lap-belanja"><h3>Daftar belanja</h3>${d.shopping.map(x=>baris(`${esc(x.name)}<div class="small muted">sisa ${esc(x.level)} ${esc(x.unit)}${x.days_left!=null?` · habis ±${esc(x.days_left)} hari`:""}</div>`,
+function linkPemasok(d){const g={};for(const x of d.shopping||[])if(x.supplier_wa)(g[x.supplier_wa]=g[x.supplier_wa]||{nama:x.supplier,isi:[]}).isi.push(`${x.buy} ${x.buy_unit||"kemasan"} ${x.name}`);
+  return Object.entries(g).map(([wa,v])=>`<a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent(`Halo ${v.nama||""}, Tjap Dua Koi mau pesan:\n- ${v.isi.join("\n- ")}\nTerima kasih.`)}">Pesan ke ${esc(v.nama||wa)} via WA</a>`).join("")}
+const vBelanja=d=>!(d.shopping||[]).length?"":`<section class="card" id="lap-belanja"><h3>Daftar belanja</h3>${linkPemasok(d)}${d.shopping.map(x=>baris(`${esc(x.name)}<div class="small muted">sisa ${esc(x.level)} ${esc(x.unit)}${x.days_left!=null?` · habis ±${esc(x.days_left)} hari`:""}${x.supplier?` · ${esc(x.supplier)}`:""}</div>`,
   `beli ${esc(x.buy)} ${esc(x.buy_unit||"kemasan")}`)).join("")}</section>`;
 const vKirimRingkasan=d=>vBelanja(d)+`<section class="card" id="lap-wa"><a class="btn ghost" id="wa-ringkas" href="https://wa.me/?text=${encodeURIComponent(teksRingkasan(d))}" target="_blank" rel="noopener">Kirim ringkasan ke WhatsApp</a>
   ${(d.low_stock||[]).length?`<p class="small warn">Stok menipis: ${esc(d.low_stock.map(x=>x.name).join(", "))}</p>`:""}</section>`;
@@ -361,6 +375,9 @@ function vKedaluwarsa(){const k=KD.data;if(!k){setTimeout(muatKd,0);return ""}if
   <div class="aksi2"><label for="kd-bahan">Bahan<select id="kd-bahan"><option value="">Pilih bahan</option>${(k.ingredients||[]).map(i=>`<option value="${esc(i.id)}">${esc(i.name)}${i.expires_on?` (${esc(i.expires_on)})`:""}</option>`).join("")}</select></label>
   <label for="kd-tgl">Kedaluwarsa<input id="kd-tgl" type="date"></label></div>
   <button type="button" class="btn sm ghost" id="kd-simpan">Simpan tanggal</button>
+  <div class="aksi2"><label for="ps-nama">Pemasok bahan itu<input id="ps-nama" maxlength="40" autocomplete="off" placeholder="mis. Toko Sinar"></label>
+  <label for="ps-wa">WA pemasok<input id="ps-wa" inputmode="tel" autocomplete="off" placeholder="0812..."></label></div>
+  <button type="button" class="btn sm ghost" id="ps-simpan">Simpan pemasok</button>
   <label for="libur-tgl">Toko libur sampai (kosong = buka normal)<input id="libur-tgl" type="date" value="${esc(k.closed_until||"")}"></label>
   <button type="button" class="btn sm ghost" id="libur-simpan">Simpan libur</button></section>`}
 // Tahap 8: waktu buat, jeda tanpa nota, keranjang dihapus, nota di luar jam buka.
@@ -376,6 +393,8 @@ function vExtra(x){if(!x)return "";const r=[];
 function vTargetHari(d){const p=d.target?Math.round(d.omzet*100/d.target):null;
   return `<section class="card" id="lap-catatan">${p!=null?`${baris("Target harian",`${rp(d.omzet)} / ${rp(d.target)} · ${p}%`)}`:""}
   ${d.forecast?baris("Perkiraan omzet besok",rp(d.forecast)):""}
+  <details><summary class="small">Target per hari (Sen–Min)</summary><div class="pecahan">${["Sen","Sel","Rab","Kam","Jum","Sab","Min"].map((h,i)=>`<label>${h}<input inputmode="numeric" data-th="${i}" value="${esc(((d.weekday_targets||[])[i])||"")}" aria-label="Target ${h}"></label>`).join("")}</div>
+  <button type="button" class="btn sm ghost" id="th-simpan">Simpan target per hari</button></details>
   <label for="cat-hari">Catatan hari ini (cuaca, acara)<input id="cat-hari" maxlength="300" autocomplete="off" value="${esc(d.day_note||"")}" placeholder="mis. hujan sore, ada konser"></label>
   <button type="button" class="btn sm ghost" id="cat-simpan">Simpan catatan</button></section>`}
 // 7 hari terakhir vs 7 hari sebelumnya.
@@ -394,7 +413,7 @@ function vUntung(){const d=UM.data;
 async function muatUntung(){UM.sibuk=true;UM.galat="";A.render();
   try{UM.data=await A.rpc("pos_menu_margin",{p_days:30})}catch(e){UM.galat=A.errMsg(e)}
   UM.sibuk=false;A.render()}
-function bindLaporan(){const sm=$("spot-minta");if(sm)sm.onclick=async()=>{SPP.sibuk=true;A.render();
+function bindLaporan(){const ct=$("rg-cetak");if(ct)ct.onclick=()=>window.print();const sm=$("spot-minta");if(sm)sm.onclick=async()=>{SPP.sibuk=true;A.render();
     try{const r=await A.rpc("pos_spot_request",{p_ingredients:null,p_minutes:5});A.toast("Diminta: "+(r.names||[]).join(", "));await muatSpot()}
     catch(e){A.toast(A.errMsg(e))}SPP.sibuk=false;A.render()};
   const sl=$("spot-lihat");if(sl)sl.onclick=muatSpot;
@@ -403,6 +422,10 @@ function bindLaporan(){const sm=$("spot-minta");if(sm)sm.onclick=async()=>{SPP.s
     catch(e){A.toast(A.errMsg(e))}SPP.sibuk=false;A.render()};
   const ks=$("kd-simpan");if(ks)ks.onclick=async()=>{const i=$("kd-bahan").value,t=$("kd-tgl").value;if(!i){A.toast("Pilih bahan.");return}
     try{await A.rpc("pos_expiry_set",{p_ingredient:Number(i),p_date:t||null});A.toast("Tanggal kedaluwarsa disimpan.");KD.data=null;muatKd()}catch(e){A.toast(A.errMsg(e))}};
+  const ps=$("ps-simpan");if(ps)ps.onclick=async()=>{const i=$("kd-bahan").value;if(!i){A.toast("Pilih bahan dulu.");return}
+    try{await A.rpc("pos_supplier_set",{p_ingredient:Number(i),p_name:$("ps-nama").value,p_wa:$("ps-wa").value});A.toast("Pemasok disimpan.");KD.data=null;P.lap.data=null;muatKd()}catch(e){A.toast(A.errMsg(e))}};
+  const ts=$("th-simpan");if(ts)ts.onclick=async()=>{const v=[...document.querySelectorAll("[data-th]")].map(e=>{const d=digit(e.value);return d===""?null:Number(d)});
+    try{await A.rpc("pos_weekday_targets_set",{p_targets:v.every(x=>x==null)?null:v});A.toast("Target per hari disimpan.");P.lap.data=null;muatMode()}catch(e){A.toast(A.errMsg(e))}};
   const lb=$("libur-simpan");if(lb)lb.onclick=async()=>{const t=$("libur-tgl").value;
     try{await A.rpc("pos_holiday_set",{p_until:t||null});A.toast(t?`Toko libur sampai ${t}.`:"Mode libur dimatikan.");KD.data=null;muatKd()}catch(e){A.toast(A.errMsg(e))}};const cs=$("cat-simpan");if(cs)cs.onclick=async()=>{cs.disabled=true;
     try{await A.rpc("pos_day_note_save",{p_day:P.lap.data.day,p_note:$("cat-hari").value});A.toast("Catatan disimpan.");P.lap.data.day_note=$("cat-hari").value}

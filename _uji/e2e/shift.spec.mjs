@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import pg from "pg";
-import { ambilFoto, bukaHalaman, buatFoto, chromium, isiKeranjang, jalankanServer, masuk, rpcSebagai, siapJual, siapkanDb } from "./bantu.mjs";
+import { ambilFoto, bukaHalaman, buatFoto, chromium, isiKeranjang, jalankanServer, masuk, rpcSebagai, siapJual, siapkanDb, tungguHalaman } from "./bantu.mjs";
 
 // Tiap uji punya database + server sendiri (shift hanya boleh satu yang terbuka).
 async function lingkungan(isi) {
@@ -115,7 +115,7 @@ test("ajukan batal", () => lingkungan(async ({ server, browser, sql, foto }) => 
   await page.locator(".nota-baris", { hasText: /K\d{6}-001/ }).click();
   const img = page.getByAltText("Foto bukti nota");
   await img.waitFor();
-  await page.waitForFunction(() => { const i = document.querySelector(".foto-nota"); return i && i.complete && i.naturalWidth > 0; });
+  await tungguHalaman(page, () => { const i = document.querySelector(".foto-nota"); return i && i.complete && i.naturalWidth > 0; });
   assert.equal(await page.locator("#status-nota").innerText(), "Lunas");
   await page.getByRole("button", { name: "Ajukan batal" }).click();
   const kirim = page.getByRole("button", { name: "Kirim pengajuan" });
@@ -171,7 +171,7 @@ test("nota ditolak di antrean: laporkan dulu, baru hapus (dua ketukan)", () => l
   assert.ok(decodeURIComponent(href).includes(id));
   await page.context().route("https://wa.me/**", (r) => r.fulfill({ body: "ok" }));
   await lapor.click();
-  await page.waitForFunction(() => !document.querySelector("#hapus-hp").disabled);
+  await tungguHalaman(page, () => !document.querySelector("#hapus-hp").disabled);
   await hapus.click();
   await page.getByRole("button", { name: /Yakin/ }).waitFor();
   assert.equal(await page.evaluate(() => Antrean.jumlahError()), 1, "ketukan pertama belum menghapus");
