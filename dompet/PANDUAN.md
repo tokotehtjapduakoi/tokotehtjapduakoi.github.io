@@ -39,9 +39,9 @@ Bisa juga minta Claude untuk mengisikannya: kirim URL dan anon key, nanti Claude
 
 ## 3. Pasang website di GitHub Pages
 
-1. Website Dompet Koi sekarang ikut website toko (repo `tokotehtjapduakoi/tokotehtjapduakoi.github.io`, folder `dompet/`). Tidak perlu mengatur Pages lagi.
+1. Di GitHub, buka repo `ginolad76-prog/claude` → **Settings → Pages**.
 2. Di bagian **Source** pilih **Deploy from a branch**. Pilih branch yang berisi folder `docs` (misalnya `main` setelah perubahan ini digabung), lalu folder **/docs**. Klik **Save**.
-3. Alamatnya: `https://tokotehtjapduakoi.github.io/dompet/`.
+3. Tunggu 1–2 menit. Alamat websitenya muncul di halaman itu, biasanya `https://ginolad76-prog.github.io/claude/`.
 
 GitHub Pages gratis untuk repo **public**. Kalau repo ini private dan belum berlangganan GitHub Pro, ada dua pilihan: jadikan repo public (aman, karena repo ini tidak berisi data keuangan), atau unggah folder `docs` ke https://app.netlify.com/drop.
 
@@ -65,10 +65,17 @@ Langkah ini membuat tautan konfirmasi di email pendaftaran kembali ke website ka
 
 ## Isi website
 
-- **Ringkasan**: pengeluaran keluarga dibandingkan batas Rp9 juta per bulan, omzet Toko Teh dibandingkan target Rp1 juta per hari, uang keluarga per kategori, dan sisa pinjaman mama.
+- **Ringkasan**: pengeluaran keluarga dibandingkan batas bulanan, omzet Toko Teh dibandingkan target harian, uang keluarga per kategori, dan sisa pinjaman.
 - **Catat**: pilih Keluarga atau Toko Teh, uang keluar atau masuk, lalu jumlah, kategori, tanggal, dan catatan.
 - **Riwayat**: semua catatan per bulan, lengkap dengan siapa yang mencatat. Catatan juga bisa dihapus dari sini.
-- **Anggaran**: batas bulanan per kategori keluarga. Sudah terisi Cicilan mama Rp1.400.000 dan Langganan (Claude dll) Rp500.000.
+- **Anggaran**: batas bulanan per kategori keluarga, diisi sendiri.
 - **Atur**: kode undangan, nama panggilan, target bulanan, target harian, dan total pinjaman.
 
 Paket gratis Supabase cukup untuk pemakaian keluarga. Satu hal yang perlu diingat: project gratis akan dijeda kalau tidak dipakai selama 7 hari. Selama website dibuka setiap hari, project tetap aktif.
+
+## Fitur tambahan (migrasi-2)
+
+Sekali saja: buka Supabase > SQL Editor > New query, tempel seluruh isi `docs/migrasi-2.sql`, tekan Run.
+Setelah itu muncul: peran anggota, log perubahan + Kembalikan, transaksi rutin, tabungan, utang-piutang, rekening, transfer, kategori sendiri, foto nota, jumlah cup, bintang dan tanda sudah dicek.
+
+Membatalkan: jalankan `docs/batal-migrasi-2.sql` dengan cara yang sama. Data transaksi tidak tersentuh.
