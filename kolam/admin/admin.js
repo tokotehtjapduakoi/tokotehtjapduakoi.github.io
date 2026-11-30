@@ -21,7 +21,7 @@ const mfaOk=()=>!!(sum&&sum.mfa);
 // Tab Nota (daftar/hapus nota ESB): untuk semua staf selama "Nota manual oleh kasir" menyala (masa transisi ESB),
 // sesudahnya hanya pemilik dengan verifikasi 2 langkah (server menolak yang lain).
 const ownerMfa=()=>owner()&&mfaOk();
-const tabs=()=>[...(ownerMfa()||(sum&&sum.nota_manual)?[["nota","Nota"]]:[]),["voucher","Voucher"],...(owner()?[["posting","Posting"]]:[]),["member","Member"],...(owner()?[["staf","Staf"]]:[])];
+const tabs=()=>[...(ownerMfa()||(sum&&sum.nota_manual)?[["nota","Nota"]]:[]),["voucher","Voucher"],...(owner()?[["posting","Posting"]]:[]),["member","Member"],...(owner()?[["staf","Staf"],["mahjong","Mahjong"]]:[])];
 
 function nav(){const n=$("tabs");if(!sum){n.hidden=true;return}n.hidden=false;
   const T=tabs();if(!T.some(t=>t[0]===tab))tab=T[0][0];n.style.setProperty("--n",T.length);
@@ -196,9 +196,45 @@ async function cekSesi(){if(!sb||!user||document.hidden)return;
   try{const {data,error}=await sb.auth.getSession();if(!data.session&&!(error&&/Failed to fetch|NetworkError|Load failed/i.test(error.message||"")))await sesiHabis()}catch(e){}}
 document.addEventListener("visibilitychange",cekSesi);addEventListener("focus",cekSesi);
 async function logout(){await sb.auth.signOut().catch(()=>{});user=null;sum=null;recent=openV=staff=null;vc=mem=null;legacyOn=null;mf=mf0();render()}
+/* ---------- Mahjong Koi (pemilik + 2 langkah). Butuh mahjong/setup.sql. ---------- */
+let mj=null;
+const MJ_ANGKA=[["ranked_per_day","Main harian per member per hari"],["reward_min_score","Skor minimal untuk hadiah"],
+  ["reward_quota_month","Kuota hadiah per bulan (semua member). 0 = tidak ada hadiah"],["reward_per_member_month","Hadiah maksimal per member per bulan"],
+  ["min_seconds","Tandai untuk diperiksa bila papan selesai lebih cepat dari (detik)"],["max_seconds","Batas waktu satu permainan (detik)"]];
+async function vMj(){const kartu=isi=>head()+`<section class="card"><h2>Mahjong Koi</h2>${isi}</section>`;
+  if(!mfaOk())return kartu(`<p class="small muted">Pengaturan Mahjong Koi butuh verifikasi 2 langkah (lihat bagian atas halaman).</p>`);
+  try{mj=await rpc("mj_admin")}catch(e){mj=null;return kartu(`<p class="small muted">Mahjong Koi belum dipasang. Salin SQL di <a href="sql.html?f=mahjong">Salin SQL → 3. Mahjong Koi</a> lalu jalankan di Supabase (setelah Kolam Koi).</p><p class="small err">${esc(errMsg(e))}</p>`)}
+  const s=mj.settings,t=mj.today,m=mj.month,pct=m.games?Math.round(m.cleared/m.games*100):0;
+  const daftar=(arr,f,kosong)=>arr.length?`<div class="list">${arr.map(f).join("")}</div>`:`<p class="small muted">${kosong}</p>`;
+  return head()+`<section class="card"><h2>Mahjong Koi</h2>
+   <div class="stats"><div class="stat"><b>${t.games}</b><span>main hari ini</span></div><div class="stat"><b>${t.players}</b><span>pemain hari ini</span></div><div class="stat"><b>${t.cleared}</b><span>papan selesai</span></div></div>
+   <div class="stats"><div class="stat"><b>${m.games}</b><span>main bulan ini (${m.harian} harian, ${m.latihan} latihan)</span></div><div class="stat"><b>${m.players}</b><span>pemain bulan ini</span></div><div class="stat"><b>${pct}%</b><span>selesai · rata-rata ${m.avg_seconds?Math.round(m.avg_seconds/60)+" mnt":"-"}</span></div></div>
+   <p class="small muted">Hadiah bulan ini: <b>${m.rewards}</b> dari kuota ${s.reward_quota_month}. Waktu habis: ${m.expired}.</p></section>
+  <section class="card"><h2>Pengaturan</h2>
+   <label class="row" for="mj-on" style="justify-content:flex-start;gap:10px"><input id="mj-on" type="checkbox"${s.enabled?" checked":""}><span>Mahjong dibuka untuk member</span></label>
+   <label class="row" for="mj-rw" style="justify-content:flex-start;gap:10px"><input id="mj-rw" type="checkbox"${s.reward_on?" checked":""}><span>Hadiah menyala (tetap butuh kuota &gt; 0)</span></label>
+   <label for="mj-item">Nama hadiah (voucher di Hadiahku)<input id="mj-item" style="font-size:16px" maxlength="80" value="${esc(s.reward_item)}"></label>
+   ${MJ_ANGKA.map(([k,l])=>`<label for="mj-${k}">${l}<input id="mj-${k}" inputmode="numeric" value="${s[k]}"></label>`).join("")}
+   <p class="small muted">Hadiah hanya untuk main harian yang selesai tanpa tanda, skor cukup, dan member yang pernah memasukkan nota belanja. Hadiah pasti, bukan undian.</p>
+   <button type="button" class="btn" id="mj-simpan">Simpan pengaturan</button></section>
+  <section class="card"><h2>Perlu diperiksa</h2>${daftar(mj.flagged,f=>`<div class="row"><span><b>${esc(f.nickname)}</b> <span class="small muted">${hp(f.phone)} · ${jam(f.at)}</span></span><span class="small">${esc(f.flag)} · ${f.score} · ${f.seconds} dtk</span></div>`,"Belum ada permainan yang ditandai.")}</section>
+  <section class="card"><h2>Hadiah bulan ini</h2>${daftar(mj.rewards,r=>`<div class="row"><span><b>${esc(r.nickname)}</b> <span class="small muted">${hp(r.phone)} · ${jam(r.at)}</span></span><span class="small"><span class="mono">${esc(r.code)}</span> ${r.used?`<span class="pill ok">dipakai</span>`:`<span class="pill wait">belum</span>`}</span></div>`,"Belum ada hadiah Mahjong bulan ini.")}</section>
+  <section class="card"><h2>Hentikan akses member</h2><p class="small muted">Hanya menghentikan Mahjong Koi. Kartu, poin, dan voucher member tidak disentuh.</p>
+   <label for="mj-hp">Nomor HP member<input id="mj-hp" class="txt" inputmode="tel" placeholder="0812..."></label>
+   <label for="mj-al">Alasan (catatan pemilik)<input id="mj-al" style="font-size:16px" maxlength="200"></label>
+   <div class="row" style="gap:8px"><button type="button" class="btn" style="flex:1" id="mj-blok">Hentikan</button><button type="button" class="btn ghost" style="flex:1" id="mj-buka">Buka lagi</button></div>
+   ${daftar(mj.blocked,b=>`<div class="row"><span><b>${esc(b.nickname)}</b> <span class="small muted">${hp(b.phone)}</span></span><span class="small">${esc(b.reason)}</span></div>`,"Tidak ada member yang dihentikan.")}</section>`}
+function bindMj(){if(!mj||!$("mj-simpan"))return;
+  $("mj-simpan").onclick=async()=>{if(busy)return;const p={enabled:$("mj-on").checked,reward_on:$("mj-rw").checked,reward_item:$("mj-item").value.trim()};
+    for(const [k] of MJ_ANGKA){const v=$("mj-"+k).value.trim();if(!/^\d+$/.test(v))return toast("Isi angka bulat untuk semua kolom.");p[k]=+v}
+    busy=true;try{await rpc("mj_admin_set",{p});toast("Pengaturan Mahjong tersimpan.");await render()}catch(e){toast(errMsg(e))}finally{busy=false}};
+  const blok=on=>async()=>{if(busy)return;const ph=normPhone($("mj-hp").value);if(!ph)return toast("Nomor HP belum benar.");
+    busy=true;try{await rpc("mj_block",{p_phone:ph,p_on:on,p_reason:$("mj-al").value.trim()});toast(on?"Akses Mahjong dihentikan.":"Akses Mahjong dibuka lagi.");await render()}catch(e){toast(errMsg(e))}finally{busy=false}};
+  $("mj-blok").onclick=blok(true);$("mj-buka").onclick=blok(false)}
+
 async function render(){nav();if(!sb){$("app").innerHTML=`<section class="card"><h2>Belum disambungkan</h2><p class="muted">Isi <code>kolam/config.js</code> dengan Project URL dan kunci publishable Supabase.</p></section>`;return}
   if(!user||!sum){$("app").innerHTML=vAuth();bindAuth();return}
-  try{const V={nota:[vNota,bindNota],voucher:[vVoucher,bindVoucher],posting:[vPosting,bindPosting],member:[vMember,bindMember],staf:[vStaf,bindStaf]}[tab]||[vVoucher,bindVoucher];
+  try{const V={nota:[vNota,bindNota],voucher:[vVoucher,bindVoucher],posting:[vPosting,bindPosting],member:[vMember,bindMember],staf:[vStaf,bindStaf],mahjong:[vMj,bindMj]}[tab]||[vVoucher,bindVoucher];
     const perluMfa=owner()&&!mfaOk();if(perluMfa&&!mf.tahap)muatMfa();
     $("app").innerHTML=await V[0]();V[1]();if(perluMfa)bindMfa();$("out").onclick=logout}catch(e){toast(errMsg(e))}}
 async function boot(){if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}

@@ -23,8 +23,8 @@ nav a[aria-current]{background:#0e4d32;color:#fff}
 <body>
 <main>
 <h1 id="judul" style="margin:0;font-size:22px">Salin SQL Kolam Koi</h1>
-<nav aria-label="Pilih file"><a id="f-kolam" href="?f=kolam">1. Kolam Koi</a><a id="f-kasir" href="?f=kasir">2. Kasir Koi</a></nav>
-<p id="urutan" style="margin:0;font-size:14px">Jalankan <b>1. Kolam Koi</b> dulu, baru <b>2. Kasir Koi</b>.</p>
+<nav aria-label="Pilih file"><a id="f-kolam" href="?f=kolam">1. Kolam Koi</a><a id="f-kasir" href="?f=kasir">2. Kasir Koi</a><a id="f-mahjong" href="?f=mahjong">3. Mahjong</a></nav>
+<p id="urutan" style="margin:0;font-size:14px">Jalankan <b>1. Kolam Koi</b> dulu, baru <b>2. Kasir Koi</b>. <b>3. Mahjong Koi</b> boleh kapan saja setelah Kolam Koi.</p>
 <button id="b" disabled>Memuat...</button>
 <p id="st"></p>
 <ol>
@@ -37,12 +37,12 @@ nav a[aria-current]{background:#0e4d32;color:#fff}
 </main>
 <script>
 const b=document.getElementById("b"),t=document.getElementById("t"),st=document.getElementById("st");
-// ?f=kasir: kasir/setup.sql; selain itu kolam/setup.sql
-const kasir=new URLSearchParams(location.search).get("f")==="kasir";
-const nama=kasir?"Kasir Koi":"Kolam Koi";
+// ?f=kasir: kasir/setup.sql; ?f=mahjong: mahjong/setup.sql; selain itu kolam/setup.sql
+const pilih=new URLSearchParams(location.search).get("f"),F={kasir:["Kasir Koi","../../kasir/setup.sql"],mahjong:["Mahjong Koi","../../mahjong/setup.sql"]}[pilih]||["Kolam Koi","../setup.sql"];
+const nama=F[0];
 document.title="Salin SQL "+nama;document.getElementById("judul").textContent="Salin SQL "+nama;
-document.getElementById(kasir?"f-kasir":"f-kolam").setAttribute("aria-current","page");
-fetch(kasir?"../../kasir/setup.sql":"../setup.sql",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r}).then(r=>r.text()).then(s=>{t.value=s;b.disabled=false;b.textContent="Salin semua SQL "+nama})
+document.getElementById(F[0]==="Kasir Koi"?"f-kasir":F[0]==="Mahjong Koi"?"f-mahjong":"f-kolam").setAttribute("aria-current","page");
+fetch(F[1],{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r}).then(r=>r.text()).then(s=>{t.value=s;b.disabled=false;b.textContent="Salin semua SQL "+nama})
  .catch(()=>{b.textContent="Gagal memuat. Muat ulang halaman."});
 b.onclick=async()=>{try{await navigator.clipboard.writeText(t.value)}catch(e){t.focus();t.select();document.execCommand("copy")}
  st.textContent="Tersalin ("+t.value.split("\n").length+" baris). Sekarang tempel di SQL Editor Supabase.";b.textContent="Tersalin ✓"};

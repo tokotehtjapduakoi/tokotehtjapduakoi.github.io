@@ -1,0 +1,443 @@
+-- =====================================================================
+-- MAHJONG KOI · Toko Teh Tjap Dua Koi
+-- Mahjong Solitaire (cocokkan pasangan ubin) untuk member Kolam Koi.
+--
+-- Cara pakai: jalankan SETELAH kolam/setup.sql (memakai kk_members,
+-- kk_owner_mfa, kk__give_bonus). Supabase > SQL Editor > New query, tempel
+-- seluruh isi file ini, Run. Aman dijalankan ulang.
+-- Cara mencabut seluruhnya: lihat bagian paling bawah (CABUT).
+--
+-- Aturan yang dijaga di server:
+-- - Gratis. Tidak ada taruhan, tidak ada biaya, tidak ada undian hadiah.
+-- - Papan dibuat server dan selalu bisa diselesaikan; jawabannya tidak pernah dikirim ke HP.
+-- - HP hanya mengirim daftar langkah. Server memutar ulang langkahnya dan menghitung skor sendiri.
+-- - Hadiah pasti (skor >= ambang), dari kuota bulanan pemilik. Bawaan: hadiah MATI.
+-- - Klien tidak bisa membaca/menulis tabel mj_* langsung: semua lewat fungsi mj_*.
+-- =====================================================================
+
+-- ---------- Tabel ----------
+create table if not exists public.mj_settings(
+  id integer primary key default 1 check (id = 1),
+  enabled boolean not null default true,
+  ranked_per_day integer not null default 3 check (ranked_per_day between 0 and 50),
+  reward_on boolean not null default false,
+  reward_min_score integer not null default 1500 check (reward_min_score between 0 and 100000),
+  reward_item text not null default 'Es teh gratis · Mahjong Koi',
+  reward_quota_month integer not null default 0 check (reward_quota_month between 0 and 10000),
+  reward_per_member_month integer not null default 1 check (reward_per_member_month between 0 and 100),
+  min_seconds integer not null default 60 check (min_seconds between 0 and 3600),
+  max_seconds integer not null default 3600 check (max_seconds between 60 and 86400),
+  updated_at timestamptz,
+  updated_by uuid references auth.users(id) on delete set null
+);
+insert into public.mj_settings(id) values (1) on conflict do nothing;
+
+-- Satu baris = satu permainan. id dibuat HP (idempoten: kiriman ulang memakai id yang sama).
+create table if not exists public.mj_games(
+  id uuid primary key,
+  member_id uuid not null references public.kk_members(user_id) on delete cascade,
+  mode text not null check (mode in ('latihan','harian')),
+  day date not null default ((now() at time zone 'Asia/Makassar')::date),
+  board jsonb not null,          -- [[x,y,z,ubin], ...] dikirim ke HP
+  solution jsonb not null,       -- [[i,j], ...] urutan yang pasti selesai; TIDAK pernah dikirim ke HP
+  status text not null default 'main' check (status in ('main','selesai','menyerah','kedaluwarsa','ditolak')),
+  started_at timestamptz not null default now(),
+  finished_at timestamptz,
+  moves jsonb,
+  pairs integer,
+  cleared boolean,
+  seconds integer,
+  score integer,
+  flag text,                     -- alasan anomali (tidak masuk peringkat, tidak dapat hadiah)
+  reward_code text,
+  reward_note text
+);
+create index if not exists mj_games_member_day on public.mj_games(member_id, day);
+create index if not exists mj_games_finished on public.mj_games(finished_at);
+
+create table if not exists public.mj_blocks(
+  member_id uuid primary key references public.kk_members(user_id) on delete cascade,
+  reason text not null default '',
+  by_user uuid references auth.users(id) on delete set null,
+  at timestamptz not null default now()
+);
+
+create table if not exists public.mj_audit(
+  id bigserial primary key,
+  at timestamptz not null default now(),
+  by_user uuid references auth.users(id) on delete set null,
+  action text not null,
+  detail jsonb not null default '{}'::jsonb
+);
+
+alter table public.mj_settings enable row level security;
+alter table public.mj_games enable row level security;
+alter table public.mj_blocks enable row level security;
+alter table public.mj_audit enable row level security;
+-- Tanpa policy: klien tidak membaca/menulis tabel ini sama sekali.
+
+-- ---------- Papan ----------
+-- Tata letak 80 ubin (3 lapis, rata): lapis 0 6x8, lapis 1 4x6, lapis 2 2x4.
+-- Ubin bebas = tidak tertutup ubin di atasnya DAN sisi kiri atau kanan kosong.
+create or replace function public.mj__grid() returns integer[]
+language sql immutable as $$
+  with c as (
+    select x, y, 0 z from generate_series(0,5) x, generate_series(0,7) y
+    union all select x, y, 1 from generate_series(1,4) x, generate_series(1,6) y
+    union all select x, y, 2 from generate_series(2,3) x, generate_series(2,5) y),
+  t as (select row_number() over (order by z, y, x)::int i, x, y, z from c)
+  -- tiap baris: x, y, z, ubin di atas, ubin kiri, ubin kanan (0 = tidak ada)
+  select array_agg(array[t.x, t.y, t.z,
+      coalesce((select u.i from t u where u.x = t.x and u.y = t.y and u.z = t.z + 1), 0),
+      coalesce((select u.i from t u where u.x = t.x - 1 and u.y = t.y and u.z = t.z), 0),
+      coalesce((select u.i from t u where u.x = t.x + 1 and u.y = t.y and u.z = t.z), 0)] order by t.i)
+    from t
+$$;
+
+-- Bebas? g = mj__grid(), alive = ubin yang masih ada (indeks 1..n).
+create or replace function public.mj__free(g integer[], alive boolean[], i integer) returns boolean
+language sql immutable as $$
+  select alive[i]
+     and (g[i][4] = 0 or not alive[g[i][4]])
+     and (g[i][5] = 0 or g[i][6] = 0 or not alive[g[i][5]] or not alive[g[i][6]])
+$$;
+
+-- Bagikan papan: lepas pasangan bebas acak dari papan penuh (urutan lepas = jawaban),
+-- lalu beri gambar yang sama ke tiap pasangan. Karena itu papan pasti bisa diselesaikan.
+create or replace function public.mj__deal() returns jsonb
+language plpgsql volatile security definer set search_path = public as $$
+declare
+  p integer[] := mj__grid(); n integer := array_length(p, 1);
+  kinds text[]; faces text[] := array_fill(''::text, array[n]); alive boolean[];
+  free_i integer[]; a integer; b integer; k integer; try integer; ok boolean; sol jsonb; board jsonb := '[]'::jsonb;
+begin
+  -- 34 jenis ubin: karakter (k), bambu (b), bulat (d) 1-9, angin (w) 1-4, naga (n) 1-3
+  select array_agg(s || g order by s, g) into kinds
+    from unnest(array['k','b','d']) s, generate_series(1,9) g;
+  kinds := kinds || array['w1','w2','w3','w4','n1','n2','n3'];
+  -- 40 pasangan: tiap jenis sekali + 6 jenis acak dua kali, diacak
+  select array_agg(f order by random()) into kinds from (
+    select unnest(kinds) f union all (select f from unnest(kinds) f order by random() limit (n / 2 - 34))) t;
+
+  for try in 1..200 loop
+    alive := array_fill(true, array[n]); sol := '[]'::jsonb; ok := true;
+    for k in 1..n / 2 loop
+      select array_agg(i order by random()) into free_i from generate_series(1, n) i where mj__free(p, alive, i);
+      if coalesce(array_length(free_i, 1), 0) < 2 then ok := false; exit; end if;
+      a := free_i[1]; b := free_i[2];
+      alive[a] := false; alive[b] := false;
+      faces[a] := kinds[k]; faces[b] := kinds[k];
+      sol := sol || jsonb_build_array(jsonb_build_array(a - 1, b - 1));
+    end loop;
+    exit when ok;
+  end loop;
+  if not ok then raise exception 'Papan gagal dibuat. Coba lagi.'; end if;
+  for k in 1..n loop
+    board := board || jsonb_build_array(jsonb_build_array(p[k][1], p[k][2], p[k][3], faces[k]));
+  end loop;
+  return jsonb_build_object('board', board, 'solution', sol);
+end $$;
+revoke execute on function public.mj__deal() from public, anon, authenticated;
+
+create or replace function public.mj__today() returns date
+language sql stable as $$ select (now() at time zone 'Asia/Makassar')::date $$;
+
+create or replace function public.mj__month_start() returns timestamptz
+language sql stable as $$
+  select date_trunc('month', now() at time zone 'Asia/Makassar') at time zone 'Asia/Makassar' $$;
+
+create or replace function public.mj__audit(p_action text, p_detail jsonb) returns void
+language sql security definer set search_path = public as $$
+  insert into mj_audit(by_user, action, detail) values (auth.uid(), p_action, coalesce(p_detail, '{}'::jsonb)) $$;
+revoke execute on function public.mj__audit(text, jsonb) from public, anon, authenticated;
+
+-- Bentuk permainan yang boleh dilihat HP (tanpa jawaban)
+create or replace function public.mj__out(g mj_games) returns jsonb
+language sql stable as $$
+  select jsonb_build_object('id', g.id, 'mode', g.mode, 'board', g.board, 'status', g.status,
+    'started_at', g.started_at, 'finished_at', g.finished_at, 'pairs', g.pairs, 'cleared', g.cleared,
+    'seconds', g.seconds, 'score', g.score, 'flag', g.flag, 'reward_code', g.reward_code,
+    'reward_note', g.reward_note, 'now', now()) $$;
+
+-- ---------- Fungsi member ----------
+create or replace function public.mj_me() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare s mj_settings; me uuid := auth.uid(); m kk_members;
+begin
+  select * into m from kk_members where user_id = me;
+  if not found then raise exception 'Masuk sebagai member dulu'; end if;
+  select * into s from mj_settings where id = 1;
+  return jsonb_build_object(
+    'enabled', coalesce(s.enabled, false),
+    'blocked', exists (select 1 from mj_blocks where member_id = me),
+    'nickname', m.nickname,
+    'ranked_per_day', coalesce(s.ranked_per_day, 0),
+    'ranked_today', (select count(*) from mj_games where member_id = me and mode = 'harian' and day = mj__today()),
+    'reward_on', coalesce(s.reward_on, false) and coalesce(s.reward_quota_month, 0) > 0,
+    'reward_min_score', s.reward_min_score,
+    'reward_item', s.reward_item,
+    'reward_left_month', greatest(coalesce(s.reward_quota_month, 0) -
+       (select count(*) from mj_games where reward_code is not null and finished_at >= mj__month_start()), 0),
+    'eligible', m.trx > 0,
+    'max_seconds', s.max_seconds,
+    'best_month', (select max(score) from mj_games where member_id = me and mode = 'harian' and cleared
+                     and flag is null and finished_at >= mj__month_start()),
+    'open', (select mj__out(g) from mj_games g where g.member_id = me and g.status = 'main'
+               and g.started_at > now() - make_interval(secs => s.max_seconds) order by g.started_at desc limit 1),
+    'recent', coalesce((select jsonb_agg(x order by x->>'started_at' desc) from (
+       select jsonb_build_object('mode', mode, 'status', status, 'score', score, 'seconds', seconds, 'pairs', pairs,
+              'cleared', cleared, 'started_at', started_at, 'reward_code', reward_code) x
+         from mj_games where member_id = me and status <> 'main' order by started_at desc limit 10) r), '[]'::jsonb));
+end $$;
+
+create or replace function public.mj_start(p_id uuid, p_mode text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare s mj_settings; me uuid := auth.uid(); m kk_members; g mj_games; d jsonb; used integer;
+begin
+  if p_id is null then raise exception 'Permintaan tidak valid'; end if;
+  if p_mode not in ('latihan','harian') then raise exception 'Mode tidak dikenal'; end if;
+  select * into m from kk_members where user_id = me for update;   -- satu permintaan per member sekaligus
+  if not found then raise exception 'Masuk sebagai member dulu'; end if;
+
+  select * into g from mj_games where id = p_id;
+  if found then
+    if g.member_id <> me then raise exception 'Permintaan tidak valid'; end if;
+    return mj__out(g);                                              -- kiriman ulang: permainan yang sama
+  end if;
+
+  select * into s from mj_settings where id = 1;
+  if not coalesce(s.enabled, false) then raise exception 'Mahjong Koi sedang ditutup'; end if;
+  if exists (select 1 from mj_blocks where member_id = me) then raise exception 'Akses Mahjong Koi untuk akun ini dihentikan. Hubungi toko.'; end if;
+
+  -- permainan lama yang ditinggal: kedaluwarsa
+  update mj_games set status = 'kedaluwarsa', finished_at = now()
+   where member_id = me and status = 'main' and started_at < now() - make_interval(secs => s.max_seconds);
+
+  if p_mode = 'harian' then
+    select count(*) into used from mj_games where member_id = me and mode = 'harian' and day = mj__today();
+    if used >= s.ranked_per_day then raise exception 'Jatah main harian habis. Coba lagi besok, atau main latihan.'; end if;
+  end if;
+
+  d := mj__deal();
+  insert into mj_games(id, member_id, mode, board, solution) values (p_id, me, p_mode, d->'board', d->'solution')
+    returning * into g;
+  return mj__out(g);
+end $$;
+
+-- p_moves: [[i,j], ...] indeks ubin (mulai 0) yang dipasangkan, urut. p_give_up: berhenti sebelum selesai.
+create or replace function public.mj_finish(p_id uuid, p_moves jsonb, p_give_up boolean default false) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  s mj_settings; me uuid := auth.uid(); m kk_members; g mj_games;
+  p integer[] := mj__grid(); n integer := array_length(p, 1); alive boolean[]; faces text[];
+  mv jsonb; a integer; b integer; cnt integer := 0; bad text := null; secs integer; sc integer;
+  v_code text := null; v_note text := null; v_flag text := null; used_m integer; used_all integer;
+begin
+  -- urutan kunci sama dengan mj_start (member dulu, lalu permainan, lalu pengaturan): tanpa deadlock
+  select * into m from kk_members where user_id = me for update;
+  if not found then raise exception 'Masuk sebagai member dulu'; end if;
+  select * into g from mj_games where id = p_id for update;
+  if not found or g.member_id is distinct from me then raise exception 'Permainan tidak ditemukan'; end if;
+  if g.status <> 'main' then return mj__out(g); end if;               -- sudah selesai: hasil yang sama, hadiah tidak dobel
+  select * into s from mj_settings where id = 1 for update;           -- kuota hadiah: satu per satu
+
+  secs := greatest(floor(extract(epoch from now() - g.started_at))::integer, 0);
+  if secs > s.max_seconds then
+    update mj_games set status = 'kedaluwarsa', finished_at = now(), seconds = secs where id = g.id returning * into g;
+    return mj__out(g);
+  end if;
+
+  p_moves := coalesce(p_moves, '[]'::jsonb);
+  if jsonb_typeof(p_moves) <> 'array' then bad := 'langkah tidak sah';
+  elsif jsonb_array_length(p_moves) > n / 2 then bad := 'langkah tidak sah';
+  else
+    alive := array_fill(true, array[n]);
+    select array_agg(e->>3 order by o) into faces from jsonb_array_elements(g.board) with ordinality t(e, o);
+    for mv in select value from jsonb_array_elements(p_moves) loop
+      -- cek bertahap (Postgres tidak menjamin urutan evaluasi OR)
+      if jsonb_typeof(mv) <> 'array' then bad := 'langkah tidak sah'; exit; end if;
+      if jsonb_array_length(mv) <> 2 or jsonb_typeof(mv->0) <> 'number' or jsonb_typeof(mv->1) <> 'number' then
+        bad := 'langkah tidak sah'; exit; end if;
+      if (mv->>0)::numeric % 1 <> 0 or (mv->>1)::numeric % 1 <> 0
+         or abs((mv->>0)::numeric) > 1000 or abs((mv->>1)::numeric) > 1000 then bad := 'langkah tidak sah'; exit; end if;
+      a := (mv->>0)::numeric::integer + 1; b := (mv->>1)::numeric::integer + 1;
+      if a = b or a < 1 or b < 1 or a > n or b > n then bad := 'langkah tidak sah'; exit; end if;
+      if faces[a] <> faces[b] or not mj__free(p, alive, a) or not mj__free(p, alive, b) then
+        bad := 'langkah tidak sah'; exit; end if;
+      alive[a] := false; alive[b] := false; cnt := cnt + 1;
+    end loop;
+  end if;
+
+  if bad is not null then
+    update mj_games set status = 'ditolak', finished_at = now(), moves = p_moves, seconds = secs, pairs = 0,
+      cleared = false, score = 0, flag = bad where id = g.id returning * into g;
+    return mj__out(g);
+  end if;
+  if cnt < n / 2 and not coalesce(p_give_up, false) then raise exception 'Papan belum selesai'; end if;
+
+  sc := cnt * 10 + case when cnt = n / 2 then 1000 + greatest(0, 900 - secs) * 2 else 0 end;
+  if cnt = n / 2 and secs < s.min_seconds then v_flag := 'terlalu cepat'; end if;
+
+  -- Hadiah pasti: hanya mode harian, papan selesai, tanpa anomali, skor cukup, pernah belanja, dalam kuota.
+  if g.mode = 'harian' and cnt = n / 2 then
+    select count(*) into used_m from mj_games where member_id = me and reward_code is not null and finished_at >= mj__month_start();
+    select count(*) into used_all from mj_games where reward_code is not null and finished_at >= mj__month_start();
+    if not s.reward_on or s.reward_quota_month = 0 then v_note := null;
+    elsif v_flag is not null then v_note := 'Tidak ada hadiah: permainan ditandai untuk diperiksa.';
+    elsif sc < s.reward_min_score then v_note := 'Skor belum mencapai ' || s.reward_min_score || ' untuk hadiah.';
+    elsif m.trx < 1 then v_note := 'Hadiah untuk member yang sudah pernah memasukkan nota belanja.';
+    elsif used_m >= s.reward_per_member_month then v_note := 'Hadiah bulan ini untukmu sudah diambil.';
+    elsif used_all >= s.reward_quota_month then v_note := 'Kuota hadiah bulan ini sudah habis.';
+    else v_code := kk__give_bonus(me, s.reward_item);
+    end if;
+  end if;
+
+  update mj_games set status = case when cnt = n / 2 then 'selesai' else 'menyerah' end, finished_at = now(),
+    moves = p_moves, pairs = cnt, cleared = (cnt = n / 2), seconds = secs, score = sc, flag = v_flag,
+    reward_code = v_code, reward_note = v_note where id = g.id returning * into g;
+  return mj__out(g);
+end $$;
+
+-- Peringkat bulanan (WITA): skor terbaik tiap member di mode harian, papan selesai, tanpa anomali.
+create or replace function public.mj_board(p_month date default null) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  d date := date_trunc('month', coalesce(p_month, mj__today()));
+  a timestamptz := d::timestamp at time zone 'Asia/Makassar';
+  b timestamptz := (d + interval '1 month')::timestamp at time zone 'Asia/Makassar';
+  me uuid := auth.uid();
+begin
+  return jsonb_build_object('month', d, 'rows', coalesce((
+    select jsonb_agg(row_to_json(x) order by x.v desc, x.t) from (
+      select case when m.show_on_board or m.user_id = me then m.nickname else 'Teman Koi' end n,
+             max(g.score) v, min(g.seconds) t, m.user_id = me me
+        from mj_games g join kk_members m on m.user_id = g.member_id
+       where g.mode = 'harian' and g.cleared and g.flag is null and g.finished_at >= a and g.finished_at < b
+         and not exists (select 1 from mj_blocks k where k.member_id = g.member_id)
+       group by m.user_id order by max(g.score) desc, min(g.seconds) limit 20) x), '[]'::jsonb));
+end $$;
+
+-- ---------- Fungsi pemilik (wajib verifikasi 2 langkah) ----------
+create or replace function public.mj_admin() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare s mj_settings; t date := mj__today(); mon timestamptz := mj__month_start();
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  select * into s from mj_settings where id = 1;
+  return jsonb_build_object(
+    'settings', to_jsonb(s) - 'updated_by',
+    'today', jsonb_build_object(
+      'games', (select count(*) from mj_games where day = t),
+      'players', (select count(distinct member_id) from mj_games where day = t),
+      'cleared', (select count(*) from mj_games where day = t and cleared)),
+    'month', jsonb_build_object(
+      'games', (select count(*) from mj_games where started_at >= mon),
+      'players', (select count(distinct member_id) from mj_games where started_at >= mon),
+      'finished', (select count(*) from mj_games where started_at >= mon and status <> 'main'),
+      'cleared', (select count(*) from mj_games where started_at >= mon and cleared),
+      'expired', (select count(*) from mj_games where started_at >= mon and status = 'kedaluwarsa'),
+      'avg_seconds', (select round(avg(seconds)) from mj_games where started_at >= mon and cleared),
+      'harian', (select count(*) from mj_games where started_at >= mon and mode = 'harian'),
+      'latihan', (select count(*) from mj_games where started_at >= mon and mode = 'latihan'),
+      'rewards', (select count(*) from mj_games where reward_code is not null and finished_at >= mon)),
+    'flagged', coalesce((select jsonb_agg(x order by x->>'at' desc) from (
+       select jsonb_build_object('at', g.finished_at, 'flag', g.flag, 'score', g.score, 'seconds', g.seconds,
+              'mode', g.mode, 'nickname', m.nickname, 'phone', m.phone) x
+         from mj_games g join kk_members m on m.user_id = g.member_id
+        where g.flag is not null order by g.finished_at desc limit 30) f), '[]'::jsonb),
+    'rewards', coalesce((select jsonb_agg(x order by x->>'at' desc) from (
+       select jsonb_build_object('at', g.finished_at, 'code', g.reward_code, 'score', g.score,
+              'nickname', m.nickname, 'phone', m.phone, 'used', e.used_at is not null) x
+         from mj_games g join kk_members m on m.user_id = g.member_id
+         left join kk_exchanges e on e.code = g.reward_code
+        where g.reward_code is not null and g.finished_at >= mon order by g.finished_at desc limit 50) r), '[]'::jsonb),
+    'blocked', coalesce((select jsonb_agg(jsonb_build_object('phone', m.phone, 'nickname', m.nickname,
+              'reason', k.reason, 'at', k.at) order by k.at desc)
+         from mj_blocks k join kk_members m on m.user_id = k.member_id), '[]'::jsonb));
+end $$;
+
+-- p: sebagian kunci mj_settings. Kunci yang tidak dikenal ditolak.
+create or replace function public.mj_admin_set(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare k text; s mj_settings;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if jsonb_typeof(p) <> 'object' then raise exception 'Pengaturan tidak valid'; end if;
+  for k in select jsonb_object_keys(p) loop
+    if k not in ('enabled','ranked_per_day','reward_on','reward_min_score','reward_item','reward_quota_month',
+                 'reward_per_member_month','min_seconds','max_seconds') then
+      raise exception 'Pengaturan % tidak dikenal', k;
+    end if;
+  end loop;
+  if p ? 'reward_item' and length(trim(p->>'reward_item')) not between 3 and 80 then
+    raise exception 'Nama hadiah 3-80 huruf';
+  end if;
+  update mj_settings set
+    enabled = coalesce((p->>'enabled')::boolean, enabled),
+    ranked_per_day = coalesce((p->>'ranked_per_day')::integer, ranked_per_day),
+    reward_on = coalesce((p->>'reward_on')::boolean, reward_on),
+    reward_min_score = coalesce((p->>'reward_min_score')::integer, reward_min_score),
+    reward_item = coalesce(trim(p->>'reward_item'), reward_item),
+    reward_quota_month = coalesce((p->>'reward_quota_month')::integer, reward_quota_month),
+    reward_per_member_month = coalesce((p->>'reward_per_member_month')::integer, reward_per_member_month),
+    min_seconds = coalesce((p->>'min_seconds')::integer, min_seconds),
+    max_seconds = coalesce((p->>'max_seconds')::integer, max_seconds),
+    updated_at = now(), updated_by = auth.uid()
+  where id = 1 returning * into s;
+  perform mj__audit('atur', p);
+  return to_jsonb(s) - 'updated_by';
+end $$;
+
+-- Hentikan / buka akses Mahjong satu member (nomor 62...). Tidak menyentuh kartu, poin, atau voucher.
+create or replace function public.mj_block(p_phone text, p_on boolean, p_reason text default '') returns void
+language plpgsql security definer set search_path = public as $$
+declare m kk_members;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  select * into m from kk_members where phone = p_phone;
+  if not found then raise exception 'Nomor itu belum terdaftar sebagai member'; end if;
+  if p_on then
+    insert into mj_blocks(member_id, reason, by_user) values (m.user_id, left(coalesce(p_reason, ''), 200), auth.uid())
+      on conflict (member_id) do update set reason = excluded.reason, by_user = excluded.by_user, at = now();
+  else
+    delete from mj_blocks where member_id = m.user_id;
+  end if;
+  perform mj__audit(case when p_on then 'blokir' else 'buka_blokir' end,
+    jsonb_build_object('phone', p_phone, 'reason', p_reason));
+end $$;
+
+-- ---------- Hak akses ----------
+do $$ declare f record; begin
+  for f in select p.oid::regprocedure as sig from pg_proc p
+           where p.pronamespace = 'public'::regnamespace and p.proname like 'mj\_%' loop
+    execute format('revoke execute on function %s from public, anon, authenticated', f.sig);
+  end loop;
+end $$;
+-- mj__* internal, sengaja tidak di-grant.
+grant execute on function public.mj_me(), public.mj_start(uuid, text), public.mj_finish(uuid, jsonb, boolean),
+  public.mj_board(date), public.mj_admin(), public.mj_admin_set(jsonb), public.mj_block(text, boolean, text)
+  to authenticated;
+
+do $$ declare t record; begin
+  for t in select c.oid::regclass as rel, c.relkind from pg_class c
+           where c.relnamespace = 'public'::regnamespace and c.relname like 'mj\_%' and c.relkind in ('r', 'S') loop
+    execute format('revoke all on %s %s from public, anon, authenticated',
+                   case when t.relkind = 'r' then 'table' else 'sequence' end, t.rel);
+    if t.relkind = 'r' then execute format('grant select, insert, update, delete on table %s to service_role', t.rel);
+    else execute format('grant usage, select on sequence %s to service_role', t.rel); end if;
+  end loop;
+end $$;
+
+-- =====================================================================
+-- CABUT (jalankan hanya kalau Mahjong Koi mau dihapus total). Tidak menyentuh
+-- data Kolam Koi / Kasir Koi. Voucher yang sudah keluar tetap ada di kk_exchanges.
+--
+--   drop function if exists public.mj_me(), public.mj_start(uuid, text),
+--     public.mj_finish(uuid, jsonb, boolean), public.mj_board(date), public.mj_admin(),
+--     public.mj_admin_set(jsonb), public.mj_block(text, boolean, text), public.mj__deal(),
+--     public.mj__free(integer[], boolean[], integer), public.mj__grid(), public.mj__today(),
+--     public.mj__month_start(), public.mj__audit(text, jsonb), public.mj__out(public.mj_games);
+--   drop table if exists public.mj_audit, public.mj_blocks, public.mj_games, public.mj_settings;
+--
+-- Cara menutup sementara tanpa menghapus: Admin Kolam Koi → Mahjong → matikan "Mahjong dibuka".
+-- =====================================================================
