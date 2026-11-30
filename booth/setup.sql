@@ -295,11 +295,8 @@ begin
   if not kk_is_staff() then raise exception 'Khusus staf'; end if;
   if coalesce(p_device, '') !~ '^[0-9a-f]{32}$' then raise exception 'Kode perangkat tidak sah'; end if;
   if length(coalesce(trim(p_label), '')) > 80 then raise exception 'Nama perangkat terlalu panjang'; end if;
-  -- Login staf = langsung disetujui (HP/iPad mana saja). Pemilik tetap bisa mencabut; yang dicabut tetap dicabut.
-  insert into booth_devices(id, label, requested_by, approved_at)
-  values (p_device, coalesce(trim(p_label), ''), auth.uid(), now())
-  on conflict (id) do update set approved_at = now()
-   where booth_devices.approved_at is null and booth_devices.revoked_at is null;
+  insert into booth_devices(id, label, requested_by) values (p_device, coalesce(trim(p_label), ''), auth.uid())
+  on conflict (id) do nothing;
   if found then
     perform pos__audit('booth_devices', p_device, 'minta', null, (select to_jsonb(d) from booth_devices d where d.id = p_device));
   end if;

@@ -82,9 +82,12 @@ def test_bukan_staf_ditolak(db):
 
 def test_ipad_harus_disetujui_dan_bukan_perangkat_kasir(db):
     kru = db.user("kru@x.id", peran="kasir")
-    # login staf = langsung disetujui (HP/iPad mana saja)
-    assert db.sql(f"select booth_device_request('{DEV}', 'iPad')", sebagai=kru) == [("approved",)]
+    assert db.sql(f"select booth_device_request('{DEV}', 'iPad')", sebagai=kru) == [("pending",)]
+    assert j(db, f"select booth_kiosk('{DEV}')", kru) == {"device": "pending"}
+    with pytest.raises(SqlError, match="belum disetujui"):
+        mulai(db, kru)
     pemilik = aal2(db.user("pemilik@x.id", peran="pemilik"))
+    db.sql(f"select booth_device_decide('{DEV}', true)", sebagai=pemilik)
     k = j(db, f"select booth_kiosk('{DEV}')", kru)
     assert k["device"] == "approved" and len(k["themes"]) == 4 and k["settings"]["retention_days"] == 14
     # iPad booth tidak otomatis lolos pemeriksaan perangkat kasir (POS)
@@ -92,8 +95,6 @@ def test_ipad_harus_disetujui_dan_bukan_perangkat_kasir(db):
     db.sql(f"select booth_device_decide('{DEV}', false)", sebagai=pemilik)
     with pytest.raises(SqlError, match="belum disetujui"):
         mulai(db, kru)
-    # perangkat yang dicabut tidak bisa menyetujui dirinya lagi lewat login ulang
-    assert db.sql(f"select booth_device_request('{DEV}', 'iPad')", sebagai=kru) == [("revoked",)]
 
 
 def test_alur_lengkap_dan_qr(db):
