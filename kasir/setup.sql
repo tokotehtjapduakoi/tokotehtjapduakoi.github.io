@@ -3239,8 +3239,8 @@ end $$;
 -- ---------- Tahap 13: tandai shift latihan ----------
 -- =====================================================================
 -- Pemilik: tandai (atau batalkan) shift sebagai latihan: selisih kasnya diabaikan.
--- Saat ditandai, nota lunas shift itu dibatalkan seperti void (stok kembali, kode klaim mati, kartu ditarik)
--- lalu berstatus 'uji' (nota latihan). Satu arah: membatalkan tanda latihan tidak menghidupkan nota lagi.
+-- Saat ditandai, nota lunas shift itu dibatalkan seperti void beralasan 'Shift latihan' (stok kembali, kode klaim mati,
+-- kartu ditarik). Satu arah: membatalkan tanda latihan tidak menghidupkan nota lagi (status nota hanya lunas -> batal).
 create or replace function public.pos_shift_practice(p_shift bigint, p_on boolean) returns void
 language plpgsql security definer set search_path = public as $$
 declare v_closed timestamptz; n record; v_req bigint;
@@ -3258,7 +3258,6 @@ begin
         returning id into v_req;
       end if;
       perform pos_void_decide(v_req, true);
-      update pos_notas set status = 'uji' where id = n.id;
       v_req := null;
     end loop;
   end if;
