@@ -806,7 +806,11 @@ async function catatKas(){const k=P.kas;k.sibuk=true;k.pesan="";A.render();
 const tahanHp=()=>S.me&&S.me.role==="pemilik"&&S.me.device!=="approved"&&["jual","nota","kas"].includes(S.tab);
 function view(tab){
   if(!S.me||S.me.role!=="pemilik")return null;
-  if(OWNER_TABS.includes(tab)){if(!mfaOk())return vMfa();return tab==="laporan"?vLaporan():tab==="setujui"?vSetuju():tab==="stok"?ST().view():vAtur()}
+  if(OWNER_TABS.includes(tab)){if(!mfaOk())return vMfa();
+    // Pengingat keamanan di atas Laporan (dimuat diam-diam oleh sesudahMe); detailnya di Atur -> Staf.
+    const n=tab==="laporan"&&SF.data?masalahKeamanan(SF.data).length:0;
+    const ingat=n?`<p class="uji-banner" role="status" id="ingat-aman">${n} hal keamanan perlu dibereskan. Buka Atur → Staf.</p>`:"";
+    return ingat+(tab==="laporan"?vLaporan():tab==="setujui"?vSetuju():tab==="stok"?ST().view():vAtur())}
   if(tahanHp())return `<section class="card"><h2>HP ini belum disetujui</h2>
     <p class="muted">Setujui HP ini dulu di tab Setujui (perlu verifikasi 2 langkah), lalu tekan Cek lagi.</p>
     <button type="button" class="btn" id="cek-hp">Cek lagi</button></section>`;
@@ -826,7 +830,8 @@ async function segarBadge(){if(!mfaOk()||!A.daring()||P.set.memuat)return;
   try{const [v,t,d,k]=await Promise.all([A.rpc("pos_void_pending"),A.rpc("pos_held_list"),A.rpc("pos_devices_list"),A.rpc("pos_cash_expense_pending")]);
     const dev=d.filter(x=>x.status==="pending"),b=v.length+t.length+dev.length+k.length;
     P.set.void=v;P.set.tahan=t;P.set.dev=dev;P.set.keluar=k;if(b!==P.badge){P.badge=b;A.renderTab()}if(S.tab==="setujui")fotoSemua()}catch(e){}}
-function sesudahMe(){if(S.me&&S.me.role==="pemilik"&&mfaOk())segarBadge()}
+function sesudahMe(){if(S.me&&S.me.role==="pemilik"&&mfaOk()){segarBadge();
+  if(!SF.data&&!SF.lama&&!SF.sibuk&&A.daring())A.rpc("pos_security_status",{}).then(d=>{SF.data=d;if(S.tab==="laporan")A.render()}).catch(()=>{SF.lama=true})}}
 setInterval(()=>{if(S.me&&S.me.role==="pemilik"&&S.tab!=="setujui")segarBadge()},60*1000);
 function tabs(){return [["jual","Jual",null,["antrean"]],["laporan","Laporan"],["setujui","Setujui",P.badge>0?String(P.badge):"" ],["stok","Stok"],["atur","Atur",null,["nota","kas"]]]}
 simpanan();

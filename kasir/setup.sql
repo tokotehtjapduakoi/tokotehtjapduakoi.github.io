@@ -3291,6 +3291,8 @@ alter table public.pos_staff_invites enable row level security;
 alter table public.pos_staff_join_tries enable row level security;
 revoke all on public.pos_staff_invites, public.pos_staff_join_tries from public, anon, authenticated;
 revoke all on sequence public.pos_staff_invites_id_seq from public, anon, authenticated;
+grant select, insert, update, delete on table public.pos_staff_invites, public.pos_staff_join_tries to service_role;
+grant usage, select on sequence public.pos_staff_invites_id_seq to service_role;
 
 -- Pemilik (2 langkah): buat kode undangan 8 angka untuk satu karyawan baru, berlaku 24 jam, sekali pakai.
 create or replace function public.pos_staff_invite_create(p_name text) returns jsonb
