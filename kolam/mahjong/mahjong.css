@@ -1,0 +1,35 @@
+/* Mahjong Koi · papan & ubin (gaya dasar dari ../kolam.css) */
+:root{--ubin:#FFFDF7;--ubin-sisi:#D8C9A2;--ubin-sisi2:#A8957A;--tinta:#1F2A25;--hijau-ubin:#1E7A4C;--merah-ubin:#B3262E;--biru-ubin:#2F6F8F}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ubin:#F3ECDB;--ubin-sisi:#9C8D68;--ubin-sisi2:#6B5F45}}
+
+.bar-main{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+.bar-main .info{display:flex;gap:12px;align-items:baseline;font:600 15px var(--f-display);letter-spacing:.04em;text-transform:uppercase}
+.bar-main .info b{font-size:22px;font-variant-numeric:tabular-nums}
+.alat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+
+.papan{position:relative;margin:0 auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.ubin{position:absolute;padding:0;border:2px solid var(--tinta);border-radius:7px;background:var(--ubin);
+  box-shadow:2px 3px 0 var(--ubin-sisi),3px 5px 0 var(--ubin-sisi2);cursor:pointer;
+  transition:transform .12s ease,opacity .18s ease,filter .12s ease;-webkit-tap-highlight-color:transparent}
+.ubin svg{display:block;width:100%;height:100%}
+.ubin.terkunci{filter:brightness(.8) saturate(.75)}
+.ubin.pilih{transform:translateY(-4px);outline:3px solid var(--emas);outline-offset:1px;filter:none}
+.ubin.petunjuk{outline:3px dashed var(--merah-ubin);outline-offset:1px}
+.ubin.goyang{animation:goyang .25s}
+@keyframes goyang{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.ubin.hilang{opacity:0;transform:scale(.6);pointer-events:none}
+@media (prefers-reduced-motion:reduce){.ubin{transition:none}.ubin.goyang{animation:none}}
+
+.macet{border-color:var(--marun)}
+.hasil{text-align:center;justify-items:center}
+.hasil .skor{font:700 64px/1 var(--f-display);font-variant-numeric:tabular-nums;color:var(--koi)}
+.angka3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.angka3 div{border:2px solid var(--line);border-radius:12px;padding:8px;display:grid}
+.angka3 b{font:700 22px var(--f-display);font-variant-numeric:tabular-nums}
+.angka3 span{font-size:12px;color:var(--muted)}
+.peringkat{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.peringkat li{display:grid;grid-template-columns:28px 1fr auto;gap:8px;padding:7px 0;border-bottom:1px solid var(--soft);align-items:center}
+.peringkat li.aku{font-weight:700;color:var(--koi)}
+.peringkat .no{font:700 16px var(--f-display);color:var(--muted)}
+.tanya{border-color:var(--emas)}
+.catatan{font-size:13px;color:var(--muted);text-align:center}
