@@ -281,8 +281,14 @@ def test_jalankan_ulang_semua_setup_aman(db):
 
 
 # ---------- kunci game (poin / QRIS) ----------
+def pemilik(db):
+    if not hasattr(db, "_pemilik"):
+        db._pemilik = aal2(db.user("pemilik@x.id", peran="pemilik"))
+    return db._pemilik
+
+
 def kunci(db, **harga):
-    p = aal2(db.user("pemilik@x.id", peran="pemilik"))
+    p = pemilik(db)
     return j(db, f"select mj_gate_set('mahjong', $p${json.dumps({'locked': True, **harga})}$p$::jsonb)", p)
 
 
@@ -407,7 +413,7 @@ def test_bukti_qris_hanya_milik_sendiri(db):
 def test_buka_kunci_lagi_semua_bisa_main(db):
     m = db.member("6281200000001")
     kunci(db, price_points=10)
-    p = aal2(db.user("pemilik@x.id", peran="pemilik"))
+    p = pemilik(db)
     db.sql("select mj_gate_set('mahjong', '{\"locked\": false}'::jsonb)", sebagai=p)
     mulai(db, m, "latihan")
     a = j(db, "select mj_admin()", p)
@@ -415,7 +421,7 @@ def test_buka_kunci_lagi_semua_bisa_main(db):
 
 
 def test_kode_akses_pemilik(db):
-    p = aal2(db.user("pemilik@x.id", peran="pemilik"))
+    p = pemilik(db)
     a, b, c = (db.member(f"628120000000{i}") for i in (1, 2, 3))
     kunci(db, price_rp=5000)
     with pytest.raises(SqlError, match="Khusus pemilik"):

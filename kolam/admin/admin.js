@@ -120,7 +120,7 @@ function bindVoucher(){bindQris();$("vf").onsubmit=async e=>{e.preventDefault();
 
 /* ---------- Bukti QRIS buka kunci game (semua staf). Butuh mahjong/setup.sql terbaru. ---------- */
 let qr=null;
-async function vQris(){try{qr=await rpc("mj_pass_list")}catch(e){qr=null;return ""}   // SQL belum dipasang: bagian ini tidak tampil
+async function vQris(){try{qr=await rpc("mj_pass_list")}catch(e){qr=null;if(KoiMfa.sesiHabis(e))throw e;return ""}   // SQL belum dipasang: bagian ini tidak tampil
   const P=qr.pending,url={};
   if(P.length){try{const {data}=await sb.storage.from("bukti-game").createSignedUrls(P.map(x=>x.proof),600);(data||[]).forEach(d=>{if(d.signedUrl)url[d.path]=d.signedUrl})}catch(e){}}
   const hasil=x=>x.via==="poin"?`${x.points} poin`:`${rp(x.amount_rp)} QRIS`;
