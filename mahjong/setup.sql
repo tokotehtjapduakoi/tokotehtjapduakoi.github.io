@@ -635,7 +635,7 @@ begin
     updated_at = now(), updated_by = auth.uid()
   where game = p_game returning * into g;
   if not found then raise exception 'Game tidak dikenal'; end if;
-  if g.locked and g.price_points is null and g.price_rp is null then
+  if g.locked and not g.per_room and g.price_points is null and g.price_rp is null then   -- room berbayar boleh hanya lewat kode
     raise exception 'Isi harga poin atau harga QRIS sebelum mengunci';
   end if;
   perform mj__audit('kunci', jsonb_build_object('game', p_game) || p);

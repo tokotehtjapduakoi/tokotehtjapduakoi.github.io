@@ -1,0 +1,31 @@
+/* Mahjong 4 Pemain · meja (warna & ubin dari ../kolam.css dan ../mahjong/mahjong.css) */
+.u4{display:inline-block;flex:none;width:var(--w,24px);aspect-ratio:40/52;border:1.5px solid var(--tinta);border-radius:5px;background:var(--ubin);
+  box-shadow:0 2px 0 var(--ubin-sisi);vertical-align:bottom;-webkit-tap-highlight-color:transparent}
+.u4 svg{display:block;width:100%;height:100%}
+.u4.mini{--w:19px;border-width:1px;border-radius:3px;box-shadow:none}
+.u4.kecil{--w:22px;border-radius:4px}
+.u4.besar{--w:46px;border-width:2px;border-radius:7px}
+.u4.tutup{background:var(--hijau-ubin)}
+.u4.baru{outline:2px solid var(--emas);outline-offset:1px}
+.u4.naik{transform:translateY(-8px);outline:3px solid var(--emas);outline-offset:1px}
+
+.tangan{--w:min(42px,calc((100vw - 64px) / 14.6));display:flex;flex-wrap:nowrap;gap:2px;align-items:flex-end;padding-top:10px;overflow-x:auto;touch-action:manipulation}
+.tangan.bisa .u4{cursor:pointer}
+.tangan .jarak{width:8px;flex:none}
+.hasil-tangan .tangan{--w:22px;flex-wrap:wrap;padding-top:0}
+.sets{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
+.set{display:inline-flex;gap:1px}
+.buangan{display:flex;flex-wrap:wrap;gap:2px;min-height:4px}
+
+.meja-atas{display:flex;justify-content:space-between;align-items:center;gap:8px;font:600 14px var(--f-display);letter-spacing:.04em;text-transform:uppercase;padding:2px 4px}
+.meja-atas a{color:inherit}
+.lawan,.aku{background:var(--paper);border:var(--garis);border-radius:16px;padding:10px 12px;display:grid;gap:6px}
+.lawan .row,.aku .row{justify-content:space-between;align-items:baseline;gap:8px}
+.giliran{border-color:var(--emas);box-shadow:0 0 0 2px var(--emas) inset}
+.lawan.buang{border-color:var(--koi)}
+.tengah{display:flex;gap:12px;align-items:center;justify-content:center;padding:10px 6px;text-align:left;min-height:64px}
+.aksi{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.kode-room{font:700 42px/1 var(--f-display);letter-spacing:.08em;text-align:center;padding:8px 0;color:var(--koi)}
+.faan{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.faan li{display:flex;justify-content:space-between;border-bottom:1px solid var(--soft);padding:3px 0}
+@media (prefers-reduced-motion:reduce){.u4.naik{transform:none}}

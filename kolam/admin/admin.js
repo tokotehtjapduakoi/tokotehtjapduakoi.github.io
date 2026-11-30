@@ -247,31 +247,32 @@ async function vMj(){const kartu=isi=>head()+`<section class="card"><h2>Mahjong 
    <label for="mj-al">Alasan (catatan pemilik)<input id="mj-al" style="font-size:16px" maxlength="200"></label>
    <div class="row" style="gap:8px"><button type="button" class="btn" style="flex:1" id="mj-blok">Hentikan</button><button type="button" class="btn ghost" style="flex:1" id="mj-buka">Buka lagi</button></div>
    ${daftar(mj.blocked,b=>`<div class="row"><span><b>${esc(b.nickname)}</b> <span class="small muted">${hp(b.phone)}</span></span><span class="small">${esc(b.reason)}</span></div>`,"Tidak ada member yang dihentikan.")}</section>`}
-function vKunciAdmin(){const g=(mj.gates||[]).find(x=>x.game==="mahjong");if(!g)return "";const ps=mj.passes||{};
-  return `<section class="card"><h2>Kunci game</h2>
-   <p class="small muted">Kalau dikunci, member harus membuka dulu: tukar poin (langsung terbuka) atau bayar QRIS toko lalu kirim screenshot bukti. Bukti QRIS dicek kasir atau pemilik di tab Voucher.</p>
-   <label class="row" for="gk-on" style="justify-content:flex-start;gap:10px"><input id="gk-on" type="checkbox"${g.locked?" checked":""}><span>Dikunci</span></label>
-   <label for="gk-poin">Harga poin (kosongkan = tidak bisa pakai poin)<input id="gk-poin" inputmode="numeric" value="${g.price_points??""}"></label>
-   <label for="gk-rp">Harga QRIS dalam rupiah (kosongkan = tidak bisa pakai QRIS)<input id="gk-rp" inputmode="numeric" value="${g.price_rp??""}"></label>
-   <label for="gk-hari">Terbuka berapa hari (kosongkan = selamanya)<input id="gk-hari" inputmode="numeric" value="${g.days??""}"></label>
-   <p class="small muted">Bulan ini: ${ps.poin_month||0} dibuka dengan poin (${ps.points_month||0} poin), ${ps.qris_month||0} dengan QRIS (${rp(ps.rp_month||0)}). Menunggu dicek: ${ps.pending||0}.</p>
-   <button type="button" class="btn" id="gk-simpan">Simpan kunci</button></section>
+function vKunciAdmin(){const ps=mj.passes||{},G=mj.gates||[];if(!G.length)return "";
+  const kartu=g=>{const id=g.game;return `<section class="card"><h2>Kunci · ${esc(g.name)}</h2>
+   <p class="small muted">${g.per_room?"Tiap room berbayar: tuan rumah membeli 1 kredit (poin, QRIS, atau kode), teman yang diundang gratis.":"Kalau dikunci, member harus membuka dulu: tukar poin (langsung terbuka) atau bayar QRIS toko lalu kirim screenshot bukti."} Bukti QRIS dicek kasir atau pemilik di tab Voucher.</p>
+   <label class="row" for="gk-on-${id}" style="justify-content:flex-start;gap:10px"><input id="gk-on-${id}" type="checkbox"${g.locked?" checked":""}><span>${g.per_room?"Berbayar per room":"Dikunci"}</span></label>
+   <label for="gk-poin-${id}">Harga poin (kosongkan = tidak bisa pakai poin)<input id="gk-poin-${id}" inputmode="numeric" value="${g.price_points??""}"></label>
+   <label for="gk-rp-${id}">Harga QRIS dalam rupiah (kosongkan = tidak bisa pakai QRIS)<input id="gk-rp-${id}" inputmode="numeric" value="${g.price_rp??""}"></label>
+   ${g.per_room?"":`<label for="gk-hari-${id}">Terbuka berapa hari (kosongkan = selamanya)<input id="gk-hari-${id}" inputmode="numeric" value="${g.days??""}"></label>`}
+   <button type="button" class="btn" data-gk="${id}">Simpan</button></section>`};
+  return G.map(kartu).join("")+`<section class="card"><p class="small muted">Bulan ini: ${ps.poin_month||0} dibuka dengan poin (${ps.points_month||0} poin), ${ps.qris_month||0} dengan QRIS (${rp(ps.rp_month||0)}). Menunggu dicek: ${ps.pending||0}.</p></section>
   <section class="card"><h2>Kode akses</h2>
-   <p class="small muted">Kode membuka game tanpa poin dan tanpa QRIS. Untuk tes pemilik (masuk Kolam Koi dengan nomor HP-mu sendiri, lalu pakai kode di layar kunci), hadiah, atau tamu.</p>
+   <p class="small muted">Kode membuka game tanpa poin dan tanpa QRIS. Untuk tes pemilik (masuk Kolam Koi dengan nomor HP-mu sendiri, lalu pakai kode di layar kunci), hadiah, atau tamu. Untuk Mahjong 4 Pemain, 1 kode = 1 room.</p>
+   <label for="kd-game">Untuk game<select id="kd-game">${G.map(g=>`<option value="${esc(g.game)}">${esc(g.name)}</option>`).join("")}</select></label>
    <label for="kd-hari">Terbuka berapa hari setelah dipakai (kosongkan = selamanya)<input id="kd-hari" inputmode="numeric" value="7"></label>
    <label for="kd-max">Bisa dipakai berapa orang<input id="kd-max" inputmode="numeric" value="1"></label>
    <label for="kd-cat">Catatan (untuk siapa)<input id="kd-cat" style="font-size:16px" maxlength="80" placeholder="tes pemilik"></label>
    <button type="button" class="btn gold" id="kd-buat">Buat kode</button>
-   ${(mj.codes||[]).length?`<div class="list">${mj.codes.map(c=>`<div class="row"><span><b class="mono">${esc(c.code)}</b> <span class="small muted">${esc(c.note||"")} · ${c.days?c.days+" hari":"selamanya"} · dipakai ${c.used}/${c.max_uses}</span></span>${c.active?`<button type="button" class="btn sm ghost" data-kdoff="${esc(c.code)}">Matikan</button>`:`<span class="pill bad">mati</span>`}</div>`).join("")}</div>`:`<p class="small muted">Belum ada kode.</p>`}</section>`}
+   ${(mj.codes||[]).length?`<div class="list">${mj.codes.map(c=>`<div class="row"><span><b class="mono">${esc(c.code)}</b> <span class="small muted">${esc((G.find(g=>g.game===c.game)||{}).name||c.game)} · ${esc(c.note||"")} · ${c.days?c.days+" hari":"selamanya"} · dipakai ${c.used}/${c.max_uses}</span></span>${c.active?`<button type="button" class="btn sm ghost" data-kdoff="${esc(c.code)}">Matikan</button>`:`<span class="pill bad">mati</span>`}</div>`).join("")}</div>`:`<p class="small muted">Belum ada kode.</p>`}</section>`}
 function bindMj(){if(!mj||!$("mj-simpan"))return;
   const kb=$("kd-buat");if(kb)kb.onclick=async()=>{if(busy)return;const n=id=>{const v=$(id).value.replace(/\D/g,"");return v?+v:null};
-    busy=true;try{const c=await rpc("mj_code_make",{p_game:"mahjong",p:{days:n("kd-hari"),max_uses:n("kd-max")||1,note:$("kd-cat").value.trim()}});
+    busy=true;try{const c=await rpc("mj_code_make",{p_game:$("kd-game").value,p:{days:n("kd-hari"),max_uses:n("kd-max")||1,note:$("kd-cat").value.trim()}});
       try{await navigator.clipboard.writeText(c.code)}catch(e){}toast(`Kode ${c.code} dibuat dan disalin.`);await render()}catch(e){toast(errMsg(e))}finally{busy=false}};
   document.querySelectorAll("[data-kdoff]").forEach(b=>b.onclick=async()=>{if(busy||!confirm(`Matikan kode ${b.dataset.kdoff}? Yang sudah terbuka tetap terbuka.`))return;
     busy=true;try{await rpc("mj_code_off",{p_code:b.dataset.kdoff});toast("Kode dimatikan.");await render()}catch(e){toast(errMsg(e))}finally{busy=false}});
-  const gk=$("gk-simpan");if(gk)gk.onclick=async()=>{if(busy)return;const p={locked:$("gk-on").checked};
-    for(const [k,id] of [["price_points","gk-poin"],["price_rp","gk-rp"],["days","gk-hari"]]){const v=$(id).value.replace(/\D/g,"");p[k]=v?+v:null}
-    busy=true;try{await rpc("mj_gate_set",{p_game:"mahjong",p});toast(p.locked?"Mahjong Koi dikunci.":"Kunci Mahjong Koi dibuka.");await render()}catch(e){toast(errMsg(e))}finally{busy=false}};
+  document.querySelectorAll("[data-gk]").forEach(b=>b.onclick=async()=>{if(busy)return;const id=b.dataset.gk,p={locked:$("gk-on-"+id).checked};
+    for(const [k,el] of [["price_points","gk-poin-"],["price_rp","gk-rp-"],["days","gk-hari-"]]){const x=$(el+id);if(!x)continue;const v=x.value.replace(/\D/g,"");p[k]=v?+v:null}
+    busy=true;try{await rpc("mj_gate_set",{p_game:id,p});toast("Pengaturan kunci tersimpan.");await render()}catch(e){toast(errMsg(e))}finally{busy=false}});
   $("mj-simpan").onclick=async()=>{if(busy)return;const p={enabled:$("mj-on").checked,reward_on:$("mj-rw").checked,reward_item:$("mj-item").value.trim()};
     for(const [k] of MJ_ANGKA){const v=$("mj-"+k).value.trim();if(!/^\d+$/.test(v))return toast("Isi angka bulat untuk semua kolom.");p[k]=+v}
     busy=true;try{await rpc("mj_admin_set",{p});toast("Pengaturan Mahjong tersimpan.");await render()}catch(e){toast(errMsg(e))}finally{busy=false}};
