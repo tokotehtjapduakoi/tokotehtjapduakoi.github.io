@@ -11,7 +11,7 @@ const errMsg=e=>{const m=(e&&e.message)||String(e);if(/Failed to fetch|NetworkEr
 const newId=()=>crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(+c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>+c/4).toString(16));
 const ANGIN=["Timur","Selatan","Barat","Utara"],AKSI={menang:"Menang!",pung:"Pung",kong:"Kong",chow:"Chow",lewat:"Lewat"};
 
-let sb=null,uid=null,me=null,V=null,pilih=null,busy=false,poll=0,jam=0,belum=false,tanyaPoin=false,geser=0;
+let sb=null,uid=null,me=null,V=null,pilih=null,pilihI=-1,busy=false,poll=0,jam=0,belum=false,tanyaPoin=false,geser=0;
 const URL_ROOM=(()=>{try{return (new URLSearchParams(location.search).get("room")||"").toUpperCase().slice(0,12)}catch(e){return ""}})();
 
 async function rpc(fn,a){const {data,error}=await sb.rpc(fn,a||{});if(error)throw error;return data}
@@ -23,7 +23,8 @@ const set=m=>{const k=m.k;if(!k)return `<span class="set">${ubin(null,"kecil tut
   return `<span class="set">${ts.map(t=>ubin(t,"kecil")).join("")}</span>`};
 
 /* ---------- data ---------- */
-function ambil(v){if(!v||v.same)return false;if(v.now)geser=Date.now()-new Date(v.now).getTime();V=v;return true}
+function ambil(v){if(!v||v.same)return false;if(v.now)geser=Date.now()-new Date(v.now).getTime();
+  if(!V||!v.room||V.room.version!==v.room.version){pilih=null;pilihI=-1}V=v;return true}   // meja berubah: pilihan lama tidak berlaku
 async function muatMe(){me=await rpc("mh_me")}
 async function segarkan(){if(!V||!V.room||!V.room.id)return;
   try{const v=await rpc("mh_state",{p_room:V.room.id,p_version:V.room.version});if(ambil(v))render()}
@@ -31,7 +32,7 @@ async function segarkan(){if(!V||!V.room||!V.room.id)return;
 function mulaiPoll(){clearInterval(poll);poll=setInterval(()=>{if(!document.hidden&&!busy)segarkan()},1300)}
 async function bukaRoom(id){const v=await rpc("mh_state",{p_room:id,p_version:0});ambil(v);mulaiPoll();render()}
 async function aksi(a,t){if(busy||!V)return;busy=true;
-  try{const v=await rpc("mh_act",{p_room:V.room.id,p_version:V.room.version,p:t?{a,t}:{a}});pilih=null;ambil(v);if(v.stale)toast("Meja baru saja berubah. Lihat lagi, lalu pilih.")}
+  try{const v=await rpc("mh_act",{p_room:V.room.id,p_version:V.room.version,p:t?{a,t}:{a}});pilih=null;pilihI=-1;ambil(v);if(v.stale)toast("Meja baru saja berubah. Lihat lagi, lalu pilih.")}
   catch(e){toast(errMsg(e));segarkan()}finally{busy=false;render()}}
 async function jalan(fn){if(busy)return;busy=true;render();try{await fn()}catch(e){toast(errMsg(e))}finally{busy=false;render()}}
 
@@ -49,7 +50,7 @@ function vKredit(){const g=me.credit;if(!g||!g.locked||g.open)return "";
   if(g.price_points){const cukup=me.bank>=g.price_points;
     h+=tanyaPoin?`<div class="card tanya" style="box-shadow:none"><p class="small"><b>Pakai ${g.price_points} poin untuk 1 room?</b> Poin tidak kembali.</p><div class="row"><button type="button" class="btn" style="flex:1" id="ya-poin">Ya</button><button type="button" class="btn ghost" style="flex:1" id="batal-poin">Batal</button></div></div>`
       :`<button type="button" class="btn gold" id="poin"${cukup&&!busy?"":" disabled"}>${cukup?`Pakai ${g.price_points} poin (punya ${me.bank})`:`Poin belum cukup (punya ${me.bank} dari ${g.price_points})`}</button>`}
-  if(g.price_rp)h+=`<h3 style="margin:6px 0 0">Bayar QRIS ${rupiah(g.price_rp)}</h3><ol class="steps"><li>Simpan gambar QRIS, buka dari galeri di aplikasi bank/e-wallet.</li><li>Bayar tepat <b>${rupiah(g.price_rp)}</b>.</li><li>Kirim screenshot bukti berhasil. Kasir mengecek.</li></ol>
+  if(g.price_rp)h+=`<h3 style="margin:6px 0 0">Bayar QRIS ${rupiah(g.price_rp)}</h3><ol class="steps"><li>Simpan gambar QRIS, buka dari galeri di aplikasi bank/e-wallet.</li><li><span>Bayar tepat <b>${rupiah(g.price_rp)}</b>.</span></li><li>Kirim screenshot bukti berhasil. Kasir mengecek.</li></ol>
     <div id="qris-box"><img class="qris" id="qris" src="../../booth/aset/qris.png" alt="QRIS toko"><a class="btn ghost sm" href="../../booth/aset/qris.png" download="QRIS-Tjap-Dua-Koi.png" style="display:grid;place-items:center;text-decoration:none">Simpan gambar QRIS</a></div>
     <button type="button" class="btn gold" id="bukti"${busy?" disabled":""}>Kirim screenshot bukti bayar</button>`;
   h+=`<label for="kode">Punya kode dari toko?<input id="kode" class="txt" autocomplete="off" autocapitalize="characters" maxlength="20" placeholder="MJ-XXXXXXXX"></label><button type="button" class="btn ghost" id="pakai-kode"${busy?" disabled":""}>Pakai kode</button></section>`;
@@ -96,7 +97,7 @@ function vMeja(){const r=V.room,h=V.hand,S=V.seats,aku=S.find(s=>s.me),lain=[];
    ${tengah}
    <section class="aku${h.turn===aku.seat?" giliran":""}"><div class="row"><b>${esc(aku.name)} <span class="small muted">${ANGIN[aku.wind-1]||""}${aku.seat===r.dealer?" · bandar":""}</span></b><span class="small">${aku.score} poin game</span></div>
      ${aku.melds.length||aku.flowers.length?`<div class="sets">${aku.melds.map(set).join("")}${aku.flowers.map(t=>ubin(t,"kecil")).join("")}</div>`:""}
-     <div class="tangan${bolehBuang?" bisa":""}">${tangan.map(t=>ubin(t,pilih===t?"naik":"",`data-t="${t}" role="button" tabindex="0"`)).join("")}${ld&&i0>=0?`<span class="jarak"></span>${ubin(ld,"baru"+(pilih===ld?" naik":""),`data-t="${ld}" role="button" tabindex="0"`)}`:""}</div>
+     <div class="tangan${bolehBuang?" bisa":""}">${tangan.map((t,i)=>ubin(t,pilihI===i?"naik":"",`data-t="${t}" data-i="${i}" role="button" tabindex="0"`)).join("")}${ld&&i0>=0?`<span class="jarak"></span>${ubin(ld,"baru"+(pilihI===99?" naik":""),`data-t="${ld}" data-i="99" role="button" tabindex="0"`)}`:""}</div>
      ${tombol?`<div class="aksi">${tombol}</div>`:""}
      ${bolehBuang&&pilih?`<button type="button" class="btn" id="buang" style="width:100%">Buang ${esc(U.label(pilih))}</button>`:""}
      <div class="buangan">${aku.discards.map(t=>ubin(t,"mini")).join("")}</div></section>
@@ -135,7 +136,7 @@ function ikat(){const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
   on("pakai-kode",()=>jalan(async()=>{const v=($("kode").value||"").trim();if(v.length<4)throw new Error("Ketik kode dari toko.");await rpc("mj_code_use",{p_code:v});toast("Kode diterima. Buat room sekarang.");await muatMe()}));
   on("info",e=>{e.preventDefault();alert("Menang: 4 set + 1 pasang (atau Tiga Belas Yatim).\nPung = 3 ubin sama, Kong = 4 ubin sama, Chow = 3 berurutan (hanya dari buangan pemain sebelummu).\nMenang dari buangan didahulukan dari Pung/Kong, lalu Chow.\nWaktu giliran 40 detik, klaim 12 detik. Kalau diam, ubin terakhir dibuang otomatis.\nFaan: menang sendiri, tangan tertutup, semua chow, semua pung, satu jenis, naga, angin, bunga, dan lain-lain (maksimal 13).")});
   const q=$("qris");if(q)q.onerror=()=>{$("qris-box").innerHTML=`<p class="small bad">Gambar QRIS belum tersedia. Bayar di kasir.</p>`};
-  document.querySelectorAll(".tangan.bisa [data-t]").forEach(el=>{el.onclick=()=>{const t=el.dataset.t;if(pilih===t){aksi("buang",t)}else{pilih=t;render()}}});
+  document.querySelectorAll(".tangan.bisa [data-t]").forEach(el=>{el.onclick=()=>{const t=el.dataset.t,i=+el.dataset.i;if(pilihI===i){aksi("buang",t)}else{pilih=t;pilihI=i;render()}}});
   on("buang",()=>aksi("buang",pilih));
   document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>aksi(b.dataset.a,b.dataset.t||null))}
 
