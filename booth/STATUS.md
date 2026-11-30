@@ -18,6 +18,20 @@ Modul di repo website yang sudah ada (JS murni + Supabase yang sama, GitHub Page
 - Koi Music Memory (gaya `tiket`): tiket konser suvenir — artis, lagu favorit, kursi hiasan, "BUKAN TIKET SAH"; tanpa memutar lagu berhak cipta.
 - Aksesibilitas kiosk: tombol mulai asli, hitung mundur tidak dibacakan berulang.
 
+## Selesai (Tahap 3: bayar booth) — branch `claude/booth-bayar`
+- Mati secara bawaan (booth tetap gratis). Pemilik menyalakan di Pemilik Booth → Atur → "Wajib tiket", atur harga poin/QRIS.
+- Kiosk: setelah persetujuan, pelanggan mengetik **kode tiket 6 huruf**; layar itu juga menampilkan QR ke `/booth/bayar/`.
+  Sesi yang ditinggal/batal mengembalikan tiket (bisa dicoba lagi).
+- Member (`/booth/bayar/`, login Kolam Koi, tombol di Kolam → Tukar): tukar poin (saldo + kartu duplikat, aturan sama
+  dengan Kolam) → tiket langsung siap; atau QRIS toko (gambar QR asli dipotong, didesain Tjap Dua Koi) + **foto bukti wajib**.
+- Kasir/admin (`/booth/kasir/`, akun staf): lihat foto bukti, cocokkan dengan uang masuk, Terima / Tolak (alasan wajib).
+  Tidak bisa memeriksa bukti milik sendiri. Semua keputusan tercatat di pos_audit.
+- Pemilik → Tiket: ringkasan 30 hari, buat voucher (kode tiket gratis), batalkan tiket. Foto bukti dihapus lewat
+  Memori → Bersihkan setelah `proof_days` (bawaan 30).
+- Kartu Koi dari booth = kenang-kenangan, tidak bernilai tukar (tercetak di kartu + halaman QR).
+- QRIS sementara atas nama merchant "TEA.IN X MEAT.IN - FOOD" (NMID ID1026609311711). Ganti: timpa `booth/aset/qris.png`
+  dan NMID di `booth/bayar/bayar.js`.
+
 ## Pasang (pemilik)
 1. Supabase SQL Editor: jalankan `booth/setup.sql` (setelah kolam & kasir).
 2. iPad: buka `https://tokotehtjapduakoi.github.io/booth/`, Add to Home Screen, aktifkan Guided Access. Pakai akun kru khusus.

@@ -148,7 +148,7 @@ function kartu(o){
   if(pesan){x.font=`italic 400 22px ${judul}`;x.fillStyle=c.ink;x.globalAlpha=0.8;x.fillText("“"+pesan+"”",58,yy+48,L.w-116);x.globalAlpha=1}
   // kaki: logo + koleksi + serial
   if(o.logo)x.drawImage(o.logo,58,L.h-120,64,64);
-  x.fillStyle=c.ink;x.font=`600 18px ${mono}`;x.fillText("KOI UNIVERSE · TJAP DUA KOI",138,L.h-90);
+  x.fillStyle=c.ink;x.font=`600 18px ${mono}`;x.fillText(I.t(lang,"kenangan"),138,L.h-90,L.w-196); // opsi A: suvenir, bukan aset bernilai
   x.font=`500 18px ${mono}`;x.fillText(k.serial||"",138,L.h-62);
   x.textAlign="right";x.fillText(I.tglWita(o.waktu||new Date(),lang).toUpperCase(),L.w-58,L.h-62);
   return cv;
