@@ -158,8 +158,8 @@ input::placeholder{color:var(--muted);opacity:.6}
 .medal{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#1b1408;font:700 15px var(--f-display);border:2px solid var(--line)}
 
 /* ---------- navigasi bawah ---------- */
-nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:var(--garis);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 6px) max(8px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:repeat(5,1fr);gap:4px;z-index:10}
-nav.tabs button{min-height:58px;border:2px solid transparent;background:none;border-radius:14px;font:600 13px var(--f-display);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);cursor:pointer;display:grid;place-items:center;gap:2px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:var(--garis);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 6px) max(8px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:repeat(6,1fr);gap:2px;z-index:10}
+nav.tabs button{min-height:58px;border:2px solid transparent;background:none;border-radius:14px;font:600 12px var(--f-display);letter-spacing:.03em;min-width:0;text-transform:uppercase;color:var(--muted);cursor:pointer;display:grid;place-items:center;gap:2px}
 nav.tabs button svg{width:24px;height:24px}
 nav.tabs button[aria-current="page"]{color:var(--krem);background:var(--hijau);border-color:var(--line);box-shadow:2px 2px 0 var(--line)}
 
