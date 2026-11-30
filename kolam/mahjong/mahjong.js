@@ -61,7 +61,7 @@ function petunjuk(){if(!G)return;const p=M.freePairs(G.board,G.grid,G.alive);if(
   G.petunjuk=p[Math.floor(Math.random()*p.length)];gambarPapan()}
 
 /* ---------- tampilan ---------- */
-const kepala=judul=>`<header class="top"><div class="brand"><a class="back" href="${view==="main"?"#":"../"}" id="kembali" aria-label="${view==="main"?"Kembali ke lobi":"Kembali ke Kolam Koi"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><div><span class="tjap">TJAP DUA KOI</span><h1>${judul}</h1></div></div></header>`;
+const kepala=judul=>`<header class="top"><div class="brand"><a class="back" href="${view==="main"?"#":"../?tab=game"}" id="kembali" aria-label="${view==="main"?"Kembali ke lobi":"Kembali ke Kolam Koi"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><div><span class="tjap">TJAP DUA KOI</span><h1>${judul}</h1></div></div></header>`;
 
 function vLobi(){const s=me,sisa=Math.max(0,s.ranked_per_day-s.ranked_today);
   if(!s.enabled)return kepala("Mahjong Koi")+`<section class="card"><h2>Sedang ditutup</h2><p class="small muted">Mahjong Koi sedang tidak dibuka. Coba lagi nanti.</p></section>`;
@@ -109,7 +109,7 @@ function vHasil(){const r=hasil,ok=r.status==="selesai";
 
 function render(){const app=$("app");clearInterval(timer);
   if(!sb||belum){app.innerHTML=kepala("Mahjong Koi")+`<section class="card"><h2>Segera dibuka</h2><p class="small muted">Mahjong Koi belum disambungkan.</p></section>`;return}
-  if(!me){app.innerHTML=kepala("Mahjong Koi")+`<section class="card"><h2>Masuk dulu</h2><p class="small">Mahjong Koi memakai akun Kolam Koi. Masuk dengan nomor HP dan PIN di Kolam Koi, lalu kembali ke sini.</p><a class="btn gold" style="display:grid;place-items:center;text-decoration:none" href="../">Buka Kolam Koi</a></section>`;return}
+  if(!me){app.innerHTML=kepala("Mahjong Koi")+`<section class="card"><h2>Masuk dulu</h2><p class="small">Mahjong Koi memakai akun Kolam Koi. Masuk dengan nomor HP dan PIN di Kolam Koi, lalu kembali ke sini.</p><a class="btn gold" style="display:grid;place-items:center;text-decoration:none" href="../?tab=game">Buka Kolam Koi</a></section>`;return}
   if(view==="main"&&G){app.innerHTML=vMain();gambarPapan();
     $("urung").onclick=urungkan;$("tunjuk").onclick=petunjuk;$("henti").onclick=()=>{if(confirm("Berhenti sekarang? Skor dihitung dari pasangan yang sudah diambil."+(G.mode==="harian"?" Jatah harian tetap terpakai.":"")))akhiri(true)};
     $("kembali").onclick=e=>{e.preventDefault();view="lobi";render()};
