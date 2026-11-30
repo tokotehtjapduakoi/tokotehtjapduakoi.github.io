@@ -15,18 +15,7 @@ const newId=()=>crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-1
 
 let belum=false,sb=null,uid=null,bukaId=null,me=null,board=null,view="lobi",tanya=null,G=null,hasil=null,busy=false,timer=0;
 
-/* ---------- gambar ubin (geometris & huruf, tanpa ilustrasi) ---------- */
-const POS=[[10,12],[20,12],[30,12],[10,26],[20,26],[30,26],[10,40],[20,40],[30,40]];
-const POLA={1:[4],2:[1,7],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8],7:[0,1,2,4,6,7,8],8:[0,1,2,3,5,6,7,8],9:[0,1,2,3,4,5,6,7,8]};
-const ANGKA="一二三四五六七八九",ANGIN="東南西北";
-function wajah(f){const s=f[0],v=+f.slice(1);let isi="";
-  if(s==="d")isi=POLA[v].map((p,i)=>`<circle cx="${POS[p][0]}" cy="${POS[p][1]}" r="${v===1?9:4.6}" fill="none" stroke="${["var(--hijau-ubin)","var(--merah-ubin)","var(--biru-ubin)"][(i+v)%3]}" stroke-width="2.6"/>`).join("");
-  else if(s==="b")isi=POLA[v].map(p=>`<rect x="${POS[p][0]-2.2}" y="${POS[p][1]-5.5}" width="4.4" height="11" rx="2" fill="${v===1||p===4&&v%2?"var(--merah-ubin)":"var(--hijau-ubin)"}"/>`).join("");
-  else if(s==="k")isi=`<text x="20" y="22" text-anchor="middle" font-size="18" font-weight="700" fill="var(--tinta)">${ANGKA[v-1]}</text><text x="20" y="45" text-anchor="middle" font-size="17" font-weight="700" fill="var(--merah-ubin)">萬</text>`;
-  else if(s==="w")isi=`<text x="20" y="35" text-anchor="middle" font-size="24" font-weight="700" fill="var(--tinta)">${ANGIN[v-1]}</text>`;
-  else if(v===3)isi=`<rect x="9" y="10" width="22" height="32" rx="3" fill="none" stroke="var(--biru-ubin)" stroke-width="3"/>`;
-  else isi=`<text x="20" y="35" text-anchor="middle" font-size="24" font-weight="700" fill="${v===1?"var(--merah-ubin)":"var(--hijau-ubin)"}">${v===1?"中":"發"}</text>`;
-  return `<svg viewBox="0 0 40 52" aria-hidden="true" font-family="'Noto Serif CJK SC','Songti SC','SimSun',serif">${isi}</svg>`}
+const wajah=window.MjUbin.wajah;
 
 /* ---------- data ---------- */
 async function rpc(fn,a){const {data,error}=await sb.rpc(fn,a||{});if(error)throw error;return data}
@@ -104,7 +93,7 @@ function vKunci(){const g=me.gate,lama=g.days?`selama ${g.days} hari`:"selamanya
   let h=kepala(g.name||"Mahjong Koi")+`<section class="card"><h2>Game ini terkunci</h2><p class="small">Buka sekali, lalu main ${lama}: main harian, latihan, dan peringkat.</p>${g.rejected?`<p class="small bad">Bukti bayar sebelumnya ditolak kasir: ${esc(g.rejected.note||"-")}. Kirim bukti yang benar di bawah.</p>`:""}</section>`;
   if(g.pending)return h+`<section class="card tanya"><h2>Bukti sedang dicek</h2><p class="small">Bukti bayar ${rupiah(g.pending.amount_rp)} terkirim ${tgl(g.pending.at)}. Kasir mencocokkan dengan uang masuk di QRIS toko. Setelah disetujui, game langsung terbuka.</p><button type="button" class="btn gold" id="cek"${busy?" disabled":""}>Cek lagi</button></section>`;
   if(g.price_points)h+=`<section class="card"><h2>Tukar poin</h2><p class="small">Pakai <b>${g.price_points} poin</b> Kolam Koi. Poinmu sekarang: <b>${me.bank}</b>.</p>${tanya==="poin"?`<div class="card tanya" style="box-shadow:none"><p class="small"><b>Pakai ${g.price_points} poin untuk membuka Mahjong Koi ${lama}?</b> Poin yang sudah dipakai tidak kembali.</p><div class="row"><button type="button" class="btn" style="flex:1" id="ya-poin"${busy?" disabled":""}>Ya, buka</button><button type="button" class="btn ghost" style="flex:1" id="batal">Batal</button></div></div>`:`<button type="button" class="btn gold" id="poin"${cukup&&!busy?"":" disabled"}>${cukup?`Buka dengan ${g.price_points} poin`:"Poin belum cukup"}</button>`}</section>`;
-  if(g.price_rp)h+=`<section class="card"><h2>Bayar QRIS ${rupiah(g.price_rp)}</h2><ol class="steps"><li>Simpan gambar QRIS di bawah, lalu buka dari galeri di aplikasi bank atau e-wallet. Bisa juga scan dari HP lain.</li><li>Bayar tepat <b>${rupiah(g.price_rp)}</b>.</li><li>Screenshot layar "pembayaran berhasil", lalu kirim di sini.</li><li>Kasir mengecek uang masuk, lalu game terbuka.</li></ol>
+  if(g.price_rp)h+=`<section class="card"><h2>Bayar QRIS ${rupiah(g.price_rp)}</h2><ol class="steps"><li>Simpan gambar QRIS di bawah, lalu buka dari galeri di aplikasi bank atau e-wallet. Bisa juga scan dari HP lain.</li><li><span>Bayar tepat <b>${rupiah(g.price_rp)}</b>.</span></li><li>Screenshot layar "pembayaran berhasil", lalu kirim di sini.</li><li>Kasir mengecek uang masuk, lalu game terbuka.</li></ol>
    <div id="qris-box"><img class="qris" id="qris" src="../../booth/aset/qris.png" alt="QRIS Toko Teh Tjap Dua Koi"><a class="btn ghost sm" href="../../booth/aset/qris.png" download="QRIS-Tjap-Dua-Koi.png" style="display:grid;place-items:center;text-decoration:none">Simpan gambar QRIS</a></div>
    <button type="button" class="btn gold" id="bukti"${busy?" disabled":""}>Kirim screenshot bukti bayar</button></section>`;
   h+=`<section class="card"><h2>Punya kode dari toko?</h2><label for="kode">Kode akses<input id="kode" class="txt" autocomplete="off" autocapitalize="characters" maxlength="20" placeholder="MJ-XXXXXXXX"></label><button type="button" class="btn ghost" id="pakai-kode"${busy?" disabled":""}>Pakai kode</button></section>`;

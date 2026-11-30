@@ -102,6 +102,10 @@ create table if not exists public.mj_passes(
   valid_until timestamptz        -- kosong = selamanya
 );
 create index if not exists mj_passes_member on public.mj_passes(member_id, game, status);
+alter table public.mj_gates add column if not exists per_room boolean not null default false;  -- kredit sekali pakai per room
+alter table public.mj_passes add column if not exists used_room uuid;
+insert into public.mj_gates(game, name, locked, per_room) values ('mahjong4', 'Mahjong 4 Pemain', true, true)
+  on conflict do nothing;
 
 -- Kode akses dari pemilik: untuk tes, hadiah, atau tamu. Membuka game tanpa poin/QRIS.
 create table if not exists public.mj_codes(
@@ -240,6 +244,7 @@ language sql stable security definer set search_path = public as $$
   left join lateral (select p.id, p.valid_until from mj_passes p
                       where p.member_id = p_me and p.game = g.game and p.status = 'aktif'
                         and (p.valid_until is null or p.valid_until > now())
+                        and (not g.per_room or p.used_room is null)   -- kredit room yang belum dipakai
                       order by p.valid_until desc nulls first limit 1) a on true
   where g.game = p_game $$;
 
@@ -481,7 +486,8 @@ begin
   if exists (select 1 from mj_passes where member_id = me and code = c.code) then raise exception 'Kode ini sudah kamu pakai'; end if;
   if c.used >= c.max_uses then raise exception 'Kode ini sudah habis dipakai'; end if;
   if exists (select 1 from mj_passes where member_id = me and game = c.game and status = 'aktif'
-               and (valid_until is null or valid_until > now())) then
+               and (valid_until is null or valid_until > now())
+               and (used_room is null or not (select per_room from mj_gates where game = c.game))) then
     raise exception 'Game ini sudah terbuka untukmu. Simpan kodenya untuk orang lain.';
   end if;
   update mj_codes set used = used + 1 where code = c.code;
@@ -629,7 +635,7 @@ begin
     updated_at = now(), updated_by = auth.uid()
   where game = p_game returning * into g;
   if not found then raise exception 'Game tidak dikenal'; end if;
-  if g.locked and g.price_points is null and g.price_rp is null then
+  if g.locked and not g.per_room and g.price_points is null and g.price_rp is null then   -- room berbayar boleh hanya lewat kode
     raise exception 'Isi harga poin atau harga QRIS sebelum mengunci';
   end if;
   perform mj__audit('kunci', jsonb_build_object('game', p_game) || p);
@@ -686,10 +692,710 @@ begin
     jsonb_build_object('phone', p_phone, 'reason', p_reason));
 end $$;
 
+-- =====================================================================
+-- MAHJONG 4 PEMAIN (aturan Hong Kong lengkap; 2-3 pemain pakai aturan Sanma: tanpa Karakter 2-8, tanpa chow; tanpa bot)
+-- - Tuan rumah membayar 1 room (kredit 'mahjong4': poin / QRIS / kode akses), teman member masuk gratis.
+-- - Server memegang tembok & tangan semua pemain. HP hanya melihat tangannya sendiri.
+-- - Skor hanya angka di dalam game: tidak bisa ditukar poin, voucher, atau uang. Tidak ada taruhan.
+-- - Pemain yang diam: waktu habis -> ubin terakhir dibuang otomatis / klaim dilewati (bukan bot).
+-- =====================================================================
+
+create table if not exists public.mh_rooms(
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  host uuid not null references public.kk_members(user_id) on delete cascade,
+  status text not null default 'lobi' check (status in ('lobi','main','selesai','batal')),
+  max_hands integer not null default 4 check (max_hands between 1 and 32),
+  min_faan integer not null default 0 check (min_faan between 0 and 5),
+  hand_no integer not null default 0,
+  round_wind smallint not null default 1,
+  dealer smallint,
+  version bigint not null default 1,
+  pass_id uuid,
+  created_at timestamptz not null default now(),
+  started_at timestamptz,
+  ended_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.mh_seats(
+  room_id uuid not null references public.mh_rooms(id) on delete cascade,
+  seat smallint not null check (seat between 0 and 3),
+  member_id uuid not null references public.kk_members(user_id) on delete cascade,
+  score integer not null default 0,
+  joined_at timestamptz not null default now(),
+  primary key (room_id, seat),
+  unique (room_id, member_id)
+);
+create index if not exists mh_seats_member on public.mh_seats(member_id);
+-- Satu baris per room: keadaan tangan yang sedang dimainkan.
+create table if not exists public.mh_hands(
+  room_id uuid primary key references public.mh_rooms(id) on delete cascade,
+  wall text[] not null,
+  draw_pos integer not null,       -- ambil dari depan
+  back_pos integer not null,       -- ubin pengganti (bunga/kong) dari belakang
+  turn smallint,
+  phase text not null check (phase in ('buang','klaim','selesai')),
+  deadline timestamptz,
+  last_draw text,
+  kong_draw boolean not null default false,
+  discard_tile text,
+  discard_seat smallint,
+  claim_kind text,                 -- 'buang' | 'rampok' (rampok kong)
+  eligible smallint[] not null default '{}',
+  claims jsonb not null default '{}'::jsonb,
+  result jsonb
+);
+create table if not exists public.mh_hand_seats(
+  room_id uuid not null references public.mh_rooms(id) on delete cascade,
+  seat smallint not null,
+  concealed text[] not null default '{}',
+  melds jsonb not null default '[]'::jsonb,   -- [{"t":"C|P|K","k":"k3","o":true}]
+  flowers text[] not null default '{}',
+  discards text[] not null default '{}',
+  primary key (room_id, seat)
+);
+create table if not exists public.mh_results(
+  id bigserial primary key,
+  room_id uuid not null references public.mh_rooms(id) on delete cascade,
+  hand_no integer not null,
+  winner smallint,
+  from_seat smallint,
+  self_draw boolean,
+  faan integer,
+  points integer,
+  detail jsonb not null default '{}'::jsonb,
+  at timestamptz not null default now()
+);
+alter table public.mh_rooms enable row level security;
+alter table public.mh_seats enable row level security;
+alter table public.mh_hands enable row level security;
+alter table public.mh_hand_seats enable row level security;
+alter table public.mh_results enable row level security;
+
+-- ---------- Ubin ----------
+-- Kode: k1-k9 karakter, b1-b9 bambu, d1-d9 bulat, w1-w4 angin (Timur..Utara), n1-n3 naga (merah, hijau, putih), f1-f8 bunga.
+create or replace function public.mh__k(t text) returns integer
+language sql immutable as $$
+  select case left(t, 1) when 'k' then 0 when 'b' then 9 when 'd' then 18 when 'w' then 27 when 'n' then 31 end
+         + substr(t, 2)::integer $$;
+create or replace function public.mh__t(i integer) returns text
+language sql immutable as $$
+  select case when i <= 9 then 'k' || i when i <= 18 then 'b' || (i - 9) when i <= 27 then 'd' || (i - 18)
+              when i <= 31 then 'w' || (i - 27) else 'n' || (i - 31) end $$;
+create or replace function public.mh__sort(a text[]) returns text[]
+language sql immutable as $$
+  select coalesce(array_agg(x order by case when left(x, 1) = 'f' then 100 + substr(x, 2)::int else mh__k(x) end), '{}')
+    from unnest(a) x $$;
+create or replace function public.mh__counts(a text[]) returns integer[]
+language sql immutable as $$
+  select array_agg(coalesce(c.n, 0) order by g.i)
+    from generate_series(1, 34) g(i)
+    left join (select mh__k(x) i, count(*)::int n from unnest(a) x group by 1) c on c.i = g.i $$;
+create or replace function public.mh__cnt(a text[], t text) returns integer
+language sql immutable as $$ select count(*)::int from unnest(a) x where x = t $$;
+-- Buang n ubin t dari daftar (galat kalau tidak cukup).
+create or replace function public.mh__rm(a text[], t text, n integer) returns text[]
+language plpgsql immutable as $$
+declare o text[] := '{}'; x text; sisa integer := n;
+begin
+  foreach x in array coalesce(a, '{}') loop
+    if x = t and sisa > 0 then sisa := sisa - 1; else o := o || x; end if;
+  end loop;
+  if sisa > 0 then raise exception 'Ubin tidak ada di tangan'; end if;
+  return o;
+end $$;
+
+-- Semua cara menyusun hitungan ubin jadi set (C=chow, P=pung) + tepat satu pasang (E) bila need_pair.
+create or replace function public.mh__sets(c integer[], need_pair boolean) returns setof text[]
+language plpgsql immutable as $$
+declare i integer; c2 integer[]; r text[];
+begin
+  select min(x) into i from generate_subscripts(c, 1) x where c[x] > 0;
+  if i is null then
+    if not need_pair then return next '{}'::text[]; end if;
+    return;
+  end if;
+  if need_pair and c[i] >= 2 then
+    c2 := c; c2[i] := c2[i] - 2;
+    for r in select * from mh__sets(c2, false) loop return next array['E:' || mh__t(i)] || r; end loop;
+  end if;
+  if c[i] >= 3 then
+    c2 := c; c2[i] := c2[i] - 3;
+    for r in select * from mh__sets(c2, need_pair) loop return next array['P:' || mh__t(i)] || r; end loop;
+  end if;
+  if i <= 27 and (i - 1) % 9 <= 6 and c[i + 1] > 0 and c[i + 2] > 0 then
+    c2 := c; c2[i] := c2[i] - 1; c2[i + 1] := c2[i + 1] - 1; c2[i + 2] := c2[i + 2] - 1;
+    for r in select * from mh__sets(c2, need_pair) loop return next array['C:' || mh__t(i)] || r; end loop;
+  end if;
+  return;
+end $$;
+
+create or replace function public.mh__thirteen(c integer[]) returns boolean
+language sql immutable as $$
+  select (select bool_and(c[i] >= 1) from unnest(array[1,9,10,18,19,27,28,29,30,31,32,33,34]) i)
+     and (select sum(x) from unnest(c) x) = 14
+     and (select coalesce(sum(c[i]), 0) from generate_series(1, 34) i
+           where i not in (1,9,10,18,19,27,28,29,30,31,32,33,34)) = 0 $$;
+
+-- Hitung faan satu susunan. ctx: self, closed, seat_wind, round_wind, flowers[], kong_draw, robbed, last_tile.
+create or replace function public.mh__faan(sets text[], ctx jsonb) returns jsonb
+language plpgsql immutable as $$
+declare
+  it jsonb := '[]'; g text; ty text; t text; s text; v integer;
+  nc integer := 0; np integer := 0; pair text := ''; suits text[] := '{}'; hon boolean := false;
+  term_only boolean := true; th_only boolean := true; dp integer := 0; wp integer := 0;
+  sw text := 'w' || (ctx->>'seat_wind'); rw text := 'w' || (ctx->>'round_wind'); swn integer := (ctx->>'seat_wind')::int;
+  fl text[] := coalesce((select array_agg(x) from jsonb_array_elements_text(ctx->'flowers') x), '{}');
+  m integer;
+begin
+  foreach g in array sets loop
+    ty := split_part(g, ':', 1); t := split_part(g, ':', 2); s := left(t, 1); v := substr(t, 2)::int;
+    if ty = 'C' then nc := nc + 1; elsif ty in ('P','K') then np := np + 1; else pair := t; end if;
+    if s in ('k','b','d') then
+      if not s = any(suits) then suits := suits || s; end if;
+      if ty = 'C' or v not in (1, 9) then term_only := false; th_only := false; end if;
+    else
+      hon := true; term_only := false;
+    end if;
+    if ty in ('P','K') and s = 'n' then dp := dp + 1; end if;
+    if ty in ('P','K') and s = 'w' then wp := wp + 1; end if;
+    if ty in ('P','K') and t = sw then it := it || jsonb_build_array(jsonb_build_array('Angin kursi', 1)); end if;
+    if ty in ('P','K') and t = rw then it := it || jsonb_build_array(jsonb_build_array('Angin ronde', 1)); end if;
+  end loop;
+  if (ctx->>'self')::boolean then it := it || jsonb_build_array(jsonb_build_array('Menang sendiri', 1)); end if;
+  if (ctx->>'closed')::boolean and not (ctx->>'self')::boolean then it := it || jsonb_build_array(jsonb_build_array('Tangan tertutup', 1)); end if;
+  if nc = 4 then it := it || jsonb_build_array(jsonb_build_array('Semua chow', 1)); end if;
+  if np = 4 then it := it || jsonb_build_array(jsonb_build_array('Semua pung', 3)); end if;
+  if cardinality(suits) = 0 then it := it || jsonb_build_array(jsonb_build_array('Semua honor', 10));
+  elsif cardinality(suits) = 1 and hon then it := it || jsonb_build_array(jsonb_build_array('Satu jenis campur', 3));
+  elsif cardinality(suits) = 1 then it := it || jsonb_build_array(jsonb_build_array('Satu jenis murni', 7)); end if;
+  if term_only then it := it || jsonb_build_array(jsonb_build_array('Semua ujung', 10));
+  elsif th_only and hon and cardinality(suits) > 0 then it := it || jsonb_build_array(jsonb_build_array('Ujung dan honor', 4)); end if;
+  if dp = 3 then it := it || jsonb_build_array(jsonb_build_array('Tiga naga besar', 8));
+  elsif dp = 2 and left(pair, 1) = 'n' then it := it || jsonb_build_array(jsonb_build_array('Tiga naga kecil', 5)); end if;
+  if dp > 0 then it := it || jsonb_build_array(jsonb_build_array('Pung naga', dp)); end if;
+  if wp = 4 then it := it || jsonb_build_array(jsonb_build_array('Empat angin besar', 13));
+  elsif wp = 3 and left(pair, 1) = 'w' then it := it || jsonb_build_array(jsonb_build_array('Empat angin kecil', 10)); end if;
+  if cardinality(fl) = 0 then it := it || jsonb_build_array(jsonb_build_array('Tanpa bunga', 1));
+  else
+    select count(*) into m from unnest(fl) x where substr(x, 2)::int in (swn, swn + 4);
+    if m > 0 then it := it || jsonb_build_array(jsonb_build_array('Bunga kursi', m)); end if;
+    if array['f1','f2','f3','f4'] <@ fl then it := it || jsonb_build_array(jsonb_build_array('Satu set bunga', 2)); end if;
+    if array['f5','f6','f7','f8'] <@ fl then it := it || jsonb_build_array(jsonb_build_array('Satu set musim', 2)); end if;
+  end if;
+  if (ctx->>'kong_draw')::boolean then it := it || jsonb_build_array(jsonb_build_array('Menang dari ubin kong', 1)); end if;
+  if (ctx->>'robbed')::boolean then it := it || jsonb_build_array(jsonb_build_array('Rampok kong', 1)); end if;
+  if (ctx->>'last_tile')::boolean then it := it || jsonb_build_array(jsonb_build_array('Ubin terakhir', 1)); end if;
+  return jsonb_build_object('faan', least(13, (select coalesce(sum((x->>1)::int), 0) from jsonb_array_elements(it) x)),
+                            'items', it, 'sets', to_jsonb(sets));
+end $$;
+
+create or replace function public.mh__pts(f integer) returns integer
+language sql immutable as $$ select (array[1,2,4,8,16,24,32,48,64,96,128,192,256,384])[least(greatest(f, 0), 13) + 1] $$;
+
+-- ---------- Kursi ----------
+create or replace function public.mh__order(p_room uuid) returns smallint[]
+language sql stable as $$ select coalesce(array_agg(seat order by seat), '{}') from mh_seats where room_id = p_room $$;
+create or replace function public.mh__next(o smallint[], s smallint) returns smallint
+language sql immutable as $$ select o[(array_position(o, s) % cardinality(o)) + 1] $$;
+-- Jarak giliran dari a ke b (0 = sama).
+create or replace function public.mh__dist(o smallint[], a smallint, b smallint) returns integer
+language sql immutable as $$ select (array_position(o, b) - array_position(o, a) + cardinality(o)) % cardinality(o) $$;
+-- Angin kursi: 1 = Timur (bandar), lalu Selatan, Barat, Utara sesuai urutan duduk.
+create or replace function public.mh__wind(p_room uuid, s smallint) returns integer
+language sql stable as $$ select mh__dist(mh__order(p_room), r.dealer, s) + 1 from mh_rooms r where r.id = p_room $$;
+
+-- Tangan menang? Kembalikan {faan, items, sets} terbaik, atau null.
+create or replace function public.mh__win(p_room uuid, p_seat smallint, p_tiles text[], p_self boolean, p_robbed boolean)
+returns jsonb language plpgsql stable as $$
+declare r mh_rooms; h mh_hands; hs mh_hand_seats; c integer[]; md text[]; d text[]; res jsonb; best jsonb; ctx jsonb;
+begin
+  if cardinality(p_tiles) % 3 <> 2 then return null; end if;
+  select * into r from mh_rooms where id = p_room;
+  select * into h from mh_hands where room_id = p_room;
+  select * into hs from mh_hand_seats where room_id = p_room and seat = p_seat;
+  select coalesce(array_agg((m->>'t') || ':' || (m->>'k')), '{}') into md from jsonb_array_elements(hs.melds) m;
+  ctx := jsonb_build_object('self', p_self, 'closed', not exists (select 1 from jsonb_array_elements(hs.melds) m where (m->>'o')::boolean),
+    'seat_wind', mh__wind(p_room, p_seat), 'round_wind', r.round_wind, 'flowers', to_jsonb(hs.flowers),
+    'kong_draw', p_self and h.kong_draw, 'robbed', p_robbed, 'last_tile', h.draw_pos > h.back_pos);
+  c := mh__counts(p_tiles);
+  if cardinality(md) = 0 and mh__thirteen(c) then
+    best := jsonb_build_object('faan', 13, 'items', jsonb_build_array(jsonb_build_array('Tiga belas yatim', 13)), 'sets', '[]'::jsonb);
+  end if;
+  for d in select * from mh__sets(c, true) loop
+    res := mh__faan(d || md, ctx);
+    if best is null or (res->>'faan')::int > (best->>'faan')::int then best := res; end if;
+  end loop;
+  if best is null or (best->>'faan')::int < r.min_faan then return null; end if;
+  return best;
+end $$;
+
+-- ---------- Jalannya tangan ----------
+create or replace function public.mh__deal(p_room uuid) returns void
+language plpgsql as $$
+declare r mh_rooms; o smallint[]; w text[]; dp integer := 1; bp integer; s smallint; hand text[]; fl text[]; x text; i integer; ld text;
+begin
+  select * into r from mh_rooms where id = p_room;
+  o := mh__order(p_room);
+  select array_agg(t order by gen_random_uuid()) into w from (
+    -- 2-3 pemain (aturan Sanma): Karakter 2-8 tidak dipakai, tembok 116 ubin
+    select s2 || g t from unnest(array['k','b','d']) s2, generate_series(1, 9) g, generate_series(1, 4)
+     where cardinality(o) = 4 or s2 <> 'k' or g in (1, 9)
+    union all select 'w' || g from generate_series(1, 4) g, generate_series(1, 4)
+    union all select 'n' || g from generate_series(1, 3) g, generate_series(1, 4)
+    union all select 'f' || g from generate_series(1, 8) g) z;
+  bp := cardinality(w);
+  delete from mh_hand_seats where room_id = p_room;
+  for i in 0 .. cardinality(o) - 1 loop
+    s := o[((array_position(o, r.dealer) - 1 + i) % cardinality(o)) + 1];
+    hand := w[dp:dp + 12]; dp := dp + 13;
+    if s = r.dealer then hand := hand || w[dp]; dp := dp + 1; end if;
+    fl := '{}';
+    loop
+      exit when not exists (select 1 from unnest(hand) y where left(y, 1) = 'f');
+      foreach x in array hand loop
+        if left(x, 1) = 'f' then fl := fl || x; hand := mh__rm(hand, x, 1) || w[bp]; bp := bp - 1; end if;
+      end loop;
+    end loop;
+    if s = r.dealer then ld := hand[cardinality(hand)]; end if;
+    insert into mh_hand_seats(room_id, seat, concealed, flowers) values (p_room, s, hand, fl);
+  end loop;
+  insert into mh_hands(room_id, wall, draw_pos, back_pos, turn, phase, deadline, last_draw)
+    values (p_room, w, dp, bp, r.dealer, 'buang', now() + interval '40 seconds', ld)
+  on conflict (room_id) do update set wall = excluded.wall, draw_pos = excluded.draw_pos, back_pos = excluded.back_pos,
+    turn = excluded.turn, phase = 'buang', deadline = excluded.deadline, last_draw = excluded.last_draw, kong_draw = false,
+    discard_tile = null, discard_seat = null, claim_kind = null, eligible = '{}', claims = '{}', result = null;
+  update mh_rooms set hand_no = hand_no + 1 where id = p_room;
+end $$;
+
+-- Ambil satu ubin (bunga langsung disisihkan & diganti dari belakang). null = tembok habis.
+create or replace function public.mh__draw(p_room uuid, p_seat smallint, p_back boolean) returns text
+language plpgsql as $$
+declare h mh_hands; t text; back boolean := p_back;
+begin
+  select * into h from mh_hands where room_id = p_room;
+  loop
+    if h.draw_pos > h.back_pos then
+      update mh_hands set draw_pos = h.draw_pos, back_pos = h.back_pos where room_id = p_room;
+      return null;
+    end if;
+    if back then t := h.wall[h.back_pos]; h.back_pos := h.back_pos - 1;
+    else t := h.wall[h.draw_pos]; h.draw_pos := h.draw_pos + 1; end if;
+    exit when left(t, 1) <> 'f';
+    update mh_hand_seats set flowers = flowers || t where room_id = p_room and seat = p_seat;
+    back := true;
+  end loop;
+  update mh_hands set draw_pos = h.draw_pos, back_pos = h.back_pos, last_draw = t where room_id = p_room;
+  update mh_hand_seats set concealed = concealed || t where room_id = p_room and seat = p_seat;
+  return t;
+end $$;
+
+create or replace function public.mh__end(p_room uuid, p_winner smallint, p_from smallint, p_self boolean, p_robbed boolean, p_tile text)
+returns void language plpgsql as $$
+declare r mh_rooms; hs mh_hand_seats; tiles text[]; res jsonb; p integer; o smallint[]; s smallint; pay jsonb := '{}'; n integer;
+begin
+  select * into r from mh_rooms where id = p_room;
+  o := mh__order(p_room); n := cardinality(o);
+  if p_winner is null then
+    update mh_hands set phase = 'selesai', turn = null, deadline = now() + interval '20 seconds',
+      result = jsonb_build_object('seri', true, 'dealer_stays', true) where room_id = p_room;
+    insert into mh_results(room_id, hand_no, detail) values (p_room, r.hand_no, '{"seri": true}');
+    return;
+  end if;
+  select * into hs from mh_hand_seats where room_id = p_room and seat = p_winner;
+  tiles := hs.concealed || case when p_self then '{}'::text[] else array[p_tile] end;
+  res := mh__win(p_room, p_winner, tiles, p_self, p_robbed);
+  if res is null then raise exception 'Tangan belum menang'; end if;
+  p := mh__pts((res->>'faan')::int);
+  update mh_hand_seats set concealed = mh__sort(tiles) where room_id = p_room and seat = p_winner;
+  foreach s in array o loop
+    if s = p_winner then pay := pay || jsonb_build_object(s::text, p * (n - 1));
+    elsif p_self then pay := pay || jsonb_build_object(s::text, -p);
+    elsif s = p_from then pay := pay || jsonb_build_object(s::text, -p * (n - 1));
+    else pay := pay || jsonb_build_object(s::text, 0); end if;
+  end loop;
+  update mh_seats set score = score + (pay->>seat::text)::int where room_id = p_room;
+  res := res || jsonb_build_object('winner', p_winner, 'from', p_from, 'self', p_self, 'tile', p_tile,
+    'points', p, 'pay', pay, 'hand', to_jsonb(mh__sort(tiles)), 'melds', hs.melds, 'flowers', to_jsonb(hs.flowers),
+    'dealer_stays', p_winner = r.dealer);
+  update mh_hands set phase = 'selesai', turn = null, deadline = now() + interval '20 seconds', result = res where room_id = p_room;
+  insert into mh_results(room_id, hand_no, winner, from_seat, self_draw, faan, points, detail)
+    values (p_room, r.hand_no, p_winner, p_from, p_self, (res->>'faan')::int, p, res);
+end $$;
+
+-- Mulai giliran seat: ambil ubin lalu harus membuang.
+create or replace function public.mh__turn(p_room uuid, p_seat smallint, p_back boolean, p_kong boolean) returns void
+language plpgsql as $$
+begin
+  if mh__draw(p_room, p_seat, p_back) is null then perform mh__end(p_room, null, null, false, false, null); return; end if;
+  update mh_hands set turn = p_seat, phase = 'buang', deadline = now() + interval '40 seconds', kong_draw = p_kong,
+    discard_tile = null, discard_seat = null, claim_kind = null, eligible = '{}', claims = '{}' where room_id = p_room;
+end $$;
+
+-- Pilihan yang sah untuk satu kursi saat ini. p_all: abaikan "sudah menjawab" (untuk menghitung siapa yang berhak klaim).
+create or replace function public.mh__options(p_room uuid, p_seat smallint, p_all boolean default false) returns jsonb
+language plpgsql stable as $$
+declare h mh_hands; hs mh_hand_seats; o jsonb := '[]'; k integer; m jsonb; t text; v integer; st integer; c integer;
+        sisa integer; seats smallint[];
+begin
+  select * into h from mh_hands where room_id = p_room;
+  if not found then return o; end if;
+  select * into hs from mh_hand_seats where room_id = p_room and seat = p_seat;
+  if not found then return o; end if;
+  sisa := h.back_pos - h.draw_pos + 1;
+  if h.phase = 'buang' and h.turn = p_seat then
+    o := o || '[{"a":"buang"}]'::jsonb;
+    if h.last_draw is not null and mh__win(p_room, p_seat, hs.concealed, true, false) is not null then o := o || '[{"a":"menang"}]'::jsonb; end if;
+    if sisa > 0 then
+      for k in select distinct mh__k(x) from unnest(hs.concealed) x loop
+        if mh__cnt(hs.concealed, mh__t(k)) = 4 then o := o || jsonb_build_array(jsonb_build_object('a', 'kong', 't', mh__t(k))); end if;
+      end loop;
+      for m in select * from jsonb_array_elements(hs.melds) loop
+        if m->>'t' = 'P' and (m->>'k') = any(hs.concealed) then o := o || jsonb_build_array(jsonb_build_object('a', 'kong', 't', m->>'k')); end if;
+      end loop;
+    end if;
+  elsif h.phase = 'klaim' and p_seat <> h.discard_seat and (p_all or not h.claims ? p_seat::text) then
+    t := h.discard_tile;
+    if mh__win(p_room, p_seat, hs.concealed || t, false, h.claim_kind = 'rampok') is not null then
+      o := o || '[{"a":"menang"}]'::jsonb;
+    end if;
+    if h.claim_kind = 'buang' then
+      c := mh__cnt(hs.concealed, t);
+      if c >= 2 then o := o || '[{"a":"pung"}]'::jsonb; end if;
+      if c >= 3 and sisa > 0 then o := o || jsonb_build_array(jsonb_build_object('a', 'kong', 't', t)); end if;
+      seats := mh__order(p_room);
+      if cardinality(seats) = 4 and left(t, 1) in ('k','b','d') and p_seat = mh__next(seats, h.discard_seat) then   -- 2-3 pemain: tanpa chow
+        v := substr(t, 2)::int;
+        for st in greatest(1, v - 2) .. least(7, v) loop
+          if (select bool_and(i = v or left(t, 1) || i = any(hs.concealed)) from generate_series(st, st + 2) i) then
+            o := o || jsonb_build_array(jsonb_build_object('a', 'chow', 't', left(t, 1) || st));
+          end if;
+        end loop;
+      end if;
+    end if;
+    if jsonb_array_length(o) > 0 then o := o || '[{"a":"lewat"}]'::jsonb; end if;
+  end if;
+  return o;
+end $$;
+
+create or replace function public.mh__after_discard(p_room uuid, p_seat smallint, p_tile text, p_kind text) returns void
+language plpgsql as $$
+declare el smallint[];
+begin
+  update mh_hands set discard_tile = p_tile, discard_seat = p_seat, claim_kind = p_kind, claims = '{}', last_draw = null,
+    phase = 'klaim', turn = null where room_id = p_room;
+  select coalesce(array_agg(s), '{}') into el from unnest(mh__order(p_room)) s
+   where s <> p_seat and jsonb_array_length(mh__options(p_room, s, true)) > 0;
+  if cardinality(el) = 0 then
+    if p_kind = 'rampok' then perform mh__turn(p_room, p_seat, true, true);
+    else perform mh__turn(p_room, mh__next(mh__order(p_room), p_seat), false, false); end if;
+  else
+    update mh_hands set eligible = el, deadline = now() + interval '12 seconds' where room_id = p_room;
+  end if;
+end $$;
+
+create or replace function public.mh__discard(p_room uuid, p_seat smallint, p_tile text) returns void
+language plpgsql as $$
+begin
+  update mh_hand_seats set concealed = mh__rm(concealed, p_tile, 1), discards = discards || p_tile
+   where room_id = p_room and seat = p_seat;
+  perform mh__after_discard(p_room, p_seat, p_tile, 'buang');
+end $$;
+
+-- Putuskan klaim atas ubin buangan: menang > pung/kong > chow; sesama menang: yang paling dekat sesudah pembuang.
+create or replace function public.mh__resolve(p_room uuid, p_force boolean) returns void
+language plpgsql as $$
+declare h mh_hands; o smallint[]; s smallint; a text; ct text; t text; d smallint; lain text[];
+begin
+  select * into h from mh_hands where room_id = p_room;
+  if h.phase <> 'klaim' then return; end if;
+  if not p_force and exists (select 1 from unnest(h.eligible) e where not h.claims ? e::text) then return; end if;
+  o := mh__order(p_room); t := h.discard_tile; d := h.discard_seat;
+  select k::smallint, v->>'a', v->>'t' into s, a, ct from jsonb_each(h.claims) j(k, v)
+   where v->>'a' <> 'lewat'
+   order by case v->>'a' when 'menang' then 0 when 'kong' then 1 when 'pung' then 1 else 2 end, mh__dist(o, d, k::smallint)
+   limit 1;
+  if s is null then
+    if h.claim_kind = 'rampok' then perform mh__turn(p_room, d, true, true);
+    else perform mh__turn(p_room, mh__next(o, d), false, false); end if;
+    return;
+  end if;
+  if a = 'menang' then
+    if h.claim_kind = 'rampok' then
+      update mh_hand_seats set melds = (select jsonb_agg(case when m->>'t' = 'K' and m->>'k' = t then m || '{"t":"P"}' else m end)
+                                          from jsonb_array_elements(melds) m)
+       where room_id = p_room and seat = d;
+    else
+      update mh_hand_seats set discards = discards[1:cardinality(discards) - 1] where room_id = p_room and seat = d;
+    end if;
+    perform mh__end(p_room, s, d, false, h.claim_kind = 'rampok', t);
+    return;
+  end if;
+  update mh_hand_seats set discards = discards[1:cardinality(discards) - 1] where room_id = p_room and seat = d;
+  if a = 'pung' then
+    update mh_hand_seats set concealed = mh__rm(concealed, t, 2), melds = melds || jsonb_build_array(jsonb_build_object('t', 'P', 'k', t, 'o', true))
+     where room_id = p_room and seat = s;
+  elsif a = 'kong' then
+    update mh_hand_seats set concealed = mh__rm(concealed, t, 3), melds = melds || jsonb_build_array(jsonb_build_object('t', 'K', 'k', t, 'o', true))
+     where room_id = p_room and seat = s;
+    perform mh__turn(p_room, s, true, true);
+    return;
+  else  -- chow: ct = ubin awal urutan; ambil dua ubin lain dari tangan
+    lain := array_remove(array[ct, left(ct, 1) || (substr(ct, 2)::int + 1), left(ct, 1) || (substr(ct, 2)::int + 2)], t);
+    update mh_hand_seats set concealed = mh__rm(mh__rm(concealed, lain[1], 1), lain[2], 1),
+       melds = melds || jsonb_build_array(jsonb_build_object('t', 'C', 'k', ct, 'o', true))
+     where room_id = p_room and seat = s;
+  end if;
+  update mh_hands set turn = s, phase = 'buang', deadline = now() + interval '40 seconds', last_draw = null, kong_draw = false,
+    discard_tile = null, discard_seat = null, claim_kind = null, eligible = '{}', claims = '{}' where room_id = p_room;
+end $$;
+
+-- Waktu habis: buang otomatis / lewati klaim / tangan berikutnya. Dipanggil dengan baris room terkunci.
+create or replace function public.mh__tick(p_room uuid) returns boolean
+language plpgsql as $$
+declare r mh_rooms; h mh_hands; hs mh_hand_seats; t text; o smallint[]; nd smallint;
+begin
+  select * into r from mh_rooms where id = p_room;
+  select * into h from mh_hands where room_id = p_room;
+  if r.status <> 'main' or h.room_id is null or h.deadline is null or h.deadline > now() then return false; end if;
+  if h.phase = 'buang' then
+    select * into hs from mh_hand_seats where room_id = p_room and seat = h.turn;
+    t := case when h.last_draw = any(hs.concealed) then h.last_draw else (mh__sort(hs.concealed))[cardinality(hs.concealed)] end;
+    perform mh__discard(p_room, h.turn, t);
+  elsif h.phase = 'klaim' then
+    perform mh__resolve(p_room, true);
+  else
+    if r.hand_no >= r.max_hands then
+      update mh_rooms set status = 'selesai', ended_at = now() where id = p_room;
+      update mh_hands set deadline = null where room_id = p_room;
+    else
+      o := mh__order(p_room);
+      if not coalesce((h.result->>'dealer_stays')::boolean, true) then
+        nd := mh__next(o, r.dealer);
+        update mh_rooms set dealer = nd, round_wind = case when nd = o[1] then round_wind % 4 + 1 else round_wind end where id = p_room;
+      end if;
+      perform mh__deal(p_room);
+    end if;
+  end if;
+  return true;
+end $$;
+
+create or replace function public.mh__bump(p_room uuid) returns void
+language sql as $$ update mh_rooms set version = version + 1, updated_at = now() where id = p_room $$;
+
+-- Room yang masih hidup untuk member (lobi < 2 jam, main < 3 jam tanpa gerak).
+create or replace function public.mh__active(p_me uuid) returns uuid
+language sql stable as $$
+  select r.id from mh_seats s join mh_rooms r on r.id = s.room_id
+   where s.member_id = p_me and ((r.status = 'lobi' and r.updated_at > now() - interval '2 hours')
+                              or (r.status = 'main' and r.updated_at > now() - interval '3 hours'))
+   order by r.updated_at desc limit 1 $$;
+
+-- Tampilan untuk satu pemain: hanya tangannya sendiri yang terlihat.
+create or replace function public.mh__view(p_room uuid, p_me uuid) returns jsonb
+language plpgsql stable as $$
+declare r mh_rooms; h mh_hands; me smallint; o smallint[];
+begin
+  select * into r from mh_rooms where id = p_room;
+  select seat into me from mh_seats where room_id = p_room and member_id = p_me;
+  select * into h from mh_hands where room_id = p_room;
+  o := mh__order(p_room);
+  return jsonb_build_object(
+    'room', jsonb_build_object('id', r.id, 'code', r.code, 'status', r.status, 'host', r.host = p_me,
+       'max_hands', r.max_hands, 'min_faan', r.min_faan, 'hand_no', r.hand_no, 'round_wind', r.round_wind,
+       'dealer', r.dealer, 'version', r.version),
+    'me', me,
+    'seats', coalesce((select jsonb_agg(jsonb_build_object('seat', s.seat, 'name', coalesce(nullif(m.nickname, ''), 'Member'),
+        'me', s.member_id = p_me, 'host', s.member_id = r.host, 'score', s.score,
+        'wind', case when r.dealer is not null then mh__dist(o, r.dealer, s.seat) + 1 end,
+        'count', cardinality(hs.concealed), 'melds',
+          coalesce((select jsonb_agg(case when (x->>'o')::boolean or s.member_id = p_me or h.phase = 'selesai' then x
+                                          else jsonb_build_object('t', 'K', 'k', null, 'o', false) end)
+                      from jsonb_array_elements(hs.melds) x), '[]'::jsonb),
+        'flowers', to_jsonb(coalesce(hs.flowers, '{}')), 'discards', to_jsonb(coalesce(hs.discards, '{}'))) order by s.seat)
+      from mh_seats s join kk_members m on m.user_id = s.member_id
+      left join mh_hand_seats hs on hs.room_id = s.room_id and hs.seat = s.seat
+     where s.room_id = p_room), '[]'::jsonb),
+    'hand', case when h.room_id is null then null else jsonb_build_object('phase', h.phase, 'turn', h.turn,
+       'deadline', h.deadline, 'wall_left', greatest(h.back_pos - h.draw_pos + 1, 0), 'discard', h.discard_tile,
+       'discard_seat', h.discard_seat, 'kind', h.claim_kind, 'last_draw', case when h.turn = me then h.last_draw end,
+       'waiting', (select count(*) from unnest(h.eligible) e where not h.claims ? e::text),
+       'result', h.result) end,
+    'mine', (select to_jsonb(mh__sort(concealed)) from mh_hand_seats where room_id = p_room and seat = me),
+    'actions', case when r.status = 'main' and me is not null then mh__options(p_room, me) else '[]'::jsonb end,
+    'history', coalesce((select jsonb_agg(jsonb_build_object('hand', x.hand_no, 'winner', x.winner, 'faan', x.faan,
+        'points', x.points, 'self', x.self_draw) order by x.id) from mh_results x where x.room_id = p_room), '[]'::jsonb),
+    'credit', case when r.status = 'lobi' and r.host = p_me then mj__gate(p_me, 'mahjong4') end,
+    'now', now());
+end $$;
+
+create or replace function public.mh__member() returns uuid
+language plpgsql stable security definer set search_path = public as $$
+declare me uuid := auth.uid();
+begin
+  if not exists (select 1 from kk_members where user_id = me) then raise exception 'Masuk sebagai member dulu'; end if;
+  if exists (select 1 from mj_blocks where member_id = me) then raise exception 'Akses game untuk akun ini dihentikan. Hubungi toko.'; end if;
+  return me;
+end $$;
+
+-- ---------- Fungsi member ----------
+create or replace function public.mh_me() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare me uuid := mh__member(); rid uuid := mh__active(me);
+begin
+  return jsonb_build_object('room', (select jsonb_build_object('id', id, 'code', code, 'status', status) from mh_rooms where id = rid),
+    'credit', mj__gate(me, 'mahjong4'), 'bank', (select bank from kk_members where user_id = me));
+end $$;
+
+-- p_max_hands: jumlah tangan satu room. p_min_faan: syarat faan minimal untuk menang (0 = bebas).
+create or replace function public.mh_room_create(p_max_hands integer, p_min_faan integer) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := mh__member(); rid uuid; c text; i integer;
+begin
+  perform 1 from kk_members where user_id = me for update;
+  if mh__active(me) is not null then raise exception 'Kamu masih ada di room lain. Keluar dulu dari room itu.'; end if;
+  if p_max_hands not in (4, 8, 16) then raise exception 'Pilih 4, 8, atau 16 tangan'; end if;
+  if p_min_faan not in (0, 1, 3) then raise exception 'Pilih faan minimal 0, 1, atau 3'; end if;
+  for i in 1 .. 20 loop
+    c := 'R-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 5));
+    begin
+      insert into mh_rooms(code, host, max_hands, min_faan) values (c, me, p_max_hands, p_min_faan) returning id into rid;
+      exit;
+    exception when unique_violation then rid := null;
+    end;
+  end loop;
+  if rid is null then raise exception 'Coba lagi'; end if;
+  insert into mh_seats(room_id, seat, member_id) values (rid, 0, me);
+  return mh__view(rid, me);
+end $$;
+
+create or replace function public.mh_room_join(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := mh__member(); r mh_rooms; s smallint; v text := upper(regexp_replace(coalesce(p_code, ''), '\s', '', 'g'));
+begin
+  perform 1 from kk_members where user_id = me for update;
+  if v !~ '^R-' then v := 'R-' || v; end if;
+  select * into r from mh_rooms where code = v for update;
+  if not found or r.status <> 'lobi' or r.updated_at < now() - interval '2 hours' then
+    raise exception 'Room tidak ditemukan atau sudah mulai. Periksa kodenya.';
+  end if;
+  if exists (select 1 from mh_seats where room_id = r.id and member_id = me) then return mh__view(r.id, me); end if;
+  if mh__active(me) is not null then raise exception 'Kamu masih ada di room lain. Keluar dulu dari room itu.'; end if;
+  select min(x) into s from generate_series(0, 3) x where x not in (select seat from mh_seats where room_id = r.id);
+  if s is null then raise exception 'Room sudah penuh (4 orang)'; end if;
+  insert into mh_seats(room_id, seat, member_id) values (r.id, s, me);
+  perform mh__bump(r.id);
+  return mh__view(r.id, me);
+end $$;
+
+create or replace function public.mh_room_leave(p_room uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare me uuid := mh__member(); r mh_rooms;
+begin
+  select * into r from mh_rooms where id = p_room for update;
+  if not found or not exists (select 1 from mh_seats where room_id = p_room and member_id = me) then return; end if;
+  if r.status = 'main' then raise exception 'Room sedang main. Tunggu sampai selesai (giliranmu berjalan otomatis kalau kamu diam).'; end if;
+  if r.status = 'lobi' and r.host = me then update mh_rooms set status = 'batal', ended_at = now() where id = p_room;
+  else delete from mh_seats where room_id = p_room and member_id = me; end if;
+  perform mh__bump(p_room);
+end $$;
+
+-- Tuan rumah memulai. Memakai 1 kredit Mahjong 4 Pemain (kecuali game sedang tidak dikunci pemilik).
+create or replace function public.mh_room_start(p_room uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := mh__member(); r mh_rooms; g mj_gates; pid uuid;
+begin
+  perform 1 from kk_members where user_id = me for update;
+  select * into r from mh_rooms where id = p_room for update;
+  if not found or r.host <> me then raise exception 'Hanya tuan rumah yang bisa memulai'; end if;
+  if r.status <> 'lobi' then raise exception 'Room ini sudah dimulai atau ditutup'; end if;
+  if (select count(*) from mh_seats where room_id = p_room) < 2 then raise exception 'Butuh minimal 2 pemain'; end if;
+  select * into g from mj_gates where game = 'mahjong4';
+  if g.locked then
+    select id into pid from mj_passes where member_id = me and game = 'mahjong4' and status = 'aktif' and used_room is null
+      and (valid_until is null or valid_until > now()) order by created_at limit 1 for update;
+    if pid is null then raise exception 'Belum ada kredit room. Buka dulu dengan poin, QRIS, atau kode.'; end if;
+    update mj_passes set used_room = p_room where id = pid;
+  end if;
+  update mh_rooms set status = 'main', started_at = now(), dealer = (select min(seat) from mh_seats where room_id = p_room),
+    round_wind = 1, pass_id = pid where id = p_room;
+  perform mh__deal(p_room);
+  perform mh__bump(p_room);
+  return mh__view(p_room, me);
+end $$;
+
+-- Tanya keadaan. p_version sama & tidak ada yang berubah -> {"same": true} (ringan, untuk polling).
+create or replace function public.mh_state(p_room uuid, p_version bigint default 0) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := mh__member(); r mh_rooms; dl timestamptz;
+begin
+  if not exists (select 1 from mh_seats where room_id = p_room and member_id = me) then
+    select * into r from mh_rooms where id = p_room;
+    if found and r.status = 'batal' then return jsonb_build_object('room', jsonb_build_object('status', 'batal')); end if;
+    raise exception 'Kamu tidak ada di room ini';
+  end if;
+  select deadline into dl from mh_hands where room_id = p_room;
+  if dl is not null and dl <= now() then
+    perform 1 from mh_rooms where id = p_room for update;
+    if mh__tick(p_room) then perform mh__bump(p_room); end if;
+  end if;
+  select * into r from mh_rooms where id = p_room;
+  if p_version = r.version then return jsonb_build_object('same', true, 'now', now()); end if;
+  return mh__view(p_room, me);
+end $$;
+
+-- Aksi pemain. p: {"a":"buang|menang|kong|pung|chow|lewat","t":"k3"}. p_version harus sama dengan yang dilihat HP.
+create or replace function public.mh_act(p_room uuid, p_version bigint, p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := mh__member(); r mh_rooms; h mh_hands; hs mh_hand_seats; s smallint; a text := p->>'a'; t text := p->>'t';
+        opts jsonb; robbers integer;
+begin
+  select * into r from mh_rooms where id = p_room for update;
+  select seat into s from mh_seats where room_id = p_room and member_id = me;
+  if not found or s is null then raise exception 'Kamu tidak ada di room ini'; end if;
+  if r.status <> 'main' then raise exception 'Room tidak sedang main'; end if;
+  if mh__tick(p_room) then perform mh__bump(p_room); return mh__view(p_room, me) || '{"stale": true}'; end if;
+  if p_version <> r.version then return mh__view(p_room, me) || '{"stale": true}'; end if;
+  opts := mh__options(p_room, s);
+  if a in ('kong','chow') and t is null then raise exception 'Pilih ubinnya'; end if;
+  if a = 'buang' then
+    if not opts @> '[{"a":"buang"}]' then raise exception 'Bukan giliranmu membuang'; end if;
+    select * into hs from mh_hand_seats where room_id = p_room and seat = s;
+    if t is null or not t = any(hs.concealed) then raise exception 'Ubin tidak ada di tanganmu'; end if;
+    perform mh__discard(p_room, s, t);
+  elsif not opts @> jsonb_build_array(case when t is null then jsonb_build_object('a', a) else jsonb_build_object('a', a, 't', t) end) then
+    raise exception 'Aksi ini tidak bisa sekarang';
+  else
+    select * into h from mh_hands where room_id = p_room;
+    if h.phase = 'buang' then
+      if a = 'menang' then
+        perform mh__end(p_room, s, null, true, false, h.last_draw);
+      elsif a = 'kong' then
+        select * into hs from mh_hand_seats where room_id = p_room and seat = s;
+        if mh__cnt(hs.concealed, t) = 4 then
+          update mh_hand_seats set concealed = mh__rm(concealed, t, 4),
+            melds = melds || jsonb_build_array(jsonb_build_object('t', 'K', 'k', t, 'o', false)) where room_id = p_room and seat = s;
+          perform mh__turn(p_room, s, true, true);
+        else
+          update mh_hand_seats set concealed = mh__rm(concealed, t, 1),
+            melds = (select jsonb_agg(case when m->>'t' = 'P' and m->>'k' = t then m || '{"t":"K"}' else m end) from jsonb_array_elements(melds) m)
+           where room_id = p_room and seat = s;
+          perform mh__after_discard(p_room, s, t, 'rampok');   -- lawan boleh merampok kong untuk menang
+        end if;
+      end if;
+    else
+      update mh_hands set claims = claims || jsonb_build_object(s::text, jsonb_build_object('a', a, 't', t)) where room_id = p_room;
+      perform mh__resolve(p_room, false);
+    end if;
+  end if;
+  perform mh__bump(p_room);
+  return mh__view(p_room, me);
+end $$;
+
 -- ---------- Hak akses ----------
 do $$ declare f record; begin
   for f in select p.oid::regprocedure as sig from pg_proc p
-           where p.pronamespace = 'public'::regnamespace and p.proname like 'mj\_%' loop
+           where p.pronamespace = 'public'::regnamespace and (p.proname like 'mj\_%' or p.proname like 'mh\_%') loop
     execute format('revoke execute on function %s from public, anon, authenticated', f.sig);
   end loop;
 end $$;
@@ -698,12 +1404,14 @@ grant execute on function public.mj_me(), public.mj_start(uuid, text), public.mj
   public.mj_board(date), public.mj_admin(), public.mj_admin_set(jsonb), public.mj_block(text, boolean, text),
   public.mj_unlock_points(uuid, text), public.mj_unlock_qris(uuid, text, text), public.mj_pass_list(),
   public.mj_pass_decide(uuid, boolean, text), public.mj_gate_set(text, jsonb),
-  public.mj_code_use(text), public.mj_code_make(text, jsonb), public.mj_code_off(text)
+  public.mj_code_use(text), public.mj_code_make(text, jsonb), public.mj_code_off(text),
+  public.mh_me(), public.mh_room_create(integer, integer), public.mh_room_join(text), public.mh_room_leave(uuid),
+  public.mh_room_start(uuid), public.mh_state(uuid, bigint), public.mh_act(uuid, bigint, jsonb)
   to authenticated;
 
 do $$ declare t record; begin
   for t in select c.oid::regclass as rel, c.relkind from pg_class c
-           where c.relnamespace = 'public'::regnamespace and c.relname like 'mj\_%' and c.relkind in ('r', 'S') loop
+           where c.relnamespace = 'public'::regnamespace and (c.relname like 'mj\_%' or c.relname like 'mh\_%') and c.relkind in ('r', 'S') loop
     execute format('revoke all on %s %s from public, anon, authenticated',
                    case when t.relkind = 'r' then 'table' else 'sequence' end, t.rel);
     if t.relkind = 'r' then execute format('grant select, insert, update, delete on table %s to service_role', t.rel);
