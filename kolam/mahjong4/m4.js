@@ -35,6 +35,8 @@ async function aksi(a,t){if(busy||!V)return;busy=true;
   try{const v=await rpc("mh_act",{p_room:V.room.id,p_version:V.room.version,p:t?{a,t}:{a}});pilih=null;pilihI=-1;ambil(v);if(v.stale)toast("Meja baru saja berubah. Lihat lagi, lalu pilih.")}
   catch(e){toast(errMsg(e));segarkan()}finally{busy=false;render()}}
 // Jangan render ulang sebelum fn jalan: isi kolom (kode, pilihan room) akan hilang.
+// Setelah render berikutnya, gulir ke kartu "Jadi tuan rumah".
+const keAtas=()=>setTimeout(()=>scrollTo({top:0,behavior:"smooth"}),0);
 async function jalan(fn){if(busy)return;busy=true;document.querySelectorAll("#app button").forEach(b=>b.disabled=true);try{await fn()}catch(e){toast(errMsg(e))}finally{busy=false;render()}}
 
 /* ---------- kredit room (poin / QRIS / kode) ---------- */
@@ -61,12 +63,13 @@ function vKredit(){const g=me.credit;if(!g||!g.locked||g.open)return "";
 const kepala=judul=>`<header class="top"><div class="brand"><a class="back" href="../?tab=game" aria-label="Kembali ke Kolam Koi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><div><span class="tjap">TJAP DUA KOI</span><h1>${judul}</h1></div></div></header>`;
 
 function vLobi(){const g=me.credit,bisa=!g||!g.locked||g.open;
-  return kepala("Mahjong 4 Pemain")+`<section class="card"><h2>Main bareng teman</h2><p class="small">Mahjong aturan Hong Kong untuk 2 sampai 4 member. Tuan rumah membuat room, teman masuk dengan kode room.</p>
+  const masuk=`<section class="card"><h2>Diundang teman?</h2><p class="small muted">Isi kalau temanmu sudah membuat room dan memberimu kodenya. Tuan rumah tidak perlu mengisi ini.</p><label for="kode-room">Kode room<input id="kode-room" class="txt" autocomplete="off" autocapitalize="characters" maxlength="10" placeholder="R-XXXXX" value="${esc(URL_ROOM)}"></label><button type="button" class="btn" id="masuk"${busy?" disabled":""}>Masuk room</button></section>`;
+  return kepala("Mahjong 4 Pemain")+(URL_ROOM?masuk:"")+`<section class="card"><h2>Jadi tuan rumah</h2><p class="small">Kamu membuat room, lalu mengundang 1–3 teman member. Mahjong aturan Hong Kong.</p>
    ${bisa?`<label for="tangan">Jumlah tangan<select id="tangan"><option value="4">4 tangan (±30 menit)</option><option value="8">8 tangan</option><option value="16">16 tangan (putaran penuh)</option></select></label>
    <label for="faan">Faan minimal untuk menang<select id="faan"><option value="0">0 · bebas (cocok untuk pemula)</option><option value="1">1</option><option value="3">3 · aturan rumah Hong Kong</option></select></label>
    <button type="button" class="btn gold" id="buat"${busy?" disabled":""}>Buat room</button>`:""}</section>
   ${vKredit()}
-  <section class="card"><h2>Masuk room teman</h2><label for="kode-room">Kode room<input id="kode-room" class="txt" autocomplete="off" autocapitalize="characters" maxlength="10" placeholder="R-XXXXX" value="${esc(URL_ROOM)}"></label><button type="button" class="btn" id="masuk"${busy?" disabled":""}>Masuk room</button></section>
+  ${URL_ROOM?"":masuk}
   <section class="card"><h2>Cara main singkat</h2><ol class="steps"><li>Tiap giliran kamu mendapat 1 ubin, lalu buang 1 ubin.</li><li>Menang: 4 set (3 ubin berurutan atau 3 ubin sama) + 1 pasang.</li><li>Ubin buangan orang lain bisa diambil: Pung (3 sama), Kong (4 sama), Chow (urutan, hanya dari pemain sebelummu, khusus 4 pemain), atau langsung Menang.</li><li>Bunga langsung disisihkan dan diganti. Faan menambah nilai tangan.</li></ol><a class="btn" style="display:grid;place-items:center;text-decoration:none" href="cara-main.html">Baca cara main lengkap</a></section>
   <p class="catatan">Tanpa taruhan. Skor hanya angka di dalam game: tidak bisa ditukar poin, voucher, atau uang.</p>`}
 
@@ -134,8 +137,8 @@ function ikat(){const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
   on("lagi",()=>jalan(async()=>{V=null;clearInterval(poll);await muatMe()}));
   on("cek",()=>jalan(muatMe));on("bukti",kirimBukti);
   on("poin",()=>{tanyaPoin=true;render()});on("batal-poin",()=>{tanyaPoin=false;render()});
-  on("ya-poin",()=>jalan(async()=>{await rpc("mj_unlock_points",{p_id:newId(),p_game:"mahjong4"});tanyaPoin=false;toast("1 room terbuka. Buat room sekarang.");await muatMe()}));
-  on("pakai-kode",()=>jalan(async()=>{const v=($("kode").value||"").trim();if(v.length<4)throw new Error("Ketik kode dari toko.");await rpc("mj_code_use",{p_code:v});toast("Kode diterima. Buat room sekarang.");await muatMe()}));
+  on("ya-poin",()=>jalan(async()=>{await rpc("mj_unlock_points",{p_id:newId(),p_game:"mahjong4"});tanyaPoin=false;toast("1 room terbuka. Buat room sekarang.");await muatMe();keAtas()}));
+  on("pakai-kode",()=>jalan(async()=>{const v=($("kode").value||"").trim();if(v.length<4)throw new Error("Ketik kode dari toko.");await rpc("mj_code_use",{p_code:v});toast("Kode diterima. Buat room sekarang.");await muatMe();keAtas()}));
   const q=$("qris");if(q)q.onerror=()=>{$("qris-box").innerHTML=`<p class="small bad">Gambar QRIS belum tersedia. Bayar di kasir.</p>`};
   document.querySelectorAll(".tangan.bisa [data-t]").forEach(el=>{el.onclick=()=>{const t=el.dataset.t,i=+el.dataset.i;if(pilihI===i){aksi("buang",t)}else{pilih=t;pilihI=i;render()}}});
   on("buang",()=>aksi("buang",pilih));
