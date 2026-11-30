@@ -289,7 +289,7 @@ function bindHitung(){const H=T.hit;
 /* ---------- Penghubung ke pemilik.js ---------- */
 function view(){
   const seksi=`<div class="metode" role="group" aria-label="Bagian stok">${SEKSI.map(s=>`<button type="button" data-stok-seksi="${s[0]}" aria-pressed="${T.sec===s[0]}">${s[1]}</button>`).join("")}</div>`;
-  const kepala=`<section class="card"><div class="head"><h2>Stok</h2><button type="button" class="btn sm ghost" id="stok-muat"${T.memuat?" disabled":""}>Muat ulang</button></div>${seksi}
+  const kepala=`<section class="card"><div class="head"><h2>Stok</h2><button type="button" class="btn sm ghost" id="stok-muat"${T.memuat?" disabled":""}>Muat ulang</button></div><p class="small muted bantu">Bahan baku: sisa, belanja masuk, resep, dan selisih hitung. Pilih bagian di bawah.</p>${seksi}
     ${T.galat?`<p class="err" role="alert">${esc(T.galat)}</p>`:""}
     ${T.hasil?`<p class="hasil" role="status" id="stok-hasil"><b>${esc(T.hasil)}</b></p>`:""}</section>`;
   if(T.sec==="selisih")return kepala+vSelisih();

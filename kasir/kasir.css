@@ -167,3 +167,5 @@ html.besar body{zoom:1.15}
 
 /* cetak laporan: sembunyikan navigasi & tombol */
 @media print{.tab,.bilah,button,.btn,#toast{display:none!important}body{background:#fff;color:#000}.card{break-inside:avoid;border-color:#999}}
+.bantu{margin-top:-6px}
+.lompat{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
