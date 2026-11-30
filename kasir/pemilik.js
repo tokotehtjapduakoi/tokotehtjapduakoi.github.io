@@ -126,7 +126,7 @@ function vHarian(){const L=P.lap,d=L.data;
     ${d.storage_mb!=null?`<p class="small muted">Foto bukti memakai ${esc(d.storage_mb)} MB${d.db_mb!=null?` · database ${esc(d.db_mb)} MB (batas gratis 500 MB)`:""}.</p>`:""}</section>`}
 // Ambil/tambah kas pemilik di baris shift (selama shift = masuk hitungan seharusnya; setelah tutup toko = modal besok).
 // Shift hasil coba-coba pemilik: tandai latihan supaya selisih kasnya tidak dihitung (bisa dibatalkan).
-const tombolLatihan=s=>s.practice?`<div class="small muted">Latihan: selisih tidak dihitung <button type="button" class="btn sm ghost" data-latihan="${esc(s.id)}" data-on="0">Batalkan</button></div>`:
+const tombolLatihan=s=>s.practice?`<div class="small muted">Latihan: nota & selisih tidak dihitung <button type="button" class="btn sm ghost" data-latihan="${esc(s.id)}" data-on="0">Batalkan</button></div>`:
   s.closed_at&&s.selisih?`<button type="button" class="btn sm ghost" data-latihan="${esc(s.id)}" data-on="1">Tandai latihan</button>`:"";
 function kasShift(s){const a=[];
   if(s.ambil)a.push(`ambil kas ${rp(s.ambil)}`);if(s.tambah)a.push(`tambah kas ${rp(s.tambah)}`);
@@ -418,7 +418,7 @@ async function muatUntung(){UM.sibuk=true;UM.galat="";A.render();
   try{UM.data=await A.rpc("pos_menu_margin",{p_days:30})}catch(e){UM.galat=A.errMsg(e)}
   UM.sibuk=false;A.render()}
 function bindLaporan(){document.querySelectorAll("[data-latihan]").forEach(b=>b.onclick=async()=>{const on=b.dataset.on==="1";
-    if(on&&!confirm("Tandai shift ini sebagai latihan? Selisih kasnya tidak dihitung lagi. Bisa dibatalkan."))return;
+    if(on&&!confirm("Tandai shift ini sebagai latihan? Semua nota di shift ini jadi nota latihan: keluar dari omzet, stok dikembalikan, kode klaim tidak bisa dipakai. Nota tidak bisa dihidupkan lagi. Selisih kasnya juga tidak dihitung."))return;
     try{await A.rpc("pos_shift_practice",{p_shift:Number(b.dataset.latihan),p_on:on});A.toast(on?"Ditandai latihan.":"Tanda latihan dibatalkan.");P.lap.data=null;muatMode()}catch(e){A.toast(A.errMsg(e))}});
   const ct=$("rg-cetak");if(ct)ct.onclick=()=>window.print();const sm=$("spot-minta");if(sm)sm.onclick=async()=>{SPP.sibuk=true;A.render();
     try{const r=await A.rpc("pos_spot_request",{p_ingredients:null,p_minutes:5});A.toast("Diminta: "+(r.names||[]).join(", "));await muatSpot()}

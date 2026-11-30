@@ -3238,13 +3238,30 @@ end $$;
 -- =====================================================================
 -- ---------- Tahap 13: tandai shift latihan ----------
 -- =====================================================================
--- Pemilik: tandai (atau batalkan) shift sebagai latihan. Data tidak dihapus; hanya selisih kasnya diabaikan.
+-- Pemilik: tandai (atau batalkan) shift sebagai latihan: selisih kasnya diabaikan.
+-- Saat ditandai, nota lunas shift itu dibatalkan seperti void (stok kembali, kode klaim mati, kartu ditarik)
+-- lalu berstatus 'uji' (nota latihan). Satu arah: membatalkan tanda latihan tidak menghidupkan nota lagi.
 create or replace function public.pos_shift_practice(p_shift bigint, p_on boolean) returns void
 language plpgsql security definer set search_path = public as $$
+declare v_closed timestamptz; n record; v_req bigint;
 begin
   if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
-  update pos_shifts set practice = coalesce(p_on, false) where id = p_shift;
+  select closed_at into v_closed from pos_shifts where id = p_shift for update;
   if not found then raise exception 'Shift tidak ada'; end if;
+  if v_closed is null then raise exception 'Shift masih berjalan, tutup dulu'; end if;
+  update pos_shifts set practice = coalesce(p_on, false) where id = p_shift;
+  if coalesce(p_on, false) then
+    for n in select id from pos_notas where shift_id = p_shift and status = 'lunas' order by id loop
+      select id into v_req from pos_void_requests where nota_id = n.id and decided_at is null;
+      if v_req is null then
+        insert into pos_void_requests(nota_id, reason, requested_by) values (n.id, 'Shift latihan', auth.uid())
+        returning id into v_req;
+      end if;
+      perform pos_void_decide(v_req, true);
+      update pos_notas set status = 'uji' where id = n.id;
+      v_req := null;
+    end loop;
+  end if;
   perform pos__audit('pos_shifts', p_shift::text, 'latihan', null, jsonb_build_object('practice', coalesce(p_on, false)));
 end $$;
 

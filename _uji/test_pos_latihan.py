@@ -21,7 +21,15 @@ def test_tandai_latihan(db):
     db.sql(f"select pos_shift_practice({s['id']}, true)", sebagai=laci.pemilik)
     lap = laporan(db, laci.pemilik)
     assert lap["shifts"][0]["selisih"] is None and lap["shifts"][0]["practice"] is True
+    # nota shift latihan jadi nota latihan (void lalu 'uji'), tidak masuk omzet
+    assert db.sql("select status, voided_at is not null from pos_notas") == [("uji", "t")]
+    assert lap["omzet"] == 0
     db.sql(f"select pos_shift_practice({s['id']}, false)", sebagai=laci.pemilik)
-    assert laporan(db, laci.pemilik)["shifts"][0]["selisih"] == -115000
+    # satu arah: nota tetap latihan; seharusnya = modal 100000, hitungan 0
+    assert laporan(db, laci.pemilik)["shifts"][0]["selisih"] == -100000
+    assert db.sql("select status from pos_notas") == [("uji",)]
+    (s2,) = db.sql("select id from pos_shifts where closed_at is null")[0]  # shift penerima (b) masih berjalan
+    with pytest.raises(SqlError, match="masih berjalan"):
+        db.sql(f"select pos_shift_practice({s2}, true)", sebagai=laci.pemilik)
     with pytest.raises(SqlError, match="Shift tidak ada"):
         db.sql("select pos_shift_practice(999999, true)", sebagai=laci.pemilik)
