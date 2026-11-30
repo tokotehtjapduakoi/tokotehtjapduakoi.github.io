@@ -97,6 +97,9 @@ def act(db, rid, m, a, t=None, versi=None):
     return j(db, f"select mh_act('{rid}', {v}, $p${json.dumps(p)}$p$::jsonb)", m)
 
 
+TEMBOK = {2: 116, 3: 116, 4: 144}
+
+
 def total_ubin(db, rid):
     (n,) = db.sql(f"""select (select coalesce(sum(cardinality(concealed) + cardinality(flowers) + cardinality(discards)), 0)
                                 + coalesce(sum((select coalesce(sum(case when m->>'t' = 'K' then 4 else 3 end), 0)
@@ -118,7 +121,7 @@ def test_kredit_wajib_lalu_bagi_ubin(db):
     assert v["room"]["status"] == "main" and v["hand"]["turn"] == 0 and v["hand"]["phase"] == "buang"
     counts = {s["seat"]: s["count"] for s in v["seats"]}
     assert counts == {0: 14, 1: 13, 2: 13, 3: 13}
-    assert total_ubin(db, rid) == 144
+    assert total_ubin(db, rid) == TEMBOK[len(ms)]
     assert j(db, "select mh_me()", ms[0])["credit"]["open"] is False   # kredit terpakai
     assert all(not t.startswith("f") for t in v["mine"])
 
@@ -160,12 +163,13 @@ def test_buang_klaim_pung_dan_giliran(db):
     assert me2["melds"] == [{"t": "P", "k": "k5", "o": True}] and me2["count"] == 11
     assert [s for s in v["seats"] if s["seat"] == 0][0]["discards"] == []
     assert {"a": "menang"} not in v["actions"]               # sesudah pung belum boleh menang sendiri
-    assert total_ubin(db, rid) == 144
+    assert total_ubin(db, rid) == TEMBOK[len(ms)]
 
 
 def test_chow_hanya_kursi_berikutnya_dan_menang_dari_buangan(db):
     buka_gratis(db)
-    ms, rid = room(db, n=3)
+    ms, rid = room(db, n=4)
+    db.sql(f"update mh_hand_seats set concealed = array['b9','b9','d9','d9','k9','w4','w4','n3','n3','b7','d5','d6','d1'] where room_id = '{rid}' and seat = 3")
     j(db, f"select mh_room_start('{rid}')", ms[0])
     db.sql(f"update mh_hand_seats set concealed = array['k3','k1','k1','b1','b2','b3','d1','d2','d3','w1','w1','w2','w2','n1'] where room_id = '{rid}' and seat = 0")
     db.sql(f"update mh_hand_seats set concealed = array['k4','k5','b9','b9','d9','d9','k9','w4','w4','n3','n3','b7','d5'] where room_id = '{rid}' and seat = 1")
@@ -181,7 +185,7 @@ def test_chow_hanya_kursi_berikutnya_dan_menang_dari_buangan(db):
     r = v["hand"]["result"]
     assert v["hand"]["phase"] == "selesai" and r["winner"] == 2 and r["from"] == 0 and r["self"] is False
     skor = {s["seat"]: s["score"] for s in v["seats"]}
-    assert skor[2] == r["points"] * 2 and skor[0] == -r["points"] * 2 and skor[1] == 0
+    assert skor[2] == r["points"] * 3 and skor[0] == -r["points"] * 3 and skor[1] == 0 and skor[3] == 0
     assert sum(skor.values()) == 0
 
 
@@ -197,7 +201,7 @@ def test_waktu_habis_buang_otomatis_dan_lewati_klaim(db):
         db.sql(f"update mh_hands set deadline = now() - interval '1 second' where room_id = '{rid}'")
         v = state(db, rid, ms[0])
     assert v["hand"]["phase"] == "buang" and v["hand"]["turn"] == 1
-    assert total_ubin(db, rid) == 144
+    assert total_ubin(db, rid) == TEMBOK[len(ms)]
 
 
 def test_versi_lama_tidak_mengubah_apa_pun(db):
@@ -251,3 +255,19 @@ def test_hak_akses_mh(db):
     for t in ("mh_rooms", "mh_seats", "mh_hands", "mh_hand_seats", "mh_results"):
         with pytest.raises(SqlError, match="permission denied"):
             db.sql(f"select count(*) from {t}", sebagai=m)
+
+
+def test_dua_tiga_pemain_aturan_sanma(db):
+    buka_gratis(db)
+    ms, rid = room(db, n=3)
+    j(db, f"select mh_room_start('{rid}')", ms[0])
+    (w,) = db.sql(f"select array_to_string(wall, ',') from mh_hands where room_id = '{rid}'")[0]
+    ubin = w.split(",")
+    assert len(ubin) == 116 and not any(t in ubin for t in ("k2", "k5", "k8")) and ubin.count("k1") == 4
+    assert total_ubin(db, rid) == 116
+    # tanpa chow: kursi berikutnya punya k... urutan bambu tapi tidak dapat pilihan chow
+    db.sql(f"update mh_hand_seats set concealed = array['b3','b1','b1','d1','d2','d3','d4','d5','d6','w1','w1','w2','w2','n1'] where room_id = '{rid}' and seat = 0")
+    db.sql(f"update mh_hand_seats set concealed = array['b4','b5','b9','d9','d9','k9','w4','w4','n3','n3','b7','d7','d8'] where room_id = '{rid}' and seat = 1")
+    db.sql(f"update mh_hands set last_draw = 'n1' where room_id = '{rid}'")
+    act(db, rid, ms[0], "buang", "b3")
+    assert not any(x["a"] == "chow" for x in state(db, rid, ms[1])["actions"])

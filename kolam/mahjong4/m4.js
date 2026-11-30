@@ -66,7 +66,7 @@ function vLobi(){const g=me.credit,bisa=!g||!g.locked||g.open;
    <button type="button" class="btn gold" id="buat"${busy?" disabled":""}>Buat room</button>`:""}</section>
   ${vKredit()}
   <section class="card"><h2>Masuk room teman</h2><label for="kode-room">Kode room<input id="kode-room" class="txt" autocomplete="off" autocapitalize="characters" maxlength="10" placeholder="R-XXXXX" value="${esc(URL_ROOM)}"></label><button type="button" class="btn" id="masuk"${busy?" disabled":""}>Masuk room</button></section>
-  <section class="card"><h2>Cara main singkat</h2><ol class="steps"><li>Tiap giliran kamu mendapat 1 ubin, lalu buang 1 ubin.</li><li>Menang: 4 set (3 ubin berurutan atau 3 ubin sama) + 1 pasang.</li><li>Ubin buangan orang lain bisa diambil: Pung (3 sama), Kong (4 sama), Chow (urutan, hanya dari pemain sebelummu), atau langsung Menang.</li><li>Bunga langsung disisihkan dan diganti. Faan menambah nilai tangan.</li></ol></section>
+  <section class="card"><h2>Cara main singkat</h2><ol class="steps"><li>Tiap giliran kamu mendapat 1 ubin, lalu buang 1 ubin.</li><li>Menang: 4 set (3 ubin berurutan atau 3 ubin sama) + 1 pasang.</li><li>Ubin buangan orang lain bisa diambil: Pung (3 sama), Kong (4 sama), Chow (urutan, hanya dari pemain sebelummu, khusus 4 pemain), atau langsung Menang.</li><li>Bunga langsung disisihkan dan diganti. Faan menambah nilai tangan.</li></ol></section>
   <p class="catatan">Tanpa taruhan. Skor hanya angka di dalam game: tidak bisa ditukar poin, voucher, atau uang.</p>`}
 
 function vRuang(){const r=V.room,S=V.seats,link=location.origin+location.pathname+"?room="+r.code;
@@ -75,7 +75,7 @@ function vRuang(){const r=V.room,S=V.seats,link=location.origin+location.pathnam
    <p class="small muted">Teman harus member Kolam Koi. Mereka masuk lewat link ini atau ketik kodenya.</p>
    <a class="btn gold" style="display:grid;place-items:center;text-decoration:none" href="${esc(wa)}" target="_blank" rel="noopener">Kirim lewat WhatsApp</a></section>
   <section class="card"><h2>Pemain (${S.length}/4)</h2><ol class="peringkat">${[0,1,2,3].map(i=>{const s=S.find(x=>x.seat===i);return `<li class="${s&&s.me?"aku":""}"><span class="no">${i+1}</span><span>${s?esc(s.name)+(s.host?" · tuan rumah":""):`<span class="muted">kosong</span>`}</span><b></b></li>`}).join("")}</ol>
-   <p class="small muted">${r.max_hands} tangan · faan minimal ${r.min_faan}. Bisa mulai dengan 2 atau 3 orang, kursi kosong dilewati.</p>
+   <p class="small muted">${r.max_hands} tangan · faan minimal ${r.min_faan}. ${S.length<4?"Kalau mulai dengan 2-3 orang dipakai aturan 3 pemain (Sanma): Karakter 2-8 tidak dipakai dan tidak ada Chow.":"4 pemain: aturan Hong Kong penuh."}</p>
    ${r.host?`<button type="button" class="btn gold" id="mulai"${S.length>=2&&!busy?"":" disabled"}>${S.length>=2?"Mulai main":"Tunggu minimal 1 teman"}</button>`:`<p class="small">Menunggu tuan rumah memulai...</p>`}
    <button type="button" class="btn ghost" id="keluar"${busy?" disabled":""}>${r.host?"Batalkan room":"Keluar dari room"}</button></section>`}
 
@@ -134,7 +134,7 @@ function ikat(){const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
   on("poin",()=>{tanyaPoin=true;render()});on("batal-poin",()=>{tanyaPoin=false;render()});
   on("ya-poin",()=>jalan(async()=>{await rpc("mj_unlock_points",{p_id:newId(),p_game:"mahjong4"});tanyaPoin=false;toast("1 room terbuka. Buat room sekarang.");await muatMe()}));
   on("pakai-kode",()=>jalan(async()=>{const v=($("kode").value||"").trim();if(v.length<4)throw new Error("Ketik kode dari toko.");await rpc("mj_code_use",{p_code:v});toast("Kode diterima. Buat room sekarang.");await muatMe()}));
-  on("info",e=>{e.preventDefault();alert("Menang: 4 set + 1 pasang (atau Tiga Belas Yatim).\nPung = 3 ubin sama, Kong = 4 ubin sama, Chow = 3 berurutan (hanya dari buangan pemain sebelummu).\nMenang dari buangan didahulukan dari Pung/Kong, lalu Chow.\nWaktu giliran 40 detik, klaim 12 detik. Kalau diam, ubin terakhir dibuang otomatis.\nFaan: menang sendiri, tangan tertutup, semua chow, semua pung, satu jenis, naga, angin, bunga, dan lain-lain (maksimal 13).")});
+  on("info",e=>{e.preventDefault();alert("Menang: 4 set + 1 pasang (atau Tiga Belas Yatim).\nPung = 3 ubin sama, Kong = 4 ubin sama, Chow = 3 berurutan (hanya dari buangan pemain sebelummu, khusus 4 pemain).\n2-3 pemain (Sanma): Karakter 2-8 tidak dipakai, tanpa Chow.\nMenang dari buangan didahulukan dari Pung/Kong, lalu Chow.\nWaktu giliran 40 detik, klaim 12 detik. Kalau diam, ubin terakhir dibuang otomatis.\nFaan: menang sendiri, tangan tertutup, semua chow, semua pung, satu jenis, naga, angin, bunga, dan lain-lain (maksimal 13).")});
   const q=$("qris");if(q)q.onerror=()=>{$("qris-box").innerHTML=`<p class="small bad">Gambar QRIS belum tersedia. Bayar di kasir.</p>`};
   document.querySelectorAll(".tangan.bisa [data-t]").forEach(el=>{el.onclick=()=>{const t=el.dataset.t,i=+el.dataset.i;if(pilihI===i){aksi("buang",t)}else{pilih=t;pilihI=i;render()}}});
   on("buang",()=>aksi("buang",pilih));

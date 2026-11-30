@@ -693,7 +693,7 @@ begin
 end $$;
 
 -- =====================================================================
--- MAHJONG 4 PEMAIN (aturan Hong Kong lengkap, 2-4 pemain, tanpa bot)
+-- MAHJONG 4 PEMAIN (aturan Hong Kong lengkap; 2-3 pemain pakai aturan Sanma: tanpa Karakter 2-8, tanpa chow; tanpa bot)
 -- - Tuan rumah membayar 1 room (kredit 'mahjong4': poin / QRIS / kode akses), teman member masuk gratis.
 -- - Server memegang tembok & tangan semua pemain. HP hanya melihat tangannya sendiri.
 -- - Skor hanya angka di dalam game: tidak bisa ditukar poin, voucher, atau uang. Tidak ada taruhan.
@@ -933,15 +933,18 @@ end $$;
 -- ---------- Jalannya tangan ----------
 create or replace function public.mh__deal(p_room uuid) returns void
 language plpgsql as $$
-declare r mh_rooms; o smallint[]; w text[]; dp integer := 1; bp integer := 144; s smallint; hand text[]; fl text[]; x text; i integer; ld text;
+declare r mh_rooms; o smallint[]; w text[]; dp integer := 1; bp integer; s smallint; hand text[]; fl text[]; x text; i integer; ld text;
 begin
   select * into r from mh_rooms where id = p_room;
   o := mh__order(p_room);
   select array_agg(t order by gen_random_uuid()) into w from (
+    -- 2-3 pemain (aturan Sanma): Karakter 2-8 tidak dipakai, tembok 116 ubin
     select s2 || g t from unnest(array['k','b','d']) s2, generate_series(1, 9) g, generate_series(1, 4)
+     where cardinality(o) = 4 or s2 <> 'k' or g in (1, 9)
     union all select 'w' || g from generate_series(1, 4) g, generate_series(1, 4)
     union all select 'n' || g from generate_series(1, 3) g, generate_series(1, 4)
     union all select 'f' || g from generate_series(1, 8) g) z;
+  bp := cardinality(w);
   delete from mh_hand_seats where room_id = p_room;
   for i in 0 .. cardinality(o) - 1 loop
     s := o[((array_position(o, r.dealer) - 1 + i) % cardinality(o)) + 1];
@@ -1061,7 +1064,7 @@ begin
       if c >= 2 then o := o || '[{"a":"pung"}]'::jsonb; end if;
       if c >= 3 and sisa > 0 then o := o || jsonb_build_array(jsonb_build_object('a', 'kong', 't', t)); end if;
       seats := mh__order(p_room);
-      if left(t, 1) in ('k','b','d') and p_seat = mh__next(seats, h.discard_seat) then
+      if cardinality(seats) = 4 and left(t, 1) in ('k','b','d') and p_seat = mh__next(seats, h.discard_seat) then   -- 2-3 pemain: tanpa chow
         v := substr(t, 2)::int;
         for st in greatest(1, v - 2) .. least(7, v) loop
           if (select bool_and(i = v or left(t, 1) || i = any(hs.concealed)) from generate_series(st, st + 2) i) then
