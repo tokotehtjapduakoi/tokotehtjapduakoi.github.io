@@ -96,37 +96,40 @@ function vStokLaporan(st,id){if(!st)return "";const K=window.KasirStok;
   return `<section class="card" id="${id}"><h3>Stok</h3>${baris("Hitung stok",`${esc(st.counts)} kali`)}
     ${baris("Kekurangan",st.counts?esc(st.selisih_minus?tanda(st.selisih_minus):"Rp0"):"-")}
     ${baris("Nilai selisih (bersih)",st.counts?esc(st.selisih_value?tanda(st.selisih_value):"Rp0"):"-")}${w}</section>`}
-// Tombol lompat ke bagian laporan harian (laporannya panjang); tombol tanpa bagian dihapus saat bind.
-const LOMPAT=`<div class="lompat" role="group" aria-label="Lompat ke bagian"><span class="small muted">Lompat ke:</span>${[["lap-shift","Shift & laci"],["lap-menu","Menu terlaris"],["lap-jam","Jam ramai"],["lap-stok","Stok"],["lap-kode","Kode klaim"]].map(x=>`<button type="button" class="btn sm ghost" data-lompat="${x[0]}">${x[1]}</button>`).join("")}</div>`;
+// Bagian yang jarang dilihat dilipat; status buka/tutup diingat selama aplikasi terbuka (render ulang tidak menutupnya).
+const BUKA={};
+const grup=(id,judul,ket,isi)=>isi.trim()?`<details class="grup" data-grup="${id}"${BUKA[id]?" open":""}><summary><span>${judul}<span class="small muted">${ket}</span></span></summary>${isi}</details>`:"";
 function vHarian(){const L=P.lap,d=L.data;
   const pilih=`<label for="lap-hari">Tanggal<input id="lap-hari" type="date" value="${esc(L.day||"")}"></label>`;
-  const kepala=`<section class="card"><div class="head"><h2>Laporan</h2><button type="button" class="btn sm ghost" id="lap-muat"${L.memuat?" disabled":""}>Muat ulang</button></div><p class="small muted bantu">Uang masuk, selisih kas, dan stok. Pilih tanggal, lalu geser ke bawah.</p>${saklar()}${pilih}
+  const kepala=`<section class="card"><div class="head"><h2>Laporan</h2><button type="button" class="btn sm ghost" id="lap-muat"${L.memuat?" disabled":""}>Muat ulang</button></div><p class="small muted bantu">Pilih tanggal. Paling atas: uang masuk dan hal yang perlu dicek. Bagian lain ada di Lihat lebih banyak.</p>${saklar()}${pilih}
     ${L.galat?`<p class="err" role="alert">${esc(L.galat)}</p>`:""}</section>`;
   if(!d)return kepala+(L.memuat?`<p class="muted tengah">Memuat...</p>`:"");
   const w=peringatan(d);
   return kepala+`<section class="card"><div class="angka"><div><span class="small muted">Omzet</span><b id="lap-omzet">${rp(d.omzet)}</b></div>
     <div><span class="small muted">Nota</span><b id="lap-nota">${esc(d.notas)}</b></div><div><span class="small muted">Rata-rata</span><b>${rp(d.avg)}</b></div></div>
-    ${d.discounts&&d.discounts.count?`<p class="small muted">Diskon: ${esc(d.discounts.count)} nota, total ${rp(d.discounts.total)}</p>`:""}
-    ${LOMPAT}</section>
+    ${d.discounts&&d.discounts.count?`<p class="small muted">Diskon: ${esc(d.discounts.count)} nota, total ${rp(d.discounts.total)}</p>`:""}</section>
   ${w.length?`<section class="card peringatan" role="alert"><h2>Perlu diperhatikan</h2>${w.map(x=>`<p class="warn">${x}</p>`).join("")}</section>`:""}
-  <section class="card"><h3>Per metode bayar</h3>${daftarBaris(d.by_method,m=>baris(`${esc(m.name)} · ${esc(m.count)} nota`,rp(m.total)))}</section>
-  <section class="card"><h3>Per kasir</h3>${daftarBaris(d.by_cashier,c=>baris(`${esc(c.name||"-")} · ${esc(c.count)} nota`,rp(c.total)))}</section>
-  <section class="card" id="lap-menu"><h3>Menu terlaris</h3>${daftarBaris(d.top_items,t=>baris(`${esc(t.item)} ${esc(t.variant)} × ${esc(t.qty)}`,rp(t.total)))}</section>
+  <h2 class="grup-judul">Uang &amp; laci</h2>
   <section class="card" id="lap-shift"><h3>Shift</h3>${daftarBaris(d.shifts,s=>baris(`${esc(s.cashier||"-")} · ${esc(A.waktuHP(s.opened_at))}${s.closed_at?"–"+esc(A.waktuHP(s.closed_at)):" (berjalan)"}${kasShift(s)}`,
       s.forced?`DITUTUP PAKSA · ${s.received_count==null?"laci belum dihitung":`hitung ${rp(s.received_count)}`} / seharusnya ${rp(s.expected)}`:
       s.counted==null?"belum ditutup":`hitung ${rp(s.counted)} / seharusnya ${rp(s.expected)}`)+tombolLatihan(s))}</section>
   ${vKasLaporan(d.cash)}
-  ${vTargetHari(d)}
-  ${vSpotPemilik()}
-  ${vKedaluwarsa()}
-  ${vExtra(d.extra)}
-  ${vMinggu(d.week)}
-  ${vKirimRingkasan(d)}
-  ${vJamRamai(d.by_hour,"lap-jam")}
+  <h2 class="grup-judul">Stok &amp; belanja</h2>
   ${vStokLaporan(d.stock,"lap-stok")}
+  ${vKirimRingkasan(d)}
+  <h2 class="grup-judul">Lihat lebih banyak</h2>
+  ${grup("jual","Penjualan rinci","Per metode, per kasir, menu terlaris, jam ramai, 7 hari, untung",`<section class="card"><h3>Per metode bayar</h3>${daftarBaris(d.by_method,m=>baris(`${esc(m.name)} · ${esc(m.count)} nota`,rp(m.total)))}</section>
+  <section class="card"><h3>Per kasir</h3>${daftarBaris(d.by_cashier,c=>baris(`${esc(c.name||"-")} · ${esc(c.count)} nota`,rp(c.total)))}</section>
+  <section class="card" id="lap-menu"><h3>Menu terlaris</h3>${daftarBaris(d.top_items,t=>baris(`${esc(t.item)} ${esc(t.variant)} × ${esc(t.qty)}`,rp(t.total)))}</section>
+  ${vJamRamai(d.by_hour,"lap-jam")}
+  ${vMinggu(d.week)}
   ${vUntung()}
-  <section class="card" id="lap-kode"><h3>Kode klaim kartu</h3>${baris("Diterbitkan",esc(d.codes.issued))}${baris("Sudah diklaim",esc(d.codes.claimed))}${baris("Kedaluwarsa belum diklaim",esc(d.codes.expired_unclaimed))}
-    ${d.storage_mb!=null?`<p class="small muted">Foto bukti memakai ${esc(d.storage_mb)} MB${d.db_mb!=null?` · database ${esc(d.db_mb)} MB (batas gratis 500 MB)`:""}.</p>`:""}</section>`}
+  ${vExtra(d.extra)}`)}
+  ${grup("hari","Target, catatan & kedaluwarsa","Target omzet, catatan hari, spot, tanggal kedaluwarsa, pemasok",`${vTargetHari(d)}
+  ${vSpotPemilik()}
+  ${vKedaluwarsa()}`)}
+  ${grup("kode","Kode klaim & penyimpanan","Kartu koi yang diterbitkan dan diklaim",`<section class="card" id="lap-kode"><h3>Kode klaim kartu</h3>${baris("Diterbitkan",esc(d.codes.issued))}${baris("Sudah diklaim",esc(d.codes.claimed))}${baris("Kedaluwarsa belum diklaim",esc(d.codes.expired_unclaimed))}
+    ${d.storage_mb!=null?`<p class="small muted">Foto bukti memakai ${esc(d.storage_mb)} MB${d.db_mb!=null?` · database ${esc(d.db_mb)} MB (batas gratis 500 MB)`:""}.</p>`:""}</section>`)}`}
 // Ambil/tambah kas pemilik di baris shift (selama shift = masuk hitungan seharusnya; setelah tutup toko = modal besok).
 // Shift hasil coba-coba pemilik: tandai latihan supaya selisih kasnya tidak dihitung (bisa dibatalkan).
 const tombolLatihan=s=>s.practice?`<div class="small muted">Latihan: nota & selisih tidak dihitung <button type="button" class="btn sm ghost" data-latihan="${esc(s.id)}" data-on="0">Batalkan</button></div>`:
@@ -420,7 +423,7 @@ function vUntung(){const d=UM.data;
 async function muatUntung(){UM.sibuk=true;UM.galat="";A.render();
   try{UM.data=await A.rpc("pos_menu_margin",{p_days:30})}catch(e){UM.galat=A.errMsg(e)}
   UM.sibuk=false;A.render()}
-function bindLaporan(){document.querySelectorAll("[data-lompat]").forEach(b=>{const t=$(b.dataset.lompat);if(!t){b.remove();return}b.onclick=()=>t.scrollIntoView({behavior:"smooth",block:"start"})});
+function bindLaporan(){document.querySelectorAll("details[data-grup]").forEach(d=>d.ontoggle=()=>{BUKA[d.dataset.grup]=d.open});
   document.querySelectorAll("[data-latihan]").forEach(b=>b.onclick=async()=>{const on=b.dataset.on==="1";
     if(on&&!confirm("Tandai shift ini sebagai latihan? Semua nota di shift ini dibatalkan (alasan: Shift latihan): keluar dari omzet, stok dikembalikan, kode klaim tidak bisa dipakai. Nota tidak bisa dihidupkan lagi. Selisih kasnya juga tidak dihitung."))return;
     try{await A.rpc("pos_shift_practice",{p_shift:Number(b.dataset.latihan),p_on:on});A.toast(on?"Ditandai latihan.":"Tanda latihan dibatalkan.");P.lap.data=null;muatMode()}catch(e){A.toast(A.errMsg(e))}});

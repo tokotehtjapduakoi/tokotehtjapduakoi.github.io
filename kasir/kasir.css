@@ -168,4 +168,10 @@ html.besar body{zoom:1.15}
 /* cetak laporan: sembunyikan navigasi & tombol */
 @media print{.tab,.bilah,button,.btn,#toast{display:none!important}body{background:#fff;color:#000}.card{break-inside:avoid;border-color:#999}}
 .bantu{margin-top:-6px}
-.lompat{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
+.grup-judul{margin-top:8px;font-size:17px;color:var(--hijau)}
+.grup{display:grid;gap:12px}
+.grup>summary{list-style:none;cursor:pointer;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;font-weight:600}
+.grup>summary::-webkit-details-marker{display:none}
+.grup>summary>span{display:grid;gap:2px}
+.grup>summary::after{content:"Buka ▾";flex:none;font-size:13px;color:var(--hijau)}
+.grup[open]>summary::after{content:"Tutup ▴"}
