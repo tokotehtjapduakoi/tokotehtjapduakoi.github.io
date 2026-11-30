@@ -607,6 +607,7 @@ function masalahKeamanan(d){const m=[];
   if(!d.kasir_count)m.push("Belum ada akun kasir. Karyawan jangan memakai akun pemilik: buat kode undangan di bawah, satu kode untuk satu karyawan.");
   if(d.owner_open_shift)m.push("Ada shift terbuka atas nama pemilik. Kalau yang berjualan karyawan, tutup shift itu dan minta dia masuk dengan akunnya sendiri.");
   if(d.owner_notas_7d>0)m.push(`${d.owner_notas_7d} nota dalam 7 hari terakhir dijual dengan akun pemilik, jadi tidak ketahuan siapa kasirnya.`);
+  for(const x of d.staff||[])if(x.role==="kasir"&&!x.phone)m.push(`${x.name||"Kasir"} belum punya nomor HP. Isi di Admin Kolam Koi → Staf, supaya dia tidak bisa mengambil kartu koi dari nota buatannya sendiri.`);
   if(d.old_open_shift)m.push("Ada shift yang terbuka lebih dari 18 jam. Tutup dari Atur → Laci kas → Tutup paksa.");
   for(const s of d.staff||[])if(s.role==="pemilik"&&!s.mfa)m.push(`${s.name||"Pemilik"} belum memasang verifikasi 2 langkah.`);
   for(const k of d.missing||[])if(KURANG[k])m.push(KURANG[k]);
@@ -631,7 +632,7 @@ function vStafAtur(){const u=(CFG.kolamUrl||"")+"admin/";
     ${(d.invites||[]).length?`<p class="small muted">Kode yang belum dipakai: ${d.invites.map(i=>`${esc(i.name||"tanpa nama")} (sampai ${esc(A.waktuHP(i.expires_at))})`).join(", ")}</p>`:""}</section>`;
   const orang=(d.staff||[]).map(s=>{const y=SF.yakin===s.user_id;
     return `<div class="spot-hasil" data-orang="${esc(s.user_id)}"><b>${esc(s.name||"-")}</b> <span class="lencana ${s.role==="pemilik"?"":"abu"}">${s.role==="pemilik"?"Pemilik":"Kasir"}</span>${s.me?" (kamu)":""}
-      ${baris("Terakhir masuk",s.last_seen?esc(A.waktuHP(s.last_seen)):"belum pernah")}${s.open_shift?baris("Shift","sedang terbuka"):""}
+      ${baris("Nomor HP",s.phone?esc(s.phone):"belum diisi")}${baris("Terakhir masuk",s.last_seen?esc(A.waktuHP(s.last_seen)):"belum pernah")}${s.open_shift?baris("Shift","sedang terbuka"):""}
       ${s.role==="kasir"?(y?`<label class="small" for="kel-alasan">Alasan<input id="kel-alasan" maxlength="150" autocomplete="off" placeholder="mis. berhenti kerja"></label>
         <label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="kel-hp" checked style="width:auto"> Blokir juga HP yang dia daftarkan (HP pribadi)</label>
         <div class="aksi2"><button type="button" class="btn" data-keluarkan="${esc(s.user_id)}">Ya, keluarkan ${esc(s.name||"")}</button><button type="button" class="btn ghost" id="kel-batal">Batal</button></div>

@@ -3309,12 +3309,16 @@ end $$;
 
 -- Karyawan baru (sudah daftar akun, belum staf): pakai kode undangan, jadi kasir. Maks 5 percobaan per jam.
 -- Kode salah mengembalikan teks (bukan error) supaya percobaannya tetap tercatat.
-create or replace function public.pos_staff_join(p_code text, p_name text) returns text
+-- Nomor HP wajib: dipakai Kolam Koi supaya kasir tidak bisa mengklaim kartu dari nota buatannya sendiri.
+drop function if exists public.pos_staff_join(text, text);
+create or replace function public.pos_staff_join(p_code text, p_name text, p_phone text) returns text
 language plpgsql security definer set search_path = public as $$
 declare v_inv pos_staff_invites; v_name text := left(nullif(trim(coalesce(p_name, '')), ''), 60);
+        v_phone text := regexp_replace(regexp_replace(coalesce(p_phone, ''), '\D', '', 'g'), '^0', '62');
 begin
   if auth.uid() is null then raise exception 'Belum masuk'; end if;
   if exists (select 1 from kk_staff where user_id = auth.uid()) then return 'sudah'; end if;
+  if v_phone !~ '^62[0-9]{8,13}$' then return 'hp'; end if;
   if (select count(*) from pos_staff_join_tries where user_id = auth.uid() and at > now() - interval '1 hour') >= 5 then
     return 'tunggu';
   end if;
@@ -3324,7 +3328,7 @@ begin
      and used_at is null and expires_at > now()
    order by id desc limit 1 for update;
   if v_inv.id is null then return 'salah'; end if;
-  insert into kk_staff(user_id, role, name) values (auth.uid(), 'kasir', coalesce(v_name, nullif(v_inv.name, ''), 'Kasir'));
+  insert into kk_staff(user_id, role, name, phone) values (auth.uid(), 'kasir', coalesce(v_name, nullif(v_inv.name, ''), 'Kasir'), v_phone);
   update pos_staff_invites set used_by = auth.uid(), used_at = now() where id = v_inv.id;
   perform pos__audit('kk_staff', auth.uid()::text, 'gabung', null,
     jsonb_build_object('invite', v_inv.id, 'name', coalesce(v_name, nullif(v_inv.name, ''), 'Kasir')));
@@ -3371,7 +3375,7 @@ begin
   if not kk_is_owner() then raise exception 'Khusus pemilik'; end if;
   return jsonb_build_object(
     'staff', coalesce((select jsonb_agg(jsonb_build_object('user_id', s.user_id, 'name', s.name, 'role', s.role,
-        'me', s.user_id = auth.uid(),
+        'me', s.user_id = auth.uid(), 'phone', s.phone,
         'last_seen', (select max(a.at) from pos_audit a where a.tbl = 'masuk' and a.by_user = s.user_id),
         'open_shift', exists (select 1 from pos_shifts x where x.cashier = s.user_id and x.closed_at is null),
         'mfa', exists (select 1 from auth.mfa_factors f where f.user_id = s.user_id and f.status = 'verified'))
@@ -3394,6 +3398,6 @@ begin
 end $$;
 
 do $$ begin
-  execute 'revoke execute on function public.pos_staff_invite_create(text), public.pos_staff_join(text, text), public.pos_staff_remove(uuid, text, boolean), public.pos_security_status() from public, anon';
-  execute 'grant execute on function public.pos_staff_invite_create(text), public.pos_staff_join(text, text), public.pos_staff_remove(uuid, text, boolean), public.pos_security_status() to authenticated';
+  execute 'revoke execute on function public.pos_staff_invite_create(text), public.pos_staff_join(text, text, text), public.pos_staff_remove(uuid, text, boolean), public.pos_security_status() from public, anon';
+  execute 'grant execute on function public.pos_staff_invite_create(text), public.pos_staff_join(text, text, text), public.pos_staff_remove(uuid, text, boolean), public.pos_security_status() to authenticated';
 end $$;

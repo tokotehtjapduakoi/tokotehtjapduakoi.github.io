@@ -45,9 +45,9 @@ function vMasuk(){return `<div class="head"><h1>Kasir</h1><span class="small mut
   <section class="card"><div class="metode" role="group" aria-label="Masuk atau karyawan baru"><button type="button" id="md-masuk" aria-pressed="${!modeBaru}">Sudah punya akun</button><button type="button" id="md-baru" aria-pressed="${modeBaru}">Karyawan baru</button></div>
   <h2>${modeBaru?"Karyawan baru":"Masuk"}</h2>
   ${modeBaru?`<p class="small muted">Minta kode undangan 8 angka ke pemilik. Pakai emailmu sendiri dan buat kata sandi baru (jangan dibagi ke siapa pun).</p>`:""}
-  <form id="af">${modeBaru?`<label for="kn">Nama kamu<input id="kn" maxlength="60" autocomplete="name" required></label>`:""}
+  <form id="af">${modeBaru?`<label for="kn">Nama kamu<input id="kn" maxlength="60" autocomplete="name" required></label><label for="kh">Nomor HP kamu<input id="kh" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0812 3456 7890" required></label>`:""}
   <label for="em">Email<input id="em" type="email" autocomplete="username" required value="${esc(emailTerakhir)}"></label>
-  <label for="pw">Kata sandi${modeBaru?" (minimal 8 huruf)":""}<input id="pw" type="password" autocomplete="${modeBaru?"new-password":"current-password"}" required${modeBaru?' minlength="8"':""}></label>
+  <label for="pw">Kata sandi${modeBaru?" (minimal 10 huruf)":""}<input id="pw" type="password" autocomplete="${modeBaru?"new-password":"current-password"}" required${modeBaru?' minlength="10"':""}></label>
   ${modeBaru?`<label for="kd">Kode undangan<input id="kd" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="8 angka" required></label>`:""}
   ${sudahDiminta()?"":`<label for="nm">Nama HP ini (opsional)<input id="nm" maxlength="40" autocomplete="off" placeholder="mis. HP kasir depan"></label>`}
   ${galat?`<p class="err" role="alert">${esc(galat)}</p>`:""}
@@ -66,11 +66,11 @@ function bindMasuk(){const ganti=b=>()=>{modeBaru=b;galat="";render()};$("md-mas
   const nama=$("nm")?$("nm").value.trim():"";emailTerakhir=$("em").value.trim();
   try{if(modeBaru){const kode=$("kd").value,nk=$("kn").value.trim();
       S.user=await daftarBaru(emailTerakhir,$("pw").value);
-      let h;try{h=await rpc("pos_staff_join",{p_code:kode,p_name:nk})}
+      let h;try{h=await rpc("pos_staff_join",{p_code:kode,p_name:nk,p_phone:$("kh").value})}
       catch(x){if(putus(x))throw x;await S.sb.auth.signOut({scope:"local"}).catch(()=>{});S.user=null; // database belum punya fungsi Tahap 14
         throw new Error("Pendaftaran karyawan baru belum aktif. Minta pemilik menjalankan SQL Kasir Koi terbaru.")}
       if(h!=="ok"&&h!=="sudah"){await S.sb.auth.signOut({scope:"local"}).catch(()=>{});S.user=null;
-        throw new Error(h==="tunggu"?"Terlalu banyak percobaan. Coba lagi 1 jam lagi.":"Kode undangan salah atau sudah kedaluwarsa. Minta kode baru ke pemilik.")}
+        throw new Error(h==="hp"?"Nomor HP belum benar. Contoh: 0812 3456 7890.":h==="tunggu"?"Terlalu banyak percobaan. Coba lagi 1 jam lagi.":"Kode undangan salah atau sudah kedaluwarsa. Minta kode baru ke pemilik.")}
       modeBaru=false;toast("Selamat bergabung. Minta pemilik menyetujui HP ini.")}
     else{const r=await S.sb.auth.signInWithPassword({email:emailTerakhir,password:$("pw").value});
       if(r.error)throw r.error;S.user=r.data.user}

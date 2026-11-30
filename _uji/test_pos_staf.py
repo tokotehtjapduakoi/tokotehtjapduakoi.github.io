@@ -24,14 +24,16 @@ def test_undang_gabung_keluarkan(db):
     assert len(kode) == 8 and kode.isdigit() and und["name"] == "Budi"
     # kode tidak disimpan apa adanya
     assert db.sql(f"select count(*) from pos_staff_invites where code_hash = '{kode}'") == [("0",)]
+    lain_hp = db.user("hp@x.id")
     salah = "00000000" if kode != "00000000" else "11111111"
-    assert db.sql(f"select pos_staff_join('{salah}', '')", sebagai=baru) == [("salah",)]
-    assert db.sql(f"select pos_staff_join('{kode[:4]} {kode[4:]}', '')", sebagai=baru) == [("ok",)]
-    assert db.sql(f"select role, name from kk_staff where user_id = '{baru['sub']}'") == [("kasir", "Budi")]
-    assert db.sql(f"select pos_staff_join('{kode}', '')", sebagai=baru) == [("sudah",)]
+    assert db.sql(f"select pos_staff_join('{salah}', '', '081234567890')", sebagai=baru) == [("salah",)]
+    assert db.sql(f"select pos_staff_join('{kode[:4]} {kode[4:]}', '', '081234567890')", sebagai=baru) == [("ok",)]
+    assert db.sql(f"select role, name, phone from kk_staff where user_id = '{baru['sub']}'") == [("kasir", "Budi", "6281234567890")]
+    assert db.sql(f"select pos_staff_join('{kode}', '', '123')", sebagai=lain_hp) == [("hp",)]  # nomor HP wajib benar
+    assert db.sql(f"select pos_staff_join('{kode}', '', '081234567890')", sebagai=baru) == [("sudah",)]
     # kode sekali pakai: akun lain tidak bisa memakainya lagi
     lain = db.user("lain@x.id")
-    assert db.sql(f"select pos_staff_join('{kode}', '')", sebagai=lain) == [("salah",)]
+    assert db.sql(f"select pos_staff_join('{kode}', '', '081234567890')", sebagai=lain) == [("salah",)]
     # kasir baru memakai HP sendiri dan membuka shift
     db.sql("select pos_device_request('devbaru','HP Budi')", sebagai=baru)
     db.sql("select pos_device_decide('devbaru', true)", sebagai=laci.pemilik)
@@ -79,14 +81,14 @@ def test_batas_percobaan_dan_kedaluwarsa(db):
     tamu = db.user("tamu@x.id")
     kode = j(db, "select pos_staff_invite_create('')", laci.pemilik)["code"]
     db.sql("update pos_staff_invites set expires_at = now() - interval '1 minute'")
-    assert db.sql(f"select pos_staff_join('{kode}', 'Tamu')", sebagai=tamu) == [("salah",)]
+    assert db.sql(f"select pos_staff_join('{kode}', 'Tamu', '081234567890')", sebagai=tamu) == [("salah",)]
     for _ in range(4):
-        db.sql("select pos_staff_join('12345678', '')", sebagai=tamu)
-    assert db.sql("select pos_staff_join('12345678', '')", sebagai=tamu) == [("tunggu",)]
+        db.sql("select pos_staff_join('12345678', '', '081234567890')", sebagai=tamu)
+    assert db.sql("select pos_staff_join('12345678', '', '081234567890')", sebagai=tamu) == [("tunggu",)]
     # setelah satu jam boleh mencoba lagi
     db.sql("update pos_staff_join_tries set at = at - interval '2 hours'")
     kode2 = j(db, "select pos_staff_invite_create('')", laci.pemilik)["code"]
-    assert db.sql(f"select pos_staff_join('{kode2}', 'Tamu')", sebagai=tamu) == [("ok",)]
+    assert db.sql(f"select pos_staff_join('{kode2}', 'Tamu', '081234567890')", sebagai=tamu) == [("ok",)]
     assert db.sql(f"select name from kk_staff where user_id = '{tamu['sub']}'") == [("Tamu",)]
 
 
