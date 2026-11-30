@@ -127,7 +127,7 @@ function vHarian(){const L=P.lap,d=L.data;
 // Ambil/tambah kas pemilik di baris shift (selama shift = masuk hitungan seharusnya; setelah tutup toko = modal besok).
 // Shift hasil coba-coba pemilik: tandai latihan supaya selisih kasnya tidak dihitung (bisa dibatalkan).
 const tombolLatihan=s=>s.practice?`<div class="small muted">Latihan: nota & selisih tidak dihitung <button type="button" class="btn sm ghost" data-latihan="${esc(s.id)}" data-on="0">Batalkan</button></div>`:
-  s.closed_at&&s.selisih?`<button type="button" class="btn sm ghost" data-latihan="${esc(s.id)}" data-on="1">Tandai latihan</button>`:"";
+  s.closed_at?`<button type="button" class="btn sm ghost" data-latihan="${esc(s.id)}" data-on="1">Tandai latihan</button>`:"";
 function kasShift(s){const a=[];
   if(s.ambil)a.push(`ambil kas ${rp(s.ambil)}`);if(s.tambah)a.push(`tambah kas ${rp(s.tambah)}`);
   if(s.ambil_setelah_tutup)a.push(`ambil kas ${rp(s.ambil_setelah_tutup)} setelah tutup`);
