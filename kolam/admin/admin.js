@@ -283,7 +283,8 @@ async function render(){nav();if(!sb){$("app").innerHTML=`<section class="card">
   if(!user||!sum){$("app").innerHTML=vAuth();bindAuth();return}
   try{const V={nota:[vNota,bindNota],voucher:[vVoucher,bindVoucher],posting:[vPosting,bindPosting],member:[vMember,bindMember],staf:[vStaf,bindStaf],mahjong:[vMj,bindMj]}[tab]||[vVoucher,bindVoucher];
     const perluMfa=owner()&&!mfaOk();if(perluMfa&&!mf.tahap)muatMfa();
-    $("app").innerHTML=await V[0]();V[1]();if(perluMfa)bindMfa();$("out").onclick=logout}catch(e){toast(errMsg(e))}}
+    const html=await V[0]();if(!user||!sum)return;   // sesi habis selagi memuat: layar masuk sudah tampil, jangan ditimpa
+    $("app").innerHTML=html;V[1]();if(perluMfa)bindMfa();$("out").onclick=logout}catch(e){if(user&&sum)toast(errMsg(e))}}
 async function boot(){if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}
   sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-admin-auth"}});
   try{const t=await q(sb.from("kk_tiers").select("*").order("min_total",{ascending:false}));if(t.length)tiers=t.map(x=>[x.min_total,x.pulls])}catch(e){}
