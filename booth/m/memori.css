@@ -11,6 +11,7 @@ h2{font:600 22px var(--f-judul);margin:28px 0 10px;color:var(--hijau)}
 .meta{color:var(--redup);margin:0 0 16px;font-size:14px}
 figure{margin:0;border-radius:10px;overflow:hidden;background:#e9e1cd;box-shadow:0 14px 40px rgba(14,77,50,.16)}
 .foto img,.video video{display:block;width:100%;height:auto}
+.video video{width:auto;max-width:100%;max-height:80dvh;margin:0 auto}
 .video video.cermin{transform:scaleX(-1)}
 .aksi{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .btn{flex:1 1 160px;min-height:52px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;border:0;padding:0 20px;

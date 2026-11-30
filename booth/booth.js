@@ -226,7 +226,7 @@ async function jalankanFoto(daftar){
       for(let d=3;d>=1;d--){
         if(S.screen!=="kamera")return;
         $("hitung").textContent=String(d);$("hitung").classList.remove("anim");void $("hitung").offsetWidth;$("hitung").classList.add("anim");
-        if(motion&&d===2){rek=K.rekam();if(rek)$("rek").hidden=false}
+        if(motion&&d===3){rek=K.rekam();if(rek)$("rek").hidden=false} // ±4 dtk: encoder perlu pemanasan, klip pendek bisa kosong
         diamSejak=Date.now();await tunda(1000);
       }
       $("hitung").textContent=t("senyum");
@@ -266,19 +266,51 @@ async function unggah(path,blob,tipe){
   const r=await S.sb.storage.from("booth").createSignedUrl(path,detik);if(r.error)throw r.error;
   const sig=I.tandaTangan(r.data.signedUrl);if(!sig)throw new Error("Tanda tangan URL tidak terbaca");return sig;
 }
+/* Motion berbingkai: klip mentah diputar ulang ke kanvas lewat rangkai() (bingkai, tema, filter, tulisan sama dengan
+   foto), lalu direkam lagi. Cermin langsung dibakar ke video. Gagal/tidak didukung → null (klip mentah dipakai). */
+async function motionBerbingkai(){
+  const mime=K.mimeRekam();if(!S.motion||!mime)return null;
+  const L=I.tataLetak(S.layout),akhir=L.shots-1,sk=Math.min(1,1080/Math.max(L.w,L.h)),genap=n=>Math.round(n/2)*2;
+  const out=R.kanvas(genap(L.w*sk),genap(L.h*sk));if(!out.captureStream)return null;
+  const ox=out.getContext("2d"),v=document.createElement("video"),url=URL.createObjectURL(S.motion);
+  v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.src=url;
+  v.style.cssText="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none";document.body.appendChild(v);
+  const pembuka=v.play().catch(()=>{}); // dipanggil langsung dari ketukan Simpan: iOS mengizinkan pemutaran berikutnya
+  const opsi=Object.assign(opsiRangkai(sk),{shots:S.shots.map((s,i)=>i===akhir?v:s),
+    mirror:S.shots.map((_,i)=>i===akhir?!!S.motionCermin:!!S.cermin[i])});
+  let rec=null,jalan=true;const potong=[];
+  try{
+    await new Promise((ok,no)=>{if(v.readyState>=2)return ok();v.onloadeddata=ok;v.onerror=()=>no(new Error("klip"));setTimeout(()=>no(new Error("klip")),5000)});
+    await pembuka;v.pause();
+    const gambar=()=>{if(!jalan)return;if(v.videoWidth){const c=R.rangkai(opsi);ox.drawImage(c,0,0,out.width,out.height)}setTimeout(gambar,40)};
+    gambar();
+    rec=new MediaRecorder(out.captureStream(24),{mimeType:mime,videoBitsPerSecond:3000000});
+    rec.ondataavailable=e=>{if(e.data&&e.data.size)potong.push(e.data)};
+    const berhenti=new Promise(ok=>{rec.onstop=ok});
+    rec.start(250);v.currentTime=0;await v.play();
+    await new Promise(ok=>{v.onended=ok;setTimeout(ok,Math.min(10000,((v.duration&&isFinite(v.duration))?v.duration:4)*1000+1500))});
+    jalan=false;rec.stop();await berhenti;
+    const b=new Blob(potong,{type:I.mimeDasar(mime)});return b.size>1000?b:null;
+  }catch(e){console.warn("Motion berbingkai gagal, pakai klip mentah:",e);return null}
+  finally{jalan=false;try{if(rec&&rec.state!=="inactive")rec.stop()}catch(e){}v.remove();URL.revokeObjectURL(url)}
+}
 async function simpan(){
+  const pBingkai=S.motion?motionBerbingkai().catch(()=>null):Promise.resolve(null); // mulai sebelum await pertama (gestur ketuk)
   ke("proses");const prog=p=>{const e=$("prog");if(e)e.textContent=t("unggah",{p})};
   try{
     await document.fonts.ready.catch(()=>{});
+    const bingkai=await pBingkai;prog(10); // selesai dulu sebelum foto dirangkai supaya frame video tidak tersendat
     const cv=R.rangkai(opsiRangkai(1));const foto=await R.keJpeg(cv,0.9);prog(20);
     const uid=S.user.id,dasar=uid+"/"+S.sesi+"/";
-    const photo_sig=await unggah(dasar+"photo.jpg",foto,"image/jpeg");prog(S.motion?55:85);
-    let motion_path=null,motion_sig=null;
-    if(S.motion){try{motion_path=dasar+"motion."+I.ekstensi(S.motionMime);motion_sig=await unggah(motion_path,S.motion,S.motionMime)}
+    const photo_sig=await unggah(dasar+"photo.jpg",foto,"image/jpeg");prog(S.motion?40:85);
+    let motion_path=null,motion_sig=null,cermin=!!S.motionCermin;
+    if(S.motion){prog(60);
+      const klip=bingkai||S.motion,tipe=bingkai?I.mimeDasar(K.mimeRekam()):S.motionMime;if(bingkai)cermin=false; // cermin sudah dibakar
+      try{motion_path=dasar+"motion."+I.ekstensi(tipe);motion_sig=await unggah(motion_path,klip,tipe)}
       catch(e){motion_path=null;motion_sig=null;S.motion=null;S.motionTidak=true}} // video gagal: foto tetap jadi
     prog(90);
     S.hasil=await rpc("booth_finish",{p:{session:S.sesi,photo_path:dasar+"photo.jpg",photo_sig,motion_path,motion_sig,
-      shots:S.shots.length,mirror:!!(motion_path&&S.motionCermin)}}); // mirror = cara memutar video gerak
+      shots:S.shots.length,mirror:!!(motion_path&&cermin)}}); // mirror = cara memutar video gerak
     prog(100);S.fotoUrl=URL.createObjectURL(foto);ke("hasil");
   }catch(e){S.galat=pesanGalat(e);S.ulangi=()=>simpan();ke("galat")}
 }
@@ -318,7 +350,7 @@ async function mulai(){
   S.user=data.session.user;
   try{await segarkan()}catch(e){S.galat=pesanGalat(e);if(/JWT|session|Auth/i.test(S.galat)){ke("masuk")}else{S.ulangi=()=>segarkan();ke("galat")}}
 }
-window.BoothApp={S};// untuk uji
+window.BoothApp={S,motionBerbingkai};// untuk uji
 mulai();
 })();
 

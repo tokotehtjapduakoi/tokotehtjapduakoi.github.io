@@ -10,7 +10,7 @@ html,body{margin:0;height:100%;background:var(--malam);color:var(--krem);font:18
   -webkit-user-select:none;user-select:none;overscroll-behavior:none;touch-action:manipulation}
 input,textarea{-webkit-user-select:text;user-select:text}
 .app{min-height:100dvh;display:flex}
-.app>*{flex:1}
+.app>*{flex:1;min-width:0}
 h1,h2{font-family:var(--f-judul);font-weight:600;letter-spacing:.01em;margin:.2em 0 .5em;line-height:1.2}
 h1{font-size:clamp(28px,3.6vw,44px)}
 .muted{color:rgba(246,239,223,.72)}.small{font-size:15px}.err{color:#ffb4ad;font-weight:500}
@@ -71,7 +71,8 @@ input:focus{outline:none;border-color:var(--emas)}
   display:flex;flex-direction:column;align-items:center;gap:12px;font:500 17px var(--f-isi);box-shadow:inset 0 0 0 1px rgba(246,239,223,.12);
   transition:transform .2s var(--mulus),background .2s}
 .kartu-gaya:active,.kartu-tema:active{transform:scale(.97);background:rgba(201,162,75,.16)}
-.ikon-layout{height:190px;width:auto}
+.ikon-layout{height:190px;width:auto;max-width:100%}
+.kartu-gaya{min-width:0}
 .ikon-layout .kertas{fill:var(--krem)}.ikon-layout .slot{fill:var(--hijau);opacity:.85}
 .kisi-tema{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;width:100%;max-width:1100px;margin-top:12px}
 .kisi-tema .kartu-tema{width:220px}
@@ -156,3 +157,29 @@ input:focus{outline:none;border-color:var(--emas)}
 .tiket-beli{display:grid;gap:10px;justify-items:center;text-align:center;max-width:230px}
 .tiket-beli .qr{width:190px;height:190px;animation:none}
 @media (max-width:720px){.tiket-kiosk{grid-template-columns:1fr;gap:24px}.tiket-beli{justify-self:center}}
+
+/* HP/iPad miring (layar pendek): semua langkah muat tanpa geser ke samping, foto & QR tidak terpotong */
+@media (orientation:landscape) and (max-height:520px){
+  .layar{padding:12px 20px calc(12px + env(safe-area-inset-bottom))}
+  .layar-penuh{padding:16px 20px}
+  .merek{font-size:15px}.merek-logo{width:36px;height:36px}
+  .langkah .merek{margin-bottom:4px}
+  h1{font-size:24px;margin:.1em 0 .3em}
+  .judul-besar{font-size:32px;margin-bottom:16px}
+  .sambut-atas{padding:12px 16px}.sambut-bawah{display:none}
+  .baris{margin-top:12px}
+  .kisi-gaya{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;margin-top:4px}
+  .kartu-gaya,.kartu-tema{padding:10px 8px}
+  .ikon-layout{height:84px}
+  .kisi-tema .kartu-tema{width:auto}.kartu-tema canvas{height:42dvh}
+  .tiket-kiosk{gap:20px}.kode-tiket{font-size:30px;min-height:56px}.tiket-beli .qr{width:130px;height:130px}
+  .tombol-jepret{width:72px;height:72px}
+  .kamera-bawah{padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+  .kamera-atas{top:10px}
+  .hitung{font-size:min(120px,40dvh)}
+  .tinjau{gap:16px}.tinjau-pratinjau,.tinjau-pratinjau canvas{max-height:calc(100dvh - 24px)}
+  .tinjau-atur{max-height:calc(100dvh - 24px)}.mini canvas{width:64px}
+  .hasil{gap:20px}.hasil-foto img{max-height:calc(100dvh - 24px)}.qr{width:min(170px,42dvh);height:min(170px,42dvh)}
+  .hasil-qr p{margin:.3em 0}.hasil-qr .btn{min-height:48px}
+}/* HP berdiri: foto + QR + tombol Selesai muat satu layar */
+@media (orientation:portrait) and (max-width:640px){.hasil{gap:12px;padding-top:12px}.hasil-foto img{max-height:38dvh}.qr{width:180px;height:180px}.hasil-qr h1{margin:.1em 0 .3em}.hasil-qr p{margin:.3em 0}}
