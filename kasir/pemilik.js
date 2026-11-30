@@ -591,9 +591,67 @@ const LG={data:null,galat:""};
 async function muatLogin(){try{LG.data=await A.rpc("pos_login_log",{})}catch(e){LG.galat=A.errMsg(e)}A.render()}
 const vLogin=()=>`<section class="card" id="log-masuk"><h3>Riwayat masuk (14 hari)</h3>${LG.galat?`<p class="err">${esc(LG.galat)}</p>`:""}
   ${!LG.data?`<button type="button" class="btn sm ghost" id="lg-muat">Lihat</button>`:LG.data.length?LG.data.map(x=>baris(`${esc(x.name||"-")}<div class="small muted">${esc(x.device)}</div>`,esc(A.waktuHP(x.at)))).join(""):`<p class="muted">Belum ada.</p>`}</section>`;
+/* Staf (Tahap 14): yang perlu dibereskan, undang karyawan baru dengan kode 8 angka, keluarkan karyawan.
+   Butuh fungsi pos_security_status dkk; bila database belum punya, layar lama ditampilkan. */
+const SF0=()=>({data:null,galat:"",lama:false,kode:null,yakin:null,sibuk:false});
+let SF=SF0();
+async function muatStaf(){SF.sibuk=true;SF.galat="";A.render();
+  try{SF.data=await A.rpc("pos_security_status",{});SF.lama=false}
+  catch(e){const m=String((e&&(e.message||e.code))||e);
+    if(/pos_security_status|schema cache|PGRST202|does not exist/i.test(m))SF.lama=true;else SF.galat=A.errMsg(e)}
+  SF.sibuk=false;A.render()}
+const KURANG={jam_buka:"Jam buka toko belum diisi (Atur → Laci kas). Tanpa ini nota di luar jam buka tidak ditandai.",
+  lokasi:"Lokasi caravan belum disimpan (Atur → Karyawan). Tanpa ini absen dari tempat lain tidak ketahuan.",
+  batas_laci:"Batas uang di laci belum diisi (Atur → Laci kas).",target:"Target omzet belum diisi (Atur → Laci kas)."};
+function masalahKeamanan(d){const m=[];
+  if(!d.kasir_count)m.push("Belum ada akun kasir. Karyawan jangan memakai akun pemilik: buat kode undangan di bawah, satu kode untuk satu karyawan.");
+  if(d.owner_open_shift)m.push("Ada shift terbuka atas nama pemilik. Kalau yang berjualan karyawan, tutup shift itu dan minta dia masuk dengan akunnya sendiri.");
+  if(d.owner_notas_7d>0)m.push(`${d.owner_notas_7d} nota dalam 7 hari terakhir dijual dengan akun pemilik, jadi tidak ketahuan siapa kasirnya.`);
+  if(d.old_open_shift)m.push("Ada shift yang terbuka lebih dari 18 jam. Tutup dari Atur → Laci kas → Tutup paksa.");
+  for(const s of d.staff||[])if(s.role==="pemilik"&&!s.mfa)m.push(`${s.name||"Pemilik"} belum memasang verifikasi 2 langkah.`);
+  for(const k of d.missing||[])if(KURANG[k])m.push(KURANG[k]);
+  return m}
 function vStafAtur(){const u=(CFG.kolamUrl||"")+"admin/";
-  return `<section class="card"><h3>Staf</h3><p class="muted">Menambah atau mengubah kasir dilakukan di Admin Kolam Koi.</p>
-  ${CFG.kolamUrl?`<a class="btn" id="staf-link" href="${esc(u)}" target="_blank" rel="noopener">Buka Admin Kolam Koi</a>`:`<p class="small muted">Alamat Kolam Koi belum diatur.</p>`}</section>`+vLogin()}
+  const admin=`<section class="card"><h3>Admin Kolam Koi</h3><p class="small muted">Mengubah nama, nomor HP, atau menambah pemilik lain dilakukan di sana.</p>
+  ${CFG.kolamUrl?`<a class="btn sm ghost" id="staf-link" href="${esc(u)}" target="_blank" rel="noopener">Buka Admin Kolam Koi</a>`:`<p class="small muted">Alamat Kolam Koi belum diatur.</p>`}</section>`;
+  if(SF.lama)return `<section class="card"><h3>Staf</h3><p class="muted">Menambah atau mengubah kasir dilakukan di Admin Kolam Koi.</p>
+    <p class="small muted">Undang dan keluarkan karyawan dari sini aktif setelah SQL Kasir Koi terbaru dijalankan.</p></section>`+admin+vLogin();
+  const d=SF.data;if(!d){if(!SF.sibuk&&!SF.galat)setTimeout(muatStaf,0);
+    return `<section class="card"><h3>Staf</h3>${SF.galat?`<p class="err" role="alert">${esc(SF.galat)}</p>`:`<p class="muted">Memuat...</p>`}</section>`+admin}
+  const m=masalahKeamanan(d);
+  const aman=`<section class="card" id="staf-aman"><h3>Keamanan</h3>${m.length?`<p class="err" role="alert">${m.length} hal perlu dibereskan:</p><ol class="small">${m.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`
+    :`<p>Tidak ada yang perlu dibereskan. ${esc(d.kasir_count)} kasir, ${esc(d.devices)} HP disetujui.</p>`}</section>`;
+  const K=SF.kode,alamat=location.origin+location.pathname;
+  const undang=`<section class="card" id="staf-undang"><h3>Karyawan baru</h3>
+    <p class="small muted">Buat kode, kirim ke karyawan. Dia membuka Kasir, pilih "Karyawan baru", lalu mengisi email, kata sandi, dan kode ini. Kode berlaku 24 jam dan hanya untuk satu orang.</p>
+    ${K?`<p class="kode" id="staf-kode" style="font-size:28px;letter-spacing:.12em">${esc(K.code.slice(0,4))} ${esc(K.code.slice(4))}</p>
+      <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Kode undangan Kasir Tjap Dua Koi${K.name?" untuk "+K.name:""}: ${K.code}\nBuka ${alamat} lalu pilih "Karyawan baru". Isi email, kata sandi, dan kode ini. Berlaku 24 jam.`)}">Kirim kode lewat WhatsApp</a>`
+    :`<div class="baris-atur"><input id="staf-nama" maxlength="60" autocomplete="off" placeholder="Nama karyawan" aria-label="Nama karyawan baru">
+      <button type="button" class="btn sm" id="staf-buat">Buat kode undangan</button></div>`}
+    ${(d.invites||[]).length?`<p class="small muted">Kode yang belum dipakai: ${d.invites.map(i=>`${esc(i.name||"tanpa nama")} (sampai ${esc(A.waktuHP(i.expires_at))})`).join(", ")}</p>`:""}</section>`;
+  const orang=(d.staff||[]).map(s=>{const y=SF.yakin===s.user_id;
+    return `<div class="spot-hasil" data-orang="${esc(s.user_id)}"><b>${esc(s.name||"-")}</b> <span class="lencana ${s.role==="pemilik"?"":"abu"}">${s.role==="pemilik"?"Pemilik":"Kasir"}</span>${s.me?" (kamu)":""}
+      ${baris("Terakhir masuk",s.last_seen?esc(A.waktuHP(s.last_seen)):"belum pernah")}${s.open_shift?baris("Shift","sedang terbuka"):""}
+      ${s.role==="kasir"?(y?`<label class="small" for="kel-alasan">Alasan<input id="kel-alasan" maxlength="150" autocomplete="off" placeholder="mis. berhenti kerja"></label>
+        <label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="kel-hp" checked style="width:auto"> Blokir juga HP yang dia daftarkan (HP pribadi)</label>
+        <div class="aksi2"><button type="button" class="btn" data-keluarkan="${esc(s.user_id)}">Ya, keluarkan ${esc(s.name||"")}</button><button type="button" class="btn ghost" id="kel-batal">Batal</button></div>
+        <p class="small muted">Aksesnya langsung mati dan shiftnya ditutup paksa. Nota dan laporannya tetap tersimpan.</p>`
+        :`<button type="button" class="btn sm ghost" data-kel-tanya="${esc(s.user_id)}">Keluarkan</button>`):""}</div>`}).join("");
+  return aman+undang+`<section class="card" id="staf-daftar"><div class="head"><h3>Staf (${(d.staff||[]).length})</h3><button type="button" class="btn sm ghost" id="staf-muat">Muat ulang</button></div>
+    ${SF.galat?`<p class="err" role="alert">${esc(SF.galat)}</p>`:""}${orang||`<p class="muted">Belum ada staf.</p>`}</section>`+admin+vLogin()}
+function bindStaf(){const t=(i,fn)=>{const b=$(i);if(b)b.onclick=fn};
+  t("staf-muat",()=>{SF.kode=null;SF.yakin=null;muatStaf()});
+  t("staf-buat",async()=>{if(SF.sibuk)return;SF.sibuk=true;SF.galat="";const nama=$("staf-nama").value.trim();
+    try{SF.kode=await A.rpc("pos_staff_invite_create",{p_name:nama});SF.data=await A.rpc("pos_security_status",{})}
+    catch(e){const m=A.errMsg(e);SF.galat=m==="Khusus pemilik"?"Masukkan kode autentikator dulu (verifikasi 2 langkah), lalu ulangi.":m;A.toast(SF.galat)}
+    SF.sibuk=false;A.render()});
+  document.querySelectorAll("[data-kel-tanya]").forEach(b=>b.onclick=()=>{SF.yakin=b.dataset.kelTanya;A.render()});
+  t("kel-batal",()=>{SF.yakin=null;A.render()});
+  document.querySelectorAll("[data-keluarkan]").forEach(b=>b.onclick=async()=>{if(SF.sibuk)return;SF.sibuk=true;b.disabled=true;SF.galat="";
+    try{const r=await A.rpc("pos_staff_remove",{p_user:b.dataset.keluarkan,p_reason:$("kel-alasan").value,p_block_devices:$("kel-hp").checked});
+      A.toast(`${r.name||"Karyawan"} dikeluarkan.${r.shifts?" Shiftnya ditutup paksa.":""}${r.devices?` ${r.devices} HP diblokir.`:""}`);SF.yakin=null;SF.data=await A.rpc("pos_security_status",{})}
+    catch(e){const m=A.errMsg(e);SF.galat=m==="Khusus pemilik"?"Masukkan kode autentikator dulu (verifikasi 2 langkah), lalu ulangi.":m;A.toast(SF.galat)}
+    SF.sibuk=false;A.render()})}
 function vAtur(){const G=P.atur,c=G.cat;
   const tabs=`<div class="metode" role="group" aria-label="Bagian pengaturan">${SEKSI.map(s=>`<button type="button" data-seksi="${s[0]}" aria-pressed="${G.sec===s[0]}">${s[1]}</button>`).join("")}</div>`;
   const laci=S.me.shift?`<div class="aksi2"><button type="button" class="btn ghost" id="ke-kas">Kas shift saya</button><button type="button" class="btn ghost" id="ke-nota">Nota shift ini</button></div>`:"";
@@ -610,6 +668,7 @@ function bindAtur(){const G=P.atur;
   tekan("atur-muat",()=>{if(G.sec==="laci")muatKas();else muatAtur()});
   if(G.sec==="laci")bindLaci();
   if(G.sec==="karyawan")bindKaryawan();
+  if(G.sec==="staf")bindStaf();
   const lg=$("lg-muat");if(lg)lg.onclick=muatLogin;
   if(G.sec==="backup"){const b=$("bk-unduh");if(b)b.onclick=unduhBackup;const c=$("fl-cek");if(c)c.onclick=cekFotoLama;
     const h=$("fl-hapus");if(h)h.onclick=()=>{if(!BK.yakin){BK.yakin=true;A.render();return}hapusFotoLama()}}
@@ -771,5 +830,5 @@ function sesudahMe(){if(S.me&&S.me.role==="pemilik"&&mfaOk())segarBadge()}
 setInterval(()=>{if(S.me&&S.me.role==="pemilik"&&S.tab!=="setujui")segarBadge()},60*1000);
 function tabs(){return [["jual","Jual",null,["antrean"]],["laporan","Laporan"],["setujui","Setujui",P.badge>0?String(P.badge):"" ],["stok","Stok"],["atur","Atur",null,["nota","kas"]]]}
 simpanan();
-window.KasirPemilik={tabs,view,bind,masuk,sesudahMe,reset(){P=P0();simpanan();if(ST())ST().reset()}};
+window.KasirPemilik={tabs,view,bind,masuk,sesudahMe,reset(){P=P0();SF=SF0();simpanan();if(ST())ST().reset()}};
 })();

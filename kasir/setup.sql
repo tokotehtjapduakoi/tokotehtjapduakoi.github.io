@@ -3268,3 +3268,130 @@ do $$ begin
   execute 'revoke execute on function public.pos_shift_practice(bigint, boolean) from public, anon';
   execute 'grant execute on function public.pos_shift_practice(bigint, boolean) to authenticated';
 end $$;
+
+-- ===== Tahap 14 (1 Des 2026): karyawan baru lewat kode undangan, keluarkan karyawan, status keamanan =====
+-- Tambahan saja: tidak mengubah fungsi lama dan tidak menaikkan 'schema'. Aplikasi menyembunyikan layarnya bila
+-- fungsi ini belum ada. Batalkan: jalankan kasir/batal-tahap14.sql (data staf tidak tersentuh).
+create table if not exists public.pos_staff_invites(
+  id bigserial primary key,
+  code_hash text not null,           -- sha256 kode 8 angka; kodenya sendiri tidak disimpan
+  name text not null default '',
+  created_by uuid not null default auth.uid(),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  used_by uuid,
+  used_at timestamptz
+);
+create table if not exists public.pos_staff_join_tries(
+  user_id uuid not null,
+  at timestamptz not null default now()
+);
+create index if not exists pos_staff_join_tries_user_at on public.pos_staff_join_tries(user_id, at);
+alter table public.pos_staff_invites enable row level security;
+alter table public.pos_staff_join_tries enable row level security;
+revoke all on public.pos_staff_invites, public.pos_staff_join_tries from public, anon, authenticated;
+revoke all on sequence public.pos_staff_invites_id_seq from public, anon, authenticated;
+
+-- Pemilik (2 langkah): buat kode undangan 8 angka untuk satu karyawan baru, berlaku 24 jam, sekali pakai.
+create or replace function public.pos_staff_invite_create(p_name text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_code text; v_name text := left(trim(coalesce(p_name, '')), 60); v_exp timestamptz := now() + interval '24 hours';
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  v_code := lpad(((('x' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 7))::bit(28)::int) % 100000000)::text, 8, '0');
+  insert into pos_staff_invites(code_hash, name, expires_at)
+  values (encode(sha256(convert_to(v_code, 'UTF8')), 'hex'), v_name, v_exp);
+  perform pos__audit('kk_staff', 'undangan', 'undang', null, jsonb_build_object('name', v_name, 'expires_at', v_exp));
+  return jsonb_build_object('code', v_code, 'name', v_name, 'expires_at', v_exp);
+end $$;
+
+-- Karyawan baru (sudah daftar akun, belum staf): pakai kode undangan, jadi kasir. Maks 5 percobaan per jam.
+-- Kode salah mengembalikan teks (bukan error) supaya percobaannya tetap tercatat.
+create or replace function public.pos_staff_join(p_code text, p_name text) returns text
+language plpgsql security definer set search_path = public as $$
+declare v_inv pos_staff_invites; v_name text := left(nullif(trim(coalesce(p_name, '')), ''), 60);
+begin
+  if auth.uid() is null then raise exception 'Belum masuk'; end if;
+  if exists (select 1 from kk_staff where user_id = auth.uid()) then return 'sudah'; end if;
+  if (select count(*) from pos_staff_join_tries where user_id = auth.uid() and at > now() - interval '1 hour') >= 5 then
+    return 'tunggu';
+  end if;
+  insert into pos_staff_join_tries(user_id) values (auth.uid());
+  select * into v_inv from pos_staff_invites
+   where code_hash = encode(sha256(convert_to(regexp_replace(coalesce(p_code, ''), '\D', '', 'g'), 'UTF8')), 'hex')
+     and used_at is null and expires_at > now()
+   order by id desc limit 1 for update;
+  if v_inv.id is null then return 'salah'; end if;
+  insert into kk_staff(user_id, role, name) values (auth.uid(), 'kasir', coalesce(v_name, nullif(v_inv.name, ''), 'Kasir'));
+  update pos_staff_invites set used_by = auth.uid(), used_at = now() where id = v_inv.id;
+  perform pos__audit('kk_staff', auth.uid()::text, 'gabung', null,
+    jsonb_build_object('invite', v_inv.id, 'name', coalesce(v_name, nullif(v_inv.name, ''), 'Kasir')));
+  return 'ok';
+end $$;
+
+-- Pemilik (2 langkah): keluarkan kasir. Aksesnya langsung mati, shift terbukanya ditutup paksa (laci dihitung kasir
+-- berikutnya), dan bila diminta HP yang dia daftarkan diblokir (kecuali sedang dipakai shift kasir lain).
+create or replace function public.pos_staff_remove(p_user uuid, p_reason text, p_block_devices boolean default true) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_old kk_staff; v_shift pos_shifts; v_n int := 0; v_dev int := 0;
+        v_reason text := left(coalesce(nullif(trim(coalesce(p_reason, '')), ''), 'tanpa alasan'), 150);
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_user = auth.uid() then raise exception 'Tidak bisa mengeluarkan diri sendiri'; end if;
+  select * into v_old from kk_staff where user_id = p_user;
+  if v_old.user_id is null then raise exception 'Staf tidak ada'; end if;
+  if v_old.role = 'pemilik' then raise exception 'Pemilik lain dihapus lewat Admin Kolam Koi'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('pos_shift', 0));
+  for v_shift in select * from pos_shifts where cashier = p_user and closed_at is null for update loop
+    update pos_shifts set closed_at = now(), handover = true, cash_counted = null, close_photo = null,
+           forced_by = auth.uid(), forced_at = now(), forced_reason = 'Karyawan dikeluarkan: ' || v_reason
+     where id = v_shift.id;
+    perform pos__audit('pos_shifts', v_shift.id::text, 'tutup_paksa', to_jsonb(v_shift),
+      (select to_jsonb(s) from pos_shifts s where s.id = v_shift.id));
+    v_n := v_n + 1;
+  end loop;
+  if coalesce(p_block_devices, true) then
+    update pos_devices d set revoked_at = now()
+     where d.requested_by = p_user and d.revoked_at is null
+       and not exists (select 1 from pos_shifts s where s.device = d.id and s.closed_at is null and s.cashier <> p_user);
+    get diagnostics v_dev = row_count;
+  end if;
+  delete from kk_staff where user_id = p_user;
+  perform pos__audit('kk_staff', p_user::text, 'keluarkan', to_jsonb(v_old),
+    jsonb_build_object('reason', v_reason, 'shifts', v_n, 'devices', v_dev));
+  return jsonb_build_object('name', v_old.name, 'shifts', v_n, 'devices', v_dev);
+end $$;
+
+-- Pemilik: ringkasan keamanan untuk layar Atur -> Staf (daftar staf + hal yang perlu dibereskan).
+create or replace function public.pos_security_status() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not kk_is_owner() then raise exception 'Khusus pemilik'; end if;
+  return jsonb_build_object(
+    'staff', coalesce((select jsonb_agg(jsonb_build_object('user_id', s.user_id, 'name', s.name, 'role', s.role,
+        'me', s.user_id = auth.uid(),
+        'last_seen', (select max(a.at) from pos_audit a where a.tbl = 'masuk' and a.by_user = s.user_id),
+        'open_shift', exists (select 1 from pos_shifts x where x.cashier = s.user_id and x.closed_at is null),
+        'mfa', exists (select 1 from auth.mfa_factors f where f.user_id = s.user_id and f.status = 'verified'))
+        order by (s.role = 'pemilik') desc, s.name) from kk_staff s), '[]'::jsonb),
+    'kasir_count', (select count(*) from kk_staff where role = 'kasir'),
+    'owner_open_shift', exists (select 1 from pos_shifts x join kk_staff s on s.user_id = x.cashier
+                                 where x.closed_at is null and s.role = 'pemilik'),
+    'owner_notas_7d', (select count(*) from pos_notas n join kk_staff s on s.user_id = n.cashier
+                        where s.role = 'pemilik' and n.status = 'lunas' and n.client_at > now() - interval '7 days'),
+    'old_open_shift', exists (select 1 from pos_shifts x where x.closed_at is null and x.opened_at < now() - interval '18 hours'),
+    'devices', (select count(*) from pos_devices where approved_at is not null and revoked_at is null),
+    'invites', coalesce((select jsonb_agg(jsonb_build_object('name', i.name, 'expires_at', i.expires_at) order by i.id)
+                 from pos_staff_invites i where i.used_at is null and i.expires_at > now()), '[]'::jsonb),
+    'missing', (select to_jsonb(array_remove(array[
+        case when s.open_from is null or s.open_to is null then 'jam_buka' end,
+        case when s.site_lat is null then 'lokasi' end,
+        case when s.drawer_limit is null then 'batas_laci' end,
+        case when s.daily_target is null and s.weekday_targets is null then 'target' end], null))
+      from pos_settings s where s.id = 1));
+end $$;
+
+do $$ begin
+  execute 'revoke execute on function public.pos_staff_invite_create(text), public.pos_staff_join(text, text), public.pos_staff_remove(uuid, text, boolean), public.pos_security_status() from public, anon';
+  execute 'grant execute on function public.pos_staff_invite_create(text), public.pos_staff_join(text, text), public.pos_staff_remove(uuid, text, boolean), public.pos_security_status() to authenticated';
+end $$;
