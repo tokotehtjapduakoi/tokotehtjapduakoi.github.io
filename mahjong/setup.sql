@@ -1439,3 +1439,39 @@ end $$;
 -- Cara menutup sementara tanpa menghapus: Admin Kolam Koi → Mahjong → matikan "Mahjong dibuka".
 -- Cara membuka kunci untuk semua: Admin Kolam Koi → Mahjong → Kunci game → matikan "Dikunci".
 -- =====================================================================
+
+
+-- Keamanan (saran Supabase advisor, 30 Nov 2026): kunci search_path fungsi pembantu.
+-- Taruh paling akhir supaya tetap berlaku setelah create or replace di atas.
+alter function public.mh__active(uuid) set search_path = public;
+alter function public.mh__after_discard(uuid, smallint, text, text) set search_path = public;
+alter function public.mh__bump(uuid) set search_path = public;
+alter function public.mh__cnt(text[], text) set search_path = public;
+alter function public.mh__counts(text[]) set search_path = public;
+alter function public.mh__deal(uuid) set search_path = public;
+alter function public.mh__discard(uuid, smallint, text) set search_path = public;
+alter function public.mh__dist(smallint[], smallint, smallint) set search_path = public;
+alter function public.mh__draw(uuid, smallint, boolean) set search_path = public;
+alter function public.mh__end(uuid, smallint, smallint, boolean, boolean, text) set search_path = public;
+alter function public.mh__faan(text[], jsonb) set search_path = public;
+alter function public.mh__k(text) set search_path = public;
+alter function public.mh__next(smallint[], smallint) set search_path = public;
+alter function public.mh__options(uuid, smallint, boolean) set search_path = public;
+alter function public.mh__order(uuid) set search_path = public;
+alter function public.mh__pts(integer) set search_path = public;
+alter function public.mh__resolve(uuid, boolean) set search_path = public;
+alter function public.mh__rm(text[], text, integer) set search_path = public;
+alter function public.mh__sets(integer[], boolean) set search_path = public;
+alter function public.mh__sort(text[]) set search_path = public;
+alter function public.mh__t(integer) set search_path = public;
+alter function public.mh__thirteen(integer[]) set search_path = public;
+alter function public.mh__tick(uuid) set search_path = public;
+alter function public.mh__turn(uuid, smallint, boolean, boolean) set search_path = public;
+alter function public.mh__view(uuid, uuid) set search_path = public;
+alter function public.mh__win(uuid, smallint, text[], boolean, boolean) set search_path = public;
+alter function public.mh__wind(uuid, smallint) set search_path = public;
+alter function public.mj__free(integer[], boolean[], integer) set search_path = public;
+alter function public.mj__grid() set search_path = public;
+alter function public.mj__month_start() set search_path = public;
+alter function public.mj__out(mj_games) set search_path = public;
+alter function public.mj__today() set search_path = public;

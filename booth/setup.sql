@@ -967,3 +967,13 @@ grant execute on function public.booth_me(), public.booth_device_request(text, t
   public.booth_theme_save(jsonb), public.booth_admin_memories(int), public.booth_memory_revoke(uuid),
   public.booth_cleanup_list(), public.booth_cleanup_done() to authenticated;
 grant execute on function public.booth_memory(text) to anon, authenticated;
+
+
+-- Keamanan (saran Supabase advisor, 30 Nov 2026): kunci search_path fungsi pembantu.
+-- Taruh paling akhir supaya tetap berlaku setelah create or replace di atas.
+alter function public.booth__card_rates(jsonb) set search_path = public;
+alter function public.booth__layout_shots(text) set search_path = public;
+alter function public.booth__theme_cfg(jsonb) set search_path = public;
+alter function public.booth__theme_live(booth_themes) set search_path = public;
+alter function public.booth__theme_out(booth_themes) set search_path = public;
+alter function public.booth__ticket_out(booth_tickets) set search_path = public;
