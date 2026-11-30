@@ -127,8 +127,7 @@ function kartu(o){
   if(k.rarity==="Legendary"||k.rarity==="Secret Rare"){const g=x.createLinearGradient(0,0,L.w,L.h);
     (k.rarity==="Legendary"?["#8a6d2c","#f3d98a","#C9A24B","#fff1c4","#8a6d2c"]:["#b9c7d6","#f6d6e8","#d4f0e4","#efe6b8","#c9c2e8"])
       .forEach((w,i,a)=>g.addColorStop(i/(a.length-1),w));bingkai=g}
-  x.fillStyle="#FFFFFF";x.fillRect(0,0,L.w,L.h); // sudut putih (JPEG tanpa transparansi; panduan potong cetak)
-  bulat(0,0,L.w,L.h,36);x.fillStyle=bingkai;x.fill();
+  x.fillStyle=bingkai;x.fillRect(0,0,L.w,L.h); // bingkai penuh sampai sudut (JPEG tanpa transparansi: tidak ada sudut putih)
   bulat(22,22,L.w-44,L.h-44,24);x.fillStyle=c.paper;x.fill();
   // kepala: nama + elemen
   x.fillStyle=c.ink;x.textAlign="left";x.font=`600 40px ${judul}`;x.fillText((k.nama||"Koi").slice(0,20),58,90,470);
