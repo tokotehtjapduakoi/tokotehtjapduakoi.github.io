@@ -344,3 +344,23 @@ test("riwayat tarikan per nota, lalu ganti PIN sendiri (PIN lama dicek)", () => 
   await h.page.getByRole("heading", { name: "Masukkan kode" }).waitFor();
   await h.context.close();
 }));
+
+test("mahjong 4: kode akses + pilihan room tidak hilang saat tombol ditekan", () => lingkungan(async ({ server, browser, sql }) => {
+  await sql.query("insert into mj_codes(code, game) values ('MJ-C0B31B08', 'mahjong4')");
+  const h = await bukaHalaman(browser, server);
+  await buka(h, server, "/kolam/");
+  await daftarMember(h.page, "081234567891");
+  await h.page.locator('nav button[data-k="game"]').click();
+  await h.page.getByText("Tiket iPadBooth").waitFor(); // booth pindah ke tab Game
+  await buka(h, server, "/kolam/mahjong4/");
+  await h.page.locator("#kode").fill("mj-c0b31b08");
+  await h.page.getByRole("button", { name: "Pakai kode" }).click();
+  await h.page.locator("#toast").getByText("Kode diterima").waitFor();
+  await h.page.locator("#tangan").selectOption("8");
+  await h.page.locator("#faan").selectOption("1");
+  await h.page.getByRole("button", { name: "Buat room" }).click();
+  await h.page.getByRole("heading", { name: "Undang teman" }).waitFor();
+  const { rows: [r] } = await sql.query("select max_hands, min_faan from mh_rooms");
+  assert.deepEqual(r, { max_hands: 8, min_faan: 1 });
+  await h.context.close();
+}));
