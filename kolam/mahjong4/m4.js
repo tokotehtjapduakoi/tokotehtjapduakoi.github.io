@@ -34,7 +34,8 @@ async function bukaRoom(id){const v=await rpc("mh_state",{p_room:id,p_version:0}
 async function aksi(a,t){if(busy||!V)return;busy=true;
   try{const v=await rpc("mh_act",{p_room:V.room.id,p_version:V.room.version,p:t?{a,t}:{a}});pilih=null;pilihI=-1;ambil(v);if(v.stale)toast("Meja baru saja berubah. Lihat lagi, lalu pilih.")}
   catch(e){toast(errMsg(e));segarkan()}finally{busy=false;render()}}
-async function jalan(fn){if(busy)return;busy=true;render();try{await fn()}catch(e){toast(errMsg(e))}finally{busy=false;render()}}
+// Jangan render ulang sebelum fn jalan: isi kolom (kode, pilihan room) akan hilang.
+async function jalan(fn){if(busy)return;busy=true;document.querySelectorAll("#app button").forEach(b=>b.disabled=true);try{await fn()}catch(e){toast(errMsg(e))}finally{busy=false;render()}}
 
 /* ---------- kredit room (poin / QRIS / kode) ---------- */
 const pilihFoto=()=>new Promise((ok,gagal)=>{const i=document.createElement("input");i.type="file";i.accept="image/*";i.style.display="none";
