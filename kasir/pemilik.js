@@ -79,6 +79,7 @@ function peringatan(d){const w=[];
   for(const x of (d.offline&&d.offline.inactive)||[]){const apa=[x.discount?`diskon "${esc(x.discount)}"`:"",x.method?`metode bayar "${esc(x.method)}"`:""].filter(Boolean).join(" dan ");
     w.push(`Nota offline ${esc(x.no)} (${rp(x.total)}) memakai ${apa} yang sudah nonaktif.`)}
   for(const s of d.shifts||[]){const nm=esc(s.cashier||"Kasir");
+    if(s.practice)continue;
     if(s.forced)w.push(`Shift ${nm} DITUTUP PAKSA oleh ${esc(s.forced_by||"sistem (otomatis)")} ${esc(A.waktuHP(s.forced_at))}. Alasan: ${esc(s.forced_reason||"-")}. Hitung stok tutup toko dilewati${s.received_count==null?"; laci belum dihitung":""}.`);
     if(s.selisih!=null&&s.selisih!==0)w.push(`Selisih kas shift ${nm}: ${esc(tanda(s.selisih))} (hitungan ${rp(s.forced?s.received_count:s.counted)}${s.forced?" oleh kasir penerima":""}, seharusnya ${rp(s.expected)}).`);
     if(s.selisih_terima!=null&&s.selisih_terima!==0)w.push(`Selisih saat terima laci (kasir penerima setelah ${nm}): ${esc(tanda(s.selisih_terima))}.`);
@@ -110,7 +111,7 @@ function vHarian(){const L=P.lap,d=L.data;
   <section class="card"><h3>Menu terlaris</h3>${daftarBaris(d.top_items,t=>baris(`${esc(t.item)} ${esc(t.variant)} × ${esc(t.qty)}`,rp(t.total)))}</section>
   <section class="card" id="lap-shift"><h3>Shift</h3>${daftarBaris(d.shifts,s=>baris(`${esc(s.cashier||"-")} · ${esc(A.waktuHP(s.opened_at))}${s.closed_at?"–"+esc(A.waktuHP(s.closed_at)):" (berjalan)"}${kasShift(s)}`,
       s.forced?`DITUTUP PAKSA · ${s.received_count==null?"laci belum dihitung":`hitung ${rp(s.received_count)}`} / seharusnya ${rp(s.expected)}`:
-      s.counted==null?"belum ditutup":`hitung ${rp(s.counted)} / seharusnya ${rp(s.expected)}`))}</section>
+      s.counted==null?"belum ditutup":`hitung ${rp(s.counted)} / seharusnya ${rp(s.expected)}`)+tombolLatihan(s))}</section>
   ${vKasLaporan(d.cash)}
   ${vTargetHari(d)}
   ${vSpotPemilik()}
@@ -124,6 +125,9 @@ function vHarian(){const L=P.lap,d=L.data;
   <section class="card"><h3>Kode klaim kartu</h3>${baris("Diterbitkan",esc(d.codes.issued))}${baris("Sudah diklaim",esc(d.codes.claimed))}${baris("Kedaluwarsa belum diklaim",esc(d.codes.expired_unclaimed))}
     ${d.storage_mb!=null?`<p class="small muted">Foto bukti memakai ${esc(d.storage_mb)} MB${d.db_mb!=null?` · database ${esc(d.db_mb)} MB (batas gratis 500 MB)`:""}.</p>`:""}</section>`}
 // Ambil/tambah kas pemilik di baris shift (selama shift = masuk hitungan seharusnya; setelah tutup toko = modal besok).
+// Shift hasil coba-coba pemilik: tandai latihan supaya selisih kasnya tidak dihitung (bisa dibatalkan).
+const tombolLatihan=s=>s.practice?`<div class="small muted">Latihan: nota & selisih tidak dihitung <button type="button" class="btn sm ghost" data-latihan="${esc(s.id)}" data-on="0">Batalkan</button></div>`:
+  s.closed_at&&s.selisih?`<button type="button" class="btn sm ghost" data-latihan="${esc(s.id)}" data-on="1">Tandai latihan</button>`:"";
 function kasShift(s){const a=[];
   if(s.ambil)a.push(`ambil kas ${rp(s.ambil)}`);if(s.tambah)a.push(`tambah kas ${rp(s.tambah)}`);
   if(s.ambil_setelah_tutup)a.push(`ambil kas ${rp(s.ambil_setelah_tutup)} setelah tutup`);
@@ -413,7 +417,10 @@ function vUntung(){const d=UM.data;
 async function muatUntung(){UM.sibuk=true;UM.galat="";A.render();
   try{UM.data=await A.rpc("pos_menu_margin",{p_days:30})}catch(e){UM.galat=A.errMsg(e)}
   UM.sibuk=false;A.render()}
-function bindLaporan(){const ct=$("rg-cetak");if(ct)ct.onclick=()=>window.print();const sm=$("spot-minta");if(sm)sm.onclick=async()=>{SPP.sibuk=true;A.render();
+function bindLaporan(){document.querySelectorAll("[data-latihan]").forEach(b=>b.onclick=async()=>{const on=b.dataset.on==="1";
+    if(on&&!confirm("Tandai shift ini sebagai latihan? Semua nota di shift ini dibatalkan (alasan: Shift latihan): keluar dari omzet, stok dikembalikan, kode klaim tidak bisa dipakai. Nota tidak bisa dihidupkan lagi. Selisih kasnya juga tidak dihitung."))return;
+    try{await A.rpc("pos_shift_practice",{p_shift:Number(b.dataset.latihan),p_on:on});A.toast(on?"Ditandai latihan.":"Tanda latihan dibatalkan.");P.lap.data=null;muatMode()}catch(e){A.toast(A.errMsg(e))}});
+  const ct=$("rg-cetak");if(ct)ct.onclick=()=>window.print();const sm=$("spot-minta");if(sm)sm.onclick=async()=>{SPP.sibuk=true;A.render();
     try{const r=await A.rpc("pos_spot_request",{p_ingredients:null,p_minutes:5});A.toast("Diminta: "+(r.names||[]).join(", "));await muatSpot()}
     catch(e){A.toast(A.errMsg(e))}SPP.sibuk=false;A.render()};
   const sl=$("spot-lihat");if(sl)sl.onclick=muatSpot;

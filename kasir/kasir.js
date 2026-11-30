@@ -376,7 +376,7 @@ function bindSpot(){if(!SP.data)return;
 function jejakKeranjang(kind,l,qty){if(!S.user||!daring()||!l)return;
   rpc("pos_cart_event",{p_kind:kind,p_item:`${l.item} ${l.variant}`,p_qty:qty,p_amount:(l.price||0)*qty,p_device:S.device}).catch(()=>{})}
 // Versi database yang dibutuhkan aplikasi ini (sama dengan 'schema' di pos_me, kasir/setup.sql).
-const SKEMA=12;
+const SKEMA=13;
 const vSkema=()=>!S.me||(S.me.schema||0)>=SKEMA?"":`<p class="uji-banner" role="status" id="skema-lama">${S.me.role==="pemilik"
   ?"Database belum diperbarui. Jalankan ulang SQL Kolam Koi lalu Kasir Koi (Admin Kolam Koi → Salin SQL), lalu muat ulang aplikasi."
   :"Aplikasi baru, database lama: minta pemilik menjalankan ulang SQL. Jualan tetap bisa."}</p>`;

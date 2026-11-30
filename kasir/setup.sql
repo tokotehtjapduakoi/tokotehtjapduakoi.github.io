@@ -109,6 +109,8 @@ alter table public.pos_shifts add column if not exists handover boolean;
 alter table public.pos_shifts add column if not exists forced_by uuid;
 alter table public.pos_shifts add column if not exists forced_at timestamptz;
 alter table public.pos_shifts add column if not exists forced_reason text;
+-- Shift latihan (pemilik sedang mencoba sistem): selisih kasnya tidak dihitung di laporan mana pun.
+alter table public.pos_shifts add column if not exists practice boolean not null default false;
 alter table public.pos_shifts add column if not exists forced_ack_at timestamptz;
 -- Satu laci: paling banyak satu shift "memegang laci" = terbuka, atau tertutup untuk serah terima
 -- yang belum diterima. Dijaga di tingkat database, di luar pemeriksaan fungsi.
@@ -891,7 +893,7 @@ begin
    order by id desc limit 1;
   return jsonb_build_object(
     -- naikkan setiap kali setup.sql berubah dan aplikasi memakai fungsi/kolom barunya (cocokkan SKEMA di kasir.js)
-    'schema', 12,
+    'schema', 13,
     'forced_close', case when v_forced.id is null then null else jsonb_build_object(
       'shift_id', v_forced.id, 'at', v_forced.forced_at, 'reason', v_forced.forced_reason) end,
     'role', (select role from kk_staff where user_id = auth.uid()),
@@ -1838,7 +1840,7 @@ begin
     -- kasir dengan selisih kas kurang (minus) di 3 shift atau lebih dalam 30 hari terakhir
     'selisih_berulang', coalesce((select jsonb_agg(jsonb_build_object('cashier', x.name, 'shifts', x.n, 'total', x.total) order by x.n desc)
       from (select coalesce(st.name, '') as name, count(*) as n, sum(y.sel) as total
-              from (select s.cashier, coalesce(s.cash_counted, case when s.forced_at is not null then s.received_count end)
+              from (select s.cashier, case when s.practice then null else coalesce(s.cash_counted, case when s.forced_at is not null then s.received_count end) end
                            - pos_shift_expected(s.id) as sel
                       from pos_shifts s where s.closed_at >= v_to - interval '30 days' and s.closed_at < v_to) y
               left join kk_staff st on st.user_id = y.cashier
@@ -1867,11 +1869,12 @@ begin
                                and n.client_at >= v_from and n.client_at < v_to), '[]'::jsonb)),
     'shifts', coalesce((
       select jsonb_agg(jsonb_build_object(
+               'id', s.id, 'practice', s.practice,
                'cashier', coalesce(st.name, ''), 'opened_at', s.opened_at, 'closed_at', s.closed_at,
                'cash_start', s.cash_start, 'expected', pos_shift_expected(s.id), 'counted', s.cash_counted,
                'received_count', s.received_count,
                -- tutup paksa: tanpa hitungan penutup, selisih = hitungan kasir penerima − seharusnya
-               'selisih', coalesce(s.cash_counted, case when s.forced_at is not null then s.received_count end)
+               'selisih', case when s.practice then null else coalesce(s.cash_counted, case when s.forced_at is not null then s.received_count end) end
                           - pos_shift_expected(s.id),
                'selisih_terima', s.received_count - s.cash_counted,
                'forced', s.forced_at is not null, 'forced_at', s.forced_at, 'forced_reason', s.forced_reason,
@@ -2018,7 +2021,7 @@ begin
     'cash', (select jsonb_build_object('shifts', count(*),
                       'total_selisih', coalesce(sum(x.selisih), 0),
                       'shifts_with_selisih', count(*) filter (where x.selisih <> 0))
-               from (select coalesce(s.cash_counted, case when s.forced_at is not null then s.received_count end)
+               from (select case when s.practice then null else coalesce(s.cash_counted, case when s.forced_at is not null then s.received_count end) end
                             - pos_shift_expected(s.id) as selisih from pos_shifts s
                       where s.opened_at >= v_from and s.opened_at < v_to) x)
             || (select jsonb_build_object(
@@ -3155,7 +3158,7 @@ begin
       'hours', pos__work_hours(st.user_id, v_from, now()),
       'notas', (select count(*) from pos_notas n where n.cashier = st.user_id and n.status = 'lunas' and n.client_at >= v_from),
       'omzet', (select coalesce(sum(total), 0) from pos_notas n where n.cashier = st.user_id and n.status = 'lunas' and n.client_at >= v_from),
-      'kas_kurang', (select coalesce(sum(least(y.sel, 0)), 0) from (select coalesce(s.cash_counted, case when s.forced_at is not null then s.received_count end)
+      'kas_kurang', (select coalesce(sum(least(y.sel, 0)), 0) from (select case when s.practice then null else coalesce(s.cash_counted, case when s.forced_at is not null then s.received_count end) end
           - pos_shift_expected(s.id) as sel from pos_shifts s where s.cashier = st.user_id and s.closed_at >= v_from) y),
       'spot_late', (select count(*) from pos_spot_checks c where c.done_by = st.user_id and c.requested_at >= v_from and c.done_at > c.due_at),
       'spot_minus', (select coalesce(sum((r->>'value')::numeric), 0) from pos_spot_checks c, jsonb_array_elements(coalesce(c.results, '[]')) r
@@ -3230,4 +3233,38 @@ do $$ begin
   execute 'grant execute on function public.pos_weekday_targets_set(int[]) to authenticated';
   execute 'revoke execute on function public.pos_supplier_set(bigint, text, text) from public, anon';
   execute 'grant execute on function public.pos_supplier_set(bigint, text, text) to authenticated, service_role';
+end $$;
+
+-- =====================================================================
+-- ---------- Tahap 13: tandai shift latihan ----------
+-- =====================================================================
+-- Pemilik: tandai (atau batalkan) shift sebagai latihan: selisih kasnya diabaikan.
+-- Saat ditandai, nota lunas shift itu dibatalkan seperti void beralasan 'Shift latihan' (stok kembali, kode klaim mati,
+-- kartu ditarik). Satu arah: membatalkan tanda latihan tidak menghidupkan nota lagi (status nota hanya lunas -> batal).
+create or replace function public.pos_shift_practice(p_shift bigint, p_on boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_closed timestamptz; n record; v_req bigint;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  select closed_at into v_closed from pos_shifts where id = p_shift for update;
+  if not found then raise exception 'Shift tidak ada'; end if;
+  if v_closed is null then raise exception 'Shift masih berjalan, tutup dulu'; end if;
+  update pos_shifts set practice = coalesce(p_on, false) where id = p_shift;
+  if coalesce(p_on, false) then
+    for n in select id from pos_notas where shift_id = p_shift and status = 'lunas' order by id loop
+      select id into v_req from pos_void_requests where nota_id = n.id and decided_at is null;
+      if v_req is null then
+        insert into pos_void_requests(nota_id, reason, requested_by) values (n.id, 'Shift latihan', auth.uid())
+        returning id into v_req;
+      end if;
+      perform pos_void_decide(v_req, true);
+      v_req := null;
+    end loop;
+  end if;
+  perform pos__audit('pos_shifts', p_shift::text, 'latihan', null, jsonb_build_object('practice', coalesce(p_on, false)));
+end $$;
+
+do $$ begin
+  execute 'revoke execute on function public.pos_shift_practice(bigint, boolean) from public, anon';
+  execute 'grant execute on function public.pos_shift_practice(bigint, boolean) to authenticated';
 end $$;
