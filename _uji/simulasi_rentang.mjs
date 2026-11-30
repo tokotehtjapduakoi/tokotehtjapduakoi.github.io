@@ -14,7 +14,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import pg from "pg";
-import { chromium, jalankanServer, masuk, rpcSebagai, SANDI, siapkanDb } from "./e2e/bantu.mjs";
+import { chromium, jalankanServer, masuk, rpcSebagai, SANDI, siapkanDb, tungguHalaman } from "./e2e/bantu.mjs";
 
 const KELUAR = path.resolve(process.argv[2] || "/home/user/CLAUDE/rancangan/simulasi");
 mkdirSync(KELUAR, { recursive: true });
@@ -305,7 +305,7 @@ async function main() {
     await foto("04-harian.png");
     await tab("Setujui").click();
     await page.locator(".kartu-void img.foto-nota").waitFor();
-    await page.waitForFunction(() => [...document.querySelectorAll(".foto-nota")].every((i) => i.complete && i.naturalWidth > 0));
+    await tungguHalaman(page, () => [...document.querySelectorAll(".foto-nota")].every((i) => i.complete && i.naturalWidth > 0));
     await page.evaluate(() => window.scrollTo(0, 0));
     await foto("05-setujui.png");
     await context.close();
