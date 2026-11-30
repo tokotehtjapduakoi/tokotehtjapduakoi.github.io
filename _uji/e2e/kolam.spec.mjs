@@ -359,7 +359,7 @@ test("mahjong 4: kode akses + pilihan room tidak hilang saat tombol ditekan", ()
   await h.page.locator("#tangan").selectOption("8");
   await h.page.locator("#faan").selectOption("1");
   await h.page.getByRole("button", { name: "Buat room" }).click();
-  await h.page.getByRole("heading", { name: "Undang teman" }).waitFor();
+  await h.page.getByRole("heading", { name: "Undang teman", exact: true }).waitFor();
   const { rows: [r] } = await sql.query("select max_hands, min_faan from mh_rooms");
   assert.deepEqual(r, { max_hands: 8, min_faan: 1 });
   await h.context.close();
