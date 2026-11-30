@@ -1,0 +1,21 @@
+/* Tambahan kecil di atas kasir/kasir.css (tampilan pemilik yang sudah dikenal). */
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 14px;padding-bottom:2px}
+.tabs button{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:500 15px var(--f-body)}
+.tabs button.on{background:var(--hijau);border-color:var(--hijau);color:#fff}
+.angka-kisi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.angka-kisi div{background:var(--bg);border-radius:12px;padding:10px 12px}
+.angka-kisi b{display:block;font:700 24px var(--f-mono)}.angka-kisi span{font-size:13px;color:var(--muted)}
+.batang-list{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.batang-list li{display:grid;grid-template-columns:110px 1fr 44px;gap:8px;align-items:center;font-size:14px}
+.batang-list .isi{height:12px;border-radius:6px;background:var(--hijau);min-width:2px}
+.batang-list .n{text-align:right;font-family:var(--f-mono)}
+.form-tema{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-tema .penuh{grid-column:1/-1}
+.form-tema input[type=color]{width:100%;height:46px;padding:2px;border-radius:10px;border:1px solid var(--line);background:var(--paper)}
+.pratinjau-tema{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.pratinjau-tema canvas{width:120px;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.daftar{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.daftar li{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0;flex-wrap:wrap}
+.status{font:600 12px var(--f-mono);text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--bg)}
+.status.active,.status.approved{color:var(--hijau)}.status.revoked,.status.expired,.status.purged{color:var(--marun)}
+@media (max-width:520px){.form-tema{grid-template-columns:1fr}}

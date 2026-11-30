@@ -84,7 +84,7 @@ class Db:
             nama = "templat_" + uuid.uuid4().hex[:8]
             cls._buat(nama)
             for f in (AKAR / "_uji" / "supabase_tiruan.sql", AKAR / "kolam" / "setup.sql",
-                      AKAR / "kasir" / "setup.sql"):
+                      AKAR / "kasir" / "setup.sql", AKAR / "booth" / "setup.sql"):
                 if f.exists():
                     cls._psql(nama, f.read_text())
             # tutup shift otomatis dimatikan di uji (shift uji sengaja dibuka berhari-hari lalu); diuji tersendiri

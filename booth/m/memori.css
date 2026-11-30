@@ -1,0 +1,31 @@
+:root{--malam:#08301F;--hijau:#0E4D32;--emas:#C9A24B;--krem:#F6EFDF;--kertas:#FFFDF8;--tinta:#1B211D;--redup:#5D665F;
+  --f-judul:"Shippori Mincho",Georgia,serif;--f-isi:"Inter",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{background:var(--krem)}
+body{margin:0 auto;max-width:640px;min-height:100dvh;padding:0 16px calc(24px + env(safe-area-inset-bottom));color:var(--tinta);
+  font:16px/1.55 var(--f-isi);background:var(--krem)}
+.kepala{display:flex;align-items:center;gap:12px;padding:18px 0}
+.kepala b{display:block;font:600 18px var(--f-judul)}.kepala small{font:500 11px "JetBrains Mono",monospace;letter-spacing:.18em;text-transform:uppercase;color:#6b5220}
+h1{font:600 30px/1.2 var(--f-judul);margin:8px 0 4px}
+h2{font:600 22px var(--f-judul);margin:28px 0 10px;color:var(--hijau)}
+.meta{color:var(--redup);margin:0 0 16px;font-size:14px}
+figure{margin:0;border-radius:10px;overflow:hidden;background:#e9e1cd;box-shadow:0 14px 40px rgba(14,77,50,.16)}
+.foto img,.video video{display:block;width:100%;height:auto}
+.video video.cermin{transform:scaleX(-1)}
+.aksi{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{flex:1 1 160px;min-height:52px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;border:0;padding:0 20px;
+  background:var(--hijau);color:var(--krem);font:600 16px var(--f-isi);text-decoration:none;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--hijau);box-shadow:inset 0 0 0 1.5px var(--hijau)}
+.btn:focus-visible{outline:3px solid var(--emas);outline-offset:2px}
+.asli{margin:0 0 14px;padding:10px 14px;border-radius:10px;background:rgba(14,77,50,.08);font:500 14px "JetBrains Mono",monospace}
+.asli b{color:var(--hijau);font-family:var(--f-isi)}
+.catatan{font-size:13px;color:var(--redup);margin-top:24px}
+.kosong{min-height:60dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
+.kosong .btn{flex:none;margin-top:14px}
+.putar{width:44px;height:44px;border-radius:50%;border:3px solid rgba(14,77,50,.18);border-top-color:var(--hijau);animation:p 1s linear infinite}
+@keyframes p{to{transform:rotate(360deg)}}
+.kaki{text-align:center;font-size:13px;padding:24px 0 0}.kaki a{color:var(--redup)}
+@media (prefers-color-scheme:dark){html,body{background:#101512;color:#ece6d8}.meta,.catatan,.kaki a{color:#a7ab9f}
+  .btn{background:var(--emas);color:var(--malam)}.btn.ghost{background:transparent;color:var(--emas);box-shadow:inset 0 0 0 1.5px var(--emas)}
+  h2,.kepala small{color:var(--emas)}figure{background:#18201b}}
+@media (prefers-reduced-motion:reduce){.putar{animation:none}}

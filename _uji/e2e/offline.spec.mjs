@@ -100,7 +100,14 @@ test("antrean bertahan setelah reload", async () => {
   await page.getByRole("button", { name: "Teh Tarik" }).waitFor();
   assert.equal(await jumlahNota(), sebelum);
   await internet(context, true);
-  await tunggu(async () => (await jumlahNota()) === sebelum + 1, "nota terkirim setelah online");
+  try {
+    await tunggu(async () => (await jumlahNota()) === sebelum + 1, "nota terkirim setelah online");
+  } catch (e) {
+    const d = await page.evaluate(async () => ({ bilah: document.getElementById("bilah").innerText, online: navigator.onLine,
+      antre: await Antrean.jumlah().catch((x) => String(x)) })).catch((x) => String(x));
+    e.message += " :: " + JSON.stringify(d);
+    throw e;
+  }
   await bilah(page).getByText("Online", { exact: true }).waitFor();
   await context.close();
 });
@@ -220,15 +227,17 @@ test("berkas kasir yang berubah di server langsung dipakai pada pembukaan beriku
   await page.evaluate(() => navigator.serviceWorker.controller || new Promise((ok) => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true })));
   await page.reload(); // pastikan cache terisi dan halaman dikendalikan SW
   assert.equal(await page.evaluate(() => window.__versiUji), undefined);
-  await context.route(/\/kasir\/kasir\.js(\?.*)?$/, async (r) => {
-    const asli = await r.fetch();
-    await r.fulfill({ response: asli, body: (await asli.text()) + "\nwindow.__versiUji='baru';" });
-  });
-  await page.reload();
-  assert.equal(await page.evaluate(() => window.__versiUji), "baru");
-  // offline: kembali ke salinan cache (yang sudah versi baru)
-  await internet(context, false);
-  await page.reload();
-  assert.equal(await page.evaluate(() => window.__versiUji), "baru");
+  // "Deploy baru" di server (bukan context.route: permintaan service worker tidak melewati route Playwright)
+  await uji("/__uji/tambah-js", { path: "/kasir/kasir.js", isi: "window.__versiUji='baru';" });
+  try {
+    await page.reload();
+    assert.equal(await page.evaluate(() => window.__versiUji), "baru");
+    // offline: kembali ke salinan cache (yang sudah versi baru)
+    await internet(context, false);
+    await page.reload();
+    assert.equal(await page.evaluate(() => window.__versiUji), "baru");
+  } finally {
+    await uji("/__uji/tambah-js", { path: "/kasir/kasir.js", isi: "" }); // server dipakai bersama uji lain
+  }
   await context.close();
 });
