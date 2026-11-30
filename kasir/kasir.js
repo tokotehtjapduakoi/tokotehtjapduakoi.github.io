@@ -39,17 +39,42 @@ function labelUA(){const u=navigator.userAgent;
 const sudahDiminta=()=>localStorage.getItem("kasir.device.diminta")==="1";
 
 /* ---------- Layar ---------- */
+// Karyawan baru (Tahap 14): daftar akun sendiri + kode undangan 8 angka dari pemilik, langsung jadi kasir.
+let modeBaru=false;
 function vMasuk(){return `<div class="head"><h1>Kasir</h1><span class="small muted">Tjap Dua Koi</span></div>
-  <section class="card"><h2>Masuk</h2>
-  <form id="af"><label for="em">Email<input id="em" type="email" autocomplete="username" required value="${esc(emailTerakhir)}"></label>
-  <label for="pw">Kata sandi<input id="pw" type="password" autocomplete="current-password" required></label>
+  <section class="card"><div class="metode" role="group" aria-label="Masuk atau karyawan baru"><button type="button" id="md-masuk" aria-pressed="${!modeBaru}">Sudah punya akun</button><button type="button" id="md-baru" aria-pressed="${modeBaru}">Karyawan baru</button></div>
+  <h2>${modeBaru?"Karyawan baru":"Masuk"}</h2>
+  ${modeBaru?`<p class="small muted">Minta kode undangan 8 angka ke pemilik. Pakai emailmu sendiri dan buat kata sandi baru (jangan dibagi ke siapa pun).</p>`:""}
+  <form id="af">${modeBaru?`<label for="kn">Nama kamu<input id="kn" maxlength="60" autocomplete="name" required></label><label for="kh">Nomor HP kamu<input id="kh" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0812 3456 7890" required></label>`:""}
+  <label for="em">Email<input id="em" type="email" autocomplete="username" required value="${esc(emailTerakhir)}"></label>
+  <label for="pw">Kata sandi${modeBaru?" (minimal 10 huruf)":""}<input id="pw" type="password" autocomplete="${modeBaru?"new-password":"current-password"}" required${modeBaru?' minlength="10"':""}></label>
+  ${modeBaru?`<label for="kd">Kode undangan<input id="kd" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="8 angka" required></label>`:""}
   ${sudahDiminta()?"":`<label for="nm">Nama HP ini (opsional)<input id="nm" maxlength="40" autocomplete="off" placeholder="mis. HP kasir depan"></label>`}
   ${galat?`<p class="err" role="alert">${esc(galat)}</p>`:""}
-  <button type="submit" class="btn" id="ab">Masuk</button></form></section>`}
-function bindMasuk(){$("af").onsubmit=async e=>{e.preventDefault();if(sibuk)return;sibuk=true;$("ab").disabled=true;galat="";
+  <button type="submit" class="btn" id="ab">${modeBaru?"Daftar & masuk":"Masuk"}</button></form></section>`}
+async function daftarBaru(email,sandi){
+  // Akun baru; kalau emailnya sudah pernah daftar (atau konfirmasi email menyala), coba masuk biasa.
+  const d=await S.sb.auth.signUp({email,password:sandi});
+  if(d.data&&d.data.session)return d.data.user;
+  const m=await S.sb.auth.signInWithPassword({email,password:sandi});
+  if(!m.error)return m.data.user;
+  if(d.error&&!/registered|exists/i.test(d.error.message))throw d.error;
+  throw new Error(/not confirmed/i.test(m.error.message)?"Buka email kamu dan klik tautan konfirmasi dulu. Setelah itu kembali ke sini dan isi lagi dengan kode yang sama."
+    :"Email ini sudah terdaftar dengan kata sandi lain. Pakai tab Masuk, atau pakai email lain.")}
+function bindMasuk(){const ganti=b=>()=>{modeBaru=b;galat="";render()};$("md-masuk").onclick=ganti(false);$("md-baru").onclick=ganti(true);
+  $("af").onsubmit=async e=>{e.preventDefault();if(sibuk)return;sibuk=true;$("ab").disabled=true;galat="";
   const nama=$("nm")?$("nm").value.trim():"";emailTerakhir=$("em").value.trim();
-  try{const r=await S.sb.auth.signInWithPassword({email:emailTerakhir,password:$("pw").value});
-    if(r.error)throw r.error;S.user=r.data.user;baruMasuk=true;try{await mulai(nama)}finally{baruMasuk=false}}
+  try{if(modeBaru){const kode=$("kd").value,nk=$("kn").value.trim();
+      S.user=await daftarBaru(emailTerakhir,$("pw").value);
+      let h;try{h=await rpc("pos_staff_join",{p_code:kode,p_name:nk,p_phone:$("kh").value})}
+      catch(x){if(putus(x))throw x;await S.sb.auth.signOut({scope:"local"}).catch(()=>{});S.user=null; // database belum punya fungsi Tahap 14
+        throw new Error("Pendaftaran karyawan baru belum aktif. Minta pemilik menjalankan SQL Kasir Koi terbaru.")}
+      if(h!=="ok"&&h!=="sudah"){await S.sb.auth.signOut({scope:"local"}).catch(()=>{});S.user=null;
+        throw new Error(h==="hp"?"Nomor HP belum benar. Contoh: 0812 3456 7890.":h==="tunggu"?"Terlalu banyak percobaan. Coba lagi 1 jam lagi.":"Kode undangan salah atau sudah kedaluwarsa. Minta kode baru ke pemilik.")}
+      modeBaru=false;toast("Selamat bergabung. Minta pemilik menyetujui HP ini.")}
+    else{const r=await S.sb.auth.signInWithPassword({email:emailTerakhir,password:$("pw").value});
+      if(r.error)throw r.error;S.user=r.data.user}
+    baruMasuk=true;try{await mulai(nama)}finally{baruMasuk=false}}
   catch(err){galat=/invalid login|credentials/i.test(err.message)?"Email atau kata sandi salah.":errMsg(err);render()}
   finally{sibuk=false;const b=$("ab");if(b)b.disabled=false}}}
 

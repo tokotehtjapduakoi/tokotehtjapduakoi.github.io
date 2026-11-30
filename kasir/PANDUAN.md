@@ -31,6 +31,15 @@ Menu pemilik (Staf, Nota, reset PIN, Laporan, Setujui, Atur) wajib memakai verif
 Cukup sekali. Setiap kali masuk lagi, halaman meminta 6 angka yang baru dari Google Authenticator. **/kasir/** memakai verifikasi yang sama.
 
 ## 3. Daftarkan staf dan nomor HP
+**Cara mudah (Tahap 14, sejak 1 Des 2026):**
+1. Pemilik: **/kasir/** → **Atur** → **Staf** → **Buat kode undangan** → kirim kodenya lewat WhatsApp. Satu kode untuk satu orang, berlaku 24 jam.
+2. Karyawan: buka **/kasir/** → **Karyawan baru** → isi nama, nomor HP, email, kata sandi sendiri (minimal 10 huruf), dan kode. Dia langsung jadi **Kasir**.
+3. Pemilik menyetujui HP-nya di tab **Setujui**.
+4. Kalau karyawan keluar: **Atur** → **Staf** → **Keluarkan**. Aksesnya langsung mati, shiftnya ditutup paksa, HP yang dia daftarkan diblokir.
+
+Layar **Atur → Staf** juga menampilkan kartu **Keamanan**: daftar hal yang masih perlu dibereskan (misalnya shift atas nama pemilik, jam buka belum diisi).
+
+**Cara lama (tetap bisa, dan dipakai untuk menambah pemilik):**
 1. Setiap kasir mendaftar dulu di **/kolam/admin/** → **Daftar akun staf** dengan email dan kata sandi sendiri (sandi minimal 10 karakter).
 2. Pemilik membuka **/kolam/admin/** → **Staf** (setelah verifikasi 2 langkah), isi email, nama, nomor HP (contoh 0812 3456 7890), dan peran **Kasir**. Ketuk **Simpan**.
 3. **Isi juga untuk dirimu sendiri:** email pemilik, nama, nomor HP-mu, peran **Pemilik**. Nomor HP staf dipakai supaya staf tidak bisa mengklaim kartu dari nota buatannya sendiri.

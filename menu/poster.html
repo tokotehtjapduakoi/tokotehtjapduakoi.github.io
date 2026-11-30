@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Poster kartu koi</title>
+<style>
+@page{size:A5;margin:10mm}
+body{margin:0;background:#F6EFDF;color:#1d2a22;font:18px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}
+main{max-width:128mm;margin:0 auto;padding:10mm 6mm;border:3px solid #C9A24B;border-radius:6mm;min-height:170mm;display:flex;flex-direction:column;justify-content:center;gap:5mm}
+h1{margin:0;color:#7A1F2B;font-size:44px;line-height:1.1}
+h2{margin:0;color:#0E4D32;font-size:26px}
+p{margin:0}
+.besar{font-size:24px;font-weight:700}
+.kecil{font-size:15px;color:#5f6b63}
+.cetak{margin:16px;padding:12px 20px;font:700 16px system-ui;border:none;border-radius:10px;background:#7A1F2B;color:#fff}
+@media print{.cetak{display:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<button class="cetak" type="button" onclick="print()">Cetak poster (A5)</button>
+<main>
+<h2>Tjap Dua Koi</h2>
+<h1>Sudah dapat kartu koi?</h1>
+<p class="besar">Setiap pembelian dapat nota dan kartu koi lewat QR di HP kasir.</p>
+<p>Kumpulkan kartunya, tukar dengan hadiah.</p>
+<p class="besar" style="color:#0E4D32">Belum ditawari QR? Minta ke kasir.</p>
+<p class="kecil" id="lapor"></p>
+</main>
+<script src="../kasir/config.js"></script>
+<script>
+// Nomor WA hanya ditampilkan bila diatur di kasir/config.js
+(function(){var n=(window.KASIR_CONFIG||{}).waNomor||"";if(/^62\d{8,13}$/.test(n))document.getElementById("lapor").textContent="Tidak dapat nota? Kabari kami lewat WhatsApp 0"+n.slice(2).replace(/(\d{3})(\d{4})(\d+)/,"$1-$2-$3")})();
+</script>
+</body>
+</html>

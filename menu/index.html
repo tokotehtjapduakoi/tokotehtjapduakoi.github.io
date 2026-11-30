@@ -36,6 +36,8 @@ h2{margin:22px 0 8px;font-size:13px;letter-spacing:1.5px;text-transform:uppercas
 <h1>Tjap Dua Koi</h1>
 <p class="sub">Teh tarik &amp; teman makan · Mahakam Lampion Garden<br>Pilih menu, kirim, lalu bayar di kasir.</p>
 <div id="menu"><p class="muted">Memuat menu...</p></div>
+<div class="item" id="kartu-koi" style="margin-top:22px;border-color:var(--emas)"><b>Jangan lupa kartu koimu</b>
+  <p class="muted" style="margin:6px 0 0">Setiap pembelian dapat nota dan kartu koi lewat QR di HP kasir. Belum ditawari? Minta saja ke kasir<span id="lapor"></span>.</p></div>
 </main>
 <div class="bar" id="bar" hidden><div class="in">
   <div class="baris2"><input id="nama" maxlength="30" autocomplete="off" placeholder="Nama (untuk di gelas)" aria-label="Nama untuk di gelas">
@@ -49,6 +51,8 @@ h2{margin:22px 0 8px;font-size:13px;letter-spacing:1.5px;text-transform:uppercas
 const C=window.KASIR_CONFIG||{},el=document.getElementById("menu"),bar=document.getElementById("bar"),q={};let harga={};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rp=n=>"Rp"+Math.round(Number(n)||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
+// Pelanggan ikut menjaga: tiap pembelian harus ada nota/QR. Tautan lapor hanya bila nomor WA toko diatur.
+if(/^\d{8,15}$/.test(C.waNomor||""))document.getElementById("lapor").innerHTML=`, atau <a href="https://wa.me/${C.waNomor}?text=${encodeURIComponent("Halo Tjap Dua Koi, saya beli tapi belum dapat QR nota/kartu koi.")}" target="_blank" rel="noopener">kabari kami lewat WhatsApp</a>`;
 const rpc=(f,b)=>fetch(C.supabaseUrl+"/rest/v1/rpc/"+f,{method:"POST",headers:{apikey:C.supabaseKey,"Content-Type":"application/json"},body:JSON.stringify(b||{})})
   .then(async r=>{const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||("Galat "+r.status));return j});
 function segar(){const n=Object.values(q).reduce((a,b)=>a+b,0),t=Object.entries(q).reduce((a,[id,k])=>a+k*(harga[id]||0),0);

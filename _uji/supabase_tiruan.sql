@@ -63,3 +63,6 @@ create or replace function storage.foldername(name text) returns text[] language
 $$ select (string_to_array(name, '/'))[1:greatest(cardinality(string_to_array(name, '/')) - 1, 0)] $$;
 
 grant all on storage.objects, storage.buckets to anon, authenticated, service_role;
+
+-- Verifikasi 2 langkah (dibaca pos_security_status).
+create table if not exists auth.mfa_factors(id uuid primary key default gen_random_uuid(), user_id uuid, status text);
