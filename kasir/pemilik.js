@@ -496,7 +496,10 @@ function vVoid(n){const T=P.set,k="v"+n.id,f=(T.foto[n.nota_id]||{}).url;
   <div class="aksi2"><button type="button" class="btn${yakin===true?"":" ghost"}" data-void="${esc(n.id)}" data-setuju="1">${yakin===true?"Yakin setujui batal? Ketuk lagi":"Setujui"}</button>
   <button type="button" class="btn${yakin===false?" lunas":" ghost"}" data-void="${esc(n.id)}" data-setuju="0">${yakin===false?"Yakin tolak? Ketuk lagi":"Tolak"}</button></div></section>`}
 const devKode=id=>id.slice(0,4).toUpperCase()+"-"+id.slice(4,8).toUpperCase();
-function vDev(d,tolak){return `<div class="baris"><div><b>${esc(d.label||"Perangkat")}</b>${d.id===S.device?" (HP ini)":""}<div class="small muted kode">${esc(devKode(d.id))}</div></div>${tolak}</div>`}
+function vDev(d,tolak){return `<div class="baris${d.id===S.device?" hp-ini":""}"><div>${d.id===S.device?`<span class="lencana hijau">HP yang kamu pegang</span> `:""}<b>${esc(d.label||"Perangkat")}</b>
+  <div class="small muted kode">${esc(devKode(d.id))}${d.requested_at?` · didaftarkan ${esc(A.waktuHP(d.requested_at))}`:""}</div></div>${tolak}</div>`}
+// HP yang sedang dipegang selalu di paling atas.
+const hpDulu=l=>[...l].sort((a,b)=>(b.id===S.device)-(a.id===S.device));
 function vSetuju(){const T=P.set;
   return `<section class="card"><div class="head"><h2>Setujui</h2><button type="button" class="btn sm ghost" id="set-muat"${T.memuat?" disabled":""}>Muat ulang</button></div><p class="small muted bantu">Hal yang menunggu keputusanmu: batal nota, pengeluaran kasir, HP baru. Angka merah di tab = jumlah yang menunggu.</p>
   ${T.galat?`<p class="err" role="alert">${esc(T.galat)}</p>`:""}</section>
@@ -504,7 +507,7 @@ function vSetuju(){const T=P.set;
   <h3>Pengajuan batal (${T.void.length})</h3>${T.void.length?T.void.map(vVoid).join(""):`<p class="muted">${T.memuat?"Memuat...":"Tidak ada pengajuan."}</p>`}
   ${T.tahan.length?`<h3>Nota ditahan (${T.tahan.length})</h3>${T.tahan.map(vTahan).join("")}`:""}
   ${(T.keluar||[]).length?`<h3>Pengeluaran kasir (${T.keluar.length})</h3>${T.keluar.map(vKeluarKasir).join("")}`:""}
-  <h3>Perangkat menunggu (${T.dev.length})</h3>${T.dev.length?T.dev.map(d=>vDev(d,`<div class="qty"><button type="button" class="btn sm" data-dev="${esc(d.id)}" data-setuju="1" aria-label="Setujui perangkat ${esc(d.label||devKode(d.id))}">Setujui</button>
+  <h3>Perangkat menunggu (${T.dev.length})</h3>${T.dev.length?hpDulu(T.dev).map(d=>vDev(d,`<div class="qty"><button type="button" class="btn sm" data-dev="${esc(d.id)}" data-setuju="1" aria-label="Setujui perangkat ${esc(d.label||devKode(d.id))}">Setujui</button>
     <button type="button" class="btn sm ghost" data-dev="${esc(d.id)}" data-setuju="0" aria-label="Tolak perangkat ${esc(d.label||devKode(d.id))}">Tolak</button></div>`)).join(""):`<p class="muted">${T.memuat?"Memuat...":"Tidak ada perangkat menunggu."}</p>`}`}
 async function putusVoid(id,setuju){const T=P.set,n=T.void.find(x=>String(x.id)===String(id));if(!n)return;
   try{const r=await A.rpc("pos_void_decide",{p_req:Number(id),p_approve:setuju});
@@ -580,7 +583,7 @@ const statusDev={approved:"Disetujui",pending:"Menunggu",revoked:"Dicabut"};
 // Mode uji per HP: 2 jam latihan (nota UJI tidak masuk omzet/kas/stok/kartu), bisa dimatikan kapan saja.
 const ujiNyala=d=>d.test_until&&new Date(d.test_until).getTime()>Date.now();
 function vPerangkatAtur(){const G=P.atur;
-  return `<section class="card"><h3>Perangkat</h3><p class="small muted">Mode uji: HP itu membuat nota latihan (UJI) selama 2 jam. Nota UJI tidak masuk omzet, kas, stok, atau kartu.</p>${G.devs.length?G.devs.map(d=>{const yakin=G.yakin===d.id,nama=esc(d.label||devKode(d.id));
+  return `<section class="card"><h3>Perangkat</h3><p class="small muted">Mode uji: HP itu membuat nota latihan (UJI) selama 2 jam. Nota UJI tidak masuk omzet, kas, stok, atau kartu.</p>${G.devs.length?hpDulu(G.devs).map(d=>{const yakin=G.yakin===d.id,nama=esc(d.label||devKode(d.id));
     return vDev(d,`<div class="qty"><span class="lencana ${d.status==="approved"?"":"kuning"}">${esc(statusDev[d.status]||d.status)}</span>${d.status==="approved"
       ?`${ujiNyala(d)?`<button type="button" class="btn sm" data-uji="${esc(d.id)}" data-menit="0" aria-label="Matikan mode uji ${nama}">Uji s/d ${esc(A.waktuHP(d.test_until))} · Matikan</button>`
         :`<button type="button" class="btn sm ghost" data-uji="${esc(d.id)}" data-menit="120" aria-label="Nyalakan mode uji ${nama}">Mode uji</button>`}

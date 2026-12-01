@@ -91,6 +91,8 @@ body.ada-tab .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 76px)}
 .lencana{flex:none;font:600 12px var(--f-body);padding:3px 8px;border-radius:999px;border:1px solid var(--line)}
 .lencana.kuning{color:#8a5a00;border-color:#d9b04a;background:#fff4d6}
 .lencana.merah{color:var(--marun);border-color:var(--marun)}
+.lencana.hijau{color:var(--bg);background:var(--hijau);border-color:transparent}
+.baris.hp-ini{outline:2px solid var(--hijau);outline-offset:4px;border-radius:8px}
 .lencana.abu{color:var(--muted)}
 .foto-nota{width:100%;max-height:320px;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#000}
 .batal{display:grid;gap:10px}
