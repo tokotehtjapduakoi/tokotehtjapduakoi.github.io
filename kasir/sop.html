@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SOP Kasir</title>
+<style>
+@page{size:A4;margin:10mm}
+body{margin:0;background:#F6EFDF;color:#1d2a22;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:190mm;margin:0 auto;padding:6mm}
+h1{margin:0 0 2mm;color:#7A1F2B;font-size:26px}
+.sub{margin:0 0 4mm;color:#5f6b63}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+section{background:#fff;border:2px solid #e7dcc3;border-radius:4mm;padding:3mm 4mm}
+h2{margin:0 0 2mm;color:#0E4D32;font-size:17px}
+ol,ul{margin:0;padding-left:5mm}
+li{margin:1mm 0}
+.wajib{border-color:#7A1F2B}
+.wajib h2{color:#7A1F2B}
+.besar{font-size:19px;font-weight:800;color:#7A1F2B;text-align:center;margin:4mm 0 0}
+.cetak{margin:12px;padding:10px 18px;font:700 15px system-ui;border:none;border-radius:10px;background:#7A1F2B;color:#fff}
+@media (max-width:600px){.grid{grid-template-columns:1fr}}
+@media print{.cetak{display:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<button class="cetak" type="button" onclick="print()">Cetak (A4)</button>
+<main>
+<h1>SOP Kasir Tjap Dua Koi</h1>
+<p class="sub">Semua lewat aplikasi Kasir Koi di HP-mu sendiri. Jangan pakai akun atau HP orang lain.</p>
+<div class="grid">
+<section><h2>1. Buka toko</h2><ol>
+<li>Masuk dengan akunmu sendiri.</li>
+<li>Absen masuk (selfie).</li>
+<li>Hitung uang di laci, ketik modal awal, ketuk <b>Buka toko</b>.</li></ol></section>
+
+<section class="wajib"><h2>2. Setiap jualan</h2><ol>
+<li>Tab <b>Jual</b> → ketuk menu → isi nama di gelas.</li>
+<li>Pilih cara bayar, <b>foto bukti</b> (uang tunai / layar QRIS / bukti transfer).</li>
+<li>Ketuk <b>Lunas</b>. Tunjukkan <b>QR</b> ke pembeli.</li>
+<li>Ucapkan: <b>"Mau QR di nota? Bisa tarik kartu koi."</b></li></ol></section>
+
+<section><h2>3. Salah input</h2><ul>
+<li>Tab <b>Nota</b> → ajukan batal, tulis alasan.</li>
+<li>Pemilik yang memutuskan. Jangan buat nota pengganti sebelum disetujui.</li></ul></section>
+
+<section><h2>4. Uang keluar (es batu, gas, plastik)</h2><ul>
+<li>Tab <b>Kas</b> → <b>Pengeluaran kecil</b>, maksimal Rp200.000.</li>
+<li>Wajib foto nota atau barangnya.</li>
+<li>Uang yang keluar tanpa dicatat = selisih kas shift-mu.</li></ul></section>
+
+<section><h2>5. Ganti kasir</h2><ol>
+<li>Tab <b>Kas</b> → <b>Serah terima</b> → hitung uang, foto laci.</li>
+<li>Kasir berikutnya masuk di HP-nya, hitung ulang, ketuk <b>Terima laci</b>.</li></ol></section>
+
+<section class="wajib"><h2>6. Tutup toko</h2><ol>
+<li>Tab <b>Kas</b> → <b>Tutup toko</b>.</li>
+<li><b>Hitung stok</b> apa adanya + foto rak.</li>
+<li>Hitung uang, foto laci → <b>Tutup toko sekarang</b>.</li>
+<li>Absen pulang.</li></ol></section>
+</div>
+<section style="margin-top:4mm"><h2>Yang tercatat otomatis</h2><ul>
+<li>Setiap gelas memakai bahan sesuai resep. Minuman tanpa nota tetap terlihat sebagai selisih stok.</li>
+<li>Item yang dihapus dari keranjang, jeda lama tanpa nota, dan nota di luar jam buka masuk laporan pemilik.</li>
+<li>Pemilik bisa meminta hitung stok atau foto laci kapan saja.</li></ul></section>
+<p class="besar">Tidak ada nota = tidak ada penjualan.</p>
+</main>
+</body>
+</html>
