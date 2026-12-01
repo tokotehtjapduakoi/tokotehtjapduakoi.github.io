@@ -308,6 +308,60 @@ async function main() {
     await tungguHalaman(page, () => [...document.querySelectorAll(".foto-nota")].every((i) => i.complete && i.naturalWidth > 0));
     await page.evaluate(() => window.scrollTo(0, 0));
     await foto("05-setujui.png");
+    if (process.env.LAYAR) {
+      // Tur semua layar (halaman penuh) untuk ditinjau: pemilik lalu kasir. Hanya data uji.
+      const L = path.join(KELUAR, "layar"); mkdirSync(L, { recursive: true });
+      const penuh = async (nama) => { await page.waitForTimeout(600); await page.screenshot({ path: path.join(L, nama), fullPage: true }); console.log("layar", nama); };
+      await tab("Laporan").click();
+      await page.getByRole("button", { name: "Harian", exact: true }).click();
+      await page.locator("#lap-omzet").waitFor();
+      await penuh("p01-laporan-harian.png");
+      for (const d of await page.locator("details.grup > summary").all()) await d.click();
+      await penuh("p02-laporan-harian-terbuka.png");
+      await page.getByRole("button", { name: "Rentang", exact: true }).click();
+      await page.locator("#rg-judul").waitFor();
+      await penuh("p03-laporan-rentang.png");
+      await tab("Setujui").click(); await penuh("p04-setujui.png");
+      await tab("Stok").click();
+      let i = 5;
+      for (const b of await page.locator("[data-stok-seksi]").all()) { const n = await b.getAttribute("data-stok-seksi"); await b.click(); await penuh(`p${String(i++).padStart(2, "0")}-stok-${n}.png`); }
+      await tab("Atur").click();
+      for (const b of await page.locator("[data-seksi]").all()) { const n = await b.getAttribute("data-seksi"); await b.click(); await penuh(`p${String(i++).padStart(2, "0")}-atur-${n}.png`); }
+      await tab("Jual").click(); await penuh(`p${String(i++).padStart(2, "0")}-pemilik-jual.png`);
+      // kasir Ocha: HP disetujui, shift dibuka
+      const k = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: "id-ID" });
+      await k.route(/^https:\/\/fonts\./, (r) => r.abort());
+      await k.route("**/kasir/config.js", (r) => r.fulfill({ contentType: "application/javascript",
+        body: `window.KASIR_CONFIG=${JSON.stringify({ supabaseUrl: server.url, supabaseKey: "uji-anon", kolamUrl: "https://tokotehtjapduakoi.github.io/kolam/", waNomor: "6281345306571" })};` }));
+      const q = await k.newPage();
+      const kp = async (nama) => { await q.waitForTimeout(600); await q.screenshot({ path: path.join(L, nama), fullPage: true }); console.log("layar", nama); };
+      await q.goto(server.url + "/kasir/");
+      await kp("k01-masuk.png");
+      await masuk(q, "ocha@uji.id");
+      await q.getByText("Menunggu persetujuan pemilik").waitFor();
+      await kp("k02-menunggu.png");
+      const dev = await q.evaluate(() => localStorage.getItem("kasir.device"));
+      await rpcSebagai(server, "pemilik@uji.id", "pos_device_decide", { p_device: dev, p_approve: true });
+      await q.getByRole("button", { name: "Cek lagi" }).click();
+      await q.waitForTimeout(1500);
+      await kp("k03-sebelum-shift.png");
+      await rpcSebagai(server, "ocha@uji.id", "pos_shift_open", { p_device: dev, p_cash_start: 100000 }).catch((e) => console.log("shift:", e.message));
+      await q.reload();
+      await q.getByRole("button", { name: "Teh Tarik" }).waitFor({ timeout: 15000 }).catch(() => {});
+      await kp("k04-jual.png");
+      try {
+        await q.getByRole("button", { name: "Teh Tarik" }).click();
+        await kp("k05-pilih-varian.png");
+        await q.getByRole("dialog").getByRole("button", { name: /14 oz/ }).click();
+        await kp("k06-keranjang.png");
+        await q.locator("#bayar").click();
+        await kp("k07-bayar.png");
+      } catch (e) { console.log("jual:", e.message); }
+      for (const [n, nama] of [["Antrean", "k08-antrean"], ["Nota", "k09-nota"], ["Kas", "k10-kas"]]) {
+        try { await q.locator("#tab").getByRole("button", { name: n, exact: true }).click(); await kp(nama + ".png"); } catch (e) { console.log(n, e.message); }
+      }
+      await k.close();
+    }
     await context.close();
 
     writeFileSync(path.join(KELUAR, "RINGKASAN.md"), [

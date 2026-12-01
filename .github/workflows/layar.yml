@@ -1,0 +1,37 @@
+# Tangkapan layar semua layar kasir (database uji, data simulasi), disimpan ke cabang layar-hasil untuk ditinjau.
+name: Layar
+on:
+  push:
+    branches: ["claude/layar**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  layar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: /opt/pw
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Pasang Postgres 16, Playwright
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-16 python3-pytest imagemagick fonts-noto-color-emoji
+          sudo systemctl stop postgresql || true
+          sudo mkdir -p /opt/node-tools /opt/pw && sudo chown -R "$USER" /opt/node-tools /opt/pw
+          cd /opt/node-tools && npm init -y >/dev/null && npm install --silent playwright@1.49.1
+          sudo env PATH="$PATH" PLAYWRIGHT_BROWSERS_PATH=/opt/pw npx --prefix /opt/node-tools playwright install --with-deps chromium
+          cd "$GITHUB_WORKSPACE/_uji" && npm install --silent
+      - name: Simulasi + tangkapan layar
+        working-directory: _uji
+        run: sudo env PATH="$PATH" PLAYWRIGHT_BROWSERS_PATH=/opt/pw LAYAR=1 node simulasi_rentang.mjs /tmp/hasil
+      - name: Simpan ke cabang layar-hasil
+        run: |
+          sudo chown -R "$USER" /tmp/hasil
+          cd /tmp/hasil && git init -q -b layar-hasil && git add -A
+          git -c user.name=layar-bot -c user.email=layar@invalid commit -qm "Layar dari ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" layar-hasil
