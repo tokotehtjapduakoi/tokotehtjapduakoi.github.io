@@ -425,6 +425,7 @@ function viewSummary(){
     h("div",{class:"card"},
       h("div",{class:"row between"},h("h2",{text:"Pengeluaran keluarga"}),h("span",{class:"pill keluarga",text:"maks "+short(target)})),
       h("div",{class:"big",text:rp(fam)}),meter(fam,target),
+      daysSoFar&&fam?h("p",{class:"small muted",text:`Rata-rata ${rp(fam/daysSoFar)} per hari.`}):null,
       h("p",{class:"small "+(left<0?"":"muted"),style:left<0?"color:var(--bad)":null,text:left>=0?`Sisa ${rp(left)} sampai akhir bulan.`:`Lewat ${rp(-left)} dari batas.`}),
       famHint.filter(Boolean).map(t=>h("p",{class:"small muted",text:t})),
       vsPrev("Pengeluaran",fam,S.prev.fam),
@@ -451,7 +452,7 @@ function viewSummary(){
       top5.map(t=>h("div",{class:"tx"},h("span",{class:"cat",text:t.category}),h("span",{class:"num amt",text:rp(t.amount)}),
         h("div",{class:"meta"},h("span",{class:"pill "+t.book,text:t.book}),h("span",{text:t.tx_date.slice(8)+" "+BULAN[S.ym.m].slice(0,3)}),t.note?h("span",{text:"· "+t.note}):null)))):null,
     h("div",{class:"card"},h("h2",{text:"Ke mana uang keluarga"}),
-      cats.length?cats.map(([c,v])=>{const b=S.budgets[c];return h("div",{class:"cat-row"},h("div",{class:"row between small"},h("span",{text:c}),h("span",{class:"num",text:b?`${short(v)} / ${short(b)}`:short(v)})),meter(v,b||Math.max(...cats.map(x=>x[1]))))})
+      cats.length?cats.map(([c,v])=>{const b=S.budgets[c],pct=Math.round(v/Math.max(1,fam)*100);return h("div",{class:"cat-row"},h("div",{class:"row between small"},h("button",{type:"button",class:"del edit",style:"margin:0;padding:0;min-height:0",onclick(){S.hcat=c;S.filter="keluarga";S.tab="riwayat";render();scrollTo(0,0)}},c),h("span",{class:"num",text:(b?`${short(v)} / ${short(b)}`:short(v))+` · ${pct}%`})),meter(v,b||Math.max(...cats.map(x=>x[1]))))})
       :h("p",{class:"empty",text:"Belum ada pengeluaran bulan ini. Tekan Catat di bawah."})),
     h("div",{class:"card"},h("div",{class:"row between"},h("h2",{text:"Pinjaman mama"}),h("span",{class:"pill",text:short(loanTotal)})),
       meter(S.loanPaid,loanTotal),h("p",{class:"small muted",text:`Sudah dicicil ${rp(S.loanPaid)}, sisa ${rp(loanLeft)}. Catat cicilan dengan kategori "${LOAN_CAT}".`}),
@@ -845,6 +846,12 @@ function viewSettings(){
         const p=prompt("PIN baru (4–6 angka) untuk membuka Dompet Koi di HP ini:");if(p==null)return;if(!/^\d{4,6}$/.test(p))return toast("PIN harus 4–6 angka.");
         if(prompt("Ulangi PIN:")!==p)return toast("PIN tidak sama.");setPref("pin",await pinHash(p));toast("Kunci PIN nyala. Lupa PIN? Keluar lalu masuk lagi.");viewSettings()}},
         PREF.pin?"Matikan kunci PIN":"Pasang kunci PIN di HP ini")),
+    h("div",{class:"card"},h("h2",{text:"Cadangan data"}),h("p",{class:"small muted",text:"Unduh semua catatan dari semua bulan ke satu file. Simpan di Google Drive, minimal sebulan sekali."}),
+      h("button",{type:"button",class:"btn ghost",async onclick(){const out={dibuat:new Date().toISOString(),dompet:S.hh.name};
+        // shortcut: Supabase memberi maks 1000 baris per tabel, cukup untuk sekitar 2 tahun; tambah halaman (range) bila lebih
+        for(const t of ["transactions","budgets","categories","accounts","transfers","goals","debts","recurring"]){const {data,error}=await S.sb.from(t).select("*").eq("household_id",S.hh.id);if(!error)out[t]=data}
+        const a=h("a",{href:URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:"application/json"})),download:`cadangan-dompet-koi-${today()}.json`});
+        a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast(`Cadangan tersimpan: ${(out.transactions||[]).length} catatan.`)}},"Unduh cadangan semua data")),
     logBox,
     h("div",{class:"card"},h("p",{class:"small muted",text:"Masuk sebagai "+S.user.email+" · Dompet Koi versi "+VERSI}),
       h("button",{type:"button",class:"btn ghost",async onclick(){const p=prompt("Kata sandi baru (minimal 6 huruf):");if(p==null)return;if(p.length<6)return toast("Minimal 6 huruf.");
