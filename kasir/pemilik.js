@@ -551,7 +551,7 @@ function vOpsiAtur(c){const os=c.options||[];
 function vMenuAtur(c){return c.items.map(i=>`<section class="card"><div class="head"><h3>${esc(i.name)}${lencanaOff(i.active)}</h3>${toggle("data-item",i.id,i.active)}</div>
   ${i.category?`<p class="small muted">${esc(i.category)}</p>`:""}
   <div class="baris"><span class="small">Pilihan pesanan: <b>${i.has_options?"dipakai":"tidak"}</b></span><button type="button" class="btn sm ghost" data-item-opsi="${esc(i.id)}" data-pakai="${i.has_options?"0":"1"}">${i.has_options?"Jangan pakai":"Pakai pilihan"}</button></div>
-  ${i.variants.map(v=>`<div class="baris-atur"><span class="nama">${esc(v.name)}${lencanaOff(v.active)}</span>
+  ${i.variants.map(v=>`<div class="baris-atur var"><span class="nama">${esc(v.name)}${lencanaOff(v.active)}</span>
     <input id="hrg-${esc(v.id)}" inputmode="numeric" autocomplete="off" value="${esc(v.price)}" aria-label="Harga ${esc(i.name)} ${esc(v.name)}">
     <button type="button" class="btn sm" data-harga="${esc(v.id)}" aria-label="Simpan harga ${esc(i.name)} ${esc(v.name)}">Simpan</button>
     ${toggle("data-var",v.id,v.active)}</div>`).join("")||`<p class="small muted">Belum ada ukuran.</p>`}

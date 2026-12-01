@@ -173,5 +173,15 @@ html.besar body{zoom:1.15}
 .grup>summary{list-style:none;cursor:pointer;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;font-weight:600}
 .grup>summary::-webkit-details-marker{display:none}
 .grup>summary>span{display:grid;gap:2px}
+.grup>summary .muted{font-weight:400}
 .grup>summary::after{content:"Buka ▾";flex:none;font-size:13px;color:var(--hijau)}
 .grup[open]>summary::after{content:"Tutup ▴"}
+.aksi-item{display:flex;gap:8px;justify-content:flex-end;padding-bottom:8px}
+.aksi-item button{min-height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:500 13px var(--f-body);cursor:pointer}
+.aksi-item [data-del]{color:var(--marun)}
+/* Atur > Menu: baris ukuran = nama + aktif/nonaktif di atas, harga + Simpan di bawah */
+.baris-atur.var{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.baris-atur.var .nama{grid-row:1;grid-column:1}
+.baris-atur.var [data-var]{grid-row:1;grid-column:2;border:none;color:var(--muted);text-decoration:underline;padding:0 4px}
+.baris-atur.var input{grid-row:2;grid-column:1;width:100%}
+.baris-atur.var [data-harga]{grid-row:2;grid-column:2}

@@ -130,7 +130,8 @@ function vSheet(){const it=cat().items.find(i=>String(i.id)===String(J.sheet));i
   <button type="button" class="btn ghost" id="sheet-x">Batal</button></div></div>`}
 function vKeranjang(){if(!J.cart.length)return `<p class="muted">Keranjang kosong. Pilih menu di atas.</p>`;
   return J.cart.map((l,i)=>`<div class="baris"><div><b>${esc(l.item)}</b> ${esc(l.variant)}${l.opsiLabel?`<div class="small">${esc(l.opsiLabel)}</div>`:""}${l.note?`<div class="small catatan">“${esc(l.note)}”</div>`:""}<div class="small muted">${rp(l.price)} × ${l.qty} = ${rp(l.price*l.qty)}</div></div>
-  <div class="qty"><button type="button" data-min="${i}" aria-label="Kurangi satu"${l.qty<=1?" disabled":""}>−</button><span aria-label="Jumlah">${l.qty}</span><button type="button" data-plus="${i}" aria-label="Tambah satu">+</button><button type="button" data-note="${i}" aria-label="Catatan item">✎</button><button type="button" data-pisah="${i}" aria-label="Pisah ke bill lain">⇥</button><button type="button" data-del="${i}" aria-label="Hapus baris">✕</button></div></div>`).join("")}
+  <div class="qty"><button type="button" data-min="${i}" aria-label="Kurangi satu"${l.qty<=1?" disabled":""}>−</button><span aria-label="Jumlah">${l.qty}</span><button type="button" data-plus="${i}" aria-label="Tambah satu">+</button></div></div>
+  <div class="aksi-item"><button type="button" data-note="${i}">Catatan</button><button type="button" data-pisah="${i}">Pisah bill</button><button type="button" data-del="${i}">Hapus</button></div>`).join("")}
 // Pesanan dari meja (QR /menu/): dicek tiap 20 detik di layar menu; Muat = isi keranjang + nama, lalu bayar seperti biasa.
 let PO={data:[],teks:""};
 async function muatPesananMeja(){if(!S.user||!S.me||!S.me.shift||!daring())return;
