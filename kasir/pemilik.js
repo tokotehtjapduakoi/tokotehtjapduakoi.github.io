@@ -624,9 +624,10 @@ function vStafAtur(){const u=(CFG.kolamUrl||"")+"admin/";
     :`<p>Tidak ada yang perlu dibereskan. ${esc(d.kasir_count)} kasir, ${esc(d.devices)} HP disetujui.</p>`}</section>`;
   const K=SF.kode,alamat=location.origin+location.pathname;
   const undang=`<section class="card" id="staf-undang"><h3>Karyawan baru</h3>
-    <p class="small muted">Buat kode, kirim ke karyawan. Dia membuka Kasir, pilih "Karyawan baru", lalu mengisi email, kata sandi, dan kode ini. Kode berlaku 24 jam dan hanya untuk satu orang.</p>
+    <p class="small muted">Buat kode, kirim ke karyawan. Dia membuka Kasir, pilih "Karyawan baru", lalu mengisi nama, nomor HP, email, kata sandi, dan kode ini. Kode berlaku 24 jam dan hanya untuk satu orang. <a href="sop.html" target="_blank" rel="noopener">SOP kasir siap cetak</a>.</p>
     ${K?`<p class="kode" id="staf-kode" style="font-size:28px;letter-spacing:.12em">${esc(K.code.slice(0,4))} ${esc(K.code.slice(4))}</p>
-      <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Kode undangan Kasir Tjap Dua Koi${K.name?" untuk "+K.name:""}: ${K.code}\nBuka ${alamat} lalu pilih "Karyawan baru". Isi email, kata sandi, dan kode ini. Berlaku 24 jam.`)}">Kirim kode lewat WhatsApp</a>`
+      <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Kode undangan Kasir Tjap Dua Koi${K.name?" untuk "+K.name:""}: ${K.code}\nBuka ${alamat} lalu pilih "Karyawan baru". Isi nama, nomor HP, email, kata sandi, dan kode ini. Berlaku 24 jam.
+SOP kasir: ${new URL("sop.html",location.href).href}`)}">Kirim kode lewat WhatsApp</a>`
     :`<div class="baris-atur"><input id="staf-nama" maxlength="60" autocomplete="off" placeholder="Nama karyawan" aria-label="Nama karyawan baru">
       <button type="button" class="btn sm" id="staf-buat">Buat kode undangan</button></div>`}
     ${(d.invites||[]).length?`<p class="small muted">Kode yang belum dipakai: ${d.invites.map(i=>`${esc(i.name||"tanpa nama")} (sampai ${esc(A.waktuHP(i.expires_at))})`).join(", ")}</p>`:""}</section>`;
