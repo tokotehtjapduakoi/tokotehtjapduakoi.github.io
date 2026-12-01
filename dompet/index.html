@@ -131,11 +131,13 @@ const CATS={
     keluar:["Bahan baku","Cup & kemasan","Gas & es","Sewa & listrik lokasi","Gaji","Marketing","Peralatan","Lain-lain toko"]}
 };
 const LOAN_CAT="Cicilan mama";
+const LAIN=new Set(["Lain-lain","Lain-lain toko","Pemasukan lain"]); // kategori ini wajib ada catatan
+const VERSI="1 Des 2026";
 const ICON={"Makan & dapur":"🍚","Belanja harian":"🛒","Listrik, air & gas":"💡","Pulsa & internet":"📶","Transport & bensin":"⛽","Anak & sekolah":"🎒","Kesehatan":"💊","Cicilan mama":"🏠","Langganan (Claude dll)":"📱","Pribadi":"👕","Sosial & keluarga":"🎁","Lain-lain":"📦","Ambil dari Toko Teh":"🫖","Pemasukan lain":"💰","Omzet harian":"🧾","GoFood / Grab":"🛵","Event & pesanan":"🎪","Bahan baku":"🥛","Cup & kemasan":"🥤","Gas & es":"🧊","Sewa & listrik lokasi":"🏮","Gaji":"👥","Marketing":"📣","Peralatan":"🪑","Lain-lain toko":"📦"};
 const BULAN=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
 const HARI=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
 const app=document.getElementById("app"),tabsEl=document.getElementById("tabs"),toastEl=document.getElementById("toast");
-const S={sb:null,user:null,hh:null,members:{},txs:[],budgets:{},loanPaid:0,prev:{},tab:"ringkasan",ym:ymNow(),form:{book:"keluarga",kind:"keluar"},filter:"semua",channel:null,confirmId:null};
+const S={sb:null,user:null,hh:null,members:{},txs:[],budgets:{},loanPaid:0,prev:{},tab:"ringkasan",ym:ymNow(),form:lastForm(),filter:"semua",channel:null,confirmId:null};
 
 function ymNow(){const d=new Date();return{y:d.getFullYear(),m:d.getMonth()}}
 function pad(n){return String(n).padStart(2,"0")}
@@ -144,6 +146,8 @@ function monthRange(){const {y,m}=S.ym;const last=new Date(y,m+1,0).getDate();re
 function rp(n){return "Rp"+Math.round(n).toLocaleString("id-ID")}
 function short(n){const a=Math.abs(n);if(a>=1e6)return "Rp"+(n/1e6).toLocaleString("id-ID",{maximumFractionDigits:1})+" jt";if(a>=1e3)return "Rp"+Math.round(n/1e3).toLocaleString("id-ID")+" rb";return rp(n)}
 function digits(s){return Number(String(s).replace(/[^\d]/g,""))||0}
+// Buku & jenis terakhir disimpan per HP supaya layar Catat langsung siap.
+function lastForm(){try{const l=JSON.parse(localStorage.getItem("dk-last"));if(l&&CATS[l.book]&&CATS[l.book][l.kind])return{book:l.book,kind:l.kind}}catch{}return{book:"keluarga",kind:"keluar"}}
 function h(tag,attrs,...kids){const el=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];if(v==null||v===false)continue;if(k.startsWith("on"))el.addEventListener(k.slice(2),v);else if(k==="class")el.className=v;else if(k==="text")el.textContent=v;else el.setAttribute(k,v===true?"":v)}for(const c of kids.flat(Infinity)){if(c==null||c===false)continue;el.append(c.nodeType?c:document.createTextNode(String(c)))}return el}
 function toast(msg){toastEl.textContent=msg;toastEl.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.hidden=true,2600)}
 function errMsg(e){const m=(e&&(e.message||e.error_description))||String(e);
@@ -484,7 +488,7 @@ addEventListener("online",()=>flushQueue());
 function viewAdd(){
   if(S.role==="lihat")return mount(h("h1",{text:"Catat"}),h("p",{class:"card muted",text:"Peranmu \"lihat saja\". Minta anggota penuh mengubah peranmu di menu Atur."}));
   const f=S.form;const cats=CATS[f.book][f.kind];if(!cats.includes(f.cat))f.cat=cats[0];
-  const amt=h("input",{id:"amt",class:"amount",inputmode:"numeric",autocomplete:"off",placeholder:"0","aria-label":"Jumlah rupiah",value:f.amt?Number(f.amt).toLocaleString("id-ID"):"",oninput(){const n=digits(this.value);f.amt=n;this.value=n?n.toLocaleString("id-ID"):""}});
+  const amt=h("input",{id:"amt",class:"amount",inputmode:"numeric",autocomplete:"off",placeholder:"0","aria-label":"Jumlah rupiah",value:f.amt?Number(f.amt).toLocaleString("id-ID"):"",oninput(){const n=digits(this.value);f.amt=n;f.bigOk=false;this.value=n?n.toLocaleString("id-ID"):""}});
   const cat=h("div",{class:"icons",role:"group","aria-label":"Kategori"},cats.map(c=>h("button",{type:"button","aria-pressed":String(c===f.cat),onclick(){f.cat=c;viewAdd()}},h("span",{"aria-hidden":"true"},ICON[c]||"•"),c)));
   cat.querySelectorAll("button").forEach(b=>b.classList.add("ic"));
   const seen=new Set(),recent=[];for(const t of S.txs){const k=t.book+t.kind+t.category+t.amount;if(seen.has(k))continue;seen.add(k);recent.push(t);if(recent.length>=8)break}
@@ -502,12 +506,12 @@ function viewAdd(){
     f.split.map((p,i)=>h("div",{class:"row between small"},h("span",{text:p.cat}),h("span",{class:"row"},h("span",{class:"num",text:rp(p.amt)}),h("button",{type:"button",class:"btn ghost",style:"min-height:30px;padding:0 8px","aria-label":"Hapus baris",onclick(){f.split.splice(i,1);viewAdd()}},"✕")))),
     splitTot):null;
   updTot();
-  const date=h("input",{id:"date",type:"date",value:f.date||today(),onchange(){f.date=this.value}});
+  const date=h("input",{id:"date",type:"date",value:f.date||today(),onchange(){f.date=this.value;f.futOk=false}});
   const yest=()=>{const x=new Date();x.setDate(x.getDate()-1);return x.getFullYear()+"-"+pad(x.getMonth()+1)+"-"+pad(x.getDate())};
   const dayBtns=h("div",{class:"row small"},[["Hari ini",today()],["Kemarin",yest()]].map(([l,v])=>h("button",{type:"button",class:"btn ghost",style:"min-height:32px;padding:0 10px","aria-pressed":String((f.date||today())===v),onclick(){f.date=v;date.value=v}},l)));
   // Saran kategori: catatan yang pernah dipakai dengan kategori lain.
   const hint=h("div");
-  const note=h("input",{id:"note",placeholder:"opsional",value:f.note||"",oninput(){f.note=this.value;const v=this.value.trim().toLowerCase();
+  const note=h("input",{id:"note",placeholder:LAIN.has(f.cat)?"wajib: untuk apa?":"opsional",maxlength:"200",value:f.note||"",oninput(){f.note=this.value;const v=this.value.trim().toLowerCase();
     const m=v.length>=3&&S.txs.find(t=>t.book===f.book&&t.kind===f.kind&&t.category!==f.cat&&(t.note||"").toLowerCase().startsWith(v));
     hint.replaceChildren(...(m?[h("button",{type:"button",class:"btn ghost",style:"min-height:36px",onclick(){f.cat=m.category;viewAdd()}},`Biasanya "${m.note}" masuk ${m.category}. Pakai?`)]:[]))}});
   const seg=(key,opts)=>h("div",{class:"seg",role:"group"},opts.map(([v,l])=>h("button",{type:"button","aria-pressed":String(f[key]===v),onclick(){f[key]=v;viewAdd()}},l)));
@@ -517,15 +521,24 @@ function viewAdd(){
   const qtyIn=mig&&f.book==="toko"&&f.kind==="masuk"?h("input",{id:"qty",inputmode:"numeric",placeholder:"opsional",value:f.qty||"",oninput(){f.qty=digits(this.value)||null}}):null;
   const photo=mig&&!f.id?h("input",{id:"photo",type:"file",accept:"image/*",capture:"environment",onchange(){f.photo=this.files[0]||null}}):null;
   const extra=()=>mig?{account_id:f.acc||null,qty:f.qty||null}:{};
+  const ingat=()=>{try{localStorage.setItem("dk-last",JSON.stringify({book:f.book,kind:f.kind}))}catch{}if(navigator.vibrate)navigator.vibrate(30)};
+  const antre=readQueue().length;
   const btn=h("button",{class:"btn",type:"submit",text:f.id?"Simpan perubahan":"Simpan"});
   const done=()=>{S.form={book:f.book,kind:f.kind};S.tab="riwayat";render()};
   mount(h("h1",{text:f.id?"Ubah catatan":"Catat"}),
+    antre||navigator.onLine===false?h("p",{class:"card small",style:"border-color:var(--warn)",text:(navigator.onLine===false?"Tidak ada sinyal. Catatan disimpan di HP dulu. ":"")+(antre?`${antre} catatan menunggu terkirim, otomatis saat online.`:"")}):null,
     h("form",{class:"card",async onsubmit(e){e.preventDefault();
       const parts=f.id?[]:(f.split||[]);if(!f.amt&&!parts.length){amt.focus();return toast("Isi jumlahnya dulu.")}
+      // Pengaman sebelum simpan: catatan wajib untuk lain-lain, tanggal masa depan, jumlah salah ketik nol (tekan Simpan lagi = yakin).
+      const semua=[...parts,...(f.amt?[{cat:f.cat,amt:f.amt}]:[])],tgl=f.date||today();
+      if(semua.some(p=>LAIN.has(p.cat))&&!(f.note||"").trim()){note.focus();return toast("Kategori lain-lain: tulis dulu untuk apa di Catatan.")}
+      if(tgl>today()&&!f.futOk){f.futOk=true;return toast(`Tanggal ${Number(tgl.slice(8))}/${tgl.slice(5,7)} belum lewat. Tekan Simpan lagi kalau memang dijadwalkan.`)}
+      const besar=semua.find(p=>{const biasa=Math.max(0,...S.txs.filter(t=>t.book===f.book&&t.kind===f.kind&&t.category===p.cat&&t.id!==f.id).map(t=>Number(t.amount)));return biasa?p.amt>=2e5&&p.amt>=10*biasa:p.amt>=1e8});
+      if(besar&&!f.bigOk){f.bigOk=true;amt.focus();return toast(`${rp(besar.amt)} jauh lebih besar dari biasanya untuk ${besar.cat}. Cek jumlah nolnya, lalu tekan Simpan lagi kalau benar.`)}
       if(parts.length){const all=[...parts,...(f.amt?[{cat:f.cat,amt:f.amt}]:[])].map(p=>({household_id:S.hh.id,book:f.book,kind:f.kind,amount:p.amt,category:p.cat,note:(f.note||"").trim()||null,tx_date:f.date||today(),...extra()}));
         btn.disabled=true;const {error}=await S.sb.from("transactions").insert(all);btn.disabled=false;
-        if(error){if(!queueOffline(error,all))return toast(errMsg(error))}else{await loadAll();toast(`Tersimpan ${all.length} baris, total ${rp(all.reduce((s,r)=>s+r.amount,0))}`)}
-        f.split=[];f.amt=0;f.note="";return viewAdd()}
+        if(error){if(!queueOffline(error,all))return toast(errMsg(error))}else{await loadAll();ingat();toast(`Tersimpan ${all.length} baris, total ${rp(all.reduce((s,r)=>s+r.amount,0))}`)}
+        f.split=[];f.amt=0;f.note="";f.bigOk=f.futOk=false;return viewAdd()}
       const row={book:f.book,kind:f.kind,amount:f.amt,category:f.cat,note:(f.note||"").trim()||null,tx_date:f.date||today(),...extra()};
       if(!f.id&&!f.dupOk&&S.txs.some(t=>t.book===row.book&&t.kind===row.kind&&t.category===row.category&&Number(t.amount)===row.amount&&t.tx_date===row.tx_date)){
         f.dupOk=true;return toast("Sudah ada catatan yang sama di tanggal ini. Tekan Simpan lagi kalau memang dua kali.")}
@@ -534,10 +547,10 @@ function viewAdd(){
       const {error}=f.id?await S.sb.from("transactions").update(row).eq("id",f.id):await S.sb.from("transactions").insert({household_id:S.hh.id,...row});
       btn.disabled=false;
       if(error){if(!f.id&&queueOffline(error,[{household_id:S.hh.id,...row}])){f.amt=0;f.note="";return viewAdd()}return toast(errMsg(error))}
-      await loadAll();
+      await loadAll();ingat();
       const b=S.budgets[f.cat],used=sum(t=>t.book===f.book&&t.kind==="keluar"&&t.category===f.cat);
       const warn=f.kind==="keluar"&&b&&used>=b*.9?` · ${f.cat} sudah ${Math.round(used/b*100)}% dari anggaran`:"";
-      toast((f.id?"Diubah: ":"Tersimpan: ")+f.cat+" "+rp(f.amt)+warn);if(f.id)return done();f.amt=0;f.note="";f.dupOk=false;viewAdd();}},
+      toast((f.id?"Diubah: ":"Tersimpan: ")+f.cat+" "+rp(f.amt)+warn);if(f.id)return done();f.amt=0;f.note="";f.dupOk=f.bigOk=f.futOk=false;viewAdd();}},
       seg("book",[["keluarga","Keluarga"],["toko","Toko Teh"]]),
       seg("kind",[["keluar","Uang keluar"],["masuk","Uang masuk"]]),
       f.id?null:quick,splitBox,amt,chips,h("div",{class:"small muted",text:"Kategori"}),cat,h("div",{class:"grid2"},h("label",{for:"date"},"Tanggal",date),h("label",{for:"note"},"Catatan",note)),dayBtns,hint,
@@ -569,6 +582,7 @@ function viewHistory(){
   mount(h("h1",{text:"Riwayat"}),undo,monthNav(),seg,q,h("div",{class:"grid2"},catSel,memSel||sortSel),memSel?sortSel:null,chipBox,rangeBox,totals,listBox,exportBox);
   const flag=async(t,k)=>{const {error}=await S.sb.from("transactions").update({[k]:!t[k]}).eq("id",t.id);if(error)return toast(errMsg(error));await loadAll();draw()};
   // #tag di catatan bisa diketuk untuk mencari semua catatan dengan tag itu.
+  const jam=x=>{const d=new Date(x);return isNaN(d)?"":pad(d.getHours())+"."+pad(d.getMinutes())},akun=id=>id&&S.accounts?((S.accounts.find(a=>a.id===id)||{}).name||""):"";
   const noteEl=n=>h("span",null,"· ",n.split(/(#[\p{L}\d_]+)/u).map(p=>p.startsWith("#")?h("button",{type:"button",class:"del edit",style:"margin:0;padding:0;min-height:0",onclick(){S.q=p;q.value=p;draw()}},p):p));
   draw();
   function draw(){
@@ -608,7 +622,7 @@ function viewHistory(){
     return [d?h("div",{class:"day row between"},h("span",{text:`${HARI[dt.getDay()]}, ${dt.getDate()} ${BULAN[dt.getMonth()].slice(0,3)}`}),
       h("span",{class:"num",text:[dOut?"−"+short(dOut):"",dIn?"+"+short(dIn):""].filter(Boolean).join(" ")})):null,
       ...ts.map(t=>h("div",{class:"tx"},h("span",{class:"cat"},h("i",{class:"dot",style:`background:${catColor(t.category)}`,"aria-hidden":"true"}),t.category),h("span",{class:"num amt "+t.kind,text:(t.kind==="masuk"?"+":"−")+rp(t.amount)}),
-        h("div",{class:"meta"},h("span",{class:"pill "+t.book,text:t.book==="toko"?"toko":"keluarga"}),h("span",{text:S.members[t.created_by]||"Anggota"}),t.note?noteEl(t.note):null,
+        h("div",{class:"meta"},h("span",{class:"pill "+t.book,text:t.book==="toko"?"toko":"keluarga"}),h("span",{text:S.members[t.created_by]||"Anggota"}),t.created_at?h("span",{text:"· dicatat "+jam(t.created_at)}):null,t.tx_date>today()?h("span",{style:"color:var(--warn)",text:"· dijadwalkan"}):null,akun(t.account_id)?h("span",{text:"· "+akun(t.account_id)}):null,t.note?noteEl(t.note):null,
           t.qty?h("span",{text:`· ${t.qty} cup`}):null,t.photo_path?h("button",{type:"button",class:"del edit",onclick:()=>openNota(t.photo_path)},"📎 nota"):null,
           t.starred?h("span",{style:"color:var(--brass)",text:"★"}):null,t.checked?h("span",{style:"color:var(--good)",text:"✓ dicek"}):null,
           odd(t)?h("span",{style:"color:var(--warn)",text:"· jauh di atas biasanya"}):null,
@@ -832,7 +846,7 @@ function viewSettings(){
         if(prompt("Ulangi PIN:")!==p)return toast("PIN tidak sama.");setPref("pin",await pinHash(p));toast("Kunci PIN nyala. Lupa PIN? Keluar lalu masuk lagi.");viewSettings()}},
         PREF.pin?"Matikan kunci PIN":"Pasang kunci PIN di HP ini")),
     logBox,
-    h("div",{class:"card"},h("p",{class:"small muted",text:"Masuk sebagai "+S.user.email}),
+    h("div",{class:"card"},h("p",{class:"small muted",text:"Masuk sebagai "+S.user.email+" · Dompet Koi versi "+VERSI}),
       h("button",{type:"button",class:"btn ghost",async onclick(){const p=prompt("Kata sandi baru (minimal 6 huruf):");if(p==null)return;if(p.length<6)return toast("Minimal 6 huruf.");
         const {error}=await S.sb.auth.updateUser({password:p});toast(error?errMsg(error):"Kata sandi diganti.")}},"Ganti kata sandi"),
       h("button",{type:"button",class:"btn ghost",onclick(){if(this.dataset.ok)return S.sb.auth.signOut();this.dataset.ok=1;this.textContent="Tekan lagi untuk keluar"}},"Keluar"),
