@@ -365,6 +365,9 @@ function vPeringkat(){if(!board){loadBoard().then(render).catch(e=>toast(errMsg(
   <section class="card"><h2>Juara ${board.prevName}</h2><div class="small" style="display:grid;gap:4px"><div>Penukar terbanyak: <b>${top("tukar")}</b></div><div>Kolektor tercepat: <b>${top("koleksi")}</b></div></div><p class="small muted">Pemenang diumumkan di Story Instagram setiap tanggal 1.</p></section>`}
 function bindPeringkat(){document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{lbCat=b.dataset.c;render()})}
 
+/* lokasi & jam dari config situs utama (../config.js), kosong kalau belum diisi */
+function vToko(){const C=((window.KOI_CONFIG||{}).cabang||[]).filter(c=>c.status==="buka");if(!C.length)return "";
+  return `<section class="card"><h2>Lokasi toko</h2>${C.map(c=>`<div><b>${esc(c.nama)}</b><div class="small muted">${esc(c.alamat)}${c.kota?", "+esc(c.kota):""}${c.jam?`<br>Buka ${esc(c.jam)}`:""}</div>${c.maps&&/^https:\/\//.test(c.maps)?`<a class="small" target="_blank" rel="noopener" href="${esc(c.maps)}">Buka di Google Maps</a>`:""}</div>`).join("")}</section>`}
 function waLink(t){return "https://wa.me/"+(CFG.waNomor||"6281345306571")+"?text="+encodeURIComponent(t)}
 function vAkun(){return header()+`<section class="card"><h2>Akunku</h2>
   <p class="small muted">Nomor HP: <b style="font-family:var(--f-mono)">0${esc(S._phone.slice(2))}</b></p>
@@ -378,6 +381,9 @@ function vAkun(){return header()+`<section class="card"><h2>Akunku</h2>
   <button type="button" class="btn" id="cp">Ganti PIN</button></section>
   <section class="card"><h2>Lupa PIN?</h2><p class="small muted">PIN bisa direset oleh pemilik toko. Hubungi kami lewat WhatsApp dari nomor HP yang terdaftar.</p>
   <a class="btn ghost" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink("Halo Toko Teh Tjap Dua Koi! Aku mau reset PIN Kolam Koi untuk nomor 0"+S._phone.slice(2))}">Chat WhatsApp toko</a></section>
+  ${vToko()}
+  <section class="card"><h2>Data & privasi</h2><p class="small muted" style="margin:0">Yang kami simpan: nomor HP, nama panggilan, PIN (terenkripsi, toko pun tidak bisa melihatnya), kartu, poin, voucher, dan nomor nota yang kamu klaim. Tidak dijual atau dibagikan ke pihak lain.</p>
+  <a class="btn ghost" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink("Halo Toko Teh Tjap Dua Koi! Aku mau HAPUS akun Kolam Koi untuk nomor 0"+S._phone.slice(2)+". Aku paham kartu, poin, dan voucher ikut hilang.")}">Minta hapus akun lewat WhatsApp</a></section>
   <section class="card"><h2>Aturan singkat</h2><ul class="small" style="margin:0;padding-left:18px;display:grid;gap:4px">
   <li>Satu nota hanya bisa dipakai satu kali oleh satu akun.</li><li>Jumlah tarikan mengikuti total belanja di nota.</li><li>Kode hadiah ditunjukkan ke kasir dan berlaku sekali.</li><li>Kartu, poin, dan hadiah tidak bisa diuangkan.</li><li>Kode ajak hanya untuk member baru, dipakai sebelum belanja pertama. Satu nomor HP satu akun.</li><li>Es teh ajak teman berlaku setelah teman belanja minimal ${rp(S.ref.min)}. Pengajak maksimal ${S.ref.max} es teh per bulan.</li><li>Bonus posting: kirim bukti lewat WhatsApp, diterbitkan toko setelah dicek. 1 nota belanja minimal ${rp(S.postMin)} untuk 1 bonus, maksimal 3 hari setelah belanja.</li><li>Voucher hangus setelah dipakai di kasir.</li><li>Toko berhak membatalkan kartu dari nota yang tidak sah.</li></ul></section>
   <button type="button" class="btn ghost" id="out">Keluar</button>`}
@@ -514,6 +520,7 @@ async function boot(){
   try{const {data}=await sb.auth.getSession();const em=data.session&&data.session.user.email||"";
     if(em.endsWith("@member.tjapduakoi.id")){phone=em.split("@")[0];await loadMe()}}catch(e){toast(errMsg(e))}
   render();await klaimTertunda();
+  addEventListener("offline",()=>toast("Sinyal putus. Kartu dan poinmu aman, coba lagi saat online."));addEventListener("online",()=>toast("Online lagi."));
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S&&!busy&&!document.querySelector(".reveal"))loadMe().then(()=>{if(tab!=="kolam")render()}).catch(()=>{})})}
 boot();
 })();

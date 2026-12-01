@@ -328,6 +328,11 @@ test("riwayat tarikan per nota, lalu ganti PIN sendiri (PIN lama dicek)", () => 
   await h.page.locator("#hist").getByText("POS-UJI-1").waitFor();
 
   await h.page.locator('nav button[data-k="akun"]').click();
+  // lokasi dari ../config.js + tombol minta hapus akun
+  await h.page.getByRole("heading", { name: "Lokasi toko" }).waitFor();
+  await h.page.getByRole("link", { name: "Buka di Google Maps" }).waitFor();
+  const hapus = await h.page.getByRole("link", { name: "Minta hapus akun lewat WhatsApp" }).getAttribute("href");
+  if (!/^https:\/\/wa\.me\/\d+\?text=.*HAPUS/.test(hapus)) throw new Error("link hapus akun salah: " + hapus);
   await h.page.getByLabel("PIN lama").fill("111222");
   await h.page.getByLabel("PIN baru (6 angka)").fill("582947");
   await h.page.getByLabel("Ulangi PIN baru").fill("582947");
