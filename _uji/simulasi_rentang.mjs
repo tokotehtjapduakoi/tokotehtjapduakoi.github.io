@@ -280,6 +280,7 @@ async function main() {
     await page.reload();
     await tab("Laporan").click();
     const foto = async (nama) => { await page.waitForTimeout(400); await page.screenshot({ path: path.join(KELUAR, nama) }); console.log("tersimpan", nama); };
+    try { // tangkapan lama; pada mode LAYAR kegagalannya tidak menghentikan tur layar
     await page.getByRole("button", { name: "Rentang", exact: true }).click();
     await page.getByRole("button", { name: "Bulan lalu" }).click();
     await page.locator("#rg-judul", { hasText: tglId(AKHIR_BULAN_LALU).split(" ").slice(1).join(" ") }).waitFor();
@@ -311,6 +312,7 @@ async function main() {
     await tungguHalaman(page, () => [...document.querySelectorAll(".foto-nota")].every((i) => i.complete && i.naturalWidth > 0));
     await page.evaluate(() => window.scrollTo(0, 0));
     await foto("05-setujui.png");
+    } catch (e) { if (!process.env.LAYAR) throw e; console.log("tangkapan lama dilewati:", e.message.slice(0, 160)); }
     if (process.env.LAYAR) {
       // Tur semua layar (halaman penuh) untuk ditinjau: pemilik lalu kasir. Hanya data uji.
       const L = path.join(KELUAR, "layar"); mkdirSync(L, { recursive: true });
