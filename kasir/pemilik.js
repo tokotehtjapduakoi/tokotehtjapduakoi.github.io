@@ -814,13 +814,15 @@ function view(tab){
     const ingat=n?`<p class="uji-banner" role="status" id="ingat-aman">${n} hal keamanan perlu dibereskan. Buka Atur → Staf.</p>`:"";
     return ingat+(tab==="laporan"?vLaporan():tab==="setujui"?vSetuju():tab==="stok"?ST().view():vAtur())}
   if(tahanHp())return `<section class="card"><h2>HP ini belum disetujui</h2>
-    <p class="muted">Setujui HP ini dulu di tab Setujui (perlu verifikasi 2 langkah), lalu tekan Cek lagi.</p>
-    <button type="button" class="btn" id="cek-hp">Cek lagi</button></section>`;
+    <p class="muted">Demi keamanan, HP pemilik juga harus disetujui sekali sebelum bisa jualan.</p>
+    <ol class="muted"><li>Ketuk <b>Buka Setujui</b> di bawah.</li><li>Masukkan kode 6 angka dari aplikasi autentikator.</li><li>Di "Perangkat menunggu", ketuk <b>Setujui</b> pada baris bertanda (HP ini).</li><li>Kembali ke Jual.</li></ol>
+    <button type="button" class="btn" id="ke-setujui">Buka Setujui</button>
+    <button type="button" class="btn ghost" id="cek-hp">Cek lagi</button></section>`;
   return null}
 function bind(tab){
   if(!S.me||S.me.role!=="pemilik")return false;
   if(OWNER_TABS.includes(tab)){if(!mfaOk())bindMfa();else if(tab==="laporan")bindLaporan();else if(tab==="setujui")bindSetuju();else if(tab==="stok")ST().bind();else bindAtur();return true}
-  if(tahanHp()){$("cek-hp").onclick=async()=>{try{await A.muatMe()}catch(e){A.toast(A.errMsg(e))}A.render()};return true}
+  if(tahanHp()){$("ke-setujui").onclick=()=>A.pindahTab("setujui");$("cek-hp").onclick=async()=>{try{await A.muatMe()}catch(e){A.toast(A.errMsg(e))}A.render()};return true}
   return false}
 function masuk(tab){if(!OWNER_TABS.includes(tab))return;
   if(!mfaOk()){muatMfa();return}
