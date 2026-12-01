@@ -40,7 +40,7 @@ window.KOI_CONFIG = {
   },
 
   /* ---------- Pesan antar ----------
-     Kosongkan ("") selama belum ada: tombol tampil "SEGERA" dan tidak bisa diklik.
+     Kosongkan ("") selama belum ada: tombolnya tidak ditampilkan sama sekali.
      Begitu ada link toko di GoFood/GrabFood, tempel di sini dan tombol langsung aktif. */
   pesanAntar: {
     gofood: "",

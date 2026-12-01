@@ -214,6 +214,7 @@ a.card:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--hita
 .label--emas  { background: var(--emas); color: #1b1408; }
 .label--abu   { background: var(--krem); color: #4A554F; }
 
+.antar[hidden] { display: none; }
 .antar { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .card--antar { min-height: 64px; padding: 10px 12px; gap: 10px; background: #fff; }
 .card--antar .card__ikon { width: 38px; height: 38px; }
