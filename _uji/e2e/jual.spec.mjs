@@ -125,7 +125,7 @@ test("tidak ada tombol ubah setelah lunas", async () => {
   await page.getByRole("button", { name: "Lunas" }).click();
   await page.locator(".selesai").waitFor();
   const kontrol = await page.locator("#app").locator("button, a, input, select, textarea").evaluateAll((els) => els.map((e) => (e.textContent || e.id).trim()));
-  assert.deepEqual(kontrol.sort(), ["A+", "Keluar", "Nota baru"].sort());
+  assert.deepEqual(kontrol.sort(), ["A+", "Cepat", "Keluar", "Nota baru"].sort());
   // Nota baru: keranjang bersih, tidak ada sisa nota sebelumnya
   await page.getByRole("button", { name: "Nota baru" }).click();
   await page.getByText("Keranjang kosong").waitFor();

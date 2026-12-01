@@ -3401,3 +3401,100 @@ do $$ begin
   execute 'revoke execute on function public.pos_staff_invite_create(text), public.pos_staff_join(text, text, text), public.pos_staff_remove(uuid, text, boolean), public.pos_security_status() from public, anon';
   execute 'grant execute on function public.pos_staff_invite_create(text), public.pos_staff_join(text, text, text), public.pos_staff_remove(uuid, text, boolean), public.pos_security_status() to authenticated';
 end $$;
+
+-- ===== Tahap 15 (1 Des 2026): database lebih cepat, isi sama =====
+-- Index untuk foreign key (saran Performance Advisor). Hanya untuk tabel yang ada (booth/mahjong boleh belum dipasang).
+do $$ declare x text[]; begin
+  foreach x slice 1 in array array[['booth_sessions','theme_id'],['booth_sessions','ticket_id'],['kk_collection','card_id'],['kk_exchanges','member_id'],['kk_exchanges','used_by'],['kk_inventory','card_id'],['kk_posts','staff_id'],['kk_pulls','card_id'],['kk_receipts','claimed_by'],['kk_receipts','created_by'],['mh_results','room_id'],['mh_rooms','host'],['mj_audit','by_user'],['mj_blocks','by_user'],['mj_codes','created_by'],['mj_codes','game'],['mj_gates','updated_by'],['mj_passes','decided_by'],['mj_passes','game'],['mj_settings','updated_by'],['pos_nota_lines','variant_id'],['pos_notas','discount_id'],['pos_notas','method_id'],['pos_options','ingredient_id'],['pos_price_history','variant_id'],['pos_recipes','ingredient_id'],['pos_stock_moves','count_id'],['pos_variants','item_id']] loop
+    if to_regclass('public.' || x[1]) is not null then
+      execute format('create index if not exists %I on public.%I(%I)', x[1] || '_' || x[2] || '_fk', x[1], x[2]);
+    end if;
+  end loop;
+end $$;
+
+-- Policy baca kk_*: auth.uid() dihitung sekali per query, bukan per baris. kk_members & kk_exchanges kembali khusus
+-- pemilik seperti desain kolam/setup.sql (database live sempat membolehkan semua staf membaca nomor HP member).
+do $$ declare x text[]; begin
+  foreach x slice 1 in array array[['kk_collection','member_id','kk_is_staff'],['kk_exchanges','member_id','kk_is_owner'],['kk_inventory','member_id','kk_is_staff'],['kk_members','user_id','kk_is_owner'],['kk_posts','member_id','kk_is_staff'],['kk_pulls','member_id','kk_is_staff'],['kk_staff','user_id','kk_is_owner']] loop
+    if exists (select 1 from pg_policies where schemaname = 'public' and tablename = x[1] and policyname = 'baca') then
+      execute format('alter policy baca on public.%I using (%I = (select auth.uid()) or public.%I())', x[1], x[2], x[3]);
+    end if;
+  end loop;
+end $$;
+
+-- ===== Tahap 16 (1 Des 2026): hadiah ulang tahun member Kolam Koi =====
+-- Mati sampai pemilik mengisi kk_program 'ultah_tarikan' > 0 (Supabase Table Editor > kk_program). Hadiah = tarikan kartu bonus.
+-- Anti curang: tanggal lahir hanya bisa diisi sekali (ubah lewat pemilik), akun minimal 30 hari, sudah pernah belanja,
+-- sekali per tahun, hanya dalam 7 hari sejak hari ulang tahun (WITA).
+alter table public.kk_members add column if not exists birthday date;
+alter table public.kk_members add column if not exists ultah_year integer;
+insert into public.kk_program(key, value, note) values
+  ('ultah_tarikan', 0, 'Tarikan kartu bonus saat ulang tahun member (0 = mati)')
+on conflict (key) do nothing;
+
+create or replace function public.kk__ultah_mulai(p_birthday date, p_today date) returns date
+language sql immutable set search_path = public as $$
+  -- hari ulang tahun tahun ini; 29 Feb di tahun biasa = 28 Feb
+  select make_date(extract(year from p_today)::int, extract(month from p_birthday)::int,
+    least(extract(day from p_birthday)::int,
+          extract(day from (make_date(extract(year from p_today)::int, extract(month from p_birthday)::int, 1)
+                            + interval '1 month - 1 day'))::int))
+$$;
+revoke execute on function public.kk__ultah_mulai(date, date) from public, anon, authenticated;
+
+create or replace function public.kk_ultah() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare m kk_members; v_today date := (now() at time zone 'Asia/Makassar')::date; v_mulai date; v_bonus int := kk__prog('ultah_tarikan', 0);
+begin
+  select * into m from kk_members where user_id = auth.uid();
+  if not found then raise exception 'Bukan member'; end if;
+  if m.birthday is not null then v_mulai := kk__ultah_mulai(m.birthday, v_today); end if;
+  return jsonb_build_object('birthday', m.birthday, 'bonus', v_bonus,
+    'can_claim', v_bonus > 0 and m.birthday is not null and v_today between v_mulai and v_mulai + 6
+                 and coalesce(m.ultah_year, 0) <> extract(year from v_today) and m.trx > 0
+                 and m.created_at < now() - interval '30 days',
+    'claimed_this_year', coalesce(m.ultah_year, 0) = extract(year from v_today));
+end $$;
+
+create or replace function public.kk_ultah_set(p_birthday date) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_birthday is null or p_birthday < date '1930-01-01' or p_birthday > (now() - interval '5 years')::date then
+    raise exception 'Tanggal lahir tidak valid';
+  end if;
+  update kk_members set birthday = p_birthday where user_id = auth.uid() and birthday is null;
+  if not found then raise exception 'Tanggal lahir sudah diisi. Minta ubah lewat WhatsApp toko.'; end if;
+end $$;
+
+create or replace function public.kk_ultah_claim() returns integer
+language plpgsql security definer set search_path = public as $$
+declare m kk_members; v_today date := (now() at time zone 'Asia/Makassar')::date; v_mulai date; v_bonus int := kk__prog('ultah_tarikan', 0);
+begin
+  select * into m from kk_members where user_id = auth.uid() for update;
+  if not found then raise exception 'Bukan member'; end if;
+  if v_bonus <= 0 then raise exception 'Hadiah ulang tahun belum aktif'; end if;
+  if m.birthday is null then raise exception 'Isi tanggal lahir dulu'; end if;
+  v_mulai := kk__ultah_mulai(m.birthday, v_today);
+  if v_today not between v_mulai and v_mulai + 6 then raise exception 'Hadiah bisa diambil 7 hari sejak hari ulang tahunmu'; end if;
+  if coalesce(m.ultah_year, 0) = extract(year from v_today) then raise exception 'Hadiah tahun ini sudah diambil'; end if;
+  if m.trx < 1 or m.created_at > now() - interval '30 days' then
+    raise exception 'Hadiah untuk member yang sudah belanja dan terdaftar minimal 30 hari';
+  end if;
+  update kk_members set bonus_pulls = bonus_pulls + v_bonus, ultah_year = extract(year from v_today)
+   where user_id = m.user_id;
+  return v_bonus;
+end $$;
+
+-- Pemilik: hapus tanggal lahir member yang salah isi (member lalu mengisi ulang).
+create or replace function public.kk_ultah_reset(p_phone text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  update kk_members set birthday = null where phone = regexp_replace(regexp_replace(coalesce(p_phone, ''), '\D', '', 'g'), '^0', '62');
+  if not found then raise exception 'Member tidak ada'; end if;
+end $$;
+
+do $$ begin
+  execute 'revoke execute on function public.kk_ultah(), public.kk_ultah_set(date), public.kk_ultah_claim(), public.kk_ultah_reset(text) from public, anon';
+  execute 'grant execute on function public.kk_ultah(), public.kk_ultah_set(date), public.kk_ultah_claim(), public.kk_ultah_reset(text) to authenticated';
+end $$;

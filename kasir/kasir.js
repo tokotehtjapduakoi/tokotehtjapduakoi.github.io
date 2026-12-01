@@ -162,7 +162,7 @@ function vMenu(){const q=J.cari.trim().toLowerCase(),semua=cat().items,items=q?s
   ${items.length?kats.map(k=>`<h3>${esc(k)}</h3><div class="menu">${items.filter(i=>(i.category||"Lainnya")===k)
     .map(tombolMenu).join("")}</div>`).join(""):`<p class="muted">${q?"Menu tidak ditemukan.":"Belum ada menu. Pemilik menambah menu di halaman pengaturan."}</p>`}</section>
   <section class="card"><h2>Keranjang</h2>${vKeranjang()}
-  <div class="total"><span>Total</span><b>${rp(total)}</b></div>
+  <div class="total"><span>Total</span><b${J.naik&&!(J.naik=false)?' class="naik"':""}>${rp(total)}</b></div>
   <button type="button" class="btn" id="bayar"${J.cart.length?"":" disabled"}>Bayar</button>
   ${J.cart.length?`<button type="button" class="btn ghost" id="tahan">Simpan pesanan (bayar nanti)</button>`:pesananTerakhir().length?`<button type="button" class="btn ghost" id="ulangi">Ulangi pesanan terakhir</button>`:""}</section>${vTahanan()}${vSheet()}`}
 
@@ -226,7 +226,7 @@ function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
   <div class="aksi"><button type="button" class="btn" id="baru">Nota baru</button></div></section>`}
 
 function vJual(){
-  const kepala=`<div class="head"><h1>Kasir</h1><span><button type="button" class="btn sm ghost" id="huruf" aria-label="Ukuran huruf" aria-pressed="${document.documentElement.classList.contains("besar")}">A+</button> <button type="button" class="btn sm ghost" id="out">Keluar</button></span></div><p class="small muted">${esc(S.me.name||S.user.email)}</p>${vSkema()}${vBannerUji()}`;
+  const kepala=`<div class="head"><h1>Kasir</h1><span><button type="button" class="btn sm ghost" id="huruf" aria-label="Ukuran huruf" aria-pressed="${document.documentElement.classList.contains("besar")}">A+</button> <button type="button" class="btn sm ghost" id="cepat" aria-label="Mode cepat tanpa animasi" aria-pressed="${document.documentElement.classList.contains("cepat")}">Cepat</button> <button type="button" class="btn sm ghost" id="out">Keluar</button></span></div><p class="small muted">${esc(S.me.name||S.user.email)}</p>${vSkema()}${vBannerUji()}`;
   const P=window.KasirPemilik,h=P&&P.view(S.tab);if(h!=null)return kepala+h; // layar pemilik (pemilik.js)
   if(S.tab==="antrean")return kepala+vAntrean();
   if(!S.me.shift)return kepala+`<div class="aksi"><button type="button" class="btn ghost" id="ke-antrean">Lihat antrean pesanan</button></div>`+vTanpaShift();
@@ -234,7 +234,7 @@ function vJual(){
   if(S.tab==="kas")return kepala+vSpot()+vKas();
   return kepala+vSpot()+(J.tahap==="bayar"?vBayar():J.tahap==="selesai"?vSelesai():vMenu())}
 
-function tambah(v,it,opsi){const ids=[...(opsi||[])].map(Number).sort((a,b)=>a-b),kunci=ids.join(",");
+function tambah(v,it,opsi){J.naik=true;const ids=[...(opsi||[])].map(Number).sort((a,b)=>a-b),kunci=ids.join(",");
   const l=J.cart.find(x=>String(x.vid)===String(v.id)&&(x.opsi||[]).join(",")===kunci&&!x.note);
   if(l)l.qty=Math.min(l.qty+1,999);
   else J.cart.push({vid:v.id,item:it.name,variant:v.name,price:v.price+opsiHarga(ids),qty:1,opsi:ids,opsiLabel:opsiLabel(ids)})}
@@ -736,7 +736,8 @@ function render(){const app=$("app");
   if(!S.sb){app.innerHTML=`<section class="card"><h2>Belum disambungkan</h2><p class="muted">Isi <code>kasir/config.js</code> dengan Project URL dan kunci publishable Supabase.</p></section>`;return}
   const V={masuk:[vMasuk,bindMasuk],tunggu:[vTunggu,bindTunggu],jual:[vJual,bindJual],putus:[vPutus,bindPutus]}[S.screen];
   app.innerHTML=V[0]();V[1]();const o=$("out");if(o)o.onclick=()=>keluar(false);
-  const hb=$("huruf");if(hb)hb.onclick=()=>{const on=document.documentElement.classList.toggle("besar");try{localStorage.setItem("kasir.huruf",on?"besar":"")}catch(e){}render()};renderBilah();renderTab()}
+  const hb=$("huruf");if(hb)hb.onclick=()=>{const on=document.documentElement.classList.toggle("besar");try{localStorage.setItem("kasir.huruf",on?"besar":"")}catch(e){}render()};
+  const cb=$("cepat");if(cb)cb.onclick=()=>{const on=document.documentElement.classList.toggle("cepat");try{localStorage.setItem("kasir.cepat",on?"1":"0")}catch(e){}toast(on?"Mode cepat: animasi mati.":"Animasi menyala.");render()};renderBilah();renderTab()}
 
 /* ---------- Alur ---------- */
 async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});AB={data:null,sibuk:false,muat:false,pesan:"",gagal:false}; // absen dimuat ulang (bisa ganti akun)
@@ -776,6 +777,8 @@ async function cekSesi(){if(!S.sb||!S.user||document.hidden||!daring())return;
 addEventListener("focus",cekSesi);
 
 try{if(localStorage.getItem("kasir.huruf")==="besar")document.documentElement.classList.add("besar")}catch(e){}
+// Mode cepat: pilihan kasir; belum pernah memilih = otomatis nyala di HP lemah (RAM <= 2 GB atau <= 2 inti).
+try{const c=localStorage.getItem("kasir.cepat");if(c==="1"||(c===null&&((navigator.deviceMemory||8)<=2||(navigator.hardwareConcurrency||8)<=2)))document.documentElement.classList.add("cepat")}catch(e){}
 /* ---------- Tutup paksa oleh pemilik ---------- */
 // Shift kasir ditutup paksa pemilik: HP ini keluar. Nota offline yang menunggu dikirim dulu (keluar ditunda
 // sampai antrean kosong; nota sebelum jam tutup tetap diterima server). true = sudah keluar.
