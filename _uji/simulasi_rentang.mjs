@@ -190,7 +190,7 @@ async function isi(sql) {
   const bersih = (a) => a.map((o) => Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith("_"))));
   const lewatFoto = new Set(istimewa.map((x) => x.photo_path));
   await sql.query("begin");
-  await sql.query("insert into pos_shifts select * from jsonb_populate_recordset(null::pos_shifts, $1)", [JSON.stringify(shifts)]);
+  await sql.query("insert into pos_shifts select * from jsonb_populate_recordset(null::pos_shifts, (select jsonb_agg(x || jsonb_build_object('practice', false)) from jsonb_array_elements($1::jsonb) x))", [JSON.stringify(shifts)]);
   await sql.query("select setval('pos_shifts_id_seq', (select max(id) from pos_shifts))");
   await sql.query("insert into pos_notas select * from jsonb_populate_recordset(null::pos_notas, $1)", [JSON.stringify(bersih(notas))]);
   await sql.query(`insert into pos_nota_lines(nota_id, variant_id, item_name, variant_name, qty, price, free)
