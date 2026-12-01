@@ -7,7 +7,7 @@ HARI_INI = "(now() at time zone 'Asia/Makassar')::date"
 
 
 def siap(db, m, *, lahir_hari_ini=True, trx=1, umur_hari=60):
-    lahir = f"({HARI_INI} - interval '25 years')::date" if lahir_hari_ini else f"({HARI_INI} - interval '25 years' + 20)::date"
+    lahir = f"({HARI_INI} - interval '25 years')::date" if lahir_hari_ini else f"(({HARI_INI} - interval '25 years')::date + 20)"
     db.sql(f"update kk_members set trx = {trx}, created_at = now() - interval '{umur_hari} days' where user_id = '{m['sub']}'")
     db.sql(f"select kk_ultah_set({lahir})", sebagai=m)
 

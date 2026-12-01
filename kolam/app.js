@@ -379,7 +379,7 @@ function vPeringkat(){if(!board){loadBoard().then(render).catch(e=>toast(errMsg(
 function bindPeringkat(){document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{lbCat=b.dataset.c;render()})}
 
 function waLink(t){return "https://wa.me/"+(CFG.waNomor||"6281345306571")+"?text="+encodeURIComponent(t)}
-function vAkun(){return header()+vLevel()+vUltah()+`<section class="card"><h2>Akunku</h2>
+function vAkun(){return header()+vLevel()+`<div id="ultah-box">${vUltah()}</div>`+`<section class="card"><h2>Akunku</h2>
   <p class="small muted">Nomor HP: <b style="font-family:var(--f-mono)">0${esc(S._phone.slice(2))}</b></p>
   <label for="nn">Nama panggilan (tampil di peringkat)<input id="nn" class="txt" style="text-transform:none" maxlength="24" value="${esc(S.name)}"></label>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="show" style="width:22px;height:22px" ${S.show?"checked":""}> Tampilkan namaku di Kolam Kehormatan</label>
@@ -394,11 +394,11 @@ function vAkun(){return header()+vLevel()+vUltah()+`<section class="card"><h2>Ak
   <section class="card"><h2>Aturan singkat</h2><ul class="small" style="margin:0;padding-left:18px;display:grid;gap:4px">
   <li>Satu nota hanya bisa dipakai satu kali oleh satu akun.</li><li>Jumlah tarikan mengikuti total belanja di nota.</li><li>Kode hadiah ditunjukkan ke kasir dan berlaku sekali.</li><li>Kartu, poin, dan hadiah tidak bisa diuangkan.</li><li>Kode ajak hanya untuk member baru, dipakai sebelum belanja pertama. Satu nomor HP satu akun.</li><li>Es teh ajak teman berlaku setelah teman belanja minimal ${rp(S.ref.min)}. Pengajak maksimal ${S.ref.max} es teh per bulan.</li><li>Bonus posting: kirim bukti lewat WhatsApp, diterbitkan toko setelah dicek. 1 nota belanja minimal ${rp(S.postMin)} untuk 1 bonus, maksimal 3 hari setelah belanja.</li><li>Voucher hangus setelah dipakai di kasir.</li><li>Toko berhak membatalkan kartu dari nota yang tidak sah.</li></ul></section>
   <button type="button" class="btn ghost" id="out">Keluar</button>`}
-function bindAkun(){if(!ultah)loadUltah().then(()=>{if(ultah&&tab==="akun")render()});
-  const us=$("uls");if(us)us.onclick=async()=>{const v=$("ul").value;if(!v)return toast("Pilih tanggal lahirmu.");us.disabled=true;
+function bindUltah(){const us=$("uls");if(us)us.onclick=async()=>{const v=$("ul").value;if(!v)return toast("Pilih tanggal lahirmu.");us.disabled=true;
     try{await rpc("kk_ultah_set",{p_birthday:v});await loadUltah();toast("Tanggal lahir tersimpan.");render()}catch(e){us.disabled=false;toast(errMsg(e))}};
-  const uc=$("ulc");if(uc)uc.onclick=async()=>{uc.disabled=true;try{const n=await rpc("kk_ultah_claim");await loadMe();await loadUltah();toast(`Dapat ${n} tarikan bonus. Buka tab Tarik.`);render()}catch(e){uc.disabled=false;toast(errMsg(e))}};
-$("sv").onclick=async()=>{const n=$("nn").value.trim();if(!n)return toast("Nama panggilan tidak boleh kosong.");
+  const uc=$("ulc");if(uc)uc.onclick=async()=>{uc.disabled=true;try{const n=await rpc("kk_ultah_claim");await loadMe();await loadUltah();toast(`Dapat ${n} tarikan bonus. Buka tab Tarik.`);render()}catch(e){uc.disabled=false;toast(errMsg(e))}};}
+function bindAkun(){if(!ultah)loadUltah().then(()=>{const b=$("ultah-box");if(ultah&&b){b.innerHTML=vUltah();bindUltah()}});bindUltah();
+  $("sv").onclick=async()=>{const n=$("nn").value.trim();if(!n)return toast("Nama panggilan tidak boleh kosong.");
     try{await rpc("kk_update_profile",{p_nickname:n,p_show:$("show").checked});await loadMe();board=null;toast("Tersimpan.");render()}catch(e){toast(errMsg(e))}};
   $("cp").onclick=async()=>{const op=$("op").value.trim(),np=$("np").value.trim();
     if(!/^\d{6}$/.test(op))return toast("Isi PIN lama (6 angka).");if(!/^\d{6}$/.test(np))return toast("PIN baru harus 6 angka.");

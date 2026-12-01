@@ -3412,9 +3412,10 @@ do $$ declare x text[]; begin
   end loop;
 end $$;
 
--- Policy baca kk_*: auth.uid() dihitung sekali per query, bukan per baris. Aturan siapa boleh baca TIDAK berubah.
+-- Policy baca kk_*: auth.uid() dihitung sekali per query, bukan per baris. kk_members & kk_exchanges kembali khusus
+-- pemilik seperti desain kolam/setup.sql (database live sempat membolehkan semua staf membaca nomor HP member).
 do $$ declare x text[]; begin
-  foreach x slice 1 in array array[['kk_collection','member_id','kk_is_staff'],['kk_exchanges','member_id','kk_is_staff'],['kk_inventory','member_id','kk_is_staff'],['kk_members','user_id','kk_is_staff'],['kk_posts','member_id','kk_is_staff'],['kk_pulls','member_id','kk_is_staff'],['kk_staff','user_id','kk_is_owner']] loop
+  foreach x slice 1 in array array[['kk_collection','member_id','kk_is_staff'],['kk_exchanges','member_id','kk_is_owner'],['kk_inventory','member_id','kk_is_staff'],['kk_members','user_id','kk_is_owner'],['kk_posts','member_id','kk_is_staff'],['kk_pulls','member_id','kk_is_staff'],['kk_staff','user_id','kk_is_owner']] loop
     if exists (select 1 from pg_policies where schemaname = 'public' and tablename = x[1] and policyname = 'baca') then
       execute format('alter policy baca on public.%I using (%I = (select auth.uid()) or public.%I())', x[1], x[2], x[3]);
     end if;
