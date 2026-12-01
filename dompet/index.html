@@ -128,12 +128,13 @@ const CATS={
     masuk:["Ambil dari Toko Teh","Pemasukan lain"]},
   toko:{
     masuk:["Omzet harian","GoFood / Grab","Event & pesanan"],
-    keluar:["Bahan baku","Cup & kemasan","Gas & es","Sewa & listrik lokasi","Gaji","Marketing","Peralatan","Lain-lain toko"]}
+    keluar:["Bahan baku","Cup & kemasan","Gas & es","Sewa & listrik lokasi","Gaji","Marketing","Peralatan","Lain-lain toko","Prive/gaji pemilik"]}
 };
 const LOAN_CAT="Cicilan mama";
+const PRIVE="Prive/gaji pemilik"; // uang toko diambil pemilik: bukan biaya usaha, tidak mengurangi untung toko
 const LAIN=new Set(["Lain-lain","Lain-lain toko","Pemasukan lain"]); // kategori ini wajib ada catatan
-const VERSI="1 Des 2026";
-const ICON={"Makan & dapur":"🍚","Belanja harian":"🛒","Listrik, air & gas":"💡","Pulsa & internet":"📶","Transport & bensin":"⛽","Anak & sekolah":"🎒","Kesehatan":"💊","Cicilan mama":"🏠","Langganan (Claude dll)":"📱","Pribadi":"👕","Sosial & keluarga":"🎁","Lain-lain":"📦","Ambil dari Toko Teh":"🫖","Pemasukan lain":"💰","Omzet harian":"🧾","GoFood / Grab":"🛵","Event & pesanan":"🎪","Bahan baku":"🥛","Cup & kemasan":"🥤","Gas & es":"🧊","Sewa & listrik lokasi":"🏮","Gaji":"👥","Marketing":"📣","Peralatan":"🪑","Lain-lain toko":"📦"};
+const VERSI="1 Des 2026 · 2";
+const ICON={"Makan & dapur":"🍚","Belanja harian":"🛒","Listrik, air & gas":"💡","Pulsa & internet":"📶","Transport & bensin":"⛽","Anak & sekolah":"🎒","Kesehatan":"💊","Cicilan mama":"🏠","Langganan (Claude dll)":"📱","Pribadi":"👕","Sosial & keluarga":"🎁","Lain-lain":"📦","Ambil dari Toko Teh":"🫖","Pemasukan lain":"💰","Omzet harian":"🧾","GoFood / Grab":"🛵","Event & pesanan":"🎪","Bahan baku":"🥛","Cup & kemasan":"🥤","Gas & es":"🧊","Sewa & listrik lokasi":"🏮","Gaji":"👥","Marketing":"📣","Peralatan":"🪑","Lain-lain toko":"📦","Prive/gaji pemilik":"🫴"};
 const BULAN=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
 const HARI=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
 const app=document.getElementById("app"),tabsEl=document.getElementById("tabs"),toastEl=document.getElementById("toast");
@@ -195,12 +196,17 @@ async function start(){
   if(!session)return authView();
   S.user=session.user;if(PREF.pin)return lockView();await afterLogin();
 }
-// Kunci PIN per HP. Hash saja yang disimpan. Lupa PIN = keluar (data aman di server) lalu masuk lagi.
-async function pinHash(p){if(!crypto.subtle)return "plain:"+p;const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("dompet-koi:"+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-function lockView(){tabsEl.hidden=true;const pin=h("input",{type:"password",inputmode:"numeric",autocomplete:"off",maxlength:"6","aria-label":"PIN"});
+// Kunci PIN per HP: hanya menutup layar dari orang yang memegang HP, BUKAN pengganti login (data dijaga sesi Supabase + RLS).
+// Yang disimpan hanya hash SHA-256 dengan garam acak per HP (PIN lama tanpa garam tetap cocok). Lupa PIN / 5x salah = keluar lalu masuk lagi.
+async function pinHash(p){if(!crypto.subtle)return "plain:"+p;const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("dompet-koi:"+(PREF.pinSalt||"")+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function clearPin(){setPref("pin",null);setPref("pinSalt",null);setPref("pinTries",0)}
+function lockView(){tabsEl.hidden=true;S.locked=true;const pin=h("input",{type:"password",inputmode:"numeric",autocomplete:"off",maxlength:"6","aria-label":"PIN"});
   mount(h("div",{class:"brand"},h("img",{src:"icon.svg",alt:""}),h("h1",{text:"Dompet Koi"})),
-    h("form",{class:"card",async onsubmit(e){e.preventDefault();if(await pinHash(pin.value)===PREF.pin)return afterLogin();pin.value="";toast("PIN salah.")}},h("label",null,"Masukkan PIN",pin),h("button",{class:"btn",type:"submit"},"Buka")),
-    h("button",{type:"button",class:"btn ghost",onclick(){setPref("pin",null);S.sb.auth.signOut()}},"Lupa PIN: keluar dan masuk lagi"));setTimeout(()=>pin.focus(),50)}
+    h("form",{class:"card",async onsubmit(e){e.preventDefault();if(await pinHash(pin.value)===PREF.pin){setPref("pinTries",0);S.locked=false;return afterLogin()}
+      pin.value="";const n=(PREF.pinTries||0)+1;setPref("pinTries",n);
+      if(n>=5){clearPin();toast("5 kali salah. Kunci PIN dihapus, silakan masuk lagi.");return S.sb.auth.signOut()}
+      toast(`PIN salah. Sisa ${5-n} kali.`)}},h("label",null,"Masukkan PIN",pin),h("button",{class:"btn",type:"submit"},"Buka")),
+    h("button",{type:"button",class:"btn ghost",onclick(){clearPin();S.sb.auth.signOut()}},"Lupa PIN: keluar dan masuk lagi"));setTimeout(()=>pin.focus(),50)}
 async function afterLogin(){
   const {data,error}=await S.sb.from("members").select("household_id,display_name,households(*)").eq("user_id",S.user.id).limit(1);
   if(error){mount(h("div",{class:"card"},h("p",{text:"Gagal memuat data: "+errMsg(error)})));return}
@@ -303,7 +309,10 @@ function startRealtime(){
 }
 function stopRealtime(){if(S.channel){S.sb.removeChannel(S.channel);S.channel=null}}
 let rt;function refresh(){clearTimeout(rt);rt=setTimeout(async()=>{await loadAll();render()},250)}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.hh)refresh()});
+// PIN nyala: aplikasi tertutup lebih dari 5 menit = kunci lagi.
+document.addEventListener("visibilitychange",()=>{if(document.hidden){S.hiddenAt=Date.now();return}
+  if(PREF.pin&&S.user&&!S.locked&&S.hiddenAt&&Date.now()-S.hiddenAt>3e5){stopRealtime();return lockView()}
+  if(S.hh&&!S.locked)refresh()});
 
 /* ---------- shell ---------- */
 const ICONS={
@@ -336,7 +345,7 @@ function meter(val,max){const pct=max>0?Math.min(100,val/max*100):0;const cls=va
 /* ---------- ringkasan ---------- */
 function viewSummary(){
   const fam=sum(t=>t.book==="keluarga"&&t.kind==="keluar"),famIn=sum(t=>t.book==="keluarga"&&t.kind==="masuk");
-  const shopIn=sum(t=>t.book==="toko"&&t.kind==="masuk"),shopOut=sum(t=>t.book==="toko"&&t.kind==="keluar");
+  const shopIn=sum(t=>t.book==="toko"&&t.kind==="masuk"),shopOut=sum(t=>t.book==="toko"&&t.kind==="keluar"&&t.category!==PRIVE);
   const [, ,days]=monthRange(),now=ymNow(),isNow=now.y===S.ym.y&&now.m===S.ym.m;
   const daysSoFar=isNow?new Date().getDate():(S.ym.y*12+S.ym.m<now.y*12+now.m?days:0);
   const target=Number(S.hh.family_target),shopTarget=Number(S.hh.shop_daily_target)*daysSoFar;
@@ -357,6 +366,17 @@ function viewSummary(){
     perDay.map((v,i)=>h("b",{title:`${i+1}: ${rp(v)}`,class:dayT&&v>=dayT?"hit":null,style:`height:${v/peak*100}%`}))):null;
   const top5=S.txs.filter(t=>t.kind==="keluar").sort((a,b)=>b.amount-a.amount).slice(0,5);
   const mStart=monthRange()[0];
+  // Sisa aman (gaya YNAB): uang keluarga yang ada (dibatasi batas bulanan) − sudah keluar − tagihan rutin keluarga yang belum dicatat bulan ini.
+  const recLeft=isNow&&S.rec?S.rec.filter(r=>r.book==="keluarga"&&r.kind==="keluar"&&(!r.last_done||r.last_done<mStart)).reduce((s,r)=>s+Number(r.amount),0):0;
+  const base=famIn&&target?Math.min(famIn,target):(famIn||target),safe=base-fam-recLeft;
+  // Kekayaan bersih: saldo rekening − utang + piutang − sisa pinjaman mama. Tabungan tujuan tidak ditambah: uangnya sudah ada di rekening.
+  const totalBal=Object.values(S.bal||{}).reduce((s,v)=>s+v,0),debtNet=(S.debts||[]).reduce((s,x)=>s+(x.direction==="piutang"?1:-1)*Math.max(0,Number(x.amount)-Number(x.paid)),0);
+  // Ambil uang toko untuk keluarga: dua baris bertanda sama (#prive-xxxx), dihapus berdua.
+  const priveAmt=moneyInput("prive","jumlah");
+  const ambil=async()=>{const a=digits(priveAmt.value);if(!a)return priveAmt.focus();const note="Prive/gaji pemilik #prive-"+Math.random().toString(36).slice(2,8),td2=today();
+    const {error}=await S.sb.from("transactions").insert([{household_id:S.hh.id,book:"toko",kind:"keluar",category:PRIVE,amount:a,tx_date:td2,note},
+      {household_id:S.hh.id,book:"keluarga",kind:"masuk",category:"Ambil dari Toko Teh",amount:a,tx_date:td2,note}]);
+    if(error)return toast(errMsg(error));toast(`${rp(a)} dicatat: keluar dari toko, masuk ke keluarga.`);await loadAll();viewSummary()};
   const due=isNow&&S.rec&&S.role!=="lihat"?S.rec.filter(r=>(!r.last_done||r.last_done<mStart)&&r.day_of_month<=daysSoFar):[];
   const markDone=async(r,write)=>{
     if(write){const {error}=await S.sb.from("transactions").insert({household_id:S.hh.id,book:r.book,kind:r.kind,amount:Number(r.amount),category:r.category,note:r.note,tx_date:mStart.slice(0,8)+pad(r.day_of_month)});if(error)return toast(errMsg(error))}
@@ -420,8 +440,9 @@ function viewSummary(){
     isNow?h("div",{class:"card"},h("h2",{text:"Hari ini"}),h("div",{class:"grid2"},
       h("div",null,h("p",{class:"small muted",text:"Keluar keluarga"}),h("div",{class:"big",text:short(sum(t=>t.tx_date===td&&t.book==="keluarga"&&t.kind==="keluar"))})),
       h("div",null,h("p",{class:"small muted",text:"Omzet toko"}),h("div",{class:"big",text:short(sum(t=>t.tx_date===td&&t.book==="toko"&&t.kind==="masuk"))})))):null,
-    S.accounts&&S.accounts.length?h("div",{class:"card"},h("div",{class:"row between"},h("h2",{text:"Saldo semua rekening"}),h("span",{class:"big",text:short(Object.values(S.bal).reduce((s,v)=>s+v,0))})),
-      h("p",{class:"small muted",text:S.accounts.map(a=>`${a.name} ${short(S.bal[a.id]||0)}`).join(" · ")})):null,
+    S.accounts&&S.accounts.length?h("div",{class:"card"},h("div",{class:"row between"},h("h2",{text:"Saldo semua rekening"}),h("span",{class:"big",text:short(totalBal)})),
+      h("p",{class:"small muted",text:S.accounts.map(a=>`${a.name} ${short(S.bal[a.id]||0)}`).join(" · ")}),
+      debtNet||loanLeft?h("p",{class:"small",text:`Kekayaan bersih ${short(totalBal+debtNet-loanLeft)} (saldo − utang + piutang − sisa pinjaman mama).`}):null):null,
     h("div",{class:"card"},
       h("div",{class:"row between"},h("h2",{text:"Pengeluaran keluarga"}),h("span",{class:"pill keluarga",text:"maks "+short(target)})),
       h("div",{class:"big",text:rp(fam)}),meter(fam,target),
@@ -430,6 +451,9 @@ function viewSummary(){
       famHint.filter(Boolean).map(t=>h("p",{class:"small muted",text:t})),
       vsPrev("Pengeluaran",fam,S.prev.fam),
       famIn?h("p",{class:"small muted",text:`Uang masuk ke keluarga: ${rp(famIn)} · sisa uang (masuk − keluar): ${rp(famIn-fam)}`}):null),
+    isNow&&base?h("div",{class:"card"},h("h2",{text:"Sisa aman dibelanjakan"}),h("div",{class:"big",style:safe<0?"color:var(--bad)":null,text:rp(safe)}),
+      h("p",{class:"small muted",text:`${famIn&&(!target||famIn<=target)?"Uang masuk keluarga":"Batas bulan ini"} ${short(base)} − sudah keluar ${short(fam)}${recLeft?` − tagihan rutin belum dibayar ${short(recLeft)}`:""}.`}),
+      safe>0&&daysLeft?h("p",{class:"small muted",text:`Sekitar ${rp(safe/daysLeft)} per hari untuk ${daysLeft} hari lagi.`}):null):null,
     h("div",{class:"card"},
       h("div",{class:"row between"},h("h2",{text:"Toko Teh"}),h("span",{class:"pill toko",text:short(S.hh.shop_daily_target)+"/hari"})),
       h("div",{class:"grid2"},
@@ -442,6 +466,9 @@ function viewSummary(){
       takeHome?h("p",{class:"small muted",text:`Diambil untuk keluarga: ${rp(takeHome)}.`}):null,
       (()=>{const cups=S.txs.filter(t=>t.book==="toko"&&t.kind==="masuk").reduce((s,t)=>s+(Number(t.qty)||0),0);
         return cups?h("p",{class:"small muted",text:`${cups.toLocaleString("id-ID")} cup terjual${daysSoFar?` · rata-rata ${Math.round(cups/daysSoFar)} per hari`:""} · ${rp(shopIn/cups)} per cup.`}):null})()),
+    isNow&&S.role!=="lihat"?h("div",{class:"card"},h("h2",{text:"Ambil uang toko untuk keluarga"}),
+      h("p",{class:"small muted",text:"Tercatat dua sisi: keluar dari buku toko (prive, tidak mengurangi untung usaha) dan masuk ke buku keluarga. Hapus satu, keduanya terhapus."}),
+      priveAmt,h("button",{type:"button",class:"btn",onclick:ambil},"Catat ambil uang")):null,
     isNow&&daysSoFar?h("div",{class:"card"},h("h2",{text:"7 hari terakhir"}),h("div",{class:"grid2"},
       h("div",null,h("p",{class:"small muted",text:"Keluar keluarga"}),h("div",{class:"big",text:short(wk(t=>t.book==="keluarga"&&t.kind==="keluar"))})),
       h("div",null,h("p",{class:"small muted",text:"Omzet toko"}),h("div",{class:"big",text:short(thisWk)}))),
@@ -578,8 +605,8 @@ function viewHistory(){
     const {data,error}=await S.sb.from("transactions").select("*").eq("household_id",S.hh.id).gte("tx_date",a).lte("tx_date",b).order("tx_date",{ascending:false}).order("created_at",{ascending:false});
     if(error)return toast(errMsg(error));S.rangeTxs=data;S.rangeArgs=[a,b];S.rangeLabel=a==="2000-01-01"?"Semua bulan":`${a.slice(8)}/${a.slice(5,7)} – ${b.slice(8)}/${b.slice(5,7)}`;S.rangeOpen=false;S.hview="";S.hday="";draw()};
   // Batalkan hapus terakhir: masukkan lagi baris yang sama (id, pencatat, tanggal ikut kembali).
-  const undo=S.lastDel?h("div",{class:"card row between",style:"border-color:var(--warn)"},h("span",{class:"small",text:`Dihapus: ${S.lastDel.category} ${rp(S.lastDel.amount)}`}),
-    h("button",{type:"button",class:"btn",style:"min-height:36px",async onclick(){const r={...S.lastDel};const {error}=await S.sb.from("transactions").insert(r);if(error)return toast(errMsg(error));S.lastDel=null;await loadAll();toast("Dikembalikan.");viewHistory()}},"Batalkan")):null;
+  const undo=S.lastDel?h("div",{class:"card row between",style:"border-color:var(--warn)"},h("span",{class:"small",text:`Dihapus: ${S.lastDel[0].category} ${rp(S.lastDel[0].amount)}${S.lastDel.length>1?" dan pasangannya":""}`}),
+    h("button",{type:"button",class:"btn",style:"min-height:36px",async onclick(){const r=S.lastDel.map(x=>({...x}));const {error}=await S.sb.from("transactions").insert(r);if(error)return toast(errMsg(error));S.lastDel=null;await loadAll();toast("Dikembalikan.");viewHistory()}},"Batalkan")):null;
   mount(h("h1",{text:"Riwayat"}),undo,monthNav(),seg,q,h("div",{class:"grid2"},catSel,memSel||sortSel),memSel?sortSel:null,chipBox,rangeBox,totals,listBox,exportBox);
   const flag=async(t,k)=>{const {error}=await S.sb.from("transactions").update({[k]:!t[k]}).eq("id",t.id);if(error)return toast(errMsg(error));await loadAll();draw()};
   // #tag di catatan bisa diketuk untuk mencari semua catatan dengan tag itu.
@@ -627,7 +654,9 @@ function viewHistory(){
           t.qty?h("span",{text:`· ${t.qty} cup`}):null,t.photo_path?h("button",{type:"button",class:"del edit",onclick:()=>openNota(t.photo_path)},"📎 nota"):null,
           t.starred?h("span",{style:"color:var(--brass)",text:"★"}):null,t.checked?h("span",{style:"color:var(--good)",text:"✓ dicek"}):null,
           odd(t)?h("span",{style:"color:var(--warn)",text:"· jauh di atas biasanya"}):null,
-          S.confirmId===t.id?h("span",{class:"confirm"},h("button",{type:"button",class:"btn danger",style:"min-height:36px",async onclick(){const {error}=await S.sb.from("transactions").delete().eq("id",t.id);S.confirmId=null;if(error)return toast(errMsg(error));S.lastDel=t;toast("Dihapus.");await loadAll();viewHistory()}},"Ya, hapus"),h("button",{type:"button",class:"btn ghost",style:"min-height:36px",onclick(){S.confirmId=null;viewHistory()}},"Batal"))
+          S.confirmId===t.id?h("span",{class:"confirm"},h("button",{type:"button",class:"btn danger",style:"min-height:36px",async onclick(){const tag=(t.note||"").match(/#prive-\w+/);
+            const {data:gone,error}=tag?await S.sb.from("transactions").delete().eq("household_id",S.hh.id).like("note","%"+tag[0]+"%").select():await S.sb.from("transactions").delete().eq("id",t.id);
+            S.confirmId=null;if(error)return toast(errMsg(error));S.lastDel=tag&&gone&&gone.length?gone:[t];toast(tag?"Dihapus berdua (toko + keluarga).":"Dihapus.");await loadAll();viewHistory()}},"Ya, hapus"),h("button",{type:"button",class:"btn ghost",style:"min-height:36px",onclick(){S.confirmId=null;viewHistory()}},"Batal"))
           :S.role==="lihat"?null:[hasFlags?[h("button",{type:"button",class:"del edit","aria-label":t.starred?"Hapus bintang":"Beri bintang",onclick:()=>flag(t,"starred")},t.starred?"★":"☆"),
               h("button",{type:"button",class:"del edit",onclick:()=>flag(t,"checked")},t.checked?"Belum dicek":"Tandai dicek")]:null,
             S.rec?h("button",{type:"button",class:"del edit",async onclick(){
@@ -842,9 +871,10 @@ function viewSettings(){
       window.Notification?h("button",{type:"button",class:"btn ghost","aria-pressed":String(!!PREF.notif),async onclick(){if(PREF.notif){setPref("notif",false);return viewSettings()}
         const r=await Notification.requestPermission();if(r!=="granted")return toast("Izin notifikasi ditolak di pengaturan HP.");setPref("notif",true);toast("Notifikasi nyala saat aplikasi terbuka di latar belakang.");viewSettings()}},
         PREF.notif?"Matikan notifikasi pasangan":"Nyalakan notifikasi saat pasangan mencatat"):null,
-      h("button",{type:"button",class:"btn ghost",async onclick(){if(PREF.pin){setPref("pin",null);toast("Kunci PIN dimatikan.");return viewSettings()}
+      h("button",{type:"button",class:"btn ghost",async onclick(){if(PREF.pin){clearPin();toast("Kunci PIN dimatikan.");return viewSettings()}
         const p=prompt("PIN baru (4–6 angka) untuk membuka Dompet Koi di HP ini:");if(p==null)return;if(!/^\d{4,6}$/.test(p))return toast("PIN harus 4–6 angka.");
-        if(prompt("Ulangi PIN:")!==p)return toast("PIN tidak sama.");setPref("pin",await pinHash(p));toast("Kunci PIN nyala. Lupa PIN? Keluar lalu masuk lagi.");viewSettings()}},
+        if(prompt("Ulangi PIN:")!==p)return toast("PIN tidak sama.");
+        setPref("pinSalt",[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,"0")).join(""));setPref("pinTries",0);setPref("pin",await pinHash(p));toast("Kunci PIN nyala. Terkunci lagi kalau aplikasi ditinggal 5 menit. Lupa PIN? Keluar lalu masuk lagi.");viewSettings()}},
         PREF.pin?"Matikan kunci PIN":"Pasang kunci PIN di HP ini")),
     h("div",{class:"card"},h("h2",{text:"Cadangan data"}),h("p",{class:"small muted",text:"Unduh semua catatan dari semua bulan ke satu file. Simpan di Google Drive, minimal sebulan sekali."}),
       h("button",{type:"button",class:"btn ghost",async onclick(){const out={dibuat:new Date().toISOString(),dompet:S.hh.name};

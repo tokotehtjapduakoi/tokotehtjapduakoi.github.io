@@ -190,6 +190,19 @@ const BACK=`<a class="back" href="../" aria-label="Kembali ke website toko"><svg
 function top(inner){return `<header class="top">${LAMP}<div class="brand">${BACK}<div><span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1></div></div>${inner||""}</header>`}
 function header(){return top(`<p class="hi">Halo, <b>${esc(S.name)}</b></p>
  <div class="wallet"><div><b>${totalPts()}</b><span>poin kartu</span></div><div><b>${Math.min(distinct(),12)}<small style="font-size:16px;opacity:.7">/12</small></b><span>koleksi</span></div><div><b>${S.exchanged}</b><span>ditukar${S.bank?` · saldo ${S.bank}`:""}</span></div></div>`)}
+// Level member dari total belanja (tampilan & penyemangat; tidak memberi diskon). Batas bisa diubah pemilik.
+const LEVEL=[[0,"Perunggu"],[300000,"Perak"],[1000000,"Emas"],[3000000,"Koi Raja"]];
+function vLevel(){const sp=S.spent||0,i=LEVEL.filter(([m])=>sp>=m).length-1,[,nm]=LEVEL[i],nx=LEVEL[i+1];
+  return `<section class="card" style="gap:8px"><div class="row"><h2>Level ${esc(nm)}</h2><span class="small muted">${S.trx} transaksi</span></div>`+
+    (nx?`<div class="bar u"><i style="width:${Math.min(100,(sp-LEVEL[i][0])/(nx[0]-LEVEL[i][0])*100)}%"></i></div><p class="small muted">Belanja ${rp(nx[0]-sp)} lagi untuk naik ke <b>${esc(nx[1])}</b>.</p>`
+       :`<p class="small muted">Level tertinggi. Terima kasih sudah setia di Tjap Dua Koi.</p>`)+`</section>`}
+let ultah=null; // {birthday, bonus, can_claim, claimed_this_year}; null = belum dimuat / database lama
+function vUltah(){if(!ultah||(!ultah.bonus&&ultah.birthday))return "";
+  if(!ultah.birthday)return `<section class="card"><h2>Ulang tahun</h2><p class="small muted">Isi sekali saja${ultah.bonus?`. Saat ulang tahun kamu dapat <b>${ultah.bonus} tarikan kartu gratis</b>`:""}.</p>
+    <label for="ul">Tanggal lahir<input id="ul" type="date" class="txt"></label><button class="btn" id="uls" type="button">Simpan tanggal lahir</button></section>`;
+  return ultah.can_claim?`<section class="card" style="border-color:var(--gold)"><h2>Selamat ulang tahun!</h2><p class="small">Ambil ${ultah.bonus} tarikan kartu gratis dari Tjap Dua Koi.</p><button class="btn gold" id="ulc" type="button">Ambil hadiah</button></section>`
+    :`<section class="card"><h2>Ulang tahun</h2><p class="small muted">${ultah.claimed_this_year?"Hadiah tahun ini sudah diambil.":"Hadiah muncul di sini mulai hari ulang tahunmu (7 hari)."}</p></section>`}
+async function loadUltah(){try{ultah=await rpc("kk_ultah")}catch(e){ultah=null}}
 const REF_URL=c=>location.origin+location.pathname.replace(/[^/]*$/,"")+"?ref="+encodeURIComponent(c);
 const refText=()=>`Halo! Daftar Kolam Koi di Toko Teh Tjap Dua Koi pakai kodeku ${S.ref.code}. Belanja minimal ${rp(S.ref.min)}, kamu dapat es teh gratis. Daftar di sini: ${REF_URL(S.ref.code)}`;
 const ICO_ES=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6h12l-1.6 13.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8z"/><path d="M5 6h14M13 6l2-4"/></svg>`;
@@ -365,8 +378,11 @@ function vPeringkat(){if(!board){loadBoard().then(render).catch(e=>toast(errMsg(
   <section class="card"><h2>Juara ${board.prevName}</h2><div class="small" style="display:grid;gap:4px"><div>Penukar terbanyak: <b>${top("tukar")}</b></div><div>Kolektor tercepat: <b>${top("koleksi")}</b></div></div><p class="small muted">Pemenang diumumkan di Story Instagram setiap tanggal 1.</p></section>`}
 function bindPeringkat(){document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{lbCat=b.dataset.c;render()})}
 
+/* lokasi & jam dari config situs utama (../config.js), kosong kalau belum diisi */
+function vToko(){const C=((window.KOI_CONFIG||{}).cabang||[]).filter(c=>c.status==="buka");if(!C.length)return "";
+  return `<section class="card"><h2>Lokasi toko</h2>${C.map(c=>`<div><b>${esc(c.nama)}</b><div class="small muted">${esc(c.alamat)}${c.kota?", "+esc(c.kota):""}${c.jam?`<br>Buka ${esc(c.jam)}`:""}</div>${c.maps&&/^https:\/\//.test(c.maps)?`<a class="small" target="_blank" rel="noopener" href="${esc(c.maps)}">Buka di Google Maps</a>`:""}</div>`).join("")}</section>`}
 function waLink(t){return "https://wa.me/"+(CFG.waNomor||"6281345306571")+"?text="+encodeURIComponent(t)}
-function vAkun(){return header()+`<section class="card"><h2>Akunku</h2>
+function vAkun(){return header()+vLevel()+`<div id="ultah-box">${vUltah()}</div>`+`<section class="card"><h2>Akunku</h2>
   <p class="small muted">Nomor HP: <b style="font-family:var(--f-mono)">0${esc(S._phone.slice(2))}</b></p>
   <label for="nn">Nama panggilan (tampil di peringkat)<input id="nn" class="txt" style="text-transform:none" maxlength="24" value="${esc(S.name)}"></label>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="show" style="width:22px;height:22px" ${S.show?"checked":""}> Tampilkan namaku di Kolam Kehormatan</label>
@@ -378,10 +394,17 @@ function vAkun(){return header()+`<section class="card"><h2>Akunku</h2>
   <button type="button" class="btn" id="cp">Ganti PIN</button></section>
   <section class="card"><h2>Lupa PIN?</h2><p class="small muted">PIN bisa direset oleh pemilik toko. Hubungi kami lewat WhatsApp dari nomor HP yang terdaftar.</p>
   <a class="btn ghost" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink("Halo Toko Teh Tjap Dua Koi! Aku mau reset PIN Kolam Koi untuk nomor 0"+S._phone.slice(2))}">Chat WhatsApp toko</a></section>
+  ${vToko()}
+  <section class="card"><h2>Data & privasi</h2><p class="small muted" style="margin:0">Yang kami simpan: nomor HP, nama panggilan, PIN (terenkripsi, toko pun tidak bisa melihatnya), kartu, poin, voucher, dan nomor nota yang kamu klaim. Tidak dijual atau dibagikan ke pihak lain.</p>
+  <a class="btn ghost" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink("Halo Toko Teh Tjap Dua Koi! Aku mau HAPUS akun Kolam Koi untuk nomor 0"+S._phone.slice(2)+". Aku paham kartu, poin, dan voucher ikut hilang.")}">Minta hapus akun lewat WhatsApp</a></section>
   <section class="card"><h2>Aturan singkat</h2><ul class="small" style="margin:0;padding-left:18px;display:grid;gap:4px">
   <li>Satu nota hanya bisa dipakai satu kali oleh satu akun.</li><li>Jumlah tarikan mengikuti total belanja di nota.</li><li>Kode hadiah ditunjukkan ke kasir dan berlaku sekali.</li><li>Kartu, poin, dan hadiah tidak bisa diuangkan.</li><li>Kode ajak hanya untuk member baru, dipakai sebelum belanja pertama. Satu nomor HP satu akun.</li><li>Es teh ajak teman berlaku setelah teman belanja minimal ${rp(S.ref.min)}. Pengajak maksimal ${S.ref.max} es teh per bulan.</li><li>Bonus posting: kirim bukti lewat WhatsApp, diterbitkan toko setelah dicek. 1 nota belanja minimal ${rp(S.postMin)} untuk 1 bonus, maksimal 3 hari setelah belanja.</li><li>Voucher hangus setelah dipakai di kasir.</li><li>Toko berhak membatalkan kartu dari nota yang tidak sah.</li></ul></section>
   <button type="button" class="btn ghost" id="out">Keluar</button>`}
-function bindAkun(){$("sv").onclick=async()=>{const n=$("nn").value.trim();if(!n)return toast("Nama panggilan tidak boleh kosong.");
+function bindUltah(){const us=$("uls");if(us)us.onclick=async()=>{const v=$("ul").value;if(!v)return toast("Pilih tanggal lahirmu.");us.disabled=true;
+    try{await rpc("kk_ultah_set",{p_birthday:v});await loadUltah();toast("Tanggal lahir tersimpan.");render()}catch(e){us.disabled=false;toast(errMsg(e))}};
+  const uc=$("ulc");if(uc)uc.onclick=async()=>{uc.disabled=true;try{const n=await rpc("kk_ultah_claim");await loadMe();await loadUltah();toast(`Dapat ${n} tarikan bonus. Buka tab Tarik.`);render()}catch(e){uc.disabled=false;toast(errMsg(e))}};}
+function bindAkun(){if(!ultah)loadUltah().then(()=>{const b=$("ultah-box");if(ultah&&b){b.innerHTML=vUltah();bindUltah()}});bindUltah();
+  $("sv").onclick=async()=>{const n=$("nn").value.trim();if(!n)return toast("Nama panggilan tidak boleh kosong.");
     try{await rpc("kk_update_profile",{p_nickname:n,p_show:$("show").checked});await loadMe();board=null;toast("Tersimpan.");render()}catch(e){toast(errMsg(e))}};
   $("cp").onclick=async()=>{const op=$("op").value.trim(),np=$("np").value.trim();
     if(!/^\d{6}$/.test(op))return toast("Isi PIN lama (6 angka).");if(!/^\d{6}$/.test(np))return toast("PIN baru harus 6 angka.");
@@ -514,6 +537,7 @@ async function boot(){
   try{const {data}=await sb.auth.getSession();const em=data.session&&data.session.user.email||"";
     if(em.endsWith("@member.tjapduakoi.id")){phone=em.split("@")[0];await loadMe()}}catch(e){toast(errMsg(e))}
   render();await klaimTertunda();
+  addEventListener("offline",()=>toast("Sinyal putus. Kartu dan poinmu aman, coba lagi saat online."));addEventListener("online",()=>toast("Online lagi."));
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S&&!busy&&!document.querySelector(".reveal"))loadMe().then(()=>{if(tab!=="kolam")render()}).catch(()=>{})})}
 boot();
 })();

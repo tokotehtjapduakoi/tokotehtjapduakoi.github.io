@@ -154,3 +154,21 @@ def test_bucket_bukti_jpeg_200kb(db):
     jalankan(db, "kasir/setup.sql")
     assert db.sql("select file_size_limit, allowed_mime_types from storage.buckets where id = 'bukti'") \
         == [("204800", "{image/jpeg}")]
+
+
+def test_tahap15_policy_cepat_isi_sama(db):
+    # auth.uid() dibungkus select (sekali per query); member tetap hanya melihat barisnya sendiri.
+    for t in ("kk_members", "kk_staff", "kk_pulls", "kk_inventory"):
+        q = db.sql(f"select qual from pg_policies where tablename = '{t}' and policyname = 'baca'")[0][0]
+        assert "SELECT auth.uid()" in q, (t, q)
+    a, _ = db.member("6281111111111"), db.member("6282222222222")
+    lihat = db.sql("select user_id::text from kk_members", sebagai=a)
+    assert lihat == [(a["sub"],)], lihat
+
+
+def test_tahap15_index_fk_dan_batal(db):
+    assert db.sql("select count(*) from pg_indexes where indexname = 'pos_notas_method_id_fk'") == [("1",)]
+    jalankan(db, "kasir/batal-tahap15.sql")
+    assert db.sql("select count(*) from pg_indexes where indexname = 'pos_notas_method_id_fk'") == [("0",)]
+    q = db.sql("select qual from pg_policies where tablename = 'kk_members' and policyname = 'baca'")[0][0]
+    assert "SELECT auth.uid()" not in q
