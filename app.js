@@ -46,7 +46,10 @@
   var antar = document.getElementById("antar");
   var P = C.pesanAntar || {};
   if (antar) {
-    antar.innerHTML = [["GoFood", P.gofood], ["GrabFood", P.grabfood]].map(function (x) {
+    // Hanya tombol yang sudah punya link; tanpa link sama sekali, bagian ini disembunyikan.
+    var adaLink = [["GoFood", P.gofood], ["GrabFood", P.grabfood]].filter(function (x) { return amanUrl(x[1]); });
+    antar.hidden = !adaLink.length;
+    antar.innerHTML = adaLink.map(function (x) {
       var nama = x[0], url = amanUrl(x[1]);
       var ikon = '<span class="card__ikon" aria-hidden="true">' + ikonTas + "</span>";
       if (url) {
