@@ -190,9 +190,12 @@ async function isi(sql) {
   const bersih = (a) => a.map((o) => Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith("_"))));
   const lewatFoto = new Set(istimewa.map((x) => x.photo_path));
   await sql.query("begin");
-  await sql.query("insert into pos_shifts select * from jsonb_populate_recordset(null::pos_shifts, (select jsonb_agg(x || jsonb_build_object('practice', false)) from jsonb_array_elements($1::jsonb) x))", [JSON.stringify(shifts)]);
+  // Kolom yang tidak diisi simulasi (kolom baru di setup.sql) memakai nilai bawaan tabel.
+  const sisip = (t, rows) => { const k = Object.keys(rows[0]).map((x) => `"${x}"`).join(",");
+    return sql.query(`insert into ${t} (${k}) select ${k} from jsonb_populate_recordset(null::${t}, $1)`, [JSON.stringify(rows)]); };
+  await sisip("pos_shifts", shifts);
   await sql.query("select setval('pos_shifts_id_seq', (select max(id) from pos_shifts))");
-  await sql.query("insert into pos_notas select * from jsonb_populate_recordset(null::pos_notas, $1)", [JSON.stringify(bersih(notas))]);
+  await sisip("pos_notas", bersih(notas));
   await sql.query(`insert into pos_nota_lines(nota_id, variant_id, item_name, variant_name, qty, price, free)
     select nota_id, variant_id, item_name, variant_name, qty, price, free from jsonb_populate_recordset(null::pos_nota_lines, $1)`, [JSON.stringify(lines)]);
   await sql.query(`insert into kk_receipts(nota, total, created_by, created_at, claimed_by, claimed_at, code_hash, bound_phone, expires_at, voided_at, pos_nota_id, held)
@@ -205,7 +208,7 @@ async function isi(sql) {
   await sql.query(`insert into storage.objects(bucket_id, name, owner, created_at, metadata)
     select bucket_id, name, owner, created_at, metadata from jsonb_populate_recordset(null::storage.objects, $1)`,
     [JSON.stringify(objects.filter((o) => !lewatFoto.has(o.name)))]);
-  await sql.query("insert into pos_counters select * from jsonb_populate_recordset(null::pos_counters, $1)", [JSON.stringify(counters)]);
+  await sisip("pos_counters", counters);
   await sql.query(`update kk_members m set trx = c.n, spent = c.s from (select claimed_by, count(*) n, sum(total) s from kk_receipts
     where claimed_by is not null and voided_at is null group by 1) c where c.claimed_by = m.user_id`);
   await sql.query("commit");
