@@ -134,6 +134,12 @@ test("perangkat: setujui HP sendiri lalu cabut dengan dua ketuk", () => lingkung
   await page.getByRole("button", { name: /^Cabut perangkat/ }).click();
   await page.getByRole("button", { name: /^Setujui perangkat/ }).waitFor();
   assert.notEqual((await sql.query("select revoked_at from pos_devices")).rows[0].revoked_at, null);
+  // HP dicabut tidak muncul di "Perangkat menunggu": kartu di Jual bisa menyetujuinya langsung.
+  await tab(page, "Jual").click();
+  await page.getByText("HP ini pernah dicabut.", { exact: false }).waitFor();
+  await page.getByRole("button", { name: "Setujui HP ini" }).click();
+  await page.getByRole("heading", { name: "Buka toko" }).waitFor();
+  assert.equal((await sql.query("select revoked_at from pos_devices")).rows[0].revoked_at, null);
   await context.close();
 }));
 

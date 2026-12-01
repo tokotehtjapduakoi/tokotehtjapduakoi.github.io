@@ -814,15 +814,16 @@ function view(tab){
     const ingat=n?`<p class="uji-banner" role="status" id="ingat-aman">${n} hal keamanan perlu dibereskan. Buka Atur → Staf.</p>`:"";
     return ingat+(tab==="laporan"?vLaporan():tab==="setujui"?vSetuju():tab==="stok"?ST().view():vAtur())}
   if(tahanHp())return `<section class="card"><h2>HP ini belum disetujui</h2>
-    <p class="muted">Demi keamanan, HP pemilik juga harus disetujui sekali sebelum bisa jualan.</p>
-    <ol class="muted"><li>Ketuk <b>Buka Setujui</b> di bawah.</li><li>Masukkan kode 6 angka dari aplikasi autentikator.</li><li>Di "Perangkat menunggu", ketuk <b>Setujui</b> pada baris bertanda (HP ini).</li><li>Kembali ke Jual.</li></ol>
-    <button type="button" class="btn" id="ke-setujui">Buka Setujui</button>
+    <p class="muted">${S.me.device==="revoked"?"HP ini pernah dicabut. ":""}Demi keamanan, HP pemilik juga harus disetujui sebelum bisa jualan.</p>
+    ${P.set.galat?`<p class="err" role="alert">${esc(P.set.galat)}</p>`:""}
+    <p class="small muted">${mfaOk()?"Ketuk tombol di bawah, selesai.":"Ketuk tombol di bawah, masukkan kode 6 angka dari aplikasi autentikator, lalu kembali ke Jual dan ketuk tombol ini lagi."}</p>
+    <button type="button" class="btn" id="ke-setujui">Setujui HP ini</button>
     <button type="button" class="btn ghost" id="cek-hp">Cek lagi</button></section>`;
   return null}
 function bind(tab){
   if(!S.me||S.me.role!=="pemilik")return false;
   if(OWNER_TABS.includes(tab)){if(!mfaOk())bindMfa();else if(tab==="laporan")bindLaporan();else if(tab==="setujui")bindSetuju();else if(tab==="stok")ST().bind();else bindAtur();return true}
-  if(tahanHp()){$("ke-setujui").onclick=()=>A.pindahTab("setujui");$("cek-hp").onclick=async()=>{try{await A.muatMe()}catch(e){A.toast(A.errMsg(e))}A.render()};return true}
+  if(tahanHp()){$("ke-setujui").onclick=e=>{if(!mfaOk())return A.pindahTab("setujui");e.target.disabled=true;P.set.galat="";putusDev(S.device,true)};$("cek-hp").onclick=async()=>{try{await A.muatMe()}catch(e){A.toast(A.errMsg(e))}A.render()};return true}
   return false}
 function masuk(tab){if(!OWNER_TABS.includes(tab))return;
   if(!mfaOk()){muatMfa();return}
