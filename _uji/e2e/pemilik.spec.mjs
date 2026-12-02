@@ -292,7 +292,8 @@ test("laporan rentang: saklar Harian | Rentang, tombol cepat, rentang sendiri, d
   assert.equal(await page.getByLabel("Dari").inputValue(), hariWita(-6));
   assert.equal(await page.locator("#rg-nota").innerText(), "2");
   assert.equal(await page.locator("#rg-avg").innerText(), "Rp26.000");
-  assert.equal(await page.locator("#rg-harian").innerText(), "Rp7.429"); // 52.000 / 7 hari
+  // tunggu: awal bulan, "Bulan ini" juga Rp52.000 sehingga omzet saja tidak menandakan rentang 7 hari sudah tergambar
+  await page.locator("#rg-harian", { hasText: "Rp7.429" }).waitFor(); // 52.000 / 7 hari
   assert.match(await page.locator("#rg-terbaik").innerText(), /Rp30.000/);
   const svg = page.getByRole("img", { name: /Grafik omzet per hari/ });
   await svg.waitFor();
