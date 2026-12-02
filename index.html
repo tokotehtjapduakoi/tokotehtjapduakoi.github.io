@@ -42,15 +42,22 @@
 <!-- Cinzel & Kaushan Script hanya dimuat untuk huruf yang dipakai, supaya ringan -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Kaushan+Script&display=swap&text=%20%21%2C.ADIJKMOPSTUadeghiklmnoprstuy">
 <link rel="preload" as="image" href="assets/logo.png">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 <link rel="stylesheet" href="assets/gerak.css?v=2">
 </head>
 <body>
 <a class="skip" href="#tautan">Langsung ke tombol</a>
+<!-- Latar bergerak: pola tipis bergeser + dua koi dari logo berenang pelan (hiasan) -->
+<div class="latar" aria-hidden="true">
+  <div class="latar__pola"></div>
+  <div class="latar__koi latar__koi--1"><i></i></div>
+  <div class="latar__koi latar__koi--2"><i></i></div>
+</div>
 
 <!-- ================= HERO: deretan ruko + lampion ================= -->
 <header class="hero">
   <span class="stempel-teh" aria-hidden="true">茶</span>
+  <div class="hero__lapis">
   <svg class="ruko" viewBox="0 0 1440 290" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Ilustrasi deretan ruko kopitiam dengan lampion merah bergantungan">
     <defs>
       <linearGradient id="langit" x1="0" y1="0" x2="0" y2="1">
@@ -167,6 +174,32 @@
       <g class="lt" style="--d:-2.9s"><use href="#lampion" x="1330" y="39.5"/></g>
     </g>
   </svg>
+  <!-- Orang lewat di trotoar depan ruko (siluet satu warna, hiasan) -->
+  <div class="trotoar" aria-hidden="true">
+    <svg class="jalan jalan--cup" viewBox="0 0 34 60">
+      <circle cx="15" cy="7" r="5.5"/>
+      <path class="badan" d="M15 15 V33"/>
+      <path class="kaki-a" d="M15 33 L10 56"/><path class="kaki-b" d="M15 33 L20 56"/>
+      <path class="lengan" d="M15 18 L21 27 L25 22"/>
+      <path class="isi" d="M22 13 h8 l-1 10 h-6 z"/><path class="sedotan" d="M27 13 l2 -6"/>
+    </svg>
+    <svg class="jalan jalan--sepeda" viewBox="0 0 60 60">
+      <circle class="roda" cx="11" cy="48" r="9"/><circle class="roda" cx="47" cy="48" r="9"/>
+      <path class="rangka" d="M11 48 L24 48 L34 34 L19 34 Z M24 48 L19 30 M34 34 L47 48 M33 28 L36 28 M34 34 L33 28"/>
+      <circle cx="22" cy="10" r="5.5"/>
+      <path class="badan" d="M21 17 L19 30"/>
+      <path class="lengan" d="M21 20 L33 28"/>
+      <path class="kaki-a" d="M19 30 L27 39 L24 48"/>
+    </svg>
+    <svg class="jalan jalan--tas" viewBox="0 0 34 60">
+      <circle cx="17" cy="7" r="5.5"/>
+      <path class="badan" d="M17 15 V33"/>
+      <path class="kaki-a" d="M17 33 L12 56"/><path class="kaki-b" d="M17 33 L22 56"/>
+      <path class="lengan" d="M17 18 L11 30"/>
+      <path class="isi" d="M6 29 h9 v11 h-9 z"/>
+    </svg>
+  </div>
+</div>
 </header>
 
 <main class="wrap">
@@ -372,7 +405,7 @@
 
 <script src="config.js"></script>
 <script src="assets/gerak.js?v=2"></script>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 <script src="musik.js" defer></script>
 </body>
 </html>
