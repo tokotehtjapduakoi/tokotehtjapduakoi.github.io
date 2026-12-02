@@ -85,7 +85,7 @@ const T={
       ${m.length?`<ul class="daftar">${m.map(x=>`<li><span>${waktu(x.created_at)} · ${esc(x.theme_name)} · ${esc(I.t("id",x.layout))}${x.motion?" · ✦ Motion":""}<br>
         <span class="small muted">${mb(x.bytes)} · dibuka ${angka(x.views)}× · habis ${waktu(x.expires_at)}</span></span>
         <span><span class="status ${esc(x.status)}">${esc(x.status)}</span>${x.status==="active"?` <button class="btn sm ghost" data-cabut="${esc(x.id)}">Cabut</button>`:""}</span></li>`).join("")}</ul>`:`<p class="muted">Belum ada memori.</p>`}</section>`},
-  atur(){const s=S.ov&&S.ov.settings;if(!s)return `<p class="muted">Memuat pengaturan...</p>`;
+  atur(){const s=S.ov&&S.ov.settings;if(!s||!S.produk)return `<p class="muted">Memuat pengaturan...</p>`; // form tampil sekali setelah data lengkap
     return `<section class="card"><h2>Pengaturan booth</h2><form id="fs" class="form-tema">
       <label>Simpan hasil (hari)<input id="s-ret" type="number" min="1" max="90" value="${s.retention_days}"></label>
       <label>Kembali ke awal bila diam (detik)<input id="s-idle" type="number" min="30" max="600" value="${s.idle_seconds}"></label>
@@ -205,7 +205,7 @@ function bAtur(){const f=$("fs");if(!f)return;f.onsubmit=e=>{e.preventDefault();
 
 async function muatTab(){
   try{if(S.tab==="ringkas"||S.tab==="atur"){if(!S.ov||S.tab==="ringkas")S.ov=await rpc("booth_admin_overview",{p_days:S.hari});
-      if(!S.produk)S.produk=await rpc("booth_admin_produk").catch(()=>[])} // sekali, bersama ringkasan: form Atur tidak digambar ulang saat diisi
+      if(S.tab==="atur"&&!S.produk)S.produk=await rpc("booth_admin_produk").catch(()=>[])}
     else if(S.tab==="tiket"){S.tk=await rpc("booth_admin_tickets",{p_limit:100});if(!S.ov)S.ov=await rpc("booth_admin_overview",{p_days:S.hari})}
     else if(S.tab==="tema")S.tema=await rpc("booth_admin_themes");
     else if(S.tab==="perangkat")S.dev=await rpc("booth_devices_list");
