@@ -188,7 +188,7 @@ const ICON={game:'<rect x="2" y="7" width="20" height="11" rx="4"/><path d="M7 1
 const TABS=[["tarik","Tarik"],["kolam","Kolam"],["tukar","Tukar"],["game","Game"],["peringkat","Juara"],["akun","Akun"]];
 function nav(){const n=$("tabs");n.hidden=!S;if(!S){n.innerHTML="";return}
   n.innerHTML=TABS.map(([k,l])=>`<button type="button" data-k="${k}" ${k===tab?'aria-current="page"':""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>${l}</button>`).join("");
-  n.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(tab!==b.dataset.k)history.pushState({tab:b.dataset.k},"");tab=b.dataset.k;sel={};render();scrollTo(0,0);G.layar($("app"))})}
+  n.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(tab!==b.dataset.k)history.pushState({tab:b.dataset.k},"");tab=b.dataset.k;sel={};if(tab==="tukar")booth=null;render();scrollTo(0,0);G.layar($("app"))})}
 const LAMP=`<svg class="lamp" viewBox="0 0 96 64" aria-hidden="true"><path d="M0 4q48 16 96 0" fill="none" stroke="#C9A24B" stroke-width="1.5"/>${[[22,9],[52,13],[80,8]].map(([x,y],i)=>`<g transform="translate(${x} ${y})"><line x1="0" y1="0" x2="0" y2="6" stroke="#C9A24B" stroke-width="1.5"/><rect x="-5" y="5" width="10" height="3" rx="1" fill="#1F2A25"/><ellipse cx="0" cy="17" rx="9" ry="11" fill="${i===1?"#D9822B":"#B3262E"}" stroke="#1F2A25" stroke-width="1.5"/><path d="M0 6v22M-5 8q-3 9 0 18M5 8q3 9 0 18" stroke="#1F2A25" stroke-width="1" fill="none" opacity=".5"/><rect x="-4" y="27" width="8" height="3" rx="1" fill="#1F2A25"/></g>`).join("")}</svg>`;
 const BACK=`<a class="back" href="../" aria-label="Kembali ke website toko"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>`;
 // Logo koi asli (gambar tangan) berenang pelan melintasi kepala kartu member. Hiasan, bukan tombol.
@@ -239,7 +239,9 @@ function vAjak(){const R=S.ref;if(!R.code)return "";/* database belum diperbarui
 function waitRows(){return S.wait.map((w,i)=>w.nota&&!legacy?"":`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b style="font-family:var(--f-mono)">${esc(w.kode||w.nota)}</b>${w.total?`<div class="small muted">${rp(w.total)}</div>`:""}</div><div class="row" style="gap:6px"><button type="button" class="btn sm" data-w="${i}">Cek lagi</button><button type="button" class="btn sm ghost" data-x="${i}" aria-label="Hapus ${esc(w.kode||w.nota)}">Hapus</button></div></div>`).join("")}
 // Pintu masuk Mahjong Koi (halaman terpisah, akun yang sama). Hapus baris ini untuk menyembunyikannya.
 const vGame=()=>header()+`<section class="card"><h2>Game</h2><p class="small muted">Tanpa taruhan, tanpa undian. Skor game tidak bisa ditukar poin atau uang.</p></section>`+vMahjong()+vMahjong4()+vBooth();
-const vBooth=()=>`<a class="card" href="../booth/bayar/" style="text-decoration:none;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Tiket iPadBooth</h3><p class="small muted">Satu sesi foto di booth toko. Tukar poin atau bayar QRIS.</p></div><span class="btn sm" aria-hidden="true">Buka</span></a>`;
+const vBooth=()=>`<button type="button" class="card" data-ke-booth style="text-align:left;font:inherit;width:100%;cursor:pointer;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Tiket iPadBooth</h3><p class="small muted">Satu sesi foto di booth toko. Tukar poin di tab Tukar.</p></div><span class="btn sm" aria-hidden="true">Tukar</span></button>`;
+function bindGame(){const b=document.querySelector("[data-ke-booth]");if(b)b.onclick=()=>{history.pushState({tab:"tukar"},"");tab="tukar";sel={};render();
+  requestAnimationFrame(()=>{const s=$("booth-tukar");if(s)s.scrollIntoView({block:"start"})})}}
 const vMahjong4=()=>`<a class="card" href="mahjong4/" style="text-decoration:none;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Mahjong 4 Pemain</h3><p class="small muted">Mahjong aturan Hong Kong bareng 2-4 teman member.</p></div><span class="btn sm" aria-hidden="true">Main</span></a>`;
 const vMahjong=()=>`<a class="card" href="mahjong/" style="text-decoration:none;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Mahjong Koi</h3><p class="small muted">Cocokkan pasangan ubin, main sendiri.</p></div><span class="btn sm" aria-hidden="true">Main</span></a>`;
 function vTarik(){const tiers=RULE.pulls.slice().reverse();
@@ -354,6 +356,7 @@ function vTukar(){const list=owned().sort((a,b)=>RULE.pts[byId[b[0]].t]-RULE.pts
   return header()+`<section class="card"><h2>Tukar kartu</h2><p class="small muted">Pilih kartu apa saja, boleh campur. Poin dijumlah dan kamu dapat hadiah tertinggi yang terjangkau. Sisa poin masuk saldo dan ikut terpakai di penukaran berikutnya.</p>
   <div class="chips">${["R","SR","UR"].map(t=>`<button type="button" class="chip" data-q="${t}" ${quick(t)?"":"disabled style='opacity:.45'"}>Pilih 12 ${t}</button>`).join("")}<button type="button" class="chip" data-q="clear">Kosongkan</button></div>
   <div>${list.length?list.map(([id,n])=>{const c=byId[id];return `<div class="pick">${cardHTML(c)}<div><b style="font-size:14px">${c.nm}</b><div class="small muted">${c.t} · ${RULE.pts[c.t]} poin · punya ${n}</div></div><div class="step"><button type="button" data-d="-1" data-id="${id}" aria-label="Kurangi ${c.nm}">−</button><b>${sel[id]||0}</b><button type="button" data-d="1" data-id="${id}" aria-label="Tambah ${c.nm}">+</button></div></div>`}).join(""):`<p class="muted small">Belum ada kartu. Tarik dulu di tab Tarik.</p>`}</div></section>
+  ${vBoothTukar(pts)}
   <section class="card"><h2>Tukar ke skin kolam</h2><p class="small muted">Pakai kartu yang dipilih di atas${bank?" dan saldo poinmu":""}.</p>
   ${SKINS.filter(k=>k.cost).map(k=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b>${k.nm}</b><div class="small muted">${k.cost} poin</div></div>${S.skinsBought.includes(k.id)?`<span class="pill ok">sudah dimiliki</span>`:`<button type="button" class="btn sm" data-buy="${k.id}" ${pts>=k.cost?"":"disabled"}>Tukar</button>`}</div>`).join("")}</section>
   <section class="card"><h2>Daftar hadiah</h2><table class="tiers">${RULE.rewards.slice().reverse().map(([m,n,d])=>`<tr class="${rw&&rw[0]===m?"on":""}"><td>${esc(n)}${d?`<div class="small muted" style="font-weight:400">${esc(d)}</div>`:""}</td><td>${m} poin</td></tr>`).join("")}</table></section>
@@ -361,6 +364,37 @@ function vTukar(){const list=owned().sort((a,b)=>RULE.pts[byId[b[0]].t]-RULE.pts
   <div class="sum"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="small muted">Dipilih${bank?` (termasuk saldo ${bank})`:""}</span><b style="font:700 20px var(--f-mono)">${pts} poin</b></div>
   <div class="small">${rw?`Dapat: <b>${esc(rw[1])}</b>${pts-rw[0]?` · sisa ${pts-rw[0]} poin masuk saldo`:""}`:next?`Kurang ${next[0]-pts} poin lagi untuk ${esc(next[1])}`:"Pilih kartu dulu"}</div>
   <button class="btn" id="ex" ${rw?"":"disabled"}>Tukar sekarang</button></div>`}
+/* ---------- Tiket iPadBooth dari tab Tukar (RPC sama dengan /booth/bayar/: booth_member + booth_buy_points) ---------- */
+let booth=null,boothPil=null,boothBaru=null,boothMemuat=false;
+async function muatBooth(){if(boothMemuat)return;boothMemuat=true;
+  try{booth=await rpc("booth_member")}catch(e){booth={galat:errMsg(e)}}finally{boothMemuat=false}
+  if(tab==="tukar"&&S)render()}
+const boothProduk=()=>{const d=(booth&&booth.produk)||[];return d.find(p=>p.id===boothPil)||d[0]||null};
+const boothHarga=()=>{const p=boothProduk();return p&&p.points?p.points:booth.pay.price_points};
+function vBoothTukar(pts){
+  const kepala=`<section class="card booth-tukar" id="booth-tukar"><div class="row"><h2>Tiket iPadBooth</h2>`;
+  if(!booth)return kepala+`</div><p class="small muted">Memuat...</p></section>`;
+  if(booth.galat)return kepala+`</div><p class="small muted">${esc(booth.galat)}</p><button type="button" class="btn sm ghost" id="booth-ulang">Coba lagi</button></section>`;
+  const siap=(booth.tickets||[]).filter(t=>t.status==="siap");
+  const daftarSiap=siap.length?`<ul class="booth-tiket">${siap.map(t=>`<li class="${t.code===boothBaru?"baru":""}"><span class="small muted">${esc(t.note||"Tiket booth")}</span><b class="kode-booth" aria-label="Kode tiket ${esc((t.code||"").split("").join(" "))}">${esc(t.code)}</b><span class="small">Ketik kode ini di iPad booth.</span></li>`).join("")}</ul>`:"";
+  if(!booth.pay.enabled)return kepala+`</div><p class="small">Booth sedang gratis. Belum perlu tiket, langsung datang ke iPadBooth di toko.</p>${daftarSiap}<button type="button" class="btn" disabled>Tukar jadi tiket</button></section>`;
+  if(!booth.pay.points)return kepala+`</div><p class="small">Tukar poin untuk booth sedang ditutup.${booth.pay.qris?` Tiket masih bisa dibayar QRIS di <a href="../booth/bayar/">halaman Tiket iPadBooth</a>.`:""}</p>${daftarSiap}<button type="button" class="btn" disabled>Tukar jadi tiket</button></section>`;
+  const daftar=booth.produk||[],p=boothProduk(),harga=boothHarga(),cukup=pts>=harga;
+  return kepala+`<span class="badge-poin"><b>${harga}</b> poin</span></div>
+  <p class="small muted">Satu tiket = satu sesi foto di booth. Pakai kartu yang dipilih di atas${S.bank?` dan saldo ${S.bank} poin`:""}. Sisa poin masuk saldo.</p>
+  ${daftarSiap}
+  ${daftar.length>1?`<div class="chips" role="radiogroup" aria-label="Pilih foto booth">${daftar.map(x=>`<button type="button" class="chip" role="radio" data-booth-produk="${esc(String(x.id))}" aria-checked="${!!(p&&p.id===x.id)}" aria-pressed="${!!(p&&p.id===x.id)}">${esc(x.name)} · ${x.points||booth.pay.price_points} poin</button>`).join("")}</div>`:p?`<p class="small"><b>${esc(p.name)}</b></p>`:""}
+  <p class="small">${cukup?`Poin dipilih <b>${pts}</b>, cukup${pts-harga?` · sisa ${pts-harga} poin masuk saldo`:""}.`:`Poin dipilih <b>${pts}</b>. Kurang ${harga-pts} poin, pilih kartu di atas.`}</p>
+  <button type="button" class="btn gold" id="booth-tukar-btn" ${cukup?"":"disabled"}>Tukar jadi tiket</button>
+  ${booth.pay.qris?`<p class="small muted" style="margin:0">Mau bayar QRIS? <a href="../booth/bayar/">Buka halaman Tiket iPadBooth</a>.</p>`:""}</section>`}
+async function doBooth(btn){if(busy)return;
+  if(!btn.dataset.ok){btn.dataset.ok=1;btn.textContent="Ketuk lagi untuk yakin";setTimeout(()=>{if(btn.isConnected&&btn.dataset.ok){delete btn.dataset.ok;btn.textContent="Tukar jadi tiket"}},4000);return}
+  busy=true;btn.disabled=true;btn.textContent="Menukar...";const p=boothProduk();
+  try{const x=await rpc("booth_buy_points",p?{p_cards:sel,p_variant:p.id}:{p_cards:sel});sel={};boothBaru=x.code;
+    if(G.stempel)G.stempel();toast(`Tiket siap: ${x.code}. Ketik kode ini di iPad booth.`);
+    await loadMe();booth=null;busy=false;await muatBooth();render();
+    requestAnimationFrame(()=>{const s=$("booth-tukar");if(s)s.scrollIntoView({block:"center"})})}
+  catch(e){toast(errMsg(e));await loadMe().catch(()=>{});render()}finally{busy=false}}
 async function doExchange(skin,btn){if(busy)return;
   if(!btn.dataset.ok){btn.dataset.ok=1;btn.textContent="Ketuk lagi untuk yakin";setTimeout(()=>{if(btn.isConnected&&btn.dataset.ok){delete btn.dataset.ok;btn.textContent=skin?"Tukar":"Tukar sekarang"}},4000);return}
   busy=true;btn.disabled=true;btn.textContent="Menukar...";
@@ -371,7 +405,11 @@ async function doExchange(skin,btn){if(busy)return;
 function bindTukar(){document.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>G.sibuk(b,()=>doExchange(b.dataset.buy,b)));
   document.querySelectorAll(".step button").forEach(b=>b.onclick=()=>{const id=b.dataset.id,max=S.inv[id]||0;sel[id]=Math.max(0,Math.min(max,(sel[id]||0)+ +b.dataset.d));if(!sel[id])delete sel[id];render()});
   document.querySelectorAll(".chip[data-q]").forEach(b=>b.onclick=()=>{const t=b.dataset.q;sel={};if(t!=="clear"){let need=12;owned().filter(([id])=>byId[id].t===t).forEach(([id,n])=>{const k=Math.min(n,need);if(k){sel[id]=k;need-=k}})}render()});
-  const ex=$("ex");if(ex)ex.onclick=()=>G.sibuk(ex,()=>doExchange(null,ex))}
+  const ex=$("ex");if(ex)ex.onclick=()=>G.sibuk(ex,()=>doExchange(null,ex));
+  if(!booth)muatBooth();
+  const bu=$("booth-ulang");if(bu)bu.onclick=()=>{booth=null;render()};
+  document.querySelectorAll("[data-booth-produk]").forEach(b=>b.onclick=()=>{boothPil=Number(b.dataset.boothProduk);render()});
+  const bt=$("booth-tukar-btn");if(bt)bt.onclick=()=>G.sibuk(bt,()=>doBooth(bt))}
 
 const DAY=864e5;
 async function loadBoard(){const now=new Date(),prev=new Date(now.getFullYear(),now.getMonth()-1,1);
@@ -433,7 +471,7 @@ function bindAkun(){if(!ultah)loadUltah().then(()=>{const b=$("ultah-box");if(ul
       const {error}=await sb.auth.updateUser({password:np});if(error)throw error;
       ["op","np","np2"].forEach(i=>$(i).value="");toast("PIN berhasil diganti. Pakai PIN baru saat masuk berikutnya.")}
     catch(e){toast(errMsg(e))}finally{busy=false;if(b.isConnected){b.disabled=false;b.textContent="Ganti PIN"}}});
-  $("out").onclick=async()=>{await sb.auth.signOut().catch(()=>{});S=null;board=null;tab="tarik";authMode="masuk";render()}}
+  $("out").onclick=async()=>{await sb.auth.signOut().catch(()=>{});S=null;board=null;booth=null;boothBaru=null;tab="tarik";authMode="masuk";render()}}
 
 /* ===== masuk / daftar ===== */
 const URL_REF=(()=>{try{return (new URLSearchParams(location.search).get("ref")||"").trim().toUpperCase().slice(0,16)}catch(e){return ""}})();
@@ -546,7 +584,7 @@ function render(){nav();if(!sb){$("app").innerHTML=vClosed();return}
   if(!S&&gagalMuat){$("app").innerHTML=vGagalMuat();$("ulang-muat").onclick=e=>G.sibuk(e.currentTarget,async()=>{await masukAwal();render();await klaimTertunda()});return}
   if(!S){$("app").innerHTML=vAuth();bindAuth();return}
   const v={game:vGame,tarik:vTarik,kolam:vKolam,tukar:vTukar,peringkat:vPeringkat,akun:vAkun}[tab]();$("app").innerHTML=v;
-  ({tarik:bindTarik,tukar:bindTukar,peringkat:bindPeringkat,akun:bindAkun,kolam:startPond}[tab]||(()=>{}))();ikatDompet()}
+  ({game:bindGame,tarik:bindTarik,tukar:bindTukar,peringkat:bindPeringkat,akun:bindAkun,kolam:startPond}[tab]||(()=>{}))();ikatDompet()}
 
 /* Sesi tersimpan -> muat data member. Gagal (sinyal lemah/putus): tampil kartu "Coba lagi", bukan layar masuk. */
 let gagalMuat=null;

@@ -369,3 +369,48 @@ test("mahjong 4: kode akses + pilihan room tidak hilang saat tombol ditekan", ()
   assert.deepEqual(r, { max_hands: 8, min_faan: 1 });
   await h.context.close();
 }));
+
+test("tab Tukar: tukar kartu + saldo jadi tiket iPadBooth (booth_buy_points), kode tampil besar", () => lingkungan(async ({ server, browser, sql }) => {
+  // Booth berbayar, tukar poin aktif. Produk termurah dibuat 12 poin supaya "Pilih 12 R" pas.
+  await sql.query("update pos_items set active = true where id = (select kasir_item_id from booth_settings)");
+  await sql.query("update booth_settings set pay_enabled = true, pay_points = true, price_points = 30");
+  await sql.query(`update booth_settings set variant_points = (select jsonb_object_agg(k, 12) from jsonb_object_keys(kasir_variants) k)`);
+  const h = await bukaHalaman(browser, server);
+  await buka(h, server, "/kolam/");
+  await daftarMember(h.page, "081234567892");
+  await h.page.getByRole("heading", { name: "Masukkan kode" }).waitFor();
+  const { rows: [m] } = await sql.query("select user_id from kk_members where nickname = 'Rina'");
+  await sql.query("insert into kk_inventory(member_id, card_id, qty) values ($1, 'kohaku', 14)", [m.user_id]);
+  await sql.query("update kk_members set bank = 0 where user_id = $1", [m.user_id]);
+
+  // Kartu di tab Game mengarah ke tab Tukar.
+  await h.page.reload();
+  await h.page.locator('nav button[data-k="game"]').click();
+  await h.page.getByRole("button", { name: /Tiket iPadBooth/ }).click();
+  const bagian = h.page.locator("#booth-tukar");
+  await bagian.getByRole("heading", { name: "Tiket iPadBooth" }).waitFor();
+  const tombol = bagian.getByRole("button", { name: "Tukar jadi tiket" });
+  assert.equal(await tombol.isDisabled(), true, "belum ada kartu dipilih");
+
+  await h.page.getByRole("button", { name: "Pilih 12 R" }).click();
+  await bagian.getByText(/Poin dipilih 12, cukup/).waitFor();
+  await tombol.click();
+  await bagian.getByRole("button", { name: "Ketuk lagi untuk yakin" }).click(); // konfirmasi dua ketuk
+  const kode = bagian.locator(".kode-booth");
+  await kode.waitFor();
+  await bagian.getByText("Ketik kode ini di iPad booth.").first().waitFor();
+
+  const { rows: [t] } = await sql.query("select code, method, status, points from booth_tickets where member_id = $1", [m.user_id]);
+  assert.deepEqual({ method: t.method, status: t.status, points: t.points }, { method: "poin", status: "siap", points: 12 });
+  assert.equal((await kode.first().textContent()).trim(), t.code);
+  const { rows: [inv] } = await sql.query("select qty from kk_inventory where member_id = $1 and card_id = 'kohaku'", [m.user_id]);
+  assert.equal(inv.qty, 2);
+
+  // Tukar poin booth ditutup: keterangan jelas, tombol mati.
+  await sql.query("update booth_settings set pay_points = false");
+  await h.page.locator('nav button[data-k="tarik"]').click();
+  await h.page.locator('nav button[data-k="tukar"]').click();
+  await bagian.getByText("Tukar poin untuk booth sedang ditutup.").waitFor();
+  assert.equal(await bagian.getByRole("button", { name: "Tukar jadi tiket" }).isDisabled(), true);
+  await h.context.close();
+}));
