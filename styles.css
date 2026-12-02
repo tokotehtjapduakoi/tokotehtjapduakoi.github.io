@@ -135,7 +135,7 @@ p { margin: 0; }
   margin-top: 6px;
   font-family: var(--f-skrip);
   font-size: 1.25rem;
-  color: var(--oranye);
+  color: var(--marun);
 }
 
 /* ============ KARTU ALA LYNK ============ */
@@ -198,13 +198,21 @@ a.card:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--hita
 .card--hijau .card__ikon { background: var(--krem); color: var(--hijau); }
 .card--hijau .card__sub { color: var(--krem); opacity: .9; }
 .card--krem .card__ikon { background: var(--hijau); color: var(--krem); }
+/* Satu kartu utama (hijau), kartu lain krem bergaris hijau, marun hanya Event */
+.card--utama { background: var(--hijau); color: var(--krem); }
+.card--utama .card__ikon { background: var(--krem); color: var(--hijau); }
+.card--utama .card__sub { color: var(--krem); opacity: 1; }
+.card--sekunder { background: var(--krem); border-color: var(--hijau); box-shadow: 5px 5px 0 var(--hijau); }
+.card--sekunder .card__ikon { background: #fff; border-color: var(--hijau); color: var(--hijau); }
+a.card--sekunder:hover { box-shadow: 6px 6px 0 var(--hijau); }
+a.card--sekunder:active { box-shadow: 1px 1px 0 var(--hijau); }
 
 .label {
   display: inline-block;
   font-family: var(--f-teks);
-  font-size: .7rem;
+  font-size: .875rem;
   font-weight: 700;
-  letter-spacing: .08em;
+  letter-spacing: .05em;
   line-height: 1;
   padding: 5px 8px;
   border-radius: 999px;
@@ -214,6 +222,7 @@ a.card:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--hita
 .label--emas  { background: var(--emas); color: #1b1408; }
 .label--abu   { background: var(--krem); color: #4A554F; }
 
+.antar[hidden] { display: none; }
 .antar { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .card--antar { min-height: 64px; padding: 10px 12px; gap: 10px; background: #fff; }
 .card--antar .card__ikon { width: 38px; height: 38px; }
@@ -249,16 +258,16 @@ a.card:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--hita
   margin-bottom: 14px;
 }
 .kecil-atas {
-  font-size: .78rem;
+  font-size: .875rem;
   font-weight: 700;
   letter-spacing: .14em;
   text-transform: uppercase;
-  color: var(--oranye);
+  color: var(--marun);
   margin-bottom: 4px;
 }
 .panel--marun { background: var(--marun); color: var(--krem); }
 .panel--marun h2 { color: var(--krem); }
-.panel--marun .kecil-atas { color: var(--emas); }
+.panel--marun .kecil-atas { color: #EBCB7E; }
 .panel--polos { background: var(--krem); }
 
 .langkah { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 14px; }
@@ -296,8 +305,9 @@ a.card:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--hita
 }
 .tombol:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--hitam); }
 .tombol--oranye { background: var(--oranye); color: var(--hitam); }
+.tombol--hijau { background: var(--hijau); color: var(--krem); }
 .tombol--krem { background: var(--krem); color: var(--marun); }
-.catatan { margin-top: 12px; font-size: .85rem; color: #56625C; text-align: center; }
+.catatan { margin-top: 12px; font-size: .9rem; color: #56625C; text-align: center; }
 
 .panel--marun > p:not(.kecil-atas) { font-size: .98rem; }
 .chip { list-style: none; padding: 0; margin: 16px 0 20px; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -324,7 +334,7 @@ a.card:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--hita
 .cabang__baris svg { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--hijau); }
 .status {
   flex: none;
-  font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  font-size: .875rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
   padding: 4px 9px; border-radius: 999px; border: 2px solid var(--hitam);
 }
 .status--buka { background: var(--hijau); color: var(--krem); }
@@ -368,7 +378,7 @@ a.card:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--hita
 }
 .kaki__link a:hover span { text-decoration: underline; }
 .kaki__link svg { color: var(--emas); }
-.kaki__kecil { margin-top: 18px; font-size: .8rem; opacity: .75; }
+.kaki__kecil { margin-top: 18px; font-size: .875rem; opacity: .85; }
 
 /* ============ LAYAR LEBAR ============ */
 @media (min-width: 720px) {
@@ -583,4 +593,21 @@ h1, h2, h3, p, li, a, span { overflow-wrap: break-word; }
   .jalan--cup { transform: translateX(18vw); }
   .jalan--sepeda { transform: translateX(62vw); }
   .jalan--tas { transform: translateX(40vw) scaleX(-1); }
+}
+
+/* ============ JAM BUKA & FOTO CUP (hero) ============ */
+.jam-buka {
+  display: inline-flex; align-items: center; gap: 8px;
+  margin: 12px auto 0; padding: 6px 14px;
+  border: 2px solid var(--hijau); border-radius: 999px;
+  background: #fff; color: var(--hijau);
+  font: 700 1rem/1.2 var(--f-teks);
+}
+.jam-buka[hidden] { display: none; }
+.jam-buka svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.foto-hero { margin: 18px auto 0; width: min(68%, 260px); }
+.foto-hero[hidden] { display: none; }
+.foto-hero img {
+  display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover;
+  border: var(--garis); border-radius: var(--radius); box-shadow: var(--bayang); background: var(--krem);
 }
