@@ -67,3 +67,18 @@ test("mime rekaman, tanda tangan, URL berkas, token", () => {
   assert.equal(I.urlMemori("https://t.io/booth/m/#lama", "ab"), "https://t.io/booth/m/#ab");
   assert.equal(I.temaCfg({ ink: "#000000" }).paper, "#F6EFDF");
 });
+
+test("cetak struk thermal: gambar jadi raster ESC/POS GS v 0 (hitam = bit 1), kertas dimajukan", () => {
+  createRequire(import.meta.url)("../booth/cetak.js");
+  const C = globalThis.BoothCetak, w = 10, h = 25, rgba = new Uint8ClampedArray(w * h * 4).fill(255);
+  for (let x = 0; x < 8; x++) { const i = x * 4; rgba[i] = rgba[i + 1] = rgba[i + 2] = 0 } // baris 0: 8 titik pertama hitam
+  const d = C.escpos(rgba, w, h);
+  assert.deepEqual([...d.slice(0, 2)], [0x1b, 0x40]);
+  assert.deepEqual([...d.slice(2, 10)], [0x1d, 0x76, 0x30, 0, 2, 0, 24, 0]); // 2 byte per baris, potongan 24 baris
+  assert.deepEqual([...d.slice(10, 12)], [0xff, 0x00]);
+  assert.ok(d.slice(12, 10 + 2 * 24).every(b => b === 0), "sisa potongan putih");
+  const k2 = 10 + 2 * 24;
+  assert.deepEqual([...d.slice(k2, k2 + 8)], [0x1d, 0x76, 0x30, 0, 2, 0, 1, 0]); // sisa 1 baris
+  assert.deepEqual([...d.slice(-3)], [0x1b, 0x64, 4]);
+  assert.equal(C.LEBAR, 384);
+});

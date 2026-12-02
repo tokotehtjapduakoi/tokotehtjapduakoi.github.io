@@ -111,6 +111,8 @@ const V={
     <div class="hasil-qr"><h1>${esc(t("hasil"))}</h1><div class="qr" id="qr" aria-label="QR"></div>
       <p>${esc(t("pindai"))}</p><p class="small muted">${esc(t("berlaku",{tgl:I.tglWita(new Date(S.hasil.expires_at),S.lang)}))}</p>
       ${S.motion?`<p class="small"><span aria-hidden="true">✦ </span>${esc(t("gerak"))}</p>`:""}
+      ${S.layout==="receipt"&&S.cv?`<button class="btn ghost" id="cetak">${esc(t(window.BoothCetak&&BoothCetak.didukung()?"cetak":"cetakSimpan"))}</button>
+      <p class="small" id="cetak-info" role="status"></p>`:""}
       <p class="small acara-ajak">${esc(t("acara"))}</p>
       <button class="btn" id="selesai">${esc(t("selesai"))} <span id="sisa"></span></button></div></div>`,
   galat:()=>`<div class="layar-penuh sambut">${brand()}<h1>${esc(t("gagal"))}</h1><p class="err">${esc(S.galat)}</p>
@@ -178,7 +180,8 @@ const B={
     $("teks").oninput=e=>{S.teks=e.target.value;pratinjau()};$("tgl").onchange=e=>{S.tanggal=e.target.checked;pratinjau()};
     $("batal").onclick=()=>batalkan();$("simpan").onclick=()=>simpan()},
   hasil(){const q=window.qrcode(0,"M");q.addData(urlQr());q.make();$("qr").innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true});
-    $("selesai").onclick=()=>selesaikan();hasilSampai=Date.now()+HASIL_DETIK*1000},
+    $("selesai").onclick=()=>selesaikan();hasilSampai=Date.now()+HASIL_DETIK*1000;
+    if($("cetak"))$("cetak").onclick=()=>cetakStruk(q)},
   galat(){$("awal").onclick=()=>batalkan();if($("ulangi"))$("ulangi").onclick=()=>{const f=S.ulangi;S.ulangi=null;f()}},
   staf(){$("segar").onclick=()=>segarkan().catch(e=>alert(pesanGalat(e)));$("tutupstaf").onclick=()=>ke("sambut");$("keluar").onclick=keluar}
 };
@@ -301,7 +304,7 @@ async function simpan(){
   try{
     await document.fonts.ready.catch(()=>{});
     const bingkai=await pBingkai;prog(10); // selesai dulu sebelum foto dirangkai supaya frame video tidak tersendat
-    const cv=R.rangkai(opsiRangkai(1));const foto=await R.keJpeg(cv,0.9);prog(20);
+    const cv=R.rangkai(opsiRangkai(1));S.cv=cv;const foto=await R.keJpeg(cv,0.9);prog(20);
     const uid=S.user.id,dasar=uid+"/"+S.sesi+"/";
     const photo_sig=await unggah(dasar+"photo.jpg",foto,"image/jpeg");prog(S.motion?40:85);
     let motion_path=null,motion_sig=null,cermin=!!S.motionCermin;
@@ -317,11 +320,25 @@ async function simpan(){
 }
 const urlQr=()=>I.urlMemori(CFG.memoriUrl||new URL("m/",location.href).href,S.hasil.token);
 
+/* Struk ke printer thermal Bluetooth (cetak.js), QR kenangan ikut tercetak di bawahnya.
+   Tanpa Bluetooth di browser: gambar struk diunduh untuk dicetak lewat aplikasi printer. */
+async function cetakStruk(q){
+  const b=$("cetak"),info=$("cetak-info"),C=window.BoothCetak;hasilSampai=Date.now()+HASIL_DETIK*1000;
+  const qr=new Image();qr.src="data:image/svg+xml,"+encodeURIComponent(q.createSvgTag({cellSize:6,margin:2}));
+  await qr.decode().catch(()=>{});
+  b.disabled=true;info.textContent=t("cetakJalan");
+  try{
+    if(C.didukung()){await C.cetak(S.cv,qr,t("cetakQr"));info.textContent=t("cetakOk")}
+    else{const c=await C.siapkan(S.cv,qr,t("cetakQr")),a=document.createElement("a");
+      a.href=c.toDataURL("image/png");a.download="struk-tjapduakoi.png";a.click();info.textContent=t("cetakTanpaBt")}
+  }catch(e){info.textContent=e&&e.name==="NotFoundError"?"":String(e.message||e)} // NotFoundError = kru menutup pilihan printer
+  finally{b.disabled=false}
+}
 function bersihkan(){K.tutup();if(S.fotoUrl)URL.revokeObjectURL(S.fotoUrl);
   Object.assign(S,{layout:null,tema:null,overlay:null,sesi:null,shots:[],motion:null,motionMime:null,motionTidak:false,
     hadap:"user",cermin:[],motionCermin:false,struk:"klasik",kartu:null,kartuNama:"",elemen:"air",judul:"",pemeran:"",artis:"",lagu:"",
     atur:{filter:null,brightness:1,contrast:1,saturation:1},teks:"",tanggal:true,setuju:false,hasil:null,fotoUrl:null,ulangi:null,galat:"",
-    tiket:null,tiketGalat:""});
+    tiket:null,tiketGalat:"",cv:null});
   S.lang="id";document.documentElement.lang="id"}
 function batalkan(){if(S.sesi&&!S.hasil)rpc("booth_session_abandon",{p_session:S.sesi}).catch(()=>{});bersihkan();ke("sambut")}
 function selesaikan(){bersihkan();ke("sambut")}

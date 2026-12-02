@@ -44,6 +44,14 @@ Modul di repo website yang sudah ada (JS murni + Supabase yang sama, GitHub Page
 - Standing A5 dekat kasir: `booth/standing.html` (QR ke /menu/?dari=standing, harga booth dibaca dari menu publik, 4 langkah, ajakan Dua Kenari). Toko tidak punya QR di meja: pesan lewat standing ini atau link /menu/ di bio IG.
 - Uji: `test_booth.py::test_tiket_dari_nota_kasir` (CI); dicoba juga di PGlite lokal (12 cek lulus).
 
+## Cetak struk ke printer thermal Bluetooth (2026-12-02, branch `claude/booth-menu`)
+- `booth/cetak.js`: gaya Struk → tombol "Cetak struk" di layar hasil. Gambar struk + QR kenangan diubah ke 384 titik
+  (58 mm), dithering, dikirim ESC/POS GS v 0 lewat Web Bluetooth (BLE). Printer pemilik: iWare portable 58 mm.
+- Web Bluetooth: Chrome Android/laptop, iPad lewat browser **Bluefy** (Safari iPad tidak bisa). Tanpa Bluetooth:
+  tombol jadi "Simpan gambar struk" (PNG) untuk dicetak lewat aplikasi printer.
+- Belum diuji dengan printer asli. Bila printer tidak muncul/tidak mencetak: printer mungkin hanya Bluetooth klasik
+  (bukan BLE) atau UUID layanannya lain; tambahkan di `LAYANAN` cetak.js.
+
 ## Pasang (pemilik)
 1. Supabase SQL Editor: jalankan `booth/setup.sql` (setelah kolam & kasir).
 2. iPad: buka `https://tokotehtjapduakoi.github.io/booth/`, Add to Home Screen, aktifkan Guided Access. Pakai akun kru khusus.
