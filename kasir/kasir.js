@@ -25,6 +25,11 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
   if(!b||b.closest("#tab"))return;tombolKetuk=b;setTimeout(()=>{if(tombolKetuk===b)tombolKetuk=null},0)},true);
 document.addEventListener("submit",e=>{const b=e.submitter||(e.target.querySelector&&e.target.querySelector("button:not([type=button])"));
   if(b){tombolKetuk=b;setTimeout(()=>{if(tombolKetuk===b)tombolKetuk=null},0)}},true);
+// Ketuk: kilau emas dari titik sentuh (CSS .kilap) + getar 10 ms. Hanya umpan balik: tidak menahan atau menunda klik.
+document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest("button,a.btn");if(!b||b.disabled||b.closest("#tab"))return;
+  const r=b.getBoundingClientRect();b.style.setProperty("--rx",(e.clientX-r.left)+"px");b.style.setProperty("--ry",(e.clientY-r.top)+"px");
+  b.classList.remove("kilap");void b.offsetWidth;b.classList.add("kilap");clearTimeout(b._kilap);b._kilap=setTimeout(()=>b.classList.remove("kilap"),320)},{capture:true,passive:true});
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button,a.btn,summary");if(b&&!b.disabled)getar(10)},true);
 function tandaSibuk(){const b=tombolKetuk;if(!b||!b.isConnected)return ()=>{};
   b._sibuk=(b._sibuk||0)+1;if(b._sibuk===1){b._dis=b.disabled;b.disabled=true;b.setAttribute("aria-busy","true")}
   return ()=>{if(--b._sibuk)return;b.removeAttribute("aria-busy");b.disabled=b._dis}}
@@ -196,7 +201,7 @@ function vOpsi(it){const os=opsiMenu(it);if(!os.length)return "";const grp=[...n
   return grp.map(g=>`<div class="small muted">${esc(g)}</div><div class="metode opsi" role="group" aria-label="${esc(g)}">${os.filter(o=>o.grp===g)
     .map(o=>`<button type="button" data-opsi="${esc(o.id)}" aria-pressed="${J.opsi.some(x=>String(x)===String(o.id))}">${esc(o.name)}${o.price?" +"+rp(o.price):""}</button>`).join("")}</div>`).join("")}
 function vSheet(){const it=cat().items.find(i=>String(i.id)===String(J.sheet));if(!it)return "";
-  return `<div class="tirai"><div class="sheet" role="dialog" aria-label="Pilih ukuran ${esc(it.name)}"><h2>${esc(it.name)}</h2>
+  return `<div class="tirai${J.sheetMasuk&&!(J.sheetMasuk=false)?" masuk":""}"><div class="sheet" role="dialog" aria-label="Pilih ukuran ${esc(it.name)}"><h2>${esc(it.name)}</h2>
   ${vOpsi(it)}<div class="varian">${(it.variants||[]).map(v=>`<button type="button" data-var="${esc(v.id)}">${esc(v.name)} · ${rp(v.price+opsiHarga(J.opsi))}${habis(v.id)?` <span class="lencana merah">stok habis?</span>`:""}</button>`).join("")||`<p class="muted">Belum ada ukuran.</p>`}</div>
   <button type="button" class="btn ghost" id="sheet-x">Batal</button></div></div>`}
 function vKeranjang(){if(!J.cart.length)return `<p class="muted">Keranjang kosong. Pilih menu di atas.</p>`;
@@ -456,7 +461,7 @@ function bindJual(){
   if(J.tahap==="selesai"){$("baru").onclick=()=>{J=J0();render()};return}
   if(J.tahap==="bayar"){bindBayar();return}
   if(J.online&&!J.cart.length)lepasOnline();
-  document.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>{J.sheet=b.dataset.item;J.opsi=[];render()});
+  document.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>{J.sheet=b.dataset.item;J.opsi=[];J.sheetMasuk=true;render()});
   document.querySelectorAll("[data-opsi]").forEach(b=>b.onclick=()=>{pilihOpsi(b.dataset.opsi);render()});
   document.querySelectorAll("[data-po]").forEach(b=>b.onclick=async()=>{b.disabled=true;
     try{const qr=cat().methods.find(m=>m.kind==="qris");if(!qr)throw new Error("Metode QRIS belum aktif. Minta pemilik menyalakannya di Atur.");
