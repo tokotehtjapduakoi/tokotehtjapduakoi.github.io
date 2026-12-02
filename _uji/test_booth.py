@@ -549,10 +549,10 @@ def test_qris_di_ipad(db):
     with pytest.raises(SqlError, match="akun kasir"):  # akun iPad tidak boleh menerima pembayarannya sendiri
         db.sql(f"select booth_qris_decide('{q2['id']}', true, '')", sebagai=kru)
     kasir2 = db.user("kasir2@x.id", peran="kasir")
-    db.sql(f"select booth_qris_decide('{q2['id']}', true, '')", sebagai=kasir2)
-    st2 = j(db, f"select booth_kiosk_qris_status('{DEV}', '{q2['id']}')", kru)
-    assert st2["status"] == "siap" and st2["layouts"] == ["receipt"]
-    assert j(db, f"select booth_ticket_check('{DEV}', '{q2['code']}')", kru)["ok"] is True
+    with pytest.raises(SqlError, match="foto bukti kasir"):  # terima tanpa foto & nota ditutup (test_qris_ipad_terima_nota)
+        db.sql(f"select booth_qris_decide('{q2['id']}', true, '')", sebagai=kasir2)
+    j(db, f"select booth_qris_decide('{q2['id']}', false, 'uang belum masuk')", kasir2)  # tolak tetap tanpa nota
+    assert j(db, f"select booth_kiosk_qris_status('{DEV}', '{q2['id']}')", kru)["status"] == "ditolak"
     with pytest.raises(SqlError, match="permission denied"):
         db.sql(f"select booth_kiosk_qris('{DEV}', {vs})", sebagai={"role": "anon"})
 
@@ -577,3 +577,42 @@ def test_poin_per_produk(db):
     with pytest.raises(SqlError, match="tidak dikenal"):
         db.sql("""select booth_settings_save('{"variant_points": {"999999": 5}}')""", sebagai=pemilik)
     assert len(j(db, "select booth_admin_produk()", pemilik)) == 5
+
+
+def test_qris_ipad_terima_nota(db):
+    """Terima QRIS iPad: foto bukti kasir + nota LUNAS QRIS (masuk laporan), tiket yang ada ditautkan, tanpa tiket kedua."""
+    from test_pos_checkout import Toko
+    t = Toko(db)
+    (bi,), = db.sql("select kasir_item_id from booth_settings")
+    db.sql(f"update pos_items set active = true where id = {bi}")
+    db.sql("update booth_settings set pay_enabled = true, pay_qris = true")
+    (vs,), = db.sql(f"select id from pos_variants where item_id = {bi} and name = 'Strip Foto'")
+    ipad = db.user("ipad@x.id", peran="kasir")
+    db.sql(f"select booth_device_request('{DEV}', 'iPad uji')", sebagai=ipad)
+    db.sql(f"select booth_device_decide('{DEV}', true)", sebagai=t.pemilik)
+    q = j(db, f"select booth_kiosk_qris('{DEV}', {vs})", ipad)
+    nid = "33333333-4444-4555-8666-777777777777"
+    p = {"id": nid, "device": "dev1", "photo_path": f"{t.kasir['sub']}/{nid}.jpg", "code": "ABCDE23458"}
+    terima = lambda siapa, x=p: j(db, f"select booth_qris_terima('{q['id']}', $j${json.dumps(x)}$j$::jsonb)", siapa)
+    with pytest.raises(SqlError, match="Foto bukti tidak ditemukan"):  # foto belum terunggah
+        terima(t.kasir)
+    with pytest.raises(SqlError, match="akun kasir"):  # akun iPad tidak menerima sendiri
+        terima(ipad)
+    t.foto(t.kasir, p["photo_path"])
+    r = terima(t.kasir)
+    assert r["status"] == "siap" and r["no"].startswith("K")
+    nota = db.sql(f"select n.status, n.total, m.kind, n.cashier::text, n.photo_path from pos_notas n "
+                  f"join pos_pay_methods m on m.id = n.method_id where n.id = '{nid}'")
+    assert nota == [("lunas", "15000", "qris", t.kasir["sub"], p["photo_path"])]
+    assert db.sql(f"select variant_id::text, qty, price from pos_nota_lines where nota_id = '{nid}'") == [(str(vs), "1", "15000")]
+    # satu tiket saja: tiket QRIS yang ada ditautkan ke nota, tidak ada tiket kasir baru
+    assert db.sql(f"select id::text, method, status from booth_tickets where nota_id = '{nid}'") == [(q["id"], "qris", "siap")]
+    assert j(db, f"select booth_kiosk_qris_status('{DEV}', '{q['id']}')", ipad)["status"] == "siap"
+    assert j(db, f"select booth_ticket_check('{DEV}', '{q['code']}')", ipad)["ok"] is True
+    assert terima(t.kasir)["no"] == r["no"]  # kirim ulang (sinyal putus) = nota yang sama
+    kasir2 = db.user("kasir2@x.id", peran="kasir")
+    with pytest.raises(SqlError, match="sudah diputuskan"):
+        terima(kasir2, {**p, "id": "33333333-4444-4555-8666-777777777778"})
+    # nota dibatalkan -> tiket yang belum dipakai ikut batal
+    db.sql(f"update pos_notas set status = 'batal', voided_at = now() where id = '{nid}'")
+    assert j(db, f"select booth_ticket_check('{DEV}', '{q['code']}')", ipad)["ok"] is False

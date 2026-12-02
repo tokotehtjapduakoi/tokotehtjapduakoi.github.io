@@ -2,6 +2,9 @@
 // badge di tombol Booth, dan tautan lama /booth/kasir/ yang mengalihkan ke /kasir/#booth.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import pg from "pg";
 import { after, before, test } from "node:test";
 import { SANDI, bukaHalaman, chromium, jalankanServer, rpcSebagai, siapJual, siapkanDb, tungguHalaman } from "./bantu.mjs";
@@ -47,27 +50,51 @@ test("Booth di kasir: badge, foto bukti, terima, tolak dengan alasan, tautan lam
   const t1 = await buktiMember("11111111-2222-3333-4444-555555555555");
   const t2 = await buktiMember("22222222-2222-3333-4444-555555555555");
   assert.equal(t1.status, "menunggu");
+  // QRIS dibayar di iPad (produk Strip Foto): terima wajib foto bukti kasir + jadi nota lunas
+  await sql.query("update pos_items set active = true where id = (select kasir_item_id from booth_settings)");
+  const { rows: [sv] } = await sql.query(
+    "select id, price from pos_variants where item_id = (select kasir_item_id from booth_settings) and name = 'Strip Foto'");
+  const { rows: [ti] } = await sql.query(
+    "insert into booth_tickets(code, method, status, amount, kiosk_device, note, variant_id) values (booth__ticket_code(), 'qris', 'menunggu', $1, 'ipad-uji', 'Strip Foto', $2) returning id, code",
+    [sv.price, sv.id]);
+  const FOTO = join(mkdtempSync(join(tmpdir(), "booth-")), "uang-masuk.jpg");
+  writeFileSync(FOTO, execFileSync("convert", ["-size", "60x90", "xc:#ee4d2d", "jpg:-"]));
 
   const { context, page, buka } = await bukaHalaman(browser, server);
   const galat = [];
   page.on("pageerror", (e) => galat.push(e.message));
   await siapJual(page, buka, server);
   // Badge jumlah bukti menunggu di tombol Booth (kepala kasir), tanpa membuka tab baru
-  await page.locator("#ke-booth .badge").getByText("2").waitFor();
+  await page.locator("#ke-booth .badge").getByText("3").waitFor();
   assert.equal(await page.locator('a[href*="booth/kasir"]').count(), 0);
   await page.getByRole("button", { name: /^Booth/ }).click();
-  await page.getByRole("heading", { name: "Booth · menunggu (2)" }).waitFor();
+  await page.getByRole("heading", { name: "Booth · menunggu (3)" }).waitFor();
   assert.equal(new URL(page.url()).pathname, "/kasir/");
   await tungguHalaman(page, () => [...document.querySelectorAll(".bukti img")].filter((i) => i.naturalWidth > 0).length === 2);
-  assert.match(await page.locator(".bukti").first().innerText(), /Rp\s?25\.000[\s\S]*Sari · HP …0050/);
+  assert.match(await page.locator(`[data-bukti="${t1.id}"]`).innerText(), /Rp\s?25\.000[\s\S]*Sari · HP …0050/);
   // bukti baru tidak berbunyi dua kali: id yang sudah dilihat disimpan di HP
-  assert.deepEqual((await page.evaluate(() => JSON.parse(localStorage.getItem("kasir.booth.dilihat")))).sort(), [t1.id, t2.id].sort());
+  assert.deepEqual((await page.evaluate(() => JSON.parse(localStorage.getItem("kasir.booth.dilihat")))).sort(), [t1.id, t2.id, ti.id].sort());
 
   // Terima (konfirmasi "uang sudah masuk")
   page.once("dialog", (d) => d.accept());
   await page.locator(`[data-bukti="${t1.id}"]`).getByRole("button", { name: "Uang masuk, terima" }).click();
   await page.locator("#toast").getByText(/Diterima: tiket aktif/).waitFor();
+  await page.getByRole("heading", { name: "Booth · menunggu (2)" }).waitFor();
+
+  // QRIS iPad: tombol meminta foto layar uang masuk, lalu nota LUNAS QRIS tercatat dan tiket yang sama aktif
+  const kartuIpad = page.locator(`[data-bukti="${ti.id}"]`);
+  const isiIpad = await kartuIpad.innerText();
+  assert.ok(isiIpad.includes("Strip Foto") && isiIpad.includes(ti.code), isiIpad);
+  page.once("dialog", (d) => d.accept());
+  const [fc] = await Promise.all([page.waitForEvent("filechooser"), kartuIpad.getByRole("button", { name: "Uang masuk, foto bukti" }).click()]);
+  await fc.setFiles(FOTO);
+  await page.locator("#toast").getByText(/nota K\d{6}-\d+ lunas QRIS/).waitFor();
   await page.getByRole("heading", { name: "Booth · menunggu (1)" }).waitFor();
+  const { rows: nota } = await sql.query(
+    "select n.status, n.total, m.kind, l.variant_id, t.status as tiket from booth_tickets t join pos_notas n on n.id = t.nota_id join pos_pay_methods m on m.id = n.method_id join pos_nota_lines l on l.nota_id = n.id where t.id = $1",
+    [ti.id]);
+  assert.deepEqual(nota.map((x) => [x.status, x.total, x.kind, String(x.variant_id), x.tiket]), [["lunas", sv.price, "qris", String(sv.id), "siap"]]);
+  assert.equal((await sql.query("select count(*)::int as n from booth_tickets where method = 'kasir'")).rows[0].n, 0);
 
   // Tolak: alasan wajib
   const kartu = page.locator(`[data-bukti="${t2.id}"]`);
@@ -84,7 +111,7 @@ test("Booth di kasir: badge, foto bukti, terima, tolak dengan alasan, tautan lam
   const { rows } = await sql.query(
     "select t.id, t.status, t.note, s.name from booth_tickets t join kk_staff s on s.user_id = t.decided_by order by t.created_at");
   assert.deepEqual(rows.map((r) => [r.id, r.status, r.note, r.name]),
-    [[t1.id, "siap", "", "Ocha"], [t2.id, "ditolak", "nominal kurang", "Ocha"]]);
+    [[t1.id, "siap", "", "Ocha"], [t2.id, "ditolak", "nominal kurang", "Ocha"], [ti.id, "siap", "Strip Foto", "Ocha"]]);
   const riwayat = await page.locator("section", { hasText: "24 jam terakhir" }).innerText();
   assert.match(riwayat, /oleh Ocha · nominal kurang/);
   assert.match(riwayat, /diterima/);

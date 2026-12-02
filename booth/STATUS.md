@@ -100,3 +100,12 @@ Modul di repo website yang sudah ada (JS murni + Supabase yang sama, GitHub Page
 - Repo publik (GitHub Pages gratis): kode terlihat; tidak ada secret di dalamnya.
 - Akun kru tersimpan di iPad: wajib Guided Access.
 - Statistik member = 0 sampai integrasi member dibuat.
+
+## Terima QRIS booth = foto bukti kasir + nota lunas (3 Des 2026)
+- Tiket QRIS berproduk (bayar di iPad, atau member memilih produk di /booth/bayar/): kasir menekan
+  "Uang masuk, foto bukti" di Kasir Koi → Booth, memfoto layar uang masuk (Shopee Partner / aplikasi bank).
+  Foto masuk bucket nota `bukti`, lalu `booth_qris_terima` membuat nota LUNAS metode QRIS lewat `pos_checkout`
+  (shift terbuka, HP kasir disetujui, nomor nota, laporan harian) dan menautkan tiket yang sama ke nota (tanpa tiket kedua).
+- Kode klaim Kolam nota itu muncul di pesan kasir. Batal nota = tiket yang belum dipakai ikut batal.
+- `booth_qris_decide` kini hanya untuk Tolak (alasan wajib, tanpa nota) dan tiket lama tanpa produk.
+- Harga produk berubah setelah pelanggan bayar = server menolak terima; tolak lalu minta bayar ulang.

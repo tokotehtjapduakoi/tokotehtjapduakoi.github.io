@@ -882,11 +882,13 @@ function bindNota(){
     N.sel=null;N.hapusTap=null;await segarBilah();render()}}
 
 /* ---------- Booth: cek bukti bayar QRIS iPadBooth (dulu halaman /booth/kasir/) ---------- */
-// RPC booth_qris_list & booth_qris_decide (booth/setup.sql, tidak diubah). Server memeriksa peran staf dan menolak
+// RPC booth_qris_list, booth_qris_decide (tolak) & booth_qris_terima (booth/setup.sql). Server memeriksa peran staf dan menolak
+// Terima tiket berproduk (x.nota: QRIS iPad / member beli produk) = foto layar uang masuk oleh kasir (bucket nota "bukti",
+// <uid>/<nota>.jpg) + nota LUNAS QRIS lewat pos_checkout, jadi masuk laporan harian. Tiket lama tanpa produk: terima biasa.
 // bukti milik sendiri / QRIS iPad yang dibuat akun yang sama. Foto bukti: bucket privat booth-bukti, dibuka lewat
 // signed URL 15 menit (https://<project>.supabase.co/storage/..., sudah diizinkan img-src CSP).
 // Dicek tiap 15 detik selama aplikasi terbuka dan terlihat (badge di tombol Booth). Bukti baru berbunyi sekali per id.
-const BT0=()=>({data:null,galat:"",jalan:false,mati:false,tolak:null,alasan:"",pesan:"",url:{},sibuk:false});
+const BT0=()=>({data:null,galat:"",jalan:false,mati:false,tolak:null,alasan:"",pesan:"",url:{},sibuk:false,nota:{}});
 let BT=BT0();
 const btDilihat=new Set(bacaJson("kasir.booth.dilihat")||[]);
 const btTunggu=()=>(BT.data||[]).filter(x=>x.status==="menunggu");
@@ -922,12 +924,13 @@ function vBukti(x){const u=BT.url[x.proof_path],tolak=BT.tolak===x.id;
     :u&&u.u?`<a href="${esc(u.u)}" target="_blank" rel="noopener" class="bukti-foto"><img src="${esc(u.u)}" alt="Bukti bayar ${esc(x.nickname||"member")}"></a>`
     :`<div class="bukti-foto">${u?`<span class="small muted">Foto tidak bisa dimuat.</span>`:`<span class="tulang foto"></span>`}</div>`;
   return `<li class="bukti" data-bukti="${esc(x.id)}">${foto}<div class="bukti-isi"><b class="nominal">${rp(x.amount)}</b>
+    ${x.produk?`<span class="small">${esc(x.produk)}</span>`:""}
     <span>${x.ipad?"Bayar QRIS di iPad booth · cocokkan kode dengan pelanggan":`${esc(x.nickname||"Member")} · HP …${esc(x.phone4||"")}`}</span>
     <span class="small muted">${x.ipad?"Dibuat":"Dikirim"} ${esc(waktuTgl(x.created_at))}</span>
     ${tolak?`<form class="tolak-booth" data-tolak="${esc(x.id)}" novalidate><label for="bt-alasan">Alasan tolak (wajib)<input id="bt-alasan" maxlength="200" autocomplete="off" value="${esc(BT.alasan)}" placeholder="mis. nominal kurang / uang belum masuk"></label>
       <p class="err" role="alert">${esc(BT.pesan)}</p>
       <div class="bukti-aksi"><button type="button" class="btn sm ghost" id="bt-batal">Batal</button><button type="submit" class="btn sm merah">Tolak bukti</button></div></form>`
-    :`<div class="bukti-aksi"><button type="button" class="btn sm ghost" data-bt-tolak="${esc(x.id)}">Tolak</button><button type="button" class="btn sm" data-bt-ok="${esc(x.id)}">Uang masuk, terima</button></div>`}</div></li>`}
+    :`<div class="bukti-aksi"><button type="button" class="btn sm ghost" data-bt-tolak="${esc(x.id)}">Tolak</button><button type="button" class="btn sm" data-bt-ok="${esc(x.id)}"${BT.sibuk?" disabled":""}>${x.nota?"Uang masuk, foto bukti":"Uang masuk, terima"}</button></div>`}</div></li>`}
 function vBooth(){const d=BT.data,tunggu=btTunggu(),sudah=(d||[]).filter(x=>x.status!=="menunggu");
   const kepala=`<section class="card" id="booth"><div class="head"><h2>Booth · menunggu (${d?tunggu.length:"…"})</h2><span><button type="button" class="btn sm ghost" id="bt-segar">Muat ulang</button> <button type="button" class="btn sm ghost" id="bt-kembali">← Kembali</button></span></div>
     <p class="small muted">Bukti bayar QRIS tiket iPadBooth. Cocokkan nominal dan jam dengan uang masuk di aplikasi bank/QRIS toko. Foto bisa diedit orang, jadi jangan terima hanya dari foto.</p>
@@ -940,7 +943,8 @@ function vBooth(){const d=BT.data,tunggu=btTunggu(),sudah=(d||[]).filter(x=>x.st
 function bindBooth(){
   $("bt-kembali").onclick=()=>pindahTab("jual");
   $("bt-segar").onclick=()=>{BT.mati=false;muatBooth()};
-  document.querySelectorAll("[data-bt-ok]").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("[data-bt-ok]").forEach(b=>b.onclick=()=>{const x=(BT.data||[]).find(y=>y.id===b.dataset.btOk);
+    if(x&&x.nota){terimaBooth(x);return}
     if(!confirm("Uang sudah masuk di aplikasi bank dengan nominal yang sama?"))return;putuskanBooth(b.dataset.btOk,true,"")});
   document.querySelectorAll("[data-bt-tolak]").forEach(b=>b.onclick=()=>{BT.tolak=b.dataset.btTolak;BT.alasan="";BT.pesan="";render();const i=$("bt-alasan");if(i)i.focus()});
   const bt=$("bt-batal");if(bt)bt.onclick=()=>{BT.tolak=null;BT.pesan="";render()};
@@ -954,6 +958,22 @@ async function putuskanBooth(id,ok,alasan){if(BT.sibuk)return;BT.sibuk=true;
     BT.tolak=null;BT.alasan="";BT.pesan="";if(ok)getar(15);
     toast(ok?"Diterima: tiket aktif (iPad lanjut sendiri / kode muncul di HP member).":"Bukti ditolak. Member melihat alasannya.",ok?"ok":"info")}
   catch(e){const m=errMsg(e);if(BT.tolak)BT.pesan=m;toast(m,"galat")}
+  BT.sibuk=false;render();muatBooth()}
+// Terima dengan bukti: foto layar uang masuk (Shopee Partner / aplikasi bank) -> unggah -> nota LUNAS QRIS + tiket aktif.
+// id nota & kode klaim disimpan per tiket: kirim ulang setelah sinyal putus memakai nota yang sama (server idempoten).
+async function terimaBooth(x){if(BT.sibuk)return;
+  if(!confirm(`Uang ${rp(x.amount)} sudah masuk di Shopee Partner / aplikasi bank? Berikutnya foto layar uang masuk itu sebagai bukti nota.`))return;
+  let foto;try{foto=await KasirFoto.kecilkan(await KasirFoto.ambil())}catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))toast(errMsg(e),"galat");return}
+  BT.sibuk=true;render();
+  const n=BT.nota[x.id]||(BT.nota[x.id]={id:crypto.randomUUID(),kode:KasirKode.buat()}),path=`${S.user.id}/${n.id}.jpg`;
+  const kirim=()=>rpc("booth_qris_terima",{p_id:x.id,p:{id:n.id,device:S.device,photo_path:path,code:n.kode,test:ujiAktif()}});
+  try{const up=await S.sb.storage.from("bukti").upload(path,foto,{contentType:"image/jpeg",upsert:false});
+    if(up.error&&!/exists|Duplicate/i.test(up.error.message||""))throw up.error; // kiriman ulang: foto sudah terunggah
+    let r;try{r=await kirim()}catch(e){if(!/Kode bentrok/i.test(errMsg(e)))throw e;n.kode=KasirKode.buat();r=await kirim()}
+    delete BT.nota[x.id];
+    Object.assign(x,{status:"siap",note:"",decided_at:new Date().toISOString(),by_name:S.me.name||""});getar(15);
+    toast(`Diterima · nota ${r.no||""} lunas QRIS. ${x.ipad?"iPad lanjut sendiri.":"Kode muncul di HP member."} Kode klaim Kolam: ${KasirKode.tampil(n.kode)}`,"ok")}
+  catch(e){toast(errMsg(e),"galat")}
   BT.sibuk=false;render();muatBooth()}
 // Tautan lama /booth/kasir/ mengalihkan ke /kasir/#booth: buka bagian Booth setelah masuk.
 function bacaHash(){if(location.hash!=="#booth")return;try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
