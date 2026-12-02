@@ -129,7 +129,22 @@ input::placeholder{color:var(--muted);opacity:.6}
 @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
 .rv .rl.R{color:#9fd0ea} .rv .rl.SR{color:#ff9aa8} .rv .rl.UR{color:#ffd77a;text-shadow:0 0 18px rgba(255,215,122,.6)}
 .rv .btn{min-width:220px}
-@media (prefers-reduced-motion:reduce){.flip .in{transition:none;animation:none!important}.kc.UR::after,.reveal::before,.rv .rl{animation:none}}
+/* gerak: kartu terbuka terasa "wah" — kilatan cahaya, kilau SR, glow berdenyut SR/UR, teks hasil muncul halus */
+.reveal::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,#fff 0,rgba(255,255,255,0) 60%);opacity:0;pointer-events:none}
+.reveal.open::after{animation:kilat .55s ease-out .28s}
+.reveal.open.r-SR::after{background:radial-gradient(circle at 50% 42%,#ffd1d8 0,rgba(255,209,216,0) 60%)}
+.reveal.open.r-UR::after{background:radial-gradient(circle at 50% 42%,#fff3c4 0,rgba(255,243,196,0) 65%);animation-duration:.8s}
+@keyframes kilat{0%{opacity:0}30%{opacity:.75}100%{opacity:0}}
+.flip.open .front.glow-SR{animation:denyut-sr 1.8s ease-in-out .7s infinite alternate}
+.flip.open .front.glow-UR{animation:denyut-ur 1.4s ease-in-out .7s infinite alternate}
+@keyframes denyut-sr{to{box-shadow:0 0 60px 14px rgba(224,124,138,.8)}}
+@keyframes denyut-ur{to{box-shadow:0 0 96px 26px rgba(255,215,122,.95)}}
+.flip.open .kc.SR::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.55) 48%,rgba(255,200,210,.3) 54%,transparent 62%);background-size:250% 100%;animation:holo 1.3s ease-out .6s 2 both;mix-blend-mode:screen;pointer-events:none}
+.rv .nmx:not([hidden]),.rv .btn:not([hidden]){animation:naik-halus .3s cubic-bezier(.2,.8,.2,1) backwards}
+.rv .btn.shr:not([hidden]){animation-delay:.08s}
+@keyframes naik-halus{from{opacity:0;translate:0 10px}}
+@media (prefers-reduced-motion:reduce){.flip .in{transition:none;animation:none!important}.kc.UR::after,.reveal::before,.rv .rl{animation:none}
+  .reveal.open::after,.flip.open .front.glow-SR,.flip.open .front.glow-UR,.flip.open .kc.SR::after,.rv .nmx:not([hidden]),.rv .btn:not([hidden]){animation:none}}
 
 /* ---------- tukar ---------- */
 .pick{display:grid;grid-template-columns:58px 1fr auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1.5px dashed color-mix(in srgb,var(--ink) 25%,transparent)}
@@ -195,3 +210,29 @@ textarea{width:100%;min-height:110px;font:500 13px ui-monospace,monospace;paddin
 .steps{display:grid;gap:8px;margin:0;padding:0;list-style:none;counter-reset:s;text-align:left;width:100%}
 .steps li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;font-size:15px}
 .steps li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--emas);color:var(--hitam);border:2px solid #000;display:grid;place-items:center;font:700 15px var(--f-display)}
+
+/* ---------- tahan banting: nama panjang, huruf HP diperbesar, layar mendatar ---------- */
+h1,h2,h3,p,li,td,label,b,strong,span,a,code{overflow-wrap:break-word}
+.hi b,.lb b,.voucher code,.pick b,.row>div,.row b,.prize span,.stat b{overflow-wrap:anywhere;min-width:0}
+.lb{grid-template-columns:40px minmax(0,1fr) auto}
+.pick{grid-template-columns:58px minmax(0,1fr) auto}
+.voucher{grid-template-columns:minmax(0,1fr) auto}
+.wallet div{min-width:0}.wallet b{overflow-wrap:anywhere}
+.btn{min-height:52px;height:auto;padding-block:6px;line-height:1.15;text-align:center}
+.seg button{padding:4px 6px;line-height:1.15}
+nav.tabs button{overflow:hidden;line-height:1.1;padding:2px 0}
+nav.tabs button span,nav.tabs button{text-overflow:ellipsis}
+.toast{overflow-wrap:anywhere}
+@media (orientation:landscape) and (max-height:500px){
+  nav.tabs{padding-block:2px calc(env(safe-area-inset-bottom,0px) + 2px)}
+  nav.tabs button{min-height:44px;grid-auto-flow:column;gap:6px}
+  nav.tabs button svg{width:20px;height:20px}
+  .app{padding-bottom:84px}
+  .rv{width:min(220px,40vw,calc((100svh - 150px)*.75));gap:8px}
+  .reveal{place-items:center}
+}
+.btn{overflow-wrap:break-word}
+@media (max-width:300px){nav.tabs button{font-size:0;gap:0}.wallet{grid-template-columns:minmax(0,1fr)}.odds{grid-template-columns:minmax(0,1fr)}} /* huruf sangat besar: tab cukup ikon */
+.app{grid-template-columns:minmax(0,1fr)}.app>*,.card>*,.top>*{min-width:0}
+.top h1,.hero h1,.head h1{overflow-wrap:break-word}
+.brand>div{min-width:0}

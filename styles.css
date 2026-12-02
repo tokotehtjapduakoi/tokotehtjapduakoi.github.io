@@ -457,3 +457,9 @@ body { padding-bottom: 76px; }
     overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
   }
 }
+
+/* Tahan banting: mode gelap HP (halaman ini terang, warna eksplisit), nama cabang panjang, huruf HP diperbesar. */
+:root { color-scheme: light; }
+h1, h2, h3, p, li, a, span { overflow-wrap: break-word; }
+.cabang__atas { flex-wrap: wrap; }
+.cabang__atas h3, .card__judul, .card__sub { overflow-wrap: anywhere; min-width: 0; }
