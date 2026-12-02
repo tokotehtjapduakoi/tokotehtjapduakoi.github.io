@@ -117,6 +117,13 @@ h2::after{content:"";flex:1;height:12px;background:var(--meander) repeat-x left 
 @media (max-width:300px){.alur{grid-template-columns:1fr 1fr}.stempel{display:none}.kepala .logo{width:40px;height:40px}h1{font-size:22px}
   .ukuran{flex-wrap:wrap}.badge-harga{width:40px;height:40px;font-size:13px}h2{flex-wrap:wrap}h2::after{min-width:40px}#kartu-koi{padding-left:14px}.kartu-koi-logo{display:none}}
 @media (prefers-reduced-motion:reduce){.kepala .logo{animation:none}.badge-harga{transition:none}}
+
+/* review CD: tautan WA hijau koi, keterangan item, grid 2 kolom di layar lebar, ketuk footer 44px */
+a{color:var(--hijau)}
+.ket{display:block;font-size:15px;font-weight:400;color:var(--muted);margin-top:2px}
+.kaki a{display:inline-flex;align-items:center;min-height:44px}
+.tjap{font-size:14px}
+@media (min-width:768px){main{max-width:960px}.kat{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}#status,#kartu-koi,.alur,#tutup-online{max-width:none}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -126,7 +133,7 @@ h2::after{content:"";flex:1;height:12px;background:var(--meander) repeat-x left 
 <body>
 <main>
 <header class="kepala"><img class="logo" src="../assets/logo.png" alt="" width="56" height="56"><div><span class="tjap">TJAP DUA KOI</span><h1>Menu Teh Tarik</h1>
-  <p class="sub">Teh tarik &amp; teman makan · Mahakam Lampion Garden</p></div><span class="stempel" aria-hidden="true">茶</span></header>
+  <p class="sub">Teh tarik · Mahakam Lampion Garden</p></div><span class="stempel" aria-hidden="true">茶</span></header>
 <ol class="alur" aria-label="Cara pesan online">
   <li><span>1</span>Pilih menu</li><li><span>2</span>Kirim atas namamu</li><li><span>3</span>Bayar QRIS</li><li><span>4</span>Ambil di kasir</li></ol>
 <p class="item galat" id="tutup-online" hidden>Pesan online belum tersedia, silakan pesan langsung di kasir.</p>
@@ -213,17 +220,20 @@ function tambahBaris(vid,opts){const p=$("pesan");
 // Umpan balik "masuk keranjang": baris menu pop, tombol kirim (total) bump, getar singkat.
 function sorot(vid){const b=el.querySelector(`[data-p="${vid}"],[data-pilih="${vid}"]`);G.pop(b&&b.closest(".var"));G.bump($("kirim"));G.getar("ketuk")}
 function vPanel(v){const g=[...new Set(v.options.map(o=>o.grp))];
-  return `<div class="panel" id="panel">${g.map(n=>`<div class="muted" style="font-size:13px">${esc(n)}</div><div class="chips" role="group" aria-label="${esc(n)}">${v.options.filter(o=>o.grp===n).map(o=>
+  return `<div class="panel" id="panel">${g.map(n=>`<div class="muted" style="font-size:14px">${esc(n)}</div><div class="chips" role="group" aria-label="${esc(n)}">${v.options.filter(o=>o.grp===n).map(o=>
     `<button type="button" data-opsi="${esc(o.id)}" aria-pressed="${panel.opts.includes(o.id)}">${esc(o.name)}${o.price?" +"+rp(o.price):""}</button>`).join("")}</div>`).join("")}
     <div class="aksi"><button type="button" id="panel-x">Batal</button><button type="button" class="utama" id="panel-ok">Masukkan · ${rp(hargaBaris({vid:panel.vid,opts:panel.opts}))}</button></div></div>`}
+// Keterangan tampilan saja (nama di DB tidak diubah).
+const KET={"Struk Kenangan":"Foto booth + cetak 1 lembar"};
+const ketItem=n=>KET[n]?`<small class="ket">${esc(KET[n])}</small>`:"";
 function vMenu(items){const kats=[...new Set(items.map(i=>i.category||"Menu"))],aktif=bisaPesan();
-  return kats.map(k=>`<h2><span>${esc(k)}</span></h2>`+items.filter(i=>(i.category||"Menu")===k).map(i=>`<div class="item"><b>${esc(i.name)}</b>
+  return kats.map(k=>`<h2><span>${esc(k)}</span></h2><div class="kat">`+items.filter(i=>(i.category||"Menu")===k).map(i=>`<div class="item"><b>${esc(i.name)}</b>${ketItem(i.name)}
     ${(i.variants||[]).map(v=>{const nm=`${esc(i.name)} ${esc(v.name)}`,n=L.filter(l=>l.vid===v.id).reduce((a,l)=>a+l.qty,0);
-      return `<div class="var${v.sold_out?" habis":""}"><span class="ukuran">${badge(v.price)}<span>${esc(v.name)}</span></span>${v.sold_out?`<span class="lencana" aria-label="${nm} habis">Habis</span>`
+      return `<div class="var${v.sold_out?" habis":""}"><span class="ukuran">${badge(v.price)}<span>${esc(v.name)}${ketItem(v.name)}</span></span>${v.sold_out?`<span class="lencana" aria-label="${nm} habis">Habis</span>`
         :!aktif?""
         :(i.options||[]).length?`<span class="step">${n?`<output>${n}</output>`:""}<button type="button" class="tambah" data-pilih="${esc(v.id)}" aria-label="Tambah ${nm}">Tambah</button></span>`
         :`<span class="step"><button type="button" data-m="${esc(v.id)}" aria-label="Kurangi ${nm}">−</button><output>${n}</output><button type="button" data-p="${esc(v.id)}" aria-label="Tambah ${nm}">+</button></span>`}</div>
-      ${panel&&panel.vid===v.id?vPanel(V[v.id]):""}`}).join("")}</div>`).join("")).join("")}
+      ${panel&&panel.vid===v.id?vPanel(V[v.id]):""}`}).join("")}</div>`).join("")+`</div>`).join("")}
 function segar(){if(ITEMS.length)el.innerHTML=vMenu(ITEMS);
   const n=nItem();bar.hidden=n===0||!bisaPesan()||!ITEMS.length;simpanDraf();
   $("keranjang").innerHTML=L.map((l,i)=>{const v=V[l.vid],o=labelOpsi(l);return `<div class="baris"><div><b>${esc(v?v.item+" "+v.name:"")}</b>${o?` · ${esc(o)}`:""}<div class="muted">${rp(hargaBaris(l))} × ${l.qty}</div></div>
