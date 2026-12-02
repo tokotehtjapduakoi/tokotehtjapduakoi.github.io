@@ -258,9 +258,12 @@ async function storage(req, res, url) {
   const bytes = isi ? isi.bytes : mentah;
   const tipe = isi ? isi.tipe : req.headers["content-type"] || "application/octet-stream";
   try {
-    const id = await sebagai(klaim, async (c) => (await c.query(
-      "insert into storage.objects(bucket_id, name, owner, metadata) values ($1, $2, $3, $4) returning id",
-      [bucket, nama, klaim.sub ?? null, JSON.stringify({ size: bytes.length, mimetype: tipe })])).rows[0].id);
+    // Tanpa RETURNING: seperti Storage asli, pengunggah cukup punya izin INSERT (bucket booth-bukti: member boleh
+    // mengunggah tapi tidak boleh membaca; RETURNING akan menuntut izin SELECT juga).
+    const id = crypto.randomUUID();
+    await sebagai(klaim, (c) => c.query(
+      "insert into storage.objects(id, bucket_id, name, owner, metadata) values ($1, $2, $3, $4, $5)",
+      [id, bucket, nama, klaim.sub ?? null, JSON.stringify({ size: bytes.length, mimetype: tipe })]));
     berkas.set(`${bucket}/${nama}`, { bytes, tipe });
     return kirim(res, 200, { Id: id, Key: `${bucket}/${nama}` });
   } catch (e) {

@@ -30,14 +30,54 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--emas);outline-o
 .menu button{min-height:72px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:600 15px var(--f-body);cursor:pointer;padding:8px}
 .menu button:active{border-color:var(--emas)}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;z-index:40;max-width:90vw}
-/* Gerak: hanya transform/opacity (ringan). Mati di Mode Cepat dan bila HP minta kurangi gerak. */
-.btn,.menu button,.qty button{transition:transform .12s cubic-bezier(.2,.8,.3,1.4),border-color .12s}
-.btn:active:not(:disabled),.qty button:active:not(:disabled){transform:scale(.96)}
-.menu button:active{transform:scale(.95)}
+/* Gerak & umpan balik: hanya transform/opacity (ringan untuk HP murah), 100-200 ms, tidak pernah menghalangi ketukan.
+   Mati di Mode Cepat dan bila HP minta kurangi gerak (prefers-reduced-motion); perubahan warna saat ditekan tetap ada. */
+.btn,.menu button,.qty button,.metode button,.varian button,.cepat button,.aksi-item button,.po-kontrol button,.nota-baris,.tab button,.grup>summary{transition:transform .12s cubic-bezier(.2,.8,.3,1.4),background-color .12s,border-color .12s,filter .12s;-webkit-tap-highlight-color:transparent}
+.btn:active:not(:disabled),.qty button:active:not(:disabled),.metode button:active:not(:disabled),.varian button:active,.cepat button:active,.aksi-item button:active,.po-kontrol button:active,.nota-baris:active{transform:scale(.96)}
+.btn:active:not(:disabled){filter:brightness(.88)}
+.btn.ghost:active:not(:disabled){background:rgba(14,77,50,.1);filter:none}
+.menu button:active{transform:scale(.95);background:var(--bg)}
+.qty button:active:not(:disabled),.metode button:active:not([aria-pressed="true"]),.varian button:active,.cepat button:active,.aksi-item button:active,.po-kontrol button:active,.nota-baris:active{border-color:var(--emas);background:var(--bg)}
+.tab button:active{background:var(--bg)}
+/* Sibuk: spinner kecil di tombol yang menunggu server (aria-busy dipasang kasir.js) */
+button[aria-busy="true"]{cursor:progress}
+button[aria-busy="true"]::before{content:"";display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:putar .7s linear infinite}
+.btn[aria-busy="true"]:disabled{opacity:.7}
+@keyframes putar{to{transform:rotate(360deg)}}
+/* Keranjang: baris baru "pop", total "bump" */
+.baris.pop{animation:pop .3s cubic-bezier(.2,.8,.3,1.4)}
+@keyframes pop{0%{transform:scale(.97);background:rgba(201,162,75,.28)}60%{transform:scale(1.01)}100%{transform:scale(1);background:transparent}}
 .total b.naik{display:inline-block;animation:naik .32s cubic-bezier(.2,.8,.3,1.4)}
 @keyframes naik{0%{transform:scale(1)}40%{transform:scale(1.12);color:var(--hijau)}100%{transform:scale(1)}}
-.toast:not([hidden]){animation:muncul .22s ease-out}
-@keyframes muncul{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+/* Toast: geser + muncul; warna menurut jenis */
+.toast:not([hidden]){animation:muncul .2s ease-out}
+.toast.ok{background:#1f7a4d;color:#fff}
+.toast.galat{background:#b3261e;color:#fff}
+.toast.info{background:var(--ink);color:var(--bg)}
+@keyframes muncul{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+/* Galat: kartu/isian goyang ringan */
+.goyang{animation:goyang .36s ease-in-out}
+@keyframes goyang{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+/* Ganti layar/tab */
+.app.ganti{animation:ganti .18s ease-out}
+@keyframes ganti{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* Lunas: centang digambar */
+.centang{width:64px;height:64px;margin:0 auto 4px}
+.centang svg{width:100%;height:100%;fill:none;stroke:var(--hijau);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.centang circle{stroke-opacity:.35}
+.centang.main{animation:centang-muncul .3s cubic-bezier(.2,.8,.3,1.4)}
+.centang.main circle{stroke-dasharray:145;stroke-dashoffset:145;animation:gores .35s ease-out forwards}
+.centang.main path{stroke-dasharray:40;stroke-dashoffset:40;animation:gores .25s .25s ease-out forwards}
+@keyframes gores{to{stroke-dashoffset:0}}
+@keyframes centang-muncul{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+/* Kerangka saat memuat (shimmer) */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.kerangka{display:grid;gap:10px}
+.tulang{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.tulang i,.tulang.foto{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--line) 0%,var(--bg) 50%,var(--line) 100%);background-size:200% 100%;animation:kilau 1.2s linear infinite}
+.tulang i+i{width:60%}
+.tulang.foto{width:100%;height:100%;min-height:160px;padding:0;border:0}
+@keyframes kilau{from{background-position:100% 0}to{background-position:-100% 0}}
 html.cepat *,html.cepat *::before,html.cepat *::after{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* Jual */
@@ -211,3 +251,18 @@ html.besar body{zoom:1.15}
 .tiket-booth{border:2px dashed var(--emas,#C9A24B);border-radius:14px;padding:10px 14px;margin:10px 0;text-align:center}
 .tiket-booth p{margin:2px 0}
 .tiket-booth .kode.besar{font-size:30px;letter-spacing:3px}
+/* Booth: cek bukti bayar QRIS iPadBooth (dipindah dari /booth/kasir/) */
+#ke-booth[aria-pressed="true"]{background:var(--hijau);color:#fff}
+#ke-booth .badge{margin-left:6px}
+.bukti-list{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.bukti{display:grid;grid-template-columns:minmax(110px,180px) minmax(0,1fr);gap:12px;align-items:start;padding-top:12px;border-top:1px solid var(--line)}
+.bukti-foto{display:grid;place-items:center;min-height:160px;background:var(--bg);border-radius:12px;overflow:hidden}
+.bukti-foto img{width:100%;height:auto;display:block}
+.bukti-isi{display:grid;gap:6px;align-content:start;min-width:0}
+.nominal{font:700 24px var(--f-mono)}
+.bukti-aksi{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.btn.merah{background:var(--marun)}
+.tolak-booth{display:grid;gap:8px}
+.bukti-ipad{place-content:center;gap:4px;text-align:center;border:2px dashed var(--emas);padding:10px}
+.kode-ipad{font:700 26px/1 var(--f-mono);letter-spacing:.12em}
+@media (max-width:420px){.bukti{grid-template-columns:1fr}}

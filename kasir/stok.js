@@ -50,7 +50,7 @@ async function unggah(foto,awal){const path=`${S.user.id}/${awal}-${acakHex()}.j
   if(error)throw error;return path}
 async function ambilFoto(o){try{const x=await KasirFoto.ambil();const k=await KasirFoto.kecilkan(x);
     if(o.fotoUrl)URL.revokeObjectURL(o.fotoUrl);o.foto=k;o.fotoUrl=URL.createObjectURL(k);o.fotoPath=null;o.pesan="";A.render()}
-  catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))A.toast(A.errMsg(e))}}
+  catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))A.toast(A.errMsg(e),"galat")}}
 
 /* ---------- Sisa stok + atur bahan ---------- */
 function kemasan(b,n){if(!b.buy_unit||Number(b.buy_qty)<=1)return "";
@@ -243,7 +243,7 @@ function vSelisih(){const L=T.sel,d=L.data;
     <div class="aksi2"><label for="sel-dari">Dari<input id="sel-dari" type="date" value="${esc(L.dari)}"></label>
     <label for="sel-sampai">Sampai<input id="sel-sampai" type="date" value="${esc(L.sampai)}"></label></div>
     ${L.galat?`<p class="err" role="alert">${esc(L.galat)}</p>`:""}</section>`;
-  if(!d)return kepala+(L.memuat?`<p class="muted tengah">Memuat...</p>`:"");
+  if(!d)return kepala+(L.memuat?A.kerangka(4):"");
   const rows=d.rows.filter(r=>r.counts>0||Number(r.masuk)||Number(r.jual)||Number(r.produksi)||Number(r.koreksi)||Number(r.batal)),w=peringatanSelisih(rows);
   return kepala+`${w.length?`<section class="card peringatan" role="alert" id="sel-peringatan"><h2>Perlu diperhatikan</h2>${w.map(x=>`<p class="warn">${x}</p>`).join("")}</section>`:""}
   <section class="card" id="sel-ringkas"><div class="total"><span>Kekurangan</span><b${d.selisih_minus<0?' class="minus"':""}>${esc(rpTanda(d.selisih_minus))}</b></div>
@@ -293,7 +293,7 @@ function view(){
     ${T.galat?`<p class="err" role="alert">${esc(T.galat)}</p>`:""}
     ${T.hasil?`<p class="hasil" role="status" id="stok-hasil"><b>${esc(T.hasil)}</b></p>`:""}</section>`;
   if(T.sec==="selisih")return kepala+vSelisih();
-  if(!T.st)return kepala+`<p class="muted tengah">${T.memuat?"Memuat...":""}</p>`;
+  if(!T.st)return kepala+(T.memuat?A.kerangka(4):"");
   return kepala+({sisa:vSisa,belanja:vBelanja,produksi:vProduksi,resep:vResep,hitung:vHitung}[T.sec])()}
 function bind(){
   const m=$("stok-muat");if(m)m.onclick=()=>{T.hasil="";if(T.sec==="selisih")muatSelisih();else muat()};

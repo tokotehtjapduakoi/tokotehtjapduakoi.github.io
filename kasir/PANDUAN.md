@@ -124,6 +124,18 @@ Kasir otomatis keluar kalau 30 menit tidak dipakai. Keluar ditolak selama masih 
 - Hitung stok tutup toko dilewati; selisih stok tertangkap di hitung stok berikutnya.
 - Di **Laporan**, shift itu bertanda **DITUTUP PAKSA** beserta alasan, siapa, dan jamnya.
 
+**Booth (cek bayar QRIS iPadBooth):** dulu di halaman terpisah `/booth/kasir/`, sekarang ada di Kasir Koi. Tautan lama otomatis membuka Kasir Koi → Booth.
+- Ketuk tombol **Booth** di kepala kasir (sebelah Keluar). Angka merah di tombol itu = jumlah bukti bayar yang menunggu dicek. Bisa dibuka kasir maupun pemilik, juga sebelum buka toko.
+- Kasir mengecek sendiri tiap 15 detik selama aplikasi terbuka. Bukti baru berbunyi/bergetar sekali (dan notifikasi HP bila diizinkan), sama seperti pesanan online.
+- Tiap bukti menampilkan nominal, nama member + 4 angka terakhir HP, dan foto bukti (ketuk foto untuk memperbesar). Bayar QRIS dari iPad tidak punya foto: yang tampil **kode di iPad**, cocokkan dengan pelanggan.
+- **Cocokkan dulu dengan uang masuk** di aplikasi bank/merchant QRIS toko (nominal dan jam). Foto bisa diedit orang, jadi jangan terima hanya dari foto.
+- Uang sudah masuk: ketuk **Uang masuk, terima** lalu **OK**. Tiket langsung aktif (iPad lanjut sendiri / kode muncul di HP member).
+- Uang tidak ada atau kurang: ketuk **Tolak**, tulis alasannya (wajib, minimal 3 huruf, mis. "nominal kurang"), lalu **Tolak bukti**. Member melihat alasannya.
+- Bagian **24 jam terakhir** menunjukkan siapa menerima/menolak dan jam berapa.
+- Staf tidak bisa memeriksa bukti miliknya sendiri, dan QRIS dari iPad harus diterima akun kasir (bukan akun yang login di iPad). Ini dijaga server.
+
+**Gerak & getar:** tombol mengecil sebentar saat diketuk, tombol yang menunggu server menampilkan putaran kecil dan tidak bisa diketuk dua kali. HP bergetar singkat saat menu masuk keranjang, Bayar, Lunas, dan Terima. Pesan hijau = berhasil, merah = gagal (HP bergetar dan kotaknya bergoyang), gelap = info. Lunas menampilkan tanda centang. HP lambat: ketuk **Cepat** di kepala kasir untuk mematikan semua animasi (getar dan warna tetap). HP yang diatur "kurangi gerakan/animasi" juga otomatis tanpa animasi.
+
 ## 8. Stok bahan
 Stok berkurang sendiri setiap menu terjual, sesuai **resep** menu itu. Kalau ada minuman yang dibuat tanpa nota, bahannya tetap terpakai, jadi akan kelihatan sebagai **selisih** saat stok dihitung.
 
