@@ -80,5 +80,6 @@ test("cetak struk thermal: gambar jadi raster ESC/POS GS v 0 (hitam = bit 1), ke
   const k2 = 10 + 2 * 24;
   assert.deepEqual([...d.slice(k2, k2 + 8)], [0x1d, 0x76, 0x30, 0, 2, 0, 1, 0]); // sisa 1 baris
   assert.deepEqual([...d.slice(-3)], [0x1b, 0x64, 4]);
-  assert.equal(C.LEBAR, 384);
+  assert.equal(C.lebar(), 576, "bawaan kertas 80 mm");
+  assert.equal(C.KERTAS[58], 384);
 });

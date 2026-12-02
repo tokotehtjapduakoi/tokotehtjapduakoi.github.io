@@ -8,5 +8,6 @@
 window.BOOTH_CONFIG = {
   supabaseUrl: "https://trqjrhgtvvfviwcdhccp.supabase.co",
   supabaseKey: "sb_publishable_u1ddXj_2pbs27cqPpJi9Zg_Q78So7lr",
-  memoriUrl: "https://tokotehtjapduakoi.github.io/booth/m/"
+  memoriUrl: "https://tokotehtjapduakoi.github.io/booth/m/",
+  kertasMm: 80 // lebar kertas printer struk Bluetooth: 80 atau 58
 };

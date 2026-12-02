@@ -1,9 +1,11 @@
-/* iPadBooth · cetak struk ke printer thermal Bluetooth 58 mm (ESC/POS, mis. iWare portable).
+/* iPadBooth · cetak struk ke printer thermal Bluetooth 80 mm / 58 mm (ESC/POS, mis. iWare portable).
    Web Bluetooth: Chrome Android/laptop, dan iPad lewat browser Bluefy (Safari iPad tidak mendukung Bluetooth di web).
-   Gambar diubah ke hitam-putih 384 titik (lebar cetak 58 mm @203 dpi) dengan dithering, lalu dikirim sebagai GS v 0. */
+   Gambar diubah ke hitam-putih selebar area cetak (80 mm = 576 titik, 58 mm = 384 titik @203 dpi) dengan dithering,
+   lalu dikirim sebagai GS v 0. Ukuran kertas: BOOTH_CONFIG.kertasMm (bawaan 80). */
 (function(g){
 "use strict";
-const LEBAR=384;
+const KERTAS={80:576,58:384};
+const lebar=()=>KERTAS[((typeof window!=="undefined"&&window.BOOTH_CONFIG)||{}).kertasMm]||KERTAS[80];
 // Layanan BLE yang umum dipakai printer thermal murah. Printer lain: tambahkan UUID di sini.
 const LAYANAN=[0x18f0,0xff00,0xffe0,0xfee7,0xae30,"e7810a71-73ae-499d-8c15-faa9aef0c3f2","49535343-fe7d-4ae5-8fa9-9fafd205e455",
   "0000ff00-0000-1000-8000-00805f9b34fb"];
@@ -33,11 +35,11 @@ function escpos(rgba,w,h){
 
 /* Kanvas struk (+ QR di bawahnya) → kanvas 384 titik. qrSvgUrl: data URL gambar QR (opsional). */
 async function siapkan(cv,qrGambar,teksQr){
-  const s=LEBAR/cv.width,h1=Math.round(cv.height*s),q=qrGambar?240:0,h=h1+(q?q+70:0);
-  const c=document.createElement("canvas");c.width=LEBAR;c.height=h;const x=c.getContext("2d");
-  x.fillStyle="#fff";x.fillRect(0,0,LEBAR,h);x.drawImage(cv,0,0,LEBAR,h1);
-  if(q){x.imageSmoothingEnabled=false;x.drawImage(qrGambar,(LEBAR-q)/2,h1+10,q,q);
-    x.fillStyle="#000";x.font="600 20px system-ui,sans-serif";x.textAlign="center";x.fillText(teksQr||"",LEBAR/2,h1+q+44,LEBAR-20)}
+  const L=lebar(),k=L/384,s=L/cv.width,h1=Math.round(cv.height*s),q=qrGambar?Math.round(240*k):0,h=h1+(q?q+Math.round(70*k):0);
+  const c=document.createElement("canvas");c.width=L;c.height=h;const x=c.getContext("2d");
+  x.fillStyle="#fff";x.fillRect(0,0,L,h);x.drawImage(cv,0,0,L,h1);
+  if(q){x.imageSmoothingEnabled=false;x.drawImage(qrGambar,(L-q)/2,h1+10,q,q);
+    x.fillStyle="#000";x.font=`600 ${Math.round(20*k)}px system-ui,sans-serif`;x.textAlign="center";x.fillText(teksQr||"",L/2,h1+q+Math.round(44*k),L-20)}
   return c;
 }
 
@@ -70,5 +72,5 @@ async function cetak(cv,qrGambar,teksQr){
 const tersambung=()=>!!tulis;
 const nama=()=>alat&&alat.name||"";
 
-g.BoothCetak={didukung,sambung,cetak,siapkan,escpos,tersambung,nama,LEBAR};
+g.BoothCetak={didukung,sambung,cetak,siapkan,escpos,tersambung,nama,lebar,KERTAS};
 })(typeof window!=="undefined"?window:globalThis);
