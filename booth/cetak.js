@@ -77,20 +77,24 @@ async function cetak(cv,qrGambar,teksQr){
 const tersambung=()=>!!tulis;
 const nama=()=>alat&&alat.name||"";
 
-/* ---------- Cetak foto (printer foto 4R / 4x6 inci, mis. printer foto kecil AirPrint) ----------
-   Semua frame selain struk ditata ke satu kertas 4x6 @300 dpi: strip = 2 strip berdampingan (gunting tengah),
-   kartu = ukuran asli 63x88 mm + garis potong, tiket = mendatar + garis potong, lainnya penuh. */
-function garisPotong(x,X,Y,W,H){const p=36,g=18;x.save();x.strokeStyle="#9a9a9a";x.lineWidth=2;x.beginPath();
+/* ---------- Cetak foto (printer foto 4R / 4x6 inci, AirPrint) ----------
+   Tiap frame ditata supaya satu kertas 4x6 @300 dpi terpakai penuh, tanpa sisa terbuang:
+   strip = 2 strip berdampingan (gunting tengah), kartu = 2 kartu ukuran asli 63x88 mm berdampingan (kertas mendatar),
+   tiket = 2 tiket bertumpuk (kertas mendatar), 1 foto/kolase/poster = penuh. Dua salinan = untuk berdua. */
+const LEMBAR_DATAR=["card","tiket"];
+function garisPotong(x,X,Y,W,H){const p=30,g=14;x.save();x.strokeStyle="#9a9a9a";x.lineWidth=2;x.beginPath();
   for(const [cx,cy,dx,dy] of [[X,Y,-1,-1],[X+W,Y,1,-1],[X,Y+H,-1,1],[X+W,Y+H,1,1]]){
     x.moveTo(cx+dx*g,cy);x.lineTo(cx+dx*(g+p),cy);x.moveTo(cx,cy+dy*g);x.lineTo(cx,cy+dy*(g+p))}
   x.stroke();x.restore()}
 function lembarFoto(cv,layout){
-  const datar=layout==="tiket",W=datar?1800:1200,H=datar?1200:1800,c=document.createElement("canvas");c.width=W;c.height=H;
+  const datar=LEMBAR_DATAR.includes(layout),W=datar?1800:1200,H=datar?1200:1800,c=document.createElement("canvas");c.width=W;c.height=H;
   const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);
-  if(/^strip/.test(layout)){x.drawImage(cv,0,0,600,1800);x.drawImage(cv,600,0,600,1800); // 2 strip, gunting di tengah
+  if(/^strip/.test(layout)){x.drawImage(cv,0,0,600,1800);x.drawImage(cv,600,0,600,1800);
     x.strokeStyle="rgba(0,0,0,.25)";x.setLineDash([10,14]);x.beginPath();x.moveTo(600,0);x.lineTo(600,30);x.moveTo(600,1770);x.lineTo(600,1800);x.stroke()}
-  else if(layout==="card"){const X=(W-744)/2,Y=(H-1039)/2;x.drawImage(cv,X,Y,744,1039);garisPotong(x,X,Y,744,1039)}
-  else if(datar){const Y=(H-700)/2;x.drawImage(cv,0,Y,1800,700);garisPotong(x,0,Y,1800,700)}
+  else if(layout==="card"){const cw=744,ch=1039,gap=(W-2*cw)/3,Y=(H-ch)/2; // 2 kartu ukuran asli
+    for(const X of [gap,2*gap+cw]){x.drawImage(cv,X,Y,cw,ch);garisPotong(x,X,Y,cw,ch)}}
+  else if(layout==="tiket"){const th=Math.floor(H/2)-24,tw=Math.round(th*1800/700),X=(W-tw)/2; // 2 tiket bertumpuk
+    for(const Y of [12,H/2+12]){x.drawImage(cv,X,Y,tw,th);garisPotong(x,X,Y,tw,th)}}
   else x.drawImage(cv,0,0,W,H);
   return c;
 }
@@ -99,7 +103,7 @@ async function cetakFoto(cv,layout,namaFile){
   const c=lembarFoto(cv,layout),b=await new Promise(ok=>c.toBlob(ok,"image/jpeg",0.95));
   const file=new File([b],(namaFile||"foto-booth")+".jpg",{type:"image/jpeg"});
   if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return "bagikan"}
-  const url=URL.createObjectURL(b),datar=layout==="tiket",f=document.createElement("iframe");
+  const url=URL.createObjectURL(b),datar=LEMBAR_DATAR.includes(layout),f=document.createElement("iframe");
   f.style.cssText="position:fixed;width:0;height:0;border:0;right:0;bottom:0";document.body.appendChild(f);
   f.srcdoc=`<!doctype html><style>@page{size:${datar?"6in 4in":"4in 6in"};margin:0}html,body{margin:0}img{width:100%;height:auto;display:block}</style><img src="${url}">`;
   await new Promise(ok=>{f.onload=ok;setTimeout(ok,1500)});

@@ -27,3 +27,6 @@
 .produk span{font-size:14px;opacity:.85}
 .produk.on{border-color:#C9A24B;background:rgba(201,162,75,.16)}
 .produk:focus-visible{outline:3px solid #C9A24B;outline-offset:2px}
+.produk{grid-template-columns:44px 1fr;align-items:center;column-gap:12px}
+.produk .isi{display:grid;gap:2px}.produk small{font-size:12px;opacity:.75}
+.produk .ikon-layout{width:44px;height:64px}.ikon-layout .kertas{fill:#F6EFDF}.ikon-layout .slot{fill:#C9A24B;opacity:.85}

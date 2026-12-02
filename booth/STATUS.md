@@ -75,6 +75,13 @@ Modul di repo website yang sudah ada (JS murni + Supabase yang sama, GitHub Page
   berdampingan untuk digunting, kartu 63x88 mm + garis potong, tiket mendatar + garis potong, lainnya penuh) lalu lembar share
   (Print/aplikasi printer foto) -> dialog cetak -> unduh. Cukup 2 alat: printer thermal kecil + printer foto 4R (AirPrint/aplikasi).
 
+## Ikon frame, cetak tanpa sisa, ajakan member, keamanan QRIS iPad (2026-12-02)
+- Ikon bentuk frame (I.ikonLayout) di pilihan produk iPad & /booth/bayar/ + daftar gaya yang termasuk.
+- Lembar 4R tanpa sisa: kartu = 2 kartu 63x88 mm berdampingan (kertas mendatar), tiket = 2 tiket bertumpuk, strip = 2 strip.
+- Struk tercetak otomatis bila printer thermal sudah tersambung sejak struk sebelumnya.
+- Halaman QR: ajakan daftar member Kolam Koi (../../kolam/?dari=booth) + ajakan Atelier Dua Kenari, hanya bila kenangan terbuka.
+- booth_qris_decide: tiket QRIS dari iPad tidak bisa diterima akun yang membuatnya (akun kru iPad) — harus akun kasir.
+
 ## Pasang (pemilik)
 1. Supabase SQL Editor: jalankan `booth/setup.sql` (setelah kolam & kasir).
 2. iPad: buka `https://tokotehtjapduakoi.github.io/booth/`, Add to Home Screen, aktifkan Guided Access. Pakai akun kru khusus.

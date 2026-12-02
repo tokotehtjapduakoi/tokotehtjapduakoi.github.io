@@ -73,7 +73,8 @@ const V={
     <div class="baris">${tombolKembali("setuju")}${st().pay_qris?`<button type="button" class="btn" id="qris-sini">${esc(t("qrisSini"))}</button>`:""}</div></div>`,
   produk:()=>`<div class="layar langkah">${brand()}<h1>${esc(t("produkJudul"))}</h1>
     <div class="kisi-produk">${(S.kiosk.produk||[]).map(p=>`<button type="button" class="kartu-produk" data-produk="${esc(p.id)}">
-      <span>${esc(p.name)}</span><b>${esc(rupiah(p.price))}</b></button>`).join("")}</div>
+      ${I.ikonLayout(I.gayaWakil(p.layouts))}<span class="isi"><span>${esc(p.name)}</span><b>${esc(rupiah(p.price))}</b>
+      <small>${esc((p.layouts||[]).map(l=>t(l)).join(" · "))}</small></span></button>`).join("")}</div>
     <div class="baris">${tombolKembali("tiket")}</div></div>`,
   qris:()=>{const q=S.qris||{};return `<div class="layar langkah">${brand()}<h1>${esc(t("qrisJudul",{rp:rupiah(q.amount),produk:q.name||""}))}</h1>
     <div class="qris-kiosk"><img class="qris-gambar" src="aset/qris.png" alt="QRIS Toko Teh Tjap Dua Koi" width="784" height="785">
@@ -134,10 +135,7 @@ const V={
     <button class="btn ghost" id="tutupstaf">Kembali ke layar pelanggan</button><button class="btn ghost bahaya" id="keluar">Keluar akun</button></div></div>`
 };
 
-function ikonLayout(l){const L=I.tataLetak(l);
-  return `<svg viewBox="0 0 ${L.w} ${L.h}" class="ikon-layout" aria-hidden="true"><rect width="${L.w}" height="${L.h}" rx="24" class="kertas"/>
-  ${L.slots.map(r=>`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="8" class="slot"/>`).join("")}
-  <rect x="${L.w*0.3}" y="${L.footer.y+L.footer.h*0.35}" width="${L.w*0.4}" height="${L.footer.h*0.12}" rx="6" class="slot"/></svg>`.replace(/\s+/g," ")}
+const ikonLayout=l=>I.ikonLayout(l);
 const filterAktif=()=>S.atur.filter||(S.layout==="receipt"?"mono":I.temaCfg(S.tema&&S.tema.config).filter); // struk thermal: hitam-putih
 
 /* ---------- Pengikat ---------- */
@@ -197,7 +195,8 @@ const B={
     $("batal").onclick=()=>batalkan();$("simpan").onclick=()=>simpan()},
   hasil(){const q=window.qrcode(0,"M");q.addData(urlQr());q.make();$("qr").innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true});
     $("selesai").onclick=()=>selesaikan();hasilSampai=Date.now()+HASIL_DETIK*1000;
-    if($("cetak"))$("cetak").onclick=()=>cetakStruk(q);
+    if($("cetak")){$("cetak").onclick=()=>cetakStruk(q);
+      if(BoothCetak.tersambung())cetakStruk(q)} // printer struk sudah tersambung sejak struk sebelumnya: cetak otomatis
     if($("cetak-foto"))$("cetak-foto").onclick=async()=>{const b=$("cetak-foto"),info=$("cetak-info");hasilSampai=Date.now()+HASIL_DETIK*1000;
       b.disabled=true;try{const cara=await BoothCetak.cetakFoto(S.cv,S.layout,"tjapduakoi-"+S.layout);info.textContent=t("cetakFoto_"+cara)}
       catch(e){info.textContent=e&&e.name==="AbortError"?"":String(e.message||e)}finally{b.disabled=false}};

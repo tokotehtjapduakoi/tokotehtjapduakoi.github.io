@@ -37,3 +37,8 @@ figure{margin:0;border-radius:10px;overflow:hidden;background:#e9e1cd;box-shadow
 .acara-label{font:500 11px "JetBrains Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:#E3C27A;margin:0!important}
 .acara-tombol{display:inline-flex;align-items:center;min-height:46px;padding:10px 20px;border-radius:999px;background:#F4F0E2;color:#5E1C26;font-weight:600;text-decoration:none}
 .acara-tombol:focus-visible{outline:3px solid #E3C27A;outline-offset:3px}
+/* Ajakan member Kolam Koi */
+.member{margin:28px 0 0;padding:18px 18px 20px;border-radius:14px;background:#0E4D32;color:#F6EFDF}
+.member h2{color:#F6EFDF;margin:0 0 8px;font-size:21px}.member p{margin:0 0 12px;font-size:15px}
+.member-tombol{display:inline-flex;align-items:center;min-height:46px;padding:10px 20px;border-radius:999px;background:#C9A24B;color:#08301F;font-weight:700;text-decoration:none}
+.member-tombol:focus-visible{outline:3px solid #F6EFDF;outline-offset:3px}

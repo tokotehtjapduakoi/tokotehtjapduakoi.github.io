@@ -880,6 +880,8 @@ begin
   if t.id is null then raise exception 'Bukti tidak ada'; end if;
   if t.status <> 'menunggu' then raise exception 'Bukti ini sudah diputuskan'; end if;
   if t.member_id = auth.uid() then raise exception 'Tidak boleh memeriksa bukti milik sendiri'; end if;
+  -- QRIS dari iPad: akun kru yang membuatnya (login di iPad) tidak boleh menerima sendiri; kasir yang melihat uang masuk.
+  if t.kiosk_device is not null and t.created_by = auth.uid() then raise exception 'Pembayaran dari iPad diterima akun kasir, bukan akun iPad'; end if;
   if p_ok is null then raise exception 'Pilih terima atau tolak'; end if;
   if not p_ok and length(v_note) not between 3 and 200 then raise exception 'Tulis alasan penolakan (3-200 huruf)'; end if;
   if length(v_note) > 200 then raise exception 'Catatan paling panjang 200 huruf'; end if;

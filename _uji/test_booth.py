@@ -546,6 +546,8 @@ def test_qris_di_ipad(db):
     assert j(db, f"select booth_kiosk_qris_status('{DEV}', '{q1['id']}')", kru)["status"] == "ditolak"
     baris = [x for x in j(db, "select booth_qris_list()", kru) if x["id"] == q2["id"]][0]
     assert baris["ipad"] is True and baris["code"] == q2["code"] and baris["proof_path"] is None
+    with pytest.raises(SqlError, match="akun kasir"):  # akun iPad tidak boleh menerima pembayarannya sendiri
+        db.sql(f"select booth_qris_decide('{q2['id']}', true, '')", sebagai=kru)
     kasir2 = db.user("kasir2@x.id", peran="kasir")
     db.sql(f"select booth_qris_decide('{q2['id']}', true, '')", sebagai=kasir2)
     st2 = j(db, f"select booth_kiosk_qris_status('{DEV}', '{q2['id']}')", kru)

@@ -196,3 +196,6 @@ input:focus{outline:none;border-color:var(--emas)}
   background:rgba(246,239,223,.06);color:var(--krem);font:600 20px var(--f-judul,Georgia,serif);text-align:left;cursor:pointer}
 .kartu-produk b{font:700 26px "JetBrains Mono",ui-monospace,monospace;color:var(--emas)}
 .kartu-produk:focus-visible{outline:3px solid var(--emas);outline-offset:3px}
+.kartu-produk{grid-template-columns:72px 1fr;align-items:center;column-gap:18px}
+.kartu-produk .ikon-layout{width:72px;height:100px}.kartu-produk .isi{display:grid;gap:6px}
+.kartu-produk small{font:500 13px var(--f-isi,system-ui);color:rgba(246,239,223,.7)}

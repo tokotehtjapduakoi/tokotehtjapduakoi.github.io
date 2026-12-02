@@ -49,7 +49,8 @@ function render(){const a=$("app");
   const daftar=i.produk||[],pilih=produk();
   if(i.pay.enabled&&daftar.length)h+=`<section class="card"><h2>Pilih foto</h2><div class="produk-pilih" role="radiogroup" aria-label="Produk booth">
     ${daftar.map(p=>`<button type="button" class="produk${pilih&&pilih.id===p.id?" on":""}" role="radio" aria-checked="${!!(pilih&&pilih.id===p.id)}" data-produk="${p.id}">
-      <b>${esc(p.name)}</b><span>${p.points?`${p.points} poin · `:""}${rp(p.price)}</span></button>`).join("")}</div></section>`;
+      ${window.BoothInti?BoothInti.ikonLayout(BoothInti.gayaWakil(p.layouts)):""}<span class="isi"><b>${esc(p.name)}</b><span>${p.points?`${p.points} poin · `:""}${rp(p.price)}</span>
+      <small>${esc((p.layouts||[]).map(l=>BoothInti?BoothInti.t("id",l):l).join(" · "))}</small></span></button>`).join("")}</div></section>`;
   if(i.pay.enabled&&i.pay.points){const r=rencana(),nama=Object.fromEntries(i.cards.map(c=>[c.id,c.name]));
     const dipakai=[(i.bank?`saldo ${Math.min(i.bank,hargaPoin())}`:""),...Object.entries(r.sel).map(([id,n])=>`${esc(nama[id]||id)} ×${n}`)].filter(Boolean);
     h+=`<section class="card"><div class="row"><h2>Tukar poin${pilih?` · ${esc(pilih.name)}`:""}</h2><b class="harga">${hargaPoin()} poin</b></div>

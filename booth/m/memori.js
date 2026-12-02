@@ -38,7 +38,7 @@ function tampil(m,token){
   const video=m.motion_path?I.urlBerkas(u,m.motion_path,m.motion_sig):null;
   const videoUnduh=m.motion_path?I.urlBerkas(u,m.motion_path,m.motion_sig,nama+"."+ext):null;
   const k=m.card;
-  $("ajak-acara").hidden=false; // ajakan Atelier Dua Kenari hanya di bawah kenangan yang terbuka
+  $("ajak-acara").hidden=false;$("ajak-member").hidden=false; // ajakan Atelier Dua Kenari hanya di bawah kenangan yang terbuka
   $("app").innerHTML=`<h1>${esc(T.judul)}</h1>
     <p class="meta">${esc(m.theme_name||"")} · ${esc(T.sampai)} ${esc(I.tglWita(new Date(m.expires_at),en?"en":"id"))}</p>
     ${k?`<p class="asli"><b>✓ ${esc(I.t(en?"en":"id","kartuAsli"))}</b><br>${esc(k.rarity)} · ${esc(k.serial)} · ATK ${esc(k.power)} · DEF ${esc(k.defense)}<br><small>${esc(I.t(en?"en":"id","kenanganIsi"))}</small></p>`:""}

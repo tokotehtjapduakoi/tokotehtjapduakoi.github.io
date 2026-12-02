@@ -195,7 +195,14 @@ const tokenSah=s=>/^[0-9a-f]{32}$/.test(String(s||""));
 // Halaman QR memakai fragmen (#token): token tidak terkirim ke server web/log/referer.
 const urlMemori=(dasar,token)=>String(dasar).replace(/#.*$/,"")+"#"+token;
 
-const BoothInti={LAYOUT,LAYOUT_URUT,LAYOUT_PENUH,tataLetak,potongCover,FILTER,FILTER_URUT,filterPiksel,TEMA_DASAR,temaCfg,FONT,
+/* Ikon bentuk frame (SVG) dari tata letak: kertas, kotak foto, garis judul. Dipakai kiosk, halaman member, pemilik. */
+function ikonLayout(l){const L=tataLetak(l);
+  return `<svg viewBox="0 0 ${L.w} ${L.h}" class="ikon-layout" aria-hidden="true"><rect width="${L.w}" height="${L.h}" rx="24" class="kertas"/>
+  ${L.slots.map(r=>`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="8" class="slot"/>`).join("")}
+  <rect x="${L.w*0.3}" y="${L.footer.y+L.footer.h*0.35}" width="${L.w*0.4}" height="${L.footer.h*0.12}" rx="6" class="slot"/></svg>`.replace(/\s+/g," ")}
+// Gaya yang mewakili satu produk (Strip Foto → strip 3).
+const gayaWakil=ls=>{const a=Array.isArray(ls)&&ls.length?ls:["strip3"];return a.includes("strip3")?"strip3":a[0]};
+const BoothInti={ikonLayout,gayaWakil,LAYOUT,LAYOUT_URUT,LAYOUT_PENUH,tataLetak,potongCover,FILTER,FILTER_URUT,filterPiksel,TEMA_DASAR,temaCfg,FONT,
   STRUK,STRUK_URUT,ELEMEN,ELEMEN_URUT,RARITY_WARNA,
   TEKS,t,tglWita,pilihMime,mimeDasar,ekstensi,jalur,tandaTangan,urlBerkas,tokenSah,urlMemori};
 if(typeof module!=="undefined"&&module.exports)module.exports=BoothInti;else g.BoothInti=BoothInti;
