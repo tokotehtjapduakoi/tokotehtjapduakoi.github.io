@@ -160,7 +160,7 @@ test("pemilik (aal2): tab Nota, sakelar klaim lama, staf dengan nomor HP", () =>
   await buka(h, server, "/kolam/admin/");
   await masuk(h.page, "pemilik@uji.id");
   await h.page.locator("#tabs").getByRole("button", { name: "Nota" }).waitFor();
-  assert.deepEqual(await h.page.locator("#tabs button").allTextContents(), ["Nota", "Voucher", "Posting", "Member", "Staf", "Mahjong"]);
+  assert.deepEqual(await h.page.locator("#tabs button").allTextContents(), ["Nota", "Voucher", "Posting", "Member", "Staf", "Mahjong", "Booth"]);
   const lg = h.page.getByLabel("Klaim nomor nota lama (ESB)");
   await lg.waitFor();
   assert.equal(await lg.isChecked(), true);
@@ -173,7 +173,10 @@ test("pemilik (aal2): tab Nota, sakelar klaim lama, staf dengan nomor HP", () =>
   await h.page.getByText("Nota manual oleh kasir dimatikan").waitFor();
   assert.equal((await sql.query("select kasir_nota_manual from kk_settings")).rows[0].kasir_nota_manual, false);
   // pemilik 2 langkah tetap melihat tab Nota
-  assert.deepEqual(await h.page.locator("#tabs button").allTextContents(), ["Nota", "Voucher", "Posting", "Member", "Staf", "Mahjong"]);
+  assert.deepEqual(await h.page.locator("#tabs button").allTextContents(), ["Nota", "Voucher", "Posting", "Member", "Staf", "Mahjong", "Booth"]);
+  await h.page.locator("#tabs").getByRole("button", { name: "Booth" }).click();
+  await h.page.getByRole("link", { name: /Pengaturan booth/ }).waitFor();
+  assert.equal(await h.page.getByRole("link", { name: /Pengaturan booth/ }).getAttribute("href"), "../../booth/pemilik/");
   await h.page.locator("#tabs").getByRole("button", { name: "Staf" }).click();
   await h.page.getByLabel("Email kasir").fill("budi@uji.id");
   await h.page.getByLabel("Nama", { exact: true }).fill("Budi");
@@ -207,7 +210,7 @@ test("pemilik tanpa 2 langkah di admin: daftar TOTP lewat KoiMfa, lalu tab Nota 
   await buka(h, server, "/kolam/admin/");
   await masuk(page, "bos@uji.id");
   await page.getByRole("heading", { name: "Verifikasi 2 langkah" }).waitFor();
-  assert.deepEqual(await page.locator("#tabs button").allTextContents(), ["Voucher", "Posting", "Member", "Staf", "Mahjong"]);
+  assert.deepEqual(await page.locator("#tabs button").allTextContents(), ["Voucher", "Posting", "Member", "Staf", "Mahjong", "Booth"]);
   await page.getByRole("button", { name: "Pasang verifikasi 2 langkah" }).click();
   await page.getByAltText("QR verifikasi 2 langkah").waitFor();
   assert.equal(await page.locator("#mfa-rahasia").innerText(), "JBSWY3DPEHPK3PXP");
