@@ -132,15 +132,62 @@ function vKeranjang(){if(!J.cart.length)return `<p class="muted">Keranjang koson
   return J.cart.map((l,i)=>`<div class="baris"><div><b>${esc(l.item)}</b> ${esc(l.variant)}${l.opsiLabel?`<div class="small">${esc(l.opsiLabel)}</div>`:""}${l.note?`<div class="small catatan">“${esc(l.note)}”</div>`:""}<div class="small muted">${rp(l.price)} × ${l.qty} = ${rp(l.price*l.qty)}</div></div>
   <div class="qty"><button type="button" data-min="${i}" aria-label="Kurangi satu"${l.qty<=1?" disabled":""}>−</button><span aria-label="Jumlah">${l.qty}</span><button type="button" data-plus="${i}" aria-label="Tambah satu">+</button></div></div>
   <div class="aksi-item"><button type="button" data-note="${i}">Catatan</button><button type="button" data-pisah="${i}">Pisah bill</button><button type="button" data-del="${i}">Hapus</button></div>`).join("")}
-// Pesanan dari meja (QR /menu/): dicek tiap 20 detik di layar menu; Muat = isi keranjang + nama, lalu bayar seperti biasa.
-let PO={data:[],teks:""};
-async function muatPesananMeja(){if(!S.user||!S.me||!S.me.shift||!daring())return;
-  try{const d=await rpc("pos_preorder_list",{}),t=JSON.stringify(d);if(t!==PO.teks){const baru=d.some(x=>!PO.data.some(y=>y.id===x.id));PO={data:d,teks:t};
-    if(baru&&d.length)try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}if(S.tab==="jual"&&J.tahap==="menu")render()}}catch(e){}}
-setInterval(()=>{if(S.tab==="jual"&&!document.hidden)muatPesananMeja()},20000);
-function vPesananMeja(){if(!PO.data.length)return "";const peta={};for(const i of cat().items)for(const v of i.variants||[])peta[v.id]=`${i.name} ${v.name}`;
-  return `<section class="card" id="pesanan-meja"><h2>Pesanan dari meja (${PO.data.length})</h2>${PO.data.map(p=>`<div class="baris"><div><b>${esc(p.code)}</b> ${esc(p.name||"")}${p.table?` · meja ${esc(p.table)}`:""}
-    <div class="small muted">${(p.lines||[]).map(l=>`${esc(l.qty)}× ${esc(peta[l.variant_id]||"menu")}`).join(", ")}</div></div><button type="button" class="btn sm" data-po="${esc(p.id)}">Muat</button></div>`).join("")}</section>`}
+// Pesanan online (/menu/, atas nama): dicek tiap 8 detik saat tab Jual terbuka (20 detik bila layar/tab tidak aktif),
+// dan langsung saat Jual dibuka. Muat = isi keranjang (pilihan & catatan ikut, struktur sama dengan tambah()) + nama;
+// pelanggan pilih QRIS = metode QRIS langsung terpilih. Tolak = dua ketuk: Tolak lalu alasan (pelanggan melihat "ditolak").
+let PO={data:[],teks:"",tolak:null,baru:"",jalan:false,ts:0};
+const ALASAN_TOLAK=[["iseng","Iseng/salah"],["habis","Habis"],["lainnya","Lainnya"]];
+const petaVarian=()=>{const p={};for(const i of cat().items)for(const v of i.variants||[])p[v.id]={i,v};return p};
+// Pemberitahuan "ada yang masuk" (dipakai pesanan online): bunyi WebAudio (setelah sentuhan pertama, bisa dibisukan), getar,
+// judul tab berkedip bila tab tidak aktif, notifikasi sistem lewat service worker bila pemilik HP mengizinkan (tombol, tidak otomatis).
+const NT={bisu:bacaJson("kasir.po.bisu")===true,dilihat:new Set(bacaJson("kasir.po.dilihat")||[]),audio:null,kedip:null,judul:document.title};
+document.addEventListener("pointerdown",()=>{if(NT.audio)return;try{NT.audio=new (window.AudioContext||window.webkitAudioContext)();NT.audio.resume&&NT.audio.resume()}catch(e){}},true);
+function bunyiNotif(){if(NT.bisu||!NT.audio)return;
+  try{const c=NT.audio,g=c.createGain();g.gain.value=.18;g.connect(c.destination);
+    [[988,0],[1319,.22]].forEach(([f,t])=>{const o=c.createOscillator();o.frequency.value=f;o.connect(g);o.start(c.currentTime+t);o.stop(c.currentTime+t+.18)})}catch(e){}}
+function kedipJudul(teks){if(!document.hidden)return;clearInterval(NT.kedip);let on=false;
+  NT.kedip=setInterval(()=>{on=!on;document.title=on?teks:NT.judul},1000)}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&NT.kedip){clearInterval(NT.kedip);NT.kedip=null;document.title=NT.judul}});
+const notifBisa=()=>"Notification" in window&&"serviceWorker" in navigator;
+async function notifSistem(judul,isi){try{if(!notifBisa()||Notification.permission!=="granted"||!document.hidden)return;
+  const r=await navigator.serviceWorker.getRegistration();if(r)await r.showNotification(judul,{body:isi,tag:"kasir-masuk",renotify:true,icon:"ikon-192.png"})}catch(e){}}
+function beriTahu(judul,isi,n){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+  bunyiNotif();kedipJudul(`(${n}) ${judul}`);notifSistem(judul,isi)}
+async function muatPesananMeja(){if(!S.user||!S.me||!S.me.shift||!daring()||PO.jalan)return;PO.jalan=true;PO.ts=Date.now();
+  try{const d=await rpc("pos_preorder_list",{}),t=JSON.stringify(d);if(t!==PO.teks){
+    const baru=d.filter(x=>!NT.dilihat.has(x.id));PO.data=d;PO.teks=t;if(PO.tolak!=null&&!d.some(x=>x.id===PO.tolak))PO.tolak=null;
+    const diMenu=S.tab==="jual"&&J.tahap==="menu";
+    if(baru.length){for(const x of baru)NT.dilihat.add(x.id);tulisJson("kasir.po.dilihat",[...NT.dilihat].slice(-300));
+      PO.baru=baru.map(x=>x.name+" ("+x.code+")").join(", ");clearTimeout(PO.h);
+      PO.h=setTimeout(()=>{PO.baru="";if(S.tab==="jual"&&J.tahap==="menu")render()},15000);
+      beriTahu("Pesanan baru",PO.baru,baru.length);if(!diMenu)toast("Pesanan online baru: "+PO.baru)}
+    renderTab();if(diMenu)render()}}catch(e){}finally{PO.jalan=false}}
+setInterval(()=>{if(S.tab==="jual"&&(!document.hidden||Date.now()-PO.ts>=20000))muatPesananMeja()},8000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.tab==="jual")muatPesananMeja()});
+function hargaBaris(l,m){const ids=(l.options||[]).filter(id=>opsiKatalog().some(o=>String(o.id)===String(id)));return m?(m.v.price+opsiHarga(ids))*(Number(l.qty)||0):0}
+function barisPesanan(l,peta){const m=peta[l.variant_id];
+  const o=(l.options||[]).map(id=>{const x=opsiKatalog().find(y=>String(y.id)===String(id));return x?x.name:"pilihan tidak ada"});
+  return `${esc(l.qty)}× ${esc(m?m.i.name+" "+m.v.name:"menu tidak ada")}${o.length?` (${esc(o.join(", "))})`:""}${habis(l.variant_id)?` <span class="lencana merah">habis?</span>`:""}${l.note?` <span class="catatan">“${esc(l.note)}”</span>`:""}`}
+const vKontrolPO=()=>`<div class="po-kontrol small"><span class="muted">Pesanan online</span><button type="button" id="po-suara" aria-pressed="${!NT.bisu}">${NT.bisu?"Suara mati":"Suara nyala"}</button>${notifBisa()&&Notification.permission==="default"?`<button type="button" id="po-notif">Aktifkan notifikasi</button>`:""}</div>`;
+function vPesananMeja(){if(!PO.data.length)return vKontrolPO();const peta=petaVarian();
+  return `<section class="card" id="pesanan-meja"><h2>Pesanan online (${PO.data.length})</h2>${PO.baru?`<p class="po-baru" role="status">Pesanan baru: ${esc(PO.baru)}</p>`:""}${PO.data.map(p=>`<div class="po"><div class="baris"><div>
+    <div class="po-nama">${esc(p.name||"(tanpa nama)")}</div><div class="po-kode" aria-label="Kode pesanan ${esc(p.code)}">${esc(p.code)}</div>
+    <div class="small muted">${p.at?"Masuk "+esc(new Date(p.at).toTimeString().slice(0,5))+" · ":""}Total ${rp((p.lines||[]).reduce((a,l)=>a+hargaBaris(l,peta[l.variant_id]),0))}</div>
+    ${p.pay==="qris"?`<div><span class="lencana kuning">QRIS — cek mutasi masuk dulu</span></div>`:""}
+    <div class="small">${(p.lines||[]).map(l=>barisPesanan(l,peta)).join("<br>")}</div></div>
+    <div class="po-aksi"><button type="button" class="btn sm" data-po="${esc(p.id)}">Muat</button><button type="button" class="btn sm ghost" data-po-tolak="${esc(p.id)}" aria-expanded="${PO.tolak===p.id}">Tolak</button></div></div>
+    ${PO.tolak===p.id?`<p class="small muted">Alasan menolak:</p><div class="metode" role="group" aria-label="Alasan menolak pesanan ${esc(p.name)}">${ALASAN_TOLAK.map(a=>`<button type="button" data-po-alasan="${esc(a[0])}" data-id="${esc(p.id)}">${esc(a[1])}</button>`).join("")}<button type="button" data-po-batal>Batal</button></div>`:""}</div>`).join("")}${vKontrolPO()}</section>`}
+// Baris pesanan online -> keranjang. Menu/pilihan yang sudah tidak ada dibuang dan dilaporkan (true).
+function muatBarisPesanan(lines){const peta=petaVarian();let berubah=false;J.naik=true;
+  for(const l of lines){const m=peta[l.variant_id];if(!m){berubah=true;continue}
+    const asal=(l.options||[]).map(Number);
+    const ids=m.i.has_options?asal.filter(id=>opsiKatalog().some(o=>Number(o.id)===id)).sort((a,b)=>a-b):[];
+    if(ids.length!==asal.length)berubah=true;
+    const note=String(l.note||"").replace(/\s+/g," ").trim().slice(0,60),qty=Math.max(1,Math.min(999,Number(l.qty)||1)),kunci=ids.join(",");
+    const ada=!note&&J.cart.find(x=>String(x.vid)===String(m.v.id)&&(x.opsi||[]).join(",")===kunci&&!x.note);
+    if(ada)ada.qty=Math.min(ada.qty+qty,999);
+    else J.cart.push({vid:m.v.id,item:m.i.name,variant:m.v.name,price:m.v.price+opsiHarga(ids),qty,opsi:ids,opsiLabel:opsiLabel(ids),...(note?{note}:{})})}
+  return berubah}
 // Pesanan terakhir yang Lunas (untuk tombol Ulangi), per kasir di HP ini.
 const pesananTerakhir=()=>{try{return JSON.parse(localStorage.getItem("kasir.terakhir."+(S.user?S.user.id:""))||"[]")}catch(e){return []}};
 // Pesanan tersimpan (bayar nanti) & pisah bill: keranjang disimpan di HP ini per kasir (bukan nota, belum dibayar).
@@ -301,11 +348,20 @@ function bindJual(){
   document.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>{J.sheet=b.dataset.item;J.opsi=[];render()});
   document.querySelectorAll("[data-opsi]").forEach(b=>b.onclick=()=>{pilihOpsi(b.dataset.opsi);render()});
   document.querySelectorAll("[data-po]").forEach(b=>b.onclick=async()=>{b.disabled=true;
-    try{const r=await rpc("pos_preorder_take",{p_id:Number(b.dataset.po)}),peta={};for(const i of cat().items)for(const v of i.variants||[])peta[v.id]={i,v};
+    try{const r=await rpc("pos_preorder_take",{p_id:Number(b.dataset.po)});
       if(J.cart.length)tahanKeranjang(J.cart,"Keranjang "+new Date().toTimeString().slice(0,5));J.cart=[];
-      for(const l of r.lines||[]){const m=peta[l.variant_id];if(m)for(let k=0;k<l.qty;k++)tambah(m.v,m.i,[])}
-      J.nama=r.name||"";PO.data=PO.data.filter(x=>x.id!==r.id);PO.teks="";toast("Pesanan dimuat. Periksa lalu Bayar.")}
-    catch(e){toast(errMsg(e))}render()});
+      const berubah=muatBarisPesanan(r.lines||[]);
+      J.nama=r.name||"";PO.data=PO.data.filter(x=>x.id!==r.id);PO.teks="";PO.tolak=null;
+      const qr=r.pay==="qris"&&cat().methods.find(m=>m.kind==="qris");if(qr)J.metode=qr.id;renderTab();
+      toast(berubah?"Pesanan dimuat, tapi ada menu/pilihan yang sudah tidak ada. Periksa lagi.":"Pesanan dimuat. Periksa lalu Bayar.")}
+    catch(e){toast(errMsg(e));PO.teks="";muatPesananMeja()}render()});
+  document.querySelectorAll("[data-po-tolak]").forEach(b=>b.onclick=()=>{const id=Number(b.dataset.poTolak);PO.tolak=PO.tolak===id?null:id;render()});
+  const pos=$("po-suara");if(pos)pos.onclick=()=>{NT.bisu=!NT.bisu;tulisJson("kasir.po.bisu",NT.bisu);render()};
+  const pon=$("po-notif");if(pon)pon.onclick=async()=>{try{await Notification.requestPermission()}catch(e){}render()};
+  const pob=document.querySelector("[data-po-batal]");if(pob)pob.onclick=()=>{PO.tolak=null;render()};
+  document.querySelectorAll("[data-po-alasan]").forEach(b=>b.onclick=async()=>{b.disabled=true;const id=Number(b.dataset.id);
+    try{await rpc("pos_preorder_reject",{p_id:id,p_reason:b.dataset.poAlasan});PO.data=PO.data.filter(x=>x.id!==id);PO.teks="";renderTab();toast("Pesanan ditolak.")}
+    catch(e){toast(errMsg(e));PO.teks="";muatPesananMeja()}PO.tolak=null;render()});
   const ul=$("ulangi");if(ul)ul.onclick=()=>{J.cart=pesananTerakhir();muatUlangMenu().catch(()=>{}).then(render)};
   const th=$("tahan");if(th)th.onclick=()=>{const n=prompt("Nama pesanan (mis. Meja 3 / Budi):","Meja "+(daftarTahan().length+1));if(n===null)return;
     tahanKeranjang(J.cart,(n.trim()||"Pesanan").slice(0,30));J.cart=[];toast("Pesanan disimpan.");render()};
@@ -319,9 +375,9 @@ function bindJual(){
   document.querySelectorAll("[data-tahan-hapus]").forEach(b=>b.onclick=()=>{const x=daftarTahan(),i=Number(b.dataset.tahanHapus);
     if(!confirm(`Hapus pesanan tersimpan "${x[i]&&x[i].nama}"?`))return;x.splice(i,1);simpanDaftarTahan(x);render()});
   const cm=$("cari-menu");if(cm)cm.oninput=()=>{J.cari=cm.value;const pos=cm.selectionStart;render();const c2=$("cari-menu");if(c2){c2.focus();c2.setSelectionRange(pos,pos)}};
-  // Catatan per item (mis. nama di cup): maks 40 huruf
+  // Catatan per item (mis. nama di cup): maks 60 huruf (sama dengan catatan dari pesanan online)
   document.querySelectorAll("[data-note]").forEach(b=>b.onclick=()=>{const l=J.cart[Number(b.dataset.note)];if(!l)return;
-    const t=prompt("Catatan untuk item ini (mis. nama di cup):",l.note||"");if(t===null)return;l.note=t.replace(/\s+/g," ").trim().slice(0,40);render()});
+    const t=prompt("Catatan untuk item ini (mis. nama di cup):",l.note||"");if(t===null)return;l.note=t.replace(/\s+/g," ").trim().slice(0,60);render()});
   document.querySelectorAll("[data-var]").forEach(b=>b.onclick=()=>{const it=cat().items.find(i=>String(i.id)===String(J.sheet));
     const v=it&&(it.variants||[]).find(x=>String(x.id)===b.dataset.var);if(v)tambah(v,it,opsiMenu(it).length?J.opsi:[]);J.sheet=null;J.opsi=[];render()});
   const sx=$("sheet-x");if(sx)sx.onclick=()=>{J.sheet=null;render()};
@@ -719,11 +775,12 @@ function renderTab(){let n=$("tab");
   if(!n){n=document.createElement("nav");n.id="tab";n.className="tab";n.setAttribute("aria-label","Menu kasir");document.body.appendChild(n)}
   const tampil=S.screen==="jual"&&!!S.me&&(!!S.me.shift||adaPemilik()||S.tab==="antrean");n.hidden=!tampil;document.body.classList.toggle("ada-tab",tampil);
   if(!tampil){n.innerHTML="";return}
-  n.innerHTML=daftarTab().map(t=>`<button type="button" data-tab="${t[0]}"${S.tab===t[0]||(t[3]||[]).includes(S.tab)?' aria-current="page"':""}>${t[1]}${t[2]?`<span class="badge" aria-hidden="true">${esc(t[2])}</span>`:""}</button>`).join("");
+  // badge Jual = jumlah pesanan online menunggu
+  n.innerHTML=daftarTab().map(t=>[t,t[0]==="jual"&&PO.data.length?String(PO.data.length):t[2]]).map(([t,bd])=>`<button type="button" data-tab="${t[0]}"${S.tab===t[0]||(t[3]||[]).includes(S.tab)?' aria-current="page"':""}>${t[1]}${bd?`<span class="badge" aria-hidden="true">${esc(bd)}</span>`:""}</button>`).join("");
   n.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>pindahTab(b.dataset.tab))}
 async function pindahTab(t){if(S.tab===t)return;S.tab=t;N.sel=null;N.batal=null;N.hapusTap=null;
   await segarBilah();
-  render();if(t==="nota")muatNota();if(adaPemilik())window.KasirPemilik.masuk(t);
+  render();if(t==="nota")muatNota();if(t==="jual")muatPesananMeja();if(adaPemilik())window.KasirPemilik.masuk(t);
   // Kas: segarkan tanda "pemilik mencatat ambil/tambah kas" (tanpa jumlah) dari server.
   if(t==="kas"&&daring())muatMe().then(()=>{if(S.screen==="jual"&&S.tab==="kas"&&!K.mode)render()}).catch(()=>{})}
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[data-lapor]");

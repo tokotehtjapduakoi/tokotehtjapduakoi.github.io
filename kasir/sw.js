@@ -4,7 +4,7 @@
    - Font: dari cache dulu (nama berkas sudah berversi), jaringan hanya bila belum ada.
    - Lainnya (Supabase *.supabase.co, API di luar folder kasir/): tidak disentuh, selalu lewat jaringan.
    Ganti CACHE (kasir-v2, ...) bila daftar INTI berubah atau cache lama perlu dibuang. */
-const CACHE="kasir-v42";
+const CACHE="kasir-v43";
 const INTI=["./","kasir.css","config.js","kode.js","foto.js","antrean.js","kasir.js","../kolam/mfa.js","stok.js","pemilik.js","manifest.webmanifest","ikon.svg","ikon-180.png","ikon-192.png",
   "../kolam/vendor/supabase-2.45.4.js","../kolam/vendor/qrcode-generator-1.4.4.js","../favicon.ico"];
 const LINGKUP=new URL("./",self.registration.scope);
@@ -45,3 +45,6 @@ async function dariCache(e,kunci,j){const c=await caches.open(CACHE);
   e.waitUntil(baru.catch(()=>{}));
   let t;const habis=new Promise(ok=>{t=setTimeout(()=>ok(lama),BATAS)});
   return Promise.race([baru.catch(()=>lama),habis]).finally(()=>clearTimeout(t))}
+// Notifikasi pesanan online (kasir.js -> registration.showNotification): ketuk = buka/fokus layar kasir.
+self.addEventListener("notificationclick",e=>{e.notification.close();
+  e.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(c=>c.length?c[0].focus():self.clients.openWindow(LINGKUP.href)))});
