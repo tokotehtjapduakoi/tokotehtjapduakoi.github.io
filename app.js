@@ -28,7 +28,8 @@
   var teks = {
     igUser: C.instagram && C.instagram.username ? "@" + C.instagram.username : "",
     ttUser: C.tiktok && C.tiktok.username ? "@" + C.tiktok.username : "",
-    waTampil: W.tampil || ""
+    waTampil: W.tampil || "",
+    jamBuka: C.jamBuka ? "Buka " + C.jamBuka : ""
   };
 
   document.querySelectorAll("[data-link]").forEach(function (el) {
@@ -39,6 +40,16 @@
     var t = teks[el.getAttribute("data-teks")];
     if (t) el.textContent = t;
   });
+
+  /* ---------- Jam buka & foto cup ---------- */
+  var jb = document.getElementById("jam-buka");
+  if (jb && !C.jamBuka) jb.hidden = true;
+  var fh = document.getElementById("foto-hero"), fsrc = String(C.fotoHero || "").trim();
+  if (fh && fsrc && (/^https:\/\//i.test(fsrc) || /^[\w./-]+$/.test(fsrc))) {
+    var fi = fh.querySelector("img");
+    fi.src = fsrc; fi.alt = C.fotoHeroAlt || "Minuman Toko Teh Tjap Dua Koi";
+    fi.onload = function () { fh.hidden = false; };
+  }
 
   /* ---------- GoFood & GrabFood ---------- */
   var ikonTas = '<svg viewBox="0 0 24 24"><path d="M5 9h14l-1.2 11H6.2z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/></svg>';

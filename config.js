@@ -23,6 +23,16 @@ window.KOI_CONFIG = {
     pesanUmum: "Halo Toko Teh Tjap Dua Koi! "
   },
 
+  /* ---------- Jam buka (tampil di bawah slogan) ----------
+     Kosongkan ("") untuk menyembunyikan. */
+  jamBuka: "16.00–24.00",
+
+  /* ---------- Foto cup di bagian atas ----------
+     Unggah foto ke folder assets/ (mis. assets/foto-cup.jpg, sebaiknya tegak 4:5,
+     di bawah 300 KB), lalu tulis namanya di sini. Kosong = tidak tampil. */
+  fotoHero: "",
+  fotoHeroAlt: "Es teh tarik Toko Teh Tjap Dua Koi dalam cup berlogo",
+
   /* ---------- Teman Tarik (ajak teman) ----------
      Tombol "Ikut Teman Tarik" membuka Kolam Koi (kode ajak).
      Aturan (minimal belanja, batas per bulan, bonus posting) diatur di
@@ -74,7 +84,7 @@ window.KOI_CONFIG = {
       nama: "Mahakam Lampion Garden",
       alamat: "Caravan Toko Teh di area Mahakam Lampion Garden",
       kota: "Samarinda",
-      jam: "",
+      jam: "16.00–24.00",
       maps: "https://www.google.com/maps/search/?api=1&query=Mahakam+Lampion+Garden+Samarinda",
       status: "buka"
     }
