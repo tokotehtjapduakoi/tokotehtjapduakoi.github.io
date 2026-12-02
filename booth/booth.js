@@ -63,8 +63,9 @@ const V={
     <p class="isi-setuju">${esc(t("setujuIsi",{hari:st().retention_days||14}))}</p>
     <label class="cek"><input type="checkbox" id="ok" ${S.setuju?"checked":""}><span>${esc(t("setujuCek"))}</span></label>
     <div class="baris">${tombolKembali("sambut")}<button class="btn" id="lanjut" ${S.setuju?"":"disabled"}>${esc(t("lanjut"))}</button></div></div>`,
-  tiket:()=>`<div class="layar langkah">${brand()}<h1>${esc(t("tiketJudul"))}</h1>
-    ${st().pay_qris?`<button type="button" class="btn" id="qris-sini" style="width:100%;margin-bottom:16px">${esc(t("qrisSini"))}</button>`:""}
+  tiket:()=>`<div class="layar langkah">${brand()}
+    ${st().pay_qris?`<button type="button" class="btn" id="qris-sini" style="width:100%;margin:8px 0 24px">${esc(t("qrisSini"))}</button>`:""}
+    <h1>${esc(t("tiketJudul"))}</h1>
     <div class="tiket-kiosk"><form id="ftk" class="kolom" autocomplete="off"><p class="muted">${esc(t("tiketIsi"))}</p>
       <label>${esc(t("tiketKode"))}<input id="kode" class="kode-tiket" maxlength="6" autocapitalize="characters" spellcheck="false"
         value="${esc(S.tiket||"")}" aria-describedby="tkerr" autofocus></label>
