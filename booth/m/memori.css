@@ -82,3 +82,6 @@ h2{font-family:var(--f-judul);text-transform:uppercase;letter-spacing:.03em}
   .foto{background:#18201b}.kaki .ig{color:var(--emas)}.stiker-simpan{background:var(--emas);color:var(--malam)}.stiker-simpan b{color:var(--marun)}}
 @media (prefers-reduced-motion:reduce){.kepala-logo,.foto img,.stempel-besar{animation:none}}
 @media (max-width:360px){.tiga-langkah li{font-size:14px}}
+/* review CD: tidak ada teks < 14px, tautan footer bidang ketuk ≥ 44px */
+.kepala small{font-size:14px}
+.kaki{font-size:15px}.kaki a{display:inline-flex;align-items:center;min-height:44px}

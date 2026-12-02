@@ -1,4 +1,4 @@
-/* Halaman tautan · animasi khas: tombol "dituang" satu per satu, goyang saat diketuk, stempel 茶 dengan teks melingkar berputar. */
+/* Halaman tautan · animasi khas: tombol "dituang" satu per satu, goyang saat diketuk, emblem logo koi dengan teks melingkar berputar. */
 :root{color-scheme:light;--hijau:#0E4D32;--marun:#7A1F2B;--emas:#C9A24B;--krem:#F6EFDF;--tinta:#1F2A25;--stempel:#B3261E;
   --f-judul:"Oswald","Arial Narrow",Impact,sans-serif;--f-merek:"Cinzel",Georgia,serif;--f-isi:"Inter",system-ui,sans-serif}
 *{box-sizing:border-box}
@@ -11,33 +11,37 @@ body{background:var(--krem);color:var(--tinta);font:17px/1.45 var(--f-isi);
 .teks-putar{position:absolute;inset:0;width:100%;height:100%;animation:putar 24s linear infinite}
 .teks-putar text{font:600 15.5px var(--f-judul);letter-spacing:.2em;fill:var(--hijau)}
 @keyframes putar{to{transform:rotate(360deg)}}
-.stempel{position:absolute;inset:30px;display:grid;place-items:center;border-radius:50%;border:5px double var(--stempel);color:var(--stempel);
-  background:#fffaf0;font:700 48px/1 "Shippori Mincho","Noto Serif JP",serif;rotate:-12deg;box-shadow:0 6px 18px rgba(14,77,50,.15);animation:cap .5s cubic-bezier(.2,1.5,.4,1) both}
-@keyframes cap{from{transform:scale(1.7);opacity:0}}
-.tjap{margin:0;font:700 13px var(--f-merek);letter-spacing:.28em;color:var(--marun)}
+.emblem{position:absolute;inset:22px;width:104px;height:104px;border-radius:50%;border:3px solid var(--tinta);box-shadow:3px 3px 0 var(--tinta);background:var(--krem);
+  animation:cap .28s cubic-bezier(.2,1.4,.4,1) both,apung 5s ease-in-out .3s infinite}
+@keyframes cap{from{transform:scale(1.4);opacity:0}}
+@keyframes apung{50%{translate:0 -3px;rotate:-2deg}}
+.tjap{margin:0;font:700 14px var(--f-merek);letter-spacing:.28em;color:var(--marun)}
 h1{margin:2px 0 4px;font:700 38px/1 var(--f-judul);text-transform:uppercase;letter-spacing:.02em;color:var(--hijau)}
 .sub{margin:0 auto 22px;max-width:30ch;color:#4d5a52}
 .tautan{display:grid;gap:12px}
 .tombol{position:relative;display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 16px;border-radius:16px;border:2px solid var(--tinta);
   background:#fffdf7;color:var(--tinta);text-decoration:none;box-shadow:3px 3px 0 var(--tinta);overflow:hidden;
-  transform-origin:50% 0;animation:tuang .42s cubic-bezier(.2,.8,.2,1) calc(.12s + var(--i,0) * .09s) backwards}
+  transform-origin:50% 0;animation:tuang .26s cubic-bezier(.2,.8,.2,1) calc(.08s + var(--i,0) * .06s) backwards}
 /* "teh dituang": tombol turun dari atas dan terisi warna dari atas ke bawah */
 .tombol::before{content:"";position:absolute;inset:0;background:var(--emas);opacity:.28;transform-origin:50% 0;transform:scaleY(0);
-  animation:isi .5s ease-out calc(.2s + var(--i,0) * .09s) backwards;animation-name:isi-turun}
+  animation:isi-turun .28s ease-out calc(.12s + var(--i,0) * .06s) backwards}
 @keyframes tuang{from{opacity:0;transform:translateY(-14px) scaleY(.6)}}
 @keyframes isi-turun{0%{transform:scaleY(0)}60%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
 .tombol:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--tinta)}
-.tombol.goyang{animation:goyang .32s ease-in-out}
+.tombol.goyang{animation:goyang .28s ease-in-out}
 @keyframes goyang{0%,100%{transform:rotate(0)}25%{transform:rotate(-1.6deg)}50%{transform:rotate(1.4deg)}75%{transform:rotate(-.8deg)}}
 .tombol>span:last-child{display:grid;min-width:0;position:relative}
 .tombol b{font:600 19px var(--f-judul);text-transform:uppercase;letter-spacing:.03em;overflow-wrap:anywhere}
 .tombol small{font-size:15px;color:#4d5a52;overflow-wrap:anywhere}
 .tombol img{flex:none;border-radius:50%;position:relative}
 .lambang{flex:none;position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--hijau);color:var(--krem);
-  font:600 15px var(--f-judul);letter-spacing:.02em;box-shadow:inset 0 0 0 1.5px var(--emas)}
+  box-shadow:inset 0 0 0 1.5px var(--emas)}
+.lambang svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.jam{display:inline-block;margin:6px 0 10px;padding:5px 14px;border:2px solid var(--hijau);border-radius:999px;font-weight:600;color:var(--hijau)}
+.jam[hidden]{display:none}
 .tombol.utama{background:var(--hijau);color:var(--krem)}
 .tombol.utama small{color:#d6e4d9}
 .tombol:focus-visible{outline:3px solid var(--emas);outline-offset:3px}
 .kaki{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:26px 2px 0;font-size:15px;color:#4d5a52}
-.kaki a{color:var(--hijau);font-weight:600}
-@media (prefers-reduced-motion:reduce){.teks-putar,.stempel,.tombol,.tombol::before,.tombol.goyang{animation:none}}
+.kaki a{color:var(--hijau);font-weight:600;display:inline-flex;align-items:center;min-height:44px}
+@media (prefers-reduced-motion:reduce){.teks-putar,.emblem,.tombol,.tombol::before,.tombol.goyang{animation:none}}
