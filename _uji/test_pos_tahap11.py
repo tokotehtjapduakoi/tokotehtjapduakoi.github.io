@@ -26,13 +26,14 @@ def test_pesan_dari_meja(db):
     with pytest.raises(SqlError, match="1 sampai 10"):
         db.sql(f"select pos_preorder_create('[]', 'Rina', '', {hp}, gen_random_uuid()::text)", sebagai=ANON)
     with pytest.raises(SqlError, match="permission denied"):
-        db.sql("select pos_preorder_list()", sebagai=ANON)
-    L = j(db, "select pos_preorder_list()", t.kasir)
+        db.sql("select pos_preorder_list(2)", sebagai=ANON)
+    db.sql(f"select pos_preorder_paid('{r['code']}', {hp})", sebagai=ANON)
+    L = j(db, "select pos_preorder_list(2)", t.kasir)
     assert [(p["name"], p["lines"]) for p in L] == [("Rina", [{"variant_id": vid, "qty": 2}])]
-    assert j(db, f"select pos_preorder_take({L[0]['id']})", t.kasir)["name"] == "Rina"
-    with pytest.raises(SqlError, match="sudah dimuat"):
-        db.sql(f"select pos_preorder_take({L[0]['id']})", sebagai=t.kasir)
-    assert j(db, "select pos_preorder_list()", t.kasir) == []
+    assert j(db, f"select pos_preorder_take({L[0]['id']}, 2)", t.kasir)["name"] == "Rina"
+    with pytest.raises(SqlError, match="sudah diterima"):
+        db.sql(f"select pos_preorder_take({L[0]['id']}, 2)", sebagai=t.kasir)
+    assert j(db, "select pos_preorder_list(2)", t.kasir) == []
 
 
 def test_absen_jauh_dan_rapor(db):

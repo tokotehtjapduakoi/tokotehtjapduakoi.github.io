@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Menu Tjap Dua Koi</title>
-<meta name="description" content="Menu dan harga Toko Teh Tjap Dua Koi, Mahakam Lampion Garden. Pesan atas nama, bayar di kasir.">
+<meta name="description" content="Menu dan harga Toko Teh Tjap Dua Koi, Mahakam Lampion Garden. Pesan atas nama, bayar QRIS, ambil di kasir.">
 <style>
 :root{--hijau:#0E4D32;--marun:#7A1F2B;--emas:#C9A24B;--krem:#F6EFDF;--tinta:#1d2a22;--muted:#5f6b63;--garis:#e7dcc3}
 *{box-sizing:border-box}
@@ -43,6 +43,8 @@ input{font:16px system-ui;padding:10px;border:1px solid var(--garis);border-radi
 .kirim:disabled{opacity:.45}
 .kode{font-size:44px;font-weight:800;letter-spacing:6px;color:var(--marun);margin:4px 0}
 .galat{color:var(--marun);margin:0}
+.samar{opacity:.6}
+.wa{display:block;text-align:center;margin-top:8px;color:var(--hijau);font-weight:600}
 .qris img{display:block;width:100%;max-width:320px;margin:8px auto;border-radius:12px;border:1px solid var(--garis);background:#fff}
 :focus-visible{outline:2px solid var(--emas);outline-offset:2px}
 </style>
@@ -50,7 +52,8 @@ input{font:16px system-ui;padding:10px;border:1px solid var(--garis);border-radi
 <body>
 <main>
 <h1>Tjap Dua Koi</h1>
-<p class="sub">Teh tarik &amp; teman makan · Mahakam Lampion Garden<br>Pilih menu, kirim atas namamu, lalu bayar di kasir.</p>
+<p class="sub">Teh tarik &amp; teman makan · Mahakam Lampion Garden<br>Pesan online: pilih menu, kirim atas namamu, bayar QRIS, lalu ambil di kasir.</p>
+<p class="item galat" id="tutup-online" hidden>Pesan online belum tersedia, silakan pesan langsung di kasir.</p>
 <div id="status"></div>
 <div id="menu"><p class="muted">Memuat menu...</p></div>
 <div class="item" id="kartu-koi" style="margin-top:22px;border-color:var(--emas)"><b>Jangan lupa kartu koimu</b>
@@ -66,7 +69,7 @@ input{font:16px system-ui;padding:10px;border:1px solid var(--garis);border-radi
 <script>
 (function(){
 const C=window.KASIR_CONFIG||{},$=id=>document.getElementById(id),el=$("menu"),bar=$("bar"),stEl=$("status");
-const MAKS_BARIS=10,MAKS_ITEM=20,MAKS_CATATAN=60;
+const MAKS_BARIS=10,MAKS_ITEM=20,MAKS_SIMPAN=3,WA=/^\d{8,15}$/.test(C.waNomor||"")?C.waNomor:"6281345306571";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rp=n=>"Rp"+Math.round(Number(n)||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
 const baca=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}};
@@ -74,7 +77,7 @@ const tulis=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(
 const acak=n=>{const a="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",b=new Uint8Array(n);crypto.getRandomValues(b);return [...b].map(x=>a[x%62]).join("")};
 const uuid=()=>{if(crypto.randomUUID)return crypto.randomUUID();const b=new Uint8Array(16);crypto.getRandomValues(b);b[6]=b[6]&15|64;b[8]=b[8]&63|128;
   const h=[...b].map(x=>x.toString(16).padStart(2,"0")).join("");return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`};
-// Token acak HP ini (bukan data pribadi): batas pesanan per HP & pilihan bayar hanya untuk pesanan sendiri.
+// Token acak HP ini (bukan data pribadi): batas pesanan per HP & "Saya sudah bayar" hanya untuk pesanan sendiri.
 let HP=baca("menu.hp");if(typeof HP!=="string"||!/^[A-Za-z0-9]{24}$/.test(HP)){HP=acak(24);tulis("menu.hp",HP)}
 // Pelanggan ikut menjaga: tiap pembelian harus ada nota/QR. Tautan lapor hanya bila nomor WA toko diatur.
 if(/^\d{8,15}$/.test(C.waNomor||""))$("lapor").innerHTML=`, atau <a href="https://wa.me/${C.waNomor}?text=${encodeURIComponent("Halo Tjap Dua Koi, saya beli tapi belum dapat QR nota/kartu koi.")}" target="_blank" rel="noopener">kabari kami lewat WhatsApp</a>`;
@@ -84,46 +87,52 @@ async function rpc(f,b){if(navigator.onLine===false)throw new Error(OFFLINE);let
   catch(e){throw new Error(OFFLINE)}
   const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||("Ada gangguan ("+r.status+"), coba lagi"));return j}
 
+// Pesan online WAJIB bayar QRIS dulu: tanpa gambar QRIS toko (menu/qris.png atau .jpg) pemesanan dimatikan, menu tetap tampil.
+let QRIS; // undefined = sedang dicek, null = tidak ada, string = alamat gambar
+(function cariQris(daftar){if(!daftar.length){QRIS=null;$("tutup-online").hidden=false;segar();return}
+  const im=new Image();im.onload=()=>{QRIS=daftar[0];segar();tampilStatus()};im.onerror=()=>cariQris(daftar.slice(1));im.src=daftar[0]})(["qris.png","qris.jpg"]);
+const bisaPesan=()=>typeof QRIS==="string";
+
 /* ---------- Menu & keranjang ---------- */
-let V={},L=[],panel=null,kirimId=null,ITEMS=[]; // V: id ukuran -> info; L: baris {vid,opts,note,qty}; panel: pilihan yang sedang dibuka
-const kunci=l=>l.vid+"|"+l.opts.join(",")+"|"+l.note;
+let V={},L=[],panel=null,kirimId=null,ITEMS=[]; // V: id ukuran -> info; L: baris {vid,opts,qty}; panel: pilihan yang sedang dibuka
+const kunci=l=>l.vid+"|"+l.opts.join(",");
 const nItem=()=>L.reduce((a,l)=>a+l.qty,0);
 const hargaBaris=l=>{const v=V[l.vid];return v?v.price+l.opts.reduce((a,id)=>{const o=v.options.find(x=>x.id===id);return a+(o?o.price:0)},0):0};
 const total=()=>L.reduce((a,l)=>a+l.qty*hargaBaris(l),0);
 const labelOpsi=l=>{const v=V[l.vid];return l.opts.map(id=>{const o=v&&v.options.find(x=>x.id===id);return o?o.name:""}).filter(Boolean).join(", ")};
 // Keranjang berubah: kirim berikutnya dianggap pesanan baru (id kirim baru).
 function ubah(){kirimId=null;$("pesan").textContent="";segar()}
-function tambahBaris(vid,opts,note){const p=$("pesan");
+function tambahBaris(vid,opts){const p=$("pesan");
   if(nItem()>=MAKS_ITEM){p.textContent=`Maksimal ${MAKS_ITEM} item per pesanan.`;return false}
-  const b={vid,opts:[...opts].sort((a,c)=>a-c),note:note.replace(/\s+/g," ").trim().slice(0,MAKS_CATATAN),qty:1},ada=L.find(l=>kunci(l)===kunci(b));
+  const b={vid,opts:[...opts].sort((a,c)=>a-c),qty:1},ada=L.find(l=>kunci(l)===kunci(b));
   if(ada)ada.qty++;else{if(L.length>=MAKS_BARIS){p.textContent=`Maksimal ${MAKS_BARIS} jenis pesanan.`;return false}L.push(b)}
   ubah();return true}
 function vPanel(v){const g=[...new Set(v.options.map(o=>o.grp))];
   return `<div class="panel" id="panel">${g.map(n=>`<div class="muted" style="font-size:13px">${esc(n)}</div><div class="chips" role="group" aria-label="${esc(n)}">${v.options.filter(o=>o.grp===n).map(o=>
     `<button type="button" data-opsi="${esc(o.id)}" aria-pressed="${panel.opts.includes(o.id)}">${esc(o.name)}${o.price?" +"+rp(o.price):""}</button>`).join("")}</div>`).join("")}
-    <label for="catatan">Catatan (opsional, maks ${MAKS_CATATAN} huruf)</label><input id="catatan" maxlength="${MAKS_CATATAN}" autocomplete="off" value="${esc(panel.note)}" placeholder="mis. jangan terlalu panas">
     <div class="aksi"><button type="button" id="panel-x">Batal</button><button type="button" class="utama" id="panel-ok">Masukkan · ${rp(hargaBaris({vid:panel.vid,opts:panel.opts}))}</button></div></div>`}
-function vMenu(items){const kats=[...new Set(items.map(i=>i.category||"Menu"))];
+function vMenu(items){const kats=[...new Set(items.map(i=>i.category||"Menu"))],aktif=bisaPesan();
   return kats.map(k=>`<h2>${esc(k)}</h2>`+items.filter(i=>(i.category||"Menu")===k).map(i=>`<div class="item"><b>${esc(i.name)}</b>
     ${(i.variants||[]).map(v=>{const nm=`${esc(i.name)} ${esc(v.name)}`,n=L.filter(l=>l.vid===v.id).reduce((a,l)=>a+l.qty,0);
       return `<div class="var${v.sold_out?" habis":""}"><span>${esc(v.name)} <b>${rp(v.price)}</b></span>${v.sold_out?`<span class="lencana" aria-label="${nm} habis">Habis</span>`
+        :!aktif?""
         :(i.options||[]).length?`<span class="step">${n?`<output>${n}</output>`:""}<button type="button" class="tambah" data-pilih="${esc(v.id)}" aria-label="Tambah ${nm}">Tambah</button></span>`
         :`<span class="step"><button type="button" data-m="${esc(v.id)}" aria-label="Kurangi ${nm}">−</button><output>${n}</output><button type="button" data-p="${esc(v.id)}" aria-label="Tambah ${nm}">+</button></span>`}</div>
       ${panel&&panel.vid===v.id?vPanel(V[v.id]):""}`}).join("")}</div>`).join("")).join("")}
 function segar(){if(ITEMS.length)el.innerHTML=vMenu(ITEMS);
-  const n=nItem();bar.hidden=n===0||!!stEl.innerHTML;
-  $("keranjang").innerHTML=L.map((l,i)=>{const v=V[l.vid],o=labelOpsi(l);return `<div class="baris"><div><b>${esc(v?v.item+" "+v.name:"")}</b>${o?` · ${esc(o)}`:""}${l.note?` <span class="catatan">“${esc(l.note)}”</span>`:""}<div class="muted">${rp(hargaBaris(l))} × ${l.qty}</div></div>
+  const n=nItem();bar.hidden=n===0||!bisaPesan();
+  $("keranjang").innerHTML=L.map((l,i)=>{const v=V[l.vid],o=labelOpsi(l);return `<div class="baris"><div><b>${esc(v?v.item+" "+v.name:"")}</b>${o?` · ${esc(o)}`:""}<div class="muted">${rp(hargaBaris(l))} × ${l.qty}</div></div>
     <span class="step"><button type="button" data-bk="${i}" aria-label="Kurangi baris ${i+1}">−</button><output>${l.qty}</output><button type="button" data-bt="${i}" aria-label="Tambah baris ${i+1}">+</button></span></div>`}).join("");
   $("kirim").textContent=`Kirim pesanan (${n} item · ${rp(total())})`}
-el.onclick=e=>{const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.p){tambahBaris(Number(b.dataset.p),[],"");return}
-  if(b.dataset.m){const id=Number(b.dataset.m),l=L.find(x=>x.vid===id&&!x.opts.length&&!x.note);if(l){l.qty--;if(!l.qty)L.splice(L.indexOf(l),1);ubah()}return}
-  if(b.dataset.pilih){panel={vid:Number(b.dataset.pilih),opts:[],note:""};segar();return}
-  if(b.dataset.opsi&&panel){const v=V[panel.vid],o=v.options.find(x=>x.id===Number(b.dataset.opsi));if(!o)return;panel.note=$("catatan").value;
+el.onclick=e=>{const b=e.target.closest("button");if(!b||!bisaPesan())return;
+  if(b.dataset.p){tambahBaris(Number(b.dataset.p),[]);return}
+  if(b.dataset.m){const id=Number(b.dataset.m),l=L.find(x=>x.vid===id&&!x.opts.length);if(l){l.qty--;if(!l.qty)L.splice(L.indexOf(l),1);ubah()}return}
+  if(b.dataset.pilih){panel={vid:Number(b.dataset.pilih),opts:[]};segar();return}
+  if(b.dataset.opsi&&panel){const v=V[panel.vid],o=v.options.find(x=>x.id===Number(b.dataset.opsi));if(!o)return;
     if(panel.opts.includes(o.id))panel.opts=panel.opts.filter(x=>x!==o.id);
     else{if(o.single)panel.opts=panel.opts.filter(x=>{const y=v.options.find(z=>z.id===x);return !(y&&y.single&&y.grp===o.grp)});panel.opts.push(o.id)}segar();return}
   if(b.id==="panel-x"){panel=null;segar();return}
-  if(b.id==="panel-ok"&&panel){const p=panel;p.note=$("catatan").value;if(tambahBaris(p.vid,p.opts,p.note)){panel=null;segar()}}};
+  if(b.id==="panel-ok"&&panel){if(tambahBaris(panel.vid,panel.opts)){panel=null;segar()}}};
 $("keranjang").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.bt){const l=L[Number(b.dataset.bt)];if(l){if(nItem()>=MAKS_ITEM){$("pesan").textContent=`Maksimal ${MAKS_ITEM} item per pesanan.`;return}l.qty++;ubah()}}
   if(b.dataset.bk){const i=Number(b.dataset.bk),l=L[i];if(l){l.qty--;if(!l.qty)L.splice(i,1);ubah()}}};
@@ -137,46 +146,51 @@ function muatMenu(){el.innerHTML='<p class="muted">Memuat menu...</p>';
     $("ulang-menu").onclick=muatMenu})}
 
 /* ---------- Kirim ---------- */
+const daftarPesanan=()=>{const x=baca("menu.pesanan");return Array.isArray(x)?x.filter(o=>o&&typeof o.code==="string"):[]};
 $("kirim").onclick=async e=>{const b=e.target,p=$("pesan"),nama=$("nama").value.replace(/\s+/g," ").trim();p.textContent="";
+  if(!bisaPesan())return;
   if(nama.length<2||nama.length>30){p.textContent="Isi nama 2 sampai 30 huruf.";$("nama").focus();return}
   if(!L.length)return;b.disabled=true;kirimId=kirimId||uuid();
-  try{const r=await rpc("pos_preorder_create",{p_lines:L.map(l=>({variant_id:l.vid,qty:l.qty,...(l.opts.length?{options:l.opts}:{}),...(l.note?{note:l.note}:{})})),
+  try{const r=await rpc("pos_preorder_create",{p_lines:L.map(l=>({variant_id:l.vid,qty:l.qty,...(l.opts.length?{options:l.opts}:{})})),
       p_name:nama,p_device:HP,p_client_id:kirimId});
-    tulis("menu.pesanan",{code:r.code,total:r.total,nama,at:Date.now(),pay:"kasir",status:"menunggu"});L=[];kirimId=null;tampilStatus()}
+    // simpan sampai 3 pesanan terakhir (terbaru di atas)
+    const x=daftarPesanan().filter(o=>o.code!==r.code);x.unshift({code:r.code,total:r.total,nama,at:Date.now(),status:"menunggu_bayar"});
+    tulis("menu.pesanan",x.slice(0,MAKS_SIMPAN));L=[];kirimId=null;segar();tampilStatus();window.scrollTo(0,0)}
   catch(x){p.textContent=x.message;if(/habis|tidak valid/i.test(x.message))muatMenu()}
   finally{b.disabled=false}};
 
-/* ---------- Status pesanan & cara bayar ---------- */
-let QRIS=null; // gambar QRIS toko bila ada (menu/qris.png atau .jpg); tidak ada = pilihan QRIS disembunyikan
-(function cariQris(daftar){if(!daftar.length)return;const im=new Image();im.onload=()=>{QRIS=daftar[0];const s=baca("menu.pesanan");if(s&&!s.sembunyi&&stEl.innerHTML)tampilStatus()};
-  im.onerror=()=>cariQris(daftar.slice(1));im.src=daftar[0]})(["qris.png","qris.jpg"]);
-const TEKS={menunggu:"Menunggu kasir. Sebutkan nama & kode ini saat di kasir.",dimuat:"Pesananmu sudah diterima kasir. Selesaikan pembayaran di kasir ya.",
-  ditolak:"Pesanan ditolak. Silakan tanya langsung ke kasir.",kedaluwarsa:"Pesanan sudah kedaluwarsa. Silakan pesan lagi."};
+/* ---------- Status pesanan: menunggu bayar -> menunggu dicek kasir -> diterima / ditolak / kedaluwarsa ---------- */
+const TEKS={menunggu_bayar:"Menunggu bayar",menunggu_cek:"Sudah bayar · menunggu dicek kasir",diterima:"Diterima kasir. Tunggu namamu dipanggil ya.",
+  ditolak:"Pesanan ditolak",kedaluwarsa:"Pesanan kedaluwarsa (belum dibayar 15 menit). Silakan pesan lagi."};
+const ALASAN={tidak_dibayar:"pembayaran tidak ditemukan. Tunjukkan bukti bayar ke kasir.",habis_refund:"menu habis, uang dikembalikan. Temui kasir.",
+  habis:"menu habis.",iseng:"pesanan tidak valid.",lainnya:"silakan tanya ke kasir."};
+const AKHIR=new Set(["diterima","ditolak","kedaluwarsa"]);
 let tCek=null;
-function tampilStatus(){const s=baca("menu.pesanan");clearTimeout(tCek);
-  if(!s||!s.code||Date.now()-s.at>3*3600e3){stEl.innerHTML="";segar();return}
-  const st=TEKS[s.status]?s.status:"menunggu",tunggu=st==="menunggu",qr=s.pay==="qris";
-  stEl.innerHTML=`<div class="item" id="kartu-pesanan"><p style="margin:0">Pesanan atas nama <b>${esc(s.nama)}</b></p><p class="kode" aria-label="Kode pesanan">${esc(s.code)}</p>
-    <p style="margin:0">Total <b>${rp(s.total)}</b></p><p id="status-teks" role="status"><b>${esc(TEKS[st])}</b></p>
-    ${tunggu&&QRIS?`<div class="aksi" role="group" aria-label="Cara bayar"><button type="button" data-bayar="kasir" aria-pressed="${!qr}"${!qr?' class="utama"':""}>Bayar di kasir</button><button type="button" data-bayar="qris" aria-pressed="${qr}"${qr?' class="utama"':""}>Bayar QRIS sekarang</button></div>`:""}
-    ${tunggu&&QRIS&&qr?`<div class="qris"><img src="${esc(QRIS)}" alt="QRIS Tjap Dua Koi"><p>Ketik jumlah tepat <b>${rp(s.total)}</b> dan tulis kode <b>${esc(s.code)}</b> di catatan bila bisa.
-      Lalu <b>tunjukkan layar bukti bayar ke kasir saat ambil</b>. Kasir mengecek uang masuk dulu sebelum pesanan lunas.</p></div>`:""}
-    <p class="galat" id="status-galat"></p><div class="aksi"><button type="button" id="pesan-lagi">${tunggu?"Pesan lagi":"Tutup & pesan lagi"}</button></div></div>`;
-  bar.hidden=true;
-  $("pesan-lagi").onclick=()=>{if(!tunggu)tulis("menu.pesanan",null);else{const x=baca("menu.pesanan");if(x){x.sembunyi=true;tulis("menu.pesanan",x)}}
-    stEl.innerHTML="";segar();window.scrollTo(0,0);if(tunggu)tCek=setTimeout(cekStatus,10000)};
-  stEl.querySelectorAll("[data-bayar]").forEach(b=>b.onclick=async()=>{const g=$("status-galat");g.textContent="";b.disabled=true;
-    try{await rpc("pos_preorder_pay",{p_code:s.code,p_device:HP,p_pref:b.dataset.bayar});const x=baca("menu.pesanan");if(x){x.pay=b.dataset.bayar;tulis("menu.pesanan",x)}tampilStatus()}
+const waBukti=o=>`https://wa.me/${WA}?text=${encodeURIComponent(`Halo Tjap Dua Koi, saya sudah bayar QRIS pesanan online.\nKode: ${o.code}\nNama: ${o.nama}\nTotal: ${rp(o.total)}\nBukti bayar saya lampirkan.`)}`;
+function vKartu(o){const st=TEKS[o.status]?o.status:"menunggu_bayar",bayar=st==="menunggu_bayar";
+  return `<div class="item kartu-pesanan${AKHIR.has(st)&&st!=="diterima"?" samar":""}" data-kode="${esc(o.code)}"><p style="margin:0">Pesanan atas nama <b>${esc(o.nama)}</b></p>
+    <p class="kode" aria-label="Kode pesanan">${esc(o.code)}</p><p style="margin:0">Total <b>${rp(o.total)}</b></p>
+    <p class="status-teks" role="status"><b>${esc(TEKS[st])}${st==="ditolak"&&o.reason?": "+esc(ALASAN[o.reason]||"silakan tanya ke kasir."):""}</b></p>
+    ${bayar&&QRIS?`<div class="qris"><img src="${esc(QRIS)}" alt="QRIS Tjap Dua Koi"><p>1. Scan QRIS ini dan bayar <b>tepat ${rp(o.total)}</b>.<br>2. Ketuk <b>Saya sudah bayar</b>.<br>
+      3. Saat ambil, sebutkan nama &amp; kode <b>${esc(o.code)}</b> dan tunjukkan layar bukti bayar ke kasir.<br>Belum dibayar dalam 15 menit = pesanan batal otomatis.</p>
+      <div class="aksi"><button type="button" class="utama" data-sudah="${esc(o.code)}">Saya sudah bayar</button></div></div>`:""}
+    ${st==="menunggu_bayar"||st==="menunggu_cek"?`<a class="wa" href="${esc(waBukti(o))}" target="_blank" rel="noopener">Kirim bukti ke WA toko (opsional)</a>`:""}
+    <p class="galat"></p>${AKHIR.has(st)?`<div class="aksi"><button type="button" data-tutup="${esc(o.code)}">Tutup</button></div>`:""}</div>`}
+function tampilStatus(){clearTimeout(tCek);const x=daftarPesanan().filter(o=>Date.now()-o.at<24*3600e3);
+  stEl.innerHTML=x.map(vKartu).join("");
+  stEl.querySelectorAll("[data-tutup]").forEach(b=>b.onclick=()=>{tulis("menu.pesanan",daftarPesanan().filter(o=>o.code!==b.dataset.tutup));tampilStatus()});
+  stEl.querySelectorAll("[data-sudah]").forEach(b=>b.onclick=async()=>{const g=b.closest(".kartu-pesanan").querySelector(".galat");g.textContent="";b.disabled=true;
+    try{await rpc("pos_preorder_paid",{p_code:b.dataset.sudah,p_device:HP});simpanStatus(b.dataset.sudah,"menunggu_cek",null);tampilStatus()}
     catch(e){b.disabled=false;g.textContent=e.message;cekStatus()}});
-  if(tunggu)tCek=setTimeout(cekStatus,10000)}
-// Cek status pesanan terakhir tiap 10 detik selama masih menunggu (hanya status, tanpa data lain).
-async function cekStatus(){clearTimeout(tCek);const s=baca("menu.pesanan");if(!s||!s.code)return;
-  if(document.hidden){tCek=setTimeout(cekStatus,10000);return}
-  try{const st=await rpc("pos_preorder_status",{p_code:s.code});if(TEKS[st]&&st!==s.status){s.status=st;s.sembunyi=false;tulis("menu.pesanan",s)}}catch(e){}
-  if(!s.sembunyi)tampilStatus();else if(s.status==="menunggu")tCek=setTimeout(cekStatus,10000)}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&baca("menu.pesanan"))cekStatus()});
-muatMenu();
-{const s=baca("menu.pesanan");if(s&&s.code&&!s.sembunyi){tampilStatus();cekStatus()}else if(s&&s.code&&s.status==="menunggu")cekStatus()}
+  if(x.some(o=>!AKHIR.has(o.status)))tCek=setTimeout(cekStatus,10000)}
+function simpanStatus(code,status,reason){tulis("menu.pesanan",daftarPesanan().map(o=>o.code===code?{...o,status,reason}:o))}
+// Cek status pesanan yang belum selesai tiap 10 detik (hanya status + alasan tolak, tanpa data lain).
+async function cekStatus(){clearTimeout(tCek);if(document.hidden){tCek=setTimeout(cekStatus,10000);return}
+  for(const o of daftarPesanan().filter(o=>!AKHIR.has(o.status))){
+    try{const r=await rpc("pos_preorder_status",{p_code:o.code});if(r&&TEKS[r.status])simpanStatus(o.code,r.status,r.reason||null)}catch(e){}}
+  tampilStatus()}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)cekStatus()});
+muatMenu();tampilStatus();if(daftarPesanan().length)cekStatus();
 })();
 </script>
 </body>
