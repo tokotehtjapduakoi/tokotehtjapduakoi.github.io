@@ -328,7 +328,7 @@ create table if not exists public.pos_options(
 );
 alter table public.pos_nota_lines add column if not exists options text not null default '';
 alter table public.pos_nota_lines add column if not exists option_ids bigint[] not null default '{}';
--- Catatan per item (mis. nama di cup), maks 40 huruf, tidak mengubah harga.
+-- Catatan per item (mis. nama di cup), maks 60 huruf, tidak mengubah harga.
 alter table public.pos_nota_lines add column if not exists note text not null default '';
 -- Menu minuman (nama berisi "tarik") memakai pilihan: hanya saat kolom pertama kali dibuat,
 -- jadi pilihan pemilik tidak tertimpa saat SQL dijalankan ulang.
@@ -572,6 +572,17 @@ begin
 end $$;
 
 -- ---------- Katalog ----------
+-- Ukuran yang bahannya tercatat kurang dari satu porsi (hanya bahan yang pernah dibeli/dihitung): "stok habis".
+-- Satu aturan untuk kasir (pos_catalog), menu publik, dan pesanan online. Internal.
+create or replace function public.pos__sold_out() returns bigint[]
+language sql stable security definer set search_path = public as $$
+  select coalesce(array_agg(distinct r.variant_id), '{}') from pos_recipes r join pos_ingredients i on i.id = r.ingredient_id
+   where i.active and pos__stock_level(r.ingredient_id) < r.qty
+     and exists (select 1 from pos_stock_moves m where m.ingredient_id = r.ingredient_id
+                  and m.kind in ('masuk', 'hitung', 'produksi_masuk'))
+$$;
+revoke execute on function public.pos__sold_out() from public, anon, authenticated;
+
 create or replace function public.pos_catalog() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare v jsonb;
@@ -599,11 +610,7 @@ begin
       select x.item_id, sum(l.qty) as qty from pos_nota_lines l join pos_notas n on n.id = l.nota_id
         join pos_variants x on x.id = l.variant_id join pos_items i on i.id = x.item_id
        where n.status = 'lunas' and n.client_at >= now() - interval '14 days' and i.active
-       group by x.item_id order by sum(l.qty) desc, x.item_id limit 6) t), '[]'::jsonb), 'sold_out', coalesce((
-    select jsonb_agg(distinct r.variant_id) from pos_recipes r join pos_ingredients i on i.id = r.ingredient_id
-     where i.active and pos__stock_level(r.ingredient_id) < r.qty
-       and exists (select 1 from pos_stock_moves m where m.ingredient_id = r.ingredient_id
-                    and m.kind in ('masuk', 'hitung', 'produksi_masuk'))), '[]'::jsonb));
+       group by x.item_id order by sum(l.qty) desc, x.item_id limit 6) t), '[]'::jsonb), 'sold_out', to_jsonb(pos__sold_out()));
 end $$;
 
 -- Menu publik untuk QR di meja (/menu/): nama, kategori, ukuran & harga aktif, pilihan pesanan. Tanpa login.
@@ -1374,7 +1381,7 @@ begin
     raise exception 'Keranjang kosong';
   end if;
   for e in select (x->>'variant_id')::bigint as vid, (x->>'qty')::int as qty, x->'options' as opts,
-                  left(regexp_replace(trim(coalesce(x->>'note', '')), '\s+', ' ', 'g'), 40) as note
+                  left(regexp_replace(trim(coalesce(x->>'note', '')), '\s+', ' ', 'g'), 60) as note
              from jsonb_array_elements(p->'lines') with ordinality as t(x, i) order by i loop
     if e.qty is null or e.qty <= 0 or e.qty > 999 then raise exception 'Jumlah item tidak valid'; end if;
     select x.name as vname, x.price, x.active and i.active as active, i.name as iname, i.has_options into v_var
@@ -3041,7 +3048,7 @@ end $$;
 -- =====================================================================
 -- ---------- Tahap 11: pesan dari meja (QR), lokasi caravan untuk absen, rapor mingguan ----------
 -- =====================================================================
--- Pesanan dari meja: pelanggan (tanpa login) memilih menu di /menu/, kasir memuat ke keranjang & menerima bayaran.
+-- Pesanan online: pelanggan (tanpa login) memilih menu di /menu/, kasir memuat ke keranjang & menerima bayaran.
 -- Bukan nota: harga & stok tetap dihitung saat kasir menekan Lunas. Kedaluwarsa 2 jam.
 create table if not exists public.pos_preorders(
   id bigserial primary key,
@@ -3066,58 +3073,197 @@ alter table public.pos_settings add column if not exists site_radius int not nul
 -- Absen jauh dari caravan: ditandai (tidak ditolak, supaya HP tanpa GPS tetap bisa absen).
 alter table public.pos_attendance add column if not exists far boolean;
 
--- Menu publik versi pesan: ukuran dengan id (untuk memesan dari meja).
+-- Pesanan online (Tahap 17): atas NAMA (table_no tidak dipakai lagi), pilihan & catatan per baris, tolak oleh kasir,
+-- status untuk pelanggan, batas per HP (token acak dari localStorage), idempoten per kirim (client_id).
+alter table public.pos_preorders add column if not exists device text;
+alter table public.pos_preorders add column if not exists client_id uuid;
+alter table public.pos_preorders add column if not exists rejected_at timestamptz;
+alter table public.pos_preorders add column if not exists rejected_by uuid;
+alter table public.pos_preorders add column if not exists reject_reason text;
+-- Pilihan bayar pelanggan (kasir / QRIS statis toko) & perkiraan total saat dipesan (harga tetap dihitung ulang saat Lunas).
+alter table public.pos_preorders add column if not exists pay_pref text not null default 'kasir';
+alter table public.pos_preorders add column if not exists est_total int;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'pos_preorders_pay_pref') then
+    alter table public.pos_preorders add constraint pos_preorders_pay_pref check (pay_pref in ('kasir', 'qris'));
+  end if;
+end $$;
+create unique index if not exists pos_preorders_client on public.pos_preorders(client_id) where client_id is not null;
+create index if not exists pos_preorders_device on public.pos_preorders(device, created_at);
+create index if not exists pos_preorders_code on public.pos_preorders(code, id);
+
+-- Menu publik versi pesan: ukuran dengan id, tanda habis (aturan sama dengan kasir), pilihan (bila menu memakainya).
 create or replace function public.pos_public_order_menu() returns jsonb
 language sql stable security definer set search_path = public as $$
+  with so as (select pos__sold_out() as ids),
+       op as (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'grp', o.grp, 'name', o.name, 'price', o.price,
+                'single', o.single) order by o.sort, o.id), '[]'::jsonb) as j from pos_options o where o.active)
   select coalesce(jsonb_agg(jsonb_build_object('name', i.name, 'category', i.category,
-      'variants', (select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'price', x.price) order by x.price, x.id)
+      'options', case when i.has_options then op.j else '[]'::jsonb end,
+      'variants', (select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'price', x.price,
+                     'sold_out', x.id = any(so.ids)) order by x.price, x.id)
                      from pos_variants x where x.item_id = i.id and x.active)) order by i.sort, i.id), '[]'::jsonb)
-    from pos_items i where i.active and exists (select 1 from pos_variants x where x.item_id = i.id and x.active)
+    from pos_items i cross join so cross join op
+   where i.active and exists (select 1 from pos_variants x where x.item_id = i.id and x.active)
 $$;
 
--- Pelanggan membuat pesanan dari meja (tanpa login). Batas: 10 baris, 20 per baris, 40 pesanan / 10 menit seluruh toko.
-create or replace function public.pos_preorder_create(p_lines jsonb, p_name text, p_table text) returns jsonb
+-- Pelanggan membuat pesanan online (tanpa login). Nama 2-30 huruf wajib. Maks 10 baris, 1-20 per baris, total 20.
+-- Batas: 3 pesanan menunggu & 6 pesanan/jam per HP (p_device), 60 pesanan / 10 menit seluruh toko.
+-- p_client_id sama (kirim ulang) = kode yang sama. p_table diabaikan (kolom table_no tetap demi kompatibilitas).
+drop function if exists public.pos_preorder_create(jsonb, text, text);
+create or replace function public.pos_preorder_create(p_lines jsonb, p_name text, p_table text default null,
+    p_device text default null, p_client_id text default null) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
-declare v_code text; v_lines jsonb;
+declare
+  v_alfa constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  v_dev text := coalesce(p_device, ''); v_cid uuid; v_code text; v_name text; v_lines jsonb := '[]';
+  e jsonb; v_vid bigint; v_qty int; v_total int := 0; v_ids bigint[]; v_note text; v_has boolean; v_label text;
+  v_price int; v_rp int := 0;
+  v_sold bigint[]; b bytea; k int; n int;
 begin
+  if v_dev !~ '^[A-Za-z0-9_-]{16,64}$'
+     or coalesce(p_client_id, '') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    raise exception 'Halaman perlu dimuat ulang';
+  end if;
+  v_cid := p_client_id::uuid;
+  -- satu per satu: batas & keunikan kode tepat walau banyak HP mengirim bersamaan
+  perform pg_advisory_xact_lock(hashtext('pos_preorder_create'));
+  select code, est_total into v_code, v_rp from pos_preorders where client_id = v_cid;
+  if found then return jsonb_build_object('code', v_code, 'total', v_rp); end if;
+  v_rp := 0;
+
+  v_name := regexp_replace(trim(regexp_replace(coalesce(p_name, ''), '[[:cntrl:]]', ' ', 'g')), '\s+', ' ', 'g');
+  if char_length(v_name) < 2 or char_length(v_name) > 30 then raise exception 'Isi nama 2 sampai 30 huruf'; end if;
   if jsonb_typeof(p_lines) is distinct from 'array' or jsonb_array_length(p_lines) = 0 or jsonb_array_length(p_lines) > 10 then
     raise exception 'Pilih 1 sampai 10 menu';
   end if;
-  if (select count(*) from pos_preorders where created_at > now() - interval '10 minutes') >= 40 then
+  if (select count(*) from pos_preorders where created_at > now() - interval '10 minutes') >= 60 then
     raise exception 'Sedang ramai, pesan langsung ke kasir ya';
   end if;
-  select jsonb_agg(jsonb_build_object('variant_id', x.id, 'qty', l.qty)) into v_lines
-    from (select (e->>'variant_id')::bigint as vid, (e->>'qty')::int as qty from jsonb_array_elements(p_lines) e
-           where coalesce(e->>'variant_id', '') ~ '^[0-9]{1,12}$' and coalesce(e->>'qty', '') ~ '^[0-9]{1,2}$') l
-    join pos_variants x on x.id = l.vid and x.active join pos_items i on i.id = x.item_id and i.active
-   where l.qty between 1 and 20;
-  if v_lines is null or jsonb_array_length(v_lines) <> jsonb_array_length(p_lines) then raise exception 'Menu tidak valid, muat ulang halaman'; end if;
-  v_code := upper(substr(translate(encode(gen_random_bytes(6), 'base64'), '+/=0O1IL', ''), 1, 4));
-  insert into pos_preorders(code, name, table_no, lines)
-  values (v_code, left(regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g'), 30),
-          left(trim(coalesce(p_table, '')), 10), v_lines);
-  return jsonb_build_object('code', v_code);
+  if (select count(*) from pos_preorders where device = v_dev and taken_at is null and rejected_at is null
+        and created_at > now() - interval '2 hours') >= 3 then
+    raise exception 'Masih ada 3 pesanan menunggu dari HP ini. Tunggu kasir dulu ya';
+  end if;
+  if (select count(*) from pos_preorders where device = v_dev and created_at > now() - interval '1 hour') >= 6 then
+    raise exception 'Terlalu banyak pesanan dari HP ini. Pesan langsung ke kasir ya';
+  end if;
+
+  v_sold := pos__sold_out();
+  for e in select x from jsonb_array_elements(p_lines) x loop
+    if jsonb_typeof(e) <> 'object' or coalesce(e->>'variant_id', '') !~ '^[0-9]{1,12}$'
+       or coalesce(e->>'qty', '') !~ '^[0-9]{1,2}$' then
+      raise exception 'Menu tidak valid, muat ulang halaman';
+    end if;
+    v_vid := (e->>'variant_id')::bigint; v_qty := (e->>'qty')::int;
+    if v_qty < 1 or v_qty > 20 then raise exception 'Menu tidak valid, muat ulang halaman'; end if;
+    select i.has_options, i.name || ' ' || x.name, x.price into v_has, v_label, v_price
+      from pos_variants x join pos_items i on i.id = x.item_id where x.id = v_vid and x.active and i.active;
+    if not found then raise exception 'Menu tidak valid, muat ulang halaman'; end if;
+    if v_vid = any(v_sold) then raise exception '% sedang habis, pilih menu lain', v_label; end if;
+    -- pilihan: id unik, aktif, milik menu yang memakai pilihan, satu per grup single (sama dengan pos_checkout)
+    v_ids := '{}';
+    if jsonb_typeof(e->'options') is not null and jsonb_typeof(e->'options') <> 'null' then
+      if jsonb_typeof(e->'options') <> 'array' or jsonb_array_length(e->'options') > 10
+         or exists (select 1 from jsonb_array_elements(e->'options') o where jsonb_typeof(o) <> 'number' or o::text !~ '^[0-9]{1,12}$') then
+        raise exception 'Pilihan tidak valid, muat ulang halaman';
+      end if;
+      select coalesce(array_agg(distinct o::text::bigint), '{}') into v_ids from jsonb_array_elements(e->'options') o;
+      if cardinality(v_ids) <> jsonb_array_length(e->'options') then raise exception 'Pilihan tidak valid, muat ulang halaman'; end if;
+    end if;
+    if cardinality(v_ids) > 0 then
+      if not v_has or (select count(*) from pos_options where id = any(v_ids) and active) <> cardinality(v_ids) then
+        raise exception 'Pilihan tidak valid, muat ulang halaman';
+      end if;
+      if exists (select 1 from pos_options where id = any(v_ids) and single group by grp having count(*) > 1) then
+        raise exception 'Pilih satu saja per grup pilihan';
+      end if;
+      select array_agg(id order by sort, id) into v_ids from pos_options where id = any(v_ids);
+    end if;
+    v_note := regexp_replace(trim(regexp_replace(coalesce(e->>'note', ''), '[[:cntrl:]]', ' ', 'g')), '\s+', ' ', 'g');
+    if char_length(v_note) > 60 then raise exception 'Catatan maksimal 60 huruf'; end if;
+    v_total := v_total + v_qty;
+    v_rp := v_rp + v_qty * (v_price + (select coalesce(sum(price), 0) from pos_options where id = any(v_ids)));
+    v_lines := v_lines || jsonb_build_array(jsonb_build_object('variant_id', v_vid, 'qty', v_qty)
+      || case when cardinality(v_ids) > 0 then jsonb_build_object('options', to_jsonb(v_ids)) else '{}'::jsonb end
+      || case when v_note <> '' then jsonb_build_object('note', v_note) else '{}'::jsonb end);
+  end loop;
+  if v_total > 20 then raise exception 'Maksimal 20 item per pesanan'; end if;
+
+  -- kode 4 huruf acak seragam (tanpa I/L/O/0/1), unik di antara pesanan yang masih menunggu
+  loop
+    v_code := '';
+    while char_length(v_code) < 4 loop
+      b := gen_random_bytes(8);
+      for k in 0..7 loop
+        n := get_byte(b, k);
+        if n < 248 and char_length(v_code) < 4 then v_code := v_code || substr(v_alfa, n % 31 + 1, 1); end if;
+      end loop;
+    end loop;
+    exit when not exists (select 1 from pos_preorders where code = v_code and taken_at is null and rejected_at is null
+                            and created_at > now() - interval '2 hours');
+  end loop;
+  insert into pos_preorders(code, name, table_no, lines, device, client_id, est_total)
+  values (v_code, v_name, '', v_lines, v_dev, v_cid, v_rp);
+  return jsonb_build_object('code', v_code, 'total', v_rp);
 end $$;
 
--- Kasir: pesanan dari meja 2 jam terakhir yang belum dimuat, terlama dulu.
+-- Pelanggan: status pesanan dari kodenya saja (menunggu / dimuat / ditolak / kedaluwarsa). Tanpa data lain.
+create or replace function public.pos_preorder_status(p_code text) returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce((select case when p.rejected_at is not null then 'ditolak' when p.taken_at is not null then 'dimuat'
+                               when p.created_at <= now() - interval '2 hours' then 'kedaluwarsa' else 'menunggu' end
+                     from pos_preorders p where p.code = upper(trim(coalesce(p_code, ''))) and p.created_at > now() - interval '1 day'
+                    order by p.id desc limit 1), 'kedaluwarsa')
+$$;
+
+-- Pelanggan: pilih cara bayar ('kasir' / 'qris') untuk pesanannya sendiri (kode + token HP yang sama), selama masih menunggu.
+-- QRIS statis: pelanggan membayar sendiri, kasir tetap wajib cek uang masuk & foto bukti sebelum Lunas.
+create or replace function public.pos_preorder_pay(p_code text, p_device text, p_pref text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(p_pref, '') not in ('kasir', 'qris') then raise exception 'Pilihan bayar tidak valid'; end if;
+  if coalesce(p_device, '') !~ '^[A-Za-z0-9_-]{16,64}$' then raise exception 'Halaman perlu dimuat ulang'; end if;
+  update pos_preorders set pay_pref = p_pref
+   where code = upper(trim(coalesce(p_code, ''))) and device = p_device and taken_at is null and rejected_at is null
+     and created_at > now() - interval '2 hours';
+  if not found then raise exception 'Pesanan sudah diproses kasir'; end if;
+end $$;
+
+-- Kasir: pesanan online 2 jam terakhir yang belum dimuat/ditolak, terlama dulu.
 create or replace function public.pos_preorder_list() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 begin
   if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
-  return coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'code', p.code, 'name', p.name, 'table', p.table_no,
-      'at', p.created_at, 'lines', p.lines) order by p.id)
-    from pos_preorders p where p.taken_at is null and p.created_at > now() - interval '2 hours'), '[]'::jsonb);
+  return coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'code', p.code, 'name', p.name,
+      'at', p.created_at, 'lines', p.lines, 'pay', p.pay_pref) order by p.id)
+    from pos_preorders p where p.taken_at is null and p.rejected_at is null and p.created_at > now() - interval '2 hours'), '[]'::jsonb);
 end $$;
 
--- Kasir: tandai pesanan dari meja sudah dimuat ke keranjang (sekali).
+-- Kasir: tandai pesanan online sudah dimuat ke keranjang (sekali).
 create or replace function public.pos_preorder_take(p_id bigint) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare v pos_preorders;
 begin
   if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
-  update pos_preorders set taken_at = now(), taken_by = auth.uid() where id = p_id and taken_at is null returning * into v;
-  if v.id is null then raise exception 'Pesanan sudah dimuat kasir lain'; end if;
-  return jsonb_build_object('id', v.id, 'name', v.name, 'lines', v.lines);
+  update pos_preorders set taken_at = now(), taken_by = auth.uid()
+   where id = p_id and taken_at is null and rejected_at is null returning * into v;
+  if v.id is null then raise exception 'Pesanan sudah dimuat atau ditolak kasir lain'; end if;
+  return jsonb_build_object('id', v.id, 'name', v.name, 'lines', v.lines, 'pay', v.pay_pref);
+end $$;
+
+-- Kasir: tolak pesanan online (alasan: iseng / habis / lainnya). Tercatat di pos_audit; pelanggan melihat "ditolak".
+create or replace function public.pos_preorder_reject(p_id bigint, p_reason text) returns void
+language plpgsql security definer set search_path = public as $$
+declare v pos_preorders;
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  if coalesce(p_reason, '') not in ('iseng', 'habis', 'lainnya') then raise exception 'Pilih alasan menolak'; end if;
+  update pos_preorders set rejected_at = now(), rejected_by = auth.uid(), reject_reason = p_reason
+   where id = p_id and taken_at is null and rejected_at is null returning * into v;
+  if v.id is null then raise exception 'Pesanan sudah dimuat atau ditolak kasir lain'; end if;
+  perform pos__audit('pos_preorders', v.id::text, 'tolak',
+    jsonb_build_object('code', v.code, 'name', v.name, 'lines', v.lines, 'at', v.created_at),
+    jsonb_build_object('reason', p_reason));
 end $$;
 
 -- Pemilik: simpan lokasi caravan (dari GPS HP pemilik saat di caravan) & radius.
@@ -3169,13 +3315,14 @@ begin
 end $$;
 
 do $$ declare f text; begin
-  foreach f in array array['public.pos_preorder_list()', 'public.pos_preorder_take(bigint)',
+  foreach f in array array['public.pos_preorder_list()', 'public.pos_preorder_take(bigint)', 'public.pos_preorder_reject(bigint, text)',
     'public.pos_site_set(numeric, numeric, int)', 'public.pos_weekly_report()'] loop
     execute format('revoke execute on function %s from public, anon', f);
     execute format('grant execute on function %s to authenticated', f);
   end loop;
   -- tanpa login (halaman /menu/)
-  foreach f in array array['public.pos_public_order_menu()', 'public.pos_preorder_create(jsonb, text, text)'] loop
+  foreach f in array array['public.pos_public_order_menu()', 'public.pos_preorder_create(jsonb, text, text, text, text)',
+                           'public.pos_preorder_status(text)', 'public.pos_preorder_pay(text, text, text)'] loop
     execute format('grant execute on function %s to anon, authenticated', f);
   end loop;
 end $$;

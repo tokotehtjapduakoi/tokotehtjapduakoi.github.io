@@ -18,16 +18,17 @@ def test_pesan_dari_meja(db):
     t = Toko(db)
     menu = j(db, "select pos_public_order_menu()", ANON)
     vid = menu[0]["variants"][0]["id"]
-    r = j(db, f"select pos_preorder_create('[{{\"variant_id\": {vid}, \"qty\": 2}}]', 'Rina', '3')", ANON)
-    assert len(r["code"]) == 4
+    hp = "'hp-uji-0123456789ab'"
+    r = j(db, f"select pos_preorder_create('[{{\"variant_id\": {vid}, \"qty\": 2}}]', 'Rina', '3', {hp}, gen_random_uuid()::text)", ANON)
+    assert len(r["code"]) == 4 and r["total"] == 30000
     with pytest.raises(SqlError, match="tidak valid"):
-        db.sql("select pos_preorder_create('[{\"variant_id\": 999999, \"qty\": 1}]', '', '')", sebagai=ANON)
+        db.sql(f"select pos_preorder_create('[{{\"variant_id\": 999999, \"qty\": 1}}]', 'Rina', '', {hp}, gen_random_uuid()::text)", sebagai=ANON)
     with pytest.raises(SqlError, match="1 sampai 10"):
-        db.sql("select pos_preorder_create('[]', '', '')", sebagai=ANON)
+        db.sql(f"select pos_preorder_create('[]', 'Rina', '', {hp}, gen_random_uuid()::text)", sebagai=ANON)
     with pytest.raises(SqlError, match="permission denied"):
         db.sql("select pos_preorder_list()", sebagai=ANON)
     L = j(db, "select pos_preorder_list()", t.kasir)
-    assert [(p["name"], p["table"], p["lines"]) for p in L] == [("Rina", "3", [{"variant_id": vid, "qty": 2}])]
+    assert [(p["name"], p["lines"]) for p in L] == [("Rina", [{"variant_id": vid, "qty": 2}])]
     assert j(db, f"select pos_preorder_take({L[0]['id']})", t.kasir)["name"] == "Rina"
     with pytest.raises(SqlError, match="sudah dimuat"):
         db.sql(f"select pos_preorder_take({L[0]['id']})", sebagai=t.kasir)

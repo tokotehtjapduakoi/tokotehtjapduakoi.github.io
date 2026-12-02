@@ -81,7 +81,7 @@ def test_pilihan_hanya_pemilik_dan_validasi(db, toko):
 
 def test_catatan_per_item(db, toko):
     p = toko.payload(lines=[{"variant_id": toko.vid, "qty": 1, "note": "  Budi   (meja 3) "},
-                            {"variant_id": toko.vid, "qty": 1, "note": "x" * 60}], total=30000)
+                            {"variant_id": toko.vid, "qty": 1, "note": "x" * 70}], total=30000)
     toko.checkout(p)
-    assert db.sql("select note from pos_nota_lines order by id") == [("Budi (meja 3)",), ("x" * 40,)]
+    assert db.sql("select note from pos_nota_lines order by id") == [("Budi (meja 3)",), ("x" * 60,)]
     assert db.sql("select price from pos_nota_lines order by id") == [("15000",), ("15000",)]
