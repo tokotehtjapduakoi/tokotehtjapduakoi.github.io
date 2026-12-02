@@ -28,15 +28,49 @@ document.addEventListener("submit",e=>{const b=e.submitter||(e.target.querySelec
 function tandaSibuk(){const b=tombolKetuk;if(!b||!b.isConnected)return ()=>{};
   b._sibuk=(b._sibuk||0)+1;if(b._sibuk===1){b._dis=b.disabled;b.disabled=true;b.setAttribute("aria-busy","true")}
   return ()=>{if(--b._sibuk)return;b.removeAttribute("aria-busy");b.disabled=b._dis}}
-const putus=e=>/Failed to fetch|NetworkError|Load failed|network error/i.test((e&&e.message)||String(e));
+// Setiap RPC dibatasi BATAS_RPC; lewat batas = dianggap sinyal putus (pesan jelas, tidak memuat tanpa akhir).
+const BATAS_RPC=25000,SINYAL="Sinyal lemah, coba lagi.";
+const putus=e=>/Failed to fetch|NetworkError|Load failed|network error|Sinyal lemah/i.test((e&&e.message)||String(e));
 const errMsg=e=>{if(KoiMfa.sesiHabis(e)){sesiHabis();return KoiMfa.PESAN_HABIS}
-  return putus(e)?"Koneksi internet bermasalah.":((e&&e.message)||String(e))};
+  return putus(e)?"Sinyal lemah atau internet putus. Coba lagi.":((e&&e.message)||String(e))};
+/* ---------- Draf: isian tidak hilang saat aplikasi ditutup/di-refresh/pindah app ---------- */
+// Isian form (hitung stok, belanja, resep, catatan, alasan, jumlah kas, ...) disimpan per HP & akun saat diketik dan
+// dipulihkan bila kolom yang sama tampil kosong lagi. Dihapus bila dikosongkan sendiri, bila tombol di kartu yang sama
+// berhasil menyimpan ke server, bila Batal/Tidak jadi diketuk, atau setelah 12 jam. Keranjang punya draf sendiri (drafKeranjang).
+const ISIAN_LEWAT=new Set(["em","pw","kd","kn","kh","nm","cari-menu","uang","campur","vc","nama-gelas","mfa-kode"]);
+const ISIAN_UMUR=12*36e5;
+const kunciIsian=()=>"kasir.isian."+(S.user?S.user.id:"");
+function bacaIsian(){const x=bacaJson(kunciIsian())||{},t=Date.now();for(const k in x)if(!x[k]||t-x[k].t>ISIAN_UMUR)delete x[k];return x}
+const bolehIsian=el=>!!(S.user&&el&&el.id&&el.closest&&el.closest("#app")&&(el.tagName==="TEXTAREA"||(el.tagName==="INPUT"&&!/^(password|file|checkbox|radio|search|hidden|date)$/.test(el.type)))&&!ISIAN_LEWAT.has(el.id));
+function kunciKolom(el){const c=el.closest("section,.card,form"),j=c&&c.querySelector("h2,h3");
+  return (j?j.textContent.replace(/[\d(),.·…]+/g,"").trim().slice(0,40):"")+"|"+el.id}
+document.addEventListener("input",e=>{const el=e.target;if(pulihJalan||!bolehIsian(el))return;const x=bacaIsian(),k=kunciKolom(el);
+  if(el.value==="")delete x[k];else x[k]={v:el.value.slice(0,2000),t:Date.now()};tulisJson(kunciIsian(),x)},true);
+let pulihJalan=false,kartuKlik=[],kartuKlikT=0;
+function pulihkanIsian(){if(pulihJalan||!S.user)return;const x=bacaIsian();if(!Object.keys(x).length)return;pulihJalan=true;
+  try{for(const el of document.querySelectorAll("#app input[id],#app textarea[id]")){if(el.value!==""||el.disabled||el.readOnly||!bolehIsian(el))continue;
+    const d=x[kunciKolom(el)];if(!d)continue;el.value=d.v;el.dispatchEvent(new Event("input",{bubbles:true}))}}
+  finally{pulihJalan=false}}
+const kolomKartu=b=>{const c=b&&b.closest("section,.card,form");return c?[...c.querySelectorAll("input[id],textarea[id]")].filter(bolehIsian).map(kunciKolom):[]};
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button");if(!b||!S.user)return;
+  kartuKlik=kolomKartu(b);kartuKlikT=Date.now();
+  if(/^(Batal|Tidak jadi)/i.test(b.textContent.trim())){hapusIsianKartu()}},true);
+function hapusIsianKartu(){if(!kartuKlik.length||Date.now()-kartuKlikT>60000)return;const x=bacaIsian();
+  for(const k of kartuKlik)delete x[k];tulisJson(kunciIsian(),x);kartuKlik=[]}
 const DIAM_MAKS=30*60*1000; // logout otomatis setelah 30 menit tanpa sentuhan/ketikan
 
 const S={sb:null,user:null,me:null,catalog:null,device:null,screen:"masuk",antre:[],tab:"jual",tutup:null};
 let galat="",sibuk=false,emailTerakhir="";
-async function rpc(fn,a){const selesai=tandaSibuk();
-  try{const {data,error}=await S.sb.rpc(fn,a||{});if(error)throw error;return data}finally{selesai()}}
+// RPC baca saja (poll, daftar): berhasil tidak menghapus draf isian. Selain itu = menyimpan sesuatu.
+const RPC_BACA=/(_list|_status|_me|_queue|_catalog|_catalog_all|_pending|_report|_report_range|_report_extra|_notas|_work|_extra|_summary|_history|_tickets|_backup|_export_notas|_old_photos|_margin|_payroll|_log)$/;
+// Laporan/backup besar boleh lebih lama.
+const BATAS_BESAR=/backup|export|report_range|old_photos|margin|payroll/;
+async function rpc(fn,a){const selesai=tandaSibuk(),ac=new AbortController(),h=setTimeout(()=>ac.abort(),BATAS_BESAR.test(fn)?90000:BATAS_RPC);
+  try{const q=S.sb.rpc(fn,a||{}),{data,error}=await(q.abortSignal?q.abortSignal(ac.signal):q);
+    if(ac.signal.aborted)throw new Error(SINYAL);if(error)throw error;
+    if(!RPC_BACA.test(fn))hapusIsianKartu();return data}
+  catch(e){if(ac.signal.aborted)throw new Error(SINYAL);throw e}
+  finally{clearTimeout(h);selesai()}}
 // Nota kasir ini yang masih menunggu dikirim (yang ditolak server tidak dihitung: tetap tersimpan untuk pemilik).
 const antrean=async()=>{try{return await window.Antrean.jumlah(S.user&&S.user.id)}catch(e){return 0}};
 const BATAS_LUNAS=8000; // Lunas menunggu kiriman paling lama ini, lalu layar Selesai tampil dari data HP
@@ -116,6 +150,19 @@ const rp=n=>KasirKode.rp(n);
 const J0=()=>({tahap:"menu",cart:[],sheet:null,opsi:[],online:null,cari:"",nama:"",notaId:null,metode:null,uang:"",campur:"",disc:"",voucher:"",
   foto:null,fotoUrl:null,fotoKunci:false,kode:null,pesan:"",sibuk:false,selesai:null});
 let J=J0();
+// Draf keranjang (per HP & akun): keranjang/Bayar yang belum Lunas kembali setelah aplikasi ditutup atau di-refresh.
+// Foto bukti tidak ikut (diambil lagi). Nota yang sudah masuk antrean offline tidak dipulihkan (sudah Lunas).
+const kunciDraf=()=>"kasir.draf."+(S.user?S.user.id:"");
+function simpanDraf(){if(!S.user||S.screen!=="jual")return;
+  if(!J.cart.length||J.tahap==="selesai"){try{localStorage.removeItem(kunciDraf())}catch(e){}return}
+  tulisJson(kunciDraf(),{t:Date.now(),tahap:J.tahap==="bayar"?"bayar":"menu",cart:J.cart,nama:J.nama,metode:J.metode,disc:J.disc,voucher:J.voucher,
+    uang:J.uang,campur:J.campur,online:J.online,notaId:J.notaId,kode:J.kode})}
+async function pulihkanDraf(){const d=bacaJson(kunciDraf());if(!d||J.cart.length)return;
+  if(!Array.isArray(d.cart)||!d.cart.length||Date.now()-d.t>24*36e5){try{localStorage.removeItem(kunciDraf())}catch(e){}return}
+  if(d.notaId&&await Antrean.ambil(d.notaId).catch(()=>null)){try{localStorage.removeItem(kunciDraf())}catch(e){}return}
+  J=Object.assign(J0(),{cart:d.cart,nama:d.nama||"",metode:d.metode??null,disc:d.disc||"",voucher:d.voucher||"",uang:d.uang||"",campur:d.campur||"",
+    online:d.online||null,notaId:d.notaId||null,kode:d.kode||null,tahap:d.tahap==="bayar"?"bayar":"menu"});
+  toast("Keranjang terakhir dipulihkan.","info")}
 const digit=s=>String(s||"").replace(/\D/g,"");
 const cat=()=>S.catalog||{items:[],methods:[],discounts:[]};
 const metodeAktif=()=>cat().methods.find(m=>String(m.id)===String(J.metode));
@@ -189,7 +236,7 @@ async function notifSistem(judul,isi){try{if(!notifBisa()||Notification.permissi
 function beriTahu(judul,isi,n){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
   bunyiNotif();kedipJudul(`(${n}) ${judul}`);notifSistem(judul,isi)}
 // Poll dengan batas waktu 15 detik supaya PO.jalan selalu kembali false walau jaringan menggantung.
-const batasWaktu=(p,ms)=>{let h;return Promise.race([p,new Promise((_,t)=>{h=setTimeout(()=>t(new Error("waktu habis")),ms)})]).finally(()=>clearTimeout(h))};
+const batasWaktu=(p,ms)=>{let h;return Promise.race([p,new Promise((_,t)=>{h=setTimeout(()=>t(new Error(SINYAL)),ms)})]).finally(()=>clearTimeout(h))};
 async function muatPesananMeja(){if(!S.user||!S.me||!S.me.shift||!daring()||PO.jalan)return;PO.jalan=true;PO.ts=Date.now();
   try{const d=await batasWaktu(rpc("pos_preorder_list",{p_ver:PO_VER}),15000),t=JSON.stringify(d);if(t!==PO.teks){
     // hanya pesanan yang sudah ditandai bayar & belum pernah dilihat di HP ini yang berbunyi
@@ -297,7 +344,7 @@ function vRingkas(h){return `${h.vc?`<div class="rg"><span>Voucher (1 porsi grat
 function vCampur(h){if(!h.campur)return "";if(h.campur>=h.total)return `<span class="err">Bagian tunai harus lebih kecil dari total.</span>`;
   return `Tunai ${rp(h.campur)} + ${esc(metodeAktif().name)} ${rp(h.total-h.campur)}`}
 function vKembali(h){if(!h.uang)return "";return h.kembali>=0?`Kembalian ${rp(h.kembali)}`:`Kurang ${rp(-h.kembali)}`}
-function segarBayar(){const h=hitung();
+function segarBayar(){const h=hitung();simpanDraf();
   $("ringkas").innerHTML=vRingkas(h);const k=$("kembali");if(k)k.textContent=vKembali(h);const c=$("sisa-campur");if(c)c.innerHTML=vCampur(h);
   $("lunas").disabled=!bisaLunas()}
 
@@ -458,7 +505,7 @@ function bindBayar(){
   document.querySelectorAll("[data-metode]").forEach(b=>b.onclick=()=>{const m=cat().methods.find(x=>String(x.id)===b.dataset.metode);
     if(J.online&&(!m||m.kind!=="qris"))return;J.metode=b.dataset.metode;render()});
   const u=$("uang");if(u)u.oninput=()=>{J.uang=u.value;segarBayar()};
-  const ng=$("nama-gelas");if(ng)ng.oninput=()=>{J.nama=ng.value};
+  const ng=$("nama-gelas");if(ng)ng.oninput=()=>{J.nama=ng.value;simpanDraf()};
   const cp=$("campur");if(cp)cp.oninput=()=>{J.campur=digit(cp.value).slice(0,9);segarBayar()};
   document.querySelectorAll("[data-cepat]").forEach(b=>b.onclick=()=>{
     J.uang=String(b.dataset.cepat==="pas"?hitung().total:b.dataset.cepat);$("uang").value=J.uang;segarBayar()});
@@ -682,9 +729,9 @@ function bindKas(){bindPecahan();bindCeklis();bindAbsen();
       if(K.fotoUrl)URL.revokeObjectURL(K.fotoUrl);K.foto=k;K.fotoUrl=URL.createObjectURL(k);K.fotoPath=null;K.pesan="";render()}
     catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))toast(errMsg(e),"galat")}};
   const t=$("kirim-tutup");if(t)t.onclick=tutupShift}
-async function tutupShift(){if(!bisaTutup())return;
-  const n=await antrean();if(n>0){K.pesan=pesanAntre(n);render();return}
-  K.sibuk=true;K.pesan="";$("kirim-tutup").disabled=true;$("foto-laci").disabled=true;
+async function tutupShift(){if(!bisaTutup())return;K.sibuk=true; // kunci dulu: ketuk dobel tidak menutup shift dua kali
+  const n=await antrean();if(n>0){K.sibuk=false;K.pesan=pesanAntre(n);render();return}
+  K.pesan="";$("kirim-tutup").disabled=true;$("foto-laci").disabled=true;
   const serah=K.mode==="serah",sid=S.me.shift.id;
   try{// Foto laci terunggah sekali; kalau tutup shift gagal lalu diulang, foto yang sama dipakai lagi.
     if(!K.fotoPath){const path=`${S.user.id}/laci-${sid}-${acak()}.jpg`;
@@ -949,8 +996,28 @@ function render(){const app=$("app");
   // Pesan galat baru di layar: kartunya goyang ringan + getar pola pendek.
   const g=[...app.querySelectorAll(".err")].filter(e=>e.textContent.trim());const gt=g.map(e=>e.textContent.trim()).join("|");
   if(gt&&gt!==render.galat){goyang(g[0].closest(".card")||g[0]);getar([40,60,40])}render.galat=gt;
+  simpanDraf();pulihkanIsian();if(S.screen==="jual")pasangJagaBack();
   const hb=$("huruf");if(hb)hb.onclick=()=>{const on=document.documentElement.classList.toggle("besar");try{localStorage.setItem("kasir.huruf",on?"besar":"")}catch(e){}render()};
   const cb=$("cepat");if(cb)cb.onclick=()=>{const on=document.documentElement.classList.toggle("cepat");try{localStorage.setItem("kasir.cepat",on?"1":"0")}catch(e){}toast(on?"Mode cepat: animasi mati.":"Animasi menyala.");render()};renderBilah();renderTab()}
+
+/* ---------- Tombol Kembali (Android/gesture) ---------- */
+// Satu entri riwayat "penjaga": Kembali mundur satu langkah di dalam kasir (tutup pilihan ukuran / form tolak,
+// Bayar → Keranjang, detail nota → daftar, Lunas → nota baru, tab lain → Jual), bukan keluar aplikasi.
+// Di Jual dengan keranjang terisi: Kembali dua kali (dalam 3 detik) baru keluar; keranjang tetap tersimpan di HP.
+let jagaBack=false,backTerakhir=0;
+function pasangJagaBack(){if(jagaBack)return;try{history.pushState({kasir:1},"",location.href);jagaBack=true}catch(e){}}
+addEventListener("popstate",()=>{jagaBack=false;if(S.screen!=="jual"||!S.me)return;
+  if(J.sheet!=null)J.sheet=null;
+  else if(S.tab==="booth"&&BT.tolak)BT.tolak=null;
+  else if(S.tab==="jual"&&J.tahap==="bayar"){if(J.sibuk){pasangJagaBack();return}J.tahap="menu"}
+  else if(S.tab==="jual"&&J.tahap==="selesai")J=J0();
+  else if(S.tab==="nota"&&N.sel){N.sel=null;N.batal=null;N.hapusTap=null}
+  else if(S.tab!=="jual"){pasangJagaBack();pindahTab("jual");return}
+  else if(J.cart.length&&Date.now()-backTerakhir>3000){backTerakhir=Date.now();toast("Keranjang tersimpan di HP. Tekan Kembali sekali lagi untuk keluar.","info")}
+  else{history.back();return}
+  pasangJagaBack();render()});
+// Menutup/memuat ulang halaman saat nota atau foto sedang dikirim: browser bertanya dulu.
+addEventListener("beforeunload",e=>{if(J.sibuk||K.sibuk||HS.sibuk||AB.sibuk||SP.sibuk){e.preventDefault();e.returnValue=""}});
 
 /* ---------- Alur ---------- */
 async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});AB={data:null,sibuk:false,muat:false,pesan:"",gagal:false}; // absen dimuat ulang (bisa ganti akun)
@@ -962,14 +1029,15 @@ async function mulai(nama){S.device=deviceId();
   try{await rpc("pos_device_request",{p_device:S.device,p_label:((nama?nama+" · ":"")+labelUA()).slice(0,80)});
     localStorage.setItem("kasir.device.diminta","1");await muatMe()}
   catch(err){if(putus(err)){const o=siapOffline();  // jangan keluarkan kasir hanya karena sinyal
-      if(o){Object.assign(S,o,{screen:"jual"});aktif=Date.now();render();kirimAntrean();return}
+      if(o){Object.assign(S,o,{screen:"jual"});aktif=Date.now();await pulihkanDraf();render();kirimAntrean();return}
       S.screen="putus";render();return}
     if(KoiMfa.sesiHabis(err)){await sesiHabis();return}
     const m=errMsg(err);await keluar(true);galat=m==="Khusus kasir"?"Akun ini bukan staf toko. Minta pemilik menambahkan emailmu.":m;render();return}
-  aktif=Date.now();render();kirimAntrean();muatBooth()}
+  aktif=Date.now();if(S.screen==="jual")await pulihkanDraf();render();kirimAntrean();muatBooth()}
 // otomatis=true: dipanggil sistem (diam/gagal masuk). Keluar manual ditolak selama antrean belum kosong.
 async function keluar(otomatis){const n=await antrean();
   if(n===0&&J.cart.length)for(const l of J.cart)jejakKeranjang("kosong",l,l.qty);
+  if(n===0)try{localStorage.removeItem(kunciDraf());localStorage.removeItem(kunciIsian())}catch(e){}
   if(n>0){if(!otomatis)toast(`Masih ada ${n} nota belum terkirim. Sambungkan internet dulu.`);return}
   const r=await S.sb.auth.signOut().catch(e=>({error:e}));
   if(r&&r.error)await S.sb.auth.signOut({scope:"local"}).catch(()=>{});

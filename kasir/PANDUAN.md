@@ -136,6 +136,12 @@ Kasir otomatis keluar kalau 30 menit tidak dipakai. Keluar ditolak selama masih 
 
 **Gerak & getar:** tombol mengecil sebentar saat diketuk, tombol yang menunggu server menampilkan putaran kecil dan tidak bisa diketuk dua kali. HP bergetar singkat saat menu masuk keranjang, Bayar, Lunas, dan Terima. Pesan hijau = berhasil, merah = gagal (HP bergetar dan kotaknya bergoyang), gelap = info. Lunas menampilkan tanda centang. HP lambat: ketuk **Cepat** di kepala kasir untuk mematikan semua animasi (getar dan warna tetap). HP yang diatur "kurangi gerakan/animasi" juga otomatis tanpa animasi.
 
+**Kalau sinyal lemah, HP diputar, atau aplikasi tertutup:**
+- Permintaan ke server yang terlalu lama (lebih dari ±25 detik) dihentikan dengan pesan **"Sinyal lemah atau internet putus. Coba lagi."** Bilah di atas menunjukkan **Online/Offline**. Jualan tetap jalan offline seperti biasa.
+- **Keranjang dan isian tidak hilang:** keranjang (juga layar Bayar), hitung laci, pengeluaran, hitung stok, belanja, resep, catatan, dan alasan tersimpan di HP saat diketik. Kalau aplikasi tertutup atau di-refresh, isian kembali sendiri ("Keranjang terakhir dipulihkan."). Foto bukti perlu diambil lagi. Isian dibuang setelah berhasil disimpan, setelah **Batal/Tidak jadi**, setelah keluar akun, atau setelah 12 jam.
+- **Tombol Kembali** di HP mundur satu langkah di dalam kasir (Bayar → Keranjang, detail nota → daftar, tab lain → Jual). Kalau keranjang masih terisi, tekan Kembali **dua kali** untuk benar-benar keluar; keranjangnya tetap tersimpan.
+- Tombol Lunas, Terima, dan Simpan terkunci selama proses berjalan, jadi ketuk dua kali tidak membuat dua nota.
+
 ## 8. Stok bahan
 Stok berkurang sendiri setiap menu terjual, sesuai **resep** menu itu. Kalau ada minuman yang dibuat tanpa nota, bahannya tetap terpakai, jadi akan kelihatan sebagai **selisih** saat stok dihitung.
 

@@ -266,3 +266,41 @@ html.besar body{zoom:1.15}
 .bukti-ipad{place-content:center;gap:4px;text-align:center;border:2px dashed var(--emas);padding:10px}
 .kode-ipad{font:700 26px/1 var(--f-mono);letter-spacing:.12em}
 @media (max-width:420px){.bukti{grid-template-columns:1fr}}
+/* ---------- Tahan banting: teks besar, nama panjang, layar diputar, mode gelap ---------- */
+/* Browser yang "memaksa gelap" tidak mengubah warna sendiri: halaman ini sudah punya tema gelap. */
+:root{color-scheme:light dark}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--err:#ff8a80;--oranye:#f0a35e}}
+:root[data-theme="dark"]{--err:#ff8a80;--oranye:#f0a35e}
+.err{color:var(--err,#b3261e)}
+.antre,.bilah.off>p{color:var(--oranye,#b25a08)}
+.btn,a.btn{color:#fff}
+.btn.ghost,a.btn.ghost{color:var(--hijau)}
+/* Nama sangat panjang / satu kata tanpa spasi: dipatahkan, tidak melebar keluar layar */
+.card,.baris>div,.nota-baris>span,.rg>span,.po-nama,.bukti-isi,.stok-baris .nama,.hs-baris>span,.baris-atur .nama,.antrean-kartu h2,.baris-q,label,.small,.muted,p{overflow-wrap:anywhere;min-width:0}
+.head>h1,.head>h2,.head>h3{min-width:0;overflow-wrap:anywhere}
+.menu button{overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;line-height:1.3}
+.nama-antre{overflow-wrap:anywhere}
+.lencana{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Teks besar (setelan HP): kepala dan deretan tombol boleh turun baris, tombol tumbuh ke bawah, tidak terpotong */
+.head{flex-wrap:wrap}
+.head>span{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.btn{height:auto;padding-block:6px;line-height:1.25}
+.metode button,.varian button,.cepat button,.aksi-item button,.po-kontrol button,.qty button{height:auto;line-height:1.25;padding-block:6px}
+.aksi-item{flex-wrap:wrap}
+.total{flex-wrap:wrap;gap:4px 10px}
+.pecahan{grid-template-columns:repeat(auto-fill,minmax(4.2em,1fr))}
+.aksi2{grid-template-columns:repeat(auto-fit,minmax(min(100%,9em),1fr))}
+.hs-baris{grid-template-columns:minmax(0,1fr) minmax(5em,110px)}
+.resep-baris{grid-template-columns:minmax(0,1fr) minmax(4.5em,96px) auto}
+.tab{flex-wrap:nowrap;overflow-x:auto}
+.tab button{min-width:0;overflow-wrap:anywhere;line-height:1.2;padding:4px 2px}
+img,svg,video{max-width:100%}
+/* Layar diputar (landscape, tinggi kecil): lembar pilihan bisa digulir, tab bawah lebih pendek */
+.sheet{max-height:calc(100dvh - 24px);overflow-y:auto}
+@media (orientation:landscape) and (max-height:500px){
+  .tab button{min-height:44px}
+  body.ada-tab .app{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+  body.ada-tab .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 56px)}
+  .centang{width:48px;height:48px}
+  .no-antre b{font-size:36px}
+}
