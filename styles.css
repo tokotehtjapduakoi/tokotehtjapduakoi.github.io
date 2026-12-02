@@ -229,16 +229,6 @@ a.card:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--hita
 }
 .card--antar.is-segera .card__ikon { border-style: dashed; }
 
-/* ============ KOLAM KOI ============ */
-.kolam { margin: 34px -16px 8px; overflow: hidden; }
-.kolam svg { width: 100%; height: 80px; }
-.koi { animation: renang 16s linear infinite; }
-.koi--2 { animation-duration: 21s; animation-delay: -9s; }
-@keyframes renang {
-  from { transform: translateX(-60px); }
-  to   { transform: translateX(460px); }
-}
-
 /* ============ PANEL ============ */
 .panel {
   margin-top: 26px;
@@ -394,8 +384,6 @@ a.card:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--hita
     animation: none !important;
     transition: none !important;
   }
-  .koi--1 { transform: translateX(80px); }
-  .koi--2 { transform: translateX(250px); }
 }
 
 .sr-only {
@@ -463,3 +451,62 @@ body { padding-bottom: 76px; }
 h1, h2, h3, p, li, a, span { overflow-wrap: break-word; }
 .cabang__atas { flex-wrap: wrap; }
 .cabang__atas h3, .card__judul, .card__sub { overflow-wrap: anywhere; min-width: 0; }
+
+/* ============ TAMPILAN HIDUP (tahap 3) ============ */
+.hero { position: relative; }
+/* stempel 茶 di kanan atas (teks, bukan gambar) */
+.stempel-teh {
+  position: absolute; top: 12px; right: 12px; z-index: 2;
+  width: 52px; height: 52px; display: grid; place-items: center;
+  font: 700 30px/1 "Noto Serif CJK SC", "Songti SC", serif;
+  color: var(--krem); background: var(--merah);
+  border: 2px solid var(--krem); outline: 1px solid var(--emas); outline-offset: -6px;
+  border-radius: 10px; transform: rotate(-8deg);
+  animation: cap-stempel .3s .4s ease-out both;
+}
+@keyframes cap-stempel { from { transform: rotate(-8deg) scale(1.5); opacity: 0; } to { transform: rotate(-8deg) scale(1); opacity: 1; } }
+
+/* logo asli mengapung, dikelilingi teks yang berputar pelan */
+.logo-ring { overflow: visible; }
+.logo-ring img { position: relative; animation: apung 5s ease-in-out infinite; }
+@keyframes apung { 50% { transform: translateY(-4px) rotate(-2deg); } }
+.cincin-teks {
+  position: absolute; inset: -30px; width: calc(100% + 60px); height: calc(100% + 60px); max-width: none;
+  pointer-events: none; animation: putar 32s linear infinite;
+}
+.cincin-alas { fill: var(--krem); stroke: var(--hitam); stroke-width: 2; }
+.cincin-teks text { font: 600 13px var(--f-judul); letter-spacing: .14em; fill: var(--hijau); }
+@keyframes putar { to { transform: rotate(360deg); } }
+.nama { margin-top: 44px; }
+
+/* tombol dituang satu per satu */
+.links .card { animation: tuang .3s ease-out both; }
+.links > :nth-child(1) { animation-delay: .05s } .links > :nth-child(2) { animation-delay: .1s }
+.links > :nth-child(3) { animation-delay: .15s } .links > :nth-child(4) { animation-delay: .2s }
+.links > :nth-child(5) { animation-delay: .25s } .links > :nth-child(6) { animation-delay: .3s }
+.links > .antar .card { animation-delay: .35s }
+@keyframes tuang { from { opacity: 0; transform: translateY(14px); } }
+
+/* pita nama menu: berjalan pelan, garis emas tipis di atas & bawah */
+.pita {
+  margin: 34px -16px 8px; overflow: hidden;
+  background: var(--hijau); color: var(--krem);
+  border-top: var(--garis); border-bottom: var(--garis);
+  box-shadow: inset 0 3px 0 var(--emas), inset 0 -3px 0 var(--emas);
+}
+.pita__jalan { display: flex; width: max-content; animation: pita 26s linear infinite; }
+.pita__isi { display: flex; align-items: center; gap: 18px; padding: 12px 9px; white-space: nowrap; }
+.pita__isi span { font: 600 1.15rem/1 var(--f-judul); letter-spacing: .06em; text-transform: uppercase; }
+.pita__isi b { color: var(--emas); font-size: .7rem; }
+@keyframes pita { to { transform: translateX(-50%); } }
+
+/* angka langkah memantul sekali saat panel muncul */
+.g-muncul:not(.g-tunggu) .langkah__no { animation: pantul .3s ease-out both; }
+.g-muncul:not(.g-tunggu) li:nth-child(2) .langkah__no { animation-delay: .1s }
+.g-muncul:not(.g-tunggu) li:nth-child(3) .langkah__no { animation-delay: .2s }
+@keyframes pantul { 0% { transform: scale(.6); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pita__jalan { transform: none; }
+  .stempel-teh { transform: rotate(-8deg); opacity: 1; }
+}

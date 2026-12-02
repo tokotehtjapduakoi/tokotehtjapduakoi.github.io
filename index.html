@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-g-ketuk>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -42,14 +42,15 @@
 <!-- Cinzel & Kaushan Script hanya dimuat untuk huruf yang dipakai, supaya ringan -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Kaushan+Script&display=swap&text=%20%21%2C.ADIJKMOPSTUadeghiklmnoprstuy">
 <link rel="preload" as="image" href="assets/logo.png">
-<link rel="stylesheet" href="styles.css?v=2">
-<link rel="stylesheet" href="assets/gerak.css?v=1">
+<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="assets/gerak.css?v=2">
 </head>
 <body>
 <a class="skip" href="#tautan">Langsung ke tombol</a>
 
 <!-- ================= HERO: deretan ruko + lampion ================= -->
 <header class="hero">
+  <span class="stempel-teh" aria-hidden="true">茶</span>
   <svg class="ruko" viewBox="0 0 1440 290" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Ilustrasi deretan ruko kopitiam dengan lampion merah bergantungan">
     <defs>
       <linearGradient id="langit" x1="0" y1="0" x2="0" y2="1">
@@ -172,6 +173,11 @@
   <!-- ================= Identitas ================= -->
   <section class="g-muncul brand" aria-labelledby="judul">
     <div class="logo-ring">
+      <svg class="cincin-teks" viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="98" class="cincin-alas"/>
+        <defs><path id="lingkar" d="M100 100 m-86 0 a86 86 0 1 1 172 0 a86 86 0 1 1 -172 0"/></defs>
+        <text><textPath href="#lingkar" textLength="536">SEPASANG KOI · SEGELAS TEH · TJAP DUA KOI ·</textPath></text>
+      </svg>
       <img src="assets/logo.png" width="560" height="560" alt="Logo Toko Teh Tjap Dua Koi" decoding="async" fetchpriority="high">
     </div>
     <h1 id="judul" class="nama">
@@ -264,23 +270,9 @@
     </div>
   </nav>
 
-  <!-- ================= Kolam koi (hiasan) ================= -->
-  <div class="kolam" aria-hidden="true">
-    <svg viewBox="0 0 400 80" preserveAspectRatio="none">
-      <defs>
-        <symbol id="koi" viewBox="-24 -14 76 28" width="76" height="28" overflow="visible">
-          <path d="M0 0 C-7 -8 -15 -11 -21 -7 C-16 -3 -16 3 -21 7 C-15 11 -7 8 0 0 Z" fill="#F6EFDF" stroke="#1F2A25" stroke-width="1.6" stroke-linejoin="round"/>
-          <path d="M18 -6 C16 -12 10 -13 8 -11 C11 -9 13 -7 14 -5 Z M18 6 C16 12 10 13 8 11 C11 9 13 7 14 5 Z" fill="#F6EFDF" stroke="#1F2A25" stroke-width="1.4" stroke-linejoin="round"/>
-          <path d="M0 0 C8 -9 30 -10 42 -4 C47 -1 47 1 42 4 C30 10 8 9 0 0 Z" fill="#F6EFDF" stroke="#1F2A25" stroke-width="1.8" stroke-linejoin="round"/>
-          <path d="M14 -6 C20 -9 28 -8 30 -4 C26 -2 20 -2 14 -6 Z M22 3 C26 6 32 6 35 3 C31 1 26 1 22 3 Z M38 -3 C42 -3 44 -1 44 0 C42 1 40 1 38 -3 Z" fill="currentColor"/>
-          <circle cx="40" cy="-1.6" r="1.1" fill="#1F2A25"/>
-        </symbol>
-      </defs>
-      <path d="M0 14 Q50 4 100 14 T200 14 T300 14 T400 14 V66 Q350 76 300 66 T200 66 T100 66 T0 66 Z" fill="#0E4D32"/>
-      <path d="M30 30 q14 -5 28 0 M150 50 q14 -5 28 0 M260 26 q14 -5 28 0 M330 52 q14 -5 28 0" fill="none" stroke="#F6EFDF" stroke-width="1.4" stroke-linecap="round" opacity=".35"/>
-      <g class="koi koi--1"><use href="#koi" x="0" y="34" color="#D9822B"/></g>
-      <g class="koi koi--2"><use href="#koi" x="0" y="48" color="#B3262E"/></g>
-    </svg>
+  <!-- ================= Pita nama menu (hiasan, isinya sama dengan teks sapaan) ================= -->
+  <div class="pita" aria-hidden="true">
+    <div class="pita__jalan"><div class="pita__isi"><span>Teh tarik</span><b>◆</b><span>Kopi tarik</span><b>◆</b><span>Matcha tarik</span><b>◆</b><span>Houjicha tarik</span><b>◆</b><span>Milo tarik</span><b>◆</b><span>Bagel</span><b>◆</b><span>Wrap</span><b>◆</b></div><div class="pita__isi"><span>Teh tarik</span><b>◆</b><span>Kopi tarik</span><b>◆</b><span>Matcha tarik</span><b>◆</b><span>Houjicha tarik</span><b>◆</b><span>Milo tarik</span><b>◆</b><span>Bagel</span><b>◆</b><span>Wrap</span><b>◆</b></div></div>
   </div>
 
   <!-- ================= Cara ikut Teman Tarik ================= -->
@@ -379,7 +371,7 @@
 </div>
 
 <script src="config.js"></script>
-<script src="assets/gerak.js?v=1"></script>
+<script src="assets/gerak.js?v=2"></script>
 <script src="app.js"></script>
 <script src="musik.js" defer></script>
 </body>
