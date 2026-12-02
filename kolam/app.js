@@ -121,7 +121,7 @@ const distinct=()=>S.ever.filter(x=>x!=="tjap").length;
 const totalPts=()=>owned().reduce((s,[id,n])=>s+RULE.pts[byId[id].t]*n,0);
 
 async function rpc(fn,args){const {data,error}=await sb.rpc(fn,args||{});if(error)throw error;return data}
-const errMsg=e=>{const m=(e&&e.message)||String(e);if(/Failed to fetch|NetworkError|network/i.test(m))return "Koneksi internet bermasalah. Coba lagi.";if(/JWT|session/i.test(m))return "Sesi habis. Silakan masuk lagi.";return m};
+const errMsg=e=>{const j=window.Gerak&&Gerak.pesanJaringan(e);if(j)return j;const m=(e&&e.message)||String(e);if(/Failed to fetch|NetworkError|network/i.test(m))return "Koneksi internet bermasalah. Coba lagi.";if(/JWT|session/i.test(m))return "Sesi habis. Silakan masuk lagi.";return m};
 
 async function loadRules(){try{
   const [t,r,k]=await Promise.all([sb.from("kk_tiers").select("*").order("min_total",{ascending:false}),sb.from("kk_rewards").select("*").order("points",{ascending:false}),sb.from("kk_skins").select("*")]);
@@ -153,7 +153,7 @@ function showReveal(){if(!queue.length){render();if(toast.pending){const m=toast
    <div class="rl ${c.t}" hidden>${c.t==="R"?"RARE":c.t==="SR"?"SUPER RARE":"ULTRA RARE"}</div>
    <p class="nmx" hidden><b>${c.nm}</b> · +${RULE.pts[c.t]} poin<br><span style="opacity:.75;font-size:13px">Sudah masuk ke kolam</span></p>
    <button class="btn gold" hidden>${queue.length?"Tarik berikutnya":"Masukkan ke kolam"}</button>
-   <button type="button" class="btn ghost shr" style="color:#fff;border-color:#fff" hidden>Bagikan ke Story</button></div>`;
+   <button type="button" class="btn ghost shr" style="color:#fff;border-color:#fff;background:transparent" hidden>Bagikan ke Story</button></div>`;
   document.body.append(ov);const f=ov.querySelector(".flip"),b=ov.querySelector("button.gold"),sh=ov.querySelector(".shr");sh.onclick=()=>shareCard(c,sh);
   const open=()=>{if(f.classList.contains("open"))return;f.classList.add("open");ov.classList.add("open");G.getar(c.t==="UR"?"hore":c.t==="SR"?"sukses":"ketuk");
     setTimeout(()=>{ov.querySelector(".rl").hidden=false;ov.querySelector(".nmx").hidden=false;b.hidden=false;sh.hidden=false;b.focus();
@@ -188,7 +188,7 @@ const ICON={game:'<rect x="2" y="7" width="20" height="11" rx="4"/><path d="M7 1
 const TABS=[["tarik","Tarik"],["kolam","Kolam"],["tukar","Tukar"],["game","Game"],["peringkat","Juara"],["akun","Akun"]];
 function nav(){const n=$("tabs");n.hidden=!S;if(!S){n.innerHTML="";return}
   n.innerHTML=TABS.map(([k,l])=>`<button type="button" data-k="${k}" ${k===tab?'aria-current="page"':""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>${l}</button>`).join("");
-  n.querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.k;sel={};render();scrollTo(0,0);G.layar($("app"))})}
+  n.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(tab!==b.dataset.k)history.pushState({tab:b.dataset.k},"");tab=b.dataset.k;sel={};render();scrollTo(0,0);G.layar($("app"))})}
 const LAMP=`<svg class="lamp" viewBox="0 0 96 64" aria-hidden="true"><path d="M0 4q48 16 96 0" fill="none" stroke="#C9A24B" stroke-width="1.5"/>${[[22,9],[52,13],[80,8]].map(([x,y],i)=>`<g transform="translate(${x} ${y})"><line x1="0" y1="0" x2="0" y2="6" stroke="#C9A24B" stroke-width="1.5"/><rect x="-5" y="5" width="10" height="3" rx="1" fill="#1F2A25"/><ellipse cx="0" cy="17" rx="9" ry="11" fill="${i===1?"#D9822B":"#B3262E"}" stroke="#1F2A25" stroke-width="1.5"/><path d="M0 6v22M-5 8q-3 9 0 18M5 8q3 9 0 18" stroke="#1F2A25" stroke-width="1" fill="none" opacity=".5"/><rect x="-4" y="27" width="8" height="3" rx="1" fill="#1F2A25"/></g>`).join("")}</svg>`;
 const BACK=`<a class="back" href="../" aria-label="Kembali ke website toko"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>`;
 function top(inner){return `<header class="top">${LAMP}<div class="brand">${BACK}<div><span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1></div></div>${inner||""}</header>`}
@@ -279,7 +279,7 @@ const MSG_KODE={expired:"Kode sudah kedaluwarsa.",wrong_phone:"Kode ini untuk no
 async function claimCode(kode){kode=fmtKode(kode);
   if(kode.length!==11){toast("Kode terdiri dari 10 huruf dan angka, contoh ABCDE-23456.");G.goyang($("kode"));return true}if(busy)return true;busy=true;
   const go=$("go");if(go){go.disabled=true;go.textContent="Mengecek kode..."}
-  try{const r=await rpc("kk_claim_code",{p_code:kode});
+  try{const r=await rpc("kk_claim_code",{p_code:kode});drafKode("");
     const drop=()=>{S.wait=S.wait.filter(w=>w.kode!==kode)};
     const tunggu=()=>{if(!S.wait.some(w=>w.kode===kode))S.wait.push({kode});save()};
     if(r.status==="ok"){drop();await claimOk(r,`Belanja ${rp(r.total)} → ${r.pulls} tarikan`)}
@@ -304,7 +304,10 @@ async function klaimTertunda(){const k=kodeTertunda();if(!k||!S)return;tab="tari
   if(busy){tunggu(k);return}
   lupakanKode();render();if(!(await claimCode(k)))tunggu(k)}
 function tunggu(k){if(!S.wait.some(w=>w.kode===k))S.wait.push({kode:k});save();render()}
-function bindTarik(){bindAjak();const k=$("kode");k.oninput=()=>{k.value=fmtKode(k.value)};
+// Draf isian kode di HP ini: tidak hilang saat app ditutup/di-refresh. Dibuang begitu server menjawab.
+const DKODE="kolamkoi-draf-kode",drafKode=v=>{try{v?localStorage.setItem(DKODE,v):localStorage.removeItem(DKODE)}catch(e){}};
+function bindTarik(){bindAjak();const k=$("kode");if(!k.value)try{k.value=fmtKode(localStorage.getItem(DKODE)||"")}catch(e){}
+  k.oninput=()=>{k.value=fmtKode(k.value);drafKode(k.value)};
   k.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();claimCode(k.value)}};
   $("go").onclick=e=>G.sibuk(e.currentTarget,()=>claimCode(k.value));
   const lama=$("lama");if(lama){const t=$("tot");t.oninput=()=>{const v=num(t.value);t.value=v?v.toLocaleString("id-ID"):""};
@@ -377,7 +380,7 @@ function vPeringkat(){if(!board){loadBoard().then(render).catch(e=>toast(errMsg(
   <div class="prize"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 9h20l-2.4 24a2 2 0 0 1-2 1.8H14.4a2 2 0 0 1-2-1.8z" fill="#F6EFDF" stroke="#1F2A25" stroke-width="2"/><path d="M9 9h22M22 9l3-6" stroke="#1F2A25" stroke-width="2" stroke-linecap="round"/><path d="M12 17h16" stroke="#C9A24B" stroke-width="3"/></svg><span>Juara 1 tiap kategori dapat <b>1 minuman gratis</b>. Papan kembali ke nol tiap tanggal 1.</span></div><p class="small muted">${bln}</p>
   <div class="seg" role="group" aria-label="Kategori">${[["tukar","Penukar"],["koleksi","Kolektor"]].map(([k,l])=>`<button type="button" data-c="${k}" aria-pressed="${k===lbCat}">${l}</button>`).join("")}</div>
   <p class="small">${desc}</p>
-  <div>${rows.map((r,i)=>`<div class="lb ${r.me?"me":""}"><div class="rk">${i<3?`<span class="medal" style="background:${med[i]}">${i+1}</span>`:i+1}</div><div>${r.me&&S.avatar?`<img src="${S.avatar}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px;border:2px solid var(--gold)">`:""}<b>${esc(r.n)}${r.me?" (kamu)":""}</b>${i===0&&(r.v>0)?`<div class="small" style="color:var(--gold)">Calon pemenang minuman gratis</div>`:""}</div><div class="v" style="text-align:right">${val(r)}</div></div>`).join("")}</div>
+  <div>${rows.map((r,i)=>`<div class="lb ${r.me?"me":""}"><div class="rk">${i<3?`<span class="medal" style="background:${med[i]}">${i+1}</span>`:i+1}</div><div>${r.me&&S.avatar?`<img src="${esc(S.avatar)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px;border:2px solid var(--gold)">`:""}<b>${esc(r.n)}${r.me?" (kamu)":""}</b>${i===0&&(r.v>0)?`<div class="small" style="color:var(--gold)">Calon pemenang minuman gratis</div>`:""}</div><div class="v" style="text-align:right">${val(r)}</div></div>`).join("")}</div>
   <p class="small muted">Nama yang tampil adalah nama panggilan pilihan pelanggan. Bisa disembunyikan di tab Akun.</p></section>
   <section class="card"><h2>Juara ${board.prevName}</h2><div class="small" style="display:grid;gap:4px"><div>Penukar terbanyak: <b>${top("tukar")}</b></div><div>Kolektor tercepat: <b>${top("koleksi")}</b></div></div><p class="small muted">Pemenang diumumkan di Story Instagram setiap tanggal 1.</p></section>`}
 function bindPeringkat(){document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{lbCat=b.dataset.c;render()})}
@@ -481,7 +484,7 @@ function pondBG(id,W,H){const g=(a,b,c)=>`<defs><radialGradient id="wt" cx=".5" 
   else if(id==="lampion"){b=g("#3a1c1c","#20100f","#0d0606")+rip("#ffcf6e");for(let i=0;i<5;i++){const x=30+i*75;top+=`<line x1="${x}" y1="0" x2="${x}" y2="${14+(i%2)*10}" stroke="#d9b25e"/><ellipse cx="${x}" cy="${30+(i%2)*10}" rx="13" ry="17" fill="#e23b2e"/><ellipse cx="${x}" cy="${30+(i%2)*10}" rx="13" ry="17" fill="#ffcf6e" opacity=".3"/>`;b+=`<ellipse cx="${x}" cy="${190+(i%3)*15}" rx="14" ry="5" fill="#ff8a3a" opacity=".25"/>`}}
   else if(id==="hujan"){b=g("#2f5a58","#1d3d3c","#0e2524")+rip("#cfeee8");for(let i=0;i<40;i++){const x=(i*47)%W,y=(i*89)%H;top+=`<line x1="${x}" y1="${y}" x2="${x-5}" y2="${y+14}" stroke="#cfeee8" stroke-width="1.5" opacity=".4"/>`}top+=pads("#2f7a4f","#cfe9ff")}
   else if(id==="bintang"){b=g("#1a2c52","#0f1d38","#060c1c");for(let i=0;i<45;i++)b+=`<circle cx="${(i*73)%W}" cy="${(i*131)%H}" r="${(i%3)*.6+.5}" fill="#fff" opacity="${.3+(i%4)*.15}"/>`;b+=`<circle cx="290" cy="60" r="26" fill="#f6efdf" opacity=".9"/><circle cx="300" cy="54" r="24" fill="#0f1d38"/>`+rip("#8fb0d8")}
-  else if(id==="foto"&&S.customBg){b=`<image href="${S.customBg}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/><rect width="${W}" height="${H}" fill="#06301f" opacity=".28"/>`+rip("#ffffff")}
+  else if(id==="foto"&&S.customBg){b=`<image href="${esc(S.customBg)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/><rect width="${W}" height="${H}" fill="#06301f" opacity=".28"/>`+rip("#ffffff")}
   else if(id==="mahakam"){b=`<defs><linearGradient id="wt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f29b4b"/><stop offset=".45" stop-color="#b5523a"/><stop offset="1" stop-color="#3a1f3a"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#wt)"/><circle cx="180" cy="70" r="34" fill="#ffd27a" opacity=".85"/>`;for(let i=0;i<6;i++)b+=`<rect x="${120+i*4-i*i}" y="${110+i*18}" width="${120-i*8+2*i*i}" height="3" fill="#ffd27a" opacity="${.5-i*.07}"/>`;top=`<path d="M0 30 L60 22 L120 30 L200 18 L260 28 L360 20 V0 H0Z" fill="#2a1430" opacity=".7"/>`}
   else{b=g("#1f6b55","#0f4536","#082a20")+rip("#9fd8c2");top=pads("#3f8a4c","#f2b7c6")}
   return [b,top]}
@@ -492,7 +495,7 @@ function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)r
   const [bg,top]=pondBG(S.skin,W,H);
   const fishes=owned().map(([id])=>byId[id]).slice(0,13);
   const fishSVG=fishes.map((c,i)=>`<g class="fish" data-n="${c.nm}" id="f${i}"><g class="fx" ${c.el?`style="filter:drop-shadow(0 0 ${c.t==="UR"?7:4}px ${AURA[c.el]})"`:""}>${koi(0,0,c.t==="UR"?64:c.t==="SR"?56:48,0,c.p,"p"+i)}</g></g>`).join("");
-  const AV=S.avatar?`<g id="ava" style="cursor:grab"><defs><clipPath id="avc"><circle r="22"/></clipPath></defs><circle r="26" fill="#f6efdf"/><circle r="24.5" fill="none" stroke="#b58a3c" stroke-width="2"/><image href="${S.avatar}" x="-22" y="-22" width="44" height="44" clip-path="url(#avc)" preserveAspectRatio="xMidYMid slice"/></g>`:"";
+  const AV=S.avatar?`<g id="ava" style="cursor:grab"><defs><clipPath id="avc"><circle r="22"/></clipPath></defs><circle r="26" fill="#f6efdf"/><circle r="24.5" fill="none" stroke="#b58a3c" stroke-width="2"/><image href="${esc(S.avatar)}" x="-22" y="-22" width="44" height="44" clip-path="url(#avc)" preserveAspectRatio="xMidYMid slice"/></g>`:"";
   svg.innerHTML=bg+`<g id="fxl"></g>`+fishSVG+top+AV+`<rect width="${W}" height="${H}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="6"/>`;
   const fxl=document.getElementById("fxl"),NS="http://www.w3.org/2000/svg";let parts=[];
   const spawn=(x,y,col,kind)=>{if(parts.length>70)return;const e=document.createElementNS(NS,kind==="heart"?"path":"circle");
@@ -528,19 +531,28 @@ function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)r
 
 function vClosed(){return top()+`<section class="card"><h2>Segera dibuka</h2><p class="muted">Kolam Koi sedang disiapkan. Pantau Instagram <b>@tokoteh.tjapduakoi</b> untuk tanggal mulainya.</p><a class="btn" style="display:grid;place-items:center;text-decoration:none" href="../">Kembali ke website</a></section>`}
 function render(){nav();if(!sb){$("app").innerHTML=vClosed();return}
+  if(!S&&gagalMuat){$("app").innerHTML=vGagalMuat();$("ulang-muat").onclick=e=>G.sibuk(e.currentTarget,async()=>{await masukAwal();render();await klaimTertunda()});return}
   if(!S){$("app").innerHTML=vAuth();bindAuth();return}
   const v={game:vGame,tarik:vTarik,kolam:vKolam,tukar:vTukar,peringkat:vPeringkat,akun:vAkun}[tab]();$("app").innerHTML=v;
   ({tarik:bindTarik,tukar:bindTukar,peringkat:bindPeringkat,akun:bindAkun,kolam:startPond}[tab]||(()=>{}))()}
 
+/* Sesi tersimpan -> muat data member. Gagal (sinyal lemah/putus): tampil kartu "Coba lagi", bukan layar masuk. */
+let gagalMuat=null;
+async function masukAwal(){gagalMuat=null;
+  try{const {data}=await sb.auth.getSession();const em=data.session&&data.session.user.email||"";
+    if(em.endsWith("@member.tjapduakoi.id")){phone=em.split("@")[0];await loadMe()}}
+  catch(e){gagalMuat=errMsg(e);toast(gagalMuat)}}
+function vGagalMuat(){return top()+`<section class="card"><h2>Kolam belum termuat</h2><p class="muted">${esc(gagalMuat)}</p><p class="small muted">Kartu dan poinmu aman di server.</p><button type="button" class="btn gold" id="ulang-muat">Coba lagi</button></section>`}
 async function boot(){
   simpanKodeUrl();
   if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}
-  sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-auth"}});
+  sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-auth"},...(window.Gerak?{global:{fetch:Gerak.fetchBatas(20000)}}:{})}); // batas waktu jaringan: "Sinyal lemah, coba lagi."
   $("app").innerHTML=`<p class="muted" style="text-align:center;padding:40px 0">Membuka kolam...</p>`;
   await loadRules();
-  try{const {data}=await sb.auth.getSession();const em=data.session&&data.session.user.email||"";
-    if(em.endsWith("@member.tjapduakoi.id")){phone=em.split("@")[0];await loadMe()}}catch(e){toast(errMsg(e))}
-  render();await klaimTertunda();
+  await masukAwal();render();await klaimTertunda();
+  // Tombol Back HP: kembali ke tab sebelumnya, bukan keluar. Saat kartu sedang dibuka, Back diabaikan.
+  addEventListener("popstate",e=>{if(!S)return;if(document.querySelector(".reveal")){history.pushState({tab},"");return}
+    const k=(e.state&&e.state.tab)||"tarik";if(!TABS.some(([x])=>x===k))return;tab=k;sel={};render()});
   addEventListener("offline",()=>toast("Sinyal putus. Kartu dan poinmu aman, coba lagi saat online."));addEventListener("online",()=>toast("Online lagi."));
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S&&!busy&&!document.querySelector(".reveal"))loadMe().then(()=>{if(tab!=="kolam")render()}).catch(()=>{})})}
 boot();

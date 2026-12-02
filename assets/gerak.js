@@ -14,6 +14,8 @@
    Gerak.hitung(el)          angka di teks el naik dari 0 (format Rupiah/“jt”/“rb” dipertahankan)
    Gerak.gembira(el, opsi)   konfeti kecil dari tengah el ({warna:[..], n, bintang})
    Gerak.skel(n)             HTML kerangka shimmer untuk daftar yang sedang dimuat
+   Gerak.fetchBatas(ms)      fetch dengan batas waktu ("Sinyal lemah, coba lagi."); Gerak.pesanJaringan(e)
+   Penanda "Offline" tampil otomatis saat HP tidak ada sinyal.
    .g-muncul (kelas HTML)    bagian halaman muncul halus saat digulir ke layar */
 (function () {
   "use strict";
@@ -207,14 +209,57 @@
     });
   }
 
+  /* ---------- jaringan: batas waktu + penanda offline ---------- */
+  var PESAN_LEMAH = "Sinyal lemah, coba lagi.";
+  // fetch dengan batas waktu. Kiriman berkas (Blob/FormData) diberi waktu lebih lama.
+  // Dipakai untuk Supabase: createClient(url, key, {global: {fetch: Gerak.fetchBatas(20000)}}).
+  function fetchBatas(ms) {
+    var asli = window.fetch.bind(window);
+    return function (url, opt) {
+      opt = opt || {};
+      if (typeof AbortController === "undefined") return asli(url, opt);
+      var b = opt.body, batas = b && typeof b !== "string" ? Math.max(ms * 3, 60000) : ms;
+      var ac = new AbortController(), habis = false;
+      var t = setTimeout(function () { habis = true; ac.abort(); }, batas);
+      if (opt.signal) { if (opt.signal.aborted) ac.abort(); else opt.signal.addEventListener("abort", function () { ac.abort(); }); }
+      var o = {}; for (var k in opt) o[k] = opt[k]; o.signal = ac.signal;
+      return asli(url, o).then(function (r) { clearTimeout(t); return r; }, function (e) {
+        clearTimeout(t);
+        if (habis) { var x = new Error(PESAN_LEMAH); x.name = "SinyalLemah"; throw x; }
+        throw e;
+      });
+    };
+  }
+  // Pesan galat jaringan yang seragam (null bila bukan galat jaringan).
+  function pesanJaringan(e) {
+    var m = String((e && (e.message || e.error_description)) || e || "");
+    if (/Sinyal lemah|SinyalLemah|AbortError|timed? ?out/i.test(m)) return PESAN_LEMAH;
+    return null;
+  }
+  var tandaOffline = null;
+  function cekOffline() {
+    if (navigator.onLine !== false) { if (tandaOffline) tandaOffline.hidden = true; return; }
+    if (!tandaOffline) {
+      tandaOffline = doc.createElement("div");
+      tandaOffline.className = "g-offline"; tandaOffline.setAttribute("role", "status");
+      tandaOffline.textContent = "Offline · tidak ada sinyal";
+      doc.body.appendChild(tandaOffline);
+    }
+    tandaOffline.hidden = false;
+  }
+
   function mulai() {
     doc.querySelectorAll(".toast").forEach(amatiToast);
     pasangMuncul();
+    cekOffline();
+    window.addEventListener("offline", cekOffline);
+    window.addEventListener("online", cekOffline);
   }
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", mulai); else mulai();
 
   window.Gerak = {
     kurangi: kurangi, getar: getar, sibuk: sibuk, bungkus: bungkus, toast: toast, centang: centang, goyang: goyang,
-    layar: layar, masuk: layar, pop: pop, bump: bump, hitung: hitung, hitungSemua: hitungSemua, gembira: gembira, skel: skel, jenisToast: jenisDari
+    layar: layar, masuk: layar, pop: pop, bump: bump, hitung: hitung, hitungSemua: hitungSemua, gembira: gembira, skel: skel, jenisToast: jenisDari,
+    fetchBatas: fetchBatas, pesanJaringan: pesanJaringan, PESAN_LEMAH: PESAN_LEMAH
   };
 })();

@@ -13,7 +13,7 @@ const jam=t=>new Date(t).toLocaleString("id-ID",{day:"numeric",month:"short",hou
 function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3200)}
 // Sesi login habis (HP lama didiamkan): keluar lokal, tampilkan layar masuk. Jangan pernah menampilkan galat Inggris mentah.
 const errMsg=e=>{if(KoiMfa.sesiHabis(e)){sesiHabis();return KoiMfa.PESAN_HABIS}
-  const m=(e&&e.message)||String(e);if(/Failed to fetch|NetworkError/i.test(m))return "Koneksi internet bermasalah.";return m};
+  const j=window.Gerak&&Gerak.pesanJaringan(e);if(j)return j;const m=(e&&e.message)||String(e);if(/Failed to fetch|NetworkError/i.test(m))return "Koneksi internet bermasalah.";return m};
 let sb=null,user=null,sum=null,tab="voucher",authMode="masuk",tiers=[[100000,5],[80000,4],[60000,3],[45000,2],[20000,1]],busy=false;
 const pullsFor=t=>{for(const[m,n]of tiers)if(t>=m)return n;return 0};
 async function rpc(fn,a){const {data,error}=await sb.rpc(fn,a||{});if(error)throw error;return data}
@@ -28,7 +28,9 @@ const tabs=()=>[...(ownerMfa()||(sum&&sum.nota_manual)?[["nota","Nota"]]:[]),["v
 function nav(){const n=$("tabs");if(!sum){n.hidden=true;return}n.hidden=false;
   const T=tabs();if(!T.some(t=>t[0]===tab))tab=T[0][0];n.style.setProperty("--n",T.length);
   n.innerHTML=T.map(([k,l])=>`<button type="button" data-k="${k}" ${k===tab?'aria-current="page"':""}>${l}</button>`).join("");
-  n.querySelectorAll("button").forEach(b=>b.onclick=async()=>{tab=b.dataset.k;await render();G.layar($("app"))})}
+  n.querySelectorAll("button").forEach(b=>b.onclick=async()=>{if(tab!==b.dataset.k)history.pushState({tab:b.dataset.k},"");tab=b.dataset.k;await render();G.layar($("app"))})}
+// Tombol Back HP: kembali ke tab sebelumnya, bukan keluar dari admin.
+addEventListener("popstate",e=>{if(!user||!sum)return;tab=(e.state&&e.state.tab)||tabs()[0][0];render()});
 function head(){return `<div class="head"><h1>Admin Kolam Koi</h1><button type="button" class="btn sm ghost" id="out">Keluar</button></div>
   <p class="small muted">${esc(user.email)} · ${sum.role}</p>
   <div class="stats"><div class="stat"><b>${sum.receipts_today}</b><span>nota hari ini</span></div><div class="stat"><b>${sum.claimed_today}</b><span>diklaim hari ini</span></div><div class="stat"><b>${sum.members}</b><span>member (+${sum.members_today})</span></div></div>${sum.ajak_today!=null?`<p class="small muted">Hari ini: ${sum.ajak_today} teman baru dari kode ajak · ${sum.posts_today} bonus posting</p>`:""}${owner()&&!mfaOk()?vMfa():""}`}
@@ -98,7 +100,7 @@ function bindNota(){const rn=$("rn"),rt=$("rt"),ri=$("ri");rn.focus();
     catch(err){e.target.checked=!on;toast(errMsg(err))}finally{e.target.disabled=false}};
   rt.oninput=()=>{const t=num(rt.value);rt.value=t?t.toLocaleString("id-ID"):"";ri.textContent=t?(pullsFor(t)?`Pelanggan akan dapat ${pullsFor(t)} tarikan`:`Di bawah ${rp(tiers[tiers.length-1][0])}: tidak dapat tarikan`):" "};
   $("rf").onsubmit=G.bungkus($("rb"),async e=>{e.preventDefault();if(busy)return;const n=rn.value.trim().toUpperCase(),t=num(rt.value);if(!n){rn.focus();G.goyang(rn);return toast("Isi nomor nota.")}if(!t){rt.focus();G.goyang(rt);return toast("Isi total belanja.")}
-    busy=true;$("rb").disabled=true;try{await rpc("kk_add_receipt",{p_nota:n,p_total:t});toast(`Terdaftar: ${n} · ${rp(t)}`);G.getar("sukses");recent=null;await refresh()}catch(err){toast(errMsg(err))}finally{busy=false;render()}});
+    busy=true;$("rb").disabled=true;try{await rpc("kk_add_receipt",{p_nota:n,p_total:t});lupaDraf("rn","rt");toast(`Terdaftar: ${n} · ${rp(t)}`);G.getar("sukses");recent=null;await refresh()}catch(err){toast(errMsg(err))}finally{busy=false;render()}});
   $("rr").onclick=async()=>{recent=null;await refresh();render()};
   document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Yakin?";return}try{await rpc("kk_delete_receipt",{p_nota:b.dataset.del});toast("Nota dihapus.");recent=null;await refresh();render()}catch(err){toast(errMsg(err))}});
   $("csvf").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{const p=parseCSV(r.result);if(p.err){$("ci").textContent=p.err;return}
@@ -118,7 +120,7 @@ async function vVoucher(){openV=openV||(!owner()?[]:await q(sb.from("kk_exchange
   <section class="card"${owner()?"":" hidden"}><h2>Hadiah belum diambil (${openV.length})</h2><div class="list">${openV.length?openV.map(v=>`<div class="row"><div><b>${esc(v.item)}</b><div class="small muted">${esc(v.kk_members&&v.kk_members.nickname)} · ${hp(v.kk_members&&v.kk_members.phone)} · ${jam(v.created_at)}</div></div><code class="mono small">${esc(v.code)}</code></div>`).join(""):`<p class="small muted">Tidak ada.</p>`}</div></section>`}
 function bindVoucher(){bindQris();$("vf").onsubmit=async e=>{e.preventDefault();const c=$("vcode").value.trim().toUpperCase();if(!c)return;try{vc=(await rpc("kk_check_voucher",{p_code:c}))||false}catch(err){toast(errMsg(err))}render()};
   const lh=$("lh");if(lh)lh.onchange=()=>{lapDay=lh.value;lap=null;render()};
-  const u=$("use");if(u)u.onclick=async()=>{if(busy)return;const nota=$("vn").value.trim().toUpperCase();if(nota.length<3){$("vn").focus();return toast("Isi nomor nota POS transaksi voucher ini.")}busy=true;u.disabled=true;try{await rpc("kk_use_voucher",{p_code:vc.code,p_nota:nota});toast(`Voucher dipakai · nota POS ${nota}.`);lap=null;vc=await rpc("kk_check_voucher",{p_code:vc.code});openV=null;await refresh()}catch(err){toast(errMsg(err))}finally{busy=false;render()}}}
+  const u=$("use");if(u)u.onclick=async()=>{if(busy)return;const nota=$("vn").value.trim().toUpperCase();if(nota.length<3){$("vn").focus();return toast("Isi nomor nota POS transaksi voucher ini.")}busy=true;u.disabled=true;try{await rpc("kk_use_voucher",{p_code:vc.code,p_nota:nota});lupaDraf("vcode","vn");toast(`Voucher dipakai · nota POS ${nota}.`);lap=null;vc=await rpc("kk_check_voucher",{p_code:vc.code});openV=null;await refresh()}catch(err){toast(errMsg(err))}finally{busy=false;render()}}}
 
 /* ---------- Bukti QRIS buka kunci game (semua staf). Butuh mahjong/setup.sql terbaru. ---------- */
 let qr=null;
@@ -287,9 +289,20 @@ async function render(){nav();if(!sb){$("app").innerHTML=`<section class="card">
   try{const V={nota:[vNota,bindNota],voucher:[vVoucher,bindVoucher],posting:[vPosting,bindPosting],member:[vMember,bindMember],staf:[vStaf,bindStaf],mahjong:[vMj,bindMj]}[tab]||[vVoucher,bindVoucher];
     const perluMfa=owner()&&!mfaOk();if(perluMfa&&!mf.tahap)muatMfa();
     const html=await V[0]();if(!user||!sum)return;   // sesi habis selagi memuat: layar masuk sudah tampil, jangan ditimpa
-    $("app").innerHTML=html;V[1]();if(perluMfa)bindMfa();$("out").onclick=logout}catch(e){if(user&&sum)toast(errMsg(e))}}
+    $("app").innerHTML=html;V[1]();if(perluMfa)bindMfa();$("out").onclick=logout;drafIsian()}
+  catch(e){if(user&&sum){const m=errMsg(e);toast(m);   // gagal memuat (mis. sinyal lemah): jangan "Memuat..." tanpa akhir
+    $("app").innerHTML=head()+`<section class="card"><h2>Belum termuat</h2><p class="muted">${esc(m)}</p><button type="button" class="btn" id="ulang-muat">Coba lagi</button></section>`;
+    $("out").onclick=logout;$("ulang-muat").onclick=e=>G.sibuk(e.currentTarget,render)}}}
+/* Draf isian admin (nota, voucher, cari member) di HP ini: tidak hilang saat app ditutup/di-refresh. Bukan sandi/PIN. */
+const DRAF_ID=["rn","rt","vcode","vn","mp","pp"],DRAF_K="koi-admin-draf";
+const bacaDraf=()=>{try{const o=JSON.parse(localStorage.getItem(DRAF_K));return o&&typeof o==="object"?o:{}}catch(e){return {}}};
+function tulisDraf(o){try{localStorage.setItem(DRAF_K,JSON.stringify(o))}catch(e){}}
+function lupaDraf(...ids){const o=bacaDraf();ids.forEach(i=>delete o[i]);tulisDraf(o)}
+function drafIsian(){const o=bacaDraf();for(const id of DRAF_ID){const el=$(id);if(!el)continue;
+  if(!el.value&&typeof o[id]==="string")el.value=o[id].slice(0,60);
+  el.addEventListener("input",()=>{const x=bacaDraf();x[id]=el.value;tulisDraf(x)})}}
 async function boot(){if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}
-  sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-admin-auth"}});
+  sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-admin-auth"},...(window.Gerak?{global:{fetch:Gerak.fetchBatas(20000)}}:{})}); // batas waktu jaringan: "Sinyal lemah, coba lagi."
   try{const t=await q(sb.from("kk_tiers").select("*").order("min_total",{ascending:false}));if(t.length)tiers=t.map(x=>[x.min_total,x.pulls])}catch(e){}
   await start()}
 boot();

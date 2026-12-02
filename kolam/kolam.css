@@ -210,3 +210,29 @@ textarea{width:100%;min-height:110px;font:500 13px ui-monospace,monospace;paddin
 .steps{display:grid;gap:8px;margin:0;padding:0;list-style:none;counter-reset:s;text-align:left;width:100%}
 .steps li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;font-size:15px}
 .steps li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--emas);color:var(--hitam);border:2px solid #000;display:grid;place-items:center;font:700 15px var(--f-display)}
+
+/* ---------- tahan banting: nama panjang, huruf HP diperbesar, layar mendatar ---------- */
+h1,h2,h3,p,li,td,label,b,strong,span,a,code{overflow-wrap:break-word}
+.hi b,.lb b,.voucher code,.pick b,.row>div,.row b,.prize span,.stat b{overflow-wrap:anywhere;min-width:0}
+.lb{grid-template-columns:40px minmax(0,1fr) auto}
+.pick{grid-template-columns:58px minmax(0,1fr) auto}
+.voucher{grid-template-columns:minmax(0,1fr) auto}
+.wallet div{min-width:0}.wallet b{overflow-wrap:anywhere}
+.btn{min-height:52px;height:auto;padding-block:6px;line-height:1.15;text-align:center}
+.seg button{padding:4px 6px;line-height:1.15}
+nav.tabs button{overflow:hidden;line-height:1.1;padding:2px 0}
+nav.tabs button span,nav.tabs button{text-overflow:ellipsis}
+.toast{overflow-wrap:anywhere}
+@media (orientation:landscape) and (max-height:500px){
+  nav.tabs{padding-block:2px calc(env(safe-area-inset-bottom,0px) + 2px)}
+  nav.tabs button{min-height:44px;grid-auto-flow:column;gap:6px}
+  nav.tabs button svg{width:20px;height:20px}
+  .app{padding-bottom:84px}
+  .rv{width:min(220px,40vw,calc((100svh - 150px)*.75));gap:8px}
+  .reveal{place-items:center}
+}
+.btn{overflow-wrap:break-word}
+@media (max-width:300px){nav.tabs button{font-size:0;gap:0}.wallet{grid-template-columns:minmax(0,1fr)}.odds{grid-template-columns:minmax(0,1fr)}} /* huruf sangat besar: tab cukup ikon */
+.app{grid-template-columns:minmax(0,1fr)}.app>*,.card>*,.top>*{min-width:0}
+.top h1,.hero h1,.head h1{overflow-wrap:break-word}
+.brand>div{min-width:0}
