@@ -639,6 +639,7 @@ begin
     pay_points = coalesce((p->>'pay_points')::boolean, pay_points),
     pay_qris = coalesce((p->>'pay_qris')::boolean, pay_qris),
     price_points = coalesce((p->>'price_points')::int, price_points),
+    variant_points = case when jsonb_typeof(p->'variant_points') = 'object' then booth__poin_bersih(p->'variant_points') else variant_points end,
     price_rupiah = coalesce((p->>'price_rupiah')::int, price_rupiah),
     proof_days = coalesce((p->>'proof_days')::int, proof_days),
     updated_at = now()
@@ -770,6 +771,7 @@ begin
   return jsonb_build_object(
     'pay', jsonb_build_object('enabled', st.pay_enabled, 'points', st.pay_points, 'qris', st.pay_qris,
                               'price_points', st.price_points, 'price_rupiah', st.price_rupiah),
+    'produk', booth__produk(false),
     'nickname', m.nickname, 'bank', m.bank,
     'cards', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'tier', c.tier, 'qty', i.qty)
                                          order by array_position(array['R','SR','UR'], c.tier), c.id)
@@ -781,13 +783,22 @@ begin
 end $$;
 
 -- Tukar poin → tiket langsung siap. Aturan poin sama dengan kk_exchange (saldo + kartu R1/SR5/UR25, sisa ke saldo).
-create or replace function public.booth_buy_points(p_cards jsonb) returns jsonb
+drop function if exists public.booth_buy_points(jsonb);
+create or replace function public.booth_buy_points(p_cards jsonb, p_variant bigint default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare m kk_members; st booth_settings; k text; q int; have int; v_tier text; pts int; t booth_tickets;
-        pt jsonb := '{"R":1,"SR":5,"UR":25}';
+        pt jsonb := '{"R":1,"SR":5,"UR":25}'; v_harga int; v_gaya text[]; v_nama text := '';
 begin
   select * into st from booth_settings where id = 1;
   if not (st.pay_enabled and st.pay_points) then raise exception 'Tukar poin untuk booth sedang ditutup'; end if;
+  -- Harga poin per produk (Pemilik Booth -> Atur). Tanpa produk (aplikasi lama) = harga poin umum, semua gaya.
+  v_harga := st.price_points;
+  if p_variant is not null then
+    select x->>'name', (x->>'points')::int into v_nama, v_harga from jsonb_array_elements(booth__produk(false)) x
+     where (x->>'id')::bigint = p_variant;
+    if v_harga is null then raise exception 'Produk booth ini tidak dijual'; end if;
+    v_gaya := booth__gaya_varian(p_variant);
+  end if;
   select * into m from kk_members where user_id = auth.uid() for update;
   if not found then raise exception 'Masuk sebagai member Kolam Koi dulu'; end if;
   if p_cards is not null and jsonb_typeof(p_cards) <> 'object' then raise exception 'Data kartu tidak sah'; end if;
@@ -801,21 +812,22 @@ begin
     if coalesce(have, 0) < q then raise exception 'Kartu % tidak cukup', k; end if;
     pts := pts + q * (pt->>v_tier)::int;
   end loop;
-  if pts < st.price_points then raise exception 'Poin belum cukup'; end if;
+  if pts < v_harga then raise exception 'Poin belum cukup'; end if;
   for k, q in select key, (value)::int from jsonb_each_text(coalesce(p_cards, '{}'::jsonb)) loop
     if q > 0 then update kk_inventory set qty = qty - q where member_id = m.user_id and card_id = k; end if;
   end loop;
-  update kk_members set bank = pts - st.price_points where user_id = m.user_id;
-  insert into booth_tickets(code, method, status, member_id, points, cards, created_by)
-  values (booth__ticket_code(), 'poin', 'siap', m.user_id, st.price_points, coalesce(p_cards, '{}'::jsonb), auth.uid())
+  update kk_members set bank = pts - v_harga where user_id = m.user_id;
+  insert into booth_tickets(code, method, status, member_id, points, cards, created_by, layouts, note)
+  values (booth__ticket_code(), 'poin', 'siap', m.user_id, v_harga, coalesce(p_cards, '{}'::jsonb), auth.uid(), v_gaya, v_nama)
   returning * into t;
-  return booth__ticket_out(t) || jsonb_build_object('bank', pts - st.price_points);
+  return booth__ticket_out(t) || jsonb_build_object('bank', pts - v_harga);
 end $$;
 
 -- QRIS: member sudah mengunggah foto bukti ke booth-bukti/<uid>/<uuid>.ext → tiket menunggu dicek staf.
-create or replace function public.booth_buy_qris(p_proof text) returns jsonb
+drop function if exists public.booth_buy_qris(text);
+create or replace function public.booth_buy_qris(p_proof text, p_variant bigint default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare st booth_settings; t booth_tickets;
+declare st booth_settings; t booth_tickets; v_harga int; v_gaya text[]; v_nama text := '';
 begin
   select * into st from booth_settings where id = 1;
   if not (st.pay_enabled and st.pay_qris) then raise exception 'Bayar QRIS untuk booth sedang ditutup'; end if;
@@ -828,8 +840,15 @@ begin
   if (select count(*) from booth_tickets where member_id = auth.uid() and status = 'menunggu') >= 3 then
     raise exception 'Masih ada 3 bukti yang menunggu dicek kasir';
   end if;
-  insert into booth_tickets(code, method, status, member_id, amount, proof_path, created_by)
-  values (booth__ticket_code(), 'qris', 'menunggu', auth.uid(), st.price_rupiah, p_proof, auth.uid())
+  v_harga := st.price_rupiah;
+  if p_variant is not null then
+    select x->>'name', (x->>'price')::int into v_nama, v_harga from jsonb_array_elements(booth__produk(false)) x
+     where (x->>'id')::bigint = p_variant;
+    if v_harga is null then raise exception 'Produk booth ini tidak dijual'; end if;
+    v_gaya := booth__gaya_varian(p_variant);
+  end if;
+  insert into booth_tickets(code, method, status, member_id, amount, proof_path, created_by, layouts, note)
+  values (booth__ticket_code(), 'qris', 'menunggu', auth.uid(), v_harga, p_proof, auth.uid(), v_gaya, v_nama)
   returning * into t;
   return booth__ticket_out(t);
 end $$;
@@ -967,7 +986,7 @@ grant execute on function public.booth__upload_ok(text), public.booth__bukti_ok(
 grant execute on function public.booth_me(), public.booth_device_request(text, text), public.booth_devices_list(),
   public.booth_device_decide(text, boolean),
   public.booth_kiosk(text), public.booth_session_start(text, text, text, text, text), public.booth_ticket_check(text, text),
-  public.booth_member(), public.booth_buy_points(jsonb), public.booth_buy_qris(text),
+  public.booth_member(),
   public.booth_qris_list(), public.booth_qris_decide(uuid, boolean, text),
   public.booth_voucher_create(int, text), public.booth_ticket_cancel(uuid, text), public.booth_admin_tickets(int),
   public.booth_proof_cleanup_list(), public.booth_proof_cleanup_done(),
@@ -1118,3 +1137,52 @@ revoke execute on function public.booth_kiosk_qris(text, bigint), public.booth_k
   public.booth_kiosk_qris_cancel(text, uuid) from public, anon;
 grant execute on function public.booth_kiosk_qris(text, bigint), public.booth_kiosk_qris_status(text, uuid),
   public.booth_kiosk_qris_cancel(text, uuid) to authenticated;
+
+-- ---------- Poin per produk booth ----------
+-- variant_points: {"<variant_id>": poin}. Harga rupiah tetap di menu kasir; poin diatur di Pemilik Booth -> Atur.
+alter table public.booth_settings add column if not exists variant_points jsonb not null default '{}'::jsonb;
+do $$
+declare k text; v_nama text; m jsonb := '{}'::jsonb;
+begin
+  if (select variant_points from booth_settings where id = 1) = '{}'::jsonb then
+    for k in select jsonb_object_keys(kasir_variants) from booth_settings where id = 1 loop
+      select name into v_nama from pos_variants where id = k::bigint;
+      m := m || jsonb_build_object(k, case v_nama when 'Struk Kenangan' then 10 when 'Strip Foto' then 20 else 25 end);
+    end loop;
+    update booth_settings set variant_points = m where id = 1;
+  end if;
+end $$;
+
+-- Produk booth: varian item kasir "iPadBooth" + gaya + poin. p_semua = juga yang nonaktif (pemilik).
+create or replace function public.booth__produk(p_semua boolean) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', v.id, 'name', v.name, 'price', v.price, 'active', v.active and i.active,
+           'points', (s.variant_points ->> v.id::text)::int, 'layouts', s.kasir_variants -> v.id::text) order by v.price, v.id), '[]'::jsonb)
+    from booth_settings s join pos_items i on i.id = s.kasir_item_id join pos_variants v on v.item_id = i.id
+   where s.id = 1 and s.kasir_variants ? v.id::text and (p_semua or (i.active and v.active))
+$$;
+
+-- Bersihkan masukan poin pemilik: hanya varian booth, 1..10000.
+create or replace function public.booth__poin_bersih(p jsonb) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare k text; v text; m jsonb := '{}'::jsonb; st booth_settings;
+begin
+  select * into st from booth_settings where id = 1;
+  for k, v in select key, value from jsonb_each_text(p) loop
+    if not st.kasir_variants ? k then raise exception 'Produk booth tidak dikenal'; end if;
+    if v !~ '^[0-9]{1,5}$' or v::int not between 1 and 10000 then raise exception 'Poin per produk 1-10000'; end if;
+    m := m || jsonb_build_object(k, v::int);
+  end loop;
+  return st.variant_points || m;
+end $$;
+
+create or replace function public.booth_admin_produk() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  return booth__produk(true);
+end $$;
+
+revoke execute on function public.booth__produk(boolean), public.booth__poin_bersih(jsonb) from public, anon, authenticated;
+revoke execute on function public.booth_admin_produk(), public.booth_buy_points(jsonb, bigint), public.booth_buy_qris(text, bigint) from public, anon;
+grant execute on function public.booth_admin_produk(), public.booth_buy_points(jsonb, bigint), public.booth_buy_qris(text, bigint) to authenticated;

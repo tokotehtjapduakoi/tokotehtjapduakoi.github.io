@@ -67,6 +67,14 @@ Modul di repo website yang sudah ada (JS murni + Supabase yang sama, GitHub Page
   (booth_session_start). Tiket poin/voucher/lama = semua gaya. QRIS iPad: pelanggan pilih produk dulu (booth_kiosk.produk).
 - Harga QRIS di Pemilik Booth -> Atur (price_rupiah) kini hanya untuk /booth/bayar/ (member), bukan iPad.
 
+## Poin per produk + cetak foto 4R (2026-12-02)
+- Poin Kolam Koi per produk: `booth_settings.variant_points` {varian: poin} (awal Struk 10, Strip 20, lainnya 25), diatur di
+  Pemilik Booth -> Atur. /booth/bayar/: member pilih produk dulu; tukar poin & QRIS+bukti memakai harga produk itu dan tiketnya
+  hanya untuk gaya produk itu. booth_buy_points/booth_buy_qris menerima p_variant (tanpa = harga cadangan, semua gaya).
+- Cetak: Struk -> printer thermal Bluetooth (cetak.js). Gaya lain -> "Cetak foto (4R)": lembar 4x6 @300 dpi (strip = 2 strip
+  berdampingan untuk digunting, kartu 63x88 mm + garis potong, tiket mendatar + garis potong, lainnya penuh) lalu lembar share
+  (Print/aplikasi printer foto) -> dialog cetak -> unduh. Cukup 2 alat: printer thermal kecil + printer foto 4R (AirPrint/aplikasi).
+
 ## Pasang (pemilik)
 1. Supabase SQL Editor: jalankan `booth/setup.sql` (setelah kolam & kasir).
 2. iPad: buka `https://tokotehtjapduakoi.github.io/booth/`, Add to Home Screen, aktifkan Guided Access. Pakai akun kru khusus.

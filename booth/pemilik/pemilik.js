@@ -100,8 +100,10 @@ const T={
       <label class="cek penuh"><input type="checkbox" id="s-bayar" ${s.pay_enabled?"checked":""}> Wajib tiket (pelanggan mengetik kode tiket di iPad)</label>
       <label class="cek"><input type="checkbox" id="s-poin" ${s.pay_points?"checked":""}> Boleh tukar poin Kolam Koi</label>
       <label class="cek"><input type="checkbox" id="s-qris" ${s.pay_qris?"checked":""}> Boleh bayar QRIS + bukti</label>
-      <label>Harga poin<input id="s-hpoin" type="number" min="1" max="10000" value="${s.price_points}"></label>
-      <label>Harga QRIS (Rp)<input id="s-hrp" type="number" min="1000" max="10000000" step="500" value="${s.price_rupiah}"></label>
+      <p class="penuh small muted">Poin Kolam Koi per produk (harga rupiah diatur di Kasir → Atur → Menu → iPadBooth):</p>
+      ${(S.produk||[]).map(p=>`<label>${esc(p.name)}${p.active?"":" (mati)"} · ${rp(p.price)}<input type="number" min="1" max="10000" data-poin="${p.id}" value="${Number(p.points||0)||""}"></label>`).join("")||`<p class="penuh small muted">Produk booth belum ada. Jalankan ulang booth/setup.sql.</p>`}
+      <label>Harga poin cadangan (tanpa produk)<input id="s-hpoin" type="number" min="1" max="10000" value="${s.price_points}"></label>
+      <label>Harga QRIS cadangan (Rp)<input id="s-hrp" type="number" min="1000" max="10000000" step="500" value="${s.price_rupiah}"></label>
       <label>Simpan foto bukti (hari)<input id="s-bukti" type="number" min="1" max="365" value="${s.proof_days}"></label>
       <button class="btn penuh">Simpan pengaturan</button></form>
       <p class="small muted">Retensi baru berlaku untuk hasil berikutnya. Berkas lama dihapus lewat Memori → Bersihkan.</p></section>`}
@@ -197,11 +199,13 @@ function bAtur(){const f=$("fs");if(!f)return;f.onsubmit=e=>{e.preventDefault();
     maintenance_note:$("s-cat").value,
     card_rates:Object.fromEntries([...document.querySelectorAll("[data-rate]")].map(e=>[e.dataset.rate,Number(e.value||0)])),
     pay_enabled:$("s-bayar").checked,pay_points:$("s-poin").checked,pay_qris:$("s-qris").checked,
-    price_points:Number($("s-hpoin").value),price_rupiah:Number($("s-hrp").value),proof_days:Number($("s-bukti").value)}});
+    price_points:Number($("s-hpoin").value),price_rupiah:Number($("s-hrp").value),proof_days:Number($("s-bukti").value),
+    variant_points:Object.fromEntries([...document.querySelectorAll("[data-poin]")].filter(e=>e.value).map(e=>[e.dataset.poin,Number(e.value)]))}});
     S.ov.settings=s},"Pengaturan tersimpan")}}
 
 async function muatTab(){
-  try{if(S.tab==="ringkas"||S.tab==="atur"){if(!S.ov||S.tab==="ringkas")S.ov=await rpc("booth_admin_overview",{p_days:S.hari})}
+  try{if(S.tab==="ringkas"||S.tab==="atur"){if(!S.ov||S.tab==="ringkas")S.ov=await rpc("booth_admin_overview",{p_days:S.hari});
+      if(S.tab==="atur")S.produk=await rpc("booth_admin_produk").catch(()=>[])}
     else if(S.tab==="tiket"){S.tk=await rpc("booth_admin_tickets",{p_limit:100});if(!S.ov)S.ov=await rpc("booth_admin_overview",{p_days:S.hari})}
     else if(S.tab==="tema")S.tema=await rpc("booth_admin_themes");
     else if(S.tab==="perangkat")S.dev=await rpc("booth_devices_list");

@@ -77,5 +77,36 @@ async function cetak(cv,qrGambar,teksQr){
 const tersambung=()=>!!tulis;
 const nama=()=>alat&&alat.name||"";
 
-g.BoothCetak={didukung,sambung,cetak,siapkan,escpos,tersambung,nama,lebar,kertas,aturKertas,KERTAS};
+/* ---------- Cetak foto (printer foto 4R / 4x6 inci, mis. printer foto kecil AirPrint) ----------
+   Semua frame selain struk ditata ke satu kertas 4x6 @300 dpi: strip = 2 strip berdampingan (gunting tengah),
+   kartu = ukuran asli 63x88 mm + garis potong, tiket = mendatar + garis potong, lainnya penuh. */
+function garisPotong(x,X,Y,W,H){const p=36,g=18;x.save();x.strokeStyle="#9a9a9a";x.lineWidth=2;x.beginPath();
+  for(const [cx,cy,dx,dy] of [[X,Y,-1,-1],[X+W,Y,1,-1],[X,Y+H,-1,1],[X+W,Y+H,1,1]]){
+    x.moveTo(cx+dx*g,cy);x.lineTo(cx+dx*(g+p),cy);x.moveTo(cx,cy+dy*g);x.lineTo(cx,cy+dy*(g+p))}
+  x.stroke();x.restore()}
+function lembarFoto(cv,layout){
+  const datar=layout==="tiket",W=datar?1800:1200,H=datar?1200:1800,c=document.createElement("canvas");c.width=W;c.height=H;
+  const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);
+  if(/^strip/.test(layout)){x.drawImage(cv,0,0,600,1800);x.drawImage(cv,600,0,600,1800); // 2 strip, gunting di tengah
+    x.strokeStyle="rgba(0,0,0,.25)";x.setLineDash([10,14]);x.beginPath();x.moveTo(600,0);x.lineTo(600,30);x.moveTo(600,1770);x.lineTo(600,1800);x.stroke()}
+  else if(layout==="card"){const X=(W-744)/2,Y=(H-1039)/2;x.drawImage(cv,X,Y,744,1039);garisPotong(x,X,Y,744,1039)}
+  else if(datar){const Y=(H-700)/2;x.drawImage(cv,0,Y,1800,700);garisPotong(x,0,Y,1800,700)}
+  else x.drawImage(cv,0,0,W,H);
+  return c;
+}
+/* Kirim ke printer foto: lembar share iOS/Android (pilih Print / aplikasi printer) → dialog cetak → unduh. */
+async function cetakFoto(cv,layout,namaFile){
+  const c=lembarFoto(cv,layout),b=await new Promise(ok=>c.toBlob(ok,"image/jpeg",0.95));
+  const file=new File([b],(namaFile||"foto-booth")+".jpg",{type:"image/jpeg"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return "bagikan"}
+  const url=URL.createObjectURL(b),datar=layout==="tiket",f=document.createElement("iframe");
+  f.style.cssText="position:fixed;width:0;height:0;border:0;right:0;bottom:0";document.body.appendChild(f);
+  f.srcdoc=`<!doctype html><style>@page{size:${datar?"6in 4in":"4in 6in"};margin:0}html,body{margin:0}img{width:100%;height:auto;display:block}</style><img src="${url}">`;
+  await new Promise(ok=>{f.onload=ok;setTimeout(ok,1500)});
+  try{f.contentWindow.focus();f.contentWindow.print();return "cetak"}
+  catch(e){const a=document.createElement("a");a.href=url;a.download=file.name;a.click();return "unduh"}
+  finally{setTimeout(()=>{f.remove();URL.revokeObjectURL(url)},60000)}
+}
+
+g.BoothCetak={didukung,sambung,cetak,siapkan,escpos,tersambung,nama,lebar,kertas,aturKertas,KERTAS,lembarFoto,cetakFoto};
 })(typeof window!=="undefined"?window:globalThis);

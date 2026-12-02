@@ -553,3 +553,25 @@ def test_qris_di_ipad(db):
     assert j(db, f"select booth_ticket_check('{DEV}', '{q2['code']}')", kru)["ok"] is True
     with pytest.raises(SqlError, match="permission denied"):
         db.sql(f"select booth_kiosk_qris('{DEV}', {vs})", sebagai={"role": "anon"})
+
+
+def test_poin_per_produk(db):
+    """Tukar poin: harga poin beda per produk booth, tiket hanya berlaku untuk gaya produknya; pemilik mengatur poin."""
+    kru, pemilik = siap(db)
+    db.sql("update booth_settings set pay_enabled = true, pay_points = true")
+    (bi,), = db.sql("select kasir_item_id from booth_settings")
+    db.sql(f"update pos_items set active = true where id = {bi}")
+    (vs,), = db.sql(f"select id from pos_variants where item_id = {bi} and name = 'Struk Kenangan'")
+    (vf,), = db.sql(f"select id from pos_variants where item_id = {bi} and name = 'Strip Foto'")
+    m = member_berkartu(db, bank=25)
+    assert [(x["name"], x["points"]) for x in j(db, "select booth_member()", m)["produk"]] == [("Struk Kenangan", 10), ("Strip Foto", 20)]
+    t = j(db, f"select booth_buy_points('{{}}', {vs})", m)
+    assert t["points"] == 10 and t["bank"] == 15
+    assert db.sql(f"select layouts from booth_tickets where id = '{t['id']}'") == [("{receipt}",)]
+    with pytest.raises(SqlError, match="Poin belum cukup"):
+        db.sql(f"select booth_buy_points('{{}}', {vf})", sebagai=m)
+    db.sql(f"""select booth_settings_save('{{"variant_points": {{"{vf}": 12}}}}')""", sebagai=pemilik)
+    assert j(db, f"select booth_buy_points('{{}}', {vf})", m)["bank"] == 3
+    with pytest.raises(SqlError, match="tidak dikenal"):
+        db.sql("""select booth_settings_save('{"variant_points": {"999999": 5}}')""", sebagai=pemilik)
+    assert len(j(db, "select booth_admin_produk()", pemilik)) == 5
