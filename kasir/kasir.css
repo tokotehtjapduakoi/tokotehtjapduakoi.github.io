@@ -2,7 +2,7 @@
 :root{
   --hijau:#0E4D32; --marun:#7A1F2B; --emas:#C9A24B; --krem:#F6EFDF;
   --bg:var(--krem); --paper:#fffdf8; --ink:#1b211d; --muted:#5d665f; --line:#e2d8c3;
-  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Inter",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+  --f-display:"Oswald",system-ui,sans-serif; --f-body:"Inter",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#101512;--paper:#18201b;--ink:#ece6d8;--muted:#a7ab9f;--line:#2c352f;--hijau:#4c9b78;--marun:#d06573;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#101512;--paper:#18201b;--ink:#ece6d8;--muted:#a7ab9f;--line:#2c352f;--hijau:#4c9b78;--marun:#d06573;color-scheme:dark}
@@ -304,3 +304,135 @@ img,svg,video{max-width:100%}
   .centang{width:48px;height:48px}
   .no-antre b{font-size:36px}
 }
+
+/* ================= Tampilan brand Tjap Dua Koi (kopitiam lawas yang modern) =================
+   Hanya tampilan: warna, huruf, pemisah meander, stempel 茶, umpan balik ketuk. Gerak hanya transform/opacity,
+   120-300 ms, tidak menahan ketukan; mati di Mode Cepat dan prefers-reduced-motion (aturan di atas). */
+:root{
+  --f-display:"Oswald","Arial Narrow",system-ui,sans-serif; --f-brand:"Cinzel",Georgia,serif; --f-cap:"Noto Serif SC","Songti SC","SimSun",serif;
+  --stempel:#B3261E; --aksi:#0E4D32; --aksi-marun:#7A1F2B; --emas-teks:#7a5a12;
+  --meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10' viewBox='0 0 20 10'%3E%3Cpath d='M0 9.5h20M3 9.5V1h12v6H8V4h4' fill='none' stroke='%23C9A24B' stroke-width='1' stroke-opacity='.75'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--stempel:#ef6b5f;--aksi:#1f6e4a;--aksi-marun:#8e2a37;--emas-teks:#e2c27a;}}
+:root[data-theme="dark"]{--stempel:#ef6b5f;--aksi:#1f6e4a;--aksi-marun:#8e2a37;--emas-teks:#e2c27a;}
+body{font-size:16px;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.small{font-size:14px}
+label{font-size:14px}
+/* Judul: Oswald kapital, rapat, berkelas */
+h1,h2,.judul-rentang{font-family:var(--f-display);text-transform:uppercase;letter-spacing:.03em}
+h1{font-size:26px;font-weight:700;line-height:1.05;display:inline-flex;align-items:center;gap:10px}
+h2{font-size:20px;font-weight:600;color:var(--hijau);letter-spacing:.035em}
+.peringatan h2{color:var(--marun)}
+/* stempel 茶: tanda brand kecil di depan judul layar (teks pengganti kosong: nama judul tetap "Kasir") */
+.head>h1::before{content:"茶";content:"茶"/"";flex:none;display:inline-grid;place-items:center;width:32px;height:32px;border-radius:7px;
+  background:var(--stempel);color:#F6EFDF;font:700 19px/1 var(--f-cap);letter-spacing:0;
+  box-shadow:inset 0 0 0 2px rgba(246,239,223,.55),0 0 0 1px var(--stempel);transform:rotate(-5deg)}
+/* Kepala layar: pemisah meander emas tipis di bawahnya */
+.app>.head:first-child{padding-bottom:12px;background:var(--meander) left bottom/20px 10px repeat-x}
+.head>h1+span.small.muted{font:700 13px/1.2 var(--f-brand);letter-spacing:.14em;text-transform:uppercase;color:var(--marun)}
+/* Kartu: kertas krem, garis halus, bayangan tipis */
+.card{border-radius:16px;box-shadow:0 1px 0 rgba(122,31,43,.04),0 10px 24px -20px rgba(14,77,50,.45)}
+h3{display:flex;align-items:center;gap:10px;font:600 13px/1.4 var(--f-display);letter-spacing:.12em;color:var(--muted)}
+h3::after{content:"";flex:1;height:1px;background:var(--line)}
+.head>h3::after{display:none}
+/* Tombol: hijau koi, Lunas marun; kontras putih >= 4.5:1 di terang & gelap */
+.btn{background:var(--aksi);font-weight:600;letter-spacing:.01em;border-radius:12px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.btn.ghost,a.btn.ghost{box-shadow:none;border-width:1.5px}
+.btn.sm{font-size:14px}
+.lunas,.btn.merah{background:var(--aksi-marun)}
+.lunas{font:700 19px var(--f-display);letter-spacing:.12em;text-transform:uppercase;min-height:58px}
+.metode button[aria-pressed="true"],#ke-booth[aria-pressed="true"]{background:var(--aksi);border-color:var(--aksi)}
+.metode button,.varian button,.cepat button,.qty button,.aksi-item button,.po-kontrol button,.nota-baris{border-radius:12px}
+.aksi-item button,.po-kontrol button{font-size:14px}
+/* Menu: ubin kopitiam (garis emas di bawah) */
+.menu button{min-height:76px;font:600 16px/1.25 var(--f-body);background:var(--paper);border:1.5px solid var(--line);box-shadow:inset 0 -3px 0 rgba(201,162,75,.55)}
+/* Uang: besar, jelas, angka sejajar */
+.total b,.angka b,.kembali,.selisih,.nominal,.no-antre b,.stok-baris b,.rg,.qty span,.badge,.selisih-tabel td,.po-kode{font-variant-numeric:tabular-nums}
+.total{padding-top:14px;background:var(--meander) left top/20px 10px repeat-x;align-items:center}
+.total>span{font:600 15px var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.total b{font:700 30px/1.1 var(--f-display);letter-spacing:.01em}
+.angka b{font:700 22px/1.15 var(--f-display)}
+.kembali{font:700 20px var(--f-display);letter-spacing:.02em}
+.kembali.besar{font-size:36px}
+.selisih{font:700 30px var(--f-display)}
+.no-antre{font:600 18px var(--f-display);letter-spacing:.06em;text-transform:uppercase;text-align:center}
+.no-antre b{font:700 52px/1 var(--f-display);vertical-align:-6px}
+.kode{letter-spacing:.08em}
+/* Status konsisten: hijau = lunas/OK, marun = perlu tindakan, emas = info */
+.lencana{font-size:12.5px;padding:3px 9px;letter-spacing:.02em}
+.lencana.kuning{color:var(--emas-teks);border-color:var(--emas);background:rgba(201,162,75,.14)}
+.lencana.merah{color:var(--marun);border-color:var(--marun);background:rgba(122,31,43,.07)}
+.lencana.hijau{color:#fff;background:var(--aksi)}
+.badge{background:var(--stempel);color:#fff}
+.toast{font-weight:500;box-shadow:0 10px 24px -8px rgba(0,0,0,.35)}
+.toast.ok{background:#0E4D32;color:#fff}
+.toast.galat{background:#B3261E;color:#fff}
+.po-baru,.uji-banner{background:rgba(201,162,75,.16);border-color:var(--emas);color:var(--emas-teks)}
+.titik{background:#2e9d5b;box-shadow:0 0 0 3px rgba(46,157,91,.18)}
+.antrean-kartu.lama{border-left-color:var(--marun)}
+.antrean-kartu.siap{border-left-color:var(--hijau)}
+.batang-luar{background:rgba(201,162,75,.22)}
+input,select,textarea{border-radius:12px;border-width:1.5px}
+input:focus,select:focus,textarea:focus{border-color:var(--emas)}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.75}
+/* Tab bawah: ikon garis + label, penanda emas yang memanjang halus */
+.tab{background:color-mix(in srgb,var(--paper) 94%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 -8px 20px -16px rgba(14,77,50,.5)}
+.tab button{min-height:60px;display:block;padding:6px 2px 4px;border-top:0;font:600 13px/1.15 var(--f-display);letter-spacing:.06em;overflow:hidden}
+.tab button::before{content:"";display:block;margin:0 auto 3px;width:22px;height:22px;background:currentColor;-webkit-mask:no-repeat center/contain;mask:no-repeat center/contain;transition:transform .18s cubic-bezier(.2,.8,.3,1.4)}
+.tab button::after{content:"";position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:var(--emas);transform:scaleX(0);transition:transform .2s ease-out}
+.tab button[aria-current="page"]{color:var(--hijau)}
+.tab button[aria-current="page"]::before{transform:translateY(-1px) scale(1.08)}
+.tab button[aria-current="page"]::after{transform:scaleX(1)}
+.tab button:active{transform:scale(.94)}
+.tab .badge{margin-left:3px;padding:0 6px;font-size:11px;letter-spacing:0;vertical-align:1px}
+body.ada-tab .app{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+body.ada-tab .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 80px)}
+.tab [data-tab="jual"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 7h12l-1.6 13H7.6z'/%3E%3Cpath d='M5 7h14M10 3.5c0 1.5 1.5 1.5 1.5 3M13.5 3.5c0 1.5 1.5 1.5 1.5 3'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 7h12l-1.6 13H7.6z'/%3E%3Cpath d='M5 7h14M10 3.5c0 1.5 1.5 1.5 1.5 3M13.5 3.5c0 1.5 1.5 1.5 1.5 3'/%3E%3C/svg%3E")}
+.tab [data-tab="antrean"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6h11M9 12h11M9 18h11'/%3E%3Ccircle cx='4.5' cy='6' r='1.2'/%3E%3Ccircle cx='4.5' cy='12' r='1.2'/%3E%3Ccircle cx='4.5' cy='18' r='1.2'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6h11M9 12h11M9 18h11'/%3E%3Ccircle cx='4.5' cy='6' r='1.2'/%3E%3Ccircle cx='4.5' cy='12' r='1.2'/%3E%3Ccircle cx='4.5' cy='18' r='1.2'/%3E%3C/svg%3E")}
+.tab [data-tab="nota"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h12v18l-3-2-3 2-3-2-3 2z'/%3E%3Cpath d='M9 8h6M9 12h6M9 16h3'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h12v18l-3-2-3 2-3-2-3 2z'/%3E%3Cpath d='M9 8h6M9 12h6M9 16h3'/%3E%3C/svg%3E")}
+.tab [data-tab="kas"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='6' width='18' height='12' rx='2'/%3E%3Ccircle cx='12' cy='12' r='2.5'/%3E%3Cpath d='M6 9v.01M18 15v.01'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='6' width='18' height='12' rx='2'/%3E%3Ccircle cx='12' cy='12' r='2.5'/%3E%3Cpath d='M6 9v.01M18 15v.01'/%3E%3C/svg%3E")}
+.tab [data-tab="laporan"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h16M6.5 20v-7M12 20V5M17.5 20v-10'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h16M6.5 20v-7M12 20V5M17.5 20v-10'/%3E%3C/svg%3E")}
+.tab [data-tab="setujui"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M8 12.5l3 3 5-6'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M8 12.5l3 3 5-6'/%3E%3C/svg%3E")}
+.tab [data-tab="stok"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8l8-4 8 4v8l-8 4-8-4z'/%3E%3Cpath d='M4 8l8 4 8-4M12 12v8'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8l8-4 8 4v8l-8 4-8-4z'/%3E%3Cpath d='M4 8l8 4 8-4M12 12v8'/%3E%3C/svg%3E")}
+.tab [data-tab="atur"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h9M17 7h3M4 17h3M11 17h9'/%3E%3Ccircle cx='15' cy='7' r='2'/%3E%3Ccircle cx='9' cy='17' r='2'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h9M17 7h3M4 17h3M11 17h9'/%3E%3Ccircle cx='15' cy='7' r='2'/%3E%3Ccircle cx='9' cy='17' r='2'/%3E%3C/svg%3E")}
+/* Ketuk: kilau emas melebar dari titik sentuh (kasir.js memasang .kilap + --rx/--ry), tidak menghalangi klik */
+.btn,.menu button,.qty button,.metode button,.varian button,.cepat button,.aksi-item button,.po-kontrol button,.nota-baris,.tab button,.grup>summary{position:relative;overflow:hidden}
+.kilap::after{content:"";position:absolute;left:var(--rx,50%);top:var(--ry,50%);width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,236,190,.65) 0%,rgba(201,162,75,.35) 45%,rgba(201,162,75,0) 70%);pointer-events:none;animation:kilap .3s ease-out forwards}
+@keyframes kilap{from{transform:scale(.4);opacity:1}to{transform:scale(11);opacity:0}}
+.menu button:active,.tab button:active{transform:scale(.96)}
+/* Total bergulir: angka baru naik dari bawah */
+.total b.naik{animation:gulir .24s cubic-bezier(.2,.8,.3,1.2)}
+@keyframes gulir{0%{transform:translateY(55%);opacity:0}100%{transform:none;opacity:1}}
+/* Lembar ukuran: tirai memudar, lembar naik (sekali saat dibuka; kasir.js memberi .masuk) */
+.tirai{background:rgba(8,20,14,.5)}
+.sheet{border-radius:20px 20px 0 0;box-shadow:0 -12px 30px -12px rgba(0,0,0,.35)}
+.sheet::before{content:"";justify-self:center;width:40px;height:4px;border-radius:2px;background:var(--line);margin:-4px 0 2px}
+.tirai.masuk{animation:tirai .18s ease-out}
+.tirai.masuk .sheet{animation:sheet .24s cubic-bezier(.2,.8,.3,1)}
+@keyframes tirai{from{opacity:0}to{opacity:1}}
+@keyframes sheet{from{transform:translateY(40%);opacity:.4}to{transform:none;opacity:1}}
+/* Ciri Kasir: struk tercetak. Kartu Lunas keluar dari "printer" (sekali, saat centang pertama), tepi bawah bergerigi,
+   judul LUNAS jadi stempel merah. */
+.selesai{border-radius:16px 16px 4px 4px;padding-bottom:26px;
+  -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 9px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/18px 9px repeat-x;
+  mask:linear-gradient(#000 0 0) top/100% calc(100% - 9px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/18px 9px repeat-x}
+.selesai:has(.centang.main){transform-origin:top center;animation:cetak .3s cubic-bezier(.2,.8,.3,1)}
+@keyframes cetak{from{transform:translateY(-28px) scaleY(.92);opacity:0}to{transform:none;opacity:1}}
+.selesai>h2{justify-self:center;font-size:26px;letter-spacing:.2em;padding:2px 14px 0 18px;color:var(--stempel);border:3px double var(--stempel);border-radius:8px;transform:rotate(-5deg)}
+.centang.main~h2{animation:stempel .26s .22s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes stempel{from{transform:rotate(-5deg) scale(1.7);opacity:0}to{transform:rotate(-5deg) scale(1);opacity:1}}
+.centang svg{stroke:var(--hijau)}
+.selesai .total{justify-content:space-between}
+.qr{box-shadow:0 0 0 1px var(--line),0 8px 20px -14px rgba(0,0,0,.5)}
+/* Nota baris & kartu ringkas */
+.nota-baris{min-height:56px;box-shadow:inset 3px 0 0 transparent}
+.nota-baris:hover{border-color:var(--emas)}
+.grup>summary{border-radius:16px}
+.grup>summary::after{font-weight:600}
+/* Kepala Jual: judul + 4 tombol muat satu baris di HP 390px */
+.app>.head:first-child{gap:8px}
+.app>.head:first-child>h1{font-size:24px;gap:8px}
+.app>.head:first-child>h1::before{width:28px;height:28px;font-size:17px;border-radius:6px}
+.app>.head:first-child>span{gap:6px}
+.app>.head:first-child>span .btn.sm{padding-inline:9px;min-width:44px}
