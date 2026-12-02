@@ -205,7 +205,7 @@ function bAtur(){const f=$("fs");if(!f)return;f.onsubmit=e=>{e.preventDefault();
 
 async function muatTab(){
   try{if(S.tab==="ringkas"||S.tab==="atur"){if(!S.ov||S.tab==="ringkas")S.ov=await rpc("booth_admin_overview",{p_days:S.hari});
-      if(S.tab==="atur")S.produk=await rpc("booth_admin_produk").catch(()=>[])}
+      if(!S.produk)S.produk=await rpc("booth_admin_produk").catch(()=>[])} // sekali, bersama ringkasan: form Atur tidak digambar ulang saat diisi
     else if(S.tab==="tiket"){S.tk=await rpc("booth_admin_tickets",{p_limit:100});if(!S.ov)S.ov=await rpc("booth_admin_overview",{p_days:S.hari})}
     else if(S.tab==="tema")S.tema=await rpc("booth_admin_themes");
     else if(S.tab==="perangkat")S.dev=await rpc("booth_devices_list");
