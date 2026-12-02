@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Standing iPadBooth</title>
 <!-- Standing A5 di dekat kasir: QR ke /menu/ (pesan teh + iPadBooth), langkah booth, ajakan Atelier Dua Kenari.
-     Harga dibaca dari menu publik saat halaman dibuka; cetak ulang bila harga berubah. -->
+     Harga tiap produk booth (varian item Booth yang aktif) dibaca dari menu publik saat dibuka; cetak ulang bila harga berubah. -->
 <style>
 @page{size:A5;margin:8mm}
 *{box-sizing:border-box}
@@ -36,7 +36,7 @@ li b.n{display:grid;place-items:center;width:9mm;height:9mm;border-radius:50%;ba
 <div class="qr" id="qr" role="img" aria-label="QR ke menu Tjap Dua Koi"></div>
 <p class="qr-teks">Scan untuk pesan · atau buka link di bio IG kami</p>
 <ol>
-  <li><b class="n">1</b><span>Scan QR, pilih teh favoritmu dan <b>iPadBooth</b>.</span></li>
+  <li><b class="n">1</b><span>Scan QR, pilih teh favoritmu dan foto <b>iPadBooth</b>. Atau bayar QRIS langsung di iPad.</span></li>
   <li><b class="n">2</b><span>Bayar di kasir, kamu dapat <b>kode tiket</b> 6 huruf.</span></li>
   <li><b class="n">3</b><span>Ketik kodenya di iPad, pilih bingkai, lalu bergaya!</span></li>
   <li><b class="n">4</b><span>Scan QR di layar booth untuk menyimpan foto &amp; video.</span></li>
@@ -54,8 +54,8 @@ li b.n{display:grid;place-items:center;width:9mm;height:9mm;border-radius:50%;ba
   var C=window.KASIR_CONFIG||{};if(!C.supabaseUrl)return;
   fetch(C.supabaseUrl+"/rest/v1/rpc/pos_public_order_menu",{method:"POST",headers:{apikey:C.supabaseKey,Authorization:"Bearer "+C.supabaseKey,"Content-Type":"application/json"},body:"{}"})
     .then(function(r){return r.ok?r.json():[]}).then(function(items){
-      var b=(items||[]).find(function(i){return i.category==="Booth"});var v=b&&b.variants&&b.variants[0];
-      if(v)document.getElementById("harga").textContent="Rp"+v.price.toLocaleString("id-ID")+" per sesi · strip foto + video gerak";
+      var b=(items||[]).find(function(i){return i.category==="Booth"});var vs=(b&&b.variants)||[];
+      if(vs.length)document.getElementById("harga").textContent=vs.map(function(v){return v.name+" Rp"+v.price.toLocaleString("id-ID")}).join(" · ");
     }).catch(function(){});
 })();
 </script>

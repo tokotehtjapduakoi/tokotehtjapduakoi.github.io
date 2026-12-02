@@ -59,6 +59,14 @@ Modul di repo website yang sudah ada (JS murni + Supabase yang sama, GitHub Page
   Terima. iPad memantau tiap 3 dtk dan lanjut sendiri ke pilih gaya. Ditolak = kembali ke layar tiket dengan alasan.
 - RPC: booth_kiosk_qris, booth_kiosk_qris_status, booth_kiosk_qris_cancel. Uji: test_booth.py::test_qris_di_ipad.
 
+## Harga per produk (2026-12-02)
+- Item kasir "iPadBooth" punya varian per produk (`booth_settings.kasir_variants` = {varian: [gaya]}): Struk Kenangan Rp8.000,
+  Strip Foto Rp15.000 (1 foto/strip 2-4/kolase), Kartu Koi/Poster Film/Tiket Konser NONAKTIF (harga menyusul). Pemilik
+  mengatur harga & menyalakan di Kasir -> Atur -> Menu. Install lama ("1 sesi"): varian lama dimatikan otomatis.
+- Tiket kasir & QRIS iPad membawa `layouts`: kiosk hanya menampilkan gaya produk itu; server menolak gaya lain
+  (booth_session_start). Tiket poin/voucher/lama = semua gaya. QRIS iPad: pelanggan pilih produk dulu (booth_kiosk.produk).
+- Harga QRIS di Pemilik Booth -> Atur (price_rupiah) kini hanya untuk /booth/bayar/ (member), bukan iPad.
+
 ## Pasang (pemilik)
 1. Supabase SQL Editor: jalankan `booth/setup.sql` (setelah kolam & kasir).
 2. iPad: buka `https://tokotehtjapduakoi.github.io/booth/`, Add to Home Screen, aktifkan Guided Access. Pakai akun kru khusus.

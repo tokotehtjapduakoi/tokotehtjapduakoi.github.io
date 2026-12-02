@@ -163,6 +163,8 @@ create index if not exists booth_tickets_status on public.booth_tickets(status, 
 alter table public.booth_sessions add column if not exists ticket_id uuid references public.booth_tickets(id) on delete set null;
 -- Bayar QRIS langsung di iPad: tiket menunggu dibuat kiosk (tanpa member/foto), kasir menerima di /booth/kasir/.
 alter table public.booth_tickets add column if not exists kiosk_device text;
+-- Harga per produk: tiket dari kasir/QRIS iPad hanya berlaku untuk gaya produknya (null = semua gaya: poin, voucher, tiket lama).
+alter table public.booth_tickets add column if not exists layouts text[];
 
 -- ---------- Kunci tabel: RLS aktif, tanpa policy, tanpa hak untuk klien ----------
 do $$ declare t record; begin
@@ -377,6 +379,10 @@ begin
   v_status := booth__device_status(p_device);
   if v_status <> 'approved' then return jsonb_build_object('device', v_status); end if;
   return jsonb_build_object('device', v_status, 'settings', booth__settings_out(),
+    'produk', coalesce((select jsonb_agg(jsonb_build_object('id', v.id, 'name', v.name, 'price', v.price,
+                 'layouts', s.kasir_variants -> v.id::text) order by v.price, v.id)
+               from booth_settings s join pos_items i on i.id = s.kasir_item_id join pos_variants v on v.item_id = i.id
+              where s.id = 1 and i.active and v.active and s.kasir_variants ? v.id::text), '[]'::jsonb),
     'themes', coalesce((select jsonb_agg(booth__theme_out(t) order by t.sort, t.name)
                           from booth_themes t where booth__theme_live(t)), '[]'::jsonb));
 end $$;
@@ -416,6 +422,7 @@ begin
   if st.pay_enabled then
     select * into tk from booth_tickets where code = upper(trim(coalesce(p_ticket, ''))) for update;
     if tk.id is null or tk.status <> 'siap' then raise exception 'Kode tiket tidak berlaku'; end if;
+    if tk.layouts is not null and not (p_layout = any(tk.layouts)) then raise exception 'Kode tiket ini untuk gaya foto lain'; end if;
   end if;
   insert into booth_sessions(device, started_by, theme_id, layout, lang, ticket_id)
   values (p_device, auth.uid(), p_theme, p_layout, p_lang, tk.id) returning id into v_id;
@@ -435,7 +442,7 @@ begin
   select * into tk from booth_tickets where code = upper(trim(coalesce(p_code, '')));
   if tk.id is null then return jsonb_build_object('ok', false, 'why', 'tidak_ada'); end if;
   if tk.status <> 'siap' then return jsonb_build_object('ok', false, 'why', tk.status); end if;
-  return jsonb_build_object('ok', true, 'method', tk.method);
+  return jsonb_build_object('ok', true, 'method', tk.method, 'layouts', to_jsonb(tk.layouts));
 end $$;
 
 -- Catat ulang-foto / gagal-kamera (analitik kegagalan capture).
@@ -991,16 +998,40 @@ alter table public.booth_tickets add column if not exists nota_id uuid reference
 create index if not exists booth_tickets_nota on public.booth_tickets(nota_id) where nota_id is not null;
 alter table public.booth_settings add column if not exists kasir_item_id bigint references public.pos_items(id) on delete set null;
 
+alter table public.booth_settings add column if not exists kasir_variants jsonb not null default '{}'::jsonb;
+
+-- Item "iPadBooth" di kasir: satu varian per produk booth, harga diatur pemilik di Kasir -> Atur -> Menu.
+-- kasir_variants: {"<variant_id>": [gaya...]}. Produk yang harganya menyusul dibuat nonaktif.
 do $$
-declare v_item bigint; v_var bigint;
+declare v_item bigint; v_var bigint; p record; m jsonb := '{}'::jsonb;
 begin
-  if (select kasir_item_id from booth_settings where id = 1) is null then
-    insert into pos_items(name, category, sort, active) values ('iPadBooth (1 sesi)', 'Booth', 900, false) returning id into v_item;
-    insert into pos_variants(item_id, name, price, active) values (v_item, '1 sesi', 15000, true) returning id into v_var;
-    insert into pos_price_history(variant_id, price) values (v_var, 15000);
+  v_item := (select kasir_item_id from booth_settings where id = 1);
+  if v_item is null then
+    insert into pos_items(name, category, sort, active) values ('iPadBooth', 'Booth', 900, false) returning id into v_item;
     update booth_settings set kasir_item_id = v_item where id = 1;
   end if;
+  if (select kasir_variants from booth_settings where id = 1) = '{}'::jsonb then
+    update pos_variants set active = false where item_id = v_item; -- varian lama "1 sesi" (tiketnya berlaku semua gaya)
+    for p in select * from (values ('Struk Kenangan', 8000, true, array['receipt']),
+                                   ('Strip Foto', 15000, true, array['single','strip2','strip3','strip4','grid4']),
+                                   ('Kartu Koi', 15000, false, array['card']),
+                                   ('Poster Film', 15000, false, array['poster']),
+                                   ('Tiket Konser', 15000, false, array['tiket'])) x(nama, harga, aktif, gaya) loop
+      insert into pos_variants(item_id, name, price, active) values (v_item, p.nama, p.harga, p.aktif) returning id into v_var;
+      insert into pos_price_history(variant_id, price) values (v_var, p.harga);
+      m := m || jsonb_build_object(v_var::text, to_jsonb(p.gaya));
+    end loop;
+    update booth_settings set kasir_variants = m where id = 1;
+  end if;
 end $$;
+
+-- Gaya yang dibuka satu varian kasir (null = semua gaya).
+create or replace function public.booth__gaya_varian(p_variant bigint) returns text[]
+language sql stable security definer set search_path = public as $$
+  select array(select jsonb_array_elements_text(s.kasir_variants -> p_variant::text)) from booth_settings s
+   where s.id = 1 and s.kasir_variants ? p_variant::text
+$$;
+revoke execute on function public.booth__gaya_varian(bigint) from public, anon, authenticated;
 
 create or replace function public.booth__tiket_dari_nota() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -1010,8 +1041,9 @@ begin
   select status into v_status from pos_notas where id = new.nota_id;
   if v_status is distinct from 'lunas' then return new; end if;
   for i in 1..least(new.qty, 20) loop
-    insert into booth_tickets(code, method, status, amount, nota_id, note, created_by)
-    values (booth__ticket_code(), 'kasir', 'siap', new.price, new.nota_id, 'Kasir', auth.uid());
+    insert into booth_tickets(code, method, status, amount, nota_id, note, created_by, layouts)
+    values (booth__ticket_code(), 'kasir', 'siap', new.price, new.nota_id, left(new.variant_name, 200), auth.uid(),
+            booth__gaya_varian(new.variant_id));
   end loop;
   return new;
 end $$;
@@ -1044,20 +1076,25 @@ grant execute on function public.booth_tiket_nota(uuid) to authenticated;
 -- Kiosk membuat tiket QRIS "menunggu" + menampilkan QRIS toko dan kodenya. Pelanggan bayar, menunjukkan kode ke kasir.
 -- Kasir mencocokkan uang masuk lalu menerima di /booth/kasir/ (booth_qris_decide yang sama). Kiosk memantau status
 -- dan lanjut sendiri saat tiket siap. Satu tiket menunggu per iPad: membuat baru membatalkan yang lama.
-create or replace function public.booth_kiosk_qris(p_device text) returns jsonb
+drop function if exists public.booth_kiosk_qris(text);
+create or replace function public.booth_kiosk_qris(p_device text, p_variant bigint) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare st booth_settings; t booth_tickets;
+declare st booth_settings; t booth_tickets; v pos_variants;
 begin
   if not kk_is_staff() then raise exception 'Khusus staf'; end if;
   if booth__device_status(p_device) <> 'approved' then raise exception 'Perangkat belum disetujui pemilik'; end if;
   select * into st from booth_settings where id = 1;
   if not (st.pay_enabled and st.pay_qris) then raise exception 'Bayar QRIS untuk booth sedang ditutup'; end if;
+  select x.* into v from pos_variants x join pos_items i on i.id = x.item_id
+   where x.id = p_variant and i.id = st.kasir_item_id and i.active and x.active;
+  if v.id is null then raise exception 'Produk booth ini tidak dijual'; end if;
   perform pg_advisory_xact_lock(hashtextextended('booth-kiosk-qris:' || p_device, 0));
   update booth_tickets set status = 'ditolak', note = 'Ditinggal di iPad', decided_at = now()
    where kiosk_device = p_device and status = 'menunggu';
-  insert into booth_tickets(code, method, status, amount, kiosk_device, note, created_by)
-  values (booth__ticket_code(), 'qris', 'menunggu', st.price_rupiah, p_device, '', auth.uid()) returning * into t;
-  return jsonb_build_object('id', t.id, 'code', t.code, 'amount', t.amount);
+  insert into booth_tickets(code, method, status, amount, kiosk_device, note, created_by, layouts)
+  values (booth__ticket_code(), 'qris', 'menunggu', v.price, p_device, left(v.name, 200), auth.uid(), booth__gaya_varian(v.id))
+  returning * into t;
+  return jsonb_build_object('id', t.id, 'code', t.code, 'amount', t.amount, 'name', v.name);
 end $$;
 
 create or replace function public.booth_kiosk_qris_status(p_device text, p_id uuid) returns jsonb
@@ -1067,7 +1104,7 @@ begin
   if not kk_is_staff() then raise exception 'Khusus staf'; end if;
   select * into t from booth_tickets where id = p_id and kiosk_device = p_device;
   if t.id is null then raise exception 'Tiket tidak ada'; end if;
-  return jsonb_build_object('status', t.status, 'code', t.code, 'note', t.note);
+  return jsonb_build_object('status', t.status, 'code', t.code, 'note', t.note, 'layouts', to_jsonb(t.layouts));
 end $$;
 
 create or replace function public.booth_kiosk_qris_cancel(p_device text, p_id uuid) returns void
@@ -1077,7 +1114,7 @@ begin
   update booth_tickets set status = 'ditolak', note = 'Dibatalkan di iPad', decided_at = now()
    where id = p_id and kiosk_device = p_device and status = 'menunggu';
 end $$;
-revoke execute on function public.booth_kiosk_qris(text), public.booth_kiosk_qris_status(text, uuid),
+revoke execute on function public.booth_kiosk_qris(text, bigint), public.booth_kiosk_qris_status(text, uuid),
   public.booth_kiosk_qris_cancel(text, uuid) from public, anon;
-grant execute on function public.booth_kiosk_qris(text), public.booth_kiosk_qris_status(text, uuid),
+grant execute on function public.booth_kiosk_qris(text, bigint), public.booth_kiosk_qris_status(text, uuid),
   public.booth_kiosk_qris_cancel(text, uuid) to authenticated;

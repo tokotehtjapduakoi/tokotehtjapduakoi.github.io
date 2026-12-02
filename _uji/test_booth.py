@@ -494,9 +494,12 @@ def test_tiket_dari_nota_kasir(db):
     from test_pos_checkout import Toko
     t = Toko(db)
     (bi,), = db.sql("select kasir_item_id from booth_settings")
-    assert db.sql(f"select active, name from pos_items where id = {bi}") == [("f", "iPadBooth (1 sesi)")]
+    assert db.sql(f"select active, name from pos_items where id = {bi}") == [("f", "iPadBooth")]
+    assert db.sql(f"select name, price, active from pos_variants where item_id = {bi} order by id") == [
+        ("Struk Kenangan", "8000", "t"), ("Strip Foto", "15000", "t"), ("Kartu Koi", "15000", "f"),
+        ("Poster Film", "15000", "f"), ("Tiket Konser", "15000", "f")]
     db.sql(f"update pos_items set active = true where id = {bi}")
-    (bv,), = db.sql(f"select id from pos_variants where item_id = {bi}")
+    (bv,), = db.sql(f"select id from pos_variants where item_id = {bi} and name = 'Strip Foto'")
     p = t.payload(lines=[{"variant_id": t.vid, "qty": 1}, {"variant_id": int(bv), "qty": 2}], total=45000, cash_received=50000)
     t.checkout(p)
     tiket = j(db, f"select booth_tiket_nota('{p['id']}')", t.kasir)
@@ -506,7 +509,12 @@ def test_tiket_dari_nota_kasir(db):
         db.sql(f"select booth_tiket_nota('{p['id']}')", sebagai={"role": "anon"})
     db.sql(f"select booth_device_request('{DEV}', 'iPad uji')", sebagai=t.kasir)
     db.sql(f"select booth_device_decide('{DEV}', true)", sebagai=t.pemilik)
-    assert j(db, f"select booth_ticket_check('{DEV}', '{tiket[0]['code']}')", t.kasir) == {"ok": True, "method": "kasir"}
+    assert j(db, f"select booth_ticket_check('{DEV}', '{tiket[0]['code']}')", t.kasir) == {
+        "ok": True, "method": "kasir", "layouts": ["single", "strip2", "strip3", "strip4", "grid4"]}
+    db.sql("update booth_settings set pay_enabled = true")
+    with pytest.raises(SqlError, match="gaya foto lain"):
+        db.sql(f"select booth_session_start('{DEV}', 'receipt', 'koi-klasik', 'id', '{tiket[0]['code']}')", sebagai=t.kasir)
+    db.sql("update booth_settings set pay_enabled = false")
     p2 = t.payload(code="ABCDE23457")
     t.checkout(p2)
     assert j(db, f"select booth_tiket_nota('{p2['id']}')", t.kasir) == []
@@ -519,18 +527,29 @@ def test_qris_di_ipad(db):
     """Bayar QRIS di iPad: tiket menunggu + kode, kasir menerima di daftar bukti, iPad melihat siap."""
     kru, pemilik = siap(db)
     with pytest.raises(SqlError, match="ditutup"):
-        db.sql(f"select booth_kiosk_qris('{DEV}')", sebagai=kru)
-    db.sql("update booth_settings set pay_enabled = true, pay_qris = true, price_rupiah = 20000")
-    q1 = j(db, f"select booth_kiosk_qris('{DEV}')", kru)
-    assert q1["amount"] == 20000 and len(q1["code"]) == 6
+        db.sql(f"select booth_kiosk_qris('{DEV}', 1)", sebagai=kru)
+    db.sql("update booth_settings set pay_enabled = true, pay_qris = true")
+    (bi,), = db.sql("select kasir_item_id from booth_settings")
+    (vs,), = db.sql(f"select id from pos_variants where item_id = {bi} and name = 'Struk Kenangan'")
+    (vk,), = db.sql(f"select id from pos_variants where item_id = {bi} and name = 'Kartu Koi'")
+    with pytest.raises(SqlError, match="tidak dijual"):  # item booth belum dinyalakan di kasir
+        db.sql(f"select booth_kiosk_qris('{DEV}', {vs})", sebagai=kru)
+    db.sql(f"update pos_items set active = true where id = {bi}")
+    assert [(x["name"], x["price"]) for x in j(db, f"select booth_kiosk('{DEV}')", kru)["produk"]] == [
+        ("Struk Kenangan", 8000), ("Strip Foto", 15000)]
+    with pytest.raises(SqlError, match="tidak dijual"):  # harga menyusul = nonaktif
+        db.sql(f"select booth_kiosk_qris('{DEV}', {vk})", sebagai=kru)
+    q1 = j(db, f"select booth_kiosk_qris('{DEV}', {vs})", kru)
+    assert q1["amount"] == 8000 and q1["name"] == "Struk Kenangan" and len(q1["code"]) == 6
     assert j(db, f"select booth_ticket_check('{DEV}', '{q1['code']}')", kru) == {"ok": False, "why": "menunggu"}
-    q2 = j(db, f"select booth_kiosk_qris('{DEV}')", kru)
+    q2 = j(db, f"select booth_kiosk_qris('{DEV}', {vs})", kru)
     assert j(db, f"select booth_kiosk_qris_status('{DEV}', '{q1['id']}')", kru)["status"] == "ditolak"
     baris = [x for x in j(db, "select booth_qris_list()", kru) if x["id"] == q2["id"]][0]
     assert baris["ipad"] is True and baris["code"] == q2["code"] and baris["proof_path"] is None
     kasir2 = db.user("kasir2@x.id", peran="kasir")
     db.sql(f"select booth_qris_decide('{q2['id']}', true, '')", sebagai=kasir2)
-    assert j(db, f"select booth_kiosk_qris_status('{DEV}', '{q2['id']}')", kru)["status"] == "siap"
+    st2 = j(db, f"select booth_kiosk_qris_status('{DEV}', '{q2['id']}')", kru)
+    assert st2["status"] == "siap" and st2["layouts"] == ["receipt"]
     assert j(db, f"select booth_ticket_check('{DEV}', '{q2['code']}')", kru)["ok"] is True
     with pytest.raises(SqlError, match="permission denied"):
-        db.sql(f"select booth_kiosk_qris('{DEV}')", sebagai={"role": "anon"})
+        db.sql(f"select booth_kiosk_qris('{DEV}', {vs})", sebagai={"role": "anon"})
