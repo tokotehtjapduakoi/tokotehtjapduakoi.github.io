@@ -64,8 +64,12 @@ const V={
     <label class="cek"><input type="checkbox" id="ok" ${S.setuju?"checked":""}><span>${esc(t("setujuCek"))}</span></label>
     <div class="baris">${tombolKembali("sambut")}<button class="btn" id="lanjut" ${S.setuju?"":"disabled"}>${esc(t("lanjut"))}</button></div></div>`,
   tiket:()=>`<div class="layar langkah">${brand()}
-    ${st().pay_qris?`<button type="button" class="btn" id="qris-sini" style="width:100%;margin:8px 0 24px">${esc(t("qrisSini"))}</button>`:""}
-    <h1>${esc(t("tiketJudul"))}</h1>
+    ${st().pay_qris?(()=>{const hs=(S.kiosk&&S.kiosk.produk||[]).map(p=>Number(p.price)).filter(n=>n>0),min=hs.length?Math.min(...hs):0;
+      return `<section class="ajak-qris" style="width:100%;border:2px solid #C9A24B;border-radius:20px;padding:20px;margin:8px 0 24px;text-align:left">
+      <h2 style="margin:0 0 4px">${esc(t("qrisAjak"))}</h2>${min?`<p style="margin:0 0 12px;opacity:.85">${esc(t("qrisAjakMulai",{rp:rupiah(min)}))}</p>`:""}
+      <ol style="margin:0 0 16px;padding-left:1.4em;line-height:1.5"><li>${esc(t("qrisLangkah1"))}</li><li>${esc(t("qrisLangkah2"))}</li><li>${esc(t("qrisLangkah3"))}</li></ol>
+      <button type="button" class="btn" id="qris-sini" style="width:100%">${esc(t("qrisSini"))}</button></section>`})():""}
+    <p class="muted" style="margin:0">${esc(t("tiketAtau"))}</p><h1>${esc(t("tiketJudul"))}</h1>
     <div class="tiket-kiosk"><form id="ftk" class="kolom" autocomplete="off"><p class="muted">${esc(t("tiketIsi"))}</p>
       <label>${esc(t("tiketKode"))}<input id="kode" class="kode-tiket" maxlength="6" autocapitalize="characters" spellcheck="false"
         value="${esc(S.tiket||"")}" aria-describedby="tkerr" autofocus></label>
