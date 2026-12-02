@@ -183,3 +183,4 @@ input:focus{outline:none;border-color:var(--emas)}
   .hasil-qr p{margin:.3em 0}.hasil-qr .btn{min-height:48px}
 }/* HP berdiri: foto + QR + tombol Selesai muat satu layar */
 @media (orientation:portrait) and (max-width:640px){.hasil{gap:12px;padding-top:12px}.hasil-foto img{max-height:38dvh}.qr{width:180px;height:180px}.hasil-qr h1{margin:.1em 0 .3em}.hasil-qr p{margin:.3em 0}}
+.acara-ajak{border-top:1px solid rgba(201,162,75,.45);padding-top:10px;margin-top:6px}

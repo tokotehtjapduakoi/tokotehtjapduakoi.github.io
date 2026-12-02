@@ -8,7 +8,8 @@ from db import AKAR, Db, SqlError, aal2
 DEV = "a" * 32
 INTERNAL = ["booth__device_status", "booth__layout_shots", "booth__theme_live", "booth__theme_cfg",
             "booth__theme_out", "booth__settings_out", "booth__my_open", "booth__card_rates",
-            "booth__ticket_code", "booth__ticket_out", "booth__ticket_release"]
+            "booth__ticket_code", "booth__ticket_out", "booth__ticket_release",
+            "booth__tiket_dari_nota", "booth__tiket_nota_batal"]
 
 
 def j(db, q, sebagai=None):
@@ -486,3 +487,29 @@ def test_bukti_dibersihkan_setelah_masa_simpan(db):
     assert j(db, "select booth_proof_cleanup_list()", pemilik) == [p]
     db.sql(f"delete from storage.objects where bucket_id = 'booth-bukti' and name = '{p}'", sebagai=pemilik)
     assert db.sql("select booth_proof_cleanup_done()", sebagai=pemilik) == [("1",)]
+
+
+def test_tiket_dari_nota_kasir(db):
+    """Item iPadBooth di menu kasir: nota lunas membuat tiket siap (1 per porsi), nota batal membatalkan tiket."""
+    from test_pos_checkout import Toko
+    t = Toko(db)
+    (bi,), = db.sql("select kasir_item_id from booth_settings")
+    assert db.sql(f"select active, name from pos_items where id = {bi}") == [("f", "iPadBooth (1 sesi)")]
+    db.sql(f"update pos_items set active = true where id = {bi}")
+    (bv,), = db.sql(f"select id from pos_variants where item_id = {bi}")
+    p = t.payload(lines=[{"variant_id": t.vid, "qty": 1}, {"variant_id": int(bv), "qty": 2}], total=45000, cash_received=50000)
+    t.checkout(p)
+    tiket = j(db, f"select booth_tiket_nota('{p['id']}')", t.kasir)
+    assert len(tiket) == 2 and all(x["status"] == "siap" for x in tiket)
+    assert db.sql("select count(*) from booth_tickets where method = 'kasir' and amount = 15000") == [("2",)]
+    with pytest.raises(SqlError, match="permission denied"):
+        db.sql(f"select booth_tiket_nota('{p['id']}')", sebagai={"role": "anon"})
+    db.sql(f"select booth_device_request('{DEV}', 'iPad uji')", sebagai=t.kasir)
+    db.sql(f"select booth_device_decide('{DEV}', true)", sebagai=t.pemilik)
+    assert j(db, f"select booth_ticket_check('{DEV}', '{tiket[0]['code']}')", t.kasir) == {"ok": True, "method": "kasir"}
+    p2 = t.payload(code="ABCDE23457")
+    t.checkout(p2)
+    assert j(db, f"select booth_tiket_nota('{p2['id']}')", t.kasir) == []
+    db.sql(f"update pos_notas set status = 'batal', voided_at = now() where id = '{p['id']}'")
+    assert {x["status"] for x in j(db, f"select booth_tiket_nota('{p['id']}')", t.kasir)} == {"ditolak"}
+    assert j(db, f"select booth_ticket_check('{DEV}', '{tiket[0]['code']}')", t.kasir)["ok"] is False

@@ -15,7 +15,7 @@ const KATEGORI={originals:"Tjap Dua Koi Originals",music:"Music Universe",movie:
 const RARITY=["Common","Uncommon","Rare","Super Rare","Ultra Rare","Epic","Legendary","Secret Rare"];
 const TABS=[["ringkas","Ringkasan"],["tiket","Tiket"],["tema","Tema"],["perangkat","Perangkat"],["memori","Memori"],["atur","Atur"]];
 const rp=n=>"Rp "+angka(n);
-const CARA={poin:"Poin",qris:"QRIS",voucher:"Voucher"};
+const CARA={poin:"Poin",qris:"QRIS",voucher:"Voucher",kasir:"Kasir"};
 
 const S={sb:null,user:null,screen:"muat",tab:"ringkas",galat:"",sibuk:false,hari:7,
   ov:null,tema:null,edit:null,dev:null,mem:null,tk:null,vbaru:null,mfa:{tahap:null,faktor:null,enroll:null,kode:"",pesan:""}};

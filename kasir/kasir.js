@@ -292,6 +292,8 @@ function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
   return `<section class="card selesai"><h2>Lunas</h2>${na!=null?`<p class="no-antre" aria-label="Nomor antrean ${na}">Antrean <b>${na}</b>${s.nama?` <span class="nama-antre">${esc(s.nama)}</span>`:""}</p>`:""}${s.antre?`<p class="antre">Tersimpan di HP, akan terkirim otomatis</p>`:`<p class="small muted">Nota <b class="kode">${esc(r.no)}</b></p>`}
   <div class="total"><span>Total</span><b>${rp(r.total)}</b></div>
   ${s.tunai&&r.change!=null?`<p class="kembali besar">Kembalian ${rp(r.change)}</p>`:""}
+  ${s.tiket&&s.tiket.length?`<div class="tiket-booth" role="status"><p class="small">Tiket iPadBooth (${s.tiket.length} sesi), tunjukkan ke pelanggan:</p>
+    <p class="kode besar">${s.tiket.map(esc).join(" · ")}</p><p class="small muted">Pelanggan mengetik kode ini di iPad booth.</p></div>`:""}
   ${s.tunggu!=null?`<p class="small" id="tunggu">Perkiraan siap ± ${esc(s.tunggu)} menit (${esc(s.depan)} pesanan di depan)</p>`:""}
   ${tautan?`<div class="qr" aria-label="QR kirim nota ke WhatsApp toko" data-link="${esc(tautan)}">${K.qrSvg(tautan)}</div>
   ${ada?`<p class="tengah-teks small">Kode: <span class="kode" id="kode-klaim">${esc(K.tampil(s.kode))}</span></p>`:""}
@@ -358,6 +360,9 @@ async function lunas(){if(!bisaLunas())return;J.sibuk=true;J.pesan="";segarBayar
     J.selesai=s;J.tahap="selesai";
     try{localStorage.setItem("kasir.terakhir."+S.user.id,JSON.stringify(J.cart.map(l=>({...l,note:""}))))}catch(e){}
     // perkiraan tunggu: pesanan yang belum siap di antrean × ±3 menit (rata-rata kasar)
+    // tiket iPadBooth dibuat server saat nota lunas memuat item booth (booth/setup.sql)
+    if(!s.uji&&!s.antre&&daring())rpc("booth_tiket_nota",{p_nota:s.id}).then(t=>{
+      if(J.selesai===s&&Array.isArray(t)&&t.length){s.tiket=t.map(x=>x.code);render()}}).catch(()=>{});
     if(!s.uji&&daring())rpc("pos_queue",{}).then(q=>{const depan=q.filter(o=>o.state!=="siap"&&o.id!==s.id).length;
       if(J.selesai===s){s.depan=depan;s.tunggu=Math.max(2,(depan+1)*3);render()}}).catch(()=>{});
     if(J.fotoUrl)URL.revokeObjectURL(J.fotoUrl);J.fotoUrl=null;J.foto=null}

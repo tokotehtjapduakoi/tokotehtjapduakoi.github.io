@@ -32,6 +32,17 @@ Modul di repo website yang sudah ada (JS murni + Supabase yang sama, GitHub Page
 - QRIS sementara atas nama merchant "TEA.IN X MEAT.IN - FOOD" (NMID ID1026609311711). Ganti: timpa `booth/aset/qris.png`
   dan NMID di `booth/bayar/bayar.js`.
 
+## Booth di menu kasir + ajakan Atelier Dua Kenari — branch `claude/booth-menu` (2026-12-02)
+- Item **"iPadBooth (1 sesi)"** (kategori Booth, Rp15.000) dibuat `booth/setup.sql` dalam keadaan NONAKTIF. Pemilik menyalakan
+  dan mengatur harga di Kasir → Atur → Menu. Setelah aktif, item ikut muncul di `/menu/` (pesan dari meja).
+- Nota LUNAS yang memuat item ini otomatis membuat tiket booth siap pakai (1 per porsi, metode `kasir`, trigger di
+  pos_nota_lines). Nota batal = tiket yang belum dipakai ikut batal. Nota uji tidak membuat tiket.
+- Layar Lunas kasir menampilkan kode tiket (RPC `booth_tiket_nota`, khusus staf). Nota offline: kode muncul setelah terkirim.
+- Kiosk perlu "Wajib tiket" dinyalakan supaya kode diminta. Tanpa itu booth tetap gratis.
+- Halaman QR `/booth/m/` dan layar hasil kiosk menampilkan ajakan "Mau booth seperti ini di acaramu?" ke
+  atelierduakenari.github.io (?dari=booth-koi).
+- Uji: `test_booth.py::test_tiket_dari_nota_kasir` (CI); dicoba juga di PGlite lokal (12 cek lulus).
+
 ## Pasang (pemilik)
 1. Supabase SQL Editor: jalankan `booth/setup.sql` (setelah kolam & kasir).
 2. iPad: buka `https://tokotehtjapduakoi.github.io/booth/`, Add to Home Screen, aktifkan Guided Access. Pakai akun kru khusus.

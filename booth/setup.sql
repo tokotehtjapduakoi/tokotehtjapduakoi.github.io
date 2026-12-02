@@ -977,3 +977,62 @@ alter function public.booth__theme_cfg(jsonb) set search_path = public;
 alter function public.booth__theme_live(booth_themes) set search_path = public;
 alter function public.booth__theme_out(booth_themes) set search_path = public;
 alter function public.booth__ticket_out(booth_tickets) set search_path = public;
+
+-- ---------- Tiket booth dari kasir (satu keranjang dengan menu) ----------
+-- Item "iPadBooth (1 sesi)" ada di menu kasir & /menu/. Nota LUNAS yang memuatnya otomatis membuat tiket siap pakai
+-- (1 tiket per porsi). Nota dibatalkan = tiket yang belum dipakai ikut batal. Nota uji tidak membuat tiket.
+-- Item dibuat NONAKTIF: pemilik menyalakan + mengatur harga di Kasir → Atur → Menu.
+alter table public.booth_tickets drop constraint if exists booth_tickets_method_check;
+alter table public.booth_tickets add constraint booth_tickets_method_check check (method in ('poin', 'qris', 'voucher', 'kasir'));
+alter table public.booth_tickets add column if not exists nota_id uuid references public.pos_notas(id) on delete set null;
+create index if not exists booth_tickets_nota on public.booth_tickets(nota_id) where nota_id is not null;
+alter table public.booth_settings add column if not exists kasir_item_id bigint references public.pos_items(id) on delete set null;
+
+do $$
+declare v_item bigint; v_var bigint;
+begin
+  if (select kasir_item_id from booth_settings where id = 1) is null then
+    insert into pos_items(name, category, sort, active) values ('iPadBooth (1 sesi)', 'Booth', 900, false) returning id into v_item;
+    insert into pos_variants(item_id, name, price, active) values (v_item, '1 sesi', 15000, true) returning id into v_var;
+    insert into pos_price_history(variant_id, price) values (v_var, 15000);
+    update booth_settings set kasir_item_id = v_item where id = 1;
+  end if;
+end $$;
+
+create or replace function public.booth__tiket_dari_nota() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_item bigint := (select kasir_item_id from booth_settings where id = 1); v_status text;
+begin
+  if v_item is null or not exists (select 1 from pos_variants v where v.id = new.variant_id and v.item_id = v_item) then return new; end if;
+  select status into v_status from pos_notas where id = new.nota_id;
+  if v_status is distinct from 'lunas' then return new; end if;
+  for i in 1..least(new.qty, 20) loop
+    insert into booth_tickets(code, method, status, amount, nota_id, note, created_by)
+    values (booth__ticket_code(), 'kasir', 'siap', new.price, new.nota_id, 'Kasir', auth.uid());
+  end loop;
+  return new;
+end $$;
+drop trigger if exists booth_tiket_dari_nota on public.pos_nota_lines;
+create trigger booth_tiket_dari_nota after insert on public.pos_nota_lines for each row execute function public.booth__tiket_dari_nota();
+
+create or replace function public.booth__tiket_nota_batal() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.status = 'batal' and old.status is distinct from 'batal' then
+    update booth_tickets set status = 'ditolak', note = 'Nota dibatalkan', decided_at = now()
+     where nota_id = new.id and status = 'siap';
+  end if;
+  return new;
+end $$;
+drop trigger if exists booth_tiket_nota_batal on public.pos_notas;
+create trigger booth_tiket_nota_batal after update of status on public.pos_notas for each row execute function public.booth__tiket_nota_batal();
+
+-- Kasir: kode tiket booth untuk nota yang baru lunas (ditunjukkan ke pelanggan). [] bila nota tanpa booth.
+create or replace function public.booth_tiket_nota(p_nota uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select case when kk_is_staff() then coalesce((select jsonb_agg(jsonb_build_object('code', t.code, 'status', t.status) order by t.created_at, t.code)
+    from booth_tickets t where t.nota_id = p_nota), '[]'::jsonb) end
+$$;
+revoke execute on function public.booth__tiket_dari_nota(), public.booth__tiket_nota_batal() from public, anon, authenticated;
+revoke execute on function public.booth_tiket_nota(uuid) from public, anon;
+grant execute on function public.booth_tiket_nota(uuid) to authenticated;

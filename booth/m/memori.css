@@ -30,3 +30,10 @@ figure{margin:0;border-radius:10px;overflow:hidden;background:#e9e1cd;box-shadow
   .btn{background:var(--emas);color:var(--malam)}.btn.ghost{background:transparent;color:var(--emas);box-shadow:inset 0 0 0 1.5px var(--emas)}
   h2,.kepala small{color:var(--emas)}figure{background:#18201b}}
 @media (prefers-reduced-motion:reduce){.putar{animation:none}}
+/* Ajakan layanan acara (Atelier Dua Kenari, saudara Tjap Dua Koi) */
+.acara{margin:32px 0 8px;padding:18px 18px 20px;border-radius:14px;background:#5E1C26;color:#F4F0E2}
+.acara h2{color:#F4F0E2;margin:4px 0 8px;font-size:21px}
+.acara p{margin:0 0 12px;font-size:15px}
+.acara-label{font:500 11px "JetBrains Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:#E3C27A;margin:0!important}
+.acara-tombol{display:inline-flex;align-items:center;min-height:46px;padding:10px 20px;border-radius:999px;background:#F4F0E2;color:#5E1C26;font-weight:600;text-decoration:none}
+.acara-tombol:focus-visible{outline:3px solid #E3C27A;outline-offset:3px}

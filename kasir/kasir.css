@@ -208,3 +208,6 @@ html.besar body{zoom:1.15}
 .po-kontrol button[aria-pressed="true"]{border-color:var(--hijau)}
 .po.samar{opacity:.55}
 .po-kode-kecil{font-weight:800;letter-spacing:2px;color:var(--marun)}
+.tiket-booth{border:2px dashed var(--emas,#C9A24B);border-radius:14px;padding:10px 14px;margin:10px 0;text-align:center}
+.tiket-booth p{margin:2px 0}
+.tiket-booth .kode.besar{font-size:30px;letter-spacing:3px}
