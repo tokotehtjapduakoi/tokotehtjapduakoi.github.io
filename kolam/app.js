@@ -442,7 +442,8 @@ function normPhone(v){let d=String(v||"").replace(/\D/g,"");if(d.startsWith("0")
 const mail=p=>p+"@member.tjapduakoi.id";
 const weakPin=p=>/^(\d)\1{5}$|^123456$|^654321$/.test(p);
 function vAuth(){const d=authMode==="daftar";
-  return `<section class="card hero"><span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1><svg viewBox="0 0 300 200" width="220" aria-hidden="true"><circle cx="150" cy="100" r="90" fill="none" stroke="var(--gold)" stroke-width="5"/>${koi(150,78,120,0,{b:"#e9e1cc",s:[["#d3352c",.1,-.05,.28]]},"h1")}${koi(150,128,120,180,{b:"#d9602a",s:[]},"h2")}</svg>
+  return `<section class="card hero"><span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1><div class="koi-asli" aria-hidden="true"><img src="../assets/koi-1.png" alt="" width="318" height="153"><img src="../assets/koi-2.png" alt="" width="265" height="144"></div>
+  <div class="contoh" aria-label="Contoh kartu yang bisa kamu dapat">${[["kohaku","Biasa"],["api","Langka"],["matahari","Emas"]].map(([id,l])=>`<figure>${cardHTML(byId[id])}<figcaption>${l}</figcaption></figure>`).join("")}</div>
   <ol class="steps"><li>Belanja di Toko Teh Tjap Dua Koi</li><li>Tarik kartu koi dari notamu</li><li>Kumpulkan poin, tukar minuman gratis</li></ol>
   ${kodeTertunda()?`<p class="small" id="info-kode"><b>Masuk atau daftar dulu.</b> Kodemu sudah tersimpan dan langsung dipakai setelah itu.</p>`:""}
   ${URL_REF?`<p class="small" style="background:var(--gold);color:#1b1408;padding:10px 12px;border-radius:12px;border:2px solid var(--ink)">Kamu diajak teman! Daftar dengan kode <b>${esc(URL_REF)}</b>, lalu belanja minimal Rp20.000: dapat <b>es teh gratis</b>.</p>`:""}</section>
@@ -455,7 +456,7 @@ function vAuth(){const d=authMode==="daftar";
   ${d?`<label for="pin2">Ulangi PIN<input id="pin2" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••" required></label>
   <p class="small muted">PIN dipakai untuk masuk dari HP mana pun. Jangan beri tahu siapa pun, termasuk kasir.</p>`:""}
   <button class="btn gold" id="ab" type="submit">${d?"Daftar & mulai":"Masuk"}</button></form>
-  ${d?"":`<p class="small muted">Lupa PIN? <a href="${waLink("Halo Toko Teh Tjap Dua Koi! Aku lupa PIN Kolam Koi.")}" target="_blank" rel="noopener">Chat WhatsApp toko</a> untuk reset.</p>`}</section>`}
+  ${d?"":`<div class="lupa"><span class="small muted">Lupa PIN? Toko bisa reset lewat WhatsApp.</span><a class="btn ghost sm" href="${waLink("Halo Toko Teh Tjap Dua Koi! Aku lupa PIN Kolam Koi.")}" target="_blank" rel="noopener">Chat WhatsApp toko</a></div>`}</section>`}
 function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{authMode=b.dataset.m;render()});
   $("af").onsubmit=G.bungkus($("ab"),async e=>{e.preventDefault();if(busy)return;const p=normPhone($("hp").value),pin=$("pin").value.trim();
     if(!p){G.goyang($("hp"));return toast("Nomor HP belum benar. Contoh: 0812 3456 7890")}if(!/^\d{6}$/.test(pin)){G.goyang($("pin"));return toast("PIN harus 6 angka.")}

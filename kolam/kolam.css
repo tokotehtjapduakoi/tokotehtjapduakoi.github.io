@@ -260,3 +260,33 @@ nav.tabs button span,nav.tabs button{text-overflow:ellipsis}
 .wflip:focus-visible{outline:3px solid var(--emas);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.top .koi-renang{animation:none;left:auto;right:110px}.wflip{transition:none}.wflip.balik,.wflip.balik .wbalik{transform:none}}
 .wflip .wbalik{grid-area:auto;position:absolute;inset:0;overflow:hidden;font-size:11.5px;padding:6px 8px}
+
+/* ---------- Review desain 3 Des: koi asli, contoh kartu, kontras, tombol, layar lebar ---------- */
+.tjap{color:#EBCF8E;font-size:13px} /* emas terang: 6,5:1 di atas hijau (sebelumnya 4,1:1) */
+.hero .tjap{font-size:15px}
+/* koi gambar tangan dari logo pemilik (assets/koi-1.png, koi-2.png), dua koi berlawanan arah */
+.koi-asli{position:relative;width:min(240px,70vw);aspect-ratio:1;border:4px solid var(--emas);border-radius:50%;background:radial-gradient(circle,#13583a 0,#0b3a26 75%)}
+.koi-asli img{position:absolute;width:62%;height:auto;filter:drop-shadow(0 3px 0 rgba(0,0,0,.25))}
+.koi-asli img:first-child{top:12%;right:6%}
+.koi-asli img:last-child{bottom:12%;left:6%}
+@media (prefers-reduced-motion:no-preference){.koi-asli img:first-child{animation:koiapung 4s ease-in-out infinite}.koi-asli img:last-child{animation:koiapung2 4s ease-in-out infinite -2s}}
+@keyframes koiapung{50%{translate:0 -5px}}
+@keyframes koiapung2{50%{translate:0 5px}}
+/* contoh kartu sebelum daftar */
+.contoh{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}
+.contoh figure{margin:0;display:grid;gap:6px;justify-items:center}
+.contoh figcaption{font:700 14px var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--krem)}
+.contoh .kc{width:100%}
+/* lupa PIN: tombol garis setinggi jari */
+.lupa{display:grid;gap:8px}
+.lupa .btn{min-height:48px;width:100%}
+/* iPad/laptop: kartu atas krem agar nyambung dengan website & menu */
+@media (min-width:768px){
+  .top,.hero{background:var(--paper);color:var(--ink)}
+  .top h1,.hero h1{color:var(--hijau)}
+  .tjap,.hero .tjap{color:var(--marun)}
+  .hero p,.top .hi{color:var(--muted)} .top .hi b{color:var(--ink)}
+  .contoh figcaption{color:var(--ink)}
+  .steps li{color:var(--ink)}
+}
+@media (min-width:768px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) .top h1,:root:not([data-theme="light"]) .hero h1{color:var(--koi)}:root:not([data-theme="light"]) .tjap{color:var(--ur)}}
