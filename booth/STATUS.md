@@ -46,7 +46,7 @@ Modul di repo website yang sudah ada (JS murni + Supabase yang sama, GitHub Page
 
 ## Cetak struk ke printer thermal Bluetooth 80 mm (2026-12-02, branch `claude/booth-menu`)
 - `booth/cetak.js`: gaya Struk → tombol "Cetak struk" di layar hasil. Gambar struk + QR kenangan diubah
-  selebar kertas (`kertasMm` di booth/config.js: 80 = 576 titik bawaan, 58 = 384), dithering, ESC/POS GS v 0 lewat Web Bluetooth (BLE). Printer pemilik: iWare portable 80 mm.
+  selebar kertas (pilihan 80 mm | 58 mm di layar hasil, diingat per alat; bawaan `kertasMm` di booth/config.js; 80 = 576 titik, 58 = 384), dithering, ESC/POS GS v 0 lewat Web Bluetooth (BLE). Printer pemilik: iWare portable 80 mm.
 - Web Bluetooth: Chrome Android/laptop, iPad lewat browser **Bluefy** (Safari iPad tidak bisa). Tanpa Bluetooth:
   tombol jadi "Simpan gambar struk" (PNG) untuk dicetak lewat aplikasi printer.
 - Belum diuji dengan printer asli. Bila printer tidak muncul/tidak mencetak: printer mungkin hanya Bluetooth klasik

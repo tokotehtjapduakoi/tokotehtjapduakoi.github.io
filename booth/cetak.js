@@ -5,7 +5,12 @@
 (function(g){
 "use strict";
 const KERTAS={80:576,58:384};
-const lebar=()=>KERTAS[((typeof window!=="undefined"&&window.BOOTH_CONFIG)||{}).kertasMm]||KERTAS[80];
+// Ukuran kertas: pilihan kru di layar hasil (diingat di alat ini) → BOOTH_CONFIG.kertasMm → 80 mm.
+const KUNCI_KERTAS="booth.kertasMm";
+function kertas(){let m=null;try{m=Number(localStorage.getItem(KUNCI_KERTAS))}catch(e){}
+  if(KERTAS[m])return m;const c=Number(((typeof window!=="undefined"&&window.BOOTH_CONFIG)||{}).kertasMm);return KERTAS[c]?c:80}
+function aturKertas(mm){if(!KERTAS[mm])return;try{localStorage.setItem(KUNCI_KERTAS,String(mm))}catch(e){}}
+const lebar=()=>KERTAS[kertas()];
 // Layanan BLE yang umum dipakai printer thermal murah. Printer lain: tambahkan UUID di sini.
 const LAYANAN=[0x18f0,0xff00,0xffe0,0xfee7,0xae30,"e7810a71-73ae-499d-8c15-faa9aef0c3f2","49535343-fe7d-4ae5-8fa9-9fafd205e455",
   "0000ff00-0000-1000-8000-00805f9b34fb"];
@@ -72,5 +77,5 @@ async function cetak(cv,qrGambar,teksQr){
 const tersambung=()=>!!tulis;
 const nama=()=>alat&&alat.name||"";
 
-g.BoothCetak={didukung,sambung,cetak,siapkan,escpos,tersambung,nama,lebar,KERTAS};
+g.BoothCetak={didukung,sambung,cetak,siapkan,escpos,tersambung,nama,lebar,kertas,aturKertas,KERTAS};
 })(typeof window!=="undefined"?window:globalThis);
