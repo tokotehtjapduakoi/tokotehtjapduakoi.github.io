@@ -141,7 +141,13 @@ const PO_VER=2; // versi layar kasir untuk pos_preorder_list/take (versi lama di
 let PO={data:[],teks:"",tolak:null,baru:"",jalan:false,ts:0};
 const ALASAN_TOLAK=[["tidak_dibayar","Pembayaran tidak ditemukan"],["habis_refund","Menu habis — uang dikembalikan"],["iseng","Iseng/salah"],["habis","Habis"],["lainnya","Lainnya"]];
 const petaVarian=()=>{const p={};for(const i of cat().items)for(const v of i.variants||[])p[v.id]={i,v};return p};
-const poBayar=()=>PO.data.filter(x=>x.paid_at);
+const poBuka=()=>PO.data.filter(x=>!x.taken_at);           // belum diterima (sudah/menunggu bayar)
+const poBayar=()=>PO.data.filter(x=>x.paid_at&&!x.taken_at);
+// Sudah diterima <= 2 jam tapi belum ada notanya (mis. jawaban Terima tidak sampai). Disembunyikan bila sedang di keranjang,
+// di pesanan tersimpan, atau notanya masih di antrean HP ini.
+const poGantung=()=>{const ada=new Set([J.online&&J.online.id,...daftarTahan().map(t=>t.online&&t.online.id),
+    ...S.antre.map(it=>it.payload&&it.payload.preorder_id)].filter(Boolean).map(Number));
+  return PO.data.filter(x=>x.taken_at&&!ada.has(Number(x.id)))};
 // Pemberitahuan "ada yang masuk" (dipakai pesanan online): bunyi WebAudio (setelah sentuhan pertama, bisa dibisukan), getar,
 // judul tab berkedip bila tab tidak aktif, notifikasi sistem lewat service worker bila pemilik HP mengizinkan (tombol, tidak otomatis).
 const NT={bisu:bacaJson("kasir.po.bisu")===true,dilihat:new Set(bacaJson("kasir.po.dilihat")||[]),audio:null,kedip:null,judul:document.title};
@@ -158,11 +164,11 @@ async function notifSistem(judul,isi){try{if(!notifBisa()||Notification.permissi
 function beriTahu(judul,isi,n){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
   bunyiNotif();kedipJudul(`(${n}) ${judul}`);notifSistem(judul,isi)}
 // Poll dengan batas waktu 15 detik supaya PO.jalan selalu kembali false walau jaringan menggantung.
-const batasWaktu=(p,ms)=>Promise.race([p,new Promise((_,t)=>setTimeout(()=>t(new Error("waktu habis")),ms))]);
+const batasWaktu=(p,ms)=>{let h;return Promise.race([p,new Promise((_,t)=>{h=setTimeout(()=>t(new Error("waktu habis")),ms)})]).finally(()=>clearTimeout(h))};
 async function muatPesananMeja(){if(!S.user||!S.me||!S.me.shift||!daring()||PO.jalan)return;PO.jalan=true;PO.ts=Date.now();
   try{const d=await batasWaktu(rpc("pos_preorder_list",{p_ver:PO_VER}),15000),t=JSON.stringify(d);if(t!==PO.teks){
     // hanya pesanan yang sudah ditandai bayar & belum pernah dilihat di HP ini yang berbunyi
-    const baru=d.filter(x=>x.paid_at&&!NT.dilihat.has(x.id));PO.data=d;PO.teks=t;if(PO.tolak!=null&&!d.some(x=>x.id===PO.tolak))PO.tolak=null;
+    const baru=d.filter(x=>x.paid_at&&!x.taken_at&&!NT.dilihat.has(x.id));PO.data=d;PO.teks=t;if(PO.tolak!=null&&!d.some(x=>x.id===PO.tolak))PO.tolak=null;
     const diMenu=S.tab==="jual"&&J.tahap==="menu";
     if(baru.length){for(const x of baru)NT.dilihat.add(x.id);tulisJson("kasir.po.dilihat",[...NT.dilihat].slice(-300));
       PO.baru=baru.map(x=>x.name+" ("+x.code+")").join(", ");clearTimeout(PO.h);
@@ -177,16 +183,26 @@ function barisPesanan(l,peta){const m=peta[l.variant_id];
   return `${esc(l.qty)}× ${esc(m?m.i.name+" "+m.v.name:"menu tidak ada")}${o.length?` (${esc(o.join(", "))})`:""}${habis(l.variant_id)?` <span class="lencana merah">habis?</span>`:""}`}
 const vKontrolPO=()=>`<div class="po-kontrol small"><span class="muted">Pesanan online</span><button type="button" id="po-suara" aria-pressed="${!NT.bisu}">${NT.bisu?"Suara mati":"Suara nyala"}</button>${notifBisa()&&Notification.permission==="default"?`<button type="button" id="po-notif">Aktifkan notifikasi</button>`:""}</div>`;
 const jam=t=>t?esc(new Date(t).toTimeString().slice(0,5)):"";
-function vPesananMeja(){if(!PO.data.length)return vKontrolPO();const peta=petaVarian(),nb=poBayar().length;
-  return `<section class="card" id="pesanan-meja"><h2>Pesanan online (${nb} sudah bayar${PO.data.length>nb?` · ${PO.data.length-nb} menunggu bayar`:""})</h2>${PO.baru?`<p class="po-baru" role="status">Sudah bayar: ${esc(PO.baru)}</p>`:""}${PO.data.map(p=>`<div class="po${p.paid_at?"":" samar"}"><div class="baris"><div>
+const vGantung=()=>{const g=poGantung();if(!g.length)return "";const peta=petaVarian();
+  return `<section class="card" id="pesanan-gantung"><h2>Diterima tapi belum lunas (${g.length})</h2>${g.map(p=>`<div class="baris"><div><b>${esc(p.name)}</b> <span class="po-kode-kecil">${esc(p.code)}</span>
+    <div class="small muted">Diterima ${jam(p.taken_at)} · Total ${rp((p.lines||[]).reduce((a,l)=>a+hargaBaris(l,peta[l.variant_id]),0))} · QRIS</div></div>
+    <button type="button" class="btn sm" data-po-lagi="${esc(p.id)}">Muat lagi</button></div>`).join("")}</section>`};
+function vPesananMeja(){const buka=poBuka();if(!buka.length)return vGantung()+vKontrolPO();const peta=petaVarian(),nb=poBayar().length;
+  return vGantung()+`<section class="card" id="pesanan-meja"><h2>Pesanan online (${nb} sudah bayar${buka.length>nb?` · ${buka.length-nb} menunggu bayar`:""})</h2>${PO.baru?`<p class="po-baru" role="status">Sudah bayar: ${esc(PO.baru)}</p>`:""}${buka.map(p=>`<div class="po${p.paid_at?"":" samar"}"><div class="baris"><div>
     <div class="po-nama">${esc(p.name||"(tanpa nama)")}</div><div class="po-kode" aria-label="Kode pesanan ${esc(p.code)}">${esc(p.code)}</div>
     <div class="small muted">Masuk ${jam(p.at)}${p.paid_at?" · ditandai bayar "+jam(p.paid_at):""} · Total ${rp((p.lines||[]).reduce((a,l)=>a+hargaBaris(l,peta[l.variant_id]),0))}</div>
     ${p.paid_at?`<div><span class="lencana kuning">QRIS — cocokkan dengan bunyi speaker / akun merchant</span></div>`:`<div><span class="lencana abu">menunggu bayar</span></div>`}
     <div class="small">${(p.lines||[]).map(l=>barisPesanan(l,peta)).join("<br>")}</div></div>
     <div class="po-aksi">${p.paid_at?`<button type="button" class="btn sm" data-po="${esc(p.id)}">Terima</button>`:""}<button type="button" class="btn sm ghost" data-po-tolak="${esc(p.id)}" aria-expanded="${PO.tolak===p.id}">Tolak</button></div></div>
     ${PO.tolak===p.id?`<p class="small muted">Alasan menolak:</p><div class="metode" role="group" aria-label="Alasan menolak pesanan ${esc(p.name)}">${ALASAN_TOLAK.map(a=>`<button type="button" data-po-alasan="${esc(a[0])}" data-id="${esc(p.id)}">${esc(a[1])}</button>`).join("")}<button type="button" data-po-batal>Batal</button></div>`:""}</div>`).join("")}${vKontrolPO()}</section>`}
-// Keranjang bukan lagi pesanan online (kosong, diganti, disimpan): lepas kunci metode QRIS.
+// Keranjang bukan lagi pesanan online (kosong atau diganti keranjang lain): lepas kunci metode QRIS.
+// Tahan/Pisah bill menyimpan tautannya bersama keranjang (lihat tahanKeranjang).
 function lepasOnline(){if(J.online){J.online=null;J.metode=null}}
+// Isi keranjang dari pesanan online yang diterima: keranjang lama disimpan (dengan tautannya), metode QRIS terkunci.
+function isiPesananOnline(r,qr){if(J.cart.length)tahanKeranjang(J.cart,"Keranjang "+new Date().toTimeString().slice(0,5),J.online);J.cart=[];
+  J.berubah=muatBarisPesanan(r.lines||[]);
+  J.nama=r.name||"";J.online={id:r.id,code:r.code};J.metode=qr.id;J.disc="";J.voucher="";
+  PO.data=PO.data.filter(x=>x.id!==r.id);PO.teks="";PO.tolak=null;renderTab()}
 // Baris pesanan online -> keranjang. Menu/pilihan yang sudah tidak ada dibuang dan dilaporkan (true).
 function muatBarisPesanan(lines){const peta=petaVarian();let berubah=false;J.naik=true;
   for(const l of lines){const m=peta[l.variant_id];if(!m){berubah=true;continue}
@@ -204,10 +220,11 @@ const pesananTerakhir=()=>{try{return JSON.parse(localStorage.getItem("kasir.ter
 const kunciTahan=()=>"kasir.tahan."+(S.user?S.user.id:"");
 const daftarTahan=()=>{try{return JSON.parse(localStorage.getItem(kunciTahan())||"[]")}catch(e){return []}};
 const simpanDaftarTahan=x=>{try{localStorage.setItem(kunciTahan(),JSON.stringify(x))}catch(e){toast("Penyimpanan HP penuh.")}};
-function tahanKeranjang(baris,nama){if(!baris.length)return;const x=daftarTahan(),ada=x.find(t=>t.nama===nama);
-  if(ada)ada.cart.push(...baris);else x.push({nama,cart:baris,at:Date.now()});simpanDaftarTahan(x)}
+// online = tautan pesanan online ({id, code}) ikut disimpan, supaya metode QRIS & preorder_id tidak hilang.
+function tahanKeranjang(baris,nama,online){if(!baris.length)return;const x=daftarTahan(),ada=x.find(t=>t.nama===nama);
+  if(ada){ada.cart.push(...baris);if(online&&!ada.online)ada.online=online}else x.push({nama,cart:baris,at:Date.now(),...(online?{online}:{})});simpanDaftarTahan(x)}
 const vTahanan=()=>{const x=daftarTahan();if(!x.length)return "";
-  return `<section class="card" id="tahanan"><h2>Pesanan tersimpan (${x.length})</h2>${x.map((t,i)=>`<div class="baris"><div><b>${esc(t.nama)}</b><div class="small muted">${t.cart.reduce((a,l)=>a+l.qty,0)} item · ${rp(t.cart.reduce((a,l)=>a+l.qty*l.price,0))}</div></div>
+  return `<section class="card" id="tahanan"><h2>Pesanan tersimpan (${x.length})</h2>${x.map((t,i)=>`<div class="baris"><div><b>${esc(t.nama)}</b><div class="small muted">${t.cart.reduce((a,l)=>a+l.qty,0)} item · ${rp(t.cart.reduce((a,l)=>a+l.qty*l.price,0))}${t.online?` · online ${esc(t.online.code)} (QRIS)`:""}</div></div>
     <div class="qty"><button type="button" class="btn sm" data-tahan-ambil="${i}">Buka</button><button type="button" data-tahan-hapus="${i}" aria-label="Hapus pesanan ${esc(t.nama)}">✕</button></div></div>`).join("")}</section>`};
 // Tombol menu; cari = saring nama (tanpa beda huruf besar/kecil); Terlaris = 6 menu terlaris 14 hari (dari server).
 const tombolMenu=i=>`<button type="button" data-item="${esc(i.id)}">${esc(i.name)}${(i.variants||[]).length&&(i.variants||[]).every(v=>habis(v.id))?` <span class="lencana merah">habis?</span>`:""}</button>`;
@@ -309,7 +326,8 @@ function bangunPayload(){const h=hitung(),m=metodeAktif();
   return {id:J.notaId,device:S.device,client_at:new Date().toISOString(),offline:false,
     lines:J.cart.map(l=>({variant_id:l.vid,qty:l.qty,options:l.opsi&&l.opsi.length?l.opsi:undefined,note:l.note||undefined})),discount_id:J.disc?Number(J.disc):null,
     voucher_code:voucherDipakai()||null,method_id:m.id,total:h.total,cash_received:h.tunai?h.uang:null,cash_part:h.campur||0,
-    photo_path:`${S.user.id}/${J.notaId}.jpg`,customer_phone:null,code:J.kode,test:ujiAktif(),customer_name:J.nama.trim().slice(0,30)}}
+    photo_path:`${S.user.id}/${J.notaId}.jpg`,customer_phone:null,code:J.kode,test:ujiAktif(),customer_name:J.nama.trim().slice(0,30),
+    ...(J.online?{preorder_id:J.online.id}:{})}}
 // Baris untuk teks nota ke WA toko: seperti nota di server (voucher = 1 porsi baris pertama gratis).
 function barisNota(){const l=J.cart.map(x=>({qty:x.qty,item:x.item,variant:x.variant+(x.opsiLabel?" ("+x.opsiLabel+")":"")+(x.note?" “"+x.note+"”":""),price:x.price}));
   if(voucherDipakai()&&l.length){const f=l[0];if(f.qty>1){l[0]={...f,qty:f.qty-1};l.push({...f,qty:1,variant:f.variant+" (voucher)",price:0})}else l[0]={...f,variant:f.variant+" (voucher)",price:0}}
@@ -360,13 +378,12 @@ function bindJual(){
   document.querySelectorAll("[data-opsi]").forEach(b=>b.onclick=()=>{pilihOpsi(b.dataset.opsi);render()});
   document.querySelectorAll("[data-po]").forEach(b=>b.onclick=async()=>{b.disabled=true;
     try{const qr=cat().methods.find(m=>m.kind==="qris");if(!qr)throw new Error("Metode QRIS belum aktif. Minta pemilik menyalakannya di Atur.");
-      const r=await rpc("pos_preorder_take",{p_id:Number(b.dataset.po),p_ver:PO_VER});
-      if(J.cart.length)tahanKeranjang(J.cart,"Keranjang "+new Date().toTimeString().slice(0,5));J.cart=[];
-      const berubah=muatBarisPesanan(r.lines||[]);
-      // pesanan online sudah dibayar QRIS oleh pelanggan: metode QRIS terkunci untuk keranjang ini
-      J.nama=r.name||"";J.online={id:r.id,code:r.code};J.metode=qr.id;J.disc="";J.voucher="";
-      PO.data=PO.data.filter(x=>x.id!==r.id);PO.teks="";PO.tolak=null;renderTab();
-      toast(berubah?"Pesanan diterima, tapi ada menu/pilihan yang sudah tidak ada. Periksa lagi.":"Pesanan diterima. Periksa lalu Bayar (QRIS).")}
+      const r=await rpc("pos_preorder_take",{p_id:Number(b.dataset.po),p_ver:PO_VER});isiPesananOnline(r,qr);
+      toast(J.berubah?"Pesanan diterima, tapi ada menu/pilihan yang sudah tidak ada. Periksa lagi.":"Pesanan diterima. Periksa lalu Bayar (QRIS).")}
+    catch(e){toast(errMsg(e));PO.teks="";muatPesananMeja()}render()});
+  document.querySelectorAll("[data-po-lagi]").forEach(b=>b.onclick=async()=>{b.disabled=true;
+    try{const qr=cat().methods.find(m=>m.kind==="qris");if(!qr)throw new Error("Metode QRIS belum aktif. Minta pemilik menyalakannya di Atur.");
+      isiPesananOnline(await rpc("pos_preorder_reload",{p_id:Number(b.dataset.poLagi),p_ver:PO_VER}),qr);toast("Pesanan dimuat lagi. Periksa lalu Bayar (QRIS).")}
     catch(e){toast(errMsg(e));PO.teks="";muatPesananMeja()}render()});
   document.querySelectorAll("[data-po-tolak]").forEach(b=>b.onclick=()=>{const id=Number(b.dataset.poTolak);PO.tolak=PO.tolak===id?null:id;render()});
   const pos=$("po-suara");if(pos)pos.onclick=()=>{NT.bisu=!NT.bisu;tulisJson("kasir.po.bisu",NT.bisu);render()};
@@ -377,14 +394,16 @@ function bindJual(){
     catch(e){toast(errMsg(e));PO.teks="";muatPesananMeja()}PO.tolak=null;render()});
   const ul=$("ulangi");if(ul)ul.onclick=()=>{lepasOnline();J.cart=pesananTerakhir();muatUlangMenu().catch(()=>{}).then(render)};
   const th=$("tahan");if(th)th.onclick=()=>{const n=prompt("Nama pesanan (mis. Meja 3 / Budi):","Meja "+(daftarTahan().length+1));if(n===null)return;
-    tahanKeranjang(J.cart,(n.trim()||"Pesanan").slice(0,30));J.cart=[];lepasOnline();toast("Pesanan disimpan.");render()};
+    tahanKeranjang(J.cart,(n.trim()||"Pesanan").slice(0,30),J.online);J.cart=[];lepasOnline();toast("Pesanan disimpan.");render()};
   document.querySelectorAll("[data-pisah]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.pisah),l=J.cart[i];if(!l)return;
     const n=prompt("Pindahkan ke bill/pesanan bernama:","Bill 2");if(n===null)return;
-    tahanKeranjang([l],(n.trim()||"Bill 2").slice(0,30));J.cart.splice(i,1);toast("Item dipindah ke pesanan "+(n.trim()||"Bill 2")+".");render()});
+    tahanKeranjang([l],(n.trim()||"Bill 2").slice(0,30),J.online);J.cart.splice(i,1);toast("Item dipindah ke pesanan "+(n.trim()||"Bill 2")+".");render()});
   document.querySelectorAll("[data-tahan-ambil]").forEach(b=>b.onclick=()=>{const x=daftarTahan(),t=x[Number(b.dataset.tahanAmbil)];if(!t)return;
     x.splice(Number(b.dataset.tahanAmbil),1);simpanDaftarTahan(x);
-    if(J.cart.length)tahanKeranjang(J.cart,"Keranjang "+new Date().toTimeString().slice(0,5)); // keranjang sekarang ikut disimpan
-    lepasOnline();J.cart=t.cart;muatUlangMenu().catch(()=>{}).then(render)});
+    if(J.cart.length)tahanKeranjang(J.cart,"Keranjang "+new Date().toTimeString().slice(0,5),J.online); // keranjang sekarang ikut disimpan
+    lepasOnline();J.cart=t.cart;
+    if(t.online){const qr=cat().methods.find(m=>m.kind==="qris");J.online=t.online;J.metode=qr?qr.id:null}
+    muatUlangMenu().catch(()=>{}).then(render)});
   document.querySelectorAll("[data-tahan-hapus]").forEach(b=>b.onclick=()=>{const x=daftarTahan(),i=Number(b.dataset.tahanHapus);
     if(!confirm(`Hapus pesanan tersimpan "${x[i]&&x[i].nama}"?`))return;x.splice(i,1);simpanDaftarTahan(x);render()});
   const cm=$("cari-menu");if(cm)cm.oninput=()=>{J.cari=cm.value;const pos=cm.selectionStart;render();const c2=$("cari-menu");if(c2){c2.focus();c2.setSelectionRange(pos,pos)}};

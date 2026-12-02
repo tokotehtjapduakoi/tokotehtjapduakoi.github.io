@@ -207,3 +207,4 @@ html.besar body{zoom:1.15}
 .po-kontrol button{min-height:36px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:500 13px var(--f-body);cursor:pointer}
 .po-kontrol button[aria-pressed="true"]{border-color:var(--hijau)}
 .po.samar{opacity:.55}
+.po-kode-kecil{font-weight:800;letter-spacing:2px;color:var(--marun)}

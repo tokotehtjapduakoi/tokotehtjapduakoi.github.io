@@ -1292,6 +1292,7 @@ declare
   v_disc_amt int := 0;
   v_server int;
   v_method pos_pay_methods;
+  v_po_id bigint; -- pesanan online (pos_preorders dibuat lebih bawah di berkas ini, jadi bukan tipe baris)
   v_cash int;
   v_change int;
   v_phone text;
@@ -1466,6 +1467,19 @@ begin
     if v_method.kind = 'tunai' then raise exception 'Bayar campur: pilih QRIS atau transfer untuk sisanya'; end if;
     if v_cash_part >= v_total then raise exception 'Bagian tunai harus lebih kecil dari total'; end if;
   end if;
+  -- Pesanan online (preorder_id, opsional; kasir lama/antrean lama tanpa kunci ini tetap jalan): sudah diterima kasir,
+  -- dibayar pelanggan lewat QRIS -> metode harus QRIS penuh (tanpa bagian tunai).
+  if nullif(p->>'preorder_id', '') is not null then
+    if (p->>'preorder_id') !~ '^[0-9]{1,18}$' then raise exception 'Pesanan online tidak valid'; end if;
+    select id into v_po_id from pos_preorders where id = (p->>'preorder_id')::bigint
+       and taken_at is not null and rejected_at is null for update;
+    if v_po_id is null then
+      raise exception 'Pesanan online belum diterima kasir';
+    end if;
+    if v_method.kind is distinct from 'qris' or v_cash_part > 0 then
+      raise exception 'Pesanan online sudah dibayar QRIS: pilih metode QRIS';
+    end if;
+  end if;
   if v_method.kind = 'tunai' then
     v_cash := (p->>'cash_received')::int;
     if v_cash is null or v_cash < v_total then raise exception 'Uang diterima kurang dari total'; end if;
@@ -1511,6 +1525,10 @@ begin
     v_phone, v_voucher, v_held, coalesce(not v_disc.active, false), not v_method.active,
     case when v_test then 'uji' else 'lunas' end, v_cash_part,
     left(regexp_replace(trim(coalesce(p->>'customer_name', '')), '\s+', ' ', 'g'), 30));
+
+  if v_po_id is not null then
+    update pos_preorders set nota_id = coalesce(nota_id, v_id) where id = v_po_id;
+  end if;
 
   insert into pos_nota_lines(nota_id, variant_id, item_name, variant_name, qty, price, free, options, option_ids, note)
   select v_id, (x->>'variant_id')::bigint, x->>'item_name', x->>'variant_name', (x->>'qty')::int,
@@ -3085,6 +3103,10 @@ alter table public.pos_preorders add column if not exists reject_reason text;
 alter table public.pos_preorders add column if not exists est_total int;
 alter table public.pos_preorders add column if not exists paid_claimed_at timestamptz;
 alter table public.pos_preorders add column if not exists ip_hash text;
+-- nota (pos_notas.id) pertama yang melunasi pesanan ini (diisi pos_checkout bila payload membawa preorder_id)
+alter table public.pos_preorders add column if not exists nota_id uuid;
+-- sisa versi awal cabang ini (pilihan bayar kasir/qris), tidak dipakai lagi
+alter table public.pos_preorders drop column if exists pay_pref;
 create unique index if not exists pos_preorders_client on public.pos_preorders(client_id) where client_id is not null;
 create index if not exists pos_preorders_device on public.pos_preorders(device, created_at);
 create index if not exists pos_preorders_ip on public.pos_preorders(ip_hash, created_at);
@@ -3117,7 +3139,7 @@ $$;
 
 -- Pelanggan membuat pesanan online (tanpa login). Nama 2-30 huruf wajib. Maks 10 baris, 1-20 per baris, total 20.
 -- Catatan dari pelanggan diabaikan (catatan hanya dari kasir). p_table diabaikan.
--- Batas: per HP 3 hidup & 6/jam; per IP (header cf-connecting-ip / x-forwarded-for) 3 hidup & 8/jam;
+-- Batas: per HP 3 hidup & 6/jam; per IP (header cf-connecting-ip) 5 belum bayar & 6 gagal/jam;
 -- seluruh toko 60 / 10 menit (tidak termasuk yang ditolak). p_client_id sama (kirim ulang) = kode yang sama.
 drop function if exists public.pos_preorder_create(jsonb, text, text);
 create or replace function public.pos_preorder_create(p_lines jsonb, p_name text, p_table text default null,
@@ -3188,7 +3210,8 @@ begin
     v_h := nullif(current_setting('request.headers', true), '')::json;
   exception when others then v_h := null;
   end;
-  v_ip := trim(coalesce(nullif(v_h->>'cf-connecting-ip', ''), split_part(coalesce(v_h->>'x-forwarded-for', ''), ',', 1)));
+  -- hanya cf-connecting-ip (diisi Cloudflare di depan Supabase, tidak bisa dipalsukan klien); tanpa header = lewati batas IP
+  v_ip := trim(coalesce(v_h->>'cf-connecting-ip', ''));
   if v_ip <> '' then v_iph := encode(digest(v_ip, 'sha256'), 'hex'); end if;
 
   -- satu per satu: batas & keunikan kode tepat walau banyak HP mengirim bersamaan
@@ -3207,12 +3230,16 @@ begin
   if (select count(*) from pos_preorders where device = v_dev and created_at > now() - interval '1 hour') >= 6 then
     raise exception 'Terlalu banyak pesanan dari HP ini. Pesan langsung ke kasir ya';
   end if;
+  -- per IP (Wi-Fi/NAT bisa dipakai banyak pelanggan asli): 5 belum bayar sekaligus; per jam hanya yang gagal
+  -- (ditolak atau kedaluwarsa tanpa bayar) yang dihitung, maks 6
   if v_iph is not null then
-    if (select count(*) from pos_preorders p where p.ip_hash = v_iph and pos__po_hidup(p)) >= 3 then
-      raise exception 'Masih ada 3 pesanan menunggu dari jaringan ini. Selesaikan dulu ya';
+    if (select count(*) from pos_preorders p where p.ip_hash = v_iph and p.paid_claimed_at is null and pos__po_hidup(p)) >= 5 then
+      raise exception 'Masih ada 5 pesanan belum dibayar dari jaringan ini. Selesaikan dulu ya';
     end if;
-    if (select count(*) from pos_preorders where ip_hash = v_iph and created_at > now() - interval '1 hour') >= 8 then
-      raise exception 'Terlalu banyak pesanan dari jaringan ini. Pesan langsung ke kasir ya';
+    if (select count(*) from pos_preorders p where p.ip_hash = v_iph and p.created_at > now() - interval '1 hour'
+          and (p.rejected_at is not null
+               or (p.taken_at is null and p.paid_claimed_at is null and p.created_at <= now() - interval '15 minutes'))) >= 6 then
+      raise exception 'Terlalu banyak pesanan batal dari jaringan ini. Pesan langsung ke kasir ya';
     end if;
   end if;
 
@@ -3233,7 +3260,8 @@ begin
   return jsonb_build_object('code', v_code, 'total', v_rp);
 end $$;
 
--- Pelanggan: "Saya sudah bayar" (kode + token HP yang sama), sekali, hanya selama menunggu bayar (15 menit).
+-- Pelanggan: "Saya sudah bayar" (kode + token HP yang sama), sekali. Boleh sampai 20 menit sejak dipesan
+-- (tampilan & daftar kasir tetap 15 menit; 5 menit kelonggaran untuk yang bayar di detik terakhir).
 drop function if exists public.pos_preorder_pay(text, text, text);
 create or replace function public.pos_preorder_paid(p_code text, p_device text) returns void
 language plpgsql security definer set search_path = public as $$
@@ -3242,7 +3270,11 @@ begin
   if coalesce(p_device, '') !~ '^[A-Za-z0-9_-]{16,64}$' then raise exception 'Halaman perlu dimuat ulang'; end if;
   select * into v from pos_preorders where code = upper(trim(coalesce(p_code, ''))) and device = p_device
      and created_at > now() - interval '1 day' order by id desc limit 1 for update;
-  if v.id is null or not pos__po_hidup(v) then raise exception 'Pesanan sudah kedaluwarsa atau diproses kasir'; end if;
+  if v.id is null or v.taken_at is not null or v.rejected_at is not null
+     or (v.paid_claimed_at is null and v.created_at <= now() - interval '20 minutes')
+     or (v.paid_claimed_at is not null and not pos__po_hidup(v)) then
+    raise exception 'Pesanan sudah kedaluwarsa atau diproses kasir';
+  end if;
   if v.paid_claimed_at is not null then return; end if;
   update pos_preorders set paid_claimed_at = now() where id = v.id;
 end $$;
@@ -3264,7 +3296,8 @@ language sql stable security definer set search_path = public as $$
      order by p.id desc limit 1), jsonb_build_object('status', 'kedaluwarsa', 'reason', null))
 $$;
 
--- Kasir: pesanan online yang masih hidup; yang sudah ditandai bayar di atas (terlama dulu), lalu yang menunggu bayar.
+-- Kasir: pesanan online yang masih hidup; yang sudah ditandai bayar di atas (terlama dulu), lalu yang menunggu bayar;
+-- ditambah yang sudah diterima <= 2 jam tetapi belum ada notanya ('taken_at' terisi, untuk "Muat lagi").
 -- p_ver = versi layar kasir; versi lama (tanpa p_ver) diminta memuat ulang aplikasi.
 create or replace function public.pos_preorder_list(p_ver int) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
@@ -3272,9 +3305,11 @@ begin
   if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
   if coalesce(p_ver, 0) < 2 then raise exception 'Muat ulang aplikasi kasir'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'code', p.code, 'name', p.name, 'at', p.created_at,
-      'paid_at', p.paid_claimed_at, 'lines', p.lines)
-      order by p.paid_claimed_at is null, coalesce(p.paid_claimed_at, p.created_at), p.id)
-    from pos_preorders p where pos__po_hidup(p) and p.created_at > now() - interval '1 day'), '[]'::jsonb);
+      'paid_at', p.paid_claimed_at, 'taken_at', p.taken_at, 'lines', p.lines)
+      order by p.taken_at is not null, p.paid_claimed_at is null, coalesce(p.paid_claimed_at, p.created_at), p.id)
+    from pos_preorders p where p.created_at > now() - interval '1 day'
+      and (pos__po_hidup(p) or (p.taken_at > now() - interval '2 hours' and p.nota_id is null and p.rejected_at is null))),
+    '[]'::jsonb);
 end $$;
 -- Layar kasir lama (kasir-v42, tanpa p_ver): satu kartu pengingat bila ada pesanan yang sudah dibayar.
 create or replace function public.pos_preorder_list() returns jsonb
@@ -3303,6 +3338,23 @@ begin
   if not pos__po_hidup(v) then raise exception 'Pesanan sudah kedaluwarsa'; end if;
   if v.paid_claimed_at is null then raise exception 'Pelanggan belum menandai sudah bayar'; end if;
   update pos_preorders set taken_at = now(), taken_by = auth.uid() where id = v.id;
+  perform pos__audit('pos_preorders', v.id::text, 'terima', null,
+    jsonb_build_object('code', v.code, 'name', v.name, 'paid_at', v.paid_claimed_at));
+  return jsonb_build_object('id', v.id, 'name', v.name, 'lines', v.lines, 'code', v.code);
+end $$;
+-- Kasir: "Muat lagi" pesanan yang sudah diterima (<= 2 jam) tetapi belum lunas (mis. jawaban Terima tidak sampai ke HP).
+create or replace function public.pos_preorder_reload(p_id bigint, p_ver int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v pos_preorders;
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  if coalesce(p_ver, 0) < 2 then raise exception 'Muat ulang aplikasi kasir'; end if;
+  select * into v from pos_preorders where id = p_id;
+  if v.id is null or v.taken_at is null or v.rejected_at is not null or v.taken_at <= now() - interval '2 hours' then
+    raise exception 'Pesanan tidak bisa dimuat lagi';
+  end if;
+  if v.nota_id is not null then raise exception 'Pesanan ini sudah lunas'; end if;
+  perform pos__audit('pos_preorders', v.id::text, 'muat_lagi', null, jsonb_build_object('code', v.code, 'name', v.name));
   return jsonb_build_object('id', v.id, 'name', v.name, 'lines', v.lines, 'code', v.code);
 end $$;
 create or replace function public.pos_preorder_take(p_id bigint) returns jsonb
@@ -3380,7 +3432,7 @@ end $$;
 
 do $$ declare f text; begin
   foreach f in array array['public.pos_preorder_list()', 'public.pos_preorder_take(bigint)', 'public.pos_preorder_reject(bigint, text)',
-    'public.pos_preorder_list(int)', 'public.pos_preorder_take(bigint, int)',
+    'public.pos_preorder_list(int)', 'public.pos_preorder_take(bigint, int)', 'public.pos_preorder_reload(bigint, int)',
     'public.pos_site_set(numeric, numeric, int)', 'public.pos_weekly_report()'] loop
     execute format('revoke execute on function %s from public, anon', f);
     execute format('grant execute on function %s to authenticated', f);

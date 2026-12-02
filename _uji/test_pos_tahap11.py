@@ -33,7 +33,8 @@ def test_pesan_dari_meja(db):
     assert j(db, f"select pos_preorder_take({L[0]['id']}, 2)", t.kasir)["name"] == "Rina"
     with pytest.raises(SqlError, match="sudah diterima"):
         db.sql(f"select pos_preorder_take({L[0]['id']}, 2)", sebagai=t.kasir)
-    assert j(db, "select pos_preorder_list(2)", t.kasir) == []
+    # sudah diterima tapi belum ada nota: tetap tampil sebagai "diterima tapi belum lunas" (taken_at terisi)
+    assert [bool(p["taken_at"]) for p in j(db, "select pos_preorder_list(2)", t.kasir)] == [True]
 
 
 def test_absen_jauh_dan_rapor(db):

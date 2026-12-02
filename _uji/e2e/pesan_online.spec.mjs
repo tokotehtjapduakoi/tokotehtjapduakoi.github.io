@@ -42,6 +42,20 @@ async function pesanTeh(page, nama, opsi = [], ukuran = "14 oz") {
   return kode;
 }
 
+// Ketuk "Saya sudah bayar — kirim bukti": WhatsApp toko dibuka (dicegat, tidak benar-benar ke wa.me), lalu kembali ke menu.
+async function bayarKirim(h, kode, nama, total) {
+  await h.context.route(/^https:\/\/wa\.me\//, (r) => r.fulfill({ contentType: "text/html", body: "<p>WA tiruan</p>" }));
+  await h.page.getByRole("button", { name: "Saya sudah bayar — kirim bukti" }).click();
+  await h.page.waitForURL(/^https:\/\/wa\.me\//);
+  const u = new URL(h.page.url());
+  assert.equal(u.origin + u.pathname, "https://wa.me/6281345306571");
+  assert.equal(u.searchParams.get("text"), `Bukti bayar pesanan ${kode} a.n. ${nama}, total ${total}, (lampirkan screenshot bukti bayar)`);
+  await h.page.goBack();
+  await h.page.getByText("Sudah bayar · menunggu dicek kasir").waitFor();
+  const ulang = await h.page.getByRole("link", { name: "Kirim ulang bukti ke WA" }).getAttribute("href");
+  assert.equal(ulang, u.href);
+}
+
 const anon = (f, b) => fetch(server.url + "/rest/v1/rpc/" + f,
   { method: "POST", headers: { apikey: "uji-anon", "content-type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.json());
 
@@ -82,9 +96,10 @@ test("pelanggan A: tanpa meja & catatan, nama wajib, habis, offline, QRIS + tota
   kodeA = await kartu.locator(".kode").innerText();
   await kartu.getByAltText("QRIS Tjap Dua Koi").waitFor();
   assert.ok((await kartu.locator(".qris").innerText()).includes("tepat Rp18.000"));
-  const wa = await kartu.getByRole("link", { name: /Kirim bukti ke WA toko/ }).getAttribute("href");
-  assert.ok(wa.startsWith("https://wa.me/6281345306571?text="));
-  assert.ok(decodeURIComponent(wa).includes(`Kode: ${kodeA}`) && decodeURIComponent(wa).includes("Total: Rp18.000"));
+  await kartu.getByText("Setelah WhatsApp terbuka, lampirkan screenshot bukti bayar lalu Kirim.").waitFor();
+  assert.match(await kartu.locator(".hitung").innerText(), /^1[45]:\d\d$/, "hitung mundur 15 menit");
+  await kartu.getByRole("button", { name: "Saya sudah bayar — kirim bukti" }).waitFor();
+  assert.equal(await kartu.getByRole("link", { name: /WA/ }).count(), 0, "tidak ada tombol WA lain di alur normal");
   assert.equal(await page.evaluate(() => window.__xss), undefined);
   const r = await sql.query("select name, lines, est_total, paid_claimed_at from pos_preorders");
   assert.equal(r.rowCount, 1);
@@ -97,13 +112,11 @@ test("pelanggan A: tanpa meja & catatan, nama wajib, habis, offline, QRIS + tota
 test("pelanggan B & C: Saya sudah bayar -> menunggu dicek kasir; beberapa pesanan tersimpan di HP", async () => {
   B = await bukaMenu();
   kodeB = await pesanTeh(B.page, "Rina", ["Less ice"]);
-  await B.page.getByRole("button", { name: "Saya sudah bayar" }).click();
-  await B.page.getByText("Sudah bayar · menunggu dicek kasir").waitFor();
+  await bayarKirim(B, kodeB, "Rina", "Rp15.000");
   assert.equal(await B.page.getByAltText("QRIS Tjap Dua Koi").count(), 0);
   C = await bukaMenu();
   kodeC = await pesanTeh(C.page, "Iseng");
-  await C.page.getByRole("button", { name: "Saya sudah bayar" }).click();
-  await C.page.getByText("Sudah bayar · menunggu dicek kasir").waitFor();
+  await bayarKirim(C, kodeC, "Iseng", "Rp15.000");
   await pesanTeh(C.page, "Iseng", [], "22 oz");                             // pesanan kedua dari HP yang sama
   assert.equal(await C.page.locator(".kartu-pesanan").count(), 2);
   await C.page.reload();
@@ -182,6 +195,26 @@ test("kasir: yang sudah bayar di atas + bunyi/badge, yang belum samar; Tolak; Te
   assert.equal(await page.getByRole("button", { name: "Tunai" }).isDisabled(), false);
   assert.equal(await page.getByRole("button", { name: "QRIS" }).getAttribute("aria-pressed"), "false");
   assert.equal(await page.getByText(/Pesanan online .*dibayar QRIS/).count(), 0);
+
+  // Dewi sudah diterima tapi belum lunas -> bagian "Diterima tapi belum lunas" -> Muat lagi (QRIS terkunci lagi) -> Lunas
+  await page.getByRole("button", { name: "← Keranjang" }).click();
+  const gantung = page.locator("#pesanan-gantung");
+  await gantung.getByText("Dewi").waitFor({ timeout: 15000 });
+  await gantung.getByText("Diterima tapi belum lunas (1)").waitFor();
+  await gantung.getByRole("button", { name: "Muat lagi" }).click();
+  await page.getByText("Rp22.000 × 1 = Rp22.000").waitFor();
+  assert.equal(await page.locator("#pesanan-gantung").count(), 0, "yang sedang di keranjang tidak tampil di bagian itu");
+  await page.getByRole("button", { name: "Bayar", exact: true }).click();
+  assert.equal(await page.getByRole("button", { name: "QRIS" }).getAttribute("aria-pressed"), "true");
+  assert.equal(await page.getByRole("button", { name: "Tunai" }).isDisabled(), true);
+  await page.getByText(`Pesanan online ${d.code}: dibayar QRIS oleh pelanggan`).waitFor();
+  await ambilFoto(page, foto);
+  await page.getByRole("button", { name: "Lunas" }).click();
+  await page.locator(".selesai").waitFor();
+  const dn = await sql.query("select p.nota_id is not null as ada, m.kind from pos_preorders p join pos_notas n on n.id = p.nota_id join pos_pay_methods m on m.id = n.method_id where p.code = $1", [d.code]);
+  assert.deepEqual(dn.rows, [{ ada: true, kind: "qris" }]);
+  const au = await sql.query("select action from pos_audit where tbl = 'pos_preorders' order by id");
+  assert.deepEqual(au.rows.map((r) => r.action), ["tolak", "terima", "terima", "muat_lagi"]);
   await context.close();
 });
 
@@ -190,6 +223,13 @@ test("pelanggan: Ditolak dengan alasan, Diterima, Kedaluwarsa 15 menit", async (
   await B.page.getByText("Diterima kasir").waitFor({ timeout: 20000 });
   await sql.query("update pos_preorders set created_at = now() - interval '16 minutes' where code = $1", [kodeA]);
   await A.page.getByText("Pesanan kedaluwarsa").waitFor({ timeout: 20000 });
-  assert.equal(await A.page.getByRole("button", { name: "Saya sudah bayar" }).count(), 0);
+  assert.equal(await A.page.getByRole("button", { name: /Saya sudah bayar/ }).count(), 0);
+  await A.page.getByText("Kalau sudah terlanjur bayar, hubungi toko / tunjukkan bukti ke kasir.").waitFor();
+  const waA = new URL(await A.page.getByRole("link", { name: "Hubungi toko lewat WA" }).getAttribute("href"));
+  assert.equal(waA.pathname, "/6281345306571");
+  assert.ok(waA.searchParams.get("text").includes(kodeA));
+  const waC = new URL(await C.page.locator(".kartu-pesanan", { hasText: kodeC }).getByRole("link", { name: "Hubungi toko lewat WA" }).getAttribute("href"));
+  assert.ok(waC.searchParams.get("text").includes(kodeC));
+  assert.equal(await B.page.locator(".kartu-pesanan").getByRole("link", { name: /WA/ }).count(), 0, "diterima: tanpa tombol WA");
   for (const h of [A, B, C]) await h.context.close();
 });

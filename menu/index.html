@@ -42,8 +42,9 @@ input{font:16px system-ui;padding:10px;border:1px solid var(--garis);border-radi
 .kirim{min-height:48px;border:none;border-radius:12px;background:var(--marun);color:#fff;font:700 16px system-ui}
 .kirim:disabled{opacity:.45}
 .kode{font-size:44px;font-weight:800;letter-spacing:6px;color:var(--marun);margin:4px 0}
-.galat{color:var(--marun);margin:0}
+.galat,.peringatan{color:var(--marun);margin:0}
 .samar{opacity:.6}
+.sisa{text-align:center;margin:4px 0 0}.petunjuk-wa{color:var(--hijau);margin:8px 0 0}
 .wa{display:block;text-align:center;margin-top:8px;color:var(--hijau);font-weight:600}
 .qris img{display:block;width:100%;max-width:320px;margin:8px auto;border-radius:12px;border:1px solid var(--garis);background:#fff}
 :focus-visible{outline:2px solid var(--emas);outline-offset:2px}
@@ -88,9 +89,17 @@ async function rpc(f,b){if(navigator.onLine===false)throw new Error(OFFLINE);let
   const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||("Ada gangguan ("+r.status+"), coba lagi"));return j}
 
 // Pesan online WAJIB bayar QRIS dulu: tanpa gambar QRIS toko (menu/qris.png atau .jpg) pemesanan dimatikan, menu tetap tampil.
-let QRIS; // undefined = sedang dicek, null = tidak ada, string = alamat gambar
-(function cariQris(daftar){if(!daftar.length){QRIS=null;$("tutup-online").hidden=false;segar();return}
-  const im=new Image();im.onload=()=>{QRIS=daftar[0];segar();tampilStatus()};im.onerror=()=>cariQris(daftar.slice(1));im.src=daftar[0]})(["qris.png","qris.jpg"]);
+let QRIS,QRIS_GAGAL=false; // QRIS: undefined = sedang dicek, null = tidak ada, string = alamat gambar. QRIS_GAGAL = jaringan putus saat cek
+// Cek pakai HEAD tanpa cache (404 = memang tidak ada; gagal jaringan = dicoba sekali lagi, lalu lewat <img>).
+async function adaGambar(u){for(let coba=0;coba<2;coba++){
+    try{const r=await fetch(u,{method:"HEAD",cache:"no-store"});if(r.ok)return true;if(r.status===404||r.status===410)return false}catch(e){}
+    if(coba===0)await new Promise(t=>setTimeout(t,800))}
+  return new Promise(ok=>{const im=new Image();im.onload=()=>ok(true);im.onerror=()=>ok(null);im.src=u+"?t="+Date.now()})}
+(async function cariQris(){let gagal=false;
+  for(const u of ["qris.png","qris.jpg"]){const a=await adaGambar(u);if(a){QRIS=u;segar();tampilStatus();return}if(a===null)gagal=true}
+  QRIS=null;QRIS_GAGAL=gagal;const t=$("tutup-online");
+  if(gagal)t.textContent="Gambar QRIS gagal dimuat (cek internet lalu muat ulang halaman). Atau pesan langsung di kasir.";
+  t.hidden=false;segar();tampilStatus()})();
 const bisaPesan=()=>typeof QRIS==="string";
 
 /* ---------- Menu & keranjang ---------- */
@@ -165,23 +174,36 @@ const TEKS={menunggu_bayar:"Menunggu bayar",menunggu_cek:"Sudah bayar · menungg
 const ALASAN={tidak_dibayar:"pembayaran tidak ditemukan. Tunjukkan bukti bayar ke kasir.",habis_refund:"menu habis, uang dikembalikan. Temui kasir.",
   habis:"menu habis.",iseng:"pesanan tidak valid.",lainnya:"silakan tanya ke kasir."};
 const AKHIR=new Set(["diterima","ditolak","kedaluwarsa"]);
-let tCek=null;
-const waBukti=o=>`https://wa.me/${WA}?text=${encodeURIComponent(`Halo Tjap Dua Koi, saya sudah bayar QRIS pesanan online.\nKode: ${o.code}\nNama: ${o.nama}\nTotal: ${rp(o.total)}\nBukti bayar saya lampirkan.`)}`;
-function vKartu(o){const st=TEKS[o.status]?o.status:"menunggu_bayar",bayar=st==="menunggu_bayar";
+let tCek=null,tDetik=null;
+const BATAS_BAYAR=15*60e3;
+const waBukti=o=>`https://wa.me/${WA}?text=${encodeURIComponent(`Bukti bayar pesanan ${o.code} a.n. ${o.nama}, total ${rp(o.total)}, (lampirkan screenshot bukti bayar)`)}`;
+const waHubungi=o=>`https://wa.me/${WA}?text=${encodeURIComponent(`Halo Tjap Dua Koi, soal pesanan online ${o.code} a.n. ${o.nama}, total ${rp(o.total)}. Saya sudah bayar QRIS.`)}`;
+const sisaBayar=o=>BATAS_BAYAR-(Date.now()-o.at);
+const mmss=ms=>{const d=Math.max(0,Math.ceil(ms/1000));return Math.floor(d/60)+":"+String(d%60).padStart(2,"0")};
+function vKartu(o){const st=TEKS[o.status]?o.status:"menunggu_bayar",bayar=st==="menunggu_bayar",sisa=sisaBayar(o),mepet=sisa<60e3;
   return `<div class="item kartu-pesanan${AKHIR.has(st)&&st!=="diterima"?" samar":""}" data-kode="${esc(o.code)}"><p style="margin:0">Pesanan atas nama <b>${esc(o.nama)}</b></p>
     <p class="kode" aria-label="Kode pesanan">${esc(o.code)}</p><p style="margin:0">Total <b>${rp(o.total)}</b></p>
     <p class="status-teks" role="status"><b>${esc(TEKS[st])}${st==="ditolak"&&o.reason?": "+esc(ALASAN[o.reason]||"silakan tanya ke kasir."):""}</b></p>
-    ${bayar&&QRIS?`<div class="qris"><img src="${esc(QRIS)}" alt="QRIS Tjap Dua Koi"><p>1. Scan QRIS ini dan bayar <b>tepat ${rp(o.total)}</b>.<br>2. Ketuk <b>Saya sudah bayar</b>.<br>
-      3. Saat ambil, sebutkan nama &amp; kode <b>${esc(o.code)}</b> dan tunjukkan layar bukti bayar ke kasir.<br>Belum dibayar dalam 15 menit = pesanan batal otomatis.</p>
-      <div class="aksi"><button type="button" class="utama" data-sudah="${esc(o.code)}">Saya sudah bayar</button></div></div>`:""}
-    ${st==="menunggu_bayar"||st==="menunggu_cek"?`<a class="wa" href="${esc(waBukti(o))}" target="_blank" rel="noopener">Kirim bukti ke WA toko (opsional)</a>`:""}
+    ${bayar&&(QRIS||QRIS_GAGAL)?`<div class="qris">${mepet?`<p class="peringatan"><b>Waktu bayar hampir habis — pesan ulang kalau belum bayar</b></p>`
+        :QRIS?`<p class="sisa">Sisa waktu bayar <b class="hitung" data-at="${Number(o.at)||0}">${mmss(sisa)}</b></p><img src="${esc(QRIS)}" alt="QRIS Tjap Dua Koi">`
+        :`<p class="peringatan">Gambar QRIS gagal dimuat. Kalau sudah terlanjur bayar, ketuk tombol di bawah.</p>`}
+      <p>1. Scan QRIS ini dan bayar <b>tepat ${rp(o.total)}</b>.<br>2. Ketuk tombol di bawah, WhatsApp toko akan terbuka.<br>
+      3. Saat ambil, sebutkan nama &amp; kode <b>${esc(o.code)}</b> ke kasir.<br>Belum dibayar dalam 15 menit = pesanan batal otomatis.</p>
+      <p class="petunjuk-wa"><b>Setelah WhatsApp terbuka, lampirkan screenshot bukti bayar lalu Kirim.</b></p>
+      <div class="aksi"><button type="button" class="utama" data-sudah="${esc(o.code)}">Saya sudah bayar — kirim bukti</button></div></div>`:""}
+    ${st==="menunggu_cek"?`<a class="wa" href="${esc(waBukti(o))}">Kirim ulang bukti ke WA</a>`:""}
+    ${st==="kedaluwarsa"||(st==="ditolak"&&o.reason==="tidak_dibayar")?`${st==="kedaluwarsa"?`<p>Kalau sudah terlanjur bayar, hubungi toko / tunjukkan bukti ke kasir.</p>`:""}<a class="wa" href="${esc(waHubungi(o))}">Hubungi toko lewat WA</a>`:""}
     <p class="galat"></p>${AKHIR.has(st)?`<div class="aksi"><button type="button" data-tutup="${esc(o.code)}">Tutup</button></div>`:""}</div>`}
-function tampilStatus(){clearTimeout(tCek);const x=daftarPesanan().filter(o=>Date.now()-o.at<24*3600e3);
+function tampilStatus(){clearTimeout(tCek);clearInterval(tDetik);const x=daftarPesanan().filter(o=>Date.now()-o.at<24*3600e3);
   stEl.innerHTML=x.map(vKartu).join("");
   stEl.querySelectorAll("[data-tutup]").forEach(b=>b.onclick=()=>{tulis("menu.pesanan",daftarPesanan().filter(o=>o.code!==b.dataset.tutup));tampilStatus()});
   stEl.querySelectorAll("[data-sudah]").forEach(b=>b.onclick=async()=>{const g=b.closest(".kartu-pesanan").querySelector(".galat");g.textContent="";b.disabled=true;
-    try{await rpc("pos_preorder_paid",{p_code:b.dataset.sudah,p_device:HP});simpanStatus(b.dataset.sudah,"menunggu_cek",null);tampilStatus()}
+    try{await rpc("pos_preorder_paid",{p_code:b.dataset.sudah,p_device:HP});simpanStatus(b.dataset.sudah,"menunggu_cek",null);tampilStatus();
+      const o=daftarPesanan().find(o=>o.code===b.dataset.sudah);if(o)location.href=waBukti(o)}
     catch(e){b.disabled=false;g.textContent=e.message;cekStatus()}});
+  // hitung mundur waktu bayar; < 1 menit: QR disembunyikan (gambar ulang kartu)
+  if(stEl.querySelector(".hitung"))tDetik=setInterval(()=>{for(const h of stEl.querySelectorAll(".hitung")){const s=BATAS_BAYAR-(Date.now()-Number(h.dataset.at));
+      if(s<60e3){tampilStatus();return}h.textContent=mmss(s)}},1000);
   if(x.some(o=>!AKHIR.has(o.status)))tCek=setTimeout(cekStatus,10000)}
 function simpanStatus(code,status,reason){tulis("menu.pesanan",daftarPesanan().map(o=>o.code===code?{...o,status,reason}:o))}
 // Cek status pesanan yang belum selesai tiap 10 detik (hanya status + alasan tolak, tanpa data lain).

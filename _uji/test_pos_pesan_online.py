@@ -121,14 +121,26 @@ def test_kedaluwarsa_15_menit(db, t, satu):
     assert status(db, a)["status"] == "kedaluwarsa"
     assert status(db, b)["status"] == "menunggu_cek"              # sudah bayar: 2 jam sejak ditandai
     assert [p["code"] for p in daftar(db, t)] == [b]
-    with pytest.raises(SqlError, match="kedaluwarsa atau diproses"):
-        sudah(db, a, HP)
     db.sql(f"update pos_preorders set paid_claimed_at = now() - interval '121 minutes' where code = '{b}'")
     assert status(db, b)["status"] == "kedaluwarsa" and daftar(db, t) == []
     pid = db.sql(f"select id from pos_preorders where code = '{b}'")[0][0]
     with pytest.raises(SqlError, match="kedaluwarsa"):
         terima(db, t, pid)
     assert status(db, "ZZZZ")["status"] == "kedaluwarsa" and status(db, "<x>")["status"] == "kedaluwarsa"
+
+
+def test_kelonggaran_bayar_20_menit(db, t, satu):
+    """Tampilan & daftar kasir tetap 15 menit, tapi tombol bayar masih diterima sampai 20 menit (bayar di detik terakhir)."""
+    a = pesan(db, satu, hp=HP)["code"]
+    c = pesan(db, satu, hp="hpLainBBBBBBBBBBBBBBBBBB")["code"]
+    db.sql("update pos_preorders set created_at = now() - interval '16 minutes'")
+    assert status(db, a)["status"] == "kedaluwarsa" and daftar(db, t) == []
+    sudah(db, a, HP)                                              # masih dalam kelonggaran
+    assert status(db, a)["status"] == "menunggu_cek" and [p["code"] for p in daftar(db, t)] == [a]
+    db.sql(f"update pos_preorders set created_at = now() - interval '21 minutes' where code = '{c}'")
+    with pytest.raises(SqlError, match="kedaluwarsa atau diproses"):
+        sudah(db, c, "hpLainBBBBBBBBBBBBBBBBBB")
+    assert status(db, c)["status"] == "kedaluwarsa"
 
 
 # ---------- Nama ----------
@@ -252,22 +264,32 @@ def test_batas_per_hp(db, t, satu):
 
 
 def test_batas_per_ip(db, t, satu):
-    xff = {"x-forwarded-for": "203.0.113.7, 10.0.0.1"}
-    for _ in range(3):
-        pesan(db, satu, h=xff)                                   # HP berbeda, IP sama
-    gagal(db, satu, h=xff, pola="Masih ada 3 pesanan menunggu dari jaringan ini")
-    gagal(db, satu, h={"cf-connecting-ip": "203.0.113.7", "x-forwarded-for": "1.1.1.1"}, pola="dari jaringan ini")
-    pesan(db, satu, h={"x-forwarded-for": "198.51.100.1"})       # IP lain tidak terkena
-    pesan(db, satu)                                              # tanpa header: hanya batas HP
+    """Hanya cf-connecting-ip (diisi Cloudflare); x-forwarded-for bisa dipalsukan pelanggan -> diabaikan."""
+    cf = {"cf-connecting-ip": "203.0.113.7"}
+    for _ in range(5):
+        pesan(db, satu, h=cf)       # HP berbeda, IP sama
+    gagal(db, satu, h=cf, pola="Masih ada 5 pesanan belum dibayar dari jaringan ini")
+    gagal(db, satu, h={**cf, "x-forwarded-for": "1.1.1.1"}, pola="dari jaringan ini")
+    pesan(db, satu, h={"cf-connecting-ip": "198.51.100.1"})      # IP lain tidak terkena
+    pesan(db, satu, h={"x-forwarded-for": "203.0.113.7"})        # tanpa cf-connecting-ip: batas IP dilewati
+    pesan(db, satu)
     hs = {r[0] for r in db.sql("select ip_hash from pos_preorders where ip_hash is not null")}
     assert hs == {hashlib.sha256(b"203.0.113.7").hexdigest(), hashlib.sha256(b"198.51.100.1").hexdigest()}
-    db.sql("update pos_preorders set created_at = now() - interval '16 minutes'")
-    for _ in range(3):
-        pesan(db, satu, h=xff)                                   # 6 dalam satu jam
-    db.sql("update pos_preorders set created_at = now() - interval '16 minutes'")
-    pesan(db, satu, h=xff)
-    pesan(db, satu, h=xff)                                       # 8
-    gagal(db, satu, h=xff, pola="Terlalu banyak pesanan dari jaringan ini")
+    assert db.sql("select count(*) from pos_preorders where ip_hash is null")[0][0] == "2"
+    # yang sudah ditandai bayar tidak dihitung "belum dibayar" dan tidak dihitung "batal"
+    for (kode,) in db.sql(f"select code from pos_preorders where ip_hash = '{hashlib.sha256(b'203.0.113.7').hexdigest()}'"):
+        db.sql(f"update pos_preorders set paid_claimed_at = now() where code = '{kode}'")
+    for _ in range(5):
+        pesan(db, satu, h=cf)
+    # 5 belum bayar itu kedaluwarsa = batal; 1 lagi ditolak -> 6 batal dalam satu jam
+    db.sql("update pos_preorders set created_at = now() - interval '16 minutes' where paid_claimed_at is null")
+    p = pesan(db, satu, h=cf)
+    pid = db.sql(f"select id from pos_preorders where code = '{p['code']}'")[0][0]
+    db.sql(f"select pos_preorder_reject({pid}, 'iseng')", sebagai=t.kasir)
+    gagal(db, satu, h=cf, pola="Terlalu banyak pesanan batal dari jaringan ini")
+    pesan(db, satu, h={"cf-connecting-ip": "198.51.100.1"})
+    db.sql("update pos_preorders set created_at = now() - interval '61 minutes'")
+    pesan(db, satu, h=cf)
 
 
 def test_batas_global_60(db, t, satu):
@@ -393,3 +415,75 @@ def test_alur_penuh(db, t):
     a, b = t.checkout(p), t.checkout(p)
     assert a["no"] == b["no"] and db.sql("select count(*) from pos_notas")[0][0] == "1"
     assert db.sql(f"select sum(qty) from pos_stock_moves where ingredient_id={ing} and kind='jual'")[0][0] == "-20"
+
+
+# ---------- Nota untuk pesanan online (pos_checkout preorder_id) ----------
+def diterima(db, t, nama="Rina"):
+    pesan_bayar(db, [{"variant_id": t.vid, "qty": 2}], nama=nama)
+    pid = [p for p in daftar(db, t) if p["name"] == nama and not p.get("taken_at")][0]["id"]
+    return terima(db, t, pid)
+
+
+def bayar_qris(t, r, **ubah):
+    return t.payload(**{"lines": r["lines"], "total": 30000, "customer_name": r["name"], "method_id": t.qris,
+                        "cash_received": None, "preorder_id": r["id"], **ubah})
+
+
+def test_checkout_pesanan_online(db, t):
+    r = diterima(db, t)
+    t.ditolak(bayar_qris(t, r, method_id=t.tunai, cash_received=50000), "pilih metode QRIS")
+    t.ditolak(bayar_qris(t, r, cash_part=10000, cash_received=10000), "QRIS")
+    t.ditolak(bayar_qris(t, r, preorder_id="1;x"), "Pesanan online tidak valid")
+    p = bayar_qris(t, r)
+    a, b = t.checkout(p), t.checkout(p)                          # kirim ulang (idempoten)
+    assert a["no"] == b["no"] and db.sql("select count(*) from pos_notas")[0][0] == "1"
+    assert db.sql(f"select nota_id from pos_preorders where id = {r['id']}")[0][0] == a["id"]
+    assert daftar(db, t) == []                                   # sudah lunas: hilang dari "diterima belum lunas"
+    with pytest.raises(SqlError, match="sudah lunas"):
+        db.sql(f"select pos_preorder_reload({r['id']}, 2)", sebagai=t.kasir)
+
+
+def test_checkout_pesanan_belum_diterima_atau_ditolak(db, t):
+    pesan_bayar(db, [{"variant_id": t.vid, "qty": 2}])
+    pid = daftar(db, t)[0]["id"]
+    p = t.payload(lines=[{"variant_id": t.vid, "qty": 2}], total=30000, method_id=t.qris, cash_received=None, preorder_id=pid)
+    t.ditolak(p, "belum diterima kasir")
+    t.ditolak({**p, "id": str(uuid.uuid4()), "preorder_id": 999999}, "belum diterima kasir")
+    # tanpa preorder_id (kasir lama / nota biasa) tetap jalan
+    assert t.checkout(t.payload())["no"]
+
+
+def test_checkout_pesanan_online_offline(db, t):
+    """Nota dari antrean offline (HP putus sinyal) membawa preorder_id yang sama."""
+    r = diterima(db, t)
+    dulu = db.sql("select (now() - interval '10 minutes')::text")[0][0]
+    a = t.checkout(bayar_qris(t, r, offline=True, client_at=dulu))
+    assert db.sql(f"select nota_id from pos_preorders where id = {r['id']}")[0][0] == a["id"]
+    # pisah bill: nota kedua untuk pesanan yang sama boleh, tautan tetap ke nota pertama
+    b = t.checkout(bayar_qris(t, r, code="ABCDE23457"))
+    assert b["id"] != a["id"] and db.sql(f"select nota_id from pos_preorders where id = {r['id']}")[0][0] == a["id"]
+
+
+def test_diterima_belum_lunas_dan_muat_lagi(db, t):
+    r = diterima(db, t, "Dewi")
+    L = daftar(db, t)
+    assert [(p["name"], bool(p["taken_at"])) for p in L] == [("Dewi", True)]
+    assert db.sql(f"select action from pos_audit where tbl = 'pos_preorders' and row_id = '{r['id']}'") == [("terima",)]
+    m = j(db, f"select pos_preorder_reload({r['id']}, 2)", t.kasir)
+    assert m == {"id": r["id"], "name": "Dewi", "lines": r["lines"], "code": r["code"]}
+    assert ("muat_lagi",) in db.sql(f"select action from pos_audit where tbl = 'pos_preorders' and row_id = '{r['id']}'")
+    with pytest.raises(SqlError, match="Muat ulang aplikasi kasir"):
+        db.sql(f"select pos_preorder_reload({r['id']}, 1)", sebagai=t.kasir)
+    member = db.member("6281200000001")
+    for siapa, pola in ((ANON, "permission denied"), (member, "Khusus kasir")):
+        with pytest.raises(SqlError, match=pola):
+            db.sql(f"select pos_preorder_reload({r['id']}, 2)", sebagai=siapa)
+    # lebih dari 2 jam: tidak tampil & tidak bisa dimuat
+    db.sql("update pos_preorders set taken_at = now() - interval '121 minutes'")
+    assert daftar(db, t) == []
+    with pytest.raises(SqlError, match="tidak bisa dimuat lagi"):
+        db.sql(f"select pos_preorder_reload({r['id']}, 2)", sebagai=t.kasir)
+    pesan_bayar(db, [{"variant_id": t.vid, "qty": 1}], nama="Belum")
+    pid = daftar(db, t)[0]["id"]
+    with pytest.raises(SqlError, match="tidak bisa dimuat lagi"):
+        db.sql(f"select pos_preorder_reload({pid}, 2)", sebagai=t.kasir)
