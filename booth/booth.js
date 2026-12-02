@@ -5,6 +5,8 @@
 "use strict";
 const CFG=window.BOOTH_CONFIG||{},I=window.BoothInti,K=window.BoothKamera,R=window.BoothKomposisi;
 const $=id=>document.getElementById(id);
+// Umpan balik ketukan (assets/gerak.js). Gagal dimuat = semua no-op.
+const G=window.Gerak||{goyang(){},stempel(){},centang(){},getar(){},layar(){},pop(){}};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const tunda=ms=>new Promise(ok=>setTimeout(ok,ms));
 const putus=e=>/Failed to fetch|NetworkError|Load failed|network error/i.test((e&&e.message)||String(e));
@@ -34,6 +36,37 @@ function render(){const a=$("app");a.dataset.layar=S.screen;
   const v=V[S.screen];a.innerHTML=v?v():"";const b=B[S.screen];if(b)b();
   const f=a.querySelector("[autofocus]");if(f)f.focus()}
 const brand=()=>`<div class="merek"><img src="../assets/logo.png" alt="" class="merek-logo" id="logo-staf"><span>iPadBooth<small>Tjap Dua Koi</small></span></div>`;
+/* Ikon garis sederhana (24x24, warna ikut teks). */
+const IKON={
+  kamera:'<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/>',
+  bintang:'<path d="M12 3.5l2.5 5.2 5.7.7-4.2 3.9 1.1 5.6L12 16.2l-5.1 2.7 1.1-5.6-4.2-3.9 5.7-.7z"/>',
+  qr:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2.5v2.5M20 14v6h-6M17 18h.01"/>',
+  perisai:'<path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12.2l2.1 2.1 4-4.2"/>',
+  jam:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  hapus:'<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5"/>',
+  bingkai:'<rect x="5" y="3" width="14" height="18" rx="1.5"/><rect x="8" y="6" width="8" height="8"/><path d="M9.5 17.5h5"/>',
+  tiket:'<path d="M3.5 8a2 2 0 0 0 0 4v0a2 2 0 0 1 0 4V18h17v-2a2 2 0 0 1 0-4 2 2 0 0 1 0-4V6h-17z"/><path d="M14.5 6v12" stroke-dasharray="2 2"/>',
+  palet:'<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.6-1 1-2-.7-1.2 0-2.5 1.5-2.5H17a3.8 3.8 0 0 0 3.5-3.8c0-4.8-3.8-8.7-8.5-8.7z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.3" r="1"/><circle cx="14.8" cy="7.6" r="1"/>',
+  pena:'<path d="M4.5 19.5l4-1 10.5-10.5-3-3L5.5 15.5z"/><path d="M14 7l3 3"/>',
+  seru:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.3v.2"/>',
+  kru:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>'
+};
+const ikon=n=>`<svg class="ik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IKON[n]||""}</svg>`;
+// Logo koi asli (gambar tangan) berenang pelan di belakang judul layar sambut. Bukan ilustrasi baru dari kode.
+const sepasangKoi=()=>`<div class="koi-renang" aria-hidden="true"><img src="../assets/logo.png" alt=""></div>`;
+// Harga produk termurah (sudah ada di data kiosk; tanpa panggilan server baru).
+const hargaMulai=()=>{if(!st().pay_enabled)return 0;const hs=(S.kiosk&&S.kiosk.produk||[]).map(p=>Number(p.price)).filter(n=>n>0);return hs.length?Math.min(...hs):0};
+/* Jejak langkah pelanggan: setuju → (tiket) → gaya → (tema) → foto → QR. */
+function jejak(kini,ringkas){const L=["setuju",...(st().pay_enabled?["tiket"]:[]),"gaya",...((S.kiosk&&S.kiosk.themes||[]).length>1?["tema"]:[]),"foto","qr"];
+  const i=L.indexOf(kini);if(i<0)return "";const nama={setuju:"jejakSetuju",tiket:"jejakTiket",gaya:"jejakGaya",tema:"jejakTema",foto:"jejakFoto",qr:"jejakQr"};
+  return `<ol class="jejak${ringkas?" ringkas":""}" aria-label="${esc(t("jejakLabel",{i:i+1,n:L.length}))}">${L.map((k,j)=>`<li class="${j<i?"lewat":j===i?"kini":""}"${j===i?' aria-current="step"':""}>
+    <span class="titik">${j<i?"✓":j+1}</span><span class="nama">${esc(t(nama[k]))}</span></li>`).join("")}</ol>`}
+// Harga singkat untuk badge bulat: 8000 → "8rb" (EN "8k"), 12500 → "12,5rb".
+const rb=n=>{n=Math.round(Number(n)||0);if(n<1000)return String(n);const k=Math.round(n/100)/10;return S.lang==="en"?k+"k":String(k).replace(".",",")+"rb"};
+const badgeHarga=(n,mulai)=>`<span class="badge-harga" aria-label="${esc(mulai?t("qrisAjakMulai",{rp:rupiah(n)}):rupiah(n))}">${mulai?`<small aria-hidden="true">${esc(t("hargaMulaiKecil"))}</small>`:""}<span aria-hidden="true">${esc(rb(n))}</span></span>`;
+const kepala=kini=>`<div class="atas">${brand()}${jejak(kini)}</div>`;
+const sisaQris=()=>{const q=S.qris;if(!q||!q.sejak)return "15:00";const d=Math.max(0,Math.ceil((15*60e3-(Date.now()-q.sejak))/1000));
+  return Math.floor(d/60)+":"+String(d%60).padStart(2,"0")};
 const tombolKembali=k=>`<button type="button" class="btn ghost" id="kembali" data-ke="${k}">${esc(t("kembali"))}</button>`;
 
 const V={
@@ -53,63 +86,97 @@ const V={
     <div class="baris"><button class="btn" id="cek">Cek lagi</button><button class="btn ghost" id="keluar">Keluar</button></div></div>`},
   rawat:()=>`<div class="layar-penuh sambut">${brand()}<h1 class="judul-besar">${esc(t("rawat"))}</h1>
     <p class="muted">${esc(st().maintenance_note||"")}</p><button class="btn ghost kecil" id="cek">Cek lagi</button></div>`,
-  sambut:()=>`<div class="layar-penuh sambut" id="mulai">
+  sambut:()=>{const mulaiRp=hargaMulai();return `<div class="layar-penuh sambut" id="mulai">
     <div class="sambut-atas">${brand()}<div class="bahasa" role="group" aria-label="Bahasa">
       ${["id","en"].map(l=>`<button type="button" class="chip${S.lang===l?" on":""}" data-lang="${l}">${l.toUpperCase()}</button>`).join("")}</div></div>
+    ${sepasangKoi()}
     <div class="sambut-isi"><p class="slogan">${esc(t("slogan"))}</p><h1 class="judul-besar">${esc(t("sambut"))}</h1>
-    <button type="button" class="ajak"><span class="denyut" aria-hidden="true"></span>${esc(t("mulai"))}</button></div>
-    <div class="sambut-bawah" aria-hidden="true"><span>写</span><span>体</span><span>集</span></div></div>`,
-  setuju:()=>`<div class="layar langkah">${brand()}<h1>${esc(t("setuju"))}</h1>
-    <p class="isi-setuju">${esc(t("setujuIsi",{hari:st().retention_days||14}))}</p>
-    <label class="cek"><input type="checkbox" id="ok" ${S.setuju?"checked":""}><span>${esc(t("setujuCek"))}</span></label>
-    <div class="baris">${tombolKembali("sambut")}<button class="btn" id="lanjut" ${S.setuju?"":"disabled"}>${esc(t("lanjut"))}</button></div></div>`,
-  tiket:()=>`<div class="layar langkah">${brand()}
-    ${st().pay_qris?(()=>{const hs=(S.kiosk&&S.kiosk.produk||[]).map(p=>Number(p.price)).filter(n=>n>0),min=hs.length?Math.min(...hs):0;
-      return `<section class="ajak-qris" style="width:100%;border:2px solid #C9A24B;border-radius:20px;padding:20px;margin:8px 0 24px;text-align:left">
-      <h2 style="margin:0 0 4px">${esc(t("qrisAjak"))}</h2>${min?`<p style="margin:0 0 12px;opacity:.85">${esc(t("qrisAjakMulai",{rp:rupiah(min)}))}</p>`:""}
-      <ol style="margin:0 0 16px;padding-left:1.4em;line-height:1.5"><li>${esc(t("qrisLangkah1"))}</li><li>${esc(t("qrisLangkah2"))}</li><li>${esc(t("qrisLangkah3"))}</li></ol>
-      <button type="button" class="btn" id="qris-sini" style="width:100%">${esc(t("qrisSini"))}</button></section>`})():""}
-    <p class="muted" style="margin:0">${esc(t("tiketAtau"))}</p><h1>${esc(t("tiketJudul"))}</h1>
-    <div class="tiket-kiosk"><form id="ftk" class="kolom" autocomplete="off"><p class="muted">${esc(t("tiketIsi"))}</p>
-      <label>${esc(t("tiketKode"))}<input id="kode" class="kode-tiket" maxlength="6" autocapitalize="characters" spellcheck="false"
-        value="${esc(S.tiket||"")}" aria-describedby="tkerr" autofocus></label>
-      <p class="err" id="tkerr" role="alert">${esc(S.tiketGalat||"")}</p>
-      <button class="btn" id="tkok">${esc(t("tiketCek"))}</button></form>
-      <div class="tiket-beli"><div class="qr" id="qrbeli" aria-hidden="true"></div><p class="small">${esc(t("tiketBeli"))}</p></div></div>
-    <div class="baris">${tombolKembali("setuju")}</div></div>`,
-  produk:()=>`<div class="layar langkah">${brand()}<h1>${esc(t("produkJudul"))}</h1>
-    <div class="kisi-produk">${(S.kiosk.produk||[]).map(p=>`<button type="button" class="kartu-produk" data-produk="${esc(p.id)}">
+    <p class="sambut-moto">${esc(t("sambutSlogan"))}</p>
+    <button type="button" class="ajak"><span class="denyut" aria-hidden="true"></span>${esc(t("mulai"))}</button>
+    <ol class="sambut-langkah">${[["bingkai","sambutLangkah1"],["kamera","sambutLangkah2"],["qr","sambutLangkah3"]].map(([ik,k],i)=>
+      `<li><span class="sl-ikon">${ikon(ik)}</span><span><small>0${i+1}</small>${esc(t(k))}</span></li>`).join("")}</ol>
+    ${mulaiRp?`<p class="sambut-harga">${badgeHarga(mulaiRp,true)}</p>`:""}</div>
+    <div class="sambut-bawah" aria-hidden="true"><span>写</span><span>体</span><span>集</span></div></div>`},
+  setuju:()=>{const hari=st().retention_days||14;return `<div class="layar langkah">${kepala("setuju")}
+    <div class="setuju-kartu">
+      <span class="lencana-ikon">${ikon("perisai")}</span><h1>${esc(t("setuju"))}</h1>
+      <p class="lead">${esc(t("setujuLead"))}</p>
+      <ul class="fakta">${[["jam","setujuFakta1","setujuFakta1b"],["qr","setujuFakta2","setujuFakta2b"],["hapus","setujuFakta3","setujuFakta3b"]].map(([ik,a,b])=>
+        `<li><span class="fakta-ikon">${ikon(ik)}</span><span><b>${esc(t(a,{hari}))}</b><small>${esc(t(b,{hari}))}</small></span></li>`).join("")}</ul>
+      <label class="cek cek-kotak"><input type="checkbox" id="ok" ${S.setuju?"checked":""}><span>${esc(t("setujuCek"))}</span></label></div>
+    <div class="baris">${tombolKembali("sambut")}<button class="btn" id="lanjut" ${S.setuju?"":"disabled"}>${esc(t("lanjut"))}</button></div></div>`},
+  tiket:()=>{const min=hargaMulai(),qris=!!st().pay_qris,no=qris?[1,2,3]:[0,1,2];
+    // Poin per produk hanya ditampilkan bila datanya ikut terkirim ke kiosk (tanpa panggilan server baru).
+    const poin=(S.kiosk&&S.kiosk.produk||[]).map(p=>Number(p.points)).filter(n=>n>0),minPoin=st().pay_points!==false&&poin.length?Math.min(...poin):0;
+    const nomor=n=>`<span class="bulat" aria-hidden="true">${n}</span>`;
+    return `<div class="layar langkah layar-tiket">${kepala("tiket")}
+    <h1>${esc(t("tiketPilih"))}</h1><p class="lead">${esc(t("tiketPilihIsi"))}</p>
+    <div class="pilihan-tiket${qris?"":" dua"}">
+    ${qris?`<section class="opsi opsi-utama ajak-qris" aria-labelledby="qris-ajak-judul">
+      <div class="opsi-kepala">${nomor(no[0])}<span class="opsi-ikon">${ikon("qr")}</span>${min?badgeHarga(min,true):""}</div>
+      <h2 id="qris-ajak-judul">${esc(t("qrisAjak"))}</h2>
+      <ol class="langkah-bulat kecil">${["qrisLangkah1","qrisLangkah2","qrisLangkah3"].map((k,i)=>`<li><span class="bulat">${i+1}</span><span>${esc(t(k))}</span></li>`).join("")}</ol>
+      <button type="button" class="btn lebar" id="qris-sini">${esc(t("qrisSini"))}</button></section>`:""}
+    <section class="opsi opsi-kode" aria-labelledby="kode-judul">
+      <div class="opsi-kepala">${nomor(no[1])}<span class="opsi-ikon">${ikon("tiket")}</span></div>
+      <h2 id="kode-judul">${esc(t("tiketAtau"))}</h2><p class="opsi-isi">${esc(t("tiketKodeIsi"))}</p>
+      <form id="ftk" class="kolom" autocomplete="off">
+        <label><span class="visually-hidden">${esc(t("tiketKode"))}</span><input id="kode" class="kode-tiket" maxlength="6" autocapitalize="characters" spellcheck="false"
+          placeholder="••••••" value="${esc(S.tiket||"")}" aria-describedby="tkerr" autofocus></label>
+        <p class="err" id="tkerr" role="alert">${esc(S.tiketGalat||"")}</p>
+        <button class="btn lebar" id="tkok">${esc(t("tiketCek"))}</button></form></section>
+    <section class="opsi opsi-member" aria-labelledby="member-judul">
+      <div class="opsi-kepala">${nomor(no[2])}<img class="opsi-logo" src="../assets/logo.png" alt="" width="40" height="40">${minPoin?`<span class="chip-mini">${esc(t("tiketMemberPoin",{n:minPoin}))}</span>`:""}</div>
+      <h2 id="member-judul">${esc(t("tiketMemberJudul"))}</h2>
+      <div class="opsi-member-isi"><div class="qr" id="qrbeli" aria-hidden="true"></div><p class="opsi-isi">${esc(t("tiketMemberIsi"))}</p></div></section>
+    </div>
+    <div class="baris">${tombolKembali("setuju")}</div></div>`},
+  produk:()=>`<div class="layar langkah">${kepala("tiket")}<p class="chip-info">${esc(t("produkLangkah"))}</p><h1>${esc(t("produkJudul"))}</h1>
+    <p class="lead">${esc(t("produkIsi"))}</p>
+    <div class="kisi-produk">${(S.kiosk.produk||[]).map(p=>{const n=(p.layouts||[]).length;return `<button type="button" class="kartu-produk" data-produk="${esc(p.id)}">
       ${I.ikonLayout(I.gayaWakil(p.layouts))}<span class="isi"><span>${esc(p.name)}</span><b>${esc(rupiah(p.price))}</b>
-      <small>${esc((p.layouts||[]).map(l=>t(l)).join(" · "))}</small></span></button>`).join("")}</div>
+      ${n>1?`<span class="chip-mini">${esc(t("produkGaya",{n}))}</span>`:""}
+      <small>${esc((p.layouts||[]).map(l=>t(l)).join(" · "))}</small></span></button>`}).join("")}</div>
     <div class="baris">${tombolKembali("tiket")}</div></div>`,
-  qris:()=>{const q=S.qris||{};return `<div class="layar langkah">${brand()}<h1>${esc(t("qrisJudul",{rp:rupiah(q.amount),produk:q.name||""}))}</h1>
-    <div class="qris-kiosk"><img class="qris-gambar" src="aset/qris.png" alt="QRIS Toko Teh Tjap Dua Koi" width="784" height="785">
-      <div class="kolom"><p>${esc(t("qrisIsi"))}</p><p class="muted small">${esc(t("qrisKode"))}</p>
-        <p class="kode-qris" aria-label="${esc(t("qrisKode"))} ${esc((q.code||"").split("").join(" "))}">${esc(q.code||"······")}</p>
-        <p class="small" id="qris-status" role="status">${esc(q.pesan||t("qrisTunggu"))}</p></div></div>
+  qris:()=>{const q=S.qris||{};return `<div class="layar langkah">${kepala("tiket")}<p class="chip-info">${esc(t("qrisLangkahIni"))}</p>
+    <h1>${esc(t("qrisJudul",{rp:rupiah(q.amount),produk:q.name||""}))}</h1>
+    <div class="qris-kiosk"><div class="qris-bingkai"><img class="qris-gambar" src="aset/qris.png" alt="QRIS Toko Teh Tjap Dua Koi" width="784" height="785">
+        <p class="qris-total"><small>${esc(t("qrisTotal"))}</small><b>${esc(rupiah(q.amount))}</b></p></div>
+      <div class="kolom"><p>${esc(t("qrisIsi"))}</p>
+        <div class="kode-stempel"><p class="muted small">${esc(t("qrisKode"))}</p>
+        <p class="kode-qris" aria-label="${esc(t("qrisKode"))} ${esc((q.code||"").split("").join(" "))}">${esc(q.code||"······")}</p></div>
+        <p class="qris-tunggu"><span class="denyut" aria-hidden="true"></span><span class="small" id="qris-status" role="status">${esc(q.pesan||t("qrisTunggu"))}</span></p>
+        <p class="small muted" id="qris-sisa">${esc(t("qrisSisa",{w:sisaQris()}))}</p></div></div>
     <div class="baris"><button type="button" class="btn ghost" id="qris-batal">${esc(t("batal"))}</button></div></div>`},
-  gaya:()=>`<div class="layar langkah">${brand()}<h1>${esc(t("pilihGaya"))}</h1>
-    <div class="kisi-gaya">${I.LAYOUT_URUT.filter(l=>!S.tiketGaya||S.tiketGaya.includes(l)).map(l=>`<button type="button" class="kartu-gaya" data-layout="${l}">
-      ${ikonLayout(l)}<span>${esc(t(l))}</span></button>`).join("")}</div>
+  gaya:()=>`<div class="layar langkah">${kepala("gaya")}<h1>${esc(t("pilihGaya"))}</h1>
+    <p class="lead">${esc(t("gayaIsi"))}${S.tiketGaya?` <span class="chip-mini">${esc(t("gayaTiket"))}</span>`:""}</p>
+    <div class="kisi-gaya">${I.LAYOUT_URUT.filter(l=>!S.tiketGaya||S.tiketGaya.includes(l)).map(l=>{const n=I.tataLetak(l).shots;
+      return `<button type="button" class="kartu-gaya" data-layout="${l}">
+      ${ikonLayout(l)}<span>${esc(t(l))}</span><span class="chip-mini" aria-hidden="true">${ikon("kamera")}${esc(n===1?t("fotoN1"):t("fotoN",{n}))}</span></button>`}).join("")}</div>
     <div class="baris">${tombolKembali("setuju")}</div></div>`,
   tema:()=>{const tm=(S.kiosk.themes||[]);
-    return `<div class="layar langkah">${brand()}<h1>${esc(t("pilihTema"))}</h1>
+    return `<div class="layar langkah">${kepala("tema")}<h1>${esc(t("pilihTema"))}</h1>
+    <p class="lead">${ikon("bingkai")} ${esc(t("temaIsi",{gaya:t(S.layout)}))}</p>
     <div class="kisi-tema">${tm.map(x=>`<button type="button" class="kartu-tema" data-tema="${esc(x.id)}">
         <canvas data-pv="${esc(x.id)}" aria-hidden="true"></canvas><span>${esc(x.name)}</span></button>`).join("")}</div>
     <div class="baris">${tombolKembali("gaya")}</div></div>`},
   kamera:()=>`<div class="layar-kamera"><video id="vid" playsinline muted autoplay class="${cerminAktif()?"cermin":""}"></video>
     <div class="kamera-atas"><span class="label" id="ke"></span><span class="label" id="rek" hidden><span aria-hidden="true">● </span>MOTION</span></div>
     <div class="hitung" id="hitung" aria-live="assertive"></div><div class="kilat" id="kilat"></div>
+    <p class="kamera-petunjuk" id="kpetunjuk">${ikon("kamera")}<span>${esc(t("kameraPetunjuk"))}</span></p>
     <div class="kamera-bawah" id="kbawah"><button class="btn ghost" id="batal">${esc(t("batal"))}</button>
       <button class="tombol-jepret" id="jepret" aria-label="${esc(t("ambil"))}"></button>
       <span class="ruang"><button class="btn ghost" id="ganti" hidden><span aria-hidden="true">⟲ </span>${esc(t("ganti"))}</button></span></div></div>`,
   tinjau:()=>`<div class="layar tinjau"><div class="tinjau-pratinjau"><canvas id="pv"></canvas></div>
-    <div class="tinjau-atur"><h1>${esc(t("tinjau"))}</h1>
+    <div class="tinjau-atur"><div class="tinjau-kepala">${jejak("foto",true)}<h1>${esc(t("tinjau"))}</h1><p class="lead">${esc(t("tinjauIsi"))}</p></div>
+      <section class="grup"><h2 class="grup-judul">${ikon("kamera")}${esc(t("grpJepretan"))}</h2>
       <div class="jepretan">${S.shots.map((s,i)=>`<div class="mini"><canvas data-mini="${i}"></canvas>
-        <button type="button" class="btn ghost kecil" data-ulang="${i}">${esc(t("ulang"))}</button></div>`).join("")}</div>
+        <button type="button" class="btn ghost kecil" data-ulang="${i}">${esc(t("ulang"))}</button></div>`).join("")}</div></section>
+      <section class="grup"><h2 class="grup-judul">${ikon("palet")}${esc(t("grpWarna"))}</h2>
       <p class="lbl">${esc(t("filter"))}</p><div class="chips">${I.FILTER_URUT.map(f=>`<button type="button" class="chip${filterAktif()===f?" on":""}" data-filter="${f}">${esc(t(f))}</button>`).join("")}</div>
       ${["brightness:terang","contrast:kontras","saturation:saturasi"].map(p=>{const [k,l]=p.split(":");
-        return `<label class="geser"><span>${esc(t(l))}</span><input type="range" min="0.7" max="1.3" step="0.05" value="${S.atur[k]}" data-atur="${k}"></label>`}).join("")}
+        return `<label class="geser"><span>${esc(t(l))}</span><input type="range" min="0.7" max="1.3" step="0.05" value="${S.atur[k]}" data-atur="${k}"></label>`}).join("")}</section>
+      <section class="grup"><h2 class="grup-judul">${ikon("pena")}${esc(t("grpTulisan"))}</h2>
       ${S.layout==="receipt"?`<p class="lbl">${esc(t("jenisStruk"))}</p><div class="chips">${I.STRUK_URUT.map(j=>`<button type="button" class="chip${S.struk===j?" on":""}" data-struk="${j}">${esc(I.STRUK[j][S.lang])}</button>`).join("")}</div>`:""}
       ${S.layout==="card"?`<label>${esc(t("namaKartu"))}<input id="nama" maxlength="20" value="${esc(S.kartuNama)}" autocomplete="off"></label>
         <p class="lbl">${esc(t("elemen"))}</p><div class="chips">${I.ELEMEN_URUT.map(e=>`<button type="button" class="chip${S.elemen===e?" on":""}" data-elemen="${e}">${esc(I.ELEMEN[e][S.lang])}</button>`).join("")}</div>
@@ -119,22 +186,26 @@ const V={
       ${S.layout==="tiket"?`<label>${esc(t("artis"))}<input id="artis" maxlength="40" value="${esc(S.artis)}" autocomplete="off"></label>
         <label>${esc(t("lagu"))}<input id="lagu" maxlength="40" value="${esc(S.lagu)}" autocomplete="off"></label>`:""}
       <label>${esc(t("pesan"))}<input id="teks" maxlength="40" value="${esc(S.teks)}" autocomplete="off"></label>
-      <label class="cek"><input type="checkbox" id="tgl" ${S.tanggal?"checked":""}><span>${esc(t("tanggal"))}</span></label>
-      ${S.motion?`<p class="small muted"><span aria-hidden="true">✦ </span>${esc(t("gerak"))}</p>`:(S.motionTidak?`<p class="small muted">${esc(t("tanpaGerak"))}</p>`:"")}
-      <div class="baris"><button class="btn ghost" id="batal">${esc(t("batal"))}</button><button class="btn" id="simpan">${esc(t("simpan"))}</button></div></div></div>`,
-  proses:()=>`<div class="layar-penuh sambut"><div class="tinta" aria-hidden="true"></div><h1>${esc(t("proses"))}</h1>
-    <p class="muted" id="prog">${esc(t("unggah",{p:0}))}</p></div>`,
+      <label class="cek"><input type="checkbox" id="tgl" ${S.tanggal?"checked":""}><span>${esc(t("tanggal"))}</span></label></section>
+      ${S.motion?`<p class="small chip-gerak"><span aria-hidden="true">✦ </span>${esc(t("gerak"))}</p>`:(S.motionTidak?`<p class="small muted">${esc(t("tanpaGerak"))}</p>`:"")}
+      <div class="baris tinjau-aksi"><button class="btn ghost" id="batal">${esc(t("batal"))}</button><button class="btn" id="simpan">${ikon("bintang")}${esc(t("simpan"))}</button></div></div></div>`,
+  proses:()=>`<div class="layar-penuh sambut proses"><div class="tinta" aria-hidden="true"><img src="../assets/logo.png" alt=""></div><h1>${esc(t("proses"))}</h1>
+    <p class="muted">${esc(t("prosesIsi"))}</p><p class="kode small" id="prog">${esc(t("unggah",{p:0}))}</p></div>`,
   hasil:()=>`<div class="layar hasil"><div class="hasil-foto"><img id="hf" alt="" src="${esc(S.fotoUrl)}"></div>
-    <div class="hasil-qr"><h1>${esc(t("hasil"))}</h1><div class="qr" id="qr" aria-label="QR"></div>
-      <p>${esc(t("pindai"))}</p><p class="small muted">${esc(t("berlaku",{tgl:I.tglWita(new Date(S.hasil.expires_at),S.lang)}))}</p>
-      ${S.motion?`<p class="small"><span aria-hidden="true">✦ </span>${esc(t("gerak"))}</p>`:""}
+    <div class="hasil-qr"><h1>${esc(t("hasil"))}</h1>
+      <div class="qr-bingkai"><div class="qr" id="qr" aria-label="${esc(t("pindai"))}"></div></div>
+      <ol class="langkah-bulat sebaris">${["hasilLangkah1","hasilLangkah2","hasilLangkah3"].map((k,i)=>`<li><span class="bulat">${i+1}</span><span>${esc(t(k))}</span></li>`).join("")}</ol>
+      <p class="small muted">${ikon("jam")} ${esc(t("berlaku",{tgl:I.tglWita(new Date(S.hasil.expires_at),S.lang)}))}</p>
+      ${S.motion?`<p class="small chip-gerak"><span aria-hidden="true">✦ </span>${esc(t("gerak"))}</p>`:""}
       ${S.layout!=="receipt"&&S.cv?`<button class="btn ghost" id="cetak-foto">${esc(t("cetakFoto"))}</button><p class="small" id="cetak-info" role="status"></p>`:""}
       ${S.layout==="receipt"&&S.cv?`<button class="btn ghost" id="cetak">${esc(t(window.BoothCetak&&BoothCetak.didukung()?"cetak":"cetakSimpan"))}</button>
       <div class="chips kertas" role="radiogroup" aria-label="${esc(t("kertas"))}">${[80,58].map(mm=>`<button type="button" class="chip${BoothCetak.kertas()===mm?" on":""}" role="radio" aria-checked="${BoothCetak.kertas()===mm}" data-kertas="${mm}">${mm} mm</button>`).join("")}</div>
       <p class="small" id="cetak-info" role="status"></p>`:""}
       <p class="small acara-ajak">${esc(t("acara"))}</p>
-      <button class="btn" id="selesai">${esc(t("selesai"))} <span id="sisa"></span></button></div></div>`,
-  galat:()=>`<div class="layar-penuh sambut">${brand()}<h1>${esc(t("gagal"))}</h1><p class="err">${esc(S.galat)}</p>
+      <button class="btn" id="selesai">${esc(t("selesai"))} <span id="sisa"></span></button>
+      <p class="small muted">${esc(t("hasilKembali"))}</p></div></div>`,
+  galat:()=>`<div class="layar-penuh sambut galat-layar">${brand()}<span class="lencana-ikon marun">${ikon("seru")}</span><h1>${esc(t("gagal"))}</h1>
+    <p class="err galat-kotak">${esc(S.galat)}</p><p class="muted galat-bantu">${ikon("kru")} ${esc(t("galatBantu"))}</p>
     <div class="baris"><button class="btn ghost" id="awal">${esc(t("batal"))}</button>${S.ulangi?`<button class="btn" id="ulangi">${esc(t("cobaLagi"))}</button>`:""}</div></div>`,
   staf:()=>`<div class="panel-staf">${brand()}<h1>Menu kru</h1><p class="muted">${esc(S.user&&S.user.email)} · iPad ${esc(S.device.slice(0,4).toUpperCase())}</p>
     <div class="kolom"><button class="btn" id="segar">Muat ulang tema & pengaturan</button>
@@ -164,22 +235,22 @@ const B={
     $("qrbeli").innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true});
     const inp=$("kode");inp.oninput=()=>{inp.value=inp.value.toUpperCase().replace(/[^A-Z0-9]/g,"")};
     $("ftk").onsubmit=async e=>{e.preventDefault();if(S.sibuk)return;const kode=inp.value.trim().toUpperCase();
-      if(kode.length!==6){S.tiketGalat=t("tiket_tidak_ada");$("tkerr").textContent=S.tiketGalat;return}
-      S.sibuk=true;$("tkok").disabled=true;
+      if(kode.length!==6){S.tiketGalat=t("tiket_tidak_ada");$("tkerr").textContent=S.tiketGalat;G.goyang(inp);return}
+      S.sibuk=true;$("tkok").disabled=true;$("tkok").classList.add("g-sibuk");
       try{const r=await rpc("booth_ticket_check",{p_device:S.device,p_code:kode});
-        if(r.ok){S.tiket=kode;S.tiketGaya=r.layouts||null;S.tiketGalat="";ke("gaya")}
-        else{S.tiketGalat=t("tiket_"+r.why);$("tkerr").textContent=S.tiketGalat}}
-      catch(err){S.tiketGalat=pesanGalat(err);$("tkerr").textContent=S.tiketGalat}
-      finally{S.sibuk=false;const b=$("tkok");if(b)b.disabled=false}};
+        if(r.ok){G.centang();S.tiket=kode;S.tiketGaya=r.layouts||null;S.tiketGalat="";ke("gaya")}
+        else{S.tiketGalat=t("tiket_"+r.why);$("tkerr").textContent=S.tiketGalat;G.goyang(inp)}}
+      catch(err){S.tiketGalat=pesanGalat(err);$("tkerr").textContent=S.tiketGalat;G.goyang(inp)}
+      finally{S.sibuk=false;const b=$("tkok");if(b){b.disabled=false;b.classList.remove("g-sibuk")}}};
     const qs=$("qris-sini");if(qs)qs.onclick=()=>{
       if(!(S.kiosk.produk||[]).length){S.tiketGalat=t("produkKosong");$("tkerr").textContent=S.tiketGalat;return}ke("produk")};
     kembali()},
-  produk(){document.querySelectorAll("[data-produk]").forEach(b=>b.onclick=()=>mulaiQris(Number(b.dataset.produk)));kembali()},
+  produk(){document.querySelectorAll("[data-produk]").forEach(b=>b.onclick=()=>{if(!S.sibuk)b.classList.add("g-sibuk");mulaiQris(Number(b.dataset.produk))});kembali()},
   qris(){$("qris-batal").onclick=()=>batalQris()},
-  gaya(){document.querySelectorAll("[data-layout]").forEach(b=>b.onclick=()=>{S.layout=b.dataset.layout;
+  gaya(){document.querySelectorAll("[data-layout]").forEach(b=>b.onclick=()=>{S.layout=b.dataset.layout;b.classList.add("dipilih");
     const tm=S.kiosk.themes||[];if(tm.length===1){pilihTema(tm[0])}else ke("tema")});kembali()},
   tema(){const tm=S.kiosk.themes||[];
-    document.querySelectorAll("[data-tema]").forEach(b=>b.onclick=()=>pilihTema(tm.find(x=>x.id===b.dataset.tema)));
+    document.querySelectorAll("[data-tema]").forEach(b=>b.onclick=()=>{b.classList.add("dipilih");pilihTema(tm.find(x=>x.id===b.dataset.tema))});
     // Pratinjau nyata: gaya yang dipilih + tema (tanpa foto), digambar setelah layar tampil.
     requestAnimationFrame(()=>document.querySelectorAll("[data-pv]").forEach(cv=>{const x=tm.find(y=>y.id===cv.dataset.pv);if(!x)return;
       const c=R.rangkai({layout:S.layout,shots:[],config:x.config,logo,tanggal:true,lang:S.lang,teks:"",skala:0.22});
@@ -248,7 +319,7 @@ function catat(jenis){if(S.sesi)rpc("booth_session_event",{p_session:S.sesi,p_ki
 
 async function jalankanFoto(daftar){
   if(S.jalan)return;S.jalan=true;const n=I.tataLetak(S.layout).shots,akhir=n-1;
-  const bawah=$("kbawah");if(bawah)bawah.hidden=true;
+  const bawah=$("kbawah");if(bawah)bawah.hidden=true;const pt=$("kpetunjuk");if(pt)pt.hidden=true;
   try{
     for(const i of daftar){
       $("ke").textContent=t("fotoKe",{i:i+1,n});
@@ -341,7 +412,7 @@ async function simpan(){
     prog(90);
     S.hasil=await rpc("booth_finish",{p:{session:S.sesi,photo_path:dasar+"photo.jpg",photo_sig,motion_path,motion_sig,
       shots:S.shots.length,mirror:!!(motion_path&&cermin)}}); // mirror = cara memutar video gerak
-    prog(100);S.fotoUrl=URL.createObjectURL(foto);ke("hasil");
+    prog(100);S.fotoUrl=URL.createObjectURL(foto);ke("hasil");G.stempel();
   }catch(e){S.galat=pesanGalat(e);S.ulangi=()=>simpan();ke("galat")}
 }
 const urlQr=()=>I.urlMemori(CFG.memoriUrl||new URL("m/",location.href).href,S.hasil.token);
@@ -371,7 +442,7 @@ function pantauQris(){clearTimeout(qrisDetak);
   qrisDetak=setTimeout(async()=>{const q=S.qris;if(!q||S.screen!=="qris")return;
     if(Date.now()-q.sejak>15*60e3)return batalQris();
     try{const r=await rpc("booth_kiosk_qris_status",{p_device:S.device,p_id:q.id});
-      if(r.status==="siap"){S.qris=null;S.tiket=r.code;S.tiketGaya=r.layouts||null;S.tiketGalat="";ke("gaya");return}
+      if(r.status==="siap"){G.stempel();S.qris=null;S.tiket=r.code;S.tiketGaya=r.layouts||null;S.tiketGalat="";ke("gaya");return}
       if(r.status==="ditolak"){S.qris=null;S.tiketGalat=t("qrisDitolak")+(r.note?" ("+r.note+")":"");ke("tiket");return}}
     catch(e){} // sinyal putus: coba lagi
     diamSejak=Date.now();pantauQris()},3000)}
@@ -392,6 +463,7 @@ const LAYAR_DIAM=new Set(["setuju","tiket","produk","gaya","tema","kamera","tinj
 setInterval(()=>{
   if(S.screen==="hasil"){const sisa=Math.max(0,Math.round((hasilSampai-Date.now())/1000));const e=$("sisa");if(e)e.textContent="("+sisa+")";
     if(sisa<=0)selesaikan();return}
+  if(S.screen==="qris"){const e=$("qris-sisa");if(e)e.textContent=t("qrisSisa",{w:sisaQris()})}
   if(!LAYAR_DIAM.has(S.screen)||S.jalan)return;
   if(Date.now()-diamSejak>(st().idle_seconds||90)*1000)batalkan();
 },1000);

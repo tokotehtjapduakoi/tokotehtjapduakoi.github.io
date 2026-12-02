@@ -8,6 +8,8 @@
    Gerak.getar(jenis)        "ketuk" | "sukses" | "galat" | "hore" | angka/array (navigator.vibrate bila ada)
    Gerak.toast(teks, jenis)  toast bersama (untuk halaman yang belum punya toast)
    Gerak.centang()           animasi centang besar untuk momen sukses penting
+   Gerak.stempel(teks)       stempel bulat merah (bawaan 茶) untuk sukses di layar pelanggan
+   <html data-g-ketuk>       semua yang bisa diketuk memberi kilau emas di titik sentuh + getar ringan
    Gerak.goyang(el)          goyang ringan + garis merah untuk isian/kartu yang salah
    Gerak.layar(el)           fade+slide saat ganti layar/tab
    Gerak.pop(el) / bump(el)  sorotan kecil saat ditambah / angka berubah
@@ -248,7 +250,38 @@
     tandaOffline.hidden = false;
   }
 
+  /* ---------- stempel 茶: momen sukses bergaya toko ---------- */
+  function stempel(teks) {
+    if (!doc.body) return;
+    var lama = doc.querySelector(".g-stempel"); if (lama) lama.remove();
+    var d = doc.createElement("div");
+    d.className = "g-stempel"; d.setAttribute("aria-hidden", "true");
+    d.innerHTML = "<span>" + String(teks || "茶").replace(/[<>&]/g, "") + "</span>";
+    doc.body.appendChild(d);
+    getar("sukses");
+    setTimeout(function () { d.remove(); }, 1300);
+  }
+
+  /* ---------- ketukan: kilau emas di titik sentuh + getar ringan (opt-in: <html data-g-ketuk>) ----------
+     Kilau digambar sebagai elemen fixed di atas halaman (pointer-events:none), jadi tata letak tombol tidak berubah. */
+  var PILIH_KETUK = "button,a[href],[role=button],[role=radio],[role=tab],label.cek,summary,.g-ketukan";
+  function pasangKetuk() {
+    if (!doc.documentElement.hasAttribute("data-g-ketuk")) return;
+    doc.addEventListener("pointerdown", function (e) {
+      var t = e.target && e.target.closest && e.target.closest(PILIH_KETUK);
+      if (!t || t.disabled || t.getAttribute("aria-disabled") === "true") return;
+      getar("ketuk");
+      if (kurangi()) return;
+      var k = doc.createElement("i");
+      k.className = "g-kilau"; k.setAttribute("aria-hidden", "true");
+      k.style.left = e.clientX + "px"; k.style.top = e.clientY + "px";
+      doc.body.appendChild(k);
+      setTimeout(function () { k.remove(); }, 420);
+    }, { passive: true, capture: true });
+  }
+
   function mulai() {
+    pasangKetuk();
     doc.querySelectorAll(".toast").forEach(amatiToast);
     pasangMuncul();
     cekOffline();
@@ -258,7 +291,7 @@
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", mulai); else mulai();
 
   window.Gerak = {
-    kurangi: kurangi, getar: getar, sibuk: sibuk, bungkus: bungkus, toast: toast, centang: centang, goyang: goyang,
+    kurangi: kurangi, getar: getar, sibuk: sibuk, bungkus: bungkus, toast: toast, centang: centang, stempel: stempel, goyang: goyang,
     layar: layar, masuk: layar, pop: pop, bump: bump, hitung: hitung, hitungSemua: hitungSemua, gembira: gembira, skel: skel, jenisToast: jenisDari,
     fetchBatas: fetchBatas, pesanJaringan: pesanJaringan, PESAN_LEMAH: PESAN_LEMAH
   };
