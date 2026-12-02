@@ -23,7 +23,8 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
 async function bukaMenu(qris = true) {
   const h = await bukaHalaman(browser, server);
-  if (qris) await h.context.route(/\/menu\/qris\.png$/, (r) => r.fulfill({ contentType: "image/png", body: PNG }));
+  await h.context.route(/\/menu\/qris\.(png|jpg)(\?.*)?$/, (r) => qris && /png/.test(r.request().url())
+    ? r.fulfill({ contentType: "image/png", body: PNG }) : r.fulfill({ status: 404, body: "" }));
   await h.page.goto(server.url + "/menu/");
   if (qris) await h.page.getByRole("button", { name: "Tambah Teh Tarik 14 oz" }).waitFor();
   return h;
