@@ -10,3 +10,5 @@
 .btn.merah{background:var(--marun)}
 .tolak{display:grid;gap:8px}
 @media (max-width:520px){.bukti{grid-template-columns:1fr}}
+.bukti-ipad{display:grid;place-content:center;gap:4px;text-align:center;border:2px dashed var(--emas,#C9A24B);border-radius:12px;padding:10px}
+.kode-ipad{font:700 26px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.12em}

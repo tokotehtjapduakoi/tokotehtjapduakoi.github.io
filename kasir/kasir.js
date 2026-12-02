@@ -303,7 +303,7 @@ function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
   <div class="aksi"><button type="button" class="btn" id="baru">Nota baru</button></div></section>`}
 
 function vJual(){
-  const kepala=`<div class="head"><h1>Kasir</h1><span><button type="button" class="btn sm ghost" id="huruf" aria-label="Ukuran huruf" aria-pressed="${document.documentElement.classList.contains("besar")}">A+</button> <button type="button" class="btn sm ghost" id="cepat" aria-label="Mode cepat tanpa animasi" aria-pressed="${document.documentElement.classList.contains("cepat")}">Cepat</button> <button type="button" class="btn sm ghost" id="out">Keluar</button></span></div><p class="small muted">${esc(S.me.name||S.user.email)}</p>${vSkema()}${vBannerUji()}`;
+  const kepala=`<div class="head"><h1>Kasir</h1><span><button type="button" class="btn sm ghost" id="huruf" aria-label="Ukuran huruf" aria-pressed="${document.documentElement.classList.contains("besar")}">A+</button> <button type="button" class="btn sm ghost" id="cepat" aria-label="Mode cepat tanpa animasi" aria-pressed="${document.documentElement.classList.contains("cepat")}">Cepat</button> <a class="btn sm ghost" href="../booth/kasir/" target="_blank" rel="noopener" aria-label="Cek bayar QRIS iPadBooth (tab baru)">Booth</a> <button type="button" class="btn sm ghost" id="out">Keluar</button></span></div><p class="small muted">${esc(S.me.name||S.user.email)}</p>${vSkema()}${vBannerUji()}`;
   const P=window.KasirPemilik,h=P&&P.view(S.tab);if(h!=null)return kepala+h; // layar pemilik (pemilik.js)
   if(S.tab==="antrean")return kepala+vAntrean();
   if(!S.me.shift)return kepala+`<div class="aksi"><button type="button" class="btn ghost" id="ke-antrean">Lihat antrean pesanan</button></div>`+vTanpaShift();

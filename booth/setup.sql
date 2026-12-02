@@ -161,6 +161,8 @@ create table if not exists public.booth_tickets(
 create index if not exists booth_tickets_member on public.booth_tickets(member_id, created_at);
 create index if not exists booth_tickets_status on public.booth_tickets(status, created_at);
 alter table public.booth_sessions add column if not exists ticket_id uuid references public.booth_tickets(id) on delete set null;
+-- Bayar QRIS langsung di iPad: tiket menunggu dibuat kiosk (tanpa member/foto), kasir menerima di /booth/kasir/.
+alter table public.booth_tickets add column if not exists kiosk_device text;
 
 -- ---------- Kunci tabel: RLS aktif, tanpa policy, tanpa hak untuk klien ----------
 do $$ declare t record; begin
@@ -835,6 +837,7 @@ begin
            case when t.status = 'menunggu' then extract(epoch from t.created_at) else -extract(epoch from t.decided_at) end w,
            jsonb_build_object('id', t.id, 'status', t.status, 'amount', t.amount, 'proof_path', t.proof_path,
              'note', t.note, 'created_at', t.created_at, 'decided_at', t.decided_at,
+             'ipad', t.kiosk_device is not null, 'code', case when t.kiosk_device is not null then t.code end,
              'nickname', m.nickname, 'phone4', right(m.phone, 4),
              'by_name', (select s.name from kk_staff s where s.user_id = t.decided_by)) j
       from booth_tickets t left join kk_members m on m.user_id = t.member_id
@@ -1036,3 +1039,45 @@ $$;
 revoke execute on function public.booth__tiket_dari_nota(), public.booth__tiket_nota_batal() from public, anon, authenticated;
 revoke execute on function public.booth_tiket_nota(uuid) from public, anon;
 grant execute on function public.booth_tiket_nota(uuid) to authenticated;
+
+-- ---------- Bayar QRIS langsung di iPad booth ----------
+-- Kiosk membuat tiket QRIS "menunggu" + menampilkan QRIS toko dan kodenya. Pelanggan bayar, menunjukkan kode ke kasir.
+-- Kasir mencocokkan uang masuk lalu menerima di /booth/kasir/ (booth_qris_decide yang sama). Kiosk memantau status
+-- dan lanjut sendiri saat tiket siap. Satu tiket menunggu per iPad: membuat baru membatalkan yang lama.
+create or replace function public.booth_kiosk_qris(p_device text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare st booth_settings; t booth_tickets;
+begin
+  if not kk_is_staff() then raise exception 'Khusus staf'; end if;
+  if booth__device_status(p_device) <> 'approved' then raise exception 'Perangkat belum disetujui pemilik'; end if;
+  select * into st from booth_settings where id = 1;
+  if not (st.pay_enabled and st.pay_qris) then raise exception 'Bayar QRIS untuk booth sedang ditutup'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('booth-kiosk-qris:' || p_device, 0));
+  update booth_tickets set status = 'ditolak', note = 'Ditinggal di iPad', decided_at = now()
+   where kiosk_device = p_device and status = 'menunggu';
+  insert into booth_tickets(code, method, status, amount, kiosk_device, note, created_by)
+  values (booth__ticket_code(), 'qris', 'menunggu', st.price_rupiah, p_device, '', auth.uid()) returning * into t;
+  return jsonb_build_object('id', t.id, 'code', t.code, 'amount', t.amount);
+end $$;
+
+create or replace function public.booth_kiosk_qris_status(p_device text, p_id uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare t booth_tickets;
+begin
+  if not kk_is_staff() then raise exception 'Khusus staf'; end if;
+  select * into t from booth_tickets where id = p_id and kiosk_device = p_device;
+  if t.id is null then raise exception 'Tiket tidak ada'; end if;
+  return jsonb_build_object('status', t.status, 'code', t.code, 'note', t.note);
+end $$;
+
+create or replace function public.booth_kiosk_qris_cancel(p_device text, p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not kk_is_staff() then raise exception 'Khusus staf'; end if;
+  update booth_tickets set status = 'ditolak', note = 'Dibatalkan di iPad', decided_at = now()
+   where id = p_id and kiosk_device = p_device and status = 'menunggu';
+end $$;
+revoke execute on function public.booth_kiosk_qris(text), public.booth_kiosk_qris_status(text, uuid),
+  public.booth_kiosk_qris_cancel(text, uuid) from public, anon;
+grant execute on function public.booth_kiosk_qris(text), public.booth_kiosk_qris_status(text, uuid),
+  public.booth_kiosk_qris_cancel(text, uuid) to authenticated;

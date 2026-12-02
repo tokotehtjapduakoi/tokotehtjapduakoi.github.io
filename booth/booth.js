@@ -70,7 +70,13 @@ const V={
       <p class="err" id="tkerr" role="alert">${esc(S.tiketGalat||"")}</p>
       <button class="btn" id="tkok">${esc(t("tiketCek"))}</button></form>
       <div class="tiket-beli"><div class="qr" id="qrbeli" aria-hidden="true"></div><p class="small">${esc(t("tiketBeli"))}</p></div></div>
-    <div class="baris">${tombolKembali("setuju")}</div></div>`,
+    <div class="baris">${tombolKembali("setuju")}${st().pay_qris?`<button type="button" class="btn" id="qris-sini">${esc(t("qrisSini",{rp:rupiah(st().price_rupiah)}))}</button>`:""}</div></div>`,
+  qris:()=>{const q=S.qris||{};return `<div class="layar langkah">${brand()}<h1>${esc(t("qrisJudul",{rp:rupiah(q.amount)}))}</h1>
+    <div class="qris-kiosk"><img class="qris-gambar" src="aset/qris.png" alt="QRIS Toko Teh Tjap Dua Koi" width="784" height="785">
+      <div class="kolom"><p>${esc(t("qrisIsi"))}</p><p class="muted small">${esc(t("qrisKode"))}</p>
+        <p class="kode-qris" aria-label="${esc(t("qrisKode"))} ${esc((q.code||"").split("").join(" "))}">${esc(q.code||"······")}</p>
+        <p class="small" id="qris-status" role="status">${esc(q.pesan||t("qrisTunggu"))}</p></div></div>
+    <div class="baris"><button type="button" class="btn ghost" id="qris-batal">${esc(t("batal"))}</button></div></div>`},
   gaya:()=>`<div class="layar langkah">${brand()}<h1>${esc(t("pilihGaya"))}</h1>
     <div class="kisi-gaya">${I.LAYOUT_URUT.map(l=>`<button type="button" class="kartu-gaya" data-layout="${l}">
       ${ikonLayout(l)}<span>${esc(t(l))}</span></button>`).join("")}</div>
@@ -156,7 +162,9 @@ const B={
         else{S.tiketGalat=t("tiket_"+r.why);$("tkerr").textContent=S.tiketGalat}}
       catch(err){S.tiketGalat=pesanGalat(err);$("tkerr").textContent=S.tiketGalat}
       finally{S.sibuk=false;const b=$("tkok");if(b)b.disabled=false}};
+    const qs=$("qris-sini");if(qs)qs.onclick=()=>mulaiQris();
     kembali()},
+  qris(){$("qris-batal").onclick=()=>batalQris()},
   gaya(){document.querySelectorAll("[data-layout]").forEach(b=>b.onclick=()=>{S.layout=b.dataset.layout;
     const tm=S.kiosk.themes||[];if(tm.length===1){pilihTema(tm[0])}else ke("tema")});kembali()},
   tema(){const tm=S.kiosk.themes||[];
@@ -337,11 +345,28 @@ async function cetakStruk(q){
   }catch(e){info.textContent=e&&e.name==="NotFoundError"?"":String(e.message||e)} // NotFoundError = kru menutup pilihan printer
   finally{b.disabled=false}
 }
+/* Bayar QRIS langsung di iPad: tiket "menunggu" dibuat server, pelanggan bayar lalu menunjukkan kode ke kasir.
+   Kasir menerima di /booth/kasir/; layar ini memantau tiap 3 dtk dan lanjut sendiri. Batas 15 menit. */
+const rupiah=n=>"Rp"+Math.round(Number(n)||0).toLocaleString("id-ID");
+let qrisDetak=null;
+async function mulaiQris(){if(S.sibuk)return;S.sibuk=true;
+  try{const r=await rpc("booth_kiosk_qris",{p_device:S.device});S.qris={id:r.id,code:r.code,amount:r.amount,sejak:Date.now()};ke("qris");pantauQris()}
+  catch(e){S.tiketGalat=pesanGalat(e);ke("tiket")}finally{S.sibuk=false}}
+function pantauQris(){clearTimeout(qrisDetak);
+  qrisDetak=setTimeout(async()=>{const q=S.qris;if(!q||S.screen!=="qris")return;
+    if(Date.now()-q.sejak>15*60e3)return batalQris();
+    try{const r=await rpc("booth_kiosk_qris_status",{p_device:S.device,p_id:q.id});
+      if(r.status==="siap"){S.qris=null;S.tiket=r.code;S.tiketGalat="";ke("gaya");return}
+      if(r.status==="ditolak"){S.qris=null;S.tiketGalat=t("qrisDitolak")+(r.note?" ("+r.note+")":"");ke("tiket");return}}
+    catch(e){} // sinyal putus: coba lagi
+    diamSejak=Date.now();pantauQris()},3000)}
+async function batalQris(){clearTimeout(qrisDetak);const q=S.qris;S.qris=null;
+  if(q)rpc("booth_kiosk_qris_cancel",{p_device:S.device,p_id:q.id}).catch(()=>{});ke("tiket")}
 function bersihkan(){K.tutup();if(S.fotoUrl)URL.revokeObjectURL(S.fotoUrl);
   Object.assign(S,{layout:null,tema:null,overlay:null,sesi:null,shots:[],motion:null,motionMime:null,motionTidak:false,
     hadap:"user",cermin:[],motionCermin:false,struk:"klasik",kartu:null,kartuNama:"",elemen:"air",judul:"",pemeran:"",artis:"",lagu:"",
     atur:{filter:null,brightness:1,contrast:1,saturation:1},teks:"",tanggal:true,setuju:false,hasil:null,fotoUrl:null,ulangi:null,galat:"",
-    tiket:null,tiketGalat:"",cv:null});
+    tiket:null,tiketGalat:"",cv:null,qris:null});
   S.lang="id";document.documentElement.lang="id"}
 function batalkan(){if(S.sesi&&!S.hasil)rpc("booth_session_abandon",{p_session:S.sesi}).catch(()=>{});bersihkan();ke("sambut")}
 function selesaikan(){bersihkan();ke("sambut")}

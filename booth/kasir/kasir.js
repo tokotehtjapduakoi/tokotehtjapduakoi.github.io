@@ -26,13 +26,14 @@ function render(){const a=$("app");
     <section class="card"><div class="baris-judul"><h2>Menunggu (${tunggu.length})</h2><button class="btn sm ghost" id="segar">Muat ulang</button></div>
       <p class="small muted">Cocokkan nominal dan jam dengan uang masuk di aplikasi bank/QRIS toko. Foto bisa diedit orang, jadi jangan terima hanya dari foto.</p>
       ${tunggu.length?`<ul class="bukti-list">${tunggu.map(x=>`<li class="bukti">
-        <a href="${esc(S.url[x.proof_path]||"#")}" target="_blank" rel="noopener" class="bukti-foto">${S.url[x.proof_path]?`<img src="${esc(S.url[x.proof_path])}" alt="Bukti bayar ${esc(x.nickname||"")}">`:`<span class="muted small">Memuat foto...</span>`}</a>
-        <div class="bukti-isi"><b class="nominal">${rp(x.amount)}</b><span>${esc(x.nickname||"Member")} · HP …${esc(x.phone4||"")}</span><span class="small muted">Dikirim ${waktu(x.created_at)}</span>
+        ${x.ipad?`<div class="bukti-foto bukti-ipad"><span class="small">Kode di iPad</span><b class="kode-ipad">${esc(x.code||"")}</b></div>`
+          :`<a href="${esc(S.url[x.proof_path]||"#")}" target="_blank" rel="noopener" class="bukti-foto">${S.url[x.proof_path]?`<img src="${esc(S.url[x.proof_path])}" alt="Bukti bayar ${esc(x.nickname||"")}">`:`<span class="muted small">Memuat foto...</span>`}</a>`}
+        <div class="bukti-isi"><b class="nominal">${rp(x.amount)}</b><span>${x.ipad?"Bayar QRIS di iPad booth · cocokkan kode dengan pelanggan":`${esc(x.nickname||"Member")} · HP …${esc(x.phone4||"")}`}</span><span class="small muted">${x.ipad?"Dibuat":"Dikirim"} ${waktu(x.created_at)}</span>
           ${S.tolak===x.id?`<form class="tolak" data-tolak="${esc(x.id)}"><label>Alasan tolak<input id="alasan" maxlength="200" required minlength="3" placeholder="mis. nominal kurang / uang belum masuk"></label>
             <div class="aksi"><button type="button" class="btn sm ghost" id="batal">Batal</button><button class="btn sm merah">Tolak</button></div></form>`
           :`<div class="aksi"><button class="btn sm ghost" data-t="${esc(x.id)}">Tolak</button><button class="btn sm" data-ok="${esc(x.id)}">Uang masuk, terima</button></div>`}</div></li>`).join("")}</ul>`
       :`<p class="muted">Tidak ada bukti yang menunggu.</p>`}</section>
-    <section class="card"><h2>24 jam terakhir</h2>${putus.length?`<ul class="daftar">${putus.map(x=>`<li><span>${rp(x.amount)} · ${esc(x.nickname||"Member")}<br>
+    <section class="card"><h2>24 jam terakhir</h2>${putus.length?`<ul class="daftar">${putus.map(x=>`<li><span>${rp(x.amount)} · ${x.ipad?"iPad "+esc(x.code||""):esc(x.nickname||"Member")}<br>
       <span class="small muted">${waktu(x.decided_at)} oleh ${esc(x.by_name||"-")}${x.note?` · ${esc(x.note)}`:""}</span></span>
       <span class="status ${x.status==="ditolak"?"revoked":"active"}">${x.status==="ditolak"?"ditolak":"diterima"}</span></li>`).join("")}</ul>`:`<p class="muted small">Belum ada.</p>`}</section>`;
   ikat()}
@@ -47,7 +48,7 @@ function ikat(){
   const f=document.querySelector("[data-tolak]");if(f)f.onsubmit=e=>{e.preventDefault();putuskan(f.dataset.tolak,false,$("alasan").value)}}
 
 async function putuskan(id,ok,alasan){if(S.sibuk)return;S.sibuk=true;
-  try{await rpc("booth_qris_decide",{p_id:id,p_ok:ok,p_note:alasan});S.tolak=null;toast(ok?"Diterima: kode tiket muncul di HP member":"Ditolak");await muat()}
+  try{await rpc("booth_qris_decide",{p_id:id,p_ok:ok,p_note:alasan});S.tolak=null;toast(ok?"Diterima: tiket aktif (iPad lanjut sendiri / kode muncul di HP member)":"Ditolak");await muat()}
   catch(e){toast(errMsg(e))}finally{S.sibuk=false}}
 
 async function muat(){
@@ -69,7 +70,7 @@ async function mulai(){
   const {data}=await S.sb.auth.getSession();
   if(!data||!data.session){S.screen="masuk";return render()}
   S.user=data.session.user;await muat();
-  setInterval(()=>{if(S.screen==="utama"&&!S.sibuk&&!S.tolak&&document.visibilityState==="visible")muat()},20000);
+  setInterval(()=>{if(S.screen==="utama"&&!S.sibuk&&!S.tolak&&document.visibilityState==="visible")muat()},10000); // 10 dtk: pelanggan iPad menunggu di depan kasir
 }
 mulai();
 })();

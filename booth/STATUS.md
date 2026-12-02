@@ -52,6 +52,13 @@ Modul di repo website yang sudah ada (JS murni + Supabase yang sama, GitHub Page
 - Belum diuji dengan printer asli. Bila printer tidak muncul/tidak mencetak: printer mungkin hanya Bluetooth klasik
   (bukan BLE) atau UUID layanannya lain; tambahkan di `LAYANAN` cetak.js.
 
+## Bayar QRIS langsung di iPad (2026-12-02)
+- Layar tiket kiosk: tombol "Bayar QRIS di sini · Rp…" (bila Wajib tiket + QRIS aktif). iPad menampilkan QRIS toko + kode 6 huruf;
+  tiket `qris` status menunggu (`kiosk_device`, tanpa member/foto). Satu tiket menunggu per iPad (baru = lama batal), batas 15 menit.
+- Kasir: `/booth/kasir/` (tombol "Booth" di kepala Kasir) menampilkan "Kode di iPad" + nominal; cocokkan dengan uang masuk lalu
+  Terima. iPad memantau tiap 3 dtk dan lanjut sendiri ke pilih gaya. Ditolak = kembali ke layar tiket dengan alasan.
+- RPC: booth_kiosk_qris, booth_kiosk_qris_status, booth_kiosk_qris_cancel. Uji: test_booth.py::test_qris_di_ipad.
+
 ## Pasang (pemilik)
 1. Supabase SQL Editor: jalankan `booth/setup.sql` (setelah kolam & kasir).
 2. iPad: buka `https://tokotehtjapduakoi.github.io/booth/`, Add to Home Screen, aktifkan Guided Access. Pakai akun kru khusus.

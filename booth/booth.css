@@ -185,3 +185,8 @@ input:focus{outline:none;border-color:var(--emas)}
 @media (orientation:portrait) and (max-width:640px){.hasil{gap:12px;padding-top:12px}.hasil-foto img{max-height:38dvh}.qr{width:180px;height:180px}.hasil-qr h1{margin:.1em 0 .3em}.hasil-qr p{margin:.3em 0}}
 .acara-ajak{border-top:1px solid rgba(201,162,75,.45);padding-top:10px;margin-top:6px}
 .kertas{justify-content:center;gap:8px;margin:6px 0 0}.kertas .chip{min-height:44px;padding:0 16px;font-size:15px}
+/* Bayar QRIS di iPad */
+.qris-kiosk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:32px;align-items:center;max-width:860px;width:100%}
+.qris-gambar{width:min(320px,70vw);height:auto;border-radius:16px;background:#fff;padding:10px}
+.kode-qris{font:700 52px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.18em;color:var(--emas);margin:4px 0 8px}
+@media (max-width:720px){.qris-kiosk{grid-template-columns:1fr;justify-items:center;text-align:center}}
