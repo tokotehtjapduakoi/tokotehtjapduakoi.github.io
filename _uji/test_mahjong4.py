@@ -169,8 +169,9 @@ def test_buang_klaim_pung_dan_giliran(db):
 def test_chow_hanya_kursi_berikutnya_dan_menang_dari_buangan(db):
     buka_gratis(db)
     ms, rid = room(db, n=4)
-    db.sql(f"update mh_hand_seats set concealed = array['b9','b9','d9','d9','k9','w4','w4','n3','n3','b7','d5','d6','d1'] where room_id = '{rid}' and seat = 3")
     j(db, f"select mh_room_start('{rid}')", ms[0])
+    # kursi 3 diisi SETELAH mulai (mulai membagi ubin acak): tangan acak bisa punya pung/menang k3 dan ikut ditunggu
+    db.sql(f"update mh_hand_seats set concealed = array['b9','b9','d9','d9','k9','w4','w4','n3','n3','b7','d5','d6','d1'] where room_id = '{rid}' and seat = 3")
     db.sql(f"update mh_hand_seats set concealed = array['k3','k1','k1','b1','b2','b3','d1','d2','d3','w1','w1','w2','w2','n1'] where room_id = '{rid}' and seat = 0")
     db.sql(f"update mh_hand_seats set concealed = array['k4','k5','b9','b9','d9','d9','k9','w4','w4','n3','n3','b7','d5'] where room_id = '{rid}' and seat = 1")
     # kursi 2 tinggal menunggu k3 (k1 k2 + k3)

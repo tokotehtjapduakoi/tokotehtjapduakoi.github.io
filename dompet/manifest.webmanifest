@@ -5,7 +5,7 @@
   "start_url": "./",
   "display": "standalone",
   "background_color": "#eef1ec",
-  "theme_color": "#1f4d3a",
+  "theme_color": "#0E4D32",
   "lang": "id",
   "shortcuts": [
     {"name": "Catat", "short_name": "Catat", "url": "./?tab=catat"},

@@ -10,15 +10,12 @@
 .papan{position:relative;margin:0 auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .ubin{position:absolute;padding:0;border:2px solid var(--tinta);border-radius:7px;background:var(--ubin);
   box-shadow:2px 3px 0 var(--ubin-sisi),3px 5px 0 var(--ubin-sisi2);cursor:pointer;
-  transition:transform .12s ease,opacity .18s ease,filter .12s ease;-webkit-tap-highlight-color:transparent}
+  -webkit-tap-highlight-color:transparent}
 .ubin svg{display:block;width:100%;height:100%}
 .ubin.terkunci{filter:brightness(.8) saturate(.75)}
-.ubin.pilih{transform:translateY(-4px);outline:3px solid var(--emas);outline-offset:1px;filter:none}
+.ubin.pilih{outline:3px solid var(--emas);outline-offset:1px;filter:none}
 .ubin.petunjuk{outline:3px dashed var(--merah-ubin);outline-offset:1px}
-.ubin.goyang{animation:goyang .25s}
-@keyframes goyang{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 .ubin.hilang{opacity:0;transform:scale(.6);pointer-events:none}
-@media (prefers-reduced-motion:reduce){.ubin{transition:none}.ubin.goyang{animation:none}}
 
 .macet{border-color:var(--marun)}
 .hasil{text-align:center;justify-items:center}
@@ -37,3 +34,38 @@
 /* kunci game: gambar QRIS toko */
 img.qris{display:block;width:100%;max-width:280px;margin:4px auto 8px;border-radius:12px;background:#fff;padding:8px;border:var(--garis)}
 #qris-box{display:grid;gap:8px;justify-items:center}
+
+/* ---------- gerak papan (hanya transform/opacity; dimatikan saat prefers-reduced-motion) ---------- */
+.ubin{transition:transform .18s cubic-bezier(.2,1.4,.4,1),opacity .18s ease,filter .12s ease}
+.ubin:not(.terkunci):not(:disabled):active{transform:translateY(1px) scale(.95)}
+/* dipilih: ubin terangkat + cahaya emas di belakang */
+.ubin::after{content:"";position:absolute;inset:-5px;border-radius:10px;background:radial-gradient(closest-side,rgba(201,162,75,.55),rgba(201,162,75,0));opacity:0;transition:opacity .18s ease;pointer-events:none;z-index:-1}
+.ubin.pilih{transform:translateY(-7px) scale(1.05)}
+.ubin.pilih::after{opacity:1}
+/* pasangan cocok: melompat kecil lalu lenyap */
+.ubin.lepas{animation:ubin-lepas .34s cubic-bezier(.3,.7,.4,1) both}
+@keyframes ubin-lepas{0%{opacity:1;transform:translateY(-7px) scale(1.05)}35%{opacity:1;transform:translateY(-14px) scale(1.14) rotate(-4deg)}100%{opacity:0;transform:translateY(-22px) scale(.4) rotate(8deg)}}
+/* urungkan: ubin kembali muncul */
+.ubin.balik{animation:ubin-balik .26s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes ubin-balik{from{opacity:0;transform:translateY(-14px) scale(.7)}to{opacity:1;transform:none}}
+.ubin.petunjuk{animation:ubin-tunjuk .7s ease-in-out 3}
+@keyframes ubin-tunjuk{50%{transform:translateY(-4px) scale(1.06)}}
+.ubin.goyang{animation:goyang .28s ease-in-out}
+@keyframes goyang{20%{transform:translateX(-4px) rotate(-2deg)}50%{transform:translateX(4px) rotate(2deg)}80%{transform:translateX(-2px)}}
+.bar-main .info b{display:inline-block}
+
+/* hasil: menang = stempel & konfeti (JS); berhenti/waktu habis = kartu turun pelan */
+.hasil.menang .skor{color:var(--emas);animation:skor-naik .5s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes skor-naik{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
+.hasil.kalah{animation:kalah-turun .5s cubic-bezier(.3,.7,.3,1) both}
+.hasil.kalah h2{animation:kalah-miring .6s ease-out .1s both}
+@keyframes kalah-turun{from{opacity:0;transform:translateY(-18px)}to{opacity:1;transform:none}}
+@keyframes kalah-miring{0%{transform:rotate(0)}40%{transform:rotate(-3deg) translateY(3px)}100%{transform:rotate(0)}}
+.card.lobi-masuk{animation:g-layar .24s cubic-bezier(.2,.8,.2,1) backwards}
+
+@media (prefers-reduced-motion:reduce){
+  .ubin,.ubin::after{transition:none}
+  .ubin.pilih{transform:none}
+  .ubin.lepas{animation:none;opacity:0}
+  .ubin.balik,.ubin.petunjuk,.ubin.goyang,.hasil.menang .skor,.hasil.kalah,.hasil.kalah h2,.card.lobi-masuk{animation:none}
+}

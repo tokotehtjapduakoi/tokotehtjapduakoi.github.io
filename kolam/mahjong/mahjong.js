@@ -44,12 +44,15 @@ function ketuk(i){if(!G||busy)return;const el=document.querySelector(`[data-i="$
   G.petunjuk=[];
   if(G.pilih===i){G.pilih=-1;gambarPapan();return}
   if(G.pilih>=0&&G.board[G.pilih][3]===G.board[i][3]){const a=G.pilih;G.pilih=-1;G.alive[a]=G.alive[i]=false;G.moves.push([a,i]);gerak("getar","ketuk");
-    simpan("mj-game",{id:G.id,moves:G.moves});gambarPapan();
+    simpan("mj-game",{id:G.id,moves:G.moves});gambarPapan();kesan([a,i],"lepas");gerak("bump",$("psg"));
+    gerak("gembira",document.querySelector(`[data-i="${i}"]`),{n:8,jarak:24,bintang:true});
     if(G.moves.length===G.board.length/2)akhiri(false);return}
   G.pilih=i;gambarPapan()}
-function urungkan(){if(!G||!G.moves.length)return;const [a,b]=G.moves.pop();G.alive[a]=G.alive[b]=true;G.pilih=-1;G.petunjuk=[];simpan("mj-game",{id:G.id,moves:G.moves});gambarPapan()}
+function urungkan(){if(!G||!G.moves.length)return toast("Belum ada langkah untuk diurungkan.");const [a,b]=G.moves.pop();G.alive[a]=G.alive[b]=true;G.pilih=-1;G.petunjuk=[];simpan("mj-game",{id:G.id,moves:G.moves});gambarPapan();kesan([a,b],"balik");gerak("bump",$("psg"))}
+// Kelas animasi sekali jalan pada ubin tertentu (dibuang lagi supaya bisa diulang).
+function kesan(ids,k){ids.forEach(i=>{const el=document.querySelector(`[data-i="${i}"]`);if(!el)return;el.classList.remove(k);void el.offsetWidth;el.classList.add(k);clearTimeout(el["_"+k]);el["_"+k]=setTimeout(()=>el.classList.remove(k),400)})}
 function petunjuk(){if(!G)return;const p=M.freePairs(G.board,G.grid,G.alive);if(!p.length)return toast("Tidak ada pasangan bebas. Urungkan langkah.");
-  G.petunjuk=p[Math.floor(Math.random()*p.length)];gambarPapan()}
+  G.petunjuk=p[Math.floor(Math.random()*p.length)];gambarPapan();gerak("getar","ketuk")}
 
 /* ---------- kunci game: tukar poin atau bayar QRIS (dicek kasir) ---------- */
 async function bukaPoin(){if(busy)return;busy=true;bukaId=bukaId||newId();render();   // kiriman ulang memakai id yang sama
@@ -124,7 +127,7 @@ function gambarPapan(){const el=$("papan");if(!el||!G)return;
 
 function vHasil(){const r=hasil,ok=r.status==="selesai";
   const judul={selesai:"Papan selesai",menyerah:"Permainan berhenti",kedaluwarsa:"Waktu habis",ditolak:"Hasil ditolak"}[r.status]||"Hasil";
-  return kepala("Hasil")+`<section class="card hasil"><h2>${judul}</h2>${r.status==="kedaluwarsa"?`<p class="small muted">Permainan melewati batas waktu, jadi tidak dihitung.</p>`:r.status==="ditolak"?`<p class="small muted">Langkah yang terkirim tidak cocok dengan papan. Tidak dihitung.</p>`:`<div class="skor">${r.score}</div><span class="small muted">skor ${r.mode==="harian"?"(masuk peringkat)":"latihan"}</span>
+  return kepala("Hasil")+`<section class="card hasil ${ok?"menang":"kalah"}"><h2>${judul}</h2>${r.status==="kedaluwarsa"?`<p class="small muted">Permainan melewati batas waktu, jadi tidak dihitung.</p>`:r.status==="ditolak"?`<p class="small muted">Langkah yang terkirim tidak cocok dengan papan. Tidak dihitung.</p>`:`<div class="skor">${r.score}</div><span class="small muted">skor ${r.mode==="harian"?"(masuk peringkat)":"latihan"}</span>
    <div class="angka3"><div><b>${mmss(r.seconds)}</b><span>waktu</span></div><div><b>${r.pairs}/40</b><span>pasangan</span></div><div><b>${ok?"Ya":"Belum"}</b><span>selesai</span></div></div>`}
    ${r.flag?`<p class="small wait">Permainan ini ditandai untuk diperiksa toko (${esc(r.flag)}), jadi tidak masuk peringkat.</p>`:""}
    ${r.reward_code?`<div class="voucher"><b>Hadiahmu</b><code>${esc(r.reward_code)}</code><span class="small muted">Voucher juga muncul di Hadiahku di Kolam Koi. Tunjukkan kode ini ke kasir.</span></div>`:r.reward_note?`<p class="small muted">${esc(r.reward_note)}</p>`:""}
@@ -133,12 +136,13 @@ function vHasil(){const r=hasil,ok=r.status==="selesai";
 function render(){const app=$("app");clearInterval(timer);
   if(!sb||belum){app.innerHTML=kepala("Mahjong Koi")+`<section class="card"><h2>Segera dibuka</h2><p class="small muted">Mahjong Koi belum disambungkan.</p></section>`;return}
   if(!me){app.innerHTML=kepala("Mahjong Koi")+`<section class="card"><h2>Masuk dulu</h2><p class="small">Mahjong Koi memakai akun Kolam Koi. Masuk dengan nomor HP dan PIN di Kolam Koi, lalu kembali ke sini.</p><a class="btn gold" style="display:grid;place-items:center;text-decoration:none" href="../?tab=game">Buka Kolam Koi</a></section>`;return}
-  if(view==="main"&&G){app.innerHTML=vMain();gambarPapan();if(!(history.state&&history.state.mj))history.pushState({mj:1},"");
+  if(view==="main"&&G){if(app.dataset.v!=="main"){app.dataset.v="main";gerak("layar",app)}app.innerHTML=vMain();gambarPapan();if(!(history.state&&history.state.mj))history.pushState({mj:1},"");
     $("urung").onclick=urungkan;$("tunjuk").onclick=petunjuk;$("henti").onclick=()=>{if(confirm("Berhenti sekarang? Skor dihitung dari pasangan yang sudah diambil."+(G.mode==="harian"?" Jatah harian tetap terpakai.":"")))akhiri(true)};
     $("kembali").onclick=e=>{e.preventDefault();if(history.state&&history.state.mj)return history.back();view="lobi";render()};
     timer=setInterval(()=>{const j=$("jam");if(j)j.textContent=mmss(detik())},1000);return}
-  if(view==="hasil"&&hasil){app.innerHTML=vHasil();$("lobi").onclick=()=>{view="lobi";render()};
-    if(hasil.status==="selesai"&&!hasil._hore){hasil._hore=1;gerak("gembira",app.querySelector(".hasil h2"),{n:24});gerak("getar","hore")}return}
+  if(view==="hasil"&&hasil){app.dataset.v="hasil";app.innerHTML=vHasil();$("lobi").onclick=()=>{view="lobi";render()};
+    if(!hasil._hore){hasil._hore=1;if(hasil.status==="selesai"){gerak("gembira",app.querySelector(".hasil h2"),{n:28});gerak("stempel","茶");gerak("getar","hore");gerak("hitung",app.querySelector(".skor"))}else gerak("getar",[30,60,30])}return}
+  if(app.dataset.v!==view+(me&&me.gate&&!me.gate.open?"k":"")){app.dataset.v=view+(me&&me.gate&&!me.gate.open?"k":"");gerak("layar",app)}
   view="lobi";app.innerHTML=vLobi();
   const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
   on("lanjut",()=>pasang(me.open));on("harian",()=>{tanya="harian";render()});on("batal",()=>{tanya=null;render()});
