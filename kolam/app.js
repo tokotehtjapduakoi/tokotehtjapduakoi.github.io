@@ -5,6 +5,8 @@
 "use strict";
 const CFG=window.KOLAM_CONFIG||{};
 const $=id=>document.getElementById(id);
+// Gerak (../assets/gerak.js): animasi & umpan balik bersama. Kalau gagal dimuat, semua jadi no-op.
+const G=window.Gerak||{sibuk:(b,f)=>typeof f==="function"?f():f,bungkus:(b,f)=>f,getar(){},centang(){},goyang(){},layar(){},pop(){},bump(){},gembira(){},skel:()=>""};
 const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(m){if(document.querySelector(".reveal")){toast.pending=m;return}const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3200)}
@@ -153,7 +155,9 @@ function showReveal(){if(!queue.length){render();if(toast.pending){const m=toast
    <button class="btn gold" hidden>${queue.length?"Tarik berikutnya":"Masukkan ke kolam"}</button>
    <button type="button" class="btn ghost shr" style="color:#fff;border-color:#fff" hidden>Bagikan ke Story</button></div>`;
   document.body.append(ov);const f=ov.querySelector(".flip"),b=ov.querySelector("button.gold"),sh=ov.querySelector(".shr");sh.onclick=()=>shareCard(c,sh);
-  const open=()=>{if(f.classList.contains("open"))return;f.classList.add("open");ov.classList.add("open");setTimeout(()=>{ov.querySelector(".rl").hidden=false;ov.querySelector(".nmx").hidden=false;b.hidden=false;sh.hidden=false;b.focus()},650)};
+  const open=()=>{if(f.classList.contains("open"))return;f.classList.add("open");ov.classList.add("open");G.getar(c.t==="UR"?"hore":c.t==="SR"?"sukses":"ketuk");
+    setTimeout(()=>{ov.querySelector(".rl").hidden=false;ov.querySelector(".nmx").hidden=false;b.hidden=false;sh.hidden=false;b.focus();
+      if(c.t!=="R")G.gembira(f,{bintang:true,n:c.t==="UR"?30:18,jarak:c.t==="UR"?150:90,warna:c.t==="UR"?["#ffd77a","#fff3c4","#C9A24B","#ffffff"]:["#ff9aa8","#ffd1d8","#ffffff"]})},650)};
   f.addEventListener("click",open);f.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}});
   b.addEventListener("click",()=>{ov.remove();showReveal()});f.focus()}
 
@@ -184,7 +188,7 @@ const ICON={game:'<rect x="2" y="7" width="20" height="11" rx="4"/><path d="M7 1
 const TABS=[["tarik","Tarik"],["kolam","Kolam"],["tukar","Tukar"],["game","Game"],["peringkat","Juara"],["akun","Akun"]];
 function nav(){const n=$("tabs");n.hidden=!S;if(!S){n.innerHTML="";return}
   n.innerHTML=TABS.map(([k,l])=>`<button type="button" data-k="${k}" ${k===tab?'aria-current="page"':""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>${l}</button>`).join("");
-  n.querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.k;sel={};render();scrollTo(0,0)})}
+  n.querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.k;sel={};render();scrollTo(0,0);G.layar($("app"))})}
 const LAMP=`<svg class="lamp" viewBox="0 0 96 64" aria-hidden="true"><path d="M0 4q48 16 96 0" fill="none" stroke="#C9A24B" stroke-width="1.5"/>${[[22,9],[52,13],[80,8]].map(([x,y],i)=>`<g transform="translate(${x} ${y})"><line x1="0" y1="0" x2="0" y2="6" stroke="#C9A24B" stroke-width="1.5"/><rect x="-5" y="5" width="10" height="3" rx="1" fill="#1F2A25"/><ellipse cx="0" cy="17" rx="9" ry="11" fill="${i===1?"#D9822B":"#B3262E"}" stroke="#1F2A25" stroke-width="1.5"/><path d="M0 6v22M-5 8q-3 9 0 18M5 8q3 9 0 18" stroke="#1F2A25" stroke-width="1" fill="none" opacity=".5"/><rect x="-4" y="27" width="8" height="3" rx="1" fill="#1F2A25"/></g>`).join("")}</svg>`;
 const BACK=`<a class="back" href="../" aria-label="Kembali ke website toko"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>`;
 function top(inner){return `<header class="top">${LAMP}<div class="brand">${BACK}<div><span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1></div></div>${inner||""}</header>`}
@@ -260,7 +264,7 @@ async function claim(nota,total){nota=String(nota||"").trim().toUpperCase();tota
 async function pullBonus(){if(busy)return;busy=true;const b=$("bp");if(b){b.disabled=true;b.textContent="Menarik..."}
   try{const r=await rpc("kk_pull_bonus");await loadMe();queue=r.cards.map(id=>byId[id]).filter(Boolean);if(r.secret)queue.push(SECRET);save();showReveal()}
   catch(e){toast(errMsg(e));render()}finally{busy=false}}
-function bindAjak(){const bp=$("bp");if(bp)bp.onclick=pullBonus;
+function bindAjak(){const bp=$("bp");if(bp)bp.onclick=()=>G.sibuk(bp,pullBonus);
   const sh=$("rsh");if(sh)sh.onclick=async()=>{const t=refText();
     if(navigator.share){try{await navigator.share({title:"Kolam Koi · Toko Teh Tjap Dua Koi",text:t})}catch(e){}return}
     try{await navigator.clipboard.writeText(t);toast("Ajakan tersalin. Tempel di chat temanmu.")}catch(e){toast("Kodemu: "+S.ref.code)}};
@@ -273,13 +277,13 @@ const MSG_KODE={expired:"Kode sudah kedaluwarsa.",wrong_phone:"Kode ini untuk no
   pending:"Nota sedang diperiksa toko. Coba lagi nanti.",void:"Nota ini dibatalkan.",staff_own:"Kode dari nota yang kamu buat sendiri tidak bisa diklaim.",
   blocked:"Terlalu banyak percobaan salah hari ini. Coba lagi besok, atau tanyakan ke kasir."};
 async function claimCode(kode){kode=fmtKode(kode);
-  if(kode.length!==11){toast("Kode terdiri dari 10 huruf dan angka, contoh ABCDE-23456.");return true}if(busy)return true;busy=true;
+  if(kode.length!==11){toast("Kode terdiri dari 10 huruf dan angka, contoh ABCDE-23456.");G.goyang($("kode"));return true}if(busy)return true;busy=true;
   const go=$("go");if(go){go.disabled=true;go.textContent="Mengecek kode..."}
   try{const r=await rpc("kk_claim_code",{p_code:kode});
     const drop=()=>{S.wait=S.wait.filter(w=>w.kode!==kode)};
     const tunggu=()=>{if(!S.wait.some(w=>w.kode===kode))S.wait.push({kode});save()};
     if(r.status==="ok"){drop();await claimOk(r,`Belanja ${rp(r.total)} → ${r.pulls} tarikan`)}
-    else if(r.status==="not_found"){tunggu();render();toast(r.left!=null&&r.left<=3?`Kode belum dikenali. Periksa lagi hurufnya. Sisa ${r.left} percobaan hari ini.`:"Kode belum dikenali. Periksa lagi hurufnya, atau coba lagi beberapa menit lagi.")}
+    else if(r.status==="not_found"){tunggu();render();G.goyang($("kode"));toast(r.left!=null&&r.left<=3?`Kode belum dikenali. Periksa lagi hurufnya. Sisa ${r.left} percobaan hari ini.`:"Kode belum dikenali. Periksa lagi hurufnya, atau coba lagi beberapa menit lagi.")}
     else if(r.status==="pending"){tunggu();render();toast(MSG_KODE.pending)}
     else if(r.status==="used"){drop();save();render();toast(r.mine?"Kode ini sudah kamu pakai.":"Kode ini sudah dipakai akun lain. Tanyakan ke kasir.")}
     else if(r.status==="too_small"){drop();await loadMe();save();render();toast(ajakMsg(r)+`Belanja ${rp(r.total)} belum cukup untuk tarikan (minimal ${rp(RULE.pulls[RULE.pulls.length-1][0])}).`)}
@@ -302,10 +306,10 @@ async function klaimTertunda(){const k=kodeTertunda();if(!k||!S)return;tab="tari
 function tunggu(k){if(!S.wait.some(w=>w.kode===k))S.wait.push({kode:k});save();render()}
 function bindTarik(){bindAjak();const k=$("kode");k.oninput=()=>{k.value=fmtKode(k.value)};
   k.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();claimCode(k.value)}};
-  $("go").onclick=()=>claimCode(k.value);
+  $("go").onclick=e=>G.sibuk(e.currentTarget,()=>claimCode(k.value));
   const lama=$("lama");if(lama){const t=$("tot");t.oninput=()=>{const v=num(t.value);t.value=v?v.toLocaleString("id-ID"):""};
     lama.onclick=e=>{e.preventDefault();legacyOpen=!legacyOpen;$("lamaf").style.display=legacyOpen?"grid":"none"};
-    $("go-lama").onclick=()=>claim($("nota").value,$("tot").value)}
+    $("go-lama").onclick=e=>G.sibuk(e.currentTarget,()=>claim($("nota").value,$("tot").value))}
   document.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{const w=S.wait[+b.dataset.w];if(!w)return;if(w.kode)claimCode(w.kode);else claim(w.nota,w.total)});
   document.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{S.wait.splice(+b.dataset.x,1);save();render()})}
 
@@ -321,7 +325,7 @@ function vKolam(){const all=[...CARDS,...(S.ever.includes("tjap")?[SECRET]:[])];
   ${S.ever.includes("tjap")?"":`<p class="small" style="color:var(--marun)">Lengkapi ke-12 koi untuk membuka kartu rahasia ke-13.</p>`}</section>
   <section class="card"><h2>Riwayat tarikan</h2><div id="hist"><button type="button" class="btn sm ghost" id="hb">Lihat 50 tarikan terakhir</button></div></section>`}
 /* kk_pulls boleh dibaca pemilik barisnya (policy baca di setup.sql) */
-async function loadHist(){const box=$("hist");if(!box)return;box.innerHTML=`<p class="small muted">Memuat...</p>`;
+async function loadHist(){const box=$("hist");if(!box)return;box.innerHTML=`<p class="small muted">Memuat...</p>${G.skel(3)}`;
   const {data,error}=await sb.from("kk_pulls").select("nota,card_id,tier,created_at").order("created_at",{ascending:false}).limit(50);
   if(!box.isConnected)return;if(error){box.innerHTML=`<p class="small muted">${esc(errMsg(error))}</p>`;return}
   if(!data.length){box.innerHTML=`<p class="small muted">Belum ada tarikan. Belanja minimal ${rp(RULE.pulls[RULE.pulls.length-1][0])} untuk 1 tarikan.</p>`;return}
@@ -348,18 +352,18 @@ async function doExchange(skin,btn){if(busy)return;
   busy=true;btn.disabled=true;btn.textContent="Menukar...";
   try{const r=await rpc("kk_exchange",{p_cards:sel,p_skin:skin||null});sel={};await loadMe();
     if(skin){S.skin=skin;save();toast(`${(SKINS.find(k=>k.id===skin)||{}).nm} jadi milikmu. Sudah dipasang di kolam.`)}
-    else toast(`Ditukar: ${r.item}. Kode ${r.code} ada di Hadiahku.`);render()}
+    else toast(`Ditukar: ${r.item}. Kode ${r.code} ada di Hadiahku.`);render();G.centang()}
   catch(e){toast(errMsg(e));await loadMe().catch(()=>{});render()}finally{busy=false}}
-function bindTukar(){document.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>doExchange(b.dataset.buy,b));
+function bindTukar(){document.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>G.sibuk(b,()=>doExchange(b.dataset.buy,b)));
   document.querySelectorAll(".step button").forEach(b=>b.onclick=()=>{const id=b.dataset.id,max=S.inv[id]||0;sel[id]=Math.max(0,Math.min(max,(sel[id]||0)+ +b.dataset.d));if(!sel[id])delete sel[id];render()});
   document.querySelectorAll(".chip[data-q]").forEach(b=>b.onclick=()=>{const t=b.dataset.q;sel={};if(t!=="clear"){let need=12;owned().filter(([id])=>byId[id].t===t).forEach(([id,n])=>{const k=Math.min(n,need);if(k){sel[id]=k;need-=k}})}render()});
-  const ex=$("ex");if(ex)ex.onclick=()=>doExchange(null,ex)}
+  const ex=$("ex");if(ex)ex.onclick=()=>G.sibuk(ex,()=>doExchange(null,ex))}
 
 const DAY=864e5;
 async function loadBoard(){const now=new Date(),prev=new Date(now.getFullYear(),now.getMonth()-1,1);
   const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-01";
   const [a,b]=await Promise.all([rpc("kk_board"),rpc("kk_board",{p_month:iso(prev)})]);board={now:a,prev:b,prevName:prev.toLocaleDateString("id-ID",{month:"long",year:"numeric"})}}
-function vPeringkat(){if(!board){loadBoard().then(render).catch(e=>toast(errMsg(e)));return header()+`<section class="card"><h2>Kolam Kehormatan</h2><p class="small muted">Memuat peringkat...</p></section>`}
+function vPeringkat(){if(!board){loadBoard().then(render).catch(e=>toast(errMsg(e)));return header()+`<section class="card"><h2>Kolam Kehormatan</h2><p class="small muted">Memuat peringkat...</p>${G.skel(5)}</section>`}
   const now=new Date(),end=new Date(now.getFullYear(),now.getMonth()+1,1),left=Math.ceil((end-now)/DAY),bln=now.toLocaleDateString("id-ID",{month:"long",year:"numeric"}),start=new Date(now.getFullYear(),now.getMonth(),1).getTime();
   const fmtDur=t=>{t=new Date(t).getTime();const d=Math.floor((t-start)/DAY),h=Math.floor((t-start)%DAY/36e5);return `${d} hari ${h} jam`};
   const N=board.now.total_cards||12;
@@ -404,9 +408,9 @@ function bindUltah(){const us=$("uls");if(us)us.onclick=async()=>{const v=$("ul"
     try{await rpc("kk_ultah_set",{p_birthday:v});await loadUltah();toast("Tanggal lahir tersimpan.");render()}catch(e){us.disabled=false;toast(errMsg(e))}};
   const uc=$("ulc");if(uc)uc.onclick=async()=>{uc.disabled=true;try{const n=await rpc("kk_ultah_claim");await loadMe();await loadUltah();toast(`Dapat ${n} tarikan bonus. Buka tab Tarik.`);render()}catch(e){uc.disabled=false;toast(errMsg(e))}};}
 function bindAkun(){if(!ultah)loadUltah().then(()=>{const b=$("ultah-box");if(ultah&&b){b.innerHTML=vUltah();bindUltah()}});bindUltah();
-  $("sv").onclick=async()=>{const n=$("nn").value.trim();if(!n)return toast("Nama panggilan tidak boleh kosong.");
-    try{await rpc("kk_update_profile",{p_nickname:n,p_show:$("show").checked});await loadMe();board=null;toast("Tersimpan.");render()}catch(e){toast(errMsg(e))}};
-  $("cp").onclick=async()=>{const op=$("op").value.trim(),np=$("np").value.trim();
+  $("sv").onclick=G.bungkus($("sv"),async()=>{const n=$("nn").value.trim();if(!n){G.goyang($("nn"));return toast("Nama panggilan tidak boleh kosong.")}
+    try{await rpc("kk_update_profile",{p_nickname:n,p_show:$("show").checked});await loadMe();board=null;toast("Tersimpan.");render()}catch(e){toast(errMsg(e))}});
+  $("cp").onclick=G.bungkus($("cp"),async()=>{const op=$("op").value.trim(),np=$("np").value.trim();
     if(!/^\d{6}$/.test(op))return toast("Isi PIN lama (6 angka).");if(!/^\d{6}$/.test(np))return toast("PIN baru harus 6 angka.");
     if($("np2").value.trim()!==np)return toast("PIN baru tidak sama. Ulangi.");if(np===op)return toast("PIN baru sama dengan PIN lama.");
     if(weakPin(np))return toast("PIN terlalu mudah ditebak. Pilih yang lain.");if(busy)return;busy=true;const b=$("cp");b.disabled=true;b.textContent="Mengganti...";
@@ -414,7 +418,7 @@ function bindAkun(){if(!ultah)loadUltah().then(()=>{const b=$("ultah-box");if(ul
       const v=await sb.auth.signInWithPassword({email:mail(S._phone),password:op});if(v.error)throw new Error(/invalid login|credentials/i.test(v.error.message)?"PIN lama salah.":v.error.message);
       const {error}=await sb.auth.updateUser({password:np});if(error)throw error;
       ["op","np","np2"].forEach(i=>$(i).value="");toast("PIN berhasil diganti. Pakai PIN baru saat masuk berikutnya.")}
-    catch(e){toast(errMsg(e))}finally{busy=false;if(b.isConnected){b.disabled=false;b.textContent="Ganti PIN"}}};
+    catch(e){toast(errMsg(e))}finally{busy=false;if(b.isConnected){b.disabled=false;b.textContent="Ganti PIN"}}});
   $("out").onclick=async()=>{await sb.auth.signOut().catch(()=>{});S=null;board=null;tab="tarik";authMode="masuk";render()}}
 
 /* ===== masuk / daftar ===== */
@@ -439,8 +443,8 @@ function vAuth(){const d=authMode==="daftar";
   <button class="btn gold" id="ab" type="submit">${d?"Daftar & mulai":"Masuk"}</button></form>
   ${d?"":`<p class="small muted">Lupa PIN? <a href="${waLink("Halo Toko Teh Tjap Dua Koi! Aku lupa PIN Kolam Koi.")}" target="_blank" rel="noopener">Chat WhatsApp toko</a> untuk reset.</p>`}</section>`}
 function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{authMode=b.dataset.m;render()});
-  $("af").onsubmit=async e=>{e.preventDefault();if(busy)return;const p=normPhone($("hp").value),pin=$("pin").value.trim();
-    if(!p)return toast("Nomor HP belum benar. Contoh: 0812 3456 7890");if(!/^\d{6}$/.test(pin))return toast("PIN harus 6 angka.");
+  $("af").onsubmit=G.bungkus($("ab"),async e=>{e.preventDefault();if(busy)return;const p=normPhone($("hp").value),pin=$("pin").value.trim();
+    if(!p){G.goyang($("hp"));return toast("Nomor HP belum benar. Contoh: 0812 3456 7890")}if(!/^\d{6}$/.test(pin)){G.goyang($("pin"));return toast("PIN harus 6 angka.")}
     const d=authMode==="daftar";let nk="";
     let rf="";if(d){rf=$("rf").value.trim().toUpperCase();nk=$("nk").value.trim();if(!nk)return toast("Isi nama panggilan.");if($("pin2").value.trim()!==pin)return toast("PIN tidak sama. Ulangi.");if(weakPin(pin))return toast("PIN terlalu mudah ditebak. Pilih yang lain.")}
     busy=true;const ab=$("ab");ab.disabled=true;ab.textContent=d?"Mendaftar...":"Masuk...";
@@ -452,8 +456,8 @@ function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=(
       else res=await sb.auth.signInWithPassword({email:mail(p),password:pin});
       if(res.error){if(/invalid login|credentials/i.test(res.error.message))throw new Error("Nomor HP atau PIN salah.");if(/not confirmed/i.test(res.error.message))throw new Error("Akun belum aktif. Beri tahu toko: konfirmasi email di Supabase harus dimatikan.");throw res.error}
       phone=p;const ok=await loadMe();if(!ok){await sb.auth.signOut();throw new Error("Akun ini bukan akun member.")}
-      tab="tarik";if(d)toast("Selamat datang di Kolam Koi, "+nk+"!"+(S.ref.by?` Kamu diajak ${S.ref.by}.`:""));if(URL_REF)history.replaceState(null,"",location.pathname);render();setTimeout(klaimTertunda,0)}
-    catch(err){toast(errMsg(err))}finally{busy=false;if(ab.isConnected){ab.disabled=false;ab.textContent=d?"Daftar & mulai":"Masuk"}}}}
+      tab="tarik";if(!kodeTertunda())G.centang();if(d)toast("Selamat datang di Kolam Koi, "+nk+"!"+(S.ref.by?` Kamu diajak ${S.ref.by}.`:""));if(URL_REF)history.replaceState(null,"",location.pathname);render();setTimeout(klaimTertunda,0)}
+    catch(err){toast(errMsg(err));G.goyang($("af"))}finally{busy=false;if(ab.isConnected){ab.disabled=false;ab.textContent=d?"Daftar & mulai":"Masuk"}}})}
 
 /* ===== foto dari galeri ===== */
 function pickImage(max,cb){const i=document.createElement("input");i.type="file";i.accept="image/*";i.onchange=()=>{const f=i.files[0];if(!f)return;const url=URL.createObjectURL(f),im=new Image();

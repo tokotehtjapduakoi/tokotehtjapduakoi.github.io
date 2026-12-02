@@ -129,7 +129,22 @@ input::placeholder{color:var(--muted);opacity:.6}
 @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
 .rv .rl.R{color:#9fd0ea} .rv .rl.SR{color:#ff9aa8} .rv .rl.UR{color:#ffd77a;text-shadow:0 0 18px rgba(255,215,122,.6)}
 .rv .btn{min-width:220px}
-@media (prefers-reduced-motion:reduce){.flip .in{transition:none;animation:none!important}.kc.UR::after,.reveal::before,.rv .rl{animation:none}}
+/* gerak: kartu terbuka terasa "wah" — kilatan cahaya, kilau SR, glow berdenyut SR/UR, teks hasil muncul halus */
+.reveal::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,#fff 0,rgba(255,255,255,0) 60%);opacity:0;pointer-events:none}
+.reveal.open::after{animation:kilat .55s ease-out .28s}
+.reveal.open.r-SR::after{background:radial-gradient(circle at 50% 42%,#ffd1d8 0,rgba(255,209,216,0) 60%)}
+.reveal.open.r-UR::after{background:radial-gradient(circle at 50% 42%,#fff3c4 0,rgba(255,243,196,0) 65%);animation-duration:.8s}
+@keyframes kilat{0%{opacity:0}30%{opacity:.75}100%{opacity:0}}
+.flip.open .front.glow-SR{animation:denyut-sr 1.8s ease-in-out .7s infinite alternate}
+.flip.open .front.glow-UR{animation:denyut-ur 1.4s ease-in-out .7s infinite alternate}
+@keyframes denyut-sr{to{box-shadow:0 0 60px 14px rgba(224,124,138,.8)}}
+@keyframes denyut-ur{to{box-shadow:0 0 96px 26px rgba(255,215,122,.95)}}
+.flip.open .kc.SR::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.55) 48%,rgba(255,200,210,.3) 54%,transparent 62%);background-size:250% 100%;animation:holo 1.3s ease-out .6s 2 both;mix-blend-mode:screen;pointer-events:none}
+.rv .nmx:not([hidden]),.rv .btn:not([hidden]){animation:naik-halus .3s cubic-bezier(.2,.8,.2,1) backwards}
+.rv .btn.shr:not([hidden]){animation-delay:.08s}
+@keyframes naik-halus{from{opacity:0;translate:0 10px}}
+@media (prefers-reduced-motion:reduce){.flip .in{transition:none;animation:none!important}.kc.UR::after,.reveal::before,.rv .rl{animation:none}
+  .reveal.open::after,.flip.open .front.glow-SR,.flip.open .front.glow-UR,.flip.open .kc.SR::after,.rv .nmx:not([hidden]),.rv .btn:not([hidden]){animation:none}}
 
 /* ---------- tukar ---------- */
 .pick{display:grid;grid-template-columns:58px 1fr auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1.5px dashed color-mix(in srgb,var(--ink) 25%,transparent)}

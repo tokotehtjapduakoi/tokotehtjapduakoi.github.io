@@ -3,6 +3,7 @@
 "use strict";
 const CFG=window.KOLAM_CONFIG||{},M=window.MjInti;
 const $=id=>document.getElementById(id);
+const gerak=(f,...a)=>{const g=window.Gerak;if(g&&g[f])g[f](...a)}; // assets/gerak.js (umpan balik), aman bila tidak ada
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const mmss=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 const rupiah=n=>"Rp"+Math.round(n||0).toLocaleString("id-ID");
@@ -39,10 +40,10 @@ async function akhiri(menyerah){if(busy||!G)return;busy=true;render();
     simpan("mj-game",null);hasil=r;G=null;view="hasil";await muat().catch(()=>{})}
   catch(e){toast(errMsg(e))}finally{busy=false;render()}}
 function ketuk(i){if(!G||busy)return;const el=document.querySelector(`[data-i="${i}"]`);
-  if(!M.isFree(G.grid,G.alive,i)){el&&el.classList.remove("goyang");void(el&&el.offsetWidth);el&&el.classList.add("goyang");toast("Ubin ini masih terkunci. Pilih ubin di tepi yang terbuka.");return}
+  if(!M.isFree(G.grid,G.alive,i)){el&&el.classList.remove("goyang");void(el&&el.offsetWidth);el&&el.classList.add("goyang");gerak("getar","galat");toast("Ubin ini masih terkunci. Pilih ubin di tepi yang terbuka.");return}
   G.petunjuk=[];
   if(G.pilih===i){G.pilih=-1;gambarPapan();return}
-  if(G.pilih>=0&&G.board[G.pilih][3]===G.board[i][3]){const a=G.pilih;G.pilih=-1;G.alive[a]=G.alive[i]=false;G.moves.push([a,i]);
+  if(G.pilih>=0&&G.board[G.pilih][3]===G.board[i][3]){const a=G.pilih;G.pilih=-1;G.alive[a]=G.alive[i]=false;G.moves.push([a,i]);gerak("getar","ketuk");
     simpan("mj-game",{id:G.id,moves:G.moves});gambarPapan();
     if(G.moves.length===G.board.length/2)akhiri(false);return}
   G.pilih=i;gambarPapan()}
@@ -134,7 +135,8 @@ function render(){const app=$("app");clearInterval(timer);
     $("urung").onclick=urungkan;$("tunjuk").onclick=petunjuk;$("henti").onclick=()=>{if(confirm("Berhenti sekarang? Skor dihitung dari pasangan yang sudah diambil."+(G.mode==="harian"?" Jatah harian tetap terpakai.":"")))akhiri(true)};
     $("kembali").onclick=e=>{e.preventDefault();view="lobi";render()};
     timer=setInterval(()=>{const j=$("jam");if(j)j.textContent=mmss(detik())},1000);return}
-  if(view==="hasil"&&hasil){app.innerHTML=vHasil();$("lobi").onclick=()=>{view="lobi";render()};return}
+  if(view==="hasil"&&hasil){app.innerHTML=vHasil();$("lobi").onclick=()=>{view="lobi";render()};
+    if(hasil.status==="selesai"&&!hasil._hore){hasil._hore=1;gerak("gembira",app.querySelector(".hasil h2"),{n:24});gerak("getar","hore")}return}
   view="lobi";app.innerHTML=vLobi();
   const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
   on("lanjut",()=>pasang(me.open));on("harian",()=>{tanya="harian";render()});on("batal",()=>{tanya=null;render()});

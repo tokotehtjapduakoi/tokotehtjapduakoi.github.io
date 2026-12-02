@@ -3,6 +3,8 @@
 "use strict";
 const CFG=window.KOLAM_CONFIG||{};
 const $=id=>document.getElementById(id);
+// Gerak (../../assets/gerak.js): animasi & umpan balik bersama. Kalau gagal dimuat, semua jadi no-op.
+const G=window.Gerak||{sibuk:(b,f)=>typeof f==="function"?f():f,bungkus:(b,f)=>f,getar(){},centang(){},goyang(){},layar(){}};
 const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=v=>Number(String(v).replace(/\D/g,""))||0;
@@ -26,7 +28,7 @@ const tabs=()=>[...(ownerMfa()||(sum&&sum.nota_manual)?[["nota","Nota"]]:[]),["v
 function nav(){const n=$("tabs");if(!sum){n.hidden=true;return}n.hidden=false;
   const T=tabs();if(!T.some(t=>t[0]===tab))tab=T[0][0];n.style.setProperty("--n",T.length);
   n.innerHTML=T.map(([k,l])=>`<button type="button" data-k="${k}" ${k===tab?'aria-current="page"':""}>${l}</button>`).join("");
-  n.querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.k;render()})}
+  n.querySelectorAll("button").forEach(b=>b.onclick=async()=>{tab=b.dataset.k;await render();G.layar($("app"))})}
 function head(){return `<div class="head"><h1>Admin Kolam Koi</h1><button type="button" class="btn sm ghost" id="out">Keluar</button></div>
   <p class="small muted">${esc(user.email)} · ${sum.role}</p>
   <div class="stats"><div class="stat"><b>${sum.receipts_today}</b><span>nota hari ini</span></div><div class="stat"><b>${sum.claimed_today}</b><span>diklaim hari ini</span></div><div class="stat"><b>${sum.members}</b><span>member (+${sum.members_today})</span></div></div>${sum.ajak_today!=null?`<p class="small muted">Hari ini: ${sum.ajak_today} teman baru dari kode ajak · ${sum.posts_today} bonus posting</p>`:""}${owner()&&!mfaOk()?vMfa():""}`}
@@ -95,8 +97,8 @@ function bindNota(){const rn=$("rn"),rt=$("rt"),ri=$("ri");rn.focus();
     try{await rpc("kk_set_kasir_nota_manual",{p_on:on});await refresh();toast(on?"Nota manual oleh kasir dinyalakan.":"Nota manual oleh kasir dimatikan.")}
     catch(err){e.target.checked=!on;toast(errMsg(err))}finally{e.target.disabled=false}};
   rt.oninput=()=>{const t=num(rt.value);rt.value=t?t.toLocaleString("id-ID"):"";ri.textContent=t?(pullsFor(t)?`Pelanggan akan dapat ${pullsFor(t)} tarikan`:`Di bawah ${rp(tiers[tiers.length-1][0])}: tidak dapat tarikan`):" "};
-  $("rf").onsubmit=async e=>{e.preventDefault();if(busy)return;const n=rn.value.trim().toUpperCase(),t=num(rt.value);if(!n){rn.focus();return toast("Isi nomor nota.")}if(!t){rt.focus();return toast("Isi total belanja.")}
-    busy=true;$("rb").disabled=true;try{await rpc("kk_add_receipt",{p_nota:n,p_total:t});toast(`Terdaftar: ${n} · ${rp(t)}`);recent=null;await refresh()}catch(err){toast(errMsg(err))}finally{busy=false;render()}};
+  $("rf").onsubmit=G.bungkus($("rb"),async e=>{e.preventDefault();if(busy)return;const n=rn.value.trim().toUpperCase(),t=num(rt.value);if(!n){rn.focus();G.goyang(rn);return toast("Isi nomor nota.")}if(!t){rt.focus();G.goyang(rt);return toast("Isi total belanja.")}
+    busy=true;$("rb").disabled=true;try{await rpc("kk_add_receipt",{p_nota:n,p_total:t});toast(`Terdaftar: ${n} · ${rp(t)}`);G.getar("sukses");recent=null;await refresh()}catch(err){toast(errMsg(err))}finally{busy=false;render()}});
   $("rr").onclick=async()=>{recent=null;await refresh();render()};
   document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Yakin?";return}try{await rpc("kk_delete_receipt",{p_nota:b.dataset.del});toast("Nota dihapus.");recent=null;await refresh();render()}catch(err){toast(errMsg(err))}});
   $("csvf").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{const p=parseCSV(r.result);if(p.err){$("ci").textContent=p.err;return}
@@ -199,11 +201,11 @@ function vAuth(){const d=authMode==="daftar";return `<div class="head"><h1>Admin
   <button type="submit" class="btn" id="ab">${d?"Daftar":"Masuk"}</button></form>
   ${d?`<p class="small muted">Setelah daftar, minta pemilik menambahkan emailmu di menu Staf.</p>`:""}</section>`}
 function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{authMode=b.dataset.m;render()});
-  $("af").onsubmit=async e=>{e.preventDefault();const em=$("em").value.trim(),pw=$("pw").value;if(authMode==="daftar"&&pw.length<10)return toast("Kata sandi minimal 10 karakter.");
+  $("af").onsubmit=G.bungkus($("ab"),async e=>{e.preventDefault();const em=$("em").value.trim(),pw=$("pw").value;if(authMode==="daftar"&&pw.length<10)return toast("Kata sandi minimal 10 karakter.");
     if(/@member\.tjapduakoi\.id$/i.test(em))return toast("Pakai email asli.");
     try{let r=authMode==="daftar"?await sb.auth.signUp({email:em,password:pw}):await sb.auth.signInWithPassword({email:em,password:pw});
       if(r.error)throw r.error;if(authMode==="daftar"&&!r.data.session)r=await sb.auth.signInWithPassword({email:em,password:pw});if(r.error)throw r.error;
-      await start()}catch(err){toast(/invalid login|credentials/i.test(err.message)?"Email atau kata sandi salah.":errMsg(err))}}}
+      G.centang();await start()}catch(err){G.goyang($("af"));toast(/invalid login|credentials/i.test(err.message)?"Email atau kata sandi salah.":errMsg(err))}})}
 
 async function refresh(){sum=await rpc("kk_admin_summary")}
 async function start(){const {data}=await sb.auth.getSession();user=data.session&&data.session.user;sum=null;
