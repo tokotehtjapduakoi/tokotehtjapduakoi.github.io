@@ -14,6 +14,10 @@ const ANGIN=["Timur","Selatan","Barat","Utara"],AKSI={menang:"Menang!",pung:"Pun
 let sb=null,uid=null,me=null,V=null,pilih=null,pilihI=-1,busy=false,poll=0,jam=0,belum=false,tanyaPoin=false,geser=0;
 const URL_ROOM=(()=>{try{return (new URLSearchParams(location.search).get("room")||"").toUpperCase().slice(0,12)}catch(e){return ""}})();
 
+/* ---------- gerak: animasi sekali per kejadian (meja digambar ulang tiap ada perubahan) ---------- */
+const gerak=(f,...a)=>{const g=window.Gerak;if(g&&g[f])g[f](...a)};
+const sudah=new Set(),sekali=k=>!sudah.has(k)&&!!sudah.add(k);
+let nanti=[];   // efek (konfeti, getar) yang dijalankan setelah HTML terpasang
 async function rpc(fn,a){const {data,error}=await sb.rpc(fn,a||{});if(error)throw error;return data}
 
 /* ---------- ubin ---------- */
@@ -75,7 +79,7 @@ function vLobi(){const g=me.credit,bisa=!g||!g.locked||g.open;
 
 function vRuang(){const r=V.room,S=V.seats,link=location.origin+location.pathname+"?room="+r.code;
   const wa="https://wa.me/?text="+encodeURIComponent(`Main Mahjong bareng di Kolam Koi! Kode room: ${r.code}\n${link}`);
-  return kepala("Room "+esc(r.code))+`<section class="card"><h2>Undang teman</h2><div class="kode-room">${esc(r.code)}</div>
+  return kepala("Room "+esc(r.code))+`<section class="card"><h2>Undang teman</h2><div class="kode-room${sekali(r.id+":kode")?" anim":""}">${esc(r.code)}</div>
    <p class="small muted">Teman harus member Kolam Koi. Mereka masuk lewat link ini atau ketik kodenya.</p>
    <a class="btn gold" style="display:grid;place-items:center;text-decoration:none" href="${esc(wa)}" target="_blank" rel="noopener">Kirim lewat WhatsApp</a></section>
   <section class="card"><h2>Pemain (${S.length}/4)</h2><ol class="peringkat">${[0,1,2,3].map(i=>{const s=S.find(x=>x.seat===i);return `<li class="${s&&s.me?"aku":""}"><span class="no">${i+1}</span><span>${s?esc(s.name)+(s.host?" · tuan rumah":""):`<span class="muted">kosong</span>`}</span><b></b></li>`}).join("")}</ol>
@@ -88,43 +92,53 @@ function sisa(){const d=V.hand&&V.hand.deadline;if(!d)return "";const s=Math.max
 function vMeja(){const r=V.room,h=V.hand,S=V.seats,aku=S.find(s=>s.me),lain=[];
   for(let i=1;i<4;i++){const s=S.find(x=>x.seat===(aku.seat+i)%4);if(s)lain.push(s)}
   const nama=n=>{const s=S.find(x=>x.seat===n);return s?esc(s.name):"-"};
+  const kunci=V.room.id+":"+r.hand_no+":",akhir=(arr,k)=>arr.map((t,i)=>ubin(t,"mini"+(i===arr.length-1&&sekali(k+arr.length)?" jatuh":""))).join("");
   const kursi=s=>`<section class="lawan${h.turn===s.seat?" giliran":""}${h.discard_seat===s.seat&&h.phase==="klaim"?" buang":""}">
      <div class="row"><b>${esc(s.name)} <span class="small muted">${ANGIN[s.wind-1]||""}${s.seat===r.dealer?" · bandar":""}</span></b><span class="small">${s.score} · ${s.count} ubin${s.flowers.length?` · ${s.flowers.length} bunga`:""}</span></div>
      ${s.melds.length?`<div class="sets">${s.melds.map(set).join("")}</div>`:""}
-     <div class="buangan">${s.discards.map(t=>ubin(t,"mini")).join("")}</div></section>`;
-  const tengah=h.phase==="klaim"?`<div class="tengah">${ubin(h.discard,"besar")}<div><b>${nama(h.discard_seat)}</b> ${h.kind==="rampok"?"menambah kong":"membuang"} <b>${esc(U.label(h.discard))}</b><br><span class="small muted">Menunggu ${h.waiting} pemain · <span data-sisa>${sisa()}</span></span></div></div>`
+     <div class="buangan">${akhir(s.discards,kunci+"x"+s.seat+":")}</div></section>`;
+  const tengah=h.phase==="klaim"?`<div class="tengah">${ubin(h.discard,"besar"+(sekali(kunci+"b"+h.wall_left+h.discard_seat+h.discard)?" jatuh":""))}<div><b>${nama(h.discard_seat)}</b> ${h.kind==="rampok"?"menambah kong":"membuang"} <b>${esc(U.label(h.discard))}</b><br><span class="small muted">Menunggu ${h.waiting} pemain · <span data-sisa>${sisa()}</span></span></div></div>`
     :h.phase==="buang"?`<div class="tengah"><div>${h.turn===aku.seat?`<b>Giliranmu.</b> Pilih ubin, lalu ketuk lagi untuk membuang.`:`Giliran <b>${nama(h.turn)}</b>`}<br><span class="small muted">Sisa tembok ${h.wall_left} · <span data-sisa>${sisa()}</span></span></div></div>`:"";
-  const A=V.actions||[],tombol=A.filter(x=>x.a!=="buang").map(x=>`<button type="button" class="btn${x.a==="menang"?" gold":x.a==="lewat"?" ghost":""}" data-a="${x.a}" data-t="${esc(x.t||"")}"${busy?" disabled":""}>${AKSI[x.a]}${x.t&&x.a==="chow"?" "+chowTeks(x.t):x.t&&x.a==="kong"?" "+esc(U.label(x.t)):""}</button>`).join("");
+  const A=V.actions||[],klaim=A.filter(x=>x.a!=="buang"),baruKlaim=klaim.length&&sekali(kunci+"a"+V.room.version);
+  if(baruKlaim)nanti.push(()=>gerak("getar",klaim.some(x=>x.a==="menang")?"hore":[15,40,15]));
+  const tombol=klaim.map(x=>`<button type="button" class="btn${x.a==="menang"?" gold":x.a==="lewat"?" ghost":""}${baruKlaim?" muncul":""}" data-a="${x.a}" data-t="${esc(x.t||"")}"${busy?" disabled":""}>${AKSI[x.a]}${x.t&&x.a==="chow"?" "+chowTeks(x.t):x.t&&x.a==="kong"?" "+esc(U.label(x.t)):""}</button>`).join("");
   const bolehBuang=A.some(x=>x.a==="buang"),tangan=(V.mine||[]).slice(),ld=h.last_draw,i0=ld?tangan.lastIndexOf(ld):-1;
   if(i0>=0)tangan.splice(i0,1);
+  const giliranBaru=h.phase==="buang"&&h.turn===aku.seat&&sekali(kunci+"g"+h.wall_left);if(giliranBaru)nanti.push(()=>gerak("getar",[15,40,15]));
+  const datang=ld&&i0>=0&&sekali(kunci+"d"+h.wall_left+ld);
   return `<div class="meja-atas"><span>Angin ronde <b>${ANGIN[r.round_wind-1]}</b></span><span>Tangan <b>${r.hand_no}/${r.max_hands}</b></span><a href="cara-main.html" target="_blank" rel="noopener" class="small">Aturan</a></div>
    ${lain.map(kursi).join("")}
    ${tengah}
-   <section class="aku${h.turn===aku.seat?" giliran":""}"><div class="row"><b>${esc(aku.name)} <span class="small muted">${ANGIN[aku.wind-1]||""}${aku.seat===r.dealer?" · bandar":""}</span></b><span class="small">${aku.score} poin game</span></div>
+   <section class="aku${h.turn===aku.seat?" giliran":""}${giliranBaru?" baru-giliran":""}"><div class="row"><b>${esc(aku.name)} <span class="small muted">${ANGIN[aku.wind-1]||""}${aku.seat===r.dealer?" · bandar":""}</span></b><span class="small">${aku.score} poin game</span></div>
      ${aku.melds.length||aku.flowers.length?`<div class="sets">${aku.melds.map(set).join("")}${aku.flowers.map(t=>ubin(t,"kecil")).join("")}</div>`:""}
-     <div class="tangan${bolehBuang?" bisa":""}">${tangan.map((t,i)=>ubin(t,pilihI===i?"naik":"",`data-t="${t}" data-i="${i}" role="button" tabindex="0"`)).join("")}${ld&&i0>=0?`<span class="jarak"></span>${ubin(ld,"baru"+(pilihI===99?" naik":""),`data-t="${ld}" data-i="99" role="button" tabindex="0"`)}`:""}</div>
+     <div class="tangan${bolehBuang?" bisa":""}">${tangan.map((t,i)=>ubin(t,pilihI===i?"naik":"",`data-t="${t}" data-i="${i}" role="button" tabindex="0"`)).join("")}${ld&&i0>=0?`<span class="jarak"></span>${ubin(ld,"baru"+(pilihI===99?" naik":"")+(datang?" datang":""),`data-t="${ld}" data-i="99" role="button" tabindex="0"`)}`:""}</div>
      ${tombol?`<div class="aksi">${tombol}</div>`:""}
      ${bolehBuang&&pilih?`<button type="button" class="btn" id="buang" style="width:100%">Buang ${esc(U.label(pilih))}</button>`:""}
-     <div class="buangan">${aku.discards.map(t=>ubin(t,"mini")).join("")}</div></section>
+     <div class="buangan">${akhir(aku.discards,kunci+"x"+aku.seat+":")}</div></section>
    ${vHasil()}`}
 const chowTeks=t=>{const s=t[0],n=+t.slice(1);return `${n}-${n+1}-${n+2}`};
 function vHasil(){const h=V.hand;if(h.phase!=="selesai"||!h.result)return "";const x=h.result,S=V.seats,nama=n=>{const s=S.find(y=>y.seat===n);return s?esc(s.name):"-"};
-  if(x.seri)return `<section class="card hasil-tangan"><h2>Seri</h2><p class="small">Tembok habis, tidak ada yang menang. Bandar tetap.</p><p class="small muted">Tangan berikutnya <span data-sisa>${sisa()}</span></p></section>`;
-  return `<section class="card hasil-tangan"><h2>${nama(x.winner)} menang</h2><p class="small">${x.self?"Menang sendiri (ambil dari tembok)":`Dari buangan ${nama(x.from)}`} · <b>${x.faan} faan</b> = ${x.points} poin game</p>
+  const aku=S.find(s=>s.me),pertama=sekali(V.room.id+":"+V.room.hand_no+":h");
+  if(pertama)nanti.push(x.seri?()=>gerak("getar","ketuk"):x.winner===aku.seat?()=>{gerak("gembira",document.querySelector(".hasil-tangan h2"),{n:28});gerak("stempel","和");gerak("getar","hore")}:()=>gerak("getar",[30,60,30]));
+  const anim=pertama?" anim":"";
+  if(x.seri)return `<section class="card hasil-tangan seri${anim}"><h2>Seri</h2><p class="small">Tembok habis, tidak ada yang menang. Bandar tetap.</p><p class="small muted">Tangan berikutnya <span data-sisa>${sisa()}</span></p></section>`;
+  return `<section class="card hasil-tangan ${x.winner===aku.seat?"menang":"kalah"}${anim}"><h2>${x.winner===aku.seat?"Kamu menang!":nama(x.winner)+" menang"}</h2><p class="small">${x.self?"Menang sendiri (ambil dari tembok)":`Dari buangan ${nama(x.from)}`} · <b>${x.faan} faan</b> = ${x.points} poin game</p>
    <div class="sets">${(x.melds||[]).map(set).join("")}</div><div class="tangan">${(x.hand||[]).map(t=>ubin(t,"kecil")).join("")}</div>
    <ul class="faan">${x.items.map(([n,f])=>`<li><span>${esc(n)}</span><b>${f}</b></li>`).join("")}</ul>
    <p class="small">${S.map(s=>`${esc(s.name)} ${x.pay[s.seat]>0?"+":""}${x.pay[s.seat]}`).join(" · ")}</p>
    <p class="small muted">${V.room.hand_no>=V.room.max_hands?"Room selesai":"Tangan berikutnya"} <span data-sisa>${sisa()}</span></p></section>`}
-function vSelesai(){const S=V.seats.slice().sort((a,b)=>b.score-a.score);
-  return kepala("Room "+esc(V.room.code))+`<section class="card hasil"><h2>Room selesai</h2><ol class="peringkat" style="width:100%">${S.map((s,i)=>`<li class="${s.me?"aku":""}"><span class="no">${i+1}</span><span>${esc(s.name)}</span><b>${s.score}</b></li>`).join("")}</ol>
+function vSelesai(){const S=V.seats.slice().sort((a,b)=>b.score-a.score),baru=sekali(V.room.id+":selesai");
+  if(baru)nanti.push(S[0].me?()=>{gerak("gembira",document.querySelector(".hasil h2"),{n:32});gerak("getar","hore")}:()=>gerak("getar","sukses"));
+  return kepala("Room "+esc(V.room.code))+`<section class="card hasil"><h2>Room selesai</h2><ol class="peringkat" style="width:100%">${S.map((s,i)=>`<li class="${baru?"masuk":""}${s.me?" aku":""}" style="animation-delay:${i*.08}s"><span class="no">${i+1}</span><span>${esc(s.name)}</span><b>${s.score}</b></li>`).join("")}</ol>
    <p class="small muted">${V.history.length} tangan dimainkan. Skor hanya untuk seru-seruan.</p><button type="button" class="btn gold" id="lagi" style="width:100%">Kembali ke lobi</button></section>`}
 
-function render(){const app=$("app");clearInterval(jam);
+function render(){const app=$("app");clearInterval(jam);tampil(app);const ef=nanti;nanti=[];setTimeout(()=>ef.forEach(f=>f()),0)}
+function tampil(app){const lyr=(V&&V.room&&V.room.status)||"lobi";if(app.dataset.v!==lyr){app.dataset.v=lyr;gerak("layar",app)}
   if(!sb||belum){app.innerHTML=kepala("Mahjong 4 Pemain")+`<section class="card"><h2>Segera dibuka</h2><p class="small muted">Mahjong 4 Pemain belum disambungkan.</p></section>`;return}
   if(!me){app.innerHTML=kepala("Mahjong 4 Pemain")+`<section class="card"><h2>Masuk dulu</h2><p class="small">Pakai akun Kolam Koi. Masuk dengan nomor HP dan PIN, lalu kembali ke sini.</p><a class="btn gold" style="display:grid;place-items:center;text-decoration:none" href="../?tab=game">Buka Kolam Koi</a></section>`;return}
   const st=V&&V.room&&V.room.status;
   if(st==="lobi"){app.innerHTML=vRuang();ikat();return}
-  if(st==="main"){app.innerHTML=vMeja();ikat();jam=setInterval(()=>document.querySelectorAll("[data-sisa]").forEach(el=>el.textContent=sisa()),1000);return}
+  if(st==="main"){app.innerHTML=vMeja();ikat();const detak=()=>document.querySelectorAll("[data-sisa]").forEach(el=>{const t=sisa();el.textContent=t;el.classList.toggle("mepet",parseInt(t,10)<=10)});detak();jam=setInterval(detak,1000);return}
   if(st==="selesai"){app.innerHTML=vSelesai();ikat();return}
   if(st==="batal"){toast("Room dibatalkan tuan rumah.");V=null;clearInterval(poll)}
   app.innerHTML=vLobi();ikat()}
@@ -140,8 +154,8 @@ function ikat(){const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
   on("ya-poin",()=>jalan(async()=>{await rpc("mj_unlock_points",{p_id:newId(),p_game:"mahjong4"});tanyaPoin=false;toast("1 room terbuka. Buat room sekarang.");await muatMe();keAtas()}));
   on("pakai-kode",()=>jalan(async()=>{const v=($("kode").value||"").trim();if(v.length<4)throw new Error("Ketik kode dari toko.");await rpc("mj_code_use",{p_code:v});toast("Kode diterima. Buat room sekarang.");await muatMe();keAtas()}));
   const q=$("qris");if(q)q.onerror=()=>{$("qris-box").innerHTML=`<p class="small bad">Gambar QRIS belum tersedia. Bayar di kasir.</p>`};
-  document.querySelectorAll(".tangan.bisa [data-t]").forEach(el=>{el.onclick=()=>{const t=el.dataset.t,i=+el.dataset.i;if(pilihI===i){aksi("buang",t)}else{pilih=t;pilihI=i;render()}}});
-  on("buang",()=>aksi("buang",pilih));
+  document.querySelectorAll(".tangan.bisa [data-t]").forEach(el=>{el.onclick=()=>{const t=el.dataset.t,i=+el.dataset.i;if(pilihI===i){el.classList.add("terbang");aksi("buang",t)}else{pilih=t;pilihI=i;render()}}});
+  on("buang",()=>{const n=document.querySelector(".tangan .naik");if(n)n.classList.add("terbang");aksi("buang",pilih)});
   document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>aksi(b.dataset.a,b.dataset.t||null))}
 
 async function boot(){if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}
