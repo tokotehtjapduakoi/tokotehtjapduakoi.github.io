@@ -41,6 +41,19 @@
     if (t) el.textContent = t;
   });
 
+  /* ---------- Tombol Lokasi: link Maps cabang yang buka ---------- */
+  var lm = document.getElementById("l-maps");
+  var cabBuka = (C.cabang || []).filter(function (c) { return c && String(c.status || "").toLowerCase() !== "segera" && amanUrl(c.maps); })[0];
+  if (lm && cabBuka) lm.setAttribute("href", amanUrl(cabBuka.maps));
+
+  /* ---------- Tombol utama: goyang halus saat diketuk ---------- */
+  var nav = document.getElementById("tautan");
+  if (nav) nav.addEventListener("pointerdown", function (e) {
+    var a = e.target.closest && e.target.closest(".card");
+    if (!a) return;
+    a.classList.remove("goyang"); void a.offsetWidth; a.classList.add("goyang");
+  });
+
   /* ---------- Jam buka & foto cup ---------- */
   var jb = document.getElementById("jam-buka");
   if (jb && !C.jamBuka) jb.hidden = true;
