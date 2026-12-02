@@ -105,3 +105,19 @@
   s.textContent = JSON.stringify(ld);
   document.head.appendChild(s);
 })();
+
+/* Parallax pelan di hero: hanya mengubah satu variabel CSS (transform), berhenti setelah hero lewat. */
+(function () {
+  var lapis = document.querySelector(".hero__lapis");
+  if (!lapis || !window.requestAnimationFrame) return;
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var tunggu = false;
+  function atur() {
+    tunggu = false;
+    var y = window.scrollY || 0, h = lapis.offsetHeight || 300;
+    if (y > h * 1.5) y = h * 1.5;
+    lapis.style.setProperty("--parallax", Math.round(y * 0.35) + "px");
+  }
+  addEventListener("scroll", function () { if (!tunggu) { tunggu = true; requestAnimationFrame(atur); } }, { passive: true });
+  atur();
+})();
