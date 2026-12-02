@@ -42,3 +42,43 @@ figure{margin:0;border-radius:10px;overflow:hidden;background:#e9e1cd;box-shadow
 .member h2{color:#F6EFDF;margin:0 0 8px;font-size:21px}.member p{margin:0 0 12px;font-size:15px}
 .member-tombol{display:inline-flex;align-items:center;min-height:46px;padding:10px 20px;border-radius:999px;background:#C9A24B;color:#08301F;font-weight:700;text-decoration:none}
 .member-tombol:focus-visible{outline:3px solid #F6EFDF;outline-offset:3px}
+
+/* ===== Tampilan hidup (brand kopitiam): judul Oswald, Cinzel untuk merek, stempel 茶, bingkai meander ===== */
+:root{color-scheme:light;--marun:#7A1F2B;--stempel:#B3261E;--f-judul:"Oswald","Arial Narrow",Impact,sans-serif;--f-merek:"Cinzel",Georgia,serif;
+  --meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'%3E%3Cpath d='M0 11h4V3h8v6H8V6M12 11h4V3h8' fill='none' stroke='%23C9A24B' stroke-width='1.6'/%3E%3C/svg%3E")}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark}}
+body{font-size:17px}
+.kepala{position:relative}
+.kepala b{font:700 17px var(--f-merek);letter-spacing:.16em;text-transform:uppercase;color:var(--hijau)}
+.kepala-logo{border-radius:50%;animation:ayun 4s ease-in-out infinite}
+@keyframes ayun{50%{transform:rotate(-6deg)}}
+.stempel-pojok{margin-left:auto;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:3px double var(--stempel);color:var(--stempel);
+  font:700 20px/1 "Shippori Mincho",serif;rotate:-12deg}
+h1{font:700 34px/1.05 var(--f-judul);text-transform:uppercase;letter-spacing:.02em;color:var(--hijau)}
+h2{font-family:var(--f-judul);text-transform:uppercase;letter-spacing:.03em}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px}
+.chip-tema{padding:3px 12px;border-radius:999px;background:var(--hijau);color:var(--krem);font-weight:600}
+.foto{position:relative;padding:14px 0;background:#fff8ea}
+.foto::before,.foto::after{content:"";position:absolute;left:0;right:0;height:12px;background:var(--meander) repeat-x center/24px 12px;opacity:.85}
+.foto::before{top:1px}.foto::after{bottom:1px}
+.foto img{animation:muncul .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes muncul{from{opacity:0;transform:translateY(12px) scale(.98)}}
+.btn{font-size:17px;transition:transform .14s ease}
+.tiga-langkah{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tiga-langkah li{display:grid;justify-items:center;gap:6px;text-align:center;font-size:15px;line-height:1.3;padding:10px 6px;border-radius:12px;background:rgba(14,77,50,.06)}
+.tiga-langkah span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--marun);color:var(--krem);font:600 15px var(--f-judul);box-shadow:inset 0 0 0 1.5px var(--emas)}
+.stiker-simpan{display:inline-block;margin:18px 0 0;padding:6px 14px;border-radius:8px;background:var(--hijau);color:var(--krem);font:500 16px var(--f-judul);
+  text-transform:uppercase;letter-spacing:.03em;rotate:-1.5deg;box-shadow:3px 3px 0 rgba(0,0,0,.18)}
+.stiker-simpan b{color:var(--emas)}
+.catatan{font-size:15px}
+.stempel-besar{display:grid;place-items:center;width:84px;height:84px;margin-bottom:10px;border-radius:50%;border:5px double var(--stempel);color:var(--stempel);
+  font:700 40px/1 "Shippori Mincho",serif;rotate:-12deg;animation:cap .3s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes cap{from{transform:scale(1.6);opacity:0}}
+.kosong .btn.ghost{flex:none}
+.kaki{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;text-align:left}
+.kaki .ig{font-weight:600;color:var(--hijau)}
+.member h2,.acara h2{font-size:22px}
+@media (prefers-color-scheme:dark){.kepala b,h1{color:var(--krem)}.chip-tema{background:var(--emas);color:var(--malam)}.tiga-langkah li{background:rgba(246,239,223,.06)}
+  .foto{background:#18201b}.kaki .ig{color:var(--emas)}.stiker-simpan{background:var(--emas);color:var(--malam)}.stiker-simpan b{color:var(--marun)}}
+@media (prefers-reduced-motion:reduce){.kepala-logo,.foto img,.stempel-besar{animation:none}}
+@media (max-width:360px){.tiga-langkah li{font-size:14px}}

@@ -236,3 +236,27 @@ nav.tabs button span,nav.tabs button{text-overflow:ellipsis}
 .app{grid-template-columns:minmax(0,1fr)}.app>*,.card>*,.top>*{min-width:0}
 .top h1,.hero h1,.head h1{overflow-wrap:break-word}
 .brand>div{min-width:0}
+
+/* ===== Animasi khas Kolam: riak air saat diketuk, koi asli berenang di kepala, kotak dompet bisa dibalik ===== */
+[data-g-ketuk="riak"] .g-kilau{width:70px;height:70px;margin:-35px 0 0 -35px;background:none;border:2px solid rgba(14,77,50,.55);
+  box-shadow:0 0 0 7px rgba(47,111,143,.18),inset 0 0 0 5px rgba(201,162,75,.25);animation:riak .42s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes riak{from{transform:scale(.15);opacity:.9}to{transform:scale(1.35);opacity:0}}
+.top .koi-renang{position:absolute;top:8px;left:0;width:56px;height:56px;border-radius:50%;opacity:.28;pointer-events:none;
+  animation:koi-lintas 22s linear infinite}
+@keyframes koi-lintas{0%{transform:translateX(-70px) rotate(-8deg)}25%{transform:translateX(30vw) translateY(10px) rotate(6deg)}
+  50%{transform:translateX(60vw) rotate(-6deg)}75%{transform:translateX(80vw) translateY(8px) rotate(4deg)}100%{transform:translateX(560px) rotate(-8deg)}}
+@media (min-width:600px){@keyframes koi-lintas{0%{transform:translateX(-70px)}50%{transform:translateX(260px) translateY(10px) rotate(6deg)}100%{transform:translateX(560px)}}}
+.top .brand,.top .hi,.top .wallet{position:relative;z-index:1}
+.wflip{position:relative;display:grid;min-width:0;min-height:64px;padding:0;border:2px solid #000;border-radius:14px;background:var(--hijau-gelap);color:var(--krem);
+  font:inherit;text-align:left;cursor:pointer;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.wflip .wmuka,.wflip .wbalik{grid-area:1/1;display:grid;align-content:center;padding:8px 10px;min-width:0;transition:opacity .2s}
+.wflip .wbalik{opacity:0;font-size:12.5px;line-height:1.3;color:var(--krem);background:var(--marun);border-radius:12px}
+.wflip.balik{transform:rotateX(180deg)}
+.wflip.balik .wmuka{opacity:0}.wflip.balik .wbalik{opacity:1;transform:rotateX(180deg)}
+.wflip b{font:700 26px/1.1 var(--f-display);font-variant-numeric:tabular-nums;color:var(--krem)}
+.wflip:first-child b{color:var(--emas);font-size:30px}
+.wflip span span,.wmuka>span{font-size:11.5px;color:#b9cdbf;line-height:1.25}
+.wflip .wmuka b,.wflip .wmuka>span{overflow-wrap:anywhere}
+.wflip:focus-visible{outline:3px solid var(--emas);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.top .koi-renang{animation:none;left:auto;right:110px}.wflip{transition:none}.wflip.balik,.wflip.balik .wbalik{transform:none}}
+.wflip .wbalik{grid-area:auto;position:absolute;inset:0;overflow:hidden;font-size:11.5px;padding:6px 8px}

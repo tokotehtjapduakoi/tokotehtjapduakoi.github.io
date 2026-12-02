@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-g-ketuk>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -69,18 +69,72 @@ input{font:16px system-ui;padding:10px;border:1px solid var(--garis);border-radi
 .kirim{padding:8px 12px;line-height:1.25}
 .kode{overflow-wrap:anywhere}
 @media (orientation:landscape) and (max-height:500px){.bar{max-height:62vh}main{padding-bottom:160px}}
+/* ===== Tampilan hidup (brand kopitiam): Oswald kapital, Cinzel, badge harga bulat, struk bayar, stempel 茶 ===== */
+:root{--f-judul:"Oswald","Arial Narrow",Impact,sans-serif;--f-merek:"Cinzel",Georgia,serif;--stempel:#B3261E;
+  --meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'%3E%3Cpath d='M0 11h4V3h8v6H8V6M12 11h4V3h8' fill='none' stroke='%23C9A24B' stroke-width='1.6'/%3E%3C/svg%3E")}
+body{font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:17px;
+  background-image:radial-gradient(circle at 50% 50%,rgba(14,77,50,.05) 0 2px,transparent 3px),radial-gradient(circle at 0 0,transparent 13px,rgba(14,77,50,.045) 14px 15px,transparent 16px),radial-gradient(circle at 100% 100%,transparent 13px,rgba(14,77,50,.045) 14px 15px,transparent 16px);background-size:44px 44px}
+.kepala{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.kepala .logo{border-radius:50%;flex:none;animation:ayun 4s ease-in-out infinite}
+@keyframes ayun{50%{transform:rotate(-7deg)}}
+.tjap{display:block;font:700 12px var(--f-merek);letter-spacing:.24em;color:var(--marun)}
+h1{font:700 30px/1.05 var(--f-judul);text-transform:uppercase;letter-spacing:.02em}
+.sub{margin:4px 0 0;font-size:15px}
+.stempel{margin-left:auto;flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:3px double var(--stempel);color:var(--stempel);font:700 22px/1 serif;rotate:-12deg}
+.alur{list-style:none;margin:8px 0 6px;padding:10px 8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;border-radius:14px;background:var(--hijau);color:var(--krem)}
+.alur li{display:grid;justify-items:center;gap:4px;text-align:center;font-size:14px;line-height:1.2}
+.alur span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--marun);box-shadow:inset 0 0 0 1.5px var(--emas);font:600 15px var(--f-judul)}
+h2{display:flex;align-items:center;gap:10px;margin:26px 0 8px;font:600 20px var(--f-judul);letter-spacing:.06em;color:var(--marun)}
+h2::after{content:"";flex:1;height:12px;background:var(--meander) repeat-x left center/24px 12px;opacity:.9}
+.item{border-radius:16px;box-shadow:3px 3px 0 rgba(14,77,50,.12)}
+.item>b{font:600 20px var(--f-judul);text-transform:uppercase;letter-spacing:.02em;color:var(--hijau)}
+.ukuran{display:flex;align-items:center;gap:10px}
+.badge-harga{display:inline-grid;place-items:center;flex:none;width:48px;height:48px;border-radius:50%;background:var(--marun);color:var(--krem);
+  font:600 16px/1 var(--f-judul);box-shadow:0 0 0 2px #fff,0 0 0 3px var(--emas);rotate:-6deg;transition:transform .2s cubic-bezier(.2,1.5,.4,1)}
+.var:active .badge-harga,.var.g-pop .badge-harga{transform:scale(1.12) rotate(6deg)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.step button,.tambah{min-width:48px;min-height:48px}
+.tambah{background:var(--hijau);color:#fff;border-color:var(--hijau);font:600 16px var(--f-judul);letter-spacing:.04em;text-transform:uppercase}
+#kartu-koi{position:relative;margin-top:22px;padding-left:68px;border-color:var(--emas)}
+.kartu-koi-logo{position:absolute;left:12px;top:14px;border-radius:50%}
+.kaki{margin:18px 0 0;font-size:15px}.kaki a{color:var(--hijau);font-weight:600}
+/* kartu pesanan = struk/bon: tepi bawah bergerigi, kode besar */
+.kartu-pesanan{border-radius:6px 6px 0 0;padding-bottom:22px;border:0;box-shadow:none;
+  -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,radial-gradient(circle 6px at 8px 100%,#0000 98%,#000) bottom/16px 10px repeat-x;
+  mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,radial-gradient(circle 6px at 8px 100%,#0000 98%,#000) bottom/16px 10px repeat-x}
+.kartu-pesanan .kode{font-family:var(--f-judul);border-block:2px dashed var(--garis);padding:4px 0}
+.langkah-bayar{list-style:none;counter-reset:l;margin:10px 0 4px;padding:0;display:grid;gap:8px}
+.langkah-bayar li{counter-increment:l;position:relative;padding-left:38px;min-height:28px}
+.langkah-bayar li::before{content:counter(l);position:absolute;left:0;top:-1px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;
+  background:var(--marun);color:var(--krem);font:600 15px var(--f-judul);box-shadow:inset 0 0 0 1.5px var(--emas)}
+.catatan-batas{font-size:15px;color:var(--muted);margin:4px 0}
+.bubble{position:relative;margin:12px 0 8px 10px;padding:10px 14px;border-radius:14px 14px 14px 4px;background:#DCF2D8;color:#123b23;font-size:16px;box-shadow:1px 1px 0 rgba(0,0,0,.08)}
+.bubble::before{content:"";position:absolute;left:-8px;bottom:0;border:8px solid transparent;border-right-color:#DCF2D8;border-bottom-color:#DCF2D8}
+.aksi button.utama{background:var(--marun);border-color:var(--marun)}
+.kirim{font:600 17px var(--f-judul);letter-spacing:.03em}
+@media (max-width:360px){.alur li{font-size:13px}h1{font-size:26px}}
+.kepala>div{min-width:0}.kepala h1{overflow-wrap:anywhere}.ukuran{min-width:0}.ukuran>span:last-child{min-width:0;overflow-wrap:anywhere}
+@media (max-width:300px){.alur{grid-template-columns:1fr 1fr}.stempel{display:none}.kepala .logo{width:40px;height:40px}h1{font-size:22px}
+  .ukuran{flex-wrap:wrap}.badge-harga{width:40px;height:40px;font-size:13px}h2{flex-wrap:wrap}h2::after{min-width:40px}#kartu-koi{padding-left:14px}.kartu-koi-logo{display:none}}
+@media (prefers-reduced-motion:reduce){.kepala .logo{animation:none}.badge-harga{transition:none}}
 </style>
-<link rel="stylesheet" href="../assets/gerak.css?v=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/gerak.css?v=2">
 </head>
 <body>
 <main>
-<h1>Tjap Dua Koi</h1>
-<p class="sub">Teh tarik &amp; teman makan · Mahakam Lampion Garden<br>Pesan online: pilih menu, kirim atas namamu, bayar QRIS, lalu ambil di kasir.</p>
+<header class="kepala"><img class="logo" src="../assets/logo.png" alt="" width="56" height="56"><div><span class="tjap">TJAP DUA KOI</span><h1>Menu Teh Tarik</h1>
+  <p class="sub">Teh tarik &amp; teman makan · Mahakam Lampion Garden</p></div><span class="stempel" aria-hidden="true">茶</span></header>
+<ol class="alur" aria-label="Cara pesan online">
+  <li><span>1</span>Pilih menu</li><li><span>2</span>Kirim atas namamu</li><li><span>3</span>Bayar QRIS</li><li><span>4</span>Ambil di kasir</li></ol>
 <p class="item galat" id="tutup-online" hidden>Pesan online belum tersedia, silakan pesan langsung di kasir.</p>
 <div id="status"></div>
 <div id="menu"><p class="muted">Memuat menu...</p><div class="g-skel" aria-hidden="true"><i class="g-blok"></i><i class="g-blok"></i><i class="g-blok"></i></div></div>
-<div class="item" id="kartu-koi" style="margin-top:22px;border-color:var(--emas)"><b>Jangan lupa kartu koimu</b>
+<div class="item" id="kartu-koi"><img class="kartu-koi-logo" src="../assets/logo.png" alt="" width="44" height="44"><b>Jangan lupa kartu koimu</b>
   <p class="muted" style="margin:6px 0 0">Setiap pembelian dapat nota dan kartu koi lewat QR di HP kasir. Belum ditawari? Minta saja ke kasir<span id="lapor"></span>.</p></div>
+<p class="kaki"><a href="https://instagram.com/tokoteh.tjapduakoi" target="_blank" rel="noopener">@tokoteh.tjapduakoi</a></p>
 </main>
 <div class="bar" id="bar" hidden><div class="in">
   <div id="keranjang" aria-label="Pesananmu"></div>
@@ -89,7 +143,7 @@ input{font:16px system-ui;padding:10px;border:1px solid var(--garis);border-radi
   <p class="galat" id="pesan" role="status"></p>
 </div></div>
 <script src="../kasir/config.js"></script>
-<script src="../assets/gerak.js?v=1"></script>
+<script src="../assets/gerak.js?v=2"></script>
 <script>
 (function(){
 // Gerak (assets/gerak.js): animasi & umpan balik. Kalau gagal dimuat, semua jadi no-op.
@@ -98,6 +152,9 @@ const C=window.KASIR_CONFIG||{},$=id=>document.getElementById(id),el=$("menu"),b
 const MAKS_BARIS=10,MAKS_ITEM=20,MAKS_SIMPAN=3,WA=/^\d{8,15}$/.test(C.waNomor||"")?C.waNomor:"6281345306571";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rp=n=>"Rp"+Math.round(Number(n)||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
+// Harga dalam badge bulat, format singkat "15rb" (harga lengkap tetap dibacakan pembaca layar).
+const rb=n=>{n=Math.round(Number(n)||0);return n>=1000?String(Math.round(n/100)/10).replace(".",",")+"rb":String(n)};
+const badge=n=>`<span class="badge-harga"><span class="sr">${rp(n)}</span><span aria-hidden="true">${rb(n)}</span></span>`;
 const baca=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}};
 const tulis=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const acak=n=>{const a="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",b=new Uint8Array(n);crypto.getRandomValues(b);return [...b].map(x=>a[x%62]).join("")};
@@ -160,9 +217,9 @@ function vPanel(v){const g=[...new Set(v.options.map(o=>o.grp))];
     `<button type="button" data-opsi="${esc(o.id)}" aria-pressed="${panel.opts.includes(o.id)}">${esc(o.name)}${o.price?" +"+rp(o.price):""}</button>`).join("")}</div>`).join("")}
     <div class="aksi"><button type="button" id="panel-x">Batal</button><button type="button" class="utama" id="panel-ok">Masukkan · ${rp(hargaBaris({vid:panel.vid,opts:panel.opts}))}</button></div></div>`}
 function vMenu(items){const kats=[...new Set(items.map(i=>i.category||"Menu"))],aktif=bisaPesan();
-  return kats.map(k=>`<h2>${esc(k)}</h2>`+items.filter(i=>(i.category||"Menu")===k).map(i=>`<div class="item"><b>${esc(i.name)}</b>
+  return kats.map(k=>`<h2><span>${esc(k)}</span></h2>`+items.filter(i=>(i.category||"Menu")===k).map(i=>`<div class="item"><b>${esc(i.name)}</b>
     ${(i.variants||[]).map(v=>{const nm=`${esc(i.name)} ${esc(v.name)}`,n=L.filter(l=>l.vid===v.id).reduce((a,l)=>a+l.qty,0);
-      return `<div class="var${v.sold_out?" habis":""}"><span>${esc(v.name)} <b>${rp(v.price)}</b></span>${v.sold_out?`<span class="lencana" aria-label="${nm} habis">Habis</span>`
+      return `<div class="var${v.sold_out?" habis":""}"><span class="ukuran">${badge(v.price)}<span>${esc(v.name)}</span></span>${v.sold_out?`<span class="lencana" aria-label="${nm} habis">Habis</span>`
         :!aktif?""
         :(i.options||[]).length?`<span class="step">${n?`<output>${n}</output>`:""}<button type="button" class="tambah" data-pilih="${esc(v.id)}" aria-label="Tambah ${nm}">Tambah</button></span>`
         :`<span class="step"><button type="button" data-m="${esc(v.id)}" aria-label="Kurangi ${nm}">−</button><output>${n}</output><button type="button" data-p="${esc(v.id)}" aria-label="Tambah ${nm}">+</button></span>`}</div>
@@ -232,9 +289,9 @@ function vKartu(o){const st=TEKS[o.status]?o.status:"menunggu_bayar",bayar=st===
     ${bayar&&(QRIS||QRIS_GAGAL)?`<div class="qris">${mepet?`<p class="peringatan"><b>Waktu bayar hampir habis — pesan ulang kalau belum bayar</b></p>`
         :QRIS?`<p class="sisa${sisa<MEPET?" mepet":""}">Sisa waktu bayar <b class="hitung" data-at="${Number(o.at)||0}">${mmss(sisa)}</b></p><img src="${esc(QRIS)}" alt="QRIS Tjap Dua Koi"><p class="small" style="margin:0;font-size:.85em">QRIS sementara atas nama <b>TEA.IN X MEAT.IN</b> — milik pemilik yang sama dengan Tjap Dua Koi.</p>`
         :`<p class="peringatan">Gambar QRIS gagal dimuat. Kalau sudah terlanjur bayar, ketuk tombol di bawah.</p>`}
-      <p>1. Scan QRIS ini dan bayar <b>tepat ${rp(o.total)}</b>.<br>2. Ketuk tombol di bawah, WhatsApp toko akan terbuka.<br>
-      3. Saat ambil, sebutkan nama &amp; kode <b>${esc(o.code)}</b> ke kasir.<br>Belum dibayar dalam 15 menit = pesanan batal otomatis.</p>
-      <p class="petunjuk-wa"><b>Setelah WhatsApp terbuka, lampirkan screenshot bukti bayar lalu Kirim.</b></p>
+      <ol class="langkah-bayar"><li>Scan QRIS ini dan bayar <b>tepat ${rp(o.total)}</b>.</li><li>Ketuk tombol di bawah, WhatsApp toko akan terbuka.</li>
+      <li>Saat ambil, sebutkan nama &amp; kode <b>${esc(o.code)}</b> ke kasir.</li></ol><p class="catatan-batas">Belum dibayar dalam 15 menit = pesanan batal otomatis.</p>
+      <p class="petunjuk-wa bubble"><b>Setelah WhatsApp terbuka, lampirkan screenshot bukti bayar lalu Kirim.</b></p>
       <div class="aksi"><button type="button" class="utama" data-sudah="${esc(o.code)}">Saya sudah bayar — kirim bukti</button></div></div>`:""}
     ${st==="menunggu_cek"?`<a class="wa" href="${esc(waBukti(o))}">Kirim ulang bukti ke WA</a>`:""}
     ${st==="kedaluwarsa"||(st==="ditolak"&&o.reason==="tidak_dibayar")?`${st==="kedaluwarsa"?`<p>Kalau sudah terlanjur bayar, hubungi toko / tunjukkan bukti ke kasir.</p>`:""}<a class="wa" href="${esc(waHubungi(o))}">Hubungi toko lewat WA</a>`:""}
@@ -244,7 +301,7 @@ function tampilStatus(){clearTimeout(tCek);clearInterval(tDetik);const x=daftarP
   // Status berubah sejak terakhir tampil: kartu masuk dengan transisi; "Diterima" = konfeti kecil + getar.
   for(const k of stEl.querySelectorAll(".kartu-pesanan")){const o=x.find(o=>o.code===k.dataset.kode);if(!o)continue;
     const lalu=statusLalu.get(o.code);statusLalu.set(o.code,o.status);
-    if(lalu&&lalu!==o.status){G.layar(k);if(o.status==="diterima"){G.gembira(k.querySelector(".status-teks")||k);G.getar("hore")}}}
+    if(lalu&&lalu!==o.status){G.layar(k);if(o.status==="diterima"){if(G.stempel)G.stempel();G.gembira(k.querySelector(".status-teks")||k);G.getar("hore")}}}
   stEl.querySelectorAll("[data-tutup]").forEach(b=>b.onclick=()=>{tulis("menu.pesanan",daftarPesanan().filter(o=>o.code!==b.dataset.tutup));tampilStatus()});
   stEl.querySelectorAll("[data-sudah]").forEach(b=>b.onclick=()=>G.sibuk(b,async()=>{const g=b.closest(".kartu-pesanan").querySelector(".galat");g.textContent="";b.disabled=true;G.getar("ketuk");
     try{await rpc("pos_preorder_paid",{p_code:b.dataset.sudah,p_device:HP});simpanStatus(b.dataset.sudah,"menunggu_cek",null);tampilStatus();G.centang();

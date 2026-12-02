@@ -30,3 +30,44 @@
 .produk{grid-template-columns:44px 1fr;align-items:center;column-gap:12px}
 .produk .isi{display:grid;gap:2px}.produk small{font-size:12px;opacity:.75}
 .produk .ikon-layout{width:44px;height:64px}.ikon-layout .kertas{fill:#F6EFDF}.ikon-layout .slot{fill:#C9A24B;opacity:.85}
+
+/* ===== Tampilan hidup (brand kopitiam): alur 3 langkah, badge harga bulat, tiket bersobek, struk QRIS ===== */
+.alur-tiket{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.alur-tiket li{position:relative;display:grid;justify-items:center;text-align:center;gap:2px;padding:12px 6px 10px;border:var(--garis);border-radius:14px;background:var(--paper);box-shadow:var(--bayang-kecil)}
+.alur-tiket li:nth-child(2){rotate:-1.5deg}
+.alur-tiket .no{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--emas);color:var(--hitam);font:700 16px var(--f-display);border:2px solid var(--line)}
+.alur-tiket b{font:700 15px var(--f-display);text-transform:uppercase;letter-spacing:.02em}
+.alur-tiket small{font-size:12px;color:var(--muted);line-height:1.25}
+.badge-harga{display:inline-grid;place-items:center;align-content:center;flex:none;width:66px;height:66px;border-radius:50%;background:var(--marun);color:var(--krem);
+  font:700 21px/1 var(--f-display);border:2.5px solid var(--line);box-shadow:var(--bayang-kecil);rotate:-8deg;transition:transform .2s cubic-bezier(.2,1.5,.4,1)}
+.badge-harga small{display:block;font:600 11px/1.1 var(--f-body);text-transform:uppercase;letter-spacing:.06em;color:var(--emas)}
+.badge-harga.emas{background:var(--emas);color:var(--hitam)}.badge-harga.emas small{color:var(--marun)}
+.card:hover .badge-harga,.card:active .badge-harga{transform:scale(1.08) rotate(4deg)}
+.poin-bar{height:14px;border:2px solid var(--line);border-radius:999px;background:var(--soft);overflow:hidden}
+.poin-bar i{display:block;height:100%;background:repeating-linear-gradient(45deg,var(--emas) 0 8px,#d8b45f 8px 16px);border-radius:999px;transform-origin:left;animation:isi-bar .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes isi-bar{from{transform:scaleX(0)}}
+.poin-ket b{font:700 18px var(--f-display)}
+/* tiket siap = karcis bersobek dengan stempel 茶 */
+.tiket.siap{position:relative;padding:16px 16px 14px;border:2.5px solid var(--line);
+  -webkit-mask:radial-gradient(circle 9px at 0 58%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 58%,#0000 98%,#000) right/51% 100% no-repeat;
+  mask:radial-gradient(circle 9px at 0 58%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 58%,#0000 98%,#000) right/51% 100% no-repeat}
+.tiket-sobek{justify-self:stretch;border-top:2px dashed rgba(246,239,223,.45)}
+.stempel-siap{position:absolute;right:14px;top:12px;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:3px double #F6EFDF;
+  color:#F6EFDF;font:700 24px/1 serif;rotate:-14deg;opacity:.9;animation:cap-stempel .3s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes cap-stempel{from{transform:scale(1.6);opacity:0}}
+/* QRIS = struk/bon dengan tepi bergerigi */
+.qris-kartu{border-radius:6px 6px 0 0;padding-bottom:22px;
+  -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,radial-gradient(circle 6px at 8px 100%,#0000 98%,#000) bottom/16px 10px repeat-x;
+  mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,radial-gradient(circle 6px at 8px 100%,#0000 98%,#000) bottom/16px 10px repeat-x}
+.langkah-nomor{list-style:none;padding:0;counter-reset:l}
+.langkah-nomor li{counter-increment:l;position:relative;padding-left:38px;min-height:28px}
+.langkah-nomor li::before{content:counter(l);position:absolute;left:0;top:0;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;
+  background:var(--emas);color:var(--hitam);font:700 14px var(--f-display);border:2px solid var(--line)}
+.pilih-bukti{display:flex;align-items:center;gap:12px;padding:12px 14px;border:2.5px dashed var(--line);border-radius:14px;background:var(--soft);color:var(--ink);cursor:pointer;position:relative}
+.pilih-bukti small{display:block;font-weight:500;color:var(--muted)}
+.pilih-bukti input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.pilih-bukti-ikon{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;background:var(--hijau);color:var(--emas)}
+.pilih-bukti-ikon svg{width:24px;height:24px}
+.produk{position:relative;transition:transform .14s ease,background .2s}
+.centang-pilih{position:absolute;top:8px;right:10px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#C9A24B;color:#1F2A25;font:700 14px/1 var(--f-body)}
+@media (prefers-reduced-motion:reduce){.poin-bar i,.stempel-siap{animation:none}.badge-harga{transition:none}}

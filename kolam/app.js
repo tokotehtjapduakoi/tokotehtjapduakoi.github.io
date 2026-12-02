@@ -191,9 +191,20 @@ function nav(){const n=$("tabs");n.hidden=!S;if(!S){n.innerHTML="";return}
   n.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(tab!==b.dataset.k)history.pushState({tab:b.dataset.k},"");tab=b.dataset.k;sel={};render();scrollTo(0,0);G.layar($("app"))})}
 const LAMP=`<svg class="lamp" viewBox="0 0 96 64" aria-hidden="true"><path d="M0 4q48 16 96 0" fill="none" stroke="#C9A24B" stroke-width="1.5"/>${[[22,9],[52,13],[80,8]].map(([x,y],i)=>`<g transform="translate(${x} ${y})"><line x1="0" y1="0" x2="0" y2="6" stroke="#C9A24B" stroke-width="1.5"/><rect x="-5" y="5" width="10" height="3" rx="1" fill="#1F2A25"/><ellipse cx="0" cy="17" rx="9" ry="11" fill="${i===1?"#D9822B":"#B3262E"}" stroke="#1F2A25" stroke-width="1.5"/><path d="M0 6v22M-5 8q-3 9 0 18M5 8q3 9 0 18" stroke="#1F2A25" stroke-width="1" fill="none" opacity=".5"/><rect x="-4" y="27" width="8" height="3" rx="1" fill="#1F2A25"/></g>`).join("")}</svg>`;
 const BACK=`<a class="back" href="../" aria-label="Kembali ke website toko"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>`;
-function top(inner){return `<header class="top">${LAMP}<div class="brand">${BACK}<div><span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1></div></div>${inner||""}</header>`}
+// Logo koi asli (gambar tangan) berenang pelan melintasi kepala kartu member. Hiasan, bukan tombol.
+const KOI_RENANG=`<img class="koi-renang" src="../assets/logo.png" alt="" aria-hidden="true" width="56" height="56">`;
+function top(inner){return `<header class="top">${LAMP}${KOI_RENANG}<div class="brand">${BACK}<div><span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1></div></div>${inner||""}</header>`}
 function header(){return top(`<p class="hi">Halo, <b>${esc(S.name)}</b></p>
- <div class="wallet"><div><b>${totalPts()}</b><span>poin kartu</span></div><div><b>${Math.min(distinct(),12)}<small style="font-size:16px;opacity:.7">/12</small></b><span>koleksi</span></div><div><b>${S.exchanged}</b><span>ditukar${S.bank?` · saldo ${S.bank}`:""}</span></div></div>`)}
+ <div class="wallet">${[
+   [`<b>${totalPts()}</b><span>poin kartu</span>`,"Tukar poin jadi minuman atau tiket booth di tab Tukar."],
+   [`<b>${Math.min(distinct(),12)}<small style="font-size:16px;opacity:.7">/12</small></b><span>koleksi</span>`,"Kumpulkan 12 jenis koi. Lihat semuanya di tab Kolam."],
+   [`<b>${S.exchanged}</b><span>ditukar${S.bank?` · saldo ${S.bank}`:""}</span>`,"Hadiah yang sudah kamu tukar. Sisa poin masuk saldo."]
+  ].map(([d,b],i)=>`<button type="button" class="wflip" data-wflip="${i}" aria-pressed="false"><span class="wmuka">${d}</span><span class="wbalik">${b}</span></button>`).join("")}</div>`)}
+// Kotak dompet bisa dibalik (ketuk) untuk penjelasan singkat; poin "berjalan" naik sekali tiap buka halaman.
+let dompetDihitung=false;
+function ikatDompet(){document.querySelectorAll("[data-wflip]").forEach(b=>b.onclick=()=>{const on=b.getAttribute("aria-pressed")!=="true";
+    b.setAttribute("aria-pressed",String(on));b.classList.toggle("balik",on)});
+  if(!dompetDihitung&&document.querySelector(".wallet")){dompetDihitung=true;if(G.hitungSemua)G.hitungSemua(document.querySelector(".wallet"),".wmuka b")}}
 // Level member dari total belanja (tampilan & penyemangat; tidak memberi diskon). Batas bisa diubah pemilik.
 const LEVEL=[[0,"Perunggu"],[300000,"Perak"],[1000000,"Emas"],[3000000,"Koi Raja"]];
 function vLevel(){const sp=S.spent||0,i=LEVEL.filter(([m])=>sp>=m).length-1,[,nm]=LEVEL[i],nx=LEVEL[i+1];
@@ -534,7 +545,7 @@ function render(){nav();if(!sb){$("app").innerHTML=vClosed();return}
   if(!S&&gagalMuat){$("app").innerHTML=vGagalMuat();$("ulang-muat").onclick=e=>G.sibuk(e.currentTarget,async()=>{await masukAwal();render();await klaimTertunda()});return}
   if(!S){$("app").innerHTML=vAuth();bindAuth();return}
   const v={game:vGame,tarik:vTarik,kolam:vKolam,tukar:vTukar,peringkat:vPeringkat,akun:vAkun}[tab]();$("app").innerHTML=v;
-  ({tarik:bindTarik,tukar:bindTukar,peringkat:bindPeringkat,akun:bindAkun,kolam:startPond}[tab]||(()=>{}))()}
+  ({tarik:bindTarik,tukar:bindTukar,peringkat:bindPeringkat,akun:bindAkun,kolam:startPond}[tab]||(()=>{}))();ikatDompet()}
 
 /* Sesi tersimpan -> muat data member. Gagal (sinyal lemah/putus): tampil kartu "Coba lagi", bukan layar masuk. */
 let gagalMuat=null;
