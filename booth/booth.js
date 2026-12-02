@@ -35,7 +35,7 @@ function ke(layar){S.screen=layar;diamSejak=Date.now();render()}
 function render(){const a=$("app");a.dataset.layar=S.screen;
   const v=V[S.screen];a.innerHTML=v?v():"";const b=B[S.screen];if(b)b();
   const f=a.querySelector("[autofocus]");if(f)f.focus()}
-const brand=()=>`<div class="merek"><img src="../assets/logo.png" alt="" class="merek-logo" id="logo-staf"><span>iPadBooth<small>Tjap Dua Koi</small></span></div>`;
+const brand=()=>`<div class="merek"><span class="merek-logo stempel-teh" id="logo-staf" aria-hidden="true">茶</span><span>iPadBooth<small>Tjap Dua Koi</small></span></div>`;
 /* Ikon garis sederhana (24x24, warna ikut teks). */
 const IKON={
   kamera:'<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/>',
@@ -77,7 +77,8 @@ const V={
     <label>Kata sandi<input id="pw" type="password" autocomplete="current-password" required></label>
     <label>Nama perangkat (opsional)<input id="nm" maxlength="40" placeholder="mis. iPad Lampion / HP kru"></label>
     ${S.galat?`<p class="err" role="alert">${esc(S.galat)}</p>`:""}
-    <button class="btn" id="fb">Masuk</button></form></div>`,
+    <button class="btn" id="fb">Masuk</button>
+    <p class="small muted minta-akun">Butuh akun? Minta ke pemilik (Kasir Koi → Atur → Staf).</p></form></div>`,
   tunggu:()=>{const cabut=S.kiosk&&S.kiosk.device==="revoked";
     return `<div class="panel-staf">${brand()}<h1>${cabut?"iPad ini diblokir":"Menunggu persetujuan pemilik"}</h1>
     <p class="muted">${cabut?"Minta pemilik membuka blokir di Pemilik Booth → Perangkat.":"Minta pemilik menyetujui iPad ini di Pemilik Booth → Perangkat, lalu tekan Cek lagi."}</p>
@@ -126,7 +127,7 @@ const V={
         <p class="err" id="tkerr" role="alert">${esc(S.tiketGalat||"")}</p>
         <button class="btn lebar" id="tkok">${esc(t("tiketCek"))}</button></form></section>
     <section class="opsi opsi-member" aria-labelledby="member-judul">
-      <div class="opsi-kepala">${nomor(no[2])}<img class="opsi-logo" src="../assets/logo.png" alt="" width="40" height="40">${minPoin?`<span class="chip-mini">${esc(t("tiketMemberPoin",{n:minPoin}))}</span>`:""}</div>
+      <div class="opsi-kepala">${nomor(no[2])}<span class="opsi-logo stempel-teh" aria-hidden="true">茶</span>${minPoin?`<span class="chip-mini">${esc(t("tiketMemberPoin",{n:minPoin}))}</span>`:""}</div>
       <h2 id="member-judul">${esc(t("tiketMemberJudul"))}</h2>
       <div class="opsi-member-isi"><div class="qr" id="qrbeli" aria-hidden="true"></div><p class="opsi-isi">${esc(t("tiketMemberIsi"))}</p></div></section>
     </div>
