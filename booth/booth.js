@@ -174,7 +174,7 @@ const V={
       <div class="jepretan">${S.shots.map((s,i)=>`<div class="mini"><canvas data-mini="${i}"></canvas>
         <button type="button" class="btn ghost kecil" data-ulang="${i}">${esc(t("ulang"))}</button></div>`).join("")}</div></section>
       <section class="grup"><h2 class="grup-judul">${ikon("palet")}${esc(t("grpWarna"))}</h2>
-      <p class="lbl">${esc(t("filter"))}</p><div class="chips">${I.FILTER_URUT.map(f=>`<button type="button" class="chip${filterAktif()===f?" on":""}" data-filter="${f}">${esc(t(f))}</button>`).join("")}</div>
+      <p class="lbl">${esc(t("filter"))}</p><div class="chips">${I.FILTER_GALERI.map(f=>`<button type="button" class="chip${filterAktif()===f?" on":""}" data-filter="${f}">${esc(t(f))}</button>`).join("")}</div>
       ${["brightness:terang","contrast:kontras","saturation:saturasi"].map(p=>{const [k,l]=p.split(":");
         return `<label class="geser"><span>${esc(t(l))}</span><input type="range" min="0.7" max="1.3" step="0.05" value="${S.atur[k]}" data-atur="${k}"></label>`}).join("")}</section>
       <section class="grup"><h2 class="grup-judul">${ikon("pena")}${esc(t("grpTulisan"))}</h2>
@@ -378,7 +378,7 @@ async function motionBerbingkai(){
   v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.src=url;
   v.style.cssText="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none";document.body.appendChild(v);
   const pembuka=v.play().catch(()=>{}); // dipanggil langsung dari ketukan Simpan: iOS mengizinkan pemutaran berikutnya
-  const opsi=Object.assign(opsiRangkai(sk),{shots:S.shots.map((s,i)=>i===akhir?v:s),
+  const opsi=Object.assign(opsiRangkai(sk),{ringan:true,shots:S.shots.map((s,i)=>i===akhir?v:s),
     mirror:S.shots.map((_,i)=>i===akhir?!!S.motionCermin:!!S.cermin[i])});
   let rec=null,jalan=true;const potong=[];
   try{

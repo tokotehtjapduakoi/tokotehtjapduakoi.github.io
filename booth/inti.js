@@ -47,8 +47,17 @@ function potongCover(sw,sh,dw,dh){
 
 /* ---------- Filter ----------
    Diproses per piksel (Safari iPad belum andal mendukung ctx.filter). */
+/* Gaya "galeri" (referensi IG pemilik, sama dengan booth Atelier Dua Kenari) memakai kolom tambahan:
+   hitam = titik hitam diangkat (matte), putih = batas sorot, bayang/sorot = rona [r,g,b], merah/hijau = kekuatan warna itu.
+   Efek kanvas (efekKanvas): glow, vinyet, grain, bocor (cahaya bocor hangat di pojok), beralur (kaca beralur). */
 const FILTER={
   asli:{},
+  teh:{c:1.06,s:0.9,hitam:16,putih:244,bayang:[8,4,-4],sorot:[12,6,-12],merah:1.05,hijau:0.85,vinyet:0.25,grain:0.035},
+  kolam:{c:1.12,s:0.92,hitam:10,putih:245,bayang:[-6,8,2],sorot:[12,7,-10],merah:0.95,hijau:1.08,vinyet:0.35,grain:0.04},
+  galerimono:{s:0,c:1.28,br:1.02,hitam:10,putih:248,sorot:[5,3,0],vinyet:0.3,grain:0.08},
+  jendela:{br:1.04,c:0.88,s:0.85,hitam:22,putih:250,sorot:[12,7,-2],bayang:[2,4,0],glow:0.42,bocor:0.3,grain:0.03},
+  karavan:{br:0.92,c:1.2,s:0.86,hitam:6,putih:244,bayang:[-4,8,4],sorot:[16,8,-12],merah:1.1,hijau:0.9,vinyet:0.5,grain:0.05},
+  kaca:{br:1.03,c:0.92,s:0.8,hitam:14,putih:250,sorot:[4,4,6],beralur:0.045,grain:0.02},
   hangat:{r:1.07,b:0.9,s:1.05},
   sejuk:{r:0.93,b:1.08,s:0.95},
   mono:{s:0,c:1.08},
@@ -56,7 +65,8 @@ const FILTER={
   pudar:{c:0.86,s:0.82,lift:22},
   cerah:{br:1.07,c:1.08,s:1.15}
 };
-const FILTER_URUT=["asli","hangat","sejuk","mono","sepia","pudar","cerah"];
+const FILTER_URUT=["teh","kolam","galerimono","jendela","karavan","kaca","asli","hangat","sejuk","mono","sepia","pudar","cerah"];
+const FILTER_GALERI=["teh","kolam","galerimono","jendela","karavan","kaca","asli"]; // yang ditawarkan di layar booth
 const jepit=v=>v<0?0:v>255?255:v;
 
 /* data: Uint8ClampedArray RGBA. atur: {filter, brightness, contrast, saturation} dengan 1 = netral (0.5..1.5). */
@@ -65,21 +75,68 @@ function filterPiksel(data,atur){
   const br=(f.br||1)*((atur&&atur.brightness)||1),c=(f.c||1)*((atur&&atur.contrast)||1);
   const s=(f.s===undefined?1:f.s)*((atur&&atur.saturation)||1);
   const rk=f.r||1,bk=f.b||1,sep=f.sepia||0,lift=f.lift||0;
-  if(br===1&&c===1&&s===1&&rk===1&&bk===1&&!sep&&!lift)return data;
+  const hitam=f.hitam||0,putih=f.putih||255,by=f.bayang,so=f.sorot,mr=f.merah||1,hj=f.hijau||1;
+  const galeri=hitam||putih!==255||by||so||mr!==1||hj!==1,rentang=(putih-hitam)/255;
+  if(br===1&&c===1&&s===1&&rk===1&&bk===1&&!sep&&!lift&&!galeri)return data;
   for(let i=0;i<data.length;i+=4){
     let r=data[i]*br,gg=data[i+1]*br,b=data[i+2]*br;
     r=(r-128)*c+128;gg=(gg-128)*c+128;b=(b-128)*c+128;
     const y=0.299*r+0.587*gg+0.114*b;
-    r=y+(r-y)*s;gg=y+(gg-y)*s;b=y+(b-y)*s;
+    let sat=s;
+    if(mr!==1||hj!==1){const wm=(r-(gg>b?gg:b))/255,wh=(gg-(r>b?r:b))/255;
+      if(wm>0)sat*=1+(mr-1)*Math.min(1,wm*2.5);if(wh>0)sat*=1+(hj-1)*Math.min(1,wh*3)}
+    r=y+(r-y)*sat;gg=y+(gg-y)*sat;b=y+(b-y)*sat;
     r*=rk;b*=bk;
     if(sep){const r0=r,g0=gg,b0=b;
       r=r0*(1-0.607*sep)+g0*0.769*sep+b0*0.189*sep;
       gg=r0*0.349*sep+g0*(1-0.314*sep)+b0*0.168*sep;
       b=r0*0.272*sep+g0*0.534*sep+b0*(1-0.869*sep)}
     if(lift){r=lift+r*(255-lift)/255;gg=lift+gg*(255-lift)/255;b=lift+b*(255-lift)/255}
+    if(galeri){const l=(y<0?0:y>255?255:y)/255,wb=(1-l)*(1-l),ws=l*l;
+      if(by){r+=by[0]*wb;gg+=by[1]*wb;b+=by[2]*wb}
+      if(so){r+=so[0]*ws;gg+=so[1]*ws;b+=so[2]*ws}
+      r=hitam+jepit(r)*rentang;gg=hitam+jepit(gg)*rentang;b=hitam+jepit(b)*rentang}
     data[i]=jepit(r);data[i+1]=jepit(gg);data[i+2]=jepit(b);
   }
   return data;
+}
+
+/* Efek setelah warna, di kanvas w x h (tanpa ctx.filter: Safari). ringan = lewati grain (video, tiap frame). */
+function efekKanvas(ctx,w,h,nama,buatKanvas,acak,ringan){
+  const f=FILTER[nama]||{};acak=acak||Math.random;
+  if(f.beralur){ // kaca beralur: tiap alur memampatkan irisan lebih lebar di belakangnya + kilap tepi
+    const salin=buatKanvas(w,h),sx=salin.getContext("2d");sx.drawImage(ctx.canvas,0,0,w,h,0,0,w,h);
+    const kecil=buatKanvas(Math.max(8,w>>3),Math.max(8,h>>3));kecil.getContext("2d").drawImage(salin,0,0,kecil.width,kecil.height);
+    sx.globalAlpha=0.55;sx.drawImage(kecil,0,0,w,h);sx.globalAlpha=1; // sedikit buram
+    const a=Math.max(6,Math.round(w*f.beralur)),ambil=a*1.9;
+    const kilap=ctx.createLinearGradient(0,0,a,0);
+    kilap.addColorStop(0,"rgba(255,255,255,0)");kilap.addColorStop(0.78,"rgba(255,255,255,0.16)");
+    kilap.addColorStop(0.9,"rgba(0,0,0,0.12)");kilap.addColorStop(1,"rgba(255,255,255,0)");
+    for(let x0=0;x0<w;x0+=a){const lb=Math.min(a,w-x0),s0=Math.max(0,Math.min(w-ambil,x0+lb/2-ambil/2));
+      ctx.drawImage(salin,s0,0,ambil,h,x0,0,lb,h);
+      ctx.save();ctx.translate(x0,0);ctx.fillStyle=kilap;ctx.fillRect(0,0,lb,h);ctx.restore()}
+  }
+  if(f.glow){
+    const k=buatKanvas(Math.max(8,Math.round(w/24)),Math.max(8,Math.round(h/24))),kx=k.getContext("2d");
+    kx.drawImage(ctx.canvas,0,0,w,h,0,0,k.width,k.height);
+    ctx.save();ctx.globalCompositeOperation="screen";ctx.globalAlpha=f.glow;ctx.imageSmoothingQuality="high";
+    ctx.drawImage(k,0,0,w,h);ctx.restore();
+  }
+  if(f.bocor){ // cahaya jendela bocor dari pojok kanan atas
+    const g=ctx.createRadialGradient(w*0.95,h*0.05,0,w*0.95,h*0.05,Math.hypot(w,h)*0.6);
+    g.addColorStop(0,`rgba(255,196,120,${f.bocor})`);g.addColorStop(1,"rgba(255,196,120,0)");
+    ctx.save();ctx.globalCompositeOperation="screen";ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.restore();
+  }
+  if(f.vinyet){
+    const g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*0.35,w/2,h/2,Math.hypot(w,h)/2);
+    g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,`rgba(8,16,10,${f.vinyet})`);
+    ctx.save();ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.restore();
+  }
+  if(f.grain&&!ringan){
+    const d=ctx.getImageData(0,0,w,h),p=d.data,a=f.grain*255;
+    for(let i=0;i<p.length;i+=4){const n=(acak()-0.5)*a;p[i]=jepit(p[i]+n);p[i+1]=jepit(p[i+1]+n);p[i+2]=jepit(p[i+2]+n)}
+    ctx.putImageData(d,0,0);
+  }
 }
 
 /* ---------- Receipt Studio (kenangan, BUKAN bukti bayar) ---------- */
@@ -148,7 +205,7 @@ const TEKS={
     tinjauIsi:"Atur sesukamu, lalu jadikan kenangan.",grpJepretan:"Jepretan",grpWarna:"Warna & cahaya",grpTulisan:"Tulisan di bingkai",
     hasilLangkah1:"Buka kamera HP",hasilLangkah2:"Pindai QR ini",hasilLangkah3:"Unduh & bagikan",hasilKembali:"Layar kembali ke awal sendiri",
     galatBantu:"Tidak apa-apa, coba sekali lagi. Kalau masih gagal, panggil kru kami ya.",prosesIsi:"Sebentar ya, bingkai & tulisan sedang dirangkai.",
-    asli:"Asli",hangat:"Hangat",sejuk:"Sejuk",mono:"Monokrom",sepia:"Sepia",pudar:"Pudar",cerah:"Cerah"},
+    asli:"Asli",teh:"Teh Hangat",kolam:"Hijau Kolam",galerimono:"Hitam Putih Film",jendela:"Cahaya Jendela",karavan:"Malam Karavan",kaca:"Kaca Beralur",hangat:"Hangat",sejuk:"Sejuk",mono:"Monokrom",sepia:"Sepia",pudar:"Pudar",cerah:"Cerah"},
   en:{mulai:"Touch to begin",slogan:"Create. Experience. Collect.",sambut:"Craft a memory in our atelier",
     setuju:"Before we begin",setujuIsi:"Your photos and motion clip are stored securely for {hari} days and can only be opened with your own QR. After that they are deleted automatically.",
     setujuCek:"I agree to be photographed and to have the result stored as described above",lanjut:"Continue",kembali:"Back",
@@ -184,7 +241,7 @@ const TEKS={
     tinjauIsi:"Adjust it your way, then make it a memory.",grpJepretan:"Your shots",grpWarna:"Colour & light",grpTulisan:"Text on the frame",
     hasilLangkah1:"Open your phone camera",hasilLangkah2:"Scan this QR",hasilLangkah3:"Download & share",hasilKembali:"This screen returns to the start by itself",
     galatBantu:"No worries, try once more. If it still fails, please call our crew.",prosesIsi:"Hang on, we're adding your frame and text.",
-    asli:"Original",hangat:"Warm",sejuk:"Cool",mono:"Mono",sepia:"Sepia",pudar:"Faded",cerah:"Vivid"}
+    asli:"Original",teh:"Warm Tea",kolam:"Pond Green",galerimono:"Film B&W",jendela:"Window Light",karavan:"Caravan Night",kaca:"Fluted Glass",hangat:"Warm",sejuk:"Cool",mono:"Mono",sepia:"Sepia",pudar:"Faded",cerah:"Vivid"}
 };
 function t(lang,kunci,isi){
   let s=(TEKS[lang]&&TEKS[lang][kunci])||TEKS.id[kunci]||kunci;
@@ -226,7 +283,7 @@ function ikonLayout(l){const L=tataLetak(l);
   <rect x="${L.w*0.3}" y="${L.footer.y+L.footer.h*0.35}" width="${L.w*0.4}" height="${L.footer.h*0.12}" rx="6" class="slot"/></svg>`.replace(/\s+/g," ")}
 // Gaya yang mewakili satu produk (Strip Foto → strip 3).
 const gayaWakil=ls=>{const a=Array.isArray(ls)&&ls.length?ls:["strip3"];return a.includes("strip3")?"strip3":a[0]};
-const BoothInti={ikonLayout,gayaWakil,LAYOUT,LAYOUT_URUT,LAYOUT_PENUH,tataLetak,potongCover,FILTER,FILTER_URUT,filterPiksel,TEMA_DASAR,temaCfg,FONT,
+const BoothInti={ikonLayout,gayaWakil,LAYOUT,LAYOUT_URUT,LAYOUT_PENUH,tataLetak,potongCover,FILTER,FILTER_URUT,FILTER_GALERI,filterPiksel,efekKanvas,TEMA_DASAR,temaCfg,FONT,
   STRUK,STRUK_URUT,ELEMEN,ELEMEN_URUT,RARITY_WARNA,
   TEKS,t,tglWita,pilihMime,mimeDasar,ekstensi,jalur,tandaTangan,urlBerkas,tokenSah,urlMemori};
 if(typeof module!=="undefined"&&module.exports)module.exports=BoothInti;else g.BoothInti=BoothInti;

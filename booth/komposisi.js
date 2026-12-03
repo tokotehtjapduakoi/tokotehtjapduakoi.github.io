@@ -79,7 +79,7 @@ function gambarSlot(x,o,c,s,i,sk){
   if(src){const W=src.videoWidth||src.width,H=src.videoHeight||src.height,p=I.potongCover(W,H,sw,sh);
     if(Array.isArray(o.mirror)?o.mirror[i]:o.mirror){tx.translate(sw,0);tx.scale(-1,1)}
     tx.drawImage(src,p.sx,p.sy,p.sw,p.sh,0,0,sw,sh);tx.setTransform(1,0,0,1,0,0);
-    const d=tx.getImageData(0,0,sw,sh);I.filterPiksel(d.data,Object.assign({filter:c.filter},o.atur||{}));tx.putImageData(d,0,0);
+    const at=Object.assign({filter:c.filter},o.atur||{}),d=tx.getImageData(0,0,sw,sh);I.filterPiksel(d.data,at);tx.putImageData(d,0,0);I.efekKanvas(tx,sw,sh,at.filter,kanvas,null,o.ringan);
   }else{tx.fillStyle="rgba(0,0,0,.08)";tx.fillRect(0,0,sw,sh)}
   x.drawImage(tmp,s.x,s.y,s.w,s.h);
 }
@@ -235,7 +235,7 @@ function rangkai(o){
       tx.drawImage(src,p.sx,p.sy,p.sw,p.sh,0,0,sw,sh);
       tx.setTransform(1,0,0,1,0,0);
       const atur=Object.assign({filter:c.filter},o.atur||{});
-      const d=tx.getImageData(0,0,sw,sh);I.filterPiksel(d.data,atur);tx.putImageData(d,0,0);
+      const d=tx.getImageData(0,0,sw,sh);I.filterPiksel(d.data,atur);tx.putImageData(d,0,0);I.efekKanvas(tx,sw,sh,atur.filter,kanvas,null,o.ringan);
     }else{tx.fillStyle=rgba(c.ink,0.08);tx.fillRect(0,0,sw,sh)}
     x.drawImage(tmp,s.x,s.y,s.w,s.h);
     x.strokeStyle=rgba(c.accent,0.9);x.lineWidth=L.w===600?2:3;x.strokeRect(s.x+0.5,s.y+0.5,s.w-1,s.h-1);
