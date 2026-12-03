@@ -23,10 +23,10 @@ const mfaOk=()=>!!(sum&&sum.mfa);
 // Tab Nota (daftar/hapus nota ESB): untuk semua staf selama "Nota manual oleh kasir" menyala (masa transisi ESB),
 // sesudahnya hanya pemilik dengan verifikasi 2 langkah (server menolak yang lain).
 const ownerMfa=()=>owner()&&mfaOk();
-const tabs=()=>[...(ownerMfa()||(sum&&sum.nota_manual)?[["nota","Nota"]]:[]),["voucher","Voucher"],...(owner()?[["posting","Posting"]]:[]),["member","Member"],...(owner()?[["staf","Staf"],["mahjong","Mahjong"]]:[])];
+const tabs=()=>[...(ownerMfa()||(sum&&sum.nota_manual)?[["nota","Nota"]]:[]),["voucher","Voucher"],...(owner()?[["posting","Posting"]]:[]),["member","Member"],...(owner()?[["staf","Staf"],["mahjong","Mahjong"],["booth","Booth"]]:[])];
 
 function nav(){const n=$("tabs");if(!sum){n.hidden=true;return}n.hidden=false;
-  const T=tabs();if(!T.some(t=>t[0]===tab))tab=T[0][0];n.style.setProperty("--n",T.length);
+  const T=tabs();if(!T.some(t=>t[0]===tab))tab=T[0][0];n.style.setProperty("--n",T.length);n.dataset.n=T.length;
   n.innerHTML=T.map(([k,l])=>`<button type="button" data-k="${k}" ${k===tab?'aria-current="page"':""}>${l}</button>`).join("");
   n.querySelectorAll("button").forEach(b=>b.onclick=async()=>{if(tab!==b.dataset.k)history.pushState({tab:b.dataset.k},"");tab=b.dataset.k;await render();G.layar($("app"))})}
 // Tombol Back HP: kembali ke tab sebelumnya, bukan keluar dari admin.
@@ -284,9 +284,15 @@ function bindMj(){if(!mj||!$("mj-simpan"))return;
     busy=true;try{await rpc("mj_block",{p_phone:ph,p_on:on,p_reason:$("mj-al").value.trim()});toast(on?"Akses Mahjong dihentikan.":"Akses Mahjong dibuka lagi.");await render()}catch(e){toast(errMsg(e))}finally{busy=false}};
   $("mj-blok").onclick=blok(true);$("mj-buka").onclick=blok(false)}
 
+/* ---------- Booth (pemilik): pintasan ke halaman iPadBooth, ditaruh di samping Mahjong supaya semua permainan/layanan ada di satu admin. ---------- */
+function vBoothAdmin(){const l=(href,judul,ket)=>`<a class="card" href="${href}" style="text-decoration:none;color:inherit;display:grid;gap:4px"><h3 style="margin:0">${judul}</h3><p class="small muted" style="margin:0">${ket}</p></a>`;
+  return head()+`<section class="card"><h2>iPadBooth</h2><p class="small muted">Pengaturan booth foto ada di halamannya sendiri. Masuk dengan akun yang sama.</p></section>`
+   +l("../../booth/pemilik/","Pengaturan booth","Ringkasan, tema, perangkat iPad, memori foto, dan aturan booth.")
+   +l("../../kasir/","Cek bukti bayar booth","Bukti QRIS iPadBooth diperiksa di aplikasi Kasir, tombol Booth.")
+   +l("../../booth/","Buka layar booth (kiosk)","Untuk iPad atau HP yang dipakai sebagai booth.")}
 async function render(){nav();if(!sb){$("app").innerHTML=`<section class="card"><h2>Belum disambungkan</h2><p class="muted">Isi <code>kolam/config.js</code> dengan Project URL dan kunci publishable Supabase.</p></section>`;return}
   if(!user||!sum){$("app").innerHTML=vAuth();bindAuth();return}
-  try{const V={nota:[vNota,bindNota],voucher:[vVoucher,bindVoucher],posting:[vPosting,bindPosting],member:[vMember,bindMember],staf:[vStaf,bindStaf],mahjong:[vMj,bindMj]}[tab]||[vVoucher,bindVoucher];
+  try{const V={nota:[vNota,bindNota],voucher:[vVoucher,bindVoucher],posting:[vPosting,bindPosting],member:[vMember,bindMember],staf:[vStaf,bindStaf],mahjong:[vMj,bindMj],booth:[vBoothAdmin,()=>{}]}[tab]||[vVoucher,bindVoucher];
     const perluMfa=owner()&&!mfaOk();if(perluMfa&&!mf.tahap)muatMfa();
     const html=await V[0]();if(!user||!sum)return;   // sesi habis selagi memuat: layar masuk sudah tampil, jangan ditimpa
     $("app").innerHTML=html;V[1]();if(perluMfa)bindMfa();$("out").onclick=logout;drafIsian()}
