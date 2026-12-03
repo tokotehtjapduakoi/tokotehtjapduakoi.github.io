@@ -52,11 +52,11 @@ function potongCover(sw,sh,dw,dh){
    Efek kanvas (efekKanvas): glow, vinyet, grain, bocor (cahaya bocor hangat di pojok), beralur (kaca beralur). */
 const FILTER={
   asli:{},
-  teh:{c:1.06,s:0.9,hitam:16,putih:244,bayang:[8,4,-4],sorot:[12,6,-12],merah:1.05,hijau:0.85,vinyet:0.25,grain:0.035},
-  kolam:{c:1.12,s:0.92,hitam:10,putih:245,bayang:[-6,8,2],sorot:[12,7,-10],merah:0.95,hijau:1.08,vinyet:0.35,grain:0.04},
+  teh:{c:1.06,s:0.88,hitam:28,putih:236,bayang:[6,2,-4],sorot:[18,1,-19],merah:1.05,hijau:0.85,vinyet:0.25,grain:0.035},
+  kolam:{c:1.16,s:0.95,hitam:4,putih:232,bayang:[-4,6,2],sorot:[17,-1,-15],merah:0.95,hijau:1.08,vinyet:0.35,grain:0.04},
   galerimono:{s:0,c:1.28,br:1.02,hitam:10,putih:248,sorot:[5,3,0],vinyet:0.3,grain:0.08},
-  jendela:{br:1.04,c:0.88,s:0.85,hitam:22,putih:250,sorot:[12,7,-2],bayang:[2,4,0],glow:0.42,bocor:0.3,grain:0.03},
-  karavan:{br:0.92,c:1.2,s:0.86,hitam:6,putih:244,bayang:[-4,8,4],sorot:[16,8,-12],merah:1.1,hijau:0.9,vinyet:0.5,grain:0.05},
+  jendela:{br:1.04,c:0.9,s:0.8,hitam:24,putih:249,sorot:[10,0,-10],bayang:[2,4,0],glow:0.42,bocor:0.3,grain:0.03},
+  karavan:{br:0.9,c:1.22,s:0.95,hitam:6,putih:222,bayang:[-4,6,4],sorot:[25,-7,-18],merah:1.1,hijau:0.9,vinyet:0.5,grain:0.05},
   kaca:{br:1.03,c:0.92,s:0.8,hitam:14,putih:250,sorot:[4,4,6],beralur:0.045,grain:0.02},
   hangat:{r:1.07,b:0.9,s:1.05},
   sejuk:{r:0.93,b:1.08,s:0.95},
