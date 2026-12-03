@@ -49,11 +49,14 @@ const batang=(rows,label,nilai)=>{const maks=Math.max(1,...rows.map(nilai));
     :`<p class="muted small">Belum ada data di rentang ini.</p>`};
 const T={
   ringkas(){const o=S.ov;if(!o)return `<p class="muted">Memuat ringkasan...</p>`;const x=o.totals;
-    return `<section class="card"><div class="baris"><h2>Ringkasan</h2><div class="chips">${[1,7,30].map(d=>`<button type="button" class="btn sm ${S.hari===d?"":"ghost"}" data-hari="${d}">${d===1?"Hari ini":d+" hari"}</button>`).join("")}</div></div>
-      <div class="angka-kisi">${[["Sesi",x.sessions],["Selesai",x.done],["Ditinggal",x.abandoned],["Foto",x.photos],["Motion",x.motion],
-        ["Ulang foto",x.retakes],["Gagal kamera",x.capture_fails],["Rata-rata (detik)",x.avg_seconds],["Memori aktif",o.memories.active],["Dibuka lewat QR",o.memories.views]]
-        .map(([l,v])=>`<div><b>${angka(v)}</b><span>${l}</span></div>`).join("")}</div>
-      <p class="small muted">Tamu ${angka(x.guest)} · Member ${angka(x.member)} (integrasi member belum aktif: semua sesi tercatat sebagai tamu). Storage ${mb(o.storage_bytes)} dari 1 GB paket gratis Supabase.</p></section>
+    // 3 angka utama besar; angka teknis jadi daftar ringkas (pemilik membaca sekilas di HP)
+    return `<section class="card ringkas"><h2>Ringkasan</h2>
+      <div class="segmen" role="group" aria-label="Rentang waktu">${[1,7,30].map(d=>`<button type="button" class="${S.hari===d?"on":""}" aria-pressed="${S.hari===d}" data-hari="${d}">${d===1?"Hari ini":d+" hari"}</button>`).join("")}</div>
+      <div class="angka-utama">${[["Sesi",x.sessions],["Selesai",x.done],["Foto",x.photos]].map(([l,v])=>`<div><b>${angka(v)}</b><span>${l}</span></div>`).join("")}</div>
+      <dl class="angka-kecil">${[["Ditinggal di tengah jalan",x.abandoned],["Video gerak",x.motion],["Ulang foto",x.retakes],["Kamera gagal",x.capture_fails],
+        ["Lama rata-rata",`${angka(x.avg_seconds)} detik`],["Kenangan masih bisa diunduh",o.memories.active],["Dibuka pelanggan lewat QR",o.memories.views]]
+        .map(([l,v])=>`<div><dt>${l}</dt><dd>${typeof v==="string"?esc(v):angka(v)}</dd></div>`).join("")}</dl>
+      <p class="small muted">Tamu ${angka(x.guest)} · Member ${angka(x.member)}. Ruang simpan foto terpakai ${mb(o.storage_bytes)} dari 1 GB gratis.</p></section>
       <section class="card"><h2>Per hari</h2>${batang(o.daily,r=>r.day,r=>r.sessions)}</section>
       <section class="card"><h2>Tema terpopuler</h2>${batang(o.by_theme,r=>r.theme,r=>r.sessions)}</section>
       <section class="card"><h2>Gaya terpopuler</h2>${batang(o.by_layout,r=>I.t("id",r.layout),r=>r.sessions)}</section>`},

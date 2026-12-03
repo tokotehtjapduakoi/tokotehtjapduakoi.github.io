@@ -19,3 +19,18 @@
 .status{font:600 12px var(--f-mono);text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--bg)}
 .status.active,.status.approved{color:var(--hijau)}.status.revoked,.status.expired,.status.purged{color:var(--marun)}
 @media (max-width:520px){.form-tema{grid-template-columns:1fr}}
+/* Ringkasan (3 Des 2026): judul sebaris sendiri, rentang = segmented 1 baris, 3 angka utama besar, sisanya daftar ringkas */
+.ringkas h2{margin:0}
+.segmen{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.segmen button{min-height:44px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:600 15px var(--f-body);cursor:pointer;white-space:nowrap}
+.segmen button.on{background:var(--hijau);color:#fff}
+.segmen button:focus-visible{outline:3px solid var(--hijau);outline-offset:2px}
+.angka-utama{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.angka-utama div{background:var(--bg);border-radius:14px;padding:14px 12px;display:grid;gap:2px}
+.angka-utama b{font:800 clamp(30px,9vw,44px)/1 var(--f-display);color:var(--hijau)}
+.angka-utama span{font-size:15px;color:var(--muted)}
+.angka-kecil{margin:0;display:grid}
+.angka-kecil div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.angka-kecil dt{color:var(--muted)}.angka-kecil dd{margin:0;font:600 15px var(--f-mono);color:var(--ink);text-align:right}
+/* Tab: HP = 2 baris x 3 (semua terlihat, tidak ada yang terpotong) */
+@media (max-width:560px){.tabs{display:grid;grid-template-columns:repeat(3,1fr);overflow:visible}.tabs button{padding:0 8px;font-size:15px}}
