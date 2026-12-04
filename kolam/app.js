@@ -138,7 +138,7 @@ async function loadMe(){const me=await rpc("kk_me");if(!me){S=null;return false}
   S={_phone:me.phone,name:me.nickname,show:me.show_on_board,inv:me.inv||{},ever:me.ever||[],pity:{sr:me.pity_sr,ur:me.pity_ur},bank:me.bank,trx:me.trx,spent:Number(me.spent),
      exchanged:me.exchanged,exMonth:me.ex_month,skinsBought:me.skins||[],vouchers:me.vouchers||[],
      ref:{code:me.ref_code||"",month:me.ref_month||0,total:me.ref_total||0,pending:me.ref_pending||0,max:me.ref_max||15,min:me.ref_min||20000,by:me.referred_by||"",done:!!me.ref_done,canUse:!!me.can_use_ref},
-     bonus:me.bonus_pulls||0,postToday:me.post_today||0,postMin:me.post_min||20000,
+     bonus:me.bonus_pulls||0,postToday:me.post_today||0,postMin:me.post_min||20000,postBooth:me.post_booth!==false,
      skin:L.skin||"klasik",customBg:L.customBg,avatar:L.avatar,avatarPos:L.avatarPos,wait:L.wait||[],_seen:S&&S._seen};
   if(!SKINS.some(k=>k.id===S.skin&&unlocked(k)))S.skin="klasik";
   return true}
@@ -234,8 +234,8 @@ function vAjak(){const R=S.ref;if(!R.code)return "";/* database belum diperbarui
   <button type="button" class="btn ghost" style="flex:1;min-width:120px" id="rsh">${navigator.share?"Bagikan":"Salin ajakan"}</button></div>
   <div class="small" style="display:grid;gap:4px"><div>Berhasil bulan ini: <b>${R.month}/${R.max}</b>${penuh?` · <span style="color:var(--marun)">batas bulan ini tercapai, temanmu tetap dapat es teh</span>`:""}</div><div class="bar"><i style="width:${Math.min(100,R.month/R.max*100)}%"></i></div>
   ${R.pending?`<div class="muted">${R.pending} teman sudah daftar, menunggu belanja pertama.</div>`:""}${R.total?`<div class="muted">Total teman berhasil: ${R.total}</div>`:""}</div></section>
-  <section class="card"><h2>Bonus posting</h2><p class="small">Belanja minimal <b>${rp(S.postMin)}</b> dan masukkan notanya di sini. Lalu posting foto atau story minuman kami dan tag <b>@tokoteh.tjapduakoi</b>. Kirim buktinya lewat WhatsApp, paling lambat 3 hari setelah belanja. Setelah kami cek, voucher <b>es teh gratis</b> atau <b>1 tarikan kartu</b> masuk ke akunmu. 1 nota untuk 1 bonus.</p>
-  <a class="btn" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink(`Halo Toko Teh Tjap Dua Koi! Aku sudah posting & tag @tokoteh.tjapduakoi.\nNomor Kolam Koi: 0${S._phone.slice(2)}\nNota belanja: \nLink postingan: \nAku pilih: es teh gratis / 1 tarikan kartu`)}">Kirim bukti lewat WhatsApp</a>${S.postToday?`<p class="small" style="color:var(--koi)">Bonus posting hari ini sudah kamu terima.</p>`:""}</section>`}
+  <section class="card"><h2>Bonus posting</h2><p class="small">Belanja minimal <b>${rp(S.postMin)}</b> dan masukkan notanya di sini. Lalu posting foto atau story minuman kami dan tag <b>@tokoteh.tjapduakoi</b>. Kirim buktinya lewat WhatsApp, paling lambat 3 hari setelah belanja. Setelah kami cek, ${S.postBooth?"<b>tiket foto iPadBooth gaya Receipt</b> masuk ke akunmu (lihat tab Tukar)":"voucher <b>es teh gratis</b> atau <b>1 tarikan kartu</b> masuk ke akunmu"}. 1 nota untuk 1 bonus.</p>
+  <a class="btn" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink(`Halo Toko Teh Tjap Dua Koi! Aku sudah posting & tag @tokoteh.tjapduakoi.\nNomor Kolam Koi: 0${S._phone.slice(2)}\nNota belanja: \nLink postingan: \n${S.postBooth?"":"Aku pilih: es teh gratis / 1 tarikan kartu"}`)}">Kirim bukti lewat WhatsApp</a>${S.postToday?`<p class="small" style="color:var(--koi)">Bonus posting hari ini sudah kamu terima.</p>`:""}</section>`}
 function waitRows(){return S.wait.map((w,i)=>w.nota&&!legacy?"":`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b style="font-family:var(--f-mono)">${esc(w.kode||w.nota)}</b>${w.total?`<div class="small muted">${rp(w.total)}</div>`:""}</div><div class="row" style="gap:6px"><button type="button" class="btn sm" data-w="${i}">Cek lagi</button><button type="button" class="btn sm ghost" data-x="${i}" aria-label="Hapus ${esc(w.kode||w.nota)}">Hapus</button></div></div>`).join("")}
 // Pintu masuk Mahjong Koi (halaman terpisah, akun yang sama). Hapus baris ini untuk menyembunyikannya.
 const vGame=()=>header()+`<section class="card"><h2>Game</h2><p class="small muted">Tanpa taruhan, tanpa undian. Skor game tidak bisa ditukar poin atau uang.</p></section>`+vMahjong()+vMahjong4()+vBooth();
@@ -369,7 +369,9 @@ let booth=null,boothPil=null,boothBaru=null,boothMemuat=false;
 async function muatBooth(){if(boothMemuat)return;boothMemuat=true;
   try{booth=await rpc("booth_member")}catch(e){booth={galat:errMsg(e)}}finally{boothMemuat=false}
   if(tab==="tukar"&&S)render()}
-const boothProduk=()=>{const d=(booth&&booth.produk)||[];return d.find(p=>p.id===boothPil)||d[0]||null};
+// Saklar pemilik poin_receipt: tukar poin hanya untuk produk bergaya Receipt saja.
+const boothDaftar=()=>{const d=(booth&&booth.produk)||[];return booth&&booth.pay&&booth.pay.poin_receipt?d.filter(p=>Array.isArray(p.layouts)&&p.layouts.length===1&&p.layouts[0]==="receipt"):d};
+const boothProduk=()=>{const d=boothDaftar();return d.find(p=>p.id===boothPil)||d[0]||null};
 const boothHarga=()=>{const p=boothProduk();return p&&p.points?p.points:booth.pay.price_points};
 function vBoothTukar(pts){
   const kepala=`<section class="card booth-tukar" id="booth-tukar"><div class="row"><h2>Tiket iPadBooth</h2>`;
@@ -379,9 +381,10 @@ function vBoothTukar(pts){
   const daftarSiap=siap.length?`<ul class="booth-tiket">${siap.map(t=>`<li class="${t.code===boothBaru?"baru":""}"><span class="small muted">${esc(t.note||"Tiket booth")}</span><b class="kode-booth" aria-label="Kode tiket ${esc((t.code||"").split("").join(" "))}">${esc(t.code)}</b><span class="small">Ketik kode ini di iPad booth.</span></li>`).join("")}</ul>`:"";
   if(!booth.pay.enabled)return kepala+`</div><p class="small">Booth sedang gratis. Belum perlu tiket, langsung datang ke iPadBooth di toko.</p>${daftarSiap}<button type="button" class="btn" disabled>Tukar jadi tiket</button></section>`;
   if(!booth.pay.points)return kepala+`</div><p class="small">Tukar poin untuk booth sedang ditutup.${booth.pay.qris?` Tiket masih bisa dibayar QRIS di <a href="../booth/bayar/">halaman Tiket iPadBooth</a>.`:""}</p>${daftarSiap}<button type="button" class="btn" disabled>Tukar jadi tiket</button></section>`;
-  const daftar=booth.produk||[],p=boothProduk(),harga=boothHarga(),cukup=pts>=harga;
+  if(booth.pay.poin_receipt&&(booth.produk||[]).length&&!boothDaftar().length)return kepala+`</div><p class="small">Tukar poin khusus foto Receipt (struk), dan produk itu sedang tidak dijual.</p>${daftarSiap}<button type="button" class="btn" disabled>Tukar jadi tiket</button></section>`;
+  const daftar=boothDaftar(),p=boothProduk(),harga=boothHarga(),cukup=pts>=harga;
   return kepala+`<span class="badge-poin"><b>${harga}</b> poin</span></div>
-  <p class="small muted">Satu tiket = satu sesi foto di booth. Pakai kartu yang dipilih di atas${S.bank?` dan saldo ${S.bank} poin`:""}. Sisa poin masuk saldo.</p>
+  <p class="small muted">Satu tiket = satu sesi foto di booth${booth.pay.poin_receipt?" gaya Receipt (struk)":""}. Pakai kartu yang dipilih di atas${S.bank?` dan saldo ${S.bank} poin`:""}. Sisa poin masuk saldo.</p>
   ${daftarSiap}
   ${daftar.length>1?`<div class="chips" role="radiogroup" aria-label="Pilih foto booth">${daftar.map(x=>`<button type="button" class="chip" role="radio" data-booth-produk="${esc(String(x.id))}" aria-checked="${!!(p&&p.id===x.id)}" aria-pressed="${!!(p&&p.id===x.id)}">${esc(x.name)} · ${x.points||booth.pay.price_points} poin</button>`).join("")}</div>`:p?`<p class="small"><b>${esc(p.name)}</b></p>`:""}
   <p class="small">${cukup?`Poin dipilih <b>${pts}</b>, cukup${pts-harga?` · sisa ${pts-harga} poin masuk saldo`:""}.`:`Poin dipilih <b>${pts}</b>. Kurang ${harga-pts} poin, pilih kartu di atas.`}</p>

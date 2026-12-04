@@ -145,7 +145,8 @@ insert into public.kk_program values
  ('ajak_maks_per_bulan',15,'Maksimal teman per bulan yang memberi es teh gratis ke pengajak'),
  ('posting_per_hari',1,'Berapa kali bonus posting boleh diklaim satu member per hari'),
  ('posting_min_belanja',20000,'Bonus posting butuh satu nota belanja member dengan total minimal ini (Rp)'),
- ('posting_maks_hari',3,'Nota untuk bonus posting paling lama sekian hari sejak diklaim')
+ ('posting_maks_hari',3,'Nota untuk bonus posting paling lama sekian hari sejak diklaim'),
+ ('posting_hadiah_booth',1,'1 = hadiah bonus posting berupa tiket foto booth Receipt; 0 = voucher es teh / tarikan kartu (lama)')
 on conflict (key) do nothing;
 
 alter table public.kk_members add column if not exists ref_code text unique;
@@ -172,6 +173,9 @@ create index if not exists kk_posts_member_day on public.kk_posts(member_id, day
 -- satu nota belanja hanya untuk satu bonus posting
 alter table public.kk_posts add column if not exists nota text;
 create unique index if not exists kk_posts_nota on public.kk_posts(nota) where nota is not null;
+-- 'booth' = bonus posting berupa tiket foto booth Receipt (saklar kk_program.posting_hadiah_booth)
+alter table public.kk_posts drop constraint if exists kk_posts_choice_check;
+alter table public.kk_posts add constraint kk_posts_choice_check check (choice in ('esteh','tarik','booth'));
 -- pemakaian voucher dicatat seperti transaksi: nomor nota POS transaksi gratisnya
 alter table public.kk_exchanges add column if not exists used_nota text;
 
@@ -364,7 +368,8 @@ begin
     'can_use_ref', m.referred_by is null and m.trx = 0,
     'bonus_pulls', m.bonus_pulls,
     'post_today', (select count(*) from kk_posts p where p.member_id = m.user_id and p.day = (now() at time zone 'Asia/Makassar')::date),
-    'post_min', kk__prog('posting_min_belanja', 20000)
+    'post_min', kk__prog('posting_min_belanja', 20000),
+    'post_booth', kk__prog('posting_hadiah_booth', 1) = 1
   );
 end $$;
 
@@ -741,6 +746,7 @@ begin
   select * into m from kk_members where phone = p_phone;
   if not found then return null; end if;
   return jsonb_build_object('nickname', m.nickname, 'phone', m.phone, 'min', v_min, 'hari', kk__prog('posting_maks_hari', 3),
+    'booth', kk__prog('posting_hadiah_booth', 1) = 1,
     'today', (select count(*) from kk_posts where member_id = m.user_id and day = v_day) >= kk__prog('posting_per_hari', 1),
     'nota', coalesce((select jsonb_agg(jsonb_build_object('nota', r.nota, 'total', r.total, 'at', r.claimed_at) order by r.claimed_at desc)
               from kk_receipts r where r.claimed_by = m.user_id and r.total >= v_min and r.claimed_at >= v_batas
@@ -755,7 +761,13 @@ declare m kk_members; r kk_receipts; v_code text; v_day date := (now() at time z
   v_batas timestamptz := (date_trunc('day', now() at time zone 'Asia/Makassar') - make_interval(days => kk__prog('posting_maks_hari', 3) - 1)) at time zone 'Asia/Makassar';
 begin
   if not kk_owner_mfa() then raise exception 'Bonus posting hanya diterbitkan pemilik'; end if;
-  if p_choice not in ('esteh','tarik') then raise exception 'Pilih es teh atau tarikan'; end if;
+  if p_choice not in ('esteh','tarik','booth') then raise exception 'Pilihan hadiah tidak dikenal'; end if;
+  -- Saklar kk_program.posting_hadiah_booth: 1 = hadiah hanya tiket foto booth Receipt, 0 = es teh / tarikan (lama).
+  if kk__prog('posting_hadiah_booth', 1) = 1 then
+    if p_choice <> 'booth' then raise exception 'Hadiah posting sekarang tiket foto booth Receipt. Muat ulang halaman admin.'; end if;
+    if to_regclass('public.booth_tickets') is null then raise exception 'Fitur iPadBooth belum aktif di database'; end if;
+  elsif p_choice = 'booth' then raise exception 'Hadiah posting berupa tiket booth sedang dimatikan';
+  end if;
   select * into m from kk_members where phone = p_phone for update;
   if not found then raise exception 'Nomor itu belum terdaftar sebagai member'; end if;
   -- sama seperti klaim nota: staf tidak memberi bonus ke nomornya sendiri
@@ -771,7 +783,11 @@ begin
   if r.claimed_at < v_batas then raise exception 'Nota % sudah lewat batas hari', r.nota; end if;
   if exists (select 1 from kk_posts p where p.nota = r.nota) then raise exception 'Nota % sudah dipakai untuk bonus posting', r.nota; end if;
   insert into kk_posts(member_id, day, choice, link, staff_id, nota) values (m.user_id, v_day, p_choice, left(coalesce(trim(p_link), ''), 300), auth.uid(), r.nota);
-  if p_choice = 'esteh' then
+  if p_choice = 'booth' then
+    insert into booth_tickets(code, method, status, member_id, created_by, layouts, note)
+    values (booth__ticket_code(), 'voucher', 'siap', m.user_id, auth.uid(), array['receipt'], 'Bonus posting · Receipt')
+    returning code into v_code;
+  elsif p_choice = 'esteh' then
     v_code := kk__give_bonus(m.user_id, 'Es teh gratis · bonus posting');
   else
     update kk_members set bonus_pulls = bonus_pulls + 1 where user_id = m.user_id;

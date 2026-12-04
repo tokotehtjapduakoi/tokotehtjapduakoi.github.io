@@ -352,6 +352,7 @@ def test_bayar_mati_bawaan_kiosk_tanpa_tiket(db):
 def test_tukar_poin_jadi_tiket_lalu_dipakai_sekali(db):
     kru, pemilik = siap(db)
     bayar_nyala(db, pemilik)
+    db.sql("update booth_settings set poin_receipt = false")  # aturan lama: semua produk boleh ditukar poin
     m = member_berkartu(db, bank=5, kartu={"kohaku": 4, "showa": 2})  # kartu R = 1 poin
     info = j(db, "select booth_member()", m)
     assert info["pay"]["price_points"] == 10 and len(info["cards"]) == 2
@@ -561,6 +562,7 @@ def test_poin_per_produk(db):
     """Tukar poin: harga poin beda per produk booth, tiket hanya berlaku untuk gaya produknya; pemilik mengatur poin."""
     kru, pemilik = siap(db)
     db.sql("update booth_settings set pay_enabled = true, pay_points = true")
+    db.sql("update booth_settings set poin_receipt = false")  # aturan lama: semua produk boleh ditukar poin
     (bi,), = db.sql("select kasir_item_id from booth_settings")
     db.sql(f"update pos_items set active = true where id = {bi}")
     (vs,), = db.sql(f"select id from pos_variants where item_id = {bi} and name = 'Struk Kenangan'")
@@ -616,3 +618,29 @@ def test_qris_ipad_terima_nota(db):
     # nota dibatalkan -> tiket yang belum dipakai ikut batal
     db.sql(f"update pos_notas set status = 'batal', voided_at = now() where id = '{nid}'")
     assert j(db, f"select booth_ticket_check('{DEV}', '{q['code']}')", ipad)["ok"] is False
+
+
+def test_tukar_poin_khusus_receipt(db):
+    """Bawaan poin_receipt = true: tukar poin hanya untuk produk bergaya Receipt; aplikasi lama tanpa produk dapat Receipt."""
+    kru, pemilik = siap(db)
+    db.sql("update booth_settings set pay_enabled = true, pay_points = true")
+    (bi,), = db.sql("select kasir_item_id from booth_settings")
+    db.sql(f"update pos_items set active = true where id = {bi}")
+    (vs,), = db.sql(f"select id from pos_variants where item_id = {bi} and name = 'Struk Kenangan'")
+    (vf,), = db.sql(f"select id from pos_variants where item_id = {bi} and name = 'Strip Foto'")
+    m = member_berkartu(db, bank=80)
+    assert j(db, "select booth_member()", m)["pay"]["poin_receipt"] is True
+    with pytest.raises(SqlError, match="khusus foto booth Receipt"):
+        db.sql(f"select booth_buy_points('{{}}', {vf})", sebagai=m)
+    t = j(db, f"select booth_buy_points('{{}}', {vs})", m)
+    assert t["points"] == 10 and t["bank"] == 70
+    t2 = j(db, "select booth_buy_points('{}')", m)  # aplikasi lama: tanpa produk -> Struk Kenangan
+    assert t2["points"] == 10 and t2["bank"] == 60
+    assert db.sql("select distinct layouts from booth_tickets") == [("{receipt}",)]
+    # tanpa produk Receipt yang dijual: harga poin umum, tetap gaya Receipt
+    db.sql(f"update pos_variants set active = false where id = {vs}")
+    t3 = j(db, "select booth_buy_points('{}')", m)
+    assert db.sql(f"select layouts from booth_tickets where id = '{t3['id']}'") == [("{receipt}",)]
+    # QRIS tidak dibatasi; saklar dimatikan = semua produk boleh ditukar poin lagi
+    db.sql("update booth_settings set poin_receipt = false")
+    assert j(db, f"select booth_buy_points('{{}}', {vf})", m)["points"] == 20

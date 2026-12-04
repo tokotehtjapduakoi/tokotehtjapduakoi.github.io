@@ -158,6 +158,7 @@ def test_kode_ajak_terkunci_setelah_belanja(db):
 # ---------- bonus posting (pemilik + 2 langkah) ----------
 def test_bonus_posting_satu_nota_satu_bonus_dan_void_tidak_dihitung(db):
     siapkan(db)
+    db.sql("update kk_program set value = 0 where key = 'posting_hadiah_booth'")  # hadiah lama: es teh / tarikan
     pemilik = aal2(db.user("pemilik@x.id", peran="pemilik"))
     m = db.member("6281200000001")
     with pytest.raises(SqlError, match="bukan milik"):
@@ -178,6 +179,7 @@ def test_bonus_posting_satu_nota_satu_bonus_dan_void_tidak_dihitung(db):
 
 
 def test_bonus_posting_bukan_untuk_nomor_staf_sendiri(db):
+    db.sql("update kk_program set value = 0 where key = 'posting_hadiah_booth'")  # hadiah lama: es teh / tarikan
     pemilik = db.user("pemilik@x.id", peran="pemilik")
     db.sql(f"update kk_staff set phone = '6281200000001' where user_id = '{pemilik['sub']}'")
     m = db.member("6281200000001")
@@ -188,8 +190,34 @@ def test_bonus_posting_bukan_untuk_nomor_staf_sendiri(db):
     assert db.sql("select count(*) from kk_posts") == [("0",)]
 
 
+def test_bonus_posting_jadi_tiket_booth_receipt(db):
+    """Bawaan (posting_hadiah_booth = 1): bonus posting/tag = 1 tiket foto booth gaya Receipt; es teh & tarikan ditolak."""
+    siapkan(db)
+    pemilik = aal2(db.user("pemilik@x.id", peran="pemilik"))
+    m = db.member("6281200000001")
+    db.sql(f"select kk_claim_code('{KODE}')", sebagai=m)
+    assert j(db, "select kk_posting_status('6281200000001')", pemilik)["booth"] is True
+    assert j(db, "select kk_me()", m)["post_booth"] is True
+    for lama in ("esteh", "tarik"):
+        with pytest.raises(SqlError, match="tiket foto booth Receipt"):
+            db.sql(f"select kk_posting_bonus('6281200000001', '{lama}', 'POS-1', '')", sebagai=pemilik)
+    r = j(db, "select kk_posting_bonus('6281200000001', 'booth', 'POS-1', 'https://instagram.com/p/x')", pemilik)
+    assert r["choice"] == "booth" and len(r["code"]) == 6
+    assert db.sql(f"select method, status, layouts, member_id = '{m['sub']}' from booth_tickets where code = '{r['code']}'") == [
+        ("voucher", "siap", "{receipt}", "t")]
+    assert db.sql("select choice, nota from kk_posts") == [("booth", "POS-1")]
+    assert db.sql("select bonus_pulls from kk_members") == [("0",)]
+    # saklar dimatikan: kembali ke es teh / tarikan, tiket booth ditolak
+    db.sql("update kk_program set value = 0 where key = 'posting_hadiah_booth'")
+    db.sql("update kk_posts set day = day - 1")
+    with pytest.raises(SqlError, match="sedang dimatikan"):
+        db.sql("select kk_posting_bonus('6281200000001', 'booth', 'POS-1', '')", sebagai=pemilik)
+    assert j(db, "select kk_me()", m)["post_booth"] is False
+
+
 def test_tarikan_bonus_satu_kartu_lewat_kk__pulls(db):
     siapkan(db)
+    db.sql("update kk_program set value = 0 where key = 'posting_hadiah_booth'")  # hadiah lama: es teh / tarikan
     pemilik = aal2(db.user("pemilik@x.id", peran="pemilik"))
     m = db.member("6281200000001")
     db.sql(f"select kk_claim_code('{KODE}')", sebagai=m)
