@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="id" data-g-ketuk>
+<html lang="id" data-g-ketuk data-g-bunyi>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>Menu Tjap Dua Koi</title>
-<meta name="description" content="Menu dan harga Toko Teh Tjap Dua Koi, Mahakam Lampion Garden. Pesan atas nama, bayar QRIS, ambil di kasir.">
+<title>Menu Teh Tarik Tjap Dua Koi · Milk tea / teh susu Samarinda</title>
+<meta name="description" content="Menu dan harga Toko Teh Tjap Dua Koi: Teh Tarik Tjap Dua Koi (milk tea / teh susu kopitiam) dalam empat rasa: original, Milo, matcha, houjicha. Mahakam Lampion Garden, Samarinda. Pesan atas nama, bayar QRIS, ambil di kasir.">
 <style>
 :root{color-scheme:light;--hijau:#0E4D32;--marun:#7A1F2B;--emas:#C9A24B;--krem:#F6EFDF;--tinta:#1d2a22;--muted:#5f6b63;--garis:#e7dcc3}
 *{box-sizing:border-box}
@@ -35,7 +35,7 @@ button:disabled{opacity:.45}
 .aksi button{flex:1;min-height:44px;border-radius:10px;border:1.5px solid var(--garis);background:#fff;font:700 15px system-ui;color:var(--hijau)}
 .aksi button.utama{background:var(--hijau);border-color:var(--hijau);color:#fff}
 input{font:16px system-ui;padding:10px;border:1px solid var(--garis);border-radius:10px;width:100%;background:#fff;color:var(--tinta)}
-.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--garis);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));max-height:70vh;overflow:auto}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--garis);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));max-height:70vh;max-height:70dvh;overflow:auto}
 .bar .in{max-width:560px;margin:0 auto;display:grid;gap:8px}
 .baris{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;border-bottom:1px dashed var(--garis);padding-bottom:6px}
 .baris .step button{min-width:36px;min-height:36px;font-size:18px}
@@ -68,7 +68,7 @@ input{font:16px system-ui;padding:10px;border:1px solid var(--garis);border-radi
 .aksi{flex-wrap:wrap}.aksi button{flex:1 1 8em;line-height:1.25;padding:6px 10px}
 .kirim{padding:8px 12px;line-height:1.25}
 .kode{overflow-wrap:anywhere}
-@media (orientation:landscape) and (max-height:500px){.bar{max-height:62vh}main{padding-bottom:160px}}
+@media (orientation:landscape) and (max-height:500px){.bar{max-height:62vh;max-height:62dvh}main{padding-bottom:160px}}
 /* ===== Tampilan hidup (brand kopitiam): Oswald kapital, Cinzel, badge harga bulat, struk bayar, stempel 茶 ===== */
 :root{--f-judul:"Oswald","Arial Narrow",Impact,sans-serif;--f-merek:"Cinzel",Georgia,serif;--stempel:#B3261E;
   --meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'%3E%3Cpath d='M0 11h4V3h8v6H8V6M12 11h4V3h8' fill='none' stroke='%23C9A24B' stroke-width='1.6'/%3E%3C/svg%3E")}
@@ -97,7 +97,7 @@ h2::after{content:"";flex:1;height:12px;background:var(--meander) repeat-x left 
 .tambah{background:var(--hijau);color:#fff;border-color:var(--hijau);font:600 16px var(--f-judul);letter-spacing:.04em;text-transform:uppercase}
 #kartu-koi{position:relative;margin-top:22px;padding-left:68px;border-color:var(--emas)}
 .kartu-koi-logo{position:absolute;left:12px;top:14px;border-radius:50%}
-.kaki{margin:18px 0 0;font-size:15px}.kaki a{color:var(--hijau);font-weight:600}
+.kaki{margin:18px 0 0;font-size:15px}.kaki a{color:var(--hijau);font-weight:600;display:inline-block;padding:12px 0}
 /* kartu pesanan = struk/bon: tepi bawah bergerigi, kode besar */
 .kartu-pesanan{border-radius:6px 6px 0 0;padding-bottom:22px;border:0;box-shadow:none;
   -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,radial-gradient(circle 6px at 8px 100%,#0000 98%,#000) bottom/16px 10px repeat-x;
@@ -114,6 +114,8 @@ h2::after{content:"";flex:1;height:12px;background:var(--meander) repeat-x left 
 .kirim{font:600 17px var(--f-judul);letter-spacing:.03em}
 @media (max-width:360px){.alur li{font-size:13px}h1{font-size:26px}}
 .kepala>div{min-width:0}.kepala h1{overflow-wrap:anywhere}.ukuran{min-width:0}.ukuran>span:last-child{min-width:0;overflow-wrap:anywhere}
+@media (max-width:479px){.kepala .stempel{display:none}}
+.kepala .g-bisu{color:var(--hijau)}
 @media (max-width:300px){.alur{grid-template-columns:1fr 1fr}.stempel{display:none}.kepala .logo{width:40px;height:40px}h1{font-size:22px}
   .ukuran{flex-wrap:wrap}.badge-harga{width:40px;height:40px;font-size:13px}h2{flex-wrap:wrap}h2::after{min-width:40px}#kartu-koi{padding-left:14px}.kartu-koi-logo{display:none}}
 @media (prefers-reduced-motion:reduce){.kepala .logo{animation:none}.badge-harga{transition:none}}
@@ -121,6 +123,8 @@ h2::after{content:"";flex:1;height:12px;background:var(--meander) repeat-x left 
 /* review CD: tautan WA hijau koi, keterangan item, grid 2 kolom di layar lebar, ketuk footer 44px */
 a{color:var(--hijau)}
 .ket{display:block;font-size:15px;font-weight:400;color:var(--muted);margin-top:2px}
+.grup .rasa{border-top:1px dashed var(--garis);margin-top:12px;padding-top:10px}.grup .rasa h3{margin:0;font:600 17px var(--f-judul);color:var(--hijau);text-transform:uppercase;letter-spacing:.02em}
+@media (min-width:768px){.kat .grup{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;column-gap:24px}.grup>b,.grup>.ket{grid-column:1/-1}}
 .kaki a{display:inline-flex;align-items:center;min-height:44px}
 .tjap{font-size:14px}
 @media (min-width:768px){main{max-width:960px}.kat{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}#status,#kartu-koi,.alur,#tutup-online{max-width:none}}
@@ -128,12 +132,12 @@ a{color:var(--hijau)}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="../assets/gerak.css?v=2">
+<link rel="stylesheet" href="../assets/gerak.css?v=3">
 </head>
 <body>
 <main>
 <header class="kepala"><img class="logo" src="../assets/logo.png" alt="" width="56" height="56"><div><span class="tjap">TJAP DUA KOI</span><h1>Menu Teh Tarik</h1>
-  <p class="sub">Teh tarik · Mahakam Lampion Garden</p></div><span class="stempel" aria-hidden="true">茶</span></header>
+  <p class="sub">Teh tarik · Mahakam Lampion Garden</p></div><span class="stempel" aria-hidden="true">茶</span><button type="button" class="g-bisu" data-g-bisu aria-label="Bunyi"></button></header>
 <ol class="alur" aria-label="Cara pesan online">
   <li><span>1</span>Pilih menu</li><li><span>2</span>Kirim atas namamu</li><li><span>3</span>Bayar QRIS</li><li><span>4</span>Ambil di kasir</li></ol>
 <p class="item galat" id="tutup-online" hidden>Pesan online belum tersedia, silakan pesan langsung di kasir.</p>
@@ -150,7 +154,7 @@ a{color:var(--hijau)}
   <p class="galat" id="pesan" role="status"></p>
 </div></div>
 <script src="../kasir/config.js"></script>
-<script src="../assets/gerak.js?v=2"></script>
+<script src="../assets/gerak.js?v=3"></script>
 <script>
 (function(){
 // Gerak (assets/gerak.js): animasi & umpan balik. Kalau gagal dimuat, semua jadi no-op.
@@ -218,7 +222,7 @@ function tambahBaris(vid,opts){const p=$("pesan");
   if(ada)ada.qty++;else{if(L.length>=MAKS_BARIS){p.textContent=`Maksimal ${MAKS_BARIS} jenis pesanan.`;G.goyang(p);return false}L.push(b)}
   ubah();return true}
 // Umpan balik "masuk keranjang": baris menu pop, tombol kirim (total) bump, getar singkat.
-function sorot(vid){const b=el.querySelector(`[data-p="${vid}"],[data-pilih="${vid}"]`);G.pop(b&&b.closest(".var"));G.bump($("kirim"));G.getar("ketuk")}
+function sorot(vid){const b=el.querySelector(`[data-p="${vid}"],[data-pilih="${vid}"]`);G.pop(b&&b.closest(".var"));G.bump($("kirim"));G.getar(12);G.bunyi&&G.bunyi("ting")}
 function vPanel(v){const g=[...new Set(v.options.map(o=>o.grp))];
   return `<div class="panel" id="panel">${g.map(n=>`<div class="muted" style="font-size:14px">${esc(n)}</div><div class="chips" role="group" aria-label="${esc(n)}">${v.options.filter(o=>o.grp===n).map(o=>
     `<button type="button" data-opsi="${esc(o.id)}" aria-pressed="${panel.opts.includes(o.id)}">${esc(o.name)}${o.price?" +"+rp(o.price):""}</button>`).join("")}</div>`).join("")}
@@ -226,14 +230,26 @@ function vPanel(v){const g=[...new Set(v.options.map(o=>o.grp))];
 // Keterangan tampilan saja (nama di DB tidak diubah).
 const KET={"Struk Kenangan":"Foto booth + cetak 1 lembar"};
 const ketItem=n=>KET[n]?`<small class="ket">${esc(KET[n])}</small>`:"";
-function vMenu(items){const kats=[...new Set(items.map(i=>i.category||"Menu"))],aktif=bisaPesan();
-  return kats.map(k=>`<h2><span>${esc(k)}</span></h2><div class="kat">`+items.filter(i=>(i.category||"Menu")===k).map(i=>`<div class="item"><b>${esc(i.name)}</b>${ketItem(i.name)}
-    ${(i.variants||[]).map(v=>{const nm=`${esc(i.name)} ${esc(v.name)}`,n=L.filter(l=>l.vid===v.id).reduce((a,l)=>a+l.qty,0);
+// Isi satu menu (varian + tombol). Dipakai kartu biasa dan grup "satu base, empat rasa".
+function vIsi(i){const aktif=bisaPesan();
+  return (i.variants||[]).map(v=>{const nm=`${esc(i.name)} ${esc(v.name)}`,n=L.filter(l=>l.vid===v.id).reduce((a,l)=>a+l.qty,0);
       return `<div class="var${v.sold_out?" habis":""}"><span class="ukuran">${badge(v.price)}<span>${esc(v.name)}${ketItem(v.name)}</span></span>${v.sold_out?`<span class="lencana" aria-label="${nm} habis">Habis</span>`
         :!aktif?""
         :(i.options||[]).length?`<span class="step">${n?`<output>${n}</output>`:""}<button type="button" class="tambah" data-pilih="${esc(v.id)}" aria-label="Tambah ${nm}">Tambah</button></span>`
         :`<span class="step"><button type="button" data-m="${esc(v.id)}" aria-label="Kurangi ${nm}">−</button><output>${n}</output><button type="button" data-p="${esc(v.id)}" aria-label="Tambah ${nm}">+</button></span>`}</div>
-      ${panel&&panel.vid===v.id?vPanel(V[v.id]):""}`}).join("")}</div>`).join("")+`</div>`).join("")}
+      ${panel&&panel.vid===v.id?vPanel(V[v.id]):""}`}).join("")}
+const ketDb=i=>i.description?`<small class="ket">${esc(i.description)}</small>`:ketItem(i.name);
+// Satu base, empat rasa: TEH TARIK TJAP DUA KOI + "<RASA> TEH TARIK" tampil sebagai satu kartu. Nama di DB/nota tidak berubah.
+const BASE=/^teh tarik tjap dua koi$/i,RASA=/^(\S+) teh tarik$/i;
+const labelRasa=n=>BASE.test(n.trim())?"Original":"+ "+n.trim().match(RASA)[1].toLowerCase().replace(/^./,c=>c.toUpperCase());
+function vGrup(g){return `<div class="item grup"><b>Teh Tarik Tjap Dua Koi</b><small class="ket">Base racikan kami: teh susu / milk tea kental ala kopitiam, dikocok berbusa</small>
+  ${g.map(i=>`<div class="rasa"><h3>${esc(labelRasa(i.name))}</h3>${BASE.test(i.name.trim())?"":ketDb(i)}${vIsi(i)}</div>`).join("")}</div>`}
+function vMenu(items){const kats=[...new Set(items.map(i=>i.category||"Menu"))];
+  return kats.map(k=>{const isi=items.filter(i=>(i.category||"Menu")===k);
+    const g=isi.filter(i=>BASE.test(i.name.trim())||RASA.test(i.name.trim())).sort((a,b)=>BASE.test(b.name.trim())-BASE.test(a.name.trim()));
+    const pakaiGrup=g.length>1&&g.some(i=>BASE.test(i.name.trim()));
+    return `<h2><span>${esc(k)}</span></h2><div class="kat">`+(pakaiGrup?vGrup(g):"")
+      +isi.filter(i=>!pakaiGrup||!g.includes(i)).map(i=>`<div class="item"><b>${esc(i.name)}</b>${ketDb(i)}${vIsi(i)}</div>`).join("")+`</div>`}).join("")}
 function segar(){if(ITEMS.length)el.innerHTML=vMenu(ITEMS);
   const n=nItem();bar.hidden=n===0||!bisaPesan()||!ITEMS.length;simpanDraf();
   $("keranjang").innerHTML=L.map((l,i)=>{const v=V[l.vid],o=labelOpsi(l);return `<div class="baris"><div><b>${esc(v?v.item+" "+v.name:"")}</b>${o?` · ${esc(o)}`:""}<div class="muted">${rp(hargaBaris(l))} × ${l.qty}</div></div>
@@ -252,7 +268,7 @@ el.onclick=e=>{const b=e.target.closest("button");if(!b||!bisaPesan())return;
 function tutupPanel(){panel=null;segar();if(history.state&&history.state.panel)history.back()}
 addEventListener("popstate",()=>{if(panel){panel=null;segar()}});
 $("keranjang").onclick=e=>{const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.bt){const l=L[Number(b.dataset.bt)];if(l){if(nItem()>=MAKS_ITEM){$("pesan").textContent=`Maksimal ${MAKS_ITEM} item per pesanan.`;G.goyang($("pesan"));return}l.qty++;ubah();G.bump($("kirim"));G.getar("ketuk")}}
+  if(b.dataset.bt){const l=L[Number(b.dataset.bt)];if(l){if(nItem()>=MAKS_ITEM){$("pesan").textContent=`Maksimal ${MAKS_ITEM} item per pesanan.`;G.goyang($("pesan"));return}l.qty++;ubah();G.bump($("kirim"));G.getar(12);G.bunyi&&G.bunyi("ting")}}
   if(b.dataset.bk){const i=Number(b.dataset.bk),l=L[i];if(l){l.qty--;if(!l.qty)L.splice(i,1);ubah();G.bump($("kirim"))}}};
 $("nama").oninput=()=>{kirimId=null;simpanDraf()};
 function muatMenu(){el.innerHTML='<p class="muted">Memuat menu...</p>'+G.skel(3,true);

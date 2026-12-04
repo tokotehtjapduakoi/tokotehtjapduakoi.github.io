@@ -358,9 +358,12 @@ a.card--sekunder:active { box-shadow: 1px 1px 0 var(--hijau); }
   background: var(--hijau);
   color: var(--krem);
   border-top: var(--garis);
-  padding: 30px 16px calc(30px + env(safe-area-inset-bottom));
+  /* ruang bawah ekstra supaya tombol musik (melayang di kanan bawah) tidak menutupi teks terakhir */
+  padding: 30px 16px calc(84px + env(safe-area-inset-bottom));
   text-align: center;
 }
+.kaki__bunyi { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 18px 0 0; font-size: .9rem; color: var(--krem); }
+.kaki__bunyi .g-bisu { color: var(--emas); }
 .kaki__isi { max-width: 520px; margin: 0 auto; }
 .kaki__nama {
   font-family: var(--f-judul); font-weight: 700; font-size: 1.6rem;
@@ -401,7 +404,7 @@ a.card--sekunder:active { box-shadow: 1px 1px 0 var(--hijau); }
 }
 
 /* ============ PEMUTAR MUSIK ============ */
-body { padding-bottom: 76px; }
+/* ruang untuk tombol musik ada di padding bawah footer (.kaki), jadi hijau footer sampai ujung layar */
 .musik {
   position: fixed;
   right: max(16px, env(safe-area-inset-right));

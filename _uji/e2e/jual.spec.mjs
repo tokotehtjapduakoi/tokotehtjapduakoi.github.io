@@ -125,7 +125,20 @@ test("tidak ada tombol ubah setelah lunas", async () => {
   await page.getByRole("button", { name: "Lunas" }).click();
   await page.locator(".selesai").waitFor();
   const kontrol = await page.locator("#app").locator("button, a, input, select, textarea").evaluateAll((els) => els.map((e) => (e.textContent || e.id).trim()));
-  assert.deepEqual(kontrol.sort(), ["A+", "Booth", "Cepat", "Keluar", "Nota baru"].sort()); // Booth = bagian cek bayar QRIS iPadBooth di kasir (badge kosong bila tidak ada bukti menunggu)
+  assert.deepEqual(kontrol.sort(), ["A+", "Bunyi", "Cepat", "Cetak nota", "Keluar", "Nota baru"].sort()); // Booth pindah ke tab bawah (badge bukti QRIS iPadBooth di ikonnya)
+  // Cetak nota (cara Print): isi nota 58 mm masuk ke jendela cetak, QR klaim ikut. window.print diganti supaya uji tidak membuka dialog.
+  await page.evaluate(() => { window.print = () => { window.__struk = [...document.querySelectorAll("#struk-cetak pre")].map((p) => p.textContent).join(String.fromCharCode(10)); window.__qr = !!document.querySelector("#struk-cetak img"); }; });
+  await page.getByRole("button", { name: "Cetak nota" }).click();
+  await page.waitForFunction(() => window.__struk);
+  const struk = await page.evaluate(() => window.__struk);
+  assert.ok(/Teh Tarik Tjap Dua Koi/.test(struk) && /TOTAL/.test(struk) && /QRIS/.test(struk), struk);
+  assert.ok(struk.split(String.fromCharCode(10)).every((b) => b.length <= 32), "58 mm = 32 kolom");
+  assert.equal(await page.evaluate(() => window.__qr), true, "QR klaim tercetak");
+  // Printer Bluetooth tidak ada: pesan jelas, layar Lunas tetap, kasir bisa lanjut
+  await page.evaluate(() => localStorage.setItem("kasir.cetak", JSON.stringify({ mm: 80, cara: "bt" })));
+  await page.getByRole("button", { name: "Cetak nota" }).click();
+  await page.getByText(/Nota tidak tercetak/).waitFor();
+  await page.locator(".selesai").waitFor();
   // Nota baru: keranjang bersih, tidak ada sisa nota sebelumnya
   await page.getByRole("button", { name: "Nota baru" }).click();
   await page.getByText("Keranjang kosong").waitFor();

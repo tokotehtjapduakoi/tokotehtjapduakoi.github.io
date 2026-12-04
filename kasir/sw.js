@@ -4,13 +4,14 @@
    - Font: dari cache dulu (nama berkas sudah berversi), jaringan hanya bila belum ada.
    - Lainnya (Supabase *.supabase.co, API di luar folder kasir/): tidak disentuh, selalu lewat jaringan.
    Ganti CACHE (kasir-v2, ...) bila daftar INTI berubah atau cache lama perlu dibuang. */
-const CACHE="kasir-v51";
-const INTI=["./","kasir.css","config.js","kode.js","foto.js","antrean.js","kasir.js","../kolam/mfa.js","stok.js","pemilik.js","manifest.webmanifest","ikon.svg","ikon-180.png","ikon-192.png",
-  "../kolam/vendor/supabase-2.45.4.js","../kolam/vendor/qrcode-generator-1.4.4.js","../favicon.ico"];
+const CACHE="kasir-v54";
+const INTI=["./","kasir.css","config.js","kode.js","cetak.js","foto.js","antrean.js","kasir.js","../kolam/mfa.js","stok.js","pemilik.js","manifest.webmanifest","ikon.svg","ikon-180.png","ikon-192.png",
+  "../kolam/vendor/supabase-2.45.4.js","../kolam/vendor/qrcode-generator-1.4.4.js","../favicon.ico","../anti-bingkai.js"];
 const LINGKUP=new URL("./",self.registration.scope);
 const VENDOR=new URL("../kolam/vendor/",LINGKUP).pathname;
 const MFA=new URL("../kolam/mfa.js",LINGKUP).pathname;
 const FAVICON=new URL("../favicon.ico",LINGKUP).pathname;
+const BINGKAI=new URL("../anti-bingkai.js",LINGKUP).pathname;
 const BATAS=3000; // ms menunggu jaringan sebelum memakai cache
 const FONT=/^https:\/\/fonts\.(googleapis|gstatic)\.com$/;
 
@@ -22,7 +23,7 @@ self.addEventListener("activate",e=>{e.waitUntil(caches.keys()
 // "jaringan" = jaringan dulu, cache cadangan; "tetap" = cache dulu (font); null = tidak ditangani.
 function jenis(url){
   if(url.origin===self.location.origin){
-    if(url.pathname.startsWith(VENDOR)||url.pathname===FAVICON||url.pathname===MFA)return "jaringan";
+    if(url.pathname.startsWith(VENDOR)||url.pathname===FAVICON||url.pathname===BINGKAI||url.pathname===MFA)return "jaringan";
     if(url.pathname.startsWith(LINGKUP.pathname)&&!url.pathname.endsWith("/sw.js"))return "jaringan";
     return null}
   return FONT.test(url.origin)?"tetap":null}

@@ -188,6 +188,28 @@ def test_bonus_posting_bukan_untuk_nomor_staf_sendiri(db):
     assert db.sql("select count(*) from kk_posts") == [("0",)]
 
 
+def test_bonus_posting_dua_tingkat_tiket_booth_receipt(db):
+    """Nota >= posting_booth_min_belanja (bawaan 40.000): tarikan/es teh seperti dulu + 1 tiket booth Receipt. Di bawahnya: tanpa tiket."""
+    pemilik = aal2(db.user("pemilik@x.id", peran="pemilik"))
+    m = db.member("6281200000001")
+    for nota, total in (("BESAR-1", 45000), ("KECIL-1", 30000)):
+        db.sql(f"insert into kk_receipts(nota, total) values ('{nota}', {total})")
+        db.sql(f"select kk_claim('{nota}', {total})", sebagai=m)
+    st = j(db, "select kk_posting_status('6281200000001')", pemilik)
+    assert st["booth_min"] == 40000 and j(db, "select kk_me()", m)["post_booth_min"] == 40000
+    r = j(db, "select kk_posting_bonus('6281200000001', 'tarik', 'BESAR-1', '')", pemilik)
+    assert len(r["booth_code"]) == 6
+    assert db.sql("select bonus_pulls from kk_members") == [("1",)]
+    assert db.sql(f"select method, status, layouts, member_id = '{m['sub']}' from booth_tickets where code = '{r['booth_code']}'") == [
+        ("voucher", "siap", "{receipt}", "t")]
+    db.sql("update kk_posts set day = day - 1")
+    r2 = j(db, "select kk_posting_bonus('6281200000001', 'tarik', 'KECIL-1', '')", pemilik)
+    assert r2["booth_code"] is None and db.sql("select count(*) from booth_tickets") == [("1",)]
+    # saklar 0 = persis seperti dulu
+    db.sql("update kk_program set value = 0 where key = 'posting_booth_min_belanja'")
+    assert j(db, "select kk_me()", m)["post_booth_min"] == 0
+
+
 def test_tarikan_bonus_satu_kartu_lewat_kk__pulls(db):
     siapkan(db)
     pemilik = aal2(db.user("pemilik@x.id", peran="pemilik"))

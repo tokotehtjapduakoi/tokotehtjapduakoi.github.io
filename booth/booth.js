@@ -7,6 +7,33 @@ const CFG=window.BOOTH_CONFIG||{},I=window.BoothInti,K=window.BoothKamera,R=wind
 const $=id=>document.getElementById(id);
 // Umpan balik ketukan (assets/gerak.js). Gagal dimuat = semua no-op.
 const G=window.Gerak||{goyang(){},stempel(){},centang(){},getar(){},layar(){},pop(){}};
+/* Rasa: bunyi kecil (WebAudio, tanpa file) + getar. Android: navigator.vibrate lewat Gerak. iPhone/iPad tidak punya vibrate:
+   klik label <input switch> tersembunyi memicu haptic sistem (iOS 18), hanya bisa di dalam ketukan. Bisu diingat di perangkat. */
+const Rasa=(()=>{let ac=null,bisu=false,sakelar=null;try{bisu=localStorage.getItem("booth.bisu")==="1"}catch(e){}
+  const ctx=()=>{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;try{ac=new A()}catch(e){return null}}
+    if(ac.state==="suspended")ac.resume().catch(()=>{});return ac};
+  function nada(f,ms,vol,mulai,tipe){const c=ctx();if(!c)return;const t0=c.currentTime+(mulai||0),o=c.createOscillator(),g=c.createGain();
+    o.type=tipe||"sine";o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.006);
+    g.gain.exponentialRampToValueAtTime(.0001,t0+ms/1000);o.connect(g);g.connect(c.destination);o.start(t0);o.stop(t0+ms/1000+.03)}
+  function rana(){const c=ctx();if(!c)return;const n=Math.floor(c.sampleRate*.09),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
+    for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+    const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type="bandpass";f.frequency.value=2400;g.gain.value=.14;
+    s.connect(f);f.connect(g);g.connect(c.destination);s.start();nada(1700,35,.035,0,"square")}
+  const BUNYI={tik:()=>nada(880,70,.05),rana,sukses:()=>{nada(660,160,.05);nada(990,260,.05,.12)},
+    galat:()=>{nada(240,130,.06,0,"triangle");nada(180,180,.06,.15,"triangle")}};
+  const GETAR={tik:12,rana:20,sukses:"sukses",galat:"galat"};
+  function haptik(){if(navigator.vibrate)return;
+    if(!sakelar){sakelar=document.createElement("label");sakelar.setAttribute("aria-hidden","true");
+      sakelar.style.cssText="position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
+      sakelar.innerHTML='<input type="checkbox" switch tabindex="-1">';document.body.appendChild(sakelar)}
+    try{sakelar.click()}catch(e){}}
+  return{haptik,siap:ctx,get bisu(){return bisu},
+    atur(v){bisu=!!v;try{localStorage.setItem("booth.bisu",bisu?"1":"0")}catch(e){}},
+    bunyi(j){if(!bisu)try{BUNYI[j]&&BUNYI[j]()}catch(e){}},
+    rasa(j){this.bunyi(j);G.getar(GETAR[j]||10)}};
+})();
+// Ketukan tombol: haptic iPhone/iPad + buka kunci audio (iOS hanya mengizinkan bunyi setelah ketukan pertama).
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("button,[role=button],.ajak,.layar-penuh.sambut")){Rasa.siap();Rasa.haptik()}},true);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const tunda=ms=>new Promise(ok=>setTimeout(ok,ms));
 const putus=e=>/Failed to fetch|NetworkError|Load failed|network error/i.test((e&&e.message)||String(e));
@@ -34,6 +61,9 @@ function deviceId(){let id=null;try{id=localStorage.getItem("booth.device")}catc
 function ke(layar){S.screen=layar;diamSejak=Date.now();render()}
 function render(){const a=$("app");a.dataset.layar=S.screen;
   const v=V[S.screen];a.innerHTML=v?v():"";const b=B[S.screen];if(b)b();
+  const bb=$("bunyi");if(bb)bb.onclick=e=>{e.stopPropagation();Rasa.atur(!Rasa.bisu);const on=!Rasa.bisu;bb.setAttribute("aria-pressed",String(on));
+    bb.innerHTML=ikon(on?"suara":"bisu");G.pop(bb);if(on)Rasa.bunyi("tik")};
+  if(S.screen==="galat")Rasa.rasa("galat");
   const f=a.querySelector("[autofocus]");if(f)f.focus()}
 const brand=()=>`<div class="merek"><span class="merek-logo stempel-teh" id="logo-staf" aria-hidden="true">茶</span><span>iPadBooth<small>Tjap Dua Koi</small></span></div>`;
 /* Ikon garis sederhana (24x24, warna ikut teks). */
@@ -49,7 +79,9 @@ const IKON={
   palet:'<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.6-1 1-2-.7-1.2 0-2.5 1.5-2.5H17a3.8 3.8 0 0 0 3.5-3.8c0-4.8-3.8-8.7-8.5-8.7z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.3" r="1"/><circle cx="14.8" cy="7.6" r="1"/>',
   pena:'<path d="M4.5 19.5l4-1 10.5-10.5-3-3L5.5 15.5z"/><path d="M14 7l3 3"/>',
   seru:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.3v.2"/>',
-  kru:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>'
+  kru:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>',
+  suara:'<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
+  bisu:'<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 10l4 4M20 10l-4 4"/>'
 };
 const ikon=n=>`<svg class="ik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IKON[n]||""}</svg>`;
 // Logo koi asli (gambar tangan) berenang pelan di belakang judul layar sambut. Bukan ilustrasi baru dari kode.
@@ -64,9 +96,11 @@ function jejak(kini,ringkas){const L=["setuju",...(st().pay_enabled?["tiket"]:[]
 // Harga singkat untuk badge bulat: 8000 → "8rb" (EN "8k"), 12500 → "12,5rb".
 const rb=n=>{n=Math.round(Number(n)||0);if(n<1000)return String(n);const k=Math.round(n/100)/10;return S.lang==="en"?k+"k":String(k).replace(".",",")+"rb"};
 const badgeHarga=(n,mulai)=>`<span class="badge-harga" aria-label="${esc(mulai?t("qrisAjakMulai",{rp:rupiah(n)}):rupiah(n))}">${mulai?`<small aria-hidden="true">${esc(t("hargaMulaiKecil"))}</small>`:""}<span aria-hidden="true">${esc(rb(n))}</span></span>`;
-const kepala=kini=>`<div class="atas">${brand()}${jejak(kini)}</div>`;
+const kepala=kini=>`<div class="atas">${brand()}${jejak(kini)}<button type="button" class="g-bisu" data-g-bisu aria-label="Bunyi"></button></div>`;
 const sisaQris=()=>{const q=S.qris;if(!q||!q.sejak)return "15:00";const d=Math.max(0,Math.ceil((15*60e3-(Date.now()-q.sejak))/1000));
   return Math.floor(d/60)+":"+String(d%60).padStart(2,"0")};
+const tombolBunyi=()=>{const en=S.lang==="en",on=!Rasa.bisu;
+  return `<button type="button" class="chip bunyi" id="bunyi" aria-pressed="${on}" aria-label="${en?"Sound":"Bunyi"}">${ikon(on?"suara":"bisu")}</button>`};
 const tombolKembali=k=>`<button type="button" class="btn ghost" id="kembali" data-ke="${k}">${esc(t("kembali"))}</button>`;
 
 const V={
@@ -89,7 +123,7 @@ const V={
     <p class="muted">${esc(st().maintenance_note||"")}</p><button class="btn ghost kecil" id="cek">Cek lagi</button></div>`,
   sambut:()=>{const mulaiRp=hargaMulai();return `<div class="layar-penuh sambut" id="mulai">
     <div class="sambut-atas">${brand()}<div class="bahasa" role="group" aria-label="Bahasa">
-      ${["id","en"].map(l=>`<button type="button" class="chip${S.lang===l?" on":""}" data-lang="${l}">${l.toUpperCase()}</button>`).join("")}</div></div>
+      ${["id","en"].map(l=>`<button type="button" class="chip${S.lang===l?" on":""}" data-lang="${l}">${l.toUpperCase()}</button>`).join("")}${tombolBunyi()}</div></div>
     ${sepasangKoi()}
     <div class="sambut-isi"><p class="slogan">${esc(t("slogan"))}</p><h1 class="judul-besar">${esc(t("sambut"))}</h1>
     <p class="sambut-moto">${esc(t("sambutSlogan"))}</p>
@@ -162,7 +196,7 @@ const V={
         <canvas data-pv="${esc(x.id)}" aria-hidden="true"></canvas><span>${esc(x.name)}</span></button>`).join("")}</div>
     <div class="baris">${tombolKembali("gaya")}</div></div>`},
   kamera:()=>`<div class="layar-kamera"><video id="vid" playsinline muted autoplay class="${cerminAktif()?"cermin":""}"></video>
-    <div class="kamera-atas"><span class="label" id="ke"></span><span class="label" id="rek" hidden><span aria-hidden="true">● </span>MOTION</span></div>
+    <div class="kamera-atas"><span class="label" id="ke"></span><span class="kamera-kanan"><span class="label" id="rek" hidden><span aria-hidden="true">● </span>MOTION</span>${tombolBunyi()}</span></div>
     <div class="hitung" id="hitung" aria-live="assertive"></div><div class="kilat" id="kilat"></div>
     <p class="kamera-petunjuk" id="kpetunjuk">${ikon("kamera")}<span>${esc(t("kameraPetunjuk"))}</span></p>
     <div class="kamera-bawah" id="kbawah"><button class="btn ghost" id="batal">${esc(t("batal"))}</button>
@@ -236,12 +270,12 @@ const B={
     $("qrbeli").innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true});
     const inp=$("kode");inp.oninput=()=>{inp.value=inp.value.toUpperCase().replace(/[^A-Z0-9]/g,"")};
     $("ftk").onsubmit=async e=>{e.preventDefault();if(S.sibuk)return;const kode=inp.value.trim().toUpperCase();
-      if(kode.length!==6){S.tiketGalat=t("tiket_tidak_ada");$("tkerr").textContent=S.tiketGalat;G.goyang(inp);return}
+      if(kode.length!==6){S.tiketGalat=t("tiket_tidak_ada");$("tkerr").textContent=S.tiketGalat;G.goyang(inp);Rasa.bunyi("galat");return}
       S.sibuk=true;$("tkok").disabled=true;$("tkok").classList.add("g-sibuk");
       try{const r=await rpc("booth_ticket_check",{p_device:S.device,p_code:kode});
-        if(r.ok){G.centang();S.tiket=kode;S.tiketGaya=r.layouts||null;S.tiketGalat="";ke("gaya")}
-        else{S.tiketGalat=t("tiket_"+r.why);$("tkerr").textContent=S.tiketGalat;G.goyang(inp)}}
-      catch(err){S.tiketGalat=pesanGalat(err);$("tkerr").textContent=S.tiketGalat;G.goyang(inp)}
+        if(r.ok){G.centang();Rasa.bunyi("sukses");S.tiket=kode;S.tiketGaya=r.layouts||null;S.tiketGalat="";ke("gaya")}
+        else{S.tiketGalat=t("tiket_"+r.why);$("tkerr").textContent=S.tiketGalat;G.goyang(inp);Rasa.bunyi("galat")}}
+      catch(err){S.tiketGalat=pesanGalat(err);$("tkerr").textContent=S.tiketGalat;G.goyang(inp);Rasa.bunyi("galat")}
       finally{S.sibuk=false;const b=$("tkok");if(b){b.disabled=false;b.classList.remove("g-sibuk")}}};
     const qs=$("qris-sini");if(qs)qs.onclick=()=>{
       if(!(S.kiosk.produk||[]).length){S.tiketGalat=t("produkKosong");$("tkerr").textContent=S.tiketGalat;return}ke("produk")};
@@ -327,13 +361,13 @@ async function jalankanFoto(daftar){
       const motion=i===akhir&&st().motion_enabled!==false;let rek=null;
       for(let d=3;d>=1;d--){
         if(S.screen!=="kamera")return;
-        $("hitung").textContent=String(d);$("hitung").classList.remove("anim");void $("hitung").offsetWidth;$("hitung").classList.add("anim");
+        $("hitung").textContent=String(d);$("hitung").classList.remove("anim");void $("hitung").offsetWidth;$("hitung").classList.add("anim");Rasa.rasa("tik");
         if(motion&&d===3){rek=K.rekam();if(rek)$("rek").hidden=false} // ±4 dtk: encoder perlu pemanasan, klip pendek bisa kosong
         diamSejak=Date.now();await tunda(1000);
       }
       $("hitung").textContent=t("senyum");
       let c;try{c=K.jepret($("vid"))}catch(e){catat("fail");throw e}
-      S.shots[i]=c;S.cermin[i]=cerminAktif();if(motion)S.motionCermin=cerminAktif();$("kilat").classList.remove("anim");void $("kilat").offsetWidth;$("kilat").classList.add("anim");
+      Rasa.rasa("rana");S.shots[i]=c;S.cermin[i]=cerminAktif();if(motion)S.motionCermin=cerminAktif();$("kilat").classList.remove("anim");void $("kilat").offsetWidth;$("kilat").classList.add("anim");
       if(rek){await tunda(900);const b=await rek.selesai();$("rek").hidden=true;
         if(b){S.motion=b;S.motionMime=rek.mime;S.motionTidak=false}else if(!S.motion)S.motionTidak=true}
       else if(motion&&!S.motion)S.motionTidak=true;
@@ -413,7 +447,7 @@ async function simpan(){
     prog(90);
     S.hasil=await rpc("booth_finish",{p:{session:S.sesi,photo_path:dasar+"photo.jpg",photo_sig,motion_path,motion_sig,
       shots:S.shots.length,mirror:!!(motion_path&&cermin)}}); // mirror = cara memutar video gerak
-    prog(100);S.fotoUrl=URL.createObjectURL(foto);ke("hasil");G.stempel();
+    prog(100);S.fotoUrl=URL.createObjectURL(foto);ke("hasil");G.stempel();Rasa.rasa("sukses");
   }catch(e){S.galat=pesanGalat(e);S.ulangi=()=>simpan();ke("galat")}
 }
 const urlQr=()=>I.urlMemori(CFG.memoriUrl||new URL("m/",location.href).href,S.hasil.token);
@@ -443,7 +477,7 @@ function pantauQris(){clearTimeout(qrisDetak);
   qrisDetak=setTimeout(async()=>{const q=S.qris;if(!q||S.screen!=="qris")return;
     if(Date.now()-q.sejak>15*60e3)return batalQris();
     try{const r=await rpc("booth_kiosk_qris_status",{p_device:S.device,p_id:q.id});
-      if(r.status==="siap"){G.stempel();S.qris=null;S.tiket=r.code;S.tiketGaya=r.layouts||null;S.tiketGalat="";ke("gaya");return}
+      if(r.status==="siap"){G.stempel();Rasa.rasa("sukses");S.qris=null;S.tiket=r.code;S.tiketGaya=r.layouts||null;S.tiketGalat="";ke("gaya");return}
       if(r.status==="ditolak"){S.qris=null;S.tiketGalat=t("qrisDitolak")+(r.note?" ("+r.note+")":"");ke("tiket");return}}
     catch(e){} // sinyal putus: coba lagi
     diamSejak=Date.now();pantauQris()},3000)}

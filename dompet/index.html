@@ -1,7 +1,8 @@
 <!doctype html>
-<html lang="id" data-g-ketuk>
+<html lang="id" data-g-ketuk data-g-bunyi>
 <head>
 <meta charset="utf-8">
+<script src="/anti-bingkai.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0E4D32">
@@ -12,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dompet Koi">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="../assets/gerak.css?v=1">
+<link rel="stylesheet" href="../assets/gerak.css?v=3">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
 <style>
 :root{
@@ -53,7 +54,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .btn.danger{background:transparent;color:var(--bad);border:1.5px solid var(--bad)}
 .btn:disabled{opacity:.55}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
-.seg button{min-height:40px;border:none;border-radius:8px;background:transparent;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button{min-height:44px;border:none;border-radius:8px;background:transparent;font-weight:600;color:var(--muted);cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .amount{font:600 30px var(--f-mono);font-variant-numeric:tabular-nums;text-align:right;padding:14px}
 .big{font:600 24px var(--f-mono);font-variant-numeric:tabular-nums}
@@ -92,6 +93,7 @@ nav.tabs button.add{color:var(--on-koi);background:var(--koi)}
 .confirm{display:flex;gap:8px;grid-column:1/-1}
 .brand{display:flex;align-items:center;gap:10px}
 .brand img{width:36px;height:36px;border-radius:9px}
+.brand .g-bisu{margin-left:auto;color:var(--muted)}
 .code{font:600 28px var(--f-mono);letter-spacing:.2em;color:var(--koi)}
 .empty{padding:20px 0;text-align:center;color:var(--muted)}
 @media print{nav.tabs,.toast,button,.btn{display:none!important}body,.card{background:#fff;color:#000}.card{break-inside:avoid;border-color:#bbb}.app{padding:0;max-width:none}:root[data-hide] :is(.big,.num,.code){filter:none}}
@@ -170,8 +172,8 @@ nav.tabs button.add{box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--gold)}
 <div class="toast" id="toast" hidden></div>
 
 <script src="config.js"></script>
-<script src="../assets/gerak.js?v=1"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.js"></script>
+<script src="../assets/gerak.js?v=3"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.js" integrity="sha384-xPW3QHswsICVC2mW6BFNwMbhpLkbZ133fKOhxNx3QGGgAOJfL3O9t8r2aWn1aez6" crossorigin="anonymous"></script>
 <script>
 (function(){
 "use strict";
@@ -278,7 +280,7 @@ async function start(){
 async function pinHash(p){if(!crypto.subtle)return "plain:"+p;const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("dompet-koi:"+(PREF.pinSalt||"")+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 function clearPin(){setPref("pin",null);setPref("pinSalt",null);setPref("pinTries",0)}
 function lockView(){tabsEl.hidden=true;S.locked=true;const pin=h("input",{type:"password",inputmode:"numeric",autocomplete:"off",maxlength:"6","aria-label":"PIN"});
-  mount(h("div",{class:"brand"},h("img",{src:"icon.svg",alt:""}),h("h1",{text:"Dompet Koi"})),
+  mount(h("div",{class:"brand"},h("img",{src:"icon.svg",alt:""}),h("h1",{text:"Dompet Koi"}),h("button",{type:"button",class:"g-bisu","data-g-bisu":true,"aria-label":"Bunyi"})),
     h("form",{class:"card",async onsubmit(e){e.preventDefault();if(await pinHash(pin.value)===PREF.pin){setPref("pinTries",0);S.locked=false;return afterLogin()}
       pin.value="";const n=(PREF.pinTries||0)+1;setPref("pinTries",n);
       if(n>=5){clearPin();toast("5 kali salah. Kunci PIN dihapus, silakan masuk lagi.");return S.sb.auth.signOut()}
@@ -309,12 +311,12 @@ function authView(){
     }catch(err){info.textContent=errMsg(err);G.goyang(form)}finally{btn.disabled=false}})},
     h("div",{class:"seg",role:"group","aria-label":"Masuk atau daftar"},segBtns),
     h("label",{for:"email"},"Email",email),h("label",{for:"pass"},"Kata sandi",pass),
-    h("label",{class:"row small",style:"color:var(--muted)"},h("input",{type:"checkbox",style:"width:auto",onchange(){pass.type=this.checked?"text":"password"}}),"Lihat kata sandi"),
+    h("label",{class:"row small",style:"color:var(--muted);min-height:44px;cursor:pointer"},h("input",{type:"checkbox",style:"width:20px;height:20px;margin:0",onchange(){pass.type=this.checked?"text":"password"}}),"Lihat kata sandi"),
     btn,info,
     h("button",{type:"button",class:"btn ghost",async onclick(){const em=email.value.trim();if(!em){email.focus();return info.textContent="Isi email dulu, lalu tekan Lupa kata sandi."}
       const {error}=await S.sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});
       info.textContent=error?errMsg(error):"Cek email. Klik tautannya, lalu buat kata sandi baru di menu Atur."}},"Lupa kata sandi"));
-  mount(h("div",{class:"brand"},h("img",{src:"icon.svg",alt:""}),h("h1",{text:"Dompet Koi"})),
+  mount(h("div",{class:"brand"},h("img",{src:"icon.svg",alt:""}),h("h1",{text:"Dompet Koi"}),h("button",{type:"button",class:"g-bisu","data-g-bisu":true,"aria-label":"Bunyi"})),
     h("p",{class:"muted",text:"Catatan uang keluarga dan Toko Teh Tjap Dua Koi. Kamu dan pasangan melihat data yang sama dari HP masing-masing."}),form);
 }
 
@@ -521,8 +523,8 @@ function viewSummary(){
     needBackup?h("div",{class:"card",style:"border-color:var(--warn)"},h("p",{class:"small",text:"Sudah lebih dari 30 hari belum simpan cadangan. Buka Riwayat lalu tekan Simpan ke Excel."})):null,
     noToday?h("div",{class:"card",style:"border-color:var(--warn)"},h("p",{class:"small",text:"Belum ada catatan hari ini. Ada pengeluaran yang terlewat?"})):null,
     noOmzet?h("div",{class:"card",style:"border-color:var(--warn)"},h("p",{class:"small",text:"Omzet Toko Teh hari ini belum dicatat."})):null,
-    h("div",{class:"row between"},h("div",{class:"brand"},h("img",{src:"icon.svg",alt:""}),h("h1",{text:"Dompet Koi"})),
-      h("button",{type:"button",class:"btn ghost",style:"min-height:36px;padding:0 10px","aria-pressed":String(!!PREF.hide),onclick(){setPref("hide",!PREF.hide);viewSummary()}},PREF.hide?"Tampilkan angka":"Sembunyikan angka")),
+    h("div",{class:"row between"},h("div",{class:"brand"},h("img",{src:"icon.svg",alt:""}),h("h1",{text:"Dompet Koi"}),h("button",{type:"button",class:"g-bisu","data-g-bisu":true,"aria-label":"Bunyi"})),
+      h("button",{type:"button",class:"btn ghost",style:"min-height:44px;padding:0 12px","aria-pressed":String(!!PREF.hide),onclick(){setPref("hide",!PREF.hide);viewSummary()}},PREF.hide?"Tampilkan angka":"Sembunyikan angka")),
     monthNav(),dueCard,
     isNow?h("div",{class:"card"},h("h2",{text:"Hari ini"}),h("div",{class:"grid2"},
       h("div",null,h("p",{class:"small muted",text:"Keluar keluarga"}),h("div",{class:"big",text:short(sum(t=>t.tx_date===td&&t.book==="keluarga"&&t.kind==="keluar"))})),

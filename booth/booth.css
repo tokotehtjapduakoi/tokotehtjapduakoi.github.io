@@ -500,3 +500,66 @@ h1,h2,.judul-besar{font-family:var(--f-judul);font-weight:600;text-transform:upp
 .opsi-kepala .stempel-teh.opsi-logo{width:40px;height:40px;font-size:20px;color:var(--emas);border-color:var(--emas);background:rgba(201,162,75,.1)}
 /* iPad mendatar (1024x768): 9 gaya muat dua baris tanpa kartu terpotong di bawah */
 @media (orientation:landscape) and (min-height:521px) and (max-height:900px){.kisi-gaya .ikon-layout{height:128px}.kisi-gaya{gap:14px}}
+
+/* Poles layar pelanggan (4 Des): tombol utama selalu terlihat tanpa menggulir, tombol tamu besar, hasil lebih lega. */
+/* Langkah: baris Kembali/Lanjut menempel di bawah layar (Pilih gaya di iPad mendatar sempat terpotong). */
+.langkah>.baris:last-child{position:sticky;bottom:0;z-index:2;margin-top:auto;padding:22px 0 calc(6px + env(safe-area-inset-bottom));align-self:stretch;
+  background:linear-gradient(transparent,var(--malam) 45%)}
+.langkah>.baris:last-child .btn{min-width:180px}
+.app[data-layar="setuju"] .langkah>.baris:last-child{background:none}
+/* Tinjau: hanya panel kanan yang bergulir, tombol Simpan menempel di bawahnya. */
+.layar.tinjau{height:100dvh;min-height:0;overflow:hidden}
+.tinjau-atur{min-height:0;overscroll-behavior:contain;padding-bottom:4px}
+.tinjau-aksi{margin-top:auto;padding:18px 0 calc(4px + env(safe-area-inset-bottom))}
+.tinjau-aksi .btn{flex:0 0 auto;white-space:nowrap}
+.tinjau-aksi #simpan{flex:1 1 auto;min-height:64px;font-size:21px}
+.geser input{height:44px}
+@media (orientation:portrait){.tinjau-pratinjau{flex:none}}
+/* Hasil: tombol sama lebar, Selesai paling menonjol. */
+.hasil-qr .btn{width:100%;max-width:340px}
+.hasil-qr #selesai{min-height:68px;font-size:21px;margin-top:10px}
+.hasil-qr h1{letter-spacing:.02em}
+@media (orientation:portrait) and (max-width:640px){.hasil-foto img{max-height:30dvh}.hasil-qr .acara-ajak{font-size:15px}}
+.tinjau-aksi{flex-wrap:nowrap}
+@media (max-width:640px){
+  .langkah>.baris:last-child{flex-wrap:nowrap}.langkah>.baris:last-child .btn{min-width:0;flex:1 1 0}
+  .tinjau-aksi #simpan{font-size:18px;padding:0 16px}}
+@media (orientation:portrait){.hasil-qr #selesai{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 10px 30px rgba(0,0,0,.45)}}
+.tinjau-aksi{justify-content:stretch}.tinjau-aksi #batal{flex:none;padding:0 22px}.tinjau-aksi #simpan{min-width:0}
+/* Tombol bunyi (bisu diingat). */
+.bunyi{min-width:48px;min-height:48px;padding:0;display:inline-grid;place-items:center}
+.bunyi .ik{width:22px;height:22px}.bunyi[aria-pressed="false"]{opacity:.7}
+.kamera-kanan{display:flex;align-items:center;gap:10px}
+.kamera-atas{top:calc(20px + env(safe-area-inset-top));left:calc(20px + env(safe-area-inset-left));right:calc(20px + env(safe-area-inset-right))}
+.kamera-atas .bunyi{background:rgba(8,48,31,.72);color:var(--krem);border:0}
+/* Gerak 60fps: hanya transform/opacity. Hitung mundur memantul seperti pegas, foto jadi melayang masuk. */
+@keyframes hitung{0%{transform:scale(1.7);opacity:0}18%{transform:scale(.94);opacity:1}32%{transform:scale(1.03)}44%{transform:scale(1)}82%{opacity:1}100%{transform:scale(.9);opacity:0}}
+.hitung.anim{animation:hitung 1s cubic-bezier(.2,.8,.2,1)}
+@keyframes kilat{0%{opacity:.95}100%{opacity:0}}
+.kilat.anim{animation:kilat .5s cubic-bezier(.1,.6,.3,1)}
+@keyframes muncul{0%{opacity:0;transform:translateY(48px) scale(.9) rotate(-4deg)}55%{opacity:1}100%{opacity:1;transform:none}}
+.hasil-foto img{animation:muncul .9s cubic-bezier(.18,1.3,.4,1) both}
+.qr{animation:muncul .7s .45s cubic-bezier(.18,1.3,.4,1) both}
+/* Titik ajakan: denyut lewat transform/opacity (dulu box-shadow). */
+.denyut{position:relative;animation:none;box-shadow:none}
+.denyut::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--emas);animation:denyut-cincin 2.2s cubic-bezier(.2,.7,.3,1) infinite}
+@keyframes denyut-cincin{0%{transform:scale(1);opacity:.55}70%,100%{transform:scale(2.8);opacity:0}}
+@media (prefers-reduced-motion:reduce){.denyut::after{display:none}.hasil-foto img,.qr{opacity:1;transform:none}}
+/* Poni iPhone / tepi melengkung saat mendatar: konten tidak masuk ke area aman. */
+@supports (padding:max(0px)){
+  .layar,.layar-penuh{padding-left:max(var(--tepi,16px),env(safe-area-inset-left));padding-right:max(var(--tepi,16px),env(safe-area-inset-right))}
+  .layar{padding-top:max(16px,env(safe-area-inset-top))}
+  .sambut-atas{padding-top:max(16px,env(safe-area-inset-top));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}}
+.layar,.layar-penuh{--tepi:36px}
+@media (max-width:640px){.layar,.layar-penuh{--tepi:16px}}
+@media (max-width:300px){.layar,.layar-penuh{--tepi:10px}.sambut-atas{padding:10px}}
+@media (max-width:640px){.app[data-layar="setuju"] .langkah>.baris:last-child{background:linear-gradient(transparent,var(--malam) 45%)}}
+.qris-kiosk>*{min-width:0}.kode-qris{font-size:clamp(30px,11vw,52px)}
+/* Layar luar HP lipat (≈280px). */
+@media (max-width:300px){
+  .jejak{gap:3px}.jejak li+li::before{width:8px}.jejak li:not(.kini) .nama{display:none}.jejak .titik{width:24px;height:24px}
+  .btn{padding:0 14px;font-size:17px}.langkah>.baris:last-child .btn{min-width:0}
+  .kisi-tema{gap:8px}.kartu-tema{padding:10px 8px}
+  .qris-kiosk p{overflow-wrap:anywhere}}
+@media (max-width:300px){.jejak li{gap:3px}.jejak .titik{width:22px;height:22px;font-size:11px}.jejak{flex-wrap:wrap;row-gap:4px}}
+@media (max-width:340px){.sambut-atas .merek>span:not(.merek-logo){display:none}.bahasa{gap:6px}.tinjau-aksi #simpan{white-space:normal;line-height:1.15;font-size:16px}.tinjau-atur{overflow-x:hidden}}

@@ -120,7 +120,7 @@
     url: "https://tokotehtjapduakoi.github.io/",
     logo: "https://tokotehtjapduakoi.github.io/assets/logo.png",
     image: "https://tokotehtjapduakoi.github.io/assets/og-image.jpg",
-    servesCuisine: ["Teh tarik", "Kopi tarik", "Bagel", "Wrap"],
+    servesCuisine: ["Teh tarik", "Milk tea", "Teh susu", "Kopi tarik", "Bagel", "Wrap"],
     telephone: "+" + bersihNomor(W.nomor),
     sameAs: [links.instagram, links.tiktok].filter(Boolean),
     address: cabang.filter(function (c) { return String(c.status).toLowerCase() !== "segera"; }).map(function (c) {
