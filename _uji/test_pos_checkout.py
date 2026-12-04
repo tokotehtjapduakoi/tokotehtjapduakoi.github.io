@@ -235,7 +235,8 @@ def test_nota_terkunci(db, toko):
                      "pos_stock_count_list", "pos_stock_count_submit", "pos_stock_status", "pos_ingredient_save",
                      "pos_recipe_set", "pos_recipe_template_c", "pos_stock_in", "pos_stock_produce", "pos_stock_adjust",
                      "pos_stock_count_owner", "pos_stock_report", "pos_backup", "pos_menu_margin",
-                     "pos_staff_invite_create", "pos_staff_join", "pos_staff_remove", "pos_security_status"}
+                     "pos_staff_invite_create", "pos_staff_join", "pos_staff_remove", "pos_security_status",
+                         "pos_nota_publik"}  # nota online: baca saja, butuh kode klaim acak
 
 
 def voucher(db, kode="TK-ABCDE"):
