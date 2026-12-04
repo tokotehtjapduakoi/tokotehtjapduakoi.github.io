@@ -9,10 +9,11 @@ do $$ begin
   end if;
 end $$;
 update public.pos_items i set description = v.d
-  from (values ('TEH TARIK', 'Teh susu kental ala kopitiam, dikocok sampai berbusa'),
-               ('MILO TARIK', 'Milo susu kental, dikocok berbusa'),
-               ('MATCHA TARIK', 'Matcha dan susu, lembut berbusa'),
-               ('HOUJICHA TARIK', 'Teh hijau sangrai Jepang dan susu, harum berbusa')) as v(n, d)
+  from (values ('TEH SUSU TARIK', 'Milk tea / teh susu kental ala kopitiam, dikocok berbusa'),
+               ('TEH TARIK', 'Milk tea / teh susu kental ala kopitiam, dikocok berbusa'),
+               ('MILO TEH TARIK', 'Teh tarik dengan bubuk Milo'),
+               ('MATCHA TEH TARIK', 'Teh tarik dengan matcha ceremonial'),
+               ('HOUJICHA TEH TARIK', 'Teh tarik dengan houjicha murni')) as v(n, d)
  where upper(trim(i.name)) = v.n and i.description is null;
 
 create or replace function public.pos_public_menu() returns jsonb
