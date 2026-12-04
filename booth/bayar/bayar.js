@@ -19,10 +19,7 @@ const NMID="ID1026609311711";
 const S={sb:null,uid:null,info:null,galat:"",sibuk:false,bukti:null,pratinjau:null,produk:null};
 /* Produk booth yang dipilih (harga rupiah & poin beda per produk). Tanpa daftar produk (server lama) = harga umum. */
 function produk(){const d=(S.info&&S.info.produk)||[];return d.find(p=>p.id===S.produk)||d[0]||null}
-/* Saklar pemilik poin_receipt: tukar poin hanya untuk produk bergaya Receipt saja. */
-const bisaPoin=p=>!S.info.pay.poin_receipt||!!(p&&Array.isArray(p.layouts)&&p.layouts.length===1&&p.layouts[0]==="receipt");
-function produkPoin(){const d=(S.info&&S.info.produk)||[],p=produk();return bisaPoin(p)?p:d.find(bisaPoin)||null}
-const hargaPoin=()=>{const p=produkPoin();return p&&p.points?p.points:S.info.pay.price_points};
+const hargaPoin=()=>{const p=produk();return p&&p.points?p.points:S.info.pay.price_points};
 const hargaRp=()=>{const p=produk();return p?p.price:S.info.pay.price_rupiah};
 async function rpc(fn,a){const {data,error}=await S.sb.rpc(fn,a||{});if(error)throw error;return data}
 
@@ -60,15 +57,12 @@ function render(){const a=$("app");
   const daftar=i.produk||[],pilih=produk();
   if(i.pay.enabled&&daftar.length)h+=`<section class="card"><h2>Pilih foto</h2><div class="produk-pilih" role="radiogroup" aria-label="Produk booth">
     ${daftar.map(p=>`<button type="button" class="produk${pilih&&pilih.id===p.id?" on":""}" role="radio" aria-checked="${!!(pilih&&pilih.id===p.id)}" data-produk="${p.id}">
-      ${window.BoothInti?BoothInti.ikonLayout(BoothInti.gayaWakil(p.layouts)):""}<span class="isi"><b>${esc(p.name)}</b><span>${p.points&&bisaPoin(p)?`${p.points} poin · `:""}${rp(p.price)}</span>${pilih&&pilih.id===p.id?`<span class="centang-pilih" aria-hidden="true">✓</span>`:""}
+      ${window.BoothInti?BoothInti.ikonLayout(BoothInti.gayaWakil(p.layouts)):""}<span class="isi"><b>${esc(p.name)}</b><span>${p.points?`${p.points} poin · `:""}${rp(p.price)}</span>${pilih&&pilih.id===p.id?`<span class="centang-pilih" aria-hidden="true">✓</span>`:""}
       <small>${esc((p.layouts||[]).map(l=>BoothInti?BoothInti.t("id",l):l).join(" · "))}</small></span></button>`).join("")}</div></section>`;
-  const pp=produkPoin(),tanpaPoin=i.pay.poin_receipt&&daftar.length&&!pp;
-  if(i.pay.enabled&&i.pay.points&&tanpaPoin)h+=`<section class="card"><h2>Tukar poin</h2><p class="small muted">Tukar poin khusus foto Receipt (struk). Produk itu sedang tidak dijual.</p></section>`;
-  if(i.pay.enabled&&i.pay.points&&!tanpaPoin){const r=rencana(),nama=Object.fromEntries(i.cards.map(c=>[c.id,c.name]));
+  if(i.pay.enabled&&i.pay.points){const r=rencana(),nama=Object.fromEntries(i.cards.map(c=>[c.id,c.name]));
     const dipakai=[(i.bank?`saldo ${Math.min(i.bank,hargaPoin())}`:""),...Object.entries(r.sel).map(([id,n])=>`${esc(nama[id]||id)} ×${n}`)].filter(Boolean);
     const persen=Math.max(0,Math.min(100,Math.round(r.total/hargaPoin()*100)));
-    h+=`<section class="card"><div class="row"><h2>Tukar poin${pp?` · ${esc(pp.name)}`:""}</h2><span class="badge-harga emas" aria-label="${hargaPoin()} poin"><span aria-hidden="true">${hargaPoin()}</span><small aria-hidden="true">poin</small></span></div>
-      ${pilih&&pp&&pilih.id!==pp.id?`<p class="small muted">Tukar poin khusus foto Receipt. ${esc(pilih.name)} dibayar QRIS.</p>`:""}
+    h+=`<section class="card"><div class="row"><h2>Tukar poin${pilih?` · ${esc(pilih.name)}`:""}</h2><span class="badge-harga emas" aria-label="${hargaPoin()} poin"><span aria-hidden="true">${hargaPoin()}</span><small aria-hidden="true">poin</small></span></div>
       <div class="poin-bar" role="img" aria-label="Poinmu ${r.total} dari ${hargaPoin()}"><i style="width:${persen}%"></i></div>
       <p class="small poin-ket"><b>${r.total}</b> / ${hargaPoin()} poin${r.cukup?" · cukup!":""}</p>
       ${r.cukup?`<p class="small">Dipakai: ${dipakai.join(", ")||"-"}${r.sisa?` · sisa ${r.sisa} poin masuk saldo`:""}</p>
@@ -93,7 +87,7 @@ function render(){const a=$("app");
 
 function ikat(){
   document.querySelectorAll("[data-produk]").forEach(b=>b.onclick=()=>{S.produk=Number(b.dataset.produk);render();G.pop(document.querySelector(`[data-produk="${S.produk}"]`))});
-  const t=$("tukar");if(t)t.onclick=async()=>{const r=rencana(),p=produkPoin();
+  const t=$("tukar");if(t)t.onclick=async()=>{const r=rencana(),p=produk();
     if(!confirm(`Tukar ${hargaPoin()} poin jadi 1 tiket ${p?p.name:"booth"}? Kartu yang dipakai hilang dari koleksi duplikatmu.`))return;
     S.sibuk=true;render();
     try{const x=await rpc("booth_buy_points",p?{p_cards:r.sel,p_variant:p.id}:{p_cards:r.sel});G.stempel();toast("Tiket siap: "+x.code);await muat()}

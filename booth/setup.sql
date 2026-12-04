@@ -137,8 +137,6 @@ alter table public.booth_settings add column if not exists pay_qris boolean not 
 alter table public.booth_settings add column if not exists price_points int not null default 30 check (price_points between 1 and 10000);
 alter table public.booth_settings add column if not exists price_rupiah int not null default 25000 check (price_rupiah between 1000 and 10000000);
 alter table public.booth_settings add column if not exists proof_days int not null default 30 check (proof_days between 1 and 365);
--- true = tukar poin hanya untuk foto gaya Receipt (Struk Kenangan). false = semua produk boleh ditukar poin (lama).
-alter table public.booth_settings add column if not exists poin_receipt boolean not null default true;
 
 create table if not exists public.booth_tickets(
   id uuid primary key default gen_random_uuid(),
@@ -773,7 +771,7 @@ begin
   select * into st from booth_settings where id = 1;
   return jsonb_build_object(
     'pay', jsonb_build_object('enabled', st.pay_enabled, 'points', st.pay_points, 'qris', st.pay_qris,
-                              'price_points', st.price_points, 'price_rupiah', st.price_rupiah, 'poin_receipt', st.poin_receipt),
+                              'price_points', st.price_points, 'price_rupiah', st.price_rupiah),
     'produk', booth__produk(false),
     'nickname', m.nickname, 'bank', m.bank,
     'cards', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'tier', c.tier, 'qty', i.qty)
@@ -794,15 +792,6 @@ declare m kk_members; st booth_settings; k text; q int; have int; v_tier text; p
 begin
   select * into st from booth_settings where id = 1;
   if not (st.pay_enabled and st.pay_points) then raise exception 'Tukar poin untuk booth sedang ditutup'; end if;
-  -- Saklar poin_receipt: tukar poin hanya untuk produk yang gayanya Receipt saja. Aplikasi lama (tanpa produk) dapat produk Receipt.
-  if st.poin_receipt then
-    if p_variant is null then
-      select (x->>'id')::bigint into p_variant from jsonb_array_elements(booth__produk(false)) x
-       where x->'layouts' = '["receipt"]'::jsonb order by (x->>'price')::int limit 1;
-    elsif booth__gaya_varian(p_variant) is distinct from array['receipt'] then
-      raise exception 'Tukar poin khusus foto booth Receipt (Struk Kenangan)';
-    end if;
-  end if;
   -- Harga poin per produk (Pemilik Booth -> Atur). Tanpa produk (aplikasi lama) = harga poin umum, semua gaya.
   v_harga := st.price_points;
   if p_variant is not null then
@@ -811,7 +800,6 @@ begin
     if v_harga is null then raise exception 'Produk booth ini tidak dijual'; end if;
     v_gaya := booth__gaya_varian(p_variant);
   end if;
-  if st.poin_receipt and v_gaya is null then v_gaya := array['receipt']; v_nama := 'Receipt'; end if;
   select * into m from kk_members where user_id = auth.uid() for update;
   if not found then raise exception 'Masuk sebagai member Kolam Koi dulu'; end if;
   if p_cards is not null and jsonb_typeof(p_cards) <> 'object' then raise exception 'Data kartu tidak sah'; end if;
