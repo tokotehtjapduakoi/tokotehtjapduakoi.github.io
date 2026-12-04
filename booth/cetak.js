@@ -52,18 +52,26 @@ async function siapkan(cv,qrGambar,teksQr,mm){
   return c;
 }
 
-async function sambung(){
-  if(!didukung())throw new Error("Browser ini tidak bisa Bluetooth. Di iPad pakai browser Bluefy; di Android pakai Chrome.");
-  alat=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:LAYANAN});
-  alat.addEventListener("gattserverdisconnected",()=>{tulis=null});
-  const srv=await alat.gatt.connect();
+// Deteksi fitur, bukan OS: iPhone/iPad dengan browser Bluefy punya navigator.bluetooth dan boleh memakai jalur ini.
+const PESAN_BLE="Printer tidak ditemukan atau gagal tersambung. Printer ini mungkin tidak mendukung Bluetooth Low Energy (banyak printer murah hanya Bluetooth klasik). Pakai 'Gambar ke app printer'.";
+const KUNCI_ALAT="booth.printerId";
+async function pasang(a){alat=a;alat.addEventListener("gattserverdisconnected",()=>{tulis=null});
+  try{localStorage.setItem(KUNCI_ALAT,a.id)}catch(e){}
+  let srv;try{srv=await alat.gatt.connect()}catch(e){throw new Error(PESAN_BLE)}
   for(const l of await srv.getPrimaryServices())for(const c of await l.getCharacteristics())
     if(c.properties.writeWithoutResponse||c.properties.write){tulis=c;return alat.name||"Printer"}
-  throw new Error("Printer tersambung tapi tidak menerima data. Coba nyalakan ulang printer.");
+  throw new Error(PESAN_BLE)}
+async function sambung(){
+  if(!didukung())throw new Error("Browser ini tidak bisa Bluetooth. Di iPhone/iPad pakai browser Bluefy; di Android pakai Chrome.");
+  let a;try{a=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:LAYANAN})}
+  catch(e){throw new Error(PESAN_BLE)} // daftar kosong / dibatalkan
+  return pasang(a);
 }
-async function sambungLagi(){if(tulis)return;if(alat&&alat.gatt){await alat.gatt.connect();
-  for(const l of await alat.gatt.getPrimaryServices())for(const c of await l.getCharacteristics())
-    if(c.properties.writeWithoutResponse||c.properties.write){tulis=c;return}}
+// Printer terakhir (bila browser mengizinkan getDevices): cetak berikutnya tanpa memilih ulang.
+async function printerLama(){try{const id=localStorage.getItem(KUNCI_ALAT);if(!id||!navigator.bluetooth.getDevices)return null;
+  return (await navigator.bluetooth.getDevices()).find(d=>d.id===id)||null}catch(e){return null}}
+async function sambungLagi(){if(tulis)return;if(!alat)alat=await printerLama();
+  if(alat&&alat.gatt){try{await pasang(alat);return}catch(e){}}
   if(!tulis)await sambung()}
 
 async function kirim(data){

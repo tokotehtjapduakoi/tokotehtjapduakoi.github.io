@@ -91,16 +91,23 @@ let tulis=null,alat=null;
 const btBisa=()=>!!(g.navigator&&navigator.bluetooth&&navigator.bluetooth.requestDevice);
 async function cariTulis(srv){for(const l of await srv.getPrimaryServices())for(const c of await l.getCharacteristics())
   if(c.properties.writeWithoutResponse||c.properties.write)return c;return null}
-async function sambung(){if(!btBisa())throw new Error("Browser ini tidak bisa Bluetooth. Pakai Chrome di Android, atau pilih cara Print.");
-  alat=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:LAYANAN});
-  alat.addEventListener("gattserverdisconnected",()=>{tulis=null});
-  tulis=await cariTulis(await alat.gatt.connect());
-  if(!tulis)throw new Error("Printer tersambung tapi tidak menerima data. Nyalakan ulang printer lalu sambungkan lagi.");
-  try{localStorage.setItem(KUNCI+".nama",alat.name||"Printer")}catch(e){}return alat.name||"Printer"}
+// Deteksi fitur, bukan OS: iPhone dengan browser Bluefy punya navigator.bluetooth dan boleh memakai jalur ini.
+const PESAN_BLE="Printer tidak ditemukan atau gagal tersambung. Printer ini mungkin tidak mendukung Bluetooth Low Energy (banyak printer murah hanya Bluetooth klasik). Pakai 'Gambar ke app printer'.";
+async function pasang(a){alat=a;alat.addEventListener("gattserverdisconnected",()=>{tulis=null});
+  try{tulis=await cariTulis(await alat.gatt.connect())}catch(e){tulis=null}
+  if(!tulis)throw new Error(PESAN_BLE);
+  try{localStorage.setItem(KUNCI+".nama",alat.name||"Printer");localStorage.setItem(KUNCI+".id",alat.id)}catch(e){}return alat.name||"Printer"}
+async function sambung(){if(!btBisa())throw new Error("Browser ini tidak bisa Bluetooth. Pakai Chrome (Android) atau Bluefy (iPhone), atau pilih cara Gambar.");
+  let a;try{a=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:LAYANAN})}catch(e){throw new Error(PESAN_BLE)}
+  return pasang(a)}
+// Printer terakhir (bila browser mengizinkan getDevices): cetak berikutnya tanpa memilih ulang.
+async function printerLama(){try{const id=localStorage.getItem(KUNCI+".id");if(!id||!navigator.bluetooth.getDevices)return null;
+  return (await navigator.bluetooth.getDevices()).find(d=>d.id===id)||null}catch(e){return null}}
 const namaPrinter=()=>alat&&alat.name||(()=>{try{return localStorage.getItem(KUNCI+".nama")||""}catch(e){return ""}})();
 async function kirim(data){
-  if(!tulis&&alat&&alat.gatt)tulis=await cariTulis(await alat.gatt.connect());
-  if(!tulis)throw new Error("Printer Bluetooth belum tersambung. Buka Atur printer lalu Sambungkan.");
+  if(!tulis&&!alat)alat=await printerLama();
+  if(!tulis&&alat&&alat.gatt)await pasang(alat);
+  if(!tulis)await sambung(); // pertama kali: kasir memilih printer
   const cepat=!!tulis.properties.writeWithoutResponse,n=cepat?180:100;
   for(let i=0;i<data.length;i+=n){const p=data.slice(i,i+n);
     if(cepat){await tulis.writeValueWithoutResponse(p);await new Promise(ok=>setTimeout(ok,12))}else await tulis.writeValue(p)}}
