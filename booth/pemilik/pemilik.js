@@ -103,11 +103,12 @@ const T={
       <label class="cek penuh"><input type="checkbox" id="s-bayar" ${s.pay_enabled?"checked":""}> Wajib tiket (pelanggan mengetik kode tiket di iPad)</label>
       <label class="cek"><input type="checkbox" id="s-poin" ${s.pay_points?"checked":""}> Boleh tukar poin Kolam Koi</label>
       <label class="cek"><input type="checkbox" id="s-qris" ${s.pay_qris?"checked":""}> Boleh bayar QRIS + bukti</label>
-      ${(()=>{const c={aktif:true,otomatis:false,salinan:1,struk_mm:80,foto:false,...(s.print||{})};
+      ${(()=>{const c={aktif:true,otomatis:false,salinan:1,struk_mm:80,foto:false,mutu:"tajam",...(s.print||{})};
         return `<p class="penuh small muted">Cetak hasil foto (struk Receipt ke printer thermal; gagal cetak tidak menghambat pelanggan, QR tetap tampil):</p>
       <label class="cek"><input type="checkbox" id="c-aktif" ${c.aktif?"checked":""}> Tampilkan tombol Cetak di iPad</label>
       <label class="cek"><input type="checkbox" id="c-oto" ${c.otomatis?"checked":""}> Cetak otomatis setelah foto jadi (butuh printer Bluetooth tersambung)</label>
       <label>Lebar kertas struk<select id="c-mm">${[58,80].map(m=>`<option value="${m}"${c.struk_mm===m?" selected":""}>${m} mm</option>`).join("")}</select></label>
+      <label>Mutu foto di struk<select id="c-mutu">${[["tajam","Tajam (bawaan, wajah paling jelas)"],["halus","Halus (gradasi kulit lembut)"],["kontras","Kontras (foto gelap / latar ramai)"]].map(([v,n])=>`<option value="${v}"${c.mutu===v?" selected":""}>${n}</option>`).join("")}</select></label>
       <label>Jumlah salinan struk<select id="c-sal">${[1,2].map(n=>`<option value="${n}"${c.salinan===n?" selected":""}>${n}</option>`).join("")}</select></label>
       <label class="cek penuh"><input type="checkbox" id="c-foto" ${c.foto?"checked":""}> Printer foto 4R sudah ada (tampilkan Cetak foto 4R untuk strip/kartu/poster/tiket)${c.foto?"":` <span class="small muted">· belum ada printer foto</span>`}</label>`})()}
       <p class="penuh small muted">Poin Kolam Koi per produk (harga rupiah diatur di Kasir → Atur → Menu → iPadBooth):</p>
@@ -217,7 +218,7 @@ function bAtur(){const f=$("fs");if(!f)return;f.onsubmit=e=>{e.preventDefault();
     pay_enabled:$("s-bayar").checked,pay_points:$("s-poin").checked,pay_qris:$("s-qris").checked,
     price_points:Number($("s-hpoin").value),price_rupiah:Number($("s-hrp").value),proof_days:Number($("s-bukti").value),
     variant_points:Object.fromEntries([...document.querySelectorAll("[data-poin]")].filter(e=>e.value).map(e=>[e.dataset.poin,Number(e.value)])),
-    print:{aktif:$("c-aktif").checked,otomatis:$("c-oto").checked,struk_mm:Number($("c-mm").value),salinan:Number($("c-sal").value),foto:$("c-foto").checked}}});
+    print:{mutu:$("c-mutu").value,aktif:$("c-aktif").checked,otomatis:$("c-oto").checked,struk_mm:Number($("c-mm").value),salinan:Number($("c-sal").value),foto:$("c-foto").checked}}});
     S.ov.settings=s},"Pengaturan tersimpan")}}
 
 async function muatTab(){
