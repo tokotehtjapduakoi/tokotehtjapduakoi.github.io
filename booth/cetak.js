@@ -28,11 +28,18 @@ function olah(rgba,w,h,m){const n=w*h,v=new Float32Array(n),isi=[];
   const rata=Math.min(0.9,Math.max(0.1,c?jml/c:0.5)),gm=Math.min(1.8,Math.max(0.4,Math.log(0.68)/Math.log(rata))),k=m.kontras||1;
   for(let i=0;i<n;i++){if(v[i]>=235){v[i]=255;continue}if(v[i]<6){v[i]=0;continue} // tinta template (hitam murni): tetap pekat, tidak ikut ditaburi titik
     let t=Math.min(1,Math.max(0,(v[i]-lo)/(hi-lo)));t=Math.pow(t,gm);t=Math.min(1,Math.max(0,(t-0.5)*k+0.5));v[i]=t*254}
+  // Kontras lokal (radius besar, integral image): wajah melawan cahaya terangkat tanpa membuat latar terang jadi putih semua.
+  {const r=Math.max(4,Math.round(Math.min(w,h)/20)),I2=new Float64Array((w+1)*(h+1));
+    for(let y=0;y<h;y++){let baris=0;for(let x=0;x<w;x++){baris+=v[y*w+x];I2[(y+1)*(w+1)+x+1]=I2[y*(w+1)+x+1]+baris}}
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(v[i]>=255||v[i]<=0)continue; // tinta hitam murni (teks, QR) tidak diubah
+      const x0=Math.max(0,x-r),x1=Math.min(w,x+r+1),y0=Math.max(0,y-r),y1=Math.min(h,y+r+1);
+      const rata=(I2[y1*(w+1)+x1]-I2[y0*(w+1)+x1]-I2[y1*(w+1)+x0]+I2[y0*(w+1)+x0])/((x1-x0)*(y1-y0));
+      v[i]=Math.min(254,Math.max(0,v[i]+0.45*(v[i]-rata)+(rata<90?0.25*(90-rata):0)))}} // bagian gelap diangkat sedikit
   if(m.usm){const b=new Float32Array(n);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0,c=0;
       for(let dy=-1;dy<=1;dy++){const yy=y+dy;if(yy<0||yy>=h)continue;for(let dx=-1;dx<=1;dx++){const xx=x+dx;if(xx<0||xx>=w)continue;s+=v[yy*w+xx];c++}}
       b[y*w+x]=s/c}
-    for(let i=0;i<n;i++)if(v[i]<255)v[i]=Math.min(254,Math.max(0,v[i]+m.usm*(v[i]-b[i])))}
+    for(let i=0;i<n;i++)if(v[i]<255&&v[i]>0)v[i]=Math.min(254,Math.max(0,v[i]+m.usm*(v[i]-b[i])))}
   return v}
 function dither(rgba,w,h,mutu){const m=MUTU[mutu||g.BOOTH_MUTU]||MUTU.tajam,abu=olah(rgba,w,h,m);
   for(let y=0;y<h;y++){const kiri=y%2===0; // serpentine: arah bolak-balik tiap baris

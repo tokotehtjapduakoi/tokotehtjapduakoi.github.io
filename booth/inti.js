@@ -11,7 +11,7 @@ const LAYOUT={
   strip3:{shots:3,w:600,h:1800},
   strip4:{shots:4,w:600,h:1800},
   grid4:{shots:4,w:1200,h:1800},
-  receipt:{shots:1,w:600,h:1680}, // struk thermal 2 inci (isi ramai, tanpa bidang kosong)
+  receipt:{shots:1,w:600,h:1800}, // struk thermal 2 inci (isi ramai, tanpa bidang kosong)
   card:{shots:1,w:744,h:1039},    // kartu 63x88 mm @300dpi
   poster:{shots:1,w:1200,h:1800}, // Koi Scene Memory: poster film 4x6
   tiket:{shots:1,w:1800,h:700}    // Koi Music Memory: tiket konser 6x2.3 inci
@@ -21,7 +21,7 @@ const LAYOUT_PENUH=["poster","tiket"]; // foto memenuhi area; teks ditumpuk di a
 
 function tataLetak(nama){
   const L=LAYOUT[nama];if(!L)throw new Error("Layout tidak dikenal: "+nama);
-  if(nama==="receipt")return {w:L.w,h:L.h,shots:1,margin:36,slots:[{x:56,y:250,w:488,h:488}],footer:{x:0,y:770,w:L.w,h:L.h-770}};
+  if(nama==="receipt")return {w:L.w,h:L.h,shots:1,margin:36,slots:[{x:36,y:250,w:528,h:528}],footer:{x:0,y:810,w:L.w,h:L.h-810}}; // foto selebar mungkin di 58 mm
   if(nama==="poster")return {w:L.w,h:L.h,shots:1,margin:0,slots:[{x:0,y:0,w:1200,h:1800}],footer:{x:0,y:1100,w:L.w,h:700}};
   if(nama==="tiket")return {w:L.w,h:L.h,shots:1,margin:40,slots:[{x:40,y:40,w:560,h:620}],footer:{x:640,y:40,w:1120,h:620}};
   if(nama==="card")return {w:L.w,h:L.h,shots:1,margin:34,slots:[{x:58,y:122,w:628,h:500}],footer:{x:0,y:640,w:L.w,h:L.h-640}};

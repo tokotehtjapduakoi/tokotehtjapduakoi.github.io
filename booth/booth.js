@@ -47,7 +47,7 @@ const S={sb:null,user:null,device:null,kiosk:null,screen:"muat",lang:"id",galat:
   struk:"klasik",kartu:null,kartuNama:"",elemen:"air",judul:"",pemeran:"",artis:"",lagu:""};
 // Cermin hanya untuk kamera depan (seperti kaca); kamera belakang tidak pernah dibalik.
 const cerminAktif=()=>S.hadap==="user"&&st().mirror!==false;
-let logo=null,diamSejak=Date.now(),hasilSampai=0;
+let logo=null,koiHidup=Promise.resolve([]),diamSejak=Date.now(),hasilSampai=0;
 const t=(k,isi)=>I.t(S.lang,k,isi);
 const st=()=>(S.kiosk&&S.kiosk.settings)||{};
 // Setelan cetak pemilik (booth_settings.print). Server lama tanpa kolom: cetak struk tetap ada, otomatis mati, 4R disembunyikan.
@@ -397,7 +397,7 @@ function gambarMini(){document.querySelectorAll("[data-mini]").forEach(cv=>{cons
   if(S.cermin[Number(cv.dataset.mini)]){x.translate(w,0);x.scale(-1,1)}x.drawImage(s,0,0,w,h)})}
 const opsiRangkai=sk=>({layout:S.layout,shots:S.shots,config:S.tema&&S.tema.config,overlay:S.overlay,logo,
   atur:Object.assign({},S.atur,{filter:filterAktif()}),mirror:S.shots.map((_,i)=>!!S.cermin[i]),teks:S.teks,tanggal:S.tanggal,lang:S.lang,skala:sk,
-  struk:{jenis:S.struk,benih:S.sesi},adegan:{judul:S.judul,pemeran:S.pemeran},musik:{artis:S.artis,lagu:S.lagu},kartu:Object.assign({nama:S.kartuNama.trim()||"Koi",elemen:S.elemen},S.kartu||{})});
+  struk:{jenis:S.struk,benih:S.sesi},kolamUrl:new URL("../kolam/",location.href).href,adegan:{judul:S.judul,pemeran:S.pemeran},musik:{artis:S.artis,lagu:S.lagu},kartu:Object.assign({nama:S.kartuNama.trim()||"Koi",elemen:S.elemen},S.kartu||{})});
 
 async function unggah(path,blob,tipe){
   const {error}=await S.sb.storage.from("booth").upload(path,blob,{contentType:tipe,upsert:false,cacheControl:"3600"});
@@ -418,11 +418,12 @@ async function motionBerbingkai(){
   const pembuka=v.play().catch(()=>{}); // dipanggil langsung dari ketukan Simpan: iOS mengizinkan pemutaran berikutnya
   const opsi=Object.assign(opsiRangkai(sk),{shots:S.shots.map((s,i)=>i===akhir?v:s),
     mirror:S.shots.map((_,i)=>i===akhir?!!S.motionCermin:!!S.cermin[i])});
+  if(S.layout==="receipt")opsi.hidup={t:0,koi:await koiHidup}; // Struk Hidup: koi & lentera bergerak di video, cetak tetap foto diam
   let rec=null,jalan=true;const potong=[];
   try{
     await new Promise((ok,no)=>{if(v.readyState>=2)return ok();v.onloadeddata=ok;v.onerror=()=>no(new Error("klip"));setTimeout(()=>no(new Error("klip")),5000)});
     await pembuka;v.pause();
-    const gambar=()=>{if(!jalan)return;if(v.videoWidth){const c=R.rangkai(opsi);ox.drawImage(c,0,0,out.width,out.height)}setTimeout(gambar,40)};
+    const gambar=()=>{if(!jalan)return;if(v.videoWidth){if(opsi.hidup)opsi.hidup.t=v.currentTime;const c=R.rangkai(opsi);ox.drawImage(c,0,0,out.width,out.height)}setTimeout(gambar,40)};
     gambar();
     rec=new MediaRecorder(out.captureStream(24),{mimeType:mime,videoBitsPerSecond:3000000});
     rec.ondataavailable=e=>{if(e.data&&e.data.size)potong.push(e.data)};
@@ -520,6 +521,7 @@ async function mulai(){
   S.device=deviceId();
   S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"booth.auth"}});
   logo=await R.muatGambar("../assets/logo.png").catch(()=>null);
+  koiHidup=Promise.all(["../assets/koi-1.png","../assets/koi-2.png"].map(u=>R.muatGambar(u).catch(()=>null))); // Struk Hidup (video)
   jagaLayar();
   const {data}=await S.sb.auth.getSession();
   if(!data||!data.session){ke("masuk");return}

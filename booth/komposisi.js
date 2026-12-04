@@ -141,13 +141,23 @@ function struk(o){
   teks(en?"~ TODAY'S KOI FORTUNE ~":"~ RAMALAN KOI HARI INI ~",W/2,y+4,`800 21px ${mono}`);y+=38;
   for(const b of bar){teks(b,W/2,y,`700 21px ${mono}`);y+=28}
   teks((en?"Lucky no. ":"Angka hoki ")+(1+Math.floor(rnd()*99))+(en?" · Guardian koi: ":" · Koi pelindung: ")+pilih(A.koi),W/2,y+6,`600 18px ${mono}`);y+=36
-  // kaki
-  const kaki=L.h-160;
+  // kaki: QR asli ke Kolam Koi (kamera HP membaca QR, bukan barcode) + ajakan
+  const kaki=L.h-290;
   teks("*** "+I.t(lang,"bukanBayar")+" ***",W/2,kaki,`800 20px ${mono}`);
   teks(en?"Thank you for the memory":"Terima kasih untuk kenangannya",W/2,kaki+30,`700 20px ${mono}`);
-  teks("IG @tokoteh.tjapduakoi",W/2,kaki+58,`800 21px ${mono}`);
-  for(let bx=130;bx<470;){const bw=2+Math.floor(rnd()*4);x.fillRect(bx,kaki+74,bw,36);bx+=bw+2+Math.floor(rnd()*3)} // "barcode" hias unik per struk (bukan kode transaksi)
-  teks(no,W/2,kaki+132,`700 18px ${mono}`);
+  const kolam=o.kolamUrl||"https://tokotehtjapduakoi.github.io/kolam/",Q=196,qx=KI-8,qy=kaki+50;
+  // QR koreksi L = modul besar (≥5 titik di 58 mm): terbaca kamera HP walau di kertas thermal
+  if(g.qrcode){const q=g.qrcode(0,"L");q.addData(kolam);q.make();const n=q.getModuleCount(),m=Math.floor(Q/n),o2=(Q-m*n)/2;
+    x.fillStyle="#fff";x.fillRect(qx,qy,Q,Q);x.fillStyle=tinta;
+    for(let r2=0;r2<n;r2++)for(let c=0;c<n;c++)if(q.isDark(r2,c))x.fillRect(qx+o2+c*m,qy+o2+r2*m,m,m)}
+  else{x.save();x.lineWidth=3;x.strokeRect(qx,qy,Q,Q);x.restore()}
+  const tx=qx+Q+14;
+  teks(en?"SCAN: JOIN":"SCAN: GABUNG",tx,qy+34,`800 24px ${mono}`,"left",KA-tx);
+  teks(en?"KOI POND":"KOLAM KOI",tx,qy+64,`800 24px ${mono}`,"left",KA-tx);
+  teks(en?"collect koi cards,":"kumpulkan kartu koi,",tx,qy+96,`600 18px ${mono}`,"left",KA-tx);
+  teks(en?"swap for free tea":"tukar teh gratis",tx,qy+120,`600 18px ${mono}`,"left",KA-tx);
+  teks("IG @tokoteh.tjapduakoi",tx,qy+146,`700 17px ${mono}`,"left",KA-tx);
+  teks(no,W/2,qy+Q+28,`700 18px ${mono}`);
   return cv;
 }
 
@@ -252,7 +262,7 @@ function tiket(o){
 /* o: {layout, shots:[CanvasImageSource], config, overlay?:Image, logo?:Image, atur:{filter,brightness,contrast,saturation},
        mirror, teks, tanggal, lang, waktu, skala, struk:{jenis}, kartu:{nama,elemen,rarity,serial,power,defense}} -> HTMLCanvasElement */
 function rangkai(o){
-  if(o.layout==="receipt")return struk(o);
+  if(o.layout==="receipt"){const c=struk(o);return o.hidup?hidup(c,o):c}
   if(o.layout==="poster")return poster(o);
   if(o.layout==="tiket")return tiket(o);
   if(o.layout==="card"){const cv=kartu(o);if(o.overlay){const x=cv.getContext("2d");x.setTransform(o.skala||1,0,0,o.skala||1,0,0);x.drawImage(o.overlay,0,0,744,1039)}return cv}
@@ -281,6 +291,28 @@ function rangkai(o){
 }
 
 const keJpeg=(cv,q)=>new Promise((ok,gagal)=>cv.toBlob(b=>b?ok(b):gagal(new Error("Gagal membuat JPEG")),"image/jpeg",q||0.9));
+/* Struk Hidup (hanya video simpanan, bukan cetak/foto diam): koi brand (assets/koi-*.png) berenang menyeberang
+   dan lentera menyala naik masuk ke bingkai foto. o.hidup = {t: detik, koi: [gambar, gambar]}. */
+function hidup(cv,o){const L=I.tataLetak("receipt"),sk=o.skala||1,x=cv.getContext("2d"),s=L.slots[0],W=L.w,t=o.hidup.t||0,koi=o.hidup.koi||[];
+  x.save();x.setTransform(sk,0,0,sk,0,0);x.beginPath();x.rect(s.x,s.y,s.w,s.h);x.clip(); // animasi di dalam bingkai foto saja: teks struk tetap terbaca
+  const kolom=[44,112,s.w-112,s.w-44]; // lentera di pinggir kiri-kanan: wajah di tengah tidak tertutup
+  for(let i=0;i<4;i++){const per=3.2,f=((t+i*per/4)%per)/per,a=f<0.12?f/0.12:f>0.85?(1-f)/0.15:1;
+    const cx=s.x+kolom[i]+Math.sin(t*1.3+i*2)*12,cy=s.y+s.h+50-f*(s.h+140);
+    lentera(x,cx,cy,i%2?30:24,Math.sin(t*2+i)*0.14,Math.max(0,Math.min(1,a)))}
+  koi.forEach((im,i)=>{if(!im||!im.width)return;const per=3.6,f=((t+i*1.8)%per)/per,arah=i%2?-1:1,lebar=280,tinggi=lebar*im.height/im.width;
+    const cx=arah>0?s.x-lebar/2+f*(s.w+lebar):s.x+s.w+lebar/2-f*(s.w+lebar),cy=(i?s.y+110:s.y+s.h-110)+Math.sin(t*2.4+i)*22;
+    x.save();x.translate(cx,cy);x.rotate(Math.sin(t*2.4+i)*0.09);x.scale(arah,1);x.shadowColor="rgba(0,0,0,.35)";x.shadowBlur=12;
+    x.drawImage(im,-lebar/2,-tinggi/2,lebar,tinggi);x.restore()});
+  x.restore();return cv}
+function lentera(x,cx,cy,r,ayun,a){if(a<=0)return;x.save();x.globalAlpha=a;x.translate(cx,cy);x.rotate(ayun);
+  x.shadowColor="rgba(255,190,80,.95)";x.shadowBlur=28;
+  const gr=x.createRadialGradient(0,-r*0.2,r*0.15,0,0,r*1.2);gr.addColorStop(0,"#ffd98a");gr.addColorStop(0.45,"#e0402f");gr.addColorStop(1,"#7a1f2b");
+  x.fillStyle=gr;x.beginPath();x.ellipse(0,0,r,r*1.15,0,0,Math.PI*2);x.fill();x.shadowBlur=0;
+  x.strokeStyle="rgba(110,20,25,.55)";x.lineWidth=1.5;for(const k of [0.35,0.7]){x.beginPath();x.ellipse(0,0,r*k,r*1.12,0,0,Math.PI*2);x.stroke()}
+  x.fillStyle="#C9A24B";x.fillRect(-r*0.55,-r*1.28,r*1.1,r*0.24);x.fillRect(-r*0.55,r*1.04,r*1.1,r*0.24);
+  x.strokeStyle="#C9A24B";x.lineWidth=2;x.beginPath();x.moveTo(0,-r*1.28);x.lineTo(0,-r*1.9);x.moveTo(0,r*1.28);x.lineTo(0,r*1.95);x.stroke();
+  x.restore()}
+
 function muatGambar(src){return new Promise((ok,gagal)=>{const im=new Image();im.crossOrigin="anonymous";
   im.onload=()=>ok(im);im.onerror=()=>gagal(new Error("Gambar gagal dimuat: "+src));im.src=src})}
 
