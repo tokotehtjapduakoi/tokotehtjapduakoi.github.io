@@ -252,8 +252,6 @@ html.besar body{zoom:1.15}
 .tiket-booth p{margin:2px 0}
 .tiket-booth .kode.besar{font-size:30px;letter-spacing:3px}
 /* Booth: cek bukti bayar QRIS iPadBooth (dipindah dari /booth/kasir/) */
-#ke-booth[aria-pressed="true"]{background:var(--hijau);color:#fff}
-#ke-booth .badge{margin-left:6px}
 .bukti-list{list-style:none;margin:0;padding:0;display:grid;gap:14px}
 .bukti{display:grid;grid-template-columns:minmax(110px,180px) minmax(0,1fr);gap:12px;align-items:start;padding-top:12px;border-top:1px solid var(--line)}
 .bukti-foto{display:grid;place-items:center;min-height:160px;background:var(--bg);border-radius:12px;overflow:hidden}
@@ -341,7 +339,7 @@ h3::after{content:"";flex:1;height:1px;background:var(--line)}
 .btn.sm{font-size:14px}
 .lunas,.btn.merah{background:var(--aksi-marun)}
 .lunas{font:700 19px var(--f-display);letter-spacing:.12em;text-transform:uppercase;min-height:58px}
-.metode button[aria-pressed="true"],#ke-booth[aria-pressed="true"]{background:var(--aksi);border-color:var(--aksi)}
+.metode button[aria-pressed="true"]{background:var(--aksi);border-color:var(--aksi)}
 .metode button,.varian button,.cepat button,.qty button,.aksi-item button,.po-kontrol button,.nota-baris{border-radius:12px}
 .aksi-item button,.po-kontrol button{font-size:14px}
 /* Menu: ubin kopitiam (garis emas di bawah) */
@@ -436,3 +434,8 @@ body.ada-tab .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 80px)}
 .app>.head:first-child>h1::before{width:28px;height:28px;font-size:17px;border-radius:6px}
 .app>.head:first-child>span{gap:6px}
 .app>.head:first-child>span .btn.sm{padding-inline:9px;min-width:44px}
+/* Tab Booth (cek bukti iPadBooth): ikon kamera. Enam tab: label lebih rapat supaya muat di HP 320 px */
+.tab [data-tab="booth"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8h4l2-3h6l2 3h4v11H3z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8h4l2-3h6l2 3h4v11H3z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E")}
+.tab.enam button{letter-spacing:0;font-size:12px;padding-left:1px;padding-right:1px}
+.tab.enam .badge{margin-left:1px;padding:0 4px}
+@media (max-width:360px){.tab.enam button{font-size:11px}}

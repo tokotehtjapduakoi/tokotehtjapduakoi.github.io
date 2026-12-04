@@ -1,5 +1,5 @@
 // Kasir Koi → Booth: cek bukti bayar QRIS iPadBooth (dulu /booth/kasir/). Daftar + foto, terima, tolak dengan alasan,
-// badge di tombol Booth, dan tautan lama /booth/kasir/ yang mengalihkan ke /kasir/#booth.
+// badge di tab Booth, dan tautan lama /booth/kasir/ yang mengalihkan ke /kasir/#booth.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -64,8 +64,8 @@ test("Booth di kasir: badge, foto bukti, terima, tolak dengan alasan, tautan lam
   const galat = [];
   page.on("pageerror", (e) => galat.push(e.message));
   await siapJual(page, buka, server);
-  // Badge jumlah bukti menunggu di tombol Booth (kepala kasir), tanpa membuka tab baru
-  await page.locator("#ke-booth .badge").getByText("3").waitFor();
+  // Badge jumlah bukti menunggu di tab Booth (menu bawah), tanpa membuka tab itu
+  await page.locator('.tab [data-tab="booth"] .badge').getByText("3").waitFor();
   assert.equal(await page.locator('a[href*="booth/kasir"]').count(), 0);
   await page.getByRole("button", { name: /^Booth/ }).click();
   await page.getByRole("heading", { name: "Booth · menunggu (3)" }).waitFor();
@@ -115,7 +115,7 @@ test("Booth di kasir: badge, foto bukti, terima, tolak dengan alasan, tautan lam
   const riwayat = await page.locator("section", { hasText: "24 jam terakhir" }).innerText();
   assert.match(riwayat, /oleh Ocha · nominal kurang/);
   assert.match(riwayat, /diterima/);
-  assert.equal(await page.locator("#ke-booth .badge").count(), 0);
+  assert.equal(await page.locator('.tab [data-tab="booth"] .badge').count(), 0);
 
   // Kembali ke Jual
   await page.getByRole("button", { name: "← Kembali" }).click();
