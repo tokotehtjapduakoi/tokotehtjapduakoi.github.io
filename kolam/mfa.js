@@ -26,6 +26,11 @@ const KoiMfa={
     else r=await sb.auth.mfa.challengeAndVerify({factorId:faktorId,code:kode});
     if(r.error)throw r.error;
     const f=await sb.auth.refreshSession();if(f.error)throw f.error},
+  /* Atur ulang (HP ganti, faktor ganda): hapus SEMUA faktor TOTP akun ini, lalu halaman memanggil daftar().
+     Menghapus faktor terbukti butuh sesi aal2 (Supabase menolak selain itu), jadi tombolnya hanya tampil setelah kode 2 langkah. */
+  async aturUlang(sb){const {data,error}=await sb.auth.mfa.listFactors();if(error)throw error;
+    for(const f of (data.all||[]))if(f.factor_type==="totp"){const r=await sb.auth.mfa.unenroll({factorId:f.id});if(r.error)throw r.error}
+    await sb.auth.refreshSession().catch(()=>{})},
   /* Kode salah atau kedaluwarsa? (untuk pesan yang ramah) */
   kodeSalah:e=>!KoiMfa.sesiHabis(e)&&/invalid|expired|code/i.test((e&&e.message)||""),
   /* Galat dari Supabase Auth/PostgREST karena sesi login sudah tidak berlaku (HP lama didiamkan)? */

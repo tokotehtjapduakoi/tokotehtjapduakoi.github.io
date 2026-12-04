@@ -45,7 +45,7 @@ addEventListener("popstate",e=>{if(!user||!sum)return;tab=(e.state&&e.state.tab)
 const NAMA_PERAN={pemilik:"pemilik",admin:"admin",kasir:"kasir"};
 function head(){return `<div class="head"><h1>Admin Kolam Koi</h1><span class="row" style="gap:6px"><button type="button" class="btn sm ghost bisu" data-g-bisu></button><button type="button" class="btn sm ghost" id="out">Keluar</button></span></div>
   <p class="small muted">${esc(user.email)} · ${esc(NAMA_PERAN[sum.role]||sum.role)}${tab!=="beranda"&&hub()?` · <a href="#beranda" id="ke-beranda">Beranda</a>`:""}</p>
-  <div class="stats"><div class="stat"><b>${sum.receipts_today}</b><span>nota hari ini</span></div><div class="stat"><b>${sum.claimed_today}</b><span>diklaim hari ini</span></div><div class="stat"><b>${sum.members}</b><span>member (+${sum.members_today})</span></div></div>${sum.ajak_today!=null?`<p class="small muted">Hari ini: ${sum.ajak_today} teman baru dari kode ajak · ${sum.posts_today} bonus posting</p>`:""}${hub()&&!mfaOk()?vMfa():""}`}
+  <div class="stats"><div class="stat"><b>${sum.receipts_today}</b><span>nota hari ini</span></div><div class="stat"><b>${sum.claimed_today}</b><span>diklaim hari ini</span></div><div class="stat"><b>${sum.members}</b><span>member (+${sum.members_today})</span></div></div>${sum.ajak_today!=null?`<p class="small muted">Hari ini: ${sum.ajak_today} teman baru dari kode ajak · ${sum.posts_today} bonus posting</p>`:""}${hub()&&(!mfaOk()||mf.tahap==="daftar")?vMfa():""}`}
 
 /* ---------- Verifikasi 2 langkah (pemilik) ---------- */
 // Panggilan ke Supabase ada di ../mfa.js (dipakai bersama dengan Kasir); di sini hanya tampilan.
@@ -54,6 +54,11 @@ let mf=mf0();
 async function muatMfa(){if(mf.tahap)return;mf.tahap="memuat";
   try{mf.faktor=await KoiMfa.faktor(sb);mf.tahap=mf.faktor?"kode":"belum"}catch(e){mf.tahap="galat";mf.pesan=errMsg(e)}
   render()}
+// Atur ulang authenticator (sesi aal2): faktor lama dihapus, lalu langsung tampil QR baru di kepala halaman.
+async function aturUlangMfa(b){if(mf.sibuk||!confirm("Atur ulang authenticator? Kode lama di semua HP berhenti berlaku. Siapkan aplikasi autentikator untuk memindai QR baru."))return;
+  await G.sibuk(b,(async()=>{try{await KoiMfa.aturUlang(sb);await refresh();mf=mf0();mf.tahap="belum";toast("Authenticator lama dihapus. Pindai QR baru.")}
+    catch(e){toast(errMsg(e));return}
+    await mulaiDaftar();scrollTo(0,0)})())}
 async function mulaiDaftar(){if(mf.sibuk)return;mf.sibuk=true;mf.pesan="";render();
   try{mf.enroll=await KoiMfa.daftar(sb,"Admin Kolam");mf.tahap="daftar"}catch(e){if(e.faktorId){mf.faktor=e.faktorId;mf.tahap="kode"}mf.pesan=errMsg(e)}
   mf.sibuk=false;render()}
@@ -346,9 +351,11 @@ function vBerandaIsi(){const P=pagi||{},ubin=[];
     ${!mfaOk()?`<p class="small muted">Masukkan kode 2 langkah di atas untuk melihat ringkasan.</p>`:ubin.length?`<div class="stats pagi-grid">${ubin.join("")}</div>`
       :`<p class="small muted">${pagi?"Belum ada angka yang bisa ditampilkan untuk modulmu.":"Memuat..."}</p>`}</section>
     <section class="pintu-grid" aria-label="Modul">${pintu.join("")}</section>
+    ${mfaOk()&&mf.tahap!=="daftar"?`<section class="card"><h2>Keamanan akun</h2><p class="small muted">Ganti HP atau kode di aplikasi autentikator kacau? Atur ulang: kode lama dihapus, lalu pindai QR baru. Satu kode berlaku untuk semua modul.</p>
+      <button type="button" class="btn ghost" id="mfa-atur-ulang">Atur ulang authenticator</button></section>`:""}
     ${admin()&&!(peran&&(peran.modules||[]).length)?`<section class="card"><p class="small muted">Belum ada modul yang dibuka untukmu. Minta pemilik mencentang modul di Staf &amp; peran admin.</p></section>`:""}`}
 async function vBeranda(){if(mfaOk()&&(!pagi||Date.now()-pagi.at>5*60e3))pagi=await muatPagi();return head()+vBerandaIsi()}
-function bindBeranda(){const b=$("pagi-ulang");if(b)b.onclick=e=>G.sibuk(e.currentTarget,(async()=>{pagi=null;await render()})());
+function bindBeranda(){const au=$("mfa-atur-ulang");if(au)au.onclick=()=>aturUlangMfa(au);const b=$("pagi-ulang");if(b)b.onclick=e=>G.sibuk(e.currentTarget,(async()=>{pagi=null;await render()})());
   document.querySelectorAll('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();pindah(a.getAttribute("href").slice(1))})}
 async function pindah(k){if(tab!==k)history.pushState({tab:k},"");tab=k;await render();G.layar($("app"));scrollTo(0,0)}
 async function render(){nav();if(!sb){$("app").innerHTML=`<section class="card"><h2>Belum disambungkan</h2><p class="muted">Isi <code>kolam/config.js</code> dengan Project URL dan kunci publishable Supabase.</p></section>`;return}
@@ -356,7 +363,7 @@ async function render(){nav();if(!sb){$("app").innerHTML=`<section class="card">
   try{const V={beranda:[vBeranda,bindBeranda],nota:[vNota,bindNota],voucher:[vVoucher,bindVoucher],posting:[vPosting,bindPosting],member:[vMember,bindMember],staf:[vStaf,bindStaf],mahjong:[vMj,bindMj]}[tab]||[vVoucher,bindVoucher];
     const perluMfa=hub()&&!mfaOk();if(perluMfa&&!mf.tahap)muatMfa();
     const html=await V[0]();if(!user||!sum)return;   // sesi habis selagi memuat: layar masuk sudah tampil, jangan ditimpa
-    $("app").innerHTML=html;V[1]();if(perluMfa)bindMfa();$("out").onclick=logout;const kb=$("ke-beranda");if(kb)kb.onclick=e=>{e.preventDefault();pindah("beranda")};drafIsian()}
+    $("app").innerHTML=html;V[1]();if(perluMfa||mf.tahap==="daftar")bindMfa();$("out").onclick=logout;const kb=$("ke-beranda");if(kb)kb.onclick=e=>{e.preventDefault();pindah("beranda")};drafIsian()}
   catch(e){if(user&&sum){const m=errMsg(e);toast(m);   // gagal memuat (mis. sinyal lemah): jangan "Memuat..." tanpa akhir
     $("app").innerHTML=head()+`<section class="card"><h2>Belum termuat</h2><p class="muted">${esc(m)}</p><button type="button" class="btn" id="ulang-muat">Coba lagi</button></section>`;
     $("out").onclick=logout;$("ulang-muat").onclick=e=>G.sibuk(e.currentTarget,render)}}}

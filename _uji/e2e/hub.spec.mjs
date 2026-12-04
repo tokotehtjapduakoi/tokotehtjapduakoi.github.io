@@ -134,3 +134,31 @@ test("TOTP: layar 'Pasang' yang basi tidak mendaftarkan faktor kedua bila faktor
   assert.equal(daftar, 0, "tidak ada pendaftaran faktor baru");
   await context.close();
 }));
+
+test("Atur ulang authenticator (sesi aal2): semua faktor lama dihapus, lalu QR baru", () => lingkungan(async ({ server, browser }) => {
+  const { context, page } = await halaman(browser, server);
+  let hapus = 0, daftar = 0;
+  const json = (r, o) => r.fulfill({ contentType: "application/json", body: JSON.stringify(o) });
+  await context.route("**/auth/v1/user", async (r) => {
+    const res = await r.fetch();
+    const u = await res.json();
+    if (hapus < 2) u.factors = ["f-kasir", "f-admin"].map((id) => ({ id, factor_type: "totp", status: "verified", friendly_name: id, created_at: "", updated_at: "" }));
+    return r.fulfill({ response: res, json: u });
+  });
+  await context.route("**/auth/v1/factors/*", (r) => {
+    if (r.request().method() !== "DELETE") return r.continue();
+    hapus++;
+    return json(r, { id: r.request().url().split("/").pop() });
+  });
+  await context.route("**/auth/v1/factors", (r) => { daftar++; return json(r, { id: "f-baru", type: "totp", friendly_name: "x",
+    totp: { qr_code: "data:image/svg+xml;utf-8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'/>", secret: "JBSWY3DPEHPK3PXP", uri: "otpauth://totp/x" } }); });
+  page.on("dialog", (d) => d.accept());
+  await page.goto(server.url + "/kolam/admin/");
+  await masuk(page, "pemilik@uji.id");
+  await page.getByRole("button", { name: "Atur ulang authenticator" }).click();
+  await page.getByAltText("QR verifikasi 2 langkah").waitFor();
+  assert.equal(hapus, 2, "dua faktor lama dihapus");
+  assert.equal(daftar, 1, "satu faktor baru");
+  assert.equal(await page.locator("#mfa-rahasia").innerText(), "JBSWY3DPEHPK3PXP");
+  await context.close();
+}));
