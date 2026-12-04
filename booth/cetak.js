@@ -12,12 +12,6 @@ function kertas(){let m=null;try{m=Number(localStorage.getItem(KUNCI_KERTAS))}ca
   const c=Number(((typeof window!=="undefined"&&window.BOOTH_CONFIG)||{}).kertasMm);return KERTAS[c]?c:80}
 function aturKertas(mm){if(!KERTAS[mm])return;try{localStorage.setItem(KUNCI_KERTAS,String(mm))}catch(e){}}
 const lebar=()=>KERTAS[kertas()];
-// Layanan BLE yang umum dipakai printer thermal murah. Printer lain: tambahkan UUID di sini.
-const LAYANAN=[0x18f0,0xff00,0xffe0,0xfee7,0xae30,"e7810a71-73ae-499d-8c15-faa9aef0c3f2","49535343-fe7d-4ae5-8fa9-9fafd205e455",
-  "0000ff00-0000-1000-8000-00805f9b34fb"];
-let tulis=null,alat=null;
-
-const didukung=()=>!!(navigator.bluetooth&&navigator.bluetooth.requestDevice);
 
 /* rgba (Uint8ClampedArray) w x h → byte ESC/POS: reset, gambar raster per 24 baris, majukan kertas. */
 /* Mutu foto thermal (203 dpi, 1 bit). Tiap foto: level otomatis (persentil isi, kertas putih diabaikan), gamma otomatis
@@ -68,35 +62,63 @@ async function siapkan(cv,qrGambar,teksQr,mm){
   return c;
 }
 
+// Layanan BLE printer thermal. Urutan PRIORITAS = pasangan service -> characteristic tulis yang sudah terbukti
+// (ODI ZM03 "Printer001": 18f0/2af1, juga 49535343 & e7810a71). Lainnya dicari otomatis.
+const PRIORITAS=[[0x18f0,0x2af1],["49535343-fe7d-4ae5-8fa9-9fafd205e455","49535343-8841-43f4-a8d4-ecbe34729bb3"],
+  ["e7810a71-73ae-499d-8c15-faa9aef0c3f2","bef8d6c9-9c21-4c9e-b632-bd58c1009f9f"]];
+const LAYANAN=[0x18f0,0xff00,0xffe0,0xfee7,0xae30,"e7810a71-73ae-499d-8c15-faa9aef0c3f2","49535343-fe7d-4ae5-8fa9-9fafd205e455"];
+const SARING=[{namePrefix:"Printer"},{namePrefix:"ZM"},{namePrefix:"MPT"},{namePrefix:"RPP"},{namePrefix:"PT-"},{namePrefix:"BlueTooth"},
+  {services:[0x18f0]},{services:["49535343-fe7d-4ae5-8fa9-9fafd205e455"]},{services:["e7810a71-73ae-499d-8c15-faa9aef0c3f2"]}];
+let tulis=null,alat=null,menyambung=null,cariSemua=false;
+const didukung=()=>!!(g.navigator&&navigator.bluetooth&&navigator.bluetooth.requestDevice);
+
+/* Log cetak: ?debug=1 di alamat halaman menampilkan log di layar (untuk screenshot). */
+const LOG=g.CETAK_LOG=g.CETAK_LOG||[];
+function log(...a){const t=new Date().toTimeString().slice(0,8)+" "+a.map(x=>x instanceof Error?`${x.name}: ${x.message}`:typeof x==="object"?JSON.stringify(x):String(x)).join(" ");
+  LOG.push(t);if(LOG.length>40)LOG.shift();try{console.log("[cetak]",t)}catch(e){}
+  try{if(!/[?&]debug=1/.test(location.search))return;let el=document.getElementById("cetak-log");
+    if(!el){el=document.createElement("pre");el.id="cetak-log";el.style.cssText="position:fixed;left:4px;right:4px;bottom:4px;max-height:40vh;overflow:auto;z-index:99999;margin:0;padding:6px;background:rgba(0,0,0,.85);color:#9f9;font:11px/1.3 monospace;white-space:pre-wrap;pointer-events:none";document.body.appendChild(el)}
+    el.textContent=LOG.join("\n");el.scrollTop=el.scrollHeight}catch(e){}}
+
 // Deteksi fitur, bukan OS: iPhone/iPad dengan browser Bluefy punya navigator.bluetooth dan boleh memakai jalur ini.
 const PESAN_BLE="Printer tidak ditemukan lewat Bluetooth LE atau gagal tersambung. Kalau printer hanya Bluetooth klasik: di iPhone/iPad pakai 'Gambar ke app printer', di Android pakai RawBT. Pastikan printer menyala dan tidak sedang tersambung ke HP lain.";
 const KUNCI_ALAT="booth.printerId";
-async function pasang(a){alat=a;alat.addEventListener("gattserverdisconnected",()=>{tulis=null});
-  try{localStorage.setItem(KUNCI_ALAT,a.id)}catch(e){}
-  let srv;try{srv=await alat.gatt.connect()}catch(e){throw new Error(PESAN_BLE)}
+async function pilihTulis(srv){
+  for(const [s,c] of PRIORITAS){try{const k=await (await srv.getPrimaryService(s)).getCharacteristic(c);
+    if(k.properties.writeWithoutResponse||k.properties.write){log("tulis lewat",s,c);return k}}catch(e){}}
   for(const l of await srv.getPrimaryServices())for(const c of await l.getCharacteristics())
-    if(c.properties.writeWithoutResponse||c.properties.write){tulis=c;return alat.name||"Printer"}
-  throw new Error(PESAN_BLE)}
-async function sambung(){
-  if(!didukung())throw new Error("Browser ini tidak bisa Bluetooth. Di iPhone/iPad pakai browser Bluefy; di Android pakai Chrome.");
-  let a;try{a=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:LAYANAN})}
-  catch(e){throw new Error(PESAN_BLE)} // daftar kosong / dibatalkan
-  return pasang(a);
-}
-// Printer terakhir (bila browser mengizinkan getDevices): cetak berikutnya tanpa memilih ulang.
-async function printerLama(){try{const id=localStorage.getItem(KUNCI_ALAT);if(!id||!navigator.bluetooth.getDevices)return null;
-  return (await navigator.bluetooth.getDevices()).find(d=>d.id===id)||null}catch(e){return null}}
-async function sambungLagi(){if(tulis)return;if(!alat)alat=await printerLama();
-  if(alat&&alat.gatt){try{await pasang(alat);return}catch(e){}}
-  if(!tulis)await sambung()}
+    if(c.properties.writeWithoutResponse||c.properties.write){log("tulis lewat (cari)",l.uuid,c.uuid);return c}
+  return null}
+async function pasang(a){alat=a;if(!a.__pasang){a.__pasang=1;a.addEventListener("gattserverdisconnected",()=>{tulis=null;log("printer terputus")})}
+  try{localStorage.setItem(KUNCI_ALAT,a.id);localStorage.setItem(KUNCI_ALAT+".nama",a.name||"Printer")}catch(e){}
+  let srv;try{srv=await alat.gatt.connect()}catch(e){log("connect gagal",e);throw new Error(PESAN_BLE)}
+  tulis=await pilihTulis(srv);if(!tulis){log("tidak ada characteristic tulis");throw new Error(PESAN_BLE)}
+  log("tersambung",alat.name||"");return alat.name||"Printer"}
+/* PENTING: requestDevice dipanggil SEBELUM await apa pun (izin ketukan Bluefy/Chrome hilang setelah menunggu).
+   Pertama: daftar disaring (nama "Printer"/ZM/MPT/RPP... atau service printer); gagal sekali -> berikutnya semua perangkat. */
+function sambung(){
+  if(!didukung())return Promise.reject(new Error("Browser ini tidak bisa Bluetooth. Di iPhone/iPad pakai browser Bluefy; di Android pakai Chrome."));
+  const opsi=cariSemua?{acceptAllDevices:true,optionalServices:LAYANAN}:{filters:SARING,optionalServices:LAYANAN};
+  log("requestDevice",cariSemua?"semua":"saring");
+  let p;try{p=navigator.bluetooth.requestDevice(opsi)}catch(e){p=Promise.reject(e)}
+  return p.then(pasang,e=>{log("requestDevice gagal",e);cariSemua=true;throw new Error(PESAN_BLE)})}
+// Mulai menyambung SEKARANG (panggil di awal handler klik). Sudah tersambung/sedang menyambung = pakai yang ada.
+function mulai(){if(tulis)return Promise.resolve();if(menyambung)return menyambung;
+  menyambung=(alat?pasang(alat).catch(()=>sambung()):sambung()).finally(()=>{menyambung=null});
+  menyambung.catch(()=>{});return menyambung}
+// Printer terakhir (bila browser mengizinkan getDevices) disiapkan saat halaman dibuka, tanpa menunggu ketukan.
+try{const id=localStorage.getItem(KUNCI_ALAT);if(id&&didukung()&&navigator.bluetooth.getDevices)
+  navigator.bluetooth.getDevices().then(ds=>{const a=ds.find(d=>d.id===id);if(a&&!alat){alat=a;log("printer lama dikenali",a.name||"")}}).catch(()=>{})}catch(e){}
 
 async function kirim(data){
-  await sambungLagi();
-  const cepat=!!tulis.properties.writeWithoutResponse,ukuran=cepat?180:100;
-  for(let i=0;i<data.length;i+=ukuran){const p=data.slice(i,i+ukuran);
-    if(cepat){await tulis.writeValueWithoutResponse(p);await new Promise(ok=>setTimeout(ok,12))} // jeda: buffer printer kecil
-    else await tulis.writeValue(p)}
-}
+  if(!tulis)await mulai(); // bila belum dimulai di handler klik, Bluefy bisa menolak: pesan jelas tetap keluar
+  if(!tulis)throw new Error(PESAN_BLE);
+  const cepat=!!tulis.properties.writeWithoutResponse,ukuran=cepat?180:100;log("kirim",data.length,"byte",cepat?"wwr":"write");
+  try{for(let i=0;i<data.length;i+=ukuran){const p=data.slice(i,i+ukuran);
+    if(cepat){await tulis.writeValueWithoutResponse(p);await new Promise(ok=>setTimeout(ok,25))} // jeda: buffer printer kecil
+    else await tulis.writeValue(p)}}
+  catch(e){log("tulis gagal",e);tulis=null;throw new Error("Printer terputus saat mencetak. Dekatkan HP ke printer lalu coba lagi.")}
+  log("selesai kirim")}
 
 async function cetak(cv,qrGambar,teksQr,salinan=1,mm){
   const c=await siapkan(cv,qrGambar,teksQr,mm),d=c.getContext("2d").getImageData(0,0,c.width,c.height).data,data=escpos(d,c.width,c.height);
@@ -110,11 +132,17 @@ async function gambarStruk(cv,qrGambar,teksQr,mm){
 /* Menu Bagikan (iPad/iPhone/Android: AirPrint atau app printer); tidak bisa = unduh. Hasil: "bagikan" | "batal" | "unduh". */
 async function bagikan(c,nama,tipe="image/png"){const b=await new Promise((ok,no)=>c.toBlob(x=>x?ok(x):no(new Error("Gambar gagal dibuat")),tipe,0.95));
   const f=new File([b],nama,{type:tipe});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return "bagikan"}catch(e){if(e&&e.name==="AbortError")return "batal"}}
-  const u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=nama;document.body.appendChild(a);a.click();
-  setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},10000);return "unduh"}
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});log("bagikan ok");return "bagikan"}
+    catch(e){log("bagikan gagal",e);if(e&&e.name==="AbortError")return "batal"}}
+  // Tanpa menu Bagikan (mis. Bluefy): gambar ditampilkan besar; tekan lama -> Simpan/Bagikan -> app printer. Tidak pernah diam.
+  log("bagikan tidak ada: tampilkan gambar");const u=URL.createObjectURL(b),el=document.createElement("div");
+  el.setAttribute("role","dialog");el.style.cssText="position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;overflow:auto";
+  el.innerHTML=`<p style="color:#fff;font:600 16px system-ui;text-align:center;margin:0">Tekan lama gambar ini → Simpan / Bagikan, lalu cetak dari app printer.</p>
+    <img alt="Gambar struk" style="max-width:100%;background:#fff" src="${u}"><a href="${u}" download="${nama}" style="color:#fff;font:600 16px system-ui;min-height:44px;display:flex;align-items:center">Unduh gambar</a>
+    <button type="button" style="min-height:48px;padding:0 24px;font:700 16px system-ui;border-radius:12px;border:0">Tutup</button>`;
+  el.querySelector("button").onclick=()=>{el.remove();URL.revokeObjectURL(u)};document.body.appendChild(el);return "tampil"}
 const tersambung=()=>!!tulis;
-const nama=()=>alat&&alat.name||"";
+const nama=()=>alat&&alat.name||(()=>{try{return localStorage.getItem(KUNCI_ALAT+".nama")||""}catch(e){return ""}})();
 
 /* ---------- Cetak foto (printer foto 4R / 4x6 inci, AirPrint) ----------
    Tiap frame ditata supaya satu kertas 4x6 @300 dpi terpakai penuh, tanpa sisa terbuang:
@@ -154,6 +182,7 @@ async function cetakFoto(cv,layout,namaFile){
 /* Cetak ulang dari foto hasil yang tersimpan (Kasir tab Booth / Pemilik Booth Memori). url = URL bertanda tangan.
    atur: {struk_mm, salinan, bt}. Receipt: Bluetooth bila diminta & didukung, selain itu gambar hitam-putih -> Bagikan. Lainnya: lembar 4R. */
 async function cetakUlang(url,layout,atur={}){
+  if(layout==="receipt"&&atur.bt&&didukung())mulai(); // sebelum await: izin ketukan masih ada
   const im=new Image();im.crossOrigin="anonymous";im.src=url;await im.decode();
   const cv=document.createElement("canvas");cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext("2d").drawImage(im,0,0);
   if(layout==="receipt"){const mm=KERTAS[atur.struk_mm]?atur.struk_mm:kertas();
@@ -161,5 +190,5 @@ async function cetakUlang(url,layout,atur={}){
     return bagikan(await gambarStruk(cv,null,"",mm),"struk-tjapduakoi.png")}
   return cetakFoto(cv,layout,"foto-booth-"+layout)}
 
-g.BoothCetak={MUTU,cetakUlang,didukung,sambung,cetak,siapkan,escpos,dither,gambarStruk,bagikan,tersambung,nama,lebar,kertas,aturKertas,KERTAS,lembarFoto,cetakFoto};
+g.BoothCetak={MUTU,cetakUlang,mulai,kirim,log,didukung,sambung,cetak,siapkan,escpos,dither,gambarStruk,bagikan,tersambung,nama,lebar,kertas,aturKertas,KERTAS,lembarFoto,cetakFoto};
 })(typeof window!=="undefined"?window:globalThis);

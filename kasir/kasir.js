@@ -1026,7 +1026,9 @@ function bindBooth(){
     if(J.tahap==="selesai")J=J0();else J.tahap="menu";tambah(v,it,[]);toast(`${v.name} masuk keranjang.`,"ok");render()});
   const kj=$("bt-ke-jual");if(kj)kj.onclick=()=>pindahTab("jual");
   document.querySelectorAll("[data-cetak-foto]").forEach(b=>b.onclick=async()=>{const x=(BF.data||[]).find(y=>y.id===b.dataset.cetakFoto);
-    if(!x||BF.sibuk||!window.BoothCetak)return;BF.sibuk=x.id;render();
+    if(!x||BF.sibuk||!window.BoothCetak)return;
+    if(x.layout==="receipt"&&KasirCetak.setelan().cara==="bt"&&BoothCetak.didukung())BoothCetak.mulai(); // sebelum await: izin ketukan
+    BF.sibuk=x.id;render();
     try{const r=await S.sb.storage.from("booth").createSignedUrl(x.photo_path,300);if(r.error)throw r.error;
       const c=KasirCetak.setelan(),cara=await BoothCetak.cetakUlang(r.data.signedUrl,x.layout,{struk_mm:c.mm,salinan:1,bt:c.cara==="bt"});
       if(cara==="unduh")toast("Gambar disimpan; cetak lewat app printer.")}

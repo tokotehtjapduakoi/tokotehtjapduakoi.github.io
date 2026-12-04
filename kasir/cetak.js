@@ -9,8 +9,9 @@ const KOLOM={58:32,80:48},TITIK={58:384,80:576},KUNCI="kasir.cetak",KUNCI_ARSIP=
 const TOKO=["Teh Tarik Tjap Dua Koi","Caravan Toko Teh","Mahakam Lampion Garden, Samarinda"];
 
 // Cara: "gambar" (PNG -> Bagikan -> app printer; bawaan bila HP bisa membagikan file), "bt" (Bluetooth langsung), "browser" (Print).
+// Bawaan: Bluetooth langsung bila browser bisa (Chrome Android, Bluefy iPhone), lalu Gambar bila bisa Bagikan, terakhir Print.
 function setelan(){let s={};try{s=JSON.parse(localStorage.getItem(KUNCI)||"{}")||{}}catch(e){}
-  return {mm:KOLOM[s.mm]?s.mm:58,cara:["gambar","bt","browser"].includes(s.cara)?s.cara:(bisaBagi()?"gambar":"browser"),otomatis:!!s.otomatis}}
+  return {mm:KOLOM[s.mm]?s.mm:58,cara:["gambar","bt","browser"].includes(s.cara)?s.cara:(btBisa()?"bt":bisaBagi()?"gambar":"browser"),otomatis:!!s.otomatis}}
 function simpan(p){const s={...setelan(),...p};try{localStorage.setItem(KUNCI,JSON.stringify(s))}catch(e){}return s}
 
 /* ---------- Arsip isi nota (per HP) untuk cetak ulang lengkap: kode klaim, uang diterima, diskon tidak ada di server ---------- */
@@ -85,32 +86,12 @@ function cetakBrowser(d,mm){
   g.print();setTimeout(()=>{if(el.isConnected)bersih()},60000)}
 
 /* ---------- Cara 2: Bluetooth ESC/POS (teks + QR sebagai gambar raster) ---------- */
-// Layanan BLE printer thermal murah yang umum (sama dengan booth/cetak.js).
-const LAYANAN=[0x18f0,0xff00,0xffe0,0xfee7,0xae30,"e7810a71-73ae-499d-8c15-faa9aef0c3f2","49535343-fe7d-4ae5-8fa9-9fafd205e455"];
-let tulis=null,alat=null;
-const btBisa=()=>!!(g.navigator&&navigator.bluetooth&&navigator.bluetooth.requestDevice);
-async function cariTulis(srv){for(const l of await srv.getPrimaryServices())for(const c of await l.getCharacteristics())
-  if(c.properties.writeWithoutResponse||c.properties.write)return c;return null}
-// Deteksi fitur, bukan OS: iPhone dengan browser Bluefy punya navigator.bluetooth dan boleh memakai jalur ini.
-const PESAN_BLE="Printer tidak ditemukan lewat Bluetooth LE atau gagal tersambung. Kalau printer hanya Bluetooth klasik: di iPhone pakai 'Gambar ke app printer', di Android pakai RawBT (cara Print). Pastikan printer menyala dan tidak sedang tersambung ke HP lain.";
-async function pasang(a){alat=a;alat.addEventListener("gattserverdisconnected",()=>{tulis=null});
-  try{tulis=await cariTulis(await alat.gatt.connect())}catch(e){tulis=null}
-  if(!tulis)throw new Error(PESAN_BLE);
-  try{localStorage.setItem(KUNCI+".nama",alat.name||"Printer");localStorage.setItem(KUNCI+".id",alat.id)}catch(e){}return alat.name||"Printer"}
-async function sambung(){if(!btBisa())throw new Error("Browser ini tidak bisa Bluetooth. Pakai Chrome (Android) atau Bluefy (iPhone), atau pilih cara Gambar.");
-  let a;try{a=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:LAYANAN})}catch(e){throw new Error(PESAN_BLE)}
-  return pasang(a)}
-// Printer terakhir (bila browser mengizinkan getDevices): cetak berikutnya tanpa memilih ulang.
-async function printerLama(){try{const id=localStorage.getItem(KUNCI+".id");if(!id||!navigator.bluetooth.getDevices)return null;
-  return (await navigator.bluetooth.getDevices()).find(d=>d.id===id)||null}catch(e){return null}}
-const namaPrinter=()=>alat&&alat.name||(()=>{try{return localStorage.getItem(KUNCI+".nama")||""}catch(e){return ""}})();
-async function kirim(data){
-  if(!tulis&&!alat)alat=await printerLama();
-  if(!tulis&&alat&&alat.gatt)await pasang(alat);
-  if(!tulis)await sambung(); // pertama kali: kasir memilih printer
-  const cepat=!!tulis.properties.writeWithoutResponse,n=cepat?180:100;
-  for(let i=0;i<data.length;i+=n){const p=data.slice(i,i+n);
-    if(cepat){await tulis.writeValueWithoutResponse(p);await new Promise(ok=>setTimeout(ok,12))}else await tulis.writeValue(p)}}
+// Bluetooth memakai modul yang sama dengan booth (../booth/cetak.js: printer terakhir, prioritas 18f0/2af1, log ?debug=1).
+const B=()=>g.BoothCetak||{};
+const btBisa=()=>!!(B().didukung&&B().didukung());
+const sambung=()=>B().sambung?B().sambung():Promise.reject(new Error("Modul printer belum termuat. Muat ulang halaman."));
+const namaPrinter=()=>B().nama?B().nama():"";
+const log=(...a)=>{if(B().log)B().log(...a)};
 function qrRaster(t,lebarTitik){const q=g.qrcode(0,"M");q.addData(t);q.make();const n=q.getModuleCount()+2,
   s=Math.max(2,Math.floor(Math.min(240,lebarTitik)/n)),px=n*s,kiri=Math.floor((lebarTitik-px)/2),bw=lebarTitik/8,out=[0x1d,0x76,0x30,0,bw&255,bw>>8,px&255,px>>8];
   for(let y=0;y<px;y++)for(let bx=0;bx<bw;bx++){let b=0;for(let k=0;k<8;k++){const x=bx*8+k-kiri,r=Math.floor(y/s)-1,c=Math.floor(x/s)-1;
@@ -140,20 +121,24 @@ function gambar(d,mm){const W=TITIK[mm],cols=KOLOM[mm],B=blok(d,mm),qrPx=Math.mi
   const im=x.getImageData(0,0,W,h),a=im.data; // ambang: murni hitam/putih supaya tajam di kertas thermal
   for(let i=0;i<a.length;i+=4){const v=a[i]<160?0:255;a[i]=a[i+1]=a[i+2]=v;a[i+3]=255}
   x.putImageData(im,0,0);return c}
-async function cetakGambar(d,mm){const blob=await new Promise((ok,no)=>gambar(d,mm).toBlob(b=>b?ok(b):no(new Error("gambar nota gagal dibuat")),"image/png"));
+async function cetakGambar(d,mm){const c0=gambar(d,mm),blob=await new Promise((ok,no)=>c0.toBlob(b=>b?ok(b):no(new Error("gambar nota gagal dibuat")),"image/png"));
   const f=new File([blob],`nota-${String(d.no||"koi").replace(/[^A-Za-z0-9-]/g,"")}.png`,{type:"image/png"});
+  if(B().bagikan){await B().bagikan(c0,f.name);return} // Bagikan; tanpa Bagikan (Bluefy) gambar ditampilkan besar, tidak diam
   if(bisaBagi()){try{await navigator.share({files:[f],title:f.name});return}catch(e){if(e&&e.name==="AbortError")return}} // dibatalkan kasir = bukan galat
   // Bagikan tidak bisa (izin habis / browser lama): unduh gambarnya, lalu buka dari app printer.
   const u=URL.createObjectURL(blob),el=document.createElement("a");el.href=u;el.download=f.name;document.body.appendChild(el);el.click();
   setTimeout(()=>{URL.revokeObjectURL(u);el.remove()},10000)}
 
 /* ---------- Pintu utama ---------- */
+// Dipanggil langsung dari handler klik: untuk Bluetooth, pilih/sambung printer dimulai SEBELUM await apa pun.
 async function cetak(d){const s=setelan();
-  try{if(s.cara==="bt")await Promise.race([kirim(escpos(d,s.mm)),new Promise((_,no)=>setTimeout(()=>no(new Error("Printer tidak menjawab. Cek printer menyala dan dekat.")),20000))]);
+  const awal=s.cara==="bt"&&btBisa()?B().mulai():null;log("cetak nota",s.cara,s.mm+"mm");
+  try{if(s.cara==="bt"){if(!btBisa())throw new Error("Browser ini tidak bisa Bluetooth. Pakai Chrome (Android) atau Bluefy (iPhone), atau pilih cara Gambar.");
+      await awal;await Promise.race([B().kirim(escpos(d,s.mm)),new Promise((_,no)=>setTimeout(()=>no(new Error("Printer tidak menjawab. Cek printer menyala dan dekat.")),30000))])}
     else if(s.cara==="gambar")await cetakGambar(d,s.mm);
     else cetakBrowser(d,s.mm);
     return {ok:true}}
-  catch(e){tulis=s.cara==="bt"?null:tulis;return {ok:false,pesan:"Nota tidak tercetak: "+((e&&e.message)||"printer bermasalah")+". Transaksi tetap tersimpan."}}}
+  catch(e){log("cetak nota gagal",e);return {ok:false,pesan:"Nota tidak tercetak: "+((e&&e.message)||"printer bermasalah")+". Transaksi tetap tersimpan."}}}
 
 const K={setelan,simpan,arsipkan,dariArsip,blok,teks,bungkus,cetak,sambung,btBisa,bisaBagi,namaPrinter,escpos,gambar,KOLOM};
 g.KasirCetak=K;
