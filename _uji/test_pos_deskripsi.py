@@ -38,10 +38,10 @@ def test_deskripsi_simpan_tampil_hapus(db):
 
 
 def test_isi_awal_hanya_yang_kosong_dan_aman_diulang(db):
-    db.sql("insert into pos_items(name) values ('TEH SUSU TARIK'), ('MILO TEH TARIK'), ('Houjicha Teh Tarik'), ('MATCHA TEH TARIK')")
+    db.sql("insert into pos_items(name) values ('TEH TARIK TJAP DUA KOI'), ('MILO TEH TARIK'), ('Houjicha Teh Tarik'), ('MATCHA TEH TARIK')")
     db.sql("update pos_items set description = 'Punya pemilik' where name = 'MATCHA TEH TARIK'")
     db.sql((AKAR / "kasir" / "tahap17-deskripsi.sql").read_text(encoding="utf-8"))
-    d = dict(db.sql("select name, description from pos_items where name in ('TEH SUSU TARIK', 'MILO TEH TARIK', 'Houjicha Teh Tarik', 'MATCHA TEH TARIK')"))
-    assert d == {"TEH SUSU TARIK": "Milk tea / teh susu kental ala kopitiam, dikocok berbusa",
+    d = dict(db.sql("select name, description from pos_items where name in ('TEH TARIK TJAP DUA KOI', 'MILO TEH TARIK', 'Houjicha Teh Tarik', 'MATCHA TEH TARIK')"))
+    assert d == {"TEH TARIK TJAP DUA KOI": "Teh susu / milk tea kental ala kopitiam, dikocok berbusa",
                  "MILO TEH TARIK": "Teh tarik dengan bubuk Milo", "MATCHA TEH TARIK": "Punya pemilik",
                  "Houjicha Teh Tarik": "Teh tarik dengan houjicha murni"}

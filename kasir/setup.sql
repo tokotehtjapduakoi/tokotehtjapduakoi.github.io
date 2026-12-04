@@ -3780,8 +3780,7 @@ do $$ begin
   end if;
 end $$;
 update public.pos_items i set description = v.d
-  from (values ('TEH SUSU TARIK', 'Milk tea / teh susu kental ala kopitiam, dikocok berbusa'),
-               ('TEH TARIK', 'Milk tea / teh susu kental ala kopitiam, dikocok berbusa'),
+  from (values ('TEH TARIK TJAP DUA KOI', 'Teh susu / milk tea kental ala kopitiam, dikocok berbusa'),
                ('MILO TEH TARIK', 'Teh tarik dengan bubuk Milo'),
                ('MATCHA TEH TARIK', 'Teh tarik dengan matcha ceremonial'),
                ('HOUJICHA TEH TARIK', 'Teh tarik dengan houjicha murni')) as v(n, d)
