@@ -66,7 +66,7 @@ const FILTER={
   cerah:{br:1.07,c:1.08,s:1.15}
 };
 const FILTER_URUT=["teh","kolam","galerimono","jendela","karavan","kaca","asli","hangat","sejuk","mono","sepia","pudar","cerah"];
-const FILTER_GALERI=["teh","kolam","galerimono","jendela","karavan","kaca","asli"]; // yang ditawarkan di layar booth
+const FILTER_GALERI=["teh","kolam","karavan","galerimono","asli"]; // yang ditawarkan di layar booth
 const jepit=v=>v<0?0:v>255?255:v;
 
 /* data: Uint8ClampedArray RGBA. atur: {filter, brightness, contrast, saturation} dengan 1 = netral (0.5..1.5). */
@@ -77,9 +77,10 @@ function filterPiksel(data,atur){
   const rk=f.r||1,bk=f.b||1,sep=f.sepia||0,lift=f.lift||0;
   const hitam=f.hitam||0,putih=f.putih||255,by=f.bayang,so=f.sorot,mr=f.merah||1,hj=f.hijau||1;
   const galeri=hitam||putih!==255||by||so||mr!==1||hj!==1,rentang=(putih-hitam)/255;
+  const lk=f.kulit!==undefined?f.kulit:(galeri&&f.s!==0?0.6:0); // filter galeri: kulit tidak ikut memerah
   if(br===1&&c===1&&s===1&&rk===1&&bk===1&&!sep&&!lift&&!galeri)return data;
   for(let i=0;i<data.length;i+=4){
-    let r=data[i]*br,gg=data[i+1]*br,b=data[i+2]*br;
+    const r0=data[i],g0=data[i+1],b0=data[i+2];let r=data[i]*br,gg=data[i+1]*br,b=data[i+2]*br;
     r=(r-128)*c+128;gg=(gg-128)*c+128;b=(b-128)*c+128;
     const y=0.299*r+0.587*gg+0.114*b;
     let sat=s;
@@ -96,6 +97,9 @@ function filterPiksel(data,atur){
       if(by){r+=by[0]*wb;gg+=by[1]*wb;b+=by[2]*wb}
       if(so){r+=so[0]*ws;gg+=so[1]*ws;b+=so[2]*ws}
       r=hitam+jepit(r)*rentang;gg=hitam+jepit(gg)*rentang;b=hitam+jepit(b)*rentang}
+    if(lk&&r0>g0&&g0>b0&&r0>60&&r0-b0>15&&r0-g0<130){ // lindungi kulit: rona kulit asli, terang dari filter
+      const k=Math.min(1,(r0-b0-15)/40)*lk,yo=0.299*r+0.587*gg+0.114*b,s2=yo/(0.299*r0+0.587*g0+0.114*b0||1);
+      r+=(r0*s2-r)*k;gg+=(g0*s2-gg)*k;b+=(b0*s2-b)*k}
     data[i]=jepit(r);data[i+1]=jepit(gg);data[i+2]=jepit(b);
   }
   return data;
@@ -120,7 +124,7 @@ function rapikan(ctx,w,h,buatKanvas,kekuatan){
   for(let i=0;i<p.length;i+=4){
     const r=p[i],g=p[i+1],b=p[i+2];
     let kulit=(r>g&&g>b&&r>60&&r-b>15&&r-g<90)?Math.min(1,(r-b-15)/40):0; // rona kulit kira-kira
-    const ah=0.45*kulit*kk,at=0.6*(1-kulit)*kk;
+    const ah=0.8*kulit*kk,at=0.6*(1-kulit)*kk;
     for(let j=0;j<3;j++){const v=p[i+j];let x=v+(halus[i+j]-v)*ah;x+= (v-tajam[i+j])*at;p[i+j]=lut[x<0?0:x>255?255:x|0]}
   }
   ctx.putImageData(d,0,0);
@@ -188,7 +192,7 @@ const RARITY_WARNA={"Common":"#8f9993","Uncommon":"#4c9b78","Rare":"#3d6fb6","Su
 
 /* ---------- Tema ---------- */
 const TEMA_DASAR={paper:"#F6EFDF",ink:"#0E4D32",accent:"#C9A24B",pattern:"fret",font:"serif",
-  title:"Tjap Dua Koi",subtitle:"",showLogo:true,filter:"asli"};
+  title:"Tjap Dua Koi",subtitle:"",showLogo:true,filter:"teh"};
 const temaCfg=c=>Object.assign({},TEMA_DASAR,c||{});
 const FONT={serif:'"Shippori Mincho","Noto Serif JP",Georgia,serif',sans:'"Inter",system-ui,sans-serif',
   mono:'"JetBrains Mono",ui-monospace,monospace'};
