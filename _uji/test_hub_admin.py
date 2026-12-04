@@ -8,7 +8,7 @@ from db import SqlError, aal2
 
 def jalur(p):
     """Seperti PostgREST: alamat panggilan tersedia di request.path."""
-    return f"select set_config('request.path', '{p}', false);\n"
+    return f"do $kk$ begin perform set_config('request.path', '{p}', false); end $kk$;\n"
 
 
 def pemilik_admin(db, modul=("booth", "cek")):

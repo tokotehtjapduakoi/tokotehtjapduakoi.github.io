@@ -80,3 +80,9 @@ html.admin{--meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 .admin label.cek{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-weight:500;min-height:44px}
 .admin label.cek>span{display:grid;gap:2px;min-width:0}
 @media (min-width:900px){.admin .app{max-width:760px}}
+/* Layar 280 px / huruf cadangan yang lebar: tab bawah boleh menyusut, kepala boleh turun baris */
+.admin nav.tabs{grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}
+.admin nav.tabs button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:340px){.admin nav.tabs button{font-size:11px;letter-spacing:.02em;padding-inline:2px}}
+@media (max-width:340px){.admin .app>.head{flex-wrap:wrap}}
+.admin #ke-beranda{display:inline-flex;align-items:center;min-height:44px;padding-inline:4px}
