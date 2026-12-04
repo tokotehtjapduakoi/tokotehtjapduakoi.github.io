@@ -1006,7 +1006,7 @@ async function muatFotoBooth(){if(!daring())return;try{BF.data=await batasWaktu(
   catch(e){BF.galat=/booth_print_list|Could not find/i.test(errMsg(e))?"Cetak ulang foto belum aktif di database (SQL booth/cetak-foto.sql).":errMsg(e)}
   if(S.screen==="jual"&&S.tab==="booth"&&!BT.tolak)render()}
 function vFotoBooth(){const d=BF.data;
-  return `<section class="card" id="foto-booth"><h2>Cetak ulang foto booth</h2><p class="small muted">Foto 24 jam terakhir. Untuk pelanggan yang minta cetak lagi atau kalau printer tadi gagal.</p>
+  return `<section class="card" id="foto-booth"><h2>Cetak ulang foto booth</h2><p class="small muted">Foto sejak kemarin di jam yang sama. Untuk pelanggan yang minta cetak lagi atau kalau printer tadi gagal.</p>
   ${BF.galat?`<p class="small muted">${esc(BF.galat)}</p>`:!d?`<p class="small muted">Memuat...</p>`:!d.length?`<p class="small muted">Belum ada foto hari ini.</p>`
    :d.map(x=>`<div class="baris"><div>${esc(waktuTgl(x.created_at))}<div class="small muted">${esc(x.theme_name||"")} · ${x.layout==="receipt"?"Struk":"Foto 4R ("+esc(x.layout)+")"}</div></div>
      <button type="button" class="btn sm ghost" data-cetak-foto="${esc(x.id)}"${BF.sibuk===x.id?" disabled":""}>${BF.sibuk===x.id?"Mencetak...":"Cetak ulang"}</button></div>`).join("")}</section>`}
