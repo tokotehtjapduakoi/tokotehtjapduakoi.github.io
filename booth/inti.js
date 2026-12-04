@@ -11,7 +11,7 @@ const LAYOUT={
   strip3:{shots:3,w:600,h:1800},
   strip4:{shots:4,w:600,h:1800},
   grid4:{shots:4,w:1200,h:1800},
-  receipt:{shots:1,w:600,h:1580}, // struk thermal 2 inci (isi ramai, tanpa bidang kosong)
+  receipt:{shots:1,w:600,h:1680}, // struk thermal 2 inci (isi ramai, tanpa bidang kosong)
   card:{shots:1,w:744,h:1039},    // kartu 63x88 mm @300dpi
   poster:{shots:1,w:1200,h:1800}, // Koi Scene Memory: poster film 4x6
   tiket:{shots:1,w:1800,h:700}    // Koi Music Memory: tiket konser 6x2.3 inci
@@ -89,6 +89,31 @@ const STRUK={
   ultah:{id:"Struk Ulang Tahun",en:"Birthday Receipt",item:{id:["Kue & lilin","Doa terbaik","Satu tahun lagi"],en:["Cake & candles","Best wishes","One more year"]}},
   kencan:{id:"Struk Kencan",en:"Date Receipt",item:{id:["Senyum curi-curi","Obrolan sampai malam","Janji ketemu lagi"],en:["Stolen smiles","Late-night talks","A promise to meet again"]}}
 };
+// Isi acak per struk (unik tiap sesi, tetap sama selama satu sesi): pesanan tambahan, ramalan koi, koi pelindung.
+const STRUK_ACAK={
+  item:{id:["Hoki koi","Pelukan wangi teh","Foto tanpa kedip","Gaya andalan","Senyum lebar","Rambut paling rapi","Pose candid","Tawa kecil",
+              "Mata berbinar","Cerita lucu","Momen langka","Teman terbaik","Gula aren cinta","Uap teh pagi","Lampion menyala","Angin Mahakam"],
+        en:["Koi luck","Tea-scented hug","No-blink photo","Signature pose","Big smile","Best hair day","Candid pose","Little laugh",
+              "Sparkling eyes","Funny story","Rare moment","Best friend","Palm sugar love","Morning tea steam","Glowing lanterns","Mahakam breeze"]},
+  ramal:{id:["Rezekimu mengalir seperti teh tarik: pelan, manis, dan tidak berhenti.","Hari ini ada kabar baik dari arah yang tidak kamu duga.",
+              "Seseorang diam-diam mengagumi senyummu.","Langkah kecil hari ini jadi cerita besar bulan depan.","Koi berenang melawan arus, kamu juga bisa.",
+              "Teman lama akan menghubungimu dalam waktu dekat.","Simpan struk ini: keberuntunganmu sedang naik.","Kesabaranmu minggu ini dibalas manis.",
+              "Ada pintu baru terbuka, beranikan diri mengetuk.","Tawa hari ini menyembuhkan lelah seminggu.","Hal yang kamu tunggu sudah dekat.",
+              "Jadilah koi: tenang di permukaan, kuat di dalam.","Rencana yang tertunda akan menemukan waktunya.","Senyummu hari ini menular ke tiga orang.",
+              "Keberanian kecil membawa hadiah besar.","Malam ini tidurmu nyenyak, besok harimu cerah.","Ada rezeki di gelas teh berikutnya.",
+              "Orang di sebelahmu beruntung punya kamu.","Doamu sedang dalam perjalanan pulang.","Hari baik dimulai dari foto ini."],
+         en:["Your fortune flows like teh tarik: slow, sweet and unstoppable.","Good news is coming from an unexpected direction.",
+              "Someone quietly admires your smile.","Today's small step becomes next month's big story.","Koi swim against the current, so can you.",
+              "An old friend will reach out soon.","Keep this receipt: your luck is rising.","Your patience this week will be sweetly rewarded.",
+              "A new door is opening, be brave and knock.","Today's laughter heals a whole week of tiredness.","What you're waiting for is close.",
+              "Be like a koi: calm on the surface, strong inside.","Delayed plans will find their moment.","Your smile today spreads to three people.",
+              "Small courage brings big rewards.","Tonight you'll sleep well, tomorrow will be bright.","There's luck in your next cup of tea.",
+              "The person beside you is lucky to have you.","Your prayers are on their way home.","A good day starts with this photo."]},
+  koi:["Kohaku","Showa","Sanke","Tancho","Asagi","Ogon","Shusui","Bekko","Utsuri","Kujaku"]
+};
+// Acak berbenih (mulberry32 dari teks benih): benih sama = struk sama (pratinjau = hasil akhir).
+function acak(benih){let h=1779033703^String(benih||"").length;for(const c of String(benih||""))h=Math.imul(h^c.charCodeAt(0),3432918353),h=h<<13|h>>>19;
+  let a=h>>>0;return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
 const STRUK_URUT=["klasik","sahabat","ultah","kencan"];
 
 /* ---------- Kartu Koi (TCG original Koi Universe) ---------- */
@@ -227,7 +252,7 @@ function ikonLayout(l){const L=tataLetak(l);
 // Gaya yang mewakili satu produk (Strip Foto → strip 3).
 const gayaWakil=ls=>{const a=Array.isArray(ls)&&ls.length?ls:["strip3"];return a.includes("strip3")?"strip3":a[0]};
 const BoothInti={ikonLayout,gayaWakil,LAYOUT,LAYOUT_URUT,LAYOUT_PENUH,tataLetak,potongCover,FILTER,FILTER_URUT,filterPiksel,TEMA_DASAR,temaCfg,FONT,
-  STRUK,STRUK_URUT,ELEMEN,ELEMEN_URUT,RARITY_WARNA,
+  STRUK,STRUK_URUT,STRUK_ACAK,acak,ELEMEN,ELEMEN_URUT,RARITY_WARNA,
   TEKS,t,tglWita,pilihMime,mimeDasar,ekstensi,jalur,tandaTangan,urlBerkas,tokenSah,urlMemori};
 if(typeof module!=="undefined"&&module.exports)module.exports=BoothInti;else g.BoothInti=BoothInti;
 })(typeof window!=="undefined"?window:globalThis);

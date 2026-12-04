@@ -101,7 +101,9 @@ function struk(o){
   const garisTebal=Y=>{x.fillRect(KI,Y,KA-KI,4)};
   const ombak=Y=>{x.save();x.lineWidth=3;x.beginPath();for(let X=KI;X<=KA;X+=2)x.lineTo(X,Y+Math.sin((X-KI)/9)*5);x.stroke();x.restore()}; // riak kolam
   const w=o.waktu||new Date(),jam=w.toLocaleTimeString("id-ID",{timeZone:"Asia/Makassar",hour:"2-digit",minute:"2-digit"}).replace(".",":");
-  const no="KN-"+String(w.getHours()).padStart(2,"0")+String(w.getMinutes()).padStart(2,"0")+String(w.getSeconds()).padStart(2,"0");
+  // Unik per sesi: benih = id sesi (pratinjau tanpa sesi = "contoh"). Benih sama -> isi sama, jadi pratinjau = hasil cetak.
+  const benih=(o.struk&&o.struk.benih)||"contoh",rnd=I.acak(benih),pilih=a=>a[Math.floor(rnd()*a.length)],A=I.STRUK_ACAK;
+  const no="KN-"+Array.from({length:6},()=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.floor(rnd()*31)]).join("");
   // kepala
   if(o.logo){x.drawImage(o.logo,(W-84)/2,22,84,84)}
   teks("TOKO TEH · TJAP DUA KOI",W/2,134,`800 30px ${mono}`);
@@ -119,7 +121,8 @@ function struk(o){
   // pesanan kenangan
   let y=s.y+s.h+100;teks(en?"QTY  ITEM":"QTY  PESANAN",KI,y,`800 21px ${mono}`,"left");teks(en?"PRICE":"HARGA",KA,y,`800 21px ${mono}`,"right");y+=12;
   garisPutus(x,y,W,tinta);y+=32;
-  const item=[...T.item[lang],en?"Koi luck":"Hoki koi",en?"Tea-scented hug":"Pelukan wangi teh"];
+  const sisa=A.item[lang].slice(),item=[...T.item[lang]];
+  while(item.length<5)item.push(sisa.splice(Math.floor(rnd()*sisa.length),1)[0]);
   for(const it of item){baris("1x  "+it,"∞",y,`600 24px ${mono}`);y+=36}
   garisPutus(x,y-8,W,tinta);y+=26;
   baris("SUBTOTAL","∞",y,`600 21px ${mono}`);y+=30;
@@ -131,14 +134,19 @@ function struk(o){
   ombak(y);y+=42;
   const pesan=(o.teks||"").trim();
   if(pesan){x.save();x.lineWidth=3;x.strokeRect(KI,y-28,KA-KI,64);x.restore();teks("“"+pesan+"”",W/2,y+12,`italic 600 22px ${mono}`,"center",KA-KI-24);y+=64}
-  else{teks(en?"MOOD TODAY: ★★★★★":"MOOD HARI INI: ★★★★★",W/2,y,`800 23px ${mono}`);y+=32;
-    teks(en?"Weather in the heart: sunny":"Cuaca hati: cerah berawan teh",W/2,y,`700 20px ${mono}`);y+=26}
+  // Ramalan koi: kotak bertepi ganda, isi dibungkus per kata, plus angka hoki & koi pelindung
+  y+=pesan?18:0;const ram=pilih(A.ramal[lang]),kata=ram.split(" "),bar=[];let cur="";x.font=`700 21px ${mono}`;
+  for(const k of kata){const c=cur?cur+" "+k:k;if(x.measureText(c).width>KA-KI-40&&cur){bar.push(cur);cur=k}else cur=c}if(cur)bar.push(cur);
+  const tinggi=64+bar.length*28+40;x.save();x.lineWidth=4;x.strokeRect(KI,y-30,KA-KI,tinggi);x.lineWidth=2;x.strokeRect(KI+7,y-23,KA-KI-14,tinggi-14);x.restore();
+  teks(en?"~ TODAY'S KOI FORTUNE ~":"~ RAMALAN KOI HARI INI ~",W/2,y+4,`800 21px ${mono}`);y+=38;
+  for(const b of bar){teks(b,W/2,y,`700 21px ${mono}`);y+=28}
+  teks((en?"Lucky no. ":"Angka hoki ")+(1+Math.floor(rnd()*99))+(en?" · Guardian koi: ":" · Koi pelindung: ")+pilih(A.koi),W/2,y+6,`600 18px ${mono}`);y+=36
   // kaki
   const kaki=L.h-160;
   teks("*** "+I.t(lang,"bukanBayar")+" ***",W/2,kaki,`800 20px ${mono}`);
   teks(en?"Thank you for the memory":"Terima kasih untuk kenangannya",W/2,kaki+30,`700 20px ${mono}`);
   teks("IG @tokoteh.tjapduakoi",W/2,kaki+58,`800 21px ${mono}`);
-  for(let i=0,bx=130;bx<470;i++){const bw=2+((i*7)%4);x.fillRect(bx,kaki+74,bw,36);bx+=bw+2+((i*3)%3)} // "barcode" hias (bukan kode transaksi)
+  for(let bx=130;bx<470;){const bw=2+Math.floor(rnd()*4);x.fillRect(bx,kaki+74,bw,36);bx+=bw+2+Math.floor(rnd()*3)} // "barcode" hias unik per struk (bukan kode transaksi)
   teks(no,W/2,kaki+132,`700 18px ${mono}`);
   return cv;
 }
