@@ -117,7 +117,7 @@ const T={
       <label>Harga QRIS cadangan (Rp)<input id="s-hrp" type="number" min="1000" max="10000000" step="500" value="${s.price_rupiah}"></label>
       <label>Simpan foto bukti (hari)<input id="s-bukti" type="number" min="1" max="365" value="${s.proof_days}"></label>
       <button class="btn penuh">Simpan pengaturan</button></form>
-      <p class="small muted">Retensi baru berlaku untuk hasil berikutnya. Berkas lama dihapus lewat Memori → Bersihkan.</p></section>`}
+      <p class="small muted">Retensi baru berlaku untuk hasil berikutnya. Berkas lama dihapus lewat Memori → Bersihkan.</p></section>`+vMusik(s)}
 };
 
 function formTema(){const e=S.edit,c=I.temaCfg(e.config);const opsi=(arr,v)=>arr.map(([k,l])=>`<option value="${k}"${k===v?" selected":""}>${esc(l)}</option>`).join("");
@@ -211,7 +211,40 @@ function bTiket(){const f=$("fv");if(f)f.onsubmit=e=>{e.preventDefault();
     coba(async()=>{S.vbaru=await rpc("booth_voucher_create",{p_count:Number($("v-n").value),p_note:$("v-cat").value});S.tk=await rpc("booth_admin_tickets",{p_limit:100})},"Voucher dibuat")};
   document.querySelectorAll("[data-batal]").forEach(b=>b.onclick=()=>{const alasan=prompt("Alasan membatalkan tiket ini? (min. 3 huruf)");if(!alasan)return;
     coba(async()=>{await rpc("booth_ticket_cancel",{p_id:b.dataset.batal,p_note:alasan});S.tk=await rpc("booth_admin_tickets",{p_limit:100})},"Tiket dibatalkan")})}
-function bAtur(){const f=$("fs");if(!f)return;f.onsubmit=e=>{e.preventDefault();
+/* ---------- Musik Struk Hidup: lagu per jenis struk (bucket privat booth-musik) ---------- */
+const JENIS_MUSIK=["semua",...I.STRUK_URUT];
+const namaJenis=k=>k==="semua"?"Semua jenis (bawaan)":I.STRUK[k].id;
+function vMusik(s){const m=s.musik||{};
+  return `<section class="card" id="musik"><h2>Musik video Struk Hidup</h2>
+    <p class="small muted">Lagu yang diputar di video paket Struk Hidup (±6,5 detik, mulai dari detik yang Anda pilih). Tanpa lagu: dipakai lagu orisinal "Teh Tarik Sore".
+    Lagu disimpan privat: hanya akun pemilik & iPad booth yang bisa memutarnya.</p>
+    <ul class="daftar">${JENIS_MUSIK.map(k=>{const v=m[k];return `<li><span><b>${esc(namaJenis(k))}</b><br><span class="small muted">${v?`${esc(v.judul||v.path)} · mulai detik ${v.mulai||0}`:"lagu orisinal Teh Tarik Sore"}</span></span>
+      <span>${v?`<button type="button" class="btn sm ghost" data-musik-putar="${k}">Putar</button> <button type="button" class="btn sm ghost" data-musik-hapus="${k}">Hapus</button>`:""}</span></li>`}).join("")}</ul>
+    <audio id="musik-contoh" controls preload="none" hidden></audio>
+    <form id="fm" class="form-tema">
+      <label>Untuk jenis struk<select id="m-jenis">${JENIS_MUSIK.map(k=>`<option value="${k}">${esc(namaJenis(k))}</option>`).join("")}</select></label>
+      <label>File lagu (MP3 / M4A, maks 10 MB)<input id="m-file" type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/x-m4a,audio/wav,.mp3,.m4a,.aac,.wav" required></label>
+      <label>Judul yang tampil di video<input id="m-judul" maxlength="80" placeholder="mis. Rumah ke Rumah – Hindia" required></label>
+      <label>Mulai dari detik ke-<input id="m-mulai" type="number" min="0" max="600" value="0"></label>
+      <label class="cek penuh"><input type="checkbox" id="m-izin" required> Saya menyatakan punya izin/lisensi memakai lagu ini di video yang dijual dan diunggah pelanggan. Tanggung jawab hak cipta ada pada pemilik toko.</label>
+      <button class="btn penuh" type="submit">Unggah & pakai</button></form></section>`}
+function bMusik(){const f=$("fm");if(!f)return;const m=()=>Object.assign({},(S.ov&&S.ov.settings&&S.ov.settings.musik)||{});
+  f.onsubmit=e=>{e.preventDefault();const file=$("m-file").files[0];if(!file)return;
+    if(file.size>10*1048576)return toast("File lagu maksimal 10 MB.");
+    if(!$("m-izin").checked)return toast("Centang pernyataan izin dulu.");
+    const k=$("m-jenis").value,ext=(file.name.split(".").pop()||"mp3").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,4)||"mp3";
+    const path=`musik/${k}-${Date.now()}.${ext}`,lama=m()[k];
+    coba(async()=>{const {error}=await S.sb.storage.from("booth-musik").upload(path,file,{contentType:file.type||"audio/mpeg",upsert:false});if(error)throw error;
+      const baru=m();baru[k]={path,judul:$("m-judul").value.trim(),mulai:Number($("m-mulai").value)||0,izin:true};
+      S.ov.settings=await rpc("booth_settings_save",{p:{musik:baru}});
+      if(lama&&lama.path)await S.sb.storage.from("booth-musik").remove([lama.path]).catch(()=>{})},"Lagu tersimpan untuk "+namaJenis(k))};
+  document.querySelectorAll("[data-musik-hapus]").forEach(b=>b.onclick=()=>{const k=b.dataset.musikHapus,lama=m()[k];if(!confirm("Hapus lagu untuk "+namaJenis(k)+"?"))return;
+    coba(async()=>{const baru=m();delete baru[k];S.ov.settings=await rpc("booth_settings_save",{p:{musik:baru}});
+      if(lama&&lama.path)await S.sb.storage.from("booth-musik").remove([lama.path]).catch(()=>{})},"Lagu dihapus")});
+  document.querySelectorAll("[data-musik-putar]").forEach(b=>b.onclick=async()=>{const v=m()[b.dataset.musikPutar];if(!v)return;
+    const {data,error}=await S.sb.storage.from("booth-musik").createSignedUrl(v.path,600);if(error)return toast(errMsg(error));
+    const a=$("musik-contoh");a.hidden=false;a.src=data.signedUrl;a.currentTime=0;a.onloadedmetadata=()=>{a.currentTime=v.mulai||0};a.play().catch(()=>{})})}
+function bAtur(){bMusik();const f=$("fs");if(!f)return;f.onsubmit=e=>{e.preventDefault();
   coba(async()=>{const s=await rpc("booth_settings_save",{p:{retention_days:Number($("s-ret").value),idle_seconds:Number($("s-idle").value),
     max_sessions_10min:Number($("s-max").value),motion_enabled:$("s-mot").checked,mirror:$("s-cer").checked,maintenance:$("s-raw").checked,
     maintenance_note:$("s-cat").value,

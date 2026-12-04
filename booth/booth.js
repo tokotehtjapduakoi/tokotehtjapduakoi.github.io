@@ -333,8 +333,16 @@ function tahanStaf(el){if(!el)return;let h=null;const lepas=()=>clearTimeout(h);
 function labelUA(){const u=navigator.userAgent;return /iPad|Macintosh/.test(u)&&navigator.maxTouchPoints>1?"iPad":(u.match(/Android|iPhone|Windows|Mac OS X|Linux/)||["Perangkat"])[0]}
 
 /* ---------- Alur ---------- */
+// Musik Struk Hidup dari pemilik (bucket privat booth-musik): URL bertanda tangan disiapkan saat kiosk dimuat,
+// supaya saat Simpan diketuk lagu bisa diputar seketika (izin ketukan iOS). Berlaku 6 jam, disegarkan tiap 4 jam.
+let musikUrl={};
+async function siapkanMusik(){const m=st().musik||{},baru={};
+  for(const [k,v] of Object.entries(m)){try{const r=await S.sb.storage.from("booth-musik").createSignedUrl(v.path,6*3600);
+    if(!r.error&&r.data)baru[k]={url:r.data.signedUrl,mulai:v.mulai||0,judul:v.judul||""}}catch(e){}}
+  musikUrl=baru}
+setInterval(()=>{if(S.kiosk)siapkanMusik()},4*3600*1000);
 async function segarkan(){
-  S.kiosk=await rpc("booth_kiosk",{p_device:S.device});S.galat="";
+  S.kiosk=await rpc("booth_kiosk",{p_device:S.device});S.galat="";siapkanMusik();
   if(S.kiosk.device!=="approved")return ke("tunggu");
   if(st().maintenance)return ke("rawat");
   if(!(S.kiosk.themes||[]).length){S.galat="Belum ada tema aktif. Pemilik perlu menyalakan minimal satu tema.";return ke("tunggu")}
@@ -423,12 +431,14 @@ async function motionBerbingkai(){
   // Struk Hidup: lagu orisinal brand "Teh Tarik Sore" (bebas hak cipta) ikut direkam, tidak keluar dari speaker iPad.
   // Dibuat sebelum await pertama supaya izin ketukan Simpan masih berlaku untuk memutar audio.
   let audio=null;
-  if(story)try{const el=new Audio("../assets/musik-teh-tarik-sore.mp3"),AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
+  const lagu=story?(musikUrl[S.struk]||musikUrl.semua||null):null; // lagu pemilik untuk jenis struk ini; tanpa itu: lagu orisinal brand
+  if(story)try{const el=new Audio(),AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
+    el.crossOrigin="anonymous";el.preload="auto";el.src=lagu?lagu.url:"../assets/musik-teh-tarik-sore.mp3";
     const gain=ac.createGain(),dst=ac.createMediaStreamDestination();ac.createMediaElementSource(el).connect(gain);gain.connect(dst);
-    el.loop=true;audio={el,ac,gain,dst};el.play().catch(()=>{audio=null})}catch(e){audio=null}
+    el.loop=true;audio={el,ac,gain,dst,mulai:lagu?lagu.mulai:0};el.play().catch(()=>{audio=null})}catch(e){audio=null}
   const opsi=Object.assign(opsiRangkai(sk),{shots:S.shots.map((s,i)=>i===akhir?v:s),
     mirror:S.shots.map((_,i)=>i===akhir?!!S.motionCermin:!!S.cermin[i])});
-  if(story)opsi.hidup={t:0,koi:await koiHidup,skala:1}; // Struk Hidup: struk utuh + hiasan setema bergerak; cetak tetap foto diam
+  if(story)opsi.hidup={t:0,koi:await koiHidup,skala:1,judulLagu:lagu&&lagu.judul}; // Struk Hidup: struk utuh + hiasan setema bergerak; cetak tetap foto diam
   let rec=null,jalan=true;const potong=[];
   try{
     await new Promise((ok,no)=>{if(v.readyState>=2)return ok();v.onloadeddata=ok;v.onerror=()=>no(new Error("klip"));setTimeout(()=>no(new Error("klip")),5000)});
@@ -444,7 +454,7 @@ async function motionBerbingkai(){
     rec=new MediaRecorder(aliran,{mimeType:jalurSuara?I.mimeDasar(mime):mime,videoBitsPerSecond:3000000});
     rec.ondataavailable=e=>{if(e.data&&e.data.size)potong.push(e.data)};
     const berhenti=new Promise(ok=>{rec.onstop=ok});
-    rec.start(250);v.currentTime=0;await v.play();if(audio){audio.el.currentTime=0;audio.gain.gain.setValueAtTime(1,audio.ac.currentTime)}
+    rec.start(250);v.currentTime=0;await v.play();if(audio){try{audio.el.currentTime=audio.mulai}catch(e){}audio.gain.gain.setValueAtTime(0,audio.ac.currentTime);audio.gain.gain.linearRampToValueAtTime(1,audio.ac.currentTime+0.4)}
     await new Promise(ok=>{v.onended=ok;setTimeout(ok,Math.min(10000,((v.duration&&isFinite(v.duration))?v.duration:4)*1000+1500))});
     if(story){const sisa=Math.max(0,6500-(performance.now()-mulaiT)); // Struk Hidup minimal 6,5 detik (klip diam di bingkai terakhir)
       if(audio)audio.gain.gain.linearRampToValueAtTime(0,audio.ac.currentTime+sisa/1000+0.2); // musik memudar di akhir

@@ -397,7 +397,7 @@ function hidupStory(out,o){const x=out.getContext("2d"),W=out.width,H=out.height
   x.drawImage(rc,-lebarTampil/2,-tinggiTampil/2,lebarTampil,tinggiTampil);x.restore();
   lapisan(true);
   // keterangan musik di bawah (lagu orisinal brand; lagu artis ditambahkan pelanggan lewat stiker Musik IG yang berlisensi)
-  const ket=T.jenis==="lagu"?"♪ Teh Tarik Sore · tambah lagu favoritmu lewat stiker Musik IG":"♪ Teh Tarik Sore · musik orisinal Tjap Dua Koi";
+  const ket=o.hidup.judulLagu?"♪ "+o.hidup.judulLagu:T.jenis==="lagu"?"♪ Teh Tarik Sore · tambah lagu favoritmu lewat stiker Musik IG":"♪ Teh Tarik Sore · musik orisinal Tjap Dua Koi";
   x.font=`600 22px ${I.FONT.mono}`;x.textAlign="center";x.textBaseline="middle";const lk=Math.min(W-40,x.measureText(ket).width+40);
   x.fillStyle="rgba(0,0,0,.55)";x.beginPath();x.roundRect?x.roundRect((W-lk)/2,H-70,lk,44,22):x.rect((W-lk)/2,H-70,lk,44);x.fill();
   x.fillStyle="#fff";x.fillText(ket,W/2,H-48,W-60);

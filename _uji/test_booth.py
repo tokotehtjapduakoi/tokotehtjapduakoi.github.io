@@ -9,7 +9,7 @@ DEV = "a" * 32
 INTERNAL = ["booth__device_status", "booth__layout_shots", "booth__theme_live", "booth__theme_cfg",
             "booth__theme_out", "booth__settings_out", "booth__my_open", "booth__card_rates",
             "booth__ticket_code", "booth__ticket_out", "booth__ticket_release",
-            "booth__tiket_dari_nota", "booth__tiket_nota_batal", "booth__print_bersih"]
+            "booth__tiket_dari_nota", "booth__tiket_nota_batal", "booth__print_bersih", "booth__musik_bersih"]
 
 
 def j(db, q, sebagai=None):
@@ -645,3 +645,26 @@ def test_setelan_cetak_dan_cetak_ulang_kasir(db):
     assert j(db, "select booth_print_list()", kasir2) == [] and lihat(foto) == [("0",)]
     with pytest.raises(SqlError, match="Khusus staf"):
         db.sql("select booth_print_list()", sebagai=db.member("6281200000077"))
+
+
+def test_musik_struk_hidup_setelan_dan_bucket_privat(db):
+    """Lagu Struk Hidup: pemilik wajib menyatakan izin; berkas di bucket privat, dibaca pemilik & staf saja."""
+    kru, pemilik = siap(db)
+    assert j(db, f"select booth_kiosk('{DEV}')", kru)["settings"]["musik"] == {}
+    with pytest.raises(SqlError, match="izin"):
+        db.sql("""select booth_settings_save('{"musik": {"hindia": {"path": "musik/hindia-1.mp3", "judul": "X"}}}')""", sebagai=pemilik)
+    with pytest.raises(SqlError, match="tidak dikenal"):
+        db.sql("""select booth_settings_save('{"musik": {"jazz": {"path": "musik/a.mp3", "izin": true}}}')""", sebagai=pemilik)
+    with pytest.raises(SqlError, match="tidak sah"):
+        db.sql("""select booth_settings_save('{"musik": {"hindia": {"path": "../rahasia.mp3", "izin": true}}}')""", sebagai=pemilik)
+    s = j(db, """select booth_settings_save('{"musik": {"hindia": {"path": "musik/hindia-1.mp3", "judul": "Rumah ke Rumah – Hindia", "mulai": 9999, "izin": true}}}')""", pemilik)
+    assert s["musik"] == {"hindia": {"path": "musik/hindia-1.mp3", "judul": "Rumah ke Rumah – Hindia", "mulai": 600, "izin": True}}
+    assert db.sql("select public from storage.buckets where id = 'booth-musik'") == [("f",)]
+    # unggah: hanya pemilik, hanya folder musik/
+    db.sql("insert into storage.objects(bucket_id, name) values ('booth-musik', 'musik/hindia-1.mp3')", sebagai=pemilik)
+    for siapa, nama in ((kru, "musik/x.mp3"), (pemilik, "lain/x.mp3")):
+        with pytest.raises(SqlError):
+            db.sql(f"insert into storage.objects(bucket_id, name) values ('booth-musik', '{nama}')", sebagai=siapa)
+    lihat = lambda siapa: db.sql("select count(*) from storage.objects where bucket_id = 'booth-musik'", sebagai=siapa)
+    assert lihat(pemilik) == [("1",)] and lihat(kru) == [("1",)]
+    assert lihat(member_berkartu(db, phone="6281200000088")) == [("0",)]
