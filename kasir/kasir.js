@@ -870,7 +870,7 @@ function vAturCetak(){const C=KasirCetak,bt=C.btBisa();if(!bt&&C.setelan().cara=
   ${s.cara==="bt"?`<p class="small">Printer: <b>${nm?esc(nm):"belum disambungkan"}</b></p><button type="button" class="btn ghost" id="cetak-sambung">${nm?"Sambungkan ulang":"Sambungkan printer Bluetooth"}</button>`
     :s.cara==="gambar"?`<p class="small muted">Tekan Cetak nota, lalu di menu Bagikan pilih app printer bawaan printer (mis. iPrint / Thermer). Nota sudah hitam-putih selebar kertas.</p>`
     :`<p class="small muted">Memakai jendela cetak HP. Android: pasang RawBT lalu pilih RawBT sebagai printer. iPhone/iPad: printer AirPrint.</p>`}
-  <ul class="small panduan-cetak"><li><b>iPhone:</b> pakai "Gambar ke app printer" (iPhone tidak bisa Bluetooth langsung dari web).</li>
+  <ul class="small panduan-cetak"><li><b>iPhone:</b> buka Kasir di browser Bluefy untuk "Bluetooth langsung", atau pakai "Gambar ke app printer" di Safari.</li>
   <li><b>Android:</b> paling cepat "Bluetooth langsung" di Chrome; kalau printer tidak mau tersambung, pakai "Gambar ke app printer".</li></ul>
   <label class="saklar" for="cetak-otomatis"><input type="checkbox" id="cetak-otomatis"${s.otomatis?" checked":""}> Cetak otomatis setelah Lunas</label>
   <button type="button" class="btn ghost" id="cetak-contoh">Cetak contoh</button></div>`}
@@ -880,7 +880,7 @@ function bindAturCetak(){const C=KasirCetak,ul=()=>{N.printer=true;render()};
   const o=$("cetak-otomatis");if(o)o.onchange=()=>C.simpan({otomatis:o.checked});
   const lp=document.querySelector(".cetak-lipat");if(lp)lp.ontoggle=()=>{N.printer=lp.open};
   const sb=$("cetak-sambung");if(sb)sb.onclick=async()=>{sb.disabled=true;
-    try{toast("Tersambung: "+await C.sambung(),"ok")}catch(e){if(e&&e.name!=="NotFoundError")toast(errMsg(e),"galat")}ul()};
+    try{toast("Tersambung: "+await C.sambung(),"ok")}catch(e){toast(errMsg(e),"galat")}ul()};
   const ct=$("cetak-contoh");if(ct)ct.onclick=async()=>{const r=await C.cetak({no:"CONTOH",at:new Date().toISOString(),kasir:S.me&&S.me.name||"",
     baris:[{qty:1,item:"Teh Tarik Tjap Dua Koi",variant:"Reguler",price:18000}],total:18000,metode:"Tunai",uang:20000,kembali:2000});
     if(!r.ok)toast(r.pesan,"galat")}}

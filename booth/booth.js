@@ -236,6 +236,7 @@ const V={
       ${S.motion?`<p class="small chip-gerak"><span aria-hidden="true">✦ </span>${esc(t("gerak"))}</p>`:""}
       ${S.layout!=="receipt"&&S.cv&&cetakAtur().aktif&&cetakAtur().foto?`<button class="btn ghost" id="cetak-foto">${esc(t("cetakFoto"))}</button><p class="small" id="cetak-info" role="status"></p>`:""}
       ${S.layout==="receipt"&&S.cv&&cetakAtur().aktif?`<button class="btn ghost" id="cetak">${esc(t(window.BoothCetak&&BoothCetak.didukung()?"cetak":"cetakSimpan"))}</button>
+      <p class="small muted kertas-ket">${esc(t("kertas"))} · ${esc(t("salinan",{n:cetakAtur().salinan}))}</p>
       <div class="chips kertas" role="radiogroup" aria-label="${esc(t("kertas"))}">${[80,58].map(mm=>`<button type="button" class="chip${BoothCetak.kertas()===mm?" on":""}" role="radio" aria-checked="${BoothCetak.kertas()===mm}" data-kertas="${mm}">${mm} mm</button>`).join("")}</div>
       <p class="small" id="cetak-info" role="status"></p>`:""}
       <p class="small acara-ajak">${esc(t("acara"))}</p>
@@ -467,7 +468,7 @@ async function cetakStruk(q){
     else{ // iPad Safari / tanpa Bluetooth: gambar struk hitam-putih (dithering sama dengan printer) -> Bagikan -> app printer / AirPrint
       const cara=await C.bagikan(await C.gambarStruk(S.cv,qr,t("cetakQr")),"struk-tjapduakoi.png");
       info.textContent=cara==="batal"?"":t(cara==="bagikan"?"cetakBagikan":"cetakTanpaBt")}
-  }catch(e){info.textContent=e&&e.name==="NotFoundError"?"":String(e.message||e)} // NotFoundError = kru menutup pilihan printer
+  }catch(e){info.textContent=String(e&&e.message||e)} // pesan BLE jelas (printer klasik/SPP tidak terjangkau Web Bluetooth)
   finally{b.disabled=false}
 }
 /* Bayar QRIS langsung di iPad: tiket "menunggu" dibuat server, pelanggan bayar lalu menunjukkan kode ke kasir.
