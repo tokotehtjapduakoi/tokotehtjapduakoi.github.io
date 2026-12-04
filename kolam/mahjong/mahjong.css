@@ -36,7 +36,7 @@ img.qris{display:block;width:100%;max-width:280px;margin:4px auto 8px;border-rad
 #qris-box{display:grid;gap:8px;justify-items:center}
 
 /* ---------- gerak papan (hanya transform/opacity; dimatikan saat prefers-reduced-motion) ---------- */
-.ubin{transition:transform .18s cubic-bezier(.2,1.4,.4,1),opacity .18s ease,filter .12s ease}
+.ubin{transition:transform .18s cubic-bezier(.2,1.4,.4,1),opacity .18s ease}
 .ubin:not(.terkunci):not(:disabled):active{transform:translateY(1px) scale(.95)}
 /* dipilih: ubin terangkat + cahaya emas di belakang */
 .ubin::after{content:"";position:absolute;inset:-5px;border-radius:10px;background:radial-gradient(closest-side,rgba(201,162,75,.55),rgba(201,162,75,0));opacity:0;transition:opacity .18s ease;pointer-events:none;z-index:-1}
@@ -69,3 +69,64 @@ img.qris{display:block;width:100%;max-width:280px;margin:4px auto 8px;border-rad
   .ubin.lepas{animation:none;opacity:0}
   .ubin.balik,.ubin.petunjuk,.ubin.goyang,.hasil.menang .skor,.hasil.kalah,.hasil.kalah h2,.card.lobi-masuk{animation:none}
 }
+
+/* ---------- poles tampilan (Des 2026) ---------- */
+/* alat: 3 tombol selalu muat di HP 360px */
+.alat{grid-template-columns:repeat(3,minmax(0,1fr))}
+.alat .btn{padding:0 6px;font-size:14px;letter-spacing:.03em;white-space:nowrap}
+.bar-main .info{gap:16px;color:var(--muted)}
+.bar-main .info b{color:var(--ink)}
+/* bilah progres pasangan */
+.progres{height:8px;border-radius:999px;background:var(--soft);border:2px solid var(--line);overflow:hidden}
+.progres i{display:block;height:100%;background:var(--koi);transform-origin:left;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+/* papan di atas alas kain hijau tipis supaya ubin krem lebih terbaca */
+.card.meja{padding:14px 10px}
+.card.meja .bar-main,.card.meja .alat,.card.meja .progres{margin:0 4px}
+.papan{background:color-mix(in srgb,var(--hijau) 8%,transparent);border-radius:14px;box-sizing:content-box;padding:8px}
+.ubin.pilih{outline-width:3.5px;box-shadow:2px 3px 0 var(--emas-tua),3px 9px 0 var(--ubin-sisi2)}
+
+/* lobi: angka besar */
+.angka3.dua{grid-template-columns:repeat(2,1fr)}
+.angka3 div{background:var(--bg);gap:2px}
+.angka3 b small{font-size:14px;color:var(--muted);margin-left:2px}
+/* panel hadiah */
+.hadiah-panel{display:grid;gap:8px;padding:12px 14px;border:2.5px dashed var(--emas-tua);border-radius:14px;background:color-mix(in srgb,var(--emas) 14%,var(--paper))}
+.hadiah-panel .lbl{font:600 12px var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--marun)}
+.hadiah-panel .item{font:700 22px/1.15 var(--f-display);color:var(--ink);overflow-wrap:anywhere}
+.hadiah-panel .syarat{display:flex;flex-wrap:wrap;gap:6px}
+.hadiah-panel .syarat span{font-size:12.5px;white-space:nowrap;border:1.5px solid var(--line);border-radius:999px;padding:2px 9px;background:var(--paper)}
+.hadiah-panel p{margin:0}
+
+/* hasil */
+.hasil:is(.menang,.kalah){padding-top:22px}
+.hasil:is(.menang,.kalah) h2::before{display:none}
+.hasil:is(.menang,.kalah) .skor{color:var(--koi);text-shadow:3px 3px 0 var(--emas);font-size:72px}
+.sepasang{display:flex;gap:6px;margin-bottom:2px}
+.ubin-hias{width:40px;height:52px;border:2px solid var(--tinta);border-radius:7px;background:var(--ubin);box-shadow:2px 3px 0 var(--ubin-sisi),3px 5px 0 var(--ubin-sisi2)}
+.ubin-hias svg{display:block;width:100%;height:100%}
+.hasil.menang .ubin-hias{animation:hias-masuk .5s cubic-bezier(.2,1.4,.4,1) both}
+.hasil.menang .ubin-hias:first-child{--r:-8deg;--x:10px}
+.hasil.menang .ubin-hias:last-child{--r:8deg;--x:-10px;animation-delay:.06s}
+.hasil.menang .ubin-hias{transform:rotate(var(--r))}
+@keyframes hias-masuk{from{opacity:0;transform:translateX(var(--x)) rotate(0) scale(.6)}to{opacity:1;transform:rotate(var(--r))}}
+.angka3{margin-top:4px}
+@media (prefers-reduced-motion:reduce){.progres i{transition:none}.hasil.menang .ubin-hias{animation:none}}
+
+/* ---------- semua layar: HP kecil, HP lipat, tablet, laptop ---------- */
+.mj-koi .app{min-height:100dvh;align-content:start;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 28px)}
+@media (min-width:768px){.mj-koi .app{max-width:600px}}
+/* HP sempit (termasuk layar luar HP lipat): meja melebar ke tepi supaya ubin tetap besar */
+@media (max-width:399px){.mj-koi .card.meja{margin-inline:-6px;padding:12px 4px}}
+@media (max-width:359px){.mj-koi .card.meja{margin-inline:-12px}}
+@media (max-width:399px){.mj-koi .papan{padding:2px}.mj-koi .alat .btn{font-size:13px}}
+.bar-main{flex-wrap:nowrap}
+.bisu{flex:none;width:44px;height:44px;display:grid;place-items:center;border:2px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:2px 2px 0 var(--line);transition:transform .12s ease}
+.bisu svg{width:22px;height:22px}
+.bisu[aria-pressed="true"]{color:var(--muted);background:var(--soft)}
+.bisu:active{transform:translate(2px,2px)}
+/* pegas: ubin terangkat memantul halus (linear() = kurva pegas; peramban lama memakai cubic-bezier di atas) */
+@supports (transition-timing-function:linear(0,1)){
+  .ubin{transition:transform .5s linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077 20.4%,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1.004 83.8%,1),opacity .18s ease}
+  .ubin:not(.terkunci):not(:disabled):active{transition-duration:.08s;transition-timing-function:ease-out}
+}
+@media (prefers-reduced-motion:reduce){.bisu,.ubin,.ubin:not(.terkunci):not(:disabled):active{transition:none}}

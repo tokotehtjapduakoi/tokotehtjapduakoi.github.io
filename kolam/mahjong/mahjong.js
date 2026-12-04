@@ -4,6 +4,7 @@
 const CFG=window.KOLAM_CONFIG||{},M=window.MjInti;
 const $=id=>document.getElementById(id);
 const gerak=(f,...a)=>{const g=window.Gerak;if(g&&g[f])g[f](...a)}; // assets/gerak.js (umpan balik), aman bila tidak ada
+const rasa=k=>{const r=window.MjRasa;if(r)r[k]()}; // rasa.js: bunyi + getar (Android & iPhone)
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const mmss=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 const rupiah=n=>"Rp"+Math.round(n||0).toLocaleString("id-ID");
@@ -40,19 +41,19 @@ async function akhiri(menyerah){if(busy||!G)return;busy=true;render();
     simpan("mj-game",null);hasil=r;G=null;view="hasil";await muat().catch(()=>{})}
   catch(e){toast(errMsg(e))}finally{busy=false;render()}}
 function ketuk(i){if(!G||busy)return;const el=document.querySelector(`[data-i="${i}"]`);
-  if(!M.isFree(G.grid,G.alive,i)){el&&el.classList.remove("goyang");void(el&&el.offsetWidth);el&&el.classList.add("goyang");gerak("getar","galat");toast("Ubin ini masih terkunci. Pilih ubin di tepi yang terbuka.");return}
+  if(!M.isFree(G.grid,G.alive,i)){el&&el.classList.remove("goyang");void(el&&el.offsetWidth);el&&el.classList.add("goyang");rasa("salah");toast("Ubin ini masih terkunci. Pilih ubin di tepi yang terbuka.");return}
   G.petunjuk=[];
-  if(G.pilih===i){G.pilih=-1;gambarPapan();return}
-  if(G.pilih>=0&&G.board[G.pilih][3]===G.board[i][3]){const a=G.pilih;G.pilih=-1;G.alive[a]=G.alive[i]=false;G.moves.push([a,i]);gerak("getar","ketuk");
+  if(G.pilih===i){G.pilih=-1;rasa("urung");gambarPapan();return}
+  if(G.pilih>=0&&G.board[G.pilih][3]===G.board[i][3]){const a=G.pilih;G.pilih=-1;G.alive[a]=G.alive[i]=false;G.moves.push([a,i]);rasa(G.moves.length===G.board.length/2?"menang":"cocok");
     simpan("mj-game",{id:G.id,moves:G.moves});gambarPapan();kesan([a,i],"lepas");gerak("bump",$("psg"));
     gerak("gembira",document.querySelector(`[data-i="${i}"]`),{n:8,jarak:24,bintang:true});
     if(G.moves.length===G.board.length/2)akhiri(false);return}
-  G.pilih=i;gambarPapan()}
-function urungkan(){if(!G||!G.moves.length)return toast("Belum ada langkah untuk diurungkan.");const [a,b]=G.moves.pop();G.alive[a]=G.alive[b]=true;G.pilih=-1;G.petunjuk=[];simpan("mj-game",{id:G.id,moves:G.moves});gambarPapan();kesan([a,b],"balik");gerak("bump",$("psg"))}
+  G.pilih=i;rasa("tik");gambarPapan()}
+function urungkan(){if(!G||!G.moves.length)return toast("Belum ada langkah untuk diurungkan.");const [a,b]=G.moves.pop();G.alive[a]=G.alive[b]=true;G.pilih=-1;G.petunjuk=[];simpan("mj-game",{id:G.id,moves:G.moves});gambarPapan();kesan([a,b],"balik");gerak("bump",$("psg"));rasa("urung")}
 // Kelas animasi sekali jalan pada ubin tertentu (dibuang lagi supaya bisa diulang).
 function kesan(ids,k){ids.forEach(i=>{const el=document.querySelector(`[data-i="${i}"]`);if(!el)return;el.classList.remove(k);void el.offsetWidth;el.classList.add(k);clearTimeout(el["_"+k]);el["_"+k]=setTimeout(()=>el.classList.remove(k),400)})}
 function petunjuk(){if(!G)return;const p=M.freePairs(G.board,G.grid,G.alive);if(!p.length)return toast("Tidak ada pasangan bebas. Urungkan langkah.");
-  G.petunjuk=p[Math.floor(Math.random()*p.length)];gambarPapan();gerak("getar","ketuk")}
+  G.petunjuk=p[Math.floor(Math.random()*p.length)];gambarPapan();rasa("tik")}
 
 /* ---------- kunci game: tukar poin atau bayar QRIS (dicek kasir) ---------- */
 async function bukaPoin(){if(busy)return;busy=true;bukaId=bukaId||newId();render();   // kiriman ulang memakai id yang sama
@@ -80,11 +81,11 @@ function vLobi(){const s=me,sisa=Math.max(0,s.ranked_per_day-s.ranked_today);
   if(s.blocked)return kepala("Mahjong Koi")+`<section class="card"><h2>Akses dihentikan</h2><p class="small muted">Akses Mahjong Koi untuk akun ini dihentikan sementara. Hubungi toko lewat WhatsApp.</p></section>`;
   if(s.gate&&!s.gate.open)return vKunci();
   const open=s.open?`<section class="card tanya"><h2>Permainan belum selesai</h2><p class="small muted">${s.open.mode==="harian"?"Main harian":"Latihan"} dimulai ${tgl(s.open.started_at)}. Lanjutkan sebelum ${Math.round(s.max_seconds/60)} menit sejak mulai.</p><button type="button" class="btn gold" id="lanjut">Lanjutkan</button></section>`:"";
-  const hadiah=s.reward_on?`<p class="small">Selesaikan papan harian dengan skor minimal <b>${s.reward_min_score}</b>: <b>${esc(s.reward_item)}</b>. Pasti didapat selama kuota toko bulan ini masih ada (sisa <b>${s.reward_left_month}</b>), maksimal sekali sebulan per member.${s.eligible?"":` <span class="bad">Hadiah khusus member yang sudah pernah memasukkan nota belanja di Kolam Koi.</span>`}</p>`:`<p class="small muted">Saat ini belum ada hadiah. Skor tetap masuk peringkat bulan ini.</p>`;
+  const hadiah=s.reward_on?`<div class="hadiah-panel"><span class="lbl">Hadiah bulan ini</span><b class="item">${esc(s.reward_item)}</b><div class="syarat"><span>Skor min. <b>${s.reward_min_score}</b></span><span>Sisa kuota <b>${s.reward_left_month}</b></span></div><p class="small">Selesaikan papan harian dengan skor itu. Selama kuota ada, pasti dapat. Maksimal sekali sebulan.</p>${s.eligible?"":`<p class="small bad">Hadiah khusus member yang sudah pernah memasukkan nota belanja di Kolam Koi.</p>`}</div>`:`<p class="small muted">Saat ini belum ada hadiah. Skor tetap masuk peringkat bulan ini.</p>`;
   const konfirmasi=tanya==="harian"?`<div class="card tanya" style="box-shadow:none"><p class="small"><b>Pakai 1 jatah main harian?</b> Gratis. Tidak memotong poin, kartu, atau voucher. Sisa jatah setelah ini: ${sisa-1}.</p><div class="row"><button type="button" class="btn" style="flex:1" id="ya">Ya, mulai</button><button type="button" class="btn ghost" style="flex:1" id="batal">Batal</button></div></div>`:"";
   const rows=board&&board.rows||[];
   return kepala("Mahjong Koi")+open+`<section class="card"><h2>Main harian</h2>
-   <p class="small">Jatah hari ini: <b>${sisa}</b> dari ${s.ranked_per_day}. Skor terbaikmu bulan ini: <b>${s.best_month??"belum ada"}</b>.</p>${hadiah}
+   <div class="angka3 dua"><div><b>${sisa}<small>/${s.ranked_per_day}</small></b><span>jatah hari ini</span></div><div><b>${s.best_month??"–"}</b><span>skor terbaik bulan ini</span></div></div>${hadiah}
    ${konfirmasi||`<button type="button" class="btn gold" id="harian"${sisa&&!busy?"":" disabled"}>${sisa?"Main harian":"Jatah hari ini habis"}</button>`}</section>
   <section class="card"><h2>Latihan</h2><p class="small muted">Main sepuasnya. Tidak masuk peringkat dan tidak ada hadiah.</p><button type="button" class="btn ghost" id="latihan"${busy?" disabled":""}>Main latihan</button></section>
   <section class="card"><h2>Cara main</h2><ol class="steps"><li>Ketuk dua ubin yang gambarnya sama untuk mengambilnya.</li><li>Ubin hanya bisa diambil kalau tidak tertutup ubin lain di atasnya, dan sisi kiri atau kanannya kosong. Ubin yang terkunci tampak lebih gelap.</li><li>Ambil semua 80 ubin. Papan selalu bisa diselesaikan; kalau buntu, pakai Urungkan.</li><li>Skor: 10 per pasangan. Papan selesai +1.000, ditambah bonus waktu kalau selesai di bawah 15 menit.</li></ol></section>
@@ -104,16 +105,20 @@ function vKunci(){const g=me.gate,lama=g.days?`selama ${g.days} hari`:"selamanya
   return h}
 
 function vMain(){const total=G.board.length/2;
-  return kepala(G.mode==="harian"?"Main harian":"Latihan")+`<section class="card" style="gap:10px">
-   <div class="bar-main"><div class="info"><span>Waktu <b id="jam">${mmss(detik())}</b></span><span>Pasangan <b id="psg">${G.moves.length}/${total}</b></span></div></div>
+  return kepala(G.mode==="harian"?"Main harian":"Latihan")+`<section class="card meja" style="gap:10px">
+   <div class="bar-main"><div class="info"><span>Waktu <b id="jam">${mmss(detik())}</b></span><span>Pasangan <b id="psg">${G.moves.length}/${total}</b></span></div>${tombolBisu()}</div>
+   <div class="progres" aria-hidden="true"><i id="progres" style="transform:scaleX(${G.moves.length/total})"></i></div>
    <div class="alat"><button type="button" class="btn sm ghost" id="urung">Urungkan</button><button type="button" class="btn sm ghost" id="tunjuk">Petunjuk</button><button type="button" class="btn sm ghost" id="henti"${busy?" disabled":""}>Berhenti</button></div>
    <div id="macet" role="status" aria-live="polite"></div>
    <div class="papan" id="papan" role="group" aria-label="Papan ubin"></div></section>`}
 
+const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/>';
+function tombolBisu(){const b=!!(window.MjRasa&&MjRasa.bisu);
+  return `<button type="button" class="bisu" id="bisu" aria-pressed="${b}" aria-label="${b?"Nyalakan bunyi":"Matikan bunyi"}">${SPK}${b?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M17 9.5a4 4 0 0 1 0 5M19.5 7a7.5 7.5 0 0 1 0 10"/>'}</svg></button>`}
 function gambarPapan(){const el=$("papan");if(!el||!G)return;
-  const lebar=Math.min(el.parentElement.clientWidth-4,500),lebarW=Math.floor((lebar-6)/6.5),
-    // HP mendatar: papan dibatasi tinggi layar supaya muat tanpa banyak menggulir (ubin tetap >= 34px agar mudah diketuk).
-    W=innerWidth>innerHeight?Math.min(lebarW,Math.max(34,Math.floor((innerHeight-110)/10.6))):lebarW,H=Math.round(W*1.3),d=Math.max(4,Math.round(W*.14));
+  const ps=getComputedStyle(el.parentElement),lebar=Math.min(el.parentElement.clientWidth-parseFloat(ps.paddingLeft)-parseFloat(ps.paddingRight)-2*parseFloat(getComputedStyle(el).paddingLeft),560),lebarW=Math.floor((lebar-6)/6.5),
+    // HP mendatar: papan dibatasi tinggi layar supaya muat tanpa banyak menggulir (ubin tetap >= 44px agar mudah diketuk).
+    W=innerWidth>innerHeight?Math.min(lebarW,Math.max(44,Math.floor((innerHeight-110)/10.6))):lebarW,H=Math.round(W*1.3),d=Math.max(4,Math.round(W*.14));
   el.style.width=(6*W+2*d+4)+"px";el.style.height=(8*H+2*d+6)+"px";
   if(!el.childElementCount)el.innerHTML=G.board.map(([x,y,z,f],i)=>`<button type="button" class="ubin" data-i="${i}" style="left:${x*W-z*d+2*d}px;top:${y*H-z*d+2*d}px;width:${W-3}px;height:${H-4}px;z-index:${z*100+y*8+x}">${wajah(f)}</button>`).join("");
   el.querySelectorAll(".ubin").forEach(b=>{const i=+b.dataset.i,ada=G.alive[i],bebas=ada&&M.isFree(G.grid,G.alive,i);
@@ -121,13 +126,13 @@ function gambarPapan(){const el=$("papan");if(!el||!G)return;
     b.classList.toggle("petunjuk",G.petunjuk.includes(i));b.tabIndex=ada?0:-1;b.disabled=!ada;
     b.setAttribute("aria-label",M.label(G.board[i][3])+(bebas?"":", terkunci")+(i===G.pilih?", dipilih":""));
     b.onclick=()=>ketuk(i)});
-  $("psg").textContent=`${G.moves.length}/${G.board.length/2}`;
+  $("psg").textContent=`${G.moves.length}/${G.board.length/2}`;$("progres").style.transform=`scaleX(${G.moves.length/(G.board.length/2)})`;
   const habis=G.moves.length<G.board.length/2&&!M.freePairs(G.board,G.grid,G.alive).length;
   $("macet").innerHTML=habis?`<div class="card macet" style="box-shadow:none;padding:12px"><p class="small"><b>Buntu: tidak ada pasangan bebas.</b> Urungkan beberapa langkah, atau berhenti dan simpan skor ${M.score(G.moves.length,G.board.length/2,detik())}.</p></div>`:""}
 
 function vHasil(){const r=hasil,ok=r.status==="selesai";
   const judul={selesai:"Papan selesai",menyerah:"Permainan berhenti",kedaluwarsa:"Waktu habis",ditolak:"Hasil ditolak"}[r.status]||"Hasil";
-  return kepala("Hasil")+`<section class="card hasil ${ok?"menang":"kalah"}"><h2>${judul}</h2>${r.status==="kedaluwarsa"?`<p class="small muted">Permainan melewati batas waktu, jadi tidak dihitung.</p>`:r.status==="ditolak"?`<p class="small muted">Langkah yang terkirim tidak cocok dengan papan. Tidak dihitung.</p>`:`<div class="skor">${r.score}</div><span class="small muted">skor ${r.mode==="harian"?"(masuk peringkat)":"latihan"}</span>
+  return kepala("Hasil")+`<section class="card hasil ${ok?"menang":"kalah"}">${ok?`<div class="sepasang" aria-hidden="true"><span class="ubin-hias">${wajah("n1")}</span><span class="ubin-hias">${wajah("n1")}</span></div>`:""}<h2>${judul}</h2>${r.status==="kedaluwarsa"?`<p class="small muted">Permainan melewati batas waktu, jadi tidak dihitung.</p>`:r.status==="ditolak"?`<p class="small muted">Langkah yang terkirim tidak cocok dengan papan. Tidak dihitung.</p>`:`<div class="skor">${r.score}</div><span class="small muted">skor ${r.mode==="harian"?"(masuk peringkat)":"latihan"}</span>
    <div class="angka3"><div><b>${mmss(r.seconds)}</b><span>waktu</span></div><div><b>${r.pairs}/40</b><span>pasangan</span></div><div><b>${ok?"Ya":"Belum"}</b><span>selesai</span></div></div>`}
    ${r.flag?`<p class="small wait">Permainan ini ditandai untuk diperiksa toko (${esc(r.flag)}), jadi tidak masuk peringkat.</p>`:""}
    ${r.reward_code?`<div class="voucher"><b>Hadiahmu</b><code>${esc(r.reward_code)}</code><span class="small muted">Voucher juga muncul di Hadiahku di Kolam Koi. Tunjukkan kode ini ke kasir.</span></div>`:r.reward_note?`<p class="small muted">${esc(r.reward_note)}</p>`:""}
@@ -137,11 +142,11 @@ function render(){const app=$("app");clearInterval(timer);
   if(!sb||belum){app.innerHTML=kepala("Mahjong Koi")+`<section class="card"><h2>Segera dibuka</h2><p class="small muted">Mahjong Koi belum disambungkan.</p></section>`;return}
   if(!me){app.innerHTML=kepala("Mahjong Koi")+`<section class="card"><h2>Masuk dulu</h2><p class="small">Mahjong Koi memakai akun Kolam Koi. Masuk dengan nomor HP dan PIN di Kolam Koi, lalu kembali ke sini.</p><a class="btn gold" style="display:grid;place-items:center;text-decoration:none" href="../?tab=game">Buka Kolam Koi</a></section>`;return}
   if(view==="main"&&G){if(app.dataset.v!=="main"){app.dataset.v="main";gerak("layar",app)}app.innerHTML=vMain();gambarPapan();if(!(history.state&&history.state.mj))history.pushState({mj:1},"");
-    $("urung").onclick=urungkan;$("tunjuk").onclick=petunjuk;$("henti").onclick=()=>{if(confirm("Berhenti sekarang? Skor dihitung dari pasangan yang sudah diambil."+(G.mode==="harian"?" Jatah harian tetap terpakai.":"")))akhiri(true)};
+    $("urung").onclick=urungkan;const ubahBisu=()=>{if(!window.MjRasa)return;MjRasa.setBisu(!MjRasa.bisu);$("bisu").outerHTML=tombolBisu();$("bisu").onclick=ubahBisu;$("bisu").focus()};$("bisu").onclick=ubahBisu;$("tunjuk").onclick=petunjuk;$("henti").onclick=()=>{if(confirm("Berhenti sekarang? Skor dihitung dari pasangan yang sudah diambil."+(G.mode==="harian"?" Jatah harian tetap terpakai.":"")))akhiri(true)};
     $("kembali").onclick=e=>{e.preventDefault();if(history.state&&history.state.mj)return history.back();view="lobi";render()};
     timer=setInterval(()=>{const j=$("jam");if(j)j.textContent=mmss(detik())},1000);return}
   if(view==="hasil"&&hasil){app.dataset.v="hasil";app.innerHTML=vHasil();$("lobi").onclick=()=>{view="lobi";render()};
-    if(!hasil._hore){hasil._hore=1;if(hasil.status==="selesai"){gerak("gembira",app.querySelector(".hasil h2"),{n:28});gerak("stempel","茶");gerak("getar","hore");gerak("hitung",app.querySelector(".skor"))}else gerak("getar",[30,60,30])}return}
+    if(!hasil._hore){hasil._hore=1;if(hasil.status==="selesai"){gerak("gembira",app.querySelector(".hasil h2"),{n:28});gerak("stempel","茶");gerak("hitung",app.querySelector(".skor"))}else gerak("getar",[30,60,30])}return}
   if(app.dataset.v!==view+(me&&me.gate&&!me.gate.open?"k":"")){app.dataset.v=view+(me&&me.gate&&!me.gate.open?"k":"");gerak("layar",app)}
   view="lobi";app.innerHTML=vLobi();
   const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
