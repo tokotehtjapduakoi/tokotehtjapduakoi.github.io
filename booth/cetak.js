@@ -66,11 +66,12 @@ async function siapkan(cv,qrGambar,teksQr,mm){
 
 // Layanan BLE printer thermal. Urutan PRIORITAS = pasangan service -> characteristic tulis yang sudah terbukti
 // (ODI ZM03 "Printer001": 18f0/2af1, juga 49535343 & e7810a71). Lainnya dicari otomatis.
-const PRIORITAS=[[0x18f0,0x2af1],["49535343-fe7d-4ae5-8fa9-9fafd205e455","49535343-8841-43f4-a8d4-ecbe34729bb3"],
+// UUID ditulis lengkap (teks): Bluefy iPhone menolak requestDevice seketika bila ada UUID berupa angka (diuji 4 Des 2026).
+const PRIORITAS=[["000018f0-0000-1000-8000-00805f9b34fb","00002af1-0000-1000-8000-00805f9b34fb"],["49535343-fe7d-4ae5-8fa9-9fafd205e455","49535343-8841-43f4-a8d4-ecbe34729bb3"],
   ["e7810a71-73ae-499d-8c15-faa9aef0c3f2","bef8d6c9-9c21-4c9e-b632-bd58c1009f9f"]];
-const LAYANAN=[0x18f0,0xff00,0xffe0,0xfee7,0xae30,"e7810a71-73ae-499d-8c15-faa9aef0c3f2","49535343-fe7d-4ae5-8fa9-9fafd205e455"];
+const LAYANAN=["000018f0-0000-1000-8000-00805f9b34fb","0000ff00-0000-1000-8000-00805f9b34fb","0000ffe0-0000-1000-8000-00805f9b34fb","0000fee7-0000-1000-8000-00805f9b34fb","0000ae30-0000-1000-8000-00805f9b34fb","e7810a71-73ae-499d-8c15-faa9aef0c3f2","49535343-fe7d-4ae5-8fa9-9fafd205e455"];
 const SARING=[{namePrefix:"Printer"},{namePrefix:"ZM"},{namePrefix:"MPT"},{namePrefix:"RPP"},{namePrefix:"PT-"},{namePrefix:"BlueTooth"},
-  {services:[0x18f0]},{services:["49535343-fe7d-4ae5-8fa9-9fafd205e455"]},{services:["e7810a71-73ae-499d-8c15-faa9aef0c3f2"]}];
+  {services:["000018f0-0000-1000-8000-00805f9b34fb"]},{services:["49535343-fe7d-4ae5-8fa9-9fafd205e455"]},{services:["e7810a71-73ae-499d-8c15-faa9aef0c3f2"]}];
 let tulis=null,alat=null,menyambung=null,cariSemua=false;
 const didukung=()=>!!(g.navigator&&navigator.bluetooth&&navigator.bluetooth.requestDevice);
 
