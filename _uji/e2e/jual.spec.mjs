@@ -132,8 +132,7 @@ test("tidak ada tombol ubah setelah lunas", async () => {
   await page.waitForFunction(() => window.__struk);
   const struk = await page.evaluate(() => window.__struk);
   assert.ok(/Teh Tarik Tjap Dua Koi/.test(struk) && /TOTAL/.test(struk) && /QRIS/.test(struk), struk);
-  assert.ok(struk.split("
-").every((b) => b.length <= 32), "58 mm = 32 kolom");
+  assert.ok(struk.split(String.fromCharCode(10)).every((b) => b.length <= 32), "58 mm = 32 kolom");
   assert.equal(await page.evaluate(() => window.__qr), true, "QR klaim tercetak");
   // Printer Bluetooth tidak ada: pesan jelas, layar Lunas tetap, kasir bisa lanjut
   await page.evaluate(() => localStorage.setItem("kasir.cetak", JSON.stringify({ mm: 80, cara: "bt" })));
