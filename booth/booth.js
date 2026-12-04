@@ -50,6 +50,8 @@ const cerminAktif=()=>S.hadap==="user"&&st().mirror!==false;
 let logo=null,diamSejak=Date.now(),hasilSampai=0;
 const t=(k,isi)=>I.t(S.lang,k,isi);
 const st=()=>(S.kiosk&&S.kiosk.settings)||{};
+// Setelan cetak pemilik (booth_settings.print). Server lama tanpa kolom: cetak struk tetap ada, otomatis mati, 4R disembunyikan.
+const cetakAtur=()=>{const p={aktif:true,otomatis:false,salinan:1,struk_mm:80,foto:false,...(st().print||{})};window.BOOTH_STRUK_MM=p.struk_mm;return p};
 async function rpc(fn,a){const {data,error}=await S.sb.rpc(fn,a||{});if(error)throw error;return data}
 
 function deviceId(){let id=null;try{id=localStorage.getItem("booth.device")}catch(e){}
@@ -232,8 +234,8 @@ const V={
       <ol class="langkah-bulat sebaris">${["hasilLangkah1","hasilLangkah2","hasilLangkah3"].map((k,i)=>`<li><span class="bulat">${i+1}</span><span>${esc(t(k))}</span></li>`).join("")}</ol>
       <p class="small muted">${ikon("jam")} ${esc(t("berlaku",{tgl:I.tglWita(new Date(S.hasil.expires_at),S.lang)}))}</p>
       ${S.motion?`<p class="small chip-gerak"><span aria-hidden="true">✦ </span>${esc(t("gerak"))}</p>`:""}
-      ${S.layout!=="receipt"&&S.cv?`<button class="btn ghost" id="cetak-foto">${esc(t("cetakFoto"))}</button><p class="small" id="cetak-info" role="status"></p>`:""}
-      ${S.layout==="receipt"&&S.cv?`<button class="btn ghost" id="cetak">${esc(t(window.BoothCetak&&BoothCetak.didukung()?"cetak":"cetakSimpan"))}</button>
+      ${S.layout!=="receipt"&&S.cv&&cetakAtur().aktif&&cetakAtur().foto?`<button class="btn ghost" id="cetak-foto">${esc(t("cetakFoto"))}</button><p class="small" id="cetak-info" role="status"></p>`:""}
+      ${S.layout==="receipt"&&S.cv&&cetakAtur().aktif?`<button class="btn ghost" id="cetak">${esc(t(window.BoothCetak&&BoothCetak.didukung()?"cetak":"cetakSimpan"))}</button>
       <div class="chips kertas" role="radiogroup" aria-label="${esc(t("kertas"))}">${[80,58].map(mm=>`<button type="button" class="chip${BoothCetak.kertas()===mm?" on":""}" role="radio" aria-checked="${BoothCetak.kertas()===mm}" data-kertas="${mm}">${mm} mm</button>`).join("")}</div>
       <p class="small" id="cetak-info" role="status"></p>`:""}
       <p class="small acara-ajak">${esc(t("acara"))}</p>
@@ -308,7 +310,8 @@ const B={
   hasil(){const q=window.qrcode(0,"M");q.addData(urlQr());q.make();$("qr").innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true});
     $("selesai").onclick=()=>selesaikan();hasilSampai=Date.now()+HASIL_DETIK*1000;
     if($("cetak")){$("cetak").onclick=()=>cetakStruk(q);
-      if(BoothCetak.tersambung())cetakStruk(q)} // printer struk sudah tersambung sejak struk sebelumnya: cetak otomatis
+      // Cetak otomatis hanya bila pemilik menyalakannya DAN printer Bluetooth sudah tersambung (tanpa dialog pilih printer).
+      if(cetakAtur().otomatis&&BoothCetak.tersambung())cetakStruk(q)}
     if($("cetak-foto"))$("cetak-foto").onclick=async()=>{const b=$("cetak-foto"),info=$("cetak-info");hasilSampai=Date.now()+HASIL_DETIK*1000;
       b.disabled=true;try{const cara=await BoothCetak.cetakFoto(S.cv,S.layout,"tjapduakoi-"+S.layout);info.textContent=t("cetakFoto_"+cara)}
       catch(e){info.textContent=e&&e.name==="AbortError"?"":String(e.message||e)}finally{b.disabled=false}};
@@ -460,9 +463,10 @@ async function cetakStruk(q){
   await qr.decode().catch(()=>{});
   b.disabled=true;info.textContent=t("cetakJalan");
   try{
-    if(C.didukung()){await C.cetak(S.cv,qr,t("cetakQr"));info.textContent=t("cetakOk")}
-    else{const c=await C.siapkan(S.cv,qr,t("cetakQr")),a=document.createElement("a");
-      a.href=c.toDataURL("image/png");a.download="struk-tjapduakoi.png";a.click();info.textContent=t("cetakTanpaBt")}
+    if(C.didukung()){await C.cetak(S.cv,qr,t("cetakQr"),cetakAtur().salinan);info.textContent=t("cetakOk")}
+    else{ // iPad Safari / tanpa Bluetooth: gambar struk hitam-putih (dithering sama dengan printer) -> Bagikan -> app printer / AirPrint
+      const cara=await C.bagikan(await C.gambarStruk(S.cv,qr,t("cetakQr")),"struk-tjapduakoi.png");
+      info.textContent=cara==="batal"?"":t(cara==="bagikan"?"cetakBagikan":"cetakTanpaBt")}
   }catch(e){info.textContent=e&&e.name==="NotFoundError"?"":String(e.message||e)} // NotFoundError = kru menutup pilihan printer
   finally{b.disabled=false}
 }

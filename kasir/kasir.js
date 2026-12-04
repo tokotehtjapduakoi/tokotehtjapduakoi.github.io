@@ -1000,21 +1000,38 @@ function vJualBooth(){const it=menuBooth();if(!it.length)return "";const n=J.car
   return `<section class="card" id="jual-booth"><h2>Jual tiket booth</h2><p class="small muted">Ketuk produk untuk masuk keranjang, lalu bayar di tab Jual. Tiket keluar otomatis setelah Lunas.</p>
   <div class="menu">${it.flatMap(i=>(i.variants||[]).map(v=>`<button type="button" data-bt-jual="${esc(i.id)}:${esc(v.id)}"${habis(v.id)?' aria-disabled="true"':""}>${esc(v.name)}<span class="small">${rp(v.price)}</span></button>`)).join("")}</div>
   ${n?`<button type="button" class="btn" id="bt-ke-jual">Bayar (${n} item di keranjang)</button>`:""}</section>`}
+// Cetak ulang foto booth 24 jam terakhir (booth_print_list + foto lewat URL bertanda tangan, booth/cetak.js).
+const BF={data:null,galat:"",sibuk:null};
+async function muatFotoBooth(){if(!daring())return;try{BF.data=await batasWaktu(rpc("booth_print_list"),15000);BF.galat=""}
+  catch(e){BF.galat=/booth_print_list|Could not find/i.test(errMsg(e))?"Cetak ulang foto belum aktif di database (SQL booth/cetak-foto.sql).":errMsg(e)}
+  if(S.screen==="jual"&&S.tab==="booth"&&!BT.tolak)render()}
+function vFotoBooth(){const d=BF.data;
+  return `<section class="card" id="foto-booth"><h2>Cetak ulang foto booth</h2><p class="small muted">Foto 24 jam terakhir. Untuk pelanggan yang minta cetak lagi atau kalau printer tadi gagal.</p>
+  ${BF.galat?`<p class="small muted">${esc(BF.galat)}</p>`:!d?`<p class="small muted">Memuat...</p>`:!d.length?`<p class="small muted">Belum ada foto hari ini.</p>`
+   :d.map(x=>`<div class="baris"><div>${esc(waktuTgl(x.created_at))}<div class="small muted">${esc(x.theme_name||"")} · ${x.layout==="receipt"?"Struk":"Foto 4R ("+esc(x.layout)+")"}</div></div>
+     <button type="button" class="btn sm ghost" data-cetak-foto="${esc(x.id)}"${BF.sibuk===x.id?" disabled":""}>${BF.sibuk===x.id?"Mencetak...":"Cetak ulang"}</button></div>`).join("")}</section>`}
 function vBooth(){const d=BT.data,tunggu=btTunggu(),sudah=(d||[]).filter(x=>x.status!=="menunggu");
   const kepala=`<section class="card" id="booth"><div class="head"><h2>Booth · menunggu (${d?tunggu.length:"…"})</h2><span><button type="button" class="btn sm ghost" id="bt-segar">Muat ulang</button> <button type="button" class="btn sm ghost" id="bt-kembali">← Kembali</button></span></div>
     <p class="small muted">Bukti bayar QRIS tiket iPadBooth. Cocokkan nominal dan jam dengan uang masuk di aplikasi bank/QRIS toko. Foto bisa diedit orang, jadi jangan terima hanya dari foto.</p>
     ${BT.galat?`<p class="err" role="alert">${esc(BT.galat)}</p>`:""}`;
-  if(!d)return vJualBooth()+kepala+(BT.galat?"":daring()?kerangka(2):`<p class="muted">Cek bukti booth butuh internet.</p>`)+`</section>`;
+  if(!d)return vJualBooth()+kepala+(BT.galat?"":daring()?kerangka(2):`<p class="muted">Cek bukti booth butuh internet.</p>`)+`</section>`+vFotoBooth();
   return vJualBooth()+kepala+(tunggu.length?`<ul class="bukti-list">${tunggu.map(vBukti).join("")}</ul>`:`<p class="muted">Tidak ada bukti yang menunggu.</p>`)+`</section>
     <section class="card"><h2>24 jam terakhir</h2>${sudah.length?sudah.map(x=>`<div class="baris"><div>${rp(x.amount)} · ${x.ipad?"iPad "+esc(x.code||""):esc(x.nickname||"Member")}
       <div class="small muted">${esc(waktuTgl(x.decided_at))} oleh ${esc(x.by_name||"-")}${x.note?` · ${esc(x.note)}`:""}</div></div>
-      <span class="lencana ${x.status==="ditolak"?"merah":"hijau"}">${x.status==="ditolak"?"ditolak":"diterima"}</span></div>`).join(""):`<p class="muted small">Belum ada.</p>`}</section>`}
+      <span class="lencana ${x.status==="ditolak"?"merah":"hijau"}">${x.status==="ditolak"?"ditolak":"diterima"}</span></div>`).join(""):`<p class="muted small">Belum ada.</p>`}</section>`+vFotoBooth()}
 function bindBooth(){
   $("bt-kembali").onclick=()=>pindahTab("jual");
   document.querySelectorAll("[data-bt-jual]").forEach(b=>b.onclick=()=>{const [iid,vid]=b.dataset.btJual.split(":");
     const it=menuBooth().find(i=>String(i.id)===iid),v=it&&(it.variants||[]).find(x=>String(x.id)===vid);if(!v)return;
     if(J.tahap==="selesai")J=J0();else J.tahap="menu";tambah(v,it,[]);toast(`${v.name} masuk keranjang.`,"ok");render()});
   const kj=$("bt-ke-jual");if(kj)kj.onclick=()=>pindahTab("jual");
+  document.querySelectorAll("[data-cetak-foto]").forEach(b=>b.onclick=async()=>{const x=(BF.data||[]).find(y=>y.id===b.dataset.cetakFoto);
+    if(!x||BF.sibuk||!window.BoothCetak)return;BF.sibuk=x.id;render();
+    try{const r=await S.sb.storage.from("booth").createSignedUrl(x.photo_path,300);if(r.error)throw r.error;
+      const c=KasirCetak.setelan(),cara=await BoothCetak.cetakUlang(r.data.signedUrl,x.layout,{struk_mm:c.mm,salinan:1,bt:c.cara==="bt"});
+      if(cara==="unduh")toast("Gambar disimpan; cetak lewat app printer.")}
+    catch(e){if(!e||e.name!=="NotFoundError")toast("Foto belum tercetak: "+errMsg(e)+". Foto tetap tersimpan.","galat")}
+    BF.sibuk=null;render()});
   $("bt-segar").onclick=()=>{BT.mati=false;muatBooth()};
   document.querySelectorAll("[data-bt-ok]").forEach(b=>b.onclick=()=>{const x=(BT.data||[]).find(y=>y.id===b.dataset.btOk);
     if(x&&x.nota){terimaBooth(x);return}
@@ -1071,7 +1088,7 @@ function renderTab(){let n=$("tab");
   n.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>pindahTab(b.dataset.tab))}
 async function pindahTab(t){if(S.tab===t)return;S.tab=t;N.sel=null;N.batal=null;N.hapusTap=null;
   await segarBilah();
-  render();if(t==="nota")muatNota();if(t==="jual")muatPesananMeja();if(t==="booth")muatBooth();if(adaPemilik())window.KasirPemilik.masuk(t);
+  render();if(t==="nota")muatNota();if(t==="jual")muatPesananMeja();if(t==="booth"){muatBooth();muatFotoBooth()}if(adaPemilik())window.KasirPemilik.masuk(t);
   // Kas: segarkan tanda "pemilik mencatat ambil/tambah kas" (tanpa jumlah) dari server.
   if(t==="kas"&&daring())muatMe().then(()=>{if(S.screen==="jual"&&S.tab==="kas"&&!K.mode)render()}).catch(()=>{})}
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[data-lapor]");

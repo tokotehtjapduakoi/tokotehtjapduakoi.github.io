@@ -9,7 +9,7 @@ DEV = "a" * 32
 INTERNAL = ["booth__device_status", "booth__layout_shots", "booth__theme_live", "booth__theme_cfg",
             "booth__theme_out", "booth__settings_out", "booth__my_open", "booth__card_rates",
             "booth__ticket_code", "booth__ticket_out", "booth__ticket_release",
-            "booth__tiket_dari_nota", "booth__tiket_nota_batal"]
+            "booth__tiket_dari_nota", "booth__tiket_nota_batal", "booth__print_bersih"]
 
 
 def j(db, q, sebagai=None):
@@ -616,3 +616,28 @@ def test_qris_ipad_terima_nota(db):
     # nota dibatalkan -> tiket yang belum dipakai ikut batal
     db.sql(f"update pos_notas set status = 'batal', voided_at = now() where id = '{nid}'")
     assert j(db, f"select booth_ticket_check('{DEV}', '{q['code']}')", ipad)["ok"] is False
+
+
+def test_setelan_cetak_dan_cetak_ulang_kasir(db):
+    """Setelan cetak pemilik (bawaan: tombol ada, otomatis mati, 1 salinan, 80 mm, printer foto belum ada) + cetak ulang 24 jam oleh staf."""
+    kru, pemilik = siap(db)
+    awal = j(db, f"select booth_kiosk('{DEV}')", kru)["settings"]["print"]
+    assert awal == {"aktif": True, "otomatis": False, "salinan": 1, "struk_mm": 80, "foto": False}
+    s = j(db, """select booth_settings_save('{"print": {"otomatis": true, "salinan": 9, "struk_mm": 57}}')""", pemilik)
+    assert s["print"] == {"aktif": True, "otomatis": True, "salinan": 2, "struk_mm": 80, "foto": False}
+    with pytest.raises(SqlError, match="tidak sah"):
+        db.sql("""select booth_settings_save('{"print": 5}')""", sebagai=pemilik)
+    sesi = mulai(db, kru, layout="receipt")
+    unggah(db, kru, sesi)
+    unggah(db, kru, sesi, "motion.mp4")
+    selesai(db, kru, sesi, shots=1, motion=True)
+    kasir2 = db.user("kasir2@x.id", peran="kasir")
+    daftar = j(db, "select booth_print_list()", kasir2)
+    assert [(x["layout"], x["photo_path"].endswith("/photo.jpg")) for x in daftar] == [("receipt", True)]
+    foto, video = daftar[0]["photo_path"], daftar[0]["photo_path"].replace("photo.jpg", "motion.mp4")
+    lihat = lambda nama: db.sql(f"select count(*) from storage.objects where bucket_id = 'booth' and name = '{nama}'", sebagai=kasir2)
+    assert lihat(foto) == [("1",)] and lihat(video) == [("0",)]  # staf: foto saja, bukan video
+    db.sql("update booth_memories set created_at = now() - interval '25 hours'")
+    assert j(db, "select booth_print_list()", kasir2) == [] and lihat(foto) == [("0",)]
+    with pytest.raises(SqlError, match="Khusus staf"):
+        db.sql("select booth_print_list()", sebagai=db.member("6281200000077"))

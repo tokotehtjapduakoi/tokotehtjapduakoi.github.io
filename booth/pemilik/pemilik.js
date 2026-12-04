@@ -87,7 +87,7 @@ const T={
       <p class="small muted">Token QR tidak disimpan (hanya hash-nya), jadi tautan tidak bisa dibuka ulang dari sini. Cabut = QR langsung tidak bisa dibuka.</p>
       ${m.length?`<ul class="daftar">${m.map(x=>`<li><span>${waktu(x.created_at)} · ${esc(x.theme_name)} · ${esc(I.t("id",x.layout))}${x.motion?" · ✦ Motion":""}<br>
         <span class="small muted">${mb(x.bytes)} · dibuka ${angka(x.views)}× · habis ${waktu(x.expires_at)}</span></span>
-        <span><span class="status ${esc(x.status)}">${esc(x.status)}</span>${x.status==="active"?` <button class="btn sm ghost" data-cabut="${esc(x.id)}">Cabut</button>`:""}</span></li>`).join("")}</ul>`:`<p class="muted">Belum ada memori.</p>`}</section>`},
+        <span><span class="status ${esc(x.status)}">${esc(x.status)}</span>${x.status==="active"?` <button class="btn sm ghost" data-cetak-ulang="${esc(x.id)}">Cetak ulang</button> <button class="btn sm ghost" data-cabut="${esc(x.id)}">Cabut</button>`:""}</span></li>`).join("")}</ul>`:`<p class="muted">Belum ada memori.</p>`}</section>`},
   atur(){const s=S.ov&&S.ov.settings;if(!s||!S.produk)return `<p class="muted">Memuat pengaturan...</p>`; // form tampil sekali setelah data lengkap
     return `<section class="card"><h2>Pengaturan booth</h2><form id="fs" class="form-tema">
       <label>Simpan hasil (hari)<input id="s-ret" type="number" min="1" max="90" value="${s.retention_days}"></label>
@@ -103,6 +103,13 @@ const T={
       <label class="cek penuh"><input type="checkbox" id="s-bayar" ${s.pay_enabled?"checked":""}> Wajib tiket (pelanggan mengetik kode tiket di iPad)</label>
       <label class="cek"><input type="checkbox" id="s-poin" ${s.pay_points?"checked":""}> Boleh tukar poin Kolam Koi</label>
       <label class="cek"><input type="checkbox" id="s-qris" ${s.pay_qris?"checked":""}> Boleh bayar QRIS + bukti</label>
+      ${(()=>{const c={aktif:true,otomatis:false,salinan:1,struk_mm:80,foto:false,...(s.print||{})};
+        return `<p class="penuh small muted">Cetak hasil foto (struk Receipt ke printer thermal; gagal cetak tidak menghambat pelanggan, QR tetap tampil):</p>
+      <label class="cek"><input type="checkbox" id="c-aktif" ${c.aktif?"checked":""}> Tampilkan tombol Cetak di iPad</label>
+      <label class="cek"><input type="checkbox" id="c-oto" ${c.otomatis?"checked":""}> Cetak otomatis setelah foto jadi (butuh printer Bluetooth tersambung)</label>
+      <label>Lebar kertas struk<select id="c-mm">${[58,80].map(m=>`<option value="${m}"${c.struk_mm===m?" selected":""}>${m} mm</option>`).join("")}</select></label>
+      <label>Jumlah salinan struk<select id="c-sal">${[1,2].map(n=>`<option value="${n}"${c.salinan===n?" selected":""}>${n}</option>`).join("")}</select></label>
+      <label class="cek penuh"><input type="checkbox" id="c-foto" ${c.foto?"checked":""}> Printer foto 4R sudah ada (tampilkan Cetak foto 4R untuk strip/kartu/poster/tiket)${c.foto?"":` <span class="small muted">· belum ada printer foto</span>`}</label>`})()}
       <p class="penuh small muted">Poin Kolam Koi per produk (harga rupiah diatur di Kasir → Atur → Menu → iPadBooth):</p>
       ${(S.produk||[]).map(p=>`<label>${esc(p.name)}${p.active?"":" (mati)"} · ${rp(p.price)}<input type="number" min="1" max="10000" data-poin="${p.id}" value="${Number(p.points||0)||""}"></label>`).join("")||`<p class="penuh small muted">Produk booth belum ada. Jalankan ulang booth/setup.sql.</p>`}
       <label>Harga poin cadangan (tanpa produk)<input id="s-hpoin" type="number" min="1" max="10000" value="${s.price_points}"></label>
@@ -183,7 +190,13 @@ const urlAset=p=>CFG.supabaseUrl.replace(/\/+$/,"")+"/storage/v1/object/public/b
 function bDev(){document.querySelectorAll("[data-dev]").forEach(b=>b.onclick=()=>{const ok=b.dataset.ok==="1";
   if(!ok&&!confirm("Blokir iPad ini? Booth di iPad itu langsung berhenti."))return;
   coba(async()=>{await rpc("booth_device_decide",{p_device:b.dataset.dev,p_approve:ok});S.dev=await rpc("booth_devices_list")},ok?"iPad disetujui":"iPad diblokir")})}
-function bMem(){document.querySelectorAll("[data-cabut]").forEach(b=>b.onclick=()=>{if(!confirm("Cabut memori ini? QR pelanggan langsung tidak bisa dibuka. Tidak bisa dibatalkan."))return;
+function bMem(){
+  document.querySelectorAll("[data-cetak-ulang]").forEach(b=>b.onclick=()=>{const x=(S.mem||[]).find(m=>m.id===b.dataset.cetakUlang);if(!x)return;
+    b.disabled=true;(async()=>{try{const {data,error}=await S.sb.storage.from("booth").createSignedUrl(x.photo_path,300);if(error)throw error;
+      const c={struk_mm:80,salinan:1,...((S.ov&&S.ov.settings&&S.ov.settings.print)||{})};
+      const cara=await BoothCetak.cetakUlang(data.signedUrl,x.layout,{struk_mm:c.struk_mm,salinan:c.salinan,bt:true});
+      if(cara==="unduh")toast("Gambar disimpan; cetak lewat app printer.")}
+    catch(e){if(!e||e.name!=="NotFoundError")toast("Belum tercetak: "+((e&&e.message)||e))}finally{b.disabled=false}})()});document.querySelectorAll("[data-cabut]").forEach(b=>b.onclick=()=>{if(!confirm("Cabut memori ini? QR pelanggan langsung tidak bisa dibuka. Tidak bisa dibatalkan."))return;
     coba(async()=>{await rpc("booth_memory_revoke",{p_id:b.dataset.cabut});S.mem=await rpc("booth_admin_memories",{p_limit:100})},"Memori dicabut")});
   const c=$("bersih");if(c)c.onclick=()=>coba(async()=>{const daftar=await rpc("booth_cleanup_list"),bukti=await rpc("booth_proof_cleanup_list");
     if(!daftar.length&&!bukti.length){toast("Tidak ada berkas yang perlu dihapus");return}
@@ -203,7 +216,8 @@ function bAtur(){const f=$("fs");if(!f)return;f.onsubmit=e=>{e.preventDefault();
     card_rates:Object.fromEntries([...document.querySelectorAll("[data-rate]")].map(e=>[e.dataset.rate,Number(e.value||0)])),
     pay_enabled:$("s-bayar").checked,pay_points:$("s-poin").checked,pay_qris:$("s-qris").checked,
     price_points:Number($("s-hpoin").value),price_rupiah:Number($("s-hrp").value),proof_days:Number($("s-bukti").value),
-    variant_points:Object.fromEntries([...document.querySelectorAll("[data-poin]")].filter(e=>e.value).map(e=>[e.dataset.poin,Number(e.value)]))}});
+    variant_points:Object.fromEntries([...document.querySelectorAll("[data-poin]")].filter(e=>e.value).map(e=>[e.dataset.poin,Number(e.value)])),
+    print:{aktif:$("c-aktif").checked,otomatis:$("c-oto").checked,struk_mm:Number($("c-mm").value),salinan:Number($("c-sal").value),foto:$("c-foto").checked}}});
     S.ov.settings=s},"Pengaturan tersimpan")}}
 
 async function muatTab(){

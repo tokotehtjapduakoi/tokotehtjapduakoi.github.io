@@ -8,7 +8,8 @@ const KERTAS={80:576,58:384};
 // Ukuran kertas: pilihan kru di layar hasil (diingat di alat ini) → BOOTH_CONFIG.kertasMm → 80 mm.
 const KUNCI_KERTAS="booth.kertasMm";
 function kertas(){let m=null;try{m=Number(localStorage.getItem(KUNCI_KERTAS))}catch(e){}
-  if(KERTAS[m])return m;const c=Number(((typeof window!=="undefined"&&window.BOOTH_CONFIG)||{}).kertasMm);return KERTAS[c]?c:80}
+  if(KERTAS[m])return m;const o=Number(g.BOOTH_STRUK_MM);if(KERTAS[o])return o; // setelan pemilik (booth_settings.print.struk_mm)
+  const c=Number(((typeof window!=="undefined"&&window.BOOTH_CONFIG)||{}).kertasMm);return KERTAS[c]?c:80}
 function aturKertas(mm){if(!KERTAS[mm])return;try{localStorage.setItem(KUNCI_KERTAS,String(mm))}catch(e){}}
 const lebar=()=>KERTAS[kertas()];
 // Layanan BLE yang umum dipakai printer thermal murah. Printer lain: tambahkan UUID di sini.
@@ -19,15 +20,18 @@ let tulis=null,alat=null;
 const didukung=()=>!!(navigator.bluetooth&&navigator.bluetooth.requestDevice);
 
 /* rgba (Uint8ClampedArray) w x h → byte ESC/POS: reset, gambar raster per 24 baris, majukan kertas. */
-function escpos(rgba,w,h){
+function dither(rgba,w,h){
   const abu=new Float32Array(w*h);
   for(let i=0;i<w*h;i++){const a=rgba[i*4+3]/255;let v=255-(255-(0.299*rgba[i*4]+0.587*rgba[i*4+1]+0.114*rgba[i*4+2]))*a;
-    abu[i]=v>=228?255:v} // kertas krem/hampir putih = putih bersih, bukan taburan titik
+    v=v>=228?255:255*Math.pow(Math.min(1,Math.max(0,(v/255-0.5)*1.15+0.5)),0.85); // kontras +15% & sedikit terang: wajah tidak gosong di kertas thermal
+    abu[i]=v} // kertas krem/hampir putih = putih bersih, bukan taburan titik
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){ // Floyd–Steinberg: gradasi foto jadi titik, bukan blok hitam
     const i=y*w+x,lama=abu[i],baru=lama<128?0:255,e=lama-baru;abu[i]=baru;
     if(x+1<w)abu[i+1]+=e*7/16;
     if(y+1<h){if(x>0)abu[i+w-1]+=e*3/16;abu[i+w]+=e*5/16;if(x+1<w)abu[i+w+1]+=e/16}
   }
+  return abu}
+function escpos(rgba,w,h){const abu=dither(rgba,w,h);
   const bw=Math.ceil(w/8),keluar=[0x1b,0x40]; // ESC @
   for(let y0=0;y0<h;y0+=24){const n=Math.min(24,h-y0);
     keluar.push(0x1d,0x76,0x30,0,bw&255,bw>>8,n&255,n>>8); // GS v 0
@@ -39,8 +43,8 @@ function escpos(rgba,w,h){
 }
 
 /* Kanvas struk (+ QR di bawahnya) → kanvas 384 titik. qrSvgUrl: data URL gambar QR (opsional). */
-async function siapkan(cv,qrGambar,teksQr){
-  const L=lebar(),k=L/384,s=L/cv.width,h1=Math.round(cv.height*s),q=qrGambar?Math.round(240*k):0,h=h1+(q?q+Math.round(70*k):0);
+async function siapkan(cv,qrGambar,teksQr,mm){
+  const L=KERTAS[mm]||lebar(),k=L/384,s=L/cv.width,h1=Math.round(cv.height*s),q=qrGambar?Math.round(240*k):0,h=h1+(q?q+Math.round(70*k):0);
   const c=document.createElement("canvas");c.width=L;c.height=h;const x=c.getContext("2d");
   x.fillStyle="#fff";x.fillRect(0,0,L,h);x.drawImage(cv,0,0,L,h1);
   if(q){x.imageSmoothingEnabled=false;x.drawImage(qrGambar,(L-q)/2,h1+10,q,q);
@@ -70,10 +74,21 @@ async function kirim(data){
     else await tulis.writeValue(p)}
 }
 
-async function cetak(cv,qrGambar,teksQr){
-  const c=await siapkan(cv,qrGambar,teksQr),d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;
-  await kirim(escpos(d,c.width,c.height));
+async function cetak(cv,qrGambar,teksQr,salinan=1,mm){
+  const c=await siapkan(cv,qrGambar,teksQr,mm),d=c.getContext("2d").getImageData(0,0,c.width,c.height).data,data=escpos(d,c.width,c.height);
+  for(let i=0;i<Math.max(1,Math.min(2,salinan|0));i++)await kirim(data);
 }
+/* Struk sebagai gambar hitam-putih (titik dithering sama persis dengan yang dikirim ke printer) untuk app printer / AirPrint. */
+async function gambarStruk(cv,qrGambar,teksQr,mm){
+  const c=await siapkan(cv,qrGambar,teksQr,mm),x=c.getContext("2d"),im=x.getImageData(0,0,c.width,c.height),abu=dither(im.data,c.width,c.height);
+  for(let i=0;i<abu.length;i++){const v=abu[i]===0?0:255;im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=v;im.data[i*4+3]=255}
+  x.putImageData(im,0,0);return c}
+/* Menu Bagikan (iPad/iPhone/Android: AirPrint atau app printer); tidak bisa = unduh. Hasil: "bagikan" | "batal" | "unduh". */
+async function bagikan(c,nama,tipe="image/png"){const b=await new Promise((ok,no)=>c.toBlob(x=>x?ok(x):no(new Error("Gambar gagal dibuat")),tipe,0.95));
+  const f=new File([b],nama,{type:tipe});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return "bagikan"}catch(e){if(e&&e.name==="AbortError")return "batal"}}
+  const u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=nama;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},10000);return "unduh"}
 const tersambung=()=>!!tulis;
 const nama=()=>alat&&alat.name||"";
 
@@ -112,5 +127,15 @@ async function cetakFoto(cv,layout,namaFile){
   finally{setTimeout(()=>{f.remove();URL.revokeObjectURL(url)},60000)}
 }
 
-g.BoothCetak={didukung,sambung,cetak,siapkan,escpos,tersambung,nama,lebar,kertas,aturKertas,KERTAS,lembarFoto,cetakFoto};
+/* Cetak ulang dari foto hasil yang tersimpan (Kasir tab Booth / Pemilik Booth Memori). url = URL bertanda tangan.
+   atur: {struk_mm, salinan, bt}. Receipt: Bluetooth bila diminta & didukung, selain itu gambar hitam-putih -> Bagikan. Lainnya: lembar 4R. */
+async function cetakUlang(url,layout,atur={}){
+  const im=new Image();im.crossOrigin="anonymous";im.src=url;await im.decode();
+  const cv=document.createElement("canvas");cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext("2d").drawImage(im,0,0);
+  if(layout==="receipt"){const mm=KERTAS[atur.struk_mm]?atur.struk_mm:kertas();
+    if(atur.bt&&didukung()){await cetak(cv,null,"",atur.salinan||1,mm);return "cetak"}
+    return bagikan(await gambarStruk(cv,null,"",mm),"struk-tjapduakoi.png")}
+  return cetakFoto(cv,layout,"foto-booth-"+layout)}
+
+g.BoothCetak={cetakUlang,didukung,sambung,cetak,siapkan,escpos,dither,gambarStruk,bagikan,tersambung,nama,lebar,kertas,aturKertas,KERTAS,lembarFoto,cetakFoto};
 })(typeof window!=="undefined"?window:globalThis);
