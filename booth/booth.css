@@ -500,3 +500,29 @@ h1,h2,.judul-besar{font-family:var(--f-judul);font-weight:600;text-transform:upp
 .opsi-kepala .stempel-teh.opsi-logo{width:40px;height:40px;font-size:20px;color:var(--emas);border-color:var(--emas);background:rgba(201,162,75,.1)}
 /* iPad mendatar (1024x768): 9 gaya muat dua baris tanpa kartu terpotong di bawah */
 @media (orientation:landscape) and (min-height:521px) and (max-height:900px){.kisi-gaya .ikon-layout{height:128px}.kisi-gaya{gap:14px}}
+
+/* Poles layar pelanggan (4 Des): tombol utama selalu terlihat tanpa menggulir, tombol tamu besar, hasil lebih lega. */
+/* Langkah: baris Kembali/Lanjut menempel di bawah layar (Pilih gaya di iPad mendatar sempat terpotong). */
+.langkah>.baris:last-child{position:sticky;bottom:0;z-index:2;margin-top:auto;padding:22px 0 calc(6px + env(safe-area-inset-bottom));align-self:stretch;
+  background:linear-gradient(transparent,var(--malam) 45%)}
+.langkah>.baris:last-child .btn{min-width:180px}
+.app[data-layar="setuju"] .langkah>.baris:last-child{background:none}
+/* Tinjau: hanya panel kanan yang bergulir, tombol Simpan menempel di bawahnya. */
+.layar.tinjau{height:100dvh;min-height:0;overflow:hidden}
+.tinjau-atur{min-height:0;overscroll-behavior:contain;padding-bottom:4px}
+.tinjau-aksi{margin-top:auto;padding:18px 0 calc(4px + env(safe-area-inset-bottom))}
+.tinjau-aksi .btn{flex:0 0 auto;white-space:nowrap}
+.tinjau-aksi #simpan{flex:1 1 auto;min-height:64px;font-size:21px}
+.geser input{height:44px}
+@media (orientation:portrait){.tinjau-pratinjau{flex:none}}
+/* Hasil: tombol sama lebar, Selesai paling menonjol. */
+.hasil-qr .btn{width:100%;max-width:340px}
+.hasil-qr #selesai{min-height:68px;font-size:21px;margin-top:10px}
+.hasil-qr h1{letter-spacing:.02em}
+@media (orientation:portrait) and (max-width:640px){.hasil-foto img{max-height:30dvh}.hasil-qr .acara-ajak{font-size:15px}}
+.tinjau-aksi{flex-wrap:nowrap}
+@media (max-width:640px){
+  .langkah>.baris:last-child{flex-wrap:nowrap}.langkah>.baris:last-child .btn{min-width:0;flex:1 1 0}
+  .tinjau-aksi #simpan{font-size:18px;padding:0 16px}}
+@media (orientation:portrait){.hasil-qr #selesai{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 10px 30px rgba(0,0,0,.45)}}
+.tinjau-aksi{justify-content:stretch}.tinjau-aksi #batal{flex:none;padding:0 22px}.tinjau-aksi #simpan{min-width:0}
