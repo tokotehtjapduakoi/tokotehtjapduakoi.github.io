@@ -162,7 +162,7 @@ const B={
     if(k){k.oninput=()=>{S.mfa.kode=k.value.replace(/\D/g,"").slice(0,6);k.value=S.mfa.kode};k.focus();
       $("mb").onclick=async()=>{if(S.mfa.kode.length!==6)return;try{await KoiMfa.buktikan(S.sb,{daftar:S.mfa.tahap==="daftar"?S.mfa.enroll:null,faktorId:S.mfa.faktor,kode:S.mfa.kode});S.mfa={tahap:null};await siap()}
         catch(e){S.mfa.pesan=KoiMfa.kodeSalah(e)?"Kode salah atau kedaluwarsa.":errMsg(e);S.mfa.kode="";render()}}}
-    const d=$("md");if(d)d.onclick=async()=>{try{S.mfa.enroll=await KoiMfa.daftar(S.sb,"Booth");S.mfa.tahap="daftar"}catch(e){S.mfa.pesan=errMsg(e)}render()}},
+    const d=$("md");if(d)d.onclick=async()=>{try{S.mfa.enroll=await KoiMfa.daftar(S.sb,"Booth");S.mfa.tahap="daftar"}catch(e){if(e.faktorId){S.mfa.faktor=e.faktorId;S.mfa.tahap="kode"}S.mfa.pesan=errMsg(e)}render()}},
   bukan(){keluarBtn()},
   utama(){keluarBtn();document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;S.edit=null;S.galat="";render();muatTab()});
     ({ringkas:bRingkas,tiket:bTiket,tema:bTema,perangkat:bDev,memori:bMem,atur:bAtur}[S.tab]||(()=>{}))()}
@@ -233,7 +233,8 @@ async function muatTab(){
 
 /* Sudah login: pastikan aal2, lalu pastikan pemilik (server yang memutuskan). */
 async function siap(){
-  if(await rpc("booth_me")!=="pemilik"){S.galat="";S.screen="bukan";return render()}
+  // pemilik, atau admin (kolam/hub-admin.sql); modul Booth admin diperiksa server di tiap booth_* (kk_owner_mfa)
+  if(!["pemilik","admin"].includes(await rpc("booth_me"))){S.galat="";S.screen="bukan";return render()}
   const {data:a}=await S.sb.auth.mfa.getAuthenticatorAssuranceLevel();
   if(!a||a.currentLevel!=="aal2"){S.mfa.faktor=await KoiMfa.faktor(S.sb);S.mfa.tahap=S.mfa.faktor?"kode":"belum";S.screen="mfa";return render()}
   try{S.ov=await rpc("booth_admin_overview",{p_days:S.hari})}
@@ -241,7 +242,7 @@ async function siap(){
   S.screen="utama";render();
 }
 async function mulai(){
-  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"booth.pemilik.auth"}});
+  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-admin-auth"}}); // login Admin Kolam Koi: satu login + satu kode 2 langkah
   logo=await R.muatGambar("../../assets/logo.png").catch(()=>null);
   const {data}=await S.sb.auth.getSession();
   if(!data||!data.session){S.screen="masuk";return render()}

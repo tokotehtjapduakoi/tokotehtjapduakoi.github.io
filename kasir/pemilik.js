@@ -29,7 +29,7 @@ async function muatMfa(){const m=P.mfa;if(m.tahap)return;m.tahap="memuat";
   segar(ini())}
 async function mulaiDaftar(){const m=P.mfa;if(m.sibuk)return;m.sibuk=true;m.pesan="";A.render();
   try{m.enroll=await KoiMfa.daftar(S.sb,"Kasir");m.tahap="daftar"}
-  catch(e){m.pesan=A.errMsg(e)}
+  catch(e){if(e.faktorId){m.faktor=e.faktorId;m.tahap="kode"}m.pesan=A.errMsg(e)}
   m.sibuk=false;A.render()}
 async function kirimKode(){const m=P.mfa;if(m.sibuk||m.kode.length!==6)return;m.sibuk=true;m.pesan="";A.render();
   try{await KoiMfa.buktikan(S.sb,{daftar:m.tahap==="daftar"?m.enroll:null,faktorId:m.faktor,kode:m.kode});
@@ -661,7 +661,9 @@ function bindStaf(){const t=(i,fn)=>{const b=$(i);if(b)b.onclick=fn};
     catch(e){const m=A.errMsg(e);SF.galat=m==="Khusus pemilik"?"Masukkan kode autentikator dulu (verifikasi 2 langkah), lalu ulangi.":m;A.toast(SF.galat)}
     SF.sibuk=false;A.render()})}
 function vAtur(){const G=P.atur,c=G.cat;
-  const tabs=`<div class="metode" role="group" aria-label="Bagian pengaturan">${SEKSI.map(s=>`<button type="button" data-seksi="${s[0]}" aria-pressed="${G.sec===s[0]}">${s[1]}</button>`).join("")}</div>`;
+  // Staf, Karyawan (gaji), dan Backup (semua data) khusus pemilik.
+  const SK=S.me&&S.me.role==="pemilik"?SEKSI:SEKSI.filter(s=>!["staf","karyawan","backup"].includes(s[0]));if(!SK.some(s=>s[0]===G.sec))G.sec="menu";
+  const tabs=`<div class="metode" role="group" aria-label="Bagian pengaturan">${SK.map(s=>`<button type="button" data-seksi="${s[0]}" aria-pressed="${G.sec===s[0]}">${s[1]}</button>`).join("")}</div>`;
   const laci=S.me.shift?`<div class="aksi2"><button type="button" class="btn ghost" id="ke-kas">Kas shift saya</button><button type="button" class="btn ghost" id="ke-nota">Nota shift ini</button></div>`:"";
   const kepala=`<section class="card"><div class="head"><h2>Atur</h2><button type="button" class="btn sm ghost" id="atur-muat"${G.memuat?" disabled":""}>Muat ulang</button></div><p class="small muted bantu">Pengaturan toko. Pilih bagian yang mau diubah.</p>${tabs}${laci}
     ${G.galat?`<p class="err" role="alert">${esc(G.galat)}</p>`:""}</section>`;
@@ -847,7 +849,10 @@ async function segarBadge(){if(!mfaOk()||!A.daring()||P.set.memuat)return;
 function sesudahMe(){if(S.me&&S.me.role==="pemilik"&&mfaOk()){segarBadge();
   if(!SF.data&&!SF.lama&&!SF.sibuk&&A.daring())A.rpc("pos_security_status",{}).then(d=>{SF.data=d;if(S.tab==="laporan")A.render()}).catch(()=>{SF.lama=true})}}
 setInterval(()=>{if(S.me&&S.me.role==="pemilik"&&S.tab!=="setujui")segarBadge()},60*1000);
-function tabs(){return [["jual","Jual",null,["antrean"]],["laporan","Laporan"],["setujui","Setujui",P.badge>0?String(P.badge):"" ],["stok","Stok"],["atur","Atur",null,["nota","kas"]]]}
+// Admin hanya melihat tab modulnya: Laporan = "keuangan"; Setujui, Stok, Atur = "kasir". Server memeriksa ulang (kolam/hub-admin.sql).
+const boleh=m=>!!S.me&&(S.me.role==="pemilik"||(S.me.modules||[]).includes(m));
+function tabs(){return [["jual","Jual",null,["antrean"]],...(boleh("keuangan")?[["laporan","Laporan"]]:[]),
+  ...(boleh("kasir")?[["setujui","Setujui",P.badge>0?String(P.badge):"" ],["stok","Stok"],["atur","Atur",null,["nota","kas"]]]:[])]}
 simpanan();
 window.KasirPemilik={tabs,view,bind,masuk,sesudahMe,reset(){P=P0();SF=SF0();simpanan();if(ST())ST().reset()}};
 })();

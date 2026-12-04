@@ -1074,7 +1074,11 @@ bacaHash();
 /* ---------- Tab bawah (daftar bisa ditambah, mis. tab pemilik) ---------- */
 // Entri: [id, label, badge?, [tab lain yang ikut menyalakan tab ini]?]. Pemilik memakai daftar dari pemilik.js.
 const TAB=[["jual","Jual"],["antrean","Antrean"],["nota","Nota"],["kas","Kas"]];
-const adaPemilik=()=>!!(window.KasirPemilik&&S.me&&S.me.role==="pemilik");
+// Kasir dibuka dari Admin Kolam Koi (?dari=admin, diingat selama tab browser ini terbuka).
+const DARI_ADMIN=(()=>{try{if(new URLSearchParams(location.search).get("dari")==="admin")sessionStorage.setItem("koi.dariAdmin","1");
+  return sessionStorage.getItem("koi.dariAdmin")==="1"}catch(e){return false}})();
+// Admin (staf kepercayaan, kolam/hub-admin.sql) dengan modul Kasir atau Laporan keuangan ikut memakai layar pemilik, tab disaring di pemilik.js.
+const adaPemilik=()=>!!(window.KasirPemilik&&S.me&&(S.me.role==="pemilik"||(S.me.role==="admin"&&(S.me.modules||[]).some(m=>m==="kasir"||m==="keuangan"))));
 const daftarTab=()=>{const t=adaPemilik()?window.KasirPemilik.tabs():TAB,n=btTunggu().length;
   return tabBooth()?[...t,["booth","Booth",n?String(n):""]]:t};
 function renderTab(){let n=$("tab");
@@ -1133,11 +1137,14 @@ addEventListener("popstate",()=>{jagaBack=false;if(S.screen!=="jual"||!S.me)retu
 addEventListener("beforeunload",e=>{if(J.sibuk||K.sibuk||HS.sibuk||AB.sibuk||SP.sibuk){e.preventDefault();e.returnValue=""}});
 
 /* ---------- Alur ---------- */
-async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});AB={data:null,sibuk:false,muat:false,pesan:"",gagal:false}; // absen dimuat ulang (bisa ganti akun)
+async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});
+  if(S.me.role==="admin"){try{S.me.modules=(await rpc("kk_peran_saya")||{}).modules||[]}catch(e){if(KoiMfa.sesiHabis(e))throw e;S.me.modules=[]}}AB={data:null,sibuk:false,muat:false,pesan:"",gagal:false}; // absen dimuat ulang (bisa ganti akun)
   if(S.me.forced_close&&await tutupPaksa(S.me.forced_close))return;
   // Pemilik selalu masuk ke layar kerja: HP-nya sendiri disetujui dari tab Setujui.
   if(S.me.device==="approved"||S.me.role==="pemilik"){S.catalog=await rpc("pos_catalog");S.screen="jual"}else S.screen="tunggu";
-  simpanSiap();if(adaPemilik())window.KasirPemilik.sesudahMe()}
+  simpanSiap();if(adaPemilik())window.KasirPemilik.sesudahMe();
+  // Dibuka dari ubin Admin Kolam Koi (…/kasir/?dari=admin#laporan): langsung ke tab itu, sekali saja.
+  if(DARI_ADMIN&&!muatMe.hash){muatMe.hash=1;const h=location.hash.slice(1);if(S.screen==="jual"&&h&&daftarTab().some(t=>t[0]===h))setTimeout(()=>pindahTab(h),0)}}
 async function mulai(nama){S.device=deviceId();
   try{await rpc("pos_device_request",{p_device:S.device,p_label:((nama?nama+" · ":"")+labelUA()).slice(0,80)});
     localStorage.setItem("kasir.device.diminta","1");await muatMe()}
@@ -1255,7 +1262,9 @@ async function boot(){if("serviceWorker" in navigator){pasangPembaruan();navigat
   // Minta browser tidak membersihkan antrean (IndexedDB) saat ruang HP menipis.
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}
-  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kasir-auth"}});
+  // Dari Admin Kolam Koi: login Admin dipakai (satu login + satu kode 2 langkah untuk pemilik/admin). Kasir karyawan tetap "kasir-auth".
+  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:DARI_ADMIN?"kolamkoi-admin-auth":"kasir-auth"}});
+  if(DARI_ADMIN&&window.KoiBilah)KoiBilah.pasang("kasir");
   if(!daring()&&userTersimpan())S.user=userTersimpan();
   else{const {data,error}=await S.sb.auth.getSession();S.user=data.session&&data.session.user;
     if(!S.user&&error&&putus(error))S.user=userTersimpan()}

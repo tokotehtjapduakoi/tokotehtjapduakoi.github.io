@@ -1,4 +1,6 @@
-/* Admin Kolam Koi: kasir mendaftarkan nota (selama masa transisi ESB) & memakai voucher; pemilik reset PIN & atur staf. */
+/* Admin Kolam Koi = pintu pemilik ekosistem Tjap Dua Koi (Beranda: ringkasan pagi + modul Kolam, Booth, Kasir, Cek Barang, Mahjong).
+   Kasir: daftar nota (masa transisi ESB) & voucher. Pemilik: semua. Admin (staf kepercayaan): hanya modul yang dicentang pemilik;
+   server yang memutuskan (kolam/hub-admin.sql: kk_is_owner per modul + kode 2 langkah), tampilan hanya menyembunyikan. */
 (function(){
 "use strict";
 const CFG=window.KOLAM_CONFIG||{};
@@ -14,26 +16,36 @@ function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout
 // Sesi login habis (HP lama didiamkan): keluar lokal, tampilkan layar masuk. Jangan pernah menampilkan galat Inggris mentah.
 const errMsg=e=>{if(KoiMfa.sesiHabis(e)){sesiHabis();return KoiMfa.PESAN_HABIS}
   const j=window.Gerak&&Gerak.pesanJaringan(e);if(j)return j;const m=(e&&e.message)||String(e);if(/Failed to fetch|NetworkError/i.test(m))return "Koneksi internet bermasalah.";return m};
-let sb=null,user=null,sum=null,tab="voucher",authMode="masuk",tiers=[[100000,5],[80000,4],[60000,3],[45000,2],[20000,1]],busy=false;
+let sb=null,user=null,sum=null,peran=null,tab="voucher",authMode="masuk",tiers=[[100000,5],[80000,4],[60000,3],[45000,2],[20000,1]],busy=false;
 const pullsFor=t=>{for(const[m,n]of tiers)if(t>=m)return n;return 0};
 async function rpc(fn,a){const {data,error}=await sb.rpc(fn,a||{});if(error)throw error;return data}
 async function q(p){const {data,error}=await p;if(error)throw error;return data}
 const owner=()=>sum&&sum.role==="pemilik";
+const admin=()=>sum&&sum.role==="admin";
+// Modul yang boleh dibuka: pemilik semua; admin sesuai centang pemilik (kk_peran_saya). Server memeriksa ulang.
+const modul=m=>!!owner()||(!!admin()&&!!peran&&(peran.modules||[]).includes(m));
+const kolam=()=>modul("kolam");
 const mfaOk=()=>!!(sum&&sum.mfa);
 // Tab Nota (daftar/hapus nota ESB): untuk semua staf selama "Nota manual oleh kasir" menyala (masa transisi ESB),
 // sesudahnya hanya pemilik dengan verifikasi 2 langkah (server menolak yang lain).
-const ownerMfa=()=>owner()&&mfaOk();
-const tabs=()=>[...(ownerMfa()||(sum&&sum.nota_manual)?[["nota","Nota"]]:[]),["voucher","Voucher"],...(owner()?[["posting","Posting"]]:[]),["member","Member"],...(owner()?[["staf","Staf"],["mahjong","Mahjong"],["booth","Booth"]]:[])];
+const ownerMfa=()=>kolam()&&mfaOk();
+// Tab bawah (maks. 5 supaya muat di layar 280 px). Staf dan Mahjong dibuka dari ubin di Beranda.
+const hub=()=>owner()||admin();
+const tabs=()=>[...(hub()?[["beranda","Beranda"]]:[]),...(ownerMfa()||(sum&&sum.nota_manual)?[["nota","Nota"]]:[]),
+  ...(!admin()||kolam()?[["voucher","Voucher"]]:[]),...(kolam()?[["posting","Posting"]]:[]),...(!admin()||kolam()?[["member","Member"]]:[])];
+const tabLain=()=>[...(owner()?[["staf","Staf"]]:[]),...(modul("mahjong")?[["mahjong","Mahjong"]]:[])];
 
 function nav(){const n=$("tabs");if(!sum){n.hidden=true;return}n.hidden=false;
-  const T=tabs();if(!T.some(t=>t[0]===tab))tab=T[0][0];n.style.setProperty("--n",T.length);n.dataset.n=T.length;
-  n.innerHTML=T.map(([k,l])=>`<button type="button" data-k="${k}" ${k===tab?'aria-current="page"':""}>${l}</button>`).join("");
+  const T=tabs();if(![...T,...tabLain()].some(t=>t[0]===tab))tab=T[0][0];n.style.setProperty("--n",T.length);n.dataset.n=T.length;
+  const aktif=T.some(t=>t[0]===tab)?tab:"beranda";
+  n.innerHTML=T.map(([k,l])=>`<button type="button" data-k="${k}" ${k===aktif?'aria-current="page"':""}>${l}</button>`).join("");
   n.querySelectorAll("button").forEach(b=>b.onclick=async()=>{if(tab!==b.dataset.k)history.pushState({tab:b.dataset.k},"");tab=b.dataset.k;await render();G.layar($("app"))})}
 // Tombol Back HP: kembali ke tab sebelumnya, bukan keluar dari admin.
 addEventListener("popstate",e=>{if(!user||!sum)return;tab=(e.state&&e.state.tab)||tabs()[0][0];render()});
-function head(){return `<div class="head"><h1>Admin Kolam Koi</h1><button type="button" class="btn sm ghost" id="out">Keluar</button></div>
-  <p class="small muted">${esc(user.email)} · ${sum.role}</p>
-  <div class="stats"><div class="stat"><b>${sum.receipts_today}</b><span>nota hari ini</span></div><div class="stat"><b>${sum.claimed_today}</b><span>diklaim hari ini</span></div><div class="stat"><b>${sum.members}</b><span>member (+${sum.members_today})</span></div></div>${sum.ajak_today!=null?`<p class="small muted">Hari ini: ${sum.ajak_today} teman baru dari kode ajak · ${sum.posts_today} bonus posting</p>`:""}${owner()&&!mfaOk()?vMfa():""}`}
+const NAMA_PERAN={pemilik:"pemilik",admin:"admin",kasir:"kasir"};
+function head(){return `<div class="head"><h1>Admin Kolam Koi</h1><span class="row" style="gap:6px"><button type="button" class="btn sm ghost bisu" data-g-bisu></button><button type="button" class="btn sm ghost" id="out">Keluar</button></span></div>
+  <p class="small muted">${esc(user.email)} · ${esc(NAMA_PERAN[sum.role]||sum.role)}${tab!=="beranda"&&hub()?` · <a href="#beranda" id="ke-beranda">Beranda</a>`:""}</p>
+  <div class="stats"><div class="stat"><b>${sum.receipts_today}</b><span>nota hari ini</span></div><div class="stat"><b>${sum.claimed_today}</b><span>diklaim hari ini</span></div><div class="stat"><b>${sum.members}</b><span>member (+${sum.members_today})</span></div></div>${sum.ajak_today!=null?`<p class="small muted">Hari ini: ${sum.ajak_today} teman baru dari kode ajak · ${sum.posts_today} bonus posting</p>`:""}${hub()&&!mfaOk()?vMfa():""}`}
 
 /* ---------- Verifikasi 2 langkah (pemilik) ---------- */
 // Panggilan ke Supabase ada di ../mfa.js (dipakai bersama dengan Kasir); di sini hanya tampilan.
@@ -43,7 +55,7 @@ async function muatMfa(){if(mf.tahap)return;mf.tahap="memuat";
   try{mf.faktor=await KoiMfa.faktor(sb);mf.tahap=mf.faktor?"kode":"belum"}catch(e){mf.tahap="galat";mf.pesan=errMsg(e)}
   render()}
 async function mulaiDaftar(){if(mf.sibuk)return;mf.sibuk=true;mf.pesan="";render();
-  try{mf.enroll=await KoiMfa.daftar(sb,"Admin Kolam");mf.tahap="daftar"}catch(e){mf.pesan=errMsg(e)}
+  try{mf.enroll=await KoiMfa.daftar(sb,"Admin Kolam");mf.tahap="daftar"}catch(e){if(e.faktorId){mf.faktor=e.faktorId;mf.tahap="kode"}mf.pesan=errMsg(e)}
   mf.sibuk=false;render()}
 async function kirimKode(){if(mf.sibuk||mf.kode.length!==6)return;mf.sibuk=true;mf.pesan="";render();
   try{await KoiMfa.buktikan(sb,{daftar:mf.tahap==="daftar"?mf.enroll:null,faktorId:mf.faktor,kode:mf.kode});
@@ -58,8 +70,8 @@ function vMfa(){const pesan=`<p class="err small" role="alert">${esc(mf.pesan)}<
   if(mf.tahap==="daftar"&&mf.enroll)return `<section class="card">${kepala}<p class="small muted">Pindai gambar ini dengan aplikasi autentikator (Google Authenticator, Authy, dan sejenisnya), lalu ketik kode 6 angkanya.</p>
     <div style="text-align:center"><img src="${esc(mf.enroll.qr)}" alt="QR verifikasi 2 langkah" width="200" height="200"></div>
     <p class="small muted">Tidak bisa memindai? Ketik kode rahasia ini di aplikasi: <span class="mono" id="mfa-rahasia">${esc(mf.enroll.secret)}</span></p>${kode}</section>`;
-  if(mf.tahap==="kode")return `<section class="card">${kepala}<p class="small muted">Menu pemilik (Nota, reset PIN, Staf) butuh kode dari aplikasi autentikator.</p>${kode}</section>`;
-  if(mf.tahap==="belum")return `<section class="card">${kepala}<p class="small muted">Menu pemilik (Nota, reset PIN, Staf) wajib memakai verifikasi 2 langkah. Pasang sekali saja.</p>${pesan}
+  if(mf.tahap==="kode")return `<section class="card">${kepala}<p class="small muted">Beranda dan semua modul (Kolam, Booth, Kasir, Cek Barang, Mahjong) butuh kode dari aplikasi autentikator. Satu kode berlaku untuk semuanya.</p>${kode}</section>`;
+  if(mf.tahap==="belum")return `<section class="card">${kepala}<p class="small muted">Beranda dan semua modul wajib memakai verifikasi 2 langkah. Pasang sekali saja; berlaku untuk Kolam, Booth, Kasir, Cek Barang, dan Mahjong.</p>${pesan}
     <button type="button" class="btn" id="mfa-daftar"${mf.sibuk?" disabled":""}>Pasang verifikasi 2 langkah</button></section>`;
   return `<section class="card">${kepala}<p class="small muted">${mf.tahap==="memuat"?"Memeriksa...":"Belum bisa memeriksa verifikasi."}</p>${mf.tahap==="galat"?pesan+`<button type="button" class="btn" id="mfa-ulang">Coba lagi</button>`:""}</section>`}
 function bindMfa(){const k=$("mfa-kode");
@@ -108,7 +120,7 @@ function bindNota(){const rn=$("rn"),rt=$("rt"),ri=$("ri");rn.focus();
 
 /* ---------- Voucher ---------- */
 let vc=null,openV=null;
-async function vVoucher(){openV=openV||(!owner()?[]:await q(sb.from("kk_exchanges").select("code,item,created_at,kk_members(nickname,phone)").in("kind",["hadiah","bonus"]).is("used_at",null).order("created_at",{ascending:false}).limit(50)));
+async function vVoucher(){openV=openV||(!kolam()?[]:await q(sb.from("kk_exchanges").select("code,item,created_at,kk_members(nickname,phone)").in("kind",["hadiah","bonus"]).is("used_at",null).order("created_at",{ascending:false}).limit(50)));
   return head()+`<section class="card"><h2>Cek kode hadiah</h2><form id="vf" style="display:grid;gap:12px"><label for="vcode">Kode dari HP pelanggan<input id="vcode" class="txt" autocomplete="off" autocapitalize="characters" placeholder="TK-XXXXX" value="${esc(vc&&vc.code||"")}"></label><button type="submit" class="btn">Cek</button></form>
   ${vc===false?`<p class="err small">Kode tidak ditemukan. Periksa lagi hurufnya.</p>`:vc?`<div class="voucher"><b>${esc(vc.item)}</b><code>${esc(vc.code)}</code><span class="small muted">${esc(vc.nickname)} · ${hp(vc.phone)}</span><span class="small muted">${jam(vc.created_at)}</span></div>
    ${vc.used_at?`<p class="pill bad" style="justify-self:start">Sudah dipakai ${jam(vc.used_at)}${vc.used_nota?` · nota POS ${esc(vc.used_nota)}`:""}${vc.used_by_name?` · oleh ${esc(vc.used_by_name)}`:""}</p>`:`<p class="small">Di <b>Kasir Koi</b>: ketik kode ini di kolom voucher saat bayar. Voucher langsung hangus dan tercatat dengan nomor nota Kasir Koi.</p>
@@ -117,7 +129,7 @@ async function vVoucher(){openV=openV||(!owner()?[]:await q(sb.from("kk_exchange
    <button type="button" class="btn gold" id="use">Pakai voucher</button>`:""}`}`:""}</section>
   ${await vQris()}
   ${ownerMfa()?await vLaporan():""}
-  <section class="card"${owner()?"":" hidden"}><h2>Hadiah belum diambil (${openV.length})</h2><div class="list">${openV.length?openV.map(v=>`<div class="row"><div><b>${esc(v.item)}</b><div class="small muted">${esc(v.kk_members&&v.kk_members.nickname)} · ${hp(v.kk_members&&v.kk_members.phone)} · ${jam(v.created_at)}</div></div><code class="mono small">${esc(v.code)}</code></div>`).join(""):`<p class="small muted">Tidak ada.</p>`}</div></section>`}
+  <section class="card"${kolam()?"":" hidden"}><h2>Hadiah belum diambil (${openV.length})</h2><div class="list">${openV.length?openV.map(v=>`<div class="row"><div><b>${esc(v.item)}</b><div class="small muted">${esc(v.kk_members&&v.kk_members.nickname)} · ${hp(v.kk_members&&v.kk_members.phone)} · ${jam(v.created_at)}</div></div><code class="mono small">${esc(v.code)}</code></div>`).join(""):`<p class="small muted">Tidak ada.</p>`}</div></section>`}
 function bindVoucher(){bindQris();$("vf").onsubmit=async e=>{e.preventDefault();const c=$("vcode").value.trim().toUpperCase();if(!c)return;try{vc=(await rpc("kk_check_voucher",{p_code:c}))||false}catch(err){toast(errMsg(err))}render()};
   const lh=$("lh");if(lh)lh.onchange=()=>{lapDay=lh.value;lap=null;render()};
   const u=$("use");if(u)u.onclick=async()=>{if(busy)return;const nota=$("vn").value.trim().toUpperCase();if(nota.length<3){$("vn").focus();return toast("Isi nomor nota POS transaksi voucher ini.")}busy=true;u.disabled=true;try{await rpc("kk_use_voucher",{p_code:vc.code,p_nota:nota});lupaDraf("vcode","vn");toast(`Voucher dipakai · nota POS ${nota}.`);lap=null;vc=await rpc("kk_check_voucher",{p_code:vc.code});openV=null;await refresh()}catch(err){toast(errMsg(err))}finally{busy=false;render()}}}
@@ -176,21 +188,41 @@ let mem=null;
 function normPhone(v){let d=String(v||"").replace(/\D/g,"");if(d.startsWith("0"))d="62"+d.slice(1);else if(d.startsWith("8"))d="62"+d;return /^62\d{8,13}$/.test(d)?d:null}
 function vMember(){return head()+`<section class="card"><h2>Cari member</h2><form id="mf" style="display:grid;gap:12px"><label for="mp">Nomor HP<input id="mp" class="txt" inputmode="tel" placeholder="0812..." value="${esc(mem&&hp(mem.phone)||"")}"></label><button type="submit" class="btn">Cari</button></form>
   ${mem===false?`<p class="err small">Nomor itu belum terdaftar sebagai member.</p>`:mem?`<div class="list"><div class="row"><span class="muted small">Nama</span><b>${esc(mem.nickname)}</b></div><div class="row"><span class="muted small">Transaksi</span><b>${mem.trx} · ${rp(mem.spent)}</b></div><div class="row"><span class="muted small">Saldo poin</span><b>${mem.bank}</b></div><div class="row"><span class="muted small">Kode ajak</span><b class="mono">${esc(mem.ref_code||"-")}</b></div><div class="row"><span class="muted small">Diajak oleh</span><b>${mem.referred_by?(mem.ref_done_at?"sudah dapat es teh":"belum belanja min."):"-"}</b></div>${mem.bonus_pulls?`<div class="row"><span class="muted small">Tarikan bonus</span><b>${mem.bonus_pulls}</b></div>`:""}<div class="row"><span class="muted small">Daftar</span><b>${jam(mem.created_at)}</b></div></div>
-   ${owner()&&mfaOk()?`<form id="pf" style="display:grid;gap:10px;margin-top:6px"><label for="np">PIN baru (6 angka) · beri tahu pelanggan lewat WA<input id="np" class="txt" inputmode="numeric" maxlength="6" placeholder="••••••"></label><button type="submit" class="btn ghost">Reset PIN</button></form>`:`<p class="small muted">${owner()?"Reset PIN butuh verifikasi 2 langkah (lihat bagian atas halaman).":"Reset PIN hanya bisa dilakukan pemilik."}</p>`}`:""}</section>`}
+   ${kolam()&&mfaOk()?`<form id="pf" style="display:grid;gap:10px;margin-top:6px"><label for="np">PIN baru (6 angka) · beri tahu pelanggan lewat WA<input id="np" class="txt" inputmode="numeric" maxlength="6" placeholder="••••••"></label><button type="submit" class="btn ghost">Reset PIN</button></form>`:`<p class="small muted">${kolam()?"Reset PIN butuh verifikasi 2 langkah (lihat bagian atas halaman).":"Reset PIN hanya bisa dilakukan pemilik."}</p>`}`:""}</section>`}
 function bindMember(){$("mf").onsubmit=async e=>{e.preventDefault();const p=normPhone($("mp").value);if(!p)return toast("Nomor HP belum benar.");try{const r=await rpc("kk_member_lookup",{p_phone:p});mem=r||false}catch(err){toast(errMsg(err))}render()};
   const pf=$("pf");if(pf)pf.onsubmit=async e=>{e.preventDefault();const pin=$("np").value.trim();if(!/^\d{6}$/.test(pin))return toast("PIN harus 6 angka.");try{await rpc("kk_reset_pin",{p_phone:mem.phone,p_pin:pin});toast("PIN direset. Kirim PIN baru ke pelanggan lewat WA.");$("np").value=""}catch(err){toast(errMsg(err))}}}
 
 /* ---------- Staf (pemilik) ---------- */
-let staff=null;
-async function vStaf(){staff=staff||await q(sb.from("kk_staff").select("user_id,role,name"));
+let staff=null,perLog=null,atur=null; // atur = user_id staf yang sedang dibuka centang modulnya
+async function vStaf(){staff=staff||await q(sb.from("kk_staff").select("user_id,role,name,modules")).catch(()=>q(sb.from("kk_staff").select("user_id,role,name")));
   if(!mfaOk())return head()+`<section class="card"><h2>Staf</h2><p class="small muted">Mengatur staf butuh verifikasi 2 langkah (lihat bagian atas halaman).</p></section>`;
   return head()+`<section class="card"><h2>Tambah kasir</h2><p class="small muted">Minta kasir membuka halaman ini, pilih <b>Daftar akun staf</b> dengan emailnya sendiri. Setelah itu ketik emailnya di sini.</p>
   <form id="sf" style="display:grid;gap:12px"><label for="se">Email kasir<input id="se" class="txt" style="text-transform:none" type="email" autocomplete="off"></label><label for="sn">Nama<input id="sn" class="txt" style="text-transform:none" autocomplete="off"></label>
   <label for="sp">Nomor HP (WhatsApp)<input id="sp" class="txt" inputmode="tel" autocomplete="off" placeholder="0812..."></label>
   <label for="sr">Peran<select id="sr"><option value="kasir">Kasir (daftar nota, voucher)</option><option value="pemilik">Pemilik (semua, termasuk reset PIN)</option></select></label><button type="submit" class="btn">Simpan</button></form></section>
-  <section class="card"><h2>Staf (${staff.length})</h2><div class="list">${staff.map(s=>`<div class="row"><div><b>${esc(s.name||"(tanpa nama)")}</b><div class="small muted">${s.role}${s.user_id===user.id?" · kamu":""}</div></div></div>`).join("")}</div>
-  <form id="rmf" style="display:grid;gap:10px;margin-top:6px"><label for="re">Hapus akses staf (email)<input id="re" class="txt" style="text-transform:none" type="email" autocomplete="off"></label><button type="submit" class="btn ghost">Hapus akses</button></form></section>`}
+  <section class="card"><h2>Staf (${staff.length})</h2><p class="small muted">Admin = staf kepercayaan yang boleh membuka modul pilihanmu di Admin Kolam Koi. Admin wajib memasang kode 2 langkah sendiri. Laporan keuangan hanya terbuka bila dicentang.</p>
+  <div class="list">${staff.map(vOrang).join("")}</div>
+  <form id="rmf" style="display:grid;gap:10px;margin-top:6px"><label for="re">Hapus akses staf (email)<input id="re" class="txt" style="text-transform:none" type="email" autocomplete="off"></label><button type="submit" class="btn ghost">Hapus akses</button></form></section>${await vPeranLog()}`}
+// Satu baris staf + (bila dibuka) centang modul admin. Pemilik dan diri sendiri tidak bisa diubah di sini.
+function vOrang(s){const bisa=s.role!=="pemilik"&&s.user_id!==user.id&&Array.isArray(s.modules),buka=atur===s.user_id,mod=s.modules||[];
+  const ket=s.role==="admin"?`admin · ${mod.map(m=>MODUL_NAMA[m]||m).join(", ")||"belum ada modul"}`:s.role;
+  return `<div class="orang"><div class="row"><div><b>${esc(s.name||"(tanpa nama)")}</b><div class="small muted">${esc(ket)}${s.user_id===user.id?" · kamu":""}</div></div>
+    ${bisa?`<button type="button" class="btn sm ghost" data-atur="${esc(s.user_id)}" aria-expanded="${buka}">${buka?"Tutup":"Atur peran"}</button>`:""}</div>
+    ${buka?`<fieldset class="modul-pilih"><legend class="small">Modul yang boleh dibuka ${esc(s.name||"")}</legend>
+      ${MODUL.map(([k,n,d])=>`<label class="cek"><input type="checkbox" name="modul" value="${k}"${mod.includes(k)?" checked":""}><span><b>${esc(n)}</b><span class="small muted">${esc(d)}</span></span></label>`).join("")}
+      <div class="row" style="gap:8px"><button type="button" class="btn" style="flex:1" data-simpan="${esc(s.user_id)}">Jadikan admin</button>${s.role==="admin"?`<button type="button" class="btn ghost" style="flex:1" data-cabut="${esc(s.user_id)}">Cabut admin</button>`:""}</div></fieldset>`:""}</div>`}
+async function vPeranLog(){try{perLog=perLog||await rpc("kk_peran_log")}catch(e){if(KoiMfa.sesiHabis(e))throw e;return `<section class="card"><h2>Riwayat peran</h2><p class="small muted">Jalankan kolam/hub-admin.sql di Supabase untuk membuka peran admin.</p></section>`}
+  const peranTeks=x=>x.ke==="admin"?"admin: "+((x.modules||[]).map(m=>MODUL_NAMA[m]||m).join(", ")):"kasir (admin dicabut)";
+  return `<section class="card"><h2>Riwayat peran</h2>${perLog.length?`<div class="list">${perLog.slice(0,20).map(x=>`<div class="row"><div><b>${esc(x.siapa)}</b><div class="small muted">${esc(peranTeks(x))}</div></div><span class="small muted" style="text-align:right">${jam(x.at)}<br>oleh ${esc(x.oleh)}</span></div>`).join("")}</div>`:`<p class="small muted">Belum ada perubahan peran.</p>`}</section>`}
 function bindStaf(){if(!mfaOk())return;
+  document.querySelectorAll("[data-atur]").forEach(b=>b.onclick=()=>{atur=atur===b.dataset.atur?null:b.dataset.atur;render()});
+  const simpanPeran=(b,uid,role)=>G.sibuk(b,(async()=>{const m=[...document.querySelectorAll('input[name="modul"]:checked')].map(x=>x.value);
+    if(role==="admin"&&!m.length){G.goyang(b.closest("fieldset"));return toast("Centang minimal satu modul.")}
+    if(role==="kasir"&&!confirm("Cabut peran admin? Orang ini kembali jadi kasir biasa."))return;
+    try{await rpc("kk_set_peran",{p_user:uid,p_role:role,p_modules:role==="admin"?m:[]});G.getar("sukses");toast(role==="admin"?"Peran admin disimpan.":"Peran admin dicabut.");staff=perLog=atur=null;await render()}
+    catch(e){toast(errMsg(e))}})());
+  document.querySelectorAll("[data-simpan]").forEach(b=>b.onclick=()=>simpanPeran(b,b.dataset.simpan,"admin"));
+  document.querySelectorAll("[data-cabut]").forEach(b=>b.onclick=()=>simpanPeran(b,b.dataset.cabut,"kasir"));
   $("sf").onsubmit=async e=>{e.preventDefault();const ph=$("sp").value.trim(),p=ph?normPhone(ph):"";if(ph&&!p)return toast("Nomor HP belum benar. Contoh: 0812 3456 7890");
     try{await rpc("kk_set_staff",{p_email:$("se").value,p_role:$("sr").value,p_name:$("sn").value,p_phone:p||null});toast("Staf disimpan.");staff=null;render()}catch(err){toast(errMsg(err))}};
   $("rmf").onsubmit=async e=>{e.preventDefault();try{await rpc("kk_set_staff",{p_email:$("re").value,p_role:null});toast("Akses dihapus.");staff=null;render()}catch(err){toast(errMsg(err))}}}
@@ -209,19 +241,20 @@ function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=(
       if(r.error)throw r.error;if(authMode==="daftar"&&!r.data.session)r=await sb.auth.signInWithPassword({email:em,password:pw});if(r.error)throw r.error;
       G.centang();await start()}catch(err){G.goyang($("af"));toast(/invalid login|credentials/i.test(err.message)?"Email atau kata sandi salah.":errMsg(err))}})}
 
-async function refresh(){sum=await rpc("kk_admin_summary")}
+// kk_peran_saya ada di kolam/hub-admin.sql; sebelum file itu dijalankan, peran dibaca dari ringkasan (pemilik tetap bisa semua).
+async function refresh(){sum=await rpc("kk_admin_summary");try{peran=await rpc("kk_peran_saya")}catch(e){if(KoiMfa.sesiHabis(e))throw e;peran=null}}
 async function start(){const {data}=await sb.auth.getSession();user=data.session&&data.session.user;sum=null;
   if(user){try{await refresh()}catch(e){sum=null;if(KoiMfa.sesiHabis(e)){await sesiHabis();return}$("app").innerHTML=`<div class="head"><h1>Admin Kolam Koi</h1></div><section class="card"><h2>Belum jadi staf</h2><p class="muted">Akun <b>${esc(user.email)}</b> sudah masuk, tapi belum ditambahkan sebagai kasir. Minta pemilik menambahkan emailmu di menu Staf.</p><button class="btn ghost" id="out2">Keluar</button></section>`;$("out2").onclick=logout;nav();return}}
-  if(sum)tab=tabs()[0][0];render()}
+  if(sum){const h=location.hash.slice(1);tab=[...tabs(),...tabLain()].some(t=>t[0]===h)?h:tabs()[0][0]}render()}
 let habisJalan=false;
 async function sesiHabis(){if(!user||habisJalan)return;habisJalan=true;
-  try{await sb.auth.signOut({scope:"local"}).catch(()=>{});user=null;sum=null;recent=openV=staff=null;vc=mem=null;legacyOn=null;mf=mf0();
+  try{await sb.auth.signOut({scope:"local"}).catch(()=>{});user=null;sum=null;peran=pagi=perLog=null;atur=null;recent=openV=staff=null;vc=mem=null;legacyOn=null;mf=mf0();
     toast(KoiMfa.PESAN_HABIS);await render()}finally{habisJalan=false}}
 // Saat halaman dibuka lagi: sesi sudah hilang padahal layar masih menampilkan akun yang masuk.
 async function cekSesi(){if(!sb||!user||document.hidden)return;
   try{const {data,error}=await sb.auth.getSession();if(!data.session&&!(error&&/Failed to fetch|NetworkError|Load failed/i.test(error.message||"")))await sesiHabis()}catch(e){}}
 document.addEventListener("visibilitychange",cekSesi);addEventListener("focus",cekSesi);
-async function logout(){await sb.auth.signOut().catch(()=>{});user=null;sum=null;recent=openV=staff=null;vc=mem=null;legacyOn=null;mf=mf0();render()}
+async function logout(){await sb.auth.signOut().catch(()=>{});user=null;sum=null;peran=pagi=perLog=null;atur=null;recent=openV=staff=null;vc=mem=null;legacyOn=null;mf=mf0();render()}
 /* ---------- Mahjong Koi (pemilik + 2 langkah). Butuh mahjong/setup.sql. ---------- */
 let mj=null;
 const MJ_ANGKA=[["ranked_per_day","Main harian per member per hari"],["reward_min_score","Skor minimal untuk hadiah"],
@@ -284,18 +317,46 @@ function bindMj(){if(!mj||!$("mj-simpan"))return;
     busy=true;try{await rpc("mj_block",{p_phone:ph,p_on:on,p_reason:$("mj-al").value.trim()});toast(on?"Akses Mahjong dihentikan.":"Akses Mahjong dibuka lagi.");await render()}catch(e){toast(errMsg(e))}finally{busy=false}};
   $("mj-blok").onclick=blok(true);$("mj-buka").onclick=blok(false)}
 
-/* ---------- Booth (pemilik): pintasan ke halaman iPadBooth, ditaruh di samping Mahjong supaya semua permainan/layanan ada di satu admin. ---------- */
-function vBoothAdmin(){const l=(href,judul,ket)=>`<a class="card" href="${href}" style="text-decoration:none;color:inherit;display:grid;gap:4px"><h3 style="margin:0">${judul}</h3><p class="small muted" style="margin:0">${ket}</p></a>`;
-  return head()+`<section class="card"><h2>iPadBooth</h2><p class="small muted">Pengaturan booth foto ada di halamannya sendiri. Masuk dengan akun yang sama.</p></section>`
-   +l("../../booth/pemilik/","Pengaturan booth","Ringkasan, tema, perangkat iPad, memori foto, dan aturan booth.")
-   +l("../../kasir/","Cek bukti bayar booth","Bukti QRIS iPadBooth diperiksa di aplikasi Kasir, tombol Booth.")
-   +l("../../booth/","Buka layar booth (kiosk)","Untuk iPad atau HP yang dipakai sebagai booth.")}
+/* ---------- Beranda: pintu pemilik & admin ----------
+   Ringkasan pagi memakai fungsi yang sudah ada (pos_report, pos_stock_status, cb_ringkas, booth_qris_list, mj_pass_list).
+   Tiap kartu dimuat sendiri: modul yang tidak boleh dibuka (atau SQL-nya belum dipasang) cukup tidak tampil. */
+const MODUL=[["kolam","Kolam Koi","Member, voucher, hadiah, bonus posting"],["booth","Booth foto","Ringkasan, tema, iPad, memori foto, tiket"],
+  ["kasir","Kasir","Setujui, stok, atur menu & metode"],["keuangan","Laporan keuangan","Omzet, untung, gaji (di Kasir → Laporan)"],
+  ["cek","Cek Barang","Tas & barang karavan, jadwal cek, foto"],["mahjong","Mahjong","Pengaturan game, kunci, kode akses"]];
+const MODUL_NAMA=Object.fromEntries(MODUL.map(([k,n])=>[k,n]));
+const tglWita=(geser=0)=>new Date(Date.now()+8*36e5+geser*864e5).toISOString().slice(0,10);
+let pagi=null;
+async function muatPagi(){const coba=async(m,fn,a)=>{if(!modul(m))return null;try{return await rpc(fn,a)}catch(e){if(KoiMfa.sesiHabis(e))throw e;return null}};
+  const [lap,stok,cek,booth,game]=await Promise.all([coba("keuangan","pos_report",{p_day:tglWita(-1)}),coba("kasir","pos_stock_status"),
+    coba("cek","cb_ringkas"),coba("booth","booth_qris_list"),coba("kolam","mj_pass_list")]);
+  return {at:Date.now(),lap,stok,cek,booth,game}}
+function vBerandaIsi(){const P=pagi||{},ubin=[];
+  const u=(nilai,ket,href,cls="")=>ubin.push(`<a class="stat pagi${cls}" href="${href}"><b>${nilai}</b><span>${ket}</span></a>`);
+  if(P.lap)u(rp(P.lap.omzet||0),`omzet kemarin · ${P.lap.notas||0} nota`,"../../kasir/?dari=admin#laporan");
+  if(P.stok){const n=(P.stok.ingredients||[]).filter(x=>x.low).length;u(n,n?"stok kritis":"stok aman","../../kasir/?dari=admin#stok",n?" awas":"")}
+  if(P.cek){const n=(P.cek.belum||[]).length,m=(P.cek.masalah||[]).length;u(n,n?"cek barang belum dilakukan":"cek barang hari ini beres","../../kasir/cek-barang/pemilik.html",n?" awas":"");
+    if(m)u(m,"barang bermasalah hari ini","../../kasir/cek-barang/pemilik.html"," awas")}
+  if(P.booth){const n=P.booth.filter(x=>x.status==="menunggu").length;u(n,"bukti QRIS booth menunggu","../../kasir/?dari=admin#booth",n?" awas":"")}
+  if(P.game){const n=(P.game.pending||[]).length;if(n)u(n,"bukti bayar game menunggu","#voucher"," awas")}
+  const pintu=MODUL.filter(([k])=>modul(k)).map(([k,n,ket])=>{const href={kolam:"#member",booth:"../../booth/pemilik/",kasir:"../../kasir/?dari=admin#setujui",
+      keuangan:"../../kasir/?dari=admin#laporan",cek:"../../kasir/cek-barang/pemilik.html",mahjong:"#mahjong"}[k];
+    return `<a class="card pintu" data-modul="${k}" href="${href}"><h3>${esc(n)}</h3><p class="small muted">${esc(ket)}</p></a>`});
+  if(owner())pintu.push(`<a class="card pintu" data-modul="staf" href="#staf"><h3>Staf &amp; peran admin</h3><p class="small muted">Tambah kasir, beri peran admin, riwayat perubahan</p></a>`);
+  return `<section class="card"><div class="row"><h2>Ringkasan pagi</h2><button type="button" class="btn sm ghost" id="pagi-ulang">Muat ulang</button></div>
+    ${!mfaOk()?`<p class="small muted">Masukkan kode 2 langkah di atas untuk melihat ringkasan.</p>`:ubin.length?`<div class="stats pagi-grid">${ubin.join("")}</div>`
+      :`<p class="small muted">${pagi?"Belum ada angka yang bisa ditampilkan untuk modulmu.":"Memuat..."}</p>`}</section>
+    <section class="pintu-grid" aria-label="Modul">${pintu.join("")}</section>
+    ${admin()&&!(peran&&(peran.modules||[]).length)?`<section class="card"><p class="small muted">Belum ada modul yang dibuka untukmu. Minta pemilik mencentang modul di Staf &amp; peran admin.</p></section>`:""}`}
+async function vBeranda(){if(mfaOk()&&(!pagi||Date.now()-pagi.at>5*60e3))pagi=await muatPagi();return head()+vBerandaIsi()}
+function bindBeranda(){const b=$("pagi-ulang");if(b)b.onclick=e=>G.sibuk(e.currentTarget,(async()=>{pagi=null;await render()})());
+  document.querySelectorAll('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();pindah(a.getAttribute("href").slice(1))})}
+async function pindah(k){if(tab!==k)history.pushState({tab:k},"");tab=k;await render();G.layar($("app"));scrollTo(0,0)}
 async function render(){nav();if(!sb){$("app").innerHTML=`<section class="card"><h2>Belum disambungkan</h2><p class="muted">Isi <code>kolam/config.js</code> dengan Project URL dan kunci publishable Supabase.</p></section>`;return}
   if(!user||!sum){$("app").innerHTML=vAuth();bindAuth();return}
-  try{const V={nota:[vNota,bindNota],voucher:[vVoucher,bindVoucher],posting:[vPosting,bindPosting],member:[vMember,bindMember],staf:[vStaf,bindStaf],mahjong:[vMj,bindMj],booth:[vBoothAdmin,()=>{}]}[tab]||[vVoucher,bindVoucher];
-    const perluMfa=owner()&&!mfaOk();if(perluMfa&&!mf.tahap)muatMfa();
+  try{const V={beranda:[vBeranda,bindBeranda],nota:[vNota,bindNota],voucher:[vVoucher,bindVoucher],posting:[vPosting,bindPosting],member:[vMember,bindMember],staf:[vStaf,bindStaf],mahjong:[vMj,bindMj]}[tab]||[vVoucher,bindVoucher];
+    const perluMfa=hub()&&!mfaOk();if(perluMfa&&!mf.tahap)muatMfa();
     const html=await V[0]();if(!user||!sum)return;   // sesi habis selagi memuat: layar masuk sudah tampil, jangan ditimpa
-    $("app").innerHTML=html;V[1]();if(perluMfa)bindMfa();$("out").onclick=logout;drafIsian()}
+    $("app").innerHTML=html;V[1]();if(perluMfa)bindMfa();$("out").onclick=logout;const kb=$("ke-beranda");if(kb)kb.onclick=e=>{e.preventDefault();pindah("beranda")};drafIsian()}
   catch(e){if(user&&sum){const m=errMsg(e);toast(m);   // gagal memuat (mis. sinyal lemah): jangan "Memuat..." tanpa akhir
     $("app").innerHTML=head()+`<section class="card"><h2>Belum termuat</h2><p class="muted">${esc(m)}</p><button type="button" class="btn" id="ulang-muat">Coba lagi</button></section>`;
     $("out").onclick=logout;$("ulang-muat").onclick=e=>G.sibuk(e.currentTarget,render)}}}

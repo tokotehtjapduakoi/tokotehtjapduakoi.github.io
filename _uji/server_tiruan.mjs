@@ -47,12 +47,13 @@ function bacaBody(req) {
 const json = (buf) => (buf.length ? JSON.parse(buf.toString()) : {});
 
 // Jalankan fn(client) dalam transaksi sebagai role dari klaim (seperti harness pytest).
-async function sebagai(klaim, fn) {
+async function sebagai(klaim, fn, jalur = "") {
   const c = await pool.connect();
   try {
     await c.query("begin");
     await c.query(`set local role ${klaim.role === "authenticated" ? "authenticated" : "anon"}`);
     await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(klaim)]);
+    await c.query("select set_config('request.path', $1, true)", [jalur]); // seperti PostgREST: /rpc/nama atau /tabel
     const hasil = await fn(c);
     await c.query("commit");
     return hasil;
@@ -152,7 +153,7 @@ async function rpc(req, res, fn) {
         "select prorettype = 'void'::regtype as kosong from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace limit 1", [fn]);
       if (f?.kosong) { await c.query(`select ${panggil}`, nilai); return null; }
       return (await c.query(`select to_jsonb(${panggil}) as v`, nilai)).rows[0].v;
-    });
+    }, `/rpc/${fn}`);
     if (putusRpc.get(fn) > 0) { // uji: perubahan sudah tersimpan tetapi jawaban tidak sampai ke HP
       putusRpc.set(fn, putusRpc.get(fn) - 1);
       // Jawaban dipotong di tengah (bukan sekadar sambungan ditutup, supaya browser tidak mengulang sendiri).
@@ -193,7 +194,7 @@ async function tabel(req, res, url, nama) {
   const kolom = sel.includes("*") || !sel.length ? "to_jsonb(t)" : `jsonb_build_object(${sel.map((x) => `'${x}', t."${x}"`).join(", ")})`;
   try {
     const rows = await sebagai(klaimDari(req), async (c) =>
-      (await c.query(`select ${kolom} as v from public."${nama}" t${where.length ? " where " + where.join(" and ") : ""}${order.length ? " order by " + order.join(", ") : ""}${batas}`, nilai)).rows.map((r) => r.v));
+      (await c.query(`select ${kolom} as v from public."${nama}" t${where.length ? " where " + where.join(" and ") : ""}${order.length ? " order by " + order.join(", ") : ""}${batas}`, nilai)).rows.map((r) => r.v), `/${nama}`);
     if (/vnd\.pgrst\.object/.test(req.headers.accept || "")) {
       return rows.length === 1 ? kirim(res, 200, rows[0]) : kirim(res, 406, { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned" });
     }

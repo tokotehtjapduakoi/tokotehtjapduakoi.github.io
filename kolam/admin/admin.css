@@ -60,3 +60,23 @@ html.admin{--meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 @media (prefers-reduced-motion:reduce){.admin .g-layar .card,.admin .g-kilau{animation:none}.admin nav.tabs button,.admin nav.tabs button::before{transition:none}}
 @media (prefers-color-scheme:dark){html.admin:not([data-theme="light"]) .card>h2:first-child::before,html.admin:not([data-theme="light"]) .card>.row:first-child h2::before{background:#E07C8A}}
 @media (max-width:340px){.admin nav.tabs[data-n="7"] button{font-size:9px}}
+/* ---------- Beranda pemilik (hub) ---------- */
+.admin nav.tabs [data-k="beranda"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11l9-7 9 7'/%3E%3Cpath d='M5 10v10h14V10'/%3E%3Cpath d='M10 20v-6h4v6'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11l9-7 9 7'/%3E%3Cpath d='M5 10v10h14V10'/%3E%3Cpath d='M10 20v-6h4v6'/%3E%3C/svg%3E")}
+.admin .pagi-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))}
+.admin a.stat.pagi{text-decoration:none;color:var(--ink);min-height:44px}
+.admin a.stat.pagi b{font-size:clamp(20px,6vw,26px);overflow-wrap:anywhere}
+.admin a.stat.pagi.awas::before{background:var(--merah)}
+.admin a.stat.pagi.awas b{color:var(--merah)}
+.admin .pintu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.admin .card.pintu{text-decoration:none;color:inherit;gap:4px;min-height:44px;align-content:start}
+.admin .card.pintu h3{color:var(--koi)}
+.admin .card.pintu:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--line)}
+.admin .head>.row{flex:none}
+.admin .bisu{min-width:44px;min-height:44px;padding:0;display:inline-grid;place-items:center}
+.admin .orang{border-bottom:1px solid var(--line);padding:6px 0}.admin .orang:last-child{border-bottom:0}
+.admin .orang .row>div{min-width:0;overflow-wrap:anywhere}
+.admin .modul-pilih{border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0 4px;display:grid;gap:8px}
+.admin .modul-pilih legend{font-weight:700;padding:0 4px}
+.admin label.cek{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-weight:500;min-height:44px}
+.admin label.cek>span{display:grid;gap:2px;min-width:0}
+@media (min-width:900px){.admin .app{max-width:760px}}

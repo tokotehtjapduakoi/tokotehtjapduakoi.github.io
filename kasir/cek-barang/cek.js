@@ -72,7 +72,7 @@
   // ---------- masuk ----------
   // Koi: sesi akun Kasir (supabase-js, kunci "kasir-auth"). Dua Kenari: sesi dasbor pemilik ("dk-owner-sesi") atau kode kru.
   let sb = null, sesiDk = null;
-  if (!KENARI && window.supabase) sb = window.supabase.createClient(C.url, C.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'kasir-auth' } });
+  if (!KENARI && window.supabase) sb = window.supabase.createClient(C.url, C.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: (document.body.dataset.halaman === 'pemilik' && C.kunciPemilik) || 'kasir-auth' } });
   async function segarkanDk() {
     if (!sesiDk?.refresh_token) return false;
     const r = await fetch(`${C.url}/auth/v1/token?grant_type=refresh_token`, { method: 'POST', headers: { apikey: C.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: sesiDk.refresh_token }) }).catch(() => null);
@@ -367,8 +367,8 @@
     $('#alat').append(tombolBisu());
     const isi = $('#isi');
     const t = await token();
-    if (!t) return ganti(isi, kosong('Masuk dulu', KENARI ? 'Masuk di Dasbor Pemilik, lalu buka lagi halaman ini.' : 'Masuk di Kasir sebagai pemilik (dengan kode 2 langkah), lalu buka lagi halaman ini.', el('a', { class: 'tombol utama', href: C.masukPemilik || C.masuk }, KENARI ? 'Buka Dasbor Pemilik' : 'Buka Kasir')));
-    if (!KENARI && klaim(t).aal !== 'aal2') return ganti(isi, kosong('Perlu kode 2 langkah', 'Buka Kasir, masuk ke menu Pemilik dan masukkan kode 2 langkah. Setelah itu buka lagi halaman ini.', el('a', { class: 'tombol utama', href: C.masuk }, 'Buka Kasir')));
+    if (!t) return ganti(isi, kosong('Masuk dulu', KENARI ? 'Masuk di Dasbor Pemilik, lalu buka lagi halaman ini.' : (C.teksMasukPemilik || 'Masuk di Kasir sebagai pemilik (dengan kode 2 langkah), lalu buka lagi halaman ini.'), el('a', { class: 'tombol utama', href: C.masukPemilik || C.masuk }, KENARI ? 'Buka Dasbor Pemilik' : (C.tombolMasukPemilik || 'Buka Kasir'))));
+    if (!KENARI && klaim(t).aal !== 'aal2') return ganti(isi, kosong('Perlu kode 2 langkah', C.teksMasukPemilik || 'Buka Kasir, masuk ke menu Pemilik dan masukkan kode 2 langkah. Setelah itu buka lagi halaman ini.', el('a', { class: 'tombol utama', href: C.masukPemilik || C.masuk }, C.tombolMasukPemilik || 'Buka Kasir')));
     addEventListener('hashchange', gambarPemilik);
     gambarPemilik();
   }
