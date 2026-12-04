@@ -236,3 +236,35 @@ test("voucher TK- pada baris qty 2: 1 porsi gratis, teks QR, voucher terpakai", 
   assert.deepEqual(n.rows[0], { total: 16000, voucher_code: "TK-UJI01" });
   await context.close();
 });
+
+test("cetak nota di Bluefy tiruan: bawaan Bluetooth, printer dipilih saat ketukan masih aktif, data ESC/POS lewat 18f0/2af1", async () => {
+  const { context, page, buka } = await bukaHalaman(browser, server);
+  await context.addInitScript(() => {
+    // Bluefy: ada navigator.bluetooth, tidak ada Bagikan file
+    try { delete Navigator.prototype.share; delete Navigator.prototype.canShare; } catch (e) {}
+    window.__bt = { panggil: [], byte: [] };
+    const tulis = { uuid: "2af1", properties: { writeWithoutResponse: true, write: true },
+      writeValueWithoutResponse: async (p) => { window.__bt.byte.push(...new Uint8Array(p.buffer || p)); } };
+    const srv = { getPrimaryService: async (s) => { if (s !== 0x18f0) throw new Error("NotFound"); return { uuid: "18f0", getCharacteristic: async (c) => { if (c !== 0x2af1) throw new Error("NotFound"); return tulis; } }; },
+      getPrimaryServices: async () => [] };
+    const alat = { id: "p1", name: "Printer001", addEventListener() {}, gatt: { connect: async () => srv } };
+    Object.defineProperty(navigator, "bluetooth", { value: { requestDevice: (o) => {
+      window.__bt.panggil.push({ aktif: navigator.userActivation ? navigator.userActivation.isActive : true, saring: !!o.filters });
+      return Promise.resolve(alat); } } });
+  });
+  await siap(page, buka);
+  await isiKeranjang(page);
+  await page.getByRole("button", { name: "Bayar", exact: true }).click();
+  await page.getByRole("button", { name: "QRIS" }).click();
+  await ambilFoto(page);
+  await page.getByRole("button", { name: "Lunas" }).click();
+  await page.locator(".selesai").waitFor();
+  await page.getByText(/Bluetooth/).first().waitFor(); // ringkasan printer: bawaan Bluetooth
+  await page.getByRole("button", { name: "Cetak nota" }).click();
+  for (let i = 0; i < 60 && (await page.evaluate(() => window.__bt.byte.length)) <= 500; i++) await page.waitForTimeout(250);
+  const bt = await page.evaluate(() => ({ panggil: window.__bt.panggil, awal: window.__bt.byte.slice(0, 2) }));
+  assert.deepEqual(bt.panggil, [{ aktif: true, saring: true }], "requestDevice sekali, saat ketukan masih aktif, dengan saringan");
+  assert.deepEqual(bt.awal, [0x1b, 0x40]);
+  assert.equal(await page.getByText(/Nota tidak tercetak/).count(), 0);
+  await context.close();
+});

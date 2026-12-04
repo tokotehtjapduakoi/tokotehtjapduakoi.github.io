@@ -460,6 +460,8 @@ const urlQr=()=>I.urlMemori(CFG.memoriUrl||new URL("m/",location.href).href,S.ha
    Tanpa Bluetooth di browser: gambar struk diunduh untuk dicetak lewat aplikasi printer. */
 async function cetakStruk(q){
   const b=$("cetak"),info=$("cetak-info"),C=window.BoothCetak;hasilSampai=Date.now()+HASIL_DETIK*1000;
+  if(C.didukung())C.mulai(); // pilih/sambung printer SEKARANG, sebelum await (Bluefy menolak requestDevice setelah menunggu)
+  C.log("cetak struk diketuk",C.didukung()?"bluetooth":"gambar");
   const qr=new Image();qr.src="data:image/svg+xml,"+encodeURIComponent(q.createSvgTag({cellSize:6,margin:2}));
   await qr.decode().catch(()=>{});
   b.disabled=true;info.textContent=t("cetakJalan");
@@ -468,7 +470,8 @@ async function cetakStruk(q){
     else{ // iPad Safari / tanpa Bluetooth: gambar struk hitam-putih (dithering sama dengan printer) -> Bagikan -> app printer / AirPrint
       const cara=await C.bagikan(await C.gambarStruk(S.cv,qr,t("cetakQr")),"struk-tjapduakoi.png");
       info.textContent=cara==="batal"?"":t(cara==="bagikan"?"cetakBagikan":"cetakTanpaBt")}
-  }catch(e){info.textContent=String(e&&e.message||e)} // pesan BLE jelas (printer klasik/SPP tidak terjangkau Web Bluetooth)
+    C.log("cetak struk selesai")
+  }catch(e){C.log("cetak struk gagal",e);info.textContent=String(e&&e.message||e)} // pesan BLE jelas (printer klasik/SPP tidak terjangkau Web Bluetooth)
   finally{b.disabled=false}
 }
 /* Bayar QRIS langsung di iPad: tiket "menunggu" dibuat server, pelanggan bayar lalu menunjukkan kode ke kasir.

@@ -193,6 +193,7 @@ function bDev(){document.querySelectorAll("[data-dev]").forEach(b=>b.onclick=()=
   coba(async()=>{await rpc("booth_device_decide",{p_device:b.dataset.dev,p_approve:ok});S.dev=await rpc("booth_devices_list")},ok?"iPad disetujui":"iPad diblokir")})}
 function bMem(){
   document.querySelectorAll("[data-cetak-ulang]").forEach(b=>b.onclick=()=>{const x=(S.mem||[]).find(m=>m.id===b.dataset.cetakUlang);if(!x)return;
+    if(x.layout==="receipt"&&BoothCetak.didukung())BoothCetak.mulai(); // sebelum await: izin ketukan
     b.disabled=true;(async()=>{try{const {data,error}=await S.sb.storage.from("booth").createSignedUrl(x.photo_path,300);if(error)throw error;
       const c={struk_mm:80,salinan:1,...((S.ov&&S.ov.settings&&S.ov.settings.print)||{})};
       const cara=await BoothCetak.cetakUlang(data.signedUrl,x.layout,{struk_mm:c.struk_mm,salinan:c.salinan,bt:true});
