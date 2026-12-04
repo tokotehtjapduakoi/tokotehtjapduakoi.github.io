@@ -2517,6 +2517,7 @@ begin
     from storage.objects o where o.bucket_id = 'bukti' and o.created_at < now() - interval '90 days');
 end $$;
 -- di-grant di sini karena dibuat setelah daftar grant utama
+revoke execute on function public.pos_old_photos() from public, anon;  -- keamanan: dibuat sesudah revoke massal pos_%
 grant execute on function public.pos_old_photos() to authenticated;
 
 -- ---------- Backup ----------
@@ -2540,6 +2541,7 @@ end $$;
 -- Menu publik (/menu/): tanpa login. Di-grant setelah pencabutan massal hak fungsi pos_*.
 grant execute on function public.pos_public_menu() to anon, authenticated;
 -- Fungsi stok pemilik: pemilik (aal2) lewat aplikasi, dan Claude lewat kunci service (service_role).
+revoke execute on function public.pos_backup() from public, anon;  -- keamanan: dibuat sesudah revoke massal pos_%
 grant execute on function public.pos_backup(), public.pos_menu_margin(int), public.pos_stock_status(), public.pos_ingredient_save(jsonb),
   public.pos_recipe_set(bigint, jsonb), public.pos_recipe_template_c(bigint, text, text),
   public.pos_stock_in(bigint, numeric, int, text, text), public.pos_stock_produce(bigint, numeric, jsonb, text),
@@ -3584,6 +3586,9 @@ begin
   if auth.uid() is null then raise exception 'Belum masuk'; end if;
   if exists (select 1 from kk_staff where user_id = auth.uid()) then return 'sudah'; end if;
   if v_phone !~ '^62[0-9]{8,13}$' then return 'hp'; end if;
+  -- KEAMANAN: satu antrean (permintaan paralel tidak lolos batas) + batas total semua akun, karena akun baru gratis dibuat.
+  perform pg_advisory_xact_lock(hashtext('pos_staff_join'));
+  if (select count(*) from pos_staff_join_tries where at > now() - interval '1 hour') >= 200 then return 'tunggu'; end if;
   if (select count(*) from pos_staff_join_tries where user_id = auth.uid() and at > now() - interval '1 hour') >= 5 then
     return 'tunggu';
   end if;
