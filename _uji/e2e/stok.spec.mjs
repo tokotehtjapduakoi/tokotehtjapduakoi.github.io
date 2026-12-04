@@ -132,7 +132,7 @@ test("pemilik tab Stok: 6 tab muat di 390 px, resep versi C, belanja masuk, prod
     const r = e.getBoundingClientRect();
     return { x: r.x, w: r.width, muat: e.scrollWidth <= e.clientWidth };
   }));
-  assert.equal(kotak.length, 5);
+  assert.equal(kotak.length, 6);
   for (const k of kotak) {
     assert.ok(k.x >= 0 && k.x + k.w <= 390.5, "tab muat di layar");
     assert.equal(k.muat, true, "label tab tidak terpotong");
