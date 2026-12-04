@@ -19,8 +19,7 @@ function pasang(aktif){if(document.querySelector(".koi-bilah"))return;
   const gaya=document.createElement("style");gaya.textContent=CSS;document.head.appendChild(gaya);
   const n=document.createElement("nav");n.className="koi-bilah";n.setAttribute("aria-label","Modul pemilik");
   n.innerHTML=MODUL.map(([k,l,h],i)=>`<a href="${h}"${i===0?' class="kembali"':""}${k===aktif?' aria-current="page"':""}>${i===0?"Admin":l}</a>`).join("");
-  document.body.insertBefore(n,document.body.firstChild);
-  const a=n.querySelector('[aria-current="page"]');if(a&&a.scrollIntoView)a.scrollIntoView({block:"nearest",inline:"center"})}
+  document.body.insertBefore(n,document.body.firstChild)} // tanpa gulir otomatis: tombol "Admin" (kembali) selalu terlihat di kiri
 window.KoiBilah={pasang};
 const s=document.currentScript;
 if(s&&s.dataset.aktif){const jalan=()=>pasang(s.dataset.aktif);document.body?jalan():document.addEventListener("DOMContentLoaded",jalan)}
