@@ -85,3 +85,6 @@ h2{font-family:var(--f-judul);text-transform:uppercase;letter-spacing:.03em}
 /* review CD: tidak ada teks < 14px, tautan footer bidang ketuk ≥ 44px */
 .kepala small{font-size:14px}
 .kaki{font-size:15px}.kaki a{display:inline-flex;align-items:center;min-height:44px}
+.kepala .g-bisu{color:var(--hijau)}
+@media (prefers-color-scheme:dark){.kepala .g-bisu{color:var(--emas)}}
+.kaki a{display:inline-block;padding:12px 0}

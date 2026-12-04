@@ -439,3 +439,6 @@ body.ada-tab .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 80px)}
 .tab.enam button{letter-spacing:0;font-size:12px;padding-left:1px;padding-right:1px}
 .tab.enam .badge{margin-left:1px;padding:0 4px}
 @media (max-width:360px){.tab.enam button{font-size:11px}}
+/* layar masuk: logo koi milik toko di samping judul */
+.merek{display:flex;align-items:center;gap:10px}
+.merek img{flex:none;border-radius:50%;box-shadow:0 0 0 2px var(--emas,#C9A24B)}

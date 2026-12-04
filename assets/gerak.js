@@ -37,13 +37,92 @@
 
   /* ---------- getar ---------- */
   var POLA = { ketuk: 10, sukses: [18, 60, 28], galat: [45, 40, 45], hore: [20, 50, 20, 50, 60] };
+  var BUNYI_DARI = { ketuk: "klik", sukses: "ding", hore: "ding", galat: "galat" };
   function getar(j) {
+    if (typeof j === "string" && BUNYI_DARI[j] && doc.documentElement.hasAttribute("data-g-bunyi")) bunyi(BUNYI_DARI[j]);
     try {
-      if (!navigator.vibrate) return;
+      if (!navigator.vibrate) { hapticIos(); return; }
       // Chrome menolak (dan mencatat peringatan) bila pengguna belum pernah mengetuk halaman.
       if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
       navigator.vibrate(POLA[j] != null ? POLA[j] : (j || 10));
     } catch (e) {}
+  }
+  // iPhone tidak punya navigator.vibrate. Safari iOS 18+ memberi haptic saat <input switch> diketuk lewat label;
+  // hanya jalan di dalam ketukan pengguna. HP lain: tidak terjadi apa-apa.
+  var sakelar = null;
+  function hapticIos() {
+    if (!/iP(hone|ad|od)/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent))) return;
+    if (!doc.body) return;
+    if (!sakelar) {
+      sakelar = doc.createElement("label");
+      sakelar.setAttribute("aria-hidden", "true");
+      sakelar.style.cssText = "position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden";
+      sakelar.innerHTML = '<input type="checkbox" switch tabindex="-1">';
+      doc.body.appendChild(sakelar);
+    }
+    try { sakelar.click(); } catch (e) {}
+  }
+
+  /* ---------- bunyi: WebAudio halus (aktif bila <html data-g-bunyi>, atau dipanggil langsung) ----------
+     Tidak berbunyi sebelum halaman disentuh (AudioContext dibuat saat ketukan pertama).
+     Bisu diingat di HP ini (localStorage "koi.bunyi.bisu"); tombol [data-g-bisu] jadi sakelarnya. */
+  var KUNCI_BISU = "koi.bunyi.bisu", ac = null;
+  function bisu() { try { return localStorage.getItem(KUNCI_BISU) === "1"; } catch (e) { return false; } }
+  function aturBisu(v) {
+    try { localStorage.setItem(KUNCI_BISU, v ? "1" : "0"); } catch (e) {}
+    doc.querySelectorAll("[data-g-bisu]").forEach(tampilBisu);
+  }
+  function tampilBisu(b) {
+    var m = bisu();
+    b.setAttribute("aria-pressed", String(!m));
+    b.setAttribute("aria-label", m ? "Bunyi mati, ketuk untuk menyalakan" : "Bunyi nyala, ketuk untuk membisukan");
+    b.title = m ? "Bunyi mati" : "Bunyi nyala";
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M4 9h4l5-4v14l-5-4H4z"/>' + (m ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12"/>') + "</svg>";
+  }
+  function buatAc() {
+    if (ac) { if (ac.state === "suspended" && ac.resume) ac.resume(); return; }
+    var A = window.AudioContext || window.webkitAudioContext;
+    if (!A) return;
+    try { ac = new A(); } catch (e) { ac = null; }
+  }
+  // nada: [frekuensi, mulai(detik), lama(detik), bentuk]
+  var NADA = {
+    klik: { v: 0.035, n: [[1900, 0, 0.03, "sine"]] },
+    ting: { v: 0.07, n: [[1568, 0, 0.32, "sine"], [3136, 0, 0.18, "sine"]] },
+    ding: { v: 0.07, n: [[1047, 0, 0.18, "sine"], [1568, 0.09, 0.4, "sine"]] },
+    galat: { v: 0.06, n: [[233, 0, 0.11, "triangle"], [196, 0.13, 0.16, "triangle"]] }
+  };
+  function bunyi(jenis) {
+    if (bisu() || !ac || ac.state !== "running") return;
+    var s = NADA[jenis]; if (!s) return;
+    try {
+      var t0 = ac.currentTime;
+      s.n.forEach(function (x) {
+        var o = ac.createOscillator(), g = ac.createGain();
+        o.type = x[3]; o.frequency.value = x[0];
+        g.gain.setValueAtTime(0.0001, t0 + x[1]);
+        g.gain.exponentialRampToValueAtTime(s.v, t0 + x[1] + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + x[1] + x[2]);
+        o.connect(g); g.connect(ac.destination);
+        o.start(t0 + x[1]); o.stop(t0 + x[1] + x[2] + 0.02);
+      });
+    } catch (e) {}
+  }
+  function pasangBunyi() {
+    if (!doc.documentElement.hasAttribute("data-g-bunyi")) return; // halaman lain (mis. kolam) tidak membuat AudioContext
+    doc.addEventListener("pointerdown", buatAc, { passive: true, capture: true });
+    doc.addEventListener("keydown", buatAc, { capture: true });
+    // Delegasi: tombol [data-g-bisu] yang digambar ulang oleh aplikasi (mis. booth) tetap bekerja dan terisi ikonnya.
+    doc.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest && e.target.closest("[data-g-bisu]");
+      if (!b) return;
+      var m = !bisu(); aturBisu(m);
+      if (!m) { buatAc(); setTimeout(function () { bunyi("ting"); }, 30); }
+    });
+    var isi = function () { doc.querySelectorAll("[data-g-bisu]:not([data-g-isi])").forEach(function (b) { b.setAttribute("data-g-isi", ""); tampilBisu(b); }); };
+    isi();
+    if (window.MutationObserver) new MutationObserver(isi).observe(doc.body, { childList: true, subtree: true });
   }
 
   /* ---------- sibuk ---------- */
@@ -282,6 +361,7 @@
 
   function mulai() {
     pasangKetuk();
+    pasangBunyi();
     doc.querySelectorAll(".toast").forEach(amatiToast);
     pasangMuncul();
     cekOffline();
@@ -293,6 +373,7 @@
   window.Gerak = {
     kurangi: kurangi, getar: getar, sibuk: sibuk, bungkus: bungkus, toast: toast, centang: centang, stempel: stempel, goyang: goyang,
     layar: layar, masuk: layar, pop: pop, bump: bump, hitung: hitung, hitungSemua: hitungSemua, gembira: gembira, skel: skel, jenisToast: jenisDari,
+    bunyi: bunyi, bisu: bisu, aturBisu: aturBisu,
     fetchBatas: fetchBatas, pesanJaringan: pesanJaringan, PESAN_LEMAH: PESAN_LEMAH
   };
 })();

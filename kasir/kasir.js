@@ -104,7 +104,7 @@ const sudahDiminta=()=>localStorage.getItem("kasir.device.diminta")==="1";
 /* ---------- Layar ---------- */
 // Karyawan baru (Tahap 14): daftar akun sendiri + kode undangan 8 angka dari pemilik, langsung jadi kasir.
 let modeBaru=false;
-function vMasuk(){return `<div class="head"><h1>Kasir</h1><span class="small muted">Tjap Dua Koi</span></div>
+function vMasuk(){return `<div class="head"><h1 class="merek"><img src="../assets/logo.png" alt="" width="40" height="40">Kasir</h1><span class="small muted">Tjap Dua Koi</span></div>
   <section class="card"><div class="metode" role="group" aria-label="Masuk atau karyawan baru"><button type="button" id="md-masuk" aria-pressed="${!modeBaru}">Sudah punya akun</button><button type="button" id="md-baru" aria-pressed="${modeBaru}">Karyawan baru</button></div>
   <h2>${modeBaru?"Karyawan baru":"Masuk"}</h2>
   ${modeBaru?`<p class="small muted">Minta kode undangan 8 angka ke pemilik. Pakai emailmu sendiri dan buat kata sandi baru (jangan dibagi ke siapa pun).</p>`:""}
@@ -232,6 +232,11 @@ document.addEventListener("pointerdown",()=>{if(NT.audio)return;try{NT.audio=new
 function bunyiNotif(){if(NT.bisu||!NT.audio)return;
   try{const c=NT.audio,g=c.createGain();g.gain.value=.18;g.connect(c.destination);
     [[988,0],[1319,.22]].forEach(([f,t])=>{const o=c.createOscillator();o.frequency.value=f;o.connect(g);o.start(c.currentTime+t);o.stop(c.currentTime+t+.18)})}catch(e){}}
+// Bunyi kasir: "ting" saat item masuk keranjang, dua nada naik saat Lunas. Ikut sakelar Bunyi (NT.bisu) yang sama.
+function ting(lunas){if(NT.bisu||!NT.audio||NT.audio.state!=="running")return;
+  try{const c=NT.audio,t0=c.currentTime;(lunas?[[1047,0,.18],[1568,.09,.42]]:[[1568,0,.3],[3136,0,.16]]).forEach(([f,t,d])=>{
+    const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.setValueAtTime(.0001,t0+t);g.gain.exponentialRampToValueAtTime(.08,t0+t+.008);
+    g.gain.exponentialRampToValueAtTime(.0001,t0+t+d);o.connect(g);g.connect(c.destination);o.start(t0+t);o.stop(t0+t+d+.02)})}catch(e){}}
 function kedipJudul(teks){if(!document.hidden)return;clearInterval(NT.kedip);let on=false;
   NT.kedip=setInterval(()=>{on=!on;document.title=on?teks:NT.judul},1000)}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&NT.kedip){clearInterval(NT.kedip);NT.kedip=null;document.title=NT.judul}});
@@ -383,7 +388,7 @@ function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
   <div class="aksi"><button type="button" class="btn" id="baru">Nota baru</button></div></section>`}
 
 function vJual(){
-  const kepala=`<div class="head"><h1>Kasir</h1><span><button type="button" class="btn sm ghost" id="huruf" aria-label="Ukuran huruf" aria-pressed="${document.documentElement.classList.contains("besar")}">A+</button> <button type="button" class="btn sm ghost" id="cepat" aria-label="Mode cepat tanpa animasi" aria-pressed="${document.documentElement.classList.contains("cepat")}">Cepat</button> <button type="button" class="btn sm ghost" id="out">Keluar</button></span></div><p class="small muted">${esc(S.me.name||S.user.email)}</p>${vSkema()}${vBannerUji()}`;
+  const kepala=`<div class="head"><h1>Kasir</h1><span><button type="button" class="btn sm ghost" id="huruf" aria-label="Ukuran huruf" aria-pressed="${document.documentElement.classList.contains("besar")}">A+</button> <button type="button" class="btn sm ghost" id="cepat" aria-label="Mode cepat tanpa animasi" aria-pressed="${document.documentElement.classList.contains("cepat")}">Cepat</button> <button type="button" class="btn sm ghost" id="bunyi" aria-label="Bunyi kasir" aria-pressed="${!NT.bisu}">${NT.bisu?"Bisu":"Bunyi"}</button> <button type="button" class="btn sm ghost" id="out">Keluar</button></span></div><p class="small muted">${esc(S.me.name||S.user.email)}</p>${vSkema()}${vBannerUji()}`;
   const P=window.KasirPemilik,h=P&&P.view(S.tab);if(h!=null)return kepala+h; // layar pemilik (pemilik.js)
   if(S.tab==="booth")return kepala+vBooth();
   if(S.tab==="antrean")return kepala+vAntrean();
@@ -392,7 +397,7 @@ function vJual(){
   if(S.tab==="kas")return kepala+vSpot()+vKas();
   return kepala+vSpot()+(J.tahap==="bayar"?vBayar():J.tahap==="selesai"?vSelesai():vMenu())}
 
-function tambah(v,it,opsi){J.naik=true;getar(12);const ids=[...(opsi||[])].map(Number).sort((a,b)=>a-b),kunci=ids.join(",");
+function tambah(v,it,opsi){J.naik=true;getar(12);ting();const ids=[...(opsi||[])].map(Number).sort((a,b)=>a-b),kunci=ids.join(",");
   const l=J.cart.find(x=>String(x.vid)===String(v.id)&&(x.opsi||[]).join(",")===kunci&&!x.note);
   if(l){l.qty=Math.min(l.qty+1,999);J.pop=J.cart.indexOf(l)}
   else{J.cart.push({vid:v.id,item:it.name,variant:v.name,price:v.price+opsiHarga(ids),qty:1,opsi:ids,opsiLabel:opsiLabel(ids)});J.pop=J.cart.length-1}}
@@ -438,7 +443,7 @@ async function lunas(){if(!bisaLunas())return;J.sibuk=true;J.pesan="";segarBayar
   else{const ok=r.hasil[p.id];
     if(ok)Object.assign(s,{hasil:ok.hasil,kode:ok.kode,antre:false});
     else{const it=await Antrean.ambil(p.id).catch(()=>null);if(it)s.kode=it.payload.code}
-    J.selesai=s;J.tahap="selesai";getar(15);
+    J.selesai=s;J.tahap="selesai";getar(15);ting(true);
     try{localStorage.setItem("kasir.terakhir."+S.user.id,JSON.stringify(J.cart.map(l=>({...l,note:""}))))}catch(e){}
     // perkiraan tunggu: pesanan yang belum siap di antrean × ±3 menit (rata-rata kasar)
     // tiket iPadBooth dibuat server saat nota lunas memuat item booth (booth/setup.sql)
@@ -1023,6 +1028,7 @@ function render(){const app=$("app");
   if(gt&&gt!==render.galat){goyang(g[0].closest(".card")||g[0]);getar([40,60,40])}render.galat=gt;
   simpanDraf();pulihkanIsian();if(S.screen==="jual")pasangJagaBack();
   const hb=$("huruf");if(hb)hb.onclick=()=>{const on=document.documentElement.classList.toggle("besar");try{localStorage.setItem("kasir.huruf",on?"besar":"")}catch(e){}render()};
+  const bb=$("bunyi");if(bb)bb.onclick=()=>{NT.bisu=!NT.bisu;tulisJson("kasir.po.bisu",NT.bisu);if(!NT.bisu)setTimeout(()=>ting(),30);toast(NT.bisu?"Bunyi kasir dimatikan.":"Bunyi kasir dinyalakan.");render()};
   const cb=$("cepat");if(cb)cb.onclick=()=>{const on=document.documentElement.classList.toggle("cepat");try{localStorage.setItem("kasir.cepat",on?"1":"0")}catch(e){}toast(on?"Mode cepat: animasi mati.":"Animasi menyala.");render()};renderBilah();renderTab()}
 
 /* ---------- Tombol Kembali (Android/gesture) ---------- */

@@ -96,7 +96,7 @@ function jejak(kini,ringkas){const L=["setuju",...(st().pay_enabled?["tiket"]:[]
 // Harga singkat untuk badge bulat: 8000 → "8rb" (EN "8k"), 12500 → "12,5rb".
 const rb=n=>{n=Math.round(Number(n)||0);if(n<1000)return String(n);const k=Math.round(n/100)/10;return S.lang==="en"?k+"k":String(k).replace(".",",")+"rb"};
 const badgeHarga=(n,mulai)=>`<span class="badge-harga" aria-label="${esc(mulai?t("qrisAjakMulai",{rp:rupiah(n)}):rupiah(n))}">${mulai?`<small aria-hidden="true">${esc(t("hargaMulaiKecil"))}</small>`:""}<span aria-hidden="true">${esc(rb(n))}</span></span>`;
-const kepala=kini=>`<div class="atas">${brand()}${jejak(kini)}</div>`;
+const kepala=kini=>`<div class="atas">${brand()}${jejak(kini)}<button type="button" class="g-bisu" data-g-bisu aria-label="Bunyi"></button></div>`;
 const sisaQris=()=>{const q=S.qris;if(!q||!q.sejak)return "15:00";const d=Math.max(0,Math.ceil((15*60e3-(Date.now()-q.sejak))/1000));
   return Math.floor(d/60)+":"+String(d%60).padStart(2,"0")};
 const tombolBunyi=()=>{const en=S.lang==="en",on=!Rasa.bisu;
