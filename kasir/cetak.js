@@ -1,14 +1,16 @@
 /* Kasir · cetak nota thermal 58 mm (32 kolom) / 80 mm (48 kolom). Setelan per HP (localStorage "kasir.cetak").
    Cara "browser": jendela cetak biasa dengan @page selebar kertas (printer terpasang di HP/laptop, AirPrint, RawBT di Android).
    Cara "bt": langsung ke printer thermal Bluetooth (ESC/POS lewat Web Bluetooth, hanya Chrome Android / laptop).
+   Cara "gambar": nota jadi PNG hitam-putih selebar kertas, lalu menu Bagikan -> app printer bawaan printer (iPhone & Android).
    Cetak tidak pernah menghentikan transaksi: cetak() tidak melempar error, hasilnya {ok, pesan}. */
 (function(g){
 "use strict";
 const KOLOM={58:32,80:48},TITIK={58:384,80:576},KUNCI="kasir.cetak",KUNCI_ARSIP="kasir.struk";
 const TOKO=["Teh Tarik Tjap Dua Koi","Caravan Toko Teh","Mahakam Lampion Garden, Samarinda"];
 
+// Cara: "gambar" (PNG -> Bagikan -> app printer; bawaan bila HP bisa membagikan file), "bt" (Bluetooth langsung), "browser" (Print).
 function setelan(){let s={};try{s=JSON.parse(localStorage.getItem(KUNCI)||"{}")||{}}catch(e){}
-  return {mm:KOLOM[s.mm]?s.mm:58,cara:s.cara==="bt"?"bt":"browser",otomatis:!!s.otomatis}}
+  return {mm:KOLOM[s.mm]?s.mm:58,cara:["gambar","bt","browser"].includes(s.cara)?s.cara:(bisaBagi()?"gambar":"browser"),otomatis:!!s.otomatis}}
 function simpan(p){const s={...setelan(),...p};try{localStorage.setItem(KUNCI,JSON.stringify(s))}catch(e){}return s}
 
 /* ---------- Arsip isi nota (per HP) untuk cetak ulang lengkap: kode klaim, uang diterima, diskon tidak ada di server ---------- */
@@ -57,7 +59,7 @@ function blok(d,mm){const w=KOLOM[mm]||32,B=[],garis={t:"-".repeat(w)},T=(t,o)=>
   kiriKanan("TOTAL",rp(d.total),w).forEach(t=>T(t,{tebal:true,besar:true}));
   if(d.metode)kiriKanan("Bayar",d.metode,w).forEach(t=>T(t));
   if(d.uang!=null&&d.uang>0){kiriKanan("Diterima",rp(d.uang),w).forEach(t=>T(t));kiriKanan("Kembalian",rp(d.kembali||0),w).forEach(t=>T(t))}
-  if(d.kode&&d.urlKlaim&&!d.uji){B.push(garis);tengah("Scan untuk tarik kartu koi",w).forEach(t=>T(t));B.push({qr:d.urlKlaim});
+  if(d.kode&&d.urlKlaim&&!d.uji){B.push(garis);tengah("Scan: nota online + kartu koi",w).forEach(t=>T(t));B.push({qr:d.urlKlaim});
     tengah("Kode: "+d.kode,w).forEach(t=>T(t,{tebal:true}))}
   B.push(garis);tengah("Terima kasih - @tokoteh.tjapduakoi",w).forEach(t=>T(t));
   return B}
@@ -115,14 +117,38 @@ function escpos(d,mm){const out=[0x1b,0x40]; // ESC @
     if(b.besar)out.push(0x1d,0x21,0);if(b.tebal)out.push(0x1b,0x45,0)}
   out.push(0x1b,0x64,4);return new Uint8Array(out)} // majukan 4 baris untuk disobek
 
+/* ---------- Cara 3: gambar PNG hitam-putih (384/576 px) lalu menu Bagikan -> app printer bawaan printer (iPhone & Android) ---------- */
+function bisaBagi(){try{return !!(g.navigator&&navigator.canShare&&navigator.canShare({files:[new File([""],"n.png",{type:"image/png"})]}))}catch(e){return false}}
+function gambar(d,mm){const W=TITIK[mm],cols=KOLOM[mm],B=blok(d,mm),qrPx=Math.min(240,W-48);
+  const c=document.createElement("canvas"),x=c.getContext("2d");
+  let fs=Math.floor(W/cols/0.6);x.font=`700 ${fs}px "Courier New",monospace`;
+  const lebarTeks=x.measureText("M".repeat(cols)).width;if(lebarTeks>W)fs=Math.floor(fs*W/lebarTeks); // huruf mono HP lebih lebar: kecilkan
+  const lh=Math.round(fs*1.3);let h=20;for(const b of B)h+=b.qr?qrPx+16:lh*(b.besar?2:1);h+=48;
+  c.width=W;c.height=h;x.fillStyle="#fff";x.fillRect(0,0,W,h);x.fillStyle="#000";x.textBaseline="top";let y=20;
+  for(const b of B){
+    if(b.qr){const q=g.qrcode(0,"M");q.addData(b.qr);q.make();const n=q.getModuleCount(),s=Math.floor(qrPx/n),kiri=Math.floor((W-s*n)/2);
+      for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(kiri+k*s,y+8+r*s,s,s);y+=qrPx+16;continue}
+    x.font=`${b.tebal?700:500} ${fs}px "Courier New",monospace`;
+    if(b.besar){x.save();x.translate(0,y);x.scale(1,2);x.fillText(b.t,0,0);x.restore();y+=lh*2}else{x.fillText(b.t,0,y);y+=lh}}
+  const im=x.getImageData(0,0,W,h),a=im.data; // ambang: murni hitam/putih supaya tajam di kertas thermal
+  for(let i=0;i<a.length;i+=4){const v=a[i]<160?0:255;a[i]=a[i+1]=a[i+2]=v;a[i+3]=255}
+  x.putImageData(im,0,0);return c}
+async function cetakGambar(d,mm){const blob=await new Promise((ok,no)=>gambar(d,mm).toBlob(b=>b?ok(b):no(new Error("gambar nota gagal dibuat")),"image/png"));
+  const f=new File([blob],`nota-${String(d.no||"koi").replace(/[^A-Za-z0-9-]/g,"")}.png`,{type:"image/png"});
+  if(bisaBagi()){try{await navigator.share({files:[f],title:f.name});return}catch(e){if(e&&e.name==="AbortError")return}} // dibatalkan kasir = bukan galat
+  // Bagikan tidak bisa (izin habis / browser lama): unduh gambarnya, lalu buka dari app printer.
+  const u=URL.createObjectURL(blob),el=document.createElement("a");el.href=u;el.download=f.name;document.body.appendChild(el);el.click();
+  setTimeout(()=>{URL.revokeObjectURL(u);el.remove()},10000)}
+
 /* ---------- Pintu utama ---------- */
 async function cetak(d){const s=setelan();
   try{if(s.cara==="bt")await Promise.race([kirim(escpos(d,s.mm)),new Promise((_,no)=>setTimeout(()=>no(new Error("Printer tidak menjawab. Cek printer menyala dan dekat.")),20000))]);
+    else if(s.cara==="gambar")await cetakGambar(d,s.mm);
     else cetakBrowser(d,s.mm);
     return {ok:true}}
   catch(e){tulis=s.cara==="bt"?null:tulis;return {ok:false,pesan:"Nota tidak tercetak: "+((e&&e.message)||"printer bermasalah")+". Transaksi tetap tersimpan."}}}
 
-const K={setelan,simpan,arsipkan,dariArsip,blok,teks,bungkus,cetak,sambung,btBisa,namaPrinter,escpos,KOLOM};
+const K={setelan,simpan,arsipkan,dariArsip,blok,teks,bungkus,cetak,sambung,btBisa,bisaBagi,namaPrinter,escpos,gambar,KOLOM};
 g.KasirCetak=K;
 if(typeof module==="object"&&module.exports)module.exports=K;
 })(typeof globalThis!=="undefined"?globalThis:window);

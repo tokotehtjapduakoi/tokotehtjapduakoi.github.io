@@ -65,13 +65,7 @@ test("lunas nonaktif tanpa foto", async () => {
   await context.close();
 });
 
-const teksQr = async (page) => {
-  const href = await page.locator(".qr").getAttribute("data-link");
-  assert.ok(href.startsWith("https://wa.me/6281345306571?text="), href);
-  return decodeURIComponent(href.split("?text=")[1]);
-};
-
-test("QR Selesai: chat ke WA toko dengan teks nota + tautan kartu koi", async () => {
+test("QR Selesai: nota online (rincian + tarik kartu koi) dan Kirim nota ke WA pelanggan", async () => {
   const { context, page, buka } = await bukaHalaman(browser, server);
   await siap(page, buka);
   await isiKeranjang(page, 2);
@@ -80,13 +74,26 @@ test("QR Selesai: chat ke WA toko dengan teks nota + tautan kartu koi", async ()
   await ambilFoto(page);
   await page.getByRole("button", { name: "Lunas" }).click();
   await page.locator(".qr").waitFor();
-  await page.getByText("Scan untuk kirim nota ke WhatsApp toko & tarik kartu koi").waitFor();
+  await page.getByText("Pelanggan scan QR ini: nota online + tarik kartu koi.").waitFor();
   const no = (await page.locator(".selesai .kode").first().innerText()).trim();
   assert.match(no, /^K\d{6}-\d{3}$/);
   const kode = (await page.locator("#kode-klaim").innerText()).trim();
   assert.match(kode, /^[A-Z0-9]{5}-[A-Z0-9]{5}$/);
-  const teks = await teksQr(page);
-  assert.equal(teks, `Halo Tjap Dua Koi! Nota saya ${no} · 2× Teh Tarik 14 oz · Rp30.000.\nTarik kartu koi: https://tokotehtjapduakoi.github.io/kolam/?kode=${kode}`);
+  assert.equal(await page.locator(".qr").getAttribute("data-link"), `https://tokotehtjapduakoi.github.io/nota/?kode=${kode}`);
+  // Kirim ke WA pelanggan: nomor opsional, teks ringkas + tautan nota online (nomor tidak disimpan)
+  assert.ok((await page.locator("#kirim-wa").getAttribute("href")).startsWith("https://wa.me/?text="));
+  await page.getByLabel(/No. WhatsApp pelanggan/).fill("0812-3456-7890");
+  const wa = await page.locator("#kirim-wa").getAttribute("href");
+  assert.ok(wa.startsWith("https://wa.me/6281234567890?text="), wa);
+  assert.ok(decodeURIComponent(wa).includes("Total Rp30.000") && decodeURIComponent(wa).includes(`/nota/?kode=${kode}`), wa);
+  // Halaman nota online (anon): rincian nota ini + tombol tarik kartu koi; kode salah = tidak ditemukan
+  const p2 = await context.newPage();
+  await p2.goto(`${server.url}/nota/?kode=${kode}`);
+  await p2.getByRole("heading", { name: `Nota ${no}` }).waitFor();
+  await p2.getByText("2× Teh Tarik 14 oz").waitFor();
+  assert.equal(await p2.getByRole("link", { name: "Tarik kartu koi" }).getAttribute("href"), `../kolam/?kode=${kode}`);
+  await p2.goto(`${server.url}/nota/?kode=AAAAA-BBBBB`);
+  await p2.getByText("Nota tidak ditemukan.").waitFor();
   const r = await sql.query("select bound_phone, expires_at - now() > interval '23 hours' as sehari from kk_receipts order by created_at desc limit 1");
   assert.deepEqual(r.rows[0], { bound_phone: null, sehari: true });
   const n = await sql.query("select customer_phone from pos_notas order by received_at desc limit 1");
@@ -94,7 +101,7 @@ test("QR Selesai: chat ke WA toko dengan teks nota + tautan kartu koi", async ()
   await context.close();
 });
 
-test("QR Selesai: total Rp0 tanpa baris Tarik kartu koi", async () => {
+test("Selesai: total Rp0 tanpa kode = tanpa QR nota online", async () => {
   const m = await sql.query(`insert into auth.users(email, raw_user_meta_data) values ('6281200000098@member.tjapduakoi.id', '{"phone":"6281200000098"}') returning id`);
   await sql.query("insert into kk_members(user_id, phone, nickname) values ($1, '6281200000098', 'Uji0') on conflict do nothing", [m.rows[0].id]);
   await sql.query("insert into kk_exchanges(member_id, kind, item, points, code) values ($1, 'hadiah', '1 minuman gratis', 30, 'TK-UJI00')", [m.rows[0].id]);
@@ -107,11 +114,9 @@ test("QR Selesai: total Rp0 tanpa baris Tarik kartu koi", async () => {
   await page.locator("#ringkas .total").getByText("Rp0").waitFor();
   await ambilFoto(page);
   await page.getByRole("button", { name: "Lunas" }).click();
-  await page.locator(".qr").waitFor();
-  const no = (await page.locator(".selesai .kode").first().innerText()).trim();
-  const teks = await teksQr(page);
-  assert.equal(teks, `Halo Tjap Dua Koi! Nota saya ${no} · 1× Teh Tarik 14 oz (voucher) · Rp0.`);
-  assert.ok(!teks.includes("?kode=") && !teks.includes("Tarik kartu"));
+  await page.getByText("Total Rp0: tidak ada kartu koi untuk nota ini.").waitFor();
+  assert.equal(await page.locator(".qr").count(), 0);
+  assert.equal(await page.locator("#kirim-wa").count(), 0);
   await context.close();
 });
 
@@ -125,9 +130,9 @@ test("tidak ada tombol ubah setelah lunas", async () => {
   await page.getByRole("button", { name: "Lunas" }).click();
   await page.locator(".selesai").waitFor();
   const kontrol = await page.locator("#app").locator("button, a, input, select, textarea").evaluateAll((els) => els.map((e) => (e.textContent || e.id).trim()));
-  assert.deepEqual(kontrol.sort(), ["A+", "Bunyi", "Cepat", "Cetak nota", "Keluar", "Nota baru"].sort()); // Booth pindah ke tab bawah (badge bukti QRIS iPadBooth di ikonnya)
+  assert.deepEqual(kontrol.sort(), ["A+", "Bunyi", "Cepat", "Cetak nota", "Keluar", "Kirim nota ke WA", "Nota baru", "wa-pelanggan"].sort()); // Booth pindah ke tab bawah (badge bukti QRIS iPadBooth di ikonnya)
   // Cetak nota (cara Print): isi nota 58 mm masuk ke jendela cetak, QR klaim ikut. window.print diganti supaya uji tidak membuka dialog.
-  await page.evaluate(() => { window.print = () => { window.__struk = [...document.querySelectorAll("#struk-cetak pre")].map((p) => p.textContent).join(String.fromCharCode(10)); window.__qr = !!document.querySelector("#struk-cetak img"); }; });
+  await page.evaluate(() => { localStorage.setItem("kasir.cetak", JSON.stringify({ mm: 58, cara: "browser" })); window.print = () => { window.__struk = [...document.querySelectorAll("#struk-cetak pre")].map((p) => p.textContent).join(String.fromCharCode(10)); window.__qr = !!document.querySelector("#struk-cetak img"); }; });
   await page.getByRole("button", { name: "Cetak nota" }).click();
   await page.waitForFunction(() => window.__struk);
   const struk = await page.evaluate(() => window.__struk);
@@ -225,8 +230,6 @@ test("voucher TK- pada baris qty 2: 1 porsi gratis, teks QR, voucher terpakai", 
   await ambilFoto(page);
   await page.getByRole("button", { name: "Lunas" }).click();
   await page.locator(".qr").waitFor();
-  const teks = await teksQr(page);
-  assert.ok(teks.includes("· 1× Teh Tarik 14 oz, 1× Teh Tarik 14 oz (voucher) · Rp16.000."), teks);
   const v = await sql.query("select used_at is not null as dipakai from kk_exchanges where code = 'TK-UJI01'");
   assert.equal(v.rows[0].dipakai, true);
   const n = await sql.query("select total, voucher_code from pos_notas order by received_at desc limit 1");

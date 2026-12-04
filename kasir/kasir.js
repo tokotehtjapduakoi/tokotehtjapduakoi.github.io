@@ -371,9 +371,8 @@ function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
   ${s.tunai&&r.change!=null?`<p class="kembali besar">Kembalian ${rp(r.change)}</p>`:""}
   <p class="muted">Latihan saja: tidak masuk omzet, kas, stok, atau kartu koi.</p>
   <div class="aksi">${tombolCetak()}<button type="button" class="btn" id="baru">Nota baru</button></div></section>`;
-  const ada=r.code_status==="aktif"||r.code_status==="ditahan",wa=K.waNomorAda();
-  const teks=K.teksNotaToko({no:r.no,lines:s.baris,total:r.total,kode:ada?s.kode:null});
-  const tautan=wa?K.linkWaToko(teks):ada?K.urlKlaim(s.kode):"";
+  // QR = nota online (/nota/): rincian nota + tarik kartu koi dengan kode yang sama. Tanpa kode (Rp0): tanpa nota online.
+  const ada=r.code_status==="aktif"||r.code_status==="ditahan",tautan=ada?K.urlNota(s.kode):"";
   const na=K.antrean(r.no);
   return `<section class="card selesai">${vCentang(s)}<h2>Lunas</h2>${na!=null?`<p class="no-antre" aria-label="Nomor antrean ${na}">Antrean <b>${na}</b>${s.nama?` <span class="nama-antre">${esc(s.nama)}</span>`:""}</p>`:""}${s.antre?`<p class="antre">Tersimpan di HP, akan terkirim otomatis</p>`:`<p class="small muted">Nota <b class="kode">${esc(r.no)}</b></p>`}
   <div class="total"><span>Total</span><b>${rp(r.total)}</b></div>
@@ -381,9 +380,11 @@ function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
   ${s.tiket&&s.tiket.length?`<div class="tiket-booth" role="status"><p class="small">Tiket iPadBooth (${s.tiket.length} sesi), tunjukkan ke pelanggan:</p>
     <p class="kode besar">${s.tiket.map(esc).join(" · ")}</p><p class="small muted">Pelanggan mengetik kode ini di iPad booth.</p></div>`:""}
   ${s.tunggu!=null?`<p class="small" id="tunggu">Perkiraan siap ± ${esc(s.tunggu)} menit (${esc(s.depan)} pesanan di depan)</p>`:""}
-  ${tautan?`<div class="qr" aria-label="QR kirim nota ke WhatsApp toko" data-link="${esc(tautan)}">${K.qrSvg(tautan)}</div>
+  ${tautan?`<div class="qr" aria-label="QR nota online dan tarik kartu koi" data-link="${esc(tautan)}">${K.qrSvg(tautan)}</div>
   ${ada?`<p class="tengah-teks small">Kode: <span class="kode" id="kode-klaim">${esc(K.tampil(s.kode))}</span></p>`:""}
-  <p class="small muted tengah-teks">${wa?"Scan untuk kirim nota ke WhatsApp toko &amp; tarik kartu koi":"Pelanggan scan QR ini untuk menarik kartu koi di Kolam Koi."}</p>`:""}
+  <p class="small muted tengah-teks">Pelanggan scan QR ini: nota online + tarik kartu koi.</p>
+  <div class="kirim-wa"><label for="wa-pelanggan">No. WhatsApp pelanggan (boleh kosong)<input id="wa-pelanggan" type="tel" inputmode="tel" autocomplete="off" maxlength="20" placeholder="08..."></label>
+  <a class="btn ghost" id="kirim-wa" target="_blank" rel="noopener" href="${esc(K.linkWaPelanggan("",{no:r.no,total:r.total,kode:s.kode}))}">Kirim nota ke WA</a></div>`:""}
   ${r.code_status==="ditahan"?`<p class="muted">Kode klaim ditahan sementara, kartu muncul setelah pemilik melepas tahanan.</p>`:""}
   ${r.code_status==="tidak_ada"?`<p class="muted">Total Rp0: tidak ada kartu koi untuk nota ini.</p>`:""}
   <div class="aksi">${tombolCetak()}<button type="button" class="btn" id="baru">Nota baru</button></div></section>`}
@@ -466,7 +467,10 @@ function bindJual(){
   bindSpot();
   if(S.tab==="nota"){bindNota();return}
   if(S.tab==="kas"){bindKas();return}
-  if(J.tahap==="selesai"){$("baru").onclick=()=>{J=J0();render()};bindCetak(()=>dataStruk(J.selesai));return}
+  if(J.tahap==="selesai"){$("baru").onclick=()=>{J=J0();render()};bindCetak(()=>dataStruk(J.selesai));
+    const wi=$("wa-pelanggan"),wl=$("kirim-wa");
+    if(wi&&wl)wi.oninput=()=>{const s=J.selesai,r=s.hasil||{};wl.href=KasirKode.linkWaPelanggan(wi.value,{no:r.no,total:r.total,kode:s.kode})};
+    return}
   if(J.tahap==="bayar"){bindBayar();return}
   if(J.online&&!J.cart.length)lepasOnline();
   document.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>{J.sheet=b.dataset.item;J.opsi=[];J.sheetMasuk=true;render()});
@@ -843,14 +847,15 @@ function vBaris(){const q=antreKu(),sv=N.server||[];
 /* ---------- Cetak nota thermal 58/80 mm (kasir/cetak.js). Setelan per HP; gagal cetak tidak pernah menahan transaksi. ---------- */
 function dataStruk(s){const r=s.hasil||{},K=KasirKode,ada=!s.uji&&(r.code_status==="aktif"||r.code_status==="ditahan")&&!!s.kode;
   return {id:s.id,no:r.no,at:s.at,kasir:S.me&&S.me.name||"",nama:s.nama,antre:K.antrean(r.no),baris:s.baris,sub:s.sub,diskon:s.diskon,
-    total:r.total,metode:s.metode,uang:s.uang,kembali:s.uang!=null?s.uang-r.total:null,kode:ada?K.tampil(s.kode):null,urlKlaim:ada?K.urlKlaim(s.kode):null,uji:s.uji}}
+    total:r.total,metode:s.metode,uang:s.uang,kembali:s.uang!=null?s.uang-r.total:null,kode:ada?K.tampil(s.kode):null,urlKlaim:ada?K.urlNota(s.kode):null,uji:s.uji}}
 // Cetak ulang: isi lengkap dari arsip HP ini (kode klaim, uang diterima); tanpa arsip = isi dari server, tanpa QR.
 function dataUlang(sel){const a=KasirCetak.dariArsip(sel.id)||{};
   if(sel.tipe!=="server")return {...a,ulang:true};
   const n=(N.server||[]).find(x=>x.id===sel.id)||{};
   return {...a,id:n.id,no:n.no||a.no,at:a.at||n.client_at,kasir:a.kasir||S.me.name||"",metode:n.method||a.metode,total:n.total,uji:n.status==="uji",ulang:true,
     baris:a.baris||(n.lines||[]).map(l=>({qty:l.qty,item:l.item,variant:[l.variant,l.options?"("+l.options+")":"",l.note?"“"+l.note+"”":""].filter(Boolean).join(" "),price:l.free?0:l.price}))}}
-const ringkasCetak=()=>{const c=KasirCetak.setelan();return `${c.mm} mm · ${c.cara==="bt"?"Bluetooth":"Print"}${c.otomatis?" · otomatis":""}`};
+const NAMA_CARA={gambar:"Gambar ke app printer",bt:"Bluetooth",browser:"Print"};
+const ringkasCetak=()=>{const c=KasirCetak.setelan();return `${c.mm} mm · ${NAMA_CARA[c.cara]}${c.otomatis?" · otomatis":""}`};
 const tombolCetak=(label="Cetak nota")=>`<button type="button" class="btn ghost" id="cetak-nota">${label}</button><p class="small muted tengah-teks cetak-ket">Printer: ${esc(ringkasCetak())}</p>`;
 async function cetakStruk(d){const b=$("cetak-nota");if(b){b.disabled=true;b.textContent="Mencetak..."}
   KasirCetak.arsipkan(d);const r=await KasirCetak.cetak(d);
@@ -861,10 +866,12 @@ function vAturCetak(){const C=KasirCetak,bt=C.btBisa();if(!bt&&C.setelan().cara=
   const s=C.setelan(),nm=C.namaPrinter();
   return `<div class="cetak-atur"><p class="small muted">Setelan ini hanya untuk HP ini.</p>
   <div><div class="small muted">Lebar kertas</div><div class="metode" role="group" aria-label="Lebar kertas">${[58,80].map(m=>`<button type="button" data-cetak-mm="${m}" aria-pressed="${s.mm===m}">${m} mm</button>`).join("")}</div></div>
-  <div><div class="small muted">Cara cetak</div><div class="metode" role="group" aria-label="Cara cetak"><button type="button" data-cetak-cara="browser" aria-pressed="${s.cara==="browser"}">Print</button><button type="button" data-cetak-cara="bt" aria-pressed="${s.cara==="bt"}"${bt?"":" disabled"}>Bluetooth langsung</button></div></div>
+  <div><div class="small muted">Cara cetak</div><div class="metode" role="group" aria-label="Cara cetak"><button type="button" data-cetak-cara="gambar" aria-pressed="${s.cara==="gambar"}"${C.bisaBagi()?"":" disabled"}>Gambar ke app printer</button><button type="button" data-cetak-cara="bt" aria-pressed="${s.cara==="bt"}"${bt?"":" disabled"}>Bluetooth langsung</button><button type="button" data-cetak-cara="browser" aria-pressed="${s.cara==="browser"}">Print</button></div></div>
   ${s.cara==="bt"?`<p class="small">Printer: <b>${nm?esc(nm):"belum disambungkan"}</b></p><button type="button" class="btn ghost" id="cetak-sambung">${nm?"Sambungkan ulang":"Sambungkan printer Bluetooth"}</button>`
-    :`<p class="small muted">Memakai jendela cetak HP. Android: pasang aplikasi RawBT lalu pilih RawBT sebagai printer. iPhone/iPad: printer AirPrint.</p>`}
-  ${bt?"":`<p class="small muted">HP atau browser ini tidak bisa Bluetooth langsung (iPhone/Safari tidak mendukung). Pakai cara Print.</p>`}
+    :s.cara==="gambar"?`<p class="small muted">Tekan Cetak nota, lalu di menu Bagikan pilih app printer bawaan printer (mis. iPrint / Thermer). Nota sudah hitam-putih selebar kertas.</p>`
+    :`<p class="small muted">Memakai jendela cetak HP. Android: pasang RawBT lalu pilih RawBT sebagai printer. iPhone/iPad: printer AirPrint.</p>`}
+  <ul class="small panduan-cetak"><li><b>iPhone:</b> pakai "Gambar ke app printer" (iPhone tidak bisa Bluetooth langsung dari web).</li>
+  <li><b>Android:</b> paling cepat "Bluetooth langsung" di Chrome; kalau printer tidak mau tersambung, pakai "Gambar ke app printer".</li></ul>
   <label class="saklar" for="cetak-otomatis"><input type="checkbox" id="cetak-otomatis"${s.otomatis?" checked":""}> Cetak otomatis setelah Lunas</label>
   <button type="button" class="btn ghost" id="cetak-contoh">Cetak contoh</button></div>`}
 function bindAturCetak(){const C=KasirCetak,ul=()=>{N.printer=true;render()};
