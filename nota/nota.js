@@ -24,6 +24,8 @@ async function muat(){
   let d;
   try{const r=await fetch(`${C.supabaseUrl}/rest/v1/rpc/pos_nota_publik`,{method:"POST",signal:ctl.signal,
       headers:{"content-type":"application/json",apikey:C.supabaseKey,authorization:"Bearer "+C.supabaseKey},body:JSON.stringify({p_kode:kode})});
+    // Fungsi nota online belum ada di database (SQL belum dijalankan): langsung ke klaim kartu koi supaya pelanggan tidak buntu.
+    if(r.status===404){location.replace("../kolam/?kode="+tampil(kode));return}
     if(!r.ok)throw new Error("server "+r.status);d=await r.json()}
   catch(e){app.innerHTML=kepala+`<div class="struk"><p>Nota belum bisa dibuka. Periksa sinyal internet, lalu coba lagi.</p><button type="button" class="btn" id="ulang">Coba lagi</button></div>`;
     $("ulang").onclick=muat;return}
