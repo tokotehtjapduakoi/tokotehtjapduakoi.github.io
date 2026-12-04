@@ -1017,7 +1017,7 @@ do $$ declare f record; begin
 end $$;
 -- Internal tanpa hak klien: booth__device_status, booth__layout_shots, booth__theme_live, booth__theme_cfg,
 -- booth__theme_out, booth__settings_out, booth__my_open. booth__upload_ok hanya untuk policy storage (authenticated).
-grant execute on function public.booth__upload_ok(text), public.booth__bukti_ok(text) to authenticated;
+grant execute on function public.booth__upload_ok(text), public.booth__bukti_ok(text), public.booth__cetak_ok(text) to authenticated;
 grant execute on function public.booth_me(), public.booth_device_request(text, text), public.booth_devices_list(),
   public.booth_device_decide(text, boolean),
   public.booth_kiosk(text), public.booth_session_start(text, text, text, text, text), public.booth_ticket_check(text, text),
