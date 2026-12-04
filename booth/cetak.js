@@ -84,7 +84,7 @@ function log(...a){const t=new Date().toTimeString().slice(0,8)+" "+a.map(x=>x i
     el.textContent=LOG.join("\n");el.scrollTop=el.scrollHeight}catch(e){}}
 
 // Deteksi fitur, bukan OS: iPhone/iPad dengan browser Bluefy punya navigator.bluetooth dan boleh memakai jalur ini.
-const PESAN_BLE="Printer tidak ditemukan lewat Bluetooth LE atau gagal tersambung. Kalau printer hanya Bluetooth klasik: di iPhone/iPad pakai 'Gambar ke app printer', di Android pakai RawBT. Pastikan printer menyala dan tidak sedang tersambung ke HP lain.";
+const PESAN_BLE="Printer belum tersambung. Nyalakan printer, dekatkan ke HP, lalu coba lagi. Kalau tetap gagal: di iPhone/iPad pakai 'Gambar ke app printer', di Android pakai RawBT.";
 const KUNCI_ALAT="booth.printerId";
 async function pilihTulis(srv){
   for(const [s,c] of PRIORITAS){try{const k=await (await srv.getPrimaryService(s)).getCharacteristic(c);
@@ -107,7 +107,8 @@ function sambung(){
   return p.then(pasang,e=>{log("requestDevice gagal",e);cariSemua=true;throw new Error(PESAN_BLE)})}
 // Mulai menyambung SEKARANG (panggil di awal handler klik). Sudah tersambung/sedang menyambung = pakai yang ada.
 function mulai(){if(tulis)return Promise.resolve();if(menyambung)return menyambung;
-  menyambung=(alat?pasang(alat).catch(()=>sambung()):sambung()).finally(()=>{menyambung=null});
+  // Printer diingat tapi tidak tersambung: buka daftar printer SEKARANG (bukan setelah connect gagal: izin ketukan sudah hilang).
+  menyambung=(alat&&alat.gatt&&alat.gatt.connected?pasang(alat):sambung()).finally(()=>{menyambung=null});
   menyambung.catch(()=>{});return menyambung}
 // Printer terakhir (bila browser mengizinkan getDevices) disiapkan saat halaman dibuka, tanpa menunggu ketukan.
 try{const id=localStorage.getItem(KUNCI_ALAT);if(id&&didukung()&&navigator.bluetooth.getDevices)
