@@ -497,7 +497,7 @@ def test_tiket_dari_nota_kasir(db):
     assert db.sql(f"select active, name from pos_items where id = {bi}") == [("f", "iPadBooth")]
     assert db.sql(f"select name, price, active from pos_variants where item_id = {bi} order by id") == [
         ("Struk Kenangan", "8000", "t"), ("Strip Foto", "15000", "t"), ("Kartu Koi", "15000", "f"),
-        ("Poster Film", "15000", "f"), ("Tiket Konser", "15000", "f")]
+        ("Poster Film", "15000", "f"), ("Tiket Konser", "15000", "f"), ("Struk Hidup", "12000", "f")]
     db.sql(f"update pos_items set active = true where id = {bi}")
     (bv,), = db.sql(f"select id from pos_variants where item_id = {bi} and name = 'Strip Foto'")
     p = t.payload(lines=[{"variant_id": t.vid, "qty": 1}, {"variant_id": int(bv), "qty": 2}], total=45000, cash_received=50000)
