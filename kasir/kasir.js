@@ -899,8 +899,8 @@ const btDilihat=new Set(bacaJson("kasir.booth.dilihat")||[]);
 const btTunggu=()=>(BT.data||[]).filter(x=>x.status==="menunggu");
 const waktuTgl=iso=>{const d=new Date(iso);if(!iso||isNaN(d))return "";
   return new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(d)};
-// Tab Booth di menu bawah hanya bila fitur booth aktif (RPC booth_qris_list pernah berhasil di HP ini).
-let btAda=bacaJson("kasir.booth.ada")===true;
+// Tab Booth di menu bawah: disembunyikan bila database belum punya fungsi booth (diingat di HP ini sampai RPC berhasil lagi).
+let btAda=bacaJson("kasir.booth.ada")!==false;
 const tabBooth=()=>btAda||S.tab==="booth";
 async function fotoBooth(){for(const x of btTunggu()){const u=BT.url[x.proof_path];if(!x.proof_path||(u&&u.exp>Date.now()))continue;
   try{const r=await S.sb.storage.from("booth-bukti").createSignedUrl(x.proof_path,900);

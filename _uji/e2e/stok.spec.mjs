@@ -117,14 +117,14 @@ test("tutup toko: hitung stok buta dulu (foto rak wajib), lalu tutup; pemilik me
   await p.context.close();
 }));
 
-test("pemilik tab Stok: 5 tab muat di 390 px, resep versi C, belanja masuk, produksi, hitung", () => lingkungan(async ({ server, browser, sql, foto }) => {
+test("pemilik tab Stok: 6 tab muat di 390 px, resep versi C, belanja masuk, produksi, hitung", () => lingkungan(async ({ server, browser, sql, foto }) => {
   const { context, page, buka } = await bukaHalaman(browser, server);
   await page.setViewportSize({ width: 390, height: 844 });
   await buka();
   await masuk(page, "pemilik@uji.id");
   await tab(page, "Stok").click();
   assert.deepEqual((await page.locator("#tab button").allInnerTexts()).map((t) => t.replace(/\d+$/, "")),
-    ["Jual", "Laporan", "Setujui", "Stok", "Atur"]);
+    ["Jual", "Laporan", "Setujui", "Stok", "Atur", "Booth"]);
   await page.locator("#stok-sisa", { hasText: "SKM Tiga Sapi" }).waitFor();
   await page.getByText("Belum ada resep.").waitFor();
   // Ukur semua tab dalam satu evaluate: bilah tab digambar ulang saat data dimuat, jadi handle per tombol bisa terlepas.
