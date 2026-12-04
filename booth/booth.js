@@ -420,9 +420,15 @@ async function motionBerbingkai(){
   v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.src=url;
   v.style.cssText="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none";document.body.appendChild(v);
   const pembuka=v.play().catch(()=>{}); // dipanggil langsung dari ketukan Simpan: iOS mengizinkan pemutaran berikutnya
+  // Struk Hidup: lagu orisinal brand "Teh Tarik Sore" (bebas hak cipta) ikut direkam, tidak keluar dari speaker iPad.
+  // Dibuat sebelum await pertama supaya izin ketukan Simpan masih berlaku untuk memutar audio.
+  let audio=null;
+  if(story)try{const el=new Audio("../assets/musik-teh-tarik-sore.mp3"),AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
+    const gain=ac.createGain(),dst=ac.createMediaStreamDestination();ac.createMediaElementSource(el).connect(gain);gain.connect(dst);
+    el.loop=true;audio={el,ac,gain,dst};el.play().catch(()=>{audio=null})}catch(e){audio=null}
   const opsi=Object.assign(opsiRangkai(sk),{shots:S.shots.map((s,i)=>i===akhir?v:s),
     mirror:S.shots.map((_,i)=>i===akhir?!!S.motionCermin:!!S.cermin[i])});
-  if(story)opsi.hidup={t:0,koi:await koiHidup,skala:0.62}; // Struk Hidup: struk utuh + hiasan setema bergerak; cetak tetap foto diam
+  if(story)opsi.hidup={t:0,koi:await koiHidup,skala:1}; // Struk Hidup: struk utuh + hiasan setema bergerak; cetak tetap foto diam
   let rec=null,jalan=true;const potong=[];
   try{
     await new Promise((ok,no)=>{if(v.readyState>=2)return ok();v.onloadeddata=ok;v.onerror=()=>no(new Error("klip"));setTimeout(()=>no(new Error("klip")),5000)});
@@ -433,16 +439,21 @@ async function motionBerbingkai(){
       setTimeout(gambar,40)};
     mulaiT=performance.now();
     gambar();
-    rec=new MediaRecorder(out.captureStream(24),{mimeType:mime,videoBitsPerSecond:3000000});
+    const aliran=out.captureStream(24),jalurSuara=audio&&audio.dst.stream.getAudioTracks()[0];
+    if(jalurSuara)aliran.addTrack(jalurSuara);
+    rec=new MediaRecorder(aliran,{mimeType:jalurSuara?I.mimeDasar(mime):mime,videoBitsPerSecond:3000000});
     rec.ondataavailable=e=>{if(e.data&&e.data.size)potong.push(e.data)};
     const berhenti=new Promise(ok=>{rec.onstop=ok});
-    rec.start(250);v.currentTime=0;await v.play();
+    rec.start(250);v.currentTime=0;await v.play();if(audio){audio.el.currentTime=0;audio.gain.gain.setValueAtTime(1,audio.ac.currentTime)}
     await new Promise(ok=>{v.onended=ok;setTimeout(ok,Math.min(10000,((v.duration&&isFinite(v.duration))?v.duration:4)*1000+1500))});
-    if(story)await new Promise(ok=>setTimeout(ok,Math.max(0,6500-(performance.now()-mulaiT)))); // Struk Hidup minimal 6,5 detik (klip diam di bingkai terakhir)
+    if(story){const sisa=Math.max(0,6500-(performance.now()-mulaiT)); // Struk Hidup minimal 6,5 detik (klip diam di bingkai terakhir)
+      if(audio)audio.gain.gain.linearRampToValueAtTime(0,audio.ac.currentTime+sisa/1000+0.2); // musik memudar di akhir
+      await new Promise(ok=>setTimeout(ok,sisa))}
     jalan=false;rec.stop();await berhenti;
     const b=new Blob(potong,{type:I.mimeDasar(mime)});return b.size>1000?b:null;
   }catch(e){console.warn("Motion berbingkai gagal, pakai klip mentah:",e);return null}
-  finally{jalan=false;try{if(rec&&rec.state!=="inactive")rec.stop()}catch(e){}v.remove();URL.revokeObjectURL(url)}
+  finally{jalan=false;try{if(rec&&rec.state!=="inactive")rec.stop()}catch(e){}v.remove();URL.revokeObjectURL(url);
+    if(audio){try{audio.el.pause();audio.ac.close()}catch(e){}}}
 }
 async function simpan(){
   const pBingkai=S.motion?motionBerbingkai().catch(()=>null):Promise.resolve(null); // mulai sebelum await pertama (gestur ketuk)

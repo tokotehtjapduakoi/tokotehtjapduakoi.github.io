@@ -349,6 +349,10 @@ const TEMA_HIDUP={
   musik:{latar:["#14141c","#3a1630","#0b0b12"],emoji:["🎵","🎶","🎧","🎤"],lentera:0,koi:1,piringan:true}
 };
 const mulus=p=>p<=0?0:p>=1?1:1-Math.pow(1-p,3);
+// Kamera Struk Hidup: [detik, zoom, titik fokus (0 = atas struk, 1 = bawah)]. Masuk utuh -> dekati foto -> turun ke isi -> mundur.
+const KAMERA=[[0,1,0.5],[1.3,1,0.5],[2.3,1.85,0.3],[3.7,1.85,0.3],[4.7,1.6,0.63],[5.7,1.6,0.63],[6.5,1.1,0.5]];
+function kamera(t){for(let i=1;i<KAMERA.length;i++)if(t<=KAMERA[i][0]){const a=KAMERA[i-1],b=KAMERA[i],p=(t-a[0])/(b[0]-a[0]),e=p<0.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+  return [a[1]+(b[1]-a[1])*e,a[2]+(b[2]-a[2])*e]}const z=KAMERA[KAMERA.length-1];return [z[1],z[2]]}
 function koiBerenang(x,im,cx,cy,lebar,sudut,t,arah){if(!im||!im.width)return;const h=lebar*im.height/im.width,sw=im.width,sh=im.height;
   x.save();x.translate(cx,cy);x.rotate(sudut);x.scale(arah,1);x.shadowColor="rgba(0,0,0,.35)";x.shadowBlur=18;
   // gambar koi menghadap kanan: bagian kiri = ekor (dikibas), kanan = kepala & badan
@@ -384,12 +388,19 @@ function hidupStory(out,o){const x=out.getContext("2d"),W=out.width,H=out.height
     // equalizer di bawah
     for(let i=0;i<14;i++){const hh=30+Math.abs(Math.sin(t*6+i*0.9))*90;x.fillStyle=i%2?"#C9A24B":"#e0402f";x.globalAlpha=0.8;x.fillRect(40+i*((W-80)/14),H-30-hh,(W-80)/14-8,hh)}x.globalAlpha=1}
   // struk: meluncur dari bawah (seperti keluar dari printer), sedikit miring, lalu mengapung pelan
-  const rc=struk(Object.assign({},o,{skala:o.hidup.skala||0.62})),masuk=mulus(Math.min(1,t/1.2));
-  const tinggiTampil=Math.min(H*0.86,rc.height),lebarTampil=rc.width*tinggiTampil/rc.height;
-  const cy=H*0.5+(1-masuk)*(H*0.9)+Math.sin(t*1.6)*6,rot=(-6+masuk*4+Math.sin(t*1.2)*0.8)*Math.PI/180;
-  x.save();x.translate(W/2,cy);x.rotate(rot);x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=40;x.shadowOffsetY=18;
+  // struk digambar tajam (skala 1) karena kamera mendekat sampai ±1,9x
+  const rc=struk(Object.assign({},o,{skala:o.hidup.skala||1})),masuk=mulus(Math.min(1,t/1.2)),[z,fy]=kamera(t);
+  const tinggiTampil=H*0.86,lebarTampil=rc.width*tinggiTampil/rc.height;
+  const rot=(-6+masuk*4+Math.sin(t*1.2)*0.8)*Math.PI/180/z;
+  x.save();x.translate(W/2,H*0.5+(1-masuk)*H*0.95);x.rotate(rot);x.scale(z,z);x.translate(0,-(fy-0.5)*tinggiTampil+Math.sin(t*1.6)*4);
+  x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=40;x.shadowOffsetY=18;
   x.drawImage(rc,-lebarTampil/2,-tinggiTampil/2,lebarTampil,tinggiTampil);x.restore();
   lapisan(true);
+  // keterangan musik di bawah (lagu orisinal brand; lagu artis ditambahkan pelanggan lewat stiker Musik IG yang berlisensi)
+  const ket=T.jenis==="lagu"?"♪ Teh Tarik Sore · tambah lagu favoritmu lewat stiker Musik IG":"♪ Teh Tarik Sore · musik orisinal Tjap Dua Koi";
+  x.font=`600 22px ${I.FONT.mono}`;x.textAlign="center";x.textBaseline="middle";const lk=Math.min(W-40,x.measureText(ket).width+40);
+  x.fillStyle="rgba(0,0,0,.55)";x.beginPath();x.roundRect?x.roundRect((W-lk)/2,H-70,lk,44,22):x.rect((W-lk)/2,H-70,lk,44);x.fill();
+  x.fillStyle="#fff";x.fillText(ket,W/2,H-48,W-60);
   x.restore();return out}
 function lentera(x,cx,cy,r,ayun,a){if(a<=0)return;x.save();x.globalAlpha=a;x.translate(cx,cy);x.rotate(ayun);
   x.shadowColor="rgba(255,190,80,.95)";x.shadowBlur=28;
