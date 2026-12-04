@@ -251,7 +251,11 @@ const V={
 };
 
 const ikonLayout=l=>I.ikonLayout(l);
-const filterAktif=()=>S.atur.filter||(S.layout==="receipt"?"mono":I.temaCfg(S.tema&&S.tema.config).filter); // struk thermal: hitam-putih
+const filterAktif=()=>S.atur.filter||I.temaCfg(S.tema&&S.tema.config).filter; // struk di layar/HP berwarna; versi cetak dibuat hitam-putih sendiri
+// Paket Struk Hidup: tiket dari varian yang gayanya memuat "hidup"; booth gratis (tanpa tiket) = semua fitur.
+const paketHidup=()=>S.layout==="receipt"&&(S.tiketGaya?S.tiketGaya.includes("hidup"):!st().pay_enabled);
+// Versi printer thermal: struk digambar ulang hitam murni + foto hitam-putih (isi acak sama karena benih sama).
+const kanvasCetak=()=>S.layout==="receipt"?R.rangkai(Object.assign(opsiRangkai(1),{cetak:true})):S.cv;
 
 /* ---------- Pengikat ---------- */
 const B={
@@ -410,26 +414,31 @@ async function unggah(path,blob,tipe){
    foto), lalu direkam lagi. Cermin langsung dibakar ke video. Gagal/tidak didukung → null (klip mentah dipakai). */
 async function motionBerbingkai(){
   const mime=K.mimeRekam();if(!S.motion||!mime)return null;
-  const L=I.tataLetak(S.layout),akhir=L.shots-1,sk=Math.min(1,1080/Math.max(L.w,L.h)),genap=n=>Math.round(n/2)*2;
-  const out=R.kanvas(genap(L.w*sk),genap(L.h*sk));if(!out.captureStream)return null;
+  const L=I.tataLetak(S.layout),akhir=L.shots-1,sk=Math.min(1,1080/Math.max(L.w,L.h)),genap=n=>Math.round(n/2)*2,story=paketHidup();
+  const out=story?R.kanvas(720,1280):R.kanvas(genap(L.w*sk),genap(L.h*sk));if(!out.captureStream)return null; // Struk Hidup: Story 9:16
   const ox=out.getContext("2d"),v=document.createElement("video"),url=URL.createObjectURL(S.motion);
   v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.src=url;
   v.style.cssText="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none";document.body.appendChild(v);
   const pembuka=v.play().catch(()=>{}); // dipanggil langsung dari ketukan Simpan: iOS mengizinkan pemutaran berikutnya
   const opsi=Object.assign(opsiRangkai(sk),{shots:S.shots.map((s,i)=>i===akhir?v:s),
     mirror:S.shots.map((_,i)=>i===akhir?!!S.motionCermin:!!S.cermin[i])});
-  if(S.layout==="receipt")opsi.hidup={t:0,koi:await koiHidup}; // Struk Hidup: koi & lentera bergerak di video, cetak tetap foto diam
+  if(story)opsi.hidup={t:0,koi:await koiHidup,skala:0.62}; // Struk Hidup: struk utuh + hiasan setema bergerak; cetak tetap foto diam
   let rec=null,jalan=true;const potong=[];
   try{
     await new Promise((ok,no)=>{if(v.readyState>=2)return ok();v.onloadeddata=ok;v.onerror=()=>no(new Error("klip"));setTimeout(()=>no(new Error("klip")),5000)});
     await pembuka;v.pause();
-    const gambar=()=>{if(!jalan)return;if(v.videoWidth){if(opsi.hidup)opsi.hidup.t=v.currentTime;const c=R.rangkai(opsi);ox.drawImage(c,0,0,out.width,out.height)}setTimeout(gambar,40)};
+    let mulaiT=0;
+    const gambar=()=>{if(!jalan)return;if(v.videoWidth){
+        if(story){opsi.hidup.t=(performance.now()-mulaiT)/1000;R.hidupStory(out,opsi)}else{const c=R.rangkai(opsi);ox.drawImage(c,0,0,out.width,out.height)}}
+      setTimeout(gambar,40)};
+    mulaiT=performance.now();
     gambar();
     rec=new MediaRecorder(out.captureStream(24),{mimeType:mime,videoBitsPerSecond:3000000});
     rec.ondataavailable=e=>{if(e.data&&e.data.size)potong.push(e.data)};
     const berhenti=new Promise(ok=>{rec.onstop=ok});
     rec.start(250);v.currentTime=0;await v.play();
     await new Promise(ok=>{v.onended=ok;setTimeout(ok,Math.min(10000,((v.duration&&isFinite(v.duration))?v.duration:4)*1000+1500))});
+    if(story)await new Promise(ok=>setTimeout(ok,Math.max(0,6500-(performance.now()-mulaiT)))); // Struk Hidup minimal 6,5 detik (klip diam di bingkai terakhir)
     jalan=false;rec.stop();await berhenti;
     const b=new Blob(potong,{type:I.mimeDasar(mime)});return b.size>1000?b:null;
   }catch(e){console.warn("Motion berbingkai gagal, pakai klip mentah:",e);return null}
@@ -467,9 +476,9 @@ async function cetakStruk(q){
   await qr.decode().catch(()=>{});
   b.disabled=true;info.textContent=t("cetakJalan");
   try{
-    if(C.didukung()){await C.cetak(S.cv,qr,t("cetakQr"),cetakAtur().salinan);info.textContent=t("cetakOk")}
+    if(C.didukung()){await C.cetak(kanvasCetak(),qr,t("cetakQr"),cetakAtur().salinan);info.textContent=t("cetakOk")}
     else{ // iPad Safari / tanpa Bluetooth: gambar struk hitam-putih (dithering sama dengan printer) -> Bagikan -> app printer / AirPrint
-      const cara=await C.bagikan(await C.gambarStruk(S.cv,qr,t("cetakQr")),"struk-tjapduakoi.png");
+      const cara=await C.bagikan(await C.gambarStruk(kanvasCetak(),qr,t("cetakQr")),"struk-tjapduakoi.png");
       info.textContent=cara==="batal"?"":t(cara==="bagikan"?"cetakBagikan":"cetakTanpaBt")}
     C.log("cetak struk selesai")
   }catch(e){C.log("cetak struk gagal",e);info.textContent=String(e&&e.message||e)} // pesan BLE jelas (printer klasik/SPP tidak terjangkau Web Bluetooth)

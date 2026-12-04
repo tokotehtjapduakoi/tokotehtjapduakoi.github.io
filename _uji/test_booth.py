@@ -576,7 +576,10 @@ def test_poin_per_produk(db):
     assert j(db, f"select booth_buy_points('{{}}', {vf})", m)["bank"] == 3
     with pytest.raises(SqlError, match="tidak dikenal"):
         db.sql("""select booth_settings_save('{"variant_points": {"999999": 5}}')""", sebagai=pemilik)
-    assert len(j(db, "select booth_admin_produk()", pemilik)) == 5
+    produk = j(db, "select booth_admin_produk()", pemilik)
+    assert len(produk) == 6
+    hidup = [p for p in produk if p["name"] == "Struk Hidup"]
+    assert len(hidup) == 1 and hidup[0]["layouts"] == ["receipt", "hidup"] and hidup[0]["active"] is False and hidup[0]["points"] == 15
 
 
 def test_qris_ipad_terima_nota(db):

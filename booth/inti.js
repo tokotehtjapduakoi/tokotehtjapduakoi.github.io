@@ -87,7 +87,36 @@ const STRUK={
   klasik:{id:"Struk Kenangan",en:"Memory Receipt",item:{id:["Teh tarik hangat","Tawa lepas","Momen spesial"],en:["Warm teh tarik","Free laughter","A special moment"]}},
   sahabat:{id:"Struk Persahabatan",en:"Friendship Receipt",item:{id:["Teman setia","Cerita tanpa ujung","Lelucon rahasia"],en:["Loyal friend","Endless stories","Inside jokes"]}},
   ultah:{id:"Struk Ulang Tahun",en:"Birthday Receipt",item:{id:["Kue & lilin","Doa terbaik","Satu tahun lagi"],en:["Cake & candles","Best wishes","One more year"]}},
-  kencan:{id:"Struk Kencan",en:"Date Receipt",item:{id:["Senyum curi-curi","Obrolan sampai malam","Janji ketemu lagi"],en:["Stolen smiles","Late-night talks","A promise to meet again"]}}
+  kencan:{id:"Struk Kencan",en:"Date Receipt",item:{id:["Senyum curi-curi","Obrolan sampai malam","Janji ketemu lagi"],en:["Stolen smiles","Late-night talks","A promise to meet again"]}},
+  // Kategori khas (isi diacak per sesi). jenis: makanan = menu & harga ala kopitiam; ramalan = 3 ramalan; lagu = playlist.
+  makanan:{id:"Struk Makanan",en:"Food Receipt",jenis:"makanan",hias:"makanan"},
+  ramalan:{id:"Struk Ramalan",en:"Fortune Receipt",jenis:"ramalan",hias:"ramalan"},
+  playlist:{id:"Struk Playlist",en:"Playlist Receipt",jenis:"lagu",hias:"musik",lagu:"campur"},
+  hindia:{id:"Struk Lagu Hindia",en:"Hindia Songs Receipt",jenis:"lagu",hias:"musik",lagu:"hindia"},
+  perunggu:{id:"Struk Lagu Perunggu",en:"Perunggu Songs Receipt",jenis:"lagu",hias:"musik",lagu:"perunggu"}
+};
+// Data acak struk khas. Judul lagu & nama musisi saja (tanpa lirik, tanpa durasi); judul dicek dari daftar rilis (Des 2026).
+const STRUK_DATA={
+  makanan:{id:[["Teh Tarik Tjap Dua Koi",18000],["Teh Tarik Es",20000],["Kopi O Kopitiam",15000],["Roti Kaya Bakar",16000],["Bagel Telur Keju",28000],
+    ["Wrap Ayam Sambal Matah",30000],["Teh Susu Gula Aren",22000],["Roti Bakar Srikaya",15000],["Es Teh Leci",18000],["Kentang Goreng Garam Laut",20000],
+    ["Kue Lapis Legit",12000],["Teh Melati Hangat",12000],["Kopi Susu Karavan",20000],["Pisang Goreng Madu",15000],["Martabak Mini Coklat",18000]],
+    en:[["Tjap Dua Koi Pulled Tea",18000],["Iced Pulled Tea",20000],["Kopitiam Black Coffee",15000],["Kaya Toast",16000],["Egg & Cheese Bagel",28000],
+    ["Sambal Matah Chicken Wrap",30000],["Palm Sugar Milk Tea",22000],["Srikaya Toast",15000],["Iced Lychee Tea",18000],["Sea Salt Fries",20000],
+    ["Layered Spice Cake",12000],["Warm Jasmine Tea",12000],["Caravan Milk Coffee",20000],["Honey Banana Fritters",15000],["Mini Chocolate Martabak",18000]]},
+  ramalan:{id:[["CINTA",["Ada yang diam-diam menyimpan fotomu.","Hatimu sedang dirawat orang yang tepat.","Pesan yang kamu tunggu akan datang.","Cinta datang lewat obrolan sederhana."]],
+    ["REZEKI",["Rezeki datang dari arah tak terduga minggu ini.","Tabunganmu tumbuh pelan tapi pasti.","Peluang baru datang dari teman lama.","Keputusan beranimu akan dibalas manis."]],
+    ["KESEHATAN",["Tidur cukup malam ini, besok kamu bersinar.","Minum air putih lebih banyak, kulitmu berterima kasih.","Jalan kaki sore membawa ide bagus.","Tawa hari ini obat paling ampuh."]]],
+    en:[["LOVE",["Someone quietly keeps your photo.","Your heart is cared for by the right person.","The message you're waiting for is coming.","Love arrives through a simple chat."]],
+    ["FORTUNE",["Luck comes from an unexpected place this week.","Your savings grow slowly but surely.","A new chance comes from an old friend.","Your brave choice will be sweetly rewarded."]],
+    ["HEALTH",["Sleep well tonight, you'll shine tomorrow.","Drink more water, your skin will thank you.","An evening walk brings a good idea.","Today's laughter is the best medicine."]]]},
+  warna:{id:["Hijau Teh","Merah Lentera","Emas Koi","Biru Mahakam","Putih Melati","Jingga Senja"],en:["Tea Green","Lantern Red","Koi Gold","Mahakam Blue","Jasmine White","Sunset Orange"]},
+  lagu:{
+    hindia:["Evaluasi","Secukupnya","Besok Mungkin Kita Sampai","Rumah ke Rumah","Membasuh","Untuk Apa / Untuk Apa?",
+      "Belum Tidur","Evakuasi","Jam Makan Siang","Dehidrasi","Apapun Yang Terjadi","Mata Air"].map(j=>[j,"Hindia"]),
+    perunggu:["33x","Biang Lara","Tarung Bebas","Pastikan Riuh Akhiri Malammu","Ini Abadi","Kalibata, 2012","Pikiran Yang Matang"].map(j=>[j,"Perunggu"]),
+    lain:[["Hati-Hati di Jalan","Tulus"],["Monokrom","Tulus"],["Bertaut","Nadin Amizah"],["Rumpang","Nadin Amizah"],["Sial","Mahalini"],
+      ["Gala Bunga Matahari","Sal Priadi"],["Kita Usahakan Rumah Itu","Sal Priadi"],["Sampai Jadi Debu","Banda Neira"],["Melukis Senja","Budi Doremi"],
+      ["Dan","Sheila on 7"],["Sephia","Sheila on 7"],["Kangen","Dewa 19"],["Komang","Raim Laode"],["Tak Segampang Itu","Anggi Marito","3:58"]]}
 };
 // Isi acak per struk (unik tiap sesi, tetap sama selama satu sesi): pesanan tambahan, ramalan koi, koi pelindung.
 const STRUK_ACAK={
@@ -114,7 +143,7 @@ const STRUK_ACAK={
 // Acak berbenih (mulberry32 dari teks benih): benih sama = struk sama (pratinjau = hasil akhir).
 function acak(benih){let h=1779033703^String(benih||"").length;for(const c of String(benih||""))h=Math.imul(h^c.charCodeAt(0),3432918353),h=h<<13|h>>>19;
   let a=h>>>0;return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
-const STRUK_URUT=["klasik","sahabat","ultah","kencan"];
+const STRUK_URUT=["klasik","makanan","ramalan","playlist","hindia","perunggu","sahabat","ultah","kencan"];
 
 /* ---------- Kartu Koi (TCG original Koi Universe) ---------- */
 const ELEMEN={
@@ -143,7 +172,7 @@ const TEKS={
     setujuCek:"Saya setuju difoto dan hasilnya disimpan sesuai aturan di atas",lanjut:"Lanjut",kembali:"Kembali",
     pilihGaya:"Pilih gaya foto",pilihTema:"Pilih tema",
     single:"Satu Foto",strip2:"Strip 2 Foto",strip3:"Strip 3 Foto",strip4:"Strip 4 Foto",grid4:"Kolase 2×2",
-    receipt:"Struk Kenangan",card:"Kartu Koi",jenisStruk:"Jenis struk",namaKartu:"Nama karakter",elemen:"Elemen",
+    receipt:"Struk Kenangan",hidup:"Struk Hidup (video)",card:"Kartu Koi",jenisStruk:"Jenis struk",namaKartu:"Nama karakter",elemen:"Elemen",
     bukanBayar:"BUKAN BUKTI PEMBAYARAN",kartuAsli:"Kartu asli Koi Universe",
     poster:"Poster Film",tiket:"Tiket Konser",judulAdegan:"Judul film / momen",pemeran:"Dibintangi",artis:"Artis / band",lagu:"Lagu favorit",
     fotoKe:"Foto {i} dari {n}",siap:"Siap?",senyum:"Senyum!",ambil:"Ambil foto",
@@ -179,7 +208,7 @@ const TEKS={
     setujuCek:"I agree to be photographed and to have the result stored as described above",lanjut:"Continue",kembali:"Back",
     pilihGaya:"Choose your format",pilihTema:"Choose a theme",
     single:"Single Photo",strip2:"2-Photo Strip",strip3:"3-Photo Strip",strip4:"4-Photo Strip",grid4:"2×2 Collage",
-    receipt:"Memory Receipt",card:"Koi Card",jenisStruk:"Receipt type",namaKartu:"Character name",elemen:"Element",
+    receipt:"Memory Receipt",hidup:"Living Receipt (video)",card:"Koi Card",jenisStruk:"Receipt type",namaKartu:"Character name",elemen:"Element",
     bukanBayar:"NOT A PROOF OF PAYMENT",kartuAsli:"Genuine Koi Universe card",
     poster:"Movie Poster",tiket:"Concert Ticket",judulAdegan:"Film / moment title",pemeran:"Starring",artis:"Artist / band",lagu:"Favourite song",
     fotoKe:"Photo {i} of {n}",siap:"Ready?",senyum:"Smile!",ambil:"Take photo",
@@ -252,7 +281,7 @@ function ikonLayout(l){const L=tataLetak(l);
 // Gaya yang mewakili satu produk (Strip Foto → strip 3).
 const gayaWakil=ls=>{const a=Array.isArray(ls)&&ls.length?ls:["strip3"];return a.includes("strip3")?"strip3":a[0]};
 const BoothInti={ikonLayout,gayaWakil,LAYOUT,LAYOUT_URUT,LAYOUT_PENUH,tataLetak,potongCover,FILTER,FILTER_URUT,filterPiksel,TEMA_DASAR,temaCfg,FONT,
-  STRUK,STRUK_URUT,STRUK_ACAK,acak,ELEMEN,ELEMEN_URUT,RARITY_WARNA,
+  STRUK,STRUK_URUT,STRUK_ACAK,STRUK_DATA,acak,ELEMEN,ELEMEN_URUT,RARITY_WARNA,
   TEKS,t,tglWita,pilihMime,mimeDasar,ekstensi,jalur,tandaTangan,urlBerkas,tokenSah,urlMemori};
 if(typeof module!=="undefined"&&module.exports)module.exports=BoothInti;else g.BoothInti=BoothInti;
 })(typeof window!=="undefined"?window:globalThis);
