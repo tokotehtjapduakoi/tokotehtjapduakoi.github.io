@@ -1225,12 +1225,16 @@ function pasangPembaruan(){const sw=navigator.serviceWorker;if(!sw)return;
   sw.addEventListener("controllerchange",()=>{if(!ada||sudah)return;sudah=true;
     let muat=true;try{const t=Number(sessionStorage.getItem("kasir-reload"))||0;muat=Date.now()-t>10000;if(muat&&!J.cart.length)sessionStorage.setItem("kasir-reload",String(Date.now()))}catch(_){}
     if(!muat)return;
-    if(!J.cart.length){location.reload();return}
+    if(!J.cart.length){try{sessionStorage.setItem("kasir-diperbarui","1")}catch(_){}location.reload();return}
     const b=document.createElement("div");b.className="bilah on";b.id="versi-baru";b.setAttribute("role","status");
     b.innerHTML=`<p>Versi baru siap — muat ulang setelah transaksi ini</p><button type="button" class="btn sm">Muat ulang</button>`;
-    b.querySelector("button").onclick=()=>location.reload();
+    b.querySelector("button").onclick=()=>{try{sessionStorage.setItem("kasir-diperbarui","1")}catch(_){}location.reload()};
     document.body.prepend(b)})}
-async function boot(){if("serviceWorker" in navigator){pasangPembaruan();navigator.serviceWorker.register("sw.js").catch(()=>{})}
+// Cek versi baru juga saat app dibuka lagi dari latar (PWA iPhone/Android jarang memuat ulang halaman) dan tiap 30 menit.
+function cekVersi(){const sw=navigator.serviceWorker;if(sw)sw.getRegistration().then(r=>r&&r.update()).catch(()=>{})}
+async function boot(){if("serviceWorker" in navigator){pasangPembaruan();navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{});
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)cekVersi()});setInterval(cekVersi,30*60*1000)}
+  try{if(sessionStorage.getItem("kasir-diperbarui")){sessionStorage.removeItem("kasir-diperbarui");setTimeout(()=>toast("Kasir diperbarui","ok"),600)}}catch(_){}
   // Minta browser tidak membersihkan antrean (IndexedDB) saat ruang HP menipis.
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}
