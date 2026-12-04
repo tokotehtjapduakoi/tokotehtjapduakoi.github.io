@@ -129,3 +129,19 @@ test("Booth di kasir: badge, foto bukti, terima, tolak dengan alasan, tautan lam
   assert.deepEqual(galat, []);
   await context.close();
 });
+
+test("item booth tidak di grid Jual; dijual dari tab Booth ke keranjang yang sama", { timeout: 60000 }, async () => {
+  await sql.query("update pos_items set active = true where id = (select kasir_item_id from booth_settings)");
+  const { context, page, buka } = await bukaHalaman(browser, server);
+  await siapJual(page, buka, server);
+  const menu = page.locator("section.card", { has: page.getByRole("heading", { name: "Menu" }) });
+  await menu.getByRole("heading", { name: "Menu" }).waitFor();
+  assert.equal(await menu.getByRole("heading", { name: /^booth$/i }).count(), 0, "kategori Booth tidak di grid Jual");
+  await page.locator("#tab").getByRole("button", { name: /^Booth/ }).click();
+  const jualBooth = page.locator("#jual-booth");
+  await jualBooth.getByRole("button", { name: /Strip Foto/ }).click();
+  await page.getByText("Strip Foto masuk keranjang.").waitFor();
+  await jualBooth.getByRole("button", { name: /Bayar \(1 item/ }).click();
+  await page.locator("section.card", { has: page.getByRole("heading", { name: "Keranjang" }) }).getByText(/Strip Foto/).first().waitFor();
+  await context.close();
+});

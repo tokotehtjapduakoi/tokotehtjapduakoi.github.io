@@ -310,7 +310,8 @@ const vTahanan=()=>{const x=daftarTahan();if(!x.length)return "";
     <div class="qty"><button type="button" class="btn sm" data-tahan-ambil="${i}">Buka</button><button type="button" data-tahan-hapus="${i}" aria-label="Hapus pesanan ${esc(t.nama)}">✕</button></div></div>`).join("")}</section>`};
 // Tombol menu; cari = saring nama (tanpa beda huruf besar/kecil); Terlaris = 6 menu terlaris 14 hari (dari server).
 const tombolMenu=i=>`<button type="button" data-item="${esc(i.id)}">${esc(i.name)}${(i.variants||[]).length&&(i.variants||[]).every(v=>habis(v.id))?` <span class="lencana merah">habis?</span>`:""}</button>`;
-function vMenu(){const q=J.cari.trim().toLowerCase(),semua=cat().items,items=q?semua.filter(i=>i.name.toLowerCase().includes(q)):semua,kats=[...new Set(items.map(i=>i.category||"Lainnya"))];
+function vMenu(){const q=J.cari.trim().toLowerCase(),semua=cat().items.filter(i=>!itemBooth(i)), // item booth dijual dari tab Booth
+  items=q?semua.filter(i=>i.name.toLowerCase().includes(q)):semua,kats=[...new Set(items.map(i=>i.category||"Lainnya"))];
   const total=J.cart.reduce((a,l)=>a+l.qty*l.price,0);
   const laris=q||semua.length<=6?[]:(cat().popular||[]).map(id=>semua.find(i=>String(i.id)===String(id))).filter(Boolean);
   const tg=S.me&&S.me.target_pct;
@@ -947,14 +948,18 @@ const btDilihat=new Set(bacaJson("kasir.booth.dilihat")||[]);
 const btTunggu=()=>(BT.data||[]).filter(x=>x.status==="menunggu");
 const waktuTgl=iso=>{const d=new Date(iso);if(!iso||isNaN(d))return "";
   return new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(d)};
-// Tab Booth di menu bawah: disembunyikan bila database belum punya fungsi booth (diingat di HP ini sampai RPC berhasil lagi).
-let btAda=bacaJson("kasir.booth.ada")!==false;
-const tabBooth=()=>btAda||S.tab==="booth";
+// Tab Booth: selalu untuk pemilik; untuk kasir bila ada item booth di menu atau fungsi bukti QRIS ada (sesi ini).
+// Bendera lama "kasir.booth.ada" (bisa tersimpan false selamanya) dibuang.
+try{localStorage.removeItem("kasir.booth.ada")}catch(e){}
+let btAda=true;
+const itemBooth=i=>/^booth$/i.test(String(i&&i.category||"").trim());
+const menuBooth=()=>{const c=S.catalog;return c&&Array.isArray(c.items)?c.items.filter(itemBooth):[]};
+const tabBooth=()=>adaPemilik()||btAda||menuBooth().length>0||S.tab==="booth";
 async function fotoBooth(){for(const x of btTunggu()){const u=BT.url[x.proof_path];if(!x.proof_path||(u&&u.exp>Date.now()))continue;
   try{const r=await S.sb.storage.from("booth-bukti").createSignedUrl(x.proof_path,900);
     BT.url[x.proof_path]=r.error||!r.data?{u:null,exp:Date.now()+60000}:{u:r.data.signedUrl,exp:Date.now()+600000}}catch(e){}}}
 async function muatBooth(){if(!S.user||!S.me||S.screen!=="jual"||!daring()||BT.jalan||BT.mati)return;BT.jalan=true;
-  try{const d=await batasWaktu(rpc("booth_qris_list"),15000);BT.data=Array.isArray(d)?d:[];BT.galat="";if(!btAda){btAda=true;tulisJson("kasir.booth.ada",true)}
+  try{const d=await batasWaktu(rpc("booth_qris_list"),15000);BT.data=Array.isArray(d)?d:[];BT.galat="";btAda=true;
     const baru=btTunggu().filter(x=>!btDilihat.has(x.id));
     if(baru.length){for(const x of baru)btDilihat.add(x.id);tulisJson("kasir.booth.dilihat",[...btDilihat].slice(-300));
       const isi=baru.map(x=>rp(x.amount)+(x.ipad?" (iPad "+x.code+")":"")).join(", ");
@@ -962,7 +967,7 @@ async function muatBooth(){if(!S.user||!S.me||S.screen!=="jual"||!daring()||BT.j
     await fotoBooth()}
   catch(e){const m=(e&&e.message)||"";
     // Database tanpa fungsi booth (SQL iPadBooth belum dijalankan): berhenti mengecek sampai aplikasi dibuka lagi.
-    if(/booth_qris_list|does not exist|Could not find/i.test(m)){BT.mati=true;if(btAda){btAda=false;tulisJson("kasir.booth.ada",false)}}
+    if(/Could not find the function|function [^ ]*booth_qris_list[^ ]* does not exist/i.test(m)){BT.mati=true;btAda=false}
     BT.galat=/Khusus staf/.test(m)?"Akun ini bukan staf toko.":BT.mati?"Fitur Booth belum aktif di database. Minta pemilik menjalankan SQL iPadBooth.":errMsg(e)}
   finally{BT.jalan=false}
   // Di layar Booth: render ulang hanya bila isi/foto berubah (gambar tidak berkedip tiap 15 detik).
@@ -982,17 +987,27 @@ function vBukti(x){const u=BT.url[x.proof_path],tolak=BT.tolak===x.id;
       <p class="err" role="alert">${esc(BT.pesan)}</p>
       <div class="bukti-aksi"><button type="button" class="btn sm ghost" id="bt-batal">Batal</button><button type="submit" class="btn sm merah">Tolak bukti</button></div></form>`
     :`<div class="bukti-aksi"><button type="button" class="btn sm ghost" data-bt-tolak="${esc(x.id)}">Tolak</button><button type="button" class="btn sm" data-bt-ok="${esc(x.id)}"${BT.sibuk?" disabled":""}>${x.nota?"Uang masuk, foto bukti":"Uang masuk, terima"}</button></div>`}</div></li>`}
+// Jual tiket iPadBooth dari tab Booth (item kategori Booth tidak tampil di grid Jual). Masuk keranjang yang sama:
+// nota, laporan, dan tiket otomatis (booth__tiket_dari_nota) tetap seperti menjual dari grid.
+function vJualBooth(){const it=menuBooth();if(!it.length)return "";const n=J.cart.reduce((a,l)=>a+l.qty,0);
+  return `<section class="card" id="jual-booth"><h2>Jual tiket booth</h2><p class="small muted">Ketuk produk untuk masuk keranjang, lalu bayar di tab Jual. Tiket keluar otomatis setelah Lunas.</p>
+  <div class="menu">${it.flatMap(i=>(i.variants||[]).map(v=>`<button type="button" data-bt-jual="${esc(i.id)}:${esc(v.id)}"${habis(v.id)?' aria-disabled="true"':""}>${esc(v.name)}<span class="small">${rp(v.price)}</span></button>`)).join("")}</div>
+  ${n?`<button type="button" class="btn" id="bt-ke-jual">Bayar (${n} item di keranjang)</button>`:""}</section>`}
 function vBooth(){const d=BT.data,tunggu=btTunggu(),sudah=(d||[]).filter(x=>x.status!=="menunggu");
   const kepala=`<section class="card" id="booth"><div class="head"><h2>Booth · menunggu (${d?tunggu.length:"…"})</h2><span><button type="button" class="btn sm ghost" id="bt-segar">Muat ulang</button> <button type="button" class="btn sm ghost" id="bt-kembali">← Kembali</button></span></div>
     <p class="small muted">Bukti bayar QRIS tiket iPadBooth. Cocokkan nominal dan jam dengan uang masuk di aplikasi bank/QRIS toko. Foto bisa diedit orang, jadi jangan terima hanya dari foto.</p>
     ${BT.galat?`<p class="err" role="alert">${esc(BT.galat)}</p>`:""}`;
-  if(!d)return kepala+(BT.galat?"":daring()?kerangka(2):`<p class="muted">Cek bukti booth butuh internet.</p>`)+`</section>`;
-  return kepala+(tunggu.length?`<ul class="bukti-list">${tunggu.map(vBukti).join("")}</ul>`:`<p class="muted">Tidak ada bukti yang menunggu.</p>`)+`</section>
+  if(!d)return vJualBooth()+kepala+(BT.galat?"":daring()?kerangka(2):`<p class="muted">Cek bukti booth butuh internet.</p>`)+`</section>`;
+  return vJualBooth()+kepala+(tunggu.length?`<ul class="bukti-list">${tunggu.map(vBukti).join("")}</ul>`:`<p class="muted">Tidak ada bukti yang menunggu.</p>`)+`</section>
     <section class="card"><h2>24 jam terakhir</h2>${sudah.length?sudah.map(x=>`<div class="baris"><div>${rp(x.amount)} · ${x.ipad?"iPad "+esc(x.code||""):esc(x.nickname||"Member")}
       <div class="small muted">${esc(waktuTgl(x.decided_at))} oleh ${esc(x.by_name||"-")}${x.note?` · ${esc(x.note)}`:""}</div></div>
       <span class="lencana ${x.status==="ditolak"?"merah":"hijau"}">${x.status==="ditolak"?"ditolak":"diterima"}</span></div>`).join(""):`<p class="muted small">Belum ada.</p>`}</section>`}
 function bindBooth(){
   $("bt-kembali").onclick=()=>pindahTab("jual");
+  document.querySelectorAll("[data-bt-jual]").forEach(b=>b.onclick=()=>{const [iid,vid]=b.dataset.btJual.split(":");
+    const it=menuBooth().find(i=>String(i.id)===iid),v=it&&(it.variants||[]).find(x=>String(x.id)===vid);if(!v)return;
+    if(J.tahap==="selesai")J=J0();else J.tahap="menu";tambah(v,it,[]);toast(`${v.name} masuk keranjang.`,"ok");render()});
+  const kj=$("bt-ke-jual");if(kj)kj.onclick=()=>pindahTab("jual");
   $("bt-segar").onclick=()=>{BT.mati=false;muatBooth()};
   document.querySelectorAll("[data-bt-ok]").forEach(b=>b.onclick=()=>{const x=(BT.data||[]).find(y=>y.id===b.dataset.btOk);
     if(x&&x.nota){terimaBooth(x);return}
