@@ -18,15 +18,15 @@ const lebar=()=>KERTAS[kertas()];
    (rata-rata isi ke ~0,55 karena kertas thermal cenderung gelap), unsharp mask 3x3, lalu dithering:
    halus = Floyd–Steinberg serpentine (tanpa pola cacing/pita, kulit lembut); tajam = unsharp kuat + Atkinson;
    kontras = level lebih ketat + Atkinson (foto gelap/latar ramai). Pilihan pemilik: booth_settings.print.mutu. */
-const MUTU={halus:{usm:0.6,clip:0.01,ke:"fs"},tajam:{usm:1.1,clip:0.01,ke:"atkinson"},kontras:{usm:0.7,clip:0.03,ke:"fs",kontras:1.25}};
+const MUTU={halus:{usm:0.6,clip:0.01,ke:"fs"},tajam:{usm:0.8,clip:0.01,ke:"atkinson"},kontras:{usm:0.7,clip:0.03,ke:"fs",kontras:1.25}};
 function olah(rgba,w,h,m){const n=w*h,v=new Float32Array(n),isi=[];
   for(let i=0;i<n;i++){const a=rgba[i*4+3]/255;v[i]=255-(255-(0.299*rgba[i*4]+0.587*rgba[i*4+1]+0.114*rgba[i*4+2]))*a;if(v[i]<235)isi.push(v[i])}
   if(isi.length<n*0.02)return v; // hampir semua kertas/teks: biarkan
   isi.sort((a,b)=>a-b);const lo=isi[Math.floor(isi.length*m.clip)],hi=Math.max(lo+1,isi[Math.floor(isi.length*(1-m.clip))-1]);
   // gamma diukur di tengah gambar (wajah biasanya di tengah): foto melawan cahaya, wajah tetap terang
   let jml=0,c=0;for(let y=Math.floor(h*0.15);y<h*0.6;y++)for(let x=Math.floor(w*0.3);x<w*0.7;x++){const t=v[y*w+x];if(t<235){jml+=Math.min(1,Math.max(0,(t-lo)/(hi-lo)));c++}}
-  const rata=Math.min(0.9,Math.max(0.1,c?jml/c:0.5)),gm=Math.min(1.8,Math.max(0.4,Math.log(0.58)/Math.log(rata))),k=m.kontras||1;
-  for(let i=0;i<n;i++){if(v[i]>=235){v[i]=255;continue}
+  const rata=Math.min(0.9,Math.max(0.1,c?jml/c:0.5)),gm=Math.min(1.8,Math.max(0.4,Math.log(0.68)/Math.log(rata))),k=m.kontras||1;
+  for(let i=0;i<n;i++){if(v[i]>=235){v[i]=255;continue}if(v[i]<6){v[i]=0;continue} // tinta template (hitam murni): tetap pekat, tidak ikut ditaburi titik
     let t=Math.min(1,Math.max(0,(v[i]-lo)/(hi-lo)));t=Math.pow(t,gm);t=Math.min(1,Math.max(0,(t-0.5)*k+0.5));v[i]=t*254}
   if(m.usm){const b=new Float32Array(n);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0,c=0;
@@ -43,7 +43,9 @@ function dither(rgba,w,h,mutu){const m=MUTU[mutu||g.BOOTH_MUTU]||MUTU.tajam,abu=
   return abu}
 function escpos(rgba,w,h){const abu=dither(rgba,w,h);
   const bw=Math.ceil(w/8),keluar=[0x1b,0x40]; // ESC @
-  for(let y0=0;y0<h;y0+=24){const n=Math.min(24,h-y0);
+  // Blok raster besar (256 baris): printer mencetak tiap blok utuh tanpa berhenti-mulai. Blok 24 baris + data BLE yang
+  // lebih lambat dari kepala cetak = garis putih melintang di foto (terlihat di uji ODI ZM03, 4 Des 2026).
+  for(let y0=0;y0<h;y0+=256){const n=Math.min(256,h-y0);
     keluar.push(0x1d,0x76,0x30,0,bw&255,bw>>8,n&255,n>>8); // GS v 0
     for(let y=y0;y<y0+n;y++)for(let bx=0;bx<bw;bx++){let b=0;
       for(let k=0;k<8;k++){const x=bx*8+k;if(x<w&&abu[y*w+x]===0)b|=0x80>>k}keluar.push(b)}
@@ -115,7 +117,7 @@ async function kirim(data){
   if(!tulis)throw new Error(PESAN_BLE);
   const cepat=!!tulis.properties.writeWithoutResponse,ukuran=cepat?180:100;log("kirim",data.length,"byte",cepat?"wwr":"write");
   try{for(let i=0;i<data.length;i+=ukuran){const p=data.slice(i,i+ukuran);
-    if(cepat){await tulis.writeValueWithoutResponse(p);await new Promise(ok=>setTimeout(ok,25))} // jeda: buffer printer kecil
+    if(cepat){await tulis.writeValueWithoutResponse(p);await new Promise(ok=>setTimeout(ok,10))} // jeda pendek: data harus mengejar kepala cetak
     else await tulis.writeValue(p)}}
   catch(e){log("tulis gagal",e);tulis=null;throw new Error("Printer terputus saat mencetak. Dekatkan HP ke printer lalu coba lagi.")}
   log("selesai kirim")}

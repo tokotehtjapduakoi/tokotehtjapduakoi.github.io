@@ -85,34 +85,61 @@ function gambarSlot(x,o,c,s,i,sk){
 }
 function garisPutus(x,y,w,warna){x.save();x.strokeStyle=warna;x.lineWidth=2;x.setLineDash([8,6]);x.beginPath();x.moveTo(36,y);x.lineTo(w-36,y);x.stroke();x.restore()}
 
-/* Receipt Studio: struk thermal kenangan. Selalu bertanda BUKAN BUKTI PEMBAYARAN. */
+/* Receipt Studio: struk thermal kenangan. Selalu bertanda BUKAN BUKTI PEMBAYARAN.
+   Dirancang untuk kertas 58 mm (600 px -> 384 titik): teks mono besar, garis tebal, tidak ada bidang kosong panjang. */
 function struk(o){
-  const L=I.tataLetak("receipt"),sk=o.skala||1,lang=o.lang==="en"?"en":"id",T=I.STRUK[(o.struk&&o.struk.jenis)]||I.STRUK.klasik;
+  const L=I.tataLetak("receipt"),sk=o.skala||1,lang=o.lang==="en"?"en":"id",en=lang==="en",T=I.STRUK[(o.struk&&o.struk.jenis)]||I.STRUK.klasik;
   const cv=kanvas(L.w*sk,L.h*sk),x=cv.getContext("2d");x.scale(sk,sk);
-  const kertas="#FBFAF6",tinta="#1F1F1C",mono=I.FONT.mono;
-  x.fillStyle="#FFFFFF";x.fillRect(0,0,L.w,L.h); // di luar gerigi: putih, bukan hitam di JPEG
+  const kertas="#FBFAF6",tinta="#000000",mono=I.FONT.mono,W=L.w,KI=44,KA=W-44; // tinta hitam murni: tajam di kertas thermal
+  x.fillStyle="#FFFFFF";x.fillRect(0,0,W,L.h); // di luar gerigi: putih, bukan hitam di JPEG
   x.fillStyle=kertas;x.beginPath();x.moveTo(0,10); // tepi bergerigi atas & bawah
-  for(let i=0;i<=L.w;i+=20)x.lineTo(i,i%40?0:10);
-  for(let i=L.w;i>=0;i-=20)x.lineTo(i,L.h-(i%40?0:10));x.closePath();x.fill();
-  x.fillStyle=tinta;x.textAlign="center";
-  if(o.logo){x.globalAlpha=0.9;x.drawImage(o.logo,(L.w-96)/2,26,96,96);x.globalAlpha=1}
-  x.font=`700 26px ${mono}`;x.fillText("TOKO TEH · TJAP DUA KOI",L.w/2,150);
-  x.font=`500 20px ${mono}`;x.fillText(T[lang].toUpperCase(),L.w/2,182);
-  const w=o.waktu||new Date();
-  x.font=`500 17px ${mono}`;x.fillText(I.tglWita(w,lang).toUpperCase()+"  "+w.toLocaleTimeString("id-ID",{timeZone:"Asia/Makassar",hour:"2-digit",minute:"2-digit"}),L.w/2,212);
-  garisPutus(x,232,L.w,tinta);
+  for(let i=0;i<=W;i+=20)x.lineTo(i,i%40?0:10);
+  for(let i=W;i>=0;i-=20)x.lineTo(i,L.h-(i%40?0:10));x.closePath();x.fill();
+  x.fillStyle=tinta;x.strokeStyle=tinta;
+  const teks=(t,X,Y,f,al="center",maks)=>{x.font=f;x.textAlign=al;x.fillText(t,X,Y,maks||W-2*KI)};
+  const baris=(kiri,kanan,Y,f)=>{teks(kiri,KI,Y,f,"left",KA-KI-140);teks(kanan,KA,Y,f,"right",140)};
+  const garisTebal=Y=>{x.fillRect(KI,Y,KA-KI,4)};
+  const ombak=Y=>{x.save();x.lineWidth=3;x.beginPath();for(let X=KI;X<=KA;X+=2)x.lineTo(X,Y+Math.sin((X-KI)/9)*5);x.stroke();x.restore()}; // riak kolam
+  const w=o.waktu||new Date(),jam=w.toLocaleTimeString("id-ID",{timeZone:"Asia/Makassar",hour:"2-digit",minute:"2-digit"}).replace(".",":");
+  const no="KN-"+String(w.getHours()).padStart(2,"0")+String(w.getMinutes()).padStart(2,"0")+String(w.getSeconds()).padStart(2,"0");
+  // kepala
+  if(o.logo){x.drawImage(o.logo,(W-84)/2,22,84,84)}
+  teks("TOKO TEH · TJAP DUA KOI",W/2,134,`800 30px ${mono}`);
+  teks(en?"Caravan · Mahakam Lampion Garden":"Karavan · Mahakam Lampion Garden",W/2,162,`700 20px ${mono}`);
+  x.fillRect(KI+60,172,KA-KI-120,32);x.fillStyle=kertas;teks("★ "+T[lang].toUpperCase()+" ★",W/2,196,`800 21px ${mono}`);x.fillStyle=tinta;
+  baris("No. "+no,I.tglWita(w,lang).toUpperCase()+" "+jam,229,`700 19px ${mono}`);
+  garisTebal(238);
+  // foto + sudut bidik
   gambarSlot(x,o,{filter:"mono"},L.slots[0],0,sk);
-  garisPutus(x,758,L.w,tinta);
-  x.textAlign="left";x.font=`500 22px ${mono}`;let y=800;
-  for(const it of T.item[lang]){x.fillText("1x "+it,48,y,400);x.textAlign="right";x.fillText("∞",L.w-48,y);x.textAlign="left";y+=40}
-  garisPutus(x,y-6,L.w,tinta);y+=34;
-  x.font=`700 26px ${mono}`;x.fillText(lang==="en"?"TOTAL MEMORY":"TOTAL KENANGAN",48,y);x.textAlign="right";x.fillText("∞",L.w-48,y);x.textAlign="center";
-  const pesan=(o.teks||"").trim();y+=60;
-  if(pesan){x.font=`italic 500 24px ${mono}`;x.fillText("“"+pesan+"”",L.w/2,y,L.w-72);y+=50}
-  x.font=`700 20px ${mono}`;x.fillText("*** "+I.t(lang,"bukanBayar")+" ***",L.w/2,L.h-110,L.w-60);
-  x.font=`500 18px ${mono}`;x.fillText(lang==="en"?"Thank you for the memory":"Terima kasih untuk kenangannya",L.w/2,L.h-74,L.w-60);
-  // "barcode" hias (bukan kode transaksi)
-  for(let i=0,bx=150;bx<450;i++){const bw=1+((i*7)%4);x.fillRect(bx,L.h-60,bw,30);bx+=bw+2+((i*3)%3)}
+  const s=L.slots[0],k=22;x.save();x.lineWidth=5;
+  for(const [cx,cy,dx,dy] of [[s.x-8,s.y-8,1,1],[s.x+s.w+8,s.y-8,-1,1],[s.x-8,s.y+s.h+8,1,-1],[s.x+s.w+8,s.y+s.h+8,-1,-1]]){
+    x.beginPath();x.moveTo(cx+dx*k,cy);x.lineTo(cx,cy);x.lineTo(cx,cy+dy*k);x.stroke()}x.restore();
+  teks(en?"PHOTO 01 · ISO 400 · F/2.0 · SMILE MODE":"FOTO 01 · ISO 400 · F/2.0 · MODE SENYUM",W/2,s.y+s.h+42,`700 18px ${mono}`);
+  ombak(s.y+s.h+58);
+  // pesanan kenangan
+  let y=s.y+s.h+100;teks(en?"QTY  ITEM":"QTY  PESANAN",KI,y,`800 21px ${mono}`,"left");teks(en?"PRICE":"HARGA",KA,y,`800 21px ${mono}`,"right");y+=12;
+  garisPutus(x,y,W,tinta);y+=32;
+  const item=[...T.item[lang],en?"Koi luck":"Hoki koi",en?"Tea-scented hug":"Pelukan wangi teh"];
+  for(const it of item){baris("1x  "+it,"∞",y,`600 24px ${mono}`);y+=36}
+  garisPutus(x,y-8,W,tinta);y+=26;
+  baris("SUBTOTAL","∞",y,`600 21px ${mono}`);y+=30;
+  baris(en?"FRIENDSHIP DISC.":"DISKON PERSAHABATAN","100%",y,`600 21px ${mono}`);y+=10;
+  garisTebal(y);y+=38;
+  baris(en?"TOTAL MEMORY":"TOTAL KENANGAN","∞",y,`800 28px ${mono}`);y+=36;
+  baris(en?"PAID WITH":"DIBAYAR DENGAN",en?"SMILES":"SENYUM",y,`700 21px ${mono}`);y+=30;
+  baris(en?"CHANGE":"KEMBALIAN",en?"MEMORIES":"KENANGAN",y,`700 21px ${mono}`);y+=24;
+  ombak(y);y+=42;
+  const pesan=(o.teks||"").trim();
+  if(pesan){x.save();x.lineWidth=3;x.strokeRect(KI,y-28,KA-KI,64);x.restore();teks("“"+pesan+"”",W/2,y+12,`italic 600 22px ${mono}`,"center",KA-KI-24);y+=64}
+  else{teks(en?"MOOD TODAY: ★★★★★":"MOOD HARI INI: ★★★★★",W/2,y,`800 23px ${mono}`);y+=32;
+    teks(en?"Weather in the heart: sunny":"Cuaca hati: cerah berawan teh",W/2,y,`700 20px ${mono}`);y+=26}
+  // kaki
+  const kaki=L.h-160;
+  teks("*** "+I.t(lang,"bukanBayar")+" ***",W/2,kaki,`800 20px ${mono}`);
+  teks(en?"Thank you for the memory":"Terima kasih untuk kenangannya",W/2,kaki+30,`700 20px ${mono}`);
+  teks("IG @tokoteh.tjapduakoi",W/2,kaki+58,`800 21px ${mono}`);
+  for(let i=0,bx=130;bx<470;i++){const bw=2+((i*7)%4);x.fillRect(bx,kaki+74,bw,36);bx+=bw+2+((i*3)%3)} // "barcode" hias (bukan kode transaksi)
+  teks(no,W/2,kaki+132,`700 18px ${mono}`);
   return cv;
 }
 

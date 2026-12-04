@@ -11,7 +11,7 @@ const LAYOUT={
   strip3:{shots:3,w:600,h:1800},
   strip4:{shots:4,w:600,h:1800},
   grid4:{shots:4,w:1200,h:1800},
-  receipt:{shots:1,w:600,h:1300}, // struk thermal 2 inci
+  receipt:{shots:1,w:600,h:1580}, // struk thermal 2 inci (isi ramai, tanpa bidang kosong)
   card:{shots:1,w:744,h:1039},    // kartu 63x88 mm @300dpi
   poster:{shots:1,w:1200,h:1800}, // Koi Scene Memory: poster film 4x6
   tiket:{shots:1,w:1800,h:700}    // Koi Music Memory: tiket konser 6x2.3 inci
