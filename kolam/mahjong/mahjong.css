@@ -36,7 +36,7 @@ img.qris{display:block;width:100%;max-width:280px;margin:4px auto 8px;border-rad
 #qris-box{display:grid;gap:8px;justify-items:center}
 
 /* ---------- gerak papan (hanya transform/opacity; dimatikan saat prefers-reduced-motion) ---------- */
-.ubin{transition:transform .18s cubic-bezier(.2,1.4,.4,1),opacity .18s ease,filter .12s ease}
+.ubin{transition:transform .18s cubic-bezier(.2,1.4,.4,1),opacity .18s ease}
 .ubin:not(.terkunci):not(:disabled):active{transform:translateY(1px) scale(.95)}
 /* dipilih: ubin terangkat + cahaya emas di belakang */
 .ubin::after{content:"";position:absolute;inset:-5px;border-radius:10px;background:radial-gradient(closest-side,rgba(201,162,75,.55),rgba(201,162,75,0));opacity:0;transition:opacity .18s ease;pointer-events:none;z-index:-1}
@@ -111,4 +111,22 @@ img.qris{display:block;width:100%;max-width:280px;margin:4px auto 8px;border-rad
 @keyframes hias-masuk{from{opacity:0;transform:translateX(var(--x)) rotate(0) scale(.6)}to{opacity:1;transform:rotate(var(--r))}}
 .angka3{margin-top:4px}
 @media (prefers-reduced-motion:reduce){.progres i{transition:none}.hasil.menang .ubin-hias{animation:none}}
-@media (max-width:359px){.card.meja{padding:12px 6px}.papan{padding:3px}}
+
+/* ---------- semua layar: HP kecil, HP lipat, tablet, laptop ---------- */
+.mj-koi .app{min-height:100dvh;align-content:start;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 28px)}
+@media (min-width:768px){.mj-koi .app{max-width:600px}}
+/* HP sempit (termasuk layar luar HP lipat): meja melebar ke tepi supaya ubin tetap besar */
+@media (max-width:399px){.mj-koi .card.meja{margin-inline:-6px;padding:12px 4px}}
+@media (max-width:359px){.mj-koi .card.meja{margin-inline:-12px}}
+@media (max-width:399px){.mj-koi .papan{padding:2px}.mj-koi .alat .btn{font-size:13px}}
+.bar-main{flex-wrap:nowrap}
+.bisu{flex:none;width:44px;height:44px;display:grid;place-items:center;border:2px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:2px 2px 0 var(--line);transition:transform .12s ease}
+.bisu svg{width:22px;height:22px}
+.bisu[aria-pressed="true"]{color:var(--muted);background:var(--soft)}
+.bisu:active{transform:translate(2px,2px)}
+/* pegas: ubin terangkat memantul halus (linear() = kurva pegas; peramban lama memakai cubic-bezier di atas) */
+@supports (transition-timing-function:linear(0,1)){
+  .ubin{transition:transform .5s linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077 20.4%,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1.004 83.8%,1),opacity .18s ease}
+  .ubin:not(.terkunci):not(:disabled):active{transition-duration:.08s;transition-timing-function:ease-out}
+}
+@media (prefers-reduced-motion:reduce){.bisu,.ubin,.ubin:not(.terkunci):not(:disabled):active{transition:none}}
