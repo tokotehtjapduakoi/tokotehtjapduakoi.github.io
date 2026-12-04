@@ -456,8 +456,8 @@ async function motionBerbingkai(){
     const berhenti=new Promise(ok=>{rec.onstop=ok});
     rec.start(250);v.currentTime=0;await v.play();if(audio){try{audio.el.currentTime=audio.mulai}catch(e){}audio.gain.gain.setValueAtTime(0,audio.ac.currentTime);audio.gain.gain.linearRampToValueAtTime(1,audio.ac.currentTime+0.4)}
     await new Promise(ok=>{v.onended=ok;setTimeout(ok,Math.min(10000,((v.duration&&isFinite(v.duration))?v.duration:4)*1000+1500))});
-    if(story){const sisa=Math.max(0,6500-(performance.now()-mulaiT)); // Struk Hidup minimal 6,5 detik (klip diam di bingkai terakhir)
-      if(audio)audio.gain.gain.linearRampToValueAtTime(0,audio.ac.currentTime+sisa/1000+0.2); // musik memudar di akhir
+    if(story){const sisa=Math.max(0,(R.DURASI_HIDUP||12)*1000-(performance.now()-mulaiT)); // Struk Hidup 12 detik (klip Live diam di bingkai terakhir)
+      if(audio){const a=audio.ac.currentTime,akhir=a+sisa/1000;audio.gain.gain.setValueAtTime(1,Math.max(a,akhir-1.5));audio.gain.gain.linearRampToValueAtTime(0,akhir)} // musik memudar 1,5 detik terakhir
       await new Promise(ok=>setTimeout(ok,sisa))}
     jalan=false;rec.stop();await berhenti;
     const b=new Blob(potong,{type:I.mimeDasar(mime)});return b.size>1000?b:null;

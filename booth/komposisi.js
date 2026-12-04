@@ -349,8 +349,10 @@ const TEMA_HIDUP={
   musik:{latar:["#14141c","#3a1630","#0b0b12"],emoji:["🎵","🎶","🎧","🎤"],lentera:0,koi:1,piringan:true}
 };
 const mulus=p=>p<=0?0:p>=1?1:1-Math.pow(1-p,3);
-// Kamera Struk Hidup: [detik, zoom, titik fokus (0 = atas struk, 1 = bawah)]. Masuk utuh -> dekati foto -> turun ke isi -> mundur.
-const KAMERA=[[0,1,0.5],[1.3,1,0.5],[2.3,1.85,0.3],[3.7,1.85,0.3],[4.7,1.6,0.63],[5.7,1.6,0.63],[6.5,1.1,0.5]];
+// Kamera Struk Hidup (12 detik): [detik, zoom, titik fokus (0 = atas struk, 1 = bawah)].
+// Masuk utuh -> dekati foto -> turun ke isi -> mundur, lalu ±5 detik struk utuh diam untuk dilihat (hiasan tetap bergerak).
+const DURASI_HIDUP=12;
+const KAMERA=[[0,1,0.5],[1.3,1,0.5],[2.3,1.85,0.3],[4.3,1.85,0.3],[5.3,1.6,0.63],[6.6,1.6,0.63],[7.4,1,0.5],[12,1,0.5]];
 function kamera(t){for(let i=1;i<KAMERA.length;i++)if(t<=KAMERA[i][0]){const a=KAMERA[i-1],b=KAMERA[i],p=(t-a[0])/(b[0]-a[0]),e=p<0.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
   return [a[1]+(b[1]-a[1])*e,a[2]+(b[2]-a[2])*e]}const z=KAMERA[KAMERA.length-1];return [z[1],z[2]]}
 function koiBerenang(x,im,cx,cy,lebar,sudut,t,arah){if(!im||!im.width)return;const h=lebar*im.height/im.width,sw=im.width,sh=im.height;
@@ -414,5 +416,5 @@ function lentera(x,cx,cy,r,ayun,a){if(a<=0)return;x.save();x.globalAlpha=a;x.tra
 function muatGambar(src){return new Promise((ok,gagal)=>{const im=new Image();im.crossOrigin="anonymous";
   im.onload=()=>ok(im);im.onerror=()=>gagal(new Error("Gambar gagal dimuat: "+src));im.src=src})}
 
-g.BoothKomposisi={rangkai,keJpeg,muatGambar,kanvas,hidupStory};
+g.BoothKomposisi={rangkai,keJpeg,muatGambar,kanvas,hidupStory,DURASI_HIDUP};
 })(window);
