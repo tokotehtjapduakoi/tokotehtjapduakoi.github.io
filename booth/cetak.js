@@ -20,16 +20,32 @@ let tulis=null,alat=null;
 const didukung=()=>!!(navigator.bluetooth&&navigator.bluetooth.requestDevice);
 
 /* rgba (Uint8ClampedArray) w x h → byte ESC/POS: reset, gambar raster per 24 baris, majukan kertas. */
-function dither(rgba,w,h){
-  const abu=new Float32Array(w*h);
-  for(let i=0;i<w*h;i++){const a=rgba[i*4+3]/255;let v=255-(255-(0.299*rgba[i*4]+0.587*rgba[i*4+1]+0.114*rgba[i*4+2]))*a;
-    v=v>=228?255:255*Math.pow(Math.min(1,Math.max(0,(v/255-0.5)*1.15+0.5)),0.85); // kontras +15% & sedikit terang: wajah tidak gosong di kertas thermal
-    abu[i]=v} // kertas krem/hampir putih = putih bersih, bukan taburan titik
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){ // Floyd–Steinberg: gradasi foto jadi titik, bukan blok hitam
-    const i=y*w+x,lama=abu[i],baru=lama<128?0:255,e=lama-baru;abu[i]=baru;
-    if(x+1<w)abu[i+1]+=e*7/16;
-    if(y+1<h){if(x>0)abu[i+w-1]+=e*3/16;abu[i+w]+=e*5/16;if(x+1<w)abu[i+w+1]+=e/16}
-  }
+/* Mutu foto thermal (203 dpi, 1 bit). Tiap foto: level otomatis (persentil isi, kertas putih diabaikan), gamma otomatis
+   (rata-rata isi ke ~0,55 karena kertas thermal cenderung gelap), unsharp mask 3x3, lalu dithering:
+   halus = Floyd–Steinberg serpentine (tanpa pola cacing/pita, kulit lembut); tajam = unsharp kuat + Atkinson;
+   kontras = level lebih ketat + Atkinson (foto gelap/latar ramai). Pilihan pemilik: booth_settings.print.mutu. */
+const MUTU={halus:{usm:0.6,clip:0.01,ke:"fs"},tajam:{usm:1.1,clip:0.01,ke:"atkinson"},kontras:{usm:0.7,clip:0.03,ke:"fs",kontras:1.25}};
+function olah(rgba,w,h,m){const n=w*h,v=new Float32Array(n),isi=[];
+  for(let i=0;i<n;i++){const a=rgba[i*4+3]/255;v[i]=255-(255-(0.299*rgba[i*4]+0.587*rgba[i*4+1]+0.114*rgba[i*4+2]))*a;if(v[i]<235)isi.push(v[i])}
+  if(isi.length<n*0.02)return v; // hampir semua kertas/teks: biarkan
+  isi.sort((a,b)=>a-b);const lo=isi[Math.floor(isi.length*m.clip)],hi=Math.max(lo+1,isi[Math.floor(isi.length*(1-m.clip))-1]);
+  // gamma diukur di tengah gambar (wajah biasanya di tengah): foto melawan cahaya, wajah tetap terang
+  let jml=0,c=0;for(let y=Math.floor(h*0.15);y<h*0.6;y++)for(let x=Math.floor(w*0.3);x<w*0.7;x++){const t=v[y*w+x];if(t<235){jml+=Math.min(1,Math.max(0,(t-lo)/(hi-lo)));c++}}
+  const rata=Math.min(0.9,Math.max(0.1,c?jml/c:0.5)),gm=Math.min(1.8,Math.max(0.4,Math.log(0.58)/Math.log(rata))),k=m.kontras||1;
+  for(let i=0;i<n;i++){if(v[i]>=235){v[i]=255;continue}
+    let t=Math.min(1,Math.max(0,(v[i]-lo)/(hi-lo)));t=Math.pow(t,gm);t=Math.min(1,Math.max(0,(t-0.5)*k+0.5));v[i]=t*254}
+  if(m.usm){const b=new Float32Array(n);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0,c=0;
+      for(let dy=-1;dy<=1;dy++){const yy=y+dy;if(yy<0||yy>=h)continue;for(let dx=-1;dx<=1;dx++){const xx=x+dx;if(xx<0||xx>=w)continue;s+=v[yy*w+xx];c++}}
+      b[y*w+x]=s/c}
+    for(let i=0;i<n;i++)if(v[i]<255)v[i]=Math.min(254,Math.max(0,v[i]+m.usm*(v[i]-b[i])))}
+  return v}
+function dither(rgba,w,h,mutu){const m=MUTU[mutu||g.BOOTH_MUTU]||MUTU.tajam,abu=olah(rgba,w,h,m);
+  for(let y=0;y<h;y++){const kiri=y%2===0; // serpentine: arah bolak-balik tiap baris
+    for(let j=0;j<w;j++){const x=kiri?j:w-1-j,d=kiri?1:-1,i=y*w+x,lama=abu[i],baru=lama<128?0:255,e=lama-baru;abu[i]=baru;
+      const tambah=(xx,yy,f)=>{if(xx>=0&&xx<w&&yy<h)abu[yy*w+xx]+=e*f};
+      if(m.ke==="atkinson"){tambah(x+d,y,1/8);tambah(x+2*d,y,1/8);tambah(x-d,y+1,1/8);tambah(x,y+1,1/8);tambah(x+d,y+1,1/8);tambah(x,y+2,1/8)}
+      else{tambah(x+d,y,7/16);tambah(x-d,y+1,3/16);tambah(x,y+1,5/16);tambah(x+d,y+1,1/16)}}}
   return abu}
 function escpos(rgba,w,h){const abu=dither(rgba,w,h);
   const bw=Math.ceil(w/8),keluar=[0x1b,0x40]; // ESC @
@@ -53,7 +69,7 @@ async function siapkan(cv,qrGambar,teksQr,mm){
 }
 
 // Deteksi fitur, bukan OS: iPhone/iPad dengan browser Bluefy punya navigator.bluetooth dan boleh memakai jalur ini.
-const PESAN_BLE="Printer tidak ditemukan atau gagal tersambung. Printer ini mungkin tidak mendukung Bluetooth Low Energy (banyak printer murah hanya Bluetooth klasik). Pakai 'Gambar ke app printer'.";
+const PESAN_BLE="Printer tidak ditemukan lewat Bluetooth LE atau gagal tersambung. Kalau printer hanya Bluetooth klasik: di iPhone/iPad pakai 'Gambar ke app printer', di Android pakai RawBT. Pastikan printer menyala dan tidak sedang tersambung ke HP lain.";
 const KUNCI_ALAT="booth.printerId";
 async function pasang(a){alat=a;alat.addEventListener("gattserverdisconnected",()=>{tulis=null});
   try{localStorage.setItem(KUNCI_ALAT,a.id)}catch(e){}
@@ -145,5 +161,5 @@ async function cetakUlang(url,layout,atur={}){
     return bagikan(await gambarStruk(cv,null,"",mm),"struk-tjapduakoi.png")}
   return cetakFoto(cv,layout,"foto-booth-"+layout)}
 
-g.BoothCetak={cetakUlang,didukung,sambung,cetak,siapkan,escpos,dither,gambarStruk,bagikan,tersambung,nama,lebar,kertas,aturKertas,KERTAS,lembarFoto,cetakFoto};
+g.BoothCetak={MUTU,cetakUlang,didukung,sambung,cetak,siapkan,escpos,dither,gambarStruk,bagikan,tersambung,nama,lebar,kertas,aturKertas,KERTAS,lembarFoto,cetakFoto};
 })(typeof window!=="undefined"?window:globalThis);

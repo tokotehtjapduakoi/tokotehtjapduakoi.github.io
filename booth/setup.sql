@@ -140,7 +140,9 @@ alter table public.booth_settings add column if not exists proof_days int not nu
 -- Cetak hasil foto (Pemilik Booth -> Atur): aktif, otomatis setelah foto jadi (bawaan tidak), salinan 1-2,
 -- lebar struk thermal 58/80, foto = printer foto 4R sudah ada (bawaan belum).
 alter table public.booth_settings add column if not exists print jsonb not null
-  default '{"aktif": true, "otomatis": false, "salinan": 1, "struk_mm": 80, "foto": false}'::jsonb;
+  default '{"aktif": true, "otomatis": false, "salinan": 1, "struk_mm": 80, "foto": false, "mutu": "tajam"}'::jsonb;
+-- Mutu foto thermal (tajam/halus/kontras): lengkapi baris lama yang belum punya kuncinya.
+update public.booth_settings set print = print || '{"mutu": "tajam"}'::jsonb where id = 1 and not print ? 'mutu';
 
 create table if not exists public.booth_tickets(
   id uuid primary key default gen_random_uuid(),
@@ -641,7 +643,8 @@ begin
   return jsonb_build_object('aktif', coalesce((p->>'aktif')::boolean, true), 'otomatis', coalesce((p->>'otomatis')::boolean, false),
     'salinan', least(greatest(coalesce((p->>'salinan')::int, 1), 1), 2),
     'struk_mm', case when p->>'struk_mm' in ('58', '80') then (p->>'struk_mm')::int else 80 end,
-    'foto', coalesce((p->>'foto')::boolean, false));
+    'foto', coalesce((p->>'foto')::boolean, false),
+    'mutu', case when p->>'mutu' in ('halus', 'tajam', 'kontras') then p->>'mutu' else 'tajam' end);
 end $$;
 revoke execute on function public.booth__print_bersih(jsonb) from public, anon, authenticated;
 

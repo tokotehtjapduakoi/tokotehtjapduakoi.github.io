@@ -92,7 +92,7 @@ const btBisa=()=>!!(g.navigator&&navigator.bluetooth&&navigator.bluetooth.reques
 async function cariTulis(srv){for(const l of await srv.getPrimaryServices())for(const c of await l.getCharacteristics())
   if(c.properties.writeWithoutResponse||c.properties.write)return c;return null}
 // Deteksi fitur, bukan OS: iPhone dengan browser Bluefy punya navigator.bluetooth dan boleh memakai jalur ini.
-const PESAN_BLE="Printer tidak ditemukan atau gagal tersambung. Printer ini mungkin tidak mendukung Bluetooth Low Energy (banyak printer murah hanya Bluetooth klasik). Pakai 'Gambar ke app printer'.";
+const PESAN_BLE="Printer tidak ditemukan lewat Bluetooth LE atau gagal tersambung. Kalau printer hanya Bluetooth klasik: di iPhone pakai 'Gambar ke app printer', di Android pakai RawBT (cara Print). Pastikan printer menyala dan tidak sedang tersambung ke HP lain.";
 async function pasang(a){alat=a;alat.addEventListener("gattserverdisconnected",()=>{tulis=null});
   try{tulis=await cariTulis(await alat.gatt.connect())}catch(e){tulis=null}
   if(!tulis)throw new Error(PESAN_BLE);

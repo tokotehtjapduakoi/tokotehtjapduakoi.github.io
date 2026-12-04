@@ -51,7 +51,7 @@ let logo=null,diamSejak=Date.now(),hasilSampai=0;
 const t=(k,isi)=>I.t(S.lang,k,isi);
 const st=()=>(S.kiosk&&S.kiosk.settings)||{};
 // Setelan cetak pemilik (booth_settings.print). Server lama tanpa kolom: cetak struk tetap ada, otomatis mati, 4R disembunyikan.
-const cetakAtur=()=>{const p={aktif:true,otomatis:false,salinan:1,struk_mm:80,foto:false,...(st().print||{})};window.BOOTH_STRUK_MM=p.struk_mm;return p};
+const cetakAtur=()=>{const p={aktif:true,otomatis:false,salinan:1,struk_mm:80,foto:false,mutu:"tajam",...(st().print||{})};window.BOOTH_STRUK_MM=p.struk_mm;window.BOOTH_MUTU=p.mutu;return p};
 async function rpc(fn,a){const {data,error}=await S.sb.rpc(fn,a||{});if(error)throw error;return data}
 
 function deviceId(){let id=null;try{id=localStorage.getItem("booth.device")}catch(e){}

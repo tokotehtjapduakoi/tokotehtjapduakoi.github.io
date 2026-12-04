@@ -622,9 +622,10 @@ def test_setelan_cetak_dan_cetak_ulang_kasir(db):
     """Setelan cetak pemilik (bawaan: tombol ada, otomatis mati, 1 salinan, 80 mm, printer foto belum ada) + cetak ulang 24 jam oleh staf."""
     kru, pemilik = siap(db)
     awal = j(db, f"select booth_kiosk('{DEV}')", kru)["settings"]["print"]
-    assert awal == {"aktif": True, "otomatis": False, "salinan": 1, "struk_mm": 80, "foto": False}
-    s = j(db, """select booth_settings_save('{"print": {"otomatis": true, "salinan": 9, "struk_mm": 57}}')""", pemilik)
-    assert s["print"] == {"aktif": True, "otomatis": True, "salinan": 2, "struk_mm": 80, "foto": False}
+    assert awal == {"aktif": True, "otomatis": False, "salinan": 1, "struk_mm": 80, "foto": False, "mutu": "tajam"}
+    s = j(db, """select booth_settings_save('{"print": {"otomatis": true, "salinan": 9, "struk_mm": 57, "mutu": "x"}}')""", pemilik)
+    assert s["print"] == {"aktif": True, "otomatis": True, "salinan": 2, "struk_mm": 80, "foto": False, "mutu": "tajam"}
+    assert j(db, """select booth_settings_save('{"print": {"mutu": "halus"}}')""", pemilik)["print"]["mutu"] == "halus"
     with pytest.raises(SqlError, match="tidak sah"):
         db.sql("""select booth_settings_save('{"print": 5}')""", sebagai=pemilik)
     sesi = mulai(db, kru, layout="receipt")
