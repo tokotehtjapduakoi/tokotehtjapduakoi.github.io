@@ -553,6 +553,9 @@ function vOpsiAtur(c){const os=c.options||[];
   <button type="button" class="btn" id="op-tambah">Tambah pilihan</button></section>`}
 function vMenuAtur(c){return c.items.map(i=>`<section class="card"><div class="head"><h3>${esc(i.name)}${lencanaOff(i.active)}</h3>${toggle("data-item",i.id,i.active)}</div>
   ${i.category?`<p class="small muted">${esc(i.category)}</p>`:""}
+  ${"description" in i?`<label for="ds-${esc(i.id)}" class="small">Deskripsi di menu online <span class="muted">(kosongkan bila tidak perlu)</span></label>
+  <div class="baris-atur"><input id="ds-${esc(i.id)}" maxlength="120" autocomplete="off" value="${esc(i.description||"")}" placeholder="mis. Teh susu kental, dikocok berbusa">
+    <button type="button" class="btn sm" data-deskripsi="${esc(i.id)}" aria-label="Simpan deskripsi ${esc(i.name)}">Simpan</button></div>`:""}
   <div class="baris"><span class="small">Pilihan pesanan: <b>${i.has_options?"dipakai":"tidak"}</b></span><button type="button" class="btn sm ghost" data-item-opsi="${esc(i.id)}" data-pakai="${i.has_options?"0":"1"}">${i.has_options?"Jangan pakai":"Pakai pilihan"}</button></div>
   ${i.variants.map(v=>`<div class="baris-atur var"><span class="nama">${esc(v.name)}${lencanaOff(v.active)}</span>
     <input id="hrg-${esc(v.id)}" inputmode="numeric" autocomplete="off" value="${esc(v.price)}" aria-label="Harga ${esc(i.name)} ${esc(v.name)}">
@@ -680,6 +683,7 @@ function bindAtur(){const G=P.atur;
   tekan("ke-kas",()=>A.pindahTab("kas"));tekan("ke-nota",()=>A.pindahTab("nota"));
   klik("[data-seksi]",b=>{G.sec=b.dataset.seksi;G.yakin=null;A.render();if(G.sec==="laci")muatKas()});
   klik("[data-item]",b=>simpan("pos_item_save",{id:Number(b.dataset.item),active:b.dataset.aktif==="1"}));
+  klik("[data-deskripsi]",b=>simpan("pos_item_save",{id:Number(b.dataset.deskripsi),description:nilai("ds-"+b.dataset.deskripsi)},"Deskripsi disimpan."));
   klik("[data-item-opsi]",b=>simpan("pos_item_save",{id:Number(b.dataset.itemOpsi),has_options:b.dataset.pakai==="1"}));
   klik("[data-opsi-aktif]",b=>simpan("pos_option_save",{id:Number(b.dataset.opsiAktif),active:b.dataset.aktif==="1"}));
   klik("[data-opsi-harga]",b=>{const v=digit(nilai("oh-"+b.dataset.opsiHarga));if(v===""){G.galat="Isi harga tambahan (0 boleh).";A.render();return}

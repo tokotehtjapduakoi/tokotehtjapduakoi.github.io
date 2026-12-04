@@ -229,7 +229,7 @@ function vPanel(v){const g=[...new Set(v.options.map(o=>o.grp))];
 const KET={"Struk Kenangan":"Foto booth + cetak 1 lembar"};
 const ketItem=n=>KET[n]?`<small class="ket">${esc(KET[n])}</small>`:"";
 function vMenu(items){const kats=[...new Set(items.map(i=>i.category||"Menu"))],aktif=bisaPesan();
-  return kats.map(k=>`<h2><span>${esc(k)}</span></h2><div class="kat">`+items.filter(i=>(i.category||"Menu")===k).map(i=>`<div class="item"><b>${esc(i.name)}</b>${ketItem(i.name)}
+  return kats.map(k=>`<h2><span>${esc(k)}</span></h2><div class="kat">`+items.filter(i=>(i.category||"Menu")===k).map(i=>`<div class="item"><b>${esc(i.name)}</b>${i.description?`<small class="ket">${esc(i.description)}</small>`:ketItem(i.name)}
     ${(i.variants||[]).map(v=>{const nm=`${esc(i.name)} ${esc(v.name)}`,n=L.filter(l=>l.vid===v.id).reduce((a,l)=>a+l.qty,0);
       return `<div class="var${v.sold_out?" habis":""}"><span class="ukuran">${badge(v.price)}<span>${esc(v.name)}${ketItem(v.name)}</span></span>${v.sold_out?`<span class="lencana" aria-label="${nm} habis">Habis</span>`
         :!aktif?""
