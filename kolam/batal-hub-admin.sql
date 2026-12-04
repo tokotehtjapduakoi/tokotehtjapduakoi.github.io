@@ -4,6 +4,7 @@ update public.kk_staff set role = 'kasir' where role = 'admin';
 create or replace function public.kk_is_owner() returns boolean
 language sql stable security definer set search_path = public as
 $$ select exists(select 1 from kk_staff where user_id = auth.uid() and role = 'pemilik') $$;
+drop function if exists public.kk_set_peran(uuid, text, jsonb);
 drop function if exists public.kk_set_peran(uuid, text, text[]);
 drop function if exists public.kk_peran_log();
 drop function if exists public.kk_peran_saya();

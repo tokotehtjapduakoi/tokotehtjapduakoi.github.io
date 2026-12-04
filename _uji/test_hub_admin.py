@@ -14,7 +14,7 @@ def jalur(p):
 def pemilik_admin(db, modul=("booth", "cek")):
     bos = aal2(db.user("bos@x.id", peran="pemilik"))
     adm = db.user("adm@x.id", peran="kasir")
-    db.sql(f"select kk_set_peran('{adm['sub']}', 'admin', array{list(modul)}::text[])", sebagai=bos)
+    db.sql(f"select kk_set_peran('{adm['sub']}', 'admin', '{json.dumps(list(modul))}')", sebagai=bos)
     return bos, adm
 
 
@@ -52,7 +52,7 @@ def test_urusan_staf_selalu_khusus_pemilik(db):
               "/rpc/pos_security_status", "/kk_staff"):
         assert not boleh(db, a2, p), p
     with pytest.raises(SqlError, match="Khusus pemilik"):
-        db.sql(jalur("/rpc/kk_set_peran") + f"select kk_set_peran('{adm['sub']}', 'kasir', '{{}}')", sebagai=a2)
+        db.sql(jalur("/rpc/kk_set_peran") + f"select kk_set_peran('{adm['sub']}', 'kasir', '[]')", sebagai=a2)
 
 
 def test_fungsi_modul_jalan_untuk_admin(db):
@@ -73,7 +73,7 @@ def test_set_peran_dicatat_dan_dicabut(db):
     bos, adm = pemilik_admin(db, ("booth",))
     saya = json.loads(db.sql("select kk_peran_saya()", sebagai=aal2(adm))[0][0])
     assert saya["role"] == "admin" and saya["modules"] == ["booth"]
-    db.sql(f"select kk_set_peran('{adm['sub']}', 'kasir', '{{}}')", sebagai=bos)
+    db.sql(f"select kk_set_peran('{adm['sub']}', 'kasir', '[]')", sebagai=bos)
     assert db.sql(f"select role, modules from kk_staff where user_id = '{adm['sub']}'") == [("kasir", "{}")]
     log = json.loads(db.sql("select kk_peran_log()", sebagai=bos)[0][0])
     assert [x["ke"] for x in log] == ["kasir", "admin"]
@@ -83,13 +83,13 @@ def test_set_peran_dicatat_dan_dicabut(db):
 def test_set_peran_aturan(db):
     bos, adm = pemilik_admin(db)
     with pytest.raises(SqlError, match="Modul tidak dikenal"):
-        db.sql(f"select kk_set_peran('{adm['sub']}', 'admin', array['dompet'])", sebagai=bos)
+        db.sql(f"select kk_set_peran('{adm['sub']}', 'admin', '[\"dompet\"]')", sebagai=bos)
     with pytest.raises(SqlError, match="minimal satu modul"):
-        db.sql(f"select kk_set_peran('{adm['sub']}', 'admin', '{{}}')", sebagai=bos)
+        db.sql(f"select kk_set_peran('{adm['sub']}', 'admin', '[]')", sebagai=bos)
     with pytest.raises(SqlError, match="sendiri"):
-        db.sql(f"select kk_set_peran('{bos['sub']}', 'admin', array['booth'])", sebagai=bos)
+        db.sql(f"select kk_set_peran('{bos['sub']}', 'admin', '[\"booth\"]')", sebagai=bos)
     bos2 = db.user("bos2@x.id", peran="pemilik")
     with pytest.raises(SqlError, match="pemilik tidak diubah"):
-        db.sql(f"select kk_set_peran('{bos2['sub']}', 'admin', array['booth'])", sebagai=bos)
+        db.sql(f"select kk_set_peran('{bos2['sub']}', 'admin', '[\"booth\"]')", sebagai=bos)
     with pytest.raises(SqlError, match="Khusus pemilik"):  # pemilik tanpa kode 2 langkah
-        db.sql(f"select kk_set_peran('{adm['sub']}', 'kasir', '{{}}')", sebagai={**bos, "aal": "aal1"})
+        db.sql(f"select kk_set_peran('{adm['sub']}', 'kasir', '[]')", sebagai={**bos, "aal": "aal1"})

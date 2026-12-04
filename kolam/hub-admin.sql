@@ -64,9 +64,10 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- ---------- Pemilik memberi / mencabut peran admin ----------
--- p_role: 'admin' (dengan p_modules) atau 'kasir' (admin dicabut, tetap bisa jualan di Kasir).
+-- p_modules: daftar JSON, mis. ["booth","cek"]. p_role: 'admin' (dengan p_modules) atau 'kasir' (admin dicabut, tetap bisa jualan di Kasir).
 -- Pemilik lain dan diri sendiri tidak bisa diubah di sini. Setiap perubahan dicatat di pos_audit.
-create or replace function public.kk_set_peran(p_user uuid, p_role text, p_modules text[] default '{}') returns jsonb
+drop function if exists public.kk_set_peran(uuid, text, text[]);
+create or replace function public.kk_set_peran(p_user uuid, p_role text, p_modules jsonb default '[]') returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare v_old kk_staff; v_new kk_staff; v_mod text[];
 begin
@@ -77,7 +78,8 @@ begin
   if v_old.user_id is null then raise exception 'Staf tidak ada'; end if;
   if v_old.role = 'pemilik' then raise exception 'Peran pemilik tidak diubah di sini'; end if;
   if p_role not in ('admin', 'kasir') then raise exception 'Peran harus admin atau kasir'; end if;
-  select coalesce(array_agg(distinct m order by m), '{}') into v_mod from unnest(coalesce(p_modules, '{}')) m where m is not null;
+  if jsonb_typeof(coalesce(p_modules, '[]')) <> 'array' then raise exception 'Modul harus berupa daftar'; end if;
+  select coalesce(array_agg(distinct m order by m), '{}') into v_mod from jsonb_array_elements_text(coalesce(p_modules, '[]')) m where m is not null;
   if not v_mod <@ array['kolam','booth','kasir','keuangan','cek','mahjong'] then raise exception 'Modul tidak dikenal'; end if;
   if p_role = 'admin' and cardinality(v_mod) = 0 then raise exception 'Centang minimal satu modul'; end if;
   if p_role = 'kasir' then v_mod := '{}'; end if;
@@ -104,7 +106,7 @@ begin
      where a.tbl = 'kk_staff' and a.action = 'peran' order by a.at desc limit 50) y), '[]'::jsonb);
 end $$;
 
-revoke execute on function public.kk_peran_saya(), public.kk_set_peran(uuid, text, text[]), public.kk_peran_log()
+revoke execute on function public.kk_peran_saya(), public.kk_set_peran(uuid, text, jsonb), public.kk_peran_log()
   from public, anon;
-grant execute on function public.kk_peran_saya(), public.kk_set_peran(uuid, text, text[]), public.kk_peran_log(),
+grant execute on function public.kk_peran_saya(), public.kk_set_peran(uuid, text, jsonb), public.kk_peran_log(),
   public.kk_is_owner() to authenticated;
