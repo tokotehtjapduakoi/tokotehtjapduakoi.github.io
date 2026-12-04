@@ -527,7 +527,7 @@ function bindSetuju(){const m=$("set-muat");if(m)m.onclick=()=>muatSetuju();
     if(y&&y.k===k&&y.setuju===setuju){b.disabled=true;putusKeluar(b.dataset.keluar,setuju)}else{P.set.yakin={k,setuju};A.render()}})}
 
 /* ---------- Atur ---------- */
-const SEKSI=[["menu","Menu"],["metode","Metode bayar"],["diskon","Diskon"],["laci","Laci kas"],["perangkat","Perangkat"],["staf","Staf"],["karyawan","Karyawan"],["backup","Backup"]];
+const SEKSI=[["menu","Menu"],["metode","Metode bayar"],["diskon","Diskon"],["laci","Laci kas"],["perangkat","Perangkat"],["staf","Staf"],["karyawan","Karyawan"],["printer","Printer"],["backup","Backup"]];
 async function muatAtur(){const G=P.atur;G.memuat=true;G.galat="";
   try{[G.cat,G.devs]=await Promise.all([A.rpc("pos_catalog_all"),A.rpc("pos_devices_list")])}
   catch(e){G.galat=A.errMsg(e)}
@@ -667,6 +667,7 @@ function vAtur(){const G=P.atur,c=G.cat;
     ${G.galat?`<p class="err" role="alert">${esc(G.galat)}</p>`:""}</section>`;
   if(G.sec==="laci")return kepala+vLaci();
   if(G.sec==="backup")return kepala+vBackup();
+  if(G.sec==="printer")return kepala+`<section class="card"><h2>Printer nota</h2>${A.vAturCetak()}</section>`;
   if(G.sec==="karyawan")return kepala+vKaryawan();
   if(!c)return kepala+(G.memuat?A.kerangka(4):"");
   return kepala+({menu:vMenuAtur,metode:vMetodeAtur,diskon:vDiskonAtur,perangkat:vPerangkatAtur,staf:vStafAtur}[G.sec])(c)}
@@ -675,6 +676,7 @@ function bindAtur(){const G=P.atur;
   const id=$;const tekan=(i,fn)=>{const b=id(i);if(b)b.onclick=fn};
   tekan("atur-muat",()=>{if(G.sec==="laci")muatKas();else muatAtur()});
   if(G.sec==="laci")bindLaci();
+  if(G.sec==="printer")A.bindAturCetak();
   if(G.sec==="karyawan")bindKaryawan();
   if(G.sec==="staf")bindStaf();
   const lg=$("lg-muat");if(lg)lg.onclick=muatLogin;

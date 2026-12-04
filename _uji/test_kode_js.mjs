@@ -59,3 +59,26 @@ test("antrean dari nomor nota", () => {
   assert.equal(K.antrean("U261125-AB12CD"), null);
   assert.equal(K.antrean(null), null);
 });
+
+// ---------- Nota thermal (kasir/cetak.js): 32 kolom (58 mm) / 48 kolom (80 mm), nama panjang dibungkus, tidak dipotong ----------
+globalThis.qrcode = createRequire(import.meta.url)("../kolam/vendor/qrcode-generator-1.4.4.js");
+const C = createRequire(import.meta.url)("../kasir/cetak.js");
+const NOTA = { no: "K261204-007", at: "2026-12-04T06:05:00Z", kasir: "Ocha", nama: "Rina", antre: 7,
+  baris: [{ qty: 2, item: "Teh Tarik Tjap Dua Koi", variant: "Besar (Less sugar, Es batu sedikit) “tanpa sedotan”", price: 22000 },
+    { qty: 1, item: "Superkalifragilistikekspialidosiusmenunggu", variant: "Mozarella", price: 0 }],
+  sub: 44000, diskon: 4000, total: 40000, metode: "Tunai", uang: 50000, kembali: 10000, kode: "AB12-CD34-EF", urlKlaim: "https://x.id/kolam/?k=AB12CD34EF" };
+test("nota thermal pas lebar kertas dan lengkap", () => {
+  for (const mm of [58, 80]) {
+    const t = C.teks(NOTA, mm), w = C.KOLOM[mm];
+    assert.deepEqual(t.filter((s) => s.length > w), [], `${mm} mm melebihi ${w} kolom`);
+    const isi = t.join("\n").replace(/\s+/g, " ");
+    for (const harus of ["Teh Tarik Tjap Dua Koi", "Mahakam Lampion Garden", "K261204-007", "Ocha", "Rp44.000", "-Rp4.000", "Rp40.000",
+      "Tunai", "Rp50.000", "Rp10.000", "[QR]", "AB12-CD34-EF", "@tokoteh.tjapduakoi", "gratis", "\"tanpa sedotan\""]) assert.ok(isi.includes(harus), `${mm}: ${harus}`);
+    assert.ok(t.join("").replace(/\s+/g, "").includes("Superkalifragilistikekspialidosiusmenunggu"), "nama panjang utuh");
+    const b = C.escpos(NOTA, mm);
+    assert.deepEqual([b[0], b[1]], [0x1b, 0x40]);
+    assert.ok([...b].every((x) => x <= 255));
+  }
+  assert.ok(!C.teks({ ...NOTA, uji: true }, 58).includes("[QR]"), "nota uji tanpa QR klaim");
+  assert.ok(C.teks({ ...NOTA, ulang: true }, 58).join().includes("CETAK ULANG"));
+});

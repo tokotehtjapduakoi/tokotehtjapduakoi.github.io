@@ -442,3 +442,9 @@ body.ada-tab .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 80px)}
 /* layar masuk: logo koi milik toko di samping judul */
 .merek{display:flex;align-items:center;gap:10px}
 .merek img{flex:none;border-radius:50%;box-shadow:0 0 0 2px var(--emas,#C9A24B)}
+/* Cetak nota thermal: panel setelan per HP + tombol di Lunas/Nota */
+.cetak-atur{display:grid;gap:12px}
+.cetak-atur .saklar{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
+.cetak-atur .saklar input{width:22px;height:22px;flex:none}
+.cetak-lipat summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.cetak-ket{margin:2px 0 6px}
