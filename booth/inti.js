@@ -92,8 +92,14 @@ const STRUK={
   makanan:{id:"Struk Makanan",en:"Food Receipt",jenis:"makanan",hias:"makanan"},
   ramalan:{id:"Struk Ramalan",en:"Fortune Receipt",jenis:"ramalan",hias:"ramalan"},
   playlist:{id:"Struk Playlist",en:"Playlist Receipt",jenis:"lagu",hias:"musik",lagu:"campur"},
-  hindia:{id:"Struk Lagu Hindia",en:"Hindia Songs Receipt",jenis:"lagu",hias:"musik",lagu:"hindia"},
+  hindia:{id:"Struk Lagu Hindia",en:"Hindia Songs Receipt",jenis:"lagu",hias:"musik",lagu:"hindia",gaya:"bayangan"},
   perunggu:{id:"Struk Lagu Perunggu",en:"Perunggu Songs Receipt",jenis:"lagu",hias:"musik",lagu:"perunggu"}
+};
+// Gaya visual struk bertema (versi HP & video). Terinspirasi suasana album, tidak menyalin sampulnya.
+// bayangan = sepia hangat, ruang berdebu, cahaya jendela, film lama. cahaya = biru berkabut, sorot cahaya dari atas, detak jantung.
+const GAYA_STRUK={
+  bayangan:{kertas:"#F1E3C8",tinta:"#2A1D12",hijau:"#5A3A1E",marun:"#8A4B23",emas:"#B07A35",pita:"#3B2614",teksPita:"#F1D9A8",filter:"sepia",ornamen:"film",hias:"bayangan"},
+  cahaya:{kertas:"#E8EEF2",tinta:"#0E1A26",hijau:"#1E3A5F",marun:"#2F6F8F",emas:"#6F9BB5",pita:"#13263D",teksPita:"#CFE3EE",filter:"sejuk",ornamen:"detak",hias:"cahaya"}
 };
 // Data acak struk khas. Judul lagu & nama musisi saja (tanpa lirik, tanpa durasi); judul dicek dari daftar rilis (Des 2026).
 const STRUK_DATA={
@@ -281,7 +287,7 @@ function ikonLayout(l){const L=tataLetak(l);
 // Gaya yang mewakili satu produk (Strip Foto → strip 3).
 const gayaWakil=ls=>{const a=Array.isArray(ls)&&ls.length?ls:["strip3"];return a.includes("strip3")?"strip3":a[0]};
 const BoothInti={ikonLayout,gayaWakil,LAYOUT,LAYOUT_URUT,LAYOUT_PENUH,tataLetak,potongCover,FILTER,FILTER_URUT,filterPiksel,TEMA_DASAR,temaCfg,FONT,
-  STRUK,STRUK_URUT,STRUK_ACAK,STRUK_DATA,acak,ELEMEN,ELEMEN_URUT,RARITY_WARNA,
+  STRUK,STRUK_URUT,STRUK_ACAK,STRUK_DATA,GAYA_STRUK,acak,ELEMEN,ELEMEN_URUT,RARITY_WARNA,
   TEKS,t,tglWita,pilihMime,mimeDasar,ekstensi,jalur,tandaTangan,urlBerkas,tokenSah,urlMemori};
 if(typeof module!=="undefined"&&module.exports)module.exports=BoothInti;else g.BoothInti=BoothInti;
 })(typeof window!=="undefined"?window:globalThis);
