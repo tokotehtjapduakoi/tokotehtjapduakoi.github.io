@@ -428,12 +428,12 @@ async function motionBerbingkai(){
   v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.src=url;
   v.style.cssText="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none";document.body.appendChild(v);
   const pembuka=v.play().catch(()=>{}); // dipanggil langsung dari ketukan Simpan: iOS mengizinkan pemutaran berikutnya
-  // Struk Hidup: lagu orisinal brand "Teh Tarik Sore" (bebas hak cipta) ikut direkam, tidak keluar dari speaker iPad.
+  // Struk Hidup: lagu unggahan pemilik (jika ada) ikut direkam, tidak keluar dari speaker iPad. Tanpa lagu: video tanpa suara.
   // Dibuat sebelum await pertama supaya izin ketukan Simpan masih berlaku untuk memutar audio.
   let audio=null;
-  const lagu=story?(musikUrl[S.struk]||musikUrl.semua||null):null; // lagu pemilik untuk jenis struk ini; tanpa itu: lagu orisinal brand
-  if(story)try{const el=new Audio(),AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
-    el.crossOrigin="anonymous";el.preload="auto";el.src=lagu?lagu.url:"../assets/musik-teh-tarik-sore.mp3";
+  const lagu=story?(musikUrl[S.struk]||musikUrl.semua||null):null; // lagu unggahan pemilik untuk jenis struk ini; tanpa itu: video tanpa suara
+  if(story&&lagu)try{const el=new Audio(),AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
+    el.crossOrigin="anonymous";el.preload="auto";el.src=lagu.url;
     const gain=ac.createGain(),dst=ac.createMediaStreamDestination();ac.createMediaElementSource(el).connect(gain);gain.connect(dst);
     el.loop=true;audio={el,ac,gain,dst,mulai:lagu?lagu.mulai:0};el.play().catch(()=>{audio=null})}catch(e){audio=null}
   const opsi=Object.assign(opsiRangkai(sk),{shots:S.shots.map((s,i)=>i===akhir?v:s),

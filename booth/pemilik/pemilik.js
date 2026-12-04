@@ -216,9 +216,9 @@ const JENIS_MUSIK=["semua",...I.STRUK_URUT];
 const namaJenis=k=>k==="semua"?"Semua jenis (bawaan)":I.STRUK[k].id;
 function vMusik(s){const m=s.musik||{};
   return `<section class="card" id="musik"><h2>Musik video Struk Hidup</h2>
-    <p class="small muted">Lagu yang diputar di video paket Struk Hidup (±12 detik, mulai dari detik yang Anda pilih). Tanpa lagu: dipakai lagu orisinal "Teh Tarik Sore".
+    <p class="small muted">Lagu yang diputar di video paket Struk Hidup (±12 detik, mulai dari detik yang Anda pilih). Tanpa lagu: video tanpa suara.
     Lagu disimpan privat: hanya akun pemilik & iPad booth yang bisa memutarnya.</p>
-    <ul class="daftar">${JENIS_MUSIK.map(k=>{const v=m[k];return `<li><span><b>${esc(namaJenis(k))}</b><br><span class="small muted">${v?`${esc(v.judul||v.path)} · mulai detik ${v.mulai||0}`:"lagu orisinal Teh Tarik Sore"}</span></span>
+    <ul class="daftar">${JENIS_MUSIK.map(k=>{const v=m[k];return `<li><span><b>${esc(namaJenis(k))}</b><br><span class="small muted">${v?`${esc(v.judul||v.path)} · mulai detik ${v.mulai||0}`:"tanpa lagu (video tanpa suara)"}</span></span>
       <span>${v?`<button type="button" class="btn sm ghost" data-musik-putar="${k}">Putar</button> <button type="button" class="btn sm ghost" data-musik-hapus="${k}">Hapus</button>`:""}</span></li>`}).join("")}</ul>
     <audio id="musik-contoh" controls preload="none" hidden></audio>
     <form id="fm" class="form-tema">

@@ -132,6 +132,8 @@ function struk(o){
   const s=L.slots[0],k=22;x.save();x.lineWidth=5;x.strokeStyle=cetak?P.tinta:P.emas;
   for(const [cx,cy,dx,dy] of [[s.x-8,s.y-8,1,1],[s.x+s.w+8,s.y-8,-1,1],[s.x-8,s.y+s.h+8,1,-1],[s.x+s.w+8,s.y+s.h+8,-1,-1]]){
     x.beginPath();x.moveTo(cx+dx*k,cy);x.lineTo(cx,cy);x.lineTo(cx,cy+dy*k);x.stroke()}x.restore();
+  if(orn==="film"&&!cetak)for(const [tx,ty,rt] of [[s.x+18,s.y+14,-0.6],[s.x+s.w-18,s.y+14,0.6]]){x.save();x.translate(tx,ty);x.rotate(rt); // selotip kertas di sudut foto
+    x.fillStyle="rgba(232,212,170,.85)";x.fillRect(-36,-11,72,22);x.fillStyle="rgba(120,90,50,.15)";for(let i=-34;i<36;i+=6)x.fillRect(i,-11,2,22);x.restore()}
   teks(en?"PHOTO 01 · ISO 400 · F/2.0 · SMILE MODE":"FOTO 01 · ISO 400 · F/2.0 · MODE SENYUM",W/2,s.y+s.h+42,`700 18px ${mono}`);
   ombak(s.y+s.h+58,P.emas);
   let y=s.y+s.h+100;
@@ -163,7 +165,17 @@ function struk(o){
     baris(en?"LUCKY MENU":"MENU HOKI",pilih(D.makanan[lang])[0],y,`700 21px ${mono}`,P.marun);y+=20;
     ombak(y,P.emas);y+=40;
   }else if(T.jenis==="lagu"){
-    const sumber=T.lagu==="campur"?[...D.lagu.lain,...D.lagu.hindia.slice(0,4),...D.lagu.perunggu.slice(0,3)]:D.lagu[T.lagu],daftar=ambil(sumber,5);
+    const sumber=T.lagu==="campur"?[...D.lagu.lain,...D.lagu.hindia.slice(0,4),...D.lagu.perunggu.slice(0,3)]:D.lagu[T.lagu],daftar=ambil(sumber,orn==="film"?4:5); // gaya film: 4 lagu, ada ruang untuk voice note & catatan
+    if(orn==="film"){ // gaya Bayangan (Hindia): gelembung voice note + lagu yang diputar, bukan pemutar musik
+      warna(P.hijau);teks(en?"VOICE NOTE FOR YOU":"VOICE NOTE UNTUKMU",KI,y,`800 20px ${mono}`,"left");warna(P.tinta);y+=16;
+      const bx=KI,bw=KA-KI,bh=74;x.save();x.fillStyle=cetak?"#fff":P.pita;x.strokeStyle=P.tinta;x.lineWidth=cetak?3:0;
+      x.beginPath();x.roundRect?x.roundRect(bx,y,bw,bh,37):x.rect(bx,y,bw,bh);x.fill();if(cetak)x.stroke();
+      x.fillStyle=cetak?"#000":P.teksPita;x.beginPath();x.arc(bx+40,y+bh/2,20,0,Math.PI*2);x.fill(); // tombol putar
+      x.fillStyle=cetak?"#fff":P.pita;x.beginPath();x.moveTo(bx+34,y+bh/2-10);x.lineTo(bx+50,y+bh/2);x.lineTo(bx+34,y+bh/2+10);x.closePath();x.fill();
+      x.fillStyle=cetak?"#000":P.teksPita;for(let i=0,X=bx+78;X<bx+bw-80;i++,X+=8){const hh=6+Math.abs(Math.sin(i*0.7+rnd()*2))*30;x.fillRect(X,y+bh/2-hh/2,4,hh)} // gelombang suara
+      x.font=`700 18px ${mono}`;x.textAlign="right";x.fillText("0:"+String(10+Math.floor(rnd()*50)),bx+bw-22,y+bh/2+6);x.restore();y+=bh+40;
+      teks((en?"Now playing: ":"Sedang diputar: ")+daftar[0][0],KI,y,`700 21px ${mono}`,"left",KA-KI);y+=26;teks(daftar[0][1],KI,y,`600 18px ${mono}`,"left");y+=36;
+    }else{
     // kotak "sedang diputar" + bilah putar
     x.save();x.lineWidth=4;x.strokeStyle=P.hijau;x.strokeRect(KI,y-30,KA-KI,150);x.restore();
     warna(P.hijau);teks(en?"♪ NOW PLAYING":"♪ SEDANG DIPUTAR",KI+16,y,`800 20px ${mono}`,"left");warna(P.tinta);
@@ -174,13 +186,18 @@ function struk(o){
       if(i===1){x.moveTo(cx-6,cy-9);x.lineTo(cx+9,cy);x.lineTo(cx-6,cy+9);x.closePath()}
       else{const a=i===0?-1:1;x.moveTo(cx-6*a,cy-8);x.lineTo(cx+6*a,cy);x.lineTo(cx-6*a,cy+8);x.closePath();x.rect(a>0?cx+7:cx-10,cy-8,3,16)}
       x.fill()}
-    y+=154;
+    y+=154;}
     teks(en?"#   SONG":"#   LAGU",KI,y,`800 20px ${mono}`,"left");y+=10;putus(y,P.emas);y+=30;
     daftar.forEach(([judul,artis],i)=>{warna(P.marun);teks(String(i+1).padStart(2,"0"),KI,y,`800 22px ${mono}`,"left");warna(P.tinta);
       teks(judul,KI+48,y,`700 22px ${mono}`,"left",KA-KI-48);teks(artis,KI+48,y+24,`600 17px ${mono}`,"left",KA-KI-48);y+=52});
     putus(y-12,P.emas);y+=22;
     baris(en?"TOTAL SONGS":"TOTAL LAGU",String(daftar.length),y,`800 24px ${mono}`,P.marun);y+=28;
     teks(en?"Played at the Tjap Dua Koi caravan":"Diputar di karavan Tjap Dua Koi",W/2,y,`600 18px ${mono}`);y+=16;ombak(y,P.emas);y+=40;
+    if(orn==="film"){ // catatan tulisan tangan (kalimat buatan sendiri, bukan lirik)
+      const catatan=en?["Take it slow, you are enough.","Come home when you're tired.","Thank you for holding on this far.","Today can be simple.","You are not alone."]
+                      :["Pelan-pelan saja, kamu sudah cukup.","Pulanglah kalau lelah.","Terima kasih sudah bertahan sejauh ini.","Hari ini boleh sederhana.","Kamu tidak sendirian."];
+      x.save();x.translate(W/2,y+4);x.rotate(-0.03);warna(P.marun);x.font=`italic 600 30px "Snell Roundhand","Segoe Script","Bradley Hand",cursive`;x.textAlign="center";
+      x.fillText(pilih(catatan),0,0,KA-KI);x.restore();warna(P.tinta);y+=40}
   }else{ // daftar kenangan
     teks(en?"QTY  ITEM":"QTY  PESANAN",KI,y,`800 21px ${mono}`,"left");teks(en?"PRICE":"HARGA",KA,y,`800 21px ${mono}`,"right");y+=12;putus(y,P.emas);y+=32;
     const sisa=A.item[lang].slice(),item=[...T.item[lang]];
@@ -369,14 +386,26 @@ function koiBerenang(x,im,cx,cy,lebar,sudut,t,arah){if(!im||!im.width)return;con
   const pot=0.5;x.save();x.translate(-lebar*0.02,0);x.rotate(Math.sin(t*9)*0.16);
   x.drawImage(im,0,0,sw*pot,sh,-lebar*pot,-h/2,lebar*pot+1,h);x.restore();
   x.drawImage(im,sw*pot,0,sw*(1-pot),sh,0,-h/2,lebar*(1-pot),h);x.restore()}
+// Siluet sosok menari (digambar sederhana; diburamkan jadi bayangan). s = skala, t = detik.
+function sosokMenari(x,cx,cy,s,t){const a=Math.sin(t*2.2),b=Math.sin(t*2.2+1.6);x.save();x.translate(cx,cy);x.scale(s,s);x.rotate(a*0.08);
+  x.beginPath();x.arc(0,-92,16,0,Math.PI*2);x.fill();x.beginPath();x.ellipse(0,-40,20,40,0,0,Math.PI*2);x.fill();
+  const tungkai=(px,py,sudut,pj,tb)=>{x.save();x.translate(px,py);x.rotate(sudut);x.fillRect(-tb/2,0,tb,pj);x.restore()};
+  tungkai(-14,-68,2.4+a*0.9,58,11);tungkai(14,-68,-2.4-b*0.9,58,11);tungkai(-8,-6,0.25+b*0.35,72,14);tungkai(8,-6,-0.25+a*0.35,72,14);x.restore()}
 /* Suasana video untuk gaya bertema (GAYA_STRUK). depan=false: latar di belakang struk; depan=true: lapisan di depan. */
 function suasanaGaya(x,W,H,t,hias,depan){const rr=I.acak("suasana-"+hias);
   if(hias==="bayangan"){ // ruang berdebu, cahaya jendela miring, bayangan lewat, film lama
     if(!depan){const gr=x.createLinearGradient(0,0,W*0.4,H);["#2a1a0e","#4a2e17","#160d07"].forEach((c,i)=>gr.addColorStop(i/2,c));x.fillStyle=gr;x.fillRect(0,0,W,H);
       x.save();x.globalCompositeOperation="lighter";for(let i=0;i<3;i++){const a=0.07+0.04*Math.sin(t*1.7+i*2);x.fillStyle=`rgba(255,196,120,${a})`;
         x.beginPath();x.moveTo(-60+i*170,-40);x.lineTo(60+i*170,-40);x.lineTo(W*0.55+i*170,H+40);x.lineTo(W*0.25+i*170,H+40);x.fill()}x.restore();
-      const per=5,f=(t%per)/per;x.save();x.filter="blur(28px)";x.fillStyle="rgba(10,5,2,.55)"; // bayangan sosok yang lewat
-      x.beginPath();x.ellipse(-200+f*(W+400),H*0.45,110,330,0.15,0,Math.PI*2);x.fill();x.restore()}
+      // bayangan sosok menari di dinding (samar, bergerak pelan kiri-kanan)
+      x.save();x.filter="blur(14px)";x.fillStyle="rgba(10,5,2,.55)";sosokMenari(x,W*0.5+Math.sin(t*0.5)*W*0.32,H*0.5,2.2,t);x.restore();
+      // tirai jendela berayun di sorot cahaya
+      x.save();x.globalAlpha=0.22;x.fillStyle="#f3d9a6";for(let k=0;k<2;k++){x.beginPath();const X0=20+k*120;x.moveTo(X0,0);
+        for(let Y=0;Y<=H*0.7;Y+=20)x.lineTo(X0+Math.sin(Y/90+t*1.4+k)*18+Y*0.05,Y);for(let Y=H*0.7;Y>=0;Y-=20)x.lineTo(X0+90+Math.sin(Y/80+t*1.2+k)*22+Y*0.07,Y);x.fill()}x.restore();
+      // lampu bohlam menggantung, bergoyang
+      const ay=Math.sin(t*1.1)*0.22,lx=W*0.8,panjang=H*0.2;x.save();x.translate(lx,0);x.rotate(ay);x.strokeStyle="#1a100a";x.lineWidth=3;x.beginPath();x.moveTo(0,0);x.lineTo(0,panjang);x.stroke();
+      const cg=x.createRadialGradient(0,panjang+22,4,0,panjang+22,160);cg.addColorStop(0,"rgba(255,214,150,.55)");cg.addColorStop(1,"rgba(255,214,150,0)");x.fillStyle=cg;x.fillRect(-160,panjang-140,320,320);
+      x.fillStyle="#ffe7b0";x.beginPath();x.arc(0,panjang+22,18,0,Math.PI*2);x.fill();x.fillStyle="#2a1a0e";x.fillRect(-9,panjang-2,18,12);x.restore()}
     for(let i=0;i<(depan?22:50);i++){const px=rr()*W,py=rr()*H,kec=10+rr()*25;const X=(px+Math.sin(t*0.6+i)*30+t*kec*0.4)%W,Y=(py-t*kec+H*5)%H;
       x.fillStyle=`rgba(255,214,150,${0.25+0.4*Math.abs(Math.sin(t*2+i))})`;x.beginPath();x.arc(X,Y,depan?2.4:1.6,0,Math.PI*2);x.fill()}
     if(depan){for(let i=0;i<500;i++){x.fillStyle=`rgba(${rr()<0.5?"0,0,0":"255,230,190"},${0.05+rr()*0.06})`;x.fillRect(rr()*W,(rr()*H+t*997)%H,1.5,1.5)} // butir film
@@ -430,13 +459,16 @@ function hidupStory(out,o){const x=out.getContext("2d"),W=out.width,H=out.height
   const rot=(-6+masuk*4+Math.sin(t*1.2)*0.8)*Math.PI/180/z;
   x.save();x.translate(W/2,H*0.5+(1-masuk)*H*0.95);x.rotate(rot);x.scale(z,z);x.translate(0,-(fy-0.5)*tinggiTampil+Math.sin(t*1.6)*4);
   x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=40;x.shadowOffsetY=18;
-  x.drawImage(rc,-lebarTampil/2,-tinggiTampil/2,lebarTampil,tinggiTampil);x.restore();
+  x.drawImage(rc,-lebarTampil/2,-tinggiTampil/2,lebarTampil,tinggiTampil);
+  if(GY&&GY.ornamen==="film"){x.shadowColor="transparent";for(const sx of [-1,1]){x.save();x.translate(sx*lebarTampil*0.38,-tinggiTampil/2+4);x.rotate(sx*0.35); // struk ditempel selotip di dinding
+    x.fillStyle="rgba(232,212,170,.9)";x.fillRect(-40,-12,80,24);x.restore()}}
+  x.restore();
   lapisan(true);if(GY)suasanaGaya(x,W,H,t,GY.hias,true);
   // keterangan musik di bawah (lagu orisinal brand; lagu artis ditambahkan pelanggan lewat stiker Musik IG yang berlisensi)
-  const ket=o.hidup.judulLagu?"♪ "+o.hidup.judulLagu:T.jenis==="lagu"?"♪ Teh Tarik Sore · tambah lagu favoritmu lewat stiker Musik IG":"♪ Teh Tarik Sore · musik orisinal Tjap Dua Koi";
-  x.font=`600 22px ${I.FONT.mono}`;x.textAlign="center";x.textBaseline="middle";const lk=Math.min(W-40,x.measureText(ket).width+40);
+  const ket=o.hidup.judulLagu?"♪ "+o.hidup.judulLagu:T.jenis==="lagu"?"♪ Tambah lagunya lewat stiker Musik IG":"";
+  if(ket){x.font=`600 22px ${I.FONT.mono}`;x.textAlign="center";x.textBaseline="middle";const lk=Math.min(W-40,x.measureText(ket).width+40);
   x.fillStyle="rgba(0,0,0,.55)";x.beginPath();x.roundRect?x.roundRect((W-lk)/2,H-70,lk,44,22):x.rect((W-lk)/2,H-70,lk,44);x.fill();
-  x.fillStyle="#fff";x.fillText(ket,W/2,H-48,W-60);
+  x.fillStyle="#fff";x.fillText(ket,W/2,H-48,W-60)}
   x.restore();return out}
 function lentera(x,cx,cy,r,ayun,a){if(a<=0)return;x.save();x.globalAlpha=a;x.translate(cx,cy);x.rotate(ayun);
   x.shadowColor="rgba(255,190,80,.95)";x.shadowBlur=28;
