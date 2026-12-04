@@ -102,8 +102,8 @@ test("pemilik: Beranda, modul Booth dengan bilah, beri peran admin; admin hanya 
     assert.equal(await a.page.getByRole("link", { name: n }).count(), 0, String(n));
   assert.equal(await a.page.getByText("omzet kemarin").count(), 0, "angka keuangan tidak tampil");
   // fitur khusus pemilik tampil terkunci (gembok), bukan tautan; label peran di kepala
-  for (const n of ["Kasir", "Laporan keuangan", "Staf & peran admin"])
-    await a.page.locator(".pintu.terkunci", { hasText: n }).getByText("khusus pemilik").waitFor();
+  for (const k of ["kasir", "keuangan", "staf"])
+    await a.page.locator(`.pintu.terkunci[data-modul="${k}"]`).getByText("khusus pemilik").waitFor();
   assert.equal(await a.page.locator(".lencana-peran").textContent(), "Admin");
   await a.page.getByText(/cek barang/).first().waitFor();
   await a.page.screenshot({ path: path.join(LAYAR, "4-beranda-admin.png"), fullPage: true });
