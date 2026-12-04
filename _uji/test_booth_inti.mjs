@@ -74,11 +74,10 @@ test("cetak struk thermal: gambar jadi raster ESC/POS GS v 0 (hitam = bit 1), ke
   for (let x = 0; x < 8; x++) { const i = x * 4; rgba[i] = rgba[i + 1] = rgba[i + 2] = 0 } // baris 0: 8 titik pertama hitam
   const d = C.escpos(rgba, w, h);
   assert.deepEqual([...d.slice(0, 2)], [0x1b, 0x40]);
-  assert.deepEqual([...d.slice(2, 10)], [0x1d, 0x76, 0x30, 0, 2, 0, 24, 0]); // 2 byte per baris, potongan 24 baris
+  assert.deepEqual([...d.slice(2, 10)], [0x1d, 0x76, 0x30, 0, 2, 0, 25, 0]); // 2 byte per baris, satu blok (blok besar: tanpa garis putih)
   assert.deepEqual([...d.slice(10, 12)], [0xff, 0x00]);
-  assert.ok(d.slice(12, 10 + 2 * 24).every(b => b === 0), "sisa potongan putih");
-  const k2 = 10 + 2 * 24;
-  assert.deepEqual([...d.slice(k2, k2 + 8)], [0x1d, 0x76, 0x30, 0, 2, 0, 1, 0]); // sisa 1 baris
+  assert.ok(d.slice(12, 10 + 2 * 25).every(b => b === 0), "sisa blok putih");
+  assert.equal(d.length, 10 + 2 * 25 + 3);
   assert.deepEqual([...d.slice(-3)], [0x1b, 0x64, 4]);
   assert.equal(C.lebar(), 576, "bawaan kertas 80 mm");
   assert.equal(C.kertas(), 80);
