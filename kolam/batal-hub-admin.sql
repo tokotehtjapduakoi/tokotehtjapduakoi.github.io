@@ -9,6 +9,7 @@ drop function if exists public.kk_set_peran(uuid, text, text[]);
 drop function if exists public.kk_peran_log();
 drop function if exists public.kk_peran_saya();
 drop function if exists public.kk__modul(text);
+drop function if exists public.kk__khusus_pemilik();
 alter table public.kk_staff drop constraint if exists kk_staff_modules_check;
 alter table public.kk_staff drop column if exists modules;
 alter table public.kk_staff drop constraint if exists kk_staff_role_check;

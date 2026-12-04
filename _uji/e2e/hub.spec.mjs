@@ -48,6 +48,8 @@ test("pemilik: Beranda, modul Booth dengan bilah, beri peran admin; admin hanya 
   for (const n of ["Kolam Koi", "Booth foto", "Kasir", "Laporan keuangan", "Cek Barang", "Mahjong", "Staf & peran admin"])
     await page.getByRole("link", { name: new RegExp("^" + n) }).first().waitFor();
   assert.equal(await page.getByRole("link", { name: /^Kasir/ }).first().getAttribute("href"), "../../kasir/?dari=admin#setujui");
+  assert.equal(await page.locator(".lencana-peran").textContent(), "Pemilik");
+  assert.equal(await page.locator(".terkunci").count(), 0, "pemilik tidak melihat gembok");
   await page.screenshot({ path: path.join(LAYAR, "1-beranda.png"), fullPage: true });
 
   // layar sempit 280 px: tidak ada geser ke samping
@@ -99,7 +101,12 @@ test("pemilik: Beranda, modul Booth dengan bilah, beri peran admin; admin hanya 
   for (const n of [/^Kasir/, /^Laporan keuangan/, /^Mahjong/, /^Staf/, /^Kolam Koi/])
     assert.equal(await a.page.getByRole("link", { name: n }).count(), 0, String(n));
   assert.equal(await a.page.getByText("omzet kemarin").count(), 0, "angka keuangan tidak tampil");
+  // fitur khusus pemilik tampil terkunci (gembok), bukan tautan; label peran di kepala
+  for (const n of ["Kasir", "Laporan keuangan", "Staf & peran admin"])
+    await a.page.locator(".pintu.terkunci", { hasText: n }).getByText("khusus pemilik").waitFor();
+  assert.equal(await a.page.locator(".lencana-peran").textContent(), "Admin");
   await a.page.getByText(/cek barang/).first().waitFor();
+  await a.page.screenshot({ path: path.join(LAYAR, "4-beranda-admin.png"), fullPage: true });
   // server: Booth boleh, laporan uang ditolak
   const r = await a.page.evaluate(async (url) => {
     const t = JSON.parse(localStorage.getItem("kolamkoi-admin-auth")).access_token;

@@ -86,3 +86,11 @@ html.admin{--meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 @media (max-width:340px){.admin nav.tabs button{font-size:11px;letter-spacing:.02em;padding-inline:2px}}
 @media (max-width:340px){.admin .app>.head{flex-wrap:wrap}}
 .admin #ke-beranda{display:inline-flex;align-items:center;min-height:44px;padding-inline:4px}
+/* Label peran di kepala + fitur yang dikunci untuk admin */
+.admin .lencana-peran{display:inline-block;font:700 12px/1 var(--f-display);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:999px;border:2px solid var(--line);margin-right:4px;vertical-align:1px}
+.admin .lencana-peran.pemilik{background:var(--marun);color:#F6EFDF}
+.admin .lencana-peran.admin{background:var(--emas);color:var(--hitam)}
+.admin .lencana-peran.kasir{background:var(--paper);color:var(--ink)}
+.admin .terkunci{opacity:.62;box-shadow:none;border-style:dashed;cursor:not-allowed}
+.admin .terkunci h3{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.admin .gembok{flex:none}

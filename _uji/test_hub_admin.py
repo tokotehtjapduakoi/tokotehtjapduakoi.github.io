@@ -11,6 +11,29 @@ def jalur(p):
     return f"do $kk$ begin perform set_config('request.path', '{p}', false); end $kk$;\n"
 
 
+SEMUA = ("kolam", "booth", "cek", "mahjong")
+
+# Daftar final KHUSUS PEMILIK (keputusan pemilik 4 Des): admin ditolak walau semua modul dicentang.
+KHUSUS_PEMILIK = [
+    # laporan keuangan/omzet, HPP & stok bernilai rupiah, ekspor, cadangan
+    "pos_report", "pos_report_extra", "pos_report_range", "pos_weekly_report", "pos_menu_margin", "pos_payroll",
+    "pos_export_notas", "pos_backup", "pos_stock_status", "pos_stock_report", "pos_stock_in", "pos_ingredient_save",
+    # harga menu, diskon, metode bayar
+    "pos_item_save", "pos_variant_save", "pos_option_save", "pos_discount_save", "pos_method_save",
+    # hadiah/poin/harga/program
+    "booth_settings_save", "booth_voucher_create", "mj_admin_set", "mj_gate_set", "mj_code_make", "mj_code_off",
+    "kk_set_legacy_claim", "kk_set_kasir_nota_manual",
+    # hapus/batal nota & void
+    "pos_void_decide", "pos_void_pending", "booth_ticket_cancel", "kk_delete_receipt",
+    # staf, peran, keamanan, perangkat
+    "kk_set_staff", "kk_set_peran", "kk_peran_log", "pos_staff_remove", "pos_staff_invite_create",
+    "pos_security_status", "pos_settings_save", "pos_site_set", "pos_device_decide", "booth_device_decide",
+    # kas
+    "pos_cash_move", "pos_cash_status", "pos_cash_expense_decide", "pos_kasbon_add", "pos_kasbon_settle",
+    "pos_shift_force_close",
+]
+
+
 def pemilik_admin(db, modul=("booth", "cek")):
     bos = aal2(db.user("bos@x.id", peran="pemilik"))
     adm = db.user("adm@x.id", peran="kasir")
@@ -46,7 +69,7 @@ def test_admin_wajib_kode_2_langkah(db):
 
 
 def test_urusan_staf_selalu_khusus_pemilik(db):
-    _, adm = pemilik_admin(db, ("kolam", "kasir", "keuangan", "booth", "cek", "mahjong"))
+    _, adm = pemilik_admin(db, SEMUA)
     a2 = aal2(adm)
     for p in ("/rpc/kk_set_staff", "/rpc/kk_set_peran", "/rpc/pos_staff_remove", "/rpc/pos_backup",
               "/rpc/pos_security_status", "/kk_staff"):
@@ -93,3 +116,24 @@ def test_set_peran_aturan(db):
         db.sql(f"select kk_set_peran('{bos2['sub']}', 'admin', '[\"booth\"]')", sebagai=bos)
     with pytest.raises(SqlError, match="Khusus pemilik"):  # pemilik tanpa kode 2 langkah
         db.sql(f"select kk_set_peran('{adm['sub']}', 'kasir', '[]')", sebagai={**bos, "aal": "aal1"})
+
+
+def test_khusus_pemilik_ditolak_walau_semua_modul(db):
+    bos, adm = pemilik_admin(db, SEMUA)
+    a2 = aal2(adm)
+    for fn in KHUSUS_PEMILIK:
+        assert not boleh(db, a2, "/rpc/" + fn), fn
+        assert boleh(db, bos, "/rpc/" + fn), fn  # pemilik tetap boleh
+    # panggilan sungguhan ditolak server
+    for q in ("select pos_report()", "select pos_cash_status()", "select booth_settings_save('{}'::jsonb)",
+              "select mj_admin_set('{}'::jsonb)", "select kk_set_legacy_claim(true)"):
+        fn = q.split("(")[0].split()[-1]
+        with pytest.raises(SqlError, match="Khusus pemilik"):
+            db.sql(jalur("/rpc/" + fn) + q, sebagai=a2)
+
+
+def test_modul_kasir_dan_keuangan_tidak_bisa_diberikan(db):
+    bos, adm = pemilik_admin(db)
+    for m in ("kasir", "keuangan"):
+        with pytest.raises(SqlError, match="khusus pemilik"):
+            db.sql(f"select kk_set_peran('{adm['sub']}', 'admin', '[\"booth\", \"{m}\"]')", sebagai=bos)

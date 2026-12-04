@@ -1077,8 +1077,8 @@ const TAB=[["jual","Jual"],["antrean","Antrean"],["nota","Nota"],["kas","Kas"]];
 // Kasir dibuka dari Admin Kolam Koi (?dari=admin, diingat selama tab browser ini terbuka).
 const DARI_ADMIN=(()=>{try{if(new URLSearchParams(location.search).get("dari")==="admin")sessionStorage.setItem("koi.dariAdmin","1");
   return sessionStorage.getItem("koi.dariAdmin")==="1"}catch(e){return false}})();
-// Admin (staf kepercayaan, kolam/hub-admin.sql) dengan modul Kasir atau Laporan keuangan ikut memakai layar pemilik, tab disaring di pemilik.js.
-const adaPemilik=()=>!!(window.KasirPemilik&&S.me&&(S.me.role==="pemilik"||(S.me.role==="admin"&&(S.me.modules||[]).some(m=>m==="kasir"||m==="keuangan"))));
+// Layar pemilik Kasir: hanya pemilik (admin tidak pernah; kolam/hub-admin.sql menolak semua pos_* untuk admin).
+const adaPemilik=()=>!!(window.KasirPemilik&&S.me&&S.me.role==="pemilik");
 const daftarTab=()=>{const t=adaPemilik()?window.KasirPemilik.tabs():TAB,n=btTunggu().length;
   return tabBooth()?[...t,["booth","Booth",n?String(n):""]]:t};
 function renderTab(){let n=$("tab");
@@ -1137,8 +1137,7 @@ addEventListener("popstate",()=>{jagaBack=false;if(S.screen!=="jual"||!S.me)retu
 addEventListener("beforeunload",e=>{if(J.sibuk||K.sibuk||HS.sibuk||AB.sibuk||SP.sibuk){e.preventDefault();e.returnValue=""}});
 
 /* ---------- Alur ---------- */
-async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});
-  if(S.me.role==="admin"){try{S.me.modules=(await rpc("kk_peran_saya")||{}).modules||[]}catch(e){if(KoiMfa.sesiHabis(e))throw e;S.me.modules=[]}}AB={data:null,sibuk:false,muat:false,pesan:"",gagal:false}; // absen dimuat ulang (bisa ganti akun)
+async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});AB={data:null,sibuk:false,muat:false,pesan:"",gagal:false}; // absen dimuat ulang (bisa ganti akun)
   if(S.me.forced_close&&await tutupPaksa(S.me.forced_close))return;
   // Pemilik selalu masuk ke layar kerja: HP-nya sendiri disetujui dari tab Setujui.
   if(S.me.device==="approved"||S.me.role==="pemilik"){S.catalog=await rpc("pos_catalog");S.screen="jual"}else S.screen="tunggu";

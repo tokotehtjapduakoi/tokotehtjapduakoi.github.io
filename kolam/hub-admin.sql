@@ -21,29 +21,42 @@ alter table public.kk_staff add column if not exists modules text[] not null def
 alter table public.kk_staff drop constraint if exists kk_staff_role_check;
 alter table public.kk_staff add constraint kk_staff_role_check check (role in ('pemilik','admin','kasir'));
 alter table public.kk_staff drop constraint if exists kk_staff_modules_check;
+update public.kk_staff set modules = array(select m from unnest(modules) m where m in ('kolam','booth','cek','mahjong'));
 alter table public.kk_staff add constraint kk_staff_modules_check
-  check (modules <@ array['kolam','booth','kasir','keuangan','cek','mahjong']::text[]);
+  check (modules <@ array['kolam','booth','cek','mahjong']::text[]);
+
+-- ---------- KHUSUS PEMILIK (tidak bisa diberikan ke admin dalam kondisi apa pun) ----------
+-- Keputusan pemilik 4 Des: "bisa bedain akun admin dan pemilik". Daftar ini menang atas centang modul.
+--  * Semua Kasir (pos_*): laporan keuangan/omzet, HPP & stok bernilai rupiah, ekspor, cadangan, harga menu, diskon,
+--    metode bayar, void & batal nota, kas (ambil/tambah, pengeluaran, kasbon, tutup paksa), gaji, perangkat & keamanan Kasir.
+--  * Staf, peran, riwayat peran, audit.
+--  * Hadiah/poin/harga/program: setelan & harga booth (variant_points, harga poin/QRIS), tiket gratis & batal tiket booth,
+--    persetujuan perangkat iPad, setelan & kuota hadiah Mahjong, harga kunci game, kode akses gratis,
+--    sakelar program Kolam (klaim nota lama, nota manual), hapus nota ESB.
+--    (kk_rewards, kk_program, kk_tiers tidak punya fungsi ubah: hanya pemilik lewat dasbor Supabase.)
+-- Authenticator: tiap akun hanya bisa mengatur ulang faktornya sendiri (Supabase Auth); tidak ada fungsi untuk orang lain.
+create or replace function public.kk__khusus_pemilik() returns text[]
+language sql immutable as $$ select array[
+  'kk_set_staff','kk_set_peran','kk_peran_log','kk_staff','pos_audit',
+  'kk_set_legacy_claim','kk_set_kasir_nota_manual','kk_delete_receipt','kk_add_receipts',
+  'booth_settings_save','booth_voucher_create','booth_ticket_cancel','booth_device_decide',
+  'mj_admin_set','mj_gate_set','mj_code_make','mj_code_off'] $$;
 
 -- ---------- Modul dari alamat panggilan ----------
--- keuangan = laporan uang (omzet, untung, gaji, ekspor nota). kasir = setujui, stok, atur menu.
 create or replace function public.kk__modul(p_path text) returns text
 language sql immutable set search_path = public as $$
   select case
     when n = '' then null
-    -- selalu khusus pemilik
-    when n in ('kk_set_staff','kk_set_peran','kk_peran_log','kk_staff','pos_backup','pos_security_status',
-               'pos_audit','pos_staff_invites') or n like 'pos\_staff\_%' then null
+    when n = any(public.kk__khusus_pemilik()) then null
+    when n like 'pos\_%' then null          -- seluruh Kasir: khusus pemilik
     when n like 'booth\_%' then 'booth'
     when n like 'cb\_%' then 'cek'
     when n like 'mj\_%' then 'mahjong'
-    when n in ('pos_report','pos_report_extra','pos_report_range','pos_weekly_report','pos_menu_margin',
-               'pos_payroll','pos_pay_rate_save','pos_export_notas','pos_stock_report') then 'keuangan'
-    when n like 'pos\_%' then 'kasir'
     when n like 'kk\_%' then 'kolam'
   end
   from (select regexp_replace(coalesce(p_path, ''), '^/(rpc/)?|/+$', '', 'g') as n) x
 $$;
-revoke execute on function public.kk__modul(text) from public, anon, authenticated;
+revoke execute on function public.kk__modul(text), public.kk__khusus_pemilik() from public, anon, authenticated;
 
 create or replace function public.kk_is_owner() returns boolean
 language sql stable security definer set search_path = public as $$
@@ -57,7 +70,7 @@ $$;
 create or replace function public.kk_peran_saya() returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object('role', s.role, 'name', s.name,
-    'modules', case when s.role = 'pemilik' then to_jsonb(array['kolam','booth','kasir','keuangan','cek','mahjong'])
+    'modules', case when s.role = 'pemilik' then to_jsonb(array['kolam','booth','cek','mahjong','kasir','keuangan'])
                     when s.role = 'admin' then to_jsonb(s.modules) else '[]'::jsonb end,
     'mfa', coalesce(auth.jwt()->>'aal', '') = 'aal2')
   from kk_staff s where s.user_id = auth.uid()
@@ -80,7 +93,7 @@ begin
   if p_role not in ('admin', 'kasir') then raise exception 'Peran harus admin atau kasir'; end if;
   if jsonb_typeof(coalesce(p_modules, '[]')) <> 'array' then raise exception 'Modul harus berupa daftar'; end if;
   select coalesce(array_agg(distinct m order by m), '{}') into v_mod from jsonb_array_elements_text(coalesce(p_modules, '[]')) m where m is not null;
-  if not v_mod <@ array['kolam','booth','kasir','keuangan','cek','mahjong'] then raise exception 'Modul tidak dikenal'; end if;
+  if not v_mod <@ array['kolam','booth','cek','mahjong'] then raise exception 'Modul tidak dikenal atau khusus pemilik'; end if;
   if p_role = 'admin' and cardinality(v_mod) = 0 then raise exception 'Centang minimal satu modul'; end if;
   if p_role = 'kasir' then v_mod := '{}'; end if;
   update kk_staff set role = p_role, modules = v_mod where user_id = p_user returning * into v_new;
