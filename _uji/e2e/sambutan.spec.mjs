@@ -41,7 +41,9 @@ test("daftar dari poster: nama + WA + PIN, Paket Sambutan masuk sekali, perk min
   page.on("pageerror", (e) => galat.push(e.message));
   await page.setViewportSize(HP);
   await page.goto(server.url + "/kolam/?daftar=1");
-  await page.getByText(/Daftar sebelum/).waitFor();
+  await page.getByText(/Hadiah gabung/).waitFor();
+  // dari poster: form Gabung di atas gambar koi (tanpa menggulir)
+  assert.ok(await page.evaluate(() => document.querySelector("#af").getBoundingClientRect().top < document.querySelector(".hero").getBoundingClientRect().top));
   assert.match(await page.locator(".sambut-banner").innerText(), /10 poin.*1 tarikan gacha gratis.*kartu Kohaku/);
   assert.equal(await page.getByLabel(/PIN/).count(), 0, "daftar tanpa PIN");
   await page.screenshot({ path: path.join(LAYAR, "s1-daftar-hp.png"), fullPage: true });
