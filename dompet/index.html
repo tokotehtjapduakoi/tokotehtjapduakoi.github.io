@@ -227,6 +227,8 @@ nav.tabs button.add{box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--gold)}
 .catatan details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:13px;color:var(--muted)}
 .catatan .lama{display:grid;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
 .lap-kaki{padding:0 2px}
+/* Sembunyikan angka (Ringkasan): kalimat & catatan Laporan yang berisi angka ikut diburamkan */
+:root[data-hide] :is(.lap-lead,.buku .sub,.catatan .isi,.lap-leg .k-impas,.lap-teks,.lap-tip){filter:blur(7px)}
 @media (prefers-reduced-motion:reduce){.lap-isi{transition:none}}
 @media (min-width:1100px){.lap-isi{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.lap-isi>.card:first-child{grid-column:1/-1}}
 @media print{.lap-tip{display:none}.lap-tabel{display:block}.lap-tabel>table{display:table}}
@@ -783,7 +785,7 @@ function lapHpp(R){if(!R.masuk||!R.hpp)return null;const pct=R.hpp/R.masuk*100,n
   return h("div",{class:"card"},h("h2",{text:"Bahan & kemasan dari omzet"}),
     h("div",{class:"row between"},h("span",{class:"lap-persen num",text:Math.round(pct)+"%"}),h("span",{class:"small muted",text:"patokan maks "+HPP_MAKS+"%"})),
     h("div",{class:"bar lap-meter",role:"img","aria-label":`${Math.round(pct)} persen dari omzet, patokan maksimal ${HPP_MAKS} persen`},h("i",{class:naik?pct>HPP_MAKS+10?"bad":"warn":null,style:`width:${Math.min(100,pct)}%`}),h("b",{style:`left:${HPP_MAKS}%`})),
-    h("p",{class:"small",text:(naik?"Di atas patokan. ":"Di bawah patokan. ")+rp(R.hpp)+" untuk bahan baku, cup & kemasan, gas & es."}))}
+    h("p",{class:"small lap-teks",text:(naik?"Di atas patokan. ":"Di bawah patokan. ")+rp(R.hpp)+" untuk bahan baku, cup & kemasan, gas & es."}))}
 
 function vCatatan(notes,book){if(notes==null)return null; // tabel insights belum dipasang
   const list=notes.filter(n=>n.book===book||n.book==="semua");
