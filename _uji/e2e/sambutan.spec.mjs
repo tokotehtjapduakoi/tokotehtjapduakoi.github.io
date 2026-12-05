@@ -52,7 +52,7 @@ test("daftar dari poster: nama + WA + PIN, Paket Sambutan masuk sekali, perk min
   await kirim.dblclick(); // kirim 2x: tetap satu akun, satu paket
   await page.getByRole("heading", { name: "Paket Sambutan masuk" }).waitFor();
   await page.getByRole("heading", { name: "Perk minggu ini" }).waitFor();
-  await page.locator('ol.perk li[aria-current="date"]').getByText("Perk hari ini").waitFor();
+  await page.locator('ol.perk li[aria-current="date"]').getByText("Perk hari ini", { exact: true }).waitFor();
   await page.getByRole("button", { name: "Tarik kartu bonus" }).waitFor();
   const { rows } = await sql.query("select bank, bonus_pulls from kk_members");
   assert.deepEqual(rows, [{ bank: 10, bonus_pulls: 1 }]);

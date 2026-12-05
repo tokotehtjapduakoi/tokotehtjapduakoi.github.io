@@ -203,15 +203,15 @@ async function vProgram(){if(!owner()||!mfaOk())return "";
   const v=prog.v,tgl=v.sambutan_sampai>0?String(v.sambutan_sampai).replace(/(\d{4})(\d\d)(\d\d)/,"$1-$2-$3"):"";
   return `<section class="card" id="program"><h2>Program member</h2>
   <h3>Paket Sambutan</h3><p class="small muted">Diberikan otomatis sekali saat member baru daftar.</p>
-  <div class="dua"><label for="pg-poin">Poin awal<input id="pg-poin" inputmode="numeric" value="${v.sambutan_poin}"></label>
-  <label for="pg-tarik">Tarikan gratis<input id="pg-tarik" inputmode="numeric" value="${v.sambutan_tarikan}"></label></div>
+  <div class="dua"><label for="pg-poin">Poin awal<input id="pg-poin" inputmode="numeric" autocomplete="off" value="${v.sambutan_poin}"></label>
+  <label for="pg-tarik">Tarikan gratis<input id="pg-tarik" inputmode="numeric" autocomplete="off" value="${v.sambutan_tarikan}"></label></div>
   <label class="row" for="pg-kartu" style="justify-content:flex-start;gap:10px"><input id="pg-kartu" type="checkbox"${v.sambutan_kartu>0?" checked":""}><span>Kartu Kohaku pembuka masuk koleksi</span></label>
   <label for="pg-sampai">Berlaku untuk yang daftar sampai (kosongkan = matikan)<input id="pg-sampai" type="date" value="${tgl}"></label>
   <h3>Perk mingguan</h3><p class="small muted">Tampil di halaman member sebagai "Perk minggu ini". Biaya upsize: cek di file HPP pribadimu.</p>
   ${[1,2,3,4,5,6,7].map(h=>{const x=prog.perk[h]||{};return `<fieldset class="perk-hari-atur"><legend>${HARI[h]}</legend>
     <label for="pk-j-${h}">Jenis<select id="pk-j-${h}">${JENIS.map(([k,l])=>`<option value="${k}"${(x.jenis||"")===k?" selected":""}>${l}</option>`).join("")}</select></label>
-    <label for="pk-t-${h}">Judul<input id="pk-t-${h}" class="txt" style="text-transform:none" maxlength="40" value="${esc(x.judul||"")}"></label>
-    <label for="pk-d-${h}">Keterangan untuk member<input id="pk-d-${h}" class="txt" style="text-transform:none" maxlength="160" value="${esc(x.detail||"")}"></label></fieldset>`}).join("")}
+    <label for="pk-t-${h}">Judul<input id="pk-t-${h}" class="txt" autocomplete="off" style="text-transform:none" maxlength="40" value="${esc(x.judul||"")}"></label>
+    <label for="pk-d-${h}">Keterangan untuk member<input id="pk-d-${h}" class="txt" autocomplete="off" style="text-transform:none" maxlength="160" value="${esc(x.detail||"")}"></label></fieldset>`}).join("")}
   <button type="button" class="btn" id="prog-simpan">Simpan program</button>
   <a class="btn ghost" href="../poster.html" target="_blank" rel="noopener">Cetak poster QR daftar (A6)</a></section>`}
 async function simpanProgram(){const n=id=>{const t=$(id).value.trim();return /^\d+$/.test(t)?+t:NaN};
