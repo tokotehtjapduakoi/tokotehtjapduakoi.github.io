@@ -251,8 +251,8 @@ const V={
 };
 
 const ikonLayout=l=>I.ikonLayout(l);
-// Pemilik 6 Des 2026: hanya hitam putih. Menyalakan lagi: isi FILTER_BOOTH dengan nama dari I.FILTER_URUT.
-const FILTER_BOOTH=["mono"];
+// Pemilik 6 Des 2026: hanya Asli + hitam putih. Menyalakan lagi: isi FILTER_BOOTH dengan nama dari I.FILTER_URUT.
+const FILTER_BOOTH=["asli","mono"];
 const filterAktif=()=>{const f=S.atur.filter||I.temaCfg(S.tema&&S.tema.config).filter;return FILTER_BOOTH.includes(f)?f:FILTER_BOOTH[0]};
 // Paket Struk Hidup: tiket dari varian yang gayanya memuat "hidup"; booth gratis (tanpa tiket) = semua fitur.
 // DITURUNKAN 5 Des 2026 (pemilik: animasi kurang mulus, jadi proyek animasi terpisah; cabang claude/musik-struk).
