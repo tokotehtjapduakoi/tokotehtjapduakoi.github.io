@@ -13,6 +13,10 @@ insert into public.kk_program(key, value, note) values
  ('sambutan_sampai', 20261231, 'Paket Sambutan untuk yang daftar sampai tanggal ini (TTTTBBHH, WITA). 0 = mati')
 on conflict (key) do nothing;
 alter table public.kk_members add column if not exists sambutan_at timestamptz;
+-- Asal tarikan bonus, supaya tercatat terpisah di kk_pulls (nota 'SAMBUTAN' / 'PERK-TARIKAN' / 'BONUS-POSTING').
+-- bonus_pulls tetap jumlah total yang tampil di halaman member.
+alter table public.kk_members add column if not exists sambutan_sisa integer not null default 0;
+alter table public.kk_members add column if not exists perk_sisa integer not null default 0;
 
 -- Sekali per member: dipicu saat baris member dibuat (daftar), jadi daftar ganda / kirim 2x tidak memberi dua kali
 -- (nomor HP unik di kk_members; sambutan_at dicek ulang).
@@ -22,7 +26,8 @@ declare v_sampai int := kk__prog('sambutan_sampai', 0);
 begin
   if v_sampai <= 0 or to_char(now() at time zone 'Asia/Makassar', 'YYYYMMDD')::int > v_sampai then return new; end if;
   update kk_members set bank = bank + greatest(kk__prog('sambutan_poin', 0), 0),
-         bonus_pulls = bonus_pulls + greatest(kk__prog('sambutan_tarikan', 0), 0), sambutan_at = now()
+         bonus_pulls = bonus_pulls + greatest(kk__prog('sambutan_tarikan', 0), 0),
+         sambutan_sisa = sambutan_sisa + greatest(kk__prog('sambutan_tarikan', 0), 0), sambutan_at = now()
    where user_id = new.user_id and sambutan_at is null;
   if found and kk__prog('sambutan_kartu', 0) > 0 and exists (select 1 from kk_cards where id = 'kohaku') then
     insert into kk_inventory(member_id, card_id, qty) values (new.user_id, 'kohaku', 1)
@@ -44,7 +49,7 @@ create table if not exists public.kk_perk(
   aktif boolean not null default true
 );
 insert into public.kk_perk(hari, jenis, judul, detail) values
- (1, 'upsize', 'Upsize gratis', '14 oz jadi jumbo, 1x per member. Tunjukkan Kolam Koi ke kasir.'),
+ (1, 'upsize', 'Upsize gratis', '14 oz jadi jumbo, 1x per member. Tidak digabung dengan voucher Upgrade jumbo di minuman yang sama. Tunjukkan Kolam Koi ke kasir.'),
  (3, 'poin_ganda', 'Poin ganda', 'Nota pertama yang kamu klaim hari ini dapat poin tambahan sebanyak jumlah tarikannya.'),
  (4, 'tarikan_ekstra', 'Tarikan ekstra', 'Klaim nota hari ini: +1 tarikan gacha bonus.')
 on conflict (hari) do nothing;
@@ -89,7 +94,7 @@ begin
     select pulls into n from kk_tiers where min_total <= new.total order by min_total desc limit 1;
     update kk_members set bank = bank + coalesce(n, 0) where user_id = new.claimed_by;
   else
-    update kk_members set bonus_pulls = bonus_pulls + 1 where user_id = new.claimed_by;
+    update kk_members set bonus_pulls = bonus_pulls + 1, perk_sisa = perk_sisa + 1 where user_id = new.claimed_by;
   end if;
   return new;
 end $$;
@@ -97,6 +102,23 @@ revoke execute on function public.kk__perk_klaim() from public, anon, authentica
 drop trigger if exists kk_perk_klaim on public.kk_receipts;
 create trigger kk_perk_klaim after update of claimed_by on public.kk_receipts for each row
   when (old.claimed_by is null and new.claimed_by is not null) execute function public.kk__perk_klaim();
+
+-- Tarikan bonus: sama seperti kolam/setup.sql, hanya label notanya mengikuti asal tarikan (sambutan dulu, lalu perk,
+-- lalu bonus posting/ulang tahun). Peluang & pity tetap dari kk__pulls yang sama. Batal: kolam/batal-sambutan.sql.
+create or replace function public.kk_pull_bonus() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m kk_members; res jsonb; v_label text;
+begin
+  select * into m from kk_members where user_id = auth.uid() for update;
+  if not found then raise exception 'Masuk sebagai member dulu'; end if;
+  if m.bonus_pulls < 1 then raise exception 'Tidak ada tarikan bonus'; end if;
+  v_label := case when m.sambutan_sisa > 0 then 'SAMBUTAN' when m.perk_sisa > 0 then 'PERK-TARIKAN' else 'BONUS-POSTING' end;
+  update kk_members set bonus_pulls = bonus_pulls - 1,
+         sambutan_sisa = sambutan_sisa - (v_label = 'SAMBUTAN')::int, perk_sisa = perk_sisa - (v_label = 'PERK-TARIKAN')::int
+   where user_id = m.user_id;
+  res := kk__pulls(m.user_id, 1, v_label);
+  return jsonb_build_object('status', 'ok', 'pulls', 1, 'cards', res->'cards', 'secret', (res->>'secret')::boolean);
+end $$;
 
 -- Member: perk minggu ini + Paket Sambutan miliknya.
 create or replace function public.kk_perk_saya() returns jsonb

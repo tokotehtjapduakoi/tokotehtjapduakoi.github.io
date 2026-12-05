@@ -26,8 +26,7 @@ async function daftarMember(page, hp, nama = "Rina") {
   await page.getByRole("button", { name: "Daftar baru" }).click();
   await page.getByLabel("Nomor HP").fill(hp);
   await page.getByLabel("Nama panggilan").fill(nama);
-  await page.getByLabel("Buat PIN 6 angka").fill("493817"); // daftar: nama + WA + PIN (tanpa ulangi PIN)
-  await page.getByRole("button", { name: "Daftar & mulai" }).click();
+  await page.getByRole("button", { name: "Gabung" }).click(); // daftar: nama + WA saja, tanpa PIN
 }
 async function masuk(page, email) { // admin punya dua tombol "Masuk" (pilihan + kirim)
   await page.getByLabel("Email").fill(email);
@@ -335,14 +334,16 @@ test("riwayat tarikan per nota, lalu ganti PIN sendiri (PIN lama dicek)", () => 
   await h.page.getByRole("link", { name: "Buka di Google Maps" }).waitFor();
   const hapus = await h.page.getByRole("link", { name: "Minta hapus akun lewat WhatsApp" }).getAttribute("href");
   if (!/^https:\/\/wa\.me\/\d+\?text=.*HAPUS/.test(hapus)) throw new Error("link hapus akun salah: " + hapus);
-  await h.page.getByLabel("PIN lama").fill("111222");
+  // gabung tanpa PIN -> buat PIN (opsional) -> lalu kartu berubah jadi Ganti PIN
   await h.page.getByLabel("PIN baru (6 angka)").fill("582947");
   await h.page.getByLabel("Ulangi PIN baru").fill("582947");
+  await h.page.getByRole("button", { name: "Simpan PIN" }).click();
+  await h.page.getByText("PIN tersimpan").waitFor();
+  await h.page.getByLabel("PIN lama").fill("111222");
+  await h.page.getByLabel("PIN baru (6 angka)").fill("693281");
+  await h.page.getByLabel("Ulangi PIN baru").fill("693281");
   await h.page.getByRole("button", { name: "Ganti PIN" }).click();
   await h.page.getByText("PIN lama salah.").waitFor();
-  await h.page.getByLabel("PIN lama").fill("493817");
-  await h.page.getByRole("button", { name: "Ganti PIN" }).click();
-  await h.page.getByText("PIN berhasil diganti").waitFor();
 
   await h.page.getByRole("button", { name: "Keluar" }).click();
   await h.page.getByLabel("Nomor HP").fill("081234567890");

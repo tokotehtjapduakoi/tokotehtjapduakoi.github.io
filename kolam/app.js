@@ -241,7 +241,7 @@ function vSambutanMasuk(){const s=S.perk&&S.perk.sambutan;let lihat=false;try{li
   if(!s||lihat)return "";
   const isi=isiSambutan({sambutan_poin:s.poin,sambutan_tarikan:s.tarikan,sambutan_kartu:s.kartu?1:0});
   return `<section class="card sambutan" aria-labelledby="sb-judul"><h2 id="sb-judul">Paket Sambutan masuk</h2><p class="small">${isi||"Hadiah sambutan"} sudah ada di akunmu.</p>
-    <ul class="small sambutan-langkah">${s.tarikan>0?`<li>Tarikan gratis: tekan <b>Tarik kartu bonus</b> di bawah.</li>`:""}${s.kartu?`<li>Kohaku sudah berenang di tab <b>Kolam</b>.</li>`:""}${s.poin>0?`<li>Poin terkumpul untuk hadiah pertama di tab <b>Tukar</b>.</li>`:""}</ul>
+    <ul class="small sambutan-langkah">${s.tarikan>0?`<li>Tarikan gratis: tekan <b>Tarik kartu bonus</b> di bawah.</li>`:""}${s.kartu?`<li>Kohaku sudah berenang di tab <b>Kolam</b>.</li>`:""}${s.poin>0?`<li>Poin terkumpul untuk hadiah pertama di tab <b>Tukar</b>.</li>`:""}${tanpaPin()?`<li>Mau masuk dari HP lain? Buat PIN di tab <b>Akun</b> (opsional).</li>`:""}</ul>
     <button type="button" class="btn ghost sm" id="sb-tutup">Siap</button></section>`}
 // Perk minggu ini (Senin-Minggu, WITA). Hari ini ditandai; sudah dipakai = dicoret.
 function vPerk(){const P=S.perk;if(!P||!P.minggu||!P.minggu.length)return "";
@@ -371,7 +371,7 @@ async function loadHist(){const box=$("hist");if(!box)return;box.innerHTML=`<p c
   if(!box.isConnected)return;if(error){box.innerHTML=`<p class="small muted">${esc(errMsg(error))}</p>`;return}
   if(!data.length){box.innerHTML=`<p class="small muted">Belum ada tarikan. Belanja minimal ${rp(RULE.pulls[RULE.pulls.length-1][0])} untuk 1 tarikan.</p>`;return}
   const groups=[];data.forEach(p=>{const g=groups[groups.length-1];if(g&&g.nota===p.nota&&Math.abs(new Date(g.at)-new Date(p.created_at))<6e4)g.c.push(p);else groups.push({nota:p.nota,at:p.created_at,c:[p]})});
-  box.innerHTML=groups.map(g=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row"><b class="small" style="font-family:var(--f-mono)">${g.nota==="BONUS-POSTING"?"Bonus posting":esc(g.nota)}</b><span class="small muted">${new Date(g.at).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span></div>
+  box.innerHTML=groups.map(g=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row"><b class="small" style="font-family:var(--f-mono)">${({"BONUS-POSTING":"Bonus posting","SAMBUTAN":"Paket Sambutan","PERK-TARIKAN":"Perk tarikan ekstra"})[g.nota]||esc(g.nota)}</b><span class="small muted">${new Date(g.at).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span></div>
    <div class="small">${g.c.map(p=>`<span style="white-space:nowrap">${esc((byId[p.card_id]||{nm:p.card_id}).nm)} <b>${esc(p.tier)}</b></span>`).join(" · ")}</div></div>`).join("")}
 
 const selPts=()=>(S.bank||0)+Object.entries(sel).reduce((s,[id,n])=>s+RULE.pts[byId[id].t]*n,0);
@@ -468,11 +468,14 @@ function vAkun(){return header()+vLevel()+`<div id="ultah-box">${vUltah()}</div>
   <label for="nn">Nama panggilan (tampil di peringkat)<input id="nn" class="txt" style="text-transform:none" maxlength="24" value="${esc(S.name)}"></label>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="show" style="width:22px;height:22px" ${S.show?"checked":""}> Tampilkan namaku di Kolam Kehormatan</label>
   <button type="button" class="btn" id="sv">Simpan</button></section>
-  <section class="card"><h2>Ganti PIN</h2>
+  ${tanpaPin()?`<section class="card"><h2>Buat PIN (opsional)</h2><p class="small muted">Akunmu sekarang hanya tersimpan di HP ini. Buat PIN 6 angka supaya bisa masuk dari HP lain. Jangan beri tahu siapa pun, termasuk kasir.</p>
+  <label for="np">PIN baru (6 angka)<input id="np" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
+  <label for="np2">Ulangi PIN baru<input id="np2" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
+  <button type="button" class="btn" id="bp-pin">Simpan PIN</button></section>`:`<section class="card"><h2>Ganti PIN</h2>
   <label for="op">PIN lama<input id="op" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••••"></label>
   <label for="np">PIN baru (6 angka)<input id="np" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
   <label for="np2">Ulangi PIN baru<input id="np2" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
-  <button type="button" class="btn" id="cp">Ganti PIN</button></section>
+  <button type="button" class="btn" id="cp">Ganti PIN</button></section>`}
   <section class="card"><h2>Lupa PIN?</h2><p class="small muted">PIN bisa direset oleh pemilik toko. Hubungi kami lewat WhatsApp dari nomor HP yang terdaftar.</p>
   <a class="btn ghost" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink("Halo Toko Teh Tjap Dua Koi! Aku mau reset PIN Kolam Koi untuk nomor 0"+S._phone.slice(2))}">Chat WhatsApp toko</a></section>
   ${vToko()}
@@ -487,7 +490,11 @@ function bindUltah(){const us=$("uls");if(us)us.onclick=async()=>{const v=$("ul"
 function bindAkun(){if(!ultah)loadUltah().then(()=>{const b=$("ultah-box");if(ultah&&b){b.innerHTML=vUltah();bindUltah()}});bindUltah();
   $("sv").onclick=G.bungkus($("sv"),async()=>{const n=$("nn").value.trim();if(!n){G.goyang($("nn"));return toast("Nama panggilan tidak boleh kosong.")}
     try{await rpc("kk_update_profile",{p_nickname:n,p_show:$("show").checked});await loadMe();board=null;toast("Tersimpan.");render()}catch(e){toast(errMsg(e))}});
-  $("cp").onclick=G.bungkus($("cp"),async()=>{const op=$("op").value.trim(),np=$("np").value.trim();
+  const bpin=$("bp-pin");if(bpin)bpin.onclick=G.bungkus(bpin,async()=>{const np=$("np").value.trim();
+    if(!/^\d{6}$/.test(np))return toast("PIN harus 6 angka.");if($("np2").value.trim()!==np)return toast("PIN tidak sama. Ulangi.");if(weakPin(np))return toast("PIN terlalu mudah ditebak. Pilih yang lain.");
+    try{const {error}=await sb.auth.updateUser({password:np});if(error)throw error;try{localStorage.removeItem(KPIN(S._phone))}catch(e){}G.centang();toast("PIN tersimpan. Pakai nomor HP + PIN ini untuk masuk dari HP lain.");render()}
+    catch(e){toast(errMsg(e)+" Kalau tetap gagal, chat toko lewat WhatsApp.")}});
+  if($("cp"))$("cp").onclick=G.bungkus($("cp"),async()=>{const op=$("op").value.trim(),np=$("np").value.trim();
     if(!/^\d{6}$/.test(op))return toast("Isi PIN lama (6 angka).");if(!/^\d{6}$/.test(np))return toast("PIN baru harus 6 angka.");
     if($("np2").value.trim()!==np)return toast("PIN baru tidak sama. Ulangi.");if(np===op)return toast("PIN baru sama dengan PIN lama.");
     if(weakPin(np))return toast("PIN terlalu mudah ditebak. Pilih yang lain.");if(busy)return;busy=true;const b=$("cp");b.disabled=true;b.textContent="Mengganti...";
@@ -516,27 +523,34 @@ function vAuth(){const d=authMode==="daftar";
   <form id="af" style="display:grid;gap:12px" novalidate>
   ${d?`<label for="nk">Nama panggilan<input id="nk" class="txt" style="text-transform:none" maxlength="24" autocomplete="nickname" placeholder="mis. Rina K." required></label>`:""}
   <label for="hp">Nomor HP (WhatsApp)<input id="hp" class="txt" inputmode="tel" autocomplete="tel" placeholder="0812 3456 7890" required></label>
-  <label for="pin">${d?"Buat PIN 6 angka":"PIN 6 angka"}<input id="pin" class="txt" type="${d?"text":"password"}" inputmode="numeric" maxlength="6" autocomplete="${d?"new-password":"current-password"}" placeholder="••••••" required></label>
-  ${d?`<p class="small muted">PIN terlihat supaya tidak salah ketik. Ingat PIN ini untuk masuk dari HP mana pun; jangan beri tahu siapa pun, termasuk kasir.</p>
+  ${d?"":`<label for="pin">PIN 6 angka<input id="pin" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••••" required></label>`}
+  ${d?`<p class="small muted">Tanpa sandi: akunmu tersimpan di HP ini. Mau masuk dari HP lain? Buat PIN nanti di tab Akun (opsional).</p>
   <details${URL_REF?" open":""}><summary class="small">Punya kode dari teman?</summary><label for="rf">Kode dari teman<input id="rf" class="txt" autocomplete="off" autocapitalize="characters" placeholder="mis. RINA-7KQ" value="${esc(URL_REF)}"></label></details>`:""}
-  <button class="btn gold" id="ab" type="submit">${d?"Daftar & mulai":"Masuk"}</button></form>
+  <button class="btn gold" id="ab" type="submit">${d?"Gabung":"Masuk"}</button></form>
   ${d?"":`<div class="lupa"><span class="small muted">Lupa PIN? Toko bisa reset lewat WhatsApp.</span><a class="btn ghost sm" href="${waLink("Halo Toko Teh Tjap Dua Koi! Aku lupa PIN Kolam Koi.")}" target="_blank" rel="noopener">Chat WhatsApp toko</a></div>`}</section>`}
+/* Gabung tanpa sandi: HP membuat sandi acak panjang (tidak bisa ditebak, tidak disimpan); sesi login tersimpan di HP ini.
+   Nomor HP unik di server, jadi daftar ganda ditolak. PIN dibuat belakangan (opsional) di tab Akun untuk masuk dari HP lain. */
+function sandiAcak(){const b=new Uint8Array(24);crypto.getRandomValues(b);return btoa(String.fromCharCode(...b)).replace(/[+/=]/g,"x")}
+const KPIN=ph=>"kolamkoi-tanpa-pin-"+ph;
+function tandaiTanpaPin(ph){try{localStorage.setItem(KPIN(ph),"1")}catch(e){}}
+const tanpaPin=()=>{try{return localStorage.getItem(KPIN(S._phone))==="1"}catch(e){return false}};
 function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{authMode=b.dataset.m;render()});
-  $("af").onsubmit=G.bungkus($("ab"),async e=>{e.preventDefault();if(busy)return;const p=normPhone($("hp").value),pin=$("pin").value.trim();
-    if(!p){G.goyang($("hp"));return toast("Nomor HP belum benar. Contoh: 0812 3456 7890")}if(!/^\d{6}$/.test(pin)){G.goyang($("pin"));return toast("PIN harus 6 angka.")}
-    const d=authMode==="daftar";let nk="";
-    let rf="";if(d){rf=$("rf").value.trim().toUpperCase();nk=$("nk").value.trim();if(!nk){G.goyang($("nk"));return toast("Isi nama panggilan.")}if(weakPin(pin))return toast("PIN terlalu mudah ditebak. Pilih yang lain.")}
-    busy=true;const ab=$("ab");ab.disabled=true;ab.textContent=d?"Mendaftar...":"Masuk...";
+  $("af").onsubmit=G.bungkus($("ab"),async e=>{e.preventDefault();if(busy)return;const d=authMode==="daftar",p=normPhone($("hp").value),pin=d?sandiAcak():$("pin").value.trim();
+    if(!p){G.goyang($("hp"));return toast("Nomor HP belum benar. Contoh: 0812 3456 7890")}if(!d&&!/^\d{6}$/.test(pin)){G.goyang($("pin"));return toast("PIN harus 6 angka.")}
+    let nk="";
+    let rf="";if(d){rf=$("rf").value.trim().toUpperCase();nk=$("nk").value.trim();if(!nk){G.goyang($("nk"));return toast("Isi nama panggilan.")}}
+    busy=true;const ab=$("ab");ab.disabled=true;ab.textContent=d?"Bergabung…":"Masuk...";
     try{let res;
       if(d&&rf){const who=await rpc("kk_ref_check",{p_code:rf}).catch(e=>/function|schema cache/i.test(e.message||"")?"?":Promise.reject(e));if(!who)throw new Error("Kode teman "+rf+" tidak ditemukan. Periksa lagi, atau kosongkan.")}
       if(d){res=await sb.auth.signUp({email:mail(p),password:pin,options:{data:rf?{nickname:nk,ref:rf}:{nickname:nk}}});
-        if(res.error){if(/already|registered|exists/i.test(res.error.message))throw new Error("Nomor ini sudah terdaftar. Silakan pilih Masuk.");throw res.error}
+        if(res.error){if(/already|registered|exists/i.test(res.error.message))throw new Error("Nomor ini sudah terdaftar. Pilih Masuk (pakai PIN), atau chat toko kalau belum punya PIN.");throw res.error}
+        tandaiTanpaPin(p)
         if(!res.data.session)res=await sb.auth.signInWithPassword({email:mail(p),password:pin})}
       else res=await sb.auth.signInWithPassword({email:mail(p),password:pin});
       if(res.error){if(/invalid login|credentials/i.test(res.error.message))throw new Error("Nomor HP atau PIN salah.");if(/not confirmed/i.test(res.error.message))throw new Error("Akun belum aktif. Beri tahu toko: konfirmasi email di Supabase harus dimatikan.");throw res.error}
       phone=p;const ok=await loadMe();if(!ok){await sb.auth.signOut();throw new Error("Akun ini bukan akun member.")}
       tab="tarik";if(!kodeTertunda())G.centang();if(d)toast("Selamat datang di Kolam Koi, "+nk+"!"+(S.ref.by?` Kamu diajak ${S.ref.by}.`:""));if(URL_REF)history.replaceState(null,"",location.pathname);render();setTimeout(klaimTertunda,0)}
-    catch(err){toast(errMsg(err));G.goyang($("af"))}finally{busy=false;if(ab.isConnected){ab.disabled=false;ab.textContent=d?"Daftar & mulai":"Masuk"}}})}
+    catch(err){toast(errMsg(err));G.goyang($("af"))}finally{busy=false;if(ab.isConnected){ab.disabled=false;ab.textContent=d?"Gabung":"Masuk"}}})}
 
 /* ===== foto dari galeri ===== */
 function pickImage(max,cb){const i=document.createElement("input");i.type="file";i.accept="image/*";i.onchange=()=>{const f=i.files[0];if(!f)return;const url=URL.createObjectURL(f),im=new Image();

@@ -43,12 +43,11 @@ test("daftar dari poster: nama + WA + PIN, Paket Sambutan masuk sekali, perk min
   await page.goto(server.url + "/kolam/?daftar=1");
   await page.getByText(/Daftar sebelum/).waitFor();
   assert.match(await page.locator(".sambut-banner").innerText(), /10 poin.*1 tarikan gacha gratis.*kartu Kohaku/);
-  assert.equal(await page.getByLabel("Ulangi PIN").count(), 0);
+  assert.equal(await page.getByLabel(/PIN/).count(), 0, "daftar tanpa PIN");
   await page.screenshot({ path: path.join(LAYAR, "s1-daftar-hp.png"), fullPage: true });
   await page.getByLabel("Nama panggilan").fill("Rina");
   await page.getByLabel("Nomor HP").fill("081234567890");
-  await page.getByLabel("Buat PIN 6 angka").fill("493817");
-  const kirim = page.getByRole("button", { name: "Daftar & mulai" });
+  const kirim = page.getByRole("button", { name: "Gabung" });
   await kirim.dblclick(); // kirim 2x: tetap satu akun, satu paket
   await page.getByRole("heading", { name: "Paket Sambutan masuk" }).waitFor();
   await page.getByRole("heading", { name: "Perk minggu ini" }).waitFor();
@@ -67,6 +66,33 @@ test("daftar dari poster: nama + WA + PIN, Paket Sambutan masuk sekali, perk min
   // layar 280 px tanpa geser ke samping
   await page.setViewportSize({ width: 280, height: 653 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 281));
+  // login member lama (PIN) tetap jalan: buat PIN, keluar, masuk lagi dengan nomor + PIN
+  await page.setViewportSize(HP);
+  await page.locator('nav button[data-k="akun"]').click();
+  await page.getByLabel("PIN baru (6 angka)").fill("582947");
+  await page.getByLabel("Ulangi PIN baru").fill("582947");
+  await page.getByRole("button", { name: "Simpan PIN" }).click();
+  await page.getByText("PIN tersimpan").waitFor();
+  await page.getByRole("button", { name: "Keluar" }).click();
+  await page.getByLabel("Nomor HP").fill("081234567890");
+  await page.getByLabel("PIN 6 angka").fill("582947");
+  await page.locator("#ab").click();
+  await page.getByRole("heading", { name: "Masukkan kode" }).waitFor();
+  // daftar ganda nomor yang sama ditolak dengan pesan jelas
+  await page.locator('nav button[data-k="akun"]').click();
+  await page.getByRole("button", { name: "Keluar" }).click();
+  await page.getByRole("button", { name: "Daftar baru" }).click();
+  await page.getByLabel("Nama panggilan").fill("Rina 2");
+  await page.getByLabel("Nomor HP").fill("081234567890");
+  await page.getByRole("button", { name: "Gabung" }).click();
+  await page.getByText(/sudah terdaftar/).waitFor();
+  assert.equal((await sql.query("select count(*)::int n from kk_members")).rows[0].n, 1);
+  // HP kecil + teks besar (zoom 130%): layar daftar tetap muat, tombol Gabung terlihat
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.evaluate(() => { document.documentElement.style.zoom = "1.3"; });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "teks besar tidak melebar");
+  await page.getByRole("button", { name: "Gabung" }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: path.join(LAYAR, "s7-daftar-teks-besar.png"), fullPage: true });
   assert.deepEqual(galat, []);
   await context.close();
 }));

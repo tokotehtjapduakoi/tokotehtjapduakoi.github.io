@@ -128,3 +128,30 @@ def test_pengaturan_khusus_pemilik(db):
         db.sql("select kk_program_set('ajak_maks_per_bulan', 99)", sebagai=bos)
     with pytest.raises(SqlError, match="tidak wajar"):
         db.sql("select kk_program_set('sambutan_poin', 500)", sebagai=bos)
+
+
+def test_tarikan_bonus_tercatat_per_asal(db):
+    nyalakan_sambutan(db)
+    perk_hari_ini(db, "tarikan_ekstra")
+    kasir = db.user("kasir@x.id", peran="kasir")
+    m = db.member("6281200000001")
+    nota(db, kasir)
+    db.sql("select kk_claim_code('ABCDE-23456')", sebagai=m)
+    db.sql("update kk_members set bonus_pulls = bonus_pulls + 1 where phone = '6281200000001'")  # bonus posting
+    for _ in range(3):
+        db.sql("select kk_pull_bonus()", sebagai=m)
+    assert db.sql("select nota from kk_pulls where nota not like 'POS-%' order by id") == [("SAMBUTAN",), ("PERK-TARIKAN",), ("BONUS-POSTING",)]
+    assert member_baris(db, m)[1] == "0"
+    with pytest.raises(SqlError, match="Tidak ada tarikan bonus"):
+        db.sql("select kk_pull_bonus()", sebagai=m)
+
+
+def test_poin_ganda_satu_nota_tidak_dobel(db):
+    perk_hari_ini(db, "poin_ganda")
+    kasir = db.user("kasir@x.id", peran="kasir")
+    m = db.member("6281200000001")
+    nota(db, kasir, total=45000)
+    db.sql("select kk_claim_code('ABCDE-23456')", sebagai=m)
+    assert db.sql("select kk_claim_code('ABCDE-23456')->>'status'", sebagai=m) == [("used",)]  # klaim ulang nota sama
+    assert member_baris(db, m)[0] == "2"
+    assert db.sql("select count(*) from kk_perk_log") == [("1",)]
