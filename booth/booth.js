@@ -210,8 +210,8 @@ const V={
       <div class="jepretan">${S.shots.map((s,i)=>`<div class="mini"><canvas data-mini="${i}"></canvas>
         <button type="button" class="btn ghost kecil" data-ulang="${i}">${esc(t("ulang"))}</button></div>`).join("")}</div></section>
       <section class="grup"><h2 class="grup-judul">${ikon("palet")}${esc(t("grpWarna"))}</h2>
-      <p class="lbl">${esc(t("filter"))}</p><div class="chips">${I.FILTER_URUT.map(f=>`<button type="button" class="chip${filterAktif()===f?" on":""}" data-filter="${f}">${esc(t(f))}</button>`).join("")}</div>
-      ${["brightness:terang","contrast:kontras","saturation:saturasi"].map(p=>{const [k,l]=p.split(":");
+      <p class="lbl">${esc(t("filter"))}</p><div class="chips">${FILTER_BOOTH.map(f=>`<button type="button" class="chip${filterAktif()===f?" on":""}" data-filter="${f}">${esc(t(f))}</button>`).join("")}</div>
+      ${["brightness:terang","contrast:kontras"].map(p=>{const [k,l]=p.split(":");
         return `<label class="geser"><span>${esc(t(l))}</span><input type="range" min="0.7" max="1.3" step="0.05" value="${S.atur[k]}" data-atur="${k}"></label>`}).join("")}</section>
       <section class="grup"><h2 class="grup-judul">${ikon("pena")}${esc(t("grpTulisan"))}</h2>
       ${S.layout==="receipt"?`<p class="lbl">${esc(t("jenisStruk"))}</p><div class="chips">${I.STRUK_URUT.map(j=>`<button type="button" class="chip${S.struk===j?" on":""}" data-struk="${j}">${esc(I.STRUK[j][S.lang])}</button>`).join("")}</div>`:""}
@@ -251,7 +251,9 @@ const V={
 };
 
 const ikonLayout=l=>I.ikonLayout(l);
-const filterAktif=()=>S.atur.filter||I.temaCfg(S.tema&&S.tema.config).filter; // struk di layar/HP berwarna; versi cetak dibuat hitam-putih sendiri
+// Pemilik 6 Des 2026: hanya hitam putih. Menyalakan lagi: isi FILTER_BOOTH dengan nama dari I.FILTER_URUT.
+const FILTER_BOOTH=["mono"];
+const filterAktif=()=>{const f=S.atur.filter||I.temaCfg(S.tema&&S.tema.config).filter;return FILTER_BOOTH.includes(f)?f:FILTER_BOOTH[0]};
 // Paket Struk Hidup: tiket dari varian yang gayanya memuat "hidup"; booth gratis (tanpa tiket) = semua fitur.
 // DITURUNKAN 5 Des 2026 (pemilik: animasi kurang mulus, jadi proyek animasi terpisah; cabang claude/musik-struk).
 // Selama mati: video Live struk tetap seperti biasa, tanpa video Story animasi & tanpa musik. Nyalakan lagi = kembalikan baris bawah.

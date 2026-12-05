@@ -67,7 +67,8 @@ test("kiosk: kru masuk, iPad disetujui, pelanggan foto strip 2, QR membuka kenan
     await page.getByRole("heading", { name: "Cek hasilnya" }).waitFor({ timeout: 30000 });
   });
   await langkah(page, "simpan", async () => {
-    await page.getByRole("button", { name: "Hangat" }).click();
+    assert.equal(await page.locator("[data-filter]").count(), 1); // hanya hitam putih (pemilik 6 Des)
+    await page.getByRole("button", { name: "Monokrom" }).click();
     await page.getByLabel("Tulisan (opsional)").fill("Uji Booth");
     await page.getByRole("button", { name: "Jadikan kenangan" }).click();
     await page.getByRole("heading", { name: "Kenanganmu siap" }).waitFor({ timeout: 30000 });
