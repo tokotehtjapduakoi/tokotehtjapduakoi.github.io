@@ -15,7 +15,7 @@ const lebar=()=>KERTAS[kertas()];
 
 /* rgba (Uint8ClampedArray) w x h → byte ESC/POS: reset, gambar raster per 24 baris, majukan kertas. */
 /* Mutu foto thermal (203 dpi, 1 bit). Tiap foto: level otomatis (persentil isi, kertas putih diabaikan), gamma otomatis
-   (rata-rata isi ke ~0,55 karena kertas thermal cenderung gelap), unsharp mask 3x3, lalu dithering:
+   (rata-rata wajah ke ~0,60; 0,68 membuat wajah terlalu putih, uji 6 Des 2026; karena kertas thermal cenderung gelap), unsharp mask 3x3, lalu dithering:
    halus = Floyd–Steinberg serpentine (tanpa pola cacing/pita, kulit lembut); tajam = unsharp kuat + Atkinson;
    kontras = level lebih ketat + Atkinson (foto gelap/latar ramai). Pilihan pemilik: booth_settings.print.mutu. */
 const MUTU={halus:{usm:0.6,clip:0.01,ke:"fs"},tajam:{usm:0.8,clip:0.01,ke:"atkinson"},kontras:{usm:0.7,clip:0.03,ke:"fs",kontras:1.25}};
@@ -25,7 +25,7 @@ function olah(rgba,w,h,m){const n=w*h,v=new Float32Array(n),isi=[];
   isi.sort((a,b)=>a-b);const lo=isi[Math.floor(isi.length*m.clip)],hi=Math.max(lo+1,isi[Math.floor(isi.length*(1-m.clip))-1]);
   // gamma diukur di tengah gambar (wajah biasanya di tengah): foto melawan cahaya, wajah tetap terang
   let jml=0,c=0;for(let y=Math.floor(h*0.15);y<h*0.6;y++)for(let x=Math.floor(w*0.3);x<w*0.7;x++){const t=v[y*w+x];if(t<235){jml+=Math.min(1,Math.max(0,(t-lo)/(hi-lo)));c++}}
-  const rata=Math.min(0.9,Math.max(0.1,c?jml/c:0.5)),gm=Math.min(1.8,Math.max(0.4,Math.log(0.68)/Math.log(rata))),k=m.kontras||1;
+  const rata=Math.min(0.9,Math.max(0.1,c?jml/c:0.5)),gm=Math.min(1.8,Math.max(0.4,Math.log(0.6)/Math.log(rata))),k=m.kontras||1;
   for(let i=0;i<n;i++){if(v[i]>=235){v[i]=255;continue}if(v[i]<6){v[i]=0;continue} // tinta template (hitam murni): tetap pekat, tidak ikut ditaburi titik
     let t=Math.min(1,Math.max(0,(v[i]-lo)/(hi-lo)));t=Math.pow(t,gm);t=Math.min(1,Math.max(0,(t-0.5)*k+0.5));v[i]=t*254}
   // Kontras lokal (radius besar, integral image): wajah melawan cahaya terangkat tanpa membuat latar terang jadi putih semua.
