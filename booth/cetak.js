@@ -121,13 +121,22 @@ function mulai(){if(tulis)return Promise.resolve();if(menyambung)return menyambu
 try{const id=localStorage.getItem(KUNCI_ALAT);if(id&&didukung()&&navigator.bluetooth.getDevices)
   navigator.bluetooth.getDevices().then(ds=>{const a=ds.find(d=>d.id===id);if(a&&!alat){alat=a;log("printer lama dikenali",a.name||"")}}).catch(()=>{})}catch(e){}
 
+/* Laju kirim. Uji ODI ZM03 (5 Des 2026): 180 byte tiap 10 ms membuat buffer printer meluap, beberapa byte hilang, header
+   GS v 0 bergeser, sisa data gambar tercetak sebagai huruf acak. Sekarang: potongan 100 byte, ±5 KB/detik, dan jeda
+   tiap 2 KB supaya printer sempat membakar (foto gelap memperlambat kepala cetak). Bila characteristic mendukung "write"
+   (dengan balasan), itu yang dipakai: tiap potongan ditunggu sampai diterima. */
+const KIRIM={potong:100,jeda:20,tiap:2048,jedaTiap:120};
+const tunggu=ms=>new Promise(ok=>setTimeout(ok,ms));
+async function kirimKe(k,data,atur){const {potong,jeda,tiap,jedaTiap}=Object.assign({},KIRIM,atur),balas=!!k.properties.write;
+  log("kirim",data.length,"byte",balas?"write":"wwr");
+  for(let i=0;i<data.length;i+=potong){const p=data.slice(i,i+potong);
+    if(balas)await (k.writeValueWithResponse||k.writeValue).call(k,p);
+    else{await k.writeValueWithoutResponse(p);await tunggu(jeda)}
+    if(Math.floor((i+potong)/tiap)>Math.floor(i/tiap))await tunggu(jedaTiap)}}
 async function kirim(data){
   if(!tulis)await mulai(); // bila belum dimulai di handler klik, Bluefy bisa menolak: pesan jelas tetap keluar
   if(!tulis)throw new Error(PESAN_BLE);
-  const cepat=!!tulis.properties.writeWithoutResponse,ukuran=cepat?180:100;log("kirim",data.length,"byte",cepat?"wwr":"write");
-  try{for(let i=0;i<data.length;i+=ukuran){const p=data.slice(i,i+ukuran);
-    if(cepat){await tulis.writeValueWithoutResponse(p);await new Promise(ok=>setTimeout(ok,10))} // jeda pendek: data harus mengejar kepala cetak
-    else await tulis.writeValue(p)}}
+  try{await kirimKe(tulis,data)}
   catch(e){log("tulis gagal",e);tulis=null;throw new Error("Printer terputus saat mencetak. Dekatkan HP ke printer lalu coba lagi.")}
   log("selesai kirim")}
 
@@ -201,5 +210,5 @@ async function cetakUlang(url,layout,atur={}){
     return bagikan(await gambarStruk(cv,null,"",mm),"struk-tjapduakoi.png")}
   return cetakFoto(cv,layout,"foto-booth-"+layout)}
 
-g.BoothCetak={MUTU,cetakUlang,mulai,kirim,log,didukung,sambung,cetak,siapkan,escpos,dither,gambarStruk,bagikan,tersambung,nama,lebar,kertas,aturKertas,KERTAS,lembarFoto,cetakFoto};
+g.BoothCetak={MUTU,KIRIM,kirimKe,cetakUlang,mulai,kirim,log,didukung,sambung,cetak,siapkan,escpos,dither,gambarStruk,bagikan,tersambung,nama,lebar,kertas,aturKertas,KERTAS,lembarFoto,cetakFoto};
 })(typeof window!=="undefined"?window:globalThis);

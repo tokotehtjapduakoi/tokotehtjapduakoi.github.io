@@ -83,3 +83,25 @@ test("cetak struk thermal: gambar jadi raster ESC/POS GS v 0 (hitam = bit 1), ke
   assert.equal(C.kertas(), 80);
   assert.equal(C.KERTAS[58], 384);
 });
+
+// Printer tiruan dengan buffer kecil: kepala cetak menghabiskan `laju` byte/ms; byte yang datang saat buffer penuh hilang
+// (seperti ODI ZM03 lewat writeWithoutResponse, 5 Des 2026: huruf acak di tengah struk).
+function printerTiruan({ kapasitas = 2048, laju = 6, balas = false } = {}) {
+  let isi = 0, waktu = Date.now(); const diterima = [];
+  const kuras = () => { const t = Date.now(); isi = Math.max(0, isi - (t - waktu) * laju); waktu = t; };
+  const terima = p => { kuras(); const muat = Math.max(0, Math.min(p.length, kapasitas - isi)); isi += muat; diterima.push(...p.slice(0, muat)); };
+  return { diterima, properties: { write: balas, writeWithoutResponse: !balas },
+    async writeValueWithoutResponse(p) { terima(p); },
+    async writeValueWithResponse(p) { await new Promise(ok => setTimeout(ok, 15)); terima(p); } };
+}
+test("kirim ke printer: struk panjang sampai utuh dan berurutan (tanpa buffer meluap)", async () => {
+  createRequire(import.meta.url)("../booth/cetak.js");
+  const C = globalThis.BoothCetak, data = Uint8Array.from({ length: 12000 }, (_, i) => (i * 7) & 255);
+  const lama = printerTiruan(); await C.kirimKe(lama, data, { potong: 180, jeda: 10, tiap: 1e9 });
+  assert.ok(lama.diterima.length < data.length, "pengaturan lama (180 B/10 ms) memang kehilangan byte di printer tiruan");
+  const baru = printerTiruan(); await C.kirimKe(baru, data);
+  assert.deepEqual(baru.diterima, [...data]);
+  const pakaiBalas = printerTiruan({ balas: true }); await C.kirimKe(pakaiBalas, data.slice(0, 1500));
+  assert.deepEqual(pakaiBalas.diterima, [...data.slice(0, 1500)]);
+  assert.ok(C.KIRIM.potong <= 100);
+});

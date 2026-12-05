@@ -157,7 +157,7 @@ async function cetakGambar(d,mm){const c0=gambar(d,mm),blob=await new Promise((o
 async function cetak(d){const s=setelan();
   const awal=s.cara==="bt"&&btBisa()?B().mulai():null;log("cetak nota",s.cara,s.mm+"mm");
   try{if(s.cara==="bt"){if(!btBisa())throw new Error("Browser ini tidak bisa Bluetooth. Pakai Chrome (Android) atau Bluefy (iPhone), atau pilih cara Gambar.");
-      await awal;await Promise.race([B().kirim(escpos(d,s.mm)),new Promise((_,no)=>setTimeout(()=>no(new Error("Printer tidak menjawab. Cek printer menyala dan dekat.")),30000))])}
+      await awal;await Promise.race([B().kirim(escpos(d,s.mm)),new Promise((_,no)=>setTimeout(()=>no(new Error("Printer tidak menjawab. Cek printer menyala dan dekat.")),120000))])}
     else if(s.cara==="gambar")await cetakGambar(d,s.mm);
     else cetakBrowser(d,s.mm);
     return {ok:true}}
