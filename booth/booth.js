@@ -253,7 +253,10 @@ const V={
 const ikonLayout=l=>I.ikonLayout(l);
 const filterAktif=()=>S.atur.filter||I.temaCfg(S.tema&&S.tema.config).filter; // struk di layar/HP berwarna; versi cetak dibuat hitam-putih sendiri
 // Paket Struk Hidup: tiket dari varian yang gayanya memuat "hidup"; booth gratis (tanpa tiket) = semua fitur.
-const paketHidup=()=>S.layout==="receipt"&&(S.tiketGaya?S.tiketGaya.includes("hidup"):!st().pay_enabled);
+// DITURUNKAN 5 Des 2026 (pemilik: animasi kurang mulus, jadi proyek animasi terpisah; cabang claude/musik-struk).
+// Selama mati: video Live struk tetap seperti biasa, tanpa video Story animasi & tanpa musik. Nyalakan lagi = kembalikan baris bawah.
+const STRUK_HIDUP_AKTIF=false;
+const paketHidup=()=>STRUK_HIDUP_AKTIF&&S.layout==="receipt"&&(S.tiketGaya?S.tiketGaya.includes("hidup"):!st().pay_enabled);
 // Versi printer thermal: struk digambar ulang hitam murni + foto hitam-putih (isi acak sama karena benih sama).
 const kanvasCetak=()=>S.layout==="receipt"?R.rangkai(Object.assign(opsiRangkai(1),{cetak:true})):S.cv;
 
