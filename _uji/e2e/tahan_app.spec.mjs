@@ -124,8 +124,7 @@ async function daftar(page, hp, nama) {
   await page.getByRole("button", { name: "Daftar baru" }).click();
   await page.getByLabel("Nomor HP").fill(hp);
   await page.getByLabel("Nama panggilan").fill(nama);
-  await page.getByLabel("PIN 6 angka", { exact: true }).fill("493817");
-  await page.getByLabel("Ulangi PIN").fill("493817");
+  await page.getByLabel("Buat PIN 6 angka").fill("493817"); // daftar: nama + WA + PIN (tanpa ulangi PIN)
   await page.getByRole("button", { name: "Daftar & mulai" }).click();
 }
 

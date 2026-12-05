@@ -60,3 +60,9 @@ html.admin{--meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 @media (prefers-reduced-motion:reduce){.admin .g-layar .card,.admin .g-kilau{animation:none}.admin nav.tabs button,.admin nav.tabs button::before{transition:none}}
 @media (prefers-color-scheme:dark){html.admin:not([data-theme="light"]) .card>h2:first-child::before,html.admin:not([data-theme="light"]) .card>.row:first-child h2::before{background:#E07C8A}}
 @media (max-width:340px){.admin nav.tabs[data-n="7"] button{font-size:9px}}
+/* Program member (Paket Sambutan & perk mingguan) */
+.admin .dua{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px}
+.admin .perk-hari-atur{border:2px solid var(--line);border-radius:12px;padding:8px 12px 12px;margin:0;display:grid;gap:8px}
+.admin .perk-hari-atur legend{font:700 14px var(--f-display);letter-spacing:.06em;text-transform:uppercase;padding:0 4px}
+.admin .perk-kasir{display:grid;gap:8px;border-top:2px dashed var(--line);padding-top:10px;margin-top:4px}
+.admin #program h3{margin-top:6px}

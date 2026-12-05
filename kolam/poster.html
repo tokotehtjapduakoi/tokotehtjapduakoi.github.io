@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; object-src 'none'; base-uri 'self'">
+<script src="/anti-bingkai.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Poster QR Daftar Kolam Koi (A6)</title>
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@500;600;700&family=Oswald:wght@600;700&display=swap">
+<style>
+:root{--hijau:#0E4D32;--hijau-gelap:#08301F;--marun:#7A1F2B;--emas:#C9A24B;--krem:#F6EFDF;--hitam:#1F2A25}
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:#d9d2c1;font:500 16px/1.4 Inter,system-ui,sans-serif;color:var(--hitam);display:grid;justify-items:center;gap:16px;padding:16px}
+.alat{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;max-width:105mm;text-align:center}
+.alat p{margin:0;font-size:14px}
+.alat button{min-height:48px;padding:0 20px;border:3px solid var(--hitam);border-radius:12px;background:var(--hijau);color:var(--krem);font:700 17px Oswald,sans-serif;letter-spacing:.05em;text-transform:uppercase;box-shadow:4px 4px 0 var(--hitam);cursor:pointer}
+.alat button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--hitam)}
+.alat button:focus-visible{outline:3px solid var(--emas);outline-offset:3px}
+/* Kertas A6 105 x 148 mm */
+.a6{width:105mm;height:148mm;background:var(--krem);border:1.2mm solid var(--hitam);padding:5mm 6mm;display:grid;grid-template-rows:auto auto auto auto 1fr auto auto;justify-items:center;gap:2.2mm;overflow:hidden;position:relative}
+.cap{display:flex;align-items:center;gap:2.5mm;font:700 3.4mm/1 Cinzel,serif;letter-spacing:.22em;color:var(--marun)}
+.cap img{width:11mm;height:11mm}
+h1{margin:0;font:700 12.5mm/0.95 Oswald,'Arial Narrow',sans-serif;text-transform:uppercase;text-align:center;color:var(--hijau);letter-spacing:.01em}
+h1 span{display:block;font-size:7mm;color:var(--hitam);letter-spacing:.06em}
+.janji{margin:0;font:600 3.6mm/1.25 Inter,sans-serif;text-align:center}
+.sambut{width:100%;background:var(--emas);border:.8mm solid var(--hitam);border-radius:3mm;box-shadow:1.2mm 1.2mm 0 var(--hitam);padding:2mm 3mm;text-align:center}
+.sambut b{display:block;font:700 4.6mm/1.05 Oswald,sans-serif;text-transform:uppercase;letter-spacing:.03em}
+.sambut span{font-size:3.2mm;font-weight:600}
+.qr{display:grid;justify-items:center;align-content:center;gap:1.4mm}
+.qr .bingkai{background:#fff;border:.8mm solid var(--hitam);border-radius:3mm;box-shadow:1.2mm 1.2mm 0 var(--hijau);padding:2mm}
+.qr svg{display:block;width:50mm;height:50mm}
+.qr p{margin:0;font:700 3.6mm Oswald,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.perk{width:100%;margin:0;background:var(--hijau);color:var(--krem);border-radius:2mm;padding:1.6mm 2.5mm;font:600 3mm/1.3 Inter,sans-serif;text-align:center}
+.alamat{margin:0;font:600 2.8mm Inter,sans-serif;color:var(--hijau-gelap)}
+@page{size:105mm 148mm;margin:0}
+@media print{body{background:none;padding:0;display:block}.alat{display:none}.a6{border-width:0;page-break-after:avoid}}
+</style>
+</head>
+<body>
+<div class="alat"><p>Poster A6 (105 × 148 mm) untuk meja kasir. Angka Paket Sambutan diambil dari pengaturan di Admin.</p><button type="button" id="cetak">Cetak poster</button></div>
+<main class="a6" aria-label="Poster daftar Kolam Koi">
+  <div class="cap"><img src="../assets/logo.png" alt="Logo Toko Teh Tjap Dua Koi" width="560" height="560">TJAP DUA KOI</div>
+  <h1>Daftar Kolam Koi<span>Tarik kartu koi tiap belanja</span></h1>
+  <p class="janji">Gratis, 30 detik. Cukup nama + nomor WA.</p>
+  <div class="sambut" id="sambut"><b>Paket Sambutan</b><span id="sambut-isi">10 poin + 1 tarikan gacha + kartu Kohaku</span></div>
+  <div class="qr"><div class="bingkai" id="qr" role="img" aria-label="Kode QR menuju halaman daftar Kolam Koi"></div><p>Arahkan kamera HP ke sini</p></div>
+  <p class="perk" id="perk">Senin upsize gratis · Rabu poin ganda · Kamis tarikan ekstra</p>
+  <p class="alamat" id="alamat">tokotehtjapduakoi.github.io/kolam</p>
+</main>
+<script src="config.js?v=2"></script>
+<script src="vendor/supabase-2.45.4.js"></script>
+<script src="vendor/qrcode-generator-1.4.4.js"></script>
+<script src="poster.js?v=1"></script>
+</body>
+</html>

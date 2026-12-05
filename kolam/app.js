@@ -128,17 +128,30 @@ async function loadRules(){try{
   if(t.data&&t.data.length)RULE.pulls=t.data.map(x=>[x.min_total,x.pulls]);
   if(r.data&&r.data.length)RULE.rewards=r.data.map(x=>[x.points,x.name,x.detail]);
   if(k.data)k.data.forEach(x=>{const s=SKINS.find(z=>z.id===x.id);if(s){s.cost=x.cost;s.nm=x.name;s.how="Tukar "+x.cost+" poin"}});
-}catch(e){}}
+}catch(e){}
+  // Paket Sambutan & perk mingguan (kolam/sambutan.sql). Belum dipasang / gagal dibaca = tidak ditampilkan.
+  try{const [g,pk]=await Promise.all([sb.from("kk_program").select("key,value").in("key",["sambutan_poin","sambutan_tarikan","sambutan_kartu","sambutan_sampai"]),
+      sb.from("kk_perk").select("hari,jenis,judul,detail,aktif").order("hari")]);
+    if(g.data&&g.data.length){const v=Object.fromEntries(g.data.map(x=>[x.key,x.value]));RULE.sambutan=sambutanBerlaku(v)?v:null}
+    if(pk.data)RULE.perk=pk.data.filter(x=>x.aktif)}catch(e){}}
+const HARI=["","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"];
+const hariIni=()=>{const d=new Date(Date.now()+8*36e5).getUTCDay();return d===0?7:d}; // WITA
+const tglAngka=()=>Number(new Date(Date.now()+8*36e5).toISOString().slice(0,10).replace(/-/g,""));
+const sambutanBerlaku=v=>v.sambutan_sampai>0&&tglAngka()<=v.sambutan_sampai&&(v.sambutan_poin>0||v.sambutan_tarikan>0||v.sambutan_kartu>0);
+const tglTeks=n=>new Date(String(n).replace(/(\d{4})(\d\d)(\d\d)/,"$1-$2-$3")+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
+const isiSambutan=v=>[v.sambutan_poin>0?`<b>${v.sambutan_poin} poin</b>`:"",v.sambutan_tarikan>0?`<b>${v.sambutan_tarikan} tarikan gacha gratis</b>`:"",v.sambutan_kartu>0?`<b>kartu Kohaku</b> pembuka koleksi`:""].filter(Boolean).join(", ");
 
 /* Klaim lama (nomor nota + total) bisa dimatikan pemilik di Admin. Gagal dibaca = dianggap mati. */
 async function loadLegacy(){legacy=false;try{const {data,error}=await sb.from("kk_settings").select("legacy_nota_claim").eq("id",1).maybeSingle();legacy=!error&&!!data&&data.legacy_nota_claim===true}catch(e){}}
 async function loadMe(){const me=await rpc("kk_me");if(!me){S=null;return false}
   await loadLegacy();
+  let pk=null;try{pk=await rpc("kk_perk_saya")}catch(e){pk=null} // sambutan.sql belum dipasang = tanpa kartu perk
   const L=S&&S._phone===me.phone?S:loadLocal();
   S={_phone:me.phone,name:me.nickname,show:me.show_on_board,inv:me.inv||{},ever:me.ever||[],pity:{sr:me.pity_sr,ur:me.pity_ur},bank:me.bank,trx:me.trx,spent:Number(me.spent),
      exchanged:me.exchanged,exMonth:me.ex_month,skinsBought:me.skins||[],vouchers:me.vouchers||[],
      ref:{code:me.ref_code||"",month:me.ref_month||0,total:me.ref_total||0,pending:me.ref_pending||0,max:me.ref_max||15,min:me.ref_min||20000,by:me.referred_by||"",done:!!me.ref_done,canUse:!!me.can_use_ref},
      bonus:me.bonus_pulls||0,postToday:me.post_today||0,postMin:me.post_min||20000,postBoothMin:me.post_booth_min||0,
+     perk:pk,
      skin:L.skin||"klasik",customBg:L.customBg,avatar:L.avatar,avatarPos:L.avatarPos,wait:L.wait||[],_seen:S&&S._seen};
   if(!SKINS.some(k=>k.id===S.skin&&unlocked(k)))S.skin="klasik";
   return true}
@@ -221,7 +234,19 @@ async function loadUltah(){try{ultah=await rpc("kk_ultah")}catch(e){ultah=null}}
 const REF_URL=c=>location.origin+location.pathname.replace(/[^/]*$/,"")+"?ref="+encodeURIComponent(c);
 const refText=()=>`Halo! Daftar Kolam Koi di Toko Teh Tjap Dua Koi pakai kodeku ${S.ref.code}. Belanja minimal ${rp(S.ref.min)}, kamu dapat es teh gratis. Daftar di sini: ${REF_URL(S.ref.code)}`;
 const ICO_ES=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6h12l-1.6 13.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8z"/><path d="M5 6h14M13 6l2-4"/></svg>`;
-function vBonus(){return S.bonus?`<section class="card" style="border-color:var(--gold)"><h2>Tarikan bonus: ${S.bonus}</h2><p class="small muted">Hadiah dari bonus posting. Langsung tarik, tidak perlu nota.</p><button class="btn gold" id="bp">Tarik kartu bonus</button></section>`:""}
+function vBonus(){return S.bonus?`<section class="card" style="border-color:var(--gold)"><h2>Tarikan bonus: ${S.bonus}</h2><p class="small muted">Hadiah dari Paket Sambutan, perk, atau bonus posting. Langsung tarik, tidak perlu nota.</p><button class="btn gold" id="bp">Tarik kartu bonus</button></section>`:""}
+/* Paket Sambutan: ditampilkan sekali di HP ini setelah daftar (tombol "Siap" menutupnya). */
+const KSAMBUT=()=>"kolamkoi-sambutan-"+phone;
+function vSambutanMasuk(){const s=S.perk&&S.perk.sambutan;let lihat=false;try{lihat=localStorage.getItem(KSAMBUT())==="1"}catch(e){}
+  if(!s||lihat)return "";
+  const isi=isiSambutan({sambutan_poin:s.poin,sambutan_tarikan:s.tarikan,sambutan_kartu:s.kartu?1:0});
+  return `<section class="card sambutan" aria-labelledby="sb-judul"><h2 id="sb-judul">Paket Sambutan masuk</h2><p class="small">${isi||"Hadiah sambutan"} sudah ada di akunmu.</p>
+    <ul class="small sambutan-langkah">${s.tarikan>0?`<li>Tarikan gratis: tekan <b>Tarik kartu bonus</b> di bawah.</li>`:""}${s.kartu?`<li>Kohaku sudah berenang di tab <b>Kolam</b>.</li>`:""}${s.poin>0?`<li>Poin terkumpul untuk hadiah pertama di tab <b>Tukar</b>.</li>`:""}</ul>
+    <button type="button" class="btn ghost sm" id="sb-tutup">Siap</button></section>`}
+// Perk minggu ini (Senin-Minggu, WITA). Hari ini ditandai; sudah dipakai = dicoret.
+function vPerk(){const P=S.perk;if(!P||!P.minggu||!P.minggu.length)return "";
+  return `<section class="card"><h2>Perk minggu ini</h2><ol class="perk">${P.minggu.map(x=>{const now=x.hari===P.hari_ini,pakai=now&&P.dipakai;
+    return `<li class="${now?"hari-ini":""}${pakai?" dipakai":""}"${now?' aria-current="date"':""}><span class="perk-hari">${HARI[x.hari]}${now?" · hari ini":""}</span><b>${esc(x.judul)}</b><span class="small muted">${pakai?"Sudah dipakai hari ini.":esc(x.detail)}</span></li>`}).join("")}</ol></section>`}
 function vAjak(){const R=S.ref;if(!R.code)return "";/* database belum diperbarui */const penuh=R.month>=R.max;
   let pakai="";
   if(R.by&&!R.done)pakai=`<section class="card" style="border-color:var(--gold)"><h2>Kamu diajak ${esc(R.by)}</h2><p class="small">Belanja minimal <b>${rp(R.min)}</b>, lalu masukkan kode dari notanya di atas. Kamu langsung dapat <b>es teh gratis</b> di Hadiahku, dan ${esc(R.by)} juga dapat satu.</p></section>`;
@@ -245,7 +270,7 @@ function bindGame(){const b=document.querySelector("[data-ke-booth]");if(b)b.onc
 const vMahjong4=()=>`<a class="card" href="mahjong4/" style="text-decoration:none;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Mahjong 4 Pemain</h3><p class="small muted">Mahjong aturan Hong Kong bareng 2-4 teman member.</p></div><span class="btn sm" aria-hidden="true">Main</span></a>`;
 const vMahjong=()=>`<a class="card" href="mahjong/" style="text-decoration:none;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Mahjong Koi</h3><p class="small muted">Cocokkan pasangan ubin, main sendiri.</p></div><span class="btn sm" aria-hidden="true">Main</span></a>`;
 function vTarik(){const tiers=RULE.pulls.slice().reverse();
-  return header()+vBonus()+`<section class="card"><h2>Masukkan kode</h2><p class="small muted">Ketik kode 10 huruf dan angka dari struk atau pesan WhatsApp kasir. Jumlah tarikan otomatis sesuai total belanja.</p>
+  return header()+vSambutanMasuk()+vBonus()+vPerk()+`<section class="card"><h2>Masukkan kode</h2><p class="small muted">Ketik kode 10 huruf dan angka dari struk atau pesan WhatsApp kasir. Jumlah tarikan otomatis sesuai total belanja.</p>
   <label for="kode">Kode<input id="kode" class="txt" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="11" placeholder="XXXXX-XXXXX"></label>
   <button class="btn gold" id="go">Cek kode & tarik</button>
   ${legacy?`<p class="small muted" style="margin:0"><a href="#" id="lama">Punya nota lama? Masukkan nomor &amp; total</a></p>
@@ -319,7 +344,7 @@ async function klaimTertunda(){const k=kodeTertunda();if(!k||!S)return;tab="tari
 function tunggu(k){if(!S.wait.some(w=>w.kode===k))S.wait.push({kode:k});save();render()}
 // Draf isian kode di HP ini: tidak hilang saat app ditutup/di-refresh. Dibuang begitu server menjawab.
 const DKODE="kolamkoi-draf-kode",drafKode=v=>{try{v?localStorage.setItem(DKODE,v):localStorage.removeItem(DKODE)}catch(e){}};
-function bindTarik(){bindAjak();const k=$("kode");if(!k.value)try{k.value=fmtKode(localStorage.getItem(DKODE)||"")}catch(e){}
+function bindTarik(){bindAjak();const st=$("sb-tutup");if(st)st.onclick=()=>{try{localStorage.setItem(KSAMBUT(),"1")}catch(e){}render()};const k=$("kode");if(!k.value)try{k.value=fmtKode(localStorage.getItem(DKODE)||"")}catch(e){}
   k.oninput=()=>{k.value=fmtKode(k.value);drafKode(k.value)};
   k.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();claimCode(k.value)}};
   $("go").onclick=e=>G.sibuk(e.currentTarget,()=>claimCode(k.value));
@@ -475,7 +500,7 @@ function bindAkun(){if(!ultah)loadUltah().then(()=>{const b=$("ultah-box");if(ul
 
 /* ===== masuk / daftar ===== */
 const URL_REF=(()=>{try{return (new URLSearchParams(location.search).get("ref")||"").trim().toUpperCase().slice(0,16)}catch(e){return ""}})();
-let authMode=URL_REF?"daftar":"masuk";
+let authMode=URL_REF||new URLSearchParams(location.search).has("daftar")?"daftar":"masuk";
 function normPhone(v){let d=String(v||"").replace(/\D/g,"");if(d.startsWith("0"))d="62"+d.slice(1);else if(d.startsWith("8"))d="62"+d;return /^62\d{8,13}$/.test(d)?d:null}
 const mail=p=>p+"@member.tjapduakoi.id";
 const weakPin=p=>/^(\d)\1{5}$|^123456$|^654321$/.test(p);
@@ -484,22 +509,23 @@ function vAuth(){const d=authMode==="daftar";
   <div class="contoh" aria-label="Contoh kartu yang bisa kamu dapat">${[["kohaku","Biasa"],["api","Langka"],["matahari","Emas"]].map(([id,l])=>`<figure>${cardHTML(byId[id])}<figcaption>${l}</figcaption></figure>`).join("")}</div>
   <ol class="steps"><li>Belanja di Toko Teh Tjap Dua Koi</li><li>Tarik kartu koi dari notamu</li><li>Kumpulkan poin, tukar minuman gratis</li></ol>
   ${kodeTertunda()?`<p class="small" id="info-kode"><b>Masuk atau daftar dulu.</b> Kodemu sudah tersimpan dan langsung dipakai setelah itu.</p>`:""}
+  ${RULE.sambutan?`<p class="sambut-banner"><b>Daftar sebelum ${esc(tglTeks(RULE.sambutan.sambutan_sampai))}:</b> ${isiSambutan(RULE.sambutan)}.</p>`:""}
+  ${RULE.perk&&RULE.perk.length?`<p class="small">Perk tiap minggu: ${RULE.perk.map(x=>`${HARI[x.hari]} ${esc(x.judul.toLowerCase())}`).join(" · ")}.</p>`:""}
   ${URL_REF?`<p class="small" style="background:var(--gold);color:#1b1408;padding:10px 12px;border-radius:12px;border:2px solid var(--ink)">Kamu diajak teman! Daftar dengan kode <b>${esc(URL_REF)}</b>, lalu belanja minimal Rp20.000: dapat <b>es teh gratis</b>.</p>`:""}</section>
   <section class="card"><div class="seg" role="group" aria-label="Pilih"><button type="button" data-m="masuk" aria-pressed="${!d}">Masuk</button><button type="button" data-m="daftar" aria-pressed="${d}">Daftar baru</button></div>
   <form id="af" style="display:grid;gap:12px" novalidate>
+  ${d?`<label for="nk">Nama panggilan<input id="nk" class="txt" style="text-transform:none" maxlength="24" autocomplete="nickname" placeholder="mis. Rina K." required></label>`:""}
   <label for="hp">Nomor HP (WhatsApp)<input id="hp" class="txt" inputmode="tel" autocomplete="tel" placeholder="0812 3456 7890" required></label>
-  ${d?`<label for="nk">Nama panggilan<input id="nk" class="txt" style="text-transform:none" maxlength="24" autocomplete="nickname" placeholder="mis. Rina K." required></label>
-  <label for="rf">Kode dari teman (kalau ada)<input id="rf" class="txt" autocomplete="off" autocapitalize="characters" placeholder="mis. RINA-7KQ" value="${esc(URL_REF)}"></label>`:""}
-  <label for="pin">PIN 6 angka<input id="pin" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="${d?"new-password":"current-password"}" placeholder="••••••" required></label>
-  ${d?`<label for="pin2">Ulangi PIN<input id="pin2" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••" required></label>
-  <p class="small muted">PIN dipakai untuk masuk dari HP mana pun. Jangan beri tahu siapa pun, termasuk kasir.</p>`:""}
+  <label for="pin">${d?"Buat PIN 6 angka":"PIN 6 angka"}<input id="pin" class="txt" type="${d?"text":"password"}" inputmode="numeric" maxlength="6" autocomplete="${d?"new-password":"current-password"}" placeholder="••••••" required></label>
+  ${d?`<p class="small muted">PIN terlihat supaya tidak salah ketik. Ingat PIN ini untuk masuk dari HP mana pun; jangan beri tahu siapa pun, termasuk kasir.</p>
+  <details${URL_REF?" open":""}><summary class="small">Punya kode dari teman?</summary><label for="rf">Kode dari teman<input id="rf" class="txt" autocomplete="off" autocapitalize="characters" placeholder="mis. RINA-7KQ" value="${esc(URL_REF)}"></label></details>`:""}
   <button class="btn gold" id="ab" type="submit">${d?"Daftar & mulai":"Masuk"}</button></form>
   ${d?"":`<div class="lupa"><span class="small muted">Lupa PIN? Toko bisa reset lewat WhatsApp.</span><a class="btn ghost sm" href="${waLink("Halo Toko Teh Tjap Dua Koi! Aku lupa PIN Kolam Koi.")}" target="_blank" rel="noopener">Chat WhatsApp toko</a></div>`}</section>`}
 function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{authMode=b.dataset.m;render()});
   $("af").onsubmit=G.bungkus($("ab"),async e=>{e.preventDefault();if(busy)return;const p=normPhone($("hp").value),pin=$("pin").value.trim();
     if(!p){G.goyang($("hp"));return toast("Nomor HP belum benar. Contoh: 0812 3456 7890")}if(!/^\d{6}$/.test(pin)){G.goyang($("pin"));return toast("PIN harus 6 angka.")}
     const d=authMode==="daftar";let nk="";
-    let rf="";if(d){rf=$("rf").value.trim().toUpperCase();nk=$("nk").value.trim();if(!nk)return toast("Isi nama panggilan.");if($("pin2").value.trim()!==pin)return toast("PIN tidak sama. Ulangi.");if(weakPin(pin))return toast("PIN terlalu mudah ditebak. Pilih yang lain.")}
+    let rf="";if(d){rf=$("rf").value.trim().toUpperCase();nk=$("nk").value.trim();if(!nk){G.goyang($("nk"));return toast("Isi nama panggilan.")}if(weakPin(pin))return toast("PIN terlalu mudah ditebak. Pilih yang lain.")}
     busy=true;const ab=$("ab");ab.disabled=true;ab.textContent=d?"Mendaftar...":"Masuk...";
     try{let res;
       if(d&&rf){const who=await rpc("kk_ref_check",{p_code:rf}).catch(e=>/function|schema cache/i.test(e.message||"")?"?":Promise.reject(e));if(!who)throw new Error("Kode teman "+rf+" tidak ditemukan. Periksa lagi, atau kosongkan.")}

@@ -301,3 +301,16 @@ nav.tabs button span,nav.tabs button{text-overflow:ellipsis}
 .kode-booth{font:700 34px/1.1 var(--f-mono,monospace);letter-spacing:.14em;color:var(--hijau)}
 @keyframes tiket-cap{from{transform:scale(1.15);opacity:0}}
 @media (prefers-reduced-motion:reduce){.booth-tiket li.baru{animation:none}}
+
+/* ---------- Paket Sambutan & perk mingguan (kolam/sambutan.sql) ---------- */
+.sambut-banner{background:var(--emas);color:var(--hitam);border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.4;text-align:left;justify-self:stretch}
+.sambutan{border-color:var(--emas);background:linear-gradient(var(--paper),var(--paper)) padding-box}
+.sambutan-langkah{margin:0;padding-left:20px;display:grid;gap:4px}
+.sambutan .btn{justify-self:start}
+ol.perk{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ol.perk li{display:grid;gap:2px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
+ol.perk .perk-hari{font:600 12.5px/1.2 var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+ol.perk li.hari-ini{background:var(--hijau);color:var(--krem);box-shadow:var(--bayang-kecil)}
+ol.perk li.hari-ini .perk-hari,ol.perk li.hari-ini .muted{color:#d9e6dc}
+ol.perk li.dipakai b{text-decoration:line-through}
+details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
