@@ -106,6 +106,10 @@ test("kasir menandai upsize; pemilik mengubah program; poster QR", () => lingkun
   await p.page.goto(server.url + "/kolam/poster.html");
   await p.page.getByText(/8 poin \+ 1 tarikan gacha \+ kartu Kohaku · daftar sebelum/).waitFor();
   assert.equal(await p.page.locator("#qr svg").count(), 1);
+  // semua isi poster muat di kertas A6 (tidak terpotong)
+  assert.ok(await p.page.evaluate(() => { const a = document.querySelector(".a6").getBoundingClientRect();
+    return [...document.querySelectorAll(".a6 > *")].every((e) => e.hidden || e.getBoundingClientRect().bottom <= a.bottom + 0.5); }), "poster terpotong");
+  await p.page.getByText(/Senin perk|Senin upsize/i).waitFor();
   await p.page.screenshot({ path: path.join(LAYAR, "s6-poster-a6.png"), fullPage: true });
   await p.context.close();
 }));

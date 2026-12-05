@@ -303,7 +303,7 @@ nav.tabs button span,nav.tabs button{text-overflow:ellipsis}
 @media (prefers-reduced-motion:reduce){.booth-tiket li.baru{animation:none}}
 
 /* ---------- Paket Sambutan & perk mingguan (kolam/sambutan.sql) ---------- */
-.sambut-banner{background:var(--emas);color:var(--hitam);border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.4;text-align:left;justify-self:stretch}
+.sambut-banner,.hero .sambut-banner{background:var(--emas);color:var(--hitam);border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.4;text-align:left;justify-self:stretch}
 .sambutan{border-color:var(--emas);background:linear-gradient(var(--paper),var(--paper)) padding-box}
 .sambutan-langkah{margin:0;padding-left:20px;display:grid;gap:4px}
 .sambutan .btn{justify-self:start}
