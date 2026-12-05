@@ -87,9 +87,8 @@ test("daftar dari poster: nama + WA + PIN, Paket Sambutan masuk sekali, perk min
   await page.getByRole("button", { name: "Gabung" }).click();
   await page.getByText(/sudah terdaftar/).waitFor();
   assert.equal((await sql.query("select count(*)::int n from kk_members")).rows[0].n, 1);
-  // HP kecil + teks besar (zoom 130%): layar daftar tetap muat, tombol Gabung terlihat
-  await page.setViewportSize({ width: 320, height: 640 });
-  await page.evaluate(() => { document.documentElement.style.zoom = "1.3"; });
+  // HP kecil + teks besar: seperti uji lain di repo, teks besar = layar sempit (250 px ~ HP 320 px dengan teks 130%)
+  await page.setViewportSize({ width: 250, height: 540 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "teks besar tidak melebar");
   await page.getByRole("button", { name: "Gabung" }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: path.join(LAYAR, "s7-daftar-teks-besar.png"), fullPage: true });
