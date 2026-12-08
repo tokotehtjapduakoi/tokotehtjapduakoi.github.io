@@ -258,7 +258,7 @@ const PRIVE="Prive/gaji pemilik";
 // Tabungan/emas = uang disimpan, bukan biaya hidup. Kata utuh saja, supaya "Cup & kemasan" tidak ikut.
 const TABUNG=/\b(tabungan|tabung|emas|investasi|deposito|reksa ?dana)\b/i;
 const isSaving=(book,cat)=>book==="keluarga"&&TABUNG.test(cat||"");
-// Usaha sampingan jual-beli (HT dll) di buku keluarga: hasil & modalnya bukan pemasukan/biaya hidup, dihitung terpisah.
+// Usaha sampingan (kategori "Hasil/Modal jual-beli": HT, Jumat Berkah) di buku keluarga: bukan pemasukan/biaya hidup, dihitung terpisah.
 const isUsaha=(book,cat)=>book==="keluarga"&&/jual[- ]?beli/i.test(cat||"");
 const MODAL="Peralatan"; // dibeli sekali: dipisah dari biaya operasional toko
 const HPP=new Set(["Bahan baku","Cup & kemasan","Gas & es"]),HPP_MAKS=35; // patokan kasar biaya bahan minuman, % omzet // uang toko diambil pemilik: bukan biaya usaha, tidak mengurangi untung toko
@@ -616,13 +616,13 @@ function viewSummary(){
       h("div",{class:"big",text:rp(fam)}),meter(fam,target),
       daysSoFar&&fam?h("p",{class:"small muted",text:`Rata-rata ${rp(fam/daysSoFar)} per hari.`}):null,
       saved?h("p",{class:"small muted",text:`Ditabung ${rp(saved)} (emas/tabungan), tidak dihitung pengeluaran.`}):null,
-      jbHasil||jbModal?h("p",{class:"small muted",text:`Usaha jual-beli: hasil ${rp(jbHasil)} − modal ${rp(jbModal)} = ${jbHasil>=jbModal?"untung":"rugi"} ${rp(Math.abs(jbHasil-jbModal))}. Dihitung terpisah dari pengeluaran.`}):null,
+      jbHasil||jbModal?h("p",{class:"small muted",text:`Usaha sampingan: ${jbHasil>=jbModal?"untung":"rugi"} ${rp(Math.abs(jbHasil-jbModal))} (hasil ${rp(jbHasil)} − modal ${rp(jbModal)}). Dihitung terpisah dari pengeluaran.`}):null,
       h("p",{class:"small "+(left<0?"":"muted"),style:left<0?"color:var(--bad)":null,text:left>=0?`Sisa ${rp(left)} sampai akhir bulan.`:`Lewat ${rp(-left)} dari batas.`}),
       famHint.filter(Boolean).map(t=>h("p",{class:"small muted",text:t})),
       vsPrev("Pengeluaran",fam,S.prev.fam),
-      famIn?h("p",{class:"small muted",text:`Uang masuk ke keluarga: ${rp(famIn)} · sisa uang (masuk − keluar${saved?" − ditabung":""}${jbModal?" − modal jual-beli":""}): ${rp(famIn-fam-saved-jbModal)}`}):null),
+      famIn?h("p",{class:"small muted",text:`Uang masuk ke keluarga: ${rp(famIn)} · sisa uang (masuk − keluar${saved?" − ditabung":""}${jbModal?" − modal usaha sampingan":""}): ${rp(famIn-fam-saved-jbModal)}`}):null),
     isNow&&base?h("div",{class:"card"},h("h2",{text:"Sisa aman dibelanjakan"}),h("div",{class:"big",style:safe<0?"color:var(--bad)":null,text:rp(safe)}),
-      h("p",{class:"small muted",text:`${famIn&&(!target||famIn<=target)?"Uang masuk keluarga":"Batas bulan ini"} ${short(base)} − sudah keluar ${short(fam)}${saved?` − ditabung ${short(saved)}`:""}${jbModal?` − modal jual-beli ${short(jbModal)}`:""}${recLeft?` − tagihan rutin belum dibayar ${short(recLeft)}`:""}.`}),
+      h("p",{class:"small muted",text:`${famIn&&(!target||famIn<=target)?"Uang masuk keluarga":"Batas bulan ini"} ${short(base)} − sudah keluar ${short(fam)}${saved?` − ditabung ${short(saved)}`:""}${jbModal?` − modal usaha sampingan ${short(jbModal)}`:""}${recLeft?` − tagihan rutin belum dibayar ${short(recLeft)}`:""}.`}),
       safe>0&&daysLeft?h("p",{class:"small muted",text:`Sekitar ${rp(safe/daysLeft)} per hari untuk ${daysLeft} hari lagi.`}):null):null,
     h("div",{class:"card"},
       h("div",{class:"row between"},h("h2",{text:"Toko Teh"}),h("span",{class:"pill toko",text:short(S.hh.shop_daily_target)+"/hari"})),
@@ -778,7 +778,7 @@ function lapBuku(R,book){const baris=(label,nilai,cls,sub)=>h("div",{class:cls||
       R.prive?baris("Diambil pemilik",rp(R.prive),"lepas","prive, bukan biaya usaha"):null)}
   const jb=R.jbHasil-R.jbModal,sisa=R.masuk+jb-R.keluar;
   return h("dl",{class:"buku"},baris("Pemasukan",rp(R.masuk)),
-    R.jbHasil||R.jbModal?baris(jb>=0?"+ Untung jual-beli":"− Rugi jual-beli",rp(Math.abs(jb)),null,`hasil ${rp(R.jbHasil)} − modal ${rp(R.jbModal)}`):null,
+    R.jbHasil||R.jbModal?baris(jb>=0?"+ Untung usaha sampingan":"− Rugi usaha sampingan",rp(Math.abs(jb)),null,`jual-beli: hasil ${rp(R.jbHasil)} − modal ${rp(R.jbModal)}`):null,
     baris("− Biaya hidup",rp(R.keluar)),
     baris(sisa>=0?"Sisa":"Kurang",rp(Math.abs(sisa)),"total"),
     R.tabung?baris("Ditabung",rp(R.tabung),"lepas","emas/tabungan: uang disimpan, bukan biaya hidup"):null)}
@@ -829,7 +829,7 @@ function viewReport(){
   const R=lapHitung(L.rows,L.book,L.per,to,be),nama=toko?{masuk:"Omzet",keluar:"Biaya operasional"}:{masuk:"Pemasukan",keluar:"Biaya hidup"};
   nama.per=L.per==="bulan"?"bulan":"minggu";nama.awal=L.per==="bulan"?"":"Minggu mulai ";
   const kosong=!R.dari;
-  const ops=R.masuk-R.keluar,jb=R.jbHasil-R.jbModal,sisa=R.masuk+jb-R.keluar,plus=jb?" + untung jual-beli":"";
+  const ops=R.masuk-R.keluar,jb=R.jbHasil-R.jbModal,sisa=R.masuk+jb-R.keluar,plus=jb?" + untung usaha sampingan":"";
   const kalimat=toko?`${ops>=0?"Untung":"Rugi"} operasional ${short(Math.abs(ops))}${R.buka?` dari ${R.buka} hari buka`:""}.${be&&R.buka?` Omzet di atas titik impas ${R.atasImpas} dari ${R.buka} hari.`:""}`
     :sisa>=0?`Pemasukan${plus} lebih ${short(sisa)} dari biaya hidup.`:`Biaya hidup ${short(-sisa)} lebih besar dari pemasukan${plus}.`;
   mount(kepala,
@@ -854,7 +854,7 @@ function viewReport(){
         h("p",{class:"small muted",text:"Senin sampai Minggu, hari tutup dihitung 0."}),lapHariKol(R.mingguan),
         lapTabel("rata-rata per hari",["Hari","Rata-rata","Jumlah hari"],R.mingguan.map(x=>[x.hari,rp(x.avg),String(x.n)]))):null,
       h("p",{class:"small muted lap-kaki",text:toko?"Tidak dihitung di untung operasional: modal peralatan, uang yang diambil pemilik (prive), dan pindah uang antar-rekening sendiri."
-        :"Tidak dihitung di biaya hidup: tabungan/emas, modal usaha jual-beli (dihitung terpisah), dan pindah uang antar-rekening sendiri."})));
+        :"Tidak dihitung di biaya hidup: tabungan/emas, modal usaha sampingan (dihitung terpisah), dan pindah uang antar-rekening sendiri."})));
 }
 let lapUkur;addEventListener("resize",()=>{clearTimeout(lapUkur);lapUkur=setTimeout(()=>{if(S.tab==="laporan"&&S.lap&&S.lap.rows&&!S.locked)viewReport()},200)});
 
