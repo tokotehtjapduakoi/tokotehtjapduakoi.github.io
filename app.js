@@ -148,3 +148,6 @@
   addEventListener("scroll", function () { if (!tunggu) { tunggu = true; requestAnimationFrame(atur); } }, { passive: true });
   atur();
 })();
+// Hiasan hero (lampion, orang lewat) berhenti saat hero tidak terlihat: HP murah tidak tersendat (audit 8 Des: 9 fps -> lancar).
+(function(){var h=document.querySelector(".hero");if(!h||!("IntersectionObserver" in window))return;
+  new IntersectionObserver(function(e){h.classList.toggle("diam",!e[0].isIntersecting)}).observe(h)})();

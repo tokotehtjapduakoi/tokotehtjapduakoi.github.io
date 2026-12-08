@@ -50,7 +50,7 @@ function tampilkan(d){
   <section class="klaim"><h2>Kartu Koi</h2><p>${esc(KLAIM[d.klaim]||"")}</p>
     ${d.klaim==="siap"?`<a class="btn" href="../kolam/?kode=${esc(tampil(kode))}">Tarik kartu koi</a><p class="small muted">Kode: <span class="kode">${esc(tampil(kode))}</span></p>`:""}
   </section>
-  ${d.klaim==="siap"?`<p class="small muted tengah-teks">Tautan nota memuat kode kartu koi. Tarik kartunya dulu, baru bagikan notanya.</p>` // tautan diteruskan = kartu bisa diambil orang lain
+  ${!["dipakai","kedaluwarsa","batal"].includes(d.klaim)?`<p class="small muted tengah-teks">Tautan nota memuat kode kartu koi. Tarik kartunya dulu, baru bagikan notanya.</p>` // tautan diteruskan = kartu bisa diambil orang lain
     :`<a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(teksWa)}" target="_blank" rel="noopener">Bagikan nota ke WhatsApp</a>`}
   <p class="small muted tengah-teks">Terima kasih · @tokoteh.tjapduakoi</p>`}
 

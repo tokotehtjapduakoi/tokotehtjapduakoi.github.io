@@ -27,13 +27,13 @@
     tombol.setAttribute("aria-label", (on ? "Jeda musik " : "Putar musik ") + judul);
     wadah.classList.toggle("is-nyala", status === "nyala");
     wadah.classList.toggle("is-memuat", status === "memuat");
-    teks.textContent = { mati: "Putar musik", memuat: "Memuat...", nyala: "Jeda musik", gagal: "Coba lagi" }[status];
+    teks.textContent = { mati: "Putar musik", memuat: "Memuat…", nyala: "Jeda musik", gagal: "Coba lagi" }[status];
   }
 
   function main() {
     tampil("memuat");
     var p = audio.play();
-    if (p && p.catch) p.catch(function () { tampil("gagal"); });
+    if (p && p.catch) p.catch(function (e) { if (!e || e.name !== "AbortError") tampil("gagal"); }); // ketuk 2x cepat = dijeda, bukan gagal
   }
   function jeda() { audio.pause(); tampil("mati"); }
 
