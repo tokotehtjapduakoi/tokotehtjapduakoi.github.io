@@ -9,11 +9,11 @@ const G=window.Gerak||{stempel(){},centang(){},toast(){},getar(){},layar(){}};
 const T=en?{tidak:"This memory can't be found",tidakIsi:"Check that the QR was scanned completely.",habis:"This memory has expired",
   habisIsi:"Memories are stored for a limited time, then deleted for your privacy.",cabut:"This memory is no longer available",
   galat:"Couldn't open the memory",cobaLagi:"Try again",foto:"Download photo",video:"Download motion",putar:"Replay",bagikan:"Share",
-  disalin:"Link copied",sampai:"Available until",gerak:"Motion Memory",judul:"Your memory",simpan:"Save it before",langkah:["Download the photo","Share with friends","Come back for more tea"],ke:"Visit our shop site",privasi:"Anyone with this link can see this memory. Share it only with people you trust."}
+  disalin:"Link copied",sampai:"Available until",gerak:"Motion Memory",judul:"Your memory",simpan:"Save it before",lama:n=>`Photos are stored for ${n} day${n>1?"s":""}, then deleted automatically. Download yours soon.`,langkah:["Download the photo","Share with friends","Come back for more tea"],ke:"Visit our shop site",privasi:"Anyone with this link can see this memory. Share it only with people you trust."}
  :{tidak:"Kenangan tidak ditemukan",tidakIsi:"Pastikan QR terpindai utuh.",habis:"Kenangan ini sudah kedaluwarsa",
   habisIsi:"Kenangan disimpan terbatas lalu dihapus untuk menjaga privasimu.",cabut:"Kenangan ini sudah tidak tersedia",
   galat:"Kenangan gagal dibuka",cobaLagi:"Coba lagi",foto:"Unduh foto",video:"Unduh video gerak",putar:"Putar ulang",bagikan:"Bagikan",
-  disalin:"Tautan disalin",sampai:"Tersedia sampai",gerak:"Motion Memory",judul:"Kenanganmu",simpan:"Simpan sebelum",langkah:["Unduh fotonya","Bagikan ke teman","Mampir lagi, seduh lagi"],ke:"Lihat website toko",privasi:"Siapa pun yang punya tautan ini bisa melihat kenangan ini. Bagikan hanya ke orang yang kamu percaya."};
+  disalin:"Tautan disalin",sampai:"Tersedia sampai",gerak:"Motion Memory",judul:"Kenanganmu",simpan:"Simpan sebelum",lama:n=>`Foto tersimpan ${n} hari, lalu dihapus otomatis. Segera unduh.`,langkah:["Unduh fotonya","Bagikan ke teman","Mampir lagi, seduh lagi"],ke:"Lihat website toko",privasi:"Siapa pun yang punya tautan ini bisa melihat kenangan ini. Bagikan hanya ke orang yang kamu percaya."};
 if(en)document.documentElement.lang="en";
 
 const kosong=(judul,isi,ulang)=>{$("app").innerHTML=`<div class="kosong"><span class="stempel-besar" aria-hidden="true">茶</span><h1>${esc(judul)}</h1>${isi?`<p>${esc(isi)}</p>`:""}
@@ -51,6 +51,7 @@ function tampil(m,token){
     ${video?`<h2>✦ ${esc(T.gerak)}</h2><figure class="video"><video id="vid" src="${esc(video)}" playsinline muted autoplay loop preload="metadata" class="${m.mirror?"cermin":""}"></video></figure>
       <div class="aksi"><button class="btn ghost" id="putar">${esc(T.putar)}</button><a class="btn ghost" href="${esc(videoUnduh)}" download="${esc(nama)}.${esc(ext)}">${esc(T.video)}</a></div>`:""}
     <p class="stiker-simpan">${esc(T.simpan)} <b>${esc(tgl)}</b></p>
+    <p class="catatan">${esc(T.lama(Math.max(1,Math.round((new Date(m.expires_at)-new Date(m.created_at))/864e5))))}</p>
     <p class="catatan">${esc(T.privasi)}</p>`;
   G.layar($("app"));
   document.querySelector(".aksi a[download]").addEventListener("click",()=>G.stempel());
