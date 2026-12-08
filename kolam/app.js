@@ -147,13 +147,14 @@ async function loadLegacy(){legacy=false;try{const {data,error}=await sb.from("k
 async function loadMe(){const me=await rpc("kk_me");if(!me){S=null;return false}
   await loadLegacy();
   let pk=null;try{pk=await rpc("kk_perk_saya")}catch(e){pk=null}
+  let cp=null;try{cp=await rpc("kk_cap_saya")}catch(e){cp=null} // cap.sql belum dipasang = tanpa kartu cap
   await loadUltah(); // sambutan.sql belum dipasang = tanpa kartu perk
   const L=S&&S._phone===me.phone?S:loadLocal();
   S={_phone:me.phone,name:me.nickname,show:me.show_on_board,inv:me.inv||{},ever:me.ever||[],pity:{sr:me.pity_sr,ur:me.pity_ur},bank:me.bank,trx:me.trx,spent:Number(me.spent),
      exchanged:me.exchanged,exMonth:me.ex_month,skinsBought:me.skins||[],vouchers:me.vouchers||[],
      ref:{code:me.ref_code||"",month:me.ref_month||0,total:me.ref_total||0,pending:me.ref_pending||0,max:me.ref_max||15,min:me.ref_min||20000,by:me.referred_by||"",done:!!me.ref_done,canUse:!!me.can_use_ref},
      bonus:me.bonus_pulls||0,postToday:me.post_today||0,postMin:me.post_min||20000,postBoothMin:me.post_booth_min||0,
-     perk:pk,
+     perk:pk,cap:cp,
      skin:L.skin||"klasik",customBg:L.customBg,avatar:L.avatar,avatarPos:L.avatarPos,wait:L.wait||[],_seen:S&&S._seen};
   if(!SKINS.some(k=>k.id===S.skin&&unlocked(k)))S.skin="klasik";
   return true}
@@ -268,6 +269,22 @@ function vSambutanMasuk(){const s=S.perk&&S.perk.sambutan;let lihat=false;try{li
     <ul class="small sambutan-langkah">${s.tarikan>0?`<li>Tarikan gratis: tekan <b>Tarik kartu bonus</b> di bawah.</li>`:""}${s.kartu?`<li>Kohaku sudah berenang di tab <b>Kolam</b>.</li>`:""}${s.poin>0?`<li>Poin terkumpul untuk hadiah pertama di tab <b>Tukar</b>.</li>`:""}${tanpaPin()?`<li>Mau masuk dari HP lain? Buat PIN di tab <b>Akun</b> (opsional).</li>`:""}</ul>
     <button type="button" class="btn ghost sm" id="sb-tutup">Siap</button></section>`}
 // Perk minggu ini (Senin-Minggu, WITA). Hari ini ditandai; sudah dipakai = dicoret.
+/* ---------- Kartu Tjap Kunjungan (kolam/cap.sql): hitungan di server, HP hanya menampilkan ---------- */
+const KCAP=()=>"kolamkoi-cap-"+S._phone;
+const STEMPEL=`<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17.5" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="20" cy="20" r="13.5" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="1"/><text x="20" y="23.2" text-anchor="middle" font-family="Cinzel,serif" font-weight="700" font-size="8" fill="currentColor">TJAP</text></svg>`;
+function vCap(){const c=S.cap;if(!c||!c.aktif)return "";
+  let lama=null;try{lama=JSON.parse(localStorage.getItem(KCAP()))}catch(e){}
+  // cap baru sejak terakhir dilihat ditekan satu per satu; pertama kali: 3 cap hadiah ikut ditekan
+  const dari=!lama?0:lama.kartu===c.kartu?Math.min(lama.cap,c.cap):0;
+  if(lama&&c.kartu>lama.kartu)toast(`Kartu cap penuh! ${c.hadiah} masuk ke Hadiahku (tab Tukar).`);
+  try{localStorage.setItem(KCAP(),JSON.stringify({cap:c.cap,kartu:c.kartu}))}catch(e){}
+  const sisa=c.target-c.cap,rot=i=>[-8,5,-3,9,-6,4,-10,7,-2,6][i%10];
+  const teks=sisa<=3?`<b>Tinggal ${sisa} cap lagi!</b> Cap ke-${c.target} = <b>${esc(c.hadiah)}</b>.`:`Kumpulkan ${c.target} cap, dapat <b>${esc(c.hadiah)}</b>.`;
+  return `<section class="card utama cap-kartu"><div class="row"><h2>Kartu Tjap</h2><span class="cap-hitung"><b>${c.cap}</b>/${c.target}</span></div>
+  <ol class="cap-baris" aria-label="${c.cap} dari ${c.target} cap terkumpul">${Array.from({length:c.target},(_,i)=>{const isi=i<c.cap,baru=isi&&i>=dari;
+    return `<li class="${isi?"isi":""}${baru?" baru":""}${i===c.target-1?" akhir":""}" style="--rot:${rot(i)}deg;--k:${i-dari}">${isi?STEMPEL:i===c.target-1?"<span>Gratis</span>":`<span>${i+1}</span>`}</li>`}).join("")}</ol>
+  <p class="inti">${teks}</p>
+  <p class="small muted">${c.hari_ini?"Cap hari ini sudah masuk. Datang lagi besok.":`1 cap tiap kunjungan: klaim nota minimal ${rb(c.min)}, 1x sehari.`}${c.kartu===0?" 3 cap pertama hadiah dari kami.":""}</p></section>`}
 function vPerk(){const P=S.perk;if(!P||!P.minggu||!P.minggu.length)return "";
   const li=x=>{const now=x.hari===P.hari_ini,pakai=now&&P.dipakai;
     return `<li class="${now?"hari-ini":""}${pakai?" dipakai":""}"${now?' aria-current="date"':""}><span class="perk-hari">${HARI[x.hari]}${now?" · hari ini":""}</span><b>${esc(x.judul)}</b><span class="small muted">${pakai?"Sudah dipakai hari ini.":esc(x.detail)}</span></li>`};
@@ -298,7 +315,7 @@ function bindGame(){const b=document.querySelector("[data-ke-booth]");if(b)b.onc
 const vMahjong4=()=>`<a class="card" href="mahjong4/" style="text-decoration:none;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Mahjong 4 Pemain</h3><p class="small muted">Mahjong aturan Hong Kong bareng 2-4 teman member.</p></div><span class="btn sm" aria-hidden="true">Main</span></a>`;
 const vMahjong=()=>`<a class="card" href="mahjong/" style="text-decoration:none;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Mahjong Koi</h3><p class="small muted">Cocokkan pasangan ubin, main sendiri.</p></div><span class="btn sm" aria-hidden="true">Main</span></a>`;
 function vTarik(){const tiers=RULE.pulls.slice().reverse();
-  return header()+vSambutanMasuk()+vUltahKlaim()+vBonus()+vTanyaUltah()+vPerk()+`<section class="card utama"><h2>Masukkan kode</h2><p class="small muted">Kode 10 huruf di struk atau WhatsApp kasir.</p>
+  return header()+vCap()+vSambutanMasuk()+vUltahKlaim()+vBonus()+vTanyaUltah()+vPerk()+`<section class="card utama"><h2>Masukkan kode</h2><p class="small muted">Kode 10 huruf di struk atau WhatsApp kasir.</p>
   <label for="kode">Kode<input id="kode" class="txt" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="11" placeholder="XXXXX-XXXXX"></label>
   <button class="btn gold" id="go">Cek kode & tarik</button>
   ${legacy?`<p class="small muted" style="margin:0"><a href="#" id="lama">Punya nota lama? Masukkan nomor &amp; total</a></p>

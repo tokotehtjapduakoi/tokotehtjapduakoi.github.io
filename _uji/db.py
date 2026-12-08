@@ -86,7 +86,7 @@ class Db:
             for f in (AKAR / "_uji" / "supabase_tiruan.sql", AKAR / "kolam" / "setup.sql",
                       AKAR / "kasir" / "setup.sql", AKAR / "booth" / "setup.sql", AKAR / "mahjong" / "setup.sql",
                       AKAR / "kasir" / "cek-barang" / "setup.sql",
-                      AKAR / "kolam" / "sambutan.sql", AKAR / "kolam" / "ultah.sql",
+                      AKAR / "kolam" / "sambutan.sql", AKAR / "kolam" / "ultah.sql", AKAR / "kolam" / "cap.sql",
                       AKAR / "kolam" / "hub-admin.sql"):
                 if f.exists():
                     cls._psql(nama, f.read_text())

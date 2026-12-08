@@ -360,3 +360,18 @@ ul.hadiah li.on .lencana b{color:var(--hitam)}
 .sum:not(.nempel){position:static;box-shadow:none}
 @media (prefers-reduced-motion:reduce){details.lipat>summary::after{transition:none}}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .voucher code{color:var(--sr)}}
+
+/* ---------- Kartu Tjap Kunjungan (kolam/cap.sql) ---------- */
+.cap-kartu{--cap:#B3262E}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cap-kartu{--cap:#EC6A72}}
+.cap-hitung{font:600 16px var(--f-display);color:var(--muted)}
+.cap-hitung b{font-size:24px;color:var(--cap)}
+.cap-baris{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.cap-baris li{aspect-ratio:1;border:2px dashed color-mix(in srgb,var(--ink) 30%,transparent);border-radius:50%;display:grid;place-items:center;font:600 15px var(--f-display);color:var(--muted)}
+.cap-baris li.isi{border-color:transparent;color:var(--cap)}
+.cap-baris li svg{width:100%;height:100%;transform:rotate(var(--rot))}
+.cap-baris li.akhir:not(.isi){border:2px solid var(--emas);color:var(--t-tarik);background:color-mix(in srgb,var(--emas) 16%,transparent)}
+.cap-baris li.akhir span{font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.cap-baris li.baru svg{animation:cap-tekan .55s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--k) * 220ms + 250ms)}
+@keyframes cap-tekan{0%{opacity:0;transform:scale(1.9) rotate(var(--rot))}55%{opacity:1;transform:scale(.88) rotate(var(--rot))}100%{opacity:1;transform:scale(1) rotate(var(--rot))}}
+@media (prefers-reduced-motion:reduce){.cap-baris li.baru svg{animation:none}}
