@@ -645,3 +645,46 @@ def test_setelan_cetak_dan_cetak_ulang_kasir(db):
     assert j(db, "select booth_print_list()", kasir2) == [] and lihat(foto) == [("0",)]
     with pytest.raises(SqlError, match="Khusus staf"):
         db.sql("select booth_print_list()", sebagai=db.member("6281200000077"))
+
+
+def test_celah_bayar_booth_ditutup(db):
+    """Audit keamanan 8 Des 2026: QRIS member tanpa produk, terima tanpa foto kasir, nota uji, nota batal."""
+    from test_pos_checkout import Toko
+    t = Toko(db)
+    (bi,), = db.sql("select kasir_item_id from booth_settings")
+    db.sql(f"update pos_items set active = true where id = {bi}")
+    bayar_nyala(db, t.pemilik, pay_points=True, pay_qris=True)
+    (vs, harga), = db.sql(f"select id, price from pos_variants where item_id = {bi} and name = 'Strip Foto'")
+    m = member_berkartu(db, bank=100)
+    # 1. produk aktif: member wajib memilih produk (tiket tanpa produk = semua gaya, harga umum)
+    with pytest.raises(SqlError, match="pilih produk"):
+        db.sql(f"select booth_buy_qris('{bukti(db, m)}')", sebagai=m)
+    with pytest.raises(SqlError, match="pilih produk"):
+        db.sql("select booth_buy_points('{}')", sebagai=m)
+    q = j(db, f"select booth_buy_qris('{bukti(db, m, nama='22222222-2222-3333-4444-555555555555.jpg')}', {vs})", m)
+    # 2. terima tanpa foto kasir + nota ditolak, juga untuk tiket lama tanpa produk
+    with pytest.raises(SqlError, match="foto bukti kasir"):
+        db.sql(f"select booth_qris_decide('{q['id']}', true, '')", sebagai=t.kasir)
+    (lama,), = db.sql(f"insert into booth_tickets(code, method, status, member_id, amount, proof_path, created_by, note) "
+                      f"values ('LAMA22', 'qris', 'menunggu', '{m['sub']}', {harga}, 'x/lama.jpg', '{m['sub']}', 'Strip Foto') returning id::text")
+    with pytest.raises(SqlError, match="foto bukti kasir"):
+        db.sql(f"select booth_qris_decide('{lama}', true, '')", sebagai=t.kasir)
+    # 3. nota uji tidak boleh mengaktifkan tiket booth berbayar
+    nid = "44444444-4444-4555-8666-777777777777"
+    p = {"id": nid, "device": "dev1", "photo_path": t.foto(t.kasir, f"{t.kasir['sub']}/{nid}.jpg"), "code": "ABCDE2345B", "test": True}
+    with pytest.raises(SqlError, match="mode uji"):
+        db.sql(f"select booth_qris_terima('{q['id']}', $j${json.dumps(p)}$j$::jsonb)", sebagai=t.kasir)
+    assert j(db, f"select booth_qris_terima('{q['id']}', $j${json.dumps({**p, 'test': False})}$j$::jsonb)", t.kasir)["status"] == "siap"
+    # tiket lama tanpa produk tetap bisa diterima lewat foto kasir (produk dicari dari namanya)
+    nid2 = "55555555-4444-4555-8666-777777777777"
+    p2 = {"id": nid2, "device": "dev1", "photo_path": t.foto(t.kasir, f"{t.kasir['sub']}/{nid2}.jpg"), "code": "ABCDE2345C"}
+    assert j(db, f"select booth_qris_terima('{lama}', $j${json.dumps(p2)}$j$::jsonb)", t.kasir)["status"] == "siap"
+    # 4. tiket dari nota yang dibatalkan tidak hidup lagi saat sesinya ditinggal
+    kru = db.user("ipad@x.id", peran="kasir")
+    db.sql(f"select booth_device_request('{DEV}', 'iPad')", sebagai=kru)
+    db.sql(f"select booth_device_decide('{DEV}', true)", sebagai=t.pemilik)
+    kode = db.sql(f"select code from booth_tickets where id = '{q['id']}'")[0][0]
+    sesi = mulai_tiket(db, kru, kode, layout="strip3")
+    db.sql(f"update pos_notas set status = 'batal' where id = '{nid}'")
+    db.sql(f"select booth_session_abandon('{sesi}')", sebagai=kru)
+    assert db.sql(f"select status from booth_tickets where id = '{q['id']}'") == [("dipakai",)]

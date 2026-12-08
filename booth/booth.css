@@ -113,6 +113,9 @@ input:focus{outline:none;border-color:var(--emas)}
 .kamera-bawah{position:absolute;bottom:0;left:0;right:0;padding:24px 32px calc(24px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;
   background:linear-gradient(transparent,rgba(0,0,0,.55))}
 .kamera-bawah .ruang{width:120px}
+/* Saat hitung mundur: tombol Batal & jepret disembunyikan. display dari kelas mengalahkan atribut hidden, jadi pakai opacity + visibility. */
+.kamera-bawah,.kamera-petunjuk{transition:opacity .2s,visibility .2s}
+.kamera-bawah[hidden],.kamera-petunjuk[hidden]{display:flex;opacity:0;visibility:hidden;pointer-events:none}
 .tombol-jepret{width:96px;height:96px;border-radius:50%;border:6px solid var(--krem);background:var(--emas);cursor:pointer;box-shadow:0 0 0 4px rgba(0,0,0,.25)}
 .tombol-jepret:active{transform:scale(.94)}
 

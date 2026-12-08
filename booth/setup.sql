@@ -405,11 +405,15 @@ begin
 end $$;
 
 -- Tiket dari sesi yang ditinggal (tanpa hasil) dikembalikan supaya pelanggan bisa mencoba lagi.
+-- plpgsql: kolom nota_id baru ditambahkan lebih bawah di file ini.
 create or replace function public.booth__ticket_release(p_sessions uuid[]) returns void
-language sql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public as $$
+begin
   update booth_tickets set status = 'siap', used_at = null, used_session = null, used_device = null
    where status = 'dipakai' and used_session = any(p_sessions)
-$$;
+     -- nota sudah dibatalkan (uang dikembalikan): tiket tidak boleh hidup lagi
+     and not exists (select 1 from pos_notas n where n.id = booth_tickets.nota_id and n.status = 'batal');
+end $$;
 revoke execute on function public.booth__ticket_release(uuid[]) from public, anon, authenticated;
 
 drop function if exists public.booth_session_start(text, text, text, text);
@@ -821,7 +825,8 @@ declare m kk_members; st booth_settings; k text; q int; have int; v_tier text; p
 begin
   select * into st from booth_settings where id = 1;
   if not (st.pay_enabled and st.pay_points) then raise exception 'Tukar poin untuk booth sedang ditutup'; end if;
-  -- Harga poin per produk (Pemilik Booth -> Atur). Tanpa produk (aplikasi lama) = harga poin umum, semua gaya.
+  -- Harga poin per produk (Pemilik Booth -> Atur). Tanpa produk sama sekali = harga poin umum, semua gaya.
+  if p_variant is null and jsonb_array_length(booth__produk(false)) > 0 then raise exception 'Muat ulang halaman, lalu pilih produk booth'; end if;
   v_harga := st.price_points;
   if p_variant is not null then
     select x->>'name', (x->>'points')::int into v_nama, v_harga from jsonb_array_elements(booth__produk(false)) x
@@ -870,6 +875,7 @@ begin
   if (select count(*) from booth_tickets where member_id = auth.uid() and status = 'menunggu') >= 3 then
     raise exception 'Masih ada 3 bukti yang menunggu dicek kasir';
   end if;
+  if p_variant is null and jsonb_array_length(booth__produk(false)) > 0 then raise exception 'Muat ulang halaman, lalu pilih produk booth'; end if;
   v_harga := st.price_rupiah;
   if p_variant is not null then
     select x->>'name', (x->>'price')::int into v_nama, v_harga from jsonb_array_elements(booth__produk(false)) x
@@ -894,7 +900,7 @@ begin
            jsonb_build_object('id', t.id, 'status', t.status, 'amount', t.amount, 'proof_path', t.proof_path,
              'note', t.note, 'created_at', t.created_at, 'decided_at', t.decided_at,
              'ipad', t.kiosk_device is not null, 'code', case when t.kiosk_device is not null then t.code end,
-             'nota', t.kiosk_device is not null or t.variant_id is not null, 'produk', t.note,
+             'nota', t.kiosk_device is not null or t.variant_id is not null or jsonb_array_length(booth__produk(false)) > 0, 'produk', t.note,
              'nickname', m.nickname, 'phone4', right(m.phone, 4),
              'by_name', (select s.name from kk_staff s where s.user_id = t.decided_by)) j
       from booth_tickets t left join kk_members m on m.user_id = t.member_id
@@ -915,8 +921,9 @@ begin
   if t.kiosk_device is not null and t.created_by = auth.uid() then raise exception 'Pembayaran dari iPad diterima akun kasir, bukan akun iPad'; end if;
   if p_ok is null then raise exception 'Pilih terima atau tolak'; end if;
   -- Terima QRIS = uang masuk toko: wajib foto bukti kasir + nota lunas (booth_qris_terima). Di sini hanya tolak.
-  -- (tiket QRIS lama tanpa produk tetap boleh diterima di sini: tidak ada varian untuk nota)
-  if p_ok and (t.kiosk_device is not null or t.variant_id is not null) then
+  -- Selama ada produk booth aktif, tiket lama tanpa produk juga lewat booth_qris_terima (produk dicari dari namanya).
+  -- Hanya mode tanpa produk sama sekali (harga umum) yang boleh diterima di sini.
+  if p_ok and (t.kiosk_device is not null or t.variant_id is not null or jsonb_array_length(booth__produk(false)) > 0) then
     raise exception 'Terima QRIS booth harus dengan foto bukti kasir. Muat ulang aplikasi kasir.';
   end if;
   if not p_ok and length(v_note) not between 3 and 200 then raise exception 'Tulis alasan penolakan (3-200 huruf)'; end if;
@@ -1245,6 +1252,8 @@ begin
   if not kk_is_staff() then raise exception 'Khusus staf'; end if;
   if coalesce(p->>'id', '') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then raise exception 'ID nota tidak valid'; end if;
   v_nota := (p->>'id')::uuid;
+  -- nota uji tidak masuk omzet: tiket booth berbayar tidak boleh aktif dari nota uji
+  if coalesce((p->>'test')::boolean, false) then raise exception 'Matikan mode uji dulu untuk menerima QRIS booth'; end if;
   select * into t from booth_tickets where id = p_id and method = 'qris' for update;
   if t.id is null then raise exception 'Bukti tidak ada'; end if;
   -- kiriman ulang setelah sukses (sinyal putus): kembalikan nota yang sama
