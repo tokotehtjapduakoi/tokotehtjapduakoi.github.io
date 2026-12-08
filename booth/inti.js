@@ -90,8 +90,8 @@ function rapikan(ctx,w,h,buatKanvas,kekuatan){
   for(let i=0;i<p.length;i+=4)hist[(p[i]*77+p[i+1]*150+p[i+2]*29)>>8]++;
   let lo=0,hi=255,c=0;while(lo<128&&(c+=hist[lo])<n*0.005)lo++;c=0;while(hi>128&&(c+=hist[hi])<n*0.002)hi--;
   hi=Math.max(hi,lo+60);const sk=Math.min(1.2,255/(hi-lo));
-  let m=0;for(let v=0;v<256;v++)m+=hist[v]*Math.min(255,Math.max(0,(v-lo)*sk));m/=n;
-  const gam=Math.min(1,Math.max(0.85,Math.log(0.4)/Math.log(Math.max(0.05,m/255)))); // gelap -> diangkat
+  let m=0,m0=0;for(let v=0;v<256;v++){m+=hist[v]*Math.min(255,Math.max(0,(v-lo)*sk));m0+=hist[v]*v}m/=n;m0/=n;
+  const gam=Math.min(1,Math.max(0.82,Math.log(Math.max(0.45,m0/255))/Math.log(Math.max(0.05,m/255)))); // gelap -> diangkat
   const lut=new Uint8ClampedArray(256);
   for(let v=0;v<256;v++){const a=Math.min(1,Math.max(0,(v-lo)*sk/255)),b=255*Math.pow(a,gam);lut[v]=v+(b-v)*kk}
   const kabur=f=>{const k=buatKanvas(Math.max(4,Math.round(w/f)),Math.max(4,Math.round(h/f)));
@@ -101,7 +101,7 @@ function rapikan(ctx,w,h,buatKanvas,kekuatan){
   for(let i=0;i<p.length;i+=4){
     const r=p[i],g=p[i+1],b=p[i+2];
     let kulit=(r>g&&g>b&&r>60&&r-b>15&&r-g<90)?Math.min(1,(r-b-15)/40):0; // rona kulit kira-kira
-    const ah=0.8*kulit*kk,at=0.6*(1-kulit)*kk;
+    const ah=0.8*kulit*kk,at=0.85*(1-kulit)*kk;
     for(let j=0;j<3;j++){const v=p[i+j];let x=v+(halus[i+j]-v)*ah;x+= (v-tajam[i+j])*at;p[i+j]=lut[x<0?0:x>255?255:x|0]}
   }
   ctx.putImageData(d,0,0);
