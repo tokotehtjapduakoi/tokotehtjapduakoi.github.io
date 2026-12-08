@@ -197,7 +197,8 @@ const V={
     <div class="kisi-tema">${tm.map(x=>`<button type="button" class="kartu-tema" data-tema="${esc(x.id)}">
         <canvas data-pv="${esc(x.id)}" aria-hidden="true"></canvas><span>${esc(x.name)}</span></button>`).join("")}</div>
     <div class="baris">${tombolKembali("gaya")}</div></div>`},
-  kamera:()=>`<div class="layar-kamera"><video id="vid" playsinline muted autoplay class="${cerminAktif()?"cermin":""}"></video>
+  kamera:()=>`<div class="layar-kamera"><div class="bidik" id="bidik" style="--rasio:${rasioSlot(0)}"><video id="vid" playsinline muted autoplay class="${cerminAktif()?"cermin":""}"></video>
+      <span class="garis-mata" aria-hidden="true"><span>${esc(t("bidikMata"))}</span></span></div>
     <div class="kamera-atas"><span class="label" id="ke"></span><span class="kamera-kanan"><span class="label" id="rek" hidden><span aria-hidden="true">● </span>MOTION</span>${tombolBunyi()}</span></div>
     <div class="hitung" id="hitung" aria-live="assertive"></div><div class="kilat" id="kilat"></div>
     <p class="kamera-petunjuk" id="kpetunjuk">${ikon("kamera")}<span>${esc(t("kameraPetunjuk"))}</span></p>
@@ -356,6 +357,9 @@ async function pilihTema(x){if(!x)return;S.tema=x;S.atur={filter:null,brightness
   S.shots=[];S.motion=null;S.motionTidak=false;
   ke("kamera");await bukaKamera();
 }
+/* Bidik = persis area yang dicetak: kotak berasio slot + object-fit:cover (= potongCover saat merangkai). Lapor pemilik 8 Des: terpotong. */
+const rasioSlot=i=>{const L=I.tataLetak(S.layout),s=L.slots[i]||L.slots[0];return (s.w/s.h).toFixed(4)};
+const aturBidik=i=>{const b=$("bidik");if(b)b.style.setProperty("--rasio",rasioSlot(i))};
 async function bukaKamera(){
   try{await K.buka($("vid"),S.hadap);const v=$("vid");if(v)v.classList.toggle("cermin",cerminAktif());
     K.jumlahKamera().then(n=>{const g=$("ganti");if(g)g.hidden=n<2})}
@@ -370,7 +374,7 @@ async function jalankanFoto(daftar){
   const bawah=$("kbawah");if(bawah)bawah.hidden=true;const pt=$("kpetunjuk");if(pt)pt.hidden=true;
   try{
     for(const i of daftar){
-      $("ke").textContent=t("fotoKe",{i:i+1,n});
+      $("ke").textContent=t("fotoKe",{i:i+1,n});aturBidik(i);
       const motion=i===akhir&&st().motion_enabled!==false;let rek=null;
       for(let d=3;d>=1;d--){
         if(S.screen!=="kamera")return;
