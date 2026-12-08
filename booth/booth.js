@@ -497,7 +497,8 @@ async function simpan(){
       try{motion_path=dasar+"motion."+I.ekstensi(tipe);motion_sig=await unggah(motion_path,klip,tipe)}
       catch(e){motion_path=null;motion_sig=null;S.motion=null;S.motionTidak=true}} // video gagal: foto tetap jadi
     prog(90);
-    S.hasil=await rpc("booth_finish",{p:{session:S.sesi,photo_path:dasar+"photo.jpg",photo_sig,motion_path,motion_sig,
+    if(!S.tokenSesi)S.tokenSesi=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join(""); // sama saat dikirim ulang
+    S.hasil=await rpc("booth_finish",{p:{token:S.tokenSesi,session:S.sesi,photo_path:dasar+"photo.jpg",photo_sig,motion_path,motion_sig,
       shots:S.shots.length,mirror:!!(motion_path&&cermin)}}); // mirror = cara memutar video gerak
     prog(100);S.fotoUrl=URL.createObjectURL(foto);ke("hasil");G.stempel();Rasa.rasa("sukses");
   }catch(e){S.galat=pesanGalat(e);S.ulangi=()=>simpan();ke("galat")}
@@ -547,7 +548,7 @@ function bersihkan(){K.tutup();if(S.fotoUrl)URL.revokeObjectURL(S.fotoUrl);
   Object.assign(S,{layout:null,tema:null,overlay:null,sesi:null,shots:[],motion:null,motionMime:null,motionTidak:false,
     hadap:"user",cermin:[],motionCermin:false,struk:"klasik",katStruk:null,kartu:null,kartuNama:"",elemen:"air",judul:"",pemeran:"",artis:"",lagu:"",
     atur:{filter:null,brightness:1,contrast:1,saturation:1},teks:"",tanggal:true,setuju:false,hasil:null,fotoUrl:null,ulangi:null,galat:"",
-    tiket:null,tiketGaya:null,tiketGalat:"",cv:null,qris:null});
+    tiket:null,tiketGaya:null,tiketGalat:"",cv:null,qris:null,tokenSesi:null});
   S.lang="id";document.documentElement.lang="id"}
 function batalkan(){if(S.sesi&&!S.hasil)rpc("booth_session_abandon",{p_session:S.sesi}).catch(()=>{});bersihkan();ke("sambut")}
 function selesaikan(){bersihkan();ke("sambut")}
@@ -570,7 +571,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 async function mulai(){
   if(!CFG.supabaseUrl||!CFG.supabaseKey){$("app").innerHTML=`<div class="panel-staf"><h1>Belum dipasang</h1><p class="muted">Isi booth/config.js.</p></div>`;return}
   S.device=deviceId();
-  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"booth.auth"}});
+  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"booth.auth"},...(window.Gerak&&Gerak.fetchBatas?{global:{fetch:Gerak.fetchBatas(20000)}}:{})});
   logo=await R.muatGambar("../assets/logo.png").catch(()=>null);
   koiHidup=Promise.all(["../assets/koi-1.png","../assets/koi-2.png"].map(u=>R.muatGambar(u).catch(()=>null))); // Struk Hidup (video)
   jagaLayar();

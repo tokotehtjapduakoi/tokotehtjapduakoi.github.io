@@ -520,6 +520,14 @@ declare s booth_sessions; st booth_settings; v_photo text; v_motion text; v_toke
         v_dasar text; v_theme text; v_bytes bigint;
 begin
   if not kk_is_staff() then raise exception 'Khusus staf'; end if;
+  -- Token dibuat iPad (acak 128 bit) supaya kirim ulang setelah balasan hilang tetap dapat QR yang sama.
+  if p ? 'token' then
+    if coalesce(p->>'token', '') !~ '^[0-9a-f]{32}$' then raise exception 'Token tidak sah'; end if;
+    select m.expires_at into v_exp from booth_memories m join booth_sessions x on x.id = m.session_id
+     where m.session_id = (p->>'session')::uuid and x.started_by = auth.uid() and x.status = 'done'
+       and m.token_hash = encode(extensions.digest(p->>'token', 'sha256'), 'hex');
+    if found then return jsonb_build_object('token', p->>'token', 'expires_at', v_exp); end if;
+  end if;
   s := booth__my_open((p->>'session')::uuid);
   select * into st from booth_settings where id = 1;
   v_dasar := auth.uid()::text || '/' || s.id::text || '/';
@@ -542,7 +550,7 @@ begin
   select coalesce(sum((o.metadata->>'size')::bigint), 0) into v_bytes from storage.objects o
    where o.bucket_id = 'booth' and o.name in (v_photo, v_motion);
   select name into v_theme from booth_themes where id = s.theme_id;
-  v_token := encode(extensions.gen_random_bytes(16), 'hex');
+  v_token := coalesce(p->>'token', encode(extensions.gen_random_bytes(16), 'hex'));
   v_exp := now() + make_interval(days => st.retention_days);
   insert into booth_memories(session_id, token_hash, photo_path, photo_sig, motion_path, motion_sig, mirror, bytes,
                              theme_name, layout, expires_at)
