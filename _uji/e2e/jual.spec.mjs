@@ -244,7 +244,8 @@ test("cetak nota di Bluefy tiruan: bawaan Bluetooth, printer dipilih saat ketuka
     try { delete Navigator.prototype.share; delete Navigator.prototype.canShare; } catch (e) {}
     window.__bt = { panggil: [], byte: [] };
     const tulis = { uuid: "2af1", properties: { writeWithoutResponse: true, write: true },
-      writeValueWithoutResponse: async (p) => { window.__bt.byte.push(...new Uint8Array(p.buffer || p)); } };
+      writeValueWithoutResponse: async (p) => { window.__bt.byte.push(...new Uint8Array(p.buffer || p)); },
+      writeValueWithResponse: async (p) => { window.__bt.byte.push(...new Uint8Array(p.buffer || p)); } };
     const srv = { getPrimaryService: async (s) => { if (s !== "000018f0-0000-1000-8000-00805f9b34fb") throw new Error("NotFound"); return { uuid: "18f0", getCharacteristic: async (c) => { if (c !== "00002af1-0000-1000-8000-00805f9b34fb") throw new Error("NotFound"); return tulis; } }; },
       getPrimaryServices: async () => [] };
     const alat = { id: "p1", name: "Printer001", addEventListener() {}, gatt: { connect: async () => srv } };

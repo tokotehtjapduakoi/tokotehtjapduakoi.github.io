@@ -23,13 +23,16 @@ figure{margin:0;border-radius:10px;overflow:hidden;background:#e9e1cd;box-shadow
 .catatan{font-size:13px;color:var(--redup);margin-top:24px}
 .kosong{min-height:60dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
 .kosong .btn{flex:none;margin-top:14px}
-.putar{width:44px;height:44px;border-radius:50%;border:3px solid rgba(14,77,50,.18);border-top-color:var(--hijau);animation:p 1s linear infinite}
-@keyframes p{to{transform:rotate(360deg)}}
+/* Pemuat bertema: riak kolam, bukan cincin berputar (pemilik 9 Des) */
+.putar{position:relative;width:56px;height:56px}
+.putar::before,.putar::after{content:"";position:absolute;inset:0;border-radius:50%;border:2.5px solid var(--hijau);opacity:0;animation:p 2.2s cubic-bezier(.2,.6,.3,1) infinite}
+.putar::after{animation-delay:1.1s}
+@keyframes p{0%{transform:scale(.4);opacity:.8}100%{transform:scale(1.3);opacity:0}}
 .kaki{text-align:center;font-size:13px;padding:24px 0 0}.kaki a{color:var(--redup)}
 @media (prefers-color-scheme:dark){html,body{background:#101512;color:#ece6d8}.meta,.catatan,.kaki a{color:#a7ab9f}
   .btn{background:var(--emas);color:var(--malam)}.btn.ghost{background:transparent;color:var(--emas);box-shadow:inset 0 0 0 1.5px var(--emas)}
   h2,.kepala small{color:var(--emas)}figure{background:#18201b}}
-@media (prefers-reduced-motion:reduce){.putar{animation:none}}
+@media (prefers-reduced-motion:reduce){.putar::before,.putar::after{animation:none;opacity:.5;transform:none}}
 /* Ajakan layanan acara (Atelier Dua Kenari, saudara Tjap Dua Koi) */
 .acara{margin:32px 0 8px;padding:18px 18px 20px;border-radius:14px;background:#5E1C26;color:#F4F0E2}
 .acara h2{color:#F4F0E2;margin:4px 0 8px;font-size:21px}
