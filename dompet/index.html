@@ -258,10 +258,12 @@ const PRIVE="Prive/gaji pemilik";
 // Tabungan/emas = uang disimpan, bukan biaya hidup. Kata utuh saja, supaya "Cup & kemasan" tidak ikut.
 const TABUNG=/\b(tabungan|tabung|emas|investasi|deposito|reksa ?dana)\b/i;
 const isSaving=(book,cat)=>book==="keluarga"&&TABUNG.test(cat||"");
+// Usaha sampingan jual-beli (HT dll) di buku keluarga: hasil & modalnya bukan pemasukan/biaya hidup, dihitung terpisah.
+const isUsaha=(book,cat)=>book==="keluarga"&&/jual[- ]?beli/i.test(cat||"");
 const MODAL="Peralatan"; // dibeli sekali: dipisah dari biaya operasional toko
 const HPP=new Set(["Bahan baku","Cup & kemasan","Gas & es"]),HPP_MAKS=35; // patokan kasar biaya bahan minuman, % omzet // uang toko diambil pemilik: bukan biaya usaha, tidak mengurangi untung toko
 const LAIN=new Set(["Lain-lain","Lain-lain toko","Pemasukan lain"]); // kategori ini wajib ada catatan
-const VERSI="5 Des 2026";
+const VERSI="8 Des 2026";
 const ICON={"Makan & dapur":"🍚","Belanja harian":"🛒","Listrik, air & gas":"💡","Pulsa & internet":"📶","Transport & bensin":"⛽","Anak & sekolah":"🎒","Kesehatan":"💊","Cicilan mama":"🏠","Langganan (Claude dll)":"📱","Pribadi":"👕","Sosial & keluarga":"🎁","Lain-lain":"📦","Ambil dari Toko Teh":"🫖","Pemasukan lain":"💰","Omzet harian":"🧾","GoFood / Grab":"🛵","Event & pesanan":"🎪","Bahan baku":"🥛","Cup & kemasan":"🥤","Gas & es":"🧊","Sewa & listrik lokasi":"🏮","Gaji":"👥","Marketing":"📣","Peralatan":"🪑","Lain-lain toko":"📦","Prive/gaji pemilik":"🫴"};
 const BULAN=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
 const HARI=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
@@ -445,7 +447,7 @@ async function loadAll(){
   const me=(mem.data||[]).find(m=>m.user_id===S.user.id);
   S.role=me&&me.role||"penuh";S.hasRoles=!!(me&&"role" in me);S.roles=Object.fromEntries((mem.data||[]).map(m=>[m.user_id,m.role||"penuh"]));
   const ps=f=>(prev.data||[]).filter(f).reduce((s,t)=>s+Number(t.amount),0);
-  S.prev={fam:ps(t=>t.book==="keluarga"&&t.kind==="keluar"&&!isSaving(t.book,t.category)),shopIn:ps(t=>t.book==="toko"&&t.kind==="masuk"),rows:prev.data||[]};
+  S.prev={fam:ps(t=>t.book==="keluarga"&&t.kind==="keluar"&&!isSaving(t.book,t.category)&&!isUsaha(t.book,t.category)),shopIn:ps(t=>t.book==="toko"&&t.kind==="masuk"),rows:prev.data||[]};
   S.txs=tx.data||[];S.members=Object.fromEntries((mem.data||[]).map(m=>[m.user_id,m.display_name]));
   S.budgets=Object.fromEntries((bud.data||[]).map(x=>[x.category,Number(x.amount)]));
   S.loanPaid=(loan.data||[]).reduce((s,x)=>s+Number(x.amount),0);
@@ -510,13 +512,13 @@ function meter(val,max){const pct=max>0?Math.min(100,val/max*100):0;const cls=va
 
 /* ---------- ringkasan ---------- */
 function viewSummary(){
-  const fam=sum(t=>t.book==="keluarga"&&t.kind==="keluar"&&!isSaving(t.book,t.category)),saved=sum(t=>t.kind==="keluar"&&isSaving(t.book,t.category)),famIn=sum(t=>t.book==="keluarga"&&t.kind==="masuk");
+  const fam=sum(t=>t.book==="keluarga"&&t.kind==="keluar"&&!isSaving(t.book,t.category)&&!isUsaha(t.book,t.category)),jbHasil=sum(t=>t.kind==="masuk"&&isUsaha(t.book,t.category)),jbModal=sum(t=>t.kind==="keluar"&&isUsaha(t.book,t.category)),saved=sum(t=>t.kind==="keluar"&&isSaving(t.book,t.category)),famIn=sum(t=>t.book==="keluarga"&&t.kind==="masuk");
   const shopIn=sum(t=>t.book==="toko"&&t.kind==="masuk"),shopOut=sum(t=>t.book==="toko"&&t.kind==="keluar"&&t.category!==PRIVE),alat=sum(t=>t.book==="toko"&&t.kind==="keluar"&&t.category===MODAL);
   const [, ,days]=monthRange(),now=ymNow(),isNow=now.y===S.ym.y&&now.m===S.ym.m;
   const daysSoFar=isNow?new Date().getDate():(S.ym.y*12+S.ym.m<now.y*12+now.m?days:0);
   const target=Number(S.hh.family_target),shopTarget=Number(S.hh.shop_daily_target)*daysSoFar;
   const left=target-fam;
-  const byCat={};S.txs.filter(t=>t.book==="keluarga"&&t.kind==="keluar"&&!isSaving(t.book,t.category)).forEach(t=>byCat[t.category]=(byCat[t.category]||0)+Number(t.amount));
+  const byCat={};S.txs.filter(t=>t.book==="keluarga"&&t.kind==="keluar"&&!isSaving(t.book,t.category)&&!isUsaha(t.book,t.category)).forEach(t=>byCat[t.category]=(byCat[t.category]||0)+Number(t.amount));
   const cats=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
   const loanTotal=Number(S.hh.loan_total);
   const daysLeft=isNow?days-daysSoFar+1:0;
@@ -530,11 +532,11 @@ function viewSummary(){
   const chart=shopIn?h("div",{class:"chart",role:"img","aria-label":"Grafik omzet per hari"},
     dayT?h("i",{class:"target",style:`bottom:${dayT/peak*100}%`}):null,
     perDay.map((v,i)=>h("b",{title:`${i+1}: ${rp(v)}`,class:dayT&&v>=dayT?"hit":null,style:`height:${v/peak*100}%`}))):null;
-  const top5=S.txs.filter(t=>t.kind==="keluar"&&!isSaving(t.book,t.category)).sort((a,b)=>b.amount-a.amount).slice(0,5);
+  const top5=S.txs.filter(t=>t.kind==="keluar"&&!isSaving(t.book,t.category)&&!isUsaha(t.book,t.category)).sort((a,b)=>b.amount-a.amount).slice(0,5);
   const mStart=monthRange()[0];
   // Sisa aman (gaya YNAB): uang keluarga yang ada (dibatasi batas bulanan) − sudah keluar − tagihan rutin keluarga yang belum dicatat bulan ini.
   const recLeft=isNow&&S.rec?S.rec.filter(r=>r.book==="keluarga"&&r.kind==="keluar"&&(!r.last_done||r.last_done<mStart)).reduce((s,r)=>s+Number(r.amount),0):0;
-  const base=famIn&&target?Math.min(famIn,target):(famIn||target),safe=base-fam-saved-recLeft;
+  const base=famIn&&target?Math.min(famIn,target):(famIn||target),safe=base-fam-saved-jbModal-recLeft;
   // Kekayaan bersih: saldo rekening − utang + piutang − sisa pinjaman mama. Tabungan tujuan tidak ditambah: uangnya sudah ada di rekening.
   const totalBal=Object.values(S.bal||{}).reduce((s,v)=>s+v,0),debtNet=(S.debts||[]).reduce((s,x)=>s+(x.direction==="piutang"?1:-1)*Math.max(0,Number(x.amount)-Number(x.paid)),0);
   // Ambil uang toko untuk keluarga: dua baris bertanda sama (#prive-xxxx), dihapus berdua.
@@ -588,7 +590,7 @@ function viewSummary(){
     if(error)return yearBox.replaceChildren(h("p",{class:"small",text:errMsg(error)}));
     const mo=Array.from({length:12},()=>({fam:0,shop:0})),cat={};
     data.forEach(t=>{const m=Number(t.tx_date.slice(5,7))-1,a=Number(t.amount);if(t.kind!=="keluar"&&!(t.book==="toko"&&t.kind==="masuk"))return;
-      if(t.book==="keluarga"&&t.kind==="keluar"){if(isSaving(t.book,t.category))return;mo[m].fam+=a;cat[t.category]=(cat[t.category]||0)+a}else if(t.book==="toko"&&t.kind==="masuk")mo[m].shop+=a});
+      if(t.book==="keluarga"&&t.kind==="keluar"){if(isSaving(t.book,t.category)||isUsaha(t.book,t.category))return;mo[m].fam+=a;cat[t.category]=(cat[t.category]||0)+a}else if(t.book==="toko"&&t.kind==="masuk")mo[m].shop+=a});
     const pk=Math.max(1,...mo.map(x=>Math.max(x.fam,x.shop)));
     yearBox.replaceChildren(h("p",{class:"small muted",text:`Batang hijau = pengeluaran keluarga, marun = omzet toko, per bulan ${y}.`}),
       h("div",{class:"chart",style:"height:110px"},mo.map((x,i)=>h("div",{style:"flex:1;display:flex;gap:1px;align-items:flex-end;height:100%",title:BULAN[i]},
@@ -614,12 +616,13 @@ function viewSummary(){
       h("div",{class:"big",text:rp(fam)}),meter(fam,target),
       daysSoFar&&fam?h("p",{class:"small muted",text:`Rata-rata ${rp(fam/daysSoFar)} per hari.`}):null,
       saved?h("p",{class:"small muted",text:`Ditabung ${rp(saved)} (emas/tabungan), tidak dihitung pengeluaran.`}):null,
+      jbHasil||jbModal?h("p",{class:"small muted",text:`Usaha jual-beli: hasil ${rp(jbHasil)} − modal ${rp(jbModal)} = ${jbHasil>=jbModal?"untung":"rugi"} ${rp(Math.abs(jbHasil-jbModal))}. Dihitung terpisah dari pengeluaran.`}):null,
       h("p",{class:"small "+(left<0?"":"muted"),style:left<0?"color:var(--bad)":null,text:left>=0?`Sisa ${rp(left)} sampai akhir bulan.`:`Lewat ${rp(-left)} dari batas.`}),
       famHint.filter(Boolean).map(t=>h("p",{class:"small muted",text:t})),
       vsPrev("Pengeluaran",fam,S.prev.fam),
-      famIn?h("p",{class:"small muted",text:`Uang masuk ke keluarga: ${rp(famIn)} · sisa uang (masuk − keluar${saved?" − ditabung":""}): ${rp(famIn-fam-saved)}`}):null),
+      famIn?h("p",{class:"small muted",text:`Uang masuk ke keluarga: ${rp(famIn)} · sisa uang (masuk − keluar${saved?" − ditabung":""}${jbModal?" − modal jual-beli":""}): ${rp(famIn-fam-saved-jbModal)}`}):null),
     isNow&&base?h("div",{class:"card"},h("h2",{text:"Sisa aman dibelanjakan"}),h("div",{class:"big",style:safe<0?"color:var(--bad)":null,text:rp(safe)}),
-      h("p",{class:"small muted",text:`${famIn&&(!target||famIn<=target)?"Uang masuk keluarga":"Batas bulan ini"} ${short(base)} − sudah keluar ${short(fam)}${saved?` − ditabung ${short(saved)}`:""}${recLeft?` − tagihan rutin belum dibayar ${short(recLeft)}`:""}.`}),
+      h("p",{class:"small muted",text:`${famIn&&(!target||famIn<=target)?"Uang masuk keluarga":"Batas bulan ini"} ${short(base)} − sudah keluar ${short(fam)}${saved?` − ditabung ${short(saved)}`:""}${jbModal?` − modal jual-beli ${short(jbModal)}`:""}${recLeft?` − tagihan rutin belum dibayar ${short(recLeft)}`:""}.`}),
       safe>0&&daysLeft?h("p",{class:"small muted",text:`Sekitar ${rp(safe/daysLeft)} per hari untuk ${daysLeft} hari lagi.`}):null):null,
     h("div",{class:"card"},
       h("div",{class:"row between"},h("h2",{text:"Toko Teh"}),h("span",{class:"pill toko",text:short(S.hh.shop_daily_target)+"/hari"})),
@@ -676,10 +679,10 @@ const ringkas=n=>{const a=Math.abs(n);return a>=1e6?(n/1e6).toLocaleString("id-I
 function lapRentang(per){const t=new Date();const a=per==="bulan"?new Date(t.getFullYear(),t.getMonth()-5,1,12):new Date(t.getFullYear(),t.getMonth(),t.getDate()-(t.getDay()+6)%7-49,12);return[isoD(a),isoD(t)]}
 // Semua angka laporan dihitung di sini (tanpa DOM) supaya mudah diuji.
 function lapHitung(rows,book,per,to,be){
-  const jenis=t=>{if(t.book!==book)return null;if(t.kind==="masuk")return "masuk";
+  const jenis=t=>{if(t.book!==book)return null;if(t.kind==="masuk")return isUsaha(t.book,t.category)?"jbHasil":"masuk";
     if(book==="toko")return t.category===PRIVE?"prive":t.category===MODAL?"modal":"keluar";
-    return isSaving(t.book,t.category)?"tabung":"keluar"};
-  const R={masuk:0,keluar:0,prive:0,modal:0,tabung:0,hpp:0,cats:{},dari:null},per0=new Map(),hari=new Map();
+    return isSaving(t.book,t.category)?"tabung":isUsaha(t.book,t.category)?"jbModal":"keluar"};
+  const R={masuk:0,keluar:0,prive:0,modal:0,tabung:0,jbHasil:0,jbModal:0,hpp:0,cats:{},dari:null},per0=new Map(),hari=new Map();
   for(const t of rows){const k=jenis(t);if(!k)continue;const a=Number(t.amount)||0;R[k]+=a;if(!R.dari||t.tx_date<R.dari)R.dari=t.tx_date;
     if(k==="keluar"){R.cats[t.category]=(R.cats[t.category]||0)+a;if(HPP.has(t.category))R.hpp+=a}
     if(k==="masuk"||k==="keluar"){const p=per==="bulan"?t.tx_date.slice(0,7):senin(t.tx_date),x=per0.get(p)||{masuk:0,keluar:0};x[k]+=a;per0.set(p,x)}
@@ -773,8 +776,10 @@ function lapBuku(R,book){const baris=(label,nilai,cls,sub)=>h("div",{class:cls||
       baris(ops>=0?"Untung operasional":"Rugi operasional",rp(Math.abs(ops)),"total"),
       R.modal?baris("Modal peralatan",rp(R.modal),"lepas","dibeli sekali, tidak mengurangi untung operasional"):null,
       R.prive?baris("Diambil pemilik",rp(R.prive),"lepas","prive, bukan biaya usaha"):null)}
-  const sisa=R.masuk-R.keluar;
-  return h("dl",{class:"buku"},baris("Pemasukan",rp(R.masuk)),baris("− Biaya hidup",rp(R.keluar)),
+  const jb=R.jbHasil-R.jbModal,sisa=R.masuk+jb-R.keluar;
+  return h("dl",{class:"buku"},baris("Pemasukan",rp(R.masuk)),
+    R.jbHasil||R.jbModal?baris(jb>=0?"+ Untung jual-beli":"− Rugi jual-beli",rp(Math.abs(jb)),null,`hasil ${rp(R.jbHasil)} − modal ${rp(R.jbModal)}`):null,
+    baris("− Biaya hidup",rp(R.keluar)),
     baris(sisa>=0?"Sisa":"Kurang",rp(Math.abs(sisa)),"total"),
     R.tabung?baris("Ditabung",rp(R.tabung),"lepas","emas/tabungan: uang disimpan, bukan biaya hidup"):null)}
 
@@ -824,9 +829,9 @@ function viewReport(){
   const R=lapHitung(L.rows,L.book,L.per,to,be),nama=toko?{masuk:"Omzet",keluar:"Biaya operasional"}:{masuk:"Pemasukan",keluar:"Biaya hidup"};
   nama.per=L.per==="bulan"?"bulan":"minggu";nama.awal=L.per==="bulan"?"":"Minggu mulai ";
   const kosong=!R.dari;
-  const ops=R.masuk-R.keluar,sisa=R.masuk-R.keluar;
+  const ops=R.masuk-R.keluar,jb=R.jbHasil-R.jbModal,sisa=R.masuk+jb-R.keluar,plus=jb?" + untung jual-beli":"";
   const kalimat=toko?`${ops>=0?"Untung":"Rugi"} operasional ${short(Math.abs(ops))}${R.buka?` dari ${R.buka} hari buka`:""}.${be&&R.buka?` Omzet di atas titik impas ${R.atasImpas} dari ${R.buka} hari.`:""}`
-    :sisa>=0?`Pemasukan lebih ${short(sisa)} dari biaya hidup.`:`Biaya hidup ${short(-sisa)} lebih besar dari pemasukan.`;
+    :sisa>=0?`Pemasukan${plus} lebih ${short(sisa)} dari biaya hidup.`:`Biaya hidup ${short(-sisa)} lebih besar dari pemasukan${plus}.`;
   mount(kepala,
     h("p",{class:"lap-rentang",text:`${L.per==="bulan"?"6 bulan":"8 minggu"} terakhir${R.dari?` · ${tglPendek(R.dari)} – ${tglPendek(to)}`:""}`}),
     L.err?h("div",{class:"card",role:"alert"},h("p",{class:"small",text:L.err+" Angka di bawah dari muatan terakhir."}),ulang):null,
@@ -849,7 +854,7 @@ function viewReport(){
         h("p",{class:"small muted",text:"Senin sampai Minggu, hari tutup dihitung 0."}),lapHariKol(R.mingguan),
         lapTabel("rata-rata per hari",["Hari","Rata-rata","Jumlah hari"],R.mingguan.map(x=>[x.hari,rp(x.avg),String(x.n)]))):null,
       h("p",{class:"small muted lap-kaki",text:toko?"Tidak dihitung di untung operasional: modal peralatan, uang yang diambil pemilik (prive), dan pindah uang antar-rekening sendiri."
-        :"Tidak dihitung di biaya hidup: tabungan/emas dan pindah uang antar-rekening sendiri."})));
+        :"Tidak dihitung di biaya hidup: tabungan/emas, modal usaha jual-beli (dihitung terpisah), dan pindah uang antar-rekening sendiri."})));
 }
 let lapUkur;addEventListener("resize",()=>{clearTimeout(lapUkur);lapUkur=setTimeout(()=>{if(S.tab==="laporan"&&S.lap&&S.lap.rows&&!S.locked)viewReport()},200)});
 
