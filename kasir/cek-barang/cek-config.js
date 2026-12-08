@@ -5,5 +5,10 @@ window.CEK = {
   url: (window.KASIR_CONFIG || {}).supabaseUrl,
   key: (window.KASIR_CONFIG || {}).supabaseKey,
   masuk: '../',
+  // Halaman pemilik memakai login Admin Kolam Koi (pintu pemilik: satu login + satu kode 2 langkah; admin dengan modul Cek Barang juga boleh).
+  kunciPemilik: 'kolamkoi-admin-auth',
+  masukPemilik: '../../kolam/admin/',
+  teksMasukPemilik: 'Masuk di Admin Kolam Koi dan masukkan kode 2 langkah, lalu buka lagi halaman ini.',
+  tombolMasukPemilik: 'Buka Admin Kolam Koi',
   sw: null, // halaman ini sudah dilayani service worker Kasir (lingkup kasir/)
 };

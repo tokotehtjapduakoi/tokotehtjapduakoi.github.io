@@ -13,7 +13,10 @@ const errMsg=e=>/Failed to fetch|NetworkError|Load failed/i.test((e&&e.message)|
 const KATEGORI={originals:"Tjap Dua Koi Originals",music:"Music Universe",movie:"Movie & Series",anime:"Anime & Animation",gaming:"Gaming",
   retro:"Retro & Nostalgia",fantasy:"Fantasy",seasonal:"Seasonal Collection",event:"Special Event",custom:"Custom Customer"};
 const RARITY=["Common","Uncommon","Rare","Super Rare","Ultra Rare","Epic","Legendary","Secret Rare"];
-const TABS=[["ringkas","Ringkasan"],["tiket","Tiket"],["tema","Tema"],["perangkat","Perangkat"],["memori","Memori"],["atur","Atur"]];
+const TABS0=[["ringkas","Ringkasan"],["tiket","Tiket"],["tema","Tema"],["perangkat","Perangkat"],["memori","Memori"],["atur","Atur"]];
+// Admin (kolam/hub-admin.sql): Atur (harga, poin, cetak) dan Perangkat (setujui iPad) khusus pemilik; server juga menolak.
+const KHUSUS=["perangkat","atur"];let peranSaya="pemilik";
+const TABS_=()=>peranSaya==="admin"?TABS0.filter(t=>!KHUSUS.includes(t[0])):TABS0;
 const rp=n=>"Rp "+angka(n);
 const CARA={poin:"Poin",qris:"QRIS",voucher:"Voucher",kasir:"Kasir"};
 
@@ -39,7 +42,8 @@ const V={
       <button class="btn" id="md">Pasang verifikasi 2 langkah</button></section>`;
     return kepala()+`<section class="card"><h2>Verifikasi 2 langkah</h2>${kode}</section>`},
   bukan:()=>kepala()+`<section class="card"><h2>Khusus pemilik</h2><p class="muted">Akun ini bukan pemilik. Pengelolaan kru tetap di Kasir → Atur → Staf.</p>${S.galat?`<p class="err">${esc(S.galat)}</p>`:""}</section>`,
-  utama:()=>kepala()+`<nav class="tabs" role="tablist">${TABS.map(([k,l])=>`<button type="button" role="tab" data-tab="${k}" class="${S.tab===k?"on":""}" aria-selected="${S.tab===k}">${l}</button>`).join("")}</nav>
+  utama:()=>kepala()+`<nav class="tabs" role="tablist">${TABS_().map(([k,l])=>`<button type="button" role="tab" data-tab="${k}" class="${S.tab===k?"on":""}" aria-selected="${S.tab===k}">${l}</button>`).join("")}</nav>
+    ${peranSaya==="admin"?`<p class="small muted">🔒 Atur (harga, poin, cetak), Perangkat, tiket gratis &amp; batal tiket: khusus pemilik.</p>`:""}
     ${S.galat?`<p class="err" role="alert">${esc(S.galat)}</p>`:""}${(T[S.tab]||(()=>""))()}`
 };
 
@@ -163,7 +167,7 @@ const B={
     if(k){k.oninput=()=>{S.mfa.kode=k.value.replace(/\D/g,"").slice(0,6);k.value=S.mfa.kode};k.focus();
       $("mb").onclick=async()=>{if(S.mfa.kode.length!==6)return;try{await KoiMfa.buktikan(S.sb,{daftar:S.mfa.tahap==="daftar"?S.mfa.enroll:null,faktorId:S.mfa.faktor,kode:S.mfa.kode});S.mfa={tahap:null};await siap()}
         catch(e){S.mfa.pesan=KoiMfa.kodeSalah(e)?"Kode salah atau kedaluwarsa.":errMsg(e);S.mfa.kode="";render()}}}
-    const d=$("md");if(d)d.onclick=async()=>{try{S.mfa.enroll=await KoiMfa.daftar(S.sb,"Booth");S.mfa.tahap="daftar"}catch(e){S.mfa.pesan=errMsg(e)}render()}},
+    const d=$("md");if(d)d.onclick=async()=>{try{S.mfa.enroll=await KoiMfa.daftar(S.sb,"Booth");S.mfa.tahap="daftar"}catch(e){if(e.faktorId){S.mfa.faktor=e.faktorId;S.mfa.tahap="kode"}S.mfa.pesan=errMsg(e)}render()}},
   bukan(){keluarBtn()},
   utama(){keluarBtn();document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;S.edit=null;S.galat="";render();muatTab()});
     ({ringkas:bRingkas,tiket:bTiket,tema:bTema,perangkat:bDev,memori:bMem,atur:bAtur}[S.tab]||(()=>{}))()}
@@ -235,7 +239,9 @@ async function muatTab(){
 
 /* Sudah login: pastikan aal2, lalu pastikan pemilik (server yang memutuskan). */
 async function siap(){
-  if(await rpc("booth_me")!=="pemilik"){S.galat="";S.screen="bukan";return render()}
+  // pemilik, atau admin (kolam/hub-admin.sql); modul Booth admin diperiksa server di tiap booth_* (kk_owner_mfa)
+  peranSaya=await rpc("booth_me");if(!["pemilik","admin"].includes(peranSaya)){S.galat="";S.screen="bukan";return render()}
+  if(peranSaya==="admin"&&KHUSUS.includes(S.tab))S.tab="ringkas";
   const {data:a}=await S.sb.auth.mfa.getAuthenticatorAssuranceLevel();
   if(!a||a.currentLevel!=="aal2"){S.mfa.faktor=await KoiMfa.faktor(S.sb);S.mfa.tahap=S.mfa.faktor?"kode":"belum";S.screen="mfa";return render()}
   try{S.ov=await rpc("booth_admin_overview",{p_days:S.hari})}
@@ -243,7 +249,7 @@ async function siap(){
   S.screen="utama";render();
 }
 async function mulai(){
-  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"booth.pemilik.auth"}});
+  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-admin-auth"}}); // login Admin Kolam Koi: satu login + satu kode 2 langkah
   logo=await R.muatGambar("../../assets/logo.png").catch(()=>null);
   const {data}=await S.sb.auth.getSession();
   if(!data||!data.session){S.screen="masuk";return render()}

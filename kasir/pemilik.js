@@ -29,7 +29,7 @@ async function muatMfa(){const m=P.mfa;if(m.tahap)return;m.tahap="memuat";
   segar(ini())}
 async function mulaiDaftar(){const m=P.mfa;if(m.sibuk)return;m.sibuk=true;m.pesan="";A.render();
   try{m.enroll=await KoiMfa.daftar(S.sb,"Kasir");m.tahap="daftar"}
-  catch(e){m.pesan=A.errMsg(e)}
+  catch(e){if(e.faktorId){m.faktor=e.faktorId;m.tahap="kode"}m.pesan=A.errMsg(e)}
   m.sibuk=false;A.render()}
 async function kirimKode(){const m=P.mfa;if(m.sibuk||m.kode.length!==6)return;m.sibuk=true;m.pesan="";A.render();
   try{await KoiMfa.buktikan(S.sb,{daftar:m.tahap==="daftar"?m.enroll:null,faktorId:m.faktor,kode:m.kode});

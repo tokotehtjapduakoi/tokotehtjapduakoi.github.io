@@ -86,7 +86,8 @@ class Db:
             for f in (AKAR / "_uji" / "supabase_tiruan.sql", AKAR / "kolam" / "setup.sql",
                       AKAR / "kasir" / "setup.sql", AKAR / "booth" / "setup.sql", AKAR / "mahjong" / "setup.sql",
                       AKAR / "kasir" / "cek-barang" / "setup.sql",
-                      AKAR / "kolam" / "sambutan.sql"):
+                      AKAR / "kolam" / "sambutan.sql", AKAR / "kolam" / "ultah.sql",
+                      AKAR / "kolam" / "hub-admin.sql"):
                 if f.exists():
                     cls._psql(nama, f.read_text())
             # tutup shift otomatis dimatikan di uji (shift uji sengaja dibuka berhari-hari lalu); diuji tersendiri
@@ -95,7 +96,8 @@ class Db:
             # Paket Sambutan & perk mingguan dimatikan di uji (hasil tergantung tanggal/hari); diuji tersendiri
             cls._psql(nama, "do $$ begin if to_regclass('public.kk_perk') is not null then "
                             "update public.kk_program set value = 0 where key = 'sambutan_sampai'; "
-                            "update public.kk_perk set aktif = false; end if; end $$;")
+                            "update public.kk_perk set aktif = false; end if; "
+                            "update public.kk_program set value = 0 where key = 'ultah_voucher'; end $$;")
             cls._templat = nama
         return cls._templat
 
