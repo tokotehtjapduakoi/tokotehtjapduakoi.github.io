@@ -168,7 +168,7 @@ function showReveal(){if(!queue.length){render();if(toast.pending){const m=toast
    <div class="face front glow-${c.t}">${cardHTML(c)}</div></div></div>
    <div class="rl ${c.t}" hidden>${c.t==="R"?"RARE":c.t==="SR"?"SUPER RARE":"ULTRA RARE"}</div>
    <p class="nmx" hidden><b>${c.nm}</b> · +${RULE.pts[c.t]} poin<br><span style="opacity:.75;font-size:13px">Sudah masuk ke kolam</span></p>
-   <button class="btn gold" hidden>${queue.length?"Tarik berikutnya":"Masukkan ke kolam"}</button>
+   <button class="btn gold" hidden>${queue.length?"Tarik berikutnya":"Lihat kolam"}</button>
    <button type="button" class="btn ghost shr" style="color:#fff;border-color:#fff;background:transparent" hidden>Bagikan ke Story</button></div>`;
   document.body.append(ov);const f=ov.querySelector(".flip"),b=ov.querySelector("button.gold"),sh=ov.querySelector(".shr");sh.onclick=()=>shareCard(c,sh);
   const open=()=>{if(f.classList.contains("open"))return;f.classList.add("open");ov.classList.add("open");G.getar(c.t==="UR"?"hore":c.t==="SR"?"sukses":"ketuk");
@@ -315,7 +315,7 @@ function bindGame(){const b=document.querySelector("[data-ke-booth]");if(b)b.onc
 const vMahjong4=()=>`<a class="card" href="mahjong4/" style="text-decoration:none;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Mahjong 4 Pemain</h3><p class="small muted">Mahjong aturan Hong Kong bareng 2-4 teman member.</p></div><span class="btn sm" aria-hidden="true">Main</span></a>`;
 const vMahjong=()=>`<a class="card" href="mahjong/" style="text-decoration:none;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Mahjong Koi</h3><p class="small muted">Cocokkan pasangan ubin, main sendiri.</p></div><span class="btn sm" aria-hidden="true">Main</span></a>`;
 function vTarik(){const tiers=RULE.pulls.slice().reverse();
-  return header()+vCap()+vSambutanMasuk()+vUltahKlaim()+vBonus()+`<section class="card utama"><h2>Masukkan kode</h2><p class="small muted">Kode 10 huruf di struk atau WhatsApp kasir.</p>
+  return header()+vCap()+vSambutanMasuk()+vUltahKlaim()+vBonus()+`<section class="card utama"><h2>Masukkan kode</h2><p class="small muted">Kode 10 huruf/angka di struk atau WhatsApp kasir.</p>
   <label for="kode">Kode<input id="kode" class="txt" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="11" placeholder="XXXXX-XXXXX"></label>
   <button class="btn gold" id="go">Cek kode & tarik</button>
   ${legacy?`<p class="small muted" style="margin:0"><a href="#" id="lama">Punya nota lama? Masukkan nomor &amp; total</a></p>
@@ -405,7 +405,7 @@ function vKolam(){const all=[...CARDS,...(S.ever.includes("tjap")?[SECRET]:[])];
   <section class="card" style="gap:8px"><div class="row"><h2>Skin kolam</h2><span class="small muted">${S.trx} transaksi · ${rp(S.spent)}</span></div>
   <div class="chips">${SKINS.map(k=>{const u=unlocked(k);return `<button type="button" class="chip" data-skin="${k.id}" aria-pressed="${S.skin===k.id}" style="${S.skin===k.id?"background:var(--koi);color:#fff;border-color:var(--koi)":u?"":"opacity:.6"}">${u?"":`<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="terkunci" style="vertical-align:-1px;margin-right:3px"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`}${k.nm}</button>`}).join("")}</div>
   <div class="row" style="justify-content:flex-start;gap:8px"><button type="button" class="btn sm ghost" id="pbg">${S.customBg?"Ganti foto kolam":"Pakai foto galeri jadi kolam"}</button><button type="button" class="btn sm ghost" id="pav">${S.avatar?"Ganti ikon foto":"Tambah ikon foto"}</button>${S.avatar?`<button type="button" class="btn sm ghost" id="pdel" style="border-color:var(--muted);color:var(--muted)">Hapus ikon</button>`:""}</div>
-  <p class="small muted">${(()=>{const nx=SKINS.find(k=>!unlocked(k)&&!k.cost&&!k.photo);return nx?`Berikutnya: ${nx.nm} · ${nx.prog()}`:"Semua skin dari transaksi sudah terbuka."})()} Foto kolam & ikon hanya tersimpan di HP ini.</p></section>
+  <p class="small muted">${(()=>{const nx=SKINS.find(k=>!unlocked(k)&&!k.cost&&!k.photo);return nx?`Berikutnya: ${nx.nm} · ${nx.prog()}`:"Semua skin dari transaksi sudah terbuka."})()}. Foto kolam & ikon hanya tersimpan di HP ini.</p></section>
   <section class="card"><h2>Koleksiku</h2><p class="small muted">Gelap = belum punya. Pudar = pernah punya, sudah ditukar.</p>
   ${sec("R")}${sec("SR")}${sec("UR")}
   ${S.ever.includes("tjap")?"":`<p class="small" style="color:var(--sr)">Kumpulkan 12 koi, buka koi rahasia ke-13.</p>`}</section>
@@ -598,7 +598,7 @@ function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=(
         tandaiTanpaPin(p)
         if(!res.data.session)res=await sb.auth.signInWithPassword({email:mail(p),password:pin})}
       else res=await sb.auth.signInWithPassword({email:mail(p),password:pin});
-      if(res.error){if(/invalid login|credentials/i.test(res.error.message))throw new Error("Nomor HP atau PIN salah.");if(/not confirmed/i.test(res.error.message))throw new Error("Akun belum aktif. Beri tahu toko: konfirmasi email di Supabase harus dimatikan.");throw res.error}
+      if(res.error){if(/invalid login|credentials/i.test(res.error.message))throw new Error("Nomor HP atau PIN salah.");if(/not confirmed/i.test(res.error.message))throw new Error("Akun belum aktif. Chat toko lewat WhatsApp, ya.");throw res.error}
       phone=p;const ok=await loadMe();if(!ok){await sb.auth.signOut();throw new Error("Akun ini bukan akun member.")}
       tab="tarik";if(!kodeTertunda())G.centang();if(d)toast("Selamat datang di Kolam Koi, "+nk+"!"+(S.ref.by?` Kamu diajak ${S.ref.by}.`:""));if(URL_REF)history.replaceState(null,"",location.pathname);render();setTimeout(klaimTertunda,0)}
     catch(err){toast(errMsg(err));G.goyang($("af"))}finally{busy=false;if(ab.isConnected){ab.disabled=false;ab.textContent=d?"Gabung":"Masuk"}}})}

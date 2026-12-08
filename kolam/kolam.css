@@ -390,3 +390,4 @@ p,li{text-wrap:pretty}
 .tarikan span{white-space:normal;text-align:center;overflow-wrap:anywhere}
 .seg button{min-width:0;overflow-wrap:anywhere}
 @media (max-width:300px){.pick{grid-template-columns:58px minmax(0,1fr)}.pick .step{grid-column:1/-1;justify-self:end}.seg button{letter-spacing:0;font-size:14px}}
+ul.hadiah li>div,ul.hadiah li>div>*{min-width:0;overflow-wrap:anywhere}
