@@ -116,7 +116,7 @@ test("Booth di kasir: badge, foto bukti, terima, tolak dengan alasan, tautan lam
   const { rows } = await sql.query(
     "select t.id, t.status, t.note, s.name from booth_tickets t join kk_staff s on s.user_id = t.decided_by order by t.created_at");
   assert.deepEqual(rows.map((r) => [r.id, r.status, r.note, r.name]),
-    [[t1.id, "siap", "Strip Foto", "Ocha"], [t2.id, "ditolak", "nominal kurang", "Ocha"], [ti.id, "siap", "Strip Foto", "Ocha"]]);
+    [[t2.id, "ditolak", "nominal kurang", "Ocha"], [t1.id, "siap", "Strip Foto", "Ocha"], [ti.id, "siap", "Strip Foto", "Ocha"]]); // t2 dibuat lebih dulu
   const riwayat = await page.locator("section", { hasText: "24 jam terakhir" }).innerText();
   assert.match(riwayat, /oleh Ocha · nominal kurang/);
   assert.match(riwayat, /diterima/);

@@ -403,7 +403,7 @@ async function jalankanFoto(daftar){
         if(motion&&d===3){rek=K.rekam();if(rek)$("rek").hidden=false} // ±4 dtk: encoder perlu pemanasan, klip pendek bisa kosong
         diamSejak=Date.now();await tunda(1000);
       }
-      $("hitung").textContent=t("senyum");
+      $("hitung").textContent=t("senyum");$("hitung").classList.remove("anim");void $("hitung").offsetWidth;$("hitung").classList.add("anim");
       let c;try{c=K.jepret($("vid"))}catch(e){catat("fail");throw e}
       Rasa.rasa("rana");S.shots[i]=c;S.cermin[i]=cerminAktif();if(motion)S.motionCermin=cerminAktif();$("kilat").classList.remove("anim");void $("kilat").offsetWidth;$("kilat").classList.add("anim");
       if(rek){await tunda(900);const b=await rek.selesai();$("rek").hidden=true;
@@ -520,7 +520,10 @@ async function cetakStruk(q){
   // Animasi: struk keluar dari printer baris demi baris, selama perkiraan waktu kirim BLE (±4,5 KB/dtk). Hanya tampilan: cetak tidak menunggu animasi.
   const bingkai=$("hfoto"),kv=kanvasCetak(),bait=C.lebar()/8*(kv.height*C.lebar()/kv.width+300)*Math.max(1,cetakAtur().salinan);
   const animasi=on=>{if(!bingkai)return;const img=$("hf");if(on){bingkai.classList.remove("tercetak");bingkai.style.setProperty("--durasi",Math.max(6,Math.round(bait/4500))+"s");bingkai.classList.add("mencetak")}
-    else if(bingkai.classList.contains("mencetak")){if(img)img.style.animationDuration=".45s";setTimeout(()=>{bingkai.classList.remove("mencetak");bingkai.classList.add("tercetak");if(img)img.style.animationDuration=""},480)}};
+    else if(bingkai.classList.contains("mencetak")){
+      // Sisa animasi dipercepat jadi ±0,45 dtk. (Mengubah animation-duration saja membuat gambar melompat ke akhir.)
+      const a=img&&img.getAnimations?img.getAnimations()[0]:null,akhir=()=>{bingkai.classList.remove("mencetak");bingkai.classList.add("tercetak")};
+      if(a&&a.playState==="running"){const sisa=a.effect.getComputedTiming().duration-a.currentTime;a.updatePlaybackRate(Math.max(1,sisa/450));a.finished.then(akhir,akhir)}else akhir()}};
   try{
     if(C.didukung()){animasi(true);await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))); // animasi tampil dulu, olah gambar berat sesudahnya
       await C.cetak(kv,qr,t("cetakQr"),cetakAtur().salinan);info.textContent=t("cetakOk")}

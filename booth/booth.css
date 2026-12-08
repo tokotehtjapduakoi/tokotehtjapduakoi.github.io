@@ -555,8 +555,9 @@ h1,h2,.judul-besar{font-family:var(--f-judul);font-weight:600;text-transform:upp
 .kamera-atas{top:calc(20px + env(safe-area-inset-top));left:calc(20px + env(safe-area-inset-left));right:calc(20px + env(safe-area-inset-right))}
 .kamera-atas .bunyi{background:rgba(8,48,31,.72);color:var(--krem);border:0}
 /* Gerak 60fps: hanya transform/opacity. Hitung mundur memantul seperti pegas, foto jadi melayang masuk. */
-@keyframes hitung{0%{transform:scale(1.7);opacity:0}18%{transform:scale(.94);opacity:1}32%{transform:scale(1.03)}44%{transform:scale(1)}82%{opacity:1}100%{transform:scale(.9);opacity:0}}
-.hitung.anim{animation:hitung 1s cubic-bezier(.2,.8,.2,1)}
+@keyframes hitung{0%{transform:scale(1.7);opacity:0}18%{transform:scale(.94);opacity:1}32%{transform:scale(1.03)}44%{transform:scale(1)}82%{opacity:1;animation-timing-function:cubic-bezier(.4,0,1,1)}100%{transform:scale(.9);opacity:0}}
+/* both: angka tetap hilang setelah selesai, tidak berkedip penuh sebelum angka berikutnya */
+.hitung.anim{animation:hitung 1s cubic-bezier(.2,.8,.2,1) both}
 @keyframes kilat{0%{opacity:.95}100%{opacity:0}}
 .kilat.anim{animation:kilat .5s cubic-bezier(.1,.6,.3,1)}
 @keyframes muncul{0%{opacity:0;transform:translateY(48px) scale(.9) rotate(-4deg)}55%{opacity:1}100%{opacity:1;transform:none}}
@@ -595,11 +596,12 @@ h1,h2,.judul-besar{font-family:var(--f-judul);font-weight:600;text-transform:upp
 .printer-mini{position:absolute;left:-22px;right:-22px;top:-20px;height:46px;border-radius:14px;background:linear-gradient(#2c2c30,#131316);
   box-shadow:0 12px 26px rgba(0,0,0,.5);z-index:2;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
 .printer-mini::after{content:"";position:absolute;left:22px;right:22px;bottom:9px;height:5px;border-radius:3px;background:#050506}
-.printer-mini .led{position:absolute;right:18px;top:11px;width:8px;height:8px;border-radius:50%;background:#7dffa6;box-shadow:0 0 10px #7dffa6;animation:led .7s steps(2) infinite}
+.printer-mini .led{position:absolute;right:18px;top:11px;width:8px;height:8px;border-radius:50%;background:#7dffa6;box-shadow:0 0 10px #7dffa6}
+.mencetak .printer-mini .led{animation:led .7s steps(2) infinite} /* berkedip hanya saat mencetak */
 @keyframes led{50%{opacity:.25}}
 .mencetak .printer-mini{opacity:1;visibility:visible}
 .hasil-foto.mencetak img{animation:keluar-printer var(--durasi,20s) steps(60,end) both}
 .hasil-foto.tercetak img{animation:none}
 @keyframes keluar-printer{from{clip-path:inset(0 0 100% 0);transform:translateY(-4%)}to{clip-path:inset(0 0 0 0);transform:none}}
-@media (prefers-reduced-motion:reduce){.hasil-foto.mencetak img{animation:none}.printer-mini .led,.g-sibuk::after{animation:none}
+@media (prefers-reduced-motion:reduce){.hasil-foto.mencetak img{animation:none}.mencetak .printer-mini .led,.g-sibuk::after{animation:none}
   .proses .tinta::before,.proses .tinta::after{animation:none;opacity:.4;transform:none}}

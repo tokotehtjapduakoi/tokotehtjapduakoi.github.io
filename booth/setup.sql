@@ -1105,8 +1105,10 @@ begin
   if v_item is null or not exists (select 1 from pos_variants v where v.id = new.variant_id and v.item_id = v_item) then return new; end if;
   -- Nota untuk tiket QRIS yang diterima kasir (booth_qris_terima): tautkan tiket itu, jangan buat tiket baru.
   if v_link is not null then
+    -- lapis kedua: hanya nota lunas (bukan uji/batal) yang boleh mengaktifkan tiket QRIS
     update booth_tickets set status = 'siap', nota_id = new.nota_id, decided_by = auth.uid(), decided_at = now()
-     where id = v_link and status = 'menunggu';
+     where id = v_link and status = 'menunggu'
+       and exists (select 1 from pos_notas n where n.id = new.nota_id and n.status = 'lunas');
     perform set_config('booth.tiket_qris', '', true);
     return new;
   end if;
