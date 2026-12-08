@@ -130,3 +130,4 @@ img.qris{display:block;width:100%;max-width:280px;margin:4px auto 8px;border-rad
   .ubin:not(.terkunci):not(:disabled):active{transition-duration:.08s;transition-timing-function:ease-out}
 }
 @media (prefers-reduced-motion:reduce){.bisu,.ubin,.ubin:not(.terkunci):not(:disabled):active{transition:none}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hadiah-panel .lbl{color:var(--ur,#E2BE62)}} /* label terbaca di mode gelap */

@@ -39,7 +39,7 @@ td.n{text-align:right;white-space:nowrap;font-weight:700}
 .dua{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .kecil{font-size:13px;color:var(--redup)}
 .skor td,.skor th{padding:4px 1px;text-align:center}
-@media (max-width:620px){.dua{grid-template-columns:1fr}.skor{font-size:11.5px}}
+@media (max-width:620px){.dua{grid-template-columns:1fr}.skor{font-size:13px;display:block;overflow-x:auto}} /* HP: 13px + geser, bukan huruf kecil */
 @media print{
   @page{size:A4;margin:12mm}
   body{font-size:11.5px}

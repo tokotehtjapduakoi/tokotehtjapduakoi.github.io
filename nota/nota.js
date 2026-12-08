@@ -9,9 +9,9 @@ const kode=(()=>{try{return (new URLSearchParams(location.search).get("kode")||"
 const tampil=k=>k.slice(0,5)+"-"+k.slice(5);
 const waktu=iso=>{const d=new Date(iso);if(!iso||isNaN(d))return "";
   return new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(d)+" WITA"};
-const kepala=`<header class="kepala"><h1>Teh Tarik Tjap Dua Koi</h1><span class="small muted">Caravan Toko Teh · Mahakam Lampion Garden, Samarinda</span></header>`;
+const kepala=`<header class="kepala"><h1>Toko Teh Tjap Dua Koi</h1><span class="small muted">Caravan Toko Teh · Mahakam Lampion Garden, Samarinda</span></header>`;
 const KLAIM={
-  siap:"Kartu koi dari nota ini belum ditarik.",
+  siap:"Nota ini punya kartu koi yang belum kamu tarik.",
   dipakai:"Kartu koi dari nota ini sudah ditarik.",
   ditahan:"Kartu koi dari nota ini sedang dicek toko. Coba lagi nanti.",
   kedaluwarsa:"Waktu tarik kartu koi untuk nota ini sudah lewat.",
@@ -19,7 +19,7 @@ const KLAIM={
 
 async function muat(){
   if(kode.length!==10){app.innerHTML=kepala+`<p class="tengah">Tautan nota tidak lengkap. Scan lagi QR di nota atau di layar kasir.</p>`;return}
-  app.innerHTML=kepala+`<p class="muted tengah">Membuka nota...</p>`;
+  app.innerHTML=kepala+`<p class="muted tengah">Membuka nota…</p>`;
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),12000);
   let d;
   try{const r=await fetch(`${C.supabaseUrl}/rest/v1/rpc/pos_nota_publik`,{method:"POST",signal:ctl.signal,
@@ -39,7 +39,7 @@ function tampilkan(d){
   const sub=d.subtotal!=null?d.subtotal:d.total,disk=d.diskon||0;
   const link=location.origin+location.pathname+"?kode="+tampil(kode);
   const teksWa=`Nota ${d.no} · Teh Tarik Tjap Dua Koi · Total ${rp(d.total)}\n${link}`;
-  app.innerHTML=kepala+`${d.status!=="lunas"?`<p class="batal" role="status">Nota ini DIBATALKAN</p>`:""}
+  app.innerHTML=kepala+`${d.status!=="lunas"?`<p class="batal" role="status">Nota ini sudah dibatalkan kasir.</p>`:""}
   <section class="struk" aria-label="Rincian nota"><h2>Nota ${esc(d.no)}</h2><span class="small muted">${esc(waktu(d.at))}</span><hr class="garis">
     ${baris}<hr class="garis">
     ${disk>0?`<div class="rg"><span>Subtotal</span><span>${rp(sub)}</span></div><div class="rg"><span>Diskon</span><span>${rp(-disk)}</span></div>`:""}
@@ -50,7 +50,8 @@ function tampilkan(d){
   <section class="klaim"><h2>Kartu Koi</h2><p>${esc(KLAIM[d.klaim]||"")}</p>
     ${d.klaim==="siap"?`<a class="btn" href="../kolam/?kode=${esc(tampil(kode))}">Tarik kartu koi</a><p class="small muted">Kode: <span class="kode">${esc(tampil(kode))}</span></p>`:""}
   </section>
-  <a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(teksWa)}" target="_blank" rel="noopener">Simpan nota ke WhatsApp</a>
+  ${!["dipakai","kedaluwarsa","batal"].includes(d.klaim)?`<p class="small muted tengah-teks">Tarik kartu koi dulu. Setelah itu, nota ini aman dibagikan.</p>` // tautan diteruskan = kartu bisa diambil orang lain
+    :`<a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(teksWa)}" target="_blank" rel="noopener">Bagikan nota ke WhatsApp</a>`}
   <p class="small muted tengah-teks">Terima kasih · @tokoteh.tjapduakoi</p>`}
 
 muat();

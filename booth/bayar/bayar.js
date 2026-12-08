@@ -16,7 +16,8 @@ function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout
 const PT={R:1,SR:5,UR:25}; // sama dengan Kolam Koi
 const NMID="ID1026609311711";
 
-const S={sb:null,uid:null,info:null,galat:"",sibuk:false,bukti:null,pratinjau:null,produk:null};
+// Pilihan produk diingat di tab ini: iOS sering memuat ulang halaman setelah pelanggan pindah ke aplikasi e-wallet.
+const S={sb:null,uid:null,info:null,galat:"",sibuk:false,bukti:null,pratinjau:null,produk:Number(sessionStorage.getItem("booth-produk"))||null};
 /* Produk booth yang dipilih (harga rupiah & poin beda per produk). Tanpa daftar produk (server lama) = harga umum. */
 function produk(){const d=(S.info&&S.info.produk)||[];return d.find(p=>p.id===S.produk)||d[0]||null}
 const hargaPoin=()=>{const p=produk();return p&&p.points?p.points:S.info.pay.price_points};
@@ -86,7 +87,7 @@ function render(){const a=$("app");
   a.innerHTML=h;ikat()}
 
 function ikat(){
-  document.querySelectorAll("[data-produk]").forEach(b=>b.onclick=()=>{S.produk=Number(b.dataset.produk);render();G.pop(document.querySelector(`[data-produk="${S.produk}"]`))});
+  document.querySelectorAll("[data-produk]").forEach(b=>b.onclick=()=>{S.produk=Number(b.dataset.produk);sessionStorage.setItem("booth-produk",S.produk);render();G.pop(document.querySelector(`[data-produk="${S.produk}"]`))});
   const t=$("tukar");if(t)t.onclick=async()=>{const r=rencana(),p=produk();
     if(!confirm(`Tukar ${hargaPoin()} poin jadi 1 tiket ${p?p.name:"booth"}? Kartu yang dipakai hilang dari koleksi duplikatmu.`))return;
     S.sibuk=true;render();
