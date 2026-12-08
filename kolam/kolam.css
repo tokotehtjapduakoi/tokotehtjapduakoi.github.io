@@ -375,3 +375,9 @@ ul.hadiah li.on .lencana b{color:var(--hitam)}
 .cap-baris li.baru svg{animation:cap-tekan .55s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--k) * 220ms + 250ms)}
 @keyframes cap-tekan{0%{opacity:0;transform:scale(1.9) rotate(var(--rot))}55%{opacity:1;transform:scale(.88) rotate(var(--rot))}100%{opacity:1;transform:scale(1) rotate(var(--rot))}}
 @media (prefers-reduced-motion:reduce){.cap-baris li.baru svg{animation:none}}
+
+/* Audit 8 Des: target sentuh >= 44px, placeholder terbaca, tombol nonaktif jelas nonaktif */
+.chip{min-height:44px}
+.btn.sm{min-height:44px}
+input::placeholder{opacity:.85}
+.btn:disabled{opacity:1;background:var(--soft);color:var(--muted);border-style:dashed}
