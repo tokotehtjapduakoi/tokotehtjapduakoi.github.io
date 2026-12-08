@@ -60,6 +60,17 @@ def test_penuh_jadi_voucher_lalu_kartu_baru_dari_nol(db):
     assert cap(db, m)["cap"] == 1
 
 
+def test_nota_divoid_cap_dicabut(db):
+    kasir = db.user("kasir@x.id", peran="kasir")
+    m = db.member("6281200000001")
+    nota(db, kasir, 0)
+    klaim(db, m, 0)
+    assert cap(db, m)["cap"] == 4
+    db.sql("update kk_receipts set voided_at = now() where nota = 'POS-0'")
+    c = cap(db, m)
+    assert (c["cap"], c["hari_ini"]) == (3, False)
+
+
 def test_dimatikan_pemilik_tidak_memberi(db):
     db.sql("update kk_program set value = 0 where key = 'cap_aktif'")
     kasir = db.user("kasir@x.id", peran="kasir")

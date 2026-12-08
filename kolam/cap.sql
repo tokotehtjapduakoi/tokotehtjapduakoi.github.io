@@ -58,6 +58,20 @@ drop trigger if exists kk_cap_klaim on public.kk_receipts;
 create trigger kk_cap_klaim after update of claimed_by on public.kk_receipts for each row
   when (old.claimed_by is null and new.claimed_by is not null) execute function public.kk__cap_klaim();
 
+-- Nota di-void kasir (kasir/setup.sql menurunkan trx/spent & menarik kartu): cap dari nota itu ikut dicabut.
+-- Bila cap itu sudah menggenapkan kartu (voucher sudah keluar), voucher tetap; kartu baru tidak dikurangi di bawah 0.
+create or replace function public.kk__cap_void() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from kk_cap_log where nota = new.nota and member_id = new.claimed_by;
+  if found then update kk_members set cap = greatest(cap - 1, 0) where user_id = new.claimed_by; end if;
+  return new;
+end $$;
+revoke execute on function public.kk__cap_void() from public, anon, authenticated;
+drop trigger if exists kk_cap_void on public.kk_receipts;
+create trigger kk_cap_void after update of voided_at on public.kk_receipts for each row
+  when (old.voided_at is null and new.voided_at is not null and new.claimed_by is not null) execute function public.kk__cap_void();
+
 -- Member: isi kartu cap miliknya.
 create or replace function public.kk_cap_saya() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
