@@ -8,6 +8,7 @@ const $=id=>document.getElementById(id);
 // Gerak (../assets/gerak.js): animasi & umpan balik bersama. Kalau gagal dimuat, semua jadi no-op.
 const G=window.Gerak||{sibuk:(b,f)=>typeof f==="function"?f():f,bungkus:(b,f)=>f,getar(){},centang(){},goyang(){},layar(){},pop(){},bump(){},gembira(){},skel:()=>""};
 const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
+const rb=n=>n>=1000&&n%1000===0?"Rp"+n/1000+"rb":rp(n);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(m){if(document.querySelector(".reveal:not(.keluar)")){toast.pending=m;return}const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3200)}
 
@@ -204,7 +205,7 @@ function shareCard(c,btn){btn.disabled=true;const url=URL.createObjectURL(new Bl
 const ICON={game:'<rect x="2" y="7" width="20" height="11" rx="4"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/>',tarik:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',kolam:'<path d="M3 12c3-4 6-4 9 0s6 4 9 0M3 17c3-4 6-4 9 0s6 4 9 0M7 7c2-2 4-2 6 0"/>',tukar:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',peringkat:'<path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',akun:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'};
 const TABS=[["tarik","Tarik"],["kolam","Kolam"],["tukar","Tukar"],["game","Game"],["peringkat","Juara"],["akun","Akun"]];
 function nav(){const n=$("tabs");n.hidden=!S;if(!S){n.innerHTML="";return}
-  n.innerHTML=TABS.map(([k,l])=>`<button type="button" data-k="${k}" ${k===tab?'aria-current="page"':""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>${l}</button>`).join("");
+  n.innerHTML=TABS.map(([k,l])=>`<button type="button" class="t-${k}" data-k="${k}" ${k===tab?'aria-current="page"':""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>${l}</button>`).join("");
   n.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(tab!==b.dataset.k)history.pushState({tab:b.dataset.k},"");tab=b.dataset.k;sel={};if(tab==="tukar")booth=null;render();scrollTo(0,0);G.layar($("app"))})}
 const LAMP=`<svg class="lamp" viewBox="0 0 96 64" aria-hidden="true"><path d="M0 4q48 16 96 0" fill="none" stroke="#C9A24B" stroke-width="1.5"/>${[[22,9],[52,13],[80,8]].map(([x,y],i)=>`<g transform="translate(${x} ${y})"><line x1="0" y1="0" x2="0" y2="6" stroke="#C9A24B" stroke-width="1.5"/><rect x="-5" y="5" width="10" height="3" rx="1" fill="#1F2A25"/><ellipse cx="0" cy="17" rx="9" ry="11" fill="${i===1?"#D9822B":"#B3262E"}" stroke="#1F2A25" stroke-width="1.5"/><path d="M0 6v22M-5 8q-3 9 0 18M5 8q3 9 0 18" stroke="#1F2A25" stroke-width="1" fill="none" opacity=".5"/><rect x="-4" y="27" width="8" height="3" rx="1" fill="#1F2A25"/></g>`).join("")}</svg>`;
 const BACK=`<a class="back" href="../" aria-label="Kembali ke website toko"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>`;
@@ -245,7 +246,7 @@ function vTanyaUltah(){if(!ultah||ultah.birthday)return "";try{if(localStorage.g
 // Kartu ambil hadiah: tampil di tab Tarik dan Akun selama jendela H-7 sampai H+6.
 const vUltahKlaim=()=>ultah&&ultah.can_claim?`<section class="card sambutan"><h2>Hadiah ulang tahun</h2><p class="small">Selamat ulang tahun (${esc(tglPendek(ultah.hari))})! Ambil ${hadiahUltah(ultah)} dari Tjap Dua Koi. Berlaku sampai ${esc(tglPendek(ultah.sampai))}.</p><button class="btn gold" id="ulc" type="button">Ambil hadiah</button></section>`:"";
 function vUltah(){if(!ultah)return "";const aktif=ultah.bonus>0||!!ultah.voucher;
-  if(!ultah.birthday)return `<section class="card"><h2>Ulang tahun</h2><p class="small muted">Isi sekali saja, tahun tidak wajib${aktif?`. Menjelang ulang tahun kamu dapat <b>${hadiahUltah(ultah)}</b>`:""}.</p>
+  if(!ultah.birthday)return `<section class="card"><h2>Ulang tahun</h2><p class="small muted">${aktif?`Dapat <b>${hadiahUltah(ultah)}</b> menjelang ulang tahunmu. `:""}Tahun tidak wajib.</p>
     ${pilihUltah("ul",true)}<button class="btn" id="uls" type="button">Simpan ulang tahun</button></section>`;
   if(ultah.can_claim)return vUltahKlaim();
   const tgl=`${ultah.tanggal} ${BULAN[ultah.bulan]}`;
@@ -257,7 +258,7 @@ const isiUltah=idp=>{const t=$(idp+"-t"),b=$(idp+"-b"),y=$(idp+"-y");return {t:t
 const REF_URL=c=>location.origin+location.pathname.replace(/[^/]*$/,"")+"?ref="+encodeURIComponent(c);
 const refText=()=>`Halo! Daftar Kolam Koi di Toko Teh Tjap Dua Koi pakai kodeku ${S.ref.code}. Belanja minimal ${rp(S.ref.min)}, kamu dapat es teh gratis. Daftar di sini: ${REF_URL(S.ref.code)}`;
 const ICO_ES=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6h12l-1.6 13.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8z"/><path d="M5 6h14M13 6l2-4"/></svg>`;
-function vBonus(){return S.bonus?`<section class="card" style="border-color:var(--gold)"><h2>Tarikan bonus: ${S.bonus}</h2><p class="small muted">Hadiah dari Paket Sambutan, perk, atau bonus posting. Langsung tarik, tidak perlu nota.</p><button class="btn gold" id="bp">Tarik kartu bonus</button></section>`:""}
+function vBonus(){return S.bonus?`<section class="card utama"><h2>Tarikan bonus: ${S.bonus}</h2><p class="small muted">Langsung tarik, tidak perlu nota.</p><button class="btn gold" id="bp">Tarik kartu bonus</button></section>`:""}
 /* Paket Sambutan: ditampilkan sekali di HP ini setelah daftar (tombol "Siap" menutupnya). */
 const KSAMBUT=()=>"kolamkoi-sambutan-"+phone;
 function vSambutanMasuk(){const s=S.perk&&S.perk.sambutan;let lihat=false;try{lihat=localStorage.getItem(KSAMBUT())==="1"}catch(e){}
@@ -268,44 +269,48 @@ function vSambutanMasuk(){const s=S.perk&&S.perk.sambutan;let lihat=false;try{li
     <button type="button" class="btn ghost sm" id="sb-tutup">Siap</button></section>`}
 // Perk minggu ini (Senin-Minggu, WITA). Hari ini ditandai; sudah dipakai = dicoret.
 function vPerk(){const P=S.perk;if(!P||!P.minggu||!P.minggu.length)return "";
-  return `<section class="card"><h2>Perk minggu ini</h2><ol class="perk">${P.minggu.map(x=>{const now=x.hari===P.hari_ini,pakai=now&&P.dipakai;
-    return `<li class="${now?"hari-ini":""}${pakai?" dipakai":""}"${now?' aria-current="date"':""}><span class="perk-hari">${HARI[x.hari]}${now?" · hari ini":""}</span><b>${esc(x.judul)}</b><span class="small muted">${pakai?"Sudah dipakai hari ini.":esc(x.detail)}</span></li>`}).join("")}</ol></section>`}
+  const li=x=>{const now=x.hari===P.hari_ini,pakai=now&&P.dipakai;
+    return `<li class="${now?"hari-ini":""}${pakai?" dipakai":""}"${now?' aria-current="date"':""}><span class="perk-hari">${HARI[x.hari]}${now?" · hari ini":""}</span><b>${esc(x.judul)}</b><span class="small muted">${pakai?"Sudah dipakai hari ini.":esc(x.detail)}</span></li>`};
+  const kini=P.minggu.filter(x=>x.hari===P.hari_ini),lain=P.minggu.filter(x=>x.hari!==P.hari_ini);
+  return `<section class="card"><h2>Perk minggu ini</h2>${kini.length?`<ol class="perk">${kini.map(li).join("")}</ol>`:`<p class="small muted">Hari ini tidak ada perk.</p>`}${lain.length?`<details class="lipat"><summary>Perk hari lain (${lain.length})</summary><ol class="perk">${lain.map(li).join("")}</ol></details>`:""}</section>`}
 function vAjak(){const R=S.ref;if(!R.code)return "";/* database belum diperbarui */const penuh=R.month>=R.max;
   let pakai="";
   if(R.by&&!R.done)pakai=`<section class="card" style="border-color:var(--gold)"><h2>Kamu diajak ${esc(R.by)}</h2><p class="small">Belanja minimal <b>${rp(R.min)}</b>, lalu masukkan kode dari notanya di atas. Kamu langsung dapat <b>es teh gratis</b> di Hadiahku, dan ${esc(R.by)} juga dapat satu.</p></section>`;
   else if(R.canUse)pakai=`<section class="card"><h2>Punya kode dari teman?</h2><p class="small muted">Masukkan sebelum belanja pertama. Belanja minimal ${rp(R.min)}, kamu dan temanmu sama-sama dapat es teh gratis.</p>
    <label for="rc">Kode teman<input id="rc" class="txt" autocomplete="off" autocapitalize="characters" placeholder="mis. RINA-7KQ"></label><button type="button" class="btn" id="rcb">Pakai kode</button></section>`;
   return pakai+`<section class="card"><div class="row"><h2>Ajak Teman Tarik</h2>${ICO_ES}</div>
-  <p class="small">Bagikan kodemu. Teman yang <b>baru daftar</b> pakai kodemu dan belanja minimal <b>${rp(R.min)}</b> dapat <b>es teh gratis</b>. Kamu juga dapat <b>es teh gratis</b> untuk tiap teman yang berhasil.</p>
+  <p class="inti">Teman baru pakai kodemu, <b>kalian berdua dapat es teh gratis</b>.</p>
   <div class="voucher" style="text-align:center"><span class="small muted">Kode ajakmu</span><code style="font-size:24px;letter-spacing:.06em">${esc(R.code)}</code></div>
-  <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn gold" style="flex:1;display:grid;place-items:center;text-decoration:none;min-width:150px" target="_blank" rel="noopener" id="rwa" href="https://wa.me/?text=${encodeURIComponent(refText())}">Kirim lewat WhatsApp</a>
+  <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn gold" style="flex:1;display:grid;place-items:center;text-decoration:none;min-width:150px" target="_blank" rel="noopener" id="rwa" href="https://wa.me/?text=${encodeURIComponent(refText())}">Kirim WA</a>
   <button type="button" class="btn ghost" style="flex:1;min-width:120px" id="rsh">${navigator.share?"Bagikan":"Salin ajakan"}</button></div>
   <div class="small" style="display:grid;gap:4px"><div>Berhasil bulan ini: <b>${R.month}/${R.max}</b>${penuh?` · <span style="color:var(--marun)">batas bulan ini tercapai, temanmu tetap dapat es teh</span>`:""}</div><div class="bar"><i style="width:${Math.min(100,R.month/R.max*100)}%"></i></div>
-  ${R.pending?`<div class="muted">${R.pending} teman sudah daftar, menunggu belanja pertama.</div>`:""}${R.total?`<div class="muted">Total teman berhasil: ${R.total}</div>`:""}</div></section>
-  <section class="card"><h2>Bonus posting</h2><p class="small">Belanja minimal <b>${rp(S.postMin)}</b> dan masukkan notanya di sini. Lalu posting foto atau story minuman kami dan tag <b>@tokoteh.tjapduakoi</b>. Kirim buktinya lewat WhatsApp, paling lambat 3 hari setelah belanja. Setelah kami cek, voucher <b>es teh gratis</b> atau <b>1 tarikan kartu</b> masuk ke akunmu. 1 nota untuk 1 bonus.${S.postBoothMin?` Belanja <b>${rp(S.postBoothMin)}</b> ke atas: dapat juga <b>1 foto booth Receipt gratis</b> (tiketnya muncul di tab Tukar).`:""}</p>
+  ${R.pending?`<div class="muted">${R.pending} teman sudah daftar, menunggu belanja pertama.</div>`:""}${R.total?`<div class="muted">Total teman berhasil: ${R.total}</div>`:""}</div>
+  <details class="lipat"><summary>Syarat lengkap</summary><ul class="small syarat"><li>Teman harus <b>baru daftar</b> dan memakai kodemu sebelum belanja pertama.</li><li>Es teh keluar setelah teman belanja minimal <b>${rp(R.min)}</b>.</li><li>Kamu dapat maksimal ${R.max} es teh per bulan. Temanmu tetap dapat.</li></ul></details></section>
+  <section class="card"><h2>Bonus posting</h2><p class="inti">Posting minuman kami + tag <b>@tokoteh.tjapduakoi</b>, dapat <b>es teh gratis</b> atau <b>1 tarikan</b>.</p>
+  <details class="lipat"><summary>Syarat lengkap</summary><ol class="small syarat"><li>Belanja minimal <b>${rp(S.postMin)}</b> dan masukkan notanya di sini.</li><li>Posting foto atau story minuman kami, tag <b>@tokoteh.tjapduakoi</b>.</li><li>Kirim bukti lewat WhatsApp, paling lambat 3 hari setelah belanja.</li><li>Setelah dicek, hadiah masuk ke akunmu. 1 nota untuk 1 bonus.</li>${S.postBoothMin?`<li>Belanja <b>${rp(S.postBoothMin)}</b> ke atas: dapat juga <b>1 foto booth Receipt gratis</b> (tiket muncul di tab Tukar).</li>`:""}</ol></details>
   <a class="btn" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink(`Halo Toko Teh Tjap Dua Koi! Aku sudah posting & tag @tokoteh.tjapduakoi.\nNomor Kolam Koi: 0${S._phone.slice(2)}\nNota belanja: \nLink postingan: \nAku pilih: es teh gratis / 1 tarikan kartu`)}">Kirim bukti lewat WhatsApp</a>${S.postToday?`<p class="small" style="color:var(--koi)">Bonus posting hari ini sudah kamu terima.</p>`:""}</section>`}
 function waitRows(){return S.wait.map((w,i)=>w.nota&&!legacy?"":`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b style="font-family:var(--f-mono)">${esc(w.kode||w.nota)}</b>${w.total?`<div class="small muted">${rp(w.total)}</div>`:""}</div><div class="row" style="gap:6px"><button type="button" class="btn sm" data-w="${i}">Cek lagi</button><button type="button" class="btn sm ghost" data-x="${i}" aria-label="Hapus ${esc(w.kode||w.nota)}">Hapus</button></div></div>`).join("")}
 // Pintu masuk Mahjong Koi (halaman terpisah, akun yang sama). Hapus baris ini untuk menyembunyikannya.
-const vGame=()=>header()+`<section class="card"><h2>Game</h2><p class="small muted">Tanpa taruhan, tanpa undian. Skor game tidak bisa ditukar poin atau uang.</p></section>`+vMahjong()+vMahjong4()+vBooth();
+const vGame=()=>header()+`<section class="card info"><h2>Game</h2><p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>`+vMahjong()+vMahjong4()+vBooth();
 const vBooth=()=>`<button type="button" class="card" data-ke-booth style="text-align:left;font:inherit;width:100%;cursor:pointer;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Tiket iPadBooth</h3><p class="small muted">Satu sesi foto di booth toko. Tukar poin di tab Tukar.</p></div><span class="btn sm" aria-hidden="true">Tukar</span></button>`;
 function bindGame(){const b=document.querySelector("[data-ke-booth]");if(b)b.onclick=()=>{history.pushState({tab:"tukar"},"");tab="tukar";sel={};render();
   requestAnimationFrame(()=>{const s=$("booth-tukar");if(s)s.scrollIntoView({block:"start"})})}}
 const vMahjong4=()=>`<a class="card" href="mahjong4/" style="text-decoration:none;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Mahjong 4 Pemain</h3><p class="small muted">Mahjong aturan Hong Kong bareng 2-4 teman member.</p></div><span class="btn sm" aria-hidden="true">Main</span></a>`;
 const vMahjong=()=>`<a class="card" href="mahjong/" style="text-decoration:none;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Mahjong Koi</h3><p class="small muted">Cocokkan pasangan ubin, main sendiri.</p></div><span class="btn sm" aria-hidden="true">Main</span></a>`;
 function vTarik(){const tiers=RULE.pulls.slice().reverse();
-  return header()+vSambutanMasuk()+vUltahKlaim()+vBonus()+vTanyaUltah()+vPerk()+`<section class="card"><h2>Masukkan kode</h2><p class="small muted">Ketik kode 10 huruf dan angka dari struk atau pesan WhatsApp kasir. Jumlah tarikan otomatis sesuai total belanja.</p>
+  return header()+vSambutanMasuk()+vUltahKlaim()+vBonus()+vTanyaUltah()+vPerk()+`<section class="card utama"><h2>Masukkan kode</h2><p class="small muted">Kode 10 huruf di struk atau WhatsApp kasir.</p>
   <label for="kode">Kode<input id="kode" class="txt" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="11" placeholder="XXXXX-XXXXX"></label>
   <button class="btn gold" id="go">Cek kode & tarik</button>
   ${legacy?`<p class="small muted" style="margin:0"><a href="#" id="lama">Punya nota lama? Masukkan nomor &amp; total</a></p>
   <div id="lamaf" style="display:${legacyOpen?"grid":"none"};gap:12px"><label for="nota">Nomor nota<input id="nota" class="txt" autocomplete="off" autocapitalize="characters" placeholder="mis. POS-1123-0303"></label>
   <label for="tot">Total belanja di struk (Rp)<input id="tot" inputmode="numeric" autocomplete="off" placeholder="0"></label>
   <button class="btn" id="go-lama">Cek nota & tarik</button></div>`:""}
-  <table class="tiers">${tiers.map(([m,n])=>`<tr><td>Belanja mulai ${rp(m)}</td><td>${n} tarikan</td></tr>`).join("")}</table></section>
+  <div class="tarikan" role="list" aria-label="Jumlah tarikan menurut total belanja">${tiers.map(([m,n])=>`<div role="listitem"><b>${n}×</b><span>${rb(m)}+</span></div>`).join("")}</div><p class="small muted ket">Belanja lebih banyak, tarikan lebih banyak.</p></section>
   ${S.wait.some(w=>w.kode||legacy)?`<section class="card"><h2>Belum bisa dipakai</h2><p class="small muted">Toko belum mendaftarkan nota ini, atau notanya sedang diperiksa. Biasanya tercatat beberapa menit setelah bayar. Tarikanmu tidak hilang.</p>${waitRows()}</section>`:""}
-  <section class="card"><h2>Peluang</h2><div class="odds"><div class="R"><b>80%</b><span>Rare</span></div><div class="SR"><b>17%</b><span>Super Rare</span></div><div class="UR"><b>3%</b><span>Ultra Rare</span></div></div>
+  <section class="card info"><h2>Peluang</h2><div class="odds"><div class="R"><b>80%</b><span>Rare</span></div><div class="SR"><b>17%</b><span>Super Rare</span></div><div class="UR"><b>3%</b><span>Ultra Rare</span></div></div>
   <div class="pity"><div>Super Rare dijamin dalam <b>${Math.max(1,RULE.pitySR-S.pity.sr)}</b> tarikan lagi</div><div class="bar"><i style="width:${S.pity.sr/RULE.pitySR*100}%"></i></div>
   <div>Ultra Rare dijamin dalam <b>${Math.max(1,RULE.pityUR-S.pity.ur)}</b> tarikan lagi</div><div class="bar u"><i style="width:${S.pity.ur/RULE.pityUR*100}%"></i></div></div>
-  <p class="small muted">Setiap tarikan pasti dapat kartu dan poin. Tidak ada zonk.</p></section>`.replace(/(<section class="card"><h2>Peluang)/,vAjak()+"$1")}
+  <p class="small muted">Setiap tarikan pasti dapat kartu dan poin. Tidak ada zonk.</p></section>`.replace(/(<section class="card info"><h2>Peluang)/,vAjak()+"$1")}
 const num=v=>Number(String(v).replace(/\D/g,""))||0;
 /* Hadiah Teman Tarik dari klaim pertama (nota lama atau kode): pesan di depan toast. */
 const ajakMsg=r=>r&&r.ajak?`Es teh gratis dari ajakan ${r.ajak.oleh} masuk ke Hadiahku (kode ${r.ajak.code}). `:"";
@@ -384,10 +389,10 @@ function vKolam(){const all=[...CARDS,...(S.ever.includes("tjap")?[SECRET]:[])];
   <div class="chips">${SKINS.map(k=>{const u=unlocked(k);return `<button type="button" class="chip" data-skin="${k.id}" aria-pressed="${S.skin===k.id}" style="${S.skin===k.id?"background:var(--koi);color:#fff;border-color:var(--koi)":u?"":"opacity:.6"}">${u?"":`<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-label="terkunci" style="vertical-align:-1px;margin-right:3px"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`}${k.nm}</button>`}).join("")}</div>
   <div class="row" style="justify-content:flex-start;gap:8px"><button type="button" class="btn sm ghost" id="pbg">${S.customBg?"Ganti foto kolam":"Pakai foto galeri jadi kolam"}</button><button type="button" class="btn sm ghost" id="pav">${S.avatar?"Ganti ikon foto":"Tambah ikon foto"}</button>${S.avatar?`<button type="button" class="btn sm ghost" id="pdel" style="border-color:var(--muted);color:var(--muted)">Hapus ikon</button>`:""}</div>
   <p class="small muted">${(()=>{const nx=SKINS.find(k=>!unlocked(k)&&!k.cost&&!k.photo);return nx?`Berikutnya: ${nx.nm} · ${nx.prog()}`:"Semua skin dari transaksi sudah terbuka."})()} Foto kolam & ikon hanya tersimpan di HP ini.</p></section>
-  <section class="card"><h2>Koleksiku</h2><p class="small muted">Kartu abu-abu gelap belum pernah didapat. Kartu pudar sudah pernah dimiliki lalu ditukar, jadi tetap tercatat di koleksi.</p>
+  <section class="card"><h2>Koleksiku</h2><p class="small muted">Gelap = belum punya. Pudar = pernah punya, sudah ditukar.</p>
   ${sec("R")}${sec("SR")}${sec("UR")}
   ${S.ever.includes("tjap")?"":`<p class="small" style="color:var(--marun)">Lengkapi ke-12 koi untuk membuka kartu rahasia ke-13.</p>`}</section>
-  <section class="card"><h2>Riwayat tarikan</h2><div id="hist"><button type="button" class="btn sm ghost" id="hb">Lihat 50 tarikan terakhir</button></div></section>`}
+  <section class="card info"><h2>Riwayat tarikan</h2><div id="hist"><button type="button" class="btn sm ghost" id="hb">Lihat 50 tarikan terakhir</button></div></section>`}
 /* kk_pulls boleh dibaca pemilik barisnya (policy baca di setup.sql) */
 async function loadHist(){const box=$("hist");if(!box)return;box.innerHTML=(G.pemuat?G.pemuat("Membuka riwayat…"):`<p class="small muted">Memuat...</p>`);
   const {data,error}=await sb.from("kk_pulls").select("nota,card_id,tier,created_at").order("created_at",{ascending:false}).limit(50);
@@ -401,15 +406,15 @@ const selPts=()=>(S.bank||0)+Object.entries(sel).reduce((s,[id,n])=>s+RULE.pts[b
 function vTukar(){const list=owned().sort((a,b)=>RULE.pts[byId[b[0]].t]-RULE.pts[byId[a[0]].t]);
   const bank=S.bank||0,pts=selPts(),rw=RULE.rewards.find(([m])=>pts>=m),next=RULE.rewards.slice().reverse().find(([m])=>pts<m);
   const quick=t=>list.filter(([id])=>byId[id].t===t).reduce((s,[,k])=>s+k,0)>=12;
-  return header()+`<section class="card"><h2>Tukar kartu</h2><p class="small muted">Pilih kartu apa saja, boleh campur. Poin dijumlah dan kamu dapat hadiah tertinggi yang terjangkau. Sisa poin masuk saldo dan ikut terpakai di penukaran berikutnya.</p>
+  return header()+`<section class="card utama"><h2>Tukar kartu</h2><p class="small muted">Pilih kartu, poinnya dijumlah. Sisa poin masuk saldo.</p>
   <div class="chips">${["R","SR","UR"].map(t=>`<button type="button" class="chip" data-q="${t}" ${quick(t)?"":"disabled style='opacity:.45'"}>Pilih 12 ${t}</button>`).join("")}<button type="button" class="chip" data-q="clear">Kosongkan</button></div>
   <div>${list.length?list.map(([id,n])=>{const c=byId[id];return `<div class="pick">${cardHTML(c)}<div><b style="font-size:14px">${c.nm}</b><div class="small muted">${c.t} · ${RULE.pts[c.t]} poin · punya ${n}</div></div><div class="step"><button type="button" data-d="-1" data-id="${id}" aria-label="Kurangi ${c.nm}">−</button><b>${sel[id]||0}</b><button type="button" data-d="1" data-id="${id}" aria-label="Tambah ${c.nm}">+</button></div></div>`}).join(""):`<p class="muted small">Belum ada kartu. Tarik dulu di tab Tarik.</p>`}</div></section>
   ${vBoothTukar(pts)}
   <section class="card"><h2>Tukar ke skin kolam</h2><p class="small muted">Pakai kartu yang dipilih di atas${bank?" dan saldo poinmu":""}.</p>
   ${SKINS.filter(k=>k.cost).map(k=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b>${k.nm}</b><div class="small muted">${k.cost} poin</div></div>${S.skinsBought.includes(k.id)?`<span class="pill ok">sudah dimiliki</span>`:`<button type="button" class="btn sm" data-buy="${k.id}" ${pts>=k.cost?"":"disabled"}>Tukar</button>`}</div>`).join("")}</section>
-  <section class="card"><h2>Daftar hadiah</h2><table class="tiers">${RULE.rewards.slice().reverse().map(([m,n,d])=>`<tr class="${rw&&rw[0]===m?"on":""}"><td>${esc(n)}${d?`<div class="small muted" style="font-weight:400">${esc(d)}</div>`:""}</td><td>${m} poin</td></tr>`).join("")}</table></section>
+  <section class="card info"><h2>Daftar hadiah</h2><ul class="hadiah">${RULE.rewards.slice().reverse().map(([m,n,d])=>`<li class="${rw&&rw[0]===m?"on":""}"><span class="lencana"><b>${m}</b>poin</span><div><b>${esc(n)}</b>${d?`<span class="small muted">${esc(d)}</span>`:""}</div></li>`).join("")}</ul></section>
   <section class="card"><h2>Hadiahku</h2>${S.vouchers.length?S.vouchers.map(v=>`<div class="voucher" style="${v.used_at?"opacity:.55;border-style:solid;border-color:var(--line)":""}"><b>${esc(v.nm)}</b><code>${esc(v.code)}</code><span class="small muted">${v.used_at?"Sudah dipakai "+new Date(v.used_at).toLocaleDateString("id-ID",{day:"numeric",month:"short"}):"Tunjukkan kode ke kasir"}</span><span class="small muted">${new Date(v.at).toLocaleDateString("id-ID",{day:"numeric",month:"short"})}</span></div>`).join(""):`<p class="small muted">Belum ada hadiah.</p>`}</section>
-  <div class="sum"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="small muted">Dipilih${bank?` (termasuk saldo ${bank})`:""}</span><b style="font:700 20px var(--f-mono)">${pts} poin</b></div>
+  <div class="sum${Object.values(sel).some(Boolean)?" nempel":""}"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="small muted">Dipilih${bank?` (termasuk saldo ${bank})`:""}</span><b style="font:700 20px var(--f-mono)">${pts} poin</b></div>
   <div class="small">${rw?`Dapat: <b>${esc(rw[1])}</b>${pts-rw[0]?` · sisa ${pts-rw[0]} poin masuk saldo`:""}`:next?`Kurang ${next[0]-pts} poin lagi untuk ${esc(next[1])}`:"Pilih kartu dulu"}</div>
   <button class="btn" id="ex" ${rw?"":"disabled"}>Tukar sekarang</button></div>`}
 /* ---------- Tiket iPadBooth dari tab Tukar (RPC sama dengan /booth/bayar/: booth_member + booth_buy_points) ---------- */
@@ -429,7 +434,7 @@ function vBoothTukar(pts){
   if(!booth.pay.points)return kepala+`</div><p class="small">Tukar poin untuk booth sedang ditutup.${booth.pay.qris?` Tiket masih bisa dibayar QRIS di <a href="../booth/bayar/">halaman Tiket iPadBooth</a>.`:""}</p>${daftarSiap}<button type="button" class="btn" disabled>Tukar jadi tiket</button></section>`;
   const daftar=booth.produk||[],p=boothProduk(),harga=boothHarga(),cukup=pts>=harga;
   return kepala+`<span class="badge-poin"><b>${harga}</b> poin</span></div>
-  <p class="small muted">Satu tiket = satu sesi foto di booth. Pakai kartu yang dipilih di atas${S.bank?` dan saldo ${S.bank} poin`:""}. Sisa poin masuk saldo.</p>
+  <p class="small muted">1 tiket = 1 sesi foto. Pakai kartu yang dipilih di atas${S.bank?` + saldo ${S.bank} poin`:""}.</p>
   ${daftarSiap}
   ${daftar.length>1?`<div class="chips" role="radiogroup" aria-label="Pilih foto booth">${daftar.map(x=>`<button type="button" class="chip" role="radio" data-booth-produk="${esc(String(x.id))}" aria-checked="${!!(p&&p.id===x.id)}" aria-pressed="${!!(p&&p.id===x.id)}">${esc(x.name)} · ${x.points||booth.pay.price_points} poin</button>`).join("")}</div>`:p?`<p class="small"><b>${esc(p.name)}</b></p>`:""}
   <p class="small">${cukup?`Poin dipilih <b>${pts}</b>, cukup${pts-harga?` · sisa ${pts-harga} poin masuk saldo`:""}.`:`Poin dipilih <b>${pts}</b>. Kurang ${harga-pts} poin, pilih kartu di atas.`}</p>
@@ -471,20 +476,20 @@ function vPeringkat(){if(!board){loadBoard().then(render).catch(e=>toast(errMsg(
   if(!rows.some(r=>r.me))rows.push({n:S.name,v:lbCat==="tukar"?S.exMonth:0,me:true,t:null});
   const med=["#e0b860","#c9cfd3","#c98a4b"];
   const val=r=>lbCat==="koleksi"?(r.t?`<span style="color:var(--koi)">${N}/${N}</span><div class="small muted" style="font-family:var(--f-body);font-weight:500">lengkap dalam ${fmtDur(r.t)}</div>`:`${r.v}/${N}`):`${r.v} <span class="small muted">poin</span>`;
-  const desc={tukar:"Poin yang ditukar bulan ini.",koleksi:`Siapa paling cepat mengumpulkan ke-${N} koi bulan ini. Yang belum lengkap diurutkan dari jumlah koinya.`}[lbCat];
+  const desc={tukar:"Poin yang ditukar bulan ini.",koleksi:`Paling cepat lengkap ${N} koi bulan ini.`}[lbCat];
   const top=k=>{const r=(board.prev[k]||[])[0];return r?esc(r.n):"–"};
   return header()+`<section class="card"><div class="row"><h2>Kolam Kehormatan</h2><span class="pill wait">reset ${left} hari lagi</span></div>
   <div class="prize"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 9h20l-2.4 24a2 2 0 0 1-2 1.8H14.4a2 2 0 0 1-2-1.8z" fill="#F6EFDF" stroke="#1F2A25" stroke-width="2"/><path d="M9 9h22M22 9l3-6" stroke="#1F2A25" stroke-width="2" stroke-linecap="round"/><path d="M12 17h16" stroke="#C9A24B" stroke-width="3"/></svg><span>Juara 1 tiap kategori dapat <b>1 minuman gratis</b>. Papan kembali ke nol tiap tanggal 1.</span></div><p class="small muted">${bln}</p>
   <div class="seg" role="group" aria-label="Kategori">${[["tukar","Penukar"],["koleksi","Kolektor"]].map(([k,l])=>`<button type="button" data-c="${k}" aria-pressed="${k===lbCat}">${l}</button>`).join("")}</div>
   <p class="small">${desc}</p>
   <div>${rows.map((r,i)=>`<div class="lb ${r.me?"me":""}"><div class="rk">${i<3?`<span class="medal" style="background:${med[i]}">${i+1}</span>`:i+1}</div><div>${r.me&&S.avatar?`<img src="${esc(S.avatar)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px;border:2px solid var(--gold)">`:""}<b>${esc(r.n)}${r.me?" (kamu)":""}</b>${i===0&&(r.v>0)?`<div class="small" style="color:var(--gold)">Calon pemenang minuman gratis</div>`:""}</div><div class="v" style="text-align:right">${val(r)}</div></div>`).join("")}</div>
-  <p class="small muted">Nama yang tampil adalah nama panggilan pilihan pelanggan. Bisa disembunyikan di tab Akun.</p></section>
-  <section class="card"><h2>Juara ${board.prevName}</h2><div class="small" style="display:grid;gap:4px"><div>Penukar terbanyak: <b>${top("tukar")}</b></div><div>Kolektor tercepat: <b>${top("koleksi")}</b></div></div><p class="small muted">Pemenang diumumkan di Story Instagram setiap tanggal 1.</p></section>`}
+  <p class="small muted">Sembunyikan namamu di tab Akun.</p></section>
+  <section class="card info"><h2>Juara ${board.prevName}</h2><div class="small" style="display:grid;gap:4px"><div>Penukar terbanyak: <b>${top("tukar")}</b></div><div>Kolektor tercepat: <b>${top("koleksi")}</b></div></div><p class="small muted">Pemenang diumumkan di Story Instagram setiap tanggal 1.</p></section>`}
 function bindPeringkat(){document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{lbCat=b.dataset.c;render()})}
 
 /* lokasi & jam dari config situs utama (../config.js), kosong kalau belum diisi */
 function vToko(){const C=((window.KOI_CONFIG||{}).cabang||[]).filter(c=>c.status==="buka");if(!C.length)return "";
-  return `<section class="card"><h2>Lokasi toko</h2>${C.map(c=>`<div><b>${esc(c.nama)}</b><div class="small muted">${esc(c.alamat)}${c.kota?", "+esc(c.kota):""}${c.jam?`<br>Buka ${esc(c.jam)}`:""}</div>${c.maps&&/^https:\/\//.test(c.maps)?`<a class="small" target="_blank" rel="noopener" href="${esc(c.maps)}">Buka di Google Maps</a>`:""}</div>`).join("")}</section>`}
+  return `<section class="card info"><h2>Lokasi toko</h2>${C.map(c=>`<div><b>${esc(c.nama)}</b><div class="small muted">${esc(c.alamat)}${c.kota?", "+esc(c.kota):""}${c.jam?`<br>Buka ${esc(c.jam)}`:""}</div>${c.maps&&/^https:\/\//.test(c.maps)?`<a class="small" target="_blank" rel="noopener" href="${esc(c.maps)}">Buka di Google Maps</a>`:""}</div>`).join("")}</section>`}
 function waLink(t){return "https://wa.me/"+(CFG.waNomor||"6281345306571")+"?text="+encodeURIComponent(t)}
 function vAkun(){return header()+vLevel()+`<div id="ultah-box">${vUltah()}</div>`+`<section class="card"><h2>Akunku</h2>
   <p class="small muted">Nomor HP: <b style="font-family:var(--f-mono)">0${esc(S._phone.slice(2))}</b></p>
@@ -499,13 +504,14 @@ function vAkun(){return header()+vLevel()+`<div id="ultah-box">${vUltah()}</div>
   <label for="np">PIN baru (6 angka)<input id="np" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
   <label for="np2">Ulangi PIN baru<input id="np2" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
   <button type="button" class="btn" id="cp">Ganti PIN</button></section>`}
-  <section class="card"><h2>Lupa PIN?</h2><p class="small muted">PIN bisa direset oleh pemilik toko. Hubungi kami lewat WhatsApp dari nomor HP yang terdaftar.</p>
+  <section class="card info"><h2>Lupa PIN?</h2><p class="small muted">Chat toko dari nomor yang terdaftar, PIN direset pemilik.</p>
   <a class="btn ghost" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink("Halo Toko Teh Tjap Dua Koi! Aku mau reset PIN Kolam Koi untuk nomor 0"+S._phone.slice(2))}">Chat WhatsApp toko</a></section>
   ${vToko()}
-  <section class="card"><h2>Data & privasi</h2><p class="small muted" style="margin:0">Yang kami simpan: nomor HP, nama panggilan, PIN (terenkripsi, toko pun tidak bisa melihatnya), kartu, poin, voucher, dan nomor nota yang kamu klaim. Tidak dijual atau dibagikan ke pihak lain.</p>
+  <section class="card info"><h2>Data & privasi</h2><p class="small muted">Datamu tidak dijual atau dibagikan.</p>
+  <details class="lipat"><summary>Apa saja yang disimpan</summary><p class="small muted">Nomor HP, nama panggilan, PIN (terenkripsi, toko pun tidak bisa melihatnya), kartu, poin, voucher, dan nomor nota yang kamu klaim.</p></details>
   <a class="btn ghost" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink("Halo Toko Teh Tjap Dua Koi! Aku mau HAPUS akun Kolam Koi untuk nomor 0"+S._phone.slice(2)+". Aku paham kartu, poin, dan voucher ikut hilang.")}">Minta hapus akun lewat WhatsApp</a></section>
-  <section class="card"><h2>Aturan singkat</h2><ul class="small" style="margin:0;padding-left:18px;display:grid;gap:4px">
-  <li>Satu nota hanya bisa dipakai satu kali oleh satu akun.</li><li>Jumlah tarikan mengikuti total belanja di nota.</li><li>Kode hadiah ditunjukkan ke kasir dan berlaku sekali.</li><li>Kartu, poin, dan hadiah tidak bisa diuangkan.</li><li>Kode ajak hanya untuk member baru, dipakai sebelum belanja pertama. Satu nomor HP satu akun.</li><li>Es teh ajak teman berlaku setelah teman belanja minimal ${rp(S.ref.min)}. Pengajak maksimal ${S.ref.max} es teh per bulan.</li><li>Bonus posting: kirim bukti lewat WhatsApp, diterbitkan toko setelah dicek. 1 nota belanja minimal ${rp(S.postMin)} untuk 1 bonus, maksimal 3 hari setelah belanja.</li><li>Voucher hangus setelah dipakai di kasir.</li><li>Toko berhak membatalkan kartu dari nota yang tidak sah.</li></ul></section>
+  <section class="card info"><h2>Aturan</h2><details class="lipat"><summary>Baca 9 aturan</summary><ul class="small syarat">
+  <li>Satu nota hanya bisa dipakai satu kali oleh satu akun.</li><li>Jumlah tarikan mengikuti total belanja di nota.</li><li>Kode hadiah ditunjukkan ke kasir dan berlaku sekali.</li><li>Kartu, poin, dan hadiah tidak bisa diuangkan.</li><li>Kode ajak hanya untuk member baru, dipakai sebelum belanja pertama. Satu nomor HP satu akun.</li><li>Es teh ajak teman berlaku setelah teman belanja minimal ${rp(S.ref.min)}. Pengajak maksimal ${S.ref.max} es teh per bulan.</li><li>Bonus posting: kirim bukti lewat WhatsApp, diterbitkan toko setelah dicek. 1 nota belanja minimal ${rp(S.postMin)} untuk 1 bonus, maksimal 3 hari setelah belanja.</li><li>Voucher hangus setelah dipakai di kasir.</li><li>Toko berhak membatalkan kartu dari nota yang tidak sah.</li></ul></details></section>
   <button type="button" class="btn ghost" id="out">Keluar</button>`}
 function bindUltah(){const nt=$("ul-nanti");if(nt)nt.onclick=()=>{try{localStorage.setItem(KULT(),"1")}catch(e){}toast("Bisa diisi kapan saja di tab Akun.");render()};const us=$("uls");if(us)us.onclick=async()=>{const v=isiUltah("ul");if(!v.t||!v.b){G.goyang(us.closest(".card"));return toast("Pilih tanggal dan bulan ulang tahunmu.")}
     if(v.y!==null&&!/^\d{4}$/.test(String(v.y)))return toast("Tahun 4 angka, atau kosongkan.");us.disabled=true;

@@ -318,3 +318,45 @@ details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 /* ---------- Ulang tahun (kolam/ultah.sql): tanggal + bulan, tahun opsional ---------- */
 .ultah-pilih{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:10px;margin-top:8px}
 .ultah-pilih select{width:100%;min-height:48px;font:600 16px var(--f-body);padding:8px 10px;border:var(--garis);border-radius:12px;background:var(--bg);color:var(--ink)}
+
+/* ---------- Rapi (8 Des 2026): ikon tab berwarna, kartu utama vs info, lipatan syarat ---------- */
+:root{--t-tarik:#8C6A1F;--t-kolam:#2F6F8F;--t-tukar:#A8561A;--t-game:#0E4D32;--t-peringkat:#B3262E;--t-akun:#1F2A25}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--t-tarik:#E2BE62;--t-kolam:#6DB3D6;--t-tukar:#F0A35A;--t-game:#6FC29A;--t-peringkat:#EC8C9B;--t-akun:#F3ECDB}}
+nav.tabs button{color:var(--ink);--warna:var(--ink)}
+nav.tabs button svg{color:var(--warna)}
+nav.tabs .t-tarik{--warna:var(--t-tarik)} nav.tabs .t-kolam{--warna:var(--t-kolam)} nav.tabs .t-tukar{--warna:var(--t-tukar)}
+nav.tabs .t-game{--warna:var(--t-game)} nav.tabs .t-peringkat{--warna:var(--t-peringkat)} nav.tabs .t-akun{--warna:var(--t-akun)}
+nav.tabs button[aria-current="page"]{background:var(--warna);color:var(--paper);border-color:var(--line)}
+nav.tabs button[aria-current="page"] svg{color:var(--paper)}
+
+.card.utama{border-color:var(--emas);background:color-mix(in srgb,var(--emas) 9%,var(--paper))}
+.card.info{box-shadow:none;border:1.5px solid color-mix(in srgb,var(--ink) 16%,transparent);background:color-mix(in srgb,var(--paper) 55%,transparent);padding:14px 16px;gap:8px}
+.card.info>h2:first-child{font-size:18px}
+.card.info>h2:first-child::before{display:none}
+.inti{font-size:16px;line-height:1.45}
+
+details.lipat{border-top:1.5px dashed color-mix(in srgb,var(--ink) 22%,transparent)}
+details.lipat>summary{list-style:none;justify-content:space-between;gap:10px;color:var(--koi);font-size:14.5px}
+details.lipat>summary::-webkit-details-marker{display:none}
+details.lipat>summary::after{content:"";flex:none;width:8px;height:8px;margin-right:4px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .25s ease}
+details.lipat[open]>summary::after{transform:translateY(2px) rotate(-135deg)}
+details.lipat ol.perk{margin-bottom:4px}
+.syarat{margin:0 0 6px;padding-left:20px;display:grid;gap:6px}
+
+.tarikan{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:4px}
+.tarikan div{display:grid;justify-items:center;gap:2px;padding:8px 2px;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
+.tarikan b{font:700 22px/1 var(--f-display);color:var(--t-tarik)}
+.tarikan span{font-size:11.5px;letter-spacing:-.01em;font-weight:600;color:var(--muted);white-space:nowrap}
+.ket{margin-top:-4px}
+
+ul.hadiah{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+ul.hadiah li{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;align-items:center}
+ul.hadiah li>div{display:grid;gap:1px}
+.lencana{display:grid;justify-items:center;padding:6px 0;border:2px solid var(--line);border-radius:12px;background:var(--bg);font:600 11px var(--f-display);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.lencana b{font:700 20px/1 var(--f-display);letter-spacing:0;color:var(--ink)}
+ul.hadiah li.on .lencana{background:var(--emas);color:var(--hitam)}
+ul.hadiah li.on .lencana b{color:var(--hitam)}
+
+.sum:not(.nempel){position:static;box-shadow:none}
+@media (prefers-reduced-motion:reduce){details.lipat>summary::after{transition:none}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .voucher code{color:var(--sr)}}
