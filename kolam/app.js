@@ -366,7 +366,7 @@ function vKolam(){const all=[...CARDS,...(S.ever.includes("tjap")?[SECRET]:[])];
   ${S.ever.includes("tjap")?"":`<p class="small" style="color:var(--marun)">Lengkapi ke-12 koi untuk membuka kartu rahasia ke-13.</p>`}</section>
   <section class="card"><h2>Riwayat tarikan</h2><div id="hist"><button type="button" class="btn sm ghost" id="hb">Lihat 50 tarikan terakhir</button></div></section>`}
 /* kk_pulls boleh dibaca pemilik barisnya (policy baca di setup.sql) */
-async function loadHist(){const box=$("hist");if(!box)return;box.innerHTML=`<p class="small muted">Memuat...</p>${G.skel(3)}`;
+async function loadHist(){const box=$("hist");if(!box)return;box.innerHTML=(G.pemuat?G.pemuat("Membuka riwayat…"):`<p class="small muted">Memuat...</p>`);
   const {data,error}=await sb.from("kk_pulls").select("nota,card_id,tier,created_at").order("created_at",{ascending:false}).limit(50);
   if(!box.isConnected)return;if(error){box.innerHTML=`<p class="small muted">${esc(errMsg(error))}</p>`;return}
   if(!data.length){box.innerHTML=`<p class="small muted">Belum ada tarikan. Belanja minimal ${rp(RULE.pulls[RULE.pulls.length-1][0])} untuk 1 tarikan.</p>`;return}
@@ -398,7 +398,7 @@ const boothProduk=()=>{const d=(booth&&booth.produk)||[];return d.find(p=>p.id==
 const boothHarga=()=>{const p=boothProduk();return p&&p.points?p.points:booth.pay.price_points};
 function vBoothTukar(pts){
   const kepala=`<section class="card booth-tukar" id="booth-tukar"><div class="row"><h2>Tiket iPadBooth</h2>`;
-  if(!booth)return kepala+`</div><p class="small muted">Memuat...</p></section>`;
+  if(!booth)return kepala+`</div>${G.pemuat?G.pemuat("Membuka foto booth…",true):`<p class="small muted">Memuat...</p>`}</section>`;
   if(booth.galat)return kepala+`</div><p class="small muted">${esc(booth.galat)}</p><button type="button" class="btn sm ghost" id="booth-ulang">Coba lagi</button></section>`;
   const siap=(booth.tickets||[]).filter(t=>t.status==="siap");
   const daftarSiap=siap.length?`<ul class="booth-tiket">${siap.map(t=>`<li class="${t.code===boothBaru?"baru":""}"><span class="small muted">${esc(t.note||"Tiket booth")}</span><b class="kode-booth" aria-label="Kode tiket ${esc((t.code||"").split("").join(" "))}">${esc(t.code)}</b><span class="small">Ketik kode ini di iPad booth.</span></li>`).join("")}</ul>`:"";
@@ -440,7 +440,7 @@ const DAY=864e5;
 async function loadBoard(){const now=new Date(),prev=new Date(now.getFullYear(),now.getMonth()-1,1);
   const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-01";
   const [a,b]=await Promise.all([rpc("kk_board"),rpc("kk_board",{p_month:iso(prev)})]);board={now:a,prev:b,prevName:prev.toLocaleDateString("id-ID",{month:"long",year:"numeric"})}}
-function vPeringkat(){if(!board){loadBoard().then(render).catch(e=>toast(errMsg(e)));return header()+`<section class="card"><h2>Kolam Kehormatan</h2><p class="small muted">Memuat peringkat...</p>${G.skel(5)}</section>`}
+function vPeringkat(){if(!board){loadBoard().then(render).catch(e=>toast(errMsg(e)));return header()+`<section class="card"><h2>Kolam Kehormatan</h2>${G.pemuat?G.pemuat("Menghitung peringkat…"):`<p class="small muted">Memuat peringkat...</p>`}</section>`}
   const now=new Date(),end=new Date(now.getFullYear(),now.getMonth()+1,1),left=Math.ceil((end-now)/DAY),bln=now.toLocaleDateString("id-ID",{month:"long",year:"numeric"}),start=new Date(now.getFullYear(),now.getMonth(),1).getTime();
   const fmtDur=t=>{t=new Date(t).getTime();const d=Math.floor((t-start)/DAY),h=Math.floor((t-start)%DAY/36e5);return `${d} hari ${h} jam`};
   const N=board.now.total_cards||12;

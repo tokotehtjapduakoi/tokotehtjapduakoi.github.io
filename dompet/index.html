@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Dompet Koi">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="../assets/gerak.css?v=3">
+<link rel="stylesheet" href="../assets/gerak.css?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
 <style>
 :root{
@@ -235,12 +235,12 @@ nav.tabs button.add{box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--gold)}
 </style>
 </head>
 <body>
-<div class="app" id="app"><p class="muted">Memuat…</p><div class="g-skel" aria-hidden="true"><i class="g-blok"></i><i></i><i></i><i class="g-blok"></i></div></div>
+<div class="app" id="app"><div data-g-pemuat="Membuka Dompet Koi…"><p class="muted">Memuat…</p></div></div>
 <nav class="tabs" id="tabs" hidden></nav>
 <div class="toast" id="toast" hidden></div>
 
 <script src="config.js"></script>
-<script src="../assets/gerak.js?v=3"></script>
+<script src="../assets/gerak.js?v=4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.js" integrity="sha384-xPW3QHswsICVC2mW6BFNwMbhpLkbZ133fKOhxNx3QGGgAOJfL3O9t8r2aWn1aez6" crossorigin="anonymous"></script>
 <script>
 (function(){
@@ -267,6 +267,8 @@ const BULAN=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus",
 const HARI=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
 // Gerak (../assets/gerak.js): animasi & umpan balik bersama. Kalau gagal dimuat, semua jadi no-op.
 const G=window.Gerak||{sibuk:(b,f)=>typeof f==="function"?f():f,bungkus:(b,f)=>f,getar(){},centang(){},goyang(){},layar(){},hitungSemua(){}};
+// Pemuat "Tehnya lagi ditarik" sebagai elemen (untuk h()/replaceChildren). Tanpa gerak.js: teks biasa.
+const pemuatEl=t=>{const d=document.createElement("div");d.innerHTML=G.pemuat?G.pemuat(t,true):"";return d.firstChild||h("p",{class:"small muted",role:"status",text:t})};
 /* Angka bergulir: saat data berubah (catat baru, realtime dari HP pasangan), angka besar bergulir dari nilai lama ke nilai baru. Hanya tampilan. */
 const gulirLama=new Map();
 const gulirReduce=()=>!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -581,7 +583,7 @@ function viewSummary(){
   const goalSel=amplopOk?h("select",{"aria-label":"Tabungan tujuan"},S.goals.map(g=>h("option",{value:g.id},g.name))):null;
   const speak=()=>{if(!window.speechSynthesis)return toast("HP ini tidak bisa membacakan.");const u=new SpeechSynthesisUtterance(shareText().replace(/Rp/g,"rupiah ").replace(/·/g,","));u.lang="id-ID";speechSynthesis.cancel();speechSynthesis.speak(u)};
   const yearBox=h("div");
-  const loadYear=async()=>{const y=S.ym.y;yearBox.replaceChildren(h("p",{class:"small muted",text:"Memuat…"}));
+  const loadYear=async()=>{const y=S.ym.y;yearBox.replaceChildren(pemuatEl("Menghitung setahun…"));
     const {data,error}=await S.sb.from("transactions").select("book,kind,amount,category,tx_date").eq("household_id",S.hh.id).gte("tx_date",y+"-01-01").lte("tx_date",y+"-12-31");
     if(error)return yearBox.replaceChildren(h("p",{class:"small",text:errMsg(error)}));
     const mo=Array.from({length:12},()=>({fam:0,shop:0})),cat={};
@@ -817,7 +819,7 @@ function viewReport(){
     pilih([["toko","Toko Teh"],["keluarga","Keluarga"]],L.book,v=>{L.book=v;setPref("lapBook",v)},"Buku"),
     pilih([["minggu","Per minggu"],["bulan","Per bulan"]],L.per,v=>{L.per=v;setPref("lapPer",v)},"Periode"))];
   const ulang=h("button",{type:"button",class:"btn",onclick(){L.err=null;L.errKey=null;viewReport()}},"Coba lagi");
-  if(!L.rows||(L.err&&L.key!==key))return mount(kepala,L.err?h("div",{class:"card",role:"alert"},h("p",{text:L.err}),ulang):h("div",{class:"card",role:"status"},h("p",{class:"small muted",text:"Memuat laporan…"})));
+  if(!L.rows||(L.err&&L.key!==key))return mount(kepala,L.err?h("div",{class:"card",role:"alert"},h("p",{text:L.err}),ulang):h("div",{class:"card"},pemuatEl("Menyusun laporan…")));
   lapW=Math.round(Math.min(720,Math.max(260,((app&&app.clientWidth)||376)-36)));
   const R=lapHitung(L.rows,L.book,L.per,to,be),nama=toko?{masuk:"Omzet",keluar:"Biaya operasional"}:{masuk:"Pemasukan",keluar:"Biaya hidup"};
   nama.per=L.per==="bulan"?"bulan":"minggu";nama.awal=L.per==="bulan"?"":"Minggu mulai ";

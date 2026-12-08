@@ -55,7 +55,7 @@ test("1. sinyal lemah: RPC dibatasi waktu + pesan jelas; indikator offline", { t
   await uji("/__uji/lambat", { fn: "booth_qris_list", ms: 22000, kali: 1 });
   const mulai = Date.now();
   await page.getByRole("button", { name: /^Booth/ }).click();
-  await page.locator(".kerangka").first().waitFor(); // memuat = kerangka, bukan layar kosong
+  await page.locator(".g-pemuat").first().waitFor(); // memuat = pemuat "Tehnya lagi ditarik", bukan layar kosong
   await page.getByText("Sinyal lemah atau internet putus. Coba lagi.").waitFor({ timeout: 20000 });
   assert.ok(Date.now() - mulai < 19000, "tidak memuat tanpa akhir");
   await context.setOffline(true);

@@ -132,7 +132,7 @@ a{color:var(--hijau)}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="../assets/gerak.css?v=3">
+<link rel="stylesheet" href="../assets/gerak.css?v=4">
 </head>
 <body>
 <main>
@@ -142,7 +142,7 @@ a{color:var(--hijau)}
   <li><span>1</span>Pilih menu</li><li><span>2</span>Kirim atas namamu</li><li><span>3</span>Bayar QRIS</li><li><span>4</span>Ambil di kasir</li></ol>
 <p class="item galat" id="tutup-online" hidden>Pesan online belum tersedia, silakan pesan langsung di kasir.</p>
 <div id="status"></div>
-<div id="menu"><p class="muted">Memuat menu...</p><div class="g-skel" aria-hidden="true"><i class="g-blok"></i><i class="g-blok"></i><i class="g-blok"></i></div></div>
+<div id="menu"><div data-g-pemuat="Tehnya lagi ditarik, menu segera muncul…"><p class="muted">Memuat menu...</p></div></div>
 <div class="item" id="kartu-koi"><img class="kartu-koi-logo" src="../assets/logo.png" alt="" width="44" height="44"><b>Jangan lupa kartu koimu</b>
   <p class="muted" style="margin:6px 0 0">Setiap pembelian dapat nota dan kartu koi lewat QR di HP kasir. Belum ditawari? Minta saja ke kasir<span id="lapor"></span>.</p></div>
 <p class="kaki"><a href="https://instagram.com/tokoteh.tjapduakoi" target="_blank" rel="noopener">@tokoteh.tjapduakoi</a></p>
@@ -154,7 +154,7 @@ a{color:var(--hijau)}
   <p class="galat" id="pesan" role="status"></p>
 </div></div>
 <script src="../kasir/config.js"></script>
-<script src="../assets/gerak.js?v=3"></script>
+<script src="../assets/gerak.js?v=4"></script>
 <script>
 (function(){
 // Gerak (assets/gerak.js): animasi & umpan balik. Kalau gagal dimuat, semua jadi no-op.
@@ -271,7 +271,7 @@ $("keranjang").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.bt){const l=L[Number(b.dataset.bt)];if(l){if(nItem()>=MAKS_ITEM){$("pesan").textContent=`Maksimal ${MAKS_ITEM} item per pesanan.`;G.goyang($("pesan"));return}l.qty++;ubah();G.bump($("kirim"));G.getar(12);G.bunyi&&G.bunyi("ting")}}
   if(b.dataset.bk){const i=Number(b.dataset.bk),l=L[i];if(l){l.qty--;if(!l.qty)L.splice(i,1);ubah();G.bump($("kirim"))}}};
 $("nama").oninput=()=>{kirimId=null;simpanDraf()};
-function muatMenu(){el.innerHTML='<p class="muted">Memuat menu...</p>'+G.skel(3,true);
+function muatMenu(){el.innerHTML=G.pemuat?G.pemuat("Tehnya lagi ditarik, menu segera muncul…"):'<p class="muted">Memuat menu...</p>';
   rpc("pos_public_order_menu").then(items=>{ITEMS=Array.isArray(items)?items:[];V={};
     for(const i of ITEMS)for(const v of i.variants||[])V[v.id]={item:i.name,name:v.name,price:v.price,sold_out:!!v.sold_out,options:i.options||[]};
     L=L.filter(l=>V[l.vid]&&!V[l.vid].sold_out);

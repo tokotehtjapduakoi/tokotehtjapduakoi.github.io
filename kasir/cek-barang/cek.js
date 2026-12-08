@@ -378,7 +378,9 @@
     const aktif = TAB.some(([k]) => k === v) ? v : 'ringkas';
     ganti($('#tab'), ...TAB.map(([k, l]) => el('a', { href: `#${k}`, role: 'tab', 'aria-selected': String(k === aktif), class: 'tab' }, l)));
     const isi = $('#isi');
-    ganti(isi, el('p', { class: 'samar memuat' }, 'Memuat…'));
+    // Pemuat bersama "Tehnya lagi ditarik" (assets/gerak.js); tanpa gerak.js: teks berkedip lama.
+    const pm = document.createElement('div'); pm.innerHTML = window.Gerak && Gerak.pemuat ? Gerak.pemuat('Membuka daftar barang…') : '';
+    ganti(isi, pm.firstChild || el('p', { class: 'samar memuat' }, 'Memuat…'));
     try {
       if (aktif === 'ringkas') await gambarRingkas(arg);
       else if (aktif === 'atur') await (arg ? gambarTas(arg) : gambarAtur());

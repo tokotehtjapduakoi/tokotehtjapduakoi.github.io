@@ -16,6 +16,7 @@
    Gerak.hitung(el)          angka di teks el naik dari 0 (format Rupiah/“jt”/“rb” dipertahankan)
    Gerak.gembira(el, opsi)   konfeti kecil dari tengah el ({warna:[..], n, bintang})
    Gerak.skel(n)             HTML kerangka shimmer untuk daftar yang sedang dimuat
+   Gerak.pemuat(teks,kecil)  HTML pemuat "Tehnya lagi ditarik" (role=status) pengganti spinner/teks "Memuat"
    Gerak.fetchBatas(ms)      fetch dengan batas waktu ("Sinyal lemah, coba lagi."); Gerak.pesanJaringan(e)
    Penanda "Offline" tampil otomatis saat HP tidak ada sinyal.
    .g-muncul (kelas HTML)    bagian halaman muncul halus saat digulir ke layar */
@@ -270,6 +271,22 @@
     setTimeout(function () { w.remove(); }, 1500);
   }
 
+  /* ---------- pemuat "Tehnya lagi ditarik" (ganti spinner) ---------- */
+  // Gelas atas naik-turun (gaya tarik), aliran teh memanjang, busa di gelas bawah ikut naik. Diam bila "kurangi gerak".
+  var GELAS_TEH = '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">' +
+    '<defs><clipPath id="g-pm-klip"><path d="M21 33h22l-2.6 19.4a2.5 2.5 0 0 1-2.5 2.1H26.1a2.5 2.5 0 0 1-2.5-2.1z"/></clipPath></defs>' +
+    '<g clip-path="url(#g-pm-klip)"><rect x="18" y="40" width="28" height="18" fill="#D9822B"/>' +
+    '<rect class="pm-busa" x="18" y="37" width="28" height="4" rx="2" fill="#F6EFDF" stroke="#C9A24B" stroke-width="1"/></g>' +
+    '<rect class="pm-aliran" x="30.6" y="13" width="2.8" height="27" rx="1.4" fill="#D9822B"/>' +
+    '<g class="pm-atas"><path d="M29 6l15-6 5 11.5a2.5 2.5 0 0 1-1.3 3.2l-6.6 2.8a2.5 2.5 0 0 1-3.2-1.3z" fill="#F6EFDF" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>' +
+    '<path d="M29.6 6.5l2.6 6.4" stroke="#D9822B" stroke-width="2.4" stroke-linecap="round"/></g>' +
+    '<path d="M21 33h22l-2.6 19.4a2.5 2.5 0 0 1-2.5 2.1H26.1a2.5 2.5 0 0 1-2.5-2.1z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>' +
+    '<path d="M16 58h32" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".35"/></svg>';
+  function pemuat(teks, kecil) {
+    var p = doc.createElement("p"); p.textContent = teks || "Tehnya lagi ditarik…";
+    return '<div class="g-pemuat' + (kecil ? " kecil" : "") + '" role="status" aria-live="polite">' + GELAS_TEH + p.outerHTML + "</div>";
+  }
+
   /* ---------- kerangka shimmer ---------- */
   function skel(n, blok) {
     var s = '<div class="g-skel" aria-hidden="true">';
@@ -359,7 +376,13 @@
     }, { passive: true, capture: true });
   }
 
+  // HTML statis <div data-g-pemuat="Teks…"></div> (tampil sebelum aplikasi jalan) diganti pemuat bergambar.
+  function isiPemuat() {
+    doc.querySelectorAll("[data-g-pemuat]").forEach(function (e) { e.outerHTML = pemuat(e.getAttribute("data-g-pemuat")); });
+  }
+  isiPemuat();
   function mulai() {
+    isiPemuat();
     pasangKetuk();
     pasangBunyi();
     doc.querySelectorAll(".toast").forEach(amatiToast);
@@ -372,7 +395,7 @@
 
   window.Gerak = {
     kurangi: kurangi, getar: getar, sibuk: sibuk, bungkus: bungkus, toast: toast, centang: centang, stempel: stempel, goyang: goyang,
-    layar: layar, masuk: layar, pop: pop, bump: bump, hitung: hitung, hitungSemua: hitungSemua, gembira: gembira, skel: skel, jenisToast: jenisDari,
+    layar: layar, masuk: layar, pop: pop, bump: bump, hitung: hitung, hitungSemua: hitungSemua, gembira: gembira, skel: skel, pemuat: pemuat, jenisToast: jenisDari,
     bunyi: bunyi, bisu: bisu, aturBisu: aturBisu,
     fetchBatas: fetchBatas, pesanJaringan: pesanJaringan, PESAN_LEMAH: PESAN_LEMAH
   };

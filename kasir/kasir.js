@@ -16,8 +16,18 @@ function toast(m,jenis){const t=$("toast");jenis=jenis||(KATA_OK.test(m)&&!/gaga
   clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3200)}
 function goyang(el){if(!el)return;el.classList.remove("goyang");void el.offsetWidth;el.classList.add("goyang");
   clearTimeout(el._goyang);el._goyang=setTimeout(()=>el.classList.remove("goyang"),450)}
-// Kerangka abu berkilau selama daftar dimuat (bukan layar kosong). Teks "Memuat..." tetap ada untuk pembaca layar.
-const kerangka=(n=3)=>`<div class="kerangka" role="status" aria-busy="true"><span class="sr">Memuat...</span>${'<div class="tulang"><i></i><i></i></div>'.repeat(n)}</div>`;
+// Pemuat "Tehnya lagi ditarik" selama data dimuat (salinan Gerak.pemuat di assets/gerak.js; kasir tidak memuat gerak.js).
+// n diabaikan (dulu jumlah baris kerangka), tetap diterima supaya pemanggil lama tidak berubah.
+const GELAS_TEH = '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">' +
+    '<defs><clipPath id="g-pm-klip"><path d="M21 33h22l-2.6 19.4a2.5 2.5 0 0 1-2.5 2.1H26.1a2.5 2.5 0 0 1-2.5-2.1z"/></clipPath></defs>' +
+    '<g clip-path="url(#g-pm-klip)"><rect x="18" y="40" width="28" height="18" fill="#D9822B"/>' +
+    '<rect class="pm-busa" x="18" y="37" width="28" height="4" rx="2" fill="#F6EFDF" stroke="#C9A24B" stroke-width="1"/></g>' +
+    '<rect class="pm-aliran" x="30.6" y="13" width="2.8" height="27" rx="1.4" fill="#D9822B"/>' +
+    '<g class="pm-atas"><path d="M29 6l15-6 5 11.5a2.5 2.5 0 0 1-1.3 3.2l-6.6 2.8a2.5 2.5 0 0 1-3.2-1.3z" fill="#F6EFDF" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>' +
+    '<path d="M29.6 6.5l2.6 6.4" stroke="#D9822B" stroke-width="2.4" stroke-linecap="round"/></g>' +
+    '<path d="M21 33h22l-2.6 19.4a2.5 2.5 0 0 1-2.5 2.1H26.1a2.5 2.5 0 0 1-2.5-2.1z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>' +
+    '<path d="M16 58h32" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".35"/></svg>';
+const kerangka=(n,teks="Tehnya lagi ditarik…")=>`<div class="g-pemuat" role="status" aria-live="polite">${GELAS_TEH}<p>${esc(teks)}</p></div>`;
 // Tombol yang sedang diketuk ikut "sibuk" (spinner + disabled) selama RPC yang dipanggil dari ketukan itu berjalan:
 // proses terlihat dan ketuk dobel tertahan. Hanya RPC yang dipanggil langsung saat ketukan (bukan poll latar belakang).
 let tombolKetuk=null;
@@ -782,7 +792,7 @@ async function muatDaftarStok(simpanPesan){if(HS.memuat)return;HS.memuat=true;if
 function vHitungStok(){const d=HS.daftar;
   return `<section class="card" id="hitung-stok"><h2>Hitung stok</h2>
     <p class="muted">Sebelum tutup toko, hitung sisa setiap bahan di rak lalu ketik angkanya. Boleh pakai koma, mis. 1,5.</p>
-    ${!d?`<p class="muted">${HS.memuat?"Memuat daftar bahan...":""}</p>${HS.memuat?"":`<button type="button" class="btn ghost" id="hs-muat">${HS.pesan?"Muat ulang daftar":"Muat daftar bahan"}</button>`}`
+    ${!d?`${HS.memuat?kerangka(0,"Membuka daftar bahan…"):"<p class=\"muted\"></p>"}${HS.memuat?"":`<button type="button" class="btn ghost" id="hs-muat">${HS.pesan?"Muat ulang daftar":"Muat daftar bahan"}</button>`}`
       :d.length?d.map(b=>`<label for="hs-${esc(b.id)}" class="hs-baris"><span>${esc(b.name)} <span class="small muted">(${esc(SATUAN[b.unit]||b.unit)})</span></span>
         <input id="hs-${esc(b.id)}" data-hs="${esc(b.id)}" inputmode="decimal" autocomplete="off" value="${esc(HS.isi[b.id]||"")}"></label>`).join("")
       :`<p class="muted">Belum ada bahan yang perlu dihitung.</p>`}
@@ -857,8 +867,11 @@ function dataUlang(sel){const a=KasirCetak.dariArsip(sel.id)||{};
 const NAMA_CARA={gambar:"Gambar ke app printer",bt:"Bluetooth",browser:"Print"};
 const ringkasCetak=()=>{const c=KasirCetak.setelan();return `${c.mm} mm · ${NAMA_CARA[c.cara]}${c.otomatis?" · otomatis":""}`};
 const tombolCetak=(label="Cetak nota")=>`<button type="button" class="btn ghost" id="cetak-nota">${label}</button><p class="small muted tengah-teks cetak-ket">Printer: ${esc(ringkasCetak())}</p>`;
-async function cetakStruk(d){const b=$("cetak-nota");if(b){b.disabled=true;b.textContent="Mencetak..."}
-  KasirCetak.arsipkan(d);const r=await KasirCetak.cetak(d);
+// Selama mencetak: printer kecil mengeluarkan struk pelan (hanya tampil selama menunggu; diam bila kurangi gerak/Mode Cepat).
+const PRINTER=`<div class="cetak-anim" role="status" aria-live="polite"><div class="pr" aria-hidden="true"><span class="pr-struk"><i></i><i></i><i></i><b></b></span><span class="pr-badan"></span></div><p>Mencetak nota…</p></div>`;
+async function cetakStruk(d){const b=$("cetak-nota");let anim=null;
+  if(b){b.disabled=true;b.textContent="Mencetak...";b.insertAdjacentHTML("afterend",PRINTER);anim=b.nextElementSibling}
+  KasirCetak.arsipkan(d);let r;try{r=await KasirCetak.cetak(d)}finally{if(anim)anim.remove()}
   if(b&&b.isConnected){b.disabled=false;b.textContent=d.ulang?"Cetak ulang":"Cetak nota"}
   if(!r.ok)toast(r.pesan,"galat")}
 function bindCetak(data){const b=$("cetak-nota");if(b)b.onclick=()=>cetakStruk(data())}
@@ -1007,7 +1020,7 @@ async function muatFotoBooth(){if(!daring())return;try{BF.data=await batasWaktu(
   if(S.screen==="jual"&&S.tab==="booth"&&!BT.tolak)render()}
 function vFotoBooth(){const d=BF.data;
   return `<section class="card" id="foto-booth"><h2>Cetak ulang foto booth</h2><p class="small muted">Foto sejak kemarin di jam yang sama. Untuk pelanggan yang minta cetak lagi atau kalau printer tadi gagal.</p>
-  ${BF.galat?`<p class="small muted">${esc(BF.galat)}</p>`:!d?`<p class="small muted">Memuat...</p>`:!d.length?`<p class="small muted">Belum ada foto hari ini.</p>`
+  ${BF.galat?`<p class="small muted">${esc(BF.galat)}</p>`:!d?kerangka(0,"Membuka bukti booth…"):!d.length?`<p class="small muted">Belum ada foto hari ini.</p>`
    :d.map(x=>`<div class="baris"><div>${esc(waktuTgl(x.created_at))}<div class="small muted">${esc(x.theme_name||"")} · ${x.layout==="receipt"?"Struk":"Foto 4R ("+esc(x.layout)+")"}</div></div>
      <button type="button" class="btn sm ghost" data-cetak-foto="${esc(x.id)}"${BF.sibuk===x.id?" disabled":""}>${BF.sibuk===x.id?"Mencetak...":"Cetak ulang"}</button></div>`).join("")}</section>`}
 function vBooth(){const d=BT.data,tunggu=btTunggu(),sudah=(d||[]).filter(x=>x.status!=="menunggu");
