@@ -7,6 +7,14 @@
 "use strict";
 const KOLOM={58:32,80:48},TITIK={58:384,80:576},KUNCI="kasir.cetak",KUNCI_ARSIP="kasir.struk";
 const TOKO=["Teh Tarik Tjap Dua Koi","Caravan Toko Teh","Mahakam Lampion Garden, Samarinda"];
+const IKAN="><(((o>"; // hiasan koi ASCII (aman di semua printer thermal)
+// Logo hitam-putih (nota-logo.png, 232x232, 1 bit) dimuat sekali. Belum termuat / gagal = nota tanpa logo, tetap tercetak.
+let LOGO=null;
+try{if(g.document&&g.Image){const sk=document.currentScript&&document.currentScript.src,im=new Image();
+  im.onload=()=>{try{const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext("2d");
+    x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height).data,hitam=new Uint8Array(c.width*c.height);
+    for(let i=0;i<hitam.length;i++)hitam[i]=d[i*4]<128?1:0;LOGO={w:c.width,h:c.height,hitam,src:im.src}}catch(e){}};
+  im.src=new URL("nota-logo.png",sk||location.href).href}}catch(e){}
 
 // Cara: "gambar" (PNG -> Bagikan -> app printer; bawaan bila HP bisa membagikan file), "bt" (Bluetooth langsung), "browser" (Print).
 // Bawaan: Bluetooth langsung bila browser bisa (Chrome Android, Bluefy iPhone), lalu Gambar bila bisa Bagikan, terakhir Print.
@@ -44,27 +52,34 @@ const tgl=iso=>{const d=new Date(iso||Date.now());if(isNaN(d))return "";
 
 /* d: {no, at, kasir, nama, antre, baris:[{qty,item,variant,price}], sub, diskon, total, metode, uang, kembali, kode, urlKlaim, ulang, uji}
    Hasil: blok [{t, tebal?, besar?} | {qr:url}] — sama untuk tampilan cetak browser dan ESC/POS. */
-function blok(d,mm){const w=KOLOM[mm]||32,B=[],garis={t:"-".repeat(w)},T=(t,o)=>B.push({t,...o});
+function blok(d,mm){const w=KOLOM[mm]||32,B=[],garis={t:"-".repeat(w)},ganda={t:"=".repeat(w)},T=(t,o)=>B.push({t,...o});
+  if(!d.uji)B.push({logo:true});
   if(d.uji)tengah("*** NOTA UJI - BUKAN TRANSAKSI ***",w).forEach(t=>T(t,{tebal:true}));
   tengah(TOKO[0],w).forEach(t=>T(t,{tebal:true}));TOKO.slice(1).forEach(s=>tengah(s,w).forEach(t=>T(t)));
   if(d.ulang)tengah("** CETAK ULANG **",w).forEach(t=>T(t));
-  B.push(garis);
+  B.push(ganda);
   const info=[["No",d.no||"(belum terkirim)"],["Tanggal",tgl(d.at)],["Kasir",d.kasir],["Nama",d.nama],["Antrean",d.antre]].filter(x=>x[1]!=null&&x[1]!=="");
   for(const [k,v] of info)bungkus(v,w-9).forEach((t,i)=>T((i?"":k.padEnd(7)+": ").padStart(i?9:0)+t));
   B.push(garis);
   for(const l of d.baris||[]){const nama=[l.item,l.variant].filter(Boolean).join(" ");
     kiriKanan(`${l.qty}x ${nama}`,l.price?rp(l.qty*l.price):"gratis",w).forEach(t=>T(t))}
+  const n=(d.baris||[]).reduce((a,l)=>a+(Number(l.qty)||0),0);
   B.push(garis);
   const sub=d.sub!=null?d.sub:(d.baris||[]).reduce((a,l)=>a+l.qty*l.price,0),disk=d.diskon!=null?d.diskon:Math.max(0,sub-d.total);
   if(disk>0){kiriKanan("Subtotal",rp(sub),w).forEach(t=>T(t));kiriKanan("Diskon",rp(-disk),w).forEach(t=>T(t))}
-  kiriKanan("TOTAL",rp(d.total),w).forEach(t=>T(t,{tebal:true,besar:true}));
+  // TOTAL huruf ganda (lebar & tinggi) di setengah kolom; tidak muat = tinggi ganda saja
+  const w2=Math.floor(w/2),tot=kiriKanan("TOTAL",rp(d.total),w2);
+  if(tot.length===1)T(tot[0],{tebal:true,besar:true,lebar:true});else kiriKanan("TOTAL",rp(d.total),w).forEach(t=>T(t,{tebal:true,besar:true}));
+  if(n)T(" ".repeat(Math.max(0,w-`${n} item`.length))+`${n} item`);
   if(d.metode)kiriKanan("Bayar",d.metode,w).forEach(t=>T(t));
   if(d.uang!=null&&d.uang>0){kiriKanan("Diterima",rp(d.uang),w).forEach(t=>T(t));kiriKanan("Kembalian",rp(d.kembali||0),w).forEach(t=>T(t))}
   if(d.kode&&d.urlKlaim&&!d.uji){B.push(garis);tengah("Scan: nota online + kartu koi",w).forEach(t=>T(t));B.push({qr:d.urlKlaim});
     tengah("Kode: "+d.kode,w).forEach(t=>T(t,{tebal:true}))}
-  B.push(garis);tengah("Terima kasih - @tokoteh.tjapduakoi",w).forEach(t=>T(t));
+  B.push(ganda);tengah("Terima kasih sudah mampir!",w).forEach(t=>T(t,{tebal:true}));
+  tengah("@tokoteh.tjapduakoi",w).forEach(t=>T(t));
+  tengah(`~ ~  ${IKAN}  ~ ~`,w).forEach(t=>T(t));
   return B}
-const teks=(d,mm)=>blok(d,mm).map(b=>b.qr?"[QR]":b.t);
+const teks=(d,mm)=>blok(d,mm).filter(b=>!b.logo).map(b=>b.qr?"[QR]":b.t);
 
 /* ---------- Cara 1: jendela cetak browser ---------- */
 function qrUrl(t){const q=g.qrcode(0,"M");q.addData(t);q.make();
@@ -73,14 +88,15 @@ const html=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 function cetakBrowser(d,mm){
   const lama=document.getElementById("struk-cetak");if(lama)lama.remove();
   const el=document.createElement("div");el.id="struk-cetak";el.className="mm"+mm;
-  el.innerHTML=blok(d,mm).map(b=>b.qr?`<img src="${qrUrl(b.qr)}" alt="">`:`<pre${b.tebal?' class="tebal"':""}>${html(b.t)||" "}</pre>`).join("");
+  el.innerHTML=blok(d,mm).map(b=>b.logo?(LOGO?`<img class="logo" src="${html(LOGO.src)}" alt="">`:""):b.qr?`<img src="${qrUrl(b.qr)}" alt="">`:`<pre class="${b.tebal?"tebal":""}${b.lebar?" lebar":b.besar?" besar":""}">${html(b.t)||" "}</pre>`).join("");
   const st=document.createElement("style");st.id="struk-gaya";
   // Area cetak 48 mm (58) / 72 mm (80); satu karakter = lebar/kolom, huruf mono ±0,6 em per karakter.
   st.textContent=`@page{size:${mm}mm auto;margin:0}#struk-cetak{display:none}
 @media print{body>*:not(#struk-cetak){display:none!important}html,body{background:#fff!important;margin:0;padding:0}
 #struk-cetak{display:block;width:${mm===80?72:48}mm;margin:0 auto;padding:2mm 0 6mm;color:#000}
 #struk-cetak pre{margin:0;font:400 2.5mm/1.25 "Courier New",monospace;white-space:pre}#struk-cetak .tebal{font-weight:700}
-#struk-cetak img{display:block;width:30mm;height:30mm;margin:1.5mm auto}}`;
+#struk-cetak .besar{transform:scaleY(2);transform-origin:top;margin-bottom:1.25em}#struk-cetak .lebar{font-size:5mm}
+#struk-cetak img{display:block;width:30mm;height:30mm;margin:1.5mm auto}#struk-cetak img.logo{width:26mm;height:26mm;margin:0 auto 1.5mm}}`;
   const gl=document.getElementById("struk-gaya");if(gl)gl.remove();document.head.appendChild(st);document.body.appendChild(el);
   const bersih=()=>{el.remove();st.remove();removeEventListener("afterprint",bersih)};addEventListener("afterprint",bersih);
   g.print();setTimeout(()=>{if(el.isConnected)bersih()},60000)}
@@ -97,12 +113,18 @@ function qrRaster(t,lebarTitik){const q=g.qrcode(0,"M");q.addData(t);q.make();co
   for(let y=0;y<px;y++)for(let bx=0;bx<bw;bx++){let b=0;for(let k=0;k<8;k++){const x=bx*8+k-kiri,r=Math.floor(y/s)-1,c=Math.floor(x/s)-1;
     if(x>=0&&x<px&&r>=0&&c>=0&&r<n-2&&c<n-2&&q.isDark(r,c))b|=0x80>>k}out.push(b)}
   return out}
+// Logo di tengah kertas (GS v 0), lebar asli 232 titik.
+function logoRaster(L){const bw=L/8,kiri=Math.floor((L-LOGO.w)/2),out=[0x1d,0x76,0x30,0,bw&255,bw>>8,LOGO.h&255,LOGO.h>>8];
+  for(let y=0;y<LOGO.h;y++)for(let bx=0;bx<bw;bx++){let b=0;for(let k=0;k<8;k++){const x=bx*8+k-kiri;if(x>=0&&x<LOGO.w&&LOGO.hitam[y*LOGO.w+x])b|=0x80>>k}out.push(b)}
+  out.push(0x0a);return out}
 function escpos(d,mm){const out=[0x1b,0x40]; // ESC @
   for(const b of blok(d,mm)){
+    if(b.logo){if(LOGO)out.push(...logoRaster(TITIK[mm]));continue}
     if(b.qr){out.push(...qrRaster(b.qr,TITIK[mm]));continue}
-    if(b.tebal)out.push(0x1b,0x45,1);if(b.besar)out.push(0x1d,0x21,0x01); // tebal, tinggi ganda (lebar tetap: kolom aman)
+    const uk=b.lebar?0x11:b.besar?0x01:0; // GS ! : 0x01 tinggi ganda, 0x11 tinggi & lebar ganda (baris sudah dipotong setengah kolom)
+    if(b.tebal)out.push(0x1b,0x45,1);if(uk)out.push(0x1d,0x21,uk);
     for(const ch of b.t)out.push(ch.charCodeAt(0));out.push(0x0a);
-    if(b.besar)out.push(0x1d,0x21,0);if(b.tebal)out.push(0x1b,0x45,0)}
+    if(uk)out.push(0x1d,0x21,0);if(b.tebal)out.push(0x1b,0x45,0)}
   out.push(0x1b,0x64,4);return new Uint8Array(out)} // majukan 4 baris untuk disobek
 
 /* ---------- Cara 3: gambar PNG hitam-putih (384/576 px) lalu menu Bagikan -> app printer bawaan printer (iPhone & Android) ---------- */
@@ -111,13 +133,14 @@ function gambar(d,mm){const W=TITIK[mm],cols=KOLOM[mm],B=blok(d,mm),qrPx=Math.mi
   const c=document.createElement("canvas"),x=c.getContext("2d");
   let fs=Math.floor(W/cols/0.6);x.font=`700 ${fs}px "Courier New",monospace`;
   const lebarTeks=x.measureText("M".repeat(cols)).width;if(lebarTeks>W)fs=Math.floor(fs*W/lebarTeks); // huruf mono HP lebih lebar: kecilkan
-  const lh=Math.round(fs*1.3);let h=20;for(const b of B)h+=b.qr?qrPx+16:lh*(b.besar?2:1);h+=48;
+  const lh=Math.round(fs*1.3);let h=20;for(const b of B)h+=b.logo?(LOGO?LOGO.h+12:0):b.qr?qrPx+16:lh*(b.besar||b.lebar?2:1);h+=48;
   c.width=W;c.height=h;x.fillStyle="#fff";x.fillRect(0,0,W,h);x.fillStyle="#000";x.textBaseline="top";let y=20;
   for(const b of B){
+    if(b.logo){if(LOGO){const kiri=Math.floor((W-LOGO.w)/2);for(let i=0;i<LOGO.hitam.length;i++)if(LOGO.hitam[i])x.fillRect(kiri+i%LOGO.w,y+Math.floor(i/LOGO.w),1,1);y+=LOGO.h+12}continue}
     if(b.qr){const q=g.qrcode(0,"M");q.addData(b.qr);q.make();const n=q.getModuleCount(),s=Math.floor(qrPx/n),kiri=Math.floor((W-s*n)/2);
       for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(kiri+k*s,y+8+r*s,s,s);y+=qrPx+16;continue}
     x.font=`${b.tebal?700:500} ${fs}px "Courier New",monospace`;
-    if(b.besar){x.save();x.translate(0,y);x.scale(1,2);x.fillText(b.t,0,0);x.restore();y+=lh*2}else{x.fillText(b.t,0,y);y+=lh}}
+    if(b.besar||b.lebar){x.save();x.translate(0,y);x.scale(b.lebar?2:1,2);x.fillText(b.t,0,0);x.restore();y+=lh*2}else{x.fillText(b.t,0,y);y+=lh}}
   const im=x.getImageData(0,0,W,h),a=im.data; // ambang: murni hitam/putih supaya tajam di kertas thermal
   for(let i=0;i<a.length;i+=4){const v=a[i]<160?0:255;a[i]=a[i+1]=a[i+2]=v;a[i+3]=255}
   x.putImageData(im,0,0);return c}
@@ -134,7 +157,7 @@ async function cetakGambar(d,mm){const c0=gambar(d,mm),blob=await new Promise((o
 async function cetak(d){const s=setelan();
   const awal=s.cara==="bt"&&btBisa()?B().mulai():null;log("cetak nota",s.cara,s.mm+"mm");
   try{if(s.cara==="bt"){if(!btBisa())throw new Error("Browser ini tidak bisa Bluetooth. Pakai Chrome (Android) atau Bluefy (iPhone), atau pilih cara Gambar.");
-      await awal;await Promise.race([B().kirim(escpos(d,s.mm)),new Promise((_,no)=>setTimeout(()=>no(new Error("Printer tidak menjawab. Cek printer menyala dan dekat.")),30000))])}
+      await awal;await Promise.race([B().kirim(escpos(d,s.mm)),new Promise((_,no)=>setTimeout(()=>no(new Error("Printer tidak menjawab. Cek printer menyala dan dekat.")),120000))])}
     else if(s.cara==="gambar")await cetakGambar(d,s.mm);
     else cetakBrowser(d,s.mm);
     return {ok:true}}

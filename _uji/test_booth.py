@@ -497,7 +497,7 @@ def test_tiket_dari_nota_kasir(db):
     assert db.sql(f"select active, name from pos_items where id = {bi}") == [("f", "iPadBooth")]
     assert db.sql(f"select name, price, active from pos_variants where item_id = {bi} order by id") == [
         ("Struk Kenangan", "8000", "t"), ("Strip Foto", "15000", "t"), ("Kartu Koi", "15000", "f"),
-        ("Poster Film", "15000", "f"), ("Tiket Konser", "15000", "f")]
+        ("Poster Film", "15000", "f"), ("Tiket Konser", "15000", "f"), ("Struk Hidup", "12000", "f")]
     db.sql(f"update pos_items set active = true where id = {bi}")
     (bv,), = db.sql(f"select id from pos_variants where item_id = {bi} and name = 'Strip Foto'")
     p = t.payload(lines=[{"variant_id": t.vid, "qty": 1}, {"variant_id": int(bv), "qty": 2}], total=45000, cash_received=50000)
@@ -576,7 +576,10 @@ def test_poin_per_produk(db):
     assert j(db, f"select booth_buy_points('{{}}', {vf})", m)["bank"] == 3
     with pytest.raises(SqlError, match="tidak dikenal"):
         db.sql("""select booth_settings_save('{"variant_points": {"999999": 5}}')""", sebagai=pemilik)
-    assert len(j(db, "select booth_admin_produk()", pemilik)) == 5
+    produk = j(db, "select booth_admin_produk()", pemilik)
+    assert len(produk) == 6
+    hidup = [p for p in produk if p["name"] == "Struk Hidup"]
+    assert len(hidup) == 1 and hidup[0]["layouts"] == ["receipt", "hidup"] and hidup[0]["active"] is False and hidup[0]["points"] == 15
 
 
 def test_qris_ipad_terima_nota(db):

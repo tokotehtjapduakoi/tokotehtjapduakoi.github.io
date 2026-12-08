@@ -15,24 +15,31 @@ const lebar=()=>KERTAS[kertas()];
 
 /* rgba (Uint8ClampedArray) w x h → byte ESC/POS: reset, gambar raster per 24 baris, majukan kertas. */
 /* Mutu foto thermal (203 dpi, 1 bit). Tiap foto: level otomatis (persentil isi, kertas putih diabaikan), gamma otomatis
-   (rata-rata isi ke ~0,55 karena kertas thermal cenderung gelap), unsharp mask 3x3, lalu dithering:
+   (rata-rata wajah ke ~0,60; 0,68 membuat wajah terlalu putih, uji 6 Des 2026; karena kertas thermal cenderung gelap), unsharp mask 3x3, lalu dithering:
    halus = Floyd–Steinberg serpentine (tanpa pola cacing/pita, kulit lembut); tajam = unsharp kuat + Atkinson;
    kontras = level lebih ketat + Atkinson (foto gelap/latar ramai). Pilihan pemilik: booth_settings.print.mutu. */
-const MUTU={halus:{usm:0.6,clip:0.01,ke:"fs"},tajam:{usm:1.1,clip:0.01,ke:"atkinson"},kontras:{usm:0.7,clip:0.03,ke:"fs",kontras:1.25}};
+const MUTU={halus:{usm:0.6,clip:0.01,ke:"fs"},tajam:{usm:0.8,clip:0.01,ke:"atkinson"},kontras:{usm:0.7,clip:0.03,ke:"fs",kontras:1.25}};
 function olah(rgba,w,h,m){const n=w*h,v=new Float32Array(n),isi=[];
   for(let i=0;i<n;i++){const a=rgba[i*4+3]/255;v[i]=255-(255-(0.299*rgba[i*4]+0.587*rgba[i*4+1]+0.114*rgba[i*4+2]))*a;if(v[i]<235)isi.push(v[i])}
   if(isi.length<n*0.02)return v; // hampir semua kertas/teks: biarkan
   isi.sort((a,b)=>a-b);const lo=isi[Math.floor(isi.length*m.clip)],hi=Math.max(lo+1,isi[Math.floor(isi.length*(1-m.clip))-1]);
   // gamma diukur di tengah gambar (wajah biasanya di tengah): foto melawan cahaya, wajah tetap terang
   let jml=0,c=0;for(let y=Math.floor(h*0.15);y<h*0.6;y++)for(let x=Math.floor(w*0.3);x<w*0.7;x++){const t=v[y*w+x];if(t<235){jml+=Math.min(1,Math.max(0,(t-lo)/(hi-lo)));c++}}
-  const rata=Math.min(0.9,Math.max(0.1,c?jml/c:0.5)),gm=Math.min(1.8,Math.max(0.4,Math.log(0.58)/Math.log(rata))),k=m.kontras||1;
-  for(let i=0;i<n;i++){if(v[i]>=235){v[i]=255;continue}
+  const rata=Math.min(0.9,Math.max(0.1,c?jml/c:0.5)),gm=Math.min(1.8,Math.max(0.4,Math.log(0.6)/Math.log(rata))),k=m.kontras||1;
+  for(let i=0;i<n;i++){if(v[i]>=235){v[i]=255;continue}if(v[i]<6){v[i]=0;continue} // tinta template (hitam murni): tetap pekat, tidak ikut ditaburi titik
     let t=Math.min(1,Math.max(0,(v[i]-lo)/(hi-lo)));t=Math.pow(t,gm);t=Math.min(1,Math.max(0,(t-0.5)*k+0.5));v[i]=t*254}
+  // Kontras lokal (radius besar, integral image): wajah melawan cahaya terangkat tanpa membuat latar terang jadi putih semua.
+  {const r=Math.max(4,Math.round(Math.min(w,h)/20)),I2=new Float64Array((w+1)*(h+1));
+    for(let y=0;y<h;y++){let baris=0;for(let x=0;x<w;x++){baris+=v[y*w+x];I2[(y+1)*(w+1)+x+1]=I2[y*(w+1)+x+1]+baris}}
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(v[i]>=255||v[i]<=0)continue; // tinta hitam murni (teks, QR) tidak diubah
+      const x0=Math.max(0,x-r),x1=Math.min(w,x+r+1),y0=Math.max(0,y-r),y1=Math.min(h,y+r+1);
+      const rata=(I2[y1*(w+1)+x1]-I2[y0*(w+1)+x1]-I2[y1*(w+1)+x0]+I2[y0*(w+1)+x0])/((x1-x0)*(y1-y0));
+      v[i]=Math.min(254,Math.max(0,v[i]+0.45*(v[i]-rata)+(rata<90?0.25*(90-rata):0)))}} // bagian gelap diangkat sedikit
   if(m.usm){const b=new Float32Array(n);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0,c=0;
       for(let dy=-1;dy<=1;dy++){const yy=y+dy;if(yy<0||yy>=h)continue;for(let dx=-1;dx<=1;dx++){const xx=x+dx;if(xx<0||xx>=w)continue;s+=v[yy*w+xx];c++}}
       b[y*w+x]=s/c}
-    for(let i=0;i<n;i++)if(v[i]<255)v[i]=Math.min(254,Math.max(0,v[i]+m.usm*(v[i]-b[i])))}
+    for(let i=0;i<n;i++)if(v[i]<255&&v[i]>0)v[i]=Math.min(254,Math.max(0,v[i]+m.usm*(v[i]-b[i])))}
   return v}
 function dither(rgba,w,h,mutu){const m=MUTU[mutu||g.BOOTH_MUTU]||MUTU.tajam,abu=olah(rgba,w,h,m);
   for(let y=0;y<h;y++){const kiri=y%2===0; // serpentine: arah bolak-balik tiap baris
@@ -43,7 +50,9 @@ function dither(rgba,w,h,mutu){const m=MUTU[mutu||g.BOOTH_MUTU]||MUTU.tajam,abu=
   return abu}
 function escpos(rgba,w,h){const abu=dither(rgba,w,h);
   const bw=Math.ceil(w/8),keluar=[0x1b,0x40]; // ESC @
-  for(let y0=0;y0<h;y0+=24){const n=Math.min(24,h-y0);
+  // Blok raster besar (256 baris): printer mencetak tiap blok utuh tanpa berhenti-mulai. Blok 24 baris + data BLE yang
+  // lebih lambat dari kepala cetak = garis putih melintang di foto (terlihat di uji ODI ZM03, 4 Des 2026).
+  for(let y0=0;y0<h;y0+=256){const n=Math.min(256,h-y0);
     keluar.push(0x1d,0x76,0x30,0,bw&255,bw>>8,n&255,n>>8); // GS v 0
     for(let y=y0;y<y0+n;y++)for(let bx=0;bx<bw;bx++){let b=0;
       for(let k=0;k<8;k++){const x=bx*8+k;if(x<w&&abu[y*w+x]===0)b|=0x80>>k}keluar.push(b)}
@@ -64,11 +73,12 @@ async function siapkan(cv,qrGambar,teksQr,mm){
 
 // Layanan BLE printer thermal. Urutan PRIORITAS = pasangan service -> characteristic tulis yang sudah terbukti
 // (ODI ZM03 "Printer001": 18f0/2af1, juga 49535343 & e7810a71). Lainnya dicari otomatis.
-const PRIORITAS=[[0x18f0,0x2af1],["49535343-fe7d-4ae5-8fa9-9fafd205e455","49535343-8841-43f4-a8d4-ecbe34729bb3"],
+// UUID ditulis lengkap (teks): Bluefy iPhone menolak requestDevice seketika bila ada UUID berupa angka (diuji 4 Des 2026).
+const PRIORITAS=[["000018f0-0000-1000-8000-00805f9b34fb","00002af1-0000-1000-8000-00805f9b34fb"],["49535343-fe7d-4ae5-8fa9-9fafd205e455","49535343-8841-43f4-a8d4-ecbe34729bb3"],
   ["e7810a71-73ae-499d-8c15-faa9aef0c3f2","bef8d6c9-9c21-4c9e-b632-bd58c1009f9f"]];
-const LAYANAN=[0x18f0,0xff00,0xffe0,0xfee7,0xae30,"e7810a71-73ae-499d-8c15-faa9aef0c3f2","49535343-fe7d-4ae5-8fa9-9fafd205e455"];
+const LAYANAN=["000018f0-0000-1000-8000-00805f9b34fb","0000ff00-0000-1000-8000-00805f9b34fb","0000ffe0-0000-1000-8000-00805f9b34fb","0000fee7-0000-1000-8000-00805f9b34fb","0000ae30-0000-1000-8000-00805f9b34fb","e7810a71-73ae-499d-8c15-faa9aef0c3f2","49535343-fe7d-4ae5-8fa9-9fafd205e455"];
 const SARING=[{namePrefix:"Printer"},{namePrefix:"ZM"},{namePrefix:"MPT"},{namePrefix:"RPP"},{namePrefix:"PT-"},{namePrefix:"BlueTooth"},
-  {services:[0x18f0]},{services:["49535343-fe7d-4ae5-8fa9-9fafd205e455"]},{services:["e7810a71-73ae-499d-8c15-faa9aef0c3f2"]}];
+  {services:["000018f0-0000-1000-8000-00805f9b34fb"]},{services:["49535343-fe7d-4ae5-8fa9-9fafd205e455"]},{services:["e7810a71-73ae-499d-8c15-faa9aef0c3f2"]}];
 let tulis=null,alat=null,menyambung=null,cariSemua=false;
 const didukung=()=>!!(g.navigator&&navigator.bluetooth&&navigator.bluetooth.requestDevice);
 
@@ -81,7 +91,7 @@ function log(...a){const t=new Date().toTimeString().slice(0,8)+" "+a.map(x=>x i
     el.textContent=LOG.join("\n");el.scrollTop=el.scrollHeight}catch(e){}}
 
 // Deteksi fitur, bukan OS: iPhone/iPad dengan browser Bluefy punya navigator.bluetooth dan boleh memakai jalur ini.
-const PESAN_BLE="Printer tidak ditemukan lewat Bluetooth LE atau gagal tersambung. Kalau printer hanya Bluetooth klasik: di iPhone/iPad pakai 'Gambar ke app printer', di Android pakai RawBT. Pastikan printer menyala dan tidak sedang tersambung ke HP lain.";
+const PESAN_BLE="Printer belum tersambung. Nyalakan printer, dekatkan ke HP, lalu coba lagi. Kalau tetap gagal: di iPhone/iPad pakai 'Gambar ke app printer', di Android pakai RawBT.";
 const KUNCI_ALAT="booth.printerId";
 async function pilihTulis(srv){
   for(const [s,c] of PRIORITAS){try{const k=await (await srv.getPrimaryService(s)).getCharacteristic(c);
@@ -104,19 +114,29 @@ function sambung(){
   return p.then(pasang,e=>{log("requestDevice gagal",e);cariSemua=true;throw new Error(PESAN_BLE)})}
 // Mulai menyambung SEKARANG (panggil di awal handler klik). Sudah tersambung/sedang menyambung = pakai yang ada.
 function mulai(){if(tulis)return Promise.resolve();if(menyambung)return menyambung;
-  menyambung=(alat?pasang(alat).catch(()=>sambung()):sambung()).finally(()=>{menyambung=null});
+  // Printer diingat tapi tidak tersambung: buka daftar printer SEKARANG (bukan setelah connect gagal: izin ketukan sudah hilang).
+  menyambung=(alat&&alat.gatt&&alat.gatt.connected?pasang(alat):sambung()).finally(()=>{menyambung=null});
   menyambung.catch(()=>{});return menyambung}
 // Printer terakhir (bila browser mengizinkan getDevices) disiapkan saat halaman dibuka, tanpa menunggu ketukan.
 try{const id=localStorage.getItem(KUNCI_ALAT);if(id&&didukung()&&navigator.bluetooth.getDevices)
   navigator.bluetooth.getDevices().then(ds=>{const a=ds.find(d=>d.id===id);if(a&&!alat){alat=a;log("printer lama dikenali",a.name||"")}}).catch(()=>{})}catch(e){}
 
+/* Laju kirim. Uji ODI ZM03 (5 Des 2026): 180 byte tiap 10 ms membuat buffer printer meluap, beberapa byte hilang, header
+   GS v 0 bergeser, sisa data gambar tercetak sebagai huruf acak. Sekarang: potongan 100 byte, ±5 KB/detik, dan jeda
+   tiap 2 KB supaya printer sempat membakar (foto gelap memperlambat kepala cetak). Bila characteristic mendukung "write"
+   (dengan balasan), itu yang dipakai: tiap potongan ditunggu sampai diterima. */
+const KIRIM={potong:100,jeda:20,tiap:2048,jedaTiap:120};
+const tunggu=ms=>new Promise(ok=>setTimeout(ok,ms));
+async function kirimKe(k,data,atur){const {potong,jeda,tiap,jedaTiap}=Object.assign({},KIRIM,atur),balas=!!k.properties.write;
+  log("kirim",data.length,"byte",balas?"write":"wwr");
+  for(let i=0;i<data.length;i+=potong){const p=data.slice(i,i+potong);
+    if(balas)await (k.writeValueWithResponse||k.writeValue).call(k,p);
+    else{await k.writeValueWithoutResponse(p);await tunggu(jeda)}
+    if(Math.floor((i+potong)/tiap)>Math.floor(i/tiap))await tunggu(jedaTiap)}}
 async function kirim(data){
   if(!tulis)await mulai(); // bila belum dimulai di handler klik, Bluefy bisa menolak: pesan jelas tetap keluar
   if(!tulis)throw new Error(PESAN_BLE);
-  const cepat=!!tulis.properties.writeWithoutResponse,ukuran=cepat?180:100;log("kirim",data.length,"byte",cepat?"wwr":"write");
-  try{for(let i=0;i<data.length;i+=ukuran){const p=data.slice(i,i+ukuran);
-    if(cepat){await tulis.writeValueWithoutResponse(p);await new Promise(ok=>setTimeout(ok,25))} // jeda: buffer printer kecil
-    else await tulis.writeValue(p)}}
+  try{await kirimKe(tulis,data)}
   catch(e){log("tulis gagal",e);tulis=null;throw new Error("Printer terputus saat mencetak. Dekatkan HP ke printer lalu coba lagi.")}
   log("selesai kirim")}
 
@@ -190,5 +210,5 @@ async function cetakUlang(url,layout,atur={}){
     return bagikan(await gambarStruk(cv,null,"",mm),"struk-tjapduakoi.png")}
   return cetakFoto(cv,layout,"foto-booth-"+layout)}
 
-g.BoothCetak={MUTU,cetakUlang,mulai,kirim,log,didukung,sambung,cetak,siapkan,escpos,dither,gambarStruk,bagikan,tersambung,nama,lebar,kertas,aturKertas,KERTAS,lembarFoto,cetakFoto};
+g.BoothCetak={MUTU,KIRIM,kirimKe,cetakUlang,mulai,kirim,log,didukung,sambung,cetak,siapkan,escpos,dither,gambarStruk,bagikan,tersambung,nama,lebar,kertas,aturKertas,KERTAS,lembarFoto,cetakFoto};
 })(typeof window!=="undefined"?window:globalThis);

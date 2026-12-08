@@ -1,0 +1,24 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Tes Bluetooth</title>
+<style>body{font:18px/1.4 system-ui;background:#111;color:#eee;padding:16px;margin:0}button{display:block;width:100%;font:600 20px system-ui;padding:18px;margin:12px 0;border-radius:12px;border:0;background:#2e7d5b;color:#fff}#out{white-space:pre-wrap;background:#000;color:#9f9;padding:12px;border-radius:8px;font:15px/1.4 monospace;min-height:8em}</style></head><body>
+<h2>Tes Bluetooth printer</h2><p>Tekan tombol 1. Kalau gagal, tekan tombol 2. Lalu screenshot kotak hijau.</p>
+<button id="a">1. Cari printer (saring)</button><button id="b">2. Cari semua perangkat</button><button id="d">4. Semua perangkat, tanpa layanan</button><button id="e">5. Printer, ID teks panjang</button><button id="c">3. Cetak tes</button>
+<div id="out"></div>
+<script>
+const o=document.getElementById("out"),L=s=>{o.textContent+=new Date().toTimeString().slice(0,8)+" "+s+"\n"};
+L("Browser: "+navigator.userAgent);L("navigator.bluetooth: "+(navigator.bluetooth?"ADA":"TIDAK ADA"));
+if(navigator.bluetooth&&navigator.bluetooth.getAvailability)navigator.bluetooth.getAvailability().then(v=>L("getAvailability: "+v),e=>L("getAvailability gagal: "+String(e)));
+const SV2=["000018f0-0000-1000-8000-00805f9b34fb","49535343-fe7d-4ae5-8fa9-9fafd205e455","e7810a71-73ae-499d-8c15-faa9aef0c3f2"];
+const SV=[0x18f0,"49535343-fe7d-4ae5-8fa9-9fafd205e455","e7810a71-73ae-499d-8c15-faa9aef0c3f2",0xff00,0xffe0];let dev=null,ch=null;
+function cari(opsi){if(!navigator.bluetooth){L("Bluetooth tidak tersedia di browser ini");return}
+  L("requestDevice "+JSON.stringify(opsi));let p;try{p=navigator.bluetooth.requestDevice(opsi)}catch(e){L("LANGSUNG GAGAL: "+e.name+": "+e.message);return}
+  p.then(async d=>{dev=d;L("Dipilih: "+(d.name||"(tanpa nama)")+" id "+d.id);const s=await d.gatt.connect();L("Tersambung GATT");
+    for(const sv of await s.getPrimaryServices()){L("service "+sv.uuid);for(const c of await sv.getCharacteristics()){const p=c.properties;L("  char "+c.uuid+(p.write?" write":"")+(p.writeWithoutResponse?" wwr":""));if(!ch&&(p.write||p.writeWithoutResponse))ch=c}}
+    L(ch?"SIAP. Tekan tombol 3.":"Tidak ada characteristic tulis")}).catch(e=>L("GAGAL: typeof="+typeof e+" nilai="+String(e)+" json="+JSON.stringify(e)+(e&&e.name?" name="+e.name+" msg="+e.message:"")))}
+a.onclick=()=>cari({filters:[{namePrefix:"Printer"}],optionalServices:SV});
+b.onclick=()=>cari({acceptAllDevices:true,optionalServices:SV});
+d.onclick=()=>cari({acceptAllDevices:true});
+e.onclick=()=>cari({filters:[{namePrefix:"Printer"}],optionalServices:SV2});
+c.onclick=async()=>{if(!ch){L("Sambungkan dulu (tombol 1/2)");return}
+  const t=new TextEncoder().encode("TES CETAK TJAP DUA KOI\n"+new Date().toLocaleString("id-ID")+"\n\n\n\n");
+  try{const d=new Uint8Array([0x1b,0x40,...t]);for(let i=0;i<d.length;i+=100){const p=d.slice(i,i+100);ch.properties.writeWithoutResponse?await ch.writeValueWithoutResponse(p):await ch.writeValue(p)}L("Terkirim ke printer")}catch(e){L("GAGAL KIRIM: "+e.name+": "+e.message)}};
+</script></body></html>

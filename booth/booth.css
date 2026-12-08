@@ -76,6 +76,17 @@ input:focus{outline:none;border-color:var(--emas)}
 .ikon-layout .kertas{fill:var(--krem)}.ikon-layout .slot{fill:var(--hijau);opacity:.85}
 .kisi-tema{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;width:100%;max-width:1100px;margin-top:12px}
 .kisi-tema .kartu-tema{width:220px}
+.kisi-struk{max-width:1100px}
+.tab-struk{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.tab-struk .tab{min-height:52px;padding:0 22px;border-radius:999px;border:1.5px solid rgba(246,239,223,.35);background:transparent;color:var(--krem);
+  font:600 18px var(--f-teks,inherit);display:inline-flex;align-items:center;gap:10px;cursor:pointer}
+.tab-struk .tab small{font:600 13px var(--f-mono);opacity:.7}
+.tab-struk .tab.on{background:var(--emas);border-color:var(--emas);color:#08301F}
+.tab-struk .tab:focus-visible{outline:3px solid var(--emas);outline-offset:3px}
+.kisi-struk .kartu-tema{width:150px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.kisi-struk .kartu-tema small{font-size:13px;line-height:1.35;color:rgba(246,239,223,.78);text-wrap:balance}
+.kisi-tema.kisi-struk canvas{height:min(30dvh,250px)}
+@media (orientation:portrait){.kisi-tema.kisi-struk{gap:10px}.kisi-tema.kisi-struk .kartu-tema{width:calc(25% - 8px);padding:8px 6px}.kisi-tema.kisi-struk canvas{height:min(19dvh,230px)}}
 .kartu-tema canvas{height:min(46dvh,360px);width:auto;max-width:100%;border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .langkah{justify-content:center}
 
@@ -83,6 +94,12 @@ input:focus{outline:none;border-color:var(--emas)}
 .layar-kamera{position:relative;min-height:100dvh;background:#000;overflow:hidden}
 .layar-kamera video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .layar-kamera video.cermin{transform:scaleX(-1)}
+/* Bidik: hanya area yang tercetak yang tampil (rasio slot), sisanya gelap. */
+.bidik{position:absolute;left:50%;top:50%;translate:-50% -50%;aspect-ratio:var(--rasio,1);overflow:hidden;border-radius:8px;
+  width:min(calc(100vw - 32px),calc((100dvh - 300px) * var(--rasio,1)));box-shadow:0 0 0 3px var(--krem)}
+.garis-mata{position:absolute;left:6%;right:6%;top:36%;border-top:2px dashed rgba(246,239,223,.7);pointer-events:none}
+.garis-mata span{position:absolute;left:50%;top:6px;translate:-50% 0;white-space:nowrap;font:500 13px var(--f-mono);color:var(--krem);
+  background:rgba(8,48,31,.72);padding:3px 10px;border-radius:999px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .kamera-atas{position:absolute;top:20px;left:20px;right:20px;display:flex;justify-content:space-between}
 .label{background:rgba(8,48,31,.72);padding:8px 16px;border-radius:999px;font:500 15px var(--f-mono);letter-spacing:.08em}
 #rek{color:#ff8f86}
@@ -315,7 +332,9 @@ input:focus{outline:none;border-color:var(--emas)}
 
 /* Proses: cangkir di tengah cincin berputar */
 .proses .tinta{position:relative;display:grid;place-items:center;border:0;animation:none;color:var(--emas)}
-.proses .tinta::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(201,162,75,.3);border-top-color:var(--emas);animation:putar 1.1s linear infinite}
+.proses .tinta::before,.proses .tinta::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--emas);opacity:0;animation:riak 2.4s cubic-bezier(.2,.6,.3,1) infinite}
+.proses .tinta::after{animation-delay:1.2s}
+@keyframes riak{0%{transform:scale(.72);opacity:.75}100%{transform:scale(1.9);opacity:0}}
 .proses .tinta .ik{width:44px;height:44px}
 
 /* Hasil: QR dalam bingkai sudut emas, 3 langkah sebaris */
@@ -563,3 +582,21 @@ h1,h2,.judul-besar{font-family:var(--f-judul);font-weight:600;text-transform:upp
   .qris-kiosk p{overflow-wrap:anywhere}}
 @media (max-width:300px){.jejak li{gap:3px}.jejak .titik{width:22px;height:22px;font-size:11px}.jejak{flex-wrap:wrap;row-gap:4px}}
 @media (max-width:340px){.sambut-atas .merek>span:not(.merek-logo){display:none}.bahasa{gap:6px}.tinjau-aksi #simpan{white-space:normal;line-height:1.15;font-size:16px}.tinjau-atur{overflow-x:hidden}}
+
+/* Pemuat bertema (pemilik 9 Des: ganti pemuat yang memutar monoton). */
+/* Tombol sibuk: tiga gelembung koi naik-turun (menimpa spinner bersama gerak.css hanya di booth) */
+.g-sibuk::after{border:0;border-radius:0;width:1.6em;height:.45em;margin-top:-.22em;background:radial-gradient(circle,currentColor 42%,transparent 46%) 0 50%/.53em .45em repeat-x;animation:gelembung 1s ease-in-out infinite}
+@keyframes gelembung{0%,100%{transform:translateY(1px);opacity:.55}50%{transform:translateY(-3px);opacity:1}}
+/* Cetak struk: kertas keluar dari printer mini baris demi baris */
+.cetak-bingkai{position:relative;display:inline-grid;place-items:center}
+.printer-mini{position:absolute;left:-22px;right:-22px;top:-20px;height:46px;border-radius:14px;background:linear-gradient(#2c2c30,#131316);
+  box-shadow:0 12px 26px rgba(0,0,0,.5);z-index:2;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+.printer-mini::after{content:"";position:absolute;left:22px;right:22px;bottom:9px;height:5px;border-radius:3px;background:#050506}
+.printer-mini .led{position:absolute;right:18px;top:11px;width:8px;height:8px;border-radius:50%;background:#7dffa6;box-shadow:0 0 10px #7dffa6;animation:led .7s steps(2) infinite}
+@keyframes led{50%{opacity:.25}}
+.mencetak .printer-mini{opacity:1;visibility:visible}
+.hasil-foto.mencetak img{animation:keluar-printer var(--durasi,20s) steps(60,end) both}
+.hasil-foto.tercetak img{animation:none}
+@keyframes keluar-printer{from{clip-path:inset(0 0 100% 0);transform:translateY(-4%)}to{clip-path:inset(0 0 0 0);transform:none}}
+@media (prefers-reduced-motion:reduce){.hasil-foto.mencetak img{animation:none}.printer-mini .led,.g-sibuk::after{animation:none}
+  .proses .tinta::before,.proses .tinta::after{animation:none;opacity:.4;transform:none}}

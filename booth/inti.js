@@ -11,7 +11,7 @@ const LAYOUT={
   strip3:{shots:3,w:600,h:1800},
   strip4:{shots:4,w:600,h:1800},
   grid4:{shots:4,w:1200,h:1800},
-  receipt:{shots:1,w:600,h:1300}, // struk thermal 2 inci
+  receipt:{shots:1,w:600,h:1800}, // struk thermal 2 inci (isi ramai, tanpa bidang kosong)
   card:{shots:1,w:744,h:1039},    // kartu 63x88 mm @300dpi
   poster:{shots:1,w:1200,h:1800}, // Koi Scene Memory: poster film 4x6
   tiket:{shots:1,w:1800,h:700}    // Koi Music Memory: tiket konser 6x2.3 inci
@@ -21,7 +21,7 @@ const LAYOUT_PENUH=["poster","tiket"]; // foto memenuhi area; teks ditumpuk di a
 
 function tataLetak(nama){
   const L=LAYOUT[nama];if(!L)throw new Error("Layout tidak dikenal: "+nama);
-  if(nama==="receipt")return {w:L.w,h:L.h,shots:1,margin:36,slots:[{x:56,y:250,w:488,h:488}],footer:{x:0,y:770,w:L.w,h:L.h-770}};
+  if(nama==="receipt")return {w:L.w,h:L.h,shots:1,margin:36,slots:[{x:36,y:250,w:528,h:528}],footer:{x:0,y:810,w:L.w,h:L.h-810}}; // foto selebar mungkin di 58 mm
   if(nama==="poster")return {w:L.w,h:L.h,shots:1,margin:0,slots:[{x:0,y:0,w:1200,h:1800}],footer:{x:0,y:1100,w:L.w,h:700}};
   if(nama==="tiket")return {w:L.w,h:L.h,shots:1,margin:40,slots:[{x:40,y:40,w:560,h:620}],footer:{x:640,y:40,w:1120,h:620}};
   if(nama==="card")return {w:L.w,h:L.h,shots:1,margin:34,slots:[{x:58,y:122,w:628,h:500}],footer:{x:0,y:640,w:L.w,h:L.h-640}};
@@ -87,9 +87,103 @@ const STRUK={
   klasik:{id:"Struk Kenangan",en:"Memory Receipt",item:{id:["Teh tarik hangat","Tawa lepas","Momen spesial"],en:["Warm teh tarik","Free laughter","A special moment"]}},
   sahabat:{id:"Struk Persahabatan",en:"Friendship Receipt",item:{id:["Teman setia","Cerita tanpa ujung","Lelucon rahasia"],en:["Loyal friend","Endless stories","Inside jokes"]}},
   ultah:{id:"Struk Ulang Tahun",en:"Birthday Receipt",item:{id:["Kue & lilin","Doa terbaik","Satu tahun lagi"],en:["Cake & candles","Best wishes","One more year"]}},
-  kencan:{id:"Struk Kencan",en:"Date Receipt",item:{id:["Senyum curi-curi","Obrolan sampai malam","Janji ketemu lagi"],en:["Stolen smiles","Late-night talks","A promise to meet again"]}}
+  kencan:{id:"Struk Kencan",en:"Date Receipt",item:{id:["Senyum curi-curi","Obrolan sampai malam","Janji ketemu lagi"],en:["Stolen smiles","Late-night talks","A promise to meet again"]}},
+  // Kategori khas (isi diacak per sesi). jenis: makanan = menu & harga ala kopitiam; ramalan = 3 ramalan; lagu = playlist.
+  makanan:{id:"Struk Makanan",en:"Food Receipt",jenis:"makanan",hias:"makanan"},
+  ramalan:{id:"Struk Ramalan",en:"Fortune Receipt",jenis:"ramalan",hias:"ramalan"},
+  playlist:{id:"Struk Playlist",en:"Playlist Receipt",jenis:"lagu",hias:"musik",lagu:"campur"},
+  hindia:{id:"Struk Lagu Hindia",en:"Hindia Songs Receipt",jenis:"lagu",hias:"musik",lagu:"hindia"},
+  perunggu:{id:"Struk Lagu Perunggu",en:"Perunggu Songs Receipt",jenis:"lagu",hias:"musik",lagu:"perunggu"},
+  // Tiket & surat ala-ala (jenis "form": data di STRUK_DATA.form). Tambahan 9 Des 2026 (ide pemilik: tema bandara).
+  bandara:{id:"Boarding Pass",en:"Boarding Pass",jenis:"form",form:"bandara"},
+  bioskop:{id:"Tiket Bioskop",en:"Cinema Ticket",jenis:"form",form:"bioskop"},
+  kapal:{id:"Tiket Kapal Mahakam",en:"Mahakam Boat Ticket",jenis:"form",form:"kapal"},
+  resep:{id:"Resep Bahagia",en:"Happiness Prescription",jenis:"form",form:"resep"},
+  saldo:{id:"Mutasi Saldo Kenangan",en:"Memory Bank Statement",jenis:"form",form:"saldo"}
 };
-const STRUK_URUT=["klasik","sahabat","ultah","kencan"];
+// Data acak struk khas. Judul lagu & nama musisi saja (tanpa lirik, tanpa durasi); judul dicek dari daftar rilis (Des 2026).
+const STRUK_DATA={
+  makanan:{id:[["Teh Tarik Tjap Dua Koi",18000],["Teh Tarik Es",20000],["Kopi O Kopitiam",15000],["Roti Kaya Bakar",16000],["Bagel Telur Keju",28000],
+    ["Wrap Ayam Sambal Matah",30000],["Teh Susu Gula Aren",22000],["Roti Bakar Srikaya",15000],["Es Teh Leci",18000],["Kentang Goreng Garam Laut",20000],
+    ["Kue Lapis Legit",12000],["Teh Melati Hangat",12000],["Kopi Susu Karavan",20000],["Pisang Goreng Madu",15000],["Martabak Mini Coklat",18000]],
+    en:[["Tjap Dua Koi Pulled Tea",18000],["Iced Pulled Tea",20000],["Kopitiam Black Coffee",15000],["Kaya Toast",16000],["Egg & Cheese Bagel",28000],
+    ["Sambal Matah Chicken Wrap",30000],["Palm Sugar Milk Tea",22000],["Srikaya Toast",15000],["Iced Lychee Tea",18000],["Sea Salt Fries",20000],
+    ["Layered Spice Cake",12000],["Warm Jasmine Tea",12000],["Caravan Milk Coffee",20000],["Honey Banana Fritters",15000],["Mini Chocolate Martabak",18000]]},
+  ramalan:{id:[["CINTA",["Ada yang diam-diam menyimpan fotomu.","Hatimu sedang dirawat orang yang tepat.","Pesan yang kamu tunggu akan datang.","Cinta datang lewat obrolan sederhana."]],
+    ["REZEKI",["Rezeki datang dari arah tak terduga minggu ini.","Tabunganmu tumbuh pelan tapi pasti.","Peluang baru datang dari teman lama.","Keputusan beranimu akan dibalas manis."]],
+    ["KESEHATAN",["Tidur cukup malam ini, besok kamu bersinar.","Minum air putih lebih banyak, kulitmu berterima kasih.","Jalan kaki sore membawa ide bagus.","Tawa hari ini obat paling ampuh."]]],
+    en:[["LOVE",["Someone quietly keeps your photo.","Your heart is cared for by the right person.","The message you're waiting for is coming.","Love arrives through a simple chat."]],
+    ["FORTUNE",["Luck comes from an unexpected place this week.","Your savings grow slowly but surely.","A new chance comes from an old friend.","Your brave choice will be sweetly rewarded."]],
+    ["HEALTH",["Sleep well tonight, you'll shine tomorrow.","Drink more water, your skin will thank you.","An evening walk brings a good idea.","Today's laughter is the best medicine."]]]},
+  warna:{id:["Hijau Teh","Merah Lentera","Emas Koi","Biru Mahakam","Putih Melati","Jingga Senja"],en:["Tea Green","Lantern Red","Koi Gold","Mahakam Blue","Jasmine White","Sunset Orange"]},
+  lagu:{
+    hindia:["Evaluasi","Secukupnya","Besok Mungkin Kita Sampai","Rumah ke Rumah","Membasuh","Untuk Apa / Untuk Apa?",
+      "Belum Tidur","Evakuasi","Jam Makan Siang","Dehidrasi","Apapun Yang Terjadi","Mata Air"].map(j=>[j,"Hindia"]),
+    perunggu:["33x","Biang Lara","Tarung Bebas","Pastikan Riuh Akhiri Malammu","Ini Abadi","Kalibata, 2012","Pikiran Yang Matang"].map(j=>[j,"Perunggu"]),
+    lain:[["Hati-Hati di Jalan","Tulus"],["Monokrom","Tulus"],["Bertaut","Nadin Amizah"],["Rumpang","Nadin Amizah"],["Sial","Mahalini"],
+      ["Gala Bunga Matahari","Sal Priadi"],["Kita Usahakan Rumah Itu","Sal Priadi"],["Sampai Jadi Debu","Banda Neira"],["Melukis Senja","Budi Doremi"],
+      ["Dan","Sheila on 7"],["Sephia","Sheila on 7"],["Kangen","Dewa 19"],["Komang","Raim Laode"],["Tak Segampang Itu","Anggi Marito","3:58"]]}
+};
+
+/* Struk "form": judul, besar (kode asal → tujuan), baris [label, pilihan] atau pasang (acak n pasangan), catatan, barcode hias.
+   Token nilai: #JAM = jam sekarang, # = angka acak, @ = huruf acak. */
+STRUK_DATA.form={
+  bandara:{judul:{id:"BOARDING PASS · KOI AIR",en:"BOARDING PASS · KOI AIR"},
+    besar:{asal:["AAP",{id:"Samarinda",en:"Samarinda"}],tujuan:{id:[["BHG","Bahagia"],["RDU","Rindu"],["MSD","Masa Depan"],["LBR","Liburan"],["MPI","Mimpi"],["PLG","Pulang"]],en:[["HPY","Happiness"],["HME","Home"],["DRM","Dreams"],["FTR","The Future"],["HOL","Holiday"]]}},
+    baris:[[{id:"PENERBANGAN",en:"FLIGHT"},["KA-###"]],[{id:"GERBANG",en:"GATE"},["A#","B#","C#"]],[{id:"KURSI",en:"SEAT"},["#@"]],
+      [{id:"KELAS",en:"CLASS"},{id:["Bisnis Kenangan","Ekonomi Bahagia","Utama Tawa"],en:["Memory Business","Happy Economy","First Laugh"]}],
+      [{id:"BOARDING",en:"BOARDING"},["#JAM"]],[{id:"BAGASI",en:"BAGGAGE"},{id:["Penuh cerita","Oleh-oleh senyum","Rindu 20 kg"],en:["Full of stories","Souvenir smiles","20 kg of longing"]}]],
+    catatan:{id:["Pintu ditutup kalau kamu belum senyum.","Kenakan sabuk pengaman, perjalanan ini seru.","Penumpang wajib bawa teman foto."],en:["Gate closes until you smile.","Fasten your seatbelt: fun ride ahead.","Passengers must bring a photo buddy."]},barcode:true},
+  kapal:{judul:{id:"TIKET KAPAL SUNGAI MAHAKAM",en:"MAHAKAM RIVER BOAT TICKET"},
+    besar:{asal:["SMD",{id:"Samarinda",en:"Samarinda"}],tujuan:{id:[["TGR","Tenggarong"],["MLK","Melak"],["SNJ","Senja"],["BHG","Bahagia"]],en:[["TGR","Tenggarong"],["MLK","Melak"],["SST","Sunset"],["HPY","Happiness"]]}},
+    baris:[[{id:"KAPAL",en:"BOAT"},{id:["KM Koi Berenang","KM Teh Tarik","KM Lampion"],en:["MV Swimming Koi","MV Teh Tarik","MV Lantern"]}],[{id:"DERMAGA",en:"PIER"},["#"]],
+      [{id:"DEK",en:"DECK"},{id:["Atas, dekat jendela","Bawah, dekat teh"],en:["Upper, by the window","Lower, by the tea"]}],[{id:"BERANGKAT",en:"DEPARTS"},["#JAM"]],
+      [{id:"BAWAAN",en:"CARRY-ON"},{id:["Bekal tawa","Cerita panjang","Foto kenangan"],en:["Packed laughs","Long stories","Memory photos"]}]],
+    catatan:{id:["Lihat matahari tenggelam di Mahakam, jangan lupa foto.","Kapal berangkat tepat waktu, kenangan tidak."],en:["Watch the Mahakam sunset, and take a photo.","The boat leaves on time; memories don't."]},barcode:true},
+  bioskop:{judul:{id:"TIKET BIOSKOP · STUDIO KOI",en:"CINEMA TICKET · STUDIO KOI"},
+    besar:{teks:{id:["Kisah Kita","Teh Sore di Mahakam","Dua Koi Satu Cerita","Senyum Terakhir di Karavan"],en:["Our Story","Tea Time on the Mahakam","Two Koi, One Story","Last Smile at the Caravan"]}},
+    baris:[[{id:"STUDIO",en:"STUDIO"},["#"]],[{id:"KURSI",en:"SEAT"},["@#"]],[{id:"JAM TAYANG",en:"SHOWTIME"},["#JAM"]],
+      [{id:"GENRE",en:"GENRE"},{id:["Komedi Romantis","Drama Persahabatan","Petualangan"],en:["Rom-com","Friendship Drama","Adventure"]}],
+      [{id:"RATING",en:"RATING"},["SU"]],[{id:"CAMILAN",en:"SNACK"},{id:["Popcorn + teh tarik","Roti bakar + es teh"],en:["Popcorn + teh tarik","Toast + iced tea"]}]],
+    catatan:{id:["Matikan ponsel, nyalakan senyum.","Kamu pemeran utamanya hari ini."],en:["Phones off, smiles on.","You're the lead role today."]},barcode:true},
+  resep:{judul:{id:"APOTEK KOI · RESEP BAHAGIA",en:"KOI PHARMACY · HAPPY Rx"},
+    baris:[[{id:"DOKTER",en:"DOCTOR"},{id:["dr. Koi, Sp.B (Bahagia)"],en:["Dr. Koi, MD (Joy)"]}],[{id:"PASIEN",en:"PATIENT"},{id:["Kamu yang lagi senyum"],en:["You, smiling"]}]],
+    pasang:{n:5,id:[["R/ Tertawa lepas","3x sehari"],["R/ Teh tarik hangat","1 gelas sore"],["R/ Peluk teman","Sesuai perlu"],["R/ Tidur cukup","8 jam"],["R/ Jalan sore","15 menit"],["R/ Foto bareng","Setiap ketemu"],["R/ Bilang terima kasih","Sebanyaknya"]],
+      en:[["Rx Big laughs","3x a day"],["Rx Warm teh tarik","1 cup at dusk"],["Rx Hug a friend","As needed"],["Rx Good sleep","8 hours"],["Rx Evening walk","15 minutes"],["Rx Group photo","Every meetup"],["Rx Say thank you","Often"]]},
+    catatan:{id:["Tidak ada efek samping selain pipi pegal.","Habiskan, jangan dibagi setengah."],en:["No side effects except sore cheeks.","Finish the dose; share the joy."]}},
+  saldo:{judul:{id:"MUTASI SALDO KENANGAN",en:"MEMORY BANK STATEMENT"},
+    baris:[[{id:"NO. REK",en:"ACCOUNT"},["####-####-##"]],[{id:"NAMA",en:"NAME"},{id:["Tamu Spesial"],en:["Special Guest"]}]],
+    pasang:{n:5,id:[["CR Tawa lepas","+1.000"],["CR Teman baru","+500"],["CR Teh tarik","+250"],["DB Galau","-0"],["CR Pelukan","+750"],["CR Foto bareng","+999"],["DB Drama","-0"]],
+      en:[["CR Big laugh","+1,000"],["CR New friend","+500"],["CR Teh tarik","+250"],["DB Blues","-0"],["CR Hug","+750"],["CR Group photo","+999"],["DB Drama","-0"]]},
+    total:{id:["SALDO AKHIR","∞"],en:["CLOSING BALANCE","∞"]},
+    catatan:{id:["Saldo kenangan tidak bisa ditarik, hanya bisa ditambah.","Bunga: 100% bahagia per kunjungan."],en:["Memories can't be withdrawn, only added.","Interest: 100% joy per visit."]}}
+};
+// Isi acak per struk (unik tiap sesi, tetap sama selama satu sesi): pesanan tambahan, ramalan koi, koi pelindung.
+const STRUK_ACAK={
+  item:{id:["Hoki koi","Pelukan wangi teh","Foto tanpa kedip","Gaya andalan","Senyum lebar","Rambut paling rapi","Pose candid","Tawa kecil",
+              "Mata berbinar","Cerita lucu","Momen langka","Teman terbaik","Gula aren cinta","Uap teh pagi","Lampion menyala","Angin Mahakam"],
+        en:["Koi luck","Tea-scented hug","No-blink photo","Signature pose","Big smile","Best hair day","Candid pose","Little laugh",
+              "Sparkling eyes","Funny story","Rare moment","Best friend","Palm sugar love","Morning tea steam","Glowing lanterns","Mahakam breeze"]},
+  ramal:{id:["Rezekimu mengalir seperti teh tarik: pelan, manis, dan tidak berhenti.","Hari ini ada kabar baik dari arah yang tidak kamu duga.",
+              "Seseorang diam-diam mengagumi senyummu.","Langkah kecil hari ini jadi cerita besar bulan depan.","Koi berenang melawan arus, kamu juga bisa.",
+              "Teman lama akan menghubungimu dalam waktu dekat.","Simpan struk ini: keberuntunganmu sedang naik.","Kesabaranmu minggu ini dibalas manis.",
+              "Ada pintu baru terbuka, beranikan diri mengetuk.","Tawa hari ini menyembuhkan lelah seminggu.","Hal yang kamu tunggu sudah dekat.",
+              "Jadilah koi: tenang di permukaan, kuat di dalam.","Rencana yang tertunda akan menemukan waktunya.","Senyummu hari ini menular ke tiga orang.",
+              "Keberanian kecil membawa hadiah besar.","Malam ini tidurmu nyenyak, besok harimu cerah.","Ada rezeki di gelas teh berikutnya.",
+              "Orang di sebelahmu beruntung punya kamu.","Doamu sedang dalam perjalanan pulang.","Hari baik dimulai dari foto ini."],
+         en:["Your fortune flows like teh tarik: slow, sweet and unstoppable.","Good news is coming from an unexpected direction.",
+              "Someone quietly admires your smile.","Today's small step becomes next month's big story.","Koi swim against the current, so can you.",
+              "An old friend will reach out soon.","Keep this receipt: your luck is rising.","Your patience this week will be sweetly rewarded.",
+              "A new door is opening, be brave and knock.","Today's laughter heals a whole week of tiredness.","What you're waiting for is close.",
+              "Be like a koi: calm on the surface, strong inside.","Delayed plans will find their moment.","Your smile today spreads to three people.",
+              "Small courage brings big rewards.","Tonight you'll sleep well, tomorrow will be bright.","There's luck in your next cup of tea.",
+              "The person beside you is lucky to have you.","Your prayers are on their way home.","A good day starts with this photo."]},
+  koi:["Kohaku","Showa","Sanke","Tancho","Asagi","Ogon","Shusui","Bekko","Utsuri","Kujaku"]
+};
+// Acak berbenih (mulberry32 dari teks benih): benih sama = struk sama (pratinjau = hasil akhir).
+function acak(benih){let h=1779033703^String(benih||"").length;for(const c of String(benih||""))h=Math.imul(h^c.charCodeAt(0),3432918353),h=h<<13|h>>>19;
+  let a=h>>>0;return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
+const STRUK_URUT=["klasik","makanan","ramalan","playlist","hindia","perunggu","sahabat","ultah","kencan","bandara","kapal","bioskop","resep","saldo"];
 
 /* ---------- Kartu Koi (TCG original Koi Universe) ---------- */
 const ELEMEN={
@@ -118,7 +212,7 @@ const TEKS={
     setujuCek:"Saya setuju difoto dan hasilnya disimpan sesuai aturan di atas",lanjut:"Lanjut",kembali:"Kembali",
     pilihGaya:"Pilih gaya foto",pilihTema:"Pilih tema",
     single:"Satu Foto",strip2:"Strip 2 Foto",strip3:"Strip 3 Foto",strip4:"Strip 4 Foto",grid4:"Kolase 2×2",
-    receipt:"Struk Kenangan",card:"Kartu Koi",jenisStruk:"Jenis struk",namaKartu:"Nama karakter",elemen:"Elemen",
+    receipt:"Struk Kenangan",hidup:"Struk Hidup (video)",card:"Kartu Koi",jenisStruk:"Jenis struk",namaKartu:"Nama karakter",elemen:"Elemen",
     bukanBayar:"BUKAN BUKTI PEMBAYARAN",kartuAsli:"Kartu asli Koi Universe",
     poster:"Poster Film",tiket:"Tiket Konser",judulAdegan:"Judul film / momen",pemeran:"Dibintangi",artis:"Artis / band",lagu:"Lagu favorit",
     fotoKe:"Foto {i} dari {n}",siap:"Siap?",senyum:"Senyum!",ambil:"Ambil foto",
@@ -144,7 +238,7 @@ const TEKS={
     produkIsi:"Pilih satu, lalu bayar QRIS di layar berikutnya.",produkGaya:"{n} pilihan gaya",produkLangkah:"Langkah 1 dari 3",
     qrisLangkahIni:"Langkah 2 dari 3",qrisTotal:"Total bayar",qrisSisa:"Sisa waktu {w}",
     gayaIsi:"Tiap gaya punya bingkai sendiri. Ketuk satu untuk lanjut.",gayaTiket:"Sesuai tiketmu",fotoN:"{n} foto",fotoN1:"1 foto",
-    temaIsi:"Pratinjau sudah memakai gaya {gaya} pilihanmu.",kameraPetunjuk:"Ketuk tombol emas. Hitung mundur 3 detik, lalu senyum!",
+    temaIsi:"Pratinjau sudah memakai gaya {gaya} pilihanmu.",pilihStruk:"Pilih struk kamu",pilihStrukIsi:"Pilih kategori dulu, lalu satu struk. Fotomu di atas, isinya diacak tiap foto.",kategoriStruk:"Kategori struk",kat_musik:"Musik",kat_momen:"Momen",kat_seru:"Seru-seruan",ketStruk_sahabat:"Buat foto bareng teman",ketStruk_ultah:"Buat yang lagi ulang tahun",ketStruk_kencan:"Buat kamu berdua",kat_tiket:"Tiket & Surat",ketStruk_bandara:"Terbang ke Bahagia dari Samarinda",ketStruk_bioskop:"Kursi, studio, dan film kalian",ketStruk_kapal:"Menyusuri Sungai Mahakam",ketStruk_resep:"Obat tertawa 3x sehari",ketStruk_saldo:"Saldo kenangan yang terus bertambah",jejakStruk:"Struk",strukDipilih:"Jenis struk: {nama} · isinya diacak tiap foto",ketStruk_klasik:"Pesanan lucu: tawa lepas, momen spesial",ketStruk_makanan:"Menu & harga ala kopitiam",ketStruk_ramalan:"Ramalan cinta, rezeki, kesehatan",ketStruk_playlist:"5 lagu Indonesia, seperti pemutar musik",ketStruk_hindia:"Daftar lagu Hindia",ketStruk_perunggu:"Daftar lagu Perunggu",kameraPetunjuk:"Ketuk tombol emas. Hitung mundur 3 detik, lalu senyum!",bidikMata:"Mata di garis · kotak = yang dicetak",
     tinjauIsi:"Atur sesukamu, lalu jadikan kenangan.",grpJepretan:"Jepretan",grpWarna:"Warna & cahaya",grpTulisan:"Tulisan di bingkai",
     hasilLangkah1:"Buka kamera HP",hasilLangkah2:"Pindai QR ini",hasilLangkah3:"Unduh & bagikan",hasilKembali:"Layar kembali ke awal sendiri",
     galatBantu:"Tidak apa-apa, coba sekali lagi. Kalau masih gagal, panggil kru kami ya.",prosesIsi:"Sebentar ya, bingkai & tulisan sedang dirangkai.",
@@ -154,7 +248,7 @@ const TEKS={
     setujuCek:"I agree to be photographed and to have the result stored as described above",lanjut:"Continue",kembali:"Back",
     pilihGaya:"Choose your format",pilihTema:"Choose a theme",
     single:"Single Photo",strip2:"2-Photo Strip",strip3:"3-Photo Strip",strip4:"4-Photo Strip",grid4:"2×2 Collage",
-    receipt:"Memory Receipt",card:"Koi Card",jenisStruk:"Receipt type",namaKartu:"Character name",elemen:"Element",
+    receipt:"Memory Receipt",hidup:"Living Receipt (video)",card:"Koi Card",jenisStruk:"Receipt type",namaKartu:"Character name",elemen:"Element",
     bukanBayar:"NOT A PROOF OF PAYMENT",kartuAsli:"Genuine Koi Universe card",
     poster:"Movie Poster",tiket:"Concert Ticket",judulAdegan:"Film / moment title",pemeran:"Starring",artis:"Artist / band",lagu:"Favourite song",
     fotoKe:"Photo {i} of {n}",siap:"Ready?",senyum:"Smile!",ambil:"Take photo",
@@ -180,7 +274,7 @@ const TEKS={
     produkIsi:"Pick one, then pay with QRIS on the next screen.",produkGaya:"{n} formats",produkLangkah:"Step 1 of 3",
     qrisLangkahIni:"Step 2 of 3",qrisTotal:"Amount to pay",qrisSisa:"Time left {w}",
     gayaIsi:"Each format has its own frame. Tap one to continue.",gayaTiket:"Included in your ticket",fotoN:"{n} photos",fotoN1:"1 photo",
-    temaIsi:"The preview already uses your {gaya} format.",kameraPetunjuk:"Tap the gold button. 3-second countdown, then smile!",
+    temaIsi:"The preview already uses your {gaya} format.",pilihStruk:"Pick your receipt",pilihStrukIsi:"Pick a category, then one receipt. Your photo sits on top; the rest is shuffled every photo.",kategoriStruk:"Receipt category",kat_musik:"Music",kat_momen:"Moments",kat_seru:"Just for fun",ketStruk_sahabat:"For photos with friends",ketStruk_ultah:"For the birthday person",ketStruk_kencan:"For the two of you",kat_tiket:"Tickets & Papers",ketStruk_bandara:"Fly from Samarinda to Happiness",ketStruk_bioskop:"Your seat, studio and film",ketStruk_kapal:"Cruise the Mahakam River",ketStruk_resep:"Laugh 3 times a day",ketStruk_saldo:"A memory balance that keeps growing",jejakStruk:"Receipt",strukDipilih:"Receipt type: {nama} · shuffled every photo",ketStruk_klasik:"Funny order: free laughter, a special moment",ketStruk_makanan:"Kopitiam-style menu & prices",ketStruk_ramalan:"Fortunes for love, luck, health",ketStruk_playlist:"5 Indonesian songs, like a music player",ketStruk_hindia:"Hindia song list",ketStruk_perunggu:"Perunggu song list",kameraPetunjuk:"Tap the gold button. 3-second countdown, then smile!",bidikMata:"Eyes on the line · frame = what prints",
     tinjauIsi:"Adjust it your way, then make it a memory.",grpJepretan:"Your shots",grpWarna:"Colour & light",grpTulisan:"Text on the frame",
     hasilLangkah1:"Open your phone camera",hasilLangkah2:"Scan this QR",hasilLangkah3:"Download & share",hasilKembali:"This screen returns to the start by itself",
     galatBantu:"No worries, try once more. If it still fails, please call our crew.",prosesIsi:"Hang on, we're adding your frame and text.",
@@ -227,7 +321,7 @@ function ikonLayout(l){const L=tataLetak(l);
 // Gaya yang mewakili satu produk (Strip Foto → strip 3).
 const gayaWakil=ls=>{const a=Array.isArray(ls)&&ls.length?ls:["strip3"];return a.includes("strip3")?"strip3":a[0]};
 const BoothInti={ikonLayout,gayaWakil,LAYOUT,LAYOUT_URUT,LAYOUT_PENUH,tataLetak,potongCover,FILTER,FILTER_URUT,filterPiksel,TEMA_DASAR,temaCfg,FONT,
-  STRUK,STRUK_URUT,ELEMEN,ELEMEN_URUT,RARITY_WARNA,
+  STRUK,STRUK_URUT,STRUK_ACAK,STRUK_DATA,acak,ELEMEN,ELEMEN_URUT,RARITY_WARNA,
   TEKS,t,tglWita,pilihMime,mimeDasar,ekstensi,jalur,tandaTangan,urlBerkas,tokenSah,urlMemori};
 if(typeof module!=="undefined"&&module.exports)module.exports=BoothInti;else g.BoothInti=BoothInti;
 })(typeof window!=="undefined"?window:globalThis);
