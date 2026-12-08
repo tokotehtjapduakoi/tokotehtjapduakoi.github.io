@@ -133,7 +133,10 @@ async function kirimKe(k,data,atur){const {potong,jeda,tiap,jedaTiap}=Object.ass
     if(balas)await (k.writeValueWithResponse||k.writeValue).call(k,p);
     else{await k.writeValueWithoutResponse(p);await tunggu(jeda)}
     if(Math.floor((i+potong)/tiap)>Math.floor(i/tiap))await tunggu(jedaTiap)}}
-async function kirim(data){
+// Satu antrean tulis: dua cetakan tidak pernah tercampur di printer yang sama.
+let antre=Promise.resolve();
+function kirim(data){const p=antre.then(()=>kirimSatu(data));antre=p.catch(()=>{});return p}
+async function kirimSatu(data){
   if(!tulis)await mulai(); // bila belum dimulai di handler klik, Bluefy bisa menolak: pesan jelas tetap keluar
   if(!tulis)throw new Error(PESAN_BLE);
   try{await kirimKe(tulis,data)}
@@ -156,7 +159,7 @@ async function bagikan(c,nama,tipe="image/png"){const b=await new Promise((ok,no
     catch(e){log("bagikan gagal",e);if(e&&e.name==="AbortError")return "batal"}}
   // Tanpa menu Bagikan (mis. Bluefy): gambar ditampilkan besar; tekan lama -> Simpan/Bagikan -> app printer. Tidak pernah diam.
   log("bagikan tidak ada: tampilkan gambar");const u=URL.createObjectURL(b),el=document.createElement("div");
-  el.setAttribute("role","dialog");el.style.cssText="position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;overflow:auto";
+  el.setAttribute("role","dialog");el.dataset.boothBagikan="";el.style.cssText="position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;overflow:auto";
   el.innerHTML=`<p style="color:#fff;font:600 16px system-ui;text-align:center;margin:0">Tekan lama gambar ini → Simpan / Bagikan, lalu cetak dari app printer.</p>
     <img alt="Gambar struk" style="max-width:100%;background:#fff" src="${u}"><a href="${u}" download="${nama}" style="color:#fff;font:600 16px system-ui;min-height:44px;display:flex;align-items:center">Unduh gambar</a>
     <button type="button" style="min-height:48px;padding:0 24px;font:700 16px system-ui;border-radius:12px;border:0">Tutup</button>`;
