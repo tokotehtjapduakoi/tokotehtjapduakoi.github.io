@@ -386,3 +386,7 @@ button,.btn,.chip,a{touch-action:manipulation}
 html{scroll-padding-bottom:120px} /* fokus tidak tertutup tab bawah */
 .odds .UR b{color:var(--t-tarik)} .cap-baris li.akhir span{color:var(--ink)} /* kontras AA mode terang (detektor impeccable) */
 p,li{text-wrap:pretty}
+/* Uji 9 kasus (8 Des): teks besar / zoom 200% tidak boleh membuat layar bergeser ke samping */
+.tarikan span{white-space:normal;text-align:center;overflow-wrap:anywhere}
+.seg button{min-width:0;overflow-wrap:anywhere}
+@media (max-width:300px){.pick{grid-template-columns:58px minmax(0,1fr)}.pick .step{grid-column:1/-1;justify-self:end}.seg button{letter-spacing:0;font-size:14px}}
