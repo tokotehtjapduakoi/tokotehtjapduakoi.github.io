@@ -74,6 +74,7 @@ test("ulang tahun: isi saat Gabung (tanpa tahun), hadiah H-7 di tab Tarik, sekal
   const wa = await p.page.getByRole("link", { name: "Kirim ucapan WhatsApp ke Rina" }).getAttribute("href");
   assert.match(wa, /^https:\/\/wa\.me\/6281234567890\?text=Halo%20Rina/);
   await p.page.getByRole("heading", { name: "Hadiah ulang tahun" }).waitFor();
+  await p.page.waitForTimeout(800); // tunggu animasi pindah tab selesai supaya tangkapan layar tidak pudar
   await p.page.screenshot({ path: path.join(LAYAR, "u3-pemilik-ultah.png"), fullPage: true });
   await p.context.close();
 }));
