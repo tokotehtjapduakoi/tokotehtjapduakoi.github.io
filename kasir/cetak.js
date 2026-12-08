@@ -73,8 +73,8 @@ function blok(d,mm){const w=KOLOM[mm]||32,B=[],garis={t:"-".repeat(w)},ganda={t:
   if(n)T(" ".repeat(Math.max(0,w-`${n} item`.length))+`${n} item`);
   if(d.metode)kiriKanan("Bayar",d.metode,w).forEach(t=>T(t));
   if(d.uang!=null&&d.uang>0){kiriKanan("Diterima",rp(d.uang),w).forEach(t=>T(t));kiriKanan("Kembalian",rp(d.kembali||0),w).forEach(t=>T(t))}
-  if(d.kode&&d.urlKlaim&&!d.uji){B.push(garis);tengah("Scan: nota online + kartu koi",w).forEach(t=>T(t));B.push({qr:d.urlKlaim});
-    tengah("Kode: "+d.kode,w).forEach(t=>T(t,{tebal:true}))}
+  if(d.kode&&d.urlKlaim&&!d.uji){B.push(garis);tengah("Scan QR, tarik kartu koi gratis",w).forEach(t=>T(t));tengah("Berlaku 24 jam",w).forEach(t=>T(t));B.push({qr:d.urlKlaim});
+    tengah("Kode: "+d.kode,w).forEach(t=>T(t,{tebal:true}));tengah("QR pudar? Ketik kodenya di",w).forEach(t=>T(t));tengah("Kolam Koi, tab Tarik",w).forEach(t=>T(t))}
   B.push(ganda);tengah("Terima kasih sudah mampir!",w).forEach(t=>T(t,{tebal:true}));
   tengah("@tokoteh.tjapduakoi",w).forEach(t=>T(t));
   tengah(`~ ~  ${IKAN}  ~ ~`,w).forEach(t=>T(t));

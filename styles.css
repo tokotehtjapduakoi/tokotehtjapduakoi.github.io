@@ -650,3 +650,9 @@ h1, h2, h3, p, li, a, span { overflow-wrap: break-word; }
 @media (max-width: 260px) { .jam-buka { font-size: .9rem; padding: 4px 10px; } .slogan { font-size: 1rem; } }
 .jam-buka svg { flex: none; }
 .hero.diam, .hero.diam * { animation-play-state: paused !important; }
+
+/* Poles 8 Des (audit): cincin fokus terlihat di krem (>=3:1), slogan kaki lebih terang di hijau, tombol musik tidak menutup panah Lokasi di layar pertama */
+.kaki__slogan { color: #EBCB7E; }
+@media (max-width: 720px) { body:not(.lewat-hero) .musik { opacity: 0; visibility: hidden; pointer-events: none; } .musik { transition: opacity .3s ease, visibility .3s; } }
+:focus-visible { outline-color: var(--hitam, #1F2A25); }
+.hero :focus-visible, .panel--marun :focus-visible, .kaki :focus-visible { outline-color: var(--emas); }
