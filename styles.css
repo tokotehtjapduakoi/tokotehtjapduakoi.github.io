@@ -649,3 +649,4 @@ h1, h2, h3, p, li, a, span { overflow-wrap: break-word; }
 @media (prefers-reduced-motion: reduce) { .links--bio .card, .links--bio .card.goyang { animation: none; } }
 @media (max-width: 260px) { .jam-buka { font-size: .9rem; padding: 4px 10px; } .slogan { font-size: 1rem; } }
 .jam-buka svg { flex: none; }
+.hero.diam, .hero.diam * { animation-play-state: paused !important; }
