@@ -1,4 +1,4 @@
-"""Kartu Tjap Kunjungan (kolam/cap.sql): 3 cap awal, 1 cap/hari dari nota >= Rp20.000, 10 cap = voucher + kartu baru dari 0."""
+"""Kartu Tjap Kunjungan (kolam/cap.sql): 5 cap awal, 1 cap/hari dari nota >= Rp20.000, 10 cap = voucher + kartu baru dari 0."""
 import json
 
 KODE = ["ABCDE23456", "FGHJK23456", "MNPQR23456"]
@@ -17,10 +17,10 @@ def cap(db, m):
     return json.loads(db.sql("select kk_cap_saya()", sebagai=m)[0][0])
 
 
-def test_member_baru_mulai_3_cap(db):
+def test_member_baru_mulai_5_cap(db):
     m = db.member("6281200000001")
     c = cap(db, m)
-    assert (c["cap"], c["target"], c["kartu"], c["hari_ini"], c["aktif"]) == (3, 10, 0, False, True)
+    assert (c["cap"], c["target"], c["kartu"], c["hari_ini"], c["aktif"]) == (5, 10, 0, False, True)
 
 
 def test_satu_cap_per_hari_dan_gacha_tetap_jalan(db):
@@ -31,7 +31,7 @@ def test_satu_cap_per_hari_dan_gacha_tetap_jalan(db):
     assert klaim(db, m, 0) == "ok"
     assert klaim(db, m, 1) == "ok"  # nota kedua hari ini: tarikan tetap, cap tidak
     c = cap(db, m)
-    assert (c["cap"], c["hari_ini"]) == (4, True)
+    assert (c["cap"], c["hari_ini"]) == (6, True)
     assert db.sql(f"select count(*) from kk_pulls where member_id = '{m['sub']}'") == [("4",)]  # 2 + 2 tarikan
 
 
@@ -40,7 +40,7 @@ def test_nota_kecil_tidak_dapat_cap(db):
     m = db.member("6281200000001")
     nota(db, kasir, 0, total=15000)
     klaim(db, m, 0)
-    assert cap(db, m)["cap"] == 3
+    assert cap(db, m)["cap"] == 5
 
 
 def test_penuh_jadi_voucher_lalu_kartu_baru_dari_nol(db):
@@ -65,10 +65,10 @@ def test_nota_divoid_cap_dicabut(db):
     m = db.member("6281200000001")
     nota(db, kasir, 0)
     klaim(db, m, 0)
-    assert cap(db, m)["cap"] == 4
+    assert cap(db, m)["cap"] == 6
     db.sql("update kk_receipts set voided_at = now() where nota = 'POS-0'")
     c = cap(db, m)
-    assert (c["cap"], c["hari_ini"]) == (3, False)
+    assert (c["cap"], c["hari_ini"]) == (5, False)
 
 
 def test_dimatikan_pemilik_tidak_memberi(db):
@@ -77,7 +77,7 @@ def test_dimatikan_pemilik_tidak_memberi(db):
     m = db.member("6281200000001")
     nota(db, kasir, 0)
     klaim(db, m, 0)
-    assert cap(db, m)["cap"] == 3
+    assert cap(db, m)["cap"] == 5
 
 
 def test_member_tidak_bisa_menulis_cap_sendiri(db):

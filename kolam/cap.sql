@@ -1,10 +1,10 @@
 -- =====================================================================
--- KOLAM KOI: KARTU TJAP KUNJUNGAN (8 Des 2026, menunggu oke pemilik)
+-- KOLAM KOI: KARTU TJAP KUNJUNGAN (8 Des 2026, menunggu oke pemilik; 9 Des: cap gratis awal 3 -> 5)
 -- Jalankan SETELAH kolam/setup.sql (dan kasir/setup.sql bila ada). Aman diulang. Batal: kolam/batal-cap.sql.
 --
 -- Aturan (keputusan pemilik 8 Des):
 --  * 10 cap = 1 voucher Teh Tarik Tjap Dua Koi 14 oz gratis di Hadiahku (dipakai di Kasir lewat kode TK-, sama seperti hadiah lain).
---  * Kartu pertama mulai dari 3 cap gratis: member baru DAN member lama saat file ini pertama dijalankan.
+--  * Kartu pertama mulai dari 5 cap gratis: member baru DAN member lama saat file ini pertama dijalankan.
 --    Setelah penuh, kartu berikutnya mulai dari 0.
 --  * 1 cap per kunjungan: nota yang diklaim (kode atau nota lama) dengan total minimal cap_min, maksimal 1 cap per hari (WITA).
 --  * Cap TAMBAHAN: tarikan gacha, level, perk, ajak teman, bonus posting, ulang tahun tidak berubah.
@@ -12,8 +12,8 @@
 --  * Pemilik bisa mematikan: Table Editor > kk_program > cap_aktif = 0. Angka lain: cap_target, cap_min.
 -- =====================================================================
 
--- default 3 = kartu pertama (member lama ikut dapat 3 saat kolom ini dibuat)
-alter table public.kk_members add column if not exists cap integer not null default 3;
+-- default 5 = kartu pertama (member lama ikut dapat 5 saat kolom ini dibuat)
+alter table public.kk_members add column if not exists cap integer not null default 5;
 alter table public.kk_members add column if not exists cap_kartu integer not null default 0;
 
 insert into public.kk_program(key, value, note) values

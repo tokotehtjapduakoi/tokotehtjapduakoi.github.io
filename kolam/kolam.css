@@ -395,3 +395,26 @@ ul.hadiah li>div,ul.hadiah li>div>*{min-width:0;overflow-wrap:anywhere}
 .wait{color:#7A5A16}
 .chip:disabled{color:var(--muted);border-style:dashed;cursor:not-allowed}
 .flip.open .front.glow-SR,.flip.open .front.glow-UR{animation-iteration-count:4}
+
+/* ===== 9 Des: koi desain baru, kartu elemen + tinta + holo, font deskripsi ===== */
+:root{--f-teks:"Source Serif 4","Iowan Old Style",Georgia,serif}
+.card p,.syarat,.inti,details.lipat p{font-family:var(--f-teks);font-size:16.5px;line-height:1.55;font-optical-sizing:auto}
+.card p.small,.syarat .small{font-size:15.5px}
+/* ekor & sirip berengsel: koi berenang, bukan cuma bergeser */
+.ekor{animation:ekor 1s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 0}
+.sirip{transform-box:fill-box;animation:sirip 1.5s ease-in-out infinite alternate}
+.sl{transform-origin:100% 4%} .sk{transform-origin:0 4%;animation-delay:-.75s}
+.kc .ekor{animation-duration:1.8s} .kc .sirip{animation-duration:2.4s}
+.kc.none .ekor,.kc.none .sirip,.pick .ekor,.pick .sirip{animation:none}
+@keyframes ekor{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}
+@keyframes sirip{from{transform:rotate(-14deg)}to{transform:rotate(8deg)}}
+/* kilau holo Super Rare & Ultra Rare: bergerak pelan sendiri, ikut jari/kursor saat disentuh */
+.kc{transition:transform .18s ease-out}
+.kc.SR::after,.kc.UR::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:color-dodge;opacity:.5;
+  background:linear-gradient(115deg,transparent 22%,rgba(255,120,200,.42) 36%,rgba(120,220,255,.48) 47%,rgba(255,240,150,.5) 58%,transparent 74%);
+  background-size:240% 240%;background-position:var(--mx,0%) var(--my,50%);animation:holo2 5s ease-in-out infinite alternate}
+.kc.UR::after{opacity:.65}
+.kc.miring::after{animation:none}
+.kc.none::after,.kc.past::after,.pick .kc::after{display:none}
+@keyframes holo2{from{background-position:0% 40%}to{background-position:100% 60%}}
+@media (prefers-reduced-motion:reduce){.ekor,.sirip,.kc.SR::after,.kc.UR::after{animation:none}.kc{transition:none}}
