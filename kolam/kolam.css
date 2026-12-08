@@ -381,3 +381,8 @@ ul.hadiah li.on .lencana b{color:var(--hitam)}
 .btn.sm{min-height:44px}
 input::placeholder{opacity:.85}
 .btn:disabled{opacity:1;background:var(--soft);color:var(--muted);border-style:dashed}
+
+button,.btn,.chip,a{touch-action:manipulation}
+html{scroll-padding-bottom:120px} /* fokus tidak tertutup tab bawah */
+.odds .UR b{color:var(--t-tarik)} .cap-baris li.akhir span{color:var(--ink)} /* kontras AA mode terang (detektor impeccable) */
+p,li{text-wrap:pretty}

@@ -335,7 +335,7 @@ function claimOk(r,pesan){const before=SKINS.filter(unlocked).length;return load
   const after=SKINS.filter(unlocked);toast(ajakMsg(r)+(after.length>before?`Skin kolam baru terbuka: ${after[after.length-1].nm}!`:pesan));showReveal()})}
 async function claim(nota,total){nota=String(nota||"").trim().toUpperCase();total=num(total);
   if(!nota)return toast("Isi nomor nota dulu.");if(!total)return toast("Isi total belanja dari struk.");if(busy)return;busy=true;
-  const go=$("go-lama")||$("go");if(go){go.disabled=true;go.textContent="Mengecek nota..."}
+  const go=$("go-lama")||$("go");if(go){go.disabled=true;go.textContent="Mengecek nota…"}
   try{const r=await rpc("kk_claim",{p_nota:nota,p_total:total});
     const drop=()=>{S.wait=S.wait.filter(w=>w.nota!==nota)};
     if(r.status==="ok"){drop();await claimOk(r,`Nota ${nota}: belanja ${rp(r.total)} → ${r.pulls} tarikan`)}
@@ -344,7 +344,7 @@ async function claim(nota,total){nota=String(nota||"").trim().toUpperCase();tota
     else if(r.status==="too_small"){drop();await loadMe();save();render();toast(ajakMsg(r)+`Belanja ${rp(r.total)} belum cukup untuk tarikan (minimal ${rp(RULE.pulls[RULE.pulls.length-1][0])}).`)}
     else if(r.status==="blocked"){render();toast("Terlalu banyak percobaan salah hari ini. Coba lagi besok, atau tanyakan ke kasir.")}
   }catch(e){toast(errMsg(e));render()}finally{busy=false}}
-async function pullBonus(){if(busy)return;busy=true;const b=$("bp");if(b){b.disabled=true;b.textContent="Menarik..."}
+async function pullBonus(){if(busy)return;busy=true;const b=$("bp");if(b){b.disabled=true;b.textContent="Menarik…"}
   try{const r=await rpc("kk_pull_bonus");await loadMe();queue=r.cards.map(id=>byId[id]).filter(Boolean);if(r.secret)queue.push(SECRET);save();showReveal()}
   catch(e){toast(errMsg(e));render()}finally{busy=false}}
 function bindAjak(){const bp=$("bp");if(bp)bp.onclick=()=>G.sibuk(bp,pullBonus);
@@ -361,7 +361,7 @@ const MSG_KODE={expired:"Kode sudah kedaluwarsa.",wrong_phone:"Kode ini untuk no
   blocked:"Terlalu banyak percobaan salah hari ini. Coba lagi besok, atau tanyakan ke kasir."};
 async function claimCode(kode){kode=fmtKode(kode);
   if(kode.length!==11){toast("Kode terdiri dari 10 huruf dan angka, contoh ABCDE-23456.");G.goyang($("kode"));return true}if(busy)return true;busy=true;
-  const go=$("go");if(go){go.disabled=true;go.textContent="Mengecek kode..."}
+  const go=$("go");if(go){go.disabled=true;go.textContent="Mengecek kode…"}
   try{const r=await rpc("kk_claim_code",{p_code:kode});drafKode("");
     const drop=()=>{S.wait=S.wait.filter(w=>w.kode!==kode)};
     const tunggu=()=>{if(!S.wait.some(w=>w.kode===kode))S.wait.push({kode});save()};
@@ -411,7 +411,7 @@ function vKolam(){const all=[...CARDS,...(S.ever.includes("tjap")?[SECRET]:[])];
   ${S.ever.includes("tjap")?"":`<p class="small" style="color:var(--sr)">Kumpulkan 12 koi, buka koi rahasia ke-13.</p>`}</section>
   <section class="card info"><h2>Riwayat tarikan</h2><div id="hist"><button type="button" class="btn sm ghost" id="hb">Lihat 50 tarikan terakhir</button></div></section>`}
 /* kk_pulls boleh dibaca pemilik barisnya (policy baca di setup.sql) */
-async function loadHist(){const box=$("hist");if(!box)return;box.innerHTML=(G.pemuat?G.pemuat("Membuka riwayat…"):`<p class="small muted">Memuat...</p>`);
+async function loadHist(){const box=$("hist");if(!box)return;box.innerHTML=(G.pemuat?G.pemuat("Membuka riwayat…"):`<p class="small muted">Memuat…</p>`);
   const {data,error}=await sb.from("kk_pulls").select("nota,card_id,tier,created_at").order("created_at",{ascending:false}).limit(50);
   if(!box.isConnected)return;if(error){box.innerHTML=`<p class="small muted">${esc(errMsg(error))}</p>`;return}
   if(!data.length){box.innerHTML=`<p class="small muted">Belum ada tarikan. Belanja minimal ${rp(RULE.pulls[RULE.pulls.length-1][0])} untuk 1 tarikan.</p>`;return}
@@ -443,7 +443,7 @@ const boothProduk=()=>{const d=(booth&&booth.produk)||[];return d.find(p=>p.id==
 const boothHarga=()=>{const p=boothProduk();return p&&p.points?p.points:booth.pay.price_points};
 function vBoothTukar(pts){
   const kepala=`<section class="card booth-tukar" id="booth-tukar"><div class="row"><h2>Tiket iPadBooth</h2>`;
-  if(!booth)return kepala+`</div>${G.pemuat?G.pemuat("Membuka foto booth…",true):`<p class="small muted">Memuat...</p>`}</section>`;
+  if(!booth)return kepala+`</div>${G.pemuat?G.pemuat("Membuka foto booth…",true):`<p class="small muted">Memuat…</p>`}</section>`;
   if(booth.galat)return kepala+`</div><p class="small muted">${esc(booth.galat)}</p><button type="button" class="btn sm ghost" id="booth-ulang">Coba lagi</button></section>`;
   const siap=(booth.tickets||[]).filter(t=>t.status==="siap");
   const daftarSiap=siap.length?`<ul class="booth-tiket">${siap.map(t=>`<li class="${t.code===boothBaru?"baru":""}"><span class="small muted">${esc(t.note||"Tiket booth")}</span><b class="kode-booth" aria-label="Kode tiket ${esc((t.code||"").split("").join(" "))}">${esc(t.code)}</b><span class="small">Ketik kode ini di iPad booth.</span></li>`).join("")}</ul>`:"";
@@ -459,7 +459,7 @@ function vBoothTukar(pts){
   ${booth.pay.qris?`<p class="small muted" style="margin:0">Mau bayar QRIS? <a href="../booth/bayar/">Buka halaman Tiket iPadBooth</a>.</p>`:""}</section>`}
 async function doBooth(btn){if(busy)return;
   if(!btn.dataset.ok){btn.dataset.ok=1;btn.textContent="Ketuk lagi untuk yakin";setTimeout(()=>{if(btn.isConnected&&btn.dataset.ok){delete btn.dataset.ok;btn.textContent="Tukar jadi tiket"}},4000);return}
-  busy=true;btn.disabled=true;btn.textContent="Menukar...";const p=boothProduk();
+  busy=true;btn.disabled=true;btn.textContent="Menukar…";const p=boothProduk();
   try{const x=await rpc("booth_buy_points",p?{p_cards:sel,p_variant:p.id}:{p_cards:sel});sel={};boothBaru=x.code;
     if(G.stempel)G.stempel();toast(`Tiket siap: ${x.code}. Ketik kode ini di iPad booth.`);
     await loadMe();booth=null;busy=false;await muatBooth();render();
@@ -467,7 +467,7 @@ async function doBooth(btn){if(busy)return;
   catch(e){toast(errMsg(e));await loadMe().catch(()=>{});render()}finally{busy=false}}
 async function doExchange(skin,btn){if(busy)return;
   if(!btn.dataset.ok){btn.dataset.ok=1;btn.textContent="Ketuk lagi untuk yakin";setTimeout(()=>{if(btn.isConnected&&btn.dataset.ok){delete btn.dataset.ok;btn.textContent=skin?"Tukar":"Tukar sekarang"}},4000);return}
-  busy=true;btn.disabled=true;btn.textContent="Menukar...";
+  busy=true;btn.disabled=true;btn.textContent="Menukar…";
   try{const r=await rpc("kk_exchange",{p_cards:sel,p_skin:skin||null});sel={};await loadMe();
     if(skin){S.skin=skin;save();toast(`${(SKINS.find(k=>k.id===skin)||{}).nm} jadi milikmu. Sudah dipasang di kolam.`)}
     else toast(`Ditukar: ${r.item}. Kode ${r.code} ada di Hadiahku.`);render();G.centang()}
@@ -485,7 +485,7 @@ const DAY=864e5;
 async function loadBoard(){const now=new Date(),prev=new Date(now.getFullYear(),now.getMonth()-1,1);
   const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-01";
   const [a,b]=await Promise.all([rpc("kk_board"),rpc("kk_board",{p_month:iso(prev)})]);board={now:a,prev:b,prevName:prev.toLocaleDateString("id-ID",{month:"long",year:"numeric"})}}
-function vPeringkat(){if(!board){loadBoard().then(render).catch(e=>toast(errMsg(e)));return header()+`<section class="card"><h2>Kolam Kehormatan</h2>${G.pemuat?G.pemuat("Menghitung peringkat…"):`<p class="small muted">Memuat peringkat...</p>`}</section>`}
+function vPeringkat(){if(!board){loadBoard().then(render).catch(e=>toast(errMsg(e)));return header()+`<section class="card"><h2>Kolam Kehormatan</h2>${G.pemuat?G.pemuat("Menghitung peringkat…"):`<p class="small muted">Memuat peringkat…</p>`}</section>`}
   const now=new Date(),end=new Date(now.getFullYear(),now.getMonth()+1,1),left=Math.ceil((end-now)/DAY),bln=now.toLocaleDateString("id-ID",{month:"long",year:"numeric"}),start=new Date(now.getFullYear(),now.getMonth(),1).getTime();
   const fmtDur=t=>{t=new Date(t).getTime();const d=Math.floor((t-start)/DAY),h=Math.floor((t-start)%DAY/36e5);return `${d} hari ${h} jam`};
   const N=board.now.total_cards||12;
@@ -544,7 +544,7 @@ function bindAkun(){if(!ultah)loadUltah().then(()=>{const b=$("ultah-box");if(ul
   if($("cp"))$("cp").onclick=G.bungkus($("cp"),async()=>{const op=$("op").value.trim(),np=$("np").value.trim();
     if(!/^\d{6}$/.test(op))return toast("Isi PIN lama (6 angka).");if(!/^\d{6}$/.test(np))return toast("PIN baru harus 6 angka.");
     if($("np2").value.trim()!==np)return toast("PIN baru tidak sama. Ulangi.");if(np===op)return toast("PIN baru sama dengan PIN lama.");
-    if(weakPin(np))return toast("PIN terlalu mudah ditebak. Pilih yang lain.");if(busy)return;busy=true;const b=$("cp");b.disabled=true;b.textContent="Mengganti...";
+    if(weakPin(np))return toast("PIN terlalu mudah ditebak. Pilih yang lain.");if(busy)return;busy=true;const b=$("cp");b.disabled=true;b.textContent="Mengganti…";
     try{// cek PIN lama dulu: updateUser sendiri tidak memeriksanya
       const v=await sb.auth.signInWithPassword({email:mail(S._phone),password:op});if(v.error)throw new Error(/invalid login|credentials/i.test(v.error.message)?"PIN lama salah.":v.error.message);
       const {error}=await sb.auth.updateUser({password:np});if(error)throw error;
@@ -590,7 +590,7 @@ function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=(
     if(!p){G.goyang($("hp"));return toast("Nomor HP belum benar. Contoh: 0812 3456 7890")}if(!d&&!/^\d{6}$/.test(pin)){G.goyang($("pin"));return toast("PIN harus 6 angka.")}
     let nk="";
     let rf="";if(d){rf=($("rf")?$("rf").value:"").trim().toUpperCase();nk=$("nk").value.trim();if(!nk){G.goyang($("nk"));return toast("Isi nama panggilan.")}}
-    busy=true;const ab=$("ab");ab.disabled=true;ab.textContent=d?"Bergabung…":"Masuk...";
+    busy=true;const ab=$("ab");ab.disabled=true;ab.textContent=d?"Bergabung…":"Masuk…";
     try{let res;
       if(d&&rf){const who=await rpc("kk_ref_check",{p_code:rf}).catch(e=>/function|schema cache/i.test(e.message||"")?"?":Promise.reject(e));if(!who)throw new Error("Kode teman "+rf+" tidak ditemukan. Periksa lagi, atau kosongkan.")}
       if(d){res=await sb.auth.signUp({email:mail(p),password:pin,options:{data:rf?{nickname:nk,ref:rf}:{nickname:nk}}});
@@ -688,7 +688,7 @@ async function boot(){
   simpanKodeUrl();
   if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}
   sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-auth"},...(window.Gerak?{global:{fetch:Gerak.fetchBatas(20000)}}:{})}); // batas waktu jaringan: "Sinyal lemah, coba lagi."
-  $("app").innerHTML=`<p class="muted" style="text-align:center;padding:40px 0">Membuka kolam...</p>`;
+  $("app").innerHTML=`<p class="muted" style="text-align:center;padding:40px 0">Membuka kolam…</p>`;
   await loadRules();
   await masukAwal();render();await klaimTertunda();
   // Tombol Back HP: kembali ke tab sebelumnya, bukan keluar. Saat kartu sedang dibuka, Back diabaikan.
