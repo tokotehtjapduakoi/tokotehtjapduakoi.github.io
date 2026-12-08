@@ -9,7 +9,7 @@ const $=id=>document.getElementById(id);
 const G=window.Gerak||{sibuk:(b,f)=>typeof f==="function"?f():f,bungkus:(b,f)=>f,getar(){},centang(){},goyang(){},layar(){},pop(){},bump(){},gembira(){},skel:()=>""};
 const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function toast(m){if(document.querySelector(".reveal")){toast.pending=m;return}const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3200)}
+function toast(m){if(document.querySelector(".reveal:not(.keluar)")){toast.pending=m;return}const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3200)}
 
 /* ===== aturan (diperbarui dari database saat dibuka) ===== */
 const RULE={rate:{R:.80,SR:.17,UR:.03},pts:{R:1,SR:5,UR:25},pitySR:10,pityUR:40,
@@ -172,7 +172,9 @@ function showReveal(){if(!queue.length){render();if(toast.pending){const m=toast
     setTimeout(()=>{ov.querySelector(".rl").hidden=false;ov.querySelector(".nmx").hidden=false;b.hidden=false;sh.hidden=false;b.focus();
       if(c.t!=="R")G.gembira(f,{bintang:true,n:c.t==="UR"?30:18,jarak:c.t==="UR"?150:90,warna:c.t==="UR"?["#ffd77a","#fff3c4","#C9A24B","#ffffff"]:["#ff9aa8","#ffd1d8","#ffffff"]})},650)};
   f.addEventListener("click",open);f.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}});
-  b.addEventListener("click",()=>{b.disabled=true;(G.tutup?G.tutup(ov,{ke:"scale(1.04)",hapus:true}):Promise.resolve(ov.remove())).then(showReveal)});
+  // Kartu lama langsung tidak bisa disentuh & bukan dialog lagi (pudar di belakang); kartu berikutnya langsung tampil di atasnya.
+  b.addEventListener("click",()=>{ov.inert=true;ov.style.pointerEvents="none";ov.removeAttribute("role");ov.classList.add("keluar");
+    if(G.tutup)G.tutup(ov,{ke:"scale(1.04)",hapus:true});else ov.remove();showReveal()});
   if(G.buka){G.buka(ov,{dari:"none"});G.buka(ov.querySelector(".rv"),{dari:"bawah",ms:700})}f.focus()}
 
 /* Gambar Story 1080×1920 dari kartu, lalu bagikan (HP) atau unduh (komputer). */
@@ -646,9 +648,9 @@ async function boot(){
   await loadRules();
   await masukAwal();render();await klaimTertunda();
   // Tombol Back HP: kembali ke tab sebelumnya, bukan keluar. Saat kartu sedang dibuka, Back diabaikan.
-  addEventListener("popstate",e=>{if(!S)return;if(document.querySelector(".reveal")){history.pushState({tab},"");return}
+  addEventListener("popstate",e=>{if(!S)return;if(document.querySelector(".reveal:not(.keluar)")){history.pushState({tab},"");return}
     const k=(e.state&&e.state.tab)||"tarik";if(!TABS.some(([x])=>x===k))return;tab=k;sel={};render()});
   addEventListener("offline",()=>toast("Sinyal putus. Kartu dan poinmu aman, coba lagi saat online."));addEventListener("online",()=>toast("Online lagi."));
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S&&!busy&&!document.querySelector(".reveal"))loadMe().then(()=>{if(tab!=="kolam")render()}).catch(()=>{})})}
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S&&!busy&&!document.querySelector(".reveal:not(.keluar)"))loadMe().then(()=>{if(tab!=="kolam")render()}).catch(()=>{})})}
 boot();
 })();
