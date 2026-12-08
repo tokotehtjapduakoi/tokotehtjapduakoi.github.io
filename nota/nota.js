@@ -19,7 +19,7 @@ const KLAIM={
 
 async function muat(){
   if(kode.length!==10){app.innerHTML=kepala+`<p class="tengah">Tautan nota tidak lengkap. Scan lagi QR di nota atau di layar kasir.</p>`;return}
-  app.innerHTML=kepala+`<p class="muted tengah">Membuka nota...</p>`;
+  app.innerHTML=kepala+`<p class="muted tengah">Membuka nota…</p>`;
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),12000);
   let d;
   try{const r=await fetch(`${C.supabaseUrl}/rest/v1/rpc/pos_nota_publik`,{method:"POST",signal:ctl.signal,
@@ -50,7 +50,8 @@ function tampilkan(d){
   <section class="klaim"><h2>Kartu Koi</h2><p>${esc(KLAIM[d.klaim]||"")}</p>
     ${d.klaim==="siap"?`<a class="btn" href="../kolam/?kode=${esc(tampil(kode))}">Tarik kartu koi</a><p class="small muted">Kode: <span class="kode">${esc(tampil(kode))}</span></p>`:""}
   </section>
-  <a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(teksWa)}" target="_blank" rel="noopener">Simpan nota ke WhatsApp</a>
+  ${d.klaim==="siap"?`<p class="small muted tengah-teks">Tautan nota memuat kode kartu koi. Tarik kartunya dulu, baru bagikan notanya.</p>` // tautan diteruskan = kartu bisa diambil orang lain
+    :`<a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(teksWa)}" target="_blank" rel="noopener">Bagikan nota ke WhatsApp</a>`}
   <p class="small muted tengah-teks">Terima kasih · @tokoteh.tjapduakoi</p>`}
 
 muat();
