@@ -314,3 +314,7 @@ ol.perk li.hari-ini{background:var(--hijau);color:var(--krem);box-shadow:var(--b
 ol.perk li.hari-ini .perk-hari,ol.perk li.hari-ini .muted{color:#d9e6dc}
 ol.perk li.dipakai b{text-decoration:line-through}
 details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+
+/* ---------- Ulang tahun (kolam/ultah.sql): tanggal + bulan, tahun opsional ---------- */
+.ultah-pilih{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:10px;margin-top:8px}
+.ultah-pilih select{width:100%;min-height:48px;font:600 16px var(--f-body);padding:8px 10px;border:var(--garis);border-radius:12px;background:var(--bg);color:var(--ink)}

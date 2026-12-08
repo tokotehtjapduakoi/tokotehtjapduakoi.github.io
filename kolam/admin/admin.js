@@ -176,7 +176,7 @@ let mem=null,memPerk=null,prog=null;
 function normPhone(v){let d=String(v||"").replace(/\D/g,"");if(d.startsWith("0"))d="62"+d.slice(1);else if(d.startsWith("8"))d="62"+d;return /^62\d{8,13}$/.test(d)?d:null}
 async function vMember(){return head()+`<section class="card"><h2>Cari member</h2><form id="mf" style="display:grid;gap:12px"><label for="mp">Nomor HP<input id="mp" class="txt" inputmode="tel" placeholder="0812..." value="${esc(mem&&hp(mem.phone)||"")}"></label><button type="submit" class="btn">Cari</button></form>
   ${mem===false?`<p class="err small">Nomor itu belum terdaftar sebagai member.</p>`:mem?`<div class="list"><div class="row"><span class="muted small">Nama</span><b>${esc(mem.nickname)}</b></div><div class="row"><span class="muted small">Transaksi</span><b>${mem.trx} · ${rp(mem.spent)}</b></div><div class="row"><span class="muted small">Saldo poin</span><b>${mem.bank}</b></div><div class="row"><span class="muted small">Kode ajak</span><b class="mono">${esc(mem.ref_code||"-")}</b></div><div class="row"><span class="muted small">Diajak oleh</span><b>${mem.referred_by?(mem.ref_done_at?"sudah dapat es teh":"belum belanja min."):"-"}</b></div>${mem.bonus_pulls?`<div class="row"><span class="muted small">Tarikan bonus</span><b>${mem.bonus_pulls}</b></div>`:""}<div class="row"><span class="muted small">Daftar</span><b>${jam(mem.created_at)}</b></div></div>
-   ${owner()&&mfaOk()?`<form id="pf" style="display:grid;gap:10px;margin-top:6px"><label for="np">PIN baru (6 angka) · beri tahu pelanggan lewat WA<input id="np" class="txt" inputmode="numeric" maxlength="6" placeholder="••••••"></label><button type="submit" class="btn ghost">Reset PIN</button></form>`:`<p class="small muted">${owner()?"Reset PIN butuh verifikasi 2 langkah (lihat bagian atas halaman).":"Reset PIN hanya bisa dilakukan pemilik."}</p>`}${vPerkMember()}`:""}</section>${await vProgram()}`}
+   ${owner()&&mfaOk()?`<form id="pf" style="display:grid;gap:10px;margin-top:6px"><label for="np">PIN baru (6 angka) · beri tahu pelanggan lewat WA<input id="np" class="txt" inputmode="numeric" maxlength="6" placeholder="••••••"></label><button type="submit" class="btn ghost">Reset PIN</button></form>`:`<p class="small muted">${owner()?"Reset PIN butuh verifikasi 2 langkah (lihat bagian atas halaman).":"Reset PIN hanya bisa dilakukan pemilik."}</p>`}${vPerkMember()}`:""}</section>${await vUltahMinggu()}${await vProgram()}`}
 function bindMember(){$("mf").onsubmit=async e=>{e.preventDefault();const p=normPhone($("mp").value);if(!p)return toast("Nomor HP belum benar.");try{const r=await rpc("kk_member_lookup",{p_phone:p});mem=r||false;memPerk=mem?await rpc("kk_perk_status",{p_phone:p}).catch(()=>null):null}catch(err){toast(errMsg(err))}render()};
   const up=$("perk-pakai");if(up)up.onclick=()=>{if(!up.dataset.ok){up.dataset.ok=1;up.textContent="Yakin? Ketuk lagi";return}
     G.sibuk(up,(async()=>{try{await rpc("kk_perk_pakai",{p_phone:mem.phone});G.getar("sukses");toast("Upsize gratis dicatat untuk "+mem.nickname+".");memPerk=await rpc("kk_perk_status",{p_phone:mem.phone})}catch(err){toast(errMsg(err))}render()})())};
@@ -193,9 +193,19 @@ function vPerkMember(){const P=memPerk;if(!P)return "";
   if(P.dipakai)return kepala+`<p class="pill ok" style="justify-self:start">Sudah dipakai ${jam(P.dipakai_at)}</p></div>`;
   if(P.otomatis)return kepala+`<p class="small muted">Otomatis saat ${esc(P.nickname)} mengklaim nota hari ini.</p></div>`;
   return kepala+`<button type="button" class="btn gold" id="perk-pakai">Tandai upsize gratis dipakai</button></div>`}
+// Pemilik + 2 langkah: member yang ulang tahun 7 hari ke depan (atau masih dalam jendela hadiah) + teks WA siap kirim.
+// WhatsApp dibuka manual per orang; tidak ada pengiriman otomatis.
+async function vUltahMinggu(){if(!owner()||!mfaOk())return "";let L;
+  try{L=await rpc("kk_ultah_minggu")}catch(e){if(KoiMfa.sesiHabis(e))throw e;return ""} // kolam/ultah.sql belum dijalankan
+  const tg=d=>new Date(d+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long"});
+  const teks=x=>`Halo ${x.nickname}! Sebentar lagi ulang tahunmu (${tg(x.hari)}). Ada hadiah ulang tahun dari Toko Teh Tjap Dua Koi di Kolam Koi, bisa diambil sampai ${tg(x.sampai)}: buka tokotehtjapduakoi.github.io/kolam lalu tab Tarik. Selamat ulang tahun!`;
+  return `<section class="card"><h2>Ulang tahun minggu ini (${L.length})</h2>${L.length?`<div class="list">${L.map(x=>`<div class="row"><div><b>${esc(x.nickname)}</b>
+    <div class="small muted">${tg(x.hari)} · ${x.diambil?"hadiah sudah diambil":x.syarat?"hadiah belum diambil":"belum memenuhi syarat (belanja / 30 hari)"}</div></div>
+    ${x.diambil||!x.syarat?"":`<a class="btn sm ghost" href="https://wa.me/${esc(x.phone)}?text=${encodeURIComponent(teks(x))}" target="_blank" rel="noopener" aria-label="Kirim ucapan WhatsApp ke ${esc(x.nickname)}">WhatsApp</a>`}</div>`).join("")}</div>`
+    :`<p class="small muted">Tidak ada member yang ulang tahun dalam 7 hari ke depan.</p>`}</section>`}
 // Pemilik + 2 langkah: angka Paket Sambutan dan perk tiap hari. Semua angka di sini draf sampai pemilik menyimpan.
 async function vProgram(){if(!owner()||!mfaOk())return "";
-  try{const [g,pk]=await Promise.all([q(sb.from("kk_program").select("key,value").in("key",["sambutan_poin","sambutan_tarikan","sambutan_kartu","sambutan_sampai"])),
+  try{const [g,pk]=await Promise.all([q(sb.from("kk_program").select("key,value").in("key",["sambutan_poin","sambutan_tarikan","sambutan_kartu","sambutan_sampai","ultah_tarikan","ultah_upsize"])),
       q(sb.from("kk_perk").select("hari,jenis,judul,detail,aktif").order("hari"))]);
     prog={v:Object.fromEntries(g.map(x=>[x.key,x.value])),perk:Object.fromEntries(pk.filter(x=>x.aktif).map(x=>[x.hari,x]))}}
   catch(e){if(KoiMfa.sesiHabis(e))throw e;return `<section class="card"><h2>Program member</h2><p class="small muted">Jalankan kolam/sambutan.sql di Supabase untuk membuka Paket Sambutan dan perk mingguan.</p></section>`}
@@ -207,6 +217,9 @@ async function vProgram(){if(!owner()||!mfaOk())return "";
   <label for="pg-tarik">Tarikan gratis<input id="pg-tarik" inputmode="numeric" autocomplete="off" value="${v.sambutan_tarikan}"></label></div>
   <label class="row" for="pg-kartu" style="justify-content:flex-start;gap:10px"><input id="pg-kartu" type="checkbox"${v.sambutan_kartu>0?" checked":""}><span>Kartu Kohaku pembuka masuk koleksi</span></label>
   <label for="pg-sampai">Berlaku untuk yang daftar sampai (kosongkan = matikan)<input id="pg-sampai" type="date" value="${tgl}"></label>
+  ${"ultah_upsize" in v?`<h3>Hadiah ulang tahun</h3><p class="small muted">Terbuka 7 hari sebelum ulang tahun, berlaku 14 hari, sekali setahun. Untuk member yang sudah pernah belanja dan terdaftar minimal 30 hari.</p>
+  <label for="pg-ul">Tarikan gratis saat ulang tahun (0 = tidak ada)<input id="pg-ul" inputmode="numeric" autocomplete="off" value="${v.ultah_tarikan||0}"></label>
+  <label class="row" for="pg-ulup" style="justify-content:flex-start;gap:10px"><input id="pg-ulup" type="checkbox"${v.ultah_upsize>0?" checked":""}><span>Voucher upsize 14 oz jadi 22 oz</span></label>`:""}
   <h3>Perk mingguan</h3><p class="small muted">Tampil di halaman member sebagai "Perk minggu ini". Biaya upsize: cek di file HPP pribadimu.</p>
   ${[1,2,3,4,5,6,7].map(h=>{const x=prog.perk[h]||{};return `<fieldset class="perk-hari-atur"><legend>${HARI[h]}</legend>
     <label for="pk-j-${h}">Jenis<select id="pk-j-${h}">${JENIS.map(([k,l])=>`<option value="${k}"${(x.jenis||"")===k?" selected":""}>${l}</option>`).join("")}</select></label>
@@ -216,6 +229,7 @@ async function vProgram(){if(!owner()||!mfaOk())return "";
   <a class="btn ghost" href="../poster.html" target="_blank" rel="noopener">Cetak poster QR daftar (A6)</a></section>`}
 async function simpanProgram(){const n=id=>{const t=$(id).value.trim();return /^\d+$/.test(t)?+t:NaN};
   const tg=$("pg-sampai").value,nilai={sambutan_poin:n("pg-poin"),sambutan_tarikan:n("pg-tarik"),sambutan_kartu:$("pg-kartu").checked?1:0,sambutan_sampai:tg?+tg.replace(/-/g,""):0};
+  if($("pg-ul")){nilai.ultah_tarikan=n("pg-ul");nilai.ultah_upsize=$("pg-ulup").checked?1:0}
   if(Object.values(nilai).some(Number.isNaN)){G.goyang($("program"));return toast("Isi angka bulat untuk poin dan tarikan.")}
   for(const h of [1,2,3,4,5,6,7])if($("pk-j-"+h).value&&!$("pk-t-"+h).value.trim()){$("pk-t-"+h).focus();return toast("Isi judul perk hari "+HARI[h]+".")}
   try{for(const [k,val] of Object.entries(nilai))if(prog.v[k]!==val)await rpc("kk_program_set",{p_key:k,p_value:val});

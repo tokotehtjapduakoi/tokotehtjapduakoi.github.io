@@ -1,0 +1,79 @@
+// Hadiah ulang tahun v2 (kolam/ultah.sql). Tangkapan layar pratinjau ke _uji/layar/.
+import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import pg from "pg";
+import { bukaHalaman, chromium, jalankanServer, SANDI, siapkanDb } from "./bantu.mjs";
+
+const LAYAR = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "layar");
+mkdirSync(LAYAR, { recursive: true });
+const HP = { width: 390, height: 844 };
+
+async function lingkungan(isi) {
+  const db = await siapkanDb();
+  const server = await jalankanServer(db.conninfo);
+  const browser = await chromium.launch();
+  const sql = new pg.Client({ connectionString: db.conninfo });
+  await sql.connect();
+  try { await isi({ server, browser, sql }); }
+  finally { await sql.end(); await browser.close(); await server.tutup(); await db.tutup(); }
+}
+
+test("ulang tahun: isi saat Gabung (tanpa tahun), hadiah H-7 di tab Tarik, sekali ambil; pemilik lihat daftar + WA", () => lingkungan(async ({ server, browser, sql }) => {
+  await sql.query("update kk_program set value = 1 where key in ('ultah_tarikan', 'ultah_upsize')");
+  const { context, page } = await bukaHalaman(browser, server);
+  const galat = [];
+  page.on("pageerror", (e) => galat.push(e.message));
+  await page.setViewportSize(HP);
+  await page.goto(server.url + "/kolam/?daftar=1");
+  await page.getByLabel("Nama panggilan").fill("Rina");
+  await page.getByLabel("Nomor HP").fill("081234567890");
+  await page.getByText("Ulang tahun (opsional, untuk hadiah)").click();
+  // ulang tahun 3 hari lagi (WITA)
+  const besok3 = new Date(Date.now() + 8 * 36e5 + 3 * 864e5);
+  await page.locator("#gu-t").selectOption(String(besok3.getUTCDate()));
+  await page.locator("#gu-b").selectOption(String(besok3.getUTCMonth() + 1));
+  await page.screenshot({ path: path.join(LAYAR, "u1-gabung-ultah.png"), fullPage: true });
+  await page.getByRole("button", { name: "Gabung" }).click();
+  await page.getByRole("heading", { name: "Masukkan kode" }).waitFor();
+  await page.waitForTimeout(500);
+  const { rows: [m] } = await sql.query("select birthday_tahun, extract(month from birthday)::int b, extract(day from birthday)::int t from kk_members");
+  assert.deepEqual(m, { birthday_tahun: false, b: besok3.getUTCMonth() + 1, t: besok3.getUTCDate() });
+  // member baru belum memenuhi syarat (belanja + 30 hari): belum ada kartu hadiah
+  assert.equal(await page.getByRole("heading", { name: "Hadiah ulang tahun" }).count(), 0);
+  await sql.query("update kk_members set trx = 1, created_at = now() - interval '60 days'");
+  await page.reload();
+  await page.getByRole("heading", { name: "Hadiah ulang tahun" }).waitFor();
+  await page.screenshot({ path: path.join(LAYAR, "u2-hadiah-ultah-hp.png"), fullPage: true });
+  await page.getByRole("button", { name: "Ambil hadiah" }).click();
+  await page.locator("#toast").getByText(/Hadiah ulang tahun masuk: 1 tarikan bonus.*voucher upsize/).waitFor();
+  const { rows: [h] } = await sql.query("select bonus_pulls, ultah_sisa, (select count(*)::int from kk_exchanges where kind = 'bonus') v from kk_members");
+  assert.deepEqual(h, { bonus_pulls: 1, ultah_sisa: 1, v: 1 });
+  assert.equal(await page.getByRole("button", { name: "Ambil hadiah" }).count(), 0, "sekali ambil");
+  await page.locator('nav button[data-k="akun"]').click();
+  await page.getByText(/Hadiah tahun ini sudah diambil/).waitFor();
+  await page.setViewportSize({ width: 280, height: 653 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 281));
+  assert.deepEqual(galat, []);
+  await context.close();
+  // pemilik
+  const p = await bukaHalaman(browser, server);
+  await p.page.setViewportSize(HP);
+  await p.page.goto(server.url + "/kolam/admin/");
+  await p.page.getByLabel("Email").fill("pemilik@uji.id");
+  await p.page.getByLabel("Kata sandi").fill(SANDI);
+  await p.page.locator("#ab").click();
+  await p.page.locator("#tabs").getByRole("button", { name: "Member" }).click();
+  await p.page.getByRole("heading", { name: "Ulang tahun minggu ini (1)" }).waitFor();
+  await p.page.getByText(/hadiah sudah diambil/).waitFor();
+  await sql.query("update kk_members set ultah_year = null");
+  await p.page.locator("#tabs").getByRole("button", { name: "Voucher" }).click();
+  await p.page.locator("#tabs").getByRole("button", { name: "Member" }).click();
+  const wa = await p.page.getByRole("link", { name: "Kirim ucapan WhatsApp ke Rina" }).getAttribute("href");
+  assert.match(wa, /^https:\/\/wa\.me\/6281234567890\?text=Halo%20Rina/);
+  await p.page.getByRole("heading", { name: "Hadiah ulang tahun" }).waitFor();
+  await p.page.screenshot({ path: path.join(LAYAR, "u3-pemilik-ultah.png"), fullPage: true });
+  await p.context.close();
+}));
