@@ -47,6 +47,7 @@ create or replace function public.kk__modul(p_path text) returns text
 language sql immutable set search_path = public as $$
   select case
     when n = '' then null
+    when n !~ '^[a-z0-9_]+$' then null      -- %5F / huruf aneh: gagal tertutup (khusus pemilik)
     when n = any(public.kk__khusus_pemilik()) then null
     when n like 'pos\_%' then null          -- seluruh Kasir: khusus pemilik
     when n like 'booth\_%' then 'booth'

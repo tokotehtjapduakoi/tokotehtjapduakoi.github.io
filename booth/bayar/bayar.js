@@ -111,10 +111,13 @@ async function jadiJpeg(file){
   return b}
 
 async function kirim(){if(!S.bukti||S.sibuk)return;S.sibuk=true;S.galat="";render();
-  try{const path=S.uid+"/"+crypto.randomUUID()+".jpg";
+  try{const h=[...new Uint8Array(await crypto.subtle.digest("SHA-256",await S.bukti.arrayBuffer()))].map(b=>b.toString(16).padStart(2,"0")).join("");
+    const path=S.uid+"/"+h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20,32)+".jpg"; // foto sama = nama sama
     const {error}=await S.sb.storage.from("booth-bukti").upload(path,S.bukti,{contentType:"image/jpeg",upsert:false});
-    if(error)throw error;
-    const p=produk();await rpc("booth_buy_qris",p?{p_proof:path,p_variant:p.id}:{p_proof:path});
+    if(error&&!/exist|duplicate/i.test(error.message||""))throw error; // kirim ulang setelah sinyal putus: berkas sudah ada
+    const p=produk();
+    try{await rpc("booth_buy_qris",p?{p_proof:path,p_variant:p.id}:{p_proof:path})}
+    catch(e){if(!(error&&/sudah dipakai/.test(e.message||"")))throw e} // kiriman pertama ternyata sudah masuk
     S.bukti=null;if(S.pratinjau)URL.revokeObjectURL(S.pratinjau);S.pratinjau=null;
     G.centang();toast("Bukti terkirim. Tunggu kasir mengecek ya.");await muat()}
   catch(e){S.galat=errMsg(e)}finally{S.sibuk=false;render()}}
@@ -125,7 +128,7 @@ async function muat(){try{S.info=await rpc("booth_member");S.galat=""}
 
 async function mulai(){
   if(!CFG.supabaseUrl||!CFG.supabaseKey){$("app").innerHTML=`<section class="card"><h2>Belum dipasang</h2></section>`;return}
-  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-auth"}});
+  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-auth"},...(window.Gerak&&Gerak.fetchBatas?{global:{fetch:Gerak.fetchBatas(20000)}}:{})});
   const {data}=await S.sb.auth.getSession();
   S.uid=data&&data.session?data.session.user.id:null;
   if(!S.uid)return render();

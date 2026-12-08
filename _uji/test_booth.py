@@ -645,3 +645,22 @@ def test_setelan_cetak_dan_cetak_ulang_kasir(db):
     assert j(db, "select booth_print_list()", kasir2) == [] and lihat(foto) == [("0",)]
     with pytest.raises(SqlError, match="Khusus staf"):
         db.sql("select booth_print_list()", sebagai=db.member("6281200000077"))
+
+
+def test_selesai_dikirim_ulang_dengan_token_sama_dapat_qr_sama(db):
+    """Audit 8 Des: balasan booth_finish hilang -> iPad kirim ulang -> QR yang sama, bukan galat."""
+    kru, _ = siap(db)
+    sesi = mulai(db, kru)
+    unggah(db, kru, sesi)
+    tok = "0123456789abcdef0123456789abcdef"
+    p = {"token": tok, "session": sesi, "photo_path": f"{kru['sub']}/{sesi}/photo.jpg",
+         "photo_sig": "eyJhbGciOiJIUzI1NiJ9.x.y", "shots": 2, "mirror": False}
+    a = j(db, f"select booth_finish($p${json.dumps(p)}$p$::jsonb)", kru)
+    b = j(db, f"select booth_finish($p${json.dumps(p)}$p$::jsonb)", kru)
+    assert a["token"] == b["token"] == tok and a["expires_at"] == b["expires_at"]
+    assert db.sql("select count(*) from booth_memories") == [("1",)]
+    # token lain untuk sesi yang sudah selesai tetap ditolak
+    p["token"] = "f" * 32
+    with pytest.raises(SqlError, match="Sesi sudah selesai"):
+        j(db, f"select booth_finish($p${json.dumps(p)}$p$::jsonb)", kru)
+
