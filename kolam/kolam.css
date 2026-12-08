@@ -391,3 +391,7 @@ p,li{text-wrap:pretty}
 .seg button{min-width:0;overflow-wrap:anywhere}
 @media (max-width:300px){.pick{grid-template-columns:58px minmax(0,1fr)}.pick .step{grid-column:1/-1;justify-self:end}.seg button{letter-spacing:0;font-size:14px}}
 ul.hadiah li>div,ul.hadiah li>div>*{min-width:0;overflow-wrap:anywhere}
+/* Audit 8 Des: kontras AA mode terang; denyut kartu SR/UR berhenti setelah 4x (box-shadow berat di HP murah) */
+.wait{color:#7A5A16}
+.chip:disabled{color:var(--muted);border-style:dashed;cursor:not-allowed}
+.flip.open .front.glow-SR,.flip.open .front.glow-UR{animation-iteration-count:4}
