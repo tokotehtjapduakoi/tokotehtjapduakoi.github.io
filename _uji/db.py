@@ -95,7 +95,8 @@ class Db:
             # Paket Sambutan & perk mingguan dimatikan di uji (hasil tergantung tanggal/hari); diuji tersendiri
             cls._psql(nama, "do $$ begin if to_regclass('public.kk_perk') is not null then "
                             "update public.kk_program set value = 0 where key = 'sambutan_sampai'; "
-                            "update public.kk_perk set aktif = false; end if; end $$;")
+                            "update public.kk_perk set aktif = false; end if; "
+                            "update public.kk_program set value = 0 where key = 'ultah_voucher'; end $$;")
             cls._templat = nama
         return cls._templat
 

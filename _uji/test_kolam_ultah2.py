@@ -17,9 +17,10 @@ def member_siap(db, phone="6281300000001", geser=0, trx=1, umur=60):
     return m
 
 
-def nyalakan(db, tarikan=1, upsize=1):
+def nyalakan(db, tarikan=0, voucher=1):
+    """Bawaan = keputusan pemilik 9 Des: voucher Teh Tarik gratis, tanpa tarikan."""
     db.sql(f"update kk_program set value = {tarikan} where key = 'ultah_tarikan'")
-    db.sql(f"update kk_program set value = {upsize} where key = 'ultah_upsize'")
+    db.sql(f"update kk_program set value = {voucher} where key = 'ultah_voucher'")
 
 
 def ultah(db, m):
@@ -50,11 +51,39 @@ def test_pergantian_tahun(db):
     assert db.sql("select kk__ultah_hari('2000-02-29', '2027-02-20')") == [("2027-02-28",)]
 
 
-def test_klaim_tarikan_upsize_sekali_dan_label(db):
+def test_voucher_teh_tarik_dan_bisa_dicek_kasir(db):
     m = member_siap(db, geser=3)
-    nyalakan(db, tarikan=1, upsize=1)
+    nyalakan(db)
+    assert db.sql("select kk_ultah_claim()", sebagai=m) == [("0",)]
+    (kode, item), = db.sql(f"select code, item from kk_exchanges where member_id = '{m['sub']}' and kind = 'bonus'")
+    assert item == "Teh Tarik Tjap Dua Koi 14 oz gratis · ulang tahun"
+    kasir = db.user("kasir@x.id", peran="kasir")
+    v = json.loads(db.sql(f"select kk_check_voucher('{kode}')", sebagai=kasir)[0][0])
+    assert v["item"] == item and v["used_at"] is None
+    assert db.sql(f"select bonus_pulls from kk_members where user_id = '{m['sub']}'") == [("0",)]
+    with pytest.raises(SqlError, match="sudah diambil"):
+        db.sql("select kk_ultah_claim()", sebagai=m)
+
+
+def test_nama_hadiah_bisa_diganti_pemilik(db):
+    bos = aal2(db.user("bos@x.id", peran="pemilik"))
+    db.sql("select kk_ultah_hadiah_set('Milo Teh Tarik 14 oz gratis')", sebagai=bos)
+    with pytest.raises(SqlError, match="3 sampai 60"):
+        db.sql("select kk_ultah_hadiah_set('x')", sebagai=bos)
+    with pytest.raises(SqlError, match="Khusus pemilik"):
+        db.sql("select kk_ultah_hadiah_set('Es teh')", sebagai=aal2(db.user("k@x.id", peran="kasir")))
+    m = member_siap(db, geser=1)
+    nyalakan(db)
+    assert json.loads(db.sql("select kk_ultah()", sebagai=m)[0][0])["voucher"] == "Milo Teh Tarik 14 oz gratis"
+    db.sql("select kk_ultah_claim()", sebagai=m)
+    assert db.sql("select item from kk_exchanges") == [("Milo Teh Tarik 14 oz gratis · ulang tahun",)]
+
+
+def test_tarikan_bila_dinyalakan_berlabel_ultah(db):
+    m = member_siap(db, geser=3)
+    nyalakan(db, tarikan=1, voucher=0)
     assert db.sql("select kk_ultah_claim()", sebagai=m) == [("1",)]
-    assert db.sql(f"select item from kk_exchanges where member_id = '{m['sub']}' and kind = 'bonus'") == [("Upsize 14 oz jadi 22 oz · hadiah ulang tahun",)]
+    assert db.sql("select count(*) from kk_exchanges") == [("0",)]
     with pytest.raises(SqlError, match="sudah diambil"):
         db.sql("select kk_ultah_claim()", sebagai=m)
     db.sql("select kk_pull_bonus()", sebagai=m)
@@ -76,7 +105,7 @@ def test_mati_dan_anti_curang(db):
 def test_sambutan_dan_ultah_label_terpisah(db):
     db.sql("update kk_program set value = 20991231 where key = 'sambutan_sampai'")
     m = member_siap(db)
-    nyalakan(db, tarikan=2, upsize=0)
+    nyalakan(db, tarikan=2, voucher=0)
     db.sql("select kk_ultah_claim()", sebagai=m)
     for _ in range(3):
         db.sql("select kk_pull_bonus()", sebagai=m)
@@ -94,7 +123,7 @@ def test_daftar_ultah_minggu_khusus_pemilik(db):
         db.sql("select kk_ultah_minggu()", sebagai=kasir)
     db.sql("select kk_program_set('ultah_tarikan', 1)", sebagai=bos)
     with pytest.raises(SqlError, match="tidak wajar"):
-        db.sql("select kk_program_set('ultah_upsize', 2)", sebagai=bos)
+        db.sql("select kk_program_set('ultah_voucher', 2)", sebagai=bos)
 
 
 def test_batal(db):

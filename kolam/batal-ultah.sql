@@ -2,6 +2,7 @@
 -- Tanggal lahir, hadiah, dan voucher yang sudah diterima member tidak dihapus.
 drop function if exists public.kk_ultah_set(int, int, int);
 drop function if exists public.kk_ultah_minggu();
+drop function if exists public.kk_ultah_hadiah_set(text);
 
 create or replace function public.kk_ultah() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
@@ -73,6 +74,6 @@ begin
 end $$;
 
 drop function if exists public.kk__ultah_hari(date, date);
-delete from public.kk_program where key = 'ultah_upsize';
+delete from public.kk_program where key = 'ultah_voucher';
 grant execute on function public.kk_ultah(), public.kk_ultah_set(date), public.kk_ultah_claim(), public.kk_pull_bonus(), public.kk_program_set(text, int) to authenticated;
 -- kolom kk_members.birthday_tahun & ultah_sisa dibiarkan

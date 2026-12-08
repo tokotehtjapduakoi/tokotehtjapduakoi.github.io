@@ -22,7 +22,7 @@ async function lingkungan(isi) {
 }
 
 test("ulang tahun: isi saat Gabung (tanpa tahun), hadiah H-7 di tab Tarik, sekali ambil; pemilik lihat daftar + WA", () => lingkungan(async ({ server, browser, sql }) => {
-  await sql.query("update kk_program set value = 1 where key in ('ultah_tarikan', 'ultah_upsize')");
+  await sql.query("update kk_program set value = 1 where key = 'ultah_voucher'"); // keputusan pemilik: voucher Teh Tarik, tanpa tarikan
   const { context, page } = await bukaHalaman(browser, server);
   const galat = [];
   page.on("pageerror", (e) => galat.push(e.message));
@@ -48,9 +48,9 @@ test("ulang tahun: isi saat Gabung (tanpa tahun), hadiah H-7 di tab Tarik, sekal
   await page.getByRole("heading", { name: "Hadiah ulang tahun" }).waitFor();
   await page.screenshot({ path: path.join(LAYAR, "u2-hadiah-ultah-hp.png"), fullPage: true });
   await page.getByRole("button", { name: "Ambil hadiah" }).click();
-  await page.locator("#toast").getByText(/Hadiah ulang tahun masuk: 1 tarikan bonus.*voucher upsize/).waitFor();
-  const { rows: [h] } = await sql.query("select bonus_pulls, ultah_sisa, (select count(*)::int from kk_exchanges where kind = 'bonus') v from kk_members");
-  assert.deepEqual(h, { bonus_pulls: 1, ultah_sisa: 1, v: 1 });
+  await page.locator("#toast").getByText(/Hadiah ulang tahun masuk: voucher di Hadiahku/).waitFor();
+  const { rows: [h] } = await sql.query("select bonus_pulls, (select item from kk_exchanges where kind = 'bonus') v from kk_members");
+  assert.deepEqual(h, { bonus_pulls: 0, v: "Teh Tarik Tjap Dua Koi 14 oz gratis · ulang tahun" });
   assert.equal(await page.getByRole("button", { name: "Ambil hadiah" }).count(), 0, "sekali ambil");
   await page.locator('nav button[data-k="akun"]').click();
   await page.getByText(/Hadiah tahun ini sudah diambil/).waitFor();

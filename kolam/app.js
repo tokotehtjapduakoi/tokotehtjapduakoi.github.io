@@ -232,10 +232,10 @@ const tglPendek=d=>new Date(d+"T00:00:00").toLocaleDateString("id-ID",{day:"nume
 const pilihUltah=(idp,tahun)=>`<div class="ultah-pilih"><label for="${idp}-t">Tanggal<select id="${idp}-t"><option value="">-</option>${Array.from({length:31},(_,i)=>`<option>${i+1}</option>`).join("")}</select></label>
   <label for="${idp}-b">Bulan<select id="${idp}-b"><option value="">-</option>${BULAN.slice(1).map((b,i)=>`<option value="${i+1}">${b}</option>`).join("")}</select></label>
   ${tahun?`<label for="${idp}-y">Tahun (opsional)<input id="${idp}-y" class="txt" inputmode="numeric" maxlength="4" autocomplete="bday-year" placeholder="mis. 1998"></label>`:""}</div>`;
-const hadiahUltah=u=>[u.bonus>0?`${u.bonus} tarikan kartu gratis`:"",u.upsize?"voucher upsize 14 oz jadi 22 oz":""].filter(Boolean).join(" + ");
+const hadiahUltah=u=>[u.voucher?esc(u.voucher):"",u.bonus>0?`${u.bonus} tarikan kartu gratis`:""].filter(Boolean).join(" + ");
 // Kartu ambil hadiah: tampil di tab Tarik dan Akun selama jendela H-7 sampai H+6.
 const vUltahKlaim=()=>ultah&&ultah.can_claim?`<section class="card sambutan"><h2>Hadiah ulang tahun</h2><p class="small">Selamat ulang tahun (${esc(tglPendek(ultah.hari))})! Ambil ${hadiahUltah(ultah)} dari Tjap Dua Koi. Berlaku sampai ${esc(tglPendek(ultah.sampai))}.</p><button class="btn gold" id="ulc" type="button">Ambil hadiah</button></section>`:"";
-function vUltah(){if(!ultah)return "";const aktif=ultah.bonus>0||ultah.upsize;
+function vUltah(){if(!ultah)return "";const aktif=ultah.bonus>0||!!ultah.voucher;
   if(!ultah.birthday)return `<section class="card"><h2>Ulang tahun</h2><p class="small muted">Isi sekali saja, tahun tidak wajib${aktif?`. Menjelang ulang tahun kamu dapat <b>${hadiahUltah(ultah)}</b>`:""}.</p>
     ${pilihUltah("ul",true)}<button class="btn" id="uls" type="button">Simpan ulang tahun</button></section>`;
   if(ultah.can_claim)return vUltahKlaim();
@@ -501,7 +501,7 @@ function vAkun(){return header()+vLevel()+`<div id="ultah-box">${vUltah()}</div>
 function bindUltah(){const us=$("uls");if(us)us.onclick=async()=>{const v=isiUltah("ul");if(!v.t||!v.b){G.goyang(us.closest(".card"));return toast("Pilih tanggal dan bulan ulang tahunmu.")}
     if(v.y!==null&&!/^\d{4}$/.test(String(v.y)))return toast("Tahun 4 angka, atau kosongkan.");us.disabled=true;
     try{await rpc("kk_ultah_set",{p_tanggal:v.t,p_bulan:v.b,p_tahun:v.y});await loadUltah();toast("Ulang tahun tersimpan.");render()}catch(e){us.disabled=false;toast(errMsg(e))}};
-  const uc=$("ulc");if(uc)uc.onclick=async()=>{uc.disabled=true;try{const up=ultah&&ultah.upsize,n=await rpc("kk_ultah_claim");await loadMe();await loadUltah();G.centang();toast(`Hadiah ulang tahun masuk: ${[n>0?n+" tarikan bonus (tab Tarik)":"",up?"voucher upsize di Hadiahku":""].filter(Boolean).join(" + ")}.`);render()}catch(e){uc.disabled=false;toast(errMsg(e))}};}
+  const uc=$("ulc");if(uc)uc.onclick=async()=>{uc.disabled=true;try{const up=ultah&&ultah.voucher,n=await rpc("kk_ultah_claim");await loadMe();await loadUltah();G.centang();toast(`Hadiah ulang tahun masuk: ${[n>0?n+" tarikan bonus (tab Tarik)":"",up?"voucher di Hadiahku (tunjukkan ke kasir)":""].filter(Boolean).join(" + ")}.`);render()}catch(e){uc.disabled=false;toast(errMsg(e))}};}
 function bindAkun(){if(!ultah)loadUltah().then(()=>{const b=$("ultah-box");if(ultah&&b){b.innerHTML=vUltah();bindUltah()}});bindUltah();
   $("sv").onclick=G.bungkus($("sv"),async()=>{const n=$("nn").value.trim();if(!n){G.goyang($("nn"));return toast("Nama panggilan tidak boleh kosong.")}
     try{await rpc("kk_update_profile",{p_nickname:n,p_show:$("show").checked});await loadMe();board=null;toast("Tersimpan.");render()}catch(e){toast(errMsg(e))}});

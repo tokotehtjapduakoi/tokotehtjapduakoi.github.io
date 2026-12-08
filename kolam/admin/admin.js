@@ -205,9 +205,11 @@ async function vUltahMinggu(){if(!owner()||!mfaOk())return "";let L;
     :`<p class="small muted">Tidak ada member yang ulang tahun dalam 7 hari ke depan.</p>`}</section>`}
 // Pemilik + 2 langkah: angka Paket Sambutan dan perk tiap hari. Semua angka di sini draf sampai pemilik menyimpan.
 async function vProgram(){if(!owner()||!mfaOk())return "";
-  try{const [g,pk]=await Promise.all([q(sb.from("kk_program").select("key,value").in("key",["sambutan_poin","sambutan_tarikan","sambutan_kartu","sambutan_sampai","ultah_tarikan","ultah_upsize"])),
+  try{const [g,pk]=await Promise.all([q(sb.from("kk_program").select("key,value").in("key",["sambutan_poin","sambutan_tarikan","sambutan_kartu","sambutan_sampai","ultah_tarikan","ultah_voucher"])),
       q(sb.from("kk_perk").select("hari,jenis,judul,detail,aktif").order("hari"))]);
-    prog={v:Object.fromEntries(g.map(x=>[x.key,x.value])),perk:Object.fromEntries(pk.filter(x=>x.aktif).map(x=>[x.hari,x]))}}
+    // nama hadiah ulang tahun (kolam/ultah.sql); belum dipasang = null
+    const st=await q(sb.from("kk_settings").select("ultah_hadiah").eq("id",1).maybeSingle()).catch(()=>null);
+    prog={v:Object.fromEntries(g.map(x=>[x.key,x.value])),hadiah:st&&st.ultah_hadiah,perk:Object.fromEntries(pk.filter(x=>x.aktif).map(x=>[x.hari,x]))}}
   catch(e){if(KoiMfa.sesiHabis(e))throw e;return `<section class="card"><h2>Program member</h2><p class="small muted">Jalankan kolam/sambutan.sql di Supabase untuk membuka Paket Sambutan dan perk mingguan.</p></section>`}
   if(!("sambutan_poin" in prog.v))return `<section class="card"><h2>Program member</h2><p class="small muted">Jalankan kolam/sambutan.sql di Supabase untuk membuka Paket Sambutan dan perk mingguan.</p></section>`;
   const v=prog.v,tgl=v.sambutan_sampai>0?String(v.sambutan_sampai).replace(/(\d{4})(\d\d)(\d\d)/,"$1-$2-$3"):"";
@@ -217,9 +219,10 @@ async function vProgram(){if(!owner()||!mfaOk())return "";
   <label for="pg-tarik">Tarikan gratis<input id="pg-tarik" inputmode="numeric" autocomplete="off" value="${v.sambutan_tarikan}"></label></div>
   <label class="row" for="pg-kartu" style="justify-content:flex-start;gap:10px"><input id="pg-kartu" type="checkbox"${v.sambutan_kartu>0?" checked":""}><span>Kartu Kohaku pembuka masuk koleksi</span></label>
   <label for="pg-sampai">Berlaku untuk yang daftar sampai (kosongkan = matikan)<input id="pg-sampai" type="date" value="${tgl}"></label>
-  ${"ultah_upsize" in v?`<h3>Hadiah ulang tahun</h3><p class="small muted">Terbuka 7 hari sebelum ulang tahun, berlaku 14 hari, sekali setahun. Untuk member yang sudah pernah belanja dan terdaftar minimal 30 hari.</p>
+  ${"ultah_voucher" in v?`<h3>Hadiah ulang tahun</h3><p class="small muted">Terbuka 7 hari sebelum ulang tahun, berlaku 14 hari, sekali setahun. Untuk member yang sudah pernah belanja dan terdaftar minimal 30 hari.</p>
   <label for="pg-ul">Tarikan gratis saat ulang tahun (0 = tidak ada)<input id="pg-ul" inputmode="numeric" autocomplete="off" value="${v.ultah_tarikan||0}"></label>
-  <label class="row" for="pg-ulup" style="justify-content:flex-start;gap:10px"><input id="pg-ulup" type="checkbox"${v.ultah_upsize>0?" checked":""}><span>Voucher upsize 14 oz jadi 22 oz</span></label>`:""}
+  <label class="row" for="pg-ulup" style="justify-content:flex-start;gap:10px"><input id="pg-ulup" type="checkbox"${v.ultah_voucher>0?" checked":""}><span>Voucher hadiah di Hadiahku (dipakai di Kasir dengan kode TK-)</span></label>
+  <label for="pg-ulnama">Nama hadiah (tampil di Hadiahku)<input id="pg-ulnama" class="txt" style="text-transform:none" maxlength="60" autocomplete="off" value="${esc(prog.hadiah||"")}"></label>`:""}
   <h3>Perk mingguan</h3><p class="small muted">Tampil di halaman member sebagai "Perk minggu ini". Biaya upsize: cek di file HPP pribadimu.</p>
   ${[1,2,3,4,5,6,7].map(h=>{const x=prog.perk[h]||{};return `<fieldset class="perk-hari-atur"><legend>${HARI[h]}</legend>
     <label for="pk-j-${h}">Jenis<select id="pk-j-${h}">${JENIS.map(([k,l])=>`<option value="${k}"${(x.jenis||"")===k?" selected":""}>${l}</option>`).join("")}</select></label>
@@ -229,12 +232,14 @@ async function vProgram(){if(!owner()||!mfaOk())return "";
   <a class="btn ghost" href="../poster.html" target="_blank" rel="noopener">Cetak poster QR daftar (A6)</a></section>`}
 async function simpanProgram(){const n=id=>{const t=$(id).value.trim();return /^\d+$/.test(t)?+t:NaN};
   const tg=$("pg-sampai").value,nilai={sambutan_poin:n("pg-poin"),sambutan_tarikan:n("pg-tarik"),sambutan_kartu:$("pg-kartu").checked?1:0,sambutan_sampai:tg?+tg.replace(/-/g,""):0};
-  if($("pg-ul")){nilai.ultah_tarikan=n("pg-ul");nilai.ultah_upsize=$("pg-ulup").checked?1:0}
+  if($("pg-ul")){nilai.ultah_tarikan=n("pg-ul");nilai.ultah_voucher=$("pg-ulup").checked?1:0}
+  const nmUl=$("pg-ulnama")?$("pg-ulnama").value.trim():null;if(nmUl!==null&&(nmUl.length<3||nmUl.length>60)){$("pg-ulnama").focus();return toast("Nama hadiah 3 sampai 60 huruf.")}
   if(Object.values(nilai).some(Number.isNaN)){G.goyang($("program"));return toast("Isi angka bulat untuk poin dan tarikan.")}
   for(const h of [1,2,3,4,5,6,7])if($("pk-j-"+h).value&&!$("pk-t-"+h).value.trim()){$("pk-t-"+h).focus();return toast("Isi judul perk hari "+HARI[h]+".")}
   try{for(const [k,val] of Object.entries(nilai))if(prog.v[k]!==val)await rpc("kk_program_set",{p_key:k,p_value:val});
     for(const h of [1,2,3,4,5,6,7]){const x=prog.perk[h]||{},j=$("pk-j-"+h).value,t=$("pk-t-"+h).value.trim(),d=$("pk-d-"+h).value.trim();
       if(j!==(x.jenis||"")||(j&&(t!==x.judul||d!==(x.detail||""))))await rpc("kk_perk_set",{p_hari:h,p_jenis:j,p_judul:t,p_detail:d})}
+    if(nmUl!==null&&nmUl!==prog.hadiah)await rpc("kk_ultah_hadiah_set",{p_nama:nmUl});
     G.getar("sukses");toast("Program member tersimpan.");render()}
   catch(e){toast(errMsg(e))}}
 
