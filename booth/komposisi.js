@@ -173,6 +173,23 @@ function struk(o){
     putus(y-12,P.emas);y+=22;
     baris(en?"TOTAL SONGS":"TOTAL LAGU",String(daftar.length),y,`800 24px ${mono}`,P.marun);y+=28;
     teks(en?"Played at the Tjap Dua Koi caravan":"Diputar di karavan Tjap Dua Koi",W/2,y,`600 18px ${mono}`);y+=16;ombak(y,P.emas);y+=40;
+  }else if(T.jenis==="form"){ // tiket & surat ala-ala (bandara, kapal, bioskop, resep, saldo)
+    const F=D.form[T.form],L2=v=>v&&!Array.isArray(v)&&v[lang]?v[lang]:v;
+    const isi=v=>String(v).replace("#JAM",jam).replace(/#/g,()=>String(Math.floor(rnd()*10))).replace(/@/g,()=>"ABCDEFGH"[Math.floor(rnd()*8)]);
+    warna(P.hijau);x.fillRect(KI,y-30,KA-KI,44);warna(P.terang);teks(L2(F.judul),W/2,y,`800 22px ${mono}`,"center",KA-KI-20);warna(P.tinta);y+=50;
+    if(F.besar&&F.besar.asal){const [ka,na]=F.besar.asal,[kb,nb]=pilih(L2(F.besar.tujuan));
+      teks(ka,KI,y+30,`800 58px ${mono}`,"left");teks(kb,KA,y+30,`800 58px ${mono}`,"right");
+      teks(L2(na),KI,y+58,`600 19px ${mono}`,"left");warna(P.marun);teks(nb,KA,y+58,`700 19px ${mono}`,"right");warna(P.tinta);
+      x.save();x.lineWidth=4;x.strokeStyle=P.emas;const ax=W/2;x.beginPath();x.moveTo(ax-60,y+12);x.lineTo(ax+60,y+12);x.lineTo(ax+46,y);x.moveTo(ax+60,y+12);x.lineTo(ax+46,y+24);x.stroke();x.restore();y+=96}
+    else if(F.besar&&F.besar.teks){warna(P.marun);for(const b of bungkus(pilih(L2(F.besar.teks)),`800 34px ${mono}`,KA-KI)){teks(b,W/2,y+10,`800 34px ${mono}`);y+=40}warna(P.tinta);y+=18}
+    putus(y-14,P.emas);y+=22;
+    const baris2=(k,v,Y,f)=>{teks(k,KI,Y,f,"left",170);warna(P.marun);teks(v,KA,Y,f,"right",KA-KI-180);warna(P.tinta)}; // nilai panjang: kolom kanan lebar
+    for(const [lab,v] of F.baris||[]){baris2(L2(lab),isi(pilih(L2(v))),y,`700 21px ${mono}`);y+=32}
+    if(F.pasang){putus(y-10,P.emas);y+=24;for(const [k,v] of ambil(F.pasang[lang],F.pasang.n)){teks(k,KI,y,`700 22px ${mono}`,"left",KA-KI-190);warna(P.marun);teks(v,KA,y,`700 22px ${mono}`,"right",180);warna(P.tinta);y+=34}}
+    if(F.total){garisTebal(y-12,P.hijau);y+=26;baris(F.total[lang][0],F.total[lang][1],y,`800 28px ${mono}`,P.marun);y+=24}
+    if(F.barcode){y+=6;const bw=KA-KI;let bx=KI;warna(P.tinta);while(bx<KI+bw-4){const w=1+Math.floor(rnd()*4);x.fillRect(bx,y,w,46);bx+=w+1+Math.floor(rnd()*3)}y+=62}
+    ombak(y,P.emas);y+=36;
+    if(F.catatan){for(const b of bungkus(pilih(F.catatan[lang]),`italic 600 20px ${mono}`,KA-KI)){teks(b,W/2,y,`italic 600 20px ${mono}`);y+=26}}
   }else{ // daftar kenangan
     teks(en?"QTY  ITEM":"QTY  PESANAN",KI,y,`800 21px ${mono}`,"left");teks(en?"PRICE":"HARGA",KA,y,`800 21px ${mono}`,"right");y+=12;putus(y,P.emas);y+=32;
     const sisa=A.item[lang].slice(),item=[...T.item[lang]];

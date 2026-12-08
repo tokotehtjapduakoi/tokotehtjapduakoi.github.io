@@ -262,7 +262,7 @@ const ikonLayout=l=>I.ikonLayout(l);
 // Pilihan struk di layar awal. Sahabat/Ulang Tahun/Kencan = Struk Kenangan dengan 3 baris pesanan lain: disembunyikan supaya tidak tumpang tindih.
 // Pemilik 9 Des: pilihan struk dikelompokkan per kategori, satu layar = satu kategori. Tema penyanyi/band baru masuk "musik"
 // (hanya dengan gambar/izin dari pemilik).
-const KATEGORI_STRUK={musik:["playlist","hindia","perunggu"],momen:["klasik","sahabat","ultah","kencan"],seru:["ramalan","makanan"]};
+const KATEGORI_STRUK={musik:["playlist","hindia","perunggu"],momen:["klasik","sahabat","ultah","kencan"],tiket:["bandara","kapal","bioskop"],seru:["ramalan","makanan","resep","saldo"]};
 const katStruk=()=>KATEGORI_STRUK[S.katStruk]?S.katStruk:"musik";
 // Pemilik 6 Des 2026: hanya Asli + hitam putih. Menyalakan lagi: isi FILTER_BOOTH dengan nama dari I.FILTER_URUT.
 const FILTER_BOOTH=["asli","mono"];
