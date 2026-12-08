@@ -332,7 +332,9 @@ input:focus{outline:none;border-color:var(--emas)}
 
 /* Proses: cangkir di tengah cincin berputar */
 .proses .tinta{position:relative;display:grid;place-items:center;border:0;animation:none;color:var(--emas)}
-.proses .tinta::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(201,162,75,.3);border-top-color:var(--emas);animation:putar 1.1s linear infinite}
+.proses .tinta::before,.proses .tinta::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--emas);opacity:0;animation:riak 2.4s cubic-bezier(.2,.6,.3,1) infinite}
+.proses .tinta::after{animation-delay:1.2s}
+@keyframes riak{0%{transform:scale(.72);opacity:.75}100%{transform:scale(1.9);opacity:0}}
 .proses .tinta .ik{width:44px;height:44px}
 
 /* Hasil: QR dalam bingkai sudut emas, 3 langkah sebaris */
@@ -580,3 +582,21 @@ h1,h2,.judul-besar{font-family:var(--f-judul);font-weight:600;text-transform:upp
   .qris-kiosk p{overflow-wrap:anywhere}}
 @media (max-width:300px){.jejak li{gap:3px}.jejak .titik{width:22px;height:22px;font-size:11px}.jejak{flex-wrap:wrap;row-gap:4px}}
 @media (max-width:340px){.sambut-atas .merek>span:not(.merek-logo){display:none}.bahasa{gap:6px}.tinjau-aksi #simpan{white-space:normal;line-height:1.15;font-size:16px}.tinjau-atur{overflow-x:hidden}}
+
+/* Pemuat bertema (pemilik 9 Des: ganti pemuat yang memutar monoton). */
+/* Tombol sibuk: tiga gelembung koi naik-turun (menimpa spinner bersama gerak.css hanya di booth) */
+.g-sibuk::after{border:0;border-radius:0;width:1.6em;height:.45em;margin-top:-.22em;background:radial-gradient(circle,currentColor 42%,transparent 46%) 0 50%/.53em .45em repeat-x;animation:gelembung 1s ease-in-out infinite}
+@keyframes gelembung{0%,100%{transform:translateY(1px);opacity:.55}50%{transform:translateY(-3px);opacity:1}}
+/* Cetak struk: kertas keluar dari printer mini baris demi baris */
+.cetak-bingkai{position:relative;display:inline-grid;place-items:center}
+.printer-mini{position:absolute;left:-22px;right:-22px;top:-20px;height:46px;border-radius:14px;background:linear-gradient(#2c2c30,#131316);
+  box-shadow:0 12px 26px rgba(0,0,0,.5);z-index:2;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+.printer-mini::after{content:"";position:absolute;left:22px;right:22px;bottom:9px;height:5px;border-radius:3px;background:#050506}
+.printer-mini .led{position:absolute;right:18px;top:11px;width:8px;height:8px;border-radius:50%;background:#7dffa6;box-shadow:0 0 10px #7dffa6;animation:led .7s steps(2) infinite}
+@keyframes led{50%{opacity:.25}}
+.mencetak .printer-mini{opacity:1;visibility:visible}
+.hasil-foto.mencetak img{animation:keluar-printer var(--durasi,20s) steps(60,end) both}
+.hasil-foto.tercetak img{animation:none}
+@keyframes keluar-printer{from{clip-path:inset(0 0 100% 0);transform:translateY(-4%)}to{clip-path:inset(0 0 0 0);transform:none}}
+@media (prefers-reduced-motion:reduce){.hasil-foto.mencetak img{animation:none}.printer-mini .led,.g-sibuk::after{animation:none}
+  .proses .tinta::before,.proses .tinta::after{animation:none;opacity:.4;transform:none}}

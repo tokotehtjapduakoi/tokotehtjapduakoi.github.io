@@ -236,7 +236,7 @@ const V={
       <div class="baris tinjau-aksi"><button class="btn ghost" id="batal">${esc(t("batal"))}</button><button class="btn" id="simpan">${ikon("bintang")}${esc(t("simpan"))}</button></div></div></div>`,
   proses:()=>`<div class="layar-penuh sambut proses"><div class="tinta" aria-hidden="true"><img src="../assets/logo.png" alt=""></div><h1>${esc(t("proses"))}</h1>
     <p class="muted">${esc(t("prosesIsi"))}</p><p class="kode small" id="prog">${esc(t("unggah",{p:0}))}</p></div>`,
-  hasil:()=>`<div class="layar hasil"><div class="hasil-foto"><img id="hf" alt="" src="${esc(S.fotoUrl)}"></div>
+  hasil:()=>`<div class="layar hasil"><div class="hasil-foto" id="hfoto"><div class="cetak-bingkai"><div class="printer-mini" aria-hidden="true"><span class="led"></span></div><img id="hf" alt="" src="${esc(S.fotoUrl)}"></div></div>
     <div class="hasil-qr"><h1>${esc(t("hasil"))}</h1>
       <div class="qr-bingkai"><div class="qr" id="qr" aria-label="${esc(t("pindai"))}"></div></div>
       <ol class="langkah-bulat sebaris">${["hasilLangkah1","hasilLangkah2","hasilLangkah3"].map((k,i)=>`<li><span class="bulat">${i+1}</span><span>${esc(t(k))}</span></li>`).join("")}</ol>
@@ -513,14 +513,18 @@ async function cetakStruk(q){
   const qr=new Image();qr.src="data:image/svg+xml,"+encodeURIComponent(q.createSvgTag({cellSize:6,margin:2}));
   await qr.decode().catch(()=>{});
   b.disabled=true;info.textContent=t("cetakJalan");
+  // Animasi: struk keluar dari printer baris demi baris, selama perkiraan waktu kirim BLE (±4,5 KB/dtk). Hanya tampilan: cetak tidak menunggu animasi.
+  const bingkai=$("hfoto"),kv=kanvasCetak(),bait=C.lebar()/8*(kv.height*C.lebar()/kv.width+300)*Math.max(1,cetakAtur().salinan);
+  const animasi=on=>{if(!bingkai)return;const img=$("hf");if(on){bingkai.classList.remove("tercetak");bingkai.style.setProperty("--durasi",Math.max(6,Math.round(bait/4500))+"s");bingkai.classList.add("mencetak")}
+    else if(bingkai.classList.contains("mencetak")){if(img)img.style.animationDuration=".45s";setTimeout(()=>{bingkai.classList.remove("mencetak");bingkai.classList.add("tercetak");if(img)img.style.animationDuration=""},480)}};
   try{
-    if(C.didukung()){await C.cetak(kanvasCetak(),qr,t("cetakQr"),cetakAtur().salinan);info.textContent=t("cetakOk")}
+    if(C.didukung()){animasi(true);await C.cetak(kv,qr,t("cetakQr"),cetakAtur().salinan);info.textContent=t("cetakOk")}
     else{ // iPad Safari / tanpa Bluetooth: gambar struk hitam-putih (dithering sama dengan printer) -> Bagikan -> app printer / AirPrint
       const cara=await C.bagikan(await C.gambarStruk(kanvasCetak(),qr,t("cetakQr")),"struk-tjapduakoi.png");
       info.textContent=cara==="batal"?"":t(cara==="bagikan"?"cetakBagikan":"cetakTanpaBt")}
     C.log("cetak struk selesai")
   }catch(e){C.log("cetak struk gagal",e);info.textContent=String(e&&e.message||e)} // pesan BLE jelas (printer klasik/SPP tidak terjangkau Web Bluetooth)
-  finally{b.disabled=false}
+  finally{b.disabled=false;animasi(false)}
 }
 /* Bayar QRIS langsung di iPad: tiket "menunggu" dibuat server, pelanggan bayar lalu menunjukkan kode ke kasir.
    Kasir menerima di /booth/kasir/; layar ini memantau tiap 3 dtk dan lanjut sendiri. Batas 15 menit. */
