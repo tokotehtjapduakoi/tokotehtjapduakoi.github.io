@@ -77,10 +77,16 @@ input:focus{outline:none;border-color:var(--emas)}
 .kisi-tema{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;width:100%;max-width:1100px;margin-top:12px}
 .kisi-tema .kartu-tema{width:220px}
 .kisi-struk{max-width:1100px}
+.tab-struk{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.tab-struk .tab{min-height:52px;padding:0 22px;border-radius:999px;border:1.5px solid rgba(246,239,223,.35);background:transparent;color:var(--krem);
+  font:600 18px var(--f-teks,inherit);display:inline-flex;align-items:center;gap:10px;cursor:pointer}
+.tab-struk .tab small{font:600 13px var(--f-mono);opacity:.7}
+.tab-struk .tab.on{background:var(--emas);border-color:var(--emas);color:#08301F}
+.tab-struk .tab:focus-visible{outline:3px solid var(--emas);outline-offset:3px}
 .kisi-struk .kartu-tema{width:150px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:6px}
 .kisi-struk .kartu-tema small{font-size:13px;line-height:1.35;color:rgba(246,239,223,.78);text-wrap:balance}
-.kisi-struk canvas{height:min(36dvh,300px)}
-@media (orientation:portrait){.kisi-tema.kisi-struk{gap:10px}.kisi-tema.kisi-struk .kartu-tema{width:calc(33.3% - 7px);padding:8px 6px}.kisi-tema.kisi-struk canvas{height:min(19dvh,230px)}}
+.kisi-tema.kisi-struk canvas{height:min(30dvh,250px)}
+@media (orientation:portrait){.kisi-tema.kisi-struk{gap:10px}.kisi-tema.kisi-struk .kartu-tema{width:calc(25% - 8px);padding:8px 6px}.kisi-tema.kisi-struk canvas{height:min(19dvh,230px)}}
 .kartu-tema canvas{height:min(46dvh,360px);width:auto;max-width:100%;border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .langkah{justify-content:center}
 

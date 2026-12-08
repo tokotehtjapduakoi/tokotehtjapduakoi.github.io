@@ -194,7 +194,8 @@ const V={
   // Struk Kenangan: pelanggan cukup memilih jenis struk (tema warna tidak berpengaruh ke struk, jadi dilewati). Lapor pemilik 8 Des.
   struk:()=>`<div class="layar langkah">${kepala("tema")}<h1>${esc(t("pilihStruk"))}</h1>
     <p class="lead">${esc(t("pilihStrukIsi"))}</p>
-    <div class="kisi-tema kisi-struk">${STRUK_PILIHAN.map(j=>`<button type="button" class="kartu-tema" data-struk-pilih="${j}">
+    <div class="tab-struk" role="tablist" aria-label="${esc(t("kategoriStruk"))}">${Object.keys(KATEGORI_STRUK).map(k=>`<button type="button" role="tab" class="tab${katStruk()===k?" on":""}" aria-selected="${katStruk()===k}" data-kat="${k}">${esc(t("kat_"+k))}<small>${KATEGORI_STRUK[k].length}</small></button>`).join("")}</div>
+    <div class="kisi-tema kisi-struk" role="tabpanel">${KATEGORI_STRUK[katStruk()].map(j=>`<button type="button" class="kartu-tema" data-struk-pilih="${j}">
         <canvas data-spv="${j}" aria-hidden="true"></canvas><span>${esc(I.STRUK[j][S.lang])}</span><small>${esc(t("ketStruk_"+j))}</small></button>`).join("")}</div>
     <div class="baris">${tombolKembali("gaya")}</div></div>`,
   tema:()=>{const tm=(S.kiosk.themes||[]);
@@ -259,7 +260,10 @@ const V={
 
 const ikonLayout=l=>I.ikonLayout(l);
 // Pilihan struk di layar awal. Sahabat/Ulang Tahun/Kencan = Struk Kenangan dengan 3 baris pesanan lain: disembunyikan supaya tidak tumpang tindih.
-const STRUK_PILIHAN=["klasik","makanan","ramalan","playlist","hindia","perunggu"];
+// Pemilik 9 Des: pilihan struk dikelompokkan per kategori, satu layar = satu kategori. Tema penyanyi/band baru masuk "musik"
+// (hanya dengan gambar/izin dari pemilik).
+const KATEGORI_STRUK={musik:["playlist","hindia","perunggu"],momen:["klasik","sahabat","ultah","kencan"],seru:["ramalan","makanan"]};
+const katStruk=()=>KATEGORI_STRUK[S.katStruk]?S.katStruk:"musik";
 // Pemilik 6 Des 2026: hanya Asli + hitam putih. Menyalakan lagi: isi FILTER_BOOTH dengan nama dari I.FILTER_URUT.
 const FILTER_BOOTH=["asli","mono"];
 const filterAktif=()=>{const f=S.atur.filter||I.temaCfg(S.tema&&S.tema.config).filter;return FILTER_BOOTH.includes(f)?f:FILTER_BOOTH[0]};
@@ -305,7 +309,8 @@ const B={
   qris(){$("qris-batal").onclick=()=>batalQris()},
   gaya(){document.querySelectorAll("[data-layout]").forEach(b=>b.onclick=()=>{S.layout=b.dataset.layout;b.classList.add("dipilih");
     const tm=S.kiosk.themes||[];if(S.layout==="receipt")ke("struk");else if(tm.length===1){pilihTema(tm[0])}else ke("tema")});kembali()},
-  struk(){document.querySelectorAll("[data-struk-pilih]").forEach(b=>b.onclick=()=>{S.struk=b.dataset.strukPilih;b.classList.add("dipilih");pilihTema((S.kiosk.themes||[])[0])});
+  struk(){document.querySelectorAll("[data-kat]").forEach(b=>b.onclick=()=>{S.katStruk=b.dataset.kat;ke("struk")});
+    document.querySelectorAll("[data-struk-pilih]").forEach(b=>b.onclick=()=>{S.struk=b.dataset.strukPilih;b.classList.add("dipilih");pilihTema((S.kiosk.themes||[])[0])});
     requestAnimationFrame(()=>document.querySelectorAll("[data-spv]").forEach(cv=>{
       const c=R.rangkai({layout:"receipt",shots:[],config:((S.kiosk.themes||[])[0]||{}).config,logo,lang:S.lang,teks:"",struk:{jenis:cv.dataset.spv,benih:"contoh"},skala:0.2});
       cv.width=c.width;cv.height=c.height;cv.getContext("2d").drawImage(c,0,0)}));
@@ -536,7 +541,7 @@ async function batalQris(){clearTimeout(qrisDetak);const q=S.qris;S.qris=null;
   if(q)rpc("booth_kiosk_qris_cancel",{p_device:S.device,p_id:q.id}).catch(()=>{});ke("tiket")}
 function bersihkan(){K.tutup();if(S.fotoUrl)URL.revokeObjectURL(S.fotoUrl);
   Object.assign(S,{layout:null,tema:null,overlay:null,sesi:null,shots:[],motion:null,motionMime:null,motionTidak:false,
-    hadap:"user",cermin:[],motionCermin:false,struk:"klasik",kartu:null,kartuNama:"",elemen:"air",judul:"",pemeran:"",artis:"",lagu:"",
+    hadap:"user",cermin:[],motionCermin:false,struk:"klasik",katStruk:null,kartu:null,kartuNama:"",elemen:"air",judul:"",pemeran:"",artis:"",lagu:"",
     atur:{filter:null,brightness:1,contrast:1,saturation:1},teks:"",tanggal:true,setuju:false,hasil:null,fotoUrl:null,ulangi:null,galat:"",
     tiket:null,tiketGaya:null,tiketGalat:"",cv:null,qris:null});
   S.lang="id";document.documentElement.lang="id"}
