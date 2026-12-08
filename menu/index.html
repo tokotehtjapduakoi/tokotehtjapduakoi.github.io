@@ -251,22 +251,26 @@ function vMenu(items){const kats=[...new Set(items.map(i=>i.category||"Menu"))];
     return `<h2><span>${esc(k)}</span></h2><div class="kat">`+(pakaiGrup?vGrup(g):"")
       +isi.filter(i=>!pakaiGrup||!g.includes(i)).map(i=>`<div class="item"><b>${esc(i.name)}</b>${ketDb(i)}${vIsi(i)}</div>`).join("")+`</div>`}).join("")}
 function segar(){if(ITEMS.length)el.innerHTML=vMenu(ITEMS);
-  const n=nItem();bar.hidden=n===0||!bisaPesan()||!ITEMS.length;simpanDraf();
+  const n=nItem(),sembunyi=n===0||!bisaPesan()||!ITEMS.length;
+  // keranjang naik/turun halus (pegas); tanpa gerak.js langsung tampil/hilang
+  if(!G.buka)bar.hidden=sembunyi;else if(sembunyi&&!bar.hidden&&!bar._gTutup)G.tutup(bar,{ke:"bawah"});else if(!sembunyi&&(bar.hidden||bar._gTutup))G.buka(bar,{dari:"bawah"});simpanDraf();
   $("keranjang").innerHTML=L.map((l,i)=>{const v=V[l.vid],o=labelOpsi(l);return `<div class="baris"><div><b>${esc(v?v.item+" "+v.name:"")}</b>${o?` · ${esc(o)}`:""}<div class="muted">${rp(hargaBaris(l))} × ${l.qty}</div></div>
     <span class="step"><button type="button" data-bk="${i}" aria-label="Kurangi baris ${i+1}">−</button><output>${l.qty}</output><button type="button" data-bt="${i}" aria-label="Tambah baris ${i+1}">+</button></span></div>`}).join("");
   $("kirim").textContent=`Kirim pesanan (${n} item · ${rp(total())})`}
 el.onclick=e=>{const b=e.target.closest("button");if(!b||!bisaPesan())return;
   if(b.dataset.p){if(tambahBaris(Number(b.dataset.p),[]))sorot(b.dataset.p);return}
   if(b.dataset.m){const id=Number(b.dataset.m),l=L.find(x=>x.vid===id&&!x.opts.length);if(l){l.qty--;if(!l.qty)L.splice(L.indexOf(l),1);ubah();G.bump($("kirim"))}return}
-  if(b.dataset.pilih){panel={vid:Number(b.dataset.pilih),opts:[]};if(!(history.state&&history.state.panel))history.pushState({panel:1},"");segar();return}
+  if(b.dataset.pilih){panel={vid:Number(b.dataset.pilih),opts:[]};if(!(history.state&&history.state.panel))history.pushState({panel:1},"");segar();G.buka&&G.buka($("panel"),{dari:"atas"});return}
   if(b.dataset.opsi&&panel){const v=V[panel.vid],o=v.options.find(x=>x.id===Number(b.dataset.opsi));if(!o)return;
     if(panel.opts.includes(o.id))panel.opts=panel.opts.filter(x=>x!==o.id);
     else{if(o.single)panel.opts=panel.opts.filter(x=>{const y=v.options.find(z=>z.id===x);return !(y&&y.single&&y.grp===o.grp)});panel.opts.push(o.id)}segar();return}
   if(b.id==="panel-x"){tutupPanel();return}
   if(b.id==="panel-ok"&&panel){const vid=panel.vid;if(tambahBaris(panel.vid,panel.opts)){tutupPanel();sorot(vid)}}};
 // Pilihan (gula/es) terbuka = satu langkah riwayat: tombol Back HP menutup pilihan, bukan meninggalkan menu.
-function tutupPanel(){panel=null;segar();if(history.state&&history.state.panel)history.back()}
-addEventListener("popstate",()=>{if(panel){panel=null;segar()}});
+// Panel turun halus dulu (Gerak.tutup), baru menu digambar ulang.
+function lipatPanel(){const p=$("panel");panel=null;(p&&G.tutup?G.tutup(p,{ke:"atas"}):Promise.resolve()).then(()=>{if(!panel)segar()})}
+function tutupPanel(){lipatPanel();if(history.state&&history.state.panel)history.back()}
+addEventListener("popstate",()=>{if(panel)lipatPanel()});
 $("keranjang").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.bt){const l=L[Number(b.dataset.bt)];if(l){if(nItem()>=MAKS_ITEM){$("pesan").textContent=`Maksimal ${MAKS_ITEM} item per pesanan.`;G.goyang($("pesan"));return}l.qty++;ubah();G.bump($("kirim"));G.getar(12);G.bunyi&&G.bunyi("ting")}}
   if(b.dataset.bk){const i=Number(b.dataset.bk),l=L[i];if(l){l.qty--;if(!l.qty)L.splice(i,1);ubah();G.bump($("kirim"))}}};

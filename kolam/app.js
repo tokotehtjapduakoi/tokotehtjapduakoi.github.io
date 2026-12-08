@@ -172,7 +172,8 @@ function showReveal(){if(!queue.length){render();if(toast.pending){const m=toast
     setTimeout(()=>{ov.querySelector(".rl").hidden=false;ov.querySelector(".nmx").hidden=false;b.hidden=false;sh.hidden=false;b.focus();
       if(c.t!=="R")G.gembira(f,{bintang:true,n:c.t==="UR"?30:18,jarak:c.t==="UR"?150:90,warna:c.t==="UR"?["#ffd77a","#fff3c4","#C9A24B","#ffffff"]:["#ff9aa8","#ffd1d8","#ffffff"]})},650)};
   f.addEventListener("click",open);f.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}});
-  b.addEventListener("click",()=>{ov.remove();showReveal()});f.focus()}
+  b.addEventListener("click",()=>{b.disabled=true;(G.tutup?G.tutup(ov,{ke:"scale(1.04)",hapus:true}):Promise.resolve(ov.remove())).then(showReveal)});
+  if(G.buka){G.buka(ov,{dari:"none"});G.buka(ov.querySelector(".rv"),{dari:"bawah",ms:700})}f.focus()}
 
 /* Gambar Story 1080×1920 dari kartu, lalu bagikan (HP) atau unduh (komputer). */
 const TIERNM={R:"RARE",SR:"SUPER RARE",UR:"ULTRA RARE"};

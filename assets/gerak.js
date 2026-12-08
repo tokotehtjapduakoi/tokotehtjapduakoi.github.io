@@ -16,6 +16,7 @@
    Gerak.hitung(el)          angka di teks el naik dari 0 (format Rupiah/“jt”/“rb” dipertahankan)
    Gerak.gembira(el, opsi)   konfeti kecil dari tengah el ({warna:[..], n, bintang})
    Gerak.skel(n)             HTML kerangka shimmer untuk daftar yang sedang dimuat
+   Gerak.buka(el,{dari}) / tutup(el,{ke,hapus})  buka/tutup pegas, bisa disela; <details> otomatis halus
    Gerak.pemuat(teks,kecil)  HTML pemuat "Tehnya lagi ditarik" (role=status) pengganti spinner/teks "Memuat"
    Gerak.fetchBatas(ms)      fetch dengan batas waktu ("Sinyal lemah, coba lagi."); Gerak.pesanJaringan(e)
    Penanda "Offline" tampil otomatis saat HP tidak ada sinyal.
@@ -271,6 +272,63 @@
     setTimeout(function () { w.remove(); }, 1500);
   }
 
+  /* ---------- buka / tutup: gerak pegas yang bisa disela ---------- */
+  // Hanya transform + opacity. Tutup di tengah buka (atau sebaliknya) mulai dari posisi saat itu, tidak melompat.
+  // Elemen disembunyikan dengan [hidden] SETELAH animasi tutup selesai (tidak menganimasikan display).
+  var PEGAS = (window.CSS && CSS.supports && CSS.supports("animation-timing-function", "linear(0, 1)"))
+    ? "linear(0,.027,.097,.191,.299,.41,.518,.618,.707,.785,.849,.902,.944,.976,1,1.016,1.027,1.033,1.035,1.033,1.027,1.019,1.012,1.006,1.003,1)"
+    : "cubic-bezier(.2,1.25,.3,1)";
+  var AWAL = { bawah: "translateY(24px)", atas: "translateY(-12px)", tengah: "scale(.94)" };
+  function gerakKe(el, keyframeAkhir, ms, easing) {
+    var cs = getComputedStyle(el), dari = { opacity: cs.opacity, transform: cs.transform === "none" ? "none" : cs.transform };
+    if (el._gAnim) el._gAnim.cancel();
+    var a = el.animate([dari, keyframeAkhir], { duration: ms, easing: easing, fill: "forwards" });
+    el._gAnim = a;
+    return a.finished.then(function () { return a; }, function () { return null; });
+  }
+  function buka(el, o) {
+    if (!el) return Promise.resolve();
+    o = o || {}; var dari = AWAL[o.dari || "tengah"] || o.dari;
+    var baru = el.hidden || !el._gBuka || el._gTutup;   // _gBuka: sudah pernah dibuka lewat Gerak.buka
+    el._gBuka = true;
+    el._gTutup = false; el.hidden = false;
+    if (baru && !el._gAnim) { el.style.opacity = "0"; el.style.transform = dari; }
+    var p = kurangi() ? gerakKe(el, { opacity: 1, transform: "none" }, 160, "ease-out") : gerakKe(el, { opacity: 1, transform: "none" }, o.ms || 560, PEGAS);
+    el.style.opacity = ""; el.style.transform = "";
+    return p.then(function (a) { if (a && el._gAnim === a) { a.cancel(); el._gAnim = null; } });
+  }
+  function tutup(el, o) {
+    if (!el || el.hidden) return Promise.resolve();
+    o = o || {}; var ke = AWAL[o.ke || o.dari || "tengah"] || o.ke;
+    el._gTutup = true;
+    var p = kurangi() ? gerakKe(el, { opacity: 0 }, 120, "ease-in") : gerakKe(el, { opacity: 0, transform: ke }, o.ms || 220, "cubic-bezier(.4,0,1,1)");
+    return p.then(function (a) {
+      if (!a || el._gAnim !== a || !el._gTutup) return;       // disela oleh buka(): biarkan terbuka
+      if (o.hapus) el.remove(); else el.hidden = true;
+      el._gBuka = false;
+      a.cancel(); el._gAnim = null; el._gTutup = false;
+    });
+  }
+  // Lipatan <details>: isi muncul halus saat dibuka, turun halus sebelum ditutup. data-g-diam = tanpa gerak.
+  function pasangLipat() {
+    doc.addEventListener("click", function (e) {
+      var sm = e.target.closest && e.target.closest("summary"), d = sm && sm.parentElement;
+      if (!d || d.tagName !== "DETAILS" || d.hasAttribute("data-g-diam") || sm !== d.querySelector("summary")) return;
+      var isi = [].filter.call(d.children, function (c) { return c !== sm; });
+      if (!d.open) {
+        if (kurangi()) return;
+        requestAnimationFrame(function () { isi.forEach(function (c, i) { c.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: i * 30, easing: PEGAS, fill: "backwards" }); }); });
+        return;
+      }
+      e.preventDefault();
+      if (d._gLipat) return;
+      d._gLipat = true;
+      var ms = kurangi() ? 0 : 160;
+      Promise.all(isi.map(function (c) { return c.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-6px)" }], { duration: ms, easing: "ease-in" }).finished; }))
+        .then(function () { d.open = false; d._gLipat = false; }, function () { d.open = false; d._gLipat = false; });
+    }, true);
+  }
+
   /* ---------- pemuat "Tehnya lagi ditarik" (ganti spinner) ---------- */
   // Gelas atas naik-turun (gaya tarik), aliran teh memanjang, busa di gelas bawah ikut naik. Diam bila "kurangi gerak".
   var GELAS_TEH = '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">' +
@@ -383,6 +441,7 @@
   isiPemuat();
   function mulai() {
     isiPemuat();
+    pasangLipat();
     pasangKetuk();
     pasangBunyi();
     doc.querySelectorAll(".toast").forEach(amatiToast);
@@ -395,7 +454,7 @@
 
   window.Gerak = {
     kurangi: kurangi, getar: getar, sibuk: sibuk, bungkus: bungkus, toast: toast, centang: centang, stempel: stempel, goyang: goyang,
-    layar: layar, masuk: layar, pop: pop, bump: bump, hitung: hitung, hitungSemua: hitungSemua, gembira: gembira, skel: skel, pemuat: pemuat, jenisToast: jenisDari,
+    layar: layar, masuk: layar, pop: pop, bump: bump, hitung: hitung, hitungSemua: hitungSemua, gembira: gembira, skel: skel, pemuat: pemuat, buka: buka, tutup: tutup, jenisToast: jenisDari,
     bunyi: bunyi, bisu: bisu, aturBisu: aturBisu,
     fetchBatas: fetchBatas, pesanJaringan: pesanJaringan, PESAN_LEMAH: PESAN_LEMAH
   };
