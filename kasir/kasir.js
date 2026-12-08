@@ -613,10 +613,10 @@ function bunyiBaru(){try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}
     o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.25)}catch(e){}}
 function panggil(o){try{const na=KasirKode.antrean(o.no),u=new SpeechSynthesisUtterance(`Nomor ${na!=null?na:""}${o.name?", "+o.name:""}, pesanan siap`);
   u.lang="id-ID";speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
-async function muatAntrean(){if(!S.user||!daring())return;
+async function muatAntrean(){if(!S.user||!daring()||AQ.jalan)return;AQ.jalan=true; // sinyal lambat: jangan menumpuk permintaan
   try{const d=await rpc("pos_queue",{}),t=JSON.stringify(d);AQ.galat="";AQ.ts=Date.now();
     if(t!==AQ.teks){const lama=new Set((AQ.data||[]).map(o=>o.id));if(AQ.data&&d.some(o=>!lama.has(o.id)))bunyiBaru();AQ.teks=t;AQ.data=d;if(S.tab==="antrean")render()}}
-  catch(e){AQ.galat=errMsg(e);if(S.tab==="antrean")render()}}
+  catch(e){AQ.galat=errMsg(e);if(S.tab==="antrean")render()}finally{AQ.jalan=false}}
 setInterval(()=>{if(S.tab==="antrean"&&!document.hidden)muatAntrean()},5000);
 const menitLalu=t=>Math.max(0,Math.floor((Date.now()-new Date(t).getTime())/60000));
 function kartuAntrean(o){const m=menitLalu(o.at),na=KasirKode.antrean(o.no);

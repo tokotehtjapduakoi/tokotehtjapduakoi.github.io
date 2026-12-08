@@ -23,7 +23,7 @@ async function muat(){
   const token=decodeURIComponent((location.hash||"").slice(1));
   if(!I.tokenSah(token))return kosong(T.tidak,T.tidakIsi);
   try{
-    const sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:false,autoRefreshToken:false}});
+    const sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:false,autoRefreshToken:false},...(window.Gerak&&Gerak.fetchBatas?{global:{fetch:Gerak.fetchBatas(20000)}}:{})});
     const {data,error}=await sb.rpc("booth_memory",{p_token:token});if(error)throw error;
     if(data.status==="not_found")return kosong(T.tidak,T.tidakIsi);
     if(data.status==="expired")return kosong(T.habis,T.habisIsi);

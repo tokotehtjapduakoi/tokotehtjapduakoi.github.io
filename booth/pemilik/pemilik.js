@@ -249,7 +249,7 @@ async function siap(){
   S.screen="utama";render();
 }
 async function mulai(){
-  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-admin-auth"}}); // login Admin Kolam Koi: satu login + satu kode 2 langkah
+  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-admin-auth"},...(window.Gerak&&Gerak.fetchBatas?{global:{fetch:Gerak.fetchBatas(20000)}}:{})}); // login Admin Kolam Koi: satu login + satu kode 2 langkah
   logo=await R.muatGambar("../../assets/logo.png").catch(()=>null);
   const {data}=await S.sb.auth.getSession();
   if(!data||!data.session){S.screen="masuk";return render()}

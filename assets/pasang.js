@@ -19,7 +19,7 @@
   var promptAsli = null;
 
   var CSS = "position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:9999;max-width:520px;margin:0 auto;" +
-    "display:flex;gap:10px;align-items:center;padding:10px 12px;background:#F6EFDF;color:#1F2A25;border:3px solid #1F2A25;" +
+    "display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 12px;background:#F6EFDF;color:#1F2A25;border:3px solid #1F2A25;" +
     "border-radius:16px;box-shadow:4px 4px 0 #1F2A25;font:500 14px/1.35 Inter,system-ui,sans-serif";
   var BTN = "min-height:44px;padding:8px 14px;border:2.5px solid #1F2A25;border-radius:12px;font:700 14px Inter,system-ui,sans-serif;cursor:pointer";
 
@@ -34,10 +34,10 @@
   function tampil(isi, tombol) {
     if (document.getElementById("pasang-app")) return;
     var el = document.createElement("div");
-    el.id = "pasang-app"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Pasang aplikasi " + nama);
+    el.id = "pasang-app"; el.setAttribute("role", "region"); el.setAttribute("aria-label", "Pasang aplikasi " + nama);
     el.style.cssText = CSS;
-    el.innerHTML = ikon() + '<div style="flex:1;min-width:0">' + isi + "</div>" + (tombol || "") +
-      '<button type="button" data-nanti aria-label="Tutup" style="' + BTN + ';background:transparent;border-color:transparent;padding:8px;font-size:20px;line-height:1">&times;</button>';
+    el.innerHTML = ikon() + '<div style="flex:1 1 140px;min-width:0">' + isi + "</div>" + (tombol || "") +
+      '<button type="button" data-nanti aria-label="Tutup" style="' + BTN + ';background:transparent;color:#1F2A25;border-color:transparent;padding:8px;font-size:20px;line-height:1;margin-left:auto">&times;</button>';
     document.body.appendChild(el);
     el.querySelector("[data-nanti]").onclick = function () { tutup(el, true); };
     var p = el.querySelector("[data-pasang]");

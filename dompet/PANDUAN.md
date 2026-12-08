@@ -84,6 +84,6 @@ Membatalkan: jalankan `docs/batal-migrasi-2.sql` dengan cara yang sama. Data tra
 
 Tab **Laporan** menampilkan per 8 minggu atau 6 bulan: laba-rugi singkat toko (untung operasional), omzet harian dengan garis titik impas, masuk vs keluar per periode, bahan & kemasan dari omzet, biaya per kategori, rata-rata omzet Senin–Minggu, dan buku Keluarga (pemasukan vs biaya hidup).
 
-Aturan hitung: tabungan/emas tidak dihitung biaya hidup; Peralatan = modal sekali, di luar biaya operasional; prive bukan biaya usaha; pindah uang antar-rekening (tabel transfers) tidak masuk laporan.
+Aturan hitung: tabungan/emas tidak dihitung biaya hidup; usaha sampingan (kategori berisi "jual-beli", mis. Hasil/Modal jual-beli: HT, Jumat Berkah) dihitung terpisah sebagai untung usaha sampingan; Peralatan = modal sekali, di luar biaya operasional; prive bukan biaya usaha; pindah uang antar-rekening (tabel transfers) tidak masuk laporan.
 
 Sekali saja: jalankan `dompet/migrasi-3.sql` di SQL Editor project Dompet Koi. Isinya kolom titik impas (diisi di Atur) dan tabel `insights` untuk kartu **Catatan Claude**. Aplikasi hanya membaca catatan; chat Claude menulisnya lewat SQL (contoh `insert` ada di komentar migrasi-3.sql). Membatalkan: `dompet/batal-migrasi-3.sql` (isi catatan tidak dihapus).

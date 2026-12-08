@@ -137,3 +137,12 @@ def test_modul_kasir_dan_keuangan_tidak_bisa_diberikan(db):
     for m in ("kasir", "keuangan"):
         with pytest.raises(SqlError, match="khusus pemilik"):
             db.sql(f"select kk_set_peran('{adm['sub']}', 'admin', '[\"booth\", \"{m}\"]')", sebagai=bos)
+
+
+def test_nama_fungsi_di_encode_tetap_khusus_pemilik(db):
+    """Audit 8 Des: /rpc/kk_set%5Fstaff tidak boleh lolos sebagai modul kolam."""
+    _, adm = pemilik_admin(db, SEMUA)
+    a2 = aal2(adm)
+    for p in ("/rpc/kk_set%5Fstaff", "/rpc/booth_settings%5Fsave", "/rpc/mj_admin%5Fset", "/kk%5Fstaff", "/rpc/KK_SET_STAFF"):
+        assert not boleh(db, a2, p), p
+    assert boleh(db, a2, "/rpc/booth_admin_overview")

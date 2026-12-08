@@ -17,9 +17,7 @@ const PT={R:1,SR:5,UR:25}; // sama dengan Kolam Koi
 const NMID="ID1026609311711";
 
 // Pilihan produk diingat di tab ini: iOS sering memuat ulang halaman setelah pelanggan pindah ke aplikasi e-wallet.
-const S={sb:null,uid:null,info:null,galat:"",sibuk:false,bukti:null,pratinjau:null,produk:Number(sessionStorage.getItem("booth-produk"))||null,jalur:null};
-// Nama berkas acak; crypto.randomUUID tidak ada di iOS < 15.4.
-const acak=()=>crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join("").replace(/(.{8})(.{4})(.{4})(.{4})/,"$1-$2-$3-$4-");
+const S={sb:null,uid:null,info:null,galat:"",sibuk:false,bukti:null,pratinjau:null,produk:Number(sessionStorage.getItem("booth-produk"))||null};
 /* Produk booth yang dipilih (harga rupiah & poin beda per produk). Tanpa daftar produk (server lama) = harga umum. */
 function produk(){const d=(S.info&&S.info.produk)||[];return d.find(p=>p.id===S.produk)||d[0]||null}
 const hargaPoin=()=>{const p=produk();return p&&p.points?p.points:S.info.pay.price_points};
@@ -89,14 +87,14 @@ function render(){const a=$("app");
   a.innerHTML=h;ikat()}
 
 function ikat(){
-  document.querySelectorAll("[data-produk]").forEach(b=>b.onclick=()=>{S.produk=Number(b.dataset.produk);sessionStorage.setItem("booth-produk",S.produk);S.jalur=null;render();G.pop(document.querySelector(`[data-produk="${S.produk}"]`))});
+  document.querySelectorAll("[data-produk]").forEach(b=>b.onclick=()=>{S.produk=Number(b.dataset.produk);sessionStorage.setItem("booth-produk",S.produk);render();G.pop(document.querySelector(`[data-produk="${S.produk}"]`))});
   const t=$("tukar");if(t)t.onclick=async()=>{const r=rencana(),p=produk();
     if(!confirm(`Tukar ${hargaPoin()} poin jadi 1 tiket ${p?p.name:"booth"}? Kartu yang dipakai hilang dari koleksi duplikatmu.`))return;
     S.sibuk=true;render();
     try{const x=await rpc("booth_buy_points",p?{p_cards:r.sel,p_variant:p.id}:{p_cards:r.sel});G.stempel();toast("Tiket siap: "+x.code);await muat()}
     catch(e){toast(errMsg(e))}finally{S.sibuk=false;render()}};
   const f=$("bukti");if(f)f.onchange=async()=>{S.galat="";const file=f.files[0];if(!file)return;
-    try{S.jalur=null;S.bukti=await jadiJpeg(file);if(S.pratinjau)URL.revokeObjectURL(S.pratinjau);S.pratinjau=URL.createObjectURL(S.bukti)}
+    try{S.bukti=await jadiJpeg(file);if(S.pratinjau)URL.revokeObjectURL(S.pratinjau);S.pratinjau=URL.createObjectURL(S.bukti)}
     catch(e){S.bukti=null;S.galat=e.message}render();if(S.galat)G.goyang(document.querySelector(".pilih-bukti"))};
   const k=$("kirim");if(k)k.onclick=()=>G.sibuk(k,kirim)}
 
@@ -114,14 +112,14 @@ async function jadiJpeg(file){
   return b}
 
 async function kirim(){if(!S.bukti||S.sibuk)return;S.sibuk=true;S.galat="";render();
-  // Kirim ulang setelah gagal memakai berkas yang sama: server menolak bukti dobel, jadi satu bayar = satu tiket.
-  try{const path=S.jalur||(S.jalur=S.uid+"/"+acak()+".jpg");
+  try{const h=[...new Uint8Array(await crypto.subtle.digest("SHA-256",await S.bukti.arrayBuffer()))].map(b=>b.toString(16).padStart(2,"0")).join("");
+    const path=S.uid+"/"+h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20,32)+".jpg"; // foto sama = nama sama
     const {error}=await S.sb.storage.from("booth-bukti").upload(path,S.bukti,{contentType:"image/jpeg",upsert:false});
-    if(error&&!/exists|Duplicate/i.test(error.message||""))throw error;
+    if(error&&!/exist|duplicate/i.test(error.message||""))throw error; // kirim ulang setelah sinyal putus: berkas sudah ada
     const p=produk();
     try{await rpc("booth_buy_qris",p?{p_proof:path,p_variant:p.id}:{p_proof:path})}
-    catch(e){if(!/sudah dipakai/.test(e.message||""))throw e} // kiriman pertama sudah sampai, balasannya yang hilang
-    S.bukti=null;S.jalur=null;if(S.pratinjau)URL.revokeObjectURL(S.pratinjau);S.pratinjau=null;
+    catch(e){if(!(error&&/sudah dipakai/.test(e.message||"")))throw e} // kiriman pertama ternyata sudah masuk
+    S.bukti=null;if(S.pratinjau)URL.revokeObjectURL(S.pratinjau);S.pratinjau=null;
     G.centang();toast("Bukti terkirim. Tunggu kasir mengecek ya.");await muat()}
   catch(e){S.galat=errMsg(e)}finally{S.sibuk=false;render()}}
 
@@ -131,7 +129,7 @@ async function muat(){try{S.info=await rpc("booth_member");S.galat=""}
 
 async function mulai(){
   if(!CFG.supabaseUrl||!CFG.supabaseKey){$("app").innerHTML=`<section class="card"><h2>Belum dipasang</h2></section>`;return}
-  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-auth"}});
+  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-auth"},...(window.Gerak&&Gerak.fetchBatas?{global:{fetch:Gerak.fetchBatas(20000)}}:{})});
   const {data}=await S.sb.auth.getSession();
   S.uid=data&&data.session?data.session.user.id:null;
   if(!S.uid)return render();
