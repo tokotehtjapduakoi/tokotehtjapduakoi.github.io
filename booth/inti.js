@@ -1,7 +1,12 @@
-/* iPadBooth · logika murni (tanpa DOM): layout cetak, filter piksel, bahasa, util.
-   Dipakai kiosk (booth.js, komposisi.js), halaman QR, dan uji Node (_uji/test_booth_inti.mjs). */
+/* iPadBooth · MESIN BERSAMA (penyedia: Atelier Dua Kenari). Logika murni (tanpa DOM): layout cetak, filter piksel, bahasa, util.
+   Satu mesin untuk booth toko Tjap Dua Koi dan booth acara Dua Kenari (keputusan pemilik 9 Des 2026: "setuju 1 mesin").
+   Sumber utama: repo Dua Kenari produk/ipadbooth-acara/ (inti.js, kamera.js, komposisi.js). Repo Koi booth/ = salinan
+   lewat produk/ipadbooth-acara/salin-mesin.mjs. Ubah di sumber, lalu salin; jangan ubah salinannya.
+   Merek dipilih lewat BOOTH_CONFIG.merek: "koi" (bawaan, tampilan toko teh) atau "dk" (acara: teks dari tema acara + merek kecil dk).
+   Dipakai kiosk, halaman QR, dan uji Node (_uji/test_booth_inti.mjs). */
 (function(g){
 "use strict";
+const MEREK=((g.BOOTH_CONFIG||{}).merek)==="dk"?"dk":"koi";
 
 /* ---------- Layout cetak 300 dpi ----------
    strip = 2x6 inci (600x1800), single/grid = 4x6 inci (1200x1800). Footer = area merek. */
@@ -11,7 +16,7 @@ const LAYOUT={
   strip3:{shots:3,w:600,h:1800},
   strip4:{shots:4,w:600,h:1800},
   grid4:{shots:4,w:1200,h:1800},
-  receipt:{shots:1,w:600,h:1800}, // struk thermal 2 inci (isi ramai, tanpa bidang kosong)
+  receipt:{shots:1,w:600,h:MEREK==="koi"?1800:1300}, // struk thermal 2 inci (Koi: isi ramai, tanpa bidang kosong; acara: struk ringkas)
   card:{shots:1,w:744,h:1039},    // kartu 63x88 mm @300dpi
   poster:{shots:1,w:1200,h:1800}, // Koi Scene Memory: poster film 4x6
   tiket:{shots:1,w:1800,h:700}    // Koi Music Memory: tiket konser 6x2.3 inci
@@ -21,7 +26,8 @@ const LAYOUT_PENUH=["poster","tiket"]; // foto memenuhi area; teks ditumpuk di a
 
 function tataLetak(nama){
   const L=LAYOUT[nama];if(!L)throw new Error("Layout tidak dikenal: "+nama);
-  if(nama==="receipt")return {w:L.w,h:L.h,shots:1,margin:36,slots:[{x:36,y:250,w:528,h:528}],footer:{x:0,y:810,w:L.w,h:L.h-810}}; // foto selebar mungkin di 58 mm
+  if(nama==="receipt")return MEREK==="koi"?{w:L.w,h:L.h,shots:1,margin:36,slots:[{x:36,y:250,w:528,h:528}],footer:{x:0,y:810,w:L.w,h:L.h-810}} // foto selebar mungkin di 58 mm
+    :{w:L.w,h:L.h,shots:1,margin:36,slots:[{x:56,y:250,w:488,h:488}],footer:{x:0,y:770,w:L.w,h:L.h-770}};
   if(nama==="poster")return {w:L.w,h:L.h,shots:1,margin:0,slots:[{x:0,y:0,w:1200,h:1800}],footer:{x:0,y:1100,w:L.w,h:700}};
   if(nama==="tiket")return {w:L.w,h:L.h,shots:1,margin:40,slots:[{x:40,y:40,w:560,h:620}],footer:{x:640,y:40,w:1120,h:620}};
   if(nama==="card")return {w:L.w,h:L.h,shots:1,margin:34,slots:[{x:58,y:122,w:628,h:500}],footer:{x:0,y:640,w:L.w,h:L.h-640}};
@@ -47,16 +53,33 @@ function potongCover(sw,sh,dw,dh){
 
 /* ---------- Filter ----------
    Diproses per piksel (Safari iPad belum andal mendukung ctx.filter). */
+/* Gaya warna "galeri" (referensi pemilik: foto pernikahan editorial) memakai kolom tambahan:
+   hitam = titik hitam diangkat (matte), putih = batas sorot (roll-off), bayang/sorot = rona [r,g,b] di bayangan/sorotan,
+   merah = kekuatan warna merah/marun, hijau = kekuatan warna hijau (daun dibuat kalem),
+   glow/grain/vinyet = efek kanvas (lihat efekKanvas), css = pratinjau kira-kira di layar kamera. */
 const FILTER={
-  asli:{},
-  hangat:{r:1.07,b:0.9,s:1.05},
-  sejuk:{r:0.93,b:1.08,s:0.95},
-  mono:{s:0,c:1.22,br:1.02}, // hitam lebih pekat, putih bersih (audit 8 Des)
-  sepia:{sepia:1,c:1.02},
-  pudar:{c:0.86,s:0.82,lift:22},
-  cerah:{br:1.07,c:1.08,s:1.15}
+  asli:{nama:"Asli",css:"none"},
+  galeri:{nama:"Hangat Galeri",c:1.04,s:0.94,hitam:12,putih:244,bayang:[4,1,-3],sorot:[9,0,-10],merah:1.08,hijau:0.86,vinyet:0.12,grain:0.015,
+    css:"contrast(1.06) saturate(0.92) sepia(0.14) brightness(1.01)"},
+  marun:{nama:"Marun Malam",br:0.92,c:1.22,s:0.9,hitam:6,putih:222,bayang:[12,-3,2],sorot:[25,-7,-18],merah:1.4,hijau:0.55,vinyet:0.5,grain:0.05,
+    css:"contrast(1.18) saturate(0.95) sepia(0.12) brightness(0.92)"},
+  galerimono:{nama:"Hitam Putih",s:0,c:1.18,br:1.02,hitam:6,putih:250,sorot:[3,2,0],vinyet:0.15,grain:0.03,
+    css:"grayscale(1) contrast(1.28)"},
+  kabut:{nama:"Kabut Cahaya",br:1.04,c:0.88,s:0.8,hitam:24,putih:249,sorot:[10,0,-10],bayang:[4,2,0],glow:0.4,grain:0.03,
+    css:"contrast(0.86) saturate(0.84) brightness(1.08) sepia(0.08)"},
+  kaca:{nama:"Kaca Beralur",br:1.03,c:0.92,s:0.8,hitam:14,putih:250,sorot:[4,4,6],beralur:0.045,grain:0.02,
+    css:"contrast(0.92) saturate(0.8) blur(1.5px) brightness(1.03)"},
+  film:{nama:"Film Krem",c:0.95,s:0.8,hitam:24,putih:238,bayang:[-5,4,9],sorot:[12,6,-5],merah:1.05,hijau:0.85,vinyet:0.22,grain:0.1,
+    css:"contrast(0.94) saturate(0.8) sepia(0.2) brightness(1.03)"},
+  hangat:{nama:"Hangat",r:1.07,b:0.9,s:1.05,css:"sepia(0.15) saturate(1.1)"},
+  sejuk:{nama:"Sejuk",r:0.93,b:1.08,s:0.95,css:"saturate(0.95) hue-rotate(-8deg)"},
+  mono:{nama:"Mono",s:0,c:1.22,br:1.02,css:"grayscale(1) contrast(1.22)"}, // hitam lebih pekat, putih bersih (audit Koi 8 Des)
+  sepia:{nama:"Sepia",sepia:1,c:1.02,css:"sepia(1)"},
+  pudar:{nama:"Pudar",c:0.86,s:0.82,lift:22,css:"contrast(0.86) saturate(0.82) brightness(1.06)"},
+  cerah:{nama:"Cerah",br:1.07,c:1.08,s:1.15,css:"brightness(1.07) contrast(1.08) saturate(1.15)"}
 };
-const FILTER_URUT=["asli","hangat","sejuk","mono","sepia","pudar","cerah"];
+const FILTER_URUT=["asli","hangat","sejuk","mono","sepia","pudar","cerah"]; // pilihan booth toko (punya terjemahan di TEKS)
+const FILTER_GALERI=["asli","galeri","galerimono"]; // pemilik 9 Des 2026: filter dikurangi, intinya rapi-tajam-cerah (rapikan); marun/film tetap ada untuk kru // booth acara
 const jepit=v=>v<0?0:v>255?255:v;
 
 /* data: Uint8ClampedArray RGBA. atur: {filter, brightness, contrast, saturation} dengan 1 = netral (0.5..1.5). */
@@ -65,18 +88,36 @@ function filterPiksel(data,atur){
   const br=(f.br||1)*((atur&&atur.brightness)||1),c=(f.c||1)*((atur&&atur.contrast)||1);
   const s=(f.s===undefined?1:f.s)*((atur&&atur.saturation)||1);
   const rk=f.r||1,bk=f.b||1,sep=f.sepia||0,lift=f.lift||0;
-  if(br===1&&c===1&&s===1&&rk===1&&bk===1&&!sep&&!lift)return data;
+  const hitam=f.hitam||0,putih=f.putih||255,by=f.bayang,so=f.sorot,mr=f.merah||1,hj=f.hijau||1;
+  const galeri=hitam||putih!==255||by||so||mr!==1||hj!==1;
+  const lk=f.kulit!==undefined?f.kulit:(galeri&&f.s!==0?0.6:0); // filter galeri: kulit tidak ikut memerah
+  if(br===1&&c===1&&s===1&&rk===1&&bk===1&&!sep&&!lift&&!galeri)return data;
+  const rentang=(putih-hitam)/255;
   for(let i=0;i<data.length;i+=4){
-    let r=data[i]*br,gg=data[i+1]*br,b=data[i+2]*br;
+    const r0=data[i],g0=data[i+1],b0=data[i+2];let r=data[i]*br,gg=data[i+1]*br,b=data[i+2]*br;
     r=(r-128)*c+128;gg=(gg-128)*c+128;b=(b-128)*c+128;
     const y=0.299*r+0.587*gg+0.114*b;
-    r=y+(r-y)*s;gg=y+(gg-y)*s;b=y+(b-y)*s;
+    let sat=s;
+    if(mr!==1||hj!==1){ // saturasi per warna: merah/marun dikuatkan, hijau dikalemkan
+      const wm=(r-(gg>b?gg:b))/255,wh=(gg-(r>b?r:b))/255;
+      if(wm>0)sat*=1+(mr-1)*Math.min(1,wm*2.5);if(wh>0)sat*=1+(hj-1)*Math.min(1,wh*3);
+    }
+    r=y+(r-y)*sat;gg=y+(gg-y)*sat;b=y+(b-y)*sat;
     r*=rk;b*=bk;
     if(sep){const r0=r,g0=gg,b0=b;
       r=r0*(1-0.607*sep)+g0*0.769*sep+b0*0.189*sep;
       gg=r0*0.349*sep+g0*(1-0.314*sep)+b0*0.168*sep;
       b=r0*0.272*sep+g0*0.534*sep+b0*(1-0.869*sep)}
     if(lift){r=lift+r*(255-lift)/255;gg=lift+gg*(255-lift)/255;b=lift+b*(255-lift)/255}
+    if(galeri){
+      const l=(y<0?0:y>255?255:y)/255,wb=(1-l)*(1-l),ws=l*l;
+      if(by){r+=by[0]*wb;gg+=by[1]*wb;b+=by[2]*wb}
+      if(so){r+=so[0]*ws;gg+=so[1]*ws;b+=so[2]*ws}
+      r=hitam+jepit(r)*rentang;gg=hitam+jepit(gg)*rentang;b=hitam+jepit(b)*rentang;
+    }
+    if(lk&&r0>g0&&g0>b0&&r0>60&&r0-b0>15&&r0-g0<130){ // lindungi kulit: rona kulit asli, terang dari filter
+      const k=Math.min(1,(r0-b0-15)/40)*lk,yo=0.299*r+0.587*gg+0.114*b,s2=yo/(0.299*r0+0.587*g0+0.114*b0||1);
+      r+=(r0*s2-r)*k;gg+=(g0*s2-gg)*k;b+=(b0*s2-b)*k}
     data[i]=jepit(r);data[i+1]=jepit(gg);data[i+2]=jepit(b);
   }
   return data;
@@ -105,6 +146,40 @@ function rapikan(ctx,w,h,buatKanvas,kekuatan){
     for(let j=0;j<3;j++){const v=p[i+j];let x=v+(halus[i+j]-v)*ah;x+= (v-tajam[i+j])*at;p[i+j]=lut[x<0?0:x>255?255:x|0]}
   }
   ctx.putImageData(d,0,0);
+}
+
+/* Efek setelah warna, di kanvas ukuran w x h: glow (cahaya lembut menyebar dari bagian terang), vinyet, grain film.
+   Tanpa ctx.filter (Safari): blur dibuat dengan mengecilkan lalu membesarkan gambar. acak = fungsi 0..1 (tes bisa memberi seed). */
+function efekKanvas(ctx,w,h,nama,buatKanvas,acak){
+  const f=FILTER[nama]||{};acak=acak||Math.random;
+  if(f.beralur){ // kaca beralur: tiap alur memampatkan irisan lebih lebar di belakangnya + kilap tepi
+    const salin=buatKanvas(w,h),sx=salin.getContext("2d");sx.drawImage(ctx.canvas,0,0,w,h,0,0,w,h);
+    const kecil=buatKanvas(Math.max(8,w>>3),Math.max(8,h>>3));kecil.getContext("2d").drawImage(salin,0,0,kecil.width,kecil.height);
+    sx.globalAlpha=0.55;sx.drawImage(kecil,0,0,w,h);sx.globalAlpha=1; // sedikit buram
+    const a=Math.max(6,Math.round(w*f.beralur)),ambil=a*1.9;
+    const kilap=ctx.createLinearGradient(0,0,a,0);
+    kilap.addColorStop(0,"rgba(255,255,255,0)");kilap.addColorStop(0.78,"rgba(255,255,255,0.16)");
+    kilap.addColorStop(0.9,"rgba(0,0,0,0.12)");kilap.addColorStop(1,"rgba(255,255,255,0)");
+    for(let x0=0;x0<w;x0+=a){const lb=Math.min(a,w-x0),s0=Math.max(0,Math.min(w-ambil,x0+lb/2-ambil/2));
+      ctx.drawImage(salin,s0,0,ambil,h,x0,0,lb,h);
+      ctx.save();ctx.translate(x0,0);ctx.fillStyle=kilap;ctx.fillRect(0,0,lb,h);ctx.restore()}
+  }
+  if(f.glow){
+    const k=buatKanvas(Math.max(8,Math.round(w/24)),Math.max(8,Math.round(h/24))),kx=k.getContext("2d");
+    kx.drawImage(ctx.canvas,0,0,w,h,0,0,k.width,k.height);
+    ctx.save();ctx.globalCompositeOperation="screen";ctx.globalAlpha=f.glow;ctx.imageSmoothingQuality="high";
+    ctx.drawImage(k,0,0,w,h);ctx.restore();
+  }
+  if(f.vinyet){
+    const g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*0.35,w/2,h/2,Math.hypot(w,h)/2);
+    g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,`rgba(20,10,8,${f.vinyet})`);
+    ctx.save();ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.restore();
+  }
+  if(f.grain){
+    const d=ctx.getImageData(0,0,w,h),p=d.data,a=f.grain*255;
+    for(let i=0;i<p.length;i+=4){const n=(acak()-0.5)*a;p[i]=jepit(p[i]+n);p[i+1]=jepit(p[i+1]+n);p[i+2]=jepit(p[i+2]+n)}
+    ctx.putImageData(d,0,0);
+  }
 }
 
 /* ---------- Receipt Studio (kenangan, BUKAN bukti bayar) ---------- */
@@ -345,7 +420,7 @@ function ikonLayout(l){const L=tataLetak(l);
   <rect x="${L.w*0.3}" y="${L.footer.y+L.footer.h*0.35}" width="${L.w*0.4}" height="${L.footer.h*0.12}" rx="6" class="slot"/></svg>`.replace(/\s+/g," ")}
 // Gaya yang mewakili satu produk (Strip Foto → strip 3).
 const gayaWakil=ls=>{const a=Array.isArray(ls)&&ls.length?ls:["strip3"];return a.includes("strip3")?"strip3":a[0]};
-const BoothInti={ikonLayout,gayaWakil,LAYOUT,LAYOUT_URUT,LAYOUT_PENUH,tataLetak,potongCover,FILTER,FILTER_URUT,filterPiksel,rapikan,TEMA_DASAR,temaCfg,FONT,
+const BoothInti={MEREK,ikonLayout,gayaWakil,LAYOUT,LAYOUT_URUT,LAYOUT_PENUH,tataLetak,potongCover,FILTER,FILTER_URUT,FILTER_GALERI,filterPiksel,efekKanvas,rapikan,TEMA_DASAR,temaCfg,FONT,
   STRUK,STRUK_URUT,STRUK_ACAK,STRUK_DATA,acak,ELEMEN,ELEMEN_URUT,RARITY_WARNA,
   TEKS,t,tglWita,pilihMime,mimeDasar,ekstensi,jalur,tandaTangan,urlBerkas,tokenSah,urlMemori};
 if(typeof module!=="undefined"&&module.exports)module.exports=BoothInti;else g.BoothInti=BoothInti;

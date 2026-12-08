@@ -109,3 +109,13 @@ Modul di repo website yang sudah ada (JS murni + Supabase yang sama, GitHub Page
 - Kode klaim Kolam nota itu muncul di pesan kasir. Batal nota = tiket yang belum dipakai ikut batal.
 - `booth_qris_decide` kini hanya untuk Tolak (alasan wajib, tanpa nota) dan tiket lama tanpa produk.
 - Harga produk berubah setelah pelanggan bayar = server menolak terima; tolak lalu minta bayar ulang.
+
+## Mesin bersama (9 Des 2026, keputusan pemilik "setuju 1 mesin")
+
+Booth toko Tjap Dua Koi dan booth acara Dua Kenari sekarang memakai **satu mesin**: `inti.js` (layout, filter, teks), `kamera.js`, `komposisi.js` (merangkai bingkai).
+- **Sumber utama:** repo Dua Kenari `produk/ipadbooth-acara/`. Penyedia jasa booth = Atelier Dua Kenari.
+- **Salinan:** repo Koi `booth/inti.js`, `booth/kamera.js`, `booth/komposisi.js`. Ubah di sumber, lalu jalankan `node produk/ipadbooth-acara/salin-mesin.mjs "<folder website Koi>"`. Jangan ubah salinannya langsung.
+- **Merek:** `BOOTH_CONFIG.merek` di config.js. `"dk"` = acara (judul dari tema acara, merek kecil dk, struk ringkas 600x1300). Kosong = tampilan toko Koi (struk 600x1800, tulisan Tjap Dua Koi).
+- Isi gabungan: filter galeri + efek kaca/vinyet/grain (dari Kenari), struk 14 jenis + Struk Hidup + rapikan otomatis (dari Koi). Tiap merek hanya menampilkan pilihannya sendiri.
+- **Diuji:** 19 gaya dirangkai dengan mesin lama dan mesin gabungan, hasil piksel identik (10 gaya Koi, 9 gaya acara). Halaman booth Koi dan Kenari memuat merek yang benar tanpa galat.
+- Milik Koi saja: data tamu, poin & tiket Kolam, kasir, struk bermerek Koi. Alur layar (booth.js Koi vs uji/layar.js acara) tetap terpisah karena bisnisnya beda.
