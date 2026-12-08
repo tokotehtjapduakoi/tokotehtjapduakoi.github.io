@@ -30,15 +30,20 @@ test("ulang tahun: isi saat Gabung (tanpa tahun), hadiah H-7 di tab Tarik, sekal
   await page.goto(server.url + "/kolam/?daftar=1");
   await page.getByLabel("Nama panggilan").fill("Rina");
   await page.getByLabel("Nomor HP").fill("081234567890");
-  await page.getByText("Ulang tahun (opsional, untuk hadiah)").click();
-  // ulang tahun 3 hari lagi (WITA)
-  const besok3 = new Date(Date.now() + 8 * 36e5 + 3 * 864e5);
-  await page.locator("#gu-t").selectOption(String(besok3.getUTCDate()));
-  await page.locator("#gu-b").selectOption(String(besok3.getUTCMonth() + 1));
+  // form daftar: hanya 2 isian (nama + WA), WA pakai keyboard angka
+  assert.equal(await page.locator("#af input:visible, #af select:visible").count(), 2);
+  assert.equal(await page.getByLabel("Nomor HP").getAttribute("inputmode"), "tel");
   await page.screenshot({ path: path.join(LAYAR, "u1-gabung-ultah.png"), fullPage: true });
   await page.getByRole("button", { name: "Gabung" }).click();
-  await page.getByRole("heading", { name: "Masukkan kode" }).waitFor();
-  await page.waitForTimeout(500);
+  // sesudah daftar: kartu kecil tanya ulang tahun (1 langkah). Ulang tahun 3 hari lagi (WITA).
+  await page.getByRole("heading", { name: "Kapan ulang tahunmu?" }).waitFor();
+  await page.getByText(/Teh Tarik Tjap Dua Koi 14 oz gratis/).first().waitFor();
+  const besok3 = new Date(Date.now() + 8 * 36e5 + 3 * 864e5);
+  await page.locator("#ul-t").selectOption(String(besok3.getUTCDate()));
+  await page.locator("#ul-b").selectOption(String(besok3.getUTCMonth() + 1));
+  await page.screenshot({ path: path.join(LAYAR, "u0-tanya-ultah.png"), fullPage: true });
+  await page.getByRole("button", { name: "Simpan", exact: true }).click();
+  await page.getByRole("heading", { name: "Kapan ulang tahunmu?" }).waitFor({ state: "detached" });
   const { rows: [m] } = await sql.query("select birthday_tahun, extract(month from birthday)::int b, extract(day from birthday)::int t from kk_members");
   assert.deepEqual(m, { birthday_tahun: false, b: besok3.getUTCMonth() + 1, t: besok3.getUTCDate() });
   // member baru belum memenuhi syarat (belanja + 30 hari): belum ada kartu hadiah
@@ -77,4 +82,22 @@ test("ulang tahun: isi saat Gabung (tanpa tahun), hadiah H-7 di tab Tarik, sekal
   await p.page.waitForTimeout(800); // tunggu animasi pindah tab selesai supaya tangkapan layar tidak pudar
   await p.page.screenshot({ path: path.join(LAYAR, "u3-pemilik-ultah.png"), fullPage: true });
   await p.context.close();
+}));
+
+test("Nanti saja: kartu ulang tahun hilang dan tidak muncul lagi di HP ini; tetap bisa diisi di Akun", () => lingkungan(async ({ server, browser, sql }) => {
+  await sql.query("update kk_program set value = 1 where key = 'ultah_voucher'");
+  const { context, page } = await bukaHalaman(browser, server);
+  await page.setViewportSize(HP);
+  await page.goto(server.url + "/kolam/?daftar=1");
+  await page.getByLabel("Nama panggilan").fill("Budi");
+  await page.getByLabel("Nomor HP").fill("081234567891");
+  await page.getByRole("button", { name: "Gabung" }).click();
+  await page.getByRole("button", { name: "Nanti saja" }).click();
+  await page.getByRole("heading", { name: "Kapan ulang tahunmu?" }).waitFor({ state: "detached" });
+  await page.reload();
+  await page.getByRole("heading", { name: "Masukkan kode" }).waitFor();
+  assert.equal(await page.getByRole("heading", { name: "Kapan ulang tahunmu?" }).count(), 0);
+  await page.locator('nav button[data-k="akun"]').click();
+  await page.getByRole("button", { name: "Simpan ulang tahun" }).waitFor();
+  await context.close();
 }));
