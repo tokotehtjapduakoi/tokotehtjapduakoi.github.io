@@ -1,0 +1,239 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-08T12:36:34.857Z",
+        "reason": "brand brief BRIEF-8-HAL.md (Toko Teh Tjap Dua Koi): body font Inter is the documented brand choice"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-08T12:36:40.655Z",
+        "reason": "Claude: slot foto-hero sengaja hidden tanpa src sampai config.js fotoHero diisi (app.js:60-63)"
+      },
+      {
+        "rule": "hard-offset-shadow",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-08T12:37:45.783Z",
+        "reason": "Claude per BRIEF-8-HAL.md (identitas Toko Teh Tjap Dua Koi): garis tebal + bayangan keras 5px gaya stiker"
+      },
+      {
+        "rule": "hard-offset-shadow",
+        "value": "*",
+        "files": [
+          "kolam/index.html"
+        ],
+        "createdAt": "2026-12-08T12:37:46.042Z",
+        "reason": "Claude per BRIEF-8-HAL.md (identitas Toko Teh Tjap Dua Koi): garis tebal + bayangan keras gaya stiker"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-08T12:37:46.287Z",
+        "reason": "Claude per BRIEF-8-HAL.md (identitas Toko Teh Tjap Dua Koi): krem #F6EFDF warna merek"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "link/index.html"
+        ],
+        "createdAt": "2026-12-08T12:37:46.527Z",
+        "reason": "Claude per BRIEF-8-HAL.md (identitas Toko Teh Tjap Dua Koi): krem #F6EFDF warna merek"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "kolam/mahjong4/cara-main.html"
+        ],
+        "createdAt": "2026-12-08T12:37:46.777Z",
+        "reason": "Claude per BRIEF-8-HAL.md (identitas Toko Teh Tjap Dua Koi): krem #F6EFDF warna merek"
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-08T12:37:47.028Z",
+        "reason": "Claude per BRIEF-8-HAL.md (identitas Toko Teh Tjap Dua Koi): pita berjalan nama menu = ciri halaman; berhenti saat reduced-motion"
+      },
+      {
+        "rule": "kicker-above-heading",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-08T12:37:47.267Z",
+        "reason": "Claude (audit 8 Des): hanya label Event yang dipertahankan, dua lainnya sudah dihapus"
+      },
+      {
+        "rule": "kicker-above-heading",
+        "value": "*",
+        "files": [
+          "kolam/mahjong4/cara-main.html"
+        ],
+        "createdAt": "2026-12-08T12:37:47.505Z",
+        "reason": "Claude per BRIEF-8-HAL.md (identitas Toko Teh Tjap Dua Koi): cap TJAP DUA KOI (Cinzel) = stempel merek"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "kolam/index.html"
+        ],
+        "createdAt": "2026-12-08T12:37:47.757Z",
+        "reason": "Claude: efek buka kartu gacha (sinar & cahaya kartu langka) dari kolam.css, bagian inti permainan"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "kolam/index.html"
+        ],
+        "createdAt": "2026-12-08T12:37:48.047Z",
+        "reason": "Claude: efek buka kartu gacha (sinar & cahaya kartu langka) dari kolam.css, bagian inti permainan"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "kolam/index.html"
+        ],
+        "createdAt": "2026-12-08T12:37:48.307Z",
+        "reason": "Claude: efek buka kartu gacha (sinar & cahaya kartu langka) dari kolam.css, bagian inti permainan"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "kolam/mahjong/index.html"
+        ],
+        "createdAt": "2026-12-08T12:37:48.597Z",
+        "reason": "Claude: efek buka kartu gacha (sinar & cahaya kartu langka) dari kolam.css, bagian inti permainan"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "kolam/mahjong/index.html"
+        ],
+        "createdAt": "2026-12-08T12:37:49.143Z",
+        "reason": "Claude: efek buka kartu gacha (sinar & cahaya kartu langka) dari kolam.css, bagian inti permainan"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "kolam/mahjong/index.html"
+        ],
+        "createdAt": "2026-12-08T12:37:49.407Z",
+        "reason": "Claude: efek buka kartu gacha (sinar & cahaya kartu langka) dari kolam.css, bagian inti permainan"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "kolam/mahjong4/index.html"
+        ],
+        "createdAt": "2026-12-08T12:37:49.739Z",
+        "reason": "Claude: efek buka kartu gacha (sinar & cahaya kartu langka) dari kolam.css, bagian inti permainan"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "kolam/mahjong4/index.html"
+        ],
+        "createdAt": "2026-12-08T12:37:50.018Z",
+        "reason": "Claude: efek buka kartu gacha (sinar & cahaya kartu langka) dari kolam.css, bagian inti permainan"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "kolam/mahjong4/index.html"
+        ],
+        "createdAt": "2026-12-08T12:37:50.276Z",
+        "reason": "Claude: efek buka kartu gacha (sinar & cahaya kartu langka) dari kolam.css, bagian inti permainan"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "kolam/admin/index.html"
+        ],
+        "createdAt": "2026-12-08T12:37:50.525Z",
+        "reason": "Claude: efek buka kartu gacha (sinar & cahaya kartu langka) dari kolam.css, bagian inti permainan"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "kolam/admin/index.html"
+        ],
+        "createdAt": "2026-12-08T12:37:50.774Z",
+        "reason": "Claude: efek buka kartu gacha (sinar & cahaya kartu langka) dari kolam.css, bagian inti permainan"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "kolam/admin/index.html"
+        ],
+        "createdAt": "2026-12-08T12:37:51.021Z",
+        "reason": "Claude: efek buka kartu gacha (sinar & cahaya kartu langka) dari kolam.css, bagian inti permainan"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-08T12:37:51.269Z",
+        "reason": "Claude: pindaian statis tanpa CSS; di layar h1 hero clamp besar (cek render audit 8 Des)"
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          "kolam/mahjong4/cara-main.html"
+        ],
+        "createdAt": "2026-12-08T12:38:10.571Z",
+        "reason": "Claude (audit 8 Des): sisa ukuran kecil hanya di @media print A4 (11.5px di kertas = wajar); di layar HP tabel skor dinaikkan ke 13px"
+      },
+      {
+        "rule": "tight-leading",
+        "value": "*",
+        "files": [
+          "kolam/mahjong4/cara-main.html"
+        ],
+        "createdAt": "2026-12-08T12:38:10.796Z",
+        "reason": "Claude (audit 8 Des): sisa ukuran kecil hanya di @media print A4 (11.5px di kertas = wajar); di layar HP tabel skor dinaikkan ke 13px"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-08T12:38:11.039Z",
+        "reason": "Claude: pita berjalan sudah punya padding 12px di .pita__isi (styles.css:510); detektor membaca wadah luar"
+      }
+    ]
+  }
+}
