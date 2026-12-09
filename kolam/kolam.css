@@ -450,3 +450,16 @@ h1,h2{font-family:var(--f-tjap);letter-spacing:.03em}
 .ikan.i1{top:24%} .ikan.i2{top:50%} .ikan.i3{top:4%;opacity:.22}
 .hero-yy{width:min(210px,56vw)}
 .cara figcaption{color:var(--ink)}
+/* logo koi di depan: tegak seperti logo, bukan diputar; ekor berkibas, badan mengapung pelan */
+.logo-koi{position:relative;width:min(250px,66vw);aspect-ratio:1;margin:6px 0;border:3px solid var(--emas);border-radius:50%;background:radial-gradient(circle at 50% 45%,#16603e,#0a3a26 72%);box-shadow:inset 0 0 0 6px rgba(201,162,75,.18)}
+.logo-koi .lk{position:absolute;width:78%;aspect-ratio:520/283}
+.logo-koi .lk.a{top:9%;right:-6%}
+.logo-koi .lk.b{bottom:9%;left:-6%;transform:rotate(180deg)}
+.logo-koi .badan{position:absolute;inset:0;animation:apung 4.2s ease-in-out infinite;will-change:transform}
+.logo-koi .lk.b .badan{animation-delay:-2.1s}
+.logo-koi .badan img{position:absolute;inset:0;width:100%;height:100%}
+.logo-koi .ek{transform-origin:39.5% 32%;animation:kibas 1.15s ease-in-out infinite alternate;will-change:transform}
+.logo-koi .lk.b .ek{animation-delay:-.55s}
+@keyframes apung{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(-5px,3px) rotate(-2.5deg)}}
+@keyframes kibas{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+@media (prefers-reduced-motion:reduce){.logo-koi *{animation:none!important}}

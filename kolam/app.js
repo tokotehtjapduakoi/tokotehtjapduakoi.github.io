@@ -560,6 +560,8 @@ const DARI_POSTER=new URLSearchParams(location.search).has("daftar");
 function vAuth(){const d=authMode==="daftar",h=vHero(d),f=vFormAuth(d);return (d&&DARI_POSTER?f+h:h+f)+vCaraMain()}
 /* latar hero bergerak: cahaya air, riak, tiga koi brand berenang di belakang (hanya transform & opacity; diam saat tak terlihat / reduced-motion) */
 const HERO_IKAN=["kohaku","showa","ogon"].map((v,i)=>`<div class="ikan i${i+1}"><div class="badan"><img class="ek" src="${KOI_DIR}${v}-ekor.webp" alt=""><img src="${KOI_DIR}${v}.webp" alt=""></div></div>`).join("");
+/* logo koi brand (dipotong dari logo bulat): sepasang koi seperti logo, tegak (tidak diputar), ekor dikibaskan di pangkalnya. Koi kedua hitam (yin). */
+const LOGO_KOI=`<div class="logo-koi" aria-hidden="true">${[["a","logokoi"],["b","logokoi-hitam"]].map(([c,f])=>`<div class="lk ${c}"><div class="badan"><img class="ek" src="${KOI_DIR}${f}-ekor.webp" alt="" width="520" height="283"><img src="${KOI_DIR}${f}.webp" alt="" width="520" height="283"></div></div>`).join("")}</div>`;
 const HERO_AIR=`<div class="hero-air" aria-hidden="true"><div class="cahaya"></div>${[1,2,3].map(i=>`<span class="riak r${i}"></span>`).join("")}${HERO_IKAN}</div>`;
 let airIO=null;
 function airHero(){const h=document.querySelector(".hero");if(airIO)airIO.disconnect();if(!h||!("IntersectionObserver"in window))return;
@@ -569,7 +571,7 @@ function vCaraMain(){return `<section class="card cara"><h2>Cara main</h2>
   <ol class="steps"><li>Belanja di Toko Teh Tjap Dua Koi</li><li>Tarik kartu koi dari notamu</li><li>Kumpulkan poin, tukar minuman gratis</li></ol></section>`}
 function vHero(d){
   return `<section class="card hero">${HERO_AIR}<span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1>
-  <img class="hero-yy" src="${KOI_DIR}yinyang.webp" alt="" aria-hidden="true" width="240" height="240">
+  ${LOGO_KOI}
   <p class="janji">Belanja Rp20rb, tarik kartu koi dari notamu. Kumpulkan poin, tukar minuman gratis.</p>
   ${kodeTertunda()?`<p class="small" id="info-kode"><b>Masuk atau daftar dulu.</b> Kodemu sudah tersimpan dan langsung dipakai setelah itu.</p>`:""}
   ${RULE.sambutan&&!d?`<p class="sambut-banner"><b>Daftar sebelum ${esc(tglTeks(RULE.sambutan.sambutan_sampai))}:</b> ${isiSambutan(RULE.sambutan)}.</p>`:""}
