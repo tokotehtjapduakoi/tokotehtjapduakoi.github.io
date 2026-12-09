@@ -463,3 +463,14 @@ h1,h2{font-family:var(--f-tjap);letter-spacing:.03em}
 @keyframes apung{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(-5px,3px) rotate(-2.5deg)}}
 @keyframes kibas{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
 @media (prefers-reduced-motion:reduce){.logo-koi *{animation:none!important}}
+/* logo hidup (menggantikan .logo-koi): logo asli utuh, koinya yang bergerak */
+.logo-hidup{position:relative;width:min(270px,72vw);aspect-ratio:1;margin:6px 0;background:url(../assets/koi/logo-dasar.webp) center/contain no-repeat;border-radius:50%;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+.logo-hidup .lh{position:absolute}
+.logo-hidup .lh.bawah{transform:rotate(180deg)}
+.logo-hidup .badan{position:absolute;inset:0;transform-origin:82% 72%;animation:goyang-badan 3.6s ease-in-out infinite;will-change:transform}
+.logo-hidup .lh.bawah .badan{animation-delay:-1.8s}
+.logo-hidup img{position:absolute;inset:0;width:100%;height:100%}
+.logo-hidup .ek{transform-origin:39.5% 32%;animation:kibas 1.1s ease-in-out infinite alternate;will-change:transform}
+.logo-hidup .lh.bawah .ek{animation-delay:-.5s}
+@keyframes goyang-badan{0%,100%{transform:rotate(0)}50%{transform:rotate(-1.6deg)}}
+@media (prefers-reduced-motion:reduce){.logo-hidup *{animation:none!important}}
