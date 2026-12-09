@@ -1,6 +1,6 @@
 # Website Toko Teh Tjap Dua Koi
 
-Alamat: **https://tokotehtjapduakoi.github.io**
+Alamat: **https://koi.dkandco.id**
 *Sepasang koi, segelas teh.*
 
 Website ringan tanpa framework: `index.html`, `styles.css`, `app.js`, dan **`config.js`**.

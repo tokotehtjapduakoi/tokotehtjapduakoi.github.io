@@ -211,7 +211,7 @@ function struk(o){
   const kaki=L.h-290;
   teks("*** "+I.t(lang,"bukanBayar")+" ***",W/2,kaki,`800 20px ${mono}`);
   teks(en?"Thank you for the memory":"Terima kasih untuk kenangannya",W/2,kaki+30,`700 20px ${mono}`);
-  const kolam=o.kolamUrl||"https://tokotehtjapduakoi.github.io/kolam/",Q=196,qx=KI-8,qy=kaki+50;
+  const kolam=o.kolamUrl||"https://koi.dkandco.id/kolam/",Q=196,qx=KI-8,qy=kaki+50;
   // QR koreksi L = modul besar (≥5 titik di 58 mm): terbaca kamera HP walau di kertas thermal
   if(g.qrcode){const q=g.qrcode(0,"L");q.addData(kolam);q.make();const n=q.getModuleCount(),m=Math.floor(Q/n),o2=(Q-m*n)/2;
     x.fillStyle="#fff";x.fillRect(qx,qy,Q,Q);x.fillStyle=cetak?"#000":P.hijau;
