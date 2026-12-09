@@ -7,6 +7,13 @@ const CFG=window.KOLAM_CONFIG||{};
 const $=id=>document.getElementById(id);
 // Gerak (../assets/gerak.js): animasi & umpan balik bersama. Kalau gagal dimuat, semua jadi no-op.
 const G=window.Gerak||{sibuk:(b,f)=>typeof f==="function"?f():f,bungkus:(b,f)=>f,getar(){},centang(){},goyang(){},layar(){},pop(){},bump(){},gembira(){},skel:()=>""};
+/* MODE RINGAN otomatis untuk HP murah: memori kecil, prosesor sedikit, hemat data, kurangi gerakan, atau fps awal rendah.
+   Di mode ringan semua fitur tetap jalan; yang dikurangi hanya partikel, cahaya air, dan pendar. */
+const RINGAN={aktif:false};
+(()=>{const n=navigator,m=n.deviceMemory,c=n.hardwareConcurrency,sd=n.connection&&n.connection.saveData,rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const pasang=()=>{RINGAN.aktif=true;document.documentElement.classList.add("ringan")};
+  if((m&&m<=3)||(c&&c<4)||sd||rm){pasang();return}   // shortcut: Safari iOS tidak memberi deviceMemory; HP lambat tertangkap lewat fps di bawah
+  let f=0,t0=0;const ukur=t=>{if(!t0)t0=t;f++;if(t-t0<1500)requestAnimationFrame(ukur);else if(f/((t-t0)/1000)<40)pasang()};requestAnimationFrame(ukur)})();
 const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
 const rb=n=>n>=1000&&n%1000===0?"Rp"+n/1000+"rb":rp(n);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -117,6 +124,16 @@ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
     k.classList.add("miring");k.style.setProperty("--mx",(x*100).toFixed(0)+"%");k.style.setProperty("--my",(y*100).toFixed(0)+"%");k.style.transform=`perspective(600px) rotateY(${((x-.5)*12).toFixed(1)}deg) rotateX(${((.5-y)*12).toFixed(1)}deg)`},{passive:true});
   const lepas=e=>{const k=e.target.closest&&e.target.closest(".kc.miring");if(k&&!(e.relatedTarget&&k.contains(e.relatedTarget))){k.classList.remove("miring");k.style.transform=""}};
   document.addEventListener("pointerout",lepas);document.addEventListener("pointercancel",lepas)}
+/* kilau holo ikut kemiringan HP: kartu SR/UR berkilau & miring mengikuti sensor gerak. iPhone meminta izin sekali saat kartu disentuh. */
+(()=>{if(matchMedia("(prefers-reduced-motion: reduce)").matches||typeof DeviceOrientationEvent==="undefined")return;
+  let aktif=false,raf=0,gx=50,gy=50;const root=document.documentElement;
+  const dengar=()=>{if(aktif)return;aktif=true;addEventListener("deviceorientation",e=>{if(e.gamma==null)return;
+    gx=Math.max(0,Math.min(100,50+e.gamma*1.6));gy=Math.max(0,Math.min(100,50+(e.beta-40)*1.4));
+    if(!raf)raf=requestAnimationFrame(()=>{raf=0;root.classList.add("gyro");root.style.setProperty("--gx",gx.toFixed(0)+"%");root.style.setProperty("--gy",gy.toFixed(0)+"%");
+      root.style.setProperty("--ry",((gx-50)*.24).toFixed(1)+"deg");root.style.setProperty("--rx",((50-gy)*.2).toFixed(1)+"deg")})},{passive:true})};
+  if(typeof DeviceOrientationEvent.requestPermission==="function"){addEventListener("pointerup",function minta(e){if(!e.target.closest||!e.target.closest(".kc,.flip"))return;removeEventListener("pointerup",minta);
+    DeviceOrientationEvent.requestPermission().then(r=>{if(r==="granted")dengar()}).catch(()=>{})})}
+  else dengar()})();
 const cardHTML=(c,cls,count)=>`<div class="kc ${c.t} ${cls||""}">${art(c)}${count>1?`<span class="cnt">×${count}</span>`:""}</div>`;
 
 /* ===== state: dari server + pilihan tampilan di HP ini ===== */
@@ -168,10 +185,37 @@ async function loadMe(){const me=await rpc("kk_me");if(!me){S=null;return false}
   return true}
 
 /* ===== tarik ===== */
+/* buka kartu: partikel elemen meledak dari kartu (kanvas sekali pakai, berhenti sendiri). Tidak mengubah hasil tarikan. */
+const PALET_RV={api:["#ff7a1f","#ffd23f","#ff3d0f","#fff1b8"],listrik:["#7fe8ff","#fff36b","#ffffff","#3fd0ff"],air:["#bff0ff","#9be3ff","#ffffff","#2e92d6"],batu:["#c9c2b4","#9a948a","#ece6da","#6b655c"],
+  bulan:["#fff7d6","#e9eef8","#cfd8ec","#ffffff"],matahari:["#ffd45c","#fff2b0","#ffb23f","#ffffff"],biasa:["#ffb3c9","#ffd9a8","#ffffff","#C9A24B"],tjap:["#ffffff","#1d1b18","#f6efdf","#C9A24B"]};
+function ledakanKartu(ov,f,c){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const cv=document.createElement("canvas");cv.className="partikel-rv";cv.setAttribute("aria-hidden","true");ov.append(cv);
+  const dpr=Math.min(RINGAN.aktif?1:2,devicePixelRatio||1),W=innerWidth,H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;const x=cv.getContext("2d");x.scale(dpr,dpr);
+  const r=f.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,el=c.el||(c.id==="tjap"?"tjap":"biasa"),pal=PALET_RV[el];
+  const n=Math.round((c.t==="UR"?260:c.t==="SR"?150:60)*(RINGAN.aktif?.25:1)),umur=c.t==="UR"?3600:c.t==="SR"?2600:1800,ps=[];
+  const buat=(ledak)=>{const a=Math.random()*6.283,v=ledak?(2+Math.random()*(c.t==="UR"?9:6)):(.4+Math.random()*1.4);
+    return {x:ledak?cx:cx+(Math.random()-.5)*r.width,y:ledak?cy:cy+r.height*.4,vx:Math.cos(a)*v,vy:ledak?Math.sin(a)*v:-(1+Math.random()*2),hidup:1,laju:.006+Math.random()*.012,ukur:(2+Math.random()*(c.t==="R"?3:6))*(RINGAN.aktif?1:1.5),warna:pal[Math.floor(Math.random()*pal.length)],putar:Math.random()*6}};
+  for(let i=0;i<n;i++)ps.push(buat(true));
+  const t0=performance.now();let akhir=t0;
+  const gambar=(p)=>{x.fillStyle=p.warna;x.strokeStyle=p.warna;const s=p.ukur;
+    if(!RINGAN.aktif){x.globalAlpha=Math.max(0,p.hidup)*.22;x.beginPath();x.arc(p.x,p.y,s*2.6,0,6.283);x.fill()}   // pendar
+    x.globalAlpha=Math.max(0,p.hidup);
+    if(el==="api"){x.beginPath();x.moveTo(p.x,p.y-s*1.6);x.quadraticCurveTo(p.x+s,p.y,p.x,p.y+s);x.quadraticCurveTo(p.x-s,p.y,p.x,p.y-s*1.6);x.fill()}
+    else if(el==="listrik"){x.lineWidth=1.6;x.beginPath();x.moveTo(p.x-s,p.y-s);x.lineTo(p.x+s*.3,p.y);x.lineTo(p.x-s*.3,p.y+s*.3);x.lineTo(p.x+s,p.y+s);x.stroke()}
+    else if(el==="air"){x.lineWidth=1.3;x.beginPath();x.arc(p.x,p.y,s,0,6.283);x.stroke()}
+    else if(el==="bulan"||el==="matahari"){x.save();x.translate(p.x,p.y);x.rotate(p.putar);x.beginPath();for(let k=0;k<8;k++){const rr=k%2?s*.35:s*1.4,a=k*Math.PI/4;x.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}x.fill();x.restore()}
+    else if(el==="biasa"){x.save();x.translate(p.x,p.y);x.rotate(p.putar);x.beginPath();x.ellipse(0,0,s*1.2,s*.6,0,0,6.283);x.fill();x.restore()}
+    else{x.beginPath();x.arc(p.x,p.y,s*.8,0,6.283);x.fill()}};
+  const langkah=t=>{const lama=t-t0;x.clearRect(0,0,W,H);x.globalCompositeOperation=RINGAN.aktif?"source-over":"lighter";
+    if(c.t!=="R"&&lama<umur-900&&t-akhir>(RINGAN.aktif?90:40)){akhir=t;ps.push(buat(false))}   // percikan terus naik untuk kartu langka
+    for(const p of ps){p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy=p.vy*.97+(el==="batu"?.25:el==="api"?-.05:.04);p.putar+=.08;p.hidup-=p.laju;if(p.hidup>0)gambar(p)}
+    for(let i=ps.length-1;i>=0;i--)if(ps[i].hidup<=0)ps.splice(i,1);
+    if(lama<umur||ps.length)requestAnimationFrame(langkah);else cv.remove()};
+  requestAnimationFrame(langkah)}
 function showReveal(){if(!queue.length){render();if(toast.pending){const m=toast.pending;toast.pending=null;toast(m)}return}
   const c=queue.shift();const isNew=!S._seen||!S._seen.includes(c.id);S._seen=[...(S._seen||[]),c.id];
   const ov=document.createElement("div");ov.className="reveal r-"+c.t;ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Hasil tarikan");
-  ov.innerHTML=`<div class="rv"><p class="small" style="opacity:.8">Ketuk kartu untuk membuka · sisa ${queue.length}</p>
+  ov.innerHTML=`<div class="sinar-rv el-${c.el||(c.id==="tjap"?"tjap":"biasa")}" aria-hidden="true"></div><div class="gelombang-rv" aria-hidden="true"></div><div class="rv"><p class="small" style="opacity:.8">Ketuk kartu untuk membuka · sisa ${queue.length}</p>
    <div class="flip" tabindex="0"><div class="in"><div class="face back"><svg viewBox="0 0 300 400" width="100%" height="100%"><rect width="300" height="400" fill="#0e4d32"/><circle cx="150" cy="200" r="90" fill="none" stroke="#b58a3c" stroke-width="6"/>${koi(150,175,120,0,{v:"tancho"},"bk1")}${koi(150,228,120,180,{v:"kohaku"},"bk2")}<text x="150" y="350" text-anchor="middle" font-family="Georgia,serif" font-size="20" letter-spacing="6" fill="#b58a3c">TJAP DUA KOI</text></svg></div>
    <div class="face front glow-${c.t}">${cardHTML(c)}</div></div></div>
    <div class="rl ${c.t}" hidden>${c.t==="R"?"RARE":c.t==="SR"?"SUPER RARE":"ULTRA RARE"}</div>
@@ -179,7 +223,7 @@ function showReveal(){if(!queue.length){render();if(toast.pending){const m=toast
    <button class="btn gold" hidden>${queue.length?"Tarik berikutnya":"Lihat kolam"}</button>
    <button type="button" class="btn ghost shr" style="color:#fff;border-color:#fff;background:transparent" hidden>Bagikan ke Story</button></div>`;
   document.body.append(ov);const f=ov.querySelector(".flip"),b=ov.querySelector("button.gold"),sh=ov.querySelector(".shr");sh.onclick=()=>shareCard(c,sh);
-  const open=()=>{if(f.classList.contains("open"))return;f.classList.add("open");ov.classList.add("open");G.getar(c.t==="UR"?"hore":c.t==="SR"?"sukses":"ketuk");
+  const open=()=>{if(f.classList.contains("open"))return;f.classList.add("open");ov.classList.add("open");setTimeout(()=>ledakanKartu(ov,f,c),640);G.getar(c.t==="UR"?"hore":c.t==="SR"?"sukses":"ketuk");
     setTimeout(()=>{ov.querySelector(".rl").hidden=false;ov.querySelector(".nmx").hidden=false;b.hidden=false;sh.hidden=false;b.focus();
       if(c.t!=="R")G.gembira(f,{bintang:true,n:c.t==="UR"?30:18,jarak:c.t==="UR"?150:90,warna:c.t==="UR"?["#ffd77a","#fff3c4","#C9A24B","#ffffff"]:["#ff9aa8","#ffd1d8","#ffffff"]})},650)};
   f.addEventListener("click",open);f.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}});
@@ -656,7 +700,7 @@ function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)r
   const [bg,top]=pondBG(S.skin,W,H);
   const fishes=owned().map(([id])=>byId[id]).slice(0,13);
   /* koi kolam: 8 pose renang tiap jenis dibuat sekali (koi-jaring.js), lalu tiap bingkai cukup ditempel di <canvas> (ringan) */
-  const DPR=Math.min(2,window.devicePixelRatio||1),POSE=8;
+  const DPR=Math.min(RINGAN.aktif?1.5:2,window.devicePixelRatio||1),POSE=RINGAN.aktif?4:8;
   const ukuranKoi=c=>c.t==="UR"?40:c.t==="SR"?36:32;   // panjang badan (satuan kolam 360x250)
   const glowMemo={},glow=col=>glowMemo[col]||(glowMemo[col]=(()=>{const g=document.createElement("canvas");g.width=g.height=64;const x=g.getContext("2d"),r=x.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,col);r.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=r;x.fillRect(0,0,64,64);return g})());
   // pose: 8 fase renang x 3 lengkung badan (belok kiri / lurus / kanan); dibuat saat pertama dibutuhkan
@@ -666,7 +710,9 @@ function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)r
   /* ringan: latar & hiasan atas di SVG diam terpisah (digambar sekali); SVG #pond hanya berisi koi & efek yang bergerak */
   svg.parentNode.querySelectorAll(".pond-lapis").forEach(e=>e.remove());
   const lapis=(isi,cls)=>{const e=document.createElementNS("http://www.w3.org/2000/svg","svg");e.setAttribute("viewBox",`0 0 ${W} ${H}`);e.setAttribute("class","pond-lapis "+cls);e.setAttribute("aria-hidden","true");e.innerHTML=isi;return e};
-  svg.before(lapis(bg,"pond-bawah"));svg.after(lapis(top+`<rect width="${W}" height="${H}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="6"/>`,"pond-atas"));
+  svg.before(lapis(bg,"pond-bawah"));
+  if(!RINGAN.aktif){const ka=document.createElement("div");ka.className="pond-lapis kaustik";ka.setAttribute("aria-hidden","true");ka.innerHTML="<i></i><i></i>";svg.before(ka)}   // cahaya air bergerak (GPU)
+  svg.after(lapis(top+`<rect width="${W}" height="${H}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="6"/>`,"pond-atas"));
   svg.innerHTML=`<g id="fxl"></g>`+AV;
   const kanvas=document.createElement("canvas");kanvas.className="pond-lapis pond-ikan";svg.after(kanvas);kanvas.after(lapis(`<g id="fxa"></g>`,"pond-efek"));
   const wrap=svg.parentNode,cx2=kanvas.getContext("2d");let kk=1;
@@ -674,7 +720,7 @@ function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)r
   const fxl=document.getElementById("fxl"),fxa=document.getElementById("fxa"),NS="http://www.w3.org/2000/svg";let parts=[];
   /* efek di air sesuai elemen: api=bara naik, listrik=percik kilat, air=gelembung, batu=debu turun, bulan=kilau, matahari=lingkar cahaya, koi biasa=riak */
   /* partikel bentuk bebas untuk efek ketuk: d = path SVG di sekitar (0,0); o = {isi, garis, umur, g (gravitasi), putar, besar, skala} */
-  const bentuk=(x,y,d,o)=>{if(parts.length>170)return;const e=document.createElementNS(NS,"path");e.setAttribute("d",d);
+  const bentuk=(x,y,d,o)=>{if(parts.length>(RINGAN.aktif?60:170)||(RINGAN.aktif&&Math.random()<.45))return;const e=document.createElementNS(NS,"path");e.setAttribute("d",d);
     if(o.garis){e.setAttribute("fill","none");e.setAttribute("stroke",o.garis);e.setAttribute("stroke-width",o.tebal||1.4);e.setAttribute("stroke-linecap","round");e.setAttribute("stroke-linejoin","round");e.setAttribute("vector-effect","non-scaling-stroke")}else e.setAttribute("fill",o.isi||"#fff");
     fxa.append(e);const L=o.umur||50;parts.push({e,x,y,vx:o.vx||0,vy:o.vy||0,life:L,max:L,kind:"b",rot:o.rot!=null?o.rot:Math.random()*360,g:o.g||0,putar:o.putar||0,s0:(o.skala||1)*1.6,besar:(o.besar||0)*1.6,redup:o.redup!=null?o.redup:1})};
   const spawn=(x,y,col,kind,vx0,vy0,teks,atas)=>{if(parts.length>170)return;const tag=kind==="nama"?"text":kind==="heart"||kind==="zap"||kind==="kilau"?"path":kind==="riak"||kind==="sinar"||kind==="cincin"?"ellipse":"circle",e=document.createElementNS(NS,tag);
@@ -691,7 +737,7 @@ function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)r
   const BTK={api:"M0 -9C4 -4 5 1 0 6C-5 1 -4 -4 0 -9Z",tetes:"M0 -5C3 -1 3 3 0 4C-3 3 -3 -1 0 -5Z",hati:"M0 3C-6 -3 -3 -8 0 -4C3 -8 6 -3 0 3Z",kelopak:"M0 -5C3 -3 3 3 0 5C-3 3 -3 -3 0 -5Z",
     bintang:"M0 -6L1.8 -1.9 6 -1.9 2.6 .7 3.7 5 0 2.4 -3.7 5 -2.6 .7 -6 -1.9 -1.8 -1.9Z",kilau:"M0 -5L1.2 -1.2 5 0 1.2 1.2 0 5 -1.2 1.2 -5 0 -1.2 -1.2Z",sabit:"M3 -6A6 6 0 1 0 3 6A4.5 4.5 0 1 1 3 -6Z",
     kerikil:"M-3 0a3 2.2 0 1 0 6 0a3 2.2 0 1 0 -6 0",retak:"M0 0L4 -3 7 1 11 -2 14 1",sinar:"M0 -4L0 -16",koin:"M-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0",yin:"M0 -5A5 5 0 0 1 0 5A2.5 2.5 0 0 1 0 0A2.5 2.5 0 0 0 0 -5Z",bulat:"M-5 0a5 5 0 1 0 10 0a5 5 0 1 0 -10 0"};
-  const tebar=(x,y,d,n,o)=>{n=Math.round(n*1.6);for(let k=0;k<n;k++){const a=k/n*6.283+Math.random()*.3,v=(o.v||1.2)*(.6+Math.random()*.7);bentuk(x,y,d,Object.assign({},o,{vx:Math.cos(a)*v,vy:Math.sin(a)*v+(o.naik||0),rot:a*57.3+90}))}};
+  const tebar=(x,y,d,n,o)=>{n=Math.round(n*(RINGAN.aktif?.8:1.8));for(let k=0;k<n;k++){const a=k/n*6.283+Math.random()*.3,v=(o.v||1.2)*(.6+Math.random()*.7);bentuk(x,y,d,Object.assign({},o,{vx:Math.cos(a)*v,vy:Math.sin(a)*v+(o.naik||0),rot:a*57.3+90}))}};
   const hujan=(d,n,o)=>{for(let k=0;k<n;k++)setTimeout(()=>bentuk(Math.random()*W,-8,d,Object.assign({vy:.6+Math.random()*.8,vx:(Math.random()-.5)*.5,umur:110,putar:(Math.random()-.5)*6},o)),k*45)};
   const kilat=(warna,cls)=>{const d=document.createElement("div");d.className="kilat-kolam "+(cls||"");d.style.setProperty("--k",warna);wrap.append(d);setTimeout(()=>d.remove(),1200)};
   const petir=(x,y,warna)=>{let px=x+(Math.random()-.5)*60,py=-10,d=`M${(px-x).toFixed(0)} ${(py-y).toFixed(0)}`;while(py<y-6){py+=14+Math.random()*10;px+=(x-px)*.35+(Math.random()-.5)*22;d+=` L${(px-x).toFixed(0)} ${(Math.min(py,y)-y).toFixed(0)}`}
@@ -763,7 +809,7 @@ function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)r
       if(lambat<1)f.ph=(f.ph-.035*(1+f.boost*1.6)*(1-lambat)*.7+1)%1;   // saat mengambang, ekor mengibas pelan
       const liuk=reduce?0:Math.sin(tick*(.1+sp*.2)+f.fase)*(1.5+f.boost*3);
       let rot=f.a*57.3+liuk,sc=reduce?1:1+Math.sin(tick*.012+f.fase)*.05,oy=0;
-      if(!reduce){const [jn,tiap]=f.c.el?JEJAK[f.c.el]:f.c.id==="tjap"?["kilau",20]:["riak",90];if((tick+f.off)%tiap===0){const ek=f.c.el?22:-4,tx=f.x-Math.cos(f.a)*ek,ty=f.y-Math.sin(f.a)*ek;spawn(tx+(jn==="zap"?(Math.random()-.5)*14:0),ty+(jn==="zap"?(Math.random()-.5)*14:0),f.c.el?AURA[f.c.el]:f.c.id==="tjap"?"#f6efdf":"#cfeee2",jn)}}
+      if(!reduce&&!(RINGAN.aktif&&tick%3)){const [jn,tiap]=f.c.el?JEJAK[f.c.el]:f.c.id==="tjap"?["kilau",20]:["riak",90];if((tick+f.off)%tiap===0){const ek=f.c.el?22:-4,tx=f.x-Math.cos(f.a)*ek,ty=f.y-Math.sin(f.a)*ek;spawn(tx+(jn==="zap"?(Math.random()-.5)*14:0),ty+(jn==="zap"?(Math.random()-.5)*14:0),f.c.el?AURA[f.c.el]:f.c.id==="tjap"?"#f6efdf":"#cfeee2",jn)}}
       cx2.setTransform(D*sc,0,0,D*sc,f.x*D,(f.y+oy)*D);
       if(f.c.el){const g=glow(AURA[f.c.el]),gw=ukuranKoi(f.c)*1.3;cx2.globalAlpha=.55;cx2.drawImage(g,-gw,-gw*.7,gw*2,gw*1.4);cx2.globalAlpha=1}
       const b=f.lengkung>.006?1:f.lengkung<-.006?-1:0;

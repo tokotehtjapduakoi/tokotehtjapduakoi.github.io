@@ -524,3 +524,29 @@ h1,h2{font-family:var(--f-tjap);letter-spacing:.03em}
 .pond-wrap .pond-efek{mix-blend-mode:screen;filter:drop-shadow(0 0 2px rgba(255,250,225,.95)) drop-shadow(0 0 6px rgba(255,220,140,.6))}
 .kilat-kolam{animation-duration:1.3s;background:radial-gradient(circle at 50% 50%,#fff 0,var(--k) 30%,transparent 80%)}
 @keyframes kilat{0%{opacity:0}10%{opacity:1}100%{opacity:0}}
+/* ===== 10 Des: HP menengah ===== */
+/* buka kartu: sinar warna elemen berputar berlawanan + gelombang kejut untuk SR/UR + partikel kanvas */
+.sinar-rv{position:absolute;width:150vmax;height:150vmax;left:50%;top:42%;translate:-50% -50%;pointer-events:none;opacity:0;transition:opacity .6s ease .35s;
+  background:repeating-conic-gradient(from 8deg,var(--sw,#C9A24B) 0 4deg,transparent 4deg 14deg);animation:spin 26s linear infinite reverse;
+  -webkit-mask:radial-gradient(circle,#000 0,transparent 55%);mask:radial-gradient(circle,#000 0,transparent 55%);mix-blend-mode:screen}
+.sinar-rv.el-api{--sw:#ff6a1f}.sinar-rv.el-listrik{--sw:#7fe8ff}.sinar-rv.el-air{--sw:#7fd3ff}.sinar-rv.el-batu{--sw:#d6cfc2}.sinar-rv.el-bulan{--sw:#dfe6f5}.sinar-rv.el-matahari{--sw:#ffcf4d}.sinar-rv.el-biasa{--sw:#ffd0dc}.sinar-rv.el-tjap{--sw:#f6efdf}
+.reveal.open .sinar-rv{opacity:.35}.reveal.open.r-SR .sinar-rv{opacity:.55}.reveal.open.r-UR .sinar-rv{opacity:.8}
+.gelombang-rv{position:absolute;left:50%;top:42%;width:60vmin;height:60vmin;translate:-50% -50%;border-radius:50%;border:3px solid rgba(255,255,255,.9);opacity:0;pointer-events:none}
+.reveal.open.r-SR .gelombang-rv{animation:gelombang-rv 1s cubic-bezier(.2,.7,.2,1) .45s}
+.reveal.open.r-UR .gelombang-rv{animation:gelombang-rv 1.2s cubic-bezier(.2,.7,.2,1) .45s 2;border-color:#fff3c4}
+@keyframes gelombang-rv{0%{opacity:.95;transform:scale(.3)}100%{opacity:0;transform:scale(2.4)}}
+.partikel-rv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+/* kolam: cahaya air (kaustik) bergeser dua arah, dicampur screen */
+.pond-wrap .kaustik{position:absolute;inset:0;overflow:hidden;pointer-events:none;mix-blend-mode:screen;opacity:.16}
+.kaustik i{position:absolute;inset:-60%;background:url(../assets/koi/kaustik.webp) 0 0/190px 190px;will-change:transform;animation:kaustik1 22s linear infinite}
+.kaustik i+i{background-size:260px 260px;opacity:.7;animation:kaustik2 31s linear infinite}
+@keyframes kaustik1{to{transform:translate(190px,95px)}}
+@keyframes kaustik2{to{transform:translate(-260px,130px) }}
+/* kilau holo mengikuti kemiringan HP (gyro) */
+.gyro .kc.SR::after,.gyro .kc.UR::after{animation:none;background-position:var(--gx,50%) var(--gy,50%);opacity:.6}
+.gyro .kc.SR:not(.miring),.gyro .kc.UR:not(.miring){transform:perspective(600px) rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg))}
+.gyro .pick .kc{transform:none}
+/* mode ringan: tanpa cahaya air, pendar, dan sinar kedua */
+.ringan .pond-wrap .pond-efek{filter:none;mix-blend-mode:normal}
+.ringan .sinar-rv,.ringan .kaustik{display:none}
+@media (prefers-reduced-motion:reduce){.sinar-rv,.kaustik i{animation:none}.gelombang-rv{display:none}}
