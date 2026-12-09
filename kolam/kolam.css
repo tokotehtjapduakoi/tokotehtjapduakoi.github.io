@@ -520,3 +520,7 @@ h1,h2{font-family:var(--f-tjap);letter-spacing:.03em}
 .pond-wrap.gempa{animation:gempa .6s cubic-bezier(.36,.07,.19,.97)}
 @keyframes gempa{10%,90%{transform:translate(-1px,1px)}20%,80%{transform:translate(3px,-2px)}30%,50%,70%{transform:translate(-5px,2px)}40%,60%{transform:translate(5px,-1px)}}
 @media (prefers-reduced-motion:reduce){.kilat-kolam,.pond-wrap.gempa{animation:none;opacity:0}}
+/* efek ketuk menyala: lapisan efek dicampur "screen" + pendar putih-emas */
+.pond-wrap .pond-efek{mix-blend-mode:screen;filter:drop-shadow(0 0 2px rgba(255,250,225,.95)) drop-shadow(0 0 6px rgba(255,220,140,.6))}
+.kilat-kolam{animation-duration:1.3s;background:radial-gradient(circle at 50% 50%,#fff 0,var(--k) 30%,transparent 80%)}
+@keyframes kilat{0%{opacity:0}10%{opacity:1}100%{opacity:0}}
