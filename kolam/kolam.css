@@ -481,3 +481,6 @@ h1,h2{font-family:var(--f-tjap);letter-spacing:.03em}
 /* ringan: ekor di kartu diam (bayangan kartu mahal digambar ulang tiap gerak); bergerak hanya saat kartu baru dibuka */
 .kc .ekor,.kc .kb{animation:none}
 .front .kc .ekor{animation:ekor 1.8s ease-in-out infinite alternate}
+/* koi latar depan = koi logo (seperti iPadBooth) */
+.ikan .badan{aspect-ratio:520/283;transform:rotate(-28deg)} .ikan.i2 .badan{transform:rotate(152deg)}
+.ikan .ek{transform-origin:39.5% 32%}

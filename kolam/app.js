@@ -40,8 +40,9 @@ const byId=Object.fromEntries([...CARDS,SECRET].map(c=>[c.id,c]));
 /* ilustrasi koi: gambar tangan koi brand (stiker caravan), diwarnai ulang per jenis di assets/koi/ (skrip pembuatnya di catatan sesi).
    Kepala gambar menghadap 144 derajat; diputar supaya kepala ke +x (arah renang). Ekor gambar terpisah dan berayun di pangkalnya. */
 const KOI_DIR="../assets/koi/";
-function koi(cx,cy,L,rot,p,id){const v=p.v||"kohaku",s=(L*1.3/480).toFixed(4);
-  return `<g transform="translate(${cx} ${cy}) rotate(${rot}) rotate(-144) scale(${s}) translate(-171 -131)"><g class="kb"><image class="ekor" href="${KOI_DIR}${v}-ekor.webp" width="480" height="249" style="transform-box:view-box;transform-origin:288px 84px"/><image href="${KOI_DIR}${v}.webp" width="480" height="249"/></g></g>`}
+function koi(cx,cy,L,rot,p,id){const v=p.v||"kohaku",s=(L*1.3/520).toFixed(4);
+  /* koi logo (sama dengan iPadBooth/Struk Hidup), utuh; kepala gambar menghadap 28 derajat, diputar ke +x. Ekor terpisah berayun di pangkalnya. */
+  return `<g transform="translate(${cx} ${cy}) rotate(${rot}) rotate(-28) scale(${s}) translate(-270 -135)"><g class="kb"><image class="ekor" href="${KOI_DIR}${v}-ekor.webp" width="520" height="283" style="transform-box:view-box;transform-origin:205px 91px"/><image href="${KOI_DIR}${v}.webp" width="520" height="283"/></g></g>`}
 const YINYANG=(x,y,w,cls)=>`<image class="${cls||"yy"}" href="${KOI_DIR}yinyang.webp" x="${x}" y="${y}" width="${w}" height="${w}" style="transform-box:fill-box;transform-origin:center"/>`;
 function scene(c){const W=300,H=400;let bg=`<rect width="${W}" height="${H}" fill="${c.bg}"/>`,extra="",body="";
   const ripple=(n,col)=>Array.from({length:n},(_,i)=>`<ellipse cx="${150+Math.sin(i*2.1)*90}" cy="${70+i*60}" rx="${40+i*6}" ry="${8+i}" fill="none" stroke="${col}" stroke-width="2" opacity=".35"/>`).join("");
@@ -50,19 +51,19 @@ function scene(c){const W=300,H=400;let bg=`<rect width="${W}" height="${H}" fil
      +[[150,150,120,.16],[95,250,80,.12],[220,265,95,.1]].map(([x,y,r,o],i)=>`<path d="M${x-r} ${y} A${r} ${r*.28} 0 0 1 ${x+r*.7} ${y-r*.12}" fill="none" stroke="#0E4D32" stroke-width="${7-i*2}" stroke-linecap="round" opacity="${o}"/><path d="M${x-r*.6} ${y+r*.12} A${r*.7} ${r*.2} 0 0 0 ${x+r} ${y+r*.04}" fill="none" stroke="#0E4D32" stroke-width="${4-i}" stroke-linecap="round" opacity="${o*.8}"/>`).join("")
      +`<g opacity=".55"><circle cx="248" cy="128" r="24" fill="#2f6a4b"/><path d="M248 128 L272 120 L270 136Z" fill="#F1E8D2"/><circle cx="58" cy="282" r="17" fill="#2f6a4b"/><path d="M58 282 L75 290 L71 298Z" fill="#F1E8D2"/></g>`
      +`<g transform="rotate(-6 46 132)"><rect x="28" y="114" width="36" height="36" rx="3" fill="#B3261E" opacity=".9"/><rect x="31.5" y="117.5" width="29" height="29" fill="none" stroke="#F1E8D2" stroke-width="1.5"/><text x="46" y="130" text-anchor="middle" font-family="Cinzel,serif" font-weight="700" font-size="9" fill="#F1E8D2">TJAP</text><text x="46" y="142" text-anchor="middle" font-family="Cinzel,serif" font-weight="700" font-size="8" fill="#F1E8D2">2 KOI</text></g>`;
-    body=koi(155,205,258,-24,c.p,c.id)}
+    body=koi(150,205,170,20,c.p,c.id)}
   else if(c.scene==="api"){for(let i=0;i<9;i++){const x=20+i*33,h=90+(i*53)%90;bg+=`<path d="M${x} 400 Q ${x-18} ${400-h*.6} ${x} ${400-h} Q ${x+18} ${400-h*.6} ${x} 400Z" fill="${i%2?"#ff5a1f":"#ffb23f"}" opacity=".75"/>`}
-    for(let i=0;i<16;i++)bg+=`<circle cx="${(i*67)%300}" cy="${(i*41)%300}" r="${1+i%3}" fill="#ffd23f" opacity=".7"/>`;body=koi(150,200,252,-28,c.p,c.id)}
+    for(let i=0;i<16;i++)bg+=`<circle cx="${(i*67)%300}" cy="${(i*41)%300}" r="${1+i%3}" fill="#ffd23f" opacity=".7"/>`;body=koi(150,200,166,20,c.p,c.id)}
   else if(c.scene==="listrik"){bg+=`<path d="M60 0 L40 120 L80 120 L50 260" stroke="#fff36b" stroke-width="5" fill="none" opacity=".85"/><path d="M250 30 L230 140 L265 140 L235 290" stroke="#7fe8ff" stroke-width="4" fill="none" opacity=".8"/>`;
-    for(let i=0;i<5;i++)bg+=`<circle cx="150" cy="200" r="${60+i*28}" fill="none" stroke="#3fd0ff" stroke-width="1.5" stroke-dasharray="6 10" opacity="${.5-i*.08}"/>`;body=koi(150,205,252,-20,c.p,c.id)}
+    for(let i=0;i<5;i++)bg+=`<circle cx="150" cy="200" r="${60+i*28}" fill="none" stroke="#3fd0ff" stroke-width="1.5" stroke-dasharray="6 10" opacity="${.5-i*.08}"/>`;body=koi(150,205,166,20,c.p,c.id)}
   else if(c.scene==="air"){for(let i=0;i<22;i++)bg+=`<circle cx="${(i*71)%300}" cy="${(i*97)%400}" r="${3+(i%4)*3}" fill="none" stroke="#bff0ff" stroke-width="1.5" opacity=".55"/>`;
-    bg+=`<path d="M0 320 Q 75 300 150 320 T 300 320 V400 H0Z" fill="#0b5a7d" opacity=".7"/>`;body=koi(150,190,252,-26,c.p,c.id)}
+    bg+=`<path d="M0 320 Q 75 300 150 320 T 300 320 V400 H0Z" fill="#0b5a7d" opacity=".7"/>`;body=koi(150,190,166,20,c.p,c.id)}
   else if(c.scene==="batu"){for(let i=0;i<7;i++){const x=(i*61)%300,y=260+(i*37)%120;bg+=`<ellipse cx="${x}" cy="${y}" rx="${40+i*5}" ry="${22+i*3}" fill="${i%2?"#57524b":"#6b665d"}"/>`}
-    bg+=`<path d="M40 60 l30 20 l-10 30 M230 90 l-20 25 l15 30" stroke="#8a847a" stroke-width="3" fill="none"/>`;body=koi(150,180,252,-18,c.p,c.id)+`<path d="M120 170 l15 10 l-6 12 M175 185 l10 -8" stroke="#3a3632" stroke-width="3" fill="none" transform="rotate(-18 150 180)"/>`}
+    bg+=`<path d="M40 60 l30 20 l-10 30 M230 90 l-20 25 l15 30" stroke="#8a847a" stroke-width="3" fill="none"/>`;body=koi(150,180,166,20,c.p,c.id)+`<path d="M120 170 l15 10 l-6 12 M175 185 l10 -8" stroke="#3a3632" stroke-width="3" fill="none" transform="rotate(-18 150 180)"/>`}
   else if(c.scene==="bulan"){for(let i=0;i<40;i++)bg+=`<circle cx="${(i*73)%300}" cy="${(i*131)%400}" r="${(i%3)+.6}" fill="#fff" opacity="${.3+(i%4)*.15}"/>`;
-    bg+=`<circle cx="150" cy="150" r="95" fill="#f3f1e6"/><circle cx="120" cy="125" r="14" fill="#dcd8c6"/><circle cx="180" cy="175" r="20" fill="#dcd8c6"/><circle cx="165" cy="110" r="8" fill="#dcd8c6"/>`;body=koi(150,290,228,-10,c.p,c.id)}
+    bg+=`<circle cx="150" cy="150" r="95" fill="#f3f1e6"/><circle cx="120" cy="125" r="14" fill="#dcd8c6"/><circle cx="180" cy="175" r="20" fill="#dcd8c6"/><circle cx="165" cy="110" r="8" fill="#dcd8c6"/>`;body=koi(150,290,150,20,c.p,c.id)}
   else if(c.scene==="matahari"){for(let i=0;i<16;i++){const a=i*Math.PI/8;bg+=`<path d="M150 170 L${150+Math.cos(a-.09)*260} ${170+Math.sin(a-.09)*260} L${150+Math.cos(a+.09)*260} ${170+Math.sin(a+.09)*260}Z" fill="#ffb23f" opacity=".28"/>`}
-    bg+=`<circle cx="150" cy="170" r="80" fill="#ffd45c"/><circle cx="150" cy="170" r="62" fill="#ffe89a"/>`;body=koi(150,250,240,-16,c.p,c.id)}
+    bg+=`<circle cx="150" cy="170" r="80" fill="#ffd45c"/><circle cx="150" cy="170" r="62" fill="#ffe89a"/>`;body=koi(150,250,158,20,c.p,c.id)}
   else if(c.scene==="tjap"){/* Yin-Yang: sepasang koi terang & gelap saling mengejar dalam cincin emas */bg+=`<circle cx="150" cy="161" r="118" fill="#0a3a26"/>`;body=YINYANG(40,51,220)}
   return extra+bg+body}
 /* Bingkai kartu gaya TCG (desain sendiri): papan nama, jendela gambar, baris jenis, kotak cerita, nilai POIN. */
