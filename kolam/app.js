@@ -45,7 +45,8 @@ const KJ={kohaku:{},showa:{krem:"#2A2622",jaring:"#EFE7D3",bercak:"#C8302A"},san
  asagi:{krem:"#A9BFCF",jaring:"#3E5568",bercak:"#E2672F",emas:"#E2672F",emas2:"#F4B08A"},ogon:{krem:"#EBC45C",jaring:"#8A5B12",pola:"polos",emas:"#FFF1B8",emas2:"#ffffff"},tancho:{pola:"tancho"},
  api:{krem:"#FFB872",jaring:"#8A1C06",bercak:"#FF3D0F",emas:"#FFE066",emas2:"#FFF6C9"},listrik:{krem:"#D9F4FF",jaring:"#123E7A",bercak:"#22A8F0",emas:"#F2D84B",emas2:"#FFF6A0"},
  air:{krem:"#E4F7FF",jaring:"#155A86",bercak:"#2E92D6",emas:"#9BE3FF",emas2:"#ffffff"},batu:{krem:"#CFC9BD",jaring:"#35312C",bercak:"#6B655C",emas:"#8F887C",emas2:"#C9C2B4"},
- bulan:{krem:"#F2F5FC",jaring:"#4E5D80",bercak:"#9FAFD2",emas:"#DCE4F4",emas2:"#ffffff"},matahari:{krem:"#FFE08A",jaring:"#9A4A06",bercak:"#FF7A1A",emas:"#FFF6C9",emas2:"#ffffff"}};
+ bulan:{krem:"#F2F5FC",jaring:"#4E5D80",bercak:"#9FAFD2",emas:"#DCE4F4",emas2:"#ffffff"},
+ yang:{krem:"#F8F4EA",jaring:"#1F2A25",bercak:"#C8302A"},yin:{krem:"#1D1B18",jaring:"#EFE7D3",bercak:"#C8302A"},matahari:{krem:"#FFE08A",jaring:"#9A4A06",bercak:"#FF7A1A",emas:"#FFF6C9",emas2:"#ffffff"}};
 // kanvas koi: kepala di atas (W/2, 0.06L), pusat badan di (W/2, 0.56L)
 function kjGambar(v,L,t,kasar){const W=Math.ceil(L*.95),H=Math.ceil(L*1.62),c=document.createElement("canvas");c.width=W;c.height=H;
   if(window.gambarKoiJaring){const x=c.getContext("2d");x.translate(W/2,L*.06);window.gambarKoiJaring(x,{L,t,warna:KJ[v]||{},kasar})}return c}
@@ -655,9 +656,9 @@ function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)r
   const [bg,top]=pondBG(S.skin,W,H);
   const fishes=owned().map(([id])=>byId[id]).slice(0,13);
   /* koi kolam: 8 pose renang tiap jenis dibuat sekali (koi-jaring.js), lalu tiap bingkai cukup ditempel di <canvas> (ringan) */
-  const DPR=Math.min(2,window.devicePixelRatio||1),POSE=8,yyImg=new Image();yyImg.src=KOI_DIR+"yinyang.webp";
+  const DPR=Math.min(2,window.devicePixelRatio||1),POSE=8;
   const ukuranKoi=c=>c.t==="UR"?40:c.t==="SR"?36:32;   // panjang badan (satuan kolam 360x250)
-  const poseMemo={},pose=(c,k)=>{const key=c.id+"|"+k;return poseMemo[key]||(poseMemo[key]=Array.from({length:POSE},(_,i)=>kjGambar(c.id,ukuranKoi(c)*k*DPR,i/POSE*(2*Math.PI/6),true)))};
+  const poseMemo={},pose=(v,L,k)=>{const key=v+"|"+L+"|"+k;return poseMemo[key]||(poseMemo[key]=Array.from({length:POSE},(_,i)=>kjGambar(v,L*k*DPR,i/POSE*(2*Math.PI/6),true)))};
   const glowMemo={},glow=col=>glowMemo[col]||(glowMemo[col]=(()=>{const g=document.createElement("canvas");g.width=g.height=64;const x=g.getContext("2d"),r=x.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,col);r.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=r;x.fillRect(0,0,64,64);return g})());
   const AV=S.avatar?`<g id="ava" style="cursor:grab"><defs><clipPath id="avc"><circle r="22"/></clipPath></defs><circle r="26" fill="#f6efdf"/><circle r="24.5" fill="none" stroke="#b58a3c" stroke-width="2"/><image href="${esc(S.avatar)}" x="-22" y="-22" width="44" height="44" clip-path="url(#avc)" preserveAspectRatio="xMidYMid slice"/></g>`:"";
   /* ringan: latar & hiasan atas di SVG diam terpisah (digambar sekali); SVG #pond hanya berisi koi & efek yang bergerak */
@@ -753,9 +754,10 @@ function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)r
       if(!reduce){const [jn,tiap]=f.c.el?JEJAK[f.c.el]:f.c.id==="tjap"?["kilau",20]:["riak",90];if((tick+f.off)%tiap===0){const ek=f.c.el?22:-4,tx=f.x-Math.cos(f.a)*ek,ty=f.y-Math.sin(f.a)*ek;spawn(tx+(jn==="zap"?(Math.random()-.5)*14:0),ty+(jn==="zap"?(Math.random()-.5)*14:0),f.c.el?AURA[f.c.el]:f.c.id==="tjap"?"#f6efdf":"#cfeee2",jn)}}
       cx2.setTransform(D*sc,0,0,D*sc,f.x*D,(f.y+oy)*D);
       if(f.c.el){const g=glow(AURA[f.c.el]),gw=ukuranKoi(f.c)*1.3;cx2.globalAlpha=.55;cx2.drawImage(g,-gw,-gw*.7,gw*2,gw*1.4);cx2.globalAlpha=1}
-      cx2.rotate(rot*Math.PI/180+Math.PI/2);
-      if(f.c.id==="tjap"){cx2.rotate(tick*.01);if(yyImg.complete)cx2.drawImage(yyImg,-34,-34,68,68)}
-      else{const pp=pose(f.c,kk),im=pp[Math.floor(f.ph*POSE)%POSE],L=ukuranKoi(f.c);cx2.drawImage(im,-L*.95/2,-L*.56,L*.95,L*1.62)}});
+      const gambar=(v,L,arah,ph)=>{const pp=pose(v,L,kk),im=pp[Math.floor(ph*POSE)%POSE];cx2.save();cx2.rotate(arah);cx2.drawImage(im,-L*.95/2,-L*.56,L*.95,L*1.62);cx2.restore()};
+      if(f.c.id==="tjap"){   // Yin-Yang = dua koi (putih & hitam) saling mengejar melingkar
+        const th=reduce?0:tick*.035;for(const [v,b] of [["yang",0],["yin",Math.PI]]){const a=th+b;cx2.save();cx2.translate(Math.cos(a)*15,Math.sin(a)*15);gambar(v,33,a+Math.PI,(f.ph+b/6.283)%1);cx2.restore()}}
+      else gambar(f.c.id,ukuranKoi(f.c),rot*Math.PI/180+Math.PI/2,f.ph)});
     if(av){let oy=Math.sin(tick/40)*3,sc=1;if(bounce>0){bounce--;oy-=Math.sin((40-bounce)/40*Math.PI)*16;sc=1+Math.sin((40-bounce)/40*Math.PI)*.15}av.setAttribute("transform",`translate(${ap.x.toFixed(1)} ${(ap.y+oy).toFixed(1)}) scale(${sc.toFixed(2)})`)}
     parts=parts.filter(q=>{q.life--;if(q.kind==="b"){q.vy+=q.g;q.x+=q.vx;q.y+=q.vy;q.rot+=q.putar;const p=1-q.life/q.max;
         q.e.setAttribute("transform",`translate(${q.x.toFixed(1)} ${q.y.toFixed(1)}) rotate(${q.rot.toFixed(0)}) scale(${(q.s0+p*q.besar).toFixed(2)})`);
