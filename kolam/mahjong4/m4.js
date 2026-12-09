@@ -119,7 +119,7 @@ function vMeja(){const r=V.room,h=V.hand,S=V.seats,aku=S.find(s=>s.me),lain=[];
 const chowTeks=t=>{const s=t[0],n=+t.slice(1);return `${n}-${n+1}-${n+2}`};
 function vHasil(){const h=V.hand;if(h.phase!=="selesai"||!h.result)return "";const x=h.result,S=V.seats,nama=n=>{const s=S.find(y=>y.seat===n);return s?esc(s.name):"-"};
   const aku=S.find(s=>s.me),pertama=sekali(V.room.id+":"+V.room.hand_no+":h");
-  if(pertama)nanti.push(x.seri?()=>gerak("getar","ketuk"):x.winner===aku.seat?()=>{gerak("gembira",document.querySelector(".hasil-tangan h2"),{n:28});gerak("stempel","和");gerak("getar","hore")}:()=>gerak("getar",[30,60,30]));
+  if(pertama)nanti.push(x.seri?()=>gerak("getar","ketuk"):x.winner===aku.seat?()=>{window.MjEfek&&MjEfek.menang(document.querySelector(".hasil-tangan"));gerak("gembira",document.querySelector(".hasil-tangan h2"),{n:28});gerak("stempel","和");gerak("getar","hore")}:()=>gerak("getar",[30,60,30]));
   const anim=pertama?" anim":"";
   if(x.seri)return `<section class="card hasil-tangan seri${anim}"><h2>Seri</h2><p class="small">Tembok habis, tidak ada yang menang. Bandar tetap.</p><p class="small muted">Tangan berikutnya <span data-sisa>${sisa()}</span></p></section>`;
   return `<section class="card hasil-tangan ${x.winner===aku.seat?"menang":"kalah"}${anim}"><h2>${x.winner===aku.seat?"Kamu menang!":nama(x.winner)+" menang"}</h2><p class="small">${x.self?"Menang sendiri (ambil dari tembok)":`Dari buangan ${nama(x.from)}`} · <b>${x.faan} faan</b> = ${x.points} poin game</p>
@@ -155,10 +155,11 @@ function ikat(){const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
   on("ya-poin",()=>jalan(async()=>{await rpc("mj_unlock_points",{p_id:newId(),p_game:"mahjong4"});tanyaPoin=false;toast("1 room terbuka. Buat room sekarang.");await muatMe();keAtas()}));
   on("pakai-kode",()=>jalan(async()=>{const v=($("kode").value||"").trim();if(v.length<4)throw new Error("Ketik kode dari toko.");await rpc("mj_code_use",{p_code:v});toast("Kode diterima. Buat room sekarang.");await muatMe();keAtas()}));
   const q=$("qris");if(q)q.onerror=()=>{$("qris-box").innerHTML=`<p class="small bad">Gambar QRIS belum tersedia. Bayar di kasir.</p>`};
-  document.querySelectorAll(".tangan.bisa [data-t]").forEach(el=>{el.onclick=()=>{const t=el.dataset.t,i=+el.dataset.i;if(pilihI===i){if(Date.now()-pilihSaat<300)return;el.classList.add("terbang");aksi("buang",t)}else{pilih=t;pilihI=i;pilihSaat=Date.now();render()}};
+  document.querySelectorAll(".tangan.bisa [data-t]").forEach(el=>{el.onclick=()=>{const t=el.dataset.t,i=+el.dataset.i;if(pilihI===i){if(Date.now()-pilihSaat<300)return;el.classList.add("terbang");window.MjEfek&&MjEfek.satu(el.getBoundingClientRect(),t);aksi("buang",t)}else{pilih=t;pilihI=i;pilihSaat=Date.now();render()}};
     el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();el.click()}}});
-  on("buang",()=>{const n=document.querySelector(".tangan .naik");if(n)n.classList.add("terbang");aksi("buang",pilih)});
-  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>aksi(b.dataset.a,b.dataset.t||null))}
+  on("buang",()=>{const n=document.querySelector(".tangan .naik");if(n){n.classList.add("terbang");window.MjEfek&&MjEfek.satu(n.getBoundingClientRect(),pilih)}aksi("buang",pilih)});
+  // klaim pung/kong/chow/menang: percikan + koi dari ubin di tengah meja (tampilan saja; keputusan tetap di server)
+  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const tg=document.querySelector(".tengah .ubin, .tengah [data-t], .tengah svg");if(window.MjEfek&&tg&&b.dataset.a!=="lewat")MjEfek.satu(tg.getBoundingClientRect(),(V.hand&&V.hand.discard)||b.dataset.t||"",true);aksi(b.dataset.a,b.dataset.t||null)})}
 
 async function boot(){if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}
   sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-auth"},...(window.Gerak?{global:{fetch:Gerak.fetchBatas(20000)}}:{})}); // batas waktu jaringan: "Sinyal lemah, coba lagi."

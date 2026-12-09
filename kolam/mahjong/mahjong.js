@@ -44,7 +44,10 @@ function ketuk(i){if(!G||busy)return;const el=document.querySelector(`[data-i="$
   if(!M.isFree(G.grid,G.alive,i)){el&&el.classList.remove("goyang");void(el&&el.offsetWidth);el&&el.classList.add("goyang");rasa("salah");toast("Ubin ini masih terkunci. Pilih ubin di tepi yang terbuka.");return}
   G.petunjuk=[];
   if(G.pilih===i){G.pilih=-1;rasa("urung");gambarPapan();return}
-  if(G.pilih>=0&&G.board[G.pilih][3]===G.board[i][3]){const a=G.pilih;G.pilih=-1;G.alive[a]=G.alive[i]=false;G.moves.push([a,i]);rasa(G.moves.length===G.board.length/2?"menang":"cocok");
+  if(G.pilih>=0&&G.board[G.pilih][3]===G.board[i][3]){const a=G.pilih;
+    const kotak=k=>{const e=document.querySelector(`[data-i="${k}"]`);return e&&e.getBoundingClientRect()},ra=kotak(a),rb=kotak(i);   // posisi ubin sebelum papan digambar ulang (untuk efek)
+    G.pilih=-1;G.alive[a]=G.alive[i]=false;G.moves.push([a,i]);rasa(G.moves.length===G.board.length/2?"menang":"cocok");
+    if(window.MjEfek){if(G.moves.length===G.board.length/2)MjEfek.menang(document.querySelector(".papan"));else MjEfek.cocok(ra,rb,G.board[i][3])}
     simpan("mj-game",{id:G.id,moves:G.moves});gambarPapan();kesan([a,i],"lepas");gerak("bump",$("psg"));
     gerak("gembira",document.querySelector(`[data-i="${i}"]`),{n:8,jarak:24,bintang:true});
     if(G.moves.length===G.board.length/2)akhiri(false);return}
