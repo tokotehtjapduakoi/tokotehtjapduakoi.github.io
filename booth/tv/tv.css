@@ -1,0 +1,32 @@
+/* TV Karavan "Bintang Karavan": foto tamu yang setuju tampil, bingkai poster krem-emas, koi brand berenang. Untuk TV 16:9. */
+:root{--hijau:#0B3A26;--hijau2:#0E4D32;--krem:#F6EFDF;--emas:#C9A24B;--marun:#7A1F2B}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--hijau);color:var(--krem);overflow:hidden;cursor:none}
+.tv{position:relative;height:100vh;display:grid;grid-template-rows:auto 1fr auto;padding:3vh 4vw;
+  background:linear-gradient(180deg,var(--hijau2),var(--hijau) 70%)}
+.kepala{display:flex;align-items:baseline;justify-content:space-between;gap:2vw}
+.kepala h1{margin:0;font:700 clamp(28px,4.2vw,72px)/1 Cinzel,serif;color:var(--emas);letter-spacing:.06em;text-transform:uppercase}
+.kepala p{margin:0;font:500 clamp(14px,1.5vw,26px) Oswald,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.panggung{position:relative;display:grid;place-items:center;min-height:0}
+.poster{position:relative;margin:0;height:min(72vh,100%);aspect-ratio:2/3;background:var(--krem);padding:2.2vh;border:3px solid var(--emas);
+  box-shadow:0 2.5vh 6vh rgba(0,0,0,.45);transform:rotate(-1.5deg)}
+.poster img{position:absolute;inset:2.2vh 2.2vh 7vh;width:calc(100% - 4.4vh);height:calc(100% - 9.2vh);object-fit:contain;background:#efe6d2;
+  opacity:0;transition:opacity .9s ease}
+.poster img.on{opacity:1}
+.poster figcaption{position:absolute;left:0;right:0;bottom:2vh;text-align:center;font:600 clamp(14px,1.6vw,28px) Oswald,sans-serif;color:var(--marun);letter-spacing:.12em}
+.kosong{text-align:center;max-width:40em}
+.kosong .besar{font:700 clamp(26px,3.4vw,58px)/1.2 Cinzel,serif;color:var(--emas);margin:0 0 1.5vh}
+.kosong p{font:500 clamp(16px,1.7vw,30px)/1.4 Oswald,sans-serif;margin:0}
+.kaki{text-align:center;font:500 clamp(14px,1.5vw,26px) Oswald,sans-serif;letter-spacing:.04em;opacity:.9}
+.kaki b,.kosong b{color:var(--emas);font-weight:600}
+.koi{position:absolute;width:clamp(140px,16vw,300px);pointer-events:none;will-change:transform}
+.koi-a{left:3vw;top:14vh;animation:renang-a 24s ease-in-out infinite}
+.koi-b{right:3vw;bottom:12vh;animation:renang-b 29s ease-in-out infinite}
+@keyframes renang-a{0%{transform:translate(0,0) rotate(8deg)}50%{transform:translate(12vw,8vh) rotate(-6deg)}100%{transform:translate(0,0) rotate(8deg)}}
+@keyframes renang-b{0%{transform:translate(0,0) rotate(-8deg)}50%{transform:translate(-12vw,-10vh) rotate(6deg)}100%{transform:translate(0,0) rotate(-8deg)}}
+/* Dinding galeri: foto sebelum & berikutnya, kecil dan miring di kiri-kanan */
+.poster.samping{position:absolute;height:min(46vh,70%);padding:1.4vh;opacity:.72;z-index:0}
+.poster.samping img{inset:1.4vh;width:calc(100% - 2.8vh);height:calc(100% - 2.8vh);opacity:1;transition:none}
+.poster.kiri{left:6vw;transform:rotate(-6deg)}.poster.kanan{right:6vw;transform:rotate(5deg)}
+#poster{z-index:1}.koi{z-index:2}
+@media (prefers-reduced-motion:reduce){.koi{animation:none}.koi-a{transform:translate(2vw,0)}.koi-b{transform:translate(-2vw,0)}.poster img{transition:none}}

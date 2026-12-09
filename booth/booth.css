@@ -606,3 +606,5 @@ h1,h2,.judul-besar{font-family:var(--f-judul);font-weight:600;text-transform:upp
 @keyframes keluar-printer{from{clip-path:inset(0 0 100% 0);transform:translateY(-4%)}to{clip-path:inset(0 0 0 0);transform:none}}
 @media (prefers-reduced-motion:reduce){.hasil-foto.mencetak img{animation:none}.mencetak .printer-mini .led,.g-sibuk::after{animation:none}
   .proses .tinta::before,.proses .tinta::after{animation:none;opacity:.4;transform:none}}
+/* TV Karavan: pilihan izin tampil di TV / IG di layar hasil */
+.izin-tv{margin:10px 0 4px;text-align:center}.izin-tv .chips{justify-content:center}.izin-tv p{margin:0 0 6px}.izin-tv .chip{min-height:44px;font-size:15px}

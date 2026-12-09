@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data: https://*.supabase.co; connect-src 'self' https://*.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Bintang Karavan · Tjap Dua Koi</title>
+<meta name="theme-color" content="#0B3A26">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Cinzel:wght@700&display=swap">
+<link rel="stylesheet" href="tv.css?v=1">
+</head>
+<body>
+<main class="tv" id="tv">
+  <header class="kepala"><h1>Bintang Karavan</h1><p>Tjap Dua Koi · <span id="tgl"></span></p></header>
+  <section class="panggung" aria-live="polite">
+    <figure class="poster samping kiri" id="kiri" hidden><img id="pk" alt=""></figure>
+    <figure class="poster samping kanan" id="kanan" hidden><img id="pn" alt=""></figure>
+    <figure class="poster" id="poster" hidden><img id="f1" alt=""><img id="f2" alt=""><figcaption id="no"></figcaption></figure>
+    <div class="kosong" id="kosong"><p class="besar">Jadilah bintang pertama malam ini</p><p>Foto di booth, lalu pilih <b>Tampil di TV karavan</b>.</p></div>
+  </section>
+  <img class="koi koi-a" src="../../assets/koi/pyang.webp" alt="" aria-hidden="true">
+  <img class="koi koi-b" src="../../assets/koi/pyin.webp" alt="" aria-hidden="true">
+  <footer class="kaki">Mau tampil di sini? Foto di booth, pilih <b>Tampil di TV karavan</b>.</footer>
+</main>
+<script src="../config.js"></script>
+<script src="../../kolam/vendor/supabase-2.45.4.js"></script>
+<script src="../inti.js"></script>
+<script src="tv.js?v=1"></script>
+</body>
+</html>

@@ -55,6 +55,10 @@ const t=(k,isi)=>I.t(S.lang,k,isi);
 const st=()=>(S.kiosk&&S.kiosk.settings)||{};
 // Setelan cetak pemilik (booth_settings.print). Server lama tanpa kolom: cetak struk tetap ada, otomatis mati, 4R disembunyikan.
 const cetakAtur=()=>{const p={aktif:true,otomatis:false,salinan:1,struk_mm:80,foto:false,mutu:"tajam",...(st().print||{})};window.BOOTH_STRUK_MM=p.struk_mm;window.BOOTH_MUTU=p.mutu;return p};
+// TV Karavan: tamu memilih sendiri tampil di TV toko / boleh diunggah ke IG (bawaan: tidak). Izin terpisah, bisa dicabut dari halaman QR.
+const IZIN={id:{tanya:"Mau ikut tampil?",tv:"Tampil di TV karavan",ig:"Boleh masuk IG @tjapduakoi"},
+  en:{tanya:"Want to be featured?",tv:"Show me on the caravan TV",ig:"OK to post on IG @tjapduakoi"}};
+const tz=k=>(IZIN[S.lang]||IZIN.id)[k];
 async function rpc(fn,a){const {data,error}=await S.sb.rpc(fn,a||{});if(error)throw error;return data}
 
 function deviceId(){let id=null;try{id=localStorage.getItem("booth.device")}catch(e){}
@@ -245,6 +249,7 @@ const V={
       <ol class="langkah-bulat sebaris">${["hasilLangkah1","hasilLangkah2","hasilLangkah3"].map((k,i)=>`<li><span class="bulat">${i+1}</span><span>${esc(t(k))}</span></li>`).join("")}</ol>
       <p class="small muted">${ikon("jam")} ${esc(t("berlaku",{tgl:I.tglWita(new Date(S.hasil.expires_at),S.lang)}))}</p>
       ${S.motion?`<p class="small chip-gerak"><span aria-hidden="true">✦ </span>${esc(t("gerak"))}</p>`:""}
+      <div class="izin-tv"><p class="small">${esc(tz("tanya"))}</p><div class="chips">${["tv","ig"].map(k=>`<button type="button" class="chip" data-izin="${k}" aria-pressed="false">${esc(tz(k))}</button>`).join("")}</div></div>
       ${S.layout!=="receipt"&&S.cv&&cetakAtur().aktif&&cetakAtur().foto?`<button class="btn ghost" id="cetak-foto">${esc(t("cetakFoto"))}</button><p class="small" id="cetak-info" role="status"></p>`:""}
       ${S.layout==="receipt"&&S.cv&&cetakAtur().aktif?`<button class="btn ghost" id="cetak">${esc(t(window.BoothCetak&&BoothCetak.didukung()?"cetak":"cetakSimpan"))}</button>
       <p class="small muted kertas-ket">${esc(t("kertas"))} · ${esc(t("salinan",{n:cetakAtur().salinan}))}</p>
@@ -341,6 +346,11 @@ const B={
     $("batal").onclick=()=>batalkan();$("simpan").onclick=()=>simpan()},
   hasil(){const q=window.qrcode(0,"M");q.addData(urlQr());q.make();$("qr").innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true});
     $("selesai").onclick=()=>selesaikan();hasilSampai=Date.now()+HASIL_DETIK*1000;
+    const sesi=S.sesi,izin={tv:false,ig:false};
+    document.querySelectorAll("[data-izin]").forEach(b=>b.onclick=async()=>{const k=b.dataset.izin;izin[k]=!izin[k];
+      b.classList.toggle("on",izin[k]);b.setAttribute("aria-pressed",String(izin[k]));hasilSampai=Date.now()+HASIL_DETIK*1000;
+      try{await rpc("booth_izin",{p_session:sesi,p_tv:izin.tv,p_ig:izin.ig})}
+      catch(e){izin[k]=!izin[k];b.classList.toggle("on",izin[k]);b.setAttribute("aria-pressed",String(izin[k]));console.error(e)}});
     if($("cetak")){$("cetak").onclick=()=>cetakStruk(q);
       // Cetak otomatis hanya bila pemilik menyalakannya DAN printer Bluetooth sudah tersambung (tanpa dialog pilih printer).
       if(cetakAtur().otomatis&&BoothCetak.tersambung())cetakStruk(q)}

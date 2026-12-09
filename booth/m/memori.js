@@ -28,11 +28,11 @@ async function muat(){
     if(data.status==="not_found")return kosong(T.tidak,T.tidakIsi);
     if(data.status==="expired")return kosong(T.habis,T.habisIsi);
     if(data.status!=="ok")return kosong(T.cabut,T.cabutIsi);
-    tampil(data,token);
+    tampil(data,token,sb);
   }catch(e){console.error(e);kosong(T.galat,/Failed to fetch|NetworkError|Load failed/i.test((e&&e.message)||"")||!navigator.onLine?T.sinyal:"",true)}
 }
 
-function tampil(m,token){
+function tampil(m,token,sb){
   const nama="tjapduakoi-"+token.slice(0,6),u=CFG.supabaseUrl;
   const foto=I.urlBerkas(u,m.photo_path,m.photo_sig),fotoUnduh=I.urlBerkas(u,m.photo_path,m.photo_sig,nama+".jpg");
   const ext=m.motion_path?m.motion_path.split(".").pop():"";
@@ -51,12 +51,16 @@ function tampil(m,token){
     ${video?`<h2>✦ ${esc(T.gerak)}</h2><figure class="video"><video id="vid" src="${esc(video)}" playsinline muted autoplay loop preload="metadata" class="${m.mirror?"cermin":""}"></video></figure>
       <div class="aksi"><button class="btn ghost" id="putar">${esc(T.putar)}</button><a class="btn ghost" href="${esc(videoUnduh)}" download="${esc(nama)}.${esc(ext)}">${esc(T.video)}</a></div>`:""}
     <p class="stiker-simpan">${esc(T.simpan)} <b>${esc(tgl)}</b></p>
-    <p class="catatan">${esc(T.privasi)}</p>`;
+    <p class="catatan">${esc(T.privasi)}</p>
+    <p class="catatan"><button class="btn ghost kecil" id="cabut-tv">${esc(en?"Don't show me on the caravan TV or IG":"Jangan tampilkan saya di TV karavan & IG")}</button></p>`;
   G.layar($("app"));
   document.querySelector(".aksi a[download]").addEventListener("click",()=>G.stempel());
   $("bagi").onclick=async()=>{const url=location.href;
     try{if(navigator.share)await navigator.share({title:"Tjap Dua Koi",url});
       else{await navigator.clipboard.writeText(url);$("bagi").textContent=T.disalin;G.centang()}}catch(e){}};
+  $("cabut-tv").onclick=async()=>{const b=$("cabut-tv");b.disabled=true; // UU PDP: tamu mencabut izin TV/IG kapan saja
+    try{const {error}=await sb.rpc("booth_izin_tamu",{p_token:token,p_tv:false,p_ig:false});if(error)throw error;b.textContent=en?"Done, you won't be shown":"Beres, kamu tidak ditampilkan";G.centang()}
+    catch(e){b.disabled=false;console.error(e)}};
   if(video)$("putar").onclick=()=>{const v=$("vid");v.currentTime=0;v.play().catch(()=>{});G.getar("ketuk")};
 }
 window.addEventListener("hashchange",muat);
