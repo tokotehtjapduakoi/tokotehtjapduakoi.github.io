@@ -79,6 +79,7 @@ function gambarSlot(x,o,c,s,i,sk){
   if(src){const W=src.videoWidth||src.width,H=src.videoHeight||src.height,p=I.potongCover(W,H,sw,sh);
     if(Array.isArray(o.mirror)?o.mirror[i]:o.mirror){tx.translate(sw,0);tx.scale(-1,1)}
     tx.drawImage(src,p.sx,p.sy,p.sw,p.sh,0,0,sw,sh);tx.setTransform(1,0,0,1,0,0);
+    if(!o.ringan)I.rapikan(tx,sw,sh,kanvas); // rapikan otomatis: terang bila gelap, kulit halus, tajam (video dilewati)
     const d=tx.getImageData(0,0,sw,sh);I.filterPiksel(d.data,Object.assign({filter:c.filter},o.atur||{}));tx.putImageData(d,0,0);
   }else{tx.fillStyle="rgba(0,0,0,.08)";tx.fillRect(0,0,sw,sh)}
   x.drawImage(tmp,s.x,s.y,s.w,s.h);
@@ -210,7 +211,7 @@ function struk(o){
   const kaki=L.h-290;
   teks("*** "+I.t(lang,"bukanBayar")+" ***",W/2,kaki,`800 20px ${mono}`);
   teks(en?"Thank you for the memory":"Terima kasih untuk kenangannya",W/2,kaki+30,`700 20px ${mono}`);
-  const kolam=o.kolamUrl||"https://tokotehtjapduakoi.github.io/kolam/",Q=196,qx=KI-8,qy=kaki+50;
+  const kolam=o.kolamUrl||"https://koi.dkandco.id/kolam/",Q=196,qx=KI-8,qy=kaki+50;
   // QR koreksi L = modul besar (≥5 titik di 58 mm): terbaca kamera HP walau di kertas thermal
   if(g.qrcode){const q=g.qrcode(0,"L");q.addData(kolam);q.make();const n=q.getModuleCount(),m=Math.floor(Q/n),o2=(Q-m*n)/2;
     x.fillStyle="#fff";x.fillRect(qx,qy,Q,Q);x.fillStyle=cetak?"#000":P.hijau;
@@ -345,6 +346,7 @@ function rangkai(o){
       tx.drawImage(src,p.sx,p.sy,p.sw,p.sh,0,0,sw,sh);
       tx.setTransform(1,0,0,1,0,0);
       const atur=Object.assign({filter:c.filter},o.atur||{});
+      if(!o.ringan)I.rapikan(tx,sw,sh,kanvas); // rapikan otomatis (video dilewati)
       const d=tx.getImageData(0,0,sw,sh);I.filterPiksel(d.data,atur);tx.putImageData(d,0,0);
     }else{tx.fillStyle=rgba(c.ink,0.08);tx.fillRect(0,0,sw,sh)}
     x.drawImage(tmp,s.x,s.y,s.w,s.h);

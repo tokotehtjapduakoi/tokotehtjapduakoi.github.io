@@ -79,7 +79,7 @@ test("QR Selesai: nota online (rincian + tarik kartu koi) dan Kirim nota ke WA p
   assert.match(no, /^K\d{6}-\d{3}$/);
   const kode = (await page.locator("#kode-klaim").innerText()).trim();
   assert.match(kode, /^[A-Z0-9]{5}-[A-Z0-9]{5}$/);
-  assert.equal(await page.locator(".qr").getAttribute("data-link"), `https://tokotehtjapduakoi.github.io/nota/?kode=${kode}`);
+  assert.equal(await page.locator(".qr").getAttribute("data-link"), `https://koi.dkandco.id/nota/?kode=${kode}`);
   // Kirim ke WA pelanggan: nomor opsional, teks ringkas + tautan nota online (nomor tidak disimpan)
   assert.ok((await page.locator("#kirim-wa").getAttribute("href")).startsWith("https://wa.me/?text="));
   await page.getByLabel(/No. WhatsApp pelanggan/).fill("0812-3456-7890");

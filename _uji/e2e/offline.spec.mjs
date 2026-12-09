@@ -69,7 +69,7 @@ test("jual saat offline lalu terkirim", async () => {
   const kode = (await page.locator("#kode-klaim").innerText()).trim();
   assert.match(kode, /^[A-Z0-9]{5}-[A-Z0-9]{5}$/);
   // offline pun QR menunjuk nota online (terbuka setelah nota terkirim)
-  assert.equal(await page.locator(".qr").getAttribute("data-link"), `https://tokotehtjapduakoi.github.io/nota/?kode=${kode}`);
+  assert.equal(await page.locator(".qr").getAttribute("data-link"), `https://koi.dkandco.id/nota/?kode=${kode}`);
   await bilah(page).getByText("Offline · 1 nota menunggu").waitFor();
   assert.equal(await jumlahNota(), sebelum, "belum ada nota di server");
 

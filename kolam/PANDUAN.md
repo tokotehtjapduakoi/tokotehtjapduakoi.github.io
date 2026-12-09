@@ -1,7 +1,7 @@
 # Kolam Koi: cara mengaktifkan
 
-- Halaman member: **https://tokotehtjapduakoi.github.io/kolam/**
-- Halaman kasir & pemilik: **https://tokotehtjapduakoi.github.io/kolam/admin/**
+- Halaman member: **https://koi.dkandco.id/kolam/**
+- Halaman kasir & pemilik: **https://koi.dkandco.id/kolam/admin/**
 
 Selama `kolam/config.js` masih kosong, halaman member menampilkan **"Segera dibuka"**.
 Ikuti langkah di bawah sekali saja (±15 menit).
@@ -12,7 +12,7 @@ Ikuti langkah di bawah sekali saja (±15 menit).
 3. Tunggu sampai project siap.
 
 ## 2. Pasang database
-1. Di HP, buka **https://tokotehtjapduakoi.github.io/kolam/admin/sql.html** → ketuk **1. Kolam Koi** → tombol hijau **Salin semua SQL Kolam Koi**.
+1. Di HP, buka **https://koi.dkandco.id/kolam/admin/sql.html** → ketuk **1. Kolam Koi** → tombol hijau **Salin semua SQL Kolam Koi**.
 2. Supabase → menu **SQL Editor** → **New query**. Tekan lama di area kosong → **Paste** → **Run**. Harus muncul "Success".
 3. Kalau Kasir Koi juga dipakai, lanjutkan dengan **2. Kasir Koi** (lihat `kasir/PANDUAN.md`).
 
@@ -67,7 +67,7 @@ Hadiah, poin, dan jumlah tarikan bisa diubah di Supabase **Table Editor** (`kk_r
 
 ## Teman Tarik: ajak teman pakai kode (mulai 25 Nov 2026)
 
-**Cara memasang (sekali saja):** buka `https://tokotehtjapduakoi.github.io/kolam/admin/sql.html` di HP,
+**Cara memasang (sekali saja):** buka `https://koi.dkandco.id/kolam/admin/sql.html` di HP,
 ketuk **Salin semua SQL**, lalu di Supabase **SQL Editor** hapus isi lama, tempel, dan **Run**.
 Aman dijalankan ulang: data member, kartu, dan voucher yang sudah ada tidak hilang. Member lama otomatis dapat kode ajak.
 

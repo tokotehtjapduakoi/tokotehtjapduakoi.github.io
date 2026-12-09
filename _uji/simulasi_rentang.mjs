@@ -269,7 +269,7 @@ async function main() {
     // rute sama seperti bukaHalaman (config.js ke server tiruan, tanpa font internet)
     await context.route(/^https:\/\/fonts\./, (r) => r.abort());
     await context.route("**/kasir/config.js", (r) => r.fulfill({ contentType: "application/javascript",
-      body: `window.KASIR_CONFIG=${JSON.stringify({ supabaseUrl: server.url, supabaseKey: "uji-anon", kolamUrl: "https://tokotehtjapduakoi.github.io/kolam/", waNomor: "6281345306571" })};` }));
+      body: `window.KASIR_CONFIG=${JSON.stringify({ supabaseUrl: server.url, supabaseKey: "uji-anon", kolamUrl: "https://koi.dkandco.id/kolam/", waNomor: "6281345306571" })};` }));
     const page = await context.newPage();
     await page.goto(server.url + "/kasir/");
     await masuk(page, "pemilik@uji.id");
@@ -337,7 +337,7 @@ async function main() {
       const k = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: "id-ID" });
       await k.route(/^https:\/\/fonts\./, (r) => r.abort());
       await k.route("**/kasir/config.js", (r) => r.fulfill({ contentType: "application/javascript",
-        body: `window.KASIR_CONFIG=${JSON.stringify({ supabaseUrl: server.url, supabaseKey: "uji-anon", kolamUrl: "https://tokotehtjapduakoi.github.io/kolam/", waNomor: "6281345306571" })};` }));
+        body: `window.KASIR_CONFIG=${JSON.stringify({ supabaseUrl: server.url, supabaseKey: "uji-anon", kolamUrl: "https://koi.dkandco.id/kolam/", waNomor: "6281345306571" })};` }));
       const q = await k.newPage();
       const kp = async (nama) => { await q.waitForTimeout(600); await q.screenshot({ path: path.join(L, nama), fullPage: true }); console.log("layar", nama); };
       await q.goto(server.url + "/kasir/");

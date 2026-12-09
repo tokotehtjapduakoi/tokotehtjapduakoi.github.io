@@ -117,9 +117,9 @@
     "@type": "CafeOrCoffeeShop",
     name: "Toko Teh Tjap Dua Koi",
     slogan: "Sepasang koi, segelas teh.",
-    url: "https://tokotehtjapduakoi.github.io/",
-    logo: "https://tokotehtjapduakoi.github.io/assets/logo.png",
-    image: "https://tokotehtjapduakoi.github.io/assets/og-image.jpg",
+    url: "https://koi.dkandco.id/",
+    logo: "https://koi.dkandco.id/assets/logo.png",
+    image: "https://koi.dkandco.id/assets/og-image.jpg",
     servesCuisine: ["Teh tarik", "Milk tea", "Teh susu", "Kopi tarik", "Bagel", "Wrap"],
     telephone: "+" + bersihNomor(W.nomor),
     sameAs: [links.instagram, links.tiktok].filter(Boolean),
@@ -148,3 +148,6 @@
   addEventListener("scroll", function () { if (!tunggu) { tunggu = true; requestAnimationFrame(atur); } }, { passive: true });
   atur();
 })();
+// Hiasan hero (lampion, orang lewat) berhenti saat hero tidak terlihat: HP murah tidak tersendat (audit 8 Des: 9 fps -> lancar).
+(function(){var h=document.querySelector(".hero");if(!h||!("IntersectionObserver" in window))return;
+  new IntersectionObserver(function(e){h.classList.toggle("diam",!e[0].isIntersecting);document.body.classList.toggle("lewat-hero",!e[0].isIntersecting)}).observe(h)})();

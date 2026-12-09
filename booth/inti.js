@@ -51,7 +51,7 @@ const FILTER={
   asli:{},
   hangat:{r:1.07,b:0.9,s:1.05},
   sejuk:{r:0.93,b:1.08,s:0.95},
-  mono:{s:0,c:1.08},
+  mono:{s:0,c:1.22,br:1.02}, // hitam lebih pekat, putih bersih (audit 8 Des)
   sepia:{sepia:1,c:1.02},
   pudar:{c:0.86,s:0.82,lift:22},
   cerah:{br:1.07,c:1.08,s:1.15}
@@ -80,6 +80,31 @@ function filterPiksel(data,atur){
     data[i]=jepit(r);data[i+1]=jepit(gg);data[i+2]=jepit(b);
   }
   return data;
+}
+
+/* Rapikan otomatis (sebelum filter): terang/kontras otomatis dari histogram, kulit dihaluskan, sisanya ditajamkan.
+   Tanpa ctx.filter (Safari): blur = kecilkan lalu besarkan. kekuatan 0..1. */
+function rapikan(ctx,w,h,buatKanvas,kekuatan){
+  const kk=kekuatan===undefined?1:kekuatan;if(!kk||w<8||h<8)return;
+  const d=ctx.getImageData(0,0,w,h),p=d.data,n=w*h,hist=new Uint32Array(256);
+  for(let i=0;i<p.length;i+=4)hist[(p[i]*77+p[i+1]*150+p[i+2]*29)>>8]++;
+  let lo=0,hi=255,c=0;while(lo<128&&(c+=hist[lo])<n*0.005)lo++;c=0;while(hi>128&&(c+=hist[hi])<n*0.002)hi--;
+  hi=Math.max(hi,lo+60);const sk=Math.min(1.2,255/(hi-lo));
+  let m=0,m0=0;for(let v=0;v<256;v++){m+=hist[v]*Math.min(255,Math.max(0,(v-lo)*sk));m0+=hist[v]*v}m/=n;m0/=n;
+  const gam=Math.min(1,Math.max(0.82,Math.log(Math.max(0.45,m0/255))/Math.log(Math.max(0.05,m/255)))); // gelap -> diangkat
+  const lut=new Uint8ClampedArray(256);
+  for(let v=0;v<256;v++){const a=Math.min(1,Math.max(0,(v-lo)*sk/255)),b=255*Math.pow(a,gam);lut[v]=v+(b-v)*kk}
+  const kabur=f=>{const k=buatKanvas(Math.max(4,Math.round(w/f)),Math.max(4,Math.round(h/f)));
+    k.getContext("2d").drawImage(ctx.canvas,0,0,w,h,0,0,k.width,k.height);
+    const b=buatKanvas(w,h),bx=b.getContext("2d");bx.imageSmoothingQuality="high";bx.drawImage(k,0,0,w,h);return bx.getImageData(0,0,w,h).data};
+  const halus=kabur(Math.max(4,w/180)),tajam=kabur(2);
+  for(let i=0;i<p.length;i+=4){
+    const r=p[i],g=p[i+1],b=p[i+2];
+    let kulit=(r>g&&g>b&&r>60&&r-b>15&&r-g<90)?Math.min(1,(r-b-15)/40):0; // rona kulit kira-kira
+    const ah=0.8*kulit*kk,at=0.85*(1-kulit)*kk;
+    for(let j=0;j<3;j++){const v=p[i+j];let x=v+(halus[i+j]-v)*ah;x+= (v-tajam[i+j])*at;p[i+j]=lut[x<0?0:x>255?255:x|0]}
+  }
+  ctx.putImageData(d,0,0);
 }
 
 /* ---------- Receipt Studio (kenangan, BUKAN bukti bayar) ---------- */
@@ -230,7 +255,7 @@ const TEKS={
     tiket_tidak_ada:"Kode tidak ditemukan. Cek lagi hurufnya.",tiket_dipakai:"Kode ini sudah dipakai.",
     tiket_menunggu:"Pembayaranmu masih dicek kasir. Tunggu sebentar ya.",tiket_ditolak:"Kode ini tidak berlaku. Hubungi kasir.",
     kenangan:"KARTU KENANGAN · TANPA NILAI TUKAR",kenanganIsi:"Kartu kenang-kenangan: tidak bisa ditukar, dijual, atau dipakai di Kolam Koi.",
-    tiketPilih:"Pilih cara mulai",hargaMulaiKecil:"mulai",tiketPilihIsi:"Tiga cara, hasil fotonya sama. Pilih yang paling gampang buatmu.",tiketKodeIsi:"Kode 6 huruf dari kasir atau dari halaman tiket di HP kamu.",tiketMemberJudul:"Member Kolam Koi: tukar poin",tiketMemberIsi:"Pindai dengan HP, tukar poin jadi tiket (bisa juga bayar QRIS dari HP). Lalu ketik kodenya di kotak 2.",tiketMemberPoin:"{n} poin per tiket",
+    tiketPilih:"Pilih cara mulai",hargaMulaiKecil:"mulai",tiketPilihIsi:"Tiga cara, hasil fotonya sama. Pilih yang paling gampang buatmu.",tiketKodeIsi:"Kode 6 huruf dari kasir atau dari halaman tiket di HP kamu.",tiketMemberJudul:"Member Kolam Koi: tukar poin",tiketMemberIsi:"Pindai dengan HP, tukar poin jadi tiket (bisa juga bayar QRIS dari HP). Lalu ketik kodenya di kotak kode.",tiketMemberPoin:"{n} poin per tiket",
     jejakLabel:"Langkah {i} dari {n}",jejakSetuju:"Setuju",jejakTiket:"Tiket",jejakGaya:"Gaya",jejakTema:"Tema",jejakFoto:"Foto",jejakQr:"QR",
     sambutSlogan:"Sepasang koi, secangkir teh",sambutLangkah1:"Pilih gaya",sambutLangkah2:"Berpose",sambutLangkah3:"Pindai QR",sambutMulaiRp:"mulai {rp}",
     setujuLead:"Privasimu kami jaga. Begini foto kamu disimpan:",setujuFakta1:"Aman {hari} hari",setujuFakta1b:"Foto & video gerak tersimpan rapi",
@@ -266,7 +291,7 @@ const TEKS={
     tiket_tidak_ada:"Code not found. Check the letters.",tiket_dipakai:"This code has already been used.",
     tiket_menunggu:"Your payment is still being checked by our cashier.",tiket_ditolak:"This code isn't valid. Please see our cashier.",
     kenangan:"SOUVENIR CARD · NO EXCHANGE VALUE",kenanganIsi:"Souvenir card: it can't be exchanged, sold or used in Kolam Koi.",
-    tiketPilih:"Choose how to start",hargaMulaiKecil:"from",tiketPilihIsi:"Three ways, the same great photo. Pick whichever is easiest.",tiketKodeIsi:"The 6-letter code from our cashier or from the ticket page on your phone.",tiketMemberJudul:"Kolam Koi members: use points",tiketMemberIsi:"Scan with your phone and turn points into a ticket (or pay QRIS from your phone). Then type the code in box 2.",tiketMemberPoin:"{n} points per ticket",
+    tiketPilih:"Choose how to start",hargaMulaiKecil:"from",tiketPilihIsi:"Three ways, the same great photo. Pick whichever is easiest.",tiketKodeIsi:"The 6-letter code from our cashier or from the ticket page on your phone.",tiketMemberJudul:"Kolam Koi members: use points",tiketMemberIsi:"Scan with your phone and turn points into a ticket (or pay QRIS from your phone). Then type the code in the code box.",tiketMemberPoin:"{n} points per ticket",
     jejakLabel:"Step {i} of {n}",jejakSetuju:"Agree",jejakTiket:"Ticket",jejakGaya:"Format",jejakTema:"Theme",jejakFoto:"Photo",jejakQr:"QR",
     sambutSlogan:"A pair of koi, a cup of tea",sambutLangkah1:"Pick a format",sambutLangkah2:"Strike a pose",sambutLangkah3:"Scan the QR",sambutMulaiRp:"from {rp}",
     setujuLead:"Your privacy matters. Here's how your photos are kept:",setujuFakta1:"Safe for {hari} days",setujuFakta1b:"Photos & motion clip stored neatly",
@@ -320,7 +345,7 @@ function ikonLayout(l){const L=tataLetak(l);
   <rect x="${L.w*0.3}" y="${L.footer.y+L.footer.h*0.35}" width="${L.w*0.4}" height="${L.footer.h*0.12}" rx="6" class="slot"/></svg>`.replace(/\s+/g," ")}
 // Gaya yang mewakili satu produk (Strip Foto → strip 3).
 const gayaWakil=ls=>{const a=Array.isArray(ls)&&ls.length?ls:["strip3"];return a.includes("strip3")?"strip3":a[0]};
-const BoothInti={ikonLayout,gayaWakil,LAYOUT,LAYOUT_URUT,LAYOUT_PENUH,tataLetak,potongCover,FILTER,FILTER_URUT,filterPiksel,TEMA_DASAR,temaCfg,FONT,
+const BoothInti={ikonLayout,gayaWakil,LAYOUT,LAYOUT_URUT,LAYOUT_PENUH,tataLetak,potongCover,FILTER,FILTER_URUT,filterPiksel,rapikan,TEMA_DASAR,temaCfg,FONT,
   STRUK,STRUK_URUT,STRUK_ACAK,STRUK_DATA,acak,ELEMEN,ELEMEN_URUT,RARITY_WARNA,
   TEKS,t,tglWita,pilihMime,mimeDasar,ekstensi,jalur,tandaTangan,urlBerkas,tokenSah,urlMemori};
 if(typeof module!=="undefined"&&module.exports)module.exports=BoothInti;else g.BoothInti=BoothInti;

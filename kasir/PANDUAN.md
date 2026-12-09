@@ -1,8 +1,8 @@
 # Kasir Koi: cara memasang dan memakai
 
-- Halaman kasir & pemilik: **https://tokotehtjapduakoi.github.io/kasir/**
-- Admin Kolam Koi (staf, nota ESB): **https://tokotehtjapduakoi.github.io/kolam/admin/**
-- Salin SQL dari HP: **https://tokotehtjapduakoi.github.io/kolam/admin/sql.html**
+- Halaman kasir & pemilik: **https://koi.dkandco.id/kasir/**
+- Admin Kolam Koi (staf, nota ESB): **https://koi.dkandco.id/kolam/admin/**
+- Salin SQL dari HP: **https://koi.dkandco.id/kolam/admin/sql.html**
 
 Kasir Koi memakai database Supabase yang sama dengan Kolam Koi. Langkah 0 sampai 6 cukup sekali. Semua bisa dikerjakan dari HP.
 

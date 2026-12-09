@@ -27,7 +27,7 @@ after(async () => {
 const EMAIL_MEMBER = "6281200000050@member.tjapduakoi.id";
 
 /** Member Kolam Koi mengunggah foto bukti (bucket privat booth-bukti) lalu membeli tiket QRIS → status menunggu. */
-async function buktiMember(nama) {
+async function buktiMember(nama, varian) {
   const t = await fetch(`${server.url}/auth/v1/token?grant_type=password`, {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: EMAIL_MEMBER, password: SANDI }),
   });
@@ -38,7 +38,7 @@ async function buktiMember(nama) {
     method: "POST", headers: { "content-type": "image/jpeg", authorization: `Bearer ${access_token}` }, body: jpg,
   });
   assert.equal(r.status, 200, await r.text());
-  return rpcSebagai(server, EMAIL_MEMBER, "booth_buy_qris", { p_proof: path });
+  return rpcSebagai(server, EMAIL_MEMBER, "booth_buy_qris", varian ? { p_proof: path, p_variant: varian } : { p_proof: path });
 }
 
 test("Booth di kasir: badge, foto bukti, terima, tolak dengan alasan, tautan lama", { timeout: 90000 }, async () => {
@@ -47,13 +47,15 @@ test("Booth di kasir: badge, foto bukti, terima, tolak dengan alasan, tautan lam
     "insert into auth.users(email, raw_user_meta_data, encrypted_password) values ($1, $3::jsonb, extensions.crypt($2, extensions.gen_salt('bf'))) returning id",
     [EMAIL_MEMBER, SANDI, JSON.stringify({ nickname: "Sari" })]);
   await sql.query("insert into kk_members(user_id, phone, nickname) values ($1, '6281200000050', 'Sari') on conflict (user_id) do nothing", [m.id]);
-  const t1 = await buktiMember("11111111-2222-3333-4444-555555555555");
+  // t2: tiket lama tanpa produk (dibuat saat item booth belum aktif), hanya ditolak di bawah
   const t2 = await buktiMember("22222222-2222-3333-4444-555555555555");
-  assert.equal(t1.status, "menunggu");
-  // QRIS dibayar di iPad (produk Strip Foto): terima wajib foto bukti kasir + jadi nota lunas
   await sql.query("update pos_items set active = true where id = (select kasir_item_id from booth_settings)");
   const { rows: [sv] } = await sql.query(
     "select id, price from pos_variants where item_id = (select kasir_item_id from booth_settings) and name = 'Strip Foto'");
+  // t1: member bayar QRIS produk Strip Foto. Produk aktif = member wajib pilih produk, kasir terima dengan foto bukti.
+  const t1 = await buktiMember("11111111-2222-3333-4444-555555555555", sv.id);
+  assert.equal(t1.status, "menunggu");
+  // QRIS dibayar di iPad (produk Strip Foto): terima wajib foto bukti kasir + jadi nota lunas
   const { rows: [ti] } = await sql.query(
     "insert into booth_tickets(code, method, status, amount, kiosk_device, note, variant_id) values (booth__ticket_code(), 'qris', 'menunggu', $1, 'ipad-uji', 'Strip Foto', $2) returning id, code",
     [sv.price, sv.id]);
@@ -71,14 +73,17 @@ test("Booth di kasir: badge, foto bukti, terima, tolak dengan alasan, tautan lam
   await page.getByRole("heading", { name: "Booth · menunggu (3)" }).waitFor();
   assert.equal(new URL(page.url()).pathname, "/kasir/");
   await tungguHalaman(page, () => [...document.querySelectorAll(".bukti img")].filter((i) => i.naturalWidth > 0).length === 2);
-  assert.match(await page.locator(`[data-bukti="${t1.id}"]`).innerText(), /Rp\s?25\.000[\s\S]*Sari · HP …0050/);
+  assert.match(await page.locator(`[data-bukti="${t1.id}"]`).innerText(), /Rp\s?15\.000[\s\S]*Sari · HP …0050/);
   // bukti baru tidak berbunyi dua kali: id yang sudah dilihat disimpan di HP
   assert.deepEqual((await page.evaluate(() => JSON.parse(localStorage.getItem("kasir.booth.dilihat")))).sort(), [t1.id, t2.id, ti.id].sort());
 
-  // Terima (konfirmasi "uang sudah masuk")
+  // Terima QRIS member: tombol meminta foto layar uang masuk (tanpa foto tidak bisa, lihat booth_qris_decide)
+  assert.equal(await page.locator(`[data-bukti="${t1.id}"]`).getByRole("button", { name: "Uang masuk, terima" }).count(), 0);
   page.once("dialog", (d) => d.accept());
-  await page.locator(`[data-bukti="${t1.id}"]`).getByRole("button", { name: "Uang masuk, terima" }).click();
-  await page.locator("#toast").getByText(/Diterima: tiket aktif/).waitFor();
+  const [fm] = await Promise.all([page.waitForEvent("filechooser"),
+    page.locator(`[data-bukti="${t1.id}"]`).getByRole("button", { name: "Uang masuk, foto bukti" }).click()]);
+  await fm.setFiles(FOTO);
+  await page.locator("#toast").getByText(/lunas QRIS/).waitFor();
   await page.getByRole("heading", { name: "Booth · menunggu (2)" }).waitFor();
 
   // QRIS iPad: tombol meminta foto layar uang masuk, lalu nota LUNAS QRIS tercatat dan tiket yang sama aktif
@@ -111,7 +116,7 @@ test("Booth di kasir: badge, foto bukti, terima, tolak dengan alasan, tautan lam
   const { rows } = await sql.query(
     "select t.id, t.status, t.note, s.name from booth_tickets t join kk_staff s on s.user_id = t.decided_by order by t.created_at");
   assert.deepEqual(rows.map((r) => [r.id, r.status, r.note, r.name]),
-    [[t1.id, "siap", "", "Ocha"], [t2.id, "ditolak", "nominal kurang", "Ocha"], [ti.id, "siap", "Strip Foto", "Ocha"]]);
+    [[t2.id, "ditolak", "nominal kurang", "Ocha"], [t1.id, "siap", "Strip Foto", "Ocha"], [ti.id, "siap", "Strip Foto", "Ocha"]]); // t2 dibuat lebih dulu
   const riwayat = await page.locator("section", { hasText: "24 jam terakhir" }).innerText();
   assert.match(riwayat, /oleh Ocha · nominal kurang/);
   assert.match(riwayat, /diterima/);

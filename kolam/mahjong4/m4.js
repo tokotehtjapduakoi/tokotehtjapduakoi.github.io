@@ -11,7 +11,7 @@ const errMsg=e=>{const j=window.Gerak&&Gerak.pesanJaringan(e);if(j)return j;cons
 const newId=()=>crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(+c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>+c/4).toString(16));
 const ANGIN=["Timur","Selatan","Barat","Utara"],AKSI={menang:"Menang!",pung:"Pung",kong:"Kong",chow:"Chow",lewat:"Lewat"};
 
-let sb=null,uid=null,me=null,V=null,pilih=null,pilihI=-1,busy=false,poll=0,jam=0,belum=false,tanyaPoin=false,geser=0;
+let pilihSaat=0,putus=false,sb=null,uid=null,me=null,V=null,pilih=null,pilihI=-1,busy=false,poll=0,jam=0,belum=false,tanyaPoin=false,geser=0;
 const URL_ROOM=(()=>{try{return (new URLSearchParams(location.search).get("room")||"").toUpperCase().slice(0,12)}catch(e){return ""}})();
 
 /* ---------- gerak: animasi sekali per kejadian (meja digambar ulang tiap ada perubahan) ---------- */
@@ -135,6 +135,7 @@ function vSelesai(){const S=V.seats.slice().sort((a,b)=>b.score-a.score),baru=se
 function render(){const app=$("app");clearInterval(jam);tampil(app);const ef=nanti;nanti=[];setTimeout(()=>ef.forEach(f=>f()),0)}
 function tampil(app){const lyr=(V&&V.room&&V.room.status)||"lobi";if(app.dataset.v!==lyr){app.dataset.v=lyr;gerak("layar",app)}
   if(!sb||belum){app.innerHTML=kepala("Mahjong 4 Pemain")+`<section class="card"><h2>Segera dibuka</h2><p class="small muted">Mahjong 4 Pemain belum disambungkan.</p></section>`;return}
+  if(!me&&putus){app.innerHTML=kepala("Mahjong 4 Pemain")+`<section class="card"><h2>Sinyal lemah</h2><p class="small">Akunmu belum termuat. Jatah main dan poinmu aman.</p><button type="button" class="btn gold" id="ulang-muat">Coba lagi</button></section>`;$("ulang-muat").onclick=()=>{putus=false;$("app").innerHTML=kepala("Mahjong 4 Pemain")+`<p class="small muted" style="text-align:center;padding:30px 0">Memuat…</p>`;boot()};return}
   if(!me){app.innerHTML=kepala("Mahjong 4 Pemain")+`<section class="card"><h2>Masuk dulu</h2><p class="small">Pakai akun Kolam Koi. Masuk dengan nomor HP dan PIN, lalu kembali ke sini.</p><a class="btn gold" style="display:grid;place-items:center;text-decoration:none" href="../?tab=game">Buka Kolam Koi</a></section>`;return}
   const st=V&&V.room&&V.room.status;
   if(st==="lobi"){app.innerHTML=vRuang();ikat();return}
@@ -154,7 +155,8 @@ function ikat(){const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
   on("ya-poin",()=>jalan(async()=>{await rpc("mj_unlock_points",{p_id:newId(),p_game:"mahjong4"});tanyaPoin=false;toast("1 room terbuka. Buat room sekarang.");await muatMe();keAtas()}));
   on("pakai-kode",()=>jalan(async()=>{const v=($("kode").value||"").trim();if(v.length<4)throw new Error("Ketik kode dari toko.");await rpc("mj_code_use",{p_code:v});toast("Kode diterima. Buat room sekarang.");await muatMe();keAtas()}));
   const q=$("qris");if(q)q.onerror=()=>{$("qris-box").innerHTML=`<p class="small bad">Gambar QRIS belum tersedia. Bayar di kasir.</p>`};
-  document.querySelectorAll(".tangan.bisa [data-t]").forEach(el=>{el.onclick=()=>{const t=el.dataset.t,i=+el.dataset.i;if(pilihI===i){el.classList.add("terbang");aksi("buang",t)}else{pilih=t;pilihI=i;render()}}});
+  document.querySelectorAll(".tangan.bisa [data-t]").forEach(el=>{el.onclick=()=>{const t=el.dataset.t,i=+el.dataset.i;if(pilihI===i){if(Date.now()-pilihSaat<300)return;el.classList.add("terbang");aksi("buang",t)}else{pilih=t;pilihI=i;pilihSaat=Date.now();render()}};
+    el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();el.click()}}});
   on("buang",()=>{const n=document.querySelector(".tangan .naik");if(n)n.classList.add("terbang");aksi("buang",pilih)});
   document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>aksi(b.dataset.a,b.dataset.t||null))}
 
@@ -162,7 +164,7 @@ async function boot(){if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){r
   sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-auth"},...(window.Gerak?{global:{fetch:Gerak.fetchBatas(20000)}}:{})}); // batas waktu jaringan: "Sinyal lemah, coba lagi."
   try{const {data}=await sb.auth.getSession();if(data.session){uid=data.session.user.id;await muatMe();
       if(me.room&&(me.room.status==="lobi"||me.room.status==="main"))await bukaRoom(me.room.id)}}
-  catch(e){if(/mh_me|schema cache|does not exist|PGRST202/i.test(errMsg(e)+(e&&e.code||"")))belum=true;else toast(errMsg(e))}
+  catch(e){if(/mh_me|schema cache|does not exist|PGRST202/i.test(errMsg(e)+(e&&e.code||"")))belum=true;else{putus=true;toast(errMsg(e))}} // sinyal putus: Coba lagi, bukan "Masuk dulu"
   render()}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)segarkan()});
 boot();

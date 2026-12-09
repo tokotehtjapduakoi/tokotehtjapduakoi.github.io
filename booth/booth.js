@@ -37,7 +37,10 @@ document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("but
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const tunda=ms=>new Promise(ok=>setTimeout(ok,ms));
 const putus=e=>/Failed to fetch|NetworkError|Load failed|network error/i.test((e&&e.message)||String(e));
-const pesanGalat=e=>putus(e)?"Koneksi internet bermasalah.":((e&&e.message)||String(e));
+// Pesan dari server (RAISE, bahasa Indonesia) ditampilkan apa adanya; galat teknis (Postgres/JS, bahasa Inggris) diganti kalimat umum.
+const teknis=m=>/duplicate key|violates|constraint|syntax|relation |column |function |permission denied|undefined|null|TypeError|JWT|PGRST|is not a function/i.test(m);
+const pesanGalat=e=>{const m=(e&&e.message)||String(e);if(putus(e))return "Koneksi internet bermasalah.";
+  if(teknis(m)){console.error(e);return "Ada gangguan di sistem. Coba sekali lagi, atau panggil kru kami."}return m};
 const HASIL_DETIK=90;
 
 const S={sb:null,user:null,device:null,kiosk:null,screen:"muat",lang:"id",galat:"",sibuk:false,
@@ -370,7 +373,7 @@ async function pilihTema(x){if(!x)return;S.tema=x;S.atur={filter:null,brightness
   if(x.overlay_path)S.overlay=await R.muatGambar(CFG.supabaseUrl.replace(/\/+$/,"")+"/storage/v1/object/public/booth-aset/"+
     x.overlay_path.split("/").map(encodeURIComponent).join("/")).catch(()=>null);
   const a={p_device:S.device,p_layout:S.layout,p_theme:x.id,p_lang:S.lang};if(S.tiket)a.p_ticket=S.tiket;
-  try{S.sesi=await rpc("booth_session_start",a)}
+  try{S.sesi=await rpc("booth_session_start",a);try{sessionStorage.setItem("booth.sesi",S.sesi)}catch(e){}}
   catch(e){S.galat=pesanGalat(e);S.ulangi=null;return ke("galat")}
   S.shots=[];S.motion=null;S.motionTidak=false;
   ke("kamera");await bukaKamera();
@@ -400,7 +403,7 @@ async function jalankanFoto(daftar){
         if(motion&&d===3){rek=K.rekam();if(rek)$("rek").hidden=false} // ±4 dtk: encoder perlu pemanasan, klip pendek bisa kosong
         diamSejak=Date.now();await tunda(1000);
       }
-      $("hitung").textContent=t("senyum");
+      $("hitung").textContent=t("senyum");$("hitung").classList.remove("anim");void $("hitung").offsetWidth;$("hitung").classList.add("anim");
       let c;try{c=K.jepret($("vid"))}catch(e){catat("fail");throw e}
       Rasa.rasa("rana");S.shots[i]=c;S.cermin[i]=cerminAktif();if(motion)S.motionCermin=cerminAktif();$("kilat").classList.remove("anim");void $("kilat").offsetWidth;$("kilat").classList.add("anim");
       if(rek){await tunda(900);const b=await rek.selesai();$("rek").hidden=true;
@@ -413,7 +416,7 @@ async function jalankanFoto(daftar){
       try{S.kartu=await rpc("booth_card_draw",{p_session:S.sesi})}
       catch(e){S.galat=pesanGalat(e);S.ulangi=null;ke("galat");return}}
     ke("tinjau");
-  }catch(e){S.galat=t("kameraGagal");S.ulangi=()=>{ke("kamera");bukaKamera()};ke("galat")}
+  }catch(e){K.tutup();S.galat=t("kameraGagal");S.ulangi=()=>{ke("kamera");bukaKamera()};ke("galat")}
   finally{S.jalan=false}
 }
 async function ulangFoto(i){catat("retake");ke("kamera");if(await bukaKamera())jalankanFoto([i])}
@@ -453,7 +456,7 @@ async function motionBerbingkai(){
   if(story)try{const el=new Audio("../assets/musik-teh-tarik-sore.mp3"),AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
     const gain=ac.createGain(),dst=ac.createMediaStreamDestination();ac.createMediaElementSource(el).connect(gain);gain.connect(dst);
     el.loop=true;audio={el,ac,gain,dst};el.play().catch(()=>{audio=null})}catch(e){audio=null}
-  const opsi=Object.assign(opsiRangkai(sk),{shots:S.shots.map((s,i)=>i===akhir?v:s),
+  const opsi=Object.assign(opsiRangkai(sk),{ringan:true,shots:S.shots.map((s,i)=>i===akhir?v:s),
     mirror:S.shots.map((_,i)=>i===akhir?!!S.motionCermin:!!S.cermin[i])});
   if(story)opsi.hidup={t:0,koi:await koiHidup,skala:1}; // Struk Hidup: struk utuh + hiasan setema bergerak; cetak tetap foto diam
   let rec=null,jalan=true;const potong=[];
@@ -509,6 +512,7 @@ const urlQr=()=>I.urlMemori(CFG.memoriUrl||new URL("m/",location.href).href,S.ha
    Tanpa Bluetooth di browser: gambar struk diunduh untuk dicetak lewat aplikasi printer. */
 async function cetakStruk(q){
   const b=$("cetak"),info=$("cetak-info"),C=window.BoothCetak;hasilSampai=Date.now()+HASIL_DETIK*1000;
+  if(S.mencetak)return;S.mencetak=true;if(b)b.disabled=true; // ketuk dua kali / cetak otomatis + ketuk = satu cetakan
   if(C.didukung())C.mulai(); // pilih/sambung printer SEKARANG, sebelum await (Bluefy menolak requestDevice setelah menunggu)
   C.log("cetak struk diketuk",C.didukung()?"bluetooth":"gambar");
   const qr=new Image();qr.src="data:image/svg+xml,"+encodeURIComponent(q.createSvgTag({cellSize:6,margin:2}));
@@ -517,15 +521,19 @@ async function cetakStruk(q){
   // Animasi: struk keluar dari printer baris demi baris, selama perkiraan waktu kirim BLE (±4,5 KB/dtk). Hanya tampilan: cetak tidak menunggu animasi.
   const bingkai=$("hfoto"),kv=kanvasCetak(),bait=C.lebar()/8*(kv.height*C.lebar()/kv.width+300)*Math.max(1,cetakAtur().salinan);
   const animasi=on=>{if(!bingkai)return;const img=$("hf");if(on){bingkai.classList.remove("tercetak");bingkai.style.setProperty("--durasi",Math.max(6,Math.round(bait/4500))+"s");bingkai.classList.add("mencetak")}
-    else if(bingkai.classList.contains("mencetak")){if(img)img.style.animationDuration=".45s";setTimeout(()=>{bingkai.classList.remove("mencetak");bingkai.classList.add("tercetak");if(img)img.style.animationDuration=""},480)}};
+    else if(bingkai.classList.contains("mencetak")){
+      // Sisa animasi dipercepat jadi ±0,45 dtk. (Mengubah animation-duration saja membuat gambar melompat ke akhir.)
+      const a=img&&img.getAnimations?img.getAnimations()[0]:null,akhir=()=>{bingkai.classList.remove("mencetak");bingkai.classList.add("tercetak")};
+      if(a&&a.playState==="running"){const sisa=a.effect.getComputedTiming().duration-a.currentTime;a.updatePlaybackRate(Math.max(1,sisa/450));a.finished.then(akhir,akhir)}else akhir()}};
   try{
-    if(C.didukung()){animasi(true);await C.cetak(kv,qr,t("cetakQr"),cetakAtur().salinan);info.textContent=t("cetakOk")}
+    if(C.didukung()){animasi(true);await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))); // animasi tampil dulu, olah gambar berat sesudahnya
+      await C.cetak(kv,qr,t("cetakQr"),cetakAtur().salinan);info.textContent=t("cetakOk")}
     else{ // iPad Safari / tanpa Bluetooth: gambar struk hitam-putih (dithering sama dengan printer) -> Bagikan -> app printer / AirPrint
       const cara=await C.bagikan(await C.gambarStruk(kanvasCetak(),qr,t("cetakQr")),"struk-tjapduakoi.png");
       info.textContent=cara==="batal"?"":t(cara==="bagikan"?"cetakBagikan":"cetakTanpaBt")}
     C.log("cetak struk selesai")
   }catch(e){C.log("cetak struk gagal",e);info.textContent=String(e&&e.message||e)} // pesan BLE jelas (printer klasik/SPP tidak terjangkau Web Bluetooth)
-  finally{b.disabled=false;animasi(false)}
+  finally{S.mencetak=false;if(b)b.disabled=false;animasi(false);hasilSampai=Date.now()+HASIL_DETIK*1000}
 }
 /* Bayar QRIS langsung di iPad: tiket "menunggu" dibuat server, pelanggan bayar lalu menunjukkan kode ke kasir.
    Kasir menerima di /booth/kasir/; layar ini memantau tiap 3 dtk dan lanjut sendiri. Batas 15 menit. */
@@ -544,19 +552,23 @@ function pantauQris(){clearTimeout(qrisDetak);
     diamSejak=Date.now();pantauQris()},3000)}
 async function batalQris(){clearTimeout(qrisDetak);const q=S.qris;S.qris=null;
   if(q)rpc("booth_kiosk_qris_cancel",{p_device:S.device,p_id:q.id}).catch(()=>{});ke("tiket")}
-function bersihkan(){K.tutup();if(S.fotoUrl)URL.revokeObjectURL(S.fotoUrl);
+const lupaSesi=id=>{try{if(sessionStorage.getItem("booth.sesi")===id)sessionStorage.removeItem("booth.sesi")}catch(e){}};
+function bersihkan(){K.tutup();if(S.fotoUrl)URL.revokeObjectURL(S.fotoUrl);if(S.hasil)lupaSesi(S.sesi);
+  document.querySelectorAll("[data-booth-bagikan]").forEach(x=>x.querySelector("button").click()); // struk tamu sebelumnya tidak boleh tertinggal
   Object.assign(S,{layout:null,tema:null,overlay:null,sesi:null,shots:[],motion:null,motionMime:null,motionTidak:false,
     hadap:"user",cermin:[],motionCermin:false,struk:"klasik",katStruk:null,kartu:null,kartuNama:"",elemen:"air",judul:"",pemeran:"",artis:"",lagu:"",
     atur:{filter:null,brightness:1,contrast:1,saturation:1},teks:"",tanggal:true,setuju:false,hasil:null,fotoUrl:null,ulangi:null,galat:"",
     tiket:null,tiketGaya:null,tiketGalat:"",cv:null,qris:null,tokenSesi:null});
   S.lang="id";document.documentElement.lang="id"}
-function batalkan(){if(S.sesi&&!S.hasil)rpc("booth_session_abandon",{p_session:S.sesi}).catch(()=>{});bersihkan();ke("sambut")}
+// Catatan sesi baru dihapus setelah server menjawab: saat halaman dimuat ulang permintaan ini bisa terputus, mulai() mengulanginya.
+function batalkan(){const id=S.sesi;if(id&&!S.hasil)rpc("booth_session_abandon",{p_session:id}).then(()=>lupaSesi(id),()=>{});bersihkan();ke("sambut")}
 function selesaikan(){bersihkan();ke("sambut")}
 
 /* ---------- Batas waktu diam ---------- */
 const LAYAR_DIAM=new Set(["setuju","tiket","produk","gaya","tema","kamera","tinjau","galat"]);
 ["pointerdown","keydown","input"].forEach(ev=>document.addEventListener(ev,()=>{diamSejak=Date.now()},{passive:true,capture:true}));
 setInterval(()=>{
+  if(S.screen==="hasil"&&S.mencetak)hasilSampai=Math.max(hasilSampai,Date.now()+HASIL_DETIK*1000); // jangan tutup saat printer masih jalan
   if(S.screen==="hasil"){const sisa=Math.max(0,Math.round((hasilSampai-Date.now())/1000));const e=$("sisa");if(e)e.textContent="("+sisa+")";
     if(sisa<=0)selesaikan();return}
   if(S.screen==="qris"){const e=$("qris-sisa");if(e)e.textContent=t("qrisSisa",{w:sisaQris()})}
@@ -578,6 +590,9 @@ async function mulai(){
   const {data}=await S.sb.auth.getSession();
   if(!data||!data.session){ke("masuk");return}
   S.user=data.session.user;
+  // Halaman dimuat ulang di tengah sesi: lepas tiketnya sekarang, tidak menunggu 30 menit.
+  let lama=null;try{lama=sessionStorage.getItem("booth.sesi");sessionStorage.removeItem("booth.sesi")}catch(e){}
+  if(lama)rpc("booth_session_abandon",{p_session:lama}).catch(()=>{}); // sesi yang sudah selesai tidak berubah
   try{await segarkan()}catch(e){S.galat=pesanGalat(e);if(/JWT|session|Auth/i.test(S.galat)){ke("masuk")}else{S.ulangi=()=>segarkan();ke("galat")}}
 }
 window.BoothApp={S,motionBerbingkai};// untuk uji
