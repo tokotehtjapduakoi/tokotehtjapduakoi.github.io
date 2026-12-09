@@ -560,9 +560,9 @@ const DARI_POSTER=new URLSearchParams(location.search).has("daftar");
 function vAuth(){const d=authMode==="daftar",h=vHero(d),f=vFormAuth(d);return (d&&DARI_POSTER?f+h:h+f)+vCaraMain()}
 /* latar hero bergerak: cahaya air, riak, tiga koi brand berenang di belakang (hanya transform & opacity; diam saat tak terlihat / reduced-motion) */
 const HERO_IKAN=["kohaku","showa","ogon"].map((v,i)=>`<div class="ikan i${i+1}"><div class="badan"><img class="ek" src="${KOI_DIR}${v}-ekor.webp" alt=""><img src="${KOI_DIR}${v}.webp" alt=""></div></div>`).join("");
-/* logo hidup: logo bulat asli (dasar tanpa koi) + dua koi logo di posisi aslinya; ekor berkibas, koi bawah hitam (yin).
-   Posisi dalam persen logo, dari skrip pembuat sprite (catatan sesi 9 Des). */
-const LOGO_KOI=`<div class="logo-hidup" role="img" aria-label="Logo Toko Teh Tjap Dua Koi">${[["atas","lk-atas",[32.2,7.5,57.02,31.13]],["bawah","lk-bawah-hitam",[14.11,60.65,48.57,30.6]]].map(([c,f,[x,y,w,h]])=>`<div class="lh ${c}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><div class="badan"><img class="ek" src="${KOI_DIR}${f}-ekor.webp" alt=""><img src="${KOI_DIR}${f}.webp" alt=""></div></div>`).join("")}</div>`;
+/* logo hidup: logo bulat asli (dasar tanpa koi) + pasangan koi stiker caravan (terang & hitam, aksen merah) di tempat koi logo.
+   Ekor tiap koi berkibas di pangkalnya, badan bergoyang pelan dari kepala. Posisi & engsel dalam persen (catatan sesi 9 Des). */
+const LOGO_KOI=`<div class="logo-hidup" role="img" aria-label="Logo Toko Teh Tjap Dua Koi">${[["atas","pyang",[35.7,6.5,50,33.2],"33.9% 48.2%","82% 62%"],["bawah","pyin",[14.4,62.3,48,31.4],"66.1% 46.7%","18% 40%"]].map(([c,f,[x,y,w,h],ek,kp])=>`<div class="lh ${c}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><div class="badan" style="transform-origin:${kp}"><img class="ek" src="${KOI_DIR}${f}-ekor.webp" alt="" style="transform-origin:${ek}"><img src="${KOI_DIR}${f}.webp" alt=""></div></div>`).join("")}</div>`;
 const HERO_AIR=`<div class="hero-air" aria-hidden="true"><div class="cahaya"></div>${[1,2,3].map(i=>`<span class="riak r${i}"></span>`).join("")}${HERO_IKAN}</div>`;
 let airIO=null;
 function airHero(){const h=document.querySelector(".hero");if(airIO)airIO.disconnect();if(!h||!("IntersectionObserver"in window))return;

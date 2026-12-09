@@ -474,3 +474,4 @@ h1,h2{font-family:var(--f-tjap);letter-spacing:.03em}
 .logo-hidup .lh.bawah .ek{animation-delay:-.5s}
 @keyframes goyang-badan{0%,100%{transform:rotate(0)}50%{transform:rotate(-1.6deg)}}
 @media (prefers-reduced-motion:reduce){.logo-hidup *{animation:none!important}}
+.logo-hidup .lh.bawah{transform:none}
