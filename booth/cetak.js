@@ -1,3 +1,4 @@
+/* MESIN BERSAMA iPadBooth (sumber: repo Dua Kenari, disalin ke Koi lewat salin-mesin.mjs). */
 /* iPadBooth · cetak struk ke printer thermal Bluetooth 80 mm / 58 mm (ESC/POS, mis. iWare portable).
    Web Bluetooth: Chrome Android/laptop, dan iPad lewat browser Bluefy (Safari iPad tidak mendukung Bluetooth di web).
    Gambar diubah ke hitam-putih selebar area cetak (80 mm = 576 titik, 58 mm = 384 titik @203 dpi) dengan dithering,
