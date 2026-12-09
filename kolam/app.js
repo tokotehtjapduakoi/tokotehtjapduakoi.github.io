@@ -33,54 +33,16 @@ const CARDS=[
  {id:"bulan",t:"UR",el:"bulan",nm:"Koi Bulan",scene:"bulan",bg:"#0b1230",p:{b:"#e9eef8",s:[["#aab8d6",.05,-.05,.2]]}},
  {id:"matahari",t:"UR",el:"matahari",nm:"Koi Matahari",scene:"matahari",bg:"#3a1a02",p:{b:"#ffc83d",s:[["#ff7a1a",.0,-.04,.25],["#fff2b0",.25,-.08,.08]]}}
 ];
-const SECRET={id:"tjap",t:"UR",nm:"Koi Tjap (rahasia)",scene:"tjap",bg:"#7a1f2b",p:{b:"#f6efdf",s:[["#7a1f2b",.0,-.04,.22]]}};
+const SECRET={id:"tjap",t:"UR",nm:"Koi Yin-Yang",scene:"tjap",bg:"#0E4D32",p:{b:"#f6efdf",s:[["#7a1f2b",.0,-.04,.22]]}};
 const byId=Object.fromEntries([...CARDS,SECRET].map(c=>[c.id,c]));
 [...CARDS,SECRET].forEach(c=>c.p.v=c.id);
 
-/* ilustrasi koi: desain koi Tjap tampak atas (sama dengan Struk Hidup: garis hijau tua, sisik jaring, sirip & ekor bergaris emas).
-   Digambar di kanvas 800x1600 kepala ke atas, lalu diputar supaya kepala menghadap +x (arah renang). Ekor & sirip punya engsel sendiri. */
-const KH="#0E4D32",KRIM="#F6EFDF",EMAS="#C9A24B",MRH="#B3261E";
-const BADAN="M400 120 C470 120 520 175 535 250 C552 330 560 420 552 500 C540 640 505 800 470 930 C455 985 440 1030 425 1060 L375 1060 C360 1030 345 985 330 930 C295 800 260 640 248 500 C240 420 248 330 265 250 C280 175 330 120 400 120 Z";
-const KEPALA="M335 175 C360 150 440 150 465 175 C480 215 455 300 400 305 C345 300 320 215 335 175 Z";
-const PG1="M300 470 C340 430 430 440 470 480 C520 530 500 620 450 650 C400 680 330 660 300 610 C280 570 280 500 300 470 Z";
-const PG2="M345 760 C380 730 440 740 455 790 C470 850 430 900 395 905 C355 905 330 860 335 815 Z";
-const SISIK=(()=>{let d="";for(let r=0,y=400;y<1060;y+=34,r++){const lb=150-Math.max(0,y-520)*.2,n=Math.max(3,Math.floor(lb*2/36)),off=r%2?18:0;
-  for(let i=-n;i<=n;i++){const x=400+i*36+off;d+=`M${x-18} ${y}Q${x} ${y+22} ${x+18} ${y}`}}return d})();
-const SIRIP=s=>{const ex=400+s*118,ey=470;return `M${ex} ${ey}C${ex+s*60} ${ey-10} ${ex+s*150} ${ey+20} ${ex+s*175} ${ey+85}C${ex+s*185} ${ey+120} ${ex+s*150} ${ey+150} ${ex+s*110} ${ey+140}C${ex+s*70} ${ey+125} ${ex+s*30} ${ey+70} ${ex} ${ey+30}Z`};
-const JARI=s=>{const ex=400+s*118,ey=470;let d="";for(let k=0;k<5;k++)d+=`M${ex} ${ey+15}L${ex+s*(150-k*22)} ${ey+40+k*22}`;return d};
-const LOBUS=s=>`M400 1040C${400+s*40} 1100 ${400+s*150} 1180 ${400+s*215} 1330C${400+s*240} 1400 ${400+s*230} 1470 ${400+s*195} 1500C${400+s*150} 1440 ${400+s*90} 1400 ${400+s*30} 1380C${400+s*15} 1250 400 1150 400 1040Z`;
-const JARI_EKOR=s=>{let d="";for(let k=0;k<5;k++)d+=`M400 1060Q${400+s*(40+k*28)} ${1200+k*20} ${400+s*(60+k*36)} ${1380+k*22}`;return d};
-/* corak tiap koi: [badan, sirip/ekor, jari-jari, sisik, isi corak (koordinat kanvas, dipotong ke badan), corak kepala] */
-const CORAK={
- kohaku:[KRIM,KRIM,EMAS,KH,`<path d="${PG1}" fill="${MRH}"/><path d="${PG2}" fill="${MRH}"/>`,`<path d="${KEPALA}" fill="${MRH}"/>`],
- showa:["#23201c","#efe8d8","#d3352c","#8b857a",`<path d="${PG1}" fill="#d3352c"/><ellipse cx="360" cy="820" rx="62" ry="70" fill="${KRIM}"/><path d="M470 700 C430 760 450 860 420 960" stroke="${KRIM}" stroke-width="26" fill="none"/>`,`<path d="${KEPALA}" fill="#d3352c"/>`],
- sanke:[KRIM,KRIM,EMAS,KH,`<path d="${PG1}" fill="${MRH}"/><path d="${PG2}" fill="${MRH}"/><circle cx="452" cy="560" r="26" fill="#1d1d1d"/><circle cx="330" cy="700" r="20" fill="#1d1d1d"/><circle cx="440" cy="880" r="15" fill="#1d1d1d"/>`,`<path d="${KEPALA}" fill="${MRH}"/>`],
- asagi:["#7c95a8","#dfe7ec","#E2672F","#e8eef2",`<ellipse cx="250" cy="640" rx="46" ry="230" fill="#E2672F"/><ellipse cx="550" cy="640" rx="46" ry="230" fill="#E2672F"/>`,`<path d="M265 250 C280 175 330 120 400 120 C470 120 520 175 535 250 C500 300 300 300 265 250Z" fill="#c9d6de"/>`],
- ogon:["#E3B64C","#f4dc95","#a8741c","#a8741c",`<path d="M400 160 C440 400 440 800 400 1040" stroke="#fff2b8" stroke-width="70" fill="none" opacity=".55"/>`,""],
- tancho:[KRIM,KRIM,EMAS,KH,"",`<circle cx="400" cy="205" r="58" fill="${MRH}"/>`],
- api:["#FF7A2F","#ffd9a8","#c81d11","#9c2a0a",`<path d="M330 1000 C300 860 360 820 340 700 C380 760 390 640 400 560 C410 640 420 760 460 700 C440 820 500 860 470 1000Z" fill="#FFD23F"/><path d="M370 980 C360 900 390 860 380 800 C400 840 410 820 420 790 C425 860 445 900 430 980Z" fill="#fff4b0"/>`,`<path d="${KEPALA}" fill="#c81d11"/>`],
- listrik:["#3FD0FF","#d6f5ff","#1477b8","#0c5d92",`<path d="M400 380 L330 560 L455 600 L345 800 L470 840 L380 1050" stroke="#FFF36B" stroke-width="44" fill="none" stroke-linejoin="miter"/><path d="M400 380 L330 560 L455 600 L345 800 L470 840 L380 1050" stroke="#1477b8" stroke-width="8" fill="none"/>`,`<circle cx="400" cy="205" r="44" fill="#FFF36B"/>`],
- air:["#8FE3FF","#e0f7ff","#2A8FD6","#1f6fa8",[480,620,760,900].map(y=>`<path d="M230 ${y} Q300 ${y-40} 400 ${y} T570 ${y}" stroke="#2A8FD6" stroke-width="30" fill="none" opacity=".8"/>`).join(""),`<path d="${KEPALA}" fill="#2A8FD6"/>`],
- batu:["#9A948A","#d6d0c4","#5f5a52","#5f5a52",`<ellipse cx="350" cy="540" rx="70" ry="55" fill="#6b665d"/><ellipse cx="450" cy="760" rx="60" ry="80" fill="#c9c2b4"/><ellipse cx="370" cy="930" rx="40" ry="35" fill="#5f5a52"/><path d="M300 640 l40 30 l-15 45 l35 25 M470 520 l-30 40 l20 35" stroke="#3a3632" stroke-width="9" fill="none"/>`,`<path d="${KEPALA}" fill="#5f5a52"/>`],
- bulan:["#E9EEF8","#ffffff","#8796ba","#8796ba",`<path d="M440 520 A120 120 0 1 0 440 780 A95 95 0 1 1 440 520Z" fill="#AAB8D6"/>`,`<circle cx="400" cy="205" r="40" fill="#cfd8ec"/>`],
- matahari:["#FFC83D","#fff0bf","#e0670f","#b7700c",`<circle cx="400" cy="640" r="95" fill="#FF7A1A"/><circle cx="400" cy="640" r="62" fill="#fff2b0"/>`+Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return `<path d="M${400+Math.cos(a)*105} ${640+Math.sin(a)*105}L${400+Math.cos(a)*165} ${640+Math.sin(a)*165}" stroke="#FF7A1A" stroke-width="18"/>`}).join(""),`<path d="${KEPALA}" fill="#FF7A1A"/>`],
- tjap:[KRIM,KRIM,"#7a1f2b",KH,`<path d="${PG1}" fill="#7a1f2b"/>`,`<rect x="345" y="160" width="110" height="110" fill="#7a1f2b"/><rect x="360" y="175" width="80" height="80" fill="none" stroke="${KRIM}" stroke-width="10"/>`]};
-function koi(cx,cy,L,rot,p,id){const v=CORAK[p.v]||CORAK.kohaku,[bd,fn,ry,sk,isi,kp]=v,k="k"+id+Math.round(cx)+Math.round(cy),s=L/1000,
-  sw=Math.max(7,1000/L),ss=Math.max(2.6,420/L),so=L<80?.35:.7;
-  const sirip=n=>{const d=SIRIP(n),c=k+(n>0?"r":"l");return `<g class="sirip ${n>0?"sk":"sl"}"><clipPath id="${c}"><path d="${d}"/></clipPath><path d="${d}" fill="${fn}"/><path d="${JARI(n)}" clip-path="url(#${c})" stroke="${ry}" stroke-width="${sw*.5}" fill="none"/><path d="${d}" fill="none" stroke="${KH}" stroke-width="${sw*.85}"/></g>`};
-  const ekor=`<g class="ekor">${[-1,1].map(n=>{const d=LOBUS(n),c=k+"e"+(n>0?"r":"l");return `<clipPath id="${c}"><path d="${d}"/></clipPath><path d="${d}" fill="${fn}" fill-opacity=".92"/><path d="${JARI_EKOR(n)}" clip-path="url(#${c})" stroke="${ry}" stroke-width="${sw*.55}" fill="none"/><path d="${d}" fill="none" stroke="${KH}" stroke-width="${sw*.85}"/>`}).join("")}</g>`;
-  const mata=[300,500].map(x=>`<circle cx="${x}" cy="230" r="17" fill="${KRIM}" stroke="${KH}" stroke-width="${Math.max(4,sw*.6)}"/><circle cx="${x+(x>400?3:-3)}" cy="232" r="8" fill="#0A3A26"/>`).join("");
-  return `<g transform="translate(${cx} ${cy}) rotate(${rot}) rotate(90) scale(${s.toFixed(4)}) translate(-400 -620)" stroke-linejoin="round" stroke-linecap="round"><g class="kb">
-   ${ekor}${sirip(-1)}${sirip(1)}
-   <clipPath id="${k}"><path d="${BADAN}"/></clipPath>
-   <path d="${BADAN}" fill="${bd}"/>
-   <g clip-path="url(#${k})">${isi}<path d="${SISIK}" fill="none" stroke="${sk}" stroke-width="${ss}" opacity="${so}"/>${kp}</g>
-   <path d="M400 420 L400 1040" stroke="${EMAS}" stroke-width="${Math.max(5,sw*.6)}" opacity=".85"/>
-   <path d="M272 380 Q400 440 528 380" fill="none" stroke="${KH}" stroke-width="${Math.max(4,sw*.55)}"/>
-   ${L>=70?`<circle cx="365" cy="300" r="22" fill="${EMAS}"/><circle cx="440" cy="310" r="17" fill="${EMAS}"/><path d="M372 150 Q340 150 330 120 M428 150 Q460 150 470 120" fill="none" stroke="${KH}" stroke-width="${sw*.45}"/>`:""}
-   ${mata}
-   <path d="${BADAN}" fill="none" stroke="${KH}" stroke-width="${sw}"/>
-  </g></g>`}
+/* ilustrasi koi: gambar tangan koi brand (stiker caravan), diwarnai ulang per jenis di assets/koi/ (skrip pembuatnya di catatan sesi).
+   Kepala gambar menghadap 144 derajat; diputar supaya kepala ke +x (arah renang). Ekor gambar terpisah dan berayun di pangkalnya. */
+const KOI_DIR="../assets/koi/";
+function koi(cx,cy,L,rot,p,id){const v=p.v||"kohaku",s=(L*1.3/480).toFixed(4);
+  return `<g transform="translate(${cx} ${cy}) rotate(${rot}) rotate(-144) scale(${s}) translate(-171 -131)"><g class="kb"><image class="ekor" href="${KOI_DIR}${v}-ekor.webp" width="480" height="249" style="transform-box:view-box;transform-origin:288px 84px"/><image href="${KOI_DIR}${v}.webp" width="480" height="249"/></g></g>`}
+const YINYANG=(x,y,w,cls)=>`<image class="${cls||"yy"}" href="${KOI_DIR}yinyang.webp" x="${x}" y="${y}" width="${w}" height="${w}" style="transform-box:fill-box;transform-origin:center"/>`;
 function scene(c){const W=300,H=400;let bg=`<rect width="${W}" height="${H}" fill="${c.bg}"/>`,extra="",body="";
   const ripple=(n,col)=>Array.from({length:n},(_,i)=>`<ellipse cx="${150+Math.sin(i*2.1)*90}" cy="${70+i*60}" rx="${40+i*6}" ry="${8+i}" fill="none" stroke="${col}" stroke-width="2" opacity=".35"/>`).join("");
   if(c.t==="R"){/* gaya lukisan tinta di kertas krem: sapuan riak, daun teratai tinta, stempel merah */
@@ -101,7 +63,7 @@ function scene(c){const W=300,H=400;let bg=`<rect width="${W}" height="${H}" fil
     bg+=`<circle cx="150" cy="150" r="95" fill="#f3f1e6"/><circle cx="120" cy="125" r="14" fill="#dcd8c6"/><circle cx="180" cy="175" r="20" fill="#dcd8c6"/><circle cx="165" cy="110" r="8" fill="#dcd8c6"/>`;body=koi(150,290,190,-10,c.p,c.id)}
   else if(c.scene==="matahari"){for(let i=0;i<16;i++){const a=i*Math.PI/8;bg+=`<path d="M150 170 L${150+Math.cos(a-.09)*260} ${170+Math.sin(a-.09)*260} L${150+Math.cos(a+.09)*260} ${170+Math.sin(a+.09)*260}Z" fill="#ffb23f" opacity=".28"/>`}
     bg+=`<circle cx="150" cy="170" r="80" fill="#ffd45c"/><circle cx="150" cy="170" r="62" fill="#ffe89a"/>`;body=koi(150,250,200,-16,c.p,c.id)}
-  else if(c.scene==="tjap"){bg+=`<rect x="40" y="70" width="220" height="260" fill="none" stroke="#f6efdf" stroke-width="8"/><text x="150" y="250" text-anchor="middle" font-size="180" font-weight="700" fill="#f6efdf" font-family="'Noto Serif SC','Songti SC',serif">茶</text>`;body=koi(150,120,120,0,c.p,c.id)}
+  else if(c.scene==="tjap"){/* Yin-Yang: sepasang koi terang & gelap saling mengejar dalam cincin emas */bg+=`<circle cx="150" cy="161" r="118" fill="#0a3a26"/>`;body=YINYANG(40,51,220)}
   return extra+bg+body}
 /* Bingkai kartu gaya TCG (desain sendiri): papan nama, jendela gambar, baris jenis, kotak cerita, nilai POIN. */
 const LORE={kohaku:["Koi pertama di kolam Tjap.","Merah-putihnya setia menemani","teh tarik sore pertamamu."],
@@ -116,12 +78,12 @@ const LORE={kohaku:["Koi pertama di kolam Tjap.","Merah-putihnya setia menemani"
  batu:["Sabar dan keras kepala.","Diam di dasar kolam bertahun-","tahun menunggu teman setia."],
  bulan:["Muncul saat lampion menyala.","Cahayanya menuntun pulang","pelanggan yang lupa waktu."],
  matahari:["Raja kolam di siang hari.","Sinarnya cukup untuk","menghangatkan satu kota."],
- tjap:["Tak tercatat di buku mana pun.","Hanya muncul bagi yang sudah","mengenal ke-12 koi lainnya."]};
+ tjap:["Terang dan gelap, saling mengejar","tanpa akhir. Hanya muncul bagi","yang mengenal ke-12 koi lainnya."]};
 const FOCUS={bulan:150,matahari:135,tjap:60};
 /* bingkai per elemen (Rare tetap hijau Tjap): [terang, gelap, garis] */
 const FRAME={R:["#1d6b47","#0E4D32","#C9A24B"],SR:["#b8c2cc","#5d6b78","#eef2f5"],UR:["#f3d27a","#9a6a1c","#fff4c8"],
  api:["#ff8a3d","#7a1a08","#ffd23f"],listrik:["#5fd8ff","#1a1550","#fff36b"],air:["#8fe3ff","#06405f","#e0f7ff"],batu:["#b9b2a6","#3a3632","#ece6da"],
- bulan:["#e2e8f6","#1b2450","#ffffff"],matahari:["#ffcf4d","#7a3a04","#fff2b0"],tjap:["#c0394a","#4a0f18","#f6efdf"]};
+ bulan:["#e2e8f6","#1b2450","#ffffff"],matahari:["#ffcf4d","#7a3a04","#fff2b0"],tjap:["#efe7d3","#1d1b18","#C9A24B"]};
 function art(c){const [a,b,hl]=FRAME[c.el||(c.id==="tjap"?"tjap":c.t)],g="fr"+c.id,no=[...CARDS,SECRET].indexOf(c)+1,pips=c.t==="R"?1:c.t==="SR"?3:5;
   const type=(c.el?"KOI "+ELN[c.el]:c.id==="tjap"?"KOI RAHASIA":"KOI KOLAM")+" / "+(c.t==="R"?"RARE":c.t==="SR"?"SUPER RARE":"ULTRA RARE");
   return `<svg viewBox="0 0 300 400" role="img" aria-label="${c.nm}, ${c.t}"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs>
@@ -670,7 +632,7 @@ let pondRAF=0;
 function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)return;const W=360,H=250;
   const [bg,top]=pondBG(S.skin,W,H);
   const fishes=owned().map(([id])=>byId[id]).slice(0,13);
-  const fishSVG=fishes.map((c,i)=>`<g class="fish" data-n="${c.nm}" id="f${i}"><g class="fx" ${c.el?`style="filter:drop-shadow(0 0 ${c.t==="UR"?7:4}px ${AURA[c.el]})"`:""}>${koi(0,0,c.t==="UR"?64:c.t==="SR"?56:48,0,c.p,"p"+i)}</g></g>`).join("");
+  const fishSVG=fishes.map((c,i)=>`<g class="fish" data-n="${c.nm}" id="f${i}"><g class="fx" ${c.el?`style="filter:drop-shadow(0 0 ${c.t==="UR"?7:4}px ${AURA[c.el]})"`:""}>${c.id==="tjap"?YINYANG(-34,-34,68):koi(0,0,c.t==="UR"?64:c.t==="SR"?56:48,0,c.p,"p"+i)}</g></g>`).join("");
   const AV=S.avatar?`<g id="ava" style="cursor:grab"><defs><clipPath id="avc"><circle r="22"/></clipPath></defs><circle r="26" fill="#f6efdf"/><circle r="24.5" fill="none" stroke="#b58a3c" stroke-width="2"/><image href="${esc(S.avatar)}" x="-22" y="-22" width="44" height="44" clip-path="url(#avc)" preserveAspectRatio="xMidYMid slice"/></g>`:"";
   svg.innerHTML=bg+`<g id="fxl"></g>`+fishSVG+top+AV+`<rect width="${W}" height="${H}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="6"/>`;
   const fxl=document.getElementById("fxl"),NS="http://www.w3.org/2000/svg";let parts=[];

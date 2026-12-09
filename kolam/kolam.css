@@ -418,3 +418,7 @@ ul.hadiah li>div,ul.hadiah li>div>*{min-width:0;overflow-wrap:anywhere}
 .kc.none::after,.kc.past::after,.pick .kc::after{display:none}
 @keyframes holo2{from{background-position:0% 40%}to{background-position:100% 60%}}
 @media (prefers-reduced-motion:reduce){.ekor,.sirip,.kc.SR::after,.kc.UR::after{animation:none}.kc{transition:none}}
+/* Koi Yin-Yang berputar pelan (kartu rahasia & di kolam) */
+.yy{animation:yy-putar 26s linear infinite}
+@keyframes yy-putar{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.yy{animation:none}}
