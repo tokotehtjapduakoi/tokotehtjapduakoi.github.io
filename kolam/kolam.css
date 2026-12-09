@@ -475,3 +475,6 @@ h1,h2{font-family:var(--f-tjap);letter-spacing:.03em}
 @keyframes goyang-badan{0%,100%{transform:rotate(0)}50%{transform:rotate(-1.6deg)}}
 @media (prefers-reduced-motion:reduce){.logo-hidup *{animation:none!important}}
 .logo-hidup .lh.bawah{transform:none}
+/* koi kartu terpisah jelas dari latar elemen (garis bayangan tipis); kilau holo lebih samar saat diam, terang saat disentuh */
+.kc .kb{filter:drop-shadow(0 0 1.5px rgba(10,20,15,.85)) drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.kc.SR::after{opacity:.22} .kc.UR::after{opacity:.3} .kc.miring::after{opacity:.55}
