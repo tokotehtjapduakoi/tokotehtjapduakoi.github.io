@@ -484,3 +484,21 @@ h1,h2{font-family:var(--f-tjap);letter-spacing:.03em}
 /* koi latar depan = koi logo (seperti iPadBooth) */
 .ikan .badan{aspect-ratio:520/283;transform:rotate(-28deg)} .ikan.i2 .badan{transform:rotate(152deg)}
 .ikan .ek{transform-origin:39.5% 32%}
+/* kolam: ekor mengibas mengikuti kecepatan renang (diatur dari JS lewat --kibas) */
+.pond .fish .ekor{animation:ekor var(--kibas,1.1s) ease-in-out infinite alternate}
+.pond .fish{cursor:pointer}
+/* kolam berlapis: latar & hiasan diam, hanya lapisan koi yang digambar ulang */
+.pond-wrap .pond-lapis.pond-atas,.pond-wrap #pond{position:absolute;inset:0;width:100%;height:100%}
+.pond-wrap .pond-atas{pointer-events:none}
+.pond-wrap #pond{will-change:transform}
+/* koi kolam sebagai lapisan HTML (GPU) */
+.pond-wrap .pond-ikan{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pond-wrap .pond-efek{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ikan-k{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;will-change:transform;pointer-events:auto;cursor:pointer}
+.ikan-k .badan{position:absolute;left:0;top:0;width:520px;height:283px;transform-origin:0 0}
+.ikan-k .badan img{position:absolute;inset:0;width:100%;height:100%;-webkit-user-drag:none;user-select:none}
+.ikan-k .ekor{transform-origin:205px 91px;animation:ekor var(--kibas,1.1s) ease-in-out infinite alternate}
+.ikan-k .glow{position:absolute;left:calc(var(--gw) / -2);top:calc(var(--gh) / -2);width:var(--gw);height:var(--gh);border-radius:50%;background:radial-gradient(closest-side,var(--g),transparent);opacity:.5;pointer-events:none}
+.ikan-k .yy{display:block;animation:yy-putar 26s linear infinite}
+@media (prefers-reduced-motion:reduce){.ikan-k .ekor,.ikan-k .yy{animation:none}}
+.ikan-k .badan{width:160px;height:87px} .ikan-k .ekor{transform-origin:63px 28px}

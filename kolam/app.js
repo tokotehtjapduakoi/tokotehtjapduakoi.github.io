@@ -645,43 +645,67 @@ let pondRAF=0;
 function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)return;const W=360,H=250;
   const [bg,top]=pondBG(S.skin,W,H);
   const fishes=owned().map(([id])=>byId[id]).slice(0,13);
-  const fishSVG=fishes.map((c,i)=>`<g class="fish" data-n="${c.nm}" id="f${i}"><g class="fx" ${c.el?`style="filter:drop-shadow(0 0 ${c.t==="UR"?7:4}px ${AURA[c.el]})"`:""}>${c.id==="tjap"?YINYANG(-34,-34,68):koi(0,0,c.t==="UR"?64:c.t==="SR"?56:48,0,c.p,"p"+i)}</g></g>`).join("");
+  /* koi = elemen HTML yang digeser GPU (transform), bukan gambar di dalam SVG yang digambar ulang tiap gerak */
+  const fishHTML=fishes.map((c,i)=>{const L=c.t==="UR"?64:c.t==="SR"?56:48,sk=(L*1.3/160).toFixed(4);   // sprite kecil 160 px khusus kolam (ringan)
+    return `<div class="ikan-k" id="f${i}">${c.el?`<i class="glow" style="--g:${AURA[c.el]};--gw:${c.t==="UR"?88:72}px;--gh:${c.t==="UR"?52:42}px"></i>`:""}${c.id==="tjap"?`<div style="position:absolute;transform:translate(-34px,-34px)"><img class="yy" src="${KOI_DIR}yinyang.webp" alt="" width="68" height="68"></div>`:`<div class="badan" style="transform:rotate(-28deg) scale(${sk}) translate(-83px,-41.5px)"><img class="ekor" src="${KOI_DIR}${c.id}-ekor-k.webp" alt=""><img src="${KOI_DIR}${c.id}-k.webp" alt=""></div>`}</div>`}).join("");
   const AV=S.avatar?`<g id="ava" style="cursor:grab"><defs><clipPath id="avc"><circle r="22"/></clipPath></defs><circle r="26" fill="#f6efdf"/><circle r="24.5" fill="none" stroke="#b58a3c" stroke-width="2"/><image href="${esc(S.avatar)}" x="-22" y="-22" width="44" height="44" clip-path="url(#avc)" preserveAspectRatio="xMidYMid slice"/></g>`:"";
-  svg.innerHTML=bg+`<g id="fxl"></g>`+fishSVG+top+AV+`<rect width="${W}" height="${H}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="6"/>`;
-  const fxl=document.getElementById("fxl"),NS="http://www.w3.org/2000/svg";let parts=[];
+  /* ringan: latar & hiasan atas di SVG diam terpisah (digambar sekali); SVG #pond hanya berisi koi & efek yang bergerak */
+  svg.parentNode.querySelectorAll(".pond-lapis").forEach(e=>e.remove());
+  const lapis=(isi,cls)=>{const e=document.createElementNS("http://www.w3.org/2000/svg","svg");e.setAttribute("viewBox",`0 0 ${W} ${H}`);e.setAttribute("class","pond-lapis "+cls);e.setAttribute("aria-hidden","true");e.innerHTML=isi;return e};
+  svg.before(lapis(bg,"pond-bawah"));svg.after(lapis(top+`<rect width="${W}" height="${H}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="6"/>`,"pond-atas"));
+  svg.innerHTML=`<g id="fxl"></g>`+AV;
+  const lapisIkan=document.createElement("div");lapisIkan.className="pond-lapis pond-ikan";lapisIkan.innerHTML=fishHTML;svg.after(lapisIkan);lapisIkan.after(lapis(`<g id="fxa"></g>`,"pond-efek"));
+  const wrap=svg.parentNode;let kk=wrap.clientWidth/W;
+  const fxl=document.getElementById("fxl"),fxa=document.getElementById("fxa"),NS="http://www.w3.org/2000/svg";let parts=[];
   /* efek di air sesuai elemen: api=bara naik, listrik=percik kilat, air=gelembung, batu=debu turun, bulan=kilau, matahari=lingkar cahaya, koi biasa=riak */
-  const spawn=(x,y,col,kind)=>{if(parts.length>80)return;const tag=kind==="heart"||kind==="zap"||kind==="kilau"?"path":kind==="riak"||kind==="sinar"?"ellipse":"circle",e=document.createElementNS(NS,tag);
+  const spawn=(x,y,col,kind,vx0,vy0,teks,atas)=>{if(parts.length>120)return;const tag=kind==="nama"?"text":kind==="heart"||kind==="zap"||kind==="kilau"?"path":kind==="riak"||kind==="sinar"||kind==="cincin"?"ellipse":"circle",e=document.createElementNS(NS,tag);
+    if(kind==="nama"){e.textContent=teks;e.setAttribute("text-anchor","middle");e.setAttribute("font-family","Cinzel,serif");e.setAttribute("font-weight","700");e.setAttribute("font-size","11");e.setAttribute("paint-order","stroke");e.setAttribute("stroke","rgba(0,0,0,.55)");e.setAttribute("stroke-width","3")}
     if(kind==="heart")e.setAttribute("d","M0 3 C -6 -3, -3 -8, 0 -4 C 3 -8, 6 -3, 0 3Z");
     else if(kind==="zap")e.setAttribute("d","M-4 -5 L1 -1 L-2 0 L4 5");
     else if(kind==="kilau")e.setAttribute("d","M0 -4 L1 -1 L4 0 L1 1 L0 4 L-1 1 L-4 0 L-1 -1Z");
-    else if(tag==="circle")e.setAttribute("r",kind==="bub"?2.5:kind==="debu"?1.4:1.8);
-    const garis=kind==="bub"||kind==="zap"||kind==="riak"||kind==="sinar";e.setAttribute("fill",garis?"none":col);if(garis){e.setAttribute("stroke",col);e.setAttribute("stroke-width",kind==="zap"?"1.4":"1")}fxl.append(e);
-    const L={heart:60,bub:45,spark:45,ember:50,zap:12,debu:70,kilau:40,sinar:40,riak:70}[kind]||45;
-    parts.push({e,x,y,vx:(Math.random()-.5)*(kind==="heart"?1.4:kind==="ember"?.5:.4),vy:kind==="heart"?-1-Math.random():kind==="bub"?-.5:kind==="ember"?-.5-Math.random()*.5:kind==="debu"?.15:kind==="riak"||kind==="sinar"||kind==="zap"?0:-.2-Math.random()*.4,life:L,max:L,kind,rot:Math.random()*360})};
+    else if(tag==="circle")e.setAttribute("r",kind==="bub"?2.5:kind==="debu"?1.4:kind==="tetes"?1.6:kind==="pelet"?1.8:1.8);
+    const garis=kind==="bub"||kind==="zap"||kind==="riak"||kind==="sinar"||kind==="cincin";e.setAttribute("fill",garis?"none":col);if(garis){e.setAttribute("stroke",col);e.setAttribute("stroke-width",kind==="zap"||kind==="cincin"?"1.4":"1")}(atas||kind==="nama"||kind==="cincin"||kind==="tetes"?fxa:fxl).append(e);
+    const L={heart:60,bub:45,spark:45,ember:50,zap:12,debu:70,kilau:40,sinar:40,riak:70,cincin:46,tetes:34,nama:70,pelet:120}[kind]||45;
+    parts.push({e,x,y,vx:vx0!=null?vx0:(Math.random()-.5)*(kind==="heart"?1.4:kind==="ember"?.5:.4),vy:vy0!=null?vy0:kind==="heart"?-1-Math.random():kind==="bub"?-.5:kind==="ember"?-.5-Math.random()*.5:kind==="debu"||kind==="pelet"?.12:kind==="nama"?-.45:kind==="riak"||kind==="sinar"||kind==="zap"||kind==="cincin"?0:-.2-Math.random()*.4,life:L,max:L,kind,rot:Math.random()*360})};
+  /* ketuk koi: koi melesat kabur, cincin air, cipratan, ledakan efek elemennya, namanya muncul. Ketuk air: riak + koi dekat datang (seperti diberi makan). */
+  const warnaKoi=c=>c.el?AURA[c.el]:c.id==="tjap"?"#f6efdf":"#ffd9a8";
+  const ledak=(x,y,c)=>{for(let k=0;k<3;k++)setTimeout(()=>spawn(x,y,"rgba(255,255,255,.9)","cincin"),k*110);
+    for(let k=0;k<10;k++){const a=k/10*6.283+Math.random()*.4,v=1.2+Math.random()*1.3;spawn(x,y,"#e6f6ff","tetes",Math.cos(a)*v,Math.sin(a)*v-1)}
+    const jn=c.el?JEJAK[c.el][0]:c.id==="tjap"?"kilau":"heart";for(let k=0;k<9;k++){const a=k/9*6.283,v=.8+Math.random()*.8;spawn(x,y,warnaKoi(c),jn,Math.cos(a)*v,Math.sin(a)*v,null,true)}
+    spawn(x,y-22,"#fff4d6","nama",0,null,c.nm)};
   const JEJAK={api:["ember",5],listrik:["zap",14],air:["bub",16],batu:["debu",12],bulan:["kilau",16],matahari:["sinar",34]};
-  const st=fishes.map((c,i)=>({c,x:40+Math.random()*280,y:40+Math.random()*170,a:Math.random()*6.28,v:.35+Math.random()*.35,tx:30+Math.random()*300,ty:30+Math.random()*190,t:0,dance:0,off:i*7,el:document.getElementById("f"+i)}));
-  const DANCE=["putar","lompat","goyang"];
-  st.forEach(f=>{f.el.onclick=()=>{f.dance=90;f.mode=DANCE[Math.floor(Math.random()*3)];for(let k=0;k<6;k++)spawn(f.x,f.y-6,f.c.el?AURA[f.c.el]:"#ff8fa8","heart");toast(`${f.c.nm} ${f.mode==="putar"?"berputar senang":f.mode==="lompat"?"melompat":"bergoyang"}!`)}});
+  const st=fishes.map((c,i)=>({c,x:40+Math.random()*280,y:40+Math.random()*170,a:Math.random()*6.28,v:.3+Math.random()*.25,boost:0,next:60+Math.random()*200,fase:Math.random()*6.28,tx:30+Math.random()*300,ty:30+Math.random()*190,t:0,off:i*7,el:document.getElementById("f"+i)}));
+  const getar=()=>{try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}};
+  st.forEach(f=>{f.el.addEventListener("pointerdown",e=>{e.stopPropagation();getar();ledak(f.x,f.y,f.c);
+    f.boost=2.6;const lari=f.a+(Math.random()<.5?1:-1)*(1+Math.random());f.a=lari;f.tx=Math.max(30,Math.min(330,f.x+Math.cos(lari)*160));f.ty=Math.max(30,Math.min(220,f.y+Math.sin(lari)*160));f.t=0})});
+  wrap.addEventListener("pointerdown",e=>{if(e.target.closest&&(e.target.closest("#ava")||e.target.closest(".ikan-k")))return;const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+    spawn(x,y,"rgba(255,255,255,.85)","cincin");for(let k=0;k<5;k++)spawn(x+(Math.random()-.5)*10,y+(Math.random()-.5)*10,"#c99a52","pelet");
+    st.forEach(f=>{if(Math.hypot(f.x-x,f.y-y)<150){f.tx=x+(Math.random()-.5)*16;f.ty=y+(Math.random()-.5)*16;f.t=0;f.boost=Math.max(f.boost,1)}})});
   const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;let tick=0;
   const av=document.getElementById("ava");let ap=S.avatarPos||{x:300,y:190},drag=null,bounce=0;
   if(av){const toSvg=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}};
     av.addEventListener("pointerdown",e=>{drag={moved:false};av.setPointerCapture(e.pointerId);e.preventDefault()});
     av.addEventListener("pointermove",e=>{if(!drag)return;const q=toSvg(e);ap={x:Math.max(26,Math.min(W-26,q.x)),y:Math.max(26,Math.min(H-26,q.y))};drag.moved=true});
     av.addEventListener("pointerup",()=>{if(drag&&!drag.moved){bounce=40;for(let k=0;k<6;k++)spawn(ap.x,ap.y-20,"#ff8fa8","heart")}else if(drag){S.avatarPos=ap;save()}drag=null})}
-  const step=()=>{tick++;st.forEach(f=>{let rot=f.a*57.3,sc=1,oy=0;
-      if(f.dance>0){f.dance--;const p=(90-f.dance)/90;
-        if(f.mode==="putar")rot+=p*720;else if(f.mode==="lompat"){oy=-Math.sin(p*Math.PI*2)*14;sc=1+Math.sin(p*Math.PI)*.25}else rot+=Math.sin(p*Math.PI*8)*28;
-        if(f.dance%15===0)spawn(f.x,f.y,f.c.el?AURA[f.c.el]:"#ffd0dc","heart")}
-      else{const dx=f.tx-f.x,dy=f.ty-f.y;if(Math.hypot(dx,dy)<20||++f.t>600){f.tx=30+Math.random()*300;f.ty=30+Math.random()*190;f.t=0}
-        let da=Math.atan2(dy,dx)-f.a;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;f.a+=da*.025;if(!reduce){f.x+=Math.cos(f.a)*f.v;f.y+=Math.sin(f.a)*f.v}}
+  let terakhir=0;
+  const step=now=>{if(now&&now-terakhir<30){if(tab==="kolam"&&document.getElementById("pond"))pondRAF=requestAnimationFrame(step);return}terakhir=now||0;   // 30 fps cukup untuk kolam, separuh beban HP
+    tick++;if(tick%60===1)kk=wrap.clientWidth/W;st.forEach(f=>{
+      if(--f.next<=0){f.boost=Math.max(f.boost,.9+Math.random()*.8);f.next=120+Math.random()*260}   // sesekali mengibas kuat lalu meluncur
+      f.boost*=.975;const sp=f.v*(1+f.boost),cepat=f.boost>.6;if(cepat!==f.cepat){f.cepat=cepat;f.el.style.setProperty("--kibas",cepat?".4s":"1.1s")}   // ekor ikut cepat saat melesat
+      const dx=f.tx-f.x,dy=f.ty-f.y;if(Math.hypot(dx,dy)<20||++f.t>600){f.tx=30+Math.random()*300;f.ty=30+Math.random()*190;f.t=0}
+      let da=Math.atan2(dy,dx)-f.a;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;f.a+=da*(.02+f.boost*.012);
+      if(!reduce){f.x+=Math.cos(f.a)*sp;f.y+=Math.sin(f.a)*sp;f.x=Math.max(8,Math.min(W-8,f.x));f.y=Math.max(8,Math.min(H-8,f.y))}
+      const liuk=reduce?0:Math.sin(tick*(.14+sp*.25)+f.fase)*(3+f.boost*5);
+      let rot=f.a*57.3+liuk,sc=reduce?1:1+Math.sin(tick*.012+f.fase)*.05,oy=0;
       if(!reduce){const [jn,tiap]=f.c.el?JEJAK[f.c.el]:f.c.id==="tjap"?["kilau",20]:["riak",90];if((tick+f.off)%tiap===0){const ek=f.c.el?22:-4,tx=f.x-Math.cos(f.a)*ek,ty=f.y-Math.sin(f.a)*ek;spawn(tx+(jn==="zap"?(Math.random()-.5)*14:0),ty+(jn==="zap"?(Math.random()-.5)*14:0),f.c.el?AURA[f.c.el]:f.c.id==="tjap"?"#f6efdf":"#cfeee2",jn)}}
-      f.el.setAttribute("transform",`translate(${f.x.toFixed(1)} ${(f.y+oy).toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${sc.toFixed(2)})`)});
+      f.el.style.transform=`translate(${(f.x*kk).toFixed(1)}px,${((f.y+oy)*kk).toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scale(${(sc*kk).toFixed(3)})`});
     if(av){let oy=Math.sin(tick/40)*3,sc=1;if(bounce>0){bounce--;oy-=Math.sin((40-bounce)/40*Math.PI)*16;sc=1+Math.sin((40-bounce)/40*Math.PI)*.15}av.setAttribute("transform",`translate(${ap.x.toFixed(1)} ${(ap.y+oy).toFixed(1)}) scale(${sc.toFixed(2)})`)}
-    parts=parts.filter(q=>{q.life--;q.x+=q.vx;q.y+=q.vy;const p=1-q.life/q.max,X=q.x.toFixed(1),Y=q.y.toFixed(1);
+    parts=parts.filter(q=>{q.life--;if(q.kind==="tetes")q.vy+=.09;else if(q.kind==="pelet"||q.kind==="cincin"){q.vx*=.9}q.x+=q.vx;q.y+=q.vy;const p=1-q.life/q.max,X=q.x.toFixed(1),Y=q.y.toFixed(1);
       if(q.kind==="heart"||q.kind==="zap"||q.kind==="kilau")q.e.setAttribute("transform",`translate(${X} ${Y})${q.kind==="kilau"?` rotate(${(q.rot+p*90).toFixed(0)}) scale(${(.6+Math.sin(p*Math.PI)*.9).toFixed(2)})`:q.kind==="zap"?` rotate(${q.rot.toFixed(0)})`:""}`);
-      else if(q.kind==="riak"||q.kind==="sinar"){const r=(q.kind==="sinar"?4:3)+p*(q.kind==="sinar"?20:16);q.e.setAttribute("cx",X);q.e.setAttribute("cy",Y);q.e.setAttribute("rx",r.toFixed(1));q.e.setAttribute("ry",(r*(q.kind==="riak"?.45:1)).toFixed(1))}
+      else if(q.kind==="nama"){q.e.setAttribute("x",X);q.e.setAttribute("y",Y)}
+      else if(q.kind==="riak"||q.kind==="sinar"||q.kind==="cincin"){const r=(q.kind==="sinar"?4:3)+p*(q.kind==="sinar"?20:q.kind==="cincin"?34:16);q.e.setAttribute("cx",X);q.e.setAttribute("cy",Y);q.e.setAttribute("rx",r.toFixed(1));q.e.setAttribute("ry",(r*(q.kind==="riak"||q.kind==="cincin"?.5:1)).toFixed(1))}
       else{q.e.setAttribute("cx",X);q.e.setAttribute("cy",Y)}
-      q.e.setAttribute("opacity",(q.kind==="riak"?(1-p)*.5:q.kind==="zap"?(q.life%4<2?1:.3):q.life/q.max).toFixed(2));if(q.life<=0){q.e.remove();return false}return true});
+      q.e.setAttribute("opacity",(q.kind==="riak"?(1-p)*.5:q.kind==="cincin"?(1-p)*.8:q.kind==="nama"?Math.min(1,(1-p)*2.5):q.kind==="zap"?(q.life%4<2?1:.3):q.life/q.max).toFixed(2));if(q.kind==="pelet"&&st.some(f=>Math.hypot(f.x-q.x,f.y-q.y)<8))q.life=0;if(q.life<=0){q.e.remove();return false}return true});
     if(tab==="kolam"&&document.getElementById("pond"))pondRAF=requestAnimationFrame(step)};step();
   const setBg=()=>pickImage(900,d=>{S.customBg=d;S.skin="foto";try{save();render()}catch(e){toast("Foto terlalu besar untuk disimpan.")}});
   const setAv=()=>pickImage(200,d=>{S.avatar=d;save();render();toast("Ikonmu sekarang mengapung di kolam. Geser untuk memindahkan.")});
