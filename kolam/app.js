@@ -40,9 +40,18 @@ const byId=Object.fromEntries([...CARDS,SECRET].map(c=>[c.id,c]));
 /* ilustrasi koi: gambar tangan koi brand (stiker caravan), diwarnai ulang per jenis di assets/koi/ (skrip pembuatnya di catatan sesi).
    Kepala gambar menghadap 144 derajat; diputar supaya kepala ke +x (arah renang). Ekor gambar terpisah dan berayun di pangkalnya. */
 const KOI_DIR="../assets/koi/";
-function koi(cx,cy,L,rot,p,id){const v=p.v||"kohaku",s=(L*1.3/520).toFixed(4);
-  /* koi logo (sama dengan iPadBooth/Struk Hidup), utuh; kepala gambar menghadap 28 derajat, diputar ke +x. Ekor terpisah berayun di pangkalnya. */
-  return `<g transform="translate(${cx} ${cy}) rotate(${rot}) rotate(-28) scale(${s}) translate(-270 -135)"><g class="kb"><image class="ekor" href="${KOI_DIR}${v}-ekor.webp" width="520" height="283" style="transform-box:view-box;transform-origin:205px 91px"/><image href="${KOI_DIR}${v}.webp" width="520" height="283"/></g></g>`}
+/* koi = koi Struk Hidup pilihan pemilik (kolam/koi-jaring.js): lurus, simetris, tampak atas, jaring sisik, ekor menjuntai. Palet per jenis. */
+const KJ={kohaku:{},showa:{krem:"#2A2622",jaring:"#EFE7D3",bercak:"#C8302A"},sanke:{pola:"sanke"},
+ asagi:{krem:"#A9BFCF",jaring:"#3E5568",bercak:"#E2672F",emas:"#E2672F",emas2:"#F4B08A"},ogon:{krem:"#EBC45C",jaring:"#8A5B12",pola:"polos",emas:"#FFF1B8",emas2:"#ffffff"},tancho:{pola:"tancho"},
+ api:{krem:"#FFB872",jaring:"#8A1C06",bercak:"#FF3D0F",emas:"#FFE066",emas2:"#FFF6C9"},listrik:{krem:"#D9F4FF",jaring:"#123E7A",bercak:"#22A8F0",emas:"#F2D84B",emas2:"#FFF6A0"},
+ air:{krem:"#E4F7FF",jaring:"#155A86",bercak:"#2E92D6",emas:"#9BE3FF",emas2:"#ffffff"},batu:{krem:"#CFC9BD",jaring:"#35312C",bercak:"#6B655C",emas:"#8F887C",emas2:"#C9C2B4"},
+ bulan:{krem:"#F2F5FC",jaring:"#4E5D80",bercak:"#9FAFD2",emas:"#DCE4F4",emas2:"#ffffff"},matahari:{krem:"#FFE08A",jaring:"#9A4A06",bercak:"#FF7A1A",emas:"#FFF6C9",emas2:"#ffffff"}};
+// kanvas koi: kepala di atas (W/2, 0.06L), pusat badan di (W/2, 0.56L)
+function kjGambar(v,L,t,kasar){const W=Math.ceil(L*.95),H=Math.ceil(L*1.62),c=document.createElement("canvas");c.width=W;c.height=H;
+  if(window.gambarKoiJaring){const x=c.getContext("2d");x.translate(W/2,L*.06);window.gambarKoiJaring(x,{L,t,warna:KJ[v]||{},kasar})}return c}
+const kjMemo={};const kjURL=v=>kjMemo[v]||(kjMemo[v]=kjGambar(v,300,.4,false).toDataURL());
+function koi(cx,cy,L,rot,p,id){const v=p.v||"kohaku",w=L*.95,h=L*1.62;
+  return `<g transform="translate(${cx} ${cy}) rotate(${rot}) rotate(90)"><g class="kb"><image href="${kjURL(v)}" x="${(-w/2).toFixed(1)}" y="${(-L*.56).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/></g></g>`}
 const YINYANG=(x,y,w,cls)=>`<image class="${cls||"yy"}" href="${KOI_DIR}yinyang.webp" x="${x}" y="${y}" width="${w}" height="${w}" style="transform-box:fill-box;transform-origin:center"/>`;
 function scene(c){const W=300,H=400;let bg=`<rect width="${W}" height="${H}" fill="${c.bg}"/>`,extra="",body="";
   const ripple=(n,col)=>Array.from({length:n},(_,i)=>`<ellipse cx="${150+Math.sin(i*2.1)*90}" cy="${70+i*60}" rx="${40+i*6}" ry="${8+i}" fill="none" stroke="${col}" stroke-width="2" opacity=".35"/>`).join("");
@@ -51,19 +60,19 @@ function scene(c){const W=300,H=400;let bg=`<rect width="${W}" height="${H}" fil
      +[[150,150,120,.16],[95,250,80,.12],[220,265,95,.1]].map(([x,y,r,o],i)=>`<path d="M${x-r} ${y} A${r} ${r*.28} 0 0 1 ${x+r*.7} ${y-r*.12}" fill="none" stroke="#0E4D32" stroke-width="${7-i*2}" stroke-linecap="round" opacity="${o}"/><path d="M${x-r*.6} ${y+r*.12} A${r*.7} ${r*.2} 0 0 0 ${x+r} ${y+r*.04}" fill="none" stroke="#0E4D32" stroke-width="${4-i}" stroke-linecap="round" opacity="${o*.8}"/>`).join("")
      +`<g opacity=".55"><circle cx="248" cy="128" r="24" fill="#2f6a4b"/><path d="M248 128 L272 120 L270 136Z" fill="#F1E8D2"/><circle cx="58" cy="282" r="17" fill="#2f6a4b"/><path d="M58 282 L75 290 L71 298Z" fill="#F1E8D2"/></g>`
      +`<g transform="rotate(-6 46 132)"><rect x="28" y="114" width="36" height="36" rx="3" fill="#B3261E" opacity=".9"/><rect x="31.5" y="117.5" width="29" height="29" fill="none" stroke="#F1E8D2" stroke-width="1.5"/><text x="46" y="130" text-anchor="middle" font-family="Cinzel,serif" font-weight="700" font-size="9" fill="#F1E8D2">TJAP</text><text x="46" y="142" text-anchor="middle" font-family="Cinzel,serif" font-weight="700" font-size="8" fill="#F1E8D2">2 KOI</text></g>`;
-    body=koi(150,205,170,20,c.p,c.id)}
+    body=koi(150,205,162,-8,c.p,c.id)}
   else if(c.scene==="api"){for(let i=0;i<9;i++){const x=20+i*33,h=90+(i*53)%90;bg+=`<path d="M${x} 400 Q ${x-18} ${400-h*.6} ${x} ${400-h} Q ${x+18} ${400-h*.6} ${x} 400Z" fill="${i%2?"#ff5a1f":"#ffb23f"}" opacity=".75"/>`}
-    for(let i=0;i<16;i++)bg+=`<circle cx="${(i*67)%300}" cy="${(i*41)%300}" r="${1+i%3}" fill="#ffd23f" opacity=".7"/>`;body=koi(150,200,166,20,c.p,c.id)}
+    for(let i=0;i<16;i++)bg+=`<circle cx="${(i*67)%300}" cy="${(i*41)%300}" r="${1+i%3}" fill="#ffd23f" opacity=".7"/>`;body=koi(150,200,162,-8,c.p,c.id)}
   else if(c.scene==="listrik"){bg+=`<path d="M60 0 L40 120 L80 120 L50 260" stroke="#fff36b" stroke-width="5" fill="none" opacity=".85"/><path d="M250 30 L230 140 L265 140 L235 290" stroke="#7fe8ff" stroke-width="4" fill="none" opacity=".8"/>`;
-    for(let i=0;i<5;i++)bg+=`<circle cx="150" cy="200" r="${60+i*28}" fill="none" stroke="#3fd0ff" stroke-width="1.5" stroke-dasharray="6 10" opacity="${.5-i*.08}"/>`;body=koi(150,205,166,20,c.p,c.id)}
+    for(let i=0;i<5;i++)bg+=`<circle cx="150" cy="200" r="${60+i*28}" fill="none" stroke="#3fd0ff" stroke-width="1.5" stroke-dasharray="6 10" opacity="${.5-i*.08}"/>`;body=koi(150,205,162,-8,c.p,c.id)}
   else if(c.scene==="air"){for(let i=0;i<22;i++)bg+=`<circle cx="${(i*71)%300}" cy="${(i*97)%400}" r="${3+(i%4)*3}" fill="none" stroke="#bff0ff" stroke-width="1.5" opacity=".55"/>`;
-    bg+=`<path d="M0 320 Q 75 300 150 320 T 300 320 V400 H0Z" fill="#0b5a7d" opacity=".7"/>`;body=koi(150,190,166,20,c.p,c.id)}
+    bg+=`<path d="M0 320 Q 75 300 150 320 T 300 320 V400 H0Z" fill="#0b5a7d" opacity=".7"/>`;body=koi(150,190,162,-8,c.p,c.id)}
   else if(c.scene==="batu"){for(let i=0;i<7;i++){const x=(i*61)%300,y=260+(i*37)%120;bg+=`<ellipse cx="${x}" cy="${y}" rx="${40+i*5}" ry="${22+i*3}" fill="${i%2?"#57524b":"#6b665d"}"/>`}
-    bg+=`<path d="M40 60 l30 20 l-10 30 M230 90 l-20 25 l15 30" stroke="#8a847a" stroke-width="3" fill="none"/>`;body=koi(150,180,166,20,c.p,c.id)+`<path d="M120 170 l15 10 l-6 12 M175 185 l10 -8" stroke="#3a3632" stroke-width="3" fill="none" transform="rotate(-18 150 180)"/>`}
+    bg+=`<path d="M40 60 l30 20 l-10 30 M230 90 l-20 25 l15 30" stroke="#8a847a" stroke-width="3" fill="none"/>`;body=koi(150,180,162,-8,c.p,c.id)+`<path d="M120 170 l15 10 l-6 12 M175 185 l10 -8" stroke="#3a3632" stroke-width="3" fill="none" transform="rotate(-18 150 180)"/>`}
   else if(c.scene==="bulan"){for(let i=0;i<40;i++)bg+=`<circle cx="${(i*73)%300}" cy="${(i*131)%400}" r="${(i%3)+.6}" fill="#fff" opacity="${.3+(i%4)*.15}"/>`;
-    bg+=`<circle cx="150" cy="150" r="95" fill="#f3f1e6"/><circle cx="120" cy="125" r="14" fill="#dcd8c6"/><circle cx="180" cy="175" r="20" fill="#dcd8c6"/><circle cx="165" cy="110" r="8" fill="#dcd8c6"/>`;body=koi(150,290,150,20,c.p,c.id)}
+    bg+=`<circle cx="150" cy="150" r="95" fill="#f3f1e6"/><circle cx="120" cy="125" r="14" fill="#dcd8c6"/><circle cx="180" cy="175" r="20" fill="#dcd8c6"/><circle cx="165" cy="110" r="8" fill="#dcd8c6"/>`;body=koi(150,290,150,-8,c.p,c.id)}
   else if(c.scene==="matahari"){for(let i=0;i<16;i++){const a=i*Math.PI/8;bg+=`<path d="M150 170 L${150+Math.cos(a-.09)*260} ${170+Math.sin(a-.09)*260} L${150+Math.cos(a+.09)*260} ${170+Math.sin(a+.09)*260}Z" fill="#ffb23f" opacity=".28"/>`}
-    bg+=`<circle cx="150" cy="170" r="80" fill="#ffd45c"/><circle cx="150" cy="170" r="62" fill="#ffe89a"/>`;body=koi(150,250,158,20,c.p,c.id)}
+    bg+=`<circle cx="150" cy="170" r="80" fill="#ffd45c"/><circle cx="150" cy="170" r="62" fill="#ffe89a"/>`;body=koi(150,250,158,-8,c.p,c.id)}
   else if(c.scene==="tjap"){/* Yin-Yang: sepasang koi terang & gelap saling mengejar dalam cincin emas */bg+=`<circle cx="150" cy="161" r="118" fill="#0a3a26"/>`;body=YINYANG(40,51,220)}
   return extra+bg+body}
 /* Bingkai kartu gaya TCG (desain sendiri): papan nama, jendela gambar, baris jenis, kotak cerita, nilai POIN. */
@@ -560,11 +569,11 @@ const weakPin=p=>/^(\d)\1{5}$|^123456$|^654321$/.test(p);
 const DARI_POSTER=new URLSearchParams(location.search).has("daftar");
 function vAuth(){const d=authMode==="daftar",h=vHero(d),f=vFormAuth(d);return (d&&DARI_POSTER?f+h:h+f)+vCaraMain()}
 /* latar hero bergerak: cahaya air, riak, tiga koi brand berenang di belakang (hanya transform & opacity; diam saat tak terlihat / reduced-motion) */
-const HERO_IKAN=["kohaku","showa","ogon"].map((v,i)=>`<div class="ikan i${i+1}"><div class="badan"><img class="ek" src="${KOI_DIR}${v}-ekor.webp" alt=""><img src="${KOI_DIR}${v}.webp" alt=""></div></div>`).join("");
+const heroIkan=()=>["kohaku","showa","ogon"].map((v,i)=>`<div class="ikan i${i+1}"><div class="badan"><img src="${kjURL(v)}" alt=""></div></div>`).join("");
 /* logo hidup: logo bulat asli (dasar tanpa koi) + pasangan koi stiker caravan (terang & hitam, aksen merah) di tempat koi logo.
    Ekor tiap koi berkibas di pangkalnya, badan bergoyang pelan dari kepala. Posisi & engsel dalam persen (catatan sesi 9 Des). */
 const LOGO_KOI=`<div class="logo-hidup" role="img" aria-label="Logo Toko Teh Tjap Dua Koi">${[["atas","pyang",[35.7,6.5,50,33.2],"33.9% 48.2%","82% 62%"],["bawah","pyin",[14.4,62.3,48,31.4],"66.1% 46.7%","18% 40%"]].map(([c,f,[x,y,w,h],ek,kp])=>`<div class="lh ${c}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><div class="badan" style="transform-origin:${kp}"><img class="ek" src="${KOI_DIR}${f}-ekor.webp" alt="" style="transform-origin:${ek}"><img src="${KOI_DIR}${f}.webp" alt=""></div></div>`).join("")}</div>`;
-const HERO_AIR=`<div class="hero-air" aria-hidden="true"><div class="cahaya"></div>${[1,2,3].map(i=>`<span class="riak r${i}"></span>`).join("")}${HERO_IKAN}</div>`;
+const heroAir=()=>`<div class="hero-air" aria-hidden="true"><div class="cahaya"></div>${[1,2,3].map(i=>`<span class="riak r${i}"></span>`).join("")}${heroIkan()}</div>`;
 let airIO=null;
 function airHero(){const h=document.querySelector(".hero");if(airIO)airIO.disconnect();if(!h||!("IntersectionObserver"in window))return;
   airIO=new IntersectionObserver(es=>es.forEach(e=>h.classList.toggle("diam",!e.isIntersecting)));airIO.observe(h)}
@@ -572,7 +581,7 @@ function vCaraMain(){return `<section class="card cara"><h2>Cara main</h2>
   <div class="contoh" aria-label="Contoh kartu yang bisa kamu dapat">${[["kohaku","Biasa"],["api","Langka"],["matahari","Emas"]].map(([id,l])=>`<figure>${cardHTML(byId[id])}<figcaption>${l}</figcaption></figure>`).join("")}</div>
   <ol class="steps"><li>Belanja di Toko Teh Tjap Dua Koi</li><li>Tarik kartu koi dari notamu</li><li>Kumpulkan poin, tukar minuman gratis</li></ol></section>`}
 function vHero(d){
-  return `<section class="card hero">${HERO_AIR}<span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1>
+  return `<section class="card hero">${heroAir()}<span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1>
   ${LOGO_KOI}
   <p class="janji">Belanja Rp20rb, tarik kartu koi dari notamu. Kumpulkan poin, tukar minuman gratis.</p>
   ${kodeTertunda()?`<p class="small" id="info-kode"><b>Masuk atau daftar dulu.</b> Kodemu sudah tersimpan dan langsung dipakai setelah itu.</p>`:""}
@@ -645,17 +654,20 @@ let pondRAF=0;
 function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)return;const W=360,H=250;
   const [bg,top]=pondBG(S.skin,W,H);
   const fishes=owned().map(([id])=>byId[id]).slice(0,13);
-  /* koi = elemen HTML yang digeser GPU (transform), bukan gambar di dalam SVG yang digambar ulang tiap gerak */
-  const fishHTML=fishes.map((c,i)=>{const L=c.t==="UR"?64:c.t==="SR"?56:48,sk=(L*1.3/160).toFixed(4);   // sprite kecil 160 px khusus kolam (ringan)
-    return `<div class="ikan-k" id="f${i}">${c.el?`<i class="glow" style="--g:${AURA[c.el]};--gw:${c.t==="UR"?88:72}px;--gh:${c.t==="UR"?52:42}px"></i>`:""}${c.id==="tjap"?`<div style="position:absolute;transform:translate(-34px,-34px)"><img class="yy" src="${KOI_DIR}yinyang.webp" alt="" width="68" height="68"></div>`:`<div class="badan" style="transform:rotate(-28deg) scale(${sk}) translate(-83px,-41.5px)"><img class="ekor" src="${KOI_DIR}${c.id}-ekor-k.webp" alt=""><img src="${KOI_DIR}${c.id}-k.webp" alt=""></div>`}</div>`}).join("");
+  /* koi kolam: 8 pose renang tiap jenis dibuat sekali (koi-jaring.js), lalu tiap bingkai cukup ditempel di <canvas> (ringan) */
+  const DPR=Math.min(2,window.devicePixelRatio||1),POSE=8,yyImg=new Image();yyImg.src=KOI_DIR+"yinyang.webp";
+  const ukuranKoi=c=>c.t==="UR"?40:c.t==="SR"?36:32;   // panjang badan (satuan kolam 360x250)
+  const poseMemo={},pose=(c,k)=>{const key=c.id+"|"+k;return poseMemo[key]||(poseMemo[key]=Array.from({length:POSE},(_,i)=>kjGambar(c.id,ukuranKoi(c)*k*DPR,i/POSE*(2*Math.PI/6),true)))};
+  const glowMemo={},glow=col=>glowMemo[col]||(glowMemo[col]=(()=>{const g=document.createElement("canvas");g.width=g.height=64;const x=g.getContext("2d"),r=x.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,col);r.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=r;x.fillRect(0,0,64,64);return g})());
   const AV=S.avatar?`<g id="ava" style="cursor:grab"><defs><clipPath id="avc"><circle r="22"/></clipPath></defs><circle r="26" fill="#f6efdf"/><circle r="24.5" fill="none" stroke="#b58a3c" stroke-width="2"/><image href="${esc(S.avatar)}" x="-22" y="-22" width="44" height="44" clip-path="url(#avc)" preserveAspectRatio="xMidYMid slice"/></g>`:"";
   /* ringan: latar & hiasan atas di SVG diam terpisah (digambar sekali); SVG #pond hanya berisi koi & efek yang bergerak */
   svg.parentNode.querySelectorAll(".pond-lapis").forEach(e=>e.remove());
   const lapis=(isi,cls)=>{const e=document.createElementNS("http://www.w3.org/2000/svg","svg");e.setAttribute("viewBox",`0 0 ${W} ${H}`);e.setAttribute("class","pond-lapis "+cls);e.setAttribute("aria-hidden","true");e.innerHTML=isi;return e};
   svg.before(lapis(bg,"pond-bawah"));svg.after(lapis(top+`<rect width="${W}" height="${H}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="6"/>`,"pond-atas"));
   svg.innerHTML=`<g id="fxl"></g>`+AV;
-  const lapisIkan=document.createElement("div");lapisIkan.className="pond-lapis pond-ikan";lapisIkan.innerHTML=fishHTML;svg.after(lapisIkan);lapisIkan.after(lapis(`<g id="fxa"></g>`,"pond-efek"));
-  const wrap=svg.parentNode;let kk=wrap.clientWidth/W;
+  const kanvas=document.createElement("canvas");kanvas.className="pond-lapis pond-ikan";svg.after(kanvas);kanvas.after(lapis(`<g id="fxa"></g>`,"pond-efek"));
+  const wrap=svg.parentNode,cx2=kanvas.getContext("2d");let kk=1;
+  const ukurKanvas=()=>{kk=wrap.clientWidth/W;kanvas.width=Math.round(W*kk*DPR);kanvas.height=Math.round(H*kk*DPR)};ukurKanvas();
   const fxl=document.getElementById("fxl"),fxa=document.getElementById("fxa"),NS="http://www.w3.org/2000/svg";let parts=[];
   /* efek di air sesuai elemen: api=bara naik, listrik=percik kilat, air=gelembung, batu=debu turun, bulan=kilau, matahari=lingkar cahaya, koi biasa=riak */
   const spawn=(x,y,col,kind,vx0,vy0,teks,atas)=>{if(parts.length>120)return;const tag=kind==="nama"?"text":kind==="heart"||kind==="zap"||kind==="kilau"?"path":kind==="riak"||kind==="sinar"||kind==="cincin"?"ellipse":"circle",e=document.createElementNS(NS,tag);
@@ -674,11 +686,12 @@ function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)r
     const jn=c.el?JEJAK[c.el][0]:c.id==="tjap"?"kilau":"heart";for(let k=0;k<9;k++){const a=k/9*6.283,v=.8+Math.random()*.8;spawn(x,y,warnaKoi(c),jn,Math.cos(a)*v,Math.sin(a)*v,null,true)}
     spawn(x,y-22,"#fff4d6","nama",0,null,c.nm)};
   const JEJAK={api:["ember",5],listrik:["zap",14],air:["bub",16],batu:["debu",12],bulan:["kilau",16],matahari:["sinar",34]};
-  const st=fishes.map((c,i)=>({c,x:40+Math.random()*280,y:40+Math.random()*170,a:Math.random()*6.28,v:.3+Math.random()*.25,boost:0,next:60+Math.random()*200,fase:Math.random()*6.28,tx:30+Math.random()*300,ty:30+Math.random()*190,t:0,off:i*7,el:document.getElementById("f"+i)}));
+  const st=fishes.map((c,i)=>({c,x:40+Math.random()*280,y:40+Math.random()*170,a:Math.random()*6.28,v:.3+Math.random()*.25,boost:0,next:60+Math.random()*200,fase:Math.random()*6.28,ph:Math.random(),tx:30+Math.random()*300,ty:30+Math.random()*190,t:0,off:i*7}));
   const getar=()=>{try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}};
-  st.forEach(f=>{f.el.addEventListener("pointerdown",e=>{e.stopPropagation();getar();ledak(f.x,f.y,f.c);
-    f.boost=2.6;const lari=f.a+(Math.random()<.5?1:-1)*(1+Math.random());f.a=lari;f.tx=Math.max(30,Math.min(330,f.x+Math.cos(lari)*160));f.ty=Math.max(30,Math.min(220,f.y+Math.sin(lari)*160));f.t=0})});
-  wrap.addEventListener("pointerdown",e=>{if(e.target.closest&&(e.target.closest("#ava")||e.target.closest(".ikan-k")))return;const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+  const ketukKoi=f=>{getar();ledak(f.x,f.y,f.c);
+    f.boost=2.6;const lari=f.a+(Math.random()<.5?1:-1)*(1+Math.random());f.a=lari;f.tx=Math.max(30,Math.min(330,f.x+Math.cos(lari)*160));f.ty=Math.max(30,Math.min(220,f.y+Math.sin(lari)*160));f.t=0};
+  wrap.addEventListener("pointerdown",e=>{if(e.target.closest&&e.target.closest("#ava"))return;const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+    let dekat=null,jd=24;st.forEach(f=>{const d=Math.hypot(f.x-x,f.y-y);if(d<jd){jd=d;dekat=f}});if(dekat)return ketukKoi(dekat);
     spawn(x,y,"rgba(255,255,255,.85)","cincin");for(let k=0;k<5;k++)spawn(x+(Math.random()-.5)*10,y+(Math.random()-.5)*10,"#c99a52","pelet");
     st.forEach(f=>{if(Math.hypot(f.x-x,f.y-y)<150){f.tx=x+(Math.random()-.5)*16;f.ty=y+(Math.random()-.5)*16;f.t=0;f.boost=Math.max(f.boost,1)}})});
   const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;let tick=0;
@@ -689,16 +702,20 @@ function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)r
     av.addEventListener("pointerup",()=>{if(drag&&!drag.moved){bounce=40;for(let k=0;k<6;k++)spawn(ap.x,ap.y-20,"#ff8fa8","heart")}else if(drag){S.avatarPos=ap;save()}drag=null})}
   let terakhir=0;
   const step=now=>{if(now&&now-terakhir<30){if(tab==="kolam"&&document.getElementById("pond"))pondRAF=requestAnimationFrame(step);return}terakhir=now||0;   // 30 fps cukup untuk kolam, separuh beban HP
-    tick++;if(tick%60===1)kk=wrap.clientWidth/W;st.forEach(f=>{
+    tick++;if(tick%60===1&&Math.abs(wrap.clientWidth/W-kk)>.01)ukurKanvas();cx2.setTransform(1,0,0,1,0,0);cx2.clearRect(0,0,kanvas.width,kanvas.height);const D=kk*DPR;st.forEach(f=>{
       if(--f.next<=0){f.boost=Math.max(f.boost,.9+Math.random()*.8);f.next=120+Math.random()*260}   // sesekali mengibas kuat lalu meluncur
-      f.boost*=.975;const sp=f.v*(1+f.boost),cepat=f.boost>.6;if(cepat!==f.cepat){f.cepat=cepat;f.el.style.setProperty("--kibas",cepat?".4s":"1.1s")}   // ekor ikut cepat saat melesat
+      f.boost*=.975;const sp=f.v*(1+f.boost);if(!reduce)f.ph=(f.ph+.035*(1+f.boost*1.6))%1;   // pose renang: makin cepat saat melesat
       const dx=f.tx-f.x,dy=f.ty-f.y;if(Math.hypot(dx,dy)<20||++f.t>600){f.tx=30+Math.random()*300;f.ty=30+Math.random()*190;f.t=0}
       let da=Math.atan2(dy,dx)-f.a;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;f.a+=da*(.02+f.boost*.012);
       if(!reduce){f.x+=Math.cos(f.a)*sp;f.y+=Math.sin(f.a)*sp;f.x=Math.max(8,Math.min(W-8,f.x));f.y=Math.max(8,Math.min(H-8,f.y))}
       const liuk=reduce?0:Math.sin(tick*(.14+sp*.25)+f.fase)*(3+f.boost*5);
       let rot=f.a*57.3+liuk,sc=reduce?1:1+Math.sin(tick*.012+f.fase)*.05,oy=0;
       if(!reduce){const [jn,tiap]=f.c.el?JEJAK[f.c.el]:f.c.id==="tjap"?["kilau",20]:["riak",90];if((tick+f.off)%tiap===0){const ek=f.c.el?22:-4,tx=f.x-Math.cos(f.a)*ek,ty=f.y-Math.sin(f.a)*ek;spawn(tx+(jn==="zap"?(Math.random()-.5)*14:0),ty+(jn==="zap"?(Math.random()-.5)*14:0),f.c.el?AURA[f.c.el]:f.c.id==="tjap"?"#f6efdf":"#cfeee2",jn)}}
-      f.el.style.transform=`translate(${(f.x*kk).toFixed(1)}px,${((f.y+oy)*kk).toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scale(${(sc*kk).toFixed(3)})`});
+      cx2.setTransform(D*sc,0,0,D*sc,f.x*D,(f.y+oy)*D);
+      if(f.c.el){const g=glow(AURA[f.c.el]),gw=ukuranKoi(f.c)*1.3;cx2.globalAlpha=.55;cx2.drawImage(g,-gw,-gw*.7,gw*2,gw*1.4);cx2.globalAlpha=1}
+      cx2.rotate(rot*Math.PI/180+Math.PI/2);
+      if(f.c.id==="tjap"){cx2.rotate(tick*.01);if(yyImg.complete)cx2.drawImage(yyImg,-34,-34,68,68)}
+      else{const pp=pose(f.c,kk),im=pp[Math.floor(f.ph*POSE)%POSE],L=ukuranKoi(f.c);cx2.drawImage(im,-L*.95/2,-L*.56,L*.95,L*1.62)}});
     if(av){let oy=Math.sin(tick/40)*3,sc=1;if(bounce>0){bounce--;oy-=Math.sin((40-bounce)/40*Math.PI)*16;sc=1+Math.sin((40-bounce)/40*Math.PI)*.15}av.setAttribute("transform",`translate(${ap.x.toFixed(1)} ${(ap.y+oy).toFixed(1)}) scale(${sc.toFixed(2)})`)}
     parts=parts.filter(q=>{q.life--;if(q.kind==="tetes")q.vy+=.09;else if(q.kind==="pelet"||q.kind==="cincin"){q.vx*=.9}q.x+=q.vx;q.y+=q.vy;const p=1-q.life/q.max,X=q.x.toFixed(1),Y=q.y.toFixed(1);
       if(q.kind==="heart"||q.kind==="zap"||q.kind==="kilau")q.e.setAttribute("transform",`translate(${X} ${Y})${q.kind==="kilau"?` rotate(${(q.rot+p*90).toFixed(0)}) scale(${(.6+Math.sin(p*Math.PI)*.9).toFixed(2)})`:q.kind==="zap"?` rotate(${q.rot.toFixed(0)})`:""}`);
