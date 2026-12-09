@@ -73,5 +73,11 @@
     semua.forEach(function (u) { percik(c[0], c[1], u, ringan() ? 8 : 30, 6); });
     jalan();
   }
-  g.MjEfek = { cocok: cocok, menang: menang };
+  // satu ubin (dibuang / diklaim di Mahjong 4 Pemain): percikan sesuai unsur; koi=true -> seekor koi ikut berenang keluar
+  function satu(r, muka, koi) {
+    if (kurangi || !r || !siap()) return;
+    var u = UNSUR[String(muka || "d")[0]] || "air", c = tengah(r);
+    percik(c[0], c[1], u, ringan() ? 6 : 18, 2.6); if (koi) koiKeluar(c[0], c[1], u, Math.random() * 6.283, 34); jalan();
+  }
+  g.MjEfek = { cocok: cocok, menang: menang, satu: satu };
 })(window);
