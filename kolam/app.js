@@ -697,11 +697,12 @@ const AURA={api:"#ff6a1f",listrik:"#7fe8ff",air:"#8fe3ff",batu:"#c9c2b4",bulan:"
 /* ===== kolam animasi ===== */
 let pondRAF=0;
 function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)return;
-  if(!RINGAN.aktif)addEventListener("kolam-ringan",()=>{if(tab==="kolam"&&$("pond"))startPond()},{once:true});   // fps awal rendah -> kolam diulang dalam mode ringanconst W=360,H=250;
+  if(!RINGAN.aktif)addEventListener("kolam-ringan",()=>{if(tab==="kolam"&&$("pond"))startPond()},{once:true});   // fps awal rendah -> kolam diulang dalam mode ringan
+const W=360,H=250;
   const [bg,top]=pondBG(S.skin,W,H);
   const fishes=owned().map(([id])=>byId[id]).slice(0,13);
   /* koi kolam: 8 pose renang tiap jenis dibuat sekali (koi-jaring.js), lalu tiap bingkai cukup ditempel di <canvas> (ringan) */
-  const DPR=Math.min(RINGAN.aktif?1.5:2,window.devicePixelRatio||1),POSE=RINGAN.aktif?4:8;
+  const DPR=Math.min(RINGAN.aktif?1:2,window.devicePixelRatio||1),POSE=RINGAN.aktif?4:8;
   const ukuranKoi=c=>c.t==="UR"?40:c.t==="SR"?36:32;   // panjang badan (satuan kolam 360x250)
   const glowMemo={},glow=col=>glowMemo[col]||(glowMemo[col]=(()=>{const g=document.createElement("canvas");g.width=g.height=64;const x=g.getContext("2d"),r=x.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,col);r.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=r;x.fillRect(0,0,64,64);return g})());
   // pose: 8 fase renang x 3 lengkung badan (belok kiri / lurus / kanan); dibuat saat pertama dibutuhkan
@@ -793,7 +794,7 @@ function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)r
     av.addEventListener("pointermove",e=>{if(!drag)return;const q=toSvg(e);ap={x:Math.max(26,Math.min(W-26,q.x)),y:Math.max(26,Math.min(H-26,q.y))};drag.moved=true});
     av.addEventListener("pointerup",()=>{if(drag&&!drag.moved){bounce=40;for(let k=0;k<6;k++)spawn(ap.x,ap.y-20,"#ff8fa8","heart")}else if(drag){S.avatarPos=ap;save()}drag=null})}
   let terakhir=0;
-  const step=now=>{if(now&&now-terakhir<30){if(tab==="kolam"&&document.getElementById("pond"))pondRAF=requestAnimationFrame(step);return}terakhir=now||0;   // 30 fps cukup untuk kolam, separuh beban HP
+  const step=now=>{if(now&&now-terakhir<(RINGAN.aktif?48:30)){if(tab==="kolam"&&document.getElementById("pond"))pondRAF=requestAnimationFrame(step);return}terakhir=now||0;   // 30 fps cukup untuk kolam, separuh beban HP
     tick++;if(tick%60===1&&Math.abs(wrap.clientWidth/W-kk)>.01)ukurKanvas();cx2.setTransform(1,0,0,1,0,0);cx2.clearRect(0,0,kanvas.width,kanvas.height);const D=kk*DPR;st.forEach(f=>{
       if(--f.next<=0){f.boost=Math.max(f.boost,.9+Math.random()*.8);f.next=120+Math.random()*260}   // sesekali mengibas kuat lalu meluncur
       f.boost*=.975;const sp=f.v*(1+f.boost);if(!reduce)f.ph=(f.ph+.035*(1+f.boost*1.6))%1;   // pose renang: makin cepat saat melesat
@@ -810,12 +811,12 @@ function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)r
       if(lambat<1)f.ph=(f.ph-.035*(1+f.boost*1.6)*(1-lambat)*.7+1)%1;   // saat mengambang, ekor mengibas pelan
       const liuk=reduce?0:Math.sin(tick*(.1+sp*.2)+f.fase)*(1.5+f.boost*3);
       let rot=f.a*57.3+liuk,sc=reduce?1:1+Math.sin(tick*.012+f.fase)*.05,oy=0;
-      if(!reduce&&!(RINGAN.aktif&&tick%3)){const [jn,tiap]=f.c.el?JEJAK[f.c.el]:f.c.id==="tjap"?["kilau",20]:["riak",90];if((tick+f.off)%tiap===0){const ek=f.c.el?22:-4,tx=f.x-Math.cos(f.a)*ek,ty=f.y-Math.sin(f.a)*ek;spawn(tx+(jn==="zap"?(Math.random()-.5)*14:0),ty+(jn==="zap"?(Math.random()-.5)*14:0),f.c.el?AURA[f.c.el]:f.c.id==="tjap"?"#f6efdf":"#cfeee2",jn)}}
+      if(!reduce&&!RINGAN.aktif){const [jn,tiap]=f.c.el?JEJAK[f.c.el]:f.c.id==="tjap"?["kilau",20]:["riak",90];if((tick+f.off)%tiap===0){const ek=f.c.el?22:-4,tx=f.x-Math.cos(f.a)*ek,ty=f.y-Math.sin(f.a)*ek;spawn(tx+(jn==="zap"?(Math.random()-.5)*14:0),ty+(jn==="zap"?(Math.random()-.5)*14:0),f.c.el?AURA[f.c.el]:f.c.id==="tjap"?"#f6efdf":"#cfeee2",jn)}}
       cx2.setTransform(D*sc,0,0,D*sc,f.x*D,(f.y+oy)*D);
-      if(f.c.el){const g=glow(AURA[f.c.el]),gw=ukuranKoi(f.c)*1.3;cx2.globalAlpha=.55;cx2.drawImage(g,-gw,-gw*.7,gw*2,gw*1.4);cx2.globalAlpha=1}
+      if(f.c.el&&!RINGAN.aktif){const g=glow(AURA[f.c.el]),gw=ukuranKoi(f.c)*1.3;cx2.globalAlpha=.55;cx2.drawImage(g,-gw,-gw*.7,gw*2,gw*1.4);cx2.globalAlpha=1}
       const b=f.lengkung>.006?1:f.lengkung<-.006?-1:0;
       const gambar=(v,L,arah,ph,bb)=>{const pp=pose(v,L,kk,bb),im=pp[Math.floor(ph*POSE)%POSE],w=L*(bb?1.25:.95);cx2.save();cx2.rotate(arah);
-        cx2.globalAlpha=.28;cx2.drawImage(bayang,-L*.42+3,-L*.1+5,L*.84,L*1.2);cx2.globalAlpha=1;   // bayangan di dasar kolam
+        if(!RINGAN.aktif){cx2.globalAlpha=.28;cx2.drawImage(bayang,-L*.42+3,-L*.1+5,L*.84,L*1.2);cx2.globalAlpha=1}   // bayangan di dasar kolam
         cx2.drawImage(im,-w/2,-L*.56,w,L*1.62);cx2.restore()};
       if(f.c.id==="tjap"){   // Yin-Yang = dua koi (putih & hitam) saling mengejar melingkar
         const th=reduce?0:tick*.035;for(const [v,b] of [["yang",0],["yin",Math.PI]]){const a=th+b;cx2.save();cx2.translate(Math.cos(a)*15,Math.sin(a)*15);gambar(v,33,a+Math.PI,(f.ph+b/6.283)%1,-1);cx2.restore()}}
