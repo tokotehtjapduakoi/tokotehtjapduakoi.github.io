@@ -28,6 +28,26 @@
   var mq = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null;
   function kurangi() { return !!(mq && mq.matches); }
 
+  /* MODE RINGAN otomatis (dipakai semua halaman): HP memori kecil, prosesor sedikit, hemat data, kurangi gerakan,
+     atau fps 1,5 detik pertama < 40. Menambah class html.ringan dan event window "gerak-ringan".
+     Gerak.ringan() -> true/false. Di mode ringan fitur tetap jalan; hanya efek/partikel yang dikurangi.
+     shortcut: hardwareConcurrency < 4 (bukan <= 4) supaya iPhone/HP 4 inti yang kencang tidak ikut ringan; fps awal tetap menangkap HP yang benar-benar lambat. */
+  var ringanAktif = false;
+  function pasangRingan() {
+    if (ringanAktif) return; ringanAktif = true;
+    doc.documentElement.classList.add("ringan");
+    try { window.dispatchEvent(new Event("gerak-ringan")); } catch (e) {}
+  }
+  (function () {
+    var n = navigator, m = n.deviceMemory, c = n.hardwareConcurrency, sd = n.connection && n.connection.saveData;
+    if (kurangi() || (m && m <= 3) || (c && c < 4) || sd) { pasangRingan(); return; }
+    if (!window.requestAnimationFrame) return;
+    var f = 0, t0 = 0;
+    function ukur(t) { if (!t0) t0 = t; f++; if (t - t0 < 1500) requestAnimationFrame(ukur); else if (f / ((t - t0) / 1000) < 40) pasangRingan(); }
+    requestAnimationFrame(ukur);
+  })();
+  function ringan() { return ringanAktif; }
+
   function ulangKelas(el, k) {
     if (!el || !el.classList) return;
     el.classList.remove(k); void el.offsetWidth; el.classList.add(k);
@@ -261,6 +281,7 @@
     var w = doc.createElement("div"); w.className = "g-konfeti"; w.setAttribute("aria-hidden", "true");
     w.style.left = x + "px"; w.style.top = y + "px";
     var warna = o.warna || WARNA, n = o.n || 18, html = "";
+    if (ringanAktif) n = Math.ceil(n * 0.4);   // mode ringan: konfeti lebih sedikit
     for (var i = 0; i < n; i++) {
       var sud = (Math.PI * 2 * i) / n + Math.random() * 0.5, jar = 70 + Math.random() * (o.jarak || 90);
       var dx = Math.cos(sud) * jar, dy = Math.sin(sud) * jar * 0.8 - 30 + (o.bintang ? 0 : 40);
@@ -453,7 +474,7 @@
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", mulai); else mulai();
 
   window.Gerak = {
-    kurangi: kurangi, getar: getar, sibuk: sibuk, bungkus: bungkus, toast: toast, centang: centang, stempel: stempel, goyang: goyang,
+    kurangi: kurangi, ringan: ringan, getar: getar, sibuk: sibuk, bungkus: bungkus, toast: toast, centang: centang, stempel: stempel, goyang: goyang,
     layar: layar, masuk: layar, pop: pop, bump: bump, hitung: hitung, hitungSemua: hitungSemua, gembira: gembira, skel: skel, pemuat: pemuat, buka: buka, tutup: tutup, jenisToast: jenisDari,
     bunyi: bunyi, bisu: bisu, aturBisu: aturBisu,
     fetchBatas: fetchBatas, pesanJaringan: pesanJaringan, PESAN_LEMAH: PESAN_LEMAH
