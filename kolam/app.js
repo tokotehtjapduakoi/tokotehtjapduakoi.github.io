@@ -11,7 +11,7 @@ const G=window.Gerak||{sibuk:(b,f)=>typeof f==="function"?f():f,bungkus:(b,f)=>f
    Di mode ringan semua fitur tetap jalan; yang dikurangi hanya partikel, cahaya air, dan pendar. */
 const RINGAN={aktif:false};
 (()=>{const n=navigator,m=n.deviceMemory,c=n.hardwareConcurrency,sd=n.connection&&n.connection.saveData,rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const pasang=()=>{RINGAN.aktif=true;document.documentElement.classList.add("ringan")};
+  const pasang=()=>{RINGAN.aktif=true;document.documentElement.classList.add("ringan");dispatchEvent(new Event("kolam-ringan"))};
   if((m&&m<=3)||(c&&c<4)||sd||rm){pasang();return}   // shortcut: Safari iOS tidak memberi deviceMemory; HP lambat tertangkap lewat fps di bawah
   let f=0,t0=0;const ukur=t=>{if(!t0)t0=t;f++;if(t-t0<1500)requestAnimationFrame(ukur);else if(f/((t-t0)/1000)<40)pasang()};requestAnimationFrame(ukur)})();
 const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
@@ -696,7 +696,8 @@ function pondBG(id,W,H){const g=(a,b,c)=>`<defs><radialGradient id="wt" cx=".5" 
 const AURA={api:"#ff6a1f",listrik:"#7fe8ff",air:"#8fe3ff",batu:"#c9c2b4",bulan:"#e9eef8",matahari:"#ffc83d"};
 /* ===== kolam animasi ===== */
 let pondRAF=0;
-function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)return;const W=360,H=250;
+function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)return;
+  if(!RINGAN.aktif)addEventListener("kolam-ringan",()=>{if(tab==="kolam"&&$("pond"))startPond()},{once:true});   // fps awal rendah -> kolam diulang dalam mode ringanconst W=360,H=250;
   const [bg,top]=pondBG(S.skin,W,H);
   const fishes=owned().map(([id])=>byId[id]).slice(0,13);
   /* koi kolam: 8 pose renang tiap jenis dibuat sekali (koi-jaring.js), lalu tiap bingkai cukup ditempel di <canvas> (ringan) */
