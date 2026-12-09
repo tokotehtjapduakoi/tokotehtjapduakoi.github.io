@@ -394,6 +394,7 @@ async function jalankanFoto(daftar){
   if(S.jalan)return;S.jalan=true;const n=I.tataLetak(S.layout).shots,akhir=n-1;
   const bawah=$("kbawah");if(bawah)bawah.hidden=true;const pt=$("kpetunjuk");if(pt)pt.hidden=true;
   try{
+    const gelap=K.terang($("vid"))<0.3; // dari booth acara: ruang gelap (karavan malam) -> layar jadi lampu saat selfie
     for(const i of daftar){
       $("ke").textContent=t("fotoKe",{i:i+1,n});aturBidik(i);
       const motion=i===akhir&&st().motion_enabled!==false;let rek=null;
@@ -404,7 +405,8 @@ async function jalankanFoto(daftar){
         diamSejak=Date.now();await tunda(1000);
       }
       $("hitung").textContent=t("senyum");$("hitung").classList.remove("anim");void $("hitung").offsetWidth;$("hitung").classList.add("anim");
-      let c;try{c=K.jepret($("vid"))}catch(e){catat("fail");throw e}
+      const lampu=gelap&&cerminAktif();if(lampu){$("kilat").classList.add("lampu");await tunda(250)} // cahaya putih menerangi wajah
+      let c;try{c=K.jepret($("vid"))}catch(e){catat("fail");throw e}finally{$("kilat").classList.remove("lampu")}
       Rasa.rasa("rana");S.shots[i]=c;S.cermin[i]=cerminAktif();if(motion)S.motionCermin=cerminAktif();$("kilat").classList.remove("anim");void $("kilat").offsetWidth;$("kilat").classList.add("anim");
       if(rek){await tunda(900);const b=await rek.selesai();$("rek").hidden=true;
         if(b){S.motion=b;S.motionMime=rek.mime;S.motionTidak=false}else if(!S.motion)S.motionTidak=true}

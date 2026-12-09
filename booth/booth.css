@@ -109,6 +109,7 @@ input:focus{outline:none;border-color:var(--emas)}
 @keyframes hitung{0%{transform:scale(1.35);opacity:0}25%{opacity:1}100%{transform:scale(.9);opacity:.85}}
 .kilat{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 .kilat.anim{animation:kilat .45s ease-out}
+.kilat.lampu{opacity:1;animation:none} /* ruang gelap: layar putih jadi lampu selfie */
 @keyframes kilat{0%{opacity:.9}100%{opacity:0}}
 .kamera-bawah{position:absolute;bottom:0;left:0;right:0;padding:24px 32px calc(24px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;
   background:linear-gradient(transparent,rgba(0,0,0,.55))}

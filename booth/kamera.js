@@ -61,5 +61,10 @@ function rekam(){
     batal(){try{if(rec.state!=="inactive")rec.stop()}catch(e){}}};
 }
 
-g.BoothKamera={buka,tutup,jepret,rekam,mimeRekam,jumlahKamera,GalatKamera};
+// Cahaya redup: terang rata-rata gambar kecil 0..1 (<0.3 = gelap). Dipakai untuk layar-lampu saat selfie.
+function terang(src){try{const c=document.createElement("canvas");c.width=c.height=24;const x=c.getContext("2d");
+  x.drawImage(src,0,0,24,24);const d=x.getImageData(0,0,24,24).data;let s=0;for(let i=0;i<d.length;i+=4)s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2];
+  return s/(d.length/4)/255}catch(e){return 0.5}}
+
+g.BoothKamera={buka,tutup,jepret,rekam,mimeRekam,jumlahKamera,GalatKamera,terang};
 })(window);
