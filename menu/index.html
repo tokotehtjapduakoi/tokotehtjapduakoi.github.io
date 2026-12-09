@@ -128,6 +128,18 @@ a{color:var(--hijau)}
 .kaki a{display:inline-flex;align-items:center;min-height:44px}
 .tjap{font-size:14px}
 @media (min-width:768px){main{max-width:960px}.kat{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}#status,#kartu-koi,.alur,#tutup-online{max-width:none}}
+/* ===== Animasi "pesanan terkirim" bertema koi (dibuat di JS, dilewati di mode ringan) ===== */
+#g-kirim{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;pointer-events:none;
+  background:radial-gradient(circle at 50% 44%,rgba(246,239,223,.94),rgba(14,77,50,.86));animation:g-kirim-bg 1.5s ease forwards}
+#g-kirim .koi{width:min(46vw,200px);filter:drop-shadow(0 6px 10px rgba(0,0,0,.25));will-change:transform;animation:g-kirim-koi 1.5s cubic-bezier(.33,.7,.3,1) forwards}
+#g-kirim .riak{position:absolute;width:46px;height:46px;border:3px solid var(--emas);border-radius:50%;opacity:0;animation:g-kirim-riak 1.1s .15s ease-out forwards}
+#g-kirim .teks{position:absolute;bottom:30%;font:700 22px var(--f-judul,sans-serif);letter-spacing:.06em;text-transform:uppercase;color:var(--hijau);text-shadow:0 1px 0 #fff;opacity:0;animation:g-kirim-teks 1.5s ease forwards}
+@keyframes g-kirim-bg{0%{opacity:0}10%{opacity:1}72%{opacity:1}100%{opacity:0}}
+@keyframes g-kirim-koi{0%{transform:translateX(-78vw) rotate(-8deg) scale(.7);opacity:0}28%{opacity:1}56%{transform:translateX(0) rotate(0) scale(1.02)}76%{transform:translateX(0) scale(1)}100%{transform:translateX(74vw) rotate(8deg) scale(.86);opacity:0}}
+@keyframes g-kirim-riak{0%{transform:scale(.4);opacity:.85}100%{transform:scale(6.5);opacity:0}}
+@keyframes g-kirim-teks{0%,30%{opacity:0;transform:translateY(10px)}48%{opacity:1;transform:none}74%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#g-kirim{display:none}}
+html.ringan #g-kirim{display:none}  /* mode ringan bersama (Gerak) menandai <html class="ringan"> */
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -160,6 +172,8 @@ a{color:var(--hijau)}
 // Gerak (assets/gerak.js): animasi & umpan balik. Kalau gagal dimuat, semua jadi no-op.
 const G=window.Gerak||{sibuk:(b,f)=>typeof f==="function"?f():f,getar(){},centang(){},goyang(){},layar(){},pop(){},bump(){},gembira(){},skel:()=>""};
 const C=window.KASIR_CONFIG||{},$=id=>document.getElementById(id),el=$("menu"),bar=$("bar"),stEl=$("status");
+// Mode ringan: pakai Gerak.ringan() bersama bila ada (mencakup hardwareConcurrency<4 + fps dinamis); cek LANGSUNG tiap animasi. Fallback lokal sampai kit itu mendarat.
+const ringan=()=>(window.Gerak&&typeof Gerak.ringan==="function")?Gerak.ringan():(matchMedia("(prefers-reduced-motion:reduce)").matches||(navigator.deviceMemory&&navigator.deviceMemory<=3)||!!(navigator.connection&&navigator.connection.saveData));
 const MAKS_BARIS=10,MAKS_ITEM=20,MAKS_SIMPAN=3,WA=/^\d{8,15}$/.test(C.waNomor||"")?C.waNomor:"6281345306571";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rp=n=>"Rp"+Math.round(Number(n)||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
@@ -284,6 +298,13 @@ function muatMenu(){el.innerHTML=G.pemuat?G.pemuat("Tehnya lagi ditarik, menu se
     $("ulang-menu").onclick=muatMenu})}
 
 /* ---------- Kirim ---------- */
+// Animasi koi "pesanan terkirim" (dilewati di mode ringan; kartu status + G.centang tetap jadi umpan balik).
+let koiSiap=false;function siapkanKoi(){if(koiSiap)return;koiSiap=true;const i=new Image();i.src="../assets/koi-1.png"}
+function pesananTerkirim(){if(ringan())return;
+  const o=document.createElement("div");o.id="g-kirim";o.setAttribute("aria-hidden","true");
+  o.innerHTML='<i class="riak"></i><img class="koi" src="../assets/koi-1.png" alt=""><span class="teks">Pesanan terkirim</span>';
+  const pergi=()=>{o.remove()};o.addEventListener("animationend",e=>{if(e.animationName==="g-kirim-bg")pergi()});
+  setTimeout(pergi,2000);document.body.appendChild(o)}
 const daftarPesanan=()=>{const x=baca("menu.pesanan");return Array.isArray(x)?x.filter(o=>o&&typeof o.code==="string"):[]};
 $("kirim").onclick=e=>G.sibuk(e.currentTarget,()=>kirimPesanan(e));
 async function kirimPesanan(e){const b=e.currentTarget,p=$("pesan"),nama=$("nama").value.replace(/\s+/g," ").trim();p.textContent="";
@@ -295,7 +316,7 @@ async function kirimPesanan(e){const b=e.currentTarget,p=$("pesan"),nama=$("nama
     // simpan sampai 3 pesanan terakhir (terbaru di atas)
     const x=daftarPesanan().filter(o=>o.code!==r.code);x.unshift({code:r.code,total:r.total,nama,at:Date.now(),status:"menunggu_bayar"});
     tulis("menu.pesanan",x.slice(0,MAKS_SIMPAN));L=[];kirimId=null;segar();tampilStatus();window.scrollTo(0,0);
-    G.centang();G.pop(stEl.querySelector(".kartu-pesanan"))}
+    G.centang();G.pop(stEl.querySelector(".kartu-pesanan"));pesananTerkirim()}
   catch(x){p.textContent=x.message;G.goyang(p);if(/habis|tidak valid/i.test(x.message))muatMenu()}
   finally{b.disabled=false}}
 
@@ -348,7 +369,7 @@ async function cekStatus(){clearTimeout(tCek);if(document.hidden){tCek=setTimeou
     try{const r=await rpc("pos_preorder_status",{p_code:o.code});if(r&&TEKS[r.status])simpanStatus(o.code,r.status,r.reason||null)}catch(e){}}
   tampilStatus()}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)cekStatus()});
-muatMenu();tampilStatus();if(daftarPesanan().length)cekStatus();
+muatMenu();tampilStatus();if(daftarPesanan().length)cekStatus();if(!ringan())siapkanKoi();
 })();
 </script>
 </body>
