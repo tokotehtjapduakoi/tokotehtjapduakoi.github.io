@@ -670,7 +670,11 @@ function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)r
   const ukurKanvas=()=>{kk=wrap.clientWidth/W;kanvas.width=Math.round(W*kk*DPR);kanvas.height=Math.round(H*kk*DPR)};ukurKanvas();
   const fxl=document.getElementById("fxl"),fxa=document.getElementById("fxa"),NS="http://www.w3.org/2000/svg";let parts=[];
   /* efek di air sesuai elemen: api=bara naik, listrik=percik kilat, air=gelembung, batu=debu turun, bulan=kilau, matahari=lingkar cahaya, koi biasa=riak */
-  const spawn=(x,y,col,kind,vx0,vy0,teks,atas)=>{if(parts.length>120)return;const tag=kind==="nama"?"text":kind==="heart"||kind==="zap"||kind==="kilau"?"path":kind==="riak"||kind==="sinar"||kind==="cincin"?"ellipse":"circle",e=document.createElementNS(NS,tag);
+  /* partikel bentuk bebas untuk efek ketuk: d = path SVG di sekitar (0,0); o = {isi, garis, umur, g (gravitasi), putar, besar, skala} */
+  const bentuk=(x,y,d,o)=>{if(parts.length>170)return;const e=document.createElementNS(NS,"path");e.setAttribute("d",d);
+    if(o.garis){e.setAttribute("fill","none");e.setAttribute("stroke",o.garis);e.setAttribute("stroke-width",o.tebal||1.4);e.setAttribute("stroke-linecap","round");e.setAttribute("stroke-linejoin","round")}else e.setAttribute("fill",o.isi||"#fff");
+    fxa.append(e);const L=o.umur||50;parts.push({e,x,y,vx:o.vx||0,vy:o.vy||0,life:L,max:L,kind:"b",rot:o.rot!=null?o.rot:Math.random()*360,g:o.g||0,putar:o.putar||0,s0:o.skala||1,besar:o.besar||0,redup:o.redup!=null?o.redup:1})};
+  const spawn=(x,y,col,kind,vx0,vy0,teks,atas)=>{if(parts.length>170)return;const tag=kind==="nama"?"text":kind==="heart"||kind==="zap"||kind==="kilau"?"path":kind==="riak"||kind==="sinar"||kind==="cincin"?"ellipse":"circle",e=document.createElementNS(NS,tag);
     if(kind==="nama"){e.textContent=teks;e.setAttribute("text-anchor","middle");e.setAttribute("font-family","Cinzel,serif");e.setAttribute("font-weight","700");e.setAttribute("font-size","11");e.setAttribute("paint-order","stroke");e.setAttribute("stroke","rgba(0,0,0,.55)");e.setAttribute("stroke-width","3")}
     if(kind==="heart")e.setAttribute("d","M0 3 C -6 -3, -3 -8, 0 -4 C 3 -8, 6 -3, 0 3Z");
     else if(kind==="zap")e.setAttribute("d","M-4 -5 L1 -1 L-2 0 L4 5");
@@ -681,9 +685,45 @@ function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)r
     parts.push({e,x,y,vx:vx0!=null?vx0:(Math.random()-.5)*(kind==="heart"?1.4:kind==="ember"?.5:.4),vy:vy0!=null?vy0:kind==="heart"?-1-Math.random():kind==="bub"?-.5:kind==="ember"?-.5-Math.random()*.5:kind==="debu"||kind==="pelet"?.12:kind==="nama"?-.45:kind==="riak"||kind==="sinar"||kind==="zap"||kind==="cincin"?0:-.2-Math.random()*.4,life:L,max:L,kind,rot:Math.random()*360})};
   /* ketuk koi: koi melesat kabur, cincin air, cipratan, ledakan efek elemennya, namanya muncul. Ketuk air: riak + koi dekat datang (seperti diberi makan). */
   const warnaKoi=c=>c.el?AURA[c.el]:c.id==="tjap"?"#f6efdf":"#ffd9a8";
+  const BTK={api:"M0 -9C4 -4 5 1 0 6C-5 1 -4 -4 0 -9Z",tetes:"M0 -5C3 -1 3 3 0 4C-3 3 -3 -1 0 -5Z",hati:"M0 3C-6 -3 -3 -8 0 -4C3 -8 6 -3 0 3Z",kelopak:"M0 -5C3 -3 3 3 0 5C-3 3 -3 -3 0 -5Z",
+    bintang:"M0 -6L1.8 -1.9 6 -1.9 2.6 .7 3.7 5 0 2.4 -3.7 5 -2.6 .7 -6 -1.9 -1.8 -1.9Z",kilau:"M0 -5L1.2 -1.2 5 0 1.2 1.2 0 5 -1.2 1.2 -5 0 -1.2 -1.2Z",sabit:"M3 -6A6 6 0 1 0 3 6A4.5 4.5 0 1 1 3 -6Z",
+    kerikil:"M-3 0a3 2.2 0 1 0 6 0a3 2.2 0 1 0 -6 0",retak:"M0 0L4 -3 7 1 11 -2 14 1",sinar:"M0 -4L0 -16",koin:"M-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0",yin:"M0 -5A5 5 0 0 1 0 5A2.5 2.5 0 0 1 0 0A2.5 2.5 0 0 0 0 -5Z",bulat:"M-5 0a5 5 0 1 0 10 0a5 5 0 1 0 -10 0"};
+  const tebar=(x,y,d,n,o)=>{for(let k=0;k<n;k++){const a=k/n*6.283+Math.random()*.3,v=(o.v||1.2)*(.6+Math.random()*.7);bentuk(x,y,d,Object.assign({},o,{vx:Math.cos(a)*v,vy:Math.sin(a)*v+(o.naik||0),rot:a*57.3+90}))}};
+  const hujan=(d,n,o)=>{for(let k=0;k<n;k++)setTimeout(()=>bentuk(Math.random()*W,-8,d,Object.assign({vy:.6+Math.random()*.8,vx:(Math.random()-.5)*.5,umur:110,putar:(Math.random()-.5)*6},o)),k*45)};
+  const kilat=(warna,cls)=>{const d=document.createElement("div");d.className="kilat-kolam "+(cls||"");d.style.setProperty("--k",warna);wrap.append(d);setTimeout(()=>d.remove(),1200)};
+  const petir=(x,y,warna)=>{let px=x+(Math.random()-.5)*60,py=-10,d=`M${(px-x).toFixed(0)} ${(py-y).toFixed(0)}`;while(py<y-6){py+=14+Math.random()*10;px+=(x-px)*.35+(Math.random()-.5)*22;d+=` L${(px-x).toFixed(0)} ${(Math.min(py,y)-y).toFixed(0)}`}
+    bentuk(x,y,d,{garis:warna,tebal:2.4,umur:16,rot:0});bentuk(x,y,d,{garis:"#ffffff",tebal:1,umur:16,rot:0})};
+  const goyangKolam=()=>{wrap.classList.remove("gempa");void wrap.offsetWidth;wrap.classList.add("gempa")};
+  const LANGKA=(x,y,c)=>{spawn(x,y-34,"#ffe9a8","nama",0,-.35,"✦ LANGKA ✦");try{navigator.vibrate&&navigator.vibrate([20,50,30])}catch(e){}};
+  const EFEK={
+    api:[(x,y)=>tebar(x,y,BTK.api,12,{isi:"#ff7a1f",naik:-1.2,v:.7,umur:46,besar:-.4}),
+         (x,y)=>tebar(x,y,BTK.api,16,{isi:"#ffd23f",v:2,umur:36,skala:1.2,besar:-.6}),
+         (x,y,c)=>{LANGKA(x,y,c);kilat("#ff6a1f");for(let r=0;r<3;r++)setTimeout(()=>tebar(x,y,BTK.api,20,{isi:r%2?"#ffd23f":"#ff3d0f",v:1.6+r*.9,umur:55,skala:1.4}),r*150);hujan(BTK.api,24,{isi:"#ff9a3c",vy:-1,umur:80})}],
+    listrik:[(x,y)=>{for(let k=0;k<12;k++)spawn(x+(Math.random()-.5)*30,y+(Math.random()-.5)*30,"#7fe8ff","zap",0,0,null,true)},
+         (x,y)=>{petir(x,y,"#7fe8ff");tebar(x,y,BTK.kilau,8,{isi:"#fff36b",v:1.4,umur:30})},
+         (x,y,c)=>{LANGKA(x,y,c);kilat("#bff4ff","kedip");for(let k=0;k<5;k++)setTimeout(()=>petir(x+(Math.random()-.5)*120,y+(Math.random()-.5)*60,k%2?"#fff36b":"#7fe8ff"),k*120);tebar(x,y,BTK.kilau,24,{isi:"#fff36b",v:2.4,umur:45,besar:.6})}],
+    air:[(x,y)=>{for(let k=0;k<14;k++)spawn(x+(Math.random()-.5)*24,y+(Math.random()-.5)*16,"#bff0ff","bub",(Math.random()-.5)*.6,-.4-Math.random()*.7,null,true)},
+         (x,y)=>tebar(x,y,BTK.tetes,16,{isi:"#9be3ff",v:2,naik:-1.6,g:.1,umur:44}),
+         (x,y,c)=>{LANGKA(x,y,c);kilat("#2e92d6");for(let r=0;r<4;r++)setTimeout(()=>spawn(x,y,"#e0f7ff","cincin"),r*120);for(let k=0;k<30;k++){const a=k*.42,v=.6+k*.06;bentuk(x,y,BTK.tetes,{isi:k%2?"#9be3ff":"#ffffff",vx:Math.cos(a)*v,vy:Math.sin(a)*v,umur:60,putar:8})}hujan(BTK.tetes,26,{isi:"#bfefff",vy:1.6})}],
+    batu:[(x,y)=>tebar(x,y,BTK.kerikil,10,{isi:"#9a948a",v:1.8,naik:-1.8,g:.12,umur:46}),
+         (x,y)=>tebar(x,y,BTK.retak,8,{garis:"#c9c2b4",tebal:1.6,v:.15,umur:50,besar:.6}),
+         (x,y,c)=>{LANGKA(x,y,c);goyangKolam();kilat("#8f887c");tebar(x,y,BTK.retak,14,{garis:"#ece6da",tebal:2,v:.2,umur:70,besar:1.4});tebar(x,y,BTK.kerikil,26,{isi:"#b9b2a6",v:2.6,naik:-2,g:.12,umur:60})}],
+    bulan:[(x,y)=>tebar(x,y,BTK.kilau,12,{isi:"#e9eef8",v:1,umur:50,putar:6}),
+         (x,y)=>tebar(x,y,BTK.sabit,6,{isi:"#dfe6f5",v:1.1,umur:55,putar:4}),
+         (x,y,c)=>{LANGKA(x,y,c);kilat("#1b2450","malam");hujan(BTK.bintang,34,{isi:"#fff7d6",vy:.15,vx:0,umur:120,putar:2});bentuk(x,y,BTK.sabit,{isi:"#fff4c8",umur:90,skala:1,besar:5,putar:1,redup:.6})}],
+    matahari:[(x,y)=>tebar(x,y,BTK.sinar,12,{garis:"#ffd45c",tebal:2,v:.25,umur:36,besar:.8}),
+         (x,y)=>{for(let r=0;r<3;r++)setTimeout(()=>spawn(x,y,"#ffd45c","sinar",0,0,null,true),r*120)},
+         (x,y,c)=>{LANGKA(x,y,c);kilat("#ffc83d");tebar(x,y,BTK.sinar,36,{garis:"#fff2b0",tebal:2.4,v:.4,umur:50,besar:1.4});hujan(BTK.koin,22,{isi:"#f3c74b",garis:null,vy:1.4,putar:12})}],
+    biasa:[(x,y)=>tebar(x,y,BTK.hati,8,{isi:"#ff8fa8",naik:-1,v:.8,umur:50}),
+         (x,y)=>tebar(x,y,BTK.kelopak,12,{isi:"#ffc1d4",v:1.2,g:.03,umur:60,putar:5}),
+         (x,y,c)=>{LANGKA(x,y,c);kilat("#ffd1e0");hujan(BTK.kelopak,40,{isi:"#ffb3c9",vy:.9});hujan(BTK.koin,14,{isi:"#f3c74b",vy:1.3,putar:10});tebar(x,y,BTK.hati,16,{isi:"#ff6f91",v:1.8,umur:55,besar:.6})}],
+    tjap:[(x,y)=>{tebar(x,y,BTK.bulat,8,{isi:"#f6efdf",v:1.1,umur:45});tebar(x,y,BTK.yin,8,{isi:"#1d1b18",v:1.1,umur:45,putar:8})},
+         (x,y)=>{tebar(x,y,BTK.kilau,10,{isi:"#ffffff",v:1.3,umur:40});tebar(x,y,BTK.kilau,10,{isi:"#1d1b18",v:.9,umur:40})},
+         (x,y,c)=>{LANGKA(x,y,c);kilat("#f6efdf","yinyang");for(let k=0;k<24;k++){const a=k*.52,v=.5+k*.07;bentuk(x,y,k%2?BTK.yin:BTK.bulat,{isi:k%2?"#1d1b18":"#f6efdf",vx:Math.cos(a)*v,vy:Math.sin(a)*v,umur:70,putar:10})}}]};
+  const efekKoi=(x,y,c)=>{const set=EFEK[c.el||(c.id==="tjap"?"tjap":"biasa")],r=Math.random(),i=r<.1?2:r<.55?0:1;set[i](x,y,c)};
   const ledak=(x,y,c)=>{for(let k=0;k<3;k++)setTimeout(()=>spawn(x,y,"rgba(255,255,255,.9)","cincin"),k*110);
     for(let k=0;k<10;k++){const a=k/10*6.283+Math.random()*.4,v=1.2+Math.random()*1.3;spawn(x,y,"#e6f6ff","tetes",Math.cos(a)*v,Math.sin(a)*v-1)}
-    const jn=c.el?JEJAK[c.el][0]:c.id==="tjap"?"kilau":"heart";for(let k=0;k<9;k++){const a=k/9*6.283,v=.8+Math.random()*.8;spawn(x,y,warnaKoi(c),jn,Math.cos(a)*v,Math.sin(a)*v,null,true)}
+    efekKoi(x,y,c);
     spawn(x,y-22,"#fff4d6","nama",0,null,c.nm)};
   const JEJAK={api:["ember",5],listrik:["zap",14],air:["bub",16],batu:["debu",12],bulan:["kilau",16],matahari:["sinar",34]};
   const st=fishes.map((c,i)=>({c,x:40+Math.random()*280,y:40+Math.random()*170,a:Math.random()*6.28,v:.3+Math.random()*.25,boost:0,next:60+Math.random()*200,fase:Math.random()*6.28,ph:Math.random(),tx:30+Math.random()*300,ty:30+Math.random()*190,t:0,off:i*7}));
@@ -717,7 +757,10 @@ function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)r
       if(f.c.id==="tjap"){cx2.rotate(tick*.01);if(yyImg.complete)cx2.drawImage(yyImg,-34,-34,68,68)}
       else{const pp=pose(f.c,kk),im=pp[Math.floor(f.ph*POSE)%POSE],L=ukuranKoi(f.c);cx2.drawImage(im,-L*.95/2,-L*.56,L*.95,L*1.62)}});
     if(av){let oy=Math.sin(tick/40)*3,sc=1;if(bounce>0){bounce--;oy-=Math.sin((40-bounce)/40*Math.PI)*16;sc=1+Math.sin((40-bounce)/40*Math.PI)*.15}av.setAttribute("transform",`translate(${ap.x.toFixed(1)} ${(ap.y+oy).toFixed(1)}) scale(${sc.toFixed(2)})`)}
-    parts=parts.filter(q=>{q.life--;if(q.kind==="tetes")q.vy+=.09;else if(q.kind==="pelet"||q.kind==="cincin"){q.vx*=.9}q.x+=q.vx;q.y+=q.vy;const p=1-q.life/q.max,X=q.x.toFixed(1),Y=q.y.toFixed(1);
+    parts=parts.filter(q=>{q.life--;if(q.kind==="b"){q.vy+=q.g;q.x+=q.vx;q.y+=q.vy;q.rot+=q.putar;const p=1-q.life/q.max;
+        q.e.setAttribute("transform",`translate(${q.x.toFixed(1)} ${q.y.toFixed(1)}) rotate(${q.rot.toFixed(0)}) scale(${(q.s0+p*q.besar).toFixed(2)})`);
+        q.e.setAttribute("opacity",Math.min(1,(q.life/q.max)*2*q.redup).toFixed(2));if(q.life<=0){q.e.remove();return false}return true}
+      if(q.kind==="tetes")q.vy+=.09;else if(q.kind==="pelet"||q.kind==="cincin"){q.vx*=.9}q.x+=q.vx;q.y+=q.vy;const p=1-q.life/q.max,X=q.x.toFixed(1),Y=q.y.toFixed(1);
       if(q.kind==="heart"||q.kind==="zap"||q.kind==="kilau")q.e.setAttribute("transform",`translate(${X} ${Y})${q.kind==="kilau"?` rotate(${(q.rot+p*90).toFixed(0)}) scale(${(.6+Math.sin(p*Math.PI)*.9).toFixed(2)})`:q.kind==="zap"?` rotate(${q.rot.toFixed(0)})`:""}`);
       else if(q.kind==="nama"){q.e.setAttribute("x",X);q.e.setAttribute("y",Y)}
       else if(q.kind==="riak"||q.kind==="sinar"||q.kind==="cincin"){const r=(q.kind==="sinar"?4:3)+p*(q.kind==="sinar"?20:q.kind==="cincin"?34:16);q.e.setAttribute("cx",X);q.e.setAttribute("cy",Y);q.e.setAttribute("rx",r.toFixed(1));q.e.setAttribute("ry",(r*(q.kind==="riak"||q.kind==="cincin"?.5:1)).toFixed(1))}
