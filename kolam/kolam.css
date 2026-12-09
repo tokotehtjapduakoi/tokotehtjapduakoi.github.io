@@ -478,3 +478,7 @@ h1,h2{font-family:var(--f-tjap);letter-spacing:.03em}
 /* koi kartu terpisah jelas dari latar elemen (garis bayangan tipis); kilau holo lebih samar saat diam, terang saat disentuh */
 .kc .kb{filter:drop-shadow(0 0 1.5px rgba(10,20,15,.85)) drop-shadow(0 3px 4px rgba(0,0,0,.35))}
 .kc.SR::after{opacity:.22} .kc.UR::after{opacity:.3} .kc.miring::after{opacity:.55}
+/* koi lurus (10 Des): kepala ke kiri di gambar; ekor berengsel di pangkal ekor */
+.ikan .badan,.ikan.i2 .badan{aspect-ratio:480/173}
+.ikan .badan{transform:rotate(180deg)} .ikan.i2 .badan{transform:none}
+.ikan .ek{transform-origin:53.7% 50.9%}
