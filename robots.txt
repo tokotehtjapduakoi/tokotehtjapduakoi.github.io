@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 Disallow: /dompet/
-Sitemap: https://tokotehtjapduakoi.github.io/sitemap.xml
+Sitemap: https://koi.dkandco.id/sitemap.xml

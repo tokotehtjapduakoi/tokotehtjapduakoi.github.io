@@ -48,7 +48,7 @@ li b.n{display:grid;place-items:center;width:9mm;height:9mm;border-radius:50%;ba
 <script>
 (function(){
   // selalu alamat situs, juga saat dicetak dari file
-  var url="https://tokotehtjapduakoi.github.io/menu/?dari=standing",q=qrcode(0,"M");q.addData(url);q.make();
+  var url="https://koi.dkandco.id/menu/?dari=standing",q=qrcode(0,"M");q.addData(url);q.make();
   document.getElementById("qr").innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});
   // Harga iPadBooth dari menu publik (item kategori Booth yang aktif). Gagal/belum aktif = teks bawaan tetap.
   var C=window.KASIR_CONFIG||{};if(!C.supabaseUrl)return;

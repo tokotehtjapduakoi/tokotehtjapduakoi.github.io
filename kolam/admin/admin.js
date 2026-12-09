@@ -218,7 +218,7 @@ function vPerkMember(){const P=memPerk;if(!P)return "";
 async function vUltahMinggu(){if(!owner()||!mfaOk())return "";let L;
   try{L=await rpc("kk_ultah_minggu")}catch(e){if(KoiMfa.sesiHabis(e))throw e;return ""} // kolam/ultah.sql belum dijalankan
   const tg=d=>new Date(d+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long"});
-  const teks=x=>`Halo ${x.nickname}! Sebentar lagi ulang tahunmu (${tg(x.hari)}). Ada hadiah ulang tahun dari Toko Teh Tjap Dua Koi di Kolam Koi, bisa diambil sampai ${tg(x.sampai)}: buka tokotehtjapduakoi.github.io/kolam lalu tab Tarik. Selamat ulang tahun!`;
+  const teks=x=>`Halo ${x.nickname}! Sebentar lagi ulang tahunmu (${tg(x.hari)}). Ada hadiah ulang tahun dari Toko Teh Tjap Dua Koi di Kolam Koi, bisa diambil sampai ${tg(x.sampai)}: buka koi.dkandco.id/kolam lalu tab Tarik. Selamat ulang tahun!`;
   return `<section class="card"><h2>Ulang tahun minggu ini (${L.length})</h2>${L.length?`<div class="list">${L.map(x=>`<div class="row"><div><b>${esc(x.nickname)}</b>
     <div class="small muted">${tg(x.hari)} · ${x.diambil?"hadiah sudah diambil":x.syarat?"hadiah belum diambil":"belum memenuhi syarat (belanja / 30 hari)"}</div></div>
     ${x.diambil||!x.syarat?"":`<a class="btn sm ghost" href="https://wa.me/${esc(x.phone)}?text=${encodeURIComponent(teks(x))}" target="_blank" rel="noopener" aria-label="Kirim ucapan WhatsApp ke ${esc(x.nickname)}">WhatsApp</a>`}</div>`).join("")}</div>`

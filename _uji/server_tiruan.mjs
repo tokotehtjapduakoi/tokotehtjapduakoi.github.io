@@ -282,7 +282,7 @@ const TIPE = { ".html": "text/html; charset=utf-8", ".js": "application/javascri
 // lewat SW memakai config asli dan uji mengirim token palsu ke Supabase produksi.
 const CONFIG_UJI = {
   "/kasir/config.js": (b) => `window.KASIR_CONFIG=${JSON.stringify({ supabaseUrl: b, supabaseKey: "uji-anon",
-    kolamUrl: "https://tokotehtjapduakoi.github.io/kolam/", waNomor: "6281345306571" })};`,
+    kolamUrl: "https://koi.dkandco.id/kolam/", waNomor: "6281345306571" })};`,
   "/kolam/config.js": (b) => `window.KOLAM_CONFIG=${JSON.stringify({ supabaseUrl: b, supabaseKey: "uji-anon", waNomor: "6281345306571" })};`,
   "/booth/config.js": (b) => `window.BOOTH_CONFIG=${JSON.stringify({ supabaseUrl: b, supabaseKey: "uji-anon", memoriUrl: b + "/booth/m/" })};`,
 };

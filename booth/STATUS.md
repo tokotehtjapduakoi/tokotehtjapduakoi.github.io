@@ -84,7 +84,7 @@ Modul di repo website yang sudah ada (JS murni + Supabase yang sama, GitHub Page
 
 ## Pasang (pemilik)
 1. Supabase SQL Editor: jalankan `booth/setup.sql` (setelah kolam & kasir).
-2. iPad: buka `https://tokotehtjapduakoi.github.io/booth/`, Add to Home Screen, aktifkan Guided Access. Pakai akun kru khusus.
+2. iPad: buka `https://koi.dkandco.id/booth/`, Add to Home Screen, aktifkan Guided Access. Pakai akun kru khusus.
 3. Setujui iPad di `/booth/pemilik/` → Perangkat.
 
 ## Berikutnya

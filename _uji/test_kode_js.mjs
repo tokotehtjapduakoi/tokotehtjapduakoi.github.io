@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 
-globalThis.KASIR_CONFIG = { kolamUrl: "https://tokotehtjapduakoi.github.io/kolam/", waNomor: "6281345306571" };
+globalThis.KASIR_CONFIG = { kolamUrl: "https://koi.dkandco.id/kolam/", waNomor: "6281345306571" };
 const K = createRequire(import.meta.url)("../kasir/kode.js");
 
 test("buat: 10 karakter alfabet, tidak ada duplikat", () => {
@@ -43,10 +43,10 @@ test("normal dan tampil", () => {
 });
 
 test("urlKlaim, teksNotaToko, linkWaToko", () => {
-  assert.equal(K.urlKlaim("ABCDE23456"), "https://tokotehtjapduakoi.github.io/kolam/?kode=ABCDE-23456");
+  assert.equal(K.urlKlaim("ABCDE23456"), "https://koi.dkandco.id/kolam/?kode=ABCDE-23456");
   const lines = [{ qty: 2, item: "Teh Tarik", variant: "14 oz", price: 15000 }, { qty: 1, item: "Milo Tarik", variant: "14 oz", price: 17000 }];
   assert.equal(K.teksNotaToko({ no: "K261125-001", lines, total: 47000, kode: "ABCDE23456" }),
-    "Halo Tjap Dua Koi! Nota saya K261125-001 · 2× Teh Tarik 14 oz, 1× Milo Tarik 14 oz · Rp47.000.\nTarik kartu koi: https://tokotehtjapduakoi.github.io/kolam/?kode=ABCDE-23456");
+    "Halo Tjap Dua Koi! Nota saya K261125-001 · 2× Teh Tarik 14 oz, 1× Milo Tarik 14 oz · Rp47.000.\nTarik kartu koi: https://koi.dkandco.id/kolam/?kode=ABCDE-23456");
   assert.match(K.teksNotaToko({ no: null, lines, total: 47000, kode: "ABCDE23456" }), /^Halo Tjap Dua Koi! Nota saya nota baru · /);
   assert.equal(K.teksNotaToko({ no: "K1", lines: lines.slice(0, 1), total: 0, kode: "ABCDE23456" }),
     "Halo Tjap Dua Koi! Nota saya K1 · 2× Teh Tarik 14 oz · Rp0.");
