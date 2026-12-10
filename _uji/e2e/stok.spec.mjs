@@ -255,7 +255,7 @@ test("kasir catat waste: menu (resep × gelas) dan bahan, foto wajib, stok ikut 
   await pilihFoto(page, "Foto barang yang dibuang", foto, "Pratinjau foto waste");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   await simpan.click();
-  await page.getByText(/Waste tercatat/).first().waitFor();
+  await page.locator("#waste-form").waitFor({ state: "detached" });
   assert.equal(await sisa(sql, "SKM Tiga Sapi"), 920); // 2 gelas × 30 g
   // bahan, alasan Lainnya: catatan wajib
   await page.getByRole("button", { name: /Catat waste/ }).click();
@@ -267,7 +267,7 @@ test("kasir catat waste: menu (resep × gelas) dan bahan, foto wajib, stok ikut 
   assert.equal(await page.getByRole("button", { name: "Simpan waste" }).isDisabled(), true, "Lainnya butuh catatan");
   await page.getByLabel(/^Catatan/).fill("Kaleng penyok");
   await page.getByRole("button", { name: "Simpan waste" }).click();
-  await page.getByText(/Waste tercatat/).first().waitFor();
+  await page.locator("#waste-form").waitFor({ state: "detached" });
   assert.equal(await sisa(sql, "SKM Tiga Sapi"), -80); // "1.000" = seribu gram (titik ribuan)
   const { rows } = await sql.query("select reason, count(distinct photo_path)::int as foto from pos_stock_moves where kind = 'waste' group by reason order by reason");
   assert.deepEqual(rows, [{ reason: "lainnya", foto: 1 }, { reason: "tumpah", foto: 1 }]);
