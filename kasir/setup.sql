@@ -4097,3 +4097,28 @@ begin
 end $$;
 revoke execute on function public.pos_selisih_batas_set(numeric, numeric) from public, anon;
 grant execute on function public.pos_selisih_batas_set(numeric, numeric) to authenticated;
+
+-- SOP kasir (keputusan pemilik 10 Des): tiap nota kasir menunjukkan QR + satu kalimat. Laporan pemilik melihat
+-- persen nota berkode yang diklaim member, per kasir per hari dan untuk rentang. Tanpa bonus. Nota batal tidak dihitung.
+create or replace function public.pos_klaim_kasir(p_from date, p_to date) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_from timestamptz; v_to timestamptz;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_from is null or p_to is null or p_to < p_from then raise exception 'Pilih tanggal awal dan akhir'; end if;
+  if p_to - p_from + 1 > 366 then raise exception 'Rentang paling panjang 366 hari'; end if;
+  v_from := p_from::timestamp at time zone 'Asia/Makassar';
+  v_to := (p_to + 1)::timestamp at time zone 'Asia/Makassar';
+  return (with k as (select coalesce(st.name, '') as kasir, (n.client_at at time zone 'Asia/Makassar')::date as day,
+                            r.claimed_by is not null as klaim
+                       from kk_receipts r join pos_notas n on n.id = r.pos_nota_id
+                       left join kk_staff st on st.user_id = n.cashier
+                      where n.status = 'lunas' and n.client_at >= v_from and n.client_at < v_to)
+    select jsonb_build_object(
+      'per_kasir', coalesce((select jsonb_agg(jsonb_build_object('cashier', kasir, 'issued', i, 'claimed', c) order by i desc, kasir)
+                               from (select kasir, count(*) as i, count(*) filter (where klaim) as c from k group by kasir) a), '[]'::jsonb),
+      'per_hari', coalesce((select jsonb_agg(jsonb_build_object('day', day, 'cashier', kasir, 'issued', i, 'claimed', c) order by day, kasir)
+                              from (select day, kasir, count(*) as i, count(*) filter (where klaim) as c from k group by day, kasir) b), '[]'::jsonb)));
+end $$;
+revoke execute on function public.pos_klaim_kasir(date, date) from public, anon;
+grant execute on function public.pos_klaim_kasir(date, date) to authenticated;

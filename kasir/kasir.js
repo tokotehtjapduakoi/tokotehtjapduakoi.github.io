@@ -392,7 +392,7 @@ function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
   ${s.tunggu!=null?`<p class="small" id="tunggu">Perkiraan siap ± ${esc(s.tunggu)} menit (${esc(s.depan)} pesanan di depan)</p>`:""}
   ${tautan?`<div class="qr" aria-label="QR nota online dan tarik kartu koi" data-link="${esc(tautan)}">${K.qrSvg(tautan)}</div>
   ${ada?`<p class="tengah-teks small">Kode: <span class="kode" id="kode-klaim">${esc(K.tampil(s.kode))}</span></p>`:""}
-  <p class="small muted tengah-teks">Pelanggan scan QR ini: nota online + tarik kartu koi.</p>
+  <p class="small muted tengah-teks">Hadapkan layar ke pembeli: <b>"Kak, scan QR-nya ya. Poinnya bisa ditukar minuman gratis."</b></p>
   <div class="kirim-wa"><label for="wa-pelanggan">No. WhatsApp pelanggan (boleh kosong)<input id="wa-pelanggan" type="tel" inputmode="tel" autocomplete="off" maxlength="20" placeholder="08..."></label>
   <a class="btn ghost" id="kirim-wa" target="_blank" rel="noopener" href="${esc(K.linkWaPelanggan("",{no:r.no,total:r.total,kode:s.kode}))}">Kirim nota ke WA</a></div>`:""}
   ${r.code_status==="ditahan"?`<p class="muted">Kode klaim ditahan sementara, kartu muncul setelah pemilik melepas tahanan.</p>`:""}

@@ -87,3 +87,4 @@ drop function if exists public.pos__waste_info(jsonb);
 drop function if exists public.pos__pakai(jsonb);
 alter table public.pos_settings drop constraint if exists pos_settings_selisih_ok;
 alter table public.pos_settings drop column if exists selisih_warn, drop column if exists selisih_max;
+drop function if exists public.pos_klaim_kasir(date, date);

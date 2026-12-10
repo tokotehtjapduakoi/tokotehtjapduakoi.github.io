@@ -59,7 +59,7 @@ function bindMfa(){const k=$("mfa-kode");
   const u=$("mfa-ulang");if(u)u.onclick=()=>{P.mfa.tahap=null;P.mfa.pesan="";muatMfa()}}
 
 /* ---------- Laporan ---------- */
-async function muatLaporan(day){const L=P.lap;L.memuat=true;L.galat="";if(day!==undefined)L.day=day;
+async function muatLaporan(day){const L=P.lap;KL.kunci="";L.memuat=true;L.galat="";if(day!==undefined)L.day=day;
   try{L.data=await A.rpc("pos_report",L.day?{p_day:L.day}:{});L.day=L.data.day;
     try{L.data.extra=await A.rpc("pos_report_extra",{p_day:L.data.day})}catch(e){L.data.extra=null}}
   catch(e){L.galat=A.errMsg(e)}
@@ -92,6 +92,20 @@ function peringatan(d){const w=[];
   return w}
 // Ringkasan hitung stok (laporan harian/rentang): jumlah hitung, nilai selisih, 5 selisih terbesar.
 const selisihStok=st=>window.KasirStok.status(-Number(st.selisih_minus),Number(st.pakai_hitung_value),st);
+// SOP QR (pemilik 10 Des): persen nota berkode yang diklaim member, per kasir. Hanya untuk melihat SOP jalan; tanpa bonus.
+const KL={kunci:"",data:null};
+async function muatKlaim(dari,sampai,k){
+  try{const r=await A.rpc("pos_klaim_kasir",{p_from:dari,p_to:sampai});if(KL.kunci===k)KL.data=r}catch(e){if(KL.kunci===k)KL.data={galat:A.errMsg(e)}}
+  if(KL.kunci===k)segar("laporan")}
+const pctKlaim=x=>x.issued?Math.round(x.claimed*100/x.issued):0;
+function vKlaimKasir(dari,sampai,id){if(!dari||!sampai)return "";const k=dari+"|"+sampai;
+  if(KL.kunci!==k){KL.kunci=k;KL.data=null;setTimeout(()=>muatKlaim(dari,sampai,k),0)}
+  const d=KL.data,kepala=`<section class="card" id="${id}"><h3>QR diklaim per kasir</h3>`;
+  if(!d)return kepala+`<p class="small muted">Memuat...</p></section>`;
+  if(d.galat)return kepala+`<p class="err">${esc(d.galat)}</p></section>`;
+  const harian=dari!==sampai&&d.per_hari.length?`<details><summary class="small">Per hari</summary>${d.per_hari.map(x=>baris(`${esc(tglPendek(x.day))} · ${esc(x.cashier||"-")}`,`${pctKlaim(x)}% · ${esc(x.claimed)}/${esc(x.issued)}`)).join("")}</details>`:"";
+  return kepala+(d.per_kasir.length?d.per_kasir.map(x=>baris(`${esc(x.cashier||"-")} · ${esc(x.issued)} nota`,`<b>${pctKlaim(x)}%</b> diklaim`)).join(""):`<p class="muted">Belum ada nota berkode.</p>`)+harian+
+    `<p class="small muted">SOP: tiap nota, kasir menunjukkan QR dan mengucapkan satu kalimat. Angka ini untuk melihat SOP jalan, bukan target.</p></section>`}
 function vStokLaporan(st,id){if(!st)return "";const K=window.KasirStok,ss=selisihStok(st),pw=K.persen(Number(st.waste_value),Number(st.pakai_value));
   const w=(st.worst||[]).map(x=>baris(`${esc(x.name)} ${esc(K.fmtTanda(x.selisih))} ${esc(K.sat(x.unit))}${x.cups!=null?`<span class="small muted"> ≈ ${esc(K.fmtTanda(x.cups))} cup</span>`:""}`,
     x.value?esc(tanda(x.value)):"-")).join("");
@@ -124,6 +138,7 @@ function vHarian(){const L=P.lap,d=L.data;
   <h2 class="grup-judul">Lihat lebih banyak</h2>
   ${grup("jual","Penjualan rinci","Per metode, per kasir, menu terlaris, jam ramai, 7 hari, untung",`<section class="card"><h3>Per metode bayar</h3>${daftarBaris(d.by_method,m=>baris(`${esc(m.name)} · ${esc(m.count)} nota`,rp(m.total)))}</section>
   <section class="card"><h3>Per kasir</h3>${daftarBaris(d.by_cashier,c=>baris(`${esc(c.name||"-")} · ${esc(c.count)} nota`,rp(c.total)))}</section>
+  ${vKlaimKasir(d.day,d.day,"lap-klaim")}
   <section class="card" id="lap-menu"><h3>Menu terlaris</h3>${daftarBaris(d.top_items,t=>baris(`${esc(t.item)} ${esc(t.variant)} × ${esc(t.qty)}`,rp(t.total)))}</section>
   ${vJamRamai(d.by_hour,"lap-jam")}
   ${vMinggu(d.week)}
@@ -181,7 +196,7 @@ function teksRentang(a,b){if(a===b)return tglPanjang(a);const x=tgl(a),y=tgl(b);
 const rpPendek=n=>n>=1e6?"Rp"+String(Math.round(n/1e5)/10).replace(".",",")+"jt":n>=1000?"Rp"+Math.round(n/1000)+"rb":rp(n);
 function atasBulat(m){if(m<=0)return 0;const p=Math.pow(10,Math.floor(Math.log10(m)));
   for(const f of [1,1.5,2,2.5,3,4,5,6,8,10])if(f*p>=m)return f*p;return 10*p}
-async function muatRentang(dari,sampai){const R=P.lap.rg;
+async function muatRentang(dari,sampai){const R=P.lap.rg;KL.kunci="";
   if(dari!==undefined){R.dari=dari;R.sampai=sampai}
   if(!R.dari||!R.sampai){const [a,b]=CEPAT[1][2](hariIni());R.dari=a;R.sampai=b}
   ingat();
@@ -252,6 +267,7 @@ function vRentang(){const L=P.lap,R=L.rg,d=R.data;
   ${grafik(d)}
   <section class="card"><h3>Per metode bayar</h3>${daftarBaris(d.by_method,m=>baris(`${esc(m.name)} · ${esc(m.count)} nota`,rp(m.total)))}</section>
   <section class="card"><h3>Per kasir</h3>${daftarBaris(d.by_cashier,c=>baris(`${esc(c.name||"-")} · ${esc(c.count)} nota`,rp(c.total)))}</section>
+  ${vKlaimKasir(d.from,d.to,"rg-klaim")}
   <section class="card"><h3>Menu terlaris</h3>${daftarBaris(d.top_items,t=>baris(`${esc(t.item)} ${esc(t.variant)} × ${esc(t.qty)}`,rp(t.total)))}</section>
   <section class="card" id="rg-catatan"><h3>Catatan</h3>${cat.join("")}</section>
   ${vStokLaporan(d.stock,"rg-stok")}`}

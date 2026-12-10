@@ -74,7 +74,7 @@ test("QR Selesai: nota online (rincian + tarik kartu koi) dan Kirim nota ke WA p
   await ambilFoto(page);
   await page.getByRole("button", { name: "Lunas" }).click();
   await page.locator(".qr").waitFor();
-  await page.getByText("Pelanggan scan QR ini: nota online + tarik kartu koi.").waitFor();
+  await page.getByText("Kak, scan QR-nya ya. Poinnya bisa ditukar minuman gratis.", { exact: false }).waitFor();
   const no = (await page.locator(".selesai .kode").first().innerText()).trim();
   assert.match(no, /^K\d{6}-\d{3}$/);
   const kode = (await page.locator("#kode-klaim").innerText()).trim();
