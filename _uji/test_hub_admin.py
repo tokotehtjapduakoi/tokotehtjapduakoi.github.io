@@ -156,6 +156,7 @@ def test_nama_fungsi_di_encode_tetap_khusus_pemilik(db):
 
 # ---------- Admin di Kasir: batal nota kecil (pemilik 10 Des) ----------
 from test_pos_checkout import Toko  # noqa: E402
+from test_pos_stok import kode_acak  # noqa: E402
 
 
 def ajukan_batal(db, toko, nota):
@@ -169,7 +170,7 @@ def test_admin_setujui_batal_kecil_maks_1_per_shift(db):
     a2 = aal2(adm)
     assert boleh(db, a2, "/rpc/pos_void_pending") and boleh(db, a2, "/rpc/pos_void_decide")
     assert not boleh(db, a2, "/rpc/pos_report") and not boleh(db, a2, "/rpc/booth_admin_overview")
-    n1, n2 = (toko.checkout(toko.payload()) for _ in range(2))
+    n1, n2 = (toko.checkout(toko.payload(code=kode_acak())) for _ in range(2))
     q1, q2 = ajukan_batal(db, toko, n1), ajukan_batal(db, toko, n2)
     db.sql(jalur("/rpc/pos_void_decide") + f"select pos_void_decide({q1}, true)", sebagai=a2)
     with pytest.raises(SqlError, match="1 batal nota per shift"):
@@ -184,7 +185,7 @@ def test_admin_batal_di_atas_batas_ditolak_pemilik_bisa_ubah_batas(db):
     db.sql(f"select kk_set_peran('{adm['sub']}', 'admin', '[\"booth\"]')", sebagai=toko.pemilik)
     a2 = aal2(adm)
     db.sql("select pos_admin_void_max_set(10000)", sebagai=toko.pemilik)  # nota contoh Rp15.000
-    q = ajukan_batal(db, toko, toko.checkout(toko.payload()))
+    q = ajukan_batal(db, toko, toko.checkout(toko.payload(code=kode_acak())))
     with pytest.raises(SqlError, match="sampai Rp10000"):
         db.sql(jalur("/rpc/pos_void_decide") + f"select pos_void_decide({q}, true)", sebagai=a2)
     with pytest.raises(SqlError, match="Khusus pemilik"):
