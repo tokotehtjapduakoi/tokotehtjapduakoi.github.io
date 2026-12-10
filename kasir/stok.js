@@ -176,7 +176,7 @@ function varianList(){const c=T.cat;if(!c)return [];const out=[];
   return out}
 function resepServer(vid){const r=((T.st&&T.st.recipes)||[]).find(x=>String(x.variant_id)===String(vid));
   return r?r.items.map(x=>({bahan:String(x.ingredient_id),qty:String(Number(x.qty)).replace(".",",")})):[]}
-const tebakUkuran=nama=>/22/.test(nama)?"22":"14";
+const tebakUkuran=nama=>/22|SIZE L/i.test(nama)?"22":"14"; // nama varian live: SIZE M / SIZE L (10 Des)
 const tebakRasa=nama=>/milo/i.test(nama)?"milo":/matcha/i.test(nama)?"matcha":/houji/i.test(nama)?"houjicha":"";
 function vResep(){const R=T.resep,vs=varianList(),v=vs.find(x=>String(x.id)===String(R.vid));
   const pilih=`<label for="rs-varian">Menu dan ukuran<select id="rs-varian"><option value="">Pilih menu</option>${vs.map(x=>

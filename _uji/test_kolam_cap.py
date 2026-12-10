@@ -52,7 +52,7 @@ def test_penuh_jadi_voucher_lalu_kartu_baru_dari_nol(db):
     c = cap(db, m)
     assert (c["cap"], c["kartu"]) == (0, 1)
     assert db.sql(f"select kind, item from kk_exchanges where member_id = '{m['sub']}'") == \
-        [("bonus", "Teh Tarik Tjap Dua Koi 14 oz gratis · kartu cap")]
+        [("bonus", "Teh Tarik Tjap Dua Koi SIZE M gratis · kartu cap")]
     # besok: cap berikutnya masuk kartu baru
     db.sql(f"update kk_cap_log set hari = hari - 1 where member_id = '{m['sub']}'")
     nota(db, kasir, 1)
