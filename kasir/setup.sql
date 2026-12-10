@@ -4613,6 +4613,7 @@ language sql immutable as $$
               when p_item like '%· ajak %' then 'ajak'
               when p_item like '%· bonus posting' then 'posting'
               when p_item like '%· ulang tahun' then 'ultah'
+              when p_item like '%· Mahjong%' then 'mahjong'
               else 'lain' end
 $$;
 revoke execute on function public.pos__promo_sumber(text, text) from public, anon, authenticated;

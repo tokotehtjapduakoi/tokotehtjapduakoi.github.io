@@ -108,7 +108,7 @@ function vKlaimKasir(dari,sampai,id){if(!dari||!sampai)return "";const k=dari+"|
     `<p class="small muted">SOP: tiap nota, kasir menunjukkan QR dan mengucapkan satu kalimat. Angka ini untuk melihat SOP jalan, bukan target.</p></section>`}
 // Biaya promo (pemilik 10 Des: semua yang gratis dihitung): HPP voucher yang ditukar, tester, tiket booth gratis.
 const PR={kunci:"",data:null};
-const SUMBER_PROMO={tukar_poin:"Tukar poin / gacha",cap:"Kartu cap",ajak:"Ajak teman",posting:"Bonus posting",ultah:"Ulang tahun",
+const SUMBER_PROMO={tukar_poin:"Tukar poin / gacha",cap:"Kartu cap",ajak:"Ajak teman",posting:"Bonus posting",ultah:"Ulang tahun",mahjong:"Hadiah Mahjong",
   tester:"Tester / sampel",booth_voucher:"Tiket booth gratis",booth_poin:"Tiket booth tukar poin",lain:"Lainnya"};
 async function muatPromo(dari,sampai,k){try{const r=await A.rpc("pos_promo_report",{p_from:dari,p_to:sampai});if(PR.kunci===k)PR.data=r}
   catch(e){if(PR.kunci===k)PR.data={galat:A.errMsg(e)}}if(PR.kunci===k)segar("laporan")}

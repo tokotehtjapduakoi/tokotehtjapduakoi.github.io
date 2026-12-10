@@ -43,19 +43,20 @@ def test_voucher_per_sumber_dan_tester(db, stok):
     jual_voucher(stok, voucher(db, stok, "Teh Tarik Tjap Dua Koi 14 oz gratis · kartu cap"))
     jual_voucher(stok, voucher(db, stok, "Es teh gratis · ajak Budi"))
     jual_voucher(stok, voucher(db, stok, "1 minuman 14 oz gratis", kind="hadiah"))
+    jual_voucher(stok, voucher(db, stok, "Es teh gratis · Mahjong Koi"))
     skm = stok.bahan("SKM Tiga Sapi")
     foto = stok.foto_baru(stok.kasir, "waste")
     db.sql(f"select pos_waste_record(null, {skm}, 20, 'tester', null, '{foto}')", sebagai=stok.kasir)
     r = lap(db, stok)
     per = {x["sumber"]: (x["n"], x["value"]) for x in r["sumber"]}
     satu = round(hpp(db, stok))
-    assert per["cap"] == (1, satu) and per["ajak"] == (1, satu) and per["tukar_poin"] == (1, satu)
+    assert per["cap"] == per["ajak"] == per["tukar_poin"] == per["mahjong"] == (1, satu)
     c = Decimal(db.sql(f"select cost_per_unit from pos_ingredients where id = {skm}")[0][0])
     assert per["tester"] == (1, round(20 * c))
-    assert r["total"] == sum(v for _, v in per.values()) and r["omzet"] == 3 * 15000
-    assert (Decimal(str(r["budget_pct"])), r["budget"]) == (4, 1800)
-    assert r["status"] == ("merah" if r["total"] > 1800 else "kuning" if r["total"] >= 1440 else "ok")
-    assert r["pct_omzet"] == pytest.approx(round(r["total"] * 100 / 45000, 1))
+    assert r["total"] == sum(v for _, v in per.values()) and r["omzet"] == 4 * 15000
+    assert (Decimal(str(r["budget_pct"])), r["budget"]) == (4, 2400)
+    assert r["status"] == ("merah" if r["total"] > 2400 else "kuning" if r["total"] >= 1920 else "ok")
+    assert r["pct_omzet"] == pytest.approx(round(r["total"] * 100 / 60000, 1))
 
 
 def test_penjualan_biasa_bukan_promo(db, stok):
