@@ -93,3 +93,69 @@ def test_batal_lalu_jalankan_ulang(db, stok):
         db.sql(f"select pos_promo_report({H}, {H})", sebagai=stok.pemilik)
     Db._psql(db.nama, (AKAR / "kasir" / "setup.sql").read_text())
     assert lap(db, stok)["total"] == 0
+
+
+# ---------- Tahap 21 ----------
+def es_teh(db):
+    return int(db.sql("select v.id from pos_variants v join pos_items i on i.id = v.item_id where i.name = 'Es teh (hadiah)'")[0][0])
+
+
+def test_es_teh_hadiah_hanya_lewat_voucher_dan_tersembunyi(db, stok):
+    v = es_teh(db)
+    assert db.sql(f"select count(*) from pos_recipes where variant_id = {v}") == [("0",)]  # belum ada bahan menu lain
+    Db._psql(db.nama, (AKAR / "kasir" / "setup.sql").read_text())  # seperti produksi: resep teh tarik sudah ada
+    assert {r[0] for r in db.sql(f"select i.name from pos_recipes r join pos_ingredients i on i.id = r.ingredient_id where r.variant_id = {v}")}         == {"Konsentrat teh", "Gula cair", "Es batu 14 oz", "Cup 14 oz set"}  # resep perkiraan, tanpa bahan baru
+    menu = j(db, "select pos_public_menu()", {"role": "anon"})
+    assert all(i["category"] != "Hadiah" for i in menu["items"])
+    assert all(i["category"] != "Hadiah" for i in j(db, "select pos_public_order_menu()", {"role": "anon"}))
+    kode = voucher(db, stok, "Es teh gratis · ajak Budi")
+    stok.checkout(stok.payload(lines=[{"variant_id": v, "qty": 1}, {"variant_id": stok.vid, "qty": 1}], total=15000,
+                               cash_received=15000, code=kode_acak(), voucher_code=kode))
+    per = {x["sumber"]: (x["n"], x["value"]) for x in lap(db, stok)["sumber"]}
+    assert per["ajak"] == (1, round(Decimal(db.sql(f"select pos__hpp_variant({v})")[0][0])))
+    with pytest.raises(SqlError, match="hanya untuk voucher"):
+        stok.checkout(stok.payload(lines=[{"variant_id": v, "qty": 1}], total=5000, cash_received=5000, code=kode_acak()))
+
+
+def tester(db, stok, siapa=None):
+    siapa = siapa or stok.kasir
+    skm = stok.bahan("SKM Tiga Sapi")
+    return j(db, f"select pos_waste_record(null, {skm}, 5, 'tester', null, '{stok.foto_baru(siapa, 'tester')}')", siapa)
+
+
+def test_tester_maks_5_per_shift_lalu_persetujuan(db, stok):
+    sisa0 = stok.sisa("SKM Tiga Sapi")
+    for _ in range(5):
+        assert "pending" not in tester(db, stok)
+    r = tester(db, stok)
+    assert r["pending"] is True and stok.sisa("SKM Tiga Sapi") == sisa0 - 25  # ke-6 belum memotong stok
+    assert tester(db, stok)["pending"] is True
+    q = j(db, "select pos_waste_request_list()", stok.pemilik)
+    assert len(q) == 2 and q[0]["items"][0]["qty"] == 5
+    db.sql(f"select pos_waste_request_decide({q[0]['id']}, true)", sebagai=stok.pemilik)
+    db.sql(f"select pos_waste_request_decide({q[1]['id']}, false)", sebagai=stok.pemilik)
+    assert stok.sisa("SKM Tiga Sapi") == sisa0 - 30
+    assert j(db, "select pos_waste_request_list()", stok.pemilik) == []
+    assert "pending" not in tester(db, stok, stok.pemilik)  # pemilik tanpa batas
+    db.sql("select pos_tester_max_set(10)", sebagai=stok.pemilik)
+    assert "pending" not in tester(db, stok)
+    with pytest.raises(SqlError, match="Khusus pemilik"):
+        db.sql("select pos_waste_request_list()", sebagai=stok.kasir)
+
+
+def test_struk_booth_bawaan_250_perkiraan(db, stok):
+    r = lap(db, stok)
+    assert (r["struk_hpp"], r["struk_perkiraan"], r["tester_max_shift"]) == (250, True, 5)
+    db.sql("select pos_promo_set(4, 250)", sebagai=stok.pemilik)
+    assert lap(db, stok)["struk_perkiraan"] is True  # angka sama: masih perkiraan
+    db.sql("select pos_promo_set(4, 180)", sebagai=stok.pemilik)
+    r = lap(db, stok)
+    assert (r["struk_hpp"], r["struk_perkiraan"]) == (180, False)
+
+
+def test_batal_tahap21(db, stok):
+    Db._psql(db.nama, (AKAR / "kasir" / "batal-tahap21.sql").read_text())
+    assert "struk_perkiraan" not in lap(db, stok)
+    assert db.sql("select active from pos_items where name = 'Es teh (hadiah)'") == [("f",)]
+    Db._psql(db.nama, (AKAR / "kasir" / "setup.sql").read_text())
+    assert lap(db, stok)["struk_perkiraan"] is True

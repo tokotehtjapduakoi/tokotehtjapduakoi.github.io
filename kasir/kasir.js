@@ -824,7 +824,7 @@ async function catatWaste(){if(!bisaWaste())return;K.sibuk=true;K.pesan="";rende
       if(error)throw error;K.fotoPath=path}
     const menu=K.wJenis==="menu",r=await rpc("pos_waste_record",{p_variant:menu?Number(K.wId):null,p_ingredient:menu?null:Number(K.wId),
       p_qty:jumlahWaste(),p_reason:K.alasan,p_note:K.catatan.trim()||null,p_photo_path:K.fotoPath});
-    if(K.fotoUrl)URL.revokeObjectURL(K.fotoUrl);K=K0();toast(`Waste tercatat${r.value?` (${rp(r.value)})`:""}.`)}
+    if(K.fotoUrl)URL.revokeObjectURL(K.fotoUrl);K=K0();toast(r.pending?"Tester sudah lewat batas shift ini: menunggu persetujuan pemilik.":`Waste tercatat${r.value?` (${rp(r.value)})`:""}.`)}
   catch(e){K.pesan=errMsg(e)}
   K.sibuk=false;render()}
 function bindKas(){bindPecahan();bindCeklis();bindAbsen();

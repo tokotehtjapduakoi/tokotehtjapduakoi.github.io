@@ -317,3 +317,21 @@ def test_setup_aman_di_atas_versi_main(cluster, versi):
     for sig in ("kk_use_voucher(text)", "kk_posting_bonus(text, text, text)", "kk__use_voucher(text, uuid)"):
         assert db.sql(f"select to_regprocedure('public.{sig}') is null") == [("t",)], sig
     assert not boleh(db, "authenticated", "public.kk__use_voucher(text, uuid, text)")
+
+
+def test_bonus_posting_kuota_bulan_habis_tetap_dicatat_tanpa_hadiah(db):
+    """Pemilik 10 Des: maks 30 hadiah posting per bulan; di atasnya posting dicatat, tanpa hadiah, pesan jujur."""
+    siapkan(db)
+    pemilik = aal2(db.user("pemilik@x.id", peran="pemilik"))
+    m = db.member("6281200000001")
+    db.sql(f"select kk_claim_code('{KODE}')", sebagai=m)
+    assert db.sql("select value from kk_program where key = 'posting_kuota_bulan'") == [("30",)]
+    db.sql("update kk_program set value = 1 where key = 'posting_kuota_bulan'")
+    db.sql("update kk_program set value = 5 where key = 'posting_per_hari'")
+    db.sql(f"insert into kk_posts(member_id, choice, nota) values ('{m['sub']}', 'esteh', 'LAMA-1')")  # kuota bulan ini sudah terpakai
+    r = j(db, "select kk_posting_bonus('6281200000001', 'esteh', 'POS-1', '')", pemilik)
+    assert r["kuota_habis"] is True and r["code"] is None and "Hadiah posting bulan ini sudah habis" in r["pesan"]
+    assert db.sql("select nota, rewarded from kk_posts order by id") == [("LAMA-1", "t"), ("POS-1", "f")]
+    assert db.sql("select count(*) from kk_exchanges where kind = 'bonus'") == [("0",)]
+    with pytest.raises(SqlError, match="sudah dipakai untuk bonus posting"):
+        db.sql("select kk_posting_bonus('6281200000001', 'esteh', 'POS-1', '')", sebagai=pemilik)
