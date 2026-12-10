@@ -40,9 +40,9 @@ def lap(db, stok, dari=H, sampai=H):
 
 
 def test_voucher_per_sumber_dan_tester(db, stok):
-    jual_voucher(stok, voucher(db, stok, "Teh Tarik Tjap Dua Koi 14 oz gratis · kartu cap"))
+    jual_voucher(stok, voucher(db, stok, "Teh Tarik Tjap Dua Koi SIZE M gratis · kartu cap"))
     jual_voucher(stok, voucher(db, stok, "Es teh gratis · ajak Budi"))
-    jual_voucher(stok, voucher(db, stok, "1 minuman 14 oz gratis", kind="hadiah"))
+    jual_voucher(stok, voucher(db, stok, "1 minuman SIZE M gratis", kind="hadiah"))
     jual_voucher(stok, voucher(db, stok, "Es teh gratis · Mahjong Koi"))
     skm = stok.bahan("SKM Tiga Sapi")
     foto = stok.foto_baru(stok.kasir, "waste")

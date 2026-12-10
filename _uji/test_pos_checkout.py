@@ -242,7 +242,7 @@ def test_nota_terkunci(db, toko):
 def voucher(db, kode="TK-ABCDE"):
     m = db.member("6281200000002")
     db.sql(f"insert into kk_exchanges(member_id, kind, item, points, code) values "
-           f"('{m['sub']}', 'hadiah', '1 minuman 14 oz gratis', 30, '{kode}')")
+           f"('{m['sub']}', 'hadiah', '1 minuman SIZE M gratis', 30, '{kode}')")
     return kode
 
 

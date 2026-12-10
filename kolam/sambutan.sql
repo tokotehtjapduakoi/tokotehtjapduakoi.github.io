@@ -49,7 +49,7 @@ create table if not exists public.kk_perk(
   aktif boolean not null default true
 );
 insert into public.kk_perk(hari, jenis, judul, detail) values
- (1, 'upsize', 'Upsize gratis', '14 oz jadi 22 oz, 1x per member. Tidak digabung dengan voucher Upgrade jumbo di minuman yang sama. Tunjukkan Kolam Koi ke kasir.'),
+ (1, 'upsize', 'Upsize gratis', 'SIZE M jadi SIZE L, 1x per member. Tidak digabung dengan voucher Upgrade ke SIZE L di minuman yang sama. Tunjukkan Kolam Koi ke kasir.'),
  (3, 'poin_ganda', 'Poin ganda', 'Nota pertama yang kamu klaim hari ini dapat poin tambahan sebanyak jumlah tarikannya.'),
  (4, 'tarikan_ekstra', 'Tarikan ekstra', 'Klaim nota hari ini: +1 tarikan gacha bonus.')
 on conflict (hari) do nothing;

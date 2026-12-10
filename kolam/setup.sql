@@ -34,10 +34,10 @@ insert into public.kk_tiers values (20000,1),(45000,2),(60000,3),(80000,4),(1000
 -- Hadiah: poin -> hadiah
 create table if not exists public.kk_rewards(points integer primary key, name text not null, detail text not null default '');
 insert into public.kk_rewards values
- (12,'Upgrade jumbo 22 oz','Untuk 1 minuman'),
- (30,'1 minuman 14 oz gratis','Teh Tarik, Milo, Matcha atau Houjicha Tarik'),
- (60,'Paket Teman Tarik','2 minuman 14 oz + 1 bagel/wrap'),
- (120,'2 minuman jumbo + merchandise','Stiker atau gantungan koi'),
+ (12,'Upgrade ke SIZE L','Untuk 1 minuman'),
+ (30,'1 minuman SIZE M gratis','Teh Tarik Tjap Dua Koi, Milo, Matcha atau Houjicha Teh Tarik'),
+ (60,'Paket Teman Tarik','2 minuman SIZE M + 1 bagel/wrap'),
+ (120,'2 minuman SIZE L + merchandise','Stiker atau gantungan koi'),
  (300,'Hadiah Koi Emas','Tumbler Tjap Dua Koi + 1 minuman gratis tiap bulan selama 3 bulan + nama di Kolam Kehormatan')
 on conflict do nothing;
 

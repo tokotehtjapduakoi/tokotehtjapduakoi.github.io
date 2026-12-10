@@ -37,7 +37,7 @@ test("ulang tahun: isi saat Gabung (tanpa tahun), hadiah H-7 di tab Tarik, sekal
   await page.getByRole("button", { name: "Gabung" }).click();
   // sesudah daftar: kartu kecil tanya ulang tahun (1 langkah). Ulang tahun 3 hari lagi (WITA).
   await page.getByRole("heading", { name: "Kapan ulang tahunmu?" }).waitFor();
-  await page.getByText(/Teh Tarik Tjap Dua Koi 14 oz gratis/).first().waitFor();
+  await page.getByText(/Teh Tarik Tjap Dua Koi SIZE M gratis/).first().waitFor();
   const besok3 = new Date(Date.now() + 8 * 36e5 + 3 * 864e5);
   await page.locator("#ul-t").selectOption(String(besok3.getUTCDate()));
   await page.locator("#ul-b").selectOption(String(besok3.getUTCMonth() + 1));
@@ -55,7 +55,7 @@ test("ulang tahun: isi saat Gabung (tanpa tahun), hadiah H-7 di tab Tarik, sekal
   await page.getByRole("button", { name: "Ambil hadiah" }).click();
   await page.locator("#toast").getByText(/Hadiah ulang tahun masuk: voucher di Hadiahku/).waitFor();
   const { rows: [h] } = await sql.query("select bonus_pulls, (select item from kk_exchanges where kind = 'bonus') v from kk_members");
-  assert.deepEqual(h, { bonus_pulls: 0, v: "Teh Tarik Tjap Dua Koi 14 oz gratis · ulang tahun" });
+  assert.deepEqual(h, { bonus_pulls: 0, v: "Teh Tarik Tjap Dua Koi SIZE M gratis · ulang tahun" });
   assert.equal(await page.getByRole("button", { name: "Ambil hadiah" }).count(), 0, "sekali ambil");
   await page.locator('nav button[data-k="akun"]').click();
   await page.getByText(/Hadiah tahun ini sudah diambil/).waitFor();

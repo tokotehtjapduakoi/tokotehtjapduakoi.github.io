@@ -8,7 +8,7 @@
 -- Yang berubah:
 --  * Tanggal lahir cukup tanggal + bulan; tahun opsional (privasi). Tetap hanya bisa diisi SEKALI (ubah lewat pemilik).
 --  * Hadiah terbuka H-7 sampai H+6 (14 hari), sekali per ulang tahun; ulang tahun awal Januari ikut terbuka akhir Desember.
---  * Hadiah (keputusan pemilik 9 Des): voucher "Teh Tarik Tjap Dua Koi 14 oz gratis" di Hadiahku, dipakai di Kasir lewat kode TK-.
+--  * Hadiah (keputusan pemilik 9 Des): voucher "Teh Tarik Tjap Dua Koi SIZE M gratis" di Hadiahku, dipakai di Kasir lewat kode TK-.
 --    Nama hadiah bisa diganti pemilik di Admin (kk_settings.ultah_hadiah); ultah_tarikan (tarikan gacha) tetap ada, bawaan 0.
 --  * Syarat anti curang tetap: sudah pernah belanja + akun minimal 30 hari.
 --  * Tarikan ulang tahun tercatat terpisah di kk_pulls (nota 'ULTAH').
@@ -20,7 +20,7 @@ alter table public.kk_members add column if not exists ultah_sisa integer not nu
 insert into public.kk_program(key, value, note) values
   ('ultah_voucher', 1, 'Hadiah ulang tahun: 1 = voucher (nama di kk_settings.ultah_hadiah) masuk Hadiahku, 0 = tidak')
 on conflict (key) do nothing;
-alter table public.kk_settings add column if not exists ultah_hadiah text not null default 'Teh Tarik Tjap Dua Koi 14 oz gratis';
+alter table public.kk_settings add column if not exists ultah_hadiah text not null default 'Teh Tarik Tjap Dua Koi SIZE M gratis';
 
 -- Hari ulang tahun yang sedang/akan datang: tahun ini, atau tahun depan bila jendela tahun ini sudah lewat.
 create or replace function public.kk__ultah_hari(p_birthday date, p_today date) returns date

@@ -3,7 +3,7 @@
 -- Jalankan SETELAH kolam/setup.sql (dan kasir/setup.sql bila ada). Aman diulang. Batal: kolam/batal-cap.sql.
 --
 -- Aturan (keputusan pemilik 8 Des):
---  * 10 cap = 1 voucher Teh Tarik Tjap Dua Koi 14 oz gratis di Hadiahku (dipakai di Kasir lewat kode TK-, sama seperti hadiah lain).
+--  * 10 cap = 1 voucher Teh Tarik Tjap Dua Koi SIZE M gratis di Hadiahku (dipakai di Kasir lewat kode TK-, sama seperti hadiah lain).
 --  * Kartu pertama mulai dari 5 cap gratis: member baru DAN member lama saat file ini pertama dijalankan.
 --    Setelah penuh, kartu berikutnya mulai dari 0.
 --  * 1 cap per kunjungan: nota yang diklaim (kode atau nota lama) dengan total minimal cap_min, maksimal 1 cap per hari (WITA).
@@ -21,7 +21,7 @@ insert into public.kk_program(key, value, note) values
   ('cap_target', 10, 'Jumlah cap untuk 1 hadiah'),
   ('cap_min', 20000, 'Total nota minimal (Rp) untuk 1 cap')
 on conflict (key) do nothing;
-alter table public.kk_settings add column if not exists cap_hadiah text not null default 'Teh Tarik Tjap Dua Koi 14 oz gratis';
+alter table public.kk_settings add column if not exists cap_hadiah text not null default 'Teh Tarik Tjap Dua Koi SIZE M gratis';
 
 create table if not exists public.kk_cap_log(
   member_id uuid not null references public.kk_members(user_id) on delete cascade,
@@ -48,7 +48,7 @@ begin
   if not found then return new; end if;
   update kk_members set cap = cap + 1 where user_id = new.claimed_by returning cap into v_cap;
   if v_cap >= v_target then
-    perform kk__give_bonus(new.claimed_by, coalesce((select cap_hadiah from kk_settings where id = 1), 'Teh Tarik Tjap Dua Koi 14 oz gratis') || ' · kartu cap');
+    perform kk__give_bonus(new.claimed_by, coalesce((select cap_hadiah from kk_settings where id = 1), 'Teh Tarik Tjap Dua Koi SIZE M gratis') || ' · kartu cap');
     update kk_members set cap = 0, cap_kartu = cap_kartu + 1 where user_id = new.claimed_by;
   end if;
   return new;
@@ -81,7 +81,7 @@ begin
   if not found then return null; end if;
   return jsonb_build_object('aktif', kk__prog('cap_aktif', 1) = 1, 'cap', m.cap, 'target', greatest(1, kk__prog('cap_target', 10)),
     'kartu', m.cap_kartu, 'min', kk__prog('cap_min', 20000),
-    'hadiah', coalesce((select cap_hadiah from kk_settings where id = 1), 'Teh Tarik Tjap Dua Koi 14 oz gratis'),
+    'hadiah', coalesce((select cap_hadiah from kk_settings where id = 1), 'Teh Tarik Tjap Dua Koi SIZE M gratis'),
     'hari_ini', exists (select 1 from kk_cap_log where member_id = m.user_id and hari = (now() at time zone 'Asia/Makassar')::date));
 end $$;
 revoke execute on function public.kk_cap_saya() from public, anon;
