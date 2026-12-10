@@ -482,7 +482,7 @@ body.ada-tab .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 80px)}
 @keyframes struk-keluar{0%{transform:translateY(-34px)}75%,100%{transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){.pr-struk{transform:none}}
 html.cepat .pr-struk{transform:none}
-/* Tahap 18: status waste stok (wajar / perhatikan / periksa) */
+/* Tahap 18: status selisih stok (wajar / perhatikan / periksa) */
 .waste-ok{color:var(--hijau);font-weight:600}
 .waste-kuning{color:var(--emas-teks,#7a5a12);font-weight:600}
 .waste-merah{color:var(--marun);font-weight:700}

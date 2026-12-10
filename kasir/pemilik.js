@@ -87,18 +87,18 @@ function peringatan(d){const w=[];
   if(d.drawer_over)w.push(`Uang seharusnya di laci ${rp(d.drawer_over)}, melewati batas. Ambil/setor sebagian (Atur → Laci kas).`);
   for(const k of d.selisih_berulang||[])w.push(`Kasir ${esc(k.cashier||"-")}: kas kurang di ${esc(k.shifts)} shift dalam 30 hari (total ${esc(tanda(k.total))}).`);
   for(const x of d.suspicious||[])w.push(`Nota ${esc(x.no)}: ${esc(x.reason)}.`);
-  // waste stok masuk daftar periksa hanya bila melewati batas merah pemilik (bawaan 8% dari pemakaian)
-  if(d.stock&&d.stock.selisih_minus<0){const x=wasteStok(d.stock);if(x.kelas==="merah")w.push(`Waste stok ${esc(x.label)} dari pemakaian (kekurangan ${esc(tanda(d.stock.selisih_minus))}), di atas batas ${esc(d.stock.waste_max)}%. Rinciannya di tab Stok → Selisih.`)}
+  // selisih stok masuk daftar periksa hanya bila melewati batas merah pemilik (bawaan 5% dari pemakaian); waste tercatat tidak
+  if(d.stock&&d.stock.selisih_minus<0){const x=selisihStok(d.stock);if(x.kelas==="merah")w.push(`Selisih stok tak terjelaskan ${esc(window.KasirStok.teksPct(x.pct))} dari pemakaian (${esc(tanda(d.stock.selisih_minus))}), di atas batas ${esc(d.stock.selisih_max)}%. Rinciannya di tab Stok → Selisih.`)}
   return w}
 // Ringkasan hitung stok (laporan harian/rentang): jumlah hitung, nilai selisih, 5 selisih terbesar.
-const wasteStok=st=>{const x=window.KasirStok.waste(-Number(st.selisih_minus),Number(st.pakai_value),st);
-  return {...x,label:x.pct==null?"tanpa pemakaian":`${window.KasirStok.fmt(Math.round(x.pct*10)/10)}%`}};
-function vStokLaporan(st,id){if(!st)return "";const K=window.KasirStok,ws=wasteStok(st);
+const selisihStok=st=>window.KasirStok.status(-Number(st.selisih_minus),Number(st.pakai_hitung_value),st);
+function vStokLaporan(st,id){if(!st)return "";const K=window.KasirStok,ss=selisihStok(st),pw=K.persen(Number(st.waste_value),Number(st.pakai_value));
   const w=(st.worst||[]).map(x=>baris(`${esc(x.name)} ${esc(K.fmtTanda(x.selisih))} ${esc(K.sat(x.unit))}${x.cups!=null?`<span class="small muted"> ≈ ${esc(K.fmtTanda(x.cups))} cup</span>`:""}`,
     x.value?esc(tanda(x.value)):"-")).join("");
   return `<section class="card" id="${id}"><h3>Stok</h3>${baris("Hitung stok",`${esc(st.counts)} kali`)}
-    ${baris("Kekurangan",st.counts?esc(st.selisih_minus?tanda(st.selisih_minus):"Rp0"):"-")}
-    ${baris("Waste dari pemakaian",st.counts?`<span class="waste-${ws.kelas}">${esc(ws.label)} · ${esc(ws.teks)}</span>`:"-")}
+    ${baris("Waste tercatat",st.waste_value?`${esc(K.teksPct(pw))} · ${rp(st.waste_value)}`:"Rp0")}
+    ${(st.waste_by_reason||[]).length?`<div class="small muted">${st.waste_by_reason.map(x=>`${esc(K.ALASAN_WASTE[x.reason]||x.reason)} ${rp(x.value)}`).join(" · ")}</div>`:""}
+    ${baris("Selisih tak terjelaskan",st.counts?`<span class="waste-${ss.kelas}">${esc(K.teksPct(ss.pct))} · ${esc(st.selisih_minus?tanda(st.selisih_minus):"Rp0")} · ${esc(ss.teks)}</span>`:"-")}
     ${baris("Nilai selisih (bersih)",st.counts?esc(st.selisih_value?tanda(st.selisih_value):"Rp0"):"-")}${w}</section>`}
 // Bagian yang jarang dilihat dilipat; status buka/tutup diingat selama aplikasi terbuka (render ulang tidak menutupnya).
 const BUKA={};

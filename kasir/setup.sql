@@ -3882,33 +3882,122 @@ end $$;
 revoke execute on function public.pos_nota_publik(text) from public;
 grant execute on function public.pos_nota_publik(text) to anon, authenticated;
 
--- ===== Tahap 18 (10 Des 2026): batas waste wajar untuk selisih hitung stok =====
--- Keputusan pemilik 10 Des: susut bahan 5–8% dari pemakaian masih wajar. Bawaan 5% (kuning) dan 8% (merah); diubah di Atur.
--- Pemakaian seharusnya per bahan = terjual (setelah batal) + dipakai produksi, hanya bahan yang dihitung di rentang itu.
--- Persen waste = kekurangan hitung ÷ pemakaian seharusnya. Kelebihan stok tidak dihitung sebagai waste.
--- Batalkan: jalankan kasir/batal-tahap18.sql (kolom batas dihapus, fungsi kembali seperti Tahap 17).
-alter table public.pos_settings add column if not exists waste_warn numeric not null default 5;
-alter table public.pos_settings add column if not exists waste_max numeric not null default 8;
+-- ===== Tahap 18 (10 Des 2026): waste tercatat + batas selisih tak terjelaskan =====
+-- Keputusan pemilik 10 Des: "Pakai 3/5 + catat waste".
+--  * Kasir/pemilik mencatat bahan yang dibuang (tumpah, basi/kedaluwarsa, tester, gelas gagal, lainnya) dengan foto wajib.
+--    Stok seharusnya ikut berkurang (pergerakan 'waste'), jadi waste tercatat TIDAK masuk selisih hitung.
+--  * Selisih tak terjelaskan = hitungan − stok seharusnya (sudah dikurangi jual dan waste tercatat).
+--    Persen = kekurangan ÷ pemakaian seharusnya (terjual setelah batal + dipakai produksi), hanya bahan yang dihitung.
+--    Bawaan: sampai 3% wajar (hijau), 3–5% perhatikan (kuning), di atas 5% periksa (merah). Diubah pemilik.
+-- Batalkan: jalankan kasir/batal-tahap18.sql (catatan waste diubah jadi 'koreksi' supaya stok tetap sama).
+alter table public.pos_stock_moves drop constraint if exists pos_stock_moves_kind_check;
+alter table public.pos_stock_moves add constraint pos_stock_moves_kind_check
+  check (kind in ('masuk','jual','produksi_masuk','produksi_keluar','hitung','koreksi','batal','waste'));
+alter table public.pos_stock_moves add column if not exists reason text;
 do $$ begin
-  if not exists (select 1 from pg_constraint where conname = 'pos_settings_waste_ok') then
-    alter table public.pos_settings add constraint pos_settings_waste_ok
-      check (waste_warn > 0 and waste_warn < waste_max and waste_max <= 50);
+  if not exists (select 1 from pg_constraint where conname = 'pos_stock_moves_reason_ok') then
+    alter table public.pos_stock_moves add constraint pos_stock_moves_reason_ok
+      check (reason is null or reason in ('tumpah','basi','tester','gagal','lainnya'));
+  end if;
+end $$;
+create index if not exists pos_stock_moves_waste on public.pos_stock_moves(at) where kind = 'waste';
+alter table public.pos_settings add column if not exists selisih_warn numeric not null default 3;
+alter table public.pos_settings add column if not exists selisih_max numeric not null default 5;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'pos_settings_selisih_ok') then
+    alter table public.pos_settings add constraint pos_settings_selisih_ok
+      check (selisih_warn > 0 and selisih_warn < selisih_max and selisih_max <= 50);
   end if;
 end $$;
 
--- Ringkasan waste dari baris pos__stock_rows: nilai pemakaian (Rp) bahan yang dihitung + batas dari setelan. Internal.
+create or replace function public.pos__stock_rows(p_from timestamptz, p_to timestamptz) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with c14 as (select name, max(qty) as qty from pos__resep_c() where size = '14' group by name),
+  x as (
+    select i.id, i.name, i.unit, i.cost_per_unit, i.active, c14.qty as qty14,
+           coalesce(sum(m.qty) filter (where m.at < p_from), 0) as start,
+           coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind = 'masuk'), 0) as masuk,
+           coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind = 'jual'), 0) as jual,
+           coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind in ('produksi_masuk', 'produksi_keluar')), 0) as produksi,
+           coalesce(sum(m.qty) filter (where m.at >= p_from and (m.kind = 'batal' or (m.kind = 'hitung' and m.nota_id is not null))), 0) as batal,
+           coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind = 'koreksi'), 0) as koreksi,
+           coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind = 'waste'), 0) as waste,
+           coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind = 'hitung' and m.nota_id is null), 0) as selisih,
+           count(*) filter (where m.at >= p_from and m.kind = 'hitung' and m.nota_id is null) as hitung_n,
+           count(*) filter (where m.at >= p_from) as gerak_n
+      from pos_ingredients i
+      left join pos_stock_moves m on m.ingredient_id = i.id and m.at < p_to
+      left join c14 on c14.name = i.name
+     group by i.id, i.name, i.unit, i.cost_per_unit, i.active, c14.qty)
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'ingredient_id', x.id, 'name', x.name, 'unit', x.unit, 'cost_per_unit', x.cost_per_unit,
+           'start', x.start, 'masuk', x.masuk, 'jual', x.jual, 'produksi', x.produksi, 'batal', x.batal,
+           'koreksi', x.koreksi, 'waste', x.waste,
+           'expected_end', x.start + x.masuk + x.jual + x.produksi + x.batal + x.koreksi + x.waste,
+           'end', x.start + x.masuk + x.jual + x.produksi + x.batal + x.koreksi + x.waste + x.selisih,
+           'counts', x.hitung_n,
+           'last_counted', l.counted, 'last_count_at', l.at,
+           'selisih', x.selisih,
+           'value', round(x.selisih * x.cost_per_unit)::bigint,
+           'cups', case when x.qty14 is null or x.hitung_n = 0 then null else round(x.selisih / x.qty14, 1) end)
+         order by x.id), '[]'::jsonb)
+    from x
+    left join lateral (select m.counted, m.at from pos_stock_moves m
+                        where m.ingredient_id = x.id and m.kind = 'hitung' and m.nota_id is null and m.at >= p_from and m.at < p_to
+                        order by m.at desc, m.id desc limit 1) l on true
+   where x.active or x.gerak_n > 0
+$$;
+revoke execute on function public.pos__stock_rows(timestamptz, timestamptz) from public, anon, authenticated;
+
+-- Pemakaian seharusnya satu baris bahan (jumlah satuan): terjual setelah batal + dipakai produksi. Internal.
+create or replace function public.pos__pakai(e jsonb) returns numeric
+language sql immutable as $$
+  select greatest(0, -((e->>'jual')::numeric + (e->>'batal')::numeric)) + greatest(0, -(e->>'produksi')::numeric)
+$$;
+revoke execute on function public.pos__pakai(jsonb) from public, anon, authenticated;
+
+-- Ringkasan waste & selisih dari baris pos__stock_rows (rupiah). Internal.
+--  pakai_value: pemakaian seharusnya semua bahan (dasar persen waste tercatat)
+--  pakai_hitung_value: pemakaian bahan yang dihitung saja (dasar persen selisih tak terjelaskan)
 create or replace function public.pos__waste_info(p_rows jsonb) returns jsonb
 language sql stable security definer set search_path = public as $$
+  with r as (select e, coalesce((e->>'cost_per_unit')::numeric, 0) as c
+               from jsonb_array_elements(coalesce(p_rows, '[]'::jsonb)) e)
   select jsonb_build_object(
-    'waste_warn', (select waste_warn from pos_settings where id = 1),
-    'waste_max', (select waste_max from pos_settings where id = 1),
-    'pakai_value', coalesce((select round(sum((greatest(0, -((e->>'jual')::numeric + (e->>'batal')::numeric))
-                                               + greatest(0, -(e->>'produksi')::numeric))
-                                              * coalesce((e->>'cost_per_unit')::numeric, 0)))::bigint
-                               from jsonb_array_elements(coalesce(p_rows, '[]'::jsonb)) e
-                              where (e->>'counts')::int > 0), 0))
+    'selisih_warn', (select selisih_warn from pos_settings where id = 1),
+    'selisih_max', (select selisih_max from pos_settings where id = 1),
+    'pakai_value', coalesce((select round(sum(pos__pakai(e) * c))::bigint from r), 0),
+    'pakai_hitung_value', coalesce((select round(sum(pos__pakai(e) * c))::bigint from r where (e->>'counts')::int > 0), 0),
+    'waste_value', coalesce((select round(sum(-(e->>'waste')::numeric * c))::bigint from r), 0))
 $$;
 revoke execute on function public.pos__waste_info(jsonb) from public, anon, authenticated;
+
+-- Rincian waste tercatat dalam rentang: per alasan, per kasir, per hari, dan 30 catatan terakhir. Internal.
+create or replace function public.pos__waste_detail(p_from timestamptz, p_to timestamptz) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with w as (select m.*, round(-m.qty * coalesce(i.cost_per_unit, 0))::bigint as value, i.name as bahan, i.unit,
+                    coalesce(st.name, '') as kasir, (m.at at time zone 'Asia/Makassar')::date as day
+               from pos_stock_moves m join pos_ingredients i on i.id = m.ingredient_id
+               left join kk_staff st on st.user_id = m.by_user
+              where m.kind = 'waste' and m.at >= p_from and m.at < p_to),
+  -- satu catatan = satu kali tekan Simpan (bahan-bahan satu menu punya waktu, orang, dan foto yang sama)
+  c as (select at, by_user, kasir, reason, note, photo_path, day, sum(value) as value,
+               jsonb_agg(jsonb_build_object('name', bahan, 'unit', unit, 'qty', -qty) order by ingredient_id) as items
+          from w group by at, by_user, kasir, reason, note, photo_path, day)
+  select jsonb_build_object(
+    'waste_by_reason', coalesce((select jsonb_agg(x order by (x->>'value')::bigint desc) from (select jsonb_build_object('reason', reason,
+        'n', count(*), 'value', sum(value)) as x from c group by reason) y), '[]'::jsonb),
+    'waste_by_cashier', coalesce((select jsonb_agg(x order by (x->>'value')::bigint desc) from (select jsonb_build_object('cashier', kasir,
+        'n', count(*), 'value', sum(value),
+        'top_reason', (select c2.reason from c c2 where c2.kasir = c.kasir group by c2.reason order by count(*) desc, c2.reason limit 1)) as x
+        from c group by kasir) y), '[]'::jsonb),
+    'waste_by_day', coalesce((select jsonb_agg(jsonb_build_object('day', day, 'n', n, 'value', v) order by day)
+        from (select day, count(*) as n, sum(value) as v from c group by day) d), '[]'::jsonb),
+    'waste_list', coalesce((select jsonb_agg(jsonb_build_object('at', at, 'cashier', kasir, 'reason', reason, 'note', note,
+        'value', value, 'items', items) order by at desc)
+        from (select * from c order by at desc limit 30) l), '[]'::jsonb))
+$$;
+revoke execute on function public.pos__waste_detail(timestamptz, timestamptz) from public, anon, authenticated;
 
 create or replace function public.pos_stock_report(p_from date, p_to date) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
@@ -3925,7 +4014,8 @@ begin
     'counts', (select count(*) from pos_stock_counts where at >= v_from and at < v_to),
     'selisih_value', coalesce((select sum((e->>'value')::bigint) from jsonb_array_elements(v_rows) e), 0),
     'selisih_minus', coalesce((select sum((e->>'value')::bigint) from jsonb_array_elements(v_rows) e
-                                 where (e->>'value')::bigint < 0), 0)) || pos__waste_info(v_rows);
+                                 where (e->>'value')::bigint < 0), 0))
+    || pos__waste_info(v_rows) || pos__waste_detail(v_from, v_to);
 end $$;
 
 create or replace function public.pos__stock_summary(p_from timestamptz, p_to timestamptz) returns jsonb
@@ -3941,12 +4031,58 @@ language sql stable security definer set search_path = public as $$
                                         'cups', e->'cups') as e
                                  from r where (e->>'selisih')::numeric <> 0
                                 order by abs((e->>'value')::numeric) desc, abs((e->>'selisih')::numeric) desc limit 5) w),
-                      '[]'::jsonb)) || pos__waste_info((select j from rows))
+                      '[]'::jsonb),
+    'waste_by_reason', pos__waste_detail(p_from, p_to)->'waste_by_reason') || pos__waste_info((select j from rows))
 $$;
 revoke execute on function public.pos__stock_summary(timestamptz, timestamptz) from public, anon, authenticated;
 
--- Pemilik: ubah batas waste (persen). Kuning harus di bawah merah; merah paling tinggi 50%.
-create or replace function public.pos_waste_set(p_warn numeric, p_max numeric) returns jsonb
+-- Catat waste. Kasir: shift terbuka miliknya. Pemilik (2 langkah): kapan saja. Foto wajib untuk semua.
+-- Pilih SATU: p_variant (menu; bahan dihitung dari resep × jumlah gelas) atau p_ingredient (bahan; jumlah dalam satuannya).
+create or replace function public.pos_waste_record(p_variant bigint, p_ingredient bigint, p_qty numeric,
+  p_reason text, p_note text, p_photo_path text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_owner boolean := kk_owner_mfa(); v_photo text := nullif(trim(coalesce(p_photo_path, '')), '');
+  v_note text := nullif(left(trim(coalesce(p_note, '')), 200), ''); v_shift bigint; v_at timestamptz := clock_timestamp();
+  v_items jsonb; v_value bigint;
+begin
+  if not v_owner and not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  if (p_variant is null) = (p_ingredient is null) then raise exception 'Pilih satu: menu atau bahan'; end if;
+  if coalesce(p_reason, '') not in ('tumpah','basi','tester','gagal','lainnya') then raise exception 'Pilih alasan waste'; end if;
+  if p_reason = 'lainnya' and length(coalesce(v_note, '')) < 3 then raise exception 'Tulis alasannya (minimal 3 huruf)'; end if;
+  if p_qty is null or p_qty <= 0 then raise exception 'Jumlah tidak valid'; end if;
+  if p_variant is not null and (p_qty > 50 or p_qty <> trunc(p_qty)) then raise exception 'Jumlah gelas 1 sampai 50'; end if;
+  if p_ingredient is not null and p_qty > 100000 then raise exception 'Jumlah bahan terlalu besar'; end if;
+  if v_photo is null then raise exception 'Foto wajib'; end if;
+  if not pos__photo_ok(v_photo) then raise exception 'Foto bukti tidak ditemukan'; end if;
+  if pos__photo_used(v_photo, false) then raise exception 'Foto bukti sudah dipakai'; end if;
+  select id into v_shift from pos_shifts where cashier = auth.uid() and closed_at is null order by opened_at desc, id desc limit 1;
+  if v_shift is null and not v_owner then raise exception 'Buka shift dulu'; end if;
+  if p_variant is not null then
+    if not exists (select 1 from pos_variants where id = p_variant) then raise exception 'Menu tidak ada'; end if;
+    select jsonb_agg(jsonb_build_object('ing', ingredient_id, 'qty', qty * p_qty)) into v_items from pos_recipes where variant_id = p_variant;
+    if v_items is null then raise exception 'Menu ini belum punya resep. Pilih bahannya satu per satu.'; end if;
+    v_note := left(concat_ws(' · ', (select i.name || ' ' || v.name || ' × ' || p_qty::int from pos_variants v
+                                       join pos_items i on i.id = v.item_id where v.id = p_variant), v_note), 200);
+  else
+    if not exists (select 1 from pos_ingredients where id = p_ingredient and active) then raise exception 'Bahan tidak ada'; end if;
+    v_items := jsonb_build_array(jsonb_build_object('ing', p_ingredient, 'qty', p_qty));
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('pos_stock', 0));
+  insert into pos_stock_moves(ingredient_id, kind, qty, note, reason, photo_path, by_user, source, at)
+  select (x->>'ing')::bigint, 'waste', -(x->>'qty')::numeric, v_note, p_reason, v_photo, auth.uid(), 'app', v_at
+    from jsonb_array_elements(v_items) x;
+  select coalesce(round(sum((x->>'qty')::numeric * coalesce(i.cost_per_unit, 0))), 0)::bigint into v_value
+    from jsonb_array_elements(v_items) x join pos_ingredients i on i.id = (x->>'ing')::bigint;
+  perform pos__audit('pos_stock_moves', null, 'waste', null,
+    jsonb_build_object('shift_id', v_shift, 'variant', p_variant, 'ingredient', p_ingredient, 'qty', p_qty,
+                       'reason', p_reason, 'note', v_note, 'items', v_items, 'value', v_value));
+  return jsonb_build_object('ok', true, 'value', v_value, 'n', jsonb_array_length(v_items));
+end $$;
+revoke execute on function public.pos_waste_record(bigint, bigint, numeric, text, text, text) from public, anon;
+grant execute on function public.pos_waste_record(bigint, bigint, numeric, text, text, text) to authenticated;
+
+-- Pemilik: ubah batas selisih tak terjelaskan (persen). Kuning harus di bawah merah; merah paling tinggi 50%.
+create or replace function public.pos_selisih_batas_set(p_warn numeric, p_max numeric) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare v_old jsonb;
 begin
@@ -3954,10 +4090,10 @@ begin
   if p_warn is null or p_max is null or p_warn <= 0 or p_warn >= p_max or p_max > 50 then
     raise exception 'Batas kuning harus di atas 0 dan di bawah batas merah; merah paling tinggi 50%%';
   end if;
-  select jsonb_build_object('warn', waste_warn, 'max', waste_max) into v_old from pos_settings where id = 1;
-  update pos_settings set waste_warn = round(p_warn, 1), waste_max = round(p_max, 1) where id = 1;
-  perform pos__audit('pos_settings', '1', 'batas_waste', v_old, jsonb_build_object('warn', round(p_warn, 1), 'max', round(p_max, 1)));
-  return jsonb_build_object('waste_warn', round(p_warn, 1), 'waste_max', round(p_max, 1));
+  select jsonb_build_object('warn', selisih_warn, 'max', selisih_max) into v_old from pos_settings where id = 1;
+  update pos_settings set selisih_warn = round(p_warn, 1), selisih_max = round(p_max, 1) where id = 1;
+  perform pos__audit('pos_settings', '1', 'batas_selisih', v_old, jsonb_build_object('warn', round(p_warn, 1), 'max', round(p_max, 1)));
+  return jsonb_build_object('selisih_warn', round(p_warn, 1), 'selisih_max', round(p_max, 1));
 end $$;
-revoke execute on function public.pos_waste_set(numeric, numeric) from public, anon;
-grant execute on function public.pos_waste_set(numeric, numeric) to authenticated;
+revoke execute on function public.pos_selisih_batas_set(numeric, numeric) from public, anon;
+grant execute on function public.pos_selisih_batas_set(numeric, numeric) to authenticated;
