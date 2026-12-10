@@ -273,3 +273,31 @@ test("kasir catat waste: menu (resep × gelas) dan bahan, foto wajib, stok ikut 
   assert.deepEqual(rows, [{ reason: "lainnya", foto: 1 }, { reason: "tumpah", foto: 1 }]);
   await context.close();
 }));
+
+test("kru ajukan libur dari HP, pemilik melihat tanda terlambat lalu menyetujui; hari itu jadi libur", () => lingkungan(async ({ server, browser, sql }) => {
+  const { context, page, buka } = await bukaHalaman(browser, server);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await siapJual(page, buka, server);
+  await tab(page, "Kas").click();
+  await page.getByRole("button", { name: "Ajukan libur / sakit" }).click();
+  const besok = (await sql.query("select to_char((now() at time zone 'Asia/Makassar')::date + 1, 'YYYY-MM-DD') as d")).rows[0].d;
+  await page.getByLabel("Tanggal").fill(besok);
+  await page.getByText(/tetap bisa dikirim, ditandai terlambat/).waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  await page.getByRole("button", { name: "Kirim pengajuan" }).click();
+  await page.getByText(/Pengajuan terkirim \(ditandai terlambat\)/).first().waitFor();
+  await page.locator("#libur-saya").getByText("menunggu pemilik").waitFor();
+  await context.close();
+
+  const p = await bukaHalaman(browser, server);
+  await p.buka();
+  await masuk(p.page, "pemilik@uji.id");
+  await tab(p.page, "Setujui").click();
+  const kartu = p.page.locator(".kartu-libur");
+  await kartu.getByText("terlambat").waitFor();
+  await kartu.getByRole("button", { name: "Setujui", exact: true }).click();
+  await kartu.getByRole("button", { name: /Yakin setujui/ }).click();
+  await p.page.getByText(/disetujui\./).first().waitFor();
+  assert.deepEqual((await sql.query("select off from pos_schedule where day = $1::date", [besok])).rows, [{ off: true }]);
+  await p.context.close();
+}));

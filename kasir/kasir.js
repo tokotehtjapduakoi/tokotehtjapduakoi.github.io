@@ -558,8 +558,48 @@ function vAbsen(){const d=AB.data;if(!d){if(!AB.muat&&!AB.gagal)setTimeout(muatA
   ${AB.pesan?`<p class="err">${esc(AB.pesan)}</p>`:""}
   <button type="button" class="btn${masuk?" ghost":""}" id="absen-btn"${AB.sibuk?" disabled":""}>${AB.sibuk?"Menyimpan...":masuk?"Absen pulang (selfie)":"Absen masuk (selfie)"}</button>
   <p class="small muted">Jam kerja bulan ini ${esc(d.hours_month)} jam</p>
-  ${(d.schedule||[]).length?`<div class="small">Jadwal: ${d.schedule.map(s=>`${hari[new Date(s.day+"T00:00:00").getDay()]} ${esc(s.start)}-${esc(s.end)}`).join(" · ")}</div>`:""}</section>`}
-function bindAbsen(){const b=$("absen-btn");if(!b)return;b.onclick=async()=>{if(AB.sibuk)return;const kind=AB.data&&AB.data.last&&AB.data.last.kind==="masuk"?"pulang":"masuk";
+  ${(d.schedule||[]).length?`<div class="small">Jadwal: ${d.schedule.map(s=>`${hari[new Date(s.day+"T00:00:00").getDay()]} ${esc(s.day.slice(8))} ${s.off?"<b>libur</b>":`${esc(s.start)}-${esc(s.end)}`}`).join(" · ")}</div>`:""}
+  ${vLiburSaya(d)}</section>`}
+/* ---------- Ajukan libur (kru): hari biasa H-3, Sabtu/Minggu & hari khusus H-7 (angka dari setelan pemilik).
+   Terlambat atau bentrok tetap terkirim dengan tanda; sakit/darurat boleh mendadak dengan foto atau keterangan. ---------- */
+const LB0=()=>({buka:false,hari:"",jenis:"libur",alasan:"",foto:null,fotoUrl:null,sibuk:false,pesan:""});
+let LB=LB0();
+const STATUS_LIBUR={menunggu:"menunggu pemilik",ok:"disetujui",ditolak:"ditolak"};
+function batasLibur(d,hari){if(!hari)return null;const r=d.rules||{},t=new Date(Date.now()+8*36e5).toISOString().slice(0,10);
+  const dow=new Date(hari+"T00:00:00Z").getUTCDay(),ramai=dow===0||dow===6||(d.special||[]).includes(hari);
+  const selisih=Math.round((new Date(hari+"T00:00:00Z")-new Date(t+"T00:00:00Z"))/864e5),butuh=ramai?r.h_ramai:r.h_biasa;
+  return {ramai,butuh,telat:LB.jenis==="libur"&&selisih<butuh}}
+function vLiburSaya(d){const saya=(d.leave||[]).map(l=>`<div class="rg"><span>${esc(l.day.slice(5))} · ${esc(l.kind)}${l.late?" · terlambat":""}${l.clash?" · bentrok":""}</span>
+    <span class="lencana ${l.status==="ditolak"?"merah":l.status==="menunggu"?"kuning":"hijau"}">${esc(STATUS_LIBUR[l.status]||l.status)}</span></div>`).join("");
+  if(!LB.buka)return `${saya?`<div id="libur-saya"><div class="small muted">Pengajuan libur</div>${saya}</div>`:""}<button type="button" class="btn sm ghost" id="libur-buka">Ajukan libur / sakit</button>`;
+  const b=batasLibur(d,LB.hari),r=d.rules||{};
+  return `<div id="libur-form"><h3>Ajukan libur</h3>
+    <div class="metode" role="group" aria-label="Jenis"><button type="button" data-ljenis="libur" aria-pressed="${LB.jenis==="libur"}">Libur</button><button type="button" data-ljenis="sakit" aria-pressed="${LB.jenis==="sakit"}">Sakit / darurat</button></div>
+    <label for="libur-hari">Tanggal<input id="libur-hari" type="date" value="${esc(LB.hari)}"></label>
+    <p class="small muted">${LB.jenis==="sakit"?"Untuk hari ini atau besok. Lampirkan foto (surat dokter, dll.) atau tulis keterangan.":`Hari biasa minimal H-${esc(r.h_biasa)}, Sabtu/Minggu & hari khusus H-${esc(r.h_ramai)}. Maksimal ${esc(r.maks)} kru libur per hari.`}</p>
+    ${b&&b.telat?`<p class="warn">Kurang dari H-${esc(b.butuh)}${b.ramai?" (hari ramai)":""}: tetap bisa dikirim, ditandai terlambat, pemilik yang memutuskan.</p>`:""}
+    <label for="libur-alasan">Keterangan${LB.jenis==="sakit"?" (minimal 10 huruf bila tanpa foto)":" (opsional)"}<input id="libur-alasan" maxlength="200" autocomplete="off" value="${esc(LB.alasan)}"></label>
+    ${LB.jenis==="sakit"?`<div class="fotobox"><button type="button" class="btn ghost" id="libur-foto"${LB.sibuk?" disabled":""}>${LB.foto?"Ganti foto":"Foto bukti (opsional)"}</button>
+      ${LB.fotoUrl?`<img class="prat" src="${esc(LB.fotoUrl)}" alt="Pratinjau bukti sakit">`:""}</div>`:""}
+    <p class="err" role="alert">${esc(LB.pesan)}</p>
+    <button type="button" class="btn" id="libur-kirim"${LB.sibuk||!LB.hari?" disabled":""}>${LB.sibuk?"Mengirim...":"Kirim pengajuan"}</button>
+    <button type="button" class="btn ghost" id="libur-batal">Tidak jadi</button></div>`}
+function bindLibur(){const tutup=()=>{if(LB.fotoUrl)URL.revokeObjectURL(LB.fotoUrl);LB=LB0();render()};
+  const bk=$("libur-buka");if(bk)bk.onclick=()=>{LB.buka=true;render()};
+  const bt=$("libur-batal");if(bt)bt.onclick=tutup;
+  document.querySelectorAll("[data-ljenis]").forEach(b=>b.onclick=()=>{LB.jenis=b.dataset.ljenis;render()});
+  const h=$("libur-hari");if(h)h.onchange=()=>{LB.hari=h.value;render()};
+  const a=$("libur-alasan");if(a)a.oninput=()=>{LB.alasan=a.value};
+  const f=$("libur-foto");if(f)f.onclick=async()=>{try{const x=await KasirFoto.kecilkan(await KasirFoto.ambil());if(LB.fotoUrl)URL.revokeObjectURL(LB.fotoUrl);
+      LB.foto=x;LB.fotoUrl=URL.createObjectURL(x);render()}catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))toast(errMsg(e),"galat")}};
+  const k=$("libur-kirim");if(k)k.onclick=async()=>{if(LB.sibuk||!LB.hari)return;LB.sibuk=true;LB.pesan="";render();
+    try{let path=null;if(LB.foto&&LB.jenis==="sakit"){path=`${S.user.id}/libur-${acak()}.jpg`;
+        const {error}=await S.sb.storage.from("bukti").upload(path,LB.foto,{contentType:"image/jpeg",upsert:false});if(error)throw error}
+      const r=await rpc("pos_leave_request",{p_day:LB.hari,p_kind:LB.jenis,p_reason:LB.alasan.trim(),p_photo_path:path});
+      toast(`Pengajuan terkirim${r.late?" (ditandai terlambat)":""}${r.clash?" (bentrok dengan kru lain)":""}. Tunggu keputusan pemilik.`);
+      if(LB.fotoUrl)URL.revokeObjectURL(LB.fotoUrl);LB=LB0();AB.data=null;AB.gagal=false}
+    catch(e){LB.sibuk=false;LB.pesan=errMsg(e)}render()}}
+function bindAbsen(){bindLibur();const b=$("absen-btn");if(!b)return;b.onclick=async()=>{if(AB.sibuk)return;const kind=AB.data&&AB.data.last&&AB.data.last.kind==="masuk"?"pulang":"masuk";
   let foto;try{foto=await KasirFoto.kecilkan(await KasirFoto.ambil())}catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))toast(errMsg(e),"galat");return}
   AB.sibuk=true;AB.pesan="";render();
   try{const c=await lokasi(),path=`${S.user.id}/absen-${acak()}.jpg`;
