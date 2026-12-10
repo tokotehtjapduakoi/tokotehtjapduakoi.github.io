@@ -11,7 +11,7 @@ def jalur(p):
     return f"do $kk$ begin perform set_config('request.path', '{p}', false); end $kk$;\n"
 
 
-SEMUA = ("kolam", "booth", "cek", "mahjong")
+SEMUA = ("booth", "cek")  # pemilik 10 Des: Kolam & Mahjong khusus pemilik
 
 # Daftar final KHUSUS PEMILIK (keputusan pemilik 4 Des): admin ditolak walau semua modul dicentang.
 KHUSUS_PEMILIK = [
@@ -24,7 +24,11 @@ KHUSUS_PEMILIK = [
     "booth_settings_save", "booth_voucher_create", "mj_admin_set", "mj_gate_set", "mj_code_make", "mj_code_off",
     "kk_set_legacy_claim", "kk_set_kasir_nota_manual",
     # hapus/batal nota & void
-    "pos_void_decide", "pos_void_pending", "booth_ticket_cancel", "kk_delete_receipt",
+    "booth_ticket_cancel", "kk_delete_receipt",
+    # Kolam & Mahjong seluruhnya (10 Des)
+    "kk_posting_bonus", "kk_voucher_report", "kk_reset_pin", "mj_admin", "mj_block",
+    # Kasir lain: antrean lewat kk_is_staff; selain batal nota kecil semuanya khusus pemilik
+    "pos_payroll", "pos_waste_record", "pos_selisih_batas_set", "pos_klaim_kasir", "pos_admin_void_max_set",
     # staf, peran, keamanan, perangkat
     "kk_set_staff", "kk_set_peran", "kk_peran_log", "pos_staff_remove", "pos_staff_invite_create",
     "pos_security_status", "pos_settings_save", "pos_site_set", "pos_device_decide", "booth_device_decide",
@@ -107,8 +111,10 @@ def test_set_peran_aturan(db):
     bos, adm = pemilik_admin(db)
     with pytest.raises(SqlError, match="Modul tidak dikenal"):
         db.sql(f"select kk_set_peran('{adm['sub']}', 'admin', '[\"dompet\"]')", sebagai=bos)
-    with pytest.raises(SqlError, match="minimal satu modul"):
-        db.sql(f"select kk_set_peran('{adm['sub']}', 'admin', '[]')", sebagai=bos)
+    for m in ("kolam", "mahjong"):  # 10 Des: tidak bisa lagi diberikan ke admin
+        with pytest.raises(SqlError, match="Modul tidak dikenal"):
+            db.sql(f"select kk_set_peran('{adm['sub']}', 'admin', '[\"{m}\"]')", sebagai=bos)
+    db.sql(f"select kk_set_peran('{adm['sub']}', 'admin', '[]')", sebagai=bos)  # admin tanpa modul: hanya batal nota kecil
     with pytest.raises(SqlError, match="sendiri"):
         db.sql(f"select kk_set_peran('{bos['sub']}', 'admin', '[\"booth\"]')", sebagai=bos)
     bos2 = db.user("bos2@x.id", peran="pemilik")
@@ -146,3 +152,41 @@ def test_nama_fungsi_di_encode_tetap_khusus_pemilik(db):
     for p in ("/rpc/kk_set%5Fstaff", "/rpc/booth_settings%5Fsave", "/rpc/mj_admin%5Fset", "/kk%5Fstaff", "/rpc/KK_SET_STAFF"):
         assert not boleh(db, a2, p), p
     assert boleh(db, a2, "/rpc/booth_admin_overview")
+
+
+# ---------- Admin di Kasir: batal nota kecil (pemilik 10 Des) ----------
+from test_pos_checkout import Toko  # noqa: E402
+
+
+def ajukan_batal(db, toko, nota):
+    return int(db.sql(f"select pos_void_request('{nota['id']}', 'salah input menu')", sebagai=toko.kasir)[0][0])
+
+
+def test_admin_setujui_batal_kecil_maks_1_per_shift(db):
+    toko = Toko(db)
+    adm = db.user("adm@x.id", peran="kasir")
+    db.sql(f"select kk_set_peran('{adm['sub']}', 'admin', '[]')", sebagai=toko.pemilik)
+    a2 = aal2(adm)
+    assert boleh(db, a2, "/rpc/pos_void_pending") and boleh(db, a2, "/rpc/pos_void_decide")
+    assert not boleh(db, a2, "/rpc/pos_report") and not boleh(db, a2, "/rpc/booth_admin_overview")
+    n1, n2 = (toko.checkout(toko.payload()) for _ in range(2))
+    q1, q2 = ajukan_batal(db, toko, n1), ajukan_batal(db, toko, n2)
+    db.sql(jalur("/rpc/pos_void_decide") + f"select pos_void_decide({q1}, true)", sebagai=a2)
+    with pytest.raises(SqlError, match="1 batal nota per shift"):
+        db.sql(jalur("/rpc/pos_void_decide") + f"select pos_void_decide({q2}, true)", sebagai=a2)
+    db.sql(jalur("/rpc/pos_void_decide") + f"select pos_void_decide({q2}, false)", sebagai=a2)  # menolak tetap boleh
+    assert db.sql(f"select status from pos_notas where id in ('{n1['id']}', '{n2['id']}') order by status") == [("batal",), ("lunas",)]
+
+
+def test_admin_batal_di_atas_batas_ditolak_pemilik_bisa_ubah_batas(db):
+    toko = Toko(db)
+    adm = db.user("adm@x.id", peran="kasir")
+    db.sql(f"select kk_set_peran('{adm['sub']}', 'admin', '[\"booth\"]')", sebagai=toko.pemilik)
+    a2 = aal2(adm)
+    db.sql("select pos_admin_void_max_set(10000)", sebagai=toko.pemilik)  # nota contoh Rp15.000
+    q = ajukan_batal(db, toko, toko.checkout(toko.payload()))
+    with pytest.raises(SqlError, match="sampai Rp10000"):
+        db.sql(jalur("/rpc/pos_void_decide") + f"select pos_void_decide({q}, true)", sebagai=a2)
+    with pytest.raises(SqlError, match="Khusus pemilik"):
+        db.sql(jalur("/rpc/pos_admin_void_max_set") + "select pos_admin_void_max_set(99999)", sebagai=a2)
+    db.sql(f"select pos_void_decide({q}, true)", sebagai=toko.pemilik)  # pemilik tanpa batas
