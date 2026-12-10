@@ -4703,7 +4703,7 @@ do $$ declare v_item bigint; v_var bigint; begin
   end if;
   select id into v_var from public.pos_variants where item_id = v_item order by id limit 1;
   if v_var is null then
-    insert into public.pos_variants(item_id, name, price, active) values (v_item, '14 oz', 5000, true) returning id into v_var;
+    insert into public.pos_variants(item_id, name, price, active) values (v_item, 'SIZE M', 5000, true) returning id into v_var;
   end if;
   if not exists (select 1 from public.pos_recipes where variant_id = v_var) then
     insert into public.pos_recipes(variant_id, ingredient_id, qty)
