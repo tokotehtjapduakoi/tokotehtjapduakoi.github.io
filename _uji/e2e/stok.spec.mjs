@@ -247,7 +247,7 @@ test("kasir catat waste: menu (resep × gelas) dan bahan, foto wajib, stok ikut 
   await siapJual(page, buka, server);
   await tab(page, "Kas").click();
   await page.getByRole("button", { name: /Catat waste/ }).click();
-  await page.getByLabel("Menu").selectOption({ label: "Teh Tarik 14 oz" });
+  await page.locator("#w-id").selectOption({ label: "Teh Tarik 14 oz" });
   await page.getByLabel("Jumlah gelas").fill("2");
   await page.getByRole("button", { name: "Tumpah" }).click();
   const simpan = page.getByRole("button", { name: "Simpan waste" });
@@ -260,7 +260,7 @@ test("kasir catat waste: menu (resep × gelas) dan bahan, foto wajib, stok ikut 
   // bahan, alasan Lainnya: catatan wajib
   await page.getByRole("button", { name: /Catat waste/ }).click();
   await page.getByRole("button", { name: "Bahan", exact: true }).click();
-  await page.getByLabel("Bahan").selectOption({ label: "SKM Tiga Sapi (g)" });
+  await page.locator("#w-id").selectOption({ label: "SKM Tiga Sapi (g)" });
   await page.getByLabel(/^Jumlah/).fill("1.000");
   await page.getByRole("button", { name: "Lainnya" }).click();
   await pilihFoto(page, "Foto barang yang dibuang", foto, "Pratinjau foto waste");
