@@ -411,9 +411,10 @@ function vBatalAdmin(){if(!admin()||!mfaOk())return "";
 const tglWita=(geser=0)=>new Date(Date.now()+8*36e5+geser*864e5).toISOString().slice(0,10);
 let pagi=null;
 async function muatPagi(){const coba=async(m,fn,a)=>{if(!modul(m))return null;try{return await rpc(fn,a)}catch(e){if(KoiMfa.sesiHabis(e))throw e;return null}};
-  const [lap,stok,cek,booth,game]=await Promise.all([coba("keuangan","pos_report",{p_day:tglWita(-1)}),coba("kasir","pos_stock_status"),
-    coba("cek","cb_ringkas"),coba("booth","booth_qris_list"),coba("kolam","mj_pass_list")]);
-  return {at:Date.now(),lap,stok,cek,booth,game}}
+  const [lap,stok,cek,booth,game,promo]=await Promise.all([coba("keuangan","pos_report",{p_day:tglWita(-1)}),coba("kasir","pos_stock_status"),
+    coba("cek","cb_ringkas"),coba("booth","booth_qris_list"),coba("kolam","mj_pass_list"),
+    coba("keuangan","pos_promo_report",{p_from:tglWita().slice(0,8)+"01",p_to:tglWita()})]);
+  return {at:Date.now(),lap,stok,cek,booth,game,promo}}
 function vBerandaIsi(){const P=pagi||{},ubin=[];
   const u=(nilai,ket,href,cls="")=>ubin.push(`<a class="stat pagi${cls}" href="${href}"><b>${nilai}</b><span>${ket}</span></a>`);
   if(P.lap)u(rp(P.lap.omzet||0),`omzet kemarin · ${P.lap.notas||0} nota`,"../../kasir/?dari=admin#laporan");
@@ -422,6 +423,8 @@ function vBerandaIsi(){const P=pagi||{},ubin=[];
     if(m)u(m,"barang bermasalah hari ini","../../kasir/cek-barang/pemilik.html"," awas")}
   if(P.booth){const n=P.booth.filter(x=>x.status==="menunggu").length;u(n,"bukti QRIS booth menunggu","../../kasir/?dari=admin#booth",n?" awas":"")}
   if(P.game){const n=(P.game.pending||[]).length;if(n)u(n,"bukti bayar game menunggu","#voucher"," awas")}
+  // biaya promo bulan ini (pemilik 10 Des): kuning >= 80% anggaran, merah lewat anggaran
+  if(P.promo&&P.promo.total)u(rp(P.promo.total),`biaya promo bulan ini${P.promo.budget?` · ${Math.round(P.promo.total*100/P.promo.budget)}% anggaran`:""}`,"../../kasir/?dari=admin#laporan",P.promo.status==="ok"?"":" awas")
   const HREF={kolam:"#member",booth:"../../booth/pemilik/",kasir:"../../kasir/?dari=admin#setujui",keuangan:"../../kasir/?dari=admin#laporan",
     cek:"../../kasir/cek-barang/pemilik.html",mahjong:"#mahjong",staf:"#staf"};
   const pintu=[...MODUL.filter(([k])=>modul(k)),...PEMILIK].map(([k,n,ket])=>owner()||MODUL.some(m=>m[0]===k)?`<a class="card pintu" data-modul="${k}" href="${HREF[k]}"><h3>${esc(n)}</h3><p class="small muted">${esc(ket)}</p></a>`

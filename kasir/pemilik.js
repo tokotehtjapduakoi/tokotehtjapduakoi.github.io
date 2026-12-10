@@ -59,7 +59,7 @@ function bindMfa(){const k=$("mfa-kode");
   const u=$("mfa-ulang");if(u)u.onclick=()=>{P.mfa.tahap=null;P.mfa.pesan="";muatMfa()}}
 
 /* ---------- Laporan ---------- */
-async function muatLaporan(day){const L=P.lap;KL.kunci="";L.memuat=true;L.galat="";if(day!==undefined)L.day=day;
+async function muatLaporan(day){const L=P.lap;KL.kunci="";PR.kunci="";L.memuat=true;L.galat="";if(day!==undefined)L.day=day;
   try{L.data=await A.rpc("pos_report",L.day?{p_day:L.day}:{});L.day=L.data.day;
     try{L.data.extra=await A.rpc("pos_report_extra",{p_day:L.data.day})}catch(e){L.data.extra=null}}
   catch(e){L.galat=A.errMsg(e)}
@@ -106,6 +106,30 @@ function vKlaimKasir(dari,sampai,id){if(!dari||!sampai)return "";const k=dari+"|
   const harian=dari!==sampai&&d.per_hari.length?`<details><summary class="small">Per hari</summary>${d.per_hari.map(x=>baris(`${esc(tglPendek(x.day))} · ${esc(x.cashier||"-")}`,`${pctKlaim(x)}% · ${esc(x.claimed)}/${esc(x.issued)}`)).join("")}</details>`:"";
   return kepala+(d.per_kasir.length?d.per_kasir.map(x=>baris(`${esc(x.cashier||"-")} · ${esc(x.issued)} nota`,`<b>${pctKlaim(x)}%</b> diklaim`)).join(""):`<p class="muted">Belum ada nota berkode.</p>`)+harian+
     `<p class="small muted">SOP: tiap nota, kasir menunjukkan QR dan mengucapkan satu kalimat. Angka ini untuk melihat SOP jalan, bukan target.</p></section>`}
+// Biaya promo (pemilik 10 Des: semua yang gratis dihitung): HPP voucher yang ditukar, tester, tiket booth gratis.
+const PR={kunci:"",data:null};
+const SUMBER_PROMO={tukar_poin:"Tukar poin / gacha",cap:"Kartu cap",ajak:"Ajak teman",posting:"Bonus posting",ultah:"Ulang tahun",
+  tester:"Tester / sampel",booth_voucher:"Tiket booth gratis",booth_poin:"Tiket booth tukar poin",lain:"Lainnya"};
+async function muatPromo(dari,sampai,k){try{const r=await A.rpc("pos_promo_report",{p_from:dari,p_to:sampai});if(PR.kunci===k)PR.data=r}
+  catch(e){if(PR.kunci===k)PR.data={galat:A.errMsg(e)}}if(PR.kunci===k)segar("laporan")}
+function vPromo(dari,sampai,id){if(!dari||!sampai)return "";const k=dari+"|"+sampai;
+  if(PR.kunci!==k){PR.kunci=k;PR.data=null;setTimeout(()=>muatPromo(dari,sampai,k),0)}
+  const d=PR.data,kepala=`<section class="card" id="${id}"><h3>Biaya promo</h3>`;
+  if(!d)return kepala+`<p class="small muted">Memuat...</p></section>`;
+  if(d.galat)return kepala+`<p class="err">${esc(d.galat)}</p></section>`;
+  const st={ok:"waste-ok",kuning:"waste-kuning",merah:"waste-merah"}[d.status];
+  return kepala+baris("<b>Total</b>",`<b class="${st}">${rp(d.total)}</b>${d.pct_omzet!=null?` · ${esc(String(d.pct_omzet).replace(".",","))}% omzet`:""}`)+
+    baris(`Anggaran ${esc(d.budget_pct)}% omzet`,`${rp(d.budget)}${d.status!=="ok"?` · <span class="${st}">${d.status==="merah"?"lewat":"hampir habis"}</span>`:""}`)+
+    (d.sumber.length?d.sumber.map(x=>baris(`${esc(SUMBER_PROMO[x.sumber]||x.sumber)} · ${esc(x.n)}×`,rp(x.value))).join(""):`<p class="small muted">Belum ada yang gratis di rentang ini.</p>`)+
+    `${d.struk_hpp?"":`<p class="small muted">Biaya per struk booth belum diisi, jadi tiket booth gratis masih dihitung Rp0.</p>`}
+    <details><summary class="small">Atur anggaran</summary><p class="small muted">Dasar: promo wajar untuk kedai minuman 3–5% omzet. Lebih dari itu, hadiah mulai memakan laba.</p>
+      <div class="aksi2"><label for="pr-pct">Anggaran (% omzet)<input id="pr-pct" inputmode="decimal" value="${esc(d.budget_pct)}"></label>
+      <label for="pr-struk">Biaya per struk booth (Rp)<input id="pr-struk" inputmode="numeric" value="${esc(d.struk_hpp)}"></label></div>
+      <button type="button" class="btn sm ghost" id="pr-simpan">Simpan</button></details>
+    <p class="small muted">Biaya promo = HPP barang gratis. Terpisah dari penjualan dan dari waste biasa.</p></section>`}
+function bindPromo(){const b=$("pr-simpan");if(!b)return;b.onclick=async()=>{const p=Number(String($("pr-pct").value).replace(",",".")),st=Number(digit($("pr-struk").value)||0);
+  if(!(p>=0&&p<=50)){A.toast("Anggaran 0 sampai 50%.");return}
+  try{await A.rpc("pos_promo_set",{p_pct:p,p_struk:st});A.toast("Anggaran promo disimpan.");PR.kunci="";segar("laporan")}catch(e){A.toast(A.errMsg(e),"galat")}}}
 function vStokLaporan(st,id){if(!st)return "";const K=window.KasirStok,ss=selisihStok(st),pw=K.persen(Number(st.waste_value),Number(st.pakai_value));
   const w=(st.worst||[]).map(x=>baris(`${esc(x.name)} ${esc(K.fmtTanda(x.selisih))} ${esc(K.sat(x.unit))}${x.cups!=null?`<span class="small muted"> ≈ ${esc(K.fmtTanda(x.cups))} cup</span>`:""}`,
     x.value?esc(tanda(x.value)):"-")).join("");
@@ -139,6 +163,7 @@ function vHarian(){const L=P.lap,d=L.data;
   ${grup("jual","Penjualan rinci","Per metode, per kasir, menu terlaris, jam ramai, 7 hari, untung",`<section class="card"><h3>Per metode bayar</h3>${daftarBaris(d.by_method,m=>baris(`${esc(m.name)} · ${esc(m.count)} nota`,rp(m.total)))}</section>
   <section class="card"><h3>Per kasir</h3>${daftarBaris(d.by_cashier,c=>baris(`${esc(c.name||"-")} · ${esc(c.count)} nota`,rp(c.total)))}</section>
   ${vKlaimKasir(d.day,d.day,"lap-klaim")}
+  ${vPromo(d.day,d.day,"lap-promo")}
   <section class="card" id="lap-menu"><h3>Menu terlaris</h3>${daftarBaris(d.top_items,t=>baris(`${esc(t.item)} ${esc(t.variant)} × ${esc(t.qty)}`,rp(t.total)))}</section>
   ${vJamRamai(d.by_hour,"lap-jam")}
   ${vMinggu(d.week)}
@@ -196,7 +221,7 @@ function teksRentang(a,b){if(a===b)return tglPanjang(a);const x=tgl(a),y=tgl(b);
 const rpPendek=n=>n>=1e6?"Rp"+String(Math.round(n/1e5)/10).replace(".",",")+"jt":n>=1000?"Rp"+Math.round(n/1000)+"rb":rp(n);
 function atasBulat(m){if(m<=0)return 0;const p=Math.pow(10,Math.floor(Math.log10(m)));
   for(const f of [1,1.5,2,2.5,3,4,5,6,8,10])if(f*p>=m)return f*p;return 10*p}
-async function muatRentang(dari,sampai){const R=P.lap.rg;KL.kunci="";
+async function muatRentang(dari,sampai){const R=P.lap.rg;KL.kunci="";PR.kunci="";
   if(dari!==undefined){R.dari=dari;R.sampai=sampai}
   if(!R.dari||!R.sampai){const [a,b]=CEPAT[1][2](hariIni());R.dari=a;R.sampai=b}
   ingat();
@@ -268,6 +293,7 @@ function vRentang(){const L=P.lap,R=L.rg,d=R.data;
   <section class="card"><h3>Per metode bayar</h3>${daftarBaris(d.by_method,m=>baris(`${esc(m.name)} · ${esc(m.count)} nota`,rp(m.total)))}</section>
   <section class="card"><h3>Per kasir</h3>${daftarBaris(d.by_cashier,c=>baris(`${esc(c.name||"-")} · ${esc(c.count)} nota`,rp(c.total)))}</section>
   ${vKlaimKasir(d.from,d.to,"rg-klaim")}
+  ${vPromo(d.from,d.to,"rg-promo")}
   <section class="card"><h3>Menu terlaris</h3>${daftarBaris(d.top_items,t=>baris(`${esc(t.item)} ${esc(t.variant)} × ${esc(t.qty)}`,rp(t.total)))}</section>
   <section class="card" id="rg-catatan"><h3>Catatan</h3>${cat.join("")}</section>
   ${vStokLaporan(d.stock,"rg-stok")}`}
@@ -507,7 +533,7 @@ function vUntung(){const d=UM.data;
 async function muatUntung(){UM.sibuk=true;UM.galat="";A.render();
   try{UM.data=await A.rpc("pos_menu_margin",{p_days:30})}catch(e){UM.galat=A.errMsg(e)}
   UM.sibuk=false;A.render()}
-function bindLaporan(){document.querySelectorAll("details[data-grup]").forEach(d=>d.ontoggle=()=>{BUKA[d.dataset.grup]=d.open});
+function bindLaporan(){bindPromo();document.querySelectorAll("details[data-grup]").forEach(d=>d.ontoggle=()=>{BUKA[d.dataset.grup]=d.open});
   document.querySelectorAll("[data-latihan]").forEach(b=>b.onclick=async()=>{const on=b.dataset.on==="1";
     if(on&&!confirm("Tandai shift ini sebagai latihan? Semua nota di shift ini dibatalkan (alasan: Shift latihan): keluar dari omzet, stok dikembalikan, kode klaim tidak bisa dipakai. Nota tidak bisa dihidupkan lagi. Selisih kasnya juga tidak dihitung."))return;
     try{await A.rpc("pos_shift_practice",{p_shift:Number(b.dataset.latihan),p_on:on});A.toast(on?"Ditandai latihan.":"Tanda latihan dibatalkan.");P.lap.data=null;muatMode()}catch(e){A.toast(A.errMsg(e),"galat")}});
