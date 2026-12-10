@@ -4584,3 +4584,100 @@ do $$ declare f text; begin
     execute format('grant execute on function %s to authenticated', f);
   end loop;
 end $$;
+
+-- ===== Tahap 20 (10 Des 2026): biaya promo (semua yang gratis dihitung) =====
+-- Aturan pemilik 10 Des: "Semua yang gratis kita kasih orang itu harus diperhitungkan biar kita tidak rugi."
+-- Biaya promo dihitung dari catatan yang sudah ada (tidak mengubah peluang/jumlah hadiah yang live):
+--  * baris gratis di nota (voucher TK- ditukar di Kasir) = HPP resep menu itu; sumbernya dari kk_exchanges
+--    (tukar poin / kartu cap / ajak teman / bonus posting / ulang tahun);
+--  * waste alasan "tester" (Tahap 18) = nilai bahannya;
+--  * tiket booth gratis (voucher pemilik / tukar poin) yang dipakai × biaya per struk (setelan, bawaan 0 = belum diisi).
+-- Terpisah dari penjualan dan dari waste biasa. Anggaran promo per bulan = persen omzet (bawaan 4%, usulan 3–5%).
+-- HPP dibaca dari resep & harga bahan di database (tidak ada angka HPP di repo). Batalkan: kasir/batal-tahap20.sql.
+alter table public.pos_settings add column if not exists promo_budget_pct numeric not null default 4 check (promo_budget_pct between 0 and 50);
+alter table public.pos_settings add column if not exists promo_struk_hpp int not null default 0 check (promo_struk_hpp between 0 and 1000000);
+
+-- HPP satu porsi menu dari resep × harga bahan sekarang. Internal.
+create or replace function public.pos__hpp_variant(p_variant bigint) returns numeric
+language sql stable security definer set search_path = public as $$
+  select coalesce(sum(r.qty * coalesce(i.cost_per_unit, 0)), 0) from pos_recipes r join pos_ingredients i on i.id = r.ingredient_id
+   where r.variant_id = p_variant
+$$;
+revoke execute on function public.pos__hpp_variant(bigint) from public, anon, authenticated;
+
+-- Sumber voucher dari jenis & nama hadiah (nama dibuat kk__give_bonus: "... · kartu cap" dst.). Internal.
+create or replace function public.pos__promo_sumber(p_kind text, p_item text) returns text
+language sql immutable as $$
+  select case when p_kind = 'hadiah' then 'tukar_poin'
+              when p_item like '%· kartu cap' then 'cap'
+              when p_item like '%· ajak %' then 'ajak'
+              when p_item like '%· bonus posting' then 'posting'
+              when p_item like '%· ulang tahun' then 'ultah'
+              else 'lain' end
+$$;
+revoke execute on function public.pos__promo_sumber(text, text) from public, anon, authenticated;
+
+-- Biaya promo dalam rentang [p_from, p_to): per sumber, total, omzet, anggaran, status. Internal.
+create or replace function public.pos__promo(p_from timestamptz, p_to timestamptz) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare st pos_settings; v_rows jsonb; v_booth jsonb := '[]'; v_total bigint; v_omzet bigint; v_budget numeric; v_hari numeric;
+begin
+  select * into st from pos_settings where id = 1;
+  with x as (
+    select pos__promo_sumber(e.kind, e.item) as sumber, l.qty as n, l.qty * pos__hpp_variant(l.variant_id) as v
+      from pos_notas n join pos_nota_lines l on l.nota_id = n.id and l.free
+      left join kk_exchanges e on e.used_nota = n.no
+     where n.status = 'lunas' and n.client_at >= p_from and n.client_at < p_to
+    union all
+    select 'tester', 1, -m.qty * coalesce(i.cost_per_unit, 0) from pos_stock_moves m join pos_ingredients i on i.id = m.ingredient_id
+     where m.kind = 'waste' and m.reason = 'tester' and m.at >= p_from and m.at < p_to)
+  select coalesce(jsonb_agg(jsonb_build_object('sumber', sumber, 'n', n, 'value', v)), '[]') into v_rows
+    from (select sumber, sum(n)::int as n, round(sum(v))::bigint as v from x group by sumber) g;
+  if to_regclass('public.booth_tickets') is not null then
+    execute $q$select coalesce(jsonb_agg(jsonb_build_object('sumber', s, 'n', c, 'value', c * $3)), '[]')
+                 from (select case when method = 'voucher' then 'booth_voucher' else 'booth_poin' end as s, count(*)::int as c
+                         from booth_tickets where method in ('voucher', 'poin') and status = 'dipakai'
+                          and used_at >= $1 and used_at < $2 group by 1) b$q$
+      into v_booth using p_from, p_to, st.promo_struk_hpp;
+  end if;
+  v_rows := v_rows || v_booth;
+  select coalesce(sum((e->>'value')::bigint), 0) into v_total from jsonb_array_elements(v_rows) e;
+  select coalesce(sum(total), 0) into v_omzet from pos_notas where status = 'lunas' and client_at >= p_from and client_at < p_to;
+  v_budget := round(v_omzet * st.promo_budget_pct / 100);
+  return jsonb_build_object('total', v_total, 'omzet', v_omzet, 'budget_pct', st.promo_budget_pct, 'budget', v_budget,
+    'struk_hpp', st.promo_struk_hpp,
+    'pct_omzet', case when v_omzet > 0 then round(v_total * 100.0 / v_omzet, 1) end,
+    'status', case when v_total = 0 then 'ok' when v_budget <= 0 then 'merah'
+                   when v_total > v_budget then 'merah' when v_total >= v_budget * 0.8 then 'kuning' else 'ok' end,
+    'sumber', (select coalesce(jsonb_agg(e order by (e->>'value')::bigint desc, e->>'sumber'), '[]') from jsonb_array_elements(v_rows) e));
+end $$;
+revoke execute on function public.pos__promo(timestamptz, timestamptz) from public, anon, authenticated;
+
+-- Pemilik: biaya promo rentang tanggal WITA (maks 366 hari).
+create or replace function public.pos_promo_report(p_from date, p_to date) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_from is null or p_to is null or p_to < p_from then raise exception 'Pilih tanggal awal dan akhir'; end if;
+  if p_to - p_from + 1 > 366 then raise exception 'Rentang paling panjang 366 hari'; end if;
+  return jsonb_build_object('from', p_from, 'to', p_to)
+    || pos__promo(p_from::timestamp at time zone 'Asia/Makassar', (p_to + 1)::timestamp at time zone 'Asia/Makassar');
+end $$;
+
+-- Pemilik: anggaran promo (persen omzet) dan biaya per struk booth.
+create or replace function public.pos_promo_set(p_pct numeric, p_struk int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_pct is null or p_pct < 0 or p_pct > 50 then raise exception 'Anggaran promo 0 sampai 50 persen'; end if;
+  if p_struk is null or p_struk < 0 or p_struk > 1000000 then raise exception 'Biaya per struk tidak valid'; end if;
+  update pos_settings set promo_budget_pct = p_pct, promo_struk_hpp = p_struk where id = 1;
+  perform pos__audit('pos_settings', '1', 'promo', null, jsonb_build_object('pct', p_pct, 'struk', p_struk));
+end $$;
+
+do $$ declare f text; begin
+  foreach f in array array['public.pos_promo_report(date, date)', 'public.pos_promo_set(numeric, int)'] loop
+    execute format('revoke execute on function %s from public, anon', f);
+    execute format('grant execute on function %s to authenticated', f);
+  end loop;
+end $$;
