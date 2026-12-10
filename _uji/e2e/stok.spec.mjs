@@ -108,10 +108,10 @@ test("tutup toko: hitung stok buta dulu (foto rak wajib), lalu tutup; pemilik me
   await tab(p.page, "Laporan").click();
   await p.page.locator("#lap-stok", { hasText: "SKM Tiga Sapi −49,5 g" }).waitFor();
   assert.match(await p.page.locator("#lap-stok").innerText(), /≈ −1,7 cup/);
-  await p.page.locator(".peringatan", { hasText: "Kekurangan hitung stok −Rp1.495" }).waitFor();
+  await p.page.locator(".peringatan", { hasText: /Selisih stok tak terjelaskan [\d.,]+% dari pemakaian \(−Rp1\.495\), di atas batas 5%/ }).waitFor();
   await tab(p.page, "Stok").click();
   await p.page.getByRole("group", { name: "Bagian stok" }).getByRole("button", { name: "Selisih" }).click();
-  await p.page.locator("#sel-peringatan", { hasText: "SKM Tiga Sapi kurang 49,5 g (≈ 1,7 cup 14 oz), senilai Rp1.495" }).waitFor();
+  await p.page.locator("#sel-peringatan", { hasText: /SKM Tiga Sapi kurang 49,5 g tanpa catatan waste \([\d.,]+% dari pemakaian\), ≈ 1,7 cup 14 oz, senilai Rp1\.495/ }).waitFor();
   await p.page.locator("#sel-tabel tr", { hasText: "SKM Tiga Sapi" }).getByText("−Rp1.495").waitFor();
   await p.page.locator("#sel-ringkas", { hasText: "1 kali hitung stok" }).waitFor();
   await p.context.close();
@@ -235,5 +235,41 @@ test("hitung stok: daftar bahan berubah saat mengisi -> daftar dimuat ulang, isi
   await page.getByRole("button", { name: "Kirim hitung stok" }).click();
   await page.getByLabel("Uang di laci (Rp)").waitFor();
   assert.equal((await sql.query("select count(*)::int n from pos_stock_moves where kind = 'hitung'")).rows[0].n, 9);
+  await context.close();
+}));
+
+test("kasir catat waste: menu (resep × gelas) dan bahan, foto wajib, stok ikut berkurang", () => lingkungan(async ({ server, browser, sql, foto }) => {
+  const v14 = await varian(sql, "Teh Tarik", "14 oz");
+  await rpcSebagai(server, "pemilik@uji.id", "pos_recipe_template_c", { p_variant: v14, p_size: "14", p_powder: null });
+  await rpcSebagai(server, "pemilik@uji.id", "pos_stock_in", { p_ingredient: await bahan(sql, "SKM Tiga Sapi"), p_qty: 980, p_cost: null, p_note: null, p_photo_path: null });
+  const { context, page, buka } = await bukaHalaman(browser, server);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await siapJual(page, buka, server);
+  await tab(page, "Kas").click();
+  await page.getByRole("button", { name: /Catat waste/ }).click();
+  await page.getByLabel("Menu").selectOption({ label: "Teh Tarik 14 oz" });
+  await page.getByLabel("Jumlah gelas").fill("2");
+  await page.getByRole("button", { name: "Tumpah" }).click();
+  const simpan = page.getByRole("button", { name: "Simpan waste" });
+  assert.equal(await simpan.isDisabled(), true, "foto wajib");
+  await pilihFoto(page, "Foto barang yang dibuang", foto, "Pratinjau foto waste");
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  await simpan.click();
+  await page.getByText(/Waste tercatat/).first().waitFor();
+  assert.equal(await sisa(sql, "SKM Tiga Sapi"), 920); // 2 gelas × 30 g
+  // bahan, alasan Lainnya: catatan wajib
+  await page.getByRole("button", { name: /Catat waste/ }).click();
+  await page.getByRole("button", { name: "Bahan", exact: true }).click();
+  await page.getByLabel("Bahan").selectOption({ label: "SKM Tiga Sapi (g)" });
+  await page.getByLabel(/^Jumlah/).fill("1.000");
+  await page.getByRole("button", { name: "Lainnya" }).click();
+  await pilihFoto(page, "Foto barang yang dibuang", foto, "Pratinjau foto waste");
+  assert.equal(await page.getByRole("button", { name: "Simpan waste" }).isDisabled(), true, "Lainnya butuh catatan");
+  await page.getByLabel(/^Catatan/).fill("Kaleng penyok");
+  await page.getByRole("button", { name: "Simpan waste" }).click();
+  await page.getByText(/Waste tercatat/).first().waitFor();
+  assert.equal(await sisa(sql, "SKM Tiga Sapi"), -80); // "1.000" = seribu gram (titik ribuan)
+  const { rows } = await sql.query("select reason, count(distinct photo_path)::int as foto from pos_stock_moves where kind = 'waste' group by reason order by reason");
+  assert.deepEqual(rows, [{ reason: "lainnya", foto: 1 }, { reason: "tumpah", foto: 1 }]);
   await context.close();
 }));
