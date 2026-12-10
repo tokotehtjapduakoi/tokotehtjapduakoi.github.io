@@ -3951,7 +3951,7 @@ revoke execute on function public.pos__stock_rows(timestamptz, timestamptz) from
 
 -- Pemakaian seharusnya satu baris bahan (jumlah satuan): terjual setelah batal + dipakai produksi. Internal.
 create or replace function public.pos__pakai(e jsonb) returns numeric
-language sql immutable as $$
+language sql immutable set search_path = public as $$
   select greatest(0, -((e->>'jual')::numeric + (e->>'batal')::numeric)) + greatest(0, -(e->>'produksi')::numeric)
 $$;
 revoke execute on function public.pos__pakai(jsonb) from public, anon, authenticated;
@@ -4607,7 +4607,7 @@ revoke execute on function public.pos__hpp_variant(bigint) from public, anon, au
 
 -- Sumber voucher dari jenis & nama hadiah (nama dibuat kk__give_bonus: "... · kartu cap" dst.). Internal.
 create or replace function public.pos__promo_sumber(p_kind text, p_item text) returns text
-language sql immutable as $$
+language sql immutable set search_path = public as $$
   select case when p_kind = 'hadiah' then 'tukar_poin'
               when p_item like '%· kartu cap' then 'cap'
               when p_item like '%· ajak %' then 'ajak'

@@ -45,6 +45,8 @@ end $$;
 drop trigger if exists tx_log_trg on public.transactions;
 create trigger tx_log_trg after update or delete on public.transactions
   for each row execute function public.log_tx_change();
+-- KEAMANAN: fungsi pemicu tidak perlu bisa dipanggil lewat API (pemicu tetap jalan).
+revoke all on function public.log_tx_change() from public, anon, authenticated;
 
 -- Fungsi restore_tx (kembalikan dari log) ada di bagian 4, karena butuh peran anggota.
 
@@ -62,6 +64,12 @@ language plpgsql security definer set search_path = public as $$
 declare h uuid;
 begin
   if auth.uid() is null then raise exception 'Belum login'; end if;
+  -- KEAMANAN: satu antrean (permintaan paralel tidak lolos batas) + batas total semua akun per jam,
+  -- karena akun baru bisa dibuat terus untuk menebak kode 6 huruf.
+  perform pg_advisory_xact_lock(hashtext('join_household'));
+  if (select count(*) from join_attempts where at > now() - interval '1 hour') >= 100 then
+    raise exception 'Terlalu banyak percobaan. Coba lagi 1 jam lagi.';
+  end if;
   if (select count(*) from join_attempts where user_id = auth.uid() and at > now() - interval '1 hour') >= 10 then
     raise exception 'Terlalu banyak percobaan. Coba lagi 1 jam lagi.';
   end if;
