@@ -249,7 +249,7 @@ test("kasir catat waste: menu (resep × gelas) dan bahan, foto wajib, stok ikut 
   await page.getByRole("button", { name: /Catat waste/ }).click();
   await page.locator("#w-id").selectOption({ label: "Teh Tarik 14 oz" });
   await page.getByLabel("Jumlah gelas").fill("2");
-  await page.getByRole("button", { name: "Tumpah" }).click();
+  await page.getByRole("button", { name: "Tumpah", exact: true }).click();
   const simpan = page.getByRole("button", { name: "Simpan waste" });
   assert.equal(await simpan.isDisabled(), true, "foto wajib");
   await pilihFoto(page, "Foto barang yang dibuang", foto, "Pratinjau foto waste");
@@ -262,7 +262,7 @@ test("kasir catat waste: menu (resep × gelas) dan bahan, foto wajib, stok ikut 
   await page.getByRole("button", { name: "Bahan", exact: true }).click();
   await page.locator("#w-id").selectOption({ label: "SKM Tiga Sapi (g)" });
   await page.getByLabel(/^Jumlah/).fill("1.000");
-  await page.getByRole("button", { name: "Lainnya" }).click();
+  await page.getByRole("button", { name: "Lainnya", exact: true }).click();
   await pilihFoto(page, "Foto barang yang dibuang", foto, "Pratinjau foto waste");
   assert.equal(await page.getByRole("button", { name: "Simpan waste" }).isDisabled(), true, "Lainnya butuh catatan");
   await page.getByLabel(/^Catatan/).fill("Kaleng penyok");
