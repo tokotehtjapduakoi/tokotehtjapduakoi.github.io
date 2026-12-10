@@ -254,7 +254,9 @@ test("kasir catat waste: menu (resep × gelas) dan bahan, foto wajib, stok ikut 
   assert.equal(await simpan.isDisabled(), true, "foto wajib");
   await pilihFoto(page, "Foto barang yang dibuang", foto, "Pratinjau foto waste");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
-  await simpan.click();
+  // render async (foto/daftar bahan) bisa mengganti tombol di tengah klik; Playwright lalu mengulang klik setelah form tertutup
+  assert.equal(await simpan.isEnabled(), true);
+  await simpan.dispatchEvent("click");
   await page.locator("#waste-form").waitFor({ state: "detached" });
   assert.equal(await sisa(sql, "SKM Tiga Sapi"), 920); // 2 gelas × 30 g
   // bahan, alasan Lainnya: catatan wajib
