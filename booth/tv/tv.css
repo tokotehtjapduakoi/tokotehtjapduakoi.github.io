@@ -19,7 +19,7 @@ html,body{margin:0;height:100%;background:var(--hijau);color:var(--krem);overflo
 .kosong p{font:500 clamp(16px,1.7vw,30px)/1.4 Oswald,sans-serif;margin:0}
 .kaki{text-align:center;font:500 clamp(14px,1.5vw,26px) Oswald,sans-serif;letter-spacing:.04em;opacity:.9}
 .kaki b,.kosong b{color:var(--emas);font-weight:600}
-.koi{position:absolute;width:clamp(140px,16vw,300px);pointer-events:none;will-change:transform}
+.koi{position:absolute;width:clamp(160px,18vw,360px);height:auto;pointer-events:none;will-change:transform}
 .koi-a{left:3vw;top:14vh;animation:renang-a 24s ease-in-out infinite}
 .koi-b{right:3vw;bottom:12vh;animation:renang-b 29s ease-in-out infinite}
 @keyframes renang-a{0%{transform:translate(0,0) rotate(8deg)}50%{transform:translate(12vw,8vh) rotate(-6deg)}100%{transform:translate(0,0) rotate(8deg)}}
