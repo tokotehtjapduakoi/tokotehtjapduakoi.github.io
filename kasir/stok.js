@@ -234,8 +234,16 @@ async function muatSelisih(dari,sampai){const L=T.sel;if(dari!==undefined){L.dar
   try{L.data=await A.rpc("pos_stock_report",{p_from:L.dari,p_to:L.sampai})}catch(e){L.galat=A.errMsg(e);L.data=null}
   L.memuat=false;segar()}
 const teksCup=c=>c==null?"":`≈ ${fmtTanda(c)} cup`;
-function peringatanSelisih(rows){return rows.filter(r=>Number(r.selisih)<0&&r.counts>0).sort((a,b)=>a.value-b.value||a.selisih-b.selisih).map(r=>
-  `${esc(r.name)} kurang ${esc(fmt(-r.selisih))} ${esc(sat(r.unit))}${r.cups!=null?` (≈ ${esc(fmt(-r.cups))} cup 14 oz)`:""}${r.value?`, senilai ${rp(-r.value)}`:""}.`)}
+// Waste = kekurangan hitung ÷ pemakaian seharusnya (terjual setelah batal + dipakai produksi). Batas dari setelan pemilik.
+const pakai=r=>Math.max(0,-(Number(r.jual)+Number(r.batal)))+Math.max(0,-Number(r.produksi));
+function waste(kurang,pk,d){const warn=Number(d.waste_warn)||5,max=Number(d.waste_max)||8;
+  if(!(kurang>0))return {kelas:"ok",teks:"wajar",pct:0};
+  const pct=pk>0?kurang*100/pk:null;
+  return pct!=null&&pct<=warn?{kelas:"ok",teks:"wajar",pct}:pct!=null&&pct<=max?{kelas:"kuning",teks:"perhatikan",pct}:{kelas:"merah",teks:"periksa",pct}}
+const wasteBaris=(r,d)=>waste(r.counts>0?-Number(r.selisih):0,pakai(r),d);
+const teksPct=w=>w.pct==null?"tanpa pemakaian":`${fmt(Math.round(w.pct*10)/10)}%`;
+function peringatanSelisih(rows,d){return rows.filter(r=>wasteBaris(r,d).kelas==="merah").sort((a,b)=>a.value-b.value||a.selisih-b.selisih).map(r=>
+  `${esc(r.name)} kurang ${esc(fmt(-r.selisih))} ${esc(sat(r.unit))} (${esc(teksPct(wasteBaris(r,d)))} dari pemakaian)${r.cups!=null?`, ≈ ${esc(fmt(-r.cups))} cup 14 oz`:""}${r.value?`, senilai ${rp(-r.value)}`:""}.`)}
 function vSelisih(){const L=T.sel,d=L.data;
   const kepala=`<section class="card"><h3>Selisih hitung stok</h3>
     <p class="small muted">Selisih = hitungan di rak dikurangi stok seharusnya (belanja + produksi − terjual + batal + koreksi). Minus berarti bahan hilang/terpakai tanpa nota.</p>
@@ -244,20 +252,30 @@ function vSelisih(){const L=T.sel,d=L.data;
     <label for="sel-sampai">Sampai<input id="sel-sampai" type="date" value="${esc(L.sampai)}"></label></div>
     ${L.galat?`<p class="err" role="alert">${esc(L.galat)}</p>`:""}</section>`;
   if(!d)return kepala+(L.memuat?A.kerangka(4):"");
-  const rows=d.rows.filter(r=>r.counts>0||Number(r.masuk)||Number(r.jual)||Number(r.produksi)||Number(r.koreksi)||Number(r.batal)),w=peringatanSelisih(rows);
-  return kepala+`${w.length?`<section class="card peringatan" role="alert" id="sel-peringatan"><h2>Perlu diperhatikan</h2>${w.map(x=>`<p class="warn">${x}</p>`).join("")}</section>`:""}
+  const rows=d.rows.filter(r=>r.counts>0||Number(r.masuk)||Number(r.jual)||Number(r.produksi)||Number(r.koreksi)||Number(r.batal)),w=peringatanSelisih(rows,d),wt=waste(-Number(d.selisih_minus),Number(d.pakai_value),d);
+  return kepala+`${w.length?`<section class="card peringatan" role="alert" id="sel-peringatan"><h2>Perlu diperiksa (waste di atas ${esc(fmt(d.waste_max))}%)</h2>${w.map(x=>`<p class="warn">${x}</p>`).join("")}</section>`:""}
   <section class="card" id="sel-ringkas"><div class="total"><span>Kekurangan</span><b${d.selisih_minus<0?' class="minus"':""}>${esc(rpTanda(d.selisih_minus))}</b></div>
+    <div class="rg"><span>Waste dari pemakaian ${rp(d.pakai_value||0)}</span><span class="waste-${wt.kelas}">${d.counts?`${esc(teksPct(wt))} · ${esc(wt.teks)}`:"-"}</span></div>
     <div class="rg"><span>Nilai selisih bersih (kurang + lebih)</span><span>${esc(rpTanda(d.selisih_value))}</span></div>
     <p class="small muted">${esc(d.counts)} kali hitung stok dalam rentang ini.</p></section>
-  <section class="card"><h3>Per bahan</h3>${rows.length?`<div class="tabel-wrap"><table class="selisih-tabel" id="sel-tabel"><thead><tr><th>Bahan</th><th>Seharusnya</th><th>Hitung</th><th>Selisih</th><th>Rp</th></tr></thead><tbody>
+  <section class="card"><h3>Per bahan</h3>${rows.length?`<div class="tabel-wrap"><table class="selisih-tabel" id="sel-tabel"><thead><tr><th>Bahan</th><th>Seharusnya</th><th>Hitung</th><th>Selisih</th><th>Rp</th><th>Waste</th></tr></thead><tbody>
     ${rows.map(r=>`<tr><td>${esc(r.name)}<div class="small muted">${esc(sat(r.unit))}</div></td><td>${esc(fmt(r.expected_end))}</td>
       <td>${r.last_counted==null?"-":esc(fmt(r.last_counted))}</td>
       <td class="${Number(r.selisih)<0?"minus":""}">${r.counts?esc(fmtTanda(r.selisih)):"-"}${r.cups!=null&&Number(r.selisih)!==0?`<div class="small">${esc(teksCup(r.cups))}</div>`:""}</td>
-      <td class="${r.value<0?"minus":""}">${r.counts&&r.value?esc(rpTanda(r.value)):"-"}</td></tr>`).join("")}</tbody></table></div>`
+      <td class="${r.value<0?"minus":""}">${r.counts&&r.value?esc(rpTanda(r.value)):"-"}</td>
+      <td>${r.counts?(w=>`<span class="waste-${w.kelas}">${esc(teksPct(w))}</span><div class="small">${esc(w.teks)}</div>`)(wasteBaris(r,d)):"-"}</td></tr>`).join("")}</tbody></table></div>`
     :`<p class="muted">Belum ada pergerakan stok di rentang ini.</p>`}
-    <p class="small muted">Seharusnya = stok akhir sebelum koreksi hitung. Hitung = hitungan terakhir di rentang. ≈ cup = setara berapa cup 14 oz resep versi C.</p></section>`}
+    <p class="small muted">Seharusnya = stok akhir sebelum koreksi hitung. Hitung = hitungan terakhir di rentang. ≈ cup = setara berapa cup 14 oz resep versi C.
+    Waste = kekurangan ÷ pemakaian seharusnya. Sampai ${esc(fmt(d.waste_warn))}% wajar, sampai ${esc(fmt(d.waste_max))}% perhatikan, di atasnya periksa.</p></section>
+  <section class="card" id="waste-atur"><details><summary class="small">Batas waste wajar</summary><div class="aksi2">
+    <label for="waste-warn">Kuning mulai (%)<input id="waste-warn" inputmode="decimal" autocomplete="off" value="${esc(fmt(d.waste_warn))}"></label>
+    <label for="waste-max">Merah mulai (%)<input id="waste-max" inputmode="decimal" autocomplete="off" value="${esc(fmt(d.waste_max))}"></label></div>
+    <button type="button" class="btn sm ghost" id="waste-simpan">Simpan batas</button></details></section>`}
 function bindSelisih(){const a=$("sel-dari"),b=$("sel-sampai");const ubah=()=>{if(a.value&&b.value)muatSelisih(a.value,b.value)};
   if(a)a.onchange=ubah;if(b)b.onchange=ubah;
+  const ws=$("waste-simpan");if(ws)ws.onclick=async()=>{const w=keAngka(desimal($("waste-warn").value)),m=keAngka(desimal($("waste-max").value));
+    if(!(w>0&&w<m&&m<=50)){A.toast("Kuning harus di atas 0 dan di bawah merah; merah paling tinggi 50%.");return}
+    ws.disabled=true;try{await A.rpc("pos_waste_set",{p_warn:w,p_max:m});A.toast("Batas waste disimpan.");muatSelisih()}catch(e){A.toast(A.errMsg(e),"galat");ws.disabled=false}};
   document.querySelectorAll("[data-sel-cepat]").forEach(x=>x.onclick=()=>{const c=CEPAT.find(c=>c[0]===x.dataset.selCepat);const [d1,d2]=c[2](hariIni());muatSelisih(d1,d2)})}
 
 /* ---------- Hitung stok pemilik ---------- */
@@ -302,5 +320,5 @@ function bind(){
   if(!T.st&&T.sec!=="selisih")return;
   ({sisa:bindSisa,belanja:bindBelanja,produksi:bindProduksi,resep:bindResep,selisih:bindSelisih,hitung:bindHitung}[T.sec])()}
 function masuk(){if(!T.memuat)muat();if(T.sec==="selisih")muatSelisih()}
-window.KasirStok={view,bind,masuk,reset(){T=T0()},fmt,fmtTanda,sat};
+window.KasirStok={view,bind,masuk,reset(){T=T0()},fmt,fmtTanda,sat,waste};
 })();

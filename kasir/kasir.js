@@ -547,7 +547,7 @@ function bindBayar(){
 const B0=()=>({modal:"",hitung:"",sibuk:false,pesan:"",hasil:null});
 let B=B0();
 const angka=s=>parseInt(digit(s)||"0",10);
-// Absen masuk/pulang (selfie wajib, lokasi bila diizinkan HP), jadwal 7 hari, jam kerja bulan ini, kasbon.
+// Absen masuk/pulang (selfie wajib, lokasi bila diizinkan HP), jadwal 7 hari, jam kerja bulan ini.
 let AB={data:null,sibuk:false,muat:false,pesan:"",gagal:false};
 async function muatAbsen(){if(AB.muat||AB.gagal||!daring())return;AB.muat=true;try{AB.data=await rpc("pos_my_work",{})}catch(e){AB.gagal=true}AB.muat=false;if(AB.data)render()}
 const lokasi=()=>new Promise(ok=>{if(!navigator.geolocation)return ok(null);

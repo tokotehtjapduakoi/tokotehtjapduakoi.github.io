@@ -87,14 +87,18 @@ function peringatan(d){const w=[];
   if(d.drawer_over)w.push(`Uang seharusnya di laci ${rp(d.drawer_over)}, melewati batas. Ambil/setor sebagian (Atur → Laci kas).`);
   for(const k of d.selisih_berulang||[])w.push(`Kasir ${esc(k.cashier||"-")}: kas kurang di ${esc(k.shifts)} shift dalam 30 hari (total ${esc(tanda(k.total))}).`);
   for(const x of d.suspicious||[])w.push(`Nota ${esc(x.no)}: ${esc(x.reason)}.`);
-  if(d.stock&&d.stock.selisih_minus<0)w.push(`Kekurangan hitung stok ${esc(tanda(d.stock.selisih_minus))}. Rinciannya di tab Stok → Selisih.`);
+  // waste stok masuk daftar periksa hanya bila melewati batas merah pemilik (bawaan 8% dari pemakaian)
+  if(d.stock&&d.stock.selisih_minus<0){const x=wasteStok(d.stock);if(x.kelas==="merah")w.push(`Waste stok ${esc(x.label)} dari pemakaian (kekurangan ${esc(tanda(d.stock.selisih_minus))}), di atas batas ${esc(d.stock.waste_max)}%. Rinciannya di tab Stok → Selisih.`)}
   return w}
 // Ringkasan hitung stok (laporan harian/rentang): jumlah hitung, nilai selisih, 5 selisih terbesar.
-function vStokLaporan(st,id){if(!st)return "";const K=window.KasirStok;
+const wasteStok=st=>{const x=window.KasirStok.waste(-Number(st.selisih_minus),Number(st.pakai_value),st);
+  return {...x,label:x.pct==null?"tanpa pemakaian":`${window.KasirStok.fmt(Math.round(x.pct*10)/10)}%`}};
+function vStokLaporan(st,id){if(!st)return "";const K=window.KasirStok,ws=wasteStok(st);
   const w=(st.worst||[]).map(x=>baris(`${esc(x.name)} ${esc(K.fmtTanda(x.selisih))} ${esc(K.sat(x.unit))}${x.cups!=null?`<span class="small muted"> ≈ ${esc(K.fmtTanda(x.cups))} cup</span>`:""}`,
     x.value?esc(tanda(x.value)):"-")).join("");
   return `<section class="card" id="${id}"><h3>Stok</h3>${baris("Hitung stok",`${esc(st.counts)} kali`)}
     ${baris("Kekurangan",st.counts?esc(st.selisih_minus?tanda(st.selisih_minus):"Rp0"):"-")}
+    ${baris("Waste dari pemakaian",st.counts?`<span class="waste-${ws.kelas}">${esc(ws.label)} · ${esc(ws.teks)}</span>`:"-")}
     ${baris("Nilai selisih (bersih)",st.counts?esc(st.selisih_value?tanda(st.selisih_value):"Rp0"):"-")}${w}</section>`}
 // Bagian yang jarang dilihat dilipat; status buka/tutup diingat selama aplikasi terbuka (render ulang tidak menutupnya).
 const BUKA={};
@@ -274,7 +278,7 @@ async function unduhNota(){const R=P.lap.rg;R.unduh=true;segar("laporan");
     setTimeout(()=>URL.revokeObjectURL(url),10000);A.toast(`${rows.length} nota diunduh.`)}
   catch(e){R.galat=A.errMsg(e)}
   R.unduh=false;segar("laporan")}
-/* ---------- Atur → Karyawan: jam kerja dari absen, upah per jam, jadwal (kasbon dihapus 30 Nov atas permintaan pemilik) ---------- */
+/* ---------- Atur → Karyawan: jam kerja dari absen, upah per jam, jadwal. Tidak ada kasbon (keputusan pemilik 30 Nov & 10 Des; data lama tetap di database) ---------- */
 const hariIniWita=()=>new Date(Date.now()+8*36e5).toISOString().slice(0,10);
 const KY={dari:hariIniWita().slice(0,8)+"01",sampai:hariIniWita(),data:null,sibuk:false,galat:""};
 async function muatKaryawan(){KY.sibuk=true;KY.galat="";A.render();
@@ -310,10 +314,6 @@ function bindKaryawan(){const ul=()=>{KY.data=null;muatKaryawan()};
       catch(e){A.toast(A.errMsg(e),"galat")}ls.disabled=false},()=>{A.toast("Lokasi tidak didapat. Izinkan lokasi untuk aplikasi ini.");ls.disabled=false},{timeout:10000,enableHighAccuracy:true})};
   document.querySelectorAll("[data-upah]").forEach(b=>b.onclick=()=>{const v=digit($("up-"+b.dataset.upah).value);if(v===""){A.toast("Isi upah per jam.");return}
     kerja("pos_pay_rate_save",{p_user:b.dataset.upah,p_hourly:Number(v)},"Upah disimpan.")});
-  document.querySelectorAll("[data-kasbon]").forEach(b=>b.onclick=()=>{const u=b.dataset.kasbon,v=digit($("kb-j-"+u).value),a=$("kb-a-"+u).value.trim();
-    if(!v||a.length<3){A.toast("Isi jumlah dan alasan kasbon.");return}kerja("pos_kasbon_add",{p_user:u,p_amount:Number(v),p_reason:a},"Kasbon dicatat.")});
-  document.querySelectorAll("[data-lunas]").forEach(b=>b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Yakin?";return}
-    kerja("pos_kasbon_settle",{p_id:Number(b.dataset.lunas)},"Kasbon ditandai lunas.")});
   document.querySelectorAll("[data-jadwal]").forEach(b=>b.onclick=()=>{const u=b.dataset.jadwal;
     kerja("pos_schedule_save",{p_day:$("jd-h-"+u).value,p_user:u,p_start:$("jd-m-"+u).value,p_end:$("jd-s-"+u).value,p_note:""},"Jadwal disimpan.")});
   document.querySelectorAll("[data-jadwal-hapus]").forEach(b=>b.onclick=()=>{const u=b.dataset.jadwalHapus;
