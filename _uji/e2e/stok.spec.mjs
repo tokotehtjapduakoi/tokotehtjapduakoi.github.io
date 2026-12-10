@@ -246,17 +246,18 @@ test("kasir catat waste: menu (resep × gelas) dan bahan, foto wajib, stok ikut 
   await page.setViewportSize({ width: 390, height: 844 });
   await siapJual(page, buka, server);
   await tab(page, "Kas").click();
-  await page.getByRole("button", { name: /Catat waste/ }).click();
+  // tunggu daftar bahan selesai dimuat (render async) sebelum mengisi form
+  await Promise.all([page.waitForResponse(r => r.url().includes("pos_stock_count_list")), page.getByRole("button", { name: /Catat waste/ }).click()]);
   await page.locator("#w-id").selectOption({ label: "Teh Tarik 14 oz" });
+  assert.notEqual(await page.locator("#w-id").inputValue(), "");
   await page.getByLabel("Jumlah gelas").fill("2");
   await page.getByRole("button", { name: "Tumpah", exact: true }).click();
   const simpan = page.getByRole("button", { name: "Simpan waste" });
   assert.equal(await simpan.isDisabled(), true, "foto wajib");
   await pilihFoto(page, "Foto barang yang dibuang", foto, "Pratinjau foto waste");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
-  // render async (foto/daftar bahan) bisa mengganti tombol di tengah klik; Playwright lalu mengulang klik setelah form tertutup
   assert.equal(await simpan.isEnabled(), true, await page.evaluate(() => JSON.stringify({ id: document.querySelector("#w-id")?.value, n: document.querySelector("#hitung")?.value, alasan: document.querySelector("[data-walasan][aria-pressed=true]")?.dataset.walasan, foto: !!document.querySelector("img.prat"), pesan: document.querySelector("#pesan")?.textContent })));
-  await simpan.dispatchEvent("click");
+  await simpan.click();
   await page.locator("#waste-form").waitFor({ state: "detached" });
   assert.equal(await sisa(sql, "SKM Tiga Sapi"), 920); // 2 gelas × 30 g
   // bahan, alasan Lainnya: catatan wajib
