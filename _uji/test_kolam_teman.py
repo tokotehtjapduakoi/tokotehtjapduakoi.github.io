@@ -51,7 +51,8 @@ def test_anon_hanya_dua_fungsi_kk(db):
     hasil = db.sql("select string_agg(p.proname, ',' order by p.proname) from pg_proc p "
                    "where p.pronamespace = 'public'::regnamespace and p.proname like 'kk%' "
                    "and has_function_privilege('anon', p.oid, 'execute')")
-    assert hasil == [("kk_board,kk_ref_check",)]
+    # kk_catat_sumber (kolam/sumber.sql): sengaja terbuka untuk pengunjung QR (?dari=cup); hanya mencatat, tanpa data pribadi, dibatasi
+    assert hasil == [("kk_board,kk_catat_sumber,kk_ref_check",)]
 
 
 def test_fungsi_pemilik_baru_wajib_2_langkah(db):
