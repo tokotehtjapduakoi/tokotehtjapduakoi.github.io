@@ -1,0 +1,20 @@
+# Penjaga aktif: Supabase paket gratis menjeda project yang sepi 7 hari (Kasir, Kolam, undangan Kenari ikut mati).
+# Sekali sehari memanggil pos_public_menu (menu publik, tanpa data pribadi) memakai kunci publishable yang memang
+# sudah terbuka di kolam/config.js. Tidak butuh secret. Gagal = Supabase sedang bermasalah: cek dasbor.
+name: Jaga aktif
+on:
+  schedule:
+    - cron: "17 1 * * *"   # tiap hari 09.17 WITA
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Panggil menu publik
+        run: |
+          curl -sf --retry 3 --retry-delay 20 -X POST "https://trqjrhgtvvfviwcdhccp.supabase.co/rest/v1/rpc/pos_public_menu" \
+            -H "apikey: sb_publishable_u1ddXj_2pbs27cqPpJi9Zg_Q78So7lr" -H "Content-Type: application/json" -d '{}' -o /tmp/menu.json
+          python3 -c "import json;d=json.load(open('/tmp/menu.json'));assert 'items' in d;print('menu', len(d['items']), 'item')"
