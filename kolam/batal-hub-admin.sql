@@ -14,3 +14,7 @@ alter table public.kk_staff drop constraint if exists kk_staff_modules_check;
 alter table public.kk_staff drop column if exists modules;
 alter table public.kk_staff drop constraint if exists kk_staff_role_check;
 alter table public.kk_staff add constraint kk_staff_role_check check (role in ('pemilik','kasir'));
+drop trigger if exists pos_void_admin_guard on public.pos_void_requests;
+drop function if exists public.pos__void_admin_guard();
+drop function if exists public.pos_admin_void_max_set(int);
+alter table public.pos_settings drop column if exists admin_void_max;

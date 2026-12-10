@@ -21,9 +21,10 @@ alter table public.kk_staff add column if not exists modules text[] not null def
 alter table public.kk_staff drop constraint if exists kk_staff_role_check;
 alter table public.kk_staff add constraint kk_staff_role_check check (role in ('pemilik','admin','kasir'));
 alter table public.kk_staff drop constraint if exists kk_staff_modules_check;
-update public.kk_staff set modules = array(select m from unnest(modules) m where m in ('kolam','booth','cek','mahjong'));
+-- Keputusan pemilik 10 Des: modul admin hanya Booth & Cek Barang. Kolam & Mahjong (hadiah, poin, kuota = uang) khusus pemilik.
+update public.kk_staff set modules = array(select m from unnest(modules) m where m in ('booth','cek'));
 alter table public.kk_staff add constraint kk_staff_modules_check
-  check (modules <@ array['kolam','booth','cek','mahjong']::text[]);
+  check (modules <@ array['booth','cek']::text[]);
 
 -- ---------- KHUSUS PEMILIK (tidak bisa diberikan ke admin dalam kondisi apa pun) ----------
 -- Keputusan pemilik 4 Des: "bisa bedain akun admin dan pemilik". Daftar ini menang atas centang modul.
@@ -49,11 +50,13 @@ language sql immutable set search_path = public as $$
     when n = '' then null
     when n !~ '^[a-z0-9_]+$' then null      -- %5F / huruf aneh: gagal tertutup (khusus pemilik)
     when n = any(public.kk__khusus_pemilik()) then null
-    when n like 'pos\_%' then null          -- seluruh Kasir: khusus pemilik
+    -- Kasir untuk admin (pemilik 10 Des) hanya: menyetujui batal nota kecil (batas di trigger pos_void_requests).
+    -- Antrean pesanan sudah terbuka untuk semua staf lewat kk_is_staff, bukan lewat jalur ini.
+    when n in ('pos_void_pending', 'pos_void_decide') then 'kasir_batal'
+    when n like 'pos\_%' then null          -- seluruh Kasir lainnya: khusus pemilik
     when n like 'booth\_%' then 'booth'
     when n like 'cb\_%' then 'cek'
-    when n like 'mj\_%' then 'mahjong'
-    when n like 'kk\_%' then 'kolam'
+    -- kk_* (Kolam) dan mj_* (Mahjong): khusus pemilik sejak 10 Des (tidak ada cabang = null)
   end
   from (select regexp_replace(coalesce(p_path, ''), '^/(rpc/)?|/+$', '', 'g') as n) x
 $$;
@@ -64,7 +67,7 @@ language sql stable security definer set search_path = public as $$
   select exists(select 1 from kk_staff s where s.user_id = auth.uid() and (
     s.role = 'pemilik'
     or (s.role = 'admin' and coalesce(auth.jwt()->>'aal', '') = 'aal2'
-        and public.kk__modul(current_setting('request.path', true)) = any(s.modules))))
+        and public.kk__modul(current_setting('request.path', true)) = any(s.modules || array['kasir_batal']))))
 $$;
 
 -- ---------- Untuk halaman: peran & modul saya ----------
@@ -94,8 +97,8 @@ begin
   if p_role not in ('admin', 'kasir') then raise exception 'Peran harus admin atau kasir'; end if;
   if jsonb_typeof(coalesce(p_modules, '[]')) <> 'array' then raise exception 'Modul harus berupa daftar'; end if;
   select coalesce(array_agg(distinct m order by m), '{}') into v_mod from jsonb_array_elements_text(coalesce(p_modules, '[]')) m where m is not null;
-  if not v_mod <@ array['kolam','booth','cek','mahjong'] then raise exception 'Modul tidak dikenal atau khusus pemilik'; end if;
-  if p_role = 'admin' and cardinality(v_mod) = 0 then raise exception 'Centang minimal satu modul'; end if;
+  if not v_mod <@ array['booth','cek'] then raise exception 'Modul tidak dikenal atau khusus pemilik'; end if;
+  -- admin tanpa modul tetap boleh: menyetujui batal nota kecil di Kasir
   if p_role = 'kasir' then v_mod := '{}'; end if;
   update kk_staff set role = p_role, modules = v_mod where user_id = p_user returning * into v_new;
   if to_regprocedure('public.pos__audit(text,text,text,jsonb,jsonb)') is not null then
@@ -124,3 +127,41 @@ revoke execute on function public.kk_peran_saya(), public.kk_set_peran(uuid, tex
   from public, anon;
 grant execute on function public.kk_peran_saya(), public.kk_set_peran(uuid, text, jsonb), public.kk_peran_log(),
   public.kk_is_owner() to authenticated;
+
+-- ---------- Admin di Kasir: setujui batal nota kecil (pemilik 10 Des) ----------
+-- Batas nominal (bawaan Rp50.000) diubah pemilik; admin maksimal 1 persetujuan batal per shift. Menolak tetap boleh.
+alter table public.pos_settings add column if not exists admin_void_max int not null default 50000 check (admin_void_max between 0 and 10000000);
+create or replace function public.pos__void_admin_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare n pos_notas; v_max int;
+begin
+  if new.approved is true and old.decided_at is null
+     and exists (select 1 from kk_staff where user_id = new.decided_by and role = 'admin') then
+    select * into n from pos_notas where id = new.nota_id;
+    select admin_void_max into v_max from pos_settings where id = 1;
+    if n.total > v_max then
+      raise exception 'Admin hanya boleh menyetujui batal nota sampai Rp% (nota ini Rp%). Minta pemilik.', v_max, n.total;
+    end if;
+    if exists (select 1 from pos_void_requests q join pos_notas m on m.id = q.nota_id
+                where q.approved and q.id <> new.id and m.shift_id = n.shift_id
+                  and exists (select 1 from kk_staff s where s.user_id = q.decided_by and s.role = 'admin')) then
+      raise exception 'Admin hanya boleh menyetujui 1 batal nota per shift. Minta pemilik.';
+    end if;
+  end if;
+  return new;
+end $$;
+revoke execute on function public.pos__void_admin_guard() from public, anon, authenticated;
+drop trigger if exists pos_void_admin_guard on public.pos_void_requests;
+create trigger pos_void_admin_guard before update on public.pos_void_requests
+  for each row execute function public.pos__void_admin_guard();
+
+create or replace function public.pos_admin_void_max_set(p_max int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_max is null or p_max < 0 or p_max > 10000000 then raise exception 'Batas batal admin tidak valid'; end if;
+  update pos_settings set admin_void_max = p_max where id = 1;
+  perform pos__audit('pos_settings', '1', 'admin_void_max', null, jsonb_build_object('max', p_max));
+end $$;
+revoke execute on function public.pos_admin_void_max_set(int) from public, anon;
+grant execute on function public.pos_admin_void_max_set(int) to authenticated;

@@ -392,7 +392,7 @@ function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
   ${s.tunggu!=null?`<p class="small" id="tunggu">Perkiraan siap ± ${esc(s.tunggu)} menit (${esc(s.depan)} pesanan di depan)</p>`:""}
   ${tautan?`<div class="qr" aria-label="QR nota online dan tarik kartu koi" data-link="${esc(tautan)}">${K.qrSvg(tautan)}</div>
   ${ada?`<p class="tengah-teks small">Kode: <span class="kode" id="kode-klaim">${esc(K.tampil(s.kode))}</span></p>`:""}
-  <p class="small muted tengah-teks">Pelanggan scan QR ini: nota online + tarik kartu koi.</p>
+  <p class="small muted tengah-teks">Hadapkan layar ke pembeli: <b>"Kak, scan QR-nya ya. Poinnya bisa ditukar minuman gratis."</b></p>
   <div class="kirim-wa"><label for="wa-pelanggan">No. WhatsApp pelanggan (boleh kosong)<input id="wa-pelanggan" type="tel" inputmode="tel" autocomplete="off" maxlength="20" placeholder="08..."></label>
   <a class="btn ghost" id="kirim-wa" target="_blank" rel="noopener" href="${esc(K.linkWaPelanggan("",{no:r.no,total:r.total,kode:s.kode}))}">Kirim nota ke WA</a></div>`:""}
   ${r.code_status==="ditahan"?`<p class="muted">Kode klaim ditahan sementara, kartu muncul setelah pemilik melepas tahanan.</p>`:""}
@@ -547,7 +547,7 @@ function bindBayar(){
 const B0=()=>({modal:"",hitung:"",sibuk:false,pesan:"",hasil:null});
 let B=B0();
 const angka=s=>parseInt(digit(s)||"0",10);
-// Absen masuk/pulang (selfie wajib, lokasi bila diizinkan HP), jadwal 7 hari, jam kerja bulan ini, kasbon.
+// Absen masuk/pulang (selfie wajib, lokasi bila diizinkan HP), jadwal 7 hari, jam kerja bulan ini.
 let AB={data:null,sibuk:false,muat:false,pesan:"",gagal:false};
 async function muatAbsen(){if(AB.muat||AB.gagal||!daring())return;AB.muat=true;try{AB.data=await rpc("pos_my_work",{})}catch(e){AB.gagal=true}AB.muat=false;if(AB.data)render()}
 const lokasi=()=>new Promise(ok=>{if(!navigator.geolocation)return ok(null);
@@ -558,8 +558,48 @@ function vAbsen(){const d=AB.data;if(!d){if(!AB.muat&&!AB.gagal)setTimeout(muatA
   ${AB.pesan?`<p class="err">${esc(AB.pesan)}</p>`:""}
   <button type="button" class="btn${masuk?" ghost":""}" id="absen-btn"${AB.sibuk?" disabled":""}>${AB.sibuk?"Menyimpan...":masuk?"Absen pulang (selfie)":"Absen masuk (selfie)"}</button>
   <p class="small muted">Jam kerja bulan ini ${esc(d.hours_month)} jam</p>
-  ${(d.schedule||[]).length?`<div class="small">Jadwal: ${d.schedule.map(s=>`${hari[new Date(s.day+"T00:00:00").getDay()]} ${esc(s.start)}-${esc(s.end)}`).join(" · ")}</div>`:""}</section>`}
-function bindAbsen(){const b=$("absen-btn");if(!b)return;b.onclick=async()=>{if(AB.sibuk)return;const kind=AB.data&&AB.data.last&&AB.data.last.kind==="masuk"?"pulang":"masuk";
+  ${(d.schedule||[]).length?`<div class="small">Jadwal: ${d.schedule.map(s=>`${hari[new Date(s.day+"T00:00:00").getDay()]} ${esc(s.day.slice(8))} ${s.off?"<b>libur</b>":`${esc(s.start)}-${esc(s.end)}`}`).join(" · ")}</div>`:""}
+  ${vLiburSaya(d)}</section>`}
+/* ---------- Ajukan libur (kru): hari biasa H-3, Sabtu/Minggu & hari khusus H-7 (angka dari setelan pemilik).
+   Terlambat atau bentrok tetap terkirim dengan tanda; sakit/darurat boleh mendadak dengan foto atau keterangan. ---------- */
+const LB0=()=>({buka:false,hari:"",jenis:"libur",alasan:"",foto:null,fotoUrl:null,sibuk:false,pesan:""});
+let LB=LB0();
+const STATUS_LIBUR={menunggu:"menunggu pemilik",ok:"disetujui",ditolak:"ditolak"};
+function batasLibur(d,hari){if(!hari)return null;const r=d.rules||{},t=new Date(Date.now()+8*36e5).toISOString().slice(0,10);
+  const dow=new Date(hari+"T00:00:00Z").getUTCDay(),ramai=dow===0||dow===6||(d.special||[]).includes(hari);
+  const selisih=Math.round((new Date(hari+"T00:00:00Z")-new Date(t+"T00:00:00Z"))/864e5),butuh=ramai?r.h_ramai:r.h_biasa;
+  return {ramai,butuh,telat:LB.jenis==="libur"&&selisih<butuh}}
+function vLiburSaya(d){const saya=(d.leave||[]).map(l=>`<div class="rg"><span>${esc(l.day.slice(5))} · ${esc(l.kind)}${l.late?" · terlambat":""}${l.clash?" · bentrok":""}</span>
+    <span class="lencana ${l.status==="ditolak"?"merah":l.status==="menunggu"?"kuning":"hijau"}">${esc(STATUS_LIBUR[l.status]||l.status)}</span></div>`).join("");
+  if(!LB.buka)return `${saya?`<div id="libur-saya"><div class="small muted">Pengajuan libur</div>${saya}</div>`:""}<button type="button" class="btn sm ghost" id="libur-buka">Ajukan libur / sakit</button>`;
+  const b=batasLibur(d,LB.hari),r=d.rules||{};
+  return `<div id="libur-form"><h3>Ajukan libur</h3>
+    <div class="metode" role="group" aria-label="Jenis"><button type="button" data-ljenis="libur" aria-pressed="${LB.jenis==="libur"}">Libur</button><button type="button" data-ljenis="sakit" aria-pressed="${LB.jenis==="sakit"}">Sakit / darurat</button></div>
+    <label for="libur-hari">Tanggal<input id="libur-hari" type="date" value="${esc(LB.hari)}"></label>
+    <p class="small muted">${LB.jenis==="sakit"?"Untuk hari ini atau besok. Lampirkan foto (surat dokter, dll.) atau tulis keterangan.":`Hari biasa minimal H-${esc(r.h_biasa)}, Sabtu/Minggu & hari khusus H-${esc(r.h_ramai)}. Maksimal ${esc(r.maks)} kru libur per hari.`}</p>
+    ${b&&b.telat?`<p class="warn">Kurang dari H-${esc(b.butuh)}${b.ramai?" (hari ramai)":""}: tetap bisa dikirim, ditandai terlambat, pemilik yang memutuskan.</p>`:""}
+    <label for="libur-alasan">Keterangan${LB.jenis==="sakit"?" (minimal 10 huruf bila tanpa foto)":" (opsional)"}<input id="libur-alasan" maxlength="200" autocomplete="off" value="${esc(LB.alasan)}"></label>
+    ${LB.jenis==="sakit"?`<div class="fotobox"><button type="button" class="btn ghost" id="libur-foto"${LB.sibuk?" disabled":""}>${LB.foto?"Ganti foto":"Foto bukti (opsional)"}</button>
+      ${LB.fotoUrl?`<img class="prat" src="${esc(LB.fotoUrl)}" alt="Pratinjau bukti sakit">`:""}</div>`:""}
+    <p class="err" role="alert">${esc(LB.pesan)}</p>
+    <button type="button" class="btn" id="libur-kirim"${LB.sibuk||!LB.hari?" disabled":""}>${LB.sibuk?"Mengirim...":"Kirim pengajuan"}</button>
+    <button type="button" class="btn ghost" id="libur-batal">Tidak jadi</button></div>`}
+function bindLibur(){const tutup=()=>{if(LB.fotoUrl)URL.revokeObjectURL(LB.fotoUrl);LB=LB0();render()};
+  const bk=$("libur-buka");if(bk)bk.onclick=()=>{LB.buka=true;render()};
+  const bt=$("libur-batal");if(bt)bt.onclick=tutup;
+  document.querySelectorAll("[data-ljenis]").forEach(b=>b.onclick=()=>{LB.jenis=b.dataset.ljenis;render()});
+  const h=$("libur-hari");if(h)h.onchange=()=>{LB.hari=h.value;render()};
+  const a=$("libur-alasan");if(a)a.oninput=()=>{LB.alasan=a.value};
+  const f=$("libur-foto");if(f)f.onclick=async()=>{try{const x=await KasirFoto.kecilkan(await KasirFoto.ambil());if(LB.fotoUrl)URL.revokeObjectURL(LB.fotoUrl);
+      LB.foto=x;LB.fotoUrl=URL.createObjectURL(x);render()}catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))toast(errMsg(e),"galat")}};
+  const k=$("libur-kirim");if(k)k.onclick=async()=>{if(LB.sibuk||!LB.hari)return;LB.sibuk=true;LB.pesan="";render();
+    try{let path=null;if(LB.foto&&LB.jenis==="sakit"){path=`${S.user.id}/libur-${acak()}.jpg`;
+        const {error}=await S.sb.storage.from("bukti").upload(path,LB.foto,{contentType:"image/jpeg",upsert:false});if(error)throw error}
+      const r=await rpc("pos_leave_request",{p_day:LB.hari,p_kind:LB.jenis,p_reason:LB.alasan.trim(),p_photo_path:path});
+      toast(`Pengajuan terkirim${r.late?" (ditandai terlambat)":""}${r.clash?" (bentrok dengan kru lain)":""}. Tunggu keputusan pemilik.`);
+      if(LB.fotoUrl)URL.revokeObjectURL(LB.fotoUrl);LB=LB0();AB.data=null;AB.gagal=false}
+    catch(e){LB.sibuk=false;LB.pesan=errMsg(e)}render()}}
+function bindAbsen(){bindLibur();const b=$("absen-btn");if(!b)return;b.onclick=async()=>{if(AB.sibuk)return;const kind=AB.data&&AB.data.last&&AB.data.last.kind==="masuk"?"pulang":"masuk";
   let foto;try{foto=await KasirFoto.kecilkan(await KasirFoto.ambil())}catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))toast(errMsg(e),"galat");return}
   AB.sibuk=true;AB.pesan="";render();
   try{const c=await lokasi(),path=`${S.user.id}/absen-${acak()}.jpg`;
@@ -689,7 +729,7 @@ function bindTanpaShift(){bindPecahan();bindCeklis();bindAbsen();
     S.tutup=null;B={...B0(),hasil:{selisih:r.selisih,forced:!!r.forced}}})}
 
 /* ---------- Kas: serah terima / tutup toko ---------- */
-const K0=()=>({mode:null,hitung:"",alasan:"",foto:null,fotoUrl:null,fotoPath:null,sibuk:false,pesan:"",yakin:false});
+const K0=()=>({mode:null,hitung:"",alasan:"",foto:null,fotoUrl:null,fotoPath:null,sibuk:false,pesan:"",yakin:false,wJenis:"menu",wId:"",catatan:""});
 let K=K0();
 const acak=()=>{const b=new Uint8Array(4);crypto.getRandomValues(b);return Array.from(b,x=>x.toString(16).padStart(2,"0")).join("")};
 const nPending=()=>S.antre.filter(it=>!it.error&&Antrean.milik(it)===S.user.id).length;
@@ -703,8 +743,10 @@ function vKas(){const sh=S.me.shift,n=nPending(),kunci=n>0;
     <div class="aksi"><button type="button" class="btn${K.mode==="serah"?"":" ghost"}" id="m-serah"${kunci?" disabled":""}>Serah terima ke kasir berikutnya</button>
     <button type="button" class="btn${K.mode==="tutup"?"":" ghost"}" id="m-tutup"${kunci?" disabled":""}>Tutup toko</button>
     <button type="button" class="btn${K.mode==="keluar"?"":" ghost"}" id="m-keluar">Pengeluaran kecil (es, gas, ...)</button>
+    <button type="button" class="btn${K.mode==="waste"?"":" ghost"}" id="m-waste">Catat waste (tumpah, basi, tester)</button>
     ${CFG.waNomor?`<a class="btn ghost" id="lapor-masalah" target="_blank" rel="noopener" href="https://wa.me/${esc(CFG.waNomor)}?text=${encodeURIComponent("Masalah di caravan Tjap Dua Koi ("+(S.me.name||"kasir")+"): ")}">Lapor masalah ke pemilik (WA)</a>`:""}</div>${vPengeluaranSaya()}</section>`+vAbsen();
   if(K.mode==="keluar")return kepala+vKeluar();
+  if(K.mode==="waste")return kepala+vWasteKasir();
   if(!K.mode||kunci)return kepala;
   if(K.mode==="tutup"&&perluHitung())return kepala+vHitungStok();
   return kepala+`<section class="card"><h2>${K.mode==="serah"?"Serah terima laci":"Tutup toko"}</h2>${K.mode==="tutup"?vCeklis("tutup"):""}
@@ -747,11 +789,50 @@ async function catatKeluar(){K.sibuk=true;K.pesan="";render();
     await muatMe().catch(()=>{})}
   catch(e){K.pesan=errMsg(e);K.yakin=false}
   K.sibuk=false;render()}
+/* ---------- Catat waste (kasir): bahan/menu yang dibuang, foto wajib. Stok seharusnya ikut berkurang, tidak jadi selisih. ---------- */
+const ALASAN_WASTE=[["tumpah","Tumpah"],["basi","Basi / kedaluwarsa"],["tester","Tester / sampel"],["gagal","Gelas gagal"],["lainnya","Lainnya"]];
+let bahanWaste=null;
+async function muatBahanWaste(){if(bahanWaste)return;try{bahanWaste=await rpc("pos_stock_count_list");render()}catch(e){K.pesan=errMsg(e);render()}}
+const jumlahWaste=()=>Number(String(K.hitung||"").replace(/\./g,"").replace(",",".")); // gaya Indonesia: titik ribuan, koma desimal
+const bisaWaste=()=>!K.sibuk&&!!K.wId&&jumlahWaste()>0&&!!K.alasan&&(K.alasan!=="lainnya"||K.catatan.trim().length>=3)&&!!K.foto;
+function vWasteKasir(){const menu=K.wJenis==="menu",b=menu?null:(bahanWaste||[]).find(x=>String(x.id)===K.wId);
+  const pilihan=menu?S.catalog.items.flatMap(i=>(i.variants||[]).map(v=>[v.id,`${i.name} ${v.name}`]))
+    :(bahanWaste||[]).map(x=>[x.id,`${x.name} (${x.unit})`]);
+  return `<section class="card" id="waste-form"><h2>Catat waste</h2>
+    <p class="muted">Bahan atau minuman yang dibuang. Foto barangnya sebelum dibuang. Stok ikut berkurang dan tidak dihitung sebagai selisih.</p>
+    <div class="metode" role="group" aria-label="Yang dibuang"><button type="button" data-wjenis="menu" aria-pressed="${menu}">Minuman (gelas)</button><button type="button" data-wjenis="bahan" aria-pressed="${!menu}">Bahan</button></div>
+    <label for="w-id">${menu?"Menu":"Bahan"}<select id="w-id"><option value="">${menu?"Pilih menu":bahanWaste?"Pilih bahan":"Memuat bahan..."}</option>${pilihan.map(([id,n])=>`<option value="${esc(id)}"${String(id)===K.wId?" selected":""}>${esc(n)}</option>`).join("")}</select></label>
+    <label for="hitung">${menu?"Jumlah gelas":`Jumlah${b?` (${esc(b.unit)})`:""}`}<input id="hitung" inputmode="decimal" autocomplete="off" value="${esc(K.hitung)}"></label>
+    <div class="metode" role="group" aria-label="Alasan">${ALASAN_WASTE.map(([k,n])=>`<button type="button" data-walasan="${k}" aria-pressed="${K.alasan===k}">${esc(n)}</button>`).join("")}</div>
+    <label for="w-catatan">Catatan${K.alasan==="lainnya"?" (wajib, minimal 3 huruf)":" (opsional)"}<input id="w-catatan" maxlength="200" autocomplete="off" value="${esc(K.catatan)}"></label>
+    <div class="fotobox"><button type="button" class="btn ghost" id="foto-laci"${K.sibuk?" disabled":""}>${K.foto?"Ganti foto":"Foto barang yang dibuang"}</button>
+    ${K.fotoUrl?`<img class="prat" src="${esc(K.fotoUrl)}" alt="Pratinjau foto waste">`:`<span class="small muted">Foto wajib.</span>`}</div>
+    <p class="err" id="pesan" role="alert">${esc(K.pesan)}</p>
+    <button type="button" class="btn" id="kirim-waste"${bisaWaste()?"":" disabled"}>Simpan waste</button>
+    <button type="button" class="btn ghost" id="waste-batal">Tidak jadi</button></section>`}
+function bindWasteKasir(){const segar=()=>{const k=$("kirim-waste");if(k)k.disabled=!bisaWaste()};
+  document.querySelectorAll("[data-wjenis]").forEach(b=>b.onclick=()=>{if(K.wJenis!==b.dataset.wjenis){K.wJenis=b.dataset.wjenis;K.wId="";K.hitung=""}render()});
+  document.querySelectorAll("[data-walasan]").forEach(b=>b.onclick=()=>{K.alasan=b.dataset.walasan;render()});
+  const s=$("w-id");if(s)s.onchange=()=>{K.wId=s.value;render()};
+  const h=$("hitung");if(h)h.oninput=()=>{K.hitung=K.wJenis==="menu"?digit(h.value).slice(0,2):h.value.replace(/[^\d.,]/g,"").slice(0,9);h.value=K.hitung;segar()};
+  const c=$("w-catatan");if(c)c.oninput=()=>{K.catatan=c.value;segar()};
+  const bt=$("waste-batal");if(bt)bt.onclick=()=>{if(K.fotoUrl)URL.revokeObjectURL(K.fotoUrl);K=K0();render()};
+  const k=$("kirim-waste");if(k)k.onclick=catatWaste}
+async function catatWaste(){if(!bisaWaste())return;K.sibuk=true;K.pesan="";render();
+  try{if(!K.fotoPath){const path=`${S.user.id}/waste-${acak()}.jpg`;
+      const {error}=await S.sb.storage.from("bukti").upload(path,K.foto,{contentType:"image/jpeg",upsert:false});
+      if(error)throw error;K.fotoPath=path}
+    const menu=K.wJenis==="menu",r=await rpc("pos_waste_record",{p_variant:menu?Number(K.wId):null,p_ingredient:menu?null:Number(K.wId),
+      p_qty:jumlahWaste(),p_reason:K.alasan,p_note:K.catatan.trim()||null,p_photo_path:K.fotoPath});
+    if(K.fotoUrl)URL.revokeObjectURL(K.fotoUrl);K=K0();toast(`Waste tercatat${r.value?` (${rp(r.value)})`:""}.`)}
+  catch(e){K.pesan=errMsg(e)}
+  K.sibuk=false;render()}
 function bindKas(){bindPecahan();bindCeklis();bindAbsen();
-  const m=(id,mode)=>{const b=$(id);if(b)b.onclick=()=>{if((K.mode==="keluar")!==(mode==="keluar")&&K.mode!==null){if(K.fotoUrl)URL.revokeObjectURL(K.fotoUrl);K=K0()}K.mode=mode;K.pesan="";render();if(mode==="tutup"&&perluHitung())muatDaftarStok()}};m("m-serah","serah");m("m-tutup","tutup");m("m-keluar","keluar");
+  const grup=x=>x==="keluar"||x==="waste"?x:"laci"; // pindah antar-form berfoto: form lama dikosongkan
+  const m=(id,mode)=>{const b=$(id);if(b)b.onclick=()=>{if(K.mode!==null&&grup(K.mode)!==grup(mode)){if(K.fotoUrl)URL.revokeObjectURL(K.fotoUrl);K=K0()}K.mode=mode;K.pesan="";render();if(mode==="tutup"&&perluHitung())muatDaftarStok();if(mode==="waste")muatBahanWaste()}};m("m-serah","serah");m("m-tutup","tutup");m("m-keluar","keluar");m("m-waste","waste");
   if(K.mode==="tutup"&&perluHitung()){bindHitungStok();return}
-  if(K.mode!=="keluar"){const h=$("hitung");if(h)h.oninput=()=>{K.hitung=digit(h.value);h.value=K.hitung;$("kirim-tutup").disabled=!bisaTutup()}}
-  else bindKeluar();
+  if(K.mode==="keluar")bindKeluar();else if(K.mode==="waste")bindWasteKasir();
+  else{const h=$("hitung");if(h)h.oninput=()=>{K.hitung=digit(h.value);h.value=K.hitung;$("kirim-tutup").disabled=!bisaTutup()}}
   const f=$("foto-laci");if(f)f.onclick=async()=>{try{const x=await KasirFoto.ambil();const k=await KasirFoto.kecilkan(x);
       if(K.fotoUrl)URL.revokeObjectURL(K.fotoUrl);K.foto=k;K.fotoUrl=URL.createObjectURL(k);K.fotoPath=null;K.pesan="";render()}
     catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))toast(errMsg(e),"galat")}};

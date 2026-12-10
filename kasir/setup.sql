@@ -3881,3 +3881,804 @@ begin
 end $$;
 revoke execute on function public.pos_nota_publik(text) from public;
 grant execute on function public.pos_nota_publik(text) to anon, authenticated;
+
+-- ===== Tahap 18 (10 Des 2026): waste tercatat + batas selisih tak terjelaskan =====
+-- Keputusan pemilik 10 Des: "Pakai 3/5 + catat waste".
+--  * Kasir/pemilik mencatat bahan yang dibuang (tumpah, basi/kedaluwarsa, tester, gelas gagal, lainnya) dengan foto wajib.
+--    Stok seharusnya ikut berkurang (pergerakan 'waste'), jadi waste tercatat TIDAK masuk selisih hitung.
+--  * Selisih tak terjelaskan = hitungan − stok seharusnya (sudah dikurangi jual dan waste tercatat).
+--    Persen = kekurangan ÷ pemakaian seharusnya (terjual setelah batal + dipakai produksi), hanya bahan yang dihitung.
+--    Bawaan: sampai 3% wajar (hijau), 3–5% perhatikan (kuning), di atas 5% periksa (merah). Diubah pemilik.
+-- Batalkan: jalankan kasir/batal-tahap18.sql (catatan waste diubah jadi 'koreksi' supaya stok tetap sama).
+alter table public.pos_stock_moves drop constraint if exists pos_stock_moves_kind_check;
+alter table public.pos_stock_moves add constraint pos_stock_moves_kind_check
+  check (kind in ('masuk','jual','produksi_masuk','produksi_keluar','hitung','koreksi','batal','waste'));
+alter table public.pos_stock_moves add column if not exists reason text;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'pos_stock_moves_reason_ok') then
+    alter table public.pos_stock_moves add constraint pos_stock_moves_reason_ok
+      check (reason is null or reason in ('tumpah','basi','tester','gagal','lainnya'));
+  end if;
+end $$;
+create index if not exists pos_stock_moves_waste on public.pos_stock_moves(at) where kind = 'waste';
+alter table public.pos_settings add column if not exists selisih_warn numeric not null default 3;
+alter table public.pos_settings add column if not exists selisih_max numeric not null default 5;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'pos_settings_selisih_ok') then
+    alter table public.pos_settings add constraint pos_settings_selisih_ok
+      check (selisih_warn > 0 and selisih_warn < selisih_max and selisih_max <= 50);
+  end if;
+end $$;
+
+create or replace function public.pos__stock_rows(p_from timestamptz, p_to timestamptz) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with c14 as (select name, max(qty) as qty from pos__resep_c() where size = '14' group by name),
+  x as (
+    select i.id, i.name, i.unit, i.cost_per_unit, i.active, c14.qty as qty14,
+           coalesce(sum(m.qty) filter (where m.at < p_from), 0) as start,
+           coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind = 'masuk'), 0) as masuk,
+           coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind = 'jual'), 0) as jual,
+           coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind in ('produksi_masuk', 'produksi_keluar')), 0) as produksi,
+           coalesce(sum(m.qty) filter (where m.at >= p_from and (m.kind = 'batal' or (m.kind = 'hitung' and m.nota_id is not null))), 0) as batal,
+           coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind = 'koreksi'), 0) as koreksi,
+           coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind = 'waste'), 0) as waste,
+           coalesce(sum(m.qty) filter (where m.at >= p_from and m.kind = 'hitung' and m.nota_id is null), 0) as selisih,
+           count(*) filter (where m.at >= p_from and m.kind = 'hitung' and m.nota_id is null) as hitung_n,
+           count(*) filter (where m.at >= p_from) as gerak_n
+      from pos_ingredients i
+      left join pos_stock_moves m on m.ingredient_id = i.id and m.at < p_to
+      left join c14 on c14.name = i.name
+     group by i.id, i.name, i.unit, i.cost_per_unit, i.active, c14.qty)
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'ingredient_id', x.id, 'name', x.name, 'unit', x.unit, 'cost_per_unit', x.cost_per_unit,
+           'start', x.start, 'masuk', x.masuk, 'jual', x.jual, 'produksi', x.produksi, 'batal', x.batal,
+           'koreksi', x.koreksi, 'waste', x.waste,
+           'expected_end', x.start + x.masuk + x.jual + x.produksi + x.batal + x.koreksi + x.waste,
+           'end', x.start + x.masuk + x.jual + x.produksi + x.batal + x.koreksi + x.waste + x.selisih,
+           'counts', x.hitung_n,
+           'last_counted', l.counted, 'last_count_at', l.at,
+           'selisih', x.selisih,
+           'value', round(x.selisih * x.cost_per_unit)::bigint,
+           'cups', case when x.qty14 is null or x.hitung_n = 0 then null else round(x.selisih / x.qty14, 1) end)
+         order by x.id), '[]'::jsonb)
+    from x
+    left join lateral (select m.counted, m.at from pos_stock_moves m
+                        where m.ingredient_id = x.id and m.kind = 'hitung' and m.nota_id is null and m.at >= p_from and m.at < p_to
+                        order by m.at desc, m.id desc limit 1) l on true
+   where x.active or x.gerak_n > 0
+$$;
+revoke execute on function public.pos__stock_rows(timestamptz, timestamptz) from public, anon, authenticated;
+
+-- Pemakaian seharusnya satu baris bahan (jumlah satuan): terjual setelah batal + dipakai produksi. Internal.
+create or replace function public.pos__pakai(e jsonb) returns numeric
+language sql immutable as $$
+  select greatest(0, -((e->>'jual')::numeric + (e->>'batal')::numeric)) + greatest(0, -(e->>'produksi')::numeric)
+$$;
+revoke execute on function public.pos__pakai(jsonb) from public, anon, authenticated;
+
+-- Ringkasan waste & selisih dari baris pos__stock_rows (rupiah). Internal.
+--  pakai_value: pemakaian seharusnya semua bahan (dasar persen waste tercatat)
+--  pakai_hitung_value: pemakaian bahan yang dihitung saja (dasar persen selisih tak terjelaskan)
+create or replace function public.pos__waste_info(p_rows jsonb) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with r as (select e, coalesce((e->>'cost_per_unit')::numeric, 0) as c
+               from jsonb_array_elements(coalesce(p_rows, '[]'::jsonb)) e)
+  select jsonb_build_object(
+    'selisih_warn', (select selisih_warn from pos_settings where id = 1),
+    'selisih_max', (select selisih_max from pos_settings where id = 1),
+    'pakai_value', coalesce((select round(sum(pos__pakai(e) * c))::bigint from r), 0),
+    'pakai_hitung_value', coalesce((select round(sum(pos__pakai(e) * c))::bigint from r where (e->>'counts')::int > 0), 0),
+    'waste_value', coalesce((select round(sum(-(e->>'waste')::numeric * c))::bigint from r), 0))
+$$;
+revoke execute on function public.pos__waste_info(jsonb) from public, anon, authenticated;
+
+-- Rincian waste tercatat dalam rentang: per alasan, per kasir, per hari, dan 30 catatan terakhir. Internal.
+create or replace function public.pos__waste_detail(p_from timestamptz, p_to timestamptz) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with w as (select m.*, round(-m.qty * coalesce(i.cost_per_unit, 0))::bigint as value, i.name as bahan, i.unit,
+                    coalesce(st.name, '') as kasir, (m.at at time zone 'Asia/Makassar')::date as day
+               from pos_stock_moves m join pos_ingredients i on i.id = m.ingredient_id
+               left join kk_staff st on st.user_id = m.by_user
+              where m.kind = 'waste' and m.at >= p_from and m.at < p_to),
+  -- satu catatan = satu kali tekan Simpan (bahan-bahan satu menu punya waktu, orang, dan foto yang sama)
+  c as (select at, by_user, kasir, reason, note, photo_path, day, sum(value) as value,
+               jsonb_agg(jsonb_build_object('name', bahan, 'unit', unit, 'qty', -qty) order by ingredient_id) as items
+          from w group by at, by_user, kasir, reason, note, photo_path, day)
+  select jsonb_build_object(
+    'waste_by_reason', coalesce((select jsonb_agg(x order by (x->>'value')::bigint desc) from (select jsonb_build_object('reason', reason,
+        'n', count(*), 'value', sum(value)) as x from c group by reason) y), '[]'::jsonb),
+    'waste_by_cashier', coalesce((select jsonb_agg(x order by (x->>'value')::bigint desc) from (select jsonb_build_object('cashier', kasir,
+        'n', count(*), 'value', sum(value),
+        'top_reason', (select c2.reason from c c2 where c2.kasir = c.kasir group by c2.reason order by count(*) desc, c2.reason limit 1)) as x
+        from c group by kasir) y), '[]'::jsonb),
+    'waste_by_day', coalesce((select jsonb_agg(jsonb_build_object('day', day, 'n', n, 'value', v) order by day)
+        from (select day, count(*) as n, sum(value) as v from c group by day) d), '[]'::jsonb),
+    'waste_list', coalesce((select jsonb_agg(jsonb_build_object('at', at, 'cashier', kasir, 'reason', reason, 'note', note,
+        'value', value, 'items', items) order by at desc)
+        from (select * from c order by at desc limit 30) l), '[]'::jsonb))
+$$;
+revoke execute on function public.pos__waste_detail(timestamptz, timestamptz) from public, anon, authenticated;
+
+create or replace function public.pos_stock_report(p_from date, p_to date) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_from timestamptz; v_to timestamptz; v_rows jsonb;
+begin
+  perform pos__stock_actor();
+  if p_from is null or p_to is null then raise exception 'Pilih tanggal awal dan akhir'; end if;
+  if p_to < p_from then raise exception 'Tanggal akhir tidak boleh sebelum tanggal awal'; end if;
+  if p_to - p_from + 1 > 366 then raise exception 'Rentang paling panjang 366 hari'; end if;
+  v_from := p_from::timestamp at time zone 'Asia/Makassar';
+  v_to := (p_to + 1)::timestamp at time zone 'Asia/Makassar';
+  v_rows := pos__stock_rows(v_from, v_to);
+  return jsonb_build_object('from', p_from, 'to', p_to, 'rows', v_rows,
+    'counts', (select count(*) from pos_stock_counts where at >= v_from and at < v_to),
+    'selisih_value', coalesce((select sum((e->>'value')::bigint) from jsonb_array_elements(v_rows) e), 0),
+    'selisih_minus', coalesce((select sum((e->>'value')::bigint) from jsonb_array_elements(v_rows) e
+                                 where (e->>'value')::bigint < 0), 0))
+    || pos__waste_info(v_rows) || pos__waste_detail(v_from, v_to);
+end $$;
+
+create or replace function public.pos__stock_summary(p_from timestamptz, p_to timestamptz) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with rows as (select pos__stock_rows(p_from, p_to) as j), r as (select e from rows, jsonb_array_elements(rows.j) e)
+  select jsonb_build_object(
+    'counts', (select count(*) from pos_stock_counts where at >= p_from and at < p_to),
+    'selisih_value', coalesce((select sum((e->>'value')::bigint) from r), 0),
+    'selisih_minus', coalesce((select sum((e->>'value')::bigint) from r where (e->>'value')::bigint < 0), 0),
+    'worst', coalesce((select jsonb_agg(w.e order by abs((w.e->>'value')::numeric) desc, abs((w.e->>'selisih')::numeric) desc)
+                         from (select jsonb_build_object('name', e->>'name', 'unit', e->>'unit',
+                                        'selisih', (e->>'selisih')::numeric, 'value', (e->>'value')::bigint,
+                                        'cups', e->'cups') as e
+                                 from r where (e->>'selisih')::numeric <> 0
+                                order by abs((e->>'value')::numeric) desc, abs((e->>'selisih')::numeric) desc limit 5) w),
+                      '[]'::jsonb),
+    'waste_by_reason', pos__waste_detail(p_from, p_to)->'waste_by_reason') || pos__waste_info((select j from rows))
+$$;
+revoke execute on function public.pos__stock_summary(timestamptz, timestamptz) from public, anon, authenticated;
+
+-- Catat waste. Kasir: shift terbuka miliknya. Pemilik (2 langkah): kapan saja. Foto wajib untuk semua.
+-- Pilih SATU: p_variant (menu; bahan dihitung dari resep × jumlah gelas) atau p_ingredient (bahan; jumlah dalam satuannya).
+create or replace function public.pos_waste_record(p_variant bigint, p_ingredient bigint, p_qty numeric,
+  p_reason text, p_note text, p_photo_path text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_owner boolean := kk_owner_mfa(); v_photo text := nullif(trim(coalesce(p_photo_path, '')), '');
+  v_note text := nullif(left(trim(coalesce(p_note, '')), 200), ''); v_shift bigint; v_at timestamptz := clock_timestamp();
+  v_items jsonb; v_value bigint;
+begin
+  if not v_owner and not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  if (p_variant is null) = (p_ingredient is null) then raise exception 'Pilih satu: menu atau bahan'; end if;
+  if coalesce(p_reason, '') not in ('tumpah','basi','tester','gagal','lainnya') then raise exception 'Pilih alasan waste'; end if;
+  if p_reason = 'lainnya' and length(coalesce(v_note, '')) < 3 then raise exception 'Tulis alasannya (minimal 3 huruf)'; end if;
+  if p_qty is null or p_qty <= 0 then raise exception 'Jumlah tidak valid'; end if;
+  if p_variant is not null and (p_qty > 50 or p_qty <> trunc(p_qty)) then raise exception 'Jumlah gelas 1 sampai 50'; end if;
+  if p_ingredient is not null and p_qty > 100000 then raise exception 'Jumlah bahan terlalu besar'; end if;
+  if v_photo is null then raise exception 'Foto wajib'; end if;
+  if not pos__photo_ok(v_photo) then raise exception 'Foto bukti tidak ditemukan'; end if;
+  if pos__photo_used(v_photo, false) then raise exception 'Foto bukti sudah dipakai'; end if;
+  select id into v_shift from pos_shifts where cashier = auth.uid() and closed_at is null order by opened_at desc, id desc limit 1;
+  if v_shift is null and not v_owner then raise exception 'Buka shift dulu'; end if;
+  if p_variant is not null then
+    if not exists (select 1 from pos_variants where id = p_variant) then raise exception 'Menu tidak ada'; end if;
+    select jsonb_agg(jsonb_build_object('ing', ingredient_id, 'qty', qty * p_qty)) into v_items from pos_recipes where variant_id = p_variant;
+    if v_items is null then raise exception 'Menu ini belum punya resep. Pilih bahannya satu per satu.'; end if;
+    v_note := left(concat_ws(' · ', (select i.name || ' ' || v.name || ' × ' || p_qty::int from pos_variants v
+                                       join pos_items i on i.id = v.item_id where v.id = p_variant), v_note), 200);
+  else
+    if not exists (select 1 from pos_ingredients where id = p_ingredient and active) then raise exception 'Bahan tidak ada'; end if;
+    v_items := jsonb_build_array(jsonb_build_object('ing', p_ingredient, 'qty', p_qty));
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('pos_stock', 0));
+  insert into pos_stock_moves(ingredient_id, kind, qty, note, reason, photo_path, by_user, source, at)
+  select (x->>'ing')::bigint, 'waste', -(x->>'qty')::numeric, v_note, p_reason, v_photo, auth.uid(), 'app', v_at
+    from jsonb_array_elements(v_items) x;
+  select coalesce(round(sum((x->>'qty')::numeric * coalesce(i.cost_per_unit, 0))), 0)::bigint into v_value
+    from jsonb_array_elements(v_items) x join pos_ingredients i on i.id = (x->>'ing')::bigint;
+  perform pos__audit('pos_stock_moves', null, 'waste', null,
+    jsonb_build_object('shift_id', v_shift, 'variant', p_variant, 'ingredient', p_ingredient, 'qty', p_qty,
+                       'reason', p_reason, 'note', v_note, 'items', v_items, 'value', v_value));
+  return jsonb_build_object('ok', true, 'value', v_value, 'n', jsonb_array_length(v_items));
+end $$;
+revoke execute on function public.pos_waste_record(bigint, bigint, numeric, text, text, text) from public, anon;
+grant execute on function public.pos_waste_record(bigint, bigint, numeric, text, text, text) to authenticated;
+
+-- Pemilik: ubah batas selisih tak terjelaskan (persen). Kuning harus di bawah merah; merah paling tinggi 50%.
+create or replace function public.pos_selisih_batas_set(p_warn numeric, p_max numeric) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_old jsonb;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_warn is null or p_max is null or p_warn <= 0 or p_warn >= p_max or p_max > 50 then
+    raise exception 'Batas kuning harus di atas 0 dan di bawah batas merah; merah paling tinggi 50%%';
+  end if;
+  select jsonb_build_object('warn', selisih_warn, 'max', selisih_max) into v_old from pos_settings where id = 1;
+  update pos_settings set selisih_warn = round(p_warn, 1), selisih_max = round(p_max, 1) where id = 1;
+  perform pos__audit('pos_settings', '1', 'batas_selisih', v_old, jsonb_build_object('warn', round(p_warn, 1), 'max', round(p_max, 1)));
+  return jsonb_build_object('selisih_warn', round(p_warn, 1), 'selisih_max', round(p_max, 1));
+end $$;
+revoke execute on function public.pos_selisih_batas_set(numeric, numeric) from public, anon;
+grant execute on function public.pos_selisih_batas_set(numeric, numeric) to authenticated;
+
+-- SOP kasir (keputusan pemilik 10 Des): tiap nota kasir menunjukkan QR + satu kalimat. Laporan pemilik melihat
+-- persen nota berkode yang diklaim member, per kasir per hari dan untuk rentang. Tanpa bonus. Nota batal tidak dihitung.
+create or replace function public.pos_klaim_kasir(p_from date, p_to date) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_from timestamptz; v_to timestamptz;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_from is null or p_to is null or p_to < p_from then raise exception 'Pilih tanggal awal dan akhir'; end if;
+  if p_to - p_from + 1 > 366 then raise exception 'Rentang paling panjang 366 hari'; end if;
+  v_from := p_from::timestamp at time zone 'Asia/Makassar';
+  v_to := (p_to + 1)::timestamp at time zone 'Asia/Makassar';
+  return (with k as (select coalesce(st.name, '') as kasir, (n.client_at at time zone 'Asia/Makassar')::date as day,
+                            r.claimed_by is not null as klaim
+                       from kk_receipts r join pos_notas n on n.id = r.pos_nota_id
+                       left join kk_staff st on st.user_id = n.cashier
+                      where n.status = 'lunas' and n.client_at >= v_from and n.client_at < v_to)
+    select jsonb_build_object(
+      'per_kasir', coalesce((select jsonb_agg(jsonb_build_object('cashier', kasir, 'issued', i, 'claimed', c) order by i desc, kasir)
+                               from (select kasir, count(*) as i, count(*) filter (where klaim) as c from k group by kasir) a), '[]'::jsonb),
+      'per_hari', coalesce((select jsonb_agg(jsonb_build_object('day', day, 'cashier', kasir, 'issued', i, 'claimed', c) order by day, kasir)
+                              from (select day, kasir, count(*) as i, count(*) filter (where klaim) as c from k group by day, kasir) b), '[]'::jsonb)));
+end $$;
+revoke execute on function public.pos_klaim_kasir(date, date) from public, anon;
+grant execute on function public.pos_klaim_kasir(date, date) to authenticated;
+
+-- ===== Tahap 19 (10 Des 2026): paket SDM: pola jadwal, libur, lembur, bonus omzet, ringkasan kru =====
+-- Keputusan pemilik 10 Des (lewat PUSAT):
+--  * Tanpa kasbon. Jam kerja dihitung dari JADWAL: yang dibayar = menit absen yang jatuh di dalam jadwal.
+--  * Menit di luar jadwal (datang lebih cepat, closing molor) = lembur MENUNGGU persetujuan pemilik; tanpa setuju tidak dibayar.
+--    Lembur disetujui: sampai batas jam normal/hari (bawaan 8 jam) dibayar upah biasa, di atasnya tarif lembur (bawaan Rp5.000/jam).
+--  * Bonus omzet harian: omzet kotor >= Rp1,6 jt 2%, >= Rp2 jt 5% (skema "lompat"); pilihan "kelebihan" (persen hanya dari
+--    kelebihan di atas batas) ada tapi tidak aktif sampai pemilik memilih. Dibagi menurut menit dibayar hari itu. Gugur bila
+--    ada kas kurang di shift hari itu atau selisih stok tak terjelaskan merah.
+--  * Libur: H-3 hari biasa, H-7 Sabtu/Minggu & hari khusus; maks 1 kru libur per hari (lebih = "bentrok"); terlambat tetap
+--    bisa dikirim (ditandai); sakit/darurat boleh mendadak dengan foto atau keterangan. Semua diputuskan pemilik.
+--  Semua angka bisa diubah pemilik (pos_sdm_set). Batalkan: kasir/batal-tahap19.sql.
+alter table public.pos_settings add column if not exists lembur_rate int not null default 5000 check (lembur_rate between 0 and 1000000);
+alter table public.pos_settings add column if not exists lembur_jam_normal numeric not null default 8 check (lembur_jam_normal between 1 and 16);
+alter table public.pos_settings add column if not exists telat_menit int not null default 5 check (telat_menit between 0 and 120);
+alter table public.pos_settings add column if not exists bonus_on boolean not null default true;
+alter table public.pos_settings add column if not exists bonus_mode text not null default 'lompat' check (bonus_mode in ('lompat','kelebihan'));
+alter table public.pos_settings add column if not exists bonus_t1 int not null default 1600000 check (bonus_t1 > 0);
+alter table public.pos_settings add column if not exists bonus_p1 numeric not null default 2 check (bonus_p1 between 0 and 50);
+alter table public.pos_settings add column if not exists bonus_t2 int not null default 2000000 check (bonus_t2 > 0);
+alter table public.pos_settings add column if not exists bonus_p2 numeric not null default 5 check (bonus_p2 between 0 and 50);
+alter table public.pos_settings add column if not exists libur_h_biasa int not null default 3 check (libur_h_biasa between 0 and 60);
+alter table public.pos_settings add column if not exists libur_h_ramai int not null default 7 check (libur_h_ramai between 0 and 60);
+alter table public.pos_settings add column if not exists libur_maks int not null default 1 check (libur_maks between 1 and 20);
+alter table public.pos_settings add column if not exists min_kru int not null default 1 check (min_kru between 1 and 20);
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'pos_settings_bonus_urut') then
+    alter table public.pos_settings add constraint pos_settings_bonus_urut check (bonus_t1 < bonus_t2);
+  end if;
+end $$;
+
+-- Jadwal: satu baris per kru per hari. 'auto' = dibuat dari pola mingguan; 'off' = libur (pengecualian / libur disetujui).
+alter table public.pos_schedule add column if not exists off boolean not null default false;
+alter table public.pos_schedule add column if not exists auto boolean not null default false;
+delete from public.pos_schedule a using public.pos_schedule b where a.day = b.day and a.user_id = b.user_id and a.id < b.id;
+create unique index if not exists pos_schedule_satu on public.pos_schedule(day, user_id);
+create table if not exists public.pos_schedule_pattern(
+  user_id uuid not null,
+  dow int not null check (dow between 1 and 7),          -- 1 = Senin ... 7 = Minggu (ISO)
+  start_time time not null,
+  end_time time not null,
+  primary key (user_id, dow)
+);
+-- Hari khusus (ramai/event/tanggal merah): libur di hari ini harus diajukan lebih awal.
+create table if not exists public.pos_special_days(
+  day date primary key,
+  note text not null default ''
+);
+create table if not exists public.pos_leave(
+  id bigserial primary key,
+  user_id uuid not null,
+  day date not null,
+  kind text not null check (kind in ('libur','sakit')),
+  reason text not null default '',
+  photo_path text,
+  status text not null default 'menunggu' check (status in ('menunggu','ok','ditolak')),
+  late boolean not null default false,
+  clash boolean not null default false,
+  created_at timestamptz not null default now(),
+  decided_by uuid,
+  decided_at timestamptz
+);
+create index if not exists pos_leave_day on public.pos_leave(day);
+create table if not exists public.pos_overtime(
+  user_id uuid not null,
+  day date not null,
+  minutes int not null check (minutes >= 0),
+  status text not null check (status in ('ok','ditolak')),
+  decided_by uuid,
+  decided_at timestamptz not null default now(),
+  primary key (user_id, day)
+);
+do $$ declare t text; begin
+  foreach t in array array['pos_schedule_pattern','pos_special_days','pos_leave','pos_overtime'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on table public.%I from public, anon, authenticated', t);
+    execute format('grant select, insert, update, delete on table public.%I to service_role', t);
+  end loop;
+  execute 'revoke all on sequence public.pos_leave_id_seq from public, anon, authenticated';
+  execute 'grant usage, select on sequence public.pos_leave_id_seq to service_role';
+end $$;
+
+-- Isi jadwal dari pola untuk p_days hari mulai p_from; hari yang sudah punya baris (pengecualian/libur) tidak disentuh. Internal.
+create or replace function public.pos__schedule_fill(p_from date, p_days int) returns void
+language sql security definer set search_path = public as $$
+  insert into pos_schedule(day, user_id, start_time, end_time, auto)
+  select d::date, p.user_id, p.start_time, p.end_time, true
+    from generate_series(p_from, p_from + p_days - 1, interval '1 day') d
+    join pos_schedule_pattern p on p.dow = extract(isodow from d)::int
+    join kk_staff st on st.user_id = p.user_id
+  on conflict (day, user_id) do nothing
+$$;
+revoke execute on function public.pos__schedule_fill(date, int) from public, anon, authenticated;
+
+-- Hari ramai: Sabtu/Minggu atau hari khusus. Internal.
+create or replace function public.pos__hari_ramai(p_day date) returns boolean
+language sql stable security definer set search_path = public as $$
+  select extract(isodow from p_day) in (6, 7) or exists (select 1 from pos_special_days where day = p_day)
+$$;
+revoke execute on function public.pos__hari_ramai(date) from public, anon, authenticated;
+
+-- Kerja per kru per hari WITA [p_from, p_to]: menit terjadwal, menit kerja (absen masuk -> pulang; masuk di hari itu),
+-- menit di dalam jadwal, terlambat. Jadwal yang selesai lewat tengah malam ikut hari mulainya. Internal.
+create or replace function public.pos__workdays(p_user uuid, p_from date, p_to date)
+returns table(day date, sched_min int, worked_min int, in_min int, late boolean)
+language sql stable security definer set search_path = public as $$
+  with d as (select g::date as day from generate_series(p_from, p_to, interval '1 day') g),
+  s as (select sc.day, sc.off,
+               (sc.day + sc.start_time)::timestamp at time zone 'Asia/Makassar' as s0,
+               (sc.day + sc.end_time + case when sc.end_time <= sc.start_time then interval '1 day' else interval '0' end)::timestamp
+                 at time zone 'Asia/Makassar' as s1
+          from pos_schedule sc where sc.user_id = p_user and sc.day between p_from and p_to),
+  w as (select (m.at at time zone 'Asia/Makassar')::date as day, m.at as a0, p.at as a1
+          from pos_attendance m
+          join lateral (select x.at, x.kind from pos_attendance x where x.user_id = m.user_id and x.at > m.at order by x.at, x.id limit 1) p on true
+         where m.user_id = p_user and m.kind = 'masuk' and p.kind = 'pulang' and p.at - m.at <= interval '16 hours'
+           and m.at >= (p_from::timestamp at time zone 'Asia/Makassar') and m.at < ((p_to + 1)::timestamp at time zone 'Asia/Makassar'))
+  select d.day,
+    coalesce((select round(extract(epoch from s.s1 - s.s0) / 60)::int from s where s.day = d.day and not s.off), 0),
+    coalesce((select round(sum(extract(epoch from w.a1 - w.a0)) / 60)::int from w where w.day = d.day), 0),
+    coalesce((select round(sum(greatest(0, extract(epoch from least(w.a1, s.s1) - greatest(w.a0, s.s0)))) / 60)::int
+                from w join s on s.day = w.day and not s.off where w.day = d.day), 0),
+    coalesce((select min(w.a0) > min(s.s0) + make_interval(mins => (select telat_menit from pos_settings where id = 1))
+                from w join s on s.day = w.day and not s.off where w.day = d.day), false)
+    from d
+$$;
+revoke execute on function public.pos__workdays(uuid, date, date) from public, anon, authenticated;
+
+-- Menit dibayar satu kru satu hari = di dalam jadwal + lembur disetujui (dasar pembagian bonus). Internal.
+create or replace function public.pos__paid_min(p_user uuid, p_day date) returns int
+language sql stable security definer set search_path = public as $$
+  select coalesce((select in_min from pos__workdays(p_user, p_day, p_day)), 0)
+       + coalesce((select minutes from pos_overtime where user_id = p_user and day = p_day and status = 'ok'), 0)
+$$;
+revoke execute on function public.pos__paid_min(uuid, date) from public, anon, authenticated;
+
+-- Bonus omzet satu hari: omzet kotor (nota lunas), pool, alasan gugur, yang dibayar. Internal.
+create or replace function public.pos__bonus_day(p_day date) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare st pos_settings; v_from timestamptz := p_day::timestamp at time zone 'Asia/Makassar';
+  v_to timestamptz := (p_day + 1)::timestamp at time zone 'Asia/Makassar'; v_omzet bigint; v_pool numeric := 0;
+  v_rows jsonb; v_minus numeric; v_pakai numeric; v_alasan text;
+begin
+  select * into st from pos_settings where id = 1;
+  select coalesce(sum(total), 0) into v_omzet from pos_notas where status = 'lunas' and client_at >= v_from and client_at < v_to;
+  if st.bonus_on and v_omzet >= st.bonus_t1 then
+    v_pool := case when st.bonus_mode = 'lompat'
+                   then v_omzet * (case when v_omzet >= st.bonus_t2 then st.bonus_p2 else st.bonus_p1 end) / 100
+                   else (least(v_omzet, st.bonus_t2) - st.bonus_t1) * st.bonus_p1 / 100
+                        + greatest(0, v_omzet - st.bonus_t2) * st.bonus_p2 / 100 end;
+  end if;
+  if v_pool > 0 then
+    if exists (select 1 from pos_shifts s where not s.practice and s.opened_at >= v_from and s.opened_at < v_to and s.closed_at is not null
+                  and coalesce(s.cash_counted, case when s.forced_at is not null then s.received_count end) - pos_shift_expected(s.id) < 0) then
+      v_alasan := 'kas kurang';
+    else
+      v_rows := pos__stock_rows(v_from, v_to);
+      select coalesce(sum((e->>'value')::numeric) filter (where (e->>'value')::numeric < 0), 0) into v_minus from jsonb_array_elements(v_rows) e;
+      v_pakai := (pos__waste_info(v_rows)->>'pakai_hitung_value')::numeric;
+      if v_minus < 0 and (v_pakai <= 0 or -v_minus * 100 / v_pakai > st.selisih_max) then v_alasan := 'selisih stok merah'; end if;
+    end if;
+  end if;
+  return jsonb_build_object('day', p_day, 'omzet', v_omzet, 'pool', round(v_pool)::bigint,
+    'gugur', v_alasan, 'paid', case when v_alasan is null then round(v_pool)::bigint else 0 end);
+end $$;
+revoke execute on function public.pos__bonus_day(date) from public, anon, authenticated;
+
+create or replace function public.pos__sdm_settings() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('lembur_rate', lembur_rate, 'lembur_jam_normal', lembur_jam_normal, 'telat_menit', telat_menit,
+    'bonus_on', bonus_on, 'bonus_mode', bonus_mode, 'bonus_t1', bonus_t1, 'bonus_p1', bonus_p1, 'bonus_t2', bonus_t2, 'bonus_p2', bonus_p2,
+    'libur_h_biasa', libur_h_biasa, 'libur_h_ramai', libur_h_ramai, 'libur_maks', libur_maks, 'min_kru', min_kru,
+    'open_from', to_jsonb(s)->'open_from', 'open_to', to_jsonb(s)->'open_to')
+    from pos_settings s where id = 1
+$$;
+revoke execute on function public.pos__sdm_settings() from public, anon, authenticated;
+
+-- ---------- Pemilik: setelan SDM ----------
+create or replace function public.pos_sdm_set(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_old jsonb; k text; v_new jsonb;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if jsonb_typeof(p) is distinct from 'object' then raise exception 'Isian tidak valid'; end if;
+  for k in select jsonb_object_keys(p) loop
+    if k not in ('lembur_rate','lembur_jam_normal','telat_menit','bonus_on','bonus_mode','bonus_t1','bonus_p1','bonus_t2','bonus_p2',
+                 'libur_h_biasa','libur_h_ramai','libur_maks','min_kru') then raise exception 'Setelan % tidak dikenal', k; end if;
+    if jsonb_typeof(p->k) = 'null' then raise exception 'Setelan % tidak boleh kosong', k; end if;
+  end loop;
+  select to_jsonb(s) into v_old from pos_settings s where id = 1;
+  begin
+    update pos_settings set
+      lembur_rate = coalesce((p->>'lembur_rate')::int, lembur_rate),
+      lembur_jam_normal = coalesce((p->>'lembur_jam_normal')::numeric, lembur_jam_normal),
+      telat_menit = coalesce((p->>'telat_menit')::int, telat_menit),
+      bonus_on = coalesce((p->>'bonus_on')::boolean, bonus_on),
+      bonus_mode = coalesce(p->>'bonus_mode', bonus_mode),
+      bonus_t1 = coalesce((p->>'bonus_t1')::int, bonus_t1), bonus_p1 = coalesce((p->>'bonus_p1')::numeric, bonus_p1),
+      bonus_t2 = coalesce((p->>'bonus_t2')::int, bonus_t2), bonus_p2 = coalesce((p->>'bonus_p2')::numeric, bonus_p2),
+      libur_h_biasa = coalesce((p->>'libur_h_biasa')::int, libur_h_biasa), libur_h_ramai = coalesce((p->>'libur_h_ramai')::int, libur_h_ramai),
+      libur_maks = coalesce((p->>'libur_maks')::int, libur_maks), min_kru = coalesce((p->>'min_kru')::int, min_kru)
+     where id = 1;
+  exception when check_violation or invalid_text_representation or numeric_value_out_of_range or invalid_parameter_value then
+    raise exception 'Angka setelan tidak masuk akal (batas bonus 1 harus di bawah batas 2)';
+  end;
+  select to_jsonb(s) into v_new from pos_settings s where id = 1;
+  perform pos__audit('pos_settings', '1', 'sdm', v_old, v_new);
+  return pos__sdm_settings();
+end $$;
+
+-- ---------- Pemilik: pola mingguan, jadwal, hari khusus ----------
+-- p_days: [{dow 1-7, start 'HH:MI', end 'HH:MI'}]; hari yang tidak disebut = libur rutin. Jadwal otomatis mulai hari ini diganti.
+create or replace function public.pos_pattern_save(p_user uuid, p_days jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_today date := (now() at time zone 'Asia/Makassar')::date; e jsonb;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if not exists (select 1 from kk_staff where user_id = p_user) then raise exception 'Staf tidak ada'; end if;
+  if jsonb_typeof(coalesce(p_days, '[]')) <> 'array' then raise exception 'Pola tidak valid'; end if;
+  delete from pos_schedule_pattern where user_id = p_user;
+  for e in select * from jsonb_array_elements(coalesce(p_days, '[]')) loop
+    if coalesce(e->>'dow', '') !~ '^[1-7]$' or coalesce(e->>'start', '') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+       or coalesce(e->>'end', '') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' or e->>'start' = e->>'end' then
+      raise exception 'Isi hari dan jam pola dengan benar';
+    end if;
+    insert into pos_schedule_pattern(user_id, dow, start_time, end_time) values (p_user, (e->>'dow')::int, (e->>'start')::time, (e->>'end')::time)
+    on conflict (user_id, dow) do update set start_time = excluded.start_time, end_time = excluded.end_time;
+  end loop;
+  delete from pos_schedule where user_id = p_user and auto and day >= v_today;
+  perform pos__schedule_fill(v_today, 28);
+  perform pos__audit('pos_schedule_pattern', p_user::text, 'pola', null, p_days);
+end $$;
+
+-- Jadwal satu hari: p_start null = libur hari itu (pengecualian; pola tidak mengisi ulang).
+create or replace function public.pos_schedule_save(p_day date, p_user uuid, p_start time, p_end time, p_note text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_day is null or p_user is null then raise exception 'Pilih hari dan staf'; end if;
+  if not exists (select 1 from kk_staff where user_id = p_user) then raise exception 'Staf tidak ada'; end if;
+  if p_start is not null and (p_end is null or p_end = p_start) then raise exception 'Isi jam selesai'; end if;
+  insert into pos_schedule(day, user_id, start_time, end_time, note, off, auto)
+  values (p_day, p_user, coalesce(p_start, '00:00'), coalesce(p_end, '00:00'), left(coalesce(p_note, ''), 100), p_start is null, false)
+  on conflict (day, user_id) do update set start_time = excluded.start_time, end_time = excluded.end_time,
+    note = excluded.note, off = excluded.off, auto = false;
+  perform pos__audit('pos_schedule', p_day::text, 'jadwal', null, jsonb_build_object('user', p_user, 'start', p_start, 'end', p_end));
+end $$;
+
+create or replace function public.pos_special_day_set(p_day date, p_note text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_day is null then raise exception 'Pilih tanggal'; end if;
+  if p_note is null then delete from pos_special_days where day = p_day;
+  else insert into pos_special_days(day, note) values (p_day, left(trim(p_note), 60)) on conflict (day) do update set note = excluded.note;
+  end if;
+  perform pos__audit('pos_special_days', p_day::text, 'hari_khusus', null, jsonb_build_object('note', p_note));
+end $$;
+
+-- Kalender 7 hari mulai p_from: semua kru, libur, pengajuan, hari khusus, pola, setelan.
+create or replace function public.pos_schedule_week(p_from date) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_today date := (now() at time zone 'Asia/Makassar')::date;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_from is null then raise exception 'Pilih tanggal'; end if;
+  perform pos__schedule_fill(v_today, greatest(28, p_from + 7 - v_today));
+  return jsonb_build_object('from', p_from, 'settings', pos__sdm_settings(),
+    'staff', coalesce((select jsonb_agg(jsonb_build_object('user_id', st.user_id, 'name', coalesce(st.name, ''),
+        'pattern', coalesce((select jsonb_agg(jsonb_build_object('dow', p.dow, 'start', to_char(p.start_time, 'HH24:MI'), 'end', to_char(p.end_time, 'HH24:MI')) order by p.dow)
+                               from pos_schedule_pattern p where p.user_id = st.user_id), '[]'::jsonb)) order by st.name)
+      from kk_staff st), '[]'::jsonb),
+    'days', (select jsonb_agg(jsonb_build_object('day', g::date, 'ramai', pos__hari_ramai(g::date),
+        'special', (select note from pos_special_days where day = g::date),
+        'rows', coalesce((select jsonb_agg(jsonb_build_object('user_id', sc.user_id, 'start', to_char(sc.start_time, 'HH24:MI'),
+                 'end', to_char(sc.end_time, 'HH24:MI'), 'off', sc.off, 'auto', sc.auto, 'note', sc.note) order by sc.start_time)
+               from pos_schedule sc where sc.day = g::date), '[]'::jsonb),
+        'leave', coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'user_id', l.user_id, 'kind', l.kind, 'status', l.status))
+               from pos_leave l where l.day = g::date and l.status <> 'ditolak'), '[]'::jsonb)) order by g)
+      from generate_series(p_from, p_from + 6, interval '1 day') g));
+end $$;
+
+-- ---------- Libur ----------
+-- Kru: ajukan libur/sakit. Terlambat dari batas & bentrok tetap terkirim, ditandai untuk pemilik.
+create or replace function public.pos_leave_request(p_day date, p_kind text, p_reason text, p_photo_path text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare st pos_settings; v_today date := (now() at time zone 'Asia/Makassar')::date; v_reason text := left(trim(coalesce(p_reason, '')), 200);
+  v_photo text := nullif(trim(coalesce(p_photo_path, '')), ''); v_late boolean; v_clash boolean; v_id bigint; v_butuh int;
+begin
+  if not kk_is_staff() then raise exception 'Khusus kru'; end if;
+  if coalesce(p_kind, '') not in ('libur','sakit') then raise exception 'Pilih libur atau sakit'; end if;
+  if p_day is null or p_day < v_today then raise exception 'Pilih tanggal hari ini atau setelahnya'; end if;
+  if p_day > v_today + 90 then raise exception 'Paling jauh 90 hari ke depan'; end if;
+  if p_kind = 'sakit' then
+    if p_day > v_today + 1 then raise exception 'Sakit/darurat hanya untuk hari ini atau besok'; end if;
+    if v_photo is null and length(v_reason) < 10 then raise exception 'Sakit/darurat: lampirkan foto atau tulis keterangan (minimal 10 huruf)'; end if;
+  end if;
+  if v_photo is not null and (not pos__photo_ok(v_photo) or pos__photo_used(v_photo, false)
+                              or exists (select 1 from pos_leave where photo_path = v_photo)) then
+    raise exception 'Foto bukti tidak valid';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('pos_leave', 0));
+  if exists (select 1 from pos_leave where user_id = auth.uid() and day = p_day and status <> 'ditolak') then
+    raise exception 'Kamu sudah mengajukan libur untuk tanggal itu';
+  end if;
+  select * into st from pos_settings where id = 1;
+  v_butuh := case when pos__hari_ramai(p_day) then st.libur_h_ramai else st.libur_h_biasa end;
+  v_late := p_kind = 'libur' and p_day - v_today < v_butuh;
+  v_clash := (select count(*) from pos_leave where day = p_day and status <> 'ditolak') >= st.libur_maks;
+  insert into pos_leave(user_id, day, kind, reason, photo_path, late, clash) values (auth.uid(), p_day, p_kind, v_reason, v_photo, v_late, v_clash)
+  returning id into v_id;
+  perform pos__audit('pos_leave', v_id::text, 'ajukan', null, jsonb_build_object('day', p_day, 'kind', p_kind, 'late', v_late, 'clash', v_clash));
+  return jsonb_build_object('id', v_id, 'late', v_late, 'clash', v_clash, 'butuh_hari', v_butuh);
+end $$;
+
+-- Pemilik: pengajuan menunggu + 30 hari terakhir.
+create or replace function public.pos_leave_list() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'name', coalesce(st.name, ''), 'day', l.day, 'kind', l.kind,
+      'reason', l.reason, 'photo_path', l.photo_path, 'status', l.status, 'late', l.late, 'clash', l.clash, 'created_at', l.created_at,
+      'ramai', pos__hari_ramai(l.day),
+      'others', (select count(*) from pos_leave o where o.day = l.day and o.id <> l.id and o.status <> 'ditolak'))
+      order by l.status <> 'menunggu', l.day, l.id)
+    from pos_leave l left join kk_staff st on st.user_id = l.user_id
+   where l.status = 'menunggu' or l.created_at > now() - interval '30 days'), '[]'::jsonb);
+end $$;
+
+create or replace function public.pos_leave_decide(p_id bigint, p_ok boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare l pos_leave;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_ok is null then raise exception 'Pilih setujui atau tolak'; end if;
+  update pos_leave set status = case when p_ok then 'ok' else 'ditolak' end, decided_by = auth.uid(), decided_at = now()
+   where id = p_id and status = 'menunggu' returning * into l;
+  if l.id is null then raise exception 'Pengajuan tidak ada atau sudah diputuskan'; end if;
+  if p_ok then
+    insert into pos_schedule(day, user_id, start_time, end_time, note, off, auto) values (l.day, l.user_id, '00:00', '00:00', l.kind, true, false)
+    on conflict (day, user_id) do update set off = true, auto = false, note = excluded.note;
+  end if;
+  perform pos__audit('pos_leave', p_id::text, case when p_ok then 'setujui' else 'tolak' end, null, to_jsonb(l));
+end $$;
+
+-- ---------- Lembur ----------
+-- Pemilik: menit kerja di luar jadwal (>= 15 menit), 35 hari terakhir sampai kemarin, yang belum diputuskan.
+create or replace function public.pos_overtime_pending() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_today date := (now() at time zone 'Asia/Makassar')::date;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('user_id', st.user_id, 'name', coalesce(st.name, ''), 'day', w.day,
+      'sched_min', w.sched_min, 'worked_min', w.worked_min, 'out_min', w.worked_min - w.in_min) order by w.day, st.name)
+    from kk_staff st cross join lateral pos__workdays(st.user_id, v_today - 35, v_today - 1) w
+   where w.worked_min - w.in_min >= 15
+     and not exists (select 1 from pos_overtime o where o.user_id = st.user_id and o.day = w.day)), '[]'::jsonb);
+end $$;
+
+create or replace function public.pos_overtime_decide(p_user uuid, p_day date, p_ok boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_out int;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_ok is null then raise exception 'Pilih setujui atau tolak'; end if;
+  select w.worked_min - w.in_min into v_out from pos__workdays(p_user, p_day, p_day) w;
+  if coalesce(v_out, 0) < 15 then raise exception 'Tidak ada jam di luar jadwal hari itu'; end if;
+  insert into pos_overtime(user_id, day, minutes, status, decided_by) values (p_user, p_day, v_out, case when p_ok then 'ok' else 'ditolak' end, auth.uid())
+  on conflict (user_id, day) do update set minutes = excluded.minutes, status = excluded.status, decided_by = excluded.decided_by, decided_at = now();
+  perform pos__audit('pos_overtime', p_user::text || ' ' || p_day::text, case when p_ok then 'setujui' else 'tolak' end, null,
+    jsonb_build_object('minutes', v_out));
+end $$;
+
+-- ---------- Gaji & ringkasan kru ----------
+-- Per kru: jam di dalam jadwal (upah per jam), lembur disetujui (sampai jam normal/hari = upah biasa, di atasnya = tarif lembur),
+-- bonus omzet (dibagi menurut menit dibayar hari itu), terlambat, QR diklaim, kas kurang, waste tercatat. Plus bonus per hari.
+create or replace function public.pos_payroll(p_from date, p_to date) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_from timestamptz; v_to timestamptz; v_today date := (now() at time zone 'Asia/Makassar')::date; st pos_settings;
+  v_bonus jsonb; v_share jsonb;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_from is null or p_to is null or p_to < p_from then raise exception 'Rentang tanggal tidak valid'; end if;
+  if p_to - p_from + 1 > 62 then raise exception 'Rentang paling panjang 62 hari'; end if;
+  perform pos__schedule_fill(v_today, 28);
+  select * into st from pos_settings where id = 1;
+  v_from := p_from::timestamp at time zone 'Asia/Makassar';
+  v_to := (p_to + 1)::timestamp at time zone 'Asia/Makassar';
+  select coalesce(jsonb_agg(pos__bonus_day(g::date) order by g), '[]'::jsonb) into v_bonus
+    from generate_series(p_from, least(p_to, v_today), interval '1 day') g;
+  -- bagian bonus tiap kru: pool hari itu × menit dibayar kru ÷ menit dibayar semua kru hari itu
+  select coalesce(jsonb_object_agg(u, b), '{}'::jsonb) into v_share from (
+    select m.user_id::text as u, sum((bd->>'paid')::numeric * m.mins / nullif(tot.mins, 0)) as b
+      from jsonb_array_elements(v_bonus) bd
+      cross join lateral (select s.user_id, pos__paid_min(s.user_id, (bd->>'day')::date) as mins from kk_staff s) m
+      cross join lateral (select sum(pos__paid_min(s.user_id, (bd->>'day')::date)) as mins from kk_staff s) tot
+     where (bd->>'paid')::numeric > 0
+     group by m.user_id) x;
+  return jsonb_build_object('from', p_from, 'to', p_to, 'settings', pos__sdm_settings(), 'bonus_days', v_bonus,
+    'staff', coalesce((select jsonb_agg(x order by x->>'name') from (
+    select jsonb_build_object('user_id', s.user_id, 'name', coalesce(s.name, ''), 'role', s.role, 'hourly', r.hourly,
+      'hours', round(pay.in_min / 60.0, 2), 'worked_hours', round(pay.worked_min / 60.0, 2),
+      'ot_hours', round(pay.ot_min / 60.0, 2), 'ot_pay', round(pay.ot_lembur * st.lembur_rate / 60.0),
+      'ot_pending', pay.ot_pending, 'late', pay.late,
+      'base', round((pay.in_min + pay.ot_norm) * coalesce(r.hourly, 0) / 60.0),
+      'bonus', round(coalesce((v_share->>s.user_id::text)::numeric, 0)),
+      'gross', round((pay.in_min + pay.ot_norm) * coalesce(r.hourly, 0) / 60.0) + round(pay.ot_lembur * st.lembur_rate / 60.0)
+               + round(coalesce((v_share->>s.user_id::text)::numeric, 0)),
+      'claims', (select jsonb_build_object('issued', count(*), 'claimed', count(*) filter (where kr.claimed_by is not null))
+                   from kk_receipts kr join pos_notas n on n.id = kr.pos_nota_id
+                  where n.cashier = s.user_id and n.status = 'lunas' and n.client_at >= v_from and n.client_at < v_to),
+      'kas_kurang', (select coalesce(sum(least(y.sel, 0)), 0) from (select coalesce(sh.cash_counted, case when sh.forced_at is not null then sh.received_count end)
+                      - pos_shift_expected(sh.id) as sel from pos_shifts sh
+                     where sh.cashier = s.user_id and not sh.practice and sh.closed_at is not null and sh.opened_at >= v_from and sh.opened_at < v_to) y),
+      'waste', (select coalesce(round(sum(-m.qty * coalesce(i.cost_per_unit, 0))), 0) from pos_stock_moves m join pos_ingredients i on i.id = m.ingredient_id
+                 where m.kind = 'waste' and m.by_user = s.user_id and m.at >= v_from and m.at < v_to),
+      'last', (select jsonb_build_object('kind', a.kind, 'at', a.at) from pos_attendance a where a.user_id = s.user_id order by a.at desc, a.id desc limit 1),
+      'schedule', coalesce((select jsonb_agg(jsonb_build_object('day', sc.day, 'start', to_char(sc.start_time, 'HH24:MI'),
+          'end', to_char(sc.end_time, 'HH24:MI'), 'off', sc.off) order by sc.day) from pos_schedule sc
+          where sc.user_id = s.user_id and sc.day between v_today and v_today + 6), '[]'::jsonb)) as x
+      from kk_staff s
+      left join pos_pay_rates r on r.user_id = s.user_id
+      cross join lateral (
+        select coalesce(sum(w.in_min), 0) as in_min, coalesce(sum(w.worked_min), 0) as worked_min,
+               coalesce(sum(o.minutes) filter (where o.status = 'ok'), 0) as ot_min,
+               coalesce(sum(least(o.minutes, greatest(0, st.lembur_jam_normal * 60 - w.in_min))) filter (where o.status = 'ok'), 0) as ot_norm,
+               coalesce(sum(o.minutes - least(o.minutes, greatest(0, st.lembur_jam_normal * 60 - w.in_min))) filter (where o.status = 'ok'), 0) as ot_lembur,
+               count(*) filter (where o.status is null and w.worked_min - w.in_min >= 15 and w.day < v_today) as ot_pending,
+               count(*) filter (where w.late) as late
+          from pos__workdays(s.user_id, p_from, p_to) w
+          left join pos_overtime o on o.user_id = s.user_id and o.day = w.day) pay) t), '[]'::jsonb));
+end $$;
+
+-- Kru: status absen, jadwal 14 hari (termasuk libur), jam kerja bulan ini, pengajuan libur, aturan libur, hari khusus.
+create or replace function public.pos_my_work() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_today date := (now() at time zone 'Asia/Makassar')::date;
+  v_bulan timestamptz := date_trunc('month', now() at time zone 'Asia/Makassar')::timestamp at time zone 'Asia/Makassar';
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  perform pos__schedule_fill(v_today, 28);
+  return jsonb_build_object(
+    'last', (select jsonb_build_object('kind', kind, 'at', at) from pos_attendance where user_id = auth.uid() order by at desc, id desc limit 1),
+    'schedule', coalesce((select jsonb_agg(jsonb_build_object('day', day, 'start', to_char(start_time, 'HH24:MI'),
+        'end', to_char(end_time, 'HH24:MI'), 'note', note, 'off', off) order by day, start_time)
+      from pos_schedule where user_id = auth.uid() and day between v_today and v_today + 13), '[]'::jsonb),
+    'hours_month', pos__work_hours(auth.uid(), v_bulan, now()),
+    'leave', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'day', day, 'kind', kind, 'status', status, 'late', late, 'clash', clash) order by day)
+      from pos_leave where user_id = auth.uid() and day >= v_today - 7), '[]'::jsonb),
+    'rules', (select jsonb_build_object('h_biasa', libur_h_biasa, 'h_ramai', libur_h_ramai, 'maks', libur_maks) from pos_settings where id = 1),
+    'special', coalesce((select jsonb_agg(day order by day) from pos_special_days where day between v_today and v_today + 90), '[]'::jsonb));
+end $$;
+
+do $$ declare f text; begin
+  foreach f in array array['public.pos_sdm_set(jsonb)', 'public.pos_pattern_save(uuid, jsonb)', 'public.pos_special_day_set(date, text)',
+    'public.pos_schedule_week(date)', 'public.pos_leave_request(date, text, text, text)', 'public.pos_leave_list()',
+    'public.pos_leave_decide(bigint, boolean)', 'public.pos_overtime_pending()', 'public.pos_overtime_decide(uuid, date, boolean)',
+    'public.pos_payroll(date, date)', 'public.pos_my_work()', 'public.pos_schedule_save(date, uuid, time, time, text)'] loop
+    execute format('revoke execute on function %s from public, anon', f);
+    execute format('grant execute on function %s to authenticated', f);
+  end loop;
+end $$;
+
+-- ===== Tahap 20 (10 Des 2026): biaya promo (semua yang gratis dihitung) =====
+-- Aturan pemilik 10 Des: "Semua yang gratis kita kasih orang itu harus diperhitungkan biar kita tidak rugi."
+-- Biaya promo dihitung dari catatan yang sudah ada (tidak mengubah peluang/jumlah hadiah yang live):
+--  * baris gratis di nota (voucher TK- ditukar di Kasir) = HPP resep menu itu; sumbernya dari kk_exchanges
+--    (tukar poin / kartu cap / ajak teman / bonus posting / ulang tahun);
+--  * waste alasan "tester" (Tahap 18) = nilai bahannya;
+--  * tiket booth gratis (voucher pemilik / tukar poin) yang dipakai × biaya per struk (setelan, bawaan 0 = belum diisi).
+-- Terpisah dari penjualan dan dari waste biasa. Anggaran promo per bulan = persen omzet (bawaan 4%, usulan 3–5%).
+-- HPP dibaca dari resep & harga bahan di database (tidak ada angka HPP di repo). Batalkan: kasir/batal-tahap20.sql.
+alter table public.pos_settings add column if not exists promo_budget_pct numeric not null default 4 check (promo_budget_pct between 0 and 50);
+alter table public.pos_settings add column if not exists promo_struk_hpp int not null default 0 check (promo_struk_hpp between 0 and 1000000);
+
+-- HPP satu porsi menu dari resep × harga bahan sekarang. Internal.
+create or replace function public.pos__hpp_variant(p_variant bigint) returns numeric
+language sql stable security definer set search_path = public as $$
+  select coalesce(sum(r.qty * coalesce(i.cost_per_unit, 0)), 0) from pos_recipes r join pos_ingredients i on i.id = r.ingredient_id
+   where r.variant_id = p_variant
+$$;
+revoke execute on function public.pos__hpp_variant(bigint) from public, anon, authenticated;
+
+-- Sumber voucher dari jenis & nama hadiah (nama dibuat kk__give_bonus: "... · kartu cap" dst.). Internal.
+create or replace function public.pos__promo_sumber(p_kind text, p_item text) returns text
+language sql immutable as $$
+  select case when p_kind = 'hadiah' then 'tukar_poin'
+              when p_item like '%· kartu cap' then 'cap'
+              when p_item like '%· ajak %' then 'ajak'
+              when p_item like '%· bonus posting' then 'posting'
+              when p_item like '%· ulang tahun' then 'ultah'
+              when p_item like '%· Mahjong%' then 'mahjong'
+              else 'lain' end
+$$;
+revoke execute on function public.pos__promo_sumber(text, text) from public, anon, authenticated;
+
+-- Biaya promo dalam rentang [p_from, p_to): per sumber, total, omzet, anggaran, status. Internal.
+create or replace function public.pos__promo(p_from timestamptz, p_to timestamptz) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare st pos_settings; v_rows jsonb; v_booth jsonb := '[]'; v_total bigint; v_omzet bigint; v_budget numeric; v_hari numeric;
+begin
+  select * into st from pos_settings where id = 1;
+  with x as (
+    select pos__promo_sumber(e.kind, e.item) as sumber, l.qty as n, l.qty * pos__hpp_variant(l.variant_id) as v
+      from pos_notas n join pos_nota_lines l on l.nota_id = n.id and l.free
+      left join kk_exchanges e on e.used_nota = n.no
+     where n.status = 'lunas' and n.client_at >= p_from and n.client_at < p_to
+    union all
+    select 'tester', 1, -m.qty * coalesce(i.cost_per_unit, 0) from pos_stock_moves m join pos_ingredients i on i.id = m.ingredient_id
+     where m.kind = 'waste' and m.reason = 'tester' and m.at >= p_from and m.at < p_to)
+  select coalesce(jsonb_agg(jsonb_build_object('sumber', sumber, 'n', n, 'value', v)), '[]') into v_rows
+    from (select sumber, sum(n)::int as n, round(sum(v))::bigint as v from x group by sumber) g;
+  if to_regclass('public.booth_tickets') is not null then
+    execute $q$select coalesce(jsonb_agg(jsonb_build_object('sumber', s, 'n', c, 'value', c * $3)), '[]')
+                 from (select case when method = 'voucher' then 'booth_voucher' else 'booth_poin' end as s, count(*)::int as c
+                         from booth_tickets where method in ('voucher', 'poin') and status = 'dipakai'
+                          and used_at >= $1 and used_at < $2 group by 1) b$q$
+      into v_booth using p_from, p_to, st.promo_struk_hpp;
+  end if;
+  v_rows := v_rows || v_booth;
+  select coalesce(sum((e->>'value')::bigint), 0) into v_total from jsonb_array_elements(v_rows) e;
+  select coalesce(sum(total), 0) into v_omzet from pos_notas where status = 'lunas' and client_at >= p_from and client_at < p_to;
+  v_budget := round(v_omzet * st.promo_budget_pct / 100);
+  return jsonb_build_object('total', v_total, 'omzet', v_omzet, 'budget_pct', st.promo_budget_pct, 'budget', v_budget,
+    'struk_hpp', st.promo_struk_hpp,
+    'pct_omzet', case when v_omzet > 0 then round(v_total * 100.0 / v_omzet, 1) end,
+    'status', case when v_total = 0 then 'ok' when v_budget <= 0 then 'merah'
+                   when v_total > v_budget then 'merah' when v_total >= v_budget * 0.8 then 'kuning' else 'ok' end,
+    'sumber', (select coalesce(jsonb_agg(e order by (e->>'value')::bigint desc, e->>'sumber'), '[]') from jsonb_array_elements(v_rows) e));
+end $$;
+revoke execute on function public.pos__promo(timestamptz, timestamptz) from public, anon, authenticated;
+
+-- Pemilik: biaya promo rentang tanggal WITA (maks 366 hari).
+create or replace function public.pos_promo_report(p_from date, p_to date) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_from is null or p_to is null or p_to < p_from then raise exception 'Pilih tanggal awal dan akhir'; end if;
+  if p_to - p_from + 1 > 366 then raise exception 'Rentang paling panjang 366 hari'; end if;
+  return jsonb_build_object('from', p_from, 'to', p_to)
+    || pos__promo(p_from::timestamp at time zone 'Asia/Makassar', (p_to + 1)::timestamp at time zone 'Asia/Makassar');
+end $$;
+
+-- Pemilik: anggaran promo (persen omzet) dan biaya per struk booth.
+create or replace function public.pos_promo_set(p_pct numeric, p_struk int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_pct is null or p_pct < 0 or p_pct > 50 then raise exception 'Anggaran promo 0 sampai 50 persen'; end if;
+  if p_struk is null or p_struk < 0 or p_struk > 1000000 then raise exception 'Biaya per struk tidak valid'; end if;
+  update pos_settings set promo_budget_pct = p_pct, promo_struk_hpp = p_struk where id = 1;
+  perform pos__audit('pos_settings', '1', 'promo', null, jsonb_build_object('pct', p_pct, 'struk', p_struk));
+end $$;
+
+do $$ declare f text; begin
+  foreach f in array array['public.pos_promo_report(date, date)', 'public.pos_promo_set(numeric, int)'] loop
+    execute format('revoke execute on function %s from public, anon', f);
+    execute format('grant execute on function %s to authenticated', f);
+  end loop;
+end $$;

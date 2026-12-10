@@ -281,7 +281,7 @@ function vOrang(s){const bisa=s.role!=="pemilik"&&s.user_id!==user.id&&Array.isA
   return `<div class="orang"><div class="row"><div><b>${esc(s.name||"(tanpa nama)")}</b><div class="small muted">${esc(ket)}${s.user_id===user.id?" · kamu":""}</div></div>
     ${bisa?`<button type="button" class="btn sm ghost" data-atur="${esc(s.user_id)}" aria-expanded="${buka}">${buka?"Tutup":"Atur peran"}</button>`:""}</div>
     ${buka?`<fieldset class="modul-pilih"><legend class="small">Modul yang boleh dibuka ${esc(s.name||"")}</legend>
-      ${MODUL.map(([k,n,d])=>`<label class="cek"><input type="checkbox" name="modul" value="${k}"${mod.includes(k)?" checked":""}><span><b>${esc(n)}</b><span class="small muted">${esc(d)}</span></span></label>`).join("")}
+      ${MODUL.filter(([k])=>MODUL_ADMIN.includes(k)).map(([k,n,d])=>`<label class="cek"><input type="checkbox" name="modul" value="${k}"${mod.includes(k)?" checked":""}><span><b>${esc(n)}</b><span class="small muted">${esc(d)}</span></span></label>`).join("")}
       <div class="row" style="gap:8px"><button type="button" class="btn" style="flex:1" data-simpan="${esc(s.user_id)}">Jadikan admin</button>${s.role==="admin"?`<button type="button" class="btn ghost" style="flex:1" data-cabut="${esc(s.user_id)}">Cabut admin</button>`:""}</div></fieldset>`:""}</div>`}
 async function vPeranLog(){try{perLog=perLog||await rpc("kk_peran_log")}catch(e){if(KoiMfa.sesiHabis(e))throw e;return `<section class="card"><h2>Riwayat peran</h2><p class="small muted">Jalankan kolam/hub-admin.sql di Supabase untuk membuka peran admin.</p></section>`}
   const peranTeks=x=>x.ke==="admin"?"admin: "+((x.modules||[]).map(m=>MODUL_NAMA[m]||m).join(", ")):"kasir (admin dicabut)";
@@ -289,7 +289,6 @@ async function vPeranLog(){try{perLog=perLog||await rpc("kk_peran_log")}catch(e)
 function bindStaf(){if(!mfaOk())return;
   document.querySelectorAll("[data-atur]").forEach(b=>b.onclick=()=>{atur=atur===b.dataset.atur?null:b.dataset.atur;render()});
   const simpanPeran=(b,uid,role)=>G.sibuk(b,(async()=>{const m=[...document.querySelectorAll('input[name="modul"]:checked')].map(x=>x.value);
-    if(role==="admin"&&!m.length){G.goyang(b.closest("fieldset"));return toast("Centang minimal satu modul.")}
     if(role==="kasir"&&!confirm("Cabut peran admin? Orang ini kembali jadi kasir biasa."))return;
     try{await rpc("kk_set_peran",{p_user:uid,p_role:role,p_modules:role==="admin"?m:[]});G.getar("sukses");toast(role==="admin"?"Peran admin disimpan.":"Peran admin dicabut.");staff=perLog=atur=null;await render()}
     catch(e){toast(errMsg(e))}})());
@@ -398,12 +397,24 @@ const MODUL=[["kolam","Kolam Koi","Member, voucher, bonus posting"],["booth","Bo
 const PEMILIK=[["kasir","Kasir","Setujui, stok & HPP, harga menu, diskon, metode bayar, kas"],["keuangan","Laporan keuangan","Omzet, untung, gaji, ekspor, cadangan"],
   ["staf","Staf & peran admin","Tambah kasir, beri peran admin, riwayat perubahan"]];
 const MODUL_NAMA=Object.fromEntries([...MODUL,...PEMILIK].map(([k,n])=>[k,n]));
+// Pemilik 10 Des: admin hanya boleh Booth & Cek Barang (Kolam & Mahjong = hadiah/poin/kuota, khusus pemilik).
+// Di Kasir admin selalu boleh menyetujui batal nota kecil (batas nominal & 1 per shift dijaga server).
+const MODUL_ADMIN=["booth","cek"];
+let vd=null;
+async function muatBatal(){try{vd=await rpc("pos_void_pending")}catch(e){if(KoiMfa.sesiHabis(e))throw e;vd={galat:errMsg(e)}}}
+function vBatalAdmin(){if(!admin()||!mfaOk())return "";
+  if(!vd)return `<section class="card" id="batal-kecil"><h2>Batal nota kecil</h2><p class="small muted">Memuat...</p></section>`;
+  if(vd.galat)return `<section class="card" id="batal-kecil"><h2>Batal nota kecil</h2><p class="small muted">${esc(vd.galat)}</p></section>`;
+  return `<section class="card" id="batal-kecil"><h2>Batal nota kecil (${vd.length})</h2><p class="small muted">Kamu boleh menyetujui 1 batal per shift untuk nota kecil. Nota besar atau batal kedua: server menolak, pemilik yang memutuskan.</p>
+    ${vd.length?vd.map(n=>`<div class="row"><div><b>${esc(n.no)} · ${rp(n.total)}</b><div class="small muted">${esc(n.cashier||"Kasir")} · ${esc(n.reason)}</div></div>
+      <span class="row" style="gap:6px"><button type="button" class="btn sm" data-vd="${esc(n.id)}" data-ok="1">Setujui</button><button type="button" class="btn sm ghost" data-vd="${esc(n.id)}" data-ok="0">Tolak</button></span></div>`).join(""):`<p class="small muted">Tidak ada pengajuan batal.</p>`}</section>`}
 const tglWita=(geser=0)=>new Date(Date.now()+8*36e5+geser*864e5).toISOString().slice(0,10);
 let pagi=null;
 async function muatPagi(){const coba=async(m,fn,a)=>{if(!modul(m))return null;try{return await rpc(fn,a)}catch(e){if(KoiMfa.sesiHabis(e))throw e;return null}};
-  const [lap,stok,cek,booth,game]=await Promise.all([coba("keuangan","pos_report",{p_day:tglWita(-1)}),coba("kasir","pos_stock_status"),
-    coba("cek","cb_ringkas"),coba("booth","booth_qris_list"),coba("kolam","mj_pass_list")]);
-  return {at:Date.now(),lap,stok,cek,booth,game}}
+  const [lap,stok,cek,booth,game,promo]=await Promise.all([coba("keuangan","pos_report",{p_day:tglWita(-1)}),coba("kasir","pos_stock_status"),
+    coba("cek","cb_ringkas"),coba("booth","booth_qris_list"),coba("kolam","mj_pass_list"),
+    coba("keuangan","pos_promo_report",{p_from:tglWita().slice(0,8)+"01",p_to:tglWita()})]);
+  return {at:Date.now(),lap,stok,cek,booth,game,promo}}
 function vBerandaIsi(){const P=pagi||{},ubin=[];
   const u=(nilai,ket,href,cls="")=>ubin.push(`<a class="stat pagi${cls}" href="${href}"><b>${nilai}</b><span>${ket}</span></a>`);
   if(P.lap)u(rp(P.lap.omzet||0),`omzet kemarin · ${P.lap.notas||0} nota`,"../../kasir/?dari=admin#laporan");
@@ -412,6 +423,8 @@ function vBerandaIsi(){const P=pagi||{},ubin=[];
     if(m)u(m,"barang bermasalah hari ini","../../kasir/cek-barang/pemilik.html"," awas")}
   if(P.booth){const n=P.booth.filter(x=>x.status==="menunggu").length;u(n,"bukti QRIS booth menunggu","../../kasir/?dari=admin#booth",n?" awas":"")}
   if(P.game){const n=(P.game.pending||[]).length;if(n)u(n,"bukti bayar game menunggu","#voucher"," awas")}
+  // biaya promo bulan ini (pemilik 10 Des): kuning >= 80% anggaran, merah lewat anggaran
+  if(P.promo&&P.promo.total)u(rp(P.promo.total),`biaya promo bulan ini${P.promo.budget?` · ${Math.round(P.promo.total*100/P.promo.budget)}% anggaran`:""}`,"../../kasir/?dari=admin#laporan",P.promo.status==="ok"?"":" awas")
   const HREF={kolam:"#member",booth:"../../booth/pemilik/",kasir:"../../kasir/?dari=admin#setujui",keuangan:"../../kasir/?dari=admin#laporan",
     cek:"../../kasir/cek-barang/pemilik.html",mahjong:"#mahjong",staf:"#staf"};
   const pintu=[...MODUL.filter(([k])=>modul(k)),...PEMILIK].map(([k,n,ket])=>owner()||MODUL.some(m=>m[0]===k)?`<a class="card pintu" data-modul="${k}" href="${HREF[k]}"><h3>${esc(n)}</h3><p class="small muted">${esc(ket)}</p></a>`
@@ -422,9 +435,13 @@ function vBerandaIsi(){const P=pagi||{},ubin=[];
     <section class="pintu-grid" aria-label="Modul">${pintu.join("")}</section>
     ${mfaOk()&&mf.tahap!=="daftar"?`<section class="card"><h2>Keamanan akun</h2><p class="small muted">Ganti HP atau kode di aplikasi autentikator kacau? Atur ulang: kode lama dihapus, lalu pindai QR baru. Satu kode berlaku untuk semua modul.</p>
       <button type="button" class="btn ghost" id="mfa-atur-ulang">Atur ulang authenticator</button></section>`:""}
-    ${admin()&&!(peran&&(peran.modules||[]).length)?`<section class="card"><p class="small muted">Belum ada modul yang dibuka untukmu. Minta pemilik mencentang modul di Staf &amp; peran admin.</p></section>`:""}`}
-async function vBeranda(){if(mfaOk()&&(!pagi||Date.now()-pagi.at>5*60e3))pagi=await muatPagi();return head()+vBerandaIsi()}
-function bindBeranda(){const au=$("mfa-atur-ulang");if(au)au.onclick=()=>aturUlangMfa(au);const b=$("pagi-ulang");if(b)b.onclick=e=>G.sibuk(e.currentTarget,(async()=>{pagi=null;await render()})());
+    ${vBatalAdmin()}
+    ${admin()&&!(peran&&(peran.modules||[]).length)?`<section class="card"><p class="small muted">Belum ada modul Booth/Cek Barang untukmu. Minta pemilik mencentang di Staf &amp; peran admin.</p></section>`:""}`}
+async function vBeranda(){if(mfaOk()&&(!pagi||Date.now()-pagi.at>5*60e3))pagi=await muatPagi();if(admin()&&mfaOk())await muatBatal();return head()+vBerandaIsi()}
+function bindBeranda(){document.querySelectorAll("[data-vd]").forEach(b=>b.onclick=()=>G.sibuk(b,(async()=>{const ok=b.dataset.ok==="1";
+    if(ok&&!confirm("Setujui batal nota ini? Nota keluar dari omzet."))return;
+    try{await rpc("pos_void_decide",{p_req:Number(b.dataset.vd),p_approve:ok});toast(ok?"Batal disetujui.":"Pengajuan ditolak.");vd=null;await render()}catch(e){toast(errMsg(e))}})()));
+  const au=$("mfa-atur-ulang");if(au)au.onclick=()=>aturUlangMfa(au);const b=$("pagi-ulang");if(b)b.onclick=e=>G.sibuk(e.currentTarget,(async()=>{pagi=null;await render()})());
   document.querySelectorAll('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();pindah(a.getAttribute("href").slice(1))})}
 async function pindah(k){if(tab!==k)history.pushState({tab:k},"");tab=k;await render();G.layar($("app"));scrollTo(0,0)}
 async function render(){nav();if(!sb){$("app").innerHTML=`<section class="card"><h2>Belum disambungkan</h2><p class="muted">Isi <code>kolam/config.js</code> dengan Project URL dan kunci publishable Supabase.</p></section>`;return}
