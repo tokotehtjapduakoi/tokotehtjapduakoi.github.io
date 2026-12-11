@@ -28,16 +28,18 @@ async function muat(){
     if(data.status==="not_found")return kosong(T.tidak,T.tidakIsi);
     if(data.status==="expired")return kosong(T.habis,T.habisIsi);
     if(data.status!=="ok")return kosong(T.cabut,T.cabutIsi);
+    if(data.photo_sig==="r2")data.r2=await BoothR2.kenangan(CFG,token,"tjapduakoi-"+token.slice(0,6)); // berkas di Cloudflare R2
     tampil(data,token,sb);
   }catch(e){console.error(e);kosong(T.galat,/Failed to fetch|NetworkError|Load failed/i.test((e&&e.message)||"")||!navigator.onLine?T.sinyal:"",true)}
 }
 
 function tampil(m,token,sb){
   const nama="tjapduakoi-"+token.slice(0,6),u=CFG.supabaseUrl;
-  const foto=I.urlBerkas(u,m.photo_path,m.photo_sig),fotoUnduh=I.urlBerkas(u,m.photo_path,m.photo_sig,nama+".jpg");
+  const r=m.r2; // URL sementara dari r2-sign (6 jam); tanpa r2 = berkas lama di Supabase Storage
+  const foto=r?r.foto:I.urlBerkas(u,m.photo_path,m.photo_sig),fotoUnduh=r?r.fotoUnduh:I.urlBerkas(u,m.photo_path,m.photo_sig,nama+".jpg");
   const ext=m.motion_path?m.motion_path.split(".").pop():"";
-  const video=m.motion_path?I.urlBerkas(u,m.motion_path,m.motion_sig):null;
-  const videoUnduh=m.motion_path?I.urlBerkas(u,m.motion_path,m.motion_sig,nama+"."+ext):null;
+  const video=m.motion_path?(r?r.video:I.urlBerkas(u,m.motion_path,m.motion_sig)):null;
+  const videoUnduh=m.motion_path?(r?r.videoUnduh:I.urlBerkas(u,m.motion_path,m.motion_sig,nama+"."+ext)):null;
   const k=m.card;
   $("ajak-acara").hidden=false;$("ajak-member").hidden=false; // ajakan Atelier Dua Kenari hanya di bawah kenangan yang terbuka
   const tgl=I.tglWita(new Date(m.expires_at),en?"en":"id");

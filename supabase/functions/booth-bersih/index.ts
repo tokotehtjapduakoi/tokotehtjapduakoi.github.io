@@ -2,6 +2,32 @@
 // Dipanggil tiap jam oleh pg_cron (booth/hapus-otomatis.sql). Deploy dengan verify_jwt = false;
 // pemicu dicek lewat header x-kunci yang cocok dengan rahasia di Vault.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { AwsClient } from "npm:aws4fetch@1.0.20";
+import { pilihHapus } from "./r2.ts";
+
+// Foto booth baru ada di Cloudflare R2 (folder koi-booth/ di bucket media bersama). Rahasia R2 sama dengan r2-sign.
+// Tanpa R2_ACCOUNT_ID bagian R2 dilewati (hanya Storage yang dibersihkan).
+const R2 = { akun: Deno.env.get("R2_ACCOUNT_ID") ?? "", bucket: Deno.env.get("R2_BUCKET") || "dua-kenari-media" };
+const aws = new AwsClient({ accessKeyId: Deno.env.get("R2_ACCESS_KEY_ID") ?? "", secretAccessKey: Deno.env.get("R2_SECRET_ACCESS_KEY") ?? "", service: "s3", region: "auto" });
+async function bersihR2(hidup: Set<string>): Promise<number> {
+  if (!R2.akun) return 0;
+  const dasar = `https://${R2.akun}.r2.cloudflarestorage.com/${R2.bucket}`;
+  let lanjut = "", n = 0;
+  do {
+    const q = new URLSearchParams({ "list-type": "2", prefix: "koi-booth/", "max-keys": "1000" });
+    if (lanjut) q.set("continuation-token", lanjut);
+    const r = await aws.fetch(`${dasar}?${q}`);
+    if (!r.ok) throw new Error("R2 daftar " + r.status);
+    const hal = pilihHapus(await r.text(), hidup, Date.now());
+    for (const key of hal.hapus) {
+      const d = await aws.fetch(`${dasar}/${key.split("/").map(encodeURIComponent).join("/")}`, { method: "DELETE" });
+      if (!d.ok && d.status !== 404) throw new Error("R2 hapus " + d.status);
+      n++;
+    }
+    lanjut = hal.lanjut;
+  } while (lanjut);
+  return n;
+}
 
 // Bandingkan kunci tanpa bocor lewat waktu respons.
 const sama = (a: string, b: string) => {
@@ -36,5 +62,13 @@ Deno.serve(async (req) => {
   }
   const { data: purged, error: eTanda } = await sb.rpc("booth__tandai_purged");
   if (eTanda) return gagal("tandai", eTanda);
-  return Response.json({ berkas: dihapus, kenangan: purged ?? 0 });
+
+  // R2: daftar berkas yang masih dipakai diambil dulu; kalau gagal, tidak ada yang dihapus.
+  const { data: hidup, error: eHidup } = await sb.rpc("booth__r2_hidup");
+  if (eHidup || !Array.isArray(hidup)) return gagal("r2 hidup", eHidup);
+  let r2 = 0;
+  try { r2 = await bersihR2(new Set(hidup)); } catch (e) { return gagal("r2", e); }
+  const { data: r2Tanda, error: eR2 } = await sb.rpc("booth__r2_tandai");
+  if (eR2) return gagal("r2 tandai", eR2);
+  return Response.json({ berkas: dihapus, kenangan: purged ?? 0, r2, r2_kenangan: r2Tanda ?? 0 });
 });

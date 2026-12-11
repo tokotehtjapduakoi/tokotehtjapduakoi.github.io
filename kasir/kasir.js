@@ -1099,6 +1099,11 @@ const BF={data:null,galat:"",sibuk:null};
 async function muatFotoBooth(){if(!daring())return;try{BF.data=await batasWaktu(rpc("booth_print_list"),15000);BF.galat=""}
   catch(e){BF.galat=/booth_print_list|Could not find/i.test(errMsg(e))?"Cetak ulang foto belum aktif di database (SQL booth/cetak-foto.sql).":errMsg(e)}
   if(S.screen==="jual"&&S.tab==="booth"&&!BT.tolak)render()}
+// Foto booth untuk dicetak: berkas lama di Supabase Storage, berkas baru di Cloudflare R2 (../booth/r2.js).
+async function urlFotoBooth(p){
+  const {data,error}=await S.sb.storage.from("booth").createSignedUrl(p,300);if(!error&&data)return data.signedUrl;
+  if(!window.BoothR2)throw error;const {data:ss}=await S.sb.auth.getSession();return BoothR2.lihat(CFG,ss.session.access_token,p);
+}
 function vFotoBooth(){const d=BF.data;
   return `<section class="card" id="foto-booth"><h2>Cetak ulang foto booth</h2><p class="small muted">Foto sejak kemarin di jam yang sama. Untuk pelanggan yang minta cetak lagi atau kalau printer tadi gagal.</p>
   ${BF.galat?`<p class="small muted">${esc(BF.galat)}</p>`:!d?kerangka(0,"Membuka bukti booth…"):!d.length?`<p class="small muted">Belum ada foto hari ini.</p>`
@@ -1123,8 +1128,8 @@ function bindBooth(){
     if(!x||BF.sibuk||!window.BoothCetak)return;
     if(x.layout==="receipt"&&KasirCetak.setelan().cara==="bt"&&BoothCetak.didukung())BoothCetak.mulai(); // sebelum await: izin ketukan
     BF.sibuk=x.id;render();
-    try{const r=await S.sb.storage.from("booth").createSignedUrl(x.photo_path,300);if(r.error)throw r.error;
-      const c=KasirCetak.setelan(),cara=await BoothCetak.cetakUlang(r.data.signedUrl,x.layout,{struk_mm:c.mm,salinan:1,bt:c.cara==="bt"});
+    try{const fotoUrl=await urlFotoBooth(x.photo_path);
+      const c=KasirCetak.setelan(),cara=await BoothCetak.cetakUlang(fotoUrl,x.layout,{struk_mm:c.mm,salinan:1,bt:c.cara==="bt"});
       if(cara==="unduh")toast("Gambar disimpan; cetak lewat app printer.")}
     catch(e){if(!e||e.name!=="NotFoundError")toast("Foto belum tercetak: "+errMsg(e)+". Foto tetap tersimpan.","galat")}
     BF.sibuk=null;render()});

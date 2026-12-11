@@ -195,12 +195,17 @@ const urlAset=p=>CFG.supabaseUrl.replace(/\/+$/,"")+"/storage/v1/object/public/b
 function bDev(){document.querySelectorAll("[data-dev]").forEach(b=>b.onclick=()=>{const ok=b.dataset.ok==="1";
   if(!ok&&!confirm("Blokir iPad ini? Booth di iPad itu langsung berhenti."))return;
   coba(async()=>{await rpc("booth_device_decide",{p_device:b.dataset.dev,p_approve:ok});S.dev=await rpc("booth_devices_list")},ok?"iPad disetujui":"iPad diblokir")})}
+// Foto booth untuk dicetak ulang: berkas lama di Supabase Storage, berkas baru di Cloudflare R2 (booth/r2.js).
+async function urlFotoBooth(p){
+  const {data,error}=await S.sb.storage.from("booth").createSignedUrl(p,300);if(!error&&data)return data.signedUrl;
+  if(!window.BoothR2)throw error;const {data:s}=await S.sb.auth.getSession();return BoothR2.lihat(CFG,s.session.access_token,p);
+}
 function bMem(){
   document.querySelectorAll("[data-cetak-ulang]").forEach(b=>b.onclick=()=>{const x=(S.mem||[]).find(m=>m.id===b.dataset.cetakUlang);if(!x)return;
     if(x.layout==="receipt"&&BoothCetak.didukung())BoothCetak.mulai(); // sebelum await: izin ketukan
-    b.disabled=true;(async()=>{try{const {data,error}=await S.sb.storage.from("booth").createSignedUrl(x.photo_path,300);if(error)throw error;
+    b.disabled=true;(async()=>{try{const fotoUrl=await urlFotoBooth(x.photo_path);
       const c={struk_mm:80,salinan:1,...((S.ov&&S.ov.settings&&S.ov.settings.print)||{})};
-      const cara=await BoothCetak.cetakUlang(data.signedUrl,x.layout,{struk_mm:c.struk_mm,salinan:c.salinan,bt:true});
+      const cara=await BoothCetak.cetakUlang(fotoUrl,x.layout,{struk_mm:c.struk_mm,salinan:c.salinan,bt:true});
       if(cara==="unduh")toast("Gambar disimpan; cetak lewat app printer.")}
     catch(e){if(!e||e.name!=="NotFoundError")toast("Belum tercetak: "+((e&&e.message)||e))}finally{b.disabled=false}})()});document.querySelectorAll("[data-cabut]").forEach(b=>b.onclick=()=>{if(!confirm("Cabut memori ini? QR pelanggan langsung tidak bisa dibuka. Tidak bisa dibatalkan."))return;
     coba(async()=>{await rpc("booth_memory_revoke",{p_id:b.dataset.cabut});S.mem=await rpc("booth_admin_memories",{p_limit:100})},"Memori dicabut")});
