@@ -130,7 +130,8 @@
   var s = document.createElement("script");
   s.type = "application/ld+json";
   s.textContent = JSON.stringify(ld);
-  document.head.appendChild(s);
+  // index.html sudah membawa data toko statis; jangan gandakan.
+  if (!document.querySelector('script[type="application/ld+json"]')) document.head.appendChild(s);
 })();
 
 /* Parallax pelan di hero: hanya mengubah satu variabel CSS (transform), berhenti setelah hero lewat. */
