@@ -121,7 +121,7 @@ const T={
       <label>Harga QRIS cadangan (Rp)<input id="s-hrp" type="number" min="1000" max="10000000" step="500" value="${s.price_rupiah}"></label>
       <label>Simpan foto bukti (hari)<input id="s-bukti" type="number" min="1" max="365" value="${s.proof_days}"></label>
       <button class="btn penuh">Simpan pengaturan</button></form>
-      <p class="small muted">Retensi baru berlaku untuk hasil berikutnya. Berkas lama dihapus lewat Memori → Bersihkan.</p></section>`}
+      <p class="small muted">Retensi baru berlaku untuk hasil berikutnya. Berkas kedaluwarsa dihapus otomatis tiap jam; tombol Memori → Bersihkan tetap bisa dipakai.</p></section>`}
 };
 
 function formTema(){const e=S.edit,c=I.temaCfg(e.config);const opsi=(arr,v)=>arr.map(([k,l])=>`<option value="${k}"${k===v?" selected":""}>${esc(l)}</option>`).join("");
