@@ -1,0 +1,203 @@
+(function(){
+// Gerak (assets/gerak.js): animasi & umpan balik. Kalau gagal dimuat, semua jadi no-op.
+const G=window.Gerak||{sibuk:(b,f)=>typeof f==="function"?f():f,getar(){},centang(){},goyang(){},layar(){},pop(){},bump(){},gembira(){},skel:()=>""};
+const C=window.KASIR_CONFIG||{},$=id=>document.getElementById(id),el=$("menu"),bar=$("bar"),stEl=$("status");
+// Mode ringan: pakai Gerak.ringan() bersama bila ada (mencakup hardwareConcurrency<4 + fps dinamis); cek LANGSUNG tiap animasi. Fallback lokal sampai kit itu mendarat.
+const ringan=()=>(window.Gerak&&typeof Gerak.ringan==="function")?Gerak.ringan():(matchMedia("(prefers-reduced-motion:reduce)").matches||(navigator.deviceMemory&&navigator.deviceMemory<=3)||!!(navigator.connection&&navigator.connection.saveData));
+const MAKS_BARIS=10,MAKS_ITEM=20,MAKS_SIMPAN=3,WA=/^\d{8,15}$/.test(C.waNomor||"")?C.waNomor:"6281345306571";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rp=n=>"Rp"+Math.round(Number(n)||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
+// Harga dalam badge bulat, format singkat "15rb" (harga lengkap tetap dibacakan pembaca layar).
+const rb=n=>{n=Math.round(Number(n)||0);return n>=1000?String(Math.round(n/100)/10).replace(".",",")+"rb":String(n)};
+const badge=n=>`<span class="badge-harga"><span class="sr">${rp(n)}</span><span aria-hidden="true">${rb(n)}</span></span>`;
+const baca=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}};
+const tulis=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const acak=n=>{const a="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",b=new Uint8Array(n);crypto.getRandomValues(b);return [...b].map(x=>a[x%62]).join("")};
+const uuid=()=>{if(crypto.randomUUID)return crypto.randomUUID();const b=new Uint8Array(16);crypto.getRandomValues(b);b[6]=b[6]&15|64;b[8]=b[8]&63|128;
+  const h=[...b].map(x=>x.toString(16).padStart(2,"0")).join("");return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`};
+// Token acak HP ini (bukan data pribadi): batas pesanan per HP & "Saya sudah bayar" hanya untuk pesanan sendiri.
+let HP=baca("menu.hp");if(typeof HP!=="string"||!/^[A-Za-z0-9]{24}$/.test(HP)){HP=acak(24);tulis("menu.hp",HP)}
+// Pelanggan ikut menjaga: tiap pembelian harus ada nota/QR. Tautan lapor hanya bila nomor WA toko diatur.
+if(/^\d{8,15}$/.test(C.waNomor||""))$("lapor").innerHTML=`, atau <a href="https://wa.me/${C.waNomor}?text=${encodeURIComponent("Halo Tjap Dua Koi, saya beli tapi belum dapat QR nota/kartu koi.")}" target="_blank" rel="noopener">kabari kami lewat WhatsApp</a>`;
+const OFFLINE="Tidak ada internet, coba lagi";
+// Batas waktu 15 detik: sinyal lemah tidak membuat layar menunggu tanpa akhir (kirim ulang aman: id kirim sama).
+const LEMAH="Sinyal lemah, coba lagi",ambil=G.fetchBatas?G.fetchBatas(15000):fetch.bind(window);
+async function rpc(f,b){if(navigator.onLine===false)throw new Error(OFFLINE);let r;
+  try{r=await ambil(C.supabaseUrl+"/rest/v1/rpc/"+f,{method:"POST",headers:{apikey:C.supabaseKey,"Content-Type":"application/json"},body:JSON.stringify(b||{})})}
+  catch(e){throw new Error(e&&e.name==="SinyalLemah"?LEMAH:OFFLINE)}
+  const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||("Ada gangguan ("+r.status+"), coba lagi"));return j}
+
+// Pesan online WAJIB bayar QRIS dulu: tanpa gambar QRIS toko (menu/qris.png atau .jpg) pemesanan dimatikan, menu tetap tampil.
+let QRIS,QRIS_GAGAL=false; // QRIS: undefined = sedang dicek, null = tidak ada, string = alamat gambar. QRIS_GAGAL = jaringan putus saat cek
+// Cek pakai HEAD tanpa cache (404 = memang tidak ada; gagal jaringan = dicoba sekali lagi, lalu lewat <img>).
+async function adaGambar(u){for(let coba=0;coba<2;coba++){
+    try{const r=await ambil(u,{method:"HEAD",cache:"no-store"});if(r.ok)return true;if(r.status===404||r.status===410)return false}catch(e){}
+    if(coba===0)await new Promise(t=>setTimeout(t,800))}
+  return new Promise(ok=>{const im=new Image();im.onload=()=>ok(true);im.onerror=()=>ok(null);im.src=u+"?t="+Date.now()})}
+(async function cariQris(){let gagal=false;
+  for(const u of ["qris.png","qris.jpg"]){const a=await adaGambar(u);if(a){QRIS=u;segar();tampilStatus();return}if(a===null)gagal=true}
+  QRIS=null;QRIS_GAGAL=gagal;const t=$("tutup-online");
+  if(gagal)t.textContent="Gambar QRIS gagal dimuat (cek internet lalu muat ulang halaman). Atau pesan langsung di kasir.";
+  t.hidden=false;segar();tampilStatus()})();
+const bisaPesan=()=>typeof QRIS==="string";
+
+/* ---------- Menu & keranjang ---------- */
+let V={},L=[],panel=null,kirimId=null,ITEMS=[]; // V: id ukuran -> info; L: baris {vid,opts,qty}; panel: pilihan yang sedang dibuka
+const kunci=l=>l.vid+"|"+l.opts.join(",");
+const nItem=()=>L.reduce((a,l)=>a+l.qty,0);
+const hargaBaris=l=>{const v=V[l.vid];return v?v.price+l.opts.reduce((a,id)=>{const o=v.options.find(x=>x.id===id);return a+(o?o.price:0)},0):0};
+const total=()=>L.reduce((a,l)=>a+l.qty*hargaBaris(l),0);
+const labelOpsi=l=>{const v=V[l.vid];return l.opts.map(id=>{const o=v&&v.options.find(x=>x.id===id);return o?o.name:""}).filter(Boolean).join(", ")};
+// Keranjang berubah: kirim berikutnya dianggap pesanan baru (id kirim baru).
+function ubah(){kirimId=null;$("pesan").textContent="";segar()}
+/* Draf keranjang + nama + id kirim di HP ini: tidak hilang saat app ditutup, di-refresh, atau tombol Back.
+   Dipulihkan hati-hati (bentuk dicek); menu yang sudah tidak ada / habis dibuang saat menu dimuat. */
+const DRAF="menu.draf",UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function simpanDraf(){tulis(DRAF,L.length||$("nama").value?{L,nama:$("nama").value.slice(0,30),kirimId,at:Date.now()}:null)}
+(function pulihkanDraf(){const d=baca(DRAF);if(!d||typeof d!=="object"||!(Date.now()-d.at<24*3600e3))return;
+  const bulat=x=>Number.isInteger(x)&&x>0;
+  if(Array.isArray(d.L))for(const l of d.L.slice(0,MAKS_BARIS)){if(!l||!bulat(l.vid)||!bulat(l.qty)||!Array.isArray(l.opts)||!l.opts.every(bulat))continue;
+    if(nItem()+l.qty>MAKS_ITEM)break;L.push({vid:l.vid,opts:[...new Set(l.opts)].slice(0,10).sort((a,c)=>a-c),qty:l.qty})}
+  if(typeof d.nama==="string")$("nama").value=d.nama.slice(0,30);
+  if(L.length&&typeof d.kirimId==="string"&&UUID.test(d.kirimId))kirimId=d.kirimId})();
+function tambahBaris(vid,opts){const p=$("pesan");
+  if(nItem()>=MAKS_ITEM){p.textContent=`Maksimal ${MAKS_ITEM} item per pesanan.`;G.goyang(p);return false}
+  const b={vid,opts:[...opts].sort((a,c)=>a-c),qty:1},ada=L.find(l=>kunci(l)===kunci(b));
+  if(ada)ada.qty++;else{if(L.length>=MAKS_BARIS){p.textContent=`Maksimal ${MAKS_BARIS} jenis pesanan.`;G.goyang(p);return false}L.push(b)}
+  ubah();return true}
+// Umpan balik "masuk keranjang": baris menu pop, tombol kirim (total) bump, getar singkat.
+function sorot(vid){const b=el.querySelector(`[data-p="${vid}"],[data-pilih="${vid}"]`);G.pop(b&&b.closest(".var"));G.bump($("kirim"));G.getar(12);G.bunyi&&G.bunyi("ting")}
+function vPanel(v){const g=[...new Set(v.options.map(o=>o.grp))];
+  return `<div class="panel" id="panel">${g.map(n=>`<div class="muted" style="font-size:14px">${esc(n)}</div><div class="chips" role="group" aria-label="${esc(n)}">${v.options.filter(o=>o.grp===n).map(o=>
+    `<button type="button" data-opsi="${esc(o.id)}" aria-pressed="${panel.opts.includes(o.id)}">${esc(o.name)}${o.price?" +"+rp(o.price):""}</button>`).join("")}</div>`).join("")}
+    <div class="aksi"><button type="button" id="panel-x">Batal</button><button type="button" class="utama" id="panel-ok">Masukkan · ${rp(hargaBaris({vid:panel.vid,opts:panel.opts}))}</button></div></div>`}
+// Keterangan tampilan saja (nama di DB tidak diubah).
+const KET={"Struk Kenangan":"Foto booth + cetak 1 lembar"};
+const ketItem=n=>KET[n]?`<small class="ket">${esc(KET[n])}</small>`:"";
+// Isi satu menu (varian + tombol). Dipakai kartu biasa dan grup "satu base, empat rasa".
+function vIsi(i){const aktif=bisaPesan();
+  return (i.variants||[]).map(v=>{const nm=`${esc(i.name)} ${esc(v.name)}`,n=L.filter(l=>l.vid===v.id).reduce((a,l)=>a+l.qty,0);
+      return `<div class="var${v.sold_out?" habis":""}"><span class="ukuran">${badge(v.price)}<span>${esc(v.name)}${ketItem(v.name)}</span></span>${v.sold_out?`<span class="lencana" aria-label="${nm} habis">Habis</span>`
+        :!aktif?""
+        :(i.options||[]).length?`<span class="step">${n?`<output>${n}</output>`:""}<button type="button" class="tambah" data-pilih="${esc(v.id)}" aria-label="Tambah ${nm}">Tambah</button></span>`
+        :`<span class="step"><button type="button" data-m="${esc(v.id)}" aria-label="Kurangi ${nm}">−</button><output>${n}</output><button type="button" data-p="${esc(v.id)}" aria-label="Tambah ${nm}">+</button></span>`}</div>
+      ${panel&&panel.vid===v.id?vPanel(V[v.id]):""}`}).join("")}
+const ketDb=i=>i.description?`<small class="ket">${esc(i.description)}</small>`:ketItem(i.name);
+// Satu base, empat rasa: TEH TARIK TJAP DUA KOI + "<RASA> TEH TARIK" tampil sebagai satu kartu. Nama di DB/nota tidak berubah.
+const BASE=/^teh tarik tjap dua koi$/i,RASA=/^(\S+) teh tarik$/i;
+const labelRasa=n=>BASE.test(n.trim())?"Original":"+ "+n.trim().match(RASA)[1].toLowerCase().replace(/^./,c=>c.toUpperCase());
+function vGrup(g){return `<div class="item grup"><b>Teh Tarik Tjap Dua Koi</b><small class="ket">Base racikan kami: teh susu / milk tea kental ala kopitiam, dikocok berbusa</small>
+  ${g.map(i=>`<div class="rasa"><h3>${esc(labelRasa(i.name))}</h3>${BASE.test(i.name.trim())?"":ketDb(i)}${vIsi(i)}</div>`).join("")}</div>`}
+function vMenu(items){const kats=[...new Set(items.map(i=>i.category||"Menu"))];
+  return kats.map(k=>{const isi=items.filter(i=>(i.category||"Menu")===k);
+    const g=isi.filter(i=>BASE.test(i.name.trim())||RASA.test(i.name.trim())).sort((a,b)=>BASE.test(b.name.trim())-BASE.test(a.name.trim()));
+    const pakaiGrup=g.length>1&&g.some(i=>BASE.test(i.name.trim()));
+    return `<h2><span>${esc(k)}</span></h2><div class="kat">`+(pakaiGrup?vGrup(g):"")
+      +isi.filter(i=>!pakaiGrup||!g.includes(i)).map(i=>`<div class="item"><b>${esc(i.name)}</b>${ketDb(i)}${vIsi(i)}</div>`).join("")+`</div>`}).join("")}
+function segar(){if(ITEMS.length)el.innerHTML=vMenu(ITEMS);
+  const n=nItem(),sembunyi=n===0||!bisaPesan()||!ITEMS.length;
+  // keranjang naik/turun halus (pegas); tanpa gerak.js langsung tampil/hilang
+  if(!G.buka)bar.hidden=sembunyi;else if(sembunyi&&!bar.hidden&&!bar._gTutup)G.tutup(bar,{ke:"bawah"});else if(!sembunyi&&(bar.hidden||bar._gTutup))G.buka(bar,{dari:"bawah"});simpanDraf();
+  $("keranjang").innerHTML=L.map((l,i)=>{const v=V[l.vid],o=labelOpsi(l);return `<div class="baris"><div><b>${esc(v?v.item+" "+v.name:"")}</b>${o?` · ${esc(o)}`:""}<div class="muted">${rp(hargaBaris(l))} × ${l.qty}</div></div>
+    <span class="step"><button type="button" data-bk="${i}" aria-label="Kurangi baris ${i+1}">−</button><output>${l.qty}</output><button type="button" data-bt="${i}" aria-label="Tambah baris ${i+1}">+</button></span></div>`}).join("");
+  $("kirim").textContent=`Kirim pesanan (${n} item · ${rp(total())})`}
+el.onclick=e=>{const b=e.target.closest("button");if(!b||!bisaPesan())return;
+  if(b.dataset.p){if(tambahBaris(Number(b.dataset.p),[]))sorot(b.dataset.p);return}
+  if(b.dataset.m){const id=Number(b.dataset.m),l=L.find(x=>x.vid===id&&!x.opts.length);if(l){l.qty--;if(!l.qty)L.splice(L.indexOf(l),1);ubah();G.bump($("kirim"))}return}
+  if(b.dataset.pilih){panel={vid:Number(b.dataset.pilih),opts:[]};if(!(history.state&&history.state.panel))history.pushState({panel:1},"");segar();G.buka&&G.buka($("panel"),{dari:"atas"});return}
+  if(b.dataset.opsi&&panel){const v=V[panel.vid],o=v.options.find(x=>x.id===Number(b.dataset.opsi));if(!o)return;
+    if(panel.opts.includes(o.id))panel.opts=panel.opts.filter(x=>x!==o.id);
+    else{if(o.single)panel.opts=panel.opts.filter(x=>{const y=v.options.find(z=>z.id===x);return !(y&&y.single&&y.grp===o.grp)});panel.opts.push(o.id)}segar();return}
+  if(b.id==="panel-x"){tutupPanel();return}
+  if(b.id==="panel-ok"&&panel){const vid=panel.vid;if(tambahBaris(panel.vid,panel.opts)){tutupPanel();sorot(vid)}}};
+// Pilihan (gula/es) terbuka = satu langkah riwayat: tombol Back HP menutup pilihan, bukan meninggalkan menu.
+// Panel turun halus dulu (Gerak.tutup), baru menu digambar ulang.
+function lipatPanel(){const p=$("panel");panel=null;(p&&G.tutup?G.tutup(p,{ke:"atas"}):Promise.resolve()).then(()=>{if(!panel)segar()})}
+function tutupPanel(){lipatPanel();if(history.state&&history.state.panel)history.back()}
+addEventListener("popstate",()=>{if(panel)lipatPanel()});
+$("keranjang").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.bt){const l=L[Number(b.dataset.bt)];if(l){if(nItem()>=MAKS_ITEM){$("pesan").textContent=`Maksimal ${MAKS_ITEM} item per pesanan.`;G.goyang($("pesan"));return}l.qty++;ubah();G.bump($("kirim"));G.getar(12);G.bunyi&&G.bunyi("ting")}}
+  if(b.dataset.bk){const i=Number(b.dataset.bk),l=L[i];if(l){l.qty--;if(!l.qty)L.splice(i,1);ubah();G.bump($("kirim"))}}};
+$("nama").oninput=()=>{kirimId=null;simpanDraf()};
+function muatMenu(){el.innerHTML=G.pemuat?G.pemuat("Tehnya lagi ditarik, menu segera muncul…"):'<p class="muted">Memuat menu...</p>';
+  rpc("pos_public_order_menu").then(items=>{ITEMS=Array.isArray(items)?items:[];V={};
+    for(const i of ITEMS)for(const v of i.variants||[])V[v.id]={item:i.name,name:v.name,price:v.price,sold_out:!!v.sold_out,options:i.options||[]};
+    L=L.filter(l=>V[l.vid]&&!V[l.vid].sold_out);
+    if(!ITEMS.length){el.innerHTML='<p class="muted">Menu belum tersedia.</p>';return}segar();G.layar(el)})
+  .catch(x=>{el.innerHTML=`<p class="muted">${esc(x.message===OFFLINE||x.message===LEMAH?x.message:"Menu belum bisa dimuat. Coba lagi sebentar.")}</p><div class="aksi"><button type="button" id="ulang-menu">Coba lagi</button></div>`;
+    $("ulang-menu").onclick=muatMenu})}
+
+/* ---------- Kirim ---------- */
+// Animasi koi "pesanan terkirim" (dilewati di mode ringan; kartu status + G.centang tetap jadi umpan balik).
+let koiSiap=false;function siapkanKoi(){if(koiSiap)return;koiSiap=true;const i=new Image();i.src="../assets/koi-1.png"}
+function pesananTerkirim(){if(ringan())return;
+  const o=document.createElement("div");o.id="g-kirim";o.setAttribute("aria-hidden","true");
+  o.innerHTML='<i class="riak"></i><img class="koi" src="../assets/koi-1.png" alt=""><span class="teks">Pesanan terkirim</span>';
+  const pergi=()=>{o.remove()};o.addEventListener("animationend",e=>{if(e.animationName==="g-kirim-bg")pergi()});
+  setTimeout(pergi,2000);document.body.appendChild(o)}
+const daftarPesanan=()=>{const x=baca("menu.pesanan");return Array.isArray(x)?x.filter(o=>o&&typeof o.code==="string"):[]};
+$("kirim").onclick=e=>G.sibuk(e.currentTarget,()=>kirimPesanan(e));
+async function kirimPesanan(e){const b=e.currentTarget,p=$("pesan"),nama=$("nama").value.replace(/\s+/g," ").trim();p.textContent="";
+  if(!bisaPesan())return;
+  if(nama.length<2||nama.length>30){p.textContent="Isi nama 2 sampai 30 huruf.";$("nama").focus();G.goyang($("nama"));return}
+  if(!L.length)return;b.disabled=true;kirimId=kirimId||uuid();simpanDraf();
+  try{const r=await rpc("pos_preorder_create",{p_lines:L.map(l=>({variant_id:l.vid,qty:l.qty,...(l.opts.length?{options:l.opts}:{})})),
+      p_name:nama,p_device:HP,p_client_id:kirimId});
+    // simpan sampai 3 pesanan terakhir (terbaru di atas)
+    const x=daftarPesanan().filter(o=>o.code!==r.code);x.unshift({code:r.code,total:r.total,nama,at:Date.now(),status:"menunggu_bayar"});
+    tulis("menu.pesanan",x.slice(0,MAKS_SIMPAN));L=[];kirimId=null;segar();tampilStatus();window.scrollTo(0,0);
+    G.centang();G.pop(stEl.querySelector(".kartu-pesanan"));pesananTerkirim()}
+  catch(x){p.textContent=x.message;G.goyang(p);if(/habis|tidak valid/i.test(x.message))muatMenu()}
+  finally{b.disabled=false}}
+
+/* ---------- Status pesanan: menunggu bayar -> menunggu dicek kasir -> diterima / ditolak / kedaluwarsa ---------- */
+const TEKS={menunggu_bayar:"Menunggu bayar",menunggu_cek:"Sudah bayar · menunggu dicek kasir",diterima:"Diterima kasir. Tunggu namamu dipanggil ya.",
+  ditolak:"Pesanan ditolak",kedaluwarsa:"Pesanan kedaluwarsa (belum dibayar 15 menit). Silakan pesan lagi."};
+const ALASAN={tidak_dibayar:"pembayaran tidak ditemukan. Tunjukkan bukti bayar ke kasir.",habis_refund:"menu habis, uang dikembalikan. Temui kasir.",
+  habis:"menu habis.",iseng:"pesanan tidak valid.",lainnya:"silakan tanya ke kasir."};
+const AKHIR=new Set(["diterima","ditolak","kedaluwarsa"]);
+let tCek=null,tDetik=null;
+const BATAS_BAYAR=15*60e3,MEPET=3*60e3; // < 3 menit: hitung mundur berubah warna
+const statusLalu=new Map(); // kode -> status yang terakhir tampil (untuk animasi pergantian status)
+const waBukti=o=>`https://wa.me/${WA}?text=${encodeURIComponent(`Bukti bayar pesanan ${o.code} a.n. ${o.nama}, total ${rp(o.total)}, (lampirkan screenshot bukti bayar)`)}`;
+const waHubungi=o=>`https://wa.me/${WA}?text=${encodeURIComponent(`Halo Tjap Dua Koi, soal pesanan online ${o.code} a.n. ${o.nama}, total ${rp(o.total)}. Saya sudah bayar QRIS.`)}`;
+const sisaBayar=o=>BATAS_BAYAR-(Date.now()-o.at);
+const mmss=ms=>{const d=Math.max(0,Math.ceil(ms/1000));return Math.floor(d/60)+":"+String(d%60).padStart(2,"0")};
+function vKartu(o){const st=TEKS[o.status]?o.status:"menunggu_bayar",bayar=st==="menunggu_bayar",sisa=sisaBayar(o),mepet=sisa<60e3;
+  return `<div class="item kartu-pesanan${AKHIR.has(st)&&st!=="diterima"?" samar":""}${st==="diterima"?" diterima":""}" data-kode="${esc(o.code)}"><p style="margin:0">Pesanan atas nama <b>${esc(o.nama)}</b></p>
+    <p class="kode" aria-label="Kode pesanan">${esc(o.code)}</p><p style="margin:0">Total <b>${rp(o.total)}</b></p>
+    <p class="status-teks" role="status"><b>${esc(TEKS[st])}${st==="ditolak"&&o.reason?": "+esc(ALASAN[o.reason]||"silakan tanya ke kasir."):""}</b></p>
+    ${bayar&&(QRIS||QRIS_GAGAL)?`<div class="qris">${mepet?`<p class="peringatan"><b>Waktu bayar hampir habis — pesan ulang kalau belum bayar</b></p>`
+        :QRIS?`<p class="sisa${sisa<MEPET?" mepet":""}">Sisa waktu bayar <b class="hitung" data-at="${Number(o.at)||0}">${mmss(sisa)}</b></p><img src="${esc(QRIS)}" alt="QRIS Tjap Dua Koi"><p class="small" style="margin:0;font-size:.85em">QRIS sementara atas nama <b>TEA.IN X MEAT.IN</b> — milik pemilik yang sama dengan Tjap Dua Koi.</p>`
+        :`<p class="peringatan">Gambar QRIS gagal dimuat. Kalau sudah terlanjur bayar, ketuk tombol di bawah.</p>`}
+      <ol class="langkah-bayar"><li>Scan QRIS ini dan bayar <b>tepat ${rp(o.total)}</b>.</li><li>Ketuk tombol di bawah, WhatsApp toko akan terbuka.</li>
+      <li>Saat ambil, sebutkan nama &amp; kode <b>${esc(o.code)}</b> ke kasir.</li></ol><p class="catatan-batas">Belum dibayar dalam 15 menit = pesanan batal otomatis.</p>
+      <p class="petunjuk-wa bubble"><b>Setelah WhatsApp terbuka, lampirkan screenshot bukti bayar lalu Kirim.</b></p>
+      <div class="aksi"><button type="button" class="utama" data-sudah="${esc(o.code)}">Saya sudah bayar — kirim bukti</button></div></div>`:""}
+    ${st==="menunggu_cek"?`<a class="wa" href="${esc(waBukti(o))}">Kirim ulang bukti ke WA</a>`:""}
+    ${st==="kedaluwarsa"||(st==="ditolak"&&o.reason==="tidak_dibayar")?`${st==="kedaluwarsa"?`<p>Kalau sudah terlanjur bayar, hubungi toko / tunjukkan bukti ke kasir.</p>`:""}<a class="wa" href="${esc(waHubungi(o))}">Hubungi toko lewat WA</a>`:""}
+    <p class="galat"></p>${AKHIR.has(st)?`<div class="aksi"><button type="button" data-tutup="${esc(o.code)}">Tutup</button></div>`:""}</div>`}
+function tampilStatus(){clearTimeout(tCek);clearInterval(tDetik);const x=daftarPesanan().filter(o=>Date.now()-o.at<24*3600e3);
+  stEl.innerHTML=x.map(vKartu).join("");
+  // Status berubah sejak terakhir tampil: kartu masuk dengan transisi; "Diterima" = konfeti kecil + getar.
+  for(const k of stEl.querySelectorAll(".kartu-pesanan")){const o=x.find(o=>o.code===k.dataset.kode);if(!o)continue;
+    const lalu=statusLalu.get(o.code);statusLalu.set(o.code,o.status);
+    if(lalu&&lalu!==o.status){G.layar(k);if(o.status==="diterima"){if(G.stempel)G.stempel();G.gembira(k.querySelector(".status-teks")||k);G.getar("hore")}}}
+  stEl.querySelectorAll("[data-tutup]").forEach(b=>b.onclick=()=>{tulis("menu.pesanan",daftarPesanan().filter(o=>o.code!==b.dataset.tutup));tampilStatus()});
+  stEl.querySelectorAll("[data-sudah]").forEach(b=>b.onclick=()=>G.sibuk(b,async()=>{const g=b.closest(".kartu-pesanan").querySelector(".galat");g.textContent="";b.disabled=true;G.getar("ketuk");
+    try{await rpc("pos_preorder_paid",{p_code:b.dataset.sudah,p_device:HP});simpanStatus(b.dataset.sudah,"menunggu_cek",null);tampilStatus();G.centang();
+      const o=daftarPesanan().find(o=>o.code===b.dataset.sudah);if(o)location.href=waBukti(o)}
+    catch(e){b.disabled=false;g.textContent=e.message;G.goyang(g);cekStatus()}}));
+  // hitung mundur waktu bayar; < 1 menit: QR disembunyikan (gambar ulang kartu)
+  if(stEl.querySelector(".hitung"))tDetik=setInterval(()=>{for(const h of stEl.querySelectorAll(".hitung")){const s=BATAS_BAYAR-(Date.now()-Number(h.dataset.at));
+      if(s<60e3){tampilStatus();return}h.textContent=mmss(s);const sp=h.closest(".sisa");if(sp)sp.classList.toggle("mepet",s<MEPET)}},1000);
+  if(x.some(o=>!AKHIR.has(o.status)))tCek=setTimeout(cekStatus,10000)}
+function simpanStatus(code,status,reason){tulis("menu.pesanan",daftarPesanan().map(o=>o.code===code?{...o,status,reason}:o))}
+// Cek status pesanan yang belum selesai tiap 10 detik (hanya status + alasan tolak, tanpa data lain).
+async function cekStatus(){clearTimeout(tCek);if(document.hidden){tCek=setTimeout(cekStatus,10000);return}
+  for(const o of daftarPesanan().filter(o=>!AKHIR.has(o.status))){
+    try{const r=await rpc("pos_preorder_status",{p_code:o.code});if(r&&TEKS[r.status])simpanStatus(o.code,r.status,r.reason||null)}catch(e){}}
+  tampilStatus()}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)cekStatus()});
+muatMenu();tampilStatus();if(daftarPesanan().length)cekStatus();if(!ringan())siapkanKoi();
+})();
