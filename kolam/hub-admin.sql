@@ -37,7 +37,7 @@ alter table public.kk_staff add constraint kk_staff_modules_check
 --    (kk_rewards, kk_program, kk_tiers tidak punya fungsi ubah: hanya pemilik lewat dasbor Supabase.)
 -- Authenticator: tiap akun hanya bisa mengatur ulang faktornya sendiri (Supabase Auth); tidak ada fungsi untuk orang lain.
 create or replace function public.kk__khusus_pemilik() returns text[]
-language sql immutable as $$ select array[
+language sql immutable set search_path = public as $$ select array[
   'kk_set_staff','kk_set_peran','kk_peran_log','kk_staff','pos_audit',
   'kk_set_legacy_claim','kk_set_kasir_nota_manual','kk_delete_receipt','kk_add_receipts',
   'booth_settings_save','booth_voucher_create','booth_ticket_cancel','booth_device_decide',

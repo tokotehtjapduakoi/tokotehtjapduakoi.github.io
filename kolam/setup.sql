@@ -34,10 +34,10 @@ insert into public.kk_tiers values (20000,1),(45000,2),(60000,3),(80000,4),(1000
 -- Hadiah: poin -> hadiah
 create table if not exists public.kk_rewards(points integer primary key, name text not null, detail text not null default '');
 insert into public.kk_rewards values
- (12,'Upgrade jumbo 22 oz','Untuk 1 minuman'),
- (30,'1 minuman 14 oz gratis','Teh Tarik, Milo, Matcha atau Houjicha Tarik'),
- (60,'Paket Teman Tarik','2 minuman 14 oz + 1 bagel/wrap'),
- (120,'2 minuman jumbo + merchandise','Stiker atau gantungan koi'),
+ (12,'Upgrade ke SIZE L','Untuk 1 minuman'),
+ (30,'1 minuman SIZE M gratis','Teh Tarik Tjap Dua Koi, Milo, Matcha atau Houjicha Teh Tarik'),
+ (60,'Paket Teman Tarik','2 minuman SIZE M + 1 bagel/wrap'),
+ (120,'2 minuman SIZE L + merchandise','Stiker atau gantungan koi'),
  (300,'Hadiah Koi Emas','Tumbler Tjap Dua Koi + 1 minuman gratis tiap bulan selama 3 bulan + nama di Kolam Kehormatan')
 on conflict do nothing;
 
@@ -170,6 +170,10 @@ create table if not exists public.kk_posts(
   created_at timestamptz not null default now()
 );
 create index if not exists kk_posts_member_day on public.kk_posts(member_id, day);
+-- Kuota hadiah bonus posting per bulan (pemilik 10 Des): posting di atas kuota tetap dicatat, tanpa hadiah.
+alter table public.kk_posts add column if not exists rewarded boolean not null default true;
+insert into public.kk_program values ('posting_kuota_bulan', 30, 'Maksimal hadiah bonus posting per bulan (semua member). Di atasnya posting tetap dicatat tanpa hadiah. 0 = tanpa batas')
+  on conflict (key) do nothing;
 -- satu nota belanja hanya untuk satu bonus posting
 alter table public.kk_posts add column if not exists nota text;
 create unique index if not exists kk_posts_nota on public.kk_posts(nota) where nota is not null;
@@ -777,6 +781,14 @@ begin
   -- Tingkat 2: nota >= posting_booth_min_belanja (0 = mati) dapat tambahan 1 tiket foto booth gaya Receipt.
   if v_booth > 0 and r.total >= v_booth and to_regclass('public.booth_tickets') is null then
     raise exception 'Fitur iPadBooth belum aktif di database';
+  end if;
+  -- kuota hadiah per bulan habis: posting tetap dicatat (satu nota tetap sekali), tanpa es teh/tarikan/tiket booth
+  if kk__prog('posting_kuota_bulan', 30) > 0
+     and (select count(*) from kk_posts p where p.rewarded and p.day >= date_trunc('month', v_day)::date) >= kk__prog('posting_kuota_bulan', 30) then
+    insert into kk_posts(member_id, day, choice, link, staff_id, nota, rewarded)
+    values (m.user_id, v_day, p_choice, left(coalesce(trim(p_link), ''), 300), auth.uid(), r.nota, false);
+    return jsonb_build_object('nickname', m.nickname, 'choice', p_choice, 'code', null, 'nota', r.nota, 'booth_code', null, 'kuota_habis', true,
+      'pesan', 'Terima kasih sudah posting! Hadiah posting bulan ini sudah habis, jadi kali ini belum ada hadiah gratis. Postinganmu tetap tercatat, dan kuota baru mulai tanggal 1.');
   end if;
   insert into kk_posts(member_id, day, choice, link, staff_id, nota) values (m.user_id, v_day, p_choice, left(coalesce(trim(p_link), ''), 300), auth.uid(), r.nota);
   if p_choice = 'esteh' then

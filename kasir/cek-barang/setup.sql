@@ -77,10 +77,18 @@ begin
     insert into public.cb_tas (nama, tempat, urut) values ('(draf) Kotak alat seduh', 'Karavan', 1) returning id into t;
     insert into public.cb_barang (tas_id, nama, jumlah, catatan, urut) select t, v.n, v.j, v.c, row_number() over () from (values ('Teko',1,'draf, cek ulang'),('Saringan teh',1,'draf, cek ulang'),('Gelas takar',1,'draf, cek ulang'),('Termos air panas',1,'draf, cek ulang'),('Sendok takar',1,'draf, cek ulang')) v(n, j, c);
     insert into public.cb_tas (nama, tempat, urut) values ('(draf) Meja kasir', 'Karavan', 2) returning id into t;
-    insert into public.cb_barang (tas_id, nama, jumlah, catatan, urut) select t, v.n, v.j, v.c, row_number() over () from (values ('HP / tablet kasir',1,'draf, cek ulang'),('Printer struk',1,'draf, cek ulang'),('Papan QRIS',1,'draf, cek ulang'),('Kabel cas',1,'draf, cek ulang')) v(n, j, c);
+    insert into public.cb_barang (tas_id, nama, jumlah, catatan, urut) select t, v.n, v.j, v.c, row_number() over () from (values ('HP / tablet kasir',1,'draf, cek ulang'),('Printer struk',1,'draf, cek ulang'),('Papan QRIS',1,'draf, cek ulang'),('Kabel cas',1,'draf, cek ulang'),('Spidol permanen',2,'draf, cek ulang; untuk menulis nama, rasa, SIZE di cup')) v(n, j, c);
     insert into public.cb_tas (nama, tempat, urut) values ('(draf) Listrik & lampu', 'Karavan', 3) returning id into t;
     insert into public.cb_barang (tas_id, nama, jumlah, catatan, urut) select t, v.n, v.j, v.c, row_number() over () from (values ('Lampu',1,'draf, cek ulang'),('Kabel roll',1,'draf, cek ulang'),('Stop kontak',1,'draf, cek ulang')) v(n, j, c);
 end $$;
+
+-- Tambahan 10 Des 2026 (cup baru: kasir menulis nama, rasa, SIZE dengan spidol). Untuk daftar yang sudah ada:
+-- masuk ke tas "Meja kasir" (nama boleh sudah diubah pemilik) kalau belum ada barang bernama spidol.
+insert into public.cb_barang (tas_id, nama, jumlah, catatan, urut)
+select t.id, 'Spidol permanen', 2, 'untuk menulis nama, rasa, SIZE di cup',
+       coalesce((select max(b.urut) from public.cb_barang b where b.tas_id = t.id), 0) + 1
+from (select id from public.cb_tas where nama ilike '%meja kasir%' and not arsip order by urut limit 1) t
+where not exists (select 1 from public.cb_barang b where b.nama ilike '%spidol%');
 
 -- ---------- Hak akses ----------
 alter table public.cb_tas enable row level security;

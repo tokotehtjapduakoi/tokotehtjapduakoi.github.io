@@ -78,7 +78,7 @@ def test_katalog_hanya_aktif(db):
     db.sql(f"select pos_variant_save('{{\"item_id\":{a},\"name\":\"S\",\"price\":1000}}')", sebagai=pemilik)
     db.sql(f"select pos_variant_save('{{\"item_id\":{b},\"name\":\"S\",\"price\":1000}}')", sebagai=pemilik)
     db.sql(f"select pos_item_save('{{\"id\":{b},\"active\":false}}')", sebagai=pemilik)
-    nama = db.sql("select i->>'name' from jsonb_array_elements(pos_catalog()->'items') i", sebagai=kasir)
+    nama = db.sql("select i->>'name' from jsonb_array_elements(pos_catalog()->'items') i where i->>'category' is distinct from 'Hadiah'", sebagai=kasir)
     assert nama == [("Aktif",)]
     assert db.sql("select jsonb_array_length(pos_catalog()->'methods')", sebagai=kasir) == [("3",)]
     v1 = db.sql("select pos_catalog()->>'version'", sebagai=kasir)
@@ -119,7 +119,8 @@ def test_katalog_lengkap_khusus_pemilik_aal2(db):
     mid = db.sql("select pos_item_save('{\"name\":\"Teh\"}')", sebagai=pemilik)[0][0]
     db.sql(f"select pos_variant_save('{{\"item_id\":{mid},\"name\":\"14 oz\",\"price\":15000}}')", sebagai=pemilik)
     db.sql(f"select pos_item_save('{{\"id\":{mid},\"active\":false}}')", sebagai=pemilik)
-    assert db.sql("select jsonb_array_length(pos_catalog()->'items')", sebagai=kasir) == [("0",)]
+    # menu "Es teh (hadiah)" (Tahap 21) selalu ada; hitung menu jualan saja
+    assert db.sql("select count(*) from jsonb_array_elements(pos_catalog()->'items') i where i->>'category' is distinct from 'Hadiah'", sebagai=kasir) == [("0",)]
     assert db.sql("select pos_catalog_all()->'items'->0->>'active'", sebagai=pemilik) == [("false",)]
     assert db.sql("select jsonb_array_length(pos_catalog_all()->'items'->0->'variants')", sebagai=pemilik) == [("1",)]
     ditolak(db, "select pos_catalog_all()", kasir)

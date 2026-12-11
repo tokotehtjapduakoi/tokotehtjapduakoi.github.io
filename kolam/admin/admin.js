@@ -201,7 +201,7 @@ function bindPosting(){if(!$("pf2"))return;$("pf2").onsubmit=async e=>{e.prevent
   document.querySelectorAll("[data-pc]").forEach(b=>b.onclick=async()=>{if(busy)return;const r=document.querySelector("input[name=pn]:checked");if(!r)return toast("Pilih nota belanjanya.");
     const link=($("pl").value||"").trim();if(!/instagram\.com|tiktok\.com|instagr\.am/i.test(link)&&!b.dataset.ok){b.dataset.ok=1;b.textContent="Tanpa link? Ketuk lagi";return}
     busy=true;b.disabled=true;
-    try{pres=await rpc("kk_posting_bonus",{p_phone:pm.phone,p_choice:b.dataset.pc,p_nota:r.value,p_link:link});pm=await rpc("kk_posting_status",{p_phone:pm.phone});openV=null;lap=null;toast("Bonus posting diterbitkan.");await refresh()}catch(err){toast(errMsg(err))}finally{busy=false;render()}})}
+    try{pres=await rpc("kk_posting_bonus",{p_phone:pm.phone,p_choice:b.dataset.pc,p_nota:r.value,p_link:link});pm=await rpc("kk_posting_status",{p_phone:pm.phone});openV=null;lap=null;toast(pres&&pres.kuota_habis?pres.pesan:"Bonus posting diterbitkan.");await refresh()}catch(err){toast(errMsg(err))}finally{busy=false;render()}})}
 
 /* ---------- Member ---------- */
 let mem=null,memPerk=null,prog=null;
