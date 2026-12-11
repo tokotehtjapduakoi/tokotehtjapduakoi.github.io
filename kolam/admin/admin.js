@@ -137,9 +137,11 @@ async function vVoucher(){openV=openV||(!kolam()?[]:await q(sb.from("kk_exchange
    <button type="button" class="btn gold" id="use">Pakai voucher</button>`:""}`}`:""}</section>
   ${await vQris()}
   ${ownerMfa()?await vLaporan():""}
+  ${ownerMfa()?await vSumber():""}
   <section class="card"${kolam()?"":" hidden"}><h2>Hadiah belum diambil (${openV.length})</h2><div class="list">${openV.length?openV.map(v=>`<div class="row"><div><b>${esc(v.item)}</b><div class="small muted">${esc(v.kk_members&&v.kk_members.nickname)} · ${hp(v.kk_members&&v.kk_members.phone)} · ${jam(v.created_at)}</div></div><code class="mono small">${esc(v.code)}</code></div>`).join(""):`<p class="small muted">Tidak ada.</p>`}</div></section>`}
 function bindVoucher(){bindQris();$("vf").onsubmit=async e=>{e.preventDefault();const c=$("vcode").value.trim().toUpperCase();if(!c)return;try{vc=(await rpc("kk_check_voucher",{p_code:c}))||false}catch(err){toast(errMsg(err))}render()};
   const lh=$("lh");if(lh)lh.onchange=()=>{lapDay=lh.value;lap=null;render()};
+  const sr=$("sr");if(sr)sr.onclick=()=>{sumberData=null;render()};
   const u=$("use");if(u)u.onclick=async()=>{if(busy)return;const nota=$("vn").value.trim().toUpperCase();if(nota.length<3){$("vn").focus();return toast("Isi nomor nota POS transaksi voucher ini.")}busy=true;u.disabled=true;try{await rpc("kk_use_voucher",{p_code:vc.code,p_nota:nota});lupaDraf("vcode","vn");toast(`Voucher dipakai · nota POS ${nota}.`);lap=null;vc=await rpc("kk_check_voucher",{p_code:vc.code});openV=null;await refresh()}catch(err){toast(errMsg(err))}finally{busy=false;render()}}}
 
 /* ---------- Bukti QRIS buka kunci game (semua staf). Butuh mahjong/setup.sql terbaru. ---------- */
@@ -164,6 +166,16 @@ function bindQris(){const putus=async(id,ok)=>{if(busy)return;let note="";
   document.querySelectorAll("[data-qno]").forEach(b=>b.onclick=()=>putus(b.dataset.qno,false))}
 
 /* ---------- Laporan voucher (pemilik) ---------- */
+/* ---------- Scan per sumber (pemilik): ?dari=cup / poster / meja ... dari kolam/sumber.sql ---------- */
+let sumberData=null;
+async function vSumber(){try{sumberData=sumberData||await rpc("kk_sumber_ringkas")}catch(e){return `<section class="card"><h2>Scan per sumber</h2><p class="small muted">Jalankan kolam/sumber.sql di Supabase untuk membuka hitungan ini.</p></section>`}
+  const L=(sumberData||[]).filter(x=>x.h30||x.kode!=="lain"),tot=k=>L.reduce((a,x)=>a+x[k],0),max=Math.max(1,...L.map(x=>x.h30));
+  return `<section class="card"><div class="row"><h2>Scan per sumber</h2><button type="button" class="btn sm ghost" id="sr">Muat ulang</button></div>
+  <p class="small muted">HP yang membuka website lewat QR atau link bertanda (?dari=…). Satu HP dihitung sekali per hari per sumber. Tanpa data pribadi.</p>
+  <div class="stats"><div class="stat"><b>${tot("hari_ini")}</b><span>hari ini</span></div><div class="stat"><b>${tot("h7")}</b><span>7 hari</span></div><div class="stat"><b>${tot("h30")}</b><span>30 hari</span></div></div>
+  <table class="tiers sumber"><thead><tr><th scope="col">Sumber</th><th scope="col">Hari ini</th><th scope="col">7 hari</th><th scope="col">30 hari</th></tr></thead><tbody>
+  ${L.map(x=>`<tr><td><b>${esc(x.nama)}</b><span class="batang" style="--p:${Math.round(x.h30/max*100)}%" aria-hidden="true"></span></td><td>${x.hari_ini}</td><td>${x.h7}</td><td><b>${x.h30}</b></td></tr>`).join("")}</tbody></table>
+  <p class="small muted">Link untuk dicetak: koi.dkandco.id/?dari=<i>kode</i>. Kode yang dikenal: ${(sumberData||[]).map(x=>`<code>${esc(x.kode)}</code>`).join(" ")}.</p></section>`}
 let lap=null,lapDay=new Date(Date.now()+8*36e5).toISOString().slice(0,10);
 async function vLaporan(){try{lap=lap||await rpc("kk_voucher_report",{p_day:lapDay})}catch(e){return `<section class="card"><h2>Laporan voucher</h2><p class="small muted">Jalankan SQL terbaru di Supabase untuk membuka laporan ini.</p></section>`}
   const L=lap.dipakai||[];

@@ -550,3 +550,8 @@ h1,h2{font-family:var(--f-tjap);letter-spacing:.03em}
 .ringan .pond-wrap .pond-efek{filter:none;mix-blend-mode:normal}
 .ringan .sinar-rv,.ringan .kaustik{display:none}
 @media (prefers-reduced-motion:reduce){.sinar-rv,.kaustik i{animation:none}.gelombang-rv{display:none}}
+/* admin: tabel scan per sumber */
+.tiers.sumber th{font:600 12px var(--f-body);text-align:right;color:var(--muted);padding:0 0 6px}
+.tiers.sumber th:first-child,.tiers.sumber td:first-child{text-align:left}
+.tiers.sumber td{text-align:right;font-variant-numeric:tabular-nums}
+.tiers.sumber .batang{display:block;height:4px;margin-top:4px;border-radius:2px;background:linear-gradient(90deg,var(--emas) var(--p),transparent var(--p));background-color:color-mix(in srgb,var(--ink) 10%,transparent)}
