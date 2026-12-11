@@ -34,7 +34,7 @@ language plpgsql security definer set search_path = public as $$
 declare n int;
 begin
   update booth_memories m set purged_at = now()
-   where m.purged_at is null and (m.expires_at <= now() or m.revoked_at is not null)
+   where m.purged_at is null and (m.expires_at <= now() or m.revoked_at is not null) and m.photo_sig <> 'r2' -- R2: booth__r2_tandai (booth/r2.sql)
      and not exists (select 1 from storage.objects o where o.bucket_id = 'booth' and o.name = m.photo_path);
   get diagnostics n = row_count;
   return n;
