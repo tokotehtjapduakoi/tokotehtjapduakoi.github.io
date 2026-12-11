@@ -152,3 +152,13 @@
 // Hiasan hero (lampion, orang lewat) berhenti saat hero tidak terlihat: HP murah tidak tersendat (audit 8 Des: 9 fps -> lancar).
 (function(){var h=document.querySelector(".hero");if(!h||!("IntersectionObserver" in window))return;
   new IntersectionObserver(function(e){h.classList.toggle("diam",!e[0].isIntersecting);document.body.classList.toggle("lewat-hero",!e[0].isIntersecting)}).observe(h)})();
+
+/* Pita nama menu: jeda selama jari menahan pita. */
+(function () {
+  var pita = document.querySelector(".pita");
+  if (!pita) return;
+  pita.addEventListener("pointerdown", function () { pita.classList.add("jeda"); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(function (e) {
+    pita.addEventListener(e, function () { pita.classList.remove("jeda"); });
+  });
+})();

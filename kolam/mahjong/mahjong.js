@@ -70,7 +70,7 @@ async function pakaiKode(){if(busy)return;const v=($("kode").value||"").trim();i
   busy=true;render();try{await rpc("mj_code_use",{p_code:v});toast("Kode diterima. Mahjong Koi terbuka!");await muat()}
   catch(e){toast(errMsg(e))}finally{busy=false;render()}}
 async function kirimBukti(){if(busy)return;let file;try{file=await pilihFoto()}catch(e){return}
-  busy=true;render();toast("Mengirim bukti...");
+  busy=true;render();toast("Mengirim bukti…");
   try{const foto=await window.KasirFoto.kecilkan(file),path=`${uid}/${newId()}.jpg`;
     const {error}=await sb.storage.from("bukti-game").upload(path,foto,{contentType:"image/jpeg",upsert:false});if(error)throw error;
     await rpc("mj_unlock_qris",{p_id:newId(),p_game:"mahjong",p_proof:path});toast("Bukti terkirim. Tunggu kasir mengecek.");await muat()}
@@ -92,7 +92,7 @@ function vLobi(){const s=me,sisa=Math.max(0,s.ranked_per_day-s.ranked_today);
    ${konfirmasi||`<button type="button" class="btn gold" id="harian"${sisa&&!busy?"":" disabled"}>${sisa?"Main harian":"Jatah hari ini habis"}</button>`}</section>
   <section class="card"><h2>Latihan</h2><p class="small muted">Main sepuasnya. Tidak masuk peringkat dan tidak ada hadiah.</p><button type="button" class="btn ghost" id="latihan"${busy?" disabled":""}>Main latihan</button></section>
   <section class="card"><h2>Cara main</h2><ol class="steps"><li>Ketuk dua ubin yang gambarnya sama untuk mengambilnya.</li><li>Ubin hanya bisa diambil kalau tidak tertutup ubin lain di atasnya, dan sisi kiri atau kanannya kosong. Ubin yang terkunci tampak lebih gelap.</li><li>Ambil semua 80 ubin. Papan selalu bisa diselesaikan; kalau buntu, pakai Urungkan.</li><li>Skor: 10 per pasangan. Papan selesai +1.000, ditambah bonus waktu kalau selesai di bawah 15 menit.</li></ol></section>
-  <section class="card"><h2>Peringkat bulan ini</h2>${rows.length?`<ol class="peringkat">${rows.map((r,i)=>`<li class="${r.me?"aku":""}"><span class="no">${i+1}</span><span>${esc(r.n)}</span><b>${r.v}</b></li>`).join("")}</ol>`:(board||!(window.Gerak&&Gerak.pemuat)?`<p class="small muted">${board?"Belum ada yang menyelesaikan papan harian bulan ini.":"Memuat..."}</p>`:Gerak.pemuat("Menghitung peringkat…",true))}</section>
+  <section class="card"><h2>Peringkat bulan ini</h2>${rows.length?`<ol class="peringkat">${rows.map((r,i)=>`<li class="${r.me?"aku":""}"><span class="no">${i+1}</span><span>${esc(r.n)}</span><b>${r.v}</b></li>`).join("")}</ol>`:(board||!(window.Gerak&&Gerak.pemuat)?`<p class="small muted">${board?"Belum ada yang menyelesaikan papan harian bulan ini.":"Memuat…"}</p>`:Gerak.pemuat("Menghitung peringkat…",true))}</section>
   ${s.recent.length?`<section class="card"><h2>Riwayat</h2><ol class="peringkat">${s.recent.map(r=>`<li><span class="no">${r.mode==="harian"?"H":"L"}</span><span class="small">${tgl(r.started_at)} · ${({selesai:"selesai",menyerah:"berhenti",kedaluwarsa:"waktu habis",ditolak:"ditolak"})[r.status]||r.status}${r.reward_code?" · dapat hadiah":""}</span><b>${r.score??"-"}</b></li>`).join("")}</ol></section>`:""}
   ${s.gate&&s.gate.locked?`<p class="catatan">Mahjong Koi terbuka untukmu ${s.gate.until?"sampai "+tgl(s.gate.until):"selamanya"}.</p>`:""}
   <p class="catatan">Tanpa taruhan, tanpa undian. Hadiah ditentukan skor dan kuota toko.</p>`}
