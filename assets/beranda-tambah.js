@@ -81,13 +81,62 @@
   papan.append(pCuaca, pJudul, ol); papan.hidden = true;
   // gaya bingkai & huruf (pemilik 15 Des: "bingkai dan font nya agak jelek"). Pratinjau: ?papan=kayu | emas | gantung
   var gayaPapan = new URLSearchParams(location.search).get("papan") || C.papanGaya || "kayu";
-  papan.classList.add("papan-kapur--" + (gayaPapan === "kayu2" ? "kayu" : gayaPapan));
+  papan.classList.add("papan-kapur--" + (gayaPapan === "kayu2" || gayaPapan === "kayu3" ? "kayu" : gayaPapan));
+  if (gayaPapan === "kayu3") {   // papan kayu dibagusin (pemilik 15 Des, ide 1–6 digabung)
+    papan.classList.add("papan-kapur--kayu3");
+    var H3 = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"], B3 = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"], t3 = wita();
+    papan.insertAdjacentHTML("afterbegin", '<span class="papan__gantung" aria-hidden="true"></span><span class="papan__lampu" aria-hidden="true"></span>' +
+      '<p class="papan__tanggal">' + H3[t3.getUTCDay()] + ", " + t3.getUTCDate() + " " + B3[t3.getUTCMonth()] + '</p>');
+    papan.insertAdjacentHTML("beforeend", '<span class="papan__plakat" aria-hidden="true">TJAP DUA KOI</span>');
+  }
+  if (/^(kalender|struk|neon|tempel|lampion)$/.test(gayaPapan)) {   // media lain (pratinjau ?papan=...)
+    var HR = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"], BL = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"], tm = wita();
+    if (gayaPapan === "kalender") papan.insertAdjacentHTML("afterbegin", '<p class="kal" aria-label="' + HR[tm.getUTCDay()] + ', ' + tm.getUTCDate() + ' ' + BL[tm.getUTCMonth()] + '"><span class="kal-cincin" aria-hidden="true"></span><span class="kal-bln">' + BL[tm.getUTCMonth()] + ' ' + tm.getUTCFullYear() + '</span><b class="kal-tgl">' + tm.getUTCDate() + '</b><span class="kal-hari">' + HR[tm.getUTCDay()] + '</span></p>');
+    if (gayaPapan === "struk") {
+      papan.insertAdjacentHTML("afterbegin", '<p class="struk-kepala">TOKO TEH TJAP DUA KOI<br>Mahakam Lampion Garden<br>' + dua(tm.getUTCDate()) + '/' + dua(tm.getUTCMonth() + 1) + '/' + tm.getUTCFullYear() + '  ' + dua(tm.getUTCHours()) + '.' + dua(tm.getUTCMinutes()) + '</p>');
+      papan.insertAdjacentHTML("beforeend", '<p class="struk-kaki">*** TERIMA KASIH, MAMPIR LAGI ***</p>');
+    }
+    if (gayaPapan === "tempel") papan.insertAdjacentHTML("afterbegin", '<i class="selotip selotip--a" aria-hidden="true"></i><i class="selotip selotip--b" aria-hidden="true"></i>');
+    if (gayaPapan === "lampion") papan.insertAdjacentHTML("afterbegin", '<i class="lp-tutup lp-tutup--a" aria-hidden="true"></i><i class="lp-tutup lp-tutup--b" aria-hidden="true"></i><i class="lp-rumbai" aria-hidden="true"></i>');
+  }
   if (gayaPapan === "kayu2") {   // papan tulis versi lengkap: tanggal kapur, coretan kecil, garis bawah tangan, rak kapur + penghapus, tulisan muncul seperti ditulis
     papan.classList.add("papan-kapur--plus");
     var HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"], BLN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"], tw = wita();
     papan.insertAdjacentHTML("afterbegin", '<p class="papan__tanggal">' + HARI[tw.getUTCDay()] + ", " + tw.getUTCDate() + " " + BLN[tw.getUTCMonth()] + '</p>' +
       '<svg class="papan__coret" viewBox="0 0 60 50" aria-hidden="true"><path d="M14 22 h28 l-3 24 h-22 z M42 27 c8 0 8 10 -1 10" /><path class="uap-kapur" d="M22 16 c-4 -5 4 -7 0 -12 M30 16 c-4 -5 4 -7 0 -12" /><path d="M50 8 l2 4 4 1 -4 2 -1 4 -2 -4 -4 -1 4 -2z" /></svg>');
     papan.insertAdjacentHTML("beforeend", '<div class="papan__rak" aria-hidden="true"><i class="kapur"></i><i class="kapur kapur--kuning"></i><i class="penghapus"></i></div>');
+    // coretan koi kapur (digambar pelan sekali, lalu diam)
+    papan.insertAdjacentHTML("beforeend", '<svg class="papan__koi" viewBox="0 0 70 34" aria-hidden="true"><path d="M6 17 C16 4 40 2 52 14 C56 11 62 6 66 4 C64 12 64 22 66 30 C62 28 56 23 52 20 C40 32 16 30 6 17 Z M14 15 a1.6 1.6 0 1 0 0.1 0 M30 9 C32 13 32 21 30 25" /></svg>');
+    // kalimat bergilir: cuaca <-> kata hari ini, dihapus penghapus lalu ditulis ulang (mode kaya)
+    var KATA = C.kataPapan || ["Teh tarik dulu, urusan belakangan.", "Ditarik tinggi biar busanya pas.", "Capek? Duduk sebentar, tehnya kami tarikkan.",
+      "Sepasang koi, segelas teh, satu obrolan panjang.", "Ngeteh sore paling enak bareng teman.", "Es batunya boleh cair, obrolannya jangan.", "Hari ini cukup satu yang manis: teh tarikmu."];
+    var kata = KATA[Math.floor(Date.now() / 864e5) % KATA.length];
+    papan.insertAdjacentHTML("beforeend", '<i class="papan__hapus" aria-hidden="true"></i>');
+    if (html.classList.contains("kaya") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      var giliran = 0, cuacaTeks = "";
+      setInterval(function () {
+        if (d.hidden || !pCuaca.textContent) return;
+        if (!cuacaTeks || giliran === 0) cuacaTeks = pCuaca.textContent;
+        papan.classList.remove("hapus"); void papan.offsetWidth; papan.classList.add("hapus");
+        setTimeout(function () {
+          papan.classList.remove("hapus"); giliran = 1 - giliran; pCuaca.textContent = giliran ? kata : cuacaTeks;
+          pCuaca.classList.remove("tulis-ulang"); void pCuaca.offsetWidth; pCuaca.classList.add("tulis-ulang");
+        }, 650);
+      }, 8000);
+    }
+    // ketuk papan: coretan kapur kecil di titik ketuk + bunyi kapur (ikut sakelar bisu)
+    var CORET = ["\u2605", "\u2665", "\u2740", "teh!", "\u263A"], acP = null;
+    papan.addEventListener("pointerdown", function (e) {
+      var r = papan.getBoundingClientRect(), c = el("span", "coret-ketuk", CORET[Math.floor(Math.random() * CORET.length)]);
+      c.style.left = (e.clientX - r.left) + "px"; c.style.top = (e.clientY - r.top) + "px"; c.style.rotate = (Math.random() * 30 - 15) + "deg";
+      c.setAttribute("aria-hidden", "true"); papan.appendChild(c); setTimeout(function () { c.remove(); }, 1800);
+      try { if (localStorage.getItem("koi.bunyi.bisu") === "1") return; } catch (x) {}
+      var A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+      try { acP = acP || new A(); var t = acP.currentTime, b = acP.createBuffer(1, acP.sampleRate * .12, acP.sampleRate), dt = b.getChannelData(0);
+        for (var i = 0; i < dt.length; i++) dt[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / dt.length, 2);
+        var n = acP.createBufferSource(), f = acP.createBiquadFilter(), g = acP.createGain(); f.type = "bandpass"; f.frequency.value = 3200; g.gain.value = .25;
+        n.buffer = b; n.connect(f); f.connect(g); g.connect(acP.destination); n.start(t); } catch (x) {}
+    });
     if (html.classList.contains("kaya") && "IntersectionObserver" in window) {
       papan.classList.add("siap-tulis");
       var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { papan.classList.add("tulis"); io.disconnect(); } }); }, { threshold: .4 });
