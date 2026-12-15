@@ -1,10 +1,10 @@
-"""Gacha per Rp10.000 (kolam/gacha-per10rb.sql): tiap Rp10.000 = 1 tarikan, nota >= Rp100.000 +1, maks 15; peluang & jaminan dari kk_program."""
+"""Gacha per Rp10.000 (kolam/gacha-per10rb.sql): tiap Rp10.000 = 1 tarikan, nota >= Rp100.000 +1, maks 11; peluang & jaminan dari kk_program."""
 from test_kolam_cap import klaim, nota
 
 
 def aturan_baru(db):
     db.sql("update kk_program set value = case key when 'gacha_ur_permil' then 10 when 'gacha_sr_permil' then 60 "
-           "when 'gacha_pity_sr' then 20 else 100 end "
+           "when 'gacha_pity_sr' then 25 else 100 end "
            "where key in ('gacha_ur_permil','gacha_sr_permil','gacha_pity_sr','gacha_pity_ur')")
     db.sql("select kk__susun_tiers()")
 
@@ -14,10 +14,10 @@ def tarikan(db, total):
     return int(r[0][0]) if r else 0
 
 
-def test_tiap_10rb_satu_tarikan_bonus_100rb_maks_15(db):
+def test_tiap_10rb_satu_tarikan_bonus_100rb_maks_11(db):
     aturan_baru(db)
     hasil = {t: tarikan(db, t) for t in (9000, 10000, 19999, 45000, 99000, 100000, 120000, 140000, 500000)}
-    assert hasil == {9000: 0, 10000: 1, 19999: 1, 45000: 4, 99000: 9, 100000: 11, 120000: 13, 140000: 15, 500000: 15}
+    assert hasil == {9000: 0, 10000: 1, 19999: 1, 45000: 4, 99000: 9, 100000: 11, 120000: 11, 140000: 11, 500000: 11}
 
 
 def test_klaim_nota_memakai_aturan_baru(db):
@@ -62,3 +62,13 @@ def test_member_tidak_bisa_menyusun_tarikan(db):
     except SqlError:
         pass
     assert db.sql("select value from kk_program where key = 'gacha_ur_permil'") == [("30",)]
+
+
+def test_nota_10rb_dapat_tarikan_tapi_tidak_dapat_cap(db):
+    aturan_baru(db)
+    kasir = db.user("kasir@x.id", peran="kasir")
+    m = db.member("6281200000001")
+    nota(db, kasir, 0, total=15000)
+    assert klaim(db, m, 0) == "ok"
+    assert db.sql(f"select count(*) from kk_pulls where member_id = '{m['sub']}'") == [("1",)]
+    assert db.sql(f"select cap from kk_members where user_id = '{m['sub']}'") == [("5",)]
