@@ -159,7 +159,7 @@ test("pemilik (aal2): tab Nota, sakelar klaim lama, staf dengan nomor HP", () =>
   await masuk(h.page, "pemilik@uji.id");
   await h.page.locator("#tabs").getByRole("button", { name: "Nota" }).waitFor();
   // pintu pemilik: Beranda dulu; Staf, Mahjong, Booth dibuka dari ubin di Beranda
-  assert.deepEqual(await h.page.locator("#tabs button").allTextContents(), ["Beranda", "Nota", "Voucher", "Posting", "Member"]);
+  assert.deepEqual(await h.page.locator("#tabs button").allTextContents(), ["Beranda", "Nota", "Voucher", "Posting", "Member", "Pelanggan"]);
   await h.page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
   await h.page.locator("#tabs").getByRole("button", { name: "Nota" }).click();
   const lg = h.page.getByLabel("Klaim nomor nota lama (ESB)");

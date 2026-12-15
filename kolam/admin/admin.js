@@ -184,7 +184,7 @@ async function vPelanggan(){if(!ownerMfa())return head()+terkunci("Pelanggan","b
   ${SAKELAR.map(([k,n])=>`<label class="row" for="pl-${k}" style="justify-content:flex-start;gap:10px"><input id="pl-${k}" type="checkbox" data-pl-sakelar="${k}"${P[k]?" checked":""}><span>${esc(n)}</span></label>`).join("")}
   <div class="grid2">${ANGKA.map(([k,n])=>`<label for="pl-${k}">${esc(n)}<input id="pl-${k}" class="txt" inputmode="numeric" data-pl-angka="${k}" value="${esc(P[k]??"")}"></label>`).join("")}</div>
   <button type="button" class="btn" id="pl-simpan">Simpan angka</button>
-  <label for="pl-url">Link ulasan Google Maps<input id="pl-url" class="txt" inputmode="url" placeholder="https://g.page/r/.../review" value="${esc(pelAtur.ulasan_url||"")}"></label>
+  <label for="pl-url">Link ulasan Google Maps<input id="pl-url" class="txt" style="text-transform:none" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://g.page/r/.../review" value="${esc(pelAtur.ulasan_url||"")}"></label>
   <p class="small muted" style="margin:0">Ambil dari Google Business Profile &gt; "Minta ulasan". Ajakan muncul sekali per member mulai kunjungan kedua. Tanpa link, ajakan tidak tampil.</p>
   <button type="button" class="btn ghost" id="pl-url-simpan">Simpan link ulasan</button></section>
   <section class="card"><h2>Corong mingguan</h2><p class="small muted">Nota diklaim → member baru → datang lagi dalam 14 hari → kartu cap selesai. Minggu mulai Senin.</p>
