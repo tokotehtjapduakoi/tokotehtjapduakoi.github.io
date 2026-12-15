@@ -49,7 +49,7 @@ test("daftar dari poster: nama + WA + PIN, Paket Sambutan masuk sekali, perk min
   await page.screenshot({ path: path.join(LAYAR, "s1-daftar-hp.png"), fullPage: true });
   await page.getByLabel("Nama panggilan").fill("Rina");
   await page.getByLabel("Nomor HP").fill("081234567890");
-  const kirim = page.getByRole("button", { name: "Gabung" });
+  const kirim = page.getByRole("button", { name: "Buat akun" });
   await kirim.dblclick(); // kirim 2x: tetap satu akun, satu paket
   await page.getByRole("heading", { name: "Paket Sambutan masuk" }).waitFor();
   await page.getByRole("heading", { name: "Perk minggu ini" }).waitFor();
@@ -86,13 +86,13 @@ test("daftar dari poster: nama + WA + PIN, Paket Sambutan masuk sekali, perk min
   await page.getByRole("button", { name: "Daftar baru" }).click();
   await page.getByLabel("Nama panggilan").fill("Rina 2");
   await page.getByLabel("Nomor HP").fill("081234567890");
-  await page.getByRole("button", { name: "Gabung" }).click();
+  await page.getByRole("button", { name: "Buat akun" }).click();
   await page.getByText(/sudah terdaftar/).waitFor();
   assert.equal((await sql.query("select count(*)::int n from kk_members")).rows[0].n, 1);
   // HP kecil + teks besar: seperti uji lain di repo, teks besar = layar sempit (250 px ~ HP 320 px dengan teks 130%)
   await page.setViewportSize({ width: 250, height: 540 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "teks besar tidak melebar");
-  await page.getByRole("button", { name: "Gabung" }).scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: "Buat akun" }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: path.join(LAYAR, "s7-daftar-teks-besar.png"), fullPage: true });
   assert.deepEqual(galat, []);
   await context.close();

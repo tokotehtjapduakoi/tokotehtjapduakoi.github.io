@@ -34,7 +34,7 @@ test("ulang tahun: isi saat Gabung (tanpa tahun), hadiah H-7 di tab Tarik, sekal
   assert.equal(await page.locator("#af input:visible, #af select:visible").count(), 2);
   assert.equal(await page.getByLabel("Nomor HP").getAttribute("inputmode"), "tel");
   await page.screenshot({ path: path.join(LAYAR, "u1-gabung-ultah.png"), fullPage: true });
-  await page.getByRole("button", { name: "Gabung" }).click();
+  await page.getByRole("button", { name: "Buat akun" }).click();
   // sesudah daftar: kartu kecil tanya ulang tahun (1 langkah). Ulang tahun 3 hari lagi (WITA).
   await page.getByRole("heading", { name: "Kapan ulang tahunmu?" }).waitFor();
   await page.getByText(/Teh Tarik Tjap Dua Koi SIZE M gratis/).first().waitFor();
@@ -42,7 +42,7 @@ test("ulang tahun: isi saat Gabung (tanpa tahun), hadiah H-7 di tab Tarik, sekal
   await page.locator("#ul-t").selectOption(String(besok3.getUTCDate()));
   await page.locator("#ul-b").selectOption(String(besok3.getUTCMonth() + 1));
   await page.screenshot({ path: path.join(LAYAR, "u0-tanya-ultah.png"), fullPage: true });
-  await page.getByRole("button", { name: "Simpan", exact: true }).click();
+  await page.getByRole("button", { name: "Simpan tanggal ultah" }).click();
   await page.getByRole("heading", { name: "Kapan ulang tahunmu?" }).waitFor({ state: "detached" });
   const { rows: [m] } = await sql.query("select birthday_tahun, extract(month from birthday)::int b, extract(day from birthday)::int t from kk_members");
   assert.deepEqual(m, { birthday_tahun: false, b: besok3.getUTCMonth() + 1, t: besok3.getUTCDate() });
@@ -91,7 +91,7 @@ test("Nanti saja: kartu ulang tahun hilang dan tidak muncul lagi di HP ini; teta
   await page.goto(server.url + "/kolam/?daftar=1");
   await page.getByLabel("Nama panggilan").fill("Budi");
   await page.getByLabel("Nomor HP").fill("081234567891");
-  await page.getByRole("button", { name: "Gabung" }).click();
+  await page.getByRole("button", { name: "Buat akun" }).click();
   await page.getByRole("button", { name: "Nanti saja" }).click();
   await page.getByRole("heading", { name: "Kapan ulang tahunmu?" }).waitFor({ state: "detached" });
   await page.reload();

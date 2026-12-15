@@ -124,7 +124,7 @@ async function daftar(page, hp, nama) {
   await page.getByRole("button", { name: "Daftar baru" }).click();
   await page.getByLabel("Nomor HP").fill(hp);
   await page.getByLabel("Nama panggilan").fill(nama);
-  await page.getByRole("button", { name: "Gabung" }).click(); // daftar: nama + WA saja, tanpa PIN
+  await page.getByRole("button", { name: "Buat akun" }).click(); // daftar: nama + WA saja, tanpa PIN
 }
 
 test("kolam: nama berisi skrip tampil sebagai teks; Back kembali ke tab sebelumnya; layar sempit & mendatar rapi", async () => {

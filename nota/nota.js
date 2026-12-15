@@ -27,7 +27,7 @@ async function muat(){
     // Fungsi nota online belum ada di database (SQL belum dijalankan): langsung ke klaim kartu koi supaya pelanggan tidak buntu.
     if(r.status===404){location.replace("../kolam/?kode="+tampil(kode));return}
     if(!r.ok)throw new Error("server "+r.status);d=await r.json()}
-  catch(e){app.innerHTML=kepala+`<div class="struk"><p>Nota belum bisa dibuka. Periksa sinyal internet, lalu coba lagi.</p><button type="button" class="btn" id="ulang">Coba lagi</button></div>`;
+  catch(e){app.innerHTML=kepala+`<div class="struk"><p>Nota belum bisa dibuka. Periksa sinyal internet, lalu coba lagi.</p><button type="button" class="btn" id="ulang">Buka nota lagi</button></div>`;
     $("ulang").onclick=muat;return}
   finally{clearTimeout(t)}
   if(!d){app.innerHTML=kepala+`<p class="tengah">Nota tidak ditemukan. Periksa kodenya, atau tanyakan ke kasir.</p>`;return}

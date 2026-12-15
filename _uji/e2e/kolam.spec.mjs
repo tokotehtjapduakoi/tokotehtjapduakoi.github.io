@@ -26,7 +26,7 @@ async function daftarMember(page, hp, nama = "Rina") {
   await page.getByRole("button", { name: "Daftar baru" }).click();
   await page.getByLabel("Nomor HP").fill(hp);
   await page.getByLabel("Nama panggilan").fill(nama);
-  await page.getByRole("button", { name: "Gabung" }).click(); // daftar: nama + WA saja, tanpa PIN
+  await page.getByRole("button", { name: "Buat akun" }).click(); // daftar: nama + WA saja, tanpa PIN
 }
 async function masuk(page, email) { // admin punya dua tombol "Masuk" (pilihan + kirim)
   await page.getByLabel("Email").fill(email);
@@ -182,7 +182,7 @@ test("pemilik (aal2): tab Nota, sakelar klaim lama, staf dengan nomor HP", () =>
   await h.page.getByLabel("Email kasir").fill("budi@uji.id");
   await h.page.getByLabel("Nama", { exact: true }).fill("Budi");
   await h.page.getByLabel(/Nomor HP/).fill("0812 5550 1234");
-  await h.page.getByRole("button", { name: "Simpan", exact: true }).click();
+  await h.page.getByRole("button", { name: "Simpan staf" }).click();
   await h.page.getByText("Staf disimpan.").waitFor();
   assert.equal((await sql.query("select phone from kk_staff where name = 'Budi'")).rows[0].phone, "6281255501234");
   await h.context.close();
@@ -240,7 +240,7 @@ test("pemilik tanpa 2 langkah: gagal memeriksa faktor tidak mengulang terus, Cob
   await buka(h, server, "/kolam/admin/");
   aktif = true;
   await masuk(page, "bos@uji.id");
-  const ulang = page.getByRole("button", { name: "Coba lagi" });
+  const ulang = page.getByRole("button", { name: "Periksa verifikasi lagi" });
   await ulang.waitFor();
   await page.waitForTimeout(1500);
   assert.equal(panggilan, 1, "tidak mengulang sendiri");

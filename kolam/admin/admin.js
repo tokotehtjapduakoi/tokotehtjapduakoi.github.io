@@ -46,7 +46,7 @@ const NAMA_PERAN={pemilik:"Pemilik",admin:"Admin",kasir:"Kasir"};
 const KUNCI=`<svg class="gembok" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
 // Fitur yang dikunci untuk admin: tampil abu-abu dengan gembok. Server tetap menolak (kolam/hub-admin.sql: kk__khusus_pemilik).
 const terkunci=(judul,ket="")=>`<section class="card terkunci" aria-disabled="true"><h3>${KUNCI} ${esc(judul)}</h3><p class="small muted">${ket?esc(ket)+" · ":""}khusus pemilik</p></section>`;
-function head(){return `<div class="head"><h1>Admin Kolam Koi</h1><span class="row" style="gap:6px"><button type="button" class="btn sm ghost bisu" data-g-bisu></button><button type="button" class="btn sm ghost" id="out">Keluar</button></span></div>
+function head(){return `<div class="head"><h1>Admin Kolam Koi</h1><span class="row" style="gap:6px"><button type="button" class="btn sm ghost bisu" data-g-bisu></button><button type="button" class="btn sm ghost" id="out">Keluar dari admin</button></span></div>
   <p class="small muted"><span class="lencana-peran ${esc(sum.role)}">${esc(NAMA_PERAN[sum.role]||sum.role)}</span> ${esc(user.email)}${tab!=="beranda"&&hub()?` · <a href="#beranda" id="ke-beranda">Beranda</a>`:""}</p>
   <div class="stats"><div class="stat"><b>${sum.receipts_today}</b><span>nota hari ini</span></div><div class="stat"><b>${sum.claimed_today}</b><span>diklaim hari ini</span></div><div class="stat"><b>${sum.members}</b><span>member (+${sum.members_today})</span></div></div>${sum.ajak_today!=null?`<p class="small muted">Hari ini: ${sum.ajak_today} teman baru dari kode ajak · ${sum.posts_today} bonus posting</p>`:""}${hub()&&(!mfaOk()||mf.tahap==="daftar")?vMfa():""}`}
 
@@ -81,7 +81,7 @@ function vMfa(){const pesan=`<p class="err small" role="alert">${esc(mf.pesan)}<
   if(mf.tahap==="kode")return `<section class="card">${kepala}<p class="small muted">Beranda dan semua modul (Kolam, Booth, Kasir, Cek Barang, Mahjong) butuh kode dari aplikasi autentikator. Satu kode berlaku untuk semuanya.</p>${kode}</section>`;
   if(mf.tahap==="belum")return `<section class="card">${kepala}<p class="small muted">Beranda dan semua modul wajib memakai verifikasi 2 langkah. Pasang sekali saja; berlaku untuk Kolam, Booth, Kasir, Cek Barang, dan Mahjong.</p>${pesan}
     <button type="button" class="btn" id="mfa-daftar"${mf.sibuk?" disabled":""}>Pasang verifikasi 2 langkah</button></section>`;
-  return `<section class="card">${kepala}<p class="small muted">${mf.tahap==="memuat"?"Memeriksa...":"Belum bisa memeriksa verifikasi."}</p>${mf.tahap==="galat"?pesan+`<button type="button" class="btn" id="mfa-ulang">Coba lagi</button>`:""}</section>`}
+  return `<section class="card">${kepala}<p class="small muted">${mf.tahap==="memuat"?"Memeriksa...":"Belum bisa memeriksa verifikasi."}</p>${mf.tahap==="galat"?pesan+`<button type="button" class="btn" id="mfa-ulang">Periksa verifikasi lagi</button>`:""}</section>`}
 function bindMfa(){const k=$("mfa-kode");
   if(k){k.oninput=()=>{mf.kode=k.value.replace(/\D/g,"").slice(0,6);k.value=mf.kode;$("mfa-kirim").disabled=mf.kode.length!==6||mf.sibuk};k.focus()}
   const b=$("mfa-kirim");if(b)b.onclick=kirimKode;
@@ -103,8 +103,8 @@ async function vNota(){if(legacyOn===null)legacyOn=((await q(sb.from("kk_setting
   <form id="rf" style="display:grid;gap:12px"><label for="rn">Nomor nota<input id="rn" class="txt" autocomplete="off" autocapitalize="characters" placeholder="POS-1123-0310"></label>
   <label for="rt">Total belanja (Rp)<input id="rt" inputmode="numeric" autocomplete="off" placeholder="0"></label>
   <p class="small muted" id="ri">&nbsp;</p><button type="submit" class="btn" id="rb">Daftarkan</button></form></section>
-  <section class="card"><div class="row"><h2>Nota terbaru</h2><button type="button" class="btn sm ghost" id="rr">Muat ulang</button></div>
-  <div class="list">${recent.length?recent.map(r=>`<div class="row"><div><b class="mono" style="font-size:13.5px">${esc(r.nota)}</b><div class="small muted">${rp(r.total)} · ${pullsFor(r.total)} tarikan · ${jam(r.created_at)}</div></div>${r.claimed_at?`<span class="pill ok">diklaim</span>`:`<span class="row" style="gap:6px"><span class="pill wait">belum</span><button type="button" class="btn sm ghost" data-del="${esc(r.nota)}" aria-label="Hapus nota ${esc(r.nota)}">Hapus</button></span>`}</div>`).join(""):`<p class="small muted">Belum ada nota.</p>`}</div></section>
+  <section class="card"><div class="row"><h2>Nota terbaru</h2><button type="button" class="btn sm ghost" id="rr">Muat ulang nota</button></div>
+  <div class="list">${recent.length?recent.map(r=>`<div class="row"><div><b class="mono" style="font-size:13.5px">${esc(r.nota)}</b><div class="small muted">${rp(r.total)} · ${pullsFor(r.total)} tarikan · ${jam(r.created_at)}</div></div>${r.claimed_at?`<span class="pill ok">diklaim</span>`:`<span class="row" style="gap:6px"><span class="pill wait">belum</span><button type="button" class="btn sm ghost" data-del="${esc(r.nota)}" aria-label="Hapus nota ${esc(r.nota)}">Hapus nota</button></span>`}</div>`).join(""):`<p class="small muted">Belum ada nota.</p>`}</div></section>
   <section class="card"><h2>Daftarkan banyak sekaligus</h2><p class="small muted">Opsional: export laporan per transaksi dari backoffice ESB (CSV), lalu upload. Butuh kolom nomor nota dan total. Nota yang sudah terdaftar dilewati.</p>
   <label for="csvf">Upload file CSV<input id="csvf" type="file" accept=".csv,text/csv" style="font:500 14px var(--f-body);text-align:left"></label><p class="small muted" id="ci"></p></section>`}
 function parseCSV(txt){const lines=txt.trim().split(/\r?\n/).filter(Boolean);if(lines.length<2)return {err:"File kosong."};const sep=lines[0].includes(";")?";":",";
@@ -129,7 +129,7 @@ function bindNota(){const rn=$("rn"),rt=$("rt"),ri=$("ri");rn.focus();
 /* ---------- Voucher ---------- */
 let vc=null,openV=null;
 async function vVoucher(){openV=openV||(!kolam()?[]:await q(sb.from("kk_exchanges").select("code,item,created_at,kk_members(nickname,phone)").in("kind",["hadiah","bonus"]).is("used_at",null).order("created_at",{ascending:false}).limit(50)));
-  return head()+`<section class="card"><h2>Cek kode hadiah</h2><form id="vf" style="display:grid;gap:12px"><label for="vcode">Kode dari HP pelanggan<input id="vcode" class="txt" autocomplete="off" autocapitalize="characters" placeholder="TK-XXXXX" value="${esc(vc&&vc.code||"")}"></label><button type="submit" class="btn">Cek</button></form>
+  return head()+`<section class="card"><h2>Cek kode hadiah</h2><form id="vf" style="display:grid;gap:12px"><label for="vcode">Kode dari HP pelanggan<input id="vcode" class="txt" autocomplete="off" autocapitalize="characters" placeholder="TK-XXXXX" value="${esc(vc&&vc.code||"")}"></label><button type="submit" class="btn">Cek kode hadiah</button></form>
   ${vc===false?`<p class="err small">Kode tidak ditemukan. Periksa lagi hurufnya.</p>`:vc?`<div class="voucher"><b>${esc(vc.item)}</b><code>${esc(vc.code)}</code><span class="small muted">${esc(vc.nickname)} · ${hp(vc.phone)}</span><span class="small muted">${jam(vc.created_at)}</span></div>
    ${vc.used_at?`<p class="pill bad" style="justify-self:start">Sudah dipakai ${jam(vc.used_at)}${vc.used_nota?` · nota POS ${esc(vc.used_nota)}`:""}${vc.used_by_name?` · oleh ${esc(vc.used_by_name)}`:""}</p>`:`<p class="small">Di <b>Kasir Koi</b>: ketik kode ini di kolom voucher saat bayar. Voucher langsung hangus dan tercatat dengan nomor nota Kasir Koi.</p>
    ${ownerMfa()||sum.nota_manual?`<p class="small muted" style="margin:0">Transaksi di POS ESB (masa transisi):</p><ol class="small" style="margin:0;padding-left:18px;display:grid;gap:4px"><li>Catat minumannya di POS ESB sebagai transaksi <b>Voucher Kolam Koi</b> (diskon 100% / Rp0).</li><li>Ketik nomor nota ESB transaksi itu di bawah.</li><li>Berikan minumannya. Voucher langsung hangus.</li></ol>
@@ -170,7 +170,7 @@ function bindQris(){const putus=async(id,ok)=>{if(busy)return;let note="";
 let sumberData=null;
 async function vSumber(){try{sumberData=sumberData||await rpc("kk_sumber_ringkas")}catch(e){return `<section class="card"><h2>Scan per sumber</h2><p class="small muted">Jalankan kolam/sumber.sql di Supabase untuk membuka hitungan ini.</p></section>`}
   const L=(sumberData||[]).filter(x=>x.h30||x.kode!=="lain"),tot=k=>L.reduce((a,x)=>a+x[k],0),max=Math.max(1,...L.map(x=>x.h30));
-  return `<section class="card"><div class="row"><h2>Scan per sumber</h2><button type="button" class="btn sm ghost" id="sr">Muat ulang</button></div>
+  return `<section class="card"><div class="row"><h2>Scan per sumber</h2><button type="button" class="btn sm ghost" id="sr">Muat ulang angka scan</button></div>
   <p class="small muted">HP yang membuka website lewat QR atau link bertanda (?dari=…). Satu HP dihitung sekali per hari per sumber. Tanpa data pribadi.</p>
   <div class="stats"><div class="stat"><b>${tot("hari_ini")}</b><span>hari ini</span></div><div class="stat"><b>${tot("h7")}</b><span>7 hari</span></div><div class="stat"><b>${tot("h30")}</b><span>30 hari</span></div></div>
   <table class="tiers sumber"><thead><tr><th scope="col">Sumber</th><th scope="col">Hari ini</th><th scope="col">7 hari</th><th scope="col">30 hari</th></tr></thead><tbody>
@@ -282,7 +282,7 @@ async function vStaf(){staff=staff||await q(sb.from("kk_staff").select("user_id,
   return head()+`<section class="card"><h2>Tambah kasir</h2><p class="small muted">Minta kasir membuka halaman ini, pilih <b>Daftar akun staf</b> dengan emailnya sendiri. Setelah itu ketik emailnya di sini.</p>
   <form id="sf" style="display:grid;gap:12px"><label for="se">Email kasir<input id="se" class="txt" style="text-transform:none" type="email" autocomplete="off"></label><label for="sn">Nama<input id="sn" class="txt" style="text-transform:none" autocomplete="off"></label>
   <label for="sp">Nomor HP (WhatsApp)<input id="sp" class="txt" inputmode="tel" autocomplete="off" placeholder="0812..."></label>
-  <label for="sr">Peran<select id="sr"><option value="kasir">Kasir (daftar nota, voucher)</option><option value="pemilik">Pemilik (semua, termasuk reset PIN)</option></select></label><button type="submit" class="btn">Simpan</button></form></section>
+  <label for="sr">Peran<select id="sr"><option value="kasir">Kasir (daftar nota, voucher)</option><option value="pemilik">Pemilik (semua, termasuk reset PIN)</option></select></label><button type="submit" class="btn">Simpan staf</button></form></section>
   <section class="card"><h2>Staf (${staff.length})</h2><p class="small muted">Admin = staf kepercayaan yang boleh membuka modul pilihanmu di Admin Kolam Koi. Admin wajib memasang kode 2 langkah sendiri.</p>
   <p class="small"><b>Selalu khusus pemilik</b> (tidak bisa diberikan): Kasir (laporan keuangan & omzet, HPP, ekspor & cadangan, harga menu, diskon, metode bayar, void & batal nota, kas), setelan hadiah/poin/harga/program, kode akses gratis, staf & peran, keamanan.</p>
   <div class="list">${staff.map(vOrang).join("")}</div>
@@ -327,7 +327,7 @@ function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=(
 // kk_peran_saya ada di kolam/hub-admin.sql; sebelum file itu dijalankan, peran dibaca dari ringkasan (pemilik tetap bisa semua).
 async function refresh(){sum=await rpc("kk_admin_summary");try{peran=await rpc("kk_peran_saya")}catch(e){if(KoiMfa.sesiHabis(e))throw e;peran=null}}
 async function start(){const {data}=await sb.auth.getSession();user=data.session&&data.session.user;sum=null;
-  if(user){try{await refresh()}catch(e){sum=null;if(KoiMfa.sesiHabis(e)){await sesiHabis();return}$("app").innerHTML=`<div class="head"><h1>Admin Kolam Koi</h1></div><section class="card"><h2>Belum jadi staf</h2><p class="muted">Akun <b>${esc(user.email)}</b> sudah masuk, tapi belum ditambahkan sebagai kasir. Minta pemilik menambahkan emailmu di menu Staf.</p><button class="btn ghost" id="out2">Keluar</button></section>`;$("out2").onclick=logout;nav();return}}
+  if(user){try{await refresh()}catch(e){sum=null;if(KoiMfa.sesiHabis(e)){await sesiHabis();return}$("app").innerHTML=`<div class="head"><h1>Admin Kolam Koi</h1></div><section class="card"><h2>Belum jadi staf</h2><p class="muted">Akun <b>${esc(user.email)}</b> sudah masuk, tapi belum ditambahkan sebagai kasir. Minta pemilik menambahkan emailmu di menu Staf.</p><button class="btn ghost" id="out2">Keluar dari admin</button></section>`;$("out2").onclick=logout;nav();return}}
   if(sum){const h=location.hash.slice(1);tab=[...tabs(),...tabLain()].some(t=>t[0]===h)?h:tabs()[0][0]}render()}
 let habisJalan=false;
 async function sesiHabis(){if(!user||habisJalan)return;habisJalan=true;
@@ -374,7 +374,7 @@ function vKunciAdmin(){const ps=mj.passes||{},G=mj.gates||[];if(!G.length)return
    <label for="gk-poin-${id}">Harga poin (kosongkan = tidak bisa pakai poin)<input id="gk-poin-${id}" inputmode="numeric" value="${g.price_points??""}"></label>
    <label for="gk-rp-${id}">Harga QRIS dalam rupiah (kosongkan = tidak bisa pakai QRIS)<input id="gk-rp-${id}" inputmode="numeric" value="${g.price_rp??""}"></label>
    ${g.per_room?"":`<label for="gk-hari-${id}">Terbuka berapa hari (kosongkan = selamanya)<input id="gk-hari-${id}" inputmode="numeric" value="${g.days??""}"></label>`}
-   <button type="button" class="btn" data-gk="${id}">Simpan</button></section>`};
+   <button type="button" class="btn" data-gk="${id}">Simpan aturan kunci</button></section>`};
   return G.map(kartu).join("")+`<section class="card"><p class="small muted">Bulan ini: ${ps.poin_month||0} dibuka dengan poin (${ps.points_month||0} poin), ${ps.qris_month||0} dengan QRIS (${rp(ps.rp_month||0)}). Menunggu dicek: ${ps.pending||0}.</p></section>
   <section class="card"><h2>Kode akses</h2>
    <p class="small muted">Kode membuka game tanpa poin dan tanpa QRIS. Untuk tes pemilik (masuk Kolam Koi dengan nomor HP-mu sendiri, lalu pakai kode di layar kunci), hadiah, atau tamu. Untuk Mahjong 4 Pemain, 1 kode = 1 room.</p>
@@ -441,7 +441,7 @@ function vBerandaIsi(){const P=pagi||{},ubin=[];
     cek:"../../kasir/cek-barang/pemilik.html",mahjong:"#mahjong",staf:"#staf"};
   const pintu=[...MODUL.filter(([k])=>modul(k)),...PEMILIK].map(([k,n,ket])=>owner()||MODUL.some(m=>m[0]===k)?`<a class="card pintu" data-modul="${k}" href="${HREF[k]}"><h3>${esc(n)}</h3><p class="small muted">${esc(ket)}</p></a>`
     :`<div class="card pintu terkunci" data-modul="${k}" aria-disabled="true"><h3>${KUNCI} ${esc(n)}</h3><p class="small muted">${esc(ket)} · khusus pemilik</p></div>`);
-  return `<section class="card"><div class="row"><h2>Ringkasan pagi</h2><button type="button" class="btn sm ghost" id="pagi-ulang">Muat ulang</button></div>
+  return `<section class="card"><div class="row"><h2>Ringkasan pagi</h2><button type="button" class="btn sm ghost" id="pagi-ulang">Muat ulang ringkasan</button></div>
     ${!mfaOk()?`<p class="small muted">Masukkan kode 2 langkah di atas untuk melihat ringkasan.</p>`:ubin.length?`<div class="stats pagi-grid">${ubin.join("")}</div>`
       :`<p class="small muted">${pagi?"Belum ada angka yang bisa ditampilkan untuk modulmu.":"Memuat..."}</p>`}</section>
     <section class="pintu-grid" aria-label="Modul">${pintu.join("")}</section>
@@ -463,7 +463,7 @@ async function render(){nav();if(!sb){$("app").innerHTML=`<section class="card">
     const html=await V[0]();if(!user||!sum)return;   // sesi habis selagi memuat: layar masuk sudah tampil, jangan ditimpa
     $("app").innerHTML=html;V[1]();if(perluMfa||mf.tahap==="daftar")bindMfa();$("out").onclick=logout;const kb=$("ke-beranda");if(kb)kb.onclick=e=>{e.preventDefault();pindah("beranda")};drafIsian()}
   catch(e){if(user&&sum){const m=errMsg(e);toast(m);   // gagal memuat (mis. sinyal lemah): jangan "Memuat..." tanpa akhir
-    $("app").innerHTML=head()+`<section class="card"><h2>Belum termuat</h2><p class="muted">${esc(m)}</p><button type="button" class="btn" id="ulang-muat">Coba lagi</button></section>`;
+    $("app").innerHTML=head()+`<section class="card"><h2>Belum termuat</h2><p class="muted">${esc(m)}</p><button type="button" class="btn" id="ulang-muat">Muat ulang admin</button></section>`;
     $("out").onclick=logout;$("ulang-muat").onclick=e=>G.sibuk(e.currentTarget,render)}}}
 /* Draf isian admin (nota, voucher, cari member) di HP ini: tidak hilang saat app ditutup/di-refresh. Bukan sandi/PIN. */
 const DRAF_ID=["rn","rt","vcode","vn","mp","pp"],DRAF_K="koi-admin-draf";
