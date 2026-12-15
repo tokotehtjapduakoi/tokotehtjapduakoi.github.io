@@ -558,3 +558,14 @@ h1,h2{font-family:var(--f-tjap);letter-spacing:.03em}
 
 /* Gacha per Rp10.000 (kolam/gacha-per10rb.sql) */
 .aturan-tarik{margin:10px 0 8px;font-size:15px;line-height:1.45}
+.reveal .semua{margin:0 auto 10px;min-height:44px}
+.ringkas .rv{width:min(560px,100%);max-height:100dvh;overflow:auto;overscroll-behavior:contain;padding:24px 16px calc(24px + env(safe-area-inset-bottom))}
+.ringkas h2{color:#fff;margin:0 0 8px}
+.ringkas-hitung{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:0 0 4px;color:#fff;font-size:17px}
+.ringkas-hitung .UR b{color:#ffd77a}.ringkas-hitung .SR b{color:#ff9aa8}
+.ringkas-daftar{width:100%;list-style:none;margin:14px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.ringkas-daftar li{display:grid;gap:2px;padding:8px 6px;border-radius:10px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#fff;text-align:center;font-size:13px;line-height:1.25}
+.ringkas-daftar li b{font-size:11px;letter-spacing:.06em;opacity:.85}
+.ringkas-daftar li.t-SR{border-color:#ff9aa8;background:rgba(255,154,168,.16)}
+.ringkas-daftar li.t-UR{border-color:#ffd77a;background:rgba(255,215,122,.2)}
+.ringkas-daftar li i{font-style:normal;font-weight:700;color:#ffd77a}

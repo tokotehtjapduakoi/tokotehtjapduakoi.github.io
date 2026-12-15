@@ -1,4 +1,4 @@
-"""Gacha per Rp10.000 (kolam/gacha-per10rb.sql): tiap Rp10.000 = 1 tarikan, nota >= Rp100.000 +1, maks 11; peluang & jaminan dari kk_program."""
+"""Gacha per Rp10.000 (kolam/gacha-per10rb.sql): tiap Rp10.000 = 1 tarikan, nota >= Rp100.000 +1, maks 31; peluang & jaminan dari kk_program."""
 from test_kolam_cap import klaim, nota
 
 
@@ -14,10 +14,10 @@ def tarikan(db, total):
     return int(r[0][0]) if r else 0
 
 
-def test_tiap_10rb_satu_tarikan_bonus_100rb_maks_11(db):
+def test_tiap_10rb_satu_tarikan_bonus_100rb_maks_31(db):
     aturan_baru(db)
-    hasil = {t: tarikan(db, t) for t in (9000, 10000, 19999, 45000, 99000, 100000, 120000, 140000, 500000)}
-    assert hasil == {9000: 0, 10000: 1, 19999: 1, 45000: 4, 99000: 9, 100000: 11, 120000: 11, 140000: 11, 500000: 11}
+    hasil = {t: tarikan(db, t) for t in (9000, 10000, 19999, 45000, 99000, 100000, 120000, 300000, 500000)}
+    assert hasil == {9000: 0, 10000: 1, 19999: 1, 45000: 4, 99000: 9, 100000: 11, 120000: 13, 300000: 31, 500000: 31}
 
 
 def test_klaim_nota_memakai_aturan_baru(db):

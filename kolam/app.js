@@ -216,7 +216,7 @@ function ledakanKartu(ov,f,c){if(matchMedia("(prefers-reduced-motion: reduce)").
 function showReveal(){if(!queue.length){render();if(toast.pending){const m=toast.pending;toast.pending=null;toast(m)}return}
   const c=queue.shift();const isNew=!S._seen||!S._seen.includes(c.id);S._seen=[...(S._seen||[]),c.id];
   const ov=document.createElement("div");ov.className="reveal r-"+c.t;ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Hasil tarikan");
-  ov.innerHTML=`<div class="sinar-rv el-${c.el||(c.id==="tjap"?"tjap":"biasa")}" aria-hidden="true"></div><div class="gelombang-rv" aria-hidden="true"></div><div class="rv"><p class="small" style="opacity:.8">Ketuk kartu untuk membuka · sisa ${queue.length}</p>
+  ov.innerHTML=`<div class="sinar-rv el-${c.el||(c.id==="tjap"?"tjap":"biasa")}" aria-hidden="true"></div><div class="gelombang-rv" aria-hidden="true"></div><div class="rv"><p class="small" style="opacity:.8">Ketuk kartu untuk membuka · sisa ${queue.length}</p>${queue.length>=3?`<button type="button" class="btn ghost semua" style="color:#fff;border-color:#fff;background:transparent">Buka semua (${queue.length+1} kartu)</button>`:""}
    <div class="flip" tabindex="0"><div class="in"><div class="face back"><svg viewBox="0 0 300 400" width="100%" height="100%"><rect width="300" height="400" fill="#0e4d32"/><circle cx="150" cy="200" r="90" fill="none" stroke="#b58a3c" stroke-width="6"/>${koi(150,175,120,0,{v:"tancho"},"bk1")}${koi(150,228,120,180,{v:"kohaku"},"bk2")}<text x="150" y="350" text-anchor="middle" font-family="Georgia,serif" font-size="20" letter-spacing="6" fill="#b58a3c">TJAP DUA KOI</text></svg></div>
    <div class="face front glow-${c.t}">${cardHTML(c)}</div></div></div>
    <div class="rl ${c.t}" hidden>${c.t==="R"?"RARE":c.t==="SR"?"SUPER RARE":"ULTRA RARE"}</div>
@@ -224,6 +224,7 @@ function showReveal(){if(!queue.length){render();if(toast.pending){const m=toast
    <button class="btn gold" hidden>${queue.length?"Tarik berikutnya":"Lihat kolam"}</button>
    <button type="button" class="btn ghost shr" style="color:#fff;border-color:#fff;background:transparent" hidden>Bagikan ke Story</button></div>`;
   document.body.append(ov);const f=ov.querySelector(".flip"),b=ov.querySelector("button.gold"),sh=ov.querySelector(".shr");sh.onclick=()=>shareCard(c,sh);
+  const sm=ov.querySelector(".semua");if(sm)sm.onclick=()=>{const semua=[c,...queue];queue=[];ov.remove();showRingkas(semua)};
   const open=()=>{if(f.classList.contains("open"))return;f.classList.add("open");ov.classList.add("open");setTimeout(()=>ledakanKartu(ov,f,c),640);G.getar(c.t==="UR"?"hore":c.t==="SR"?"sukses":"ketuk");
     setTimeout(()=>{ov.querySelector(".rl").hidden=false;ov.querySelector(".nmx").hidden=false;b.hidden=false;sh.hidden=false;b.focus();
       if(c.t!=="R")G.gembira(f,{bintang:true,n:c.t==="UR"?30:18,jarak:c.t==="UR"?150:90,warna:c.t==="UR"?["#ffd77a","#fff3c4","#C9A24B","#ffffff"]:["#ff9aa8","#ffd1d8","#ffffff"]})},650)};
@@ -232,6 +233,20 @@ function showReveal(){if(!queue.length){render();if(toast.pending){const m=toast
   b.addEventListener("click",()=>{ov.inert=true;ov.style.pointerEvents="none";ov.removeAttribute("role");ov.classList.add("keluar");
     if(G.tutup)G.tutup(ov,{ke:"scale(1.04)",hapus:true});else ov.remove();showReveal()});
   if(G.buka){G.buka(ov,{dari:"none"});G.buka(ov.querySelector(".rv"),{dari:"bawah",ms:700})}f.focus()}
+
+/* Banyak tarikan sekaligus (gacha per Rp10.000, sampai 31 per nota): satu layar ringkas tanpa animasi per kartu, ringan di HP murah. */
+function showRingkas(list){const urut={UR:0,SR:1,R:2},L=list.slice().sort((x,y)=>urut[x.t]-urut[y.t]);
+  const n={R:0,SR:0,UR:0};L.forEach(c=>n[c.t]++);const poin=L.reduce((a,c)=>a+(RULE.pts[c.t]||0),0);
+  const ov=document.createElement("div");ov.className="reveal ringkas"+(n.UR?" r-UR":n.SR?" r-SR":" r-R");ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Hasil "+L.length+" tarikan");
+  ov.innerHTML=`<div class="rv"><h2>Hasil ${L.length} tarikan</h2>
+   <p class="ringkas-hitung">${["UR","SR","R"].filter(k=>n[k]).map(k=>`<span class="${k}"><b>${n[k]}</b> ${TIERNM[k].toLowerCase().replace(/^./,x=>x.toUpperCase())}</span>`).join("")}</p>
+   <p class="small">+${poin} poin · semua sudah masuk ke kolam</p>
+   <ul class="ringkas-daftar">${[...new Map(L.map(c=>[c.id,c])).values()].map(c=>{const k=L.filter(x=>x.id===c.id).length;return `<li class="t-${c.t}"><b>${c.t}</b><span>${esc(c.nm)}</span>${k>1?`<i>×${k}</i>`:""}</li>`}).join("")}</ul>
+   <button type="button" class="btn gold">Lihat kolam</button></div>`;
+  document.body.append(ov);const b=ov.querySelector("button.gold");
+  b.onclick=()=>{ov.remove();showReveal()};
+  if(G.buka)G.buka(ov,{dari:"none"});G.getar(n.UR?"hore":n.SR?"sukses":"ketuk");
+  if(n.UR||n.SR)G.gembira(ov.querySelector("h2"),{bintang:true,n:n.UR?30:18,jarak:120});b.focus({preventScroll:true})}
 
 /* Gambar Story 1080×1920 dari kartu, lalu bagikan (HP) atau unduh (komputer). */
 const TIERNM={R:"RARE",SR:"SUPER RARE",UR:"ULTRA RARE"};

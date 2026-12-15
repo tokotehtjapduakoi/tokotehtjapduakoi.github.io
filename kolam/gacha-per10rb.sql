@@ -7,10 +7,10 @@
 -- "Kita kurangin kesempatan yang rare dan super rare".
 --
 -- Aturan: tiap gacha_per (Rp10.000) = 1 tarikan; nota >= gacha_bonus_min (Rp100.000) dapat +gacha_bonus (1);
--- maksimal gacha_maks (11) per nota. Disimpan sebagai baris kk_tiers (10rb=1 ... 90rb=9, 100rb=11),
+-- maksimal gacha_maks (31 = nota Rp300.000) per nota. Disimpan sebagai baris kk_tiers (10rb=1 ... 90rb=9, 100rb=11 ... 300rb=31),
 -- jadi Kasir (nota), perk poin ganda, dan halaman member otomatis ikut tanpa diubah.
 -- Peluang & jaminan dipindah dari angka tetap ke kk_program (permil = per 1000):
---   gacha_ur_permil 10 (1%), gacha_sr_permil 60 (6%), gacha_pity_sr 25, gacha_pity_ur 100 (pemilik 15 Des: SR 6%, UR 1%, jaminan SR 25, maks 11, nota 10rb boleh tanpa cap).
+--   gacha_ur_permil 10 (1%), gacha_sr_permil 60 (6%), gacha_pity_sr 25, gacha_pity_ur 100 (pemilik 15 Des: SR 6%, UR 1%, jaminan SR 25, batas nota Rp300rb = 31 tarikan, nota 10rb boleh tanpa cap).
 -- Ubah angka: update kk_program, lalu (khusus aturan tarikan) select kk__susun_tiers();
 -- =====================================================================
 
@@ -18,7 +18,7 @@ insert into public.kk_program(key, value, note) values
   ('gacha_per', 10000, 'Gacha: tiap kelipatan Rp ini = 1 tarikan'),
   ('gacha_bonus_min', 100000, 'Gacha: nota minimal Rp ini dapat tarikan tambahan'),
   ('gacha_bonus', 1, 'Gacha: jumlah tarikan tambahan untuk nota besar'),
-  ('gacha_maks', 11, 'Gacha: maksimal tarikan per nota'),
+  ('gacha_maks', 31, 'Gacha: maksimal tarikan per nota'),
   ('gacha_ur_permil', 10, 'Gacha: peluang Ultra Rare per 1000 tarikan (10 = 1%)'),
   ('gacha_sr_permil', 60, 'Gacha: peluang Super Rare per 1000 tarikan (60 = 6%)'),
   ('gacha_pity_sr', 25, 'Gacha: Super Rare dijamin paling lambat tarikan ke-'),
@@ -29,7 +29,7 @@ on conflict (key) do nothing;
 create or replace function public.kk__susun_tiers() returns void
 language plpgsql security definer set search_path = public as $$
 declare v_per int := greatest(1000, kk__prog('gacha_per', 10000)); v_bmin int := kk__prog('gacha_bonus_min', 100000);
-  v_b int := greatest(0, kk__prog('gacha_bonus', 1)); v_maks int := greatest(1, kk__prog('gacha_maks', 11)); i int := 1; n int;
+  v_b int := greatest(0, kk__prog('gacha_bonus', 1)); v_maks int := greatest(1, kk__prog('gacha_maks', 31)); i int := 1; n int;
 begin
   delete from kk_tiers;
   loop
