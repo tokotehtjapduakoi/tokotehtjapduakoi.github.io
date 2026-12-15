@@ -93,6 +93,7 @@ test("pemilik: Rencana (tagihan rutin, anggaran, cadangan, arus kas) + saran di 
 
     // tagihan jatuh tempo hari ini/lewat → muncul di "Saran hari ini" di Beranda
     await page.getByRole("link", { name: "Beranda" }).first().click();
+    await page.getByRole("button", { name: "Muat ulang ringkasan" }).click();   // ringkasan disimpan 5 menit
     await page.getByRole("heading", { name: "Saran hari ini" }).waitFor();
     await page.getByText(/Sewa karavan Rp3\.000\.000/).waitFor();
     await page.screenshot({ path: path.join(LAYAR, "keu-saran-beranda.png"), fullPage: false });
