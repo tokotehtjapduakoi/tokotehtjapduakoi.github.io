@@ -734,3 +734,4 @@ li.buka .baru{opacity:1}
 .grid2 h3{margin:4px 0 6px;font:600 15px var(--f-display)}
 .kritik{border-top:1.5px dashed #b9ae94;padding:10px 0;display:grid;gap:4px}
 .kritik.buruk b{color:var(--marun)}
+.kabar-baris{border-top:1.5px dashed #b9ae94;padding:8px 0;flex-wrap:wrap;gap:8px}

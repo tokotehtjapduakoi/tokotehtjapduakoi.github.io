@@ -167,7 +167,7 @@ function bindQris(){const putus=async(id,ok)=>{if(busy)return;let note="";
 
 /* ---------- Laporan voucher (pemilik) ---------- */
 /* ---------- Pelanggan (kolam/pelanggan.sql): sakelar, corong, kritik, biaya promo. Pemilik + login 2 langkah. ---------- */
-let pelAtur=null,pelCorong=null,pelKritik=null,pelBiaya=null;
+let pelAtur=null,pelCorong=null,pelKritik=null,pelBiaya=null,kabarR=null,kabarK="lama",kabarL=null;
 const SAKELAR=[["tahu_dari_aktif","Tanya \"Tahu Koi dari mana?\" sesudah daftar"],["kritik_aktif","Kritik & saran sesudah klaim nota"],
   ["ulasan_aktif","Ajakan ulasan Google di kunjungan kedua (tanpa hadiah)"],["sahabat_aktif","Tingkat Sahabat Kolam"],["misi_aktif","Misi mingguan"]];
 const ANGKA=[["sahabat_kunjungan","Kunjungan untuk jadi Sahabat"],["sahabat_hari","Dihitung dalam (hari)"],["sahabat_tenggang","Masa tenggang (hari)"],
@@ -178,6 +178,7 @@ async function vPelanggan(){if(!ownerMfa())return head()+terkunci("Pelanggan","b
   try{[pelAtur,pelCorong,pelKritik]=await Promise.all([pelAtur||rpc("kk_pelanggan_atur"),pelCorong||rpc("kk_corong",{p_minggu:8}),pelKritik||rpc("kk_kritik_daftar",{p_selesai:false})])}
   catch(e){if(KoiMfa.sesiHabis(e))throw e;return head()+`<section class="card"><h2>Pelanggan</h2><p class="small muted">Jalankan kolam/pelanggan.sql di Supabase untuk membuka bagian ini.</p></section>`}
   if(owner())try{pelBiaya=pelBiaya||await rpc("kk_biaya_promo")}catch(e){pelBiaya=null}
+  try{kabarR=kabarR||await rpc("kk_kabar_ringkas");kabarL=kabarL||await rpc("kk_kabar_kelompok",{p_kelompok:kabarK})}catch(e){kabarR=null;kabarL=null}
   const P=pelAtur.program||{},W=pelCorong.minggu||[],mx=Math.max(1,...W.map(w=>w.nota));
   const daftarAsal=(o)=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="row"><span>${esc(TAHU_N[k]||k)}</span><b>${n}</b></div>`).join("")||`<p class="small muted">Belum ada member baru 30 hari ini.</p>`;
   return head()+`<section class="card"><h2>Sakelar pelanggan</h2><p class="small muted">Semua mati sampai dinyalakan di sini. Berlaku langsung di HP member.</p>
@@ -195,7 +196,29 @@ async function vPelanggan(){if(!ownerMfa())return head()+terkunci("Pelanggan","b
   ${pelKritik.length?pelKritik.map(k=>`<div class="kritik${k.bintang<=2?" buruk":""}"><div class="row"><b>${"★".repeat(k.bintang)}${"☆".repeat(5-k.bintang)}</b><span class="small muted">${esc(k.nama)} · ${esc(k.nota)} · ${esc(tglId(k.at))}</span></div>
     ${k.isi?`<p style="margin:4px 0">${esc(k.isi)}</p>`:`<p class="small muted" style="margin:4px 0">(tanpa tulisan)</p>`}<button type="button" class="btn sm ghost" data-kritik-beres="${k.id}">Tandai selesai</button></div>`).join("")
     :`<p class="small muted">Belum ada kritik baru.</p>`}</section>
-  ${owner()?vBiayaPromo():""}`}
+  ${vKabar()}${owner()?vBiayaPromo():""}`}
+const KABAR_K={lama:"Lama tidak datang (14-60 hari)",cap_hampir:"Kartu cap tinggal sedikit",hadiah:"Hadiah belum diambil",sahabat:"Sahabat Kolam"};
+const KABAR_PESAN={lama:n=>`Halo ${n}, sudah lama nggak mampir ke karavan Tjap Dua Koi. Kartu capmu masih nunggu. Kalau lewat, mampir ya.`,
+  cap_hampir:(n,s)=>`Halo ${n}, kartu cap Kolam Koi kamu tinggal ${s} cap lagi buat dapat hadiah. Ditunggu di karavan Tjap Dua Koi.`,
+  hadiah:n=>`Halo ${n}, ada hadiah Kolam Koi yang belum kamu ambil. Buka Kolam Koi dan tunjukkan voucher-nya ke kru waktu mampir ke karavan Tjap Dua Koi.`,
+  sahabat:n=>`Halo ${n}, makasih sudah sering mampir ke Tjap Dua Koi. Kamu sekarang Sahabat Kolam.`};
+const KABAR_KAKI="\n\nBalas STOP kalau tidak mau dikabari lagi.";
+function vKabar(){const R=kabarR;if(!R)return `<section class="card"><h2>Kirim kabar</h2><p class="small muted">Jalankan kolam/kabar.sql di Supabase untuk membuka bagian ini.</p></section>`;
+  return `<section class="card"><h2>Kirim kabar lewat WA</h2>
+  <label class="row" for="kabar-aktif" style="justify-content:flex-start;gap:10px"><input id="kabar-aktif" type="checkbox"${R.aktif?" checked":""}><span>Tanya izin kabar ke member (sesudah klaim pertama)</span></label>
+  <p class="small muted">Setuju ${R.setuju} · menolak ${R.menolak} · belum ditanya ${R.belum}. Hanya member yang setuju yang muncul di bawah, maks 2 kabar per 7 hari.</p>
+  <div class="seg" role="group" aria-label="Kelompok">${Object.entries(KABAR_K).map(([k,n])=>`<button type="button" data-kabar-k="${k}" aria-pressed="${k===kabarK}">${esc(n)} (${(R.kelompok||{})[k]||0})</button>`).join("")}</div>
+  ${(kabarL||[]).length?(kabarL||[]).map(x=>{const t=encodeURIComponent(KABAR_PESAN[kabarK](x.nama,x.sisa)+KABAR_KAKI);
+    return `<div class="row kabar-baris"><span><b>${esc(x.nama)}</b> <span class="small muted">${esc(hp(x.phone))}</span></span><span class="row" style="gap:6px">
+      <a class="btn sm" href="https://wa.me/${esc(x.phone)}?text=${t}" target="_blank" rel="noopener noreferrer" data-kabar-kirim="${esc(x.id)}">Kirim WA</a>
+      <button type="button" class="btn sm ghost" data-kabar-stop="${esc(x.id)}">Balas STOP</button></span></div>`}).join("")
+    :`<p class="small muted">Tidak ada member di kelompok ini yang bisa dikabari sekarang.</p>`}
+  <p class="small muted">Pesan sudah terisi di WA; boleh diubah sebelum dikirim. Kalau member membalas STOP, tekan "Balas STOP" supaya tidak muncul lagi.</p></section>`}
+function bindKabar(){const ulang=async()=>{kabarR=null;kabarL=null;await render()};
+  const a=$("kabar-aktif");if(a)a.onchange=async()=>{try{await rpc("kk_kabar_aktif_set",{p_value:a.checked?1:0});toast(a.checked?"Dinyalakan.":"Dimatikan.");kabarR=null}catch(e){a.checked=!a.checked;toast(errMsg(e))}};
+  document.querySelectorAll("[data-kabar-k]").forEach(b=>b.onclick=()=>{kabarK=b.dataset.kabarK;kabarL=null;render()});
+  document.querySelectorAll("[data-kabar-kirim]").forEach(l=>l.onclick=()=>{rpc("kk_kabar_catat",{p_member:l.dataset.kabarKirim,p_kelompok:kabarK}).then(()=>setTimeout(ulang,800)).catch(e=>toast(errMsg(e)))});
+  document.querySelectorAll("[data-kabar-stop]").forEach(b=>b.onclick=e=>G.sibuk(e.currentTarget,async()=>{if(!confirm("Cabut izin kabar member ini?"))return;try{await rpc("kk_kabar_cabut",{p_member:b.dataset.kabarStop});toast("Izin dicabut.");await ulang()}catch(x){toast(errMsg(x))}}))}
 function vBiayaPromo(){const B=pelBiaya;if(!B)return `<section class="card"><h2>Biaya promo bulan ini</h2><p class="small muted">Belum termuat.</p></section>`;
   const pc=B.persen==null?null:Number(B.persen);
   return `<section class="card"><h2>Biaya promo bulan ini</h2><p class="small muted">Voucher yang dipakai bulan ini × biaya per voucher (isi biayanya sendiri). Hanya terlihat pemilik.</p>
@@ -205,7 +228,7 @@ function vBiayaPromo(){const B=pelBiaya;if(!B)return `<section class="card"><h2>
   ${(B.baris||[]).map((r,i)=>`<tr><td>${esc(r.item)}</td><td>${r.dipakai}</td><td><input class="txt" style="max-width:110px" inputmode="numeric" aria-label="Biaya ${esc(r.item)}" data-biaya-item="${esc(r.item)}" value="${r.biaya??""}"></td></tr>`).join("")}</tbody></table>
   <label for="pl-anggaran">Anggaran promo per bulan (Rp)<input id="pl-anggaran" class="txt" inputmode="numeric" value="${B.anggaran||""}"></label>
   <button type="button" class="btn" id="pl-biaya-simpan">Simpan biaya &amp; anggaran</button></section>`}
-function bindPelanggan(){const ulang=async()=>{pelAtur=pelCorong=pelKritik=pelBiaya=null;await render()};
+function bindPelanggan(){bindKabar();const ulang=async()=>{pelAtur=pelCorong=pelKritik=pelBiaya=null;await render()};
   const angka=v=>{const t=String(v).replace(/\D/g,"");return t===""?NaN:+t};
   document.querySelectorAll("[data-pl-sakelar]").forEach(c=>c.onchange=async()=>{try{await rpc("kk_pelanggan_set",{p_key:c.dataset.plSakelar,p_value:c.checked?1:0});toast(c.checked?"Dinyalakan.":"Dimatikan.");pelAtur=null}catch(e){c.checked=!c.checked;toast(errMsg(e))}});
   const s=$("pl-simpan");if(s)s.onclick=e=>G.sibuk(e.currentTarget,async()=>{try{for(const i of document.querySelectorAll("[data-pl-angka]")){const v=angka(i.value);if(isNaN(v))throw new Error("Isi angka saja.");
