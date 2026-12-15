@@ -9,11 +9,11 @@ const G=window.Gerak||{stempel(){},centang(){},toast(){},getar(){},layar(){}};
 const T=en?{tidak:"This memory can't be found",tidakIsi:"Check that the QR was scanned completely.",habis:"This memory has expired",
   habisIsi:"Memories are stored for a limited time, then deleted for your privacy.",cabut:"This memory is no longer available",cabutIsi:"Our shop has withdrawn this memory. Ask our crew if you need help.",sinyal:"Your connection dropped. Try again once you are back online.",
   galat:"Couldn't open the memory",cobaLagi:"Try again",foto:"Download photo",video:"Download motion",putar:"Replay",bagikan:"Share",
-  disalin:"Link copied",sampai:"Available until",gerak:"Motion Memory",judul:"Your memory",simpan:"Save it before",langkah:["Download the photo","Share with friends","Come back for more tea"],ke:"Visit our shop site",privasi:"Anyone with this link can see this memory. Share it only with people you trust."}
+  disalin:"Link copied",sampai:"Available until",gerak:"Motion Memory",judul:"Your memory",simpan:"Save it before",lama:n=>`Photos are stored for ${n} day${n>1?"s":""}, then deleted automatically. Download yours soon.`,langkah:["Download the photo","Share with friends","Come back for more tea"],ke:"Visit our shop site",privasi:"Anyone with this link can see this memory. Share it only with people you trust."}
  :{tidak:"Kenangan tidak ditemukan",tidakIsi:"Pastikan QR terpindai utuh.",habis:"Kenangan ini sudah kedaluwarsa",
   habisIsi:"Kenangan disimpan terbatas lalu dihapus untuk menjaga privasimu.",cabut:"Kenangan ini sudah tidak tersedia",cabutIsi:"Kenangan ini sudah ditarik oleh toko. Tanya kru kami kalau butuh bantuan.",sinyal:"Sinyalmu putus. Coba lagi saat internet sudah tersambung.",
   galat:"Kenangan gagal dibuka",cobaLagi:"Coba lagi",foto:"Unduh foto",video:"Unduh video gerak",putar:"Putar ulang",bagikan:"Bagikan",
-  disalin:"Tautan disalin",sampai:"Tersedia sampai",gerak:"Motion Memory",judul:"Kenanganmu",simpan:"Simpan sebelum",langkah:["Unduh fotonya","Bagikan ke teman","Mampir lagi, seduh lagi"],ke:"Lihat website toko",privasi:"Siapa pun yang punya tautan ini bisa melihat kenangan ini. Bagikan hanya ke orang yang kamu percaya."};
+  disalin:"Tautan disalin",sampai:"Tersedia sampai",gerak:"Motion Memory",judul:"Kenanganmu",simpan:"Simpan sebelum",lama:n=>`Foto tersimpan ${n} hari, lalu dihapus otomatis. Segera unduh.`,langkah:["Unduh fotonya","Bagikan ke teman","Mampir lagi, seduh lagi"],ke:"Lihat website toko",privasi:"Siapa pun yang punya tautan ini bisa melihat kenangan ini. Bagikan hanya ke orang yang kamu percaya."};
 if(en)document.documentElement.lang="en";
 
 const kosong=(judul,isi,ulang)=>{$("app").innerHTML=`<div class="kosong"><span class="stempel-besar" aria-hidden="true">茶</span><h1>${esc(judul)}</h1>${isi?`<p>${esc(isi)}</p>`:""}
@@ -28,16 +28,18 @@ async function muat(){
     if(data.status==="not_found")return kosong(T.tidak,T.tidakIsi);
     if(data.status==="expired")return kosong(T.habis,T.habisIsi);
     if(data.status!=="ok")return kosong(T.cabut,T.cabutIsi);
+    if(data.photo_sig==="r2")data.r2=await BoothR2.kenangan(CFG,token,"tjapduakoi-"+token.slice(0,6)); // berkas di Cloudflare R2
     tampil(data,token,sb);
   }catch(e){console.error(e);kosong(T.galat,/Failed to fetch|NetworkError|Load failed/i.test((e&&e.message)||"")||!navigator.onLine?T.sinyal:"",true)}
 }
 
 function tampil(m,token,sb){
   const nama="tjapduakoi-"+token.slice(0,6),u=CFG.supabaseUrl;
-  const foto=I.urlBerkas(u,m.photo_path,m.photo_sig),fotoUnduh=I.urlBerkas(u,m.photo_path,m.photo_sig,nama+".jpg");
+  const r=m.r2; // URL sementara dari r2-sign (6 jam); tanpa r2 = berkas lama di Supabase Storage
+  const foto=r?r.foto:I.urlBerkas(u,m.photo_path,m.photo_sig),fotoUnduh=r?r.fotoUnduh:I.urlBerkas(u,m.photo_path,m.photo_sig,nama+".jpg");
   const ext=m.motion_path?m.motion_path.split(".").pop():"";
-  const video=m.motion_path?I.urlBerkas(u,m.motion_path,m.motion_sig):null;
-  const videoUnduh=m.motion_path?I.urlBerkas(u,m.motion_path,m.motion_sig,nama+"."+ext):null;
+  const video=m.motion_path?(r?r.video:I.urlBerkas(u,m.motion_path,m.motion_sig)):null;
+  const videoUnduh=m.motion_path?(r?r.videoUnduh:I.urlBerkas(u,m.motion_path,m.motion_sig,nama+"."+ext)):null;
   const k=m.card;
   $("ajak-acara").hidden=false;$("ajak-member").hidden=false; // ajakan Atelier Dua Kenari hanya di bawah kenangan yang terbuka
   const tgl=I.tglWita(new Date(m.expires_at),en?"en":"id");
@@ -51,6 +53,7 @@ function tampil(m,token,sb){
     ${video?`<h2>✦ ${esc(T.gerak)}</h2><figure class="video"><video id="vid" src="${esc(video)}" playsinline muted autoplay loop preload="metadata" class="${m.mirror?"cermin":""}"></video></figure>
       <div class="aksi"><button class="btn ghost" id="putar">${esc(T.putar)}</button><a class="btn ghost" href="${esc(videoUnduh)}" download="${esc(nama)}.${esc(ext)}">${esc(T.video)}</a></div>`:""}
     <p class="stiker-simpan">${esc(T.simpan)} <b>${esc(tgl)}</b></p>
+    <p class="catatan">${esc(T.lama(Math.max(1,Math.round((new Date(m.expires_at)-new Date(m.created_at))/864e5))))}</p>
     <p class="catatan">${esc(T.privasi)}</p>
     <p class="catatan"><button class="btn ghost kecil" id="cabut-tv">${esc(en?"Don't show me on the caravan TV or IG":"Jangan tampilkan saya di TV karavan & IG")}</button></p>`;
   G.layar($("app"));

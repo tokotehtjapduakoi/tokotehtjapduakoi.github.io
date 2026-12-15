@@ -445,7 +445,13 @@ const opsiRangkai=sk=>({layout:S.layout,shots:S.shots,config:S.tema&&S.tema.conf
   atur:Object.assign({},S.atur,{filter:filterAktif()}),mirror:S.shots.map((_,i)=>!!S.cermin[i]),teks:S.teks,tanggal:S.tanggal,lang:S.lang,skala:sk,
   struk:{jenis:S.struk,benih:S.sesi},kolamUrl:new URL("../kolam/",location.href).href,adegan:{judul:S.judul,pemeran:S.pemeran},musik:{artis:S.artis,lagu:S.lagu},kartu:Object.assign({nama:S.kartuNama.trim()||"Koi",elemen:S.elemen},S.kartu||{})});
 
+// Foto & video baru ke R2 (booth/r2.js). Satu sesi selalu satu tempat: kalau foto gagal ke R2, sesi itu memakai
+// Supabase Storage seperti dulu; kalau foto sudah di R2, video wajib ikut R2 (gagal = video dilewati, foto tetap jadi).
 async function unggah(path,blob,tipe){
+  if(S.tempat!=="storage"&&window.BoothR2&&CFG.r2!==false){
+    try{const {data}=await S.sb.auth.getSession();await BoothR2.unggah(CFG,data.session.access_token,path,blob);S.tempat="r2";return "r2"}
+    catch(e){if(S.tempat==="r2")throw e;console.warn("R2 gagal, pakai Supabase Storage:",e);S.tempat="storage"}
+  }
   const {error}=await S.sb.storage.from("booth").upload(path,blob,{contentType:tipe,upsert:false,cacheControl:"3600"});
   if(error&&!/exists|duplicate|409/i.test(error.message||String(error.statusCode||"")))throw error;
   const detik=((st().retention_days||14)+1)*86400;
@@ -504,17 +510,17 @@ async function simpan(){
     await document.fonts.ready.catch(()=>{});
     const bingkai=await pBingkai;prog(10); // selesai dulu sebelum foto dirangkai supaya frame video tidak tersendat
     const cv=R.rangkai(opsiRangkai(1));S.cv=cv;const foto=await R.keJpeg(cv,0.9);prog(20);
-    const uid=S.user.id,dasar=uid+"/"+S.sesi+"/";
+    const uid=S.user.id,dasar=uid+"/"+S.sesi+"/";S.tempat=null;let ukuran=foto.size;
     const photo_sig=await unggah(dasar+"photo.jpg",foto,"image/jpeg");prog(S.motion?40:85);
     let motion_path=null,motion_sig=null,cermin=!!S.motionCermin;
     if(S.motion){prog(60);
       const klip=bingkai||S.motion,tipe=bingkai?I.mimeDasar(K.mimeRekam()):S.motionMime;if(bingkai)cermin=false; // cermin sudah dibakar
-      try{motion_path=dasar+"motion."+I.ekstensi(tipe);motion_sig=await unggah(motion_path,klip,tipe)}
+      try{motion_path=dasar+"motion."+I.ekstensi(tipe);motion_sig=await unggah(motion_path,klip,tipe);ukuran+=klip.size}
       catch(e){motion_path=null;motion_sig=null;S.motion=null;S.motionTidak=true}} // video gagal: foto tetap jadi
     prog(90);
     if(!S.tokenSesi)S.tokenSesi=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join(""); // sama saat dikirim ulang
     S.hasil=await rpc("booth_finish",{p:{token:S.tokenSesi,session:S.sesi,photo_path:dasar+"photo.jpg",photo_sig,motion_path,motion_sig,
-      shots:S.shots.length,mirror:!!(motion_path&&cermin)}}); // mirror = cara memutar video gerak
+      shots:S.shots.length,mirror:!!(motion_path&&cermin),bytes:ukuran}}); // mirror = cara memutar video gerak; bytes dipakai bila R2
     prog(100);S.fotoUrl=URL.createObjectURL(foto);ke("hasil");G.stempel();Rasa.rasa("sukses");
   }catch(e){S.galat=pesanGalat(e);S.ulangi=()=>simpan();ke("galat")}
 }
