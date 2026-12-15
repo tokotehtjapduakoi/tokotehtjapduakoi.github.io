@@ -4908,6 +4908,8 @@ end $$;
 alter table public.pos_settings add column if not exists libur_bulan int not null default 4 check (libur_bulan between 0 and 31);
 alter table public.pos_settings add column if not exists libur_bulan_sakit boolean not null default false;
 alter table public.pos_settings add column if not exists libur_bawa_sisa boolean not null default false;
+-- Potongan gaji per hari libur di atas jatah (Rp). 0 = libur lebih ditolak (tidak bisa diajukan).
+alter table public.pos_settings add column if not exists libur_potong int not null default 0 check (libur_potong between 0 and 1000000);
 -- Jatah khusus per kru (kosong = pakai jatah umum pos_settings.libur_bulan). 0 = tanpa batas.
 create table if not exists public.pos_libur_jatah(
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -4935,6 +4937,19 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function public.pos__libur_jatah(uuid, date) from public, anon, authenticated;
 
+-- Hari libur disetujui yang melewati jatah bulan itu (urut tanggal), dalam rentang p_from..p_to.
+-- Dihitung ulang tiap kali, jadi libur lain yang ditolak belakangan ikut membuat hari ini tidak lagi "lebih".
+create or replace function public.pos__libur_lebih(p_user uuid, p_from date, p_to date) returns setof date
+language sql stable security definer set search_path = public as $$
+  select x.day from (
+    select l.day, row_number() over (partition by date_trunc('month', l.day) order by l.day, l.id) as n, pos__libur_jatah(p_user, l.day) as jatah
+      from pos_leave l cross join pos_settings s
+     where s.id = 1 and l.user_id = p_user and l.status = 'ok' and (l.kind = 'libur' or s.libur_bulan_sakit)
+       and l.day >= date_trunc('month', p_from)::date and l.day <= p_to) x
+   where x.jatah > 0 and x.n > x.jatah and x.day >= p_from
+$$;
+revoke execute on function public.pos__libur_lebih(uuid, date, date) from public, anon, authenticated;
+
 -- Pemilik: jatah khusus satu kru (null = kembali ke jatah umum).
 create or replace function public.pos_libur_jatah_set(p_user uuid, p_jatah int) returns void
 language plpgsql security definer set search_path = public as $$
@@ -4957,7 +4972,7 @@ create or replace function public.pos__sdm_settings() returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object('lembur_rate', lembur_rate, 'lembur_jam_normal', lembur_jam_normal, 'telat_menit', telat_menit,
     'bonus_on', bonus_on, 'bonus_mode', bonus_mode, 'bonus_t1', bonus_t1, 'bonus_p1', bonus_p1, 'bonus_t2', bonus_t2, 'bonus_p2', bonus_p2,
-    'libur_h_biasa', libur_h_biasa, 'libur_h_ramai', libur_h_ramai, 'libur_maks', libur_maks, 'libur_bulan', libur_bulan, 'libur_bulan_sakit', libur_bulan_sakit, 'libur_bawa_sisa', libur_bawa_sisa, 'min_kru', min_kru,
+    'libur_h_biasa', libur_h_biasa, 'libur_h_ramai', libur_h_ramai, 'libur_maks', libur_maks, 'libur_bulan', libur_bulan, 'libur_bulan_sakit', libur_bulan_sakit, 'libur_bawa_sisa', libur_bawa_sisa, 'libur_potong', libur_potong, 'min_kru', min_kru,
     'open_from', to_jsonb(s)->'open_from', 'open_to', to_jsonb(s)->'open_to')
     from pos_settings s where id = 1
 $$;
@@ -4971,7 +4986,7 @@ begin
   if jsonb_typeof(p) is distinct from 'object' then raise exception 'Isian tidak valid'; end if;
   for k in select jsonb_object_keys(p) loop
     if k not in ('lembur_rate','lembur_jam_normal','telat_menit','bonus_on','bonus_mode','bonus_t1','bonus_p1','bonus_t2','bonus_p2',
-                 'libur_h_biasa','libur_h_ramai','libur_maks','min_kru','libur_bulan','libur_bulan_sakit','libur_bawa_sisa') then raise exception 'Setelan % tidak dikenal', k; end if;
+                 'libur_h_biasa','libur_h_ramai','libur_maks','min_kru','libur_bulan','libur_bulan_sakit','libur_bawa_sisa','libur_potong') then raise exception 'Setelan % tidak dikenal', k; end if;
     if jsonb_typeof(p->k) = 'null' then raise exception 'Setelan % tidak boleh kosong', k; end if;
   end loop;
   select to_jsonb(s) into v_old from pos_settings s where id = 1;
@@ -4988,7 +5003,8 @@ begin
       libur_maks = coalesce((p->>'libur_maks')::int, libur_maks), min_kru = coalesce((p->>'min_kru')::int, min_kru),
       libur_bulan = coalesce((p->>'libur_bulan')::int, libur_bulan),
       libur_bulan_sakit = coalesce((p->>'libur_bulan_sakit')::boolean, libur_bulan_sakit),
-      libur_bawa_sisa = coalesce((p->>'libur_bawa_sisa')::boolean, libur_bawa_sisa)
+      libur_bawa_sisa = coalesce((p->>'libur_bawa_sisa')::boolean, libur_bawa_sisa),
+      libur_potong = coalesce((p->>'libur_potong')::int, libur_potong)
      where id = 1;
   exception when check_violation or invalid_text_representation or numeric_value_out_of_range or invalid_parameter_value then
     raise exception 'Angka setelan tidak masuk akal (batas bonus 1 harus di bawah batas 2)';
@@ -5001,7 +5017,7 @@ end $$;
 create or replace function public.pos_leave_request(p_day date, p_kind text, p_reason text, p_photo_path text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare st pos_settings; v_today date := (now() at time zone 'Asia/Makassar')::date; v_reason text := left(trim(coalesce(p_reason, '')), 200);
-  v_photo text := nullif(trim(coalesce(p_photo_path, '')), ''); v_late boolean; v_clash boolean; v_id bigint; v_butuh int; v_pakai int; v_jatah int;
+  v_photo text := nullif(trim(coalesce(p_photo_path, '')), ''); v_late boolean; v_clash boolean; v_id bigint; v_butuh int; v_pakai int; v_jatah int; v_lebih boolean;
 begin
   if not kk_is_staff() then raise exception 'Khusus kru'; end if;
   if coalesce(p_kind, '') not in ('libur','sakit') then raise exception 'Pilih libur atau sakit'; end if;
@@ -5022,7 +5038,8 @@ begin
   select * into st from pos_settings where id = 1;
   v_pakai := pos__libur_terpakai(auth.uid(), p_day);
   v_jatah := pos__libur_jatah(auth.uid(), p_day);
-  if v_jatah > 0 and (p_kind = 'libur' or st.libur_bulan_sakit) and v_pakai >= v_jatah then
+  v_lebih := v_jatah > 0 and (p_kind = 'libur' or st.libur_bulan_sakit) and v_pakai >= v_jatah;
+  if v_lebih and st.libur_potong = 0 then
     raise exception 'Libur bulan % sudah % dari %. Pilih tanggal di bulan lain, atau bicarakan dengan pemilik.', to_char(p_day, 'MM/YYYY'), v_pakai, v_jatah;
   end if;
   v_butuh := case when pos__hari_ramai(p_day) then st.libur_h_ramai else st.libur_h_biasa end;
@@ -5031,7 +5048,7 @@ begin
   insert into pos_leave(user_id, day, kind, reason, photo_path, late, clash) values (auth.uid(), p_day, p_kind, v_reason, v_photo, v_late, v_clash)
   returning id into v_id;
   perform pos__audit('pos_leave', v_id::text, 'ajukan', null, jsonb_build_object('day', p_day, 'kind', p_kind, 'late', v_late, 'clash', v_clash));
-  return jsonb_build_object('id', v_id, 'late', v_late, 'clash', v_clash, 'butuh_hari', v_butuh);
+  return jsonb_build_object('id', v_id, 'late', v_late, 'clash', v_clash, 'butuh_hari', v_butuh, 'lebih', v_lebih, 'potong', case when v_lebih then st.libur_potong else 0 end);
 end $$;
 
 create or replace function public.pos_leave_list() returns jsonb
@@ -5040,7 +5057,7 @@ begin
   if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'name', coalesce(st.name, ''), 'day', l.day, 'kind', l.kind,
       'reason', l.reason, 'photo_path', l.photo_path, 'status', l.status, 'late', l.late, 'clash', l.clash, 'created_at', l.created_at,
-      'ramai', pos__hari_ramai(l.day), 'terpakai', pos__libur_terpakai(l.user_id, l.day), 'jatah', pos__libur_jatah(l.user_id, l.day),
+      'ramai', pos__hari_ramai(l.day), 'terpakai', pos__libur_terpakai(l.user_id, l.day), 'jatah', pos__libur_jatah(l.user_id, l.day), 'potong', (select libur_potong from pos_settings where id = 1),
       'others', (select count(*) from pos_leave o where o.day = l.day and o.id <> l.id and o.status <> 'ditolak'))
       order by l.status <> 'menunggu', l.day, l.id)
     from pos_leave l left join kk_staff st on st.user_id = l.user_id
@@ -5063,11 +5080,74 @@ begin
     'leave', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'day', day, 'kind', kind, 'status', status, 'late', late, 'clash', clash) order by day)
       from pos_leave where user_id = auth.uid() and day >= v_today - 7), '[]'::jsonb),
     'rules', (select jsonb_build_object('h_biasa', libur_h_biasa, 'h_ramai', libur_h_ramai, 'maks', libur_maks) from pos_settings where id = 1),
-    'kuota', (select jsonb_build_object('sakit', libur_bulan_sakit, 'bulan',
+    'kuota', (select jsonb_build_object('sakit', libur_bulan_sakit, 'potong', libur_potong, 'bulan',
         (select jsonb_object_agg(to_char(b, 'YYYY-MM'), jsonb_build_object('pakai', pos__libur_terpakai(auth.uid(), b::date), 'maks', pos__libur_jatah(auth.uid(), b::date)))
            from generate_series(date_trunc('month', v_today), date_trunc('month', v_today + 90), interval '1 month') b))
       from pos_settings where id = 1),
     'special', coalesce((select jsonb_agg(day order by day) from pos_special_days where day between v_today and v_today + 90), '[]'::jsonb));
+end $$;
+
+-- Gaji: hari libur lebih dari jatah dipotong libur_potong per hari (baris tersendiri di slip).
+create or replace function public.pos_payroll(p_from date, p_to date) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_from timestamptz; v_to timestamptz; v_today date := (now() at time zone 'Asia/Makassar')::date; st pos_settings;
+  v_bonus jsonb; v_share jsonb;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_from is null or p_to is null or p_to < p_from then raise exception 'Rentang tanggal tidak valid'; end if;
+  if p_to - p_from + 1 > 62 then raise exception 'Rentang paling panjang 62 hari'; end if;
+  perform pos__schedule_fill(v_today, 28);
+  select * into st from pos_settings where id = 1;
+  v_from := p_from::timestamp at time zone 'Asia/Makassar';
+  v_to := (p_to + 1)::timestamp at time zone 'Asia/Makassar';
+  select coalesce(jsonb_agg(pos__bonus_day(g::date) order by g), '[]'::jsonb) into v_bonus
+    from generate_series(p_from, least(p_to, v_today), interval '1 day') g;
+  -- bagian bonus tiap kru: pool hari itu × menit dibayar kru ÷ menit dibayar semua kru hari itu
+  select coalesce(jsonb_object_agg(u, b), '{}'::jsonb) into v_share from (
+    select m.user_id::text as u, sum((bd->>'paid')::numeric * m.mins / nullif(tot.mins, 0)) as b
+      from jsonb_array_elements(v_bonus) bd
+      cross join lateral (select s.user_id, pos__paid_min(s.user_id, (bd->>'day')::date) as mins from kk_staff s) m
+      cross join lateral (select sum(pos__paid_min(s.user_id, (bd->>'day')::date)) as mins from kk_staff s) tot
+     where (bd->>'paid')::numeric > 0
+     group by m.user_id) x;
+  return jsonb_build_object('from', p_from, 'to', p_to, 'settings', pos__sdm_settings(), 'bonus_days', v_bonus,
+    'staff', coalesce((select jsonb_agg(x order by x->>'name') from (
+    select jsonb_build_object('user_id', s.user_id, 'name', coalesce(s.name, ''), 'role', s.role, 'hourly', r.hourly,
+      'hours', round(pay.in_min / 60.0, 2), 'worked_hours', round(pay.worked_min / 60.0, 2),
+      'ot_hours', round(pay.ot_min / 60.0, 2), 'ot_pay', round(pay.ot_lembur * st.lembur_rate / 60.0),
+      'ot_pending', pay.ot_pending, 'late', pay.late,
+      'base', round((pay.in_min + pay.ot_norm) * coalesce(r.hourly, 0) / 60.0),
+      'bonus', round(coalesce((v_share->>s.user_id::text)::numeric, 0)),
+      'libur_lebih', lb.hari, 'potong_libur', lb.n * st.libur_potong, 'hadir', pay.hadir,
+      'libur', (select count(*) from pos_leave l where l.user_id = s.user_id and l.status = 'ok' and l.kind = 'libur' and l.day between p_from and p_to),
+      'sakit', (select count(*) from pos_leave l where l.user_id = s.user_id and l.status = 'ok' and l.kind = 'sakit' and l.day between p_from and p_to),
+      'gross', round((pay.in_min + pay.ot_norm) * coalesce(r.hourly, 0) / 60.0) + round(pay.ot_lembur * st.lembur_rate / 60.0)
+               + round(coalesce((v_share->>s.user_id::text)::numeric, 0)) - lb.n * st.libur_potong,
+      'claims', (select jsonb_build_object('issued', count(*), 'claimed', count(*) filter (where kr.claimed_by is not null))
+                   from kk_receipts kr join pos_notas n on n.id = kr.pos_nota_id
+                  where n.cashier = s.user_id and n.status = 'lunas' and n.client_at >= v_from and n.client_at < v_to),
+      'kas_kurang', (select coalesce(sum(least(y.sel, 0)), 0) from (select coalesce(sh.cash_counted, case when sh.forced_at is not null then sh.received_count end)
+                      - pos_shift_expected(sh.id) as sel from pos_shifts sh
+                     where sh.cashier = s.user_id and not sh.practice and sh.closed_at is not null and sh.opened_at >= v_from and sh.opened_at < v_to) y),
+      'waste', (select coalesce(round(sum(-m.qty * coalesce(i.cost_per_unit, 0))), 0) from pos_stock_moves m join pos_ingredients i on i.id = m.ingredient_id
+                 where m.kind = 'waste' and m.by_user = s.user_id and m.at >= v_from and m.at < v_to),
+      'last', (select jsonb_build_object('kind', a.kind, 'at', a.at) from pos_attendance a where a.user_id = s.user_id order by a.at desc, a.id desc limit 1),
+      'schedule', coalesce((select jsonb_agg(jsonb_build_object('day', sc.day, 'start', to_char(sc.start_time, 'HH24:MI'),
+          'end', to_char(sc.end_time, 'HH24:MI'), 'off', sc.off) order by sc.day) from pos_schedule sc
+          where sc.user_id = s.user_id and sc.day between v_today and v_today + 6), '[]'::jsonb)) as x
+      from kk_staff s
+      left join pos_pay_rates r on r.user_id = s.user_id
+      cross join lateral (
+        select coalesce(sum(w.in_min), 0) as in_min, coalesce(sum(w.worked_min), 0) as worked_min,
+               coalesce(sum(o.minutes) filter (where o.status = 'ok'), 0) as ot_min,
+               coalesce(sum(least(o.minutes, greatest(0, st.lembur_jam_normal * 60 - w.in_min))) filter (where o.status = 'ok'), 0) as ot_norm,
+               coalesce(sum(o.minutes - least(o.minutes, greatest(0, st.lembur_jam_normal * 60 - w.in_min))) filter (where o.status = 'ok'), 0) as ot_lembur,
+               count(*) filter (where o.status is null and w.worked_min - w.in_min >= 15 and w.day < v_today) as ot_pending,
+               count(*) filter (where w.late) as late, count(*) filter (where w.worked_min > 0) as hadir
+          from pos__workdays(s.user_id, p_from, p_to) w
+          left join pos_overtime o on o.user_id = s.user_id and o.day = w.day) pay
+      cross join lateral (select count(*)::int as n, coalesce(jsonb_agg(d order by d), '[]'::jsonb) as hari
+                            from pos__libur_lebih(s.user_id, p_from, p_to) d) lb) t), '[]'::jsonb));
 end $$;
 
 -- Pemilik: rekap libur per kru untuk satu bulan (tanggal mana saja di bulan itu).
@@ -5077,10 +5157,11 @@ declare st pos_settings; v_awal date := date_trunc('month', coalesce(p_bulan, (n
 begin
   if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
   select * into st from pos_settings where id = 1;
-  return jsonb_build_object('bulan', to_char(v_awal, 'YYYY-MM'), 'maks', st.libur_bulan, 'sakit_dihitung', st.libur_bulan_sakit, 'bawa_sisa', st.libur_bawa_sisa,
+  return jsonb_build_object('bulan', to_char(v_awal, 'YYYY-MM'), 'maks', st.libur_bulan, 'sakit_dihitung', st.libur_bulan_sakit, 'bawa_sisa', st.libur_bawa_sisa, 'potong', st.libur_potong,
     'staff', coalesce((select jsonb_agg(jsonb_build_object('user_id', k.user_id, 'name', k.name, 'terpakai', x.pakai, 'ok', x.ok, 'menunggu', x.tunggu,
         'sakit', x.sakit, 'jatah', pos__libur_jatah(k.user_id, v_awal), 'jatah_khusus', (select jatah from pos_libur_jatah where user_id = k.user_id),
-        'sisa', case when pos__libur_jatah(k.user_id, v_awal) > 0 then greatest(pos__libur_jatah(k.user_id, v_awal) - x.pakai, 0) end, 'hari', x.hari) order by k.name)
+        'sisa', case when pos__libur_jatah(k.user_id, v_awal) > 0 then greatest(pos__libur_jatah(k.user_id, v_awal) - x.pakai, 0) end, 'hari', x.hari,
+        'lebih', (select count(*) from pos__libur_lebih(k.user_id, v_awal, (v_awal + interval '1 month' - interval '1 day')::date))) order by k.name)
       from kk_staff k cross join lateral (
         select count(*) filter (where l.kind = 'libur' or st.libur_bulan_sakit)::int as pakai,
                count(*) filter (where l.status = 'ok')::int as ok, count(*) filter (where l.status = 'menunggu')::int as tunggu,

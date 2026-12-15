@@ -3,6 +3,7 @@
 drop function if exists public.pos_leave_rekap(date);
 drop function if exists public.pos_libur_jatah_set(uuid, int);
 drop function if exists public.pos__libur_jatah(uuid, date);
+drop function if exists public.pos__libur_lebih(uuid, date, date);
 drop table if exists public.pos_libur_jatah;
 
 create or replace function public.pos__sdm_settings() returns jsonb
@@ -109,6 +110,63 @@ begin
     'special', coalesce((select jsonb_agg(day order by day) from pos_special_days where day between v_today and v_today + 90), '[]'::jsonb));
 end $$;
 
+create or replace function public.pos_payroll(p_from date, p_to date) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_from timestamptz; v_to timestamptz; v_today date := (now() at time zone 'Asia/Makassar')::date; st pos_settings;
+  v_bonus jsonb; v_share jsonb;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_from is null or p_to is null or p_to < p_from then raise exception 'Rentang tanggal tidak valid'; end if;
+  if p_to - p_from + 1 > 62 then raise exception 'Rentang paling panjang 62 hari'; end if;
+  perform pos__schedule_fill(v_today, 28);
+  select * into st from pos_settings where id = 1;
+  v_from := p_from::timestamp at time zone 'Asia/Makassar';
+  v_to := (p_to + 1)::timestamp at time zone 'Asia/Makassar';
+  select coalesce(jsonb_agg(pos__bonus_day(g::date) order by g), '[]'::jsonb) into v_bonus
+    from generate_series(p_from, least(p_to, v_today), interval '1 day') g;
+  -- bagian bonus tiap kru: pool hari itu × menit dibayar kru ÷ menit dibayar semua kru hari itu
+  select coalesce(jsonb_object_agg(u, b), '{}'::jsonb) into v_share from (
+    select m.user_id::text as u, sum((bd->>'paid')::numeric * m.mins / nullif(tot.mins, 0)) as b
+      from jsonb_array_elements(v_bonus) bd
+      cross join lateral (select s.user_id, pos__paid_min(s.user_id, (bd->>'day')::date) as mins from kk_staff s) m
+      cross join lateral (select sum(pos__paid_min(s.user_id, (bd->>'day')::date)) as mins from kk_staff s) tot
+     where (bd->>'paid')::numeric > 0
+     group by m.user_id) x;
+  return jsonb_build_object('from', p_from, 'to', p_to, 'settings', pos__sdm_settings(), 'bonus_days', v_bonus,
+    'staff', coalesce((select jsonb_agg(x order by x->>'name') from (
+    select jsonb_build_object('user_id', s.user_id, 'name', coalesce(s.name, ''), 'role', s.role, 'hourly', r.hourly,
+      'hours', round(pay.in_min / 60.0, 2), 'worked_hours', round(pay.worked_min / 60.0, 2),
+      'ot_hours', round(pay.ot_min / 60.0, 2), 'ot_pay', round(pay.ot_lembur * st.lembur_rate / 60.0),
+      'ot_pending', pay.ot_pending, 'late', pay.late,
+      'base', round((pay.in_min + pay.ot_norm) * coalesce(r.hourly, 0) / 60.0),
+      'bonus', round(coalesce((v_share->>s.user_id::text)::numeric, 0)),
+      'gross', round((pay.in_min + pay.ot_norm) * coalesce(r.hourly, 0) / 60.0) + round(pay.ot_lembur * st.lembur_rate / 60.0)
+               + round(coalesce((v_share->>s.user_id::text)::numeric, 0)),
+      'claims', (select jsonb_build_object('issued', count(*), 'claimed', count(*) filter (where kr.claimed_by is not null))
+                   from kk_receipts kr join pos_notas n on n.id = kr.pos_nota_id
+                  where n.cashier = s.user_id and n.status = 'lunas' and n.client_at >= v_from and n.client_at < v_to),
+      'kas_kurang', (select coalesce(sum(least(y.sel, 0)), 0) from (select coalesce(sh.cash_counted, case when sh.forced_at is not null then sh.received_count end)
+                      - pos_shift_expected(sh.id) as sel from pos_shifts sh
+                     where sh.cashier = s.user_id and not sh.practice and sh.closed_at is not null and sh.opened_at >= v_from and sh.opened_at < v_to) y),
+      'waste', (select coalesce(round(sum(-m.qty * coalesce(i.cost_per_unit, 0))), 0) from pos_stock_moves m join pos_ingredients i on i.id = m.ingredient_id
+                 where m.kind = 'waste' and m.by_user = s.user_id and m.at >= v_from and m.at < v_to),
+      'last', (select jsonb_build_object('kind', a.kind, 'at', a.at) from pos_attendance a where a.user_id = s.user_id order by a.at desc, a.id desc limit 1),
+      'schedule', coalesce((select jsonb_agg(jsonb_build_object('day', sc.day, 'start', to_char(sc.start_time, 'HH24:MI'),
+          'end', to_char(sc.end_time, 'HH24:MI'), 'off', sc.off) order by sc.day) from pos_schedule sc
+          where sc.user_id = s.user_id and sc.day between v_today and v_today + 6), '[]'::jsonb)) as x
+      from kk_staff s
+      left join pos_pay_rates r on r.user_id = s.user_id
+      cross join lateral (
+        select coalesce(sum(w.in_min), 0) as in_min, coalesce(sum(w.worked_min), 0) as worked_min,
+               coalesce(sum(o.minutes) filter (where o.status = 'ok'), 0) as ot_min,
+               coalesce(sum(least(o.minutes, greatest(0, st.lembur_jam_normal * 60 - w.in_min))) filter (where o.status = 'ok'), 0) as ot_norm,
+               coalesce(sum(o.minutes - least(o.minutes, greatest(0, st.lembur_jam_normal * 60 - w.in_min))) filter (where o.status = 'ok'), 0) as ot_lembur,
+               count(*) filter (where o.status is null and w.worked_min - w.in_min >= 15 and w.day < v_today) as ot_pending,
+               count(*) filter (where w.late) as late
+          from pos__workdays(s.user_id, p_from, p_to) w
+          left join pos_overtime o on o.user_id = s.user_id and o.day = w.day) pay) t), '[]'::jsonb));
+end $$;
+
 revoke execute on function public.pos__sdm_settings() from public, anon, authenticated;
 drop function if exists public.pos__libur_terpakai(uuid, date);
-alter table public.pos_settings drop column if exists libur_bulan, drop column if exists libur_bulan_sakit, drop column if exists libur_bawa_sisa;
+alter table public.pos_settings drop column if exists libur_bulan, drop column if exists libur_bulan_sakit, drop column if exists libur_bawa_sisa, drop column if exists libur_potong;

@@ -75,6 +75,33 @@ def test_jatah_per_orang_dan_sisa_dibawa(db, toko):
     assert r["budi@x.id"]["jatah_khusus"] is None
 
 
+def test_libur_lebih_dipotong_gaji_bila_potongan_disetel(db, toko):
+    db.sql("select pos_sdm_set('{\"libur_bulan\": 1, \"libur_potong\": 25000}')", sebagai=toko.pemilik)
+    a = ajukan(db, toko.kasir, hari(1))
+    b = ajukan(db, toko.kasir, hari(2))
+    assert (a["lebih"], b["lebih"], b["potong"]) == (False, True, 25000)
+    me = j(db, "select pos_my_work()", toko.kasir)
+    assert me["kuota"]["potong"] == 25000  # aturan terlihat kru sebelum mengajukan
+    for x in (a, b):
+        db.sql(f"select pos_leave_decide({x['id']}, true)", sebagai=toko.pemilik)
+    g = {x["name"]: x for x in j(db, f"select pos_payroll({B}, {B} + 27)", toko.pemilik)["staff"]}
+    k = g["kasir@x.id"]
+    assert (k["potong_libur"], len(k["libur_lebih"]), k["gross"]) == (25000, 1, -25000)
+    assert g["budi@x.id"]["potong_libur"] == 0
+    rk = {x["name"]: x for x in j(db, f"select pos_leave_rekap({B})", toko.pemilik)["staff"]}
+    assert rk["kasir@x.id"]["lebih"] == 1
+
+
+def test_libur_lebih_tidak_dihitung_bila_libur_lain_ditolak(db, toko):
+    db.sql("select pos_sdm_set('{\"libur_bulan\": 1, \"libur_potong\": 25000}')", sebagai=toko.pemilik)
+    a = ajukan(db, toko.kasir, hari(1))
+    b = ajukan(db, toko.kasir, hari(2))
+    db.sql(f"select pos_leave_decide({a['id']}, false)", sebagai=toko.pemilik)
+    db.sql(f"select pos_leave_decide({b['id']}, true)", sebagai=toko.pemilik)
+    g = {x["name"]: x for x in j(db, f"select pos_payroll({B}, {B} + 27)", toko.pemilik)["staff"]}
+    assert g["kasir@x.id"]["potong_libur"] == 0
+
+
 def test_batal_lalu_jalankan_ulang(db, toko):
     Db._psql(db.nama, (AKAR / "kasir" / "batal-tahap22.sql").read_text())
     for n in (1, 2, 3, 4, 5):

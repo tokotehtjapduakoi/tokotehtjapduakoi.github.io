@@ -571,18 +571,19 @@ function batasLibur(d,hari){if(!hari)return null;const r=d.rules||{},t=new Date(
   return {ramai,butuh,telat:LB.jenis==="libur"&&selisih<butuh}}
 // Jatah libur per bulan (Tahap 22). null = tanpa batas / data lama.
 function jatahLibur(d,hari){const q=d.kuota;if(!q)return null;const b=(hari||new Date(Date.now()+8*36e5).toISOString()).slice(0,7),x=(q.bulan||{})[b];if(!x||!x.maks)return null;
-  return {maks:x.maks,pakai:Number(x.pakai||0),bulan:b,sakit:!!q.sakit}}
+  return {maks:x.maks,pakai:Number(x.pakai||0),bulan:b,sakit:!!q.sakit,potong:Number(q.potong||0)}}
 const teksBulan=b=>new Date(b+"-01T00:00:00Z").toLocaleDateString("id-ID",{month:"long",year:"numeric",timeZone:"UTC"});
 function vLiburSaya(d){const saya=(d.leave||[]).map(l=>`<div class="rg"><span>${esc(l.day.slice(5))} · ${esc(l.kind)}${l.late?" · terlambat":""}${l.clash?" · bentrok":""}</span>
     <span class="lencana ${l.status==="ditolak"?"merah":l.status==="menunggu"?"kuning":"hijau"}">${esc(STATUS_LIBUR[l.status]||l.status)}</span></div>`).join("");
-  const jn=jatahLibur(d),jatah=jn?`<p class="small" id="libur-jatah">Libur bulan ini: <b>${esc(jn.pakai)} dari ${esc(jn.maks)}</b></p>`:"";
+  const jn=jatahLibur(d),jatah=jn?`<p class="small" id="libur-jatah">Libur bulan ini: <b>${esc(jn.pakai)} dari ${esc(jn.maks)}</b>${jn.potong?`. Libur lebih dari jatah memotong gaji ${rp(jn.potong)} per hari.`:""}</p>`:"";
   if(!LB.buka)return `${jatah}${saya?`<div id="libur-saya"><div class="small muted">Pengajuan libur</div>${saya}</div>`:""}<button type="button" class="btn sm ghost" id="libur-buka">Ajukan libur / sakit</button>`;
-  const b=batasLibur(d,LB.hari),r=d.rules||{},jh=jatahLibur(d,LB.hari),penuh=!!(jh&&LB.hari&&(LB.jenis==="libur"||jh.sakit)&&jh.pakai>=jh.maks);
+  const b=batasLibur(d,LB.hari),r=d.rules||{},jh=jatahLibur(d,LB.hari),lebih=!!(jh&&LB.hari&&(LB.jenis==="libur"||jh.sakit)&&jh.pakai>=jh.maks),penuh=lebih&&!jh.potong;
   return `<div id="libur-form"><h3>Ajukan libur</h3>
     <div class="metode" role="group" aria-label="Jenis"><button type="button" data-ljenis="libur" aria-pressed="${LB.jenis==="libur"}">Libur</button><button type="button" data-ljenis="sakit" aria-pressed="${LB.jenis==="sakit"}">Sakit / darurat</button></div>
     <label for="libur-hari">Tanggal<input id="libur-hari" type="date" value="${esc(LB.hari)}"></label>
     <p class="small muted">${LB.jenis==="sakit"?"Untuk hari ini atau besok. Lampirkan foto (surat dokter, dll.) atau tulis keterangan.":`Hari biasa minimal H-${esc(r.h_biasa)}, Sabtu/Minggu & hari khusus H-${esc(r.h_ramai)}. Maksimal ${esc(r.maks)} kru libur per hari.`}</p>
     ${jh&&LB.hari?`<p class="${penuh?"err":"small"}">Libur ${esc(teksBulan(jh.bulan))}: ${esc(jh.pakai)} dari ${esc(jh.maks)}${penuh?". Jatah bulan itu sudah habis, pilih tanggal di bulan lain atau bicarakan dengan pemilik.":""}</p>`:""}
+    ${lebih&&!penuh?`<p class="warn">Jatah bulan itu sudah habis. Kalau libur ini disetujui, gaji dipotong ${rp(jh.potong)}.</p>`:""}
     ${b&&b.telat?`<p class="warn">Kurang dari H-${esc(b.butuh)}${b.ramai?" (hari ramai)":""}: tetap bisa dikirim, ditandai terlambat, pemilik yang memutuskan.</p>`:""}
     <label for="libur-alasan">Keterangan${LB.jenis==="sakit"?" (minimal 10 huruf bila tanpa foto)":" (opsional)"}<input id="libur-alasan" maxlength="200" autocomplete="off" value="${esc(LB.alasan)}"></label>
     ${LB.jenis==="sakit"?`<div class="fotobox"><button type="button" class="btn ghost" id="libur-foto"${LB.sibuk?" disabled":""}>${LB.foto?"Ganti foto":"Foto bukti (opsional)"}</button>
@@ -602,7 +603,7 @@ function bindLibur(){const tutup=()=>{if(LB.fotoUrl)URL.revokeObjectURL(LB.fotoU
     try{let path=null;if(LB.foto&&LB.jenis==="sakit"){path=`${S.user.id}/libur-${acak()}.jpg`;
         const {error}=await S.sb.storage.from("bukti").upload(path,LB.foto,{contentType:"image/jpeg",upsert:false});if(error)throw error}
       const r=await rpc("pos_leave_request",{p_day:LB.hari,p_kind:LB.jenis,p_reason:LB.alasan.trim(),p_photo_path:path});
-      toast(`Pengajuan terkirim${r.late?" (ditandai terlambat)":""}${r.clash?" (bentrok dengan kru lain)":""}. Tunggu keputusan pemilik.`);
+      toast(`Pengajuan terkirim${r.late?" (ditandai terlambat)":""}${r.clash?" (bentrok dengan kru lain)":""}${r.lebih?` (lebih dari jatah: bila disetujui gaji dipotong ${rp(r.potong)})`:""}. Tunggu keputusan pemilik.`);
       if(LB.fotoUrl)URL.revokeObjectURL(LB.fotoUrl);LB=LB0();AB.data=null;AB.gagal=false}
     catch(e){LB.sibuk=false;LB.pesan=errMsg(e)}render()}}
 function bindAbsen(){bindLibur();const b=$("absen-btn");if(!b)return;b.onclick=async()=>{if(AB.sibuk)return;const kind=AB.data&&AB.data.last&&AB.data.last.kind==="masuk"?"pulang":"masuk";
