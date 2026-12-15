@@ -107,3 +107,31 @@ test("pemilik: Rencana (tagihan rutin, anggaran, cadangan, arus kas) + saran di 
     assert.deepEqual(galat, []);
   } finally { await browser.close(); await server.tutup(); await db.tutup(); }
 });
+
+test("pemilik: Analisa (cocok uang masuk, promo vs hasil, simulasi harga, perkiraan)", async () => {
+  const db = await siapkanDb();
+  const server = await jalankanServer(db.conninfo);
+  const browser = await chromium.launch();
+  try {
+    const { page } = await bukaHalaman(browser, server);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const galat = [];
+    page.on("pageerror", (e) => galat.push(e.message));
+    await page.goto(server.url + "/kolam/admin/");
+    await page.getByLabel("Email").fill("pemilik@uji.id");
+    await page.getByLabel("Kata sandi").fill(SANDI);
+    await page.locator("#ab").click();
+    await page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
+    await page.getByRole("link", { name: /^Keuangan/ }).click();
+    await page.getByRole("button", { name: "Analisa", exact: true }).click();
+    await page.getByRole("heading", { name: "Cocokkan uang masuk" }).waitFor();
+    await page.getByRole("heading", { name: "Promo vs hasil (30 hari)" }).waitFor();
+    await page.getByText(/Butuh minimal 28 hari|Hari paling sepi|7 hari ke depan/).first().waitFor();
+    await page.getByRole("button", { name: "Hitung" }).click();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: path.join(LAYAR, "keu-analisa.png"), fullPage: true });
+    await page.setViewportSize({ width: 280, height: 700 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "muat di 280 px");
+    assert.deepEqual(galat, []);
+  } finally { await browser.close(); await server.tutup(); await db.tutup(); }
+});
