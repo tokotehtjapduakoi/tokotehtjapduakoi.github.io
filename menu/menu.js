@@ -198,7 +198,7 @@ function simpanStatus(code,status,reason,claim){tulis("menu.pesanan",daftarPesan
 // Cek status pesanan yang belum selesai tiap 10 detik (hanya status + alasan tolak, tanpa data lain).
 async function cekStatus(){clearTimeout(tCek);if(document.hidden){tCek=setTimeout(cekStatus,10000);return}
   for(const o of daftarPesanan().filter(o=>!AKHIR.has(o.status))){
-    try{const r=await rpc("pos_preorder_status",{p_code:o.code,p_device:HP});if(r&&TEKS[r.status])simpanStatus(o.code,r.status,r.reason||null,r.claim_code||null)}catch(e){}}
+    try{const r=await rpc("pos_preorder_status",{p_code:o.code,p_device:HP}).catch(()=>rpc("pos_preorder_status",{p_code:o.code}));if(r&&TEKS[r.status])simpanStatus(o.code,r.status,r.reason||null,r.claim_code||null)}catch(e){}}
   tampilStatus()}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)cekStatus()});
 muatMenu();tampilStatus();if(daftarPesanan().length)cekStatus();if(!ringan())siapkanKoi();
