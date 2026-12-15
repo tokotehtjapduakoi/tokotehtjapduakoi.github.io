@@ -300,7 +300,7 @@ test("kru ajukan libur dari HP, pemilik melihat tanda terlambat lalu menyetujui;
   await tab(p.page, "Setujui").click();
   const kartu = p.page.locator(".kartu-libur");
   await kartu.getByText("terlambat").waitFor();
-  await kartu.getByText("libur ke-1 bulan itu").waitFor();
+  await kartu.getByText(/libur ke-1 dari jatah 4 bulan itu/).waitFor();
   await kartu.getByRole("button", { name: "Setujui", exact: true }).click();
   await kartu.getByRole("button", { name: /Yakin setujui/ }).click();
   await p.page.getByText(/disetujui\./).first().waitFor();
