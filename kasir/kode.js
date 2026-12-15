@@ -30,7 +30,21 @@ function teksNotaToko({no,lines,total,kode}){
 const antrean=no=>{const m=/^K\d{6}-(\d+)$/.exec(String(no||""));return m?parseInt(m[1],10):null};
 const linkWaToko=teks=>`https://wa.me/${(g.KASIR_CONFIG||{}).waNomor||""}?text=${encodeURIComponent(teks)}`;
 const waNomorAda=()=>!!((g.KASIR_CONFIG||{}).waNomor);
-const K={buat,tampil,normal,urlKlaim,urlNota,linkWaPelanggan,qrSvg,teksNotaToko,linkWaToko,waNomorAda,rp,antrean};
+// Uang yang biasa diberikan pembeli: total dibulatkan ke atas ke 5rb, 10rb, 20rb, 50rb, 100rb (tanpa yang sama dengan uang pas), maks 4.
+function nominalCepat(total){const t=Math.max(0,Number(total)||0),out=[];
+  for(const k of [5000,10000,20000,50000,100000]){let n=Math.ceil(t/k)*k;if(n<=t)n=t+k;if(!out.includes(n))out.push(n)} // total sudah bulat: pecahan berikutnya
+  return out.sort((a,b)=>a-b).slice(0,4)}
+// Lencana tombol menu: "habis" bila semua ukuran habis, "tipis" bila ada ukuran yang stoknya tinggal sedikit (data server).
+const ada=(daftar,id)=>(daftar||[]).some(x=>String(x)===String(id));
+function lencanaMenu(item,soldOut,lowStock){const vs=(item&&item.variants)||[];
+  if(vs.length&&vs.every(v=>ada(soldOut,v.id)))return "habis";
+  return vs.some(v=>ada(lowStock,v.id)&&!ada(soldOut,v.id))?"tipis":""}
+// Takaran: resep gram per ukuran ({variant_id: [{name, qty, unit}]}).
+const teksResep=r=>(r||[]).map(x=>`${x.name} ${x.qty} ${x.unit}`).join(" · ");
+function daftarLatihan(items,recipes){const R=recipes||{},out=[];
+  for(const it of items||[])for(const v of it.variants||[])if((R[v.id]||[]).length)out.push({nama:`${it.name} ${v.name}`,teks:teksResep(R[v.id])});
+  return out}
+const K={buat,tampil,normal,urlKlaim,urlNota,linkWaPelanggan,qrSvg,teksNotaToko,linkWaToko,waNomorAda,rp,antrean,nominalCepat,lencanaMenu,teksResep,daftarLatihan};
 g.KasirKode=K;
 if(typeof module==="object"&&module.exports)module.exports=K;
 })(typeof globalThis!=="undefined"?globalThis:window);

@@ -342,19 +342,15 @@ const vTahanan=()=>{const x=daftarTahan();if(!x.length)return "";
   return `<section class="card" id="tahanan"><h2>Pesanan tersimpan (${x.length})</h2>${x.map((t,i)=>`<div class="baris"><div><b>${esc(t.nama)}</b><div class="small muted">${t.cart.reduce((a,l)=>a+l.qty,0)} item · ${rp(t.cart.reduce((a,l)=>a+l.qty*l.price,0))}${t.online?` · online ${esc(t.online.code)} (QRIS)`:""}</div></div>
     <div class="qty"><button type="button" class="btn sm" data-tahan-ambil="${i}">Buka</button><button type="button" data-tahan-hapus="${i}" aria-label="Hapus pesanan ${esc(t.nama)}">✕</button></div></div>`).join("")}</section>`};
 // Tombol menu; cari = saring nama (tanpa beda huruf besar/kecil); Terlaris = 6 menu terlaris 14 hari (dari server).
-const tipis=id=>(cat().low_stock||[]).some(x=>String(x)===String(id)); // stok tinggal sedikit (pos_catalog.low_stock, bila ada)
-// Uang yang biasa diberikan pembeli: total dibulatkan ke atas ke 5rb, 10rb, 50rb, 100rb (tanpa yang sama dengan uang pas), maks 4.
-function nominalCepat(total){const t=Math.max(0,Number(total)||0),out=[];
-  for(const k of [5000,10000,20000,50000,100000]){const n=Math.max(k,Math.ceil(t/k)*k);if(n>t&&!out.includes(n))out.push(n)}
-  return out.sort((a,b)=>a-b).slice(0,4)}
-const tombolMenu=i=>{const vs=i.variants||[],hbs=vs.length&&vs.every(v=>habis(v.id));
-  return `<button type="button" data-item="${esc(i.id)}">${esc(i.name)}${hbs?` <span class="lencana merah">habis?</span>`:vs.some(v=>tipis(v.id)&&!habis(v.id))?` <span class="lencana kuning">stok tipis</span>`:""}</button>`};
+// Lencana: habis (pos__sold_out) atau stok tipis (pos_catalog.low_stock, bila server sudah mengirim).
+const tombolMenu=i=>{const l=KasirKode.lencanaMenu(i,cat().sold_out,cat().low_stock);
+  return `<button type="button" data-item="${esc(i.id)}">${esc(i.name)}${l==="habis"?` <span class="lencana merah">habis?</span>`:l==="tipis"?` <span class="lencana kuning">stok tipis</span>`:""}</button>`};
 function vMenu(){const q=J.cari.trim().toLowerCase(),semua=cat().items.filter(i=>!itemBooth(i)), // item booth dijual dari tab Booth
   items=q?semua.filter(i=>i.name.toLowerCase().includes(q)):semua,kats=[...new Set(items.map(i=>i.category||"Lainnya"))];
   const total=J.cart.reduce((a,l)=>a+l.qty*l.price,0);
   const laris=q||semua.length<=6?[]:(cat().popular||[]).map(id=>semua.find(i=>String(i.id)===String(id))).filter(Boolean);
   const tg=S.me&&S.me.target_pct;
-  const tk=J.takaran?`<section class="card takaran" role="status" aria-live="polite"><div class="head"><h2>Takaran: ${esc(J.takaran.nama)}</h2><button type="button" class="btn sm ghost" id="tutup-takaran" aria-label="Tutup takaran">Tutup</button></div><p class="takaran-isi">${esc(teksResep(J.takaran.resep))}</p></section>`:"";
+  const tk=J.takaran?`<section class="card takaran" role="status" aria-live="polite"><div class="head"><h2>Takaran: ${esc(J.takaran.nama)}</h2><button type="button" class="btn sm ghost" id="tutup-takaran" aria-label="Tutup takaran">Tutup</button></div><p class="takaran-isi">${esc(KasirKode.teksResep(J.takaran.resep))}</p></section>`:"";
   return tk+vPesananMeja()+`<section class="card"><h2>Menu</h2>${tg!=null?`<div class="target" aria-label="Target hari ini ${tg} persen"><span class="small">Target hari ini ${esc(tg)}%</span><span class="batang-luar"><span class="batang" style="width:${Math.min(100,tg)}%"></span></span></div>`:""}${semua.length>6?`<input id="cari-menu" type="search" autocomplete="off" placeholder="Cari menu..." aria-label="Cari menu" value="${esc(J.cari)}">`:""}
   ${laris.length?`<h3>Terlaris</h3><div class="menu">${laris.map(tombolMenu).join("")}</div>`:""}
   ${items.length?kats.map(k=>`<h3>${esc(k)}</h3><div class="menu">${items.filter(i=>(i.category||"Lainnya")===k)
@@ -371,7 +367,7 @@ function vBayar(){const c=cat(),h=hitung();
   <div><div class="small muted">Cara bayar</div><div class="metode">${c.methods.map(m=>`<button type="button" data-metode="${esc(m.id)}" aria-pressed="${String(m.id)===String(J.metode)}"${J.online&&m.kind!=="qris"?" disabled":""}>${esc(m.name)}</button>`).join("")}</div>${J.online?`<p class="small">Pesanan online ${esc(J.online.code)}: dibayar QRIS oleh pelanggan. Pastikan uang sudah masuk di aplikasi merchant sebelum Lunas.</p>`:""}
   ${!J.online&&(metodeAktif()||{}).kind==="qris"?`<figure class="qris-tampil"><img id="qris-toko" src="../menu/qris.png" alt="QRIS Toko Teh Tjap Dua Koi" loading="lazy"><figcaption class="small muted">Hadapkan ke pembeli. Cocokkan uang masuk di aplikasi merchant sebelum Lunas.</figcaption></figure>`:""}</div>
   ${h.tunai?`<div class="tunai"><label for="uang">Uang diterima<input id="uang" inputmode="numeric" autocomplete="off" value="${esc(J.uang)}"></label>
-  <div class="cepat"><button type="button" data-cepat="pas">Uang pas</button>${nominalCepat(h.total).map(n=>`<button type="button" data-cepat="${n}">${n/1000}rb</button>`).join("")}</div>
+  <div class="cepat"><button type="button" data-cepat="pas">Uang pas</button>${KasirKode.nominalCepat(h.total).map(n=>`<button type="button" data-cepat="${n}">${n/1000}rb</button>`).join("")}</div>
   <p id="kembali" class="kembali">${vKembali(h)}</p></div>`:metodeAktif()?`<div class="tunai"><label for="campur">Sebagian tunai? (opsional, Rp)<input id="campur" inputmode="numeric" autocomplete="off" value="${esc(J.campur)}" placeholder="0"></label>
   <p id="sisa-campur" class="small">${vCampur(h)}</p></div>`:""}
   ${c.discounts.some(diskonJam)?`<label for="dk">Diskon (opsional)<select id="dk"><option value="">Tanpa diskon</option>${c.discounts.filter(diskonJam).map(d=>`<option value="${esc(d.id)}"${String(d.id)===String(J.disc)?" selected":""}>${esc(d.name)} (${d.kind==="persen"?esc(d.value)+"%":rp(d.value)})</option>`).join("")}</select></label>
@@ -448,7 +444,6 @@ function vJual(){
 
 // Takaran: resep gram per ukuran ({variant_id: [{name, qty, unit}]}) dari katalog kasir bila server sudah mengirimnya.
 const resepUkuran=vid=>((cat().recipes||{})[vid])||null;
-const teksResep=r=>r.map(x=>`${x.name} ${x.qty} ${x.unit}`).join(" · ");
 function tambah(v,it,opsi){J.naik=true;getar(12);ting();{const r=resepUkuran(v.id);J.takaran=r&&r.length?{nama:`${it.name} ${v.name}`,resep:r}:null}const ids=[...(opsi||[])].map(Number).sort((a,b)=>a-b),kunci=ids.join(",");
   const l=J.cart.find(x=>String(x.vid)===String(v.id)&&(x.opsi||[]).join(",")===kunci&&!x.note);
   if(l){l.qty=Math.min(l.qty+1,999);J.pop=J.cart.indexOf(l)}
@@ -1071,11 +1066,10 @@ function vNota(){
   ${N.galat?`<p class="err small" role="alert">${esc(N.galat)}</p>`:""}${vBaris()}</section>
   <details class="card cetak-lipat"${N.printer?" open":""}><summary>Printer nota · ${esc(ringkasCetak())}</summary>${vAturCetak()}</details>${vKunci()}${vLatihan()}`}
 // Mode latihan takaran: tebak dulu, lalu ketuk untuk melihat gram yang benar (hanya bila katalog membawa resep).
-function vLatihan(){const R=cat().recipes||{},daftar=[];
-  for(const it of cat().items||[])for(const v of it.variants||[])if((R[v.id]||[]).length)daftar.push({nama:`${it.name} ${v.name}`,r:R[v.id]});
+function vLatihan(){const daftar=KasirKode.daftarLatihan(cat().items,cat().recipes);
   if(!daftar.length)return "";
   return `<details class="card latihan-lipat"><summary>Latihan takaran (${daftar.length} ukuran)</summary><p class="small muted">Sebutkan takarannya dulu, lalu ketuk menu untuk mencocokkan.</p>
-  ${daftar.map(x=>`<details class="latihan"><summary>${esc(x.nama)}</summary><p class="takaran-isi">${esc(teksResep(x.r))}</p></details>`).join("")}</details>`}
+  ${daftar.map(x=>`<details class="latihan"><summary>${esc(x.nama)}</summary><p class="takaran-isi">${esc(x.teks)}</p></details>`).join("")}</details>`}
 function vDetailServer(){const n=(N.server||[]).find(x=>x.id===N.sel.id);if(!n)return "";
   const lines=(n.lines||[]).map(l=>`<div class="rg"><span>${esc(l.qty)}× ${esc(l.item)} ${esc(l.variant)}${l.options?" ("+esc(l.options)+")":""}${l.note?" “"+esc(l.note)+"”":""}${l.free?" (gratis)":""}</span><span>${rp(l.price*l.qty)}</span></div>`).join("");
   const status=n.status==="uji"?"UJI (latihan)":n.status==="batal"?"Batal":n.has_void_request?"Menunggu persetujuan":"Lunas";
