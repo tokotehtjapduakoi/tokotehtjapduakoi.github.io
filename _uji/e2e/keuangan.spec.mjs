@@ -34,7 +34,7 @@ test("pemilik: Keuangan dari Beranda, catat kas di tangan, atur, laba rugi", asy
     await page.screenshot({ path: path.join(LAYAR, "keu-laba-rugi.png"), fullPage: true });
 
     // biaya bulanan
-    await page.getByLabel("Jumlah (Rp)").fill("3.000.000");
+    await page.locator("#kb-jml").fill("3.000.000");
     await page.getByRole("button", { name: "Tambah biaya" }).click();
     await page.getByText("Biaya dicatat.").waitFor();
     await page.locator(".keu-baris", { hasText: "Sewa tempat" }).first().waitFor();
@@ -47,7 +47,7 @@ test("pemilik: Keuangan dari Beranda, catat kas di tangan, atur, laba rugi", asy
     await page.getByRole("button", { name: "Kas di tangan", exact: true }).click();
     await page.locator(".keu-kantong", { hasText: "Rp500.000" }).waitFor();
     await page.getByRole("button", { name: "Es batu" }).click();
-    await page.getByLabel("Jumlah (Rp)").fill("20000");
+    await page.locator("#kk-jml").fill("20000");
     await page.getByRole("button", { name: "Catat", exact: true }).click();
     await page.locator(".keu-kantong", { hasText: "Rp480.000" }).waitFor();
     await page.waitForTimeout(500);
