@@ -45,7 +45,7 @@ test("pemilik: Beranda, modul Booth dengan bilah, beri peran admin; admin hanya 
   await page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
   await page.getByText("omzet kemarin").waitFor();
   await page.getByText(/stok (aman|kritis)/).waitFor();
-  for (const n of ["Kolam Koi", "Booth foto", "Kasir", "Laporan keuangan", "Cek Barang", "Mahjong", "Staf & peran admin"])
+  for (const n of ["Kolam Koi", "Booth foto", "Kasir", "Keuangan", "Cek Barang", "Mahjong", "Staf & peran admin"])
     await page.getByRole("link", { name: new RegExp("^" + n) }).first().waitFor();
   assert.equal(await page.getByRole("link", { name: /^Kasir/ }).first().getAttribute("href"), "../../kasir/?dari=admin#setujui");
   assert.equal(await page.locator(".lencana-peran").textContent(), "Pemilik");
@@ -98,7 +98,7 @@ test("pemilik: Beranda, modul Booth dengan bilah, beri peran admin; admin hanya 
   await a.page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
   await a.page.getByRole("link", { name: /^Booth foto/ }).waitFor();
   await a.page.getByRole("link", { name: /^Cek Barang/ }).waitFor();
-  for (const n of [/^Kasir/, /^Laporan keuangan/, /^Mahjong/, /^Staf/, /^Kolam Koi/])
+  for (const n of [/^Kasir/, /^Keuangan/, /^Mahjong/, /^Staf/, /^Kolam Koi/])
     assert.equal(await a.page.getByRole("link", { name: n }).count(), 0, String(n));
   assert.equal(await a.page.getByText("omzet kemarin").count(), 0, "angka keuangan tidak tampil");
   // fitur khusus pemilik tampil terkunci (gembok), bukan tautan; label peran di kepala
