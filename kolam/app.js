@@ -229,7 +229,7 @@ function showReveal(){if(!queue.length){render();if(toast.pending){const m=toast
   document.body.append(ov);ikatBisu(ov);holo(ov);const f=ov.querySelector(".flip"),b=ov.querySelector("button.gold"),sh=ov.querySelector(".shr");sh.onclick=()=>shareCard(c,sh);
   const sm=ov.querySelector(".semua");if(sm)sm.onclick=()=>{const semua=[c,...queue];queue=[];ov.remove();showRingkas(semua)};
   const open=()=>{if(f.classList.contains("open"))return;f.classList.add("open");ov.classList.add("open");setTimeout(()=>ledakanKartu(ov,f,c),640);G.getar(c.t==="UR"?"hore":c.t==="SR"?"sukses":"ketuk");
-    BUNYI.main(c.t==="R"?"kring":"lonceng");
+    BUNYI.main(c.t==="R"?"kring":"lonceng");latarElemen(ov,c);
     if(c.t!=="R"&&!PENTAS.ringan){f.insertAdjacentHTML("beforeend",'<span class="lampion-naik" aria-hidden="true"><i></i></span>');}   // 8. lampion membawa kartu langka lalu meletus
     if(c.t==="UR")setTimeout(()=>pentasUR(c),900);
     setTimeout(()=>{ov.querySelector(".rl").hidden=false;ov.querySelector(".nmx").hidden=false;b.hidden=false;sh.hidden=false;const ak=ov.querySelector(".akhir-rv");if(ak)ak.hidden=false;b.focus();
@@ -261,7 +261,10 @@ function ikatBisu(ov){const b=ov.querySelector(".bisu-rv");if(b)b.onclick=e=>{e.
 // 11. latar ikut jam & cuaca Samarinda (cuaca dari cache beranda di tab yang sama; tanpa cache = tanpa hujan)
 function latarWaktu(ov){const t=new Date(Date.now()+8*3600e3),j=t.getUTCHours()+t.getUTCMinutes()/60;ov.classList.add(j>=16&&j<18?"w-senja":(j>=18||j<5)?"w-malam":"w-siang");
   try{const c=JSON.parse(sessionStorage.getItem("koi-cuaca")||"null");if(c&&c.hujan)ov.classList.add("w-hujan")}catch(e){}
-  ov.insertAdjacentHTML("afterbegin",'<div class="latar-w" aria-hidden="true"><i></i><i></i></div>')}
+  ov.insertAdjacentHTML("afterbegin",'<div class="latar-w" aria-hidden="true"><i></i><i></i></div><div class="latar-el" aria-hidden="true"><b class="kaustik-rv"></b>'+Array.from({length:10},(_,i)=>`<i style="--i:${i}"></i>`).join("")+'</div>');ov.classList.add("el-kolam")}
+// latar ikut elemen kartu (pemilik 15 Des: efek berputar bikin pusing -> latar tenang sesuai elemen)
+const ELEMEN=c=>c.el||(c.id==="tjap"?"tjap":"kolam");
+function latarElemen(ov,c){ov.className=ov.className.replace(/\bel-[a-z]+/g,"").trim()+" el-"+ELEMEN(c)}
 // 5. kilau holo ikut jari / miring HP (Android); satu pendengar per layar
 function holo(ov){if(PENTAS.ringan)return;const set=(x,y)=>{ov.style.setProperty("--hx",(x*100).toFixed(1)+"%");ov.style.setProperty("--hy",(y*100).toFixed(1)+"%")};
   ov.addEventListener("pointermove",e=>set(e.clientX/innerWidth,e.clientY/innerHeight),{passive:true});
@@ -311,7 +314,7 @@ function showRingkas(list){const urut={UR:0,SR:1,R:2},L=list.slice().sort((x,y)=
    <button type="button" class="btn ghost story-rv" style="color:#fff;border-color:#fff;background:transparent">Bagikan hasil ke Story</button>
    <button type="button" class="btn gold">Lihat kolam</button></div>
    <button type="button" class="btn ghost lewati"${PENTAS.ringan?" hidden":""}>Buka semua sekarang</button></div>`);
-  document.body.append(ov);ikatBisu(ov);holo(ov);const b=ov.querySelector("button.gold"),ak=ov.querySelector(".ringkas-akhir"),lw=ov.querySelector(".lewati");
+  document.body.append(ov);ikatBisu(ov);holo(ov);latarElemen(ov,L[0]);const b=ov.querySelector("button.gold"),ak=ov.querySelector(".ringkas-akhir"),lw=ov.querySelector(".lewati");
   b.onclick=()=>{ov.remove();showReveal()};ov.querySelector(".story-rv").onclick=e=>shareSVG(storyHasilSVG(L),"kolam-koi-hasil-"+L.length,"Hasil "+L.length+" tarikan di Kolam Koi @tokoteh.tjapduakoi",e.currentTarget);
   // tanpa fade masuk: layar ringkas langsung menutup halaman (tidak ada kilasan halaman di belakang)
   const akhir=()=>{if(!ak.hidden)return;lw.hidden=true;ak.hidden=false;G.getar(n.UR?"hore":n.SR?"sukses":"ketuk");b.focus({preventScroll:true});

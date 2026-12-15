@@ -583,7 +583,7 @@ h1,h2{font-family:var(--f-tjap);letter-spacing:.03em}
 .reveal.w-senja{background:radial-gradient(circle at 50% 42%,#4a2a1d 0,#1a0f0a 72%)}
 .reveal.w-malam{background:radial-gradient(circle at 50% 42%,#102a3d 0,#050b12 72%)}
 .reveal.w-malam .latar-w i:first-child{position:absolute;inset:0;background:radial-gradient(1.5px 1.5px at 12% 18%,#fff 98%,#0000),radial-gradient(1px 1px at 34% 9%,#fff 98%,#0000),radial-gradient(1.5px 1.5px at 71% 14%,#fff 98%,#0000),radial-gradient(1px 1px at 88% 27%,#fff 98%,#0000),radial-gradient(1px 1px at 55% 22%,#fff 98%,#0000);opacity:.8}
-.reveal.w-hujan .latar-w i:last-child{position:absolute;inset:-20% 0 0;background:repeating-linear-gradient(105deg,transparent 0 14px,rgba(200,220,255,.18) 14px 15px);animation:hujan-rv .6s linear infinite}
+.reveal.w-hujan .latar-w i:last-child{display:none}
 @keyframes hujan-rv{to{transform:translateY(20%)}}
 .reveal .rv{position:relative;z-index:1}
 /* 1. pembuka: nota disobek + kipas kartu */
@@ -663,3 +663,45 @@ li.buka .baru{opacity:1}
 .pu-teks{position:absolute;bottom:16%;margin:0;color:#ffd77a;font:700 34px var(--f-display);letter-spacing:.14em;text-shadow:0 0 18px rgba(255,215,122,.8);animation:muncul-rv .5s ease 1.2s both}
 .pu-ketuk{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);margin:0;color:rgba(255,255,255,.7);font-size:13px;animation:muncul-rv .5s ease 2.4s both}
 @media (prefers-reduced-motion:reduce){.ns-a,.ns-b,.kipas i,.riak-bocor i,.lampion-naik,.pu-koi,.pu-kartu,.pu-kucing,.pu-cap,.mp-bar i,.album-mini i.baru,.reveal.w-hujan .latar-w i:last-child{animation:none!important}}
+
+/* ===== Latar gacha ikut elemen kartu (15 Des: sinar berputar & hujan garis dihapus karena memusingkan) ===== */
+.reveal::before,.sinar-rv{animation:none!important}
+.reveal.open::before{opacity:.08}.reveal.open.r-SR::before{opacity:.12}.reveal.open.r-UR::before{opacity:.18}
+.reveal .sinar-rv{opacity:0!important}
+.reveal{transition:background-color .8s ease}
+.latar-el{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;transition:opacity .8s ease}
+.latar-el i{position:absolute;bottom:-12px;left:calc(5% + var(--i) * 9.5%);width:6px;height:6px;border-radius:50%;opacity:0}
+.kaustik-rv{position:absolute;inset:-40%;background:url(../assets/koi/kaustik.webp) 0 0/220px 220px;opacity:0;mix-blend-mode:screen;transition:opacity .8s}
+/* kolam (Rare & sebelum dibuka): air hijau tenang + cahaya air pelan */
+.reveal.el-kolam{background:radial-gradient(circle at 50% 40%,#17513a 0,#0a2a1e 55%,#051510 100%)}
+.reveal.el-kolam .kaustik-rv{opacity:.1;animation:kaustik1 40s linear infinite}
+/* api: bara hangat naik pelan */
+.reveal.el-api{background:radial-gradient(circle at 50% 70%,#7a2410 0,#3a0f08 55%,#160503 100%)}
+.reveal.el-api .latar-el i{background:#ffb347;box-shadow:0 0 8px #ff7a1a;animation:bara 6s ease-in infinite;animation-delay:calc(var(--i) * -.6s)}
+@keyframes bara{0%{opacity:0;transform:translate(0,0)}15%{opacity:.9}100%{opacity:0;transform:translate(14px,-85vh) scale(.4)}}
+/* air: biru dalam + cahaya air + gelembung */
+.reveal.el-air{background:radial-gradient(circle at 50% 30%,#1d6c93 0,#0b3550 55%,#04192a 100%)}
+.reveal.el-air .kaustik-rv{opacity:.22;animation:kaustik1 30s linear infinite}
+.reveal.el-air .latar-el i{width:8px;height:8px;background:transparent;border:1.5px solid rgba(200,240,255,.7);animation:gelembung 7s ease-in infinite;animation-delay:calc(var(--i) * -.7s)}
+@keyframes gelembung{0%{opacity:0;transform:translate(0,0)}10%{opacity:.8}100%{opacity:0;transform:translate(-8px,-90vh) scale(1.4)}}
+/* listrik: ungu malam, kilat lembut sesekali (tanpa kedip cepat) */
+.reveal.el-listrik{background:radial-gradient(circle at 50% 35%,#2d2a7a 0,#141243 55%,#070618 100%)}
+.reveal.el-listrik .latar-el::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 70% 20%,rgba(160,220,255,.35),transparent 50%);opacity:0;animation:kilat-lembut 5s ease-in-out infinite}
+@keyframes kilat-lembut{0%,80%,100%{opacity:0}86%{opacity:1}92%{opacity:.3}}
+.reveal.el-listrik .latar-el i{width:3px;height:3px;background:#bfe9ff;box-shadow:0 0 6px #7fe8ff;animation:percik 4s linear infinite;animation-delay:calc(var(--i) * -.4s)}
+@keyframes percik{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(-60vh)}}
+/* batu: abu-abu hangat bertekstur, debu turun pelan */
+.reveal.el-batu{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035' numOctaves='4'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .52 0 0 0 0 .48 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(circle at 50% 40%,#5d574d 0,#2e2a24 60%,#15130f 100%)}
+.reveal.el-batu .latar-el i{width:3px;height:3px;background:#d6cfc2;top:-10px;bottom:auto;animation:debu 9s linear infinite;animation-delay:calc(var(--i) * -.9s)}
+@keyframes debu{0%{opacity:0;transform:translateY(0)}15%{opacity:.6}100%{opacity:0;transform:translate(20px,95vh)}}
+/* bulan: malam biru + bulan besar bercahaya + bintang */
+.reveal.el-bulan{background:radial-gradient(circle at 78% 14%,#f4f1e4 0 46px,rgba(244,241,228,.35) 50px,transparent 130px),radial-gradient(circle at 50% 45%,#1b2a52 0,#0b1330 60%,#04081a 100%)}
+.reveal.el-bulan .latar-el i{width:2px;height:2px;background:#fff;top:calc(8% + var(--i) * 7%);bottom:auto;left:calc(8% + var(--i) * 37% % 84%);opacity:.8;animation:kerlip 3s ease-in-out infinite;animation-delay:calc(var(--i) * -.3s)}
+@keyframes kerlip{50%{opacity:.2}}
+/* matahari: fajar keemasan, cahaya lebar sangat pelan */
+.reveal.el-matahari{background:radial-gradient(circle at 50% 108%,#ffd86b 0,#f29a3a 25%,#a8441c 55%,#3a1408 100%)}
+.reveal.el-matahari .latar-el::after{content:"";position:absolute;left:50%;bottom:-40%;width:160vmax;height:160vmax;translate:-50% 50%;background:repeating-conic-gradient(rgba(255,236,170,.12) 0 6deg,transparent 6deg 20deg);-webkit-mask:radial-gradient(circle,#000,transparent 60%);mask:radial-gradient(circle,#000,transparent 60%);animation:spin 120s linear infinite}
+/* tjap (kartu rahasia): hijau tua + yin-yang samar */
+.reveal.el-tjap{background:radial-gradient(circle at 50% 42%,#1f5a40 0,#0b2a1d 60%,#041009 100%)}
+@media (prefers-reduced-motion:reduce){.latar-el i,.latar-el::after,.kaustik-rv{animation:none!important}.latar-el i{display:none}}
+.ringan .latar-el i,.ringan .latar-el::after{display:none}
