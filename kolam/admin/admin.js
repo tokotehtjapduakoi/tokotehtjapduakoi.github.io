@@ -167,7 +167,7 @@ function bindQris(){const putus=async(id,ok)=>{if(busy)return;let note="";
 
 /* ---------- Laporan voucher (pemilik) ---------- */
 /* ---------- Pelanggan (kolam/pelanggan.sql): sakelar, corong, kritik, biaya promo. Pemilik + login 2 langkah. ---------- */
-let pelAtur=null,pelCorong=null,pelKritik=null,pelBiaya=null,kabarR=null,kabarK="lama",kabarL=null;
+let pelAtur=null,pelCorong=null,pelKritik=null,pelBiaya=null,kabarR=null,kabarK="lama",kabarL=null,promoD=null,promoEdit=null;
 const SAKELAR=[["tahu_dari_aktif","Tanya \"Tahu Koi dari mana?\" sesudah daftar"],["kritik_aktif","Kritik & saran sesudah klaim nota"],
   ["ulasan_aktif","Ajakan ulasan Google di kunjungan kedua (tanpa hadiah)"],["sahabat_aktif","Tingkat Sahabat Kolam"],["misi_aktif","Misi mingguan"]];
 const ANGKA=[["sahabat_kunjungan","Kunjungan untuk jadi Sahabat"],["sahabat_hari","Dihitung dalam (hari)"],["sahabat_tenggang","Masa tenggang (hari)"],
@@ -178,6 +178,7 @@ async function vPelanggan(){if(!ownerMfa())return head()+terkunci("Pelanggan","b
   try{[pelAtur,pelCorong,pelKritik]=await Promise.all([pelAtur||rpc("kk_pelanggan_atur"),pelCorong||rpc("kk_corong",{p_minggu:8}),pelKritik||rpc("kk_kritik_daftar",{p_selesai:false})])}
   catch(e){if(KoiMfa.sesiHabis(e))throw e;return head()+`<section class="card"><h2>Pelanggan</h2><p class="small muted">Jalankan kolam/pelanggan.sql di Supabase untuk membuka bagian ini.</p></section>`}
   if(owner())try{pelBiaya=pelBiaya||await rpc("kk_biaya_promo")}catch(e){pelBiaya=null}
+  if(owner())try{promoD=promoD||await rpc("kk_promo_daftar")}catch(e){promoD=null}
   try{kabarR=kabarR||await rpc("kk_kabar_ringkas");kabarL=kabarL||await rpc("kk_kabar_kelompok",{p_kelompok:kabarK})}catch(e){kabarR=null;kabarL=null}
   const P=pelAtur.program||{},W=pelCorong.minggu||[],mx=Math.max(1,...W.map(w=>w.nota));
   const daftarAsal=(o)=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="row"><span>${esc(TAHU_N[k]||k)}</span><b>${n}</b></div>`).join("")||`<p class="small muted">Belum ada member baru 30 hari ini.</p>`;
@@ -196,7 +197,50 @@ async function vPelanggan(){if(!ownerMfa())return head()+terkunci("Pelanggan","b
   ${pelKritik.length?pelKritik.map(k=>`<div class="kritik${k.bintang<=2?" buruk":""}"><div class="row"><b>${"★".repeat(k.bintang)}${"☆".repeat(5-k.bintang)}</b><span class="small muted">${esc(k.nama)} · ${esc(k.nota)} · ${esc(tglId(k.at))}</span></div>
     ${k.isi?`<p style="margin:4px 0">${esc(k.isi)}</p>`:`<p class="small muted" style="margin:4px 0">(tanpa tulisan)</p>`}<button type="button" class="btn sm ghost" data-kritik-beres="${k.id}">Tandai selesai</button></div>`).join("")
     :`<p class="small muted">Belum ada kritik baru.</p>`}</section>
-  ${vKabar()}${owner()?vBiayaPromo():""}`}
+  ${owner()?vMesinPromo():""}${vKabar()}${owner()?vBiayaPromo():""}`}
+const JENIS_P={rupiah:"Potongan Rp",persen:"Diskon %",produk:"Produk gratis / khusus",tarikan:"Tarikan koi",poin:"Poin"};
+const SASARAN_P={semua:"Semua pembeli",baru:"Member baru (30 hari)",sahabat:"Sahabat Kolam",ultah:"Ulang tahun (±7 hari)",kelompok:"Harga kelompok (sakelar mati)"};
+const HARI_A=["Sen","Sel","Rab","Kam","Jum","Sab","Min"];
+function ringkasPromo(p){return [p.hari&&p.hari.length?p.hari.map(h=>HARI_A[h-1]).join(","):"tiap hari",p.jam_dari!=null&&p.jam_sampai!=null?`${p.jam_dari}–${p.jam_sampai}`:"",
+  p.kelipatan?`tiap ${rp(p.kelipatan)}`:p.min_belanja?`min ${rp(p.min_belanja)}`:"",p.kode?`kode ${p.kode}`:"",SASARAN_P[p.sasaran]||p.sasaran].filter(Boolean).join(" · ")}
+function vMesinPromo(){const D=promoD;if(!D)return `<section class="card"><h2>Mesin promo</h2><p class="small muted">Jalankan kolam/promo.sql di Supabase untuk membuka bagian ini.</p></section>`;
+  const e=promoEdit||{},v=k=>esc(e[k]??"");
+  return `<section class="card"><h2>Mesin promo</h2>
+  <label class="row" for="promo-mesin" style="justify-content:flex-start;gap:10px"><input id="promo-mesin" type="checkbox"${D.mesin?" checked":""}><span>Mesin promo menyala (tiap promo tetap punya sakelar sendiri)</span></label>
+  <p class="small muted">Promo terpasang otomatis di Kasir setelah chat Kasir menyambungkannya. Berhenti sendiri kalau kuota bulan habis atau biaya promo bulan ini (${rp(D.biaya_bulan)}) sudah mencapai anggaran (${D.anggaran?rp(D.anggaran):"belum diisi"}).</p>
+  ${(D.promo||[]).map(p=>`<div class="row kabar-baris"><span><b>${esc(p.nama)}</b> · ${esc(JENIS_P[p.hadiah_jenis])} ${p.hadiah_jenis==="produk"?esc(p.hadiah_produk):p.hadiah_nilai}<br><span class="small muted">${esc(ringkasPromo(p))} · terpakai ${p.terpakai}/${p.kuota_bulan} bulan ini${p.biaya_per_pakai?` · biaya ${rp(p.biaya_per_pakai)}/pakai`:""}</span></span>
+    <span class="row" style="gap:6px"><label class="row" style="gap:6px"><input type="checkbox" data-promo-aktif="${p.id}"${p.aktif?" checked":""}><span class="small">Nyala</span></label><button type="button" class="btn sm ghost" data-promo-ubah="${p.id}">Ubah</button></span></div>`).join("")||`<p class="small muted">Belum ada promo.</p>`}
+  <details${promoEdit?" open":""}><summary class="btn ghost" style="display:grid;place-items:center">${e.id?"Ubah promo":"Tambah promo"}</summary>
+  <div style="display:grid;gap:10px;margin-top:10px">
+  <label for="pm-nama">Nama promo<input id="pm-nama" class="txt" maxlength="60" value="${v("nama")}" placeholder="mis. Sore Santai"></label>
+  <div class="grid2"><label for="pm-jenis">Hadiah<select id="pm-jenis">${Object.entries(JENIS_P).map(([k,n])=>`<option value="${k}"${e.hadiah_jenis===k?" selected":""}>${n}</option>`).join("")}</select></label>
+  <label for="pm-nilai">Nilai (Rp / % / jumlah)<input id="pm-nilai" class="txt" inputmode="numeric" value="${v("hadiah_nilai")}"></label></div>
+  <label for="pm-produk">Produk (kalau hadiah produk)<input id="pm-produk" class="txt" maxlength="80" value="${v("hadiah_produk")}" placeholder="mis. Es teh SIZE L harga SIZE M"></label>
+  <fieldset class="row" style="flex-wrap:wrap;gap:8px;border:0;padding:0"><legend class="small">Hari (kosong = tiap hari)</legend>${HARI_A.map((h,i)=>`<label class="row" style="gap:4px"><input type="checkbox" data-pm-hari="${i+1}"${(e.hari||[]).includes(i+1)?" checked":""}>${h}</label>`).join("")}</fieldset>
+  <div class="grid2"><label for="pm-jd">Jam mulai (0–23, kosong = sepanjang hari)<input id="pm-jd" class="txt" inputmode="numeric" value="${v("jam_dari")}"></label>
+  <label for="pm-js">Jam selesai (1–24)<input id="pm-js" class="txt" inputmode="numeric" value="${v("jam_sampai")}"></label>
+  <label for="pm-min">Minimum belanja (Rp)<input id="pm-min" class="txt" inputmode="numeric" value="${v("min_belanja")}"></label>
+  <label for="pm-kel">Kelipatan (Rp, hadiah dikali)<input id="pm-kel" class="txt" inputmode="numeric" value="${v("kelipatan")}"></label>
+  <label for="pm-kode">Kode (kosong = otomatis)<input id="pm-kode" class="txt" style="text-transform:uppercase" maxlength="16" value="${v("kode")}"></label>
+  <label for="pm-sas">Untuk<select id="pm-sas">${Object.entries(SASARAN_P).map(([k,n])=>`<option value="${k}"${(e.sasaran||"semua")===k?" selected":""}>${n}</option>`).join("")}</select></label>
+  <label for="pm-kuota">Kuota per bulan<input id="pm-kuota" class="txt" inputmode="numeric" value="${v("kuota_bulan")}"></label>
+  <label for="pm-pm">Maks per member per bulan<input id="pm-pm" class="txt" inputmode="numeric" value="${e.per_member_bulan??1}"></label>
+  <label for="pm-maks">Maks potongan (Rp, opsional)<input id="pm-maks" class="txt" inputmode="numeric" value="${v("maks_diskon")}"></label>
+  <label for="pm-biaya">Biaya per pakai (Rp, hanya pemilik)<input id="pm-biaya" class="txt" inputmode="numeric" value="${v("biaya_per_pakai")}"></label></div>
+  <label class="row" for="pm-aktif" style="justify-content:flex-start;gap:10px"><input id="pm-aktif" type="checkbox"${e.aktif?" checked":""}><span>Langsung nyala</span></label>
+  <div class="row" style="gap:8px"><button type="button" class="btn" id="pm-simpan">Simpan promo</button>${e.id?`<button type="button" class="btn ghost" id="pm-batal">Batal ubah</button>`:""}</div></div></details></section>`}
+function bindMesinPromo(){const ulang=async()=>{promoD=null;await render()};const D=promoD;if(!D)return;
+  const m=$("promo-mesin");if(m)m.onchange=async()=>{try{await rpc("kk_promo_set",{p_key:"promo_aktif",p_value:m.checked?1:0});toast(m.checked?"Mesin promo nyala.":"Mesin promo mati.")}catch(e){m.checked=!m.checked;toast(errMsg(e))}};
+  const byId=id=>(D.promo||[]).find(p=>String(p.id)===String(id));
+  document.querySelectorAll("[data-promo-aktif]").forEach(c=>c.onchange=async()=>{try{await rpc("kk_promo_simpan",{p:{...byId(c.dataset.promoAktif),aktif:c.checked}});await ulang()}catch(e){c.checked=!c.checked;toast(errMsg(e))}});
+  document.querySelectorAll("[data-promo-ubah]").forEach(b=>b.onclick=()=>{promoEdit={...byId(b.dataset.promoUbah)};render()});
+  const bt=$("pm-batal");if(bt)bt.onclick=()=>{promoEdit=null;render()};
+  const s=$("pm-simpan");if(s)s.onclick=e=>G.sibuk(e.currentTarget,async()=>{const n=id=>$(id).value.replace(/\D/g,"");
+    const p={id:promoEdit&&promoEdit.id||"",nama:$("pm-nama").value,hadiah_jenis:$("pm-jenis").value,hadiah_nilai:n("pm-nilai"),hadiah_produk:$("pm-produk").value,
+      hari:[...document.querySelectorAll("[data-pm-hari]:checked")].map(x=>+x.dataset.pmHari),jam_dari:n("pm-jd"),jam_sampai:n("pm-js"),min_belanja:n("pm-min"),kelipatan:n("pm-kel"),
+      kode:$("pm-kode").value,sasaran:$("pm-sas").value,kuota_bulan:n("pm-kuota"),per_member_bulan:n("pm-pm"),maks_diskon:n("pm-maks"),biaya_per_pakai:n("pm-biaya"),aktif:$("pm-aktif").checked};
+    if(!p.nama.trim())return toast("Nama promo belum diisi.");if(!+p.kuota_bulan)toast("Kuota per bulan 0: promo belum akan berlaku.");
+    try{await rpc("kk_promo_simpan",{p});promoEdit=null;toast("Promo tersimpan.");await ulang()}catch(x){toast(errMsg(x))}})}
 const KABAR_K={lama:"Lama tidak datang (14-60 hari)",cap_hampir:"Kartu cap tinggal sedikit",hadiah:"Hadiah belum diambil",sahabat:"Sahabat Kolam"};
 const KABAR_PESAN={lama:n=>`Halo ${n}, sudah lama nggak mampir ke karavan Tjap Dua Koi. Kartu capmu masih nunggu. Kalau lewat, mampir ya.`,
   cap_hampir:(n,s)=>`Halo ${n}, kartu cap Kolam Koi kamu tinggal ${s} cap lagi buat dapat hadiah. Ditunggu di karavan Tjap Dua Koi.`,
@@ -228,7 +272,7 @@ function vBiayaPromo(){const B=pelBiaya;if(!B)return `<section class="card"><h2>
   ${(B.baris||[]).map((r,i)=>`<tr><td>${esc(r.item)}</td><td>${r.dipakai}</td><td><input class="txt" style="max-width:110px" inputmode="numeric" aria-label="Biaya ${esc(r.item)}" data-biaya-item="${esc(r.item)}" value="${r.biaya??""}"></td></tr>`).join("")}</tbody></table>
   <label for="pl-anggaran">Anggaran promo per bulan (Rp)<input id="pl-anggaran" class="txt" inputmode="numeric" value="${B.anggaran||""}"></label>
   <button type="button" class="btn" id="pl-biaya-simpan">Simpan biaya &amp; anggaran</button></section>`}
-function bindPelanggan(){bindKabar();const ulang=async()=>{pelAtur=pelCorong=pelKritik=pelBiaya=null;await render()};
+function bindPelanggan(){bindKabar();bindMesinPromo();const ulang=async()=>{pelAtur=pelCorong=pelKritik=pelBiaya=null;await render()};
   const angka=v=>{const t=String(v).replace(/\D/g,"");return t===""?NaN:+t};
   document.querySelectorAll("[data-pl-sakelar]").forEach(c=>c.onchange=async()=>{try{await rpc("kk_pelanggan_set",{p_key:c.dataset.plSakelar,p_value:c.checked?1:0});toast(c.checked?"Dinyalakan.":"Dimatikan.");pelAtur=null}catch(e){c.checked=!c.checked;toast(errMsg(e))}});
   const s=$("pl-simpan");if(s)s.onclick=e=>G.sibuk(e.currentTarget,async()=>{try{for(const i of document.querySelectorAll("[data-pl-angka]")){const v=angka(i.value);if(isNaN(v))throw new Error("Isi angka saja.");
