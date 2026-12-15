@@ -107,6 +107,7 @@ begin
   end if;
   return new;
 end $$;
+revoke execute on function public.pos__stok_tandai_terlambat() from public, anon, authenticated;
 drop trigger if exists pos_stock_counts_terlambat on public.pos_stock_counts;
 create trigger pos_stock_counts_terlambat before insert on public.pos_stock_counts
   for each row execute function public.pos__stok_tandai_terlambat();
