@@ -33,8 +33,8 @@ def test_ditolak_tidak_dihitung(db, toko):
 def test_sakit_dihitung_hanya_bila_disetel(db, toko):
     db.sql("select pos_sdm_set('{\"libur_bulan\": 1}')", sebagai=toko.pemilik)
     db.sql(f"insert into pos_leave(user_id, day, kind, reason, status) values ('{toko.kasir['sub']}', {hari(9)}, 'sakit', 'Demam tinggi sekali', 'ok')")
-    ajukan(db, toko.kasir, hari(1))  # sakit tidak dihitung (bawaan)
-    db.sql("select pos_leave_decide(id, false) from pos_leave where kind = 'libur'", sebagai=toko.pemilik)
+    a = ajukan(db, toko.kasir, hari(1))  # sakit tidak dihitung (bawaan)
+    db.sql(f"select pos_leave_decide({a['id']}, false)", sebagai=toko.pemilik)
     db.sql("select pos_sdm_set('{\"libur_bulan_sakit\": true}')", sebagai=toko.pemilik)
     with pytest.raises(SqlError, match="sudah 1 dari 1"):
         ajukan(db, toko.kasir, hari(2))
