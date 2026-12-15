@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<meta name="robots" content="noindex">
+<title>Layar pelanggan · Tjap Dua Koi</title>
+<style>
+:root{--hijau:#0B3A26;--krem:#F6EFDF;--emas-teks:#E2C374}
+html,body{margin:0;min-height:100%;background:var(--hijau);color:var(--krem);font:500 clamp(18px,2.2vw,30px)/1.4 system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:5vh 5vw;display:grid;gap:3vh}
+.sambut{font-size:2em;text-align:center;margin:20vh 0 0}.sambut b{color:var(--emas-teks)}
+.baris{list-style:none;margin:0;padding:0;display:grid;gap:1.2vh}.baris li{display:flex;justify-content:space-between;gap:2vw;border-bottom:1px solid rgba(246,239,223,.2);padding-bottom:1vh}
+.baris small{opacity:.8}.total{display:flex;justify-content:space-between;font-size:1.8em;margin:0}.total b{color:var(--emas-teks)}
+.qris{margin:0;text-align:center}.qris img{width:min(46vh,90%);background:#fff;border-radius:16px;padding:12px}
+.antre{text-align:center;font-size:1.4em}.antre b{font-size:3em;color:var(--emas-teks)}.kecil{text-align:center;opacity:.85}
+</style>
+</head>
+<body>
+<main id="isi" aria-live="polite"></main>
+<script src="layar.js"></script>
+<script src="layar-pelanggan.js"></script>
+</body>
+</html>

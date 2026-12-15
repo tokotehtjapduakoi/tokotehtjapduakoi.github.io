@@ -30,3 +30,8 @@ html,body{margin:0;height:100%;background:var(--hijau);color:var(--krem);overflo
 .poster.kiri{left:6vw;transform:rotate(-6deg)}.poster.kanan{right:6vw;transform:rotate(5deg)}
 #poster{z-index:1}.koi{z-index:2}
 @media (prefers-reduced-motion:reduce){.koi{animation:none}.koi-a{transform:translate(2vw,0)}.koi-b{transform:translate(-2vw,0)}.poster img{transition:none}}
+
+/* Antrean pesanan di TV (?antrean=1): nomor siap besar, emas terang di hijau (5,8:1) */
+.antrean-tv{position:absolute;right:3vw;bottom:9vh;min-width:22vw;padding:1.6vh 2vw;border:3px solid var(--emas);border-radius:16px;background:rgba(8,48,31,.92);text-align:center}
+.antrean-tv p{margin:0}.at-judul{font:600 clamp(14px,1.6vw,28px) Oswald,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.at-siap{font:700 clamp(40px,6vw,110px)/1.1 Oswald,sans-serif;color:var(--emas-teks)}.at-dibuat{font:500 clamp(13px,1.3vw,22px) Oswald,sans-serif;opacity:.85}

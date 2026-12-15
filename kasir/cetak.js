@@ -19,7 +19,13 @@ try{if(g.document&&g.Image){const sk=document.currentScript&&document.currentScr
 // Cara: "gambar" (PNG -> Bagikan -> app printer; bawaan bila HP bisa membagikan file), "bt" (Bluetooth langsung), "browser" (Print).
 // Bawaan: Bluetooth langsung bila browser bisa (Chrome Android, Bluefy iPhone), lalu Gambar bila bisa Bagikan, terakhir Print.
 function setelan(){let s={};try{s=JSON.parse(localStorage.getItem(KUNCI)||"{}")||{}}catch(e){}
-  return {mm:KOLOM[s.mm]?s.mm:58,cara:["gambar","bt","browser"].includes(s.cara)?s.cara:(btBisa()?"bt":bisaBagi()?"gambar":"browser"),otomatis:!!s.otomatis}}
+  return {mm:KOLOM[s.mm]?s.mm:58,cara:["gambar","bt","browser"].includes(s.cara)?s.cara:(btBisa()?"bt":bisaBagi()?"gambar":"browser"),otomatis:!!s.otomatis,
+    // Struk: ringkas (hemat kertas), bagian yang disembunyikan, pesan kaki sendiri. Label gelas: mati / printer yang sama /
+    // gambar ke app printer label / printer Bluetooth kedua (kasir/printer2.js). Bawaan mati sampai printer label ada.
+    ringkas:!!s.ringkas,sembunyi:Array.isArray(s.sembunyi)?s.sembunyi.filter(x=>BAGIAN.includes(x)):[],kaki:typeof s.kaki==="string"?s.kaki.slice(0,120):"",
+    label:["mati","sama","gambar","bt2"].includes(s.label)?s.label:"mati"}}
+const BAGIAN=["logo","alamat","kasir","kartu","ig"];
+const opsiStruk=()=>{const s=setelan();return {ringkas:s.ringkas,sembunyi:s.sembunyi,kaki:s.kaki}};
 function simpan(p){const s={...setelan(),...p};try{localStorage.setItem(KUNCI,JSON.stringify(s))}catch(e){}return s}
 
 /* ---------- Arsip isi nota (per HP) untuk cetak ulang lengkap: kode klaim, uang diterima, diskon tidak ada di server ---------- */
@@ -52,13 +58,14 @@ const tgl=iso=>{const d=new Date(iso||Date.now());if(isNaN(d))return "";
 
 /* d: {no, at, kasir, nama, antre, baris:[{qty,item,variant,price}], sub, diskon, total, metode, uang, kembali, kode, urlKlaim, ulang, uji}
    Hasil: blok [{t, tebal?, besar?} | {qr:url}] — sama untuk tampilan cetak browser dan ESC/POS. */
-function blok(d,mm){const w=KOLOM[mm]||32,B=[],garis={t:"-".repeat(w)},ganda={t:"=".repeat(w)},T=(t,o)=>B.push({t,...o});
-  if(!d.uji)B.push({logo:true});
+function blok(d,mm,o){o=o||opsiStruk();const sem=new Set(o.sembunyi||[]),r=!!o.ringkas;
+  const w=KOLOM[mm]||32,B=[],garis={t:"-".repeat(w)},ganda={t:(r?"-":"=").repeat(w)},T=(t,x)=>B.push({t,...x});
+  if(!d.uji&&!sem.has("logo"))B.push({logo:true});
   if(d.uji)tengah("*** NOTA UJI - BUKAN TRANSAKSI ***",w).forEach(t=>T(t,{tebal:true}));
-  tengah(TOKO[0],w).forEach(t=>T(t,{tebal:true}));TOKO.slice(1).forEach(s=>tengah(s,w).forEach(t=>T(t)));
+  tengah(TOKO[0],w).forEach(t=>T(t,{tebal:true}));if(!r&&!sem.has("alamat"))TOKO.slice(1).forEach(s=>tengah(s,w).forEach(t=>T(t)));
   if(d.ulang)tengah("** CETAK ULANG **",w).forEach(t=>T(t));
   B.push(ganda);
-  const info=[["No",d.no||"(belum terkirim)"],["Tanggal",tgl(d.at)],["Kasir",d.kasir],["Nama",d.nama],["Antrean",d.antre]].filter(x=>x[1]!=null&&x[1]!=="");
+  const info=[["No",d.no||"(belum terkirim)"],["Tanggal",tgl(d.at)],["Kasir",r||sem.has("kasir")?null:d.kasir],["Nama",d.nama],["Antrean",d.antre]].filter(x=>x[1]!=null&&x[1]!=="");
   for(const [k,v] of info)bungkus(v,w-9).forEach((t,i)=>T((i?"":k.padEnd(7)+": ").padStart(i?9:0)+t));
   B.push(garis);
   for(const l of d.baris||[]){const nama=[l.item,l.variant].filter(Boolean).join(" ");
@@ -70,15 +77,30 @@ function blok(d,mm){const w=KOLOM[mm]||32,B=[],garis={t:"-".repeat(w)},ganda={t:
   // TOTAL huruf ganda (lebar & tinggi) di setengah kolom; tidak muat = tinggi ganda saja
   const w2=Math.floor(w/2),tot=kiriKanan("TOTAL",rp(d.total),w2);
   if(tot.length===1)T(tot[0],{tebal:true,besar:true,lebar:true});else kiriKanan("TOTAL",rp(d.total),w).forEach(t=>T(t,{tebal:true,besar:true}));
-  if(n)T(" ".repeat(Math.max(0,w-`${n} item`.length))+`${n} item`);
+  if(n&&!r)T(" ".repeat(Math.max(0,w-`${n} item`.length))+`${n} item`);
   if(d.metode)kiriKanan("Bayar",d.metode,w).forEach(t=>T(t));
   if(d.uang!=null&&d.uang>0){kiriKanan("Diterima",rp(d.uang),w).forEach(t=>T(t));kiriKanan("Kembalian",rp(d.kembali||0),w).forEach(t=>T(t))}
-  if(d.kode&&d.urlKlaim&&!d.uji){B.push(garis);tengah("Scan QR, tarik kartu koi gratis",w).forEach(t=>T(t));tengah("Berlaku 24 jam",w).forEach(t=>T(t));B.push({qr:d.urlKlaim});
-    tengah("Kode: "+d.kode,w).forEach(t=>T(t,{tebal:true}));tengah("QR pudar? Ketik kodenya di",w).forEach(t=>T(t));tengah("Kolam Koi, tab Tarik",w).forEach(t=>T(t))}
-  B.push(ganda);tengah("Terima kasih sudah mampir!",w).forEach(t=>T(t,{tebal:true}));
-  tengah("@tokoteh.tjapduakoi",w).forEach(t=>T(t));
-  tengah(`~ ~  ${IKAN}  ~ ~`,w).forEach(t=>T(t));
+  if(d.kode&&d.urlKlaim&&!d.uji&&!sem.has("kartu")){B.push(garis);tengah(r?"Scan QR: nota + kartu koi gratis":"Scan QR, tarik kartu koi gratis",w).forEach(t=>T(t));
+    if(!r)tengah("Berlaku 24 jam",w).forEach(t=>T(t));B.push({qr:d.urlKlaim});
+    tengah("Kode: "+d.kode,w).forEach(t=>T(t,{tebal:true}));if(!r){tengah("QR pudar? Ketik kodenya di",w).forEach(t=>T(t));tengah("Kolam Koi, tab Tarik",w).forEach(t=>T(t))}}
+  B.push(ganda);
+  const kaki=ascii(o.kaki||"").slice(0,90);
+  if(kaki)tengah(kaki,w).slice(0,3).forEach(t=>T(t,{tebal:true,kaki:true}));else tengah("Terima kasih sudah mampir!",w).forEach(t=>T(t,{tebal:true}));
+  if(!sem.has("ig"))tengah("@tokoteh.tjapduakoi",w).forEach(t=>T(t));
+  if(!r)tengah(`~ ~  ${IKAN}  ~ ~`,w).forEach(t=>T(t));
   return B}
+
+/* ---------- Label stiker gelas: satu label per cup, otomatis dari isi nota (tanpa ketukan tambahan) ---------- */
+// d.baris[].variant sudah memuat ukuran, pilihan "(...)" dan catatan "“...”" (barisNota di kasir.js).
+function labelBlok(d,mm){if(!d||d.uji)return [];const w=KOLOM[mm]||32,cup=[];
+  for(const l of d.baris||[])for(let i=0;i<(Number(l.qty)||0);i++)cup.push(l);
+  const jam=tgl(d.at).slice(-5),siapa=[d.antre!=null&&d.antre!==""?"#"+d.antre:"",ascii(d.nama||"").toUpperCase()].filter(Boolean).join(" ")||jam;
+  return cup.map((l,i)=>{const B=[],T=(t,x)=>B.push({t,...x}),urut=`${i+1}/${cup.length}`;
+    kiriKanan(siapa,urut,Math.floor(w/2),"").forEach(t=>T(t,{tebal:true,lebar:true}));
+    bungkus(l.item,w).forEach(t=>T(t,{tebal:true}));
+    bungkus(l.variant||"",w,"  ").filter(t=>t.trim()).forEach(t=>T(t));
+    if(siapa!==jam)T(jam);
+    return B})}
 const teks=(d,mm)=>blok(d,mm).filter(b=>!b.logo).map(b=>b.qr?"[QR]":b.t);
 
 /* ---------- Cara 1: jendela cetak browser ---------- */
@@ -117,19 +139,25 @@ function qrRaster(t,lebarTitik){const q=g.qrcode(0,"M");q.addData(t);q.make();co
 function logoRaster(L){const bw=L/8,kiri=Math.floor((L-LOGO.w)/2),out=[0x1d,0x76,0x30,0,bw&255,bw>>8,LOGO.h&255,LOGO.h>>8];
   for(let y=0;y<LOGO.h;y++)for(let bx=0;bx<bw;bx++){let b=0;for(let k=0;k<8;k++){const x=bx*8+k-kiri;if(x>=0&&x<LOGO.w&&LOGO.hitam[y*LOGO.w+x])b|=0x80>>k}out.push(b)}
   out.push(0x0a);return out}
-function escpos(d,mm){const out=[0x1b,0x40]; // ESC @
-  for(const b of blok(d,mm)){
+function escpos(d,mm){return escposDari(blok(d,mm),mm)}
+function escposDari(BL,mm,awal=true){const out=awal?[0x1b,0x40]:[]; // ESC @
+  for(const b of BL){
     if(b.logo){if(LOGO)out.push(...logoRaster(TITIK[mm]));continue}
     if(b.qr){out.push(...qrRaster(b.qr,TITIK[mm]));continue}
     const uk=b.lebar?0x11:b.besar?0x01:0; // GS ! : 0x01 tinggi ganda, 0x11 tinggi & lebar ganda (baris sudah dipotong setengah kolom)
     if(b.tebal)out.push(0x1b,0x45,1);if(uk)out.push(0x1d,0x21,uk);
     for(const ch of b.t)out.push(ch.charCodeAt(0));out.push(0x0a);
     if(uk)out.push(0x1d,0x21,0);if(b.tebal)out.push(0x1b,0x45,0)}
-  out.push(0x1b,0x64,4);return new Uint8Array(out)} // majukan 4 baris untuk disobek
+  if(!awal)return out;out.push(0x1b,0x64,4);return new Uint8Array(out)} // majukan 4 baris untuk disobek
+// Label: tiap label dipisah garis potong (printer 58 mm tanpa pisau), di akhir maju kertas.
+function escposLabel(d,mm){const L=labelBlok(d,mm),out=[0x1b,0x40],potong=tengah("- - potong - -",KOLOM[mm]||32)[0];
+  L.forEach((B,i)=>{if(i)out.push(0x0a,...escposDari([{t:potong}],mm,false),0x0a);out.push(...escposDari(B,mm,false))});
+  out.push(0x1b,0x64,4);return new Uint8Array(out)}
 
 /* ---------- Cara 3: gambar PNG hitam-putih (384/576 px) lalu menu Bagikan -> app printer bawaan printer (iPhone & Android) ---------- */
 function bisaBagi(){try{return !!(g.navigator&&navigator.canShare&&navigator.canShare({files:[new File([""],"n.png",{type:"image/png"})]}))}catch(e){return false}}
-function gambar(d,mm){const W=TITIK[mm],cols=KOLOM[mm],B=blok(d,mm),qrPx=Math.min(240,W-48);
+function gambar(d,mm){return gambarDari(blok(d,mm),mm)}
+function gambarDari(B,mm){const W=TITIK[mm],cols=KOLOM[mm],qrPx=Math.min(240,W-48);
   const c=document.createElement("canvas"),x=c.getContext("2d");
   let fs=Math.floor(W/cols/0.6);x.font=`700 ${fs}px "Courier New",monospace`;
   const lebarTeks=x.measureText("M".repeat(cols)).width;if(lebarTeks>W)fs=Math.floor(fs*W/lebarTeks); // huruf mono HP lebih lebar: kecilkan
@@ -163,7 +191,17 @@ async function cetak(d){const s=setelan();
     return {ok:true}}
   catch(e){log("cetak nota gagal",e);return {ok:false,pesan:"Nota tidak tercetak: "+((e&&e.message)||"printer bermasalah")+". Transaksi tetap tersimpan."}}}
 
-const K={setelan,simpan,arsipkan,dariArsip,blok,teks,bungkus,cetak,sambung,btBisa,bisaBagi,namaPrinter,escpos,gambar,KOLOM};
+// Label gelas setelah nota (dipanggil kasir.js setelah cetak nota / Lunas). Tidak pernah melempar; label gagal tidak menahan transaksi.
+async function cetakLabel(d){const s=setelan();if(s.label==="mati"||!d||d.uji)return {ok:true,lewat:true};
+  const L=labelBlok(d,s.mm);if(!L.length)return {ok:true,lewat:true};
+  try{if(s.label==="bt2"){const P=g.KasirPrinter2;if(!P)throw new Error("Modul printer label belum termuat");await P.kirim(escposLabel(d,s.mm))}
+    else if(s.label==="sama"&&s.cara==="bt"&&btBisa()){await B().mulai();await B().kirim(escposLabel(d,s.mm))}
+    else{const garisPotong=[{t:"- - - - potong - - - -"}],semua=L.flatMap((x,i)=>i?[...garisPotong,...x]:x),c=gambarDari(semua,s.mm);
+      if(B().bagikan)await B().bagikan(c,`label-${String(d.no||"koi").replace(/[^A-Za-z0-9-]/g,"")}.png`);else throw new Error("Bagikan gambar tidak didukung browser ini")}
+    return {ok:true}}
+  catch(e){log("cetak label gagal",e);return {ok:false,pesan:"Label tidak tercetak: "+((e&&e.message)||"printer bermasalah")+". Nota tetap tersimpan."}}}
+
+const K={setelan,simpan,arsipkan,dariArsip,blok,teks,bungkus,cetak,sambung,btBisa,bisaBagi,namaPrinter,escpos,gambar,KOLOM,BAGIAN,labelBlok,escposLabel,cetakLabel,gambarDari};
 g.KasirCetak=K;
 if(typeof module==="object"&&module.exports)module.exports=K;
 })(typeof globalThis!=="undefined"?globalThis:window);

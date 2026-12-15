@@ -356,7 +356,8 @@ function vBayar(){const c=cat(),h=hitung();
   return `<section class="card"><div class="head"><h2>Bayar</h2><button type="button" class="btn sm ghost" id="balik">← Keranjang</button></div>
   <div id="ringkas">${vRingkas(h)}</div>
   <label for="nama-gelas">Nama di gelas (untuk antrean)<input id="nama-gelas" maxlength="30" autocomplete="off" autocapitalize="words" value="${esc(J.nama)}" placeholder="mis. Budi"></label>
-  <div><div class="small muted">Cara bayar</div><div class="metode">${c.methods.map(m=>`<button type="button" data-metode="${esc(m.id)}" aria-pressed="${String(m.id)===String(J.metode)}"${J.online&&m.kind!=="qris"?" disabled":""}>${esc(m.name)}</button>`).join("")}</div>${J.online?`<p class="small">Pesanan online ${esc(J.online.code)}: dibayar QRIS oleh pelanggan. Pastikan uang sudah masuk di aplikasi merchant sebelum Lunas.</p>`:""}</div>
+  <div><div class="small muted">Cara bayar</div><div class="metode">${c.methods.map(m=>`<button type="button" data-metode="${esc(m.id)}" aria-pressed="${String(m.id)===String(J.metode)}"${J.online&&m.kind!=="qris"?" disabled":""}>${esc(m.name)}</button>`).join("")}</div>${J.online?`<p class="small">Pesanan online ${esc(J.online.code)}: dibayar QRIS oleh pelanggan. Pastikan uang sudah masuk di aplikasi merchant sebelum Lunas.</p>`:""}
+  ${!J.online&&(metodeAktif()||{}).kind==="qris"?`<figure class="qris-tampil"><img id="qris-toko" src="../menu/qris.png" alt="QRIS Toko Teh Tjap Dua Koi" loading="lazy"><figcaption class="small muted">Hadapkan ke pembeli. Cocokkan uang masuk di aplikasi merchant sebelum Lunas.</figcaption></figure>`:""}</div>
   ${h.tunai?`<div class="tunai"><label for="uang">Uang diterima<input id="uang" inputmode="numeric" autocomplete="off" value="${esc(J.uang)}"></label>
   <div class="cepat"><button type="button" data-cepat="pas">Uang pas</button>${[20000,50000,100000].map(n=>`<button type="button" data-cepat="${n}">${n/1000}rb</button>`).join("")}</div>
   <p id="kembali" class="kembali">${vKembali(h)}</p></div>`:metodeAktif()?`<div class="tunai"><label for="campur">Sebagian tunai? (opsional, Rp)<input id="campur" inputmode="numeric" autocomplete="off" value="${esc(J.campur)}" placeholder="0"></label>
@@ -415,7 +416,9 @@ function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
   ${ada?`<p class="tengah-teks small">Kode: <span class="kode" id="kode-klaim">${esc(K.tampil(s.kode))}</span></p>`:""}
   <p class="small muted tengah-teks">Hadapkan layar ke pembeli: <b>"Kak, scan QR-nya ya. Poinnya bisa ditukar minuman gratis."</b></p>
   <div class="kirim-wa"><label for="wa-pelanggan">No. WhatsApp pelanggan (boleh kosong)<input id="wa-pelanggan" type="tel" inputmode="tel" autocomplete="off" maxlength="20" placeholder="08..."></label>
-  <a class="btn ghost" id="kirim-wa" target="_blank" rel="noopener" href="${esc(K.linkWaPelanggan("",{no:r.no,total:r.total,kode:s.kode}))}">Kirim nota ke WA</a></div>`:""}
+  <a class="btn ghost" id="kirim-wa" target="_blank" rel="noopener" href="${esc(K.linkWaPelanggan("",{no:r.no,total:r.total,kode:s.kode}))}">Kirim nota ke WA</a>
+  <div class="aksi2"><button type="button" class="btn ghost" id="bagi-nota" data-link="${esc(tautan)}">Bagikan tautan nota</button>
+  <a class="btn ghost" id="email-nota" href="mailto:?subject=${encodeURIComponent("Nota Tjap Dua Koi "+(r.no||""))}&amp;body=${encodeURIComponent("Nota kamu: "+tautan)}">Kirim lewat email</a></div></div>`:""}
   ${r.code_status==="ditahan"?`<p class="muted">Kode klaim ditahan sementara, kartu muncul setelah pemilik melepas tahanan.</p>`:""}
   ${r.code_status==="tidak_ada"?`<p class="muted">Total Rp0: tidak ada kartu koi untuk nota ini.</p>`:""}
   <div class="aksi">${tombolCetak()}<button type="button" class="btn" id="baru">Nota baru</button></div></section>`}
@@ -480,7 +483,9 @@ async function lunas(){if(!bisaLunas())return;J.sibuk=true;J.pesan="";segarBayar
     if(ok)Object.assign(s,{hasil:ok.hasil,kode:ok.kode,antre:false});
     else{const it=await Antrean.ambil(p.id).catch(()=>null);if(it)s.kode=it.payload.code}
     J.selesai=s;J.tahap="selesai";getar(15);ting(true);KasirCetak.arsipkan(dataStruk(s));
-    if(KasirCetak.setelan().otomatis&&!s.uji)setTimeout(()=>{if(J.selesai===s)cetakStruk(dataStruk(s))},400);
+    {const c=KasirCetak.setelan();
+      if(c.otomatis&&!s.uji)setTimeout(()=>{if(J.selesai===s)cetakStruk(dataStruk(s))},400);
+      else if(c.label!=="mati"&&!s.uji)setTimeout(()=>{if(J.selesai===s)cetakLabel(dataStruk(s))},400)}
     try{localStorage.setItem("kasir.terakhir."+S.user.id,JSON.stringify(J.cart.map(l=>({...l,note:""}))))}catch(e){}
     // perkiraan tunggu: pesanan yang belum siap di antrean × ±3 menit (rata-rata kasar)
     // tiket iPadBooth dibuat server saat nota lunas memuat item booth (booth/setup.sql)
@@ -502,6 +507,9 @@ function bindJual(){
   if(S.tab==="kas"){bindKas();return}
   if(J.tahap==="selesai"){$("baru").onclick=()=>{J=J0();render()};bindCetak(()=>dataStruk(J.selesai));
     const wi=$("wa-pelanggan"),wl=$("kirim-wa");
+    const bn=$("bagi-nota");if(bn)bn.onclick=async()=>{const u=bn.dataset.link; // nomor/email pelanggan tidak disimpan
+      try{if(navigator.share){await navigator.share({title:"Nota Tjap Dua Koi",url:u});return}await navigator.clipboard.writeText(u);toast("Tautan nota disalin","ok")}
+      catch(e){if(!e||e.name!=="AbortError")toast("Tautan: "+u,"ok")}};
     if(wi&&wl)wi.oninput=()=>{const s=J.selesai,r=s.hasil||{};wl.href=KasirKode.linkWaPelanggan(wi.value,{no:r.no,total:r.total,kode:s.kode})};
     return}
   if(J.tahap==="bayar"){bindBayar();return}
@@ -552,6 +560,7 @@ function bindJual(){
     if(!J.metode&&cat().methods.length)J.metode=cat().methods[0].id;J.pesan="";J.tahap="bayar";render()}}
 function bindBayar(){
   $("balik").onclick=()=>{J.tahap="menu";render()};
+  const qi=$("qris-toko");if(qi)qi.onerror=()=>{qi.closest("figure").hidden=true}; // gambar QRIS belum diunggah: sembunyikan
   document.querySelectorAll("[data-metode]").forEach(b=>b.onclick=()=>{const m=cat().methods.find(x=>String(x.id)===b.dataset.metode);
     if(J.online&&(!m||m.kind!=="qris"))return;J.metode=b.dataset.metode;render()});
   const u=$("uang");if(u)u.oninput=()=>{J.uang=u.value;segarBayar()};
@@ -984,7 +993,11 @@ async function cetakStruk(d){const b=$("cetak-nota");let anim=null;
   if(b){b.disabled=true;b.textContent="Mencetak…";b.insertAdjacentHTML("afterend",PRINTER);anim=b.nextElementSibling}
   KasirCetak.arsipkan(d);let r;try{r=await KasirCetak.cetak(d)}finally{if(anim)anim.remove()}
   if(b&&b.isConnected){b.disabled=false;b.textContent=d.ulang?"Cetak ulang":"Cetak nota"}
-  if(!r.ok)toast(r.pesan,"galat")}
+  if(!r.ok)toast(r.pesan,"galat");
+  if(!d.ulang)await cetakLabel(d)} // label gelas ikut otomatis setelah nota (setelan Label)
+const LABEL_SUDAH=new Set(); // satu nota = satu kali label (Lunas otomatis atau setelah cetak nota), cetak ulang nota tidak menggandakan label
+async function cetakLabel(d){if(d.id&&LABEL_SUDAH.has(d.id))return {ok:true,lewat:true};
+  const r=await KasirCetak.cetakLabel(d);if(r.ok&&!r.lewat&&d.id)LABEL_SUDAH.add(d.id);if(!r.ok)toast(r.pesan,"galat");return r}
 function bindCetak(data){const b=$("cetak-nota");if(b)b.onclick=()=>cetakStruk(data())}
 function vAturCetak(){const C=KasirCetak,bt=C.btBisa();if(!bt&&C.setelan().cara==="bt")C.simpan({cara:"browser"});
   const s=C.setelan(),nm=C.namaPrinter();
@@ -997,11 +1010,36 @@ function vAturCetak(){const C=KasirCetak,bt=C.btBisa();if(!bt&&C.setelan().cara=
   <ul class="small panduan-cetak"><li><b>iPhone:</b> buka Kasir di browser Bluefy untuk "Bluetooth langsung", atau pakai "Gambar ke app printer" di Safari.</li>
   <li><b>Android:</b> paling cepat "Bluetooth langsung" di Chrome; kalau printer tidak mau tersambung, pakai "Gambar ke app printer".</li></ul>
   <label class="saklar" for="cetak-otomatis"><input type="checkbox" id="cetak-otomatis"${s.otomatis?" checked":""}> Cetak otomatis setelah Lunas</label>
-  <button type="button" class="btn ghost" id="cetak-contoh">Cetak contoh</button></div>`}
+  <fieldset class="cetak-struk"><legend class="small muted">Isi nota</legend>
+  <label class="saklar" for="struk-ringkas"><input type="checkbox" id="struk-ringkas"${s.ringkas?" checked":""}> Nota ringkas (hemat kertas)</label>
+  ${[["logo","Logo"],["alamat","Alamat toko"],["kasir","Nama kasir"],["kartu","QR kartu koi"],["ig","Instagram"]].map(([k,n])=>`<label class="saklar" for="tampil-${k}"><input type="checkbox" data-struk-bagian="${k}" id="tampil-${k}"${s.sembunyi.includes(k)?"":" checked"}> Tampilkan ${n}</label>`).join("")}
+  <label for="struk-kaki">Pesan di kaki nota (kosong = "Terima kasih sudah mampir!")<input id="struk-kaki" maxlength="90" autocomplete="off" value="${esc(s.kaki)}" placeholder="mis. Sampai jumpa di karavan!"></label></fieldset>
+  <fieldset class="cetak-label"><legend class="small muted">Label stiker gelas (otomatis tiap Lunas)</legend>
+  <div class="metode" role="group" aria-label="Cara cetak label">${[["mati","Mati"],["sama","Printer nota"],["gambar","Gambar ke app label"],["bt2","Printer label Bluetooth"]].map(([k,n])=>`<button type="button" data-label-cara="${k}" aria-pressed="${s.label===k}"${k==="bt2"&&!(window.KasirPrinter2&&KasirPrinter2.didukung())?" disabled":""}>${n}</button>`).join("")}</div>
+  ${s.label==="bt2"?`<p class="small">Printer label: <b>${esc((window.KasirPrinter2&&KasirPrinter2.nama())||"belum disambungkan")}</b></p><button type="button" class="btn ghost" id="label-sambung">Sambungkan printer label</button>`:""}
+  ${s.label!=="mati"?`<button type="button" class="btn ghost" id="label-contoh">Cetak label contoh</button>`:""}</fieldset>
+  <button type="button" class="btn ghost" id="cetak-contoh">Cetak contoh</button>
+  <button type="button" class="btn ghost" id="cetak-qris">Cetak QRIS toko (untuk meja)</button>
+  ${(()=>{const L=window.KasirLayar?KasirLayar.setelan():{};return `<fieldset class="cetak-layar"><legend class="small muted">Layar tambahan (bawaan mati)</legend>
+  <label class="saklar" for="layar-pelanggan"><input type="checkbox" id="layar-pelanggan"${L.pelanggan?" checked":""}> Layar pelanggan (keranjang + QRIS di layar kedua)</label>
+  ${L.pelanggan?`<a class="btn ghost" href="layar-pelanggan.html" target="_blank" rel="noopener">Buka layar pelanggan</a><p class="small muted">Buka di jendela kedua perangkat yang sama, geser ke monitor yang menghadap pembeli.</p>`:""}
+  <label class="saklar" for="layar-dapur"><input type="checkbox" id="layar-dapur"${L.dapur?" checked":""}> Mode layar dapur (HP/tablet ini langsung membuka Antrean, huruf besar)</label></fieldset>`})()}</div>`}
 function bindAturCetak(){const C=KasirCetak,ul=()=>{N.printer=true;render()};
   document.querySelectorAll("[data-cetak-mm]").forEach(b=>b.onclick=()=>{C.simpan({mm:Number(b.dataset.cetakMm)});ul()});
   document.querySelectorAll("[data-cetak-cara]").forEach(b=>b.onclick=()=>{C.simpan({cara:b.dataset.cetakCara});ul()});
   const o=$("cetak-otomatis");if(o)o.onchange=()=>C.simpan({otomatis:o.checked});
+  const lp2=$("layar-pelanggan");if(lp2)lp2.onchange=()=>{KasirLayar.simpan({pelanggan:lp2.checked});ul()};
+  const ld=$("layar-dapur");if(ld)ld.onchange=()=>{KasirLayar.simpan({dapur:ld.checked});render.dapur=0;ul()};
+  const rk=$("struk-ringkas");if(rk)rk.onchange=()=>C.simpan({ringkas:rk.checked});
+  document.querySelectorAll("[data-struk-bagian]").forEach(x=>x.onchange=()=>C.simpan({sembunyi:[...document.querySelectorAll("[data-struk-bagian]")].filter(y=>!y.checked).map(y=>y.dataset.strukBagian)}));
+  const kk=$("struk-kaki");if(kk)kk.onchange=()=>C.simpan({kaki:kk.value.trim()});
+  document.querySelectorAll("[data-label-cara]").forEach(b=>b.onclick=()=>{C.simpan({label:b.dataset.labelCara});ul()});
+  const ls=$("label-sambung");if(ls)ls.onclick=async()=>{ls.disabled=true;try{toast("Tersambung: "+await KasirPrinter2.sambung(),"ok")}catch(e){toast(errMsg(e),"galat")}ul()};
+  const lc=$("label-contoh");if(lc)lc.onclick=()=>cetakLabel({no:"CONTOH",at:new Date().toISOString(),nama:"Rina",antre:7,
+    baris:[{qty:1,item:"Teh Tarik Tjap Dua Koi",variant:"SIZE L (Less sugar)",price:22000}],total:22000});
+  const cq=$("cetak-qris");if(cq)cq.onclick=async()=>{const c=C.setelan(); // QRIS toko dicetak untuk ditempel di meja (gambar menu/qris.png)
+    try{const cara=await BoothCetak.cetakUlang(new URL("../menu/qris.png",location.href).href,"receipt",{struk_mm:c.mm,salinan:1,bt:c.cara==="bt"});
+      if(cara==="unduh")toast("Gambar QRIS disimpan; cetak lewat app printer.","ok")}catch(e){if(!e||e.name!=="NotFoundError")toast("QRIS belum tercetak: "+errMsg(e),"galat")}};
   const lp=document.querySelector(".cetak-lipat");if(lp)lp.ontoggle=()=>{N.printer=lp.open};
   const sb=$("cetak-sambung");if(sb)sb.onclick=async()=>{sb.disabled=true;
     try{toast("Tersambung: "+await C.sambung(),"ok")}catch(e){toast(errMsg(e),"galat")}ul()};
@@ -1233,10 +1271,18 @@ function vPutus(){return `<div class="head"><h1>Kasir</h1></div><section class="
   <p class="muted">Belum bisa memeriksa akun dan HP ini. Periksa sinyal, lalu coba lagi.</p><button type="button" class="btn" id="ulang">Coba lagi</button></section>`}
 function bindPutus(){$("ulang").onclick=()=>mulai("")}
 
+// Isi layar pelanggan: hanya yang dilihat pembeli (menu, jumlah, harga, total, QRIS, nomor antrean).
+function dataLayar(){const sl=J.tahap==="selesai"&&J.selesai,r=sl&&sl.hasil||{};
+  return {tahap:J.tahap,baris:sl?[]:barisNota(),total:sl?r.total:hitung().total,qris:!sl&&!J.online&&(metodeAktif()||{}).kind==="qris"&&J.tahap==="bayar",
+    antre:sl?KasirKode.antrean(r.no):null}}
 function render(){const app=$("app");
   if(!S.sb){app.innerHTML=`<section class="card"><h2>Belum disambungkan</h2><p class="muted">Isi <code>kasir/config.js</code> dengan Project URL dan kunci publishable Supabase.</p></section>`;return}
   const V={masuk:[vMasuk,bindMasuk],tunggu:[vTunggu,bindTunggu],jual:[vJual,bindJual],putus:[vPutus,bindPutus]}[S.screen];
+  const L=window.KasirLayar&&KasirLayar.setelan(); // layar tambahan (bawaan mati): mode dapur membuka Antrean, layar pelanggan ikut keranjang
+  if(L&&L.dapur&&S.screen==="jual"&&!render.dapur){render.dapur=1;S.tab="antrean"}
+  document.body.classList.toggle("dapur",!!(L&&L.dapur&&S.tab==="antrean"));
   app.innerHTML=V[0]();V[1]();const o=$("out");if(o)o.onclick=()=>keluar(false);
+  if(L&&L.pelanggan&&S.screen==="jual")KasirLayar.kirim(dataLayar());
   // Ganti layar/tab: masuk dengan fade+geser singkat (CSS .ganti). Render ulang di layar yang sama tidak beranimasi.
   const kunci=[S.screen,S.tab,S.tab==="jual"?J.tahap:"",N.sel?1:0].join("|");
   if(kunci!==render.kunci){if(render.kunci){app.classList.remove("ganti");void app.offsetWidth;app.classList.add("ganti")}render.kunci=kunci}
