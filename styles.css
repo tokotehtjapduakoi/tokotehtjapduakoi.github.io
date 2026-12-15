@@ -773,3 +773,30 @@ html:not(.kaya) .kolam-sisi, html:not(.kaya) .riak { display: none; }
 html:not(.kaya) .uap { display: none; }
 
 @media (prefers-reduced-motion: reduce) { .langit__senja, .langit__bintang, .hujan, .bulan { transition: none; } }
+
+/* F. jam hidup */
+.jam-hidup { margin: 8px 0 0; font: 600 14px/1.3 var(--f-teks, inherit); color: var(--hijau); }
+.jam-hidup.segera { color: var(--merah); }
+.jam-hidup:empty { display: none; }
+/* G. kembang api */
+.kembang-api { position: absolute; inset: 0 0 auto; width: 100%; height: 55%; pointer-events: none; }
+html:not(.kaya) .kembang-api { display: none; }
+/* H. lampion diketuk */
+.lampu .lt.diketuk { animation: goyang-kencang 1.6s cubic-bezier(.3, .6, .3, 1); }
+@keyframes goyang-kencang { 0% { transform: rotate(0); } 15% { transform: rotate(22deg); } 35% { transform: rotate(-16deg); } 55% { transform: rotate(10deg); } 75% { transform: rotate(-5deg); } 100% { transform: rotate(0); } }
+/* I. kucing kopitiam */
+.kucing { cursor: pointer; fill: #1F2A25; stroke: #1F2A25; }
+.kucing__badan > path:first-child, .kucing__kepala > * { stroke: #F2C46B; stroke-width: 1.6; paint-order: stroke; }
+.kucing__badan, .kucing__kepala { transform-box: fill-box; }
+.kucing__z text { font: 700 11px var(--f-judul, sans-serif); fill: #F6EFDF; stroke: none; opacity: 0; }
+.kaya .kucing__z text { animation: zzz 3s ease-in-out infinite; }
+.kaya .kucing__z text + text { animation-delay: -1.5s; }
+@keyframes zzz { 0% { opacity: 0; transform: translateY(4px); } 40% { opacity: .9; } 100% { opacity: 0; transform: translateY(-8px); } }
+.kucing__ekor { transform-box: fill-box; transform-origin: 0 100%; }
+.kaya .kucing__ekor { animation: ekor-kucing 4s ease-in-out infinite; }
+@keyframes ekor-kucing { 50% { transform: rotate(-12deg); } }
+.kucing.geliat .kucing__badan { transform-origin: 0 100%; animation: geliat 2s ease-in-out; }
+.kucing.geliat .kucing__kepala { transform-origin: 50% 100%; animation: kepala-naik 2s ease-in-out; }
+.kucing.geliat .kucing__z { display: none; }
+@keyframes geliat { 30%, 60% { transform: scaleX(1.18) scaleY(.85); } }
+@keyframes kepala-naik { 30%, 60% { transform: translate(-6px, -6px) rotate(-12deg); } }
