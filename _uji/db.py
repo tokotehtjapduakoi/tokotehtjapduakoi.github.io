@@ -100,6 +100,11 @@ class Db:
                             "update public.kk_program set value = 0 where key = 'ultah_voucher'; end $$;")
             # Kartu Tjap putaran pertama dimatikan di uji lain (menambah voucher); diuji di test_kolam_cap_putaran1.py
             cls._psql(nama, "update public.kk_program set value = 0 where key = 'cap1_aktif';")
+            # Ajak Teman versi kartu pertama (teman baru tanpa es teh, pengajak Struk Kenangan) dimatikan di uji lama:
+            # test_kolam_teman.py memakai aturan lama (keduanya es teh); aturan baru diuji di test_kolam_cap_putaran1.py
+            cls._psql(nama, "do $$ begin if exists (select 1 from information_schema.columns where table_name = 'kk_settings' "
+                            "and column_name = 'ajak_hadiah_teman') then update public.kk_settings set ajak_hadiah_teman = 'Es teh gratis', "
+                            "ajak_hadiah_pengajak = 'Es teh gratis' where id = 1; end if; end $$;")
             cls._templat = nama
         return cls._templat
 

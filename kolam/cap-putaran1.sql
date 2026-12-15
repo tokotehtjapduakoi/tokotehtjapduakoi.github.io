@@ -14,7 +14,7 @@
 --    bisa dipakai saat itu juga di Kasir. Syarat belanja otomatis terpenuhi: cap hanya keluar dari nota >= cap_min.
 --  * Cap ke-8 -> voucher photo receipt gratis.
 --  * Cap ke-10 -> hadiah kartu biasa (Teh Tarik SIZE M) + voucher roti gratis.
---  * Member yang daftar lewat ajakan teman (sudah dapat es teh dari Ajak Teman): hadiah cap ke-6 = Struk Kenangan.
+--  * Member lewat ajakan teman sama dengan member lain (5 cap, es teh di cap ke-6); pengajak dapat Struk Kenangan (lihat AJAK TEMAN di bawah).
 --  * Kartu kedua mulai dari 3 cap gratis (cap2_awal); kartu ketiga dst dari 0, tanpa hadiah tambahan.
 --    Pemilik 15 Des: "Kartu ke dua 3 cap gratis boleh member yang daftar lewat ajakan teman dapat photobooth receipt aja".
 --  * Tiap hadiah SEKALI per member (tabel kk_cap1_log, kunci member + tahap). Nota di-void: cap turun, hadiah yang
@@ -29,7 +29,6 @@ on conflict (key) do nothing;
 alter table public.kk_settings add column if not exists cap1_hadiah_6 text not null default 'Es teh gratis';
 alter table public.kk_settings add column if not exists cap1_hadiah_8 text not null default 'Struk Kenangan (photo receipt) gratis';
 alter table public.kk_settings add column if not exists cap1_hadiah_10 text not null default 'Roti beef/ayam gratis';
-alter table public.kk_settings add column if not exists cap1_hadiah_6_ajak text not null default 'Struk Kenangan (photo receipt) gratis';
 
 alter table public.kk_cap_log add column if not exists dihitung boolean not null default true;   -- false = kunjungan hari daftar (tidak menambah cap)
 
@@ -53,8 +52,7 @@ declare v_nama text;
 begin
   if kk__prog('cap1_aktif', 1) <> 1 then return; end if;
   if exists (select 1 from kk_cap1_log where member_id = p_member and tahap = p_tahap) then return; end if;
-  select case p_tahap when 6 then case when (select referred_by from kk_members where user_id = p_member) is not null then cap1_hadiah_6_ajak else cap1_hadiah_6 end
-                     when 8 then cap1_hadiah_8 else cap1_hadiah_10 end
+  select case p_tahap when 6 then cap1_hadiah_6 when 8 then cap1_hadiah_8 else cap1_hadiah_10 end
     into v_nama from kk_settings where id = 1;
   insert into kk_cap1_log(member_id, tahap, voucher)
     values (p_member, p_tahap, kk__give_bonus(p_member, coalesce(v_nama, 'Hadiah') || ' · kartu pertama'))
@@ -117,7 +115,7 @@ begin
     'awal', case when m.cap_kartu = 0 then 5 when m.cap_kartu = 1 and kk__prog('cap1_aktif', 1) = 1 then kk__prog('cap2_awal', 3) else 0 end);
   if m.cap_kartu = 0 and kk__prog('cap1_aktif', 1) = 1 then
     v := v || jsonb_build_object('putaran1', jsonb_build_array(
-      jsonb_build_object('cap', 6, 'hadiah', case when m.referred_by is not null then s.cap1_hadiah_6_ajak else s.cap1_hadiah_6 end, 'sudah', exists (select 1 from kk_cap1_log where member_id = m.user_id and tahap = 6)),
+      jsonb_build_object('cap', 6, 'hadiah', s.cap1_hadiah_6, 'sudah', exists (select 1 from kk_cap1_log where member_id = m.user_id and tahap = 6)),
       jsonb_build_object('cap', 8, 'hadiah', s.cap1_hadiah_8, 'sudah', exists (select 1 from kk_cap1_log where member_id = m.user_id and tahap = 8)),
       jsonb_build_object('cap', 10, 'hadiah', s.cap1_hadiah_10, 'sudah', exists (select 1 from kk_cap1_log where member_id = m.user_id and tahap = 10))));
   end if;
@@ -125,3 +123,53 @@ begin
 end $$;
 revoke execute on function public.kk_cap_saya() from public, anon;
 grant execute on function public.kk_cap_saya() to authenticated;
+
+
+-- =====================================================================
+-- AJAK TEMAN versi kartu pertama (pemilik 15 Des): "Member yang daftar lewat ajakan teman dapat 5 stempel nih terus
+-- yang ngundang itu dapat photobooth receipt gratis yang khusus 8 ribuan".
+-- Teman baru: tidak ada hadiah tambahan (5 cap gratis seperti member lain; es teh di cap ke-6).
+-- Pengajak: Struk Kenangan (photo receipt Rp8.000) gratis, tetap dengan batas ajak_maks_per_bulan.
+-- Nama hadiah di kk_settings: ajak_hadiah_teman ('' = tidak ada), ajak_hadiah_pengajak.
+-- =====================================================================
+alter table public.kk_settings add column if not exists ajak_hadiah_teman text not null default '';
+alter table public.kk_settings add column if not exists ajak_hadiah_pengajak text not null default 'Struk Kenangan (photo receipt) gratis';
+
+-- kk__draw dari setup.sql, hadiah Ajak Teman dibaca dari kk_settings.
+create or replace function public.kk__draw(p_member uuid, p_receipt text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  m kk_members; r kk_receipts; n integer; res jsonb;
+  v_ajak jsonb := null; v_code text; v_by kk_members; v_cnt integer; v_h_teman text; v_h_ajak text;
+  mon timestamptz := date_trunc('month', now() at time zone 'Asia/Makassar') at time zone 'Asia/Makassar';
+begin
+  select * into m from kk_members where user_id = p_member for update;
+  select * into r from kk_receipts where kk_receipts.nota = p_receipt for update;
+
+  select pulls into n from kk_tiers where min_total <= r.total order by min_total desc limit 1;
+  update kk_receipts set claimed_by = m.user_id, claimed_at = now() where kk_receipts.nota = r.nota;
+  update kk_members set trx = trx + 1, spent = spent + r.total, fails = 0, fail_day = current_date where user_id = m.user_id;
+
+  -- Ajak Teman: belanja pertama yang memenuhi syarat -> teman & pengajak dapat es teh
+  if m.referred_by is not null and m.ref_done_at is null and r.total >= kk__prog('ajak_min_belanja', 20000) then
+    -- Ajak Teman versi kartu pertama: teman baru tidak dapat hadiah tambahan (cukup 5 cap), pengajak dapat Struk Kenangan
+    select nullif(trim(ajak_hadiah_teman), ''), coalesce(nullif(trim(ajak_hadiah_pengajak), ''), 'Es teh gratis') into v_h_teman, v_h_ajak from kk_settings where id = 1;
+    if v_h_teman is not null then v_code := kk__give_bonus(m.user_id, v_h_teman || ' · hadiah teman baru'); end if;
+    select * into v_by from kk_members where user_id = m.referred_by for update;
+    select count(*) into v_cnt from kk_members f where f.referred_by = v_by.user_id and f.ref_paid and f.ref_done_at >= mon;
+    if v_cnt < kk__prog('ajak_maks_per_bulan', 15) then
+      perform kk__give_bonus(v_by.user_id, v_h_ajak || ' · ajak ' || m.nickname);
+      update kk_members set ref_done_at = now(), ref_paid = true where user_id = m.user_id;
+    else
+      update kk_members set ref_done_at = now(), ref_paid = false where user_id = m.user_id;
+    end if;
+    v_ajak := case when v_code is null then null else jsonb_build_object('code', v_code, 'oleh', v_by.nickname, 'hadiah', v_h_teman) end;
+  end if;
+
+  if n is null then
+    return jsonb_build_object('status', 'too_small', 'total', r.total, 'ajak', v_ajak);
+  end if;
+  res := kk__pulls(m.user_id, n, r.nota);
+  return jsonb_build_object('status', 'ok', 'total', r.total, 'pulls', n, 'cards', res->'cards', 'secret', (res->>'secret')::boolean, 'ajak', v_ajak);
+end $$;
+revoke execute on function public.kk__draw(uuid, text) from public, anon, authenticated;
