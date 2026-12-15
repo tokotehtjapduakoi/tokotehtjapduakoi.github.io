@@ -12,18 +12,22 @@
 --    bisa dipakai saat itu juga di Kasir. Syarat belanja otomatis terpenuhi: cap hanya keluar dari nota >= cap_min.
 --  * Cap ke-8 -> voucher photo receipt gratis.
 --  * Cap ke-10 -> hadiah kartu biasa (Teh Tarik SIZE M) + voucher roti gratis.
---  * Kartu kedua dst: kartu biasa, tidak ada hadiah tambahan.
+--  * Member yang daftar lewat ajakan teman (sudah dapat es teh dari Ajak Teman): hadiah cap ke-6 = Struk Kenangan.
+--  * Kartu kedua mulai dari 3 cap gratis (cap2_awal); kartu ketiga dst dari 0, tanpa hadiah tambahan.
+--    Pemilik 15 Des: "Kartu ke dua 3 cap gratis boleh member yang daftar lewat ajakan teman dapat photobooth receipt aja".
 --  * Tiap hadiah SEKALI per member (tabel kk_cap1_log, kunci member + tahap). Nota di-void: cap turun, hadiah yang
 --    sudah keluar tetap (sama dengan aturan cap.sql).
 --  * Pemilik bisa mematikan: kk_program > cap1_aktif = 0. Nama hadiah di kk_settings (cap1_hadiah_6/8/10).
 -- =====================================================================
 
 insert into public.kk_program(key, value, note) values
-  ('cap1_aktif', 1, 'Kartu Tjap putaran pertama: 1 = hadiah tambahan di cap 6/8/10 kartu pertama, 0 = mati')
+  ('cap1_aktif', 1, 'Kartu Tjap putaran pertama: 1 = hadiah tambahan di cap 6/8/10 kartu pertama, 0 = mati'),
+  ('cap2_awal', 3, 'Kartu Tjap: cap gratis di awal kartu kedua (hanya saat putaran pertama aktif)')
 on conflict (key) do nothing;
 alter table public.kk_settings add column if not exists cap1_hadiah_6 text not null default 'Es teh gratis';
 alter table public.kk_settings add column if not exists cap1_hadiah_8 text not null default 'Struk Kenangan (photo receipt) gratis';
 alter table public.kk_settings add column if not exists cap1_hadiah_10 text not null default 'Roti beef/ayam gratis';
+alter table public.kk_settings add column if not exists cap1_hadiah_6_ajak text not null default 'Struk Kenangan (photo receipt) gratis';
 
 create table if not exists public.kk_cap1_log(
   member_id uuid not null references public.kk_members(user_id) on delete cascade,
@@ -45,7 +49,8 @@ declare v_nama text;
 begin
   if kk__prog('cap1_aktif', 1) <> 1 then return; end if;
   if exists (select 1 from kk_cap1_log where member_id = p_member and tahap = p_tahap) then return; end if;
-  select case p_tahap when 6 then cap1_hadiah_6 when 8 then cap1_hadiah_8 else cap1_hadiah_10 end
+  select case p_tahap when 6 then case when (select referred_by from kk_members where user_id = p_member) is not null then cap1_hadiah_6_ajak else cap1_hadiah_6 end
+                     when 8 then cap1_hadiah_8 else cap1_hadiah_10 end
     into v_nama from kk_settings where id = 1;
   insert into kk_cap1_log(member_id, tahap, voucher)
     values (p_member, p_tahap, kk__give_bonus(p_member, coalesce(v_nama, 'Hadiah') || ' · kartu pertama'))
@@ -69,7 +74,8 @@ begin
   if v_cap >= v_target then
     perform kk__give_bonus(new.claimed_by, coalesce((select cap_hadiah from kk_settings where id = 1), 'Teh Tarik Tjap Dua Koi SIZE M gratis') || ' · kartu cap');
     if v_kartu = 0 then perform kk__cap1_hadiah(new.claimed_by, 10); end if;   -- putaran 1
-    update kk_members set cap = 0, cap_kartu = cap_kartu + 1 where user_id = new.claimed_by;
+    update kk_members set cap = case when v_kartu = 0 and kk__prog('cap1_aktif', 1) = 1 then greatest(0, kk__prog('cap2_awal', 3)) else 0 end,
+      cap_kartu = cap_kartu + 1 where user_id = new.claimed_by;   -- putaran 1: kartu kedua mulai 3 cap
   end if;
   return new;
 end $$;
@@ -86,10 +92,11 @@ begin
   v := jsonb_build_object('aktif', kk__prog('cap_aktif', 1) = 1, 'cap', m.cap, 'target', greatest(1, kk__prog('cap_target', 10)),
     'kartu', m.cap_kartu, 'min', kk__prog('cap_min', 20000),
     'hadiah', coalesce(s.cap_hadiah, 'Teh Tarik Tjap Dua Koi SIZE M gratis'),
-    'hari_ini', exists (select 1 from kk_cap_log where member_id = m.user_id and hari = (now() at time zone 'Asia/Makassar')::date));
+    'hari_ini', exists (select 1 from kk_cap_log where member_id = m.user_id and hari = (now() at time zone 'Asia/Makassar')::date),
+    'awal', case when m.cap_kartu = 0 then 5 when m.cap_kartu = 1 and kk__prog('cap1_aktif', 1) = 1 then kk__prog('cap2_awal', 3) else 0 end);
   if m.cap_kartu = 0 and kk__prog('cap1_aktif', 1) = 1 then
     v := v || jsonb_build_object('putaran1', jsonb_build_array(
-      jsonb_build_object('cap', 6, 'hadiah', s.cap1_hadiah_6, 'sudah', exists (select 1 from kk_cap1_log where member_id = m.user_id and tahap = 6)),
+      jsonb_build_object('cap', 6, 'hadiah', case when m.referred_by is not null then s.cap1_hadiah_6_ajak else s.cap1_hadiah_6 end, 'sudah', exists (select 1 from kk_cap1_log where member_id = m.user_id and tahap = 6)),
       jsonb_build_object('cap', 8, 'hadiah', s.cap1_hadiah_8, 'sudah', exists (select 1 from kk_cap1_log where member_id = m.user_id and tahap = 8)),
       jsonb_build_object('cap', 10, 'hadiah', s.cap1_hadiah_10, 'sudah', exists (select 1 from kk_cap1_log where member_id = m.user_id and tahap = 10))));
   end if;

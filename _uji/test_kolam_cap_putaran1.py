@@ -40,7 +40,7 @@ def test_cap_8_struk_dan_cap_10_teh_tarik_plus_roti(db):
     klaim(db, m, 1)
     assert voucher(db, m)[1:] == ["Teh Tarik Tjap Dua Koi SIZE M gratis · kartu cap", "Roti beef/ayam gratis · kartu pertama"]
     c = cap(db, m)
-    assert (c["cap"], c["kartu"], "putaran1" in c) == (0, 1, False)
+    assert (c["cap"], c["kartu"], c["awal"], "putaran1" in c) == (3, 1, 3, False)   # kartu kedua mulai 3 cap
 
 
 def test_kartu_kedua_tanpa_hadiah_tambahan(db):
@@ -84,3 +84,27 @@ def test_member_tidak_bisa_memberi_hadiah_sendiri(db):
         db.sql(f"select kk__cap1_hadiah('{m['sub']}', 6)", sebagai=m)
     with pytest.raises(SqlError):
         db.sql(f"insert into kk_cap1_log(member_id, tahap, voucher) values ('{m['sub']}', 6, 'X')", sebagai=m)
+
+
+def test_kartu_ketiga_mulai_dari_nol(db):
+    nyalakan(db)
+    kasir = db.user("kasir@x.id", peran="kasir")
+    m = db.member("6281200000001")
+    db.sql(f"update kk_members set cap = 9, cap_kartu = 1 where user_id = '{m['sub']}'")
+    nota(db, kasir, 0)
+    klaim(db, m, 0)
+    c = cap(db, m)
+    assert (c["cap"], c["kartu"], c["awal"]) == (0, 2, 0)
+    assert voucher(db, m) == ["Teh Tarik Tjap Dua Koi SIZE M gratis · kartu cap"]
+
+
+def test_member_ajakan_teman_cap6_dapat_struk_kenangan(db):
+    nyalakan(db)
+    kasir = db.user("kasir@x.id", peran="kasir")
+    teman = db.member("6281200000002")
+    m = db.member("6281200000001")
+    db.sql(f"update kk_members set referred_by = '{teman['sub']}', ref_done_at = now() where user_id = '{m['sub']}'")
+    assert cap(db, m)["putaran1"][0]["hadiah"] == "Struk Kenangan (photo receipt) gratis"
+    nota(db, kasir, 0)
+    klaim(db, m, 0)
+    assert voucher(db, m) == ["Struk Kenangan (photo receipt) gratis · kartu pertama"]

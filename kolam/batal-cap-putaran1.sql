@@ -34,5 +34,5 @@ revoke execute on function public.kk_cap_saya() from public, anon;
 grant execute on function public.kk_cap_saya() to authenticated;
 
 drop function if exists public.kk__cap1_hadiah(uuid, int);
-delete from public.kk_program where key = 'cap1_aktif';
+delete from public.kk_program where key in ('cap1_aktif','cap2_awal');
 -- drop table if exists public.kk_cap1_log;   -- opsional, sesudah dicek
