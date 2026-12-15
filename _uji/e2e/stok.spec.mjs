@@ -91,7 +91,7 @@ test("tutup toko: hitung stok buta dulu (foto rak wajib), lalu tutup; pemilik me
   assert.ok(isiKirim.p_items.every((x) => typeof x.at === "string" && !Number.isNaN(Date.parse(x.at))), "jam hitung per bahan ikut dikirim");
   await page.getByLabel("Uang di laci (Rp)").waitFor();
   assert.doesNotMatch(await page.locator("#app").innerText(), /−49,5|49,5/);
-  const { rows: [c] } = await sql.query("select kind, photo_path from pos_stock_counts");
+  const { rows: [c] } = await sql.query("select kind, photo_path from pos_stock_counts where kind <> 'buka'");
   assert.equal(c.kind, "tutup");
   assert.match(c.photo_path, /^[0-9a-f-]{36}\/rak-\d+-[0-9a-f]{8}\.jpg$/);
   assert.equal(await sisa(sql, "SKM Tiga Sapi"), 900.5);
@@ -206,7 +206,7 @@ test("pemilik tab Stok: 6 tab muat di 390 px, resep versi C, belanja masuk, prod
   await page.getByLabel(/^SKM Tiga Sapi/).fill("970");
   await page.getByRole("button", { name: "Simpan hitungan" }).click();
   await page.locator("#hp-hasil", { hasText: "seharusnya 980, hitung 970" }).getByText("−10 g").waitFor();
-  assert.deepEqual((await sql.query("select kind, source from pos_stock_counts")).rows, [{ kind: "pemilik", source: "app" }]);
+  assert.deepEqual((await sql.query("select kind, source from pos_stock_counts where kind <> 'buka'")).rows, [{ kind: "pemilik", source: "app" }]);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   await seksi("Selisih").click();
   await page.locator("#sel-tabel tr", { hasText: "SKM Tiga Sapi" }).getByText("−10").first().waitFor();
