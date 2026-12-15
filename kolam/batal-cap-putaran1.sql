@@ -33,6 +33,15 @@ end $$;
 revoke execute on function public.kk_cap_saya() from public, anon;
 grant execute on function public.kk_cap_saya() to authenticated;
 
+create or replace function public.kk__cap_void() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from kk_cap_log where nota = new.nota and member_id = new.claimed_by;
+  if found then update kk_members set cap = greatest(cap - 1, 0) where user_id = new.claimed_by; end if;
+  return new;
+end $$;
+revoke execute on function public.kk__cap_void() from public, anon, authenticated;
 drop function if exists public.kk__cap1_hadiah(uuid, int);
+-- kolom kk_cap_log.dihitung dibiarkan (tidak dipakai lagi)
 delete from public.kk_program where key in ('cap1_aktif','cap2_awal');
 -- drop table if exists public.kk_cap1_log;   -- opsional, sesudah dicek

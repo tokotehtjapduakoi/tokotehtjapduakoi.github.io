@@ -8,6 +8,8 @@
 --
 -- Aturan (hanya KARTU PERTAMA tiap member, cap_kartu = 0):
 --  * 5 cap gratis saat daftar: sudah ada di cap.sql (default kolom cap = 5).
+--  * Hari daftar = hari pertama: belanja di hari itu TIDAK menambah cap (5 cap itu sudah termasuk kunjungan pertama),
+--    tarikan koi tetap sesuai belanja. Pemilik 15 Des: "dihari mereka pertama kali daftar & beli mereka yah dapat 5 stempel itu dan tarikan koi sesuai dari belanjaan mereka".
 --  * Cap ke-6 (kunjungan pertama sesudah daftar) -> voucher es teh gratis langsung masuk Hadiahku,
 --    bisa dipakai saat itu juga di Kasir. Syarat belanja otomatis terpenuhi: cap hanya keluar dari nota >= cap_min.
 --  * Cap ke-8 -> voucher photo receipt gratis.
@@ -28,6 +30,8 @@ alter table public.kk_settings add column if not exists cap1_hadiah_6 text not n
 alter table public.kk_settings add column if not exists cap1_hadiah_8 text not null default 'Struk Kenangan (photo receipt) gratis';
 alter table public.kk_settings add column if not exists cap1_hadiah_10 text not null default 'Roti beef/ayam gratis';
 alter table public.kk_settings add column if not exists cap1_hadiah_6_ajak text not null default 'Struk Kenangan (photo receipt) gratis';
+
+alter table public.kk_cap_log add column if not exists dihitung boolean not null default true;   -- false = kunjungan hari daftar (tidak menambah cap)
 
 create table if not exists public.kk_cap1_log(
   member_id uuid not null references public.kk_members(user_id) on delete cascade,
@@ -68,6 +72,12 @@ begin
     values (new.claimed_by, (now() at time zone 'Asia/Makassar')::date, new.nota)
     on conflict (member_id, hari) do nothing;
   if not found then return new; end if;
+  -- putaran 1: kunjungan di hari daftar sudah tercakup 5 cap gratis
+  if kk__prog('cap1_aktif', 1) = 1 and exists (select 1 from kk_members where user_id = new.claimed_by and cap_kartu = 0
+       and (created_at at time zone 'Asia/Makassar')::date = (now() at time zone 'Asia/Makassar')::date) then
+    update kk_cap_log set dihitung = false where member_id = new.claimed_by and nota = new.nota;
+    return new;
+  end if;
   update kk_members set cap = cap + 1 where user_id = new.claimed_by returning cap, cap_kartu into v_cap, v_kartu;
   -- putaran 1: hadiah tambahan di kartu pertama (cap 6 dan 8; cap 10 di bawah, bersama hadiah kartu)
   if v_kartu = 0 and v_cap in (6, 8) then perform kk__cap1_hadiah(new.claimed_by, v_cap); end if;
@@ -80,6 +90,17 @@ begin
   return new;
 end $$;
 revoke execute on function public.kk__cap_klaim() from public, anon, authenticated;
+
+-- kk__cap_void dari cap.sql: cap hanya dicabut kalau kunjungan itu memang menambah cap (bukan kunjungan hari daftar).
+create or replace function public.kk__cap_void() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_dihitung boolean;
+begin
+  delete from kk_cap_log where nota = new.nota and member_id = new.claimed_by returning dihitung into v_dihitung;
+  if found and v_dihitung then update kk_members set cap = greatest(cap - 1, 0) where user_id = new.claimed_by; end if;
+  return new;
+end $$;
+revoke execute on function public.kk__cap_void() from public, anon, authenticated;
 
 -- kk_cap_saya dari cap.sql + daftar hadiah putaran pertama (hanya selama kartu pertama).
 create or replace function public.kk_cap_saya() returns jsonb

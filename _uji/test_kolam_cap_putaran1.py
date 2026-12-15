@@ -10,6 +10,11 @@ def voucher(db, m):
     return [r[0] for r in db.sql(f"select item from kk_exchanges where member_id = '{m['sub']}' and kind = 'bonus' order by id")]
 
 
+def kemarin(db, m):
+    """member daftar kemarin (kunjungan hari ini bukan hari daftar)"""
+    db.sql(f"update kk_members set created_at = now() - interval '2 days' where user_id = '{m['sub']}'")
+
+
 def besok(db, m):
     db.sql(f"update kk_cap_log set hari = hari - 1 where member_id = '{m['sub']}'")
 
@@ -18,6 +23,7 @@ def test_kunjungan_pertama_sesudah_daftar_dapat_es_teh(db):
     nyalakan(db)
     kasir = db.user("kasir@x.id", peran="kasir")
     m = db.member("6281200000001")
+    kemarin(db, m)
     c = cap(db, m)
     assert [(x["cap"], x["sudah"]) for x in c["putaran1"]] == [(6, False), (8, False), (10, False)]
     nota(db, kasir, 0)
@@ -30,6 +36,7 @@ def test_cap_8_struk_dan_cap_10_teh_tarik_plus_roti(db):
     nyalakan(db)
     kasir = db.user("kasir@x.id", peran="kasir")
     m = db.member("6281200000001")
+    kemarin(db, m)
     db.sql(f"update kk_members set cap = 7 where user_id = '{m['sub']}'")
     nota(db, kasir, 0)
     klaim(db, m, 0)
@@ -47,6 +54,7 @@ def test_kartu_kedua_tanpa_hadiah_tambahan(db):
     nyalakan(db)
     kasir = db.user("kasir@x.id", peran="kasir")
     m = db.member("6281200000001")
+    kemarin(db, m)
     db.sql(f"update kk_members set cap = 5, cap_kartu = 1 where user_id = '{m['sub']}'")
     nota(db, kasir, 0)
     klaim(db, m, 0)
@@ -57,6 +65,7 @@ def test_hadiah_hanya_sekali_walau_cap_turun_lalu_naik_lagi(db):
     nyalakan(db)
     kasir = db.user("kasir@x.id", peran="kasir")
     m = db.member("6281200000001")
+    kemarin(db, m)
     nota(db, kasir, 0)
     klaim(db, m, 0)
     db.sql("update kk_receipts set voided_at = now() where nota = 'POS-0'")   # cap 6 -> 5, voucher tetap
@@ -69,6 +78,7 @@ def test_hadiah_hanya_sekali_walau_cap_turun_lalu_naik_lagi(db):
 def test_dimatikan_pemilik(db):
     kasir = db.user("kasir@x.id", peran="kasir")
     m = db.member("6281200000001")
+    kemarin(db, m)
     nota(db, kasir, 0)
     klaim(db, m, 0)
     assert voucher(db, m) == []
@@ -80,6 +90,7 @@ def test_member_tidak_bisa_memberi_hadiah_sendiri(db):
     from db import SqlError
     nyalakan(db)
     m = db.member("6281200000001")
+    kemarin(db, m)
     with pytest.raises(SqlError):
         db.sql(f"select kk__cap1_hadiah('{m['sub']}', 6)", sebagai=m)
     with pytest.raises(SqlError):
@@ -90,6 +101,7 @@ def test_kartu_ketiga_mulai_dari_nol(db):
     nyalakan(db)
     kasir = db.user("kasir@x.id", peran="kasir")
     m = db.member("6281200000001")
+    kemarin(db, m)
     db.sql(f"update kk_members set cap = 9, cap_kartu = 1 where user_id = '{m['sub']}'")
     nota(db, kasir, 0)
     klaim(db, m, 0)
@@ -103,8 +115,28 @@ def test_member_ajakan_teman_cap6_dapat_struk_kenangan(db):
     kasir = db.user("kasir@x.id", peran="kasir")
     teman = db.member("6281200000002")
     m = db.member("6281200000001")
+    kemarin(db, m)
     db.sql(f"update kk_members set referred_by = '{teman['sub']}', ref_done_at = now() where user_id = '{m['sub']}'")
     assert cap(db, m)["putaran1"][0]["hadiah"] == "Struk Kenangan (photo receipt) gratis"
     nota(db, kasir, 0)
     klaim(db, m, 0)
     assert voucher(db, m) == ["Struk Kenangan (photo receipt) gratis · kartu pertama"]
+
+
+def test_hari_daftar_hanya_5_cap_dan_tarikan_es_teh_di_kunjungan_berikutnya(db):
+    nyalakan(db)
+    kasir = db.user("kasir@x.id", peran="kasir")
+    m = db.member("6281200000003")          # daftar hari ini
+    nota(db, kasir, 0)
+    assert klaim(db, m, 0) == "ok"
+    assert cap(db, m)["cap"] == 5          # belanja hari daftar: cap tetap 5
+    assert voucher(db, m) == []
+    assert db.sql(f"select count(*) from kk_pulls where member_id = '{m['sub']}'") == [("2",)]   # tarikan tetap jalan
+    db.sql("update kk_receipts set voided_at = now() where nota = 'POS-0'")
+    assert cap(db, m)["cap"] == 5          # void kunjungan hari daftar tidak mengurangi 5 cap gratis
+    besok(db, m)
+    db.sql(f"update kk_members set created_at = now() - interval '1 day' where user_id = '{m['sub']}'")
+    nota(db, kasir, 1)
+    klaim(db, m, 1)
+    assert cap(db, m)["cap"] == 6
+    assert voucher(db, m) == ["Es teh gratis · kartu pertama"]
