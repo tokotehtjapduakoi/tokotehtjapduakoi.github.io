@@ -32,7 +32,7 @@ const ownerMfa=()=>kolam()&&mfaOk();
 // Tab bawah (maks. 5 supaya muat di layar 280 px). Staf dan Mahjong dibuka dari ubin di Beranda.
 const hub=()=>owner()||admin();
 const tabs=()=>[...(hub()?[["beranda","Beranda"]]:[]),...(ownerMfa()||(sum&&sum.nota_manual)?[["nota","Nota"]]:[]),
-  ...(!admin()||kolam()?[["voucher","Voucher"]]:[]),...(kolam()?[["posting","Posting"]]:[]),...(!admin()||kolam()?[["member","Member"]]:[])];
+  ...(!admin()||kolam()?[["voucher","Voucher"]]:[]),...(kolam()?[["posting","Posting"]]:[]),...(!admin()||kolam()?[["member","Member"]]:[]),...(ownerMfa()?[["pelanggan","Pelanggan"]]:[])];
 const tabLain=()=>[...(owner()?[["staf","Staf"]]:[]),...(modul("mahjong")?[["mahjong","Mahjong"]]:[])];
 
 function nav(){const n=$("tabs");if(!sum){n.hidden=true;return}n.hidden=false;
@@ -166,6 +166,56 @@ function bindQris(){const putus=async(id,ok)=>{if(busy)return;let note="";
   document.querySelectorAll("[data-qno]").forEach(b=>b.onclick=()=>putus(b.dataset.qno,false))}
 
 /* ---------- Laporan voucher (pemilik) ---------- */
+/* ---------- Pelanggan (kolam/pelanggan.sql): sakelar, corong, kritik, biaya promo. Pemilik + login 2 langkah. ---------- */
+let pelAtur=null,pelCorong=null,pelKritik=null,pelBiaya=null;
+const SAKELAR=[["tahu_dari_aktif","Tanya \"Tahu Koi dari mana?\" sesudah daftar"],["kritik_aktif","Kritik & saran sesudah klaim nota"],
+  ["ulasan_aktif","Ajakan ulasan Google di kunjungan kedua (tanpa hadiah)"],["sahabat_aktif","Tingkat Sahabat Kolam"],["misi_aktif","Misi mingguan"]];
+const ANGKA=[["sahabat_kunjungan","Kunjungan untuk jadi Sahabat"],["sahabat_hari","Dihitung dalam (hari)"],["sahabat_tenggang","Masa tenggang (hari)"],
+  ["sahabat_tarikan","Hadiah naik Sahabat (tarikan, 0 = tanpa)"],["misi_dua_kali_tarikan","Misi datang 2x (tarikan)"],["misi_menu_baru_tarikan","Misi menu baru (tarikan)"]];
+const TAHU_N={karavan:"Lewat karavan",teman:"Teman",ig:"Instagram",tiktok:"TikTok",maps:"Google Maps",lain:"Lainnya",lewati:"Dilewati",belum:"Belum menjawab",tanpa_qr:"Tanpa QR"};
+const tglId=d=>new Date(d).toLocaleDateString("id-ID",{day:"numeric",month:"short"});
+async function vPelanggan(){if(!ownerMfa())return head()+terkunci("Pelanggan","butuh login 2 langkah");
+  try{[pelAtur,pelCorong,pelKritik]=await Promise.all([pelAtur||rpc("kk_pelanggan_atur"),pelCorong||rpc("kk_corong",{p_minggu:8}),pelKritik||rpc("kk_kritik_daftar",{p_selesai:false})])}
+  catch(e){if(KoiMfa.sesiHabis(e))throw e;return head()+`<section class="card"><h2>Pelanggan</h2><p class="small muted">Jalankan kolam/pelanggan.sql di Supabase untuk membuka bagian ini.</p></section>`}
+  if(owner())try{pelBiaya=pelBiaya||await rpc("kk_biaya_promo")}catch(e){pelBiaya=null}
+  const P=pelAtur.program||{},W=pelCorong.minggu||[],mx=Math.max(1,...W.map(w=>w.nota));
+  const daftarAsal=(o)=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="row"><span>${esc(TAHU_N[k]||k)}</span><b>${n}</b></div>`).join("")||`<p class="small muted">Belum ada member baru 30 hari ini.</p>`;
+  return head()+`<section class="card"><h2>Sakelar pelanggan</h2><p class="small muted">Semua mati sampai dinyalakan di sini. Berlaku langsung di HP member.</p>
+  ${SAKELAR.map(([k,n])=>`<label class="row" for="pl-${k}" style="justify-content:flex-start;gap:10px"><input id="pl-${k}" type="checkbox" data-pl-sakelar="${k}"${P[k]?" checked":""}><span>${esc(n)}</span></label>`).join("")}
+  <div class="grid2">${ANGKA.map(([k,n])=>`<label for="pl-${k}">${esc(n)}<input id="pl-${k}" class="txt" inputmode="numeric" data-pl-angka="${k}" value="${esc(P[k]??"")}"></label>`).join("")}</div>
+  <button type="button" class="btn" id="pl-simpan">Simpan angka</button>
+  <label for="pl-url">Link ulasan Google Maps<input id="pl-url" class="txt" inputmode="url" placeholder="https://g.page/r/.../review" value="${esc(pelAtur.ulasan_url||"")}"></label>
+  <p class="small muted" style="margin:0">Ambil dari Google Business Profile &gt; "Minta ulasan". Ajakan muncul sekali per member mulai kunjungan kedua. Tanpa link, ajakan tidak tampil.</p>
+  <button type="button" class="btn ghost" id="pl-url-simpan">Simpan link ulasan</button></section>
+  <section class="card"><h2>Corong mingguan</h2><p class="small muted">Nota diklaim → member baru → datang lagi dalam 14 hari → kartu cap selesai. Minggu mulai Senin.</p>
+  <table class="tiers"><thead><tr><th scope="col">Minggu</th><th scope="col">Nota</th><th scope="col">Daftar</th><th scope="col">Balik ≤14 hr</th><th scope="col">Kartu</th></tr></thead><tbody>
+  ${W.map(w=>`<tr><td><b>${esc(tglId(w.senin))}</b><span class="batang" style="--p:${Math.round(w.nota/mx*100)}%" aria-hidden="true"></span></td><td>${w.nota}</td><td>${w.daftar}</td><td>${w.balik}</td><td>${w.kartu}</td></tr>`).join("")}</tbody></table>
+  <div class="grid2"><div><h3>QR asal daftar (30 hari)</h3>${daftarAsal(pelCorong.daftar_dari)}</div><div><h3>Tahu dari mana (30 hari)</h3>${daftarAsal(pelCorong.tahu_dari)}</div></div></section>
+  <section class="card"><div class="row"><h2>Kritik & saran</h2><span class="small muted">${pelKritik.length} belum selesai</span></div>
+  ${pelKritik.length?pelKritik.map(k=>`<div class="kritik${k.bintang<=2?" buruk":""}"><div class="row"><b>${"★".repeat(k.bintang)}${"☆".repeat(5-k.bintang)}</b><span class="small muted">${esc(k.nama)} · ${esc(k.nota)} · ${esc(tglId(k.at))}</span></div>
+    ${k.isi?`<p style="margin:4px 0">${esc(k.isi)}</p>`:`<p class="small muted" style="margin:4px 0">(tanpa tulisan)</p>`}<button type="button" class="btn sm ghost" data-kritik-beres="${k.id}">Tandai selesai</button></div>`).join("")
+    :`<p class="small muted">Belum ada kritik baru.</p>`}</section>
+  ${owner()?vBiayaPromo():""}`}
+function vBiayaPromo(){const B=pelBiaya;if(!B)return `<section class="card"><h2>Biaya promo bulan ini</h2><p class="small muted">Belum termuat.</p></section>`;
+  const pc=B.persen==null?null:Number(B.persen);
+  return `<section class="card"><h2>Biaya promo bulan ini</h2><p class="small muted">Voucher yang dipakai bulan ini × biaya per voucher (isi biayanya sendiri). Hanya terlihat pemilik.</p>
+  <div class="stats"><div class="stat"><b>${rp(B.total)}</b><span>terpakai</span></div><div class="stat"><b>${B.anggaran?rp(B.anggaran):"-"}</b><span>anggaran</span></div><div class="stat"><b>${pc==null?"-":pc+"%"}</b><span>dari anggaran</span></div></div>
+  ${pc!=null&&pc>=80?`<p class="err small" role="alert">${pc>=100?"Anggaran bulan ini sudah habis.":"Sudah lewat 80% anggaran."} Pertimbangkan mematikan sebagian promo.</p>`:""}
+  <table class="tiers"><thead><tr><th scope="col">Hadiah</th><th scope="col">Dipakai</th><th scope="col">Biaya/voucher (Rp)</th></tr></thead><tbody>
+  ${(B.baris||[]).map((r,i)=>`<tr><td>${esc(r.item)}</td><td>${r.dipakai}</td><td><input class="txt" style="max-width:110px" inputmode="numeric" aria-label="Biaya ${esc(r.item)}" data-biaya-item="${esc(r.item)}" value="${r.biaya??""}"></td></tr>`).join("")}</tbody></table>
+  <label for="pl-anggaran">Anggaran promo per bulan (Rp)<input id="pl-anggaran" class="txt" inputmode="numeric" value="${B.anggaran||""}"></label>
+  <button type="button" class="btn" id="pl-biaya-simpan">Simpan biaya &amp; anggaran</button></section>`}
+function bindPelanggan(){const ulang=async()=>{pelAtur=pelCorong=pelKritik=pelBiaya=null;await render()};
+  const angka=v=>{const t=String(v).replace(/\D/g,"");return t===""?NaN:+t};
+  document.querySelectorAll("[data-pl-sakelar]").forEach(c=>c.onchange=async()=>{try{await rpc("kk_pelanggan_set",{p_key:c.dataset.plSakelar,p_value:c.checked?1:0});toast(c.checked?"Dinyalakan.":"Dimatikan.");pelAtur=null}catch(e){c.checked=!c.checked;toast(errMsg(e))}});
+  const s=$("pl-simpan");if(s)s.onclick=e=>G.sibuk(e.currentTarget,async()=>{try{for(const i of document.querySelectorAll("[data-pl-angka]")){const v=angka(i.value);if(isNaN(v))throw new Error("Isi angka saja.");
+      if(v!==Number((pelAtur.program||{})[i.dataset.plAngka]))await rpc("kk_pelanggan_set",{p_key:i.dataset.plAngka,p_value:v})}toast("Tersimpan.");await ulang()}catch(x){toast(errMsg(x))}});
+  const u=$("pl-url-simpan");if(u)u.onclick=e=>G.sibuk(e.currentTarget,async()=>{try{await rpc("kk_ulasan_url_set",{p_url:$("pl-url").value});toast("Link ulasan tersimpan.");await ulang()}catch(x){toast(errMsg(x))}});
+  document.querySelectorAll("[data-kritik-beres]").forEach(b=>b.onclick=e=>G.sibuk(e.currentTarget,async()=>{try{await rpc("kk_kritik_selesai",{p_id:+b.dataset.kritikBeres});await ulang()}catch(x){toast(errMsg(x))}}));
+  const bs=$("pl-biaya-simpan");if(bs)bs.onclick=e=>G.sibuk(e.currentTarget,async()=>{try{
+      for(const i of document.querySelectorAll("[data-biaya-item]")){if(i.value.trim()==="")continue;const v=angka(i.value);if(isNaN(v))throw new Error("Biaya diisi angka saja.");await rpc("kk_biaya_promo_set",{p_item:i.dataset.biayaItem,p_biaya:v})}
+      const a=$("pl-anggaran").value.trim();if(a!==""){const v=angka(a);if(isNaN(v))throw new Error("Anggaran diisi angka saja.");await rpc("kk_anggaran_promo_set",{p_rp:v})}
+      toast("Tersimpan.");await ulang()}catch(x){toast(errMsg(x))}})}
 /* ---------- Scan per sumber (pemilik): ?dari=cup / poster / meja ... dari kolam/sumber.sql ---------- */
 let sumberData=null;
 async function vSumber(){try{sumberData=sumberData||await rpc("kk_sumber_ringkas")}catch(e){return `<section class="card"><h2>Scan per sumber</h2><p class="small muted">Jalankan kolam/sumber.sql di Supabase untuk membuka hitungan ini.</p></section>`}
@@ -458,7 +508,7 @@ function bindBeranda(){document.querySelectorAll("[data-vd]").forEach(b=>b.oncli
 async function pindah(k){if(tab!==k)history.pushState({tab:k},"");tab=k;await render();G.layar($("app"));scrollTo(0,0)}
 async function render(){nav();if(!sb){$("app").innerHTML=`<section class="card"><h2>Belum disambungkan</h2><p class="muted">Isi <code>kolam/config.js</code> dengan Project URL dan kunci publishable Supabase.</p></section>`;return}
   if(!user||!sum){$("app").innerHTML=vAuth();bindAuth();return}
-  try{const V={beranda:[vBeranda,bindBeranda],nota:[vNota,bindNota],voucher:[vVoucher,bindVoucher],posting:[vPosting,bindPosting],member:[vMember,bindMember],staf:[vStaf,bindStaf],mahjong:[vMj,bindMj]}[tab]||[vVoucher,bindVoucher];
+  try{const V={beranda:[vBeranda,bindBeranda],nota:[vNota,bindNota],voucher:[vVoucher,bindVoucher],posting:[vPosting,bindPosting],member:[vMember,bindMember],pelanggan:[vPelanggan,bindPelanggan],staf:[vStaf,bindStaf],mahjong:[vMj,bindMj]}[tab]||[vVoucher,bindVoucher];
     const perluMfa=hub()&&!mfaOk();if(perluMfa&&!mf.tahap)muatMfa();
     const html=await V[0]();if(!user||!sum)return;   // sesi habis selagi memuat: layar masuk sudah tampil, jangan ditimpa
     $("app").innerHTML=html;V[1]();if(perluMfa||mf.tahap==="daftar")bindMfa();$("out").onclick=logout;const kb=$("ke-beranda");if(kb)kb.onclick=e=>{e.preventDefault();pindah("beranda")};drafIsian()}

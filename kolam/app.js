@@ -174,13 +174,15 @@ async function loadMe(){const me=await rpc("kk_me");if(!me){S=null;return false}
   await loadLegacy();
   let pk=null;try{pk=await rpc("kk_perk_saya")}catch(e){pk=null}
   let cp=null;try{cp=await rpc("kk_cap_saya")}catch(e){cp=null} // cap.sql belum dipasang = tanpa kartu cap
+  let pel=null;try{pel=await rpc("kk_pelanggan_saya")}catch(e){pel=null} // pelanggan.sql belum dipasang = tanpa kartu pelanggan
+  if(pel&&pel.hadiah_baru>0)setTimeout(()=>toast(`Hadiah buat kamu: +${pel.hadiah_baru} tarikan bonus. Tarik di tab Tarik.`,"ok"),500);
   await loadUltah(); // sambutan.sql belum dipasang = tanpa kartu perk
   const L=S&&S._phone===me.phone?S:loadLocal();
   S={_phone:me.phone,name:me.nickname,show:me.show_on_board,inv:me.inv||{},ever:me.ever||[],pity:{sr:me.pity_sr,ur:me.pity_ur},bank:me.bank,trx:me.trx,spent:Number(me.spent),
      exchanged:me.exchanged,exMonth:me.ex_month,skinsBought:me.skins||[],vouchers:me.vouchers||[],
      ref:{code:me.ref_code||"",month:me.ref_month||0,total:me.ref_total||0,pending:me.ref_pending||0,max:me.ref_max||15,min:me.ref_min||20000,by:me.referred_by||"",done:!!me.ref_done,canUse:!!me.can_use_ref},
      bonus:me.bonus_pulls||0,postToday:me.post_today||0,postMin:me.post_min||20000,postBoothMin:me.post_booth_min||0,
-     perk:pk,cap:cp,
+     perk:pk,cap:cp,pel:pel,
      skin:L.skin||"klasik",customBg:L.customBg,avatar:L.avatar,avatarPos:L.avatarPos,wait:L.wait||[],_seen:S&&S._seen};
   if(!SKINS.some(k=>k.id===S.skin&&unlocked(k)))S.skin="klasik";
   return true}
@@ -480,8 +482,45 @@ function bindGame(){const b=document.querySelector("[data-ke-booth]");if(b)b.onc
   requestAnimationFrame(()=>{const s=$("booth-tukar");if(s)s.scrollIntoView({block:"start"})})}}
 const vMahjong4=()=>`<a class="card" href="mahjong4/" style="text-decoration:none;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Mahjong 4 Pemain</h3><p class="small muted">Mahjong aturan Hong Kong bareng 2-4 teman member.</p></div><span class="btn sm" aria-hidden="true">Main</span></a>`;
 const vMahjong=()=>`<a class="card" href="mahjong/" style="text-decoration:none;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Mahjong Koi</h3><p class="small muted">Cocokkan pasangan ubin, main sendiri.</p></div><span class="btn sm" aria-hidden="true">Main</span></a>`;
+/* ===== pelanggan (kolam/pelanggan.sql): tahu dari mana, kritik, ulasan, misi, Sahabat Kolam. Semua dinyalakan pemilik. ===== */
+const TAHU=[["karavan","Lewat karavan"],["teman","Teman"],["ig","Instagram"],["tiktok","TikTok"],["maps","Google Maps"],["lain","Lainnya"]];
+const KKRIT=n=>"kolamkoi-kritik-nanti-"+n;
+let bintangPilih=0;
+function vPelAtas(){const P=S.pel;if(!P)return "";let h="";
+  if(P.tanya_tahu)h+=`<section class="card pel"><h2>Tahu Koi dari mana?</h2><p class="small muted">Satu ketuk saja, boleh dilewati.</p>
+    <div class="pil-tahu" role="group" aria-label="Tahu Koi dari mana">${TAHU.map(([k,n])=>`<button type="button" class="pil" data-tahu="${k}">${n}</button>`).join("")}</div>
+    <button type="button" class="btn sm ghost" data-tahu="lewati">Lewati</button></section>`;
+  let nanti=false;try{nanti=!!P.kritik_nota&&sessionStorage.getItem(KKRIT(P.kritik_nota))==="1"}catch(e){}
+  if(P.kritik_nota&&!nanti)h+=`<section class="card pel"><h2>Gimana pesananmu tadi?</h2>
+    <div class="bintang" role="radiogroup" aria-label="Nilai 1 sampai 5">${[1,2,3,4,5].map(i=>`<button type="button" role="radio" aria-checked="${i===bintangPilih}" aria-label="${i} bintang" data-bintang="${i}" class="${i<=bintangPilih?"on":""}">★</button>`).join("")}</div>
+    <label for="krit-isi" class="small">Ada yang kurang? (boleh kosong)<textarea id="krit-isi" class="txt" rows="2" maxlength="500" placeholder="mis. tehnya kemanisan"></textarea></label>
+    <button type="button" class="btn gold" id="krit-kirim">Kirim ke pemilik</button>
+    <p class="small muted" style="margin:0">Masuk langsung ke pemilik Koi, bukan ke kru. <a href="#" id="krit-nanti">Nanti saja</a></p></section>`;
+  if(P.ulasan_url)h+=`<section class="card pel"><h2>Suka sama Koi?</h2><p class="small muted">Ceritakan di Google Maps, biar orang lain bisa nemu karavan kami.</p>
+    <a class="btn" id="ul-buka" href="${esc(P.ulasan_url)}" target="_blank" rel="noopener noreferrer" style="display:grid;place-items:center;text-decoration:none">Tulis ulasan di Google</a>
+    <button type="button" class="btn sm ghost" id="ul-tutup">Nanti saja</button></section>`;
+  return h}
+const MISI={dua_kali:"Datang 2 kali minggu ini",menu_baru:"Coba 1 menu yang belum pernah kamu pesan"};
+function vMisi(){const M=S.pel&&S.pel.misi;if(!M||!M.length)return "";
+  return `<section class="card pel"><h2>Misi minggu ini</h2><ul class="misi">${M.map(m=>`<li class="${m.selesai?"beres":""}"><span>${esc(MISI[m.kode]||m.kode)}</span><b>${m.selesai?"Selesai ✓":`+${m.tarikan} tarikan`}</b></li>`).join("")}</ul>
+  <p class="small muted" style="margin:0">Hadiah masuk otomatis sebagai tarikan bonus. Misi baru tiap Senin.</p></section>`}
+function vSahabat(){const H=S.pel&&S.pel.sahabat;if(!H)return "";
+  return H.ya?`<section class="card pel"><h2>Sahabat Kolam</h2><p class="small muted">${H.kunjungan} kunjungan dalam ${H.hari} hari terakhir. Terima kasih sudah sering mampir.</p></section>`
+    :`<section class="card pel"><h2>Teman Kolam</h2><div class="bar"><i style="width:${Math.min(100,H.kunjungan/H.syarat*100)}%"></i></div>
+      <p class="small muted">${H.kunjungan} dari ${H.syarat} kunjungan dalam ${H.hari} hari terakhir untuk jadi <b>Sahabat Kolam</b>. Satu hari dihitung satu kunjungan.</p></section>`}
+function bindPel(){
+  document.querySelectorAll("[data-tahu]").forEach(b=>b.onclick=e=>G.sibuk(e.currentTarget,async()=>{let d=null;try{d=localStorage.getItem("kolamkoi-dari")}catch(x){}
+    try{await rpc("kk_tahu_dari_set",{p_tahu:b.dataset.tahu,p_dari:d});S.pel.tanya_tahu=false;if(b.dataset.tahu!=="lewati")toast("Makasih!","ok");render()}catch(x){toast(errMsg(x))}}));
+  document.querySelectorAll("[data-bintang]").forEach(b=>b.onclick=()=>{bintangPilih=Number(b.dataset.bintang);
+    document.querySelectorAll("[data-bintang]").forEach(x=>{const n=Number(x.dataset.bintang);x.classList.toggle("on",n<=bintangPilih);x.setAttribute("aria-checked",String(n===bintangPilih))})});
+  const kk=$("krit-kirim");if(kk)kk.onclick=e=>G.sibuk(e.currentTarget,async()=>{if(!bintangPilih){toast("Pilih bintangnya dulu.");return}
+    try{await rpc("kk_kritik_kirim",{p_nota:S.pel.kritik_nota,p_bintang:bintangPilih,p_isi:$("krit-isi").value});S.pel.kritik_nota=null;bintangPilih=0;toast("Terkirim. Makasih sudah cerita.","ok");render()}catch(x){toast(errMsg(x))}});
+  const kn=$("krit-nanti");if(kn)kn.onclick=e=>{e.preventDefault();try{sessionStorage.setItem(KKRIT(S.pel.kritik_nota),"1")}catch(x){}render()};
+  const tutupUl=()=>{S.pel.ulasan_url=null;rpc("kk_ulasan_tutup").catch(()=>{})};
+  const ub=$("ul-buka");if(ub)ub.onclick=()=>{tutupUl();setTimeout(render,300)};
+  const ut=$("ul-tutup");if(ut)ut.onclick=()=>{tutupUl();render()}}
 function vTarik(){const tiers=RULE.pulls.slice().reverse();
-  return header()+vCap()+vSambutanMasuk()+vUltahKlaim()+vBonus()+`<section class="card utama"><h2>Masukkan kode</h2><p class="small muted">Kode 10 huruf/angka di struk atau WhatsApp kasir.</p>
+  return header()+vCap()+vPelAtas()+vSambutanMasuk()+vUltahKlaim()+vBonus()+`<section class="card utama"><h2>Masukkan kode</h2><p class="small muted">Kode 10 huruf/angka di struk atau WhatsApp kasir.</p>
   <label for="kode">Kode<input id="kode" class="txt" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="11" placeholder="XXXXX-XXXXX"></label>
   <button class="btn gold" id="go">Cek kode & tarik</button>
   ${legacy?`<p class="small muted" style="margin:0"><a href="#" id="lama">Punya nota lama? Masukkan nomor &amp; total</a></p>
@@ -490,7 +529,7 @@ function vTarik(){const tiers=RULE.pulls.slice().reverse();
   <button class="btn" id="go-lama">Cek nota & tarik</button></div>`:""}
   ${RULE.gacha?`<p class="aturan-tarik"><b>Tiap ${rb(RULE.gacha.per)} = 1 tarikan.</b>${RULE.gacha.bonus?` Tiap kelipatan ${rb(RULE.gacha.bmin)} dapat bonus +${RULE.gacha.bonus} tarikan.`:""} Maksimal ${RULE.gacha.maks} tarikan per nota.</p>
   <div class="tarikan" role="list" aria-label="Contoh jumlah tarikan menurut total belanja">${[1,5,10,30].map(x=>x*RULE.gacha.per).map(m=>`<div role="listitem"><b>${pullsFor(m)}×</b><span>${rb(m)}</span></div>`).join("")}</div>`
-  :`<div class="tarikan" role="list" aria-label="Jumlah tarikan menurut total belanja">${tiers.map(([m,n])=>`<div role="listitem"><b>${n}×</b><span>${rb(m)}+</span></div>`).join("")}</div>`}</section>${vTanyaUltah()}${vPerk()}
+  :`<div class="tarikan" role="list" aria-label="Jumlah tarikan menurut total belanja">${tiers.map(([m,n])=>`<div role="listitem"><b>${n}×</b><span>${rb(m)}+</span></div>`).join("")}</div>`}</section>${vTanyaUltah()}${vPerk()}${vMisi()}
   ${S.wait.some(w=>w.kode||legacy)?`<section class="card"><h2>Belum bisa dipakai</h2><p class="small muted">Toko belum mendaftarkan nota ini, atau notanya sedang diperiksa. Biasanya tercatat beberapa menit setelah bayar. Tarikanmu tidak hilang.</p>${waitRows()}</section>`:""}
   <section class="card info"><h2>Peluang</h2><div class="odds">${[["R","Rare"],["SR","Super Rare"],["UR","Ultra Rare"]].map(([k,n])=>`<div class="${k}"><b>${persen(RULE.rate[k])}</b><span>${n}</span></div>`).join("")}</div>
   <div class="pity"><div>Super Rare dijamin dalam <b>${Math.max(1,RULE.pitySR-S.pity.sr)}</b> tarikan lagi</div><div class="bar"><i style="width:${S.pity.sr/RULE.pitySR*100}%"></i></div>
@@ -545,7 +584,9 @@ async function claimCode(kode){kode=fmtKode(kode);
 
 /* ?kode= dari tautan WhatsApp: disimpan di sessionStorage dan dibuang dari URL; diklaim begitu member sudah masuk. */
 const KKEY="kolamkoi-kode";
-function simpanKodeUrl(){try{const u=new URL(location.href),k=u.searchParams.get("kode");if(k===null)return;
+/* QR asal (?dari=cup/meja/...) diingat sampai daftar, supaya pemilik tahu QR mana yang menghasilkan member. */
+function simpanDari(){try{const d=(new URLSearchParams(location.search).get("dari")||"").toLowerCase();if(/^[a-z0-9_-]{1,24}$/.test(d)&&d!=="admin")localStorage.setItem("kolamkoi-dari",d)}catch(e){}}
+function simpanKodeUrl(){simpanDari();try{const u=new URL(location.href),k=u.searchParams.get("kode");if(k===null)return;
   const f=fmtKode(k);if(f.length===11)sessionStorage.setItem(KKEY,f);else setTimeout(()=>toast("Kode di tautan tidak lengkap. Ketik kodenya sendiri di bawah."),300);
   u.searchParams.delete("kode");history.replaceState(null,"",u.pathname+(u.search||"")+u.hash)}catch(e){}}
 const kodeTertunda=()=>{try{return sessionStorage.getItem(KKEY)||""}catch(e){return ""}};
@@ -557,7 +598,7 @@ async function klaimTertunda(){const k=kodeTertunda();if(!k||!S)return;tab="tari
 function tunggu(k){if(!S.wait.some(w=>w.kode===k))S.wait.push({kode:k});save();render()}
 // Draf isian kode di HP ini: tidak hilang saat app ditutup/di-refresh. Dibuang begitu server menjawab.
 const DKODE="kolamkoi-draf-kode",drafKode=v=>{try{v?localStorage.setItem(DKODE,v):localStorage.removeItem(DKODE)}catch(e){}};
-function bindTarik(){bindAjak();bindUltah();const st=$("sb-tutup");if(st)st.onclick=()=>{try{localStorage.setItem(KSAMBUT(),"1")}catch(e){}render()};const k=$("kode");if(!k.value)try{k.value=fmtKode(localStorage.getItem(DKODE)||"")}catch(e){}
+function bindTarik(){bindAjak();bindUltah();bindPel();const st=$("sb-tutup");if(st)st.onclick=()=>{try{localStorage.setItem(KSAMBUT(),"1")}catch(e){}render()};const k=$("kode");if(!k.value)try{k.value=fmtKode(localStorage.getItem(DKODE)||"")}catch(e){}
   k.oninput=()=>{k.value=fmtKode(k.value);drafKode(k.value)};
   k.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();claimCode(k.value)}};
   $("go").onclick=e=>G.sibuk(e.currentTarget,()=>claimCode(k.value));
@@ -676,7 +717,7 @@ function bindPeringkat(){document.querySelectorAll(".seg button").forEach(b=>b.o
 function vToko(){const C=((window.KOI_CONFIG||{}).cabang||[]).filter(c=>c.status==="buka");if(!C.length)return "";
   return `<section class="card info"><h2>Lokasi toko</h2>${C.map(c=>`<div><b>${esc(c.nama)}</b><div class="small muted">${esc(c.alamat)}${c.kota?", "+esc(c.kota):""}${c.jam?`<br>Buka ${esc(c.jam)}`:""}</div>${c.maps&&/^https:\/\//.test(c.maps)?`<a class="small" target="_blank" rel="noopener" href="${esc(c.maps)}">Buka di Google Maps</a>`:""}</div>`).join("")}</section>`}
 function waLink(t){return "https://wa.me/"+(CFG.waNomor||"6281345306571")+"?text="+encodeURIComponent(t)}
-function vAkun(){return header()+vLevel()+`<div id="ultah-box">${vUltah()}</div>`+`<section class="card"><h2>Akunku</h2>
+function vAkun(){return header()+vLevel()+vSahabat()+`<div id="ultah-box">${vUltah()}</div>`+`<section class="card"><h2>Akunku</h2>
   <p class="small muted">Nomor HP: <b style="font-family:var(--f-mono)">0${esc(S._phone.slice(2))}</b></p>
   <label for="nn">Nama panggilan (tampil di peringkat)<input id="nn" class="txt" style="text-transform:none" maxlength="24" value="${esc(S.name)}"></label>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="show" style="width:22px;height:22px" ${S.show?"checked":""}> Tampilkan namaku di Kolam Kehormatan</label>
