@@ -14,7 +14,7 @@ def gaji(db, toko, kru, rp):
 
 
 def potong_harus(db, rp, jatah):
-    hari_bulan = db.sql(f"select extract(day from {AKHIR})::int")[0][0]
+    hari_bulan = int(db.sql(f"select extract(day from {AKHIR})::int")[0][0])
     return round(rp / (hari_bulan - jatah) / 1000) * 1000
 
 
@@ -45,7 +45,7 @@ def test_jatah_tujuh_gaji_16_juta_terlihat_kru(db, toko):
 
 def test_rentang_sebagian_dibagi_per_hari(db, toko):
     gaji(db, toko, toko.kasir, 1200000)
-    hari_bulan = db.sql(f"select extract(day from {AKHIR})::int")[0][0]
+    hari_bulan = int(db.sql(f"select extract(day from {AKHIR})::int")[0][0])
     assert payroll(db, toko, B, f"{B} + 14")["kasir@x.id"]["base"] == round(1200000 * 15 / hari_bulan)
 
 
