@@ -46,9 +46,11 @@ def test_kode_hash_tidak_terbaca_staf(db):
         db.sql("select code_hash from kk_receipts", sebagai=kasir)
     with pytest.raises(SqlError, match="permission denied"):
         db.sql("select * from kk_receipts", sebagai=kasir)
-    # kolom yang dibaca admin.js tetap bisa
+    # kolom yang dibaca admin.js tetap bisa, tapi hanya nota buatan kasir itu sendiri (16 Des: karyawan tak boleh tahu omzet)
+    assert db.sql("select nota from kk_receipts", sebagai=kasir) == []
+    db.sql(f"insert into kk_receipts(nota, total, created_by) values ('N-2', 15000, '{kasir['sub']}')")
     assert db.sql("select nota, total, created_at is not null, claimed_at from kk_receipts", sebagai=kasir) \
-        == [("N-1", "30000", "t", None)]
+        == [("N-2", "15000", "t", None)]
     with pytest.raises(SqlError, match="permission denied"):
         db.sql("select nota from kk_receipts", sebagai={"role": "anon"})
 
