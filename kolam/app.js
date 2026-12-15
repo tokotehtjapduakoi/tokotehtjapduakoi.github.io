@@ -234,7 +234,7 @@ function showReveal(){if(!queue.length){render();if(toast.pending){const m=toast
     if(G.tutup)G.tutup(ov,{ke:"scale(1.04)",hapus:true});else ov.remove();showReveal()});
   if(G.buka){G.buka(ov,{dari:"none"});G.buka(ov.querySelector(".rv"),{dari:"bawah",ms:700})}f.focus()}
 
-/* Banyak tarikan sekaligus (gacha per Rp10.000, sampai 31 per nota): satu layar ringkas tanpa animasi per kartu, ringan di HP murah. */
+/* Banyak tarikan sekaligus (gacha per Rp10.000, sampai 33 per nota): satu layar ringkas tanpa animasi per kartu, ringan di HP murah. */
 function showRingkas(list){const urut={UR:0,SR:1,R:2},L=list.slice().sort((x,y)=>urut[x.t]-urut[y.t]);
   const n={R:0,SR:0,UR:0};L.forEach(c=>n[c.t]++);const poin=L.reduce((a,c)=>a+(RULE.pts[c.t]||0),0);
   const ov=document.createElement("div");ov.className="reveal ringkas"+(n.UR?" r-UR":n.SR?" r-SR":" r-R");ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Hasil "+L.length+" tarikan");
@@ -390,8 +390,8 @@ function vTarik(){const tiers=RULE.pulls.slice().reverse();
   <div id="lamaf" style="display:${legacyOpen?"grid":"none"};gap:12px"><label for="nota">Nomor nota<input id="nota" class="txt" autocomplete="off" autocapitalize="characters" placeholder="mis. POS-1123-0303"></label>
   <label for="tot">Total belanja di struk (Rp)<input id="tot" inputmode="numeric" autocomplete="off" placeholder="0"></label>
   <button class="btn" id="go-lama">Cek nota & tarik</button></div>`:""}
-  ${RULE.gacha?`<p class="aturan-tarik"><b>Tiap ${rb(RULE.gacha.per)} = 1 tarikan.</b>${RULE.gacha.bonus?` Nota ${rb(RULE.gacha.bmin)} ke atas dapat +${RULE.gacha.bonus} tarikan.`:""} Maksimal ${RULE.gacha.maks} tarikan per nota.</p>
-  <div class="tarikan" role="list" aria-label="Contoh jumlah tarikan menurut total belanja">${[1,3,5,10].map(x=>x*RULE.gacha.per).map(m=>`<div role="listitem"><b>${pullsFor(m)}×</b><span>${rb(m)}</span></div>`).join("")}</div>`
+  ${RULE.gacha?`<p class="aturan-tarik"><b>Tiap ${rb(RULE.gacha.per)} = 1 tarikan.</b>${RULE.gacha.bonus?` Tiap kelipatan ${rb(RULE.gacha.bmin)} dapat bonus +${RULE.gacha.bonus} tarikan.`:""} Maksimal ${RULE.gacha.maks} tarikan per nota.</p>
+  <div class="tarikan" role="list" aria-label="Contoh jumlah tarikan menurut total belanja">${[1,5,10,30].map(x=>x*RULE.gacha.per).map(m=>`<div role="listitem"><b>${pullsFor(m)}×</b><span>${rb(m)}</span></div>`).join("")}</div>`
   :`<div class="tarikan" role="list" aria-label="Jumlah tarikan menurut total belanja">${tiers.map(([m,n])=>`<div role="listitem"><b>${n}×</b><span>${rb(m)}+</span></div>`).join("")}</div>`}</section>${vTanyaUltah()}${vPerk()}
   ${S.wait.some(w=>w.kode||legacy)?`<section class="card"><h2>Belum bisa dipakai</h2><p class="small muted">Toko belum mendaftarkan nota ini, atau notanya sedang diperiksa. Biasanya tercatat beberapa menit setelah bayar. Tarikanmu tidak hilang.</p>${waitRows()}</section>`:""}
   <section class="card info"><h2>Peluang</h2><div class="odds">${[["R","Rare"],["SR","Super Rare"],["UR","Ultra Rare"]].map(([k,n])=>`<div class="${k}"><b>${persen(RULE.rate[k])}</b><span>${n}</span></div>`).join("")}</div>
