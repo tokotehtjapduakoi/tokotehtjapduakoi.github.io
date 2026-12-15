@@ -744,7 +744,7 @@ function vCaraMain(){return `<section class="card cara"><h2>Cara main</h2>
 function vHero(d){
   return `<section class="card hero">${heroAir()}<span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1>
   ${LOGO_KOI}
-  <p class="janji">Belanja Rp20rb, tarik kartu koi dari notamu. Kumpulkan poin, tukar minuman gratis.</p>
+  <p class="janji">Tiap belanja Rp10rb, tarik 1 kartu koi dari notamu. Kumpulkan poin, tukar minuman gratis.</p>
   ${kodeTertunda()?`<p class="small" id="info-kode"><b>Masuk atau daftar dulu.</b> Kodemu sudah tersimpan dan langsung dipakai setelah itu.</p>`:""}
   ${RULE.sambutan&&!d?`<p class="sambut-banner"><b>Daftar sebelum ${esc(tglTeks(RULE.sambutan.sambutan_sampai))}:</b> ${isiSambutan(RULE.sambutan)}.</p>`:""}
   ${RULE.perk&&RULE.perk.length?`<p class="small">Perk tiap minggu: ${RULE.perk.map(x=>`${HARI[x.hari]} ${esc(x.judul.toLowerCase())}`).join(" · ")}.</p>`:""}
