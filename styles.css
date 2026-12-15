@@ -671,15 +671,13 @@ h1, h2, h3, p, li, a, span { overflow-wrap: break-word; }
 .hero.toko-buka .nyala path { opacity: .5; }
 .lampu .lt { transition: opacity .5s ease calc(var(--i, 0) * 110ms); }
 .hero.toko-tutup .lampu .lt { opacity: .45; }
-.kaya .hero.toko-buka .nyala path { animation: kelip 5s ease-in-out calc(var(--i) * -.7s) infinite; }
-@keyframes kelip { 50% { opacity: .62; } }
 
 /* 1. logo hidup: logo dasar + dua koi gambar tangan (ekor mengibas, badan berayun) + kilau air */
 .logo-hidup { position: absolute; inset: 5px; border-radius: 50%; overflow: hidden; visibility: hidden;
-  background: url(assets/koi/logo-dasar.webp) center / contain no-repeat; animation: apung 5s ease-in-out infinite; }
+  background: url(assets/koi/logo-dasar.webp) center / contain no-repeat; animation: apung 5s ease-in-out infinite; will-change: transform; }
 .kaya .logo-ring.hidup .logo-hidup { visibility: visible; }
-.kaya .logo-ring.hidup > img { visibility: hidden; }
-.logo-hidup .pasangan { position: absolute; inset: 0; animation: ayun-pasangan 9s ease-in-out infinite; }
+.kaya .logo-ring.hidup > img { visibility: hidden; animation: none; }
+.logo-hidup .pasangan { position: absolute; inset: 0; animation: ayun-pasangan 9s ease-in-out infinite; will-change: transform; }
 @keyframes ayun-pasangan { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
 .logo-hidup .lh { position: absolute; }
 .logo-hidup .badan { position: absolute; inset: 0; animation: goyang-badan 3.6s ease-in-out infinite; will-change: transform; }
@@ -689,11 +687,9 @@ h1, h2, h3, p, li, a, span { overflow-wrap: break-word; }
 .logo-hidup .lh.bawah .ek { animation-delay: -.5s; }
 @keyframes goyang-badan { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-1.6deg); } }
 @keyframes kibas { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
-.kilau-air { position: absolute; inset: 0; mix-blend-mode: screen; opacity: .14; pointer-events: none; }
+.kilau-air { position: absolute; inset: 0; opacity: .1; pointer-events: none; }
 .kilau-air i { position: absolute; inset: -60%; background: url(assets/koi/kaustik.webp) 0 0 / 120px 120px; animation: kaustik-a 20s linear infinite; will-change: transform; }
-.kilau-air i + i { background-size: 170px 170px; opacity: .7; animation: kaustik-b 29s linear infinite; }
 @keyframes kaustik-a { to { transform: translate(120px, 60px); } }
-@keyframes kaustik-b { to { transform: translate(-170px, 85px); } }
 
 /* 2. riak air di titik sentuh; koi latar berbelok menjauh */
 .riak { position: fixed; z-index: -1; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; pointer-events: none;

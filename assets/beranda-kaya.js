@@ -43,7 +43,7 @@
   var ring = d.querySelector(".logo-ring");
   if (ring) {
     var dir = "assets/koi/";
-    ring.insertAdjacentHTML("beforeend", '<div class="logo-hidup" aria-hidden="true"><div class="kilau-air"><i></i><i></i></div><div class="pasangan">' +
+    ring.insertAdjacentHTML("beforeend", '<div class="logo-hidup" aria-hidden="true"><div class="kilau-air"><i></i></div><div class="pasangan">' +
       [["atas", "pyang", [35.7, 6.5, 50, 33.2], "33.9% 48.2%", "82% 62%"], ["bawah", "pyin", [14.4, 62.3, 48, 31.4], "66.1% 46.7%", "18% 40%"]].map(function (k) {
         var p = k[2];
         return '<div class="lh ' + k[0] + '" style="left:' + p[0] + "%;top:" + p[1] + "%;width:" + p[2] + "%;height:" + p[3] + '%"><div class="badan" style="transform-origin:' + k[4] + '"><img class="ek" src="' + dir + k[1] + '-ekor.webp" alt="" style="transform-origin:' + k[3] + '"><img src="' + dir + k[1] + '.webp" alt=""></div></div>';
