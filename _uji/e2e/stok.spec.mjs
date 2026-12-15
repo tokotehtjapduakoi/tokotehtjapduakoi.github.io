@@ -116,7 +116,7 @@ test("tutup toko: hitung stok buta dulu (foto rak wajib), lalu tutup; pemilik me
   await p.page.getByRole("group", { name: "Bagian stok" }).getByRole("button", { name: "Selisih" }).click();
   await p.page.locator("#sel-peringatan", { hasText: /SKM Tiga Sapi kurang 49,5 g tanpa catatan waste \([\d.,]+% dari pemakaian\), ≈ 1,7 cup 14 oz, senilai Rp1\.495/ }).waitFor();
   await p.page.locator("#sel-tabel tr", { hasText: "SKM Tiga Sapi" }).getByText("−Rp1.495").waitFor();
-  await p.page.locator("#sel-ringkas", { hasText: "1 kali hitung stok" }).waitFor();
+  await p.page.locator("#sel-ringkas", { hasText: "2 kali hitung stok" }).waitFor(); // timbang buka + hitung tutup
   await p.context.close();
 }));
 
