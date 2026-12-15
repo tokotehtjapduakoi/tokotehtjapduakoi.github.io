@@ -120,7 +120,7 @@ language plpgsql security definer set search_path = public as $$
 declare v_old jsonb; v_baris jsonb;
 begin
   if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
-  select baris into v_old from pos_stock_drafts where id = p_id and status = 'draf' for update;
+  select baris into v_old from pos_stock_drafts where id = p_id and status in ('draf','dipesan') for update;
   if not found then raise exception 'Draf tidak ada atau sudah diputus'; end if;
   v_baris := pos__draf_baris(p_baris);
   update pos_stock_drafts set baris = v_baris where id = p_id;
@@ -133,10 +133,10 @@ create or replace function public.pos_stok_draf_list() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 begin
   perform pos__stock_actor();
-  return jsonb_build_object('hpp_cara', (select hpp_cara from pos_settings where id = 1), 'draf', coalesce((select jsonb_agg(to_jsonb(d) - 'diputus_oleh' order by d.status <> 'draf', d.dibuat_at desc)
-    from (select * from pos_stock_drafts where status = 'draf'
+  return jsonb_build_object('hpp_cara', (select hpp_cara from pos_settings where id = 1), 'draf', coalesce((select jsonb_agg(to_jsonb(d) - 'diputus_oleh' order by d.status in ('disetujui','ditolak'), d.dibuat_at desc)
+    from (select * from pos_stock_drafts where status in ('draf','dipesan')
           union all
-          (select * from pos_stock_drafts where status <> 'draf' order by diputus_at desc limit 20)) d), '[]'));
+          (select * from pos_stock_drafts where status in ('disetujui','ditolak') order by diputus_at desc limit 20)) d), '[]'));
 end $$;
 
 -- Setujui (HANYA pemilik dengan MFA; Claude tidak bisa menyetujui drafnya sendiri).
@@ -149,7 +149,7 @@ declare d record; x jsonb; v_ing bigint; v_qty numeric; v_lama numeric; v_cpu nu
 begin
   if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
   select * into d from pos_stock_drafts where id = p_id for update;
-  if not found or d.status <> 'draf' then raise exception 'Draf tidak ada atau sudah diputus'; end if;
+  if not found or d.status not in ('draf','dipesan') then raise exception 'Draf tidak ada atau sudah diputus'; end if;
   for x in select * from jsonb_array_elements(pos__draf_baris(d.baris)) loop
     v_ing := (x->>'bahan_id')::bigint;
     if v_ing is null then
@@ -202,7 +202,7 @@ language plpgsql security definer set search_path = public as $$
 begin
   if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
   update pos_stock_drafts set status = 'ditolak', diputus_at = now(), diputus_oleh = auth.uid()
-   where id = p_id and status = 'draf';
+   where id = p_id and status in ('draf','dipesan');
   if not found then raise exception 'Draf tidak ada atau sudah diputus'; end if;
   perform pos__audit('pos_stock_drafts', p_id::text, 'tolak', null, null);
 end $$;
