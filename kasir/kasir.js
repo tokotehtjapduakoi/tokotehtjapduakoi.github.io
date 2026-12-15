@@ -183,9 +183,27 @@ const cat=()=>S.catalog||{items:[],methods:[],discounts:[]};
 const metodeAktif=()=>cat().methods.find(m=>String(m.id)===String(J.metode));
 // Voucher TK- hanya bisa dicek server: saat offline tidak dipakai.
 const voucherDipakai=()=>daring()?J.voucher.trim():"";
+// Tahap 23: jenis voucher dari namanya (sama dengan pos__voucher_jenis di server) dan barang yang harus diketuk pertama.
+const VC={kode:"",item:null,pakai:null,galat:""};
+const jenisVoucher=t=>!t?"bebas":/struk kenangan|photo receipt/i.test(t)?"booth":/\broti\b/i.test(t)?"roti":/^upgrade/i.test(t)?"upgrade":
+  /gratis/i.test(t)&&/es teh|size m|teh tarik|minuman/i.test(t)&&!/size l/i.test(t)?"minuman":"bebas";
+function selisihUpgrade(){const f=J.cart[0];if(!f||!/^size l/i.test(f.variant))return 0;const it=cat().items.find(i=>i.name===f.item);
+  const l=it&&(it.variants||[]).find(v=>v.name===f.variant),m=it&&(it.variants||[]).find(v=>/^size m/i.test(v.name));return l&&m?Math.max(l.price-m.price,0):0}
+function cocokVoucher(){if(!voucherDipakai()||VC.kode!==J.voucher.trim().toUpperCase())return "";if(VC.galat)return VC.galat;
+  const f=J.cart[0],j=jenisVoucher(VC.item);if(!f)return "";
+  if(j==="booth"&&!/struk kenangan/i.test(f.variant))return "Ketuk iPadBooth · Struk Kenangan paling dulu.";
+  if(j==="roti"&&f.item!=="Roti (hadiah)")return "Ketuk Roti (hadiah) paling dulu.";
+  if(j==="minuman"&&(/^size l|struk kenangan/i.test(f.variant)||f.item==="Roti (hadiah)"||/ipadbooth/i.test(f.item)))return "Ketuk minuman SIZE M (atau Es teh (hadiah)) paling dulu.";
+  if(j==="upgrade"&&!selisihUpgrade())return "Ketuk minuman SIZE L paling dulu. Pembeli bayar harga SIZE M.";
+  return ""}
+let vcTunda;function cekVoucher(){clearTimeout(vcTunda);const k=J.voucher.trim().toUpperCase();if(!/^TK-\S{3,}$/.test(k)||!daring()){VC.kode="";VC.item=null;VC.galat="";return}
+  vcTunda=setTimeout(async()=>{try{const v=await rpc("kk_check_voucher",{p_code:k});if(J.voucher.trim().toUpperCase()!==k)return;
+    VC.kode=k;VC.item=v&&v.item||null;VC.galat=!v?"Kode voucher tidak ada.":v.used_at?"Voucher ini sudah dipakai.":""}catch(e){VC.kode="";VC.item=null;VC.galat=""}
+    if($("vc"))segarBayar()},400)}
 // Hitungan sama dengan server: voucher menggratiskan satu porsi baris pertama, lalu diskon dari sisanya.
 function hitung(){const sub=J.cart.reduce((a,l)=>a+l.qty*l.price,0);
-  const vc=voucherDipakai()&&J.cart.length?Math.min(J.cart[0].price,sub):0;
+  const up=voucherDipakai()&&VC.kode===J.voucher.trim().toUpperCase()&&jenisVoucher(VC.item)==="upgrade";
+  const vc=voucherDipakai()&&J.cart.length?Math.min(up?selisihUpgrade():J.cart[0].price,sub):0;
   const d=cat().discounts.find(x=>String(x.id)===String(J.disc));
   const dasar=sub-vc;
   const pot=!d?0:d.kind==="persen"?Math.floor(dasar*d.value/100):Math.min(d.value,dasar);
@@ -345,6 +363,7 @@ function vBayar(){const c=cat(),h=hitung();
   <p id="sisa-campur" class="small">${vCampur(h)}</p></div>`:""}
   ${c.discounts.some(diskonJam)?`<label for="dk">Diskon (opsional)<select id="dk"><option value="">Tanpa diskon</option>${c.discounts.filter(diskonJam).map(d=>`<option value="${esc(d.id)}"${String(d.id)===String(J.disc)?" selected":""}>${esc(d.name)} (${d.kind==="persen"?esc(d.value)+"%":rp(d.value)})</option>`).join("")}</select></label>`:""}
   <label for="vc">Voucher TK- (opsional)<input id="vc" autocomplete="off" autocapitalize="characters" placeholder="TK-..." value="${esc(J.voucher)}"${daring()?"":" disabled"}></label>
+  <p class="small" id="vc-info" aria-live="polite">${vInfoVoucher()}</p>
   ${daring()?"":`<span class="small muted">Voucher TK- tidak bisa dipakai saat offline.</span>`}
   <div class="fotobox"><button type="button" class="btn ghost" id="foto"${J.fotoKunci?" disabled":""}>${J.fotoKunci?"Foto terkunci":J.foto?"Ganti foto bukti":"Ambil foto bukti"}</button>
   ${J.fotoKunci?`<span class="small muted">Foto sudah terunggah sebagai bukti nota ini, tidak bisa diganti.</span>`:""}
@@ -365,9 +384,11 @@ function vRingkas(h){return `${h.vc?`<div class="rg"><span>Voucher (1 porsi grat
 function vCampur(h){if(!h.campur)return "";if(h.campur>=h.total)return `<span class="err">Bagian tunai harus lebih kecil dari total.</span>`;
   return `Tunai ${rp(h.campur)} + ${esc(metodeAktif().name)} ${rp(h.total-h.campur)}`}
 function vKembali(h){if(!h.uang)return "";return h.kembali>=0?`Kembalian ${rp(h.kembali)}`:`Kurang ${rp(-h.kembali)}`}
-function segarBayar(){const h=hitung();simpanDraf();
+function vInfoVoucher(){if(!voucherDipakai()||VC.kode!==J.voucher.trim().toUpperCase())return "";const m=cocokVoucher();
+  return m?`<span class="err">${esc(m)}</span>`:VC.item?`Voucher: ${esc(VC.item)}`:""}
+function segarBayar(){const h=hitung();simpanDraf();const vi=$("vc-info");if(vi)vi.innerHTML=vInfoVoucher();
   $("ringkas").innerHTML=vRingkas(h);const k=$("kembali");if(k)k.textContent=vKembali(h);const c=$("sisa-campur");if(c)c.innerHTML=vCampur(h);
-  $("lunas").disabled=!bisaLunas()}
+  $("lunas").disabled=!bisaLunas()||!!cocokVoucher()}
 
 // Mode uji HP ini (dinyalakan pemilik, terbatas waktu): nota latihan, tidak dihitung di mana pun.
 const ujiAktif=()=>!!(S.me&&S.me.test_until&&new Date(S.me.test_until).getTime()>Date.now());
@@ -430,7 +451,9 @@ function bangunPayload(){const h=hitung(),m=metodeAktif();
     ...(J.online?{preorder_id:J.online.id}:{})}}
 // Baris untuk teks nota ke WA toko: seperti nota di server (voucher = 1 porsi baris pertama gratis).
 function barisNota(){const l=J.cart.map(x=>({qty:x.qty,item:x.item,variant:x.variant+(x.opsiLabel?" ("+x.opsiLabel+")":"")+(x.note?" “"+x.note+"”":""),price:x.price}));
-  if(voucherDipakai()&&l.length){const f=l[0];if(f.qty>1){l[0]={...f,qty:f.qty-1};l.push({...f,qty:1,variant:f.variant+" (voucher)",price:0})}else l[0]={...f,variant:f.variant+" (voucher)",price:0}}
+  if(voucherDipakai()&&l.length){const f=l[0],up=VC.kode===J.voucher.trim().toUpperCase()&&jenisVoucher(VC.item)==="upgrade",
+    v={...f,qty:1,variant:f.variant+(up?" (upgrade voucher)":" (voucher)"),price:up?Math.max(f.price-selisihUpgrade(),0):0};
+    if(f.qty>1){l[0]={...f,qty:f.qty-1};l.push(v)}else l[0]=v}
   return l}
 // Lunas: nota (dengan kode klaim dan foto) selalu masuk antrean dulu, lalu dicoba dikirim.
 // Gagal jaringan: layar Selesai tetap tampil dari data HP. Ditolak server: nota dibuang dari antrean, kasir memperbaiki.
@@ -537,7 +560,7 @@ function bindBayar(){
   document.querySelectorAll("[data-cepat]").forEach(b=>b.onclick=()=>{
     J.uang=String(b.dataset.cepat==="pas"?hitung().total:b.dataset.cepat);$("uang").value=J.uang;segarBayar()});
   const dk=$("dk");if(dk)dk.onchange=()=>{J.disc=dk.value;segarBayar()};
-  $("vc").oninput=e=>{J.voucher=e.target.value;segarBayar()};
+  $("vc").oninput=e=>{J.voucher=e.target.value;cekVoucher();segarBayar()};
   $("foto").onclick=async()=>{try{const f=await KasirFoto.ambil();const k=await KasirFoto.kecilkan(f);
       if(J.fotoUrl)URL.revokeObjectURL(J.fotoUrl);J.foto=k;J.fotoUrl=URL.createObjectURL(k);J.pesan="";render()}
     catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))toast(errMsg(e),"galat")}};

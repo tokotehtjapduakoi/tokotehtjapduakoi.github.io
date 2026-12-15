@@ -18,6 +18,7 @@ function toast(m){if(document.querySelector(".reveal:not(.keluar)")){toast.pendi
 const RULE={rate:{R:.80,SR:.17,UR:.03},pts:{R:1,SR:5,UR:25},pitySR:10,pityUR:40,
   pulls:[[100000,5],[80000,4],[60000,3],[45000,2],[20000,1]],
   rewards:[[300,"Hadiah Koi Emas","Tumbler Tjap Dua Koi + 1 minuman gratis tiap bulan selama 3 bulan + nama di Kolam Kehormatan"],[120,"2 minuman SIZE L + merchandise","Stiker atau gantungan koi"],[60,"Paket Teman Tarik","2 minuman SIZE M + 1 bagel/wrap"],[30,"1 minuman SIZE M gratis","Teh Tarik Tjap Dua Koi, Milo, Matcha atau Houjicha Teh Tarik"],[12,"Upgrade ke SIZE L","Untuk 1 minuman"]]};
+const persen=x=>(Math.round(x*1000)/10).toLocaleString("id-ID")+"%";
 const pullsFor=t=>{for(const[min,n]of RULE.pulls)if(t>=min)return n;return 0};
 
 /* ===== 12 karakter + 1 rahasia ===== */
@@ -145,7 +146,12 @@ async function rpc(fn,args){const {data,error}=await sb.rpc(fn,args||{});if(erro
 const errMsg=e=>{const j=window.Gerak&&Gerak.pesanJaringan(e);if(j)return j;const m=(e&&e.message)||String(e);if(/Failed to fetch|NetworkError|network/i.test(m))return "Koneksi internet bermasalah. Coba lagi.";if(/JWT|session/i.test(m))return "Sesi habis. Silakan masuk lagi.";return m};
 
 async function loadRules(){try{
-  const [t,r,k]=await Promise.all([sb.from("kk_tiers").select("*").order("min_total",{ascending:false}),sb.from("kk_rewards").select("*").order("points",{ascending:false}),sb.from("kk_skins").select("*")]);
+  const [t,r,k,g]=await Promise.all([sb.from("kk_tiers").select("*").order("min_total",{ascending:false}),sb.from("kk_rewards").select("*").order("points",{ascending:false}),sb.from("kk_skins").select("*"),sb.from("kk_program").select("key,value").like("key","gacha_%")]);
+  // gacha-per10rb.sql: peluang & jaminan dari kk_program (permil = per 1000); tanpa baris itu angka lama tetap dipakai
+  const G1=g.data&&Object.fromEntries(g.data.map(x=>[x.key,Number(x.value)]));
+  if(G1&&G1.gacha_ur_permil!=null&&G1.gacha_sr_permil!=null){const u=G1.gacha_ur_permil/1000,sr=G1.gacha_sr_permil/1000;RULE.rate={R:1-u-sr,SR:sr,UR:u};
+    RULE.pitySR=G1.gacha_pity_sr||RULE.pitySR;RULE.pityUR=G1.gacha_pity_ur||RULE.pityUR;
+    if(G1.gacha_per)RULE.gacha={per:G1.gacha_per,bmin:G1.gacha_bonus_min,bonus:G1.gacha_bonus,maks:G1.gacha_maks}}
   if(t.data&&t.data.length)RULE.pulls=t.data.map(x=>[x.min_total,x.pulls]);
   if(r.data&&r.data.length)RULE.rewards=r.data.map(x=>[x.points,x.name,x.detail]);
   if(k.data)k.data.forEach(x=>{const s=SKINS.find(z=>z.id===x.id);if(s){s.cost=x.cost;s.nm=x.name;s.how="Tukar "+x.cost+" poin"}});
@@ -210,22 +216,119 @@ function ledakanKartu(ov,f,c){if(matchMedia("(prefers-reduced-motion: reduce)").
 function showReveal(){if(!queue.length){render();if(toast.pending){const m=toast.pending;toast.pending=null;toast(m)}return}
   const c=queue.shift();const isNew=!S._seen||!S._seen.includes(c.id);S._seen=[...(S._seen||[]),c.id];
   const ov=document.createElement("div");ov.className="reveal r-"+c.t;ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Hasil tarikan");
-  ov.innerHTML=`<div class="sinar-rv el-${c.el||(c.id==="tjap"?"tjap":"biasa")}" aria-hidden="true"></div><div class="gelombang-rv" aria-hidden="true"></div><div class="rv"><p class="small" style="opacity:.8">Ketuk kartu untuk membuka · sisa ${queue.length}</p>
-   <div class="flip" tabindex="0"><div class="in"><div class="face back"><svg viewBox="0 0 300 400" width="100%" height="100%"><rect width="300" height="400" fill="#0e4d32"/><circle cx="150" cy="200" r="90" fill="none" stroke="#b58a3c" stroke-width="6"/>${koi(150,175,120,0,{v:"tancho"},"bk1")}${koi(150,228,120,180,{v:"kohaku"},"bk2")}<text x="150" y="350" text-anchor="middle" font-family="Georgia,serif" font-size="20" letter-spacing="6" fill="#b58a3c">TJAP DUA KOI</text></svg></div>
-   <div class="face front glow-${c.t}">${cardHTML(c)}</div></div></div>
+  const terakhir=!queue.length,koiBaru=everLama&&c.id!=="tjap"&&!everLama.has(c.id);
+  ov.innerHTML=`<div class="sinar-rv el-${c.el||(c.id==="tjap"?"tjap":"biasa")}" aria-hidden="true"></div><div class="gelombang-rv" aria-hidden="true"></div><div class="rv"><p class="small" style="opacity:.8">Ketuk kartu untuk membuka · sisa ${queue.length}</p>${queue.length>=3?`<button type="button" class="btn ghost semua" style="color:#fff;border-color:#fff;background:transparent">Buka semua (${queue.length+1} kartu)</button>`:""}
+   <div class="flip" tabindex="0"><div class="riak-bocor rb-${c.t}" aria-hidden="true"><i></i><i></i><i></i></div><div class="in"><div class="face back"><svg viewBox="0 0 300 400" width="100%" height="100%"><rect width="300" height="400" fill="#0e4d32"/><circle cx="150" cy="200" r="90" fill="none" stroke="#b58a3c" stroke-width="6"/>${koi(150,175,120,0,{v:"tancho"},"bk1")}${koi(150,228,120,180,{v:"kohaku"},"bk2")}<text x="150" y="350" text-anchor="middle" font-family="Georgia,serif" font-size="20" letter-spacing="6" fill="#b58a3c">TJAP DUA KOI</text></svg></div>
+   <div class="face front glow-${c.t}">${cardHTML(c)}${c.t!=="R"?'<span class="holo" aria-hidden="true"></span>':""}</div></div></div>
    <div class="rl ${c.t}" hidden>${c.t==="R"?"RARE":c.t==="SR"?"SUPER RARE":"ULTRA RARE"}</div>
-   <p class="nmx" hidden><b>${c.nm}</b> · +${RULE.pts[c.t]} poin<br><span style="opacity:.75;font-size:13px">Sudah masuk ke kolam</span></p>
+   <p class="nmx" hidden><b>${c.nm}</b> · +${RULE.pts[c.t]} poin<br><span style="opacity:.75;font-size:13px">${koiBaru?"Koi BARU di koleksimu!":"Sudah masuk ke kolam"}</span></p>
+   ${terakhir?`<div class="akhir-rv" hidden>${meterPoin()}${albumKoleksi()}</div>`:""}
    <button class="btn gold" hidden>${queue.length?"Tarik berikutnya":"Lihat kolam"}</button>
    <button type="button" class="btn ghost shr" style="color:#fff;border-color:#fff;background:transparent" hidden>Bagikan ke Story</button></div>`;
-  document.body.append(ov);const f=ov.querySelector(".flip"),b=ov.querySelector("button.gold"),sh=ov.querySelector(".shr");sh.onclick=()=>shareCard(c,sh);
+  latarWaktu(ov);ov.insertAdjacentHTML("beforeend",tombolBisu());
+  document.body.append(ov);ikatBisu(ov);holo(ov);const f=ov.querySelector(".flip"),b=ov.querySelector("button.gold"),sh=ov.querySelector(".shr");sh.onclick=()=>shareCard(c,sh);
+  const sm=ov.querySelector(".semua");if(sm)sm.onclick=()=>{const semua=[c,...queue];queue=[];ov.remove();showRingkas(semua)};
   const open=()=>{if(f.classList.contains("open"))return;f.classList.add("open");ov.classList.add("open");setTimeout(()=>ledakanKartu(ov,f,c),640);G.getar(c.t==="UR"?"hore":c.t==="SR"?"sukses":"ketuk");
-    setTimeout(()=>{ov.querySelector(".rl").hidden=false;ov.querySelector(".nmx").hidden=false;b.hidden=false;sh.hidden=false;b.focus();
+    BUNYI.main(c.t==="R"?"kring":"lonceng");latarElemen(ov,c);
+    if(c.t!=="R"&&!PENTAS.ringan){f.insertAdjacentHTML("beforeend",'<span class="lampion-naik" aria-hidden="true"><i></i></span>');}   // 8. lampion membawa kartu langka lalu meletus
+    if(c.t==="UR")setTimeout(()=>pentasUR(c),900);
+    setTimeout(()=>{ov.querySelector(".rl").hidden=false;ov.querySelector(".nmx").hidden=false;b.hidden=false;sh.hidden=false;const ak=ov.querySelector(".akhir-rv");if(ak)ak.hidden=false;b.focus();
       if(c.t!=="R")G.gembira(f,{bintang:true,n:c.t==="UR"?30:18,jarak:c.t==="UR"?150:90,warna:c.t==="UR"?["#ffd77a","#fff3c4","#C9A24B","#ffffff"]:["#ff9aa8","#ffd1d8","#ffffff"]})},650)};
   f.addEventListener("click",open);f.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}});
   // Kartu lama langsung tidak bisa disentuh & bukan dialog lagi (pudar di belakang); kartu berikutnya langsung tampil di atasnya.
   b.addEventListener("click",()=>{ov.inert=true;ov.style.pointerEvents="none";ov.removeAttribute("role");ov.classList.add("keluar");
     if(G.tutup)G.tutup(ov,{ke:"scale(1.04)",hapus:true});else ov.remove();showReveal()});
   if(G.buka){G.buka(ov,{dari:"none"});G.buka(ov.querySelector(".rv"),{dari:"bawah",ms:700})}f.focus()}
+
+/* ===== Pertunjukan gacha (15 Des, 12 ide pemilik). HP lambat / kurangi gerak: versi sederhana tanpa animasi berat. ===== */
+const PENTAS={get ringan(){return RINGAN.aktif||matchMedia("(prefers-reduced-motion: reduce)").matches}};
+let everLama=null,poinKlaim=0;   // koleksi & poin sebelum klaim: untuk tanda BARU dan meter poin
+const siapKlaim=()=>{everLama=new Set(S.ever||[])};
+const catatPoin=()=>{poinKlaim=queue.reduce((a,c)=>a+(RULE.pts[c.t]||0),0)};
+const mulaiTarik=()=>{catatPoin();if(queue.length>=2&&!PENTAS.ringan)pembuka(queue.length,showReveal);else showReveal()};
+// 7. bunyi gacha sendiri (WebAudio, tanpa file), ikut sakelar bisu situs "koi.bunyi.bisu"
+const BUNYI={ac:null,get bisu(){try{return localStorage.getItem("koi.bunyi.bisu")==="1"}catch(e){return false}},
+  main(j){if(this.bisu)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const a=this.ac||(this.ac=new A());if(a.state==="suspended")a.resume();const t=a.currentTime;
+    const o=(f,ty,v,d,st=0)=>{const x=a.createOscillator(),g=a.createGain();x.type=ty;x.frequency.value=f;g.gain.setValueAtTime(0,t+st);g.gain.linearRampToValueAtTime(v,t+st+.01);g.gain.exponentialRampToValueAtTime(.0001,t+st+d);x.connect(g);g.connect(a.destination);x.start(t+st);x.stop(t+st+d+.05)};
+    if(j==="lonceng"){o(1568,"sine",.05,.4);o(3136,"sine",.025,.25)}
+    else if(j==="kring"){o(2093,"sine",.03,.12)}
+    else if(j==="gong"){o(98,"sine",.22,2.4);o(196,"sine",.1,1.8);o(293.7,"triangle",.04,1.2)}
+    else if(j==="dug"){o(62,"sine",.35,.3);o(124,"square",.03,.07)}
+    else if(j==="sobek"){const n=a.createBufferSource(),b=a.createBuffer(1,a.sampleRate*.3,a.sampleRate),d=b.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=(Math.random()*2-1)*(1-k/d.length);
+      const hp=a.createBiquadFilter(),g=a.createGain();hp.type="highpass";hp.frequency.value=1800;g.gain.value=.12;n.buffer=b;n.connect(hp);hp.connect(g);g.connect(a.destination);n.start(t)}}catch(e){}}};
+const tombolBisu=()=>`<button type="button" class="bisu-rv" aria-pressed="${BUNYI.bisu}" aria-label="${BUNYI.bisu?"Bunyi mati, ketuk untuk menyalakan":"Bunyi nyala, ketuk untuk membisukan"}">${BUNYI.bisu?"Bunyi mati":"Bunyi"}</button>`;
+function ikatBisu(ov){const b=ov.querySelector(".bisu-rv");if(b)b.onclick=e=>{e.stopPropagation();try{localStorage.setItem("koi.bunyi.bisu",BUNYI.bisu?"0":"1")}catch(x){}b.outerHTML=tombolBisu();ikatBisu(ov)}}
+// 11. latar ikut jam & cuaca Samarinda (cuaca dari cache beranda di tab yang sama; tanpa cache = tanpa hujan)
+function latarWaktu(ov){const t=new Date(Date.now()+8*3600e3),j=t.getUTCHours()+t.getUTCMinutes()/60;ov.classList.add(j>=16&&j<18?"w-senja":(j>=18||j<5)?"w-malam":"w-siang");
+  try{const c=JSON.parse(sessionStorage.getItem("koi-cuaca")||"null");if(c&&c.hujan)ov.classList.add("w-hujan")}catch(e){}
+  ov.insertAdjacentHTML("afterbegin",'<div class="latar-w" aria-hidden="true"><i></i><i></i></div><div class="latar-el" aria-hidden="true"><b class="kaustik-rv"></b>'+Array.from({length:10},(_,i)=>`<i style="--i:${i}"></i>`).join("")+'</div>');ov.classList.add("el-kolam")}
+// latar ikut elemen kartu (pemilik 15 Des: efek berputar bikin pusing -> latar tenang sesuai elemen)
+const ELEMEN=c=>c.el||(c.id==="tjap"?"tjap":"kolam");
+function latarElemen(ov,c){ov.className=ov.className.replace(/\bel-[a-z]+/g,"").trim()+" el-"+ELEMEN(c)}
+// 5. kilau holo ikut jari / miring HP (Android); satu pendengar per layar
+function holo(ov){if(PENTAS.ringan)return;const set=(x,y)=>{ov.style.setProperty("--hx",(x*100).toFixed(1)+"%");ov.style.setProperty("--hy",(y*100).toFixed(1)+"%")};
+  ov.addEventListener("pointermove",e=>set(e.clientX/innerWidth,e.clientY/innerHeight),{passive:true});
+  const d=e=>{if(!ov.isConnected)return removeEventListener("deviceorientation",d);if(e.gamma!=null)set(.5+e.gamma/60,.5+(e.beta-45)/60)};addEventListener("deviceorientation",d,{passive:true})}
+// 1. pembuka: nota disobek, kartu menyebar seperti kipas
+function pembuka(n,lanjut){const ov=document.createElement("div");ov.className="reveal pembuka";ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Membuka "+n+" kartu");latarWaktu(ov);
+  const k=Math.min(n,9);
+  ov.insertAdjacentHTML("beforeend",`${tombolBisu()}<div class="rv"><div class="nota-sobek" aria-hidden="true"><div class="ns-a"><b>TJAP DUA KOI</b><span>NOTA · ${n} TARIKAN</span></div><div class="ns-b"><span>terima kasih</span></div></div>
+   <div class="kipas" aria-hidden="true">${Array.from({length:k},(_,i)=>`<i style="--i:${i};--k:${k}"></i>`).join("")}</div>
+   <p class="pembuka-teks"><b>${n} kartu</b> menunggu dibuka</p><button type="button" class="btn ghost lewati">Lewati</button></div>`);
+  document.body.append(ov);ikatBisu(ov);setTimeout(()=>BUNYI.main("sobek"),350);G.getar("ketuk");
+  const selesai=()=>{if(!ov.isConnected)return;ov.remove();lanjut()};ov.querySelector(".lewati").onclick=selesai;setTimeout(selesai,2300)}
+// 4 + 12. pertunjukan Ultra Rare: lampion menyala, sepasang koi emas berputar, kembang api, kucing kopitiam menangkap kartu, cap 茶 menghentak
+const KUCING=`<svg viewBox="-14 -40 100 50" aria-hidden="true"><path d="M8 0 C8 -22 62 -24 66 0 Z"/><path d="M64 -2 C82 -2 84 -16 74 -20" fill="none" stroke-width="5" stroke-linecap="round"/><circle cx="10" cy="-9" r="10"/><path d="M2 -15 L3 -25 L10 -18 Z M12 -18 L19 -25 L19 -14 Z"/></svg>`;
+function pentasUR(c,lanjut){if(PENTAS.ringan){if(lanjut)lanjut();return}
+  const ov=document.createElement("div");ov.className="pentas-ur";ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Ultra Rare: "+c.nm);
+  ov.innerHTML=`<div class="pu-lampu" aria-hidden="true">${Array.from({length:7},(_,i)=>`<i style="--i:${i}"></i>`).join("")}</div>
+   <div class="pu-koi" aria-hidden="true"><svg viewBox="0 0 300 300">${koi(150,92,120,90,{v:"ogon"},"pu1")}${koi(150,208,120,270,{v:"ogon"},"pu2")}</svg></div>
+   <canvas class="pu-api" aria-hidden="true"></canvas><div class="pu-kartu">${cardHTML(c)}</div><div class="pu-kucing" aria-hidden="true">${KUCING}</div>
+   <div class="pu-cap" aria-hidden="true">茶</div><p class="pu-teks">ULTRA RARE</p><p class="pu-ketuk">ketuk untuk lanjut</p>`;
+  document.body.append(ov);BUNYI.main("gong");setTimeout(()=>BUNYI.main("dug"),1650);G.getar("hore");
+  const cv=ov.querySelector(".pu-api"),x=cv.getContext("2d"),W=cv.width=innerWidth,H=cv.height=innerHeight,ps=[],WR=["#ffd77a","#fff3c4","#C9A24B","#ff9aa8","#ffffff"];let raf=0,ledak=0;
+  const tambah=()=>{const cx=W*(.15+Math.random()*.7),cy=H*(.12+Math.random()*.35),w=WR[ledak++%WR.length];for(let k=0;k<40;k++){const a=k/40*6.283,v=1.5+Math.random()*2;ps.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,h:1,w})}};
+  const gambar=()=>{x.clearRect(0,0,W,H);for(let k=ps.length-1;k>=0;k--){const b=ps[k];b.x+=b.vx;b.y+=b.vy;b.vy+=.04;b.h-=.014;if(b.h<=0){ps.splice(k,1);continue}x.globalAlpha=b.h;x.fillStyle=b.w;x.beginPath();x.arc(b.x,b.y,2.4,0,6.283);x.fill()}x.globalAlpha=1;raf=ov.isConnected?requestAnimationFrame(gambar):0};
+  const iv=setInterval(tambah,420);tambah();raf=requestAnimationFrame(gambar);
+  const tutup=()=>{if(!ov.isConnected)return;clearInterval(iv);cancelAnimationFrame(raf);ov.remove();if(lanjut)lanjut()};
+  ov.addEventListener("click",tutup);setTimeout(tutup,4200)}
+// 6. meter poin menuju minuman gratis + 9. koleksi menuju kartu rahasia
+function meterPoin(){const r=(RULE.rewards||[]).map(x=>x[0]).filter(x=>x>0).sort((a,b)=>a-b),tgt=r.find(x=>x>=30)||30,bank=S.bank||0,awal=Math.max(0,bank-poinKlaim);
+  const isi=Math.min(1,bank/tgt),dari=Math.min(1,awal/tgt);
+  return `<div class="meter-poin" style="--dari:${dari};--isi:${isi}"><div class="mp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${tgt}" aria-valuenow="${Math.min(bank,tgt)}" aria-label="Poin menuju 1 minuman gratis"><i></i></div>
+   <p>${bank>=tgt?`<b>Poinmu ${bank}: cukup untuk 1 minuman gratis!</b> Tukar di tab Tukar.`:`Poinmu <b>${bank}</b>. Kurang <b>${tgt-bank} poin</b> lagi untuk 1 minuman gratis.`}</p></div>`}
+function albumKoleksi(){const punya=CARDS.filter(c=>S.ever.includes(c.id)),baru=everLama?punya.filter(c=>!everLama.has(c.id)):[],sisa=CARDS.length-punya.length;
+  return `<div class="album-mini" aria-label="Koleksi ${punya.length} dari ${CARDS.length} koi">${CARDS.map(c=>`<i class="${S.ever.includes(c.id)?"ada":""}${baru.includes(c)?" baru":""}" title="${esc(c.nm)}"></i>`).join("")}</div>
+   <p class="small">${S.ever.includes("tjap")?"Kartu Rahasia sudah terbuka.":sisa?`Koleksi ${punya.length}/${CARDS.length}. Tinggal <b>${sisa} koi</b> lagi menuju Kartu Rahasia.`:"Koleksi lengkap!"}</p>`}
+// 3. Buka semua: kartu terbuka beruntun sendiri (makin cepat), layar meredup sebelum Super/Ultra Rare
+function showRingkas(list){const urut={UR:0,SR:1,R:2},L=list.slice().sort((x,y)=>urut[x.t]-urut[y.t]);
+  const n={R:0,SR:0,UR:0};L.forEach(c=>n[c.t]++);const poin=L.reduce((a,c)=>a+(RULE.pts[c.t]||0),0);
+  const unik=[...new Map(L.map(c=>[c.id,c])).values()];
+  const ov=document.createElement("div");ov.className="reveal ringkas"+(n.UR?" r-UR":n.SR?" r-SR":" r-R");ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Hasil "+L.length+" tarikan");latarWaktu(ov);
+  ov.insertAdjacentHTML("beforeend",`${tombolBisu()}<div class="rv"><h2>Hasil ${L.length} tarikan</h2>
+   <p class="ringkas-hitung">${["UR","SR","R"].filter(k=>n[k]).map(k=>`<span class="${k}"><b>${n[k]}</b> ${TIERNM[k].toLowerCase().replace(/^./,x=>x.toUpperCase())}</span>`).join("")}</p>
+   <p class="small">+${poin} poin · semua sudah masuk ke kolam</p>
+   <ul class="ringkas-daftar">${unik.map((c,i)=>{const k=L.filter(x=>x.id===c.id).length,bar=everLama&&!everLama.has(c.id);
+     return `<li class="t-${c.t}${PENTAS.ringan?" buka":""}" style="--i:${i}"><div class="rk-balik" aria-hidden="true"></div>${cardHTML(c,"",k)}${c.t!=="R"?'<span class="holo" aria-hidden="true"></span>':""}${bar?'<em class="baru">BARU!</em>':""}<span>${esc(c.nm)}</span></li>`}).join("")}</ul>
+   <div class="ringkas-akhir"${PENTAS.ringan?"":" hidden"}>${meterPoin()}${albumKoleksi()}
+   <button type="button" class="btn ghost story-rv" style="color:#fff;border-color:#fff;background:transparent">Bagikan hasil ke Story</button>
+   <button type="button" class="btn gold">Lihat kolam</button></div>
+   <button type="button" class="btn ghost lewati"${PENTAS.ringan?" hidden":""}>Buka semua sekarang</button></div>`);
+  document.body.append(ov);ikatBisu(ov);holo(ov);latarElemen(ov,L[0]);const b=ov.querySelector("button.gold"),ak=ov.querySelector(".ringkas-akhir"),lw=ov.querySelector(".lewati");
+  b.onclick=()=>{ov.remove();showReveal()};ov.querySelector(".story-rv").onclick=e=>shareSVG(storyHasilSVG(L),"kolam-koi-hasil-"+L.length,"Hasil "+L.length+" tarikan di Kolam Koi @tokoteh.tjapduakoi",e.currentTarget);
+  // tanpa fade masuk: layar ringkas langsung menutup halaman (tidak ada kilasan halaman di belakang)
+  const akhir=()=>{if(!ak.hidden)return;lw.hidden=true;ak.hidden=false;G.getar(n.UR?"hore":n.SR?"sukses":"ketuk");b.focus({preventScroll:true});
+    ak.scrollIntoView({behavior:PENTAS.ringan?"auto":"smooth",block:"end"})};
+  if(PENTAS.ringan)return akhir();
+  // urutan buka: Rare dulu, lalu Super Rare, Ultra Rare paling akhir (puncak)
+  const li=[...ov.querySelectorAll(".ringkas-daftar li")],urutBuka=li.map((e,i)=>[e,unik[i]]).sort((a,b)=>urut[b[1].t]-urut[a[1].t]);let k=0,jalan=true;
+  const buka1=()=>{if(!jalan||!ov.isConnected)return;if(k>=urutBuka.length)return akhir();const [e,c]=urutBuka[k++];
+    const lakukan=()=>{e.classList.add("buka");ov.classList.remove("redup");BUNYI.main(c.t==="R"?"kring":"lonceng");
+      if(c.t!=="R")G.gembira(e,{bintang:true,n:c.t==="UR"?26:14,jarak:c.t==="UR"?110:70});
+      if(c.t==="UR")setTimeout(()=>pentasUR(c,()=>setTimeout(buka1,200)),550);else setTimeout(buka1,Math.max(140,420-k*45))};
+    if(c.t==="R")lakukan();else{ov.classList.add("redup");G.getar("ketuk");setTimeout(lakukan,c.t==="UR"?900:600)}};
+  lw.onclick=()=>{jalan=false;li.forEach(e=>e.classList.add("buka"));ov.classList.remove("redup");akhir()};
+  setTimeout(buka1,500)}
 
 /* Gambar Story 1080×1920 dari kartu, lalu bagikan (HP) atau unduh (komputer). */
 const TIERNM={R:"RARE",SR:"SUPER RARE",UR:"ULTRA RARE"};
@@ -238,13 +341,24 @@ function storySVG(c){const col={R:"#0E4D32",SR:"#C9A24B",UR:"#7A1F2B"}[c.t],inne
   <text x="540" y="1500" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="88" fill="#1F2A25">${esc(c.nm)}</text>
   <text x="540" y="1600" text-anchor="middle" font-family="Arial,sans-serif" font-size="44" fill="#1F2A25">Belanja, tarik kartu koi, tukar minuman gratis</text>
   <text x="540" y="1760" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="52" fill="${col}">@tokoteh.tjapduakoi</text></svg>`}
-function shareCard(c,btn){btn.disabled=true;const url=URL.createObjectURL(new Blob([storySVG(c)],{type:"image/svg+xml"})),im=new Image();
+function shareCard(c,btn){shareSVG(storySVG(c),"kolam-koi-"+c.id,"Aku dapat "+c.nm+" di Kolam Koi @tokoteh.tjapduakoi",btn)}
+// 10. Story hasil banyak tarikan: kisi kartu + jumlah + kode ajak teman
+function storyHasilSVG(L){const unik=[...new Map(L.map(c=>[c.id,c])).values()].slice(0,9),n={R:0,SR:0,UR:0};L.forEach(c=>n[c.t]++);
+  const sel=unik.map((c,i)=>{const x=95+(i%3)*310,y=420+Math.floor(i/3)*400,k=L.filter(z=>z.id===c.id).length;
+    return art(c).replace(/^<svg /,`<svg x="${x}" y="${y}" width="270" height="360" `)+(k>1?`<rect x="${x+180}" y="${y+12}" width="80" height="46" rx="23" fill="#1F2A25"/><text x="${x+220}" y="${y+45}" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="28" fill="#F6EFDF">×${k}</text>`:"")}).join("");
+  const kode=S.ref&&S.ref.code?`<text x="540" y="1770" text-anchor="middle" font-family="Georgia,serif" font-size="40" fill="#7A1F2B">Pakai kode ajak ${esc(S.ref.code)}, dapat es teh gratis</text>`:"";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><rect width="1080" height="1920" fill="#F6EFDF"/><rect x="40" y="40" width="1000" height="1840" fill="none" stroke="#1F2A25" stroke-width="8"/>
+  <text x="540" y="190" text-anchor="middle" font-family="Georgia,serif" font-size="44" letter-spacing="14" fill="#0E4D32">TJAP DUA KOI</text>
+  <text x="540" y="290" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="76" fill="#1F2A25">${L.length} TARIKAN</text>
+  <text x="540" y="360" text-anchor="middle" font-family="Georgia,serif" font-size="38" fill="#7A1F2B">${[n.UR?n.UR+" Ultra Rare":"",n.SR?n.SR+" Super Rare":"",n.R+" Rare"].filter(Boolean).join(" · ")}</text>
+  ${sel}<text x="540" y="1700" text-anchor="middle" font-family="Georgia,serif" font-size="40" fill="#1F2A25">Kolam Koi · koi.dkandco.id</text>${kode}</svg>`}
+function shareSVG(svg,nama,teks,btn){btn.disabled=true;const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"})),im=new Image();
   const done=()=>{URL.revokeObjectURL(url);btn.disabled=false};
   im.onerror=()=>{done();toast("Gambar belum bisa dibuat di HP ini.")};
   im.onload=()=>{const cv=document.createElement("canvas");cv.width=1080;cv.height=1920;cv.getContext("2d").drawImage(im,0,0);
     cv.toBlob(async blob=>{done();if(!blob)return toast("Gambar belum bisa dibuat di HP ini.");
-      const file=new File([blob],"kolam-koi-"+c.id+".png",{type:"image/png"});
-      if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:"Aku dapat "+c.nm+" di Kolam Koi @tokoteh.tjapduakoi"})}catch(e){}return}
+      const file=new File([blob],nama+".png",{type:"image/png"});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:teks})}catch(e){}return}
       const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
       toast("Gambar tersimpan. Unggah ke Story dan tag @tokoteh.tjapduakoi.")},"image/png")};
   im.src=url}
@@ -304,7 +418,7 @@ function vUltah(){if(!ultah)return "";const aktif=ultah.bonus>0||!!ultah.voucher
 async function loadUltah(){try{ultah=await rpc("kk_ultah")}catch(e){ultah=null}}
 const isiUltah=idp=>{const t=$(idp+"-t"),b=$(idp+"-b"),y=$(idp+"-y");return {t:t&&+t.value||0,b:b&&+b.value||0,y:y&&y.value.trim()?+y.value.trim():null}};
 const REF_URL=c=>location.origin+location.pathname.replace(/[^/]*$/,"")+"?ref="+encodeURIComponent(c);
-const refText=()=>`Halo! Daftar Kolam Koi di Toko Teh Tjap Dua Koi pakai kodeku ${S.ref.code}. Belanja minimal ${rp(S.ref.min)}, kamu dapat es teh gratis. Daftar di sini: ${REF_URL(S.ref.code)}`;
+const refText=()=>`Halo! Daftar Kolam Koi di Toko Teh Tjap Dua Koi pakai kodeku ${S.ref.code}. Belanja minimal ${rp(S.ref.min)}, kamu dapat es teh gratis + 5 cap gratis di Kartu Tjap. Daftar di sini: ${REF_URL(S.ref.code)}`;
 const ICO_ES=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6h12l-1.6 13.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8z"/><path d="M5 6h14M13 6l2-4"/></svg>`;
 function vBonus(){return S.bonus?`<section class="card utama"><h2>Tarikan bonus: ${S.bonus}</h2><p class="small muted">Langsung tarik, tidak perlu nota.</p><button class="btn gold" id="bp">Tarik kartu bonus</button></section>`:""}
 /* Paket Sambutan: ditampilkan sekali di HP ini setelah daftar (tombol "Siap" menutupnya). */
@@ -323,15 +437,20 @@ function vCap(){const c=S.cap;if(!c||!c.aktif)return "";
   let lama=null;try{lama=JSON.parse(localStorage.getItem(KCAP()))}catch(e){}
   // cap baru sejak terakhir dilihat ditekan satu per satu; pertama kali: 5 cap hadiah ikut ditekan
   const dari=!lama?0:lama.kartu===c.kartu?Math.min(lama.cap,c.cap):0;
+  const P1=c.kartu===0&&Array.isArray(c.putaran1)?c.putaran1:null,p1=n=>P1&&P1.find(x=>x.cap===n);
   if(lama&&c.kartu>lama.kartu)toast(`Kartu cap penuh! ${c.hadiah} masuk ke Hadiahku (tab Tukar).`);
+  else if(P1&&lama&&lama.kartu===c.kartu){const t=P1.find(x=>x.cap>lama.cap&&x.cap<=c.cap&&x.cap<c.target);if(t)toast(`Cap ke-${t.cap}! ${t.hadiah} masuk ke Hadiahku (tab Tukar). Tunjukkan ke kasir.`)}
   try{localStorage.setItem(KCAP(),JSON.stringify({cap:c.cap,kartu:c.kartu}))}catch(e){}
   const sisa=c.target-c.cap,rot=i=>[-8,5,-3,9,-6,4,-10,7,-2,6][i%10];
-  const teks=sisa<=3?`<b>Tinggal ${sisa} cap lagi!</b> Cap ke-${c.target} = <b>${esc(c.hadiah)}</b>.`:`Kumpulkan ${c.target} cap, dapat <b>${esc(c.hadiah)}</b>.`;
-  return `<section class="card utama cap-kartu"><div class="row"><h2>Kartu Tjap</h2><span class="cap-hitung"><b>${c.cap}</b>/${c.target}</span></div>
+  const LBL={6:"Es teh",8:"Foto struk",10:"Teh + roti"},nx=P1&&P1.find(x=>x.cap>c.cap),sx=nx?nx.cap-c.cap:0;
+  const teks=nx?`<b>${sx===1?"Datang sekali lagi":`Tinggal ${sx} cap lagi`}!</b> Cap ke-${nx.cap} = <b>${esc(nx.cap===c.target?c.hadiah+" + "+nx.hadiah:nx.hadiah)}</b>${nx.cap===6?", langsung bisa dipakai hari itu juga":""}.`
+    :sisa<=3?`<b>Tinggal ${sisa} cap lagi!</b> Cap ke-${c.target} = <b>${esc(c.hadiah)}</b>.`:`Kumpulkan ${c.target} cap, dapat <b>${esc(c.hadiah)}</b>.`;
+  return `<section class="card utama cap-kartu${P1?" cap-pertama":""}"><div class="row"><h2>Kartu Tjap${P1?` <span class="cap-pita">Kartu pertama</span>`:""}</h2><span class="cap-hitung"><b>${c.cap}</b>/${c.target}</span></div>
   <ol class="cap-baris" aria-label="${c.cap} dari ${c.target} cap terkumpul">${Array.from({length:c.target},(_,i)=>{const isi=i<c.cap,baru=isi&&i>=dari;
-    return `<li class="${isi?"isi":""}${baru?" baru":""}${i===c.target-1?" akhir":""}" style="--rot:${rot(i)}deg;--k:${i-dari}">${isi?STEMPEL:i===c.target-1?"<span>Gratis</span>":`<span>${i+1}</span>`}</li>`}).join("")}</ol>
+    const h=p1(i+1);
+    return `<li class="${isi?"isi":""}${baru?" baru":""}${i===c.target-1?" akhir":""}${h&&!isi?" hadiah":""}" style="--rot:${rot(i)}deg;--k:${i-dari}"${h&&!isi?` aria-label="Cap ke-${i+1}: ${esc(h.hadiah)}"`:""}>${isi?STEMPEL:h?`<span>${LBL[i+1]||"Hadiah"}</span>`:i===c.target-1?"<span>Gratis</span>":`<span>${i+1}</span>`}</li>`}).join("")}</ol>
   <p class="inti">${teks}</p>
-  <p class="small muted">${c.hari_ini?"Cap hari ini sudah masuk. Datang lagi besok.":`1 cap tiap kunjungan: klaim nota minimal ${rb(c.min)}, 1x sehari.`}${c.kartu===0?" 5 cap pertama hadiah dari kami.":""}</p></section>`}
+  <p class="small muted">${c.hari_ini?"Cap hari ini sudah masuk. Datang lagi besok.":`1 cap tiap kunjungan: klaim nota minimal ${rb(c.min)}, 1x sehari.`}${c.awal?` ${c.awal} cap pertama hadiah dari kami.`:c.kartu===0?" 5 cap pertama hadiah dari kami.":""}</p>${P1?`<details class="lipat"><summary>Hadiah kartu pertama</summary><ul class="cap-daftar">${P1.map(x=>`<li${x.sudah?' class="sudah"':""}><b>Cap ke-${x.cap}</b> ${esc(x.cap===c.target?c.hadiah+" + "+x.hadiah:x.hadiah)}${x.sudah?" (sudah masuk Hadiahku)":""}</li>`).join("")}</ul><p class="small muted">Hanya untuk kartu pertama. Kartu kedua langsung mulai dengan 3 cap gratis; ${c.target} cap = ${esc(c.hadiah)}.</p></details>`:""}</section>`}
 function vPerk(){const P=S.perk;if(!P||!P.minggu||!P.minggu.length)return "";
   const li=x=>{const now=x.hari===P.hari_ini,pakai=now&&P.dipakai;
     return `<li class="${now?"hari-ini":""}${pakai?" dipakai":""}"${now?' aria-current="date"':""}><span class="perk-hari">${HARI[x.hari]}${now?" · hari ini":""}</span><b>${esc(x.judul)}</b><span class="small muted">${pakai?"Sudah dipakai hari ini.":esc(x.detail)}</span></li>`};
@@ -339,17 +458,17 @@ function vPerk(){const P=S.perk;if(!P||!P.minggu||!P.minggu.length)return "";
   return `<section class="card"><h2>Perk minggu ini</h2>${kini.length?`<ol class="perk">${kini.map(li).join("")}</ol>`:`<p class="small muted">Hari ini tidak ada perk.</p>`}${lain.length?`<details class="lipat"><summary>Perk hari lain (${lain.length})</summary><ol class="perk">${lain.map(li).join("")}</ol></details>`:""}</section>`}
 function vAjak(){const R=S.ref;if(!R.code)return "";/* database belum diperbarui */const penuh=R.month>=R.max;
   let pakai="";
-  if(R.by&&!R.done)pakai=`<section class="card" style="border-color:var(--gold)"><h2>Kamu diajak ${esc(R.by)}</h2><p class="small">Belanja minimal <b>${rp(R.min)}</b>, lalu masukkan kode dari notanya di atas. Kamu langsung dapat <b>es teh gratis</b> di Hadiahku, dan ${esc(R.by)} juga dapat satu.</p></section>`;
-  else if(R.canUse)pakai=`<section class="card"><h2>Punya kode dari teman?</h2><p class="small muted">Masukkan sebelum belanja pertama. Belanja minimal ${rp(R.min)}, kamu dan temanmu sama-sama dapat es teh gratis.</p>
+  if(R.by&&!R.done)pakai=`<section class="card" style="border-color:var(--gold)"><h2>Kamu diajak ${esc(R.by)}</h2><p class="small">Belanja minimal <b>${rp(R.min)}</b>, lalu masukkan kode dari notanya di atas. Kamu langsung dapat <b>es teh gratis</b> di Hadiahku, dan ${esc(R.by)} dapat <b>Struk Kenangan gratis</b>.</p></section>`;
+  else if(R.canUse)pakai=`<section class="card"><h2>Punya kode dari teman?</h2><p class="small muted">Masukkan sebelum belanja pertama. Belanja minimal ${rp(R.min)}: kamu dapat es teh gratis, temanmu dapat Struk Kenangan gratis.</p>
    <label for="rc">Kode teman<input id="rc" class="txt" autocomplete="off" autocapitalize="characters" placeholder="mis. RINA-7KQ"></label><button type="button" class="btn" id="rcb">Pakai kode</button></section>`;
   return pakai+`<section class="card"><div class="row"><h2>Ajak Teman Tarik</h2>${ICO_ES}</div>
-  <p class="inti">Teman baru pakai kodemu, <b>kalian berdua dapat es teh gratis</b>.</p>
+  <p class="inti">Teman baru pakai kodemu dan belanja, <b>kamu dapat Struk Kenangan gratis</b> (photo receipt). Temanmu dapat es teh gratis.</p>
   <div class="voucher" style="text-align:center"><span class="small muted">Kode ajakmu</span><code style="font-size:24px;letter-spacing:.06em">${esc(R.code)}</code></div>
   <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn gold" style="flex:1;display:grid;place-items:center;text-decoration:none;min-width:150px" target="_blank" rel="noopener" id="rwa" href="https://wa.me/?text=${encodeURIComponent(refText())}">Kirim WA</a>
   <button type="button" class="btn ghost" style="flex:1;min-width:120px" id="rsh">${navigator.share?"Bagikan":"Salin ajakan"}</button></div>
   <div class="small" style="display:grid;gap:4px"><div>Berhasil bulan ini: <b>${R.month}/${R.max}</b>${penuh?` · <span style="color:var(--sr)">batas bulan ini tercapai, temanmu tetap dapat es teh</span>`:""}</div><div class="bar"><i style="width:${Math.min(100,R.month/R.max*100)}%"></i></div>
   ${R.pending?`<div class="muted">${R.pending} teman sudah daftar, menunggu belanja pertama.</div>`:""}${R.total?`<div class="muted">Total teman berhasil: ${R.total}</div>`:""}</div>
-  <details class="lipat"><summary>Syarat lengkap</summary><ul class="small syarat"><li>Teman harus <b>baru daftar</b> dan memakai kodemu sebelum belanja pertama.</li><li>Es teh keluar setelah teman belanja minimal <b>${rp(R.min)}</b>.</li><li>Kamu dapat maksimal ${R.max} es teh per bulan. Temanmu tetap dapat.</li></ul></details></section>
+  <details class="lipat"><summary>Syarat lengkap</summary><ul class="small syarat"><li>Teman harus <b>baru daftar</b> dan memakai kodemu sebelum belanja pertama.</li><li>Struk Kenangan keluar setelah teman belanja minimal <b>${rp(R.min)}</b>.</li><li>Kamu dapat maksimal ${R.max} Struk Kenangan per bulan. Temanmu tetap dapat es teh.</li></ul></details></section>
   <section class="card"><h2>Bonus posting</h2><p class="inti">Posting minuman kami + tag <b>@tokoteh.tjapduakoi</b>, dapat <b>es teh gratis</b> atau <b>1 tarikan</b>.</p>
   <details class="lipat"><summary>Syarat lengkap</summary><ol class="small syarat"><li>Belanja minimal <b>${rp(S.postMin)}</b> dan masukkan notanya di sini.</li><li>Posting foto atau story minuman kami, tag <b>@tokoteh.tjapduakoi</b>.</li><li>Kirim bukti lewat WhatsApp, paling lambat 3 hari setelah belanja.</li><li>Setelah dicek, hadiah masuk ke akunmu. 1 nota untuk 1 bonus.</li>${S.postBoothMin?`<li>Belanja <b>${rp(S.postBoothMin)}</b> ke atas: dapat juga <b>1 foto booth Receipt gratis</b> (tiket muncul di tab Tukar).</li>`:""}</ol></details>
   <a class="btn" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink(`Halo Toko Teh Tjap Dua Koi! Aku sudah posting & tag @tokoteh.tjapduakoi.\nNomor Kolam Koi: 0${S._phone.slice(2)}\nNota belanja: \nLink postingan: \nAku pilih: es teh gratis / 1 tarikan kartu`)}">Kirim bukti lewat WhatsApp</a>${S.postToday?`<p class="small" style="color:var(--koi)">Bonus posting hari ini sudah kamu terima.</p>`:""}</section>`}
@@ -369,17 +488,19 @@ function vTarik(){const tiers=RULE.pulls.slice().reverse();
   <div id="lamaf" style="display:${legacyOpen?"grid":"none"};gap:12px"><label for="nota">Nomor nota<input id="nota" class="txt" autocomplete="off" autocapitalize="characters" placeholder="mis. POS-1123-0303"></label>
   <label for="tot">Total belanja di struk (Rp)<input id="tot" inputmode="numeric" autocomplete="off" placeholder="0"></label>
   <button class="btn" id="go-lama">Cek nota & tarik</button></div>`:""}
-  <div class="tarikan" role="list" aria-label="Jumlah tarikan menurut total belanja">${tiers.map(([m,n])=>`<div role="listitem"><b>${n}×</b><span>${rb(m)}+</span></div>`).join("")}</div></section>${vTanyaUltah()}${vPerk()}
+  ${RULE.gacha?`<p class="aturan-tarik"><b>Tiap ${rb(RULE.gacha.per)} = 1 tarikan.</b>${RULE.gacha.bonus?` Tiap kelipatan ${rb(RULE.gacha.bmin)} dapat bonus +${RULE.gacha.bonus} tarikan.`:""} Maksimal ${RULE.gacha.maks} tarikan per nota.</p>
+  <div class="tarikan" role="list" aria-label="Contoh jumlah tarikan menurut total belanja">${[1,5,10,30].map(x=>x*RULE.gacha.per).map(m=>`<div role="listitem"><b>${pullsFor(m)}×</b><span>${rb(m)}</span></div>`).join("")}</div>`
+  :`<div class="tarikan" role="list" aria-label="Jumlah tarikan menurut total belanja">${tiers.map(([m,n])=>`<div role="listitem"><b>${n}×</b><span>${rb(m)}+</span></div>`).join("")}</div>`}</section>${vTanyaUltah()}${vPerk()}
   ${S.wait.some(w=>w.kode||legacy)?`<section class="card"><h2>Belum bisa dipakai</h2><p class="small muted">Toko belum mendaftarkan nota ini, atau notanya sedang diperiksa. Biasanya tercatat beberapa menit setelah bayar. Tarikanmu tidak hilang.</p>${waitRows()}</section>`:""}
-  <section class="card info"><h2>Peluang</h2><div class="odds"><div class="R"><b>80%</b><span>Rare</span></div><div class="SR"><b>17%</b><span>Super Rare</span></div><div class="UR"><b>3%</b><span>Ultra Rare</span></div></div>
+  <section class="card info"><h2>Peluang</h2><div class="odds">${[["R","Rare"],["SR","Super Rare"],["UR","Ultra Rare"]].map(([k,n])=>`<div class="${k}"><b>${persen(RULE.rate[k])}</b><span>${n}</span></div>`).join("")}</div>
   <div class="pity"><div>Super Rare dijamin dalam <b>${Math.max(1,RULE.pitySR-S.pity.sr)}</b> tarikan lagi</div><div class="bar"><i style="width:${S.pity.sr/RULE.pitySR*100}%"></i></div>
   <div>Ultra Rare dijamin dalam <b>${Math.max(1,RULE.pityUR-S.pity.ur)}</b> tarikan lagi</div><div class="bar u"><i style="width:${S.pity.ur/RULE.pityUR*100}%"></i></div></div>
   <p class="small muted">Setiap tarikan pasti dapat kartu dan poin. Tidak ada zonk.</p></section>`.replace(/(<section class="card info"><h2>Peluang)/,vAjak()+"$1")}
 const num=v=>Number(String(v).replace(/\D/g,""))||0;
 /* Hadiah Teman Tarik dari klaim pertama (nota lama atau kode): pesan di depan toast. */
-const ajakMsg=r=>r&&r.ajak?`Es teh gratis dari ajakan ${r.ajak.oleh} masuk ke Hadiahku (kode ${r.ajak.code}). `:"";
-function claimOk(r,pesan){const before=SKINS.filter(unlocked).length;return loadMe().then(()=>{queue=r.cards.map(id=>byId[id]).filter(Boolean);if(r.secret)queue.push(SECRET);save();
-  const after=SKINS.filter(unlocked);toast(ajakMsg(r)+(after.length>before?`Skin kolam baru terbuka: ${after[after.length-1].nm}!`:pesan));showReveal()})}
+const ajakMsg=r=>r&&r.ajak&&r.ajak.code?`${r.ajak.hadiah||"Hadiah"} dari ajakan ${r.ajak.oleh} masuk ke Hadiahku (kode ${r.ajak.code}). `:"";
+function claimOk(r,pesan){const before=SKINS.filter(unlocked).length;siapKlaim();return loadMe().then(()=>{queue=r.cards.map(id=>byId[id]).filter(Boolean);if(r.secret)queue.push(SECRET);save();
+  const after=SKINS.filter(unlocked);toast(ajakMsg(r)+(after.length>before?`Skin kolam baru terbuka: ${after[after.length-1].nm}!`:pesan));mulaiTarik()})}
 async function claim(nota,total){nota=String(nota||"").trim().toUpperCase();total=num(total);
   if(!nota)return toast("Isi nomor nota dulu.");if(!total)return toast("Isi total belanja dari struk.");if(busy)return;busy=true;
   const go=$("go-lama")||$("go");if(go){go.disabled=true;go.textContent="Mengecek nota…"}
@@ -392,7 +513,7 @@ async function claim(nota,total){nota=String(nota||"").trim().toUpperCase();tota
     else if(r.status==="blocked"){render();toast("Terlalu banyak percobaan salah hari ini. Coba lagi besok, atau tanyakan ke kasir.")}
   }catch(e){toast(errMsg(e));render()}finally{busy=false}}
 async function pullBonus(){if(busy)return;busy=true;const b=$("bp");if(b){b.disabled=true;b.textContent="Menarik…"}
-  try{const r=await rpc("kk_pull_bonus");await loadMe();queue=r.cards.map(id=>byId[id]).filter(Boolean);if(r.secret)queue.push(SECRET);save();showReveal()}
+  try{siapKlaim();const r=await rpc("kk_pull_bonus");await loadMe();queue=r.cards.map(id=>byId[id]).filter(Boolean);if(r.secret)queue.push(SECRET);save();mulaiTarik()}
   catch(e){toast(errMsg(e));render()}finally{busy=false}}
 function bindAjak(){const bp=$("bp");if(bp)bp.onclick=()=>G.sibuk(bp,pullBonus);
   const sh=$("rsh");if(sh)sh.onclick=async()=>{const t=refText();
@@ -623,11 +744,11 @@ function vCaraMain(){return `<section class="card cara"><h2>Cara main</h2>
 function vHero(d){
   return `<section class="card hero">${heroAir()}<span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1>
   ${LOGO_KOI}
-  <p class="janji">Belanja Rp20rb, tarik kartu koi dari notamu. Kumpulkan poin, tukar minuman gratis.</p>
+  <p class="janji">Tiap belanja Rp10rb, tarik 1 kartu koi dari notamu. Kumpulkan poin, tukar minuman gratis.</p>
   ${kodeTertunda()?`<p class="small" id="info-kode"><b>Masuk atau daftar dulu.</b> Kodemu sudah tersimpan dan langsung dipakai setelah itu.</p>`:""}
   ${RULE.sambutan&&!d?`<p class="sambut-banner"><b>Daftar sebelum ${esc(tglTeks(RULE.sambutan.sambutan_sampai))}:</b> ${isiSambutan(RULE.sambutan)}.</p>`:""}
   ${RULE.perk&&RULE.perk.length?`<p class="small">Perk tiap minggu: ${RULE.perk.map(x=>`${HARI[x.hari]} ${esc(x.judul.toLowerCase())}`).join(" · ")}.</p>`:""}
-  ${URL_REF?`<p class="small" style="background:var(--gold);color:#1b1408;padding:10px 12px;border-radius:12px;border:2px solid var(--ink)">Kamu diajak teman! Daftar dengan kode <b>${esc(URL_REF)}</b>, lalu belanja minimal Rp20.000: dapat <b>es teh gratis</b>.</p>`:""}</section>`}
+  ${URL_REF?`<p class="small" style="background:var(--gold);color:#1b1408;padding:10px 12px;border-radius:12px;border:2px solid var(--ink)">Kamu diajak teman! Daftar dengan kode <b>${esc(URL_REF)}</b>, lalu belanja minimal Rp20.000: dapat <b>es teh gratis</b> + 5 cap gratis.</p>`:""}</section>`}
 function vFormAuth(d){return `<section class="card"><div class="seg" role="group" aria-label="Pilih"><button type="button" data-m="masuk" aria-pressed="${!d}">Masuk</button><button type="button" data-m="daftar" aria-pressed="${d}">Daftar baru</button></div>
   ${RULE.sambutan&&d?`<p class="sambut-banner"><b>Hadiah gabung (sampai ${esc(tglTeks(RULE.sambutan.sambutan_sampai))}):</b> ${isiSambutan(RULE.sambutan)}.</p>`:""}
   <form id="af" style="display:grid;gap:12px" novalidate>

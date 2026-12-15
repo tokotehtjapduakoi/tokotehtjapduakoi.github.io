@@ -86,8 +86,9 @@ class Db:
             for f in (AKAR / "_uji" / "supabase_tiruan.sql", AKAR / "kolam" / "setup.sql",
                       AKAR / "kasir" / "setup.sql", AKAR / "booth" / "setup.sql", AKAR / "mahjong" / "setup.sql",
                       AKAR / "kasir" / "cek-barang" / "setup.sql",
-                      AKAR / "kolam" / "sambutan.sql", AKAR / "kolam" / "ultah.sql", AKAR / "kolam" / "cap.sql",
-                      AKAR / "kolam" / "hub-admin.sql", AKAR / "kolam" / "sumber.sql"):
+                      AKAR / "kolam" / "sambutan.sql", AKAR / "kolam" / "ultah.sql", AKAR / "kolam" / "cap.sql", AKAR / "kolam" / "cap-putaran1.sql",
+                      AKAR / "kolam" / "hub-admin.sql", AKAR / "kolam" / "sumber.sql",
+                      AKAR / "kolam" / "gacha-per10rb.sql"):
                 if f.exists():
                     cls._psql(nama, f.read_text())
             # tutup shift otomatis dimatikan di uji (shift uji sengaja dibuka berhari-hari lalu); diuji tersendiri
@@ -98,6 +99,21 @@ class Db:
                             "update public.kk_program set value = 0 where key = 'sambutan_sampai'; "
                             "update public.kk_perk set aktif = false; end if; "
                             "update public.kk_program set value = 0 where key = 'ultah_voucher'; end $$;")
+            # Kartu Tjap putaran pertama dimatikan di uji lain (menambah voucher); diuji di test_kolam_cap_putaran1.py
+            cls._psql(nama, "update public.kk_program set value = 0 where key = 'cap1_aktif';")
+            # Ajak Teman versi kartu pertama (teman baru tanpa es teh, pengajak Struk Kenangan) dimatikan di uji lama:
+            # test_kolam_teman.py memakai aturan lama (keduanya es teh); aturan baru diuji di test_kolam_cap_putaran1.py
+            cls._psql(nama, "do $$ begin if exists (select 1 from information_schema.columns where table_name = 'kk_settings' "
+                            "and column_name = 'ajak_hadiah_teman') then update public.kk_settings set ajak_hadiah_teman = 'Es teh gratis', "
+                            "ajak_hadiah_pengajak = 'Es teh gratis' where id = 1; end if; end $$;")
+            # Gacha per Rp10.000: uji lain memakai aturan lama (20rb=1 ... 100rb=5, 3%/17%, jaminan 10/40);
+            # aturan baru diuji di test_kolam_gacha_per10rb.py
+            cls._psql(nama, "do $$ begin if to_regprocedure('public.kk__susun_tiers()') is not null then "
+                            "delete from public.kk_tiers; insert into public.kk_tiers values "
+                            "(20000,1),(45000,2),(60000,3),(80000,4),(100000,5); "
+                            "update public.kk_program set value = case key when 'gacha_ur_permil' then 30 "
+                            "when 'gacha_sr_permil' then 170 when 'gacha_pity_sr' then 10 else 40 end "
+                            "where key in ('gacha_ur_permil','gacha_sr_permil','gacha_pity_sr','gacha_pity_ur'); end if; end $$;")
             cls._templat = nama
         return cls._templat
 
