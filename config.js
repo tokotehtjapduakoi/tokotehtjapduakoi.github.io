@@ -31,6 +31,9 @@ window.KOI_CONFIG = {
      E = daun teh tertiup angin, F = gerobak es teh lewat, G = lampion kecil naik, H = gelas teh tarik meluncur.
      Kosongkan ("") untuk mematikan. Pemilik 15 Des: "gas naikin" E+F+G+H. */
   hiasan: "EFGH",
+  /* Gaya papan kapur di beranda: "kayu3" = papan kayu dibagusin (bingkai kayu, huruf kapur, plakat kuningan, lampu sorot malam,
+     tanggal, digantung di paku). Pilihan lain: "kayu", "kayu2", "kalender", "struk", "neon", "tempel", "lampion". Pemilik 15 Des: "boleh deh naik". */
+  papanGaya: "kayu3",
 
   /* ---------- Foto cup di bagian atas ----------
      Unggah foto ke folder assets/ (mis. assets/foto-cup.jpg, sebaiknya tegak 4:5,
