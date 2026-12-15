@@ -735,3 +735,6 @@ li.buka .baru{opacity:1}
 .kritik{border-top:1.5px dashed #b9ae94;padding:10px 0;display:grid;gap:4px}
 .kritik.buruk b{color:var(--marun)}
 .kabar-baris{border-top:1.5px dashed #b9ae94;padding:8px 0;flex-wrap:wrap;gap:8px}
+.status-p{display:grid;gap:2px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--paper)}
+.status-p.siap{background:#e3f1e8;border-color:var(--hijau)}
+.status-p.siap b{color:var(--hijau)}

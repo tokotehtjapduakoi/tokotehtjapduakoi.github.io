@@ -175,6 +175,7 @@ async function loadMe(){const me=await rpc("kk_me");if(!me){S=null;return false}
   let pk=null;try{pk=await rpc("kk_perk_saya")}catch(e){pk=null}
   let cp=null;try{cp=await rpc("kk_cap_saya")}catch(e){cp=null} // cap.sql belum dipasang = tanpa kartu cap
   let kb=null;try{kb=await rpc("kk_kabar_saya")}catch(e){kb=null} // kabar.sql belum dipasang = tanpa izin kabar
+  let ps=null;try{ps=await rpc("kk_pesanan_saya")}catch(e){ps=null} // nota-hidup.sql belum dipasang = tanpa status pesanan
   let pr=null;try{pr=await rpc("kk_promo_saya")}catch(e){pr=null} // promo.sql belum dipasang = tanpa daftar promo
   let pel=null;try{pel=await rpc("kk_pelanggan_saya")}catch(e){pel=null} // pelanggan.sql belum dipasang = tanpa kartu pelanggan
   if(pel&&pel.hadiah_baru>0)setTimeout(()=>toast(`Hadiah buat kamu: +${pel.hadiah_baru} tarikan bonus. Tarik di tab Tarik.`,"ok"),500);
@@ -184,7 +185,7 @@ async function loadMe(){const me=await rpc("kk_me");if(!me){S=null;return false}
      exchanged:me.exchanged,exMonth:me.ex_month,skinsBought:me.skins||[],vouchers:me.vouchers||[],
      ref:{code:me.ref_code||"",month:me.ref_month||0,total:me.ref_total||0,pending:me.ref_pending||0,max:me.ref_max||15,min:me.ref_min||20000,by:me.referred_by||"",done:!!me.ref_done,canUse:!!me.can_use_ref},
      bonus:me.bonus_pulls||0,postToday:me.post_today||0,postMin:me.post_min||20000,postBoothMin:me.post_booth_min||0,
-     perk:pk,cap:cp,pel:pel,kabar:kb,promo:pr?pr.promo||[]:null,catatan:pr?pr.catatan||"":"",
+     perk:pk,cap:cp,pel:pel,kabar:kb,promo:pr?pr.promo||[]:null,pesanan:ps||[],catatan:pr?pr.catatan||"":"",
      skin:L.skin||"klasik",customBg:L.customBg,avatar:L.avatar,avatarPos:L.avatarPos,wait:L.wait||[],_seen:S&&S._seen};
   if(!SKINS.some(k=>k.id===S.skin&&unlocked(k)))S.skin="klasik";
   return true}
@@ -488,7 +489,7 @@ const vMahjong=()=>`<a class="card" href="mahjong/" style="text-decoration:none;
 const TAHU=[["karavan","Lewat karavan"],["teman","Teman"],["ig","Instagram"],["tiktok","TikTok"],["maps","Google Maps"],["lain","Lainnya"]];
 const KKRIT=n=>"kolamkoi-kritik-nanti-"+n;
 let bintangPilih=0;
-function vPelAtas(){const P=S.pel||{},K=S.kabar;let h="";
+function vPelAtas(){const P=S.pel||{},K=S.kabar;let h=vPesanan();
   if(K&&K.aktif&&K.izin==null&&S.trx>0)h+=`<section class="card pel"><h2>Mau dikabari lewat WA?</h2><p class="small muted">Misalnya kartu capmu tinggal sedikit atau hadiahmu belum diambil. Paling banyak 2 pesan seminggu, bisa berhenti kapan saja di tab Akun.</p>
     <div class="row" style="gap:8px"><button type="button" class="btn gold" data-kabar="1">Boleh</button><button type="button" class="btn ghost" data-kabar="0">Tidak usah</button></div></section>`;
   if(P.tanya_tahu)h+=`<section class="card pel"><h2>Tahu Koi dari mana?</h2><p class="small muted">Satu ketuk saja, boleh dilewati.</p>
@@ -521,6 +522,33 @@ function vKodePromo(){if(!S.promo)return "";const K=kodeHasil;
   ${K?K.ok?`<p class="small" role="status"><b>${esc(K.nama)}</b>: ${hadiahP(K)}${K.min?` (min ${rb(K.min)})`:""}. Sebutkan kode <b>${esc(K.kode)}</b> ke kasir waktu bayar.</p>`:`<p class="small err" role="status">Kode tidak berlaku atau sudah habis.</p>`:""}
   <label for="catatan-b">Catatan untuk barista (muncul di kasir)<input id="catatan-b" class="txt" maxlength="80" placeholder="mis. gula setengah, es sedikit" value="${esc(S.catatan||"")}"></label>
   <button type="button" class="btn ghost" id="catatan-simpan">Simpan catatan</button></section>`}
+/* ===== nota hidup (kolam/nota-hidup.sql): status pesanan memeriksa sendiri tiap 20 detik selama halaman terbuka ===== */
+const STATE_P={antre:["Sedang dibuat","Kru sedang meracik pesananmu."],siap:["Siap diambil","Silakan ambil di karavan."],diambil:["Sudah diambil","Selamat menikmati."]};
+let pantauP=null;
+function vPesanan(){const L=(S.pesanan||[]).filter(x=>x.state!=="diambil");if(!L.length)return "";
+  return `<section class="card pel pesanan" aria-live="polite"><h2>Pesananmu</h2>${L.map(x=>{const [j,k]=STATE_P[x.state]||STATE_P.antre;
+    return `<div class="status-p ${x.state}"><b>${j}</b><span class="small muted">${k} · ${esc(x.nota)}</span></div>`}).join("")}</section>`}
+function pantauPesanan(){clearTimeout(pantauP);if(!S||!(S.pesanan||[]).some(x=>x.state!=="diambil"))return;
+  pantauP=setTimeout(async()=>{if(document.visibilityState==="visible"&&tab==="tarik"&&!busy&&!document.querySelector(".reveal:not(.keluar)")){
+      try{const L=await rpc("kk_pesanan_saya");const lama=JSON.stringify(S.pesanan);S.pesanan=L||[];
+        if(JSON.stringify(S.pesanan)!==lama){if(S.pesanan.some(x=>x.state==="siap")&&navigator.vibrate)navigator.vibrate([120,60,120]);render()}}catch(e){}}
+    pantauPesanan()},20000)}
+const pushBisa=()=>!!(CFG.vapidPublicKey&&"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window);
+const iosBukanLayar=()=>/iPhone|iPad/.test(navigator.userAgent)&&!(navigator.standalone||matchMedia("(display-mode: standalone)").matches);
+let notifNyala=null;
+function vNotifHp(){if(!CFG.vapidPublicKey||!S.kabar)return "";
+  if(iosBukanLayar())return `<section class="card pel"><h2>Notif pesanan siap</h2><p class="small muted">Di iPhone, notif hanya bisa setelah Kolam Koi ditambahkan ke Layar Utama (tombol Bagikan › Tambah ke Layar Utama). Tanpa itu, status pesanan tetap muncul sendiri di tab Tarik.</p></section>`;
+  if(!pushBisa())return "";
+  return `<section class="card pel"><h2>Notif pesanan siap</h2><p class="small muted">HP ini bergetar waktu pesananmu siap diambil. Bisa dimatikan kapan saja.</p>
+  <button type="button" class="btn ${notifNyala?"ghost":"gold"}" id="notif-hp">${notifNyala?"Matikan notif di HP ini":"Nyalakan notif di HP ini"}</button></section>`}
+const b64u=s=>{const p="=".repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function cekNotif(){if(!pushBisa())return;try{const r=await navigator.serviceWorker.getRegistration("./");const sub=r&&await r.pushManager.getSubscription();const lama=notifNyala;notifNyala=!!sub;if(lama!==notifNyala&&tab==="akun")render()}catch(e){}}
+async function aturNotif(){if(notifNyala){const r=await navigator.serviceWorker.getRegistration("./");const sub=r&&await r.pushManager.getSubscription();
+    if(sub){await rpc("kk_push_hapus",{p_endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe()}notifNyala=false;toast("Notif dimatikan.");render();return}
+  if(await Notification.requestPermission()!=="granted"){toast("Izin notif ditolak. Status pesanan tetap muncul di tab Tarik.");return}
+  const r=await navigator.serviceWorker.register("sw-kabar.js",{scope:"./"});await navigator.serviceWorker.ready;
+  const sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(CFG.vapidPublicKey)}),j=sub.toJSON();
+  await rpc("kk_push_simpan",{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});notifNyala=true;toast("Notif menyala di HP ini.","ok");render()}
 function vKabarAkun(){const K=S.kabar;if(!K||(!K.aktif&&K.izin==null))return "";
   return `<section class="card pel"><h2>Kabar dari Koi</h2><label class="row" for="kabar-izin" style="justify-content:flex-start;gap:10px"><input id="kabar-izin" type="checkbox"${K.izin?" checked":""}><span>Boleh kirim kabar lewat WA (maks 2 pesan seminggu)</span></label></section>`}
 function vSahabat(){const H=S.pel&&S.pel.sahabat;if(!H)return "";
@@ -531,6 +559,7 @@ function bindPel(){
   const kabar=async v=>{try{await rpc("kk_kabar_set",{p_izin:v});S.kabar.izin=v;toast(v?"Oke, nanti kami kabari.":"Oke, tidak akan dikabari.","ok");render()}catch(x){toast(errMsg(x))}};
   document.querySelectorAll("[data-kabar]").forEach(b=>b.onclick=e=>G.sibuk(e.currentTarget,()=>kabar(b.dataset.kabar==="1")));
   const ki=$("kabar-izin");if(ki)ki.onchange=()=>kabar(ki.checked);
+  const nh=$("notif-hp");if(nh)nh.onclick=e=>G.sibuk(e.currentTarget,async()=>{try{await aturNotif()}catch(x){toast(errMsg(x))}});
   const kc=$("kp-cek");if(kc)kc.onclick=e=>G.sibuk(e.currentTarget,async()=>{const v=$("kp-kode").value.trim();if(!v)return;try{kodeHasil=await rpc("kk_promo_kode_cek",{p_kode:v});render()}catch(x){toast(errMsg(x))}});
   const cs=$("catatan-simpan");if(cs)cs.onclick=e=>G.sibuk(e.currentTarget,async()=>{try{await rpc("kk_catatan_set",{p_catatan:$("catatan-b").value});S.catatan=$("catatan-b").value.trim();toast("Catatan tersimpan.","ok")}catch(x){toast(errMsg(x))}});
   document.querySelectorAll("[data-tahu]").forEach(b=>b.onclick=e=>G.sibuk(e.currentTarget,async()=>{let d=null;try{d=localStorage.getItem("kolamkoi-dari")}catch(x){}
@@ -622,7 +651,7 @@ async function klaimTertunda(){const k=kodeTertunda();if(!k||!S)return;tab="tari
 function tunggu(k){if(!S.wait.some(w=>w.kode===k))S.wait.push({kode:k});save();render()}
 // Draf isian kode di HP ini: tidak hilang saat app ditutup/di-refresh. Dibuang begitu server menjawab.
 const DKODE="kolamkoi-draf-kode",drafKode=v=>{try{v?localStorage.setItem(DKODE,v):localStorage.removeItem(DKODE)}catch(e){}};
-function bindTarik(){bindAjak();bindUltah();bindPel();const st=$("sb-tutup");if(st)st.onclick=()=>{try{localStorage.setItem(KSAMBUT(),"1")}catch(e){}render()};const k=$("kode");if(!k.value)try{k.value=fmtKode(localStorage.getItem(DKODE)||"")}catch(e){}
+function bindTarik(){bindAjak();bindUltah();bindPel();pantauPesanan();const st=$("sb-tutup");if(st)st.onclick=()=>{try{localStorage.setItem(KSAMBUT(),"1")}catch(e){}render()};const k=$("kode");if(!k.value)try{k.value=fmtKode(localStorage.getItem(DKODE)||"")}catch(e){}
   k.oninput=()=>{k.value=fmtKode(k.value);drafKode(k.value)};
   k.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();claimCode(k.value)}};
   $("go").onclick=e=>G.sibuk(e.currentTarget,()=>claimCode(k.value));
@@ -741,7 +770,7 @@ function bindPeringkat(){document.querySelectorAll(".seg button").forEach(b=>b.o
 function vToko(){const C=((window.KOI_CONFIG||{}).cabang||[]).filter(c=>c.status==="buka");if(!C.length)return "";
   return `<section class="card info"><h2>Lokasi toko</h2>${C.map(c=>`<div><b>${esc(c.nama)}</b><div class="small muted">${esc(c.alamat)}${c.kota?", "+esc(c.kota):""}${c.jam?`<br>Buka ${esc(c.jam)}`:""}</div>${c.maps&&/^https:\/\//.test(c.maps)?`<a class="small" target="_blank" rel="noopener" href="${esc(c.maps)}">Buka di Google Maps</a>`:""}</div>`).join("")}</section>`}
 function waLink(t){return "https://wa.me/"+(CFG.waNomor||"6281345306571")+"?text="+encodeURIComponent(t)}
-function vAkun(){return header()+vLevel()+vSahabat()+vKodePromo()+vKabarAkun()+`<div id="ultah-box">${vUltah()}</div>`+`<section class="card"><h2>Akunku</h2>
+function vAkun(){return header()+vLevel()+vSahabat()+vKodePromo()+vKabarAkun()+vNotifHp()+`<div id="ultah-box">${vUltah()}</div>`+`<section class="card"><h2>Akunku</h2>
   <p class="small muted">Nomor HP: <b style="font-family:var(--f-mono)">0${esc(S._phone.slice(2))}</b></p>
   <label for="nn">Nama panggilan (tampil di peringkat)<input id="nn" class="txt" style="text-transform:none" maxlength="24" value="${esc(S.name)}"></label>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="show" style="width:22px;height:22px" ${S.show?"checked":""}> Tampilkan namaku di Kolam Kehormatan</label>
@@ -767,7 +796,7 @@ function bindUltah(){const nt=$("ul-nanti");if(nt)nt.onclick=()=>{try{localStora
     if(v.y!==null&&!/^\d{4}$/.test(String(v.y)))return toast("Tahun 4 angka, atau kosongkan.");us.disabled=true;
     try{await rpc("kk_ultah_set",{p_tanggal:v.t,p_bulan:v.b,p_tahun:v.y});await loadUltah();toast("Ulang tahun tersimpan.");render()}catch(e){us.disabled=false;toast(errMsg(e))}};
   const uc=$("ulc");if(uc)uc.onclick=async()=>{uc.disabled=true;try{const up=ultah&&ultah.voucher,n=await rpc("kk_ultah_claim");await loadMe();await loadUltah();G.centang();toast(`Hadiah ulang tahun masuk: ${[n>0?n+" tarikan bonus (tab Tarik)":"",up?"voucher di Hadiahku (tunjukkan ke kasir)":""].filter(Boolean).join(" + ")}.`);render()}catch(e){uc.disabled=false;toast(errMsg(e))}};}
-function bindAkun(){bindPel();if(!ultah)loadUltah().then(()=>{const b=$("ultah-box");if(ultah&&b){b.innerHTML=vUltah();bindUltah()}});bindUltah();
+function bindAkun(){bindPel();cekNotif();if(!ultah)loadUltah().then(()=>{const b=$("ultah-box");if(ultah&&b){b.innerHTML=vUltah();bindUltah()}});bindUltah();
   $("sv").onclick=G.bungkus($("sv"),async()=>{const n=$("nn").value.trim();if(!n){G.goyang($("nn"));return toast("Nama panggilan tidak boleh kosong.")}
     try{await rpc("kk_update_profile",{p_nickname:n,p_show:$("show").checked});await loadMe();board=null;toast("Tersimpan.");render()}catch(e){toast(errMsg(e))}});
   const bpin=$("bp-pin");if(bpin)bpin.onclick=G.bungkus(bpin,async()=>{const np=$("np").value.trim();
