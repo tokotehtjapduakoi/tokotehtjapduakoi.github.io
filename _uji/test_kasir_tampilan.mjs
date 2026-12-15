@@ -26,3 +26,11 @@ test("takaran dan latihan hanya untuk ukuran yang punya resep", () => {
   assert.deepEqual(K.daftarLatihan(items, R), [{ nama: "Teh Tarik SIZE L", teks: "Teh 12 g · SKM 40 g" }]);
   assert.deepEqual(K.daftarLatihan(items, undefined), []);
 });
+
+test("bentuk balasan pos_stok_untuk_kasir: kunci recipes teks, low_stock angka, id menu angka", () => {
+  const r = { threshold: 5, low_stock: [12, 15], recipes: { "12": [{ name: "SKM Tiga Sapi", qty: 30, unit: "g" }] } };
+  const items = [{ name: "Teh Tarik", variants: [{ id: 11, name: "SIZE M" }, { id: 12, name: "SIZE L" }] }];
+  assert.equal(K.lencanaMenu(items[0], [], r.low_stock), "tipis");
+  assert.equal(K.lencanaMenu({ variants: [{ id: "15" }] }, [], r.low_stock), "tipis", "id teks vs angka tetap cocok");
+  assert.deepEqual(K.daftarLatihan(items, r.recipes), [{ nama: "Teh Tarik SIZE L", teks: "SKM Tiga Sapi 30 g" }]);
+});
