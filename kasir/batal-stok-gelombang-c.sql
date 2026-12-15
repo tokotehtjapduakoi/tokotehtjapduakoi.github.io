@@ -94,6 +94,14 @@ begin
   perform pos__audit('pos_spot_checks', p_id::text, 'hitung', null, jsonb_build_object('late', now() > c.due_at));
   return jsonb_build_object('ok', true, 'late', now() > c.due_at);
 end $$;
+create or replace function public.pos_stok_lokasi() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform pos__stock_actor();
+  return coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'jenis', i.jenis, 'etalase', i.etalase,
+      'karavan', pos__stock_level_lokasi(i.id, 'karavan'), 'gudang', pos__stock_level_lokasi(i.id, 'gudang')) order by i.id)
+    from pos_ingredients i where i.active), '[]');
+end $$;
 drop function if exists public.pos__stok_daftar_hitung();
 drop function if exists public.pos__stock_level_pada(bigint, timestamptz);
 drop function if exists public.pos__stok_kunci();

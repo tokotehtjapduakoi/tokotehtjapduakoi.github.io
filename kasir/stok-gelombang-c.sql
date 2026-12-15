@@ -272,6 +272,16 @@ begin
      where (s.opened_at at time zone 'Asia/Makassar')::date between p_dari and p_sampai) q), '[]');
 end $$;
 
+-- Stok per tempat + jenis + setelan hitung (pemilik/Claude; tanpa rupiah). Sama dengan gelombang (b) + kunci & urut.
+create or replace function public.pos_stok_lokasi() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform pos__stock_actor();
+  return coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'jenis', i.jenis, 'etalase', i.etalase, 'kunci', i.kunci, 'urut', i.urut_hitung,
+      'karavan', pos__stock_level_lokasi(i.id, 'karavan'), 'gudang', pos__stock_level_lokasi(i.id, 'gudang')) order by i.id)
+    from pos_ingredients i where i.active), '[]');
+end $$;
+
 -- 3: riwayat gerak satu bahan (jenis gerak, tempat, catatan; tanpa rupiah). Pemilik/Claude.
 create or replace function public.pos_stok_riwayat(p_ing bigint, p_limit int) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
@@ -302,7 +312,7 @@ begin
      where id = (p->'bahan'->>'id')::bigint;
     if not found then raise exception 'Bahan tidak ada'; end if;
   end if;
-  perform pos__audit('pos_settings', '1', 'stok_hitung', null, p);
+  if p <> '{}'::jsonb then perform pos__audit('pos_settings', '1', 'stok_hitung', null, p); end if;
   return (select jsonb_build_object('shift_jam', shift_jam, 'hari_hitung_penuh', hari_hitung_penuh) from pos_settings where id = 1);
 end $$;
 
