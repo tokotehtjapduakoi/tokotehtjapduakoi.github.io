@@ -29,7 +29,7 @@ def laci(db):
 
 def test_hanya_pemilik_dua_langkah(db, laci):
     admin = aal2(db.user("admin@x.id", peran="kasir"))
-    db.sql(f"update kk_staff set role = 'admin', modules = array['kolam','booth','cek','mahjong'] where user_id = '{admin['sub']}'")
+    db.sql(f"update kk_staff set role = 'admin', modules = array['booth','cek'] where user_id = '{admin['sub']}'")
     for siapa in (laci.a, admin, {**laci.pemilik, "aal": "aal1"}, db.member("6281200000009")):
         for f in FUNGSI:
             with pytest.raises(SqlError, match="Khusus pemilik"):
@@ -42,7 +42,7 @@ def test_hanya_pemilik_dua_langkah(db, laci):
 
 
 def test_kas_di_tangan_empat_jalan_dan_hitung(db, laci):
-    laci.buka(laci.a, 100000)
+    laci.buka(laci.a, 400000)
     p = laci.pemilik
     assert j(db, "keu_kas_status()", p)["saldo"] == 0
     ambil_laci(db, laci, 300000)
