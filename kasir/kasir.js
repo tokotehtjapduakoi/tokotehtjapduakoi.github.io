@@ -156,8 +156,13 @@ function vTunggu(){const dicabut=S.me.device==="revoked";
   <section class="card"><h2>${dicabut?"HP ini diblokir pemilik":"Menunggu persetujuan pemilik"}</h2>
   <p class="muted">${dicabut?"Minta pemilik membuka blokir HP ini di menu Perangkat.":"HP ini belum boleh dipakai berjualan. Minta pemilik menyetujui perangkat ini, lalu tekan Cek lagi."}</p>
   <p class="small muted">Kode HP: <span class="kode">${esc(S.device.slice(0,4).toUpperCase())}-${esc(S.device.slice(4,8).toUpperCase())}</span> · ${esc(S.me.name||S.user.email)}</p>
-  <button type="button" class="btn" id="cek">Cek lagi</button></section>`}
-function bindTunggu(){$("cek").onclick=async()=>{if(sibuk)return;sibuk=true;$("cek").disabled=true;
+  ${dicabut?`<p class="err small" id="sisa-nota" role="alert"></p>`:""}<button type="button" class="btn" id="cek">Cek lagi</button></section>`}
+function bindTunggu(){
+  if(S.me.device==="revoked"&&!bindTunggu.bersih&&window.KasirTampilan){bindTunggu.bersih=1;(async()=>{
+    const n=await antrean().catch(()=>0);
+    if(n>0){const p=$("sisa-nota");if(p)p.textContent=`Ada ${n} nota belum terkirim di HP ini. Jangan hapus aplikasi; minta pemilik membuka blokir sebentar supaya nota terkirim.`;return}
+    await keluar(true);await KasirTampilan.hapusLokal();toast("HP ini diblokir pemilik. Data kasir di HP ini sudah dibersihkan.")})()}
+  $("cek").onclick=async()=>{if(sibuk)return;sibuk=true;$("cek").disabled=true;
   try{await muatMe();if(S.me.device!=="approved")toast("Belum disetujui.")}catch(err){toast(errMsg(err),"galat")}finally{sibuk=false;render()}}}
 
 /* ---------- Jual: menu -> keranjang -> bayar -> foto -> lunas -> QR/WA ---------- */
@@ -337,13 +342,20 @@ const vTahanan=()=>{const x=daftarTahan();if(!x.length)return "";
   return `<section class="card" id="tahanan"><h2>Pesanan tersimpan (${x.length})</h2>${x.map((t,i)=>`<div class="baris"><div><b>${esc(t.nama)}</b><div class="small muted">${t.cart.reduce((a,l)=>a+l.qty,0)} item · ${rp(t.cart.reduce((a,l)=>a+l.qty*l.price,0))}${t.online?` · online ${esc(t.online.code)} (QRIS)`:""}</div></div>
     <div class="qty"><button type="button" class="btn sm" data-tahan-ambil="${i}">Buka</button><button type="button" data-tahan-hapus="${i}" aria-label="Hapus pesanan ${esc(t.nama)}">✕</button></div></div>`).join("")}</section>`};
 // Tombol menu; cari = saring nama (tanpa beda huruf besar/kecil); Terlaris = 6 menu terlaris 14 hari (dari server).
-const tombolMenu=i=>`<button type="button" data-item="${esc(i.id)}">${esc(i.name)}${(i.variants||[]).length&&(i.variants||[]).every(v=>habis(v.id))?` <span class="lencana merah">habis?</span>`:""}</button>`;
+const tipis=id=>(cat().low_stock||[]).some(x=>String(x)===String(id)); // stok tinggal sedikit (pos_catalog.low_stock, bila ada)
+// Uang yang biasa diberikan pembeli: total dibulatkan ke atas ke 5rb, 10rb, 50rb, 100rb (tanpa yang sama dengan uang pas), maks 4.
+function nominalCepat(total){const t=Math.max(0,Number(total)||0),out=[];
+  for(const k of [5000,10000,20000,50000,100000]){const n=Math.max(k,Math.ceil(t/k)*k);if(n>t&&!out.includes(n))out.push(n)}
+  return out.sort((a,b)=>a-b).slice(0,4)}
+const tombolMenu=i=>{const vs=i.variants||[],hbs=vs.length&&vs.every(v=>habis(v.id));
+  return `<button type="button" data-item="${esc(i.id)}">${esc(i.name)}${hbs?` <span class="lencana merah">habis?</span>`:vs.some(v=>tipis(v.id)&&!habis(v.id))?` <span class="lencana kuning">stok tipis</span>`:""}</button>`};
 function vMenu(){const q=J.cari.trim().toLowerCase(),semua=cat().items.filter(i=>!itemBooth(i)), // item booth dijual dari tab Booth
   items=q?semua.filter(i=>i.name.toLowerCase().includes(q)):semua,kats=[...new Set(items.map(i=>i.category||"Lainnya"))];
   const total=J.cart.reduce((a,l)=>a+l.qty*l.price,0);
   const laris=q||semua.length<=6?[]:(cat().popular||[]).map(id=>semua.find(i=>String(i.id)===String(id))).filter(Boolean);
   const tg=S.me&&S.me.target_pct;
-  return vPesananMeja()+`<section class="card"><h2>Menu</h2>${tg!=null?`<div class="target" aria-label="Target hari ini ${tg} persen"><span class="small">Target hari ini ${esc(tg)}%</span><span class="batang-luar"><span class="batang" style="width:${Math.min(100,tg)}%"></span></span></div>`:""}${semua.length>6?`<input id="cari-menu" type="search" autocomplete="off" placeholder="Cari menu..." aria-label="Cari menu" value="${esc(J.cari)}">`:""}
+  const tk=J.takaran?`<section class="card takaran" role="status" aria-live="polite"><div class="head"><h2>Takaran: ${esc(J.takaran.nama)}</h2><button type="button" class="btn sm ghost" id="tutup-takaran" aria-label="Tutup takaran">Tutup</button></div><p class="takaran-isi">${esc(teksResep(J.takaran.resep))}</p></section>`:"";
+  return tk+vPesananMeja()+`<section class="card"><h2>Menu</h2>${tg!=null?`<div class="target" aria-label="Target hari ini ${tg} persen"><span class="small">Target hari ini ${esc(tg)}%</span><span class="batang-luar"><span class="batang" style="width:${Math.min(100,tg)}%"></span></span></div>`:""}${semua.length>6?`<input id="cari-menu" type="search" autocomplete="off" placeholder="Cari menu..." aria-label="Cari menu" value="${esc(J.cari)}">`:""}
   ${laris.length?`<h3>Terlaris</h3><div class="menu">${laris.map(tombolMenu).join("")}</div>`:""}
   ${items.length?kats.map(k=>`<h3>${esc(k)}</h3><div class="menu">${items.filter(i=>(i.category||"Lainnya")===k)
     .map(tombolMenu).join("")}</div>`).join(""):`<p class="muted">${q?"Menu tidak ditemukan.":"Belum ada menu. Pemilik menambah menu di halaman pengaturan."}</p>`}</section>
@@ -359,10 +371,11 @@ function vBayar(){const c=cat(),h=hitung();
   <div><div class="small muted">Cara bayar</div><div class="metode">${c.methods.map(m=>`<button type="button" data-metode="${esc(m.id)}" aria-pressed="${String(m.id)===String(J.metode)}"${J.online&&m.kind!=="qris"?" disabled":""}>${esc(m.name)}</button>`).join("")}</div>${J.online?`<p class="small">Pesanan online ${esc(J.online.code)}: dibayar QRIS oleh pelanggan. Pastikan uang sudah masuk di aplikasi merchant sebelum Lunas.</p>`:""}
   ${!J.online&&(metodeAktif()||{}).kind==="qris"?`<figure class="qris-tampil"><img id="qris-toko" src="../menu/qris.png" alt="QRIS Toko Teh Tjap Dua Koi" loading="lazy"><figcaption class="small muted">Hadapkan ke pembeli. Cocokkan uang masuk di aplikasi merchant sebelum Lunas.</figcaption></figure>`:""}</div>
   ${h.tunai?`<div class="tunai"><label for="uang">Uang diterima<input id="uang" inputmode="numeric" autocomplete="off" value="${esc(J.uang)}"></label>
-  <div class="cepat"><button type="button" data-cepat="pas">Uang pas</button>${[20000,50000,100000].map(n=>`<button type="button" data-cepat="${n}">${n/1000}rb</button>`).join("")}</div>
+  <div class="cepat"><button type="button" data-cepat="pas">Uang pas</button>${nominalCepat(h.total).map(n=>`<button type="button" data-cepat="${n}">${n/1000}rb</button>`).join("")}</div>
   <p id="kembali" class="kembali">${vKembali(h)}</p></div>`:metodeAktif()?`<div class="tunai"><label for="campur">Sebagian tunai? (opsional, Rp)<input id="campur" inputmode="numeric" autocomplete="off" value="${esc(J.campur)}" placeholder="0"></label>
   <p id="sisa-campur" class="small">${vCampur(h)}</p></div>`:""}
-  ${c.discounts.some(diskonJam)?`<label for="dk">Diskon (opsional)<select id="dk"><option value="">Tanpa diskon</option>${c.discounts.filter(diskonJam).map(d=>`<option value="${esc(d.id)}"${String(d.id)===String(J.disc)?" selected":""}>${esc(d.name)} (${d.kind==="persen"?esc(d.value)+"%":rp(d.value)})</option>`).join("")}</select></label>`:""}
+  ${c.discounts.some(diskonJam)?`<label for="dk">Diskon (opsional)<select id="dk"><option value="">Tanpa diskon</option>${c.discounts.filter(diskonJam).map(d=>`<option value="${esc(d.id)}"${String(d.id)===String(J.disc)?" selected":""}>${esc(d.name)} (${d.kind==="persen"?esc(d.value)+"%":rp(d.value)})</option>`).join("")}</select></label>
+  <div class="cepat diskon-cepat" role="group" aria-label="Diskon cepat">${c.discounts.filter(diskonJam).slice(0,4).map(d=>`<button type="button" data-disc-cepat="${esc(d.id)}" aria-pressed="${String(d.id)===String(J.disc)}">${esc(d.name)}</button>`).join("")}</div>`:""}
   <label for="vc">Voucher TK- (opsional)<input id="vc" autocomplete="off" autocapitalize="characters" placeholder="TK-..." value="${esc(J.voucher)}"${daring()?"":" disabled"}></label>
   <p class="small" id="vc-info" aria-live="polite">${vInfoVoucher()}</p>
   ${daring()?"":`<span class="small muted">Voucher TK- tidak bisa dipakai saat offline.</span>`}
@@ -424,7 +437,7 @@ function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
   <div class="aksi">${tombolCetak()}<button type="button" class="btn" id="baru">Nota baru</button></div></section>`}
 
 function vJual(){
-  const kepala=`<div class="head"><h1>Kasir</h1><span><button type="button" class="btn sm ghost" id="huruf" aria-label="Ukuran huruf" aria-pressed="${document.documentElement.classList.contains("besar")}">A+</button> <button type="button" class="btn sm ghost" id="cepat" aria-label="Mode cepat tanpa animasi" aria-pressed="${document.documentElement.classList.contains("cepat")}">Cepat</button> <button type="button" class="btn sm ghost" id="bunyi" aria-label="Bunyi kasir" aria-pressed="${!NT.bisu}">${NT.bisu?"Bisu":"Bunyi"}</button> <button type="button" class="btn sm ghost" id="out">Keluar</button></span></div><p class="small muted">${esc(S.me.name||S.user.email)}</p>${vSkema()}${vBannerUji()}`;
+  const kepala=`<div class="head"><h1>Kasir</h1><span><button type="button" class="btn sm ghost" id="huruf" aria-label="Ukuran huruf" aria-pressed="${document.documentElement.classList.contains("besar")}">A+</button> <button type="button" class="btn sm ghost" id="cepat" aria-label="Mode cepat tanpa animasi" aria-pressed="${document.documentElement.classList.contains("cepat")}">Cepat</button> <button type="button" class="btn sm ghost" id="bunyi" aria-label="Bunyi kasir" aria-pressed="${!NT.bisu}">${NT.bisu?"Bisu":"Bunyi"}</button> ${window.KasirTampilan?`<button type="button" class="btn sm ghost" id="tema" aria-label="Tema layar: ${KasirTampilan.NAMA_TEMA[KasirTampilan.tema()]}">${KasirTampilan.NAMA_TEMA[KasirTampilan.tema()]}</button> `:""}<button type="button" class="btn sm ghost" id="out">Keluar</button></span></div><p class="small muted">${esc(S.me.name||S.user.email)}</p>${vSkema()}${vBannerUji()}`;
   const P=window.KasirPemilik,h=P&&P.view(S.tab);if(h!=null)return kepala+h; // layar pemilik (pemilik.js)
   if(S.tab==="booth")return kepala+vBooth();
   if(S.tab==="antrean")return kepala+vAntrean();
@@ -433,7 +446,10 @@ function vJual(){
   if(S.tab==="kas")return kepala+vSpot()+vKas();
   return kepala+vSpot()+(J.tahap==="bayar"?vBayar():J.tahap==="selesai"?vSelesai():vMenu())}
 
-function tambah(v,it,opsi){J.naik=true;getar(12);ting();const ids=[...(opsi||[])].map(Number).sort((a,b)=>a-b),kunci=ids.join(",");
+// Takaran: resep gram per ukuran ({variant_id: [{name, qty, unit}]}) dari katalog kasir bila server sudah mengirimnya.
+const resepUkuran=vid=>((cat().recipes||{})[vid])||null;
+const teksResep=r=>r.map(x=>`${x.name} ${x.qty} ${x.unit}`).join(" · ");
+function tambah(v,it,opsi){J.naik=true;getar(12);ting();{const r=resepUkuran(v.id);J.takaran=r&&r.length?{nama:`${it.name} ${v.name}`,resep:r}:null}const ids=[...(opsi||[])].map(Number).sort((a,b)=>a-b),kunci=ids.join(",");
   const l=J.cart.find(x=>String(x.vid)===String(v.id)&&(x.opsi||[]).join(",")===kunci&&!x.note);
   if(l){l.qty=Math.min(l.qty+1,999);J.pop=J.cart.indexOf(l)}
   else{J.cart.push({vid:v.id,item:it.name,variant:v.name,price:v.price+opsiHarga(ids),qty:1,opsi:ids,opsiLabel:opsiLabel(ids)});J.pop=J.cart.length-1}}
@@ -568,7 +584,10 @@ function bindBayar(){
   const cp=$("campur");if(cp)cp.oninput=()=>{J.campur=digit(cp.value).slice(0,9);segarBayar()};
   document.querySelectorAll("[data-cepat]").forEach(b=>b.onclick=()=>{
     J.uang=String(b.dataset.cepat==="pas"?hitung().total:b.dataset.cepat);$("uang").value=J.uang;segarBayar()});
-  const dk=$("dk");if(dk)dk.onchange=()=>{J.disc=dk.value;segarBayar()};
+  const dk=$("dk");if(dk)dk.onchange=()=>{J.disc=dk.value;segarBayar();tandaiDiskon()};
+  const tandaiDiskon=()=>document.querySelectorAll("[data-disc-cepat]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.discCepat===String(J.disc))));
+  document.querySelectorAll("[data-disc-cepat]").forEach(b=>b.onclick=()=>{J.disc=String(J.disc)===b.dataset.discCepat?"":b.dataset.discCepat; // ketuk lagi = lepas
+    if(dk)dk.value=J.disc;segarBayar();tandaiDiskon()});
   $("vc").oninput=e=>{J.voucher=e.target.value;cekVoucher();segarBayar()};
   $("foto").onclick=async()=>{try{const f=await KasirFoto.ambil();const k=await KasirFoto.kecilkan(f);
       if(J.fotoUrl)URL.revokeObjectURL(J.fotoUrl);J.foto=k;J.fotoUrl=URL.createObjectURL(k);J.pesan="";render()}
@@ -1050,7 +1069,13 @@ function vNota(){
   if(N.sel){const d=N.sel.tipe==="server"?vDetailServer():vDetailAntre();if(d)return d;N.sel=null}
   return `<section class="card"><div class="head"><h2>Nota shift ini</h2><button type="button" class="btn sm ghost" id="muat-nota"${N.memuat?" disabled":""}>Muat ulang</button></div><p class="small muted bantu">Ketuk nota untuk lihat isinya, tampilkan QR lagi, atau ajukan batal.</p>
   ${N.galat?`<p class="err small" role="alert">${esc(N.galat)}</p>`:""}${vBaris()}</section>
-  <details class="card cetak-lipat"${N.printer?" open":""}><summary>Printer nota · ${esc(ringkasCetak())}</summary>${vAturCetak()}</details>`}
+  <details class="card cetak-lipat"${N.printer?" open":""}><summary>Printer nota · ${esc(ringkasCetak())}</summary>${vAturCetak()}</details>${vKunci()}${vLatihan()}`}
+// Mode latihan takaran: tebak dulu, lalu ketuk untuk melihat gram yang benar (hanya bila katalog membawa resep).
+function vLatihan(){const R=cat().recipes||{},daftar=[];
+  for(const it of cat().items||[])for(const v of it.variants||[])if((R[v.id]||[]).length)daftar.push({nama:`${it.name} ${v.name}`,r:R[v.id]});
+  if(!daftar.length)return "";
+  return `<details class="card latihan-lipat"><summary>Latihan takaran (${daftar.length} ukuran)</summary><p class="small muted">Sebutkan takarannya dulu, lalu ketuk menu untuk mencocokkan.</p>
+  ${daftar.map(x=>`<details class="latihan"><summary>${esc(x.nama)}</summary><p class="takaran-isi">${esc(teksResep(x.r))}</p></details>`).join("")}</details>`}
 function vDetailServer(){const n=(N.server||[]).find(x=>x.id===N.sel.id);if(!n)return "";
   const lines=(n.lines||[]).map(l=>`<div class="rg"><span>${esc(l.qty)}× ${esc(l.item)} ${esc(l.variant)}${l.options?" ("+esc(l.options)+")":""}${l.note?" “"+esc(l.note)+"”":""}${l.free?" (gratis)":""}</span><span>${rp(l.price*l.qty)}</span></div>`).join("");
   const status=n.status==="uji"?"UJI (latihan)":n.status==="batal"?"Batal":n.has_void_request?"Menunggu persetujuan":"Lunas";
@@ -1088,7 +1113,7 @@ function bindNota(){
   document.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>ketukBaris("server",b.dataset.n));
   document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>ketukBaris("antre",b.dataset.q));
   const bk=$("balik-nota");if(bk)bk.onclick=()=>{N.sel=null;N.batal=null;N.hapusTap=null;render()};
-  if(N.sel)bindCetak(()=>dataUlang(N.sel));else bindAturCetak();
+  if(N.sel)bindCetak(()=>dataUlang(N.sel));else{bindAturCetak();bindKunci()}
   if(N.sel&&N.sel.tipe==="server"){const n=(N.server||[]).find(x=>x.id===N.sel.id);if(n&&n.photo_path)muatFoto(n)}
   const aj=$("ajukan");if(aj)aj.onclick=()=>{N.batal={alasan:"",teks:"",pesan:"",sibuk:false};render()};
   document.querySelectorAll("[data-alasan]").forEach(b=>b.onclick=()=>{N.batal.alasan=b.dataset.alasan;N.batal.pesan="";render()});
@@ -1290,6 +1315,8 @@ function render(){const app=$("app");
   const g=[...app.querySelectorAll(".err")].filter(e=>e.textContent.trim());const gt=g.map(e=>e.textContent.trim()).join("|");
   if(gt&&gt!==render.galat){goyang(g[0].closest(".card")||g[0]);getar([40,60,40])}render.galat=gt;
   simpanDraf();pulihkanIsian();if(S.screen==="jual")pasangJagaBack();
+  const tt=$("tutup-takaran");if(tt)tt.onclick=()=>{J.takaran=null;render()};
+  const tm=$("tema");if(tm)tm.onclick=()=>{KasirTampilan.siklusTema();render()};
   const hb=$("huruf");if(hb)hb.onclick=()=>{const on=document.documentElement.classList.toggle("besar");try{localStorage.setItem("kasir.huruf",on?"besar":"")}catch(e){}render()};
   const bb=$("bunyi");if(bb)bb.onclick=()=>{NT.bisu=!NT.bisu;tulisJson("kasir.po.bisu",NT.bisu);if(!NT.bisu)setTimeout(()=>ting(),30);toast(NT.bisu?"Bunyi kasir dimatikan.":"Bunyi kasir dinyalakan.");render()};
   const cb=$("cepat");if(cb)cb.onclick=()=>{const on=document.documentElement.classList.toggle("cepat");try{localStorage.setItem("kasir.cepat",on?"1":"0")}catch(e){}toast(on?"Mode cepat: animasi mati.":"Animasi menyala.");render()};renderBilah();renderTab()}
@@ -1375,6 +1402,20 @@ async function cekPaksa(){if(!S.user||!S.me||!(S.me.shift||S.me.forced_close)||d
   catch(e){}}
 setInterval(cekPaksa,60*1000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)cekPaksa()});
+
+/* ---------- Kunci layar ber-PIN (kasir/tampilan.js, bawaan mati) ---------- */
+if(window.KasirTampilan)KasirTampilan.pasang({boleh:()=>!!S.user&&S.screen==="jual",keluar:()=>keluar(false)});
+function vKunci(){const T=window.KasirTampilan;if(!T)return "";const k=T.kunci();
+  return `<details class="card kunci-lipat"><summary>Kunci layar HP ini · ${k.aktif?`${k.menit} menit`:"mati"}</summary>
+  <p class="small muted">Layar terkunci sendiri bila HP ditinggal. Dibuka dengan PIN, tanpa keluar akun. Lupa PIN: keluar lalu masuk lagi.</p>
+  <label for="kunci-baru">PIN baru (4 sampai 6 angka)<input id="kunci-baru" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6"></label>
+  <div class="metode" role="group" aria-label="Kunci setelah">${[3,5,10].map(m=>`<button type="button" data-kunci-menit="${m}" aria-pressed="${k.menit===m}">${m} menit</button>`).join("")}</div>
+  <div class="aksi"><button type="button" class="btn" id="kunci-simpan">${k.aktif?"Ganti PIN":"Nyalakan kunci layar"}</button>${k.aktif?`<button type="button" class="btn ghost" id="kunci-mati">Matikan</button>`:""}</div></details>`}
+function bindKunci(){const T=window.KasirTampilan;if(!T)return;let menit=T.kunci().menit;
+  document.querySelectorAll("[data-kunci-menit]").forEach(b=>b.onclick=()=>{menit=Number(b.dataset.kunciMenit);T.aturMenit(menit);
+    document.querySelectorAll("[data-kunci-menit]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
+  const sm=$("kunci-simpan");if(sm)sm.onclick=async()=>{try{await T.aturPin($("kunci-baru").value,menit);toast("Kunci layar menyala.","ok");render()}catch(e){toast(errMsg(e),"galat")}};
+  const mt=$("kunci-mati");if(mt)mt.onclick=()=>{T.hapusPin();toast("Kunci layar dimatikan.");render()}}
 
 /* ---------- Logout otomatis ---------- */
 let aktif=Date.now();

@@ -493,3 +493,9 @@ html.cepat .pr-struk{transform:none}
 .cetak-atur fieldset legend{padding:0 4px}
 /* Mode layar dapur (bawaan mati): kartu antrean besar untuk dibaca barista dari jauh */
 body.dapur .antrean-kartu h2{font-size:1.8em}body.dapur .baris-q{font-size:1.35em}body.dapur .antrean-kartu .btn{min-height:64px;font-size:1.2em}
+/* Takaran terpandu, latihan, dan kunci layar */
+.takaran{border-left:0;background:var(--paper)}.takaran-isi{font:600 1.15em/1.5 var(--f-body);margin:4px 0 0}
+.latihan summary{cursor:pointer;padding:8px 0;min-height:44px}.diskon-cepat{margin-top:6px}
+#kunci-layar{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:var(--bg);padding:16px}
+.kunci-kartu{width:min(360px,100%);display:grid;gap:10px;text-align:center}
+.kunci-kartu input{font-size:28px;text-align:center;letter-spacing:.3em;min-height:56px}
