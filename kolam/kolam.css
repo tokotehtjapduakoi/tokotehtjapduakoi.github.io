@@ -632,7 +632,7 @@ h1,h2{font-family:var(--f-tjap);letter-spacing:.03em}
 /* 9. tanda BARU + album mini */
 .baru{position:absolute;top:2px;left:50%;translate:-50% 0;z-index:3;font:700 11px var(--f-display);font-style:normal;letter-spacing:.08em;background:#B3262E;color:#fff;padding:2px 8px;border-radius:999px;opacity:0;transition:opacity .3s .3s}
 li.buka .baru{opacity:1}
-.album-mini{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:10px 0 4px}
+.album-mini{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:10px auto 4px;width:100%;max-width:340px}
 .album-mini i{aspect-ratio:3/4;border-radius:3px;border:1.5px solid rgba(255,255,255,.35)}
 .album-mini i.ada{background:#C9A24B;border-color:#C9A24B}
 .album-mini i.baru{background:#ff9aa8;border-color:#fff;animation:pop-baru .6s cubic-bezier(.2,1.6,.4,1) .4s both}
