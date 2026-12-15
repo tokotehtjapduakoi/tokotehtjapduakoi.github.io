@@ -1,5 +1,5 @@
 :root{--hijau:#0E4D32;--marun:#7A1F2B;--emas:#C9A24B;--bg:#F6EFDF;--paper:#fffdf8;--ink:#1b211d;--muted:#5d665f;--line:#e2d8c3;
-  --f-body:"Inter",system-ui,sans-serif;--f-mono:"JetBrains Mono",ui-monospace,monospace;--f-display:"Oswald",system-ui,sans-serif;color-scheme:light}
+  --f-body:"Atkinson Hyperlegible Next",system-ui,sans-serif;--f-mono:"JetBrains Mono",ui-monospace,monospace;--f-display:"Oswald",system-ui,sans-serif;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#101512;--paper:#18201b;--ink:#ece6d8;--muted:#a7ab9f;--line:#2c352f;--hijau:#4c9b78;--aksi:#2f7a5a;--marun:#d06573;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f-body);-webkit-text-size-adjust:100%}
