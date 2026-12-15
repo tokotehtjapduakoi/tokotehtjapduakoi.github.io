@@ -27,6 +27,11 @@ window.KOI_CONFIG = {
      Kosongkan ("") untuk menyembunyikan. */
   jamBuka: "16.00–24.00",
 
+  /* Hiasan pita ruko beranda (assets/beranda-tambah.js), orang lidi tetap jalan.
+     E = daun teh tertiup angin, F = gerobak es teh lewat, G = lampion kecil naik, H = gelas teh tarik meluncur.
+     Kosongkan ("") untuk mematikan. Pemilik 15 Des: "gas naikin" E+F+G+H. */
+  hiasan: "EFGH",
+
   /* ---------- Foto cup di bagian atas ----------
      Unggah foto ke folder assets/ (mis. assets/foto-cup.jpg, sebaiknya tegak 4:5,
      di bawah 300 KB), lalu tulis namanya di sini. Kosong = tidak tampil. */
