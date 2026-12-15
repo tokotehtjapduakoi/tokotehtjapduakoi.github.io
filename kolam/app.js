@@ -597,7 +597,7 @@ function bindAkun(){if(!ultah)loadUltah().then(()=>{const b=$("ultah-box");if(ul
       const {error}=await sb.auth.updateUser({password:np});if(error)throw error;
       ["op","np","np2"].forEach(i=>$(i).value="");toast("PIN berhasil diganti. Pakai PIN baru saat masuk berikutnya.")}
     catch(e){toast(errMsg(e))}finally{busy=false;if(b.isConnected){b.disabled=false;b.textContent="Ganti PIN"}}});
-  $("out").onclick=async()=>{await sb.auth.signOut().catch(()=>{});try{localStorage.removeItem("kolamkoi-sapa")}catch(e){}S=null;board=null;booth=null;boothBaru=null;tab="tarik";authMode="masuk";render()}}
+  $("out").onclick=async()=>{await sb.auth.signOut().catch(()=>{});S=null;board=null;booth=null;boothBaru=null;tab="tarik";authMode="masuk";render()}}
 
 /* ===== masuk / daftar ===== */
 const URL_REF=(()=>{try{return (new URLSearchParams(location.search).get("ref")||"").trim().toUpperCase().slice(0,16)}catch(e){return ""}})();
@@ -835,12 +835,9 @@ const W=360,H=250;
   document.querySelectorAll("[data-skin]").forEach(b=>b.onclick=()=>{const k=SKINS.find(x=>x.id===b.dataset.skin);if(k.photo&&!S.customBg)return setBg();if(!unlocked(k))return toast(k.cost?`Tukar di tab Tukar (${k.cost} poin).`:k.how+" · "+k.prog());S.skin=k.id;save();render()})}
 
 function vClosed(){return top()+`<section class="card"><h2>Segera dibuka</h2><p class="muted">Kolam Koi sedang disiapkan. Pantau Instagram <b>@tokoteh.tjapduakoi</b> untuk tanggal mulainya.</p><a class="btn" style="display:grid;place-items:center;text-decoration:none" href="../">Kembali ke website</a></section>`}
-// Sapaan di beranda (assets/beranda-tambah.js): nama panggilan dan cap. Hanya di HP ini, dihapus saat keluar.
-function simpanSapa(){try{const c=S.cap&&S.cap.aktif?S.cap:null;localStorage.setItem("kolamkoi-sapa",JSON.stringify({n:S.name,cap:c?c.cap:0,t:c?c.target:0}))}catch(e){}}
 function render(){nav();if(!sb){$("app").innerHTML=vClosed();return}
   if(!S&&gagalMuat){$("app").innerHTML=vGagalMuat();$("ulang-muat").onclick=e=>G.sibuk(e.currentTarget,async()=>{await masukAwal();render();await klaimTertunda()});return}
   if(!S){$("app").innerHTML=vAuth();bindAuth();airHero();return}
-  simpanSapa();
   const v={game:vGame,tarik:vTarik,kolam:vKolam,tukar:vTukar,peringkat:vPeringkat,akun:vAkun}[tab]();$("app").innerHTML=v;
   ({game:bindGame,tarik:bindTarik,tukar:bindTukar,peringkat:bindPeringkat,akun:bindAkun,kolam:startPond}[tab]||(()=>{}))();ikatDompet()}
 

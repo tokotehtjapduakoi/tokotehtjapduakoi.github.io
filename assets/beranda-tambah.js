@@ -1,7 +1,6 @@
 /* Beranda gelombang 3 (pratinjau 15 Des, pilihan pemilik 1,2,3,5,7,8,9,10):
    1+10. Papan kapur: saran minuman ikut cuaca Samarinda + "Favorit minggu ini" dari Kasir (RPC koi_favorit_minggu, hanya nama menu).
    2.  Mode Ramadan: bulan sabit + hitung mundur buka puasa (maghrib Samarinda dihitung di HP, tanpa internet).
-   3.  Sapaan member dari Kolam Koi (cache "kolamkoi-sapa" di HP ini). Ucapan ulang tahun tetap hanya di Kolam Koi (keputusan pemilik 15 Des).
    5.  Suara suasana (air + jangkrik malam), dibuat WebAudio tanpa file; mati sampai diketuk, berhenti kalau musik diputar.
    7.  Karavan masuk dari kiri sekali sehari, lalu parkir.
    8.  Hari besar: umbul-umbul 17 Agustus (sebulan Agustus) & Hari Jadi Samarinda 21 Januari.
@@ -20,23 +19,12 @@
   if (!slogan || !pil) return;
   var jamHidup = d.querySelector(".jam-hidup") || pil;
 
-  /* ---------- 3. Sapaan member ---------- */
-  var sapa = null;
-  try { sapa = JSON.parse(localStorage.getItem("kolamkoi-sapa") || "null"); } catch (e) {}
-  if (sapa && sapa.n) {
-    var a = el("a", "sapa-member"); a.href = "kolam/";
-    a.appendChild(el("span", "sapa-member__halo", "Halo, " + sapa.n));
-    var sub = sapa.t ? "Kartu Tjap " + sapa.cap + "/" + sapa.t + (sapa.t - sapa.cap <= 3 ? ", tinggal " + (sapa.t - sapa.cap) + " lagi" : "") : "Buka Kolam Koi";
-    a.appendChild(el("span", "sapa-member__sub", sub));
-    slogan.after(a);
-  }
-
   /* ---------- 8. Hari besar ---------- */
   var t0 = wita(), hari = bh(t0), jenis = t0.getUTCMonth() === 7 ? "merdeka" : hari === "01-21" ? "samarinda" : "";
   if (jenis) {
     html.classList.add("hari-" + jenis);
     var teksHari = jenis === "samarinda" ? "Selamat Hari Jadi Kota Samarinda" : hari === "08-17" ? "Dirgahayu Republik Indonesia" : "";
-    if (teksHari) (d.querySelector(".sapa-member") || slogan).after(el("p", "hari-khusus", teksHari));
+    if (teksHari) slogan.after(el("p", "hari-khusus", teksHari));
     var ruko = d.querySelector(".ruko");
     if (ruko) {
       var g = d.createElementNS(NS, "g"), warna = jenis === "merdeka" ? ["#C8282D", "#FFFFFF"] : ["#2E7D4F", "#F2C46B"], isi = "";
