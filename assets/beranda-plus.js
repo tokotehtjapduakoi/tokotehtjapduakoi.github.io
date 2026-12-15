@@ -23,15 +23,17 @@
     };
     aturLangit(); setInterval(aturLangit, 60e3);
     var cuaca = function () {
-      try { var c = JSON.parse(sessionStorage.getItem("koi-cuaca") || "null"); if (c && Date.now() - c.t < 30 * 60e3) return html.classList.toggle("hujan-turun", c.hujan); } catch (e) {}
+      var kabar = function (c) { html.classList.toggle("hujan-turun", c.hujan); window.KOI_CUACA = c; d.dispatchEvent(new CustomEvent("koi-cuaca", { detail: c })); };
+      try { var c = JSON.parse(sessionStorage.getItem("koi-cuaca") || "null"); if (c && c.suhu != null && Date.now() - c.t < 30 * 60e3) return kabar(c); } catch (e) {}
       if (!window.fetch) return;
-      fetch("https://api.open-meteo.com/v1/forecast?latitude=-0.50&longitude=117.15&current=precipitation,weather_code&timezone=Asia%2FMakassar")
+      fetch("https://api.open-meteo.com/v1/forecast?latitude=-0.50&longitude=117.15&current=precipitation,weather_code,temperature_2m&timezone=Asia%2FMakassar")
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (j) {
           if (!j || !j.current) return;
           var k = j.current.weather_code, hujan = j.current.precipitation > 0 || (k >= 51 && k <= 67) || (k >= 80 && k <= 82) || k >= 95;
-          html.classList.toggle("hujan-turun", hujan);
-          try { sessionStorage.setItem("koi-cuaca", JSON.stringify({ t: Date.now(), hujan: hujan })); } catch (e) {}
+          var c = { t: Date.now(), hujan: hujan, suhu: j.current.temperature_2m };
+          kabar(c);
+          try { sessionStorage.setItem("koi-cuaca", JSON.stringify(c)); } catch (e) {}
         }).catch(function () {});   // sinyal buruk: langit tetap tanpa hujan
     };
     cuaca();

@@ -1,0 +1,198 @@
+/* Beranda gelombang 3 (pratinjau 15 Des, pilihan pemilik 1,2,3,5,7,8,9,10):
+   1+10. Papan kapur: saran minuman ikut cuaca Samarinda + "Favorit minggu ini" dari Kasir (RPC koi_favorit_minggu, hanya nama menu).
+   2.  Mode Ramadan: bulan sabit + hitung mundur buka puasa (maghrib Samarinda dihitung di HP, tanpa internet).
+   3+9. Sapaan member dari Kolam Koi (cache "kolamkoi-sapa" di HP ini) + ucapan & kembang api di hari ulang tahunnya.
+   5.  Suara suasana (air + jangkrik malam), dibuat WebAudio tanpa file; mati sampai diketuk, berhenti kalau musik diputar.
+   7.  Karavan masuk dari kiri sekali sehari, lalu parkir.
+   8.  Hari besar: umbul-umbul 17 Agustus (sebulan Agustus) & Hari Jadi Samarinda 21 Januari.
+   Semua teks lewat textContent (nama member tidak pernah jadi HTML). */
+(function () {
+  "use strict";
+  var d = document, html = d.documentElement, C = window.KOI_CONFIG || {};
+  var NS = "http://www.w3.org/2000/svg";
+  function wita() { return new Date(Date.now() + 8 * 3600e3); }   // baca pakai getUTC*
+  function dua(n) { return ("0" + n).slice(-2); }
+  function bh(t) { return dua(t.getUTCMonth() + 1) + "-" + dua(t.getUTCDate()); }
+  function tgl(t) { return t.getUTCFullYear() + "-" + bh(t); }
+  function el(tag, cls, teks) { var e = d.createElement(tag); e.className = cls; if (teks) e.textContent = teks; return e; }
+
+  var slogan = d.querySelector(".brand .slogan"), pil = d.querySelector(".jam-buka");
+  if (!slogan || !pil) return;
+  var jamHidup = d.querySelector(".jam-hidup") || pil;
+
+  /* ---------- 3 + 9. Sapaan member ---------- */
+  var sapa = null;
+  try { sapa = JSON.parse(localStorage.getItem("kolamkoi-sapa") || "null"); } catch (e) {}
+  if (sapa && sapa.n) {
+    var a = el("a", "sapa-member"); a.href = "kolam/";
+    var ultah = sapa.u && sapa.u === bh(wita());
+    var b1 = el("span", "sapa-member__halo", ultah ? "Selamat ulang tahun, " + sapa.n + "!" : "Halo, " + sapa.n);
+    a.appendChild(b1);
+    var sub = ultah ? "Ada hadiah ulang tahun di Kolam Koi" : sapa.t ? "Kartu Tjap " + sapa.cap + "/" + sapa.t + (sapa.t - sapa.cap <= 3 ? ", tinggal " + (sapa.t - sapa.cap) + " lagi" : "") : "Buka Kolam Koi";
+    a.appendChild(el("span", "sapa-member__sub", sub));
+    if (ultah) { a.classList.add("sapa-member--ultah"); html.classList.add("perayaan"); }
+    slogan.after(a);
+  }
+
+  /* ---------- 8. Hari besar ---------- */
+  var t0 = wita(), hari = bh(t0), jenis = t0.getUTCMonth() === 7 ? "merdeka" : hari === "01-21" ? "samarinda" : "";
+  if (jenis) {
+    html.classList.add("hari-" + jenis);
+    var teksHari = jenis === "samarinda" ? "Selamat Hari Jadi Kota Samarinda" : hari === "08-17" ? "Dirgahayu Republik Indonesia" : "";
+    if (teksHari) (d.querySelector(".sapa-member") || slogan).after(el("p", "hari-khusus", teksHari));
+    var ruko = d.querySelector(".ruko");
+    if (ruko) {
+      var g = d.createElementNS(NS, "g"), warna = jenis === "merdeka" ? ["#C8282D", "#FFFFFF"] : ["#2E7D4F", "#F2C46B"], isi = "";
+      g.setAttribute("class", "umbul"); g.setAttribute("aria-hidden", "true");
+      isi += '<path d="M0 92 Q360 108 720 92 Q1080 108 1440 92" fill="none" stroke="#1F2A25" stroke-width="1.6"/>';
+      for (var i = 0; i < 48; i++) {
+        var x = i * 30 + 6, y = 92 + 7 * Math.sin((x % 720) / 720 * Math.PI);
+        isi += '<path d="M' + x + ' ' + y.toFixed(1) + ' h18 l-9 16 z" fill="' + warna[i % 2] + '" stroke="#1F2A25" stroke-width="1" style="--i:' + (i % 6) + '"/>';
+      }
+      g.innerHTML = isi;
+      var tali = ruko.querySelector(".lampu");
+      ruko.insertBefore(g, tali);
+    }
+  }
+
+  /* ---------- 2. Ramadan ---------- */
+  // Perkiraan; ganti di config.js (ramadan: [["2027-02-08","2027-03-09"]]) begitu Kemenag mengumumkan.
+  var RAMADAN = C.ramadan || [["2027-02-08", "2027-03-09"], ["2028-01-28", "2028-02-25"]];
+  function maghrib(t) {   // menit WITA, Samarinda (-0.50, 117.15); rumus NOAA + ihtiyat 2 menit
+    var awal = Date.UTC(t.getUTCFullYear(), 0, 1), n = Math.floor((Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()) - awal) / 864e5) + 1;
+    var g = 2 * Math.PI / 365 * (n - 1), r = Math.PI / 180, lat = -0.50 * r;
+    var eq = 229.18 * (.000075 + .001868 * Math.cos(g) - .032077 * Math.sin(g) - .014615 * Math.cos(2 * g) - .040849 * Math.sin(2 * g));
+    var dek = .006918 - .399912 * Math.cos(g) + .070257 * Math.sin(g) - .006758 * Math.cos(2 * g) + .000907 * Math.sin(2 * g) - .002697 * Math.cos(3 * g) + .00148 * Math.sin(3 * g);
+    var ha = Math.acos(Math.cos(90.833 * r) / (Math.cos(lat) * Math.cos(dek)) - Math.tan(lat) * Math.tan(dek)) / r;
+    return 720 - 4 * (117.15 - ha) - eq + 480 + 2;
+  }
+  var hariIni = tgl(t0), puasa = RAMADAN.some(function (p) { return hariIni >= p[0] && hariIni <= p[1]; });
+  if (puasa) {
+    html.classList.add("ramadan");
+    var rp = el("p", "ramadan-hitung"); rp.setAttribute("aria-live", "polite");
+    jamHidup.after(rp);
+    var atur = function () {
+      var t = wita(), m = t.getUTCHours() * 60 + t.getUTCMinutes(), mg = Math.round(maghrib(t)), s = mg - m, x;
+      var pukul = Math.floor(mg / 60) + "." + dua(mg % 60);
+      if (s > 180 || m < 240) x = "Buka puasa hari ini pukul " + pukul + " WITA";
+      else if (s > 0) x = "Buka puasa " + (s >= 60 ? Math.floor(s / 60) + " jam " : "") + (s % 60 ? s % 60 + " menit " : "") + "lagi";
+      else if (s > -120) x = "Selamat berbuka puasa";
+      else x = "";
+      if (rp.textContent !== x) rp.textContent = x;
+    };
+    atur(); setInterval(atur, 30e3);
+    var bln = d.querySelector('.ruko circle[cx="1210"]');
+    if (bln) {   // bulan purnama jadi sabit: lingkaran warna langit menutup sebagian
+      var sab = d.createElementNS(NS, "circle");
+      sab.setAttribute("class", "sabit"); sab.setAttribute("r", bln.getAttribute("r"));
+      sab.setAttribute("cx", +bln.getAttribute("cx") + (+bln.getAttribute("r")) * .45); sab.setAttribute("cy", +bln.getAttribute("cy") - (+bln.getAttribute("r")) * .2);
+      bln.after(sab);
+    }
+  }
+
+  /* ---------- 1 + 10. Papan kapur ---------- */
+  var papan = el("aside", "papan-kapur"); papan.setAttribute("aria-label", "Papan kapur toko");
+  var pCuaca = el("p", "papan__cuaca"), pJudul = el("p", "papan__judul", "Favorit minggu ini"), ol = el("ol", "papan__daftar");
+  papan.append(pCuaca, pJudul, ol); papan.hidden = true;
+  (d.querySelector(".ramadan-hitung") || jamHidup).after(papan);
+  var SARAN = C.saranCuaca || {
+    hujan: "Lagi hujan. Teh tarik sambil nunggu reda, pas.",
+    terik: "Panas banget hari ini. Es teh tarik SIZE L, yuk.",
+    malam: "Malam teduh, enak ngeteh sambil ngobrol.",
+    biasa: "Cuaca enak buat mampir ngeteh."
+  };
+  function tampilPapan() { papan.hidden = !pCuaca.textContent && !ol.children.length; pJudul.hidden = !ol.children.length; }
+  function aturCuaca(c) {
+    if (!c) return;
+    var j = wita().getUTCHours();
+    pCuaca.textContent = c.hujan ? SARAN.hujan : (c.suhu >= 31 && j >= 9 && j < 17) ? SARAN.terik : (j >= 18 || j < 5) ? SARAN.malam : SARAN.biasa;
+    tampilPapan();
+  }
+  aturCuaca(window.KOI_CUACA);
+  d.addEventListener("koi-cuaca", function (e) { aturCuaca(e.detail); });
+  function isiFavorit(nama) {
+    ol.textContent = "";
+    (nama || []).slice(0, 3).forEach(function (n) { if (n) ol.appendChild(el("li", "", String(n).slice(0, 40))); });
+    tampilPapan();
+  }
+  (function favorit() {
+    try { var f = JSON.parse(sessionStorage.getItem("koi-favorit") || "null"); if (f && Date.now() - f.t < 60 * 60e3) return isiFavorit(f.n); } catch (e) {}
+    var cadangan = function () { if (C.favorit) isiFavorit(C.favorit); };
+    // kunci publishable (memang publik, sama dengan kolam/config.js); RPC hanya mengembalikan nama menu
+    var url = C.supabaseUrl || "https://trqjrhgtvvfviwcdhccp.supabase.co", kunci = C.supabaseKey || "sb_publishable_u1ddXj_2pbs27cqPpJi9Zg_Q78So7lr";
+    if (!window.fetch) return cadangan();
+    fetch(url + "/rest/v1/rpc/koi_favorit_minggu", { method: "POST", headers: { apikey: kunci, "Content-Type": "application/json" }, body: "{}" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (rows) {
+        if (!Array.isArray(rows) || !rows.length) return cadangan();
+        var n = rows.map(function (r) { return typeof r === "string" ? r : r.nama; });
+        isiFavorit(n);
+        try { sessionStorage.setItem("koi-favorit", JSON.stringify({ t: Date.now(), n: n })); } catch (e) {}
+      }).catch(cadangan);   // SQL belum dipasang / sinyal buruk: pakai daftar cadangan atau sembunyi
+  })();
+
+  /* ---------- 7. Karavan datang ---------- */
+  var trotoar = d.querySelector(".trotoar");
+  if (trotoar) {
+    var kv = d.createElementNS(NS, "svg");
+    kv.setAttribute("class", "karavan"); kv.setAttribute("viewBox", "0 0 120 60"); kv.setAttribute("aria-hidden", "true");
+    kv.innerHTML =
+      '<path class="karavan__atap" d="M8 14 Q8 6 18 6 H98 Q110 6 112 16 V20 H8 Z"/>' +
+      '<rect class="karavan__badan" x="8" y="18" width="104" height="30" rx="4"/>' +
+      '<path class="karavan__tenda" d="M30 20 h52 l-4 9 h-44 z"/><path class="karavan__garis" d="M43 20 l-2 9 M56 20 v9 M69 20 l2 9"/>' +
+      '<rect class="karavan__jendela" x="34" y="29" width="44" height="12" rx="1.5"/>' +
+      '<text class="karavan__cap" x="20" y="38">茶</text>' +
+      '<path class="karavan__tarik" d="M112 40 h6"/>' +
+      '<circle class="karavan__roda" cx="30" cy="50" r="7"/><circle class="karavan__roda" cx="92" cy="50" r="7"/>' +
+      '<circle class="karavan__as" cx="30" cy="50" r="2.2"/><circle class="karavan__as" cx="92" cy="50" r="2.2"/>';
+    trotoar.appendChild(kv);
+    var sudah = false;
+    try { sudah = localStorage.getItem("koi-karavan-hari") === hariIni; localStorage.setItem("koi-karavan-hari", hariIni); } catch (e) {}
+    if (!sudah && html.classList.contains("kaya")) kv.classList.add("datang");
+  }
+
+  /* ---------- 5. Suara suasana ---------- */
+  var hero = d.querySelector(".hero");
+  var A = window.AudioContext || window.webkitAudioContext;
+  if (hero && A) {
+    var tb = el("button", "tombol-suasana"); tb.type = "button";
+    tb.setAttribute("aria-pressed", "false"); tb.setAttribute("aria-label", "Putar suara suasana: air dan jangkrik");
+    tb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h4l5-4v13l-5-4H4z"/><path class="gel" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Suasana</span>';
+    hero.appendChild(tb);
+    var ac = null, utama = null, krik = 0, nyala = false, jedaMusik = false;
+    var bangun = function () {
+      ac = new A(); utama = ac.createGain(); utama.gain.value = 0; utama.connect(ac.destination);
+      // gemericik air: derau putih -> bandpass, volumenya diayun pelan
+      var buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), dt = buf.getChannelData(0);
+      for (var i = 0; i < dt.length; i++) dt[i] = Math.random() * 2 - 1;
+      var src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+      var bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 900; bp.Q.value = .8;
+      var gAir = ac.createGain(); gAir.gain.value = .05;
+      var lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = .18; lg.gain.value = .025; lfo.connect(lg); lg.connect(gAir.gain);
+      src.connect(bp); bp.connect(gAir); gAir.connect(utama); src.start(); lfo.start();
+    };
+    var jangkrik = function () {   // tiga "krik" pendek, hanya malam
+      var j = wita().getUTCHours();
+      if (!nyala || !(j >= 18 || j < 5)) return;
+      var t = ac.currentTime;
+      for (var k = 0; k < 3; k++) {
+        var o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 4300 + Math.random() * 300;
+        g.gain.setValueAtTime(0, t + k * .09); g.gain.linearRampToValueAtTime(.012, t + k * .09 + .015); g.gain.linearRampToValueAtTime(0, t + k * .09 + .06);
+        o.connect(g); g.connect(utama); o.start(t + k * .09); o.stop(t + k * .09 + .07);
+      }
+    };
+    var setel = function (on) {
+      nyala = on; tb.setAttribute("aria-pressed", String(on));
+      tb.setAttribute("aria-label", on ? "Matikan suara suasana" : "Putar suara suasana: air dan jangkrik");
+      if (on && !ac) bangun();
+      if (!ac) return;
+      if (on) ac.resume();
+      utama.gain.cancelScheduledValues(ac.currentTime); utama.gain.setTargetAtTime(on ? 1 : 0, ac.currentTime, .4);
+      clearInterval(krik); if (on) krik = setInterval(jangkrik, 1300 + Math.random() * 700);
+      if (on) { var m = d.querySelector(".musik__tombol[aria-pressed='true']"); if (m) { jedaMusik = true; m.click(); jedaMusik = false; } }   // jangan tumpuk dengan musik
+    };
+    tb.addEventListener("click", function () { setel(!nyala); });
+    d.addEventListener("click", function (e) { if (nyala && !jedaMusik && e.target.closest && e.target.closest(".musik__tombol")) setel(false); }, true);
+    d.addEventListener("visibilitychange", function () { if (ac && nyala) d.hidden ? ac.suspend() : ac.resume(); });
+  }
+})();
