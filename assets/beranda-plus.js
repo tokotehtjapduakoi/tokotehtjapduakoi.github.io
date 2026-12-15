@@ -87,7 +87,7 @@
       gelas.setAttribute("transform", "translate(" + gx2 + " " + (gy2 + 2) + ")");
       pjg = aliran.getTotalLength(); aliran.style.strokeDasharray = pjg; isi_(); };
     var isi_ = function () {
-      var p = Math.max(intro, Math.min(1, scrollY / 360));
+      var p = Math.max(intro, Math.min(1, scrollY / 160));
       aliran.style.strokeDashoffset = (pjg * (1 - Math.min(1, p * 1.4))).toFixed(1);
       isi.setAttribute("transform", "translate(0 " + (38 * (1 - p)).toFixed(1) + ")");
       s.classList.toggle("penuh", p >= 1);
