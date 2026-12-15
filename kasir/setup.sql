@@ -5729,3 +5729,78 @@ begin
       cross join lateral (select count(*)::int as n, coalesce(sum(pos__libur_potong(s.user_id, d)), 0)::int as potong, coalesce(jsonb_agg(d order by d), '[]'::jsonb) as hari
                             from pos__libur_lebih(s.user_id, p_from, p_to) d) lb) t), '[]'::jsonb));
 end $$;
+
+-- Tahap 24 bagian 2 (16 Des 2026, pemilik: "gas semua yang kamu rekomendasiin"): perangkat kasir tidak lagi menerima
+-- persen target omzet, dan kasir penerima laci hanya tahu cocok/tidak (angka selisih tetap tersimpan untuk pemilik).
+create or replace function public.pos_me(p_device text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_shift pos_shifts; v_wait pos_shifts; v_forced pos_shifts;
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  perform pos__auto_close();
+  -- log masuk: sekali per akun per HP per hari WITA
+  if p_device is not null and not exists (select 1 from pos_audit where tbl = 'masuk' and by_user = auth.uid() and row_id = p_device
+       and at >= (now() at time zone 'Asia/Makassar')::date::timestamp at time zone 'Asia/Makassar') then
+    perform pos__audit('masuk', left(p_device, 80), 'masuk', null, null);
+  end if;
+  select * into v_shift from pos_shifts where cashier = auth.uid() and closed_at is null
+   order by opened_at desc, id desc limit 1;
+  select * into v_wait from pos_shifts where closed_at is not null and coalesce(handover, false)
+     and received_at is null order by id desc limit 1;
+  -- shift saya yang ditutup paksa pemilik dan HP-nya belum keluar
+  select * into v_forced from pos_shifts where cashier = auth.uid() and forced_at is not null and forced_ack_at is null
+   order by id desc limit 1;
+  return jsonb_build_object(
+    -- naikkan setiap kali setup.sql berubah dan aplikasi memakai fungsi/kolom barunya (cocokkan SKEMA di kasir.js)
+    'schema', 13,
+    'forced_close', case when v_forced.id is null then null else jsonb_build_object(
+      'shift_id', v_forced.id, 'at', v_forced.forced_at, 'reason', v_forced.forced_reason) end,
+    'role', (select role from kk_staff where user_id = auth.uid()),
+    'name', (select name from kk_staff where user_id = auth.uid()),
+    'mfa', coalesce(auth.jwt()->>'aal', '') = 'aal2',
+    'device', pos__device_status(p_device),
+    -- target omzet harian: persen tercapai saja (kasir tidak perlu angka rupiah)
+    'target_pct', null::int, -- 16 Des: persen target omzet tidak dikirim ke perangkat kasir (pemilik: karyawan tak boleh tahu keuangan)
+    'test_until', (select test_until from pos_devices where id = p_device and test_until > now()),
+    -- kasir hanya tahu ADA ambil/tambah kas hari ini (tanpa jumlah); hitungan laci tetap buta
+    'my_expenses', case when v_shift.id is null then '[]'::jsonb else coalesce((select jsonb_agg(jsonb_build_object(
+        'id', c.id, 'amount', c.amount, 'reason', c.reason, 'status', c.status, 'at', c.at) order by c.id)
+        from pos_cash_moves c where c.shift_id = v_shift.id and c.by_cashier), '[]'::jsonb) end,
+    'cash_moves_today', exists (select 1 from pos_cash_moves
+                                 where at >= (now() at time zone 'Asia/Makassar')::date::timestamp at time zone 'Asia/Makassar'),
+    'shift', case when v_shift.id is null then null else jsonb_build_object(
+      'id', v_shift.id, 'opened_at', v_shift.opened_at, 'cash_start', v_shift.cash_start,
+      -- hitung stok saat tutup toko: wajib bila ada resep; done = sudah dihitung setelah nota terakhir (tanpa angka)
+      'stock_count', jsonb_build_object('required', pos__stock_required(), 'done', pos__stock_count_ok(v_shift.id))) end,
+    'handover_waiting', case when v_wait.id is null then null else jsonb_build_object(
+      'shift_id', v_wait.id, 'is_mine', v_wait.cashier = auth.uid(), 'forced', v_wait.forced_at is not null,
+      'cashier_name', (select name from kk_staff where user_id = v_wait.cashier))
+      -- hitungan penutup hanya terlihat pemilik; kasir penerima menghitung buta
+      || case when kk_is_owner() then jsonb_build_object('cash_counted', v_wait.cash_counted)
+              else '{}'::jsonb end
+      end);
+end $$;
+
+create or replace function public.pos_shift_receive(p_device text, p_count int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_old pos_shifts; v_id bigint;
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  if not pos_device_ok(p_device) then raise exception 'Perangkat belum disetujui pemilik'; end if;
+  if p_count is null or p_count < 0 then raise exception 'Hitungan uang tidak valid'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('pos_shift', 0));
+  select * into v_old from pos_shifts where closed_at is not null and coalesce(handover, false)
+     and received_at is null order by id desc limit 1 for update;
+  if v_old.id is null then raise exception 'Tidak ada serah terima yang menunggu'; end if;
+  -- Laci tutup paksa belum dihitung siapa pun, jadi kasir yang sama boleh menghitungnya.
+  if v_old.cashier = auth.uid() and v_old.forced_at is null then
+    raise exception 'Serah terima harus diterima kasir lain';
+  end if;
+  update pos_shifts set received_count = p_count, received_by = auth.uid(), received_at = now()
+   where id = v_old.id;
+  insert into pos_shifts(cashier, device, cash_start, received_from)
+  values (auth.uid(), p_device, p_count, v_old.id) returning id into v_id;
+  -- tutup paksa: dibanding uang yang seharusnya ada (tanpa hitungan penutup)
+  return jsonb_build_object('shift', pos__shift_out(v_id), 'forced', v_old.forced_at is not null,
+    'cocok', p_count = coalesce(v_old.cash_counted, pos_shift_expected(v_old.id))); -- angka selisih hanya di laporan pemilik
+end $$;
