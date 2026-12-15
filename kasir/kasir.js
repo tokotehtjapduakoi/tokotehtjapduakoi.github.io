@@ -343,7 +343,14 @@ const vTahanan=()=>{const x=daftarTahan();if(!x.length)return "";
     <div class="qty"><button type="button" class="btn sm" data-tahan-ambil="${i}">Buka</button><button type="button" data-tahan-hapus="${i}" aria-label="Hapus pesanan ${esc(t.nama)}">✕</button></div></div>`).join("")}</section>`};
 // Tombol menu; cari = saring nama (tanpa beda huruf besar/kecil); Terlaris = 6 menu terlaris 14 hari (dari server).
 // Lencana: habis (pos__sold_out) atau stok tipis (pos_catalog.low_stock, bila server sudah mengirim).
-const tombolMenu=i=>{const l=KasirKode.lencanaMenu(i,cat().sold_out,cat().low_stock);
+// Stok tipis + resep gram untuk kru: RPC khusus staf pos_stok_untuk_kasir (chat Cek Barang), tanpa rupiah.
+// Belum ada / gagal = kosong: lencana stok tipis dan takaran tidak tampil, kasir tetap jalan. Diperbarui tiap 5 menit.
+const SK={low_stock:[],recipes:{}};
+async function muatStokKasir(){if(!S.user||S.screen!=="jual")return;
+  try{const r=await rpc("pos_stok_untuk_kasir");SK.low_stock=Array.isArray(r&&r.low_stock)?r.low_stock:[];SK.recipes=r&&typeof r.recipes==="object"&&r.recipes||{};
+    if(S.tab==="jual"&&J.tahap==="menu"||S.tab==="nota")render()}catch(e){}}
+setInterval(muatStokKasir,5*60*1000);
+const tombolMenu=i=>{const l=KasirKode.lencanaMenu(i,cat().sold_out,SK.low_stock);
   return `<button type="button" data-item="${esc(i.id)}">${esc(i.name)}${l==="habis"?` <span class="lencana merah">habis?</span>`:l==="tipis"?` <span class="lencana kuning">stok tipis</span>`:""}</button>`};
 function vMenu(){const q=J.cari.trim().toLowerCase(),semua=cat().items.filter(i=>!itemBooth(i)), // item booth dijual dari tab Booth
   items=q?semua.filter(i=>i.name.toLowerCase().includes(q)):semua,kats=[...new Set(items.map(i=>i.category||"Lainnya"))];
@@ -443,7 +450,7 @@ function vJual(){
   return kepala+vSpot()+(J.tahap==="bayar"?vBayar():J.tahap==="selesai"?vSelesai():vMenu())}
 
 // Takaran: resep gram per ukuran ({variant_id: [{name, qty, unit}]}) dari katalog kasir bila server sudah mengirimnya.
-const resepUkuran=vid=>((cat().recipes||{})[vid])||null;
+const resepUkuran=vid=>((SK.recipes||{})[vid])||null;
 function tambah(v,it,opsi){J.naik=true;getar(12);ting();{const r=resepUkuran(v.id);J.takaran=r&&r.length?{nama:`${it.name} ${v.name}`,resep:r}:null}const ids=[...(opsi||[])].map(Number).sort((a,b)=>a-b),kunci=ids.join(",");
   const l=J.cart.find(x=>String(x.vid)===String(v.id)&&(x.opsi||[]).join(",")===kunci&&!x.note);
   if(l){l.qty=Math.min(l.qty+1,999);J.pop=J.cart.indexOf(l)}
@@ -1066,7 +1073,7 @@ function vNota(){
   ${N.galat?`<p class="err small" role="alert">${esc(N.galat)}</p>`:""}${vBaris()}</section>
   <details class="card cetak-lipat"${N.printer?" open":""}><summary>Printer nota · ${esc(ringkasCetak())}</summary>${vAturCetak()}</details>${vKunci()}${vLatihan()}`}
 // Mode latihan takaran: tebak dulu, lalu ketuk untuk melihat gram yang benar (hanya bila katalog membawa resep).
-function vLatihan(){const daftar=KasirKode.daftarLatihan(cat().items,cat().recipes);
+function vLatihan(){const daftar=KasirKode.daftarLatihan(cat().items,SK.recipes);
   if(!daftar.length)return "";
   return `<details class="card latihan-lipat"><summary>Latihan takaran (${daftar.length} ukuran)</summary><p class="small muted">Sebutkan takarannya dulu, lalu ketuk menu untuk mencocokkan.</p>
   ${daftar.map(x=>`<details class="latihan"><summary>${esc(x.nama)}</summary><p class="takaran-isi">${esc(x.teks)}</p></details>`).join("")}</details>`}
@@ -1338,7 +1345,7 @@ addEventListener("beforeunload",e=>{if(J.sibuk||K.sibuk||HS.sibuk||AB.sibuk||SP.
 async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});AB={data:null,sibuk:false,muat:false,pesan:"",gagal:false}; // absen dimuat ulang (bisa ganti akun)
   if(S.me.forced_close&&await tutupPaksa(S.me.forced_close))return;
   // Pemilik selalu masuk ke layar kerja: HP-nya sendiri disetujui dari tab Setujui.
-  if(S.me.device==="approved"||S.me.role==="pemilik"){S.catalog=await rpc("pos_catalog");S.screen="jual"}else S.screen="tunggu";
+  if(S.me.device==="approved"||S.me.role==="pemilik"){S.catalog=await rpc("pos_catalog");S.screen="jual";muatStokKasir()}else S.screen="tunggu";
   simpanSiap();if(adaPemilik())window.KasirPemilik.sesudahMe();
   // Dibuka dari ubin Admin Kolam Koi (…/kasir/?dari=admin#laporan): langsung ke tab itu, sekali saja.
   if(DARI_ADMIN&&!muatMe.hash){muatMe.hash=1;const h=location.hash.slice(1);if(S.screen==="jual"&&h&&daftarTab().some(t=>t[0]===h))setTimeout(()=>pindahTab(h),0)}}
