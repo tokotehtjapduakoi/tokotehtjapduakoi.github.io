@@ -234,14 +234,15 @@ function showReveal(){if(!queue.length){render();if(toast.pending){const m=toast
     if(G.tutup)G.tutup(ov,{ke:"scale(1.04)",hapus:true});else ov.remove();showReveal()});
   if(G.buka){G.buka(ov,{dari:"none"});G.buka(ov.querySelector(".rv"),{dari:"bawah",ms:700})}f.focus()}
 
-/* Banyak tarikan sekaligus (gacha per Rp10.000, sampai 33 per nota): satu layar ringkas tanpa animasi per kartu, ringan di HP murah. */
+/* Banyak tarikan sekaligus (gacha per Rp10.000, sampai 33 per nota): satu layar ringkas bergambar, kartu kembar digabung (×N),
+   tanpa animasi buka per kartu supaya ringan di HP murah. */
 function showRingkas(list){const urut={UR:0,SR:1,R:2},L=list.slice().sort((x,y)=>urut[x.t]-urut[y.t]);
   const n={R:0,SR:0,UR:0};L.forEach(c=>n[c.t]++);const poin=L.reduce((a,c)=>a+(RULE.pts[c.t]||0),0);
   const ov=document.createElement("div");ov.className="reveal ringkas"+(n.UR?" r-UR":n.SR?" r-SR":" r-R");ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Hasil "+L.length+" tarikan");
   ov.innerHTML=`<div class="rv"><h2>Hasil ${L.length} tarikan</h2>
    <p class="ringkas-hitung">${["UR","SR","R"].filter(k=>n[k]).map(k=>`<span class="${k}"><b>${n[k]}</b> ${TIERNM[k].toLowerCase().replace(/^./,x=>x.toUpperCase())}</span>`).join("")}</p>
    <p class="small">+${poin} poin · semua sudah masuk ke kolam</p>
-   <ul class="ringkas-daftar">${[...new Map(L.map(c=>[c.id,c])).values()].map(c=>{const k=L.filter(x=>x.id===c.id).length;return `<li class="t-${c.t}"><b>${c.t}</b><span>${esc(c.nm)}</span>${k>1?`<i>×${k}</i>`:""}</li>`}).join("")}</ul>
+   <ul class="ringkas-daftar">${[...new Map(L.map(c=>[c.id,c])).values()].map((c,i)=>{const k=L.filter(x=>x.id===c.id).length;return `<li class="t-${c.t}" style="--i:${i}">${cardHTML(c,"",k)}<span>${esc(c.nm)}</span></li>`}).join("")}</ul>
    <button type="button" class="btn gold">Lihat kolam</button></div>`;
   document.body.append(ov);const b=ov.querySelector("button.gold");
   b.onclick=()=>{ov.remove();showReveal()};

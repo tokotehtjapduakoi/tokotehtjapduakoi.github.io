@@ -569,3 +569,9 @@ h1,h2{font-family:var(--f-tjap);letter-spacing:.03em}
 .ringkas-daftar li.t-SR{border-color:#ff9aa8;background:rgba(255,154,168,.16)}
 .ringkas-daftar li.t-UR{border-color:#ffd77a;background:rgba(255,215,122,.2)}
 .ringkas-daftar li i{font-style:normal;font-weight:700;color:#ffd77a}
+.ringkas-daftar li{padding:6px}
+.ringkas-daftar li .kc{width:100%;margin:0 auto 4px}
+.ringkas-daftar li.t-UR .kc{box-shadow:0 0 0 2px #ffd77a,0 0 18px rgba(255,215,122,.55)}
+.ringkas-daftar li.t-SR .kc{box-shadow:0 0 0 2px #ff9aa8}
+@media (prefers-reduced-motion:no-preference){.ringkas-daftar li{animation:ringkas-muncul .35s ease-out both;animation-delay:calc(var(--i,0) * 60ms)}}
+@keyframes ringkas-muncul{from{opacity:0;transform:translateY(8px) scale(.96)}}
