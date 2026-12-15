@@ -174,7 +174,7 @@ test("pemilik (aal2): tab Nota, sakelar klaim lama, staf dengan nomor HP", () =>
   await h.page.getByText("Nota manual oleh kasir dimatikan").waitFor();
   assert.equal((await sql.query("select kasir_nota_manual from kk_settings")).rows[0].kasir_nota_manual, false);
   // pemilik 2 langkah tetap melihat tab Nota
-  assert.deepEqual(await h.page.locator("#tabs button").allTextContents(), ["Beranda", "Nota", "Voucher", "Posting", "Member"]);
+  assert.deepEqual(await h.page.locator("#tabs button").allTextContents(), ["Beranda", "Nota", "Voucher", "Posting", "Member", "Pelanggan"]);
   await h.page.locator("#tabs").getByRole("button", { name: "Beranda" }).click();
   await h.page.getByRole("link", { name: /Booth foto/ }).waitFor();
   assert.equal(await h.page.getByRole("link", { name: /Booth foto/ }).getAttribute("href"), "../../booth/pemilik/");
