@@ -40,7 +40,7 @@ begin
                    from jsonb_array_elements(v_jual->'by_method') e left join pos_pay_methods m on m.name = e->>'name'
                   group by 1) x on x.k = g.k
       left join keu_cocok c on c.tanggal = v_tgl and c.metode = g.k
-     where x.kasir is not null or c.jumlah is not null)));
+     where x.kasir is not null or c.jumlah is not null));
 end $$;
 
 create or replace function public.keu_cocok_catat(p_tanggal date, p_metode text, p_jumlah bigint, p_ket text default '') returns jsonb
@@ -112,7 +112,7 @@ language plpgsql security definer set search_path = public as $$
 declare v_naik numeric := coalesce(p_bahan_naik_pct, 0) / 100;
 begin
   perform keu__pemilik();
-  if v_naik < -0.9 or v_naik > 3 then raise exception 'Kenaikan bahan -90% sampai 300%'; end if;
+  if v_naik < -0.9 or v_naik > 3 then raise exception 'Kenaikan bahan -90%% sampai 300%%'; end if;
   if p_harga_baru is not null and (p_harga_baru < 0 or p_harga_baru > 10000000) then raise exception 'Harga tidak wajar'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('variant_id', v.id, 'menu', i.name || ' · ' || v.name,
             'harga', v.price, 'harga_baru', h.baru, 'hpp', round(h.hpp)::bigint, 'hpp_baru', round(h.hpp * (1 + v_naik))::bigint,
