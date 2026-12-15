@@ -58,3 +58,52 @@ test("pemilik: Keuangan dari Beranda, catat kas di tangan, atur, laba rugi", asy
     assert.deepEqual(galat, []);
   } finally { await browser.close(); await server.tutup(); await db.tutup(); }
 });
+
+test("pemilik: Rencana (tagihan rutin, anggaran, cadangan, arus kas) + saran di Beranda", async () => {
+  const db = await siapkanDb();
+  const server = await jalankanServer(db.conninfo);
+  const browser = await chromium.launch();
+  try {
+    const { page } = await bukaHalaman(browser, server);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const galat = [];
+    page.on("pageerror", (e) => galat.push(e.message));
+    await page.goto(server.url + "/kolam/admin/");
+    await page.getByLabel("Email").fill("pemilik@uji.id");
+    await page.getByLabel("Kata sandi").fill(SANDI);
+    await page.locator("#ab").click();
+    await page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
+    await page.getByRole("link", { name: /^Keuangan/ }).click();
+    await page.getByRole("button", { name: "Rencana", exact: true }).click();
+    await page.getByRole("heading", { name: "Tagihan rutin" }).waitFor();
+
+    const hari = String(Math.min(new Date(Date.now() + 8 * 36e5).getUTCDate(), 28));
+    await page.getByLabel("Nama tagihan").fill("Sewa karavan");
+    await page.locator("#kr-jml").fill("3.000.000");
+    await page.getByLabel("Tanggal tiap bulan (1–28)").fill(hari);
+    await page.getByRole("button", { name: "Tambah tagihan rutin" }).click();
+    await page.getByText("Tagihan rutin ditambah.").waitFor();
+
+    await page.locator("#ks-jml").fill("10000000");
+    await page.getByRole("button", { name: "Simpan saldo" }).click();
+    await page.getByText("Saldo usaha disimpan.").waitFor();
+    await page.getByText(/Saldo terendah/).waitFor();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: path.join(LAYAR, "keu-rencana.png"), fullPage: true });
+
+    // tagihan jatuh tempo hari ini/lewat → muncul di "Saran hari ini" di Beranda
+    await page.getByRole("link", { name: "Beranda" }).first().click();
+    await page.getByRole("heading", { name: "Saran hari ini" }).waitFor();
+    await page.getByText(/Sewa karavan Rp3\.000\.000/).waitFor();
+    await page.screenshot({ path: path.join(LAYAR, "keu-saran-beranda.png"), fullPage: false });
+
+    // bayar → hilang dari saran, masuk laba rugi
+    await page.getByRole("link", { name: /^Keuangan/ }).click();
+    await page.getByRole("button", { name: "Rencana", exact: true }).click();
+    await page.getByRole("button", { name: "Dibayar" }).click();
+    await page.getByText("Ditandai dibayar, masuk laba rugi.").waitFor();
+    await page.getByRole("button", { name: "Laba rugi", exact: true }).click();
+    await page.locator(".keu-baris", { hasText: "Sewa karavan" }).waitFor();
+    assert.deepEqual(galat, []);
+  } finally { await browser.close(); await server.tutup(); await db.tutup(); }
+});

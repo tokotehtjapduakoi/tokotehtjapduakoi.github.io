@@ -125,3 +125,16 @@ html.admin{--meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 .admin .keu-awas{border-left:6px solid var(--merah);padding:8px 10px;background:color-mix(in srgb,var(--merah) 10%,var(--paper));border-radius:8px;font-size:14px;margin:8px 0}
 .admin .keu-bulan input{min-height:44px;max-width:11em}
 @media (max-width:340px){.admin .keu-3{grid-template-columns:1fr}.admin .keu-pilih .btn{font-size:12px}}
+/* Keuangan gelombang c: rencana + saran pagi */
+.admin .keu-pos{display:grid;gap:4px;margin-bottom:8px}
+.admin .keu-bilah{height:12px;border:2px solid var(--line);border-radius:99px;background:var(--paper);overflow:hidden}
+.admin .keu-bilah i{display:block;height:100%;background:var(--koi)}
+.admin .keu-bilah i.dekat{background:var(--emas)}
+.admin .keu-bilah i.lewat{background:var(--merah)}
+.admin .keu-merah,.admin .keu-baris.kurang b{color:var(--sr)}
+.admin .keu-form .dua{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px}
+.admin .keu-saran{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.admin .keu-saran li{display:grid;gap:2px;border-left:5px solid var(--emas);padding:6px 10px;background:var(--bg);border-radius:8px}
+.admin .keu-saran li.awas{border-left-color:var(--merah)}
+.admin .keu-pilih{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:360px){.admin .keu-pilih{grid-template-columns:repeat(2,minmax(0,1fr))}}
