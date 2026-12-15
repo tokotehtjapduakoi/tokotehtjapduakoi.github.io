@@ -21,7 +21,7 @@ def test_libur_kelima_ditolak_bulan_lain_dan_kru_lain_aman(db, toko):
     ajukan(db, toko.budi, hari(5))  # kru lain punya jatah sendiri
     me = j(db, "select pos_my_work()", toko.kasir)
     bln = db.sql(f"select to_char({B}, 'YYYY-MM')")[0][0]
-    assert me["kuota"]["bulan"][bln] == {"pakai": 4, "maks": 4}
+    assert me["kuota"]["bulan"][bln] == {"pakai": 4, "maks": 4, "potong": 0}
 
 
 def test_ditolak_tidak_dihitung(db, toko):
