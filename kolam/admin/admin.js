@@ -17,6 +17,7 @@ function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout
 const errMsg=e=>{if(KoiMfa.sesiHabis(e)){sesiHabis();return KoiMfa.PESAN_HABIS}
   const j=window.Gerak&&Gerak.pesanJaringan(e);if(j)return j;const m=(e&&e.message)||String(e);if(/Failed to fetch|NetworkError/i.test(m))return "Koneksi internet bermasalah.";return m};
 let sb=null,user=null,sum=null,peran=null,tab="voucher",authMode="masuk",tiers=[[100000,5],[80000,4],[60000,3],[45000,2],[20000,1]],busy=false;
+let hakKeu=null;   // keu_hak_saya (kolam/keuangan-f.sql): admin dengan hak keuangan aktif melihat laporan bulan yang ditutup
 const pullsFor=t=>{for(const[m,n]of tiers)if(t>=m)return n;return 0};
 async function rpc(fn,a){const {data,error}=await sb.rpc(fn,a||{});if(error)throw error;return data}
 async function q(p){const {data,error}=await p;if(error)throw error;return data}
@@ -33,7 +34,8 @@ const ownerMfa=()=>kolam()&&mfaOk();
 const hub=()=>owner()||admin();
 const tabs=()=>[...(hub()?[["beranda","Beranda"]]:[]),...(ownerMfa()||(sum&&sum.nota_manual)?[["nota","Nota"]]:[]),
   ...(!admin()||kolam()?[["voucher","Voucher"]]:[]),...(kolam()?[["posting","Posting"]]:[]),...(!admin()||kolam()?[["member","Member"]]:[])];
-const tabLain=()=>[...(owner()?[["staf","Staf"],["keuangan","Keuangan"]]:[]),...(modul("mahjong")?[["mahjong","Mahjong"]]:[])];
+const keuHak=()=>!!(hakKeu&&hakKeu.tingkat>0);
+const tabLain=()=>[...(owner()?[["staf","Staf"]]:[]),...(owner()||keuHak()?[["keuangan","Keuangan"]]:[]),...(modul("mahjong")?[["mahjong","Mahjong"]]:[])];
 
 function nav(){const n=$("tabs");if(!sum){n.hidden=true;return}n.hidden=false;
   const T=tabs();if(![...T,...tabLain()].some(t=>t[0]===tab))tab=T[0][0];n.style.setProperty("--n",T.length);n.dataset.n=T.length;
@@ -325,7 +327,7 @@ function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=(
       G.centang();await start()}catch(err){G.goyang($("af"));toast(/invalid login|credentials/i.test(err.message)?"Email atau kata sandi salah.":errMsg(err))}})}
 
 // kk_peran_saya ada di kolam/hub-admin.sql; sebelum file itu dijalankan, peran dibaca dari ringkasan (pemilik tetap bisa semua).
-async function refresh(){sum=await rpc("kk_admin_summary");try{peran=await rpc("kk_peran_saya")}catch(e){if(KoiMfa.sesiHabis(e))throw e;peran=null}}
+async function refresh(){sum=await rpc("kk_admin_summary");try{hakKeu=await rpc("keu_hak_saya")}catch(e){if(KoiMfa.sesiHabis(e))throw e;hakKeu=null}try{peran=await rpc("kk_peran_saya")}catch(e){if(KoiMfa.sesiHabis(e))throw e;peran=null}}
 async function start(){const {data}=await sb.auth.getSession();user=data.session&&data.session.user;sum=null;
   if(user){try{await refresh()}catch(e){sum=null;if(KoiMfa.sesiHabis(e)){await sesiHabis();return}$("app").innerHTML=`<div class="head"><h1>Admin Kolam Koi</h1></div><section class="card"><h2>Belum jadi staf</h2><p class="muted">Akun <b>${esc(user.email)}</b> sudah masuk, tapi belum ditambahkan sebagai kasir. Minta pemilik menambahkan emailmu di menu Staf.</p><button class="btn ghost" id="out2">Keluar dari admin</button></section>`;$("out2").onclick=logout;nav();return}}
   if(sum){const h=location.hash.slice(1);tab=[...tabs(),...tabLain()].some(t=>t[0]===h)?h:tabs()[0][0]}render()}
@@ -440,7 +442,7 @@ function vBerandaIsi(){const P=pagi||{},ubin=[];
   if(P.promo&&P.promo.total)u(rp(P.promo.total),`biaya promo bulan ini${P.promo.budget?` · ${Math.round(P.promo.total*100/P.promo.budget)}% anggaran`:""}`,"../../kasir/?dari=admin#laporan",P.promo.status==="ok"?"":" awas")
   const HREF={kolam:"#member",booth:"../../booth/pemilik/",kasir:"../../kasir/?dari=admin#setujui",keuangan:"#keuangan",
     cek:"../../kasir/cek-barang/pemilik.html",mahjong:"#mahjong",staf:"#staf"};
-  const pintu=[...MODUL.filter(([k])=>modul(k)),...PEMILIK].map(([k,n,ket])=>owner()||MODUL.some(m=>m[0]===k)?`<a class="card pintu" data-modul="${k}" href="${HREF[k]}"><h3>${esc(n)}</h3><p class="small muted">${esc(ket)}</p></a>`
+  const pintu=[...MODUL.filter(([k])=>modul(k)),...PEMILIK].map(([k,n,ket])=>owner()||MODUL.some(m=>m[0]===k)||(k==="keuangan"&&keuHak())?`<a class="card pintu" data-modul="${k}" href="${HREF[k]}"><h3>${esc(n)}</h3><p class="small muted">${esc(ket)}</p></a>`
     :`<div class="card pintu terkunci" data-modul="${k}" aria-disabled="true"><h3>${KUNCI} ${esc(n)}</h3><p class="small muted">${esc(ket)} · khusus pemilik</p></div>`);
   return `<section class="card"><div class="row"><h2>Ringkasan pagi</h2><button type="button" class="btn sm ghost" id="pagi-ulang">Muat ulang ringkasan</button></div>
     ${!mfaOk()?`<p class="small muted">Masukkan kode 2 langkah di atas untuk melihat ringkasan.</p>`:ubin.length?`<div class="stats pagi-grid">${ubin.join("")}</div>`
