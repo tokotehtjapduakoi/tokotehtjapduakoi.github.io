@@ -662,3 +662,66 @@ h1, h2, h3, p, li, a, span { overflow-wrap: break-word; }
 
 /* Kalimat cerita memakai huruf berkait (sama dengan Kolam); tombol, harga, dan form tetap Atkinson. */
 .sapa, main p:not([class]) { font-family: var(--f-cerita); font-optical-sizing: auto; }
+
+/* ============ MODE KAYA (assets/beranda-kaya.js) ============ */
+/* 3. ruko ikut jam buka: jendela & lampion menyala satu per satu; di luar jam ruko redup */
+.ruko { transition: filter 1.2s ease; }
+.hero.toko-tutup .ruko { filter: brightness(.8) saturate(.75); }
+.nyala path { fill: #F7C66A; opacity: 0; transition: opacity .6s ease calc(var(--i) * 90ms + .3s); }
+.hero.toko-buka .nyala path { opacity: .5; }
+.lampu .lt { transition: opacity .5s ease calc(var(--i, 0) * 110ms); }
+.hero.toko-tutup .lampu .lt { opacity: .45; }
+.kaya .hero.toko-buka .nyala path { animation: kelip 5s ease-in-out calc(var(--i) * -.7s) infinite; }
+@keyframes kelip { 50% { opacity: .62; } }
+
+/* 1. logo hidup: logo dasar + dua koi gambar tangan (ekor mengibas, badan berayun) + kilau air */
+.logo-hidup { position: absolute; inset: 5px; border-radius: 50%; overflow: hidden; visibility: hidden;
+  background: url(assets/koi/logo-dasar.webp) center / contain no-repeat; animation: apung 5s ease-in-out infinite; }
+.kaya .logo-ring.hidup .logo-hidup { visibility: visible; }
+.kaya .logo-ring.hidup > img { visibility: hidden; }
+.logo-hidup .pasangan { position: absolute; inset: 0; animation: ayun-pasangan 9s ease-in-out infinite; }
+@keyframes ayun-pasangan { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+.logo-hidup .lh { position: absolute; }
+.logo-hidup .badan { position: absolute; inset: 0; animation: goyang-badan 3.6s ease-in-out infinite; will-change: transform; }
+.logo-hidup .lh.bawah .badan { animation-delay: -1.8s; }
+.logo-hidup img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.logo-hidup .ek { animation: kibas 1.1s ease-in-out infinite alternate; will-change: transform; }
+.logo-hidup .lh.bawah .ek { animation-delay: -.5s; }
+@keyframes goyang-badan { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-1.6deg); } }
+@keyframes kibas { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+.kilau-air { position: absolute; inset: 0; mix-blend-mode: screen; opacity: .14; pointer-events: none; }
+.kilau-air i { position: absolute; inset: -60%; background: url(assets/koi/kaustik.webp) 0 0 / 120px 120px; animation: kaustik-a 20s linear infinite; will-change: transform; }
+.kilau-air i + i { background-size: 170px 170px; opacity: .7; animation: kaustik-b 29s linear infinite; }
+@keyframes kaustik-a { to { transform: translate(120px, 60px); } }
+@keyframes kaustik-b { to { transform: translate(-170px, 85px); } }
+
+/* 2. riak air di titik sentuh; koi latar berbelok menjauh */
+.riak { position: fixed; z-index: -1; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; pointer-events: none;
+  border: 2px solid rgba(14, 77, 50, .35); box-shadow: 0 0 0 10px rgba(14, 77, 50, .06); animation: riak .9s cubic-bezier(.2, .7, .3, 1) forwards; }
+.riak--kecil { width: 70px; height: 70px; margin: -35px 0 0 -35px; border-color: rgba(14, 77, 50, .18); box-shadow: none; animation-duration: 1.6s; }
+@keyframes riak { from { transform: scale(.15); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+.latar__koi, .sisi-koi { translate: 0 0; transition: translate 1.4s cubic-bezier(.2, .8, .2, 1); }
+.latar__koi.kabur, .sisi-koi.kabur { translate: var(--kx) var(--ky); transition-duration: .5s; }
+
+/* 4. cap 茶 saat tombol ditekan */
+.links .card, .tombol { position: relative; }
+.cap-tekan { position: absolute; z-index: 2; width: 34px; height: 34px; margin: -17px 0 0 -17px; display: grid; place-items: center; pointer-events: none;
+  border: 2px solid var(--merah); border-radius: 6px; color: var(--merah); font: 700 18px/1 serif; background: rgba(246, 239, 223, .85);
+  animation: cap-tekan .75s ease-out forwards; }
+@keyframes cap-tekan { 0% { transform: rotate(-12deg) scale(1.9); opacity: 0; } 25% { transform: rotate(-12deg) scale(1); opacity: .95; } 70% { opacity: .9; } 100% { transform: rotate(-12deg) scale(1); opacity: 0; } }
+
+/* 5. kolam di sisi layar lebar (tablet datar & laptop) */
+.kolam-sisi { position: absolute; inset: 0; }
+.sisi { position: absolute; top: 0; bottom: 0; width: calc(50% - 280px); overflow: hidden; }
+.sisi--kiri { left: 0; } .sisi--kanan { right: 0; }
+.sisi-koi { position: absolute; width: 140px; height: 70px; animation: sisi-turun 52s linear infinite; will-change: transform; }
+.sisi-koi i { display: block; width: 100%; height: 100%; background: var(--hijau); opacity: .1; rotate: 90deg;
+  -webkit-mask: url("assets/koi-1.png") center / contain no-repeat; mask: url("assets/koi-1.png") center / contain no-repeat; animation: koi-liuk 3.4s ease-in-out infinite; }
+.s1 { left: 22%; } .s2 { left: 58%; width: 110px; animation-duration: 67s; animation-delay: -30s; }
+.s3 { left: 30%; animation-name: sisi-naik; animation-duration: 58s; } .s4 { left: 64%; width: 120px; animation-name: sisi-naik; animation-duration: 73s; animation-delay: -40s; }
+.s2 i, .s4 i { -webkit-mask-image: url("assets/koi-2.png"); mask-image: url("assets/koi-2.png"); animation-delay: -1.6s; }
+.s3 i, .s4 i { rotate: -90deg; }
+@keyframes sisi-turun { from { transform: translateY(-160px); } to { transform: translateY(calc(100vh + 40px)); } }
+@keyframes sisi-naik { from { transform: translateY(calc(100vh + 40px)); } to { transform: translateY(-160px); } }
+html:not(.kaya) .kolam-sisi, html:not(.kaya) .riak { display: none; }
+@media (prefers-reduced-motion: reduce) { .nyala path, .lampu .lt, .ruko { transition: none; animation: none; } }
