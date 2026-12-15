@@ -5,6 +5,7 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import pg from "pg";
 import { bukaHalaman, chromium, jalankanServer, SANDI, siapkanDb } from "./bantu.mjs";
 
 const LAYAR = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "layar");
@@ -134,4 +135,33 @@ test("pemilik: Analisa (cocok uang masuk, promo vs hasil, simulasi harga, perkir
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "muat di 280 px");
     assert.deepEqual(galat, []);
   } finally { await browser.close(); await server.tutup(); await db.tutup(); }
+});
+
+test("pemilik: titipan catat dari Claude disetujui dari tab Kas", async () => {
+  const db = await siapkanDb();
+  const server = await jalankanServer(db.conninfo);
+  const browser = await chromium.launch();
+  const sql = new pg.Client({ connectionString: db.conninfo });
+  await sql.connect();
+  try {
+    await sql.query("select keu_draf_tambah('belanja_kecil', 12000, null, 'es batu (titip)', null, null, 'pusat')");
+    const { page } = await bukaHalaman(browser, server);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const galat = [];
+    page.on("pageerror", (e) => galat.push(e.message));
+    await page.goto(server.url + "/kolam/admin/");
+    await page.getByLabel("Email").fill("pemilik@uji.id");
+    await page.getByLabel("Kata sandi").fill(SANDI);
+    await page.locator("#ab").click();
+    await page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
+    await page.getByRole("link", { name: /^Keuangan/ }).click();
+    await page.getByRole("button", { name: "Kas di tangan", exact: true }).click();
+    await page.getByRole("heading", { name: /Titipan catat dari Claude/ }).waitFor();
+    await page.screenshot({ path: path.join(LAYAR, "keu-titipan-claude.png"), fullPage: true });
+    await page.getByRole("button", { name: "Setujui" }).click();
+    await page.getByText("Disetujui, masuk buku.").waitFor();
+    await page.locator(".keu-kantong", { hasText: "−Rp12.000" }).or(page.locator(".keu-baris", { hasText: "es batu" })).first().waitFor();
+    assert.equal((await sql.query("select status from keu_draf")).rows[0].status, "setuju");
+    assert.deepEqual(galat, []);
+  } finally { await sql.end(); await browser.close(); await server.tutup(); await db.tutup(); }
 });
