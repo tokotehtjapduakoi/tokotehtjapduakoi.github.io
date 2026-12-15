@@ -10,6 +10,7 @@ drop function if exists public.pos_stok_uji(jsonb, text);
 drop function if exists public.pos_stok_tren_waste(integer);
 drop function if exists public.pos_stok_rekap_belanja(date);
 drop function if exists public.pos_stok_faktor_set(numeric);
+drop function if exists public.pos_stok_faktor();
 create or replace function public.pos_stok_pindah(p_ing bigint, p_qty numeric, p_dari text, p_ke text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare v_actor text := pos__stock_actor(); v_ada numeric;

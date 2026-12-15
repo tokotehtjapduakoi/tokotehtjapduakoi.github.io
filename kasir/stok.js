@@ -50,7 +50,8 @@ async function muatDraf(){try{T.draf=await A.rpc("pos_stok_draf_list")}catch(e){
   try{T.utang=await A.rpc("pos_stok_utang_list")}catch(e){T.utang=null}
   try{const L=await A.rpc("pos_stok_lokasi");T.lok={};L.forEach(x=>T.lok[x.id]=x)}catch(e){T.lok=null}
   try{T.daftar=await A.rpc("pos_stok_belanja")}catch(e){T.daftar=null}
-  try{T.setel=await A.rpc("pos_stok_setelan_hitung",{p:{}})}catch(e){T.setel=null}}
+  try{T.setel=await A.rpc("pos_stok_setelan_hitung",{p:{}})}catch(e){T.setel=null}
+  try{T.faktor=await A.rpc("pos_stok_faktor")}catch(e){T.faktor=null}}
 const lok=id=>T.lok&&T.lok[id];
 const JENIS={bahan:"Bahan",kemasan:"Kemasan",hadiah:"Hadiah",habis_pakai:"Habis pakai"};
 async function muatStatus(){try{T.st=await A.rpc("pos_stock_status")}catch(e){T.galat=A.errMsg(e)}}
@@ -167,15 +168,17 @@ function bindLaporan(){const L=T.lap;if(!L)return;const B=T.batch,U=T.uji;
 async function aksiLap(fn,args,teks){T.galat="";try{await A.rpc(fn,args);A.toast(teks);await Promise.all([muatLaporan(),muatDraf(),muatStatus()])}catch(e){T.galat=A.errMsg(e)}A.render()}
 /* ---------- Daftar belanja per toko (saran 1, 18, 20, 21) ---------- */
 function vDaftar(){const D=T.daftar;if(!D)return `<section class="card"><p class="muted">Daftar belanja belum tersedia.</p></section>`;
-  if(!D.length)return `<section class="card" id="stok-daftar"><h3>Daftar belanja</h3><p class="muted">Semua stok aman. Belum ada yang perlu dibeli.</p></section>`;
-  return `<section class="card" id="stok-daftar"><h3>Daftar belanja</h3><p class="small muted">Stok di bawah batas menipis atau cukup kurang dari 2 hari. Jumlah beli sudah dikurangi yang sedang dipesan.</p>
+  if(!D.length)return `<section class="card" id="stok-daftar"><h3>Daftar belanja</h3>${vFaktor()}<p class="muted">Semua stok aman. Belum ada yang perlu dibeli.</p></section>`;
+  return `<section class="card" id="stok-daftar"><h3>Daftar belanja</h3><p class="small muted">Stok di bawah batas menipis atau cukup kurang dari 2 hari. Jumlah beli sudah dikurangi yang sedang dipesan.</p>${vFaktor()}
     ${D.map((g,i)=>`<div class="draf"><div class="head"><h4>${esc(g.toko)}</h4>${g.wa?`<a class="btn sm ghost" href="https://wa.me/${esc(String(g.wa).replace(/\D/g,"").replace(/^0/,"62"))}?text=${encodeURIComponent(teksPesan(g))}" target="_blank" rel="noopener">Pesan lewat WA</a>`:""}</div>
       <ul>${g.barang.map(x=>`<li><b>${esc(x.nama)}</b>: sisa ${esc(fmt(x.sisa))} ${esc(sat(x.satuan))}${x.hari!=null?` (±${esc(fmt(x.hari))} hari)`:""}
         ${x.beli?` → beli <b>${esc(fmt(x.beli))} ${esc(x.kemasan||"")}</b>`:" → cukup, sudah dipesan"}${Number(x.dipesan)?` · dipesan ${esc(fmt(x.dipesan))} ${esc(sat(x.satuan))}`:""}
         ${x.terakhir?`<br><span class="small muted">terakhir ${esc(x.terakhir.toko)} ${esc(x.terakhir.tanggal)}: ${esc(rp(x.terakhir.per_satuan))}/${esc(sat(x.satuan))}</span>`:""}</li>`).join("")}</ul>
       <button type="button" class="btn sm ghost" data-salin="${i}">Salin daftar</button></div>`).join("")}</section>`}
 const teksPesan=g=>"Halo, mau pesan:\n"+g.barang.filter(x=>x.beli).map(x=>`- ${x.nama} ${fmt(x.beli)} ${x.kemasan||""}`).join("\n");
-function bindDaftar(){document.querySelectorAll("[data-salin]").forEach(b=>b.onclick=async()=>{const g=T.daftar[Number(b.dataset.salin)];
+function vFaktor(){if(T.faktor==null)return "";return `<div class="aksi2"><label for="fk-isi">Batas menipis Kamis–Sabtu (× biasa)<input id="fk-isi" inputmode="decimal" autocomplete="off" value="${esc(fmt(T.faktor))}"></label><button type="button" class="btn sm ghost" id="fk-simpan">Simpan</button></div>`}
+function bindDaftar(){const fk=$("fk-simpan");if(fk)fk.onclick=()=>{const v=desimal($("fk-isi").value);if(!angkaOk(v)){T.galat="Isi angka 1–3.";A.render();return}
+    aksiStok("pos_stok_faktor_set",{p_faktor:keTeks(v)},"Batas akhir pekan tersimpan.")};document.querySelectorAll("[data-salin]").forEach(b=>b.onclick=async()=>{const g=T.daftar[Number(b.dataset.salin)];
   try{await navigator.clipboard.writeText(teksPesan(g));A.toast("Daftar disalin.")}catch(e){A.toast("Gagal menyalin.")}})}
 async function simpanBahan(p,teks){T.galat="";
   try{await A.rpc("pos_ingredient_save",{p});await muatStatus();A.toast(teks||"Tersimpan.")}

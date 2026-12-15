@@ -245,11 +245,18 @@ begin
   return round(p_faktor, 2);
 end $$;
 
+create or replace function public.pos_stok_faktor() returns numeric
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform pos__stock_actor();
+  return (select faktor_akhir_pekan from pos_settings where id = 1);
+end $$;
+
 do $$ declare f text; begin
   foreach f in array array['public.pos_stok_batch_tambah(bigint, numeric, date, date, text)', 'public.pos_stok_batch_habis(bigint)',
     'public.pos_stok_batch_list()', 'public.pos_stok_perkiraan()', 'public.pos_stok_peringatan_harga()', 'public.pos_stok_nilai()',
     'public.pos_stok_uji(jsonb, text)', 'public.pos_stok_tren_waste(integer)', 'public.pos_stok_rekap_belanja(date)',
-    'public.pos_stok_faktor_set(numeric)'] loop
+    'public.pos_stok_faktor_set(numeric)', 'public.pos_stok_faktor()'] loop
     execute format('revoke execute on function %s from public, anon', f);
     execute format('grant execute on function %s to authenticated, service_role', f);
   end loop;

@@ -70,6 +70,7 @@ def test_nilai_stok_dan_rekap_belanja_hanya_pemilik(t):
 
 def test_faktor_akhir_pekan(t):
     assert t.db.sql("select pos_stok_faktor_set(1.5)", sebagai=t.pemilik) == [("1.50",)]
+    assert t.db.sql("select pos_stok_faktor()", sebagai=LAYANAN) == [("1.50",)]
     with pytest.raises(SqlError, match="Faktor"):
         t.db.sql("select pos_stok_faktor_set(5)", sebagai=t.pemilik)
     t.db.sql(f"update pos_ingredients set min_qty = 1000 where id = {t.teh}")
