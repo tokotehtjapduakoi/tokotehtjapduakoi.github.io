@@ -186,7 +186,7 @@ async function loadMe(){const me=await rpc("kk_me");if(!me){S=null;return false}
      ref:{code:me.ref_code||"",month:me.ref_month||0,total:me.ref_total||0,pending:me.ref_pending||0,max:me.ref_max||15,min:me.ref_min||20000,by:me.referred_by||"",done:!!me.ref_done,canUse:!!me.can_use_ref},
      bonus:me.bonus_pulls||0,postToday:me.post_today||0,postMin:me.post_min||20000,postBoothMin:me.post_booth_min||0,
      perk:pk,cap:cp,pel:pel,kabar:kb,promo:pr?pr.promo||[]:null,pesanan:ps||[],catatan:pr?pr.catatan||"":"",
-     skin:L.skin||"klasik",customBg:L.customBg,avatar:L.avatar,avatarPos:L.avatarPos,wait:L.wait||[],_seen:S&&S._seen};
+     skin:L.skin||"klasik",customBg:L.customBg,avatar:L.avatar,avatarPos:L.avatarPos,wait:(L.wait||[]).filter(w=>!w.kode||!w.t||Date.now()-w.t<864e5),_seen:S&&S._seen};
   if(!SKINS.some(k=>k.id===S.skin&&unlocked(k)))S.skin="klasik";
   return true}
 
@@ -616,7 +616,7 @@ function bindAjak(){const bp=$("bp");if(bp)bp.onclick=()=>G.sibuk(bp,pullBonus);
 
 /* Kode dari kasir: XXXXX-XXXXX (10 huruf/angka). Sama seperti claim(), hasil "ok" memakai animasi tarikan yang sama. */
 const fmtKode=v=>{const k=String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,10);return k.length>5?k.slice(0,5)+"-"+k.slice(5):k};
-const MSG_KODE={expired:"Kode sudah kedaluwarsa.",wrong_phone:"Kode ini untuk nomor HP lain. Masuk dengan nomor yang dipakai saat belanja.",
+const MSG_KODE={expired:"Kode sudah kedaluwarsa (kode struk berlaku 24 jam). Tunjukkan struknya ke kasir kalau perlu bantuan.",wrong_phone:"Kode ini untuk nomor HP lain. Masuk dengan nomor yang kamu sebut ke kasir, atau tunjukkan struknya ke kasir.",
   pending:"Nota sedang diperiksa toko. Coba lagi nanti.",void:"Nota ini dibatalkan.",staff_own:"Kode dari nota yang kamu buat sendiri tidak bisa diklaim.",
   blocked:"Terlalu banyak percobaan salah hari ini. Coba lagi besok, atau tanyakan ke kasir."};
 async function claimCode(kode){kode=fmtKode(kode);
@@ -624,7 +624,7 @@ async function claimCode(kode){kode=fmtKode(kode);
   const go=$("go");if(go){go.disabled=true;go.textContent="Mengecek kode…"}
   try{const r=await rpc("kk_claim_code",{p_code:kode});drafKode("");
     const drop=()=>{S.wait=S.wait.filter(w=>w.kode!==kode)};
-    const tunggu=()=>{if(!S.wait.some(w=>w.kode===kode))S.wait.push({kode});save()};
+    const tunggu=()=>{if(!S.wait.some(w=>w.kode===kode))S.wait.push({kode,t:Date.now()});save()};
     if(r.status==="ok"){drop();await claimOk(r,`Belanja ${rp(r.total)} → ${r.pulls} tarikan`)}
     else if(r.status==="not_found"){tunggu();render();G.goyang($("kode"));toast(r.left!=null&&r.left<=3?`Kode belum dikenali. Periksa lagi hurufnya. Sisa ${r.left} percobaan hari ini.`:"Kode belum dikenali. Periksa lagi hurufnya, atau coba lagi beberapa menit lagi.")}
     else if(r.status==="pending"){tunggu();render();toast(MSG_KODE.pending)}
@@ -640,15 +640,16 @@ const KKEY="kolamkoi-kode";
 /* QR asal (?dari=cup/meja/...) diingat sampai daftar, supaya pemilik tahu QR mana yang menghasilkan member. */
 function simpanDari(){try{const d=(new URLSearchParams(location.search).get("dari")||"").toLowerCase();if(/^[a-z0-9_-]{1,24}$/.test(d)&&d!=="admin")localStorage.setItem("kolamkoi-dari",d)}catch(e){}}
 function simpanKodeUrl(){simpanDari();try{const u=new URL(location.href),k=u.searchParams.get("kode");if(k===null)return;
-  const f=fmtKode(k);if(f.length===11)sessionStorage.setItem(KKEY,f);else setTimeout(()=>toast("Kode di tautan tidak lengkap. Ketik kodenya sendiri di bawah."),300);
+  const f=fmtKode(k);if(f.length===11)localStorage.setItem(KKEY,JSON.stringify({k:f,t:Date.now()}));else setTimeout(()=>toast("Kode di tautan tidak lengkap. Ketik kodenya sendiri di bawah."),300);
   u.searchParams.delete("kode");history.replaceState(null,"",u.pathname+(u.search||"")+u.hash)}catch(e){}}
-const kodeTertunda=()=>{try{return sessionStorage.getItem(KKEY)||""}catch(e){return ""}};
-function lupakanKode(){try{sessionStorage.removeItem(KKEY)}catch(e){}}
+/* Disimpan 24 jam (masa berlaku kode struk) supaya tidak hilang saat tab ditutup / pindah dari browser IG-WA ke Chrome. */
+const kodeTertunda=()=>{try{const v=JSON.parse(localStorage.getItem(KKEY)||"null");if(v&&v.k&&Date.now()-v.t<864e5)return v.k;localStorage.removeItem(KKEY)}catch(e){}return ""};
+function lupakanKode(){try{localStorage.removeItem(KKEY);sessionStorage.removeItem(KKEY)}catch(e){}}
 /* Kode tertunda dihapus hanya setelah server menjawab (status apa pun). Gagal jaringan atau sibuk: masuk daftar tunggu supaya bisa "Cek lagi". */
 async function klaimTertunda(){const k=kodeTertunda();if(!k||!S)return;tab="tarik";
   if(busy){tunggu(k);return}
   lupakanKode();render();if(!(await claimCode(k)))tunggu(k)}
-function tunggu(k){if(!S.wait.some(w=>w.kode===k))S.wait.push({kode:k});save();render()}
+function tunggu(k){if(!S.wait.some(w=>w.kode===k))S.wait.push({kode:k,t:Date.now()});save();render()}
 // Draf isian kode di HP ini: tidak hilang saat app ditutup/di-refresh. Dibuang begitu server menjawab.
 const DKODE="kolamkoi-draf-kode",drafKode=v=>{try{v?localStorage.setItem(DKODE,v):localStorage.removeItem(DKODE)}catch(e){}};
 function bindTarik(){bindAjak();bindUltah();bindPel();pantauPesanan();const st=$("sb-tutup");if(st)st.onclick=()=>{try{localStorage.setItem(KSAMBUT(),"1")}catch(e){}render()};const k=$("kode");if(!k.value)try{k.value=fmtKode(localStorage.getItem(DKODE)||"")}catch(e){}
@@ -839,7 +840,7 @@ function vHero(d){
   return `<section class="card hero">${heroAir()}<span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1>
   ${LOGO_KOI}
   <p class="janji">Tiap belanja Rp10rb, tarik 1 kartu koi dari notamu. Kumpulkan poin, tukar minuman gratis.</p>
-  ${kodeTertunda()?`<p class="small" id="info-kode"><b>Masuk atau daftar dulu.</b> Kodemu sudah tersimpan dan langsung dipakai setelah itu.</p>`:""}
+  ${kodeTertunda()?`<p class="small" id="info-kode">${d?`<b>Notamu menunggu.</b> Daftar sekali (1 menit), kodenya langsung dipakai: tarik kartu koi + 5 cap pertama di kartu kunjunganmu. Sudah punya akun? Pilih Masuk.`:`<b>Masuk dulu.</b> Kodemu sudah tersimpan dan langsung dipakai setelah itu. Belum punya akun? Pilih Daftar baru.`}</p>`:""}
   ${RULE.sambutan&&!d?`<p class="sambut-banner"><b>Daftar sebelum ${esc(tglTeks(RULE.sambutan.sambutan_sampai))}:</b> ${isiSambutan(RULE.sambutan)}.</p>`:""}
   ${RULE.perk&&RULE.perk.length?`<p class="small">Perk tiap minggu: ${RULE.perk.map(x=>`${HARI[x.hari]} ${esc(x.judul.toLowerCase())}`).join(" · ")}.</p>`:""}
   ${URL_REF?`<p class="small" style="background:var(--gold);color:#1b1408;padding:10px 12px;border-radius:12px;border:2px solid var(--ink)">Kamu diajak teman! Daftar dengan kode <b>${esc(URL_REF)}</b>, lalu belanja minimal Rp20.000: dapat <b>es teh gratis</b> + 5 cap gratis.</p>`:""}</section>`}
@@ -1064,7 +1065,7 @@ async function masukAwal(){gagalMuat=null;
   catch(e){gagalMuat=errMsg(e);toast(gagalMuat)}}
 function vGagalMuat(){return top()+`<section class="card"><h2>Kolam belum termuat</h2><p class="muted">${esc(gagalMuat)}</p><p class="small muted">Kartu dan poinmu aman di server.</p><button type="button" class="btn gold" id="ulang-muat">Muat ulang kolam</button></section>`}
 async function boot(){
-  simpanKodeUrl();
+  simpanKodeUrl();if(kodeTertunda()&&!URL_REF)authMode="daftar"; // scan struk: kemungkinan besar belum member
   if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}
   sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-auth"},...(window.Gerak?{global:{fetch:Gerak.fetchBatas(20000)}}:{})}); // batas waktu jaringan: "Sinyal lemah, coba lagi."
   $("app").innerHTML=G.pemuat?G.pemuat("Membuka kolam…"):`<p class="muted" style="text-align:center;padding:40px 0">Membuka kolam…</p>`;

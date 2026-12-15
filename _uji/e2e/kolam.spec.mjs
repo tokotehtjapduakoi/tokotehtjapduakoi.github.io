@@ -39,7 +39,7 @@ test("klaim dari link WA", () => lingkungan(async ({ server, browser, sql }) => 
   await buatNota(sql);
   const h = await bukaHalaman(browser, server);
   await buka(h, server, `/kolam/?kode=${KODE}`);
-  await h.page.getByText("Kodemu sudah tersimpan").waitFor();
+  await h.page.getByText("Notamu menunggu").waitFor(); // pelanggan baru dari struk: langsung tab Daftar
   // kode langsung dibuang dari URL, tetapi tidak hilang
   assert.doesNotMatch(h.page.url(), /kode/);
   await daftarMember(h.page, "081234567890");
@@ -48,7 +48,7 @@ test("klaim dari link WA", () => lingkungan(async ({ server, browser, sql }) => 
   assert.ok(r.claimed_by && r.claimed_at, "nota terklaim");
   assert.equal((await sql.query("select count(*)::int n from kk_pulls")).rows[0].n, 2);
   assert.doesNotMatch(h.page.url(), /kode/);
-  assert.equal(await h.page.evaluate(() => sessionStorage.getItem("kolamkoi-kode")), null);
+  assert.equal(await h.page.evaluate(() => localStorage.getItem("kolamkoi-kode")), null);
   await h.context.close();
 }));
 
@@ -75,7 +75,7 @@ test("kode nomor lain: wrong_phone", () => lingkungan(async ({ server, browser, 
   const h = await bukaHalaman(browser, server);
   await buka(h, server, `/kolam/?kode=${KODE}`);
   await daftarMember(h.page, "081234567890");
-  await h.page.getByText("Kode ini untuk nomor HP lain. Masuk dengan nomor yang dipakai saat belanja").waitFor();
+  await h.page.getByText("Kode ini untuk nomor HP lain. Masuk dengan nomor yang kamu sebut ke kasir").waitFor();
   assert.equal(await h.page.getByRole("dialog").count(), 0);
   assert.equal((await sql.query("select claimed_by from kk_receipts")).rows[0].claimed_by, null);
   await h.context.close();

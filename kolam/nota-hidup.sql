@@ -5,7 +5,7 @@
 -- Keputusan pemilik 16 Des: notif web push dulu (gratis). Keputusan teknis PUSAT: Web Push standar (VAPID),
 -- tanpa layanan pihak ketiga, kirim lewat Edge Function `kabar-siap`, kunci VAPID privat hanya di secrets.
 --  * Nota hidup: HP member memeriksa sendiri status pesanan 4 jam terakhir (antre / siap / diambil),
---    jalan juga di iPhone yang tidak memasang Kolam ke layar utama. Pemegang kode struk (bukan member)
+--    jalan juga di iPhone yang tidak memasang Kolam ke layar utama. Pemegang kode struk yang sudah login
 --    juga bisa melihat status lewat kode itu.
 --  * Langganan push disimpan per member (kk_push_langganan). Edge Function membaca dengan service role.
 --  * Status dibaca dari pos_order_states (hanya baca; tabel Kasir tidak diubah).
@@ -39,7 +39,7 @@ language sql stable security definer set search_path = public as $$
     and (r.claimed_by = m.user_id or r.bound_phone = m.phone)
 $$;
 
--- Status lewat kode struk (untuk yang belum login / bukan member). Kode salah = null, tanpa petunjuk.
+-- Status lewat kode struk (untuk yang sudah login tapi notanya belum terikat/diklaim). Kode salah = null, tanpa petunjuk.
 create or replace function public.kk_nota_status(p_kode text) returns jsonb
 language sql stable security definer set search_path = public, extensions as $$
   select jsonb_build_object('state', kk__nota_state(r.pos_nota_id))
@@ -77,6 +77,6 @@ do $$ begin
   execute 'revoke execute on function public.kk_pesanan_saya(), public.kk_nota_status(text), public.kk_push_simpan(text, text, text),
     public.kk_push_hapus(text), public.kk_push_tujuan(uuid) from public, anon, authenticated';
   execute 'grant execute on function public.kk_pesanan_saya(), public.kk_push_simpan(text, text, text), public.kk_push_hapus(text) to authenticated';
-  execute 'grant execute on function public.kk_nota_status(text) to anon, authenticated';
+  execute 'grant execute on function public.kk_nota_status(text) to authenticated';  -- anon tidak: permukaan anon dijaga uji test_kolam_teman
   execute 'grant execute on function public.kk_push_tujuan(uuid) to service_role';
 end $$;

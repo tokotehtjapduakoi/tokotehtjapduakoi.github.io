@@ -9,11 +9,12 @@ from db import SqlError
 KODE = "ABCDE23456"
 
 
-def nota(db, m=None, phone=None, jam_lalu=0):
+def nota(db, m=None, phone=None, jam_lalu=0, kode=None):
     pos = str(uuid.uuid4())
+    hash_ = f"encode(extensions.digest('{kode}','sha256'),'hex')" if kode else "null"
     db.sql("alter table pos_order_states drop constraint if exists pos_order_states_nota_id_fkey")  # uji tanpa membuat nota POS lengkap
     db.sql("insert into kk_receipts(nota, total, code_hash, pos_nota_id, bound_phone, claimed_by, created_at) values ("
-           f"'POS-{pos[:6]}', 25000, encode(extensions.digest('{KODE}','sha256'),'hex'), '{pos}', "
+           f"'POS-{pos[:6]}', 25000, {hash_}, '{pos}', "
            f"{repr(phone) if phone else 'null'}, {repr(m['sub']) if m else 'null'}, now() - interval '{jam_lalu} hours')")
     return pos
 
@@ -33,12 +34,14 @@ def test_pesanan_saya_dari_nomor_terikat_dan_klaim(db):
     assert json.loads(db.sql("select kk_pesanan_saya()", sebagai=m)[0][0])[0]["state"] == "siap"
 
 
-def test_status_lewat_kode_tanpa_login(db):
-    pos = nota(db)
+def test_status_lewat_kode_untuk_yang_login_saja(db):
+    pos = nota(db, kode=KODE)
     siap(db, pos, "diambil")
-    anon = {"role": "anon"}
-    assert json.loads(db.sql("select kk_nota_status('abcde-23456')", sebagai=anon)[0][0]) == {"state": "diambil"}
-    assert db.sql("select kk_nota_status('ZZZZZ99999')", sebagai=anon) == [(None,)]
+    m = db.member("6281700000003")
+    assert json.loads(db.sql("select kk_nota_status('abcde-23456')", sebagai=m)[0][0]) == {"state": "diambil"}
+    assert db.sql("select kk_nota_status('ZZZZZ99999')", sebagai=m) == [(None,)]
+    with pytest.raises(SqlError):
+        db.sql("select kk_nota_status('abcde-23456')", sebagai={"role": "anon"})
 
 
 def test_langganan_milik_sendiri_dan_tujuan_hanya_service_role(db):
