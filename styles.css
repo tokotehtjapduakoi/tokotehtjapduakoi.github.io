@@ -807,8 +807,6 @@ html:not(.kaya) .kembang-api { display: none; }
   border-radius: 14px; border: 1.5px solid var(--emas); background: rgba(246, 239, 223, .7); color: var(--hijau); text-decoration: none; }
 .sapa-member__halo { font: 700 16px/1.2 var(--f-teks); }
 .sapa-member__sub { font: 500 13px/1.2 var(--f-teks); color: var(--marun); }
-.sapa-member--ultah { border-color: var(--merah); background: #FFF3CF; }
-.sapa-member--ultah .sapa-member__halo { color: var(--merah); }
 .sapa-member:focus-visible { outline: 3px solid var(--emas); outline-offset: 2px; }
 
 /* 8. hari besar */

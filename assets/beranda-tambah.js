@@ -1,7 +1,7 @@
 /* Beranda gelombang 3 (pratinjau 15 Des, pilihan pemilik 1,2,3,5,7,8,9,10):
    1+10. Papan kapur: saran minuman ikut cuaca Samarinda + "Favorit minggu ini" dari Kasir (RPC koi_favorit_minggu, hanya nama menu).
    2.  Mode Ramadan: bulan sabit + hitung mundur buka puasa (maghrib Samarinda dihitung di HP, tanpa internet).
-   3+9. Sapaan member dari Kolam Koi (cache "kolamkoi-sapa" di HP ini) + ucapan & kembang api di hari ulang tahunnya.
+   3.  Sapaan member dari Kolam Koi (cache "kolamkoi-sapa" di HP ini). Ucapan ulang tahun tetap hanya di Kolam Koi (keputusan pemilik 15 Des).
    5.  Suara suasana (air + jangkrik malam), dibuat WebAudio tanpa file; mati sampai diketuk, berhenti kalau musik diputar.
    7.  Karavan masuk dari kiri sekali sehari, lalu parkir.
    8.  Hari besar: umbul-umbul 17 Agustus (sebulan Agustus) & Hari Jadi Samarinda 21 Januari.
@@ -20,17 +20,14 @@
   if (!slogan || !pil) return;
   var jamHidup = d.querySelector(".jam-hidup") || pil;
 
-  /* ---------- 3 + 9. Sapaan member ---------- */
+  /* ---------- 3. Sapaan member ---------- */
   var sapa = null;
   try { sapa = JSON.parse(localStorage.getItem("kolamkoi-sapa") || "null"); } catch (e) {}
   if (sapa && sapa.n) {
     var a = el("a", "sapa-member"); a.href = "kolam/";
-    var ultah = sapa.u && sapa.u === bh(wita());
-    var b1 = el("span", "sapa-member__halo", ultah ? "Selamat ulang tahun, " + sapa.n + "!" : "Halo, " + sapa.n);
-    a.appendChild(b1);
-    var sub = ultah ? "Ada hadiah ulang tahun di Kolam Koi" : sapa.t ? "Kartu Tjap " + sapa.cap + "/" + sapa.t + (sapa.t - sapa.cap <= 3 ? ", tinggal " + (sapa.t - sapa.cap) + " lagi" : "") : "Buka Kolam Koi";
+    a.appendChild(el("span", "sapa-member__halo", "Halo, " + sapa.n));
+    var sub = sapa.t ? "Kartu Tjap " + sapa.cap + "/" + sapa.t + (sapa.t - sapa.cap <= 3 ? ", tinggal " + (sapa.t - sapa.cap) + " lagi" : "") : "Buka Kolam Koi";
     a.appendChild(el("span", "sapa-member__sub", sub));
-    if (ultah) { a.classList.add("sapa-member--ultah"); html.classList.add("perayaan"); }
     slogan.after(a);
   }
 
