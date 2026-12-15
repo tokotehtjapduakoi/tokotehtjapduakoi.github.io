@@ -338,12 +338,16 @@ const vTahanan=()=>{const x=daftarTahan();if(!x.length)return "";
     <div class="qty"><button type="button" class="btn sm" data-tahan-ambil="${i}">Buka</button><button type="button" data-tahan-hapus="${i}" aria-label="Hapus pesanan ${esc(t.nama)}">✕</button></div></div>`).join("")}</section>`};
 // Tombol menu; cari = saring nama (tanpa beda huruf besar/kecil); Terlaris = 6 menu terlaris 14 hari (dari server).
 const tombolMenu=i=>`<button type="button" data-item="${esc(i.id)}">${esc(i.name)}${(i.variants||[]).length&&(i.variants||[]).every(v=>habis(v.id))?` <span class="lencana merah">habis?</span>`:""}</button>`;
+// Pesanan terakhir (Tahap 26): N menit sebelum jam tutup, pesanan online ditutup server; kasir diberi tahu.
+function vPesanTerakhir(){const a=S.aturan;if(!a||!a.jam_tutup||!a.pesan_terakhir_menit)return "";const t=new Date(a.jam_tutup).getTime(),n=Date.now();
+  if(n<t-a.pesan_terakhir_menit*6e4||n>=t)return "";const jam=new Date(t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Makassar"});
+  return `<p class="warn" role="status" id="pesan-terakhir">Pesanan terakhir: pesanan online sudah ditutup. Toko tutup pukul ${esc(jam)}.</p>`}
 function vMenu(){const q=J.cari.trim().toLowerCase(),semua=cat().items.filter(i=>!itemBooth(i)), // item booth dijual dari tab Booth
   items=q?semua.filter(i=>i.name.toLowerCase().includes(q)):semua,kats=[...new Set(items.map(i=>i.category||"Lainnya"))];
   const total=J.cart.reduce((a,l)=>a+l.qty*l.price,0);
   const laris=q||semua.length<=6?[]:(cat().popular||[]).map(id=>semua.find(i=>String(i.id)===String(id))).filter(Boolean);
   const tg=S.me&&S.me.target_pct;
-  return vPesananMeja()+`<section class="card"><h2>Menu</h2>${tg!=null?`<div class="target" aria-label="Target hari ini ${tg} persen"><span class="small">Target hari ini ${esc(tg)}%</span><span class="batang-luar"><span class="batang" style="width:${Math.min(100,tg)}%"></span></span></div>`:""}${semua.length>6?`<input id="cari-menu" type="search" autocomplete="off" placeholder="Cari menu..." aria-label="Cari menu" value="${esc(J.cari)}">`:""}
+  return vPesananMeja()+vPesanTerakhir()+`<section class="card"><h2>Menu</h2>${tg!=null?`<div class="target" aria-label="Target hari ini ${tg} persen"><span class="small">Target hari ini ${esc(tg)}%</span><span class="batang-luar"><span class="batang" style="width:${Math.min(100,tg)}%"></span></span></div>`:""}${semua.length>6?`<input id="cari-menu" type="search" autocomplete="off" placeholder="Cari menu..." aria-label="Cari menu" value="${esc(J.cari)}">`:""}
   ${laris.length?`<h3>Terlaris</h3><div class="menu">${laris.map(tombolMenu).join("")}</div>`:""}
   ${items.length?kats.map(k=>`<h3>${esc(k)}</h3><div class="menu">${items.filter(i=>(i.category||"Lainnya")===k)
     .map(tombolMenu).join("")}</div>`).join(""):`<p class="muted">${q?"Menu tidak ditemukan.":"Belum ada menu. Pemilik menambah menu di halaman pengaturan."}</p>`}</section>
@@ -1314,7 +1318,8 @@ addEventListener("popstate",()=>{jagaBack=false;if(S.screen!=="jual"||!S.me)retu
 addEventListener("beforeunload",e=>{if(J.sibuk||K.sibuk||HS.sibuk||AB.sibuk||SP.sibuk){e.preventDefault();e.returnValue=""}});
 
 /* ---------- Alur ---------- */
-async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});AB={data:null,sibuk:false,muat:false,pesan:"",gagal:false}; // absen dimuat ulang (bisa ganti akun)
+async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});rpc("pos_aturan_tutup",{}).then(a=>{S.aturan=a;render()},()=>{}); // Tahap 26; DB lama: tanpa banner
+  AB={data:null,sibuk:false,muat:false,pesan:"",gagal:false}; // absen dimuat ulang (bisa ganti akun)
   if(S.me.forced_close&&await tutupPaksa(S.me.forced_close))return;
   // Pemilik selalu masuk ke layar kerja: HP-nya sendiri disetujui dari tab Setujui.
   if(S.me.device==="approved"||S.me.role==="pemilik"){S.catalog=await rpc("pos_catalog");S.screen="jual"}else S.screen="tunggu";

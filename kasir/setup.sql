@@ -6166,3 +6166,122 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function public.pos_preorder_status(text, text) from public;
 grant execute on function public.pos_preorder_status(text, text) to anon, authenticated;
+
+-- ===== Tahap 26 (16 Des 2026): aturan absen & tutup shift =====
+-- Pemilik (lewat PUSAT, "Setuju pas aja semuanya"): telat = lewat 15 menit dari jadwal (tidak diblokir); lembur hanya yang
+-- disetujui (sudah ada); jadwal shift sudah termasuk waktu tutup; tutup/serah terima dalam jendela 30 menit sebelum s/d 30 menit
+-- sesudah akhir jadwal, di luar itu ditandai untuk pemilik; pesanan online ditutup N menit sebelum toko tutup.
+-- Batalkan: kasir/batal-tahap26.sql.
+do $$ begin  -- toleransi telat 15 menit: sekali saja, saat kolom Tahap 26 belum ada (setelan pemilik sesudahnya tidak ditimpa)
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'pos_settings' and column_name = 'tutup_menit') then
+    update public.pos_settings set telat_menit = 15 where id = 1;
+  end if;
+end $$;
+alter table public.pos_settings add column if not exists tutup_menit int not null default 30 check (tutup_menit between 0 and 120);
+alter table public.pos_settings add column if not exists pesan_terakhir_menit int not null default 15 check (pesan_terakhir_menit between 0 and 120);
+alter table public.pos_shifts add column if not exists close_sched_end timestamptz;
+alter table public.pos_shifts add column if not exists close_flag text check (close_flag in ('awal', 'lewat'));
+
+-- Jam tutup toko yang sedang berjalan / berikutnya (dari open_from/open_to WITA); null bila jam buka belum diatur.
+create or replace function public.pos__jam_tutup() returns timestamptz
+language sql stable security definer set search_path = public as $$
+  select case when s.open_to is null then null else
+    ((date_trunc('day', w) + make_interval(hours => s.open_to))
+      + case when s.open_from is not null and s.open_to <= s.open_from and extract(hour from w) >= s.open_from
+             then interval '1 day' else interval '0' end) at time zone 'Asia/Makassar' end
+    from pos_settings s cross join lateral (select now() at time zone 'Asia/Makassar' as w) x where s.id = 1
+$$;
+revoke execute on function public.pos__jam_tutup() from public, anon, authenticated;
+
+-- Pesanan terakhir: pesanan online baru ditolak N menit sebelum jam tutup (0 = mati).
+create or replace function public.pos__pesan_terakhir_cek() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_t timestamptz := pos__jam_tutup(); v_n int := (select pesan_terakhir_menit from pos_settings where id = 1);
+begin
+  if v_t is not null and v_n > 0 and now() >= v_t - make_interval(mins => v_n) and now() < v_t then
+    raise exception 'Pesanan online sudah ditutup (pesanan terakhir % menit sebelum toko tutup). Silakan pesan langsung di kasir.', v_n;
+  end if;
+  return new;
+end $$;
+revoke execute on function public.pos__pesan_terakhir_cek() from public, anon, authenticated;
+drop trigger if exists pos_preorders_pesan_terakhir on public.pos_preorders;
+create trigger pos_preorders_pesan_terakhir before insert on public.pos_preorders
+  for each row execute function public.pos__pesan_terakhir_cek();
+
+-- Kasir & pemilik: aturan tutup (dibaca semua staf; diubah hanya pemilik 2 langkah).
+create or replace function public.pos_aturan_tutup(p jsonb default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare k text;
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  if p is not null then
+    if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+    for k in select jsonb_object_keys(p) loop
+      if k not in ('tutup_menit', 'pesan_terakhir_menit') then raise exception 'Setelan % tidak dikenal', k; end if;
+      if coalesce(p->>k, '') !~ '^[0-9]{1,3}$' or (p->>k)::int > 120 then raise exception 'Isi menit 0 sampai 120'; end if;
+    end loop;
+    update pos_settings set tutup_menit = coalesce((p->>'tutup_menit')::int, tutup_menit),
+           pesan_terakhir_menit = coalesce((p->>'pesan_terakhir_menit')::int, pesan_terakhir_menit) where id = 1;
+    perform pos__audit('pos_settings', '1', 'aturan_tutup', null, p);
+  end if;
+  return (select jsonb_build_object('tutup_menit', tutup_menit, 'pesan_terakhir_menit', pesan_terakhir_menit,
+            'telat_menit', telat_menit, 'jam_tutup', pos__jam_tutup()) from pos_settings where id = 1);
+end $$;
+revoke execute on function public.pos_aturan_tutup(jsonb) from public, anon;
+grant execute on function public.pos_aturan_tutup(jsonb) to authenticated;
+
+-- Pemilik: shift yang ditutup di luar jendela pada hari WITA itu (untuk "Perlu perhatian").
+create or replace function public.pos_tutup_janggal(p_day date) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('shift_id', sh.id, 'name', coalesce(k.name, ''), 'flag', sh.close_flag,
+      'closed_at', sh.closed_at, 'sched_end', sh.close_sched_end,
+      'menit', round(abs(extract(epoch from sh.closed_at - sh.close_sched_end)) / 60)) order by sh.closed_at)
+    from pos_shifts sh left join kk_staff k on k.user_id = sh.cashier
+   where sh.close_flag is not null and not sh.practice
+     and (sh.closed_at at time zone 'Asia/Makassar')::date = coalesce(p_day, (now() at time zone 'Asia/Makassar')::date)), '[]'::jsonb);
+end $$;
+revoke execute on function public.pos_tutup_janggal(date) from public, anon;
+grant execute on function public.pos_tutup_janggal(date) to authenticated;
+
+create or replace function public.pos_shift_close(p_cash_counted int, p_photo_path text, p_handover boolean)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_photo text := nullif(trim(p_photo_path), ''); v_id bigint; v_end timestamptz; v_flag text;
+  v_m int := (select tutup_menit from pos_settings where id = 1);
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  if p_cash_counted is null or p_cash_counted < 0 then raise exception 'Hitungan uang tidak valid'; end if;
+  if p_handover is null then raise exception 'Pilih serah terima atau tutup toko'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('pos_shift', 0));
+  -- FOR UPDATE: bentrok dengan FOR KEY SHARE di pos_checkout, jadi tutup shift dan checkout berurutan.
+  select id into v_id from pos_shifts where cashier = auth.uid() and closed_at is null
+   order by opened_at desc, id desc limit 1 for update;
+  if v_id is null then raise exception 'Tidak ada shift terbuka'; end if;
+  -- SOP: tutup toko (bukan serah terima) wajib hitung stok dulu, bila resep sudah diatur.
+  if not p_handover and pos__stock_required() and not pos__stock_count_ok(v_id) then
+    if exists (select 1 from pos_stock_counts where shift_id = v_id and kind = 'tutup') then
+      raise exception 'Ada penjualan setelah hitung stok. Hitung stok lagi sebelum tutup toko';
+    end if;
+    raise exception 'Hitung stok dulu sebelum tutup toko';
+  end if;
+  if v_photo is null then raise exception 'Foto bukti wajib'; end if;
+  if not pos__photo_ok(v_photo) then raise exception 'Foto bukti tidak ditemukan'; end if;
+  if pos__photo_used(v_photo, false) then
+    raise exception 'Foto bukti sudah dipakai';
+  end if;
+  update pos_shifts set closed_at = now(), cash_counted = p_cash_counted, close_photo = v_photo,
+         handover = p_handover where id = v_id;
+  -- Jendela tutup/serah terima (pemilik 16 Des): mulai tutup_menit sebelum akhir jadwal, paling lambat tutup_menit sesudahnya.
+  -- Di luar jendela tidak diblokir, hanya ditandai untuk pemilik (bukan lembur).
+  select x.akhir into v_end from (
+    select (sc.day + sc.end_time + case when sc.end_time <= sc.start_time then interval '1 day' else interval '0' end)::timestamp
+             at time zone 'Asia/Makassar' as akhir
+      from pos_schedule sc where sc.user_id = auth.uid() and not sc.off
+       and sc.day between (now() at time zone 'Asia/Makassar')::date - 1 and (now() at time zone 'Asia/Makassar')::date) x
+   order by abs(extract(epoch from now() - x.akhir)) limit 1;
+  v_flag := case when v_end is null then null when now() > v_end + make_interval(mins => v_m) then 'lewat'
+                 when now() < v_end - make_interval(mins => v_m) then 'awal' end;
+  update pos_shifts set close_sched_end = v_end, close_flag = v_flag where id = v_id;
+  return jsonb_build_object('shift_id', v_id, 'handover', p_handover, 'flag', v_flag);
+end $$;

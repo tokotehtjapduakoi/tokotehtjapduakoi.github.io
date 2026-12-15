@@ -61,6 +61,7 @@ function bindMfa(){const k=$("mfa-kode");
 /* ---------- Laporan ---------- */
 async function muatLaporan(day){const L=P.lap;KL.kunci="";PR.kunci="";L.memuat=true;L.galat="";if(day!==undefined)L.day=day;
   try{L.data=await A.rpc("pos_report",L.day?{p_day:L.day}:{});L.day=L.data.day;
+    try{L.data.tutup_janggal=await A.rpc("pos_tutup_janggal",{p_day:L.data.day})}catch(e){} // Tahap 26; DB lama: dilewati
     try{L.data.extra=await A.rpc("pos_report_extra",{p_day:L.data.day})}catch(e){L.data.extra=null}}
   catch(e){L.galat=A.errMsg(e)}
   L.memuat=false;segar("laporan")}
@@ -78,6 +79,7 @@ function peringatan(d){const w=[];
   if(d.offline&&d.offline.held>0)w.push(`${esc(d.offline.held)} nota ditahan (kode klaim belum aktif). Periksa di tab Setujui.`);
   for(const x of (d.offline&&d.offline.inactive)||[]){const apa=[x.discount?`diskon "${esc(x.discount)}"`:"",x.method?`metode bayar "${esc(x.method)}"`:""].filter(Boolean).join(" dan ");
     w.push(`Nota offline ${esc(x.no)} (${rp(x.total)}) memakai ${apa} yang sudah nonaktif.`)}
+  for(const x of d.tutup_janggal||[])w.push(`Shift ${esc(x.name||"Kasir")} ditutup ${esc(x.menit)} menit ${x.flag==="lewat"?"sesudah":"sebelum"} jam selesai jadwal (${esc(A.waktuHP(x.closed_at))}), di luar jendela tutup. Bukan lembur.`);
   for(const s of d.shifts||[]){const nm=esc(s.cashier||"Kasir");
     if(s.practice)continue;
     if(s.forced)w.push(`Shift ${nm} DITUTUP PAKSA oleh ${esc(s.forced_by||"sistem (otomatis)")} ${esc(A.waktuHP(s.forced_at))}. Alasan: ${esc(s.forced_reason||"-")}. Hitung stok tutup toko dilewati${s.received_count==null?"; laci belum dihitung":""}.`);
@@ -912,6 +914,7 @@ const ribuan=d=>String(d||"").replace(/\B(?=(\d{3})+(?!\d))/g,".");
 const acakHex=()=>{const b=new Uint8Array(8);crypto.getRandomValues(b);return Array.from(b,x=>x.toString(16).padStart(2,"0")).join("")};
 async function muatKas(){const k=P.kas;k.memuat=true;k.galat="";segar("atur");
   try{k.st=await A.rpc("pos_cash_status")}catch(e){k.galat=A.errMsg(e)}
+  try{k.aturan=await A.rpc("pos_aturan_tutup",{})}catch(e){} // Tahap 26; DB lama: dilewati
   k.memuat=false;segar("atur")}
 const jumlahKas=()=>parseInt(digit(P.kas.jumlah)||"0",10);
 const bisaKas=()=>{const k=P.kas;return !k.sibuk&&jumlahKas()>0&&k.alasan.trim().length>=3&&(k.mode!=="ambil"||!!k.foto)};
@@ -955,6 +958,9 @@ function vLaci(){const k=P.kas,st=k.st,t=st&&st.target;
     <label for="oto-batas">Batas uang di laci sebelum diingatkan setor (Rp)<input id="oto-batas" inputmode="numeric" autocomplete="off" value="${nilaiAtur(st.drawer_limit)}" placeholder="mati"></label>
     <div class="aksi2"><label for="oto-buka">Jam buka dari<input id="oto-buka" inputmode="numeric" maxlength="2" autocomplete="off" value="${nilaiAtur(st.open_from)}" placeholder="mis. 15"></label>
     <label for="oto-tutup">sampai<input id="oto-tutup" inputmode="numeric" maxlength="2" autocomplete="off" value="${nilaiAtur(st.open_to)}" placeholder="mis. 24→0"></label></div>
+    <div class="aksi2"><label for="oto-tm">Jendela tutup/serah terima (menit sebelum & sesudah akhir shift)<input id="oto-tm" inputmode="numeric" maxlength="3" autocomplete="off" value="${nilaiAtur(k.aturan&&k.aturan.tutup_menit)}" placeholder="30"></label>
+    <label for="oto-pt">Pesanan online ditutup (menit sebelum toko tutup, 0 = mati)<input id="oto-pt" inputmode="numeric" maxlength="3" autocomplete="off" value="${nilaiAtur(k.aturan&&k.aturan.pesan_terakhir_menit)}" placeholder="15"></label></div>
+    <p class="small muted">Atur jam akhir shift terakhir di jadwal sudah termasuk waktu beres-beres (mis. toko tutup 24.00, shift sampai 24.30), supaya tidak jadi lembur.</p>
     <button type="button" class="btn sm" id="oto-simpan">Simpan pengaturan</button></section>`;
   const gerak=st?`<section class="card" id="kas-hari-ini"><h3>Hari ini</h3>${daftarBaris(st.moves,barisGerak)}</section>`:"";
   return kepala+form+paksa+oto+gerak}
@@ -977,7 +983,9 @@ function bindLaci(){const k=P.kas;
     if(v!==""&&Number(v)>23){A.toast("Jam 0 sampai 23.");return}os.disabled=true;
     const n=x=>x===""||Number(x)===0?null:Number(x);
     const ob=digit($("oto-buka").value),ot=digit($("oto-tutup").value);if((ob==="")!==(ot==="")||Number(ob)>23||Number(ot)>23){A.toast("Jam buka: isi dari & sampai (0-23), atau kosongkan keduanya.");os.disabled=false;return}
-    try{await A.rpc("pos_settings_save",{p:{auto_close_hour:v===""?null:Number(v),daily_target:n(tg),drawer_limit:n(bt),open_from:ob===""?null:Number(ob),open_to:ot===""?null:Number(ot)}});A.toast("Pengaturan disimpan.");await muatKas()}
+    try{await A.rpc("pos_settings_save",{p:{auto_close_hour:v===""?null:Number(v),daily_target:n(tg),drawer_limit:n(bt),open_from:ob===""?null:Number(ob),open_to:ot===""?null:Number(ot)}});
+      const tm=digit($("oto-tm").value),pt=digit($("oto-pt").value),q={};if(tm!=="")q.tutup_menit=Number(tm);if(pt!=="")q.pesan_terakhir_menit=Number(pt);
+      if(Object.keys(q).length)k.aturan=await A.rpc("pos_aturan_tutup",{p:q});A.toast("Pengaturan disimpan.");await muatKas()}
     catch(e){A.toast(A.errMsg(e),"galat")}os.disabled=false};
   const pb=$("pk-buka");if(pb)pb.onclick=()=>{k.pk=true;k.pkPesan="";A.render();const x=$("pk-alasan");if(x)x.focus()};
   const pa=$("pk-alasan");if(pa)pa.oninput=()=>{k.pkAlasan=pa.value;k.pkYakin=false;const b=$("pk-kirim");
