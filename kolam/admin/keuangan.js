@@ -8,6 +8,8 @@ const KEU_ATUR=[["gaji_pemilik","Bagian pemilik tiap bulan (Rp)","Gaji pemilik: 
   ["target_laba","Target untung bersih per bulan (Rp)",""],["cadangan_pct","Dana cadangan (% untung bersih)","0–50"],
   ["modal_kembalian","Modal kembalian di laci (Rp)","Jumlah tetap tiap buka toko."],["batas_kas","Batas kas di tangan (Rp)","Lewat batas → pengingat setor."],
   ["pbjt_pct","Pajak daerah PBJT (% omzet)","0 = tidak dihitung"],["qris_pct","Potongan QRIS (% dari uang QRIS)","0 = tidak dihitung"]];
+const keuTgl=d=>d?new Date(d+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short"}):"";
+const keuBln=b=>b?new Date(b+"-01T00:00:00").toLocaleDateString("id-ID",{month:"long",year:"numeric"}):"";
 const keuAngka=v=>{const d=String(v||"").replace(/\D/g,"");return d?Number(d):null};
 const keuBulanIni=()=>tglWita().slice(0,7);
 const keuPersen=(a,b)=>b?`${a>=b?"▲":"▼"} ${Math.abs(Math.round((a-b)*100/Math.abs(b)))}%`:"";
@@ -33,7 +35,7 @@ function vKeuLaba(){const r=keu.lr,m=keu.minggu;if(!r)return "";
         ${keuBaris("Untung bersih",(r.untung_bersih<0?"−":"")+rp(Math.abs(r.untung_bersih))," total")}
         ${keuBaris(`Bagian pemilik${r.sudah_diambil?` <span class="small muted">sudah diambil ${rp(r.sudah_diambil)}</span>`:""}`,"−"+rp(r.bagian_pemilik))}
         ${keuBaris(`Dana cadangan (${r.cadangan_pct}%)`,"−"+rp(r.cadangan))}${keuBaris("Tetap di usaha",(r.tetap_di_usaha<0?"−":"")+rp(Math.abs(r.tetap_di_usaha)))}</div>
-      <div class="keu-3"><div><small>Untung ${esc(r.lalu.bulan||"bulan lalu")}</small><b>${rp(r.lalu.untung_bersih||0)}</b></div>
+      <div class="keu-3"><div><small>Untung ${esc(keuBln(r.lalu.bulan)||"bulan lalu")}</small><b>${rp(r.lalu.untung_bersih||0)}</b></div>
         <div><small>Target untung</small><b>${r.target_laba?rp(r.target_laba):"—"}</b><small>${r.target_laba?(r.untung_bersih>=r.target_laba?"tercapai":"belum"):"atur di tab Atur"}</small></div>
         <div><small>Impas harian</small><b>${r.impas_harian!=null?rp(r.impas_harian):"—"}</b><small>omzet minimal per hari</small></div></div>
       ${r.promo_anggaran&&r.promo>r.promo_anggaran?`<p class="keu-awas">Promo lewat anggaran ${rp(r.promo-r.promo_anggaran)}.</p>`:""}
@@ -45,7 +47,7 @@ function vKeuLaba(){const r=keu.lr,m=keu.minggu;if(!r)return "";
         <label>Jumlah (Rp)<input id="kb-jml" class="txt" inputmode="numeric" autocomplete="off" required></label>
         <label>Keterangan (boleh kosong)<input id="kb-ket" class="txt" maxlength="120" autocomplete="off"></label>
         <button type="submit" class="btn">Tambah biaya</button></form>`}</section>
-    ${lewat&&!r.ditutup?`<section class="card"><h2>Tutup buku ${esc(r.bulan)}</h2><p class="small muted">Angka bulan ini dibekukan. Sesudahnya catatan bulan ini tidak bisa ditambah atau dihapus.</p>
+    ${lewat&&!r.ditutup?`<section class="card"><h2>Tutup buku ${esc(keuBln(r.bulan))}</h2><p class="small muted">Angka bulan ini dibekukan. Sesudahnya catatan bulan ini tidak bisa ditambah atau dihapus.</p>
       <button type="button" class="btn ghost" id="keu-tutup">Tutup buku bulan ini</button></section>`:""}`}
 function vKeuKas(){const k=keu.kas;if(!k)return "";const j=keu.jenis;
   const tunaiPct=k.minggu_omzet?Math.round(k.minggu_tunai*100/k.minggu_omzet):null;
@@ -62,11 +64,11 @@ function vKeuKas(){const k=keu.kas;if(!k)return "";const j=keu.jenis;
     <section class="card"><h2>Modal kembalian</h2>${keuBaris("Jumlah tetap di laci tiap buka",rp(k.modal_kembalian))}
       <p class="small muted">Kalau laci kurang dari ini saat buka, isi dari kas di tangan lalu catat "Balik ke laci".</p></section>
     <section class="card"><h2>Sesekali hitung</h2>
-      ${k.hitung_terakhir?keuBaris(`Terakhir dihitung ${esc(k.hitung_terakhir.tanggal)}`,`selisih ${k.hitung_terakhir.selisih<0?"−":"+"}${rp(Math.abs(k.hitung_terakhir.selisih))}`):`<p class="small muted">Belum pernah dihitung.</p>`}
+      ${k.hitung_terakhir?keuBaris(`Terakhir dihitung ${esc(keuTgl(k.hitung_terakhir.tanggal))}`,`selisih ${k.hitung_terakhir.selisih<0?"−":"+"}${rp(Math.abs(k.hitung_terakhir.selisih))}`):`<p class="small muted">Belum pernah dihitung.</p>`}
       <form id="keu-hitung" class="keu-form"><label>Uang yang kamu pegang sekarang (Rp)<input id="kh-jml" class="txt" inputmode="numeric" autocomplete="off" required></label>
         <button type="submit" class="btn ghost">Simpan hasil hitung</button></form>
       ${tunaiPct!=null?keuBaris("Tunai vs non-tunai minggu ini",`${tunaiPct}% · ${100-tunaiPct}%`):""}</section>
-    <section class="card"><h2>Riwayat</h2>${(k.riwayat||[]).length?k.riwayat.map(x=>`<div class="keu-baris"><span>${esc(KEU_JENIS[x.jenis]||x.jenis)}${x.ket?` · <span class="small muted">${esc(x.ket)}</span>`:""}<br><span class="small muted">${esc(x.tanggal)}</span></span>
+    <section class="card"><h2>Riwayat</h2>${(k.riwayat||[]).length?k.riwayat.map(x=>`<div class="keu-baris"><span>${esc(KEU_JENIS[x.jenis]||x.jenis)}${x.ket?` · <span class="small muted">${esc(x.ket)}</span>`:""}<br><span class="small muted">${esc(keuTgl(x.tanggal))}</span></span>
       <span class="row" style="gap:8px"><b>${x.jenis==="ambil_laci"?"+":x.jenis==="hitung"?(x.jumlah<0?"−":"+"):"−"}${rp(Math.abs(x.jumlah))}</b>${x.id?`<button type="button" class="btn sm ghost" data-keu-kas-hapus="${x.id}" aria-label="Hapus catatan ${esc(KEU_JENIS[x.jenis]||x.jenis)}">Hapus</button>`:""}</span></div>`).join(""):`<p class="small muted">Belum ada. Uang yang kamu ambil dari laci di Kasir otomatis masuk ke sini.</p>`}</section>`}
 function vKeuAtur(){const s=keu.set;if(!s)return "";
   return `<section class="card"><h2>Atur keuangan</h2><form id="keu-atur" class="keu-form">
@@ -80,7 +82,7 @@ async function vKeu(){if(!owner())return head()+terkunci("Keuangan","laba rugi, 
   if(!mfaOk())return head()+`<section class="card"><h2>Keuangan</h2><p class="small muted">Masukkan kode 2 langkah di atas untuk membuka keuangan.</p></section>`;
   await keuMuat();
   const S=[["laba","Laba rugi"],["kas","Kas di tangan"],["atur","Atur"]];
-  return head()+`<div class="keu-pilih" role="tablist" aria-label="Bagian keuangan">${S.map(([k,l])=>`<button type="button" role="tab" data-keu-sub="${k}" aria-selected="${k===keu.sub}" class="btn${k===keu.sub?"":" ghost"}">${l}</button>`).join("")}</div>
+  return head()+`<div class="keu-pilih" role="group" aria-label="Bagian keuangan">${S.map(([k,l])=>`<button type="button" data-keu-sub="${k}" aria-pressed="${k===keu.sub}" class="btn${k===keu.sub?"":" ghost"}">${l}</button>`).join("")}</div>
     ${keu.galat?`<section class="card"><h2>Belum termuat</h2><p class="muted">${esc(keu.galat)}</p></section>`:keu.sub==="laba"?vKeuLaba():keu.sub==="kas"?vKeuKas():vKeuAtur()}`}
 async function keuJalan(btn,fn){return G.sibuk(btn,(async()=>{try{await fn()}catch(e){toast(errMsg(e))}})())}
 function bindKeu(){

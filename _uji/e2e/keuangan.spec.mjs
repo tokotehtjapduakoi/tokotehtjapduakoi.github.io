@@ -39,11 +39,11 @@ test("pemilik: Keuangan dari Beranda, catat kas di tangan, atur, laba rugi", asy
     await page.locator(".keu-baris", { hasText: "Sewa tempat" }).first().waitFor();
 
     // kas di tangan: mulai dari 500.000 lalu belanja kecil es batu 20.000
-    await page.getByRole("tab", { name: "Atur" }).click();
+    await page.getByRole("button", { name: "Atur", exact: true }).click();
     await page.getByLabel("Uang di tangan sekarang (Rp)").fill("500000");
     await page.getByRole("button", { name: "Mulai dari jumlah ini" }).click();
     await page.getByText(/mulai dihitung dari Rp500\.000/).waitFor();
-    await page.getByRole("tab", { name: "Kas di tangan" }).click();
+    await page.getByRole("button", { name: "Kas di tangan", exact: true }).click();
     await page.locator(".keu-kantong", { hasText: "Rp500.000" }).waitFor();
     await page.getByRole("button", { name: "Es batu" }).click();
     await page.getByLabel("Jumlah (Rp)").fill("20000");
