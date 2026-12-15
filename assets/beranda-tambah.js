@@ -80,7 +80,20 @@
   var pCuaca = el("p", "papan__cuaca"), pJudul = el("p", "papan__judul", "Favorit minggu ini"), ol = el("ol", "papan__daftar");
   papan.append(pCuaca, pJudul, ol); papan.hidden = true;
   // gaya bingkai & huruf (pemilik 15 Des: "bingkai dan font nya agak jelek"). Pratinjau: ?papan=kayu | emas | gantung
-  papan.classList.add("papan-kapur--" + (new URLSearchParams(location.search).get("papan") || C.papanGaya || "kayu"));
+  var gayaPapan = new URLSearchParams(location.search).get("papan") || C.papanGaya || "kayu";
+  papan.classList.add("papan-kapur--" + (gayaPapan === "kayu2" ? "kayu" : gayaPapan));
+  if (gayaPapan === "kayu2") {   // papan tulis versi lengkap: tanggal kapur, coretan kecil, garis bawah tangan, rak kapur + penghapus, tulisan muncul seperti ditulis
+    papan.classList.add("papan-kapur--plus");
+    var HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"], BLN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"], tw = wita();
+    papan.insertAdjacentHTML("afterbegin", '<p class="papan__tanggal">' + HARI[tw.getUTCDay()] + ", " + tw.getUTCDate() + " " + BLN[tw.getUTCMonth()] + '</p>' +
+      '<svg class="papan__coret" viewBox="0 0 60 50" aria-hidden="true"><path d="M14 22 h28 l-3 24 h-22 z M42 27 c8 0 8 10 -1 10" /><path class="uap-kapur" d="M22 16 c-4 -5 4 -7 0 -12 M30 16 c-4 -5 4 -7 0 -12" /><path d="M50 8 l2 4 4 1 -4 2 -1 4 -2 -4 -4 -1 4 -2z" /></svg>');
+    papan.insertAdjacentHTML("beforeend", '<div class="papan__rak" aria-hidden="true"><i class="kapur"></i><i class="kapur kapur--kuning"></i><i class="penghapus"></i></div>');
+    if (html.classList.contains("kaya") && "IntersectionObserver" in window) {
+      papan.classList.add("siap-tulis");
+      var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { papan.classList.add("tulis"); io.disconnect(); } }); }, { threshold: .4 });
+      io.observe(papan);
+    }
+  }
   if (papan.classList.contains("papan-kapur--gantung")) papan.insertAdjacentHTML("afterbegin", '<span class="papan__tali" aria-hidden="true"></span>');
   (d.querySelector(".ramadan-hitung") || jamHidup).after(papan);
   var SARAN = C.saranCuaca || {
