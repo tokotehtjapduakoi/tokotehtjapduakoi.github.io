@@ -120,7 +120,7 @@ export function buatFoto() {
 }
 
 /** Kasir (bawaan Ocha) masuk: HP disetujui, shift terbuka (hanya satu shift boleh terbuka, galat "masih ada" diabaikan). */
-export async function siapJual(page, buka, server, email = "ocha@uji.id") {
+export async function siapJual(page, buka, server, email = "ocha@uji.id", timbangBuka = true) {
   await buka();
   await masuk(page, email);
   await page.getByText("Menunggu persetujuan pemilik").waitFor();
@@ -128,8 +128,14 @@ export async function siapJual(page, buka, server, email = "ocha@uji.id") {
   await rpcSebagai(server, "pemilik@uji.id", "pos_device_decide", { p_device: device, p_approve: true });
   await rpcSebagai(server, email, "pos_shift_open", { p_device: device, p_cash_start: 100000 })
     .catch((e) => { if (!/Masih ada shift terbuka/.test(e.message)) throw e; });
+  // Timbang bahan kunci saat buka (stok c) diisi lewat server supaya uji lain langsung ke layar jual.
+  if (timbangBuka) {
+    const bl = await rpcSebagai(server, email, "pos_stok_buka_list", {}).catch(() => null);
+    if (bl && !bl.sudah && (bl.items || []).length)
+      await rpcSebagai(server, email, "pos_stok_hitung_buka", { p_items: bl.items.map((b) => ({ ingredient_id: b.id, counted: "1" })) });
+  }
   await page.getByRole("button", { name: "Cek lagi" }).click();
-  await page.getByRole("button", { name: "Teh Tarik" }).waitFor();
+  await page.locator(timbangBuka ? "button:has-text('Teh Tarik')" : "#timbang-buka").first().waitFor();
 }
 export async function isiKeranjang(page, qty = 1) {
   await page.getByRole("button", { name: "Teh Tarik" }).click();
