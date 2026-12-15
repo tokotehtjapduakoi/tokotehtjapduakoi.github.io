@@ -323,15 +323,20 @@ function vCap(){const c=S.cap;if(!c||!c.aktif)return "";
   let lama=null;try{lama=JSON.parse(localStorage.getItem(KCAP()))}catch(e){}
   // cap baru sejak terakhir dilihat ditekan satu per satu; pertama kali: 5 cap hadiah ikut ditekan
   const dari=!lama?0:lama.kartu===c.kartu?Math.min(lama.cap,c.cap):0;
+  const P1=c.kartu===0&&Array.isArray(c.putaran1)?c.putaran1:null,p1=n=>P1&&P1.find(x=>x.cap===n);
   if(lama&&c.kartu>lama.kartu)toast(`Kartu cap penuh! ${c.hadiah} masuk ke Hadiahku (tab Tukar).`);
+  else if(P1&&lama&&lama.kartu===c.kartu){const t=P1.find(x=>x.cap>lama.cap&&x.cap<=c.cap&&x.cap<c.target);if(t)toast(`Cap ke-${t.cap}! ${t.hadiah} masuk ke Hadiahku (tab Tukar). Tunjukkan ke kasir.`)}
   try{localStorage.setItem(KCAP(),JSON.stringify({cap:c.cap,kartu:c.kartu}))}catch(e){}
   const sisa=c.target-c.cap,rot=i=>[-8,5,-3,9,-6,4,-10,7,-2,6][i%10];
-  const teks=sisa<=3?`<b>Tinggal ${sisa} cap lagi!</b> Cap ke-${c.target} = <b>${esc(c.hadiah)}</b>.`:`Kumpulkan ${c.target} cap, dapat <b>${esc(c.hadiah)}</b>.`;
-  return `<section class="card utama cap-kartu"><div class="row"><h2>Kartu Tjap</h2><span class="cap-hitung"><b>${c.cap}</b>/${c.target}</span></div>
+  const LBL={6:"Es teh",8:"Foto struk",10:"Teh + roti"},nx=P1&&P1.find(x=>x.cap>c.cap),sx=nx?nx.cap-c.cap:0;
+  const teks=nx?`<b>${sx===1?"Datang sekali lagi":`Tinggal ${sx} cap lagi`}!</b> Cap ke-${nx.cap} = <b>${esc(nx.cap===c.target?c.hadiah+" + "+nx.hadiah:nx.hadiah)}</b>${nx.cap===6?", langsung bisa dipakai hari itu juga":""}.`
+    :sisa<=3?`<b>Tinggal ${sisa} cap lagi!</b> Cap ke-${c.target} = <b>${esc(c.hadiah)}</b>.`:`Kumpulkan ${c.target} cap, dapat <b>${esc(c.hadiah)}</b>.`;
+  return `<section class="card utama cap-kartu${P1?" cap-pertama":""}"><div class="row"><h2>Kartu Tjap${P1?` <span class="cap-pita">Kartu pertama</span>`:""}</h2><span class="cap-hitung"><b>${c.cap}</b>/${c.target}</span></div>
   <ol class="cap-baris" aria-label="${c.cap} dari ${c.target} cap terkumpul">${Array.from({length:c.target},(_,i)=>{const isi=i<c.cap,baru=isi&&i>=dari;
-    return `<li class="${isi?"isi":""}${baru?" baru":""}${i===c.target-1?" akhir":""}" style="--rot:${rot(i)}deg;--k:${i-dari}">${isi?STEMPEL:i===c.target-1?"<span>Gratis</span>":`<span>${i+1}</span>`}</li>`}).join("")}</ol>
+    const h=p1(i+1);
+    return `<li class="${isi?"isi":""}${baru?" baru":""}${i===c.target-1?" akhir":""}${h&&!isi?" hadiah":""}" style="--rot:${rot(i)}deg;--k:${i-dari}"${h&&!isi?` aria-label="Cap ke-${i+1}: ${esc(h.hadiah)}"`:""}>${isi?STEMPEL:h?`<span>${LBL[i+1]||"Hadiah"}</span>`:i===c.target-1?"<span>Gratis</span>":`<span>${i+1}</span>`}</li>`}).join("")}</ol>
   <p class="inti">${teks}</p>
-  <p class="small muted">${c.hari_ini?"Cap hari ini sudah masuk. Datang lagi besok.":`1 cap tiap kunjungan: klaim nota minimal ${rb(c.min)}, 1x sehari.`}${c.kartu===0?" 5 cap pertama hadiah dari kami.":""}</p></section>`}
+  <p class="small muted">${c.hari_ini?"Cap hari ini sudah masuk. Datang lagi besok.":`1 cap tiap kunjungan: klaim nota minimal ${rb(c.min)}, 1x sehari.`}${c.kartu===0?" 5 cap pertama hadiah dari kami.":""}</p>${P1?`<details class="lipat"><summary>Hadiah kartu pertama</summary><ul class="cap-daftar">${P1.map(x=>`<li${x.sudah?' class="sudah"':""}><b>Cap ke-${x.cap}</b> ${esc(x.cap===c.target?c.hadiah+" + "+x.hadiah:x.hadiah)}${x.sudah?" (sudah masuk Hadiahku)":""}</li>`).join("")}</ul><p class="small muted">Hanya untuk kartu pertama. Kartu berikutnya: ${c.target} cap = ${esc(c.hadiah)}.</p></details>`:""}</section>`}
 function vPerk(){const P=S.perk;if(!P||!P.minggu||!P.minggu.length)return "";
   const li=x=>{const now=x.hari===P.hari_ini,pakai=now&&P.dipakai;
     return `<li class="${now?"hari-ini":""}${pakai?" dipakai":""}"${now?' aria-current="date"':""}><span class="perk-hari">${HARI[x.hari]}${now?" · hari ini":""}</span><b>${esc(x.judul)}</b><span class="small muted">${pakai?"Sudah dipakai hari ini.":esc(x.detail)}</span></li>`};

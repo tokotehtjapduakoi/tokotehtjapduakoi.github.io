@@ -86,7 +86,7 @@ class Db:
             for f in (AKAR / "_uji" / "supabase_tiruan.sql", AKAR / "kolam" / "setup.sql",
                       AKAR / "kasir" / "setup.sql", AKAR / "booth" / "setup.sql", AKAR / "mahjong" / "setup.sql",
                       AKAR / "kasir" / "cek-barang" / "setup.sql",
-                      AKAR / "kolam" / "sambutan.sql", AKAR / "kolam" / "ultah.sql", AKAR / "kolam" / "cap.sql",
+                      AKAR / "kolam" / "sambutan.sql", AKAR / "kolam" / "ultah.sql", AKAR / "kolam" / "cap.sql", AKAR / "kolam" / "cap-putaran1.sql",
                       AKAR / "kolam" / "hub-admin.sql", AKAR / "kolam" / "sumber.sql"):
                 if f.exists():
                     cls._psql(nama, f.read_text())
@@ -98,6 +98,8 @@ class Db:
                             "update public.kk_program set value = 0 where key = 'sambutan_sampai'; "
                             "update public.kk_perk set aktif = false; end if; "
                             "update public.kk_program set value = 0 where key = 'ultah_voucher'; end $$;")
+            # Kartu Tjap putaran pertama dimatikan di uji lain (menambah voucher); diuji di test_kolam_cap_putaran1.py
+            cls._psql(nama, "update public.kk_program set value = 0 where key = 'cap1_aktif';")
             cls._templat = nama
         return cls._templat
 

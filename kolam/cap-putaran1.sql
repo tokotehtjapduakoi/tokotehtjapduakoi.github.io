@@ -1,0 +1,99 @@
+-- =====================================================================
+-- KOLAM KOI: KARTU TJAP PUTARAN PERTAMA (15 Des 2026, RANCANGAN, menunggu "oke naik" pemilik)
+-- Jalankan SETELAH kolam/cap.sql. Aman diulang. Batal: kolam/batal-cap-putaran1.sql.
+--
+-- Kata pemilik: "kalau daftar 5 stamp gratis ... datang selanjutnya dapat esteh gratis ... stamp ke 8 dapat
+-- photo receipt gratis ... kedatangan ke 10 dapat yang kita gratis itu sama roti beef ayam kita",
+-- "Itu kek kalau putaran pertama aja gitu".
+--
+-- Aturan (hanya KARTU PERTAMA tiap member, cap_kartu = 0):
+--  * 5 cap gratis saat daftar: sudah ada di cap.sql (default kolom cap = 5).
+--  * Cap ke-6 (kunjungan pertama sesudah daftar) -> voucher es teh gratis langsung masuk Hadiahku,
+--    bisa dipakai saat itu juga di Kasir. Syarat belanja otomatis terpenuhi: cap hanya keluar dari nota >= cap_min.
+--  * Cap ke-8 -> voucher photo receipt gratis.
+--  * Cap ke-10 -> hadiah kartu biasa (Teh Tarik SIZE M) + voucher roti gratis.
+--  * Kartu kedua dst: kartu biasa, tidak ada hadiah tambahan.
+--  * Tiap hadiah SEKALI per member (tabel kk_cap1_log, kunci member + tahap). Nota di-void: cap turun, hadiah yang
+--    sudah keluar tetap (sama dengan aturan cap.sql).
+--  * Pemilik bisa mematikan: kk_program > cap1_aktif = 0. Nama hadiah di kk_settings (cap1_hadiah_6/8/10).
+-- =====================================================================
+
+insert into public.kk_program(key, value, note) values
+  ('cap1_aktif', 1, 'Kartu Tjap putaran pertama: 1 = hadiah tambahan di cap 6/8/10 kartu pertama, 0 = mati')
+on conflict (key) do nothing;
+alter table public.kk_settings add column if not exists cap1_hadiah_6 text not null default 'Es teh gratis';
+alter table public.kk_settings add column if not exists cap1_hadiah_8 text not null default 'Struk Kenangan (photo receipt) gratis';
+alter table public.kk_settings add column if not exists cap1_hadiah_10 text not null default 'Roti beef/ayam gratis';
+
+create table if not exists public.kk_cap1_log(
+  member_id uuid not null references public.kk_members(user_id) on delete cascade,
+  tahap int not null check (tahap in (6, 8, 10)),
+  voucher text not null,
+  at timestamptz not null default now(),
+  primary key (member_id, tahap)
+);
+alter table public.kk_cap1_log enable row level security;
+drop policy if exists baca on public.kk_cap1_log;
+create policy baca on public.kk_cap1_log for select using (member_id = auth.uid() or public.kk_is_staff());
+grant select on public.kk_cap1_log to authenticated;
+revoke insert, update, delete, truncate on public.kk_cap1_log from public, anon, authenticated;
+
+-- Hadiah tahap kartu pertama: sekali per member + tahap.
+create or replace function public.kk__cap1_hadiah(p_member uuid, p_tahap int) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_nama text;
+begin
+  if kk__prog('cap1_aktif', 1) <> 1 then return; end if;
+  if exists (select 1 from kk_cap1_log where member_id = p_member and tahap = p_tahap) then return; end if;
+  select case p_tahap when 6 then cap1_hadiah_6 when 8 then cap1_hadiah_8 else cap1_hadiah_10 end
+    into v_nama from kk_settings where id = 1;
+  insert into kk_cap1_log(member_id, tahap, voucher)
+    values (p_member, p_tahap, kk__give_bonus(p_member, coalesce(v_nama, 'Hadiah') || ' · kartu pertama'))
+    on conflict do nothing;
+end $$;
+revoke execute on function public.kk__cap1_hadiah(uuid, int) from public, anon, authenticated;
+
+-- kk__cap_klaim dari cap.sql + hadiah putaran pertama (bagian bertanda "putaran 1").
+create or replace function public.kk__cap_klaim() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_target int := greatest(1, kk__prog('cap_target', 10)); v_cap int; v_kartu int;
+begin
+  if kk__prog('cap_aktif', 1) <> 1 or new.total < kk__prog('cap_min', 20000) then return new; end if;
+  insert into kk_cap_log(member_id, hari, nota)
+    values (new.claimed_by, (now() at time zone 'Asia/Makassar')::date, new.nota)
+    on conflict (member_id, hari) do nothing;
+  if not found then return new; end if;
+  update kk_members set cap = cap + 1 where user_id = new.claimed_by returning cap, cap_kartu into v_cap, v_kartu;
+  -- putaran 1: hadiah tambahan di kartu pertama (cap 6 dan 8; cap 10 di bawah, bersama hadiah kartu)
+  if v_kartu = 0 and v_cap in (6, 8) then perform kk__cap1_hadiah(new.claimed_by, v_cap); end if;
+  if v_cap >= v_target then
+    perform kk__give_bonus(new.claimed_by, coalesce((select cap_hadiah from kk_settings where id = 1), 'Teh Tarik Tjap Dua Koi SIZE M gratis') || ' · kartu cap');
+    if v_kartu = 0 then perform kk__cap1_hadiah(new.claimed_by, 10); end if;   -- putaran 1
+    update kk_members set cap = 0, cap_kartu = cap_kartu + 1 where user_id = new.claimed_by;
+  end if;
+  return new;
+end $$;
+revoke execute on function public.kk__cap_klaim() from public, anon, authenticated;
+
+-- kk_cap_saya dari cap.sql + daftar hadiah putaran pertama (hanya selama kartu pertama).
+create or replace function public.kk_cap_saya() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare m kk_members; s kk_settings; v jsonb;
+begin
+  select * into m from kk_members where user_id = auth.uid();
+  if not found then return null; end if;
+  select * into s from kk_settings where id = 1;
+  v := jsonb_build_object('aktif', kk__prog('cap_aktif', 1) = 1, 'cap', m.cap, 'target', greatest(1, kk__prog('cap_target', 10)),
+    'kartu', m.cap_kartu, 'min', kk__prog('cap_min', 20000),
+    'hadiah', coalesce(s.cap_hadiah, 'Teh Tarik Tjap Dua Koi SIZE M gratis'),
+    'hari_ini', exists (select 1 from kk_cap_log where member_id = m.user_id and hari = (now() at time zone 'Asia/Makassar')::date));
+  if m.cap_kartu = 0 and kk__prog('cap1_aktif', 1) = 1 then
+    v := v || jsonb_build_object('putaran1', jsonb_build_array(
+      jsonb_build_object('cap', 6, 'hadiah', s.cap1_hadiah_6, 'sudah', exists (select 1 from kk_cap1_log where member_id = m.user_id and tahap = 6)),
+      jsonb_build_object('cap', 8, 'hadiah', s.cap1_hadiah_8, 'sudah', exists (select 1 from kk_cap1_log where member_id = m.user_id and tahap = 8)),
+      jsonb_build_object('cap', 10, 'hadiah', s.cap1_hadiah_10, 'sudah', exists (select 1 from kk_cap1_log where member_id = m.user_id and tahap = 10))));
+  end if;
+  return v;
+end $$;
+revoke execute on function public.kk_cap_saya() from public, anon;
+grant execute on function public.kk_cap_saya() to authenticated;
