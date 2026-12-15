@@ -99,7 +99,7 @@ function vLokasi(b){const l=lok(b.id);if(!l)return "";const P=T.pin;
 const KIND={masuk:"masuk",jual:"terjual",produksi_masuk:"hasil produksi",produksi_keluar:"dipakai produksi",hitung:"hitung",koreksi:"koreksi",batal:"batal nota",waste:"waste"};
 function vHitungBahan(b){if(!T.setel)return "";return `<h4>Hitung kru</h4><div class="aksi2"><label class="cek"><input type="checkbox" id="ed-kunci"${(lok(b.id)||{}).kunci?" checked":""}> Bahan kunci (ditimbang saat buka)</label>
     <label for="ed-urut">Urutan hitung (kecil = duluan)<input id="ed-urut" inputmode="numeric" autocomplete="off" value="${esc((lok(b.id)||{}).urut==null?"":String(lok(b.id).urut))}"></label></div>
-    <button type="button" class="btn sm ghost" id="ed-hitung-simpan">Simpan</button>`}
+    <button type="button" class="btn sm ghost" id="ed-hitung-simpan">Simpan setelan hitung</button>`}
 function vRiwayat(b){const R=T.riw[b.id];if(!R)return "";return `<details><summary>Riwayat gerak</summary><ul>${R.map(m=>`<li><span class="small muted">${esc(tglJam(m.at))}</span> ${esc(KIND[m.kind]||m.kind)} <b>${esc(fmtTanda(m.qty))} ${esc(sat(b.unit))}</b>${m.lokasi&&m.lokasi!=="karavan"?` · ${esc(m.lokasi)}`:""}${m.note?` · <span class="small">${esc(m.note)}</span>`:""}${m.source==="claude"?` <span class="lencana abu">Claude</span>`:""}</li>`).join("")||"<li>Belum ada.</li>"}</ul></details>`}
 async function aksiStok(fn,args,teks){T.galat="";try{await A.rpc(fn,args);await Promise.all([muatStatus(),muatDraf()]);A.toast(teks)}catch(e){T.galat=A.errMsg(e)}A.render()}
 function bindLokasi(){const id=Number(T.edit),P=T.pin;
