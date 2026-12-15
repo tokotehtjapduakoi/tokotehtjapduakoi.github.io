@@ -18,6 +18,7 @@ function toast(m){if(document.querySelector(".reveal:not(.keluar)")){toast.pendi
 const RULE={rate:{R:.80,SR:.17,UR:.03},pts:{R:1,SR:5,UR:25},pitySR:10,pityUR:40,
   pulls:[[100000,5],[80000,4],[60000,3],[45000,2],[20000,1]],
   rewards:[[300,"Hadiah Koi Emas","Tumbler Tjap Dua Koi + 1 minuman gratis tiap bulan selama 3 bulan + nama di Kolam Kehormatan"],[120,"2 minuman SIZE L + merchandise","Stiker atau gantungan koi"],[60,"Paket Teman Tarik","2 minuman SIZE M + 1 bagel/wrap"],[30,"1 minuman SIZE M gratis","Teh Tarik Tjap Dua Koi, Milo, Matcha atau Houjicha Teh Tarik"],[12,"Upgrade ke SIZE L","Untuk 1 minuman"]]};
+const persen=x=>(Math.round(x*1000)/10).toLocaleString("id-ID")+"%";
 const pullsFor=t=>{for(const[min,n]of RULE.pulls)if(t>=min)return n;return 0};
 
 /* ===== 12 karakter + 1 rahasia ===== */
@@ -145,7 +146,12 @@ async function rpc(fn,args){const {data,error}=await sb.rpc(fn,args||{});if(erro
 const errMsg=e=>{const j=window.Gerak&&Gerak.pesanJaringan(e);if(j)return j;const m=(e&&e.message)||String(e);if(/Failed to fetch|NetworkError|network/i.test(m))return "Koneksi internet bermasalah. Coba lagi.";if(/JWT|session/i.test(m))return "Sesi habis. Silakan masuk lagi.";return m};
 
 async function loadRules(){try{
-  const [t,r,k]=await Promise.all([sb.from("kk_tiers").select("*").order("min_total",{ascending:false}),sb.from("kk_rewards").select("*").order("points",{ascending:false}),sb.from("kk_skins").select("*")]);
+  const [t,r,k,g]=await Promise.all([sb.from("kk_tiers").select("*").order("min_total",{ascending:false}),sb.from("kk_rewards").select("*").order("points",{ascending:false}),sb.from("kk_skins").select("*"),sb.from("kk_program").select("key,value").like("key","gacha_%")]);
+  // gacha-per10rb.sql: peluang & jaminan dari kk_program (permil = per 1000); tanpa baris itu angka lama tetap dipakai
+  const G1=g.data&&Object.fromEntries(g.data.map(x=>[x.key,Number(x.value)]));
+  if(G1&&G1.gacha_ur_permil!=null&&G1.gacha_sr_permil!=null){const u=G1.gacha_ur_permil/1000,sr=G1.gacha_sr_permil/1000;RULE.rate={R:1-u-sr,SR:sr,UR:u};
+    RULE.pitySR=G1.gacha_pity_sr||RULE.pitySR;RULE.pityUR=G1.gacha_pity_ur||RULE.pityUR;
+    if(G1.gacha_per)RULE.gacha={per:G1.gacha_per,bmin:G1.gacha_bonus_min,bonus:G1.gacha_bonus,maks:G1.gacha_maks}}
   if(t.data&&t.data.length)RULE.pulls=t.data.map(x=>[x.min_total,x.pulls]);
   if(r.data&&r.data.length)RULE.rewards=r.data.map(x=>[x.points,x.name,x.detail]);
   if(k.data)k.data.forEach(x=>{const s=SKINS.find(z=>z.id===x.id);if(s){s.cost=x.cost;s.nm=x.name;s.how="Tukar "+x.cost+" poin"}});
@@ -369,9 +375,11 @@ function vTarik(){const tiers=RULE.pulls.slice().reverse();
   <div id="lamaf" style="display:${legacyOpen?"grid":"none"};gap:12px"><label for="nota">Nomor nota<input id="nota" class="txt" autocomplete="off" autocapitalize="characters" placeholder="mis. POS-1123-0303"></label>
   <label for="tot">Total belanja di struk (Rp)<input id="tot" inputmode="numeric" autocomplete="off" placeholder="0"></label>
   <button class="btn" id="go-lama">Cek nota & tarik</button></div>`:""}
-  <div class="tarikan" role="list" aria-label="Jumlah tarikan menurut total belanja">${tiers.map(([m,n])=>`<div role="listitem"><b>${n}×</b><span>${rb(m)}+</span></div>`).join("")}</div></section>${vTanyaUltah()}${vPerk()}
+  ${RULE.gacha?`<p class="aturan-tarik"><b>Tiap ${rb(RULE.gacha.per)} = 1 tarikan.</b>${RULE.gacha.bonus?` Nota ${rb(RULE.gacha.bmin)} ke atas dapat +${RULE.gacha.bonus} tarikan.`:""} Maksimal ${RULE.gacha.maks} tarikan per nota.</p>
+  <div class="tarikan" role="list" aria-label="Contoh jumlah tarikan menurut total belanja">${[1,3,5,10].map(x=>x*RULE.gacha.per).map(m=>`<div role="listitem"><b>${pullsFor(m)}×</b><span>${rb(m)}</span></div>`).join("")}</div>`
+  :`<div class="tarikan" role="list" aria-label="Jumlah tarikan menurut total belanja">${tiers.map(([m,n])=>`<div role="listitem"><b>${n}×</b><span>${rb(m)}+</span></div>`).join("")}</div>`}</section>${vTanyaUltah()}${vPerk()}
   ${S.wait.some(w=>w.kode||legacy)?`<section class="card"><h2>Belum bisa dipakai</h2><p class="small muted">Toko belum mendaftarkan nota ini, atau notanya sedang diperiksa. Biasanya tercatat beberapa menit setelah bayar. Tarikanmu tidak hilang.</p>${waitRows()}</section>`:""}
-  <section class="card info"><h2>Peluang</h2><div class="odds"><div class="R"><b>80%</b><span>Rare</span></div><div class="SR"><b>17%</b><span>Super Rare</span></div><div class="UR"><b>3%</b><span>Ultra Rare</span></div></div>
+  <section class="card info"><h2>Peluang</h2><div class="odds">${[["R","Rare"],["SR","Super Rare"],["UR","Ultra Rare"]].map(([k,n])=>`<div class="${k}"><b>${persen(RULE.rate[k])}</b><span>${n}</span></div>`).join("")}</div>
   <div class="pity"><div>Super Rare dijamin dalam <b>${Math.max(1,RULE.pitySR-S.pity.sr)}</b> tarikan lagi</div><div class="bar"><i style="width:${S.pity.sr/RULE.pitySR*100}%"></i></div>
   <div>Ultra Rare dijamin dalam <b>${Math.max(1,RULE.pityUR-S.pity.ur)}</b> tarikan lagi</div><div class="bar u"><i style="width:${S.pity.ur/RULE.pityUR*100}%"></i></div></div>
   <p class="small muted">Setiap tarikan pasti dapat kartu dan poin. Tidak ada zonk.</p></section>`.replace(/(<section class="card info"><h2>Peluang)/,vAjak()+"$1")}
