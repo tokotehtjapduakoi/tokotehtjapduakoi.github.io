@@ -64,7 +64,7 @@ begin
     insert into pos_stock_moves(ingredient_id, kind, qty, counted, count_id, by_user, source, note, at)
     values (e.ing, 'hitung', e.c::numeric - v_lvl, e.c::numeric, p_count, auth.uid(), p_actor, p_note, v_at);
     v_out := v_out || jsonb_build_object('ingredient_id', e.ing, 'expected', v_lvl, 'counted', e.c::numeric,
-                                         'selisih', e.c::numeric - v_lvl, 'at', v_at);
+                                         'selisih', e.c::numeric - v_lvl);
   end loop;
   return v_out;
 end $$;
@@ -75,7 +75,7 @@ create or replace function public.pos_stock_count_list() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 begin
   if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
-  return coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'name', i.name, 'unit', i.unit, 'jenis', i.jenis)
+  return coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'name', i.name, 'unit', i.unit)
                      order by coalesce(i.urut_hitung, case when i.jenis <> 'bahan' then 0 when i.kunci then 90 else 50 end), i.id)
                      from pos_ingredients i where i.id = any (pos__stok_daftar_hitung())), '[]'::jsonb);
 end $$;

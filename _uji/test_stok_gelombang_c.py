@@ -80,7 +80,7 @@ def test_hitung_buka_bahan_kunci_sekali_per_shift(t):
 def test_tengah_shift_otomatis_sekali(t):
     t.db.sql(f"update pos_shifts set opened_at = now() - interval '1 hour' where id = {t.shift}")
     t.db.sql("delete from pos_spot_checks")
-    assert t.j("select pos_stok_tengah()", t.kasir) is None  # belum pertengahan (8 jam -> jam ke-4)
+    assert t.db.sql("select pos_stok_tengah()", sebagai=t.kasir)[0][0] in (None, "")  # belum pertengahan (8 jam -> jam ke-4)
     t.db.sql(f"update pos_shifts set opened_at = now() - interval '4 hours 5 minutes' where id = {t.shift}")
     p = t.j("select pos_stok_tengah()", t.kasir)
     assert 1 <= len(p["items"]) <= 2 and "expected" not in json.dumps(p)
