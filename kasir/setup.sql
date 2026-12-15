@@ -4817,7 +4817,9 @@ begin
       insert into pos_waste_requests(shift_id, user_id, items, note, photo_path, value) values (v_shift, auth.uid(), v_items, v_note, v_photo, v_value)
       returning id into v_req;
       perform pos__audit('pos_waste_requests', v_req::text, 'ajukan', null, jsonb_build_object('items', v_items, 'value', v_value));
-      return jsonb_build_object('ok', true, 'pending', true, 'value', v_value, 'n', jsonb_array_length(v_items));
+      -- nilai rupiah hanya untuk pemilik (privasi keuangan, 16 Des 2026)
+      return jsonb_build_object('ok', true, 'pending', true, 'n', jsonb_array_length(v_items))
+             || case when v_owner then jsonb_build_object('value', v_value) else '{}'::jsonb end;
     end if;
   end if;
   insert into pos_stock_moves(ingredient_id, kind, qty, note, reason, photo_path, by_user, source, at)
@@ -4826,7 +4828,8 @@ begin
   perform pos__audit('pos_stock_moves', null, 'waste', null,
     jsonb_build_object('shift_id', v_shift, 'variant', p_variant, 'ingredient', p_ingredient, 'qty', p_qty,
                        'reason', p_reason, 'note', v_note, 'items', v_items, 'value', v_value));
-  return jsonb_build_object('ok', true, 'value', v_value, 'n', jsonb_array_length(v_items));
+  return jsonb_build_object('ok', true, 'n', jsonb_array_length(v_items))
+         || case when v_owner then jsonb_build_object('value', v_value) else '{}'::jsonb end;
 end $$;
 
 create or replace function public.pos_waste_request_list() returns jsonb

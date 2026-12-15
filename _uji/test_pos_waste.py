@@ -37,16 +37,18 @@ def test_waste_menu_mengurangi_stok_dan_bukan_selisih(db, stok):
     r = waste(db, stok, variant=stok.vid, qty=2)
     assert r["ok"] and r["n"] == len(resep)
     assert stok.sisa("SKM Tiga Sapi") == sebelum - 2 * resep["SKM Tiga Sapi"]
-    assert r["value"] == round(sum(2 * q * harga(db, n) for n, q in resep.items())) and r["value"] > 0
+    assert "value" not in r  # kasir tidak menerima nilai rupiah
+    nilai = round(sum(2 * q * harga(db, n) for n, q in resep.items()))
+    assert nilai > 0
     stok.hitung(rak_sesuai_stok(stok))  # rak = stok setelah waste: tidak ada bahan hilang
     rep = j(db, f"select pos_stock_report({H}, {H})", stok.pemilik)
     s = next(x for x in rep["rows"] if x["name"] == "SKM Tiga Sapi")
     assert (Decimal(str(s["waste"])), s["selisih"]) == (-2 * resep["SKM Tiga Sapi"], 0)
-    assert rep["waste_value"] == r["value"] and rep["selisih_minus"] == 0
-    assert rep["waste_by_reason"] == [{"reason": "tumpah", "n": 1, "value": r["value"]}]
+    assert rep["waste_value"] == nilai and rep["selisih_minus"] == 0
+    assert rep["waste_by_reason"] == [{"reason": "tumpah", "n": 1, "value": nilai}]
     assert [(x["n"], x["top_reason"]) for x in rep["waste_by_cashier"]] == [(1, "tumpah")]
     assert rep["waste_list"][0]["note"].startswith("Teh Tarik 14 oz × 2") and len(rep["waste_list"][0]["items"]) == len(resep)
-    assert j(db, "select pos_report()", stok.pemilik)["stock"]["waste_value"] == r["value"]
+    assert j(db, "select pos_report()", stok.pemilik)["stock"]["waste_value"] == nilai
 
 
 def test_selisih_tak_terjelaskan_setelah_waste_dan_batas_bawaan(db, stok):
@@ -124,3 +126,8 @@ def test_batal_lalu_jalankan_ulang(db, stok):
     assert "selisih_max" not in r and "waste_value" not in r
     Db._psql(db.nama, (AKAR / "kasir" / "setup.sql").read_text())  # aman dijalankan ulang
     assert Decimal(str(j(db, f"select pos_stock_report({H}, {H})", stok.pemilik)["selisih_max"])) == 5
+
+
+def test_rupiah_waste_hanya_untuk_pemilik(db, stok):
+    assert waste(db, stok, variant=stok.vid, qty=1, siapa=stok.pemilik)["value"] > 0
+    assert "value" not in waste(db, stok, variant=stok.vid, qty=1)
