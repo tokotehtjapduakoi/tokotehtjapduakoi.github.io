@@ -20,7 +20,7 @@ const angkaOk=t=>/^\d+(,\d+)?$/.test(t||"");
 const keAngka=t=>Number(String(t||"").replace(",","."));
 const keTeks=t=>String(t||"").replace(",",".");
 const rpTanda=n=>(n<0?"−":n>0?"+":"")+rp(Math.abs(n));
-const SEKSI=[["sisa","Sisa stok"],["belanja","Belanja masuk"],["produksi","Produksi"],["resep","Resep"],["selisih","Selisih"],["hitung","Hitung"]];
+const SEKSI=[["sisa","Sisa stok"],["daftar","Daftar belanja"],["belanja","Belanja masuk"],["produksi","Produksi"],["resep","Resep"],["selisih","Selisih"],["hitung","Hitung"]];
 const hariIni=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Makassar",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const geser=(s,n)=>{const d=new Date(s+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const tglJam=iso=>{const d=new Date(iso);if(isNaN(d))return "";
@@ -32,7 +32,7 @@ const T0=()=>({sec:"sisa",st:null,cat:null,memuat:false,galat:"",hasil:"",edit:n
   masuk:M0(),prod:R0(),resep:{vid:"",rows:null,tambah:{bahan:"",qty:""},rasa:"",yakin:null,sibuk:false,pesan:""},
   sel:{dari:"",sampai:"",data:null,memuat:false,galat:""},
   hit:{isi:{},foto:null,fotoUrl:null,fotoPath:null,sibuk:false,pesan:"",hasil:null},
-  draf:null,utang:null,retur:null,drSibuk:false,drPesan:""});
+  draf:null,utang:null,retur:null,drSibuk:false,drPesan:"",lok:null,daftar:null,promo:null,pin:{qty:"",dari:"gudang"},gud:""});
 let T=T0();
 const segar=()=>{if(S.screen==="jual"&&S.tab==="stok")A.render()};
 const bahanList=()=>(T.st&&T.st.ingredients)||[];
@@ -47,7 +47,11 @@ async function muat(){T.memuat=true;T.galat="";segar();
   await muatDraf();T.memuat=false;segar()}
 // Draf terima barang (gelombang a). Bila SQL-nya belum dipasang, kartu draf tidak tampil.
 async function muatDraf(){try{T.draf=await A.rpc("pos_stok_draf_list")}catch(e){T.draf=null}
-  try{T.utang=await A.rpc("pos_stok_utang_list")}catch(e){T.utang=null}}
+  try{T.utang=await A.rpc("pos_stok_utang_list")}catch(e){T.utang=null}
+  try{const L=await A.rpc("pos_stok_lokasi");T.lok={};L.forEach(x=>T.lok[x.id]=x)}catch(e){T.lok=null}
+  try{T.daftar=await A.rpc("pos_stok_belanja")}catch(e){T.daftar=null}}
+const lok=id=>T.lok&&T.lok[id];
+const JENIS={bahan:"Bahan",kemasan:"Kemasan",hadiah:"Hadiah",habis_pakai:"Habis pakai"};
 async function muatStatus(){try{T.st=await A.rpc("pos_stock_status")}catch(e){T.galat=A.errMsg(e)}}
 async function unggah(foto,awal){const path=`${S.user.id}/${awal}-${acakHex()}.jpg`;
   const {error}=await S.sb.storage.from("bukti").upload(path,foto,{contentType:"image/jpeg",upsert:false});
@@ -61,9 +65,9 @@ function kemasan(b,n){if(!b.buy_unit||Number(b.buy_qty)<=1)return "";
   return ` · ≈ ${fmt(Number(n)/Number(b.buy_qty))} ${esc(b.buy_unit)}`}
 function vSisa(){const L=aktif(),tipis=L.filter(b=>b.low),mati=bahanList().filter(b=>!b.active);
   const baris=b=>`<button type="button" class="stok-baris nota-baris${b.low?" tipis":""}" data-edit="${esc(b.id)}" aria-label="Atur ${esc(b.name)}">
-    <span class="nama">${esc(b.name)}${b.processed?` <span class="lencana abu">olahan</span>`:""}${b.low?` <span class="lencana merah">menipis</span>`:""}
+    <span class="nama">${esc(b.name)}${b.processed?` <span class="lencana abu">olahan</span>`:""}${lok(b.id)&&lok(b.id).jenis!=="bahan"?` <span class="lencana abu">${esc(JENIS[lok(b.id).jenis]||"")}</span>`:""}${lok(b.id)&&lok(b.id).etalase?` <span class="lencana abu">etalase</span>`:""}${b.low?` <span class="lencana merah">menipis</span>`:""}
     <span class="small muted">${b.in_recipe?"di resep":"belum di resep"}${b.last_count_at?` · hitung ${esc(tglJam(b.last_count_at))}`:""}</span></span>
-    <b>${esc(fmt(b.level))} ${esc(sat(b.unit))}<span class="small muted">${kemasan(b,b.level)}</span></b></button>${String(T.edit)===String(b.id)?vEdit(b):""}`;
+    <b>${esc(fmt(b.level))} ${esc(sat(b.unit))}<span class="small muted">${kemasan(b,b.level)}${lok(b.id)&&Number(lok(b.id).gudang)?` · gudang ${esc(fmt(lok(b.id).gudang))}`:""}</span></b></button>${String(T.edit)===String(b.id)?vEdit(b):""}`;
   return `${tipis.length?`<section class="card peringatan" role="alert" id="stok-tipis"><h2>Stok menipis</h2>${tipis.map(b=>
       `<p class="warn">${esc(b.name)}: sisa ${esc(fmt(b.level))} ${esc(sat(b.unit))} (batas ${esc(fmt(b.min_qty))})</p>`).join("")}</section>`:""}
   ${T.st&&!T.st.required?`<section class="card"><p class="muted">Belum ada resep. Atur resep di bagian Resep supaya stok berkurang otomatis saat jual dan kasir wajib hitung stok saat tutup toko.</p></section>`:""}
@@ -79,7 +83,39 @@ function vEdit(b){return `<div class="card" id="stok-edit"><h3>Atur ${esc(b.name
   <div class="aksi2"><label for="ed-kemasan">Kemasan belanja<input id="ed-kemasan" autocomplete="off" placeholder="mis. kaleng" value="${esc(b.buy_unit)}"></label>
   <label for="ed-isi">Isi kemasan (${esc(sat(b.unit))})<input id="ed-isi" inputmode="decimal" autocomplete="off" value="${esc(String(Number(b.buy_qty)).replace(".",","))}"></label></div>
   <div class="aksi2"><button type="button" class="btn" id="ed-simpan">Simpan</button>
-  <button type="button" class="btn ghost" id="ed-aktif" data-aktif="${b.active?"0":"1"}">${b.active?"Nonaktifkan":"Aktifkan"}</button></div></div>`}
+  <button type="button" class="btn ghost" id="ed-aktif" data-aktif="${b.active?"0":"1"}">${b.active?"Nonaktifkan":"Aktifkan"}</button></div>${vLokasi(b)}</div>`}
+function vLokasi(b){const l=lok(b.id);if(!l)return "";const P=T.pin;
+  return `<h4>Jenis &amp; tempat</h4><div class="aksi2"><label for="ed-jenis">Jenis<select id="ed-jenis">${Object.entries(JENIS).map(([k,v])=>`<option value="${k}"${l.jenis===k?" selected":""}>${v}</option>`).join("")}</select></label>
+    <label class="cek"><input type="checkbox" id="ed-etalase"${l.etalase?" checked":""}> Makanan siap jual di etalase</label></div>
+    <button type="button" class="btn sm ghost" id="ed-jenis-simpan">Simpan jenis</button>
+    <p class="small">Karavan <b>${esc(fmt(l.karavan))} ${esc(sat(b.unit))}</b> · Gudang <b>${esc(fmt(l.gudang))} ${esc(sat(b.unit))}</b></p>
+    <div class="aksi2"><label for="pin-qty">Pindah (${esc(sat(b.unit))})<input id="pin-qty" inputmode="decimal" autocomplete="off" value="${esc(P.qty)}"></label>
+    <label for="pin-dari">Arah<select id="pin-dari"><option value="gudang"${P.dari==="gudang"?" selected":""}>Gudang → karavan</option><option value="karavan"${P.dari==="karavan"?" selected":""}>Karavan → gudang</option></select></label></div>
+    <button type="button" class="btn sm ghost" id="pin-kirim">Pindahkan</button>
+    <label for="gud-hitung">Hitung gudang (${esc(sat(b.unit))}, angka pasti)<input id="gud-hitung" inputmode="decimal" autocomplete="off" value="${esc(T.gud)}"></label>
+    <button type="button" class="btn sm ghost" id="gud-kirim">Simpan hitung gudang</button>`}
+async function aksiStok(fn,args,teks){T.galat="";try{await A.rpc(fn,args);await Promise.all([muatStatus(),muatDraf()]);A.toast(teks)}catch(e){T.galat=A.errMsg(e)}A.render()}
+function bindLokasi(){const id=Number(T.edit),P=T.pin;
+  const js=$("ed-jenis-simpan");if(js)js.onclick=()=>aksiStok("pos_stok_jenis_set",{p_ing:id,p_jenis:$("ed-jenis").value,p_etalase:$("ed-etalase").checked},"Jenis tersimpan.");
+  const pq=$("pin-qty");if(pq)pq.oninput=()=>{P.qty=desimal(pq.value);pq.value=P.qty};
+  const pd=$("pin-dari");if(pd)pd.onchange=()=>{P.dari=pd.value};
+  const pk=$("pin-kirim");if(pk)pk.onclick=()=>{if(!angkaOk(P.qty)||keAngka(P.qty)<=0){T.galat="Isi jumlah pindah.";A.render();return}
+    const ke=P.dari==="gudang"?"karavan":"gudang";aksiStok("pos_stok_pindah",{p_ing:id,p_qty:keTeks(P.qty),p_dari:P.dari,p_ke:ke},"Stok dipindah.").then(()=>{if(!T.galat)P.qty=""})};
+  const gh=$("gud-hitung");if(gh)gh.oninput=()=>{T.gud=desimal(gh.value);gh.value=T.gud};
+  const gk=$("gud-kirim");if(gk)gk.onclick=()=>{if(!angkaOk(T.gud)){T.galat="Isi hitungan gudang.";A.render();return}
+    aksiStok("pos_stok_hitung_gudang",{p_items:[{ingredient_id:id,counted:keTeks(T.gud)}]},"Hitung gudang tersimpan.").then(()=>{if(!T.galat)T.gud=""})}}
+/* ---------- Daftar belanja per toko (saran 1, 18, 20, 21) ---------- */
+function vDaftar(){const D=T.daftar;if(!D)return `<section class="card"><p class="muted">Daftar belanja belum tersedia.</p></section>`;
+  if(!D.length)return `<section class="card" id="stok-daftar"><h3>Daftar belanja</h3><p class="muted">Semua stok aman. Belum ada yang perlu dibeli.</p></section>`;
+  return `<section class="card" id="stok-daftar"><h3>Daftar belanja</h3><p class="small muted">Stok di bawah batas menipis atau cukup kurang dari 2 hari. Jumlah beli sudah dikurangi yang sedang dipesan.</p>
+    ${D.map((g,i)=>`<div class="draf"><div class="head"><h4>${esc(g.toko)}</h4>${g.wa?`<a class="btn sm ghost" href="https://wa.me/${esc(String(g.wa).replace(/\D/g,"").replace(/^0/,"62"))}?text=${encodeURIComponent(teksPesan(g))}" target="_blank" rel="noopener">Pesan lewat WA</a>`:""}</div>
+      <ul>${g.barang.map(x=>`<li><b>${esc(x.nama)}</b>: sisa ${esc(fmt(x.sisa))} ${esc(sat(x.satuan))}${x.hari!=null?` (±${esc(fmt(x.hari))} hari)`:""}
+        ${x.beli?` → beli <b>${esc(fmt(x.beli))} ${esc(x.kemasan||"")}</b>`:" → cukup, sudah dipesan"}${Number(x.dipesan)?` · dipesan ${esc(fmt(x.dipesan))} ${esc(sat(x.satuan))}`:""}
+        ${x.terakhir?`<br><span class="small muted">terakhir ${esc(x.terakhir.toko)} ${esc(x.terakhir.tanggal)}: ${esc(rp(x.terakhir.per_satuan))}/${esc(sat(x.satuan))}</span>`:""}</li>`).join("")}</ul>
+      <button type="button" class="btn sm ghost" data-salin="${i}">Salin daftar</button></div>`).join("")}</section>`}
+const teksPesan=g=>"Halo, mau pesan:\n"+g.barang.filter(x=>x.beli).map(x=>`- ${x.nama} ${fmt(x.beli)} ${x.kemasan||""}`).join("\n");
+function bindDaftar(){document.querySelectorAll("[data-salin]").forEach(b=>b.onclick=async()=>{const g=T.daftar[Number(b.dataset.salin)];
+  try{await navigator.clipboard.writeText(teksPesan(g));A.toast("Daftar disalin.")}catch(e){A.toast("Gagal menyalin.")}})}
 async function simpanBahan(p,teks){T.galat="";
   try{await A.rpc("pos_ingredient_save",{p});await muatStatus();A.toast(teks||"Tersimpan.")}
   catch(e){T.galat=A.errMsg(e)}
@@ -94,7 +130,8 @@ function bindSisa(){
     const min=v("ed-min"),hrg=v("ed-harga"),isi=v("ed-isi");
     if(![min,hrg,isi].every(angkaOk)||keAngka(isi)<=0){T.galat="Isi angka yang benar (isi kemasan lebih dari 0).";A.render();return}
     simpanBahan({id:Number(T.edit),min_qty:keTeks(min),cost_per_unit:keTeks(hrg),buy_qty:keTeks(isi),buy_unit:$("ed-kemasan").value.trim()},"Bahan tersimpan.")};
-  const a=$("ed-aktif");if(a)a.onclick=()=>simpanBahan({id:Number(T.edit),active:a.dataset.aktif==="1"})}
+  const a=$("ed-aktif");if(a)a.onclick=()=>simpanBahan({id:Number(T.edit),active:a.dataset.aktif==="1"});
+  if(T.edit)bindLokasi()}
 
 /* ---------- Belanja masuk ---------- */
 const pakaiKemasan=b=>!!b&&!!b.buy_unit&&Number(b.buy_qty)!==1;
@@ -285,6 +322,7 @@ async function muatSelisih(dari,sampai){const L=T.sel;if(dari!==undefined){L.dar
   if(L.dari>L.sampai){L.galat="Tanggal Sampai tidak boleh sebelum tanggal Dari.";L.data=null;segar();return}
   L.memuat=true;L.galat="";segar();
   try{L.data=await A.rpc("pos_stock_report",{p_from:L.dari,p_to:L.sampai})}catch(e){L.galat=A.errMsg(e);L.data=null}
+  try{T.promo=await A.rpc("pos_stok_biaya_promo",{p_dari:L.dari,p_sampai:L.sampai})}catch(e){T.promo=null}
   L.memuat=false;segar()}
 const teksCup=c=>c==null?"":`≈ ${fmtTanda(c)} cup`;
 // Selisih tak terjelaskan = kekurangan hitung ÷ pemakaian seharusnya (terjual setelah batal + dipakai produksi).
@@ -320,6 +358,7 @@ function vSelisih(){const L=T.sel,d=L.data;
   const rows=d.rows.filter(r=>r.counts>0||Number(r.masuk)||Number(r.jual)||Number(r.produksi)||Number(r.koreksi)||Number(r.batal)),w=peringatanSelisih(rows,d),st=status(-Number(d.selisih_minus),Number(d.pakai_hitung_value),d),pw=persen(Number(d.waste_value),Number(d.pakai_value));
   return kepala+`${w.length?`<section class="card peringatan" role="alert" id="sel-peringatan"><h2>Perlu diperiksa (selisih di atas ${esc(fmt(d.selisih_max))}%)</h2>${w.map(x=>`<p class="warn">${x}</p>`).join("")}</section>`:""}
   <section class="card" id="sel-ringkas">
+    ${T.promo&&T.promo.porsi?`<div class="rg"><span>Porsi gratis (biaya promo)</span><span>${esc(fmt(T.promo.porsi))} porsi · ${rp(T.promo.nilai)}</span></div>`:""}
     <div class="rg"><span>Waste tercatat</span><span>${d.waste_value?`${esc(teksPct(pw))} · ${rp(d.waste_value)}`:"Rp0"}</span></div>
     <div class="rg"><span>Selisih tak terjelaskan</span><span class="waste-${st.kelas}">${d.counts?`${esc(teksPct(st.pct))} · ${esc(rpTanda(d.selisih_minus))} · ${esc(st.teks)}`:"belum dihitung"}</span></div>
     <div class="total"><span>Kekurangan</span><b${d.selisih_minus<0?' class="minus"':""}>${esc(rpTanda(d.selisih_minus))}</b></div>
@@ -382,13 +421,13 @@ function view(){
     ${T.hasil?`<p class="hasil" role="status" id="stok-hasil"><b>${esc(T.hasil)}</b></p>`:""}</section>`;
   if(T.sec==="selisih")return kepala+vSelisih();
   if(!T.st)return kepala+(T.memuat?A.kerangka(4):"");
-  return kepala+({sisa:vSisa,belanja:vBelanja,produksi:vProduksi,resep:vResep,hitung:vHitung}[T.sec])()}
+  return kepala+({sisa:vSisa,daftar:vDaftar,belanja:vBelanja,produksi:vProduksi,resep:vResep,hitung:vHitung}[T.sec])()}
 function bind(){
   const m=$("stok-muat");if(m)m.onclick=()=>{T.hasil="";if(T.sec==="selisih")muatSelisih();else muat()};
   document.querySelectorAll("[data-stok-seksi]").forEach(b=>b.onclick=()=>{if(T.sec===b.dataset.stokSeksi)return;
     T.sec=b.dataset.stokSeksi;T.hasil="";T.galat="";T.edit=null;A.render();if(T.sec==="selisih"&&!T.sel.data)muatSelisih()});
   if(!T.st&&T.sec!=="selisih")return;
-  ({sisa:bindSisa,belanja:bindBelanja,produksi:bindProduksi,resep:bindResep,selisih:bindSelisih,hitung:bindHitung}[T.sec])()}
+  ({sisa:bindSisa,daftar:bindDaftar,belanja:bindBelanja,produksi:bindProduksi,resep:bindResep,selisih:bindSelisih,hitung:bindHitung}[T.sec])()}
 function masuk(){if(!T.memuat)muat();if(T.sec==="selisih")muatSelisih()}
 window.KasirStok={view,bind,masuk,reset(){T=T0()},fmt,fmtTanda,sat,status,persen,teksPct,ALASAN_WASTE};
 })();
