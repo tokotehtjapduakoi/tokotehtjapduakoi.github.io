@@ -8,7 +8,8 @@ const GANTI=7000,AMBIL=20000,contoh=new URLSearchParams(location.search).has("co
 let antre=[],ke=0,since=null,lapis=0;
 $("tgl").textContent=I.tglWita(new Date(),"id");
 const sb=!contoh&&CFG.supabaseUrl&&window.supabase?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:false,autoRefreshToken:false}}):null;
-const url=x=>x.contoh||I.urlBerkas(CFG.supabaseUrl,x.photo_path,x.photo_sig);
+const url=x=>x.contoh||x.r2url||I.urlBerkas(CFG.supabaseUrl,x.photo_path,x.photo_sig);
+const siap=x=>x.contoh||x.photo_sig!=="r2"||x.r2url; // foto R2 tampil setelah URL sementaranya ada
 async function ambil(){
   if(contoh){antre=[1,2,3].map(n=>({id:"c"+n,contoh:"../../assets/og-image.jpg"}));return}
   if(!sb)return;
@@ -17,15 +18,17 @@ async function ambil(){
     antre=antre.filter(x=>!buang.has(x.id));
     for(const x of data.items||[])if(!antre.some(y=>y.id===x.id))antre.push(x);
     antre=antre.slice(-60);
+    const perlu=antre.filter(x=>x.photo_sig==="r2"&&(!x.r2url||Date.now()-x.r2t>5*3600e3)); // URL R2 berlaku 6 jam
+    if(perlu.length&&window.BoothR2){const u=await BoothR2.tv(CFG,perlu.map(x=>x.id));for(const x of perlu)if(u[x.id]){x.r2url=u[x.id];x.r2t=Date.now()}}
   }catch(e){console.error(e)} // sinyal putus: tetap putar antrean yang ada
 }
 function tampil(){
-  const ada=antre.length>0;$("poster").hidden=!ada;$("kosong").hidden=ada;if(!ada)return;
-  ke=ke%antre.length;const x=antre[ke++],img=lapis?$("f1"):$("f2"),lama=lapis?$("f2"):$("f1");lapis^=1;
+  const daftar=antre.filter(siap),ada=daftar.length>0;$("poster").hidden=!ada;$("kosong").hidden=ada;if(!ada)return;
+  ke=ke%daftar.length;const x=daftar[ke++],img=lapis?$("f1"):$("f2"),lama=lapis?$("f2"):$("f1");lapis^=1;
   img.onload=()=>{img.classList.add("on");lama.classList.remove("on")};img.src=url(x);
   $("no").textContent=`Bintang #${ke} malam ini`;
-  const n=antre.length,sisi=n>=3;$("kiri").hidden=$("kanan").hidden=!sisi; // dinding galeri bila foto cukup
-  if(sisi){$("pk").src=url(antre[(ke-2+n)%n]);$("pn").src=url(antre[ke%n])}
+  const n=daftar.length,sisi=n>=3;$("kiri").hidden=$("kanan").hidden=!sisi; // dinding galeri bila foto cukup
+  if(sisi){$("pk").src=url(daftar[(ke-2+n)%n]);$("pn").src=url(daftar[ke%n])}
 }
 document.addEventListener("click",()=>document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{}));
 if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(()=>{});

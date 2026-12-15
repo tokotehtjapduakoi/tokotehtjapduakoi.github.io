@@ -81,7 +81,7 @@ h2{font-family:var(--f-judul);text-transform:uppercase;letter-spacing:.03em}
 .kaki{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;text-align:left}
 .kaki .ig{font-weight:600;color:var(--hijau)}
 .member h2,.acara h2{font-size:22px}
-@media (prefers-color-scheme:dark){.kepala b,h1{color:var(--krem)}.chip-tema{background:var(--emas);color:var(--malam)}.tiga-langkah li{background:rgba(246,239,223,.06)}
+@media (prefers-color-scheme:dark){:root{--stempel:#EF6A5E}.kepala b,h1{color:var(--krem)}.chip-tema{background:var(--emas);color:var(--malam)}.tiga-langkah li{background:rgba(246,239,223,.06)}
   .foto{background:#18201b}.kaki .ig{color:var(--emas)}.stiker-simpan{background:var(--emas);color:var(--malam)}.stiker-simpan b{color:var(--marun)}}
 @media (prefers-reduced-motion:reduce){.kepala-logo,.foto img,.stempel-besar{animation:none}}
 @media (max-width:360px){.tiga-langkah li{font-size:14px}}
