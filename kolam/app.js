@@ -852,7 +852,7 @@ async function boot(){
   simpanKodeUrl();
   if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}
   sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-auth"},...(window.Gerak?{global:{fetch:Gerak.fetchBatas(20000)}}:{})}); // batas waktu jaringan: "Sinyal lemah, coba lagi."
-  $("app").innerHTML=`<p class="muted" style="text-align:center;padding:40px 0">Membuka kolam…</p>`;
+  $("app").innerHTML=G.pemuat?G.pemuat("Membuka kolam…"):`<p class="muted" style="text-align:center;padding:40px 0">Membuka kolam…</p>`;
   await loadRules();
   await masukAwal();render();await klaimTertunda();
   // Tombol Back HP: kembali ke tab sebelumnya, bukan keluar. Saat kartu sedang dibuka, Back diabaikan.

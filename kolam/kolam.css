@@ -42,14 +42,14 @@ p{margin:0}
 .brand{display:flex;align-items:center;gap:10px;position:relative}
 .brand .back{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:12px;background:var(--krem);color:var(--hijau);border:2px solid var(--line);text-decoration:none}
 .brand .back svg{width:20px;height:20px}
-.tjap{display:block;font:700 11.5px var(--f-tjap);letter-spacing:.22em;color:var(--emas)}
+.tjap{display:block;font:700 12px var(--f-tjap);letter-spacing:.22em;color:var(--emas)}
 .top h1{color:var(--krem);font-size:32px;line-height:1}
 .hi{font-size:14.5px;color:#d9e6dc}.hi b{color:var(--krem)}
 .wallet{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px}
 .wallet div{background:var(--hijau-gelap);border:2px solid #000;border-radius:14px;padding:8px 10px;display:grid;min-width:0}
 .wallet b{font:700 26px/1.1 var(--f-display);font-variant-numeric:tabular-nums;color:var(--krem)}
 .wallet div:first-child b{color:var(--emas);font-size:30px}
-.wallet span{font-size:11.5px;color:#b9cdbf;line-height:1.25}
+.wallet span{font-size:12px;color:#b9cdbf;line-height:1.25}
 .head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .head h1{color:var(--koi)}
 
@@ -108,7 +108,7 @@ input::placeholder{color:var(--muted);opacity:.6}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 
 /* ---------- buka kartu ---------- */
-.reveal{position:fixed;inset:0;background:radial-gradient(circle at 50% 42%,#123d2b 0,#06140e 70%);display:grid;place-items:center;z-index:30;padding:calc(env(safe-area-inset-top,0px) + 20px) max(20px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 20px) max(20px,env(safe-area-inset-left,0px));overflow:hidden}
+.reveal{position:fixed;inset:0;overscroll-behavior:contain;background:radial-gradient(circle at 50% 42%,#123d2b 0,#06140e 70%);display:grid;place-items:center;z-index:30;padding:calc(env(safe-area-inset-top,0px) + 20px) max(20px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 20px) max(20px,env(safe-area-inset-left,0px));overflow:hidden}
 .reveal::before{content:"";position:absolute;width:170vmax;height:170vmax;left:50%;top:42%;translate:-50% -50%;background:repeating-conic-gradient(from 0deg,var(--ray,#ffffff) 0 6deg,transparent 6deg 18deg);opacity:0;transition:opacity .5s ease;animation:spin 18s linear infinite;-webkit-mask:radial-gradient(circle,#000 0,transparent 60%);mask:radial-gradient(circle,#000 0,transparent 60%)}
 .reveal.open::before{opacity:.18}
 .reveal.r-SR{--ray:#ff8fa0}.reveal.r-UR{--ray:#ffd66e}
@@ -255,11 +255,11 @@ nav.tabs button span,nav.tabs button{text-overflow:ellipsis}
 .wflip.balik .wmuka{opacity:0}.wflip.balik .wbalik{opacity:1;transform:rotateX(180deg)}
 .wflip b{font:700 26px/1.1 var(--f-display);font-variant-numeric:tabular-nums;color:var(--krem)}
 .wflip:first-child b{color:var(--emas);font-size:30px}
-.wflip span span,.wmuka>span{font-size:11.5px;color:#b9cdbf;line-height:1.25}
+.wflip span span,.wmuka>span{font-size:12px;color:#b9cdbf;line-height:1.25}
 .wflip .wmuka b,.wflip .wmuka>span{overflow-wrap:anywhere}
 .wflip:focus-visible{outline:3px solid var(--emas);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.top .koi-renang{animation:none;left:auto;right:110px}.wflip{transition:none}.wflip.balik,.wflip.balik .wbalik{transform:none}}
-.wflip .wbalik{grid-area:auto;position:absolute;inset:0;overflow:hidden;font-size:11.5px;padding:6px 8px}
+.wflip .wbalik{grid-area:auto;position:absolute;inset:0;overflow:hidden;font-size:12px;padding:6px 8px}
 
 /* ---------- Review desain 3 Des: koi asli, contoh kartu, kontras, tombol, layar lebar ---------- */
 .tjap{color:#EBCF8E;font-size:13px} /* emas terang: 6,5:1 di atas hijau (sebelumnya 4,1:1) */
@@ -346,7 +346,7 @@ details.lipat ol.perk{margin-bottom:4px}
 .tarikan{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:4px}
 .tarikan div{display:grid;justify-items:center;gap:2px;padding:8px 2px;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
 .tarikan b{font:700 22px/1 var(--f-display);color:var(--t-tarik)}
-.tarikan span{font-size:11.5px;letter-spacing:-.01em;font-weight:600;color:var(--muted);white-space:nowrap}
+.tarikan span{font-size:12px;letter-spacing:-.01em;font-weight:600;color:var(--muted);white-space:nowrap}
 .ket{margin-top:-4px}
 
 ul.hadiah{list-style:none;margin:0;padding:0;display:grid;gap:10px}

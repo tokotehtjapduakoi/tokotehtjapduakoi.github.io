@@ -510,6 +510,8 @@ h1, h2, h3, p, li, a, span { overflow-wrap: break-word; }
 .pita__isi { display: flex; align-items: center; gap: 18px; padding: 12px 9px; white-space: nowrap; }
 .pita__isi span { font: 600 1.15rem/1 var(--f-judul); letter-spacing: .06em; text-transform: uppercase; }
 .pita__isi b { color: var(--emas); font-size: .7rem; }
+/* jeda saat disentuh/ditahan atau disorot, supaya nama menu bisa dibaca */
+.pita.jeda .pita__jalan, .pita:hover .pita__jalan { animation-play-state: paused; }
 @keyframes pita { to { transform: translateX(-50%); } }
 
 /* angka langkah memantul sekali saat panel muncul */

@@ -85,7 +85,7 @@ function vRuang(){const r=V.room,S=V.seats,link=location.origin+location.pathnam
   <section class="card"><h2>Pemain (${S.length}/4)</h2><ol class="peringkat">${[0,1,2,3].map(i=>{const s=S.find(x=>x.seat===i);return `<li class="${s&&s.me?"aku":""}"><span class="no">${i+1}</span><span>${s?esc(s.name)+(s.host?" · tuan rumah":""):`<span class="muted">kosong</span>`}</span><b></b></li>`}).join("")}</ol>
    <p class="small muted">${r.max_hands} tangan · faan minimal ${r.min_faan}. ${S.length<4?"Kalau mulai dengan 2-3 orang dipakai aturan 3 pemain (Sanma): Karakter 2-8 tidak dipakai dan tidak ada Chow.":"4 pemain: aturan Hong Kong penuh."}</p>
    <p class="small">Belum pernah main? <a href="cara-main.html" target="_blank" rel="noopener">Baca cara main lengkap</a> sebelum mulai.</p>
-   ${r.host?`<button type="button" class="btn gold" id="mulai"${S.length>=2&&!busy?"":" disabled"}>${S.length>=2?"Mulai main":"Tunggu minimal 1 teman"}</button>`:`<p class="small">Menunggu tuan rumah memulai...</p>`}
+   ${r.host?`<button type="button" class="btn gold" id="mulai"${S.length>=2&&!busy?"":" disabled"}>${S.length>=2?"Mulai main":"Tunggu minimal 1 teman"}</button>`:`<p class="small">Menunggu tuan rumah memulai…</p>`}
    <button type="button" class="btn ghost" id="keluar"${busy?" disabled":""}>${r.host?"Batalkan room":"Keluar dari room"}</button></section>`}
 
 function sisa(){const d=V.hand&&V.hand.deadline;if(!d)return "";const s=Math.max(0,Math.round((new Date(d).getTime()+geser-Date.now())/1000));return s+" dtk"}
