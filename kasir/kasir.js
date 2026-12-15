@@ -603,7 +603,7 @@ function batasLibur(d,hari){if(!hari)return null;const r=d.rules||{},t=new Date(
   return {ramai,butuh,telat:LB.jenis==="libur"&&selisih<butuh}}
 // Jatah libur per bulan (Tahap 22). null = tanpa batas / data lama.
 function jatahLibur(d,hari){const q=d.kuota;if(!q)return null;const b=(hari||new Date(Date.now()+8*36e5).toISOString()).slice(0,7),x=(q.bulan||{})[b];if(!x||!x.maks)return null;
-  return {maks:x.maks,pakai:Number(x.pakai||0),bulan:b,sakit:!!q.sakit,potong:Number(q.potong||0)}}
+  return {maks:x.maks,pakai:Number(x.pakai||0),bulan:b,sakit:!!q.sakit,potong:Number(x.potong??q.potong??0)}}
 const teksBulan=b=>new Date(b+"-01T00:00:00Z").toLocaleDateString("id-ID",{month:"long",year:"numeric",timeZone:"UTC"});
 function vLiburSaya(d){const saya=(d.leave||[]).map(l=>`<div class="rg"><span>${esc(l.day.slice(5))} · ${esc(l.kind)}${l.late?" · terlambat":""}${l.clash?" · bentrok":""}</span>
     <span class="lencana ${l.status==="ditolak"?"merah":l.status==="menunggu"?"kuning":"hijau"}">${esc(STATUS_LIBUR[l.status]||l.status)}</span></div>`).join("");
@@ -737,9 +737,9 @@ function bindPecahan(){if(!$("hitung")){PC={buka:false,n:{}};return}const b=$("p
     const t=PECAHAN.reduce((a,v)=>a+v*angka(PC.n[v]),0),h=$("hitung");if(h){h.value=String(t);h.dispatchEvent(new Event("input"))}})}
 const selisihTeks=n=>(n<0?"−":"+")+rp(Math.abs(n));
 function vTanpaShift(){const w=S.me.handover_waiting;
-  if(B.hasil){const x=B.hasil.selisih;
+  if(B.hasil){const ok=B.hasil.cocok;
     return `<section class="card"><h2>Laci diterima</h2>
-    ${x===0?`<p>Hitunganmu cocok dengan ${B.hasil.forced?"uang yang seharusnya ada":"kasir sebelumnya"}. Tidak ada selisih.</p>`:`<p class="selisih" role="status">Selisih ${esc(selisihTeks(x))}</p><p class="muted small">Hitunganmu ${x<0?"kurang":"lebih"} ${rp(Math.abs(x))} dari ${B.hasil.forced?"uang yang seharusnya ada":"hitungan kasir sebelumnya"}. Pemilik akan melihat selisih ini.</p>`}
+    ${ok?`<p>Hitunganmu cocok dengan ${B.hasil.forced?"uang yang seharusnya ada":"kasir sebelumnya"}.</p>`:`<p class="selisih" role="status">Ada selisih</p><p class="muted small">Hitunganmu tidak sama dengan ${B.hasil.forced?"uang yang seharusnya ada":"hitungan kasir sebelumnya"}. Pemilik akan melihatnya.</p>`}
     <button type="button" class="btn" id="mulai-jual">Mulai jual</button></section>`}
   if(S.tutup)return `<section class="card"><h2>${S.tutup.handover?"Laci diserahkan":"Toko ditutup"}</h2>
     <p class="muted">${S.tutup.handover?"Menunggu kasir berikutnya menerima laci. Kamu bisa keluar.":"Shift sudah ditutup. Terima kasih!"}</p>
@@ -765,7 +765,7 @@ function bindTanpaShift(){bindPecahan();bindCeklis();bindAbsen();
     try{await fn()}catch(e){B.pesan=errMsg(e)}B.sibuk=false;render()}};
   kerja("buka",async()=>{await rpc("pos_shift_open",{p_device:S.device,p_cash_start:angka(B.modal)});S.tutup=null;B=B0();await muatMe()});
   kerja("terima",async()=>{const r=await rpc("pos_shift_receive",{p_device:S.device,p_count:angka(B.hitung)});
-    S.tutup=null;B={...B0(),hasil:{selisih:r.selisih,forced:!!r.forced}}})}
+    S.tutup=null;B={...B0(),hasil:{cocok:!!r.cocok,forced:!!r.forced}}})}
 
 /* ---------- Kas: serah terima / tutup toko ---------- */
 const K0=()=>({mode:null,hitung:"",alasan:"",foto:null,fotoUrl:null,fotoPath:null,sibuk:false,pesan:"",yakin:false,wJenis:"menu",wId:"",catatan:""});

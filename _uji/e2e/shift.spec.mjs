@@ -83,7 +83,7 @@ test("buka-jual-serah terima-terima", () => lingkungan(async ({ server, browser,
   assert.equal(await b.page.getByRole("button", { name: "Teh Tarik" }).count(), 0);
   await b.page.getByLabel("Uang di laci (Rp)").fill("125000");
   await b.page.getByRole("button", { name: "Terima laci" }).click();
-  await b.page.getByText("Selisih −Rp5.000").waitFor();
+  await b.page.getByText("Ada selisih").waitFor();
   await b.page.getByRole("button", { name: "Mulai jual" }).click();
   await b.page.getByRole("button", { name: "Teh Tarik" }).waitFor();
   const baru = await sql.query("select cash_start, received_from is not null as dari from pos_shifts where closed_at is null");

@@ -27,7 +27,7 @@ def test_shift_lama_ditutup_otomatis(db, laci):
     assert db.sql("select action from pos_audit where tbl = 'pos_shifts'") == [("tutup_otomatis",)]
     # laci dihitung kasir berikutnya (boleh kasir yang sama)
     r = laci.terima(laci.a, 50000)
-    assert r["forced"] is True and r["selisih"] == 0
+    assert r["forced"] is True and r["cocok"] is True
 
 
 def test_shift_baru_tidak_ditutup(db, laci):

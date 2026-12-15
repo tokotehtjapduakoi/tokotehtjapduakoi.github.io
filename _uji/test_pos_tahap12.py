@@ -22,7 +22,7 @@ def test_target_per_hari(db):
     db.sql(f"select pos_weekday_targets_set({arr})", sebagai=laci.pemilik)
     s = laci.buka(laci.a, 0)
     laci.jual(laci.a, s["id"], 50000)
-    assert j(db, "select pos_me('dev1')", laci.a)["target_pct"] == 25
+    assert j(db, "select pos_me('dev1')", laci.a)["target_pct"] is None  # 16 Des: tidak dikirim ke kasir
     assert j(db, "select pos_report()", laci.pemilik)["target"] == 200000
     db.sql("select pos_weekday_targets_set(null)", sebagai=laci.pemilik)
     assert j(db, "select pos_report()", laci.pemilik)["target"] == 100000
