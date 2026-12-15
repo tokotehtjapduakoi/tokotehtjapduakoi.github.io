@@ -48,7 +48,7 @@ test("pemilik: Keuangan dari Beranda, catat kas di tangan, atur, laba rugi", asy
     await page.locator(".keu-kantong", { hasText: "Rp500.000" }).waitFor();
     await page.getByRole("button", { name: "Es batu" }).click();
     await page.getByLabel("Jumlah (Rp)").fill("20000");
-    await page.getByRole("button", { name: "Catat" }).click();
+    await page.getByRole("button", { name: "Catat", exact: true }).click();
     await page.locator(".keu-kantong", { hasText: "Rp480.000" }).waitFor();
     await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(LAYAR, "keu-kas-di-tangan.png"), fullPage: true });
