@@ -161,6 +161,35 @@
     });
   }
 
+  /* Hiasan tambahan di pita ruko, orang lidi tetap ada (pemilik 15 Des: "generate kan D E F G H terus tetap stick man ada").
+     Pratinjau: ?hiasan=D | E | F | G | H (boleh digabung, mis. ?hiasan=DE). Bawaan nanti di config.js C.hiasan. */
+  var hiasan = String(new URLSearchParams(location.search).get("hiasan") || C.hiasan || "").toUpperCase();
+  var lapisH = d.querySelector(".hero__lapis");
+  if (lapisH && hiasan) {
+    var tambahH = function (html) { lapisH.insertAdjacentHTML("beforeend", html); };
+    if (hiasan.indexOf("D") >= 0) {   // bendera koi berkibar di tiang ruko (gambar koi logo)
+      [["27%", "pyang"], ["66%", "pyin"]].forEach(function (b, i) {
+        tambahH('<div class="bendera-koi" style="left:' + b[0] + ';--i:' + i + '" aria-hidden="true"><i class="bk-tiang"></i><img src="assets/koi/' + b[1] + '.webp" alt="" width="460" height="305" decoding="async"></div>');
+      });
+    }
+    if (hiasan.indexOf("E") >= 0) {   // daun teh & kelopak tertiup angin
+      var daun = "";
+      for (var k = 0; k < 7; k++) daun += '<svg class="daun-teh" style="--i:' + k + ';top:' + (12 + (k * 37) % 60) + '%" viewBox="0 0 20 12" aria-hidden="true"><path d="' + (k % 3 === 2 ? "M10 1 C14 1 18 5 10 11 C2 5 6 1 10 1Z" : "M1 6 C5 0 15 0 19 6 C15 12 5 12 1 6Z M1 6 H19") + '"/></svg>';
+      tambahH('<div class="angin-daun" aria-hidden="true">' + daun + '</div>');
+    }
+    if (hiasan.indexOf("F") >= 0 && trotoar) {   // gerobak es teh mini lewat
+      trotoar.insertAdjacentHTML("beforeend", '<svg class="gerobak-esteh" viewBox="0 0 90 60" aria-hidden="true"><path class="ge-payung" d="M10 18 Q45 -4 80 18 Z"/><path class="ge-tiang" d="M45 14 V30"/><rect class="ge-badan" x="12" y="28" width="60" height="20" rx="3"/><text x="42" y="42" text-anchor="middle">ES TEH</text><path class="ge-pegangan" d="M72 32 H86"/><circle class="ge-roda" cx="24" cy="51" r="6"/><circle class="ge-roda" cx="60" cy="51" r="6"/></svg>');
+    }
+    if (hiasan.indexOf("G") >= 0) {   // lampion kecil naik pelan
+      var lam = "";
+      for (var m = 0; m < 4; m++) lam += '<i class="lampion-kecil" style="--i:' + m + ';left:' + (14 + m * 23) + '%"></i>';
+      tambahH('<div class="lampion-naik-kecil" aria-hidden="true">' + lam + '</div>');
+    }
+    if (hiasan.indexOf("H") >= 0 && trotoar) {   // gelas teh tarik meluncur (gambar sementara; nanti foto cup asli)
+      trotoar.insertAdjacentHTML("beforeend", '<svg class="gelas-meluncur" viewBox="0 0 40 60" aria-hidden="true"><path class="gm-gelas" d="M6 10 H34 L30 56 H10 Z"/><path class="gm-teh" d="M8 24 H32 L30 54 H10 Z"/><path class="gm-busa" d="M8 24 H32 L31.4 30 H8.6 Z"/><circle class="gm-logo" cx="20" cy="40" r="6"/><path class="gm-tutup" d="M4 10 H36 V6 H4 Z"/><path class="gm-sedotan" d="M24 6 L28 -4"/></svg>');
+    }
+  }
+
   /* Pengganti orang lidi di trotoar (pemilik: "stick man yang gerak perlu diganti"). Pratinjau: ?pejalan=koi | kucing | kosong.
      Setelah pemilik memilih, pilihan itu jadi bawaan (C.pejalan di config.js). */
   var pejalan = new URLSearchParams(location.search).get("pejalan") || C.pejalan || "";

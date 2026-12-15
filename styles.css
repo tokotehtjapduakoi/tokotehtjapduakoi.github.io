@@ -932,3 +932,30 @@ html.ringan .koi-lewat, html.ringan .kucing-jalan { animation: none; }
 html.kaya .papan-kapur--gantung { animation: papan-ayun 6s ease-in-out infinite; }
 @keyframes papan-ayun { 0%, 100% { transform: rotate(-1deg); } 50% { transform: rotate(1deg); } }
 @media (prefers-reduced-motion: reduce) { html.kaya .papan-kapur--gantung { animation: none; } }
+
+/* Hiasan pita ruko (pratinjau ?hiasan=D..H); orang lidi tetap jalan */
+.bendera-koi { position: absolute; top: 4%; width: 15%; min-width: 64px; height: 30%; z-index: 1; pointer-events: none; }
+.bendera-koi .bk-tiang { position: absolute; left: 0; top: 0; bottom: -10%; width: 3px; background: #5e3a1d; border-radius: 2px; }
+.bendera-koi .bk-tiang::before { content: ""; position: absolute; top: -5px; left: -3px; width: 9px; height: 9px; border-radius: 50%; background: #C9A24B; }
+.bendera-koi img { position: absolute; left: 3px; top: 2%; width: 100%; height: auto; max-width: none; transform-origin: 0 40%; animation: kibar 2.8s ease-in-out infinite; animation-delay: calc(var(--i) * -1.3s); }
+@keyframes kibar { 0%, 100% { transform: skewY(0) scaleX(1) rotate(2deg); } 30% { transform: skewY(-6deg) scaleX(.94) rotate(-2deg); } 65% { transform: skewY(5deg) scaleX(1.02) rotate(3deg); } }
+.angin-daun { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.daun-teh { position: absolute; left: -24px; width: 18px; height: 11px; fill: #3f7a4a; stroke: #1f4a2b; stroke-width: 1; animation: daun-terbang 11s linear infinite; animation-delay: calc(var(--i) * -1.6s); }
+.daun-teh:nth-child(3n) { fill: #f2c46b; stroke: #a37a2a; }
+@keyframes daun-terbang { from { transform: translateX(0) translateY(0) rotate(0); } 50% { transform: translateX(55vw) translateY(14px) rotate(220deg); } to { transform: translateX(calc(100vw + 40px)) translateY(-6px) rotate(460deg); } }
+.gerobak-esteh { position: absolute; bottom: 0; height: 80%; width: auto; animation: lewat-balik 34s linear infinite; animation-delay: -20s; }
+.ge-payung { fill: #B3262E; stroke: #08301F; stroke-width: 1.5; }
+.ge-tiang, .ge-pegangan { stroke: #08301F; stroke-width: 2.5; fill: none; }
+.ge-badan { fill: #F6EFDF; stroke: #08301F; stroke-width: 2; }
+.gerobak-esteh text { font: 700 9px var(--f-judul); fill: #0E4D32; transform: scaleX(-1); transform-box: fill-box; transform-origin: center; }
+.ge-roda { fill: #08301F; }
+.lampion-naik-kecil { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.lampion-kecil { position: absolute; bottom: 18%; width: 12px; height: 16px; border-radius: 45% 45% 40% 40%; background: radial-gradient(circle at 50% 40%, #ffd98a, #d8342b 60%, #8e1616); box-shadow: 0 0 10px #ff8a3d; opacity: 0;
+  animation: lampion-terbang 9s ease-in infinite; animation-delay: calc(var(--i) * -2.3s); }
+@keyframes lampion-terbang { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } 100% { transform: translateY(-260%) translateX(10px); opacity: 0; } }
+.gelas-meluncur { position: absolute; bottom: 0; height: 75%; width: auto; animation: lewat 24s linear infinite; animation-delay: -14s; }
+.gm-gelas { fill: rgba(255,255,255,.55); stroke: #08301F; stroke-width: 1.6; }
+.gm-teh { fill: #b9773b; } .gm-busa { fill: #f3dfc0; } .gm-logo { fill: #0E4D32; stroke: #C9A24B; stroke-width: 1; }
+.gm-tutup { fill: #F6EFDF; stroke: #08301F; stroke-width: 1.4; } .gm-sedotan { stroke: #B3262E; stroke-width: 2.5; stroke-linecap: round; }
+@media (prefers-reduced-motion: reduce) { .bendera-koi img, .daun-teh, .gerobak-esteh, .lampion-kecil, .gelas-meluncur { animation: none; } .daun-teh, .lampion-kecil { display: none; } }
+html.ringan .bendera-koi img, html.ringan .daun-teh, html.ringan .lampion-kecil { animation: none; }
