@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
+import pg from "pg";
 
 // Playwright sudah terpasang global di /opt/node-tools (jangan npm install browser).
 const require = createRequire("/opt/node-tools/node_modules/");
@@ -40,7 +41,7 @@ export async function jalankanServer(conninfo) {
   const p = spawn("node", [path.join(UJI, "server_tiruan.mjs"), "--db", conninfo, "--port", "0", "--web", AKAR],
     { stdio: ["ignore", "pipe", "inherit"] });
   const url = (await tungguBaris(p, /^siap /)).slice(5).trim();
-  return { url, tutup: () => { p.kill(); return berhenti(p); } };
+  return { url, conninfo, tutup: () => { p.kill(); return berhenti(p); } };
 }
 
 /** Konteks + halaman baru (localStorage kosong = HP baru) dengan config.js diarahkan ke server tiruan.
@@ -129,10 +130,14 @@ export async function siapJual(page, buka, server, email = "ocha@uji.id", timban
   await rpcSebagai(server, email, "pos_shift_open", { p_device: device, p_cash_start: 100000 })
     .catch((e) => { if (!/Masih ada shift terbuka/.test(e.message)) throw e; });
   // Timbang bahan kunci saat buka (stok c) diisi lewat server supaya uji lain langsung ke layar jual.
-  if (timbangBuka) {
-    const bl = await rpcSebagai(server, email, "pos_stok_buka_list", {}).catch(() => null);
-    if (bl && !bl.sudah && (bl.items || []).length)
-      await rpcSebagai(server, email, "pos_stok_hitung_buka", { p_items: bl.items.map((b) => ({ ingredient_id: b.id, counted: "1" })) });
+  // Tanda "sudah timbang" langsung di DB (tanpa gerak stok) supaya angka stok uji lain tidak berubah.
+  if (timbangBuka && server.conninfo) {
+    const c = new pg.Client({ connectionString: server.conninfo });
+    await c.connect();
+    try {
+      await c.query(`insert into pos_stock_counts(shift_id, by_user, kind) select s.id, s.cashier, 'buka' from pos_shifts s
+        join auth.users u on u.id = s.cashier where u.email = $1 and s.closed_at is null`, [email]);
+    } catch (e) { /* SQL stok belum ada: tidak ada langkah buka */ } finally { await c.end(); }
   }
   await page.getByRole("button", { name: "Cek lagi" }).click();
   await page.locator(timbangBuka ? "button:has-text('Teh Tarik')" : "#timbang-buka").first().waitFor();

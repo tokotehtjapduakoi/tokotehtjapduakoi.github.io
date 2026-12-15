@@ -509,6 +509,7 @@ function bindJual(){
   bindSpot();bindBuka();
   if(S.tab==="nota"){bindNota();return}
   if(S.tab==="kas"){bindKas();return}
+  if(perluBuka())return; // layar jual berisi "Timbang bahan kunci" saja: belum ada menu untuk diikat
   if(J.tahap==="selesai"){$("baru").onclick=()=>{J=J0();render()};bindCetak(()=>dataStruk(J.selesai));
     const wi=$("wa-pelanggan"),wl=$("kirim-wa");
     const bn=$("bagi-nota");if(bn)bn.onclick=async()=>{const u=bn.dataset.link; // nomor/email pelanggan tidak disimpan
