@@ -77,3 +77,10 @@ def test_faktor_akhir_pekan(t):
     hari = int(t.db.sql("select extract(dow from now() at time zone 'Asia/Makassar')")[0][0])
     teh = next(x for g in t.j("select pos_stok_belanja()", LAYANAN) for x in g["barang"] if x["id"] == t.teh)
     assert teh["beli"] == (3 if hari in (4, 5, 6) else 2)  # kemasan kg (1.000 g): 2× minimum, × 1,5 Kamis–Sabtu
+
+
+def test_kru_besok_beli_hanya_nama(t):
+    t.db.sql(f"update pos_ingredients set min_qty = 1000 where id = {t.teh}")
+    assert "Teh daun" in t.j("select pos_stok_besok_beli()", t.kasir)
+    with pytest.raises(SqlError):
+        t.db.sql("select pos_stok_besok_beli()", sebagai={"role": "anon"})
