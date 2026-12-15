@@ -11,3 +11,6 @@ drop function if exists public.pos_stok_cari_bahan(text);
 drop function if exists public.pos__draf_baris(jsonb);
 drop table if exists public.pos_stock_drafts;
 drop table if exists public.pos_ingredient_aliases;
+drop function if exists public.pos_stok_hpp_cara_set(text);
+alter table public.pos_settings drop constraint if exists pos_settings_hpp_cara_ok;
+alter table public.pos_settings drop column if exists hpp_cara;

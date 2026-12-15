@@ -30,6 +30,14 @@ create table if not exists public.pos_stock_drafts(
 );
 create index if not exists pos_stock_drafts_status on public.pos_stock_drafts(status, dibuat_at desc);
 
+-- Saran 61: cara hitung harga per satuan saat belanja disetujui. 'rata' = rata-rata tertimbang (bawaan), 'terakhir' = harga beli terakhir.
+alter table public.pos_settings add column if not exists hpp_cara text not null default 'rata';
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'pos_settings_hpp_cara_ok') then
+    alter table public.pos_settings add constraint pos_settings_hpp_cara_ok check (hpp_cara in ('rata','terakhir'));
+  end if;
+end $$;
+
 alter table public.pos_ingredient_aliases enable row level security;
 alter table public.pos_stock_drafts enable row level security;
 revoke all on table public.pos_ingredient_aliases, public.pos_stock_drafts from public, anon, authenticated;
@@ -120,15 +128,15 @@ begin
   return v_baris;
 end $$;
 
--- Daftar draf: yang menunggu dulu, lalu 20 terakhir yang sudah diputus. Pemilik atau Claude.
+-- Daftar draf {hpp_cara, draf:[...]}: yang menunggu dulu, lalu 20 terakhir yang sudah diputus. Pemilik atau Claude.
 create or replace function public.pos_stok_draf_list() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 begin
   perform pos__stock_actor();
-  return coalesce((select jsonb_agg(to_jsonb(d) - 'diputus_oleh' order by d.status <> 'draf', d.dibuat_at desc)
+  return jsonb_build_object('hpp_cara', (select hpp_cara from pos_settings where id = 1), 'draf', coalesce((select jsonb_agg(to_jsonb(d) - 'diputus_oleh' order by d.status <> 'draf', d.dibuat_at desc)
     from (select * from pos_stock_drafts where status = 'draf'
           union all
-          (select * from pos_stock_drafts where status <> 'draf' order by diputus_at desc limit 20)) d), '[]');
+          (select * from pos_stock_drafts where status <> 'draf' order by diputus_at desc limit 20)) d), '[]'));
 end $$;
 
 -- Setujui (HANYA pemilik dengan MFA; Claude tidak bisa menyetujui drafnya sendiri).
@@ -167,7 +175,9 @@ begin
     v_baru := v_cpu;
     if x ? 'harga_total' then
       v_total := v_total + (x->>'harga_total')::numeric;
-      v_baru := round((v_lama * v_cpu + (x->>'harga_total')::numeric * 1.08) / (v_lama + v_qty), 4);
+      v_baru := case when (select hpp_cara from pos_settings where id = 1) = 'terakhir'
+                     then round((x->>'harga_total')::numeric * 1.08 / v_qty, 4)
+                     else round((v_lama * v_cpu + (x->>'harga_total')::numeric * 1.08) / (v_lama + v_qty), 4) end;
       update pos_ingredients set cost_per_unit = v_baru,
         buy_unit = coalesce(x->>'kemasan', buy_unit), buy_qty = (x->>'isi_per_kemasan')::numeric where id = v_ing;
       perform pos__audit('pos_ingredients', v_ing::text, 'harga', jsonb_build_object('cost_per_unit', v_cpu),
@@ -206,6 +216,18 @@ begin
   update pos_stock_drafts set dompet_dicatat = true where id = p_id and status = 'disetujui' and not dompet_dicatat;
   return found;
 end $$;
+
+create or replace function public.pos_stok_hpp_cara_set(p_cara text) returns text
+language plpgsql security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if coalesce(p_cara, '') not in ('rata','terakhir') then raise exception 'Pilih rata atau terakhir'; end if;
+  update pos_settings set hpp_cara = p_cara where id = 1;
+  perform pos__audit('pos_settings', '1', 'hpp_cara', null, jsonb_build_object('hpp_cara', p_cara));
+  return p_cara;
+end $$;
+revoke execute on function public.pos_stok_hpp_cara_set(text) from public, anon;
+grant execute on function public.pos_stok_hpp_cara_set(text) to authenticated;
 
 -- Cari bahan dari teks nota (nama atau merek yang pernah disetujui). Untuk Claude saat mengisi draf.
 create or replace function public.pos_stok_cari_bahan(p_teks text) returns jsonb

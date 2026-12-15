@@ -59,7 +59,7 @@ def test_draf_tidak_mengubah_stok_dan_hanya_pemilik_yang_menyetujui(t):
         t.draf(baris_teh(t), sebagai=t.kasir)
     with pytest.raises(SqlError):
         t.db.sql("select pos_stok_draf_list()", sebagai={"role": "anon"})
-    daftar = t.j("select pos_stok_draf_list()", t.pemilik)
+    daftar = t.j("select pos_stok_draf_list()", t.pemilik)["draf"]
     assert [x["status"] for x in daftar] == ["draf"] and "diputus_oleh" not in daftar[0]
 
 
@@ -143,3 +143,15 @@ def test_cari_bahan_nama_dan_merek(t):
     assert {(x["bahan_id"], x["cocok"]) for x in hasil} == {(t.teh, "merek")}
     with pytest.raises(SqlError):
         t.db.sql("select pos_stok_cari_bahan('teh')", sebagai=t.kasir)
+
+
+def test_cara_hpp_harga_terakhir(t):
+    t.setujui(t.draf(baris_teh(t))["id"])  # 54/g
+    with pytest.raises(SqlError, match="Khusus pemilik"):
+        t.db.sql("select pos_stok_hpp_cara_set('terakhir')", sebagai=LAYANAN)
+    t.db.sql("select pos_stok_hpp_cara_set('terakhir')", sebagai=t.pemilik)
+    assert t.j("select pos_stok_draf_list()", t.pemilik)["hpp_cara"] == "terakhir"
+    t.setujui(t.draf(baris_teh(t, jumlah_kemasan=1, harga_total=60000))["id"])
+    assert t.cpu(t.teh) == Decimal("64.8000")  # 60.000 × 1,08 ÷ 1.000, tanpa rata-rata
+    with pytest.raises(SqlError, match="rata atau terakhir"):
+        t.db.sql("select pos_stok_hpp_cara_set('acak')", sebagai=t.pemilik)

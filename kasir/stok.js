@@ -31,7 +31,8 @@ const R0=()=>({hasil:"",jumlah:"",inputs:[{bahan:"",qty:""}],catatan:"",sibuk:fa
 const T0=()=>({sec:"sisa",st:null,cat:null,memuat:false,galat:"",hasil:"",edit:null,baru:{nama:"",unit:"g"},
   masuk:M0(),prod:R0(),resep:{vid:"",rows:null,tambah:{bahan:"",qty:""},rasa:"",yakin:null,sibuk:false,pesan:""},
   sel:{dari:"",sampai:"",data:null,memuat:false,galat:""},
-  hit:{isi:{},foto:null,fotoUrl:null,fotoPath:null,sibuk:false,pesan:"",hasil:null}});
+  hit:{isi:{},foto:null,fotoUrl:null,fotoPath:null,sibuk:false,pesan:"",hasil:null},
+  draf:null,drSibuk:false,drPesan:""});
 let T=T0();
 const segar=()=>{if(S.screen==="jual"&&S.tab==="stok")A.render()};
 const bahanList=()=>(T.st&&T.st.ingredients)||[];
@@ -43,7 +44,9 @@ const opsiBahan=(pilih,daftar,kosong)=>`<option value="">${esc(kosong||"Pilih ba
 async function muat(){T.memuat=true;T.galat="";segar();
   try{[T.st,T.cat]=await Promise.all([A.rpc("pos_stock_status"),A.rpc("pos_catalog_all")])}
   catch(e){T.galat=A.errMsg(e)}
-  T.memuat=false;segar()}
+  await muatDraf();T.memuat=false;segar()}
+// Draf terima barang (gelombang a). Bila SQL-nya belum dipasang, kartu draf tidak tampil.
+async function muatDraf(){try{T.draf=await A.rpc("pos_stok_draf_list")}catch(e){T.draf=null}}
 async function muatStatus(){try{T.st=await A.rpc("pos_stock_status")}catch(e){T.galat=A.errMsg(e)}}
 async function unggah(foto,awal){const path=`${S.user.id}/${awal}-${acakHex()}.jpg`;
   const {error}=await S.sb.storage.from("bukti").upload(path,foto,{contentType:"image/jpeg",upsert:false});
@@ -100,7 +103,7 @@ const bisaMasuk=()=>!T.masuk.sibuk&&!!bahan(T.masuk.bahan)&&jumlahDasar()>0;
 function teksKonversi(){const m=T.masuk,b=bahan(m.bahan);if(!b)return "";const n=jumlahDasar();if(!n)return "";
   return `= ${fmt(n)} ${sat(b.unit)} · sisa jadi ${fmt(Number(b.level)+n)} ${sat(b.unit)}`}
 function vBelanja(){const m=T.masuk,b=bahan(m.bahan),kem=pakaiKemasan(b);
-  return `<section class="card" id="stok-belanja"><h3>Belanja masuk</h3>
+  return vDraf()+`<section class="card" id="stok-belanja"><h3>Belanja masuk</h3>
     <p class="small muted">Hanya pemilik (atau Claude lewat chat) yang mencatat belanja.</p>
     <label for="bm-bahan">Bahan<select id="bm-bahan">${opsiBahan(m.bahan)}</select></label>
     ${kem?`<div class="metode" role="group" aria-label="Satuan jumlah"><button type="button" data-bm-sat="1" aria-pressed="${m.pakaiKemasan}">${esc(b.buy_unit)} (${esc(fmt(b.buy_qty))} ${esc(sat(b.unit))})</button>
@@ -113,7 +116,33 @@ function vBelanja(){const m=T.masuk,b=bahan(m.bahan),kem=pakaiKemasan(b);
     ${m.fotoUrl?`<img class="prat" src="${esc(m.fotoUrl)}" alt="Pratinjau foto nota belanja">${m.fotoPath?`<span class="small muted">Nota yang sama dipakai untuk bahan berikutnya.</span>`:""}`:""}</div>
     <p class="err" id="bm-pesan" role="alert">${esc(m.pesan)}</p>
     <button type="button" class="btn" id="bm-kirim"${bisaMasuk()?"":" disabled"}>Catat belanja</button></section>`}
-function bindBelanja(){const m=T.masuk;
+/* ---------- Draf terima barang dari Claude: setujui / ubah bahan / tolak ---------- */
+const namaBaris=x=>x.bahan_id?((bahan(x.bahan_id)||{}).name||"Bahan #"+x.bahan_id):x.nama_baru;
+function vDraf(){const D=T.draf;if(!D)return "";const L=(D.draf||[]).filter(d=>d.status==="draf");
+  const cara=`<div class="metode" role="group" aria-label="Cara hitung harga per satuan"><button type="button" data-hpp="rata" aria-pressed="${D.hpp_cara!=="terakhir"}">Rata-rata</button><button type="button" data-hpp="terakhir" aria-pressed="${D.hpp_cara==="terakhir"}">Harga terakhir</button></div>`;
+  const kartu=d=>`<div class="draf" data-draf="${d.id}"><div class="head"><h4>${esc(d.toko)} · ${esc(d.tanggal)}</h4><span class="small muted">${d.source==="claude"?"dari Claude":"dari pemilik"}</span></div>
+    ${d.catatan?`<p class="small muted">${esc(d.catatan)}</p>`:""}
+    <ul>${d.baris.map((x,i)=>`<li><b>${esc(namaBaris(x))}</b>${x.bahan_id?"":` <span class="small muted">(bahan baru, ${esc(sat(x.satuan))})</span>`}${x.merek?` · ${esc(x.merek)}`:""}<br>
+      <span class="small">${esc(fmt(x.jumlah_kemasan))} ${esc(x.kemasan||"kemasan")} × ${esc(fmt(x.isi_per_kemasan))} ${esc(sat(x.satuan))} = <b>${esc(fmt(x.jumlah_kemasan*x.isi_per_kemasan))} ${esc(sat(x.satuan))}</b>${x.harga_total!=null?` · ${esc(rp(x.harga_total))}`:""}</span>
+      ${x.bahan_id?"":`<label class="small">Sama dengan bahan yang sudah ada?<select data-dr-sama="${i}">${opsiBahan("",aktif().filter(b=>b.unit===x.satuan),"Tidak, buat bahan baru")}</select></label>`}</li>`).join("")}</ul>
+    <div class="aksi"><button type="button" class="btn" data-dr-ok${T.drSibuk?" disabled":""}>Setujui, masukkan ke stok</button><button type="button" class="btn ghost" data-dr-tolak${T.drSibuk?" disabled":""}>Tolak</button></div></div>`;
+  return `<section class="card" id="stok-draf"><h3>Draf terima barang</h3>
+    <p class="small muted">Kirim foto nota ke Claude di chat; Claude mengisi draf di sini. Stok baru berubah setelah Anda setujui. Harga per satuan diberi buffer 8%.</p>${cara}
+    ${L.length?L.map(kartu).join(""):`<p class="muted">Tidak ada draf menunggu.</p>`}
+    <p class="err" role="alert" id="dr-pesan">${esc(T.drPesan)}</p></section>`}
+async function aksiDraf(fn,args,teks){T.drSibuk=true;T.drPesan="";A.render();
+  try{await A.rpc(fn,args);if(teks)T.hasil=teks;await Promise.all([muatDraf(),muatStatus()])}catch(e){T.drPesan=A.errMsg(e)}
+  T.drSibuk=false;A.render()}
+function bindDraf(){if(!T.draf)return;
+  document.querySelectorAll("[data-hpp]").forEach(b=>b.onclick=()=>{if(b.getAttribute("aria-pressed")==="true")return;
+    aksiDraf("pos_stok_hpp_cara_set",{p_cara:b.dataset.hpp},b.dataset.hpp==="rata"?"Harga per satuan: rata-rata stok lama dan belanja baru.":"Harga per satuan: harga beli terakhir.")});
+  document.querySelectorAll("[data-draf]").forEach(k=>{const id=Number(k.dataset.draf),d=(T.draf.draf||[]).find(x=>x.id===id);if(!d)return;
+    k.querySelector("[data-dr-ok]").onclick=()=>aksiDraf("pos_stok_draf_setujui",{p_id:id},`Draf ${d.toko} masuk ke stok.`);
+    k.querySelector("[data-dr-tolak]").onclick=()=>aksiDraf("pos_stok_draf_tolak",{p_id:id},`Draf ${d.toko} ditolak.`);
+    k.querySelectorAll("[data-dr-sama]").forEach(s=>s.onchange=()=>{if(!s.value)return;
+      const baris=d.baris.map((x,i)=>{if(i!==Number(s.dataset.drSama))return x;const y={...x,bahan_id:Number(s.value)};delete y.nama_baru;delete y.satuan;return y});
+      aksiDraf("pos_stok_draf_ubah",{p_id:id,p_baris:baris},"")})})}
+function bindBelanja(){const m=T.masuk;bindDraf();
   const segarTombol=()=>{$("bm-kirim").disabled=!bisaMasuk();$("bm-konversi").textContent=teksKonversi()};
   const b=$("bm-bahan");if(b)b.onchange=()=>{m.bahan=b.value;m.pakaiKemasan=true;A.render()};
   document.querySelectorAll("[data-bm-sat]").forEach(x=>x.onclick=()=>{m.pakaiKemasan=x.dataset.bmSat==="1";A.render()});
