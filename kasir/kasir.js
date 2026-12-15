@@ -749,7 +749,9 @@ function vAntrean(){const d=AQ.data;if(!d){setTimeout(muatAntrean,0);return kera
   return `${AQ.galat?`<p class="err">${esc(AQ.galat)}</p>`:""}${panjang}${ringkas?`<p class="card small" id="ringkas-antre">Total dibuat: ${ringkas}</p>`:""}<h2>Dibuat (${buat.length})</h2>${buat.map(kartuAntrean).join("")||`<p class="muted">Tidak ada pesanan.</p>`}
   ${siap.length?`<h2>Siap diambil (${siap.length})</h2>${siap.map(kartuAntrean).join("")}`:""}
   ${S.me.shift?"":`<div class="aksi"><button type="button" class="btn ghost" id="ke-jual">Kembali</button></div>`}`}
-function bindAntrean(){const tandai=async(id,st)=>{try{await rpc("pos_queue_mark",{p_nota:id,p_state:st});await muatAntrean()}catch(e){toast(errMsg(e),"galat")}};
+// 26 kabar "pesanan siap" ke HP member (Edge Function kabar-siap, chat Poles UI). Gagal/belum dipasang: diabaikan, kasir tidak terhalang.
+const kabarSiap=id=>{try{S.sb.functions.invoke("kabar-siap",{body:{nota_id:id}}).catch(()=>{})}catch(e){}};
+function bindAntrean(){const tandai=async(id,st)=>{try{await rpc("pos_queue_mark",{p_nota:id,p_state:st});if(st==="siap")kabarSiap(id);await muatAntrean()}catch(e){toast(errMsg(e),"galat")}};
   document.querySelectorAll("[data-q-siap]").forEach(b=>b.onclick=()=>{b.disabled=true;const o=(AQ.data||[]).find(x=>x.id===b.dataset.qSiap);if(o)panggil(o);tandai(b.dataset.qSiap,"siap")});
   document.querySelectorAll("[data-q-panggil]").forEach(b=>b.onclick=()=>{const o=(AQ.data||[]).find(x=>x.id===b.dataset.qPanggil);if(o)panggil(o)});
   document.querySelectorAll("[data-q-ambil]").forEach(b=>b.onclick=()=>{b.disabled=true;tandai(b.dataset.qAmbil,"diambil")});
