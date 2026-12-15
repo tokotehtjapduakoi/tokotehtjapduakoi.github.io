@@ -1,6 +1,9 @@
 -- Batal Tahap 22 (batas libur per bulan): kembalikan fungsi Tahap 19, hapus rekap & kolom setelan.
 -- Data pengajuan libur tidak disentuh.
 drop function if exists public.pos_leave_rekap(date);
+drop function if exists public.pos_libur_jatah_set(uuid, int);
+drop function if exists public.pos__libur_jatah(uuid, date);
+drop table if exists public.pos_libur_jatah;
 
 create or replace function public.pos__sdm_settings() returns jsonb
 language sql stable security definer set search_path = public as $$
@@ -108,4 +111,4 @@ end $$;
 
 revoke execute on function public.pos__sdm_settings() from public, anon, authenticated;
 drop function if exists public.pos__libur_terpakai(uuid, date);
-alter table public.pos_settings drop column if exists libur_bulan, drop column if exists libur_bulan_sakit;
+alter table public.pos_settings drop column if exists libur_bulan, drop column if exists libur_bulan_sakit, drop column if exists libur_bawa_sisa;

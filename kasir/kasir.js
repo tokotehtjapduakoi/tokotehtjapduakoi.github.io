@@ -570,8 +570,8 @@ function batasLibur(d,hari){if(!hari)return null;const r=d.rules||{},t=new Date(
   const selisih=Math.round((new Date(hari+"T00:00:00Z")-new Date(t+"T00:00:00Z"))/864e5),butuh=ramai?r.h_ramai:r.h_biasa;
   return {ramai,butuh,telat:LB.jenis==="libur"&&selisih<butuh}}
 // Jatah libur per bulan (Tahap 22). null = tanpa batas / data lama.
-function jatahLibur(d,hari){const q=d.kuota;if(!q||!q.maks)return null;const b=(hari||new Date(Date.now()+8*36e5).toISOString()).slice(0,7);
-  return {maks:q.maks,pakai:Number((q.bulan||{})[b]||0),bulan:b,sakit:!!q.sakit}}
+function jatahLibur(d,hari){const q=d.kuota;if(!q)return null;const b=(hari||new Date(Date.now()+8*36e5).toISOString()).slice(0,7),x=(q.bulan||{})[b];if(!x||!x.maks)return null;
+  return {maks:x.maks,pakai:Number(x.pakai||0),bulan:b,sakit:!!q.sakit}}
 const teksBulan=b=>new Date(b+"-01T00:00:00Z").toLocaleDateString("id-ID",{month:"long",year:"numeric",timeZone:"UTC"});
 function vLiburSaya(d){const saya=(d.leave||[]).map(l=>`<div class="rg"><span>${esc(l.day.slice(5))} · ${esc(l.kind)}${l.late?" · terlambat":""}${l.clash?" · bentrok":""}</span>
     <span class="lencana ${l.status==="ditolak"?"merah":l.status==="menunggu"?"kuning":"hijau"}">${esc(STATUS_LIBUR[l.status]||l.status)}</span></div>`).join("");

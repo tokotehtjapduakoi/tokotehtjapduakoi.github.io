@@ -337,13 +337,16 @@ const bulanTeks=b=>new Date(b+"-01T00:00:00Z").toLocaleDateString("id-ID",{month
 const geserBulan=(b,n)=>{const d=new Date(b+"-01T00:00:00Z");d.setUTCMonth(d.getUTCMonth()+n);return d.toISOString().slice(0,7)};
 // Rekap libur per kru (Tahap 22): terpakai dari jatah bulan itu, tanggal-tanggalnya. Ditolak tidak dihitung.
 function vRekapLibur(){const L=KY.libur;if(!L)return "";const ini=hariIniWita().slice(0,7);
-  const kru=(L.staff||[]).map(s=>{const habis=L.maks&&s.terpakai>=L.maks;
+  const kru=(L.staff||[]).map(s=>{const habis=s.jatah&&s.terpakai>=s.jatah;
     return `<div class="rg"><span><b>${esc(s.name||"-")}</b> · ${s.hari.length?s.hari.map(h=>`${esc(h.day.slice(8))}${h.kind==="sakit"?" (sakit)":""}${h.status==="menunggu"?"?":""}`).join(", "):"belum ada"}</span>
-      <span class="lencana ${habis?"merah":"hijau"}">${L.maks?`${esc(s.terpakai)} dari ${esc(L.maks)}`:`${esc(s.terpakai)} libur`}</span></div>`}).join("");
+      <span class="lencana ${habis?"merah":"hijau"}">${s.jatah?`${esc(s.terpakai)} dari ${esc(s.jatah)}`:`${esc(s.terpakai)} libur`}</span></div>`}).join("");
+  const atur=(L.staff||[]).map(s=>`<div class="baris-atur"><label for="jt-${esc(s.user_id)}">${esc(s.name||"-")}<input id="jt-${esc(s.user_id)}" inputmode="numeric" autocomplete="off" placeholder="umum (${esc(L.maks)})" value="${s.jatah_khusus==null?"":esc(s.jatah_khusus)}"></label>
+    <button type="button" class="btn sm ghost" data-jatah="${esc(s.user_id)}">Simpan</button></div>`).join("");
   return `<section class="card" id="rekap-libur"><h3>Libur ${esc(bulanTeks(L.bulan))}</h3>
     <div class="aksi2"><button type="button" class="btn sm ghost" data-lb="-1">‹ Bulan lalu</button><button type="button" class="btn sm ghost" data-lb="1"${L.bulan>=geserBulan(ini,2)?" disabled":""}>Bulan depan ›</button></div>
     ${kru||`<p class="muted">Belum ada staf.</p>`}
-    <p class="small muted">Tanggal bertanda ? masih menunggu persetujuan dan sudah ikut dihitung. ${L.maks?`Jatah ${esc(L.maks)} libur per orang per bulan`:"Tanpa batas libur per bulan"}; sakit/darurat ${L.sakit_dihitung?"ikut":"tidak"} dihitung. Ubah di Setelan SDM.</p></section>`}
+    <p class="small muted">Tanggal bertanda ? masih menunggu persetujuan dan sudah ikut dihitung. ${L.maks?`Jatah umum ${esc(L.maks)} libur per orang per bulan`:"Jatah umum tanpa batas"}; sakit/darurat ${L.sakit_dihitung?"ikut":"tidak"} dihitung; sisa ${L.bawa_sisa?"dibawa ke bulan berikutnya":"hangus di akhir bulan"}. Ubah di Setelan SDM.</p>
+    ${atur?`<details><summary>Jatah khusus per orang</summary><p class="small muted">Kosongkan untuk memakai jatah umum. Isi 0 untuk tanpa batas.</p>${atur}</details>`:""}</section>`}
 async function muatMinggu(){KY.mgSibuk=true;A.render();try{KY.minggu=await A.rpc("pos_schedule_week",{p_from:KY.mgDari})}catch(e){KY.galat=A.errMsg(e)}KY.mgSibuk=false;A.render()}
 const jamTeks=h=>`${Number(h||0).toLocaleString("id-ID",{maximumFractionDigits:2})} jam`;
 const pct=(c,i)=>i?Math.round(c*100/i)+"%":"-";
@@ -408,6 +411,7 @@ function vKaryawan(){const d=KY.data;if(!d&&!KY.sibuk&&!KY.galat)setTimeout(muat
       <option value="kelebihan"${st.bonus_mode==="kelebihan"?" selected":""}>Tanpa lompatan: persen hanya dari kelebihan di atas batas</option></select></label>
     <div class="aksi2">${n("libur_h_biasa","Libur hari biasa: minimal H-")}${n("libur_h_ramai","Libur Sabtu/Minggu & hari khusus: H-")}${n("libur_maks","Maks kru libur per hari")}${n("libur_bulan","Jatah libur per orang per bulan (0 = tanpa batas)")}</div>
     <label class="cek"><input type="checkbox" id="sdm-libur_bulan_sakit"${st.libur_bulan_sakit?" checked":""}> Sakit/darurat ikut dihitung dalam jatah libur</label>
+    <label class="cek"><input type="checkbox" id="sdm-libur_bawa_sisa"${st.libur_bawa_sisa?" checked":""}> Sisa libur bulan lalu ditambahkan ke bulan ini (bila tidak dicentang, sisa hangus)</label>
     <button type="button" class="btn sm" id="sdm-simpan">Simpan setelan SDM</button></details></section>`;
   const lok=`<section class="card" id="lokasi"><h3>Lokasi caravan untuk absen</h3><p class="small muted">Tekan saat kamu berada di caravan. Absen lebih dari 200 m dari sini ditandai "jauh".</p>
     <button type="button" class="btn sm ghost" id="lok-simpan">Simpan lokasi caravan (di sini)</button></section>`;
@@ -422,6 +426,9 @@ function bindKaryawan(){const ul=()=>{KY.data=null;muatKaryawan()};
   const kerja=async(fn,p,teks)=>{try{await A.rpc(fn,p);A.toast(teks);ul()}catch(e){A.toast(A.errMsg(e),"galat")}};
   document.querySelectorAll("[data-mg]").forEach(b=>b.onclick=()=>{KY.mgDari=geserTgl(KY.mgDari,Number(b.dataset.mg));muatMinggu()});
   document.querySelectorAll("[data-lb]").forEach(b=>b.onclick=()=>{KY.lbBulan=geserBulan(KY.lbBulan,Number(b.dataset.lb));muatRekapLibur()});
+  document.querySelectorAll("[data-jatah]").forEach(b=>b.onclick=async()=>{const u=b.dataset.jatah,x=$("jt-"+u).value.trim();
+    if(x!==""&&!/^\d+$/.test(x)){A.toast("Isi angka 0 sampai 31, atau kosongkan.");return}
+    try{await A.rpc("pos_libur_jatah_set",{p_user:u,p_jatah:x===""?null:Number(x)});A.toast("Jatah libur disimpan.");muatRekapLibur()}catch(e){A.toast(A.errMsg(e),"galat")}});
   const hk=(hapus)=>{const t=$("hk-tgl").value,nm=$("hk-nama").value.trim();if(!t){A.toast("Pilih tanggal.");return}
     if(!hapus&&nm.length<2){A.toast("Tulis nama hari khususnya.");return}kerja("pos_special_day_set",{p_day:t,p_note:hapus?null:nm},hapus?"Tanda hari khusus dihapus.":"Hari khusus ditandai.")};
   const hs=$("hk-simpan");if(hs)hs.onclick=()=>hk(false);const hh=$("hk-hapus");if(hh)hh.onclick=()=>hk(true);
@@ -433,7 +440,7 @@ function bindKaryawan(){const ul=()=>{KY.data=null;muatKaryawan()};
     for(const k of ["lembur_rate","telat_menit","min_kru","bonus_t1","bonus_t2","libur_h_biasa","libur_h_ramai","libur_maks","libur_bulan"]){const x=v(k);if(!/^\d+$/.test(x)){A.toast("Isi angka bulat.");return}p[k]=Number(x)}
     for(const k of ["lembur_jam_normal","bonus_p1","bonus_p2"]){const x=v(k);if(!/^\d+(\.\d+)?$/.test(x)){A.toast("Isi angka.");return}p[k]=Number(x)}
     if(p.bonus_t1>=p.bonus_t2){A.toast("Batas 1 harus di bawah batas 2.");return}
-    p.bonus_on=$("sdm-bonus_on").checked;p.libur_bulan_sakit=$("sdm-libur_bulan_sakit").checked;p.bonus_mode=$("sdm-bonus_mode").value;kerja("pos_sdm_set",{p},"Setelan SDM disimpan.")};
+    p.bonus_on=$("sdm-bonus_on").checked;p.libur_bulan_sakit=$("sdm-libur_bulan_sakit").checked;p.libur_bawa_sisa=$("sdm-libur_bawa_sisa").checked;p.bonus_mode=$("sdm-bonus_mode").value;kerja("pos_sdm_set",{p},"Setelan SDM disimpan.")};
   const rm=$("rapor-muat");if(rm)rm.onclick=async()=>{try{KY.rapor=await A.rpc("pos_weekly_report",{})}catch(e){A.toast(A.errMsg(e),"galat")}A.render()};
   const ls=$("lok-simpan");if(ls)ls.onclick=()=>{if(!navigator.geolocation){A.toast("HP ini tidak memberi lokasi.");return}ls.disabled=true;
     navigator.geolocation.getCurrentPosition(async p=>{try{await A.rpc("pos_site_set",{p_lat:Math.round(p.coords.latitude*1e5)/1e5,p_lng:Math.round(p.coords.longitude*1e5)/1e5,p_radius:200});A.toast("Lokasi caravan disimpan.")}
