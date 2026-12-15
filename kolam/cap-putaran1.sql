@@ -128,11 +128,13 @@ grant execute on function public.kk_cap_saya() to authenticated;
 -- =====================================================================
 -- AJAK TEMAN versi kartu pertama (pemilik 15 Des): "Member yang daftar lewat ajakan teman dapat 5 stempel nih terus
 -- yang ngundang itu dapat photobooth receipt gratis yang khusus 8 ribuan".
--- Teman baru: tidak ada hadiah tambahan (5 cap gratis seperti member lain; es teh di cap ke-6).
+-- Teman baru: es teh gratis dari Ajak Teman (seperti sekarang) + 5 cap; cap ke-6 tetap es teh untuk semua member.
+-- Pemilik 15 Des (koreksi): "kalau dia daftar dari temannya dia dapat es teh gratis tapi terus temannya yang ngundang dapat
+-- photobooth receipt gratis tapi cap ke enam tetap sama semua dapat esteh dulu".
 -- Pengajak: Struk Kenangan (photo receipt Rp8.000) gratis, tetap dengan batas ajak_maks_per_bulan.
 -- Nama hadiah di kk_settings: ajak_hadiah_teman ('' = tidak ada), ajak_hadiah_pengajak.
 -- =====================================================================
-alter table public.kk_settings add column if not exists ajak_hadiah_teman text not null default '';
+alter table public.kk_settings add column if not exists ajak_hadiah_teman text not null default 'Es teh gratis';
 alter table public.kk_settings add column if not exists ajak_hadiah_pengajak text not null default 'Struk Kenangan (photo receipt) gratis';
 
 -- kk__draw dari setup.sql, hadiah Ajak Teman dibaca dari kk_settings.
@@ -152,7 +154,7 @@ begin
 
   -- Ajak Teman: belanja pertama yang memenuhi syarat -> teman & pengajak dapat es teh
   if m.referred_by is not null and m.ref_done_at is null and r.total >= kk__prog('ajak_min_belanja', 20000) then
-    -- Ajak Teman versi kartu pertama: teman baru tidak dapat hadiah tambahan (cukup 5 cap), pengajak dapat Struk Kenangan
+    -- Ajak Teman versi kartu pertama: teman baru es teh, pengajak Struk Kenangan
     select nullif(trim(ajak_hadiah_teman), ''), coalesce(nullif(trim(ajak_hadiah_pengajak), ''), 'Es teh gratis') into v_h_teman, v_h_ajak from kk_settings where id = 1;
     if v_h_teman is not null then v_code := kk__give_bonus(m.user_id, v_h_teman || ' · hadiah teman baru'); end if;
     select * into v_by from kk_members where user_id = m.referred_by for update;

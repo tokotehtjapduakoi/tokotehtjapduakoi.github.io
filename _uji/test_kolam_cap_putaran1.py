@@ -110,9 +110,9 @@ def test_kartu_ketiga_mulai_dari_nol(db):
     assert voucher(db, m) == ["Teh Tarik Tjap Dua Koi SIZE M gratis · kartu cap"]
 
 
-def test_ajak_teman_teman_baru_tanpa_es_teh_pengajak_dapat_struk(db):
+def test_ajak_teman_teman_baru_es_teh_pengajak_dapat_struk(db):
     nyalakan(db)
-    db.sql("update kk_settings set ajak_hadiah_teman = '', ajak_hadiah_pengajak = 'Struk Kenangan (photo receipt) gratis' where id = 1")
+    db.sql("update kk_settings set ajak_hadiah_teman = 'Es teh gratis', ajak_hadiah_pengajak = 'Struk Kenangan (photo receipt) gratis' where id = 1")
     kasir = db.user("kasir@x.id", peran="kasir")
     pengajak = db.member("6281200000002")
     m = db.member("6281200000001")
@@ -120,7 +120,7 @@ def test_ajak_teman_teman_baru_tanpa_es_teh_pengajak_dapat_struk(db):
     db.sql(f"update kk_members set referred_by = '{pengajak['sub']}' where user_id = '{m['sub']}'")
     nota(db, kasir, 0)
     klaim(db, m, 0)
-    assert voucher(db, m) == ["Es teh gratis · kartu pertama"]                       # teman baru: es teh dari cap ke-6 saja
+    assert voucher(db, m) == ["Es teh gratis · hadiah teman baru", "Es teh gratis · kartu pertama"]   # es teh ajak + es teh cap ke-6
     nick = db.sql(f"select nickname from kk_members where user_id = '{m['sub']}'")[0][0]
     assert voucher(db, pengajak) == ["Struk Kenangan (photo receipt) gratis · ajak " + nick]
 
