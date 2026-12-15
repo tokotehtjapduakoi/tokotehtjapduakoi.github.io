@@ -404,7 +404,7 @@ function bindAjak(){const bp=$("bp");if(bp)bp.onclick=()=>G.sibuk(bp,pullBonus);
     if(navigator.share){try{await navigator.share({title:"Kolam Koi · Toko Teh Tjap Dua Koi",text:t})}catch(e){}return}
     try{await navigator.clipboard.writeText(t);toast("Ajakan tersalin. Tempel di chat temanmu.")}catch(e){toast("Kodemu: "+S.ref.code)}};
   const rcb=$("rcb");if(rcb)rcb.onclick=async()=>{const c=$("rc").value.trim().toUpperCase();if(!c)return toast("Isi kode dari temanmu.");if(busy)return;busy=true;rcb.disabled=true;
-    try{const n=await rpc("kk_use_ref",{p_code:c});await loadMe();toast(`Kode ${n} terpasang. Belanja minimal ${rp(S.ref.min)}, untuk es teh gratismu.`);render()}catch(e){toast(errMsg(e));rcb.disabled=false}finally{busy=false}}}
+    try{const n=await rpc("kk_use_ref",{p_code:c});await loadMe();toast(`Kode ${n} terpasang. Belanja minimal ${rp(S.ref.min)} untuk es teh gratismu.`);render()}catch(e){toast(errMsg(e));rcb.disabled=false}finally{busy=false}}}
 
 /* Kode dari kasir: XXXXX-XXXXX (10 huruf/angka). Sama seperti claim(), hasil "ok" memakai animasi tarikan yang sama. */
 const fmtKode=v=>{const k=String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,10);return k.length>5?k.slice(0,5)+"-"+k.slice(5):k};
