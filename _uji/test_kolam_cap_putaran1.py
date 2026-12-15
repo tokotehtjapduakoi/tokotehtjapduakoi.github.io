@@ -120,7 +120,7 @@ def test_ajak_teman_teman_baru_es_teh_pengajak_dapat_struk(db):
     db.sql(f"update kk_members set referred_by = '{pengajak['sub']}' where user_id = '{m['sub']}'")
     nota(db, kasir, 0)
     klaim(db, m, 0)
-    assert voucher(db, m) == ["Es teh gratis · hadiah teman baru", "Es teh gratis · kartu pertama"]   # es teh ajak + es teh cap ke-6
+    assert sorted(voucher(db, m)) == ["Es teh gratis · hadiah teman baru", "Es teh gratis · kartu pertama"]   # es teh ajak + es teh cap ke-6
     nick = db.sql(f"select nickname from kk_members where user_id = '{m['sub']}'")[0][0]
     assert voucher(db, pengajak) == ["Struk Kenangan (photo receipt) gratis · ajak " + nick]
 
