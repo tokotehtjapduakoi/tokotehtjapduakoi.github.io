@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="id" class="admin">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pratinjau · Keuangan Pemilik</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../kolam.css?v=42">
+<link rel="stylesheet" href="admin.css?v=7">
+<!-- Pratinjau statis: SEMUA ANGKA CONTOH, bukan angka toko. Tidak memanggil database. -->
+<style>
+h1{color:var(--marun)}
+.pita{background:var(--emas);color:var(--hitam);border:2px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px}
+.pilih{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0}
+.pilih label{display:grid;place-items:center;text-align:center;min-height:48px;padding:6px 4px;border:2px solid var(--line);border-radius:12px;background:var(--paper);font:600 13px/1.15 var(--f-display);text-transform:uppercase;letter-spacing:.03em;cursor:pointer;overflow-wrap:anywhere}
+input[name=lyr]{position:absolute;opacity:0;pointer-events:none}
+#l1:checked~.pilih [for=l1],#l2:checked~.pilih [for=l2],#l3:checked~.pilih [for=l3],#l4:checked~.pilih [for=l4]{background:var(--hijau);color:var(--krem)}
+input[name=lyr]:focus-visible~.pilih label{outline:0}
+#l1:focus-visible~.pilih [for=l1],#l2:focus-visible~.pilih [for=l2],#l3:focus-visible~.pilih [for=l3],#l4:focus-visible~.pilih [for=l4]{outline:3px solid var(--gold);outline-offset:2px}
+.layar{display:none;gap:14px}
+#l1:checked~#s1,#l2:checked~#s2,#l3:checked~#s3,#l4:checked~#s4{display:grid}
+.card{display:grid;gap:10px}
+.baris{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 25%,transparent)}
+.baris:last-child{border-bottom:0}
+.baris span{min-width:0;overflow-wrap:anywhere}
+.baris b{font:600 17px/1.2 var(--f-display);white-space:nowrap;font-variant-numeric:tabular-nums}
+.baris.kurang b,.turun{color:var(--sr)}
+.baris.total{border-top:2.5px solid var(--line);border-bottom:0;padding-top:10px}
+.baris.total b{font-size:24px;color:var(--koi)}
+.card p,.ket{font-family:var(--f-body)}
+.ket{font-size:14px;color:var(--muted)}
+.angka3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.angka3 div{border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--bg);display:grid;gap:2px;min-width:0}
+.angka3 small{font-size:12px;color:var(--muted)}
+.angka3 b{font:700 clamp(16px,5vw,21px)/1.1 var(--f-display);overflow-wrap:anywhere}
+.naik{color:var(--koi)}
+.bilah{height:14px;border:2px solid var(--line);border-radius:99px;background:var(--paper);overflow:hidden;position:relative}
+.bilah i{position:absolute;inset:0 auto 0 0;background:var(--hijau)}
+.bilah i.lewat{background:var(--merah)}
+.bilah em{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--hitam)}
+.pos{display:grid;gap:4px}
+.pos .baris{border:0;padding:0}
+.kantong{background:var(--hijau);color:var(--krem);border:var(--garis);border-radius:18px;box-shadow:var(--bayang);padding:16px;display:grid;gap:6px}
+.kantong b{font:700 34px/1 var(--f-display)}
+.empat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.empat .btn{min-height:56px;display:grid;place-items:center;text-align:center;line-height:1.15}
+.cepat{display:flex;flex-wrap:wrap;gap:8px}
+.cepat span{border:2px solid var(--line);border-radius:99px;padding:8px 14px;min-height:44px;display:inline-flex;align-items:center;background:var(--paper);font-weight:600}
+.awas{border-left:6px solid var(--merah);padding:8px 10px;background:color-mix(in srgb,var(--merah) 10%,var(--paper));border-radius:8px;font-size:14px}
+.gembok-p{border:2px dashed var(--marun);border-radius:12px;padding:10px;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid color-mix(in srgb,var(--line) 25%,transparent);padding:8px 4px;text-align:center;vertical-align:middle}
+th:first-child,td:first-child{text-align:left}
+thead th{font:600 12px/1.15 var(--f-display);text-transform:uppercase;letter-spacing:.03em}
+.ya{color:var(--koi);font-weight:700} .tdk{color:var(--muted)}
+.gulung{overflow-x:auto;overscroll-behavior-x:contain}
+.log li{padding:4px 0;font-size:14px}
+@media (max-width:340px){.pilih{grid-template-columns:repeat(2,minmax(0,1fr))}.angka3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="app">
+<div class="head"><h1>Keuangan</h1><span class="lencana-peran pemilik">Pemilik</span></div>
+<p class="pita" role="note">Pratinjau. Semua angka di sini contoh, bukan angka toko.</p>
+
+<input type="radio" name="lyr" id="l1" checked><input type="radio" name="lyr" id="l2"><input type="radio" name="lyr" id="l3"><input type="radio" name="lyr" id="l4">
+<div class="pilih" role="group" aria-label="Pilih layar">
+  <label for="l1">Laba rugi</label><label for="l2">Kas di tangan</label><label for="l3">Posisi sekarang</label><label for="l4">Siapa lihat apa</label>
+</div>
+
+<!-- 1. Laba rugi satu halaman -->
+<section id="s1" class="layar" aria-label="Laba rugi">
+  <div class="card">
+    <h2>Minggu ini</h2>
+    <div class="angka3">
+      <div><small>Omzet</small><b>Rp8,4 jt</b><small class="naik">▲ 6% dari minggu lalu</small></div>
+      <div><small>Untung kotor</small><b>Rp5,3 jt</b><small class="naik">▲ 4%</small></div>
+      <div><small>Saldo usaha</small><b>Rp12,1 jt</b><small class="turun">▼ 2%</small></div>
+    </div>
+    <p class="ket">Dikirim ke HP pemilik tiap Senin pagi.</p>
+  </div>
+
+  <div class="card">
+    <h2>November · Koi</h2>
+    <p class="ket">Dikunci 1 Des. Perbandingan dengan bulan lalu dan target ada di bawah.</p>
+    <div>
+      <div class="baris"><span>Omzet (Kasir + pesan online)</span><b>Rp34,0 jt</b></div>
+      <div class="baris kurang"><span>Bahan (HPP)</span><b>−Rp10,9 jt</b></div>
+      <div class="baris"><span><b style="font:inherit">Untung kotor</b> <span class="ket">68% omzet</span></span><b>Rp23,1 jt</b></div>
+      <div class="baris kurang"><span>Gaji kru</span><b>−Rp6,0 jt</b></div>
+      <div class="baris kurang"><span>Sewa tempat</span><b>−Rp3,0 jt</b></div>
+      <div class="baris kurang"><span>Hadiah &amp; promo member</span><b>−Rp0,8 jt</b></div>
+      <div class="baris kurang"><span>Pajak daerah (PBJT)</span><b>−Rp1,0 jt</b></div>
+      <div class="baris kurang"><span>Potongan QRIS</span><b>−Rp0,2 jt</b></div>
+      <div class="baris kurang"><span>Gas, listrik, plastik, lain-lain</span><b>−Rp1,4 jt</b></div>
+      <div class="baris total"><span>Untung bersih</span><b>Rp10,7 jt</b></div>
+      <div class="baris"><span>Bagian pemilik (gaji pemilik)</span><b>−Rp5,0 jt</b></div>
+      <div class="baris"><span>Dana cadangan (10%)</span><b>−Rp1,1 jt</b></div>
+      <div class="baris"><span>Tetap di usaha</span><b>Rp4,6 jt</b></div>
+    </div>
+    <div class="angka3">
+      <div><small>Untung Oktober</small><b>Rp9,2 jt</b><small class="naik">▲ Rp1,5 jt</small></div>
+      <div><small>Target untung</small><b>Rp10 jt</b><small class="naik">tercapai</small></div>
+      <div><small>Impas harian</small><b>Rp400 rb</b><small>omzet minimal per hari</small></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Anggaran bulan ini</h2>
+    <div class="pos"><div class="baris"><span>Bahan · 32% omzet</span><b>batas 35%</b></div><div class="bilah" role="img" aria-label="Bahan 32 persen dari omzet, batas 35 persen"><i style="width:64%"></i><em style="left:70%"></em></div></div>
+    <div class="pos"><div class="baris"><span>Promo · Rp0,8 jt</span><b>anggaran Rp0,7 jt</b></div><div class="bilah" role="img" aria-label="Promo melewati anggaran"><i class="lewat" style="width:100%"></i></div><p class="ket turun">Promo lewat anggaran Rp100 rb. Hasilnya: 41 member kembali belanja.</p></div>
+    <div class="pos"><div class="baris"><span>Dana cadangan</span><b>2,1 dari 3 bulan biaya tetap</b></div><div class="bilah" role="img" aria-label="Dana cadangan 70 persen dari target"><i style="width:70%"></i></div></div>
+  </div>
+
+  <div class="card">
+    <h2>30 hari ke depan</h2>
+    <div class="baris"><span>25 Des · Gaji kru</span><b>Rp6,0 jt</b></div>
+    <div class="baris"><span>5 Jan · Sewa tempat</span><b>Rp3,0 jt</b></div>
+    <div class="baris"><span>10 Jan · Internet + domain</span><b>Rp0,4 jt</b></div>
+    <p class="ket">Perkiraan saldo usaha terendah: Rp5,8 jt pada 6 Jan. Aman.</p>
+  </div>
+</section>
+
+<!-- 2. Kas di tangan -->
+<section id="s2" class="layar" aria-label="Kas di tangan">
+  <div class="kantong"><span>Kas di tangan pemilik</span><b>Rp1.240.000</b><span class="small">Uang tunai dari laci yang kamu pegang. Tidak wajib disetor.</span></div>
+  <div class="card">
+    <h2>Uangnya ke mana?</h2>
+    <p class="ket">Cukup catat saat uang keluar. Pecahannya tidak perlu dihitung satu-satu.</p>
+    <div class="empat">
+      <span class="btn">Setor ke rekening</span>
+      <span class="btn">Belanja usaha</span>
+      <span class="btn ghost">Balik ke laci (kembalian)</span>
+      <span class="btn ghost">Ambil pribadi</span>
+    </div>
+    <h3>Belanja kecil, sekali ketuk</h3>
+    <div class="cepat"><span>Es batu</span><span>Gas</span><span>Parkir</span><span>Plastik</span><span>Lainnya</span></div>
+    <p class="ket">Bisa juga titip ke Claude: "setor 500", "belanja es 120". Masuk sebagai draf, kamu tinggal setujui.</p>
+  </div>
+  <div class="card">
+    <h2>Modal kembalian di laci</h2>
+    <div class="baris"><span>Jumlah tetap tiap buka</span><b>Rp100.000</b></div>
+    <div class="baris"><span>Diisi ulang dari kas di tangan</span><b>otomatis dihitung</b></div>
+    <p class="awas">Uang kecil menipis: kru menandai pecahan Rp2.000 tinggal sedikit saat tutup shift.</p>
+  </div>
+  <div class="card">
+    <h2>Sesekali hitung</h2>
+    <div class="baris"><span>Terakhir dihitung 12 Des</span><b>selisih −Rp15.000</b></div>
+    <p class="awas">Kas di tangan di atas Rp2 jt? Muncul pengingat untuk setor, demi keamanan.</p>
+    <div class="baris"><span>Tunai vs QRIS minggu ini</span><b>38% · 62%</b></div>
+  </div>
+</section>
+
+<!-- 3. Posisi sekarang (khusus pemilik) -->
+<section id="s3" class="layar" aria-label="Posisi sekarang">
+  <p class="gembok-p">Khusus pemilik. Layar ini tidak bisa dibuka untuk siapa pun, termasuk manajer keuangan.</p>
+  <div class="kantong"><span>Posisi sekarang</span><b>Rp38,6 jt</b><span class="small">Uang usaha + uang pribadi − utang</span></div>
+  <div class="card">
+    <h2>Rinciannya</h2>
+    <div class="baris"><span>Usaha · Koi</span><b>Rp12,1 jt</b></div>
+    <div class="baris"><span>Usaha · Kenari</span><b>Rp9,4 jt</b></div>
+    <div class="baris"><span>Kas di tangan</span><b>Rp1,2 jt</b></div>
+    <div class="baris"><span>Pribadi (Dompet Keluarga)</span><b>Rp21,9 jt</b></div>
+    <div class="baris kurang"><span>Utang &amp; cicilan</span><b>−Rp6,0 jt</b></div>
+  </div>
+  <div class="card">
+    <h2>Pintu usaha → pribadi</h2>
+    <p class="ket">Uang usaha masuk ke buku pribadi hanya lewat baris ini. Manajer keuangan cuma melihat jumlahnya.</p>
+    <div class="baris"><span>Gaji pemilik Desember</span><b>Rp5,0 jt</b></div>
+    <div class="baris"><span>Pinjam usaha untuk pribadi (belum kembali)</span><b>Rp300 rb</b></div>
+  </div>
+  <div class="card">
+    <h2>Anggaran pribadi</h2>
+    <div class="pos"><div class="baris"><span>Rumah &amp; makan</span><b>Rp2,1 / 2,5 jt</b></div><div class="bilah" role="img" aria-label="84 persen terpakai"><i style="width:84%"></i></div></div>
+    <div class="pos"><div class="baris"><span>Dana darurat keluarga</span><b>4 dari 6 bulan</b></div><div class="bilah" role="img" aria-label="67 persen dari target"><i style="width:67%"></i></div></div>
+    <div class="baris"><span>20 Des · Cicilan paylater</span><b>Rp450 rb</b></div>
+  </div>
+</section>
+
+<!-- 4. Siapa boleh lihat apa -->
+<section id="s4" class="layar" aria-label="Siapa boleh lihat apa">
+  <div class="card">
+    <h2>Siapa boleh lihat apa</h2>
+    <p class="ket">Dijaga di database, bukan cuma disembunyikan di layar. Hak keuangan untuk manajer/admin mati sampai kamu buka.</p>
+    <div class="gulung"><table>
+      <thead><tr><th scope="col">Yang dilihat</th><th scope="col">Kru</th><th scope="col">Keu. 1</th><th scope="col">Keu. 2</th><th scope="col">Keu. 3</th><th scope="col">Kamu</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Kas shift &amp; gaji sendiri</th><td class="ya">✓</td><td class="ya">✓</td><td class="ya">✓</td><td class="ya">✓</td><td class="ya">✓</td></tr>
+        <tr><th scope="row">Omzet, biaya, gaji kru</th><td class="tdk">—</td><td class="ya">✓</td><td class="ya">✓</td><td class="ya">✓</td><td class="ya">✓</td></tr>
+        <tr><th scope="row">Untung bersih usaha</th><td class="tdk">—</td><td class="ya">✓</td><td class="ya">✓</td><td class="ya">✓</td><td class="ya">✓</td></tr>
+        <tr><th scope="row">Bagian pemilik, kas di tangan</th><td class="tdk">—</td><td class="tdk">—</td><td class="ya">✓</td><td class="ya">✓</td><td class="ya">✓</td></tr>
+        <tr><th scope="row">Modal, utang usaha</th><td class="tdk">—</td><td class="tdk">—</td><td class="tdk">—</td><td class="ya">✓</td><td class="ya">✓</td></tr>
+        <tr><th scope="row">Buku pribadi, posisi sekarang</th><td class="tdk">—</td><td class="tdk">—</td><td class="tdk">—</td><td class="tdk">—</td><td class="ya">✓</td></tr>
+        <tr><th scope="row">Unduh laporan</th><td class="tdk">—</td><td class="tdk">—</td><td class="tdk">—</td><td class="tdk">—</td><td class="ya">✓</td></tr>
+      </tbody></table></div>
+    <p class="ket">— = tidak bisa. Keu. 1/2/3 = tingkat hak keuangan yang kamu beri per orang.</p>
+  </div>
+  <div class="card">
+    <h2>Hak keuangan aktif</h2>
+    <div class="baris"><span>Belum ada. Hak keuangan bisa dibuka untuk 7, 30, atau 90 hari, lalu tertutup sendiri.</span></div>
+    <p class="ket">Pemegang hak keuangan yang mencatat pengeluaran di atas Rp500 rb harus menunggu persetujuanmu.</p>
+  </div>
+  <div class="card">
+    <h2>Catatan buka laporan</h2>
+    <ul class="log"><li>Belum ada yang membuka laporan selain kamu.</li></ul>
+  </div>
+</section>
+</main>
+</body>
+</html>
