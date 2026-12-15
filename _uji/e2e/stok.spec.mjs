@@ -286,10 +286,12 @@ test("kru ajukan libur dari HP, pemilik melihat tanda terlambat lalu menyetujui;
   const besok = (await sql.query("select to_char((now() at time zone 'Asia/Makassar')::date + 1, 'YYYY-MM-DD') as d")).rows[0].d;
   await page.getByLabel("Tanggal").fill(besok);
   await page.getByText(/tetap bisa dikirim, ditandai terlambat/).waitFor();
+  await page.getByText(/^Libur .+: 0 dari 4$/).waitFor(); // jatah libur bulan itu (Tahap 22)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   await page.getByRole("button", { name: "Kirim pengajuan" }).click();
   await page.getByText(/Pengajuan terkirim \(ditandai terlambat\)/).first().waitFor();
   await page.locator("#libur-saya").getByText("menunggu pemilik").waitFor();
+  await page.locator("#libur-jatah").getByText(/dari 4/).waitFor();
   await context.close();
 
   const p = await bukaHalaman(browser, server);
@@ -298,6 +300,7 @@ test("kru ajukan libur dari HP, pemilik melihat tanda terlambat lalu menyetujui;
   await tab(p.page, "Setujui").click();
   const kartu = p.page.locator(".kartu-libur");
   await kartu.getByText("terlambat").waitFor();
+  await kartu.getByText("libur ke-1 bulan itu").waitFor();
   await kartu.getByRole("button", { name: "Setujui", exact: true }).click();
   await kartu.getByRole("button", { name: /Yakin setujui/ }).click();
   await p.page.getByText(/disetujui\./).first().waitFor();

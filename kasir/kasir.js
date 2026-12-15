@@ -569,20 +569,26 @@ function batasLibur(d,hari){if(!hari)return null;const r=d.rules||{},t=new Date(
   const dow=new Date(hari+"T00:00:00Z").getUTCDay(),ramai=dow===0||dow===6||(d.special||[]).includes(hari);
   const selisih=Math.round((new Date(hari+"T00:00:00Z")-new Date(t+"T00:00:00Z"))/864e5),butuh=ramai?r.h_ramai:r.h_biasa;
   return {ramai,butuh,telat:LB.jenis==="libur"&&selisih<butuh}}
+// Jatah libur per bulan (Tahap 22). null = tanpa batas / data lama.
+function jatahLibur(d,hari){const q=d.kuota;if(!q||!q.maks)return null;const b=(hari||new Date(Date.now()+8*36e5).toISOString()).slice(0,7);
+  return {maks:q.maks,pakai:Number((q.bulan||{})[b]||0),bulan:b,sakit:!!q.sakit}}
+const teksBulan=b=>new Date(b+"-01T00:00:00Z").toLocaleDateString("id-ID",{month:"long",year:"numeric",timeZone:"UTC"});
 function vLiburSaya(d){const saya=(d.leave||[]).map(l=>`<div class="rg"><span>${esc(l.day.slice(5))} · ${esc(l.kind)}${l.late?" · terlambat":""}${l.clash?" · bentrok":""}</span>
     <span class="lencana ${l.status==="ditolak"?"merah":l.status==="menunggu"?"kuning":"hijau"}">${esc(STATUS_LIBUR[l.status]||l.status)}</span></div>`).join("");
-  if(!LB.buka)return `${saya?`<div id="libur-saya"><div class="small muted">Pengajuan libur</div>${saya}</div>`:""}<button type="button" class="btn sm ghost" id="libur-buka">Ajukan libur / sakit</button>`;
-  const b=batasLibur(d,LB.hari),r=d.rules||{};
+  const jn=jatahLibur(d),jatah=jn?`<p class="small" id="libur-jatah">Libur bulan ini: <b>${esc(jn.pakai)} dari ${esc(jn.maks)}</b></p>`:"";
+  if(!LB.buka)return `${jatah}${saya?`<div id="libur-saya"><div class="small muted">Pengajuan libur</div>${saya}</div>`:""}<button type="button" class="btn sm ghost" id="libur-buka">Ajukan libur / sakit</button>`;
+  const b=batasLibur(d,LB.hari),r=d.rules||{},jh=jatahLibur(d,LB.hari),penuh=!!(jh&&LB.hari&&(LB.jenis==="libur"||jh.sakit)&&jh.pakai>=jh.maks);
   return `<div id="libur-form"><h3>Ajukan libur</h3>
     <div class="metode" role="group" aria-label="Jenis"><button type="button" data-ljenis="libur" aria-pressed="${LB.jenis==="libur"}">Libur</button><button type="button" data-ljenis="sakit" aria-pressed="${LB.jenis==="sakit"}">Sakit / darurat</button></div>
     <label for="libur-hari">Tanggal<input id="libur-hari" type="date" value="${esc(LB.hari)}"></label>
     <p class="small muted">${LB.jenis==="sakit"?"Untuk hari ini atau besok. Lampirkan foto (surat dokter, dll.) atau tulis keterangan.":`Hari biasa minimal H-${esc(r.h_biasa)}, Sabtu/Minggu & hari khusus H-${esc(r.h_ramai)}. Maksimal ${esc(r.maks)} kru libur per hari.`}</p>
+    ${jh&&LB.hari?`<p class="${penuh?"err":"small"}">Libur ${esc(teksBulan(jh.bulan))}: ${esc(jh.pakai)} dari ${esc(jh.maks)}${penuh?". Jatah bulan itu sudah habis, pilih tanggal di bulan lain atau bicarakan dengan pemilik.":""}</p>`:""}
     ${b&&b.telat?`<p class="warn">Kurang dari H-${esc(b.butuh)}${b.ramai?" (hari ramai)":""}: tetap bisa dikirim, ditandai terlambat, pemilik yang memutuskan.</p>`:""}
     <label for="libur-alasan">Keterangan${LB.jenis==="sakit"?" (minimal 10 huruf bila tanpa foto)":" (opsional)"}<input id="libur-alasan" maxlength="200" autocomplete="off" value="${esc(LB.alasan)}"></label>
     ${LB.jenis==="sakit"?`<div class="fotobox"><button type="button" class="btn ghost" id="libur-foto"${LB.sibuk?" disabled":""}>${LB.foto?"Ganti foto":"Foto bukti (opsional)"}</button>
       ${LB.fotoUrl?`<img class="prat" src="${esc(LB.fotoUrl)}" alt="Pratinjau bukti sakit">`:""}</div>`:""}
     <p class="err" role="alert">${esc(LB.pesan)}</p>
-    <button type="button" class="btn" id="libur-kirim"${LB.sibuk||!LB.hari?" disabled":""}>${LB.sibuk?"Mengirim...":"Kirim pengajuan"}</button>
+    <button type="button" class="btn" id="libur-kirim"${LB.sibuk||!LB.hari||penuh?" disabled":""}>${LB.sibuk?"Mengirim...":"Kirim pengajuan"}</button>
     <button type="button" class="btn ghost" id="libur-batal">Tidak jadi</button></div>`}
 function bindLibur(){const tutup=()=>{if(LB.fotoUrl)URL.revokeObjectURL(LB.fotoUrl);LB=LB0();render()};
   const bk=$("libur-buka");if(bk)bk.onclick=()=>{LB.buka=true;render()};
