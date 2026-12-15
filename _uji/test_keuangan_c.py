@@ -95,3 +95,11 @@ def test_hapus_tagihan_biaya_tetap_tetap_ada(db, laci):
     j(db, f"keu_rutin_bayar({rid})", p)
     r = j(db, f"keu_rutin_hapus({rid})", p)
     assert r["tagihan"] == [] and j(db, "keu_laba_rugi()", p)["biaya"] == {"sewa": 3000}
+
+
+def test_arus_kas_hitung_tagihan_jatuh_tempo_hari_ini(db, laci):
+    p = laci.pemilik
+    hari = int(db.sql("select least(extract(day from (now() at time zone 'Asia/Makassar'))::int, 28)")[0][0])
+    rutin(db, p, jumlah=3000, hari=hari)
+    r = j(db, "keu_saldo_usaha_set(10000)", p)
+    assert r["arus_kas"]["terendah"] <= 7000

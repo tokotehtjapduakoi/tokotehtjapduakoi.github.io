@@ -190,10 +190,10 @@ begin
   if s.saldo_usaha is not null then
     v_saldo := s.saldo_usaha; v_min := v_saldo; v_min_tgl := v_hari;
     v_masuk := (d->>'omzet_hari')::numeric * (d->>'margin')::numeric;
-    for i in 1..30 loop
+    for i in 0..30 loop   -- hari ke-0 = hari ini: tagihan bulan ini yang jatuh tempo hari ini/sudah lewat tapi belum dibayar
       v_tgl := v_hari + i;
       select coalesce(sum(r.jumlah), 0) into v_keluar from keu_rutin r
-       where r.aktif and r.hari = extract(day from v_tgl)
+       where r.aktif and (r.hari = extract(day from v_tgl) or (i = 0 and r.hari < extract(day from v_tgl)))
          and not exists (select 1 from keu_rutin_bayar b where b.rutin_id = r.id and b.bulan = date_trunc('month', v_tgl)::date);
       v_saldo := v_saldo + v_masuk - v_keluar;
       if v_saldo < v_min then v_min := v_saldo; v_min_tgl := v_tgl; end if;
