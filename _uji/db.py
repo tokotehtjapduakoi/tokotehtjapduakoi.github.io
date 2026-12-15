@@ -88,7 +88,7 @@ class Db:
                       AKAR / "kasir" / "cek-barang" / "setup.sql",
                       AKAR / "kolam" / "sambutan.sql", AKAR / "kolam" / "ultah.sql", AKAR / "kolam" / "cap.sql", AKAR / "kolam" / "cap-putaran1.sql",
                       AKAR / "kolam" / "hub-admin.sql", AKAR / "kolam" / "sumber.sql",
-                      AKAR / "kolam" / "gacha-per10rb.sql", AKAR / "kolam" / "pelanggan.sql", AKAR / "kolam" / "kabar.sql", AKAR / "kolam" / "promo.sql", AKAR / "kolam" / "nota-hidup.sql"):
+                      AKAR / "kolam" / "gacha-per10rb.sql", AKAR / "kolam" / "pelanggan.sql", AKAR / "kolam" / "kabar.sql", AKAR / "kolam" / "promo.sql", AKAR / "kolam" / "nota-hidup.sql", AKAR / "kolam" / "saran-bareng.sql"):
                 if f.exists():
                     cls._psql(nama, f.read_text())
             # tutup shift otomatis dimatikan di uji (shift uji sengaja dibuka berhari-hari lalu); diuji tersendiri
