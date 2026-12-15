@@ -230,7 +230,8 @@ create policy baca on public.kk_exchanges for select using (member_id = auth.uid
 drop policy if exists baca on public.kk_members;
 create policy baca on public.kk_members for select using (user_id = auth.uid() or public.kk_is_owner());
 drop policy if exists baca on public.kk_receipts;
-create policy baca on public.kk_receipts for select using (public.kk_is_staff());
+-- 16 Des 2026 (pemilik: karyawan tidak boleh tahu keuangan): kasir hanya melihat nota yang dia buat; total semua nota hanya pemilik.
+create policy baca on public.kk_receipts for select using (created_by = (select auth.uid()) or public.kk_is_owner());
 drop policy if exists baca on public.kk_staff;
 create policy baca on public.kk_staff for select using (user_id = auth.uid() or public.kk_is_owner());
 drop policy if exists baca on public.kk_settings;
