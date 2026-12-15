@@ -564,7 +564,7 @@ h1, h2, h3, p, li, a, span { overflow-wrap: break-word; }
 
 /* ============ HERO: PARALLAX + ORANG LEWAT ============ */
 .hero__lapis { position: relative; will-change: transform; transform: translateY(var(--parallax, 0px)); }
-.trotoar { position: absolute; left: 0; right: 0; bottom: 5.6%; height: 23%; min-height: 40px; overflow: hidden; }
+.trotoar { position: absolute; left: 0; right: 0; bottom: 5.6%; height: 23%; min-height: 40px; overflow: hidden; overflow-x: clip; overflow-y: visible; }
 .jalan {
   position: absolute; bottom: 0; height: 100%; width: auto; max-width: none;
   fill: var(--hijau-gelap); stroke: var(--hijau-gelap); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round;
@@ -856,3 +856,79 @@ html:not(.langit-malam) .sabit { display: none; }
   .umbul path[style], .karavan.datang, .karavan.datang .karavan__roda, .karavan.datang .karavan__as { animation: none; }
 }
 html.ringan .umbul path[style] { animation: none; }
+
+/* Karavan dipencet: goyang + uap teh (assets/beranda-tambah.js) */
+.karavan { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.karavan__uap circle { fill: #fff; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.karavan.dipencet { animation: karavan-goyang .5s ease-in-out 2; transform-origin: 50% 100%; }
+.karavan.dipencet .karavan__uap circle { animation: uap-karavan 1.3s ease-out both; }
+.karavan.dipencet .karavan__uap circle:nth-child(2) { animation-delay: .15s; }
+.karavan.dipencet .karavan__uap circle:nth-child(3) { animation-delay: .3s; }
+.karavan.dipencet .karavan__roda, .karavan.dipencet .karavan__as { transform-box: fill-box; transform-origin: center; animation: roda-pencet .5s ease-in-out 2; }
+@keyframes karavan-goyang { 25% { transform: rotate(-3deg) translateY(-3px); } 75% { transform: rotate(3deg) translateY(-1px); } }
+@keyframes uap-karavan { 0% { opacity: .9; transform: translateY(0) scale(.6); } 100% { opacity: 0; transform: translateY(-38px) scale(1.8); } }
+@keyframes roda-pencet { 50% { transform: rotate(40deg); } }
+/* Pengganti orang lidi (pratinjau ?pejalan=koi | kucing | kosong) */
+.koi-lewat { position: absolute; z-index: 1; top: 34%; height: 15%; min-height: 34px; width: auto; max-width: none; pointer-events: none; animation: lewat 22s linear infinite, koi-ombak 2.4s ease-in-out infinite; }
+.koi-lewat--b { animation-duration: 22s, 2.6s; animation-delay: -6s, -1s; top: 50%; }
+@keyframes koi-ombak { 50% { translate: 0 -6px; rotate: -3deg; } }
+.kucing-jalan { position: absolute; bottom: 0; height: 55%; width: auto; fill: #1F2A25; stroke: #1F2A25; animation: lewat 30s linear infinite; animation-delay: -12s; }
+.kucing-jalan .kj-kaki { stroke: #1F2A25; animation: kaki-kucing .35s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: top; }
+@keyframes kaki-kucing { to { transform: skewX(18deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .karavan.dipencet, .karavan.dipencet .karavan__roda, .karavan.dipencet .karavan__as, .koi-lewat, .kucing-jalan, .kucing-jalan .kj-kaki { animation: none; }
+  .karavan.dipencet .karavan__uap circle { animation: uap-karavan 1.3s ease-out both; }
+}
+html.ringan .koi-lewat, html.ringan .kucing-jalan { animation: none; }
+
+/* Papan kapur: 3 gaya bingkai & huruf (pratinjau ?papan=kayu | emas | gantung). Huruf kapur: Caveat. */
+.papan-kapur--kayu, .papan-kapur--gantung {
+  border: 0; border-radius: 4px; padding: 18px 20px 18px;
+  background:
+    radial-gradient(120% 90% at 30% 20%, rgba(255,255,255,.07), transparent 60%),
+    radial-gradient(circle at 70% 80%, rgba(255,255,255,.04), transparent 40%),
+    #263a30;
+  box-shadow:
+    inset 0 0 0 10px #8a5a32,
+    inset 0 0 0 11px #5e3a1d,
+    inset 0 2px 14px 10px rgba(0,0,0,.35),
+    0 6px 0 -2px #4a2d16, 0 10px 18px rgba(31,42,37,.25);
+}
+.papan-kapur--kayu::before, .papan-kapur--gantung::before {
+  content: ""; position: absolute; inset: 0; border-radius: 4px; pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.12) 0 2px, transparent 2px 9px, rgba(255,255,255,.06) 9px 10px, transparent 10px 17px);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  padding: 10px;
+}
+.papan-kapur--kayu::after {
+  content: ""; position: absolute; inset: 4px; pointer-events: none;
+  background:
+    radial-gradient(circle, #d9c08a 0 2px, #6b4422 2.5px 3.5px, transparent 4px) 0 0 / 100% 100% no-repeat;
+  background-image:
+    radial-gradient(circle at 3px 3px, #e2cc96 2px, #5b391c 3px, transparent 3.6px),
+    radial-gradient(circle at calc(100% - 3px) 3px, #e2cc96 2px, #5b391c 3px, transparent 3.6px),
+    radial-gradient(circle at 3px calc(100% - 3px), #e2cc96 2px, #5b391c 3px, transparent 3.6px),
+    radial-gradient(circle at calc(100% - 3px) calc(100% - 3px), #e2cc96 2px, #5b391c 3px, transparent 3.6px);
+  background-repeat: no-repeat; background-size: auto;
+}
+.papan-kapur--kayu .papan__cuaca, .papan-kapur--gantung .papan__cuaca { font: 500 21px/1.2 "Caveat", var(--f-skrip), cursive; color: #F3EEE2; text-shadow: 0 0 1px rgba(255,255,255,.4); }
+.papan-kapur--kayu .papan__judul, .papan-kapur--gantung .papan__judul { font: 700 24px/1 "Caveat", cursive; color: #F2C46B; margin: 12px 0 2px; border-bottom: 1.5px dashed rgba(242,196,107,.55); padding-bottom: 4px; display: inline-block; }
+.papan-kapur--kayu .papan__daftar, .papan-kapur--gantung .papan__daftar { font: 500 21px/1.3 "Caveat", cursive; color: #F3EEE2; }
+/* gaya emas: papan nama kopitiam, garis emas ganda, huruf cetak */
+.papan-kapur--emas { border: 0; border-radius: 6px; padding: 18px 20px; background: #13301f radial-gradient(120% 90% at 30% 15%, rgba(255,255,255,.06), transparent 60%);
+  box-shadow: inset 0 0 0 3px #13301f, inset 0 0 0 4.5px #C9A24B, inset 0 0 0 8px #13301f, inset 0 0 0 9px rgba(201,162,75,.6), 0 8px 18px rgba(31,42,37,.25); }
+.papan-kapur--emas .papan__cuaca { font: 400 17px/1.4 "Source Serif 4", var(--f-cerita), serif; font-style: italic; color: #F3EEE2; text-align: center; }
+.papan-kapur--emas .papan__judul { font: 600 14px/1 "Oswald", var(--f-judul), sans-serif; letter-spacing: .18em; text-transform: uppercase; color: #C9A24B; text-align: center; margin: 14px 0 8px; }
+.papan-kapur--emas .papan__judul::before, .papan-kapur--emas .papan__judul::after { content: "—"; margin: 0 8px; opacity: .6; }
+.papan-kapur--emas .papan__daftar { list-style: none; padding: 0; text-align: center; font: 600 16px/1.6 "Source Serif 4", serif; color: #F3EEE2; }
+/* gaya gantung: papan tergantung dua tali di bawah pil jam */
+.papan-kapur--gantung { margin-top: 46px; transform-origin: 50% -30px; }
+.papan__tali { position: absolute; left: 18%; right: 18%; top: -30px; height: 34px; pointer-events: none;
+  background: linear-gradient(#8a5a32,#8a5a32) left bottom / 2px 100% no-repeat, linear-gradient(#8a5a32,#8a5a32) right bottom / 2px 100% no-repeat; }
+.papan__tali::before { content: ""; position: absolute; left: 50%; top: -6px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #C9A24B; box-shadow: 0 0 0 2px #5e3a1d; }
+.papan__tali { background: none; }
+.papan__tali::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom right, transparent calc(50% - 1px), #8a5a32 50%, transparent calc(50% + 1px)) left / 50% 100% no-repeat, linear-gradient(to bottom left, transparent calc(50% - 1px), #8a5a32 50%, transparent calc(50% + 1px)) right / 50% 100% no-repeat; }
+html.kaya .papan-kapur--gantung { animation: papan-ayun 6s ease-in-out infinite; }
+@keyframes papan-ayun { 0%, 100% { transform: rotate(-1deg); } 50% { transform: rotate(1deg); } }
+@media (prefers-reduced-motion: reduce) { html.kaya .papan-kapur--gantung { animation: none; } }

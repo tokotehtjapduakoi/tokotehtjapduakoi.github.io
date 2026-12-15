@@ -79,6 +79,9 @@
   var papan = el("aside", "papan-kapur"); papan.setAttribute("aria-label", "Papan kapur toko");
   var pCuaca = el("p", "papan__cuaca"), pJudul = el("p", "papan__judul", "Favorit minggu ini"), ol = el("ol", "papan__daftar");
   papan.append(pCuaca, pJudul, ol); papan.hidden = true;
+  // gaya bingkai & huruf (pemilik 15 Des: "bingkai dan font nya agak jelek"). Pratinjau: ?papan=kayu | emas | gantung
+  papan.classList.add("papan-kapur--" + (new URLSearchParams(location.search).get("papan") || C.papanGaya || "kayu"));
+  if (papan.classList.contains("papan-kapur--gantung")) papan.insertAdjacentHTML("afterbegin", '<span class="papan__tali" aria-hidden="true"></span>');
   (d.querySelector(".ramadan-hitung") || jamHidup).after(papan);
   var SARAN = C.saranCuaca || {
     hujan: "Lagi hujan. Teh tarik sambil nunggu reda, pas.",
@@ -134,6 +137,43 @@
     var sudah = false;
     try { sudah = localStorage.getItem("koi-karavan-hari") === hariIni; localStorage.setItem("koi-karavan-hari", hariIni); } catch (e) {}
     if (!sudah && html.classList.contains("kaya")) kv.classList.add("datang");
+
+    /* Karavan dipencet (permintaan pemilik 15 Des): bergoyang, klakson "tin-tin" (ikut sakelar bisu), uap teh mengepul */
+    kv.insertAdjacentHTML("beforeend", '<g class="karavan__uap"><circle cx="40" cy="4" r="7"/><circle cx="58" cy="1" r="8"/><circle cx="76" cy="4" r="7"/></g>');
+    var acK = null;
+    var klakson = function () {
+      try { if (localStorage.getItem("koi.bunyi.bisu") === "1") return; } catch (e) {}
+      var A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+      try {
+        acK = acK || new A(); if (acK.state === "suspended") acK.resume();
+        [[0, 523], [.2, 659]].forEach(function (n) {
+          var t = acK.currentTime + n[0], o = acK.createOscillator(), g = acK.createGain();
+          o.type = "square"; o.frequency.value = n[1];
+          g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + .01); g.gain.setValueAtTime(.05, t + .13); g.gain.linearRampToValueAtTime(0, t + .16);
+          o.connect(g); g.connect(acK.destination); o.start(t); o.stop(t + .18);
+        });
+      } catch (e) {}
+    };
+    kv.addEventListener("pointerdown", function () {
+      kv.classList.remove("datang", "dipencet"); void kv.getBBox(); kv.classList.add("dipencet");
+      klakson(); if (navigator.vibrate) navigator.vibrate(25);
+      clearTimeout(kv._t); kv._t = setTimeout(function () { kv.classList.remove("dipencet"); }, 1400);
+    });
+  }
+
+  /* Pengganti orang lidi di trotoar (pemilik: "stick man yang gerak perlu diganti"). Pratinjau: ?pejalan=koi | kucing | kosong.
+     Setelah pemilik memilih, pilihan itu jadi bawaan (C.pejalan di config.js). */
+  var pejalan = new URLSearchParams(location.search).get("pejalan") || C.pejalan || "";
+  if (trotoar && pejalan) {
+    trotoar.querySelectorAll(".jalan").forEach(function (j) { j.remove(); });
+    if (pejalan === "koi") {
+      (d.querySelector(".hero__lapis") || trotoar).insertAdjacentHTML("beforeend",
+        '<img class="koi-lewat koi-lewat--a" src="assets/koi/pyang.webp" alt="" width="460" height="305" decoding="async">' +
+        '<img class="koi-lewat koi-lewat--b" src="assets/koi/pyin.webp" alt="" width="460" height="300" decoding="async">');
+    } else if (pejalan === "kucing") {
+      trotoar.insertAdjacentHTML("beforeend",
+        '<svg class="kucing-jalan" viewBox="-14 -40 100 50" aria-hidden="true"><g class="kj-badan"><path d="M8 0 C8 -22 62 -24 66 0 Z"/><path class="kj-ekor" d="M64 -2 C82 -2 84 -16 74 -20" fill="none" stroke-width="5" stroke-linecap="round"/><circle cx="10" cy="-9" r="10"/><path d="M2 -15 L3 -25 L10 -18 Z M12 -18 L19 -25 L19 -14 Z"/></g><g class="kj-kaki"><path d="M18 0 v8 M30 0 v8 M50 0 v8 M60 0 v8" stroke-width="4" stroke-linecap="round"/></g></svg>');
+    }
   }
 
   /* ---------- 5. Suara suasana ---------- */
