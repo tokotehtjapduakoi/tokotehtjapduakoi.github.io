@@ -304,7 +304,7 @@ function vUltah(){if(!ultah)return "";const aktif=ultah.bonus>0||!!ultah.voucher
 async function loadUltah(){try{ultah=await rpc("kk_ultah")}catch(e){ultah=null}}
 const isiUltah=idp=>{const t=$(idp+"-t"),b=$(idp+"-b"),y=$(idp+"-y");return {t:t&&+t.value||0,b:b&&+b.value||0,y:y&&y.value.trim()?+y.value.trim():null}};
 const REF_URL=c=>location.origin+location.pathname.replace(/[^/]*$/,"")+"?ref="+encodeURIComponent(c);
-const refText=()=>`Halo! Daftar Kolam Koi di Toko Teh Tjap Dua Koi pakai kodeku ${S.ref.code}. Belanja minimal ${rp(S.ref.min)}, kamu dapat es teh gratis. Daftar di sini: ${REF_URL(S.ref.code)}`;
+const refText=()=>`Halo! Daftar Kolam Koi di Toko Teh Tjap Dua Koi pakai kodeku ${S.ref.code}. Belanja minimal ${rp(S.ref.min)}, kamu dapat es teh gratis + 5 cap gratis di Kartu Tjap. Daftar di sini: ${REF_URL(S.ref.code)}`;
 const ICO_ES=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6h12l-1.6 13.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8z"/><path d="M5 6h14M13 6l2-4"/></svg>`;
 function vBonus(){return S.bonus?`<section class="card utama"><h2>Tarikan bonus: ${S.bonus}</h2><p class="small muted">Langsung tarik, tidak perlu nota.</p><button class="btn gold" id="bp">Tarik kartu bonus</button></section>`:""}
 /* Paket Sambutan: ditampilkan sekali di HP ini setelah daftar (tombol "Siap" menutupnya). */
@@ -323,15 +323,20 @@ function vCap(){const c=S.cap;if(!c||!c.aktif)return "";
   let lama=null;try{lama=JSON.parse(localStorage.getItem(KCAP()))}catch(e){}
   // cap baru sejak terakhir dilihat ditekan satu per satu; pertama kali: 5 cap hadiah ikut ditekan
   const dari=!lama?0:lama.kartu===c.kartu?Math.min(lama.cap,c.cap):0;
+  const P1=c.kartu===0&&Array.isArray(c.putaran1)?c.putaran1:null,p1=n=>P1&&P1.find(x=>x.cap===n);
   if(lama&&c.kartu>lama.kartu)toast(`Kartu cap penuh! ${c.hadiah} masuk ke Hadiahku (tab Tukar).`);
+  else if(P1&&lama&&lama.kartu===c.kartu){const t=P1.find(x=>x.cap>lama.cap&&x.cap<=c.cap&&x.cap<c.target);if(t)toast(`Cap ke-${t.cap}! ${t.hadiah} masuk ke Hadiahku (tab Tukar). Tunjukkan ke kasir.`)}
   try{localStorage.setItem(KCAP(),JSON.stringify({cap:c.cap,kartu:c.kartu}))}catch(e){}
   const sisa=c.target-c.cap,rot=i=>[-8,5,-3,9,-6,4,-10,7,-2,6][i%10];
-  const teks=sisa<=3?`<b>Tinggal ${sisa} cap lagi!</b> Cap ke-${c.target} = <b>${esc(c.hadiah)}</b>.`:`Kumpulkan ${c.target} cap, dapat <b>${esc(c.hadiah)}</b>.`;
-  return `<section class="card utama cap-kartu"><div class="row"><h2>Kartu Tjap</h2><span class="cap-hitung"><b>${c.cap}</b>/${c.target}</span></div>
+  const LBL={6:"Es teh",8:"Foto struk",10:"Teh + roti"},nx=P1&&P1.find(x=>x.cap>c.cap),sx=nx?nx.cap-c.cap:0;
+  const teks=nx?`<b>${sx===1?"Datang sekali lagi":`Tinggal ${sx} cap lagi`}!</b> Cap ke-${nx.cap} = <b>${esc(nx.cap===c.target?c.hadiah+" + "+nx.hadiah:nx.hadiah)}</b>${nx.cap===6?", langsung bisa dipakai hari itu juga":""}.`
+    :sisa<=3?`<b>Tinggal ${sisa} cap lagi!</b> Cap ke-${c.target} = <b>${esc(c.hadiah)}</b>.`:`Kumpulkan ${c.target} cap, dapat <b>${esc(c.hadiah)}</b>.`;
+  return `<section class="card utama cap-kartu${P1?" cap-pertama":""}"><div class="row"><h2>Kartu Tjap${P1?` <span class="cap-pita">Kartu pertama</span>`:""}</h2><span class="cap-hitung"><b>${c.cap}</b>/${c.target}</span></div>
   <ol class="cap-baris" aria-label="${c.cap} dari ${c.target} cap terkumpul">${Array.from({length:c.target},(_,i)=>{const isi=i<c.cap,baru=isi&&i>=dari;
-    return `<li class="${isi?"isi":""}${baru?" baru":""}${i===c.target-1?" akhir":""}" style="--rot:${rot(i)}deg;--k:${i-dari}">${isi?STEMPEL:i===c.target-1?"<span>Gratis</span>":`<span>${i+1}</span>`}</li>`}).join("")}</ol>
+    const h=p1(i+1);
+    return `<li class="${isi?"isi":""}${baru?" baru":""}${i===c.target-1?" akhir":""}${h&&!isi?" hadiah":""}" style="--rot:${rot(i)}deg;--k:${i-dari}"${h&&!isi?` aria-label="Cap ke-${i+1}: ${esc(h.hadiah)}"`:""}>${isi?STEMPEL:h?`<span>${LBL[i+1]||"Hadiah"}</span>`:i===c.target-1?"<span>Gratis</span>":`<span>${i+1}</span>`}</li>`}).join("")}</ol>
   <p class="inti">${teks}</p>
-  <p class="small muted">${c.hari_ini?"Cap hari ini sudah masuk. Datang lagi besok.":`1 cap tiap kunjungan: klaim nota minimal ${rb(c.min)}, 1x sehari.`}${c.kartu===0?" 5 cap pertama hadiah dari kami.":""}</p></section>`}
+  <p class="small muted">${c.hari_ini?"Cap hari ini sudah masuk. Datang lagi besok.":`1 cap tiap kunjungan: klaim nota minimal ${rb(c.min)}, 1x sehari.`}${c.awal?` ${c.awal} cap pertama hadiah dari kami.`:c.kartu===0?" 5 cap pertama hadiah dari kami.":""}</p>${P1?`<details class="lipat"><summary>Hadiah kartu pertama</summary><ul class="cap-daftar">${P1.map(x=>`<li${x.sudah?' class="sudah"':""}><b>Cap ke-${x.cap}</b> ${esc(x.cap===c.target?c.hadiah+" + "+x.hadiah:x.hadiah)}${x.sudah?" (sudah masuk Hadiahku)":""}</li>`).join("")}</ul><p class="small muted">Hanya untuk kartu pertama. Kartu kedua langsung mulai dengan 3 cap gratis; ${c.target} cap = ${esc(c.hadiah)}.</p></details>`:""}</section>`}
 function vPerk(){const P=S.perk;if(!P||!P.minggu||!P.minggu.length)return "";
   const li=x=>{const now=x.hari===P.hari_ini,pakai=now&&P.dipakai;
     return `<li class="${now?"hari-ini":""}${pakai?" dipakai":""}"${now?' aria-current="date"':""}><span class="perk-hari">${HARI[x.hari]}${now?" · hari ini":""}</span><b>${esc(x.judul)}</b><span class="small muted">${pakai?"Sudah dipakai hari ini.":esc(x.detail)}</span></li>`};
@@ -339,17 +344,17 @@ function vPerk(){const P=S.perk;if(!P||!P.minggu||!P.minggu.length)return "";
   return `<section class="card"><h2>Perk minggu ini</h2>${kini.length?`<ol class="perk">${kini.map(li).join("")}</ol>`:`<p class="small muted">Hari ini tidak ada perk.</p>`}${lain.length?`<details class="lipat"><summary>Perk hari lain (${lain.length})</summary><ol class="perk">${lain.map(li).join("")}</ol></details>`:""}</section>`}
 function vAjak(){const R=S.ref;if(!R.code)return "";/* database belum diperbarui */const penuh=R.month>=R.max;
   let pakai="";
-  if(R.by&&!R.done)pakai=`<section class="card" style="border-color:var(--gold)"><h2>Kamu diajak ${esc(R.by)}</h2><p class="small">Belanja minimal <b>${rp(R.min)}</b>, lalu masukkan kode dari notanya di atas. Kamu langsung dapat <b>es teh gratis</b> di Hadiahku, dan ${esc(R.by)} juga dapat satu.</p></section>`;
-  else if(R.canUse)pakai=`<section class="card"><h2>Punya kode dari teman?</h2><p class="small muted">Masukkan sebelum belanja pertama. Belanja minimal ${rp(R.min)}, kamu dan temanmu sama-sama dapat es teh gratis.</p>
+  if(R.by&&!R.done)pakai=`<section class="card" style="border-color:var(--gold)"><h2>Kamu diajak ${esc(R.by)}</h2><p class="small">Belanja minimal <b>${rp(R.min)}</b>, lalu masukkan kode dari notanya di atas. Kamu langsung dapat <b>es teh gratis</b> di Hadiahku, dan ${esc(R.by)} dapat <b>Struk Kenangan gratis</b>.</p></section>`;
+  else if(R.canUse)pakai=`<section class="card"><h2>Punya kode dari teman?</h2><p class="small muted">Masukkan sebelum belanja pertama. Belanja minimal ${rp(R.min)}: kamu dapat es teh gratis, temanmu dapat Struk Kenangan gratis.</p>
    <label for="rc">Kode teman<input id="rc" class="txt" autocomplete="off" autocapitalize="characters" placeholder="mis. RINA-7KQ"></label><button type="button" class="btn" id="rcb">Pakai kode</button></section>`;
   return pakai+`<section class="card"><div class="row"><h2>Ajak Teman Tarik</h2>${ICO_ES}</div>
-  <p class="inti">Teman baru pakai kodemu, <b>kalian berdua dapat es teh gratis</b>.</p>
+  <p class="inti">Teman baru pakai kodemu dan belanja, <b>kamu dapat Struk Kenangan gratis</b> (photo receipt). Temanmu dapat es teh gratis.</p>
   <div class="voucher" style="text-align:center"><span class="small muted">Kode ajakmu</span><code style="font-size:24px;letter-spacing:.06em">${esc(R.code)}</code></div>
   <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn gold" style="flex:1;display:grid;place-items:center;text-decoration:none;min-width:150px" target="_blank" rel="noopener" id="rwa" href="https://wa.me/?text=${encodeURIComponent(refText())}">Kirim WA</a>
   <button type="button" class="btn ghost" style="flex:1;min-width:120px" id="rsh">${navigator.share?"Bagikan":"Salin ajakan"}</button></div>
   <div class="small" style="display:grid;gap:4px"><div>Berhasil bulan ini: <b>${R.month}/${R.max}</b>${penuh?` · <span style="color:var(--sr)">batas bulan ini tercapai, temanmu tetap dapat es teh</span>`:""}</div><div class="bar"><i style="width:${Math.min(100,R.month/R.max*100)}%"></i></div>
   ${R.pending?`<div class="muted">${R.pending} teman sudah daftar, menunggu belanja pertama.</div>`:""}${R.total?`<div class="muted">Total teman berhasil: ${R.total}</div>`:""}</div>
-  <details class="lipat"><summary>Syarat lengkap</summary><ul class="small syarat"><li>Teman harus <b>baru daftar</b> dan memakai kodemu sebelum belanja pertama.</li><li>Es teh keluar setelah teman belanja minimal <b>${rp(R.min)}</b>.</li><li>Kamu dapat maksimal ${R.max} es teh per bulan. Temanmu tetap dapat.</li></ul></details></section>
+  <details class="lipat"><summary>Syarat lengkap</summary><ul class="small syarat"><li>Teman harus <b>baru daftar</b> dan memakai kodemu sebelum belanja pertama.</li><li>Struk Kenangan keluar setelah teman belanja minimal <b>${rp(R.min)}</b>.</li><li>Kamu dapat maksimal ${R.max} Struk Kenangan per bulan. Temanmu tetap dapat es teh.</li></ul></details></section>
   <section class="card"><h2>Bonus posting</h2><p class="inti">Posting minuman kami + tag <b>@tokoteh.tjapduakoi</b>, dapat <b>es teh gratis</b> atau <b>1 tarikan</b>.</p>
   <details class="lipat"><summary>Syarat lengkap</summary><ol class="small syarat"><li>Belanja minimal <b>${rp(S.postMin)}</b> dan masukkan notanya di sini.</li><li>Posting foto atau story minuman kami, tag <b>@tokoteh.tjapduakoi</b>.</li><li>Kirim bukti lewat WhatsApp, paling lambat 3 hari setelah belanja.</li><li>Setelah dicek, hadiah masuk ke akunmu. 1 nota untuk 1 bonus.</li>${S.postBoothMin?`<li>Belanja <b>${rp(S.postBoothMin)}</b> ke atas: dapat juga <b>1 foto booth Receipt gratis</b> (tiket muncul di tab Tukar).</li>`:""}</ol></details>
   <a class="btn" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink(`Halo Toko Teh Tjap Dua Koi! Aku sudah posting & tag @tokoteh.tjapduakoi.\nNomor Kolam Koi: 0${S._phone.slice(2)}\nNota belanja: \nLink postingan: \nAku pilih: es teh gratis / 1 tarikan kartu`)}">Kirim bukti lewat WhatsApp</a>${S.postToday?`<p class="small" style="color:var(--koi)">Bonus posting hari ini sudah kamu terima.</p>`:""}</section>`}
@@ -377,7 +382,7 @@ function vTarik(){const tiers=RULE.pulls.slice().reverse();
   <p class="small muted">Setiap tarikan pasti dapat kartu dan poin. Tidak ada zonk.</p></section>`.replace(/(<section class="card info"><h2>Peluang)/,vAjak()+"$1")}
 const num=v=>Number(String(v).replace(/\D/g,""))||0;
 /* Hadiah Teman Tarik dari klaim pertama (nota lama atau kode): pesan di depan toast. */
-const ajakMsg=r=>r&&r.ajak?`Es teh gratis dari ajakan ${r.ajak.oleh} masuk ke Hadiahku (kode ${r.ajak.code}). `:"";
+const ajakMsg=r=>r&&r.ajak&&r.ajak.code?`${r.ajak.hadiah||"Hadiah"} dari ajakan ${r.ajak.oleh} masuk ke Hadiahku (kode ${r.ajak.code}). `:"";
 function claimOk(r,pesan){const before=SKINS.filter(unlocked).length;return loadMe().then(()=>{queue=r.cards.map(id=>byId[id]).filter(Boolean);if(r.secret)queue.push(SECRET);save();
   const after=SKINS.filter(unlocked);toast(ajakMsg(r)+(after.length>before?`Skin kolam baru terbuka: ${after[after.length-1].nm}!`:pesan));showReveal()})}
 async function claim(nota,total){nota=String(nota||"").trim().toUpperCase();total=num(total);
@@ -627,7 +632,7 @@ function vHero(d){
   ${kodeTertunda()?`<p class="small" id="info-kode"><b>Masuk atau daftar dulu.</b> Kodemu sudah tersimpan dan langsung dipakai setelah itu.</p>`:""}
   ${RULE.sambutan&&!d?`<p class="sambut-banner"><b>Daftar sebelum ${esc(tglTeks(RULE.sambutan.sambutan_sampai))}:</b> ${isiSambutan(RULE.sambutan)}.</p>`:""}
   ${RULE.perk&&RULE.perk.length?`<p class="small">Perk tiap minggu: ${RULE.perk.map(x=>`${HARI[x.hari]} ${esc(x.judul.toLowerCase())}`).join(" · ")}.</p>`:""}
-  ${URL_REF?`<p class="small" style="background:var(--gold);color:#1b1408;padding:10px 12px;border-radius:12px;border:2px solid var(--ink)">Kamu diajak teman! Daftar dengan kode <b>${esc(URL_REF)}</b>, lalu belanja minimal Rp20.000: dapat <b>es teh gratis</b>.</p>`:""}</section>`}
+  ${URL_REF?`<p class="small" style="background:var(--gold);color:#1b1408;padding:10px 12px;border-radius:12px;border:2px solid var(--ink)">Kamu diajak teman! Daftar dengan kode <b>${esc(URL_REF)}</b>, lalu belanja minimal Rp20.000: dapat <b>es teh gratis</b> + 5 cap gratis.</p>`:""}</section>`}
 function vFormAuth(d){return `<section class="card"><div class="seg" role="group" aria-label="Pilih"><button type="button" data-m="masuk" aria-pressed="${!d}">Masuk</button><button type="button" data-m="daftar" aria-pressed="${d}">Daftar baru</button></div>
   ${RULE.sambutan&&d?`<p class="sambut-banner"><b>Hadiah gabung (sampai ${esc(tglTeks(RULE.sambutan.sambutan_sampai))}):</b> ${isiSambutan(RULE.sambutan)}.</p>`:""}
   <form id="af" style="display:grid;gap:12px" novalidate>
