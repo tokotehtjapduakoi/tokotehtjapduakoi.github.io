@@ -133,9 +133,9 @@
     const daftar = tugas.map((t) => {
       if (t.jenis === 'angka') {
         const peringatan = el('p', { class: 'kabar gagal', role: 'alert', hidden: !luar(t, draf[t.id] ?? '') }, 'Di luar batas. Pindahkan bahan ke icebox, lalu lapor pemilik di grup.');
-        const inp = el('input', { inputmode: 'decimal', autocomplete: 'off', id: `t-${t.id}`, value: draf[t.id] ?? '', 'aria-describedby': `b-${t.id}`,
+        const inp = el('input', { inputmode: 'decimal', style: 'max-width:8rem', autocomplete: 'off', id: `t-${t.id}`, value: draf[t.id] ?? '', 'aria-describedby': `b-${t.id}`,
           on: { input: (e) => { e.target.value = e.target.value.replace(/[^0-9,.-]/g, '').slice(0, 6); draf[t.id] = e.target.value; peringatan.hidden = !luar(t, e.target.value); simpanDraf(); } } });
-        return el('div', { class: 'kartu' }, el('label', { for: `t-${t.id}` }, t.judul), el('div', { class: 'baris-tombol' }, inp, el('span', {}, t.satuan)),
+        return el('div', { class: 'kartu' }, el('label', { for: `t-${t.id}` }, t.judul), el('div', { style: 'display:flex;align-items:center;gap:.5rem' }, inp, el('span', {}, t.satuan)),
           el('p', { class: 'samar', id: `b-${t.id}` }, batasTeks(t)), peringatan);
       }
       return el('label', { class: 'centang kartu' }, el('input', { type: 'checkbox', checked: !!draf[t.id], on: { change: (e) => { draf[t.id] = e.target.checked; simpanDraf(); } } }),
@@ -149,7 +149,7 @@
       kabar('Tersimpan. Dikirim otomatis saat ada sinyal.', 'ok'); await sinkron(); gambarKru();
     } } }, 'Simpan yang sudah dikerjakan');
     return el('section', {}, el('h1', {}, momen === 'buka' ? 'Tugas buka' : 'Tugas tutup'),
-      el('p', { class: 'samar' }, 'Centang yang sudah dikerjakan. Yang belum boleh ditinggal, nanti muncul lagi.'), daftar, kirim);
+      el('p', { class: 'samar' }, 'Centang yang sudah dikerjakan. Yang belum boleh ditinggal, nanti muncul lagi.'), el('div', { class: 'daftar-atur' }, daftar), kirim);
   }
 
   async function formRusak() {
