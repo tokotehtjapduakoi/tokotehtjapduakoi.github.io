@@ -130,7 +130,7 @@ test("tidak ada tombol ubah setelah lunas", async () => {
   await page.getByRole("button", { name: "Lunas" }).click();
   await page.locator(".selesai").waitFor();
   const kontrol = await page.locator("#app").locator("button, a, input, select, textarea").evaluateAll((els) => els.map((e) => (e.textContent || e.id).trim()));
-  assert.deepEqual(kontrol.sort(), ["A+", "Bagikan tautan nota", "Bunyi", "Cepat", "Cetak nota", "Keluar", "Kirim lewat email", "Kirim nota ke WA", "Nota baru", "wa-pelanggan"].sort()); // Booth pindah ke tab bawah (badge bukti QRIS iPadBooth di ikonnya)
+  assert.deepEqual(kontrol.sort(), ["A+", "Auto", "Bagikan tautan nota", "Bunyi", "Cepat", "Cetak nota", "Keluar", "Kirim lewat email", "Kirim nota ke WA", "Nota baru", "wa-pelanggan"].sort()); // Auto = tombol tema terang/gelap di kepala (tidak mengubah nota). Booth pindah ke tab bawah (badge bukti QRIS iPadBooth di ikonnya)
   // Cetak nota (cara Print): isi nota 58 mm masuk ke jendela cetak, QR klaim ikut. window.print diganti supaya uji tidak membuka dialog.
   await page.evaluate(() => { localStorage.setItem("kasir.cetak", JSON.stringify({ mm: 58, cara: "browser" })); window.print = () => { window.__struk = [...document.querySelectorAll("#struk-cetak pre")].map((p) => p.textContent).join(String.fromCharCode(10)); window.__qr = !!document.querySelector("#struk-cetak img"); }; });
   await page.getByRole("button", { name: "Cetak nota" }).click();
