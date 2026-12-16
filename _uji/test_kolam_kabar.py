@@ -70,3 +70,34 @@ def test_cabut_izin(db):
     assert json.loads(db.sql("select kk_kabar_saya()", sebagai=m)[0][0]) == {"aktif": False, "izin": True}
     db.sql(f"select kk_kabar_cabut('{m['sub']}')", sebagai=p)
     assert kelompok(db, p, "lama") == []
+
+
+def test_kelompok_baru_sekali_dan_hanya_satu_kunjungan(db):
+    """kolam/kabar-sambutan.sql: daftar 3-21 hari lalu + baru datang sekali; setelah dikabari tidak muncul lagi."""
+    p = pemilik(db)
+    baru, dua_kali, terlalu_baru = db.member("6281500000001"), db.member("6281500000002"), db.member("6281500000003")
+    for m in (baru, dua_kali, terlalu_baru):
+        db.sql("select kk_kabar_set(true)", sebagai=m)
+    db.sql(f"update kk_members set created_at = now() - interval '10 days' where user_id in ('{baru['sub']}', '{dua_kali['sub']}')")
+    kunjungan(db, baru, 10)
+    kunjungan(db, dua_kali, 10)
+    kunjungan(db, dua_kali, 5)
+    assert [x["phone"] for x in kelompok(db, p, "baru")] == ["6281500000001"]
+    db.sql(f"select kk_kabar_catat('{baru['sub']}', 'baru')", sebagai=p)
+    assert kelompok(db, p, "baru") == []
+
+
+def test_kelompok_hari_jadi(db):
+    p = pemilik(db)
+    lama, belum_setahun = db.member("6281500000001"), db.member("6281500000002")
+    for m in (lama, belum_setahun):
+        db.sql("select kk_kabar_set(true)", sebagai=m)
+    db.sql(f"update kk_members set created_at = now() - interval '1 year' + interval '2 days' where user_id = '{lama['sub']}'")
+    db.sql(f"update kk_members set created_at = now() - interval '200 days' where user_id = '{belum_setahun['sub']}'")
+    assert [x["phone"] for x in kelompok(db, p, "hari_jadi")] == []  # 1 tahun kurang 2 hari: belum >= 365 hari
+    db.sql(f"update kk_members set created_at = now() - interval '2 years' + interval '2 days' where user_id = '{lama['sub']}'")
+    assert [x["phone"] for x in kelompok(db, p, "hari_jadi")] == ["6281500000001"]
+    db.sql(f"select kk_kabar_catat('{lama['sub']}', 'hari_jadi')", sebagai=p)
+    assert kelompok(db, p, "hari_jadi") == []
+    r = json.loads(db.sql("select kk_kabar_ringkas()", sebagai=p)[0][0])
+    assert set(r["kelompok"]) == {"lama", "cap_hampir", "hadiah", "sahabat", "baru", "hari_jadi"}

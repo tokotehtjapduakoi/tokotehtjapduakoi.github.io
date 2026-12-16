@@ -243,17 +243,19 @@ function bindMesinPromo(){const ulang=async()=>{promoD=null;await render()};cons
       kode:$("pm-kode").value,sasaran:$("pm-sas").value,kuota_bulan:n("pm-kuota"),per_member_bulan:n("pm-pm"),maks_diskon:n("pm-maks"),biaya_per_pakai:n("pm-biaya"),aktif:$("pm-aktif").checked};
     if(!p.nama.trim())return toast("Nama promo belum diisi.");if(!+p.kuota_bulan)toast("Kuota per bulan 0: promo belum akan berlaku.");
     try{await rpc("kk_promo_simpan",{p});promoEdit=null;toast("Promo tersimpan.");await ulang()}catch(x){toast(errMsg(x))}})}
-const KABAR_K={lama:"Lama tidak datang (14-60 hari)",cap_hampir:"Kartu cap tinggal sedikit",hadiah:"Hadiah belum diambil",sahabat:"Sahabat Kolam"};
+const KABAR_K={lama:"Lama tidak datang (14-60 hari)",cap_hampir:"Kartu cap tinggal sedikit",hadiah:"Hadiah belum diambil",sahabat:"Sahabat Kolam",baru:"Baru gabung (3-21 hari)",hari_jadi:"Hari jadi Kolam"};
 const KABAR_PESAN={lama:n=>`Halo ${n}, sudah lama nggak mampir ke karavan Tjap Dua Koi. Kartu capmu masih nunggu. Kalau lewat, mampir ya.`,
   cap_hampir:(n,s)=>`Halo ${n}, kartu cap Kolam Koi kamu tinggal ${s} cap lagi buat dapat hadiah. Ditunggu di karavan Tjap Dua Koi.`,
   hadiah:n=>`Halo ${n}, ada hadiah Kolam Koi yang belum kamu ambil. Buka Kolam Koi dan tunjukkan voucher-nya ke kru waktu mampir ke karavan Tjap Dua Koi.`,
-  sahabat:n=>`Halo ${n}, makasih sudah sering mampir ke Tjap Dua Koi. Kamu sekarang Sahabat Kolam.`};
+  sahabat:n=>`Halo ${n}, makasih sudah sering mampir ke Tjap Dua Koi. Kamu sekarang Sahabat Kolam.`,
+  baru:n=>`Halo ${n}, makasih sudah gabung Kolam Koi. Kartu capmu sudah mulai terisi, dan tiap mampir ke karavan Tjap Dua Koi nambah 1 cap lagi. Ditunggu ya.`,
+  hari_jadi:n=>`Halo ${n}, minggu ini pas hari jadi kamu di Kolam Koi. Makasih sudah setia mampir ke karavan Tjap Dua Koi.`};
 const KABAR_KAKI="\n\nBalas STOP kalau tidak mau dikabari lagi.";
 function vKabar(){const R=kabarR;if(!R)return `<section class="card"><h2>Kirim kabar</h2><p class="small muted">Jalankan kolam/kabar.sql di Supabase untuk membuka bagian ini.</p></section>`;
   return `<section class="card"><h2>Kirim kabar lewat WA</h2>
   <label class="row" for="kabar-aktif" style="justify-content:flex-start;gap:10px"><input id="kabar-aktif" type="checkbox"${R.aktif?" checked":""}><span>Tanya izin kabar ke member (sesudah klaim pertama)</span></label>
   <p class="small muted">Setuju ${R.setuju} · menolak ${R.menolak} · belum ditanya ${R.belum}. Hanya member yang setuju yang muncul di bawah, maks 2 kabar per 7 hari.</p>
-  <div class="seg" role="group" aria-label="Kelompok">${Object.entries(KABAR_K).map(([k,n])=>`<button type="button" data-kabar-k="${k}" aria-pressed="${k===kabarK}">${esc(n)} (${(R.kelompok||{})[k]||0})</button>`).join("")}</div>
+  <div class="seg kabar-k" role="group" aria-label="Kelompok">${Object.entries(KABAR_K).map(([k,n])=>`<button type="button" data-kabar-k="${k}" aria-pressed="${k===kabarK}">${esc(n)} (${(R.kelompok||{})[k]||0})</button>`).join("")}</div>
   ${(kabarL||[]).length?(kabarL||[]).map(x=>{const t=encodeURIComponent(KABAR_PESAN[kabarK](x.nama,x.sisa)+KABAR_KAKI);
     return `<div class="row kabar-baris"><span><b>${esc(x.nama)}</b> <span class="small muted">${esc(hp(x.phone))}</span></span><span class="row" style="gap:6px">
       <a class="btn sm" href="https://wa.me/${esc(x.phone)}?text=${t}" target="_blank" rel="noopener noreferrer" data-kabar-kirim="${esc(x.id)}">Kirim WA</a>
