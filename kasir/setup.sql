@@ -6725,3 +6725,197 @@ begin
 
   return pos__nota_out(v_id);
 end $$;
+
+-- ===== Tahap 28 (16 Des 2026): SDM gelombang 1 sisa: pulang cepat, koreksi absen, tanggal tidak boleh libur, absen dari HP terdaftar =====
+-- Pemilik: "Iya lanjut" (sisa SDM gelombang 1). Absen dari HP terdaftar MATI bawaan (sakelar di Atur). Pulang cepat memakai toleransi
+-- yang sama dengan telat (telat_menit). Batalkan: kasir/batal-tahap28.sql.
+alter table public.pos_settings add column if not exists absen_hp_terdaftar boolean not null default false;
+alter table public.pos_special_days add column if not exists larang boolean not null default false;
+
+create table if not exists public.pos_attend_fix(
+  id bigserial primary key,
+  user_id uuid not null,
+  kind text not null check (kind in ('masuk','pulang')),
+  at timestamptz not null,
+  reason text not null check (length(trim(reason)) >= 5),
+  status text not null default 'menunggu' check (status in ('menunggu','ok','ditolak')),
+  created_at timestamptz not null default now(),
+  decided_by uuid,
+  decided_at timestamptz,
+  attendance_id bigint
+);
+create index if not exists pos_attend_fix_user on public.pos_attend_fix(user_id, created_at);
+alter table public.pos_attend_fix enable row level security;
+revoke all on table public.pos_attend_fix from public, anon, authenticated;
+grant select, insert, update, delete on table public.pos_attend_fix to service_role;
+revoke all on sequence public.pos_attend_fix_id_seq from public, anon, authenticated;
+grant usage, select on sequence public.pos_attend_fix_id_seq to service_role;
+
+-- 42: absen hanya dari HP kasir yang disetujui pemilik (bila sakelar nyala). Koreksi yang disetujui pemilik tidak dicek.
+create or replace function public.pos__absen_hp_cek() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.photo_path not like 'koreksi:%' and coalesce((select absen_hp_terdaftar from pos_settings where id = 1), false)
+     and pos__device_status(new.device) <> 'approved' then
+    raise exception 'Absen hanya dari HP kasir yang terdaftar. Pakai HP kasir toko.';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.pos__absen_hp_cek() from public, anon, authenticated;
+drop trigger if exists pos_attendance_hp_cek on public.pos_attendance;
+create trigger pos_attendance_hp_cek before insert on public.pos_attendance
+  for each row execute function public.pos__absen_hp_cek();
+
+-- 7: tanggal yang ditandai pemilik "tidak boleh libur" menolak pengajuan libur (sakit/darurat tetap boleh).
+create or replace function public.pos__libur_larang_cek() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_note text;
+begin
+  if new.kind = 'libur' then
+    select note into v_note from pos_special_days where day = new.day and larang;
+    if found then
+      raise exception 'Tanggal % tidak boleh libur (%). Bicarakan dengan pemilik.', to_char(new.day, 'DD/MM'), coalesce(nullif(v_note, ''), 'hari khusus');
+    end if;
+  end if;
+  return new;
+end $$;
+revoke execute on function public.pos__libur_larang_cek() from public, anon, authenticated;
+drop trigger if exists pos_leave_larang_cek on public.pos_leave;
+create trigger pos_leave_larang_cek before insert on public.pos_leave
+  for each row execute function public.pos__libur_larang_cek();
+
+-- Pemilik: hari khusus + tanda tidak boleh libur. Versi 2 argumen lama tetap ada (larang tidak diubah).
+create or replace function public.pos_special_day_set(p_day date, p_note text, p_larang boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_day is null then raise exception 'Pilih tanggal'; end if;
+  if p_note is null then delete from pos_special_days where day = p_day;
+  else insert into pos_special_days(day, note, larang) values (p_day, left(trim(p_note), 60), coalesce(p_larang, false))
+       on conflict (day) do update set note = excluded.note, larang = excluded.larang;
+  end if;
+  perform pos__audit('pos_special_days', p_day::text, 'hari_khusus', null, jsonb_build_object('note', p_note, 'larang', p_larang));
+end $$;
+revoke execute on function public.pos_special_day_set(date, text, boolean) from public, anon;
+grant execute on function public.pos_special_day_set(date, text, boolean) to authenticated;
+
+-- Kru & pemilik: tanggal tidak boleh libur, hari ini s/d 90 hari ke depan.
+create or replace function public.pos_libur_larang() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_today date := (now() at time zone 'Asia/Makassar')::date;
+begin
+  if not kk_is_staff() then raise exception 'Khusus kru'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('day', day, 'note', note) order by day)
+    from pos_special_days where larang and day between v_today and v_today + 90), '[]'::jsonb);
+end $$;
+revoke execute on function public.pos_libur_larang() from public, anon;
+grant execute on function public.pos_libur_larang() to authenticated;
+
+-- 2: pemilik: hari kru pulang lebih cepat dari akhir jadwal (lebih dari telat_menit), rentang maks 62 hari.
+create or replace function public.pos_absen_pulang_cepat(p_from date, p_to date) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_tol int := (select telat_menit from pos_settings where id = 1);
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_from is null or p_to is null or p_to < p_from or p_to - p_from > 62 then raise exception 'Rentang tanggal maksimal 62 hari'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('user_id', x.user_id, 'name', coalesce(k.name, ''), 'day', x.day,
+      'menit', round(extract(epoch from x.s1 - x.a1) / 60)::int) order by x.day, k.name)
+    from (select sc.user_id, sc.day,
+                 (sc.day + sc.end_time + case when sc.end_time <= sc.start_time then interval '1 day' else interval '0' end)::timestamp
+                   at time zone 'Asia/Makassar' as s1,
+                 (select max(p.at) from pos_attendance m
+                    join lateral (select y.at, y.kind from pos_attendance y where y.user_id = m.user_id and y.at > m.at order by y.at, y.id limit 1) p on true
+                   where m.user_id = sc.user_id and m.kind = 'masuk' and p.kind = 'pulang' and p.at - m.at <= interval '16 hours'
+                     and (m.at at time zone 'Asia/Makassar')::date = sc.day) as a1
+            from pos_schedule sc where not sc.off and sc.day between p_from and p_to) x
+    left join kk_staff k on k.user_id = x.user_id
+   where x.a1 is not null and x.a1 < x.s1 - make_interval(mins => v_tol)), '[]'::jsonb);
+end $$;
+revoke execute on function public.pos_absen_pulang_cepat(date, date) from public, anon;
+grant execute on function public.pos_absen_pulang_cepat(date, date) to authenticated;
+
+-- 3: kru minta koreksi absen (lupa absen masuk/pulang), maks 7 hari ke belakang, maks 3 menunggu.
+create or replace function public.pos_absen_koreksi_minta(p_kind text, p_at timestamptz, p_reason text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_reason text := left(regexp_replace(trim(coalesce(p_reason, '')), '\s+', ' ', 'g'), 200); v_id bigint;
+begin
+  if not kk_is_staff() then raise exception 'Khusus kru'; end if;
+  if coalesce(p_kind, '') not in ('masuk', 'pulang') then raise exception 'Pilih masuk atau pulang'; end if;
+  if p_at is null or p_at > now() then raise exception 'Jam tidak boleh di masa depan'; end if;
+  if p_at < now() - interval '7 days' then raise exception 'Koreksi paling lama 7 hari ke belakang'; end if;
+  if length(v_reason) < 5 then raise exception 'Tulis alasannya (minimal 5 huruf)'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('pos_attend:' || auth.uid()::text, 0));
+  if (select count(*) from pos_attend_fix where user_id = auth.uid() and status = 'menunggu') >= 3 then
+    raise exception 'Masih ada 3 koreksi menunggu pemilik';
+  end if;
+  if exists (select 1 from pos_attendance where user_id = auth.uid() and kind = p_kind and at between p_at - interval '30 minutes' and p_at + interval '30 minutes') then
+    raise exception 'Sudah ada absen % di sekitar jam itu', p_kind;
+  end if;
+  insert into pos_attend_fix(user_id, kind, at, reason) values (auth.uid(), p_kind, p_at, v_reason) returning id into v_id;
+  perform pos__audit('pos_attend_fix', v_id::text, 'minta', null, jsonb_build_object('kind', p_kind, 'at', p_at));
+  return jsonb_build_object('id', v_id);
+end $$;
+revoke execute on function public.pos_absen_koreksi_minta(text, timestamptz, text) from public, anon;
+grant execute on function public.pos_absen_koreksi_minta(text, timestamptz, text) to authenticated;
+
+-- Kru: koreksi sendiri 30 hari terakhir. Pemilik: juga semua yang menunggu.
+create or replace function public.pos_absen_koreksi_list() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not kk_is_staff() then raise exception 'Khusus kru'; end if;
+  return jsonb_build_object(
+    'saya', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'at', at, 'reason', reason, 'status', status) order by created_at desc)
+      from pos_attend_fix where user_id = auth.uid() and created_at > now() - interval '30 days'), '[]'::jsonb),
+    'menunggu', case when kk_owner_mfa() then coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'user_id', f.user_id, 'name', coalesce(k.name, ''),
+        'kind', f.kind, 'at', f.at, 'reason', f.reason, 'created_at', f.created_at) order by f.created_at)
+      from pos_attend_fix f left join kk_staff k on k.user_id = f.user_id where f.status = 'menunggu'), '[]'::jsonb) end);
+end $$;
+revoke execute on function public.pos_absen_koreksi_list() from public, anon;
+grant execute on function public.pos_absen_koreksi_list() to authenticated;
+
+-- Pemilik: setujui = absen ditambahkan pada jam yang diminta (tanpa selfie, ditandai koreksi); tolak = tidak berubah.
+create or replace function public.pos_absen_koreksi_putus(p_id bigint, p_ok boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare f pos_attend_fix; v_att bigint;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_ok is null then raise exception 'Pilih setujui atau tolak'; end if;
+  update pos_attend_fix set status = case when p_ok then 'ok' else 'ditolak' end, decided_by = auth.uid(), decided_at = now()
+   where id = p_id and status = 'menunggu' returning * into f;
+  if f.id is null then raise exception 'Koreksi tidak ada atau sudah diputuskan'; end if;
+  if p_ok then
+    insert into pos_attendance(user_id, kind, at, photo_path, device) values (f.user_id, f.kind, f.at, 'koreksi:' || f.id, 'koreksi')
+    returning id into v_att;
+    update pos_attend_fix set attendance_id = v_att where id = f.id;
+  end if;
+  perform pos__audit('pos_attend_fix', p_id::text, case when p_ok then 'setujui' else 'tolak' end, null, to_jsonb(f));
+end $$;
+revoke execute on function public.pos_absen_koreksi_putus(bigint, boolean) from public, anon;
+grant execute on function public.pos_absen_koreksi_putus(bigint, boolean) to authenticated;
+
+-- Aturan tutup + sakelar absen dari HP terdaftar (pemilik 2 langkah).
+create or replace function public.pos_aturan_tutup(p jsonb default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare k text;
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  if p is not null then
+    if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+    for k in select jsonb_object_keys(p) loop
+      if k in ('member_di_kasir', 'absen_hp_terdaftar') then
+        if jsonb_typeof(p->k) <> 'boolean' then raise exception 'Isi ya atau tidak'; end if;
+      elsif k not in ('tutup_menit', 'pesan_terakhir_menit') then raise exception 'Setelan % tidak dikenal', k;
+      elsif coalesce(p->>k, '') !~ '^[0-9]{1,3}$' or (p->>k)::int > 120 then raise exception 'Isi menit 0 sampai 120'; end if;
+    end loop;
+    update pos_settings set tutup_menit = coalesce((p->>'tutup_menit')::int, tutup_menit),
+           pesan_terakhir_menit = coalesce((p->>'pesan_terakhir_menit')::int, pesan_terakhir_menit),
+           member_di_kasir = coalesce((p->>'member_di_kasir')::boolean, member_di_kasir),
+           absen_hp_terdaftar = coalesce((p->>'absen_hp_terdaftar')::boolean, absen_hp_terdaftar) where id = 1;
+    perform pos__audit('pos_settings', '1', 'aturan_tutup', null, p);
+  end if;
+  return (select jsonb_build_object('tutup_menit', tutup_menit, 'pesan_terakhir_menit', pesan_terakhir_menit,
+            'telat_menit', telat_menit, 'jam_tutup', pos__jam_tutup(), 'member_di_kasir', member_di_kasir,
+            'absen_hp_terdaftar', absen_hp_terdaftar) from pos_settings where id = 1);
+end $$;
+revoke execute on function public.pos_aturan_tutup(jsonb) from public, anon;
+grant execute on function public.pos_aturan_tutup(jsonb) to authenticated;
