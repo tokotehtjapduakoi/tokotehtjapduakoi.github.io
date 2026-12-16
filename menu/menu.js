@@ -176,9 +176,11 @@ function vKartu(o){const st=TEKS[o.status]?o.status:"menunggu_bayar",bayar=st===
       <div class="aksi"><button type="button" class="utama" data-sudah="${esc(o.code)}">Saya sudah bayar — kirim bukti</button></div></div>`:""}
     ${st==="menunggu_cek"?`<a class="wa" href="${esc(waBukti(o))}">Kirim ulang bukti ke WA</a>`:""}
     ${st==="kedaluwarsa"||(st==="ditolak"&&o.reason==="tidak_dibayar")?`${st==="kedaluwarsa"?`<p>Kalau sudah terlanjur bayar, hubungi toko / tunjukkan bukti ke kasir.</p>`:""}<a class="wa" href="${esc(waHubungi(o))}">Hubungi toko lewat WA</a>`:""}
-    <p class="galat"></p>${AKHIR.has(st)?`<div class="aksi"><button type="button" data-tutup="${esc(o.code)}">Tutup</button></div>`:""}</div>`}
+    ${st==="diterima"&&o.claim?`<a class="klaim" href="${esc((C.kolamUrl||"../kolam/"))}?kode=${encodeURIComponent(o.claim)}">Tarik kartu koimu + main gacha</a>`:""}
+    <p class="galat"></p>${(st==="ditolak"||st==="kedaluwarsa")?`<div class="aksi"><button type="button" data-tutup="${esc(o.code)}">Tutup</button></div>`:""}</div>`}
 function tampilStatus(){clearTimeout(tCek);clearInterval(tDetik);const x=daftarPesanan().filter(o=>Date.now()-o.at<24*3600e3);
   stEl.innerHTML=x.map(vKartu).join("");
+  {const kk=$("kartu-koi");if(kk)kk.hidden=x.some(o=>o.status==="diterima"&&o.claim)}
   // Status berubah sejak terakhir tampil: kartu masuk dengan transisi; "Diterima" = konfeti kecil + getar.
   for(const k of stEl.querySelectorAll(".kartu-pesanan")){const o=x.find(o=>o.code===k.dataset.kode);if(!o)continue;
     const lalu=statusLalu.get(o.code);statusLalu.set(o.code,o.status);
@@ -192,11 +194,11 @@ function tampilStatus(){clearTimeout(tCek);clearInterval(tDetik);const x=daftarP
   if(stEl.querySelector(".hitung"))tDetik=setInterval(()=>{for(const h of stEl.querySelectorAll(".hitung")){const s=BATAS_BAYAR-(Date.now()-Number(h.dataset.at));
       if(s<60e3){tampilStatus();return}h.textContent=mmss(s);const sp=h.closest(".sisa");if(sp)sp.classList.toggle("mepet",s<MEPET)}},1000);
   if(x.some(o=>!AKHIR.has(o.status)))tCek=setTimeout(cekStatus,10000)}
-function simpanStatus(code,status,reason){tulis("menu.pesanan",daftarPesanan().map(o=>o.code===code?{...o,status,reason}:o))}
+function simpanStatus(code,status,reason,claim){tulis("menu.pesanan",daftarPesanan().map(o=>o.code===code?{...o,status,reason,...(claim?{claim}:{})}:o))}
 // Cek status pesanan yang belum selesai tiap 10 detik (hanya status + alasan tolak, tanpa data lain).
 async function cekStatus(){clearTimeout(tCek);if(document.hidden){tCek=setTimeout(cekStatus,10000);return}
   for(const o of daftarPesanan().filter(o=>!AKHIR.has(o.status))){
-    try{const r=await rpc("pos_preorder_status",{p_code:o.code});if(r&&TEKS[r.status])simpanStatus(o.code,r.status,r.reason||null)}catch(e){}}
+    try{const r=await rpc("pos_preorder_status",{p_code:o.code,p_device:HP}).catch(()=>rpc("pos_preorder_status",{p_code:o.code}));if(r&&TEKS[r.status])simpanStatus(o.code,r.status,r.reason||null,r.claim_code||null)}catch(e){}}
   tampilStatus()}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)cekStatus()});
 muatMenu();tampilStatus();if(daftarPesanan().length)cekStatus();if(!ringan())siapkanKoi();
