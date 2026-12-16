@@ -1,9 +1,10 @@
 // Edge Function "kabar-siap": kirim notif "Pesananmu siap" ke HP member (Web Push standar, VAPID).
 // Dipanggil layar Kasir SESUDAH pos_queue_mark(nota, 'siap'), dengan token login kru (bukan kunci rahasia).
-// Secrets (isi di Supabase > Edge Functions > Secrets, JANGAN di repo):
-//   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (mis. "mailto:alamat-toko"),
+// Kunci VAPID: dari Secrets (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY) bila diisi; kalau kosong dibaca dari
+//   Supabase Vault lewat kk__vapid_kunci() (kolam/kabar-kunci.sql, khusus service_role). JANGAN di repo.
+//   VAPID_SUBJECT opsional (mis. "mailto:alamat-toko"),
 //   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY (otomatis tersedia di Supabase).
-// Pasang: supabase functions deploy kabar-siap  (izin pemilik dulu).
+// Terpasang 16 Des 2026 (Supabase MCP deploy_edge_function), kunci di Vault.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
@@ -20,8 +21,6 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: h });
   if (req.method !== "POST") return new Response("Metode tidak didukung", { status: 405, headers: h });
   const env = (k: string) => Deno.env.get(k) ?? "";
-  if (!env("VAPID_PRIVATE_KEY") || !env("VAPID_PUBLIC_KEY")) return Response.json({ kirim: 0, alasan: "belum diatur" }, { headers: h });
-
   // 1) Pemanggil harus kru (dicek database dengan token pemanggil).
   const auth = req.headers.get("authorization") ?? "";
   const kru = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), { global: { headers: { authorization: auth } } });
@@ -37,7 +36,14 @@ Deno.serve(async (req) => {
   const { data: tujuan, error: e2 } = await svc.rpc("kk_push_tujuan", { p_pos: nota });
   if (e2) return new Response("Gagal membaca tujuan", { status: 500, headers: h });
 
-  webpush.setVapidDetails(env("VAPID_SUBJECT") || "mailto:admin@dkandco.id", env("VAPID_PUBLIC_KEY"), env("VAPID_PRIVATE_KEY"));
+  let pub = env("VAPID_PUBLIC_KEY"), priv = env("VAPID_PRIVATE_KEY");
+  if (!pub || !priv) {
+    const { data: k } = await svc.rpc("kk__vapid_kunci");
+    const r = (Array.isArray(k) ? k[0] : k) as { pub?: string; priv?: string } | null;
+    pub = r?.pub ?? ""; priv = r?.priv ?? "";
+  }
+  if (!pub || !priv) return Response.json({ kirim: 0, alasan: "belum diatur" }, { headers: h });
+  webpush.setVapidDetails(env("VAPID_SUBJECT") || "mailto:admin@dkandco.id", pub, priv);
   const isi = JSON.stringify({ title: "Pesananmu siap", body: "Silakan ambil di karavan Tjap Dua Koi.", url: "/kolam/" });
   let kirim = 0;
   for (const t of (tujuan ?? []) as { endpoint: string; p256dh: string; auth: string }[]) {

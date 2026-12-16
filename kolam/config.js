@@ -12,5 +12,5 @@ window.KOLAM_CONFIG = {
   // Nomor WA toko untuk tombol "Lupa PIN" (pakai 62, tanpa 0 di depan)
   waNomor: "6281345306571",
   // Kunci PUBLIK VAPID untuk notif "pesanan siap" (Edge Function kabar-siap). Kosong = tombol notif tidak tampil.
-  vapidPublicKey: ""
+  vapidPublicKey: "BB-oP5s6k63mwiXZEux8llW_MKrcSPbPZewvbWVKaKJZXZ7C44RJ8Mlxy32e5GqaGXesbyAnWZE499THlHwIprs"
 };
