@@ -336,3 +336,23 @@ test("buka shift: timbang bahan kunci dulu sebelum jualan, sekali per shift", ()
   assert.equal(await page.locator("#timbang-buka").count(), 0, "sekali per shift");
   await context.close();
 }));
+
+test("atur bahan: riwayat datang terlambat, isian Batas menipis yang sedang diketik tidak hilang", () => lingkungan(async ({ server, browser }) => {
+  const { page, buka } = await bukaHalaman(browser, server);
+  let lepas;
+  const tahan = new Promise((r) => { lepas = r; });
+  await page.route("**/rpc/pos_stok_riwayat", async (r) => { await tahan; await r.continue(); });
+  await buka();
+  await masuk(page, "pemilik@uji.id");
+  await tab(page, "Stok").click();
+  await page.getByRole("button", { name: "Atur SKM Tiga Sapi" }).click();
+  const min = page.locator("#ed-min");
+  await min.fill("1234");
+  await min.focus();
+  const tiba = page.waitForResponse("**/rpc/pos_stok_riwayat");
+  lepas();
+  await tiba;
+  await page.getByText("Riwayat gerak").waitFor();
+  assert.equal(await page.locator("#ed-min").inputValue(), "1234");
+  assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), "ed-min");
+}));

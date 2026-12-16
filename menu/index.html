@@ -62,6 +62,12 @@ input{font:16px system-ui;padding:10px;border:1px solid var(--garis);border-radi
 .samar{opacity:.6}
 .sisa{text-align:center;margin:4px 0 0}.petunjuk-wa{color:var(--hijau);margin:8px 0 0}
 .wa{display:block;text-align:center;margin-top:8px;color:var(--hijau);font-weight:600}
+.klaim{display:block;text-align:center;margin-top:10px;min-height:48px;line-height:46px;border-radius:12px;background:var(--hijau);color:#fff;font:700 16px var(--f-judul,sans-serif);text-decoration:none}
+#saran{margin:0 0 8px;padding:10px 12px;border-radius:12px;background:var(--krem);border:1px solid var(--garis)}
+#saran .jdl{display:flex;justify-content:space-between;align-items:center;gap:8px;font:600 14px var(--f-judul,sans-serif);color:var(--marun)}
+#saran .x{min-width:32px;min-height:32px;border:0;background:none;color:var(--muted);font-size:20px;line-height:1}
+#saran .chips2{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#saran .chips2 button{min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--hijau);background:#fff;color:var(--hijau);font:600 14px system-ui}
 .qris img{display:block;width:100%;max-width:320px;margin:8px auto;border-radius:12px;border:1px solid var(--garis);background:#fff}
 :focus-visible{outline:2px solid var(--emas);outline-offset:2px}
 /* gerak: keranjang mengambang naik saat muncul, hitung mundur QRIS mepet, kartu status */
@@ -176,6 +182,7 @@ html.ringan #g-kirim{display:none}  /* mode ringan bersama (Gerak) menandai <htm
 </main>
 <div class="bar" id="bar" hidden><div class="in">
   <div id="keranjang" aria-label="Pesananmu"></div>
+  <div id="saran" hidden></div>
   <input id="nama" maxlength="30" autocomplete="off" placeholder="Nama kamu (wajib, untuk dipanggil)" aria-label="Nama pemesan">
   <button class="kirim" id="kirim" type="button">Kirim pesanan</button>
   <p class="galat" id="pesan" role="status"></p>
@@ -183,6 +190,6 @@ html.ringan #g-kirim{display:none}  /* mode ringan bersama (Gerak) menandai <htm
 <script src="../kasir/config.js"></script>
 <script src="../assets/sumber.js?v=1" defer></script>
 <script src="../assets/gerak.js?v=5"></script>
-<script src="menu.js?v=2"></script>
+<script src="menu.js?v=4"></script>
 </body>
 </html>
