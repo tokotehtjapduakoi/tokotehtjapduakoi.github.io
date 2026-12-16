@@ -100,7 +100,7 @@ function segar(){if(ITEMS.length)el.innerHTML=vMenu(ITEMS);
   if(!G.buka)bar.hidden=sembunyi;else if(sembunyi&&!bar.hidden&&!bar._gTutup)G.tutup(bar,{ke:"bawah"});else if(!sembunyi&&(bar.hidden||bar._gTutup))G.buka(bar,{dari:"bawah"});simpanDraf();
   $("keranjang").innerHTML=L.map((l,i)=>{const v=V[l.vid],o=labelOpsi(l);return `<div class="baris"><div><b>${esc(v?v.item+" "+v.name:"")}</b>${o?` · ${esc(o)}`:""}<div class="muted">${rp(hargaBaris(l))} × ${l.qty}</div></div>
     <span class="step"><button type="button" data-bk="${i}" aria-label="Kurangi baris ${i+1}">−</button><output>${l.qty}</output><button type="button" data-bt="${i}" aria-label="Tambah baris ${i+1}">+</button></span></div>`}).join("");
-  $("kirim").textContent=`Kirim pesanan (${n} item · ${rp(total())})`}
+  $("kirim").textContent=`Kirim pesanan (${n} item · ${rp(total())})`;muatSaran()}
 el.onclick=e=>{const b=e.target.closest("button");if(!b||!bisaPesan())return;
   if(b.dataset.p){if(tambahBaris(Number(b.dataset.p),[]))sorot(b.dataset.p);return}
   if(b.dataset.m){const id=Number(b.dataset.m),l=L.find(x=>x.vid===id&&!x.opts.length);if(l){l.qty--;if(!l.qty)L.splice(L.indexOf(l),1);ubah();G.bump($("kirim"))}return}
@@ -118,6 +118,21 @@ addEventListener("popstate",()=>{if(panel)lipatPanel()});
 $("keranjang").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.bt){const l=L[Number(b.dataset.bt)];if(l){if(nItem()>=MAKS_ITEM){$("pesan").textContent=`Maksimal ${MAKS_ITEM} item per pesanan.`;G.goyang($("pesan"));return}l.qty++;ubah();G.bump($("kirim"));G.getar(12);G.bunyi&&G.bunyi("ting")}}
   if(b.dataset.bk){const i=Number(b.dataset.bk),l=L[i];if(l){l.qty--;if(!l.qty)L.splice(i,1);ubah();G.bump($("kirim"))}}};
+/* #27 saran "Biasanya dipesan bareng" (sakelar C.saranBareng, mati default; dari koi_saran_bareng, nama menu saja) */
+let saranTutup=false,saranUntuk="";
+async function muatSaran(){const s=$("saran");if(!s)return;
+  if(!C.saranBareng||saranTutup||!L.length){s.hidden=true;return}
+  const items=[...new Set(L.map(l=>V[l.vid]&&V[l.vid].item).filter(Boolean))],k=items.slice().sort().join("|");
+  if(k===saranUntuk)return;saranUntuk=k;
+  try{const r=await rpc("koi_saran_bareng",{p_items:items});
+    const nm=(Array.isArray(r)?r:[]).map(x=>x&&x.nama).filter(Boolean).slice(0,2);
+    if(!nm.length){s.hidden=true;return}
+    s.innerHTML=`<div class="jdl"><span>Biasanya dipesan bareng</span><button type="button" class="x" aria-label="Tutup saran" data-saranx>\u00d7</button></div><div class="chips2">${nm.map(n=>`<button type="button" data-saran="${esc(n)}">+ ${esc(n)}</button>`).join("")}</div>`;
+    s.hidden=false}catch(e){s.hidden=true}}
+$("saran").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.hasAttribute("data-saranx")){saranTutup=true;$("saran").hidden=true;return}
+  if(b.dataset.saran){const it=ITEMS.find(i=>i.name===b.dataset.saran),v=it&&(it.variants||[])[0],t=v&&el.querySelector(`[data-p="${v.id}"],[data-pilih="${v.id}"]`);
+    if(t){const vv=t.closest(".var");if(vv)G.pop(vv);t.scrollIntoView({behavior:"smooth",block:"center"})}}};
 $("nama").oninput=()=>{kirimId=null;simpanDraf()};
 function muatMenu(){el.innerHTML=G.pemuat?G.pemuat("Tehnya lagi ditarik, menu segera muncul…"):'<p class="muted">Memuat menu…</p>';
   rpc("pos_public_order_menu").then(items=>{ITEMS=Array.isArray(items)?items:[];V={};
