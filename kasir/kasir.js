@@ -347,8 +347,10 @@ const vTahanan=()=>{const x=daftarTahan();if(!x.length)return "";
 // Belum ada / gagal = kosong: lencana stok tipis dan takaran tidak tampil, kasir tetap jalan. Diperbarui tiap 5 menit.
 const SK={low_stock:[],recipes:{}};
 async function muatStokKasir(){if(!S.user||S.screen!=="jual")return;
-  try{const r=await rpc("pos_stok_untuk_kasir");SK.low_stock=Array.isArray(r&&r.low_stock)?r.low_stock:[];SK.recipes=r&&typeof r.recipes==="object"&&r.recipes||{};
-    if(S.tab==="jual"&&J.tahap==="menu"||S.tab==="nota")render()}catch(e){}}
+  try{const r=await rpc("pos_stok_untuk_kasir"),lama={low_stock:SK.low_stock,recipes:SK.recipes};
+    SK.low_stock=Array.isArray(r&&r.low_stock)?r.low_stock:[];SK.recipes=r&&typeof r.recipes==="object"&&r.recipes||{};
+    const f=document.activeElement,mengetik=!!f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName);
+    if(KasirKode.perluGambarStok(lama,SK,{adaMenu:S.tab==="jual"&&J.tahap==="menu"&&!!document.querySelector("#app [data-item]"),mengetik}))render()}catch(e){}}
 setInterval(muatStokKasir,5*60*1000);
 const tombolMenu=i=>{const l=KasirKode.lencanaMenu(i,cat().sold_out,SK.low_stock);
   return `<button type="button" data-item="${esc(i.id)}">${esc(i.name)}${l==="habis"?` <span class="lencana merah">habis?</span>`:l==="tipis"?` <span class="lencana kuning">stok tipis</span>`:""}</button>`};

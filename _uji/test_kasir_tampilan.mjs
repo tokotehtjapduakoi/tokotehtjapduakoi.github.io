@@ -34,3 +34,11 @@ test("bentuk balasan pos_stok_untuk_kasir: kunci recipes teks, low_stock angka, 
   assert.equal(K.lencanaMenu({ variants: [{ id: "15" }] }, [], r.low_stock), "tipis", "id teks vs angka tetap cocok");
   assert.deepEqual(K.daftarLatihan(items, r.recipes), [{ nama: "Teh Tarik SIZE L", teks: "SKM Tiga Sapi 30 g" }]);
 });
+
+test("stok kasir selesai dimuat: gambar ulang hanya bila data berubah, menu tampil, dan kru tidak sedang mengetik", () => {
+  const lama = { low_stock: [], recipes: {} }, baru = { low_stock: [3], recipes: {} };
+  assert.equal(K.perluGambarStok(lama, baru, { adaMenu: true, mengetik: false }), true);
+  assert.equal(K.perluGambarStok(lama, { low_stock: [], recipes: {} }, { adaMenu: true, mengetik: false }), false, "data sama");
+  assert.equal(K.perluGambarStok(lama, baru, { adaMenu: false, mengetik: false }), false, "form buka toko / tutup sedang tampil");
+  assert.equal(K.perluGambarStok(lama, baru, { adaMenu: true, mengetik: true }), false, "kru sedang mengetik");
+});
