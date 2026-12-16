@@ -1,11 +1,13 @@
-# Backup mingguan database kasir & Kolam Koi (pos_backup), dienkripsi, disimpan 90 hari sebagai artifact.
-# Aktif hanya bila pemilik memasang 2 secret repo: SUPABASE_SECRET (kunci secret Supabase kolam-koi) dan
-# BACKUP_SANDI (sandi enkripsi, simpan juga di tempat aman). Tanpa itu workflow berhenti tanpa melakukan apa-apa.
-# Buka file: openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in backup.json.gz.enc -out backup.json.gz -pass pass:SANDI && gunzip backup.json.gz
+# Cadangan harian, dienkripsi, disimpan 90 hari sebagai artifact (repo publik: tanpa sandi file tidak bisa dibaca).
+#  - Usaha Koi (kasir & Kolam Koi, tabel pos_*/kk_*) lewat pos_backup  -> perlu secret SUPABASE_SECRET
+#  - Dompet Keluarga (semua tabel public)                              -> perlu secret DOMPET_SECRET
+#  - Keduanya dienkripsi dengan secret BACKUP_SANDI (simpan juga di tempat aman pemilik).
+# Bagian yang secret-nya belum diisi dilewati dengan tenang. Gagal = email GitHub ke pemilik.
+# Buka file: openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in FILE.json.gz.enc -out FILE.json.gz -pass pass:SANDI && gunzip FILE.json.gz
 name: Backup
 on:
   schedule:
-    - cron: "0 16 * * 0"   # Senin 00.00 WITA
+    - cron: "0 16 * * *"   # tiap hari 00.00 WITA
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,24 +19,48 @@ jobs:
       - name: Ambil, enkripsi
         env:
           KUNCI: ${{ secrets.SUPABASE_SECRET }}
+          KUNCI_DOMPET: ${{ secrets.DOMPET_SECRET }}
           BACKUP_SANDI: ${{ secrets.BACKUP_SANDI }}
         run: |
-          if [ -z "$KUNCI" ] || [ -z "$BACKUP_SANDI" ]; then
-            echo "::notice::Backup belum diaktifkan (secret SUPABASE_SECRET / BACKUP_SANDI belum ada)."; echo "AKTIF=0" >> "$GITHUB_ENV"; exit 0
-          fi
-          curl -sf -X POST "https://trqjrhgtvvfviwcdhccp.supabase.co/rest/v1/rpc/pos_backup" \
-            -H "apikey: $KUNCI" -H "Content-Type: application/json" -d '{}' -o /tmp/backup.json
-          python3 -c "import json;d=json.load(open('/tmp/backup.json'));assert 'tables' in d and d['rows']>0;print('baris',d['rows'])"
-          gzip -9 /tmp/backup.json
           mkdir -p /tmp/keluar
-          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in /tmp/backup.json.gz \
-            -out "/tmp/keluar/backup-$(date -u +%F).json.gz.enc" -pass env:BACKUP_SANDI
-          rm -f /tmp/backup.json.gz
-          echo "AKTIF=1" >> "$GITHUB_ENV"
+          if [ -z "$BACKUP_SANDI" ]; then
+            echo "::notice::Cadangan belum aktif: secret BACKUP_SANDI belum ada."; exit 0
+          fi
+          kunci() { openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in "$1.gz" -out "/tmp/keluar/$2-$(date -u +%F).json.gz.enc" -pass env:BACKUP_SANDI; rm -f "$1.gz"; }
+          if [ -n "$KUNCI" ]; then
+            curl -sf -X POST "https://trqjrhgtvvfviwcdhccp.supabase.co/rest/v1/rpc/pos_backup" \
+              -H "apikey: $KUNCI" -H "Content-Type: application/json" -d '{}' -o /tmp/koi.json
+            python3 -c "import json;d=json.load(open('/tmp/koi.json'));assert 'tables' in d and d['rows']>0;print('koi: baris',d['rows'])"
+            gzip -9 /tmp/koi.json; kunci /tmp/koi.json koi
+          else echo "::notice::Bagian Usaha Koi dilewati: SUPABASE_SECRET belum ada."; fi
+          if [ -n "$KUNCI_DOMPET" ]; then
+            python3 - <<'PY'
+          import json, os, urllib.request
+          url = "https://fniplnydvtkampqqegjs.supabase.co/rest/v1/"
+          h = {"apikey": os.environ["KUNCI_DOMPET"]}  # kunci sb_secret_ cukup di header apikey
+          tabel = ["households", "members", "transactions", "accounts", "transfers", "categories", "budgets",
+                   "goals", "debts", "recurring", "tx_log"]  # join_attempts: log keamanan, tidak dibaca service_role
+          out, n = {}, 0
+          for t in tabel:
+              rows, mulai = [], 0
+              while True:  # per 1000 baris (batas PostgREST)
+                  req = urllib.request.Request(url + t + "?select=*", headers={**h, "Range": f"{mulai}-{mulai+999}"})
+                  part = json.load(urllib.request.urlopen(req, timeout=30))
+                  rows += part
+                  if len(part) < 1000: break
+                  mulai += 1000
+              out[t] = rows; n += len(rows)
+          assert out["transactions"], "transactions kosong: kunci salah?"
+          json.dump({"app": "Dompet Keluarga", "rows": n, "tables": out}, open("/tmp/dompet.json", "w"))
+          print("dompet: baris", n)
+          PY
+            gzip -9 /tmp/dompet.json; kunci /tmp/dompet.json dompet
+          else echo "::notice::Bagian Dompet dilewati: DOMPET_SECRET belum ada."; fi
+          ls -la /tmp/keluar
       - name: Simpan 90 hari
-        if: env.AKTIF == '1'
         uses: actions/upload-artifact@v4
         with:
-          name: backup-koi
+          name: cadangan-${{ github.run_number }}
           path: /tmp/keluar/
           retention-days: 90
+          if-no-files-found: ignore
