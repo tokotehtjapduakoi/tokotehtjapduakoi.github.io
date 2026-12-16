@@ -39,7 +39,7 @@ test("klaim dari link WA", () => lingkungan(async ({ server, browser, sql }) => 
   await buatNota(sql);
   const h = await bukaHalaman(browser, server);
   await buka(h, server, `/kolam/?kode=${KODE}`);
-  await h.page.getByText("Kodemu sudah tersimpan").waitFor();
+  await h.page.getByText("Notamu menunggu").waitFor(); // pelanggan baru dari struk: langsung tab Daftar
   // kode langsung dibuang dari URL, tetapi tidak hilang
   assert.doesNotMatch(h.page.url(), /kode/);
   await daftarMember(h.page, "081234567890");
@@ -48,7 +48,7 @@ test("klaim dari link WA", () => lingkungan(async ({ server, browser, sql }) => 
   assert.ok(r.claimed_by && r.claimed_at, "nota terklaim");
   assert.equal((await sql.query("select count(*)::int n from kk_pulls")).rows[0].n, 2);
   assert.doesNotMatch(h.page.url(), /kode/);
-  assert.equal(await h.page.evaluate(() => sessionStorage.getItem("kolamkoi-kode")), null);
+  assert.equal(await h.page.evaluate(() => localStorage.getItem("kolamkoi-kode")), null);
   await h.context.close();
 }));
 
@@ -75,7 +75,7 @@ test("kode nomor lain: wrong_phone", () => lingkungan(async ({ server, browser, 
   const h = await bukaHalaman(browser, server);
   await buka(h, server, `/kolam/?kode=${KODE}`);
   await daftarMember(h.page, "081234567890");
-  await h.page.getByText("Kode ini untuk nomor HP lain. Masuk dengan nomor yang dipakai saat belanja").waitFor();
+  await h.page.getByText("Kode ini untuk nomor HP lain. Masuk dengan nomor yang kamu sebut ke kasir").waitFor();
   assert.equal(await h.page.getByRole("dialog").count(), 0);
   assert.equal((await sql.query("select claimed_by from kk_receipts")).rows[0].claimed_by, null);
   await h.context.close();
@@ -159,7 +159,7 @@ test("pemilik (aal2): tab Nota, sakelar klaim lama, staf dengan nomor HP", () =>
   await masuk(h.page, "pemilik@uji.id");
   await h.page.locator("#tabs").getByRole("button", { name: "Nota" }).waitFor();
   // pintu pemilik: Beranda dulu; Staf, Mahjong, Booth dibuka dari ubin di Beranda
-  assert.deepEqual(await h.page.locator("#tabs button").allTextContents(), ["Beranda", "Nota", "Voucher", "Posting", "Member"]);
+  assert.deepEqual(await h.page.locator("#tabs button").allTextContents(), ["Beranda", "Nota", "Voucher", "Posting", "Member", "Pelanggan"]);
   await h.page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
   await h.page.locator("#tabs").getByRole("button", { name: "Nota" }).click();
   const lg = h.page.getByLabel("Klaim nomor nota lama (ESB)");
@@ -174,7 +174,7 @@ test("pemilik (aal2): tab Nota, sakelar klaim lama, staf dengan nomor HP", () =>
   await h.page.getByText("Nota manual oleh kasir dimatikan").waitFor();
   assert.equal((await sql.query("select kasir_nota_manual from kk_settings")).rows[0].kasir_nota_manual, false);
   // pemilik 2 langkah tetap melihat tab Nota
-  assert.deepEqual(await h.page.locator("#tabs button").allTextContents(), ["Beranda", "Nota", "Voucher", "Posting", "Member"]);
+  assert.deepEqual(await h.page.locator("#tabs button").allTextContents(), ["Beranda", "Nota", "Voucher", "Posting", "Member", "Pelanggan"]);
   await h.page.locator("#tabs").getByRole("button", { name: "Beranda" }).click();
   await h.page.getByRole("link", { name: /Booth foto/ }).waitFor();
   assert.equal(await h.page.getByRole("link", { name: /Booth foto/ }).getAttribute("href"), "../../booth/pemilik/");
