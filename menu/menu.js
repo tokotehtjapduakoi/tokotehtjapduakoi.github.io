@@ -118,10 +118,10 @@ addEventListener("popstate",()=>{if(panel)lipatPanel()});
 $("keranjang").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.bt){const l=L[Number(b.dataset.bt)];if(l){if(nItem()>=MAKS_ITEM){$("pesan").textContent=`Maksimal ${MAKS_ITEM} item per pesanan.`;G.goyang($("pesan"));return}l.qty++;ubah();G.bump($("kirim"));G.getar(12);G.bunyi&&G.bunyi("ting")}}
   if(b.dataset.bk){const i=Number(b.dataset.bk),l=L[i];if(l){l.qty--;if(!l.qty)L.splice(i,1);ubah();G.bump($("kirim"))}}};
-/* #27 saran "Biasanya dipesan bareng" (sakelar C.saranBareng, mati default; dari koi_saran_bareng, nama menu saja) */
+/* #27 saran "Biasanya dipesan bareng": satu sakelar di server (kk_program saran_bareng_aktif, Admin Kolam > Pelanggan); mati = balasan kosong = kartu tersembunyi */
 let saranTutup=false,saranUntuk="";
 async function muatSaran(){const s=$("saran");if(!s)return;
-  if(!C.saranBareng||saranTutup||!L.length){s.hidden=true;return}
+  if(saranTutup||!L.length){s.hidden=true;return}
   const items=[...new Set(L.map(l=>V[l.vid]&&V[l.vid].item).filter(Boolean))],k=items.slice().sort().join("|");
   if(k===saranUntuk)return;saranUntuk=k;
   try{const r=await rpc("koi_saran_bareng",{p_items:items});
