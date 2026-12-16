@@ -10,5 +10,7 @@ window.KOLAM_CONFIG = {
   supabaseUrl: "https://trqjrhgtvvfviwcdhccp.supabase.co",
   supabaseKey: "sb_publishable_u1ddXj_2pbs27cqPpJi9Zg_Q78So7lr",
   // Nomor WA toko untuk tombol "Lupa PIN" (pakai 62, tanpa 0 di depan)
-  waNomor: "6281345306571"
+  waNomor: "6281345306571",
+  // Kunci PUBLIK VAPID untuk notif "pesanan siap" (Edge Function kabar-siap). Kosong = tombol notif tidak tampil.
+  vapidPublicKey: ""
 };

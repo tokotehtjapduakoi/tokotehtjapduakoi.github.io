@@ -33,4 +33,19 @@ function tampil(){
 document.addEventListener("click",()=>document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{}));
 if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(()=>{});
 ambil().then(tampil);setInterval(ambil,AMBIL);setInterval(tampil,GANTI);
+
+/* Antrean pesanan (?antrean=1): nomor yang SIAP besar + dipanggil suara, nomor yang sedang dibuat kecil. Hanya nomor (RPC
+   pos_antrean_tv, kasir/antrean-tv.sql); tanpa nama pembeli. RPC belum dipasang / sinyal putus = strip disembunyikan. */
+if(sb&&new URLSearchParams(location.search).has("antrean")){
+  const dipanggil=new Set();let pertama=true;
+  const panggil=n=>{try{const u=new SpeechSynthesisUtterance(`Nomor ${n}, pesanan siap`);u.lang="id-ID";speechSynthesis.speak(u)}catch(e){}};
+  async function antrean(){try{const {data,error}=await sb.rpc("pos_antrean_tv");if(error)throw error;
+      const siap=(data.siap||[]).map(x=>x.nomor),dibuat=data.dibuat||[];
+      $("antrean").hidden=!siap.length&&!dibuat.length;
+      $("siap-no").textContent=siap.length?siap.join("  ·  "):"-";
+      $("dibuat-no").textContent=dibuat.length?"Sedang dibuat: "+dibuat.join(", "):"";
+      for(const n of siap)if(!dipanggil.has(n)){dipanggil.add(n);if(!pertama)panggil(n)} // nomor lama saat TV baru dibuka tidak dipanggil
+      pertama=false}
+    catch(e){$("antrean").hidden=true}}
+  antrean();setInterval(antrean,8000)}
 })();
