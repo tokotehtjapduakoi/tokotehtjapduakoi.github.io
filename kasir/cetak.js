@@ -73,7 +73,8 @@ function blok(d,mm,o){o=o||opsiStruk();const sem=new Set(o.sembunyi||[]),r=!!o.r
   const n=(d.baris||[]).reduce((a,l)=>a+(Number(l.qty)||0),0);
   B.push(garis);
   const sub=d.sub!=null?d.sub:(d.baris||[]).reduce((a,l)=>a+l.qty*l.price,0),disk=d.diskon!=null?d.diskon:Math.max(0,sub-d.total);
-  if(disk>0){kiriKanan("Subtotal",rp(sub),w).forEach(t=>T(t));kiriKanan("Diskon",rp(-disk),w).forEach(t=>T(t))}
+  if(disk>0){kiriKanan("Subtotal",rp(sub),w).forEach(t=>T(t));kiriKanan(d.promo?"Promo "+ascii(d.promo):"Diskon",rp(-disk),w).forEach(t=>T(t))}
+  if(d.hadiah&&d.hadiah.length)kiriKanan("Hadiah",ascii(d.hadiah.join(", ")),w).forEach(t=>T(t));
   // TOTAL huruf ganda (lebar & tinggi) di setengah kolom; tidak muat = tinggi ganda saja
   const w2=Math.floor(w/2),tot=kiriKanan("TOTAL",rp(d.total),w2);
   if(tot.length===1)T(tot[0],{tebal:true,besar:true,lebar:true});else kiriKanan("TOTAL",rp(d.total),w).forEach(t=>T(t,{tebal:true,besar:true}));

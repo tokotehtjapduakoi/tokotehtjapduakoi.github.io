@@ -961,6 +961,7 @@ function vLaci(){const k=P.kas,st=k.st,t=st&&st.target;
     <div class="aksi2"><label for="oto-tm">Jendela tutup/serah terima (menit sebelum & sesudah akhir shift)<input id="oto-tm" inputmode="numeric" maxlength="3" autocomplete="off" value="${nilaiAtur(k.aturan&&k.aturan.tutup_menit)}" placeholder="30"></label>
     <label for="oto-pt">Pesanan online ditutup (menit sebelum toko tutup, 0 = mati)<input id="oto-pt" inputmode="numeric" maxlength="3" autocomplete="off" value="${nilaiAtur(k.aturan&&k.aturan.pesan_terakhir_menit)}" placeholder="15"></label></div>
     <p class="small muted">Atur jam akhir shift terakhir di jadwal sudah termasuk waktu beres-beres (mis. toko tutup 24.00, shift sampai 24.30), supaya tidak jadi lembur.</p>
+    ${k.aturan&&"member_di_kasir" in k.aturan?`<label class="cek"><input type="checkbox" id="oto-member"${k.aturan.member_di_kasir?" checked":""}> Isian member & kode promo di layar bayar (promo Kolam Koi otomatis masuk nota)</label>`:""}
     <button type="button" class="btn sm" id="oto-simpan">Simpan pengaturan</button></section>`;
   const gerak=st?`<section class="card" id="kas-hari-ini"><h3>Hari ini</h3>${daftarBaris(st.moves,barisGerak)}</section>`:"";
   return kepala+form+paksa+oto+gerak}
@@ -985,6 +986,7 @@ function bindLaci(){const k=P.kas;
     const ob=digit($("oto-buka").value),ot=digit($("oto-tutup").value);if((ob==="")!==(ot==="")||Number(ob)>23||Number(ot)>23){A.toast("Jam buka: isi dari & sampai (0-23), atau kosongkan keduanya.");os.disabled=false;return}
     try{await A.rpc("pos_settings_save",{p:{auto_close_hour:v===""?null:Number(v),daily_target:n(tg),drawer_limit:n(bt),open_from:ob===""?null:Number(ob),open_to:ot===""?null:Number(ot)}});
       const tm=digit($("oto-tm").value),pt=digit($("oto-pt").value),q={};if(tm!=="")q.tutup_menit=Number(tm);if(pt!=="")q.pesan_terakhir_menit=Number(pt);
+      const om=$("oto-member");if(om&&om.checked!==!!k.aturan.member_di_kasir)q.member_di_kasir=om.checked;
       if(Object.keys(q).length)k.aturan=await A.rpc("pos_aturan_tutup",{p:q});A.toast("Pengaturan disimpan.");await muatKas()}
     catch(e){A.toast(A.errMsg(e),"galat")}os.disabled=false};
   const pb=$("pk-buka");if(pb)pb.onclick=()=>{k.pk=true;k.pkPesan="";A.render();const x=$("pk-alasan");if(x)x.focus()};

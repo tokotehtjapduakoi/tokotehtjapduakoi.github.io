@@ -52,7 +52,7 @@ const errMsg=e=>{if(KoiMfa.sesiHabis(e)){sesiHabis();return KoiMfa.PESAN_HABIS}
 // Isian form (hitung stok, belanja, resep, catatan, alasan, jumlah kas, ...) disimpan per HP & akun saat diketik dan
 // dipulihkan bila kolom yang sama tampil kosong lagi. Dihapus bila dikosongkan sendiri, bila tombol di kartu yang sama
 // berhasil menyimpan ke server, bila Batal/Tidak jadi diketuk, atau setelah 12 jam. Keranjang punya draf sendiri (drafKeranjang).
-const ISIAN_LEWAT=new Set(["em","pw","kd","kn","kh","nm","cari-menu","uang","campur","vc","nama-gelas","mfa-kode"]);
+const ISIAN_LEWAT=new Set(["em","pw","kd","kn","kh","nm","cari-menu","uang","campur","vc","nama-gelas","mfa-kode","hp-member","kode-promo"]);
 const ISIAN_UMUR=12*36e5;
 const kunciIsian=()=>"kasir.isian."+(S.user?S.user.id:"");
 function bacaIsian(){const x=bacaJson(kunciIsian())||{},t=Date.now();for(const k in x)if(!x[k]||t-x[k].t>ISIAN_UMUR)delete x[k];return x}
@@ -162,7 +162,7 @@ function bindTunggu(){$("cek").onclick=async()=>{if(sibuk)return;sibuk=true;$("c
 
 /* ---------- Jual: menu -> keranjang -> bayar -> foto -> lunas -> QR/WA ---------- */
 const rp=n=>KasirKode.rp(n);
-const J0=()=>({tahap:"menu",cart:[],sheet:null,opsi:[],online:null,cari:"",nama:"",notaId:null,metode:null,uang:"",campur:"",disc:"",voucher:"",
+const J0=()=>({tahap:"menu",cart:[],sheet:null,opsi:[],online:null,cari:"",nama:"",notaId:null,metode:null,uang:"",campur:"",disc:"",voucher:"",hp:"",pkode:"",
   foto:null,fotoUrl:null,fotoKunci:false,kode:null,pesan:"",sibuk:false,selesai:null});
 let J=J0();
 // Draf keranjang (per HP & akun): keranjang/Bayar yang belum Lunas kembali setelah aplikasi ditutup atau di-refresh.
@@ -170,12 +170,12 @@ let J=J0();
 const kunciDraf=()=>"kasir.draf."+(S.user?S.user.id:"");
 function simpanDraf(){if(!S.user||S.screen!=="jual")return;
   if(!J.cart.length||J.tahap==="selesai"){try{localStorage.removeItem(kunciDraf())}catch(e){}return}
-  tulisJson(kunciDraf(),{t:Date.now(),tahap:J.tahap==="bayar"?"bayar":"menu",cart:J.cart,nama:J.nama,metode:J.metode,disc:J.disc,voucher:J.voucher,
+  tulisJson(kunciDraf(),{t:Date.now(),tahap:J.tahap==="bayar"?"bayar":"menu",cart:J.cart,nama:J.nama,metode:J.metode,disc:J.disc,voucher:J.voucher,hp:J.hp,pkode:J.pkode,
     uang:J.uang,campur:J.campur,online:J.online,notaId:J.notaId,kode:J.kode})}
 async function pulihkanDraf(){const d=bacaJson(kunciDraf());if(!d||J.cart.length)return;
   if(!Array.isArray(d.cart)||!d.cart.length||Date.now()-d.t>24*36e5){try{localStorage.removeItem(kunciDraf())}catch(e){}return}
   if(d.notaId&&await Antrean.ambil(d.notaId).catch(()=>null)){try{localStorage.removeItem(kunciDraf())}catch(e){}return}
-  J=Object.assign(J0(),{cart:d.cart,nama:d.nama||"",metode:d.metode??null,disc:d.disc||"",voucher:d.voucher||"",uang:d.uang||"",campur:d.campur||"",
+  J=Object.assign(J0(),{cart:d.cart,nama:d.nama||"",metode:d.metode??null,disc:d.disc||"",voucher:d.voucher||"",hp:d.hp||"",pkode:d.pkode||"",uang:d.uang||"",campur:d.campur||"",
     online:d.online||null,notaId:d.notaId||null,kode:d.kode||null,tahap:d.tahap==="bayar"?"bayar":"menu"});
   toast("Keranjang terakhir dipulihkan.","info")}
 const digit=s=>String(s||"").replace(/\D/g,"");
@@ -206,12 +206,38 @@ function hitung(){const sub=J.cart.reduce((a,l)=>a+l.qty*l.price,0);
   const vc=voucherDipakai()&&J.cart.length?Math.min(up?selisihUpgrade():J.cart[0].price,sub):0;
   const d=cat().discounts.find(x=>String(x.id)===String(J.disc));
   const dasar=sub-vc;
-  const pot=!d?0:d.kind==="persen"?Math.floor(dasar*d.value/100):Math.min(d.value,dasar);
-  const total=dasar-pot,tunai=!!metodeAktif()&&metodeAktif().kind==="tunai",uang=parseInt(digit(J.uang)||"0",10);
+  const pot0=!d?0:d.kind==="persen"?Math.floor(dasar*d.value/100):Math.min(d.value,dasar);
+  // Tahap 27: promo Kolam (dicek server) vs diskon manual: yang lebih besar menang, tidak digabung (sama dengan server)
+  const pr=promoData(dasar),pu=pr&&pr.uang&&pr.uang.diskon>pot0?pr.uang:null,pot=pu?0:pot0,pdisk=pu?pu.diskon:0;
+  const total=dasar-pot-pdisk,tunai=!!metodeAktif()&&metodeAktif().kind==="tunai",uang=parseInt(digit(J.uang)||"0",10);
   const campur=tunai?0:parseInt(digit(J.campur)||"0",10);
-  return {sub,vc,pot,total,tunai,uang,kembali:uang-total,d,campur}}
+  return {sub,vc,pot,total,tunai,uang,kembali:uang-total,d:pu?null:d,campur,dasar,pu,pdisk,hadiah:pr?pr.hadiah||[]:[]}}
 function bisaLunas(){const h=hitung();
-  return !J.sibuk&&J.cart.length>0&&!!metodeAktif()&&!!J.foto&&(!h.tunai||h.uang>=h.total)&&(h.campur===0||h.campur<h.total)}
+  return !J.sibuk&&J.cart.length>0&&!!metodeAktif()&&!!J.foto&&(!h.tunai||h.uang>=h.total)&&(h.campur===0||h.campur<h.total)&&promoSiap(h)}
+/* ---------- Tahap 27: member (opsional) + promo Kolam di layar bayar. Hanya bila pemilik menyalakan member_di_kasir. ---------- */
+const promoAktif=()=>!!(S.aturan&&S.aturan.member_di_kasir);
+// Nomor HP seperti server: "" = kosong, null = belum benar
+function hpNorm(s){let d=digit(s);if(!d)return "";if(d[0]==="0")d="62"+d.slice(1);else if(d[0]==="8")d="62"+d;return /^62\d{8,13}$/.test(d)?d:null}
+const kodePromo=()=>J.pkode.toUpperCase().replace(/\s/g,"");
+const PR={kunci:"",mau:"",data:null,tunda:null};
+const kunciPromo=dasar=>[J.notaId,hpNorm(J.hp),kodePromo(),dasar].join("|");
+function promoData(dasar){return promoAktif()&&PR.kunci===kunciPromo(dasar)&&PR.data?PR.data.promo:null}
+// Lunas menunggu cek promo selesai (online), supaya total HP sama dengan server
+function promoSiap(h){if(!promoAktif())return true;if(J.hp.trim()&&hpNorm(J.hp)===null)return false;return !daring()||PR.kunci===kunciPromo(h.dasar)}
+function cekPromo(){if(!promoAktif()||J.tahap!=="bayar")return;const dasar=hitung().dasar,k=kunciPromo(dasar);if(PR.kunci===k||PR.mau===k)return;
+  PR.mau=k;clearTimeout(PR.tunda);
+  const selesai=d=>{if(PR.mau!==k)return;PR.kunci=k;PR.data=d;PR.mau="";if($("member-info"))segarBayar()};
+  if(!daring())return selesai(null);
+  PR.tunda=setTimeout(async()=>{let d=null;try{d=await rpc("pos_promo_cek",{p_phone:hpNorm(J.hp)||"",p_kode:kodePromo()||null,p_total:dasar})}catch(e){}selesai(d)},400)}
+function vMember(h){if(!promoAktif())return "";if(J.hp.trim()&&hpNorm(J.hp)===null)return `<span class="err">Nomor HP belum benar.</span>`;
+  if(daring()&&PR.kunci!==kunciPromo(h.dasar))return `<span class="small muted">Mengecek member & promo...</span>`;
+  const d=PR.data||{},m=d.member,p=d.promo||{};
+  return `${m?`<p><b>${esc(m.nama)}</b>${m.sahabat?` <span class="lencana kuning">Sahabat Kolam</span>`:""}</p>
+    ${m.catatan?`<p class="lencana kuning">Catatan: ${esc(m.catatan)}</p>`:""}
+    ${(m.favorit||[]).length?`<div class="small muted">Favorit (ketuk untuk cari di menu)</div><div class="cepat">${m.favorit.map(f=>`<button type="button" data-fav="${esc(f.menu)}">${esc(f.menu)}</button>`).join("")}</div>`:""}`
+    :hpNorm(J.hp)&&d.terdaftar===false?`<span class="small muted">Nomor ini belum terdaftar member Kolam Koi.</span>`:""}
+  ${h.pu?`<p class="small">Promo <b>${esc(h.pu.nama)}</b> dipakai (−${rp(h.pdisk)})${J.disc?", diskon manual tidak dipakai":""}.</p>`:p.uang?`<p class="small muted">Promo ${esc(p.uang.nama)} lebih kecil dari diskon manual, tidak dipakai.</p>`:""}
+  ${h.hadiah.length?`<p class="small">Hadiah: ${h.hadiah.map(x=>esc(x.jenis==="produk"?x.produk:x.nama)).join(", ")}</p>`:""}`}
 
 // Tanda stok habis dari server (bahan tercatat kurang); tetap bisa dijual.
 const habis=id=>(cat().sold_out||[]).some(x=>String(x)===String(id));
@@ -366,6 +392,10 @@ function vBayar(){const c=cat(),h=hitung();
   <div class="cepat"><button type="button" data-cepat="pas">Uang pas</button>${[20000,50000,100000].map(n=>`<button type="button" data-cepat="${n}">${n/1000}rb</button>`).join("")}</div>
   <p id="kembali" class="kembali">${vKembali(h)}</p></div>`:metodeAktif()?`<div class="tunai"><label for="campur">Sebagian tunai? (opsional, Rp)<input id="campur" inputmode="numeric" autocomplete="off" value="${esc(J.campur)}" placeholder="0"></label>
   <p id="sisa-campur" class="small">${vCampur(h)}</p></div>`:""}
+  ${promoAktif()?`<fieldset class="member"><legend>Member (opsional, boleh dikosongkan)</legend>
+    <label for="hp-member">No. HP member<input id="hp-member" inputmode="tel" autocomplete="off" placeholder="08..." value="${esc(J.hp)}"></label>
+    <label for="kode-promo">Kode promo<input id="kode-promo" autocomplete="off" autocapitalize="characters" value="${esc(J.pkode)}"${daring()?"":" disabled"}></label>
+    <div id="member-info" aria-live="polite">${vMember(h)}</div></fieldset>`:""}
   ${c.discounts.some(diskonJam)?`<label for="dk">Diskon (opsional)<select id="dk"><option value="">Tanpa diskon</option>${c.discounts.filter(diskonJam).map(d=>`<option value="${esc(d.id)}"${String(d.id)===String(J.disc)?" selected":""}>${esc(d.name)} (${d.kind==="persen"?esc(d.value)+"%":rp(d.value)})</option>`).join("")}</select></label>`:""}
   <label for="vc">Voucher TK- (opsional)<input id="vc" autocomplete="off" autocapitalize="characters" placeholder="TK-..." value="${esc(J.voucher)}"${daring()?"":" disabled"}></label>
   <p class="small" id="vc-info" aria-live="polite">${vInfoVoucher()}</p>
@@ -384,6 +414,7 @@ const PETUNJUK_FOTO={tunai:"Foto uang + pesanan di meja",qris:"Foto layar pembay
 const petunjukFoto=()=>{const m=metodeAktif();return m?PETUNJUK_FOTO[m.kind]||"":""};
 function vRingkas(h){return `${h.vc?`<div class="rg"><span>Voucher (1 porsi gratis)</span><span>−${rp(h.vc)}</span></div>`:""}
   ${h.pot?`<div class="rg"><span>Diskon ${esc(h.d.name)}</span><span>−${rp(h.pot)}</span></div>`:""}
+  ${h.pdisk?`<div class="rg"><span>Promo ${esc(h.pu.nama)}</span><span>−${rp(h.pdisk)}</span></div>`:""}
   <div class="total"><span>Total</span><b>${rp(h.total)}</b></div>`}
 // Bayar campur: tunai diterima pas (tanpa kembalian), sisanya lewat metode non-tunai yang dipilih.
 function vCampur(h){if(!h.campur)return "";if(h.campur>=h.total)return `<span class="err">Bagian tunai harus lebih kecil dari total.</span>`;
@@ -393,7 +424,8 @@ function vInfoVoucher(){if(!voucherDipakai()||VC.kode!==J.voucher.trim().toUpper
   return m?`<span class="err">${esc(m)}</span>`:VC.item?`Voucher: ${esc(VC.item)}`:""}
 function segarBayar(){const h=hitung();simpanDraf();const vi=$("vc-info");if(vi)vi.innerHTML=vInfoVoucher();
   $("ringkas").innerHTML=vRingkas(h);const k=$("kembali");if(k)k.textContent=vKembali(h);const c=$("sisa-campur");if(c)c.innerHTML=vCampur(h);
-  $("lunas").disabled=!bisaLunas()||!!cocokVoucher()}
+  const mi=$("member-info");if(mi)mi.innerHTML=vMember(h);
+  $("lunas").disabled=!bisaLunas()||!!cocokVoucher();cekPromo()}
 
 // Mode uji HP ini (dinyalakan pemilik, terbatas waktu): nota latihan, tidak dihitung di mana pun.
 const ujiAktif=()=>!!(S.me&&S.me.test_until&&new Date(S.me.test_until).getTime()>Date.now());
@@ -452,10 +484,11 @@ async function muatUlangMenu(){S.catalog=await rpc("pos_catalog");tulisJson("kas
 
 function bangunPayload(){const h=hitung(),m=metodeAktif();
   return {id:J.notaId,device:S.device,client_at:new Date().toISOString(),offline:false,
-    lines:J.cart.map(l=>({variant_id:l.vid,qty:l.qty,options:l.opsi&&l.opsi.length?l.opsi:undefined,note:l.note||undefined})),discount_id:J.disc?Number(J.disc):null,
+    lines:J.cart.map(l=>({variant_id:l.vid,qty:l.qty,options:l.opsi&&l.opsi.length?l.opsi:undefined,note:l.note||undefined})),discount_id:J.disc&&!h.pu?Number(J.disc):null,
     voucher_code:voucherDipakai()||null,method_id:m.id,total:h.total,cash_received:h.tunai?h.uang:null,cash_part:h.campur||0,
-    photo_path:`${S.user.id}/${J.notaId}.jpg`,customer_phone:null,code:J.kode,test:ujiAktif(),customer_name:J.nama.trim().slice(0,30),
-    ...(J.online?{preorder_id:J.online.id}:{})}}
+    photo_path:`${S.user.id}/${J.notaId}.jpg`,customer_phone:promoAktif()&&hpNorm(J.hp)||null,code:J.kode,test:ujiAktif(),customer_name:J.nama.trim().slice(0,30),
+    ...(J.online?{preorder_id:J.online.id}:{}),
+    ...(promoAktif()&&PR.kunci===kunciPromo(h.dasar)&&PR.data?{promo:true,promo_kode:kodePromo()||null}:{})}}
 // Baris untuk teks nota ke WA toko: seperti nota di server (voucher = 1 porsi baris pertama gratis).
 function barisNota(){const l=J.cart.map(x=>({qty:x.qty,item:x.item,variant:x.variant+(x.opsiLabel?" ("+x.opsiLabel+")":"")+(x.note?" “"+x.note+"”":""),price:x.price}));
   if(voucherDipakai()&&l.length){const f=l[0],up=VC.kode===J.voucher.trim().toUpperCase()&&jenisVoucher(VC.item)==="upgrade",
@@ -467,7 +500,7 @@ function barisNota(){const l=J.cart.map(x=>({qty:x.qty,item:x.item,variant:x.var
 async function lunas(){if(!bisaLunas())return;J.sibuk=true;J.pesan="";segarBayar();$("lunas").textContent="Menyimpan...";$("lunas").setAttribute("aria-busy","true");
   const p=bangunPayload(),h=hitung(),m=metodeAktif();
   const s={id:p.id,tunai:h.tunai,baris:barisNota(),metode:m.name,kode:p.code,antre:true,uji:p.test,nama:p.customer_name,
-    at:new Date().toISOString(),sub:h.sub-h.vc,diskon:h.pot,uang:h.tunai?h.uang:null,
+    at:new Date().toISOString(),sub:h.sub-h.vc,diskon:h.pot+h.pdisk,promo:h.pu?h.pu.nama:null,hadiah:h.hadiah.map(x=>x.jenis==="produk"?x.produk:x.nama),uang:h.tunai?h.uang:null,
     hasil:{no:null,total:h.total,change:h.tunai?h.uang-h.total:null,code_status:h.total>0&&!p.test?"aktif":"tidak_ada"}};
   try{await Antrean.simpan({id:p.id,uid:S.user.id,payload:p,foto:J.foto,fotoPath:p.photo_path,dibuat:Date.now()})}
   catch(err){J.sibuk=false;J.pesan="Nota gagal disimpan di HP: "+errMsg(err);render();return}
@@ -574,6 +607,9 @@ function bindBayar(){
   document.querySelectorAll("[data-cepat]").forEach(b=>b.onclick=()=>{
     J.uang=String(b.dataset.cepat==="pas"?hitung().total:b.dataset.cepat);$("uang").value=J.uang;segarBayar()});
   const dk=$("dk");if(dk)dk.onchange=()=>{J.disc=dk.value;segarBayar()};
+  const hm=$("hp-member");if(hm)hm.oninput=()=>{J.hp=hm.value.slice(0,20);segarBayar()};
+  const kp=$("kode-promo");if(kp)kp.oninput=()=>{J.pkode=kp.value.slice(0,20);segarBayar()};
+  const mi=$("member-info");if(mi)mi.onclick=e=>{const b=e.target.closest("[data-fav]");if(!b)return;J.cari=b.dataset.fav;J.tahap="menu";render()};
   $("vc").oninput=e=>{J.voucher=e.target.value;cekVoucher();segarBayar()};
   $("foto").onclick=async()=>{try{const f=await KasirFoto.ambil();const k=await KasirFoto.kecilkan(f);
       if(J.fotoUrl)URL.revokeObjectURL(J.fotoUrl);J.foto=k;J.fotoUrl=URL.createObjectURL(k);J.pesan="";render()}
@@ -1034,7 +1070,7 @@ function vBaris(){const q=antreKu(),sv=N.server||[];
   return baris.length?baris.join(""):(N.memuat?kerangka(3):`<p class="muted">Belum ada nota di shift ini.</p>`)}
 /* ---------- Cetak nota thermal 58/80 mm (kasir/cetak.js). Setelan per HP; gagal cetak tidak pernah menahan transaksi. ---------- */
 function dataStruk(s){const r=s.hasil||{},K=KasirKode,ada=!s.uji&&(r.code_status==="aktif"||r.code_status==="ditahan")&&!!s.kode;
-  return {id:s.id,no:r.no,at:s.at,kasir:S.me&&S.me.name||"",nama:s.nama,antre:K.antrean(r.no),baris:s.baris,sub:s.sub,diskon:s.diskon,
+  return {id:s.id,no:r.no,at:s.at,kasir:S.me&&S.me.name||"",nama:s.nama,antre:K.antrean(r.no),baris:s.baris,sub:s.sub,diskon:s.diskon,promo:s.promo,hadiah:s.hadiah,
     total:r.total,metode:s.metode,uang:s.uang,kembali:s.uang!=null?s.uang-r.total:null,kode:ada?K.tampil(s.kode):null,urlKlaim:ada?K.urlNota(s.kode):null,uji:s.uji}}
 // Cetak ulang: isi lengkap dari arsip HP ini (kode klaim, uang diterima); tanpa arsip = isi dari server, tanpa QR.
 function dataUlang(sel){const a=KasirCetak.dariArsip(sel.id)||{};
