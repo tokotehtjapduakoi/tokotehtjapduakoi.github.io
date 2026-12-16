@@ -196,6 +196,8 @@ test("pemilik tab Stok: 6 tab muat di 390 px, resep versi C, belanja masuk, prod
   // Sisa stok: batas menipis -> peringatan marun
   await seksi("Sisa stok").click();
   await page.getByRole("button", { name: "Atur SKM Tiga Sapi" }).click();
+  // riwayat dimuat async lalu layar digambar ulang (isian ed-min tertimpa); tunggu dulu supaya tidak balapan
+  await page.getByText("Riwayat gerak").waitFor();
   await page.getByLabel(/Batas menipis/).fill("1000");
   await page.getByRole("button", { name: "Simpan", exact: true }).click();
   await page.locator("#stok-tipis", { hasText: "SKM Tiga Sapi: sisa 980 g (batas 1.000)" }).waitFor();
