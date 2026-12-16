@@ -85,7 +85,7 @@ class Db:
             cls._buat(nama)
             for f in (AKAR / "_uji" / "supabase_tiruan.sql", AKAR / "kolam" / "setup.sql",
                       AKAR / "kasir" / "setup.sql", AKAR / "booth" / "setup.sql", AKAR / "mahjong" / "setup.sql",
-                      AKAR / "kasir" / "cek-barang" / "setup.sql",
+                      AKAR / "kasir" / "cek-barang" / "setup.sql", AKAR / "kasir" / "stok-gelombang-a.sql", AKAR / "kasir" / "stok-gelombang-a2.sql", AKAR / "kasir" / "stok-gelombang-b.sql", AKAR / "kasir" / "stok-gelombang-c.sql", AKAR / "kasir" / "stok-gelombang-e.sql", AKAR / "kasir" / "stok-gelombang-d.sql",
                       AKAR / "kolam" / "sambutan.sql", AKAR / "kolam" / "ultah.sql", AKAR / "kolam" / "cap.sql", AKAR / "kolam" / "cap-putaran1.sql",
                       AKAR / "kolam" / "hub-admin.sql", AKAR / "kolam" / "keuangan.sql", AKAR / "kolam" / "sumber.sql",
                       AKAR / "kolam" / "gacha-per10rb.sql", AKAR / "kolam" / "pelanggan.sql", AKAR / "kolam" / "kabar.sql", AKAR / "kolam" / "promo.sql", AKAR / "kolam" / "nota-hidup.sql", AKAR / "kolam" / "saran-bareng.sql"):
