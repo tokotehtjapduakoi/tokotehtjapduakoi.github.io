@@ -100,3 +100,28 @@ html.admin{--meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 .admin .perk-hari-atur legend{font:700 14px var(--f-display);letter-spacing:.06em;text-transform:uppercase;padding:0 4px}
 .admin .perk-kasir{display:grid;gap:8px;border-top:2px dashed var(--line);padding-top:10px;margin-top:4px}
 .admin #program h3{margin-top:6px}
+/* ---------- Keuangan pemilik (keuangan.js) ---------- */
+.admin .keu-pilih{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 12px}
+.admin .keu-pilih .btn{min-height:48px;padding-inline:4px;overflow-wrap:anywhere}
+.admin .keu-baris{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 22%,transparent)}
+.admin .keu-baris:last-child{border-bottom:0}
+.admin .keu-baris>span{min-width:0;overflow-wrap:anywhere}
+.admin .keu-baris b{font:600 17px/1.2 var(--f-display);white-space:nowrap;font-variant-numeric:tabular-nums}
+.admin .keu-baris.kurang b{color:var(--sr)}
+.admin .keu-baris.total{border-top:2.5px solid var(--line);border-bottom:0;padding-top:10px}
+.admin .keu-baris.total b{font-size:24px;color:var(--koi)}
+.admin .keu-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.admin .keu-3>div{border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--bg);display:grid;gap:2px;min-width:0}
+.admin .keu-3 small{font-size:12px;color:var(--muted)}
+.admin .keu-3 b{font:700 clamp(15px,4.6vw,20px)/1.1 var(--f-display);overflow-wrap:anywhere}
+.admin .keu-kantong{background:var(--hijau);color:var(--krem);border:var(--garis);border-radius:18px;box-shadow:var(--bayang);padding:16px;display:grid;gap:6px;margin-bottom:14px}
+.admin .keu-kantong b{font:700 clamp(28px,9vw,34px)/1 var(--f-display);overflow-wrap:anywhere}
+.admin .keu-empat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.admin .keu-empat .btn{min-height:56px;line-height:1.15;overflow-wrap:anywhere}
+.admin .keu-cepat{display:flex;flex-wrap:wrap;gap:8px}
+.admin .keu-cepat .btn{min-height:44px}
+.admin .keu-form{display:grid;gap:10px;margin-top:10px}
+.admin .keu-form label{display:grid;gap:4px}
+.admin .keu-awas{border-left:6px solid var(--merah);padding:8px 10px;background:color-mix(in srgb,var(--merah) 10%,var(--paper));border-radius:8px;font-size:14px;margin:8px 0}
+.admin .keu-bulan input{min-height:44px;max-width:11em}
+@media (max-width:340px){.admin .keu-3{grid-template-columns:1fr}.admin .keu-pilih .btn{font-size:12px}}

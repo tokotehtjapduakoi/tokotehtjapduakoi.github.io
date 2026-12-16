@@ -24,7 +24,7 @@ def test_target_dan_batas_laci(db, laci):
     atur(db, laci, daily_target=100000, drawer_limit=50000)
     s = laci.buka(laci.a, 40000)
     laci.jual(laci.a, s["id"], 25000)
-    assert j(db, "select pos_me('dev1')", laci.a)["target_pct"] == 25
+    assert j(db, "select pos_me('dev1')", laci.a)["target_pct"] is None  # 16 Des: tidak dikirim ke kasir
     lap = j(db, "select pos_report()", laci.pemilik)
     assert lap["target"] == 100000 and lap["drawer_over"] == 65000
     atur(db, laci, daily_target=None, drawer_limit=None)
