@@ -70,12 +70,12 @@ def test_kuota_habis_dan_offline_tetap_sah(db, toko):
     nyala(db)
     member_nyala(db)
     simpan(db, toko.pemilik, hadiah_nilai=4000, kuota_bulan=1)
-    toko.checkout(toko.payload(promo=True, total=26000))
+    toko.checkout(toko.payload(promo=True, total=26000, code="BBBBB23456"))
     assert cek(db, toko)["promo"]["uang"] is None  # kuota bulan ini habis
-    r = toko.checkout(toko.payload(promo=True))
+    r = toko.checkout(toko.payload(promo=True, code="CCCCC23456"))
     assert nota(db, r) == ("30000", "0", "0", None)
     # nota offline yang dihitung dengan promo saat kuota sudah habis: tetap diterima, ditandai beda harga
-    r = toko.checkout(toko.payload(promo=True, offline=True, total=26000, cash_received=26000))
+    r = toko.checkout(toko.payload(promo=True, offline=True, total=26000, cash_received=26000, code="DDDDD23456"))
     assert nota(db, r, "total, server_total, price_mismatch, promo_diskon") == ("26000", "30000", "t", "0")
 
 
