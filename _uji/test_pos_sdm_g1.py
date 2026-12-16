@@ -57,15 +57,15 @@ def test_absen_offline_jam_hp_mundur_dikoreksi_dan_ditandai(db, laci):
     menit = db.sql(f"select round(extract(epoch from now() - at) / 60) from pos_attendance where id = {r['id']}")[0][0]
     assert int(float(menit)) == 30
     c = j(db, f"select pos_absen_catatan({HARI_INI} - 1, {HARI_INI})", laci.pemilik)
-    assert c["offline"][0]["jam_hp_beda"] is True and c["offline"][0]["geser_menit"] == 10
+    assert c["offline"][0]["jam_hp_beda"] is True and c["offline"][0]["geser_menit"] == 10 and c["offline"][0]["tunda_menit"] == 30
     r2 = offline(db, laci, "pulang", "now() - interval '1 minute'", "now()")
     assert r2["jam_hp_beda"] is False
 
 
 def test_absen_offline_batas_24_jam_dan_urutan(db, laci):
     nyala(db, laci, absen_offline=True)
-    with pytest.raises(SqlError, match="lebih dari 24 jam"):
-        offline(db, laci, "masuk", "now() - interval '25 hours'", "now()")
+    with pytest.raises(SqlError, match="lebih dari 12 jam"):
+        offline(db, laci, "masuk", "now() - interval '13 hours'", "now()")
     hadir(db, laci.a, "masuk")
     with pytest.raises(SqlError, match="Sudah ada absen sesudah"):
         offline(db, laci, "pulang", "now() - interval '5 minutes'", "now()")

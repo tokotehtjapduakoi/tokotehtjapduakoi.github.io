@@ -6929,6 +6929,8 @@ alter table public.pos_settings add column if not exists pengingat_pulang boolea
 alter table public.pos_settings add column if not exists pengumuman_on boolean not null default false;
 -- offline_geser: detik selisih jam server - jam HP saat kirim (null = absen biasa). alasan_telat: pilihan kru saat telat.
 alter table public.pos_attendance add column if not exists offline_geser int;
+-- offline_diterima: kapan absen tanpa sinyal sampai di server (selisih besar = dikirim lama sesudahnya, pemilik cek).
+alter table public.pos_attendance add column if not exists offline_diterima timestamptz;
 alter table public.pos_attendance add column if not exists alasan_telat text
   check (alasan_telat in ('macet', 'hujan', 'keluarga', 'sakit', 'lainnya'));
 
@@ -6953,14 +6955,15 @@ begin
   end if;
   v_geser := now() - p_hp_now;
   v_at := least(p_at_hp + v_geser, now());
-  if v_at < now() - interval '24 hours' then raise exception 'Absen tanpa sinyal lebih dari 24 jam: minta koreksi absen ke pemilik'; end if;
+  -- vibesec: kru mengatur jam HP sendiri, jadi mundur maksimal 12 jam dan jeda kirim tampil di catatan pemilik.
+  if v_at < now() - interval '12 hours' then raise exception 'Absen tanpa sinyal lebih dari 12 jam: minta koreksi absen ke pemilik'; end if;
   perform pg_advisory_xact_lock(hashtextextended('pos_attend:' || auth.uid()::text, 0));
   select * into v_last from pos_attendance where user_id = auth.uid() order by at desc, id desc limit 1;
   if v_last.at is not null and v_last.at >= v_at then raise exception 'Sudah ada absen sesudah jam itu: minta koreksi absen ke pemilik'; end if;
   if p_kind = 'masuk' and v_last.kind = 'masuk' then raise exception 'Sudah absen masuk, absen pulang dulu'; end if;
   if p_kind = 'pulang' and coalesce(v_last.kind, 'pulang') = 'pulang' then raise exception 'Belum absen masuk'; end if;
-  insert into pos_attendance(user_id, kind, at, photo_path, lat, lng, device, offline_geser)
-  values (auth.uid(), p_kind, v_at, v_photo, p_lat, p_lng, left(p_device, 80), round(extract(epoch from v_geser))::int) returning id into v_id;
+  insert into pos_attendance(user_id, kind, at, photo_path, lat, lng, device, offline_geser, offline_diterima)
+  values (auth.uid(), p_kind, v_at, v_photo, p_lat, p_lng, left(p_device, 80), round(extract(epoch from v_geser))::int, now()) returning id into v_id;
   return jsonb_build_object('id', v_id, 'kind', p_kind, 'at', v_at, 'jam_hp_beda', abs(extract(epoch from v_geser)) > 300);
 end $$;
 revoke execute on function public.pos_attend_offline(text, text, numeric, numeric, text, timestamptz, timestamptz) from public, anon;
@@ -7055,7 +7058,8 @@ begin
      where a.kind = 'masuk' and (a.at at time zone 'Asia/Makassar')::date between p_from and p_to
        and s.mulai is not null and a.at > s.mulai + make_interval(mins => v_tol)), '[]'::jsonb),
     'offline', coalesce((select jsonb_agg(jsonb_build_object('name', coalesce(k.name, ''), 'kind', a.kind, 'at', a.at,
-        'geser_menit', round(a.offline_geser / 60.0)::int, 'jam_hp_beda', abs(a.offline_geser) > 300) order by a.at)
+        'geser_menit', round(a.offline_geser / 60.0)::int, 'jam_hp_beda', abs(a.offline_geser) > 300,
+        'tunda_menit', round(extract(epoch from coalesce(a.offline_diterima, a.at) - a.at) / 60)::int) order by a.at)
       from pos_attendance a left join kk_staff k on k.user_id = a.user_id
      where a.offline_geser is not null and (a.at at time zone 'Asia/Makassar')::date between p_from and p_to), '[]'::jsonb),
     'diisi_pemilik', coalesce((select jsonb_agg(jsonb_build_object('name', coalesce(k.name, ''), 'kind', a.kind, 'at', a.at) order by a.at)

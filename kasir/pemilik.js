@@ -444,7 +444,7 @@ function vCatatanAbsen(){const c=KY.cat;if(c===undefined)return "";
   return `<section class="card" id="catatan-absen"><h3>Catatan absen</h3>
     ${bp.length?`<p class="warn">Belum absen pulang: ${bp.map(x=>`${esc(x.name||"-")} (masuk ${esc(A.waktuHP(x.at))})`).join(", ")}. Isi jam pulangnya di bawah.</p>`:""}
     ${tl.length?`<details><summary>Telat (${tl.length})</summary>${tl.map(x=>baris(`${esc(x.name||"-")} · ${esc(A.waktuHP(x.at))}`,`${esc(x.menit)} mnt · ${x.alasan?esc(ALASAN_TELAT[x.alasan]||x.alasan):"tanpa alasan"}`)).join("")}</details>`:""}
-    ${of.length?`<details${of.some(x=>x.jam_hp_beda)?" open":""}><summary>Absen tanpa sinyal (${of.length})</summary>${of.map(x=>baris(`${esc(x.name||"-")} · ${esc(x.kind)} ${esc(A.waktuHP(x.at))}`,x.jam_hp_beda?`<span class="warn">jam HP beda ${esc(Math.abs(x.geser_menit))} mnt, cek</span>`:"jam HP cocok")).join("")}</details>`:""}
+    ${of.length?`<details${of.some(x=>x.jam_hp_beda||x.tunda_menit>60)?" open":""}><summary>Absen tanpa sinyal (${of.length})</summary>${of.map(x=>baris(`${esc(x.name||"-")} · ${esc(x.kind)} ${esc(A.waktuHP(x.at))}`,`${x.jam_hp_beda?`<span class="warn">jam HP beda ${esc(Math.abs(x.geser_menit))} mnt</span>`:"jam HP cocok"} · ${x.tunda_menit>60?`<span class="warn">dikirim ${esc(Math.round(x.tunda_menit/60))} jam kemudian, cek</span>`:`dikirim ${esc(x.tunda_menit)} mnt kemudian`}`)).join("")}</details>`:""}
     ${ip.length?`<details><summary>Diisi pemilik (${ip.length})</summary>${ip.map(x=>baris(esc(x.name||"-"),`${esc(x.kind)} ${esc(A.waktuHP(x.at))}`)).join("")}</details>`:""}</section>`}
 function vIsiAbsen(d){if(KY.cat===undefined||!d.staff.length)return "";
   const now=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16);
