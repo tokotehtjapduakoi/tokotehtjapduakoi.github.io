@@ -125,8 +125,11 @@ begin
   for x in select * from jsonb_array_elements(v_baris) loop
     if x ? 'galat' then o := o || x; continue; end if;
     -- kemungkinan dobel: jumlah sama + nama sama, dicatat hari ini atau kemarin (belanja kecil/usaha di kas di tangan)
+    -- atau jumlah sama masih menunggu di titipan Claude (foto nota sudah dikirim, lalu diketik lagi)
     o := o || (x || jsonb_build_object('dobel', exists (select 1 from keu_kas k where k.jenis in ('belanja_kecil','belanja_usaha')
-          and k.jumlah = (x->>'jumlah')::bigint and lower(k.ket) = lower(x->>'ket') and k.tanggal >= v_hari - 1)));
+          and k.jumlah = (x->>'jumlah')::bigint and k.tanggal >= v_hari - 1
+          and regexp_replace(lower(k.ket), '\s+', ' ', 'g') = regexp_replace(lower(x->>'ket'), '\s+', ' ', 'g'))
+        or exists (select 1 from keu_draf d where d.status = 'menunggu' and d.jumlah = (x->>'jumlah')::bigint and d.tanggal >= v_hari - 2)));
   end loop;
   select count(*) into v_galat from jsonb_array_elements(o) e where e ? 'galat';
   if not p_simpan then
@@ -159,7 +162,8 @@ begin
     v_bertahan := floor((s.saldo_usaha + v_cad) * 30.0 / v_tetap);
     o := o || jsonb_build_object('kunci', 'bertahan', 'judul', 'Karavan bertahan', 'nilai', v_bertahan,
       'warna', case when v_bertahan >= 60 then 'hijau' when v_bertahan >= 30 then 'kuning' else 'merah' end,
-      'teks', format('%s hari tanpa penjualan sama sekali.', v_bertahan));
+      'teks', format('%s hari tanpa penjualan sama sekali: (saldo usaha %s + cadangan %s) ÷ biaya tetap %s per bulan.',
+                     v_bertahan, keu__rp(s.saldo_usaha), keu__rp(v_cad), keu__rp(v_tetap)));
   end if;
   -- 2. Tagihan rutin
   select count(*) filter (where (t->>'sisa_hari')::int < 0), count(*) filter (where (t->>'sisa_hari')::int between 0 and 3)
@@ -186,11 +190,11 @@ begin
     'teks', case when (k->>'lewat_batas')::boolean then 'Lewat batas, setor sebagian.' else 'Di bawah batas.' end);
   -- 6. Dokumen penting (kalau gudang dokumen dinyalakan)
   if s.dokumen_nyala then
-    select count(*) filter (where berlaku_sampai < v_hari), count(*) filter (where berlaku_sampai between v_hari and v_hari + 30), count(*)
+    select count(*) filter (where berlaku_sampai < v_hari + 7), count(*) filter (where berlaku_sampai between v_hari + 7 and v_hari + 30), count(*)
       into v_n, v_m, v_tot from keu_dokumen;
     o := o || jsonb_build_object('kunci', 'dokumen', 'judul', 'Dokumen', 'nilai', v_n,
-      'warna', case when v_tot = 0 then 'abu' when v_n > 0 then 'merah' when v_m > 0 then 'kuning' else 'hijau' end,
-      'teks', case when v_tot = 0 then 'Belum ada dokumen dicatat.' when v_n > 0 then format('%s sudah habis masa berlaku.', v_n)
+      'warna', case when v_tot = 0 then 'abu' when v_n > 0 then 'merah' when v_m > 0 then 'kuning' else 'hijau' end,   -- merah: habis / ≤7 hari
+      'teks', case when v_tot = 0 then 'Belum ada dokumen dicatat.' when v_n > 0 then format('%s habis atau tinggal ≤7 hari, segera urus.', v_n)
                    when v_m > 0 then format('%s habis dalam 30 hari.', v_m) else 'Semua masih berlaku.' end);
   end if;
   return jsonb_build_object('indikator', o,

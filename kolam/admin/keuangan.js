@@ -243,7 +243,7 @@ function vKeuCepat(){if(!keu.set||!keu.set.cepat_nyala)return "";const c=keu.cep
       ${dobel?`<p class="keu-awas">${dobel} belanja sama persis sudah ada hari ini/kemarin. Hapus dari tulisan kalau memang sudah dicatat.</p>`:""}
       ${c.galat?"":`<button type="button" class="btn" id="keu-cepat-simpan">Catat ${c.baris.length} belanja kecil</button>`}</div>`:""}</section>`}
 function vKeuDok(){const d=keu.dok;if(!d)return "";
-  return `<section class="card"><h2>Dokumen penting</h2><p class="small muted">Cukup nama, tanggal habis, dan tempat simpannya. Jangan tulis nomor rahasia (NPWP, rekening, sandi) di sini.</p>
+  return `<section class="card"><h2>Dokumen penting</h2><p class="small muted">Cukup nama, tanggal habis, dan tempat simpannya. Jangan tulis nomor identitas, rekening, PIN, sandi, atau letak kunci di sini.</p>
     ${d.length?d.map(x=>`<div class="keu-baris${x.sisa_hari!=null&&x.sisa_hari<0?" kurang":""}"><span>${esc(x.nama)} · <span class="small muted">${esc(KEU_DOK[x.jenis]||x.jenis)}${x.disimpan_di?` · ${esc(x.disimpan_di)}`:""}</span><br>
       <span class="small${x.sisa_hari!=null&&x.sisa_hari<=30?"":" muted"}">${x.berlaku_sampai?`${x.sisa_hari<0?"Sudah habis":"Berlaku sampai"} ${esc(keuTglThn(x.berlaku_sampai))}${x.sisa_hari>=0&&x.sisa_hari<=30?` · ${x.sisa_hari} hari lagi`:""}`:"Tanpa tanggal habis"}</span></span>
       <button type="button" class="btn sm ghost" data-keu-dok-hapus="${x.id}" aria-label="Hapus dokumen ${esc(x.nama)}">Hapus</button></div>`).join(""):`<p class="small muted">Belum ada dokumen.</p>`}
@@ -254,8 +254,10 @@ function vKeuDok(){const d=keu.dok;if(!d)return "";
       <button type="submit" class="btn ghost">Simpan dokumen</button></form></section>`}
 function keuSamar(on){keu.samar=on;const w=document.querySelector(".keu-isi"),b=$("keu-samar");if(w)w.classList.toggle("keu-samar",on);
   if(b){b.setAttribute("aria-pressed",String(on));b.textContent=on?"Tampilkan angka":"Samarkan angka"}}
-// keluar dari aplikasi lalu kembali → angka disamarkan lagi
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&keu.set&&keu.set.samar_nyala)keuSamar(true)});
+// keluar dari aplikasi > 30 detik lalu kembali → angka disamarkan lagi
+// (jeda 30 detik: pindah sebentar ke m-banking untuk menyalin angka tidak ikut tersamar)
+let keuPergi=0;document.addEventListener("visibilitychange",()=>{if(document.hidden){keuPergi=Date.now();return}
+  if(keuPergi&&Date.now()-keuPergi>30000&&keu.set&&keu.set.samar_nyala)keuSamar(true)});
 // Ringkasan pagi dengan saran tindakan (saran 73) untuk Beranda pemilik. Gagal/tanpa SQL → kosong, Beranda tetap jalan.
 async function muatSaran(){if(!owner())return null;try{return await rpc("keu_pagi")}catch(e){if(KoiMfa.sesiHabis(e))throw e;return null}}
 async function vKeu(){if(!owner())return mfaOk()?vKeuBaca():head()+terkunci("Keuangan","laba rugi, kas di tangan");
