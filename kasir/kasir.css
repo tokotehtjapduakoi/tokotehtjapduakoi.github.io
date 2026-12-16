@@ -486,3 +486,10 @@ html.cepat .pr-struk{transform:none}
 .waste-ok{color:var(--hijau);font-weight:600}
 .waste-kuning{color:var(--emas-teks,#7a5a12);font-weight:600}
 .waste-merah{color:var(--marun);font-weight:700}
+
+/* QRIS toko di layar bayar (hadapkan ke pembeli) + setelan isi nota & label gelas */
+.qris-tampil{margin:10px 0 0;text-align:center}.qris-tampil img{width:min(260px,100%);height:auto;border-radius:12px;background:#fff;padding:8px}
+.cetak-atur fieldset{border:1px solid var(--garis,#E2D8C3);border-radius:12px;padding:10px 12px;margin:12px 0;display:grid;gap:8px}
+.cetak-atur fieldset legend{padding:0 4px}
+/* Mode layar dapur (bawaan mati): kartu antrean besar untuk dibaca barista dari jauh */
+body.dapur .antrean-kartu h2{font-size:1.8em}body.dapur .baris-q{font-size:1.35em}body.dapur .antrean-kartu .btn{min-height:64px;font-size:1.2em}

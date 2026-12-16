@@ -62,7 +62,7 @@ def test_kasir_sama_boleh_hitung_laci_paksa(db, laci):
     laci.jual(laci.a, s["id"], 15000)
     paksa(db, laci.pemilik, s["id"])
     r = laci.terima(laci.a, 110000)  # seharusnya 115.000
-    assert r["forced"] is True and r["selisih"] == -5000 and r["shift"]["cash_start"] == 110000
+    assert r["forced"] is True and r["cocok"] is False and r["shift"]["cash_start"] == 110000
     # serah terima biasa tetap harus diterima kasir lain
     laci.tutup(laci.a, 110000, True)
     ditolak(db, "select pos_shift_receive('dev1', 110000)", "diterima kasir lain", laci.a)

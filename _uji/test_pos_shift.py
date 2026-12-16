@@ -97,7 +97,7 @@ def test_serah_terima(db, laci):
     mine = json.loads(db.sql("select pos_me('dev1')", sebagai=laci.a)[0][0])
     assert mine["handover_waiting"]["is_mine"] is True
     r = laci.terima(laci.b, 125000)
-    assert r["selisih"] == -5000 and r["shift"]["cash_start"] == 125000
+    assert r["cocok"] is False and "selisih" not in r and r["shift"]["cash_start"] == 125000
     assert db.sql("select cashier = '%s', cash_start, received_from from pos_shifts where closed_at is null"
                   % laci.b["sub"]) == [("t", "125000", "1")]
     assert db.sql("select received_count, received_by = '%s', received_at is not null from pos_shifts where id=1"
@@ -121,7 +121,7 @@ def test_pemilik_boleh_menerima(db, laci):
     laci.buka(laci.a, 0)
     laci.tutup(laci.a, 10000, True)
     r = laci.terima(laci.pemilik, 10000)
-    assert r["selisih"] == 0
+    assert r["cocok"] is True
 
 
 def test_tutup_toko_tidak_bisa_diterima(db, laci):

@@ -87,7 +87,7 @@ class Db:
                       AKAR / "kasir" / "setup.sql", AKAR / "booth" / "setup.sql", AKAR / "mahjong" / "setup.sql",
                       AKAR / "kasir" / "cek-barang" / "setup.sql",
                       AKAR / "kolam" / "sambutan.sql", AKAR / "kolam" / "ultah.sql", AKAR / "kolam" / "cap.sql", AKAR / "kolam" / "cap-putaran1.sql",
-                      AKAR / "kolam" / "hub-admin.sql", AKAR / "kolam" / "sumber.sql",
+                      AKAR / "kolam" / "hub-admin.sql", AKAR / "kolam" / "keuangan.sql", AKAR / "kolam" / "sumber.sql",
                       AKAR / "kolam" / "gacha-per10rb.sql", AKAR / "kolam" / "pelanggan.sql", AKAR / "kolam" / "kabar.sql", AKAR / "kolam" / "promo.sql", AKAR / "kolam" / "nota-hidup.sql", AKAR / "kolam" / "saran-bareng.sql"):
                 if f.exists():
                     cls._psql(nama, f.read_text())
