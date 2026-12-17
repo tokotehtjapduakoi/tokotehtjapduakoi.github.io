@@ -25,7 +25,7 @@ test("pemilik: Keuangan dari Beranda, catat kas di tangan, atur, laba rugi", asy
     await page.getByLabel("Kata sandi").fill(SANDI);
     await page.locator("#ab").click();
     await page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
-    await page.getByRole("link", { name: /^Keuangan/ }).click();
+    await page.locator(".pintu-grid").getByRole("link", { name: /^Keuangan/ }).click();
 
     await page.getByRole("heading", { name: "Laba rugi" }).waitFor();
     await page.getByRole("heading", { name: "Minggu ini" }).waitFor();
@@ -74,7 +74,7 @@ test("pemilik: Rencana (tagihan rutin, anggaran, cadangan, arus kas) + saran di 
     await page.getByLabel("Kata sandi").fill(SANDI);
     await page.locator("#ab").click();
     await page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
-    await page.getByRole("link", { name: /^Keuangan/ }).click();
+    await page.locator(".pintu-grid").getByRole("link", { name: /^Keuangan/ }).click();
     await page.getByRole("button", { name: "Rencana", exact: true }).click();
     await page.getByRole("heading", { name: "Tagihan rutin" }).waitFor();
 
@@ -100,7 +100,7 @@ test("pemilik: Rencana (tagihan rutin, anggaran, cadangan, arus kas) + saran di 
     await page.screenshot({ path: path.join(LAYAR, "keu-saran-beranda.png"), fullPage: false });
 
     // bayar → hilang dari saran, masuk laba rugi
-    await page.getByRole("link", { name: /^Keuangan/ }).click();
+    await page.locator(".pintu-grid").getByRole("link", { name: /^Keuangan/ }).click();
     await page.getByRole("button", { name: "Rencana", exact: true }).click();
     await page.getByRole("button", { name: "Dibayar" }).click();
     await page.getByText("Ditandai dibayar, masuk laba rugi.").waitFor();
@@ -124,7 +124,7 @@ test("pemilik: Analisa (cocok uang masuk, promo vs hasil, simulasi harga, perkir
     await page.getByLabel("Kata sandi").fill(SANDI);
     await page.locator("#ab").click();
     await page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
-    await page.getByRole("link", { name: /^Keuangan/ }).click();
+    await page.locator(".pintu-grid").getByRole("link", { name: /^Keuangan/ }).click();
     await page.getByRole("button", { name: "Analisa", exact: true }).click();
     await page.getByRole("heading", { name: "Cocokkan uang masuk" }).waitFor();
     await page.getByRole("heading", { name: "Promo vs hasil (30 hari)" }).waitFor();
@@ -155,7 +155,7 @@ test("pemilik: titipan catat dari Claude disetujui dari tab Kas", async () => {
     await page.getByLabel("Kata sandi").fill(SANDI);
     await page.locator("#ab").click();
     await page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
-    await page.getByRole("link", { name: /^Keuangan/ }).click();
+    await page.locator(".pintu-grid").getByRole("link", { name: /^Keuangan/ }).click();
     await page.getByRole("button", { name: "Kas di tangan", exact: true }).click();
     await page.getByRole("heading", { name: /Titipan catat dari Claude/ }).waitFor();
     await page.screenshot({ path: path.join(LAYAR, "keu-titipan-claude.png"), fullPage: true });

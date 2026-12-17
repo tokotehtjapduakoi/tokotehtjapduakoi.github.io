@@ -1,10 +1,13 @@
 /* Bilah pintu pemilik: satu baris di atas halaman modul (Pemilik Booth, Cek Barang pemilik, Kasir dari Admin) supaya terasa
    satu aplikasi dengan Admin Kolam Koi. Hanya tautan; hak akses tetap diperiksa server di tiap modul.
-   Pasang: <script src="/kolam/admin/bilah.js" data-aktif="booth"></script> (otomatis), atau KoiBilah.pasang("kasir"). */
+   Pasang: <script src="/kolam/admin/bilah.js" data-aktif="booth"></script> (otomatis), atau KoiBilah.pasang("kasir").
+   Tab yang tampil = izin peran yang disimpan Admin Kolam Koi di HP ini (KoiBilah.izin); belum ada izin → hanya Admin + halaman ini.
+   Ini hanya merapikan tampilan (kru/admin tidak melihat Keuangan/Kasir); penjaga sebenarnya tetap di server. */
 (function(){
 "use strict";
 const MODUL=[["beranda","Beranda","/kolam/admin/#beranda"],["kolam","Kolam Koi","/kolam/admin/#member"],["booth","Booth","/booth/pemilik/"],
-  ["kasir","Kasir","/kasir/?dari=admin"],["cek","Cek Barang","/kasir/cek-barang/pemilik.html"],["mahjong","Mahjong","/kolam/admin/#mahjong"]];
+  ["kasir","Kasir","/kasir/?dari=admin"],["cek","Cek Barang","/kasir/cek-barang/pemilik.html"],
+  ["keuangan","Keuangan","/kolam/admin/#keuangan"],["mahjong","Mahjong","/kolam/admin/#mahjong"]];
 const CSS=`.koi-bilah{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;
   padding:6px max(10px,env(safe-area-inset-right,0px)) 6px max(10px,env(safe-area-inset-left,0px));padding-top:max(6px,env(safe-area-inset-top,0px));
   background:#7A1F2B;color:#F6EFDF;font:600 14px/1.2 Inter,system-ui,sans-serif;border-bottom:2px solid #1F2A25}
@@ -15,12 +18,18 @@ const CSS=`.koi-bilah{position:sticky;top:0;z-index:60;display:flex;align-items:
 .koi-bilah .kembali{font-weight:700;padding-left:6px}
 .koi-bilah .kembali::before{content:"\\2190";margin-right:6px;font-size:18px}
 @media (prefers-reduced-motion:no-preference){.koi-bilah a:active{transform:scale(.96)}}`;
-function pasang(aktif){if(document.querySelector(".koi-bilah"))return;
+const KUNCI="koi.bilah.izin";
+const bacaIzin=()=>{try{const a=JSON.parse(localStorage.getItem(KUNCI));return Array.isArray(a)?a:null}catch(e){return null}};
+function izin(daftar){try{daftar?localStorage.setItem(KUNCI,JSON.stringify(daftar)):localStorage.removeItem(KUNCI)}catch(e){}}
+function isi(n,aktif){const boleh=bacaIzin();
+  n.innerHTML=MODUL.filter(([k],i)=>i===0||k===aktif||(boleh&&boleh.includes(k)))
+    .map(([k,l,h],i)=>`<a href="${h}" data-k="${k}"${i===0?' class="kembali"':""}${k===aktif?' aria-current="page"':""}>${i===0?"Admin":l}</a>`).join("")}
+function pasang(aktif){const ada=document.querySelector(".koi-bilah");if(ada){isi(ada,aktif);return ada}
   const gaya=document.createElement("style");gaya.textContent=CSS;document.head.appendChild(gaya);
-  const n=document.createElement("nav");n.className="koi-bilah";n.setAttribute("aria-label","Modul pemilik");
-  n.innerHTML=MODUL.map(([k,l,h],i)=>`<a href="${h}"${i===0?' class="kembali"':""}${k===aktif?' aria-current="page"':""}>${i===0?"Admin":l}</a>`).join("");
-  document.body.insertBefore(n,document.body.firstChild)} // tanpa gulir otomatis: tombol "Admin" (kembali) selalu terlihat di kiri
-window.KoiBilah={pasang};
+  const n=document.createElement("nav");n.className="koi-bilah";n.setAttribute("aria-label","Modul pemilik");isi(n,aktif);
+  document.body.insertBefore(n,document.body.firstChild);return n} // tanpa gulir otomatis: tombol "Admin" (kembali) selalu terlihat di kiri
+function lepas(){const n=document.querySelector(".koi-bilah");if(n)n.remove()}
+window.KoiBilah={pasang,izin,lepas};
 const s=document.currentScript;
 if(s&&s.dataset.aktif){const jalan=()=>pasang(s.dataset.aktif);document.body?jalan():document.addEventListener("DOMContentLoaded",jalan)}
 })();
