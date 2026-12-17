@@ -839,9 +839,9 @@ function vCaraMain(){return `<section class="card cara"><h2>Cara main</h2>
   <div class="contoh" aria-label="Contoh kartu yang bisa kamu dapat">${[["kohaku","Biasa"],["api","Langka"],["matahari","Emas"]].map(([id,l])=>`<figure>${cardHTML(byId[id])}<figcaption>${l}</figcaption></figure>`).join("")}</div>
   <ol class="steps"><li>Belanja di Toko Teh Tjap Dua Koi</li><li>Tarik kartu koi dari notamu</li><li>Kumpulkan poin, tukar minuman gratis</li></ol></section>`}
 function vHero(d){
-  return `<section class="card hero">${heroAir()}<span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1>
-  ${LOGO_KOI}
-  <p class="janji">Tiap belanja Rp10rb, tarik 1 kartu koi dari notamu. Kumpulkan poin, tukar minuman gratis.</p>
+  return `<section class="card hero">${heroAir()}${LOGO_KOI}<span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1>
+  <p class="janji">Tiap belanja Rp10rb, tarik 1 kartu koi. Kumpulkan poin, tukar minuman gratis.</p>
+  <div class="hero-aksi"><button type="button" class="btn gold" data-m="daftar">Daftar gratis</button><button type="button" class="btn ghost" data-m="masuk">Sudah punya akun? Masuk</button></div>
   ${kodeTertunda()?`<p class="small" id="info-kode">${d?`<b>Notamu menunggu.</b> Daftar sekali (1 menit), kodenya langsung dipakai: tarik kartu koi + 5 cap pertama di kartu kunjunganmu. Sudah punya akun? Pilih Masuk.`:`<b>Masuk dulu.</b> Kodemu sudah tersimpan dan langsung dipakai setelah itu. Belum punya akun? Pilih Daftar baru.`}</p>`:""}
   ${RULE.sambutan&&!d?`<p class="sambut-banner"><b>Daftar sebelum ${esc(tglTeks(RULE.sambutan.sambutan_sampai))}:</b> ${isiSambutan(RULE.sambutan)}.</p>`:""}
   ${RULE.perk&&RULE.perk.length?`<p class="small">Perk tiap minggu: ${RULE.perk.map(x=>`${HARI[x.hari]} ${esc(x.judul.toLowerCase())}`).join(" · ")}.</p>`:""}
@@ -862,7 +862,7 @@ function sandiAcak(){const b=new Uint8Array(24);crypto.getRandomValues(b);return
 const KPIN=ph=>"kolamkoi-tanpa-pin-"+ph;
 function tandaiTanpaPin(ph){try{localStorage.setItem(KPIN(ph),"1")}catch(e){}}
 const tanpaPin=()=>{try{return localStorage.getItem(KPIN(S._phone))==="1"}catch(e){return false}};
-function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{authMode=b.dataset.m;render()});
+function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{authMode=b.dataset.m;render();if(b.closest(".hero")){const f=$("af");if(f)f.scrollIntoView({block:"center"})}});
   $("af").onsubmit=G.bungkus($("ab"),async e=>{e.preventDefault();if(busy)return;const d=authMode==="daftar",p=normPhone($("hp").value),pin=d?sandiAcak():$("pin").value.trim();
     if(!p){G.goyang($("hp"));return toast("Nomor HP belum benar. Contoh: 0812 3456 7890")}if(!d&&!/^\d{6}$/.test(pin)){G.goyang($("pin"));return toast("PIN harus 6 angka.")}
     let nk="";
