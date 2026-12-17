@@ -515,13 +515,15 @@ const syaratP=p=>[p.hari&&p.hari.length?p.hari.map(h=>HARI_P[h]).join(", "):"",p
 function vPromo(){const L=S.promo;if(!L||!L.length)return "";
   return `<section class="card pel"><h2>Promo yang lagi jalan</h2><ul class="misi">${L.map(p=>`<li><span><b>${esc(p.nama)}</b><br><span class="small muted">${syaratP(p)||"tanpa syarat"}</span></span><b>${hadiahP(p)}</b></li>`).join("")}</ul>
   <p class="small muted" style="margin:0">Terpasang otomatis di kasir kalau syaratnya pas. Sebutkan nomor HP membermu waktu bayar.</p></section>`}
+// catatan barista disembunyikan (pemilik 17 Des): karavan masih ESB, kru tidak melihatnya. Nyalakan lagi saat Kasir Koi dipakai.
+const CATATAN_TAMPIL=false;
 let kodeHasil=null;
 function vKodePromo(){if(!S.promo)return "";const K=kodeHasil;
   return `<section class="card pel"><h2>Punya kode promo?</h2><label for="kp-kode">Kode<input id="kp-kode" class="txt" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="mis. KOIIG"></label>
   <button type="button" class="btn ghost" id="kp-cek">Cek kode</button>
   ${K?K.ok?`<p class="small" role="status"><b>${esc(K.nama)}</b>: ${hadiahP(K)}${K.min?` (min ${rb(K.min)})`:""}. Sebutkan kode <b>${esc(K.kode)}</b> ke kasir waktu bayar.</p>`:`<p class="small err" role="status">Kode tidak berlaku atau sudah habis.</p>`:""}
-  <label for="catatan-b">Catatan untuk barista (muncul di kasir)<input id="catatan-b" class="txt" maxlength="80" placeholder="mis. gula setengah, es sedikit" value="${esc(S.catatan||"")}"></label>
-  <button type="button" class="btn ghost" id="catatan-simpan">Simpan catatan</button></section>`}
+  ${CATATAN_TAMPIL?`<label for="catatan-b">Catatan untuk barista (muncul di kasir)<input id="catatan-b" class="txt" maxlength="80" placeholder="mis. gula setengah, es sedikit" value="${esc(S.catatan||"")}"></label>
+  <button type="button" class="btn ghost" id="catatan-simpan">Simpan catatan</button>`:""}</section>`}
 /* ===== nota hidup (kolam/nota-hidup.sql): status pesanan memeriksa sendiri tiap 20 detik selama halaman terbuka ===== */
 const STATE_P={antre:["Sedang dibuat","Kru sedang meracik pesananmu."],siap:["Siap diambil","Silakan ambil di karavan."],diambil:["Sudah diambil","Selamat menikmati."]};
 let pantauP=null;
