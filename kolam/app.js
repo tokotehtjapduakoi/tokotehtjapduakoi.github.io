@@ -830,7 +830,8 @@ function vAuth(){const d=authMode==="daftar",h=vHero(d),f=vFormAuth(d);return (d
 const heroIkan=()=>["kohaku","showa","ogon"].map((v,i)=>`<div class="ikan i${i+1}"><div class="badan"><img src="${kjURL(v)}" alt=""></div></div>`).join("");
 /* logo hidup: logo bulat asli (dasar tanpa koi) + pasangan koi stiker caravan (terang & hitam, aksen merah) di tempat koi logo.
    Ekor tiap koi berkibas di pangkalnya, badan bergoyang pelan dari kepala. Posisi & engsel dalam persen (catatan sesi 9 Des). */
-const LOGO_KOI=`<div class="logo-hidup" role="img" aria-label="Logo Toko Teh Tjap Dua Koi">${[["atas","pyang",[35.7,6.5,50,33.2],"33.9% 48.2%","82% 62%"],["bawah","pyin",[14.4,62.3,48,31.4],"66.1% 46.7%","18% 40%"]].map(([c,f,[x,y,w,h],ek,kp])=>`<div class="lh ${c}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><div class="badan" style="transform-origin:${kp}"><img class="ek" src="${KOI_DIR}${f}-ekor.webp" alt="" style="transform-origin:${ek}"><img src="${KOI_DIR}${f}.webp" alt=""></div></div>`).join("")}</div>`;
+// logo asli utuh (pemilik 17 Des): lapisan koi lama terpotong di kepala/ekor, jadi pakai gambar logo lengkap
+const LOGO_KOI=`<img class="logo-utuh" src="../assets/koi/logo-utuh.webp" width="640" height="640" alt="Logo Toko Teh Tjap Dua Koi" decoding="async">`;
 const heroAir=()=>`<div class="hero-air" aria-hidden="true"><div class="cahaya"></div>${[1,2,3].map(i=>`<span class="riak r${i}"></span>`).join("")}${heroIkan()}</div>`;
 let airIO=null;
 function airHero(){const h=document.querySelector(".hero");if(airIO)airIO.disconnect();if(!h||!("IntersectionObserver"in window))return;
@@ -839,7 +840,8 @@ function vCaraMain(){return `<section class="card cara"><h2>Cara main</h2>
   <div class="contoh" aria-label="Contoh kartu yang bisa kamu dapat">${[["kohaku","Biasa"],["api","Langka"],["matahari","Emas"]].map(([id,l])=>`<figure>${cardHTML(byId[id])}<figcaption>${l}</figcaption></figure>`).join("")}</div>
   <ol class="steps"><li>Belanja di Toko Teh Tjap Dua Koi</li><li>Tarik kartu koi dari notamu</li><li>Kumpulkan poin, tukar minuman gratis</li></ol></section>`}
 function vHero(d){
-  return `<section class="card hero">${heroAir()}${LOGO_KOI}<span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1>
+  return `<section class="card hero">${heroAir()}<span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1>
+  ${LOGO_KOI}
   <p class="janji">Tiap belanja Rp10rb, tarik 1 kartu koi. Kumpulkan poin, tukar minuman gratis.</p>
   <div class="hero-aksi"><button type="button" class="btn gold" data-m="daftar">Daftar gratis</button><button type="button" class="btn ghost" data-m="masuk">Sudah punya akun? Masuk</button></div>
   ${kodeTertunda()?`<p class="small" id="info-kode">${d?`<b>Notamu menunggu.</b> Daftar sekali (1 menit), kodenya langsung dipakai: tarik kartu koi + 5 cap pertama di kartu kunjunganmu. Sudah punya akun? Pilih Masuk.`:`<b>Masuk dulu.</b> Kodemu sudah tersimpan dan langsung dipakai setelah itu. Belum punya akun? Pilih Daftar baru.`}</p>`:""}

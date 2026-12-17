@@ -739,8 +739,8 @@ li.buka .baru{opacity:1}
 .status-p.siap{background:#e3f1e8;border-color:var(--hijau)}
 .status-p.siap b{color:var(--hijau)}
 
-/* pembuka konsep 1 (17 Des): logo jadi lambang kecil, tombol daftar/masuk terlihat di layar pertama */
-.hero .logo-hidup{width:min(132px,36vw);margin:0 0 4px;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+/* pembuka (17 Des): logo besar utuh + tombol daftar/masuk di kartu pembuka */
+.logo-utuh{display:block;width:min(270px,72vw);height:auto;margin:6px 0;border-radius:50%;box-shadow:0 10px 28px rgba(0,0,0,.35)}
 .hero .janji{max-width:34ch;font-size:16px}
 .hero-aksi{display:grid;gap:10px;width:100%;margin:10px 0 4px}
 .hero-aksi .btn{min-width:0;width:100%}
