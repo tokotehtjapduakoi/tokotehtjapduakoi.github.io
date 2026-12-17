@@ -830,8 +830,8 @@ function vAuth(){const d=authMode==="daftar",h=vHero(d),f=vFormAuth(d);return (d
 const heroIkan=()=>["kohaku","showa","ogon"].map((v,i)=>`<div class="ikan i${i+1}"><div class="badan"><img src="${kjURL(v)}" alt=""></div></div>`).join("");
 /* logo hidup: logo bulat asli (dasar tanpa koi) + pasangan koi stiker caravan (terang & hitam, aksen merah) di tempat koi logo.
    Ekor tiap koi berkibas di pangkalnya, badan bergoyang pelan dari kepala. Posisi & engsel dalam persen (catatan sesi 9 Des). */
-// logo asli utuh (pemilik 17 Des): lapisan koi lama terpotong di kepala/ekor, jadi pakai gambar logo lengkap
-const LOGO_KOI=`<img class="logo-utuh" src="../assets/koi/logo-utuh.webp" width="640" height="640" alt="Logo Toko Teh Tjap Dua Koi" decoding="async">`;
+// logo yin-yang (pemilik 17 Des): dasar logo + dua koi utuh (gambar TV, tidak terpotong) di posisi logo asli, terus berenang pelan
+const LOGO_KOI=`<div class="logo-yy" role="img" aria-label="Logo Toko Teh Tjap Dua Koi"><img class="ky terang" src="../assets/koi/logo-koi-terang.webp" alt="" width="400" height="208"><img class="ky gelap" src="../assets/koi/logo-koi-gelap.webp" alt="" width="400" height="229"></div>`;
 const heroAir=()=>`<div class="hero-air" aria-hidden="true"><div class="cahaya"></div>${[1,2,3].map(i=>`<span class="riak r${i}"></span>`).join("")}${heroIkan()}</div>`;
 let airIO=null;
 function airHero(){const h=document.querySelector(".hero");if(airIO)airIO.disconnect();if(!h||!("IntersectionObserver"in window))return;
