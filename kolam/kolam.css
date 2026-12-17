@@ -745,16 +745,15 @@ li.buka .baru{opacity:1}
 .logo-yy .ky img{display:block;width:100%;height:auto}
 .logo-yy .ky .kepala{position:relative}
 .logo-yy .ky .ekor{position:absolute;inset:0;will-change:transform;animation:ky-kibas 1.6s ease-in-out infinite alternate}
-.logo-yy .terang{left:31%;top:7%;width:60%}
-.logo-yy .terang .kepala{clip-path:inset(0 0 0 44%)}
-.logo-yy .terang .ekor{clip-path:inset(0 52% 0 0);transform-origin:47% 48%}
-.logo-yy .gelap{left:17%;top:63.5%;width:48%;animation-delay:-3.5s}
-.logo-yy .gelap .kepala{clip-path:inset(0 40% 0 0)}
-.logo-yy .gelap .ekor{clip-path:inset(0 0 0 54%);transform-origin:50% 74%;animation-name:ky-kibas-g;animation-delay:-.8s} /* ekor digeser menempel ke badan (di gambar asli ekornya terpisah) */
+.logo-yy .terang{left:31.34%;top:6.89%;width:58.68%}
+.logo-yy .terang .kepala{clip-path:inset(0 0 0 32%)}
+.logo-yy .terang .ekor{clip-path:inset(0 60% 0 0);transform-origin:37% 33%}
+.logo-yy .gelap{left:13.37%;top:62.38%;width:50.1%;animation-delay:-3.5s}
+.logo-yy .gelap .kepala{clip-path:inset(0 39% 0 0)}
+.logo-yy .gelap .ekor{clip-path:inset(0 0 0 55%);transform-origin:58% 76%;animation-delay:-.8s}
 @keyframes ky-kibas{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
-@keyframes ky-kibas-g{from{transform:translate(-10%,-6%) rotate(-4deg)}to{transform:translate(-10%,-6%) rotate(4deg)}}
 @keyframes ky-hanyut{0%,100%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(-1.2%,.8%,0) rotate(-1.5deg)}}
-@media (prefers-reduced-motion:reduce){.logo-yy .ky,.logo-yy .ky .ekor{animation:none}.logo-yy .gelap .ekor{transform:translate(-10%,-6%)}}
+@media (prefers-reduced-motion:reduce){.logo-yy .ky,.logo-yy .ky .ekor{animation:none}}
 .hero .janji{max-width:34ch;font-size:16px}
 .hero-aksi{display:grid;gap:10px;width:100%;margin:10px 0 4px}
 .hero-aksi .btn{min-width:0;width:100%}
