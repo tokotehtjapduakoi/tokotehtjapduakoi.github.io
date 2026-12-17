@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 
-globalThis.KASIR_CONFIG = { kolamUrl: "https://koi.dkandco.id/kolam/", waNomor: "6281345306571" };
+globalThis.KASIR_CONFIG = { kolamUrl: "https://koi.dkandco.id/kolam/", waNomor: "6285609299888" };
 const K = createRequire(import.meta.url)("../kasir/kode.js");
 
 test("buat: 10 karakter alfabet, tidak ada duplikat", () => {
@@ -50,7 +50,7 @@ test("urlKlaim, teksNotaToko, linkWaToko", () => {
   assert.match(K.teksNotaToko({ no: null, lines, total: 47000, kode: "ABCDE23456" }), /^Halo Tjap Dua Koi! Nota saya nota baru · /);
   assert.equal(K.teksNotaToko({ no: "K1", lines: lines.slice(0, 1), total: 0, kode: "ABCDE23456" }),
     "Halo Tjap Dua Koi! Nota saya K1 · 2× Teh Tarik 14 oz · Rp0.");
-  assert.equal(K.linkWaToko("a b\nc"), "https://wa.me/6281345306571?text=a%20b%0Ac");
+  assert.equal(K.linkWaToko("a b\nc"), "https://wa.me/6285609299888?text=a%20b%0Ac");
 });
 
 test("antrean dari nomor nota", () => {

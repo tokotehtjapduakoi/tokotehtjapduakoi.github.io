@@ -29,7 +29,7 @@ Modul di repo website yang sudah ada (JS murni + Supabase yang sama, GitHub Page
 - Pemilik → Tiket: ringkasan 30 hari, buat voucher (kode tiket gratis), batalkan tiket. Foto bukti dihapus lewat
   Memori → Bersihkan setelah `proof_days` (bawaan 30).
 - Kartu Koi dari booth = kenang-kenangan, tidak bernilai tukar (tercetak di kartu + halaman QR).
-- QRIS sementara atas nama merchant "TEA.IN X MEAT.IN - FOOD" (NMID ID1026609311711). Ganti: timpa `booth/aset/qris.png`
+- QRIS atas nama merchant "TOKO TEH TJAP DUA KOI - FOOD" (NMID ID1026609311711). Ganti: timpa `booth/aset/qris.png`
   dan NMID di `booth/bayar/bayar.js`.
 
 ## Booth di menu kasir + ajakan Atelier Dua Kenari — branch `claude/booth-menu` (2026-12-02)
