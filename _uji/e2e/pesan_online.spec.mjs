@@ -49,7 +49,7 @@ async function bayarKirim(h, kode, nama, total) {
   await h.page.getByRole("button", { name: "Saya sudah bayar — kirim bukti" }).click();
   await h.page.waitForURL(/^https:\/\/wa\.me\//);
   const u = new URL(h.page.url());
-  assert.equal(u.origin + u.pathname, "https://wa.me/6281345306571");
+  assert.equal(u.origin + u.pathname, "https://wa.me/6285609299888");
   assert.equal(u.searchParams.get("text"), `Bukti bayar pesanan ${kode} a.n. ${nama}, total ${total}, (lampirkan screenshot bukti bayar)`);
   await h.page.goBack();
   await h.page.getByText("Sudah bayar · menunggu dicek kasir").waitFor();
@@ -227,7 +227,7 @@ test("pelanggan: Ditolak dengan alasan, Diterima, Kedaluwarsa 15 menit", async (
   assert.equal(await A.page.getByRole("button", { name: /Saya sudah bayar/ }).count(), 0);
   await A.page.getByText("Kalau sudah terlanjur bayar, hubungi toko / tunjukkan bukti ke kasir.").waitFor();
   const waA = new URL(await A.page.getByRole("link", { name: "Hubungi toko lewat WA" }).getAttribute("href"));
-  assert.equal(waA.pathname, "/6281345306571");
+  assert.equal(waA.pathname, "/6285609299888");
   assert.ok(waA.searchParams.get("text").includes(kodeA));
   const waC = new URL(await C.page.locator(".kartu-pesanan", { hasText: kodeC }).getByRole("link", { name: "Hubungi toko lewat WA" }).getAttribute("href"));
   assert.ok(waC.searchParams.get("text").includes(kodeC));

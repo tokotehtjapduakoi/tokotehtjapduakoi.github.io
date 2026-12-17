@@ -4,7 +4,7 @@ const G=window.Gerak||{sibuk:(b,f)=>typeof f==="function"?f():f,getar(){},centan
 const C=window.KASIR_CONFIG||{},$=id=>document.getElementById(id),el=$("menu"),bar=$("bar"),stEl=$("status");
 // Mode ringan: pakai Gerak.ringan() bersama bila ada (mencakup hardwareConcurrency<4 + fps dinamis); cek LANGSUNG tiap animasi. Fallback lokal sampai kit itu mendarat.
 const ringan=()=>(window.Gerak&&typeof Gerak.ringan==="function")?Gerak.ringan():(matchMedia("(prefers-reduced-motion:reduce)").matches||(navigator.deviceMemory&&navigator.deviceMemory<=3)||!!(navigator.connection&&navigator.connection.saveData));
-const MAKS_BARIS=10,MAKS_ITEM=20,MAKS_SIMPAN=3,WA=/^\d{8,15}$/.test(C.waNomor||"")?C.waNomor:"6281345306571";
+const MAKS_BARIS=10,MAKS_ITEM=20,MAKS_SIMPAN=3,WA=/^\d{8,15}$/.test(C.waNomor||"")?C.waNomor:"6285609299888";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rp=n=>"Rp"+Math.round(Number(n)||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
 // Harga dalam badge bulat, format singkat "15rb" (harga lengkap tetap dibacakan pembaca layar).

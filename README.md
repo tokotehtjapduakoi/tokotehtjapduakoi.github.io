@@ -20,7 +20,7 @@ Semua yang sering berubah ada di **satu file: `config.js`**. File lain tidak per
 
 | Mau mengubah | Bagian di `config.js` |
 |---|---|
-| Nomor WhatsApp | `nomor: "6281345306571"` (pakai 62, tanpa 0 di depan) dan `tampil: "0813 4530 6571"` |
+| Nomor WhatsApp | `nomor: "6285609299888"` (pakai 62, tanpa 0 di depan) dan `tampil: "0856 0929 9888"` |
 | Pesan otomatis WA | `pesanTemanTarik`, `pesanEvent`, `pesanUmum` |
 | Instagram / TikTok | `username` dan `link` di bagian `instagram` / `tiktok` |
 | GoFood / GrabFood | tempel link toko di `gofood: ""` / `grabfood: ""`; tombol "SEGERA" otomatis berubah jadi aktif |

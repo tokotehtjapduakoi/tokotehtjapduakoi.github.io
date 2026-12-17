@@ -167,7 +167,7 @@ test("nota ditolak di antrean: laporkan dulu, baru hapus (dua ketukan)", () => l
   assert.equal(await hapus.isDisabled(), true, "belum dilaporkan");
   const lapor = page.locator("#app").getByRole("link", { name: "Laporkan ke pemilik" });
   const href = await lapor.getAttribute("href");
-  assert.match(href, /^https:\/\/wa\.me\/6281345306571\?text=/);
+  assert.match(href, /^https:\/\/wa\.me\/6285609299888\?text=/);
   assert.ok(decodeURIComponent(href).includes(id));
   await page.context().route("https://wa.me/**", (r) => r.fulfill({ body: "ok" }));
   await lapor.click();

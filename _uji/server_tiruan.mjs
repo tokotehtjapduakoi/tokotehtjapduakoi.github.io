@@ -282,8 +282,8 @@ const TIPE = { ".html": "text/html; charset=utf-8", ".js": "application/javascri
 // lewat SW memakai config asli dan uji mengirim token palsu ke Supabase produksi.
 const CONFIG_UJI = {
   "/kasir/config.js": (b) => `window.KASIR_CONFIG=${JSON.stringify({ supabaseUrl: b, supabaseKey: "uji-anon",
-    kolamUrl: "https://koi.dkandco.id/kolam/", waNomor: "6281345306571" })};`,
-  "/kolam/config.js": (b) => `window.KOLAM_CONFIG=${JSON.stringify({ supabaseUrl: b, supabaseKey: "uji-anon", waNomor: "6281345306571" })};`,
+    kolamUrl: "https://koi.dkandco.id/kolam/", waNomor: "6285609299888" })};`,
+  "/kolam/config.js": (b) => `window.KOLAM_CONFIG=${JSON.stringify({ supabaseUrl: b, supabaseKey: "uji-anon", waNomor: "6285609299888" })};`,
   "/booth/config.js": (b) => `window.BOOTH_CONFIG=${JSON.stringify({ supabaseUrl: b, supabaseKey: "uji-anon", memoriUrl: b + "/booth/m/" })};`,
 };
 const tambahanJs = new Map(); // path -> teks yang ditambahkan ke berkas statis (POST /__uji/tambah-js), meniru deploy baru
