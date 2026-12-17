@@ -830,8 +830,7 @@ function vAuth(){const d=authMode==="daftar",h=vHero(d),f=vFormAuth(d);return (d
 const heroIkan=()=>["kohaku","showa","ogon"].map((v,i)=>`<div class="ikan i${i+1}"><div class="badan"><img src="${kjURL(v)}" alt=""></div></div>`).join("");
 /* logo hidup: logo bulat asli (dasar tanpa koi) + pasangan koi stiker caravan (terang & hitam, aksen merah) di tempat koi logo.
    Ekor tiap koi berkibas di pangkalnya, badan bergoyang pelan dari kepala. Posisi & engsel dalam persen (catatan sesi 9 Des). */
-// logo yin-yang (pemilik 17 Des): dasar logo + dua koi utuh dari logo asli, diwarnai seperti koi yin-yang (terang merah, hitam merah), terus berenang pelan; ekor dipotong lewat clip-path dan dikibas terpisah supaya gerak luwes
-const LOGO_KOI=`<div class="logo-yy" role="img" aria-label="Logo Toko Teh Tjap Dua Koi">${[["terang",353,195],["gelap",301,179]].map(([n,w,h])=>`<div class="ky ${n}"><img class="ekor" src="../assets/koi/logo-koi-${n}.webp" alt="" width="${w}" height="${h}"><img class="kepala" src="../assets/koi/logo-koi-${n}.webp" alt="" width="${w}" height="${h}"></div>`).join("")}</div>`;
+const LOGO_KOI=`<div class="logo-hidup" role="img" aria-label="Logo Toko Teh Tjap Dua Koi">${[["atas","pyang",[35.7,6.5,50,33.2],"33.9% 48.2%","82% 62%"],["bawah","pyin",[14.4,62.3,48,31.4],"66.1% 46.7%","18% 40%"]].map(([c,f,[x,y,w,h],ek,kp])=>`<div class="lh ${c}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><div class="badan" style="transform-origin:${kp}"><img class="ek" src="${KOI_DIR}${f}-ekor.webp" alt="" style="transform-origin:${ek}"><img src="${KOI_DIR}${f}.webp" alt=""></div></div>`).join("")}</div>`;
 const heroAir=()=>`<div class="hero-air" aria-hidden="true"><div class="cahaya"></div>${[1,2,3].map(i=>`<span class="riak r${i}"></span>`).join("")}${heroIkan()}</div>`;
 let airIO=null;
 function airHero(){const h=document.querySelector(".hero");if(airIO)airIO.disconnect();if(!h||!("IntersectionObserver"in window))return;
