@@ -3,9 +3,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
-import { handle, WAJIB, badanPesan } from '../supabase/functions/kirim-nota-wa/inti.ts'
+import { handle, WAJIB_KIRIM, WAJIB_HOOK, badanPesan } from '../supabase/functions/kirim-nota-wa/inti.ts'
 
-const RAHASIA = { WA_TOKEN: 'TOKENPALSU123', WA_PHONE_NUMBER_ID: '999', WA_TEMPLATE_NAME: 'nota_pembelian', WA_VERIFY_TOKEN: 'verif-palsu',
+const RAHASIA = { WHATSAPP_TOKEN: 'TOKENPALSU123', WHATSAPP_PHONE_ID: '999', WHATSAPP_TEMPLATE: 'nota_pembelian', WA_VERIFY_TOKEN: 'verif-palsu',
   WA_APP_SECRET: 'appsecret-palsu', WA_CRON_SECRET: 'cron-palsu' }
 const BARIS = { id: 7, phone: '6281234567890', kode: 'ABCDE23456', no: 'K261218-004', total: 37000, attempts: 0 }
 
@@ -58,8 +58,8 @@ test('batas harian/bulanan tercapai: database tidak memberi baris, tidak ada yan
   assert.equal(kirim.length, 0)
 })
 
-test('rahasia kurang satu saja: 503, tidak membaca database, tidak mengirim', async () => {
-  for (const k of WAJIB) {
+test('rahasia kirim kurang satu saja: 503, tidak membaca database, tidak mengirim', async () => {
+  for (const k of WAJIB_KIRIM) {
     const { d, panggil, kirim } = siapkan({ env: { ...RAHASIA, [k]: '' } })
     assert.equal((await handle(cron(), d)).status, 503, k)
     assert.equal(panggil.length + kirim.length, 0, k)
@@ -106,4 +106,26 @@ test('webhook GET: verifikasi hanya dengan verify token yang benar', async () =>
 
 test('teks template tidak pernah memakai oz', () => {
   assert.ok(!/\boz\b/i.test(JSON.stringify(badanPesan(BARIS, 'nota_pembelian'))))
+})
+
+test('webhook belum diatur: pengirim tetap jalan, webhook sendiri ditolak 503', async () => {
+  const env = { ...RAHASIA, WA_VERIFY_TOKEN: '', WA_APP_SECRET: '' }
+  const { d, kirim } = siapkan({ env })
+  assert.equal((await handle(cron(), d)).status, 200)
+  assert.equal(kirim.length, 1)
+  for (const k of WAJIB_HOOK) {
+    const { d: d2, panggil } = siapkan({ env: { ...RAHASIA, [k]: '' } })
+    assert.equal((await handle(hook(STATUS, tandai(STATUS)), d2)).status, 503, k)
+    assert.equal(panggil.length, 0)
+  }
+})
+
+test('WHATSAPP_TEMPLATE=hello_world: template uji Meta en_US tanpa variabel; kosong = nota_pembelian', async () => {
+  const { d, kirim } = siapkan({ env: { ...RAHASIA, WHATSAPP_TEMPLATE: 'hello_world' } })
+  await handle(cron(), d)
+  assert.deepEqual(JSON.parse(kirim[0].init.body).template, { name: 'hello_world', language: { code: 'en_US' } })
+  const x = siapkan({ env: { ...RAHASIA, WHATSAPP_TEMPLATE: '' } })
+  await handle(cron(), x.d)
+  const t = JSON.parse(x.kirim[0].init.body).template
+  assert.equal(t.name, 'nota_pembelian'); assert.equal(t.language.code, 'id')
 })

@@ -1,6 +1,7 @@
 // Edge Function "kirim-nota-wa" (Kasir Tahap 32): kirim nota ke WA pelanggan lewat WhatsApp Cloud API resmi + webhook status.
 // Logika di inti.ts (diuji di _uji/test_kirim_nota_wa.mjs). Secrets (Supabase > Edge Functions > Secrets, JANGAN di repo):
-//   WA_TOKEN (token permanen System User), WA_PHONE_NUMBER_ID, WA_TEMPLATE_NAME, WA_VERIFY_TOKEN, WA_APP_SECRET, WA_CRON_SECRET.
+//   wajib: WHATSAPP_TOKEN (token permanen System User), WHATSAPP_PHONE_ID, WA_CRON_SECRET
+//   pilihan: WHATSAPP_TEMPLATE (bawaan nota_pembelian; "hello_world" = uji), WA_VERIFY_TOKEN + WA_APP_SECRET (webhook status)
 //   SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY otomatis tersedia di Supabase.
 // Pasang (izin pemilik dulu): supabase functions deploy kirim-nota-wa --no-verify-jwt
 //   (webhook Meta tidak membawa JWT; pintu kirim dijaga x-cron-secret, webhook dijaga tanda tangan HMAC.)

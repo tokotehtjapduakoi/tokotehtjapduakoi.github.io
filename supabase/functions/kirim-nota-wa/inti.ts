@@ -5,14 +5,17 @@
 //   POST /kirim-nota-wa            header x-cron-secret = WA_CRON_SECRET (Supabase Cron tiap menit): kirim antrean.
 //   GET  /kirim-nota-wa/webhook    verifikasi webhook Meta (hub.verify_token = WA_VERIFY_TOKEN).
 //   POST /kirim-nota-wa/webhook    status pesan dari Meta, wajib X-Hub-Signature-256 (HMAC WA_APP_SECRET).
-// Semua rahasia hanya dari env (Supabase secrets). Salah satu kosong = tidak ada yang dikirim (gagal tertutup).
+// Semua rahasia hanya dari env (Supabase secrets), gagal tertutup per pintu: pintu kirim butuh WHATSAPP_TOKEN,
+// WHATSAPP_PHONE_ID, WA_CRON_SECRET; webhook (opsional) butuh WA_VERIFY_TOKEN, WA_APP_SECRET hanya untuk permintaannya sendiri.
+// WHATSAPP_TEMPLATE (bawaan nota_pembelian). Isi "hello_world" untuk uji sebelum template nota disetujui Meta.
 // Log tidak pernah memuat token atau nomor lengkap (hanya 4 digit terakhir).
 
 export type Db = { rpc: (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: any; error: any }> };
 export type Deps = { env: (k: string) => string; db: () => Db; fetch: typeof fetch; log?: (s: string) => void };
 type Baris = { id: number; phone: string; kode: string; no: string; total: number; attempts: number };
 
-export const WAJIB = ["WA_TOKEN", "WA_PHONE_NUMBER_ID", "WA_TEMPLATE_NAME", "WA_VERIFY_TOKEN", "WA_APP_SECRET", "WA_CRON_SECRET"];
+export const WAJIB_KIRIM = ["WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID", "WA_CRON_SECRET"];
+export const WAJIB_HOOK = ["WA_VERIFY_TOKEN", "WA_APP_SECRET"];
 const GRAPH = "https://graph.facebook.com/v23.0"; // shortcut: versi Graph tetap, naikkan bila Meta mengumumkan versi ini usang
 const BATAS_BADAN = 256 * 1024;
 
@@ -36,6 +39,10 @@ const bersih = (s: string, token: string) =>
 // tombol URL "Lihat nota" https://koi.dkandco.id/nota/?kode={{1}} dengan {{1}} = kode klaim tampilan (XXXXX-XXXXX).
 export function badanPesan(b: Baris, template: string) {
   const p = (t: string) => ({ type: "text", text: t });
+  // mode uji: template bawaan Meta, tanpa variabel (bisa dipakai sebelum nota_pembelian disetujui)
+  if (template === "hello_world") {
+    return { messaging_product: "whatsapp", to: b.phone, type: "template", template: { name: "hello_world", language: { code: "en_US" } } };
+  }
   return {
     messaging_product: "whatsapp", to: b.phone, type: "template",
     template: {
@@ -56,12 +63,12 @@ async function hmacHex(rahasia: string, isi: Uint8Array) {
 
 // Satu kiriman: ok | ulang (5xx/429/jaringan) | gagal (4xx lain: nomor salah, template belum disetujui, token salah).
 async function kirimSatu(b: Baris, d: Deps) {
-  const token = d.env("WA_TOKEN");
+  const token = d.env("WHATSAPP_TOKEN");
   try {
-    const r = await d.fetch(`${GRAPH}/${encodeURIComponent(d.env("WA_PHONE_NUMBER_ID"))}/messages`, {
+    const r = await d.fetch(`${GRAPH}/${encodeURIComponent(d.env("WHATSAPP_PHONE_ID"))}/messages`, {
       method: "POST",
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify(badanPesan(b, d.env("WA_TEMPLATE_NAME"))),
+      body: JSON.stringify(badanPesan(b, d.env("WHATSAPP_TEMPLATE") || "nota_pembelian")),
       signal: AbortSignal.timeout(15000),
     });
     const isi = await r.json().catch(() => ({}));
@@ -114,7 +121,7 @@ async function webhook(req: Request, d: Deps) {
       for (const s of Array.isArray(ch?.value?.statuses) ? ch.value.statuses : []) {
         if (typeof s?.id !== "string" || typeof s?.status !== "string") continue;
         const e = s.errors?.[0];
-        const galat = e ? bersih(`${e.code ?? ""} ${e.title ?? ""}`.trim(), d.env("WA_TOKEN")) : null;
+        const galat = e ? bersih(`${e.code ?? ""} ${e.title ?? ""}`.trim(), d.env("WHATSAPP_TOKEN")) : null;
         await db.rpc("pos_wa_status", { p_wamid: s.id.slice(0, 200), p_status: s.status.slice(0, 20), p_error: galat });
       }
     }
@@ -123,12 +130,13 @@ async function webhook(req: Request, d: Deps) {
 }
 
 export async function handle(req: Request, d: Deps): Promise<Response> {
-  const kurang = WAJIB.filter((k) => !d.env(k));
+  const hook = new URL(req.url).pathname.replace(/\/+$/, "").endsWith("/webhook");
+  const kurang = (hook ? WAJIB_HOOK : WAJIB_KIRIM).filter((k) => !d.env(k));
   if (kurang.length) {
     d.log?.("kirim-nota-wa belum diatur: " + kurang.join(", "));
     return teks("Belum diatur", 503);
   }
-  if (new URL(req.url).pathname.replace(/\/+$/, "").endsWith("/webhook")) return webhook(req, d);
+  if (hook) return webhook(req, d);
   if (req.method === "POST") return kirimAntrean(req, d);
   return teks("Metode tidak didukung", 405);
 }
