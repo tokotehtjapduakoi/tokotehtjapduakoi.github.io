@@ -499,3 +499,19 @@ body.dapur .antrean-kartu h2{font-size:1.8em}body.dapur .baris-q{font-size:1.35e
 #kunci-layar{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:var(--bg);padding:16px}
 .kunci-kartu{width:min(360px,100%);display:grid;gap:10px;text-align:center}
 .kunci-kartu input{font-size:28px;text-align:center;letter-spacing:.3em;min-height:56px}
+
+/* Laporan bahan saat buka (stok f): tab sendiri, Jual bergembok sampai selesai */
+.tab [data-tab="bahan"]::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v16M7 20h10M5 8h14'/%3E%3Cpath d='M5 8l-3 6a3 3 0 0 0 6 0zM19 8l-3 6a3 3 0 0 0 6 0z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v16M7 20h10M5 8h14'/%3E%3Cpath d='M5 8l-3 6a3 3 0 0 0 6 0zM19 8l-3 6a3 3 0 0 0 6 0z'/%3E%3C/svg%3E")}
+.tab button.terkunci{opacity:.55}
+.tab button.terkunci::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E")}
+.bk-hitung{margin:4px 0 8px;font-size:16px}
+.bk-hitung b{font-variant-numeric:tabular-nums;color:var(--hijau)}
+.bk-jenis{margin:16px 0 0;font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.bk-baris{display:flex;flex-direction:column;gap:6px;padding-bottom:8px}
+.bk-baris .hs-baris input{min-height:48px;font-size:18px}
+.bk-baris .bk-lewat{align-self:flex-end}
+.bk-baris.dilewati{padding-top:8px;border-top:1px solid var(--line)}
+.bk-baris.dilewati>span{font-size:15px;font-weight:500;color:var(--muted);text-decoration:line-through}
+.bk-tanda{margin:0;font-weight:600;color:var(--marun)}
+.bk-baris.dilewati .btn{align-self:flex-start}
+.bk-alasan button{flex:1 1 auto}
