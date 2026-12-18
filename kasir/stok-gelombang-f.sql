@@ -23,6 +23,7 @@ create table if not exists public.pos_stock_skips (
 );
 alter table public.pos_stock_skips enable row level security;
 revoke all on public.pos_stock_skips from public, anon, authenticated;
+revoke all on sequence public.pos_stock_skips_id_seq from public, anon, authenticated;
 
 create or replace function public.pos__stok_kunci() returns bigint[]
 language sql stable security definer set search_path = public as $$

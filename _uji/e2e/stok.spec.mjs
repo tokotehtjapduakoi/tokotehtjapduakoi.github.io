@@ -321,7 +321,8 @@ test("buka shift: timbang bahan kunci dulu sebelum jualan, sekali per shift", ()
   assert.equal(await page.getByRole("button", { name: "Teh Tarik" }).count(), 0, "jualan menunggu timbang buka");
   const isian = page.locator("#timbang-buka input");
   const n = await isian.count();
-  assert.ok(n > 0 && n <= 5, String(n));
+  const aktif = (await sql.query("select count(*)::int n from pos_ingredients where active")).rows[0].n;
+  assert.equal(n, aktif, "semua bahan aktif ikut ditimbang (stok f)");
   assert.doesNotMatch(await page.locator("#timbang-buka").innerText(), /seharusnya|Rp/);
   const simpan = page.getByRole("button", { name: "Simpan, lanjut ke kas" });
   assert.equal(await simpan.isDisabled(), true);

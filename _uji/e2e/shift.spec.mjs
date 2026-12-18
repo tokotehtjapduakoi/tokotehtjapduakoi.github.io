@@ -41,6 +41,7 @@ async function fotoLaci(page, foto) {
 const tab = (page, nama) => page.locator("#tab").getByRole("button", { name: nama, exact: true });
 
 test("buka-jual-serah terima-terima", () => lingkungan(async ({ server, browser, sql, foto }) => {
+  await sql.query("update pos_ingredients set kunci = false"); // uji ini tentang kas & serah terima, bukan laporan bahan buka
   const a = await bukaHalaman(browser, server);
   const deviceOcha = await masukSetuju(a.page, a.buka, server, "ocha@uji.id");
   await a.page.getByRole("heading", { name: "Buka toko" }).waitFor();
