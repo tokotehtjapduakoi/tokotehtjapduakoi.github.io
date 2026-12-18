@@ -167,7 +167,7 @@ function bindTunggu(){
 
 /* ---------- Jual: menu -> keranjang -> bayar -> foto -> lunas -> QR/WA ---------- */
 const rp=n=>KasirKode.rp(n);
-const J0=()=>({tahap:"menu",cart:[],sheet:null,opsi:[],online:null,cari:"",nama:"",notaId:null,metode:null,uang:"",campur:"",disc:"",voucher:"",hp:"",pkode:"",wa:"",waTolak:false,waLewat:"",waCat:"",
+const J0=()=>({tahap:"menu",cart:[],sheet:null,opsi:[],online:null,cari:"",nama:"",notaId:null,metode:null,uang:"",campur:"",disc:"",voucher:"",hp:"",pkode:"",email:"",wa:"",kirim:"email",waLewat:"",waCat:"",
   foto:null,fotoUrl:null,fotoKunci:false,kode:null,pesan:"",sibuk:false,selesai:null});
 let J=J0();
 // Draf keranjang (per HP & akun): keranjang/Bayar yang belum Lunas kembali setelah aplikasi ditutup atau di-refresh.
@@ -175,12 +175,12 @@ let J=J0();
 const kunciDraf=()=>"kasir.draf."+(S.user?S.user.id:"");
 function simpanDraf(){if(!S.user||S.screen!=="jual")return;
   if(!J.cart.length||J.tahap==="selesai"){try{localStorage.removeItem(kunciDraf())}catch(e){}return}
-  tulisJson(kunciDraf(),{t:Date.now(),tahap:J.tahap==="bayar"?"bayar":"menu",cart:J.cart,nama:J.nama,metode:J.metode,disc:J.disc,voucher:J.voucher,hp:J.hp,pkode:J.pkode,wa:J.wa,waTolak:J.waTolak,waLewat:J.waLewat,waCat:J.waCat,
+  tulisJson(kunciDraf(),{t:Date.now(),tahap:J.tahap==="bayar"?"bayar":"menu",cart:J.cart,nama:J.nama,metode:J.metode,disc:J.disc,voucher:J.voucher,hp:J.hp,pkode:J.pkode,email:J.email,wa:J.wa,kirim:J.kirim,waLewat:J.waLewat,waCat:J.waCat,
     uang:J.uang,campur:J.campur,online:J.online,notaId:J.notaId,kode:J.kode})}
 async function pulihkanDraf(){const d=bacaJson(kunciDraf());if(!d||J.cart.length)return;
   if(!Array.isArray(d.cart)||!d.cart.length||Date.now()-d.t>24*36e5){try{localStorage.removeItem(kunciDraf())}catch(e){}return}
   if(d.notaId&&await Antrean.ambil(d.notaId).catch(()=>null)){try{localStorage.removeItem(kunciDraf())}catch(e){}return}
-  J=Object.assign(J0(),{cart:d.cart,nama:d.nama||"",metode:d.metode??null,disc:d.disc||"",voucher:d.voucher||"",hp:d.hp||"",pkode:d.pkode||"",wa:d.wa||"",waTolak:!!d.waTolak,waLewat:d.waLewat||"",waCat:d.waCat||"",uang:d.uang||"",campur:d.campur||"",
+  J=Object.assign(J0(),{cart:d.cart,nama:d.nama||"",metode:d.metode??null,disc:d.disc||"",voucher:d.voucher||"",hp:d.hp||"",pkode:d.pkode||"",email:d.email||"",wa:d.wa||"",kirim:["email","wa","tolak"].includes(d.kirim)?d.kirim:"email",waLewat:d.waLewat||"",waCat:d.waCat||"",uang:d.uang||"",campur:d.campur||"",
     online:d.online||null,notaId:d.notaId||null,kode:d.kode||null,tahap:d.tahap==="bayar"?"bayar":"menu"});
   toast("Keranjang terakhir dipulihkan.","info")}
 const digit=s=>String(s||"").replace(/\D/g,"");
@@ -219,26 +219,37 @@ function hitung(){const sub=J.cart.reduce((a,l)=>a+l.qty*l.price,0);
   return {sub,vc,pot,total,tunai,uang,kembali:uang-total,d:pu?null:d,campur,dasar,pu,pdisk,hadiah:pr?pr.hadiah||[]:[]}}
 function bisaLunas(){const h=hitung();
   return !J.sibuk&&J.cart.length>0&&!!metodeAktif()&&!!J.foto&&(!h.tunai||h.uang>=h.total)&&(h.campur===0||h.campur<h.total)&&promoSiap(h)&&waSiap()}
-/* ---------- Tahap 34: nomor WA wajib (SOP pemilik 19 Des). Nota asli selalu ke WA; tanpa WA hanya dengan alasan, tercatat. ---------- */
-const ALASAN_WA={menolak:"Tidak mau kasih nomor",tidak_punya:"Tidak punya WA",lainnya:"Lainnya"};
+/* ---------- Tahap 34: nota ke pelanggan wajib (pemilik 19 Des: "email aja utama ... Wa cadangan").
+   Urutan: email -> (tidak punya/tidak mau) WA -> (tidak mau juga) alasan, tercatat atas nama kasir. ---------- */
+const ALASAN_WA={menolak:"Tidak mau kasih email/WA",tidak_punya:"Tidak punya email & WA",lainnya:"Lainnya"};
 // Nomor HP WhatsApp seperti server (pos__wa_hp): 628xxxxxxxx; selain itu null.
 const waNorm=s=>{const h=hpNorm(s);return h&&/^628\d{7,12}$/.test(h)?h:null};
 const waSamar=h=>"0"+h.slice(2,5)+"••••"+h.slice(-3);
-// Pesanan online: nomor datang dari pesanan (pelanggan mengisi di /menu), kolom di sini boleh kosong.
-function waSiap(){if(ujiAktif())return true;if(J.waTolak)return !!ALASAN_WA[J.waLewat]&&(J.waLewat!=="lainnya"||J.waCat.trim().length>=3);
-  return !!waNorm(J.wa)||!!J.online&&!J.wa.trim()}
-function vWaInfo(){if(!J.wa.trim())return J.online?`<span class="muted">Kosong = nota dikirim ke nomor yang diisi pelanggan di pesanan online.</span>`
-  :`<span class="muted">Tanya dulu: "Kak, notanya dikirim ke WA ya, nomornya berapa?"</span>`;
-  const h=waNorm(J.wa);return h?`<span class="muted">Nota dikirim ke ${esc(waSamar(h))} setelah Lunas.</span>`:`<span class="err">Nomor WA belum benar. Contoh: 0812 3456 7890.</span>`}
-function vWaWajib(){if(ujiAktif())return "";
-  return `<fieldset class="member wa-wajib" id="wa-wajib"><legend>Nota ke WhatsApp${J.online?"":" (wajib)"}</legend>${J.waTolak?`
-    <div class="metode" role="group" aria-label="Alasan tanpa WA">${Object.entries(ALASAN_WA).map(([k,n])=>`<button type="button" data-walewat="${k}" aria-pressed="${J.waLewat===k}">${esc(n)}</button>`).join("")}</div>
+// Email seperti server (pos__email): huruf kecil, tanpa spasi.
+const emailNorm=s=>{const e=String(s||"").trim().toLowerCase();return e.length<=254&&/^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}$/.test(e)?e:null};
+// Pesanan online: tujuan nota datang dari pesanan, kolom di sini boleh kosong.
+function waSiap(){if(ujiAktif())return true;
+  if(J.kirim==="tolak")return !!ALASAN_WA[J.waLewat]&&(J.waLewat!=="lainnya"||J.waCat.trim().length>=3);
+  if(J.kirim==="wa")return !!waNorm(J.wa)||!!J.online&&!J.wa.trim();
+  return !!emailNorm(J.email)||!!J.online&&!J.email.trim()}
+function vWaInfo(){const v=J.kirim==="wa"?J.wa:J.email;
+  if(!v.trim())return J.online?`<span class="muted">Kosong = nota dikirim ke kontak yang diisi pelanggan di pesanan online.</span>`
+    :J.kirim==="wa"?`<span class="muted">Tanya: "Kalau lewat WA, nomornya berapa, Kak?"</span>`:`<span class="muted">Tanya dulu: "Kak, notanya dikirim ke email ya, emailnya apa?"</span>`;
+  if(J.kirim==="wa"){const h=waNorm(J.wa);return h?`<span class="muted">Nota dikirim ke WA ${esc(waSamar(h))} setelah Lunas.</span>`:`<span class="err">Nomor WA belum benar. Contoh: 0812 3456 7890.</span>`}
+  return emailNorm(J.email)?`<span class="muted">Nota dikirim ke email ini setelah Lunas. Cek ejaannya bersama pembeli.</span>`:`<span class="err">Email belum benar. Contoh: nama@gmail.com</span>`}
+function vWaWajib(){if(ujiAktif())return "";const k=J.kirim;
+  const isi=k==="tolak"?`
+    <div class="metode" role="group" aria-label="Alasan tanpa email dan WA">${Object.entries(ALASAN_WA).map(([x,n])=>`<button type="button" data-walewat="${x}" aria-pressed="${J.waLewat===x}">${esc(n)}</button>`).join("")}</div>
     ${J.waLewat==="lainnya"?`<label for="wa-catatan">Alasan singkat (wajib)<input id="wa-catatan" maxlength="80" autocomplete="off" value="${esc(J.waCat)}"></label>`:""}
-    <p class="small muted">Nota tanpa WA tercatat atas nama kamu dan dilihat pemilik. Minta pembeli scan QR nota setelah Lunas.</p>
-    <button type="button" class="btn sm ghost" id="wa-isi">← Isi nomor WA saja</button>`
-  :`<label for="wa-bayar">No. WhatsApp pelanggan<input id="wa-bayar" type="tel" inputmode="tel" autocomplete="off" maxlength="20" placeholder="0812 3456 7890" value="${esc(J.wa)}"></label>
+    <p class="small muted">Nota tanpa email/WA tercatat atas nama kamu dan dilihat pemilik. Minta pembeli scan QR nota setelah Lunas.</p>
+    <button type="button" class="btn sm ghost" data-kirim="email">← Isi email saja</button>`
+  :k==="wa"?`<label for="wa-bayar">No. WhatsApp pelanggan<input id="wa-bayar" type="tel" inputmode="tel" autocomplete="off" maxlength="20" placeholder="0812 3456 7890" value="${esc(J.wa)}"></label>
     <p class="small" id="wa-info" aria-live="polite">${vWaInfo()}</p>
-    ${J.online?"":`<button type="button" class="btn sm ghost" id="wa-tolak">Pelanggan tidak mau / tidak punya WA</button>`}`}</fieldset>`}
+    <button type="button" class="btn sm ghost" data-kirim="email">← Pakai email</button>${J.online?"":` <button type="button" class="btn sm ghost" data-kirim="tolak">Tidak mau WA juga</button>`}`
+  :`<label for="email-bayar">Email pelanggan<input id="email-bayar" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="254" placeholder="nama@gmail.com" value="${esc(J.email)}"></label>
+    <p class="small" id="wa-info" aria-live="polite">${vWaInfo()}</p>
+    <button type="button" class="btn sm ghost" data-kirim="wa">Tidak punya / tidak mau email → kirim ke WA</button>`;
+  return `<fieldset class="member wa-wajib" id="wa-wajib"><legend>Nota ke pelanggan${J.online?"":" (wajib)"}</legend>${isi}</fieldset>`}
 /* ---------- Tahap 27: member (opsional) + promo Kolam di layar bayar. Hanya bila pemilik menyalakan member_di_kasir. ---------- */
 const promoAktif=()=>!!(S.aturan&&S.aturan.member_di_kasir);
 // Nomor HP seperti server: "" = kosong, null = belum benar
@@ -472,14 +483,17 @@ const vBannerUji=()=>ujiAktif()?`<p class="uji-banner" role="status">MODE UJI sa
 // Centang sukses (SVG digambar) hanya pada tampilan pertama layar Lunas; render ulang (nomor, tiket) tidak mengulanginya.
 function vCentang(s){const main=!s.centang;s.centang=true;
   return `<div class="centang${main?" main":""}" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23"/><path d="M15 27l7 7 15-16"/></svg></div>`}
-// Tahap 34: status kirim nota ke WA (dari server: r.wa). Kirim otomatis mati/gagal = kasir menekan "Kirim nota ke WA".
-const perluWaManual=(s,r)=>!!waNorm(s.wa||"")&&!s.antre&&!["antre","sudah","online"].includes(r.wa);
+// Tahap 34: status kirim nota (dari server: r.kirim = email:antre, wa:mati, lewat, ...).
+// Email/WA otomatis mati atau gagal: kasir menekan "Kirim nota ke WA" (bila ada nomor) atau minta pembeli scan QR.
+const kirimOk=r=>/^(email|wa):(antre|sudah)$/.test(r.kirim||"");
+const perluWaManual=(s,r)=>!!waNorm(s.wa||"")&&!s.antre&&!kirimOk(r)&&r.kirim!=="online";
 function vWaStatus(s,r){const t=x=>`<p class="small wa-status" id="wa-status" role="status">${x}</p>`;
-  if(s.waLewat)return t(`Tanpa WA (${esc(ALASAN_WA[s.waLewat]||"")}), sudah tercatat. Minta pembeli scan QR di atas.`);
-  if(r.wa==="antre"||r.wa==="sudah")return t(`<b>Nota dikirim otomatis ke WA pelanggan</b> (±1 menit).`);
-  if(r.wa==="online")return t(`Nota dikirim ke WA yang diisi pelanggan di pesanan online.`);
-  if(s.antre&&waNorm(s.wa||""))return t(`Nota dikirim ke WA setelah nota tersimpan di server.`);
+  if(s.waLewat)return t(`Tanpa email/WA (${esc(ALASAN_WA[s.waLewat]||"")}), sudah tercatat. Minta pembeli scan QR di atas.`);
+  if(kirimOk(r))return t(`<b>Nota dikirim otomatis ke ${r.kirim.startsWith("email")?"email":"WA"} pelanggan</b> (±1 menit).`);
+  if(r.kirim==="online")return t(`Nota dikirim ke kontak yang diisi pelanggan di pesanan online.`);
+  if(s.antre&&(s.email||waNorm(s.wa||"")))return t(`Nota dikirim setelah nota tersimpan di server.`);
   if(perluWaManual(s,r))return t(`<b>Tekan "Kirim nota ke WA"</b> sekarang. Kirim otomatis toko sedang tidak jalan.`);
+  if(s.email)return t(`<b>Email otomatis sedang tidak jalan.</b> Minta pembeli scan QR di atas.`);
   return ""}
 function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
   if(s.uji)return `<section class="card selesai">${vCentang(s)}<h2>Nota UJI</h2><p class="small muted">${r.no?`Nota <b class="kode">${esc(r.no)}</b>`:"Tersimpan di HP, akan terkirim otomatis"}</p>
@@ -541,7 +555,8 @@ function bangunPayload(){const h=hitung(),m=metodeAktif();
     voucher_code:voucherDipakai()||null,method_id:m.id,total:h.total,cash_received:h.tunai?h.uang:null,cash_part:h.campur||0,
     photo_path:`${S.user.id}/${J.notaId}.jpg`,customer_phone:promoAktif()&&hpNorm(J.hp)||null,code:J.kode,test:ujiAktif(),customer_name:J.nama.trim().slice(0,30),
     ...(J.online?{preorder_id:J.online.id}:{}),
-    ...(ujiAktif()?{}:J.waTolak?{wa_lewat:J.waLewat,wa_catatan:J.waLewat==="lainnya"?J.waCat.trim().slice(0,80):""}:{wa_phone:waNorm(J.wa)||null}),
+    ...(ujiAktif()?{}:J.kirim==="tolak"?{kirim_lewat:J.waLewat,kirim_catatan:J.waLewat==="lainnya"?J.waCat.trim().slice(0,80):""}
+      :J.kirim==="wa"?{wa_phone:waNorm(J.wa)||null}:{email:emailNorm(J.email)||null}),
     ...(promoAktif()&&PR.kunci===kunciPromo(h.dasar)&&PR.data?{promo:true,promo_kode:kodePromo()||null}:{})}}
 // Baris untuk teks nota ke WA toko: seperti nota di server (voucher = 1 porsi baris pertama gratis).
 function barisNota(){const l=J.cart.map(x=>({qty:x.qty,item:x.item,variant:x.variant+(x.opsiLabel?" ("+x.opsiLabel+")":"")+(x.note?" “"+x.note+"”":""),price:x.price}));
@@ -553,7 +568,7 @@ function barisNota(){const l=J.cart.map(x=>({qty:x.qty,item:x.item,variant:x.var
 // Gagal jaringan: layar Selesai tetap tampil dari data HP. Ditolak server: nota dibuang dari antrean, kasir memperbaiki.
 async function lunas(){if(!bisaLunas())return;J.sibuk=true;J.pesan="";segarBayar();$("lunas").textContent="Menyimpan...";$("lunas").setAttribute("aria-busy","true");
   const p=bangunPayload(),h=hitung(),m=metodeAktif();
-  const s={id:p.id,tunai:h.tunai,baris:barisNota(),metode:m.name,kode:p.code,antre:true,uji:p.test,nama:p.customer_name,wa:p.wa_phone||"",waLewat:p.wa_lewat||"",
+  const s={id:p.id,tunai:h.tunai,baris:barisNota(),metode:m.name,kode:p.code,antre:true,uji:p.test,nama:p.customer_name,wa:p.wa_phone||"",email:p.email||"",waLewat:p.kirim_lewat||"",
     at:new Date().toISOString(),sub:h.sub-h.vc,diskon:h.pot+h.pdisk,promo:h.pu?h.pu.nama:null,hadiah:h.hadiah.map(x=>x.jenis==="produk"?x.produk:x.nama),uang:h.tunai?h.uang:null,
     hasil:{no:null,total:h.total,change:h.tunai?h.uang-h.total:null,code_status:h.total>0&&!p.test?"aktif":"tidak_ada"}};
   try{await Antrean.simpan({id:p.id,uid:S.user.id,payload:p,foto:J.foto,fotoPath:p.photo_path,dibuat:Date.now()})}
@@ -669,8 +684,9 @@ function bindBayar(){
     if(dk)dk.value=J.disc;segarBayar();tandaiDiskon()});
   const hm=$("hp-member");if(hm)hm.oninput=()=>{J.hp=hm.value.slice(0,20);segarBayar()};
   const wb=$("wa-bayar");if(wb)wb.oninput=()=>{J.wa=wb.value.slice(0,20);segarBayar()};
-  const wt=$("wa-tolak");if(wt)wt.onclick=()=>{J.waTolak=true;J.waLewat="";render()};
-  const wz=$("wa-isi");if(wz)wz.onclick=()=>{J.waTolak=false;J.waLewat="";J.waCat="";render();const x=$("wa-bayar");if(x)x.focus()};
+  const eb=$("email-bayar");if(eb)eb.oninput=()=>{J.email=eb.value.slice(0,254);segarBayar()};
+  document.querySelectorAll("[data-kirim]").forEach(b=>b.onclick=()=>{J.kirim=b.dataset.kirim;if(J.kirim!=="tolak"){J.waLewat="";J.waCat=""}render();
+    const x=$(J.kirim==="wa"?"wa-bayar":"email-bayar");if(x)x.focus()});
   document.querySelectorAll("[data-walewat]").forEach(b=>b.onclick=()=>{J.waLewat=b.dataset.walewat;render();const c=$("wa-catatan");if(c)c.focus()});
   const wc=$("wa-catatan");if(wc)wc.oninput=()=>{J.waCat=wc.value.slice(0,80);segarBayar()};
   const kp=$("kode-promo");if(kp)kp.oninput=()=>{J.pkode=kp.value.slice(0,20);segarBayar()};

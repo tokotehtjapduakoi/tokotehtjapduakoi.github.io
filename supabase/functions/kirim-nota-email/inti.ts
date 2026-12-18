@@ -1,0 +1,103 @@
+// Inti Edge Function "kirim-nota-email" (Kasir Tahap 34). Tanpa Deno/npm supaya bisa diuji di Node dengan fetch & database
+// palsu (_uji/test_kirim_nota_email.mjs). Satu pintu: POST dengan header x-cron-secret (pg_cron tiap menit).
+// Gagal tertutup: tanpa RESEND_API_KEY -> 503; rahasia cron salah -> 401. Isi email: semua teks dari database di-escape
+// (nama menu, nama pelanggan); tautan nota dibangun di sini dari kode klaim yang sudah divalidasi database.
+// Log tidak pernah memuat kunci API atau alamat lengkap (hanya bentuk samar).
+
+export type Db = { rpc: (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: any; error: any }> };
+export type Deps = { env: (k: string) => string; db: () => Db; fetch: typeof fetch; log?: (s: string) => void };
+type Item = { qty: number; item: string; varian: string; opsi?: string; harga: number; gratis?: boolean };
+type Baris = { id: number; email: string; kode: string; no: string; total: number; at?: string; nama?: string; baris?: Item[] };
+
+export const WAJIB = ["RESEND_API_KEY"];
+const API = "https://api.resend.com/emails";
+const NOTA = "https://koi.dkandco.id/nota/?kode=";
+const DARI = "Toko Teh Tjap Dua Koi <nota@dkandco.id>";
+
+const teks = (s: string, status = 200) => new Response(s, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
+const json = (o: unknown, status = 200) => Response.json(o, { status });
+export const samaAman = (a: string, b: string) => {
+  if (!a || !b || a.length !== b.length) return false;
+  let beda = 0;
+  for (let i = 0; i < a.length; i++) beda |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return beda === 0;
+};
+export const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+export const samar = (e: string) => { const [a, d] = String(e || "").split("@"); return (a || "").slice(0, 1) + "***@" + (d || ""); };
+export const rupiah = (n: number) => "Rp" + Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+export const kodeTampil = (k: string) => k.slice(0, 5) + "-" + k.slice(5);
+// aturan pemilik: pelanggan tidak pernah melihat "14 oz/22 oz", hanya SIZE M/L
+export const ukuran = (s: string) => String(s ?? "").replace(/\b14\s?oz\b/gi, "SIZE M").replace(/\b22\s?oz\b/gi, "SIZE L");
+const bersih = (s: string, kunci: string) => String(s).split(kunci || "\u0000").join("***").replace(/[^\s@]+@[^\s@]+/g, "***@***").slice(0, 300);
+const waktu = (iso?: string) => { try { return new Date(iso!).toLocaleString("id-ID", { timeZone: "Asia/Makassar", dateStyle: "medium", timeStyle: "short" }) + " WITA"; } catch { return ""; } };
+
+export function isiEmail(b: Baris) {
+  if (!/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$/.test(b.kode)) throw new Error("kode tidak valid");
+  const url = NOTA + kodeTampil(b.kode);
+  const items = (b.baris ?? []).map((l) => ({
+    nama: ukuran(`${l.item} ${l.varian}`.trim()) + (l.opsi ? ` (${l.opsi})` : "") + (l.gratis ? " (voucher)" : ""),
+    qty: l.qty, jumlah: (l.gratis ? 0 : l.harga * l.qty),
+  }));
+  const subjek = `Nota ${b.no} · Toko Teh Tjap Dua Koi`;
+  const baris = items.map((l) => `<tr><td style="padding:4px 0">${esc(l.qty)}× ${esc(l.nama)}</td><td style="padding:4px 0;text-align:right">${esc(rupiah(l.jumlah))}</td></tr>`).join("");
+  const html = `<!doctype html><html lang="id"><body style="margin:0;background:#f6f1e7;font-family:Arial,sans-serif;color:#2b2118">
+<div style="max-width:480px;margin:0 auto;padding:24px 16px"><div style="background:#fff;border-radius:12px;padding:20px">
+<p style="margin:0 0 4px;font-size:18px;font-weight:bold">Toko Teh Tjap Dua Koi</p>
+<p style="margin:0 0 16px;color:#6b5a48;font-size:14px">Terima kasih${b.nama ? ", " + esc(b.nama) : ""}! Ini nota pembelianmu.</p>
+<p style="margin:0;font-size:14px">Nota <b>${esc(b.no)}</b>${b.at ? " · " + esc(waktu(b.at)) : ""}</p>
+<table role="presentation" style="width:100%;border-collapse:collapse;margin:12px 0;font-size:14px">${baris}
+<tr><td style="padding-top:8px;border-top:1px solid #e5dccd;font-weight:bold">Total</td><td style="padding-top:8px;border-top:1px solid #e5dccd;text-align:right;font-weight:bold">${esc(rupiah(b.total))}</td></tr></table>
+<p style="text-align:center;margin:20px 0 8px"><a href="${esc(url)}" style="display:inline-block;background:#b5392b;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold">Lihat nota &amp; klaim kartu koi</a></p>
+<p style="margin:0;text-align:center;color:#6b5a48;font-size:12px">Kode klaim: ${esc(kodeTampil(b.kode))}</p>
+</div><p style="color:#8a7a68;font-size:11px;text-align:center;margin:12px 0 0">Email ini dikirim karena kamu memberikan alamat email di kasir untuk menerima nota. Bukan email promosi.</p></div></body></html>`;
+  const text = [`Toko Teh Tjap Dua Koi - Nota ${b.no}`, ...items.map((l) => `${l.qty}x ${l.nama}  ${rupiah(l.jumlah)}`),
+    `Total ${rupiah(b.total)}`, "", `Lihat nota & klaim kartu koi: ${url}`].join("\n");
+  return { subjek, html, text };
+}
+
+// ok | ulang (5xx/429/jaringan) | gagal (4xx lain: alamat ditolak, domain belum diverifikasi, kunci salah)
+async function kirimSatu(b: Baris, d: Deps) {
+  const kunci = d.env("RESEND_API_KEY");
+  try {
+    const e = isiEmail(b);
+    const r = await d.fetch(API, {
+      method: "POST",
+      headers: { authorization: `Bearer ${kunci}`, "content-type": "application/json", "idempotency-key": `nota-${b.id}` },
+      body: JSON.stringify({ from: d.env("EMAIL_FROM") || DARI, to: [b.email], subject: e.subjek, html: e.html, text: e.text }),
+      signal: AbortSignal.timeout(15000),
+    });
+    const isi = await r.json().catch(() => ({}));
+    if (r.ok) return { ok: true, msg: String(isi?.id ?? ""), galat: null, ulang: false };
+    return { ok: false, msg: null, galat: bersih(`${r.status} ${isi?.name ?? ""} ${isi?.message ?? ""}`.trim(), kunci), ulang: r.status === 429 || r.status >= 500 };
+  } catch (err) {
+    const n = (err as Error)?.message === "kode tidak valid" ? "kode tidak valid" : "jaringan: " + ((err as Error)?.name ?? "galat");
+    return { ok: false, msg: null, galat: n, ulang: n !== "kode tidak valid" };
+  }
+}
+
+export async function handle(req: Request, d: Deps): Promise<Response> {
+  const kurang = WAJIB.filter((k) => !d.env(k));
+  if (kurang.length) { d.log?.("kirim-nota-email belum diatur: " + kurang.join(", ")); return teks("Belum diatur", 503); }
+  if (req.method !== "POST") return teks("Metode tidak didukung", 405);
+  const hdr = req.headers.get("x-cron-secret") ?? "";
+  const db = d.db();
+  let boleh = false;
+  if (d.env("WA_CRON_SECRET")) boleh = samaAman(hdr, d.env("WA_CRON_SECRET"));
+  else if (/^[0-9a-f]{64}$/.test(hdr)) {
+    const { data, error } = await db.rpc("pos_wa_cron_cek", { p_secret: hdr });
+    boleh = !error && data === true;
+  }
+  if (!boleh) return teks("Tidak diizinkan", 401);
+  const { data, error } = await db.rpc("pos_email_ambil", { p_max: 20 });
+  if (error) return json({ galat: "database" }, 500);
+  const hasil = { kirim: 0, ulang: 0, gagal: 0, alasan: data?.alasan ?? null };
+  for (const b of (data?.rows ?? []) as Baris[]) {
+    const r = await kirimSatu(b, d);
+    const { error: e2 } = await db.rpc("pos_email_hasil", { p_id: b.id, p_ok: r.ok, p_msg: r.msg, p_error: r.galat, p_ulang: r.ulang });
+    if (e2) d.log?.(`nota ${b.no}: hasil gagal dicatat`);
+    if (r.ok) hasil.kirim++; else if (r.ulang) hasil.ulang++; else hasil.gagal++;
+    if (!r.ok) d.log?.(`nota ${b.no} ke ${samar(b.email)}: ${r.galat}`);
+  }
+  d.log?.(`kirim-nota-email: ${hasil.kirim} terkirim, ${hasil.ulang} diulang, ${hasil.gagal} gagal${hasil.alasan ? ", " + hasil.alasan : ""}`);
+  return json(hasil);
+}

@@ -475,7 +475,7 @@ async function muatWa(){WA.sibuk=true;WA.galat="";A.render();
 async function simpanWa(p,pesan){WA.sibuk=true;WA.galat="";WA.hasil="";A.render();
   try{WA.data=await A.rpc("pos_wa_atur",{p});WA.hasil=pesan}catch(e){WA.galat=A.errMsg(e)}WA.sibuk=false;A.render()}
 function vWaNota(){const d=WA.data;if(!d&&!WA.sibuk&&!WA.galat)setTimeout(muatWa,0);
-  const kepala=`<section class="card" id="wa-nota"><h3>Nota otomatis ke WA</h3><p class="small muted">Setelah Lunas, nota dikirim dari nomor WA toko lewat layanan resmi Meta (bayar per pesan). Nomor WA pelanggan wajib di setiap nota. Selama mati, kasir diminta menekan tombol "Kirim nota ke WA" (dari HP kasir).</p>
+  const kepala=`<section class="card" id="wa-nota"><h3>Nota otomatis ke WA</h3><p class="small muted">Setelah Lunas, nota dikirim dari nomor WA toko lewat layanan resmi Meta (bayar per pesan). Email pelanggan jadi jalur utama, WA cadangan. Selama mati, kasir diminta menekan tombol "Kirim nota ke WA" (dari HP kasir).</p>
     ${WA.galat?`<p class="err" role="alert">${esc(WA.galat)}</p>`:""}${WA.hasil?`<p class="hasil" role="status"><b>${esc(WA.hasil)}</b></p>`:""}`;
   if(!d)return kepala+(WA.sibuk?A.kerangka(2):"")+`</section>`;
   return kepala+`<div class="baris"><span>Kirim otomatis: <b>${d.aktif?"MENYALA":"MATI"}</b></span><button type="button" class="btn sm${d.aktif?" ghost":""}" id="wa-sakelar" data-aktif="${d.aktif?"0":"1"}"${WA.sibuk?" disabled":""}>${d.aktif?"Matikan":"Nyalakan"}</button></div>
@@ -486,11 +486,24 @@ function vWaNota(){const d=WA.data;if(!d&&!WA.sibuk&&!WA.galat)setTimeout(muatWa
   ${baris("Perkiraan biaya",`${esc(rp(d.biaya))} dari batas ${esc(rp(d.batas_bulan))}`)}
   <p class="small muted">Dihitung ${esc(rp(d.biaya_per_pesan))} per pesan. Tagihan asli ada di Meta Business. Batas tercapai = pengiriman berhenti sampai besok/bulan depan.</p>
   ${d.gagal_terakhir?`<p class="small muted">Gagal terakhir: ${esc(d.gagal_terakhir)}</p>`:""}
-  ${d.lewat!=null?`<h3>Nota tanpa WA bulan ini: ${esc(d.lewat)}</h3><p class="small muted">Nomor WA wajib di layar Bayar. Tanpa WA hanya dengan alasan, tercatat atas nama kasir.</p>
+  ${d.email?vEmailNota(d.email):""}
+  ${d.lewat!=null?`<h3>Nota tanpa email/WA bulan ini: ${esc(d.lewat)}</h3><p class="small muted">Email (atau WA cadangan) wajib di layar Bayar. Tanpa keduanya hanya dengan alasan, tercatat atas nama kasir.</p>
     ${(d.lewat_kasir||[]).map(x=>baris(esc(x.name||"(tanpa nama)"),esc(x.n)+" nota")).join("")}
-    ${(d.lewat_terakhir||[]).length?`<details><summary class="small">10 terakhir</summary>${d.lewat_terakhir.map(x=>`<p class="small">${esc(x.no)} · ${esc(x.name||"-")} · ${esc({menolak:"Tidak mau kasih nomor",tidak_punya:"Tidak punya WA",lainnya:"Lainnya",kosong:"Tanpa alasan (aplikasi lama/offline)"}[x.alasan]||x.alasan)}${x.catatan?`: ${esc(x.catatan)}`:""}</p>`).join("")}</details>`:""}`:""}
+    ${(d.lewat_terakhir||[]).length?`<details><summary class="small">10 terakhir</summary>${d.lewat_terakhir.map(x=>`<p class="small">${esc(x.no)} · ${esc(x.name||"-")} · ${esc({menolak:"Tidak mau kasih email/WA",tidak_punya:"Tidak punya email & WA",lainnya:"Lainnya",kosong:"Tanpa alasan (aplikasi lama/offline)"}[x.alasan]||x.alasan)}${x.catatan?`: ${esc(x.catatan)}`:""}</p>`).join("")}</details>`:""}`:""}
   <button type="button" class="btn sm ghost" id="wa-muat"${WA.sibuk?" disabled":""}>Muat ulang</button></section>`}
+// Tahap 34: nota ke email (Resend, gratis 100/hari & 3.000/bulan). Sakelar mati bawaan sampai domain & kunci siap.
+function vEmailNota(e){return `<h3>Nota ke email (jalur utama)</h3>
+  <div class="baris"><span>Kirim email otomatis: <b>${e.aktif?"MENYALA":"MATI"}</b></span><button type="button" class="btn sm${e.aktif?" ghost":""}" id="email-sakelar" data-aktif="${e.aktif?"0":"1"}"${WA.sibuk?" disabled":""}>${e.aktif?"Matikan":"Nyalakan"}</button></div>
+  <label>Batas email per hari<input id="email-hari" type="number" inputmode="numeric" min="1" max="5000" value="${esc(e.batas_harian)}"></label>
+  <button type="button" class="btn sm ghost" id="email-simpan"${WA.sibuk?" disabled":""}>Simpan batas email</button>
+  ${baris("Hari ini",esc(e.hari_ini))}${baris("Terkirim bulan ini",esc(e.terkirim))}${baris("Gagal",esc(e.gagal))}${baris("Menunggu dikirim",esc(e.antre))}
+  <p class="small muted">Layanan gratis Resend: 100 email/hari, 3.000/bulan. Lewat batas = email menunggu sampai besok.</p>
+  ${e.gagal_terakhir?`<p class="small muted">Gagal terakhir: ${esc(e.gagal_terakhir)}</p>`:""}`}
 function bindWaNota(){const t=(i,f)=>{const b=$(i);if(b)b.onclick=f};
+  t("email-sakelar",()=>{const on=$("email-sakelar").dataset.aktif==="1";simpanWa({email_auto:on},on?"Email otomatis menyala.":"Email otomatis dimatikan.")});
+  t("email-simpan",()=>{const h=digit($("email-hari").value);
+    if(h===""||Number(h)<1||Number(h)>5000){WA.galat="Batas email per hari 1 sampai 5000.";A.render();return}
+    simpanWa({email_daily_limit:Number(h)},"Batas email disimpan.")});
   t("wa-sakelar",()=>{const on=$("wa-sakelar").dataset.aktif==="1";simpanWa({wa_auto:on},on?"Kirim otomatis menyala.":"Kirim otomatis dimatikan.")});
   t("wa-simpan",()=>{const h=digit($("wa-hari").value),b=digit($("wa-bulan").value);
     if(h===""||Number(h)<1||Number(h)>1000){WA.galat="Batas per hari 1 sampai 1000 pesan.";A.render();return}
@@ -762,7 +775,7 @@ function bindSetuju(){const m=$("set-muat");if(m)m.onclick=()=>muatSetuju();
     if(y&&y.k===k&&y.setuju===setuju){b.disabled=true;putusKeluar(b.dataset.keluar,setuju)}else{P.set.yakin={k,setuju};A.render()}})}
 
 /* ---------- Atur ---------- */
-const SEKSI=[["menu","Menu"],["metode","Metode bayar"],["diskon","Diskon"],["laci","Laci kas"],["perangkat","Perangkat"],["staf","Staf"],["karyawan","Karyawan"],["printer","Printer"],["wa","Nota WA"],["backup","Backup"]];
+const SEKSI=[["menu","Menu"],["metode","Metode bayar"],["diskon","Diskon"],["laci","Laci kas"],["perangkat","Perangkat"],["staf","Staf"],["karyawan","Karyawan"],["printer","Printer"],["wa","Nota WA & email"],["backup","Backup"]];
 async function muatAtur(){const G=P.atur;G.memuat=true;G.galat="";
   try{[G.cat,G.devs]=await Promise.all([A.rpc("pos_catalog_all"),A.rpc("pos_devices_list")])}
   catch(e){G.galat=A.errMsg(e)}

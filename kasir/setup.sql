@@ -7687,62 +7687,168 @@ begin
   end if;
 end $$;
 
--- ===== Tahap 34 (19 Des 2026): nomor WA wajib untuk tiap nota asli, nota langsung masuk antrean WA =====
--- Pemilik 19 Des: "Ini harus dipaksa sih jangan jadi pilihan ... sop harus minta nomor wa dulu buat kirim nota".
--- Kasir memanggil pos_checkout_wa = pos_checkout + langkah WA dalam SATU transaksi (juga untuk nota offline yang
--- terkirim belakangan). Ada nomor -> antrean WA (bila sakelar Nota WA nyala). Tanpa nomor -> alasan wajib di HP,
--- tercatat (kasir, waktu, alasan) di pos_wa_lewat, tampil di Atur -> Nota WA. Pesanan online tanpa nomor ketikan kasir:
--- nomor dari pesanan (pemicu Tahap 32), tidak dicatat sebagai lewat. Langkah WA tidak pernah menggagalkan Lunas.
--- HP dengan aplikasi lama yang masih memanggil pos_checkout tetap jalan. Batalkan: kasir/batal-tahap34.sql.
-create table if not exists public.pos_wa_lewat(
+-- ===== Tahap 34 (19 Des 2026): nota ke EMAIL pelanggan (utama), WA cadangan, tanpa keduanya hanya dengan alasan =====
+-- Pemilik 19 Des: "Sementara email aja utama kan ? Wa cadangan" (menggantikan "WA wajib" pagi itu).
+-- Kasir memanggil pos_checkout_kirim = pos_checkout + langkah kirim nota dalam SATU transaksi (juga nota offline):
+--   email benar -> antrean pos_email_queue (Edge Function kirim-nota-email, Resend, dari nota@dkandco.id);
+--   tanpa email, nomor WA benar -> antrean WA Tahap 32;  tanpa keduanya -> alasan, tercatat di pos_nota_lewat.
+-- Pesanan online tanpa isian kasir: nomor dari pesanan (pemicu Tahap 32), bukan lewat. Nota uji: tidak dikirim.
+-- Langkah kirim tidak pernah menggagalkan Lunas. Email hanya untuk nota: dibuang setelah terkirim/gagal/2 hari
+-- (tersisa bentuk samar a***@gmail.com). HP lama yang memanggil pos_checkout tetap jalan. Batalkan: kasir/batal-tahap34.sql.
+alter table public.pos_settings add column if not exists email_auto boolean not null default false;
+alter table public.pos_settings add column if not exists email_daily_limit int not null default 100;  -- Resend gratis: 100/hari, 3.000/bulan
+alter table public.pos_settings drop constraint if exists pos_settings_email_check;
+alter table public.pos_settings add constraint pos_settings_email_check check (email_daily_limit between 1 and 5000);
+
+create table if not exists public.pos_email_queue(
+  id bigserial primary key,
+  nota_id uuid not null unique references public.pos_notas(id) on delete cascade,  -- satu email per nota
+  email text check (email ~ '^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}$' and length(email) <= 254),
+  email_samar text not null,
+  kode text check (kode ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$'),
+  status text not null default 'antre' check (status in ('antre','terkirim','gagal')),
+  attempts int not null default 0,
+  next_at timestamptz not null default now(),
+  taken_at timestamptz,
+  last_error text,
+  msg_id text,
+  created_at timestamptz not null default now(),
+  sent_at timestamptz
+);
+create index if not exists pos_email_queue_antre on public.pos_email_queue(status, next_at);
+create index if not exists pos_email_queue_sent on public.pos_email_queue(sent_at);
+alter table public.pos_email_queue enable row level security;
+revoke all on table public.pos_email_queue from public, anon, authenticated;
+grant select, insert, update, delete on table public.pos_email_queue to service_role;
+revoke all on sequence public.pos_email_queue_id_seq from public, anon, authenticated;
+grant usage, select on sequence public.pos_email_queue_id_seq to service_role;
+
+create table if not exists public.pos_nota_lewat(
   nota_id uuid primary key references public.pos_notas(id) on delete cascade,
   cashier uuid not null,
   alasan text not null check (alasan in ('menolak','tidak_punya','lainnya','kosong')),
   catatan text not null default '' check (length(catatan) <= 80),
   at timestamptz not null default now()
 );
-create index if not exists pos_wa_lewat_at on public.pos_wa_lewat(at);
-alter table public.pos_wa_lewat enable row level security;
-revoke all on table public.pos_wa_lewat from public, anon, authenticated;
-grant select, insert, update, delete on table public.pos_wa_lewat to service_role;
+create index if not exists pos_nota_lewat_at on public.pos_nota_lewat(at);
+alter table public.pos_nota_lewat enable row level security;
+revoke all on table public.pos_nota_lewat from public, anon, authenticated;
+grant select, insert, update, delete on table public.pos_nota_lewat to service_role;
 
--- Jawaban: hasil pos_checkout + 'wa' = antre | sudah | mati | nomor | tanpa_kode | lewat | online | uji | gagal.
-create or replace function public.pos_checkout_wa(p jsonb) returns jsonb
+-- huruf kecil + format email sederhana (tanpa spasi/baris baru, jadi tidak bisa menyisipkan header); selain itu null.
+create or replace function public.pos__email(p text) returns text
+language sql immutable set search_path = public as $$
+  select case when e ~ '^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}$' and length(e) <= 254 then e end
+    from (select lower(trim(coalesce(p, ''))) e) a
+$$;
+
+create or replace function public.pos__email_antre(p_nota uuid, p_email text, p_kode text) returns text
 language plpgsql security definer set search_path = public as $$
-declare r jsonb; v_id uuid; v_wa text; v_kode text; v_alasan text := coalesce(nullif(p->>'wa_lewat', ''), 'kosong');
+declare v_e text := pos__email(p_email); v_kode text := upper(regexp_replace(coalesce(p_kode, ''), '[\s-]', '', 'g')); n int;
+begin
+  if not coalesce((select email_auto from pos_settings where id = 1), false) then return 'mati'; end if;
+  if v_e is null then return 'email'; end if;
+  if v_kode !~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$' then return 'tanpa_kode'; end if;
+  if not exists (select 1 from pos_notas where id = p_nota and status = 'lunas') then return 'bukan_lunas'; end if;
+  insert into pos_email_queue(nota_id, email, email_samar, kode)
+  values (p_nota, v_e, left(v_e, 1) || '***' || substr(v_e, position('@' in v_e)), v_kode)
+  on conflict (nota_id) do nothing;
+  get diagnostics n = row_count;
+  return case when n = 1 then 'antre' else 'sudah' end;
+end $$;
+revoke execute on function public.pos__email(text), public.pos__email_antre(uuid, text, text) from public, anon, authenticated;
+
+-- Jawaban: hasil pos_checkout + 'kirim' = email:<status> | wa:<status> | lewat | online | uji | tanpa_kode | gagal.
+create or replace function public.pos_checkout_kirim(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r jsonb; v_id uuid; v_e text; v_wa text; v_kode text; v_alasan text := coalesce(nullif(p->>'kirim_lewat', ''), 'kosong');
 begin
   r := pos_checkout(p);  -- semua pemeriksaan kasir/nota di sana; galat = Lunas ditolak seperti biasa
   v_id := (r->>'id')::uuid;
   if not exists (select 1 from pos_notas where id = v_id and status = 'lunas' and cashier = auth.uid()) then
-    return r || '{"wa":"uji"}';
+    return r || '{"kirim":"uji"}';
   end if;
   begin
+    v_e := pos__email(p->>'email');
     v_wa := pos__wa_hp(p->>'wa_phone');
-    if v_wa is not null then
+    if v_e is not null or v_wa is not null then
       v_kode := upper(regexp_replace(coalesce(p->>'code', ''), '[\s-]', '', 'g'));
       if not exists (select 1 from kk_receipts where pos_nota_id = v_id
                        and code_hash = encode(extensions.digest(v_kode, 'sha256'), 'hex')) then
-        return r || '{"wa":"tanpa_kode"}';
+        return r || '{"kirim":"tanpa_kode"}';
       end if;
-      return r || jsonb_build_object('wa', pos__wa_antre(v_id, v_wa, v_kode, 'kasir'));
+      if v_e is not null then return r || jsonb_build_object('kirim', 'email:' || pos__email_antre(v_id, v_e, v_kode)); end if;
+      return r || jsonb_build_object('kirim', 'wa:' || pos__wa_antre(v_id, v_wa, v_kode, 'kasir'));
     end if;
-    if exists (select 1 from pos_preorders where nota_id = v_id) then return r || '{"wa":"online"}'; end if;
+    if exists (select 1 from pos_preorders where nota_id = v_id) then return r || '{"kirim":"online"}'; end if;
     if v_alasan not in ('menolak', 'tidak_punya', 'lainnya') then v_alasan := 'kosong'; end if;
-    insert into pos_wa_lewat(nota_id, cashier, alasan, catatan)
-    values (v_id, auth.uid(), v_alasan, left(regexp_replace(trim(coalesce(p->>'wa_catatan', '')), '\s+', ' ', 'g'), 80))
+    insert into pos_nota_lewat(nota_id, cashier, alasan, catatan)
+    values (v_id, auth.uid(), v_alasan, left(regexp_replace(trim(coalesce(p->>'kirim_catatan', '')), '\s+', ' ', 'g'), 80))
     on conflict (nota_id) do nothing;
-    return r || '{"wa":"lewat"}';
+    return r || '{"kirim":"lewat"}';
   exception when others then
-    return r || '{"wa":"gagal"}';  -- WA tidak boleh pernah menggagalkan Lunas
+    return r || '{"kirim":"gagal"}';  -- kirim nota tidak boleh pernah menggagalkan Lunas
   end;
 end $$;
-revoke execute on function public.pos_checkout_wa(jsonb) from public, anon;
-grant execute on function public.pos_checkout_wa(jsonb) to authenticated;
+revoke execute on function public.pos_checkout_kirim(jsonb) from public, anon;
+grant execute on function public.pos_checkout_kirim(jsonb) to authenticated;
 
--- Laporan Nota WA pemilik + nota tanpa WA bulan ini (siapa, kapan, alasan). Tanpa nomor pelanggan.
+-- Edge Function kirim-nota-email (service_role): ambil sesuai sisa batas harian, beserta rincian nota.
+create or replace function public.pos_email_ambil(p_max int default 20) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare s pos_settings; v_hari int; v_sisa int; v_rows jsonb;
+  v_awal_hari timestamptz := date_trunc('day', now() at time zone 'Asia/Makassar') at time zone 'Asia/Makassar';
+begin
+  perform pg_advisory_xact_lock(hashtext('pos_email_ambil'));
+  update pos_email_queue q set status = 'gagal', last_error = 'nota batal', email = null, kode = null
+    from pos_notas n where n.id = q.nota_id and q.status = 'antre' and n.status <> 'lunas';
+  update pos_email_queue set status = 'gagal', last_error = 'kedaluwarsa', email = null, kode = null
+   where status = 'antre' and created_at < now() - interval '2 days';
+  select * into s from pos_settings where id = 1;
+  if not s.email_auto then return jsonb_build_object('rows', '[]'::jsonb, 'alasan', 'mati'); end if;
+  select count(*) into v_hari from pos_email_queue
+   where sent_at >= v_awal_hari or (status = 'antre' and taken_at > now() - interval '10 minutes');
+  v_sisa := least(greatest(coalesce(p_max, 20), 0), 50, s.email_daily_limit - v_hari);
+  if v_sisa <= 0 then return jsonb_build_object('rows', '[]'::jsonb, 'alasan', case when coalesce(p_max, 20) > 0 then 'batas_harian' end); end if;
+  with x as (select q.id from pos_email_queue q where q.status = 'antre' and q.next_at <= now()
+               and (q.taken_at is null or q.taken_at <= now() - interval '10 minutes')
+             order by q.id limit v_sisa for update skip locked),
+       u as (update pos_email_queue q set taken_at = now() from x where q.id = x.id returning q.*)
+  select coalesce(jsonb_agg(jsonb_build_object('id', u.id, 'email', u.email, 'kode', u.kode, 'no', n.no, 'total', n.total,
+           'at', n.received_at, 'nama', n.customer_name,
+           'baris', (select coalesce(jsonb_agg(jsonb_build_object('qty', l.qty, 'item', l.item_name, 'varian', l.variant_name,
+                       'opsi', l.options, 'harga', l.price, 'gratis', l.free) order by l.id), '[]'::jsonb)
+                       from pos_nota_lines l where l.nota_id = n.id)) order by u.id), '[]'::jsonb)
+    into v_rows from u join pos_notas n on n.id = u.nota_id;
+  return jsonb_build_object('rows', v_rows, 'alasan', null);
+end $$;
+
+-- hasil satu kiriman; gagal sementara diulang 2, 4, 8, 16 menit (maks 5 kali). Alamat dibuang setelah selesai.
+create or replace function public.pos_email_hasil(p_id bigint, p_ok boolean, p_msg text default null,
+    p_error text default null, p_ulang boolean default false) returns text
+language plpgsql security definer set search_path = public as $$
+declare v text;
+begin
+  update pos_email_queue set attempts = attempts + 1, taken_at = null,
+    status = case when p_ok then 'terkirim' when p_ulang and attempts + 1 < 5 then 'antre' else 'gagal' end,
+    sent_at = case when p_ok then now() else sent_at end,
+    msg_id = case when p_ok then left(nullif(p_msg, ''), 200) else msg_id end,
+    last_error = case when p_ok then null else left(p_error, 300) end,
+    next_at = case when p_ok then next_at else now() + make_interval(mins => (2 ^ (attempts + 1))::int) end
+   where id = p_id and status = 'antre'
+  returning status into v;
+  update pos_email_queue set email = null, kode = null where id = p_id and status <> 'antre';
+  return v;
+end $$;
+revoke execute on function public.pos_email_ambil(int), public.pos_email_hasil(bigint, boolean, text, text, boolean)
+  from public, anon, authenticated;
+grant execute on function public.pos_email_ambil(int), public.pos_email_hasil(bigint, boolean, text, text, boolean) to service_role;
+
+-- Laporan pemilik: WA + email + nota tanpa kirim (siapa, kapan, alasan). Tanpa nomor/email pelanggan.
 create or replace function public.pos_wa_laporan() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare s pos_settings; v_bulan timestamptz := date_trunc('month', now() at time zone 'Asia/Makassar') at time zone 'Asia/Makassar';
+  v_hari timestamptz := date_trunc('day', now() at time zone 'Asia/Makassar') at time zone 'Asia/Makassar';
 begin
   if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
   select * into s from pos_settings where id = 1;
@@ -7754,15 +7860,61 @@ begin
     'antre', (select count(*) from pos_wa_queue where status = 'antre'),
     'biaya', (select coalesce(sum(cost_est), 0) from pos_wa_queue where sent_at >= v_bulan),
     'gagal_terakhir', (select left(last_error, 120) from pos_wa_queue where status = 'gagal' order by id desc limit 1),
-    'lewat', (select count(*) from pos_wa_lewat l join pos_notas n on n.id = l.nota_id where l.at >= v_bulan and n.status = 'lunas'),
+    'email', jsonb_build_object('aktif', s.email_auto, 'batas_harian', s.email_daily_limit,
+      'hari_ini', (select count(*) from pos_email_queue where sent_at >= v_hari),
+      'terkirim', (select count(*) from pos_email_queue where sent_at >= v_bulan and status = 'terkirim'),
+      'gagal', (select count(*) from pos_email_queue where created_at >= v_bulan and status = 'gagal'),
+      'antre', (select count(*) from pos_email_queue where status = 'antre'),
+      'gagal_terakhir', (select left(last_error, 120) from pos_email_queue where status = 'gagal' order by id desc limit 1)),
+    'lewat', (select count(*) from pos_nota_lewat l join pos_notas n on n.id = l.nota_id where l.at >= v_bulan and n.status = 'lunas'),
     'lewat_kasir', coalesce((select jsonb_agg(jsonb_build_object('name', x.name, 'n', x.n) order by x.n desc)
-       from (select coalesce(st.name, '') name, count(*) n from pos_wa_lewat l join pos_notas n on n.id = l.nota_id
+       from (select coalesce(st.name, '') name, count(*) n from pos_nota_lewat l join pos_notas n on n.id = l.nota_id
                left join kk_staff st on st.user_id = l.cashier
               where l.at >= v_bulan and n.status = 'lunas' group by 1) x), '[]'::jsonb),
-    'lewat_terakhir', coalesce((select jsonb_agg(x order by x->>'at' desc) from (
+    'lewat_terakhir', coalesce((select jsonb_agg(y.x order by y.x->>'at' desc) from (
        select jsonb_build_object('no', n.no, 'name', coalesce(st.name, ''), 'alasan', l.alasan, 'catatan', l.catatan, 'at', l.at) x
-         from pos_wa_lewat l join pos_notas n on n.id = l.nota_id left join kk_staff st on st.user_id = l.cashier
+         from pos_nota_lewat l join pos_notas n on n.id = l.nota_id left join kk_staff st on st.user_id = l.cashier
         where n.status = 'lunas' order by l.at desc limit 10) y), '[]'::jsonb));
 end $$;
-revoke execute on function public.pos_wa_laporan() from public, anon;
-grant execute on function public.pos_wa_laporan() to authenticated;
+
+-- Pemilik (2 langkah): sakelar & batas WA + email. Kunci yang tidak dikenal ditolak.
+create or replace function public.pos_wa_atur(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare k text; v_old jsonb;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  for k in select jsonb_object_keys(coalesce(p, '{}')) loop
+    if k not in ('wa_auto', 'wa_daily_limit', 'wa_monthly_cap', 'email_auto', 'email_daily_limit') then
+      raise exception 'Setelan % tidak dikenal', k;
+    end if;
+  end loop;
+  select jsonb_build_object('wa_auto', wa_auto, 'wa_daily_limit', wa_daily_limit, 'wa_monthly_cap', wa_monthly_cap,
+                            'email_auto', email_auto, 'email_daily_limit', email_daily_limit)
+    into v_old from pos_settings where id = 1;
+  update pos_settings set
+    wa_auto = case when p ? 'wa_auto' then (p->>'wa_auto')::boolean else wa_auto end,
+    wa_daily_limit = case when p ? 'wa_daily_limit' then (p->>'wa_daily_limit')::int else wa_daily_limit end,
+    wa_monthly_cap = case when p ? 'wa_monthly_cap' then (p->>'wa_monthly_cap')::int else wa_monthly_cap end,
+    email_auto = case when p ? 'email_auto' then (p->>'email_auto')::boolean else email_auto end,
+    email_daily_limit = case when p ? 'email_daily_limit' then (p->>'email_daily_limit')::int else email_daily_limit end
+   where id = 1;
+  perform pos__audit('pos_settings', '1', 'wa_nota', v_old, p);
+  return pos_wa_laporan();
+end $$;
+revoke execute on function public.pos_wa_laporan(), public.pos_wa_atur(jsonb) from public, anon;
+grant execute on function public.pos_wa_laporan(), public.pos_wa_atur(jsonb) to authenticated;
+
+-- Penjadwal: kirim-nota-email tiap menit, memakai rahasia cron yang sama (Tahap 33, dicek lewat pos_wa_cron_cek).
+do $$
+begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') and exists (select 1 from pg_extension where extname = 'pg_net')
+     and exists (select 1 from pg_extension where extname = 'supabase_vault') then
+    execute $s$ select cron.schedule('kirim-nota-email', '* * * * *', $c$
+      select net.http_post(
+        url := 'https://trqjrhgtvvfviwcdhccp.supabase.co/functions/v1/kirim-nota-email',
+        headers := jsonb_build_object('content-type', 'application/json',
+                     'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'wa_cron_secret')),
+        body := '{}'::jsonb, timeout_milliseconds := 60000)
+    $c$) $s$;
+  end if;
+end $$;

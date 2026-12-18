@@ -37,8 +37,8 @@ async function unggahFoto(sb,it){
   // Status: error API storage membawa statusCode (dari isi jawaban) dan/atau status; error jaringan tidak punya keduanya.
   const st=Number(e&&(e.status||e.statusCode))||0;
   if(e&&st!==409&&!/already exists|duplicate/i.test(e.message||""))throw new Gagal(e,st)}
-// Tahap 34: pos_checkout_wa = pos_checkout + nomor WA/alasan tanpa WA (satu transaksi). Fungsi belum dipasang = pakai pos_checkout.
-let fnCheckout="pos_checkout_wa";
+// Tahap 34: pos_checkout_kirim = pos_checkout + email/WA/alasan tanpa kirim (satu transaksi). Fungsi belum dipasang = pakai pos_checkout.
+let fnCheckout="pos_checkout_kirim";
 async function rpcCheckout(sb,p){let r=await sb.rpc(fnCheckout,{p});
   if(r.error&&fnCheckout!=="pos_checkout"&&(r.error.code==="PGRST202"||/Could not find the function/i.test(r.error.message||""))){
     fnCheckout="pos_checkout";r=await sb.rpc(fnCheckout,{p})}
