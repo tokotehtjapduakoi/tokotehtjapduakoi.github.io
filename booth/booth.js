@@ -544,7 +544,12 @@ async function cetakStruk(q){
       const a=img&&img.getAnimations?img.getAnimations()[0]:null,akhir=()=>{bingkai.classList.remove("mencetak");bingkai.classList.add("tercetak")};
       if(a&&a.playState==="running"){const sisa=a.effect.getComputedTiming().duration-a.currentTime;a.updatePlaybackRate(Math.max(1,sisa/450));a.finished.then(akhir,akhir)}else akhir()}};
   try{
-    if(C.didukung()){animasi(true);await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))); // animasi tampil dulu, olah gambar berat sesudahnya
+    if(C.didukung()){
+      if(C.sisaDingin&&C.sisaDingin()){ // printer baru selesai: tunggu kepala cetak dingin, dengan hitung mundur
+        if(b)b.classList.add("g-sibuk");if(bingkai)bingkai.classList.add("dingin");
+        while(C.sisaDingin()){info.textContent=t("cetakDingin").replace("{n}",Math.ceil(C.sisaDingin()/1000));await new Promise(ok=>setTimeout(ok,1000))}
+        if(b)b.classList.remove("g-sibuk");if(bingkai)bingkai.classList.remove("dingin");info.textContent=t("cetakJalan")}
+      animasi(true);await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))); // animasi tampil dulu, olah gambar berat sesudahnya
       await C.cetak(kv,qr,t("cetakQr"),cetakAtur().salinan);info.textContent=t("cetakOk")}
     else{ // iPad Safari / tanpa Bluetooth: gambar struk hitam-putih (dithering sama dengan printer) -> Bagikan -> app printer / AirPrint
       const cara=await C.bagikan(await C.gambarStruk(kanvasCetak(),qr,t("cetakQr")),"struk-tjapduakoi.png");
