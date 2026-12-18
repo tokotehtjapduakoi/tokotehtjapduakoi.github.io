@@ -471,6 +471,8 @@ function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
   <p class="small muted tengah-teks">Hadapkan layar ke pembeli: <b>"Kak, scan QR-nya ya. Poinnya bisa ditukar minuman gratis."</b></p>
   <div class="kirim-wa"><label for="wa-pelanggan">No. WhatsApp pelanggan (boleh kosong)<input id="wa-pelanggan" type="tel" inputmode="tel" autocomplete="off" maxlength="20" placeholder="08..." value="${esc(s.wa||"")}"></label>
   <a class="btn ghost" id="kirim-wa" target="_blank" rel="noopener" href="${esc(K.linkWaPelanggan(s.wa||"",{no:r.no,total:r.total,kode:s.kode}))}">Kirim nota ke WA</a>
+  ${S.waAuto&&!s.antre&&ada?`<button type="button" class="btn ghost" id="wa-otomatis"${s.waOto==="antre"||s.waOto==="sudah"?" disabled":""}>${s.waOto==="antre"||s.waOto==="sudah"?"Nota masuk antrean WA toko":"Kirim otomatis dari WA toko"}</button>`:""}
+  ${s.waInfo?`<p class="small" role="status" id="wa-oto-info">${esc(s.waInfo)}</p>`:""}
   <div class="aksi2"><button type="button" class="btn ghost" id="bagi-nota" data-link="${esc(tautan)}">Bagikan tautan nota</button>
   <a class="btn ghost" id="email-nota" href="mailto:?subject=${encodeURIComponent("Nota Tjap Dua Koi "+(r.no||""))}&amp;body=${encodeURIComponent("Nota kamu: "+tautan)}">Kirim lewat email</a></div></div>`:""}
   ${r.code_status==="ditahan"?`<p class="muted">Kode klaim ditahan sementara, kartu muncul setelah pemilik melepas tahanan.</p>`:""}
@@ -551,6 +553,8 @@ async function lunas(){if(!bisaLunas())return;J.sibuk=true;J.pesan="";segarBayar
     // tiket iPadBooth dibuat server saat nota lunas memuat item booth (booth/setup.sql)
     if(!s.uji&&!s.antre&&daring())rpc("booth_tiket_nota",{p_nota:s.id}).then(t=>{
       if(J.selesai===s&&Array.isArray(t)&&t.length){s.tiket=t.map(x=>x.code);render()}}).catch(()=>{});
+    // Tahap 32: tombol "Kirim otomatis dari WA toko" hanya bila pemilik menyalakan sakelarnya (dicek tiap Lunas)
+    if(!s.uji&&daring())rpc("pos_wa_aktif",{}).then(v=>{if(!!S.waAuto!==(v===true)){S.waAuto=v===true;if(J.selesai===s)render()}}).catch(()=>{});
     if(!s.uji&&daring())rpc("pos_queue",{}).then(q=>{const depan=q.filter(o=>o.state!=="siap"&&o.id!==s.id).length;
       if(J.selesai===s){s.depan=depan;s.tunggu=Math.max(2,(depan+1)*3);render()}}).catch(()=>{});
     if(J.fotoUrl)URL.revokeObjectURL(J.fotoUrl);J.fotoUrl=null;J.foto=null}
@@ -571,6 +575,15 @@ function bindJual(){
     const bn=$("bagi-nota");if(bn)bn.onclick=async()=>{const u=bn.dataset.link; // nomor/email pelanggan tidak disimpan
       try{if(navigator.share){await navigator.share({title:"Nota Tjap Dua Koi",url:u});return}await navigator.clipboard.writeText(u);toast("Tautan nota disalin","ok")}
       catch(e){if(!e||e.name!=="AbortError")toast("Tautan: "+u,"ok")}};
+    const wo=$("wa-otomatis");if(wo)wo.onclick=async()=>{const s=J.selesai;s.waInfo="";
+      if(!hpNorm(s.wa||"")){s.waInfo="Isi nomor WA pelanggan dulu (contoh 0812...).";render();return}
+      wo.disabled=true;
+      try{const r=await rpc("pos_wa_nota_kirim",{p_nota:s.id,p_phone:s.wa,p_kode:s.kode});s.waOto=r;if(r==="mati")S.waAuto=false;
+        s.waInfo={antre:"Nota akan terkirim dari WA toko dalam ±1 menit.",sudah:"Nota ini sudah masuk antrean WA toko.",
+          nomor:"Nomor belum benar. Contoh: 0812...",mati:"Kirim otomatis sedang dimatikan pemilik. Pakai tombol Kirim nota ke WA."}[r]
+          ||"Belum bisa dikirim otomatis. Pakai tombol Kirim nota ke WA."}
+      catch(e){s.waInfo=errMsg(e)}
+      if(J.selesai===s)render()};
     if(wi&&wl)wi.oninput=()=>{const s=J.selesai,r=s.hasil||{};s.wa=wi.value;wl.href=KasirKode.linkWaPelanggan(wi.value,{no:r.no,total:r.total,kode:s.kode})};
     return}
   if(J.tahap==="bayar"){bindBayar();return}

@@ -7428,3 +7428,221 @@ begin
 end $$;
 revoke execute on function public.pos_preorder_phone(bigint) from public, anon;
 grant execute on function public.pos_preorder_phone(bigint) to authenticated;
+
+-- ===== Tahap 32 (18 Des 2026): nota otomatis ke WA pelanggan (WhatsApp Cloud API resmi Meta) =====
+-- Pemilik 18 Des: "C boleh". Lunas + nomor WA pelanggan -> baris antrean pos_wa_queue -> Edge Function kirim-nota-wa
+-- mengirim template "nota" dari nomor toko. Sakelar pemilik MATI bawaan; batas harian & batas biaya bulanan.
+-- Nomor masuk antrean dari: (1) pesanan online yang nomornya diisi pelanggan sendiri (pemicu di pos_preorders, saat Lunas),
+-- (2) kasir menekan "Kirim otomatis" di layar Lunas (pos_wa_nota_kirim). Nota uji, nota batal, nota tanpa kode: tidak dikirim.
+-- Antrean gagal tidak pernah menggagalkan/menahan Lunas. Nomor & kode hanya dibaca service_role (Edge Function); dibuang
+-- setelah terkirim/gagal (tersisa 4 digit terakhir). Batalkan: kasir/batal-tahap32.sql.
+alter table public.pos_settings add column if not exists wa_auto boolean not null default false;
+alter table public.pos_settings add column if not exists wa_daily_limit int not null default 50;
+alter table public.pos_settings add column if not exists wa_monthly_cap int not null default 300000;  -- Rupiah
+alter table public.pos_settings add column if not exists wa_cost int not null default 357;           -- Rp per pesan (perkiraan rate card utility ID)
+alter table public.pos_settings drop constraint if exists pos_settings_wa_check;
+alter table public.pos_settings add constraint pos_settings_wa_check
+  check (wa_daily_limit between 1 and 1000 and wa_monthly_cap between 0 and 10000000 and wa_cost between 1 and 10000);
+
+create table if not exists public.pos_wa_queue(
+  id bigserial primary key,
+  nota_id uuid not null unique references public.pos_notas(id) on delete cascade,  -- satu WA per nota
+  phone text check (phone ~ '^628[0-9]{7,12}$'),
+  phone4 text not null,
+  kode text check (kode ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$'),
+  sumber text not null check (sumber in ('online','kasir')),
+  status text not null default 'antre' check (status in ('antre','terkirim','gagal')),
+  attempts int not null default 0,
+  next_at timestamptz not null default now(),
+  taken_at timestamptz,          -- sedang dikirim Edge Function (10 menit), supaya dua panggilan tidak mengirim dobel
+  last_error text,
+  cost_est int not null default 0,
+  wamid text unique,
+  created_at timestamptz not null default now(),
+  sent_at timestamptz,
+  delivered_at timestamptz
+);
+create index if not exists pos_wa_queue_antre on public.pos_wa_queue(status, next_at);
+create index if not exists pos_wa_queue_sent on public.pos_wa_queue(sent_at);
+alter table public.pos_wa_queue enable row level security;
+revoke all on table public.pos_wa_queue from public, anon, authenticated;
+grant select, insert, update, delete on table public.pos_wa_queue to service_role;
+revoke all on sequence public.pos_wa_queue_id_seq from public, anon, authenticated;
+grant usage, select on sequence public.pos_wa_queue_id_seq to service_role;
+
+-- 08..., +62..., 62..., 8... -> 628xxxxxxxxx; selain itu null.
+create or replace function public.pos__wa_hp(p text) returns text
+language sql immutable set search_path = public as $$
+  select case when d ~ '^628[0-9]{7,12}$' then d end
+    from (select case when x like '0%' then '62' || substr(x, 2) when x like '8%' then '62' || x else x end d
+            from (select regexp_replace(coalesce(p, ''), '\D', '', 'g') x) a) b
+$$;
+
+-- Masukkan ke antrean (dipanggil fungsi lain saja). Jawaban: antre | sudah | mati | nomor | tanpa_kode | bukan_lunas.
+create or replace function public.pos__wa_antre(p_nota uuid, p_phone text, p_kode text, p_sumber text) returns text
+language plpgsql security definer set search_path = public as $$
+declare v_hp text := pos__wa_hp(p_phone); v_kode text := upper(regexp_replace(coalesce(p_kode, ''), '[\s-]', '', 'g')); n int;
+begin
+  if not coalesce((select wa_auto from pos_settings where id = 1), false) then return 'mati'; end if;
+  if v_hp is null then return 'nomor'; end if;
+  if v_kode !~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$' then return 'tanpa_kode'; end if;
+  if not exists (select 1 from pos_notas where id = p_nota and status = 'lunas') then return 'bukan_lunas'; end if;
+  insert into pos_wa_queue(nota_id, phone, phone4, kode, sumber) values (p_nota, v_hp, right(v_hp, 4), v_kode, p_sumber)
+    on conflict (nota_id) do nothing;
+  get diagnostics n = row_count;
+  return case when n = 1 then 'antre' else 'sudah' end;
+end $$;
+revoke execute on function public.pos__wa_hp(text), public.pos__wa_antre(uuid, text, text, text) from public, anon, authenticated;
+
+-- Pesanan online: saat pos_checkout menautkan nota (nota_id + claim_code), nomor yang diisi pelanggan masuk antrean.
+create or replace function public.pos__wa_dari_pesanan() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.nota_id is not null and old.nota_id is null and new.phone is not null then
+    begin
+      perform pos__wa_antre(new.nota_id, new.phone, new.claim_code, 'online');
+    exception when others then null;  -- WA tidak boleh pernah menggagalkan Lunas
+    end;
+  end if;
+  return null;
+end $$;
+revoke execute on function public.pos__wa_dari_pesanan() from public, anon, authenticated;
+drop trigger if exists pos_preorders_wa_nota on public.pos_preorders;
+create trigger pos_preorders_wa_nota after update of nota_id on public.pos_preorders
+  for each row execute function public.pos__wa_dari_pesanan();
+
+-- Kasir: sakelar menyala? (tombol "Kirim otomatis" hanya tampil bila ya)
+create or replace function public.pos_wa_aktif() returns boolean
+language sql stable security definer set search_path = public as $$
+  select kk_is_staff() and coalesce((select wa_auto from pos_settings where id = 1), false)
+$$;
+
+-- Kasir: kirim nota yang baru dia lunasi (<= 3 jam) ke nomor yang diketik. Kode klaim harus cocok dengan nota itu
+-- (dicek lewat hash di kk_receipts), jadi tidak bisa mengirim nota/kode orang lain. Nomor tidak pernah dikembalikan.
+create or replace function public.pos_wa_nota_kirim(p_nota uuid, p_phone text, p_kode text) returns text
+language plpgsql security definer set search_path = public as $$
+declare v_kode text := upper(regexp_replace(coalesce(p_kode, ''), '[\s-]', '', 'g'));
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  if not exists (select 1 from pos_notas n where n.id = p_nota and n.cashier = auth.uid()
+                  and n.received_at > now() - interval '3 hours') then
+    raise exception 'Nota tidak ditemukan';
+  end if;
+  if not exists (select 1 from kk_receipts r where r.pos_nota_id = p_nota
+                  and r.code_hash = encode(extensions.digest(v_kode, 'sha256'), 'hex')) then
+    raise exception 'Kode nota tidak cocok';
+  end if;
+  return pos__wa_antre(p_nota, p_phone, v_kode, 'kasir');
+end $$;
+revoke execute on function public.pos_wa_aktif(), public.pos_wa_nota_kirim(uuid, text, text) from public, anon;
+grant execute on function public.pos_wa_aktif(), public.pos_wa_nota_kirim(uuid, text, text) to authenticated;
+
+-- Pemilik: setelan + angka bulan ini (WITA). Tanpa nomor pelanggan.
+create or replace function public.pos_wa_laporan() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare s pos_settings; v_bulan timestamptz := date_trunc('month', now() at time zone 'Asia/Makassar') at time zone 'Asia/Makassar';
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  select * into s from pos_settings where id = 1;
+  return jsonb_build_object('aktif', s.wa_auto, 'batas_harian', s.wa_daily_limit, 'batas_bulan', s.wa_monthly_cap,
+    'biaya_per_pesan', s.wa_cost,
+    'terkirim', (select count(*) from pos_wa_queue where sent_at >= v_bulan and status = 'terkirim'),
+    'sampai', (select count(*) from pos_wa_queue where sent_at >= v_bulan and delivered_at is not null),
+    'gagal', (select count(*) from pos_wa_queue where created_at >= v_bulan and status = 'gagal'),
+    'antre', (select count(*) from pos_wa_queue where status = 'antre'),
+    'biaya', (select coalesce(sum(cost_est), 0) from pos_wa_queue where sent_at >= v_bulan),
+    'gagal_terakhir', (select left(last_error, 120) from pos_wa_queue where status = 'gagal' order by id desc limit 1));
+end $$;
+
+-- Pemilik (2 langkah): sakelar & batas. Kunci yang tidak dikenal ditolak.
+create or replace function public.pos_wa_atur(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare k text; v_old jsonb;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  for k in select jsonb_object_keys(coalesce(p, '{}')) loop
+    if k not in ('wa_auto', 'wa_daily_limit', 'wa_monthly_cap') then raise exception 'Setelan % tidak dikenal', k; end if;
+  end loop;
+  select jsonb_build_object('wa_auto', wa_auto, 'wa_daily_limit', wa_daily_limit, 'wa_monthly_cap', wa_monthly_cap)
+    into v_old from pos_settings where id = 1;
+  update pos_settings set
+    wa_auto = case when p ? 'wa_auto' then (p->>'wa_auto')::boolean else wa_auto end,
+    wa_daily_limit = case when p ? 'wa_daily_limit' then (p->>'wa_daily_limit')::int else wa_daily_limit end,
+    wa_monthly_cap = case when p ? 'wa_monthly_cap' then (p->>'wa_monthly_cap')::int else wa_monthly_cap end
+   where id = 1;
+  perform pos__audit('pos_settings', '1', 'wa_nota', v_old, p);
+  return pos_wa_laporan();
+end $$;
+revoke execute on function public.pos_wa_laporan(), public.pos_wa_atur(jsonb) from public, anon;
+grant execute on function public.pos_wa_laporan(), public.pos_wa_atur(jsonb) to authenticated;
+
+-- Edge Function (service_role saja): ambil baris yang siap dikirim, sesuai sisa batas harian & biaya bulanan.
+create or replace function public.pos_wa_ambil(p_max int default 20) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare s pos_settings; v_hari int; v_biaya int; v_sisa int; v_rows jsonb;
+  v_awal_hari timestamptz := date_trunc('day', now() at time zone 'Asia/Makassar') at time zone 'Asia/Makassar';
+  v_awal_bulan timestamptz := date_trunc('month', now() at time zone 'Asia/Makassar') at time zone 'Asia/Makassar';
+begin
+  perform pg_advisory_xact_lock(hashtext('pos_wa_ambil'));
+  -- bersih-bersih: nota yang sudah batal, dan antrean > 2 hari (mis. sakelar dimatikan), tidak dikirim; nomor dibuang
+  update pos_wa_queue q set status = 'gagal', last_error = 'nota batal', phone = null, kode = null
+    from pos_notas n where n.id = q.nota_id and q.status = 'antre' and n.status <> 'lunas';
+  update pos_wa_queue set status = 'gagal', last_error = 'kedaluwarsa', phone = null, kode = null
+   where status = 'antre' and created_at < now() - interval '2 days';
+  select * into s from pos_settings where id = 1;
+  if not s.wa_auto then return jsonb_build_object('rows', '[]'::jsonb, 'alasan', 'mati'); end if;
+  -- yang sedang dikirim (taken_at < 10 menit) ikut dihitung supaya batas tidak terlewati
+  select count(*) filter (where sent_at >= v_awal_hari or (status = 'antre' and taken_at > now() - interval '10 minutes')),
+         coalesce(sum(cost_est) filter (where sent_at >= v_awal_bulan), 0)
+           + s.wa_cost * count(*) filter (where status = 'antre' and taken_at > now() - interval '10 minutes')
+    into v_hari, v_biaya from pos_wa_queue where sent_at >= v_awal_bulan or status = 'antre';
+  v_sisa := least(greatest(coalesce(p_max, 20), 0), 50, s.wa_daily_limit - v_hari, (s.wa_monthly_cap - v_biaya) / s.wa_cost);
+  if v_sisa <= 0 then
+    return jsonb_build_object('rows', '[]'::jsonb,
+      'alasan', case when s.wa_daily_limit - v_hari <= 0 then 'batas_harian' when coalesce(p_max, 20) <= 0 then null else 'batas_bulan' end);
+  end if;
+  with x as (select q.id from pos_wa_queue q where q.status = 'antre' and q.next_at <= now()
+               and (q.taken_at is null or q.taken_at <= now() - interval '10 minutes')
+             order by q.id limit v_sisa for update skip locked),
+       u as (update pos_wa_queue q set taken_at = now() from x where q.id = x.id returning q.*)
+  select coalesce(jsonb_agg(jsonb_build_object('id', u.id, 'phone', u.phone, 'kode', u.kode, 'no', n.no, 'total', n.total,
+                                               'attempts', u.attempts) order by u.id), '[]'::jsonb)
+    into v_rows from u join pos_notas n on n.id = u.nota_id;
+  return jsonb_build_object('rows', v_rows, 'alasan', null);
+end $$;
+
+-- Edge Function: hasil satu kiriman. Gagal sementara (5xx/429/jaringan) diulang 2, 4, 8, 16 menit lagi (maks 5 kali).
+create or replace function public.pos_wa_hasil(p_id bigint, p_ok boolean, p_wamid text default null,
+    p_error text default null, p_ulang boolean default false) returns text
+language plpgsql security definer set search_path = public as $$
+declare v text;
+begin
+  update pos_wa_queue set attempts = attempts + 1, taken_at = null,
+    status = case when p_ok then 'terkirim' when p_ulang and attempts + 1 < 5 then 'antre' else 'gagal' end,
+    sent_at = case when p_ok then now() else sent_at end,
+    wamid = case when p_ok then nullif(p_wamid, '') else wamid end,
+    cost_est = case when p_ok then (select wa_cost from pos_settings where id = 1) else cost_est end,
+    last_error = case when p_ok then null else left(p_error, 300) end,
+    next_at = case when p_ok then next_at else now() + make_interval(mins => (2 ^ (attempts + 1))::int) end
+   where id = p_id and status = 'antre'
+  returning status into v;
+  update pos_wa_queue set phone = null, kode = null where id = p_id and status <> 'antre';
+  return v;
+end $$;
+
+-- Edge Function (webhook Meta): status pesan. delivered/read -> sampai; failed -> gagal, biaya 0.
+create or replace function public.pos_wa_status(p_wamid text, p_status text, p_error text default null) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_status in ('delivered', 'read') then
+    update pos_wa_queue set delivered_at = coalesce(delivered_at, now()) where wamid = p_wamid;
+  elsif p_status = 'failed' then
+    update pos_wa_queue set status = 'gagal', last_error = left(coalesce(p_error, 'gagal'), 300), cost_est = 0,
+           phone = null, kode = null
+     where wamid = p_wamid;
+  end if;
+end $$;
+revoke execute on function public.pos_wa_ambil(int), public.pos_wa_hasil(bigint, boolean, text, text, boolean),
+  public.pos_wa_status(text, text, text) from public, anon, authenticated;
+grant execute on function public.pos_wa_ambil(int), public.pos_wa_hasil(bigint, boolean, text, text, boolean),
+  public.pos_wa_status(text, text, text) to service_role;
