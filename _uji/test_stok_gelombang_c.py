@@ -65,7 +65,7 @@ def test_jam_hitung_terlalu_lama_ditolak(t):
 
 
 def test_hitung_buka_bahan_kunci_sekali_per_shift(t):
-    t.db.sql(f"update pos_ingredients set kunci = true where id = {t.teh}")
+    t.db.sql(f"update pos_ingredients set kunci = (id = {t.teh})")
     L = t.j("select pos_stok_buka_list()", t.kasir)
     assert [x["id"] for x in L["items"]] == [t.teh] and L["sudah"] is False and "level" not in L["items"][0]
     with pytest.raises(SqlError, match="semua bahan"):
