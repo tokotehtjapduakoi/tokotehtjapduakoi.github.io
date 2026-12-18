@@ -6919,3 +6919,85 @@ begin
 end $$;
 revoke execute on function public.pos_aturan_tutup(jsonb) from public, anon;
 grant execute on function public.pos_aturan_tutup(jsonb) to authenticated;
+
+-- ===== Tahap 30 (18 Des 2026): hapus nota uji (pemilik) =====
+-- Nota latihan mode uji (status 'uji') bisa dihapus pemilik dalam dua langkah: pos_uji_hitung lalu pos_uji_hapus dengan
+-- jumlah yang sama (beda = tidak ada yang terhapus). Nota lunas/batal tidak pernah tersentuh. Batalkan: kasir/batal-tahap30.sql.
+-- Khusus pemilik (kk_owner_mfa); peran manajer bisa ditambahkan di sini nanti.
+-- Kunci nota tetap: hapus hanya boleh untuk nota 'uji' dan hanya selama penanda transaksi pos.hapus_uji dipasang pos_uji_hapus.
+create or replace function public.pos__nota_lock() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if tg_op = 'DELETE' then
+    if old.status = 'uji' and current_setting('pos.hapus_uji', true) = '1' then return old; end if;
+    raise exception 'Nota terkunci: tidak bisa dihapus';
+  end if;
+  if (to_jsonb(new) - '{status,voided_at,held}'::text[]) is distinct from (to_jsonb(old) - '{status,voided_at,held}'::text[]) then
+    raise exception 'Nota terkunci: hanya status yang boleh berubah';
+  end if;
+  -- status hanya lunas -> batal (sekali); voided_at hanya diisi sekali
+  if new.status is distinct from old.status and not (old.status = 'lunas' and new.status = 'batal') then
+    raise exception 'Nota terkunci: status hanya bisa lunas -> batal';
+  end if;
+  if new.voided_at is distinct from old.voided_at and old.voided_at is not null then
+    raise exception 'Nota terkunci: waktu batal tidak bisa diubah';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.pos__nota_lock() from public, anon, authenticated;
+
+create or replace function public.pos__nota_lines_lock() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if tg_op = 'DELETE' and current_setting('pos.hapus_uji', true) = '1'
+     and exists (select 1 from pos_notas where id = old.nota_id and status = 'uji') then return old; end if;
+  raise exception 'Nota terkunci: baris item tidak bisa diubah';
+end $$;
+revoke execute on function public.pos__nota_lines_lock() from public, anon, authenticated;
+
+-- Langkah 1: jumlah nota uji (opsional per rentang tanggal WITA; kosong = semua).
+create or replace function public.pos_uji_hitung(p_from date default null, p_to date default null) returns int
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_to < p_from then raise exception 'Tanggal akhir tidak boleh sebelum tanggal awal'; end if;
+  return (select count(*) from public.pos_notas n where n.status = 'uji'
+           and (p_from is null or n.client_at >= p_from::timestamp at time zone 'Asia/Makassar')
+           and (p_to is null or n.client_at < (p_to + 1)::timestamp at time zone 'Asia/Makassar'));
+end $$;
+revoke execute on function public.pos_uji_hitung(date, date) from public, anon;
+grant execute on function public.pos_uji_hitung(date, date) to authenticated;
+
+-- Langkah 2: hapus nota uji beserta baris item & status antrean. Jumlah harus sama dengan langkah 1.
+-- Gerak stok / pengajuan batal tidak pernah ada untuk nota uji; kalau ada, FK menolak dan tidak ada yang terhapus.
+-- Pesanan online (pos_preorders.nota_id, tanpa FK) sengaja dibiarkan: pesanan itu tetap dianggap sudah dibayar.
+-- Tiket booth (FK on delete set null) otomatis dilepas.
+create or replace function public.pos_uji_hapus(p_expected int, p_from date default null, p_to date default null) returns int
+language plpgsql security definer set search_path = '' as $$
+declare v_ids uuid[]; v_n int;
+begin
+  if not public.kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_expected is null or p_expected < 1 then raise exception 'Hitung nota uji dulu'; end if;
+  if p_to < p_from then raise exception 'Tanggal akhir tidak boleh sebelum tanggal awal'; end if;
+  select coalesce(array_agg(s.id), '{}') into v_ids from (
+    select n.id from public.pos_notas n where n.status = 'uji'
+       and (p_from is null or n.client_at >= p_from::timestamp at time zone 'Asia/Makassar')
+       and (p_to is null or n.client_at < (p_to + 1)::timestamp at time zone 'Asia/Makassar')
+       for update) s;
+  v_n := cardinality(v_ids);
+  if v_n <> p_expected then raise exception 'Jumlah nota uji sekarang %, bukan %. Hitung ulang.', v_n, p_expected; end if;
+  if exists (select 1 from public.kk_receipts r where r.pos_nota_id = any(v_ids)) then
+    raise exception 'Ada nota uji yang punya kode Kolam Koi, tidak dihapus';
+  end if;
+  perform set_config('pos.hapus_uji', '1', true);
+  delete from public.pos_order_states where nota_id = any(v_ids);
+  delete from public.pos_nota_lines where nota_id = any(v_ids);
+  delete from public.pos_notas where id = any(v_ids) and status = 'uji';
+  get diagnostics v_n = row_count;
+  perform set_config('pos.hapus_uji', '', true);
+  perform public.pos__audit('pos_notas', 'uji', 'hapus_uji', null,
+    jsonb_build_object('count', v_n, 'from', p_from, 'to', p_to));
+  return v_n;
+end $$;
+revoke execute on function public.pos_uji_hapus(int, date, date) from public, anon;
+grant execute on function public.pos_uji_hapus(int, date, date) to authenticated;

@@ -796,7 +796,17 @@ function vPerangkatAtur(){const G=P.atur;
       ?`${ujiNyala(d)?`<button type="button" class="btn sm" data-uji="${esc(d.id)}" data-menit="0" aria-label="Matikan mode uji ${nama}">Uji s/d ${esc(A.waktuHP(d.test_until))} · Matikan</button>`
         :`<button type="button" class="btn sm ghost" data-uji="${esc(d.id)}" data-menit="120" aria-label="Nyalakan mode uji ${nama}">Mode uji</button>`}
       <button type="button" class="btn sm ghost" data-cabut="${esc(d.id)}" aria-label="Cabut perangkat ${nama}">${yakin?"Yakin? Ketuk lagi":"Cabut"}</button>`
-      :`<button type="button" class="btn sm" data-dev-atur="${esc(d.id)}" aria-label="Setujui perangkat ${esc(d.label||devKode(d.id))}">Setujui</button>`}</div>`)}).join(""):`<p class="muted">Belum ada perangkat.</p>`}</section>`}
+      :`<button type="button" class="btn sm" data-dev-atur="${esc(d.id)}" aria-label="Setujui perangkat ${esc(d.label||devKode(d.id))}">Setujui</button>`}</div>`)}).join(""):`<p class="muted">Belum ada perangkat.</p>`}${vHapusUji()}</section>`}
+// Hapus nota uji (Tahap 30): ketuk pertama menghitung, ketuk kedua menghapus tepat sejumlah itu (server menolak bila berubah).
+const HU={n:null,sibuk:false};
+const vHapusUji=()=>`<div class="hapus-uji" role="status">${HU.n===null?`<button type="button" class="btn sm ghost" id="hu-cek"${HU.sibuk?" disabled":""}>Hapus nota uji</button>`
+  :HU.n?`<p class="small">Hapus ${esc(HU.n)} nota uji? Nota asli tidak tersentuh.</p><div class="aksi2"><button type="button" class="btn sm ghost" id="hu-batal">Jangan</button><button type="button" class="btn sm lunas" id="hu-hapus"${HU.sibuk?" disabled":""}>Ya, hapus ${esc(HU.n)} nota uji</button></div>`
+  :`<p class="small muted">Tidak ada nota uji.</p>`}</div>`;
+async function cekHapusUji(){HU.sibuk=true;A.render();
+  try{HU.n=Number(await A.rpc("pos_uji_hitung",{}))}catch(e){A.toast(A.errMsg(e),"galat")}HU.sibuk=false;A.render()}
+async function hapusUji(){HU.sibuk=true;A.render();
+  try{const n=await A.rpc("pos_uji_hapus",{p_expected:HU.n});A.toast(`${n} nota uji dihapus.`);P.lap.data=null}catch(e){A.toast(A.errMsg(e),"galat")}
+  HU.n=null;HU.sibuk=false;A.render()}
 // Riwayat masuk 14 hari (sekali per akun per HP per hari).
 const LG={data:null,galat:""};
 async function muatLogin(){try{LG.data=await A.rpc("pos_login_log",{})}catch(e){LG.galat=A.errMsg(e)}A.render()}
@@ -916,6 +926,7 @@ function bindAtur(){const G=P.atur;
     simpan("pos_discount_save",{name:n,kind:nilai("dk-jenis"),value:Number(v),hour_from:hf===""?null:Number(hf),hour_to:ht===""?null:Number(ht)},"Diskon ditambah.")});
   klik("[data-cabut]",b=>{if(G.yakin!==b.dataset.cabut){G.yakin=b.dataset.cabut;A.render();return}G.yakin=null;b.disabled=true;putusDev(b.dataset.cabut,false)});
   klik("[data-dev-atur]",b=>{b.disabled=true;putusDev(b.dataset.devAtur,true)});
+  tekan("hu-cek",cekHapusUji);tekan("hu-hapus",hapusUji);tekan("hu-batal",()=>{HU.n=null;A.render()});
   klik("[data-uji]",async b=>{b.disabled=true;
     try{await A.rpc("pos_test_mode",{p_device:b.dataset.uji,p_minutes:Number(b.dataset.menit)});
       A.toast(b.dataset.menit==="0"?"Mode uji dimatikan.":"Mode uji menyala 2 jam di HP itu.");await A.muatMe();await muatAtur()}
