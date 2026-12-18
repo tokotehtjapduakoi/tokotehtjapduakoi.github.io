@@ -447,7 +447,7 @@ function segarBayar(){const h=hitung();simpanDraf();const vi=$("vc-info");if(vi)
 
 // Mode uji HP ini (dinyalakan pemilik, terbatas waktu): nota latihan, tidak dihitung di mana pun.
 const ujiAktif=()=>!!(S.me&&S.me.test_until&&new Date(S.me.test_until).getTime()>Date.now());
-const vBannerUji=()=>ujiAktif()?`<p class="uji-banner" role="status">MODE UJI sampai ${esc(waktuHP(S.me.test_until))}: nota tidak masuk omzet, kas, stok, atau kartu.</p>`:"";
+const vBannerUji=()=>ujiAktif()?`<p class="uji-banner" role="status">MODE UJI sampai ${esc(waktuHP(S.me.test_until))}: nota tidak masuk omzet, kas, stok, atau kartu. Laporan bahan tidak perlu.</p>`:"";
 // Centang sukses (SVG digambar) hanya pada tampilan pertama layar Lunas; render ulang (nomor, tiket) tidak mengulanginya.
 function vCentang(s){const main=!s.centang;s.centang=true;
   return `<div class="centang${main?" main":""}" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23"/><path d="M15 27l7 7 15-16"/></svg></div>`}
@@ -782,7 +782,8 @@ async function cekBuka(){const sh=S.me&&S.me.shift;if(!sh||BK.shift===sh.id||!da
   const l=bacaIsi("buka");if(l){if(l.uji)BK.list={sudah:true,items:[]}; // Mode uji: selesai di HP ini saja
     BK.isi=l.isi||{};BK.at=l.at||{};BK.lewat=l.lewat||{};if(l.antre&&!BK.list.sudah){BK.antre=true;kirimBuka();return}}render()}
 const bkMemuat=()=>!!(S.me&&S.me.shift&&BK.shift===S.me.shift.id&&!BK.list);
-const perluBuka=()=>bkMemuat()||!!(BK.list&&!BK.list.sudah&&(BK.list.items||[]).length&&!BK.antre&&S.me&&S.me.shift&&BK.shift===S.me.shift.id);
+// Mode uji (pemilik 19 Des): laporan bahan buka tidak perlu, Jual langsung terbuka.
+const perluBuka=()=>!ujiAktif()&&(bkMemuat()||!!(BK.list&&!BK.list.sudah&&(BK.list.items||[]).length&&!BK.antre&&S.me&&S.me.shift&&BK.shift===S.me.shift.id));
 const ALASAN_LEWAT=["timbangan rusak","tidak ada di karavan","lainnya"];
 const bkLewatSah=x=>!!x&&ALASAN_LEWAT.includes(x.alasan)&&(x.alasan!=="lainnya"||(x.catatan||"").trim().length>=3);
 const bkBeres=b=>BK.lewat[b.id]?bkLewatSah(BK.lewat[b.id]):/^\d+(,\d+)?$/.test(BK.isi[b.id]||"");

@@ -385,6 +385,20 @@ test("laporan bahan buka di Mode uji: Jual terbuka, stok asli tidak berubah", ()
   await context.close();
 }));
 
+test("HP dalam Mode uji: laporan bahan buka tidak perlu, Jual langsung terbuka", () => lingkungan(async ({ server, browser, sql }) => {
+  await sql.query("update pos_ingredients set kunci = (name = 'SKM Tiga Sapi')");
+  const { context, page, buka } = await bukaHalaman(browser, server);
+  await siapJual(page, buka, server, "ocha@uji.id", false);
+  await sql.query("update pos_devices set test_from = now(), test_until = now() + interval '30 minutes'");
+  await page.reload();
+  await page.getByRole("button", { name: "Teh Tarik" }).waitFor();
+  await page.getByText("Laporan bahan tidak perlu.").waitFor();
+  assert.equal(await page.locator("#timbang-buka").count(), 0);
+  assert.equal(await page.locator('[data-tab="bahan"]').count(), 0);
+  assert.equal((await sql.query("select count(*)::int n from pos_stock_counts where kind = 'buka'")).rows[0].n, 0);
+  await context.close();
+}));
+
 test("atur bahan: riwayat datang terlambat, isian Batas menipis yang sedang diketik tidak hilang", () => lingkungan(async ({ server, browser }) => {
   const { page, buka } = await bukaHalaman(browser, server);
   let lepas;
