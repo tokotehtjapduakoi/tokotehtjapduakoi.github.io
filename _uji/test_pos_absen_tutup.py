@@ -9,10 +9,11 @@ from test_pos_shift import Laci, laci  # noqa: F401  (fixture)
 
 
 def jadwal_selesai(db, kasir, geser):
-    """Jadwal kasir 1 menit yang selesai pada now() + geser (WITA)."""
+    """Jadwal kasir 3 jam yang selesai pada now() + geser (WITA).
+    Mulai 3 jam sebelum akhir: hari jadwal selalu hari ini/kemarin, juga saat now() + geser lewat tengah malam WITA."""
     akhir = f"((now() + interval '{geser}') at time zone 'Asia/Makassar')"
-    db.sql(f"insert into pos_schedule(day, user_id, start_time, end_time) values (({akhir} - interval '1 minute')::date, "
-           f"'{kasir['sub']}', ({akhir} - interval '1 minute')::time, {akhir}::time)")
+    db.sql(f"insert into pos_schedule(day, user_id, start_time, end_time) values (({akhir} - interval '3 hours')::date, "
+           f"'{kasir['sub']}', ({akhir} - interval '3 hours')::time, {akhir}::time)")
 
 
 def test_telat_bawaan_15_menit(db):
