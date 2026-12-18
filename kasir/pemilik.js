@@ -798,12 +798,12 @@ function vPerangkatAtur(){const G=P.atur;
       <button type="button" class="btn sm ghost" data-cabut="${esc(d.id)}" aria-label="Cabut perangkat ${nama}">${yakin?"Yakin? Ketuk lagi":"Cabut"}</button>`
       :`<button type="button" class="btn sm" data-dev-atur="${esc(d.id)}" aria-label="Setujui perangkat ${esc(d.label||devKode(d.id))}">Setujui</button>`}</div>`)}).join(""):`<p class="muted">Belum ada perangkat.</p>`}${vHapusUji()}</section>`}
 // Hapus nota uji (Tahap 30): ketuk pertama menghitung, ketuk kedua menghapus tepat sejumlah itu (server menolak bila berubah).
-const HU={n:null,sibuk:false};
+const HU={n:null,shift:0,sibuk:false};
 const vHapusUji=()=>`<div class="hapus-uji" role="status">${HU.n===null?`<button type="button" class="btn sm ghost" id="hu-cek"${HU.sibuk?" disabled":""}>Hapus nota uji</button>`
-  :HU.n?`<p class="small">Hapus ${esc(HU.n)} nota uji? Nota asli tidak tersentuh.</p><div class="aksi2"><button type="button" class="btn sm ghost" id="hu-batal">Jangan</button><button type="button" class="btn sm lunas" id="hu-hapus"${HU.sibuk?" disabled":""}>Ya, hapus ${esc(HU.n)} nota uji</button></div>`
+  :HU.n?`<p class="small">Hapus ${esc(HU.n)} nota uji? Nota asli tidak tersentuh.${HU.shift?` ${esc(HU.shift)} shift latihan tetap disimpan (tidak dihitung).`:""}</p><div class="aksi2"><button type="button" class="btn sm ghost" id="hu-batal">Jangan</button><button type="button" class="btn sm lunas" id="hu-hapus"${HU.sibuk?" disabled":""}>Ya, hapus ${esc(HU.n)} nota uji</button></div>`
   :`<p class="small muted">Tidak ada nota uji.</p>`}</div>`;
 async function cekHapusUji(){HU.sibuk=true;A.render();
-  try{HU.n=Number(await A.rpc("pos_uji_hitung",{}))}catch(e){A.toast(A.errMsg(e),"galat")}HU.sibuk=false;A.render()}
+  try{const r=await A.rpc("pos_uji_hitung",{});HU.n=Number(r.notas);HU.shift=Number(r.shift_latihan)||0}catch(e){A.toast(A.errMsg(e),"galat")}HU.sibuk=false;A.render()}
 async function hapusUji(){HU.sibuk=true;A.render();
   try{const n=await A.rpc("pos_uji_hapus",{p_expected:HU.n});A.toast(`${n} nota uji dihapus.`);P.lap.data=null}catch(e){A.toast(A.errMsg(e),"galat")}
   HU.n=null;HU.sibuk=false;A.render()}
