@@ -95,7 +95,12 @@ test("tutup toko: hitung stok buta dulu (foto rak wajib), lalu tutup; pemilik me
   assert.equal(c.kind, "tutup");
   assert.match(c.photo_path, /^[0-9a-f-]{36}\/rak-\d+-[0-9a-f]{8}\.jpg$/);
   assert.equal(await sisa(sql, "SKM Tiga Sapi"), 900.5);
-  await page.getByLabel("Uang di laci (Rp)").fill("115000");
+  // Render ulang di latar saat kasir sedang mengetik (dulu fokus hilang, ketikan lenyap, tombol tutup tetap mati: uji flaky).
+  await page.getByLabel("Uang di laci (Rp)").focus();
+  await page.evaluate(() => document.getElementById("pec-buka").click()); // klik lewat skrip: fokus tidak pindah, render() jalan
+  await page.locator("#pecahan").waitFor();
+  await page.keyboard.insertText("115000");
+  assert.equal(await page.getByLabel("Uang di laci (Rp)").inputValue(), "115000", "ketikan tidak hilang setelah render ulang");
   const [fc] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Ambil foto laci" }).click()]);
   await fc.setFiles(foto);
   await page.getByAltText("Pratinjau foto laci").waitFor();
