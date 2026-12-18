@@ -182,6 +182,8 @@ def test_antrean_rusak_tidak_menahan_lunas(db, t):
 def test_batal_tahap32(db, t):
     atur(db, t, wa_auto=True)
     kirim(db, t, jual(db, t, "KKKKK23456"))
+    # urutan batal: tahap terbaru dulu (33 lalu 32)
+    Db._psql(db.nama, (AKAR / "kasir" / "batal-tahap33.sql").read_text())
     Db._psql(db.nama, (AKAR / "kasir" / "batal-tahap32.sql").read_text())
     assert db.sql("select count(*) from pg_proc where proname ~ '^pos_{1,2}wa_'") == [("0",)]
     assert db.sql("select to_regclass('public.pos_wa_queue') is null") == [("t",)]

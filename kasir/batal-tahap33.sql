@@ -1,4 +1,4 @@
--- Batalkan Kasir Tahap 33 (penjadwal kirim-nota-wa + rahasia cron di Vault). Tahap 32 tetap.
+-- Batalkan Kasir Tahap 33 (penjadwal kirim-nota-wa + rahasia cron di Vault). Jalankan SEBELUM batal-tahap32.sql.
 do $$
 begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
