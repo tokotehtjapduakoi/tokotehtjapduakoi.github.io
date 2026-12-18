@@ -491,6 +491,7 @@ function vWaStatus(s,r){const t=x=>`<p class="small wa-status" id="wa-status" ro
   if(s.waLewat)return t(`Tanpa email/WA (${esc(ALASAN_WA[s.waLewat]||"")}), sudah tercatat. Minta pembeli scan QR di atas.`);
   if(kirimOk(r))return t(`<b>Nota dikirim otomatis ke ${r.kirim.startsWith("email")?"email":"WA"} pelanggan</b> (±1 menit).`);
   if(r.kirim==="online")return t(`Nota dikirim ke kontak yang diisi pelanggan di pesanan online.`);
+  if(r.kirim==="email:penuh")return t(`<b>Kuota email hari ini penuh.</b> Minta nomor WA, isi di bawah, lalu tekan "Kirim nota ke WA". Atau minta pembeli scan QR.`);
   if(s.antre&&(s.email||waNorm(s.wa||"")))return t(`Nota dikirim setelah nota tersimpan di server.`);
   if(perluWaManual(s,r))return t(`<b>Tekan "Kirim nota ke WA"</b> sekarang. Kirim otomatis toko sedang tidak jalan.`);
   if(s.email)return t(`<b>Email otomatis sedang tidak jalan.</b> Minta pembeli scan QR di atas.`);

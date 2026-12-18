@@ -1,18 +1,20 @@
-// Inti Edge Function "kirim-nota-email" (Kasir Tahap 34). Tanpa Deno/npm supaya bisa diuji di Node dengan fetch & database
+// Inti Edge Function "kirim-nota-email" (Kasir Tahap 34). Tanpa Deno/npm supaya bisa diuji di Node dengan SMTP & database
 // palsu (_uji/test_kirim_nota_email.mjs). Satu pintu: POST dengan header x-cron-secret (pg_cron tiap menit).
-// Gagal tertutup: tanpa RESEND_API_KEY -> 503; rahasia cron salah -> 401. Isi email: semua teks dari database di-escape
-// (nama menu, nama pelanggan); tautan nota dibangun di sini dari kode klaim yang sudah divalidasi database.
-// Log tidak pernah memuat kunci API atau alamat lengkap (hanya bentuk samar).
+// Pengiriman lewat SMTP Gmail (index.ts menyuntikkan d.kirim). Jeda antar-email supaya akun tidak ditandai spam.
+// Gagal tertutup: tanpa GMAIL_USER/GMAIL_APP_PASSWORD -> 503; rahasia cron salah -> 401. Semua teks dari database di-escape;
+// tautan nota dibangun di sini dari kode klaim yang sudah divalidasi. Log tanpa sandi atau alamat lengkap.
 
 export type Db = { rpc: (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: any; error: any }> };
-export type Deps = { env: (k: string) => string; db: () => Db; fetch: typeof fetch; log?: (s: string) => void };
+export type Surat = { dari: string; ke: string; subjek: string; html: string; text: string };
+export type Deps = { env: (k: string) => string; db: () => Db; kirim: (m: Surat) => Promise<void>;
+  tidur?: (ms: number) => Promise<void>; selesai?: () => Promise<void>; log?: (s: string) => void };
 type Item = { qty: number; item: string; varian: string; opsi?: string; harga: number; gratis?: boolean };
 type Baris = { id: number; email: string; kode: string; no: string; total: number; at?: string; nama?: string; baris?: Item[] };
 
-export const WAJIB = ["RESEND_API_KEY"];
-const API = "https://api.resend.com/emails";
+export const WAJIB = ["GMAIL_USER", "GMAIL_APP_PASSWORD"];
+export const JEDA_MS = 1500;
 const NOTA = "https://koi.dkandco.id/nota/?kode=";
-const DARI = "Toko Teh Tjap Dua Koi <nota@dkandco.id>";
+const NAMA = "Toko Teh Tjap Dua Koi";
 
 const teks = (s: string, status = 200) => new Response(s, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
 const json = (o: unknown, status = 200) => Response.json(o, { status });
@@ -28,7 +30,7 @@ export const rupiah = (n: number) => "Rp" + Math.round(Number(n) || 0).toString(
 export const kodeTampil = (k: string) => k.slice(0, 5) + "-" + k.slice(5);
 // aturan pemilik: pelanggan tidak pernah melihat "14 oz/22 oz", hanya SIZE M/L
 export const ukuran = (s: string) => String(s ?? "").replace(/\b14\s?oz\b/gi, "SIZE M").replace(/\b22\s?oz\b/gi, "SIZE L");
-const bersih = (s: string, kunci: string) => String(s).split(kunci || "\u0000").join("***").replace(/[^\s@]+@[^\s@]+/g, "***@***").slice(0, 300);
+const bersih = (s: string, kunci: string) => String(s).split(kunci || "\u0000").join("***").replace(/\s+/g, " ").replace(/[^\s@]+@[^\s@]+/g, "***@***").slice(0, 300);
 const waktu = (iso?: string) => { try { return new Date(iso!).toLocaleString("id-ID", { timeZone: "Asia/Makassar", dateStyle: "medium", timeStyle: "short" }) + " WITA"; } catch { return ""; } };
 
 export function isiEmail(b: Baris) {
@@ -55,23 +57,26 @@ export function isiEmail(b: Baris) {
   return { subjek, html, text };
 }
 
-// ok | ulang (5xx/429/jaringan) | gagal (4xx lain: alamat ditolak, domain belum diverifikasi, kunci salah)
+// SMTP: kode 4xx = sementara (diulang); 5.4.5 = kuota harian Gmail (diulang besok); 535/534 = sandi salah (gagal);
+// 5xx lain = alamat ditolak (gagal); tanpa kode = jaringan/TLS putus (diulang).
+export function golongkan(pesan: string) {
+  const kode = /\b([45])\d\d\b/.exec(pesan)?.[1];
+  if (/5\.4\.5|daily (user )?sending (quota|limit)/i.test(pesan)) return true;
+  if (!kode) return true;
+  return kode === "4";
+}
+
 async function kirimSatu(b: Baris, d: Deps) {
-  const kunci = d.env("RESEND_API_KEY");
+  const sandi = d.env("GMAIL_APP_PASSWORD");
   try {
     const e = isiEmail(b);
-    const r = await d.fetch(API, {
-      method: "POST",
-      headers: { authorization: `Bearer ${kunci}`, "content-type": "application/json", "idempotency-key": `nota-${b.id}` },
-      body: JSON.stringify({ from: d.env("EMAIL_FROM") || DARI, to: [b.email], subject: e.subjek, html: e.html, text: e.text }),
-      signal: AbortSignal.timeout(15000),
-    });
-    const isi = await r.json().catch(() => ({}));
-    if (r.ok) return { ok: true, msg: String(isi?.id ?? ""), galat: null, ulang: false };
-    return { ok: false, msg: null, galat: bersih(`${r.status} ${isi?.name ?? ""} ${isi?.message ?? ""}`.trim(), kunci), ulang: r.status === 429 || r.status >= 500 };
+    const dari = `${(d.env("EMAIL_FROM") || NAMA).replace(/[<>"\r\n]/g, "")} <${d.env("GMAIL_USER")}>`;
+    await d.kirim({ dari, ke: b.email, subjek: e.subjek, html: e.html, text: e.text });
+    return { ok: true, galat: null, ulang: false };
   } catch (err) {
-    const n = (err as Error)?.message === "kode tidak valid" ? "kode tidak valid" : "jaringan: " + ((err as Error)?.name ?? "galat");
-    return { ok: false, msg: null, galat: n, ulang: n !== "kode tidak valid" };
+    const m = String((err as Error)?.message ?? err);
+    if (m === "kode tidak valid") return { ok: false, galat: m, ulang: false };
+    return { ok: false, galat: bersih(m, sandi), ulang: golongkan(m) };
   }
 }
 
@@ -88,16 +93,22 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
     boleh = !error && data === true;
   }
   if (!boleh) return teks("Tidak diizinkan", 401);
+  // maks 20 per menit dengan jeda 1,5 detik: muat dalam satu panggilan cron (batas 60 detik)
   const { data, error } = await db.rpc("pos_email_ambil", { p_max: 20 });
   if (error) return json({ galat: "database" }, 500);
   const hasil = { kirim: 0, ulang: 0, gagal: 0, alasan: data?.alasan ?? null };
-  for (const b of (data?.rows ?? []) as Baris[]) {
-    const r = await kirimSatu(b, d);
-    const { error: e2 } = await db.rpc("pos_email_hasil", { p_id: b.id, p_ok: r.ok, p_msg: r.msg, p_error: r.galat, p_ulang: r.ulang });
-    if (e2) d.log?.(`nota ${b.no}: hasil gagal dicatat`);
-    if (r.ok) hasil.kirim++; else if (r.ulang) hasil.ulang++; else hasil.gagal++;
-    if (!r.ok) d.log?.(`nota ${b.no} ke ${samar(b.email)}: ${r.galat}`);
-  }
+  try {
+    let pertama = true;
+    for (const b of (data?.rows ?? []) as Baris[]) {
+      if (!pertama) await d.tidur?.(JEDA_MS);
+      pertama = false;
+      const r = await kirimSatu(b, d);
+      const { error: e2 } = await db.rpc("pos_email_hasil", { p_id: b.id, p_ok: r.ok, p_msg: null, p_error: r.galat, p_ulang: r.ulang });
+      if (e2) d.log?.(`nota ${b.no}: hasil gagal dicatat`);
+      if (r.ok) hasil.kirim++; else if (r.ulang) hasil.ulang++; else hasil.gagal++;
+      if (!r.ok) d.log?.(`nota ${b.no} ke ${samar(b.email)}: ${r.galat}`);
+    }
+  } finally { await d.selesai?.(); }
   d.log?.(`kirim-nota-email: ${hasil.kirim} terkirim, ${hasil.ulang} diulang, ${hasil.gagal} gagal${hasil.alasan ? ", " + hasil.alasan : ""}`);
   return json(hasil);
 }

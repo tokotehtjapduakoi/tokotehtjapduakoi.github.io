@@ -491,18 +491,18 @@ function vWaNota(){const d=WA.data;if(!d&&!WA.sibuk&&!WA.galat)setTimeout(muatWa
     ${(d.lewat_kasir||[]).map(x=>baris(esc(x.name||"(tanpa nama)"),esc(x.n)+" nota")).join("")}
     ${(d.lewat_terakhir||[]).length?`<details><summary class="small">10 terakhir</summary>${d.lewat_terakhir.map(x=>`<p class="small">${esc(x.no)} · ${esc(x.name||"-")} · ${esc({menolak:"Tidak mau kasih email/WA",tidak_punya:"Tidak punya email & WA",lainnya:"Lainnya",kosong:"Tanpa alasan (aplikasi lama/offline)"}[x.alasan]||x.alasan)}${x.catatan?`: ${esc(x.catatan)}`:""}</p>`).join("")}</details>`:""}`:""}
   <button type="button" class="btn sm ghost" id="wa-muat"${WA.sibuk?" disabled":""}>Muat ulang</button></section>`}
-// Tahap 34: nota ke email (Resend, gratis 100/hari & 3.000/bulan). Sakelar mati bawaan sampai domain & kunci siap.
+// Tahap 34: nota ke email lewat Gmail khusus nota (±500/hari, batas aman 450). Sakelar mati bawaan sampai sandi aplikasi siap.
 function vEmailNota(e){return `<h3>Nota ke email (jalur utama)</h3>
   <div class="baris"><span>Kirim email otomatis: <b>${e.aktif?"MENYALA":"MATI"}</b></span><button type="button" class="btn sm${e.aktif?" ghost":""}" id="email-sakelar" data-aktif="${e.aktif?"0":"1"}"${WA.sibuk?" disabled":""}>${e.aktif?"Matikan":"Nyalakan"}</button></div>
-  <label>Batas email per hari<input id="email-hari" type="number" inputmode="numeric" min="1" max="5000" value="${esc(e.batas_harian)}"></label>
+  <label>Batas email per hari<input id="email-hari" type="number" inputmode="numeric" min="1" max="450" value="${esc(e.batas_harian)}"></label>
   <button type="button" class="btn sm ghost" id="email-simpan"${WA.sibuk?" disabled":""}>Simpan batas email</button>
   ${baris("Hari ini",esc(e.hari_ini))}${baris("Terkirim bulan ini",esc(e.terkirim))}${baris("Gagal",esc(e.gagal))}${baris("Menunggu dikirim",esc(e.antre))}
-  <p class="small muted">Layanan gratis Resend: 100 email/hari, 3.000/bulan. Lewat batas = email menunggu sampai besok.</p>
+  <p class="small muted">Dikirim dari Gmail khusus nota (gratis, Gmail membatasi ±500/hari). Kuota penuh = layar kasir meminta kirim lewat WA.</p>
   ${e.gagal_terakhir?`<p class="small muted">Gagal terakhir: ${esc(e.gagal_terakhir)}</p>`:""}`}
 function bindWaNota(){const t=(i,f)=>{const b=$(i);if(b)b.onclick=f};
   t("email-sakelar",()=>{const on=$("email-sakelar").dataset.aktif==="1";simpanWa({email_auto:on},on?"Email otomatis menyala.":"Email otomatis dimatikan.")});
   t("email-simpan",()=>{const h=digit($("email-hari").value);
-    if(h===""||Number(h)<1||Number(h)>5000){WA.galat="Batas email per hari 1 sampai 5000.";A.render();return}
+    if(h===""||Number(h)<1||Number(h)>450){WA.galat="Batas email per hari 1 sampai 450 (batas Gmail).";A.render();return}
     simpanWa({email_daily_limit:Number(h)},"Batas email disimpan.")});
   t("wa-sakelar",()=>{const on=$("wa-sakelar").dataset.aktif==="1";simpanWa({wa_auto:on},on?"Kirim otomatis menyala.":"Kirim otomatis dimatikan.")});
   t("wa-simpan",()=>{const h=digit($("wa-hari").value),b=digit($("wa-bulan").value);

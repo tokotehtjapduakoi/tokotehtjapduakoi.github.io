@@ -105,8 +105,8 @@ def test_antrean_dan_catatan_hanya_service_role(db, t):
 
 def test_ambil_hasil_dan_alamat_dibuang(db, t):
     atur(db, t, email_auto=True, email_daily_limit=1)
-    jual(db, t, t.payload(code="KKKKK23456", email="rina@gmail.com"))
-    jual(db, t, t.payload(code="QQQQQ23456", email="budi@gmail.com"))
+    assert jual(db, t, t.payload(code="KKKKK23456", email="rina@gmail.com"))["kirim"] == "email:antre"
+    assert jual(db, t, t.payload(code="QQQQQ23456", email="budi@gmail.com"))["kirim"] == "email:penuh"  # kuota Gmail harian
     a = ambil(db)
     assert len(a["rows"]) == 1 and a["rows"][0]["email"] == "rina@gmail.com" and a["rows"][0]["baris"][0]["qty"] == 2
     i = a["rows"][0]["id"]
@@ -125,6 +125,8 @@ def test_laporan_dan_sakelar_pemilik(db, t):
     d = json.loads(db.sql("select pos_wa_laporan()", sebagai=t.pemilik)[0][0])
     assert d["lewat"] == 1 and d["lewat_kasir"][0]["n"] == 1 and d["lewat_terakhir"][0]["alasan"] == "tidak_punya"
     assert d["email"]["antre"] == 1 and "rina" not in json.dumps(d)
+    with pytest.raises(SqlError, match="email_check"):
+        atur(db, t, email_daily_limit=451)                       # Gmail biasa ±500/hari
     with pytest.raises(SqlError, match="tidak dikenal"):
         atur(db, t, email_from="x@y.id")
     with pytest.raises(SqlError, match="Khusus pemilik"):

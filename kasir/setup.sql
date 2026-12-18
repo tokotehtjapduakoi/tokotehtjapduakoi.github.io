@@ -7690,15 +7690,16 @@ end $$;
 -- ===== Tahap 34 (19 Des 2026): nota ke EMAIL pelanggan (utama), WA cadangan, tanpa keduanya hanya dengan alasan =====
 -- Pemilik 19 Des: "Sementara email aja utama kan ? Wa cadangan" (menggantikan "WA wajib" pagi itu).
 -- Kasir memanggil pos_checkout_kirim = pos_checkout + langkah kirim nota dalam SATU transaksi (juga nota offline):
---   email benar -> antrean pos_email_queue (Edge Function kirim-nota-email, Resend, dari nota@dkandco.id);
+--   email benar -> antrean pos_email_queue (Edge Function kirim-nota-email, SMTP Gmail khusus nota, pemilik 19 Des:
+--   "Gmail aja"); kuota harian penuh -> 'penuh', kasir diminta kirim lewat WA;
 --   tanpa email, nomor WA benar -> antrean WA Tahap 32;  tanpa keduanya -> alasan, tercatat di pos_nota_lewat.
 -- Pesanan online tanpa isian kasir: nomor dari pesanan (pemicu Tahap 32), bukan lewat. Nota uji: tidak dikirim.
 -- Langkah kirim tidak pernah menggagalkan Lunas. Email hanya untuk nota: dibuang setelah terkirim/gagal/2 hari
 -- (tersisa bentuk samar a***@gmail.com). HP lama yang memanggil pos_checkout tetap jalan. Batalkan: kasir/batal-tahap34.sql.
 alter table public.pos_settings add column if not exists email_auto boolean not null default false;
-alter table public.pos_settings add column if not exists email_daily_limit int not null default 100;  -- Resend gratis: 100/hari, 3.000/bulan
+alter table public.pos_settings add column if not exists email_daily_limit int not null default 400;  -- Gmail biasa ±500/hari, sisakan ruang
 alter table public.pos_settings drop constraint if exists pos_settings_email_check;
-alter table public.pos_settings add constraint pos_settings_email_check check (email_daily_limit between 1 and 5000);
+alter table public.pos_settings add constraint pos_settings_email_check check (email_daily_limit between 1 and 450);
 
 create table if not exists public.pos_email_queue(
   id bigserial primary key,
@@ -7750,6 +7751,10 @@ begin
   if v_e is null then return 'email'; end if;
   if v_kode !~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$' then return 'tanpa_kode'; end if;
   if not exists (select 1 from pos_notas where id = p_nota and status = 'lunas') then return 'bukan_lunas'; end if;
+  if exists (select 1 from pos_email_queue where nota_id = p_nota) then return 'sudah'; end if;
+  -- kuota Gmail per hari (WITA): penuh = tidak diantrekan, kasir memakai WA
+  if (select count(*) from pos_email_queue where created_at >= date_trunc('day', now() at time zone 'Asia/Makassar') at time zone 'Asia/Makassar')
+     >= (select email_daily_limit from pos_settings where id = 1) then return 'penuh'; end if;
   insert into pos_email_queue(nota_id, email, email_samar, kode)
   values (p_nota, v_e, left(v_e, 1) || '***' || substr(v_e, position('@' in v_e)), v_kode)
   on conflict (nota_id) do nothing;
