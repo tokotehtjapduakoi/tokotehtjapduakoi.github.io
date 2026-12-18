@@ -2,11 +2,11 @@
 // palsu (_uji/test_kirim_nota_wa.mjs). index.ts hanya menyambungkan Deno.serve, env, dan klien Supabase service role.
 //
 // Dua pintu:
-//   POST /kirim-nota-wa            header x-cron-secret = WA_CRON_SECRET (Supabase Cron tiap menit): kirim antrean.
+//   POST /kirim-nota-wa            header x-cron-secret = WA_CRON_SECRET atau rahasia Vault (pg_cron tiap menit): kirim antrean.
 //   GET  /kirim-nota-wa/webhook    verifikasi webhook Meta (hub.verify_token = WA_VERIFY_TOKEN).
 //   POST /kirim-nota-wa/webhook    status pesan dari Meta, wajib X-Hub-Signature-256 (HMAC WA_APP_SECRET).
 // Semua rahasia hanya dari env (Supabase secrets), gagal tertutup per pintu: pintu kirim butuh WHATSAPP_TOKEN,
-// WHATSAPP_PHONE_ID, WA_CRON_SECRET; webhook (opsional) butuh WA_VERIFY_TOKEN, WA_APP_SECRET hanya untuk permintaannya sendiri.
+// WHATSAPP_PHONE_ID (+ rahasia cron); webhook (opsional) butuh WA_VERIFY_TOKEN, WA_APP_SECRET hanya untuk permintaannya sendiri.
 // WHATSAPP_TEMPLATE (bawaan nota_pembelian). Isi "hello_world" untuk uji sebelum template nota disetujui Meta.
 // Log tidak pernah memuat token atau nomor lengkap (hanya 4 digit terakhir).
 
@@ -14,7 +14,9 @@ export type Db = { rpc: (fn: string, args?: Record<string, unknown>) => PromiseL
 export type Deps = { env: (k: string) => string; db: () => Db; fetch: typeof fetch; log?: (s: string) => void };
 type Baris = { id: number; phone: string; kode: string; no: string; total: number; attempts: number };
 
-export const WAJIB_KIRIM = ["WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID", "WA_CRON_SECRET"];
+// WA_CRON_SECRET opsional: tanpa itu, header x-cron-secret dicocokkan dengan rahasia di Vault database (Tahap 33,
+// dibuat acak di database dan dikirim pg_cron), jadi tidak ada manusia yang perlu memegang rahasia ini.
+export const WAJIB_KIRIM = ["WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID"];
 export const WAJIB_HOOK = ["WA_VERIFY_TOKEN", "WA_APP_SECRET"];
 const GRAPH = "https://graph.facebook.com/v23.0"; // shortcut: versi Graph tetap, naikkan bila Meta mengumumkan versi ini usang
 const BATAS_BADAN = 256 * 1024;
@@ -82,8 +84,15 @@ async function kirimSatu(b: Baris, d: Deps) {
 }
 
 async function kirimAntrean(req: Request, d: Deps) {
-  if (!samaAman(req.headers.get("x-cron-secret") ?? "", d.env("WA_CRON_SECRET"))) return teks("Tidak diizinkan", 401);
+  const hdr = req.headers.get("x-cron-secret") ?? "";
   const db = d.db();
+  let boleh = false;
+  if (d.env("WA_CRON_SECRET")) boleh = samaAman(hdr, d.env("WA_CRON_SECRET"));
+  else if (/^[0-9a-f]{64}$/.test(hdr)) {
+    const { data, error } = await db.rpc("pos_wa_cron_cek", { p_secret: hdr });
+    boleh = !error && data === true;
+  }
+  if (!boleh) return teks("Tidak diizinkan", 401);
   const { data, error } = await db.rpc("pos_wa_ambil", { p_max: 20 });
   if (error) return json({ galat: "database" }, 500);
   const hasil = { kirim: 0, ulang: 0, gagal: 0, alasan: data?.alasan ?? null };

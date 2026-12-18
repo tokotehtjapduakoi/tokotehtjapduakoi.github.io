@@ -9,9 +9,9 @@ const RAHASIA = { WHATSAPP_TOKEN: 'TOKENPALSU123', WHATSAPP_PHONE_ID: '999', WHA
   WA_APP_SECRET: 'appsecret-palsu', WA_CRON_SECRET: 'cron-palsu' }
 const BARIS = { id: 7, phone: '6281234567890', kode: 'ABCDE23456', no: 'K261218-004', total: 37000, attempts: 0 }
 
-function siapkan({ env = RAHASIA, rows = [BARIS], alasan = null, jawab } = {}) {
+function siapkan({ env = RAHASIA, rows = [BARIS], alasan = null, jawab, cek = false } = {}) {
   const panggil = [], kirim = [], log = []
-  const db = { rpc: async (fn, args) => { panggil.push([fn, args]); return fn === 'pos_wa_ambil' ? { data: { rows, alasan }, error: null } : { data: 'ok', error: null } } }
+  const db = { rpc: async (fn, args) => { panggil.push([fn, args]); return fn === 'pos_wa_ambil' ? { data: { rows, alasan }, error: null } : fn === 'pos_wa_cron_cek' ? { data: cek, error: null } : { data: 'ok', error: null } } }
   const fetch = async (url, init) => { kirim.push({ url, init }); if (jawab instanceof Error) throw jawab; return jawab ? jawab() : Response.json({ messages: [{ id: 'wamid.SATU' }] }) }
   return { d: { env: k => env[k] ?? '', db: () => db, fetch, log: s => log.push(s) }, panggil, kirim, log }
 }
@@ -128,4 +128,21 @@ test('WHATSAPP_TEMPLATE=hello_world: template uji Meta en_US tanpa variabel; kos
   await handle(cron(), x.d)
   const t = JSON.parse(x.kirim[0].init.body).template
   assert.equal(t.name, 'nota_pembelian'); assert.equal(t.language.code, 'id')
+})
+
+test('tanpa WA_CRON_SECRET: header dicocokkan dengan rahasia Vault lewat pos_wa_cron_cek', async () => {
+  const VAULT = 'a'.repeat(64)
+  const env = { ...RAHASIA, WA_CRON_SECRET: '' }
+  let x = siapkan({ env, cek: true })
+  assert.equal((await handle(cron(VAULT), x.d)).status, 200)
+  assert.deepEqual(x.panggil[0], ['pos_wa_cron_cek', { p_secret: VAULT }])
+  assert.equal(x.kirim.length, 1)
+  x = siapkan({ env, cek: false })
+  assert.equal((await handle(cron(VAULT), x.d)).status, 401)
+  assert.equal(x.kirim.length, 0)
+  for (const s of ['', 'cron-palsu', 'A'.repeat(64), 'a'.repeat(63)]) {
+    x = siapkan({ env, cek: true })
+    assert.equal((await handle(cron(s), x.d)).status, 401, s)
+    assert.equal(x.panggil.length, 0, s)
+  }
 })

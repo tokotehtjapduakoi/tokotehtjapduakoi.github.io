@@ -187,3 +187,19 @@ def test_batal_tahap32(db, t):
     assert db.sql("select to_regclass('public.pos_wa_queue') is null") == [("t",)]
     assert db.sql("select count(*) from information_schema.columns where table_name = 'pos_settings' and column_name like 'wa_%'") == [("0",)]
     lunas(db, t, pesan_wa(db, t, phone=HP_WA, promo=False))  # pesanan online dengan nomor tetap jalan
+
+
+def test_cek_rahasia_cron_hanya_service_role(db, t):
+    for siapa in (ANON, t.kasir, t.pemilik):
+        with pytest.raises(SqlError, match="permission denied"):
+            db.sql("select pos_wa_cron_cek(repeat('a', 64))", sebagai=siapa)
+    # tanpa Vault (uji lokal) atau rahasia salah: selalu false
+    for s in ("repeat('a', 64)", "'x'", "null"):
+        assert db.sql(f"select pos_wa_cron_cek({s})", sebagai=LAYANAN) == [("f",)]
+
+
+def test_batal_tahap33_lalu_jalankan_ulang(db):
+    db.sql((AKAR / "kasir" / "batal-tahap33.sql").read_text())
+    assert db.sql("select count(*) from pg_proc where proname = 'pos_wa_cron_cek'") == [("0",)]
+    db.sql((AKAR / "kasir" / "setup.sql").read_text())
+    assert db.sql("select count(*) from pg_proc where proname = 'pos_wa_cron_cek'") == [("1",)]

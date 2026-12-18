@@ -7646,3 +7646,42 @@ revoke execute on function public.pos_wa_ambil(int), public.pos_wa_hasil(bigint,
   public.pos_wa_status(text, text, text) from public, anon, authenticated;
 grant execute on function public.pos_wa_ambil(int), public.pos_wa_hasil(bigint, boolean, text, text, boolean),
   public.pos_wa_status(text, text, text) to service_role;
+
+-- ===== Tahap 33 (19 Des 2026): penjadwal kirim-nota-wa tiap menit, rahasia cron dibuat di database =====
+-- Rahasia header x-cron-secret dibuat acak di Vault (tidak pernah dilihat manusia), pg_cron + pg_net memanggil
+-- Edge Function kirim-nota-wa tiap menit dengan rahasia itu, dan fungsi mencocokkannya lewat pos_wa_cron_cek (service_role).
+-- Di database tanpa Vault/pg_cron (uji lokal) bagian itu dilewati. Batalkan: kasir/batal-tahap33.sql.
+do $$
+begin
+  if exists (select 1 from pg_extension where extname = 'supabase_vault')
+     and not exists (select 1 from vault.secrets where name = 'wa_cron_secret') then
+    perform vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'wa_cron_secret',
+                                'Kasir Tahap 33: header x-cron-secret Edge Function kirim-nota-wa');
+  end if;
+end $$;
+
+create or replace function public.pos_wa_cron_cek(p_secret text) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare v text;
+begin
+  if p_secret is null or p_secret !~ '^[0-9a-f]{64}$'
+     or not exists (select 1 from pg_catalog.pg_extension where extname = 'supabase_vault') then return false; end if;
+  execute 'select decrypted_secret from vault.decrypted_secrets where name = $1' into v using 'wa_cron_secret';
+  return v is not null and v = p_secret;
+end $$;
+revoke execute on function public.pos_wa_cron_cek(text) from public, anon, authenticated;
+grant execute on function public.pos_wa_cron_cek(text) to service_role;
+
+do $$
+begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') and exists (select 1 from pg_extension where extname = 'pg_net')
+     and exists (select 1 from pg_extension where extname = 'supabase_vault') then
+    perform cron.schedule('kirim-nota-wa', '* * * * *', $c$
+      select net.http_post(
+        url := 'https://trqjrhgtvvfviwcdhccp.supabase.co/functions/v1/kirim-nota-wa',
+        headers := jsonb_build_object('content-type', 'application/json',
+                     'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'wa_cron_secret')),
+        body := '{}'::jsonb, timeout_milliseconds := 60000)
+    $c$);
+  end if;
+end $$;
