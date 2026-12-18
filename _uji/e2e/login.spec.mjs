@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { after, afterEach, before, test } from "node:test";
+import pg from "pg";
 import { bukaHalaman, chromium, jalankanServer, masuk, rpcSebagai, siapkanDb } from "./bantu.mjs";
 
 let db, server, browser;
@@ -40,6 +41,13 @@ test("setelah disetujui masuk layar jual", async () => {
   await page.getByRole("heading", { name: "Buka toko" }).waitFor(); // disetujui, tapi shift belum dibuka
   await rpcSebagai(server, "budi@uji.id", "pos_shift_open", { p_device: device, p_cash_start: 0 });
   await page.getByRole("button", { name: "Cek lagi" }).click();
+  // Laporan bahan buka (stok f) mengunci Jual; uji ini tentang login, jadi tandai "sudah lapor" lewat DB.
+  await page.getByRole("heading", { name: "Laporan bahan" }).waitFor();
+  const sql = new pg.Client({ connectionString: db.conninfo });
+  await sql.connect();
+  await sql.query("insert into pos_stock_counts(shift_id, by_user, kind) select id, cashier, 'buka' from pos_shifts where device = $1 and closed_at is null", [device]);
+  await sql.end();
+  await page.reload();
   await page.getByRole("button", { name: "Teh Tarik" }).waitFor();
   await context.close();
 });
