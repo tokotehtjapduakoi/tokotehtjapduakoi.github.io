@@ -171,6 +171,8 @@ const TEKS={menunggu_bayar:"Menunggu bayar",menunggu_cek:"Sudah bayar · menungg
 const ALASAN={tidak_dibayar:"pembayaran tidak ditemukan. Tunjukkan bukti bayar ke kasir.",habis_refund:"menu habis, uang dikembalikan. Temui kasir.",
   habis:"menu habis.",iseng:"pesanan tidak valid.",lainnya:"silakan tanya ke kasir."};
 const AKHIR=new Set(["diterima","ditolak","kedaluwarsa"]);
+// "Diterima" dulu (kasir ambil pesanan), kode nota/kartu baru ada setelah Lunas: tetap cek sampai 3 jam.
+const perluCek=o=>!AKHIR.has(o.status)||(o.status==="diterima"&&!o.claim&&Date.now()-o.at<3*3600e3);
 let tCek=null,tDetik=null;
 const BATAS_BAYAR=15*60e3,MEPET=3*60e3; // < 3 menit: hitung mundur berubah warna
 const statusLalu=new Map(); // kode -> status yang terakhir tampil (untuk animasi pergantian status)
@@ -191,7 +193,8 @@ function vKartu(o){const st=TEKS[o.status]?o.status:"menunggu_bayar",bayar=st===
       <div class="aksi"><button type="button" class="utama" data-sudah="${esc(o.code)}">Saya sudah bayar — kirim bukti</button></div></div>`:""}
     ${st==="menunggu_cek"?`<a class="wa" href="${esc(waBukti(o))}">Kirim ulang bukti ke WA</a>`:""}
     ${st==="kedaluwarsa"||(st==="ditolak"&&o.reason==="tidak_dibayar")?`${st==="kedaluwarsa"?`<p>Kalau sudah terlanjur bayar, hubungi toko / tunjukkan bukti ke kasir.</p>`:""}<a class="wa" href="${esc(waHubungi(o))}">Hubungi toko lewat WA</a>`:""}
-    ${st==="diterima"&&o.claim?`<a class="klaim" href="${esc((C.kolamUrl||"../kolam/"))}?kode=${encodeURIComponent(o.claim)}">Tarik kartu koimu + main gacha</a>`:""}
+    ${st==="diterima"&&o.claim?`<a class="nota-btn" href="../nota/?kode=${encodeURIComponent(o.claim)}">Lihat nota</a><a class="klaim" href="${esc((C.kolamUrl||"../kolam/"))}?kode=${encodeURIComponent(o.claim)}">Tarik kartu koimu + main gacha</a>`:""}
+    ${st==="diterima"&&!o.claim?`<p class="muted nota-tunggu">Tombol nota &amp; kartu koi muncul di sini setelah kasir menekan Lunas. Tidak muncul? Minta QR di HP kasir.</p>`:""}
     <p class="galat"></p>${(st==="ditolak"||st==="kedaluwarsa")?`<div class="aksi"><button type="button" data-tutup="${esc(o.code)}">Tutup</button></div>`:""}</div>`}
 function tampilStatus(){clearTimeout(tCek);clearInterval(tDetik);const x=daftarPesanan().filter(o=>Date.now()-o.at<24*3600e3);
   stEl.innerHTML=x.map(vKartu).join("");
@@ -208,11 +211,11 @@ function tampilStatus(){clearTimeout(tCek);clearInterval(tDetik);const x=daftarP
   // hitung mundur waktu bayar; < 1 menit: QR disembunyikan (gambar ulang kartu)
   if(stEl.querySelector(".hitung"))tDetik=setInterval(()=>{for(const h of stEl.querySelectorAll(".hitung")){const s=BATAS_BAYAR-(Date.now()-Number(h.dataset.at));
       if(s<60e3){tampilStatus();return}h.textContent=mmss(s);const sp=h.closest(".sisa");if(sp)sp.classList.toggle("mepet",s<MEPET)}},1000);
-  if(x.some(o=>!AKHIR.has(o.status)))tCek=setTimeout(cekStatus,10000)}
+  if(x.some(perluCek))tCek=setTimeout(cekStatus,10000)}
 function simpanStatus(code,status,reason,claim){tulis("menu.pesanan",daftarPesanan().map(o=>o.code===code?{...o,status,reason,...(claim?{claim}:{})}:o))}
 // Cek status pesanan yang belum selesai tiap 10 detik (hanya status + alasan tolak, tanpa data lain).
 async function cekStatus(){clearTimeout(tCek);if(document.hidden){tCek=setTimeout(cekStatus,10000);return}
-  for(const o of daftarPesanan().filter(o=>!AKHIR.has(o.status))){
+  for(const o of daftarPesanan().filter(perluCek)){
     try{const r=await rpc("pos_preorder_status",{p_code:o.code,p_device:HP}).catch(()=>rpc("pos_preorder_status",{p_code:o.code}));if(r&&TEKS[r.status])simpanStatus(o.code,r.status,r.reason||null,r.claim_code||null)}catch(e){}}
   tampilStatus()}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)cekStatus()});
