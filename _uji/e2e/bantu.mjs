@@ -151,4 +151,7 @@ export async function ambilFoto(page, foto) {
   const [fc] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Ambil foto bukti" }).click()]);
   await fc.setFiles(foto);
   await page.getByAltText("Pratinjau foto bukti").waitFor();
+  // Tahap 34: nomor WA wajib sebelum Lunas (nota asli). Mode uji / sudah terisi / sedang memilih alasan: dilewati.
+  const wa = page.locator("#wa-bayar");
+  if (await wa.count() && !(await wa.inputValue())) await wa.fill("081234567890");
 }

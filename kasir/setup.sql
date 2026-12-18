@@ -7686,3 +7686,83 @@ begin
     $c$) $s$;
   end if;
 end $$;
+
+-- ===== Tahap 34 (19 Des 2026): nomor WA wajib untuk tiap nota asli, nota langsung masuk antrean WA =====
+-- Pemilik 19 Des: "Ini harus dipaksa sih jangan jadi pilihan ... sop harus minta nomor wa dulu buat kirim nota".
+-- Kasir memanggil pos_checkout_wa = pos_checkout + langkah WA dalam SATU transaksi (juga untuk nota offline yang
+-- terkirim belakangan). Ada nomor -> antrean WA (bila sakelar Nota WA nyala). Tanpa nomor -> alasan wajib di HP,
+-- tercatat (kasir, waktu, alasan) di pos_wa_lewat, tampil di Atur -> Nota WA. Pesanan online tanpa nomor ketikan kasir:
+-- nomor dari pesanan (pemicu Tahap 32), tidak dicatat sebagai lewat. Langkah WA tidak pernah menggagalkan Lunas.
+-- HP dengan aplikasi lama yang masih memanggil pos_checkout tetap jalan. Batalkan: kasir/batal-tahap34.sql.
+create table if not exists public.pos_wa_lewat(
+  nota_id uuid primary key references public.pos_notas(id) on delete cascade,
+  cashier uuid not null,
+  alasan text not null check (alasan in ('menolak','tidak_punya','lainnya','kosong')),
+  catatan text not null default '' check (length(catatan) <= 80),
+  at timestamptz not null default now()
+);
+create index if not exists pos_wa_lewat_at on public.pos_wa_lewat(at);
+alter table public.pos_wa_lewat enable row level security;
+revoke all on table public.pos_wa_lewat from public, anon, authenticated;
+grant select, insert, update, delete on table public.pos_wa_lewat to service_role;
+
+-- Jawaban: hasil pos_checkout + 'wa' = antre | sudah | mati | nomor | tanpa_kode | lewat | online | uji | gagal.
+create or replace function public.pos_checkout_wa(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r jsonb; v_id uuid; v_wa text; v_kode text; v_alasan text := coalesce(nullif(p->>'wa_lewat', ''), 'kosong');
+begin
+  r := pos_checkout(p);  -- semua pemeriksaan kasir/nota di sana; galat = Lunas ditolak seperti biasa
+  v_id := (r->>'id')::uuid;
+  if not exists (select 1 from pos_notas where id = v_id and status = 'lunas' and cashier = auth.uid()) then
+    return r || '{"wa":"uji"}';
+  end if;
+  begin
+    v_wa := pos__wa_hp(p->>'wa_phone');
+    if v_wa is not null then
+      v_kode := upper(regexp_replace(coalesce(p->>'code', ''), '[\s-]', '', 'g'));
+      if not exists (select 1 from kk_receipts where pos_nota_id = v_id
+                       and code_hash = encode(extensions.digest(v_kode, 'sha256'), 'hex')) then
+        return r || '{"wa":"tanpa_kode"}';
+      end if;
+      return r || jsonb_build_object('wa', pos__wa_antre(v_id, v_wa, v_kode, 'kasir'));
+    end if;
+    if exists (select 1 from pos_preorders where nota_id = v_id) then return r || '{"wa":"online"}'; end if;
+    if v_alasan not in ('menolak', 'tidak_punya', 'lainnya') then v_alasan := 'kosong'; end if;
+    insert into pos_wa_lewat(nota_id, cashier, alasan, catatan)
+    values (v_id, auth.uid(), v_alasan, left(regexp_replace(trim(coalesce(p->>'wa_catatan', '')), '\s+', ' ', 'g'), 80))
+    on conflict (nota_id) do nothing;
+    return r || '{"wa":"lewat"}';
+  exception when others then
+    return r || '{"wa":"gagal"}';  -- WA tidak boleh pernah menggagalkan Lunas
+  end;
+end $$;
+revoke execute on function public.pos_checkout_wa(jsonb) from public, anon;
+grant execute on function public.pos_checkout_wa(jsonb) to authenticated;
+
+-- Laporan Nota WA pemilik + nota tanpa WA bulan ini (siapa, kapan, alasan). Tanpa nomor pelanggan.
+create or replace function public.pos_wa_laporan() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare s pos_settings; v_bulan timestamptz := date_trunc('month', now() at time zone 'Asia/Makassar') at time zone 'Asia/Makassar';
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  select * into s from pos_settings where id = 1;
+  return jsonb_build_object('aktif', s.wa_auto, 'batas_harian', s.wa_daily_limit, 'batas_bulan', s.wa_monthly_cap,
+    'biaya_per_pesan', s.wa_cost,
+    'terkirim', (select count(*) from pos_wa_queue where sent_at >= v_bulan and status = 'terkirim'),
+    'sampai', (select count(*) from pos_wa_queue where sent_at >= v_bulan and delivered_at is not null),
+    'gagal', (select count(*) from pos_wa_queue where created_at >= v_bulan and status = 'gagal'),
+    'antre', (select count(*) from pos_wa_queue where status = 'antre'),
+    'biaya', (select coalesce(sum(cost_est), 0) from pos_wa_queue where sent_at >= v_bulan),
+    'gagal_terakhir', (select left(last_error, 120) from pos_wa_queue where status = 'gagal' order by id desc limit 1),
+    'lewat', (select count(*) from pos_wa_lewat l join pos_notas n on n.id = l.nota_id where l.at >= v_bulan and n.status = 'lunas'),
+    'lewat_kasir', coalesce((select jsonb_agg(jsonb_build_object('name', x.name, 'n', x.n) order by x.n desc)
+       from (select coalesce(st.name, '') name, count(*) n from pos_wa_lewat l join pos_notas n on n.id = l.nota_id
+               left join kk_staff st on st.user_id = l.cashier
+              where l.at >= v_bulan and n.status = 'lunas' group by 1) x), '[]'::jsonb),
+    'lewat_terakhir', coalesce((select jsonb_agg(x order by x->>'at' desc) from (
+       select jsonb_build_object('no', n.no, 'name', coalesce(st.name, ''), 'alasan', l.alasan, 'catatan', l.catatan, 'at', l.at) x
+         from pos_wa_lewat l join pos_notas n on n.id = l.nota_id left join kk_staff st on st.user_id = l.cashier
+        where n.status = 'lunas' order by l.at desc limit 10) y), '[]'::jsonb));
+end $$;
+revoke execute on function public.pos_wa_laporan() from public, anon;
+grant execute on function public.pos_wa_laporan() to authenticated;

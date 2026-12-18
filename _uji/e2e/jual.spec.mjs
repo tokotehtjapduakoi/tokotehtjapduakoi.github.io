@@ -80,11 +80,12 @@ test("QR Selesai: nota online (rincian + tarik kartu koi) dan Kirim nota ke WA p
   const kode = (await page.locator("#kode-klaim").innerText()).trim();
   assert.match(kode, /^[A-Z0-9]{5}-[A-Z0-9]{5}$/);
   assert.equal(await page.locator(".qr").getAttribute("data-link"), `https://koi.dkandco.id/nota/?kode=${kode}`);
-  // Kirim ke WA pelanggan: nomor opsional, teks ringkas + tautan nota online (nomor tidak disimpan)
-  assert.ok((await page.locator("#kirim-wa").getAttribute("href")).startsWith("https://wa.me/?text="));
-  await page.getByLabel(/No. WhatsApp pelanggan/).fill("0812-3456-7890");
+  // Kirim ke WA pelanggan: nomor dari layar Bayar (Tahap 34, wajib) sudah terisi; kirim otomatis mati = kasir diminta menekan tombol
+  assert.ok((await page.locator("#kirim-wa").getAttribute("href")).startsWith("https://wa.me/6281234567890?text="));
+  await page.locator("#wa-status", { hasText: "Tekan \"Kirim nota ke WA\"" }).waitFor();
+  await page.getByLabel(/No. WhatsApp pelanggan/).fill("0813-1111-2222");
   const wa = await page.locator("#kirim-wa").getAttribute("href");
-  assert.ok(wa.startsWith("https://wa.me/6281234567890?text="), wa);
+  assert.ok(wa.startsWith("https://wa.me/6281311112222?text="), wa);
   assert.ok(decodeURIComponent(wa).includes("Total Rp30.000") && decodeURIComponent(wa).includes(`/nota/?kode=${kode}`), wa);
   // Halaman nota online (anon): rincian nota ini + tombol tarik kartu koi; kode salah = tidak ditemukan
   const p2 = await context.newPage();
@@ -175,7 +176,7 @@ test("kode bentrok diulang otomatis dengan kode baru", async () => {
   const { context, page, buka } = await bukaHalaman(browser, server);
   await siap(page, buka);
   const kode = [];
-  await page.route("**/rest/v1/rpc/pos_checkout", async (route) => {
+  await page.route("**/rest/v1/rpc/pos_checkout_wa", async (route) => {
     kode.push(route.request().postDataJSON().p.code);
     if (kode.length === 1) return route.fulfill({ status: 400, contentType: "application/json",
       body: JSON.stringify({ message: "Kode bentrok, coba lagi" }) });
@@ -269,5 +270,33 @@ test("cetak nota di Bluefy tiruan: bawaan Bluetooth, printer dipilih saat ketuka
   assert.deepEqual(bt.panggil, [{ aktif: true, saring: true }], "requestDevice sekali, saat ketukan masih aktif, dengan saringan");
   assert.deepEqual(bt.awal, [0x1b, 0x40]);
   assert.equal(await page.getByText(/Nota tidak tercetak/).count(), 0);
+  await context.close();
+});
+
+test("Tahap 34: nomor WA wajib sebelum Lunas, tanpa WA hanya dengan alasan yang tercatat", async () => {
+  const { context, page, buka } = await bukaHalaman(browser, server);
+  await siap(page, buka);
+  await isiKeranjang(page);
+  await page.getByRole("button", { name: "Bayar", exact: true }).click();
+  await page.getByRole("button", { name: "QRIS" }).click();
+  const [fc] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Ambil foto bukti" }).click()]);
+  await fc.setFiles(foto);
+  await page.getByAltText("Pratinjau foto bukti").waitFor();
+  const lunas = page.getByRole("button", { name: "Lunas" });
+  assert.ok(await lunas.isDisabled(), "tanpa nomor WA: Lunas mati");
+  await page.locator("#wa-bayar").fill("0812");
+  await page.getByText("Nomor WA belum benar").waitFor();
+  assert.ok(await lunas.isDisabled());
+  await page.getByRole("button", { name: "Pelanggan tidak mau / tidak punya WA" }).click();
+  assert.ok(await lunas.isDisabled(), "belum pilih alasan: Lunas mati");
+  await page.getByRole("button", { name: "Lainnya" }).click();
+  assert.ok(await lunas.isDisabled(), "Lainnya tanpa alasan singkat: Lunas mati");
+  await page.getByLabel("Alasan singkat (wajib)").fill("HP mati");
+  assert.ok(!(await lunas.isDisabled()));
+  await lunas.click();
+  await page.locator("#wa-status", { hasText: "Tanpa WA (Lainnya), sudah tercatat" }).waitFor();
+  const no = (await page.locator(".selesai .kode").first().innerText()).trim();
+  const { rows } = await sql.query("select l.alasan, l.catatan from pos_wa_lewat l join pos_notas n on n.id = l.nota_id where n.no = $1", [no]);
+  assert.deepEqual(rows, [{ alasan: "lainnya", catatan: "HP mati" }]);
   await context.close();
 });

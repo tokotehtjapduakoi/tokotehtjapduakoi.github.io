@@ -475,7 +475,7 @@ async function muatWa(){WA.sibuk=true;WA.galat="";A.render();
 async function simpanWa(p,pesan){WA.sibuk=true;WA.galat="";WA.hasil="";A.render();
   try{WA.data=await A.rpc("pos_wa_atur",{p});WA.hasil=pesan}catch(e){WA.galat=A.errMsg(e)}WA.sibuk=false;A.render()}
 function vWaNota(){const d=WA.data;if(!d&&!WA.sibuk&&!WA.galat)setTimeout(muatWa,0);
-  const kepala=`<section class="card" id="wa-nota"><h3>Nota otomatis ke WA</h3><p class="small muted">Setelah Lunas, nota dikirim dari nomor WA toko lewat layanan resmi Meta (bayar per pesan). Selama mati, kasir tetap memakai tombol "Kirim nota ke WA" seperti biasa.</p>
+  const kepala=`<section class="card" id="wa-nota"><h3>Nota otomatis ke WA</h3><p class="small muted">Setelah Lunas, nota dikirim dari nomor WA toko lewat layanan resmi Meta (bayar per pesan). Nomor WA pelanggan wajib di setiap nota. Selama mati, kasir diminta menekan tombol "Kirim nota ke WA" (dari HP kasir).</p>
     ${WA.galat?`<p class="err" role="alert">${esc(WA.galat)}</p>`:""}${WA.hasil?`<p class="hasil" role="status"><b>${esc(WA.hasil)}</b></p>`:""}`;
   if(!d)return kepala+(WA.sibuk?A.kerangka(2):"")+`</section>`;
   return kepala+`<div class="baris"><span>Kirim otomatis: <b>${d.aktif?"MENYALA":"MATI"}</b></span><button type="button" class="btn sm${d.aktif?" ghost":""}" id="wa-sakelar" data-aktif="${d.aktif?"0":"1"}"${WA.sibuk?" disabled":""}>${d.aktif?"Matikan":"Nyalakan"}</button></div>
@@ -486,6 +486,9 @@ function vWaNota(){const d=WA.data;if(!d&&!WA.sibuk&&!WA.galat)setTimeout(muatWa
   ${baris("Perkiraan biaya",`${esc(rp(d.biaya))} dari batas ${esc(rp(d.batas_bulan))}`)}
   <p class="small muted">Dihitung ${esc(rp(d.biaya_per_pesan))} per pesan. Tagihan asli ada di Meta Business. Batas tercapai = pengiriman berhenti sampai besok/bulan depan.</p>
   ${d.gagal_terakhir?`<p class="small muted">Gagal terakhir: ${esc(d.gagal_terakhir)}</p>`:""}
+  ${d.lewat!=null?`<h3>Nota tanpa WA bulan ini: ${esc(d.lewat)}</h3><p class="small muted">Nomor WA wajib di layar Bayar. Tanpa WA hanya dengan alasan, tercatat atas nama kasir.</p>
+    ${(d.lewat_kasir||[]).map(x=>baris(esc(x.name||"(tanpa nama)"),esc(x.n)+" nota")).join("")}
+    ${(d.lewat_terakhir||[]).length?`<details><summary class="small">10 terakhir</summary>${d.lewat_terakhir.map(x=>`<p class="small">${esc(x.no)} · ${esc(x.name||"-")} · ${esc({menolak:"Tidak mau kasih nomor",tidak_punya:"Tidak punya WA",lainnya:"Lainnya",kosong:"Tanpa alasan (aplikasi lama/offline)"}[x.alasan]||x.alasan)}${x.catatan?`: ${esc(x.catatan)}`:""}</p>`).join("")}</details>`:""}`:""}
   <button type="button" class="btn sm ghost" id="wa-muat"${WA.sibuk?" disabled":""}>Muat ulang</button></section>`}
 function bindWaNota(){const t=(i,f)=>{const b=$(i);if(b)b.onclick=f};
   t("wa-sakelar",()=>{const on=$("wa-sakelar").dataset.aktif==="1";simpanWa({wa_auto:on},on?"Kirim otomatis menyala.":"Kirim otomatis dimatikan.")});
