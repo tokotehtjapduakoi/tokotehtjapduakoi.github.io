@@ -1488,7 +1488,12 @@ function render(){const app=$("app");
   const L=window.KasirLayar&&KasirLayar.setelan(); // layar tambahan (bawaan mati): mode dapur membuka Antrean, layar pelanggan ikut keranjang
   if(L&&L.dapur&&S.screen==="jual"&&!render.dapur){render.dapur=1;S.tab="antrean"}
   document.body.classList.toggle("dapur",!!(L&&L.dapur&&S.tab==="antrean"));
-  app.innerHTML=V[0]();V[1]();const o=$("out");if(o)o.onclick=()=>keluar(false);
+  // Render ulang di latar (absen, aturan tutup, stok) saat kasir mengetik: kolom yang sama tetap fokus, ketikan tidak hilang, keyboard HP tidak tertutup.
+  const fa=document.activeElement,fid=fa&&fa.id&&app.contains(fa)&&/^(INPUT|TEXTAREA|SELECT)$/.test(fa.tagName)?fa.id:null;
+  let fs=null;try{if(fid&&fa.selectionStart!=null)fs=[fa.selectionStart,fa.selectionEnd]}catch(e){}
+  app.innerHTML=V[0]();V[1]();
+  if(fid){const e=$(fid);if(e&&e!==document.activeElement&&app.contains(e)){e.focus({preventScroll:true});try{if(fs)e.setSelectionRange(fs[0],fs[1])}catch(x){}}}
+  const o=$("out");if(o)o.onclick=()=>keluar(false);
   if(L&&L.pelanggan&&S.screen==="jual")KasirLayar.kirim(dataLayar());
   // Ganti layar/tab: masuk dengan fade+geser singkat (CSS .ganti). Render ulang di layar yang sama tidak beranimasi.
   const kunci=[S.screen,S.tab,S.tab==="jual"?J.tahap:"",N.sel?1:0].join("|");
