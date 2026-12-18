@@ -7,13 +7,14 @@ const ENV = { GMAIL_USER: 'nota.uji@gmail.com', GMAIL_APP_PASSWORD: 'abcdefghijk
 const BARIS = { id: 7, email: 'rina@gmail.com', kode: 'ABCDE23456', no: 'K261219-004', total: 37000, at: '2026-12-19T05:00:00Z',
   nama: '<b>Rina</b>', baris: [{ qty: 2, item: 'Teh Tarik', varian: '14 oz', harga: 15000 }, { qty: 1, item: 'Es <script>', varian: 'SIZE L', harga: 7000, gratis: true }] }
 
-function siapkan({ env = ENV, rows = [BARIS], galat, cek = false } = {}) {
-  const panggil = [], surat = [], log = [], tidur = []
+function siapkan({ env = ENV, rows = [BARIS], galat, cek = false, jawab } = {}) {
+  const panggil = [], surat = [], log = [], tidur = [], api = []
   let ditutup = 0
   const db = { rpc: async (fn, args) => { panggil.push([fn, args]); return fn === 'pos_email_ambil' ? { data: { rows, alasan: null }, error: null } : fn === 'pos_wa_cron_cek' ? { data: cek, error: null } : { data: 'ok', error: null } } }
   const kirim = async (m) => { surat.push(m); if (galat) throw new Error(galat) }
-  return { d: { env: k => env[k] ?? '', db: () => db, kirim, tidur: async ms => { tidur.push(ms) }, selesai: async () => { ditutup++ }, log: s => log.push(s) },
-    panggil, surat, log, tidur, ditutup: () => ditutup }
+  const fetch = async (url, init) => { api.push({ url, init }); if (jawab instanceof Error) throw jawab; return jawab ? jawab() : Response.json({ id: 'msg_1' }) }
+  return { d: { env: k => env[k] ?? '', db: () => db, kirim, fetch, tidur: async ms => { tidur.push(ms) }, selesai: async () => { ditutup++ }, log: s => log.push(s) },
+    panggil, surat, log, tidur, api, ditutup: () => ditutup }
 }
 const cron = (s = 'cron-palsu') => new Request('https://x.supabase.co/functions/v1/kirim-nota-email', { method: 'POST', headers: { 'x-cron-secret': s } })
 const hasil = p => p.filter(([f]) => f === 'pos_email_hasil').map(([, a]) => a)
@@ -27,7 +28,7 @@ test('sukses: email lewat Gmail, jeda antar-email, sambungan ditutup, sandi & al
   assert.ok(s.surat[0].html.includes('https://koi.dkandco.id/nota/?kode=ABCDE-23456'))
   assert.deepEqual(s.tidur, [JEDA_MS])
   assert.equal(s.ditutup(), 1)
-  assert.deepEqual(hasil(s.panggil)[0], { p_id: 7, p_ok: true, p_msg: null, p_error: null, p_ulang: false })
+  assert.deepEqual(hasil(s.panggil)[0], { p_id: 7, p_ok: true, p_msg: 'gmail', p_error: null, p_ulang: false })
   const g = siapkan({ galat: '535 5.7.8 Username and Password not accepted abcdefghijklmnop rina@gmail.com' })
   await handle(cron(), g.d)
   const h = hasil(g.panggil)[0]
@@ -54,6 +55,7 @@ test('isi email: teks di-escape, tanpa "oz", voucher Rp0', () => {
 
 test('gagal tertutup: tanpa sandi 503, rahasia salah 401, GET 405', async () => {
   assert.equal((await handle(cron(), siapkan({ env: { GMAIL_USER: 'a@gmail.com', WA_CRON_SECRET: 'cron-palsu' } }).d)).status, 503)
+  assert.equal((await handle(cron(), siapkan({ env: { RESEND_API_KEY: 're_x', WA_CRON_SECRET: 'cron-palsu' } }).d)).status, 200)  // Resend saja: jalan
   const s = siapkan()
   assert.equal((await handle(cron('salah-salah'), s.d)).status, 401)
   assert.equal(s.surat.length, 0)
@@ -69,4 +71,43 @@ test('golongan galat SMTP', () => {
   assert.equal(golongkan('connection reset'), true)
   assert.equal(golongkan('535 5.7.8 Username and Password not accepted'), false)
   assert.equal(golongkan('550 5.1.1 The email account that you tried to reach does not exist'), false)
+})
+
+const RESEND = { ...ENV, RESEND_API_KEY: 're_PALSU123' }
+
+test('Gmail gagal/kuota habis + ada RESEND_API_KEY: dikirim lewat Resend (idempoten), jalur tercatat', async () => {
+  const s = siapkan({ env: RESEND, galat: '550 5.4.5 Daily user sending quota exceeded' })
+  assert.deepEqual(await (await handle(cron(), s.d)).json(), { kirim: 1, ulang: 0, gagal: 0, alasan: null })
+  assert.equal(s.surat.length, 1)                                   // Gmail dicoba dulu
+  assert.equal(s.api[0].url, 'https://api.resend.com/emails')
+  assert.equal(s.api[0].init.headers.authorization, 'Bearer re_PALSU123')
+  assert.equal(s.api[0].init.headers['idempotency-key'], 'nota-7')
+  const b = JSON.parse(s.api[0].init.body)
+  assert.deepEqual(b.to, ['rina@gmail.com']); assert.equal(b.from, 'Toko Teh Tjap Dua Koi <nota@dkandco.id>')
+  assert.equal(hasil(s.panggil)[0].p_msg, 'resend:msg_1')
+})
+
+test('Gmail berhasil: Resend tidak dipanggil; tanpa kunci Resend: tidak ada cadangan email', async () => {
+  const s = siapkan({ env: RESEND })
+  await handle(cron(), s.d)
+  assert.equal(s.api.length, 0)
+  const g = siapkan({ galat: '550 5.1.1 does not exist' })
+  await handle(cron(), g.d)
+  assert.equal(g.api.length, 0)
+  assert.equal(hasil(g.panggil)[0].p_ok, false)
+})
+
+test('keduanya gagal: galat keduanya dicatat tanpa kunci/alamat; diulang bila salah satu sementara', async () => {
+  for (const [galat, jawab, ulang] of [
+    ['535 5.7.8 Username and Password not accepted', () => new Response('{"name":"validation_error","message":"domain not verified rina@gmail.com"}', { status: 403 }), false],
+    ['535 5.7.8 bad', () => new Response('{}', { status: 503 }), true],
+    ['421 4.7.0 later', () => new Response('{}', { status: 422 }), true],
+    ['535 5.7.8 bad', new TypeError('fetch failed'), true]]) {
+    const s = siapkan({ env: RESEND, galat, jawab })
+    await handle(cron(), s.d)
+    const h = hasil(s.panggil)[0]
+    assert.equal(h.p_ok, false); assert.equal(h.p_ulang, ulang)
+    assert.ok(h.p_error.startsWith('gmail: ') && h.p_error.includes('| resend: '))
+    assert.ok(!h.p_error.includes('re_PALSU123') && !h.p_error.includes('rina@gmail.com'))
+  }
 })

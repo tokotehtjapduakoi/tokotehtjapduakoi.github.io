@@ -7691,7 +7691,7 @@ end $$;
 -- Pemilik 19 Des: "Sementara email aja utama kan ? Wa cadangan" (menggantikan "WA wajib" pagi itu).
 -- Kasir memanggil pos_checkout_kirim = pos_checkout + langkah kirim nota dalam SATU transaksi (juga nota offline):
 --   email benar -> antrean pos_email_queue (Edge Function kirim-nota-email, SMTP Gmail khusus nota, pemilik 19 Des:
---   "Gmail aja"); kuota harian penuh -> 'penuh', kasir diminta kirim lewat WA;
+--   "Gmail aja"; Resend cadangan bila Gmail gagal dan kuncinya ada); kuota harian penuh -> 'penuh', kasir kirim lewat WA;
 --   tanpa email, nomor WA benar -> antrean WA Tahap 32;  tanpa keduanya -> alasan, tercatat di pos_nota_lewat.
 -- Pesanan online tanpa isian kasir: nomor dari pesanan (pemicu Tahap 32), bukan lewat. Nota uji: tidak dikirim.
 -- Langkah kirim tidak pernah menggagalkan Lunas. Email hanya untuk nota: dibuang setelah terkirim/gagal/2 hari
@@ -7699,7 +7699,7 @@ end $$;
 alter table public.pos_settings add column if not exists email_auto boolean not null default false;
 alter table public.pos_settings add column if not exists email_daily_limit int not null default 400;  -- Gmail biasa ±500/hari, sisakan ruang
 alter table public.pos_settings drop constraint if exists pos_settings_email_check;
-alter table public.pos_settings add constraint pos_settings_email_check check (email_daily_limit between 1 and 450);
+alter table public.pos_settings add constraint pos_settings_email_check check (email_daily_limit between 1 and 550);  -- Gmail ±450 aman + Resend gratis 100 (cadangan)
 
 create table if not exists public.pos_email_queue(
   id bigserial primary key,
@@ -7870,7 +7870,8 @@ begin
       'terkirim', (select count(*) from pos_email_queue where sent_at >= v_bulan and status = 'terkirim'),
       'gagal', (select count(*) from pos_email_queue where created_at >= v_bulan and status = 'gagal'),
       'antre', (select count(*) from pos_email_queue where status = 'antre'),
-      'gagal_terakhir', (select left(last_error, 120) from pos_email_queue where status = 'gagal' order by id desc limit 1)),
+      'gagal_terakhir', (select left(last_error, 120) from pos_email_queue where status = 'gagal' order by id desc limit 1),
+      'lewat_resend', (select count(*) from pos_email_queue where sent_at >= v_bulan and msg_id like 'resend:%')),
     'lewat', (select count(*) from pos_nota_lewat l join pos_notas n on n.id = l.nota_id where l.at >= v_bulan and n.status = 'lunas'),
     'lewat_kasir', coalesce((select jsonb_agg(jsonb_build_object('name', x.name, 'n', x.n) order by x.n desc)
        from (select coalesce(st.name, '') name, count(*) n from pos_nota_lewat l join pos_notas n on n.id = l.nota_id

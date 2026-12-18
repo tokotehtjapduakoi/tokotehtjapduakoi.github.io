@@ -126,7 +126,7 @@ def test_laporan_dan_sakelar_pemilik(db, t):
     assert d["lewat"] == 1 and d["lewat_kasir"][0]["n"] == 1 and d["lewat_terakhir"][0]["alasan"] == "tidak_punya"
     assert d["email"]["antre"] == 1 and "rina" not in json.dumps(d)
     with pytest.raises(SqlError, match="email_check"):
-        atur(db, t, email_daily_limit=451)                       # Gmail biasa ±500/hari
+        atur(db, t, email_daily_limit=551)                       # Gmail ±450 + Resend 100
     with pytest.raises(SqlError, match="tidak dikenal"):
         atur(db, t, email_from="x@y.id")
     with pytest.raises(SqlError, match="Khusus pemilik"):

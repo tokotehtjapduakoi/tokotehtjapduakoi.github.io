@@ -1,17 +1,21 @@
 // Inti Edge Function "kirim-nota-email" (Kasir Tahap 34). Tanpa Deno/npm supaya bisa diuji di Node dengan SMTP & database
 // palsu (_uji/test_kirim_nota_email.mjs). Satu pintu: POST dengan header x-cron-secret (pg_cron tiap menit).
-// Pengiriman lewat SMTP Gmail (index.ts menyuntikkan d.kirim). Jeda antar-email supaya akun tidak ditandai spam.
-// Gagal tertutup: tanpa GMAIL_USER/GMAIL_APP_PASSWORD -> 503; rahasia cron salah -> 401. Semua teks dari database di-escape;
+// Urutan (pemilik 19 Des): 1) SMTP Gmail (index.ts menyuntikkan d.kirim), 2) Resend bila Gmail gagal/kuota habis dan
+// RESEND_API_KEY ada, 3) WA lewat kasir (bukan di sini). Jeda antar-email supaya akun tidak ditandai spam.
+// Gagal tertutup: tanpa Gmail (GMAIL_USER + GMAIL_APP_PASSWORD) dan tanpa RESEND_API_KEY -> 503; rahasia cron salah -> 401. Semua teks dari database di-escape;
 // tautan nota dibangun di sini dari kode klaim yang sudah divalidasi. Log tanpa sandi atau alamat lengkap.
 
 export type Db = { rpc: (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: any; error: any }> };
 export type Surat = { dari: string; ke: string; subjek: string; html: string; text: string };
-export type Deps = { env: (k: string) => string; db: () => Db; kirim: (m: Surat) => Promise<void>;
+export type Deps = { env: (k: string) => string; db: () => Db; kirim: (m: Surat) => Promise<void>; fetch?: typeof fetch;
   tidur?: (ms: number) => Promise<void>; selesai?: () => Promise<void>; log?: (s: string) => void };
 type Item = { qty: number; item: string; varian: string; opsi?: string; harga: number; gratis?: boolean };
 type Baris = { id: number; email: string; kode: string; no: string; total: number; at?: string; nama?: string; baris?: Item[] };
 
-export const WAJIB = ["GMAIL_USER", "GMAIL_APP_PASSWORD"];
+const adaGmail = (d: Deps) => !!(d.env("GMAIL_USER") && d.env("GMAIL_APP_PASSWORD"));
+const adaResend = (d: Deps) => !!(d.env("RESEND_API_KEY") && d.fetch);
+const RESEND = "https://api.resend.com/emails";
+const DARI_RESEND = "Toko Teh Tjap Dua Koi <nota@dkandco.id>";
 export const JEDA_MS = 1500;
 const NOTA = "https://koi.dkandco.id/nota/?kode=";
 const NAMA = "Toko Teh Tjap Dua Koi";
@@ -66,23 +70,51 @@ export function golongkan(pesan: string) {
   return kode === "4";
 }
 
-async function kirimSatu(b: Baris, d: Deps) {
-  const sandi = d.env("GMAIL_APP_PASSWORD");
+type Hasil = { ok: boolean; msg: string | null; galat: string | null; ulang: boolean };
+
+async function lewatGmail(b: Baris, e: ReturnType<typeof isiEmail>, d: Deps): Promise<Hasil> {
   try {
-    const e = isiEmail(b);
     const dari = `${(d.env("EMAIL_FROM") || NAMA).replace(/[<>"\r\n]/g, "")} <${d.env("GMAIL_USER")}>`;
     await d.kirim({ dari, ke: b.email, subjek: e.subjek, html: e.html, text: e.text });
-    return { ok: true, galat: null, ulang: false };
+    return { ok: true, msg: "gmail", galat: null, ulang: false };
   } catch (err) {
     const m = String((err as Error)?.message ?? err);
-    if (m === "kode tidak valid") return { ok: false, galat: m, ulang: false };
-    return { ok: false, galat: bersih(m, sandi), ulang: golongkan(m) };
+    return { ok: false, msg: null, galat: "gmail: " + bersih(m, d.env("GMAIL_APP_PASSWORD")), ulang: golongkan(m) };
   }
 }
 
+// ok | ulang (5xx/429/jaringan) | gagal (4xx lain: alamat ditolak, domain belum diverifikasi, kunci salah)
+async function lewatResend(b: Baris, e: ReturnType<typeof isiEmail>, d: Deps): Promise<Hasil> {
+  const kunci = d.env("RESEND_API_KEY");
+  try {
+    const r = await d.fetch!(RESEND, {
+      method: "POST",
+      headers: { authorization: `Bearer ${kunci}`, "content-type": "application/json", "idempotency-key": `nota-${b.id}` },
+      body: JSON.stringify({ from: d.env("EMAIL_FROM_RESEND") || DARI_RESEND, to: [b.email], subject: e.subjek, html: e.html, text: e.text }),
+      signal: AbortSignal.timeout(15000),
+    });
+    const isi = await r.json().catch(() => ({}));
+    if (r.ok) return { ok: true, msg: "resend:" + String(isi?.id ?? "").slice(0, 100), galat: null, ulang: false };
+    return { ok: false, msg: null, galat: "resend: " + bersih(`${r.status} ${isi?.name ?? ""} ${isi?.message ?? ""}`.trim(), kunci), ulang: r.status === 429 || r.status >= 500 };
+  } catch (err) {
+    return { ok: false, msg: null, galat: "resend: jaringan " + ((err as Error)?.name ?? "galat"), ulang: true };
+  }
+}
+
+async function kirimSatu(b: Baris, d: Deps): Promise<Hasil> {
+  let e: ReturnType<typeof isiEmail>;
+  try { e = isiEmail(b); } catch { return { ok: false, msg: null, galat: "kode tidak valid", ulang: false }; }
+  let g: Hasil | null = null;
+  if (adaGmail(d)) { g = await lewatGmail(b, e, d); if (g.ok) return g; }
+  if (!adaResend(d)) return g!;
+  const r = await lewatResend(b, e, d);
+  if (r.ok || !g) return r;
+  // keduanya gagal: diulang bila salah satunya sementara; galat keduanya dicatat
+  return { ok: false, msg: null, galat: `${g.galat} | ${r.galat}`.slice(0, 300), ulang: g.ulang || r.ulang };
+}
+
 export async function handle(req: Request, d: Deps): Promise<Response> {
-  const kurang = WAJIB.filter((k) => !d.env(k));
-  if (kurang.length) { d.log?.("kirim-nota-email belum diatur: " + kurang.join(", ")); return teks("Belum diatur", 503); }
+  if (!adaGmail(d) && !adaResend(d)) { d.log?.("kirim-nota-email belum diatur: GMAIL_USER + GMAIL_APP_PASSWORD atau RESEND_API_KEY"); return teks("Belum diatur", 503); }
   if (req.method !== "POST") return teks("Metode tidak didukung", 405);
   const hdr = req.headers.get("x-cron-secret") ?? "";
   const db = d.db();
@@ -103,7 +135,7 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
       if (!pertama) await d.tidur?.(JEDA_MS);
       pertama = false;
       const r = await kirimSatu(b, d);
-      const { error: e2 } = await db.rpc("pos_email_hasil", { p_id: b.id, p_ok: r.ok, p_msg: null, p_error: r.galat, p_ulang: r.ulang });
+      const { error: e2 } = await db.rpc("pos_email_hasil", { p_id: b.id, p_ok: r.ok, p_msg: r.msg, p_error: r.galat, p_ulang: r.ulang });
       if (e2) d.log?.(`nota ${b.no}: hasil gagal dicatat`);
       if (r.ok) hasil.kirim++; else if (r.ulang) hasil.ulang++; else hasil.gagal++;
       if (!r.ok) d.log?.(`nota ${b.no} ke ${samar(b.email)}: ${r.galat}`);
