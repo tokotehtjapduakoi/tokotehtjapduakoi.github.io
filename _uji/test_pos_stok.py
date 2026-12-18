@@ -326,7 +326,8 @@ def test_hak_fungsi_eksplisit(db):
                                   "and p.proname like 'pos%' and has_function_privilege('service_role', p.oid, 'execute')")}
     assert boleh == {"pos_stock_status", "pos_ingredient_save", "pos_recipe_set", "pos_recipe_template_c", "pos_stock_in",
                      "pos_stock_produce", "pos_stock_adjust", "pos_stock_count_owner", "pos_stock_report", "pos_backup", "pos_menu_margin", "pos_expiry_set", "pos_supplier_set",
-                     "pos_wa_ambil", "pos_wa_hasil", "pos_wa_status", "pos_wa_cron_cek"}  # Tahap 32: hanya Edge Function kirim-nota-wa
+                     "pos_wa_ambil", "pos_wa_hasil", "pos_wa_status", "pos_wa_cron_cek",
+                     "pos_email_ambil", "pos_email_hasil"}  # Tahap 32/34: hanya Edge Function kirim-nota-wa / kirim-nota-email
     for t in ("pos_ingredients", "pos_recipes", "pos_stock_moves", "pos_stock_counts"):
         assert db.sql(f"select relrowsecurity from pg_class where oid = 'public.{t}'::regclass") == [("t",)]
         for peran in ("anon", "authenticated"):
