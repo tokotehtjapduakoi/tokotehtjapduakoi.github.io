@@ -7653,10 +7653,11 @@ grant execute on function public.pos_wa_ambil(int), public.pos_wa_hasil(bigint, 
 -- Di database tanpa Vault/pg_cron (uji lokal) bagian itu dilewati. Batalkan: kasir/batal-tahap33.sql.
 do $$
 begin
-  if exists (select 1 from pg_extension where extname = 'supabase_vault')
-     and not exists (select 1 from vault.secrets where name = 'wa_cron_secret') then
-    perform vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'wa_cron_secret',
-                                'Kasir Tahap 33: header x-cron-secret Edge Function kirim-nota-wa');
+  -- dua if terpisah: tanpa Vault, tabel vault.secrets tidak ada dan tidak boleh disebut
+  if exists (select 1 from pg_extension where extname = 'supabase_vault') then
+    execute $v$ select vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'wa_cron_secret',
+                 'Kasir Tahap 33: header x-cron-secret Edge Function kirim-nota-wa')
+              where not exists (select 1 from vault.secrets where name = 'wa_cron_secret') $v$;
   end if;
 end $$;
 
@@ -7676,12 +7677,12 @@ do $$
 begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') and exists (select 1 from pg_extension where extname = 'pg_net')
      and exists (select 1 from pg_extension where extname = 'supabase_vault') then
-    perform cron.schedule('kirim-nota-wa', '* * * * *', $c$
+    execute $s$ select cron.schedule('kirim-nota-wa', '* * * * *', $c$
       select net.http_post(
         url := 'https://trqjrhgtvvfviwcdhccp.supabase.co/functions/v1/kirim-nota-wa',
         headers := jsonb_build_object('content-type', 'application/json',
                      'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'wa_cron_secret')),
         body := '{}'::jsonb, timeout_milliseconds := 60000)
-    $c$);
+    $c$) $s$;
   end if;
 end $$;
