@@ -25,7 +25,7 @@ def jual(db, t, kode):
     return t.checkout(t.payload(code=kode))["id"]
 
 
-def kirim(db, t, nota, hp=HP_WA, kode="ABCDE23456", siapa=None):
+def kirim(db, t, nota, hp=HP_WA, kode="KKKKK23456", siapa=None):
     return db.sql(f"select pos_wa_nota_kirim('{nota}', $h${hp}$h$, $k${kode}$k$)", sebagai=siapa or t.kasir)[0][0]
 
 
@@ -38,7 +38,7 @@ def test_sakelar_mati_bawaan_tidak_ada_antrean(db, t):
     lunas(db, t, k)
     assert antrean(db) == []
     assert db.sql("select pos_wa_aktif()", sebagai=t.kasir) == [("f",)]
-    assert kirim(db, t, jual(db, t, "ABCDE23456")) == "mati"
+    assert kirim(db, t, jual(db, t, "KKKKK23456")) == "mati"
     assert antrean(db) == []
     assert ambil(db) == {"rows": [], "alasan": "mati"}
 
@@ -56,7 +56,7 @@ def test_tanpa_nomor_tidak_antre(db, t):
     atur(db, t, wa_auto=True)
     lunas(db, t, pesan_wa(db, t))
     assert antrean(db) == []
-    assert kirim(db, t, jual(db, t, "ABCDE23456"), hp="") == "nomor"
+    assert kirim(db, t, jual(db, t, "KKKKK23456"), hp="") == "nomor"
     assert kirim(db, t, db.sql("select id from pos_notas order by received_at desc limit 1")[0][0], hp="0812") == "nomor"
     assert antrean(db) == []
 
@@ -67,15 +67,15 @@ def test_nota_uji_tidak_antre(db, t):
     k = pesan_wa(db, t, phone=HP_WA, promo=False)
     lunas(db, t, k, test=True)
     assert antrean(db) == []
-    uji = t.checkout(t.payload(code="ZZZZZ23456", test=True))["id"]
+    uji = t.checkout(t.payload(code="ZZZZZ23457", test=True))["id"]
     with pytest.raises(SqlError):  # nota uji tidak punya kode kartu: ditolak
-        kirim(db, t, uji, kode="ZZZZZ23456")
+        kirim(db, t, uji, kode="ZZZZZ23457")
     assert antrean(db) == []
 
 
 def test_kasir_kirim_nota_sendiri_dengan_kode_yang_cocok(db, t):
     atur(db, t, wa_auto=True)
-    nota = jual(db, t, "ABCDE23456")
+    nota = jual(db, t, "KKKKK23456")
     with pytest.raises(SqlError, match="Kode nota tidak cocok"):
         kirim(db, t, nota, kode="QQQQQ23456")
     kasir2 = db.user("kasir2@x.id", peran="kasir")
@@ -83,17 +83,18 @@ def test_kasir_kirim_nota_sendiri_dengan_kode_yang_cocok(db, t):
         kirim(db, t, nota, siapa=kasir2)
     with pytest.raises(SqlError, match="permission denied"):
         kirim(db, t, nota, siapa=ANON)
-    assert kirim(db, t, nota, hp="0812 3456 7890", kode="ABCDE-23456") == "antre"
+    assert kirim(db, t, nota, hp="0812 3456 7890", kode="KKKKK-23456") == "antre"
     assert kirim(db, t, nota, hp="081299999999") == "sudah"  # satu WA per nota
-    assert antrean(db) == [(HP_WA, "7890", "ABCDE23456", "kasir", "antre")]
-    db.sql(f"update pos_notas set received_at = now() - interval '4 hours' where id = '{nota}'")
+    assert antrean(db) == [(HP_WA, "7890", "KKKKK23456", "kasir", "antre")]
+    db.sql(f"alter table pos_notas disable trigger pos_nota_lock; update pos_notas set received_at = now() - interval '4 hours' "
+           f"where id = '{nota}'; alter table pos_notas enable trigger pos_nota_lock")
     with pytest.raises(SqlError, match="Nota tidak ditemukan"):
         kirim(db, t, nota)
 
 
 def test_antrean_dan_nomor_hanya_service_role(db, t):
     atur(db, t, wa_auto=True)
-    kirim(db, t, jual(db, t, "ABCDE23456"))
+    kirim(db, t, jual(db, t, "KKKKK23456"))
     for siapa in (ANON, t.kasir, t.pemilik):
         with pytest.raises(SqlError, match="permission denied"):
             db.sql("select phone from pos_wa_queue", sebagai=siapa)
@@ -117,7 +118,7 @@ def test_laporan_dan_atur_khusus_pemilik_2_langkah(db, t):
         atur(db, t, wa_daily_limit=0)
     r = atur(db, t, wa_auto=True, wa_daily_limit=30, wa_monthly_cap=200000)
     assert (r["aktif"], r["batas_harian"], r["batas_bulan"], r["terkirim"], r["biaya"]) == (True, 30, 200000, 0, 0)
-    kirim(db, t, jual(db, t, "ABCDE23456"))
+    kirim(db, t, jual(db, t, "KKKKK23456"))
     lap = db.sql("select pos_wa_laporan()", sebagai=t.pemilik)[0][0]
     assert HP_WA not in lap and json.loads(lap)["antre"] == 1
     assert db.sql("select count(*) from pos_audit where action = 'wa_nota'") == [("1",)]
@@ -180,7 +181,7 @@ def test_antrean_rusak_tidak_menahan_lunas(db, t):
 
 def test_batal_tahap32(db, t):
     atur(db, t, wa_auto=True)
-    kirim(db, t, jual(db, t, "ABCDE23456"))
+    kirim(db, t, jual(db, t, "KKKKK23456"))
     Db._psql(db.nama, (AKAR / "kasir" / "batal-tahap32.sql").read_text())
     assert db.sql("select count(*) from pg_proc where proname ~ '^pos_{1,2}wa_'") == [("0",)]
     assert db.sql("select to_regclass('public.pos_wa_queue') is null") == [("t",)]

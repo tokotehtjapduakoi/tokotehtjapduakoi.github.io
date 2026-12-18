@@ -14,8 +14,6 @@ type Baris = { id: number; phone: string; kode: string; no: string; total: numbe
 
 export const WAJIB = ["WA_TOKEN", "WA_PHONE_NUMBER_ID", "WA_TEMPLATE_NAME", "WA_VERIFY_TOKEN", "WA_APP_SECRET", "WA_CRON_SECRET"];
 const GRAPH = "https://graph.facebook.com/v23.0"; // shortcut: versi Graph tetap, naikkan bila Meta mengumumkan versi ini usang
-const NOTA_URL = "https://koi.dkandco.id/nota/"; // sama dengan KasirKode.urlNota (kolamUrl .../kolam/ -> .../nota/)
-const TOKO = "Tjap Dua Koi";
 const BATAS_BADAN = 256 * 1024;
 
 const teks = (s: string, status = 200) => new Response(s, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
@@ -34,22 +32,25 @@ export const kodeTampil = (k: string) => k.slice(0, 5) + "-" + k.slice(5);
 const bersih = (s: string, token: string) =>
   String(s).split(token || "\u0000").join("***").replace(/\d{5,}(\d{4})/g, "…$1").slice(0, 300);
 
+// Template "nota_pembelian" (Utility, id) yang diajukan ke Meta: body {{1}} nomor nota, {{2}} total; footer tetap;
+// tombol URL "Lihat nota" https://koi.dkandco.id/nota/?kode={{1}} dengan {{1}} = kode klaim tampilan (XXXXX-XXXXX).
 export function badanPesan(b: Baris, template: string) {
   const p = (t: string) => ({ type: "text", text: t });
   return {
     messaging_product: "whatsapp", to: b.phone, type: "template",
     template: {
       name: template, language: { code: "id" },
-      components: [{ type: "body", parameters: [
-        p(TOKO), p(b.no), p(rupiah(b.total)), p(NOTA_URL + "?kode=" + kodeTampil(b.kode)), p(kodeTampil(b.kode)),
-      ] }],
+      components: [
+        { type: "body", parameters: [p(b.no), p(rupiah(b.total))] },
+        { type: "button", sub_type: "url", index: "0", parameters: [p(kodeTampil(b.kode))] },
+      ],
     },
   };
 }
 
-async function hmacHex(rahasia: string, isi: string) {
+async function hmacHex(rahasia: string, isi: Uint8Array) {
   const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(rahasia), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(isi)));
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", k, isi));
   return Array.from(sig, (x) => x.toString(16).padStart(2, "0")).join("");
 }
 
@@ -100,12 +101,13 @@ async function webhook(req: Request, d: Deps) {
   }
   if (req.method !== "POST") return teks("Metode tidak didukung", 405);
   if (Number(req.headers.get("content-length") ?? 0) > BATAS_BADAN) return teks("Terlalu besar", 413);
-  const mentah = await req.text();
+  // tanda tangan dihitung dari byte mentah persis seperti dikirim Meta (sebelum JSON.parse)
+  const mentah = new Uint8Array(await req.arrayBuffer());
   if (mentah.length > BATAS_BADAN) return teks("Terlalu besar", 413);
   const tanda = req.headers.get("x-hub-signature-256") ?? "";
   if (!samaAman(tanda, "sha256=" + await hmacHex(d.env("WA_APP_SECRET"), mentah))) return teks("Tanda tangan salah", 401);
   let isi: any;
-  try { isi = JSON.parse(mentah); } catch { return teks("JSON salah", 400); }
+  try { isi = JSON.parse(new TextDecoder().decode(mentah)); } catch { return teks("JSON salah", 400); }
   const db = d.db();
   for (const en of Array.isArray(isi?.entry) ? isi.entry : []) {
     for (const ch of Array.isArray(en?.changes) ? en.changes : []) {

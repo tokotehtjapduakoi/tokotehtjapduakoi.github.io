@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
 import { handle, WAJIB, badanPesan } from '../supabase/functions/kirim-nota-wa/inti.ts'
 
-const RAHASIA = { WA_TOKEN: 'TOKENPALSU123', WA_PHONE_NUMBER_ID: '999', WA_TEMPLATE_NAME: 'nota_koi', WA_VERIFY_TOKEN: 'verif-palsu',
+const RAHASIA = { WA_TOKEN: 'TOKENPALSU123', WA_PHONE_NUMBER_ID: '999', WA_TEMPLATE_NAME: 'nota_pembelian', WA_VERIFY_TOKEN: 'verif-palsu',
   WA_APP_SECRET: 'appsecret-palsu', WA_CRON_SECRET: 'cron-palsu' }
 const BARIS = { id: 7, phone: '6281234567890', kode: 'ABCDE23456', no: 'K261218-004', total: 37000, attempts: 0 }
 
@@ -26,9 +26,10 @@ test('sukses: template utility dikirim ke Graph API, hasil dicatat, token & nomo
   assert.equal(kirim[0].url, 'https://graph.facebook.com/v23.0/999/messages')
   assert.equal(kirim[0].init.headers.authorization, 'Bearer TOKENPALSU123')
   const b = JSON.parse(kirim[0].init.body)
-  assert.equal(b.type, 'template'); assert.equal(b.template.name, 'nota_koi'); assert.equal(b.template.language.code, 'id')
-  assert.deepEqual(b.template.components[0].parameters.map(x => x.text),
-    ['Tjap Dua Koi', 'K261218-004', 'Rp37.000', 'https://koi.dkandco.id/nota/?kode=ABCDE-23456', 'ABCDE-23456'])
+  assert.equal(b.type, 'template'); assert.equal(b.template.name, 'nota_pembelian'); assert.equal(b.template.language.code, 'id')
+  assert.deepEqual(b.template.components, [
+    { type: 'body', parameters: [{ type: 'text', text: 'K261218-004' }, { type: 'text', text: 'Rp37.000' }] },
+    { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: 'ABCDE-23456' }] }])
   assert.deepEqual(hasil(panggil), [{ p_id: 7, p_ok: true, p_wamid: 'wamid.SATU', p_error: null, p_ulang: false }])
   assert.ok(!log.join('\n').includes('TOKENPALSU123') && !log.join('\n').includes('6281234567890'))
 })
@@ -104,5 +105,5 @@ test('webhook GET: verifikasi hanya dengan verify token yang benar', async () =>
 })
 
 test('teks template tidak pernah memakai oz', () => {
-  assert.ok(!/\boz\b/i.test(JSON.stringify(badanPesan(BARIS, 'nota_koi'))))
+  assert.ok(!/\boz\b/i.test(JSON.stringify(badanPesan(BARIS, 'nota_pembelian'))))
 })
