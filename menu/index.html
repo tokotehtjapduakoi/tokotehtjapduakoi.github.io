@@ -64,6 +64,8 @@ input{font:16px system-ui;padding:10px;border:1px solid var(--garis);border-radi
 .wa{display:block;text-align:center;margin-top:8px;color:var(--hijau);font-weight:600}
 .nota-btn{display:flex;align-items:center;justify-content:center;text-align:center;margin-top:10px;min-height:48px;border-radius:12px;border:1.5px solid var(--hijau);background:#fff;color:var(--hijau);font:700 16px var(--f-judul,sans-serif);text-decoration:none}
 .nota-tunggu{margin:10px 0 0;font-size:.9em}
+.promo-ok{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;color:var(--muted)}
+.promo-ok input{width:20px;height:20px;padding:0;flex:none;accent-color:var(--hijau)}
 .klaim{display:flex;align-items:center;justify-content:center;text-align:center;margin-top:10px;min-height:48px;border-radius:12px;background:var(--hijau);color:#fff;font:700 16px var(--f-judul,sans-serif);text-decoration:none}
 #saran{margin:0 0 8px;padding:10px 12px;border-radius:12px;background:var(--krem);border:1px solid var(--garis)}
 #saran .jdl{display:flex;justify-content:space-between;align-items:center;gap:8px;font:600 14px var(--f-judul,sans-serif);color:var(--marun)}
@@ -186,12 +188,14 @@ html.ringan #g-kirim{display:none}  /* mode ringan bersama (Gerak) menandai <htm
   <div id="keranjang" aria-label="Pesananmu"></div>
   <div id="saran" hidden></div>
   <input id="nama" maxlength="30" autocomplete="off" placeholder="Nama kamu (wajib, untuk dipanggil)" aria-label="Nama pemesan">
+  <input id="hp" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="No. WhatsApp untuk kirim nota (boleh kosong)" aria-label="Nomor WhatsApp untuk kirim nota, boleh kosong">
+  <label class="promo-ok" id="promo-wrap" hidden><input type="checkbox" id="promo"> Boleh kirimi saya info promo lewat WhatsApp</label>
   <button class="kirim" id="kirim" type="button">Kirim pesanan</button>
   <p class="galat" id="pesan" role="status"></p>
 </div></div>
 <script src="../kasir/config.js"></script>
 <script src="../assets/sumber.js?v=1" defer></script>
 <script src="../assets/gerak.js?v=5"></script>
-<script src="menu.js?v=8"></script>
+<script src="menu.js?v=9"></script>
 </body>
 </html>

@@ -25,7 +25,7 @@ const LEMAH="Sinyal lemah, coba lagi",ambil=G.fetchBatas?G.fetchBatas(15000):fet
 async function rpc(f,b){if(navigator.onLine===false)throw new Error(OFFLINE);let r;
   try{r=await ambil(C.supabaseUrl+"/rest/v1/rpc/"+f,{method:"POST",headers:{apikey:C.supabaseKey,"Content-Type":"application/json"},body:JSON.stringify(b||{})})}
   catch(e){throw new Error(e&&e.name==="SinyalLemah"?LEMAH:OFFLINE)}
-  const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||("Ada gangguan ("+r.status+"), coba lagi"));return j}
+  const j=await r.json().catch(()=>null);if(!r.ok){const e=new Error((j&&j.message)||("Ada gangguan ("+r.status+"), coba lagi"));e.code=j&&j.code;throw e}return j}
 
 // Pesan online WAJIB bayar QRIS dulu: tanpa gambar QRIS toko (menu/qris.png atau .jpg) pemesanan dimatikan, menu tetap tampil.
 let QRIS,QRIS_GAGAL=false; // QRIS: undefined = sedang dicek, null = tidak ada, string = alamat gambar. QRIS_GAGAL = jaringan putus saat cek
@@ -152,12 +152,18 @@ function pesananTerkirim(){if(ringan())return;
   setTimeout(pergi,2000);document.body.appendChild(o)}
 const daftarPesanan=()=>{const x=baca("menu.pesanan");return Array.isArray(x)?x.filter(o=>o&&typeof o.code==="string"):[]};
 $("kirim").onclick=e=>G.sibuk(e.currentTarget,()=>kirimPesanan(e));
+$("hp").oninput=()=>{const w=$("promo-wrap"),ada=!!$("hp").value.trim();w.hidden=!ada;if(!ada)$("promo").checked=false};
 async function kirimPesanan(e){const b=e.currentTarget,p=$("pesan"),nama=$("nama").value.replace(/\s+/g," ").trim();p.textContent="";
   if(!bisaPesan())return;
   if(nama.length<2||nama.length>30){p.textContent="Isi nama 2 sampai 30 huruf.";$("nama").focus();G.goyang($("nama"));return}
+  // No. WA opsional, hanya untuk kirim nota (izin promo terpisah, bawaannya mati)
+  const hpIsi=$("hp").value.trim(),hp=hpIsi.replace(/\D/g,"").replace(/^0/,"62");
+  if(hpIsi&&!/^628\d{7,12}$/.test(hp)){p.textContent="Nomor WhatsApp belum benar. Contoh 0812xxxxxxx, atau kosongkan saja.";$("hp").focus();G.goyang($("hp"));return}
   if(!L.length)return;b.disabled=true;kirimId=kirimId||uuid();simpanDraf();
-  try{const r=await rpc("pos_preorder_create",{p_lines:L.map(l=>({variant_id:l.vid,qty:l.qty,...(l.opts.length?{options:l.opts}:{})})),
-      p_name:nama,p_device:HP,p_client_id:kirimId});
+  const dasar={p_lines:L.map(l=>({variant_id:l.vid,qty:l.qty,...(l.opts.length?{options:l.opts}:{})})),p_name:nama,p_device:HP,p_client_id:kirimId};
+  try{const r=await rpc("pos_preorder_create",hp?{...dasar,p_phone:hp,p_promo_ok:$("promo").checked}:dasar)
+      // database belum kenal kolom nomor (PGRST202 = fungsi tidak ditemukan, pesanan belum dibuat): kirim tanpa nomor
+      .catch(x=>{if(hp&&x.code==="PGRST202")return rpc("pos_preorder_create",dasar);throw x});
     // simpan sampai 3 pesanan terakhir (terbaru di atas)
     const x=daftarPesanan().filter(o=>o.code!==r.code);x.unshift({code:r.code,total:r.total,nama,at:Date.now(),status:"menunggu_bayar"});
     tulis("menu.pesanan",x.slice(0,MAKS_SIMPAN));L=[];kirimId=null;segar();tampilStatus();window.scrollTo(0,0);
@@ -172,7 +178,8 @@ const ALASAN={tidak_dibayar:"pembayaran tidak ditemukan. Tunjukkan bukti bayar k
   habis:"menu habis.",iseng:"pesanan tidak valid.",lainnya:"silakan tanya ke kasir."};
 const AKHIR=new Set(["diterima","ditolak","kedaluwarsa"]);
 // "Diterima" dulu (kasir ambil pesanan), kode nota/kartu baru ada setelah Lunas: tetap cek sampai 3 jam.
-const perluCek=o=>!AKHIR.has(o.status)||(o.status==="diterima"&&!o.claim&&Date.now()-o.at<3*3600e3);
+const perluCek=o=>!AKHIR.has(o.status)||(o.status==="diterima"&&!o.claim&&!o.uji&&Date.now()-o.at<3*3600e3);
+const urlNota=k=>(C.kolamUrl||"../kolam/").replace(/kolam\/?$/,"nota/")+"?kode="+encodeURIComponent(k); // sama dengan kasir/kode.js
 let tCek=null,tDetik=null;
 const BATAS_BAYAR=15*60e3,MEPET=3*60e3; // < 3 menit: hitung mundur berubah warna
 const statusLalu=new Map(); // kode -> status yang terakhir tampil (untuk animasi pergantian status)
@@ -193,8 +200,9 @@ function vKartu(o){const st=TEKS[o.status]?o.status:"menunggu_bayar",bayar=st===
       <div class="aksi"><button type="button" class="utama" data-sudah="${esc(o.code)}">Saya sudah bayar — kirim bukti</button></div></div>`:""}
     ${st==="menunggu_cek"?`<a class="wa" href="${esc(waBukti(o))}">Kirim ulang bukti ke WA</a>`:""}
     ${st==="kedaluwarsa"||(st==="ditolak"&&o.reason==="tidak_dibayar")?`${st==="kedaluwarsa"?`<p>Kalau sudah terlanjur bayar, hubungi toko / tunjukkan bukti ke kasir.</p>`:""}<a class="wa" href="${esc(waHubungi(o))}">Hubungi toko lewat WA</a>`:""}
-    ${st==="diterima"&&o.claim?`<a class="nota-btn" href="../nota/?kode=${encodeURIComponent(o.claim)}">Lihat nota</a><a class="klaim" href="${esc((C.kolamUrl||"../kolam/"))}?kode=${encodeURIComponent(o.claim)}">Tarik kartu koimu + main gacha</a>`:""}
-    ${st==="diterima"&&!o.claim?`<p class="muted nota-tunggu">Tombol nota &amp; kartu koi muncul di sini setelah kasir menekan Lunas. Tidak muncul? Minta QR di HP kasir.</p>`:""}
+    ${st==="diterima"&&o.claim?`<a class="nota-btn" href="${esc(urlNota(o.claim))}">Lihat nota</a><a class="klaim" href="${esc((C.kolamUrl||"../kolam/"))}?kode=${encodeURIComponent(o.claim)}">Tarik kartu koimu + main gacha</a>`:""}
+    ${st==="diterima"&&o.uji?`<p class="muted nota-tunggu">Nota latihan (kasir sedang mode uji), tidak dapat kartu koi.</p>`:""}
+    ${st==="diterima"&&!o.claim&&!o.uji?`<p class="muted nota-tunggu">Tombol nota &amp; kartu koi muncul di sini setelah kasir menekan Lunas. Tidak muncul? Minta QR di HP kasir.</p>`:""}
     <p class="galat"></p>${(st==="ditolak"||st==="kedaluwarsa")?`<div class="aksi"><button type="button" data-tutup="${esc(o.code)}">Tutup</button></div>`:""}</div>`}
 function tampilStatus(){clearTimeout(tCek);clearInterval(tDetik);const x=daftarPesanan().filter(o=>Date.now()-o.at<24*3600e3);
   stEl.innerHTML=x.map(vKartu).join("");
@@ -212,11 +220,11 @@ function tampilStatus(){clearTimeout(tCek);clearInterval(tDetik);const x=daftarP
   if(stEl.querySelector(".hitung"))tDetik=setInterval(()=>{for(const h of stEl.querySelectorAll(".hitung")){const s=BATAS_BAYAR-(Date.now()-Number(h.dataset.at));
       if(s<60e3){tampilStatus();return}h.textContent=mmss(s);const sp=h.closest(".sisa");if(sp)sp.classList.toggle("mepet",s<MEPET)}},1000);
   if(x.some(perluCek))tCek=setTimeout(cekStatus,10000)}
-function simpanStatus(code,status,reason,claim){tulis("menu.pesanan",daftarPesanan().map(o=>o.code===code?{...o,status,reason,...(claim?{claim}:{})}:o))}
+function simpanStatus(code,status,reason,claim,uji){tulis("menu.pesanan",daftarPesanan().map(o=>o.code===code?{...o,status,reason,...(claim?{claim}:{}),...(uji?{uji:true}:{})}:o))}
 // Cek status pesanan yang belum selesai tiap 10 detik (hanya status + alasan tolak, tanpa data lain).
 async function cekStatus(){clearTimeout(tCek);if(document.hidden){tCek=setTimeout(cekStatus,10000);return}
   for(const o of daftarPesanan().filter(perluCek)){
-    try{const r=await rpc("pos_preorder_status",{p_code:o.code,p_device:HP}).catch(()=>rpc("pos_preorder_status",{p_code:o.code}));if(r&&TEKS[r.status])simpanStatus(o.code,r.status,r.reason||null,r.claim_code||null)}catch(e){}}
+    try{const r=await rpc("pos_preorder_status",{p_code:o.code,p_device:HP}).catch(()=>rpc("pos_preorder_status",{p_code:o.code}));if(r&&TEKS[r.status])simpanStatus(o.code,r.status,r.reason||null,r.claim_code||null,r.uji===true)}catch(e){}}
   tampilStatus()}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)cekStatus()});
 muatMenu();tampilStatus();if(daftarPesanan().length)cekStatus();if(!ringan())siapkanKoi();
