@@ -40,6 +40,14 @@ test("setelah disetujui masuk layar jual", async () => {
   await page.getByRole("button", { name: "Cek lagi" }).click();
   await page.getByRole("heading", { name: "Buka toko" }).waitFor(); // disetujui, tapi shift belum dibuka
   await rpcSebagai(server, "budi@uji.id", "pos_shift_open", { p_device: device, p_cash_start: 0 });
+  // Stok f: semua bahan aktif wajib ditimbang saat buka. Uji ini tentang login: tandai sudah timbang (seperti siapJual),
+  // kalau tidak menu hanya sekilas tampil sebelum layar timbang menutupinya (uji flaky).
+  const c = new pg.Client({ connectionString: db.conninfo });
+  await c.connect();
+  try {
+    await c.query(`insert into pos_stock_counts(shift_id, by_user, kind) select s.id, s.cashier, 'buka' from pos_shifts s
+      join auth.users u on u.id = s.cashier where u.email = 'budi@uji.id' and s.closed_at is null`);
+  } finally { await c.end(); }
   await page.getByRole("button", { name: "Cek lagi" }).click();
   // Laporan bahan buka (stok f) mengunci Jual; uji ini tentang login, jadi tandai "sudah lapor" lewat DB.
   await page.getByRole("heading", { name: "Laporan bahan" }).waitFor();
