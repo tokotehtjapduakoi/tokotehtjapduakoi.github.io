@@ -17,6 +17,50 @@ const KLAIM={
   kedaluwarsa:"Waktu tarik kartu koi untuk nota ini sudah lewat.",
   batal:"Nota ini dibatalkan, jadi tidak ada kartu koi."};
 
+// Pantun & gambar minuman sama dengan email nota (supabase/functions/kirim-nota-email/inti.ts).
+const PANTUN=[
+  ["Ke Mahakam naik perahu,", "singgah sebentar beli teh tarik.", "Senang sekali bertemu kamu,", "besok lusa mampir balik."],
+  ["Burung enggang terbang ke hulu,", "hinggap sebentar di dahan meranti.", "Habiskan dulu teh tarikmu,", "lain hari kita jumpa lagi."],
+  ["Lampion merah di tepi taman,", "koi berenang berkejar-kejaran.", "Makasih sudah jadi teman,", "semoga harimu penuh senyuman."],
+  ["Sore-sore keliling taman,", "lihat koi di bawah jembatan.", "Kalau tehnya terasa nyaman,", "ajak kawan datang bergantian."],
+  ["Es berdenting di dalam gelas,", "diaduk pelan sampai rata.", "Semoga rezekimu makin deras,", "terima kasih sudah percaya."],
+  ["Jalan-jalan di hari Minggu,", "duduk santai di bawah lampu.", "Kursi kosong masih menunggu,", "kapan mampir ke karavanku?"],
+];
+const pantun=no=>PANTUN[[...String(no)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%PANTUN.length];
+const MINUM=[[/milo/i,"milo-teh-tarik",["#8A5A43","#B98A70","#5E3A2A"]],[/matcha/i,"matcha-teh-tarik",["#8DB04C","#C3D98E","#64852F"]],
+  [/houjicha|hojicha/i,"houjicha-teh-tarik",["#A9835C","#D2B391","#7C5B3A"]],[/teh tarik/i,"teh-tarik",["#D9A066","#FFE9CC","#B97B42"]]];
+const minum=m=>MINUM.find(x=>x[0].test(m||""));
+const diam=matchMedia("(prefers-reduced-motion: reduce)");
+const judul=s=>{s=String(s||"");return s===s.toUpperCase()?s.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()):s};
+
+// Kolam pembuka: minuman pertama di nota dituang ke cup-nya (warna ikut menu). Hanya hiasan.
+function kolam(d){const m=(d.lines||[]).map(l=>minum(l.item)).find(Boolean)||MINUM[3];
+  return `<header class="kolam" id="kolam"><div class="riak" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="tali" aria-hidden="true">${"<i></i>".repeat(4)}</div><div class="ombak" aria-hidden="true"></div>
+  <div class="panggung"><img class="logo" src="../assets/logo.png" width="132" height="132" alt="Toko Teh Tjap Dua Koi">
+  <p class="makasih">Terima <span>kasih!</span></p>
+  <img class="cup" src="../assets/nota/${m[1]}.webp" width="400" height="587" alt="">
+  <svg class="tuang" viewBox="0 0 120 140" aria-hidden="true"><polygon id="teh" fill="${m[2][0]}"/><polyline id="teh-b" fill="none" stroke="${m[2][2]}" stroke-width="2.2" opacity=".55"/><polyline id="teh-k" fill="none" stroke="${m[2][1]}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="26 18 9 22"/><g id="percik" fill="${m[2][1]}"></g></svg>
+  <img class="penuang" src="../assets/nota/penuang.svg" width="120" height="104" alt="">
+  <img class="daun d1" src="../assets/nota/daun.webp" alt=""><img class="daun d2" src="../assets/nota/daun.webp" alt=""><img class="teratai" src="../assets/nota/teratai.webp" alt="">
+  <img class="koi k1" src="../assets/koi/logo-koi-terang.webp" alt=""><img class="koi k2" src="../assets/koi/logo-koi-gelap.webp" alt=""></div><div class="ombak depan" aria-hidden="true"></div></header>`}
+// Teh mengalir: hanya digambar saat kolam terlihat; gerak dikurangi = satu gambar diam.
+function tuang(){const k=$("kolam"),a=$("teh"),b=$("teh-b"),c=$("teh-k"),p=$("percik");if(!k||!a)return;let raf=0;
+  const bintik=Array.from({length:8},()=>p.appendChild(document.createElementNS("http://www.w3.org/2000/svg","circle")));
+  const gambar=ms=>{const t=ms/1000,L=[],R=[],X=[],Y=[];for(let i=0;i<=34;i++){const q=i/34,y=4+q*122,x=56+4*(1-Math.pow(1-q,4))+1.4*Math.sin(6.283*(1.4*q-t*.7)),
+      w=8.5-4.2*Math.sin(Math.PI*Math.min(1,q*1.05))+1.7*Math.sin(6.283*(2.5*q-t*1.5))+2.5*Math.pow(q,6);L.push([x-w,y]);R.push([x+w,y]);X.push([x+w*.6,y]);Y.push([x-w*.36,y])}
+    const P=z=>z.map(v=>v[0].toFixed(1)+","+v[1].toFixed(1)).join(" ");a.setAttribute("points",P(L.concat(R.reverse())));b.setAttribute("points",P(X));c.setAttribute("points",P(Y));c.setAttribute("stroke-dashoffset",(-t*95%75).toFixed(1));
+    bintik.forEach((o,i)=>{const q=(t*1.4+i*.37)%1,s=((i*47)%150-75)*.0175;o.setAttribute("cx",(60+Math.sin(s)*46*q).toFixed(1));o.setAttribute("cy",(127-Math.cos(s)*58*q+62*q*q).toFixed(1));o.setAttribute("r",(3.1-(i%3)*.5)*(1-.35*q));o.setAttribute("opacity",Math.min(1,(1-q)*3).toFixed(2))})};
+  const jalan=ms=>{gambar(ms);raf=requestAnimationFrame(jalan)},henti=()=>{cancelAnimationFrame(raf);raf=0};
+  gambar(400);if(diam.matches)return;
+  new IntersectionObserver(e=>{if(e[0].isIntersecting){if(!raf)raf=requestAnimationFrame(jalan)}else henti()}).observe(k);
+  // ketuk kolam = riak di titik itu
+  k.addEventListener("pointerdown",e=>{const r=k.getBoundingClientRect(),i=document.createElement("b");i.className="ketuk";i.style.left=e.clientX-r.left+"px";i.style.top=e.clientY-r.top+"px";k.append(i);setTimeout(()=>i.remove(),1000)})}
+// Kartu tertutup miring mengikuti jari/kursor; tidak membocorkan isi.
+function miring(){const k=document.querySelector(".kartu.siap");if(!k||diam.matches)return;
+  k.addEventListener("pointermove",e=>{const r=k.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;k.classList.add("pegang");k.style.setProperty("--ry",(x*26).toFixed(1)+"deg");k.style.setProperty("--rx",(-y*20).toFixed(1)+"deg");k.style.setProperty("--kx",(x*100+50).toFixed(0)+"%")});
+  k.addEventListener("pointerleave",()=>{k.classList.remove("pegang");k.style.removeProperty("--rx");k.style.removeProperty("--ry")})}
+
 async function muat(){
   if(kode.length!==10){app.innerHTML=kepala+`<p class="tengah">Tautan nota tidak lengkap. Scan lagi QR di nota atau di layar kasir.</p>`;return}
   app.innerHTML=kepala+`<p class="muted tengah">Membuka nota…</p>`;
@@ -34,25 +78,29 @@ async function muat(){
   tampilkan(d)}
 
 function tampilkan(d){
-  const baris=(d.lines||[]).map(l=>{const nama=[l.item,l.variant,l.options?`(${l.options})`:""].filter(Boolean).join(" ");
-    return `<div class="rg"><span>${esc(l.qty)}× ${esc(nama)}</span><span>${l.free||!l.price?"gratis":rp(l.qty*l.price)}</span></div>`}).join("");
+  const baris=(d.lines||[]).map(l=>{const nama=[judul(l.item),String(l.variant||"").replace(/SIZE ([ML])\b/,"SIZE\u00a0$1"),l.options?`(${l.options})`:""].filter(Boolean).join(" "),m=minum(l.item);
+    return `<div class="rg item">${m?`<img src="../assets/nota/${m[1]}.webp" width="40" height="59" alt="">`:""}<span>${esc(l.qty)}× ${esc(nama)}</span><span>${l.free||!l.price?"gratis":rp(l.qty*l.price)}</span></div>`}).join("");
   const sub=d.subtotal!=null?d.subtotal:d.total,disk=d.diskon||0;
   const link=location.origin+location.pathname+"?kode="+tampil(kode);
   const teksWa=`Nota ${d.no} · Teh Tarik Tjap Dua Koi · Total ${rp(d.total)}\n${link}`;
-  app.innerHTML=kepala+`${d.status!=="lunas"?`<p class="batal" role="status">Nota ini sudah dibatalkan kasir.</p>`:""}
-  <section class="struk" aria-label="Rincian nota"><h2>Nota ${esc(d.no)}</h2><span class="small muted">${esc(waktu(d.at))}</span><hr class="garis">
+  const lunas=d.status==="lunas",siap=d.klaim==="siap",ke="../kolam/?kode="+tampil(kode);
+  app.classList.add("ada");
+  app.innerHTML=kolam(d)+`${lunas?"":`<p class="batal" role="status">Nota ini sudah dibatalkan kasir.</p>`}
+  <div class="cetak"><section class="struk" aria-label="Rincian nota"><h1>Nota ${esc(d.no)}</h1><span class="small muted">${esc(waktu(d.at))}</span><hr class="garis">
     ${baris}<hr class="garis">
     ${disk>0?`<div class="rg"><span>Subtotal</span><span>${rp(sub)}</span></div><div class="rg"><span>Diskon</span><span>${rp(-disk)}</span></div>`:""}
-    <div class="rg total"><span>Total</span><span>${rp(d.total)}</span></div>
+    <div class="jumlah"><div><span>Total</span><b>${rp(d.total)}</b></div>${lunas?`<img class="cap" src="../assets/email/cap.png" width="132" height="72" alt="Lunas">`:""}</div>
     <div class="rg small"><span>Bayar</span><span>${esc(d.metode||"-")}</span></div>
     ${d.tunai?`<div class="rg small"><span>Diterima</span><span>${rp(d.tunai)}</span></div><div class="rg small"><span>Kembalian</span><span>${rp(d.kembali||0)}</span></div>`:""}
-  </section>
-  <section class="klaim"><h2>Kartu Koi</h2><p>${esc(KLAIM[d.klaim]||"")}</p>
-    ${d.klaim==="siap"?`<a class="btn" href="../kolam/?kode=${esc(tampil(kode))}">Tarik kartu koi</a><p class="small muted">Kode: <span class="kode">${esc(tampil(kode))}</span></p>`:""}
+  </section></div>
+  <section class="klaim${siap?" siap":""}">${siap?`<a class="kartu siap" href="${esc(ke)}" tabindex="-1" aria-hidden="true"><img src="../assets/nota/kartu.webp" width="360" height="480" alt=""></a><h2>Koi mana yang kamu dapat?</h2>`:`<h2>Kartu Koi</h2>`}<p>${esc(KLAIM[d.klaim]||"")}</p>
+    ${siap?`<a class="btn" href="${esc(ke)}">Tarik kartu koi</a><p class="small">Kode: <span class="kode">${esc(tampil(kode))}</span></p>`:""}
   </section>
   ${!["dipakai","kedaluwarsa","batal"].includes(d.klaim)?`<p class="small muted tengah-teks">Tarik kartu koi dulu. Setelah itu, nota ini aman dibagikan.</p>` // tautan diteruskan = kartu bisa diambil orang lain
     :`<a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(teksWa)}" target="_blank" rel="noopener">Bagikan nota ke WhatsApp</a>`}
-  <p class="small muted tengah-teks">Terima kasih · @tokoteh.tjapduakoi</p>`}
+  <p class="pantun">${pantun(d.no).map(esc).join("<br>")}</p>
+  <p class="small muted tengah-teks">Mahakam Lampion Garden, Samarinda<br>@tokoteh.tjapduakoi</p>`;
+  tuang();miring()}
 
 muat();
 })();

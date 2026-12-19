@@ -43,8 +43,22 @@ const waktu = (iso?: string) => { try { return new Date(iso!).toLocaleString("id
 const judul = (s: string) => s === s.toUpperCase() ? s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()) : s;
 const bulat = (n: unknown) => Math.max(0, Math.floor(Number(n) || 0));
 
+// gambar minuman sesuai pesanan; menu lain (roti, booth, hadiah) tanpa gambar
+const gambarCup = (m: string) => /milo/i.test(m) ? "minum-milo-teh-tarik.png" : /matcha/i.test(m) ? "minum-matcha-teh-tarik.png"
+  : /houjicha|hojicha/i.test(m) ? "minum-houjicha-teh-tarik.png" : /teh tarik/i.test(m) ? "minum-teh-tarik.png" : "";
+// pantun penutup: bergiliran menurut nomor nota, jadi kiriman ulang nota yang sama memakai pantun yang sama
+export const PANTUN = [
+  ["Ke Mahakam naik perahu,", "singgah sebentar beli teh tarik.", "Senang sekali bertemu kamu,", "besok lusa mampir balik."],
+  ["Burung enggang terbang ke hulu,", "hinggap sebentar di dahan meranti.", "Habiskan dulu teh tarikmu,", "lain hari kita jumpa lagi."],
+  ["Lampion merah di tepi taman,", "koi berenang berkejar-kejaran.", "Makasih sudah jadi teman,", "semoga harimu penuh senyuman."],
+  ["Sore-sore keliling taman,", "lihat koi di bawah jembatan.", "Kalau tehnya terasa nyaman,", "ajak kawan datang bergantian."],
+  ["Es berdenting di dalam gelas,", "diaduk pelan sampai rata.", "Semoga rezekimu makin deras,", "terima kasih sudah percaya."],
+  ["Jalan-jalan di hari Minggu,", "duduk santai di bawah lampu.", "Kursi kosong masih menunggu,", "kapan mampir ke karavanku?"],
+];
+const pantun = (no: string) => PANTUN[[...String(no)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % PANTUN.length];
+
 function dataNota(b: Baris) {
-  const it = (b.baris ?? []).map((l) => ({ ...l, nama: ukuran(`${judul(String(l.item ?? ""))} ${l.varian ?? ""}`.trim()), j: l.gratis ? 0 : l.harga * l.qty }));
+  const it = (b.baris ?? []).map((l) => ({ ...l, nama: ukuran(`${judul(String(l.item ?? ""))} ${l.varian ?? ""}`.trim()), j: l.gratis ? 0 : l.harga * l.qty, cup: gambarCup(String(l.item ?? "")) }));
   const tarikan = bulat(b.tarikan), h = b.hadiah && bulat(b.hadiah.poin) > 0 && b.hadiah.nama ? b.hadiah : null;
   const kode = kodeTampil(b.kode);
   let hb = "";
@@ -69,27 +83,29 @@ const kepala = (bg: string, pra: string) => `<!doctype html><html lang="id"><hea
 function htmlNota(b: Baris, d: ReturnType<typeof dataNota>) {
   const F = "Georgia,'Noto Serif',serif", S = "-apple-system,'Helvetica Neue',Roboto,Arial,sans-serif",ink='#2B2118',mu='#6B5A48',P='#FFFBF1',ln='#DCCDAF',HJ='#0E4D32',KR='#F5E7C6'
   const gbr = (f: string, alt: string, st = "") => `<img src="${GAMBAR}${f}" width="440" alt="${esc(alt)}" border="0" style="display:block;width:100%;max-width:440px;height:auto;border:0;${st}">`
-  const row = (l: ReturnType<typeof dataNota>["it"][number], i: number) => { const t=i?`border-top:1px dashed ${ln};`:'';return `<tr><td valign="top" width="38" style="padding:12px 0;${t}font:bold 16px/22px ${S};color:#B3262E">${esc(l.qty)}×</td><td valign="top" style="padding:12px 10px 12px 0;${t}font:16px/22px ${S};color:${ink};word-break:break-word">${esc(l.nama).replace(/SIZE ([ML])\b/g, 'SIZE&nbsp;$1')}${l.opsi?`<br><span style="font-size:14px;color:${mu}">${esc(l.opsi)}</span>`:''}${l.gratis?`<br><span style="font-size:14px;color:${mu}">gratis pakai voucher</span>`:''}</td><td valign="top" align="right" style="padding:12px 0;${t}font:16px/22px ${S};color:${ink};white-space:nowrap">${rupiah(l.j)}</td></tr>`}
+  const adaCup = d.it.some((l) => l.cup);
+  const row = (l: ReturnType<typeof dataNota>["it"][number], i: number) => { const t=i?`border-top:1px dashed ${ln};`:'';return `<tr><td valign="middle" width="${adaCup ? 54 : 0}" style="padding:10px 0;${t}">${l.cup ? img(l.cup, 42, 61, '') : ''}</td><td valign="middle" style="padding:12px 10px 12px 0;${t}font:16px/22px ${S};color:${ink};word-break:break-word"><b style="color:#B3262E">${esc(l.qty)}×</b> ${esc(l.nama).replace(/SIZE ([ML])\b/g, 'SIZE&nbsp;$1')}${l.opsi?`<br><span style="font-size:14px;color:${mu}">${esc(l.opsi)}</span>`:''}${l.gratis?`<br><span style="font-size:14px;color:${mu}">gratis pakai voucher</span>`:''}</td><td valign="middle" align="right" style="padding:12px 0;${t}font:16px/22px ${S};color:${ink};white-space:nowrap">${rupiah(l.j)}</td></tr>`}
   return kepala('#EFE5CE', d.pra) + `
 <table ${TB} width="100%" bgcolor="#EFE5CE" style="background:#EFE5CE"><tr><td align="center" style="padding:0 0 24px">
 <table ${TB} width="100%" style="max-width:440px">
-<tr><td bgcolor="${HJ}" align="center" style="background:${HJ}">${gbr('e-hero.gif','Toko Teh Tjap Dua Koi. Terima kasih!',`font:bold 24px/34px ${F};color:#F6EFDF;text-align:center`)}</td></tr>
+<tr><td bgcolor="${HJ}" align="center" style="background:${HJ}">${gbr('f-hero.gif','Toko Teh Tjap Dua Koi. Terima kasih!',`font:bold 24px/34px ${F};color:#F6EFDF;text-align:center`)}</td></tr>
 <tr><td bgcolor="${P}" align="center" style="background:${P};padding:24px 20px 18px;font:bold 22px/29px ${F};color:${HJ};word-break:break-word">${!b.nama?'Ini nota pesananmu':b.nama.length>12?`${esc(b.nama)}<br>Ini nota pesananmu`:`${esc(b.nama)}, ini nota pesananmu`}<br><span style="font:14px/22px ${S};color:${mu}">${esc(b.no)}, ${esc(d.wkt)}</span></td></tr>
-<tr><td bgcolor="${P}" align="center" style="background:${P};padding:0 12px 12px">${img('d-pita.png','100%',32,'','width:100%;max-width:300px;height:auto;margin:0 auto')}</td></tr>
 <tr><td bgcolor="${P}" style="background:${P};padding:0 20px"><table ${TB} width="100%" style="border-top:2px solid ${HJ}">${d.it.map(row).join('')}${d.pot>0?`<tr><td colspan="2" style="padding:12px 0;border-top:1px dashed ${ln};font:16px/22px ${S};color:${mu}">Potongan</td><td align="right" style="padding:12px 0;border-top:1px dashed ${ln};font:16px/22px ${S};color:${mu}">−${rupiah(d.pot)}</td></tr>`:''}</table></td></tr>
 <tr><td bgcolor="${P}" style="background:${P};padding:4px 12px 20px"><table ${TB} width="100%" bgcolor="${KR}" style="background:${KR};border-radius:12px"><tr>
 <td valign="middle" style="padding:12px 0 14px 10px"><span style="font:15px/20px ${S};color:${mu}">Total</span><br><span style="font:bold 30px/36px ${S};letter-spacing:-.5px;color:${HJ};white-space:nowrap">${rupiah(b.total)}</span></td>
 <td valign="middle" align="right" width="126" style="padding:8px 6px 8px 0">${img('cap.png',122,66,'LUNAS',`font:bold 20px/26px ${S};color:#B3262E`)}</td></tr></table></td></tr>
 ${d.tarikan > 0 ? '' : `<tr><td bgcolor="${P}" style="background:${P};line-height:0">${lebar('gerigi-bawah.png',8)}</td></tr>`}
-${d.tarikan > 0 ? `<tr><td bgcolor="${HJ}" style="background:${HJ}">${gbr('e-kartu.gif','Contoh kartu koi: Kohaku, Showa, Tancho',`font:15px/22px ${S};color:#F6EFDF;text-align:center`)}</td></tr>
+${d.tarikan > 0 ? `<tr><td bgcolor="${HJ}" style="background:${HJ}">${gbr('f-kartu.gif','Kartu koi tertutup. Koi mana yang kamu dapat?',`font:15px/22px ${S};color:#F6EFDF;text-align:center`)}</td></tr>
 <tr><td bgcolor="${P}" align="center" style="background:${P};padding:22px 20px 26px">
-<p style="margin:0;font:bold 24px/31px ${F};color:${HJ}">Kamu dapat<br>${d.tarikan} tarikan kartu koi</p>
+<p style="margin:0;font:bold 24px/31px ${F};color:${HJ}">Koi mana yang kamu dapat?</p>
+<p style="margin:8px 0 0;font:bold 17px/24px ${S};color:#B3262E">${d.tarikan} tarikan kartu koi menunggumu</p>
 <p style="margin:8px 0 18px;font:16px/24px ${S};color:${ink}">${d.kalimat}${b.cap ? '<br><b style="color:#B3262E">+ 1 cap kunjungan</b> (maksimal 1 sehari)' : ''}</p>
-<table ${TB} width="100%"><tr><td align="center" bgcolor="#B3262E" style="background:#B3262E;border-radius:12px"><a href="${esc(d.url)}" style="display:block;padding:17px 16px;font:bold 18px/23px ${S};color:#FFFFFF;text-decoration:none">Tarik ${d.tarikan} kartu koimu</a></td></tr></table>
+<a href="${esc(d.url)}" style="display:block;background:#B3262E;border-radius:14px;text-decoration:none">${gbr('f-tombol.png','Tarik kartu koimu',`max-width:400px;border-radius:14px;font:bold 18px/54px ${S};color:#FFFFFF;text-align:center`)}</a>
 <p style="margin:14px 0 0;font:14px/21px ${S};color:${mu}">Kode <b style="color:${ink};letter-spacing:1px">${d.kode}</b>${d.hb ? `<br>Berlaku sampai ${esc(d.hb)}` : ''}</p></td></tr>`:
 `<tr><td bgcolor="${P}" align="center" style="background:${P};padding:20px 20px 26px"><a href="${esc(d.url)}" style="font:bold 16px/22px ${S};color:${HJ}">Lihat nota online</a></td></tr>`}
-<tr><td bgcolor="${HJ}" style="background:${HJ}">${gbr('e-kaki.jpg','')}</td></tr>
-<tr><td align="center" style="padding:20px 18px 0;font:bold 17px/25px ${F};color:${HJ}">Sampai ketemu lagi di karavan<br><span style="font:14px/21px ${S};color:${mu}">Mahakam Lampion Garden, Samarinda<br>WhatsApp 0856-0929-9888</span></td></tr>
+<tr><td bgcolor="${HJ}" style="background:${HJ}">${gbr('f-kaki.jpg','')}</td></tr>
+<tr><td align="center" style="padding:22px 18px 0;font:italic 17px/27px ${F};color:${HJ}">${pantun(b.no).map(esc).join('<br>')}</td></tr>
+<tr><td align="center" style="padding:16px 18px 0;font:14px/21px ${S};color:${mu}">Mahakam Lampion Garden, Samarinda<br>WhatsApp 0856-0929-9888</td></tr>
 <tr><td align="center" style="padding:14px 18px 0;font:12px/18px ${S};color:${mu}">Kamu menerima email ini karena memberikan alamat email di kasir untuk menerima nota. Bukan email promosi.</td></tr>
 </table></td></tr></table></body></html>`
 }
@@ -102,7 +118,7 @@ export function isiEmail(b: Baris) {
   const text = [`Toko Teh Tjap Dua Koi - Nota ${b.no}`, ...d.it.map((l) => `${l.qty}x ${l.nama}${l.opsi ? ` (${l.opsi})` : ""}${l.gratis ? " (voucher)" : ""}  ${rupiah(l.j)}`),
     ...(d.pot > 0 ? [`Potongan -${rupiah(d.pot)}`] : []), `Total ${rupiah(b.total)}, lunas`, "",
     d.tarikan > 0 ? `Kamu dapat ${d.tarikan} tarikan kartu koi. Buka nota & tarik kartunya: ${d.url}` : `Lihat nota online: ${d.url}`,
-    ...(d.tarikan > 0 && d.hb ? [`Kode berlaku sampai ${d.hb}.`] : []), "", "Mahakam Lampion Garden, Samarinda. WhatsApp 0856-0929-9888.",
+    ...(d.tarikan > 0 && d.hb ? [`Kode berlaku sampai ${d.hb}.`] : []), "", ...pantun(b.no), "", "Mahakam Lampion Garden, Samarinda. WhatsApp 0856-0929-9888.",
     "Kamu menerima email ini karena memberikan alamat email di kasir untuk menerima nota. Bukan email promosi."].join("\n");
   return { subjek, html: htmlNota(b, d), text };
 }
