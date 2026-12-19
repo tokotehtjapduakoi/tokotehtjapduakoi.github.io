@@ -33,24 +33,26 @@ const minum=m=>MINUM.find(x=>x[0].test(m||""));
 const diam=matchMedia("(prefers-reduced-motion: reduce)");
 const judul=s=>{s=String(s||"");return s===s.toUpperCase()?s.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()):s};
 
-// Kolam pembuka: minuman pertama di nota dituang ke cup-nya (warna ikut menu). Hanya hiasan.
-function kolam(d){const m=(d.lines||[]).map(l=>minum(l.item)).find(Boolean)||MINUM[3];
-  return `<header class="kolam" id="kolam"><div class="riak" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+// Kolam pembuka: minuman di nota dituang ke cup-nya (warna ikut menu); pesanan campur = dua cup. Hanya hiasan.
+function kolam(d){const ada=[...new Set((d.lines||[]).map(l=>minum(l.item)).filter(Boolean))].slice(0,2),M=ada.length?ada:[MINUM[3]];
+  return `<header class="kolam${M.length>1?" dua":""}" id="kolam"><div class="riak" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div class="tali" aria-hidden="true">${"<i></i>".repeat(4)}</div><div class="ombak" aria-hidden="true"></div>
   <div class="panggung"><img class="logo" src="../assets/logo.png" width="132" height="132" alt="Toko Teh Tjap Dua Koi">
   <p class="makasih">Terima <span>kasih!</span></p>
-  <img class="cup" src="../assets/nota/${m[1]}.webp" width="400" height="587" alt="">
-  <svg class="tuang" viewBox="0 0 120 140" aria-hidden="true"><polygon id="teh" fill="${m[2][0]}"/><polyline id="teh-b" fill="none" stroke="${m[2][2]}" stroke-width="2.2" opacity=".55"/><polyline id="teh-k" fill="none" stroke="${m[2][1]}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="26 18 9 22"/><g id="percik" fill="${m[2][1]}"></g></svg>
-  <img class="penuang" src="../assets/nota/penuang.svg" width="120" height="104" alt="">
+  ${M.map((m,i)=>`<div class="gelas g${i+1}"><img class="cup" src="../assets/nota/${m[1]}.webp" width="400" height="587" alt="">
+  <svg class="tuang" viewBox="0 0 120 140" aria-hidden="true"><polygon fill="${m[2][0]}"/><polyline fill="none" stroke="${m[2][2]}" stroke-width="2.2" opacity=".55"/><polyline fill="none" stroke="${m[2][1]}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="26 18 9 22"/><g fill="${m[2][1]}"></g></svg>
+  <svg class="penuang" viewBox="0 0 120 104" width="120" height="104" aria-hidden="true"><image href="../assets/nota/penuang.svg" width="120" height="104"/><ellipse cx="54" cy="15" rx="35" ry="6.2" fill="${m[2][0]}"/></svg></div>`).join("")}
   <img class="daun d1" src="../assets/nota/daun.webp" alt=""><img class="daun d2" src="../assets/nota/daun.webp" alt=""><img class="teratai" src="../assets/nota/teratai.webp" alt="">
   <img class="koi k1" src="../assets/koi/logo-koi-terang.webp" alt=""><img class="koi k2" src="../assets/koi/logo-koi-gelap.webp" alt=""></div><div class="ombak depan" aria-hidden="true"></div></header>`}
 // Teh mengalir: hanya digambar saat kolam terlihat; gerak dikurangi = satu gambar diam.
-function tuang(){const k=$("kolam"),a=$("teh"),b=$("teh-b"),c=$("teh-k"),p=$("percik");if(!k||!a)return;let raf=0;
-  const bintik=Array.from({length:8},()=>p.appendChild(document.createElementNS("http://www.w3.org/2000/svg","circle")));
-  const gambar=ms=>{const t=ms/1000,L=[],R=[],X=[],Y=[];for(let i=0;i<=34;i++){const q=i/34,y=4+q*122,x=56+4*(1-Math.pow(1-q,4))+1.4*Math.sin(6.283*(1.4*q-t*.7)),
+function tuang(){const k=$("kolam");if(!k)return;let raf=0;
+  const alir=[...k.querySelectorAll(".tuang")].map((v,n)=>{const [b,c]=v.querySelectorAll("polyline");return satu(v.querySelector("polygon"),b,c,v.querySelector("g"),n*700)});
+  function satu(a,b,c,p,geser){const bintik=Array.from({length:8},()=>p.appendChild(document.createElementNS("http://www.w3.org/2000/svg","circle")));
+  return ms=>{const t=(ms+geser)/1000,L=[],R=[],X=[],Y=[];for(let i=0;i<=34;i++){const q=i/34,y=4+q*122,x=56+4*(1-Math.pow(1-q,4))+1.4*Math.sin(6.283*(1.4*q-t*.7)),
       w=8.5-4.2*Math.sin(Math.PI*Math.min(1,q*1.05))+1.7*Math.sin(6.283*(2.5*q-t*1.5))+2.5*Math.pow(q,6);L.push([x-w,y]);R.push([x+w,y]);X.push([x+w*.6,y]);Y.push([x-w*.36,y])}
     const P=z=>z.map(v=>v[0].toFixed(1)+","+v[1].toFixed(1)).join(" ");a.setAttribute("points",P(L.concat(R.reverse())));b.setAttribute("points",P(X));c.setAttribute("points",P(Y));c.setAttribute("stroke-dashoffset",(-t*95%75).toFixed(1));
-    bintik.forEach((o,i)=>{const q=(t*1.4+i*.37)%1,s=((i*47)%150-75)*.0175;o.setAttribute("cx",(60+Math.sin(s)*46*q).toFixed(1));o.setAttribute("cy",(127-Math.cos(s)*58*q+62*q*q).toFixed(1));o.setAttribute("r",(3.1-(i%3)*.5)*(1-.35*q));o.setAttribute("opacity",Math.min(1,(1-q)*3).toFixed(2))})};
+    bintik.forEach((o,i)=>{const q=(t*1.4+i*.37)%1,s=((i*47)%150-75)*.0175;o.setAttribute("cx",(60+Math.sin(s)*46*q).toFixed(1));o.setAttribute("cy",(127-Math.cos(s)*58*q+62*q*q).toFixed(1));o.setAttribute("r",(3.1-(i%3)*.5)*(1-.35*q));o.setAttribute("opacity",Math.min(1,(1-q)*3).toFixed(2))})}}
+  const gambar=ms=>alir.forEach(f=>f(ms));
   const jalan=ms=>{gambar(ms);raf=requestAnimationFrame(jalan)},henti=()=>{cancelAnimationFrame(raf);raf=0};
   gambar(400);if(diam.matches)return;
   new IntersectionObserver(e=>{if(e[0].isIntersecting){if(!raf)raf=requestAnimationFrame(jalan)}else henti()}).observe(k);

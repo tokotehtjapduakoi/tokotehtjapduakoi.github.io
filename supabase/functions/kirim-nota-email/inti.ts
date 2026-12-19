@@ -46,6 +46,7 @@ const bulat = (n: unknown) => Math.max(0, Math.floor(Number(n) || 0));
 // gambar minuman sesuai pesanan; menu lain (roti, booth, hadiah) tanpa gambar
 const gambarCup = (m: string) => /milo/i.test(m) ? "minum-milo-teh-tarik.png" : /matcha/i.test(m) ? "minum-matcha-teh-tarik.png"
   : /houjicha|hojicha/i.test(m) ? "minum-houjicha-teh-tarik.png" : /teh tarik/i.test(m) ? "minum-teh-tarik.png" : "";
+const URUT = ["teh-tarik", "milo-teh-tarik", "matcha-teh-tarik", "houjicha-teh-tarik"]; // urutan nama berkas pembuka dua cup
 // pantun penutup: bergiliran menurut nomor nota, jadi kiriman ulang nota yang sama memakai pantun yang sama
 export const PANTUN = [
   ["Ke Mahakam naik perahu,", "singgah sebentar beli teh tarik.", "Senang sekali bertemu kamu,", "besok lusa mampir balik."],
@@ -69,8 +70,9 @@ function dataNota(b: Baris) {
   // kartu paling rendah bernilai 1 poin, jadi tarikan >= poin hadiah = pasti cukup
   const kalimat = !h ? "Tiap kartu ada poinnya." : tarikan >= bulat(h.poin) ? `Poinmu pasti cukup untuk ${esc(ukuran(h.nama))}. Tarik kartunya sekarang.`
     : `Tiap kartu ada poinnya. Kumpulkan ${bulat(h.poin)} poin, tukar jadi ${esc(ukuran(h.nama))}.`;
-  // pembuka: minuman pertama di nota yang dituang (tanpa minuman = teh tarik)
-  const pembuka = (it.find((l) => l.cup)?.cup ?? "minum-teh-tarik.png").replace("minum-", "pembuka-").replace(".png", ".gif");
+  // pembuka: satu cup, atau dua cup bila pesanannya campur (dua jenis pertama di nota); tanpa minuman = teh tarik
+  const jenis = [...new Set(it.map((l) => l.cup).filter(Boolean))].slice(0, 2).map((c) => c.slice(6, -4)).sort((a, b) => URUT.indexOf(a) - URUT.indexOf(b));
+  const pembuka = `pembuka-${jenis.join("_") || "teh-tarik"}.gif`;
   return { it, pembuka, tarikan, kode, hb, kalimat, url: NOTA + kode, wkt: waktu(b.at), pot: it.reduce((a, l) => a + l.j, 0) - b.total,
     pra: `Total ${rupiah(b.total)}, lunas. ${tarikan > 0 ? `Nota ini dapat ${tarikan} tarikan kartu koi.` : "Terima kasih sudah mampir."}` };
 }

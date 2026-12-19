@@ -42,6 +42,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f-body);
 .kolam .logo{left:30px;top:86px;width:136px;height:auto;border-radius:50%}
 .makasih{left:18px;top:228px;margin:0;font:400 58px/54px "Kaushan Script",cursive;transform:rotate(-4deg);text-shadow:0 3px 0 #072a1b}
 .makasih span{display:block;padding-left:18px}
+.gelas{left:0;top:0;width:440px;height:430px;transform-origin:0 0}.gelas>*{position:absolute}
+.dua .g1{transform:translate(-5px,56px) scale(.8)}.dua .g2{transform:translate(111px,56px) scale(.8)}
+.dua .makasih{font-size:52px;left:8px}.dua .makasih span{padding-left:14px}.dua .logo{left:22px}.dua .teratai{left:134px;width:66px}.dua .k1{left:12px;width:114px}.dua .k2{left:350px;top:370px;width:82px}
 .kolam .cup{left:246px;top:200px;width:140px;height:auto}
 .panggung .tuang{left:254px;top:88px;width:120px;height:140px;overflow:visible}
 .kolam .penuang{left:300px;top:72px;transform-origin:18% 20%;transform:rotate(-78deg);animation:tuang 3s ease-in-out infinite alternate}

@@ -152,9 +152,14 @@ test('gambar minuman sesuai pesanan, pantun tetap untuk nota yang sama, semua ga
   assert.ok(new Set([...Array(40)].map((_, i) => isiEmail({ ...KARTU, no: 'K261219-' + i }).text.split('\n').at(-7))).size >= 5)
 })
 
-test('cup besar di pembuka = minuman pertama di nota; tanpa minuman = teh tarik', () => {
+test('cup besar di pembuka ikut pesanan; campur = dua cup; tanpa minuman = teh tarik', async () => {
+  const { existsSync } = await import('node:fs')
   const buka = (...m) => isiEmail({ ...KARTU, baris: m.map(item => ({ qty: 1, item, varian: 'SIZE M', harga: 1000 })) }).html.match(/pembuka-([\w-]+)\.gif/)[1]
-  assert.equal(buka('MILO TEH TARIK', 'MATCHA TEH TARIK'), 'milo-teh-tarik')
+  assert.equal(buka('MATCHA TEH TARIK', 'TEH TARIK TJAP DUA KOI'), 'teh-tarik_matcha-teh-tarik')
+  assert.equal(buka('MILO TEH TARIK', 'MILO TEH TARIK', 'iPadBooth'), 'milo-teh-tarik')
+  assert.equal(buka('HOUJICHA TEH TARIK', 'MILO TEH TARIK', 'MATCHA TEH TARIK'), 'milo-teh-tarik_houjicha-teh-tarik')
+  const m = ['TEH TARIK TJAP DUA KOI', 'MILO TEH TARIK', 'MATCHA TEH TARIK', 'HOUJICHA TEH TARIK']
+  for (const a of m) for (const b of m) assert.ok(existsSync(new URL(`../assets/email/pembuka-${buka(a, b)}.gif`, import.meta.url)), a + b)
   assert.equal(buka('iPadBooth', 'MATCHA TEH TARIK'), 'matcha-teh-tarik')
   assert.equal(buka('HOUJICHA TEH TARIK'), 'houjicha-teh-tarik')
   assert.equal(buka('iPadBooth'), 'teh-tarik')
