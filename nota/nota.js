@@ -36,7 +36,7 @@ const judul=s=>{s=String(s||"");return s===s.toUpperCase()?s.toLowerCase().repla
 // Kolam pembuka: minuman di nota dituang ke cup-nya (warna ikut menu); pesanan campur = dua cup. Hanya hiasan.
 function kolam(d){const ada=[...new Set((d.lines||[]).map(l=>minum(l.item)).filter(Boolean))].slice(0,2),M=ada.length?ada:[MINUM[3]];
   return `<header class="kolam${M.length>1?" dua":""}" id="kolam"><div class="riak" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <div class="tali" aria-hidden="true">${"<i></i>".repeat(4)}</div><div class="ombak" aria-hidden="true"></div>
+  <div class="tali" aria-hidden="true">${"<i></i>".repeat(5)}</div><div class="ombak" aria-hidden="true"></div>
   <div class="panggung"><img class="logo" src="../assets/logo.png" width="132" height="132" alt="Toko Teh Tjap Dua Koi">
   <p class="makasih">Terima <span>kasih!</span></p>
   ${M.map((m,i)=>`<div class="gelas g${i+1}"><img class="cup" src="../assets/nota/${m[1]}.webp" width="400" height="587" alt="">
