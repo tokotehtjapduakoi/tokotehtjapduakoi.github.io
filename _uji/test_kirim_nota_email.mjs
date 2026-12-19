@@ -117,7 +117,7 @@ const KARTU = { ...BARIS, tarikan: 2, sampai: '2026-12-20T05:14:00Z', cap: true,
 test('Tahap 35: kartu koi sesuai data database (jumlah, batas waktu, hadiah, cap)', () => {
   const e = isiEmail(KARTU)
   assert.equal(e.subjek, 'Nota Rp37.000 dari Tjap Dua Koi, dapat 2 kartu koi (K261219-004)')
-  for (const x of ['2 tarikan kartu koi', 'Koi mana yang kamu dapat?', 'alt="Tarik kartu koimu"', 'minum-teh-tarik.png', 'Kumpulkan 30 poin, tukar jadi 1 minuman SIZE M gratis.', '+ 1 cap kunjungan', 'Berlaku sampai Minggu, 20 Des pukul 13.14', 'f-hero.gif', 'f-kartu.gif']) assert.ok(e.html.includes(x), x)
+  for (const x of ['2 tarikan kartu koi', 'Koi mana yang kamu dapat?', 'alt="Tarik kartu koimu"', 'minum-teh-tarik.png', 'Kumpulkan 30 poin, tukar jadi 1 minuman SIZE M gratis.', '+ 1 cap kunjungan', 'Berlaku sampai Minggu, 20 Des pukul 13.14', 'pembuka-teh-tarik.gif', 'f-kartu.gif']) assert.ok(e.html.includes(x), x)
   assert.ok(e.text.includes('Kamu dapat 2 tarikan kartu koi') && e.text.includes('Kode berlaku sampai Minggu'))
   assert.ok(isiEmail({ ...KARTU, tarikan: 30 }).html.includes('Poinmu pasti cukup untuk 1 minuman SIZE M gratis.'))
   assert.ok(!isiEmail({ ...KARTU, tarikan: 29 }).html.includes('pasti cukup'))
@@ -150,4 +150,12 @@ test('gambar minuman sesuai pesanan, pantun tetap untuk nota yang sama, semua ga
   assert.equal(isiEmail(KARTU).html, isiEmail(KARTU).html)
   assert.ok(PANTUN.some(p => isiEmail(KARTU).text.includes(p.join('\n'))) && PANTUN.every(p => p.length === 4))
   assert.ok(new Set([...Array(40)].map((_, i) => isiEmail({ ...KARTU, no: 'K261219-' + i }).text.split('\n').at(-7))).size >= 5)
+})
+
+test('cup besar di pembuka = minuman pertama di nota; tanpa minuman = teh tarik', () => {
+  const buka = (...m) => isiEmail({ ...KARTU, baris: m.map(item => ({ qty: 1, item, varian: 'SIZE M', harga: 1000 })) }).html.match(/pembuka-([\w-]+)\.gif/)[1]
+  assert.equal(buka('MILO TEH TARIK', 'MATCHA TEH TARIK'), 'milo-teh-tarik')
+  assert.equal(buka('iPadBooth', 'MATCHA TEH TARIK'), 'matcha-teh-tarik')
+  assert.equal(buka('HOUJICHA TEH TARIK'), 'houjicha-teh-tarik')
+  assert.equal(buka('iPadBooth'), 'teh-tarik')
 })

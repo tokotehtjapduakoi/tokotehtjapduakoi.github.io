@@ -69,7 +69,9 @@ function dataNota(b: Baris) {
   // kartu paling rendah bernilai 1 poin, jadi tarikan >= poin hadiah = pasti cukup
   const kalimat = !h ? "Tiap kartu ada poinnya." : tarikan >= bulat(h.poin) ? `Poinmu pasti cukup untuk ${esc(ukuran(h.nama))}. Tarik kartunya sekarang.`
     : `Tiap kartu ada poinnya. Kumpulkan ${bulat(h.poin)} poin, tukar jadi ${esc(ukuran(h.nama))}.`;
-  return { it, tarikan, kode, hb, kalimat, url: NOTA + kode, wkt: waktu(b.at), pot: it.reduce((a, l) => a + l.j, 0) - b.total,
+  // pembuka: minuman pertama di nota yang dituang (tanpa minuman = teh tarik)
+  const pembuka = (it.find((l) => l.cup)?.cup ?? "minum-teh-tarik.png").replace("minum-", "pembuka-").replace(".png", ".gif");
+  return { it, pembuka, tarikan, kode, hb, kalimat, url: NOTA + kode, wkt: waktu(b.at), pot: it.reduce((a, l) => a + l.j, 0) - b.total,
     pra: `Total ${rupiah(b.total)}, lunas. ${tarikan > 0 ? `Nota ini dapat ${tarikan} tarikan kartu koi.` : "Terima kasih sudah mampir."}` };
 }
 
@@ -88,7 +90,7 @@ function htmlNota(b: Baris, d: ReturnType<typeof dataNota>) {
   return kepala('#EFE5CE', d.pra) + `
 <table ${TB} width="100%" bgcolor="#EFE5CE" style="background:#EFE5CE"><tr><td align="center" style="padding:0 0 24px">
 <table ${TB} width="100%" style="max-width:440px">
-<tr><td bgcolor="${HJ}" align="center" style="background:${HJ}">${gbr('f-hero.gif','Toko Teh Tjap Dua Koi. Terima kasih!',`font:bold 24px/34px ${F};color:#F6EFDF;text-align:center`)}</td></tr>
+<tr><td bgcolor="${HJ}" align="center" style="background:${HJ}">${gbr(d.pembuka,'Toko Teh Tjap Dua Koi. Terima kasih!',`font:bold 24px/34px ${F};color:#F6EFDF;text-align:center`)}</td></tr>
 <tr><td bgcolor="${P}" align="center" style="background:${P};padding:24px 20px 18px;font:bold 22px/29px ${F};color:${HJ};word-break:break-word">${!b.nama?'Ini nota pesananmu':b.nama.length>12?`${esc(b.nama)}<br>Ini nota pesananmu`:`${esc(b.nama)}, ini nota pesananmu`}<br><span style="font:14px/22px ${S};color:${mu}">${esc(b.no)}, ${esc(d.wkt)}</span></td></tr>
 <tr><td bgcolor="${P}" style="background:${P};padding:0 20px"><table ${TB} width="100%" style="border-top:2px solid ${HJ}">${d.it.map(row).join('')}${d.pot>0?`<tr><td colspan="2" style="padding:12px 0;border-top:1px dashed ${ln};font:16px/22px ${S};color:${mu}">Potongan</td><td align="right" style="padding:12px 0;border-top:1px dashed ${ln};font:16px/22px ${S};color:${mu}">−${rupiah(d.pot)}</td></tr>`:''}</table></td></tr>
 <tr><td bgcolor="${P}" style="background:${P};padding:4px 12px 20px"><table ${TB} width="100%" bgcolor="${KR}" style="background:${KR};border-radius:12px"><tr>
