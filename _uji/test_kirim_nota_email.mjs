@@ -48,7 +48,7 @@ test('isi email: teks di-escape, tanpa "oz", voucher Rp0', () => {
   const e = isiEmail(BARIS)
   assert.ok(!e.html.includes('<script>') && e.html.includes('Es &lt;script&gt;'))
   assert.ok(!e.html.includes('<b>Rina</b>') && e.html.includes('&lt;b&gt;Rina'))
-  assert.ok(!/oz/i.test(e.html + e.text) && e.html.includes('Teh Tarik SIZE M'))
+  assert.ok(!/oz/i.test(e.html + e.text) && e.html.includes('Teh Tarik SIZE&nbsp;M'))
   assert.ok(e.text.includes('1x Es <script> SIZE L (voucher)  Rp0'))
   assert.throws(() => isiEmail({ ...BARIS, kode: 'x"><a' }))
 })
@@ -110,4 +110,33 @@ test('keduanya gagal: galat keduanya dicatat tanpa kunci/alamat; diulang bila sa
     assert.ok(h.p_error.startsWith('gmail: ') && h.p_error.includes('| resend: '))
     assert.ok(!h.p_error.includes('re_PALSU123') && !h.p_error.includes('rina@gmail.com'))
   }
+})
+
+const KARTU = { ...BARIS, tarikan: 2, sampai: '2026-12-20T05:14:00Z', cap: true, hadiah: { poin: 30, nama: '1 minuman SIZE M gratis' } }
+
+test('Tahap 35: kartu koi sesuai data database (jumlah, batas waktu, hadiah, cap)', () => {
+  const e = isiEmail(KARTU)
+  assert.equal(e.subjek, 'Nota Rp37.000 dari Tjap Dua Koi, dapat 2 kartu koi (K261219-004)')
+  for (const x of ['2 tarikan kartu koi', 'Tarik 2 kartu koimu', 'Kumpulkan 30 poin, tukar jadi 1 minuman SIZE M gratis.', '+ 1 cap kunjungan', 'Berlaku sampai Minggu, 20 Des pukul 13.14', 'e-hero.gif', 'e-kartu.gif']) assert.ok(e.html.includes(x), x)
+  assert.ok(e.text.includes('Kamu dapat 2 tarikan kartu koi') && e.text.includes('Kode berlaku sampai Minggu'))
+  assert.ok(isiEmail({ ...KARTU, tarikan: 30 }).html.includes('Poinmu pasti cukup untuk 1 minuman SIZE M gratis.'))
+  assert.ok(!isiEmail({ ...KARTU, tarikan: 29 }).html.includes('pasti cukup'))
+  assert.ok(!isiEmail({ ...KARTU, cap: false }).html.includes('cap kunjungan'))
+  assert.ok(!isiEmail({ ...KARTU, hadiah: null }).html.includes('gratis.'))
+})
+
+test('tanpa tarikan (belanja kecil / SQL Tahap 35 belum ada): tidak menjanjikan kartu', () => {
+  for (const b of [BARIS, { ...KARTU, tarikan: 0 }]) {
+    const e = isiEmail(b)
+    assert.ok(!/tarikan|e-kartu|undefined|NaN|null/.test(e.html + e.text + e.subjek))
+    assert.ok(e.html.includes('Lihat nota online'))
+  }
+})
+
+test('potongan, nama menu huruf besar, isi berbahaya, banyak baris < 102 KB', () => {
+  const e = isiEmail({ ...KARTU, total: 25000, baris: [{ qty: 2, item: 'MILO TEH TARIK', varian: 'SIZE M', harga: 15000, opsi: '<i>less</i>' }] })
+  assert.ok(e.html.includes('Milo Teh Tarik SIZE&nbsp;M') && e.html.includes('−Rp5.000') && e.text.includes('Potongan -Rp5.000'))
+  assert.ok(!e.html.includes('<i>') && !isiEmail({ ...KARTU, hadiah: { poin: 30, nama: '<img src=x>' } }).html.includes('<img src=x>'))
+  const b = isiEmail({ ...KARTU, nama: 'W'.repeat(30), baris: Array(60).fill(KARTU.baris[0]) })
+  assert.ok(Buffer.byteLength(b.html) < 90000)
 })

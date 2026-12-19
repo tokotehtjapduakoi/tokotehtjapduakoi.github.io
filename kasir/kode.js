@@ -14,8 +14,13 @@ const urlKlaim=k=>((g.KASIR_CONFIG||{}).kolamUrl||"")+"?kode="+tampil(k);
 const urlNota=k=>((g.KASIR_CONFIG||{}).kolamUrl||"").replace(/kolam\/?$/,"nota/")+"?kode="+tampil(k);
 // WhatsApp ke pelanggan (bukan ke toko): nomor opsional (08.. / 62..), tanpa nomor = pelanggan memilih kontak di WhatsApp.
 function linkWaPelanggan(hp,{no,total,kode}){const n=String(hp||"").replace(/\D/g,"").replace(/^0/,"62");
-  const teks=`Nota ${no||"Teh Tarik Tjap Dua Koi"} · Teh Tarik Tjap Dua Koi · Total ${rp(total)}`+(kode?`
-Lihat nota & tarik kartu koi: ${urlNota(kode)}`:"");
+  const teks=`Halo Kak, ini notanya dari Toko Teh Tjap Dua Koi.
+
+${no?`Nota: *${no}*
+`:""}Total: *${rp(total)}* (lunas)`+(kode?`
+
+Lihat nota & tarik kartu koi:
+${urlNota(kode)}`:"");
   return `https://wa.me/${/^62\d{8,13}$/.test(n)?n:""}?text=${encodeURIComponent(teks)}`}
 function qrSvg(text){const q=g.qrcode(0,"M");q.addData(text);q.make();
   return q.createSvgTag({cellSize:4,margin:2,scalable:true,alt:"QR kode klaim"})}
