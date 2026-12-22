@@ -396,7 +396,11 @@ async function simpanProgram(){const n=id=>{const t=$(id).value.trim();return /^
 
 /* ---------- Staf (pemilik) ---------- */
 let staff=null,perLog=null,atur=null; // atur = user_id staf yang sedang dibuka centang modulnya
-async function vStaf(){staff=staff||await q(sb.from("kk_staff").select("user_id,role,name,modules")).catch(()=>q(sb.from("kk_staff").select("user_id,role,name")));
+// Jabatan siap pakai (kolam/jabatan.sql); peta peran+modul dikunci di server, ini hanya label + urutan hak.
+const JABATAN=[["kasir_karavan","Kasir karavan","App Kasir: jualan, nota, cek bukti booth.",0],["kru_booth","Kru booth","Sama dengan kasir; tugasnya di booth.",0],
+  ["admin_booth","Admin booth","Admin Kolam Koi: modul Booth.",2],["supervisor","Supervisor","Booth + Cek Barang + setujui batal nota kecil.",3]];
+const hakOrang=s=>s.role==="admin"?1+(s.modules||[]).length:0;
+async function vStaf(){staff=staff||await q(sb.from("kk_staff").select("user_id,role,name,modules,jabatan")).catch(()=>q(sb.from("kk_staff").select("user_id,role,name,modules"))).catch(()=>q(sb.from("kk_staff").select("user_id,role,name")));
   if(!mfaOk())return head()+`<section class="card"><h2>Staf</h2><p class="small muted">Mengatur staf butuh verifikasi 2 langkah (lihat bagian atas halaman).</p></section>`;
   return head()+`<section class="card"><h2>Tambah kasir</h2><p class="small muted">Minta kasir membuka halaman ini, pilih <b>Daftar akun staf</b> dengan emailnya sendiri. Setelah itu ketik emailnya di sini.</p>
   <form id="sf" style="display:grid;gap:12px"><label for="se">Email kasir<input id="se" class="txt" style="text-transform:none" type="email" autocomplete="off"></label><label for="sn">Nama<input id="sn" class="txt" style="text-transform:none" autocomplete="off"></label>
@@ -408,14 +412,17 @@ async function vStaf(){staff=staff||await q(sb.from("kk_staff").select("user_id,
   <form id="rmf" style="display:grid;gap:10px;margin-top:6px"><label for="re">Hapus akses staf (email)<input id="re" class="txt" style="text-transform:none" type="email" autocomplete="off"></label><button type="submit" class="btn ghost">Hapus akses</button></form></section>${await vPeranLog()}`}
 // Satu baris staf + (bila dibuka) centang modul admin. Pemilik dan diri sendiri tidak bisa diubah di sini.
 function vOrang(s){const bisa=s.role!=="pemilik"&&s.user_id!==user.id&&Array.isArray(s.modules),buka=atur===s.user_id,mod=s.modules||[];
-  const ket=s.role==="admin"?`admin · ${mod.map(m=>MODUL_NAMA[m]||m).join(", ")||"belum ada modul"}`:s.role;
+  const jb=JABATAN.find(x=>x[0]===s.jabatan),ket=(jb?jb[1]+" · ":"")+(s.role==="admin"?`admin · ${mod.map(m=>MODUL_NAMA[m]||m).join(", ")||"belum ada modul"}`:s.role);
   return `<div class="orang"><div class="row"><div><b>${esc(s.name||"(tanpa nama)")}</b><div class="small muted">${esc(ket)}${s.user_id===user.id?" · kamu":""}</div></div>
     ${bisa?`<button type="button" class="btn sm ghost" data-atur="${esc(s.user_id)}" aria-expanded="${buka}">${buka?"Tutup":"Atur peran"}</button>`:""}</div>
-    ${buka?`<fieldset class="modul-pilih"><legend class="small">Modul yang boleh dibuka ${esc(s.name||"")}</legend>
+    ${buka&&"jabatan" in s?`<fieldset class="modul-pilih"><legend class="small">Jabatan ${esc(s.name||"")}</legend><div class="jabatan-pilih">
+      ${JABATAN.map(([k,n,d])=>`<button type="button" class="btn${s.jabatan===k?"":" ghost"} jabatan-btn" data-jabatan="${k}" data-uid="${esc(s.user_id)}" aria-pressed="${s.jabatan===k}"><b>${esc(n)}</b><span class="small">${esc(d)}</span></button>`).join("")}</div>
+      <p class="small muted">Keuangan, harga, staf, dan hadiah tetap khusus pemilik.</p></fieldset>`:""}
+    ${buka?`<details class="atur-sendiri"${"jabatan" in s?"":" open"}><summary class="small">Atur sendiri (centang modul)</summary><fieldset class="modul-pilih"><legend class="small">Modul yang boleh dibuka ${esc(s.name||"")}</legend>
       ${MODUL.filter(([k])=>MODUL_ADMIN.includes(k)).map(([k,n,d])=>`<label class="cek"><input type="checkbox" name="modul" value="${k}"${mod.includes(k)?" checked":""}><span><b>${esc(n)}</b><span class="small muted">${esc(d)}</span></span></label>`).join("")}
-      <div class="row" style="gap:8px"><button type="button" class="btn" style="flex:1" data-simpan="${esc(s.user_id)}">Jadikan admin</button>${s.role==="admin"?`<button type="button" class="btn ghost" style="flex:1" data-cabut="${esc(s.user_id)}">Cabut admin</button>`:""}</div></fieldset>`:""}</div>`}
+      <div class="row" style="gap:8px"><button type="button" class="btn" style="flex:1" data-simpan="${esc(s.user_id)}">Jadikan admin</button>${s.role==="admin"?`<button type="button" class="btn ghost" style="flex:1" data-cabut="${esc(s.user_id)}">Cabut admin</button>`:""}</div></fieldset></details>`:""}</div>`}
 async function vPeranLog(){try{perLog=perLog||await rpc("kk_peran_log")}catch(e){if(KoiMfa.sesiHabis(e))throw e;return `<section class="card"><h2>Riwayat peran</h2><p class="small muted">Jalankan kolam/hub-admin.sql di Supabase untuk membuka peran admin.</p></section>`}
-  const peranTeks=x=>x.ke==="admin"?"admin: "+((x.modules||[]).map(m=>MODUL_NAMA[m]||m).join(", ")):"kasir (admin dicabut)";
+  const peranTeks=x=>x.jabatan?"jadi "+x.jabatan:x.ke==="admin"?"admin: "+((x.modules||[]).map(m=>MODUL_NAMA[m]||m).join(", ")):"kasir (admin dicabut)";
   return `<section class="card"><h2>Riwayat peran</h2>${perLog.length?`<div class="list">${perLog.slice(0,20).map(x=>`<div class="row"><div><b>${esc(x.siapa)}</b><div class="small muted">${esc(peranTeks(x))}</div></div><span class="small muted" style="text-align:right">${jam(x.at)}<br>oleh ${esc(x.oleh)}</span></div>`).join("")}</div>`:`<p class="small muted">Belum ada perubahan peran.</p>`}</section>`}
 function bindStaf(){if(!mfaOk())return;
   document.querySelectorAll("[data-atur]").forEach(b=>b.onclick=()=>{atur=atur===b.dataset.atur?null:b.dataset.atur;render()});
@@ -424,6 +431,9 @@ function bindStaf(){if(!mfaOk())return;
     try{await rpc("kk_set_peran",{p_user:uid,p_role:role,p_modules:role==="admin"?m:[]});G.getar("sukses");toast(role==="admin"?"Peran admin disimpan.":"Peran admin dicabut.");staff=perLog=atur=null;await render()}
     catch(e){toast(errMsg(e))}})());
   document.querySelectorAll("[data-simpan]").forEach(b=>b.onclick=()=>simpanPeran(b,b.dataset.simpan,"admin"));
+  document.querySelectorAll("[data-jabatan]").forEach(b=>b.onclick=()=>{const s=(staff||[]).find(x=>x.user_id===b.dataset.uid),j=JABATAN.find(x=>x[0]===b.dataset.jabatan);if(!s||!j)return;
+    if(j[3]<hakOrang(s)&&!b.dataset.ok){b.dataset.ok=1;b.querySelector("b").textContent="Yakin turunkan hak?";return}
+    G.sibuk(b,(async()=>{try{await rpc("kk_set_jabatan",{p_user:s.user_id,p_jabatan:j[0]});G.getar("sukses");toast(`${s.name||"Staf"} jadi ${j[1]}.`);staff=perLog=atur=null;await render()}catch(e){toast(errMsg(e))}})())});
   document.querySelectorAll("[data-cabut]").forEach(b=>b.onclick=()=>simpanPeran(b,b.dataset.cabut,"kasir"));
   $("sf").onsubmit=async e=>{e.preventDefault();const ph=$("sp").value.trim(),p=ph?normPhone(ph):"";if(ph&&!p)return toast("Nomor HP belum benar. Contoh: 0812 3456 7890");
     try{await rpc("kk_set_staff",{p_email:$("se").value,p_role:$("sr").value,p_name:$("sn").value,p_phone:p||null});toast("Staf disimpan.");staff=null;render()}catch(err){toast(errMsg(err))}};

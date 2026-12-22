@@ -73,6 +73,8 @@ test("pemilik: Beranda, modul Booth dengan bilah, beri peran admin; admin hanya 
   await page.getByRole("link", { name: /Staf & peran admin/ }).click();
   const baris = page.locator(".orang", { hasText: "Ocha" });
   await baris.getByRole("button", { name: "Atur peran" }).click();
+  await baris.getByRole("button", { name: /^Supervisor/ }).waitFor();          // jabatan siap pakai (kolam/jabatan.sql)
+  await baris.getByText("Atur sendiri (centang modul)").click();
   await baris.getByLabel(/Booth foto/).check();
   await baris.getByLabel(/Cek Barang/).check();
   await baris.scrollIntoViewIfNeeded();
@@ -84,6 +86,26 @@ test("pemilik: Beranda, modul Booth dengan bilah, beri peran admin; admin hanya 
   await page.getByRole("heading", { name: "Riwayat peran" }).waitFor();
   await page.getByText(/admin: Booth foto, Cek Barang/).first().waitFor();
   assert.equal((await sql.query("select count(*)::int n from pos_audit where tbl = 'kk_staff' and action = 'peran'")).rows[0].n, 1);
+
+  // Jabatan: turunkan ke Admin booth (minta yakin), lalu naikkan ke Supervisor (= Booth + Cek Barang lagi)
+  const baris2 = page.locator(".orang", { hasText: "Ocha" });
+  await baris2.getByRole("button", { name: "Atur peran" }).click();
+  await baris2.getByRole("button", { name: /^Admin booth/ }).click();
+  await baris2.getByRole("button", { name: /Yakin turunkan hak/ }).click();
+  await page.locator("#toast").getByText(/jadi Admin booth\./).waitFor();
+  const baris3 = page.locator(".orang", { hasText: "Ocha" });
+  await baris3.getByText(/Admin booth · admin · Booth foto/).waitFor();
+  await baris3.getByRole("button", { name: "Atur peran" }).click();
+  await baris3.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: path.join(LAYAR, "3b-pilih-jabatan.png"), fullPage: true });
+  await baris3.getByRole("button", { name: /^Supervisor/ }).click();
+  await page.locator("#toast").getByText(/jadi Supervisor\./).waitFor();
+  await page.getByText("jadi Supervisor").first().waitFor();
+  const { rows: [o2] } = await sql.query("select s.role, s.modules, s.jabatan from kk_staff s join auth.users u on u.id = s.user_id where u.email = 'ocha@uji.id'");
+  assert.deepEqual(o2, { role: "admin", modules: ["booth", "cek"], jabatan: "supervisor" });
+  await page.setViewportSize({ width: 280, height: 653 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 281), "Staf & jabatan muat di 280 px");
+  await page.setViewportSize(HP);
 
   // Modul Booth: satu login (tanpa masuk lagi), bilah bersama di atas
   await page.goto(server.url + "/kolam/admin/#beranda");

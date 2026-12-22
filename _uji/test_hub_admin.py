@@ -30,7 +30,7 @@ KHUSUS_PEMILIK = [
     # Kasir lain: antrean lewat kk_is_staff; selain batal nota kecil semuanya khusus pemilik
     "pos_payroll", "pos_waste_record", "pos_selisih_batas_set", "pos_klaim_kasir", "pos_admin_void_max_set",
     # staf, peran, keamanan, perangkat
-    "kk_set_staff", "kk_set_peran", "kk_peran_log", "pos_staff_remove", "pos_staff_invite_create",
+    "kk_set_staff", "kk_set_peran", "kk_set_jabatan", "kk_peran_log", "pos_staff_remove", "pos_staff_invite_create",
     "pos_security_status", "pos_settings_save", "pos_site_set", "pos_device_decide", "booth_device_decide",
     # kas
     "pos_cash_move", "pos_cash_status", "pos_cash_expense_decide", "pos_kasbon_add", "pos_kasbon_settle",
