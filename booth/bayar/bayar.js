@@ -77,7 +77,7 @@ function render(){const a=$("app");
     </figure>
     <ol class="langkah-bayar langkah-nomor small">
       <li>Bayar <b>tepat ${rp(hargaRp())}</b>: pindai QR di kasir/booth, atau <a href="../aset/qris.png" download="QRIS-Tjap-Dua-Koi.png">simpan gambar QR</a> lalu pilih dari galeri di aplikasi e-wallet/bank.</li>
-      <li>Nama penerima di aplikasi: <b>TEA.IN X MEAT.IN - FOOD</b> (rekening toko kami).</li>
+      <li>Nama penerima di aplikasi: <b>TOKO TEH TJAP DUA KOI - FOOD</b> (rekening toko kami).</li>
       <li>Kirim screenshot bukti bayar di bawah. Kasir mengecek, lalu kode tiket muncul di halaman ini.</li></ol>
     <label class="pilih-bukti"><span class="pilih-bukti-ikon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/></svg></span><span>Foto bukti bayar<small>Ketuk untuk pilih screenshot</small></span><input type="file" id="bukti" accept="image/*"></label>
     ${S.pratinjau?`<img class="bukti-pv" src="${esc(S.pratinjau)}" alt="Pratinjau bukti bayar">`:""}

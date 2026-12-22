@@ -95,7 +95,12 @@ test("tutup toko: hitung stok buta dulu (foto rak wajib), lalu tutup; pemilik me
   assert.equal(c.kind, "tutup");
   assert.match(c.photo_path, /^[0-9a-f-]{36}\/rak-\d+-[0-9a-f]{8}\.jpg$/);
   assert.equal(await sisa(sql, "SKM Tiga Sapi"), 900.5);
-  await page.getByLabel("Uang di laci (Rp)").fill("115000");
+  // Render ulang di latar saat kasir sedang mengetik (dulu fokus hilang, ketikan lenyap, tombol tutup tetap mati: uji flaky).
+  await page.getByLabel("Uang di laci (Rp)").focus();
+  await page.evaluate(() => document.getElementById("pec-buka").click()); // klik lewat skrip: fokus tidak pindah, render() jalan
+  await page.locator("#pecahan").waitFor();
+  await page.keyboard.insertText("115000");
+  assert.equal(await page.getByLabel("Uang di laci (Rp)").inputValue(), "115000", "ketikan tidak hilang setelah render ulang");
   const [fc] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Ambil foto laci" }).click()]);
   await fc.setFiles(foto);
   await page.getByAltText("Pratinjau foto laci").waitFor();
@@ -313,27 +318,84 @@ test("kru ajukan libur dari HP, pemilik melihat tanda terlambat lalu menyetujui;
   await p.context.close();
 }));
 
-test("buka shift: timbang bahan kunci dulu sebelum jualan, sekali per shift", () => lingkungan(async ({ server, browser, sql }) => {
+test("laporan bahan buka: tab sendiri, Jual terkunci, lewati wajib alasan, isian tahan muat ulang", () => lingkungan(async ({ server, browser, sql }) => {
   await rpcSebagai(server, "pemilik@uji.id", "pos_recipe_template_c", { p_variant: await varian(sql, "Teh Tarik", "14 oz"), p_size: "14", p_powder: null });
   const { context, page, buka } = await bukaHalaman(browser, server);
   await siapJual(page, buka, server, "ocha@uji.id", false);
-  await page.getByRole("heading", { name: "Timbang bahan kunci" }).waitFor();
-  assert.equal(await page.getByRole("button", { name: "Teh Tarik" }).count(), 0, "jualan menunggu timbang buka");
-  const isian = page.locator("#timbang-buka input");
+  await page.getByRole("heading", { name: "Laporan bahan" }).waitFor();
+  assert.equal(await tab(page, "Laporan bahan").getAttribute("aria-current"), "page", "tab Laporan bahan terbuka otomatis");
+  const jual = page.locator('#tab [data-tab="jual"]');
+  assert.equal(await jual.getAttribute("aria-disabled"), "true");
+  await jual.click({ force: true }); // aria-disabled: Playwright menganggap tidak aktif, kru tetap bisa mengetuk
+  await page.getByText("Isi laporan bahan dulu.").waitFor();
+  assert.equal(await page.getByRole("button", { name: "Teh Tarik" }).count(), 0, "Jual terkunci sebelum laporan");
+  const aktif = (await sql.query("select count(*)::int n from pos_ingredients where active")).rows[0].n;
+  const isian = page.locator("#timbang-buka input[data-bk]");
+  await isian.first().waitFor();
+  assert.equal(await isian.count(), aktif, "semua bahan aktif ikut (stok f)");
+  assert.doesNotMatch(await page.locator("#timbang-buka").innerText(), /seharusnya|kemarin|Rp/);
+  const selesai = page.getByRole("button", { name: "Selesai, buka kasir" });
+  assert.equal(await selesai.isDisabled(), true);
+  // Lewati bahan pertama: "lainnya" wajib catatan.
+  await page.getByRole("button", { name: "Tidak bisa ditimbang" }).first().click();
+  await page.getByRole("button", { name: "Lainnya" }).click();
+  await page.getByText("Dilewati: lainnya").waitFor();
   const n = await isian.count();
-  assert.ok(n > 0 && n <= 5, String(n));
-  assert.doesNotMatch(await page.locator("#timbang-buka").innerText(), /seharusnya|Rp/);
-  const simpan = page.getByRole("button", { name: "Simpan, lanjut ke kas" });
-  assert.equal(await simpan.isDisabled(), true);
+  assert.equal(n, aktif - 1);
+  await isian.nth(0).fill("250");
+  // Muat ulang di tengah isian: angka & lewati kembali.
+  await page.reload();
+  await page.getByText("Dilewati: lainnya").waitFor();
+  assert.equal(await isian.nth(0).inputValue(), "250");
+  for (let i = 1; i < n; i++) await isian.nth(i).fill("100");
+  await page.locator("#bk-hitung").getByText(`${aktif - 1} dari ${aktif} terisi`).waitFor();
+  assert.equal(await selesai.isDisabled(), true, "lainnya tanpa catatan belum boleh");
+  await page.getByLabel("Tulis singkat kenapa (wajib)").fill("botol pecah");
+  assert.equal(await selesai.isDisabled(), false);
   const req = page.waitForRequest((r) => r.url().includes("/rpc/pos_stok_hitung_buka"));
-  for (let i = 0; i < n; i++) await isian.nth(i).fill("100");
-  await simpan.click();
-  assert.ok(JSON.parse((await req).postData()).p_items.every((x) => typeof x.at === "string"));
+  await selesai.click();
+  const items = JSON.parse((await req).postData()).p_items;
+  assert.deepEqual(items.filter((x) => x.lewati).map((x) => [x.lewati, x.catatan]), [["lainnya", "botol pecah"]]);
+  assert.ok(items.filter((x) => !x.lewati).every((x) => typeof x.at === "string" && x.counted));
   await page.getByRole("button", { name: "Teh Tarik" }).waitFor();
+  assert.equal(await tab(page, "Laporan bahan").count(), 0, "tab hilang setelah selesai");
+  assert.equal(await jual.getAttribute("aria-disabled"), null);
   assert.equal((await sql.query("select count(*)::int n from pos_stock_counts where kind = 'buka'")).rows[0].n, 1);
+  assert.equal((await sql.query("select alasan from pos_stock_skips")).rows[0].alasan, "lainnya");
   await page.reload();
   await page.getByRole("button", { name: "Teh Tarik" }).waitFor();
   assert.equal(await page.locator("#timbang-buka").count(), 0, "sekali per shift");
+  await context.close();
+}));
+
+test("laporan bahan buka di Mode uji: Jual terbuka, stok asli tidak berubah", () => lingkungan(async ({ server, browser, sql }) => {
+  await sql.query("update pos_ingredients set kunci = (name = 'SKM Tiga Sapi')");
+  const { context, page, buka } = await bukaHalaman(browser, server);
+  await siapJual(page, buka, server, "ocha@uji.id", false);
+  await sql.query("update pos_devices set test_from = now(), test_until = now() + interval '30 minutes'");
+  const awal = await sisa(sql, "SKM Tiga Sapi");
+  await page.locator("#timbang-buka input[data-bk]").fill("400");
+  await page.getByRole("button", { name: "Selesai, buka kasir" }).click();
+  await page.getByText("Mode uji: laporan tidak masuk stok.").waitFor();
+  await page.getByRole("button", { name: "Teh Tarik" }).waitFor();
+  assert.equal(await sisa(sql, "SKM Tiga Sapi"), awal);
+  assert.equal((await sql.query("select count(*)::int n from pos_stock_counts where kind = 'buka'")).rows[0].n, 0);
+  await page.reload();
+  await page.getByRole("button", { name: "Teh Tarik" }).waitFor(); // selesai diingat di HP ini
+  await context.close();
+}));
+
+test("HP dalam Mode uji: laporan bahan buka tidak perlu, Jual langsung terbuka", () => lingkungan(async ({ server, browser, sql }) => {
+  await sql.query("update pos_ingredients set kunci = (name = 'SKM Tiga Sapi')");
+  const { context, page, buka } = await bukaHalaman(browser, server);
+  await siapJual(page, buka, server, "ocha@uji.id", false);
+  await sql.query("update pos_devices set test_from = now(), test_until = now() + interval '30 minutes'");
+  await page.reload();
+  await page.getByRole("button", { name: "Teh Tarik" }).waitFor();
+  await page.getByText("Laporan bahan tidak perlu.").waitFor();
+  assert.equal(await page.locator("#timbang-buka").count(), 0);
+  assert.equal(await page.locator('[data-tab="bahan"]').count(), 0);
+  assert.equal((await sql.query("select count(*)::int n from pos_stock_counts where kind = 'buka'")).rows[0].n, 0);
   await context.close();
 }));
 

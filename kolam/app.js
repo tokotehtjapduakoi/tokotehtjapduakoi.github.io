@@ -515,13 +515,15 @@ const syaratP=p=>[p.hari&&p.hari.length?p.hari.map(h=>HARI_P[h]).join(", "):"",p
 function vPromo(){const L=S.promo;if(!L||!L.length)return "";
   return `<section class="card pel"><h2>Promo yang lagi jalan</h2><ul class="misi">${L.map(p=>`<li><span><b>${esc(p.nama)}</b><br><span class="small muted">${syaratP(p)||"tanpa syarat"}</span></span><b>${hadiahP(p)}</b></li>`).join("")}</ul>
   <p class="small muted" style="margin:0">Terpasang otomatis di kasir kalau syaratnya pas. Sebutkan nomor HP membermu waktu bayar.</p></section>`}
+// catatan barista disembunyikan (pemilik 17 Des): karavan masih ESB, kru tidak melihatnya. Nyalakan lagi saat Kasir Koi dipakai.
+const CATATAN_TAMPIL=false;
 let kodeHasil=null;
 function vKodePromo(){if(!S.promo)return "";const K=kodeHasil;
   return `<section class="card pel"><h2>Punya kode promo?</h2><label for="kp-kode">Kode<input id="kp-kode" class="txt" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="mis. KOIIG"></label>
   <button type="button" class="btn ghost" id="kp-cek">Cek kode</button>
   ${K?K.ok?`<p class="small" role="status"><b>${esc(K.nama)}</b>: ${hadiahP(K)}${K.min?` (min ${rb(K.min)})`:""}. Sebutkan kode <b>${esc(K.kode)}</b> ke kasir waktu bayar.</p>`:`<p class="small err" role="status">Kode tidak berlaku atau sudah habis.</p>`:""}
-  <label for="catatan-b">Catatan untuk barista (muncul di kasir)<input id="catatan-b" class="txt" maxlength="80" placeholder="mis. gula setengah, es sedikit" value="${esc(S.catatan||"")}"></label>
-  <button type="button" class="btn ghost" id="catatan-simpan">Simpan catatan</button></section>`}
+  ${CATATAN_TAMPIL?`<label for="catatan-b">Catatan untuk barista (muncul di kasir)<input id="catatan-b" class="txt" maxlength="80" placeholder="mis. gula setengah, es sedikit" value="${esc(S.catatan||"")}"></label>
+  <button type="button" class="btn ghost" id="catatan-simpan">Simpan catatan</button>`:""}</section>`}
 /* ===== nota hidup (kolam/nota-hidup.sql): status pesanan memeriksa sendiri tiap 20 detik selama halaman terbuka ===== */
 const STATE_P={antre:["Sedang dibuat","Kru sedang meracik pesananmu."],siap:["Siap diambil","Silakan ambil di karavan."],diambil:["Sudah diambil","Selamat menikmati."]};
 let pantauP=null;
@@ -770,7 +772,7 @@ function bindPeringkat(){document.querySelectorAll(".seg button").forEach(b=>b.o
 /* lokasi & jam dari config situs utama (../config.js), kosong kalau belum diisi */
 function vToko(){const C=((window.KOI_CONFIG||{}).cabang||[]).filter(c=>c.status==="buka");if(!C.length)return "";
   return `<section class="card info"><h2>Lokasi toko</h2>${C.map(c=>`<div><b>${esc(c.nama)}</b><div class="small muted">${esc(c.alamat)}${c.kota?", "+esc(c.kota):""}${c.jam?`<br>Buka ${esc(c.jam)}`:""}</div>${c.maps&&/^https:\/\//.test(c.maps)?`<a class="small" target="_blank" rel="noopener" href="${esc(c.maps)}">Buka di Google Maps</a>`:""}</div>`).join("")}</section>`}
-function waLink(t){return "https://wa.me/"+(CFG.waNomor||"6281345306571")+"?text="+encodeURIComponent(t)}
+function waLink(t){return "https://wa.me/"+(CFG.waNomor||"6285609299888")+"?text="+encodeURIComponent(t)}
 function vAkun(){return header()+vLevel()+vSahabat()+vKodePromo()+vKabarAkun()+vNotifHp()+`<div id="ultah-box">${vUltah()}</div>`+`<section class="card"><h2>Akunku</h2>
   <p class="small muted">Nomor HP: <b style="font-family:var(--f-mono)">0${esc(S._phone.slice(2))}</b></p>
   <label for="nn">Nama panggilan (tampil di peringkat)<input id="nn" class="txt" style="text-transform:none" maxlength="24" value="${esc(S.name)}"></label>
@@ -828,7 +830,8 @@ function vAuth(){const d=authMode==="daftar",h=vHero(d),f=vFormAuth(d);return (d
 const heroIkan=()=>["kohaku","showa","ogon"].map((v,i)=>`<div class="ikan i${i+1}"><div class="badan"><img src="${kjURL(v)}" alt=""></div></div>`).join("");
 /* logo hidup: logo bulat asli (dasar tanpa koi) + pasangan koi stiker caravan (terang & hitam, aksen merah) di tempat koi logo.
    Ekor tiap koi berkibas di pangkalnya, badan bergoyang pelan dari kepala. Posisi & engsel dalam persen (catatan sesi 9 Des). */
-const LOGO_KOI=`<div class="logo-hidup" role="img" aria-label="Logo Toko Teh Tjap Dua Koi">${[["atas","pyang",[35.7,6.5,50,33.2],"33.9% 48.2%","82% 62%"],["bawah","pyin",[14.4,62.3,48,31.4],"66.1% 46.7%","18% 40%"]].map(([c,f,[x,y,w,h],ek,kp])=>`<div class="lh ${c}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><div class="badan" style="transform-origin:${kp}"><img class="ek" src="${KOI_DIR}${f}-ekor.webp" alt="" style="transform-origin:${ek}"><img src="${KOI_DIR}${f}.webp" alt=""></div></div>`).join("")}</div>`;
+// logo yin-yang (pemilik 17 Des): dasar logo + dua koi dari gambar garis asli pemilik (teh-tjap-2-koi/logo/koi-asli), diwarnai yin-yang, terus berenang pelan; ekor dipotong lewat clip-path dan dikibas terpisah supaya gerak luwes
+const LOGO_KOI=`<div class="logo-yy" role="img" aria-label="Logo Toko Teh Tjap Dua Koi">${[["terang",380,205],["gelap",330,195]].map(([n,w,h])=>`<div class="ky ${n}"><img class="ekor" src="../assets/koi/logo-koi-${n}.webp" alt="" width="${w}" height="${h}"><img class="kepala" src="../assets/koi/logo-koi-${n}.webp" alt="" width="${w}" height="${h}"></div>`).join("")}</div>`;
 const heroAir=()=>`<div class="hero-air" aria-hidden="true"><div class="cahaya"></div>${[1,2,3].map(i=>`<span class="riak r${i}"></span>`).join("")}${heroIkan()}</div>`;
 let airIO=null;
 function airHero(){const h=document.querySelector(".hero");if(airIO)airIO.disconnect();if(!h||!("IntersectionObserver"in window))return;
@@ -839,7 +842,8 @@ function vCaraMain(){return `<section class="card cara"><h2>Cara main</h2>
 function vHero(d){
   return `<section class="card hero">${heroAir()}<span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1>
   ${LOGO_KOI}
-  <p class="janji">Tiap belanja Rp10rb, tarik 1 kartu koi dari notamu. Kumpulkan poin, tukar minuman gratis.</p>
+  <p class="janji">Tiap belanja Rp10rb, tarik 1 kartu koi. Kumpulkan poin, tukar minuman gratis.</p>
+  <div class="hero-aksi"><button type="button" class="btn gold" data-m="daftar">Daftar gratis</button><button type="button" class="btn ghost" data-m="masuk">Sudah punya akun? Masuk</button></div>
   ${kodeTertunda()?`<p class="small" id="info-kode">${d?`<b>Notamu menunggu.</b> Daftar sekali (1 menit), kodenya langsung dipakai: tarik kartu koi + 5 cap pertama di kartu kunjunganmu. Sudah punya akun? Pilih Masuk.`:`<b>Masuk dulu.</b> Kodemu sudah tersimpan dan langsung dipakai setelah itu. Belum punya akun? Pilih Daftar baru.`}</p>`:""}
   ${RULE.sambutan&&!d?`<p class="sambut-banner"><b>Daftar sebelum ${esc(tglTeks(RULE.sambutan.sambutan_sampai))}:</b> ${isiSambutan(RULE.sambutan)}.</p>`:""}
   ${RULE.perk&&RULE.perk.length?`<p class="small">Perk tiap minggu: ${RULE.perk.map(x=>`${HARI[x.hari]} ${esc(x.judul.toLowerCase())}`).join(" · ")}.</p>`:""}
@@ -860,7 +864,7 @@ function sandiAcak(){const b=new Uint8Array(24);crypto.getRandomValues(b);return
 const KPIN=ph=>"kolamkoi-tanpa-pin-"+ph;
 function tandaiTanpaPin(ph){try{localStorage.setItem(KPIN(ph),"1")}catch(e){}}
 const tanpaPin=()=>{try{return localStorage.getItem(KPIN(S._phone))==="1"}catch(e){return false}};
-function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{authMode=b.dataset.m;render()});
+function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{authMode=b.dataset.m;render();if(b.closest(".hero")){const f=$("af");if(f)f.scrollIntoView({block:"center"})}});
   $("af").onsubmit=G.bungkus($("ab"),async e=>{e.preventDefault();if(busy)return;const d=authMode==="daftar",p=normPhone($("hp").value),pin=d?sandiAcak():$("pin").value.trim();
     if(!p){G.goyang($("hp"));return toast("Nomor HP belum benar. Contoh: 0812 3456 7890")}if(!d&&!/^\d{6}$/.test(pin)){G.goyang($("pin"));return toast("PIN harus 6 angka.")}
     let nk="";

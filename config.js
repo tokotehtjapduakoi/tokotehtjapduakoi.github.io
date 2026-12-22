@@ -15,9 +15,9 @@ window.KOI_CONFIG = {
   /* ---------- WhatsApp ---------- */
   whatsapp: {
     // Nomor dengan kode negara 62, tanpa +, spasi, atau angka 0 di depan.
-    nomor: "6281345306571",
+    nomor: "6285609299888",
     // Cara nomor ditampilkan di website.
-    tampil: "0813 4530 6571",
+    tampil: "0856 0929 9888",
     // Pesan yang otomatis terisi saat chat WA terbuka.
     pesanEvent: "Halo Toko Teh Tjap Dua Koi! Aku mau tanya untuk event: ",
     pesanUmum: "Halo Toko Teh Tjap Dua Koi! "

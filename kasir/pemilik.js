@@ -467,6 +467,49 @@ function bindKaryawan(){const ul=()=>{KY.data=null;muatKaryawan()};
     kerja("pos_schedule_save",{p_day:$("jd-h-"+u).value,p_user:u,p_start:$("jd-m-"+u).value,p_end:$("jd-s-"+u).value,p_note:""},"Jadwal hari itu diubah.")});
   document.querySelectorAll("[data-jadwal-hapus]").forEach(b=>b.onclick=()=>{const u=b.dataset.jadwalHapus;
     kerja("pos_schedule_save",{p_day:$("jd-h-"+u).value,p_user:u,p_start:null,p_end:null,p_note:"libur"},"Hari itu ditandai libur.")})}
+/* ---------- Atur → Nota WA (Tahap 32): nota otomatis dari nomor WA toko (WhatsApp Cloud API resmi, berbayar per pesan) ---------- */
+// Sakelar + batas di server (pos_wa_atur, pemilik 2 langkah). Angka bulan ini dari pos_wa_laporan (tanpa nomor pelanggan).
+const WA={data:null,sibuk:false,galat:"",hasil:""};
+async function muatWa(){WA.sibuk=true;WA.galat="";A.render();
+  try{WA.data=await A.rpc("pos_wa_laporan",{})}catch(e){WA.galat=A.errMsg(e)}WA.sibuk=false;A.render()}
+async function simpanWa(p,pesan){WA.sibuk=true;WA.galat="";WA.hasil="";A.render();
+  try{WA.data=await A.rpc("pos_wa_atur",{p});WA.hasil=pesan}catch(e){WA.galat=A.errMsg(e)}WA.sibuk=false;A.render()}
+function vWaNota(){const d=WA.data;if(!d&&!WA.sibuk&&!WA.galat)setTimeout(muatWa,0);
+  const kepala=`<section class="card" id="wa-nota"><h3>Nota otomatis ke WA</h3><p class="small muted">Setelah Lunas, nota dikirim dari nomor WA toko lewat layanan resmi Meta (bayar per pesan). Email pelanggan jadi jalur utama, WA cadangan. Selama mati, kasir diminta menekan tombol "Kirim nota ke WA" (dari HP kasir).</p>
+    ${WA.galat?`<p class="err" role="alert">${esc(WA.galat)}</p>`:""}${WA.hasil?`<p class="hasil" role="status"><b>${esc(WA.hasil)}</b></p>`:""}`;
+  if(!d)return kepala+(WA.sibuk?A.kerangka(2):"")+`</section>`;
+  return kepala+`<div class="baris"><span>Kirim otomatis: <b>${d.aktif?"MENYALA":"MATI"}</b></span><button type="button" class="btn sm${d.aktif?" ghost":""}" id="wa-sakelar" data-aktif="${d.aktif?"0":"1"}"${WA.sibuk?" disabled":""}>${d.aktif?"Matikan":"Nyalakan"}</button></div>
+  <label>Batas pesan per hari<input id="wa-hari" type="number" inputmode="numeric" min="1" max="1000" value="${esc(d.batas_harian)}"></label>
+  <label>Batas biaya per bulan (Rp)<input id="wa-bulan" type="number" inputmode="numeric" min="0" step="1000" value="${esc(d.batas_bulan)}"></label>
+  <button type="button" class="btn sm ghost" id="wa-simpan"${WA.sibuk?" disabled":""}>Simpan batas</button>
+  <h3>Bulan ini</h3>${baris("Terkirim",esc(d.terkirim))}${baris("Sampai di HP pelanggan",esc(d.sampai))}${baris("Gagal",esc(d.gagal))}${baris("Menunggu dikirim",esc(d.antre))}
+  ${baris("Perkiraan biaya",`${esc(rp(d.biaya))} dari batas ${esc(rp(d.batas_bulan))}`)}
+  <p class="small muted">Dihitung ${esc(rp(d.biaya_per_pesan))} per pesan. Tagihan asli ada di Meta Business. Batas tercapai = pengiriman berhenti sampai besok/bulan depan.</p>
+  ${d.gagal_terakhir?`<p class="small muted">Gagal terakhir: ${esc(d.gagal_terakhir)}</p>`:""}
+  ${d.email?vEmailNota(d.email):""}
+  ${d.lewat!=null?`<h3>Nota tanpa email/WA bulan ini: ${esc(d.lewat)}</h3><p class="small muted">Email (atau WA cadangan) wajib di layar Bayar. Tanpa keduanya hanya dengan alasan, tercatat atas nama kasir.</p>
+    ${(d.lewat_kasir||[]).map(x=>baris(esc(x.name||"(tanpa nama)"),esc(x.n)+" nota")).join("")}
+    ${(d.lewat_terakhir||[]).length?`<details><summary class="small">10 terakhir</summary>${d.lewat_terakhir.map(x=>`<p class="small">${esc(x.no)} · ${esc(x.name||"-")} · ${esc({menolak:"Tidak mau kasih email/WA",tidak_punya:"Tidak punya email & WA",lainnya:"Lainnya",kosong:"Tanpa alasan (aplikasi lama/offline)"}[x.alasan]||x.alasan)}${x.catatan?`: ${esc(x.catatan)}`:""}</p>`).join("")}</details>`:""}`:""}
+  <button type="button" class="btn sm ghost" id="wa-muat"${WA.sibuk?" disabled":""}>Muat ulang</button></section>`}
+// Tahap 34: nota ke email lewat Gmail khusus nota (±500/hari, batas aman 450). Sakelar mati bawaan sampai sandi aplikasi siap.
+function vEmailNota(e){return `<h3>Nota ke email (jalur utama)</h3>
+  <div class="baris"><span>Kirim email otomatis: <b>${e.aktif?"MENYALA":"MATI"}</b></span><button type="button" class="btn sm${e.aktif?" ghost":""}" id="email-sakelar" data-aktif="${e.aktif?"0":"1"}"${WA.sibuk?" disabled":""}>${e.aktif?"Matikan":"Nyalakan"}</button></div>
+  <label>Batas email per hari<input id="email-hari" type="number" inputmode="numeric" min="1" max="550" value="${esc(e.batas_harian)}"></label>
+  <button type="button" class="btn sm ghost" id="email-simpan"${WA.sibuk?" disabled":""}>Simpan batas email</button>
+  ${baris("Hari ini",esc(e.hari_ini))}${baris("Terkirim bulan ini",esc(e.terkirim))}${baris("Gagal",esc(e.gagal))}${baris("Menunggu dikirim",esc(e.antre))}
+  ${baris("Lewat Resend (cadangan)",esc(e.lewat_resend||0))}<p class="small muted">Dikirim dari Gmail khusus nota (gratis, ±500/hari). Gmail gagal = Resend (bila kuncinya diisi, 100/hari). Kuota penuh = layar kasir meminta kirim lewat WA. Isi lebih dari 450 hanya bila Resend sudah aktif.</p>
+  ${e.gagal_terakhir?`<p class="small muted">Gagal terakhir: ${esc(e.gagal_terakhir)}</p>`:""}`}
+function bindWaNota(){const t=(i,f)=>{const b=$(i);if(b)b.onclick=f};
+  t("email-sakelar",()=>{const on=$("email-sakelar").dataset.aktif==="1";simpanWa({email_auto:on},on?"Email otomatis menyala.":"Email otomatis dimatikan.")});
+  t("email-simpan",()=>{const h=digit($("email-hari").value);
+    if(h===""||Number(h)<1||Number(h)>550){WA.galat="Batas email per hari 1 sampai 550 (Gmail ±450 + Resend 100).";A.render();return}
+    simpanWa({email_daily_limit:Number(h)},"Batas email disimpan.")});
+  t("wa-sakelar",()=>{const on=$("wa-sakelar").dataset.aktif==="1";simpanWa({wa_auto:on},on?"Kirim otomatis menyala.":"Kirim otomatis dimatikan.")});
+  t("wa-simpan",()=>{const h=digit($("wa-hari").value),b=digit($("wa-bulan").value);
+    if(h===""||Number(h)<1||Number(h)>1000){WA.galat="Batas per hari 1 sampai 1000 pesan.";A.render();return}
+    if(b===""||Number(b)>10000000){WA.galat="Isi batas biaya per bulan (Rp, maksimal 10 juta).";A.render();return}
+    simpanWa({wa_daily_limit:Number(h),wa_monthly_cap:Number(b)},"Batas disimpan.")});
+  t("wa-muat",muatWa)}
 /* ---------- Atur → Backup: unduh semua data (JSON) ke HP pemilik ---------- */
 // Supabase gratis tidak punya pemulihan titik waktu: simpan file ini di Google Drive/WA ke diri sendiri tiap minggu.
 const BK={sibuk:false,hasil:"",galat:"",lama:null,yakin:false};
@@ -732,7 +775,7 @@ function bindSetuju(){const m=$("set-muat");if(m)m.onclick=()=>muatSetuju();
     if(y&&y.k===k&&y.setuju===setuju){b.disabled=true;putusKeluar(b.dataset.keluar,setuju)}else{P.set.yakin={k,setuju};A.render()}})}
 
 /* ---------- Atur ---------- */
-const SEKSI=[["menu","Menu"],["metode","Metode bayar"],["diskon","Diskon"],["laci","Laci kas"],["perangkat","Perangkat"],["staf","Staf"],["karyawan","Karyawan"],["printer","Printer"],["backup","Backup"]];
+const SEKSI=[["menu","Menu"],["metode","Metode bayar"],["diskon","Diskon"],["laci","Laci kas"],["perangkat","Perangkat"],["staf","Staf"],["karyawan","Karyawan"],["printer","Printer"],["wa","Nota WA & email"],["backup","Backup"]];
 async function muatAtur(){const G=P.atur;G.memuat=true;G.galat="";
   try{[G.cat,G.devs]=await Promise.all([A.rpc("pos_catalog_all"),A.rpc("pos_devices_list")])}
   catch(e){G.galat=A.errMsg(e)}
@@ -796,7 +839,17 @@ function vPerangkatAtur(){const G=P.atur;
       ?`${ujiNyala(d)?`<button type="button" class="btn sm" data-uji="${esc(d.id)}" data-menit="0" aria-label="Matikan mode uji ${nama}">Uji s/d ${esc(A.waktuHP(d.test_until))} · Matikan</button>`
         :`<button type="button" class="btn sm ghost" data-uji="${esc(d.id)}" data-menit="120" aria-label="Nyalakan mode uji ${nama}">Mode uji</button>`}
       <button type="button" class="btn sm ghost" data-cabut="${esc(d.id)}" aria-label="Cabut perangkat ${nama}">${yakin?"Yakin? Ketuk lagi":"Cabut"}</button>`
-      :`<button type="button" class="btn sm" data-dev-atur="${esc(d.id)}" aria-label="Setujui perangkat ${esc(d.label||devKode(d.id))}">Setujui</button>`}</div>`)}).join(""):`<p class="muted">Belum ada perangkat.</p>`}</section>`}
+      :`<button type="button" class="btn sm" data-dev-atur="${esc(d.id)}" aria-label="Setujui perangkat ${esc(d.label||devKode(d.id))}">Setujui</button>`}</div>`)}).join(""):`<p class="muted">Belum ada perangkat.</p>`}${vHapusUji()}</section>`}
+// Hapus nota uji (Tahap 30): ketuk pertama menghitung, ketuk kedua menghapus tepat sejumlah itu (server menolak bila berubah).
+const HU={n:null,shift:0,sibuk:false};
+const vHapusUji=()=>`<div class="hapus-uji" role="status">${HU.n===null?`<button type="button" class="btn sm ghost" id="hu-cek"${HU.sibuk?" disabled":""}>Hapus nota uji</button>`
+  :HU.n?`<p class="small">Hapus ${esc(HU.n)} nota uji? Nota asli tidak tersentuh.${HU.shift?` ${esc(HU.shift)} shift latihan tetap disimpan (tidak dihitung).`:""}</p><div class="aksi2"><button type="button" class="btn sm ghost" id="hu-batal">Jangan</button><button type="button" class="btn sm lunas" id="hu-hapus"${HU.sibuk?" disabled":""}>Ya, hapus ${esc(HU.n)} nota uji</button></div>`
+  :`<p class="small muted">Tidak ada nota uji.</p>`}</div>`;
+async function cekHapusUji(){HU.sibuk=true;A.render();
+  try{const r=await A.rpc("pos_uji_hitung",{});HU.n=Number(r.notas);HU.shift=Number(r.shift_latihan)||0}catch(e){A.toast(A.errMsg(e),"galat")}HU.sibuk=false;A.render()}
+async function hapusUji(){HU.sibuk=true;A.render();
+  try{const n=await A.rpc("pos_uji_hapus",{p_expected:HU.n});A.toast(`${n} nota uji dihapus.`);P.lap.data=null}catch(e){A.toast(A.errMsg(e),"galat")}
+  HU.n=null;HU.sibuk=false;A.render()}
 // Riwayat masuk 14 hari (sekali per akun per HP per hari).
 const LG={data:null,galat:""};
 async function muatLogin(){try{LG.data=await A.rpc("pos_login_log",{})}catch(e){LG.galat=A.errMsg(e)}A.render()}
@@ -872,6 +925,7 @@ function vAtur(){const G=P.atur,c=G.cat;
     ${G.galat?`<p class="err" role="alert">${esc(G.galat)}</p>`:""}</section>`;
   if(G.sec==="laci")return kepala+vLaci();
   if(G.sec==="backup")return kepala+vBackup();
+  if(G.sec==="wa")return kepala+vWaNota();
   if(G.sec==="printer")return kepala+`<section class="card"><h2>Printer nota</h2>${A.vAturCetak()}</section>`;
   if(G.sec==="karyawan")return kepala+vKaryawan();
   if(!c)return kepala+(G.memuat?A.kerangka(4):"");
@@ -884,6 +938,7 @@ function bindAtur(){const G=P.atur;
   if(G.sec==="printer")A.bindAturCetak();
   if(G.sec==="karyawan")bindKaryawan();
   if(G.sec==="staf")bindStaf();
+  if(G.sec==="wa")bindWaNota();
   const lg=$("lg-muat");if(lg)lg.onclick=muatLogin;
   if(G.sec==="backup"){const b=$("bk-unduh");if(b)b.onclick=unduhBackup;const c=$("fl-cek");if(c)c.onclick=cekFotoLama;
     const h=$("fl-hapus");if(h)h.onclick=()=>{if(!BK.yakin){BK.yakin=true;A.render();return}hapusFotoLama()}}
@@ -916,6 +971,7 @@ function bindAtur(){const G=P.atur;
     simpan("pos_discount_save",{name:n,kind:nilai("dk-jenis"),value:Number(v),hour_from:hf===""?null:Number(hf),hour_to:ht===""?null:Number(ht)},"Diskon ditambah.")});
   klik("[data-cabut]",b=>{if(G.yakin!==b.dataset.cabut){G.yakin=b.dataset.cabut;A.render();return}G.yakin=null;b.disabled=true;putusDev(b.dataset.cabut,false)});
   klik("[data-dev-atur]",b=>{b.disabled=true;putusDev(b.dataset.devAtur,true)});
+  tekan("hu-cek",cekHapusUji);tekan("hu-hapus",hapusUji);tekan("hu-batal",()=>{HU.n=null;A.render()});
   klik("[data-uji]",async b=>{b.disabled=true;
     try{await A.rpc("pos_test_mode",{p_device:b.dataset.uji,p_minutes:Number(b.dataset.menit)});
       A.toast(b.dataset.menit==="0"?"Mode uji dimatikan.":"Mode uji menyala 2 jam di HP itu.");await A.muatMe();await muatAtur()}

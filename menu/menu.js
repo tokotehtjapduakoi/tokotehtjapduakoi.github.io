@@ -4,7 +4,7 @@ const G=window.Gerak||{sibuk:(b,f)=>typeof f==="function"?f():f,getar(){},centan
 const C=window.KASIR_CONFIG||{},$=id=>document.getElementById(id),el=$("menu"),bar=$("bar"),stEl=$("status");
 // Mode ringan: pakai Gerak.ringan() bersama bila ada (mencakup hardwareConcurrency<4 + fps dinamis); cek LANGSUNG tiap animasi. Fallback lokal sampai kit itu mendarat.
 const ringan=()=>(window.Gerak&&typeof Gerak.ringan==="function")?Gerak.ringan():(matchMedia("(prefers-reduced-motion:reduce)").matches||(navigator.deviceMemory&&navigator.deviceMemory<=3)||!!(navigator.connection&&navigator.connection.saveData));
-const MAKS_BARIS=10,MAKS_ITEM=20,MAKS_SIMPAN=3,WA=/^\d{8,15}$/.test(C.waNomor||"")?C.waNomor:"6281345306571";
+const MAKS_BARIS=10,MAKS_ITEM=20,MAKS_SIMPAN=3,WA=/^\d{8,15}$/.test(C.waNomor||"")?C.waNomor:"6285609299888";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rp=n=>"Rp"+Math.round(Number(n)||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
 // Harga dalam badge bulat, format singkat "15rb" (harga lengkap tetap dibacakan pembaca layar).
@@ -183,7 +183,7 @@ function vKartu(o){const st=TEKS[o.status]?o.status:"menunggu_bayar",bayar=st===
     <p class="kode" aria-label="Kode pesanan">${esc(o.code)}</p><p style="margin:0">Total <b>${rp(o.total)}</b></p>
     <p class="status-teks" role="status"><b>${esc(TEKS[st])}${st==="ditolak"&&o.reason?": "+esc(ALASAN[o.reason]||"silakan tanya ke kasir."):""}</b></p>
     ${bayar&&(QRIS||QRIS_GAGAL)?`<div class="qris">${mepet?`<p class="peringatan"><b>Waktu bayar hampir habis — pesan ulang kalau belum bayar</b></p>`
-        :QRIS?`<p class="sisa${sisa<MEPET?" mepet":""}">Sisa waktu bayar <b class="hitung" data-at="${Number(o.at)||0}">${mmss(sisa)}</b></p><img src="${esc(QRIS)}" alt="QRIS Tjap Dua Koi"><p class="small" style="margin:0;font-size:.85em">QRIS sementara atas nama <b>TEA.IN X MEAT.IN</b> — milik pemilik yang sama dengan Tjap Dua Koi.</p>`
+        :QRIS?`<p class="sisa${sisa<MEPET?" mepet":""}">Sisa waktu bayar <b class="hitung" data-at="${Number(o.at)||0}">${mmss(sisa)}</b></p><img src="${esc(QRIS)}" alt="QRIS Tjap Dua Koi"><p class="small" style="margin:0;font-size:.85em">Nama penerima di aplikasi: <b>TOKO TEH TJAP DUA KOI - FOOD</b>.</p>`
         :`<p class="peringatan">Gambar QRIS gagal dimuat. Kalau sudah terlanjur bayar, ketuk tombol di bawah.</p>`}
       <ol class="langkah-bayar"><li>Scan QRIS ini dan bayar <b>tepat ${rp(o.total)}</b>.</li><li>Ketuk tombol di bawah, WhatsApp toko akan terbuka.</li>
       <li>Saat ambil, sebutkan nama &amp; kode <b>${esc(o.code)}</b> ke kasir.</li></ol><p class="catatan-batas">Belum dibayar dalam 15 menit = pesanan batal otomatis.</p>

@@ -72,11 +72,11 @@ export async function bukaHalaman(browser, server) {
   await context.route("**/kasir/config.js", (r) => r.fulfill({
     contentType: "application/javascript",
     body: `window.KASIR_CONFIG=${JSON.stringify({ supabaseUrl: server.url, supabaseKey: "uji-anon",
-      kolamUrl: "https://koi.dkandco.id/kolam/", waNomor: "6281345306571" })};`,
+      kolamUrl: "https://koi.dkandco.id/kolam/", waNomor: "6285609299888" })};`,
   }));
   await context.route(/\/kolam\/config\.js(\?.*)?$/, (r) => r.fulfill({
     contentType: "application/javascript",
-    body: `window.KOLAM_CONFIG=${JSON.stringify({ supabaseUrl: server.url, supabaseKey: "uji-anon", waNomor: "6281345306571" })};`,
+    body: `window.KOLAM_CONFIG=${JSON.stringify({ supabaseUrl: server.url, supabaseKey: "uji-anon", waNomor: "6285609299888" })};`,
   }));
   return { context, page, buka: () => page.goto(server.url + "/kasir/") };
 }
@@ -151,4 +151,7 @@ export async function ambilFoto(page, foto) {
   const [fc] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Ambil foto bukti" }).click()]);
   await fc.setFiles(foto);
   await page.getByAltText("Pratinjau foto bukti").waitFor();
+  // Tahap 34: email pelanggan wajib sebelum Lunas (nota asli). Mode uji / sudah terisi / jalur lain: dilewati.
+  const em = page.locator("#email-bayar");
+  if (await em.count() && !(await em.inputValue())) await em.fill("pembeli@uji.id");
 }

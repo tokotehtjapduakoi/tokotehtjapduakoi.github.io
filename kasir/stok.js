@@ -51,6 +51,7 @@ async function muatDraf(){try{T.draf=await A.rpc("pos_stok_draf_list")}catch(e){
   try{const L=await A.rpc("pos_stok_lokasi");T.lok={};L.forEach(x=>T.lok[x.id]=x)}catch(e){T.lok=null}
   try{T.daftar=await A.rpc("pos_stok_belanja")}catch(e){T.daftar=null}
   try{T.setel=await A.rpc("pos_stok_setelan_hitung",{p:{}})}catch(e){T.setel=null}
+  try{T.lewat=await A.rpc("pos_stok_lewati",{p_hari:14})}catch(e){T.lewat=null}
   try{T.faktor=await A.rpc("pos_stok_faktor")}catch(e){T.faktor=null}}
 const lok=id=>T.lok&&T.lok[id];
 const JENIS={bahan:"Bahan",kemasan:"Kemasan",hadiah:"Hadiah",habis_pakai:"Habis pakai"};
@@ -72,6 +73,8 @@ function vSisa(){const L=aktif(),tipis=L.filter(b=>b.low),mati=bahanList().filte
     <b>${esc(fmt(b.level))} ${esc(sat(b.unit))}<span class="small muted">${kemasan(b,b.level)}${lok(b.id)&&Number(lok(b.id).gudang)?` · gudang ${esc(fmt(lok(b.id).gudang))}`:""}</span></b></button>${String(T.edit)===String(b.id)?vEdit(b):""}`;
   return `${tipis.length?`<section class="card peringatan" role="alert" id="stok-tipis"><h2>Stok menipis</h2>${tipis.map(b=>
       `<p class="warn">${esc(b.name)}: sisa ${esc(fmt(b.level))} ${esc(sat(b.unit))} (batas ${esc(fmt(b.min_qty))})</p>`).join("")}</section>`:""}
+  ${(T.lewat||[]).length?`<section class="card peringatan" role="alert" id="stok-lewati"><h2>Dilewati kru saat buka (14 hari)</h2>${T.lewat.map(x=>
+      `<p class="warn">${esc(x.bahan)}: ${esc(x.alasan)}${x.catatan?` (${esc(x.catatan)})`:""} · ${esc(x.oleh)}, ${esc(tglJam(x.at))}</p>`).join("")}</section>`:""}
   ${T.st&&!T.st.required?`<section class="card"><p class="muted">Belum ada resep. Atur resep di bagian Resep supaya stok berkurang otomatis saat jual dan kasir wajib hitung stok saat tutup toko.</p></section>`:""}
   <section class="card" id="stok-sisa"><h3>Sisa stok</h3>${L.length?L.map(baris).join(""):`<p class="muted">Belum ada bahan.</p>`}</section>
   ${mati.length?`<section class="card"><details><summary>${esc(mati.length)} bahan nonaktif</summary>${mati.map(baris).join("")}</details></section>`:""}
@@ -97,7 +100,7 @@ function vLokasi(b){const l=lok(b.id);if(!l)return "";const P=T.pin;
     <label for="gud-hitung">Hitung gudang (${esc(sat(b.unit))}, angka pasti)<input id="gud-hitung" inputmode="decimal" autocomplete="off" value="${esc(T.gud)}"></label>
     <button type="button" class="btn sm ghost" id="gud-kirim">Simpan hitung gudang</button>${vHitungBahan(b)}${vRiwayat(b)}`}
 const KIND={masuk:"masuk",jual:"terjual",produksi_masuk:"hasil produksi",produksi_keluar:"dipakai produksi",hitung:"hitung",koreksi:"koreksi",batal:"batal nota",waste:"waste"};
-function vHitungBahan(b){if(!T.setel)return "";return `<h4>Hitung kru</h4><div class="aksi2"><label class="cek"><input type="checkbox" id="ed-kunci"${(lok(b.id)||{}).kunci?" checked":""}> Bahan kunci (ditimbang saat buka)</label>
+function vHitungBahan(b){if(!T.setel)return "";return `<h4>Hitung kru</h4><div class="aksi2"><label class="cek"><input type="checkbox" id="ed-kunci"${(lok(b.id)||{}).kunci?" checked":""}> Ditimbang kru saat buka toko</label>
     <label for="ed-urut">Urutan hitung (kecil = duluan)<input id="ed-urut" inputmode="numeric" autocomplete="off" value="${esc((lok(b.id)||{}).urut==null?"":String(lok(b.id).urut))}"></label></div>
     <button type="button" class="btn sm ghost" id="ed-hitung-simpan">Simpan setelan hitung</button>`}
 function vRiwayat(b){return `<div id="ed-riwayat" data-unit="${esc(b.unit)}">${isiRiwayat(b)}</div>`}

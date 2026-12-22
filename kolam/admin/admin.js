@@ -456,7 +456,7 @@ async function sesiHabis(){if(!user||habisJalan)return;habisJalan=true;
 async function cekSesi(){if(!sb||!user||document.hidden)return;
   try{const {data,error}=await sb.auth.getSession();if(!data.session&&!(error&&/Failed to fetch|NetworkError|Load failed/i.test(error.message||"")))await sesiHabis()}catch(e){}}
 document.addEventListener("visibilitychange",cekSesi);addEventListener("focus",cekSesi);
-async function logout(){await sb.auth.signOut().catch(()=>{});user=null;sum=null;peran=pagi=perLog=null;atur=null;recent=openV=staff=null;vc=mem=memPerk=prog=null;legacyOn=null;mf=mf0();render()}
+async function logout(){await sb.auth.signOut().catch(()=>{});if(window.KoiBilah)KoiBilah.izin(null);user=null;sum=null;peran=pagi=perLog=null;atur=null;recent=openV=staff=null;vc=mem=memPerk=prog=null;legacyOn=null;mf=mf0();render()}
 /* ---------- Mahjong Koi (pemilik + 2 langkah). Butuh mahjong/setup.sql. ---------- */
 let mj=null;
 const MJ_ANGKA=[["ranked_per_day","Main harian per member per hari"],["reward_min_score","Skor minimal untuk hadiah"],
@@ -576,8 +576,15 @@ function bindBeranda(){document.querySelectorAll("[data-vd]").forEach(b=>b.oncli
     try{await rpc("pos_void_decide",{p_req:Number(b.dataset.vd),p_approve:ok});toast(ok?"Batal disetujui.":"Pengajuan ditolak.");vd=null;await render()}catch(e){toast(errMsg(e))}})()));
   const au=$("mfa-atur-ulang");if(au)au.onclick=()=>aturUlangMfa(au);const b=$("pagi-ulang");if(b)b.onclick=e=>G.sibuk(e.currentTarget,(async()=>{pagi=null;await render()})());
   document.querySelectorAll('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();pindah(a.getAttribute("href").slice(1))})}
+/* Bilah pindah modul (bilah.js), sama dengan di Kasir/Booth/Cek Barang. Hanya untuk pemilik & admin; tabnya sesuai hak
+   (admin tanpa hak keuangan tidak melihat Keuangan/Kasir). Izin disimpan di HP ini supaya modul lain menampilkan tab yang sama. */
+const BILAH_AKTIF={beranda:"beranda",staf:"beranda",mahjong:"mahjong",keuangan:"keuangan"},BILAH_SINI={beranda:"beranda",kolam:"member",keuangan:"keuangan",mahjong:"mahjong"};
+function bilah(){if(!window.KoiBilah)return;if(!user||!sum||!hub()){KoiBilah.lepas();return}
+  KoiBilah.izin([modul("kolam")&&"kolam",modul("booth")&&"booth",owner()&&"kasir",modul("cek")&&"cek",(owner()||keuHak())&&"keuangan",modul("mahjong")&&"mahjong"].filter(Boolean));
+  const n=KoiBilah.pasang(BILAH_AKTIF[tab]||"kolam");
+  n.onclick=e=>{const a=e.target.closest("a[data-k]"),k=a&&BILAH_SINI[a.dataset.k];if(!k)return;e.preventDefault();pindah(k)}}
 async function pindah(k){if(tab!==k)history.pushState({tab:k},"");tab=k;await render();G.layar($("app"));scrollTo(0,0)}
-async function render(){nav();if(!sb){$("app").innerHTML=`<section class="card"><h2>Belum disambungkan</h2><p class="muted">Isi <code>kolam/config.js</code> dengan Project URL dan kunci publishable Supabase.</p></section>`;return}
+async function render(){nav();bilah();if(!sb){$("app").innerHTML=`<section class="card"><h2>Belum disambungkan</h2><p class="muted">Isi <code>kolam/config.js</code> dengan Project URL dan kunci publishable Supabase.</p></section>`;return}
   if(!user||!sum){$("app").innerHTML=vAuth();bindAuth();return}
   try{const V={beranda:[vBeranda,bindBeranda],nota:[vNota,bindNota],voucher:[vVoucher,bindVoucher],posting:[vPosting,bindPosting],member:[vMember,bindMember],pelanggan:[vPelanggan,bindPelanggan],staf:[vStaf,bindStaf],mahjong:[vMj,bindMj],keuangan:[vKeu,bindKeu]}[tab]||[vVoucher,bindVoucher];
     const perluMfa=hub()&&!mfaOk();if(perluMfa&&!mf.tahap)muatMfa();

@@ -41,6 +41,7 @@ async function fotoLaci(page, foto) {
 const tab = (page, nama) => page.locator("#tab").getByRole("button", { name: nama, exact: true });
 
 test("buka-jual-serah terima-terima", () => lingkungan(async ({ server, browser, sql, foto }) => {
+  await sql.query("update pos_ingredients set kunci = false"); // uji ini tentang kas & serah terima, bukan laporan bahan buka
   const a = await bukaHalaman(browser, server);
   const deviceOcha = await masukSetuju(a.page, a.buka, server, "ocha@uji.id");
   await a.page.getByRole("heading", { name: "Buka toko" }).waitFor();
@@ -167,7 +168,7 @@ test("nota ditolak di antrean: laporkan dulu, baru hapus (dua ketukan)", () => l
   assert.equal(await hapus.isDisabled(), true, "belum dilaporkan");
   const lapor = page.locator("#app").getByRole("link", { name: "Laporkan ke pemilik" });
   const href = await lapor.getAttribute("href");
-  assert.match(href, /^https:\/\/wa\.me\/6281345306571\?text=/);
+  assert.match(href, /^https:\/\/wa\.me\/6285609299888\?text=/);
   assert.ok(decodeURIComponent(href).includes(id));
   await page.context().route("https://wa.me/**", (r) => r.fulfill({ body: "ok" }));
   await lapor.click();

@@ -15,8 +15,8 @@ before(async () => {
 });
 afterEach(async () => { // server tiruan dipakai bersama: kembalikan normal walau uji gagal
   await uji("/__uji/offline", { on: false });
-  await uji("/__uji/putus-setelah-rpc", { fn: "pos_checkout", kali: 0 });
-  await uji("/__uji/lambat", { fn: "pos_checkout", ms: 0, kali: 0 });
+  await uji("/__uji/putus-setelah-rpc", { fn: "pos_checkout_kirim", kali: 0 });
+  await uji("/__uji/lambat", { fn: "pos_checkout_kirim", ms: 0, kali: 0 });
 });
 after(async () => {
   await sql?.end();
@@ -118,7 +118,7 @@ test("kirim ulang tidak dobel", async () => {
   await siapJual(page, buka, server);
   const sebelum = await jumlahNota();
   // pos_checkout tersimpan di server, tetapi jawabannya tidak sampai ke HP
-  await uji("/__uji/putus-setelah-rpc", { fn: "pos_checkout", kali: 1 });
+  await uji("/__uji/putus-setelah-rpc", { fn: "pos_checkout_kirim", kali: 1 });
   await jualQris(page);
   await page.getByText("Tersimpan di HP, akan terkirim otomatis").waitFor();
   const kode = (await page.locator("#kode-klaim").innerText()).trim();
@@ -207,7 +207,7 @@ test("Lunas tidak menunggu kiriman yang lambat", async () => {
   const { context, page, buka } = await bukaHalaman(browser, server);
   await siapJual(page, buka, server);
   const sebelum = await jumlahNota();
-  await uji("/__uji/lambat", { fn: "pos_checkout", ms: 12000, kali: 1 });
+  await uji("/__uji/lambat", { fn: "pos_checkout_kirim", ms: 12000, kali: 1 });
   const mulai = Date.now();
   await jualQris(page);
   await page.getByText("Tersimpan di HP, akan terkirim otomatis").waitFor({ timeout: 11000 });
