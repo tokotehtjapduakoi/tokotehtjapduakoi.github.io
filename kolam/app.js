@@ -133,7 +133,7 @@ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
 const cardHTML=(c,cls,count)=>`<div class="kc ${c.t} ${cls||""}">${art(c)}${count>1?`<span class="cnt">×${count}</span>`:""}</div>`;
 
 /* ===== state: dari server + pilihan tampilan di HP ini ===== */
-let sb=null,S=null,phone="",legacy=false,legacyOpen=false,tab=(()=>{try{return new URLSearchParams(location.search).get("tab")==="game"?"game":"tarik"}catch(e){return "tarik"}})(),sel={},lbCat="tukar",queue=[],board=null,busy=false;
+let sb=null,S=null,phone="",legacy=false,legacyOpen=false,tab=(()=>{try{const t=new URLSearchParams(location.search).get("tab");return ["game","foto"].includes(t)?t:"tarik"}catch(e){return "tarik"}})(),sel={},lbCat="tukar",queue=[],board=null,busy=false;
 const LKEY=()=>"kolamkoi-v1-"+phone;
 const LOCAL=["skin","customBg","avatar","avatarPos","wait"];
 function save(){if(!S)return;const o={};LOCAL.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});try{localStorage.setItem(LKEY(),JSON.stringify(o))}catch(e){toast("Penyimpanan HP penuh. Foto kolam tidak tersimpan.")}}
@@ -369,8 +369,8 @@ function shareSVG(svg,nama,teks,btn){btn.disabled=true;const url=URL.createObjec
   im.src=url}
 
 /* ===== tampilan ===== */
-const ICON={game:'<rect x="2" y="7" width="20" height="11" rx="4"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/>',tarik:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',kolam:'<path d="M3 12c3-4 6-4 9 0s6 4 9 0M3 17c3-4 6-4 9 0s6 4 9 0M7 7c2-2 4-2 6 0"/>',tukar:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',peringkat:'<path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',akun:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'};
-const TABS=[["tarik","Tarik"],["kolam","Kolam"],["tukar","Tukar"],["game","Game"],["peringkat","Juara"],["akun","Akun"]];
+const ICON={foto:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',game:'<rect x="2" y="7" width="20" height="11" rx="4"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/>',tarik:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',kolam:'<path d="M3 12c3-4 6-4 9 0s6 4 9 0M3 17c3-4 6-4 9 0s6 4 9 0M7 7c2-2 4-2 6 0"/>',tukar:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',peringkat:'<path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',akun:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'};
+const TABS=[["tarik","Tarik"],["kolam","Kolam"],["tukar","Tukar"],["game","Game"],["foto","Foto"],["peringkat","Juara"],["akun","Akun"]];
 function nav(){const n=$("tabs");n.hidden=!S;if(!S){n.innerHTML="";return}
   n.innerHTML=TABS.map(([k,l])=>`<button type="button" class="t-${k}" data-k="${k}" ${k===tab?'aria-current="page"':""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>${l}</button>`).join("");
   n.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(tab!==b.dataset.k)history.pushState({tab:b.dataset.k},"");tab=b.dataset.k;sel={};if(tab==="tukar")booth=null;render();scrollTo(0,0);G.layar($("app"))})}
@@ -478,13 +478,14 @@ function vAjak(){const R=S.ref;if(!R.code)return "";/* database belum diperbarui
   <details class="lipat"><summary>Syarat lengkap</summary><ol class="small syarat"><li>Belanja minimal <b>${rp(S.postMin)}</b> dan masukkan notanya di sini.</li><li>Posting foto atau story minuman kami, tag <b>@tokoteh.tjapduakoi</b>.</li><li>Kirim bukti lewat WhatsApp, paling lambat 3 hari setelah belanja.</li><li>Setelah dicek, hadiah masuk ke akunmu. 1 nota untuk 1 bonus.</li>${S.postBoothMin?`<li>Belanja <b>${rp(S.postBoothMin)}</b> ke atas: dapat juga <b>1 foto booth Receipt gratis</b> (tiket muncul di tab Tukar).</li>`:""}</ol></details>
   <a class="btn" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink(`Halo Toko Teh Tjap Dua Koi! Aku sudah posting & tag @tokoteh.tjapduakoi.\nNomor Kolam Koi: 0${S._phone.slice(2)}\nNota belanja: \nLink postingan: \nAku pilih: es teh gratis / 1 tarikan kartu`)}">Kirim bukti lewat WhatsApp</a>${S.postToday?`<p class="small" style="color:var(--koi)">Bonus posting hari ini sudah kamu terima.</p>`:""}</section>`}
 function waitRows(){return S.wait.map((w,i)=>w.nota&&!legacy?"":`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b style="font-family:var(--f-mono)">${esc(w.kode||w.nota)}</b>${w.total?`<div class="small muted">${rp(w.total)}</div>`:""}</div><div class="row" style="gap:6px"><button type="button" class="btn sm" data-w="${i}">Cek lagi</button><button type="button" class="btn sm ghost" data-x="${i}" aria-label="Hapus ${esc(w.kode||w.nota)}">Hapus kode</button></div></div>`).join("")}
-// Pintu masuk Mahjong Koi (halaman terpisah, akun yang sama). Hapus baris ini untuk menyembunyikannya.
-const vGame=()=>header()+`<section class="card info"><h2>Game</h2><p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>`+vMahjong()+vMahjong4()+vBooth();
+// Tab Game: satu kartu Mahjong Koi, diketuk -> pilih main sendiri (mahjong/) atau ber-4 (mahjong4/). Tab Foto: iPadBooth (pemilik 17 Des).
+const vGame=()=>header()+`<section class="card info"><h2>Game</h2><p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>`+vMahjong();
+const vMahjong=()=>`<details class="card mj-pilih"><summary><div><h3>Mahjong Koi</h3><p class="small muted">Cocokkan ubin sendirian, atau main bareng teman member.</p></div><span class="btn sm" aria-hidden="true">Main</span></summary>
+  <div class="mj-mode"><a class="btn gold" href="mahjong/">Main sendiri</a><a class="btn ghost" href="mahjong4/">Main ber-4</a></div></details>`;
+const vFoto=()=>header()+`<section class="card info"><h2>Foto</h2><p class="small muted">Foto di iPadBooth toko. Tukar poin jadi tiket, lalu ketik kodenya di iPad booth.</p></section>`+vBooth();
 const vBooth=()=>`<button type="button" class="card" data-ke-booth style="text-align:left;font:inherit;width:100%;cursor:pointer;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Tiket iPadBooth</h3><p class="small muted">Satu sesi foto di booth toko. Tukar poin di tab Tukar.</p></div><span class="btn sm" aria-hidden="true">Tukar</span></button>`;
-function bindGame(){const b=document.querySelector("[data-ke-booth]");if(b)b.onclick=()=>{history.pushState({tab:"tukar"},"");tab="tukar";sel={};render();
+function bindFoto(){const b=document.querySelector("[data-ke-booth]");if(b)b.onclick=()=>{history.pushState({tab:"tukar"},"");tab="tukar";sel={};render();
   requestAnimationFrame(()=>{const s=$("booth-tukar");if(s)s.scrollIntoView({block:"start"})})}}
-const vMahjong4=()=>`<a class="card" href="mahjong4/" style="text-decoration:none;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Mahjong 4 Pemain</h3><p class="small muted">Mahjong aturan Hong Kong bareng 2-4 teman member.</p></div><span class="btn sm" aria-hidden="true">Main</span></a>`;
-const vMahjong=()=>`<a class="card" href="mahjong/" style="text-decoration:none;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Mahjong Koi</h3><p class="small muted">Cocokkan pasangan ubin, main sendiri.</p></div><span class="btn sm" aria-hidden="true">Main</span></a>`;
 /* ===== pelanggan (kolam/pelanggan.sql): tahu dari mana, kritik, ulasan, misi, Sahabat Kolam. Semua dinyalakan pemilik. ===== */
 const TAHU=[["karavan","Lewat karavan"],["teman","Teman"],["ig","Instagram"],["tiktok","TikTok"],["maps","Google Maps"],["lain","Lainnya"]];
 const KKRIT=n=>"kolamkoi-kritik-nanti-"+n;
@@ -515,13 +516,15 @@ const syaratP=p=>[p.hari&&p.hari.length?p.hari.map(h=>HARI_P[h]).join(", "):"",p
 function vPromo(){const L=S.promo;if(!L||!L.length)return "";
   return `<section class="card pel"><h2>Promo yang lagi jalan</h2><ul class="misi">${L.map(p=>`<li><span><b>${esc(p.nama)}</b><br><span class="small muted">${syaratP(p)||"tanpa syarat"}</span></span><b>${hadiahP(p)}</b></li>`).join("")}</ul>
   <p class="small muted" style="margin:0">Terpasang otomatis di kasir kalau syaratnya pas. Sebutkan nomor HP membermu waktu bayar.</p></section>`}
+// catatan barista disembunyikan (pemilik 17 Des): karavan masih ESB, kru tidak melihatnya. Nyalakan lagi saat Kasir Koi dipakai.
+const CATATAN_TAMPIL=false;
 let kodeHasil=null;
 function vKodePromo(){if(!S.promo)return "";const K=kodeHasil;
   return `<section class="card pel"><h2>Punya kode promo?</h2><label for="kp-kode">Kode<input id="kp-kode" class="txt" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="mis. KOIIG"></label>
   <button type="button" class="btn ghost" id="kp-cek">Cek kode</button>
   ${K?K.ok?`<p class="small" role="status"><b>${esc(K.nama)}</b>: ${hadiahP(K)}${K.min?` (min ${rb(K.min)})`:""}. Sebutkan kode <b>${esc(K.kode)}</b> ke kasir waktu bayar.</p>`:`<p class="small err" role="status">Kode tidak berlaku atau sudah habis.</p>`:""}
-  <label for="catatan-b">Catatan untuk barista (muncul di kasir)<input id="catatan-b" class="txt" maxlength="80" placeholder="mis. gula setengah, es sedikit" value="${esc(S.catatan||"")}"></label>
-  <button type="button" class="btn ghost" id="catatan-simpan">Simpan catatan</button></section>`}
+  ${CATATAN_TAMPIL?`<label for="catatan-b">Catatan untuk barista (muncul di kasir)<input id="catatan-b" class="txt" maxlength="80" placeholder="mis. gula setengah, es sedikit" value="${esc(S.catatan||"")}"></label>
+  <button type="button" class="btn ghost" id="catatan-simpan">Simpan catatan</button>`:""}</section>`}
 /* ===== nota hidup (kolam/nota-hidup.sql): status pesanan memeriksa sendiri tiap 20 detik selama halaman terbuka ===== */
 const STATE_P={antre:["Sedang dibuat","Kru sedang meracik pesananmu."],siap:["Siap diambil","Silakan ambil di karavan."],diambil:["Sudah diambil","Selamat menikmati."]};
 let pantauP=null;
@@ -828,7 +831,8 @@ function vAuth(){const d=authMode==="daftar",h=vHero(d),f=vFormAuth(d);return (d
 const heroIkan=()=>["kohaku","showa","ogon"].map((v,i)=>`<div class="ikan i${i+1}"><div class="badan"><img src="${kjURL(v)}" alt=""></div></div>`).join("");
 /* logo hidup: logo bulat asli (dasar tanpa koi) + pasangan koi stiker caravan (terang & hitam, aksen merah) di tempat koi logo.
    Ekor tiap koi berkibas di pangkalnya, badan bergoyang pelan dari kepala. Posisi & engsel dalam persen (catatan sesi 9 Des). */
-const LOGO_KOI=`<div class="logo-hidup" role="img" aria-label="Logo Toko Teh Tjap Dua Koi">${[["atas","pyang",[35.7,6.5,50,33.2],"33.9% 48.2%","82% 62%"],["bawah","pyin",[14.4,62.3,48,31.4],"66.1% 46.7%","18% 40%"]].map(([c,f,[x,y,w,h],ek,kp])=>`<div class="lh ${c}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><div class="badan" style="transform-origin:${kp}"><img class="ek" src="${KOI_DIR}${f}-ekor.webp" alt="" style="transform-origin:${ek}"><img src="${KOI_DIR}${f}.webp" alt=""></div></div>`).join("")}</div>`;
+// logo yin-yang (pemilik 17 Des): dasar logo + dua koi dari gambar garis asli pemilik (teh-tjap-2-koi/logo/koi-asli), diwarnai yin-yang, terus berenang pelan; ekor dipotong lewat clip-path dan dikibas terpisah supaya gerak luwes
+const LOGO_KOI=`<div class="logo-yy" role="img" aria-label="Logo Toko Teh Tjap Dua Koi">${[["terang",380,205],["gelap",330,195]].map(([n,w,h])=>`<div class="ky ${n}"><img class="ekor" src="../assets/koi/logo-koi-${n}.webp" alt="" width="${w}" height="${h}"><img class="kepala" src="../assets/koi/logo-koi-${n}.webp" alt="" width="${w}" height="${h}"></div>`).join("")}</div>`;
 const heroAir=()=>`<div class="hero-air" aria-hidden="true"><div class="cahaya"></div>${[1,2,3].map(i=>`<span class="riak r${i}"></span>`).join("")}${heroIkan()}</div>`;
 let airIO=null;
 function airHero(){const h=document.querySelector(".hero");if(airIO)airIO.disconnect();if(!h||!("IntersectionObserver"in window))return;
@@ -839,7 +843,8 @@ function vCaraMain(){return `<section class="card cara"><h2>Cara main</h2>
 function vHero(d){
   return `<section class="card hero">${heroAir()}<span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1>
   ${LOGO_KOI}
-  <p class="janji">Tiap belanja Rp10rb, tarik 1 kartu koi dari notamu. Kumpulkan poin, tukar minuman gratis.</p>
+  <p class="janji">Tiap belanja Rp10rb, tarik 1 kartu koi. Kumpulkan poin, tukar minuman gratis.</p>
+  <div class="hero-aksi"><button type="button" class="btn gold" data-m="daftar">Daftar gratis</button><button type="button" class="btn ghost" data-m="masuk">Sudah punya akun? Masuk</button></div>
   ${kodeTertunda()?`<p class="small" id="info-kode">${d?`<b>Notamu menunggu.</b> Daftar sekali (1 menit), kodenya langsung dipakai: tarik kartu koi + 5 cap pertama di kartu kunjunganmu. Sudah punya akun? Pilih Masuk.`:`<b>Masuk dulu.</b> Kodemu sudah tersimpan dan langsung dipakai setelah itu. Belum punya akun? Pilih Daftar baru.`}</p>`:""}
   ${RULE.sambutan&&!d?`<p class="sambut-banner"><b>Daftar sebelum ${esc(tglTeks(RULE.sambutan.sambutan_sampai))}:</b> ${isiSambutan(RULE.sambutan)}.</p>`:""}
   ${RULE.perk&&RULE.perk.length?`<p class="small">Perk tiap minggu: ${RULE.perk.map(x=>`${HARI[x.hari]} ${esc(x.judul.toLowerCase())}`).join(" · ")}.</p>`:""}
@@ -860,7 +865,7 @@ function sandiAcak(){const b=new Uint8Array(24);crypto.getRandomValues(b);return
 const KPIN=ph=>"kolamkoi-tanpa-pin-"+ph;
 function tandaiTanpaPin(ph){try{localStorage.setItem(KPIN(ph),"1")}catch(e){}}
 const tanpaPin=()=>{try{return localStorage.getItem(KPIN(S._phone))==="1"}catch(e){return false}};
-function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{authMode=b.dataset.m;render()});
+function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{authMode=b.dataset.m;render();if(b.closest(".hero")){const f=$("af");if(f)f.scrollIntoView({block:"center"})}});
   $("af").onsubmit=G.bungkus($("ab"),async e=>{e.preventDefault();if(busy)return;const d=authMode==="daftar",p=normPhone($("hp").value),pin=d?sandiAcak():$("pin").value.trim();
     if(!p){G.goyang($("hp"));return toast("Nomor HP belum benar. Contoh: 0812 3456 7890")}if(!d&&!/^\d{6}$/.test(pin)){G.goyang($("pin"));return toast("PIN harus 6 angka.")}
     let nk="";
@@ -1054,8 +1059,8 @@ function vClosed(){return top()+`<section class="card"><h2>Segera dibuka</h2><p 
 function render(){nav();if(!sb){$("app").innerHTML=vClosed();return}
   if(!S&&gagalMuat){$("app").innerHTML=vGagalMuat();$("ulang-muat").onclick=e=>G.sibuk(e.currentTarget,async()=>{await masukAwal();render();await klaimTertunda()});return}
   if(!S){$("app").innerHTML=vAuth();bindAuth();airHero();return}
-  const v={game:vGame,tarik:vTarik,kolam:vKolam,tukar:vTukar,peringkat:vPeringkat,akun:vAkun}[tab]();$("app").innerHTML=v;
-  ({game:bindGame,tarik:bindTarik,tukar:bindTukar,peringkat:bindPeringkat,akun:bindAkun,kolam:startPond}[tab]||(()=>{}))();ikatDompet()}
+  const v={game:vGame,foto:vFoto,tarik:vTarik,kolam:vKolam,tukar:vTukar,peringkat:vPeringkat,akun:vAkun}[tab]();$("app").innerHTML=v;
+  ({foto:bindFoto,tarik:bindTarik,tukar:bindTukar,peringkat:bindPeringkat,akun:bindAkun,kolam:startPond}[tab]||(()=>{}))();ikatDompet()}
 
 /* Sesi tersimpan -> muat data member. Gagal (sinyal lemah/putus): tampil kartu "Coba lagi", bukan layar masuk. */
 let gagalMuat=null;

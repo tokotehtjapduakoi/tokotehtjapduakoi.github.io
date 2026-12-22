@@ -59,6 +59,15 @@ const cetakAtur=()=>{const p={aktif:true,otomatis:false,salinan:1,struk_mm:80,fo
 const IZIN={id:{tanya:"Mau ikut tampil?",tv:"Tampil di TV karavan",ig:"Boleh masuk IG @tjapduakoi"},
   en:{tanya:"Want to be featured?",tv:"Show me on the caravan TV",ig:"OK to post on IG @tjapduakoi"}};
 const tz=k=>(IZIN[S.lang]||IZIN.id)[k];
+// Cetakan Hidup (22 Des 2026): QR kenangan ikut tercetak di semua cetakan; video gerak disimpan lebih lama dari foto.
+const HIDUP={id:{qr:"Scan, fotomu bergerak",struk:"Scan: fotomu bergerak",setuju:n=>`Video gerak disimpan ${n} hari supaya cetakanmu tetap bisa bergerak saat QR-nya di-scan.`},
+  en:{qr:"Scan to see it move",struk:"Scan: see your photo move",setuju:n=>`The motion clip is kept for ${n} days so your print still moves when its QR is scanned.`}};
+const th=k=>(HIDUP[S.lang]||HIDUP.id)[k];
+// Beranda booth (pemilik 19 Des): "kamera" = cermin langsung + hiasan koi; "hemat" = layar koi tanpa kamera. Disimpan per iPad.
+const CERMIN={id:"Cermin saja, belum ada foto yang diambil.",en:"Just a mirror. No photo has been taken yet."};
+const beranda=()=>{try{return localStorage.getItem("booth.beranda")==="hemat"?"hemat":"kamera"}catch(e){return "kamera"}};
+function aturCermin(){const m=$("mulai");if(S.screen!=="sambut"||!m||beranda()==="hemat"||document.visibilityState==="hidden")return BoothCermin.mati();
+  BoothCermin.nyala($("cermin"),hidup=>{const x=$("mulai");if(x)x.classList.toggle("hidup",hidup)})}
 async function rpc(fn,a){const {data,error}=await S.sb.rpc(fn,a||{});if(error)throw error;return data}
 
 function deviceId(){let id=null;try{id=localStorage.getItem("booth.device")}catch(e){}
@@ -67,7 +76,7 @@ function deviceId(){let id=null;try{id=localStorage.getItem("booth.device")}catc
   return id}
 
 /* ---------- Render ---------- */
-function ke(layar){S.screen=layar;diamSejak=Date.now();render()}
+function ke(layar){S.screen=layar;if(layar!=="sambut")BoothCermin.mati();diamSejak=Date.now();render()}
 function render(){const a=$("app");a.dataset.layar=S.screen;
   const v=V[S.screen];a.innerHTML=v?v():"";const b=B[S.screen];if(b)b();
   const bb=$("bunyi");if(bb)bb.onclick=e=>{e.stopPropagation();Rasa.atur(!Rasa.bisu);const on=!Rasa.bisu;bb.setAttribute("aria-pressed",String(on));
@@ -131,6 +140,9 @@ const V={
   rawat:()=>`<div class="layar-penuh sambut">${brand()}<h1 class="judul-besar">${esc(t("rawat"))}</h1>
     <p class="muted">${esc(st().maintenance_note||"")}</p><button class="btn ghost kecil" id="cek">Cek lagi</button></div>`,
   sambut:()=>{const mulaiRp=hargaMulai();return `<div class="layar-penuh sambut" id="mulai">
+    <video class="cermin-video" id="cermin" playsinline muted aria-hidden="true" tabindex="-1"></video>
+    <div class="cermin-hias" aria-hidden="true"><img class="ch-awan a" src="aset/sambut-awan.webp" alt=""><img class="ch-awan b" src="aset/sambut-awan.webp" alt="">
+      <img class="ch-koi atas" src="aset/sambut-koi-atas.webp" alt=""><img class="ch-koi bawah" src="aset/sambut-koi-bawah.webp" alt=""></div>
     <div class="sambut-atas">${brand()}<div class="bahasa" role="group" aria-label="Bahasa">
       ${["id","en"].map(l=>`<button type="button" class="chip${S.lang===l?" on":""}" data-lang="${l}">${l.toUpperCase()}</button>`).join("")}${tombolBunyi()}</div></div>
     ${sepasangKoi()}
@@ -139,7 +151,8 @@ const V={
     <button type="button" class="ajak"><span class="denyut" aria-hidden="true"></span>${esc(t("mulai"))}</button>
     <ol class="sambut-langkah">${[["bingkai","sambutLangkah1"],["kamera","sambutLangkah2"],["qr","sambutLangkah3"]].map(([ik,k],i)=>
       `<li><span class="sl-ikon">${ikon(ik)}</span><span><small>0${i+1}</small>${esc(t(k))}</span></li>`).join("")}</ol>
-    ${mulaiRp?`<p class="sambut-harga">${badgeHarga(mulaiRp,true)}</p>`:""}</div>
+    ${mulaiRp?`<p class="sambut-harga">${badgeHarga(mulaiRp,true)}</p>`:""}
+    <p class="cermin-ket">${esc(CERMIN[S.lang]||CERMIN.id)}</p></div>
     <div class="sambut-bawah" aria-hidden="true"><span>写</span><span>体</span><span>集</span></div></div>`},
   setuju:()=>{const hari=st().retention_days||14;return `<div class="layar langkah">${kepala("setuju")}
     <div class="setuju-kartu">
@@ -147,6 +160,7 @@ const V={
       <p class="lead">${esc(t("setujuLead"))}</p>
       <ul class="fakta">${[["jam","setujuFakta1","setujuFakta1b"],["qr","setujuFakta2","setujuFakta2b"],["hapus","setujuFakta3","setujuFakta3b"]].map(([ik,a,b])=>
         `<li><span class="fakta-ikon">${ikon(ik)}</span><span><b>${esc(t(a,{hari}))}</b><small>${esc(t(b,{hari}))}</small></span></li>`).join("")}</ul>
+      ${st().motion_enabled!==false?`<p class="small muted setuju-video">${esc(th("setuju")(st().motion_retention_days||90))}</p>`:""}
       <label class="cek cek-kotak"><input type="checkbox" id="ok" ${S.setuju?"checked":""}><span>${esc(t("setujuCek"))}</span></label></div>
     <div class="baris">${tombolKembali("sambut")}<button class="btn" id="lanjut" ${S.setuju?"":"disabled"}>${esc(t("lanjut"))}</button></div></div>`},
   tiket:()=>{const min=hargaMulai(),qris=!!st().pay_qris,no=qris?[1,2,3]:[0,1,2];
@@ -262,6 +276,9 @@ const V={
     <p class="err galat-kotak">${esc(S.galat)}</p><p class="muted galat-bantu">${ikon("kru")} ${esc(t("galatBantu"))}</p>
     <div class="baris"><button class="btn ghost" id="awal">${esc(t("batal"))}</button>${S.ulangi?`<button class="btn" id="ulangi">${esc(t("cobaLagi"))}</button>`:""}</div></div>`,
   staf:()=>`<div class="panel-staf">${brand()}<h1>Menu kru</h1><p class="muted">${esc(S.user&&S.user.email)} · iPad ${esc(S.device.slice(0,4).toUpperCase())}</p>
+    <div class="pilih-beranda" role="group" aria-labelledby="lb-beranda"><p id="lb-beranda">Halaman depan</p>
+      <div class="chips">${[["kamera","Cermin kamera"],["hemat","Hemat baterai"]].map(([k,n])=>`<button type="button" class="chip${beranda()===k?" on":""}" data-beranda="${k}" aria-pressed="${beranda()===k}">${n}</button>`).join("")}</div>
+      <p class="small muted" role="status">${beranda()==="hemat"?"Kamera mati di halaman depan. Baru menyala saat pelanggan mulai foto.":BoothCermin.gagal()?"Kamera belum diizinkan. Buka Pengaturan iPad, izinkan kamera untuk browser ini, lalu ketuk Cermin kamera lagi.":"Pelanggan melihat dirinya di layar. Mati sendiri setelah 5 menit sepi."}</p></div>
     <div class="kolom"><button class="btn" id="segar">Muat ulang tema & pengaturan</button>
     <button class="btn ghost" id="tutupstaf">Kembali ke layar pelanggan</button><button class="btn ghost bahaya" id="keluar">Keluar akun</button></div></div>`
 };
@@ -296,7 +313,7 @@ const B={
   sambut(){const m=$("mulai");
     m.onclick=e=>{if(e.target.closest("[data-lang]")||e.target.closest("#logo-staf"))return;S.setuju=false;ke("setuju")};
     m.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{S.lang=b.dataset.lang;document.documentElement.lang=S.lang;render()});
-    tahanStaf($("logo-staf"))},
+    tahanStaf($("logo-staf"));aturCermin()},
   setuju(){$("ok").onchange=e=>{S.setuju=e.target.checked;$("lanjut").disabled=!S.setuju};
     $("lanjut").onclick=()=>{if(S.setuju)ke(st().pay_enabled?"tiket":"gaya")};kembali()},
   tiket(){const q=window.qrcode(0,"M");q.addData(new URL("bayar/",location.href).href);q.make();
@@ -355,12 +372,13 @@ const B={
       // Cetak otomatis hanya bila pemilik menyalakannya DAN printer Bluetooth sudah tersambung (tanpa dialog pilih printer).
       if(cetakAtur().otomatis&&BoothCetak.tersambung())cetakStruk(q)}
     if($("cetak-foto"))$("cetak-foto").onclick=async()=>{const b=$("cetak-foto"),info=$("cetak-info");hasilSampai=Date.now()+HASIL_DETIK*1000;
-      b.disabled=true;try{const cara=await BoothCetak.cetakFoto(S.cv,S.layout,"tjapduakoi-"+S.layout);info.textContent=t("cetakFoto_"+cara)}
+      b.disabled=true;try{const cara=await BoothCetak.cetakFoto(S.cv,S.layout,"tjapduakoi-"+S.layout,S.hasil?{url:urlQr(),teks:th("qr")}:null);info.textContent=t("cetakFoto_"+cara)}
       catch(e){info.textContent=e&&e.name==="AbortError"?"":String(e.message||e)}finally{b.disabled=false}};
     document.querySelectorAll("[data-kertas]").forEach(b=>b.onclick=()=>{BoothCetak.aturKertas(Number(b.dataset.kertas));hasilSampai=Date.now()+HASIL_DETIK*1000;
       document.querySelectorAll("[data-kertas]").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-checked",String(on))})})},
   galat(){$("awal").onclick=()=>batalkan();if($("ulangi"))$("ulangi").onclick=()=>{const f=S.ulangi;S.ulangi=null;f()}},
-  staf(){$("segar").onclick=()=>segarkan().catch(e=>alert(pesanGalat(e)));$("tutupstaf").onclick=()=>ke("sambut");$("keluar").onclick=keluar}
+  staf(){document.querySelectorAll("[data-beranda]").forEach(b=>b.onclick=()=>{try{localStorage.setItem("booth.beranda",b.dataset.beranda)}catch(e){}BoothCermin.cobaLagi();render()});
+    $("segar").onclick=()=>segarkan().catch(e=>alert(pesanGalat(e)));$("tutupstaf").onclick=()=>ke("sambut");$("keluar").onclick=keluar}
 };
 function kembali(){const k=$("kembali");if(k)k.onclick=()=>ke(k.dataset.ke)}
 // Tahan logo 3 detik di layar sambut = menu kru (tidak terlihat oleh pelanggan).
@@ -545,9 +563,9 @@ async function cetakStruk(q){
       if(a&&a.playState==="running"){const sisa=a.effect.getComputedTiming().duration-a.currentTime;a.updatePlaybackRate(Math.max(1,sisa/450));a.finished.then(akhir,akhir)}else akhir()}};
   try{
     if(C.didukung()){animasi(true);await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))); // animasi tampil dulu, olah gambar berat sesudahnya
-      await C.cetak(kv,qr,t("cetakQr"),cetakAtur().salinan);info.textContent=t("cetakOk")}
+      await C.cetak(kv,qr,th("struk"),cetakAtur().salinan);info.textContent=t("cetakOk")}
     else{ // iPad Safari / tanpa Bluetooth: gambar struk hitam-putih (dithering sama dengan printer) -> Bagikan -> app printer / AirPrint
-      const cara=await C.bagikan(await C.gambarStruk(kanvasCetak(),qr,t("cetakQr")),"struk-tjapduakoi.png");
+      const cara=await C.bagikan(await C.gambarStruk(kanvasCetak(),qr,th("struk")),"struk-tjapduakoi.png");
       info.textContent=cara==="batal"?"":t(cara==="bagikan"?"cetakBagikan":"cetakTanpaBt")}
     C.log("cetak struk selesai")
   }catch(e){C.log("cetak struk gagal",e);info.textContent=String(e&&e.message||e)} // pesan BLE jelas (printer klasik/SPP tidak terjangkau Web Bluetooth)
@@ -595,7 +613,7 @@ setInterval(()=>{
 },1000);
 // Layar tetap menyala (Safari 16.4+); dicoba ulang saat tab kembali tampil.
 async function jagaLayar(){try{if(navigator.wakeLock)await navigator.wakeLock.request("screen")}catch(e){}}
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")jagaLayar();else if(S.screen==="kamera"&&!S.jalan)batalkan()});
+document.addEventListener("visibilitychange",()=>{aturCermin();if(document.visibilityState==="visible")jagaLayar();else if(S.screen==="kamera"&&!S.jalan)batalkan()});
 
 /* ---------- Mulai ---------- */
 async function mulai(){

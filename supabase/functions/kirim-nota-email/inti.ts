@@ -1,0 +1,212 @@
+// Inti Edge Function "kirim-nota-email" (Kasir Tahap 34). Tanpa Deno/npm supaya bisa diuji di Node dengan SMTP & database
+// palsu (_uji/test_kirim_nota_email.mjs). Satu pintu: POST dengan header x-cron-secret (pg_cron tiap menit).
+// Urutan (pemilik 19 Des): 1) SMTP Gmail (index.ts menyuntikkan d.kirim), 2) Resend bila Gmail gagal/kuota habis dan
+// RESEND_API_KEY ada, 3) WA lewat kasir (bukan di sini). Jeda antar-email supaya akun tidak ditandai spam.
+// Gagal tertutup: tanpa Gmail (GMAIL_USER + GMAIL_APP_PASSWORD) dan tanpa RESEND_API_KEY -> 503; rahasia cron salah -> 401. Semua teks dari database di-escape;
+// tautan nota dibangun di sini dari kode klaim yang sudah divalidasi. Log tanpa sandi atau alamat lengkap.
+
+export type Db = { rpc: (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: any; error: any }> };
+export type Surat = { dari: string; ke: string; subjek: string; html: string; text: string };
+export type Deps = { env: (k: string) => string; db: () => Db; kirim: (m: Surat) => Promise<void>; fetch?: typeof fetch;
+  tidur?: (ms: number) => Promise<void>; selesai?: () => Promise<void>; log?: (s: string) => void };
+type Item = { qty: number; item: string; varian: string; opsi?: string; harga: number; gratis?: boolean };
+type Baris = { id: number; email: string; kode: string; no: string; total: number; at?: string; nama?: string; baris?: Item[];
+  tarikan?: number; sampai?: string | null; cap?: boolean; hadiah?: { poin: number; nama: string } | null }; // Tahap 35 (boleh tidak ada)
+
+const adaGmail = (d: Deps) => !!(d.env("GMAIL_USER") && d.env("GMAIL_APP_PASSWORD"));
+const adaResend = (d: Deps) => !!(d.env("RESEND_API_KEY") && d.fetch);
+const RESEND = "https://api.resend.com/emails";
+const DARI_RESEND = "Toko Teh Tjap Dua Koi <nota@dkandco.id>";
+export const JEDA_MS = 1500;
+const NOTA = "https://koi.dkandco.id/nota/?kode=";
+const GAMBAR = "https://koi.dkandco.id/assets/email/";
+const NAMA = "Toko Teh Tjap Dua Koi";
+
+const teks = (s: string, status = 200) => new Response(s, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
+const json = (o: unknown, status = 200) => Response.json(o, { status });
+export const samaAman = (a: string, b: string) => {
+  if (!a || !b || a.length !== b.length) return false;
+  let beda = 0;
+  for (let i = 0; i < a.length; i++) beda |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return beda === 0;
+};
+export const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+export const samar = (e: string) => { const [a, d] = String(e || "").split("@"); return (a || "").slice(0, 1) + "***@" + (d || ""); };
+export const rupiah = (n: number) => "Rp" + Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+export const kodeTampil = (k: string) => k.slice(0, 5) + "-" + k.slice(5);
+// aturan pemilik: pelanggan tidak pernah melihat "14 oz/22 oz", hanya SIZE M/L
+export const ukuran = (s: string) => String(s ?? "").replace(/\b14\s?oz\b/gi, "SIZE M").replace(/\b22\s?oz\b/gi, "SIZE L");
+const bersih = (s: string, kunci: string) => String(s).split(kunci || "\u0000").join("***").replace(/\s+/g, " ").replace(/[^\s@]+@[^\s@]+/g, "***@***").slice(0, 300);
+const waktu = (iso?: string) => { try { return new Date(iso!).toLocaleString("id-ID", { timeZone: "Asia/Makassar", dateStyle: "medium", timeStyle: "short" }) + " WITA"; } catch { return ""; } };
+
+// nama menu di katalog ditulis HURUF BESAR; di email: huruf awal kata saja
+const judul = (s: string) => s === s.toUpperCase() ? s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()) : s;
+const bulat = (n: unknown) => Math.max(0, Math.floor(Number(n) || 0));
+
+// gambar minuman sesuai pesanan; menu lain (roti, booth, hadiah) tanpa gambar
+const gambarCup = (m: string) => /milo/i.test(m) ? "minum-milo-teh-tarik.png" : /matcha/i.test(m) ? "minum-matcha-teh-tarik.png"
+  : /houjicha|hojicha/i.test(m) ? "minum-houjicha-teh-tarik.png" : /teh tarik/i.test(m) ? "minum-teh-tarik.png" : "";
+const URUT = ["teh-tarik", "milo-teh-tarik", "matcha-teh-tarik", "houjicha-teh-tarik"]; // urutan nama berkas pembuka dua cup
+// pantun penutup: bergiliran menurut nomor nota, jadi kiriman ulang nota yang sama memakai pantun yang sama
+export const PANTUN = [
+  ["Ke Mahakam naik perahu,", "singgah sebentar beli teh tarik.", "Senang sekali bertemu kamu,", "besok lusa mampir balik."],
+  ["Burung enggang terbang ke hulu,", "hinggap sebentar di dahan meranti.", "Habiskan dulu teh tarikmu,", "lain hari kita jumpa lagi."],
+  ["Lampion merah di tepi taman,", "koi berenang berkejar-kejaran.", "Makasih sudah jadi teman,", "semoga harimu penuh senyuman."],
+  ["Sore-sore keliling taman,", "lihat koi di bawah jembatan.", "Kalau tehnya terasa nyaman,", "ajak kawan datang bergantian."],
+  ["Es berdenting di dalam gelas,", "diaduk pelan sampai rata.", "Semoga rezekimu makin deras,", "terima kasih sudah percaya."],
+  ["Jalan-jalan di hari Minggu,", "duduk santai di bawah lampu.", "Kursi kosong masih menunggu,", "kapan mampir ke karavanku?"],
+];
+const pantun = (no: string) => PANTUN[[...String(no)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % PANTUN.length];
+
+function dataNota(b: Baris) {
+  const it = (b.baris ?? []).map((l) => ({ ...l, nama: ukuran(`${judul(String(l.item ?? ""))} ${l.varian ?? ""}`.trim()), j: l.gratis ? 0 : l.harga * l.qty, cup: gambarCup(String(l.item ?? "")) }));
+  const tarikan = bulat(b.tarikan), h = b.hadiah && bulat(b.hadiah.poin) > 0 && b.hadiah.nama ? b.hadiah : null;
+  const kode = kodeTampil(b.kode);
+  let hb = "";
+  if (b.sampai && !isNaN(Date.parse(b.sampai))) {
+    const t = new Date(b.sampai), z = { timeZone: "Asia/Makassar" } as const;
+    hb = t.toLocaleDateString("id-ID", { ...z, weekday: "long", day: "numeric", month: "short" }) + " pukul " + t.toLocaleTimeString("id-ID", { ...z, hour: "2-digit", minute: "2-digit" });
+  }
+  // kartu paling rendah bernilai 1 poin, jadi tarikan >= poin hadiah = pasti cukup
+  const kalimat = !h ? "Tiap kartu ada poinnya." : tarikan >= bulat(h.poin) ? `Poinmu pasti cukup untuk ${esc(ukuran(h.nama))}. Tarik kartunya sekarang.`
+    : `Tiap kartu ada poinnya. Kumpulkan ${bulat(h.poin)} poin, tukar jadi ${esc(ukuran(h.nama))}.`;
+  // pembuka: satu cup, atau dua cup bila pesanannya campur (dua jenis pertama di nota); tanpa minuman = teh tarik
+  const jenis = [...new Set(it.map((l) => l.cup).filter(Boolean))].slice(0, 2).map((c) => c.slice(6, -4)).sort((a, b) => URUT.indexOf(a) - URUT.indexOf(b));
+  const pembuka = `pembuka-${jenis.join("_") || "teh-tarik"}.gif`;
+  return { it, pembuka, tarikan, kode, hb, kalimat, url: NOTA + kode, wkt: waktu(b.at), pot: it.reduce((a, l) => a + l.j, 0) - b.total,
+    pra: `Total ${rupiah(b.total)}, lunas. ${tarikan > 0 ? `Nota ini dapat ${tarikan} tarikan kartu koi.` : "Terima kasih sudah mampir."}` };
+}
+
+// Desain "Kolam Dua Koi" (pemilik 19 Des: ramai, bergerak, tanpa maskot). Susunan tabel + CSS inline. Bagian hijau = gambar,
+// supaya tidak dibalik warnanya oleh mode gelap Gmail iPhone; semua teks ada di latar terang yang aman dibalik.
+const TB = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
+const img = (f: string, w: number | string, h: number, alt: string, st = "") => `<img src="${GAMBAR}${f}" width="${w}" height="${h}" alt="${esc(alt)}" border="0" style="display:block;border:0;${st}">`;
+const lebar = (f: string, h: number) => `<img src="${GAMBAR}${f}" width="100%" height="${h}" alt="" border="0" style="display:block;width:100%;height:${h}px;border:0">`;
+const kepala = (bg: string, pra: string) => `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"></head>
+<body style="margin:0;padding:0;background:${bg}"><div style="display:none;max-height:0;overflow:hidden;font-size:1px;color:${bg}">${esc(pra)}</div>`;
+function htmlNota(b: Baris, d: ReturnType<typeof dataNota>) {
+  const F = "Georgia,'Noto Serif',serif", S = "-apple-system,'Helvetica Neue',Roboto,Arial,sans-serif",ink='#2B2118',mu='#6B5A48',P='#FFFBF1',ln='#DCCDAF',HJ='#0E4D32',KR='#F5E7C6'
+  const gbr = (f: string, alt: string, st = "") => `<img src="${GAMBAR}${f}" width="440" alt="${esc(alt)}" border="0" style="display:block;width:100%;max-width:440px;height:auto;border:0;${st}">`
+  const adaCup = d.it.some((l) => l.cup);
+  const row = (l: ReturnType<typeof dataNota>["it"][number], i: number) => { const t=i?`border-top:1px dashed ${ln};`:'';return `<tr><td valign="middle" width="${adaCup ? 54 : 0}" style="padding:10px 0;${t}">${l.cup ? img(l.cup, 42, 61, '') : ''}</td><td valign="middle" style="padding:12px 10px 12px 0;${t}font:16px/22px ${S};color:${ink};word-break:break-word"><b style="color:#B3262E">${esc(l.qty)}×</b> ${esc(l.nama).replace(/SIZE ([ML])\b/g, 'SIZE&nbsp;$1')}${l.opsi?`<br><span style="font-size:14px;color:${mu}">${esc(l.opsi)}</span>`:''}${l.gratis?`<br><span style="font-size:14px;color:${mu}">gratis pakai voucher</span>`:''}</td><td valign="middle" align="right" style="padding:12px 0;${t}font:16px/22px ${S};color:${ink};white-space:nowrap">${rupiah(l.j)}</td></tr>`}
+  return kepala('#EFE5CE', d.pra) + `
+<table ${TB} width="100%" bgcolor="#EFE5CE" style="background:#EFE5CE"><tr><td align="center" style="padding:0 0 24px">
+<table ${TB} width="100%" style="max-width:440px">
+<tr><td bgcolor="${HJ}" align="center" style="background:${HJ}">${gbr(d.pembuka,'Toko Teh Tjap Dua Koi. Terima kasih!',`font:bold 24px/34px ${F};color:#F6EFDF;text-align:center`)}</td></tr>
+<tr><td bgcolor="${P}" align="center" style="background:${P};padding:24px 20px 18px;font:bold 22px/29px ${F};color:${HJ};word-break:break-word">${!b.nama?'Ini nota pesananmu':b.nama.length>12?`${esc(b.nama)}<br>Ini nota pesananmu`:`${esc(b.nama)}, ini nota pesananmu`}<br><span style="font:14px/22px ${S};color:${mu}">${esc(b.no)}, ${esc(d.wkt)}</span></td></tr>
+<tr><td bgcolor="${P}" style="background:${P};padding:0 20px"><table ${TB} width="100%" style="border-top:2px solid ${HJ}">${d.it.map(row).join('')}${d.pot>0?`<tr><td colspan="2" style="padding:12px 0;border-top:1px dashed ${ln};font:16px/22px ${S};color:${mu}">Potongan</td><td align="right" style="padding:12px 0;border-top:1px dashed ${ln};font:16px/22px ${S};color:${mu}">−${rupiah(d.pot)}</td></tr>`:''}</table></td></tr>
+<tr><td bgcolor="${P}" style="background:${P};padding:4px 12px 20px"><table ${TB} width="100%" bgcolor="${KR}" style="background:${KR};border-radius:12px"><tr>
+<td valign="middle" style="padding:12px 0 14px 10px"><span style="font:15px/20px ${S};color:${mu}">Total</span><br><span style="font:bold 30px/36px ${S};letter-spacing:-.5px;color:${HJ};white-space:nowrap">${rupiah(b.total)}</span></td>
+<td valign="middle" align="right" width="126" style="padding:8px 6px 8px 0">${img('cap.png',122,66,'LUNAS',`font:bold 20px/26px ${S};color:#B3262E`)}</td></tr></table></td></tr>
+${d.tarikan > 0 ? '' : `<tr><td bgcolor="${P}" style="background:${P};line-height:0">${lebar('gerigi-bawah.png',8)}</td></tr>`}
+${d.tarikan > 0 ? `<tr><td bgcolor="${HJ}" style="background:${HJ}">${gbr('f-kartu.gif','Kartu koi tertutup. Koi mana yang kamu dapat?',`font:15px/22px ${S};color:#F6EFDF;text-align:center`)}</td></tr>
+<tr><td bgcolor="${P}" align="center" style="background:${P};padding:22px 20px 26px">
+<p style="margin:0;font:bold 24px/31px ${F};color:${HJ}">Koi mana yang kamu dapat?</p>
+<p style="margin:8px 0 0;font:bold 17px/24px ${S};color:#B3262E">${d.tarikan} tarikan kartu koi menunggumu</p>
+<p style="margin:8px 0 18px;font:16px/24px ${S};color:${ink}">${d.kalimat}${b.cap ? '<br><b style="color:#B3262E">+ 1 cap kunjungan</b> (maksimal 1 sehari)' : ''}</p>
+<a href="${esc(d.url)}" style="display:block;background:#B3262E;border-radius:14px;text-decoration:none">${gbr('f-tombol.png','Tarik kartu koimu',`max-width:400px;border-radius:14px;font:bold 18px/54px ${S};color:#FFFFFF;text-align:center`)}</a>
+<p style="margin:14px 0 0;font:14px/21px ${S};color:${mu}">Kode <b style="color:${ink};letter-spacing:1px">${d.kode}</b>${d.hb ? `<br>Berlaku sampai ${esc(d.hb)}` : ''}</p></td></tr>`:
+`<tr><td bgcolor="${P}" align="center" style="background:${P};padding:20px 20px 26px"><a href="${esc(d.url)}" style="font:bold 16px/22px ${S};color:${HJ}">Lihat nota online</a></td></tr>`}
+<tr><td bgcolor="${HJ}" style="background:${HJ}">${gbr('f-kaki.jpg','')}</td></tr>
+<tr><td align="center" style="padding:22px 18px 0;font:italic 17px/27px ${F};color:${HJ}">${pantun(b.no).map(esc).join('<br>')}</td></tr>
+<tr><td align="center" style="padding:16px 18px 0;font:14px/21px ${S};color:${mu}">Mahakam Lampion Garden, Samarinda<br>WhatsApp 0856-0929-9888</td></tr>
+<tr><td align="center" style="padding:14px 18px 0;font:12px/18px ${S};color:${mu}">Kamu menerima email ini karena memberikan alamat email di kasir untuk menerima nota. Bukan email promosi.</td></tr>
+</table></td></tr></table></body></html>`
+}
+
+export function isiEmail(b: Baris) {
+  if (!/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$/.test(b.kode)) throw new Error("kode tidak valid");
+  const d = dataNota(b);
+  // nomor nota di judul: tanpa itu Gmail menumpuk dua nota dengan total sama jadi satu percakapan
+  const subjek = `Nota ${rupiah(b.total)} dari Tjap Dua Koi${d.tarikan > 0 ? `, dapat ${d.tarikan} kartu koi` : ""} (${b.no})`;
+  const text = [`Toko Teh Tjap Dua Koi - Nota ${b.no}`, ...d.it.map((l) => `${l.qty}x ${l.nama}${l.opsi ? ` (${l.opsi})` : ""}${l.gratis ? " (voucher)" : ""}  ${rupiah(l.j)}`),
+    ...(d.pot > 0 ? [`Potongan -${rupiah(d.pot)}`] : []), `Total ${rupiah(b.total)}, lunas`, "",
+    d.tarikan > 0 ? `Kamu dapat ${d.tarikan} tarikan kartu koi. Buka nota & tarik kartunya: ${d.url}` : `Lihat nota online: ${d.url}`,
+    ...(d.tarikan > 0 && d.hb ? [`Kode berlaku sampai ${d.hb}.`] : []), "", ...pantun(b.no), "", "Mahakam Lampion Garden, Samarinda. WhatsApp 0856-0929-9888.",
+    "Kamu menerima email ini karena memberikan alamat email di kasir untuk menerima nota. Bukan email promosi."].join("\n");
+  return { subjek, html: htmlNota(b, d), text };
+}
+
+// SMTP: kode 4xx = sementara (diulang); 5.4.5 = kuota harian Gmail (diulang besok); 535/534 = sandi salah (gagal);
+// 5xx lain = alamat ditolak (gagal); tanpa kode = jaringan/TLS putus (diulang).
+export function golongkan(pesan: string) {
+  const kode = /\b([45])\d\d\b/.exec(pesan)?.[1];
+  if (/5\.4\.5|daily (user )?sending (quota|limit)/i.test(pesan)) return true;
+  if (!kode) return true;
+  return kode === "4";
+}
+
+type Hasil = { ok: boolean; msg: string | null; galat: string | null; ulang: boolean };
+
+async function lewatGmail(b: Baris, e: ReturnType<typeof isiEmail>, d: Deps): Promise<Hasil> {
+  try {
+    const dari = `${(d.env("EMAIL_FROM") || NAMA).replace(/[<>"\r\n]/g, "")} <${d.env("GMAIL_USER")}>`;
+    await d.kirim({ dari, ke: b.email, subjek: e.subjek, html: e.html, text: e.text });
+    return { ok: true, msg: "gmail", galat: null, ulang: false };
+  } catch (err) {
+    const m = String((err as Error)?.message ?? err);
+    return { ok: false, msg: null, galat: "gmail: " + bersih(m, d.env("GMAIL_APP_PASSWORD")), ulang: golongkan(m) };
+  }
+}
+
+// ok | ulang (5xx/429/jaringan) | gagal (4xx lain: alamat ditolak, domain belum diverifikasi, kunci salah)
+async function lewatResend(b: Baris, e: ReturnType<typeof isiEmail>, d: Deps): Promise<Hasil> {
+  const kunci = d.env("RESEND_API_KEY");
+  try {
+    const r = await d.fetch!(RESEND, {
+      method: "POST",
+      headers: { authorization: `Bearer ${kunci}`, "content-type": "application/json", "idempotency-key": `nota-${b.id}` },
+      body: JSON.stringify({ from: d.env("EMAIL_FROM_RESEND") || DARI_RESEND, to: [b.email], subject: e.subjek, html: e.html, text: e.text }),
+      signal: AbortSignal.timeout(15000),
+    });
+    const isi = await r.json().catch(() => ({}));
+    if (r.ok) return { ok: true, msg: "resend:" + String(isi?.id ?? "").slice(0, 100), galat: null, ulang: false };
+    return { ok: false, msg: null, galat: "resend: " + bersih(`${r.status} ${isi?.name ?? ""} ${isi?.message ?? ""}`.trim(), kunci), ulang: r.status === 429 || r.status >= 500 };
+  } catch (err) {
+    return { ok: false, msg: null, galat: "resend: jaringan " + ((err as Error)?.name ?? "galat"), ulang: true };
+  }
+}
+
+async function kirimSatu(b: Baris, d: Deps): Promise<Hasil> {
+  let e: ReturnType<typeof isiEmail>;
+  try { e = isiEmail(b); } catch { return { ok: false, msg: null, galat: "kode tidak valid", ulang: false }; }
+  let g: Hasil | null = null;
+  if (adaGmail(d)) { g = await lewatGmail(b, e, d); if (g.ok) return g; }
+  if (!adaResend(d)) return g!;
+  const r = await lewatResend(b, e, d);
+  if (r.ok || !g) return r;
+  // keduanya gagal: diulang bila salah satunya sementara; galat keduanya dicatat
+  return { ok: false, msg: null, galat: `${g.galat} | ${r.galat}`.slice(0, 300), ulang: g.ulang || r.ulang };
+}
+
+export async function handle(req: Request, d: Deps): Promise<Response> {
+  if (!adaGmail(d) && !adaResend(d)) { d.log?.("kirim-nota-email belum diatur: GMAIL_USER + GMAIL_APP_PASSWORD atau RESEND_API_KEY"); return teks("Belum diatur", 503); }
+  if (req.method !== "POST") return teks("Metode tidak didukung", 405);
+  const hdr = req.headers.get("x-cron-secret") ?? "";
+  const db = d.db();
+  let boleh = false;
+  if (d.env("WA_CRON_SECRET")) boleh = samaAman(hdr, d.env("WA_CRON_SECRET"));
+  else if (/^[0-9a-f]{64}$/.test(hdr)) {
+    const { data, error } = await db.rpc("pos_wa_cron_cek", { p_secret: hdr });
+    boleh = !error && data === true;
+  }
+  if (!boleh) return teks("Tidak diizinkan", 401);
+  // maks 20 per menit dengan jeda 1,5 detik: muat dalam satu panggilan cron (batas 60 detik)
+  const { data, error } = await db.rpc("pos_email_ambil", { p_max: 20 });
+  if (error) return json({ galat: "database" }, 500);
+  const hasil = { kirim: 0, ulang: 0, gagal: 0, alasan: data?.alasan ?? null };
+  try {
+    let pertama = true;
+    for (const b of (data?.rows ?? []) as Baris[]) {
+      if (!pertama) await d.tidur?.(JEDA_MS);
+      pertama = false;
+      const r = await kirimSatu(b, d);
+      const { error: e2 } = await db.rpc("pos_email_hasil", { p_id: b.id, p_ok: r.ok, p_msg: r.msg, p_error: r.galat, p_ulang: r.ulang });
+      if (e2) d.log?.(`nota ${b.no}: hasil gagal dicatat`);
+      if (r.ok) hasil.kirim++; else if (r.ulang) hasil.ulang++; else hasil.gagal++;
+      if (!r.ok) d.log?.(`nota ${b.no} ke ${samar(b.email)}: ${r.galat}`);
+    }
+  } finally { await d.selesai?.(); }
+  d.log?.(`kirim-nota-email: ${hasil.kirim} terkirim, ${hasil.ulang} diulang, ${hasil.gagal} gagal${hasil.alasan ? ", " + hasil.alasan : ""}`);
+  return json(hasil);
+}

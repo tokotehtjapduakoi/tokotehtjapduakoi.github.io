@@ -80,12 +80,13 @@ test("QR Selesai: nota online (rincian + tarik kartu koi) dan Kirim nota ke WA p
   const kode = (await page.locator("#kode-klaim").innerText()).trim();
   assert.match(kode, /^[A-Z0-9]{5}-[A-Z0-9]{5}$/);
   assert.equal(await page.locator(".qr").getAttribute("data-link"), `https://koi.dkandco.id/nota/?kode=${kode}`);
-  // Kirim ke WA pelanggan: nomor opsional, teks ringkas + tautan nota online (nomor tidak disimpan)
+  // Tahap 34: email diisi di Bayar; email otomatis mati (bawaan) = layar meminta pembeli scan QR. WA HP kasir tetap ada.
+  await page.locator("#wa-status", { hasText: "Email otomatis sedang tidak jalan" }).waitFor();
   assert.ok((await page.locator("#kirim-wa").getAttribute("href")).startsWith("https://wa.me/?text="));
   await page.getByLabel(/No. WhatsApp pelanggan/).fill("0812-3456-7890");
   const wa = await page.locator("#kirim-wa").getAttribute("href");
   assert.ok(wa.startsWith("https://wa.me/6281234567890?text="), wa);
-  assert.ok(decodeURIComponent(wa).includes("Total Rp30.000") && decodeURIComponent(wa).includes(`/nota/?kode=${kode}`), wa);
+  assert.ok(decodeURIComponent(wa).includes("Total: *Rp30.000* (lunas)") && decodeURIComponent(wa).includes(`/nota/?kode=${kode}`), wa);
   // Halaman nota online (anon): rincian nota ini + tombol tarik kartu koi; kode salah = tidak ditemukan
   const p2 = await context.newPage();
   await p2.goto(`${server.url}/nota/?kode=${kode}`);
@@ -175,7 +176,7 @@ test("kode bentrok diulang otomatis dengan kode baru", async () => {
   const { context, page, buka } = await bukaHalaman(browser, server);
   await siap(page, buka);
   const kode = [];
-  await page.route("**/rest/v1/rpc/pos_checkout", async (route) => {
+  await page.route("**/rest/v1/rpc/pos_checkout_kirim", async (route) => {
     kode.push(route.request().postDataJSON().p.code);
     if (kode.length === 1) return route.fulfill({ status: 400, contentType: "application/json",
       body: JSON.stringify({ message: "Kode bentrok, coba lagi" }) });
@@ -269,5 +270,75 @@ test("cetak nota di Bluefy tiruan: bawaan Bluetooth, printer dipilih saat ketuka
   assert.deepEqual(bt.panggil, [{ aktif: true, saring: true }], "requestDevice sekali, saat ketukan masih aktif, dengan saringan");
   assert.deepEqual(bt.awal, [0x1b, 0x40]);
   assert.equal(await page.getByText(/Nota tidak tercetak/).count(), 0);
+  await context.close();
+});
+
+test("Tahap 34: email wajib, WA cadangan, tanpa keduanya hanya dengan alasan yang tercatat", async () => {
+  const { context, page, buka } = await bukaHalaman(browser, server);
+  await siap(page, buka);
+  const keBayar = async () => {
+    await isiKeranjang(page);
+    await page.getByRole("button", { name: "Bayar", exact: true }).click();
+    await page.getByRole("button", { name: "QRIS" }).click();
+    const [fc] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Ambil foto bukti" }).click()]);
+    await fc.setFiles(foto);
+    await page.getByAltText("Pratinjau foto bukti").waitFor();
+  };
+  await keBayar();
+  const lunas = page.getByRole("button", { name: "Lunas" });
+  assert.ok(await lunas.isDisabled(), "tanpa email: Lunas mati");
+  await page.getByLabel("Email pelanggan").fill("rina@gmail");
+  await page.getByText("Email belum benar").waitFor();
+  assert.ok(await lunas.isDisabled());
+  await page.getByRole("button", { name: /Tidak punya \/ tidak mau email/ }).click();
+  assert.ok(await lunas.isDisabled(), "jalur WA tanpa nomor: Lunas mati");
+  await page.getByLabel("No. WhatsApp pelanggan").fill("0812");
+  await page.getByText("Nomor WA belum benar").waitFor();
+  await page.getByRole("button", { name: "Tidak mau WA juga" }).click();
+  assert.ok(await lunas.isDisabled(), "belum pilih alasan: Lunas mati");
+  await page.getByRole("button", { name: "Lainnya" }).click();
+  assert.ok(await lunas.isDisabled(), "Lainnya tanpa alasan singkat: Lunas mati");
+  await page.getByLabel("Alasan singkat (wajib)").fill("HP mati");
+  await lunas.click();
+  await page.locator("#wa-status", { hasText: "Tanpa email/WA (Lainnya), sudah tercatat" }).waitFor();
+  const no = (await page.locator(".selesai .kode").first().innerText()).trim();
+  const { rows } = await sql.query("select l.alasan, l.catatan from pos_nota_lewat l join pos_notas n on n.id = l.nota_id where n.no = $1", [no]);
+  assert.deepEqual(rows, [{ alasan: "lainnya", catatan: "HP mati" }]);
+  // email otomatis menyala: nota email masuk antrean, layar Lunas menyebutnya
+  await sql.query("update pos_settings set email_auto = true where id = 1");
+  await page.getByRole("button", { name: "Nota baru" }).click();
+  await keBayar();
+  await page.getByLabel("Email pelanggan").fill("  Rina@Gmail.com ");
+  await lunas.click();
+  await page.locator("#wa-status", { hasText: "Nota dikirim otomatis ke email pelanggan" }).waitFor();
+  const q = await sql.query("select email, email_samar, status from pos_email_queue order by id desc limit 1");
+  assert.deepEqual(q.rows, [{ email: "rina@gmail.com", email_samar: "r***@gmail.com", status: "antre" }]);
+  await sql.query("update pos_settings set email_auto = false where id = 1");
+  await context.close();
+});
+
+test("Isi email cepat: akhiran sekali ketuk, tebakan salah ketik hanya saran", async () => {
+  const { context, page, buka } = await bukaHalaman(browser, server);
+  await siap(page, buka);
+  await isiKeranjang(page);
+  await page.getByRole("button", { name: "Bayar", exact: true }).click();
+  await page.getByRole("button", { name: "QRIS" }).click();
+  const em = page.getByLabel("Email pelanggan");
+  await em.fill("rina.putri");
+  await page.getByRole("button", { name: "@gmail.com" }).click();
+  assert.equal(await em.inputValue(), "rina.putri@gmail.com");
+  assert.equal(await page.locator("#email-bantu button[data-akhir]").count(), 0, "domain lengkap: tombol akhiran hilang");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "email-bayar", "fokus kembali ke kolom");
+  await em.fill("rina.putri@gmial.com");
+  await page.getByText("Maksudnya rina.putri@gmail.com?").waitFor();
+  assert.equal(await em.inputValue(), "rina.putri@gmial.com", "tidak diganti diam-diam");
+  await page.getByRole("button", { name: "Ya, ganti" }).click();
+  assert.equal(await em.inputValue(), "rina.putri@gmail.com");
+  await em.fill("budi@proton.me");
+  assert.equal(await page.locator("#email-bantu .tebak").count(), 0);
+  await em.fill("budi@gmail.co");
+  await page.getByRole("button", { name: "Sudah benar" }).click();
+  assert.equal(await page.locator("#email-bantu .tebak").count(), 0, "tebakan ditutup");
+  assert.equal(await em.inputValue(), "budi@gmail.co");
   await context.close();
 });

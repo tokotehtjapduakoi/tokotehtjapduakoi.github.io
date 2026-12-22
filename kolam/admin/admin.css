@@ -139,3 +139,19 @@ html.admin{--meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 .admin .keu-saran li.awas{border-left-color:var(--merah)}
 .admin .keu-pilih{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:300px){.admin .keu-pilih{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Keuangan gelombang g: kartu skor, tanda dobel, samarkan angka */
+.admin .keu-skor{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.admin .keu-skor li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:8px 10px;border-radius:10px;background:var(--bg);border:2px solid color-mix(in srgb,var(--line) 25%,transparent)}
+.admin .keu-skor li>span:last-child{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.admin .keu-skor-judul{font-weight:700}
+.admin .keu-titik{width:14px;height:14px;border-radius:50%;margin-top:4px;background:var(--muted);border:2px solid var(--line)}
+.admin .keu-skor-hijau .keu-titik{background:var(--hijau)}
+.admin .keu-skor-kuning .keu-titik{background:var(--emas)}
+.admin .keu-skor-merah .keu-titik{background:var(--merah)}
+.admin .keu-skor-merah{border-color:var(--merah)}
+.admin .keu-tanda{display:inline-block;font-size:12px;font-weight:700;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--emas) 30%,var(--paper));white-space:nowrap}
+.admin .keu-samar-bar{justify-content:flex-end;margin:0 0 8px}
+.admin .keu-samar :is(.keu-baris b,.keu-kantong b,.keu-3 b,.keu-awas){filter:blur(8px);user-select:none}
+@media (prefers-reduced-motion:no-preference){.admin .keu-isi :is(.keu-baris b,.keu-kantong b,.keu-3 b,.keu-awas){transition:filter .15s ease-out}}
+/* kotak tanggal punya lebar bawaan browser: jangan sampai menjorok keluar kartu di kolom dua */
+.admin .dua>*{min-width:0}.admin .dua input{min-width:0;max-width:100%;box-sizing:border-box}
