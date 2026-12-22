@@ -28,13 +28,16 @@
   -webkit-tap-highlight-color:transparent;transition:transform .16s var(--gm-keluar)}
 .psg-kartu[aria-disabled="true"]{cursor:default}
 .psg-kartu:not([aria-disabled="true"]):active{transform:scale(.94)}
-.psg-dalam{position:absolute;inset:0;display:block;transform-style:preserve-3d;transition:transform .42s var(--gm-keluar)}
+/* balik tanpa preserve-3d: muka ditukar lewat opacity tepat di tengah putaran (ringan untuk HP menengah, tidak pernah kosong) */
+.psg-dalam{--psg-b:.4s;position:absolute;inset:0;display:block;transition:transform var(--psg-b) cubic-bezier(.45,0,.3,1)}
 .psg-buka .psg-dalam{transform:rotateY(180deg)}
 .psg-muka{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;border:2.5px solid var(--line);border-radius:12px;
-  backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  transition:opacity 0s linear calc(var(--psg-b)*.42)}
 .psg-belakang{background:var(--hijau);box-shadow:inset 0 0 0 3px var(--hijau),inset 0 0 0 4.5px var(--emas)}
 .psg-belakang img{width:min(74%,calc(var(--psg-t) - 18px));height:auto;aspect-ratio:1;object-fit:contain}
-.psg-depan{transform:rotateY(180deg);background:var(--paper)}
+.psg-depan{transform:rotateY(180deg);background:var(--paper);opacity:0}
+.psg-buka .psg-depan{opacity:1}
+.psg-buka .psg-belakang{opacity:0}
 .psg-depan img{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:contain;filter:drop-shadow(0 2px 0 rgb(0 0 0 / .28))}
 @media (hover:hover){.psg-kartu:not([aria-disabled="true"]):hover .psg-belakang{filter:brightness(1.14)}}
 
@@ -51,11 +54,13 @@
 .psg-kartu::before{content:"";position:absolute;inset:0;border:2px dashed color-mix(in srgb,var(--ink) 34%,transparent);border-radius:12px;opacity:0;transition:opacity .4s ease .5s}
 .psg-ambil::before{opacity:1}
 .psg-ambil.psg-p1::before{border-color:var(--sr)}
-.psg-ambil .psg-belakang{visibility:hidden}
 .psg-ambil .psg-dalam{transform:rotateY(180deg) scale(.8);transition:transform .5s var(--gm-keluar) .5s}
-.psg-ambil .psg-depan{filter:saturate(.55) opacity(.5);transition:filter .5s ease .5s}
+.psg-ambil .psg-depan{filter:saturate(.55) opacity(.5);transition:filter .5s ease .5s,opacity 0s}
 
 /* salah: goyang kecil sekali */
+.psg-riak{position:absolute;inset:-6px;border:3px solid var(--emas);border-radius:16px;pointer-events:none;animation:psg-riak .7s var(--gm-keluar) both}
+.psg-riak+.psg-riak{animation-delay:.14s}
+@keyframes psg-riak{from{transform:scale(.8);opacity:.95}to{transform:scale(1.5);opacity:0}}
 .psg-salah{animation:psg-goyang .34s ease-in-out .3s}
 @keyframes psg-goyang{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .psg-petunjuk{outline:3px dashed var(--emas);outline-offset:2px}
@@ -83,12 +88,14 @@
 }
 
 /* mode ringan dan "kurangi gerakan": permainan sama, gerak dipendekkan */
-.gm-ringan .psg-dalam{transition-duration:.16s}
+.gm-ringan .psg-dalam{--psg-b:.16s}
+.gm-ringan .psg-riak{display:none}
 .gm-ringan .psg-masuk{animation:none}
 .gm-ringan .psg-kilau .psg-depan::after{content:none}
 .gm-ringan .psg-ambil .psg-dalam,.gm-ringan .psg-ambil .psg-depan,.gm-ringan .psg-kartu::before{transition-delay:.1s;transition-duration:.15s}
 @media (prefers-reduced-motion:reduce){
-  .psg-dalam,.psg-ambil .psg-dalam,.psg-ambil .psg-depan,.psg-kartu::before{transition:none}
+  .psg-riak{display:none}
+  .psg-muka,.psg-dalam,.psg-ambil .psg-dalam,.psg-ambil .psg-depan,.psg-kartu::before{transition:none}
   .psg-masuk,.psg-salah,.psg-bintang .psg-nyala svg{animation:none}
   .psg-kilau .psg-depan::after{content:none}
 }

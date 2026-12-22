@@ -81,7 +81,12 @@
       '<button type="button" class="btn ghost" data-aksi="mulai" data-mode="berdua"><b>Berdua di satu HP</b><span>Gantian. Yang cocok boleh buka lagi.</span></button></div>' +
       '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' +
       '<p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>';
-    if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial("Pasangan Koi", TUTOR); }
+    if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial("Pasangan Koi", TUTOR); }    siapkanGambar(sesi);
+  }
+  // gambar koi disiapkan satu per satu selagi pemain masih di lobi, supaya kartu langsung tampil saat dibagikan
+  function siapkanGambar(tanda) {
+    var antre = I.KOI.map(function (k) { return k.id; }).filter(function (id) { return !memo[id]; });
+    (function satu() { if (tanda !== sesi || !antre.length) return; gambar(antre.shift()); setTimeout(satu, 60); })();
   }
   function mulai(mode) {
     var baru = function () { G = I.baru({ level: pilih.level, mode: mode, batas: mode === "sendiri" && pilih.batas }); pesan = ""; simpan(); bukaMain(true); };
@@ -169,7 +174,11 @@
     if (h.hasil === "satu") { R.Bunyi.tik(); simpan(); segar(); status(); R.umumkan(NAMA[G.kartu[i].id]); return; }
     if (h.hasil === "cocok") {
       R.Bunyi.taruh(G.kombo); R.Bunyi.bagus();
-      [h.a, h.b].forEach(function (j) { els[j].classList.add("psg-kilau"); });
+      [h.a, h.b].forEach(function (j) {
+        els[j].classList.add("psg-kilau");
+        if (R.ringan()) return; // riak air dua lapis dari tiap kartu yang cocok
+        for (var n = 0; n < 2; n++) { var rk = R.el("span", "psg-riak"); rk.addEventListener("animationend", function () { this.remove(); }); els[j].appendChild(rk); }
+      });
       if (window.Gerak && Gerak.gembira && !R.ringan()) Gerak.gembira(els[h.b], { n: 8, bintang: true, jarak: 40 });
       pesan = NAMA[G.kartu[i].id] + " cocok." + (G.kombo > 1 ? " " + G.kombo + " kali beruntun!" : "") + (G.mode !== "sendiri" && !G.selesai ? " " + (nama(p) === "Kamu" ? "Kamu buka" : nama(p) + " buka") + " lagi." : "");
       simpan(); segar(); status(); R.umumkan(pesan);
