@@ -226,11 +226,12 @@ const V={
     <div class="kisi-tema">${tm.map(x=>`<button type="button" class="kartu-tema" data-tema="${esc(x.id)}">
         <canvas data-pv="${esc(x.id)}" aria-hidden="true"></canvas><span>${esc(x.name)}</span></button>`).join("")}</div>
     <div class="baris">${tombolKembali("gaya")}</div></div>`},
-  kamera:()=>`<div class="layar-kamera"><div class="bidik" id="bidik" style="--rasio:${rasioSlot(0)}"><video id="vid" playsinline muted autoplay class="${cerminAktif()?"cermin":""}"></video>
+  kamera:()=>`<div class="layar-kamera"><div class="bidik" id="bidik" style="--rasio:${rasioSlot(0)}"><video id="vid" playsinline muted autoplay class="${cerminAktif()?"cermin":""}"></video><canvas id="lensa" aria-hidden="true"></canvas>
       <span class="garis-mata" aria-hidden="true"><span>${esc(t("bidikMata"))}</span></span></div>
     <div class="kamera-atas"><span class="label" id="ke"></span><span class="kamera-kanan"><span class="label" id="rek" hidden><span aria-hidden="true">● </span>MOTION</span>${tombolBunyi()}</span></div>
     <div class="hitung" id="hitung" aria-live="assertive"></div><div class="kilat" id="kilat"></div>
     <p class="kamera-petunjuk" id="kpetunjuk">${ikon("kamera")}<span>${esc(t("kameraPetunjuk"))}</span></p>
+    ${window.BoothFisheye?`<div class="kamera-gaya" id="kgaya">${chipLensa()}${chipSuasana()}</div>`:""}
     <div class="kamera-bawah" id="kbawah"><button class="btn ghost" id="batal">${esc(t("batal"))}</button>
       <button class="tombol-jepret" id="jepret" aria-label="${esc(t("ambil"))}"></button>
       <span class="ruang"><button class="btn ghost" id="ganti" hidden><span aria-hidden="true">⟲ </span>${esc(t("ganti"))}</button></span></div></div>`,
@@ -240,6 +241,8 @@ const V={
       <div class="jepretan">${S.shots.map((s,i)=>`<div class="mini"><canvas data-mini="${i}"></canvas>
         <button type="button" class="btn ghost kecil" data-ulang="${i}">${esc(t("ulang"))}</button></div>`).join("")}</div></section>
       <section class="grup"><h2 class="grup-judul">${ikon("palet")}${esc(t("grpWarna"))}</h2>
+      ${window.BoothFisheye?`<p class="lbl">${esc(t("lensa"))}</p>${chipLensa()}<p class="lbl">${esc(t("suasana"))}</p>${chipSuasana()}
+        <label class="geser"><span>${esc(t("gelap"))}</span><input type="range" min="0" max="1" step="0.05" value="${S.atur.gelap||0}" data-atur="gelap"></label>`:""}
       <p class="lbl">${esc(t("filter"))}</p><div class="chips">${FILTER_BOOTH.map(f=>`<button type="button" class="chip${filterAktif()===f?" on":""}" data-filter="${f}">${esc(t(f))}</button>`).join("")}</div>
       ${S.layout==="receipt"?"":["brightness:terang","contrast:kontras"].map(p=>{const [k,l]=p.split(":");
         return `<label class="geser"><span>${esc(t(l))}</span><input type="range" min="0.7" max="1.3" step="0.05" value="${S.atur[k]}" data-atur="${k}"></label>`}).join("")}</section>
@@ -304,6 +307,20 @@ function muatMenuStruk(items){const m=[];for(const i of Array.isArray(items)?ite
   if(!v.sold_out&&v.price>0)m.push([(String(i.name||"")+" "+String(v.name||"")).trim().slice(0,26),Number(v.price)]);
   I.STRUK_DATA.makanan={id:m,en:m}}
 // Pemilik 6 Des 2026: hanya Asli + hitam putih. Menyalakan lagi: isi FILTER_BOOTH dengan nama dari I.FILTER_URUT.
+// Lensa & suasana (fisheye.js): dipilih di layar kamera, masih bisa diganti di layar cek hasil karena foto aslinya disimpan.
+const LENSA=["biasa","penuh","bulat"],SUASANA=[0,.5,1];
+const chipLensa=()=>`<div class="chips" role="radiogroup" aria-label="${esc(t("lensa"))}">${LENSA.map(l=>{const on=(S.atur.lensa||"biasa")===l;return `<button type="button" class="chip${on?" on":""}" role="radio" aria-checked="${on}" data-lensa="${l}">${esc(t("lensa_"+l))}</button>`}).join("")}</div>`;
+const chipSuasana=()=>`<div class="chips" role="radiogroup" aria-label="${esc(t("suasana"))}">${SUASANA.map((n,i)=>{const on=(S.atur.gelap||0)===n;return `<button type="button" class="chip${on?" on":""}" role="radio" aria-checked="${on}" data-suasana="${n}">${esc(t("suasana_"+i))}</button>`}).join("")}</div>`;
+function ikatLensa(ubah){const tandai=()=>{document.querySelectorAll("[data-lensa],[data-suasana]").forEach(b=>{const on=b.dataset.lensa?(S.atur.lensa||"biasa")===b.dataset.lensa:(S.atur.gelap||0)===Number(b.dataset.suasana);b.classList.toggle("on",on);b.setAttribute("aria-checked",String(on))});
+    const g=document.querySelector("[data-atur=gelap]");if(g&&Number(g.value)!==S.atur.gelap)g.value=S.atur.gelap||0};
+  document.querySelectorAll("[data-lensa]").forEach(b=>b.onclick=()=>{S.atur.lensa=b.dataset.lensa==="biasa"?null:b.dataset.lensa;tandai();ubah()});
+  document.querySelectorAll("[data-suasana]").forEach(b=>b.onclick=()=>{S.atur.gelap=Number(b.dataset.suasana);tandai();ubah()});return tandai}
+/* Pratinjau langsung: kanvas di atas video dengan rumus yang sama dengan hasil cetak. Berhenti sendiri saat layar berganti. */
+function putarLensa(){const cv=$("lensa"),v=$("vid"),F=window.BoothFisheye;if(!cv||!F||cv.jalan)return;let mesin=null;try{mesin=F.buat(cv)}catch(e){}if(!mesin)return;cv.jalan=true;
+  (function putar(){if(!cv.isConnected)return;const a=S.atur,on=!!(v.videoWidth&&(F.aktif(a)||a.gelap>0));cv.classList.toggle("on",on);
+    if(on){const z=Math.min(2,devicePixelRatio||1),W=cv.clientWidth*z,H=cv.clientHeight*z,gaya=F.aktif(a)?a.lensa:"datar";
+      if(W&&H)mesin.gambar(v,W,H,{gaya,gelap:a.gelap,cermin:cerminAktif(),potong:F.bidang(v.videoWidth,v.videoHeight,W,H,gaya)})}
+    requestAnimationFrame(putar)})()}
 const FILTER_BOOTH=["asli","mono"];
 const filterAktif=()=>{const f=S.atur.filter||I.temaCfg(S.tema&&S.tema.config).filter;return FILTER_BOOTH.includes(f)?f:FILTER_BOOTH[0]};
 // Versi printer thermal: struk digambar ulang hitam murni + foto hitam-putih (isi acak sama karena benih sama).
@@ -362,8 +379,9 @@ const B={
       cv.width=c.width;cv.height=c.height;cv.getContext("2d").drawImage(c,0,0)}));
     kembali()},
   kamera(){$("batal").onclick=()=>batalkan();$("jepret").onclick=()=>jalankanFoto(semuaIndeks());
-    $("ganti").onclick=async()=>{if(S.jalan)return;S.hadap=S.hadap==="user"?"environment":"user";await bukaKamera()}},
-  tinjau(){gambarMini();pratinjau();
+    $("ganti").onclick=async()=>{if(S.jalan)return;S.hadap=S.hadap==="user"?"environment":"user";await bukaKamera()};
+    ikatLensa(()=>K.lebarkan(!!S.atur.lensa));putarLensa()},
+  tinjau(){gambarMini();pratinjau();const tandai=ikatLensa(()=>pratinjau());
     const pilih=(attr,kunci)=>document.querySelectorAll(`[data-${attr}]`).forEach(b=>b.onclick=()=>{S[kunci]=b.dataset[attr];
       document.querySelectorAll(`[data-${attr}]`).forEach(x=>x.classList.toggle("on",x===b));pratinjau()});
     pilih("struk","struk");pilih("elemen","elemen");
@@ -372,7 +390,7 @@ const B={
     document.querySelectorAll("[data-ulang]").forEach(b=>b.onclick=()=>ulangFoto(Number(b.dataset.ulang)));
     document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{S.atur.filter=b.dataset.filter;
       document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("on",x===b));pratinjau()});
-    document.querySelectorAll("[data-atur]").forEach(r=>r.oninput=()=>{S.atur[r.dataset.atur]=Number(r.value);pratinjau()});
+    document.querySelectorAll("[data-atur]").forEach(r=>r.oninput=()=>{S.atur[r.dataset.atur]=Number(r.value);tandai();pratinjau()});
     if($("teks")){$("teks").oninput=e=>{S.teks=e.target.value;pratinjau()};$("tgl").onchange=e=>{S.tanggal=e.target.checked;pratinjau()}}
     $("batal").onclick=()=>batalkan();$("simpan").onclick=()=>simpan()},
   hasil(){const q=window.qrcode(0,"M");q.addData(urlQr());q.make();$("qr").innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true});
@@ -412,7 +430,7 @@ async function segarkan(){
 }
 async function keluar(){await S.sb.auth.signOut().catch(()=>{});S.user=null;S.kiosk=null;ke("masuk")}
 
-async function pilihTema(x){if(!x)return;S.tema=x;S.atur={filter:null,brightness:1,contrast:1,saturation:1};S.overlay=null;
+async function pilihTema(x){if(!x)return;S.tema=x;S.atur={filter:null,brightness:1,contrast:1,saturation:1,lensa:null,gelap:0};S.overlay=null;
   if(x.overlay_path)S.overlay=await R.muatGambar(CFG.supabaseUrl.replace(/\/+$/,"")+"/storage/v1/object/public/booth-aset/"+
     x.overlay_path.split("/").map(encodeURIComponent).join("/")).catch(()=>null);
   const a={p_device:S.device,p_layout:S.layout,p_theme:x.id,p_lang:S.lang};if(S.tiket)a.p_ticket=S.tiket;
@@ -425,7 +443,7 @@ async function pilihTema(x){if(!x)return;S.tema=x;S.atur={filter:null,brightness
 const rasioSlot=i=>{const L=tataSesi(),s=L.slots[i]||L.slots[0];return (s.w/s.h).toFixed(4)};
 const aturBidik=i=>{const b=$("bidik");if(b)b.style.setProperty("--rasio",rasioSlot(i))};
 async function bukaKamera(){
-  try{await K.buka($("vid"),S.hadap);const v=$("vid");if(v)v.classList.toggle("cermin",cerminAktif());
+  try{await K.buka($("vid"),S.hadap);const v=$("vid");if(v)v.classList.toggle("cermin",cerminAktif());if(S.atur.lensa)await K.lebarkan(true);
     K.jumlahKamera().then(n=>{const g=$("ganti");if(g)g.hidden=n<2})}
   catch(e){catat("fail");S.galat=e.kode==="izin"?t("kameraIzin"):t("kameraGagal")+" ("+(e.message||e)+")";S.ulangi=()=>{ke("kamera");bukaKamera()};ke("galat");return false}
   $("ke").textContent=t("fotoKe",{i:1,n:tataSesi().shots});return true;
@@ -435,7 +453,7 @@ function catat(jenis){if(S.sesi)rpc("booth_session_event",{p_session:S.sesi,p_ki
 
 async function jalankanFoto(daftar){
   if(S.jalan)return;S.jalan=true;const n=tataSesi().shots,akhir=n-1;
-  const bawah=$("kbawah");if(bawah)bawah.hidden=true;const pt=$("kpetunjuk");if(pt)pt.hidden=true;
+  const bawah=$("kbawah");if(bawah)bawah.hidden=true;const pt=$("kpetunjuk");if(pt)pt.hidden=true;const kg=$("kgaya");if(kg)kg.hidden=true;
   try{
     const gelap=K.terang($("vid"))<0.3; // dari booth acara: ruang gelap (karavan malam) -> layar jadi lampu saat selfie
     for(const i of daftar){
@@ -575,7 +593,7 @@ function bersihkan(){K.tutup();if(S.fotoUrl)URL.revokeObjectURL(S.fotoUrl);if(S.
   document.querySelectorAll("[data-booth-bagikan]").forEach(x=>x.querySelector("button").click()); // struk tamu sebelumnya tidak boleh tertinggal
   Object.assign(S,{layout:null,tema:null,overlay:null,sesi:null,shots:[],motion:null,motionMime:null,motionTidak:false,
     hadap:"user",cermin:[],motionCermin:false,struk:"klasik",arah:"v",strukMm:80,katStruk:null,kartu:null,kartuNama:"",elemen:"air",judul:"",pemeran:"",artis:"",lagu:"",
-    atur:{filter:null,brightness:1,contrast:1,saturation:1},teks:"",tanggal:true,setuju:false,hasil:null,fotoUrl:null,ulangi:null,galat:"",
+    atur:{filter:null,brightness:1,contrast:1,saturation:1,lensa:null,gelap:0},teks:"",tanggal:true,setuju:false,hasil:null,fotoUrl:null,ulangi:null,galat:"",
     tiket:null,tiketGaya:null,tiketGalat:"",cv:null,qris:null,tokenSesi:null});
   S.lang="id";document.documentElement.lang="id"}
 // Catatan sesi baru dihapus setelah server menjawab: saat halaman dimuat ulang permintaan ini bisa terputus, mulai() mengulanginya.

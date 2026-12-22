@@ -100,16 +100,22 @@ function footer(x,c,L,o){
   x.restore();
 }
 
-/* Foto ke slot: cover-crop, cermin per foto, filter piksel. */
+/* Foto ke slot: cover-crop, cermin per foto, rapikan, filter piksel, lalu lensa fisheye + suasana gelap (fisheye.js).
+   Lensa paling akhir: rapikan membaca terang rata-rata, pinggir hitam lingkaran akan membuatnya salah menerangkan. */
 function gambarSlot(x,o,c,s,i,sk){
-  const src=o.shots[i],sw=Math.round(s.w*sk),sh=Math.round(s.h*sk);
-  const tmp=kanvas(sw,sh),tx=tmp.getContext("2d");
-  if(src){const W=src.videoWidth||src.width,H=src.videoHeight||src.height,p=I.potongCover(W,H,sw,sh);
-    if(Array.isArray(o.mirror)?o.mirror[i]:o.mirror){tx.translate(sw,0);tx.scale(-1,1)}
-    tx.drawImage(src,p.sx,p.sy,p.sw,p.sh,0,0,sw,sh);tx.setTransform(1,0,0,1,0,0);
-    const atur=Object.assign({filter:c.filter},o.atur||{});
-    if(!o.ringan&&atur.rapi!==false)I.rapikan(tx,sw,sh,kanvas); // rapikan otomatis: terang bila gelap, kulit halus, tajam (video dilewati)
-    const d=tx.getImageData(0,0,sw,sh);I.filterPiksel(d.data,atur);tx.putImageData(d,0,0);I.efekKanvas(tx,sw,sh,atur.filter,kanvas);
+  const src=o.shots[i],sw=Math.round(s.w*sk),sh=Math.round(s.h*sk),F=g.BoothFisheye,atur=Object.assign({filter:c.filter},o.atur||{});
+  const lensa=src&&F&&F.aktif(atur)?atur.lensa:null,gelap=F?Math.min(atur.gelap||0,o.cetak?F.GELAP_CETAK:1):0;
+  const W=src?src.videoWidth||src.width:0,H=src?src.videoHeight||src.height:0;let tw=sw,th=sh,p=src&&I.potongCover(W,H,sw,sh);
+  if(lensa==="bulat"){p=F.bidang(W,H,sw,sh,lensa);const z=Math.min(sw,sh)*1.4/Math.min(p.sw,p.sh);tw=Math.round(p.sw*z);th=Math.round(p.sh*z)} // seluruh bidang kamera masuk lingkaran
+  const tmp=kanvas(tw,th),tx=tmp.getContext("2d");
+  if(src){
+    if(Array.isArray(o.mirror)?o.mirror[i]:o.mirror){tx.translate(tw,0);tx.scale(-1,1)}
+    tx.drawImage(src,p.sx,p.sy,p.sw,p.sh,0,0,tw,th);tx.setTransform(1,0,0,1,0,0);
+    if(!o.ringan&&atur.rapi!==false)I.rapikan(tx,tw,th,kanvas); // rapikan otomatis: terang bila gelap, kulit halus, tajam (video dilewati)
+    const d=tx.getImageData(0,0,tw,th);I.filterPiksel(d.data,atur);tx.putImageData(d,0,0);I.efekKanvas(tx,tw,th,atur.filter,kanvas);
+    if(lensa||gelap>0){const k=F.terapkan(tmp,sw,sh,{gaya:lensa||"datar",gelap,luar:o.cetak?[1,1,1]:[0,0,0]}); // kertas thermal: luar lingkaran putih, bukan blok hitam
+      if(k)return void x.drawImage(k,s.x,s.y,s.w,s.h);
+      if(lensa)return gambarSlot(x,Object.assign({},o,{atur:Object.assign({},atur,{lensa:null,gelap:0})}),c,s,i,sk)} // iPad tidak bisa: foto biasa
   }else{tx.fillStyle="rgba(0,0,0,.08)";tx.fillRect(0,0,sw,sh)}
   x.drawImage(tmp,s.x,s.y,s.w,s.h);
 }
@@ -404,18 +410,7 @@ function rangkai(o){
   if(c.pattern==="dots")polaTitik(x,c,L,L.w===600?24:32);
   if(c.pattern==="fret"){polaFret(x,c,L.margin*0.25,L.w,L.margin*0.5)}
   L.slots.forEach((s,i)=>{
-    const src=o.shots[i];
-    const sw=Math.round(s.w*sk),sh=Math.round(s.h*sk);
-    const tmp=kanvas(sw,sh),tx=tmp.getContext("2d");
-    if(src){const W=src.videoWidth||src.width,H=src.videoHeight||src.height,p=I.potongCover(W,H,sw,sh);
-      if(Array.isArray(o.mirror)?o.mirror[i]:o.mirror){tx.translate(sw,0);tx.scale(-1,1)} // per foto: depan dicermin, belakang tidak
-      tx.drawImage(src,p.sx,p.sy,p.sw,p.sh,0,0,sw,sh);
-      tx.setTransform(1,0,0,1,0,0);
-      const atur=Object.assign({filter:c.filter},o.atur||{});
-      if(!o.ringan)I.rapikan(tx,sw,sh,kanvas); // rapikan otomatis (video dilewati)
-      const d=tx.getImageData(0,0,sw,sh);I.filterPiksel(d.data,atur);tx.putImageData(d,0,0);
-    }else{tx.fillStyle=rgba(c.ink,0.08);tx.fillRect(0,0,sw,sh)}
-    x.drawImage(tmp,s.x,s.y,s.w,s.h);
+    gambarSlot(x,o,c,s,i,sk);
     x.strokeStyle=rgba(c.accent,0.9);x.lineWidth=L.w===600?2:3;x.strokeRect(s.x+0.5,s.y+0.5,s.w-1,s.h-1);
   });
   footer(x,c,L,o);
@@ -443,18 +438,7 @@ function biasa(o){
   if(o.monogram){const tw=o.monogram.width*2,th=o.monogram.height*2; // ubin monogram, terlihat di tepi & kaki bingkai
     for(let yy=0;yy<L.h;yy+=th)for(let xx=0;xx<L.w;xx+=tw)x.drawImage(o.monogram,xx,yy,tw,th)}
   L.slots.forEach((s,i)=>{
-    const src=o.shots[i];
-    const sw=Math.round(s.w*sk),sh=Math.round(s.h*sk);
-    const tmp=kanvas(sw,sh),tx=tmp.getContext("2d");
-    if(src){const W=src.videoWidth||src.width,H=src.videoHeight||src.height,p=I.potongCover(W,H,sw,sh);
-      if(Array.isArray(o.mirror)?o.mirror[i]:o.mirror){tx.translate(sw,0);tx.scale(-1,1)} // per foto: depan dicermin, belakang tidak
-      tx.drawImage(src,p.sx,p.sy,p.sw,p.sh,0,0,sw,sh);
-      tx.setTransform(1,0,0,1,0,0);
-      const atur=Object.assign({filter:c.filter},o.atur||{});
-      if(!o.ringan&&atur.rapi!==false)I.rapikan(tx,sw,sh,kanvas); // rapikan otomatis sebelum warna (foto saja; video tidak lewat sini)
-    const d=tx.getImageData(0,0,sw,sh);I.filterPiksel(d.data,atur);tx.putImageData(d,0,0);I.efekKanvas(tx,sw,sh,atur.filter,kanvas);
-    }else{tx.fillStyle=rgba(c.ink,0.08);tx.fillRect(0,0,sw,sh)}
-    x.drawImage(tmp,s.x,s.y,s.w,s.h);
+    gambarSlot(x,o,c,s,i,sk);
     x.strokeStyle=rgba(c.accent,0.9);x.lineWidth=L.w===600?2:3;x.strokeRect(s.x+0.5,s.y+0.5,s.w-1,s.h-1);
   });
   footer(x,c,L,o);

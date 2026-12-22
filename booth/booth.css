@@ -674,3 +674,21 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 .kisi-frame .kartu-tema[aria-busy=true] img{opacity:.5}
 @media (orientation:portrait){.kisi-frame img{height:min(22dvh,250px)}.kisi-frame.mendatar .kartu-tema{width:calc(50% - 8px)!important}}
 @media (max-width:600px){.kisi-frame .kartu-tema{width:calc(50% - 8px)!important}}
+
+/* Lensa fisheye & suasana: pratinjau langsung menutupi video, pilihan di atas tombol jepret */
+.layar-kamera #lensa{position:absolute;inset:0;width:100%;height:100%;opacity:0;visibility:hidden}
+.layar-kamera #lensa.on{opacity:1;visibility:visible}
+.layar-kamera:has(.kamera-gaya) .bidik{top:calc(50% - 100px);width:min(calc(100vw - 32px),calc((100dvh - 328px) * var(--rasio,1)))}
+.layar-kamera:has(.kamera-gaya) .kamera-petunjuk{bottom:calc(214px + env(safe-area-inset-bottom))}
+.kamera-gaya{position:absolute;z-index:2;left:16px;right:16px;bottom:calc(152px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:10px 28px;transition:opacity .2s,visibility .2s}
+.kamera-gaya[hidden]{display:flex;opacity:0;visibility:hidden;pointer-events:none}
+.kamera-gaya .chip:not(.on){background:rgba(8,48,31,.72)}
+@media (max-width:640px){ /* dua baris pilihan */
+  .layar-kamera:has(.kamera-gaya) .bidik{top:calc(50% - 138px);width:min(calc(100vw - 32px),calc((100dvh - 404px) * var(--rasio,1)))}
+  .layar-kamera:has(.kamera-gaya) .kamera-petunjuk{bottom:calc(270px + env(safe-area-inset-bottom))}
+}
+@media (max-height:600px){ /* HP diputar: pilihan pindah ke kanan */
+  .layar-kamera:has(.kamera-gaya) .bidik{top:calc(50% - 40px);left:35%;width:min(60vw,calc((100dvh - 130px) * var(--rasio,1)))}
+  .layar-kamera:has(.kamera-gaya) .kamera-petunjuk{display:none}
+  .kamera-gaya{left:auto;right:12px;bottom:auto;top:72px;width:30vw;gap:14px}
+}

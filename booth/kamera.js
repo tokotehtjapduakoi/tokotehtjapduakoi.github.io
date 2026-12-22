@@ -30,6 +30,10 @@ async function buka(video,hadap){
   return stream;
 }
 function tutup(){if(stream){for(const t of stream.getTracks())t.stop();stream=null;hadapAktif=null}}
+// Lensa fisheye memakai bidang kamera selebar mungkin: sensor 4:3 utuh dan zoom terkecil. Kamera yang menolak tetap jalan seperti biasa.
+async function lebarkan(ya){const k=stream&&stream.getVideoTracks()[0];if(!k||!k.applyConstraints)return;
+  try{await k.applyConstraints({width:{ideal:1920},height:{ideal:ya?1440:1080},frameRate:{ideal:30}});
+    const z=ya&&k.getCapabilities&&k.getCapabilities().zoom;if(z&&z.min<1)await k.applyConstraints({advanced:[{zoom:z.min}]})}catch(e){}}
 // Jumlah kamera (label baru lengkap setelah izin diberikan). Gagal = 1.
 async function jumlahKamera(){try{return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput").length}catch(e){return 1}}
 
@@ -66,5 +70,5 @@ function terang(src){try{const c=document.createElement("canvas");c.width=c.heig
   x.drawImage(src,0,0,24,24);const d=x.getImageData(0,0,24,24).data;let s=0;for(let i=0;i<d.length;i+=4)s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2];
   return s/(d.length/4)/255}catch(e){return 0.5}}
 
-g.BoothKamera={buka,tutup,jepret,rekam,mimeRekam,jumlahKamera,GalatKamera,terang};
+g.BoothKamera={buka,lebarkan,tutup,jepret,rekam,mimeRekam,jumlahKamera,GalatKamera,terang};
 })(window);
