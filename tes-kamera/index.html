@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:">
+<title>Uji Kamera Lebar</title>
+<style>
+/* Halaman uji: kamera apa saja yang bisa dipakai browser iPhone, dan apakah ultra-lebar (0,5x) bisa dinyalakan.
+   Tidak ada yang dikirim ke server: video hanya tampil di layar ini. */
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,sans-serif;background:#0B3B27;color:#F6EFDF;padding:16px 16px 40px}
+h1{font-size:22px;margin:0 0 4px}
+p{margin:6px 0}
+button{font:600 17px system-ui;padding:14px 16px;border-radius:12px;border:0;background:#C9A24B;color:#1F2A25;width:100%;margin:8px 0;min-height:48px}
+button.kecil{width:auto;padding:10px 14px;font-size:15px;background:#F6EFDF}
+video{width:100%;border-radius:12px;background:#000;margin-top:8px;max-height:60vh;object-fit:contain}
+.kartu{background:#0E4D32;border-radius:12px;padding:12px;margin:10px 0}
+.ok{color:#9BE29B}.no{color:#FFB4A8}
+code{font-size:13px;word-break:break-all}
+#status{font-weight:700}
+</style></head><body>
+<h1>Uji Kamera Lebar 0,5x</h1>
+<p>Tekan tombol, izinkan kamera. Setelah hasil keluar, kirim tangkapan layar halaman ini ke Claude.</p>
+<button id="mulai">Mulai uji kamera</button>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="hasil"></div>
+<video id="v" playsinline muted autoplay></video>
+<script>
+const $=id=>document.getElementById(id),hasil=$("hasil"),v=$("v");let aliran=null;
+const tulis=(html)=>{const d=document.createElement("div");d.className="kartu";d.innerHTML=html;hasil.appendChild(d);return d};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const henti=()=>{if(aliran){aliran.getTracks().forEach(t=>t.stop());aliran=null}};
+async function nyalakan(c){henti();try{aliran=await navigator.mediaDevices.getUserMedia(c);v.srcObject=aliran;await v.play().catch(()=>{});
+  const t=aliran.getVideoTracks()[0],s=t.getSettings(),cap=t.getCapabilities?t.getCapabilities():{};
+  return {ok:true,label:t.label,s,cap,t}}catch(e){return {ok:false,err:e.name+": "+e.message}}}
+$("mulai").onclick=async()=>{
+  hasil.innerHTML="";$("status").textContent="Memeriksa…";
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$("status").textContent="Browser ini tidak mendukung kamera.";return}
+  tulis(`<b>Perangkat:</b> <code>${esc(navigator.userAgent)}</code>`);
+  const awal=await nyalakan({video:{facingMode:"environment"},audio:false});
+  if(!awal.ok){$("status").textContent="Kamera ditolak/galat: "+awal.err;return}
+  const dev=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput");
+  const daftar=tulis(`<b>Kamera yang terlihat browser (${dev.length}):</b><br>`+dev.map((d,i)=>`${i+1}. ${esc(d.label||"(tanpa nama)")}`).join("<br>"));
+  // zoom di kamera belakang bawaan
+  const z=awal.cap&&awal.cap.zoom;
+  tulis(`<b>Kamera belakang bawaan:</b> ${esc(awal.label)}<br>Resolusi: ${awal.s.width}×${awal.s.height}<br>Zoom bisa diatur: ${z?`<span class="ok">ya, ${z.min}–${z.max}</span>`:'<span class="no">tidak</span>'}`);
+  let ultraOk=false;
+  // coba zoom terkecil (kamera multi-lensa: zoom 0,5 = ultra-lebar)
+  if(z&&z.min<1){try{await awal.t.applyConstraints({advanced:[{zoom:z.min}]});ultraOk=true;tulis(`<span class="ok">Zoom ${z.min} berhasil dipasang di kamera belakang.</span>`)}catch(e){tulis(`<span class="no">Zoom ${z.min} gagal: ${esc(e.message)}</span>`)}}
+  // coba kamera berlabel "Ultra Wide"
+  const ultra=dev.find(d=>/ultra/i.test(d.label));
+  if(ultra){const r=await nyalakan({video:{deviceId:{exact:ultra.deviceId},width:{ideal:1920}},audio:false});
+    if(r.ok){ultraOk=true;tulis(`<span class="ok">Kamera ultra-lebar menyala:</span> ${esc(r.label)} · ${r.s.width}×${r.s.height}`)}else tulis(`<span class="no">Ultra-lebar ada di daftar tapi gagal dinyalakan: ${esc(r.err)}</span>`)}
+  else tulis(`<span class="no">Tidak ada kamera berlabel "Ultra Wide" di daftar browser.</span>`);
+  // tombol coba tiap kamera
+  const tb=tulis("<b>Coba tiap kamera (lihat lebarnya di video bawah):</b><br>");
+  dev.forEach((d,i)=>{const b=document.createElement("button");b.className="kecil";b.textContent=(i+1)+". "+(d.label||"kamera");b.onclick=async()=>{const r=await nyalakan({video:{deviceId:{exact:d.deviceId}},audio:false});$("status").textContent=r.ok?("Menyala: "+r.label+" · "+r.s.width+"×"+r.s.height):("Gagal: "+r.err)};tb.appendChild(b);tb.appendChild(document.createTextNode(" "))});
+  $("status").textContent=ultraOk?"HASIL: ultra-lebar (0,5x) BISA dipakai di browser ini.":"HASIL: ultra-lebar belum bisa di browser ini.";
+};
+addEventListener("pagehide",henti);
+</script>
+</body></html>
