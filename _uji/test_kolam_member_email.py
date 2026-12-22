@@ -141,9 +141,12 @@ def test_batas_kode_per_email_dan_per_ip(db):
 
 
 def test_catat_mengabarkan_keadaan_akun(db):
-    assert catat(db, "baru@gmail.com") == {"boleh": True, "uid": None, "member": False, "staf": False}
+    assert catat(db, "baru@gmail.com") == {"boleh": True, "uid": None, "member": False, "staf": False, "dari_kode": False}
     u = member_email(db, "rina@gmail.com")
-    assert catat(db, "rina@gmail.com") == {"boleh": True, "uid": u["sub"], "member": True, "staf": False}
+    assert catat(db, "rina@gmail.com") == {"boleh": True, "uid": u["sub"], "member": True, "staf": False, "dari_kode": True}
+    # akun lain di project yang sama (mis. pemilik/klien Kenari): bukan buatan alur kode -> Edge tidak boleh menghapusnya
+    k = akun_email(db, "klien.kenari@gmail.com", daftar=False)
+    assert catat(db, "klien.kenari@gmail.com") == {"boleh": True, "uid": k["sub"], "member": False, "staf": False, "dari_kode": False}
     s = db.user("ocha@gmail.com", peran="kasir")
     assert catat(db, "ocha@gmail.com")["staf"] is True and catat(db, "ocha@gmail.com")["uid"] == s["sub"]
     assert catat(db, "bukan email")["boleh"] is False

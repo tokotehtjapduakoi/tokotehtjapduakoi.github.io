@@ -38,12 +38,20 @@ test('akun baru: dibuat dengan daftar=email + sandi acak, kode dikirim lewat Gma
   assert.ok(s.surat[0].subjek.startsWith('481920') && s.surat[0].html.includes('481920') && s.surat[0].text.includes('10 menit'))
 })
 
-test('akun ada tanpa member: dihapus lalu dibuat ulang (sandi & sesi pendaftar palsu mati)', async () => {
-  const s = siapkan({ catat: { boleh: true, uid: 'u9', member: false, staf: false } })
+test('akun buatan alur kode tanpa member: dihapus lalu dibuat ulang', async () => {
+  const s = siapkan({ catat: { boleh: true, uid: 'u9', member: false, staf: false, dari_kode: true } })
   await handle(minta('korban@gmail.com'), s.d)
   assert.deepEqual(s.admin[0], ['hapus', 'u9'])
   assert.equal(s.admin[1][0], 'create'); assert.equal(s.admin[1][1].app_metadata.daftar, 'email')
   assert.equal(s.surat.length, 1)
+})
+
+test('akun lain di project (mis. Kenari) atau signUp biasa: TIDAK dihapus/diubah, jawaban sama, saran email lain', async () => {
+  const s = siapkan({ catat: { boleh: true, uid: 'k1', member: false, staf: false, dari_kode: false } })
+  const r = await handle(minta('klien.kenari@gmail.com'), s.d)
+  assert.deepEqual(await r.json(), { ok: true })
+  assert.deepEqual(s.admin, [])
+  assert.ok(/sudah dipakai/i.test(s.surat[0].subjek) && !/\d{6}/.test(s.surat[0].text))
 })
 
 test('member email masuk lagi: sandi tidak diubah, kode baru dikirim', async () => {

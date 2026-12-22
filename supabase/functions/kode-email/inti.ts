@@ -1,8 +1,8 @@
 // Inti Edge Function "kode-email" (Kasir Tahap 36): kode masuk/daftar Kolam Koi 6 angka ke email pelanggan, lewat Gmail
 // nota yang sama. Tanpa Deno/npm supaya bisa diuji di Node (_uji/test_kode_email.mjs).
 // Alur: kk_kode_email_catat (batas 3/15 menit per email, 10/15 menit per IP; keadaan akun) -> siapkan akun auth
-//   (baru: dibuat; ada tanpa member (mis. orang lain dulu signUp pakai email ini): DIHAPUS lalu dibuat ulang, jadi sandi
-//   dan semua sesi lamanya mati dan pendaftar palsu tidak ikut masuk;
+//   (baru: dibuat; buatan alur ini (app_metadata.daftar='email') tanpa member: DIHAPUS lalu dibuat ulang, jadi sesi lama
+//   mati; akun lain di project yang sama (Kenari, signUp biasa) TIDAK pernah dihapus/diubah: dikirimi saran email lain;
 //   app_metadata.daftar='email' + daftar_at, hanya service role yang bisa menulisnya) -> admin.generateLink magiclink ->
 //   properties.email_otp dikirim sendiri. Klien: verifyOtp({email, token, type:'email'}).
 // Akun staf: tidak disentuh; dikirimi email "pakai email pribadi lain". Jawaban sama untuk akun baru/lama/staf
@@ -51,6 +51,15 @@ export function isiKode(kode: string) {
   return { subjek, text, html };
 }
 
+export function isiLain() {
+  const subjek = "Email ini sudah dipakai akun lain";
+  const text = `Email ini sudah dipakai akun lain di sistem ${NAMA}, jadi belum bisa dipakai daftar member Kolam Koi.\n` +
+    `Daftar pakai email lain, atau chat toko lewat WhatsApp kalau ini emailmu.\n\n${NAMA}`;
+  return { subjek, text, html: `<!doctype html><html lang="id"><body style="font-family:Arial,Helvetica,sans-serif;color:#1E2A22;padding:24px">` +
+    `<p>Email ini sudah dipakai akun lain di sistem ${NAMA}, jadi belum bisa dipakai daftar member Kolam Koi.</p>` +
+    `<p>Daftar pakai email lain, atau chat toko lewat WhatsApp kalau ini emailmu.</p><p style="color:#4A5A50">${NAMA}</p></body></html>` };
+}
+
 export function isiStaf() {
   const subjek = "Email ini dipakai akun staf";
   const text = `Email ini sudah dipakai untuk akun staf Kasir, jadi tidak bisa dipakai daftar member Kolam Koi.\n` +
@@ -79,10 +88,15 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
       await d.kirim({ dari, ke: email, ...isiStaf() });
       return jawab(req, { ok: true });
     }
+    if (c.uid && !c.member && !c.dari_kode) {
+      // bukan buatan alur ini (mis. akun Kenari): jangan pernah dihapus/diubah dari permintaan tanpa login
+      await d.kirim({ dari, ke: email, ...isiLain() });
+      return jawab(req, { ok: true });
+    }
     const admin = d.admin();
     const app = { provider: "email", providers: ["email"], daftar: "email", daftar_at: Math.floor((d.sekarang?.() ?? Date.now()) / 1000) };
     if (c.uid && !c.member) {
-      // akun tanpa member & bukan staf: hapus (sesi & sandi lama ikut mati). Gagal = berhenti (gagal tertutup).
+      // akun buatan alur ini tanpa member (kode diminta tapi daftar belum selesai): hapus, sesi lama ikut mati.
       const r = await admin.deleteUser(c.uid);
       if (r.error) { d.log?.("kode-email: akun lama gagal dibersihkan"); return jawab(req, { ok: false, galat: "server" }, 500); }
     }

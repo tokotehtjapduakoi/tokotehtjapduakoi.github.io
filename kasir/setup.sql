@@ -8032,7 +8032,8 @@ begin
   select * into u from auth.users where lower(email) = v_e;
   return jsonb_build_object('boleh', true, 'uid', u.id,
     'member', u.id is not null and exists (select 1 from kk_members where user_id = u.id),
-    'staf', u.id is not null and exists (select 1 from kk_staff where user_id = u.id));
+    'staf', u.id is not null and exists (select 1 from kk_staff where user_id = u.id),
+    'dari_kode', coalesce(u.raw_app_meta_data->>'daftar', '') = 'email');  -- hanya akun buatan alur kode boleh dihapus Edge
 end $$;
 revoke execute on function public.kk_kode_email_catat(text, text) from public, anon, authenticated;
 grant execute on function public.kk_kode_email_catat(text, text) to service_role;
