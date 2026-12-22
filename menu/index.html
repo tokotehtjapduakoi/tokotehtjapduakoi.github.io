@@ -24,7 +24,7 @@
 <meta name="twitter:image" content="https://koi.dkandco.id/assets/og-image.jpg">
 <meta name="twitter:image:alt" content="Logo Toko Teh Tjap Dua Koi">
 <style>
-:root{color-scheme:light;--hijau:#0E4D32;--marun:#7A1F2B;--emas:#C9A24B;--krem:#F6EFDF;--tinta:#1d2a22;--muted:#5f6b63;--garis:#e7dcc3}
+:root{color-scheme:light;--hijau:#0E4D32;--marun:#7A1F2B;--emas:#C9A24B;--krem:#F6EFDF;--tinta:#1d2a22;--muted:#4a554e;--garis:#e7dcc3}
 *{box-sizing:border-box}
 body{margin:0;background:var(--krem);color:var(--tinta);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:560px;margin:0 auto;padding:20px 16px 220px}
@@ -36,6 +36,11 @@ h2{margin:22px 0 8px;font-size:13px;letter-spacing:1.5px;text-transform:uppercas
 .var{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
 .var span b{color:var(--hijau)}
 .var.habis{opacity:.55}
+/* Poles 22 Des: baris yang sudah dipilih disorot emas, jumlahnya tebal hijau (pembeli langsung lihat isi pesanannya) */
+.var{border-radius:14px;transition:background-color .2s ease,box-shadow .2s ease}
+.var.dipilih{background:#F6E7BF;box-shadow:inset 0 0 0 2px var(--emas,#C9A24B);margin-inline:-8px;padding:4px 8px}
+.var.dipilih output{color:var(--hijau);font-weight:800}
+@media (prefers-reduced-motion:reduce){.var{transition:none}}
 .step{display:flex;align-items:center;gap:6px}
 .step button,.tambah{min-width:44px;min-height:44px;border-radius:10px;border:1.5px solid var(--garis);background:#fff;font:700 20px system-ui;color:var(--hijau)}
 .tambah{font-size:15px;padding:0 12px}
@@ -75,7 +80,7 @@ input{font:16px system-ui;padding:10px;border:1px solid var(--garis);border-radi
 #saran .chips2{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 #saran .chips2 button{min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--hijau);background:#fff;color:var(--hijau);font:600 14px system-ui}
 .qris img{display:block;width:100%;max-width:320px;margin:8px auto;border-radius:12px;border:1px solid var(--garis);background:#fff}
-:focus-visible{outline:2px solid var(--emas);outline-offset:2px}
+:focus-visible{outline:3px solid var(--hijau);outline-offset:2px}
 /* gerak: keranjang mengambang naik saat muncul, hitung mundur QRIS mepet, kartu status */
 #bar{animation:g-naik .26s cubic-bezier(.2,.8,.2,1) backwards;box-shadow:0 -6px 18px rgba(14,77,50,.12)}
 @keyframes g-naik{from{translate:0 100%}}
@@ -253,6 +258,6 @@ html.ringan .rasa .cup.loncat{animation:none}
 <script src="../kasir/config.js"></script>
 <script src="../assets/sumber.js?v=1" defer></script>
 <script src="../assets/gerak.js?v=5"></script>
-<script src="menu.js?v=10"></script>
+<script src="menu.js?v=11"></script>
 </body>
 </html>
