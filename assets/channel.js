@@ -14,7 +14,6 @@
   var palsu = /^palsu/.test(q);
   if (!palsu && C.tampil !== true) return;
 
-  var KUNCI = "koi.channel.pernah"; // hanya "pernah dengar" yang diingat; bunyi tetap tidak menyala sendiri
   var conn = navigator.connection || {};
   var hemat = !!(conn.saveData || /(^|-)2g|3g/.test(conn.effectiveType || "") ||
     (navigator.deviceMemory && navigator.deviceMemory <= 2) || (window.Gerak && Gerak.ringan && Gerak.ringan()));
@@ -60,7 +59,6 @@
       '<button type="button" class="ch__btn ch__btn--alus ch__btn--ikon ch__ikon-stop" aria-label="Berhenti dengar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
       '<button type="button" class="ch__btn ch__btn--dengar">' + IKON_MAIN + '<span>Dengar</span></button>' +
     '</div>' +
-    '<p class="ch__awal" hidden></p>' +
     '<p class="ch__status" aria-live="polite"></p>' +
     '<div class="ch__panel">' +
       '<p class="ch__sumber"></p>' +
@@ -115,18 +113,11 @@
     var judul = String(t.title || "").slice(0, 120), artis = String(t.artist || "").slice(0, 80);
     var siaran = data && data.mode === "siaran";
     $(".ch__langsung").hidden = !siaran;
-    var pernah = false; try { pernah = localStorage.getItem(KUNCI) === "1"; } catch (e) {}
     $(".ch__label-isi").textContent = siaran ? "Langsung dari Koi" : "Sedang diputar di Koi";
     $(".ch__judul").textContent = judul;
-    var awal = $(".ch__awal"); // sebelum ketukan pertama: info kuota
-    awal.hidden = pernah || mendengar;
-    awal.textContent = "Dengar pakai " + (hemat ? "±0,5" : "±1") + " MB per menit. Wi-Fi lebih hemat.";
-    var mb = (hemat ? "±0,5" : "±1") + " MB/menit";
-    $(".ch__sumber").textContent = [artis, siaran ? "diputar pemilik di karavan" : "daftar lagu Koi", mb].filter(Boolean).join(" · ");
-    if (tempat === "kolam") { // Kolam: satu baris; info kuota masuk baris kecil sebelum ketukan pertama
-      awal.hidden = true;
-      $(".ch__label-isi").textContent = siaran ? "Langsung dari Koi" : (pernah || mendengar ? "Sedang diputar di Koi" : "Diputar di Koi · " + mb);
-    }
+    // Pemilik 23 Des: jangan tulis pemakaian data (MB/Wi-Fi) ke pelanggan; hemat data cukup di balik layar.
+    var ket = siaran ? "sedang diputar di karavan" : "lagu pilihan Koi, diputar bergantian";
+    $(".ch__sumber").textContent = artis ? artis + " · " + ket : ket.charAt(0).toUpperCase() + ket.slice(1);
     bDengar.setAttribute("aria-label", "Dengar " + (judul || "lagu Koi"));
     if (mendengar && "mediaSession" in navigator && window.MediaMetadata) {
       navigator.mediaSession.metadata = new MediaMetadata({ title: judul, artist: artis || "Tjap Dua Koi",
@@ -183,7 +174,7 @@
 
   function pasangSumber() {
     var t = data.track;
-    audio.src = (hemat && t.url_hemat) || t.url;
+    audio.src = t.url_hemat || t.url; // mutu hemat bawaan (pemilik 23 Des: hemat data di balik layar)
     dipasang = Date.now();
     var p = audio.play();
     if (p && p.catch) p.catch(function (e) { if (!e || e.name !== "AbortError") status("Belum bisa diputar.", true); });
@@ -205,7 +196,6 @@
     }
     var sx = document.querySelector(".tombol-suasana[aria-pressed='true']"); if (sx) sx.click();
     mendengar = true;
-    try { localStorage.setItem(KUNCI, "1"); } catch (e) {}
     el.classList.add(tempat === "kolam" ? "is-dengar" : "is-buka");
     status("Menyamakan lagu…");
     isiTeks(); pasangSumber(); aturBawah(); cek();
