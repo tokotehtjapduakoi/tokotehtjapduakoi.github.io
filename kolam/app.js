@@ -481,7 +481,7 @@ function waitRows(){return S.wait.map((w,i)=>w.nota&&!legacy?"":`<div class="row
 // Tab Game: satu kartu Mahjong Koi, diketuk -> pilih main sendiri (mahjong/) atau ber-4 (mahjong4/). Tab Foto: iPadBooth (pemilik 17 Des).
 const vGame=()=>header()+`<section class="card info"><h2>Game</h2><p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>`+vMahjong();
 const vMahjong=()=>`<details class="card mj-pilih"><summary><div><h3>Mahjong Koi</h3><p class="small muted">Cocokkan ubin sendirian, atau main bareng teman member.</p></div><span class="btn sm" aria-hidden="true">Main</span></summary>
-  <div class="mj-mode"><a class="btn" href="mahjong/">Main sendiri</a><a class="btn ghost" href="mahjong4/">Main ber-4</a></div></details>`;
+  <div class="mj-mode"><a class="btn gold" href="mahjong/">Main sendiri</a><a class="btn ghost" href="mahjong4/">Main ber-4</a></div></details>`;
 const vFoto=()=>header()+`<section class="card info"><h2>Foto</h2><p class="small muted">Foto di iPadBooth toko. Tukar poin jadi tiket, lalu ketik kodenya di iPad booth.</p></section>`+vBooth();
 const vBooth=()=>`<button type="button" class="card" data-ke-booth style="text-align:left;font:inherit;width:100%;cursor:pointer;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Tiket iPadBooth</h3><p class="small muted">Satu sesi foto di booth toko. Tukar poin di tab Tukar.</p></div><span class="btn sm" aria-hidden="true">Tukar</span></button>`;
 function bindFoto(){const b=document.querySelector("[data-ke-booth]");if(b)b.onclick=()=>{history.pushState({tab:"tukar"},"");tab="tukar";sel={};render();

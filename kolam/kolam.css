@@ -766,7 +766,8 @@ li.buka .baru{opacity:1}
 .mj-pilih>summary::-webkit-details-marker{display:none}
 .mj-pilih[open]>summary .btn{opacity:.55}
 .mj-mode{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.mj-mode .btn{min-width:0;text-decoration:none}
+.mj-mode .btn{min-width:0;min-height:52px;text-decoration:none;font-size:16px;padding:0 10px}
+.mj-mode .btn.ghost{background:transparent;color:var(--ink);border-color:var(--emas)}
 .mj-pilih[open] .mj-mode{animation:mj-muncul .22s ease-out}
 @keyframes mj-muncul{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.mj-pilih[open] .mj-mode{animation:none}}
