@@ -6,6 +6,9 @@ const I=g.BoothInti;
 // Kotak foto terakhir (klip Motion Memory direkam di pose terakhir), dalam pecahan lebar/tinggi cetakan.
 function kotakVideo(layout){let L;try{L=I.tataLetak(layout)}catch(e){return null}
   const s=L.slots[L.slots.length-1];return {x:s.x/L.w,y:s.y/L.h,w:s.w/L.w,h:s.h/L.h}}
+// Struk berbingkai (2-4 foto, booth/struk-bingkai.js) ukurannya lain dari struk lama: letak fotonya tidak diketahui halaman ini,
+// jadi video tidak ditempel di atas cetakannya.
+function cocok(layout,w,h){let L;try{L=I.tataLetak(layout)}catch(e){return false}return !(w>0&&h>0)||(Math.abs(w/h-L.w/L.h)<0.004&&(layout!=="receipt"||w%L.w===0))} // Mixtape 58 mm kebetulan juga 1:3, jadi lebar ikut dicek
 // Klip diputar dua kali; 4–10 detik (cukup untuk Story, tidak terlalu berat di HP).
 const lamaRekam=d=>Number.isFinite(d)&&d>0?Math.min(10,Math.max(4,Math.round(d*2))):8;
 const mimeRekam=()=>typeof MediaRecorder==="undefined"?null:
@@ -24,8 +27,9 @@ function tutupi(x,src,X,Y,W,H,cermin){const sw=src.videoWidth||src.width,sh=src.
 /* o: {foto, video, layout, cermin, koi:[img,img], logo, judul, kaki, kemajuan(detik sisa)} → Promise<Blob> */
 async function rekam(o){
   const mime=mimeRekam();if(!mime)throw new Error("tidak-didukung");
-  const [foto,video]=await Promise.all([o.foto?muatGambar(o.foto).catch(()=>null):null,muatVideo(o.video)]);
+  let [foto,video]=await Promise.all([o.foto?muatGambar(o.foto).catch(()=>null):null,muatVideo(o.video)]);
   const koi=await Promise.all((o.koi||[]).map(s=>muatGambar(s).catch(()=>null))),logo=o.logo?await muatGambar(o.logo).catch(()=>null):null;
+  if(foto&&!cocok(o.layout,foto.width,foto.height))foto=null; // struk berbingkai: videonya saja
   const W=1080,H=1920,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
   const kotak=foto&&kotakVideo(o.layout);
   // tempat cetakan: muat di 900x1240, di tengah
@@ -59,5 +63,5 @@ async function bagikan(blob,nama){const ext=blob.type.includes("mp4")?"mp4":"web
   if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return "bagikan"}
   const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(u),60000);return "unduh"}
-g.BoothHidup={kotakVideo,lamaRekam,mimeRekam,bisaRekam,rekam,bagikan};
+g.BoothHidup={kotakVideo,cocok,lamaRekam,mimeRekam,bisaRekam,rekam,bagikan};
 })(typeof window!=="undefined"?window:globalThis);

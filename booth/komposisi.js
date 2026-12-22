@@ -390,9 +390,11 @@ function tiket(o){
 
 /* o: {layout, shots:[CanvasImageSource], config, overlay?:Image, logo?:Image, atur:{filter,brightness,contrast,saturation},
        mirror, teks, tanggal, lang, waktu, skala, struk:{jenis}, kartu:{nama,elemen,rarity,serial,power,defense}} -> HTMLCanvasElement */
+// Struk berbingkai (struk-bingkai.js, khusus Koi) punya gambar & susunan foto sendiri; lainnya struk teks.
+const strukApaPun=o=>{const B=g.StrukBingkai;return B&&o.struk&&B.ada(o.struk.jenis)?B.rangkai(o,gambarSlot,kanvas):struk(o)};
 function rangkai(o){
   if(I.MEREK!=="koi")return rangkaiAcara(o);
-  if(o.layout==="receipt")return struk(o);
+  if(o.layout==="receipt")return strukApaPun(o);
   if(o.layout==="poster")return poster(o);
   if(o.layout==="tiket")return tiket(o);
   if(o.layout==="card"){const cv=kartu(o);if(o.overlay){const x=cv.getContext("2d");x.setTransform(o.skala||1,0,0,o.skala||1,0,0);x.drawImage(o.overlay,0,0,744,1039)}return cv}
@@ -510,8 +512,8 @@ function hidupStory(out,o){const x=out.getContext("2d"),W=out.width,H=out.height
     for(let i=0;i<14;i++){const hh=30+Math.abs(Math.sin(t*6+i*0.9))*90;x.fillStyle=i%2?"#C9A24B":"#e0402f";x.globalAlpha=0.8;x.fillRect(40+i*((W-80)/14),H-30-hh,(W-80)/14-8,hh)}x.globalAlpha=1}
   // struk: meluncur dari bawah (seperti keluar dari printer), sedikit miring, lalu mengapung pelan
   // struk digambar tajam (skala 1) karena kamera mendekat sampai ±1,9x
-  const rc=struk(Object.assign({},o,{skala:o.hidup.skala||1})),masuk=mulus(Math.min(1,t/1.2)),[z,fy]=kamera(t);
-  const tinggiTampil=H*0.86,lebarTampil=rc.width*tinggiTampil/rc.height;
+  const rc=strukApaPun(Object.assign({},o,{skala:o.hidup.skala||1})),masuk=mulus(Math.min(1,t/1.2)),[z,fy]=kamera(t);
+  const muat=Math.min(H*0.86/rc.height,W*0.92/rc.width),tinggiTampil=rc.height*muat,lebarTampil=rc.width*muat;
   const rot=(-6+masuk*4+Math.sin(t*1.2)*0.8)*Math.PI/180/z;
   x.save();x.translate(W/2,H*0.5+(1-masuk)*H*0.95);x.rotate(rot);x.scale(z,z);x.translate(0,-(fy-0.5)*tinggiTampil+Math.sin(t*1.6)*4);
   x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=40;x.shadowOffsetY=18;

@@ -36,7 +36,7 @@ async function muat(){
   }catch(e){console.error(e);kosong(T.galat,/Failed to fetch|NetworkError|Load failed/i.test((e&&e.message)||"")||!navigator.onLine?T.sinyal:"",true)}
 }
 
-function tampil(m,token,sb){
+function tampil(m,token,sb,pisah){
   const nama="tjapduakoi-"+token.slice(0,6),u=CFG.supabaseUrl;
   const r=m.r2; // URL sementara dari r2-sign (6 jam); tanpa r2 = berkas lama di Supabase Storage
   const foto=r?r.foto:I.urlBerkas(u,m.photo_path,m.photo_sig),fotoUnduh=r?r.fotoUnduh:I.urlBerkas(u,m.photo_path,m.photo_sig,nama+".jpg");
@@ -45,7 +45,7 @@ function tampil(m,token,sb){
   const videoUnduh=m.motion_path?(r?r.videoUnduh:I.urlBerkas(u,m.motion_path,m.motion_sig,nama+"."+ext)):null;
   const k=m.card;
   $("ajak-acara").hidden=false;$("ajak-member").hidden=false; // ajakan Atelier Dua Kenari hanya di bawah kenangan yang terbuka
-  const H=window.BoothHidup,fotoAda=!m.photo_expired,kotak=video&&fotoAda&&H?H.kotakVideo(m.layout):null;
+  const H=window.BoothHidup,fotoAda=!m.photo_expired,kotak=!pisah&&video&&fotoAda&&H?H.kotakVideo(m.layout):null;
   const tgl=I.tglWita(new Date(m.expires_at),en?"en":"id"),tglVideo=m.motion_expires_at?I.tglWita(new Date(m.motion_expires_at),en?"en":"id"):tgl;
   const vidTag=c=>`<video id="vid" src="${esc(video)}" playsinline muted autoplay loop preload="metadata" class="${c}${m.mirror?" cermin":""}" aria-label="${esc(T.gerak)}"></video>`;
   const ruang=kotak?`style="left:${kotak.x*100}%;top:${kotak.y*100}%;width:${kotak.w*100}%;height:${kotak.h*100}%"`:"";
@@ -67,6 +67,7 @@ function tampil(m,token,sb){
     <p class="catatan">${esc(T.privasi)}</p>
     <p class="catatan"><button class="btn ghost kecil" id="cabut-tv">${esc(en?"Don't show me on the caravan TV or IG":"Jangan tampilkan saya di TV karavan & IG")}</button></p>`;
   G.layar($("app"));
+  if(kotak){const im=$("img"),cek=()=>{if(im.naturalWidth&&!H.cocok(m.layout,im.naturalWidth,im.naturalHeight))tampil(m,token,sb,true)};im.complete?cek():im.addEventListener("load",cek,{once:true})} // struk berbingkai: foto dan video terpisah
   const unduh=document.querySelector(".aksi a[download]");if(unduh)unduh.addEventListener("click",()=>G.stempel());
   const rk=$("rekam");if(rk)rk.onclick=async()=>{const info=$("rekam-info");rk.disabled=true;G.getar("ketuk");
     try{const blob=await H.rekam({foto:fotoAda?foto:null,video,layout:m.layout,cermin:!!m.mirror,judul:T.judulRekam,kaki:"koi.dkandco.id · @tokoteh.tjapduakoi",

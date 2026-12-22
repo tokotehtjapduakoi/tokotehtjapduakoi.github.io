@@ -64,6 +64,7 @@ function escpos(rgba,w,h){const abu=dither(rgba,w,h);
 
 /* Kanvas struk (+ QR di bawahnya) → kanvas 384 titik. qrSvgUrl: data URL gambar QR (opsional). */
 async function siapkan(cv,qrGambar,teksQr,mm){
+  if(cv.width>cv.height){const p=document.createElement("canvas");p.width=cv.height;p.height=cv.width;const y=p.getContext("2d");y.translate(p.width,0);y.rotate(Math.PI/2);y.drawImage(cv,0,0);cv=p} // struk mendatar: diputar mengikuti kertas
   const L=KERTAS[mm]||lebar(),k=L/384,s=L/cv.width,h1=Math.round(cv.height*s),q=qrGambar?Math.round(240*k):0,h=h1+(q?q+Math.round(70*k):0);
   const c=document.createElement("canvas");c.width=L;c.height=h;const x=c.getContext("2d");
   x.fillStyle="#fff";x.fillRect(0,0,L,h);x.drawImage(cv,0,0,L,h1);
