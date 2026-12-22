@@ -250,7 +250,7 @@ begin
   if not found then raise exception 'Catatan hitung tidak ada'; end if;
   if abs(v.jumlah) > 20000 then raise exception 'Penjelas hanya untuk selisih sampai Rp20.000'; end if;
   perform keu__terbuka(v.tanggal);
-  update keu_kas set ket = left(regexp_replace(ket, ' · alasan: .*$', '') || ' · alasan: ' || v_label, 120) where id = p_id;
+  update keu_kas set ket = left(regexp_replace(ket, ' · alasan: .*$', '') || ' · alasan: ' || v_label, 120) where id = v.id;
   return keu_kas_status();
 end $$;
 

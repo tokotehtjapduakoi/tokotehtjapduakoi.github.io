@@ -361,7 +361,7 @@ function bindKeu(){
     keuJalan(e.submitter||fkn.querySelector("[type=submit]"),async()=>{keu.usaha.a=await rpc("keu_kenari_omzet_set",{p_bulan:b+"-01",p_jumlah:n});keu.usaha.g=await rpc("keu_gabungan");toast(`Omzet Kenari ${keuBln(b)} disimpan.`);await render()})};
   document.querySelectorAll("[data-keu-papan-bayar]").forEach(b=>b.onclick=()=>{const n=keuAngka(prompt("Bayar berapa (Rp)?")||"");if(!n)return;
     keuJalan(b,async()=>{keu.papan=await rpc("keu_papan_bayar",{p_id:Number(b.dataset.keuPapanBayar),p_jumlah:n});keu.usaha.m=await rpc("keu_modal_daftar");toast("Pembayaran dicatat.");await render()})});
-  document.querySelectorAll("[data-keu-lunas]").forEach(b=>b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Yakin lunas?";return}
+  document.querySelectorAll("[data-keu-lunas]").forEach(b=>b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Yakin lunas?";b.removeAttribute("aria-label");return}
     keuJalan(b,async()=>{keu.papan=await rpc("keu_utang_lunas",{p_id:Number(b.dataset.keuLunas)});keu.usaha.m=await rpc("keu_modal_daftar");G.getar("sukses");toast("Ditandai lunas.");await render()})});
   document.querySelectorAll("[data-keu-alasan]").forEach(b=>b.onclick=()=>keuJalan(b,async()=>{keu.kas=await rpc("keu_kas_alasan",{p_id:null,p_alasan:b.dataset.keuAlasan});keu.selisih=null;toast("Alasan dicatat.");await render()}));
   const fps=$("keu-pisah");if(fps){const hitungSisa=()=>{const t=keuAngka($("kps-total").value)||0,j=[...fps.querySelectorAll("[data-kps-jml]")].reduce((a,i)=>a+(keuAngka(i.value)||0),0),el=$("kps-sisa");
