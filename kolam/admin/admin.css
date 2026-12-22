@@ -71,7 +71,7 @@ html.admin{--meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 .admin .card.pintu{text-decoration:none;color:inherit;gap:4px;min-height:44px;align-content:start}
 .admin .card.pintu h3{color:var(--koi)}
 .admin .card.pintu:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--line)}
-.admin .head>.row{flex:none}
+.admin .head>.row{flex:none;margin-left:auto}
 .admin .bisu{min-width:44px;min-height:44px;padding:0;display:inline-grid;place-items:center}
 .admin .orang{border-bottom:1px solid var(--line);padding:6px 0}.admin .orang:last-child{border-bottom:0}
 .admin .orang .row>div{min-width:0;overflow-wrap:anywhere}
@@ -84,7 +84,8 @@ html.admin{--meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 .admin nav.tabs{grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}
 .admin nav.tabs button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:340px){.admin nav.tabs button{font-size:11px;letter-spacing:.02em;padding-inline:2px}}
-@media (max-width:340px){.admin .app>.head{flex-wrap:wrap}}
+/* kepala turun baris bila tombol tidak muat (judul + 'Keluar dari admin' di HP 360-390 px), jangan melebar ke samping */
+.admin .app>.head{flex-wrap:wrap}
 .admin #ke-beranda{display:inline-flex;align-items:center;min-height:44px;padding-inline:4px}
 /* Label peran di kepala + fitur yang dikunci untuk admin */
 .admin .lencana-peran{display:inline-block;font:700 12px/1 var(--f-display);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:999px;border:2px solid var(--line);margin-right:4px;vertical-align:1px}

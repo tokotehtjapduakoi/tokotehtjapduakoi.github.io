@@ -62,6 +62,8 @@ test("pemilik: Beranda, modul Booth dengan bilah, beri peran admin; admin hanya 
   await page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
   await page.screenshot({ path: path.join(LAYAR, "1-beranda.png"), fullPage: true });
 
+  // ukuran HP biasa: tombol "Keluar dari admin" tidak menjorok keluar layar
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "kepala Admin muat di layar HP");
   // layar sempit 280 px: tidak ada geser ke samping
   await page.setViewportSize({ width: 280, height: 653 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 281), "Beranda muat di 280 px");

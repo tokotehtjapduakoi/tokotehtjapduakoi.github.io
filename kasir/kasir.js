@@ -720,14 +720,59 @@ let B=B0();
 const angka=s=>parseInt(digit(s)||"0",10);
 // Absen masuk/pulang (selfie wajib, lokasi bila diizinkan HP), jadwal 7 hari, jam kerja bulan ini.
 let AB={data:null,sibuk:false,muat:false,pesan:"",gagal:false};
-async function muatAbsen(){if(AB.muat||AB.gagal||!daring())return;AB.muat=true;try{const[d,l,k]=await Promise.all([rpc("pos_my_work",{}),rpc("pos_libur_larang",{}).catch(()=>[]),rpc("pos_absen_koreksi_list",{}).catch(()=>null)]);AB.larang=l||[];AB.kor=k;AB.data=d}catch(e){AB.gagal=true}AB.muat=false;if(AB.data)render()}
+async function muatAbsen(){if(AB.muat||AB.gagal||!daring())return;AB.muat=true;await kirimAntreAbsen();const a=S.aturan||{};
+  try{const[d,l,k,pg]=await Promise.all([rpc("pos_my_work",{}),rpc("pos_libur_larang",{}).catch(()=>[]),rpc("pos_absen_koreksi_list",{}).catch(()=>null),
+      a.pengumuman_on?rpc("pos_pengumuman",{}).catch(()=>null):null]);
+    AB.larang=l||[];AB.kor=k;AB.pg=pg;AB.data=d;if(d.last)try{localStorage.setItem("kasir.absenAkhir."+S.user.id,d.last.kind)}catch(e){}}catch(e){AB.gagal=true}AB.muat=false;if(AB.data)render()}
+/* Absen tanpa sinyal (Tahap 29, sakelar absen_offline): absen + foto disimpan di HP, terkirim sendiri saat ada sinyal.
+   Server mengoreksi jam HP yang salah (selisih > 5 menit ditandai untuk pemilik). shortcut: foto di localStorage (maks 6 absen); IndexedDB bila perlu lebih. */
+const AQ_KEY=()=>"kasir.absenAntre."+(S.user&&S.user.id);
+const aqAmbil=()=>{try{return JSON.parse(localStorage.getItem(AQ_KEY())||"[]")}catch(e){return []}};
+const aqSimpan=l=>{try{localStorage.setItem(AQ_KEY(),JSON.stringify(l));return true}catch(e){return false}};
+const aturanKu=()=>S.aturan||(()=>{try{return JSON.parse(localStorage.getItem("kasir.aturan")||"null")||{}}catch(e){return {}}})();
+const putusJaringan=e=>!daring()||/fetch|network|Load failed|NetworkError|timeout/i.test(String(e&&e.message||e));
+function jenisAbsen(){const q=aqAmbil();if(q.length)return q[q.length-1].kind==="masuk"?"pulang":"masuk";
+  let last=AB.data&&AB.data.last?AB.data.last.kind:null;if(!last)try{last=localStorage.getItem("kasir.absenAkhir."+S.user.id)}catch(e){}
+  return last==="masuk"?"pulang":"masuk"}
+async function simpanAbsenHP(kind,foto){const c=await lokasi(),url=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(foto)});
+  const l=aqAmbil();if(l.length>=6){AB.pesan="Sudah 6 absen menunggu sinyal. Cari sinyal dulu.";return}
+  l.push({kind,t:Date.now(),foto:url,lat:c?Math.round(c.latitude*1e5)/1e5:null,lng:c?Math.round(c.longitude*1e5)/1e5:null});
+  if(!aqSimpan(l)){AB.pesan="Memori HP penuh, absen belum tersimpan. Hapus foto lama atau cari sinyal.";return}
+  try{localStorage.setItem("kasir.absenAkhir."+S.user.id,kind)}catch(e){}
+  toast(`Tanpa sinyal: absen ${kind} disimpan di HP, terkirim sendiri saat ada sinyal.`)}
+// data: URL -> Blob tanpa fetch (CSP connect-src tidak mengizinkan data:).
+const dataKeBlob=u=>{const b=atob(u.slice(u.indexOf(",")+1)),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:"image/jpeg"})};
+let AQ_KIRIM=false;
+async function kirimAntreAbsen(){if(AQ_KIRIM||!S.user||!daring())return;const l=aqAmbil();if(!l.length)return;AQ_KIRIM=true;
+  try{while(l.length){const x=l[0],blob=dataKeBlob(x.foto),path=`${S.user.id}/absen-${acak()}.jpg`;
+      const {error}=await S.sb.storage.from("bukti").upload(path,blob,{contentType:"image/jpeg",upsert:false});if(error)throw error;
+      try{const r=await rpc("pos_attend_offline",{p_kind:x.kind,p_photo_path:path,p_lat:x.lat,p_lng:x.lng,p_device:S.device,p_at_hp:new Date(x.t).toISOString(),p_hp_now:new Date().toISOString()});
+        toast(`Absen ${x.kind} tanpa sinyal terkirim${r&&r.jam_hp_beda?" (jam HP beda, ditandai untuk pemilik)":""}.`)}
+      catch(e){if(putusJaringan(e))throw e;toast(`Absen ${x.kind} tanpa sinyal ditolak: ${errMsg(e)}. Minta koreksi absen.`,"galat")}
+      l.shift();aqSimpan(l)}
+    AB.data=null;AB.gagal=false}catch(e){}
+  AQ_KIRIM=false;render()}
+window.addEventListener("online",()=>setTimeout(kirimAntreAbsen,2000));
+function vAntreAbsen(){const q=aqAmbil();if(!q.length)return "";
+  return `<p class="warn" id="absen-antre" role="status">${q.length} absen menunggu sinyal: ${q.map(x=>`${esc(x.kind)} ${esc(new Date(x.t).toTimeString().slice(0,5))}`).join(", ")}</p>`}
+// Pemilik 22 Des: tidak ada tombol alasan telat untuk kru; menit telat tercatat otomatis untuk pemilik.
+function vPengumuman(){const p=AB.pg;if(!p||!aturanKu().pengumuman_on)return "";
+  return `<section class="card" id="pengumuman" role="status"><div class="head"><h3>Pengumuman dari pemilik</h3><span class="small muted">${esc(waktuHP(p.at))}</span></div>
+    <p>${esc(p.isi)}</p><button type="button" class="btn sm" id="pengumuman-baca">Sudah dibaca</button></section>`}
 const lokasi=()=>new Promise(ok=>{if(!navigator.geolocation)return ok(null);
   navigator.geolocation.getCurrentPosition(p=>ok(p.coords),()=>ok(null),{timeout:6000,maximumAge:60000})});
-function vAbsen(){const d=AB.data;if(!d){if(!AB.muat&&!AB.gagal)setTimeout(muatAbsen,0);return ""}
-  const masuk=d.last&&d.last.kind==="masuk",hari=["Min","Sen","Sel","Rab","Kam","Jum","Sab"];
-  return `<section class="card" id="absen"><div class="head"><h3>Absen</h3><span class="small muted">${d.last?`${masuk?"Masuk":"Pulang"} ${esc(waktuHP(d.last.at))}`:"Belum pernah absen"}</span></div>
+function vAbsen(){const d=AB.data;
+  if(!d&&!daring()&&aturanKu().absen_offline){const ps=jenisAbsen()==="pulang";
+    return `<section class="card" id="absen"><div class="head"><h3>Absen</h3><span class="small muted">Tanpa sinyal</span></div>
+    ${AB.pesan?`<p class="err">${esc(AB.pesan)}</p>`:""}
+    <button type="button" class="btn${ps?" ghost":""}" id="absen-btn"${AB.sibuk?" disabled":""}>${AB.sibuk?"Menyimpan...":ps?"Absen pulang (selfie)":"Absen masuk (selfie)"}</button>
+    ${vAntreAbsen()}<p class="small muted">Absen disimpan di HP dan terkirim sendiri saat ada sinyal.</p></section>`}
+  if(!d){if(!AB.muat&&!AB.gagal)setTimeout(muatAbsen,0);return ""}
+  const masuk=jenisAbsen()==="pulang",hari=["Min","Sen","Sel","Rab","Kam","Jum","Sab"];
+  return `${vPengumuman()}<section class="card" id="absen"><div class="head"><h3>Absen</h3><span class="small muted">${d.last?`${masuk?"Masuk":"Pulang"} ${esc(waktuHP(d.last.at))}`:"Belum pernah absen"}</span></div>
   ${AB.pesan?`<p class="err">${esc(AB.pesan)}</p>`:""}
   <button type="button" class="btn${masuk?" ghost":""}" id="absen-btn"${AB.sibuk?" disabled":""}>${AB.sibuk?"Menyimpan...":masuk?"Absen pulang (selfie)":"Absen masuk (selfie)"}</button>
+  ${vAntreAbsen()}
   <p class="small muted">Jam kerja bulan ini ${esc(d.hours_month)} jam</p>
   ${(d.schedule||[]).length?`<div class="small">Jadwal: ${d.schedule.map(s=>`${hari[new Date(s.day+"T00:00:00").getDay()]} ${esc(s.day.slice(8))} ${s.off?"<b>libur</b>":`${esc(s.start)}-${esc(s.end)}`}`).join(" · ")}</div>`:""}
   ${vLiburSaya(d)}${vKoreksi()}</section>`}
@@ -805,14 +850,17 @@ function bindKoreksi(){const bk=$("koreksi-buka");if(bk)bk.onclick=()=>{KR.buka=
     try{await rpc("pos_absen_koreksi_minta",{p_kind:KR.jenis,p_at:new Date(KR.jam).toISOString(),p_reason:KR.alasan.trim()});
       toast("Koreksi terkirim. Tunggu keputusan pemilik.");KR=KR0();AB.data=null;AB.gagal=false}
     catch(e){KR.sibuk=false;KR.pesan=errMsg(e)}render()}}
-function bindAbsen(){bindLibur();bindKoreksi();const b=$("absen-btn");if(!b)return;b.onclick=async()=>{if(AB.sibuk)return;const kind=AB.data&&AB.data.last&&AB.data.last.kind==="masuk"?"pulang":"masuk";
+function bindAbsen(){bindLibur();bindKoreksi();
+  const pb=$("pengumuman-baca");if(pb)pb.onclick=async()=>{pb.disabled=true;try{await rpc("pos_pengumuman_baca",{p_id:AB.pg.id});AB.pg=null}catch(e){toast(errMsg(e),"galat");pb.disabled=false}render()};
+  const b=$("absen-btn");if(!b)return;b.onclick=async()=>{if(AB.sibuk)return;const kind=jenisAbsen();
   let foto;try{foto=await KasirFoto.kecilkan(await KasirFoto.ambil())}catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))toast(errMsg(e),"galat");return}
   AB.sibuk=true;AB.pesan="";render();
+  if(!daring()&&aturanKu().absen_offline){try{await simpanAbsenHP(kind,foto)}catch(e){AB.pesan=errMsg(e)}AB.sibuk=false;render();return}
   try{const c=await lokasi(),path=`${S.user.id}/absen-${acak()}.jpg`;
     const {error}=await S.sb.storage.from("bukti").upload(path,foto,{contentType:"image/jpeg",upsert:false});if(error)throw error;
     await rpc("pos_attend",{p_kind:kind,p_photo_path:path,p_lat:c?Math.round(c.latitude*1e5)/1e5:null,p_lng:c?Math.round(c.longitude*1e5)/1e5:null,p_device:S.device});
     toast(kind==="masuk"?"Absen masuk tercatat.":"Absen pulang tercatat.");AB.data=null}
-  catch(e){AB.pesan=errMsg(e)}AB.sibuk=false;render()}}
+  catch(e){if(aturanKu().absen_offline&&putusJaringan(e)){try{await simpanAbsenHP(kind,foto)}catch(x){AB.pesan=errMsg(x)}}else AB.pesan=errMsg(e)}AB.sibuk=false;render()}}
 /* ---------- Hitung stok mendadak (diminta pemilik): hitung buta + foto rak sebelum batas waktu ---------- */
 let SP={data:null,n:{},foto:null,fotoUrl:null,sibuk:false,pesan:""};
 // Tengah shift (stok c): server membuat satu cek cepat per shift; dicek paling sering tiap 10 menit. "Nanti 15 menit" maks 2x.
@@ -1028,13 +1076,18 @@ function vKas(){const sh=S.me.shift,n=nPending(),kunci=n>0;
   if(K.mode==="waste")return kepala+vWasteKasir();
   if(!K.mode||kunci)return kepala;
   if(K.mode==="tutup"&&perluHitung())return kepala+vHitungStok();
-  return kepala+(K.mode==="tutup"?vBesok():"")+`<section class="card"><h2>${K.mode==="serah"?"Serah terima laci":"Tutup toko"}</h2>${K.mode==="tutup"?vCeklis("tutup"):""}
+  return kepala+(K.mode==="tutup"?vBesok():"")+`<section class="card"><h2>${K.mode==="serah"?"Serah terima laci":"Tutup toko"}</h2>${vPengingatPulang()}${K.mode==="tutup"?vCeklis("tutup"):""}
     <p class="muted">Hitung semua uang di laci, ketik jumlahnya, lalu foto laci.</p>
     <label for="hitung">Uang di laci (Rp)<input id="hitung" inputmode="numeric" autocomplete="off" value="${esc(K.hitung)}"></label>${vPecahan()}
     <div class="fotobox"><button type="button" class="btn ghost" id="foto-laci"${K.sibuk?" disabled":""}>${K.foto?"Ganti foto laci":"Ambil foto laci"}</button>
     ${K.fotoUrl?`<img class="prat" src="${esc(K.fotoUrl)}" alt="Pratinjau foto laci">`:`<span class="small muted">Foto laci wajib.</span>`}</div>
     <p class="err" id="pesan" role="alert">${esc(K.pesan)}</p>
     <button type="button" class="btn lunas" id="kirim-tutup"${bisaTutup()?"":" disabled"}>${K.mode==="serah"?"Serahkan laci":"Tutup toko sekarang"}</button></section>`}
+/* Pengingat absen pulang (Tahap 29, sakelar pengingat_pulang): kru yang masih tercatat masuk saat serah terima/tutup. */
+function vPengingatPulang(){if(!aturanKu().pengingat_pulang)return "";
+  if(K.masih===undefined){K.masih=null;rpc("pos_absen_masih_masuk",{}).then(l=>{K.masih=l||[];render()},()=>{K.masih=[]})}
+  const l=K.masih||[];if(!l.length)return "";
+  return `<p class="warn" id="pengingat-pulang" role="alert">Belum absen pulang: ${l.map(x=>x.saya?"<b>kamu</b>":esc(x.name||"kru")).join(", ")}. Jangan lupa absen pulang sebelum meninggalkan caravan, supaya jam kerja benar.</p>`}
 /* ---------- Pengeluaran kecil dari laci (kasir): foto wajib, menunggu persetujuan pemilik ---------- */
 const ALASAN_KELUAR=["Es batu","Gas","Plastik / cup","Air galon"];
 const STATUS_KELUAR={menunggu:"menunggu pemilik",ok:"disetujui",ditolak:"ditolak"};
@@ -1585,7 +1638,7 @@ addEventListener("popstate",()=>{jagaBack=false;if(S.screen!=="jual"||!S.me)retu
 addEventListener("beforeunload",e=>{if(J.sibuk||K.sibuk||HS.sibuk||AB.sibuk||SP.sibuk){e.preventDefault();e.returnValue=""}});
 
 /* ---------- Alur ---------- */
-async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});rpc("pos_aturan_tutup",{}).then(a=>{S.aturan=a;render()},()=>{});cekBuka(); // Tahap 26; DB lama: tanpa banner
+async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});rpc("pos_aturan_tutup",{}).then(a=>{S.aturan=a;try{localStorage.setItem("kasir.aturan",JSON.stringify(a))}catch(e){}render()},()=>{});cekBuka(); // Tahap 26; DB lama: tanpa banner
   AB={data:null,sibuk:false,muat:false,pesan:"",gagal:false}; // absen dimuat ulang (bisa ganti akun)
   if(S.me.forced_close&&await tutupPaksa(S.me.forced_close))return;
   // Pemilik selalu masuk ke layar kerja: HP-nya sendiri disetujui dari tab Setujui.

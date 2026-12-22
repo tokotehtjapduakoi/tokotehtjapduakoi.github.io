@@ -333,7 +333,8 @@ const dowIso=s=>((new Date(s+"T00:00:00Z").getUTCDay()+6)%7)+1;
 const KY={dari:hariIniWita().slice(0,8)+"01",sampai:hariIniWita(),data:null,sibuk:false,galat:"",minggu:null,mgDari:hariIniWita(),mgSibuk:false,pola:null,libur:null,lbBulan:hariIniWita().slice(0,7)};
 async function muatKaryawan(){KY.sibuk=true;KY.galat="";A.render();
   try{[KY.data,KY.minggu]=await Promise.all([A.rpc("pos_payroll",{p_from:KY.dari,p_to:KY.sampai}),A.rpc("pos_schedule_week",{p_from:KY.mgDari})]);KY.libur=await A.rpc("pos_leave_rekap",{p_bulan:KY.lbBulan+"-01"});
-    [KY.pc,KY.larang]=await Promise.all([A.rpc("pos_absen_pulang_cepat",{p_from:KY.dari,p_to:KY.sampai}).catch(()=>null),A.rpc("pos_libur_larang").catch(()=>[])])}catch(e){KY.galat=A.errMsg(e)}
+    [KY.pc,KY.larang,KY.cat,KY.pg]=await Promise.all([A.rpc("pos_absen_pulang_cepat",{p_from:KY.dari,p_to:KY.sampai}).catch(()=>null),A.rpc("pos_libur_larang").catch(()=>[]),
+      A.rpc("pos_absen_catatan",{p_from:KY.dari,p_to:KY.sampai}).catch(()=>undefined),A.rpc("pos_pengumuman").catch(()=>undefined)])}catch(e){KY.galat=A.errMsg(e)}
   KY.sibuk=false;A.render()}
 async function muatRekapLibur(){try{KY.libur=await A.rpc("pos_leave_rekap",{p_bulan:KY.lbBulan+"-01"})}catch(e){A.toast(A.errMsg(e),"galat")}A.render()}
 const bulanTeks=b=>new Date(b+"-01T00:00:00Z").toLocaleDateString("id-ID",{month:"long",year:"numeric",timeZone:"UTC"});
@@ -434,8 +435,40 @@ function vKaryawan(){const d=KY.data;if(!d&&!KY.sibuk&&!KY.galat)setTimeout(muat
     <div class="tabel-wrap"><table class="selisih-tabel"><thead><tr><th>Nama</th><th>Hadir</th><th>Telat</th><th>Libur</th><th>Sakit</th><th>Tidak masuk</th><th>Kas kurang</th></tr></thead><tbody>
     ${d.staff.map(s=>`<tr><td>${esc(s.name||"-")}</td><td>${esc(s.hadir??0)} hari</td><td>${esc(s.late)}×</td><td>${esc(s.libur??0)}${(s.libur_lebih||[]).length?` (${esc(s.libur_lebih.length)} lebih)`:""}</td><td>${esc(s.sakit??0)}</td><td>${s.mangkir?esc(s.mangkir):"-"}</td><td>${s.kas_kurang?rp(s.kas_kurang):"-"}</td></tr>`).join("")}</tbody></table></div>
     <p class="small muted">Hanya kamu yang bisa melihat ini (nanti juga manajer/admin bila kamu tetapkan).</p></section>`:"";
-  return kepala+ringkas+vMinggu()+vRekapLibur()+bonus+(kartu||`<p class="muted">Belum ada staf.</p>`)+atur+rapor+lok}
+  return kepala+ringkas+vCatatanAbsen()+vIsiAbsen(d)+vPengumumanPemilik()+vMinggu()+vRekapLibur()+bonus+(kartu||`<p class="muted">Belum ada staf.</p>`)+atur+rapor+lok}
+/* Tahap 29: catatan absen (telat + alasan, tanpa sinyal, diisi pemilik, belum pulang), isi absen kru yang lupa, pengumuman. */
+function vCatatanAbsen(){const c=KY.cat;if(c===undefined)return "";
+  const tl=c.telat||[],of=c.offline||[],ip=c.diisi_pemilik||[],bp=c.belum_pulang||[];
+  if(!tl.length&&!of.length&&!ip.length&&!bp.length)return `<section class="card" id="catatan-absen"><h3>Catatan absen</h3><p class="small muted">Tidak ada catatan di rentang ini.</p></section>`;
+  return `<section class="card" id="catatan-absen"><h3>Catatan absen</h3>
+    ${bp.length?`<p class="warn">Belum absen pulang: ${bp.map(x=>`${esc(x.name||"-")} (masuk ${esc(A.waktuHP(x.at))})`).join(", ")}. Isi jam pulangnya di bawah.</p>`:""}
+    ${tl.length?`<details><summary>Telat (${tl.length})</summary>${tl.map(x=>baris(`${esc(x.name||"-")} · ${esc(A.waktuHP(x.at))}`,`${esc(x.menit)} mnt`)).join("")}</details>`:""}
+    ${of.length?`<details${of.some(x=>x.jam_hp_beda||x.tunda_menit>60)?" open":""}><summary>Absen tanpa sinyal (${of.length})</summary>${of.map(x=>baris(`${esc(x.name||"-")} · ${esc(x.kind)} ${esc(A.waktuHP(x.at))}`,`${x.jam_hp_beda?`<span class="warn">jam HP beda ${esc(Math.abs(x.geser_menit))} mnt</span>`:"jam HP cocok"} · ${x.tunda_menit>60?`<span class="warn">dikirim ${esc(Math.round(x.tunda_menit/60))} jam kemudian, cek</span>`:`dikirim ${esc(x.tunda_menit)} mnt kemudian`}`)).join("")}</details>`:""}
+    ${ip.length?`<details><summary>Diisi pemilik (${ip.length})</summary>${ip.map(x=>baris(esc(x.name||"-"),`${esc(x.kind)} ${esc(A.waktuHP(x.at))}`)).join("")}</details>`:""}</section>`}
+function vIsiAbsen(d){if(KY.cat===undefined||!d.staff.length)return "";
+  const now=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16);
+  return `<section class="card" id="isi-absen"><details><summary>Isi absen kru yang lupa</summary>
+    <label for="ia-kru">Kru<select id="ia-kru">${d.staff.map(s=>`<option value="${esc(s.user_id)}">${esc(s.name||"-")}</option>`).join("")}</select></label>
+    <div class="metode" role="group" aria-label="Jenis absen"><button type="button" data-iajenis="masuk" aria-pressed="${KY.iaJenis==="masuk"}">Masuk</button><button type="button" data-iajenis="pulang" aria-pressed="${KY.iaJenis!=="masuk"}">Pulang</button></div>
+    <label for="ia-jam">Jam sebenarnya<input id="ia-jam" type="datetime-local" max="${now}"></label>
+    <label for="ia-ket">Keterangan<input id="ia-ket" maxlength="200" autocomplete="off" placeholder="mis. lupa absen, HP mati"></label>
+    <p class="small muted">Paling lama 7 hari ke belakang. Tercatat sebagai "diisi pemilik", tanpa selfie.</p>
+    <button type="button" class="btn sm" id="ia-simpan">Simpan absen</button></details></section>`}
+function vPengumumanPemilik(){const p=KY.pg;if(p===undefined)return "";
+  return `<section class="card" id="pengumuman-pemilik"><h3>Pengumuman ke kru</h3>
+    ${p?`<p>${esc(p.isi)}</p><p class="small muted">Dikirim ${esc(A.waktuHP(p.at))}. Sudah dibaca: ${(p.baca||[]).length?p.baca.map(x=>esc(x.name||"-")).join(", "):"belum ada"}${(p.belum||[]).length?`. Belum: ${p.belum.map(x=>esc(x)).join(", ")}`:""}.</p>
+      <button type="button" class="btn sm ghost" id="pg-cabut">Cabut pengumuman</button>`:`<p class="small muted">Tidak ada pengumuman aktif.</p>`}
+    <label for="pg-isi">${p?"Ganti dengan pengumuman baru":"Tulis pengumuman"}<textarea id="pg-isi" maxlength="300" rows="2" placeholder="mis. Besok buka jam 10, bawa seragam baru"></textarea></label>
+    <p class="small muted">Muncul sekali di HP kru saat buka toko, kru menekan "Sudah dibaca". Nyalakan dulu di Atur → Laci kas (bagian pengaturan otomatis).</p>
+    <button type="button" class="btn sm" id="pg-kirim">Kirim ke kru</button></section>`}
 function bindKaryawan(){const ul=()=>{KY.data=null;muatKaryawan()};
+  document.querySelectorAll("[data-iajenis]").forEach(b=>b.onclick=()=>{KY.iaJenis=b.dataset.iajenis;document.querySelectorAll("[data-iajenis]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
+  const ia=$("ia-simpan");if(ia)ia.onclick=async()=>{const jam=$("ia-jam").value;if(!jam){A.toast("Isi jam sebenarnya.");return}ia.disabled=true;
+    try{await A.rpc("pos_absen_isi",{p_user:$("ia-kru").value,p_kind:KY.iaJenis==="masuk"?"masuk":"pulang",p_at:new Date(jam).toISOString(),p_reason:$("ia-ket").value.trim()});A.toast("Absen disimpan.");ul()}
+    catch(e){A.toast(A.errMsg(e),"galat");ia.disabled=false}};
+  const pk=$("pg-kirim");if(pk)pk.onclick=async()=>{const t=$("pg-isi").value.trim();if(t.length<3){A.toast("Tulis pengumumannya dulu.");return}pk.disabled=true;
+    try{await A.rpc("pos_pengumuman_set",{p_isi:t});A.toast("Pengumuman terkirim.");ul()}catch(e){A.toast(A.errMsg(e),"galat");pk.disabled=false}};
+  const pc=$("pg-cabut");if(pc)pc.onclick=async()=>{pc.disabled=true;try{await A.rpc("pos_pengumuman_set",{p_isi:null});A.toast("Pengumuman dicabut.");ul()}catch(e){A.toast(A.errMsg(e),"galat");pc.disabled=false}};
   const d1=$("ky-dari"),d2=$("ky-sampai");if(d1)d1.onchange=()=>{KY.dari=d1.value;ul()};if(d2)d2.onchange=()=>{KY.sampai=d2.value;ul()};
   const kerja=async(fn,p,teks)=>{try{await A.rpc(fn,p);A.toast(teks);ul()}catch(e){A.toast(A.errMsg(e),"galat")}};
   document.querySelectorAll("[data-mg]").forEach(b=>b.onclick=()=>{KY.mgDari=geserTgl(KY.mgDari,Number(b.dataset.mg));muatMinggu()});
@@ -1033,6 +1066,9 @@ function vLaci(){const k=P.kas,st=k.st,t=st&&st.target;
     <p class="small muted">Atur jam akhir shift terakhir di jadwal sudah termasuk waktu beres-beres (mis. toko tutup 24.00, shift sampai 24.30), supaya tidak jadi lembur.</p>
     ${k.aturan&&"member_di_kasir" in k.aturan?`<label class="cek"><input type="checkbox" id="oto-member"${k.aturan.member_di_kasir?" checked":""}> Isian member & kode promo di layar bayar (promo Kolam Koi otomatis masuk nota)</label>`:""}
     ${k.aturan&&"absen_hp_terdaftar" in k.aturan?`<label class="cek"><input type="checkbox" id="oto-absen-hp"${k.aturan.absen_hp_terdaftar?" checked":""}> Absen hanya dari HP kasir yang sudah disetujui (HP pribadi kru ditolak)</label>`:""}
+    ${k.aturan&&"absen_offline" in k.aturan?`<label class="cek"><input type="checkbox" id="oto-offline"${k.aturan.absen_offline?" checked":""}> Absen tetap bisa tanpa sinyal (disimpan di HP, terkirim saat ada sinyal; jam HP yang beda ditandai)</label>`:""}
+    ${k.aturan&&"pengingat_pulang" in k.aturan?`<label class="cek"><input type="checkbox" id="oto-pulang"${k.aturan.pengingat_pulang?" checked":""}> Ingatkan kru yang belum absen pulang saat serah terima / tutup toko</label>`:""}
+    ${k.aturan&&"pengumuman_on" in k.aturan?`<label class="cek"><input type="checkbox" id="oto-umum"${k.aturan.pengumuman_on?" checked":""}> Tampilkan pengumuman pemilik di HP kru saat buka toko</label>`:""}
     <button type="button" class="btn sm" id="oto-simpan">Simpan pengaturan</button></section>`;
   const gerak=st?`<section class="card" id="kas-hari-ini"><h3>Hari ini</h3>${daftarBaris(st.moves,barisGerak)}</section>`:"";
   return kepala+form+paksa+oto+gerak}
@@ -1059,6 +1095,9 @@ function bindLaci(){const k=P.kas;
       const tm=digit($("oto-tm").value),pt=digit($("oto-pt").value),q={};if(tm!=="")q.tutup_menit=Number(tm);if(pt!=="")q.pesan_terakhir_menit=Number(pt);
       const om=$("oto-member");if(om&&om.checked!==!!k.aturan.member_di_kasir)q.member_di_kasir=om.checked;
       const oh=$("oto-absen-hp");if(oh&&oh.checked!==!!k.aturan.absen_hp_terdaftar)q.absen_hp_terdaftar=oh.checked;
+      {const x=$("oto-offline");if(x&&x.checked!==!!k.aturan.absen_offline)q.absen_offline=x.checked}
+      {const x=$("oto-pulang");if(x&&x.checked!==!!k.aturan.pengingat_pulang)q.pengingat_pulang=x.checked}
+      {const x=$("oto-umum");if(x&&x.checked!==!!k.aturan.pengumuman_on)q.pengumuman_on=x.checked}
       if(Object.keys(q).length)k.aturan=await A.rpc("pos_aturan_tutup",{p:q});A.toast("Pengaturan disimpan.");await muatKas()}
     catch(e){A.toast(A.errMsg(e),"galat")}os.disabled=false};
   const pb=$("pk-buka");if(pb)pb.onclick=()=>{k.pk=true;k.pkPesan="";A.render();const x=$("pk-alasan");if(x)x.focus()};
