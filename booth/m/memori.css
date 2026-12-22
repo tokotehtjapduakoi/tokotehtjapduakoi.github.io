@@ -102,3 +102,10 @@ h2{font-family:var(--f-judul);text-transform:uppercase;letter-spacing:.03em}
 .foto-habis{margin:0 0 12px;padding:10px 14px;border-radius:10px;background:rgba(14,77,50,.08);font-size:15px}
 .bingkai-hidup{border:3px double var(--emas)}
 
+
+/* Poles 3 (22 Des): stempel 茶 di tengah riak saat memuat; judul seimbang */
+.putar{display:grid;place-items:center;width:72px;height:72px;margin-bottom:8px}
+.putar span{font:700 26px/1 "Shippori Mincho",serif;color:var(--stempel);animation:cap .5s cubic-bezier(.16,1,.3,1) both}
+h1,h2{text-wrap:balance}
+.btn:active{transform:scale(.97)}
+.kosong p{max-width:34ch}

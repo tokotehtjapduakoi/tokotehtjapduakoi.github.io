@@ -122,12 +122,12 @@ const tombolBunyi=()=>{const en=S.lang==="en",on=!Rasa.bisu;
 const tombolKembali=k=>`<button type="button" class="btn ghost" id="kembali" data-ke="${k}">${esc(t("kembali"))}</button>`;
 
 const V={
-  muat:()=>`<div class="tengah layar-penuh"><p class="muted">Memuat…</p></div>`,
+  muat:()=>`<div class="layar-penuh pemuat" role="status"><div class="tinta" aria-hidden="true"><img src="../assets/logo.png" alt=""></div><p class="muted">Membuka iPadBooth…</p></div>`,
   masuk:()=>`<div class="panel-staf">${brand()}<h1>Masuk kru</h1>
     <p class="muted">Login sekali dengan akun staf. Setelah itu iPad siap dipakai pelanggan.</p>
-    <form id="fm"><label>Email<input id="em" type="email" autocomplete="username" required></label>
-    <label>Kata sandi<input id="pw" type="password" autocomplete="current-password" required></label>
-    <label>Nama perangkat (opsional)<input id="nm" maxlength="40" placeholder="mis. iPad Lampion / HP kru"></label>
+    <form id="fm"><label>Email<input id="em" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label>Kata sandi<input id="pw" name="password" type="password" autocomplete="current-password" required></label>
+    <label>Nama perangkat (opsional)<input id="nm" name="perangkat" maxlength="40" autocomplete="off" placeholder="mis. iPad Lampion / HP kru…"></label>
     ${S.galat?`<p class="err" role="alert">${esc(S.galat)}</p>`:""}
     <button class="btn" id="fb">Masuk</button>
     <p class="small muted minta-akun">Butuh akun? Minta ke pemilik (Kasir Koi → Atur → Staf).</p></form></div>`,
@@ -302,12 +302,12 @@ const kanvasCetak=()=>S.layout==="receipt"?R.rangkai(Object.assign(opsiRangkai(1
 
 /* ---------- Pengikat ---------- */
 const B={
-  masuk(){$("fm").onsubmit=async e=>{e.preventDefault();if(S.sibuk)return;S.sibuk=true;$("fb").disabled=true;S.galat="";
+  masuk(){$("fm").onsubmit=async e=>{e.preventDefault();if(S.sibuk)return;S.sibuk=true;const fb=$("fb");fb.disabled=true;fb.classList.add("g-sibuk");fb.setAttribute("aria-busy","true");S.galat="";
     try{const r=await S.sb.auth.signInWithPassword({email:$("em").value.trim(),password:$("pw").value});
       if(r.error)throw r.error;S.user=r.data.user;await rpc("booth_device_request",{p_device:S.device,p_label:("iPadBooth · "+($("nm").value.trim()||labelUA())).slice(0,80)});
       await segarkan()}
     catch(err){S.galat=/invalid login|credentials/i.test(err.message)?"Email atau kata sandi salah.":pesanGalat(err);render()}
-    finally{S.sibuk=false;const b=$("fb");if(b)b.disabled=false}}},
+    finally{S.sibuk=false;const b=$("fb");if(b){b.disabled=false;b.classList.remove("g-sibuk");b.removeAttribute("aria-busy")}}}},
   tunggu(){$("cek").onclick=()=>segarkan().catch(e=>{S.galat=pesanGalat(e);render()});$("keluar").onclick=keluar},
   rawat(){$("cek").onclick=()=>segarkan().catch(()=>{})},
   sambut(){const m=$("mulai");

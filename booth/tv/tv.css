@@ -35,3 +35,13 @@ html,body{margin:0;height:100%;background:var(--hijau);color:var(--krem);overflo
 .antrean-tv{position:absolute;right:3vw;bottom:9vh;min-width:22vw;padding:1.6vh 2vw;border:3px solid var(--emas);border-radius:16px;background:rgba(8,48,31,.92);text-align:center}
 .antrean-tv p{margin:0}.at-judul{font:600 clamp(14px,1.6vw,28px) Oswald,sans-serif;letter-spacing:.12em;text-transform:uppercase}
 .at-siap{font:700 clamp(40px,6vw,110px)/1.1 Oswald,sans-serif;color:var(--emas-teks)}.at-dibuat{font:500 clamp(13px,1.3vw,22px) Oswald,sans-serif;opacity:.85}
+
+/* Poles 3 (22 Des): koi tetap rasio aslinya (720x374 dan 720x413), lebar saja yang diatur; ukuran dipegang atribut width/height. */
+.koi{object-fit:contain}.koi-a{aspect-ratio:720/374}.koi-b{aspect-ratio:720/413}
+.kepala h1,.kosong .besar{text-wrap:balance}
+/* Layar kosong lebih hidup: bingkai poster kosong bergaris emas + stempel 茶, menunggu bintang pertama */
+.bingkai-kosong{width:clamp(120px,13vw,240px);aspect-ratio:2/3;margin:0 auto 3.5vh;display:grid;place-items:center;border:3px dashed rgba(201,162,75,.75);border-radius:6px;
+  background:rgba(246,239,223,.05);transform:rotate(-3deg);animation:tunggu-bintang 6s ease-in-out infinite}
+.bingkai-kosong span{display:grid;place-items:center;width:46%;aspect-ratio:1;border-radius:50%;border:5px double var(--emas-teks);color:var(--emas-teks);font:700 clamp(28px,3.4vw,60px)/1 "Shippori Mincho",serif;rotate:-12deg}
+@keyframes tunggu-bintang{50%{transform:rotate(2deg) translateY(-1.2vh)}}
+@media (prefers-reduced-motion:reduce){.bingkai-kosong{animation:none}}

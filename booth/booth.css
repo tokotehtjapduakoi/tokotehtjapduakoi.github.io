@@ -638,3 +638,32 @@ h1,h2,.judul-besar{font-family:var(--f-judul);font-weight:600;text-transform:upp
   .ch-koi.atas,.ch-koi.bawah{width:22vw}.ch-koi.atas{top:70px}.ch-awan{display:none}}
 @media (max-width:640px){.hidup .sambut-atas{padding:14px 14px 34px}.ch-koi.atas{top:84px}.ch-awan.a{top:98px}.hidup .ajak{min-height:62px;padding:0 22px;font-size:18px}.hidup .badge-harga{width:62px;height:62px;font-size:19px}.hidup .judul-besar{font-size:24px}.hidup .sambut-isi{padding-inline:16px}}
 .pilih-beranda{margin:22px 0}.pilih-beranda p{margin:0 0 10px}.pilih-beranda .chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+
+/* ===== Poles 3 (22 Des): layar kru di tengah pada iPad, kartu bertepi emas + koi asli, fokus & pemuat bertema ===== */
+/* .app>* {flex:1} membuat kartu masuk melebar lalu menempel kiri di iPad; kartu kru kini selebar isinya dan di tengah. */
+.app>.panel-staf{flex:0 1 520px;width:100%;margin-inline:auto;position:relative;z-index:1}
+.panel-staf h1{margin-top:.5em}
+h1,h2{text-wrap:balance}
+.panel-staf .muted{max-width:42ch}
+input:not([type=checkbox]):not([type=range]){transition:border-color .15s,box-shadow .15s}
+input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--emas);box-shadow:0 0 0 3px rgba(201,162,75,.32)}
+.panel-staf #fb{width:100%;margin-top:6px}
+.panel-staf .err{display:flex;gap:8px;align-items:flex-start;margin:0;padding:10px 14px;border-radius:12px;background:rgba(179,38,46,.18);border:1px solid rgba(255,180,173,.35);font-size:16px}
+.panel-staf .err:empty{display:none}
+.panel-staf .btn.g-sibuk{opacity:.85}
+@media (min-width:700px){
+  .app:has(>.panel-staf){align-items:flex-start;padding:max(56px,9vh) 32px 48px;background-color:var(--malam);background-image:var(--tegel);background-size:48px 48px}
+  .app:has(>.panel-staf)::before,.app:has(>.panel-staf)::after{content:"";position:fixed;pointer-events:none;background:no-repeat center/contain;opacity:.9}
+  .app:has(>.panel-staf)::before{top:5vh;right:-2vw;width:min(34vw,380px);aspect-ratio:640/346;background-image:url(aset/sambut-koi-atas.webp)}
+  .app:has(>.panel-staf)::after{bottom:4vh;left:-2vw;width:min(30vw,340px);aspect-ratio:640/379;background-image:url(aset/sambut-koi-bawah.webp)}
+  .app>.panel-staf{margin-top:0;padding:36px 40px 32px;border-radius:24px;background:rgba(8,48,31,.94);
+    box-shadow:inset 0 0 0 1px rgba(201,162,75,.4),0 24px 60px rgba(0,0,0,.35)}
+  .app>.panel-staf::before{content:"";position:absolute;left:24px;right:24px;top:0;height:10px;background:var(--meander) repeat-x center/24px 12px;opacity:.7;translate:0 -50%}
+}
+@media (min-width:700px) and (orientation:landscape) and (max-height:900px){.app:has(>.panel-staf){padding-top:max(32px,5vh)}}
+/* Pemuat awal & proses: riak kolam + logo koi bergoyang (bukan cincin polos) */
+.pemuat .tinta{position:relative;display:grid;place-items:center;border:0;animation:none;margin-bottom:22px}
+.pemuat .tinta::before,.pemuat .tinta::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--emas);opacity:0;animation:riak 2.4s cubic-bezier(.2,.6,.3,1) infinite}
+.pemuat .tinta::after{animation-delay:1.2s}
+.pemuat .tinta img{width:84px;height:84px;border-radius:50%;object-fit:contain;animation:koi-ayun 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.pemuat .tinta::before,.pemuat .tinta::after{animation:none;opacity:.4;transform:none}.pemuat .tinta img{animation:none}}
