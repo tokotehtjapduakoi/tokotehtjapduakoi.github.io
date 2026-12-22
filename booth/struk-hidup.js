@@ -2,9 +2,9 @@
    Alur: foto tampil besar satu per satu -> terbang masuk ke tempatnya di cetakan -> cetakan utuh, elemennya bergerak -> berulang mulus.
    Digambar bingkai demi bingkai (gambar(x,t)) lalu disandikan WebCodecs: hasilnya mulus walau perangkat lambat.
    Tanpa WebCodecs: direkam langsung lewat MediaRecorder. Tanpa suara (tamu menambah musik di IG).
-   Elemen bergerak: struk/hidup/* (dipanggang panggang_hidup.py). Tema tanpa berkas gerak memakai cetakan jadi + dunia kolam. */
+   Elemen bergerak: struk/hidup/* (dipanggang panggang_hidup.py). Dunia tiap tema: struk-dunia.js; kop, 4R, dan strip memakai dunia kolam di sini. */
 "use strict";(function(g){
-const W=1080,H=1920,FPS=30,TAU=Math.PI*2,ADA=["kop"];
+const W=1080,H=1920,FPS=30,TAU=Math.PI*2,ADA=["kop","kon","pes","kap","kor","kas","res","mus","kal","luk"];
 const jepit=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lin=(a,b,p)=>a+(b-a)*p,ruas=(t,a,b)=>jepit((t-a)/(b-a));
 const keluar=p=>1-Math.pow(1-p,3),masukKeluar=p=>p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2,pantul=p=>{const c=1.4;return 1+(c+1)*Math.pow(p-1,3)+c*Math.pow(p-1,2)};
 const kanvas=(w,h)=>{const c=document.createElement("canvas");c.width=Math.round(w);c.height=Math.round(h);return c};
@@ -15,7 +15,8 @@ const kunci=(j,a)=>`${j}-${a==="h"?"h":"v"}`;
 /* Dipanggil bersama paket struk, sebelum sesi foto. */
 async function siapkan(j,arah){
   const dunia=["aset/sambut-koi-atas.webp","aset/sambut-koi-bawah.webp","struk/hidup/kop-v-2.webp"];
-  const P={};P.dunia=await Promise.all(dunia.map(muat));
+  const P={},T=P.tema=(g.StrukDunia||{})[j]||null;
+  if(T){P.aset={};await Promise.all(T.aset.map(n=>muat(`struk/dunia/${n}.webp`).then(i=>{P.aset[n]=i})))}else P.dunia=await Promise.all(dunia.map(muat));
   if(ADA.includes(j)){await g.StrukBingkai.pakai(j,arah,80);
     const G=gerakJson[j]||(gerakJson[j]=await fetch(`struk/hidup/gerak-${j}.json`).then(r=>{if(!r.ok)throw new Error("gerak "+r.status);return r.json()})),k=kunci(j,arah);
     P.gerak=G[k];[P.dasar,...P.sprit]=await Promise.all([muat(`struk/hidup/${k}-dasar.webp`),...G[k].s.map((_,i)=>muat(`struk/hidup/${k}-${i}.webp`))])}
@@ -58,8 +59,11 @@ function elemen(x,m,im,s,u,D,pusat,nomor,nyala){const w=m.w*s,h=m.h*s,X=m.x*s,Y=
   if(m.j==="ayun"){x.translate(X+w/2,Y);x.rotate(Math.sin(u*TAU*put(2.2)+nomor*2)*.2);const r=w*(1.5+.12*Math.sin(u*TAU*put(1.1)+nomor));x.drawImage(nyala,-r,h*.62-r,r*2,r*2);x.drawImage(im,-w/2,0,w,h)}
   else if(m.j==="putar"){x.translate(X+w/2,Y+h/2);x.rotate(u*TAU*put(4)*(nomor%2?1:-1));x.drawImage(im,-w/2,-h/2,w,h)}
   else if(m.j==="koi"){const a=Math.sin(u*TAU*put(3.6))*.2;x.translate(pusat.x*s,pusat.y*s);x.rotate(a);const cx=X+w/2-pusat.x*s,cy=Y+h/2-pusat.y*s;x.translate(cx*(1+.05*Math.sin(u*TAU*put(1.8))),cy);koiMeliuk(x,im,w,h,u*TAU*put(.95)+nomor,cx>0,.17)}
+  else if(m.j==="goyang"){const f=u*TAU*put(1.2)+nomor*1.9;x.translate(X+w/2,Y+h/2-Math.abs(Math.sin(f))*h*.06);x.rotate(Math.sin(f)*.1);x.drawImage(im,-w/2,-h/2,w,h)}
   else if(m.j==="uap"){for(const z of [0,.5]){const p=(u*put(1.7)+z)%1;x.globalAlpha=Math.sin(p*Math.PI);x.drawImage(im,X+Math.sin(p*TAU)*3,Y+h*.45-p*h*.95,w,h)}}
   x.restore()}
+
+const KOLAM={tepi:["#C9A24B","#F6EFDF"],percik:"#FFD98A",goyang:.008,masuk:p=>({x:0,y:H*(1-pantul(p))}),pergi:q=>({y:-H*1.06*q*q*q}),foto:(i,q)=>({x:(i===0?0:i%2?1:-1)*(1-q)*W*1.05,y:i===0?(1-q)*H*.9:0})};
 
 /* o: {jenis, arah, opsi (opsi rangkai), klip:[kanvas...]|null, slot (tata letak), rangkai, gambarSlot} -> {lama, gambar(x,t), diam} */
 async function susun(o){
@@ -72,21 +76,22 @@ async function susun(o){
   const besar=L.slots.map(q=>{const r=q.w/q.h,w=r>1?900:Math.min(700,900*r);return{w,h:w/r}}),filter={filter:(opsi.atur&&opsi.atur.filter)||"none"};
   const jadiFoto=(src,i,klip)=>{const b=besar[i],z=klip?.67:1,c=kanvas(b.w*z,b.h*z),sh=[],mirror=[...(o.opsi.mirror||[])];sh[i]=src;if(klip)mirror[i]=!!o.cerminKlip;o.gambarSlot(c.getContext("2d"),Object.assign({},o.opsi,{shots:sh,mirror,ringan:klip}),filter,{x:0,y:0,w:c.width,h:c.height},i,1);return c};
   const foto=L.slots.map((_,i)=>jadiFoto(o.opsi.shots[i],i,false)),klip=(o.klip||[]).map(k=>{const c=jadiFoto(k,N-1,true);k.width=k.height=0;return c}); // kanvas mentah dilepas: memori iPad terbatas
-  const Dn=duniaKolam(P,D),nyala=cahaya(80,"rgba(255,180,90,.6)"),bayang=kanvas(bw/8+20,bh/8+20),bx=bayang.getContext("2d");for(let i=10;i>0;i--){bx.fillStyle="rgba(0,0,0,.07)";bx.fillRect(i,i,bayang.width-2*i,bayang.height-2*i)}
-  const isi=(i,t)=>{if(i<N-1||!klip.length)return foto[i];const n=klip.length,p=Math.floor((t*FPS/2)%(2*n-2||1));return klip[p<n?p:2*n-2-p]}; // klip maju-mundur: tanpa sambungan
+  const T=P.tema||KOLAM,Dn=P.tema?P.tema.buat(P.aset,D):duniaKolam(P,D),nyala=cahaya(80,"rgba(255,180,90,.6)"),bayang=kanvas(bw/8+20,bh/8+20),bx=bayang.getContext("2d");for(let i=10;i>0;i--){bx.fillStyle="rgba(0,0,0,.07)";bx.fillRect(i,i,bayang.width-2*i,bayang.height-2*i)}
+  const isi=(i,t)=>{if(i<N-1||!klip.length)return foto[i];const n=klip.length,L2=2*n-2||1,p=Math.floor(t/D*L2*Math.max(1,Math.round(D*FPS/2/L2)))%L2;return klip[p<n?p:2*n-2-p]}; // klip maju-mundur: tanpa sambungan
   const diSlot=(i,t)=>gantung.length?foto[i]:isi(i,t); // cetakan mendatar: hanya foto gantung yang besar yang hidup, supaya tidak ada dua gerakan kembar
-  const pasang=(x,im,cx,cy,w,h,rot,tepi)=>{x.save();x.translate(cx,cy);x.rotate(rot);if(tepi>.5){x.fillStyle="rgba(0,0,0,.28)";x.fillRect(-w/2-tepi+8,-h/2-tepi+18,w+2*tepi,h+2*tepi);x.fillStyle="#C9A24B";x.fillRect(-w/2-tepi,-h/2-tepi,w+2*tepi,h+2*tepi);x.fillStyle="#F6EFDF";x.fillRect(-w/2-tepi*.7,-h/2-tepi*.7,w+1.4*tepi,h+1.4*tepi)}x.drawImage(im,-w/2,-h/2,w,h);x.restore()};
+  const pasang=(x,im,cx,cy,w,h,rot,tepi)=>{x.save();x.translate(cx,cy);x.rotate(rot);if(tepi>.5){x.fillStyle="rgba(0,0,0,.28)";x.fillRect(-w/2-tepi+8,-h/2-tepi+18,w+2*tepi,h+2*tepi);x.fillStyle=T.tepi[0];x.fillRect(-w/2-tepi,-h/2-tepi,w+2*tepi,h+2*tepi);x.fillStyle=T.tepi[1];x.fillRect(-w/2-tepi*.7,-h/2-tepi*.7,w+1.4*tepi,h+1.4*tepi)}x.drawImage(im,-w/2,-h/2,w,h);x.restore()};
   // cetakan mendatar hanya setinggi ±350 px di layar tegak: foto tamu digantung lagi di atas dan bawahnya
   const atas=Math.ceil(N/2)===1||N===3?1:2,gantung=L.w>L.h*1.3?L.slots.map((_,i)=>{const a=i<atas,n=a?atas:N-atas,k=a?i:i-atas,m=Math.min((n>1?455:800)/besar[i].w,520/besar[i].h);return{cx:n>1?W*(.27+.46*k):W/2,cy:a?455:1445,w:besar[i].w*m,h:besar[i].h*m}}):[];
   const rotBesar=i=>(i%2?1:-1)*.035;
   // Tanda merek (pemilik 24 Des: "harus subtle jangan terlalu hardsell"): nama akun kecil di tepi seperti tanda tangan, diam, tanpa ajakan. o.tanda="" mematikannya.
   const kenari=!!(g.BoothInti&&g.BoothInti.MEREK==="dk"),tanda=o.tanda!==undefined?o.tanda:kenari?"":"@tokoteh.tjapduakoi";
-  const tandai=x=>{if(!tanda)return;x.save();x.translate(38,1400);x.rotate(-Math.PI/2);x.globalAlpha=.72;x.fillStyle="#F6EFDF";x.font=`500 ${kenari?20:25}px Oswald,"Arial Narrow",sans-serif`;x.textAlign="center";x.textBaseline="middle";if("letterSpacing" in x)x.letterSpacing="2px";x.fillText(tanda,0,0);x.restore()};
-  function gambar(x,t){const u=t/D;x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;Dn.belakang(x,t);Dn.depan(x,t);tandai(x); // semua hiasan di BELAKANG cetakan: tidak pernah melewati wajah
+  const tandai=x=>{if(!tanda)return;x.save();x.translate(38,1400);x.rotate(-Math.PI/2);x.globalAlpha=.72;x.fillStyle=T.tanda||"#F6EFDF";x.font=`500 ${kenari?20:25}px Oswald,"Arial Narrow",sans-serif`;x.textAlign="center";x.textBaseline="middle";if("letterSpacing" in x)x.letterSpacing="2px";x.fillText(tanda,0,0);x.restore()};
+  // Berkas dibuka dan ditutup pada cetakan utuh: diputar sekali pun akhirnya rapi, dan sambungan ulangnya jatuh saat gambar tenang.
+  function gambar(x,waktu){const t=(waktu+D-1.1)%D,u=t/D;x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;Dn.belakang(x,t);Dn.depan(x,t);tandai(x); // semua hiasan di BELAKANG cetakan: tidak pernah melewati wajah
 
-    // cetakan: naik dari bawah, diam utuh di tengah, lalu keluar ke atas sambil foto pertama masuk lagi
-    const naik=pantul(ruas(t,.55,1.6)),pergi=ruas(t,D-.85,D-.1),cy=H/2+(t<.55?H:lin(H,0,naik))-H*1.06*pergi*pergi*pergi,rot=Math.sin(u*TAU*Math.round(D/4))*.008,cos=Math.cos(rot),sin=Math.sin(rot);
-    if(t>=.55&&pergi<1){x.save();x.translate(W/2,cy);x.rotate(rot);x.drawImage(bayang,-bw/2-60,-bh/2-40,bw+120,bh+120);x.translate(-bw/2,-bh/2);
+    // cetakan: masuk dengan cara temanya, diam utuh di tengah, lalu keluar sambil foto pertama masuk lagi
+    const pergi=ruas(t,D-.85,D-.1),M=pergi>0?T.pergi(pergi):T.masuk(ruas(t,.55,1.6)),cx=W/2+(M.x||0),cy=H/2+(M.y||0),sk=M.s===undefined?1:M.s,rot=Math.sin(u*TAU*Math.round(D/4))*T.goyang+(M.r||0),cos=Math.cos(rot),sin=Math.sin(rot);
+    if(t>=.55&&pergi<1){x.save();x.translate(cx,cy);x.rotate(rot);x.scale(sk*(M.sx===undefined?1:M.sx),sk);if(T.tali){x.strokeStyle=T.tali;x.lineWidth=6;x.beginPath();for(const k of [-1,1]){x.moveTo(k*bw*.36,-bh/2+4);x.lineTo(k*bw*.3,-bh/2-2*H)}x.stroke()}x.drawImage(bayang,-bw/2-60,-bh/2-40,bw+120,bh+120);x.translate(-bw/2,-bh/2);
       if(berbingkai){L.slots.forEach((q,i)=>{const ada=t>=tiba(i)+.6;x.save();x.translate((q.x+q.w/2)*s,(q.y+q.h/2)*s);if(q.r)x.rotate(q.r);const w=q.w*s+2,h=q.h*s+2;if(ada)x.drawImage(diSlot(i,t),-w/2,-h/2,w,h);else{x.fillStyle="#0A3022";x.fillRect(-w/2,-h/2,w,h)}x.restore()});
         x.drawImage(tubuh,0,0);P.gerak.s.forEach((m,i)=>elemen(x,m,P.sprit[i],s,u,D,P.gerak.pusat,i,nyala))}
       else{x.drawImage(tubuh,0,0);L.slots.forEach((q,i)=>{const ada=t>=tiba(i)+.6;if(ada&&!(o.klipDiSlot&&i===N-1&&klip.length))return;if(ada)x.drawImage(diSlot(i,t),q.x*s,q.y*s,q.w*s,q.h*s);else{x.fillStyle="#0A3022";x.fillRect(q.x*s,q.y*s,q.w*s,q.h*s)}})}
@@ -96,12 +101,12 @@ async function susun(o){
     // foto besar
     for(let i=N-1;i>=0;i--){const b=besar[i],q=L.slots[i],mulai=i?tiba(i-1)+.12:-1,p=masukKeluar(ruas(t,tiba(i),tiba(i)+.6));
       let ke0=i?pantul(ruas(t,mulai,mulai+.5)):1,tt=t;if(i===0&&t>D-.6){ke0=pantul(ruas(t,D-.6,D));tt=0}else if(t<mulai||p>=1)continue;
-      const pp=tt===0&&t>1?0:p,sisi=i===0?0:i%2?1:-1,ax=W/2+sisi*(1-ke0)*W*1.05,ay=H*.47+(i===0?(1-ke0)*H*.9:0)+Math.sin(u*TAU*Math.round(D/2.5)+i)*(1-pp)*8;
-      const dx=(q.x+q.w/2)*s-bw/2,dy=(q.y+q.h/2)*s-bh/2,tx=W/2+dx*cos-dy*sin,ty=cy+dx*sin+dy*cos;
-      pasang(x,isi(i,t),lin(ax,tx,pp),lin(ay,ty,pp)-Math.sin(pp*Math.PI)*90,lin(b.w,q.w*s,pp),lin(b.h,q.h*s,pp),lin(rotBesar(i)*(2-ke0),rot+(q.r||0),pp),26*(1-pp))}
+      const pp=tt===0&&t>1?0:p,F=T.foto(i,ke0),fs=lin(F.s===undefined?1:F.s,1,pp),ax=W/2+F.x,ay=H*.47+F.y+Math.sin(u*TAU*Math.round(D/2.5)+i)*(1-pp)*8;
+      const dx=(q.x+q.w/2)*s-bw/2,dy=(q.y+q.h/2)*s-bh/2,tx=cx+dx*cos-dy*sin,ty=cy+dx*sin+dy*cos;
+      pasang(x,isi(i,t),lin(ax,tx,pp),lin(ay,ty,pp)-Math.sin(pp*Math.PI)*90,lin(b.w,q.w*s,pp)*fs,lin(b.h,q.h*s,pp)*fs,lin(rotBesar(i)*(2-ke0)+(F.r||0),rot+(q.r||0),pp),26*(1-pp))}
     // percikan emas saat foto mendarat
-    L.slots.forEach((q,i)=>{const p=ruas(t,tiba(i)+.55,tiba(i)+1.25);if(p<=0||p>=1)return;x.fillStyle="#FFD98A";x.globalAlpha=1-p;for(let k=0;k<14;k++){const a=k/14*TAU+i,r=q.w*s*.35+keluar(p)*(170+(k*53)%130),z=9*(1-p)+3;x.beginPath();x.arc(W/2-bw/2+(q.x+q.w/2)*s+Math.cos(a)*r,H/2-bh/2+(q.y+q.h/2)*s+Math.sin(a)*r*.8,z,0,TAU);x.fill()}x.globalAlpha=1})}
-  return {lama:D,utuh:D-1.6,gambar}}
+    L.slots.forEach((q,i)=>{const p=ruas(t,tiba(i)+.55,tiba(i)+1.25);if(p<=0||p>=1)return;x.fillStyle=T.percik;x.globalAlpha=1-p;for(let k=0;k<14;k++){const a=k/14*TAU+i,r=q.w*s*.35+keluar(p)*(170+(k*53)%130),z=9*(1-p)+3;x.beginPath();x.arc(W/2-bw/2+(q.x+q.w/2)*s+Math.cos(a)*r,H/2-bh/2+(q.y+q.h/2)*s+Math.sin(a)*r*.8,z,0,TAU);x.fill()}x.globalAlpha=1})}
+  return {lama:D,gambar}}
 
 const BATAS=45000; // antrean tidak boleh menunggu video: lewat ini klip biasa yang disimpan
 const KODEK=["avc1.640028","avc1.4d0028","avc1.64002a","avc1.42e028"];
