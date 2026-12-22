@@ -686,3 +686,7 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
   .layar-kamera:has(.kamera-gaya) .kamera-petunjuk{display:none}
   .kamera-gaya{left:auto;right:12px;bottom:auto;top:72px;width:30vw;gap:14px}
 }
+/* Salah Masuk Lukisan: video di belakang lubang wajah, bisa digeser jari */
+.layar-kamera .bidik.lukisan{touch-action:none;cursor:grab;background:#2F9E5B}.layar-kamera .bidik.lukisan video{inset:auto;object-fit:fill;max-width:none}
+.bidik.lukisan #lubang{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none;-webkit-user-select:none}
+.kamera-gaya .besar-wajah{display:flex;flex-direction:row;align-items:center;gap:14px;margin:0;height:48px;white-space:nowrap;padding:0 20px;border-radius:999px;background:rgba(8,48,31,.82);color:var(--krem);font-weight:500}.kamera-gaya .besar-wajah input{margin:0;padding:0;width:min(46vw,280px);height:44px;accent-color:var(--emas)}

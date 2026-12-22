@@ -1,15 +1,15 @@
-/* iPadBooth Koi · struk berbingkai (23 Des 2026): 9 desain, 1-4 foto, tegak/mendatar, 58/80 mm.
+/* iPadBooth Koi · struk berbingkai (23 Des 2026): 10 desain, 1-4 foto, tegak/mendatar, 58/80 mm.
    Gambar jadi ada di struk/*.webp (dipanggang dari RANCANGAN/koi/booth-desain-cetak/contoh-3/struk-v5.html lewat panggang.py):
    lubang foto transparan; tanggal, jam, nomor bon, dan QR digambar di sini. Berkas "-w" = berwarna untuk HP (2x), "-c" = cetak hitam murni. */
 "use strict";(function(g){
-const DESAIN={kop:["Papan Kopitiam","Kopitiam Board",2],kon:["Live at Karavan","Live at Karavan",3],pes:["Koi Airlines","Koi Airlines",4],kap:["Kapal Kenangan","Memory Ship",4],kor:["Kabar Kolam","Pond News",3],kas:["Mixtape Kolam","Pond Mixtape",2],res:["Apotek Koi","Koi Pharmacy",4],mus:["Museum Koi","Koi Museum",3],kal:["Kalender Sobek","Tear-off Calendar",1]};
+const DESAIN={kop:["Papan Kopitiam","Kopitiam Board",2],kon:["Live at Karavan","Live at Karavan",3],pes:["Koi Airlines","Koi Airlines",4],kap:["Kapal Kenangan","Memory Ship",4],kor:["Kabar Kolam","Pond News",3],kas:["Mixtape Kolam","Pond Mixtape",2],res:["Apotek Koi","Koi Pharmacy",4],mus:["Museum Koi","Koi Museum",3],kal:["Kalender Sobek","Tear-off Calendar",1],luk:["Salah Masuk Lukisan","Wrong Painting",4]};
 const URUT=Object.keys(DESAIN);let D=null,janji=null;const gambar={};
 const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>D=d).catch(e=>{janji=null;throw e}));
 const muatGambar=n=>gambar[n]||(gambar[n]=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>{delete gambar[n];no(new Error("Gambar struk gagal dimuat"))};i.src="struk/"+n+".webp"}));
 const kunci=(j,arah,mm)=>`${j}-${arah==="h"?"h":"v"}-${mm===58?58:80}`;
 const ada=j=>!!DESAIN[j],siap=()=>!!D;
 // Dipanggil sebelum sesi foto: sinyal putus setelah ini tidak mengganggu tamu.
-async function siapkan(j,arah,mm){await muatDaftar();const k=kunci(j,arah,mm),[w,c]=await Promise.all([muatGambar(k+"-w"),muatGambar(k+"-c")]);
+async function siapkan(j,arah,mm){await muatDaftar();if(g.BoothLukisan&&g.BoothLukisan.aktif(j))await g.BoothLukisan.muat();const k=kunci(j,arah,mm),[w,c]=await Promise.all([muatGambar(k+"-w"),muatGambar(k+"-c")]);
   const huruf=[...new Set(D[k+"-w"].teks.map(t=>t.f))];await Promise.all(huruf.map(f=>document.fonts.load(f,"0129").catch(()=>{})));return {k,w,c}}
 const jadi={};const pakai=async(j,a,mm)=>jadi[kunci(j,a,mm)]=await siapkan(j,a,mm);
 function tata(j,arah,mm){const m=D&&D[kunci(j,arah,mm)+"-w"];if(!m)return null;return{w:m.w,h:m.h,shots:m.foto.length,margin:0,slots:m.foto.map(f=>({x:f.x-f.w/2,y:f.y-f.h/2,w:f.w,h:f.h,r:f.r}))}}

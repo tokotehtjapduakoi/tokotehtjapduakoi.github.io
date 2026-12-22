@@ -46,7 +46,7 @@ const HASIL_DETIK=90;
 const S={sb:null,user:null,device:null,kiosk:null,screen:"muat",lang:"id",galat:"",sibuk:false,
   layout:null,tema:null,overlay:null,sesi:null,shots:[],motion:null,motionMime:null,
   atur:{filter:null,brightness:1,contrast:1,saturation:1},teks:"",tanggal:true,setuju:false,
-  hasil:null,fotoUrl:null,jalan:false,hadap:"user",cermin:[],motionCermin:false,
+  hasil:null,fotoUrl:null,jalan:false,hadap:"user",giliran:0,muka:[],cermin:[],motionCermin:false,
   struk:"kop",arah:"v",strukMm:80,kartu:null,kartuNama:"",elemen:"air",judul:"",pemeran:"",artis:"",lagu:""};
 // Cermin hanya untuk kamera depan (seperti kaca); kamera belakang tidak pernah dibalik.
 const cerminAktif=()=>S.hadap==="user"&&st().mirror!==false;
@@ -225,12 +225,12 @@ const V={
     <div class="kisi-tema">${tm.map(x=>`<button type="button" class="kartu-tema" data-tema="${esc(x.id)}">
         <canvas data-pv="${esc(x.id)}" aria-hidden="true"></canvas><span>${esc(x.name)}</span></button>`).join("")}</div>
     <div class="baris">${tombolKembali("gaya")}</div></div>`},
-  kamera:()=>`<div class="layar-kamera"><div class="bidik" id="bidik" style="--rasio:${rasioSlot(0)}"><video id="vid" playsinline muted autoplay class="${cerminAktif()?"cermin":""}"></video><canvas id="lensa" aria-hidden="true"></canvas>
-      <span class="garis-mata" aria-hidden="true"><span>${esc(t("bidikMata"))}</span></span></div>
+  kamera:()=>`<div class="layar-kamera"><div class="bidik${lukisan()?" lukisan":""}" id="bidik" style="--rasio:${rasioSlot(0)}"><video id="vid" playsinline muted autoplay class="${cerminAktif()?"cermin":""}"></video><canvas id="lensa" aria-hidden="true"></canvas>
+      ${lukisan()?`<img id="lubang" alt="" src="${LK.berkas(S.giliran)}">`:`<span class="garis-mata" aria-hidden="true"><span>${esc(t("bidikMata"))}</span></span>`}</div>
     <div class="kamera-atas"><span class="label" id="ke"></span><span class="kamera-kanan"><span class="label" id="rek" hidden><span aria-hidden="true">● </span>MOTION</span>${tombolBunyi()}</span></div>
     <div class="hitung" id="hitung" aria-live="assertive"></div><div class="kilat" id="kilat"></div>
-    <p class="kamera-petunjuk" id="kpetunjuk">${ikon("kamera")}<span>${esc(t("kameraPetunjuk"))}</span></p>
-    ${window.BoothFisheye?`<div class="kamera-gaya" id="kgaya">${chipLensa()}${chipSuasana()}</div>`:""}
+    <p class="kamera-petunjuk" id="kpetunjuk">${ikon("kamera")}<span>${esc(t(lukisan()?"lukisanPetunjuk":"kameraPetunjuk"))}</span></p>
+    ${lukisan()?`<div class="kamera-gaya" id="kgaya"><label class="besar-wajah"><span>${esc(t("besarWajah"))}</span><input type="range" id="besar" min="${LK.Z[0]}" max="${LK.Z[1]}" step="0.05" value="1"></label></div>`:window.BoothFisheye?`<div class="kamera-gaya" id="kgaya">${chipLensa()}${chipSuasana()}</div>`:""}
     <div class="kamera-bawah" id="kbawah"><button class="btn ghost" id="batal">${esc(t("batal"))}</button>
       <button class="tombol-jepret" id="jepret" aria-label="${esc(t("ambil"))}"></button>
       <span class="ruang"><button class="btn ghost" id="ganti" hidden><span aria-hidden="true">⟲ </span>${esc(t("ganti"))}</button></span></div></div>`,
@@ -239,12 +239,12 @@ const V={
       <section class="grup"><h2 class="grup-judul">${ikon("kamera")}${esc(t("grpJepretan"))}</h2>
       <div class="jepretan">${S.shots.map((s,i)=>`<div class="mini"><canvas data-mini="${i}"></canvas>
         <button type="button" class="btn ghost kecil" data-ulang="${i}">${esc(t("ulang"))}</button></div>`).join("")}</div></section>
-      <section class="grup"><h2 class="grup-judul">${ikon("palet")}${esc(t("grpWarna"))}</h2>
+      ${lukisan()?"":`<section class="grup"><h2 class="grup-judul">${ikon("palet")}${esc(t("grpWarna"))}</h2>
       ${window.BoothFisheye?`<p class="lbl">${esc(t("lensa"))}</p>${chipLensa()}<p class="lbl">${esc(t("suasana"))}</p>${chipSuasana()}
         <label class="geser"><span>${esc(t("gelap"))}</span><input type="range" min="0" max="1" step="0.05" value="${S.atur.gelap||0}" data-atur="gelap"></label>`:""}
       <p class="lbl">${esc(t("filter"))}</p><div class="chips">${FILTER_BOOTH.map(f=>`<button type="button" class="chip${filterAktif()===f?" on":""}" data-filter="${f}">${esc(t(f))}</button>`).join("")}</div>
       ${S.layout==="receipt"?"":["brightness:terang","contrast:kontras"].map(p=>{const [k,l]=p.split(":");
-        return `<label class="geser"><span>${esc(t(l))}</span><input type="range" min="0.7" max="1.3" step="0.05" value="${S.atur[k]}" data-atur="${k}"></label>`}).join("")}</section>
+        return `<label class="geser"><span>${esc(t(l))}</span><input type="range" min="0.7" max="1.3" step="0.05" value="${S.atur[k]}" data-atur="${k}"></label>`}).join("")}</section>`}
       ${S.layout==="receipt"?`<p class="small muted">${esc(berbingkai()?"Frame: "+namaStruk(S.struk):t("strukDipilih",{nama:namaStruk(S.struk)}))}</p>`:`
       <section class="grup"><h2 class="grup-judul">${ikon("pena")}${esc(t("grpTulisan"))}</h2>
       ${S.layout==="card"?`<label>${esc(t("namaKartu"))}<input id="nama" maxlength="20" value="${esc(S.kartuNama)}" autocomplete="off"></label>
@@ -289,6 +289,7 @@ const V={
 const ikonLayout=l=>I.ikonLayout(l);
 const SB=window.StrukBingkai;
 // Pemilik 23-24 Des 2026: "hapus aja semua frame kita yang lama" + klasik "Tetap hapus". Pilihan struk hanya SB.URUT; struk lama masih bisa digambar komposisi.js.
+const LK=window.BoothLukisan,lukisan=()=>S.layout==="receipt"&&!!LK&&LK.aktif(S.struk); // tamu bergantian: tiap foto menunggu ketukan sendiri
 const berbingkai=()=>S.layout==="receipt"&&SB.ada(S.struk),mmStruk=()=>window.BoothCetak?BoothCetak.kertas():80;
 // Susunan foto sesi ini: struk berbingkai punya 1-4 foto sendiri, lainnya mengikuti layout.
 const tataSesi=()=>(berbingkai()&&SB.tata(S.struk,S.arah,S.strukMm))||I.tataLetak(S.layout);
@@ -365,7 +366,7 @@ const B={
       const c=R.rangkai({layout:S.layout,shots:[],config:x.config,logo,tanggal:true,lang:S.lang,teks:"",skala:0.22});
       cv.width=c.width;cv.height=c.height;cv.getContext("2d").drawImage(c,0,0)}));
     kembali()},
-  kamera(){$("batal").onclick=()=>batalkan();$("jepret").onclick=()=>jalankanFoto(semuaIndeks());
+  kamera(){$("batal").onclick=()=>batalkan();$("jepret").onclick=()=>jalankanFoto(lukisan()?[S.giliran]:semuaIndeks());if(lukisan())ikatWajah();
     $("ganti").onclick=async()=>{if(S.jalan)return;S.hadap=S.hadap==="user"?"environment":"user";await bukaKamera()};
     ikatLensa(()=>K.lebarkan(!!S.atur.lensa));putarLensa()},
   tinjau(){gambarMini();pratinjau();const tandai=ikatLensa(()=>pratinjau());
@@ -423,7 +424,7 @@ async function pilihTema(x){if(!x)return;S.tema=x;S.atur={filter:null,brightness
   const a={p_device:S.device,p_layout:S.layout,p_theme:x.id,p_lang:S.lang};if(S.tiket)a.p_ticket=S.tiket;
   try{S.sesi=await rpc("booth_session_start",a);try{sessionStorage.setItem("booth.sesi",S.sesi)}catch(e){}}
   catch(e){S.galat=pesanGalat(e);S.ulangi=null;return ke("galat")}
-  S.shots=[];S.motion=null;S.motionTidak=false;
+  S.shots=[];S.motion=null;S.motionTidak=false;S.giliran=0;S.muka=[];
   ke("kamera");await bukaKamera();
 }
 /* Bidik = persis area yang dicetak: kotak berasio slot + object-fit:cover (= potongCover saat merangkai). Lapor pemilik 8 Des: terpotong. */
@@ -433,8 +434,16 @@ async function bukaKamera(){
   try{await K.buka($("vid"),S.hadap);const v=$("vid");if(v)v.classList.toggle("cermin",cerminAktif());if(S.atur.lensa)await K.lebarkan(true);
     K.jumlahKamera().then(n=>{const g=$("ganti");if(g)g.hidden=n<2})}
   catch(e){catat("fail");S.galat=e.kode==="izin"?t("kameraIzin"):t("kameraGagal")+" ("+(e.message||e)+")";S.ulangi=()=>{ke("kamera");bukaKamera()};ke("galat");return false}
-  $("ke").textContent=t("fotoKe",{i:1,n:tataSesi().shots});return true;
+  $("ke").textContent=t("fotoKe",{i:(lukisan()?S.giliran:0)+1,n:tataSesi().shots});if(lukisan())pasangGiliran(S.giliran);return true;
 }
+/* Salah Masuk Lukisan: video ditaruh persis di belakang lubang wajah (LK.petakan, rumus yang sama dengan hasil jadi). */
+function letakWajah(){const v=$("vid"),i=S.giliran;if(!v||!v.videoWidth)return;const p=LK.petakan(v.videoWidth,v.videoHeight,i,S.muka[i]),q=(n,x)=>v.style.setProperty(n,(x*100).toFixed(3)+"%");q("left",p.x);q("top",p.y/LK.TINGGI);q("width",p.w);q("height",p.h/LK.TINGGI)}
+function pasangGiliran(i){S.giliran=i;S.muka[i]=S.muka[i]||{x:0,y:0,z:1};$("lubang").src=LK.berkas(i);$("besar").value=S.muka[i].z;$("ke").textContent=t("fotoKe",{i:i+1,n:tataSesi().shots});aturBidik(i);letakWajah()}
+function ikatWajah(){const b=$("bidik"),v=$("vid");let dari=null;v.addEventListener("resize",letakWajah);v.addEventListener("loadedmetadata",letakWajah);
+  $("besar").oninput=e=>{if(S.jalan)return;S.muka[S.giliran].z=Number(e.target.value);letakWajah()};
+  b.onpointerdown=e=>{if(S.jalan||!v.videoWidth)return;const m=S.muka[S.giliran],p=LK.petakan(v.videoWidth,v.videoHeight,S.giliran,m),d=LK.DAFTAR[S.giliran];dari={X:e.clientX,Y:e.clientY,x:p.x+p.w/2-d.x,y:p.y+p.h/2-d.y};b.setPointerCapture(e.pointerId)}; // mulai dari letak nyata, bukan geseran yang sudah mentok
+  b.onpointermove=e=>{if(!dari||S.jalan)return;const m=S.muka[S.giliran];m.x=dari.x+(e.clientX-dari.X)/b.clientWidth;m.y=dari.y+(e.clientY-dari.Y)/b.clientWidth;letakWajah()};
+  b.onpointerup=b.onpointercancel=()=>{dari=null}}
 const semuaIndeks=()=>Array.from({length:tataSesi().shots},(_,i)=>i);
 function catat(jenis){if(S.sesi)rpc("booth_session_event",{p_session:S.sesi,p_kind:jenis}).catch(()=>{})}
 
@@ -461,6 +470,8 @@ async function jalankanFoto(daftar){
       else if(motion&&!S.motion)S.motionTidak=true;
       await tunda(600);$("hitung").textContent="";
     }
+    const lanjut=lukisan()?LK.berikut(S.shots,n):-1; // orang berikutnya: kamera tetap menyala, menunggu ketukan
+    if(lanjut>=0){if(S.screen!=="kamera")return;pasangGiliran(lanjut);for(const id of ["kbawah","kpetunjuk","kgaya"]){const e=$(id);if(e)e.hidden=false}$("kpetunjuk").lastElementChild.textContent=t("lukisanGanti",{i:lanjut+1});Rasa.rasa("tik");return}
     K.tutup();
     if(S.layout==="card"&&!S.kartu){ // rarity & serial diundi server, sekali per sesi
       try{S.kartu=await rpc("booth_card_draw",{p_session:S.sesi})}
@@ -469,7 +480,7 @@ async function jalankanFoto(daftar){
   }catch(e){K.tutup();S.galat=t("kameraGagal");S.ulangi=()=>{ke("kamera");bukaKamera()};ke("galat")}
   finally{S.jalan=false}
 }
-async function ulangFoto(i){catat("retake");ke("kamera");if(await bukaKamera())jalankanFoto([i])}
+async function ulangFoto(i){catat("retake");if(lukisan())S.giliran=i;ke("kamera");if(await bukaKamera()&&!lukisan())jalankanFoto([i])}
 
 let antri=0;
 function pratinjau(){cancelAnimationFrame(antri);antri=requestAnimationFrame(()=>{
@@ -480,7 +491,7 @@ function gambarMini(){document.querySelectorAll("[data-mini]").forEach(cv=>{cons
   const w=160,h=Math.round(160*s.height/s.width);cv.width=w;cv.height=h;const x=cv.getContext("2d");
   if(S.cermin[Number(cv.dataset.mini)]){x.translate(w,0);x.scale(-1,1)}x.drawImage(s,0,0,w,h)})}
 const opsiRangkai=sk=>({layout:S.layout,shots:S.shots,config:S.tema&&S.tema.config,overlay:S.overlay,logo,
-  atur:Object.assign({},S.atur,{filter:filterAktif()}),mirror:S.shots.map((_,i)=>!!S.cermin[i]),teks:S.teks,tanggal:S.tanggal,lang:S.lang,skala:sk,
+  atur:Object.assign({},S.atur,{filter:filterAktif()}),mirror:S.shots.map((_,i)=>!!S.cermin[i]),muka:S.muka,teks:S.teks,tanggal:S.tanggal,lang:S.lang,skala:sk,
   struk:{jenis:S.struk,benih:S.sesi,arah:S.arah,mm:S.strukMm},kolamUrl:new URL("../kolam/",location.href).href,adegan:{judul:S.judul,pemeran:S.pemeran},musik:{artis:S.artis,lagu:S.lagu},kartu:Object.assign({nama:S.kartuNama.trim()||"Koi",elemen:S.elemen},S.kartu||{})});
 
 // Foto & video baru ke R2 (booth/r2.js). Satu sesi selalu satu tempat: kalau foto gagal ke R2, sesi itu memakai
@@ -579,7 +590,7 @@ const lupaSesi=id=>{try{if(sessionStorage.getItem("booth.sesi")===id)sessionStor
 function bersihkan(){K.tutup();if(S.fotoUrl)URL.revokeObjectURL(S.fotoUrl);if(S.hasil)lupaSesi(S.sesi);
   document.querySelectorAll("[data-booth-bagikan]").forEach(x=>x.querySelector("button").click()); // struk tamu sebelumnya tidak boleh tertinggal
   Object.assign(S,{layout:null,tema:null,overlay:null,sesi:null,shots:[],motion:null,motionMime:null,motionTidak:false,
-    hadap:"user",cermin:[],motionCermin:false,struk:"kop",arah:"v",strukMm:80,kartu:null,kartuNama:"",elemen:"air",judul:"",pemeran:"",artis:"",lagu:"",
+    hadap:"user",giliran:0,muka:[],cermin:[],motionCermin:false,struk:"kop",arah:"v",strukMm:80,kartu:null,kartuNama:"",elemen:"air",judul:"",pemeran:"",artis:"",lagu:"",
     atur:{filter:null,brightness:1,contrast:1,saturation:1,lensa:null,gelap:0},teks:"",tanggal:true,setuju:false,hasil:null,fotoUrl:null,ulangi:null,galat:"",
     tiket:null,tiketGaya:null,tiketGalat:"",cv:null,qris:null,tokenSesi:null});
   S.lang="id";document.documentElement.lang="id"}
