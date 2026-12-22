@@ -53,6 +53,15 @@ test("pemilik: Dua usaha (Koi + Kenari otomatis dari pesanan) dan Lihat sebagai"
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "muat di 390 px");
     await page.waitForTimeout(400);
     await page.screenshot({ path: path.join(LAYAR, "pantauan-dua-usaha.png"), fullPage: true });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(LAYAR, "pantauan-dua-usaha-gelap.png"), fullPage: true });
+    await page.emulateMedia({ colorScheme: "light" });
+    // Bulan lalu: angka bulan lalu, tombol tetap bisa kembali
+    await page.getByRole("button", { name: "Bulan lalu" }).click();
+    await page.locator('[data-dua-bulan="lalu"][aria-pressed="true"]').waitFor();
+    await page.getByRole("button", { name: "Bulan ini" }).click();
+    await page.locator('[data-dua-bulan="ini"][aria-pressed="true"]').waitFor();
 
     // "Rincian Koi" pindah ke Laba rugi
     await page.getByRole("button", { name: "Rincian Koi" }).click();
