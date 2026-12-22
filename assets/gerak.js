@@ -442,17 +442,22 @@
   var PILIH_KETUK = "button,a[href],[role=button],[role=radio],[role=tab],label.cek,summary,.g-ketukan";
   function pasangKetuk() {
     if (!doc.documentElement.hasAttribute("data-g-ketuk")) return;
-    doc.addEventListener("pointerdown", function (e) {
+    // Tautan (a[href]) dapat kilau saat "click", bukan saat jari menyentuh: Safari iPhone bisa membatalkan
+    // pindah halaman bila ada isi baru yang muncul di layar selama sentuhan (laporan pemilik 24 Des).
+    var kilau = function (e, tautan) {
       var t = e.target && e.target.closest && e.target.closest(PILIH_KETUK);
       if (!t || t.disabled || t.getAttribute("aria-disabled") === "true") return;
-      getar("ketuk");
-      if (kurangi()) return;
+      if ((t.tagName === "A") !== tautan) return;
+      if (!tautan) getar("ketuk"); // tautan: tanpa getar iPhone (trik sakelar menambah & mengklik label saat menyentuh)
+      if (kurangi() || !e.clientX && !e.clientY) return;
       var k = doc.createElement("i");
       k.className = "g-kilau"; k.setAttribute("aria-hidden", "true");
       k.style.left = e.clientX + "px"; k.style.top = e.clientY + "px";
       doc.body.appendChild(k);
       setTimeout(function () { k.remove(); }, 420);
-    }, { passive: true, capture: true });
+    };
+    doc.addEventListener("pointerdown", function (e) { kilau(e, false); }, { passive: true, capture: true });
+    doc.addEventListener("click", function (e) { kilau(e, true); }, { passive: true, capture: true });
   }
 
   // HTML statis <div data-g-pemuat="Teks…"></div> (tampil sebelum aplikasi jalan) diganti pemuat bergambar.

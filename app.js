@@ -49,7 +49,7 @@
 
   /* ---------- Tombol utama: goyang halus saat diketuk ---------- */
   var nav = document.getElementById("tautan");
-  if (nav) nav.addEventListener("pointerdown", function (e) {
+  if (nav) nav.addEventListener("click", function (e) { // click, bukan pointerdown (lihat beranda-kaya.js: Safari iPhone)
     var a = e.target.closest && e.target.closest(".card");
     if (!a || a.classList.contains("is-buka")) return;
     a.classList.remove("goyang"); void a.offsetWidth; a.classList.add("goyang");
