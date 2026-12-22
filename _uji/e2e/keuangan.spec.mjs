@@ -228,6 +228,8 @@ test("pemilik: gelombang g (samarkan angka, catat cepat + tanda dobel, kartu sko
     await page.locator(".keu-baris", { hasText: "Surat sewa Lampion Garden" }).waitFor();
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(LAYAR, "keu-g-dokumen.png"), fullPage: true });
+    // kotak tanggal tidak menjorok keluar kartu
+    assert.ok(await page.evaluate(() => { const i = document.querySelector("#kd-tgl"), c = i.closest(".card"); return i.getBoundingClientRect().right <= c.getBoundingClientRect().right + 1; }), "tanggal dokumen di dalam kartu");
 
     await page.setViewportSize({ width: 280, height: 700 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "muat di 280 px");
