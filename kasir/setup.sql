@@ -8418,3 +8418,87 @@ begin
 end $$;
 revoke execute on function public.pos_aturan_tutup(jsonb) from public, anon;
 grant execute on function public.pos_aturan_tutup(jsonb) to authenticated;
+
+-- ===== Tahap 36d (22 Des 2026): nota yang dibuat staf untuk dirinya sendiri =====
+-- Pemilik 22 Des: "boleh asal bayarnya qris ... ataupun yah qris yang punya kita dari shopee dan transfer boleh tapi kek di
+-- highlight gitu". Staf yang jadi member boleh mengklaim nota buatannya sendiri hanya bila lunas penuh lewat QRIS/transfer
+-- (ada bukti foto uang masuk); kodenya ditandai klaim_staf dan muncul di laporan pemilik "QR diklaim per kasir".
+-- Tunai / bayar campur tetap ditolak (staff_own). Batalkan: kasir/batal-tahap36.sql (bagian 36d).
+alter table public.kk_receipts add column if not exists klaim_staf boolean not null default false;
+
+create or replace function public.kk_claim_code(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  m kk_members; r kk_receipts; v_code text := regexp_replace(upper(coalesce(p_code, '')), '[^A-Z0-9]', '', 'g');
+begin
+  select * into m from kk_members where user_id = auth.uid() for update;
+  if not found then raise exception 'Masuk sebagai member dulu'; end if;
+  if m.fail_day is distinct from current_date then m.fails := 0; end if;
+  if m.fails >= 10 then
+    return jsonb_build_object('status', 'blocked');
+  end if;
+
+  -- kode salah format (termasuk huruf O/I/L atau angka 0/1) tidak akan pernah cocok: salah biasa
+  select * into r from kk_receipts
+   where code_hash = encode(extensions.digest(v_code, 'sha256'), 'hex')
+     and v_code ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$'
+   for update;
+  if not found then
+    update kk_members set fails = m.fails + 1, fail_day = current_date where user_id = m.user_id;
+    return jsonb_build_object('status', 'not_found', 'left', 9 - m.fails);
+  end if;
+  if r.voided_at is not null then return jsonb_build_object('status', 'void'); end if;
+  if r.held then return jsonb_build_object('status', 'pending'); end if;
+  if r.claimed_by is not null then
+    return jsonb_build_object('status', 'used', 'mine', r.claimed_by = m.user_id);
+  end if;
+  if r.expires_at is not null and r.expires_at < now() then return jsonb_build_object('status', 'expired'); end if;
+  if (r.bound_phone is not null and r.bound_phone is distinct from m.phone)
+     or (r.bound_email is not null and r.bound_email is distinct from m.email) then
+    update kk_members set fails = m.fails + 1, fail_day = current_date where user_id = m.user_id;
+    return jsonb_build_object('status', 'wrong_phone', 'left', 9 - m.fails);
+  end if;
+  if r.created_by = m.user_id
+     or exists (select 1 from kk_staff s where s.user_id = r.created_by and s.phone is not null
+                  and (s.phone = m.phone or s.phone = m.wa))
+     or (m.email is not null and exists (select 1 from auth.users u where u.id = r.created_by and lower(u.email) = m.email)) then
+    -- nota buatan staf untuk dirinya sendiri: boleh hanya bila lunas penuh lewat QRIS/transfer (ada bukti uang masuk),
+    -- ditandai untuk pemilik. Tunai / campur / tanpa nota Kasir: ditolak.
+    -- shortcut: Midtrans belum tersambung ke Kasir; nanti nota lunas lewat Midtrans boleh tanpa tanda.
+    if not exists (select 1 from pos_notas n join pos_pay_methods pm on pm.id = n.method_id
+                    where n.id = r.pos_nota_id and n.status = 'lunas' and pm.kind in ('qris', 'transfer') and n.cash_part = 0) then
+      return jsonb_build_object('status', 'staff_own');
+    end if;
+    update kk_receipts set klaim_staf = true where nota = r.nota;
+  end if;
+  return kk__draw(m.user_id, r.nota);
+end $$;
+
+create or replace function public.pos_klaim_kasir(p_from date, p_to date) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_from timestamptz; v_to timestamptz;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_from is null or p_to is null or p_to < p_from then raise exception 'Pilih tanggal awal dan akhir'; end if;
+  if p_to - p_from + 1 > 366 then raise exception 'Rentang paling panjang 366 hari'; end if;
+  v_from := p_from::timestamp at time zone 'Asia/Makassar';
+  v_to := (p_to + 1)::timestamp at time zone 'Asia/Makassar';
+  return (with k as (select coalesce(st.name, '') as kasir, (n.client_at at time zone 'Asia/Makassar')::date as day,
+                            r.claimed_by is not null as klaim
+                       from kk_receipts r join pos_notas n on n.id = r.pos_nota_id
+                       left join kk_staff st on st.user_id = n.cashier
+                      where n.status = 'lunas' and n.client_at >= v_from and n.client_at < v_to)
+    select jsonb_build_object(
+      'per_kasir', coalesce((select jsonb_agg(jsonb_build_object('cashier', kasir, 'issued', i, 'claimed', c) order by i desc, kasir)
+                               from (select kasir, count(*) as i, count(*) filter (where klaim) as c from k group by kasir) a), '[]'::jsonb),
+      'per_hari', coalesce((select jsonb_agg(jsonb_build_object('day', day, 'cashier', kasir, 'issued', i, 'claimed', c) order by day, kasir)
+                              from (select day, kasir, count(*) as i, count(*) filter (where klaim) as c from k group by day, kasir) b), '[]'::jsonb),
+      -- Tahap 36d: nota yang diklaim kasir pembuatnya sendiri (QRIS/transfer), untuk dicek buktinya oleh pemilik
+      'staf_sendiri', coalesce((select jsonb_agg(jsonb_build_object('no', n.no, 'cashier', coalesce(st.name, ''), 'total', n.total,
+                                  'metode', pm.name, 'at', r.claimed_at) order by r.claimed_at desc)
+                                from kk_receipts r join pos_notas n on n.id = r.pos_nota_id
+                                join pos_pay_methods pm on pm.id = n.method_id left join kk_staff st on st.user_id = n.cashier
+                               where r.klaim_staf and n.client_at >= v_from and n.client_at < v_to), '[]'::jsonb)));
+end $$;
+revoke execute on function public.pos_klaim_kasir(date, date) from public, anon;
+grant execute on function public.pos_klaim_kasir(date, date) to authenticated;
