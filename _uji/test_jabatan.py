@@ -53,8 +53,8 @@ def test_server_menolak(db):
     for siapa in (aal2(org), {**bos, "aal": "aal1"}, aal2(db.user("k@x.id", peran="kasir"))):
         with pytest.raises(SqlError, match="Khusus pemilik"):
             db.sql(f"select kk_set_jabatan('{org['sub']}', 'kasir_karavan')", sebagai=siapa)
-    with pytest.raises(SqlError, match="jabatan_check"):          # langsung ke tabel pun dikunci
-        db.sql(f"update kk_staff set jabatan = 'raja' where user_id = '{org['sub']}'")
+    db.sql(f"update kk_staff set jabatan = 'raja' where user_id = '{org['sub']}'")   # tulis langsung: jabatan asing dikosongkan
+    assert baris(db, org["sub"]) == ("admin", "{booth,cek}", "-")
 
 
 def test_atur_sendiri_mengosongkan_jabatan_dan_riwayat(db):
