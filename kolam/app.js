@@ -133,7 +133,7 @@ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
 const cardHTML=(c,cls,count)=>`<div class="kc ${c.t} ${cls||""}">${art(c)}${count>1?`<span class="cnt">×${count}</span>`:""}</div>`;
 
 /* ===== state: dari server + pilihan tampilan di HP ini ===== */
-let sb=null,S=null,phone="",legacy=false,legacyOpen=false,tab=(()=>{try{return new URLSearchParams(location.search).get("tab")==="game"?"game":"tarik"}catch(e){return "tarik"}})(),sel={},lbCat="tukar",queue=[],board=null,busy=false;
+let sb=null,S=null,phone="",legacy=false,legacyOpen=false,tab=(()=>{try{const t=new URLSearchParams(location.search).get("tab");return ["game","foto"].includes(t)?t:"tarik"}catch(e){return "tarik"}})(),sel={},lbCat="tukar",queue=[],board=null,busy=false;
 const LKEY=()=>"kolamkoi-v1-"+phone;
 const LOCAL=["skin","customBg","avatar","avatarPos","wait"];
 function save(){if(!S)return;const o={};LOCAL.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});try{localStorage.setItem(LKEY(),JSON.stringify(o))}catch(e){toast("Penyimpanan HP penuh. Foto kolam tidak tersimpan.")}}
@@ -369,8 +369,8 @@ function shareSVG(svg,nama,teks,btn){btn.disabled=true;const url=URL.createObjec
   im.src=url}
 
 /* ===== tampilan ===== */
-const ICON={game:'<rect x="2" y="7" width="20" height="11" rx="4"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/>',tarik:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',kolam:'<path d="M3 12c3-4 6-4 9 0s6 4 9 0M3 17c3-4 6-4 9 0s6 4 9 0M7 7c2-2 4-2 6 0"/>',tukar:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',peringkat:'<path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',akun:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'};
-const TABS=[["tarik","Tarik"],["kolam","Kolam"],["tukar","Tukar"],["game","Game"],["peringkat","Juara"],["akun","Akun"]];
+const ICON={foto:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',game:'<rect x="2" y="7" width="20" height="11" rx="4"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1"/><circle cx="18" cy="14" r="1"/>',tarik:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',kolam:'<path d="M3 12c3-4 6-4 9 0s6 4 9 0M3 17c3-4 6-4 9 0s6 4 9 0M7 7c2-2 4-2 6 0"/>',tukar:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',peringkat:'<path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',akun:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'};
+const TABS=[["tarik","Tarik"],["kolam","Kolam"],["tukar","Tukar"],["game","Game"],["foto","Foto"],["peringkat","Juara"],["akun","Akun"]];
 function nav(){const n=$("tabs");n.hidden=!S;if(!S){n.innerHTML="";return}
   n.innerHTML=TABS.map(([k,l])=>`<button type="button" class="t-${k}" data-k="${k}" ${k===tab?'aria-current="page"':""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>${l}</button>`).join("");
   n.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(tab!==b.dataset.k)history.pushState({tab:b.dataset.k},"");tab=b.dataset.k;sel={};if(tab==="tukar")booth=null;render();scrollTo(0,0);G.layar($("app"))})}
@@ -478,13 +478,14 @@ function vAjak(){const R=S.ref;if(!R.code)return "";/* database belum diperbarui
   <details class="lipat"><summary>Syarat lengkap</summary><ol class="small syarat"><li>Belanja minimal <b>${rp(S.postMin)}</b> dan masukkan notanya di sini.</li><li>Posting foto atau story minuman kami, tag <b>@tokoteh.tjapduakoi</b>.</li><li>Kirim bukti lewat WhatsApp, paling lambat 3 hari setelah belanja.</li><li>Setelah dicek, hadiah masuk ke akunmu. 1 nota untuk 1 bonus.</li>${S.postBoothMin?`<li>Belanja <b>${rp(S.postBoothMin)}</b> ke atas: dapat juga <b>1 foto booth Receipt gratis</b> (tiket muncul di tab Tukar).</li>`:""}</ol></details>
   <a class="btn" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink(`Halo Toko Teh Tjap Dua Koi! Aku sudah posting & tag @tokoteh.tjapduakoi.\nNomor Kolam Koi: 0${S._phone.slice(2)}\nNota belanja: \nLink postingan: \nAku pilih: es teh gratis / 1 tarikan kartu`)}">Kirim bukti lewat WhatsApp</a>${S.postToday?`<p class="small" style="color:var(--koi)">Bonus posting hari ini sudah kamu terima.</p>`:""}</section>`}
 function waitRows(){return S.wait.map((w,i)=>w.nota&&!legacy?"":`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b style="font-family:var(--f-mono)">${esc(w.kode||w.nota)}</b>${w.total?`<div class="small muted">${rp(w.total)}</div>`:""}</div><div class="row" style="gap:6px"><button type="button" class="btn sm" data-w="${i}">Cek lagi</button><button type="button" class="btn sm ghost" data-x="${i}" aria-label="Hapus ${esc(w.kode||w.nota)}">Hapus kode</button></div></div>`).join("")}
-// Pintu masuk Mahjong Koi (halaman terpisah, akun yang sama). Hapus baris ini untuk menyembunyikannya.
-const vGame=()=>header()+`<section class="card info"><h2>Game</h2><p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>`+vMahjong()+vMahjong4()+vBooth();
+// Tab Game: satu kartu Mahjong Koi, diketuk -> pilih main sendiri (mahjong/) atau ber-4 (mahjong4/). Tab Foto: iPadBooth (pemilik 17 Des).
+const vGame=()=>header()+`<section class="card info"><h2>Game</h2><p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>`+vMahjong();
+const vMahjong=()=>`<details class="card mj-pilih"><summary><div><h3>Mahjong Koi</h3><p class="small muted">Cocokkan ubin sendirian, atau main bareng teman member.</p></div><span class="btn sm" aria-hidden="true">Main</span></summary>
+  <div class="mj-mode"><a class="btn gold" href="mahjong/">Main sendiri</a><a class="btn ghost" href="mahjong4/">Main ber-4</a></div></details>`;
+const vFoto=()=>header()+`<section class="card info"><h2>Foto</h2><p class="small muted">Foto di iPadBooth toko. Tukar poin jadi tiket, lalu ketik kodenya di iPad booth.</p></section>`+vBooth();
 const vBooth=()=>`<button type="button" class="card" data-ke-booth style="text-align:left;font:inherit;width:100%;cursor:pointer;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Tiket iPadBooth</h3><p class="small muted">Satu sesi foto di booth toko. Tukar poin di tab Tukar.</p></div><span class="btn sm" aria-hidden="true">Tukar</span></button>`;
-function bindGame(){const b=document.querySelector("[data-ke-booth]");if(b)b.onclick=()=>{history.pushState({tab:"tukar"},"");tab="tukar";sel={};render();
+function bindFoto(){const b=document.querySelector("[data-ke-booth]");if(b)b.onclick=()=>{history.pushState({tab:"tukar"},"");tab="tukar";sel={};render();
   requestAnimationFrame(()=>{const s=$("booth-tukar");if(s)s.scrollIntoView({block:"start"})})}}
-const vMahjong4=()=>`<a class="card" href="mahjong4/" style="text-decoration:none;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Mahjong 4 Pemain</h3><p class="small muted">Mahjong aturan Hong Kong bareng 2-4 teman member.</p></div><span class="btn sm" aria-hidden="true">Main</span></a>`;
-const vMahjong=()=>`<a class="card" href="mahjong/" style="text-decoration:none;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Mahjong Koi</h3><p class="small muted">Cocokkan pasangan ubin, main sendiri.</p></div><span class="btn sm" aria-hidden="true">Main</span></a>`;
 /* ===== pelanggan (kolam/pelanggan.sql): tahu dari mana, kritik, ulasan, misi, Sahabat Kolam. Semua dinyalakan pemilik. ===== */
 const TAHU=[["karavan","Lewat karavan"],["teman","Teman"],["ig","Instagram"],["tiktok","TikTok"],["maps","Google Maps"],["lain","Lainnya"]];
 const KKRIT=n=>"kolamkoi-kritik-nanti-"+n;
@@ -1058,8 +1059,8 @@ function vClosed(){return top()+`<section class="card"><h2>Segera dibuka</h2><p 
 function render(){nav();if(!sb){$("app").innerHTML=vClosed();return}
   if(!S&&gagalMuat){$("app").innerHTML=vGagalMuat();$("ulang-muat").onclick=e=>G.sibuk(e.currentTarget,async()=>{await masukAwal();render();await klaimTertunda()});return}
   if(!S){$("app").innerHTML=vAuth();bindAuth();airHero();return}
-  const v={game:vGame,tarik:vTarik,kolam:vKolam,tukar:vTukar,peringkat:vPeringkat,akun:vAkun}[tab]();$("app").innerHTML=v;
-  ({game:bindGame,tarik:bindTarik,tukar:bindTukar,peringkat:bindPeringkat,akun:bindAkun,kolam:startPond}[tab]||(()=>{}))();ikatDompet()}
+  const v={game:vGame,foto:vFoto,tarik:vTarik,kolam:vKolam,tukar:vTukar,peringkat:vPeringkat,akun:vAkun}[tab]();$("app").innerHTML=v;
+  ({foto:bindFoto,tarik:bindTarik,tukar:bindTukar,peringkat:bindPeringkat,akun:bindAkun,kolam:startPond}[tab]||(()=>{}))();ikatDompet()}
 
 /* Sesi tersimpan -> muat data member. Gagal (sinyal lemah/putus): tampil kartu "Coba lagi", bukan layar masuk. */
 let gagalMuat=null;

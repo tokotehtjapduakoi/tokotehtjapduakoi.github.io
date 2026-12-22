@@ -86,7 +86,7 @@ test("QR Selesai: nota online (rincian + tarik kartu koi) dan Kirim nota ke WA p
   await page.getByLabel(/No. WhatsApp pelanggan/).fill("0812-3456-7890");
   const wa = await page.locator("#kirim-wa").getAttribute("href");
   assert.ok(wa.startsWith("https://wa.me/6281234567890?text="), wa);
-  assert.ok(decodeURIComponent(wa).includes("Total Rp30.000") && decodeURIComponent(wa).includes(`/nota/?kode=${kode}`), wa);
+  assert.ok(decodeURIComponent(wa).includes("Total: *Rp30.000* (lunas)") && decodeURIComponent(wa).includes(`/nota/?kode=${kode}`), wa);
   // Halaman nota online (anon): rincian nota ini + tombol tarik kartu koi; kode salah = tidak ditemukan
   const p2 = await context.newPage();
   await p2.goto(`${server.url}/nota/?kode=${kode}`);
@@ -314,5 +314,31 @@ test("Tahap 34: email wajib, WA cadangan, tanpa keduanya hanya dengan alasan yan
   const q = await sql.query("select email, email_samar, status from pos_email_queue order by id desc limit 1");
   assert.deepEqual(q.rows, [{ email: "rina@gmail.com", email_samar: "r***@gmail.com", status: "antre" }]);
   await sql.query("update pos_settings set email_auto = false where id = 1");
+  await context.close();
+});
+
+test("Isi email cepat: akhiran sekali ketuk, tebakan salah ketik hanya saran", async () => {
+  const { context, page, buka } = await bukaHalaman(browser, server);
+  await siap(page, buka);
+  await isiKeranjang(page);
+  await page.getByRole("button", { name: "Bayar", exact: true }).click();
+  await page.getByRole("button", { name: "QRIS" }).click();
+  const em = page.getByLabel("Email pelanggan");
+  await em.fill("rina.putri");
+  await page.getByRole("button", { name: "@gmail.com" }).click();
+  assert.equal(await em.inputValue(), "rina.putri@gmail.com");
+  assert.equal(await page.locator("#email-bantu button[data-akhir]").count(), 0, "domain lengkap: tombol akhiran hilang");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "email-bayar", "fokus kembali ke kolom");
+  await em.fill("rina.putri@gmial.com");
+  await page.getByText("Maksudnya rina.putri@gmail.com?").waitFor();
+  assert.equal(await em.inputValue(), "rina.putri@gmial.com", "tidak diganti diam-diam");
+  await page.getByRole("button", { name: "Ya, ganti" }).click();
+  assert.equal(await em.inputValue(), "rina.putri@gmail.com");
+  await em.fill("budi@proton.me");
+  assert.equal(await page.locator("#email-bantu .tebak").count(), 0);
+  await em.fill("budi@gmail.co");
+  await page.getByRole("button", { name: "Sudah benar" }).click();
+  assert.equal(await page.locator("#email-bantu .tebak").count(), 0, "tebakan ditutup");
+  assert.equal(await em.inputValue(), "budi@gmail.co");
   await context.close();
 });
