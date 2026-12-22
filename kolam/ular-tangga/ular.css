@@ -1,6 +1,6 @@
 /* Ular Tangga Lampion · papan. Dasar dari ../kolam.css dan ../game-bersama/rangka.css.
    Jembatan kayu = naik, arus sungai = turun, kotak 100 = lampion. Semua gerak memakai transform/opacity. */
-.gm-ular{--ut-kayu:#D49A45;--ut-1:#F2B544;--ut-2:#C2313F;--ut-3:#2F7FA8;--ut-4:#F3E7C6;--ut-tinta:#1B1B1B;--ut-kertas:#F3E7C6}
+.gm-ular{--ut-kayu:#D49A45;--ut-1:#F2B544;--ut-2:#D6402E;--ut-3:#2F7FA8;--ut-4:#3FA37A;--ut-tinta:#1B1B1B;--ut-kertas:#F3E7C6}
 .gm-ular .app{gap:12px}
 .ut-meja{display:grid;gap:12px;min-width:0}
 
@@ -44,22 +44,30 @@
   transition:transform var(--d,0ms) var(--gm-keluar)}
 .ut-bidak.ut-jalan{z-index:4}
 .ut-bidak.ut-naik,.ut-bidak.ut-seret{transition-timing-function:cubic-bezier(.5,0,.3,1)}
-.ut-b{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;border:2px solid var(--ut-tinta);
-  box-shadow:0 0 0 1.5px var(--ut-kertas),2px 3px 0 rgb(0 0 0 / .4);font:700 16px/1 var(--f-display);color:var(--ut-tinta);background:var(--ut-1)}
-.ut-p1 .ut-b,.ut-b.ut-p1{background:var(--ut-2);color:#fff}
-.ut-p2 .ut-b,.ut-b.ut-p2{background:var(--ut-3);color:#fff}
-.ut-p3 .ut-b,.ut-b.ut-p3{background:var(--ut-4)}
+/* bidak = lampion kecil (SVG dari ular.js), warna per pemain + nomor */
+.ut-b{display:block;width:100%;height:100%;transform-origin:50% 8%}
+.ut-b svg{display:block;width:100%;height:100%;overflow:visible}
+.lp-bayang{fill:rgb(0 0 0 / .42)}
+.lp-tali{fill:none;stroke:var(--emas);stroke-width:2;stroke-linecap:round}
+.lp-topi{fill:var(--emas);stroke:var(--ut-tinta);stroke-width:1.5}
+.lp-badan{fill:var(--ut-1);stroke:var(--ut-tinta);stroke-width:2}
+.lp-rusuk{fill:none;stroke:rgb(0 0 0 / .28);stroke-width:1.2}
+.lp-kilau{fill:#fff;opacity:.38}
+.lp-no{font:700 15px var(--f-display);fill:var(--ut-tinta)}
+.ut-p1 .lp-badan{fill:var(--ut-2)}.ut-p2 .lp-badan{fill:var(--ut-3)}.ut-p3 .lp-badan{fill:var(--ut-4)}
+.ut-p1 .lp-no,.ut-p2 .lp-no,.ut-p3 .lp-no{fill:#fff}
 .ut-seret .ut-b{animation:ut-putar .76s linear}
 .ut-naik .ut-b{animation:ut-kilau .76s ease-out}
 @keyframes ut-putar{to{transform:rotate(-360deg)}}
+.ut-seret .ut-b{transform-origin:50% 50%}
 @keyframes ut-kilau{40%{transform:scale(1.25);filter:brightness(1.35)}}
 
 /* daftar pemain */
 .ut-sisi{display:grid;gap:10px;min-width:0;align-content:start}
 .ut-pemain{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:6px}
-.ut-pemain li{display:grid;grid-template-columns:28px 1fr;column-gap:8px;align-items:center;padding:6px 10px;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:12px;min-width:0}
-.ut-pemain .ut-b{width:28px;height:28px;grid-row:1 / 3;font-size:15px;box-shadow:none}
-.ut-pemain b{font:600 16px/1.2 var(--f-display);letter-spacing:.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ut-pemain li{display:grid;grid-template-columns:30px 1fr;column-gap:6px;align-items:center;padding:6px 7px;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:12px;min-width:0}
+.ut-pemain .ut-b{width:30px;height:30px;grid-row:1 / 3}
+.ut-pemain b{font:600 16px/1.2 var(--f-display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ut-di{font-size:14px;line-height:1.2;color:var(--muted)}
 .ut-pemain li.ut-aktif{border-color:var(--emas);background:color-mix(in srgb,var(--emas) 16%,transparent)}
 
@@ -98,7 +106,6 @@
 .gm-tutor-gambar .tu-k100{fill:var(--marun)}
 .gm-tutor-gambar .tu-t{font:600 14px var(--f-display);fill:var(--ink)}
 .gm-tutor-gambar .tu-k100 + .tu-t{fill:#F3E7C6}
-.gm-tutor-gambar .tu-b{fill:#F2B544;stroke:#1B1B1B;stroke-width:2.5}
 .gm-tutor-gambar .tu-d{fill:#F3E7C6;stroke:#1B1B1B;stroke-width:3}
 .gm-tutor-gambar .tu-dt{fill:#1B1B1B}
 .gm-tutor-gambar .tu-jb{fill:none;stroke:#D49A45;stroke-width:5;stroke-linecap:round}

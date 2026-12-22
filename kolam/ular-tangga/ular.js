@@ -111,6 +111,14 @@
     });
     return '<svg class="ut-jalur" viewBox="0 0 100 100" aria-hidden="true">' + s + '</svg>';
   }
+  // Bidak = lampion kecil: gantungan, tutup emas, badan berwarna, nomor pemain di tengah.
+  function lampIsi(i) {
+    return '<path class="lp-tali" d="M20 1v4M20 35v4"/><rect class="lp-topi" x="13" y="4.5" width="14" height="4" rx="1.5"/>' +
+      '<ellipse class="lp-bayang" cx="21.8" cy="22.6" rx="14" ry="12.5"/><ellipse class="lp-badan" cx="20" cy="20.5" rx="14" ry="12.5"/><path class="lp-rusuk" d="M13.5 9.8C9 16 9 25 13.5 31.2M26.5 9.8C31 16 31 25 26.5 31.2"/>' +
+      '<ellipse class="lp-kilau" cx="14.5" cy="15" rx="3" ry="5"/><rect class="lp-topi" x="14" y="32" width="12" height="3.5" rx="1.5"/>' +
+      '<text class="lp-no" x="20" y="26" text-anchor="middle">' + (i + 1) + '</text>';
+  }
+  function lamp(i) { return '<svg viewBox="0 0 40 40" aria-hidden="true">' + lampIsi(i) + '</svg>'; }
   function bukaMain() {
     view = "main"; sesi++; sibuk = false; pelaku = -1;
     if (location.hash !== "#main") { try { history.pushState(null, "", "#main"); } catch (e) { location.hash = "main"; } }
@@ -122,8 +130,8 @@
     }
     var token = "", daftar = "";
     for (i = 0; i < np; i++) {
-      token += '<div class="ut-bidak ut-p' + i + '" data-p="' + i + '"><span class="ut-b">' + (i + 1) + '</span></div>';
-      daftar += '<li data-p="' + i + '"><span class="ut-b ut-p' + i + '" aria-hidden="true">' + (i + 1) + '</span><b></b><span class="ut-di"></span></li>';
+      token += '<div class="ut-bidak ut-p' + i + '" data-p="' + i + '"><span class="ut-b">' + lamp(i) + '</span></div>';
+      daftar += '<li data-p="' + i + '"><span class="ut-b ut-p' + i + '" aria-hidden="true">' + lamp(i) + '</span><b></b><span class="ut-di"></span></li>';
     }
     app.innerHTML = R.kepala(JUDUL, { balik: "#", label: "Kembali ke pilihan main" }) +
       '<div class="ut-meja">' +
@@ -159,7 +167,7 @@
       var k = teman.indexOf(i), ramai = teman.length > 1, st = e.style;
       st.setProperty("--c", rc ? rc.c : i); st.setProperty("--y", rc ? 9 - rc.r : 10);
       st.setProperty("--ox", ramai ? OX[k] + "%" : "0%"); st.setProperty("--oy", ramai ? OY[k] + "%" : "0%");
-      st.setProperty("--s", ramai ? 0.56 : 0.8);
+      st.setProperty("--s", ramai ? 0.6 : 1);
       st.setProperty("--d", (siapa == null || siapa === i ? ms || 0 : Math.min(ms || 0, 160)) + "ms");
     });
   }
@@ -198,7 +206,7 @@
       if (tanda !== sesi) return;
       if (n >= g.jalur.length) return pindah();
       pos[p] = g.jalur[n]; letak(d, p); R.Bunyi.taruh(n); n++; status(nama(p) + " di kotak " + pos[p]);
-      if (!R.ringan() && dalam.animate) dalam.animate([{ transform: "translateY(0)" }, { transform: "translateY(-30%) scale(1.1)" }, { transform: "translateY(0)" }], { duration: d + 20, easing: "ease-out" });
+      if (!R.ringan() && dalam.animate) dalam.animate([{ transform: "translateY(0) rotate(0)" }, { transform: "translateY(-34%) rotate(-9deg) scale(1.08)" }, { transform: "translateY(0) rotate(0)" }], { duration: d + 20, easing: "ease-out" });
       return tunggu(d + 40).then(loncat);
     }
     function pindah() {
@@ -273,7 +281,7 @@
   /* ---------- tutorial (gambar tetap dari kode) ---------- */
   function mini(isi) { return '<svg viewBox="0 0 320 180" aria-hidden="true">' + isi + '</svg>'; }
   function petak(x, y, n, kelas) { return '<rect class="tu-k ' + (kelas || "") + '" x="' + x + '" y="' + y + '" width="44" height="44"/><text class="tu-t" x="' + (x + 6) + '" y="' + (y + 17) + '">' + n + '</text>'; }
-  function koin(x, y) { return '<circle class="tu-b" cx="' + x + '" cy="' + y + '" r="11"/>'; }
+  function koin(x, y) { return '<g class="ut-p0" transform="translate(' + (x - 15) + ' ' + (y - 16) + ') scale(.76)">' + lampIsi(0) + '</g>'; }
   var PANAH = '<defs><marker id="tu-pk" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="tu-pk"/></marker></defs>';
   var TUTOR = [
     { judul: "Lempar dadu, maju sesuai angkanya", teks: "Semua bidak mulai dari luar papan. Ketuk dadu, lalu bidakmu maju sebanyak angka dadu. Dapat 6, kamu melempar sekali lagi. Angka 6 yang ketiga berturut-turut hangus.",
