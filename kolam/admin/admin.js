@@ -174,7 +174,7 @@ function bindQris(){const putus=async(id,ok)=>{if(busy)return;let note="";
 
 /* ---------- Laporan voucher (pemilik) ---------- */
 /* ---------- Pelanggan (kolam/pelanggan.sql): sakelar, corong, kritik, biaya promo. Pemilik + login 2 langkah. ---------- */
-let pelAtur=null,pelCorong=null,pelKritik=null,pelBiaya=null,kabarR=null,kabarK="lama",kabarL=null,promoD=null,promoEdit=null;
+let pelAtur=null,pelCorong=null,pelKritik=null,pelBiaya=null,kabarR=null,kabarK="lama",kabarL=null,promoD=null,promoEdit=null,hadiahD=null,hadiahEdit=null;
 const SAKELAR=[["tahu_dari_aktif","Tanya \"Tahu Koi dari mana?\" sesudah daftar"],["kritik_aktif","Kritik & saran sesudah klaim nota"],
   ["ulasan_aktif","Ajakan ulasan Google di kunjungan kedua (tanpa hadiah)"],["sahabat_aktif","Tingkat Sahabat Kolam"],["misi_aktif","Misi mingguan"]];
 const ANGKA=[["sahabat_kunjungan","Kunjungan untuk jadi Sahabat"],["sahabat_hari","Dihitung dalam (hari)"],["sahabat_tenggang","Masa tenggang (hari)"],
@@ -186,6 +186,7 @@ async function vPelanggan(){if(!ownerMfa())return head()+terkunci("Pelanggan","b
   catch(e){if(KoiMfa.sesiHabis(e))throw e;return head()+`<section class="card"><h2>Pelanggan</h2><p class="small muted">Jalankan kolam/pelanggan.sql di Supabase untuk membuka bagian ini.</p></section>`}
   if(owner())try{pelBiaya=pelBiaya||await rpc("kk_biaya_promo")}catch(e){pelBiaya=null}
   if(owner())try{promoD=promoD||await rpc("kk_promo_daftar")}catch(e){promoD=null}
+  if(owner())try{hadiahD=hadiahD||await q(sb.from("kk_rewards").select("points,name,detail").order("points"))}catch(e){hadiahD=null}
   try{kabarR=kabarR||await rpc("kk_kabar_ringkas");kabarL=kabarL||await rpc("kk_kabar_kelompok",{p_kelompok:kabarK})}catch(e){kabarR=null;kabarL=null}
   const P=pelAtur.program||{},W=pelCorong.minggu||[],mx=Math.max(1,...W.map(w=>w.nota));
   const daftarAsal=(o)=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="row"><span>${esc(TAHU_N[k]||k)}</span><b>${n}</b></div>`).join("")||`<p class="small muted">Belum ada member baru 30 hari ini.</p>`;
@@ -204,7 +205,7 @@ async function vPelanggan(){if(!ownerMfa())return head()+terkunci("Pelanggan","b
   ${pelKritik.length?pelKritik.map(k=>`<div class="kritik${k.bintang<=2?" buruk":""}"><div class="row"><b>${"★".repeat(k.bintang)}${"☆".repeat(5-k.bintang)}</b><span class="small muted">${esc(k.nama)} · ${esc(k.nota)} · ${esc(tglId(k.at))}</span></div>
     ${k.isi?`<p style="margin:4px 0">${esc(k.isi)}</p>`:`<p class="small muted" style="margin:4px 0">(tanpa tulisan)</p>`}<button type="button" class="btn sm ghost" data-kritik-beres="${k.id}">Tandai selesai</button></div>`).join("")
     :`<p class="small muted">Belum ada kritik baru.</p>`}</section>
-  ${owner()?vMesinPromo():""}${vKabar()}${owner()?vBiayaPromo():""}`}
+  ${owner()?vHadiahAtur():""}${owner()?vMesinPromo():""}${vKabar()}${owner()?vBiayaPromo():""}`}
 const JENIS_P={rupiah:"Potongan Rp",persen:"Diskon %",produk:"Produk gratis / khusus",tarikan:"Tarikan koi",poin:"Poin"};
 const SASARAN_P={semua:"Semua pembeli",baru:"Member baru (30 hari)",sahabat:"Sahabat Kolam",ultah:"Ulang tahun (±7 hari)",kelompok:"Harga kelompok (sakelar mati)"};
 const HARI_A=["Sen","Sel","Rab","Kam","Jum","Sab","Min"];
@@ -248,6 +249,27 @@ function bindMesinPromo(){const ulang=async()=>{promoD=null;await render()};cons
       kode:$("pm-kode").value,sasaran:$("pm-sas").value,kuota_bulan:n("pm-kuota"),per_member_bulan:n("pm-pm"),maks_diskon:n("pm-maks"),biaya_per_pakai:n("pm-biaya"),aktif:$("pm-aktif").checked};
     if(!p.nama.trim())return toast("Nama promo belum diisi.");if(!+p.kuota_bulan)toast("Kuota per bulan 0: promo belum akan berlaku.");
     try{await rpc("kk_promo_simpan",{p});promoEdit=null;toast("Promo tersimpan.");await ulang()}catch(x){toast(errMsg(x))}})}
+/* ---------- Hadiah tukar poin (kk_rewards), pemilik isi sendiri: kolam/hadiah-atur.sql ---------- */
+function vHadiahAtur(){const D=hadiahD;if(!D)return "";const e=hadiahEdit;
+  const form=`<div style="display:grid;gap:10px;margin-top:10px">
+  <label for="hd-nama">Nama hadiah<input id="hd-nama" class="txt" style="text-transform:none" maxlength="60" value="${esc(e&&e.name||"")}" placeholder="mis. Paket Teman Tarik"></label>
+  <label for="hd-isi">Isi hadiah (yang dilihat pelanggan)<input id="hd-isi" class="txt" style="text-transform:none" maxlength="160" value="${esc(e&&e.detail||"")}" placeholder="mis. 2 minuman SIZE M + 1 roti"></label>
+  <label for="hd-poin">Harga dalam poin<input id="hd-poin" class="txt" inputmode="numeric" value="${esc(e&&e.points||"")}"></label>
+  <div class="row" style="gap:8px"><button type="button" class="btn" id="hd-simpan">${e&&e.points?"Simpan perubahan":"Tambah hadiah"}</button>${e&&e.points?`<button type="button" class="btn ghost" id="hd-batal">Batal ubah</button>`:""}</div></div>`;
+  return `<section class="card"><h2>Hadiah tukar poin</h2>
+  <p class="small muted">Daftar ini yang tampil di tab Tukar Kolam Koi. Voucher yang sudah ditukar tidak ikut berubah. Tiap hadiah = biaya promo: hitung HPP dan kuotanya dulu.</p>
+  <div class="list">${D.map(r=>`<div class="row kabar-baris"><span><b>${esc(r.name)}</b> · ${r.points} poin<br><span class="small muted">${esc(r.detail)}</span></span>
+    <span class="row" style="gap:6px"><button type="button" class="btn sm ghost" data-hd-ubah="${r.points}">Ubah</button><button type="button" class="btn sm ghost" data-hd-hapus="${r.points}" aria-label="Hapus hadiah ${esc(r.name)}">Hapus</button></span></div>`).join("")||`<p class="small muted">Belum ada hadiah.</p>`}</div>
+  <details${e?" open":""}><summary class="btn ghost" style="display:grid;place-items:center">${e&&e.points?"Ubah hadiah":"Tambah hadiah"}</summary>${form}</details></section>`}
+function bindHadiahAtur(){if(!hadiahD)return;const ulang=async()=>{hadiahD=null;await render()};
+  const pesan=x=>/kk_hadiah_|function|schema cache/i.test(String(x&&x.message))?"Alat hadiah belum dipasang. Jalankan kolam/hadiah-atur.sql di Supabase.":errMsg(x);
+  document.querySelectorAll("[data-hd-ubah]").forEach(b=>b.onclick=()=>{hadiahEdit={...hadiahD.find(r=>String(r.points)===b.dataset.hdUbah)};render()});
+  document.querySelectorAll("[data-hd-hapus]").forEach(b=>b.onclick=e=>{const r=hadiahD.find(x=>String(x.points)===b.dataset.hdHapus);if(!r||!confirm(`Hapus hadiah "${r.name}" (${r.points} poin)? Voucher yang sudah ditukar tetap berlaku.`))return;
+    G.sibuk(e.currentTarget,async()=>{try{await rpc("kk_hadiah_hapus",{p_poin:r.points});hadiahEdit=null;toast("Hadiah dihapus.");await ulang()}catch(x){toast(pesan(x))}})});
+  const bt=$("hd-batal");if(bt)bt.onclick=()=>{hadiahEdit=null;render()};
+  const s=$("hd-simpan");if(s)s.onclick=e=>G.sibuk(e.currentTarget,async()=>{const poin=+$("hd-poin").value.replace(/\D/g,""),nama=$("hd-nama").value.trim(),isi=$("hd-isi").value.trim();
+    if(nama.length<2)return toast("Nama hadiah belum diisi.");if(!poin)return toast("Harga poin diisi angka.");
+    try{await rpc("kk_hadiah_simpan",{p_lama:hadiahEdit&&hadiahEdit.points||null,p_poin:poin,p_nama:nama,p_isi:isi});hadiahEdit=null;toast("Hadiah tersimpan.");await ulang()}catch(x){toast(pesan(x))}})}
 const KABAR_K={lama:"Lama tidak datang (14-60 hari)",cap_hampir:"Kartu cap tinggal sedikit",hadiah:"Hadiah belum diambil",sahabat:"Sahabat Kolam"};
 const KABAR_PESAN={lama:n=>`Halo ${n}, sudah lama nggak mampir ke karavan Tjap Dua Koi. Kartu capmu masih nunggu. Kalau lewat, mampir ya.`,
   cap_hampir:(n,s)=>`Halo ${n}, kartu cap Kolam Koi kamu tinggal ${s} cap lagi buat dapat hadiah. Ditunggu di karavan Tjap Dua Koi.`,
@@ -279,7 +301,7 @@ function vBiayaPromo(){const B=pelBiaya;if(!B)return `<section class="card"><h2>
   ${(B.baris||[]).map((r,i)=>`<tr><td>${esc(r.item)}</td><td>${r.dipakai}</td><td><input class="txt" style="max-width:110px" inputmode="numeric" aria-label="Biaya ${esc(r.item)}" data-biaya-item="${esc(r.item)}" value="${r.biaya??""}"></td></tr>`).join("")}</tbody></table>
   <label for="pl-anggaran">Anggaran promo per bulan (Rp)<input id="pl-anggaran" class="txt" inputmode="numeric" value="${B.anggaran||""}"></label>
   <button type="button" class="btn" id="pl-biaya-simpan">Simpan biaya &amp; anggaran</button></section>`}
-function bindPelanggan(){bindKabar();bindMesinPromo();const ulang=async()=>{pelAtur=pelCorong=pelKritik=pelBiaya=null;await render()};
+function bindPelanggan(){bindKabar();bindMesinPromo();bindHadiahAtur();const ulang=async()=>{pelAtur=pelCorong=pelKritik=pelBiaya=null;await render()};
   const angka=v=>{const t=String(v).replace(/\D/g,"");return t===""?NaN:+t};
   document.querySelectorAll("[data-pl-sakelar]").forEach(c=>c.onchange=async()=>{try{await rpc("kk_pelanggan_set",{p_key:c.dataset.plSakelar,p_value:c.checked?1:0});toast(c.checked?"Dinyalakan.":"Dimatikan.");pelAtur=null}catch(e){c.checked=!c.checked;toast(errMsg(e))}});
   const s=$("pl-simpan");if(s)s.onclick=e=>G.sibuk(e.currentTarget,async()=>{try{for(const i of document.querySelectorAll("[data-pl-angka]")){const v=angka(i.value);if(isNaN(v))throw new Error("Isi angka saja.");

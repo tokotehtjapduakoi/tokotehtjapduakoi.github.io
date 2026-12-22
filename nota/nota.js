@@ -65,7 +65,7 @@ function miring(){const k=document.querySelector(".kartu.siap");if(!k||diam.matc
 
 async function muat(){
   if(kode.length!==10){app.innerHTML=kepala+`<section class="klaim galat-nota" aria-labelledby="gn-j"><img src="/assets/logo.png" alt="" width="88" height="88"><h2 id="gn-j">Notanya belum terbaca</h2><p>Kode di tautan ini terpotong, jadi notamu belum bisa dibuka.</p><ol><li>Scan lagi QR di nota kertas atau di layar kasir.</li><li>Pastikan seluruh kotak QR masuk ke kamera.</li></ol><a class="btn" href="/kolam/">Buka Kolam Koi</a><a class="btn ghost" href="https://wa.me/${encodeURIComponent(C.waNomor||"6285609299888")}?text=${encodeURIComponent("Halo Koi, QR notaku tidak terbaca.")}" target="_blank" rel="noopener">Tanya lewat WhatsApp</a></section>`;return}
-  app.innerHTML=kepala+`<p class="muted tengah">Membuka nota…</p>`;
+  app.innerHTML=kepala+`<div class="pemuat-teh" role="status"><span class="pt-gelas" aria-hidden="true"><i class="pt-tuang"></i><i class="pt-isi"></i></span><p class="muted">Menarik notamu…</p></div>`;
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),12000);
   let d;
   try{const r=await fetch(`${C.supabaseUrl}/rest/v1/rpc/pos_nota_publik`,{method:"POST",signal:ctl.signal,
