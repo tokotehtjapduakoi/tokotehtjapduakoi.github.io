@@ -142,3 +142,22 @@ def test_batal_tahap34(db, t):
     d = json.loads(db.sql("select pos_wa_laporan()", sebagai=t.pemilik)[0][0])
     assert "email" not in d and "terkirim" in d
     assert t.checkout(t.payload(code="QQQQQ23456"))["no"].startswith("K")
+
+
+def test_tahap35_kartu_hadiah_cap_dan_batal(db, t):
+    atur(db, t, email_auto=True)
+    db.sql("insert into kk_program(key, value) values ('cap_aktif', 1), ('cap_min', 20000) on conflict (key) do update set value = excluded.value")
+    db.sql("delete from kk_rewards; insert into kk_rewards(points, name, detail) values (30, '1 minuman SIZE M gratis', ''), (12, 'Upgrade ke SIZE L', '')")
+    n = jual(db, t, t.payload(code="KKKKK23456", email="rina@gmail.com"))
+    b = ambil(db)["rows"][0]
+    assert b["tarikan"] == n["pulls"] > 0 and b["sampai"] == n["expires_at"]
+    assert b["hadiah"] == {"poin": 30, "nama": "1 minuman SIZE M gratis"} and b["cap"] is True
+    db.sql("update pos_email_queue set taken_at = null; update kk_program set value = 0 where key = 'cap_aktif'; update kk_receipts set held = true")
+    b = ambil(db)["rows"][0]
+    assert b["cap"] is False and b["tarikan"] == 0                    # cap mati / kode ditahan: tidak dijanjikan di email
+    for siapa in (t.kasir, t.pemilik, ANON):
+        with pytest.raises(SqlError, match="permission denied"):
+            db.sql("select pos_email_ambil(5)", sebagai=siapa)
+    db.sql("update pos_email_queue set taken_at = null")
+    db.sql((AKAR / "kasir" / "batal-tahap35.sql").read_text(encoding="utf-8"))
+    assert "tarikan" not in ambil(db)["rows"][0]

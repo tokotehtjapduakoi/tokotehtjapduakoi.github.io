@@ -86,7 +86,7 @@ test("QR Selesai: nota online (rincian + tarik kartu koi) dan Kirim nota ke WA p
   await page.getByLabel(/No. WhatsApp pelanggan/).fill("0812-3456-7890");
   const wa = await page.locator("#kirim-wa").getAttribute("href");
   assert.ok(wa.startsWith("https://wa.me/6281234567890?text="), wa);
-  assert.ok(decodeURIComponent(wa).includes("Total Rp30.000") && decodeURIComponent(wa).includes(`/nota/?kode=${kode}`), wa);
+  assert.ok(decodeURIComponent(wa).includes("Total: *Rp30.000* (lunas)") && decodeURIComponent(wa).includes(`/nota/?kode=${kode}`), wa);
   // Halaman nota online (anon): rincian nota ini + tombol tarik kartu koi; kode salah = tidak ditemukan
   const p2 = await context.newPage();
   await p2.goto(`${server.url}/nota/?kode=${kode}`);
