@@ -31,6 +31,8 @@ create table if not exists auth.users(
   email text unique,
   encrypted_password text,
   raw_user_meta_data jsonb default '{}',
+  raw_app_meta_data jsonb default '{}',
+  email_confirmed_at timestamptz,
   created_at timestamptz default now(),
   updated_at timestamptz
 );
