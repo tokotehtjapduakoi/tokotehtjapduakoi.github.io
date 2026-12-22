@@ -196,6 +196,7 @@
 
   function pasangSumber() {
     var t = data.track;
+    dipasang = Date.now(); // dicatat sebelum link datang, supaya cek berikutnya tidak memasang ulang
     linkFile(t).then(function (u) {
       if (!mendengar || !data.track || data.track.id !== t.id) return; // sudah berhenti / lagu sudah berganti lagi
       audio.src = u; // mutu hemat bawaan (pemilik 23 Des: hemat data di balik layar, tanpa ditulis ke pelanggan)
