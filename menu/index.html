@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://*.supabase.co; connect-src 'self' https://*.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#F6EFDF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c2219" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light">
 <title>Menu Teh Tarik Tjap Dua Koi · Milk tea / teh susu Samarinda</title>
 <meta name="description" content="Menu dan harga Toko Teh Tjap Dua Koi: Teh Tarik Tjap Dua Koi (milk tea / teh susu kopitiam) dalam empat rasa: original, Milo, matcha, houjicha. Mahakam Lampion Garden, Samarinda. Pesan atas nama, bayar QRIS, ambil di kasir.">
@@ -165,6 +167,59 @@ a{color:var(--hijau)}
 @keyframes g-kirim-teks{0%,30%{opacity:0;transform:translateY(10px)}48%{opacity:1;transform:none}74%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#g-kirim{display:none}}
 html.ringan #g-kirim{display:none}  /* mode ringan bersama (Gerak) menandai <html class="ringan"> */
+
+/* ===== Poles 22 Des (gelombang 3): cup per rasa, tombol + awal, garis tahap, simpan QRIS, galat per kolom, mode gelap ===== */
+::selection{background:color-mix(in srgb,var(--emas) 45%,transparent)}
+input{caret-color:var(--hijau)}
+.grup .rasa{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:12px;align-items:start}
+.rasa .cup{width:52px;height:auto;aspect-ratio:400/587;margin-top:4px;filter:drop-shadow(0 4px 5px rgba(14,77,50,.18));transform-origin:50% 90%}
+.rasa .isi{min-width:0}
+.rasa .cup.loncat{animation:g-loncat .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes g-loncat{30%{transform:translateY(-8px) rotate(-6deg) scale(1.06)}60%{transform:translateY(0) rotate(3deg)}}
+.step .plus-awal{border-radius:50%;background:var(--hijau);border-color:var(--hijau);color:#fff;font-size:24px;line-height:1}
+.step button{transition:transform .12s ease}.step button:active{transform:scale(.92)}
+.tahap{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin:12px 0 6px;padding:0}
+.tahap li{position:relative;display:grid;justify-items:center;gap:5px;text-align:center;font-size:14px;line-height:1.2;color:var(--muted)}
+.tahap li::before{content:"";position:relative;z-index:1;width:16px;height:16px;border-radius:50%;border:2px solid var(--garis);background:#fff;box-sizing:border-box}
+.tahap li::after{content:"";position:absolute;top:7px;left:calc(-50% + 10px);right:calc(50% + 10px);height:2px;background:var(--garis)}
+.tahap li:first-child::after{display:none}
+.tahap li.sudah{color:var(--hijau)}.tahap li.sudah::before{background:var(--hijau);border-color:var(--hijau)}.tahap li.sudah::after{background:var(--hijau)}
+.tahap li[aria-current]{color:var(--tinta);font-weight:700}
+.tahap li[aria-current]:not(.sudah)::before{border-color:var(--marun);background:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--marun) 18%,transparent)}
+.tahap li[aria-current]::after{background:var(--hijau)}
+.simpan-qris{display:flex;align-items:center;justify-content:center;max-width:320px;min-height:44px;margin:4px auto 0;border-radius:12px;border:1.5px solid var(--hijau);color:var(--hijau);font-weight:700;text-decoration:none}
+.simpan-qris{transition:background-color .15s ease}.simpan-qris:hover{background:color-mix(in srgb,var(--hijau) 8%,transparent)}
+button,a{touch-action:manipulation}
+.tip-qris{max-width:320px;margin:6px auto 0;font-size:14px;color:var(--muted);text-align:center}
+.promo-ok[hidden]{display:none}
+.galat-kolom{margin:-4px 2px 0;font-size:14px;color:var(--marun)}
+input[aria-invalid="true"]{border-color:var(--marun);box-shadow:0 0 0 2px color-mix(in srgb,var(--marun) 18%,transparent)}
+@media (prefers-reduced-motion:reduce){.rasa .cup.loncat{animation:none}.step button{transition:none}}
+html.ringan .rasa .cup.loncat{animation:none}
+/* Mode gelap ikut HP (karavan buka malam): latar hijau gelap seperti Kolam; kartu pesanan tetap kertas nota; QRIS tetap putih */
+@media (prefers-color-scheme:dark){
+  :root{color-scheme:dark}
+  body{background:#0c2219;--tinta:#efe7d4;--muted:#b9c4ba;--garis:#2d4b3c;color:var(--tinta)}
+  .item,.bar,input,.step button,.aksi button,.chips button,#saran .chips2 button,.nota-btn{background:#12352a}
+  .panel,#saran{background:#0f2c22}
+  .item{box-shadow:3px 3px 0 rgba(0,0,0,.35)}
+  h2,.tjap,#saran .jdl,.lencana{color:var(--emas)}
+  .catatan,.galat,.peringatan,.galat-kolom,.sisa.mepet,.sisa.mepet .hitung{color:#f2a49b}
+  .item>b,.grup .rasa h3,.var span b,.step button,.aksi button,#saran .chips2 button,.nota-btn,.simpan-qris{color:#a6dcb9}
+  .step .plus-awal,.tambah{background:#1f7a4f;border-color:#1f7a4f;color:#fff}
+  .badge-harga{box-shadow:0 0 0 2px #12352a,0 0 0 3px var(--emas)}
+  .rasa .cup{filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
+  input[aria-invalid="true"]{border-color:#f2a49b}
+  h1,a:not(.klaim):not(.nota-btn):not(.simpan-qris){color:#a6dcb9}
+  .kartu-pesanan a.wa{color:var(--hijau)}
+  .g-bisu{color:#a6dcb9;border-color:#3d6250}
+  .kepala{--stempel:#ec7b70}
+  .item.kartu-pesanan{--tinta:#1d2a22;--muted:#5f6b63;--garis:#e7dcc3;background:#F6EFDF;color:var(--tinta)}
+  .kartu-pesanan .aksi button,.kartu-pesanan .nota-btn{background:#fff;color:var(--hijau)}
+  .kartu-pesanan .simpan-qris{color:var(--hijau)}
+  .kartu-pesanan .peringatan,.kartu-pesanan .galat{color:var(--marun)}
+  .kartu-pesanan .aksi button.utama{background:var(--marun);color:#fff}
+}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -181,14 +236,16 @@ html.ringan #g-kirim{display:none}  /* mode ringan bersama (Gerak) menandai <htm
 <div id="status"></div>
 <div id="menu"><div data-g-pemuat="Tehnya lagi ditarik, menu segera muncul…"><p class="muted">Memuat menu…</p></div></div>
 <div class="item" id="kartu-koi"><img class="kartu-koi-logo" src="../assets/logo.png" alt="" width="44" height="44"><b>Jangan lupa kartu koimu</b>
-  <p class="muted" style="margin:6px 0 0">Setiap pembelian dapat nota dan kartu koi lewat QR di HP kasir. Belum ditawari? Minta saja ke kasir<span id="lapor"></span>.</p></div>
+  <p class="muted" style="margin:6px 0 0">Beli langsung di karavan? Minta QR nota di HP kasir<span id="lapor"></span>. Pesan lewat halaman ini? Tombol nota dan kartu koi muncul di kartu pesananmu setelah kasir menekan Lunas.</p></div>
 <p class="kaki"><a href="https://instagram.com/tokoteh.tjapduakoi" target="_blank" rel="noopener">@tokoteh.tjapduakoi</a></p>
 </main>
 <div class="bar" id="bar" hidden><div class="in">
   <div id="keranjang" aria-label="Pesananmu"></div>
   <div id="saran" hidden></div>
-  <input id="nama" maxlength="30" autocomplete="off" placeholder="Nama kamu (wajib, untuk dipanggil)" aria-label="Nama pemesan">
-  <input id="hp" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="No. WhatsApp untuk kirim nota (boleh kosong)" aria-label="Nomor WhatsApp untuk kirim nota, boleh kosong">
+  <input id="nama" maxlength="30" autocomplete="off" placeholder="Nama kamu (wajib, untuk dipanggil)" aria-label="Nama pemesan" aria-describedby="galat-nama">
+  <p class="galat-kolom" id="galat-nama" aria-live="polite" hidden></p>
+  <input id="hp" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="No. WhatsApp untuk kirim nota (boleh kosong)" aria-label="Nomor WhatsApp untuk kirim nota, boleh kosong" aria-describedby="galat-hp">
+  <p class="galat-kolom" id="galat-hp" aria-live="polite" hidden></p>
   <label class="promo-ok" id="promo-wrap" hidden><input type="checkbox" id="promo"> Boleh kirimi saya info promo lewat WhatsApp</label>
   <button class="kirim" id="kirim" type="button">Kirim pesanan</button>
   <p class="galat" id="pesan" role="status"></p>
@@ -196,6 +253,6 @@ html.ringan #g-kirim{display:none}  /* mode ringan bersama (Gerak) menandai <htm
 <script src="../kasir/config.js"></script>
 <script src="../assets/sumber.js?v=1" defer></script>
 <script src="../assets/gerak.js?v=5"></script>
-<script src="menu.js?v=9"></script>
+<script src="menu.js?v=10"></script>
 </body>
 </html>
