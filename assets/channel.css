@@ -1,0 +1,78 @@
+/* Channel Koi: chip "sedang diputar" + pemutar mini. Dimuat oleh assets/channel.js hanya bila ada siaran.
+   Warna ikut halaman: beranda (krem, garis hitam) dan Kolam (krem terang / hijau gelap lewat token --paper/--ink). */
+.ch{--ch-bg:var(--paper,#FFFDF7);--ch-ink:var(--ink,#1F2A25);--ch-muted:var(--muted,#5B6660);--ch-aksen:var(--hijau,#0E4D32);
+  --ch-emas:var(--emas,#C9A24B);--ch-marun:var(--marun,#7A1F2B);--ch-garis:#1F2A25;
+  position:fixed;z-index:20;box-sizing:border-box;color:var(--ch-ink);background:var(--ch-bg);
+  font:500 15px/1.3 "Atkinson Hyperlegible Next",system-ui,-apple-system,"Segoe UI",sans-serif;
+  border:2.5px solid var(--ch-garis);box-shadow:4px 4px 0 var(--ch-garis);
+  transition:opacity .2s ease,visibility .2s,transform .2s ease}
+.ch *,.ch *::before,.ch *::after{box-sizing:border-box}
+/* beranda: chip ikut alur halaman (di bawah jam buka), jadi tidak pernah menutupi tombol pesan/bayar */
+.ch[data-tempat="beranda"]{position:relative;z-index:auto;width:min(480px,100%);margin:14px auto 4px;border-radius:22px;text-align:left}
+/* tombol mini melayang (hanya saat mendengar & chip sudah tergulir lewat): bisu/bunyikan, ukuran = tombol musik lama */
+.ch-mini{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:20;
+  width:56px;height:56px;padding:0;border-radius:50%;border:2.5px solid #1F2A25;box-shadow:3px 3px 0 #1F2A25;cursor:pointer;
+  background:radial-gradient(circle,transparent 0 30%,rgba(255,255,255,.10) 31% 32%,transparent 33% 45%,rgba(255,255,255,.10) 46% 47%,transparent 48%),#141a17;
+  display:grid;place-items:center;opacity:0;visibility:hidden;transform:translateY(8px);
+  transition:opacity .2s ease,visibility .2s,transform .2s ease;-webkit-tap-highlight-color:transparent}
+.ch-mini.is-tampil{opacity:1;visibility:visible;transform:none}
+.ch-mini:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #1F2A25}
+.ch-mini:focus-visible{outline:3px solid #C9A24B;outline-offset:2px}
+.ch-mini img{width:24px;height:24px;border-radius:50%;background:#C9A24B}
+.ch-mini.is-nyala img{animation:ch-putar 3.2s linear infinite}
+.ch-mini b{position:absolute;right:-4px;bottom:-4px;width:24px;height:24px;border-radius:50%;background:#C9A24B;border:2px solid #1F2A25;display:grid;place-items:center}
+.ch-mini svg{width:14px;height:14px;fill:none;stroke:#1F2A25;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ch-mini[aria-pressed="true"] .gel{display:none}
+@media (prefers-reduced-motion:reduce){.ch-mini{transition:none}.ch-mini.is-nyala img{animation:none}}
+.ch[data-tempat="kolam"]{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));
+  bottom:calc(var(--ch-bawah,0px) + 8px);border-radius:18px;max-width:560px;margin:0 auto}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ch[data-tempat="kolam"]{--ch-garis:#000;--ch-aksen:var(--koi,#6FC29A);--ch-emas:#E2BE62}}
+
+/* baris chip */
+.ch__baris{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 8px;min-height:56px}
+.ch__piring{flex:none;position:relative;width:40px;height:40px;border-radius:50%;
+  background:radial-gradient(circle,transparent 0 30%,rgba(255,255,255,.10) 31% 32%,transparent 33% 45%,rgba(255,255,255,.10) 46% 47%,transparent 48%),#141a17;
+  border:2px solid var(--ch-garis);display:grid;place-items:center}
+.ch__piring img{width:46%;height:46%;border-radius:50%;object-fit:cover;background:var(--ch-emas)}
+.ch.is-nyala .ch__piring{animation:ch-putar 3.2s linear infinite}
+@keyframes ch-putar{to{transform:rotate(360deg)}}
+.ch__teks{flex:1;min-width:0;display:grid;gap:1px}
+.ch__label{font-size:14px;color:var(--ch-muted);display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch__langsung{flex:none;width:8px;height:8px;border-radius:50%;background:var(--merah,#B3262E)}
+.ch__judul{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch__btn{flex:none;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:0 14px;border-radius:999px;border:2px solid var(--ch-garis);background:var(--ch-aksen);color:#F6EFDF;
+  font-weight:700;font-size:15px;line-height:1;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  box-shadow:2px 2px 0 var(--ch-garis);transition:transform .12s ease,box-shadow .12s ease}
+.ch__btn:hover{transform:translateY(-1px)}
+.ch__btn:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ch-garis)}
+.ch__btn:focus-visible{outline:3px solid var(--ch-emas);outline-offset:2px}
+.ch__btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ch__btn--alus{background:transparent;color:var(--ch-ink);box-shadow:none;padding:0 12px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ch[data-tempat="kolam"] .ch__btn:not(.ch__btn--alus){color:#0B1F16}}
+
+/* panel pemutar (setelah Dengar diketuk) */
+.ch__panel{display:grid;gap:8px;padding:0 10px;
+  max-height:0;overflow:hidden;opacity:0;visibility:hidden;transition:max-height .25s ease,opacity .2s ease,visibility .2s}
+.ch.is-buka .ch__panel{padding-bottom:10px;max-height:220px;opacity:1;visibility:visible}
+.ch__sumber{margin:0;font-size:14px;color:var(--ch-muted)}
+.ch__aksi{display:flex;gap:8px;flex-wrap:wrap}
+.ch__aksi .ch__btn{flex:1 1 0}
+.ch__catatan{margin:0;font-size:14px;color:var(--ch-muted)}
+.ch__awal{margin:-2px 12px 8px;font-size:14px;color:var(--ch-muted)}
+.ch__awal[hidden]{display:none}
+.ch__status{margin:0;font-size:14px;min-height:0}
+.ch__status:empty{display:none}
+.ch__status button{margin-left:6px}
+.ch.is-buka .ch__btn--dengar{display:none}
+
+/* sembunyi saat gim/kartu layar penuh di Kolam */
+body:has(.reveal) .ch,body:has(.pentas-ur) .ch{opacity:0;visibility:hidden;pointer-events:none}
+
+/* ringan + gerak dikurangi: tanpa putaran */
+.ch.is-ringan .ch__piring,.ch.is-ringan.is-nyala .ch__piring{animation:none}
+@media (prefers-reduced-motion:reduce){.ch,.ch__panel,.ch__btn{transition:none}.ch.is-nyala .ch__piring{animation:none}}
+.ch .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ruang bawah supaya chip tidak menutupi isi terakhir */
+body:has(.ch[data-tempat="kolam"]:not([hidden])) .app{padding-bottom:var(--ch-ruang,150px)}
