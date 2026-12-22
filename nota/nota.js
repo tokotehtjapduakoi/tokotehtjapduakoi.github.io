@@ -64,7 +64,7 @@ function miring(){const k=document.querySelector(".kartu.siap");if(!k||diam.matc
   k.addEventListener("pointerleave",()=>{k.classList.remove("pegang");k.style.removeProperty("--rx");k.style.removeProperty("--ry")})}
 
 async function muat(){
-  if(kode.length!==10){app.innerHTML=kepala+`<p class="tengah">Tautan nota tidak lengkap. Scan lagi QR di nota atau di layar kasir.</p>`;return}
+  if(kode.length!==10){app.innerHTML=kepala+`<section class="klaim galat-nota" aria-labelledby="gn-j"><img src="/assets/logo.png" alt="" width="88" height="88"><h2 id="gn-j">Notanya belum terbaca</h2><p>Kode di tautan ini terpotong, jadi notamu belum bisa dibuka.</p><ol><li>Scan lagi QR di nota kertas atau di layar kasir.</li><li>Pastikan seluruh kotak QR masuk ke kamera.</li></ol><a class="btn" href="/kolam/">Buka Kolam Koi</a><a class="btn ghost" href="https://wa.me/${encodeURIComponent(C.waNomor||"6285609299888")}?text=${encodeURIComponent("Halo Koi, QR notaku tidak terbaca.")}" target="_blank" rel="noopener">Tanya lewat WhatsApp</a></section>`;return}
   app.innerHTML=kepala+`<p class="muted tengah">Membuka nota…</p>`;
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),12000);
   let d;

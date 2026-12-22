@@ -796,3 +796,36 @@ label .muted{font-weight:500}
 .kode-aksi{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .akhiran button:first-child{background:#2E7D5B}:root:not([data-theme="light"]) .cek-email{background:#0F3A27}}
 @media (prefers-reduced-motion:reduce){.akhiran button:active{transform:none}}
+
+/* ---------- Poles 22 Des (RANCANGAN/koi/poles-22des/RENCANA.md): teks pelanggan >= 14 px, tombol >= 44 px, gerak ganti tab ---------- */
+/* #1 menu bawah: label lebih besar, ikon aktif "melompat" sekali saat tab diganti */
+@media (max-width:380px){nav.tabs button{font-size:13px;letter-spacing:0;gap:1px}nav.tabs button svg{width:22px;height:22px}}
+nav.tabs button[aria-current="page"]{transform:translateY(-2px)}
+body.ganti-tab nav.tabs button[aria-current="page"] svg{animation:tab-lompat .38s cubic-bezier(.3,1.7,.5,1)}
+@keyframes tab-lompat{0%{transform:scale(.7) translateY(4px)}100%{transform:none}}
+/* #2 kotak angka atas */
+.wallet span{font-size:14px;color:#d3e2d7;line-height:1.2}
+/* #4 #5 #8 label kecil */
+.lencana{font-size:13px}
+.odds span,.tarikan span{font-size:14px;letter-spacing:0}
+.tjap{font-size:14px}.pill{font-size:14px}.pond-wrap .cap{font-size:14px}
+/* #6 area ketuk */
+.brand .back{width:44px;height:44px}
+.tautan-ketuk{display:inline-flex;align-items:center;min-height:44px}
+label.sakelar{min-height:44px}label.sakelar input{width:28px;height:28px;flex:none;accent-color:var(--hijau)}
+/* #3 kartu Game & Foto: tombol penuh selebar kartu */
+.mj-pilih>summary{grid-template-columns:minmax(0,1fr)}
+.kartu-aksi{display:grid;gap:12px}
+.kartu-aksi .btn{width:100%;display:grid;place-items:center}
+/* #7 kartu masuk berurutan saat tab diganti (bukan saat data diperbarui) */
+@media (prefers-reduced-motion:no-preference){
+  .app.masuk>:not(.top){animation:naik-halus .34s cubic-bezier(.2,.8,.2,1) backwards}
+  .app.masuk>:nth-child(2){animation-delay:.03s}.app.masuk>:nth-child(3){animation-delay:.07s}.app.masuk>:nth-child(4){animation-delay:.11s}
+  .app.masuk>:nth-child(5){animation-delay:.15s}.app.masuk>:nth-child(n+6){animation-delay:.19s}
+}
+@media (prefers-reduced-motion:reduce){body.ganti-tab nav.tabs button svg{animation:none}nav.tabs button[aria-current="page"]{transform:none}}
+.wflip .wmuka span{font-size:14px;line-height:1.2;color:#d3e2d7}
+.wflip .wbalik{font-size:14px;line-height:1.25}
+.kc .cnt{font-size:14px}
+.lencana{font-size:14px;letter-spacing:.03em}
+@media (max-width:380px){nav.tabs button{font-size:14px;letter-spacing:-.01em}}

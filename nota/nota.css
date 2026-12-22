@@ -91,3 +91,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f-body);
 @media (min-width:700px){.kolam{border-radius:0 0 22px 22px;margin:0 -40px}}
 @media (prefers-reduced-motion:reduce){.ada *,.ada *::before,.ada *::after{animation:none!important;transition:none!important}.riak i{opacity:.25}.riak i:nth-child(1){transform:scale(.4)}.riak i:nth-child(2){transform:scale(.6)}.riak i:nth-child(3){transform:scale(.8)}.kartu::after{display:none}}
 @media (max-width:350px){.jumlah{padding-left:10px}.jumlah b{font-size:25px}.cap{width:92px}}
+/* Poles 22 Des: layar galat kode tidak lengkap jadi kartu bermerek dengan jalan keluar */
+.galat-nota{display:grid;gap:12px;justify-items:center;text-align:center}
+.galat-nota img{width:88px;height:88px;border-radius:50%}
+.galat-nota h2{margin:0}
+.galat-nota p{margin:0;font-size:16px;line-height:1.5}
+.galat-nota ol{margin:0;padding-left:22px;text-align:left;font-size:16px;line-height:1.5;display:grid;gap:4px;justify-self:stretch}
+.galat-nota .btn{justify-self:stretch;text-decoration:none}
+@media (prefers-reduced-motion:no-preference){.galat-nota{animation:gn-masuk .4s cubic-bezier(.2,.8,.2,1) backwards}}
+@keyframes gn-masuk{from{opacity:0;transform:translateY(10px)}}

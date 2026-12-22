@@ -482,10 +482,10 @@ function vAjak(){const R=S.ref;if(!R.code)return "";/* database belum diperbarui
 function waitRows(){return S.wait.map((w,i)=>w.nota&&!legacy?"":`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b style="font-family:var(--f-mono)">${esc(w.kode||w.nota)}</b>${w.total?`<div class="small muted">${rp(w.total)}</div>`:""}</div><div class="row" style="gap:6px"><button type="button" class="btn sm" data-w="${i}">Cek lagi</button><button type="button" class="btn sm ghost" data-x="${i}" aria-label="Hapus ${esc(w.kode||w.nota)}">Hapus kode</button></div></div>`).join("")}
 // Tab Game: satu kartu Mahjong Koi, diketuk -> pilih main sendiri (mahjong/) atau ber-4 (mahjong4/). Tab Foto: iPadBooth (pemilik 17 Des).
 const vGame=()=>header()+`<section class="card info"><h2>Game</h2><p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>`+vMahjong();
-const vMahjong=()=>`<details class="card mj-pilih"><summary><div><h3>Mahjong Koi</h3><p class="small muted">Cocokkan ubin sendirian, atau main bareng teman member.</p></div><span class="btn sm" aria-hidden="true">Main</span></summary>
+const vMahjong=()=>`<details class="card mj-pilih"><summary class="kartu-aksi"><div><h3>Mahjong Koi</h3><p class="small muted">Cocokkan ubin sendirian, atau main bareng teman member.</p></div><span class="btn" aria-hidden="true">Main Mahjong Koi</span></summary>
   <div class="mj-mode"><a class="btn gold" href="mahjong/">Main sendiri</a><a class="btn ghost" href="mahjong4/">Main ber-4</a></div></details>`;
 const vFoto=()=>header()+`<section class="card info"><h2>Foto</h2><p class="small muted">Foto di iPadBooth toko. Tukar poin jadi tiket, lalu ketik kodenya di iPad booth.</p></section>`+vBooth();
-const vBooth=()=>`<button type="button" class="card" data-ke-booth style="text-align:left;font:inherit;width:100%;cursor:pointer;color:inherit;grid-template-columns:1fr auto;align-items:center"><div><h3>Tiket iPadBooth</h3><p class="small muted">Satu sesi foto di booth toko. Tukar poin di tab Tukar.</p></div><span class="btn sm" aria-hidden="true">Tukar</span></button>`;
+const vBooth=()=>`<button type="button" class="card" data-ke-booth style="text-align:left;font:inherit;width:100%;cursor:pointer;color:inherit"><span class="kartu-aksi"><span><h3>Tiket iPadBooth</h3><p class="small muted">Satu sesi foto di booth toko, dibayar pakai poin kartu.</p></span><span class="btn" aria-hidden="true">Tukar poin jadi tiket</span></span></button>`;
 function bindFoto(){const b=document.querySelector("[data-ke-booth]");if(b)b.onclick=()=>{history.pushState({tab:"tukar"},"");tab="tukar";sel={};render();
   requestAnimationFrame(()=>{const s=$("booth-tukar");if(s)s.scrollIntoView({block:"start"})})}}
 /* ===== pelanggan (kolam/pelanggan.sql): tahu dari mana, kritik, ulasan, misi, Sahabat Kolam. Semua dinyalakan pemilik. ===== */
@@ -555,7 +555,7 @@ async function aturNotif(){if(notifNyala){const r=await navigator.serviceWorker.
   const sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(CFG.vapidPublicKey)}),j=sub.toJSON();
   await rpc("kk_push_simpan",{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});notifNyala=true;toast("Notif menyala di HP ini.","ok");render()}
 function vKabarAkun(){const K=S.kabar;if(!K||(!K.aktif&&K.izin==null))return "";
-  return `<section class="card pel"><h2>Kabar dari Koi</h2><label class="row" for="kabar-izin" style="justify-content:flex-start;gap:10px"><input id="kabar-izin" type="checkbox"${K.izin?" checked":""}><span>Boleh kirim kabar lewat WA (maks 2 pesan seminggu)</span></label></section>`}
+  return `<section class="card pel"><h2>Kabar dari Koi</h2><label class="row sakelar" for="kabar-izin" style="justify-content:flex-start;gap:10px"><input id="kabar-izin" type="checkbox"${K.izin?" checked":""}><span>Boleh kirim kabar lewat WA (maks 2 pesan seminggu)</span></label></section>`}
 function vSahabat(){const H=S.pel&&S.pel.sahabat;if(!H)return "";
   return H.ya?`<section class="card pel"><h2>Sahabat Kolam</h2><p class="small muted">${H.kunjungan} kunjungan dalam ${H.hari} hari terakhir. Terima kasih sudah sering mampir.</p></section>`
     :`<section class="card pel"><h2>Teman Kolam</h2><div class="bar"><i style="width:${Math.min(100,H.kunjungan/H.syarat*100)}%"></i></div>
@@ -774,7 +774,7 @@ function bindPeringkat(){document.querySelectorAll(".seg button").forEach(b=>b.o
 
 /* lokasi & jam dari config situs utama (../config.js), kosong kalau belum diisi */
 function vToko(){const C=((window.KOI_CONFIG||{}).cabang||[]).filter(c=>c.status==="buka");if(!C.length)return "";
-  return `<section class="card info"><h2>Lokasi toko</h2>${C.map(c=>`<div><b>${esc(c.nama)}</b><div class="small muted">${esc(c.alamat)}${c.kota?", "+esc(c.kota):""}${c.jam?`<br>Buka ${esc(c.jam)}`:""}</div>${c.maps&&/^https:\/\//.test(c.maps)?`<a class="small" target="_blank" rel="noopener" href="${esc(c.maps)}">Buka di Google Maps</a>`:""}</div>`).join("")}</section>`}
+  return `<section class="card info"><h2>Lokasi toko</h2>${C.map(c=>`<div><b>${esc(c.nama)}</b><div class="small muted">${esc(c.alamat)}${c.kota?", "+esc(c.kota):""}${c.jam?`<br>Buka ${esc(c.jam)}`:""}</div>${c.maps&&/^https:\/\//.test(c.maps)?`<a class="small tautan-ketuk" target="_blank" rel="noopener" href="${esc(c.maps)}">Buka di Google Maps</a>`:""}</div>`).join("")}</section>`}
 function waLink(t){return "https://wa.me/"+(CFG.waNomor||"6285609299888")+"?text="+encodeURIComponent(t)}
 const akunEmail=()=>!!(S&&S.kontak&&S.kontak.email&&!S.kontak.phone);
 const kontakTeks=()=>akunEmail()?S.kontak.email:"0"+String(S._phone||"").slice(2);
@@ -782,7 +782,7 @@ function vAkun(){return header()+vLevel()+vSahabat()+vKodePromo()+vKabarAkun()+v
   <p class="small muted">${akunEmail()?"Email":"Nomor HP"}: <b style="font-family:var(--f-mono)">${esc(kontakTeks())}</b></p>
   ${akunEmail()&&S.kontak.nama_lengkap?`<p class="small muted">Nama lengkap: <b>${esc(S.kontak.nama_lengkap)}</b></p>`:""}
   <label for="nn">Nama panggilan (tampil di peringkat)<input id="nn" class="txt" style="text-transform:none" maxlength="24" value="${esc(S.name)}"></label>
-  <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="show" style="width:22px;height:22px" ${S.show?"checked":""}> Tampilkan namaku di Kolam Kehormatan</label>
+  <label class="sakelar" style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="show" ${S.show?"checked":""}> Tampilkan namaku di Kolam Kehormatan</label>
   <button type="button" class="btn" id="sv">Simpan perubahan</button></section>
   ${akunEmail()?`<section class="card info"><h2>Masuk dari HP lain</h2><p class="small muted">Kamu tidak perlu sandi atau PIN. Buka Kolam Koi, pilih Masuk, isi emailmu, lalu ketik kode yang masuk ke email.</p></section>`:tanpaPin()?`<section class="card"><h2>Buat PIN (opsional)</h2><p class="small muted">Akunmu sekarang hanya tersimpan di HP ini. Buat PIN 6 angka supaya bisa masuk dari HP lain. Jangan beri tahu siapa pun, termasuk kasir.</p>
   <label for="np">PIN baru (6 angka)<input id="np" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
@@ -1145,10 +1145,15 @@ const W=360,H=250;
   document.querySelectorAll("[data-skin]").forEach(b=>b.onclick=()=>{const k=SKINS.find(x=>x.id===b.dataset.skin);if(k.photo&&!S.customBg)return setBg();if(!unlocked(k))return toast(k.cost?`Tukar di tab Tukar (${k.cost} poin).`:k.how+" · "+k.prog());S.skin=k.id;save();render()})}
 
 function vClosed(){return top()+`<section class="card"><h2>Segera dibuka</h2><p class="muted">Kolam Koi sedang disiapkan. Pantau Instagram <b>@tokoteh.tjapduakoi</b> untuk tanggal mulainya.</p><a class="btn" style="display:grid;place-items:center;text-decoration:none" href="../">Kembali ke website</a></section>`}
+/* Poles 22 Des: kartu masuk berurutan + ikon tab melompat, hanya saat tab benar-benar diganti (bukan saat data diperbarui). Mati di mode ringan & reduced-motion (CSS). */
+let tabTerakhir=null,tGerak=0;
+function gerakTab(){if(tab===tabTerakhir)return;const awal=tabTerakhir===null;tabTerakhir=tab;if(awal||RINGAN.aktif)return;
+  const a=$("app");a.classList.remove("masuk");document.body.classList.remove("ganti-tab");void a.offsetWidth;a.classList.add("masuk");document.body.classList.add("ganti-tab");
+  clearTimeout(tGerak);tGerak=setTimeout(()=>{a.classList.remove("masuk");document.body.classList.remove("ganti-tab")},700)}
 function render(){nav();if(!sb){$("app").innerHTML=vClosed();return}
   if(!S&&gagalMuat){$("app").innerHTML=vGagalMuat();$("ulang-muat").onclick=e=>G.sibuk(e.currentTarget,async()=>{await masukAwal();render();await klaimTertunda()});return}
   if(!S){$("app").innerHTML=vAuth();bindAuth();airHero();return}
-  const v={game:vGame,foto:vFoto,tarik:vTarik,kolam:vKolam,tukar:vTukar,peringkat:vPeringkat,akun:vAkun}[tab]();$("app").innerHTML=v;
+  const v={game:vGame,foto:vFoto,tarik:vTarik,kolam:vKolam,tukar:vTukar,peringkat:vPeringkat,akun:vAkun}[tab]();$("app").innerHTML=v;gerakTab();
   ({foto:bindFoto,tarik:bindTarik,tukar:bindTukar,peringkat:bindPeringkat,akun:bindAkun,kolam:startPond}[tab]||(()=>{}))();ikatDompet()}
 
 /* Sesi tersimpan -> muat data member. Gagal (sinyal lemah/putus): tampil kartu "Coba lagi", bukan layar masuk. */

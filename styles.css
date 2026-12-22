@@ -845,7 +845,7 @@ html:not(.langit-malam) .sabit { display: none; }
 /* 5. suara suasana */
 .tombol-suasana { position: absolute; top: 10px; left: 10px; z-index: 3; display: inline-flex; align-items: center; gap: 6px;
   min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--hijau-gelap); background: rgba(246, 239, 223, .85);
-  color: var(--hijau-gelap); font: 600 13px var(--f-teks); cursor: pointer; }
+  color: var(--hijau-gelap); font: 600 14px var(--f-teks); cursor: pointer; }
 .tombol-suasana svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tombol-suasana .gel { opacity: .25; transition: opacity .3s; }
 .tombol-suasana[aria-pressed="true"] { background: var(--hijau); color: var(--krem); border-color: var(--hijau); }
