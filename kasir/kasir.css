@@ -32,7 +32,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--emas);outline-o
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;z-index:40;max-width:90vw}
 /* Gerak & umpan balik: hanya transform/opacity (ringan untuk HP murah), 100-200 ms, tidak pernah menghalangi ketukan.
    Mati di Mode Cepat dan bila HP minta kurangi gerak (prefers-reduced-motion); perubahan warna saat ditekan tetap ada. */
-.btn,.menu button,.qty button,.metode button,.varian button,.cepat button,.aksi-item button,.po-kontrol button,.nota-baris,.tab button,.grup>summary{transition:transform .12s cubic-bezier(.2,.8,.3,1.4),background-color .12s,border-color .12s,filter .12s;-webkit-tap-highlight-color:transparent}
+.btn,.menu button,.qty button,.metode button,.varian button,.cepat button,.aksi-item button,.po-kontrol button,.nota-baris,.tab button,.grup>summary{transition:transform .12s cubic-bezier(.2,.8,.3,1),background-color .12s,border-color .12s,filter .12s;-webkit-tap-highlight-color:transparent}
 .btn:active:not(:disabled),.qty button:active:not(:disabled),.metode button:active:not(:disabled),.varian button:active,.cepat button:active,.aksi-item button:active,.po-kontrol button:active,.nota-baris:active{transform:scale(.96)}
 .btn:active:not(:disabled){filter:brightness(.88)}
 .btn.ghost:active:not(:disabled){background:rgba(14,77,50,.1);filter:none}
@@ -63,9 +63,9 @@ button[aria-busy="true"]::before{content:"";display:inline-block;width:14px;heig
 
 .btn[aria-busy="true"]:disabled{opacity:.7}
 /* Keranjang: baris baru "pop", total "bump" */
-.baris.pop{animation:pop .3s cubic-bezier(.2,.8,.3,1.4)}
+.baris.pop{animation:pop .3s cubic-bezier(.2,.8,.3,1)}
 @keyframes pop{0%{transform:scale(.97);background:rgba(201,162,75,.28)}60%{transform:scale(1.01)}100%{transform:scale(1);background:transparent}}
-.total b.naik{display:inline-block;animation:naik .32s cubic-bezier(.2,.8,.3,1.4)}
+.total b.naik{display:inline-block;animation:naik .32s cubic-bezier(.2,.8,.3,1)}
 @keyframes naik{0%{transform:scale(1)}40%{transform:scale(1.12);color:var(--hijau)}100%{transform:scale(1)}}
 /* Toast: geser + muncul; warna menurut jenis */
 .toast:not([hidden]){animation:muncul .2s ease-out}
@@ -83,7 +83,7 @@ button[aria-busy="true"]::before{content:"";display:inline-block;width:14px;heig
 .centang{width:64px;height:64px;margin:0 auto 4px}
 .centang svg{width:100%;height:100%;fill:none;stroke:var(--hijau);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
 .centang circle{stroke-opacity:.35}
-.centang.main{animation:centang-muncul .3s cubic-bezier(.2,.8,.3,1.4)}
+.centang.main{animation:centang-muncul .3s cubic-bezier(.2,.8,.3,1)}
 .centang.main circle{stroke-dasharray:145;stroke-dashoffset:145;animation:gores .35s ease-out forwards}
 .centang.main path{stroke-dasharray:40;stroke-dashoffset:40;animation:gores .25s .25s ease-out forwards}
 @keyframes gores{to{stroke-dashoffset:0}}
@@ -393,7 +393,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.75}
 /* Tab bawah: ikon garis + label, penanda emas yang memanjang halus */
 .tab{background:color-mix(in srgb,var(--paper) 94%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 -8px 20px -16px rgba(14,77,50,.5)}
 .tab button{min-height:60px;display:block;padding:6px 2px 4px;border-top:0;font:600 13px/1.15 var(--f-display);letter-spacing:.06em;overflow:hidden}
-.tab button::before{content:"";display:block;margin:0 auto 3px;width:22px;height:22px;background:currentColor;-webkit-mask:no-repeat center/contain;mask:no-repeat center/contain;transition:transform .18s cubic-bezier(.2,.8,.3,1.4)}
+.tab button::before{content:"";display:block;margin:0 auto 3px;width:22px;height:22px;background:currentColor;-webkit-mask:no-repeat center/contain;mask:no-repeat center/contain;transition:transform .18s cubic-bezier(.2,.8,.3,1)}
 .tab button::after{content:"";position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:var(--emas);transform:scaleX(0);transition:transform .2s ease-out}
 .tab button[aria-current="page"]{color:var(--hijau)}
 .tab button[aria-current="page"]::before{transform:translateY(-1px) scale(1.08)}
@@ -417,7 +417,7 @@ body.ada-tab .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 80px)}
 @keyframes kilap{from{transform:scale(.4);opacity:1}to{transform:scale(11);opacity:0}}
 .menu button:active,.tab button:active{transform:scale(.96)}
 /* Total bergulir: angka baru naik dari bawah */
-.total b.naik{animation:gulir .24s cubic-bezier(.2,.8,.3,1.2)}
+.total b.naik{animation:gulir .24s cubic-bezier(.2,.8,.3,1)}
 @keyframes gulir{0%{transform:translateY(55%);opacity:0}100%{transform:none;opacity:1}}
 /* Lembar ukuran: tirai memudar, lembar naik (sekali saat dibuka; kasir.js memberi .masuk) */
 .tirai{background:rgba(8,20,14,.5)}
@@ -523,4 +523,52 @@ body.dapur .antrean-kartu h2{font-size:1.8em}body.dapur .baris-q{font-size:1.35e
 .tebak p{margin:0;font-size:15px}.tebak .cepat button{min-height:44px}
 .tebak .cepat button[data-tebak="ya"]{background:var(--hijau);border-color:var(--hijau);color:#fff}
 /* Tahap 36: email di Bayar milik member Kolam */
-.member-cocok{display:block;border-left:4px solid var(--hijau);padding:6px 10px;border-radius:6px;background:color-mix(in srgb,var(--hijau) 10%,var(--paper));color:var(--ink)}
+.member-cocok{display:block;border:1.5px solid color-mix(in srgb,var(--hijau) 45%,var(--line));padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--hijau) 10%,var(--paper));color:var(--ink)}
+
+/* ================= Poles 22 Des (hanya tampilan; ID, teks, dan alur tetap) ================= */
+/* Permukaan browser ikut merek; ketuk tanpa jeda di HP */
+button,a.btn,summary,label.cek{touch-action:manipulation}
+::selection{background:color-mix(in srgb,var(--emas) 45%,transparent);color:inherit}
+input,textarea{caret-color:var(--hijau)}
+/* 1. Keranjang: jumlah selalu satu baris, jadi satu kontrol utuh (− jumlah +) */
+.baris>.qty{flex:none;flex-wrap:nowrap;gap:0;border:1.5px solid var(--line);border-radius:12px;background:var(--paper)}
+.baris>.qty button{border:0;border-radius:10px;min-width:44px;background:transparent;font-size:20px;line-height:1}
+.baris>.qty button:disabled{opacity:.3}
+.baris>.qty span{min-width:30px;font:700 17px var(--f-display)}
+.baris>div:first-child>.small.muted{font-variant-numeric:tabular-nums}
+/* 2. Ubin menu: nama (maks 2 baris) + harga kecil di bawahnya */
+.menu button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;-webkit-line-clamp:unset;line-clamp:none;overflow:hidden}
+.menu button .nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.menu button .harga{font:600 13px/1.2 var(--f-body);color:var(--emas-teks);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.menu button .lencana{margin-top:2px}
+/* 3. Kepala: bilah alat tenang (tetap 44 px), Keluar dibedakan; nama kasir jadi label bertitik */
+.app>.head:first-child>span .btn.sm.ghost{border:1px solid var(--line);background:var(--paper);color:var(--ink);font-weight:600;min-height:44px}
+.app>.head:first-child>span .btn.sm.ghost[aria-pressed="true"]{border-color:var(--hijau);color:var(--hijau);background:color-mix(in srgb,var(--hijau) 10%,var(--paper))}
+.app>.head:first-child>span #out{color:var(--marun);border-color:color-mix(in srgb,var(--marun) 45%,var(--line))}
+.app>.head:first-child+p.small.muted{justify-self:start;display:inline-flex;align-items:center;gap:8px;margin-top:-4px;padding:4px 12px 4px 10px;border-radius:999px;background:var(--paper);border:1px solid var(--line);color:var(--ink);font-weight:600}
+.app>.head:first-child+p.small.muted::before{content:"";width:8px;height:8px;border-radius:50%;background:#2e9d5b;flex:none}
+/* 4. Panel isian di dalam kartu (Nota ke pelanggan, setelan cetak): krem bergaris emas, bukan bingkai bawaan browser */
+.card fieldset{margin:0;min-width:0;display:grid;gap:10px;padding:12px 14px 14px;border:1.5px solid color-mix(in srgb,var(--emas) 55%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--emas) 6%,var(--paper))}
+.card fieldset legend{padding:0 6px;font:600 13px/1.4 var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--emas-teks)}
+/* 5. Pilihan (cara bayar, diskon, masuk/karyawan baru): segmen sama lebar */
+.metode{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,92px),1fr));gap:8px}
+.metode button{min-height:48px;padding-inline:8px}
+.fotobox{justify-items:stretch}
+.fotobox>.btn.ghost{border-style:dashed;border-width:2px;min-height:52px}
+/* 6. Masuk: logo toko sudah jadi tanda merek, stempel 茶 tidak dobel */
+.head>h1.merek::before{display:none}
+/* 7. Kas: dua aksi akhir shift di depan; pengeluaran, waste, lapor jadi baris sekunder yang tenang */
+.aksi>#m-serah.ghost,.aksi>#m-tutup.ghost{border-width:2px;font-size:16px;min-height:52px}
+.aksi>#m-keluar.ghost,.aksi>#m-waste.ghost,.aksi>#lapor-masalah{border:1px solid var(--line);color:var(--ink);font-weight:500;justify-content:flex-start;text-align:left;padding-inline:16px}
+.aksi>#m-keluar{margin-top:8px}
+/* 8. Lipatan (printer, kunci layar, latihan, rincian): satu gaya, 48 px, panah halus yang berputar */
+details:not(.grup)>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;cursor:pointer;font-weight:600}
+details:not(.grup)>summary::-webkit-details-marker{display:none}
+details:not(.grup)>summary::after{content:"";flex:none;width:18px;height:18px;background:var(--hijau);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;transition:transform .2s cubic-bezier(.2,.8,.3,1)}
+details[open]:not(.grup)>summary::after{transform:rotate(180deg)}
+/* 9. Bilah pesanan online: satu baris rapi, tombol 44 px */
+.po-kontrol{padding:6px 6px 6px 14px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.po-kontrol>.muted{margin-right:auto;font-weight:600}
+.po-kontrol button{min-height:44px}
