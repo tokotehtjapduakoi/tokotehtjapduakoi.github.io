@@ -784,7 +784,7 @@ function vAkun(){return header()+vLevel()+vSahabat()+vKodePromo()+vKabarAkun()+v
   <label for="nn">Nama panggilan (tampil di peringkat)<input id="nn" class="txt" style="text-transform:none" maxlength="24" value="${esc(S.name)}"></label>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="show" style="width:22px;height:22px" ${S.show?"checked":""}> Tampilkan namaku di Kolam Kehormatan</label>
   <button type="button" class="btn" id="sv">Simpan perubahan</button></section>
-  ${akunEmail()?`<section class="card info"><h2>Masuk dari HP lain</h2><p class="small muted">Tanpa sandi dan tanpa PIN. Buka Kolam Koi, pilih Masuk, isi emailmu, lalu ketik kode yang dikirim ke email.</p></section>`:tanpaPin()?`<section class="card"><h2>Buat PIN (opsional)</h2><p class="small muted">Akunmu sekarang hanya tersimpan di HP ini. Buat PIN 6 angka supaya bisa masuk dari HP lain. Jangan beri tahu siapa pun, termasuk kasir.</p>
+  ${akunEmail()?`<section class="card info"><h2>Masuk dari HP lain</h2><p class="small muted">Kamu tidak perlu sandi atau PIN. Buka Kolam Koi, pilih Masuk, isi emailmu, lalu ketik kode yang masuk ke email.</p></section>`:tanpaPin()?`<section class="card"><h2>Buat PIN (opsional)</h2><p class="small muted">Akunmu sekarang hanya tersimpan di HP ini. Buat PIN 6 angka supaya bisa masuk dari HP lain. Jangan beri tahu siapa pun, termasuk kasir.</p>
   <label for="np">PIN baru (6 angka)<input id="np" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
   <label for="np2">Ulangi PIN baru<input id="np2" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
   <button type="button" class="btn" id="bp-pin">Simpan PIN</button></section>`:`<section class="card"><h2>Ganti PIN</h2>
@@ -903,7 +903,7 @@ function vFormEmail(d){
 const teksKirimLagi=()=>{const s=Math.ceil((kirimLagi-Date.now())/1000);return s>0?`Kirim ulang kode (0:${String(s).padStart(2,"0")})`:"Kirim ulang kode"};
 function detikKirimLagi(){clearInterval(detikT);detikT=setInterval(()=>{const b=$("kirim-lagi");if(!b){clearInterval(detikT);return}b.textContent=teksKirimLagi();b.disabled=kirimLagi>Date.now();if(!b.disabled)clearInterval(detikT)},1000)}
 function ambilNama(){const n=$("nl");if(!n)return true;draf.nama=n.value.replace(/\s+/g," ").trim();draf.panggilan=($("pg").value||"").trim();draf.wa=($("wa").value||"").trim();
-  if(!draf.nama){G.goyang(n);toast("Isi nama lengkapmu. Satu kata juga boleh.");return false}
+  if(!draf.nama){G.goyang(n);n.focus();toast("Isi nama lengkapmu. Satu kata juga boleh.");return false}
   if(draf.wa&&!normPhone(draf.wa)){G.goyang($("wa"));toast("Nomor WhatsApp belum benar. Contoh: 0812 3456 7890, atau kosongkan.");return false}return true}
 function ikatNama(){const n=$("nl");if(!n)return;const upd=()=>{const t=$("pg-teks");if(t)t.textContent=($("pg").value.trim()||panggilDari(n.value))||"…"};
   n.oninput=upd;$("pg").oninput=upd;$("pg-ubah").onclick=()=>{$("pg-isi").hidden=false;$("pg-baris").hidden=true;$("pg").value=$("pg").value||panggilDari(n.value);$("pg").focus()}}
@@ -925,7 +925,7 @@ function bindEmail(){const d=authMode==="daftar";ikatNama();
     bt.onclick=e=>{const b=e.target.closest("button");if(!b||!window.EmailCepat)return;
       draf.email=b.dataset.akhir?EmailCepat.lengkapi(draf.email,b.dataset.akhir):(EmailCepat.tebak(draf.email)||draf.email);em.value=draf.email;bt.innerHTML=vEmBantu();em.focus()};
     ef.onsubmit=G.bungkus($("eb"),async e=>{e.preventDefault();if(busy)return;draf.email=em.value.trim().toLowerCase();
-      if(!emailSah(draf.email)){G.goyang(em);return toast("Email belum benar. Contoh: rina.putri@gmail.com")}
+      if(!emailSah(draf.email)){G.goyang(em);em.focus();return toast("Email belum benar. Contoh: rina.putri@gmail.com")}
       if(d&&!ambilNama())return;if(!d){draf.nama="";draf.panggilan="";draf.wa=""}
       busy=true;const b=$("eb");b.disabled=true;b.textContent="Mengirim kode…";
       try{if(d&&URL_REF){const who=await rpc("kk_ref_check",{p_code:URL_REF}).catch(()=>"?");if(!who)throw new Error("Kode teman "+URL_REF+" tidak ditemukan.")}
@@ -934,7 +934,7 @@ function bindEmail(){const d=authMode==="daftar";ikatNama();
   const kf=$("kf");if(kf){const kd=$("kd");setTimeout(()=>kd.focus(),50);detikKirimLagi();
     kd.oninput=()=>{kd.value=kd.value.replace(/\D/g,"").slice(0,10)};
     kf.onsubmit=G.bungkus($("kb"),async e=>{e.preventDefault();if(busy)return;const k=kd.value.replace(/\D/g,"");
-      if(!/^\d{6,10}$/.test(k)){G.goyang(kd);return toast("Ketik kode 6 angka dari email.")}
+      if(!/^\d{6,10}$/.test(k)){G.goyang(kd);kd.focus();return toast("Ketik kode 6 angka dari email.")}
       busy=true;const b=$("kb");b.disabled=true;b.textContent="Memeriksa…";
       try{const {error}=await sb.auth.verifyOtp({email:draf.email,token:k,type:"email"});
         if(error)throw new Error(/expired|invalid|otp/i.test(error.message)?"Kode salah atau sudah lewat 10 menit. Periksa lagi, atau minta kode baru.":error.message);
