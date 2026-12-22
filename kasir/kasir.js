@@ -237,6 +237,10 @@ function vWaInfo(){const v=J.kirim==="wa"?J.wa:J.email;
     :J.kirim==="wa"?`<span class="muted">Tanya: "Kalau lewat WA, nomornya berapa, Kak?"</span>`:`<span class="muted">Tanya dulu: "Kak, notanya dikirim ke email ya, emailnya apa?"</span>`;
   if(J.kirim==="wa"){const h=waNorm(J.wa);return h?`<span class="muted">Nota dikirim ke WA ${esc(waSamar(h))} setelah Lunas.</span>`:`<span class="err">Nomor WA belum benar. Contoh: 0812 3456 7890.</span>`}
   return emailNorm(J.email)?`<span class="muted">Nota dikirim ke email ini setelah Lunas. Cek ejaannya bersama pembeli.</span>`:`<span class="err">Email belum benar. Contoh: nama@gmail.com</span>`}
+// Isi email cepat: tombol akhiran + tebakan salah ketik (kasir/email-cepat.js). Hanya saran, tidak mengganti diam-diam.
+function vEmailBantu(){const E=window.EmailCepat;if(!E)return "";const a=E.akhiran(J.email),t=E.tebak(J.email);
+  return (a.length?`<div class="cepat akhir" role="group" aria-label="Lengkapi akhiran email">${a.map(d=>`<button type="button" data-akhir="${esc(d)}">@${esc(d)}</button>`).join("")}</div>`:"")
+    +(t&&J.tebakTolak!==J.email.trim().toLowerCase()?`<div class="tebak" role="status"><p>Maksudnya <b>${esc(t)}</b>?</p><div class="cepat"><button type="button" data-tebak="ya">Ya, ganti</button><button type="button" data-tebak="tidak">Sudah benar</button></div></div>`:"")}
 function vWaWajib(){if(ujiAktif())return "";const k=J.kirim;
   const isi=k==="tolak"?`
     <div class="metode" role="group" aria-label="Alasan tanpa email dan WA">${Object.entries(ALASAN_WA).map(([x,n])=>`<button type="button" data-walewat="${x}" aria-pressed="${J.waLewat===x}">${esc(n)}</button>`).join("")}</div>
@@ -247,6 +251,7 @@ function vWaWajib(){if(ujiAktif())return "";const k=J.kirim;
     <p class="small" id="wa-info" aria-live="polite">${vWaInfo()}</p>
     <button type="button" class="btn sm ghost" data-kirim="email">← Pakai email</button>${J.online?"":` <button type="button" class="btn sm ghost" data-kirim="tolak">Tidak mau WA juga</button>`}`
   :`<label for="email-bayar">Email pelanggan<input id="email-bayar" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="254" placeholder="nama@gmail.com" value="${esc(J.email)}"></label>
+    <div id="email-bantu">${vEmailBantu()}</div>
     <p class="small" id="wa-info" aria-live="polite">${vWaInfo()}</p>
     <button type="button" class="btn sm ghost" data-kirim="wa">Tidak punya / tidak mau email → kirim ke WA</button>`;
   return `<fieldset class="member wa-wajib" id="wa-wajib"><legend>Nota ke pelanggan${J.online?"":" (wajib)"}</legend>${isi}</fieldset>`}
@@ -474,7 +479,7 @@ function vInfoVoucher(){if(!voucherDipakai()||VC.kode!==J.voucher.trim().toUpper
   return m?`<span class="err">${esc(m)}</span>`:VC.item?`Voucher: ${esc(VC.item)}`:""}
 function segarBayar(){const h=hitung();simpanDraf();const vi=$("vc-info");if(vi)vi.innerHTML=vInfoVoucher();
   $("ringkas").innerHTML=vRingkas(h);const k=$("kembali");if(k)k.textContent=vKembali(h);const c=$("sisa-campur");if(c)c.innerHTML=vCampur(h);
-  const mi=$("member-info");if(mi)mi.innerHTML=vMember(h);const wi=$("wa-info");if(wi)wi.innerHTML=vWaInfo();
+  const mi=$("member-info");if(mi)mi.innerHTML=vMember(h);const wi=$("wa-info");if(wi)wi.innerHTML=vWaInfo();const ebt=$("email-bantu");if(ebt)ebt.innerHTML=vEmailBantu();
   $("lunas").disabled=!bisaLunas()||!!cocokVoucher();cekPromo()}
 
 // Mode uji HP ini (dinyalakan pemilik, terbatas waktu): nota latihan, tidak dihitung di mana pun.
@@ -686,6 +691,11 @@ function bindBayar(){
   const hm=$("hp-member");if(hm)hm.oninput=()=>{J.hp=hm.value.slice(0,20);segarBayar()};
   const wb=$("wa-bayar");if(wb)wb.oninput=()=>{J.wa=wb.value.slice(0,20);segarBayar()};
   const eb=$("email-bayar");if(eb)eb.oninput=()=>{J.email=eb.value.slice(0,254);segarBayar()};
+  const ebt=$("email-bantu");if(ebt)ebt.onclick=e=>{const b=e.target.closest("button");if(!b||!window.EmailCepat)return;
+    if(b.dataset.akhir)J.email=EmailCepat.lengkapi(J.email,b.dataset.akhir);
+    else if(b.dataset.tebak==="ya")J.email=EmailCepat.tebak(J.email)||J.email;
+    else J.tebakTolak=J.email.trim().toLowerCase();
+    const x=$("email-bayar");if(x){x.value=J.email;x.focus()}segarBayar()};
   document.querySelectorAll("[data-kirim]").forEach(b=>b.onclick=()=>{J.kirim=b.dataset.kirim;if(J.kirim!=="tolak"){J.waLewat="";J.waCat=""}render();
     const x=$(J.kirim==="wa"?"wa-bayar":"email-bayar");if(x)x.focus()});
   document.querySelectorAll("[data-walewat]").forEach(b=>b.onclick=()=>{J.waLewat=b.dataset.walewat;render();const c=$("wa-catatan");if(c)c.focus()});

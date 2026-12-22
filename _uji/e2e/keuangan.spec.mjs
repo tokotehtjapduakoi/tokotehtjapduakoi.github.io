@@ -166,3 +166,74 @@ test("pemilik: titipan catat dari Claude disetujui dari tab Kas", async () => {
     assert.deepEqual(galat, []);
   } finally { await sql.end(); await browser.close(); await server.tutup(); await db.tutup(); }
 });
+
+test("pemilik: gelombang g (samarkan angka, catat cepat + tanda dobel, kartu skor, dokumen)", async () => {
+  const db = await siapkanDb();
+  const server = await jalankanServer(db.conninfo);
+  const browser = await chromium.launch();
+  const sql = new pg.Client({ connectionString: db.conninfo });
+  await sql.connect();
+  try {
+    await sql.query("update keu_settings set skor_nyala = true, samar_nyala = true, cepat_nyala = true, dokumen_nyala = true, kas_awal = 300000, kas_mulai = now() - interval '1 minute'");
+    await sql.query("insert into keu_kas(jenis, jumlah, ket) values ('belanja_kecil', 22000, 'Gas')");
+    const { page } = await bukaHalaman(browser, server);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const galat = [];
+    page.on("pageerror", (e) => galat.push(e.message));
+    await page.goto(server.url + "/kolam/admin/");
+    await page.getByLabel("Email").fill("pemilik@uji.id");
+    await page.getByLabel("Kata sandi").fill(SANDI);
+    await page.locator("#ab").click();
+    await page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
+    await page.locator(".pintu-grid").getByRole("link", { name: /^Keuangan/ }).click();
+
+    // samarkan angka: bawaan tersamar saat sakelar nyala, ketuk untuk menampilkan
+    const tombol = page.getByRole("button", { name: "Tampilkan angka" });
+    await tombol.waitFor();
+    assert.equal(await page.locator(".keu-isi.keu-samar").count(), 1);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(LAYAR, "keu-g-samar.png"), fullPage: true });
+    await tombol.click();
+    await page.getByRole("button", { name: "Samarkan angka" }).waitFor();
+    assert.equal(await page.locator(".keu-isi.keu-samar").count(), 0);
+
+    // catat cepat + tanda dobel
+    await page.getByRole("button", { name: "Kas di tangan", exact: true }).click();
+    await page.locator("#kc-teks").fill("es batu 20, gas 22, parkir 2");
+    await page.getByRole("button", { name: "Periksa dulu" }).click();
+    await page.getByText("mungkin sudah dicatat").waitFor();
+    await page.locator(".keu-baris.total", { hasText: "Rp44.000" }).waitFor();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(LAYAR, "keu-g-catat-cepat.png"), fullPage: true });
+    await page.getByRole("button", { name: "Catat 3 belanja kecil" }).click();
+    await page.getByText("3 belanja kecil dicatat.").waitFor();
+    await page.locator(".keu-kantong", { hasText: "Rp234.000" }).waitFor();
+
+    // kartu skor di Rencana
+    await page.getByRole("button", { name: "Rencana", exact: true }).click();
+    await page.getByRole("heading", { name: "Kesehatan keuangan" }).waitFor();
+    await page.getByText(/Menunggu data Kasir Koi/).waitFor();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(LAYAR, "keu-g-skor.png"), fullPage: true });
+
+    // dokumen penting di Usaha
+    await page.getByRole("button", { name: "Usaha", exact: true }).click();
+    await page.getByRole("heading", { name: "Dokumen penting" }).waitFor();
+    await page.locator("#kd-nama").fill("Surat sewa Lampion Garden");
+    await page.locator("#kd-jenis").selectOption("sewa");
+    await page.locator("#kd-tgl").fill("2027-01-10");
+    await page.locator("#kd-simpan").fill("map merah di rumah");
+    await page.getByRole("button", { name: "Simpan dokumen" }).click();
+    await page.getByText("Dokumen disimpan.").waitFor();
+    await page.locator(".keu-baris", { hasText: "Surat sewa Lampion Garden" }).waitFor();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(LAYAR, "keu-g-dokumen.png"), fullPage: true });
+    // kotak tanggal tidak menjorok keluar kartu
+    assert.ok(await page.evaluate(() => { const i = document.querySelector("#kd-tgl"), c = i.closest(".card"); return i.getBoundingClientRect().right <= c.getBoundingClientRect().right + 1; }), "tanggal dokumen di dalam kartu");
+
+    await page.setViewportSize({ width: 280, height: 700 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "muat di 280 px");
+    assert.equal((await sql.query("select count(*)::int n from keu_kas where jenis = 'belanja_kecil'")).rows[0].n, 4);
+    assert.deepEqual(galat, []);
+  } finally { await sql.end(); await browser.close(); await server.tutup(); await db.tutup(); }
+});

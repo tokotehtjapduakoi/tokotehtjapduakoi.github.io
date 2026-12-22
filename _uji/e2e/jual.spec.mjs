@@ -316,3 +316,29 @@ test("Tahap 34: email wajib, WA cadangan, tanpa keduanya hanya dengan alasan yan
   await sql.query("update pos_settings set email_auto = false where id = 1");
   await context.close();
 });
+
+test("Isi email cepat: akhiran sekali ketuk, tebakan salah ketik hanya saran", async () => {
+  const { context, page, buka } = await bukaHalaman(browser, server);
+  await siap(page, buka);
+  await isiKeranjang(page);
+  await page.getByRole("button", { name: "Bayar", exact: true }).click();
+  await page.getByRole("button", { name: "QRIS" }).click();
+  const em = page.getByLabel("Email pelanggan");
+  await em.fill("rina.putri");
+  await page.getByRole("button", { name: "@gmail.com" }).click();
+  assert.equal(await em.inputValue(), "rina.putri@gmail.com");
+  assert.equal(await page.locator("#email-bantu button[data-akhir]").count(), 0, "domain lengkap: tombol akhiran hilang");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "email-bayar", "fokus kembali ke kolom");
+  await em.fill("rina.putri@gmial.com");
+  await page.getByText("Maksudnya rina.putri@gmail.com?").waitFor();
+  assert.equal(await em.inputValue(), "rina.putri@gmial.com", "tidak diganti diam-diam");
+  await page.getByRole("button", { name: "Ya, ganti" }).click();
+  assert.equal(await em.inputValue(), "rina.putri@gmail.com");
+  await em.fill("budi@proton.me");
+  assert.equal(await page.locator("#email-bantu .tebak").count(), 0);
+  await em.fill("budi@gmail.co");
+  await page.getByRole("button", { name: "Sudah benar" }).click();
+  assert.equal(await page.locator("#email-bantu .tebak").count(), 0, "tebakan ditutup");
+  assert.equal(await em.inputValue(), "budi@gmail.co");
+  await context.close();
+});
