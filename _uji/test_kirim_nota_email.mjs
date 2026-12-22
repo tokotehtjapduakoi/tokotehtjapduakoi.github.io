@@ -1,7 +1,7 @@
 // Uji Edge Function kirim-nota-email dengan SMTP & database PALSU (tidak pernah menghubungi smtp.gmail.com/Supabase).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { handle, isiEmail, golongkan, JEDA_MS } from '../supabase/functions/kirim-nota-email/inti.ts'
+import { handle, isiEmail, PANTUN, golongkan, JEDA_MS } from '../supabase/functions/kirim-nota-email/inti.ts'
 
 const ENV = { GMAIL_USER: 'nota.uji@gmail.com', GMAIL_APP_PASSWORD: 'abcdefghijklmnop', WA_CRON_SECRET: 'cron-palsu' }
 const BARIS = { id: 7, email: 'rina@gmail.com', kode: 'ABCDE23456', no: 'K261219-004', total: 37000, at: '2026-12-19T05:00:00Z',
@@ -48,7 +48,7 @@ test('isi email: teks di-escape, tanpa "oz", voucher Rp0', () => {
   const e = isiEmail(BARIS)
   assert.ok(!e.html.includes('<script>') && e.html.includes('Es &lt;script&gt;'))
   assert.ok(!e.html.includes('<b>Rina</b>') && e.html.includes('&lt;b&gt;Rina'))
-  assert.ok(!/oz/i.test(e.html + e.text) && e.html.includes('Teh Tarik SIZE M'))
+  assert.ok(!/oz/i.test(e.html + e.text) && e.html.includes('Teh Tarik SIZE&nbsp;M'))
   assert.ok(e.text.includes('1x Es <script> SIZE L (voucher)  Rp0'))
   assert.throws(() => isiEmail({ ...BARIS, kode: 'x"><a' }))
 })
@@ -110,4 +110,57 @@ test('keduanya gagal: galat keduanya dicatat tanpa kunci/alamat; diulang bila sa
     assert.ok(h.p_error.startsWith('gmail: ') && h.p_error.includes('| resend: '))
     assert.ok(!h.p_error.includes('re_PALSU123') && !h.p_error.includes('rina@gmail.com'))
   }
+})
+
+const KARTU = { ...BARIS, tarikan: 2, sampai: '2026-12-20T05:14:00Z', cap: true, hadiah: { poin: 30, nama: '1 minuman SIZE M gratis' } }
+
+test('Tahap 35: kartu koi sesuai data database (jumlah, batas waktu, hadiah, cap)', () => {
+  const e = isiEmail(KARTU)
+  assert.equal(e.subjek, 'Nota Rp37.000 dari Tjap Dua Koi, dapat 2 kartu koi (K261219-004)')
+  for (const x of ['2 tarikan kartu koi', 'Koi mana yang kamu dapat?', 'alt="Tarik kartu koimu"', 'minum-teh-tarik.png', 'Kumpulkan 30 poin, tukar jadi 1 minuman SIZE M gratis.', '+ 1 cap kunjungan', 'Berlaku sampai Minggu, 20 Des pukul 13.14', 'pembuka-teh-tarik.gif', 'f-kartu.gif']) assert.ok(e.html.includes(x), x)
+  assert.ok(e.text.includes('Kamu dapat 2 tarikan kartu koi') && e.text.includes('Kode berlaku sampai Minggu'))
+  assert.ok(isiEmail({ ...KARTU, tarikan: 30 }).html.includes('Poinmu pasti cukup untuk 1 minuman SIZE M gratis.'))
+  assert.ok(!isiEmail({ ...KARTU, tarikan: 29 }).html.includes('pasti cukup'))
+  assert.ok(!isiEmail({ ...KARTU, cap: false }).html.includes('cap kunjungan'))
+  assert.ok(!isiEmail({ ...KARTU, hadiah: null }).html.includes('gratis.'))
+})
+
+test('tanpa tarikan (belanja kecil / SQL Tahap 35 belum ada): tidak menjanjikan kartu', () => {
+  for (const b of [BARIS, { ...KARTU, tarikan: 0 }]) {
+    const e = isiEmail(b)
+    assert.ok(!/tarikan|f-kartu|f-tombol|undefined|NaN|null/.test(e.html + e.text + e.subjek))
+    assert.ok(e.html.includes('Lihat nota online'))
+  }
+})
+
+test('potongan, nama menu huruf besar, isi berbahaya, banyak baris < 102 KB', () => {
+  const e = isiEmail({ ...KARTU, total: 25000, baris: [{ qty: 2, item: 'MILO TEH TARIK', varian: 'SIZE M', harga: 15000, opsi: '<i>less</i>' }] })
+  assert.ok(e.html.includes('Milo Teh Tarik SIZE&nbsp;M') && e.html.includes('−Rp5.000') && e.text.includes('Potongan -Rp5.000'))
+  assert.ok(!e.html.includes('<i>') && !isiEmail({ ...KARTU, hadiah: { poin: 30, nama: '<img src=x>' } }).html.includes('<img src=x>'))
+  const b = isiEmail({ ...KARTU, nama: 'W'.repeat(30), baris: Array(60).fill(KARTU.baris[0]) })
+  assert.ok(Buffer.byteLength(b.html) < 90000)
+})
+
+test('gambar minuman sesuai pesanan, pantun tetap untuk nota yang sama, semua gambar ada di repo', async () => {
+  const { existsSync } = await import('node:fs')
+  const semua = ['MILO TEH TARIK', 'MATCHA TEH TARIK', 'HOUJICHA TEH TARIK', 'TEH TARIK TJAP DUA KOI', 'Roti (hadiah)'].map(item => ({ qty: 1, item, varian: 'SIZE M', harga: 1000 }))
+  const h = isiEmail({ ...KARTU, baris: semua }).html
+  for (const x of ['milo-teh-tarik', 'matcha-teh-tarik', 'houjicha-teh-tarik', 'teh-tarik']) assert.equal(h.split(`/minum-${x}.png`).length, 2, x)
+  for (const m of (h + isiEmail(BARIS).html).matchAll(/assets\/email\/([\w.-]+)/g)) assert.ok(existsSync(new URL('../assets/email/' + m[1], import.meta.url)), m[1])
+  assert.equal(isiEmail(KARTU).html, isiEmail(KARTU).html)
+  assert.ok(PANTUN.some(p => isiEmail(KARTU).text.includes(p.join('\n'))) && PANTUN.every(p => p.length === 4))
+  assert.ok(new Set([...Array(40)].map((_, i) => isiEmail({ ...KARTU, no: 'K261219-' + i }).text.split('\n').at(-7))).size >= 5)
+})
+
+test('cup besar di pembuka ikut pesanan; campur = dua cup; tanpa minuman = teh tarik', async () => {
+  const { existsSync } = await import('node:fs')
+  const buka = (...m) => isiEmail({ ...KARTU, baris: m.map(item => ({ qty: 1, item, varian: 'SIZE M', harga: 1000 })) }).html.match(/pembuka-([\w-]+)\.gif/)[1]
+  assert.equal(buka('MATCHA TEH TARIK', 'TEH TARIK TJAP DUA KOI'), 'teh-tarik_matcha-teh-tarik')
+  assert.equal(buka('MILO TEH TARIK', 'MILO TEH TARIK', 'iPadBooth'), 'milo-teh-tarik')
+  assert.equal(buka('HOUJICHA TEH TARIK', 'MILO TEH TARIK', 'MATCHA TEH TARIK'), 'milo-teh-tarik_houjicha-teh-tarik')
+  const m = ['TEH TARIK TJAP DUA KOI', 'MILO TEH TARIK', 'MATCHA TEH TARIK', 'HOUJICHA TEH TARIK']
+  for (const a of m) for (const b of m) assert.ok(existsSync(new URL(`../assets/email/pembuka-${buka(a, b)}.gif`, import.meta.url)), a + b)
+  assert.equal(buka('iPadBooth', 'MATCHA TEH TARIK'), 'matcha-teh-tarik')
+  assert.equal(buka('HOUJICHA TEH TARIK'), 'houjicha-teh-tarik')
+  assert.equal(buka('iPadBooth'), 'teh-tarik')
 })

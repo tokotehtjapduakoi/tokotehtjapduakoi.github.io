@@ -83,7 +83,7 @@ test("jual saat offline lalu terkirim", async () => {
   // layar Selesai ikut diperbarui dengan nomor nota dari server
   await page.locator(".selesai .kode", { hasText: /^K\d{6}-\d{3}$/ }).waitFor();
   const no = (await page.locator(".selesai .kode").first().innerText()).trim();
-  assert.ok(decodeURIComponent(await page.locator("#kirim-wa").getAttribute("href")).includes(`Nota ${no} · `), "WA pelanggan memakai nomor nota dari server");
+  assert.ok(decodeURIComponent(await page.locator("#kirim-wa").getAttribute("href")).includes(`Nota: *${no}*`), "WA pelanggan memakai nomor nota dari server");
   await context.close();
 });
 

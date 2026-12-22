@@ -363,7 +363,10 @@ test("mahjong 4: kode akses + pilihan room tidak hilang saat tombol ditekan", ()
   await buka(h, server, "/kolam/");
   await daftarMember(h.page, "081234567891");
   await h.page.locator('nav button[data-k="game"]').click();
-  await h.page.getByText("Tiket iPadBooth").waitFor(); // booth pindah ke tab Game
+  await h.page.getByText("Mahjong Koi").click(); // satu kartu, dua pilihan mode
+  await h.page.getByRole("link", { name: "Main ber-4" }).waitFor();
+  await h.page.locator('nav button[data-k="foto"]').click();
+  await h.page.getByText("Tiket iPadBooth").waitFor(); // booth di tab Foto
   await buka(h, server, "/kolam/mahjong4/");
   await h.page.locator("#kode").fill("mj-c0b31b08");
   await h.page.getByRole("button", { name: "Pakai kode" }).click();
@@ -390,9 +393,9 @@ test("tab Tukar: tukar kartu + saldo jadi tiket iPadBooth (booth_buy_points), ko
   await sql.query("insert into kk_inventory(member_id, card_id, qty) values ($1, 'kohaku', 14)", [m.user_id]);
   await sql.query("update kk_members set bank = 0 where user_id = $1", [m.user_id]);
 
-  // Kartu di tab Game mengarah ke tab Tukar.
+  // Kartu di tab Foto mengarah ke tab Tukar.
   await h.page.reload();
-  await h.page.locator('nav button[data-k="game"]').click();
+  await h.page.locator('nav button[data-k="foto"]').click();
   await h.page.getByRole("button", { name: /Tiket iPadBooth/ }).click();
   const bagian = h.page.locator("#booth-tukar");
   await bagian.getByRole("heading", { name: "Tiket iPadBooth" }).waitFor();
