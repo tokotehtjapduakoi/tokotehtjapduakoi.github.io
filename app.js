@@ -44,7 +44,7 @@
   /* ---------- Tombol Lokasi: link Maps cabang yang buka ---------- */
   var lm = document.getElementById("l-maps");
   var cabBuka = (C.cabang || []).filter(function (c) { return c && String(c.status || "").toLowerCase() !== "segera" && amanUrl(c.maps); })[0];
-  if (lm && cabBuka) lm.setAttribute("href", amanUrl(cabBuka.maps));
+  if (cabBuka) [lm, document.getElementById("l-maps-atas")].forEach(function (x) { if (x) x.setAttribute("href", amanUrl(cabBuka.maps)); });
 
   /* ---------- Tombol utama: goyang halus saat diketuk ---------- */
   var nav = document.getElementById("tautan");

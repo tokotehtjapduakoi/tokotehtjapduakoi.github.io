@@ -1144,3 +1144,20 @@ html.langit-malam .papan-kapur--kayu3 { border-color: #a77544 #86562f #6e4523 #9
 .links--bio a.card:hover .card__panah, .links--bio a.card:focus-visible .card__panah { transform: translateX(4px); }
 html.ringan .kolam-koi-renang i { animation: none; opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .kolam-koi-renang i { animation: none; transform: translateX(calc(100cqw - 150px)) scaleX(-1); } .links--bio .card__ikon, .links--bio .card__panah { transition: none; } }
+
+/* ============ Kenalan + lokasi di hero (22 Des) ============ */
+.kenalan { max-width: 30ch; margin: 6px auto 0; font: 500 1rem/1.45 var(--f-teks); color: #3F4A44; text-wrap: balance; }
+.lokasi-atas {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+  margin: 10px auto 2px; padding: 4px 6px 4px 14px; border-radius: 999px;
+  background: #fff; border: 2px solid var(--marun); color: var(--marun);
+  font: 700 .9375rem/1.2 var(--f-teks); text-decoration: none;
+  transition: transform .18s cubic-bezier(.25,1,.5,1), box-shadow .18s;
+}
+.lokasi-atas svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.lokasi-atas b { padding: 6px 12px; border-radius: 999px; background: var(--marun); color: #fff; font-size: .875rem; white-space: nowrap; }
+.lokasi-atas:hover { transform: translateY(-2px); box-shadow: 0 3px 0 var(--marun); }
+.lokasi-atas:active { transform: translateY(0); box-shadow: none; }
+.lokasi-atas:focus-visible { outline: 3px solid var(--hijau); outline-offset: 3px; }
+@media (max-width: 360px) { .lokasi-atas span { font-size: .875rem; } }
+@media (prefers-reduced-motion: reduce) { .lokasi-atas { transition: none; } }
