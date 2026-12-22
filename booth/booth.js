@@ -59,6 +59,10 @@ const cetakAtur=()=>{const p={aktif:true,otomatis:false,salinan:1,struk_mm:80,fo
 const IZIN={id:{tanya:"Mau ikut tampil?",tv:"Tampil di TV karavan",ig:"Boleh masuk IG @tjapduakoi"},
   en:{tanya:"Want to be featured?",tv:"Show me on the caravan TV",ig:"OK to post on IG @tjapduakoi"}};
 const tz=k=>(IZIN[S.lang]||IZIN.id)[k];
+// Cetakan Hidup (22 Des 2026): QR kenangan ikut tercetak di semua cetakan; video gerak disimpan lebih lama dari foto.
+const HIDUP={id:{qr:"Scan, fotomu bergerak",struk:"Scan: fotomu bergerak",setuju:n=>`Video gerak disimpan ${n} hari supaya cetakanmu tetap bisa bergerak saat QR-nya di-scan.`},
+  en:{qr:"Scan to see it move",struk:"Scan: see your photo move",setuju:n=>`The motion clip is kept for ${n} days so your print still moves when its QR is scanned.`}};
+const th=k=>(HIDUP[S.lang]||HIDUP.id)[k];
 async function rpc(fn,a){const {data,error}=await S.sb.rpc(fn,a||{});if(error)throw error;return data}
 
 function deviceId(){let id=null;try{id=localStorage.getItem("booth.device")}catch(e){}
@@ -147,6 +151,7 @@ const V={
       <p class="lead">${esc(t("setujuLead"))}</p>
       <ul class="fakta">${[["jam","setujuFakta1","setujuFakta1b"],["qr","setujuFakta2","setujuFakta2b"],["hapus","setujuFakta3","setujuFakta3b"]].map(([ik,a,b])=>
         `<li><span class="fakta-ikon">${ikon(ik)}</span><span><b>${esc(t(a,{hari}))}</b><small>${esc(t(b,{hari}))}</small></span></li>`).join("")}</ul>
+      ${st().motion_enabled!==false?`<p class="small muted setuju-video">${esc(th("setuju")(st().motion_retention_days||90))}</p>`:""}
       <label class="cek cek-kotak"><input type="checkbox" id="ok" ${S.setuju?"checked":""}><span>${esc(t("setujuCek"))}</span></label></div>
     <div class="baris">${tombolKembali("sambut")}<button class="btn" id="lanjut" ${S.setuju?"":"disabled"}>${esc(t("lanjut"))}</button></div></div>`},
   tiket:()=>{const min=hargaMulai(),qris=!!st().pay_qris,no=qris?[1,2,3]:[0,1,2];
@@ -355,7 +360,7 @@ const B={
       // Cetak otomatis hanya bila pemilik menyalakannya DAN printer Bluetooth sudah tersambung (tanpa dialog pilih printer).
       if(cetakAtur().otomatis&&BoothCetak.tersambung())cetakStruk(q)}
     if($("cetak-foto"))$("cetak-foto").onclick=async()=>{const b=$("cetak-foto"),info=$("cetak-info");hasilSampai=Date.now()+HASIL_DETIK*1000;
-      b.disabled=true;try{const cara=await BoothCetak.cetakFoto(S.cv,S.layout,"tjapduakoi-"+S.layout);info.textContent=t("cetakFoto_"+cara)}
+      b.disabled=true;try{const cara=await BoothCetak.cetakFoto(S.cv,S.layout,"tjapduakoi-"+S.layout,S.hasil?{url:urlQr(),teks:th("qr")}:null);info.textContent=t("cetakFoto_"+cara)}
       catch(e){info.textContent=e&&e.name==="AbortError"?"":String(e.message||e)}finally{b.disabled=false}};
     document.querySelectorAll("[data-kertas]").forEach(b=>b.onclick=()=>{BoothCetak.aturKertas(Number(b.dataset.kertas));hasilSampai=Date.now()+HASIL_DETIK*1000;
       document.querySelectorAll("[data-kertas]").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-checked",String(on))})})},
@@ -545,9 +550,9 @@ async function cetakStruk(q){
       if(a&&a.playState==="running"){const sisa=a.effect.getComputedTiming().duration-a.currentTime;a.updatePlaybackRate(Math.max(1,sisa/450));a.finished.then(akhir,akhir)}else akhir()}};
   try{
     if(C.didukung()){animasi(true);await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))); // animasi tampil dulu, olah gambar berat sesudahnya
-      await C.cetak(kv,qr,t("cetakQr"),cetakAtur().salinan);info.textContent=t("cetakOk")}
+      await C.cetak(kv,qr,th("struk"),cetakAtur().salinan);info.textContent=t("cetakOk")}
     else{ // iPad Safari / tanpa Bluetooth: gambar struk hitam-putih (dithering sama dengan printer) -> Bagikan -> app printer / AirPrint
-      const cara=await C.bagikan(await C.gambarStruk(kanvasCetak(),qr,t("cetakQr")),"struk-tjapduakoi.png");
+      const cara=await C.bagikan(await C.gambarStruk(kanvasCetak(),qr,th("struk")),"struk-tjapduakoi.png");
       info.textContent=cara==="batal"?"":t(cara==="bagikan"?"cetakBagikan":"cetakTanpaBt")}
     C.log("cetak struk selesai")
   }catch(e){C.log("cetak struk gagal",e);info.textContent=String(e&&e.message||e)} // pesan BLE jelas (printer klasik/SPP tidak terjangkau Web Bluetooth)

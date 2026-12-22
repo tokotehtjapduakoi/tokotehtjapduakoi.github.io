@@ -91,3 +91,14 @@ h2{font-family:var(--f-judul);text-transform:uppercase;letter-spacing:.03em}
 .kepala .g-bisu{color:var(--hijau)}
 @media (prefers-color-scheme:dark){.kepala .g-bisu{color:var(--emas)}}
 .kaki a{display:inline-block;padding:12px 0}
+/* Cetakan Hidup: video gerak diputar tepat di kotak foto terakhir pada cetakannya */
+.foto.hidup{position:relative}
+.foto.hidup .di-cetakan{position:absolute;object-fit:cover;width:auto;height:auto;max-width:none;max-height:none}
+.foto.hidup .di-cetakan.cermin{transform:scaleX(-1)}
+.judul-hidup{margin-top:8px}
+.btn.rekam{flex-basis:100%;min-height:58px;font-size:17px;background:var(--marun);color:var(--krem)}
+.btn.rekam:disabled{opacity:.75}
+.rekam-info{margin-top:8px;min-height:1.2em}
+.foto-habis{margin:0 0 12px;padding:10px 14px;border-radius:10px;background:rgba(14,77,50,.08);font-size:15px}
+.bingkai-hidup{border:3px double var(--emas)}
+
