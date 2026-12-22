@@ -236,7 +236,13 @@ function vWaInfo(){const v=J.kirim==="wa"?J.wa:J.email;
   if(!v.trim())return J.online?`<span class="muted">Kosong = nota dikirim ke kontak yang diisi pelanggan di pesanan online.</span>`
     :J.kirim==="wa"?`<span class="muted">Tanya: "Kalau lewat WA, nomornya berapa, Kak?"</span>`:`<span class="muted">Tanya dulu: "Kak, notanya dikirim ke email ya, emailnya apa?"</span>`;
   if(J.kirim==="wa"){const h=waNorm(J.wa);return h?`<span class="muted">Nota dikirim ke WA ${esc(waSamar(h))} setelah Lunas.</span>`:`<span class="err">Nomor WA belum benar. Contoh: 0812 3456 7890.</span>`}
-  return emailNorm(J.email)?`<span class="muted">Nota dikirim ke email ini setelah Lunas. Cek ejaannya bersama pembeli.</span>`:`<span class="err">Email belum benar. Contoh: nama@gmail.com</span>`}
+  const e=emailNorm(J.email),mb=e&&memberEmail.get(e);
+  return e?(mb?`<span class="member-cocok"><b>Member: ${esc(mb)}</b> · nota masuk kartunya saat diklaim</span>`:`<span class="muted">Nota dikirim ke email ini setelah Lunas. Cek ejaannya bersama pembeli.</span>`):`<span class="err">Email belum benar. Contoh: nama@gmail.com</span>`}
+/* Tahap 36: email di Bayar milik member Kolam? Server hanya menjawab nama (tidak pernah email/nomor). Gagal/offline = diam. */
+const memberEmail=new Map();let memberEmailT=null;
+function cekMemberEmail(){clearTimeout(memberEmailT);const e=emailNorm(J.email);if(!e||memberEmail.has(e)||J.kirim==="wa"||ujiAktif())return;
+  memberEmailT=setTimeout(async()=>{try{const r=await rpc("pos_member_email",{p_email:e});if(memberEmail.size>50)memberEmail.clear();memberEmail.set(e,r&&r.nama||"");
+    if(emailNorm(J.email)===e){const wi=$("wa-info");if(wi)wi.innerHTML=vWaInfo()}}catch(x){}},450)}
 // Isi email cepat: tombol akhiran + tebakan salah ketik (kasir/email-cepat.js). Hanya saran, tidak mengganti diam-diam.
 function vEmailBantu(){const E=window.EmailCepat;if(!E)return "";const a=E.akhiran(J.email),t=E.tebak(J.email);
   return (a.length?`<div class="cepat akhir" role="group" aria-label="Lengkapi akhiran email">${a.map(d=>`<button type="button" data-akhir="${esc(d)}">@${esc(d)}</button>`).join("")}</div>`:"")
@@ -479,7 +485,7 @@ function vInfoVoucher(){if(!voucherDipakai()||VC.kode!==J.voucher.trim().toUpper
   return m?`<span class="err">${esc(m)}</span>`:VC.item?`Voucher: ${esc(VC.item)}`:""}
 function segarBayar(){const h=hitung();simpanDraf();const vi=$("vc-info");if(vi)vi.innerHTML=vInfoVoucher();
   $("ringkas").innerHTML=vRingkas(h);const k=$("kembali");if(k)k.textContent=vKembali(h);const c=$("sisa-campur");if(c)c.innerHTML=vCampur(h);
-  const mi=$("member-info");if(mi)mi.innerHTML=vMember(h);const wi=$("wa-info");if(wi)wi.innerHTML=vWaInfo();const ebt=$("email-bantu");if(ebt)ebt.innerHTML=vEmailBantu();
+  const mi=$("member-info");if(mi)mi.innerHTML=vMember(h);const wi=$("wa-info");if(wi)wi.innerHTML=vWaInfo();const ebt=$("email-bantu");if(ebt)ebt.innerHTML=vEmailBantu();cekMemberEmail();
   $("lunas").disabled=!bisaLunas()||!!cocokVoucher();cekPromo()}
 
 // Mode uji HP ini (dinyalakan pemilik, terbatas waktu): nota latihan, tidak dihitung di mana pun.

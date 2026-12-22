@@ -36,7 +36,7 @@ language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(jsonb_build_object('nota', r.nota, 'state', kk__nota_state(r.pos_nota_id), 'at', r.created_at) order by r.created_at desc), '[]'::jsonb)
   from kk_receipts r join kk_members m on m.user_id = auth.uid()
   where r.pos_nota_id is not null and r.voided_at is null and r.created_at > now() - interval '4 hours'
-    and (r.claimed_by = m.user_id or r.bound_phone = m.phone)
+    and (r.claimed_by = m.user_id or r.bound_phone = m.phone or r.bound_email = m.email)  -- Tahap 36: atau email
 $$;
 
 -- Status lewat kode struk (untuk yang sudah login tapi notanya belum terikat/diklaim). Kode salah = null, tanpa petunjuk.
@@ -68,7 +68,7 @@ $$;
 create or replace function public.kk_push_tujuan(p_pos uuid) returns jsonb
 language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(jsonb_build_object('endpoint', l.endpoint, 'p256dh', l.p256dh, 'auth', l.auth)), '[]'::jsonb)
-  from kk_receipts r join kk_members m on m.user_id = r.claimed_by or m.phone = r.bound_phone
+  from kk_receipts r join kk_members m on m.user_id = r.claimed_by or m.phone = r.bound_phone or m.email = r.bound_email
   join kk_push_langganan l on l.member_id = m.user_id
   where r.pos_nota_id = p_pos and r.voided_at is null and r.created_at > now() - interval '4 hours'
 $$;

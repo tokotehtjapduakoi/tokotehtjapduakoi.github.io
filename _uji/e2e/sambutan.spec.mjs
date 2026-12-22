@@ -5,7 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
-import { bukaHalaman, chromium, jalankanServer, SANDI, siapkanDb } from "./bantu.mjs";
+import { bukaHalaman, chromium, jalankanServer, pakaiNomor, SANDI, siapkanDb } from "./bantu.mjs";
 
 const LAYAR = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "layar");
 mkdirSync(LAYAR, { recursive: true });
@@ -43,6 +43,7 @@ test("daftar dari poster: nama + WA + PIN, Paket Sambutan masuk sekali, perk min
   await page.goto(server.url + "/kolam/?daftar=1");
   await page.getByText(/Hadiah gabung/).waitFor();
   // dari poster: form Gabung di atas gambar koi (tanpa menggulir)
+  await pakaiNomor(page);
   assert.ok(await page.evaluate(() => document.querySelector("#af").getBoundingClientRect().top < document.querySelector(".hero").getBoundingClientRect().top));
   assert.match(await page.locator(".sambut-banner").innerText(), /10 poin.*1 tarikan gacha gratis.*kartu Kohaku/);
   assert.equal(await page.getByLabel(/PIN/).count(), 0, "daftar tanpa PIN");
@@ -76,6 +77,7 @@ test("daftar dari poster: nama + WA + PIN, Paket Sambutan masuk sekali, perk min
   await page.getByRole("button", { name: "Simpan PIN" }).click();
   await page.getByText("PIN tersimpan").waitFor();
   await page.getByRole("button", { name: "Keluar" }).click();
+  await pakaiNomor(page);
   await page.getByLabel("Nomor HP").fill("081234567890");
   await page.getByLabel("PIN 6 angka").fill("582947");
   await page.locator("#ab").click();
@@ -84,6 +86,7 @@ test("daftar dari poster: nama + WA + PIN, Paket Sambutan masuk sekali, perk min
   await page.locator('nav button[data-k="akun"]').click();
   await page.getByRole("button", { name: "Keluar" }).click();
   await page.getByRole("button", { name: "Daftar baru" }).click();
+  await pakaiNomor(page);
   await page.getByLabel("Nama panggilan").fill("Rina 2");
   await page.getByLabel("Nomor HP").fill("081234567890");
   await page.getByRole("button", { name: "Buat akun" }).click();

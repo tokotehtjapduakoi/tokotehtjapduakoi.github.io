@@ -49,9 +49,10 @@ language sql stable security definer set search_path = public as $$
   with m as (
     select k.* from kk_members k
     where k.izin_kabar is true
+      and coalesce(k.phone, k.wa) is not null  -- Tahap 36: member email tanpa nomor WA tidak punya tujuan WA
       and (select count(*) from kk_kabar_log g where g.member_id = k.user_id and g.at > now() - interval '7 days') < 2),
   akhir as (select r.claimed_by id, max(r.claimed_at) t from kk_receipts r where r.voided_at is null and r.claimed_at is not null group by 1)
-  select m.user_id, m.nickname, m.phone,
+  select m.user_id, m.nickname, coalesce(m.phone, m.wa),
          case when p_kelompok = 'cap_hampir' then greatest(0, kk__prog('cap_target', 10) - m.cap) end
   from m left join akhir a on a.id = m.user_id
   where case p_kelompok

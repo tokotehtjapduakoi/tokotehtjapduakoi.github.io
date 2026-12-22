@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import pg from "pg";
-import { bukaHalaman, chromium, jalankanServer, siapkanDb } from "./bantu.mjs";
+import { bukaHalaman, chromium, jalankanServer, pakaiNomor, siapkanDb } from "./bantu.mjs";
 
 let db, server, browser, sql;
 before(async () => {
@@ -122,6 +122,7 @@ test("menu: nama menu sangat panjang & nama berisi skrip; huruf besar (layar sem
 /* ---------- Kolam Koi ---------- */
 async function daftar(page, hp, nama) {
   await page.getByRole("button", { name: "Daftar baru" }).click();
+  await pakaiNomor(page);
   await page.getByLabel("Nomor HP").fill(hp);
   await page.getByLabel("Nama panggilan").fill(nama);
   await page.getByRole("button", { name: "Buat akun" }).click(); // daftar: nama + WA saja, tanpa PIN

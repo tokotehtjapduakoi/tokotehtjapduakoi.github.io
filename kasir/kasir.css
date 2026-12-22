@@ -522,3 +522,5 @@ body.dapur .antrean-kartu h2{font-size:1.8em}body.dapur .baris-q{font-size:1.35e
 .tebak{margin-top:8px;border:1.5px solid var(--emas);border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--emas) 14%,var(--paper));display:grid;gap:8px}
 .tebak p{margin:0;font-size:15px}.tebak .cepat button{min-height:44px}
 .tebak .cepat button[data-tebak="ya"]{background:var(--hijau);border-color:var(--hijau);color:#fff}
+/* Tahap 36: email di Bayar milik member Kolam */
+.member-cocok{display:block;border-left:4px solid var(--hijau);padding:6px 10px;border-radius:6px;background:color-mix(in srgb,var(--hijau) 10%,var(--paper));color:var(--ink)}

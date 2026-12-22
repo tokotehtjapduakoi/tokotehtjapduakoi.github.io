@@ -5,7 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
-import { bukaHalaman, chromium, jalankanServer, SANDI, siapkanDb } from "./bantu.mjs";
+import { bukaHalaman, chromium, jalankanServer, pakaiNomor, SANDI, siapkanDb } from "./bantu.mjs";
 
 const LAYAR = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "layar");
 mkdirSync(LAYAR, { recursive: true });
@@ -28,6 +28,7 @@ test("ulang tahun: isi saat Gabung (tanpa tahun), hadiah H-7 di tab Tarik, sekal
   page.on("pageerror", (e) => galat.push(e.message));
   await page.setViewportSize(HP);
   await page.goto(server.url + "/kolam/?daftar=1");
+  await pakaiNomor(page);
   await page.getByLabel("Nama panggilan").fill("Rina");
   await page.getByLabel("Nomor HP").fill("081234567890");
   // form daftar: hanya 2 isian (nama + WA), WA pakai keyboard angka
@@ -89,6 +90,7 @@ test("Nanti saja: kartu ulang tahun hilang dan tidak muncul lagi di HP ini; teta
   const { context, page } = await bukaHalaman(browser, server);
   await page.setViewportSize(HP);
   await page.goto(server.url + "/kolam/?daftar=1");
+  await pakaiNomor(page);
   await page.getByLabel("Nama panggilan").fill("Budi");
   await page.getByLabel("Nomor HP").fill("081234567891");
   await page.getByRole("button", { name: "Buat akun" }).click();

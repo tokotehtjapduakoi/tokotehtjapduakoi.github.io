@@ -155,3 +155,9 @@ export async function ambilFoto(page, foto) {
   const em = page.locator("#email-bayar");
   if (await em.count() && !(await em.inputValue())) await em.fill("pembeli@uji.id");
 }
+
+/** Kolam Koi Tahap 36: daftar/masuk utama pakai email; uji lama memakai jalan kedua (nomor HP + PIN). */
+export async function pakaiNomor(page) {
+  const b = page.getByRole("button", { name: /pakai nomor/i });
+  if (await b.count()) await b.first().click();
+}

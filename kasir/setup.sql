@@ -7965,3 +7965,232 @@ begin
 end $$;
 revoke execute on function public.pos_email_ambil(int) from public, anon, authenticated;
 grant execute on function public.pos_email_ambil(int) to service_role;
+
+-- ===== Tahap 36 (22 Des 2026): member Kolam Koi pakai EMAIL (utama), nomor HP + PIN tetap jalan kedua =====
+-- Pemilik 22 Des: "utamain email ... kalau enda ada email okedah pakai nomor"; nama lengkap supaya nama kembar jarang.
+-- Jalur email (tanpa sandi): Edge Function kode-email (service role) mencatat permintaan lewat kk_kode_email_catat
+--   (batas laju), menyiapkan akun auth dengan raw_app_meta_data.daftar='email' + daftar_at, lalu mengirim kode 6 angka
+--   (admin.generateLink magiclink -> email_otp) lewat Gmail nota. Klien verifyOtp -> sesi amr 'otp'.
+-- Member email dibuat kk_daftar_email HANYA bila akun disiapkan Edge (daftar=email, hanya service role yang bisa
+--   menulis app_metadata) DAN sesi dibuat lewat kode sesudah kode diminta (amr otp >= daftar_at). Sesi sandi lama
+--   (mis. orang lain signUp pakai email korban) ditolak. Email diambil dari auth.users, tidak pernah dari klien.
+-- Temuan keamanan 22 Des: kk_claim_code memakai "is distinct from" (member tanpa nomor tidak lolos kode terikat nomor),
+--   staff_own juga mencocokkan akun yang sama, email login staf, dan nomor WA member.
+-- Nota: email di Bayar yang sama dengan email member -> kode terikat email itu (7 hari), masuk kartu SAAT DIKLAIM.
+-- Kasir hanya melihat nama member (pos_member_email), tidak pernah email/nomor lengkapnya.
+-- Ikut berubah di file lain (jalankan juga): kolam/nota-hidup.sql (kk_pesanan_saya, kk_push_tujuan: cocok email),
+--   kolam/kabar.sql (kk__kabar_calon: nomor WA member email). Batalkan: kasir/batal-tahap36.sql.
+alter table public.kk_members alter column phone drop not null;
+alter table public.kk_members add column if not exists email text unique
+  check (email = public.pos__email(email));
+alter table public.kk_members add column if not exists nama_lengkap text
+  check (nama_lengkap is null or char_length(nama_lengkap) between 1 and 60);
+alter table public.kk_members add column if not exists wa text check (wa ~ '^62[0-9]{8,13}$');
+alter table public.kk_members drop constraint if exists kk_members_kontak;
+alter table public.kk_members add constraint kk_members_kontak check (phone is not null or email is not null);
+alter table public.kk_receipts add column if not exists bound_email text;  -- tidak di-grant ke klien
+
+-- ••••6571 atau r•••@gmail.com (nomor diutamakan); kosong bila tidak ada.
+create or replace function public.kk__kontak(p_phone text, p_email text) returns text
+language sql immutable set search_path = public as $$
+  select case when p_phone is not null then '••••' || right(p_phone, 4)
+              when p_email is not null then left(p_email, 1) || '•••' || substr(p_email, position('@' in p_email))
+              else '' end
+$$;
+
+create table if not exists public.kk_kode_email_log(
+  id bigserial primary key,
+  email_hash text not null,
+  ip_hash text not null,
+  at timestamptz not null default now()
+);
+create index if not exists kk_kode_email_log_e on public.kk_kode_email_log(email_hash, at);
+create index if not exists kk_kode_email_log_i on public.kk_kode_email_log(ip_hash, at);
+alter table public.kk_kode_email_log enable row level security;
+revoke all on table public.kk_kode_email_log from public, anon, authenticated;
+grant select, insert, delete on table public.kk_kode_email_log to service_role;
+revoke all on sequence public.kk_kode_email_log_id_seq from public, anon, authenticated;
+grant usage on sequence public.kk_kode_email_log_id_seq to service_role;
+
+-- Edge kode-email: catat permintaan (3/15 menit per email, 10/15 menit per IP: wifi toko dipakai banyak pelanggan)
+-- dan kabarkan keadaan akun. Hanya hash yang disimpan, dibuang setelah 1 hari.
+create or replace function public.kk_kode_email_catat(p_email text, p_ip text) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare v_e text := pos__email(p_email); v_eh text; v_ih text; u auth.users;
+begin
+  if v_e is null then return jsonb_build_object('boleh', false, 'uid', null, 'member', false, 'staf', false); end if;
+  v_eh := encode(digest('e:' || v_e, 'sha256'), 'hex');
+  v_ih := encode(digest('i:' || coalesce(p_ip, ''), 'sha256'), 'hex');
+  perform pg_advisory_xact_lock(hashtext('kk_kode_email:' || v_eh));
+  delete from kk_kode_email_log where at < now() - interval '1 day';
+  if (select count(*) from kk_kode_email_log where email_hash = v_eh and at > now() - interval '15 minutes') >= 3
+     or (select count(*) from kk_kode_email_log where ip_hash = v_ih and at > now() - interval '15 minutes') >= 10 then
+    return jsonb_build_object('boleh', false, 'uid', null, 'member', false, 'staf', false);
+  end if;
+  insert into kk_kode_email_log(email_hash, ip_hash) values (v_eh, v_ih);
+  select * into u from auth.users where lower(email) = v_e;
+  return jsonb_build_object('boleh', true, 'uid', u.id,
+    'member', u.id is not null and exists (select 1 from kk_members where user_id = u.id),
+    'staf', u.id is not null and exists (select 1 from kk_staff where user_id = u.id));
+end $$;
+revoke execute on function public.kk_kode_email_catat(text, text) from public, anon, authenticated;
+grant execute on function public.kk_kode_email_catat(text, text) to service_role;
+
+-- Daftar member lewat email (sesudah kode diverifikasi). p: nama_lengkap (wajib), panggilan, wa, ref.
+create or replace function public.kk_daftar_email(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u auth.users; v_e text; v_nama text; v_nick text; v_wa text; v_ref text; v_by uuid; v_at bigint;
+begin
+  if auth.uid() is null then raise exception 'Masuk dulu'; end if;
+  select * into u from auth.users where id = auth.uid();
+  v_at := nullif(u.raw_app_meta_data->>'daftar_at', '')::bigint;
+  if coalesce(u.raw_app_meta_data->>'daftar', '') <> 'email' or v_at is null
+     or not exists (select 1 from jsonb_array_elements(coalesce(auth.jwt()->'amr', '[]'::jsonb)) a
+                     where a->>'method' in ('otp', 'magiclink') and (a->>'timestamp')::bigint >= v_at) then
+    raise exception 'Minta kode ke email dulu, lalu ketik kodenya';
+  end if;
+  if exists (select 1 from kk_staff where user_id = u.id) then raise exception 'Akun staf tidak bisa jadi member. Pakai email pribadi lain.'; end if;
+  if exists (select 1 from kk_members where user_id = u.id) then raise exception 'Akun ini sudah terdaftar'; end if;
+  v_e := pos__email(u.email);
+  if v_e is null then raise exception 'Email akun tidak valid'; end if;
+  v_nama := left(regexp_replace(trim(coalesce(p->>'nama_lengkap', '')), '\s+', ' ', 'g'), 60);
+  if v_nama = '' then raise exception 'Nama lengkap belum diisi'; end if;
+  v_nick := left(coalesce(nullif(regexp_replace(trim(coalesce(p->>'panggilan', '')), '\s+', ' ', 'g'), ''), split_part(v_nama, ' ', 1)), 24);
+  v_wa := nullif(regexp_replace(coalesce(p->>'wa', ''), '\D', '', 'g'), '');
+  if v_wa is not null then
+    v_wa := regexp_replace(v_wa, '^0', '62');
+    if v_wa !~ '^62[0-9]{8,13}$' then raise exception 'Nomor WhatsApp belum benar. Contoh: 0812 3456 7890'; end if;
+  end if;
+  v_ref := upper(trim(coalesce(p->>'ref', '')));
+  if v_ref <> '' then select user_id into v_by from kk_members where ref_code = v_ref; end if;
+  insert into kk_members(user_id, phone, email, nama_lengkap, nickname, wa, ref_code, referred_by)
+  values (u.id, null, v_e, v_nama, v_nick, v_wa, kk__new_ref_code(v_nick), v_by);
+  return jsonb_build_object('ok', true, 'nickname', v_nick);
+exception when unique_violation then
+  raise exception 'Email ini sudah terdaftar sebagai member';
+end $$;
+revoke execute on function public.kk_daftar_email(jsonb) from public, anon;
+grant execute on function public.kk_daftar_email(jsonb) to authenticated;
+
+-- Kontak akun sendiri (tab Akun Kolam).
+create or replace function public.kk_kontak_saya() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('email', email, 'phone', phone, 'wa', wa, 'nama_lengkap', nama_lengkap)
+    from kk_members where user_id = auth.uid()
+$$;
+revoke execute on function public.kk_kontak_saya() from public, anon;
+grant execute on function public.kk_kontak_saya() to authenticated;
+
+-- Klaim kode: perbaikan temuan keamanan 1 & 2 (lihat atas). Isi lain sama dengan versi kolam/setup.sql.
+create or replace function public.kk_claim_code(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  m kk_members; r kk_receipts; v_code text := regexp_replace(upper(coalesce(p_code, '')), '[^A-Z0-9]', '', 'g');
+begin
+  select * into m from kk_members where user_id = auth.uid() for update;
+  if not found then raise exception 'Masuk sebagai member dulu'; end if;
+  if m.fail_day is distinct from current_date then m.fails := 0; end if;
+  if m.fails >= 10 then
+    return jsonb_build_object('status', 'blocked');
+  end if;
+
+  -- kode salah format (termasuk huruf O/I/L atau angka 0/1) tidak akan pernah cocok: salah biasa
+  select * into r from kk_receipts
+   where code_hash = encode(extensions.digest(v_code, 'sha256'), 'hex')
+     and v_code ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$'
+   for update;
+  if not found then
+    update kk_members set fails = m.fails + 1, fail_day = current_date where user_id = m.user_id;
+    return jsonb_build_object('status', 'not_found', 'left', 9 - m.fails);
+  end if;
+  if r.voided_at is not null then return jsonb_build_object('status', 'void'); end if;
+  if r.held then return jsonb_build_object('status', 'pending'); end if;
+  if r.claimed_by is not null then
+    return jsonb_build_object('status', 'used', 'mine', r.claimed_by = m.user_id);
+  end if;
+  if r.expires_at is not null and r.expires_at < now() then return jsonb_build_object('status', 'expired'); end if;
+  if (r.bound_phone is not null and r.bound_phone is distinct from m.phone)
+     or (r.bound_email is not null and r.bound_email is distinct from m.email) then
+    update kk_members set fails = m.fails + 1, fail_day = current_date where user_id = m.user_id;
+    return jsonb_build_object('status', 'wrong_phone', 'left', 9 - m.fails);
+  end if;
+  if r.created_by = m.user_id
+     or exists (select 1 from kk_staff s where s.user_id = r.created_by and s.phone is not null
+                  and (s.phone = m.phone or s.phone = m.wa))
+     or (m.email is not null and exists (select 1 from auth.users u where u.id = r.created_by and lower(u.email) = m.email)) then
+    return jsonb_build_object('status', 'staff_own');
+  end if;
+  return kk__draw(m.user_id, r.nota);
+end $$;
+
+-- Kasir: email di Bayar milik member? Hanya nama (tidak ada email/nomor). Staf saja, 60 cek per jam per staf.
+create table if not exists public.pos_member_cek_log(
+  by_user uuid not null,
+  at timestamptz not null default now()
+);
+create index if not exists pos_member_cek_log_u on public.pos_member_cek_log(by_user, at);
+alter table public.pos_member_cek_log enable row level security;
+revoke all on table public.pos_member_cek_log from public, anon, authenticated;
+grant select, insert, delete on table public.pos_member_cek_log to service_role;
+
+create or replace function public.pos_member_email(p_email text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_e text := pos__email(p_email); v_nama text;
+begin
+  if not exists (select 1 from kk_staff where user_id = auth.uid()) then raise exception 'Khusus staf'; end if;
+  if v_e is null then return null; end if;
+  delete from pos_member_cek_log where at < now() - interval '1 day';
+  if (select count(*) from pos_member_cek_log where by_user = auth.uid() and at > now() - interval '1 hour') >= 60 then
+    raise exception 'Terlalu banyak cek member. Coba lagi nanti.';
+  end if;
+  insert into pos_member_cek_log(by_user) values (auth.uid());
+  select coalesce(nama_lengkap, nickname) into v_nama from kk_members where email = v_e;
+  return case when v_nama is not null then jsonb_build_object('nama', v_nama) end;
+end $$;
+revoke execute on function public.pos_member_email(text) from public, anon;
+grant execute on function public.pos_member_email(text) to authenticated;
+
+-- pos_checkout_kirim versi Tahap 36: sama dengan Tahap 34 + email milik member -> kode terikat email itu (7 hari)
+-- dan jawaban memuat 'member' (nama). Pengikatan gagal tidak pernah menggagalkan Lunas.
+create or replace function public.pos_checkout_kirim(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r jsonb; v_id uuid; v_e text; v_wa text; v_kode text; v_alasan text := coalesce(nullif(p->>'kirim_lewat', ''), 'kosong');
+  v_nama text; v_m jsonb := '{}'::jsonb;
+begin
+  r := pos_checkout(p);  -- semua pemeriksaan kasir/nota di sana; galat = Lunas ditolak seperti biasa
+  v_id := (r->>'id')::uuid;
+  if not exists (select 1 from pos_notas where id = v_id and status = 'lunas' and cashier = auth.uid()) then
+    return r || '{"kirim":"uji"}';
+  end if;
+  begin
+    v_e := pos__email(p->>'email');
+    v_wa := pos__wa_hp(p->>'wa_phone');
+    if v_e is not null then
+      select coalesce(nama_lengkap, nickname) into v_nama from kk_members where email = v_e;
+      if v_nama is not null then
+        update kk_receipts set bound_email = v_e, expires_at = greatest(expires_at, now() + interval '7 days')
+         where pos_nota_id = v_id and bound_phone is null and claimed_by is null and voided_at is null;
+        if found then v_m := jsonb_build_object('member', v_nama); end if;
+      end if;
+    end if;
+    if v_e is not null or v_wa is not null then
+      v_kode := upper(regexp_replace(coalesce(p->>'code', ''), '[\s-]', '', 'g'));
+      if not exists (select 1 from kk_receipts where pos_nota_id = v_id
+                       and code_hash = encode(extensions.digest(v_kode, 'sha256'), 'hex')) then
+        return r || v_m || '{"kirim":"tanpa_kode"}';
+      end if;
+      if v_e is not null then return r || v_m || jsonb_build_object('kirim', 'email:' || pos__email_antre(v_id, v_e, v_kode)); end if;
+      return r || jsonb_build_object('kirim', 'wa:' || pos__wa_antre(v_id, v_wa, v_kode, 'kasir'));
+    end if;
+    if exists (select 1 from pos_preorders where nota_id = v_id) then return r || '{"kirim":"online"}'; end if;
+    if v_alasan not in ('menolak', 'tidak_punya', 'lainnya') then v_alasan := 'kosong'; end if;
+    insert into pos_nota_lewat(nota_id, cashier, alasan, catatan)
+    values (v_id, auth.uid(), v_alasan, left(regexp_replace(trim(coalesce(p->>'kirim_catatan', '')), '\s+', ' ', 'g'), 80))
+    on conflict (nota_id) do nothing;
+    return r || '{"kirim":"lewat"}';
+  exception when others then
+    return r || '{"kirim":"gagal"}';  -- kirim nota tidak boleh pernah menggagalkan Lunas
+  end;
+end $$;
+revoke execute on function public.pos_checkout_kirim(jsonb) from public, anon;
+grant execute on function public.pos_checkout_kirim(jsonb) to authenticated;

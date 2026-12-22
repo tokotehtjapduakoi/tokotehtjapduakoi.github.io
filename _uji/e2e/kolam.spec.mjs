@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import pg from "pg";
-import { bukaHalaman, chromium, jalankanServer, SANDI, siapkanDb } from "./bantu.mjs";
+import { bukaHalaman, chromium, jalankanServer, pakaiNomor, SANDI, siapkanDb } from "./bantu.mjs";
 
 async function lingkungan(isi) {
   const db = await siapkanDb();
@@ -24,6 +24,7 @@ async function buatNota(sql, { kode = KODE, total = 45000, terikat = null, nota 
 }
 async function daftarMember(page, hp, nama = "Rina") {
   await page.getByRole("button", { name: "Daftar baru" }).click();
+  await pakaiNomor(page);
   await page.getByLabel("Nomor HP").fill(hp);
   await page.getByLabel("Nama panggilan").fill(nama);
   await page.getByRole("button", { name: "Buat akun" }).click(); // daftar: nama + WA saja, tanpa PIN
@@ -350,6 +351,7 @@ test("riwayat tarikan per nota, lalu ganti PIN sendiri (PIN lama dicek)", () => 
   await h.page.getByText("PIN lama salah.").waitFor();
 
   await h.page.getByRole("button", { name: "Keluar" }).click();
+  await pakaiNomor(h.page);
   await h.page.getByLabel("Nomor HP").fill("081234567890");
   await h.page.getByLabel("PIN 6 angka").fill("582947");
   await h.page.locator("#ab").click();

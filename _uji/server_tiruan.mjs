@@ -72,12 +72,12 @@ function pengguna(u) {
   return { id: u.id, aud: "authenticated", role: "authenticated", email: u.email, app_metadata: { provider: "email" },
     user_metadata: u.raw_user_meta_data || {}, created_at: u.created_at, updated_at: u.created_at };
 }
-function sesi(u, req) {
+function sesi(u, req, ekstra = {}) {
   const aal2 = req.headers["x-uji-aal2"] === "1" || /^pemilik/.test(u.email);
   const exp = Math.floor(Date.now() / 1000) + 3600;
   const refresh_token = crypto.randomBytes(16).toString("hex");
   refreshTokens.set(refresh_token, u.id);
-  return { access_token: jwt({ sub: u.id, role: "authenticated", aal: aal2 ? "aal2" : "aal1", email: u.email, exp }),
+  return { access_token: jwt({ sub: u.id, role: "authenticated", aal: aal2 ? "aal2" : "aal1", email: u.email, exp, ...ekstra }),
     token_type: "bearer", expires_in: 3600, expires_at: exp, refresh_token, user: pengguna(u) };
 }
 const ambilUser = async (where, nilai) =>
@@ -116,6 +116,14 @@ async function auth(req, res, url) {
       return galatPg(res, e);
     }
   }
+  if (rute === "/verify" && req.method === "POST") { // kode email (Tahap 36): sekali pakai, sesi amr otp
+    const b = json(await bacaBody(req));
+    const email = String(b.email || "").toLowerCase();
+    if (!b.token || kodeEmail.get(email) !== String(b.token)) return kirim(res, 403, { code: 403, error_code: "otp_expired", msg: "Token has expired or is invalid" });
+    kodeEmail.delete(email);
+    const u = await ambilUser("email = $1", [email]);
+    return kirim(res, 200, sesi(u, req, { amr: [{ method: "otp", timestamp: Math.floor(Date.now() / 1000) }] }));
+  }
   const klaim = klaimDari(req);
   if (rute === "/user" && req.method === "GET") {
     const u = klaim.sub && (await ambilUser("id = $1", [klaim.sub]));
@@ -132,6 +140,21 @@ async function auth(req, res, url) {
     return kirim(res, 204);
   }
   return kirim(res, 404, { message: "tidak ada di server tiruan" });
+}
+
+// ---------- Edge Function kode-email tiruan (Tahap 36): logika akun sama dengan supabase/functions/kode-email/inti.ts ----------
+const kodeEmail = new Map(); // email -> kode 6 angka; dibaca uji lewat GET /__uji/kode-email?email=
+async function fungsiKodeEmail(req, res) {
+  const email = String(json(await bacaBody(req)).email || "").trim().toLowerCase();
+  const { rows: [{ c }] } = await pool.query("select public.kk_kode_email_catat($1, '127.0.0.1') c", [email]);
+  if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(email)) return kirim(res, 400, { ok: false, galat: "email" });
+  if (!c.boleh) return kirim(res, 429, { ok: false, galat: "batas" });
+  if (c.staf) return kirim(res, 200, { ok: true });
+  const app = JSON.stringify({ provider: "email", daftar: "email", daftar_at: Math.floor(Date.now() / 1000) - 1 });
+  if (!c.uid) await pool.query("insert into auth.users(email, raw_app_meta_data, email_confirmed_at) values ($1, $2::jsonb, now())", [email, app]);
+  else await pool.query(`update auth.users set raw_app_meta_data = $2::jsonb${c.member ? "" : ", encrypted_password = null"} where id = $1`, [c.uid, app]);
+  kodeEmail.set(email, String(crypto.randomInt(100000, 1000000)));
+  return kirim(res, 200, { ok: true });
 }
 
 // ---------- RPC ----------
@@ -334,6 +357,8 @@ const server = http.createServer(async (req, res) => {
       return res.end();
     }
     if (url.pathname.startsWith("/auth/v1/")) return await auth(req, res, url);
+    if (url.pathname === "/functions/v1/kode-email" && req.method === "POST") return await fungsiKodeEmail(req, res);
+    if (url.pathname === "/__uji/kode-email" && req.method === "GET") return kirim(res, 200, { kode: kodeEmail.get(url.searchParams.get("email")) ?? null });
     const m = url.pathname.match(/^\/rest\/v1\/rpc\/([^/]+)$/);
     if (m && req.method === "POST") return await rpc(req, res, m[1]);
     const t = url.pathname.match(/^\/rest\/v1\/([^/]+)$/);
