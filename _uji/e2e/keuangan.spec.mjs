@@ -313,6 +313,8 @@ test("pemilik: gelombang h (perlu dilihat, pisah belanja, penjelas selisih, janj
     await page.locator("#kn-jml").fill("3.500.000");
     await page.getByRole("button", { name: "Simpan omzet bulan ini" }).click();
     await page.getByText(/Omzet Kenari .* disimpan\./).waitFor();
+    await page.locator(".keu-baris", { hasText: "Rp3.500.000" }).first().waitFor();   // layar sudah memuat ulang
+    await page.locator(".keu-baris", { hasText: "belum diisi" }).waitFor({ state: "detached" });
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(LAYAR, "keu-h-usaha.png"), fullPage: true });
 
