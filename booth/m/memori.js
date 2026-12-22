@@ -23,7 +23,7 @@ const kosong=(judul,isi,ulang)=>{$("app").innerHTML=`<div class="kosong"><span c
   ${ulang?`<button class="btn" id="ulang">${esc(T.cobaLagi)}</button>`:`<a class="btn ghost" href="../../">${esc(T.ke)}</a>`}</div>`;if(ulang)$("ulang").onclick=muat};
 
 async function muat(){
-  const token=decodeURIComponent((location.hash||"").slice(1));
+  let token="";try{token=decodeURIComponent((location.hash||"").slice(1))}catch(e){} // QR rusak ("%" tanggung): tampilkan pesan, jangan macet di pemuat
   if(!I.tokenSah(token))return kosong(T.tidak,T.tidakIsi);
   try{
     const sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:false,autoRefreshToken:false},...(window.Gerak&&Gerak.fetchBatas?{global:{fetch:Gerak.fetchBatas(20000)}}:{})});
