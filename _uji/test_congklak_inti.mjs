@@ -151,3 +151,17 @@ test("Sedang menang lebih sering dari langkah acak", () => {
   }
   assert.ok(menang >= 30, "menang " + menang + "/40");
 });
+
+test("Sulit: langkah sah, cepat (< 1,5 dtk di papan awal), dan tidak kalah telak dari Mudah", () => {
+  const t0 = Date.now();
+  assert.ok(C.langkahSah(C.awal()).includes(C.pilihKomputer(C.awal(), "sulit", () => 0)));
+  assert.ok(Date.now() - t0 < 1500, "terlalu lambat: " + (Date.now() - t0) + " ms");
+  let seed = 7; const acak = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let menang = 0;
+  for (let g = 0; g < 6; g++) {
+    let s = C.awal(), n = 0;
+    while (!s.selesai && n++ < 400) s = C.main(s, C.pilihKomputer(s, s.giliran === 0 ? "sulit" : "mudah", acak)).state;
+    if (C.pemenang(s) === 0) menang++;
+  }
+  assert.ok(menang >= 4, "Sulit hanya menang " + menang + " dari 6");
+});

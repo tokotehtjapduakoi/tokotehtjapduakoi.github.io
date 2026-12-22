@@ -85,14 +85,15 @@
     }
     return pilih[Math.floor((acak ? acak() : 0) * pilih.length)];
   }
-  // Mudah: 1 langkah ke depan, sesekali asal pilih. Sedang: 3 langkah ke depan (aku, lawan, aku).
+  // Mudah: 1 langkah ke depan, sesekali asal pilih. Sedang: 3 langkah ke depan (aku, lawan, aku). Sulit: 5.
   function pilihKomputer(s, level, acak) {
     acak = acak || Math.random;
     if (level === "mudah") {
       const sah = langkahSah(s);
       return acak() < 0.35 ? sah[Math.floor(acak() * sah.length)] : terbaik(s, 1, acak);
     }
-    return terbaik(s, 3, acak);
+    // Sulit: 5 langkah ke depan. Sedang: 3.
+    return terbaik(s, level === "sulit" ? 5 : 3, acak);
   }
   const petunjuk = (s) => terbaik(s, 2);
 
