@@ -789,7 +789,7 @@ label .muted{font-weight:500}
 .cek-email{background:var(--hijau);color:var(--krem);border-color:var(--emas)}
 .cek-email h2{color:var(--krem)}
 .cek-email label{color:#E9DFC6}
-.cek-email .tautan{color:var(--emas)}
+.cek-email .tautan{color:#E2BE62}  /* emas muda: kontras ±5,5:1 di hijau (emas biasa 4,1:1) */
 .cek-email .tautan:disabled{color:#B9C9BE}
 .kode-email{font:700 30px var(--f-mono)!important;letter-spacing:.45em!important;text-align:center!important;background:var(--hijau-gelap)!important;color:var(--krem)!important;border-color:var(--emas)!important}
 .kode-email::placeholder{color:#B9C9BE;opacity:.7}
