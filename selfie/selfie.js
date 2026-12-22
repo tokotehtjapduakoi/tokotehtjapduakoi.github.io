@@ -181,5 +181,6 @@ $("mulai").onclick=$("ulang").onclick=$("cobaLagi").onclick=mulai;
 $("jepret").onclick=()=>{if(trek)jepret(sesi,3)};
 $("henti").onclick=()=>{matikan();tampil("awal")};
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&aliran){matikan();tampil("awal")}});
+$("mulai").textContent="Mulai";$("mulai").disabled=$("cek").disabled=false;
 addEventListener("beforeunload",e=>{if(foto.length&&!$("hasil").hidden)e.preventDefault()});
 })();

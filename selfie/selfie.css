@@ -17,3 +17,4 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
 details{margin-top:1.6rem}summary{min-height:44px;display:flex;align-items:center;color:#D9D3BE}pre{white-space:pre-wrap;word-break:break-word;font-size:.85rem;background:#072a1b;padding:12px;border-radius:10px}
 .geser{display:flex;gap:12px;align-items:center;min-height:52px;font-weight:700}.geser input{flex:1;height:36px;accent-color:#C9A24B}#atur{margin-bottom:10px}#galeri.satu{grid-template-columns:1fr}
 .kartu{background:#0E4D32;border-radius:12px;padding:12px;margin:0 0 10px}.kartu h3{margin:0 0 4px;font-size:1.05rem}.kartu p{overflow-wrap:anywhere;margin:0 0 6px;font-size:.95rem}.duaFoto{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.9rem}.duaFoto img{width:100%;display:block;border-radius:8px}#cek{width:100%}
+button:disabled{opacity:.6}
