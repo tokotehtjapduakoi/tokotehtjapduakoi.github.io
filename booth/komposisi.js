@@ -121,14 +121,18 @@ function garisPutus(x,y,w,warna){x.save();x.strokeStyle=warna;x.lineWidth=2;x.se
    Isi diacak per sesi (benih = id sesi), jadi pratinjau = hasil simpan = hasil cetak. Dirancang untuk 58 mm (600 px -> 384 titik). */
 function struk(o){
   const L=I.tataLetak("receipt"),sk=o.skala||1,lang=o.lang==="en"?"en":"id",en=lang==="en",kode=(o.struk&&o.struk.jenis)||"klasik",T=I.STRUK[kode]||I.STRUK.klasik;
-  const cv=kanvas(L.w*sk,L.h*sk),x=cv.getContext("2d");x.scale(sk,sk);
+  // 4 foto berjejer (o.struk.foto===4): struk memanjang; di 58 mm ±20 cm (2520 px x 0,64 = 1613 titik @203 dpi).
+  const N4=((o.struk&&o.struk.foto)|0)===4,FH=300,GAP=16;
+  const SL=N4?[0,1,2,3].map(i=>({x:36,y:250+i*(FH+GAP),w:528,h:FH})):L.slots;
+  const LH=L.h+(N4?(SL[3].y+SL[3].h)-(L.slots[0].y+L.slots[0].h):0);
+  const cv=kanvas(L.w*sk,LH*sk),x=cv.getContext("2d");x.scale(sk,sk);
   const cetak=!!o.cetak,mono=I.FONT.mono,W=L.w,KI=44,KA=W-44;
   const P=cetak?{kertas:"#FFFFFF",tinta:"#000000",hijau:"#000000",marun:"#000000",emas:"#000000",terang:"#FFFFFF"}
                :{kertas:"#FBF4E4",tinta:"#14261C",hijau:"#0E4D32",marun:"#7A1F2B",emas:"#B8902F",terang:"#FBF4E4"};
-  x.fillStyle="#FFFFFF";x.fillRect(0,0,W,L.h);
+  x.fillStyle="#FFFFFF";x.fillRect(0,0,W,LH);
   x.fillStyle=P.kertas;x.beginPath();x.moveTo(0,10); // tepi bergerigi atas & bawah
   for(let i=0;i<=W;i+=20)x.lineTo(i,i%40?0:10);
-  for(let i=W;i>=0;i-=20)x.lineTo(i,L.h-(i%40?0:10));x.closePath();x.fill();
+  for(let i=W;i>=0;i-=20)x.lineTo(i,LH-(i%40?0:10));x.closePath();x.fill();
   const warna=c=>{x.fillStyle=c;x.strokeStyle=c};warna(P.tinta);
   const teks=(t,X,Y,f,al="center",maks)=>{x.font=f;x.textAlign=al;x.fillText(t,X,Y,maks||W-2*KI)};
   const baris=(kiri,kanan,Y,f,wk)=>{teks(kiri,KI,Y,f,"left",KA-KI-150);if(wk)warna(wk);teks(kanan,KA,Y,f,"right",150);warna(P.tinta)};
@@ -150,11 +154,14 @@ function struk(o){
   baris("No. "+no,I.tglWita(w,lang).toUpperCase()+" "+jam,229,`700 19px ${mono}`);
   garisTebal(238,P.hijau);
   // ---- foto + sudut bidik
-  gambarSlot(x,o,{filter:cetak?"mono":((o.atur&&o.atur.filter)||"none")},L.slots[0],0,sk);
-  const s=L.slots[0],k=22;x.save();x.lineWidth=5;x.strokeStyle=cetak?P.tinta:P.emas;
-  for(const [cx,cy,dx,dy] of [[s.x-8,s.y-8,1,1],[s.x+s.w+8,s.y-8,-1,1],[s.x-8,s.y+s.h+8,1,-1],[s.x+s.w+8,s.y+s.h+8,-1,-1]]){
+  const fKoi={filter:cetak?"mono":((o.atur&&o.atur.filter)||"none")};
+  SL.forEach((sl,i)=>gambarSlot(x,o.shots[i]?o:Object.assign({},o,{shots:[o.shots[0]]}),fKoi,sl,o.shots[i]?i:0,sk));
+  const s=SL[SL.length-1],k=22;x.save();x.lineWidth=5;x.strokeStyle=cetak?P.tinta:P.emas;
+  const BOX=N4?[{x:36,y:SL[0].y,w:528,h:s.y+s.h-SL[0].y}]:SL;
+  for(const t of BOX)for(const [cx,cy,dx,dy] of [[t.x-8,t.y-8,1,1],[t.x+t.w+8,t.y-8,-1,1],[t.x-8,t.y+t.h+8,1,-1],[t.x+t.w+8,t.y+t.h+8,-1,-1]]){
     x.beginPath();x.moveTo(cx+dx*k,cy);x.lineTo(cx,cy);x.lineTo(cx,cy+dy*k);x.stroke()}x.restore();
-  teks(en?"PHOTO 01 · ISO 400 · F/2.0 · SMILE MODE":"FOTO 01 · ISO 400 · F/2.0 · MODE SENYUM",W/2,s.y+s.h+42,`700 18px ${mono}`);
+  if(N4)SL.forEach((t,i)=>{warna(cetak?P.kertas:P.terang);x.fillRect(t.x+10,t.y+10,58,28);warna(P.tinta);teks("0"+(i+1),t.x+39,t.y+31,`800 20px ${mono}`)});
+  teks(N4?(en?"4 PHOTOS · ISO 400 · F/2.0 · SMILE MODE":"4 FOTO · ISO 400 · F/2.0 · MODE SENYUM"):(en?"PHOTO 01 · ISO 400 · F/2.0 · SMILE MODE":"FOTO 01 · ISO 400 · F/2.0 · MODE SENYUM"),W/2,s.y+s.h+42,`700 18px ${mono}`);
   ombak(s.y+s.h+58,P.emas);
   let y=s.y+s.h+100;
   const ramalKotak=()=>{const bar=bungkus(pilih(A.ramal[lang]),`700 21px ${mono}`,KA-KI-40),tinggi=64+bar.length*28+40;
@@ -237,7 +244,7 @@ function struk(o){
   const pesan=(o.teks||"").trim();
   if(pesan){y+=6;x.save();x.lineWidth=3;x.strokeStyle=P.marun;x.strokeRect(KI,y-28,KA-KI,60);x.restore();teks("“"+pesan+"”",W/2,y+10,`italic 600 22px ${mono}`,"center",KA-KI-24)}
   // ---- kaki: QR asli ke Kolam Koi (kamera HP membaca QR, bukan barcode) + ajakan
-  const kaki=L.h-290;
+  const kaki=LH-290;
   teks("*** "+I.t(lang,"bukanBayar")+" ***",W/2,kaki,`800 20px ${mono}`);
   teks(en?"Thank you for the memory":"Terima kasih untuk kenangannya",W/2,kaki+30,`700 20px ${mono}`);
   const kolam=o.kolamUrl||"https://koi.dkandco.id/kolam/",Q=196,qx=KI-8,qy=kaki+50;
@@ -257,6 +264,54 @@ function struk(o){
 }
 
 /* Struk acara (merek "dk"): ringkas, judul dari tema acara. */
+
+/* Struk HORIZONTAL (o.struk.arah==="h"), 4 foto berjajar. Kanvas 2520x600; saat cetak thermal diputar 90° (lebar kertas = 600).
+   Gaya sama dengan struk tegak: kertas krem, pita marun, tinta hijau, garis emas; o.cetak = hitam murni. */
+function strukH(o){
+  const sk=o.skala||1,lang=o.lang==="en"?"en":"id",en=lang==="en",kode=(o.struk&&o.struk.jenis)||"klasik",T=I.STRUK[kode]||I.STRUK.klasik;
+  const W=2520,H=600,cetak=!!o.cetak,mono=I.FONT.mono;
+  const P=cetak?{kertas:"#FFFFFF",tinta:"#000000",hijau:"#000000",marun:"#000000",emas:"#000000",terang:"#FFFFFF"}
+               :{kertas:"#FBF4E4",tinta:"#14261C",hijau:"#0E4D32",marun:"#7A1F2B",emas:"#B8902F",terang:"#FBF4E4"};
+  const cv=kanvas(W*sk,H*sk),x=cv.getContext("2d");x.scale(sk,sk);
+  x.fillStyle="#FFFFFF";x.fillRect(0,0,W,H);x.fillStyle=P.kertas;x.beginPath();x.moveTo(10,0); // tepi bergerigi kiri & kanan
+  for(let i=0;i<=H;i+=20)x.lineTo(i%40?0:10,i);for(let i=H;i>=0;i-=20)x.lineTo(W-(i%40?0:10),i);x.closePath();x.fill();
+  const warna=c=>{x.fillStyle=c;x.strokeStyle=c};const teks=(t,X,Y,f,al="left",maks)=>{x.font=f;x.textAlign=al;x.fillText(t,X,Y,maks||9999)};
+  const w=o.waktu||new Date(),jam=w.toLocaleTimeString("id-ID",{timeZone:"Asia/Makassar",hour:"2-digit",minute:"2-digit"}).replace(".",":");
+  const rnd=I.acak((o.struk&&o.struk.benih)||"contoh"),pilih=a=>a[Math.floor(rnd()*a.length)],A=I.STRUK_ACAK;
+  const no="KN-"+Array.from({length:6},()=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.floor(rnd()*31)]).join("");
+  // ---- panel kiri: kepala
+  const KI=44,KA=620;warna(P.tinta);
+  if(o.logo)x.drawImage(o.logo,KI,36,84,84);
+  teks("TOKO TEH ·",KI+100,70,`800 30px ${mono}`);teks("TJAP DUA KOI",KI+100,106,`800 30px ${mono}`);
+  warna(P.hijau);teks(en?"Caravan · Mahakam Lampion Garden":"Karavan · Mahakam Lampion Garden",KI,152,`700 20px ${mono}`);
+  warna(cetak?P.tinta:P.marun);x.fillRect(KI,166,KA-KI,40);warna(cetak?P.kertas:"#F6E7B8");teks("★ "+T[lang].toUpperCase()+" ★",(KI+KA)/2,194,`800 22px ${mono}`,"center",KA-KI-20);
+  warna(P.tinta);teks("No. "+no,KI,240,`700 19px ${mono}`);teks(I.tglWita(w,lang).toUpperCase()+" "+jam,KA,240,`700 19px ${mono}`,"right");
+  warna(P.hijau);x.fillRect(KI,252,KA-KI,4);
+  // isi singkat: ramalan + total
+  const ram=pilih(A.ramal[lang]);x.save();x.lineWidth=4;x.strokeStyle=P.hijau;x.strokeRect(KI,284,KA-KI,150);x.lineWidth=2;x.strokeStyle=P.emas;x.strokeRect(KI+7,291,KA-KI-14,136);x.restore();
+  warna(P.hijau);teks(en?"~ TODAY'S KOI FORTUNE ~":"~ RAMALAN KOI HARI INI ~",(KI+KA)/2,322,`800 21px ${mono}`,"center");warna(P.tinta);
+  x.font=`700 20px ${mono}`;const kata=ram.split(" ");let b="",yy=356;for(const k of kata){const c=b?b+" "+k:k;if(x.measureText(c).width>KA-KI-40&&b){teks(b,(KI+KA)/2,yy,`700 20px ${mono}`,"center");yy+=26;b=k}else b=c}if(b)teks(b,(KI+KA)/2,yy,`700 20px ${mono}`,"center");
+  teks(en?"TOTAL MEMORY":"TOTAL KENANGAN",KI,488,`800 26px ${mono}`);warna(P.marun);teks("∞",KA,488,`800 26px ${mono}`,"right");warna(P.tinta);
+  teks(en?"PAID WITH SMILES":"DIBAYAR DENGAN SENYUM",KI,522,`700 19px ${mono}`);
+  teks("*** "+I.t(lang,"bukanBayar")+" ***",KI,560,`800 18px ${mono}`);
+  // ---- tengah: 4 foto tegak
+  const X0=660,X1=2060,G=20,FW=(X1-X0-3*G)/4,FY=44,FH2=H-88,fKoi={filter:cetak?"mono":((o.atur&&o.atur.filter)||"none")};
+  for(let i=0;i<4;i++){const sl={x:X0+i*(FW+G),y:FY,w:FW,h:FH2};gambarSlot(x,o.shots[i]?o:Object.assign({},o,{shots:[o.shots[0]]}),fKoi,sl,o.shots[i]?i:0,sk);
+    warna(cetak?P.kertas:P.terang);x.fillRect(sl.x+10,sl.y+10,58,28);warna(P.tinta);teks("0"+(i+1),sl.x+39,sl.y+31,`800 20px ${mono}`,"center")}
+  x.save();x.lineWidth=5;x.strokeStyle=cetak?P.tinta:P.emas;const k=22,bx={x:X0,y:FY,w:X1-X0,h:FH2};
+  for(const [cx,cy,dx,dy] of [[bx.x-8,bx.y-8,1,1],[bx.x+bx.w+8,bx.y-8,-1,1],[bx.x-8,bx.y+bx.h+8,1,-1],[bx.x+bx.w+8,bx.y+bx.h+8,-1,-1]]){x.beginPath();x.moveTo(cx+dx*k,cy);x.lineTo(cx,cy);x.lineTo(cx,cy+dy*k);x.stroke()}x.restore();
+  // ---- kanan: sobekan + QR Kolam Koi
+  x.save();x.strokeStyle=P.tinta;x.lineWidth=3;x.setLineDash([8,8]);x.beginPath();x.moveTo(2110,30);x.lineTo(2110,H-30);x.stroke();x.restore();
+  const kolam=o.kolamUrl||"https://koi.dkandco.id/kolam/",Q=220,qx=2190,qy=60;
+  if(g.qrcode){const q=g.qrcode(0,"L");q.addData(kolam);q.make();const n=q.getModuleCount(),m=Math.floor(Q/n),o2=(Q-m*n)/2;
+    x.fillStyle="#fff";x.fillRect(qx,qy,Q,Q);x.fillStyle=cetak?"#000":P.hijau;for(let r2=0;r2<n;r2++)for(let c=0;c<n;c++)if(q.isDark(r2,c))x.fillRect(qx+o2+c*m,qy+o2+r2*m,m,m)}
+  else{x.save();x.lineWidth=3;x.strokeStyle=P.tinta;x.strokeRect(qx,qy,Q,Q);x.restore()}
+  warna(P.hijau);teks(en?"SCAN: JOIN KOI POND":"SCAN: GABUNG KOLAM KOI",2300,qy+Q+44,`800 22px ${mono}`,"center",380);warna(P.tinta);
+  teks(en?"collect koi cards, swap for free tea":"kumpulkan kartu koi, tukar teh gratis",2300,qy+Q+76,`600 17px ${mono}`,"center",380);
+  teks("IG @tokoteh.tjapduakoi",2300,qy+Q+104,`700 17px ${mono}`,"center",380);teks(no,2300,H-40,`700 18px ${mono}`,"center");
+  return cv;
+}
+
 function strukAcara(o){
   const L=I.tataLetak("receipt"),sk=o.skala||1,lang=o.lang==="en"?"en":"id",T=I.STRUK[(o.struk&&o.struk.jenis)]||I.STRUK.klasik,c=I.temaCfg(o.config);
   const cv=kanvas(L.w*sk,L.h*sk),x=cv.getContext("2d");x.scale(sk,sk);
@@ -392,7 +447,7 @@ function tiket(o){
        mirror, teks, tanggal, lang, waktu, skala, struk:{jenis}, kartu:{nama,elemen,rarity,serial,power,defense}} -> HTMLCanvasElement */
 function rangkai(o){
   if(I.MEREK!=="koi")return rangkaiAcara(o);
-  if(o.layout==="receipt")return struk(o);
+  if(o.layout==="receipt")return o.struk&&o.struk.arah==="h"?strukH(o):struk(o);
   if(o.layout==="poster")return poster(o);
   if(o.layout==="tiket")return tiket(o);
   if(o.layout==="card"){const cv=kartu(o);if(o.overlay){const x=cv.getContext("2d");x.setTransform(o.skala||1,0,0,o.skala||1,0,0);x.drawImage(o.overlay,0,0,744,1039)}return cv}
