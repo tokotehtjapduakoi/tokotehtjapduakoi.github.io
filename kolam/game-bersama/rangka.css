@@ -10,7 +10,7 @@
 /* kepala: tombol kembali dan bunyi sama-sama 44 px */
 .gm-top{padding:12px 14px}
 .gm-top .brand>div{flex:1;min-width:0}
-.gm-top h1{font-size:clamp(24px,7.4vw,32px);text-wrap:balance}
+.gm-top h1{font-size:clamp(20px,6.4vw,30px);overflow-wrap:normal;word-break:keep-all;hyphens:none;text-wrap:balance}
 .gm-top .tjap{font-size:14px}
 .gm-top .back,.gm-bisu{width:44px;height:44px;flex:none}
 .gm-bisu{display:grid;place-items:center;border-radius:12px;background:transparent;color:var(--krem);border:2px solid color-mix(in srgb,var(--krem) 55%,transparent);cursor:pointer;padding:0}
@@ -20,6 +20,13 @@
 
 /* teks dan tombol: lantai 14 px / 44 px */
 .gm .small,.gm small{font-size:14px}
+/* kartu hasil: angka skor besar, teks badan (bukan serif) */
+.gm-hasil{text-align:center;justify-items:center}
+.gm-hasil h2{font-size:26px;text-wrap:balance}
+.gm-hasil h2::before{display:none}
+.gm-hasil .gm-skor{margin:0;font:700 56px/1 var(--f-display);font-variant-numeric:tabular-nums;color:var(--koi)}
+.gm-hasil p{margin:0;font-family:var(--f-body)}
+.gm-hasil .btn{width:100%}
 .gm .btn.sm,.gm-dialog .btn.sm{min-height:44px}
 .gm-alat{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
 .gm-alat .btn{padding-inline:8px;font-size:15px}
@@ -34,7 +41,7 @@
 
 /* dialog (tutorial, tanya): opacity + visibility lewat @starting-style, tidak menganimasikan display */
 .gm-dialog{border:var(--garis);border-radius:var(--radius);background:var(--paper);color:var(--ink);box-shadow:var(--bayang);
-  padding:20px 18px 16px;width:min(92vw,420px);max-height:88dvh;overflow:auto;
+  padding:20px 18px 16px;width:min(92vw,420px);max-height:88dvh;overflow:auto;overscroll-behavior:contain;
   opacity:1;transform:none;transition:opacity .22s var(--gm-keluar),transform .22s var(--gm-keluar)}
 @starting-style{.gm-dialog[open]{opacity:0;transform:translateY(14px) scale(.98)}}
 .gm-dialog::backdrop{background:rgb(8 20 14 / .62)}
