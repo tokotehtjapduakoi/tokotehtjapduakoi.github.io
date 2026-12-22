@@ -48,7 +48,7 @@ test("pemilik: Dua usaha (Koi + Kenari otomatis dari pesanan) dan Lihat sebagai"
     await kenari.getByText("dari Pesanan & Uang Kenari").waitFor();
     await page.getByText(/tagihan klien Kenari lewat tempo/).waitFor();
     await page.getByText(/bukti transfer klien Kenari menunggu dicek/).waitFor();
-    assert.equal(await kenari.getByRole("link", { name: "Buka dasbor Kenari" }).getAttribute("href"),
+    assert.equal(await kenari.getByRole("link", { name: "Tindak lanjut di dasbor Kenari" }).getAttribute("href"),
       "https://kenari.dkandco.id/produk/pemilik/");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "muat di 390 px");
     await page.waitForTimeout(400);
