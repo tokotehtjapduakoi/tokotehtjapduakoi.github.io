@@ -182,7 +182,7 @@ function struk(o){
     baris(en?"LUCKY NUMBER":"ANGKA HOKI",String(1+Math.floor(rnd()*99)),y,`700 21px ${mono}`,P.marun);y+=30;
     baris(en?"LUCKY COLOUR":"WARNA HOKI",pilih(D.warna[lang]),y,`700 21px ${mono}`,P.marun);y+=30;
     baris(en?"GUARDIAN KOI":"KOI PELINDUNG",pilih(A.koi),y,`700 21px ${mono}`,P.marun);y+=30;
-    baris(en?"LUCKY MENU":"MENU HOKI",pilih(D.makanan[lang])[0],y,`700 21px ${mono}`,P.marun);y+=20;
+    if(D.makanan[lang].length){baris(en?"LUCKY MENU":"MENU HOKI",pilih(D.makanan[lang])[0],y,`700 21px ${mono}`,P.marun);y+=30}y-=10;
     ombak(y,P.emas);y+=40;
   }else if(T.jenis==="lagu"){
     const sumber=T.lagu==="campur"?[...D.lagu.lain,...D.lagu.hindia.slice(0,4),...D.lagu.perunggu.slice(0,3)]:D.lagu[T.lagu],daftar=ambil(sumber,5);

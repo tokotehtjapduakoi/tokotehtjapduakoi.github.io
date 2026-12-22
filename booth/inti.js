@@ -215,12 +215,9 @@ const STRUK={
 };
 // Data acak struk khas. Judul lagu & nama musisi saja (tanpa lirik, tanpa durasi); judul dicek dari daftar rilis (Des 2026).
 const STRUK_DATA={
-  makanan:{id:[["Teh Tarik Tjap Dua Koi",18000],["Teh Tarik Es",20000],["Kopi O Kopitiam",15000],["Roti Kaya Bakar",16000],["Chinese Meat Bread Beef",28000],
-    ["Chinese Meat Bread Ayam",26000],["Teh Susu Gula Aren",22000],["Roti Bakar Srikaya",15000],["Es Teh Leci",18000],["Kentang Goreng Garam Laut",20000],
-    ["Kue Lapis Legit",12000],["Teh Melati Hangat",12000],["Kopi Susu Karavan",20000],["Pisang Goreng Madu",15000],["Martabak Mini Coklat",18000]],
-    en:[["Tjap Dua Koi Pulled Tea",18000],["Iced Pulled Tea",20000],["Kopitiam Black Coffee",15000],["Kaya Toast",16000],["Chinese Meat Bread (Beef)",28000],
-    ["Chinese Meat Bread (Chicken)",26000],["Palm Sugar Milk Tea",22000],["Srikaya Toast",15000],["Iced Lychee Tea",18000],["Sea Salt Fries",20000],
-    ["Layered Spice Cake",12000],["Warm Jasmine Tea",12000],["Caravan Milk Coffee",20000],["Honey Banana Fritters",15000],["Mini Chocolate Martabak",18000]]},
+  /* Struk Makanan: butir & harga TIDAK ditulis di kode (pemilik 22 Des: "menu makanan biar aku aja nambahin").
+     booth.js mengisinya dari menu Kasir (rpc pos_public_order_menu); kosong = struk ini disembunyikan. */
+  makanan:{id:[],en:[]},
   ramalan:{id:[["CINTA",["Ada yang diam-diam menyimpan fotomu.","Hatimu sedang dirawat orang yang tepat.","Pesan yang kamu tunggu akan datang.","Cinta datang lewat obrolan sederhana."]],
     ["REZEKI",["Rezeki datang dari arah tak terduga minggu ini.","Tabunganmu tumbuh pelan tapi pasti.","Peluang baru datang dari teman lama.","Keputusan beranimu akan dibalas manis."]],
     ["KESEHATAN",["Tidur cukup malam ini, besok kamu bersinar.","Minum air putih lebih banyak, kulitmu berterima kasih.","Jalan kaki sore membawa ide bagus.","Tawa hari ini obat paling ampuh."]]],

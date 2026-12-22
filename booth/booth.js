@@ -215,8 +215,8 @@ const V={
   // Struk Kenangan: pelanggan cukup memilih jenis struk (tema warna tidak berpengaruh ke struk, jadi dilewati). Lapor pemilik 8 Des.
   struk:()=>`<div class="layar langkah">${kepala("tema")}<h1>${esc(t("pilihStruk"))}</h1>
     <p class="lead">${esc(t("pilihStrukIsi"))}</p>
-    <div class="tab-struk" role="tablist" aria-label="${esc(t("kategoriStruk"))}">${Object.keys(KATEGORI_STRUK).map(k=>`<button type="button" role="tab" class="tab${katStruk()===k?" on":""}" aria-selected="${katStruk()===k}" data-kat="${k}">${esc(t("kat_"+k))}<small>${KATEGORI_STRUK[k].length}</small></button>`).join("")}</div>
-    <div class="kisi-tema kisi-struk" role="tabpanel">${KATEGORI_STRUK[katStruk()].map(j=>`<button type="button" class="kartu-tema" data-struk-pilih="${j}">
+    <div class="tab-struk" role="tablist" aria-label="${esc(t("kategoriStruk"))}">${Object.keys(KATEGORI_STRUK).map(k=>`<button type="button" role="tab" class="tab${katStruk()===k?" on":""}" aria-selected="${katStruk()===k}" data-kat="${k}">${esc(t("kat_"+k))}<small>${strukKat(k).length}</small></button>`).join("")}</div>
+    <div class="kisi-tema kisi-struk" role="tabpanel">${strukKat(katStruk()).map(j=>`<button type="button" class="kartu-tema" data-struk-pilih="${j}">
         <canvas data-spv="${j}" aria-hidden="true"></canvas><span>${esc(I.STRUK[j][S.lang])}</span><small>${esc(t("ketStruk_"+j))}</small></button>`).join("")}</div>
     <div class="baris">${tombolKembali("gaya")}</div></div>`,
   tema:()=>{const tm=(S.kiosk.themes||[]);
@@ -289,6 +289,11 @@ const ikonLayout=l=>I.ikonLayout(l);
 // (hanya dengan gambar/izin dari pemilik).
 const KATEGORI_STRUK={musik:["playlist","hindia","perunggu"],momen:["klasik","sahabat","ultah","kencan"],tiket:["bandara","kapal","bioskop"],seru:["ramalan","makanan","resep","saldo"]};
 const katStruk=()=>KATEGORI_STRUK[S.katStruk]?S.katStruk:"musik";
+/* Struk Makanan hanya tampil bila menu Kasir sudah terisi (butir & harga asli, bukan karangan). */
+const strukKat=k=>KATEGORI_STRUK[k].filter(j=>j!=="makanan"||I.STRUK_DATA.makanan.id.length);
+function muatMenuStruk(items){const m=[];for(const i of Array.isArray(items)?items:[])for(const v of i.variants||[])
+  if(!v.sold_out&&v.price>0)m.push([(String(i.name||"")+" "+String(v.name||"")).trim().slice(0,26),Number(v.price)]);
+  I.STRUK_DATA.makanan={id:m,en:m}}
 // Pemilik 6 Des 2026: hanya Asli + hitam putih. Menyalakan lagi: isi FILTER_BOOTH dengan nama dari I.FILTER_URUT.
 const FILTER_BOOTH=["asli","mono"];
 const filterAktif=()=>{const f=S.atur.filter||I.temaCfg(S.tema&&S.tema.config).filter;return FILTER_BOOTH.includes(f)?f:FILTER_BOOTH[0]};
@@ -390,6 +395,7 @@ function labelUA(){const u=navigator.userAgent;return /iPad|Macintosh/.test(u)&&
 /* ---------- Alur ---------- */
 async function segarkan(){
   S.kiosk=await rpc("booth_kiosk",{p_device:S.device});S.galat="";
+  rpc("pos_public_order_menu").then(muatMenuStruk).catch(()=>{}); // gagal/sinyal buruk = Struk Makanan disembunyikan saja
   if(S.kiosk.device!=="approved")return ke("tunggu");
   if(st().maintenance)return ke("rawat");
   if(!(S.kiosk.themes||[]).length){S.galat="Belum ada tema aktif. Pemilik perlu menyalakan minimal satu tema.";return ke("tunggu")}
