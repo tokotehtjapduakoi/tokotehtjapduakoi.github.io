@@ -12,7 +12,7 @@ const S = w.StrukBingkai;
 
 test("setiap desain punya 8 paket + 2 gambar kecil, jumlah foto sesuai, rasio aman untuk rombongan", async () => {
   await S.muatDaftar();
-  assert.equal(S.URUT.length, 8);
+  assert.equal(S.URUT.length, 9);
   for (const j of S.URUT) for (const a of ["v", "h"]) {
     assert.ok(fs.existsSync(new URL(`struk/${j}-${a}-kecil.webp`, B)), `${j}-${a} kecil`);
     for (const mm of [80, 58]) {
@@ -28,7 +28,7 @@ test("setiap desain punya 8 paket + 2 gambar kecil, jumlah foto sesuai, rasio am
         const m = D[`${j}-${a}-${mm}-${k}`];
         assert.ok(fs.existsSync(new URL(`struk/${j}-${a}-${mm}-${k}.webp`, B)), `${j}-${a}-${mm}-${k}`);
         assert.ok(m.qr.s >= 100, `${j} ${a} ${mm}: QR ${m.qr.s} titik, terlalu kecil untuk thermal`);
-        for (const t of m.teks) { assert.equal(t.baris, 1, `${j} ${a} ${mm}: "${t.t}" patah baris`); assert.match(t.t, /\{(dmY|dmy|dMY|dm|jam|no)\}/); }
+        for (const t of m.teks) { assert.equal(t.baris, 1, `${j} ${a} ${mm}: "${t.t}" patah baris`); assert.match(t.t, /\{(dmY|dmy|dMY|dm|jam|no|tgl|hari|bulan|thn|nasib)\}/); }
       }
     }
   }
@@ -46,4 +46,19 @@ test("halaman QR: video hanya ditempel pada struk lama", () => {
   assert.equal(H.cocok("receipt", 600, 1800), true);
   assert.equal(H.cocok("strip2", 1200, 3600), true);
   for (const k of Object.keys(D)) assert.equal(H.cocok("receipt", D[k].w * 2, D[k].h * 2), false, k);
+});
+
+test("kalender: tanggal, hari, bulan mengikuti WITA dan bahasa", () => {
+  const t = new Date("2027-05-06T16:05:00Z"); // 7 Mei 2027 = Jumat di Samarinda
+  assert.equal(S.isiTeks("{hari} {tgl} {bulan} {thn}", t, "1", "id"), "JUMAT 7 MEI 2027");
+  assert.equal(S.isiTeks("{hari} {tgl} {bulan} {thn}", t, "1", "en"), "FRIDAY 7 MAY 2027");
+  assert.ok(!S.isiTeks("{nasib}", t, "1", "id").includes("{"));
+});
+
+test("struk lama tidak bisa dipilih lagi, tetapi 1, 2, 3, dan 4 foto selalu tersedia", () => {
+  const b = fs.readFileSync(new URL("booth.js", B), "utf8");
+  assert.doesNotMatch(b, /["']klasik["']/);
+  assert.deepEqual([...new Set(S.URUT.map(j => S.DESAIN[j][2]))].sort(), [1, 2, 3, 4]);
+  assert.ok(S.ada(b.match(/struk:"(\w+)",arah:"v"/)[1]), "struk bawaan harus desain baru");
+  assert.ok(w.BoothInti.STRUK.klasik, "gambar struk lama tetap bisa dirender");
 });
