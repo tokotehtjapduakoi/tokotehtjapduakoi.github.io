@@ -266,7 +266,8 @@ function vKeuDua(){const d=keu.dua;if(!d)return "";const K=d.koi,N=d.kenari,T=d.
       <section class="card"><h2>Atelier Dua Kenari</h2>
         ${angka("Uang masuk",N.omzet_kosong?"belum ada":rp(N.omzet),(N.omzet_kosong?"":keuBanding(N.omzet,N.omzet_lalu,lalu))+`<span class="small muted">${N.sumber==="diketik"?`diketik pemilik (dari pesanan ${rp(N.masuk)})`:"dari Pesanan &amp; Uang Kenari"}</span>`,N.omzet_kosong?" kurang":"")}
         ${angka("Untung (uang masuk − biaya acara)",keuMinus(N.untung),keuBanding(N.untung,N.untung_lalu,lalu),N.untung<0?" kurang":"")}
-        <div class="keu-3"><div><small>Acara bulan ini</small><b>${N.acara}</b></div><div><small>Sisa tagihan klien</small><b>${rp(N.piutang)}</b></div><div><small>Bukti transfer menunggu</small><b>${N.menunggu}</b></div></div>
+        ${angka("Sisa tagihan klien (semua acara)",rp(N.piutang))}
+        <div class="keu-3 keu-2"><div><small>Acara bulan ini</small><b>${N.acara}</b></div><div><small>Bukti transfer menunggu</small><b>${N.menunggu}</b></div></div>
         ${N.ada?"":`<p class="small muted">Data Pesanan &amp; Uang Kenari belum terbaca.</p>`}
         <a class="btn ghost keu-dua-buka" href="${KENARI_DASBOR}">Buka dasbor Kenari</a></section>
     </div>`}

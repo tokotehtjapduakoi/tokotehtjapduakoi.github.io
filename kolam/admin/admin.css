@@ -207,6 +207,7 @@ html.admin{--meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 .admin .keu-dua-buka{margin-top:10px;width:100%;min-height:44px;text-transform:none}
 .admin .lihat-pilih{display:flex;flex-wrap:wrap;gap:8px}
 .admin .lihat-pilih .btn{min-height:44px;text-transform:none}
-.lihat-pita{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+.admin .keu-3.keu-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lihat-pita{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
   margin:0 0 10px;padding:10px 12px;border:2.5px solid var(--line);border-radius:12px;background:var(--koi);color:var(--bg);font-size:14px}
 .lihat-pita .btn{min-height:44px;text-transform:none}
