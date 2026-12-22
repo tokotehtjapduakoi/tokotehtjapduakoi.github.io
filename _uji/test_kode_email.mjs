@@ -13,6 +13,7 @@ function siapkan({ env = ENV, catat = { boleh: true, uid: null, member: false, s
     admin: () => ({
       createUser: async a => { admin.push(['create', a]); return { data: { user: { id: 'u1' } }, error: null } },
       updateUserById: async (id, a) => { admin.push(['update', id, a]); return { data: {}, error: null } },
+      deleteUser: async id => { admin.push(['hapus', id]); return { data: {}, error: null } },
       generateLink: async a => { admin.push(['link', a]); return { data: { properties: { email_otp: kode } }, error: null } },
     }),
     kirim: async m => { surat.push(m); if (galatKirim) throw new Error(galatKirim) },
@@ -37,18 +38,18 @@ test('akun baru: dibuat dengan daftar=email + sandi acak, kode dikirim lewat Gma
   assert.ok(s.surat[0].subjek.startsWith('481920') && s.surat[0].html.includes('481920') && s.surat[0].text.includes('10 menit'))
 })
 
-test('akun ada tanpa member: sandi lama diganti acak (pendaftar palsu tidak ikut masuk)', async () => {
+test('akun ada tanpa member: dihapus lalu dibuat ulang (sandi & sesi pendaftar palsu mati)', async () => {
   const s = siapkan({ catat: { boleh: true, uid: 'u9', member: false, staf: false } })
   await handle(minta('korban@gmail.com'), s.d)
-  assert.equal(s.admin[0][0], 'update'); assert.equal(s.admin[0][1], 'u9')
-  assert.equal(s.admin[0][2].password, 'ACAK0'); assert.equal(s.admin[0][2].app_metadata.daftar, 'email')
+  assert.deepEqual(s.admin[0], ['hapus', 'u9'])
+  assert.equal(s.admin[1][0], 'create'); assert.equal(s.admin[1][1].app_metadata.daftar, 'email')
   assert.equal(s.surat.length, 1)
 })
 
 test('member email masuk lagi: sandi tidak diubah, kode baru dikirim', async () => {
   const s = siapkan({ catat: { boleh: true, uid: 'u2', member: true, staf: false } })
   await handle(minta('rina@gmail.com'), s.d)
-  assert.equal(s.admin[0][0], 'update'); assert.equal('password' in s.admin[0][2], false)
+  assert.deepEqual(s.admin[0], ['update', 'u2', { app_metadata: { provider: 'email', providers: ['email'], daftar: 'email', daftar_at: 1766370000 } }])
   assert.equal(s.surat.length, 1)
 })
 

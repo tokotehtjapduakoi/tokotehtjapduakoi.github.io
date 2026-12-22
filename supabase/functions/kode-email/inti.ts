@@ -1,7 +1,8 @@
 // Inti Edge Function "kode-email" (Kasir Tahap 36): kode masuk/daftar Kolam Koi 6 angka ke email pelanggan, lewat Gmail
 // nota yang sama. Tanpa Deno/npm supaya bisa diuji di Node (_uji/test_kode_email.mjs).
 // Alur: kk_kode_email_catat (batas 3/15 menit per email, 10/15 menit per IP; keadaan akun) -> siapkan akun auth
-//   (baru: dibuat; ada tanpa member: SANDI DIGANTI ACAK supaya orang yang dulu signUp pakai email ini tidak ikut masuk;
+//   (baru: dibuat; ada tanpa member (mis. orang lain dulu signUp pakai email ini): DIHAPUS lalu dibuat ulang, jadi sandi
+//   dan semua sesi lamanya mati dan pendaftar palsu tidak ikut masuk;
 //   app_metadata.daftar='email' + daftar_at, hanya service role yang bisa menulisnya) -> admin.generateLink magiclink ->
 //   properties.email_otp dikirim sendiri. Klien: verifyOtp({email, token, type:'email'}).
 // Akun staf: tidak disentuh; dikirimi email "pakai email pribadi lain". Jawaban sama untuk akun baru/lama/staf
@@ -11,6 +12,7 @@ export type Db = { rpc: (fn: string, args?: Record<string, unknown>) => PromiseL
 export type Admin = {
   createUser: (a: Record<string, unknown>) => PromiseLike<{ data: any; error: any }>;
   updateUserById: (id: string, a: Record<string, unknown>) => PromiseLike<{ data: any; error: any }>;
+  deleteUser: (id: string) => PromiseLike<{ data: any; error: any }>;
   generateLink: (a: Record<string, unknown>) => PromiseLike<{ data: any; error: any }>;
 };
 export type Surat = { dari: string; ke: string; subjek: string; html: string; text: string };
@@ -79,14 +81,16 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
     }
     const admin = d.admin();
     const app = { provider: "email", providers: ["email"], daftar: "email", daftar_at: Math.floor((d.sekarang?.() ?? Date.now()) / 1000) };
-    if (!c.uid) {
+    if (c.uid && !c.member) {
+      // akun tanpa member & bukan staf: hapus (sesi & sandi lama ikut mati). Gagal = berhenti (gagal tertutup).
+      const r = await admin.deleteUser(c.uid);
+      if (r.error) { d.log?.("kode-email: akun lama gagal dibersihkan"); return jawab(req, { ok: false, galat: "server" }, 500); }
+    }
+    if (!c.uid || !c.member) {
       const r = await admin.createUser({ email, email_confirm: true, password: d.acak(), app_metadata: app });
       if (r.error) { d.log?.("kode-email: akun gagal dibuat"); return jawab(req, { ok: false, galat: "server" }, 500); }
     } else {
-      // akun ada: member email (masuk lagi) atau akun tanpa member (mis. signUp pakai email ini) -> sandi lama dibuang
-      const ubah: Record<string, unknown> = { app_metadata: app, email_confirm: true };
-      if (!c.member) ubah.password = d.acak();
-      const r = await admin.updateUserById(c.uid, ubah);
+      const r = await admin.updateUserById(c.uid, { app_metadata: app });  // member email masuk lagi
       if (r.error) { d.log?.("kode-email: akun gagal disiapkan"); return jawab(req, { ok: false, galat: "server" }, 500); }
     }
     const { data: l, error: e2 } = await admin.generateLink({ type: "magiclink", email });
