@@ -352,7 +352,7 @@ async function vUltahMinggu(){if(!owner()||!mfaOk())return "";let L;
   const teks=x=>`Halo ${x.nickname}! Sebentar lagi ulang tahunmu (${tg(x.hari)}). Ada hadiah ulang tahun dari Toko Teh Tjap Dua Koi di Kolam Koi, bisa diambil sampai ${tg(x.sampai)}: buka koi.dkandco.id/kolam lalu tab Tarik. Selamat ulang tahun!`;
   return `<section class="card"><h2>Ulang tahun minggu ini (${L.length})</h2>${L.length?`<div class="list">${L.map(x=>`<div class="row"><div><b>${esc(x.nickname)}</b>
     <div class="small muted">${tg(x.hari)} · ${x.diambil?"hadiah sudah diambil":x.syarat?"hadiah belum diambil":"belum memenuhi syarat (belanja / 30 hari)"}</div></div>
-    ${x.diambil||!x.syarat?"":`<a class="btn sm ghost" href="https://wa.me/${esc(x.phone)}?text=${encodeURIComponent(teks(x))}" target="_blank" rel="noopener" aria-label="Kirim ucapan WhatsApp ke ${esc(x.nickname)}">WhatsApp</a>`}</div>`).join("")}</div>`
+    ${x.diambil||!x.syarat||!x.phone?"":`<a class="btn sm ghost" href="https://wa.me/${esc(x.phone)}?text=${encodeURIComponent(teks(x))}" target="_blank" rel="noopener" aria-label="Kirim ucapan WhatsApp ke ${esc(x.nickname)}">WhatsApp</a>`}</div>`).join("")}</div>`
     :`<p class="small muted">Tidak ada member yang ulang tahun dalam 7 hari ke depan.</p>`}</section>`}
 // Pemilik + 2 langkah: angka Paket Sambutan dan perk tiap hari. Semua angka di sini draf sampai pemilik menyimpan.
 async function vProgram(){if(!owner()||!mfaOk())return "";
