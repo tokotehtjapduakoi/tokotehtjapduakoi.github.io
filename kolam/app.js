@@ -866,7 +866,7 @@ function vFormHp(d){return `<section class="card"><div class="seg" role="group" 
   <button class="btn gold" id="ab" type="submit">${d?"Buat akun":"Masuk ke kolam"}</button></form>
   ${d?"":`<div class="lupa"><span class="small muted">Lupa PIN? Toko bisa reset lewat WhatsApp.</span><a class="btn ghost sm" href="${waLink("Halo Toko Teh Tjap Dua Koi! Aku lupa PIN Kolam Koi.")}" target="_blank" rel="noopener">Chat WhatsApp toko</a></div>`}</section>
   <p class="ganti-cara"><button type="button" class="tautan" data-cara="email">Punya email? ${d?"Daftar":"Masuk"} pakai email saja</button></p>`}
-/* ===== Tahap 36: daftar/masuk pakai email + kode 6 angka (Edge Function kode-email). Nomor HP + PIN = jalan kedua. ===== */
+/* ===== Tahap 36: daftar/masuk pakai email + kode dari email (project ini: 8 angka, dicek 22 Des) (Edge Function kode-email). Nomor HP + PIN = jalan kedua. ===== */
 let cara="email",langkah="isi",kirimLagi=0,detikT=null;
 const draf={email:"",nama:"",panggilan:"",wa:""};
 const emailSah=v=>/^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}$/.test(v)&&v.length<=254;
@@ -884,7 +884,7 @@ function vNamaIsi(){const pg=draf.panggilan||panggilDari(draf.nama);return `
 function vFormEmail(d){
   if(langkah==="kode")return `<section class="card cek-email" aria-live="polite"><h2>Cek emailmu</h2>
     <p>Kode dikirim ke <b>${esc(samarEm(draf.email))}</b> dari Toko Teh Tjap Dua Koi.</p>
-    <form id="kf" style="display:grid;gap:12px" novalidate><label for="kd">Kode dari email<input id="kd" class="txt kode-email" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="••••••" required></label>
+    <form id="kf" style="display:grid;gap:12px" novalidate><label for="kd">Kode dari email<input id="kd" class="txt kode-email" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="••••••••" required></label>
     <button class="btn gold" id="kb" type="submit">${d?"Masuk & tarik kartu":"Masuk ke kolam"}</button></form>
     <div class="kode-aksi"><button type="button" class="tautan" id="kirim-lagi"${kirimLagi>Date.now()?" disabled":""}>${teksKirimLagi()}</button><button type="button" class="tautan" id="ganti-em">Ganti email</button></div>
     <p class="small">Tidak ada di Kotak Masuk? Cek folder Spam atau Promosi.</p></section>`;
@@ -898,7 +898,7 @@ function vFormEmail(d){
   <div id="em-bantu">${vEmBantu()}</div>
   ${d?vNamaIsi():""}
   <button class="btn gold" id="eb" type="submit">Kirim kode ke email</button>
-  <p class="small muted">Tanpa sandi. Kode 6 angka dikirim ke emailmu.</p></form></section>
+  <p class="small muted">Tanpa sandi. Kode masuk dikirim ke emailmu.</p></form></section>
   <p class="ganti-cara"><button type="button" class="tautan" data-cara="hp">${d?"Tidak punya email? Daftar pakai nomor HP":"Daftar dulu pakai nomor HP? Masuk pakai nomor + PIN"}</button></p>`}
 const teksKirimLagi=()=>{const s=Math.ceil((kirimLagi-Date.now())/1000);return s>0?`Kirim ulang kode (0:${String(s).padStart(2,"0")})`:"Kirim ulang kode"};
 function detikKirimLagi(){clearInterval(detikT);detikT=setInterval(()=>{const b=$("kirim-lagi");if(!b){clearInterval(detikT);return}b.textContent=teksKirimLagi();b.disabled=kirimLagi>Date.now();if(!b.disabled)clearInterval(detikT)},1000)}
@@ -934,10 +934,10 @@ function bindEmail(){const d=authMode==="daftar";ikatNama();
   const kf=$("kf");if(kf){const kd=$("kd");setTimeout(()=>kd.focus(),50);detikKirimLagi();
     kd.oninput=()=>{kd.value=kd.value.replace(/\D/g,"").slice(0,10)};
     kf.onsubmit=G.bungkus($("kb"),async e=>{e.preventDefault();if(busy)return;const k=kd.value.replace(/\D/g,"");
-      if(!/^\d{6,10}$/.test(k)){G.goyang(kd);kd.focus();return toast("Ketik kode 6 angka dari email.")}
+      if(!/^\d{6,10}$/.test(k)){G.goyang(kd);kd.focus();return toast("Ketik kode angka dari email.")}
       busy=true;const b=$("kb");b.disabled=true;b.textContent="Memeriksa…";
       try{const {error}=await sb.auth.verifyOtp({email:draf.email,token:k,type:"email"});
-        if(error)throw new Error(/expired|invalid|otp/i.test(error.message)?"Kode salah atau sudah lewat 10 menit. Periksa lagi, atau minta kode baru.":error.message);
+        if(error)throw new Error(/expired|invalid|otp/i.test(error.message)?"Kode salah atau sudah kedaluwarsa. Periksa lagi, atau minta kode baru.":error.message);
         await selesaiMasuk(d)}
       catch(err){toast(errMsg(err));G.goyang(kf)}finally{busy=false;if(b.isConnected){b.disabled=false;b.textContent=d?"Masuk & tarik kartu":"Masuk ke kolam"}}});
     $("kirim-lagi").onclick=G.bungkus($("kirim-lagi"),async()=>{if(kirimLagi>Date.now())return;try{await mintaKode();toast("Kode baru sudah dikirim.","ok");detikKirimLagi()}catch(err){toast(errMsg(err))}});
