@@ -12,11 +12,11 @@ const produk = async semua => (await db.query('select booth__produk($1) p', [sem
 const keadaan = async () => (await db.query(`select (select jsonb_agg(to_jsonb(v) order by id) from pos_variants v) v, (select jsonb_build_array(kasir_variants, variant_points) from booth_settings where id = 1) s`)).rows[0]
 before(async () => { db = new PGlite({ extensions: { pgcrypto } }); for (const f of ['_uji/supabase_tiruan.sql', 'kolam/setup.sql', 'kasir/setup.sql', 'booth/setup.sql']) await db.exec(baca(f)); await db.exec('update pos_items set active = true where id = (select kasir_item_id from booth_settings where id = 1)') })
 
-test('harga pemilik terpasang; 80 mm biasa menunggu; diulang tidak menimpa; batal kembali', async () => {
+test('harga pemilik terpasang; diulang tidak menimpa; batal kembali', async () => {
   await db.exec(`update pos_variants set price = 10000 where name = 'Struk Kenangan'; update pos_variants set price = 15000 where name = 'Struk Hidup'`) // harga live 23 Des 2026
   const awal = await produk(true)
   await db.exec(baca('booth/paket-struk.sql'))
-  assert.deepEqual(await produk(true), [['Struk Kenangan 58 mm', 10000, true, 10, 'receipt+mm58'], ['Struk Kenangan 80 mm', 12000, false, 15, 'receipt+mm80'],
+  assert.deepEqual(await produk(true), [['Struk Kenangan 58 mm', 10000, true, 10, 'receipt+mm58'], ['Struk Kenangan 80 mm', 12000, true, 15, 'receipt+mm80'],
     ['Struk Hidup 58 mm', 13000, true, 15, 'receipt+hidup+mm58'], ['Struk Hidup 80 mm', 15000, true, 20, 'receipt+hidup+mm80']])
   await db.exec(`update pos_variants set price = 14000 where name = 'Struk Hidup 58 mm'`)
   const k = await keadaan(); await db.exec(baca('booth/paket-struk.sql')); assert.deepEqual(await keadaan(), k)
