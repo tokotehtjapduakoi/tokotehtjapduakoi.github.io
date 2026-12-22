@@ -102,8 +102,8 @@
   var srLive = $(".sr");
 
   // Beranda: chip menggantikan tombol musik lama (lagunya masuk daftar bawaan channel), jadi tidak ada dua pemutar.
+  // Disembunyikan hanya saat channel benar-benar punya lagu (lihat terima); kosong = tombol lama tetap tampil.
   var musikLama = document.getElementById("musik");
-  if (musikLama) { musikLama.hidden = true; musikLama.setAttribute("data-diganti-channel", ""); }
 
   // Kolam: chip duduk tepat di atas tab bawah.
   // Di Kolam chip hanya tampil setelah masuk (tab bawah kelihatan): layar daftar/masuk dibiarkan bersih.
@@ -167,7 +167,8 @@
   }
 
   function terima(d) {
-    if (!d || !d.track) { el.hidden = true; return; }
+    if (!d || !d.track) { el.hidden = true; if (musikLama && !mendengar) musikLama.hidden = false; return; }
+    if (musikLama) musikLama.hidden = true;
     var gantiLagu = !data || !data.track || data.track.id !== d.track.id;
     data = d; gagal = 0;
     skew = d.server_now_ms ? d.server_now_ms - Date.now() : d.server_now ? Date.parse(d.server_now) - Date.now() : 0;
