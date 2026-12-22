@@ -1,0 +1,84 @@
+/* Lima Lampion · papan. Dasar dari ../kolam.css dan ../game-bersama/rangka.css.
+   Titik = perpotongan garis; bidak = lampion merah (jalan duluan) dan lampion emas. Semua gerak memakai transform/opacity. */
+.gm-lima{--ll-merah:#D6402E;--ll-emas:#F2B544;--ll-tinta:#1B1B1B;--ll-garis:color-mix(in srgb,var(--ink) 42%,transparent)}
+.gm-lima .app{gap:12px}
+.ll-meja{display:grid;gap:12px;min-width:0}
+
+.ll-status{margin:0;font:600 18px/1.25 var(--f-display);letter-spacing:.03em;text-wrap:balance;min-height:1.25em}
+.ll-pesan{margin:0;min-height:1.4em;line-height:1.4;color:var(--muted)}
+
+/* papan */
+.ll-bingkai{width:min(100%,calc(100dvh - 340px));min-width:272px;margin-inline:auto;background:var(--paper);border:var(--garis);border-radius:10px;box-shadow:var(--bayang);
+  padding:4px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.ll-papan{display:grid;grid-template-columns:repeat(var(--n),1fr)}
+/* Perbesar: titik 40 px, papan digeser di dalam bingkainya */
+.ll-besar{overflow:auto;overscroll-behavior:contain;aspect-ratio:1;-webkit-overflow-scrolling:touch}
+.ll-besar .ll-papan{width:calc(var(--n) * 40px)}
+
+.ll-sel{position:relative;aspect-ratio:1;min-width:0;padding:0;border:0;border-radius:0;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  background:linear-gradient(var(--ll-garis),var(--ll-garis)) center / 100% 1.5px no-repeat,linear-gradient(var(--ll-garis),var(--ll-garis)) center / 1.5px 100% no-repeat}
+.ll-sel[aria-disabled="true"]{cursor:default}
+.ll-sel svg{position:absolute;inset:3%;width:94%;height:94%;display:block;overflow:visible;transform-origin:50% 8%;pointer-events:none}
+@media (hover:hover){.ll-sel[aria-disabled="false"]:hover::before{content:"";position:absolute;inset:30%;border-radius:50%;background:var(--emas);opacity:.5}}
+.ll-sel:focus-visible{outline-offset:-3px;z-index:2}
+
+/* lampion (bentuk dari lima.js) */
+.lp-tali{fill:none;stroke:var(--emas);stroke-width:2;stroke-linecap:round}
+.lp-topi{fill:var(--emas);stroke:var(--ll-tinta);stroke-width:1.5}
+.lp-bayang{fill:rgb(0 0 0 / .4)}
+.lp-badan{fill:var(--ll-merah);stroke:var(--ll-tinta);stroke-width:2}
+.lp-rusuk{fill:none;stroke:rgb(0 0 0 / .26);stroke-width:1.2}
+.lp-kilau{fill:#fff;opacity:.38}
+.ll-w2 .lp-badan{fill:var(--ll-emas)}
+.ll-w2 .lp-topi{fill:var(--ll-merah)}
+.ll-w2 .lp-tali{stroke:var(--ll-merah)}
+
+/* bayangan pilihan (ketukan pertama), langkah terakhir, petunjuk */
+.ll-pilih svg{opacity:.55}
+.ll-pilih::after,.ll-akhir::after,.ll-petunjuk::after{content:"";position:absolute;inset:-1px;border-radius:50%;pointer-events:none}
+.ll-pilih::after{border:2px dashed var(--ink)}
+.ll-akhir::after{border:2.5px solid var(--emas);box-shadow:0 0 0 1px var(--ll-tinta)}
+.ll-petunjuk::after{border:3px dashed var(--emas);box-shadow:0 0 0 1px var(--ll-tinta)}
+.ll-baru svg{animation:ll-jatuh .6s var(--gm-keluar)}
+@keyframes ll-jatuh{0%{transform:translateY(-70%) scale(1.25);opacity:0}45%{transform:translateY(0) rotate(-10deg);opacity:1}70%{transform:rotate(7deg)}88%{transform:rotate(-3deg)}100%{transform:none}}
+/* garis menang: lampion menyala satu per satu */
+.ll-menyala{z-index:1}
+.ll-menyala svg{animation:ll-nyala .7s ease-out calc(var(--k,0) * 130ms) both;transform-origin:50% 50%}
+@keyframes ll-nyala{0%{transform:scale(1)}45%{transform:scale(1.45);filter:brightness(1.5)}100%{transform:scale(1.16);filter:brightness(1.2)}}
+
+/* pemain */
+.ll-sisi{display:grid;gap:10px;min-width:0;align-content:start}
+.ll-pemain{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ll-pemain li{display:grid;grid-template-columns:32px 1fr;column-gap:8px;align-items:center;padding:6px 8px;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:12px;min-width:0}
+.ll-pemain svg{width:32px;height:32px;grid-row:1 / 3;overflow:visible}
+.ll-pemain b{font:600 16px/1.2 var(--f-display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ll-pemain span{font-size:14px;line-height:1.2;color:var(--muted)}
+.ll-pemain li.ll-aktif{border-color:var(--emas);background:color-mix(in srgb,var(--emas) 16%,transparent)}
+
+.gm-alat .btn[aria-pressed="true"]{background:var(--emas);color:var(--hitam)}
+.gm-alat .btn:disabled{opacity:.5;cursor:default}
+.ll-atur{display:grid;gap:8px}
+.ll-atur p{margin:4px 0 0;font:600 16px/1.3 var(--f-body)}
+
+/* momen menang: lampion naik satu kali */
+.ll-terbang{position:fixed;bottom:-70px;width:34px;height:46px;z-index:59;pointer-events:none;border-radius:46% 46% 42% 42%;
+  background:var(--ll-merah);border:2px solid var(--ll-tinta);border-top:6px solid var(--emas);border-bottom:6px solid var(--emas);
+  box-shadow:0 0 22px rgb(255 190 90 / .55);animation:ll-terbang 2.8s ease-in both}
+@keyframes ll-terbang{0%{transform:translateY(0) rotate(-4deg);opacity:0}12%{opacity:1}80%{opacity:1}100%{transform:translateY(-118vh) rotate(5deg);opacity:0}}
+
+/* gambar tutorial */
+.gm-tutor-gambar .tu-g{fill:none;stroke:var(--ll-garis);stroke-width:1.5}
+.gm-tutor-gambar .tu-samar{opacity:.5}
+.gm-tutor-gambar .tu-pilih{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-dasharray:5 5}
+.gm-tutor-gambar .tu-garis{fill:none;stroke:var(--emas);stroke-width:5;stroke-linecap:round;opacity:.8}
+
+/* HP diputar / layar pendek dan lebar: papan di kiri, pemain dan tombol di kanan */
+@media (orientation:landscape) and (max-height:520px){
+  .gm-lima .app{max-width:900px}
+  .ll-meja{grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}
+  .ll-bingkai{grid-column:1;grid-row:1 / 4;width:calc(100dvh - 100px);min-width:236px;margin:0}
+  .ll-status,.gm-lima .gm-hasil,.ll-sisi{grid-column:2}
+}
+
+.gm-ringan .ll-baru svg,.gm-ringan .ll-menyala svg{animation:none}
+@media (prefers-reduced-motion:reduce){.ll-baru svg,.ll-menyala svg{animation:none}.ll-terbang{display:none}}

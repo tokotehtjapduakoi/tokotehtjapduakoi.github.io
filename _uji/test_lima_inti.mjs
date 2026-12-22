@@ -1,5 +1,5 @@
 // Aturan & lawan komputer Lima Lampion (kolam/lima-lampion/inti.js). Jalankan: node --test _uji/test_lima_inti.mjs
-// WIP: inti.js belum dibuat; uji ini sengaja masih merah (TDD).
+// Semua lolos (24 Des).
 // API yang diharapkan: baru(n), taruh(s,i)->{ok,menang:{pemain,garis}|null,seri}, urungkan(s,k)->jumlah,
 // dariLangkah(n,langkah)->s|null, langkahKomputer(s,"mudah"|"sedang",acak)->i, CONFIG.hadiah.
 import assert from "node:assert/strict";
