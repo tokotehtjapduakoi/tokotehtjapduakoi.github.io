@@ -9,9 +9,11 @@ button[aria-pressed=true]{background:#F6EFDF;color:#0B3B27;border-color:#F6EFDF}
 .utama{background:#C9A24B;border-color:#C9A24B;color:#1F2A25;width:100%;min-height:56px;font-size:1.2rem;margin-bottom:8px}.dua .utama{width:auto;margin:0}#ulang{width:100%}
 button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .cek{display:flex;gap:12px;align-items:center;min-height:48px;margin-bottom:.6rem}.cek input{width:24px;height:24px;flex:none;accent-color:#C9A24B}
-#bingkai{position:relative;background:#000;border-radius:14px;overflow:hidden}video{display:block;width:100%;max-height:62vh;object-fit:contain}
+#bingkai{position:relative;background:#000;border-radius:14px;overflow:hidden}video,#efek{display:block;width:100%;max-height:62vh;object-fit:contain}.balik{transform:scaleX(-1)}
 #hitung{position:absolute;inset:0;display:grid;place-items:center;font-size:9rem;font-weight:800;text-shadow:0 2px 20px #000}
 #lensa{font-weight:700;margin:10px 0 0}#lensa.ya{color:#A6EBA9}#lensa.tidak,#lensaHasil.tidak{color:#1F2A25;background:#FFC9BE;padding:10px 12px;border-radius:10px}
 #aba{font-size:1.5rem;line-height:1.25;font-weight:700;min-height:2.6em;margin:8px 0}
 #galeri{display:grid;grid-template-columns:repeat(auto-fill,minmax(9rem,1fr));gap:8px;margin:0 0 14px}#galeri img{width:100%;display:block;border-radius:10px}
 details{margin-top:1.6rem}summary{min-height:44px;display:flex;align-items:center;color:#D9D3BE}pre{white-space:pre-wrap;word-break:break-word;font-size:.85rem;background:#072a1b;padding:12px;border-radius:10px}
+.geser{display:flex;gap:12px;align-items:center;min-height:52px;font-weight:700}.geser input{flex:1;height:36px;accent-color:#C9A24B}#atur{margin-bottom:10px}#galeri.satu{grid-template-columns:1fr}
+.kartu{background:#0E4D32;border-radius:12px;padding:12px;margin:0 0 10px}.kartu h3{margin:0 0 4px;font-size:1.05rem}.kartu p{overflow-wrap:anywhere;margin:0 0 6px;font-size:.95rem}.duaFoto{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.9rem}.duaFoto img{width:100%;display:block;border-radius:8px}#cek{width:100%}
