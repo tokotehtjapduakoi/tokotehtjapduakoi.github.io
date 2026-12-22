@@ -35,7 +35,7 @@
   // Dipanggil lewat fetch biasa supaya beranda tidak perlu memuat supabase-js.
   var K = window.KOLAM_CONFIG || {};
   var SB = C.supabaseUrl || K.supabaseUrl, KEY = C.supabaseKey || K.supabaseKey;
-  var STATION = tempat === "kolam" ? (C.stationKolam || "kolam") : (C.station || "koi");
+  var STATION = tempat === "kolam" ? (C.stationKolam || "koi") : (C.station || "koi");
   function sesi() { // uuid acak untuk hitungan pendengar; dikirim hanya saat audio benar-benar berbunyi
     if (!(mendengar && audio && !audio.paused)) return null;
     try { var v = sessionStorage.getItem("koi.channel.sesi"); if (!v) sessionStorage.setItem("koi.channel.sesi", v = crypto.randomUUID()); return v; } catch (e) { return null; }

@@ -80,7 +80,7 @@ window.KOI_CONFIG = {
   channel: {
     tampil: true,
     station: "koi",
-    stationKolam: "kolam",
+    stationKolam: "koi",   // pemilik 23 Des: Kolam pakai lagu yang sama dengan beranda
     supabaseUrl: "https://trqjrhgtvvfviwcdhccp.supabase.co",
     supabaseKey: "sb_publishable_u1ddXj_2pbs27cqPpJi9Zg_Q78So7lr"
   },
