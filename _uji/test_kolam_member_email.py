@@ -217,8 +217,8 @@ def test_nota_email_member_terikat_dan_masuk_kartu_saat_klaim(db):
     assert db.sql("select bound_email, expires_at > now() + interval '6 days' from kk_receipts") == [("rina@gmail.com", "t")]
     assert db.sql("select claimed_by from kk_receipts") == [(None,)]            # tidak menempel tanpa klaim
     lain = member_email(db, "budi@gmail.com")
-    assert klaim(db, lain, "KKKKK-23456")["status"] == "wrong_phone"
-    assert klaim(db, m, "KKKKK-23456")["status"] == "ok"
+    assert status(db, lain, "KKKKK-23456") == "wrong_phone"
+    assert status(db, m, "KKKKK-23456") == "ok"
 
 
 def test_nota_email_bukan_member_tidak_terikat(db):

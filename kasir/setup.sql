@@ -7982,7 +7982,7 @@ grant execute on function public.pos_email_ambil(int) to service_role;
 --   kolam/kabar.sql (kk__kabar_calon: nomor WA member email). Batalkan: kasir/batal-tahap36.sql.
 alter table public.kk_members alter column phone drop not null;
 alter table public.kk_members add column if not exists email text unique
-  check (email = public.pos__email(email));
+  check (email ~ '^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}$' and length(email) <= 254);  -- sama dengan pos__email
 alter table public.kk_members add column if not exists nama_lengkap text
   check (nama_lengkap is null or char_length(nama_lengkap) between 1 and 60);
 alter table public.kk_members add column if not exists wa text check (wa ~ '^62[0-9]{8,13}$');
@@ -7997,6 +7997,7 @@ language sql immutable set search_path = public as $$
               when p_email is not null then left(p_email, 1) || '•••' || substr(p_email, position('@' in p_email))
               else '' end
 $$;
+revoke execute on function public.kk__kontak(text, text) from public, anon, authenticated;
 
 create table if not exists public.kk_kode_email_log(
   id bigserial primary key,

@@ -57,6 +57,7 @@ test("daftar pakai email: akhiran, nama lengkap, kode 6 angka, member tanpa nomo
       await page.getByRole("button", { name: "Keluar" }).click();
       await page.getByLabel("Email kamu").fill(email);
       await page.getByRole("button", { name: "Kirim kode ke email" }).click();
+      await page.getByRole("heading", { name: "Cek emailmu" }).waitFor();
       await page.getByLabel("Kode dari email").fill(await kodeDari(server, email));
       await page.getByRole("button", { name: "Masuk ke kolam" }).click();
       await page.locator("#tabs").waitFor();

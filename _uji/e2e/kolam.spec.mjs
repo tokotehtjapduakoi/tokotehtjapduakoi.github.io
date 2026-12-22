@@ -76,7 +76,7 @@ test("kode nomor lain: wrong_phone", () => lingkungan(async ({ server, browser, 
   const h = await bukaHalaman(browser, server);
   await buka(h, server, `/kolam/?kode=${KODE}`);
   await daftarMember(h.page, "081234567890");
-  await h.page.getByText("Kode ini untuk nomor HP lain. Masuk dengan nomor yang kamu sebut ke kasir").waitFor();
+  await h.page.getByText("Kode ini untuk akun member lain. Masuk dengan email atau nomor HP yang kamu sebut ke kasir").waitFor();
   assert.equal(await h.page.getByRole("dialog").count(), 0);
   assert.equal((await sql.query("select claimed_by from kk_receipts")).rows[0].claimed_by, null);
   await h.context.close();

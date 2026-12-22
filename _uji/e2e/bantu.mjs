@@ -158,6 +158,7 @@ export async function ambilFoto(page, foto) {
 
 /** Kolam Koi Tahap 36: daftar/masuk utama pakai email; uji lama memakai jalan kedua (nomor HP + PIN). */
 export async function pakaiNomor(page) {
+  await page.locator("#ef, #af").first().waitFor();
   const b = page.getByRole("button", { name: /pakai nomor/i });
   if (await b.count()) await b.first().click();
 }
