@@ -78,6 +78,7 @@
   /* ---------- 4. Cap 茶 saat tombol ditekan ---------- */
   d.querySelectorAll(".links .card, .tombol").forEach(function (c) {
     c.addEventListener("pointerdown", function (e) {
+      if (c.classList.contains("is-buka")) return; // halaman sedang dibuka: tanpa cap tambahan
       var b = c.getBoundingClientRect(), s = d.createElement("span");
       s.className = "cap-tekan"; s.textContent = "茶"; s.setAttribute("aria-hidden", "true");
       s.style.left = (e.clientX - b.left) + "px"; s.style.top = (e.clientY - b.top) + "px";

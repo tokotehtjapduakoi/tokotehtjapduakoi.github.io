@@ -1161,3 +1161,10 @@ html.ringan .kolam-koi-renang i { animation: none; opacity: 0; }
 .lokasi-atas:focus-visible { outline: 3px solid var(--hijau); outline-offset: 3px; }
 @media (max-width: 360px) { .lokasi-atas span { font-size: .875rem; } }
 @media (prefers-reduced-motion: reduce) { .lokasi-atas { transition: none; } }
+
+/* kartu yang sedang membuka halaman (app.js): panah mengayun pelan, tidak bisa diketuk ulang */
+.links .card.is-buka { cursor: progress; }
+.links .card.is-buka .card__panah { animation: panah-buka .9s ease-in-out infinite; }
+@keyframes panah-buka { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .links .card.is-buka .card__panah { animation: none; } }
+html.ringan .links .card.is-buka .card__panah { animation: none; }
