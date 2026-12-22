@@ -60,17 +60,16 @@ def test_hak_keuangan_bertingkat_berbatas_waktu_dan_dicatat(db, toko):
 
 
 def test_kenari_acara_dan_gabungan(db, toko):
+    # sejak gelombang h: acara = biaya saja, omzet Kenari dari Pesanan & Uang Kenari (lihat test_keuangan_h.py)
     p = toko.pemilik
     toko.checkout(toko.payload())
-    isi = {"nama": "Nikah Rina & Bayu", "tanggal": "2026-12-20", "nilai": 5000000, "dp": 1500000,
-           "honor_kru": 800000, "bahan": 300000, "transport": 100000}
-    r = j(db, f"keu_acara_simpan($j${json.dumps(isi)}$j$)", p)
-    a = r["acara"][0]
-    assert a["status"] == "dp" and a["sisa"] == 3500000 and a["untung"] == 3800000 and r["piutang"] == 3500000
-    with pytest.raises(SqlError, match="melebihi nilai"):
-        db.sql(f"select keu_acara_simpan($j${json.dumps({**isi, 'lunas': 4000000})}$j$)", sebagai=p)
+    isi = {"nama": "Nikah Rina & Bayu", "tanggal": "2026-12-20", "honor_kru": 800000, "bahan": 300000, "transport": 100000}
+    a = j(db, f"keu_acara_simpan($j${json.dumps(isi)}$j$)", p)["acara"][0]
+    assert a["biaya"] == 1200000
+    with pytest.raises(SqlError, match="tidak minus"):
+        db.sql(f"select keu_acara_simpan($j${json.dumps({**isi, 'bahan': -1})}$j$)", sebagai=p)
     g = j(db, "keu_gabungan('2026-12-01')", p)
-    assert g["kenari"]["acara"] == 1 and g["kenari"]["untung"] == 3800000
+    assert g["kenari"]["acara"] == 1 and g["kenari"]["untung"] == -1200000
 
 
 def test_modal_utang_aset_neraca_pajak(db, toko):

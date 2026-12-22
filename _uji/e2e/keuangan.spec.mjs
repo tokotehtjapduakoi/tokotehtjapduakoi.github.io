@@ -237,3 +237,92 @@ test("pemilik: gelombang g (samarkan angka, catat cepat + tanda dobel, kartu sko
     assert.deepEqual(galat, []);
   } finally { await sql.end(); await browser.close(); await server.tutup(); await db.tutup(); }
 });
+
+test("pemilik: gelombang h (perlu dilihat, pisah belanja, penjelas selisih, janji, papan tagihan, omzet Kenari)", async () => {
+  const db = await siapkanDb();
+  const server = await jalankanServer(db.conninfo);
+  const browser = await chromium.launch();
+  const sql = new pg.Client({ connectionString: db.conninfo });
+  await sql.connect();
+  try {
+    await sql.query("update keu_settings set papan_nyala = true, pisah_nyala = true, janji_nyala = true, selisih_nyala = true, kas_awal = 400000, kas_mulai = now() - interval '1 minute'");
+    await sql.query("insert into keu_utang(pihak, jumlah, jatuh_tempo) values ('Toko es Sumber', 120000, current_date - 2), ('Gas Pak Udin', 60000, current_date + 20)");
+    await sql.query("insert into keu_janji(nama, jumlah, tanggal, ket) values ('Bu Sari', 750000, current_date - 1, 'DP tenda')");
+    const { page } = await bukaHalaman(browser, server);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const galat = [];
+    page.on("pageerror", (e) => galat.push(e.message));
+    await page.goto(server.url + "/kolam/admin/");
+    await page.getByLabel("Email").fill("pemilik@uji.id");
+    await page.getByLabel("Kata sandi").fill(SANDI);
+    await page.locator("#ab").click();
+    await page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
+    await page.locator(".pintu-grid").getByRole("link", { name: /^Keuangan/ }).click();
+
+    // Perlu dilihat di Laba rugi
+    await page.getByRole("heading", { name: "Perlu dilihat" }).waitFor();
+    await page.getByText(/janji uang masuk lewat tanggal/).waitFor();
+    await page.getByText(/tagihan pemasok lewat tempo/).waitFor();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(LAYAR, "keu-h-perlu-dilihat.png"), fullPage: true });
+
+    // pisah belanja
+    await page.getByRole("button", { name: "Kas di tangan", exact: true }).click();
+    await page.locator("#kps-ket").fill("Pasar pagi");
+    await page.locator("#kps-total").fill("300.000");
+    const jml = page.locator("[data-kps-jml]");
+    await jml.nth(0).fill("150.000");
+    await jml.nth(1).fill("100.000");
+    await page.getByText("Kurang Rp50.000 dari total nota.").waitFor();
+    await jml.nth(2).fill("50.000");
+    await page.getByText("Pas dengan total nota.").waitFor();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(LAYAR, "keu-h-pisah.png"), fullPage: true });
+    await page.getByRole("button", { name: "Simpan pisah belanja" }).click();
+    await page.getByText("Belanja dipisah dan dicatat.").waitFor();
+    await page.locator(".keu-kantong", { hasText: "Rp100.000" }).waitFor();
+
+    // penjelas selisih
+    await page.locator("#kh-jml").fill("90.000");
+    await page.getByRole("button", { name: "Simpan hasil hitung" }).click();
+    await page.getByText("Kira-kira karena apa?").waitFor();
+    await page.getByRole("button", { name: "Belanja kecil lupa dicatat" }).click();
+    await page.getByText("Alasan dicatat.").waitFor();
+
+    // janji uang masuk
+    await page.getByRole("heading", { name: "Janji uang masuk" }).waitFor();
+    await page.getByRole("button", { name: "Salin teks WA" }).waitFor();
+    await page.locator("#kj-nama").fill("Pak Budi");
+    await page.locator("#kj-jml").fill("200.000");
+    await page.locator("#kj-tgl").fill("2099-01-10");
+    await page.getByRole("button", { name: "Catat janji" }).click();
+    await page.getByText("Janji dicatat.").waitFor();
+    await page.locator(".keu-baris", { hasText: "Pak Budi" }).waitFor();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(LAYAR, "keu-h-janji.png"), fullPage: true });
+
+    // papan tagihan + omzet Kenari di Usaha
+    await page.getByRole("button", { name: "Usaha", exact: true }).click();
+    await page.getByRole("heading", { name: "Papan tagihan pemasok" }).waitFor();
+    await page.getByRole("heading", { name: "Lewat tempo (1)" }).waitFor();
+    const lunas = page.getByRole("button", { name: "Tandai lunas Toko es Sumber" });
+    await lunas.click();
+    await page.getByRole("button", { name: "Yakin lunas?" }).click();
+    await page.getByText("Ditandai lunas.").waitFor();
+    await page.getByRole("heading", { name: "Lewat tempo (0)" }).waitFor();
+    await page.locator("#kn-jml").fill("3.500.000");
+    await page.getByRole("button", { name: "Simpan omzet bulan ini" }).click();
+    await page.getByText(/Omzet Kenari .* disimpan\./).waitFor();
+    await page.locator(".keu-baris", { hasText: "Rp3.500.000" }).first().waitFor();   // layar sudah memuat ulang
+    await page.locator(".keu-baris", { hasText: "belum diisi" }).waitFor({ state: "detached" });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(LAYAR, "keu-h-usaha.png"), fullPage: true });
+
+    await page.setViewportSize({ width: 280, height: 700 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "muat di 280 px");
+    assert.equal((await sql.query("select count(*)::int n from keu_kas where jenis = 'keluar_lain'")).rows[0].n, 2);
+    assert.match((await sql.query("select ket from keu_kas where jenis = 'hitung' order by id desc limit 1")).rows[0].ket, /lupa dicatat$/);
+    assert.equal((await sql.query("select count(*)::int n from keu_kenari_omzet")).rows[0].n, 1);
+    assert.deepEqual(galat, []);
+  } finally { await sql.end(); await browser.close(); await server.tutup(); await db.tutup(); }
+});
