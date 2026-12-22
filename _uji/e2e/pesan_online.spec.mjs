@@ -43,10 +43,10 @@ async function pesanTeh(page, nama, opsi = [], ukuran = "14 oz") {
   return kode;
 }
 
-// Ketuk "Saya sudah bayar — kirim bukti": WhatsApp toko dibuka (dicegat, tidak benar-benar ke wa.me), lalu kembali ke menu.
+// Ketuk "Sudah bayar, kirim bukti ke WA": WhatsApp toko dibuka (dicegat, tidak benar-benar ke wa.me), lalu kembali ke menu.
 async function bayarKirim(h, kode, nama, total) {
   await h.context.route(/^https:\/\/wa\.me\//, (r) => r.fulfill({ contentType: "text/html", body: "<p>WA tiruan</p>" }));
-  await h.page.getByRole("button", { name: "Saya sudah bayar — kirim bukti" }).click();
+  await h.page.getByRole("button", { name: "Sudah bayar, kirim bukti ke WA" }).click();
   await h.page.waitForURL(/^https:\/\/wa\.me\//);
   const u = new URL(h.page.url());
   assert.equal(u.origin + u.pathname, "https://wa.me/6285609299888");
@@ -99,7 +99,7 @@ test("pelanggan A: tanpa meja & catatan, nama wajib, habis, offline, QRIS + tota
   assert.ok((await kartu.locator(".qris").innerText()).includes("tepat Rp18.000"));
   await kartu.getByText("Setelah WhatsApp terbuka, lampirkan screenshot bukti bayar lalu Kirim.").waitFor();
   assert.match(await kartu.locator(".hitung").innerText(), /^1[45]:\d\d$/, "hitung mundur 15 menit");
-  await kartu.getByRole("button", { name: "Saya sudah bayar — kirim bukti" }).waitFor();
+  await kartu.getByRole("button", { name: "Sudah bayar, kirim bukti ke WA" }).waitFor();
   assert.equal(await kartu.getByRole("link", { name: /WA/ }).count(), 0, "tidak ada tombol WA lain di alur normal");
   assert.equal(await page.evaluate(() => window.__xss), undefined);
   const r = await sql.query("select name, lines, est_total, paid_claimed_at from pos_preorders");
@@ -224,7 +224,7 @@ test("pelanggan: Ditolak dengan alasan, Diterima, Kedaluwarsa 15 menit", async (
   await B.page.getByText("Diterima kasir").waitFor({ timeout: 20000 });
   await sql.query("update pos_preorders set created_at = now() - interval '16 minutes' where code = $1", [kodeA]);
   await A.page.getByText("Pesanan kedaluwarsa").waitFor({ timeout: 20000 });
-  assert.equal(await A.page.getByRole("button", { name: /Saya sudah bayar/ }).count(), 0);
+  assert.equal(await A.page.getByRole("button", { name: /Sudah bayar, kirim bukti/ }).count(), 0);
   await A.page.getByText("Kalau sudah terlanjur bayar, hubungi toko / tunjukkan bukti ke kasir.").waitFor();
   const waA = new URL(await A.page.getByRole("link", { name: "Hubungi toko lewat WA" }).getAttribute("href"));
   assert.equal(waA.pathname, "/6285609299888");
