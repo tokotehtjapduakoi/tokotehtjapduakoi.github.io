@@ -29,7 +29,8 @@
     igUser: C.instagram && C.instagram.username ? "@" + C.instagram.username : "",
     ttUser: C.tiktok && C.tiktok.username ? "@" + C.tiktok.username : "",
     waTampil: W.tampil || "",
-    jamBuka: C.jamBuka ? "Buka " + C.jamBuka : ""
+    jamBuka: C.jamBuka ? "Buka " + C.jamBuka : "",
+    makanan: C.makanan || ""
   };
 
   document.querySelectorAll("[data-link]").forEach(function (el) {
@@ -120,7 +121,7 @@
     url: "https://koi.dkandco.id/",
     logo: "https://koi.dkandco.id/assets/logo.png",
     image: "https://koi.dkandco.id/assets/og-image.jpg",
-    servesCuisine: ["Teh tarik", "Milk tea", "Teh susu", "Kopi tarik", "Bagel", "Wrap"],
+    servesCuisine: ["Teh tarik", "Milk tea", "Teh susu", "Kopi tarik", "Chinese meat bread"],
     telephone: "+" + bersihNomor(W.nomor),
     sameAs: [links.instagram, links.tiktok].filter(Boolean),
     address: cabang.filter(function (c) { return String(c.status).toLowerCase() !== "segera"; }).map(function (c) {

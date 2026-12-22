@@ -17,7 +17,7 @@ function toast(m){if(document.querySelector(".reveal:not(.keluar)")){toast.pendi
 /* ===== aturan (diperbarui dari database saat dibuka) ===== */
 const RULE={rate:{R:.80,SR:.17,UR:.03},pts:{R:1,SR:5,UR:25},pitySR:10,pityUR:40,
   pulls:[[100000,5],[80000,4],[60000,3],[45000,2],[20000,1]],
-  rewards:[[300,"Hadiah Koi Emas","Tumbler Tjap Dua Koi + 1 minuman gratis tiap bulan selama 3 bulan + nama di Kolam Kehormatan"],[120,"2 minuman SIZE L + merchandise","Stiker atau gantungan koi"],[60,"Paket Teman Tarik","2 minuman SIZE M + 1 bagel/wrap"],[30,"1 minuman SIZE M gratis","Teh Tarik Tjap Dua Koi, Milo, Matcha atau Houjicha Teh Tarik"],[12,"Upgrade ke SIZE L","Untuk 1 minuman"]]};
+  rewards:[[300,"Hadiah Koi Emas","Tumbler Tjap Dua Koi + 1 minuman gratis tiap bulan selama 3 bulan + nama di Kolam Kehormatan"],[120,"2 minuman SIZE L + merchandise","Stiker atau gantungan koi"],[60,"Paket Teman Tarik","2 minuman SIZE M + 1 Chinese meat bread"],[30,"1 minuman SIZE M gratis","Teh Tarik Tjap Dua Koi, Milo, Matcha atau Houjicha Teh Tarik"],[12,"Upgrade ke SIZE L","Untuk 1 minuman"]]};
 const persen=x=>(Math.round(x*1000)/10).toLocaleString("id-ID")+"%";
 const pullsFor=t=>{for(const[min,n]of RULE.pulls)if(t>=min)return n;return 0};
 
