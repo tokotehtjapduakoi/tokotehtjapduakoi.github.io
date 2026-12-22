@@ -321,7 +321,7 @@ const TEKS={
     setujuCek:"Saya setuju difoto dan hasilnya disimpan sesuai aturan di atas",lanjut:"Lanjut",kembali:"Kembali",
     pilihGaya:"Pilih gaya foto",pilihTema:"Pilih tema",
     single:"Satu Foto",strip2:"Strip 2 Foto",strip3:"Strip 3 Foto",strip4:"Strip 4 Foto",grid4:"Kolase 2×2",
-    receipt:"Struk Kenangan",hidup:"Struk Hidup (video)",card:"Kartu Koi",jenisStruk:"Jenis struk",namaKartu:"Nama karakter",elemen:"Elemen",
+    receipt:"Struk Kenangan",hidup:"Struk Hidup (video)",mm58:"kertas 58 mm",mm80:"kertas 80 mm",card:"Kartu Koi",jenisStruk:"Jenis struk",namaKartu:"Nama karakter",elemen:"Elemen",
     bukanBayar:"BUKAN BUKTI PEMBAYARAN",kartuAsli:"Kartu asli Koi Universe",
     poster:"Poster Film",tiket:"Tiket Konser",judulAdegan:"Judul film / momen",pemeran:"Dibintangi",artis:"Artis / band",lagu:"Lagu favorit",
     fotoKe:"Foto {i} dari {n}",siap:"Siap?",senyum:"Senyum!",ambil:"Ambil foto",
@@ -358,7 +358,7 @@ const TEKS={
     setujuCek:"I agree to be photographed and to have the result stored as described above",lanjut:"Continue",kembali:"Back",
     pilihGaya:"Choose your format",pilihTema:"Choose a theme",
     single:"Single Photo",strip2:"2-Photo Strip",strip3:"3-Photo Strip",strip4:"4-Photo Strip",grid4:"2×2 Collage",
-    receipt:"Memory Receipt",hidup:"Living Receipt (video)",card:"Koi Card",jenisStruk:"Receipt type",namaKartu:"Character name",elemen:"Element",
+    receipt:"Memory Receipt",hidup:"Living Receipt (video)",mm58:"58 mm paper",mm80:"80 mm paper",card:"Koi Card",jenisStruk:"Receipt type",namaKartu:"Character name",elemen:"Element",
     bukanBayar:"NOT A PROOF OF PAYMENT",kartuAsli:"Genuine Koi Universe card",
     poster:"Movie Poster",tiket:"Concert Ticket",judulAdegan:"Film / moment title",pemeran:"Starring",artis:"Artist / band",lagu:"Favourite song",
     fotoKe:"Photo {i} of {n}",siap:"Ready?",senyum:"Smile!",ambil:"Take photo",
@@ -431,7 +431,12 @@ function ikonLayout(l){const L=tataLetak(l);
   <rect x="${L.w*0.3}" y="${L.footer.y+L.footer.h*0.35}" width="${L.w*0.4}" height="${L.footer.h*0.12}" rx="6" class="slot"/></svg>`.replace(/\s+/g," ")}
 // Gaya yang mewakili satu produk (Strip Foto → strip 3).
 const gayaWakil=ls=>{const a=Array.isArray(ls)&&ls.length?ls:["strip3"];return a.includes("strip3")?"strip3":a[0]};
-const BoothInti={MEREK,ikonLayout,gayaWakil,LAYOUT,LAYOUT_URUT,LAYOUT_PENUH,tataLetak,potongCover,FILTER,FILTER_URUT,FILTER_GALERI,filterPiksel,efekKanvas,rapikan,TEMA_DASAR,temaCfg,FONT,
+/* Isi paket tiket. Selain gaya foto, paket boleh membawa penanda: "hidup" (video Struk Hidup) dan "mm58"/"mm80" (lebar kertas).
+   Tanpa daftar (bayar dimatikan, voucher, tiket lama) = semua terbuka. Hanya struk yang dikunci; gaya lain tetap seperti dulu. */
+const gayaPaket=ls=>(ls||[]).filter(l=>LAYOUT_URUT.includes(l));
+const bolehHidup=(ls,layout)=>!Array.isArray(ls)||layout!=="receipt"||ls.includes("hidup");
+const cocokKertas=(ls,mm)=>{const m=(ls||[]).filter(l=>/^mm\d+$/.test(l));return !m.length||m.includes("mm"+mm)};
+const BoothInti={MEREK,ikonLayout,gayaWakil,gayaPaket,bolehHidup,cocokKertas,LAYOUT,LAYOUT_URUT,LAYOUT_PENUH,tataLetak,potongCover,FILTER,FILTER_URUT,FILTER_GALERI,filterPiksel,efekKanvas,rapikan,TEMA_DASAR,temaCfg,FONT,
   STRUK,STRUK_URUT,STRUK_ACAK,STRUK_DATA,acak,ELEMEN,ELEMEN_URUT,RARITY_WARNA,
   TEKS,t,tglWita,pilihMime,mimeDasar,ekstensi,jalur,tandaTangan,urlBerkas,tokenSah,urlMemori};
 if(typeof module!=="undefined"&&module.exports)module.exports=BoothInti;else g.BoothInti=BoothInti;

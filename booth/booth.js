@@ -191,7 +191,7 @@ const V={
     <div class="baris">${tombolKembali("setuju")}</div></div>`},
   produk:()=>`<div class="layar langkah">${kepala("tiket")}<p class="chip-info">${esc(t("produkLangkah"))}</p><h1>${esc(t("produkJudul"))}</h1>
     <p class="lead">${esc(t("produkIsi"))}</p>
-    <div class="kisi-produk">${(S.kiosk.produk||[]).map(p=>{const n=(p.layouts||[]).length;return `<button type="button" class="kartu-produk" data-produk="${esc(p.id)}">
+    <div class="kisi-produk">${produkSini().map(p=>{const n=I.gayaPaket(p.layouts).length;return `<button type="button" class="kartu-produk" data-produk="${esc(p.id)}">
       ${I.ikonLayout(I.gayaWakil(p.layouts))}<span class="isi"><span>${esc(p.name)}</span><b>${esc(rupiah(p.price))}</b>
       ${n>1?`<span class="chip-mini">${esc(t("produkGaya",{n}))}</span>`:""}
       <small>${esc((p.layouts||[]).map(l=>t(l)).join(" · "))}</small></span></button>`}).join("")}</div>
@@ -292,6 +292,7 @@ const SB=window.StrukBingkai;
 const LK=window.BoothLukisan,lukisan=()=>S.layout==="receipt"&&!!LK&&LK.aktif(S.struk); // tamu bergantian: tiap foto menunggu ketukan sendiri
 const berbingkai=()=>S.layout==="receipt"&&SB.ada(S.struk),mmStruk=()=>window.BoothCetak?BoothCetak.kertas():80;
 // Susunan foto sesi ini: struk berbingkai punya 1-4 foto sendiri, lainnya mengikuti layout.
+const produkSini=()=>(S.kiosk.produk||[]).filter(p=>I.cocokKertas(p.layouts,mmStruk())); // hanya paket yang kertasnya terpasang
 const tataSesi=()=>(berbingkai()&&SB.tata(S.struk,S.arah,S.strukMm))||I.tataLetak(S.layout);
 const namaStruk=j=>SB.DESAIN[j][S.lang==="en"?1:0];
 function muatMenuStruk(items){const m=[];for(const i of Array.isArray(items)?items:[])for(const v of i.variants||[])
@@ -345,7 +346,7 @@ const B={
       catch(err){S.tiketGalat=pesanGalat(err);$("tkerr").textContent=S.tiketGalat;G.goyang(inp);Rasa.bunyi("galat")}
       finally{S.sibuk=false;const b=$("tkok");if(b){b.disabled=false;b.classList.remove("g-sibuk")}}};
     const qs=$("qris-sini");if(qs)qs.onclick=()=>{
-      if(!(S.kiosk.produk||[]).length){S.tiketGalat=t("produkKosong");$("tkerr").textContent=S.tiketGalat;return}ke("produk")};
+      if(!produkSini().length){S.tiketGalat=t("produkKosong");$("tkerr").textContent=S.tiketGalat;return}ke("produk")};
     kembali()},
   produk(){document.querySelectorAll("[data-produk]").forEach(b=>b.onclick=()=>{if(!S.sibuk)b.classList.add("g-sibuk");mulaiQris(Number(b.dataset.produk))});kembali()},
   qris(){$("qris-batal").onclick=()=>batalQris()},
@@ -354,7 +355,7 @@ const B={
   struk(){
     document.querySelectorAll("[data-struk-pilih]").forEach(b=>b.onclick=async()=>{const j=b.dataset.strukPilih;if(S.siapkanStruk)return;b.classList.add("dipilih");
       S.siapkanStruk=true;b.setAttribute("aria-busy","true"); // semua gambar dimuat SEBELUM foto: sinyal putus nanti tidak mengganggu
-        try{S.strukMm=mmStruk();await Promise.all([80,58].map(m=>SB.pakai(j,S.arah,m)));if(window.StrukHidup)StrukHidup.siapkan(j,S.arah).catch(()=>{})}
+        try{S.strukMm=mmStruk();await Promise.all([80,58].map(m=>SB.pakai(j,S.arah,m)));if(window.StrukHidup&&I.bolehHidup(S.tiketGaya,"receipt"))StrukHidup.siapkan(j,S.arah).catch(()=>{})}
         catch(e){console.error(e);b.classList.remove("dipilih");b.removeAttribute("aria-busy");b.querySelector("small").textContent=S.lang==="en"?"Could not load. Tap again.":"Gagal dimuat. Ketuk lagi.";return}finally{S.siapkanStruk=false}
       S.struk=j;pilihTema((S.kiosk.themes||[])[0])});
     document.querySelectorAll("[data-arah]").forEach(b=>b.onclick=()=>{S.arah=b.dataset.arah;ke("struk")});
@@ -511,7 +512,7 @@ async function unggah(path,blob,tipe){
    Gagal/tidak didukung -> null (klip mentah dipakai). */
 const KLIP_DI_SLOT=["single","strip2","strip3","strip4","grid4","receipt"]; // gaya lain punya tulisan di atas fotonya
 async function buatStory(maju){
-  if(!S.motion||!window.StrukHidup)return null;
+  if(!S.motion||!window.StrukHidup||!I.bolehHidup(S.tiketGaya,S.layout))return null; // paket tanpa Struk Hidup: klip biasa
   const pKlip=StrukHidup.ambilKlip(S.motion); // diputar langsung dari ketukan Simpan: iOS mengizinkan
   try{const klip=await pKlip;await document.fonts.ready.catch(()=>{});
     const v=await StrukHidup.susun({jenis:berbingkai()?S.struk:S.layout,arah:S.arah,opsi:opsiRangkai(1),klip,cerminKlip:!!S.motionCermin,slot:tataSesi(),
