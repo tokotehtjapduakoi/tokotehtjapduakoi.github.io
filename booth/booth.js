@@ -214,7 +214,7 @@ const V={
     <div class="baris">${tombolKembali("setuju")}</div></div>`,
   // Struk Kenangan: pelanggan cukup memilih jenis struk (tema warna tidak berpengaruh ke struk, jadi dilewati). Lapor pemilik 8 Des.
   struk:()=>`<div class="layar langkah">${kepala("tema")}<h1>${esc(t("pilihStruk"))}</h1>
-    <p class="lead">${esc(t("pilihStrukIsi"))}</p>
+    <p class="lead">${esc(katStruk()==="frame"?(S.lang==="en"?"Choose the orientation, then a frame.":"Pilih arahnya, lalu pilih frame-nya."):t("pilihStrukIsi"))}</p>
     <div class="tab-struk" role="tablist" aria-label="${esc(t("kategoriStruk"))}">${Object.keys(KATEGORI_STRUK).map(k=>`<button type="button" role="tab" class="tab${katStruk()===k?" on":""}" aria-selected="${katStruk()===k}" data-kat="${k}">${esc(namaKat(k))}<small>${strukKat(k).length}</small></button>`).join("")}</div>
     ${katStruk()==="frame"?`<div class="chips arah-struk" role="radiogroup" aria-label="${S.lang==="en"?"Orientation":"Arah"}">${[["v","Tegak","Portrait"],["h","Mendatar","Landscape"]].map(([a,id,en])=>`<button type="button" class="chip${S.arah===a?" on":""}" role="radio" aria-checked="${S.arah===a}" data-arah="${a}">${S.lang==="en"?en:id}</button>`).join("")}</div>`:""}
     <div class="kisi-tema kisi-struk${katStruk()==="frame"?" kisi-frame"+(S.arah==="h"?" mendatar":""):""}" role="tabpanel">${strukKat(katStruk()).map(j=>`<button type="button" class="kartu-tema" data-struk-pilih="${j}">
