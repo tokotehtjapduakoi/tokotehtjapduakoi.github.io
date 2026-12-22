@@ -58,8 +58,6 @@
 .ch__sumber{margin:0;font-size:14px;color:var(--ch-muted)}
 .ch__aksi{display:flex;gap:8px;flex-wrap:wrap}
 .ch__aksi .ch__btn{flex:1 1 0}
-.ch__awal{margin:-2px 12px 8px;font-size:14px;color:var(--ch-muted)}
-.ch__awal[hidden]{display:none}
 .ch__status{margin:0 12px 8px;font-size:14px}
 .ch__status:empty{display:none}
 .ch__status button{margin-left:6px}
