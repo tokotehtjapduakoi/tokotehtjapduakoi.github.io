@@ -50,7 +50,7 @@ const S={sb:null,user:null,device:null,kiosk:null,screen:"muat",lang:"id",galat:
   struk:"klasik",arah:"v",strukMm:80,kartu:null,kartuNama:"",elemen:"air",judul:"",pemeran:"",artis:"",lagu:""};
 // Cermin hanya untuk kamera depan (seperti kaca); kamera belakang tidak pernah dibalik.
 const cerminAktif=()=>S.hadap==="user"&&st().mirror!==false;
-let logo=null,koiHidup=Promise.resolve([]),diamSejak=Date.now(),hasilSampai=0;
+let logo=null,diamSejak=Date.now(),hasilSampai=0;
 const t=(k,isi)=>I.t(S.lang,k,isi);
 const st=()=>(S.kiosk&&S.kiosk.settings)||{};
 // Setelan cetak pemilik (booth_settings.print). Server lama tanpa kolom: cetak struk tetap ada, otomatis mati, 4R disembunyikan.
@@ -289,13 +289,15 @@ const ikonLayout=l=>I.ikonLayout(l);
 // Pemilik 9 Des: pilihan struk dikelompokkan per kategori, satu layar = satu kategori. Tema penyanyi/band baru masuk "musik"
 // (hanya dengan gambar/izin dari pemilik).
 const SB=window.StrukBingkai;
-const KATEGORI_STRUK={frame:SB.URUT,musik:["playlist","hindia","perunggu"],momen:["klasik","sahabat","ultah","kencan"],tiket:["bandara","kapal","bioskop"],seru:["ramalan","makanan","resep","saldo"]};
+// Pemilik 24 Des 2026: "hapus aja semua frame kita yang lama". Dicabut dari pilihan (gambarnya masih ada di komposisi.js, tinggal ditambah lagi di sini):
+// playlist, hindia, perunggu, sahabat, ultah, kencan, bandara, kapal, bioskop, ramalan, makanan, resep, saldo. Struk 1 foto "klasik" menunggu jawaban pemilik.
+const KATEGORI_STRUK={frame:SB.URUT,satu:["klasik"]};
 const katStruk=()=>KATEGORI_STRUK[S.katStruk]?S.katStruk:"frame";
 const berbingkai=()=>S.layout==="receipt"&&SB.ada(S.struk),mmStruk=()=>window.BoothCetak?BoothCetak.kertas():80;
 // Susunan foto sesi ini: struk berbingkai punya 2-4 foto sendiri, lainnya mengikuti layout.
 const tataSesi=()=>(berbingkai()&&SB.tata(S.struk,S.arah,S.strukMm))||I.tataLetak(S.layout);
 const namaStruk=j=>SB.ada(j)?SB.DESAIN[j][S.lang==="en"?1:0]:I.STRUK[j][S.lang];
-const namaKat=k=>k==="frame"?"Frame":t("kat_"+k);
+const namaKat=k=>k==="frame"?"Frame":S.lang==="en"?"1 Photo":"1 Foto";
 /* Struk Makanan hanya tampil bila menu Kasir sudah terisi (butir & harga asli, bukan karangan). */
 const strukKat=k=>KATEGORI_STRUK[k].filter(j=>j!=="makanan"||I.STRUK_DATA.makanan.id.length);
 function muatMenuStruk(items){const m=[];for(const i of Array.isArray(items)?items:[])for(const v of i.variants||[])
@@ -304,11 +306,6 @@ function muatMenuStruk(items){const m=[];for(const i of Array.isArray(items)?ite
 // Pemilik 6 Des 2026: hanya Asli + hitam putih. Menyalakan lagi: isi FILTER_BOOTH dengan nama dari I.FILTER_URUT.
 const FILTER_BOOTH=["asli","mono"];
 const filterAktif=()=>{const f=S.atur.filter||I.temaCfg(S.tema&&S.tema.config).filter;return FILTER_BOOTH.includes(f)?f:FILTER_BOOTH[0]};
-// Paket Struk Hidup: tiket dari varian yang gayanya memuat "hidup"; booth gratis (tanpa tiket) = semua fitur.
-// DITURUNKAN 5 Des 2026 (pemilik: animasi kurang mulus, jadi proyek animasi terpisah; cabang claude/musik-struk).
-// Selama mati: video Live struk tetap seperti biasa, tanpa video Story animasi & tanpa musik. Nyalakan lagi = kembalikan baris bawah.
-const STRUK_HIDUP_AKTIF=false;
-const paketHidup=()=>STRUK_HIDUP_AKTIF&&S.layout==="receipt"&&(S.tiketGaya?S.tiketGaya.includes("hidup"):!st().pay_enabled);
 // Versi printer thermal: struk digambar ulang hitam murni + foto hitam-putih (isi acak sama karena benih sama).
 const kanvasCetak=()=>S.layout==="receipt"?R.rangkai((o=>Object.assign(o,{cetak:true,struk:Object.assign({},o.struk,{mm:mmStruk()})}))(opsiRangkai(1))):S.cv;
 
@@ -349,7 +346,7 @@ const B={
   struk(){document.querySelectorAll("[data-kat]").forEach(b=>b.onclick=()=>{S.katStruk=b.dataset.kat;ke("struk")});
     document.querySelectorAll("[data-struk-pilih]").forEach(b=>b.onclick=async()=>{const j=b.dataset.strukPilih;if(S.siapkanStruk)return;b.classList.add("dipilih");
       if(SB.ada(j)){S.siapkanStruk=true;b.setAttribute("aria-busy","true"); // semua gambar dimuat SEBELUM foto: sinyal putus nanti tidak mengganggu
-        try{S.strukMm=mmStruk();await Promise.all([80,58].map(m=>SB.pakai(j,S.arah,m)))}
+        try{S.strukMm=mmStruk();await Promise.all([80,58].map(m=>SB.pakai(j,S.arah,m)));if(window.StrukHidup)StrukHidup.siapkan(j,S.arah).catch(()=>{})}
         catch(e){console.error(e);b.classList.remove("dipilih");b.removeAttribute("aria-busy");b.querySelector("small").textContent=S.lang==="en"?"Could not load. Tap again.":"Gagal dimuat. Ketuk lagi.";return}finally{S.siapkanStruk=false}}
       S.struk=j;pilihTema((S.kiosk.themes||[])[0])});
     document.querySelectorAll("[data-arah]").forEach(b=>b.onclick=()=>{S.arah=b.dataset.arah;ke("struk")});
@@ -494,53 +491,20 @@ async function unggah(path,blob,tipe){
   const r=await S.sb.storage.from("booth").createSignedUrl(path,detik);if(r.error)throw r.error;
   const sig=I.tandaTangan(r.data.signedUrl);if(!sig)throw new Error("Tanda tangan URL tidak terbaca");return sig;
 }
-/* Motion berbingkai: klip mentah diputar ulang ke kanvas lewat rangkai() (bingkai, tema, filter, tulisan sama dengan
-   foto), lalu direkam lagi. Cermin langsung dibakar ke video. Gagal/tidak didukung → null (klip mentah dipakai). */
-async function motionBerbingkai(){
-  const mime=K.mimeRekam();if(!S.motion||!mime)return null;
-  const L=tataSesi(),akhir=L.shots-1,sk=Math.min(1,1080/Math.max(L.w,L.h)),genap=n=>Math.round(n/2)*2,story=paketHidup();
-  const out=story?R.kanvas(720,1280):R.kanvas(genap(L.w*sk),genap(L.h*sk));if(!out.captureStream)return null; // Struk Hidup: Story 9:16
-  const ox=out.getContext("2d"),v=document.createElement("video"),url=URL.createObjectURL(S.motion);
-  v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.src=url;
-  v.style.cssText="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none";document.body.appendChild(v);
-  const pembuka=v.play().catch(()=>{}); // dipanggil langsung dari ketukan Simpan: iOS mengizinkan pemutaran berikutnya
-  // Struk Hidup: lagu orisinal brand "Teh Tarik Sore" (bebas hak cipta) ikut direkam, tidak keluar dari speaker iPad.
-  // Dibuat sebelum await pertama supaya izin ketukan Simpan masih berlaku untuk memutar audio.
-  let audio=null;
-  if(story)try{const el=new Audio("../assets/musik-teh-tarik-sore.mp3"),AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
-    const gain=ac.createGain(),dst=ac.createMediaStreamDestination();ac.createMediaElementSource(el).connect(gain);gain.connect(dst);
-    el.loop=true;audio={el,ac,gain,dst};el.play().catch(()=>{audio=null})}catch(e){audio=null}
-  const opsi=Object.assign(opsiRangkai(sk),{ringan:true,shots:S.shots.map((s,i)=>i===akhir?v:s),
-    mirror:S.shots.map((_,i)=>i===akhir?!!S.motionCermin:!!S.cermin[i])});
-  if(story)opsi.hidup={t:0,koi:await koiHidup,skala:1}; // Struk Hidup: struk utuh + hiasan setema bergerak; cetak tetap foto diam
-  let rec=null,jalan=true;const potong=[];
-  try{
-    await new Promise((ok,no)=>{if(v.readyState>=2)return ok();v.onloadeddata=ok;v.onerror=()=>no(new Error("klip"));setTimeout(()=>no(new Error("klip")),5000)});
-    await pembuka;v.pause();
-    let mulaiT=0;
-    const gambar=()=>{if(!jalan)return;if(v.videoWidth){
-        if(story){opsi.hidup.t=(performance.now()-mulaiT)/1000;R.hidupStory(out,opsi)}else{const c=R.rangkai(opsi);ox.drawImage(c,0,0,out.width,out.height)}}
-      setTimeout(gambar,40)};
-    mulaiT=performance.now();
-    gambar();
-    const aliran=out.captureStream(24),jalurSuara=audio&&audio.dst.stream.getAudioTracks()[0];
-    if(jalurSuara)aliran.addTrack(jalurSuara);
-    rec=new MediaRecorder(aliran,{mimeType:jalurSuara?I.mimeDasar(mime):mime,videoBitsPerSecond:3000000});
-    rec.ondataavailable=e=>{if(e.data&&e.data.size)potong.push(e.data)};
-    const berhenti=new Promise(ok=>{rec.onstop=ok});
-    rec.start(250);v.currentTime=0;await v.play();if(audio){audio.el.currentTime=0;audio.gain.gain.setValueAtTime(1,audio.ac.currentTime)}
-    await new Promise(ok=>{v.onended=ok;setTimeout(ok,Math.min(10000,((v.duration&&isFinite(v.duration))?v.duration:4)*1000+1500))});
-    if(story){const sisa=Math.max(0,6500-(performance.now()-mulaiT)); // Struk Hidup minimal 6,5 detik (klip diam di bingkai terakhir)
-      if(audio)audio.gain.gain.linearRampToValueAtTime(0,audio.ac.currentTime+sisa/1000+0.2); // musik memudar di akhir
-      await new Promise(ok=>setTimeout(ok,sisa))}
-    jalan=false;rec.stop();await berhenti;
-    const b=new Blob(potong,{type:I.mimeDasar(mime)});return b.size>1000?b:null;
-  }catch(e){console.warn("Motion berbingkai gagal, pakai klip mentah:",e);return null}
-  finally{jalan=false;try{if(rec&&rec.state!=="inactive")rec.stop()}catch(e){}v.remove();URL.revokeObjectURL(url);
-    if(audio){try{audio.el.pause();audio.ac.close()}catch(e){}}}
+/* Video kenangan = Struk Hidup 9:16 (booth/struk-hidup.js): cetakan apa pun tampil utuh, siap jadi Story/Reels.
+   Gagal/tidak didukung -> null (klip mentah dipakai). */
+const KLIP_DI_SLOT=["single","strip2","strip3","strip4","grid4","receipt"]; // gaya lain punya tulisan di atas fotonya
+async function buatStory(maju){
+  if(!S.motion||!window.StrukHidup)return null;
+  const pKlip=StrukHidup.ambilKlip(S.motion); // diputar langsung dari ketukan Simpan: iOS mengizinkan
+  try{const klip=await pKlip;await document.fonts.ready.catch(()=>{});
+    const v=await StrukHidup.susun({jenis:berbingkai()?S.struk:S.layout,arah:S.arah,opsi:opsiRangkai(1),klip,cerminKlip:!!S.motionCermin,slot:tataSesi(),
+      klipDiSlot:!berbingkai()&&KLIP_DI_SLOT.includes(S.layout),rangkai:R.rangkai,gambarSlot:R.gambarSlot});
+    const b=await StrukHidup.rekam(v,maju);return b&&b.size>1000?b:null}
+  catch(e){console.warn("Struk Hidup gagal, pakai klip mentah:",e);return null}
 }
 async function simpan(){
-  const pBingkai=S.motion?motionBerbingkai().catch(()=>null):Promise.resolve(null); // mulai sebelum await pertama (gestur ketuk)
+  const pBingkai=buatStory(p=>{const e=$("prog");if(e)e.textContent=(S.lang==="en"?"Making your video ":"Membuat videomu ")+Math.round(p*100)+"%"}); // mulai sebelum await pertama (gestur ketuk)
   ke("proses");const prog=p=>{const e=$("prog");if(e)e.textContent=t("unggah",{p})};
   try{
     await document.fonts.ready.catch(()=>{});
@@ -550,7 +514,7 @@ async function simpan(){
     const photo_sig=await unggah(dasar+"photo.jpg",foto,"image/jpeg");prog(S.motion?40:85);
     let motion_path=null,motion_sig=null,cermin=!!S.motionCermin;
     if(S.motion){prog(60);
-      const klip=bingkai||S.motion,tipe=bingkai?I.mimeDasar(K.mimeRekam()):S.motionMime;if(bingkai)cermin=false; // cermin sudah dibakar
+      const klip=bingkai||S.motion,tipe=bingkai?I.mimeDasar(bingkai.type):S.motionMime;if(bingkai)cermin=false; // cermin sudah dibakar
       try{motion_path=dasar+"motion."+I.ekstensi(tipe);motion_sig=await unggah(motion_path,klip,tipe);ukuran+=klip.size}
       catch(e){motion_path=null;motion_sig=null;S.motion=null;S.motionTidak=true}} // video gagal: foto tetap jadi
     prog(90);
@@ -639,7 +603,6 @@ async function mulai(){
   S.device=deviceId();
   S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"booth.auth"},...(window.Gerak&&Gerak.fetchBatas?{global:{fetch:Gerak.fetchBatas(20000)}}:{})});
   logo=await R.muatGambar("../assets/logo.png").catch(()=>null);
-  koiHidup=Promise.all(["../assets/koi-1.png","../assets/koi-2.png"].map(u=>R.muatGambar(u).catch(()=>null))); // Struk Hidup (video)
   jagaLayar();
   const {data}=await S.sb.auth.getSession();
   if(!data||!data.session){ke("masuk");return}
@@ -649,7 +612,7 @@ async function mulai(){
   if(lama)rpc("booth_session_abandon",{p_session:lama}).catch(()=>{}); // sesi yang sudah selesai tidak berubah
   try{await segarkan()}catch(e){S.galat=pesanGalat(e);if(/JWT|session|Auth/i.test(S.galat)){ke("masuk")}else{S.ulangi=()=>segarkan();ke("galat")}}
 }
-window.BoothApp={S,motionBerbingkai};// untuk uji
+window.BoothApp={S,buatStory};// untuk uji
 mulai();
 })();
 

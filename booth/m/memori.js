@@ -36,7 +36,8 @@ async function muat(){
   }catch(e){console.error(e);kosong(T.galat,/Failed to fetch|NetworkError|Load failed/i.test((e&&e.message)||"")||!navigator.onLine?T.sinyal:"",true)}
 }
 
-function tampil(m,token,sb,pisah){
+function tampil(m,token,sb,macam){
+  const story=macam==="story"; // undefined = bentuk video belum diketahui
   const nama="tjapduakoi-"+token.slice(0,6),u=CFG.supabaseUrl;
   const r=m.r2; // URL sementara dari r2-sign (6 jam); tanpa r2 = berkas lama di Supabase Storage
   const foto=r?r.foto:I.urlBerkas(u,m.photo_path,m.photo_sig),fotoUnduh=r?r.fotoUnduh:I.urlBerkas(u,m.photo_path,m.photo_sig,nama+".jpg");
@@ -45,21 +46,23 @@ function tampil(m,token,sb,pisah){
   const videoUnduh=m.motion_path?(r?r.videoUnduh:I.urlBerkas(u,m.motion_path,m.motion_sig,nama+"."+ext)):null;
   const k=m.card;
   $("ajak-acara").hidden=false;$("ajak-member").hidden=false; // ajakan Atelier Dua Kenari hanya di bawah kenangan yang terbuka
-  const H=window.BoothHidup,fotoAda=!m.photo_expired,kotak=!pisah&&video&&fotoAda&&H?H.kotakVideo(m.layout):null;
+  const H=window.BoothHidup,fotoAda=!m.photo_expired,kotak=video&&fotoAda&&H&&(!macam||macam==="slot")?H.kotakVideo(m.layout):macam==="penuh"&&fotoAda?{x:0,y:0,w:1,h:1}:null;
   const tgl=I.tglWita(new Date(m.expires_at),en?"en":"id"),tglVideo=m.motion_expires_at?I.tglWita(new Date(m.motion_expires_at),en?"en":"id"):tgl;
   const vidTag=c=>`<video id="vid" src="${esc(video)}" playsinline muted autoplay loop preload="metadata" class="${c}${m.mirror?" cermin":""}" aria-label="${esc(T.gerak)}"></video>`;
   const ruang=kotak?`style="left:${kotak.x*100}%;top:${kotak.y*100}%;width:${kotak.w*100}%;height:${kotak.h*100}%"`:"";
   $("app").innerHTML=`<h1>${esc(T.judul)}</h1>
     <p class="meta">${m.theme_name?`<span class="chip-tema">${esc(m.theme_name)}</span>`:""}<span>${esc(T.sampai)} ${esc(fotoAda?tgl:tglVideo)}</span></p>
     ${k?`<p class="asli"><b>✓ ${esc(I.t(en?"en":"id","kartuAsli"))}</b><br>${esc(k.rarity)} · ${esc(k.serial)} · ATK ${esc(k.power)} · DEF ${esc(k.defense)}<br><small>${esc(I.t(en?"en":"id","kenanganIsi"))}</small></p>`:""}
+    ${story?`<h2 class="judul-hidup">✦ ${esc(en?"Ready for Story & Reels":"Siap jadi Story & Reels")}</h2><figure class="video story">${vidTag("")}</figure>
+      <div class="aksi"><button class="btn" id="bagi-story">${esc(en?"Share to Story":"Bagikan ke Story")}</button><a class="btn ghost" href="${esc(videoUnduh)}" download="${esc(nama)}.${esc(ext)}">${esc(T.video)}</a><button class="btn ghost" id="gambar-story">${esc(en?"9:16 picture":"Gambar 9:16")}</button></div><p class="catatan rekam-info" id="story-info" role="status" aria-live="polite">${esc(en?"Add music in Instagram, then tag @tokoteh.tjapduakoi":"Tambah lagu di Instagram, lalu tag @tokoteh.tjapduakoi")}</p>`:""}
     ${kotak?`<h2 class="judul-hidup">✦ ${esc(T.hidup)}</h2><figure class="foto hidup"><img id="img" src="${esc(foto)}" alt="${esc(T.judul)}">${vidTag("di-cetakan").replace("<video ",`<video ${ruang} `)}</figure>`
       :fotoAda?`<figure class="foto"><img id="img" src="${esc(foto)}" alt="${esc(T.judul)}"></figure>`
-      :video?`<p class="foto-habis">${esc(T.fotoHabis)} <b>${esc(tglVideo)}</b>.</p><figure class="video bingkai-hidup">${vidTag("")}</figure>`:""}
-    ${video&&H&&H.bisaRekam()?`<div class="aksi"><button class="btn rekam" id="rekam">${esc(T.rekam)}</button></div><p class="catatan rekam-info" id="rekam-info" role="status" aria-live="polite"></p>`:""}
+      :video?`<p class="foto-habis">${esc(T.fotoHabis)} <b>${esc(tglVideo)}</b>.</p>${story?"":`<figure class="video bingkai-hidup">${vidTag("")}</figure>`}`:""}
+    ${video&&!story&&H&&H.bisaRekam()?`<div class="aksi"><button class="btn rekam" id="rekam">${esc(T.rekam)}</button></div><p class="catatan rekam-info" id="rekam-info" role="status" aria-live="polite"></p>`:""}
     <ol class="tiga-langkah">${T.langkah.map((x,i)=>`<li><span>${i+1}</span>${esc(x)}</li>`).join("")}</ol>
-    <div class="aksi">${fotoAda?`<a class="btn${video?" ghost":""}" href="${esc(fotoUnduh)}" download="${esc(nama)}.jpg">${esc(T.foto)}</a>`:""}
+    <div class="aksi">${fotoAda?`<a class="btn${video&&!story?" ghost":""}" href="${esc(fotoUnduh)}" download="${esc(nama)}.jpg">${esc(T.foto)}</a>`:""}
       <button class="btn ghost" id="bagi">${esc(T.bagikan)}</button></div>
-    ${video?`${kotak||!fotoAda?"":`<h2>✦ ${esc(T.gerak)}</h2><figure class="video">${vidTag("")}</figure>`}
+    ${video&&!story?`${kotak||!fotoAda?"":`<h2>✦ ${esc(T.gerak)}</h2><figure class="video">${vidTag("")}</figure>`}
       <div class="aksi"><button class="btn ghost" id="putar">${esc(T.putar)}</button><a class="btn ghost" href="${esc(videoUnduh)}" download="${esc(nama)}.${esc(ext)}">${esc(T.video)}</a></div>`:""}
     ${fotoAda?`<p class="stiker-simpan">${esc(T.simpan)} <b>${esc(tgl)}</b></p>
     <p class="catatan">${esc(T.lama(Math.max(1,Math.round((new Date(m.expires_at)-new Date(m.created_at))/864e5))))}</p>`:""}
@@ -67,8 +70,17 @@ function tampil(m,token,sb,pisah){
     <p class="catatan">${esc(T.privasi)}</p>
     <p class="catatan"><button class="btn ghost kecil" id="cabut-tv">${esc(en?"Don't show me on the caravan TV or IG":"Jangan tampilkan saya di TV karavan & IG")}</button></p>`;
   G.layar($("app"));
-  if(kotak){const im=$("img"),cek=()=>{if(im.naturalWidth&&!H.cocok(m.layout,im.naturalWidth,im.naturalHeight))tampil(m,token,sb,true)};im.complete?cek():im.addEventListener("load",cek,{once:true})} // struk berbingkai: foto dan video terpisah
+  // Bentuk video dan foto baru diketahui setelah dimuat: susun ulang sekali sesuai macamnya.
+  if(video&&H&&!macam){const v=$("vid"),im=$("img"),cek=()=>{if(!v.videoWidth||(im&&!im.naturalWidth)||!v.isConnected)return;const x=H.macam(m.layout,v.videoWidth,v.videoHeight,im?im.naturalWidth:0,im?im.naturalHeight:0);if(x==="slot")v.style.opacity="";else tampil(m,token,sb,x)};
+    if(kotak)v.style.opacity=0;v.addEventListener("loadedmetadata",cek);if(im)im.addEventListener("load",cek);cek()}
   const unduh=document.querySelector(".aksi a[download]");if(unduh)unduh.addEventListener("click",()=>G.stempel());
+  if(story){let berkas=null;const info=$("story-info"),ambil=async()=>berkas||(berkas=await fetch(video).then(r=>{if(!r.ok)throw new Error("video "+r.status);return r.blob()}));
+    const aksi=(id,buat,akhir)=>{let siap=null;const b=$(id),asal=b.textContent;b.onclick=async()=>{b.disabled=true;G.getar("ketuk");if(!siap)b.textContent=en?"Preparing…":"Menyiapkan…";
+      try{siap=siap||await buat(await ambil());await H.bagikan(siap,nama+akhir);info.textContent=T.rekamOk;b.textContent=asal;G.centang()}
+      catch(e){if(e&&e.name==="NotAllowedError"){b.textContent=en?"Ready, tap once more":"Siap, ketuk sekali lagi"} // iOS: izin ketukan habis saat mengunduh
+        else{b.textContent=asal;if(!(e&&e.name==="AbortError")){console.error(e);info.textContent=en?"Couldn't prepare it here. Use Download motion.":"Belum bisa dari sini. Pakai tombol Unduh video gerak."}}}
+      finally{b.disabled=false}}};
+    aksi("bagi-story",async b=>new Blob([b],{type:ext==="mp4"?"video/mp4":"video/webm"}),"-story");aksi("gambar-story",H.gambarStory,"-story")}
   const rk=$("rekam");if(rk)rk.onclick=async()=>{const info=$("rekam-info");rk.disabled=true;G.getar("ketuk");
     try{const blob=await H.rekam({foto:fotoAda?foto:null,video,layout:m.layout,cermin:!!m.mirror,judul:T.judulRekam,kaki:"koi.dkandco.id · @tokoteh.tjapduakoi",
         logo:"../../assets/logo.png",koi:["../aset/sambut-koi-atas.webp","../aset/sambut-koi-bawah.webp"],kemajuan:n=>{rk.textContent=T.merekam(n)}});
@@ -81,7 +93,7 @@ function tampil(m,token,sb,pisah){
   $("cabut-tv").onclick=async()=>{const b=$("cabut-tv");b.disabled=true; // UU PDP: tamu mencabut izin TV/IG kapan saja
     try{const {error}=await sb.rpc("booth_izin_tamu",{p_token:token,p_tv:false,p_ig:false});if(error)throw error;b.textContent=en?"Done, you won't be shown":"Beres, kamu tidak ditampilkan";G.centang()}
     catch(e){b.disabled=false;console.error(e)}};
-  if(video)$("putar").onclick=()=>{const v=$("vid");v.currentTime=0;v.play().catch(()=>{});G.getar("ketuk")};
+  if($("putar"))$("putar").onclick=()=>{const v=$("vid");v.currentTime=0;v.play().catch(()=>{});G.getar("ketuk")};
 }
 window.addEventListener("hashchange",muat);
 muat();

@@ -9,6 +9,10 @@ function kotakVideo(layout){let L;try{L=I.tataLetak(layout)}catch(e){return null
 // Struk berbingkai (2-4 foto, booth/struk-bingkai.js) ukurannya lain dari struk lama: letak fotonya tidak diketahui halaman ini,
 // jadi video tidak ditempel di atas cetakannya.
 function cocok(layout,w,h){let L;try{L=I.tataLetak(layout)}catch(e){return false}return !(w>0&&h>0)||(Math.abs(w/h-L.w/L.h)<0.004&&(layout!=="receipt"||w%L.w===0))} // Mixtape 58 mm kebetulan juga 1:3, jadi lebar ikut dicek
+/* Video kenangan ada tiga macam, dibedakan dari bentuknya: "story" = Struk Hidup 9:16 (sudah jadi, langsung dibagikan),
+   "penuh" = video seluruh cetakan (sebentuk dengan fotonya), "slot" = klip kamera saja (ditempel di kotak foto terakhir). */
+function macam(layout,vw,vh,fw,fh){const v=vw/vh;if(!(v>0))return "pisah";if(Math.abs(v-9/16)<0.004)return "story";
+  if(fw>0&&fh>0&&Math.abs(v-fw/fh)<0.012)return "penuh";return cocok(layout,fw,fh)?"slot":"pisah"}
 // Klip diputar dua kali; 4–10 detik (cukup untuk Story, tidak terlalu berat di HP).
 const lamaRekam=d=>Number.isFinite(d)&&d>0?Math.min(10,Math.max(4,Math.round(d*2))):8;
 const mimeRekam=()=>typeof MediaRecorder==="undefined"?null:
@@ -31,7 +35,7 @@ async function rekam(o){
   const koi=await Promise.all((o.koi||[]).map(s=>muatGambar(s).catch(()=>null))),logo=o.logo?await muatGambar(o.logo).catch(()=>null):null;
   if(foto&&!cocok(o.layout,foto.width,foto.height))foto=null; // struk berbingkai: videonya saja
   const W=1080,H=1920,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
-  const kotak=foto&&kotakVideo(o.layout);
+  const kotak=foto&&(macam(o.layout,video.videoWidth,video.videoHeight,foto.width,foto.height)==="penuh"?{x:0,y:0,w:1,h:1}:kotakVideo(o.layout));
   // tempat cetakan: muat di 900x1240, di tengah
   const bw=940,bh=1400,sk=foto?Math.min(bw/foto.width,bh/foto.height):1,pw=foto?foto.width*sk:bw,ph=foto?foto.height*sk:bw*1.25,px=(W-pw)/2,py=350+(bh-ph)/2;
   const lama=lamaRekam(video.duration)*1000;
@@ -58,10 +62,13 @@ async function rekam(o){
   rec.start(500);await selesai;video.pause();s.getTracks().forEach(t=>t.stop());
   return new Blob(potong,{type:mime.split(";")[0]});
 }
+// Gambar diam 9:16 dari video Story, diambil saat cetakannya utuh (±1,6 detik sebelum akhir).
+async function gambarStory(blob){const u=URL.createObjectURL(blob);try{const v=await muatVideo(u);v.pause();await new Promise((ok,no)=>{v.onseeked=ok;v.onerror=no;v.currentTime=Math.max(0,v.duration-1.6)});
+  const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error("gambar")),"image/jpeg",.92))}finally{URL.revokeObjectURL(u)}}
 // Bagikan berkas (lembar share HP: IG, TikTok, WA); tidak bisa = unduh.
-async function bagikan(blob,nama){const ext=blob.type.includes("mp4")?"mp4":"webm",f=new File([blob],nama+"."+ext,{type:blob.type});
+async function bagikan(blob,nama){const ext=blob.type.includes("jpeg")?"jpg":blob.type.includes("mp4")?"mp4":"webm",f=new File([blob],nama+"."+ext,{type:blob.type});
   if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return "bagikan"}
   const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(u),60000);return "unduh"}
-g.BoothHidup={kotakVideo,cocok,lamaRekam,mimeRekam,bisaRekam,rekam,bagikan};
+g.BoothHidup={kotakVideo,cocok,macam,lamaRekam,mimeRekam,bisaRekam,rekam,bagikan,gambarStory};
 })(typeof window!=="undefined"?window:globalThis);

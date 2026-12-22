@@ -12,7 +12,7 @@ const ada=j=>!!DESAIN[j],siap=()=>!!D;
 async function siapkan(j,arah,mm){await muatDaftar();const k=kunci(j,arah,mm),[w,c]=await Promise.all([muatGambar(k+"-w"),muatGambar(k+"-c")]);
   const huruf=[...new Set(D[k+"-w"].teks.map(t=>t.f))];await Promise.all(huruf.map(f=>document.fonts.load(f,"0129").catch(()=>{})));return {k,w,c}}
 const jadi={};const pakai=async(j,a,mm)=>jadi[kunci(j,a,mm)]=await siapkan(j,a,mm);
-function tata(j,arah,mm){const m=D&&D[kunci(j,arah,mm)+"-w"];if(!m)return null;return{w:m.w,h:m.h,shots:m.foto.length,margin:0,slots:m.foto.map(f=>({x:f.x-f.w/2,y:f.y-f.h/2,w:f.w,h:f.h}))}}
+function tata(j,arah,mm){const m=D&&D[kunci(j,arah,mm)+"-w"];if(!m)return null;return{w:m.w,h:m.h,shots:m.foto.length,margin:0,slots:m.foto.map(f=>({x:f.x-f.w/2,y:f.y-f.h/2,w:f.w,h:f.h,r:f.r}))}}
 function isiTeks(t,w,no,lang){const z={timeZone:"Asia/Makassar"},p=new Intl.DateTimeFormat("en-GB",{...z,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(w).reduce((a,x)=>(a[x.type]=x.value,a),{});
   const bl=(lang==="en"?["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"]:["JAN","FEB","MAR","APR","MEI","JUN","JUL","AGU","SEP","OKT","NOV","DES"])[p.month-1];
   return t.replace("{dmY}",`${p.day}.${p.month}.${p.year}`).replace("{dmy}",`${p.day}.${p.month}.${p.year.slice(2)}`).replace("{dMY}",`${p.day} ${bl} ${p.year}`).replace("{dm}",`${p.day}.${p.month}`).replace("{jam}",`${p.hour==="24"?"00":p.hour}:${p.minute}`).replace("{no}",no)}
@@ -20,10 +20,10 @@ function isiTeks(t,w,no,lang){const z={timeZone:"Asia/Makassar"},p=new Intl.Date
 function rangkai(o,gambarSlot,kanvas){
   const st=o.struk,P=jadi[kunci(st.jenis,st.arah,st.mm)];if(!P)throw new Error("Struk belum siap");
   const cetak=!!o.cetak,m=D[P.k+(cetak?"-c":"-w")],sk=(cetak||o.ringan?1:2)*(o.skala||1),cv=kanvas(m.w*sk,m.h*sk),x=cv.getContext("2d");x.scale(sk,sk);
-  x.fillStyle="#fff";x.fillRect(0,0,m.w,m.h);
-  m.foto.forEach((f,i)=>{const n=o.shots[i]?i:-1;x.save();x.translate(f.x,f.y);x.rotate(f.r);const s={x:-f.w/2-1,y:-f.h/2-1,w:f.w+2,h:f.h+2};
+  if(!o.dasar){x.fillStyle="#fff";x.fillRect(0,0,m.w,m.h)}
+  if(!o.dasar)m.foto.forEach((f,i)=>{const n=o.shots[i]?i:-1;x.save();x.translate(f.x,f.y);x.rotate(f.r);const s={x:-f.w/2-1,y:-f.h/2-1,w:f.w+2,h:f.h+2};
     if(n<0){x.fillStyle=cetak?"#999":"#2F7A55";x.fillRect(s.x,s.y,s.w,s.h)}else gambarSlot(x,o,{filter:cetak?"mono":((o.atur&&o.atur.filter)||"none")},s,i,sk);x.restore()});
-  x.drawImage(cetak?P.c:P.w,0,0,m.w,m.h);
+  x.imageSmoothingQuality="high";x.drawImage(cetak?P.c:o.dasar||P.w,0,0,m.w,m.h); // o.dasar = lapisan Struk Hidup: tanpa foto dan elemen bergerak
   let h=0;for(const c of String(st.benih||"contoh"))h=(h*31+c.charCodeAt(0))>>>0;const no=String(h%10000).padStart(4,"0"),w=o.waktu||new Date();x.textBaseline="alphabetic";x.textAlign="left";
   for(const t of m.teks){x.save();if(t.r){x.translate(t.px,t.py);x.rotate(t.r);x.translate(-t.px,-t.py)}x.font=t.f;x.fillStyle=t.c;const s=isiTeks(t.t,w,no,o.lang);
     if(!t.ls)x.fillText(s,t.x,t.y);else{let X=t.x;for(const c of s){x.fillText(c,X,t.y);X+=x.measureText(c).width+t.ls}}x.restore()}

@@ -537,5 +537,5 @@ function lentera(x,cx,cy,r,ayun,a){if(a<=0)return;x.save();x.globalAlpha=a;x.tra
 function muatGambar(src){return new Promise((ok,gagal)=>{const im=new Image();im.crossOrigin="anonymous";
   im.onload=()=>ok(im);im.onerror=()=>gagal(new Error("Gambar gagal dimuat: "+src));im.src=src})}
 
-g.BoothKomposisi={rangkai,keJpeg,muatGambar,kanvas,hidupStory};
+g.BoothKomposisi={rangkai,keJpeg,muatGambar,kanvas,hidupStory,gambarSlot};
 })(window);

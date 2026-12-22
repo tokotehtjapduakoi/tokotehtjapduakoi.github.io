@@ -109,3 +109,4 @@ h2{font-family:var(--f-judul);text-transform:uppercase;letter-spacing:.03em}
 h1,h2{text-wrap:balance}
 .btn:active{transform:scale(.97)}
 .kosong p{max-width:34ch}
+.video.story{max-width:min(100%,380px);margin:0 auto;aspect-ratio:9/16}.video.story video{width:100%;height:100%;max-height:none;object-fit:cover}
