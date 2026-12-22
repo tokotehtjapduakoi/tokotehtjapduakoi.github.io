@@ -20,9 +20,11 @@ function nilaiLensa(label,setelan){
   const z=setelan&&typeof setelan.zoom==="number"?setelan.zoom:null;
   if(z!==null&&z<=.65)return{lebar:true,teks:"Lensa 0,5x aktif"};
   if(/ultra/i.test(label||"")&&(z===null||z<=1.05))return{lebar:true,teks:"Lensa ultra-lebar aktif"};
-  return{lebar:false,teks:"BUKAN lensa 0,5x. HP memberi lensa biasa"+(z!==null?" ("+String(z).replace(".",",")+"x)":"")};
+  return{lebar:false,teks:"BUKAN 0,5x. Kamera ini paling lebar "+(z!==null?String(z).replace(".",",")+"x":"segini")};
 }
-if(typeof module!=="undefined")module.exports={arahan,nilaiLensa};
+// Sisi kamera dari namanya (Inggris/Indonesia), supaya cadangan kamera belakang tidak mengambil kamera depan atau sebaliknya.
+const sisiKamera=l=>/front|depan|facetime|truedepth/i.test(l||"")?"depan":/back|rear|belakang/i.test(l||"")?"belakang":null;
+if(typeof module!=="undefined")module.exports={arahan,nilaiLensa,sisiKamera};
 /* ---------- halaman ---------- */
 if(typeof document!=="undefined")(()=>{
 const $=id=>document.getElementById(id),v=$("v"),MP="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0";
@@ -33,8 +35,8 @@ const catat=t=>{$("log").textContent+=t+"\n"};
 const tampil=id=>{for(const s of["awal","layar","hasil","salah","banding"])$(s).hidden=s!==id};
 document.querySelectorAll(".pil").forEach(g=>g.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   g.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));const n=g.dataset.nama,w=b.dataset.v;pilih[n]=isNaN(w)?w:+w;
-  if(n==="kamera"){const d=w==="depan";$("pilSapuan").hidden=!d;$("cermin").checked=d;tekan("gaya",d?"sapuan":"penuh")}
-  if(n==="gaya"||n==="kamera")$("bukanSapuan").hidden=pilih.gaya==="sapuan";
+  if(n==="kamera"){$("cermin").checked=depan()}
+  if(n==="gaya")$("bukanSapuan").hidden=pilih.gaya==="sapuan";
   if(n==="gayaHasil")susun()}));
 function tekan(nama,nilai){pilih[nama]=nilai;document.querySelectorAll(`[data-nama=${nama}] button`).forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===nilai))}
 const depan=()=>pilih.kamera==="depan",fisheye=()=>["bulat","penuh"].includes(pilih.gaya),opsi=(gaya,maks)=>({gaya,derajat:+$("lengkung").value,cermin:$("cermin").checked,maks});
@@ -57,28 +59,26 @@ async function lebarkan(){zoomPakai=0;const c=trek.getCapabilities?trek.getCapab
 function pratinjau(){const id=sesi;v.classList.toggle("balik",$("cermin").checked);if(!fisheye())return;try{langsung=langsung||Lensa.buatFisheye($("efek"))}catch(e){catat("webgl: "+e.message)}if(!langsung)return;
   $("efek").hidden=false;v.style.cssText="position:absolute;width:2px;height:2px;opacity:.01";const ulang=()=>{if(id!==sesi)return;if(v.readyState>1)langsung.gambar(v,v.videoWidth,v.videoHeight,opsi(pilih.gaya,720));requestAnimationFrame(ulang)};ulang()}
 function pratinjauMati(){$("efek").hidden=true;v.style.cssText="";v.classList.remove("balik")}
-async function nyalakanDepan(){
-  await buka({facingMode:{ideal:"user"},...UKURAN});const c=trek.getCapabilities?trek.getCapabilities():{};
-  if(c.width&&c.height){try{await trek.applyConstraints({width:{ideal:c.width.max},height:{ideal:c.height.max}})}catch(e){}}
-  await lebarkan();const s=trek.getSettings();lensa={lebar:true,teks:"Kamera depan, bidang terlebar"+(s.zoom?" ("+String(s.zoom).replace(".",",")+"x)":"")};
-  catat("DEPAN: "+trek.label+" zoom="+JSON.stringify(c.zoom||null)+" | "+s.width+"x"+s.height)}
-async function nyalakan(){if(depan())await nyalakanDepan();else await nyalakanBelakang();
-  $("lensa").textContent=lensa.teks;$("lensa").className=lensa.lebar?"ya":"tidak";
+async function nyalakan(){await bukaSisi(pilih.kamera,pilih.gaya!=="biasa");
+  $("lensa").textContent=lensa.teks;$("lensa").className=lensa.lebar||pilih.gaya==="biasa"?"ya":"tidak";
+  const lain=depan()?"belakang":"depan";$("pindah").hidden=lensa.lebar||pilih.gaya==="biasa";$("pindah").textContent="Coba kamera "+lain;
   trek.onended=()=>gagal("Kamera terputus","Mungkin ada telepon masuk atau aplikasi lain memakai kamera.");
   v.srcObject=aliran;await v.play();pratinjau()}
-async function nyalakanBelakang(){
-  await buka({facingMode:{ideal:"environment"},...UKURAN});const bawaan=trek.getSettings().deviceId;lensa=await lebarkan();
-  catat("bawaan: "+trek.label+" zoom="+JSON.stringify((trek.getCapabilities?trek.getCapabilities():{}).zoom||null));
-  if(!lensa.lebar){ // cadangan: cari kamera lain yang lebih lebar
-    const semua=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput");catat("daftar: "+semua.map(d=>d.label||"?").join(" | "));
-    const calon=semua.filter(d=>d.deviceId!==bawaan&&/ultra|dual wide|ganda lebar|triple|tiga/i.test(d.label)).sort((a,b)=>/ultra/i.test(b.label)-/ultra/i.test(a.label));
-    for(const d of calon){try{await buka({deviceId:{exact:d.deviceId},...UKURAN});lensa=await lebarkan();catat("coba "+d.label+": "+lensa.teks);if(lensa.lebar)break}catch(e){catat(d.label+": "+e.name)}}
-    if(!lensa.lebar){await buka({facingMode:{ideal:"environment"},...UKURAN});lensa=nilaiLensa(trek.label,trek.getSettings())}
-  }
-  const s=trek.getSettings();catat("DIPAKAI: "+trek.label+" | "+lensa.teks+" | zoom "+s.zoom+" | "+s.width+"x"+s.height);
+async function bukaSisi(sisi,lebar){
+  const arah={facingMode:{ideal:sisi==="depan"?"user":"environment"},...UKURAN},kap=()=>trek.getCapabilities?trek.getCapabilities():{};
+  const penuh=async()=>{const c=kap();if(c.width&&c.height)try{await trek.applyConstraints({width:{ideal:c.width.max},height:{ideal:c.height.max}})}catch(e){}return lebarkan()};
+  await buka(arah);const bawaan=trek.getSettings().deviceId;
+  if(!lebar){const z=kap().zoom;if(z&&z.min<=1&&z.max>=1)try{await trek.applyConstraints({advanced:[{zoom:1}]});zoomPakai=1}catch(e){}const s=trek.getSettings();lensa={lebar:false,teks:"Kamera "+sisi+", lensa biasa"+(s.zoom?" ("+String(s.zoom).replace(".",",")+"x)":"")}}
+  else{lensa=await penuh();
+    if(!lensa.lebar){ // cadangan: lensa lain di sisi yang sama
+      const semua=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput");
+      const calon=semua.filter(d=>d.deviceId!==bawaan&&sisiKamera(d.label)===sisi&&/ultra|dual wide|ganda lebar|triple|tiga/i.test(d.label)).sort((a,b)=>/ultra/i.test(b.label)-/ultra/i.test(a.label));
+      for(const d of calon){try{await buka({deviceId:{exact:d.deviceId},...UKURAN});lensa=await penuh();if(lensa.lebar)break}catch(e){catat(d.label+": "+e.name)}}
+      if(!lensa.lebar&&calon.length){await buka(arah);lensa=await penuh()}}}
+  const s=trek.getSettings();catat(sisi.toUpperCase()+": "+trek.label+" | "+lensa.teks+" | zoom "+s.zoom+" rentang "+JSON.stringify(kap().zoom||null)+" | "+s.width+"x"+s.height);
 }
 // HP bisa pindah lensa sendiri: periksa tepat sebelum jepret, kembalikan bila perlu.
-async function pastikanLebar(){if(!lensa.lebar||!trek||depan())return;const k=nilaiLensa(trek.label,trek.getSettings());if(!k.lebar)lensa=await lebarkan();$("lensa").textContent=lensa.teks;$("lensa").className=lensa.lebar?"ya":"tidak"}
+async function pastikanLebar(){if(!lensa.lebar||!trek)return;const k=nilaiLensa(trek.label,trek.getSettings());if(!k.lebar)lensa=await lebarkan();$("lensa").textContent=lensa.teks;$("lensa").className=lensa.lebar?"ya":"tidak"}
 /* wajah */
 function siapkanDetektor(){return janjiDet||(janjiDet=(async()=>{const m=await import(MP+"/vision_bundle.mjs"),f=await m.FilesetResolver.forVisionTasks(MP+"/wasm");
   detektor=await m.FaceDetector.createFromOptions(f,{baseOptions:{modelAssetPath:new URL("wajah.tflite",location.href).href,delegate:"CPU"},runningMode:"VIDEO",minDetectionConfidence:.45})})().catch(e=>{janjiDet=null;catat("deteksi wajah: "+(e&&e.message||e));throw e}))}
@@ -146,8 +146,8 @@ async function sapuan(id){
 async function cek(){matikan();$("log").textContent=navigator.userAgent+"\n";tampil("banding");const K=$("kartuCek");K.textContent="Memeriksa kamera…";const kartu=[];
   const potret=async()=>{v.srcObject=aliran;await v.play();await jeda(900);const c=document.createElement("canvas"),k=360/Math.max(v.videoWidth,v.videoHeight);c.width=v.videoWidth*k;c.height=v.videoHeight*k;c.getContext("2d").drawImage(v,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.8)};
   const rinci=()=>{const s=trek.getSettings(),z=(trek.getCapabilities?trek.getCapabilities():{}).zoom;return`${trek.label||"tanpa nama"} · ${s.width}×${s.height} · zoom ${s.zoom??"?"} (rentang ${z?z.min+" sampai "+z.max:"tidak tersedia"})`};
-  for(const[j,arah,buat]of[["Belakang","environment",nyalakanBelakang],["Depan","user",nyalakanDepan]]){const k={j,isi:[],g:[]};kartu.push(k);
-    try{await buka({facingMode:{ideal:arah}});k.isi.push("Bawaan: "+rinci());k.g.push(["Bawaan",await potret()]);await buat();k.isi.push("Terlebar: "+rinci());k.g.push(["Terlebar",await potret()]);if(j==="Belakang")k.isi.push(lensa.teks)}
+  for(const[j,arah,sisi]of[["Belakang","environment","belakang"],["Depan","user","depan"]]){const k={j,isi:[],g:[]};kartu.push(k);
+    try{await buka({facingMode:{ideal:arah}});k.isi.push("Bawaan: "+rinci());k.g.push(["Bawaan",await potret()]);await bukaSisi(sisi,true);k.isi.push("Terlebar: "+rinci());k.g.push(["Terlebar",await potret()]);k.isi.push(lensa.teks)}
     catch(e){k.isi.push(e.name+": "+e.message)}}
   try{const d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==="videoinput");kartu.push({j:"Daftar kamera",isi:[d.map(x=>x.label||"?").join(" | ")],g:[]})}catch(e){}
   matikan();K.textContent="";for(const k of kartu){const D=document.createElement("div");D.className="kartu";const h=document.createElement("h3");h.textContent=k.j;D.append(h);for(const t of k.isi){const p=document.createElement("p");p.textContent=t;D.append(p);catat(k.j+" "+t)}
@@ -169,13 +169,16 @@ async function mulai(){
     return e.name==="NotAllowedError"?gagal("Izin kamera ditolak","Ketuk tombol di kiri kolom alamat Safari, buka Pengaturan Situs Web, lalu izinkan Kamera."):gagal("Kamera tidak menyala",e.name==="NotReadableError"?"Kamera sedang dipakai aplikasi lain. Tutup dulu, lalu coba lagi.":e.message)}
   if(id!==sesi)return;
   try{kunci=await navigator.wakeLock.request("screen")}catch(e){}
-  if(!lensa.lebar)ucap("Perhatian, lensa lebar tidak didapat",true);
+  if(!lensa.lebar&&pilih.gaya!=="biasa"&&pilih.gaya!=="sapuan"){ucap("Kamera ini tidak punya nol koma lima",true);await jeda(2200);if(id!==sesi)return}
   if(pilih.gaya==="sapuan")return sapuan(id);
-  if(pilih.cara==="timer"){await jeda(lensa.lebar?300:2200);return jepret(id,5)}
+  if(pilih.cara==="timer"){await jeda(300);return jepret(id,5)}
   try{await Promise.race([siapkanDetektor(),jeda(20000).then(()=>{throw new Error("sinyal lambat")})])}
   catch(e){if(id!==sesi)return;ucap("Panduan wajah gagal dimuat. Pakai timer lima detik",true);await jeda(3500);return jepret(id,5)}
   if(id!==sesi)return;pandu(id).catch(e=>{catat("pandu: "+e.message);if(id===sesi)jepret(id,5)});
 }
+$("pindah").onclick=()=>{tekan("kamera",depan()?"belakang":"depan");$("cermin").checked=depan();mulai()};
+// iPad: kamera depannya yang lebar. iPhone: yang belakang. (iPad mengaku sebagai Mac bersentuhan.)
+if(/iPad/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1){tekan("kamera","depan");$("cermin").checked=true}
 $("cermin").onchange=()=>v.classList.toggle("balik",$("cermin").checked&&!!aliran);
 $("mulai").onclick=$("ulang").onclick=$("cobaLagi").onclick=mulai;
 $("jepret").onclick=()=>{if(trek)jepret(sesi,3)};

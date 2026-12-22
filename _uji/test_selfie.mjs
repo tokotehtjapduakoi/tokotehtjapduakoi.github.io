@@ -1,5 +1,5 @@
 import {test} from "node:test";import assert from "node:assert/strict";import {createRequire} from "node:module";
-const {arahan,nilaiLensa}=createRequire(import.meta.url)("../selfie/selfie.js");
+const {arahan,nilaiLensa,sisiKamera}=createRequire(import.meta.url)("../selfie/selfie.js");
 const f=(x,y,w=.2,h=.2)=>({x,y,w,h}),k=(...a)=>arahan(...a).kode;
 test("arah dari sudut pandang pemakai (kamera menghadapnya)",()=>{
   assert.equal(k([],1),"cari");assert.equal(k([f(.4,.35)],1),"pas");
@@ -13,4 +13,7 @@ test("rombongan: tunggu semua, jangan memotong tepi",()=>{
 test("lensa: tidak pernah mengaku 0,5 kalau bukan",()=>{
   assert.ok(nilaiLensa("Back Triple Camera",{zoom:.5}).lebar);assert.ok(nilaiLensa("Kamera Ultra Lebar Belakang",{}).lebar);
   assert.ok(!nilaiLensa("Back Camera",{zoom:1}).lebar);assert.ok(!nilaiLensa("Back Camera",{}).lebar);assert.ok(!nilaiLensa("Back Ultra Wide Camera",{zoom:2}).lebar);
+});
+test("cadangan lensa tidak menyeberang sisi",()=>{
+  assert.equal(sisiKamera("Front Ultra Wide Camera"),"depan");assert.equal(sisiKamera("Kamera Ultra Lebar Belakang"),"belakang");assert.equal(sisiKamera("USB"),null);
 });
