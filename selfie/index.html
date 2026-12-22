@@ -11,11 +11,6 @@
 <symbol id="i-suara" viewBox="0 0 28 28"><path d="M4 11v6h4.4l6 5V6l-6 5H4zM18.6 10.3a5.4 5.4 0 0 1 0 7.4M21.8 7a10 10 0 0 1 0 14"/></symbol>
 <symbol id="i-timer" viewBox="0 0 28 28"><circle cx="14" cy="15.5" r="8.8"/><path d="M14 15.5V10M11 3.4h6"/></symbol>
 <symbol id="i-lebar" viewBox="0 0 28 28"><path d="M9 9l-5 5 5 5M19 9l5 5-5 5M4.5 14h19"/></symbol>
-<!-- satu pemandangan, dilihat dengan tiga lebar berbeda -->
-<symbol id="pemandangan" viewBox="0 0 400 240"><rect width="400" height="240" fill="#1c4a5e"/><circle cx="318" cy="44" r="17" fill="#f4e3b2"/><path d="M0 142 62 92l50 38 52-50 66 58 58-42 112 60v92H0z" fill="#12323f"/><path d="M0 170q50-16 100 0t100 0 100 0 100 0v70H0z" fill="#2c7a72"/><path d="M0 20q100 34 200 12t200 6" fill="none" stroke="#e9d9a8" stroke-width="2"/>
-<g fill="#d8413a"><ellipse cx="42" cy="46" rx="13" ry="11"/><ellipse cx="108" cy="54" rx="13" ry="11"/><ellipse cx="176" cy="50" rx="13" ry="11"/><ellipse cx="246" cy="42" rx="13" ry="11"/><ellipse cx="366" cy="50" rx="13" ry="11"/></g>
-<g><path d="M150 240q2-66 50-68 48 2 50 68z" fill="#c9a24b"/><circle cx="200" cy="137" r="30" fill="#e7b48c"/><path d="M169 137q-3-36 31-36t31 36q-8-20-31-20t-31 20z" fill="#241a17"/></g>
-<g><path d="M62 240q1-40 28-42 27 2 28 42z" fill="#8fb8a4"/><circle cx="90" cy="180" r="17" fill="#c98e64"/></g><g><path d="M296 240q1-40 28-42 27 2 28 42z" fill="#b65b4a"/><circle cx="324" cy="180" r="17" fill="#f0c9a3"/></g></symbol>
 </defs></svg>
 <main id="kamera">
   <header><button type="button" id="info" class="ikon" aria-label="Info kamera"><svg><use href="#i-info"/></svg></button><p id="aba" role="status" aria-live="polite"></p><button type="button" id="bantu" class="ikon" aria-pressed="false"><svg><use id="ikonBantu" href="#i-timer"/></svg><span id="ketBantu"></span></button></header>
@@ -24,6 +19,7 @@
     <div id="hitung" aria-hidden="true"></div><div id="kilat" aria-hidden="true"></div>
     <div id="jalur" hidden aria-hidden="true"><i></i><canvas id="jalurTengah"></canvas><i></i></div>
     <div id="lensa" role="group" aria-label="Lebar lensa" hidden><button type="button" data-z="lebar">0,5</button><button type="button" data-z="biasa">1×</button></div>
+    <label id="kuat" hidden><span class="sr">Kekuatan lengkung</span><input type="range" id="lengkungLangsung" min="35" max="78" value="64"></label>
     <button type="button" id="lebih" hidden><svg><use href="#i-lebar"/></svg>Lebih lebar</button>
   </div>
   <footer>
@@ -39,10 +35,10 @@
   <div id="aksi"><button type="button" id="ulangi">Ulangi</button><button type="button" id="simpan">Simpan</button></div>
 </section>
 <dialog id="lembarLebar" aria-labelledby="jl"><h2 id="jl">Mau lebih lebar?</h2>
-  <button type="button" class="pilihan" id="pakaiSapuan"><svg viewBox="70 0 260 156" preserveAspectRatio="xMidYMid slice"><use href="#pemandangan" width="400" height="240" transform="translate(0 -40)"/></svg><span><b>Sapuan</b><small>Putar HP pelan ke kiri dan kanan</small></span></button>
-  <button type="button" class="pilihan" id="pakaiSeberang"><svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice"><use href="#pemandangan" width="400" height="240"/></svg><span><b id="jSeberang"></b><small id="kSeberang"></small></span></button>
-  <div class="sekarang"><svg viewBox="145 62 110 146" preserveAspectRatio="xMidYMid slice"><use href="#pemandangan" width="400" height="240"/></svg><span>Yang sekarang: lensa kamera ini tidak bisa lebih lebar lagi.</span></div>
+  <button type="button" class="pilihan" id="pakaiSapuan"><svg><use href="#i-lebar"/></svg><span><b>Sapuan</b><small>Putar HP pelan ke kiri dan kanan, fotonya disambung</small></span></button>
+  <button type="button" class="pilihan" id="pakaiSeberang"><svg><use href="#i-balik"/></svg><span><b id="jSeberang"></b><small id="kSeberang"></small></span></button>
+  <p class="sekarang">Lensa kamera yang ini sudah di posisi paling lebar.</p>
   <form method="dialog"><button class="tutup">Tutup</button></form></dialog>
-<dialog id="lembarInfo" aria-labelledby="ji"><h2 id="ji">Info kamera</h2><div id="ringkas"></div><button type="button" id="salin" class="kuning">Salin laporan</button><details><summary>Rincian</summary><pre id="log"></pre></details><form method="dialog"><button class="tutup">Tutup</button></form></dialog>
+<dialog id="lembarInfo" aria-labelledby="ji"><h2 id="ji">Info kamera</h2><div id="ringkas"></div><button type="button" id="periksa" class="kuning">Periksa semua kamera</button><button type="button" id="salin" class="polos">Salin laporan</button><details><summary>Rincian</summary><pre id="log"></pre></details><form method="dialog"><button class="tutup">Tutup</button></form></dialog>
 <section id="salah" hidden role="alert"><h2 id="judulSalah"></h2><p id="isiSalah"></p><button type="button" id="cobaLagi" class="kuning">Coba lagi</button></section>
 <script src="lensa.js"></script><script src="selfie.js"></script></body></html>
