@@ -24,7 +24,7 @@ async function keuMuat(){keu.galat=null;
   catch(e){if(KoiMfa.sesiHabis(e))throw e;keu.galat=errMsg(e)}}
 const keuBaris=(l,n,cls="")=>`<div class="keu-baris${cls}"><span>${l}</span><b>${n}</b></div>`;
 function vKeuLaba(){const r=keu.lr,m=keu.minggu;if(!r)return "";
-  const B=r.biaya||{},kurang=(l,n)=>n?keuBaris(l,"−"+rp(n)," kurang"):"";
+  const B=r.biaya||{},kurang=(l,n)=>n?keuBaris(l,keuKurang(n)," kurang"):"";
   const lewat=r.bulan<keuBulanIni(),pct=r.hpp_pct!=null?` <span class="small muted">bahan ${r.hpp_pct}% omzet</span>`:"";
   return `${m?`<section class="card"><h2>Minggu ini</h2><div class="keu-3">
       <div><small>Omzet</small><b>${rp(m.omzet)}</b><small>${keuPersen(m.omzet,m.omzet_lalu)} dari minggu lalu</small></div>
@@ -38,8 +38,8 @@ function vKeuLaba(){const r=keu.lr,m=keu.minggu;if(!r)return "";
         ${kurang("Hadiah & promo member",r.promo)}${kurang("Pengeluaran kasir dari laci",r.pengeluaran_kasir)}${kurang("Belanja dari kas di tangan",r.belanja_kas)}
         ${kurang("Pajak daerah (PBJT)",r.pbjt)}${kurang("Potongan QRIS",r.qris)}${kurang("PPh final 0,5% (perkiraan)",r.pph)}
         ${keuBaris("Untung bersih",(r.untung_bersih<0?"−":"")+rp(Math.abs(r.untung_bersih))," total")}
-        ${keuBaris(`Bagian pemilik${r.sudah_diambil?` <span class="small muted">sudah diambil ${rp(r.sudah_diambil)}</span>`:""}`,"−"+rp(r.bagian_pemilik))}
-        ${keuBaris(`Dana cadangan (${r.cadangan_pct}%)`,"−"+rp(r.cadangan))}${keuBaris("Tetap di usaha",(r.tetap_di_usaha<0?"−":"")+rp(Math.abs(r.tetap_di_usaha)))}</div>
+        ${keuBaris(`Bagian pemilik${r.sudah_diambil?` <span class="small muted">sudah diambil ${rp(r.sudah_diambil)}</span>`:""}`,keuKurang(r.bagian_pemilik))}
+        ${keuBaris(`Dana cadangan (${r.cadangan_pct}%)`,keuKurang(r.cadangan))}${keuBaris("Tetap di usaha",(r.tetap_di_usaha<0?"−":"")+rp(Math.abs(r.tetap_di_usaha)))}</div>
       <div class="keu-3"><div><small>Untung ${esc(keuBln(r.lalu.bulan)||"bulan lalu")}</small><b>${rp(r.lalu.untung_bersih||0)}</b></div>
         <div><small>Target untung</small><b>${r.target_laba?rp(r.target_laba):"—"}</b><small>${r.target_laba?(r.untung_bersih>=r.target_laba?"tercapai":"belum"):"atur di tab Atur"}</small></div>
         <div><small>Impas harian</small><b>${r.impas_harian!=null?rp(r.impas_harian):"—"}</b><small>omzet minimal per hari</small></div></div>
@@ -180,6 +180,7 @@ function vKeuAnalisa(){const a=keu.ana,c=keu.cocok;if(!a)return "";const P=a.pro
         :`${K.hari.map(x=>keuBaris(esc(new Date(x.tanggal+"T00:00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"short"})),rp(x.omzet))).join("")}
         ${K.hari_sepi?`<p class="keu-awas">Hari paling sepi: ${esc(K.hari_sepi)}${K.jam_sepi!=null?`, jam paling sepi ${String(K.jam_sepi).padStart(2,"0")}.00`:""}. Saran: pasang promo atau story khusus di waktu itu.</p>`:""}`}</section>`}
 const KEU_USAHA={koi:"Koi",kenari:"Kenari",printing:"Printing",dk:"DK & Co"};
+const keuKurang=n=>n?"−"+rp(Math.abs(n)):rp(0);
 const keuMinus=n=>(n<0?"−":"")+rp(Math.abs(n||0));
 function vKeuUsaha(){const U=keu.usaha;if(!U)return "";const {g,a,m,t,n,h}=U;
   return `${g?`<section class="card"><h2>Gabungan DK &amp; Co · ${esc(keuBln(g.bulan))}</h2>
@@ -219,7 +220,7 @@ function vKeuUsaha(){const U=keu.usaha;if(!U)return "";const {g,a,m,t,n,h}=U;
     ${t?`<section class="card"><h2>Ringkasan pajak ${t.tahun}</h2>${keuBaris("Omzet setahun",rp(t.omzet_setahun))}
       ${t.bulan.map(x=>keuBaris(esc(keuBln(x.bulan)),`PBJT ${rp(x.pbjt)} · PPh ${rp(x.pph_05)}`)).join("")}<p class="small muted">${esc(t.catatan)}</p></section>`:""}
     ${n&&n.nyala?`<section class="card"><h2>Neraca sederhana</h2>${Object.entries(n.aset).map(([k,v])=>keuBaris(esc(k.replace(/_/g," ")),rp(v))).join("")}
-      ${keuBaris("Total aset",rp(n.total_aset)," total")}${keuBaris("Utang usaha","−"+rp(n.kewajiban.utang_usaha))}${keuBaris("Ekuitas (milikmu)",keuMinus(n.ekuitas))}
+      ${keuBaris("Total aset",rp(n.total_aset)," total")}${keuBaris("Utang usaha",keuKurang(n.kewajiban.utang_usaha))}${keuBaris("Ekuitas (milikmu)",keuMinus(n.ekuitas))}
       <p class="small muted">${esc(n.catatan)}</p></section>`:""}
     ${h?`<section class="card"><h2>Hak keuangan untuk admin</h2><p class="small muted">Admin hanya bisa MEMBACA laporan bulan yang sudah ditutup, sesuai tingkat. Tingkat 1: omzet sampai untung bersih. Tingkat 2: + bagian pemilik & kas di tangan. Tingkat 3: + modal & utang. Buku pribadi tidak pernah terbuka.</p>
       ${h.admin.length?h.admin.map(x=>`<div class="keu-baris"><span>${esc(x.nama||"Admin")}<br><span class="small muted">${x.aktif?`tingkat ${x.tingkat} sampai ${esc(keuTgl(String(x.sampai).slice(0,10)))}`:"tidak punya hak"}</span></span>
@@ -231,13 +232,13 @@ function vKeuUsaha(){const U=keu.usaha;if(!U)return "";const {g,a,m,t,n,h}=U;
 async function vKeuBaca(){let r;try{r=await rpc("keu_laporan_baca",{p_bulan:keu.lapBulan?keu.lapBulan+"-01":null})}catch(e){if(KoiMfa.sesiHabis(e))throw e;return head()+`<section class="card"><h2>Keuangan</h2><p class="muted">${esc(errMsg(e))}</p></section>`}
   const pil=(r.tersedia||[]).map(b=>`<option value="${b}"${b===r.bulan?" selected":""}>${esc(keuBln(b))}</option>`).join("");
   if(!r.bulan)return head()+`<section class="card"><h2>Keuangan</h2><p class="muted">Belum ada bulan yang ditutup pemilik.</p></section>`;
-  const B=r.biaya||{},kurang=(l,n)=>n?keuBaris(l,"−"+rp(n)," kurang"):"";
+  const B=r.biaya||{},kurang=(l,n)=>n?keuBaris(l,keuKurang(n)," kurang"):"";
   return head()+`<section class="card"><div class="row"><h2>Laporan ${esc(keuBln(r.bulan))}</h2><label class="keu-bulan"><select id="keu-lap-bulan" class="txt" aria-label="Pilih bulan">${pil}</select></label></div>
     <p class="small muted">Hak keuangan tingkat ${r.tingkat}. Setiap kali dibuka, pemilik bisa melihatnya.</p>
     ${keuBaris("Omzet",rp(r.omzet))}${kurang("Bahan (HPP)",r.hpp)}${keuBaris("Untung kotor",rp(r.untung_kotor))}${kurang("Gaji kru",r.gaji_kru)}
     ${Object.keys(KEU_POS).map(k=>kurang(KEU_POS[k],B[k])).join("")}${kurang("Hadiah & promo",r.promo)}${kurang("Pengeluaran kasir",r.pengeluaran_kasir)}${kurang("Belanja kas",r.belanja_kas)}
     ${kurang("PBJT",r.pbjt)}${kurang("Potongan QRIS",r.qris)}${kurang("PPh 0,5%",r.pph)}${keuBaris("Untung bersih",keuMinus(r.untung_bersih)," total")}
-    ${r.bagian_pemilik!=null?keuBaris("Bagian pemilik","−"+rp(r.bagian_pemilik)):""}${r.kas_di_tangan!=null?keuBaris("Kas di tangan",rp(r.kas_di_tangan)):""}
+    ${r.bagian_pemilik!=null?keuBaris("Bagian pemilik",keuKurang(r.bagian_pemilik)):""}${r.kas_di_tangan!=null?keuBaris("Kas di tangan",rp(r.kas_di_tangan)):""}
     ${r.modal!=null?keuBaris("Modal ditanam",rp(r.modal)):""}${r.utang!=null?keuBaris("Sisa utang usaha",rp(r.utang)):""}</section>`}
 // ---------- Gelombang g: kartu skor (52 + U15), catat cepat (U1 + 48), dokumen (54), samarkan angka (U24) ----------
 const KEU_WARNA={hijau:"Aman",kuning:"Perhatikan",merah:"Segera",abu:"Belum ada data"};
@@ -303,6 +304,7 @@ async function vKeu(){if(!owner())return mfaOk()?vKeuBaca():head()+terkunci("Keu
     <div class="keu-isi${keu.samar?" keu-samar":""}">${keu.galat?`<section class="card"><h2>Belum termuat</h2><p class="muted">${esc(keu.galat)}</p></section>`:keu.sub==="laba"?vKeuAwas()+vKeuLaba():keu.sub==="kas"?vKeuKas():keu.sub==="rencana"?vKeuSkor()+vKeuRencana():keu.sub==="analisa"?vKeuAnalisa():keu.sub==="usaha"?vKeuUsaha()+vKeuDok():vKeuAtur()}</div>`}
 async function keuJalan(btn,fn){return G.sibuk(btn,(async()=>{try{await fn()}catch(e){toast(errMsg(e))}})())}
 function bindKeu(){
+  const ak=document.querySelector('.keu-pilih [aria-pressed="true"]');if(ak&&ak.parentElement.scrollWidth>ak.parentElement.clientWidth)ak.parentElement.scrollLeft=ak.offsetLeft-(ak.parentElement.clientWidth-ak.offsetWidth)/2;
   document.querySelectorAll("[data-keu-sub]").forEach(b=>b.onclick=()=>keuJalan(b,async()=>{keu.sub=b.dataset.keuSub;keu.jenis=null;keu.selisih=null;await render()}));
   const bl=$("keu-bulan");if(bl)bl.onchange=()=>{if(!/^\d{4}-\d{2}$/.test(bl.value))return;keu.bulan=bl.value;render()};
   const fb=$("keu-biaya");if(fb)fb.onsubmit=e=>{e.preventDefault();const n=keuAngka($("kb-jml").value);if(!n)return toast("Isi jumlah biaya.");
