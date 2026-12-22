@@ -8051,7 +8051,7 @@ begin
                      where a->>'method' in ('otp', 'magiclink') and (a->>'timestamp')::bigint >= v_at) then
     raise exception 'Minta kode ke email dulu, lalu ketik kodenya';
   end if;
-  if exists (select 1 from kk_staff where user_id = u.id) then raise exception 'Akun staf tidak bisa jadi member. Pakai email pribadi lain.'; end if;
+  -- staf boleh jadi member (pemilik 22 Des); nota buatannya sendiri tetap ditolak kk_claim_code (staff_own)
   if exists (select 1 from kk_members where user_id = u.id) then raise exception 'Akun ini sudah terdaftar'; end if;
   v_e := pos__email(u.email);
   if v_e is null then raise exception 'Email akun tidak valid'; end if;

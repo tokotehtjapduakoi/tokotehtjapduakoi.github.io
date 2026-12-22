@@ -149,10 +149,10 @@ async function fungsiKodeEmail(req, res) {
   const { rows: [{ c }] } = await pool.query("select public.kk_kode_email_catat($1, '127.0.0.1') c", [email]);
   if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(email)) return kirim(res, 400, { ok: false, galat: "email" });
   if (!c.boleh) return kirim(res, 429, { ok: false, galat: "batas" });
-  if (c.staf || (c.uid && !c.member && !c.dari_kode)) return kirim(res, 200, { ok: true });
+  if (c.uid && !c.member && !c.staf && !c.dari_kode) return kirim(res, 200, { ok: true });
   const app = JSON.stringify({ provider: "email", daftar: "email", daftar_at: Math.floor(Date.now() / 1000) - 1 });
   if (!c.uid) await pool.query("insert into auth.users(email, raw_app_meta_data, email_confirmed_at) values ($1, $2::jsonb, now())", [email, app]);
-  else await pool.query(`update auth.users set raw_app_meta_data = $2::jsonb${c.member ? "" : ", encrypted_password = null"} where id = $1`, [c.uid, app]);
+  else await pool.query(`update auth.users set raw_app_meta_data = $2::jsonb${c.member || c.staf ? "" : ", encrypted_password = null"} where id = $1`, [c.uid, app]);
   kodeEmail.set(email, String(crypto.randomInt(100000, 1000000)));
   return kirim(res, 200, { ok: true });
 }

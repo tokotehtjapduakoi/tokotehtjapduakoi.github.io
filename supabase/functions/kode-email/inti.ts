@@ -5,8 +5,9 @@
 //   mati; akun lain di project yang sama (Kenari, signUp biasa) TIDAK pernah dihapus/diubah: dikirimi saran email lain;
 //   app_metadata.daftar='email' + daftar_at, hanya service role yang bisa menulisnya) -> admin.generateLink magiclink ->
 //   properties.email_otp dikirim sendiri. Klien: verifyOtp({email, token, type:'email'}).
-// Akun staf: tidak disentuh; dikirimi email "pakai email pribadi lain". Jawaban sama untuk akun baru/lama/staf
-// (tidak membocorkan siapa yang terdaftar). Log tanpa alamat atau kode.
+// Akun staf (pemilik 22 Des: staf boleh jadi member supaya dapat poin): tidak dihapus, sandi tidak diubah, hanya
+// app_metadata ditandai lalu kode dikirim; nota buatannya sendiri tetap ditolak kk_claim_code. Jawaban sama untuk
+// akun baru/lama/staf (tidak membocorkan siapa yang terdaftar). Log tanpa alamat atau kode.
 
 export type Db = { rpc: (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: any; error: any }> };
 export type Admin = {
@@ -60,15 +61,6 @@ export function isiLain() {
     `<p>Daftar pakai email lain, atau chat toko lewat WhatsApp kalau ini emailmu.</p><p style="color:#4A5A50">${NAMA}</p></body></html>` };
 }
 
-export function isiStaf() {
-  const subjek = "Email ini dipakai akun staf";
-  const text = `Email ini sudah dipakai untuk akun staf Kasir, jadi tidak bisa dipakai daftar member Kolam Koi.\n` +
-    `Daftar member pakai email pribadi lain, ya.\n\n${NAMA}`;
-  return { subjek, text, html: `<!doctype html><html lang="id"><body style="font-family:Arial,Helvetica,sans-serif;color:#1E2A22;padding:24px">` +
-    `<p>Email ini sudah dipakai untuk akun staf Kasir, jadi tidak bisa dipakai daftar member Kolam Koi.</p>` +
-    `<p>Daftar member pakai email pribadi lain, ya.</p><p style="color:#4A5A50">${NAMA}</p></body></html>` };
-}
-
 export async function handle(req: Request, d: Deps): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== "POST") return jawab(req, { ok: false }, 405);
@@ -84,27 +76,23 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
 
   const dari = `${(d.env("EMAIL_FROM") || NAMA).replace(/[<>"\r\n]/g, "")} <${d.env("GMAIL_USER")}>`;
   try {
-    if (c.staf) {
-      await d.kirim({ dari, ke: email, ...isiStaf() });
-      return jawab(req, { ok: true });
-    }
-    if (c.uid && !c.member && !c.dari_kode) {
+    if (c.uid && !c.member && !c.staf && !c.dari_kode) {
       // bukan buatan alur ini (mis. akun Kenari): jangan pernah dihapus/diubah dari permintaan tanpa login
       await d.kirim({ dari, ke: email, ...isiLain() });
       return jawab(req, { ok: true });
     }
     const admin = d.admin();
     const app = { provider: "email", providers: ["email"], daftar: "email", daftar_at: Math.floor((d.sekarang?.() ?? Date.now()) / 1000) };
-    if (c.uid && !c.member) {
+    if (c.uid && !c.member && !c.staf) {
       // akun buatan alur ini tanpa member (kode diminta tapi daftar belum selesai): hapus, sesi lama ikut mati.
       const r = await admin.deleteUser(c.uid);
       if (r.error) { d.log?.("kode-email: akun lama gagal dibersihkan"); return jawab(req, { ok: false, galat: "server" }, 500); }
     }
-    if (!c.uid || !c.member) {
+    if (!c.uid || (!c.member && !c.staf)) {
       const r = await admin.createUser({ email, email_confirm: true, password: d.acak(), app_metadata: app });
       if (r.error) { d.log?.("kode-email: akun gagal dibuat"); return jawab(req, { ok: false, galat: "server" }, 500); }
     } else {
-      const r = await admin.updateUserById(c.uid, { app_metadata: app });  // member email masuk lagi
+      const r = await admin.updateUserById(c.uid, { app_metadata: app });  // member masuk lagi / akun staf: sandi tetap
       if (r.error) { d.log?.("kode-email: akun gagal disiapkan"); return jawab(req, { ok: false, galat: "server" }, 500); }
     }
     const { data: l, error: e2 } = await admin.generateLink({ type: "magiclink", email });

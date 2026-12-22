@@ -61,12 +61,13 @@ test('member email masuk lagi: sandi tidak diubah, kode baru dikirim', async () 
   assert.equal(s.surat.length, 1)
 })
 
-test('akun staf tidak disentuh, jawaban sama, dikirimi saran pakai email pribadi', async () => {
-  const s = siapkan({ catat: { boleh: true, uid: 'u3', member: false, staf: true } })
+test('akun staf boleh dapat kode (jadi member): tidak dihapus, sandi tidak diubah', async () => {
+  const s = siapkan({ catat: { boleh: true, uid: 'u3', member: false, staf: true, dari_kode: false } })
   const r = await handle(minta('ocha@gmail.com'), s.d)
   assert.deepEqual(await r.json(), { ok: true })
-  assert.deepEqual(s.admin, [])
-  assert.ok(/staf/i.test(s.surat[0].subjek) && !/\d{6}/.test(s.surat[0].text))
+  assert.deepEqual(s.admin[0], ['update', 'u3', { app_metadata: { provider: 'email', providers: ['email'], daftar: 'email', daftar_at: 1766370000 } }])
+  assert.deepEqual(s.admin[1], ['link', { type: 'magiclink', email: 'ocha@gmail.com' }])
+  assert.ok(s.surat[0].subjek.startsWith('481920'))
 })
 
 test('batas laju, email salah, metode salah, rahasia belum diatur', async () => {

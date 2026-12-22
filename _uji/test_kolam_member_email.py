@@ -174,12 +174,19 @@ def test_kode_terikat_email(db):
 
 
 # ---------- 2. staf mengklaim nota buatannya sendiri ----------
-def test_akun_staf_tidak_bisa_jadi_member_email(db):
+def test_staf_boleh_jadi_member_email_tapi_tidak_klaim_nota_buatannya(db):
+    # pemilik 22 Des: staf juga boleh daftar member supaya dapat poin saat belanja
     kasir = siapkan(db)
     db.sql(f"update auth.users set raw_app_meta_data = jsonb_build_object('daftar', 'email', 'daftar_at', "
            f"extract(epoch from now())::bigint - 5) where id = '{kasir['sub']}'")
-    with pytest.raises(SqlError, match="staf"):
-        daftar(db, {**kasir, "amr": [{"method": "otp", "timestamp": int(time.time())}]}, nama_lengkap="Kasir Satu")
+    s = {**kasir, "amr": [{"method": "otp", "timestamp": int(time.time())}]}
+    daftar(db, s, nama_lengkap="Kasir Satu")
+    assert db.sql(f"select email, phone from kk_members where user_id = '{kasir['sub']}'") == [("kasir@x.id", None)]
+    assert status(db, s) == "staff_own"                       # nota yang dia buat sendiri: tidak bisa
+    lain = db.user("budi@x.id", peran="kasir")
+    db.sql(f"insert into kk_receipts(nota, total, created_by, code_hash, expires_at) values ('POS-2', 45000, "
+           f"'{lain['sub']}', encode(extensions.digest('QQQQQ23456','sha256'),'hex'), now() + interval '2 hours')")
+    assert status(db, s, "QQQQQ-23456") == "ok"               # dibuatkan kasir lain: dapat kartu
 
 
 def test_staf_jadi_member_email_dengan_nomor_wa_staf_ditolak(db):
