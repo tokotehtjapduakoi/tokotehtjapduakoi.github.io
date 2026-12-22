@@ -1,42 +1,48 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
-<!-- connect-src hanya mesin deteksi wajah (jsdelivr, versi dikunci) dan berkas repo ini (tautan pratinjau githack mengalihkan .tflite ke sana): halaman ini tidak bisa mengirim foto ke tempat lain. -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="apple-mobile-web-app-capable" content="yes">
+<!-- connect-src hanya mesin deteksi wajah (jsdelivr, versi dikunci) dan berkas repo ini: halaman tidak bisa mengirim foto ke tempat lain. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@mediapipe/ 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net/npm/@mediapipe/ https://raw.githubusercontent.com/tokotehtjapduakoi/; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; base-uri 'none'; form-action 'none'">
-<title>Selfie 0,5</title><link rel="stylesheet" href="selfie.css"></head><body>
-<main>
-<section id="awal">
-  <h1>Selfie 0,5</h1>
-  <p class="lead">Pilih kamera, ikuti suaranya, foto diambil sendiri.</p>
-  <fieldset><legend>Kamera</legend><div class="pil" data-nama="kamera"><button type="button" data-v="belakang" aria-pressed="true">Belakang</button><button type="button" data-v="depan" aria-pressed="false">Depan</button></div></fieldset>
-  <fieldset><legend>Gaya</legend><div class="pil" data-nama="gaya"><button type="button" data-v="biasa" aria-pressed="false">Biasa</button><button type="button" data-v="lebar" aria-pressed="false">Lebar 0,5</button><button type="button" data-v="penuh" aria-pressed="true">Fisheye penuh</button><button type="button" data-v="bulat" aria-pressed="false">Fisheye bulat</button><button type="button" data-v="sapuan" aria-pressed="false">Sapuan lebar</button></div></fieldset>
-  <div id="bukanSapuan"><fieldset><legend>Berapa orang?</legend><div class="pil" data-nama="orang"><button type="button" data-v="1" aria-pressed="true">Sendiri</button><button type="button" data-v="2" aria-pressed="false">Berdua</button><button type="button" data-v="3" aria-pressed="false">Ramai (3+)</button></div></fieldset>
-  <fieldset><legend>Berapa foto?</legend><div class="pil" data-nama="foto"><button type="button" data-v="1" aria-pressed="false">1</button><button type="button" data-v="3" aria-pressed="true">3</button><button type="button" data-v="8" aria-pressed="false">8 beruntun</button></div></fieldset>
-  <fieldset><legend>Cara jepret</legend><div class="pil" data-nama="cara"><button type="button" data-v="wajah" aria-pressed="true">Dipandu suara</button><button type="button" data-v="timer" aria-pressed="false">Timer 5 detik</button></div></fieldset>
+<title>Selfie</title><link rel="stylesheet" href="selfie.css"></head><body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+<symbol id="i-balik" viewBox="0 0 28 28"><path d="M5 11a9.5 9.5 0 0 1 17-2.6M23 17a9.5 9.5 0 0 1-17 2.6M22.6 3.8v5h-5M5.4 24.2v-5h5"/></symbol>
+<symbol id="i-info" viewBox="0 0 28 28"><circle cx="14" cy="14" r="10"/><path d="M14 13v6.2M14 9v.1"/></symbol>
+<symbol id="i-suara" viewBox="0 0 28 28"><path d="M4 11v6h4.4l6 5V6l-6 5H4zM18.6 10.3a5.4 5.4 0 0 1 0 7.4M21.8 7a10 10 0 0 1 0 14"/></symbol>
+<symbol id="i-timer" viewBox="0 0 28 28"><circle cx="14" cy="15.5" r="8.8"/><path d="M14 15.5V10M11 3.4h6"/></symbol>
+<symbol id="i-lebar" viewBox="0 0 28 28"><path d="M9 9l-5 5 5 5M19 9l5 5-5 5M4.5 14h19"/></symbol>
+<!-- satu pemandangan, dilihat dengan tiga lebar berbeda -->
+<symbol id="pemandangan" viewBox="0 0 400 240"><rect width="400" height="240" fill="#1c4a5e"/><circle cx="318" cy="44" r="17" fill="#f4e3b2"/><path d="M0 142 62 92l50 38 52-50 66 58 58-42 112 60v92H0z" fill="#12323f"/><path d="M0 170q50-16 100 0t100 0 100 0 100 0v70H0z" fill="#2c7a72"/><path d="M0 20q100 34 200 12t200 6" fill="none" stroke="#e9d9a8" stroke-width="2"/>
+<g fill="#d8413a"><ellipse cx="42" cy="46" rx="13" ry="11"/><ellipse cx="108" cy="54" rx="13" ry="11"/><ellipse cx="176" cy="50" rx="13" ry="11"/><ellipse cx="246" cy="42" rx="13" ry="11"/><ellipse cx="366" cy="50" rx="13" ry="11"/></g>
+<g><path d="M150 240q2-66 50-68 48 2 50 68z" fill="#c9a24b"/><circle cx="200" cy="137" r="30" fill="#e7b48c"/><path d="M169 137q-3-36 31-36t31 36q-8-20-31-20t-31 20z" fill="#241a17"/></g>
+<g><path d="M62 240q1-40 28-42 27 2 28 42z" fill="#8fb8a4"/><circle cx="90" cy="180" r="17" fill="#c98e64"/></g><g><path d="M296 240q1-40 28-42 27 2 28 42z" fill="#b65b4a"/><circle cx="324" cy="180" r="17" fill="#f0c9a3"/></g></symbol>
+</defs></svg>
+<main id="kamera">
+  <header><button type="button" id="info" class="ikon" aria-label="Info kamera"><svg><use href="#i-info"/></svg></button><p id="aba" role="status" aria-live="polite"></p><button type="button" id="bantu" class="ikon" aria-pressed="false"><svg><use id="ikonBantu" href="#i-timer"/></svg><span id="ketBantu"></span></button></header>
+  <div id="jendela">
+    <video id="v" playsinline muted autoplay></video><canvas id="efek" hidden></canvas>
+    <div id="hitung" aria-hidden="true"></div><div id="kilat" aria-hidden="true"></div>
+    <div id="jalur" hidden aria-hidden="true"><i></i><canvas id="jalurTengah"></canvas><i></i></div>
+    <div id="lensa" role="group" aria-label="Lebar lensa" hidden><button type="button" data-z="lebar">0,5</button><button type="button" data-z="biasa">1×</button></div>
+    <button type="button" id="lebih" hidden><svg><use href="#i-lebar"/></svg>Lebih lebar</button>
   </div>
-  <label class="cek"><input type="checkbox" id="cermin"> Balik kiri-kanan seperti kamera selfie</label>
-  <button type="button" id="mulai" class="utama" disabled>Memuat…</button>
-  <button type="button" id="cek" disabled>Cek kamera HP ini</button>
-  <p class="kecil">Besarkan volume dulu. Foto tetap di HP ini dan tidak dikirim ke mana pun.</p>
-</section>
-<section id="layar" hidden>
-  <div id="bingkai"><video id="v" playsinline muted autoplay></video><canvas id="efek" hidden></canvas><div id="hitung" aria-hidden="true"></div></div>
-  <p id="lensa" role="status"></p>
-  <button type="button" id="pindah" hidden></button>
-  <p id="aba" aria-live="polite"></p>
-  <div class="dua"><button type="button" id="jepret" class="utama">Jepret sekarang</button><button type="button" id="henti">Berhenti</button></div>
-</section>
-<section id="hasil" hidden>
-  <h2 id="judulHasil"></h2><p id="lensaHasil"></p><div id="galeri"></div>
-  <div id="atur"><div class="pil" data-nama="gayaHasil"><button type="button" data-v="penuh" aria-pressed="true">Fisheye penuh</button><button type="button" data-v="bulat" aria-pressed="false">Fisheye bulat</button><button type="button" data-v="biasa" aria-pressed="false">Biasa</button></div>
-  <label class="geser" id="labelLengkung">Lengkung <input type="range" id="lengkung" min="35" max="78" value="64"></label></div>
-  <button type="button" id="simpan" class="utama">Simpan / bagikan semua</button>
-  <button type="button" id="ulang">Foto lagi</button>
-  <p class="kecil">Pilih "Simpan Gambar" di menu bagikan. Foto yang belum disimpan hilang kalau halaman ditutup.</p>
-</section>
-<section id="banding" hidden><h2>Hasil cek kamera</h2><p>Kirim tangkapan layar bagian ini ke Claude.</p><div id="kartuCek"></div><button type="button" id="kembali" class="utama">Kembali</button></section>
-<section id="salah" hidden role="alert"><h2 id="judulSalah"></h2><p id="isiSalah"></p><button type="button" id="cobaLagi" class="utama">Coba lagi</button></section>
-<details id="info"><summary>Info kamera (untuk dikirim ke Claude)</summary><pre id="log"></pre></details>
+  <footer>
+    <div id="gaya" role="group" aria-label="Gaya foto"><button type="button" data-g="biasa" aria-pressed="true">Biasa</button><button type="button" data-g="penuh" aria-pressed="false">Fisheye</button><button type="button" data-g="bulat" aria-pressed="false">Bulat</button><button type="button" data-g="sapuan" aria-pressed="false">Sapuan</button></div>
+    <div id="bawah"><button type="button" id="terakhir" aria-label="Lihat foto terakhir" hidden><img alt=""></button><span></span><button type="button" id="rana" aria-label="Ambil foto" disabled><b></b></button><button type="button" id="balik" class="ikon besar" aria-label="Ganti kamera"><svg><use href="#i-balik"/></svg></button></div>
+  </footer>
 </main>
+<section id="hasil" hidden aria-label="Hasil foto">
+  <div id="fotoBesar"><img id="besar" alt="Foto hasil"></div>
+  <div id="strip"></div>
+  <div id="atur"><label id="lengkungBaris"><span>Lengkung</span><input type="range" id="lengkung" min="35" max="78" value="64"></label>
+  <div id="gayaHasil" role="group" aria-label="Ganti gaya"><button type="button" data-g="biasa">Biasa</button><button type="button" data-g="penuh">Fisheye</button><button type="button" data-g="bulat">Bulat</button></div></div>
+  <div id="aksi"><button type="button" id="ulangi">Ulangi</button><button type="button" id="simpan">Simpan</button></div>
+</section>
+<dialog id="lembarLebar" aria-labelledby="jl"><h2 id="jl">Mau lebih lebar?</h2>
+  <button type="button" class="pilihan" id="pakaiSapuan"><svg viewBox="70 0 260 156" preserveAspectRatio="xMidYMid slice"><use href="#pemandangan" width="400" height="240" transform="translate(0 -40)"/></svg><span><b>Sapuan</b><small>Putar HP pelan ke kiri dan kanan</small></span></button>
+  <button type="button" class="pilihan" id="pakaiSeberang"><svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice"><use href="#pemandangan" width="400" height="240"/></svg><span><b id="jSeberang"></b><small id="kSeberang"></small></span></button>
+  <div class="sekarang"><svg viewBox="145 62 110 146" preserveAspectRatio="xMidYMid slice"><use href="#pemandangan" width="400" height="240"/></svg><span>Yang sekarang: lensa kamera ini tidak bisa lebih lebar lagi.</span></div>
+  <form method="dialog"><button class="tutup">Tutup</button></form></dialog>
+<dialog id="lembarInfo" aria-labelledby="ji"><h2 id="ji">Info kamera</h2><div id="ringkas"></div><button type="button" id="salin" class="kuning">Salin laporan</button><details><summary>Rincian</summary><pre id="log"></pre></details><form method="dialog"><button class="tutup">Tutup</button></form></dialog>
+<section id="salah" hidden role="alert"><h2 id="judulSalah"></h2><p id="isiSalah"></p><button type="button" id="cobaLagi" class="kuning">Coba lagi</button></section>
 <script src="lensa.js"></script><script src="selfie.js"></script></body></html>

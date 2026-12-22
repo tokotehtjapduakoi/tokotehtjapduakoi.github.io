@@ -1,21 +1,50 @@
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;font:1.0625rem/1.5 system-ui,-apple-system,sans-serif;background:#0B3B27;color:#F6EFDF;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-main{max-width:34rem;margin:auto}h1{font-size:2rem;line-height:1.1;margin:.2em 0}h2{font-size:1.4rem;line-height:1.2;margin:.4em 0}
-.lead{margin:0 0 1.2rem}.kecil{font-size:.95rem;color:#D9D3BE}
-fieldset{border:0;padding:0;margin:0 0 1rem}legend{font-weight:700;padding:0;margin-bottom:.4rem}
-.pil,.dua{display:flex;flex-wrap:wrap;gap:8px}.pil button{flex:1 1 auto}.dua button{flex:1 1 9rem}
-button{font:600 1.0625rem/1.2 system-ui,-apple-system,sans-serif;min-height:48px;padding:12px 16px;border-radius:12px;border:2px solid #6C9A83;background:transparent;color:#F6EFDF;touch-action:manipulation}
-button[aria-pressed=true]{background:#F6EFDF;color:#0B3B27;border-color:#F6EFDF}
-.utama{background:#C9A24B;border-color:#C9A24B;color:#1F2A25;width:100%;min-height:56px;font-size:1.2rem;margin-bottom:8px}.dua .utama{width:auto;margin:0}#ulang{width:100%}
-button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.cek{display:flex;gap:12px;align-items:center;min-height:48px;margin-bottom:.6rem}.cek input{width:24px;height:24px;flex:none;accent-color:#C9A24B}
-#bingkai{position:relative;background:#000;border-radius:14px;overflow:hidden}video,#efek{display:block;width:100%;max-height:62vh;object-fit:contain}.balik{transform:scaleX(-1)}
-#hitung{position:absolute;inset:0;display:grid;place-items:center;font-size:9rem;font-weight:800;text-shadow:0 2px 20px #000}
-#lensa{font-weight:700;margin:10px 0 0}#lensa.ya{color:#A6EBA9}#lensa.tidak,#lensaHasil.tidak{color:#1F2A25;background:#FFC9BE;padding:10px 12px;border-radius:10px}
-#aba{font-size:1.5rem;line-height:1.25;font-weight:700;min-height:2.6em;margin:8px 0}
-#galeri{display:grid;grid-template-columns:repeat(auto-fill,minmax(9rem,1fr));gap:8px;margin:0 0 14px}#galeri img{width:100%;display:block;border-radius:10px}
-details{margin-top:1.6rem}summary{min-height:44px;display:flex;align-items:center;color:#D9D3BE}pre{white-space:pre-wrap;word-break:break-word;font-size:.85rem;background:#072a1b;padding:12px;border-radius:10px}
-.geser{display:flex;gap:12px;align-items:center;min-height:52px;font-weight:700}.geser input{flex:1;height:36px;accent-color:#C9A24B}#atur{margin-bottom:10px}#galeri.satu{grid-template-columns:1fr}
-.kartu{background:#0E4D32;border-radius:12px;padding:12px;margin:0 0 10px}.kartu h3{margin:0 0 4px;font-size:1.05rem}.kartu p{overflow-wrap:anywhere;margin:0 0 6px;font-size:.95rem}.duaFoto{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.9rem}.duaFoto img{width:100%;display:block;border-radius:8px}#cek{width:100%}
-button:disabled{opacity:.6}
-#pindah{width:100%;margin-top:8px}
+/* Acuan pemilik: aplikasi Kamera iPhone. Hitam penuh, satu warna aktif (emas), teks sesedikit mungkin. */
+:root{--emas:#F2C14E;--lapis:rgba(20,20,20,.62);--redup:#B9B9B4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:#000;color:#fff;font:1rem/1.35 -apple-system,system-ui,"Segoe UI",sans-serif;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;touch-action:manipulation;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #fff;outline-offset:3px}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#pemandangan *,.pilihan svg,.sekarang svg{stroke-width:initial}
+#kamera{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none}
+header{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;min-height:52px;padding:0 6px}
+.ikon{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;position:relative}.ikon svg{width:26px;height:26px}
+#bantu[aria-pressed=true]{color:var(--emas)}#ketBantu{position:absolute;right:3px;bottom:5px;font-size:.75rem;font-weight:700}
+#aba{margin:0;text-align:center;font-weight:600;font-size:1.0625rem;line-height:1.2;text-wrap:balance}
+#jendela{position:relative;flex:1 1 0;min-height:0;display:grid;place-items:center;overflow:hidden}
+#jendela video,#efek{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;grid-area:1/1}.balik{transform:scaleX(-1)}
+#hitung{position:absolute;inset:0;display:grid;place-items:center;font-size:min(38vw,11rem);font-weight:200;font-variant-numeric:tabular-nums;text-shadow:0 4px 28px rgba(0,0,0,.6);pointer-events:none}
+#kilat{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}#kilat.ya{animation:kilat .22s ease-out}@keyframes kilat{0%{opacity:1}100%{opacity:0}}
+#lensa{position:absolute;bottom:14px;display:flex;gap:4px;padding:4px;border-radius:99px;background:var(--lapis)}
+#lensa button{width:44px;height:44px;border-radius:50%;font-weight:600;font-size:.9375rem}#lensa button[aria-pressed=true]{background:rgba(0,0,0,.72);color:var(--emas)}
+#lebih{position:absolute;bottom:14px;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 18px 0 14px;border-radius:99px;background:var(--emas);color:#1a1405;font-weight:700}#lebih svg{width:24px;height:24px;stroke-width:2.3}
+#gaya,#gayaHasil{display:flex;justify-content:center;gap:2px;padding:6px 8px 2px}
+#gaya button,#gayaHasil button{min-height:44px;padding:0 13px;font-weight:600;font-size:.9375rem;color:#fff;border-radius:99px;transition:color .16s}#gaya button[aria-pressed=true],#gayaHasil button[aria-pressed=true]{color:var(--emas);background:#1d1d1b}
+#bawah{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:8px 26px 18px}
+#bawah>span{display:none}#terakhir[hidden]+span{display:block}
+#terakhir{width:52px;height:52px;border-radius:9px;overflow:hidden}#terakhir img{width:100%;height:100%;object-fit:cover;display:block}
+#rana{width:78px;height:78px;border-radius:50%;border:4px solid #fff;padding:4px;transition:opacity .16s}#rana b{display:block;width:100%;height:100%;border-radius:50%;background:#fff;transition:transform .14s ease-out,border-radius .2s ease-out,background-color .2s}
+#rana:active b{transform:scale(.9)}#rana:disabled{opacity:.35}#rana.jalan b{transform:scale(.46);border-radius:26%;background:#F0453A}
+.besar{justify-self:end;width:52px;height:52px;background:#262624}#kamera.rekam #gaya,#kamera.rekam #balik,#kamera.rekam #terakhir,#kamera.rekam #info,#kamera.rekam #bantu,#kamera.rekam #lensa,#kamera.rekam #lebih{visibility:hidden}
+/* jalur sapuan: kotak kiri & kanan terisi saat HP diputar */
+#jalur{position:absolute;left:12px;right:12px;bottom:16px;height:84px;display:flex;justify-content:center;gap:3px}
+#jalur canvas{height:100%;border-radius:4px;flex:none;outline:2px solid #fff;outline-offset:-2px}#jalur i{--isi:0;flex:0 1 92px;border:2px solid rgba(255,255,255,.75);border-radius:4px;background:linear-gradient(var(--emas),var(--emas)) no-repeat rgba(0,0,0,.5);background-size:calc(var(--isi)*100%) 100%}
+#jalur i:first-child{background-position:right}#jalur i:last-child{background-position:left}#jalur i.jadi{background:var(--emas);border-color:var(--emas)}
+/* hasil: pola "Ulangi / Simpan" yang sudah dikenal di iPhone */
+#hasil{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#fotoBesar{flex:1 1 0;min-height:0;display:grid;place-items:center;padding:8px 0}#besar{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;transition:opacity .16s}#besar.tunggu{opacity:.45}
+#strip{display:flex;gap:6px;justify-content:center;padding:4px 0}#strip:empty{display:none}#strip button{width:48px;height:60px;border-radius:7px;overflow:hidden;opacity:.6}#strip button[aria-pressed=true]{opacity:1;outline:3px solid var(--emas);outline-offset:-3px}#strip img{width:100%;height:100%;object-fit:cover;display:block}
+#lengkungBaris{display:flex;align-items:center;gap:14px;padding:0 26px;min-height:48px;font-size:.9375rem;font-weight:600}#lengkung{flex:1;min-width:0;height:44px;accent-color:var(--emas)}
+#aksi{display:flex;justify-content:space-between;align-items:center;padding:8px 22px 18px;gap:14px}#ulangi{min-height:52px;padding:0 14px 0 4px;font-size:1.125rem;font-weight:500}
+#simpan,.kuning{min-height:52px;padding:0 30px;border-radius:99px;background:var(--emas);color:#1a1405;font-weight:700;font-size:1.125rem}#simpan:disabled{background:#3a3a37;color:var(--redup)}
+dialog{border:0;color:#fff;background:#1c1c1a;padding:22px 18px calc(16px + env(safe-area-inset-bottom));width:100%;max-width:30rem;margin:auto auto 0;border-radius:22px 22px 0 0;max-height:88vh;overflow:auto;overscroll-behavior:contain}dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog[open]{animation:naik .24s cubic-bezier(.2,.8,.2,1)}@keyframes naik{from{transform:translateY(40px);opacity:.4}}
+h2{margin:0 0 14px;font-size:1.375rem;line-height:1.2}
+.pilihan{display:block;width:100%;text-align:left;border-radius:16px;overflow:hidden;background:#2b2b28;margin-bottom:12px}.pilihan svg{width:100%;aspect-ratio:2.5}.pilihan span{display:block;padding:11px 16px 14px}.pilihan b{display:block;font-size:1.125rem}.pilihan small{font-size:.9375rem;color:#D3D3CC}
+.sekarang{display:flex;gap:14px;align-items:center;font-size:.9375rem;color:#D3D3CC;margin:4px 0 8px}.sekarang svg{width:54px;height:72px;border-radius:8px;flex:none}
+.tutup{width:100%;min-height:48px;font-weight:600;font-size:1.0625rem}
+#ringkas p{margin:0 0 10px}#ringkas b{display:block}#salin{width:100%}summary{min-height:48px;display:flex;align-items:center;color:#D3D3CC}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8125rem;margin:0;color:#D3D3CC}
+#salah{position:fixed;inset:0;background:#000;display:grid;align-content:center;justify-items:center;text-align:center;gap:6px;padding:28px}#salah p{max-width:24rem;margin:0 0 18px;color:#D3D3CC}
+@media (orientation:landscape) and (max-height:560px){#kamera,#hasil{flex-direction:row}header{grid-template-columns:52px;grid-template-rows:52px 1fr 52px;min-height:0}#aba{position:absolute;left:64px;right:190px;top:10px;z-index:2;text-shadow:0 1px 8px #000}#bantu{grid-row:3}
+ footer{display:flex;flex-direction:row-reverse}#gaya{flex-direction:column}#bawah{grid-template-columns:auto;grid-template-rows:1fr auto 1fr;justify-items:center;padding:12px}.besar{justify-self:center;align-self:end}#terakhir{align-self:start}#atur{align-self:center}#aksi{flex-direction:column-reverse;justify-content:center}#strip{flex-direction:column}#gayaHasil{flex-direction:column}#lengkungBaris{padding:0 8px;width:190px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
