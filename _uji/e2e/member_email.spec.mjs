@@ -42,7 +42,7 @@ test("daftar pakai email: akhiran, nama lengkap, kode 6 angka, member tanpa nomo
     await page.getByRole("heading", { name: "Cek emailmu" }).waitFor();
     await page.getByLabel("Kode dari email").fill("000000");
     await page.getByRole("button", { name: "Masuk & tarik kartu" }).click();
-    await page.getByText(/Kode salah atau sudah lewat/).waitFor();
+    await page.getByText(/Kode salah atau sudah kedaluwarsa/).waitFor();
     await page.getByLabel("Kode dari email").fill("");
     await page.screenshot({ path: path.join(LAYAR, `me2-cek-email-${tema}.png`), fullPage: true });
     await page.getByLabel("Kode dari email").fill(await kodeDari(server, email));
