@@ -24,7 +24,7 @@ def test_persen_klaim_per_kasir_dan_hari(db, stok):
     # nota batal tidak dihitung
     db.sql(f"update pos_notas set status = 'batal' where id = '{notas[3]['id']}'")
     assert [(x["issued"], x["claimed"]) for x in j(db, f"select pos_klaim_kasir({H} - 30, {H})", stok.pemilik)["per_kasir"]] == [(3, 3)]
-    assert j(db, f"select pos_klaim_kasir({H} + 1, {H} + 1)", stok.pemilik) == {"per_kasir": [], "per_hari": []}
+    assert j(db, f"select pos_klaim_kasir({H} + 1, {H} + 1)", stok.pemilik) == {"per_kasir": [], "per_hari": [], "staf_sendiri": []}
 
 
 def test_khusus_pemilik_dan_rentang(db, stok):
