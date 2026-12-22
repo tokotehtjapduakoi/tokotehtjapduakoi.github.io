@@ -67,13 +67,22 @@
     return s.pemain.map((p, i) => i).sort((a, b) => (b === s.pemenang) - (a === s.pemenang) || s.pemain[b].pos - s.pemain[a].pos || a - b);
   }
 
+  // Simpanan dari HP hanya dipakai kalau bentuk dan angkanya masuk akal (rusak atau diubah = diabaikan).
+  function cekState(s) {
+    if (!s || !Array.isArray(s.pemain) || s.pemain.length < 2 || s.pemain.length > 4 || s.selesai) return false;
+    if (!Number.isInteger(s.giliran) || s.giliran < 0 || s.giliran >= s.pemain.length) return false;
+    if (s.enam !== 0 && s.enam !== 1 && s.enam !== 2) return false;
+    if (!Number.isInteger(s.lemparan) || s.lemparan < 0) return false;
+    return s.pemain.every((p) => p && typeof p.jenis === "string" && Number.isInteger(p.pos) && p.pos >= 0 && p.pos < AKHIR && !PAPAN.jembatan[p.pos] && !PAPAN.arus[p.pos]);
+  }
+
   // rng berbiji (mulberry32) untuk uji; UI memakai daduAcak (crypto).
   function rng(seed) { let t = seed >>> 0; return () => { t = (t + 0x6D2B79F5) >>> 0; let x = Math.imul(t ^ (t >>> 15), 1 | t); x ^= x + Math.imul(x ^ (x >>> 7), 61 | x); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
   const dadu = (r) => 1 + Math.floor(r() * 6);
   // 252 = 42*6: angka >= 252 dibuang supaya tiap sisi tepat 1/6
   function daduAcak() { const b = new Uint8Array(1); do globalThis.crypto.getRandomValues(b); while (b[0] >= 252); return 1 + (b[0] % 6); }
 
-  const api = { PAPAN, AKHIR, keRC, keKotak, cekPapan, gerak, mulai, lempar, peringkat, rng, dadu, daduAcak };
+  const api = { PAPAN, AKHIR, keRC, keKotak, cekPapan, gerak, mulai, lempar, peringkat, cekState, rng, dadu, daduAcak };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.UlarInti = api;
 })(typeof window !== "undefined" ? window : globalThis);

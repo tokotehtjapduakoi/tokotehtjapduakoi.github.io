@@ -125,3 +125,19 @@ test("dadu kripto: nilai 1..6 dari crypto.getRandomValues tanpa bias", () => {
   for (let i = 0; i < 500; i++) { const d = U.daduAcak(); assert.ok(d >= 1 && d <= 6); vals.add(d); }
   assert.equal(vals.size, 6);
 });
+
+test("simpanan: yang wajar diterima; rusak, selesai, atau diubah ditolak", () => {
+  const s = U.lempar(U.mulai(P("orang", "komputer")), 3).s;
+  assert.equal(U.cekState(JSON.parse(JSON.stringify(s))), true);
+  const ubah = (f) => { const x = JSON.parse(JSON.stringify(s)); f(x); return U.cekState(x); };
+  assert.equal(U.cekState(null), false);
+  assert.equal(ubah((x) => { x.pemain[0].pos = 100; }), false);          // sudah di 100 tapi belum "selesai"
+  assert.equal(ubah((x) => { x.pemain[0].pos = 4; }), false);            // berdiri di kaki jembatan
+  assert.equal(ubah((x) => { x.pemain[0].pos = 17; }), false);           // berdiri di kepala arus
+  assert.equal(ubah((x) => { x.pemain[1].pos = -1; }), false);
+  assert.equal(ubah((x) => { x.pemain[1].pos = "9"; }), false);
+  assert.equal(ubah((x) => { x.giliran = 2; }), false);
+  assert.equal(ubah((x) => { x.enam = 3; }), false);
+  assert.equal(ubah((x) => { x.pemain.push({}, {}, {}); }), false);
+  assert.equal(ubah((x) => { x.selesai = true; }), false);
+});
