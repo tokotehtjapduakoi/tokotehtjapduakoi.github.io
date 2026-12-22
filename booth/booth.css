@@ -666,7 +666,7 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 .kisi-frame img{display:block;height:min(32dvh,270px);width:auto;max-width:100%;object-fit:contain;border-radius:3px;box-shadow:0 10px 26px rgba(0,0,0,.4)}
 .kisi-frame.mendatar .kartu-tema{width:min(31%,300px)}.kisi-frame.mendatar img{height:auto;width:100%}
 .kisi-frame .kartu-tema[aria-busy=true] img{opacity:.5}
-@media (orientation:portrait){.kisi-frame img{height:min(22dvh,250px)}.kisi-frame.mendatar .kartu-tema{width:calc(50% - 8px)!important}}
+@media (orientation:portrait){.kisi-frame img{height:min(22dvh,250px)}.kisi-tema.kisi-frame .kartu-tema{width:calc(20% - 8px)}.kisi-frame.mendatar .kartu-tema{width:calc(50% - 8px)!important}} /* 9 desain: 5 + 4, tidak tertutup tombol */
 @media (max-width:600px){.kisi-frame .kartu-tema{width:calc(50% - 8px)!important}}
 
 /* Lensa fisheye & suasana: pratinjau langsung menutupi video, pilihan di atas tombol jepret */
