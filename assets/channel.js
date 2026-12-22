@@ -24,20 +24,36 @@
     var siaran = q === "palsu-siaran";
     return Promise.resolve({
       mode: siaran ? "siaran" : "bawaan",
-      track: { id: "palsu-1", title: siaran ? "Teh Tarik Sore (diputar pemilik)" : "Teh Tarik Sore",
+      track: { id: "palsu-1", title: "Teh Tarik Sore",
         artist: "Tjap Dua Koi", cover_url: null, duration_ms: null,
         url: dasar + "assets/musik-teh-tarik-sore.mp3", url_hemat: null },
       started_at: t0.toISOString(), offset_ms: 0, server_now: new Date().toISOString(),
       next_check_ms: 30000
     });
   }
+  // Mesin asli (chat Lagu Acara, 23 Des): RPC publik channel_now + link file dari r2-sign mode "channel".
+  // Dipanggil lewat fetch biasa supaya beranda tidak perlu memuat supabase-js.
+  var K = window.KOLAM_CONFIG || {};
+  var SB = C.supabaseUrl || K.supabaseUrl, KEY = C.supabaseKey || K.supabaseKey;
+  var STATION = tempat === "kolam" ? (C.stationKolam || "kolam") : (C.station || "koi");
+  function sesi() { // uuid acak untuk hitungan pendengar; dikirim hanya saat audio benar-benar berbunyi
+    if (!(mendengar && audio && !audio.paused)) return null;
+    try { var v = sessionStorage.getItem("koi.channel.sesi"); if (!v) sessionStorage.setItem("koi.channel.sesi", v = crypto.randomUUID()); return v; } catch (e) { return null; }
+  }
+  function kirim(path, body) {
+    return fetch(SB + path, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+  }
   function ambilAsli() {
-    var sb = window.supabase && window.KOI_CONFIG && window.KOI_CONFIG.supabase;
-    if (!sb || !window.supabase.createClient) return Promise.reject(new Error("tanpa supabase"));
-    var k = ambilAsli.k || (ambilAsli.k = window.supabase.createClient(sb.url, sb.anonKey, { auth: { persistSession: false } }));
-    var st = tempat === "kolam" ? (C.stationKolam || "kolam") : (C.station || "koi");
-    return k.rpc("channel_now", { p_station: st, p_hemat: hemat })
-      .then(function (r) { if (r.error) throw r.error; return r.data; });
+    if (!SB || !KEY) return Promise.reject(new Error("tanpa supabase"));
+    return kirim("/rest/v1/rpc/channel_now", { p_station: STATION, p_hemat: hemat, p_sesi: sesi() });
+  }
+  // Link file diminta hanya saat Dengar diketuk / lagu berganti / link hampir kedaluwarsa (hemat kuota Edge Function).
+  function linkFile(t) {
+    if (t.url) return Promise.resolve(t.url_hemat || t.url); // data palsu
+    var key = t.r2_key_hemat || t.r2_key; // mutu hemat bawaan
+    return kirim("/functions/v1/r2-sign", { mode: "channel", op: "putar", station: STATION, files: [key] })
+      .then(function (j) { var u = j && j.urls && j.urls[key]; if (!u) throw new Error("tanpa link"); return u; });
   }
   var ambil = palsu ? ambilPalsu : ambilAsli;
 
@@ -110,7 +126,7 @@
 
   function isiTeks() {
     var t = (data && data.track) || {};
-    var judul = String(t.title || "").slice(0, 120), artis = String(t.artist || "").slice(0, 80);
+    var judul = String(t.title || "").slice(0, 120), artis = String(t.artist || "").slice(0, 60);
     var siaran = data && data.mode === "siaran";
     $(".ch__langsung").hidden = !siaran;
     $(".ch__label-isi").textContent = siaran ? "Langsung dari Koi" : "Sedang diputar di Koi";
@@ -126,6 +142,7 @@
   }
 
   function posisiDetik() {
+    if (data.status === "paused") return Math.max(0, (data.position_ms || 0) / 1000);
     var lalu = Date.now() + skew - Date.parse(data.started_at);
     var s = ((data.offset_ms || 0) + lalu) / 1000;
     if (audio && isFinite(audio.duration) && audio.duration > 0) s = s % audio.duration; // bawaan berulang dari jam server
@@ -153,12 +170,16 @@
     if (!d || !d.track) { el.hidden = true; return; }
     var gantiLagu = !data || !data.track || data.track.id !== d.track.id;
     data = d; gagal = 0;
-    skew = d.server_now ? Date.parse(d.server_now) - Date.now() : 0;
+    skew = d.server_now_ms ? d.server_now_ms - Date.now() : d.server_now ? Date.parse(d.server_now) - Date.now() : 0;
     isiTeks();
     aturBawah();
     if (mendengar && !gantiLagu && Date.now() - dipasang > 50 * 60000) gantiLagu = true; // link file berlaku 1 jam: pasang link baru
     if (mendengar && gantiLagu) { srLive.textContent = "Lagu berganti: " + (d.track.title || ""); pasangSumber(); }
-    else if (mendengar) samakan();
+    else if (mendengar && audio) { // pemilik menjeda / melanjutkan siaran
+      if (d.status === "paused" && !audio.paused) { audio.pause(); samakan(); }
+      else if (d.status !== "paused" && audio.paused) audio.play().catch(function () {});
+      samakan();
+    }
   }
 
   function cek() {
@@ -174,10 +195,14 @@
 
   function pasangSumber() {
     var t = data.track;
-    audio.src = t.url_hemat || t.url; // mutu hemat bawaan (pemilik 23 Des: hemat data di balik layar)
-    dipasang = Date.now();
-    var p = audio.play();
-    if (p && p.catch) p.catch(function (e) { if (!e || e.name !== "AbortError") status("Belum bisa diputar.", true); });
+    linkFile(t).then(function (u) {
+      if (!mendengar || !data.track || data.track.id !== t.id) return; // sudah berhenti / lagu sudah berganti lagi
+      audio.src = u; // mutu hemat bawaan (pemilik 23 Des: hemat data di balik layar, tanpa ditulis ke pelanggan)
+      dipasang = Date.now();
+      if (data.status === "paused") { status(""); return; }
+      var p = audio.play();
+      if (p && p.catch) p.catch(function (e) { if (!e || e.name !== "AbortError") status("Belum bisa diputar.", true); });
+    }, function () { status("Sinyal lemah.", true); });
   }
 
   function mulai() {
