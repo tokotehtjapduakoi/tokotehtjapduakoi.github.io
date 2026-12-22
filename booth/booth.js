@@ -542,7 +542,7 @@ async function simpan(){
     prog(100);S.fotoUrl=URL.createObjectURL(foto);ke("hasil");G.stempel();Rasa.rasa("sukses");
   }catch(e){S.galat=pesanGalat(e);S.ulangi=()=>simpan();ke("galat")}
 }
-const urlQr=()=>I.urlMemori(CFG.memoriUrl||new URL("m/",location.href).href,S.hasil.token);
+const urlQr=()=>{const u=new URL(CFG.memoriUrl||new URL("m/",location.href).href);if(S.lang==="en")u.searchParams.set("lang","en");return I.urlMemori(u.href,S.hasil.token)};
 
 /* Struk ke printer thermal Bluetooth (cetak.js), QR kenangan ikut tercetak di bawahnya.
    Tanpa Bluetooth di browser: gambar struk diunduh untuk dicetak lewat aplikasi printer. */

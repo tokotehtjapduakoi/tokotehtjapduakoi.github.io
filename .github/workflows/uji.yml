@@ -41,7 +41,7 @@ jobs:
         working-directory: _uji
         run: |
           set -o pipefail
-          sudo env PATH="$PATH" PLAYWRIGHT_BROWSERS_PATH=/opt/pw node --test test_kode_js.mjs test_email_cepat.mjs test_kirim_nota_wa.mjs test_kirim_nota_email.mjs test_kode_email.mjs test_booth_inti.mjs test_booth_cetakan_hidup.mjs test_booth_cermin.mjs test_mahjong_inti.mjs e2e/*.spec.mjs 2>&1 | tee /tmp/e2e.txt
+          sudo env PATH="$PATH" PLAYWRIGHT_BROWSERS_PATH=/opt/pw node --test test_kode_js.mjs test_email_cepat.mjs test_kirim_nota_wa.mjs test_kirim_nota_email.mjs test_kode_email.mjs test_booth_inti.mjs test_booth_cetakan_hidup.mjs test_booth_cermin.mjs test_booth_memori_bahasa.mjs test_mahjong_inti.mjs e2e/*.spec.mjs 2>&1 | tee /tmp/e2e.txt
       - name: Tangkapan layar uji (artefak "layar")
         if: success() || failure()
         uses: actions/upload-artifact@v4

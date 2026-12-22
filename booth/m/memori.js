@@ -4,7 +4,8 @@
 const CFG=window.BOOTH_CONFIG||{},I=window.BoothInti;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const en=/^en\b/i.test(navigator.language||"");
+/* Bahasa ikut pilihan tamu di booth (?lang=en), bukan bahasa HP: banyak HP pelanggan berbahasa Inggris. */
+const en=/(^|[?&])lang=en\b/i.test(location.search||"");
 const G=window.Gerak||{stempel(){},centang(){},toast(){},getar(){},layar(){}};
 const T=en?{tidak:"This memory can't be found",tidakIsi:"Check that the QR was scanned completely.",habis:"This memory has expired",
   habisIsi:"Memories are stored for a limited time, then deleted for your privacy.",cabut:"This memory is no longer available",cabutIsi:"Our shop has withdrawn this memory. Ask our crew if you need help.",sinyal:"Your connection dropped. Try again once you are back online.",
