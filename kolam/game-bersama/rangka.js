@@ -1,0 +1,148 @@
+/* Rangka bersama game Kolam Koi (Congklak, Pasangan, Ular Tangga, ...): kepala halaman, bunyi + getar,
+   simpan di HP, tutorial 3 langkah, tanya ya/tidak, pengumuman untuk pembaca layar, momen menang.
+   Tanpa database. Semua teks dari pemain wajib lewat textContent (fungsi di sini tidak menerima HTML dari pemain). */
+(function (g) {
+  "use strict";
+  var doc = document;
+  // MATI sampai pemilik menentukan hadiah dan kuota. Skor game tidak pernah ditukar poin atau uang.
+  var HADIAH = false;
+
+  /* ---------- mode ringan ---------- */
+  var kurangi = !!(g.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  function ringan() { return kurangi || !!(g.Gerak && g.Gerak.ringan && g.Gerak.ringan()); }
+  function tandaiRingan() { doc.documentElement.classList.toggle("gm-ringan", ringan()); }
+  // gerak.js bisa menyalakan mode ringan belakangan (fps rendah di detik pertama)
+  g.addEventListener("gerak-ringan", tandaiRingan);
+  if (g.matchMedia) { try { matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", function (e) { kurangi = e.matches; tandaiRingan(); }); } catch (e) {} }
+
+  /* ---------- simpan di HP ---------- */
+  function muat(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function simpan(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  function hapus(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  // "Terakhir dimainkan" untuk tab Game Kolam
+  function catat(id) {
+    var a = (muat("kk_game_terakhir") || []).filter(function (x) { return x && x.id !== id; });
+    a.unshift({ id: id, t: Date.now() }); simpan("kk_game_terakhir", a.slice(0, 6));
+  }
+
+  /* ---------- bunyi + getar (pola kolam/mahjong/rasa.js) ---------- */
+  var KUNCI_BISU = "kk-game-bisu", ctx = null, bisu = muat(KUNCI_BISU) === 1;
+  function audio() {
+    if (bisu) return null;
+    var AC = g.AudioContext || g.webkitAudioContext; if (!AC) return null;
+    if (!ctx) { try { ctx = new AC(); } catch (e) { return null; } }
+    if (ctx.state === "suspended") ctx.resume().catch(function () {});
+    return ctx;
+  }
+  function nada(f, mulai, lama, o) {
+    var a = audio(); if (!a) return; o = o || {};
+    var t = a.currentTime + (mulai || 0), osc = a.createOscillator(), v = a.createGain();
+    osc.type = o.tipe || "triangle"; osc.frequency.setValueAtTime(f, t);
+    if (o.turun) osc.frequency.exponentialRampToValueAtTime(f * o.turun, t + lama);
+    v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(o.vol || 0.05, t + 0.008); v.gain.exponentialRampToValueAtTime(0.0001, t + lama);
+    osc.connect(v).connect(a.destination); osc.start(t); osc.stop(t + lama + 0.02);
+  }
+  var saklar = null, iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  function getar(p) {
+    if (navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} return; }
+    if (!iOS) return; // iPhone: sakelar tersembunyi memberi getar halus (iOS 18)
+    if (!saklar) {
+      saklar = doc.createElement("label"); saklar.setAttribute("aria-hidden", "true");
+      saklar.style.cssText = "position:fixed;left:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none";
+      saklar.innerHTML = '<input type="checkbox" switch tabindex="-1">'; doc.body.appendChild(saklar);
+    }
+    try { saklar.click(); } catch (e) {}
+  }
+  var Bunyi = {
+    tik: function () { nada(1500, 0, 0.05, { turun: 0.6, vol: 0.04 }); getar(10); },
+    // nada naik sedikit tiap biji/langkah (i = urutan) supaya rentetan terasa hidup
+    taruh: function (i) { nada(520 + ((i || 0) % 8) * 45, 0, 0.06, { tipe: "sine", vol: 0.035 }); },
+    bagus: function () { nada(880, 0, 0.09, { vol: 0.05 }); nada(1320, 0.07, 0.14, { vol: 0.045 }); getar(18); },
+    salah: function () { nada(220, 0, 0.16, { tipe: "sine", turun: 0.7, vol: 0.06 }); getar([40, 40, 40]); },
+    menang: function () { [523, 659, 784, 1047].forEach(function (f, i) { nada(f, i * 0.09, 0.22, { vol: 0.05 }); }); nada(1568, 0.38, 0.4, { tipe: "sine", vol: 0.03 }); getar([20, 50, 20, 50, 60, 80, 120]); },
+    kalah: function () { nada(392, 0, 0.2, { tipe: "sine", vol: 0.045 }); nada(330, 0.16, 0.3, { tipe: "sine", vol: 0.04 }); getar(30); },
+    get bisu() { return bisu; },
+    setBisu: function (v) { bisu = !!v; simpan(KUNCI_BISU, bisu ? 1 : 0); if (!bisu) nada(1200, 0, 0.06, { vol: 0.04 }); }
+  };
+
+  /* ---------- kepala halaman + ikon ---------- */
+  var IK = {
+    balik: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+    bunyi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10z"/><path d="M16 9c1.5 1.6 1.5 4.4 0 6M18.6 6.5c3 3 3 8 0 11"/></svg>',
+    bisu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>'
+  };
+  // judul: teks tetap dari kode (bukan dari pemain). balik: tautan kembali; "#" = ditangani halaman lewat #kembali.
+  function kepala(judul, o) {
+    o = o || {};
+    return '<header class="top gm-top"><div class="brand"><a class="back" id="kembali" href="' + (o.balik || "../?tab=game") + '" aria-label="' + (o.label || "Kembali ke Kolam Koi") + '">' + IK.balik + '</a>' +
+      '<div><span class="tjap">TJAP DUA KOI</span><h1>' + judul + '</h1></div>' +
+      '<button type="button" class="gm-bisu" id="gm-bisu" aria-pressed="' + (bisu ? "true" : "false") + '" aria-label="' + (bisu ? "Nyalakan bunyi" : "Matikan bunyi") + '">' + (bisu ? IK.bisu : IK.bunyi) + '</button></div></header>';
+  }
+  doc.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("#gm-bisu"); if (!b) return;
+    Bunyi.setBisu(!bisu);
+    b.setAttribute("aria-pressed", bisu ? "true" : "false"); b.setAttribute("aria-label", bisu ? "Nyalakan bunyi" : "Matikan bunyi"); b.innerHTML = bisu ? IK.bisu : IK.bunyi;
+  });
+
+  /* ---------- pengumuman untuk pembaca layar ---------- */
+  var live = null;
+  function umumkan(teks) {
+    if (!live) { live = doc.createElement("div"); live.className = "gm-sr"; live.setAttribute("role", "status"); live.setAttribute("aria-live", "polite"); doc.body.appendChild(live); }
+    live.textContent = ""; setTimeout(function () { live.textContent = teks; }, 40);
+  }
+
+  /* ---------- dialog: tutorial dan tanya ---------- */
+  function dialog(kelas) {
+    var d = doc.createElement("dialog"); d.className = "gm-dialog " + (kelas || ""); doc.body.appendChild(d);
+    d.addEventListener("close", function () { d.remove(); });
+    return d;
+  }
+  function el(tag, kelas, teks) { var e = doc.createElement(tag); if (kelas) e.className = kelas; if (teks != null) e.textContent = teks; return e; }
+  // langkah: [{judul, teks, gambar}] ; gambar = SVG tetap dari kode game. Mengembalikan Promise saat ditutup.
+  function tutorial(nama, langkah) {
+    return new Promise(function (selesai) {
+      var d = dialog("gm-tutor"), i = 0;
+      var gambar = el("div", "gm-tutor-gambar"), no = el("p", "gm-tutor-no"), h = el("h2"), p = el("p", "gm-tutor-teks");
+      var bar = el("div", "gm-dialog-aksi"), lewati = el("button", "btn ghost sm", "Lewati"), lanjut = el("button", "btn sm");
+      lewati.type = lanjut.type = "button"; bar.append(lewati, lanjut); d.append(gambar, no, h, p, bar);
+      d.setAttribute("aria-label", "Cara main " + nama);
+      function isi() {
+        var s = langkah[i]; gambar.innerHTML = s.gambar || ""; no.textContent = "Langkah " + (i + 1) + " dari " + langkah.length;
+        h.textContent = s.judul; p.textContent = s.teks; lanjut.textContent = i === langkah.length - 1 ? "Mulai main" : "Lanjut";
+        lewati.hidden = i === langkah.length - 1;
+      }
+      lanjut.onclick = function () { Bunyi.tik(); if (i < langkah.length - 1) { i++; isi(); } else d.close(); };
+      lewati.onclick = function () { d.close(); };
+      d.addEventListener("close", function () { selesai(); });
+      isi(); d.showModal(); lanjut.focus();
+    });
+  }
+  // Pengganti confirm(): Promise<boolean>. Escape / ketuk luar = tidak.
+  function tanya(teks, ya, tidak) {
+    return new Promise(function (jawab) {
+      var d = dialog("gm-tanya"), p = el("p", "gm-tanya-teks", teks), bar = el("div", "gm-dialog-aksi");
+      var bt = el("button", "btn ghost sm", tidak || "Batal"), by = el("button", "btn sm", ya || "Ya"), hasil = false;
+      bt.type = by.type = "button"; bar.append(bt, by); d.append(p, bar);
+      by.onclick = function () { hasil = true; d.close(); }; bt.onclick = function () { d.close(); };
+      d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
+      d.addEventListener("close", function () { jawab(hasil); });
+      d.showModal(); bt.focus();
+    });
+  }
+
+  /* ---------- momen menang: konfeti kecil + seekor koi brand berenang melintas (sekali) ---------- */
+  function rayakan(jangkar) {
+    Bunyi.menang();
+    if (kurangi) return; // "kurangi gerakan": tanpa efek
+    if (g.Gerak && g.Gerak.gembira && jangkar) g.Gerak.gembira(jangkar, { n: ringan() ? 10 : 26, bintang: true });
+    if (ringan()) return;
+    var k = doc.createElement("img"); k.className = "gm-koi-lewat"; k.alt = ""; k.setAttribute("aria-hidden", "true");
+    k.src = "../../assets/koi/pyang.webp"; k.width = 160; k.height = 160;
+    k.addEventListener("animationend", function () { k.remove(); }); k.addEventListener("error", function () { k.remove(); });
+    doc.body.appendChild(k);
+  }
+
+  tandaiRingan();
+  g.GameRangka = { HADIAH: HADIAH, ringan: ringan, muat: muat, simpan: simpan, hapus: hapus, catat: catat, Bunyi: Bunyi, kepala: kepala,
+    umumkan: umumkan, tutorial: tutorial, tanya: tanya, rayakan: rayakan, el: el };
+})(window);

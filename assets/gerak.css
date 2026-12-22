@@ -92,6 +92,7 @@
 /* hanya bagian yang masih di bawah layar yang disembunyikan (kelas g-tunggu dari JS), jadi tanpa JS semua tetap tampil */
 .g-muncul{transition:opacity .45s ease,translate .45s cubic-bezier(.2,.8,.2,1)}
 .g-muncul.g-tunggu{opacity:0;translate:0 18px}
+.g-muncul.g-tunggu:focus-within{opacity:1;translate:none} /* fokus keyboard tidak boleh jatuh ke bagian yang belum muncul (poles 22 Des) */
 
 /* ---------- penanda offline ---------- */
 .g-offline{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:9993;pointer-events:none;
