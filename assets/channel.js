@@ -56,18 +56,19 @@
       '<span class="ch__piring" aria-hidden="true"><img alt="" width="18" height="18" src="' + dasar + 'assets/logo.png"></span>' +
       '<div class="ch__teks"><span class="ch__label"><i class="ch__langsung" hidden></i><span class="ch__label-isi"></span></span>' +
       '<span class="ch__judul"></span></div>' +
+      '<button type="button" class="ch__btn ch__btn--alus ch__btn--ikon ch__ikon-bisu" aria-pressed="false" aria-label="Bisukan channel Koi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h4l5-4v13l-5-4H4z"/><path class="gel" d="M16.5 9a4 4 0 0 1 0 6"/></svg></button>' +
+      '<button type="button" class="ch__btn ch__btn--alus ch__btn--ikon ch__ikon-stop" aria-label="Berhenti dengar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
       '<button type="button" class="ch__btn ch__btn--dengar">' + IKON_MAIN + '<span>Dengar</span></button>' +
     '</div>' +
     '<p class="ch__awal" hidden></p>' +
+    '<p class="ch__status" aria-live="polite"></p>' +
     '<div class="ch__panel">' +
       '<p class="ch__sumber"></p>' +
-      '<p class="ch__status" aria-live="polite"></p>' +
       '<div class="ch__aksi">' +
         '<button type="button" class="ch__btn ch__btn--bisu" aria-pressed="false">Bisu</button>' +
         '<button type="button" class="ch__btn ch__btn--alus ch__btn--kecil">Kecilkan</button>' +
         '<button type="button" class="ch__btn ch__btn--alus ch__btn--stop">Berhenti</button>' +
       '</div>' +
-      '<p class="ch__catatan"></p>' +
     '</div>' +
     '<span class="sr" aria-live="polite"></span>';
   // Beranda: chip masuk ke alur halaman di bawah jam buka (sebelum papan kapur), bukan melayang.
@@ -102,7 +103,9 @@
     var nav = document.querySelector("nav.tabs");
     var tinggi = nav && nav.getClientRects().length && getComputedStyle(nav).position === "fixed" ? nav.offsetHeight : 0;
     el.style.setProperty("--ch-bawah", tinggi + "px");
-    document.body.style.setProperty("--ch-ruang", (el.offsetHeight + tinggi + 16) + "px");
+    var ruang = el.hidden ? 0 : el.offsetHeight + tinggi + 16;
+    document.body.style.setProperty("--ch-ruang", ruang + "px");
+    if (tempat === "kolam") document.documentElement.style.scrollPaddingBottom = ruang ? ruang + "px" : "";
   }
 
   var dipasang = 0, data = null, audio = null, skew = 0, gagal = 0, cekT = 0, mendengar = false;
@@ -118,8 +121,12 @@
     var awal = $(".ch__awal"); // sebelum ketukan pertama: info kuota
     awal.hidden = pernah || mendengar;
     awal.textContent = "Dengar pakai " + (hemat ? "±0,5" : "±1") + " MB per menit. Wi-Fi lebih hemat.";
-    $(".ch__sumber").textContent = (artis ? artis + ". " : "") + (siaran ? "Pemilik sedang memutar lagu ini di karavan." : "Daftar lagu Koi, diputar bergantian.");
-    $(".ch__catatan").textContent = hemat ? "Mode hemat: ±0,5 MB per menit." : "±1 MB per menit. Pakai Wi-Fi lebih hemat.";
+    var mb = (hemat ? "±0,5" : "±1") + " MB/menit";
+    $(".ch__sumber").textContent = [artis, siaran ? "diputar pemilik di karavan" : "daftar lagu Koi", mb].filter(Boolean).join(" · ");
+    if (tempat === "kolam") { // Kolam: satu baris; info kuota masuk baris kecil sebelum ketukan pertama
+      awal.hidden = true;
+      $(".ch__label-isi").textContent = siaran ? "Langsung dari Koi" : (pernah || mendengar ? "Sedang diputar di Koi" : "Diputar di Koi · " + mb);
+    }
     bDengar.setAttribute("aria-label", "Dengar " + (judul || "lagu Koi"));
     if (mendengar && "mediaSession" in navigator && window.MediaMetadata) {
       navigator.mediaSession.metadata = new MediaMetadata({ title: judul, artist: artis || "Tjap Dua Koi",
@@ -184,7 +191,7 @@
 
   function mulai() {
     if (!data) return;
-    if (mendengar) { el.classList.add("is-buka"); aturBawah(); return; } // sudah mendengar: cukup buka panel
+    if (mendengar) { if (tempat !== "kolam") el.classList.add("is-buka"); aturBawah(); return; } // sudah mendengar: cukup buka panel
     if (!audio) {
       audio = new Audio();
       audio.preload = "none";
@@ -199,7 +206,7 @@
     var sx = document.querySelector(".tombol-suasana[aria-pressed='true']"); if (sx) sx.click();
     mendengar = true;
     try { localStorage.setItem(KUNCI, "1"); } catch (e) {}
-    el.classList.add("is-buka");
+    el.classList.add(tempat === "kolam" ? "is-dengar" : "is-buka");
     status("Menyamakan lagu…");
     isiTeks(); pasangSumber(); aturBawah(); cek();
   }
@@ -207,10 +214,10 @@
   function berhenti() {
     mendengar = false;
     if (audio) { audio.pause(); audio.removeAttribute("src"); audio.load(); }
-    el.classList.remove("is-buka", "is-nyala");
+    el.classList.remove("is-buka", "is-nyala", "is-dengar");
     bDengar.querySelector("span").textContent = "Dengar";
     setBisu(false);
-    status(""); isiTeks(); aturBawah(); bDengar.focus();
+    status(""); isiTeks(); aturBawah(); bDengar.focus({ preventScroll: true });
   }
 
   bDengar.addEventListener("click", mulai);
@@ -219,9 +226,12 @@
     if (audio) audio.muted = b;
     bBisu.setAttribute("aria-pressed", b ? "true" : "false");
     bBisu.textContent = b ? "Bunyikan" : "Bisu";
+    var ib = $(".ch__ikon-bisu"); ib.setAttribute("aria-pressed", b ? "true" : "false"); ib.setAttribute("aria-label", b ? "Bunyikan channel Koi" : "Bisukan channel Koi");
     if (mini) { mini.setAttribute("aria-pressed", b ? "true" : "false"); mini.setAttribute("aria-label", b ? "Bunyikan channel Koi" : "Bisukan channel Koi"); }
   }
   bBisu.addEventListener("click", function () { if (audio) setBisu(!audio.muted); });
+  $(".ch__ikon-bisu").addEventListener("click", function () { if (audio) setBisu(!audio.muted); });
+  $(".ch__ikon-stop").addEventListener("click", berhenti);
   if (mini) {
     mini.addEventListener("click", function () { if (audio) setBisu(!audio.muted); });
     var terlihat = true;

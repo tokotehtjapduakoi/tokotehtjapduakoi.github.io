@@ -58,10 +58,9 @@
 .ch__sumber{margin:0;font-size:14px;color:var(--ch-muted)}
 .ch__aksi{display:flex;gap:8px;flex-wrap:wrap}
 .ch__aksi .ch__btn{flex:1 1 0}
-.ch__catatan{margin:0;font-size:14px;color:var(--ch-muted)}
 .ch__awal{margin:-2px 12px 8px;font-size:14px;color:var(--ch-muted)}
 .ch__awal[hidden]{display:none}
-.ch__status{margin:0;font-size:14px;min-height:0}
+.ch__status{margin:0 12px 8px;font-size:14px}
 .ch__status:empty{display:none}
 .ch__status button{margin-left:6px}
 .ch.is-buka .ch__btn--dengar{display:none}
@@ -76,3 +75,14 @@ body:has(.reveal) .ch,body:has(.pentas-ur) .ch{opacity:0;visibility:hidden;point
 
 /* ruang bawah supaya chip tidak menutupi isi terakhir */
 body:has(.ch[data-tempat="kolam"]:not([hidden])) .app{padding-bottom:var(--ch-ruang,150px)}
+
+/* tombol ikon (Kolam saat mendengar): bisu + berhenti di baris yang sama, tanpa panel */
+.ch__btn--ikon{display:none;padding:0;width:44px;background:transparent;color:var(--ch-ink);box-shadow:none}
+.ch__btn--ikon[aria-pressed="true"] .gel{display:none}
+.ch__btn--ikon[aria-pressed="true"]{background:var(--ch-emas);color:#1F2A25}
+.ch.is-dengar .ch__btn--ikon{display:inline-flex}
+.ch.is-dengar .ch__btn--dengar{display:none}
+.ch[data-tempat="kolam"] .ch__baris{min-height:52px;padding:4px 6px}
+.ch[data-tempat="kolam"] .ch__piring{width:36px;height:36px}
+.ch[data-tempat="kolam"] .ch__panel{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ch[data-tempat="kolam"] .ch__btn--alus{border-color:var(--ch-muted)}}
