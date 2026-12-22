@@ -74,20 +74,24 @@ async function susun(o){
   const foto=L.slots.map((_,i)=>jadiFoto(o.opsi.shots[i],i,false)),klip=(o.klip||[]).map(k=>{const c=jadiFoto(k,N-1,true);k.width=k.height=0;return c}); // kanvas mentah dilepas: memori iPad terbatas
   const Dn=duniaKolam(P,D),nyala=cahaya(80,"rgba(255,180,90,.6)"),bayang=kanvas(bw/8+20,bh/8+20),bx=bayang.getContext("2d");for(let i=10;i>0;i--){bx.fillStyle="rgba(0,0,0,.07)";bx.fillRect(i,i,bayang.width-2*i,bayang.height-2*i)}
   const isi=(i,t)=>{if(i<N-1||!klip.length)return foto[i];const n=klip.length,p=Math.floor((t*FPS/2)%(2*n-2||1));return klip[p<n?p:2*n-2-p]}; // klip maju-mundur: tanpa sambungan
+  const diSlot=(i,t)=>gantung.length?foto[i]:isi(i,t); // cetakan mendatar: hanya foto gantung yang besar yang hidup, supaya tidak ada dua gerakan kembar
   const pasang=(x,im,cx,cy,w,h,rot,tepi)=>{x.save();x.translate(cx,cy);x.rotate(rot);if(tepi>.5){x.fillStyle="rgba(0,0,0,.28)";x.fillRect(-w/2-tepi+8,-h/2-tepi+18,w+2*tepi,h+2*tepi);x.fillStyle="#C9A24B";x.fillRect(-w/2-tepi,-h/2-tepi,w+2*tepi,h+2*tepi);x.fillStyle="#F6EFDF";x.fillRect(-w/2-tepi*.7,-h/2-tepi*.7,w+1.4*tepi,h+1.4*tepi)}x.drawImage(im,-w/2,-h/2,w,h);x.restore()};
   // cetakan mendatar hanya setinggi ±350 px di layar tegak: foto tamu digantung lagi di atas dan bawahnya
   const atas=Math.ceil(N/2)===1||N===3?1:2,gantung=L.w>L.h*1.3?L.slots.map((_,i)=>{const a=i<atas,n=a?atas:N-atas,k=a?i:i-atas,m=Math.min((n>1?455:800)/besar[i].w,520/besar[i].h);return{cx:n>1?W*(.27+.46*k):W/2,cy:a?455:1445,w:besar[i].w*m,h:besar[i].h*m}}):[];
   const rotBesar=i=>(i%2?1:-1)*.035;
-  function gambar(x,t){const u=t/D;x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;Dn.belakang(x,t);
+  // Tanda merek (pemilik 24 Des: "harus subtle jangan terlalu hardsell"): nama akun kecil di tepi seperti tanda tangan, diam, tanpa ajakan. o.tanda="" mematikannya.
+  const kenari=!!(g.BoothInti&&g.BoothInti.MEREK==="dk"),tanda=o.tanda!==undefined?o.tanda:kenari?"":"@tokoteh.tjapduakoi";
+  const tandai=x=>{if(!tanda)return;x.save();x.translate(38,1400);x.rotate(-Math.PI/2);x.globalAlpha=.72;x.fillStyle="#F6EFDF";x.font=`500 ${kenari?20:25}px Oswald,"Arial Narrow",sans-serif`;x.textAlign="center";x.textBaseline="middle";if("letterSpacing" in x)x.letterSpacing="2px";x.fillText(tanda,0,0);x.restore()};
+  function gambar(x,t){const u=t/D;x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;Dn.belakang(x,t);Dn.depan(x,t);tandai(x); // semua hiasan di BELAKANG cetakan: tidak pernah melewati wajah
+
     // cetakan: naik dari bawah, diam utuh di tengah, lalu keluar ke atas sambil foto pertama masuk lagi
     const naik=pantul(ruas(t,.55,1.6)),pergi=ruas(t,D-.85,D-.1),cy=H/2+(t<.55?H:lin(H,0,naik))-H*1.06*pergi*pergi*pergi,rot=Math.sin(u*TAU*Math.round(D/4))*.008,cos=Math.cos(rot),sin=Math.sin(rot);
     if(t>=.55&&pergi<1){x.save();x.translate(W/2,cy);x.rotate(rot);x.drawImage(bayang,-bw/2-60,-bh/2-40,bw+120,bh+120);x.translate(-bw/2,-bh/2);
-      if(berbingkai){L.slots.forEach((q,i)=>{const ada=t>=tiba(i)+.6;x.save();x.translate((q.x+q.w/2)*s,(q.y+q.h/2)*s);if(q.r)x.rotate(q.r);const w=q.w*s+2,h=q.h*s+2;if(ada)x.drawImage(isi(i,t),-w/2,-h/2,w,h);else{x.fillStyle="#0A3022";x.fillRect(-w/2,-h/2,w,h)}x.restore()});
+      if(berbingkai){L.slots.forEach((q,i)=>{const ada=t>=tiba(i)+.6;x.save();x.translate((q.x+q.w/2)*s,(q.y+q.h/2)*s);if(q.r)x.rotate(q.r);const w=q.w*s+2,h=q.h*s+2;if(ada)x.drawImage(diSlot(i,t),-w/2,-h/2,w,h);else{x.fillStyle="#0A3022";x.fillRect(-w/2,-h/2,w,h)}x.restore()});
         x.drawImage(tubuh,0,0);P.gerak.s.forEach((m,i)=>elemen(x,m,P.sprit[i],s,u,D,P.gerak.pusat,i,nyala))}
-      else{x.drawImage(tubuh,0,0);L.slots.forEach((q,i)=>{const ada=t>=tiba(i)+.6;if(ada&&!(o.klipDiSlot&&i===N-1&&klip.length))return;if(ada)x.drawImage(isi(i,t),q.x*s,q.y*s,q.w*s,q.h*s);else{x.fillStyle="#0A3022";x.fillRect(q.x*s,q.y*s,q.w*s,q.h*s)}})}
+      else{x.drawImage(tubuh,0,0);L.slots.forEach((q,i)=>{const ada=t>=tiba(i)+.6;if(ada&&!(o.klipDiSlot&&i===N-1&&klip.length))return;if(ada)x.drawImage(diSlot(i,t),q.x*s,q.y*s,q.w*s,q.h*s);else{x.fillStyle="#0A3022";x.fillRect(q.x*s,q.y*s,q.w*s,q.h*s)}})}
       L.slots.forEach((q,i)=>{const p=ruas(t,tiba(i)+.58,tiba(i)+.95);if(p>0&&p<1){x.save();x.globalAlpha=(1-p)*.8;x.fillStyle="#fff";x.fillRect(q.x*s,q.y*s,q.w*s,q.h*s);x.restore()}}); // kilat jepret saat foto tiba
       x.restore()}
-    Dn.depan(x,t);
     gantung.forEach((q,i)=>{const m=tiba(N-1)+.65+i*.16,p=pantul(ruas(t,m,m+.5));if(t<m||pergi>=1)return;const j=q.cy<H/2?-1:1;pasang(x,isi(i,t),q.cx,q.cy+j*(1-p)*900+pergi*pergi*pergi*j*1100,q.w,q.h,rotBesar(i)+Math.sin(u*TAU*Math.round(D/2.6)+i*2)*.022,18)});
     // foto besar
     for(let i=N-1;i>=0;i--){const b=besar[i],q=L.slots[i],mulai=i?tiba(i-1)+.12:-1,p=masukKeluar(ruas(t,tiba(i),tiba(i)+.6));
