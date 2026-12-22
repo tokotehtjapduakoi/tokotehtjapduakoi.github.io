@@ -307,7 +307,7 @@ a.card--sekunder:active { box-shadow: 1px 1px 0 var(--hijau); }
 .tombol--oranye { background: var(--oranye); color: var(--hitam); }
 .tombol--hijau { background: var(--hijau); color: var(--krem); }
 .tombol--krem { background: var(--krem); color: var(--marun); }
-.catatan { margin-top: 12px; font-size: .9rem; color: #56625C; text-align: center; }
+.catatan { margin-top: 12px; font-size: .9rem; color: #3F4A44; text-align: center; }
 
 .panel--marun > p:not(.kecil-atas) { font-size: .98rem; }
 .chip { list-style: none; padding: 0; margin: 16px 0 20px; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1131,7 +1131,7 @@ html.langit-malam .papan-kapur--kayu3 { border-color: #a77544 #86562f #6e4523 #9
 .links--bio .card--sosial .card__panah { display: none; }
 .sosial-trio > :nth-child(1) { animation-delay: .14s } .sosial-trio > :nth-child(2) { animation-delay: .18s } .sosial-trio > :nth-child(3) { animation-delay: .22s }
 .links--bio .card--sosial:hover .card__ikon, .links--bio .card--sosial:focus-visible .card__ikon { transform: translateY(-3px) rotate(-6deg); }
-.links--bio .card__ikon { transition: transform .2s cubic-bezier(.3,1.6,.5,1); }
+.links--bio .card__ikon { transition: transform .22s cubic-bezier(.25,1,.5,1); }
 /* B1: kartu Kolam Koi disorot emas, satu koi garis asli (assets/koi-1.png) berenang pelan di dalamnya */
 .links--bio .card--kolam { container-type: inline-size; position: relative; overflow: hidden; isolation: isolate; background: #F3E3B6; border-color: var(--hitam); box-shadow: 4px 4px 0 var(--hitam); }
 .kolam-koi-renang { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
