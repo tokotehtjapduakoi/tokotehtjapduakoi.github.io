@@ -34,6 +34,11 @@ h2{margin:22px 0 8px;font-size:13px;letter-spacing:1.5px;text-transform:uppercas
 .var{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
 .var span b{color:var(--hijau)}
 .var.habis{opacity:.55}
+/* Poles 22 Des: baris yang sudah dipilih disorot emas, jumlahnya tebal hijau (pembeli langsung lihat isi pesanannya) */
+.var{border-radius:14px;transition:background-color .2s ease,box-shadow .2s ease}
+.var.dipilih{background:#F6E7BF;box-shadow:inset 0 0 0 2px var(--emas,#C9A24B);margin-inline:-8px;padding:4px 8px}
+.var.dipilih output{color:var(--hijau);font-weight:800}
+@media (prefers-reduced-motion:reduce){.var{transition:none}}
 .step{display:flex;align-items:center;gap:6px}
 .step button,.tambah{min-width:44px;min-height:44px;border-radius:10px;border:1.5px solid var(--garis);background:#fff;font:700 20px system-ui;color:var(--hijau)}
 .tambah{font-size:15px;padding:0 12px}
@@ -190,6 +195,6 @@ html.ringan #g-kirim{display:none}  /* mode ringan bersama (Gerak) menandai <htm
 <script src="../kasir/config.js"></script>
 <script src="../assets/sumber.js?v=1" defer></script>
 <script src="../assets/gerak.js?v=5"></script>
-<script src="menu.js?v=7"></script>
+<script src="menu.js?v=8"></script>
 </body>
 </html>

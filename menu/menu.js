@@ -77,7 +77,7 @@ const ketItem=n=>KET[n]?`<small class="ket">${esc(KET[n])}</small>`:"";
 // Isi satu menu (varian + tombol). Dipakai kartu biasa dan grup "satu base, empat rasa".
 function vIsi(i){const aktif=bisaPesan();
   return (i.variants||[]).map(v=>{const nm=`${esc(i.name)} ${esc(v.name)}`,n=L.filter(l=>l.vid===v.id).reduce((a,l)=>a+l.qty,0);
-      return `<div class="var${v.sold_out?" habis":""}"><span class="ukuran">${badge(v.price)}<span>${esc(v.name)}${ketItem(v.name)}</span></span>${v.sold_out?`<span class="lencana" aria-label="${nm} habis">Habis</span>`
+      return `<div class="var${v.sold_out?" habis":""}${n&&!v.sold_out?" dipilih":""}"><span class="ukuran">${badge(v.price)}<span>${esc(v.name)}${ketItem(v.name)}</span></span>${v.sold_out?`<span class="lencana" aria-label="${nm} habis">Habis</span>`
         :!aktif?""
         :(i.options||[]).length?`<span class="step">${n?`<output>${n}</output>`:""}<button type="button" class="tambah" data-pilih="${esc(v.id)}" aria-label="Tambah ${nm}">Tambah</button></span>`
         :`<span class="step"><button type="button" data-m="${esc(v.id)}" aria-label="Kurangi ${nm}">−</button><output>${n}</output><button type="button" data-p="${esc(v.id)}" aria-label="Tambah ${nm}">+</button></span>`}</div>
