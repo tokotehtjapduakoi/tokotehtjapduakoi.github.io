@@ -100,3 +100,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f-body);
 .galat-nota .btn{justify-self:stretch;text-decoration:none}
 @media (prefers-reduced-motion:no-preference){.galat-nota{animation:gn-masuk .4s cubic-bezier(.2,.8,.2,1) backwards}}
 @keyframes gn-masuk{from{opacity:0;transform:translateY(10px)}}
+/* Poles 22 Des: pemuat bertema teh ditarik (bukan spinner polos) */
+.pemuat-teh{display:grid;justify-items:center;gap:10px;padding:28px 0}
+.pemuat-teh p{margin:0;font-size:16px}
+.pt-gelas{position:relative;width:46px;height:56px;border:3px solid var(--hijau,#0E4D32);border-top:0;border-radius:0 0 12px 12px;overflow:visible}
+.pt-tuang{position:absolute;left:50%;bottom:100%;width:5px;height:34px;margin-left:-2.5px;border-radius:3px;background:#B9783B;transform-origin:50% 0;animation:pt-alir 1.1s ease-in-out infinite}
+.pt-isi{position:absolute;left:3px;right:3px;bottom:3px;height:30%;border-radius:0 0 8px 8px;background:#C98B4E;animation:pt-naik 2.2s ease-in-out infinite}
+@keyframes pt-alir{0%,100%{transform:scaleY(.7);opacity:.75}50%{transform:scaleY(1.15);opacity:1}}
+@keyframes pt-naik{0%{height:18%}60%{height:78%}100%{height:18%}}
+@media (prefers-reduced-motion:reduce){.pt-tuang,.pt-isi{animation:none}.pt-isi{height:60%}}
