@@ -27,6 +27,9 @@ window.KOI_CONFIG = {
      Kosongkan ("") untuk menyembunyikan. */
   jamBuka: "16.00–24.00",
 
+  /* Makanan yang dijual (kalimat perkenalan beranda). Pemilik 22 Des: "sementara kita chinese meat bread". */
+  makanan: "Chinese meat bread isi beef atau ayam",
+
   /* Hiasan pita ruko beranda (assets/beranda-tambah.js), orang lidi tetap jalan.
      E = daun teh tertiup angin, F = gerobak es teh lewat, G = lampion kecil naik, H = gelas teh tarik meluncur.
      Kosongkan ("") untuk mematikan. Pemilik 15 Des: "gas naikin" E+F+G+H. */
