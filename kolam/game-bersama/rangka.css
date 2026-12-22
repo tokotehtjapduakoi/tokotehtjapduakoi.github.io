@@ -55,8 +55,11 @@
 .gm-tanya-teks{font-size:17px}
 
 /* momen menang: koi brand melintas satu kali */
-.gm-koi-lewat{position:fixed;left:0;top:38%;width:min(42vw,160px);height:auto;z-index:60;pointer-events:none;
+.gm-koi-lewat{position:fixed;left:0;top:38%;width:min(50vw,200px);aspect-ratio:460/305;z-index:60;pointer-events:none;
   animation:gm-koi 2.6s var(--gm-keluar) both}
+.gm-koi-lewat img{position:absolute;inset:0;width:100%;height:100%}
+.gm-koi-ekor{transform-origin:52% 48%;animation:gm-ekor .43s ease-in-out 6 alternate}
+@keyframes gm-ekor{from{transform:rotate(-7deg)}to{transform:rotate(8deg)}}
 @keyframes gm-koi{0%{transform:translate(-60vw,8vh) rotate(8deg);opacity:0}12%{opacity:1}55%{transform:translate(38vw,-6vh) rotate(-6deg)}88%{opacity:1}100%{transform:translate(130vw,4vh) rotate(6deg);opacity:0}}
 
 /* mode ringan / kurangi gerakan: permainan tetap jalan, efek dipendekkan */
