@@ -185,7 +185,7 @@ test("pemilik: gelombang g (samarkan angka, catat cepat + tanda dobel, kartu sko
     await page.getByLabel("Kata sandi").fill(SANDI);
     await page.locator("#ab").click();
     await page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
-    await page.getByRole("link", { name: /^Keuangan/ }).click();
+    await page.locator(".pintu-grid").getByRole("link", { name: /^Keuangan/ }).click();
 
     // samarkan angka: bawaan tersamar saat sakelar nyala, ketuk untuk menampilkan
     const tombol = page.getByRole("button", { name: "Tampilkan angka" });
