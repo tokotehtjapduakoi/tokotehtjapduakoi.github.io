@@ -27,6 +27,8 @@
 .gm-hasil .gm-skor{margin:0;font:700 56px/1 var(--f-display);font-variant-numeric:tabular-nums;color:var(--koi)}
 .gm-hasil p{margin:0;font-family:var(--f-body)}
 .gm-hasil .btn{width:100%}
+.gm-hasil .gm-juara{font-weight:700;text-wrap:balance}
+.gm-jatah{margin:0;text-align:center;font:400 14px/1.4 var(--f-body);text-wrap:balance}
 .gm .btn.sm,.gm-dialog .btn.sm{min-height:44px}
 .gm-alat{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
 .gm-alat .btn{padding-inline:8px;font-size:15px}
