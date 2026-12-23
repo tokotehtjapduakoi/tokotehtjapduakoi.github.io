@@ -39,6 +39,12 @@
 .ck-lnama{flex:1;min-width:0;font:600 15px/1.2 var(--f-display);letter-spacing:.05em;text-transform:uppercase}
 .ck-l1 .ck-lnama{text-align:right}
 .ck-lumbung .ck-n{font-size:34px;min-width:1.6em}
+/* merek: cap dua koi asli samar di tiap lumbung + garis emas tipis keliling papan (seperti kaleng teh) */
+.ck-lumbung{overflow:hidden}
+.ck-lumbung::after{content:"";position:absolute;left:80%;top:50%;height:170%;aspect-ratio:1;transform:translate(-50%,-50%);background:url(../../assets/koi/yinyang.webp) center/contain no-repeat;opacity:.22;pointer-events:none}
+.ck-l1::after{left:20%}
+.ck-lumbung>*{position:relative;z-index:1}
+.ck-papan{outline:1.5px solid var(--emas);outline-offset:-6px}
 .ck-lumbung.ck-aktif{border-color:var(--emas);box-shadow:inset 0 5px 0 var(--gm-air-dalam),0 0 0 2px var(--line)}
 
 /* tangan: jumlah biji yang sedang ditabur, berjalan di atas papan */
