@@ -110,8 +110,8 @@
     delete d[game]; if (s) tulis(s, K_TANDA, d);
     return kirim(t, game, tingkat, o).then(function (j) {
       if (j.ok) return j.skor ? "+" + j.skor + " Skor Juara masuk Papan Juara." : null;
-      if (j.alasan === "masuk" || j.alasan === "nota") return "Menang seperti ini bernilai " + SKOR[tingkat] + " Skor Juara kalau kamu sudah klaim nota belanja hari ini di Kolam Koi.";
-      if (j.alasan === "antre") return "Skor Juara tersimpan di HP ini. Dikirim begitu sinyal kembali.";
+      if (j.alasan === "masuk" || j.alasan === "nota") return "Klaim nota belanja hari ini di Kolam Koi, lalu menang seperti ini dapat " + SKOR[tingkat] + " Skor Juara.";
+      if (j.alasan === "antre") return "Skor Juara tersimpan di HP ini dan dikirim begitu sinyal kembali.";
       if (j.alasan === "batas-game") return "Skor Juara dari game ini sudah penuh untuk hari ini. Besok bisa menambah lagi.";
       if (j.alasan === "batas-hari") return "Skor Juara hari ini sudah penuh. Besok bisa menambah lagi.";
       return null;
