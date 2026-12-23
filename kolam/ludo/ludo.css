@@ -111,3 +111,11 @@
 
 .gm-ringan .ld-pulang .ld-b,.gm-ringan .ld-bisa .ld-b,.gm-ringan .ld-bisa .ld-s::before{animation:none}
 @media (prefers-reduced-motion:reduce){.ld-bidak,.ld-s,.ld-lempar{transition:none}.ld-pulang .ld-b,.ld-bisa .ld-b,.ld-bisa .ld-s::before{animation:none}}
+
+:is(.gm-a-kolam,.gm-a-lampion,.gm-a-daun,.gm-a-riak,.gm-a-emas) .ld-papan{border-radius:8px}
+
+/* efek gerak (game-bersama/kosmetik.css): hanya bila kelas gm-ef-* ada di body */
+@media (prefers-reduced-motion:no-preference){
+html:not(.gm-ringan) .gm-ef-percik .ld-bidak:is(.ld-jalan,.ld-pulang){filter:drop-shadow(0 0 5px #E9BE55) drop-shadow(0 0 2px #fff)}
+html:not(.gm-ringan) .gm-ef-pendar .ld-pemain li.ld-aktif{animation:gm-ef-pendar 1s ease-in-out infinite alternate}
+}
