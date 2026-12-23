@@ -115,8 +115,11 @@ const T={
       <label>Mutu foto di struk<select id="c-mutu">${[["tajam","Tajam (bawaan, wajah paling jelas)"],["halus","Halus (gradasi kulit lembut)"],["kontras","Kontras (foto gelap / latar ramai)"]].map(([v,n])=>`<option value="${v}"${c.mutu===v?" selected":""}>${n}</option>`).join("")}</select></label>
       <label>Jumlah salinan struk<select id="c-sal">${[1,2].map(n=>`<option value="${n}"${c.salinan===n?" selected":""}>${n}</option>`).join("")}</select></label>
       <label class="cek penuh"><input type="checkbox" id="c-foto" ${c.foto?"checked":""}> Printer foto 4R sudah ada (tampilkan Cetak foto 4R untuk strip/kartu/poster/tiket)${c.foto?"":` <span class="small muted">· belum ada printer foto</span>`}</label>`})()}
-      <p class="penuh small muted">Poin Kolam Koi per produk (harga rupiah diatur di Kasir → Atur → Menu → iPadBooth):</p>
-      ${(S.produk||[]).map(p=>`<label>${esc(p.name)}${p.active?"":" (mati)"} · ${rp(p.price)}<input type="number" min="1" max="10000" data-poin="${p.id}" value="${Number(p.points||0)||""}"></label>`).join("")||`<p class="penuh small muted">Produk booth belum ada. Jalankan ulang booth/setup.sql.</p>`}
+      <h3 class="penuh">Harga struk</h3><p class="penuh small muted">Hilangkan centang untuk berhenti menjual. Ukuran yang kertasnya tidak ada di karavan sebaiknya dimatikan. Perubahan juga masuk ke Kasir.</p>
+      ${(S.produk||[]).filter(diJual).map(p=>`<div class="harga-baris"><label>${esc(p.name)}${(p.layouts||[]).includes("cetak")?" (per lembar)":""} · Rp<input type="number" inputmode="numeric" min="500" max="1000000" step="500" required data-harga="${p.id}" value="${Number(p.price)}"></label>
+        <label class="cek"><input type="checkbox" data-jual="${p.id}" ${p.active?"checked":""}> Dijual</label></div>`).join("")}
+      <p class="penuh small muted">Poin Kolam Koi per produk:</p>
+      ${(S.produk||[]).filter(p=>!(p.layouts||[]).includes("cetak")).map(p=>`<label>${esc(p.name)}${p.active?"":" (mati)"} · ${rp(p.price)}<input type="number" min="1" max="10000" data-poin="${p.id}" value="${Number(p.points||0)||""}"></label>`).join("")||`<p class="penuh small muted">Produk booth belum ada. Jalankan ulang booth/setup.sql.</p>`}
       <label>Harga poin cadangan (tanpa produk)<input id="s-hpoin" type="number" min="1" max="10000" value="${s.price_points}"></label>
       <label>Harga QRIS cadangan (Rp)<input id="s-hrp" type="number" min="1000" max="10000000" step="500" value="${s.price_rupiah}"></label>
       <label>Simpan foto bukti (hari)<input id="s-bukti" type="number" min="1" max="365" value="${s.proof_days}"></label>
@@ -220,6 +223,7 @@ function bTiket(){const f=$("fv");if(f)f.onsubmit=e=>{e.preventDefault();
     coba(async()=>{S.vbaru=await rpc("booth_voucher_create",{p_count:Number($("v-n").value),p_note:$("v-cat").value});S.tk=await rpc("booth_admin_tickets",{p_limit:100})},"Voucher dibuat")};
   document.querySelectorAll("[data-batal]").forEach(b=>b.onclick=()=>{const alasan=prompt("Alasan membatalkan tiket ini? (min. 3 huruf)");if(!alasan)return;
     coba(async()=>{await rpc("booth_ticket_cancel",{p_id:b.dataset.batal,p_note:alasan});S.tk=await rpc("booth_admin_tickets",{p_limit:100})},"Tiket dibatalkan")})}
+const diJual=p=>(p.layouts||[]).some(l=>l==="receipt"||l==="cetak");
 function bAtur(){const f=$("fs");if(!f)return;f.onsubmit=e=>{e.preventDefault();
   coba(async()=>{const s=await rpc("booth_settings_save",{p:{retention_days:Number($("s-ret").value),idle_seconds:Number($("s-idle").value),
     max_sessions_10min:Number($("s-max").value),motion_enabled:$("s-mot").checked,mirror:$("s-cer").checked,maintenance:$("s-raw").checked,
@@ -229,7 +233,11 @@ function bAtur(){const f=$("fs");if(!f)return;f.onsubmit=e=>{e.preventDefault();
     price_points:Number($("s-hpoin").value),price_rupiah:Number($("s-hrp").value),proof_days:Number($("s-bukti").value),
     variant_points:Object.fromEntries([...document.querySelectorAll("[data-poin]")].filter(e=>e.value).map(e=>[e.dataset.poin,Number(e.value)])),
     print:{mutu:$("c-mutu").value,aktif:$("c-aktif").checked,otomatis:$("c-oto").checked,struk_mm:Number($("c-mm").value),salinan:Number($("c-sal").value),foto:$("c-foto").checked}}});
-    S.ov.settings=s},"Pengaturan tersimpan")}}
+    S.ov.settings=s;
+    // Harga lewat fungsi menu Kasir: khusus pemilik, tercatat di riwayat harga. Hanya yang berubah yang dikirim.
+    for(const p of (S.produk||[]).filter(diJual)){const h=Number(f.querySelector(`[data-harga="${p.id}"]`).value),j=f.querySelector(`[data-jual="${p.id}"]`).checked;
+      if(h!==Number(p.price)||j!==p.active)await rpc("pos_variant_save",{p:{id:p.id,price:h,active:j}})}
+    S.produk=await rpc("booth_admin_produk")},"Pengaturan tersimpan")}}
 
 async function muatTab(){
   try{if(S.tab==="ringkas"||S.tab==="atur"){if(!S.ov||S.tab==="ringkas")S.ov=await rpc("booth_admin_overview",{p_days:S.hari});

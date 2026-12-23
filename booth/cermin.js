@@ -16,7 +16,7 @@ function nyala(v,fn){video=v;kabar=fn||kabar;
   if(!ditolak&&!meminta){clearTimeout(intip);buka(true)}}
 
 async function buka(langsung){const n=++nomor;meminta=true;let s;
-  try{s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"user"},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:15,max:20}}})}
+  try{const luar=window.BoothKamera&&await BoothKamera.cariLuar();if(n!==nomor)return;s=await navigator.mediaDevices.getUserMedia({audio:false,video:{...(luar?{deviceId:{ideal:luar.deviceId}}:{facingMode:{ideal:"user"}}),width:{ideal:1280},height:{ideal:720},frameRate:{ideal:15,max:20}}})}
   catch(e){if(n===nomor){meminta=false;ditolak=true;kabar(false)}return}
   if(n!==nomor){for(const t of s.getTracks())t.stop();return} // pelanggan sudah mulai: jangan tinggalkan kamera menyala
   meminta=false;stream=s;contoh=0;pasang();

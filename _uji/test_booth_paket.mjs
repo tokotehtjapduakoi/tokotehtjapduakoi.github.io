@@ -33,6 +33,11 @@ test('iPad hanya menawarkan paket yang kertasnya terpasang; penanda bukan gaya f
   assert.equal(I.cocokKertas(['receipt', 'mm58'], 80), false); assert.equal(I.cocokKertas(['receipt', 'mm80'], 80), true); assert.equal(I.cocokKertas(['strip3'], 58), true)
   assert.deepEqual(I.gayaPaket(['receipt', 'hidup', 'mm80']), ['receipt'])
 })
+test('ukuran dibayar terpisah: tiket mm menentukan kertas cetak, dan lepas setelah tamu selesai', () => {
+  const b = baca('booth/booth.js'), c = baca('booth/cetak.js')
+  assert.match(c, /function kertas\(\)\{if\(KERTAS\[g\.BOOTH_MM_TIKET\]\)return g\.BOOTH_MM_TIKET/)
+  assert.equal((b.match(/isiTiket\(r\.layouts\|\|\["receipt"\]\)/g) || []).length, 2); assert.match(b, /BOOTH_MM_TIKET=null;S\.lang="id"/)
+})
 test('booth.js memakai kunci paket saat membuat video', () => { const s = baca('booth/booth.js'); assert.match(s, /function buatStory[\s\S]{0,60}if\(!bisaHidup\(\)\)return null[\s\S]*const bisaHidup=\(\)=>[^;\n]*I\.bolehHidup\(S\.tiketGaya,S\.layout\)|const bisaHidup=\(\)=>[^;\n]*I\.bolehHidup\(S\.tiketGaya,S\.layout\)[\s\S]*function buatStory[\s\S]{0,60}if\(!bisaHidup\(\)\)return null/); assert.match(s, /produkSini\(\)\.map/) })
 test('voucher: struk biasa kecuali pemilik mencentang Struk Hidup; pemanggil lama tetap jalan', async () => {
   const s = baca('booth/voucher-hidup.sql'), isi = s.slice(s.indexOf('declare v_codes'), s.indexOf('end $$;'))
@@ -47,6 +52,6 @@ test('voucher: struk biasa kecuali pemilik mencentang Struk Hidup; pemanggil lam
   await db.exec(baca('booth/voucher-hidup-batal.sql'))
   assert.deepEqual((await f()).map(x => x.a), ['p_count integer, p_note text'])
 })
-test('tiket tanpa isi paket tidak membuka Struk Hidup', () => { const b = baca('booth/booth.js'); assert.equal((b.match(/S\.tiketGaya=r\.layouts\|\|\["receipt"\]/g) || []).length, 2); assert.doesNotMatch(b, /r\.layouts\|\|null/) })
+test('tiket tanpa isi paket tidak membuka Struk Hidup', () => { const b = baca('booth/booth.js'); assert.equal((b.match(/isiTiket\(r\.layouts\|\|\["receipt"\]\)/g) || []).length, 2); assert.doesNotMatch(b, /r\.layouts\|\|null/) })
 test('hanya voucher yang boleh memilih Struk Hidup gratis; tiket beli mengikuti isi paketnya', () => { const b = baca('booth/booth.js')
   assert.match(b, /S\.voucher=r\.method==="voucher";ke\(S\.voucher\?"voucher":"arah"\)/); assert.match(b, /S\.voucher=false;ke\("arah"\)/); assert.match(b, /tiketGaya:null,voucher:false,/) })
