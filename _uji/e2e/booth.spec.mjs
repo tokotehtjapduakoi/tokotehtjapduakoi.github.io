@@ -104,6 +104,9 @@ test("kiosk: kru masuk, iPad disetujui, pelanggan foto struk, QR membuka kenanga
   await hp.route(/^https:\/\/fonts\./, (r) => r.abort());
   await hp.route(/\/booth\/config\.js(\?.*)?$/, (r) => r.fulfill({ contentType: "application/javascript",
     body: `window.BOOTH_CONFIG=${JSON.stringify({ supabaseUrl: server.url, supabaseKey: "uji-anon" })};` }));
+  // Sinyal putus sekali saat memuat foto: halaman harus mencoba lagi sendiri.
+  let putus = true;
+  await hp.route(/photo\.jpg/, (r) => { if (putus && r.request().resourceType() === "image") { putus = false; return r.abort(); } return r.continue(); });
   const p2 = await hp.newPage();
   await p2.goto(server.url + "/booth/m/#" + token);
   await langkah(p2, "halaman-qr", async () => {
@@ -111,6 +114,7 @@ test("kiosk: kru masuk, iPad disetujui, pelanggan foto struk, QR membuka kenanga
     await tungguHalaman(p2, () => document.getElementById("img").naturalWidth > 0);
   });
   assert.deepEqual(await p2.evaluate(() => [document.getElementById("img").naturalWidth, document.getElementById("img").naturalHeight]), ukuran);
+  assert.equal(putus, false);
   if (motion) await p2.locator("video").waitFor();
 
   await sql.query("update booth_memories set expires_at = now() - interval '1 minute'");
