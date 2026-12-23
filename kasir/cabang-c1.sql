@@ -23,8 +23,9 @@ create table if not exists public.pos_cabang(
   dibuat timestamptz not null default now()
 );
 -- cabang 1 = toko sekarang; titik absen & jam buka disalin dari pengaturan toko
-insert into public.pos_cabang(id, kode, nama, lat, lng, radius_m, jam_buka, jam_tutup)
-select 1, 'K', 'Karavan', s.site_lat, s.site_lng,
+-- nama dari pemilik 25 Des: "Caravan Mahakam Lampion Garden"
+insert into public.pos_cabang(id, kode, nama, nama_cetak, lat, lng, radius_m, jam_buka, jam_tutup)
+select 1, 'K', 'Caravan', 'Caravan Mahakam Lampion Garden', s.site_lat, s.site_lng,
        case when s.site_radius between 10 and 5000 then s.site_radius end, s.open_from, s.open_to
   from (select 1) x left join public.pos_settings s on s.id = 1
 on conflict (id) do nothing;

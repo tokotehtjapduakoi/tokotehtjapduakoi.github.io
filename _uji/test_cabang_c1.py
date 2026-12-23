@@ -44,7 +44,7 @@ def tambah(t, **p):
 def test_toko_sekarang_cabang_1_dan_hp_lama_ikut(t):
     rows = t.db.sql("select id, kode, aktif from pos_cabang order by id")
     assert rows == [("1", "K", "t")]
-    assert saya(t) == {"id": 1, "kode": "K", "nama": "Karavan", "banyak": False}
+    assert saya(t) == {"id": 1, "kode": "K", "nama": "Caravan", "banyak": False}
     assert t.db.sql("select cabang_id from pos_devices where id = 'dev1'") == [("1",)]
     # kru tanpa baris kk_staff_cabang tetap boleh selama cabang aktif hanya satu
     assert t.db.sql("select count(*) from kk_staff_cabang") == [("0",)]
@@ -145,8 +145,9 @@ def test_daftar_pemilik_dan_publik(t):
     teks = json.dumps(P)
     assert not any(k in teks for k in ("lat", "lng", "radius", "perangkat", "staf", "dev1"))
     assert P[1]["jam_buka"] == 10 and P[1]["alamat"] == "Jl. Contoh" and P[1]["nama_cetak"] == "Cabang Dua"
-    t.db.sql(f"select pos_cabang_save({js({'id': 1, 'nama_cetak': 'Karavan · Mahakam Lampion Garden'})})", sebagai=t.pemilik)
-    assert j(t.db, "select pos_cabang_publik()", {"role": "anon"})[0]["nama_cetak"] == "Karavan · Mahakam Lampion Garden"
+    assert P[0]["nama"] == "Caravan" and P[0]["nama_cetak"] == "Caravan Mahakam Lampion Garden"
+    t.db.sql(f"select pos_cabang_save({js({'id': 1, 'nama_cetak': ''})})", sebagai=t.pemilik)
+    assert j(t.db, "select pos_cabang_publik()", {"role": "anon"})[0]["nama_cetak"] == "Caravan"
     with pytest.raises(SqlError, match="tidak dikenal"):
         t.db.sql(f"select pos_cabang_save({js({'id': 1, 'mitra_id': t.kasir['sub']})})", sebagai=t.pemilik)  # lapis mitra mati
 
