@@ -101,7 +101,7 @@
     var L = I.LEVEL[G.level], kartu = "";
     for (var i = 0; i < G.kartu.length; i++) {
       kartu += '<button type="button" class="psg-kartu' + (baru ? " psg-masuk" : "") + '" data-i="' + i + '" style="--n:' + i + '"><span class="psg-dalam">' +
-        '<span class="psg-muka psg-belakang"><img src="../../assets/koi/yinyang.webp" alt="" width="88" height="88" decoding="async"></span>' +
+        '<span class="psg-muka psg-belakang"><img src="../../assets/koi/dua-koi.webp" alt="" width="88" height="88" decoding="async"></span>' +
         '<span class="psg-muka psg-depan"><img alt="" width="143" height="243"></span></span></button>';
     }
     app.innerHTML = R.kepala("Pasangan Koi", { balik: "#", label: "Kembali ke pilihan main" }) +
