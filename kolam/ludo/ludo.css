@@ -78,7 +78,7 @@
 /* dadu Tjap Dua Koi: titik hijau merek, garis emas di dalam, dan sisi 1 = cap dua koi asli */
 .ld-dadu{box-shadow:inset 0 0 0 1.5px var(--ld-kertas),inset 0 0 0 3px var(--emas),3px 3px 0 rgb(0 0 0 / .35)}
 .ld-dadu i{background:var(--hijau)}
-.ld-dadu[data-n="1"] i.on{width:36px;height:36px;margin:-14px;border-radius:50%;background:var(--hijau-gelap) url(../../assets/koi/yinyang.webp) center/92% no-repeat;box-shadow:0 0 0 1.5px var(--emas)}
+.ld-dadu[data-n="1"] i.on{width:36px;height:36px;margin:-14px;border-radius:50%;background:var(--hijau-gelap) url(../../assets/koi/dua-koi.webp) center/92% no-repeat;box-shadow:0 0 0 1.5px var(--emas)}
 
 .gm-alat .btn[aria-pressed="true"]{background:var(--emas);color:var(--hitam)}
 
