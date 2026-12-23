@@ -1,0 +1,108 @@
+/* Ludo Karavan · papan. Dasar dari ../kolam.css dan ../game-bersama/rangka.css.
+   Papan silang 15 x 15: kandang di pojok, lorong rumah berwarna, bintang = petak aman. Semua gerak memakai transform/opacity. */
+.gm-ludo{--ld-1:#F2B544;--ld-2:#D6402E;--ld-3:#2F7FA8;--ld-4:#3FA37A;--ld-tinta:#1B1B1B;--ld-kertas:#F3E7C6}
+.gm-ludo .app{gap:12px}
+.ld-meja{display:grid;gap:12px;min-width:0}
+
+.ld-status{margin:0;font:600 18px/1.25 var(--f-display);letter-spacing:.03em;text-wrap:balance;min-height:1.25em}
+.ld-pesan{margin:0;min-height:2.8em;line-height:1.4;color:var(--muted)}
+
+/* papan: di HP 320 lebarnya 288 px (petak ±19 px) */
+.ld-papan{position:relative;width:min(100%,max(288px,calc(100dvh - 330px)));aspect-ratio:1;margin-inline:auto;user-select:none;-webkit-user-select:none}
+.ld-gambar{display:block;width:100%;height:100%;border-radius:8px;box-shadow:var(--bayang)}
+.ld-alas{fill:var(--paper);stroke:var(--line);stroke-width:.12}
+.ld-pt{fill:var(--paper);stroke:color-mix(in srgb,var(--ink) 55%,var(--paper));stroke-width:.045}
+.ld-aman{fill:var(--soft)}
+.ld-kd{fill:var(--soft);stroke:var(--ld-tinta);stroke-width:.08}
+.ld-kd-dlm{fill:var(--paper);stroke:var(--ld-tinta);stroke-width:.06}
+.ld-slot{stroke:var(--ld-tinta);stroke-width:.05;fill-opacity:.4}
+.ld-w0{fill:var(--ld-1)}.ld-w1{fill:var(--ld-2)}.ld-w2{fill:var(--ld-3)}.ld-w3{fill:var(--ld-4)}
+.ld-w-kosong{fill:color-mix(in srgb,var(--ink) 14%,var(--paper))}
+.ld-bintang{fill:var(--ld-kertas);stroke:var(--ld-tinta);stroke-width:.05;stroke-linejoin:round}
+
+/* bidak: 1 bidak = 1 petak, digeser dalam kelipatan ukurannya sendiri */
+.ld-bidak{position:absolute;left:0;top:0;width:calc(100% / 15);height:calc(100% / 15);z-index:2;pointer-events:none;will-change:transform;
+  transform:translate(calc(var(--c,0) * 100%),calc(var(--r,0) * 100%));transition:transform var(--d,0ms) var(--gm-keluar)}
+.ld-bidak.ld-bisa{z-index:3}
+.ld-bidak.ld-jalan,.ld-bidak.ld-pulang{z-index:5}
+.ld-bidak.ld-pulang{transition-timing-function:cubic-bezier(.5,0,.3,1)}
+.ld-s{position:absolute;inset:0;transform:translate(var(--ox,0%),var(--oy,0%)) scale(var(--s,1.22));transition:transform .16s var(--gm-keluar)}
+.ld-b{position:relative;display:block;width:100%;height:100%;transform-origin:50% 92%}
+.ld-b svg{display:block;width:100%;height:100%;overflow:visible}
+/* tombol ketuk tak terlihat, 44 px walau petaknya kecil */
+.ld-tk{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;border-radius:50%;background:none;pointer-events:none;-webkit-tap-highlight-color:transparent}
+.ld-bisa .ld-tk{pointer-events:auto;cursor:pointer}
+/* bidak yang bisa jalan: cincin emas berdenyut + lampion mengangguk */
+.ld-s::before{content:"";position:absolute;inset:-14%;border-radius:50%;border:2.5px solid var(--emas);background:color-mix(in srgb,var(--emas) 30%,transparent);opacity:0}
+.ld-bisa .ld-s::before{opacity:1;animation:ld-denyut 1s ease-in-out infinite}
+.ld-bisa .ld-b{animation:ld-angguk 1s ease-in-out infinite}
+@keyframes ld-denyut{50%{transform:scale(1.28);opacity:.45}}
+@keyframes ld-angguk{50%{transform:translateY(-14%)}}
+.ld-pulang .ld-b{transform-origin:50% 50%;animation:ld-putar .64s linear}
+@keyframes ld-putar{50%{transform:rotate(-200deg) scale(1.5)}to{transform:rotate(-360deg)}}
+
+/* lampion: warna + bentuk badan per pemain + nomor */
+.lp-bayang{fill:rgb(0 0 0 / .42)}
+.lp-tali{fill:none;stroke:var(--emas);stroke-width:2;stroke-linecap:round}
+.lp-topi{fill:var(--emas);stroke:var(--ld-tinta);stroke-width:1.5}
+.lp-badan{fill:var(--ld-1);stroke:var(--ld-tinta);stroke-width:2;stroke-linejoin:round}
+.lp-no{font:700 15px var(--f-display);fill:var(--ld-tinta)}
+.ld-p1 .lp-badan{fill:var(--ld-2)}.ld-p2 .lp-badan{fill:var(--ld-3)}.ld-p3 .lp-badan{fill:var(--ld-4)}
+.ld-p1 .lp-no,.ld-p2 .lp-no,.ld-p3 .lp-no{fill:#fff}
+
+/* daftar pemain */
+.ld-sisi{display:grid;gap:10px;min-width:0;align-content:start}
+.ld-pemain{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:6px}
+.ld-pemain li{display:grid;grid-template-columns:30px 1fr;column-gap:6px;align-items:center;padding:6px 7px;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:12px;min-width:0}
+.ld-pemain .ld-b{width:30px;height:30px;grid-row:1 / 3}
+.ld-pemain b{font:600 16px/1.2 var(--f-display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ld-di{font-size:14px;line-height:1.2;color:var(--muted)}
+.ld-pemain li.ld-aktif{border-color:var(--emas);background:color-mix(in srgb,var(--emas) 16%,transparent)}
+
+/* tombol lempar: dadu besar dekat jempol */
+.ld-lempar{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:8px 16px;font:inherit;color:var(--ink);text-align:left;cursor:pointer;
+  background:var(--paper);border:var(--garis);border-radius:var(--radius);box-shadow:var(--bayang);-webkit-tap-highlight-color:transparent;
+  transition:transform .14s var(--gm-keluar),box-shadow .14s var(--gm-keluar)}
+.ld-lempar.ld-boleh{border-color:var(--emas)}
+.ld-lempar.ld-boleh:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--line)}
+.ld-lempar[aria-disabled="true"]{cursor:default;box-shadow:none}
+.ld-lempar[aria-disabled="true"] .ld-ltxt b{color:var(--muted)}
+.ld-ltxt{display:grid;gap:2px;min-width:0}
+.ld-ltxt b{font:700 20px/1.1 var(--f-display);letter-spacing:.04em;text-transform:uppercase}
+.ld-ltxt span{font-size:15px;line-height:1.3;color:var(--muted)}
+.ld-dadu{flex:none;width:56px;height:56px;padding:8px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center;
+  background:var(--ld-kertas);border:2.5px solid var(--ld-tinta);border-radius:13px;box-shadow:3px 3px 0 rgb(0 0 0 / .35)}
+.ld-dadu i{width:9px;height:9px;border-radius:50%;background:var(--ld-tinta);opacity:0}
+.ld-dadu i.on{opacity:1}
+
+.gm-alat .btn[aria-pressed="true"]{background:var(--emas);color:var(--hitam)}
+
+/* hasil: urutan pemain */
+.ld-urut{margin:0;padding:0 0 0 1.4em;text-align:left;font:500 16px/1.6 var(--f-body);justify-self:stretch}
+.ld-urut .ld-juara{font-weight:700}
+
+/* gambar tutorial */
+.gm-tutor-gambar .tu-k{fill:var(--paper);stroke:var(--line);stroke-width:2;stroke-linejoin:round}
+.gm-tutor-gambar .tu-kd{fill:var(--ld-1);stroke:var(--line);stroke-width:2}
+.gm-tutor-gambar .tu-w0{fill:var(--ld-1)}
+.gm-tutor-gambar .tu-aman{fill:var(--soft)}
+.gm-tutor-gambar .tu-bt{fill:#F3E7C6;stroke:#1B1B1B;stroke-width:1.5;stroke-linejoin:round}
+.gm-tutor-gambar .tu-t{font:600 15px var(--f-display);fill:var(--ink)}
+.gm-tutor-gambar .tu-d{fill:#F3E7C6;stroke:#1B1B1B;stroke-width:3}
+.gm-tutor-gambar .tu-dt{fill:#1B1B1B}
+.gm-tutor-gambar .tu-p{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.gm-tutor-gambar .tu-p2{stroke-dasharray:5 7}
+.gm-tutor-gambar .tu-pk{fill:var(--ink)}
+
+/* HP diputar / layar pendek dan lebar: papan di kiri, dadu dan pemain di kanan */
+@media (orientation:landscape) and (max-height:520px){
+  .gm-ludo .app{max-width:900px}
+  .ld-meja{grid-template-columns:auto minmax(0,1fr);column-gap:20px;align-items:start}
+  .ld-papan{grid-column:1;grid-row:1 / 4;width:max(264px,calc(100dvh - 84px));margin:0}
+  .ld-status,.gm-ludo .gm-hasil,.ld-sisi{grid-column:2}
+  .ld-lempar{min-height:64px}.ld-dadu{width:48px;height:48px;padding:6px}
+  .ld-pesan{min-height:0}
+}
+
+.gm-ringan .ld-pulang .ld-b,.gm-ringan .ld-bisa .ld-b,.gm-ringan .ld-bisa .ld-s::before{animation:none}
+@media (prefers-reduced-motion:reduce){.ld-bidak,.ld-s,.ld-lempar{transition:none}.ld-pulang .ld-b,.ld-bisa .ld-b,.ld-bisa .ld-s::before{animation:none}}
