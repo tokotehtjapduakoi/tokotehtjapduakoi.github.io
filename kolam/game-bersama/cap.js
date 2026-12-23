@@ -1,0 +1,36 @@
+/* Jumlah "cap dari belanja" member yang sedang masuk, untuk membuka kosmetik game (arena, bidak, kartu).
+   HANYA MEMBACA: menghitung baris milik sendiri di kk_cap_log (aturan baca di database: member_id = auth.uid()).
+   Cap bonus member baru tidak punya baris di kk_cap_log, jadi tidak ikut terhitung; nota yang dibatalkan barisnya dihapus server.
+   Tidak pernah menulis ke database dan tidak pernah mengirim "aku sudah punya" dari HP.
+   shortcut: angka ini hanya untuk tampilan di HP sendiri; kalau kosmetik kelak bernilai (ditukar poin, dipamerkan resmi), pindahkan penentuan hak ke fungsi di server. */
+(function (g) {
+  "use strict";
+  var janji = null;
+  function klien() {
+    var C = g.KOLAM_CONFIG || {};
+    if (!g.supabase || !C.supabaseUrl || !C.supabaseKey) return null;
+    // storageKey sama dengan Kolam Koi supaya sesi masuk member terbaca; halaman game tidak pernah membuat sesi baru
+    return g.supabase.createClient(C.supabaseUrl, C.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "kolamkoi-auth" } });
+  }
+  function hitung(sb, sejak) {
+    var q = sb.from("kk_cap_log").select("hari", { count: "exact", head: true }).eq("dihitung", true);
+    if (sejak) q = q.gte("hari", sejak);
+    return q.then(function (r) { return r.error || typeof r.count !== "number" ? null : r.count; });
+  }
+  // Mengembalikan Promise<{ total, bulanIni } | null>. null = belum masuk akun, tidak tersambung, atau gagal (kosmetik tetap terkunci).
+  function belanja(o) {
+    if (janji && !(o && o.ulang)) return janji;
+    janji = Promise.resolve().then(function () {
+      var sb = (o && o.klien) || klien(); if (!sb) return null;
+      return sb.auth.getSession().then(function (s) {
+        if (!s || !s.data || !s.data.session) return null;
+        var t = new Date(Date.now() + 8 * 3600e3); // WITA
+        var awal = t.toISOString().slice(0, 8) + "01";
+        return Promise.all([hitung(sb), hitung(sb, awal)]).then(function (h) { return h[0] == null ? null : { total: h[0], bulanIni: h[1] || 0 }; });
+      });
+    }).catch(function () { return null; });
+    return janji;
+  }
+  var api = { belanja: belanja };
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else g.GameCap = api;
+})(typeof window !== "undefined" ? window : globalThis);
