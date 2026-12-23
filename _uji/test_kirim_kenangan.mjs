@@ -30,6 +30,10 @@ test('ditolak: tanpa login, email salah atau disisipi baris, token salah, foto o
   s = siap({ catat: { boleh: false } }); assert.equal((await handle(minta({ email: 'a@b.co', token: T }), s.d)).status, 429); assert.equal(s.surat.length, 0)
   const r = await handle(minta({ email: 'a@b.co', token: T }, { origin: 'https://jahat.example' }), siap().d); assert.equal(r.headers.get('access-control-allow-origin'), null)
 })
+test('dari HP tamu: pintu database yang lain, tanpa login kru; selain hp:true tetap pintu kru', async () => {
+  let s = siap(); assert.equal((await handle(minta({ email: 'a@b.co', token: T, hp: true }), s.d)).status, 200); assert.equal(s.rpc[0][1], 'booth_email_tamu'); assert.equal(s.surat.length, 1)
+  s = siap(); await handle(minta({ email: 'a@b.co', token: T, hp: 'ya' }), s.d); assert.equal(s.rpc[0][1], 'booth_email_catat')
+})
 test('Gmail gagal: 502, log menyamarkan alamat dan token', async () => {
   const s = siap({ galatKirim: `gagal rina@gmail.com ${T}` }), r = await handle(minta({ email: 'rina@gmail.com', token: T }), s.d)
   assert.equal(r.status, 502); assert.ok(!s.log[0].includes('rina') && !s.log[0].includes(T))
@@ -41,7 +45,7 @@ const baca = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
 let db
 before(async () => {
   db = new PGlite({ extensions: { pgcrypto } })
-  for (const f of ['_uji/supabase_tiruan.sql', 'kolam/setup.sql', 'kasir/setup.sql', 'booth/setup.sql', 'booth/email-kenangan.sql', 'booth/email-kenangan.sql']) await db.exec(baca(f))
+  for (const f of ['_uji/supabase_tiruan.sql', 'kolam/setup.sql', 'kasir/setup.sql', 'booth/setup.sql', 'booth/email-kenangan.sql', 'booth/email-kenangan.sql', 'booth/email-tamu.sql', 'booth/email-tamu.sql']) await db.exec(baca(f))
   for (const [id, p] of [[KRU, 'kasir'], [KRU2, 'kasir'], [ORANG, null]]) {
     await db.query('insert into auth.users(id, email) values ($1, $2)', [id, id.slice(0, 4) + '@uji.id'])
     if (p) await db.query('insert into kk_staff(user_id, role, name) values ($1, $2, $3)', [id, p, p + id[0]])
@@ -64,8 +68,28 @@ test('SQL: batas 150 sehari menjaga jatah nota Kasir', async () => {
   await foto('ef'.repeat(16)); await db.query('update booth_memories set email_kirim = 145 where photo_path = $1', ['ef'.repeat(16) + '.jpg'])
   await foto('12'.repeat(16)); assert.equal((await catat(KRU, '12'.repeat(16))).boleh, false)
 })
+const tamu = async tok => { await db.exec(`select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '{"role":"anon"}', false); set role anon`)
+  try { return (await db.query('select booth_email_tamu($1) r', [tok])).rows[0].r } finally { await db.exec('reset role') } }
+test('SQL tamu: cukup token fotonya, 5 kali per foto dihitung bersama kiriman kru', async () => {
+  const A = '1a'.repeat(16); await db.exec('delete from booth_memories'); await foto(A)
+  for (let i = 0; i < 3; i++) assert.equal((await tamu(A)).boleh, true)
+  for (let i = 0; i < 2; i++) assert.equal((await catat(KRU, A)).boleh, true)
+  assert.deepEqual(await tamu(A), { boleh: false }); assert.equal((await catat(KRU, A)).boleh, false)
+})
+test('SQL tamu: token salah, kedaluwarsa, ditarik, atau dihapus ditolak dengan pesan yang sama', async () => {
+  const B = '2b'.repeat(16), C = '3c'.repeat(16), D = '4d'.repeat(16); await foto(B, '-1 day'); await foto(C); await foto(D)
+  await db.query('update booth_memories set revoked_at = now() where photo_path = $1', [C + '.jpg']); await db.query('update booth_memories set purged_at = now() where photo_path = $1', [D + '.jpg'])
+  for (const t of [B, C, D, '5e'.repeat(16), 'x', '']) await assert.rejects(tamu(t), /Foto tidak ditemukan/)
+})
+test('SQL tamu: hanya 24 jam pertama, dan berhenti di 120 sehari supaya kru masih punya jatah', async () => {
+  const E = '6f'.repeat(16), F = '7a'.repeat(16); await foto(E); await foto(F)
+  await db.query(`update booth_memories set created_at = now() - interval '25 hours' where photo_path = $1`, [E + '.jpg']); assert.equal((await tamu(E)).boleh, false)
+  await db.exec('update booth_memories set email_kirim = 0'); await db.query('update booth_memories set email_kirim = 120 where photo_path = $1', ['3c'.repeat(16) + '.jpg'])
+  assert.equal((await tamu(F)).boleh, false); assert.equal((await catat(KRU, F)).boleh, true)
+})
 test('SQL: anon tidak boleh memanggil; berkas batal mengembalikan semula', async () => {
   assert.equal((await db.query(`select has_function_privilege('anon', 'public.booth_email_catat(text)', 'execute') a`)).rows[0].a, false)
+  await db.exec(baca('booth/email-tamu-batal.sql')); assert.equal((await db.query(`select to_regprocedure('public.booth_email_tamu(text)') f`)).rows[0].f, null)
   await db.exec(baca('booth/email-kenangan-batal.sql'))
   assert.equal((await db.query(`select count(*)::int n from information_schema.columns where table_name = 'booth_memories' and column_name = 'email_kirim'`)).rows[0].n, 0)
 })
