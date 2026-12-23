@@ -21,13 +21,15 @@
     '<g class="kp-s-polos"><circle class="kp-cl" cx="20" cy="19" r="12"/><rect class="kp-lubang" x="14.5" y="13.5" width="11" height="11" rx="1.5"/></g>'];
   var ISI = ['', ALAS + 'merah" cx="20" cy="19" r="17"/>' + POLOS[1] + '<g class="kp-s-koi"><circle class="kp-cincin kp-c1' + KOI + 'gelap' + KOTAK + '</g>', ALAS + 'emas" cx="20" cy="19" r="17"/>' + POLOS[2] + '<g class="kp-s-koi"><circle class="kp-cincin kp-c2' + KOI + 'terang' + KOTAK + '</g>'];
   /* Set kartu: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). Warna dan bentuk tiap set di CSS (.bk-b-<id>). */
-  var Kos = window.GameKosmetik.buat({ kunci: "bk-bidak", awalan: "bk-b-", sebutan: "Kartu", ket: "Kartu hanya mengganti tampilan, tidak membantu menang. Terbuka dari cap belanja di Toko Teh Tjap Dua Koi.",
-    daftar: [
+  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Kartu mengganti bentuk dan warnanya. Efek gerak membuat langkah lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".bk-bingkai",
+    grup: [{ kunci: "bk-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena },
+      { kunci: "bk-bidak", awalan: "bk-b-", sebutan: "Kartu", daftar: [
     { id: "polos", nama: "Polos", tingkat: "Bawaan", butuh: 0, efek: "Kartu merah berbunga dan kartu emas berlubang persegi." },
     { id: "koi", nama: "Koi", tingkat: "Bagus", butuh: 3, efek: "Kartu bercap koi merah dan koi emas." },
     { id: "pernis", nama: "Pernis Emas", tingkat: "Langka", butuh: 30, efek: "Kartu koi berlapis gading dan pernis hitam, bercincin emas." }
   ],
-    contoh: function () { return muka(1, "") + muka(2, ""); } });
+    contoh: function () { return muka(1, "") + muka(2, ""); } }],
+    efek: { kunci: "bk-efek", daftar: KOS.EFEK } });
   function muka(w, kelas) { return '<svg class="' + kelas + '" viewBox="0 0 40 40" aria-hidden="true">' + ISI[w] + '</svg>'; }
   function keping(w) { return '<span class="bk-keping bk-w' + w + '">' + muka(1, "bk-muka bk-m1") + muka(2, "bk-muka bk-m2") + '</span>'; }
 
@@ -66,7 +68,7 @@
     app.innerHTML = R.kepala(JUDUL) + '<section class="gm-lobi">' + lanjut +
       '<h2>Lawan komputer</h2><div class="gm-pilih">' + lawan + '</div>' +
       '<h2>Main bareng</h2><div class="gm-pilih"><button type="button" class="btn ghost" data-aksi="berdua"><b>Berdua di satu HP</b><span>Merah jalan duluan, lalu gantian.</span></button></div>' +
-      '<button type="button" class="btn ghost sm" data-aksi="bidak">Kartu</button>' +
+      '<button type="button" class="btn ghost sm" data-aksi="bidak">Tampilan</button>' +
       '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' +
       '<p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>';
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial(JUDUL, TUTOR); }

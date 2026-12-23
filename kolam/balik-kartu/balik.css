@@ -7,10 +7,10 @@
 .bk-status{margin:0;font:600 18px/1.25 var(--f-display);letter-spacing:.03em;text-wrap:balance;min-height:1.25em}
 .bk-pesan{margin:0;min-height:1.4em;line-height:1.4;color:var(--muted)}
 
-.bk-bingkai{width:min(100%,calc(100dvh - 350px));min-width:272px;margin-inline:auto;background:var(--paper);border:var(--garis);border-radius:14px;box-shadow:var(--bayang);
+.bk-bingkai{width:min(100%,calc(100dvh - 350px));min-width:272px;margin-inline:auto;background:var(--ar-bingkai,var(--paper));border:var(--garis);border-radius:14px;box-shadow:var(--bayang);
   padding:8px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.bk-papan{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;padding:2px;background:var(--gm-air-dalam);border-radius:8px}
-.bk-sel{position:relative;aspect-ratio:1;min-width:0;padding:0;border:0;border-radius:3px;background:var(--gm-air);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bk-papan{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;padding:2px;background:var(--ar-2d,var(--gm-air-dalam));border-radius:8px}
+.bk-sel{position:relative;aspect-ratio:1;min-width:0;padding:0;border:0;border-radius:3px;background:var(--ar-2,var(--gm-air));font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .bk-sel[aria-disabled="true"]{cursor:default}
 .bk-sel:focus-visible{outline-offset:-3px;z-index:3}
 /* titik halus = petak yang bisa diisi (bisa dimatikan lewat sakelar Tunjukkan langkah) */
@@ -87,3 +87,9 @@
 
 .gm-ringan .bk-jatuh,.gm-ringan .bk-balik,.gm-ringan .bk-balik .bk-muka,.gm-ringan .bk-petunjuk::after{animation:none}
 @media (prefers-reduced-motion:reduce){.bk-jatuh,.bk-balik,.bk-balik .bk-muka,.bk-petunjuk::after{animation:none}}
+
+/* arena + efek gerak (game-bersama/kosmetik.css): warna papan dari --ar-*, efek hanya bila kelas gm-ef-* ada di body */
+@media (prefers-reduced-motion:no-preference){
+html:not(.gm-ringan) .gm-ef-percik .bk-akhir::before{content:"";position:absolute;inset:6%;border-radius:50%;border:3px solid #fff;pointer-events:none;z-index:2;animation:gm-ef-percik .6s ease-out both}
+html:not(.gm-ringan) .gm-ef-pendar .bk-akhir{z-index:1;animation:gm-ef-pendar 1s ease-in-out infinite alternate}
+}
