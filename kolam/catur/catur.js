@@ -297,7 +297,10 @@
       '<p class="small muted">Main gratis, tanpa taruhan. Hasil main tidak bisa ditukar poin atau uang.</p></section>';
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial(JUDUL, TUTOR); }
   }
-  function gameBaru(mode, level, aku) { G = { mode: mode, level: level || "sedang", aku: mode === "komputer" && aku === 2 ? 2 : 1, s: I.baru() }; pesan = ""; simpan(); bukaMain(); }
+  // Permainan baru lewat gerbang jatah (gratis harian / bebas 24 jam). Lanjutkan dan main jarak jauh tidak lewat sini.
+  function gameBaru(mode, level, aku) {
+    R.gerbang("catur").then(function (boleh) { if (!boleh) return; G = { mode: mode, level: level || "sedang", aku: mode === "komputer" && aku === 2 ? 2 : 1, s: I.baru() }; pesan = ""; simpan(); bukaMain(); });
+  }
   function mulai(mode, level) {
     if (muatSimpan()) R.tanya("Permainan yang tersimpan akan diganti. Mulai yang baru?", "Mulai baru", "Batal").then(function (ya) { if (ya) gameBaru(mode, level, warnaku()); });
     else gameBaru(mode, level, warnaku());
