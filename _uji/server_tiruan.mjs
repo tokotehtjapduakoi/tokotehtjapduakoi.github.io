@@ -168,7 +168,12 @@ async function rpc(req, res, fn) {
   if (l && l.kali > 0) { l.kali--; await new Promise((ok) => setTimeout(ok, l.ms)); }
   const nama = Object.keys(args);
   if (!nama.every((n) => NAMA.test(n))) return kirim(res, 400, { message: "nama argumen tidak sah" });
-  const nilai = nama.map((n) => (args[n] === null ? null : typeof args[n] === "object" ? JSON.stringify(args[n]) : String(args[n])));
+  // seperti PostgREST: larik JSON untuk parameter larik Postgres (int[], text[]) dikirim sebagai larik, bukan jsonb
+  const { rows: tipe } = await pool.query(
+    "select a.n, t from pg_proc p, unnest(p.proargnames, p.proargtypes::oid[]::regtype[]::text[]) a(n, t) where p.proname = $1 and p.pronamespace = 'public'::regnamespace", [fn]);
+  const larik = new Set(tipe.filter((x) => x.t.endsWith("[]")).map((x) => x.n));
+  const nilai = nama.map((n) => (args[n] === null ? null : larik.has(n) && Array.isArray(args[n]) ? args[n]
+    : typeof args[n] === "object" ? JSON.stringify(args[n]) : String(args[n])));
   const panggil = `public.${fn}(${nama.map((n, i) => `${n} => $${i + 1}`).join(", ")})`;
   try {
     const isi = await sebagai(klaimDari(req), async (c) => {
