@@ -17,6 +17,7 @@ button:active{transform:scale(.97)}button:disabled{opacity:.45;cursor:default}bu
 /* iPhone: layar pemotret */
 .potret{max-width:900px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
 .stat{display:flex;justify-content:space-between;gap:12px;font-size:15px;font-weight:600}.bidik{position:relative;background:#000;border-radius:14px;overflow:hidden;height:min(56dvh,120vw)}.bidik video,.bidik img{width:100%;height:100%;object-fit:contain;display:block}.bidik .angka{font-size:120px}
+.lensa{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:6px;background:#051f14cc;border-radius:26px;padding:4px}.lensa button{background:none;min-height:44px;min-width:52px;border-radius:22px;padding:6px 12px;font-size:16px}.lensa [aria-checked=true]{background:var(--emas);color:#241a04}
 .rana{align-self:center;width:80px;height:80px;border-radius:50%;background:var(--emas);border:6px solid var(--krem);padding:0;flex:none}
 .pilih{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--malam);border-radius:14px;padding:6px}.pilih button{background:none;border-radius:10px;color:var(--redup)}.pilih [aria-checked=true]{background:var(--krem);color:#1F2A25}
 .baris{display:flex;gap:10px;flex-wrap:wrap}.baris button{flex:1 1 150px}

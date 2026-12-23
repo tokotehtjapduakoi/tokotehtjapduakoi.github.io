@@ -17,6 +17,21 @@ function buatJam(){let cepat=Infinity,beda=0,akhir=null;return{
 function cocokkan(kedip,lihat){const o=[];for(let i=0;i<kedip.length;i++){const k=kedip[i],sampai=i+1<kedip.length?kedip[i+1].t+400:k.t+1500;
   const l=lihat.find(x=>x.putih===k.putih&&x.t>=k.t-20&&x.t<sampai);if(l)o.push(Math.max(0,l.t-k.t))}return o}
 
+/* Pilihan lebar kamera. Angka 0,5x hanya kalau kameranya memang bisa: lewat zoom di bawah 1, atau kamera ultra lebar terpisah (iPhone).
+   Selain itu yang terlebar disebut "Lebar" tanpa angka. null = kamera tidak bisa diatur. */
+const cariUltra=(kamera,arah)=>kamera.find(k=>/ultra/i.test(k.label)&&/front|depan/i.test(k.label)===(arah==="user"))||null;
+function lensa(z,ultra){
+  if(z&&z.min<1&&z.max>z.min)return{cara:"zoom",lebar:z.min,standar:Math.min(1,z.max),angka:true};
+  if(ultra)return{cara:"alat",lebar:.5,standar:1,angka:true};
+  if(z&&z.max>z.min)return{cara:"zoom",lebar:z.min,standar:Math.min(z.max,z.min*1.5),angka:false};
+  return null}
+
+function bacaJalur(r){const cari=id=>r.find(x=>x.id===id),pas=r.filter(x=>x.type==="candidate-pair"),t=r.find(x=>x.type==="transport"&&x.selectedCandidatePairId);
+  const a=t&&cari(t.selectedCandidatePairId)||pas.find(x=>x.selected)||pas.find(x=>x.nominated&&x.state==="succeeded")||pas.find(x=>x.state==="succeeded")||null;
+  const ujung=a?[cari(a.localCandidateId),cari(a.remoteCandidateId)].filter(Boolean):[];
+  const v=r.filter(x=>(x.type==="inbound-rtp"||x.type==="outbound-rtp")&&(x.kind||x.mediaType)==="video"&&x.frameWidth>0).sort((x,y)=>(y.framesPerSecond||0)-(x.framesPerSecond||0))[0];
+  return{langsung:ujung.length?!ujung.some(c=>/srflx|relay/.test(c.candidateType)):null,lebar:v?v.frameWidth:0,tinggi:v&&v.frameHeight||0,fps:v&&v.framesPerSecond||0}}
+
 /* Menyusun foto dari potongan. Berkas yang ukurannya tidak masuk akal ditolak. */
 function buatPerakit(selesai){let m=null,isi=[],n=0;return{
   terima(d){if(typeof d==="string"){m=null;isi=[];n=0;try{const x=JSON.parse(d);if(typeof x.id==="string"&&x.ukuran>0&&x.ukuran<=MAKS)m=x}catch(e){}return}
@@ -34,7 +49,7 @@ function sinyal(nama,terima,siap){
 /* o: {kunci, pemotret:bool, status(bool), pesan(obj), video(MediaStream), foto(info, Blob), internet(bool)} */
 function buat(o){
   const aku=acak(6),jam=buatJam(),antre=[];
-  let pc=null,ken=null,ber=null,kirimVideo=null,trek=null,sesi=null,lawan=null,mulai=0,seru=0,dengar=0,ada=false,putus=0,pernah=false,mati=false,daring=false,sibuk=false,tunggu=null;
+  let pc=null,ken=null,ber=null,kirimVideo=null,trek=null,sesi=null,lawan=null,mulai=0,seru=0,dengar=0,sejak=0,total=0,ada=false,putus=0,pernah=false,mati=false,daring=false,sibuk=false,tunggu=null;
   const bilang=m=>{if(ken&&ken.readyState==="open")try{ken.send(JSON.stringify(m));return true}catch(e){}return false};
   const s=sinyal("mingle-"+o.kunci,m=>{terimaSinyal(m).catch(e=>console.warn("sambung",e))},ok=>{daring=ok;o.internet&&o.internet(ok);if(ok)panggil()});
   const panggil=()=>{seru=Date.now();if(!mati)s.kirim({t:o.pemotret?"halo":"siap",dari:aku})};
@@ -79,17 +94,17 @@ function buat(o){
 
   const nadi=setInterval(()=>{bilang({j:"detak",t0:Date.now()});
     const kini=!!ken&&ken.readyState==="open"&&Date.now()-dengar<BATAS;
-    if(kini!==ada){ada=kini;if(ada){pernah=true;pompa()}else if(pernah)putus++;o.status(ada)}
+    if(kini!==ada){ada=kini;if(ada){pernah=true;sejak=Date.now();pompa()}else{total+=Date.now()-sejak;if(pernah)putus++}o.status(ada)}
     if(!ada&&daring&&Date.now()-Math.max(mulai,seru)>5000)panggil()},DETAK/2);
 
-  async function jalur(){if(!pc)return null;const r=await pc.getStats();let a=null,v=null;r.forEach(x=>{if(x.type==="candidate-pair"&&x.state==="succeeded"&&(x.nominated||!a))a=x;if(x.type==="inbound-rtp"&&x.kind==="video"||x.type==="outbound-rtp"&&x.kind==="video"&&!v)v=x});
-    if(!a)return null;const l=r.get(a.localCandidateId),q=r.get(a.remoteCandidateId),luar=[l,q].some(c=>c&&/srflx|relay/.test(c.candidateType));return{langsung:!luar,lebar:v&&v.frameWidth||0,tinggi:v&&v.frameHeight||0,fps:v&&v.framesPerSecond||0}}
+  // Laporan tiap browser berbeda bentuk: jalur dan gambar dibaca terpisah, yang tidak ada = null (bukan menggagalkan semuanya).
+  async function jalur(){if(!pc)return null;return bacaJalur([...(await pc.getStats()).values()])}
 
-  return{bilang,jam,jalur,get ada(){return ada},get putus(){return putus},get antre(){return antre.length},
+  return{bilang,jam,jalur,get ada(){return ada},get putus(){return putus},get lama(){return total+(ada?Date.now()-sejak:0)},get antre(){return antre.length},
     async video(t){trek=t;if(kirimVideo)await kirimVideo.replaceTrack(t).catch(()=>{})},
     foto(blob,info){return new Promise(beres=>{antre.push({id:acak(6),blob,info:info||{},beres});pompa()})},
     tutup(){mati=true;clearInterval(nadi);buang();s.tutup()}}}
 
-const api={kunciSah,acak,median,buatJam,cocokkan,buatPerakit,buat,POTONG,MAKS};
+const api={bacaJalur,lensa,cariUltra,kunciSah,acak,median,buatJam,cocokkan,buatPerakit,buat,POTONG,MAKS};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else g.MingleSambung=api;
 })(typeof window!=="undefined"?window:globalThis);

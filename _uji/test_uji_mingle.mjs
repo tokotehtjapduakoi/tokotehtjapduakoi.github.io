@@ -9,3 +9,13 @@ test("foto disusun utuh; ukuran tidak wajar atau kelebihan ditolak",()=>{const d
   r.terima(new ArrayBuffer(5));r.terima(JSON.stringify({id:"a",ukuran:10}));r.terima(new ArrayBuffer(6));r.terima(new ArrayBuffer(4));assert.deepEqual(dapat,[["a",2]]);
   r.terima(JSON.stringify({id:"b",ukuran:10}));r.terima(new ArrayBuffer(6));r.terima(JSON.stringify({id:"b",ukuran:4}));r.terima(new ArrayBuffer(4));assert.deepEqual(dapat[1],["b",1]); // putus lalu dikirim ulang
   r.terima(JSON.stringify({id:"c",ukuran:M.MAKS+1}));r.terima(new ArrayBuffer(4));r.terima(JSON.stringify({id:"d",ukuran:3}));r.terima(new ArrayBuffer(4));r.terima("bukan json");assert.equal(dapat.length,2)});
+test("lebar kamera: 0,5x hanya kalau kameranya memang bisa",()=>{const u={label:"Back Ultra Wide Camera"},d=[{label:"Front Camera"},{label:"Back Camera"},u];
+  assert.deepEqual(M.lensa({min:.5,max:10},u),{cara:"zoom",lebar:.5,standar:1,angka:true});assert.equal(M.lensa({min:1,max:10},u).cara,"alat");assert.equal(M.lensa(null,u).angka,true);
+  assert.deepEqual(M.lensa({min:1,max:4},null),{cara:"zoom",lebar:1,standar:1.5,angka:false});assert.equal(M.lensa(null,null),null);assert.equal(M.lensa({min:1,max:1},null),null);
+  assert.equal(M.cariUltra(d,"environment"),u);assert.equal(M.cariUltra(d,"user"),null);assert.equal(M.cariUltra([{label:"Kamera Ultra Lebar Depan"}],"environment"),null)});
+test("jalur dibaca dari bentuk laporan Chrome maupun Safari; bagian yang hilang tidak menggagalkan sisanya",()=>{
+  const l={id:"l",type:"local-candidate",candidateType:"host"},q={id:"q",type:"remote-candidate",candidateType:"prflx"},v={id:"v",type:"outbound-rtp",kind:"video",frameWidth:960,frameHeight:720,framesPerSecond:30};
+  const pas={id:"p",type:"candidate-pair",state:"succeeded",nominated:true,localCandidateId:"l",remoteCandidateId:"q"};
+  assert.deepEqual(M.bacaJalur([l,q,pas,v]),{langsung:true,lebar:960,tinggi:720,fps:30});
+  assert.equal(M.bacaJalur([l,q,{...pas,state:"in-progress",nominated:false},{id:"t",type:"transport",selectedCandidatePairId:"p"}]).langsung,true);
+  assert.equal(M.bacaJalur([{...l,candidateType:"srflx"},q,pas]).langsung,false);assert.deepEqual(M.bacaJalur([v]),{langsung:null,lebar:960,tinggi:720,fps:30})});
