@@ -1,11 +1,11 @@
 /* Catur Kopitiam · papan. Dasar dari ../kolam.css dan ../game-bersama/rangka.css.
-   Papan = meja kayu kopitiam (krem dan cokelat, sama di mode gelap dan terang). Putih = krem bergaris merah bata, Hitam = hijau kelam bergaris emas.
+   Papan = meja kayu kopitiam (krem dan cokelat, sama di mode gelap dan terang). Putih = krem bergaris hitam, Hitam = hijau tua bergaris krem; keduanya beraksen emas (serasi koi terang dan koi gelap).
    Gerak hanya transform/opacity. */
 .gm-catur{--ct-terang:#EBD9B0;--ct-gelap:#B07A45;--ct-emas:#F2B544;--ct-tinta:#1B1B1B;--ct-skak:#D6402E}
 .gm-catur .app{gap:12px}
 .ct-meja{display:grid;gap:12px;min-width:0}
-.ct-w1{--bd-isi:#FFF6E0;--bd-garis:#6E2116}
-.ct-w2{--bd-isi:#14261E;--bd-garis:#F2B544}
+.ct-w1{--bd-isi:#F6EFDF;--bd-garis:#1F2A25;--bd-emas:#C9A24B}
+.ct-w2{--bd-isi:#0E4D32;--bd-garis:#F6EFDF;--bd-emas:#C9A24B}
 
 .ct-status{margin:0;font:600 18px/1.25 var(--f-display);letter-spacing:.03em;text-wrap:balance;min-height:1.25em}
 .ct-pesan{margin:0;min-height:1.4em;line-height:1.4;color:var(--muted)}
@@ -55,6 +55,9 @@
 .bd-bayang{fill:rgb(0 0 0 / .3)}
 .bd-badan{fill:var(--bd-isi);stroke:var(--bd-garis);stroke-width:1.7;stroke-linejoin:round}
 .bd-rinci{fill:none;stroke:var(--bd-garis);stroke-width:1.7;stroke-linecap:round}
+.bd-emas{fill:var(--bd-emas);stroke:var(--bd-garis);stroke-width:1.2;stroke-linejoin:round}
+.bd-halus{fill:none;stroke:var(--bd-garis);stroke-width:1.1;stroke-linecap:round}
+.bd-pita{fill:none;stroke:var(--bd-emas);stroke-width:1.3;stroke-linecap:round}
 .bd-mata{fill:var(--bd-garis)}
 
 /* pemain + bidak yang sudah dimakan */
