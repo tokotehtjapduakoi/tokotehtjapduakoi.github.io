@@ -774,7 +774,7 @@ function vSetuju(){const T=P.set;
   ${(T.koreksi||[]).length?`<h3>Koreksi absen (${T.koreksi.length})</h3>${T.koreksi.map(vKoreksi).join("")}`:""}
   ${liburMenunggu().length?`<h3>Pengajuan libur (${liburMenunggu().length})</h3>${liburMenunggu().map(vLibur).join("")}`:""}
   <h3>Perangkat menunggu (${T.dev.length})</h3>${T.dev.length?hpDulu(T.dev).map(d=>vDev(d,`<div class="qty"><button type="button" class="btn sm" data-dev="${esc(d.id)}" data-setuju="1" aria-label="Setujui perangkat ${esc(d.label||devKode(d.id))}">Setujui</button>
-    ${banyakCabang()?`<label class="small pilih-cabang">untuk cabang ${pilihCabang("sc-"+d.id,1,"Cabang untuk "+(d.label||devKode(d.id)))}</label>`:""}<button type="button" class="btn sm ghost" data-dev="${esc(d.id)}" data-setuju="0" aria-label="Tolak perangkat ${esc(d.label||devKode(d.id))}">Tolak</button></div>`)).join(""):(T.memuat?A.kerangka(1):`<p class="muted">Tidak ada perangkat menunggu.</p>`)}`}
+    ${banyakCabang()?`<label class="small pilih-cabang">untuk cabang ${pilihCabang("sc-"+d.id,SC[d.id]||1,"Cabang untuk "+(d.label||devKode(d.id)))}</label>`:""}<button type="button" class="btn sm ghost" data-dev="${esc(d.id)}" data-setuju="0" aria-label="Tolak perangkat ${esc(d.label||devKode(d.id))}">Tolak</button></div>`)).join(""):(T.memuat?A.kerangka(1):`<p class="muted">Tidak ada perangkat menunggu.</p>`)}`}
 async function putusVoid(id,setuju){const T=P.set,n=T.void.find(x=>String(x.id)===String(id));if(!n)return;
   try{const r=await A.rpc("pos_void_decide",{p_req:Number(id),p_approve:setuju});
     T.hasil.unshift({teks:r.approved?`Nota ${n.no} dibatalkan.`:`Pengajuan batal nota ${n.no} ditolak.`,hilang:r.cards_missing||[]});
@@ -789,7 +789,7 @@ async function putusDev(id,setuju){const pil=$("sc-"+id),cab=pil?Number(pil.valu
 async function putusSdm(fn,args,teks){const T=P.set;
   try{await A.rpc(fn,args);T.hasil.unshift({teks});T.hasil=T.hasil.slice(0,5);T.yakin=null;KY.data=null;await muatSetuju()}
   catch(e){T.galat=A.errMsg(e);T.yakin=null;A.render()}}
-function bindSetuju(){const m=$("set-muat");if(m)m.onclick=()=>muatSetuju();
+function bindSetuju(){const m=$("set-muat");if(m)m.onclick=()=>muatSetuju();bindCabangPilih();
   document.querySelectorAll("[data-lembur]").forEach(b=>b.onclick=()=>{const k=`o${b.dataset.lembur}${b.dataset.hari}`,setuju=b.dataset.setuju==="1",y=P.set.yakin;
     if(y&&y.k===k&&y.setuju===setuju){b.disabled=true;const o=P.set.lembur.find(x=>x.user_id===b.dataset.lembur&&x.day===b.dataset.hari)||{};
       putusSdm("pos_overtime_decide",{p_user:b.dataset.lembur,p_day:b.dataset.hari,p_ok:setuju},`Lembur ${o.name||""} ${tglPendek(b.dataset.hari)} ${setuju?"disetujui (dibayar)":"ditolak (tidak dibayar)"}.`)}
@@ -970,6 +970,7 @@ function cakupanKru(uid){let semua=false;const ids=[];
   for(const c of daftarCabang())for(const s of c.staf||[])if(s.user_id===uid){if(s.semua)semua=true;else ids.push(c.id)}
   return {semua,ids,ada:semua||ids.length>0}}
 const pilihCabang=(idSel,pilih,label)=>`<select id="${esc(idSel)}" aria-label="${esc(label)}">${daftarCabang().map(c=>`<option value="${esc(c.id)}"${c.id===pilih?" selected":""}>${esc(namaCabang(c))}${c.aktif?"":" · tutup"}</option>`).join("")}</select>`;
+const SC={}; // pilihan cabang HP menunggu, tahan muat ulang Setujui
 const CB={ubah:null,yakin:null,sibuk:false,galat:""};
 const jamTeks2=c=>c.jam_buka!=null&&c.jam_tutup!=null?`${esc(c.jam_buka)}.00 sampai ${esc(c.jam_tutup)}.00`:"belum diisi";
 function kruBelum(){const d=SF.data;if(!d)return null;
@@ -1063,7 +1064,8 @@ async function simpanCabangKru(uid){const semua=!!document.querySelector(`[data-
   try{await A.rpc("pos_staff_cabang_set",{p_user:uid,p_cabang:semua?[]:ids,p_semua:semua});await muatCabang();A.toast("Cabang kru disimpan.")}
   catch(e){const m=A.errMsg(e);SF.galat=m==="Khusus pemilik"?"Masukkan kode autentikator dulu (verifikasi 2 langkah), lalu ulangi.":m;A.toast(SF.galat)}
   SF.sibuk=false;A.render()}
-function bindCabangPilih(){document.querySelectorAll("select[id^='hc-']").forEach(s=>s.onchange=async()=>{const id=s.id.slice(3);s.disabled=true;
+function bindCabangPilih(){document.querySelectorAll("select[id^='sc-']").forEach(s=>s.onchange=()=>{SC[s.id.slice(3)]=Number(s.value)});
+  document.querySelectorAll("select[id^='hc-']").forEach(s=>s.onchange=async()=>{const id=s.id.slice(3);s.disabled=true;
     try{await A.rpc("pos_device_cabang_set",{p_device:id,p_cabang:Number(s.value)});await muatCabang();A.toast("HP dipindah ke "+(daftarCabang().find(c=>String(c.id)===s.value)||{}).nama+".")}
     catch(e){P.atur.galat=A.errMsg(e)}A.render()});
   document.querySelectorAll("[data-kc-semua]").forEach(c=>c.onchange=()=>document.querySelectorAll(`[data-kc="${CSS.escape(c.dataset.kcSemua)}"]`).forEach(e=>{e.disabled=c.checked;if(c.checked)e.checked=true}));
