@@ -62,7 +62,7 @@
   }
 
   function mulai(mode, level) {
-    var baru = function () { G = { mode: mode, level: level || "sedang", state: I.awal(), riwayat: [] }; pesan = ""; simpan(); bukaMain(); };
+    var baru = function () { R.gerbang("congklak").then(function (boleh) { if (!boleh) return; G = { mode: mode, level: level || "sedang", state: I.awal(), riwayat: [] }; pesan = ""; simpan(); bukaMain(); }); };
     if (muatSimpan()) R.tanya("Permainan yang tersimpan akan diganti. Mulai yang baru?", "Mulai baru", "Batal").then(function (ya) { if (ya) baru(); });
     else baru();
   }
@@ -251,8 +251,8 @@
     else if (a === "urung") urung();
     else if (a === "lewati") lewati = true;
     else if (a === "cepat") { cepat = !cepat; R.simpan(K_CEPAT, cepat ? 1 : 0); b.setAttribute("aria-pressed", cepat); R.Bunyi.tik(); }
-    else if (a === "ulang") R.tanya("Mulai ulang dari awal? Papan sekarang hilang.", "Mulai ulang", "Batal").then(function (ya) { if (ya) { var m = G.mode, lv = G.level; R.hapus(K_SIMPAN); G = { mode: m, level: lv, state: I.awal(), riwayat: [] }; pesan = ""; simpan(); bukaMain(); } });
-    else if (a === "lagi") { var m2 = G.mode, lv2 = G.level; G = { mode: m2, level: lv2, state: I.awal(), riwayat: [] }; pesan = ""; simpan(); bukaMain(); }
+    else if (a === "ulang") R.tanya("Mulai ulang dari awal? Papan sekarang hilang.", "Mulai ulang", "Batal").then(function (ya) { if (ya) R.gerbang("congklak").then(function (boleh) { if (!boleh) return; var m = G.mode, lv = G.level; R.hapus(K_SIMPAN); G = { mode: m, level: lv, state: I.awal(), riwayat: [] }; pesan = ""; simpan(); bukaMain(); }); });
+    else if (a === "lagi") R.gerbang("congklak").then(function (boleh) { if (!boleh) return; var m2 = G.mode, lv2 = G.level; G = { mode: m2, level: lv2, state: I.awal(), riwayat: [] }; pesan = ""; simpan(); bukaMain(); });
     else if (a === "lobi") history.back();
   });
   // Tombol kembali (di kepala atau tombol HP): dari papan ke pilihan main; permainan tetap tersimpan.
