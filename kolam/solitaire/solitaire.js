@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   var R = window.GameRangka, I = window.SolInti, app = document.getElementById("app");
+  /* Arena + efek gerak: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). */
+  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".sl-bingkai",
+    grup: [{ kunci: "sl-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "sl-efek", daftar: KOS.EFEK } });
   var JUDUL = "Solitaire Kopitiam", BUANG = I.BUANG, FONDASI = I.FONDASI, SISA = 12;
   var K_SIMPAN = "sl-simpan", K_REKOR = "sl-rekor", K_TUTOR = "sl-tutor";
   var HURUF = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
@@ -54,7 +57,7 @@
     }).join("");
     app.innerHTML = R.kepala(JUDUL) + '<section class="gm-lobi">' + lanjut +
       '<h2>Mulai main</h2><div class="gm-pilih">' + pilihan + "</div>" +
-      '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' +
+      '<button type="button" class="btn ghost sm" data-aksi="bidak">Tampilan</button><button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' +
       '<p class="small muted">Main sendiri, gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>';
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial(JUDUL, TUTOR); }
   }
@@ -297,6 +300,7 @@
     if (a === "mulai") { if (I.CONFIG.buka.indexOf(+b.dataset.buka) >= 0) mulai(+b.dataset.buka); }
     else if (a === "lanjut") { var d = muatSimpan(); if (d) { G = d; pesan = ""; bukaMain(); } else lobi(); }
     else if (a === "cara") R.tutorial(JUDUL, TUTOR);
+    else if (a === "bidak") Kos.buka();
     else if (a === "petunjuk") petunjuk();
     else if (a === "urung") urung();
     else if (a === "otomatis") otomatis();
