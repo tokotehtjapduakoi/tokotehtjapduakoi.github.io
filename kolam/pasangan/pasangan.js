@@ -89,7 +89,7 @@
     (function satu() { if (tanda !== sesi || !antre.length) return; gambar(antre.shift()); setTimeout(satu, 60); })();
   }
   function mulai(mode) {
-    var baru = function () { G = I.baru({ level: pilih.level, mode: mode, batas: mode === "sendiri" && pilih.batas }); pesan = ""; simpan(); bukaMain(true); };
+    var baru = function () { R.gerbang("pasangan").then(function (boleh) { if (!boleh) return; G = I.baru({ level: pilih.level, mode: mode, batas: mode === "sendiri" && pilih.batas }); pesan = ""; simpan(); bukaMain(true); }); };
     if (muatSimpan()) R.tanya("Permainan yang tersimpan akan diganti. Mulai yang baru?", "Mulai baru", "Batal").then(function (ya) { if (ya) baru(); });
     else baru();
   }
@@ -272,8 +272,8 @@
     else if (a === "lanjut") { var s = muatSimpan(); if (s) { G = s; pesan = ""; bukaMain(false); } else lobi(); }
     else if (a === "cara") R.tutorial("Pasangan Koi", TUTOR);
     else if (a === "petunjuk") petunjuk();
-    else if (a === "ulang") R.tanya("Mulai ulang dari awal? Kartu dikocok lagi.", "Mulai ulang", "Batal").then(function (ya) { if (ya) lagi(); });
-    else if (a === "lagi") lagi();
+    else if (a === "ulang") R.tanya("Mulai ulang dari awal? Kartu dikocok lagi.", "Mulai ulang", "Batal").then(function (ya) { if (ya) R.gerbang("pasangan").then(function (boleh) { if (!boleh) return; lagi(); }); });
+    else if (a === "lagi") R.gerbang("pasangan").then(function (boleh) { if (!boleh) return; lagi(); });
     else if (a === "lobi") history.back();
   });
   function lagi() { var m = G.mode, lv = G.level, bt = G.batas; R.hapus(K_SIMPAN); G = I.baru({ level: lv, mode: m, batas: bt }); pesan = ""; simpan(); bukaMain(true); }
