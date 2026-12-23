@@ -1,5 +1,5 @@
 /* Dam Koi · papan. Dasar dari ../kolam.css dan ../game-bersama/rangka.css.
-   Petak gelap = air kolam, bidak = cakram berbunga teratai (merah lawan emas). Gerak hanya transform/opacity. */
+   Petak gelap = air kolam, bidak = cakram bercap koi merek (cincin merah lawan cincin emas). Gerak hanya transform/opacity. */
 .gm-dam{--dm-merah:#D6402E;--dm-merah-tua:#8E2217;--dm-emas:#F2B544;--dm-emas-tua:#A8741A;--dm-tinta:#1B1B1B}
 .gm-dam .app{gap:12px}
 .dm-meja{display:grid;gap:12px;min-width:0}
@@ -41,22 +41,19 @@
 @keyframes dm-kilau{from{transform:scale(.5);opacity:1}to{transform:scale(1.9);opacity:0}}
 @keyframes dm-naik{0%{transform:scale(1)}40%{transform:scale(1.35) rotate(-10deg)}100%{transform:none}}
 
-/* cakram (bentuk dari dam.js) */
+/* cakram bercap koi (bentuk dari dam.js): merah = krem bercincin merah + koi gelap, emas = hijau bercincin emas + koi terang */
 .bd-bayang{fill:rgb(0 0 0 / .42)}
-.bd-badan{fill:var(--dm-merah);stroke:var(--dm-tinta);stroke-width:2}
-.bd-alur{fill:none;stroke:var(--dm-merah-tua);stroke-width:1.6}
-.bd-kelopak ellipse{fill:#FFF3DC;stroke:var(--dm-tinta);stroke-width:.9}
-.bd-inti{fill:var(--dm-emas);stroke:var(--dm-tinta);stroke-width:.9}
+.bd-badan{fill:#F6EFDF;stroke:var(--dm-tinta);stroke-width:1.6}
+.bd-alur{fill:none;stroke:#B3262E;stroke-width:2.4}
+.bd-k2,.dm-w2 .bd-k1{display:none}
+.dm-w2 .bd-k2{display:inline}
+.bd-koi{transform-box:fill-box;transform-origin:50% 50%}
 .bd-mahkota{opacity:0}
-.bd-cincin{fill:none;stroke:var(--dm-emas);stroke-width:2.6}
-.bd-mahkota path{fill:var(--dm-emas);stroke:var(--dm-tinta);stroke-width:1.5;stroke-linejoin:round}
-.dm-w2 .bd-badan{fill:var(--dm-emas)}
-.dm-w2 .bd-alur{stroke:var(--dm-emas-tua)}
-.dm-w2 .bd-inti{fill:var(--dm-merah)}
-.dm-w2 .bd-cincin{stroke:var(--dm-merah)}
-.dm-w2 .bd-mahkota path{fill:var(--dm-merah)}
+.bd-mahkota path{fill:#C9A24B;stroke:var(--dm-tinta);stroke-width:2;stroke-linejoin:round}
+.dm-w2 .bd-badan{fill:#0E4D32}
+.dm-w2 .bd-alur{stroke:#C9A24B}
 .dm-raja .bd-mahkota{opacity:1}
-.dm-raja .bd-kelopak{opacity:0}
+.dm-raja .bd-koi{transform:translateY(4.5px) scale(.74)}
 
 /* pemain + sisa bidak */
 .dm-sisi{display:grid;gap:10px;min-width:0;align-content:start}

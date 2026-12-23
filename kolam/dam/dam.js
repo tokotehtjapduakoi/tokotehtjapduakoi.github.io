@@ -13,11 +13,12 @@
   var tunggu = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   var diam = function () { return matchMedia("(prefers-reduced-motion: reduce)").matches; };
 
-  // Bidak: cakram dengan bunga teratai enam kelopak (warna dari kelas .dm-w1 / .dm-w2 di dam.css). Raja = cincin + mahkota kecil.
-  var KELOPAK = [0, 60, 120, 180, 240, 300].map(function (a) { return '<ellipse cx="20" cy="13.4" rx="3" ry="5.4" transform="rotate(' + a + ' 20 20)"/>'; }).join("");
-  var BIDAK_ISI = '<circle class="bd-bayang" cx="20" cy="22.6" r="16.4"/><circle class="bd-badan" cx="20" cy="20" r="16.4"/><circle class="bd-alur" cx="20" cy="20" r="12.6"/>' +
-    '<g class="bd-kelopak">' + KELOPAK + '<circle class="bd-inti" cx="20" cy="20" r="2.8"/></g>' +
-    '<g class="bd-mahkota"><circle class="bd-cincin" cx="20" cy="20" r="12.6"/><path d="M11.6 26.4L9.6 14.6l5.6 4.4L20 11.4l4.8 7.6 5.6-4.4-2 11.8z"/></g>';
+  // Bidak: cakram bercap koi merek. Merah = cakram krem bercincin merah + koi gelap; emas = cakram hijau bercincin emas + koi terang
+  // (gambar asli dari assets/koi, dipilih lewat kelas .dm-w1 / .dm-w2 di dam.css). Raja = koi mengecil + mahkota di atasnya.
+  var KOI = '" href="../../assets/koi/logo-koi-', KOTAK = '.webp" x="6" y="10" width="28" height="20"/>';
+  var BIDAK_ISI = '<circle class="bd-bayang" cx="20" cy="22.6" r="16.4"/><circle class="bd-badan" cx="20" cy="20" r="16.4"/><circle class="bd-alur" cx="20" cy="20" r="14.6"/>' +
+    '<g class="bd-koi"><image class="bd-k1' + KOI + 'gelap' + KOTAK + '<image class="bd-k2' + KOI + 'terang' + KOTAK + '</g>' +
+    '<g class="bd-mahkota"><path transform="translate(20 4.5) scale(.62) translate(-20 -11.4)" d="M11.6 26.4L9.6 14.6l5.6 4.4L20 11.4l4.8 7.6 5.6-4.4-2 11.8z"/></g>';
   var BIDAK = '<svg viewBox="0 0 40 40" aria-hidden="true">' + BIDAK_ISI + '</svg>';
 
   /* ---------- teks ---------- */
