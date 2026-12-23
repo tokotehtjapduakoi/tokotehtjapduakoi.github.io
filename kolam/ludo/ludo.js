@@ -329,7 +329,7 @@
       r.main++; if (w === 0) r.menang++; rek[kunci] = r; R.simpan(K_REKOR, rek);
     }
     R.umumkan(judul + ". " + urut.map(function (i, k) { return (k + 1) + ". " + nama(i); }).join(", ") + ".");
-    if (manusia) R.rayakan(kotak); else R.Bunyi.kalah();
+    if (manusia) R.rayakan(kotak); else R.Bunyi.kalah(); if (manusia && G.mode === "komputer") R.juara("ludo", G.tingkat, kotak);
     lagi.focus({ preventScroll: true }); kotak.scrollIntoView({ block: "nearest", behavior: R.ringan() ? "auto" : "smooth" });
   }
 
