@@ -10,6 +10,19 @@
 .ct-status{margin:0;font:600 18px/1.25 var(--f-display);letter-spacing:.03em;text-wrap:balance;min-height:1.25em}
 .ct-pesan{margin:0;min-height:1.4em;line-height:1.4;color:var(--muted)}
 
+/* main jarak jauh: isian kode, kode ruang besar, tombol saat teman belum kembali */
+.ct-ruang p{margin:0;line-height:1.45}
+.ct-kode-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.ct-kode-form label{grid-column:1 / -1;font:600 16px var(--f-body)}
+.ct-kode-form input.txt{font:700 24px var(--f-mono,monospace);letter-spacing:.28em;text-align:center;min-width:0}
+.ct-kode-form p{grid-column:1 / -1;color:var(--muted)}
+.ct-kode-form p.err{color:var(--ct-skak)}
+.ct-kode-besar{text-align:center;font:700 52px/1.1 var(--f-mono,monospace);letter-spacing:.22em;padding:14px 0 14px .22em;
+  border:var(--garis);border-radius:14px;background:var(--paper);color:var(--ink);user-select:all;-webkit-user-select:all}
+.ct-ruang .g-pemuat{justify-content:center}
+#ct-ruang-status:empty{display:none}
+#ct-pergi{grid-template-columns:repeat(2,minmax(0,1fr))}
+
 /* lobi: pilih warna */
 .ct-warna{display:grid;gap:6px;font:600 15px var(--f-body)}
 
