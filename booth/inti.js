@@ -351,7 +351,7 @@ const TEKS={
     tinjauIsi:"Atur sesukamu, lalu jadikan kenangan.",grpJepretan:"Jepretan",grpWarna:"Warna & cahaya",grpTulisan:"Tulisan di bingkai",
     hasilLangkah1:"Buka kamera HP",hasilLangkah2:"Pindai QR ini",hasilLangkah3:"Unduh & bagikan",hasilKembali:"Layar kembali ke awal sendiri",
     galatBantu:"Tidak apa-apa, coba sekali lagi. Kalau masih gagal, panggil kru kami ya.",prosesIsi:"Sebentar ya, bingkai & tulisan sedang dirangkai.",
-    lensa:"Lensa",lensa_biasa:"Biasa",lensa_penuh:"Fisheye",lensa_bulat:"Fisheye bulat",suasana:"Suasana",suasana_0:"Siang",suasana_1:"Senja",suasana_2:"Malam",gelap:"Gelap",
+    lebarKamera:"Lebar kamera",kam_lebar:"Lebar",kam_standar:"Standar",lensa:"Lensa",lensa_biasa:"Biasa",lensa_penuh:"Fisheye",lensa_bulat:"Fisheye bulat",suasana:"Suasana",suasana_0:"Siang",suasana_1:"Senja",suasana_2:"Malam",gelap:"Gelap",
     asli:"Asli",hangat:"Hangat",sejuk:"Sejuk",mono:"Monokrom",sepia:"Sepia",pudar:"Pudar",cerah:"Cerah"},
   en:{mulai:"Touch to begin",slogan:"Create. Experience. Collect.",sambut:"Craft a memory in our atelier",
     setuju:"Before we begin",setujuIsi:"Your photos and motion clip are stored securely for {hari} days and can only be opened with your own QR. After that they are deleted automatically.",
@@ -388,7 +388,7 @@ const TEKS={
     tinjauIsi:"Adjust it your way, then make it a memory.",grpJepretan:"Your shots",grpWarna:"Colour & light",grpTulisan:"Text on the frame",
     hasilLangkah1:"Open your phone camera",hasilLangkah2:"Scan this QR",hasilLangkah3:"Download & share",hasilKembali:"This screen returns to the start by itself",
     galatBantu:"No worries, try once more. If it still fails, please call our crew.",prosesIsi:"Hang on, we're adding your frame and text.",
-    lensa:"Lens",lensa_biasa:"Normal",lensa_penuh:"Fisheye",lensa_bulat:"Round fisheye",suasana:"Mood",suasana_0:"Day",suasana_1:"Dusk",suasana_2:"Night",gelap:"Darkness",
+    lebarKamera:"Camera width",kam_lebar:"Wide",kam_standar:"Standard",lensa:"Lens",lensa_biasa:"Normal",lensa_penuh:"Fisheye",lensa_bulat:"Round fisheye",suasana:"Mood",suasana_0:"Day",suasana_1:"Dusk",suasana_2:"Night",gelap:"Darkness",
     asli:"Original",hangat:"Warm",sejuk:"Cool",mono:"Mono",sepia:"Sepia",pudar:"Faded",cerah:"Vivid"}
 };
 function t(lang,kunci,isi){

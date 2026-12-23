@@ -819,3 +819,11 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 .layar-kamera .kamera-atas .chip.flash{white-space:nowrap}.layar-kamera .kamera-atas .chip.flash.on,.layar-kamera .kamera-atas .chip.flash.on:is(:hover,:active,:focus){background:var(--krem);color:var(--tinta);border-color:var(--krem)}
 @media (max-width:640px){.layar-kamera .kamera-atas{gap:8px}.layar-kamera .kamera-atas .label{white-space:nowrap}.layar-kamera .kamera-atas .chip.flash{padding-inline:12px}.tambah-cetak .baris{gap:8px}.tambah-cetak .baris .btn{padding-inline:6px;font-size:17px}}
 .tambah-cetak .baris{gap:8px}.tambah-cetak .baris .btn{flex:1 1 auto;padding-inline:14px;font-size:17px;white-space:nowrap}
+
+/* Lebar / standar di dalam bidik, seperti tombol 0,5 dan 1 di aplikasi Kamera */
+.lebar-kam{position:absolute;left:50%;bottom:12px;z-index:3;translate:-50% 0;display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(8,48,31,.78);transition:opacity .2s,visibility .2s}
+.lebar-kam[hidden]{display:none}
+.layar-kamera:has(.kamera-bawah[hidden]) .lebar-kam{opacity:0;visibility:hidden}
+.lebar-kam button{min-width:56px;min-height:48px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--krem);font:600 16px var(--f-isi,inherit);cursor:pointer;touch-action:manipulation}
+.lebar-kam button.on{background:var(--krem);color:#1b211d}
+.lebar-kam button:focus-visible{outline:3px solid var(--emas);outline-offset:2px}

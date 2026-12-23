@@ -44,10 +44,16 @@ async function buka(video,hadap){
 }
 function tutup(){if(stream){for(const t of stream.getTracks())t.stop();stream=null;hadapAktif=null}}
 // Lensa fisheye memakai bidang kamera selebar mungkin: sensor 4:3 utuh dan zoom terkecil. Kamera yang menolak tetap jalan seperti biasa.
-async function lebarkan(ya){const k=stream&&stream.getVideoTracks()[0];if(!k||!k.applyConstraints)return;
+async function lebarkan(ya,standar){const k=stream&&stream.getVideoTracks()[0];if(!k||!k.applyConstraints)return;
   try{await k.applyConstraints({width:{ideal:1920},height:{ideal:1440},frameRate:{ideal:30}});
-    const z=ya&&k.getCapabilities&&k.getCapabilities().zoom;if(z&&z.min<1)await k.applyConstraints({advanced:[{zoom:z.min}]});
+    const z=ya&&k.getCapabilities&&k.getCapabilities().zoom;if(z&&z.max>z.min)await k.applyConstraints({advanced:[{zoom:z.min}]});
+    else if(standar)await k.applyConstraints({advanced:[{zoom:standar}]});
     else if(!ya&&k.getSettings&&k.getSettings().zoom<1)await k.applyConstraints({advanced:[{zoom:1}]})}catch(e){}}
+/* Tombol lebar/standar seperti aplikasi Kamera, memakai zoom kamera sendiri supaya foto dan video ikut sama. null = kamera tidak punya zoom.
+   angka: kamera benar-benar menyebut zoom di bawah 1 (0,5x). Selain itu yang terlebar disebut "Lebar", tanpa angka yang mengaku-ngaku. */
+function pilihanLebar(){let z=null;try{z=stream.getVideoTracks()[0].getCapabilities().zoom}catch(e){}
+  if(!z||!(z.min>0)||z.max<z.min*1.5)return null;
+  return z.min<1?{lebar:z.min,standar:Math.min(1,z.max),angka:true}:{lebar:z.min,standar:z.min*1.5,angka:false}}
 // Jumlah kamera (label baru lengkap setelah izin diberikan). Gagal = 1.
 async function jumlahKamera(){return (await daftarKamera()).length||1}
 
@@ -84,5 +90,5 @@ function terang(src){try{const c=document.createElement("canvas");c.width=c.heig
   x.drawImage(src,0,0,24,24);const d=x.getImageData(0,0,24,24).data;let s=0;for(let i=0;i<d.length;i+=4)s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2];
   return s/(d.length/4)/255}catch(e){return 0.5}}
 
-g.BoothKamera={buka,lebarkan,tutup,jepret,rekam,mimeRekam,jumlahKamera,daftarKamera,pilihanLuar,cariLuar,GalatKamera,terang};
+g.BoothKamera={buka,lebarkan,pilihanLebar,tutup,jepret,rekam,mimeRekam,jumlahKamera,daftarKamera,pilihanLuar,cariLuar,GalatKamera,terang};
 })(window);
