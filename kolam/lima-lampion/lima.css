@@ -29,14 +29,19 @@
 .lp-topi{fill:var(--emas);stroke:var(--ll-tinta);stroke-width:1.5}
 .lp-bayang{fill:rgb(0 0 0 / .4)}
 .lp-badan{fill:var(--ll-merah);stroke:var(--ll-tinta);stroke-width:2}
-.lp-rusuk{fill:none;stroke:rgb(0 0 0 / .26);stroke-width:1.2}
-.lp-kilau{fill:#fff;opacity:.38}
+/* Set lampion (.ll-b-<id> di body atau di contoh dialog; leluhur terdekat yang menang). Polos = warna lama tanpa cap koi. */
+.ll-b-polos{--ll-merah:#D6402E;--ll-emas:#F2B544;--lp-koi:none}
+.ll-b-koi{--ll-merah:#B3262E;--ll-emas:#C9A24B;--lp-koi:inline}
+.ll-b-pernis{--ll-merah:#7E0F1C;--ll-emas:#F0C24E;--lp-koi:inline;--lp-rusuk:#E9BE55;--lp-rusuk2:rgb(0 0 0 / .5);--lp-kilau:.2}
+.lp-rusuk{fill:none;stroke:var(--lp-rusuk,rgb(0 0 0 / .26));stroke-width:1.2}
+.ll-w2 .lp-rusuk{stroke:var(--lp-rusuk2,rgb(0 0 0 / .26))}
+.lp-kilau{fill:#fff;opacity:var(--lp-kilau,.38)}
 .ll-w2 .lp-badan{fill:var(--ll-emas)}
 .ll-w2 .lp-topi{fill:var(--ll-merah)}
 .ll-w2 .lp-tali{stroke:var(--ll-merah)}
 /* cap koi di badan lampion: di titik kecil (±20 px) ikan tidak terbaca, jadi hanya tampil di lampion besar (mode Perbesar, kartu pemain, cara main) */
 .lp-koi{display:none}
-.ll-besar .ll-w1 .lp-k1,.ll-besar .ll-w2 .lp-k2,.ll-pemain .ll-w1 .lp-k1,.ll-pemain .ll-w2 .lp-k2,.gm-tutor-gambar .ll-w1 .lp-k1,.gm-tutor-gambar .ll-w2 .lp-k2{display:inline}
+.ll-besar .ll-w1 .lp-k1,.ll-besar .ll-w2 .lp-k2,.ll-pemain .ll-w1 .lp-k1,.ll-pemain .ll-w2 .lp-k2,.gm-tutor-gambar .ll-w1 .lp-k1,.gm-tutor-gambar .ll-w2 .lp-k2,.gm-kos-contoh .ll-w1 .lp-k1,.gm-kos-contoh .ll-w2 .lp-k2{display:var(--lp-koi,none)}
 
 /* bayangan pilihan (ketukan pertama), langkah terakhir, petunjuk */
 .ll-pilih svg{opacity:.55}
