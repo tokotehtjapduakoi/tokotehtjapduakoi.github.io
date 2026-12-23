@@ -12,7 +12,7 @@
   padding:4px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .ll-papan{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr)}
 /* cap dua koi samar di tengah papan (gambar asli); titik-titik papan berada di atasnya */
-.ll-papan::before{content:"";position:absolute;inset:24%;background:url(../../assets/koi/yinyang.webp) center / contain no-repeat;opacity:.12;pointer-events:none}
+.ll-papan::before{content:"";position:absolute;inset:24%;background:url(../../assets/koi/dua-koi.webp) center / contain no-repeat;opacity:.12;pointer-events:none}
 /* Perbesar: titik 40 px, papan digeser di dalam bingkainya */
 .ll-besar{overflow:auto;overscroll-behavior:contain;aspect-ratio:1;-webkit-overflow-scrolling:touch}
 .ll-besar .ll-papan{width:calc(var(--n) * 40px)}
