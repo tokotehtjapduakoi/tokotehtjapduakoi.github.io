@@ -1,0 +1,80 @@
+/* Balik Kartu Koi · papan. Dasar dari ../kolam.css dan ../game-bersama/rangka.css.
+   Papan = kolam 8 x 8, kartu = keping bundar dua muka. Gerak hanya transform/opacity; balik tanpa preserve-3d. */
+.gm-balik{--bk-merah:#D6402E;--bk-emas:#F2B544;--bk-tinta:#1B1B1B;--bk-krem:#F4ECD8}
+.gm-balik .app{gap:12px}
+.bk-meja{display:grid;gap:12px;min-width:0}
+
+.bk-status{margin:0;font:600 18px/1.25 var(--f-display);letter-spacing:.03em;text-wrap:balance;min-height:1.25em}
+.bk-pesan{margin:0;min-height:1.4em;line-height:1.4;color:var(--muted)}
+
+.bk-bingkai{width:min(100%,calc(100dvh - 350px));min-width:272px;margin-inline:auto;background:var(--paper);border:var(--garis);border-radius:14px;box-shadow:var(--bayang);
+  padding:8px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.bk-papan{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;padding:2px;background:var(--gm-air-dalam);border-radius:8px}
+.bk-sel{position:relative;aspect-ratio:1;min-width:0;padding:0;border:0;border-radius:3px;background:var(--gm-air);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bk-sel[aria-disabled="true"]{cursor:default}
+.bk-sel:focus-visible{outline-offset:-3px;z-index:3}
+/* titik halus = petak yang bisa diisi (bisa dimatikan lewat sakelar Tunjukkan langkah) */
+.bk-bisa::after{content:"";position:absolute;inset:36%;border-radius:50%;background:var(--bk-krem);opacity:.55}
+@media (hover:hover){.bk-sel[aria-disabled="false"]:hover{background:color-mix(in srgb,var(--gm-air) 78%,#fff)}}
+.bk-sel[aria-disabled="false"]:active{background:color-mix(in srgb,var(--gm-air) 70%,#fff)}
+.bk-akhir{box-shadow:inset 0 0 0 2px var(--bk-krem)}
+.bk-petunjuk{box-shadow:inset 0 0 0 3px var(--bk-emas)}
+.bk-petunjuk::after{content:"";position:absolute;inset:26%;border-radius:50%;background:var(--bk-emas);opacity:1;animation:bk-kedip .8s ease-in-out 4 alternate}
+@keyframes bk-kedip{to{opacity:.35;transform:scale(.8)}}
+
+/* kartu: wadah diputar (dipipihkan), dua muka bertumpuk dan ditukar lewat opacity di tengah putaran */
+.bk-keping{position:absolute;inset:7%;display:block}
+.bk-muka{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;opacity:0}
+.bk-w1 .bk-m1,.bk-w2 .bk-m2{opacity:1}
+.bk-jatuh{animation:bk-jatuh .34s var(--gm-keluar)}
+@keyframes bk-jatuh{from{opacity:0;transform:translateY(-45%) scale(1.4)}}
+.bk-balik{animation:bk-putar .44s cubic-bezier(.45,0,.55,1) var(--d,0ms) both}
+@keyframes bk-putar{0%{transform:none}50%{transform:translateY(-16%) scale(.04,1.14)}100%{transform:none}}
+.bk-balik.bk-w1 .bk-m1,.bk-balik.bk-w2 .bk-m2{animation:bk-masuk .44s linear var(--d,0ms) both}
+.bk-balik.bk-w1 .bk-m2,.bk-balik.bk-w2 .bk-m1{animation:bk-keluar .44s linear var(--d,0ms) both}
+@keyframes bk-masuk{0%,49.9%{opacity:0}50%,100%{opacity:1}}
+@keyframes bk-keluar{0%,49.9%{opacity:1}50%,100%{opacity:0}}
+
+/* gambar kartu bercap koi (bentuk dari balik.js): merah = krem bercincin merah + koi gelap, emas = hijau bercincin emas + koi terang */
+.kp-bayang{fill:rgb(0 0 0 / .38)}
+.kp-alas{stroke:var(--bk-tinta);stroke-width:1.6}
+.kp-merah{fill:#F6EFDF}
+.kp-emas{fill:#0E4D32}
+.kp-cincin{fill:none;stroke-width:2.5}
+.kp-c1{stroke:#B3262E}
+.kp-c2{stroke:#C9A24B}
+
+/* pemain + skor */
+.bk-sisi{display:grid;gap:10px;min-width:0;align-content:start}
+.bk-pemain{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.bk-pemain li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;column-gap:6px;align-items:center;padding:6px 8px 6px 6px;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:12px;min-width:0}
+.bk-ikon{width:30px;height:30px;overflow:visible}
+.bk-pemain b{font:600 15px/1.2 var(--f-display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bk-skor{font:700 26px/1 var(--f-display);font-variant-numeric:tabular-nums}
+.bk-pemain li.bk-aktif{border-color:var(--emas);background:color-mix(in srgb,var(--emas) 16%,transparent)}
+
+/* HP sempit: nama "Komputer" harus muat utuh */
+@media (max-width:359px){.bk-pemain li{grid-template-columns:24px minmax(0,1fr) auto;column-gap:5px;padding-inline:5px 6px}.bk-ikon{width:24px;height:24px}.bk-pemain b{font-size:14px}.bk-skor{font-size:22px}}
+
+.gm-alat .btn:disabled{opacity:.5;cursor:default}
+/* sakelar Tunjukkan langkah: selebar baris, bulatan bergeser saat nyala */
+.bk-saklar{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
+.bk-saklar::after{content:"";flex:none;width:40px;height:22px;border-radius:11px;border:2px solid currentColor;
+  background:radial-gradient(circle at 9px 50%,currentColor 0 6px,transparent 6.5px)}
+.bk-saklar[aria-checked="true"]::after{background:radial-gradient(circle at 27px 50%,var(--hitam) 0 6px,transparent 6.5px) var(--emas);border-color:var(--emas)}
+
+/* gambar tutorial */
+.gm-tutor-gambar .tu-air{fill:var(--gm-air-dalam)}
+.gm-tutor-gambar .tu-petak{fill:var(--gm-air)}
+.gm-tutor-gambar .tu-sorot{stroke:var(--bk-emas);stroke-width:3;stroke-dasharray:7 5}
+
+/* HP diputar / layar pendek dan lebar: papan di kiri, skor dan tombol di kanan */
+@media (orientation:landscape) and (max-height:520px){
+  .gm-balik .app{max-width:900px}
+  .bk-meja{grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}
+  .bk-bingkai{grid-column:1;grid-row:1 / 4;width:calc(100dvh - 126px);min-width:226px;margin:0}
+  .bk-status,.gm-balik .gm-hasil,.bk-sisi{grid-column:2}
+}
+
+.gm-ringan .bk-jatuh,.gm-ringan .bk-balik,.gm-ringan .bk-balik .bk-muka,.gm-ringan .bk-petunjuk::after{animation:none}
+@media (prefers-reduced-motion:reduce){.bk-jatuh,.bk-balik,.bk-balik .bk-muka,.bk-petunjuk::after{animation:none}}
