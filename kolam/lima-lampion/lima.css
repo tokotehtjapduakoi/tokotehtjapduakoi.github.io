@@ -8,7 +8,7 @@
 .ll-pesan{margin:0;min-height:1.4em;line-height:1.4;color:var(--muted)}
 
 /* papan */
-.ll-bingkai{width:min(100%,calc(100dvh - 340px));min-width:272px;margin-inline:auto;background:var(--paper);border:var(--garis);border-radius:10px;box-shadow:var(--bayang);
+.ll-bingkai{width:min(100%,calc(100dvh - 340px));min-width:272px;margin-inline:auto;background:var(--ar-alas,var(--paper));border:var(--garis);border-radius:10px;box-shadow:var(--bayang);
   padding:4px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .ll-papan{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr)}
 /* cap dua koi samar di tengah papan (gambar asli); titik-titik papan berada di atasnya */
@@ -46,7 +46,7 @@
 /* bayangan pilihan (ketukan pertama), langkah terakhir, petunjuk */
 .ll-pilih svg{opacity:.55}
 .ll-pilih::after,.ll-akhir::after,.ll-petunjuk::after{content:"";position:absolute;inset:-1px;border-radius:50%;pointer-events:none}
-.ll-pilih::after{border:2px dashed var(--ink)}
+.ll-pilih::after{border:2px dashed var(--ar-garis,var(--ink))}
 .ll-akhir::after{border:2.5px solid var(--emas);box-shadow:0 0 0 1px var(--ll-tinta)}
 .ll-petunjuk::after{border:3px dashed var(--emas);box-shadow:0 0 0 1px var(--ll-tinta)}
 .ll-baru svg{animation:ll-jatuh .6s var(--gm-keluar)}
@@ -92,3 +92,10 @@
 
 .gm-ringan .ll-baru svg,.gm-ringan .ll-menyala svg{animation:none}
 @media (prefers-reduced-motion:reduce){.ll-baru svg,.ll-menyala svg{animation:none}.ll-terbang{display:none}}
+
+/* arena + efek gerak (game-bersama/kosmetik.css): warna papan dari --ar-*, efek hanya bila kelas gm-ef-* ada di body */
+.gm-lima:is(.gm-a-kolam,.gm-a-lampion,.gm-a-daun,.gm-a-riak,.gm-a-emas){--ll-garis:color-mix(in srgb,var(--ar-garis) 70%,transparent)}
+@media (prefers-reduced-motion:no-preference){
+html:not(.gm-ringan) .gm-ef-percik .ll-baru::before{content:"";position:absolute;inset:8%;border-radius:50%;border:2px solid var(--emas);background:none;opacity:1;pointer-events:none;animation:gm-ef-percik .6s ease-out both}
+html:not(.gm-ringan) .gm-ef-pendar .ll-akhir::after{animation:gm-ef-pendar 1s ease-in-out infinite alternate}
+}
