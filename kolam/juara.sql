@@ -78,12 +78,22 @@ $$;
 revoke execute on function public.kk_juara_papan(text) from public;
 grant execute on function public.kk_juara_papan(text) to anon, authenticated;
 
--- 3–5. Pengaturan hadiah di Admin: pemilik dan manajer (kk_is_owner). HPP hanya pemilik dengan login 2 langkah (kk_owner_mfa).
+-- 3–5. Pengaturan hadiah di Admin: pemilik, dan supervisor yang sudah memasukkan kode 2 langkah (pemilik 23 Des: "buat aku dan manager").
+-- HPP hanya pemilik dengan login 2 langkah (kk_owner_mfa). kk_is_owner() tidak dipakai di sini: sejak 10 Des fungsi kk_* khusus pemilik,
+-- jadi hak supervisor diperiksa sendiri dan HANYA berlaku untuk tiga fungsi hadiah di bawah.
+-- to_jsonb(s)->>'jabatan': tetap jalan (pemilik saja) kalau kolam/jabatan.sql belum dipasang.
+create or replace function public.kk__juara_atur() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists(select 1 from kk_staff s where s.user_id = auth.uid() and (
+    s.role = 'pemilik'
+    or (s.role = 'admin' and to_jsonb(s)->>'jabatan' = 'supervisor' and coalesce(auth.jwt()->>'aal', '') = 'aal2')))
+$$;
+revoke execute on function public.kk__juara_atur() from public, anon, authenticated;
 create or replace function public.kk_juara_hadiah_baca() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare v_h boolean := kk_owner_mfa();
 begin
-  if not kk_is_owner() then raise exception 'tidak ditemukan' using errcode = 'P0002'; end if;
+  if not kk__juara_atur() then raise exception 'tidak ditemukan' using errcode = 'P0002'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('id', id, 'peringkat', peringkat, 'nama', nama, 'jumlah', jumlah, 'berlaku_hari', berlaku_hari,
     'hpp', case when v_h then hpp end, 'aktif', aktif, 'diubah_at', diubah_at) order by peringkat, id) from kk_juara_hadiah), '[]'::jsonb);
 end $$;
@@ -91,7 +101,7 @@ create or replace function public.kk_juara_hadiah_simpan(p_id bigint, p_peringka
 language plpgsql security definer set search_path = public as $$
 declare v_id bigint; v_h boolean := kk_owner_mfa(); v_nama text := btrim(coalesce(p_nama, ''));
 begin
-  if not kk_is_owner() then raise exception 'tidak ditemukan' using errcode = 'P0002'; end if;
+  if not kk__juara_atur() then raise exception 'tidak ditemukan' using errcode = 'P0002'; end if;
   if p_id is null then
     if (select count(*) from kk_juara_hadiah) >= 30 then raise exception 'Daftar hadiah sudah penuh (30 baris).'; end if;
     insert into kk_juara_hadiah(peringkat, nama, jumlah, berlaku_hari, hpp, aktif, diubah_oleh)
@@ -106,7 +116,7 @@ end $$;
 create or replace function public.kk_juara_hadiah_hapus(p_id bigint) returns boolean
 language plpgsql security definer set search_path = public as $$
 begin
-  if not kk_is_owner() then raise exception 'tidak ditemukan' using errcode = 'P0002'; end if;
+  if not kk__juara_atur() then raise exception 'tidak ditemukan' using errcode = 'P0002'; end if;
   delete from kk_juara_hadiah where id = p_id;
   return found;
 end $$;
