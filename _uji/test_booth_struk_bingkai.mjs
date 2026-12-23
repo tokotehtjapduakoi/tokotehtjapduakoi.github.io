@@ -15,6 +15,7 @@ test("setiap desain punya 8 paket + 2 gambar kecil, jumlah foto sesuai, rasio am
   assert.equal(S.URUT.length, 11);
   for (const j of S.URUT) for (const a of ["v", "h"]) {
     assert.ok(fs.existsSync(new URL(`struk/${j}-${a}-kecil.webp`, B)), `${j}-${a} kecil`);
+    assert.ok(fs.existsSync(new URL(`struk/${j}-${a}-besar.webp`, B)), `${j}-${a} besar`); // deretan geser pilih frame
     for (const mm of [80, 58]) {
       const L = S.tata(j, a, mm), lebar = mm === 80 ? 576 : 384;
       assert.equal(L.shots, S.DESAIN[j][2], `${j} ${a} ${mm}: jumlah foto`);
