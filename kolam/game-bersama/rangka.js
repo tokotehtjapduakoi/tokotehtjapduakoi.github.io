@@ -136,7 +136,7 @@
     var J = g.GameJatah; if (!J) return Promise.resolve(true);
     return J.pakai(id).then(function (h) {
       if (h.boleh) { J.tandai(id); return true; }
-      return tanya("Main gratis game ini untuk hari ini sudah habis. Besok terisi lagi. Mau main terus hari ini? Belanja di Toko Teh Tjap Dua Koi, klaim notanya di Kolam Koi, lalu semua game bebas dimainkan 24 jam.", "Buka Kolam Koi", "Nanti saja")
+      return tanya("Main gratis game ini sudah habis untuk hari ini. Besok terisi lagi. Mau main terus hari ini? Belanja di Toko Teh Tjap Dua Koi, klaim notanya di Kolam Koi, lalu semua game bebas dimainkan 24 jam.", "Buka Kolam Koi", "Nanti saja")
         .then(function (ya) { if (ya) g.location.href = "../"; return false; });
     }, function () { return true; });
   }
@@ -146,7 +146,7 @@
     J.juara(id, tingkat).then(function (teks) {
       if (!teks || !kotak || !kotak.isConnected) return;
       var lama = kotak.querySelector(".gm-juara"); if (lama) lama.remove();
-      var tombol = kotak.querySelector(".btn, .gm-pilih"), p = el("p", "gm-juara", teks);
+      var tombol = kotak.querySelector(".btn, .gm-pilih"), p = el("p", "gm-juara", teks.replace(/Skor Juara/g, "Skor\u00a0Juara").replace(/Papan Juara/g, "Papan\u00a0Juara"));
       if (tombol && tombol.parentNode === kotak) kotak.insertBefore(p, tombol); else kotak.appendChild(p);
       umumkan(teks);
     });
