@@ -11,12 +11,12 @@ const tampilTv=/(^|[?&])tampil=1\b/.test(location.search||"");
 const G=window.Gerak||{stempel(){},centang(){},toast(){},getar(){},layar(){}};
 const T=en?{tidak:"This memory can't be found",tidakIsi:"Check that the QR was scanned completely.",habis:"This memory has expired",
   habisIsi:"Memories are stored for a limited time, then deleted for your privacy.",cabut:"This memory is no longer available",cabutIsi:"Our shop has withdrawn this memory. Ask our crew if you need help.",sinyal:"Your connection dropped. Try again once you are back online.",
-  galat:"Couldn't open the memory",cobaLagi:"Try again",foto:"Download photo",video:"Download motion",putar:"Replay",bagikan:"Share",
+  galat:"Couldn't open the memory",cobaLagi:"Try again",fotoGagal:"The photo hasn't loaded yet.",foto:"Download photo",video:"Download motion",putar:"Replay",bagikan:"Share",
   disalin:"Link copied",sampai:"Available until",gerak:"Motion Memory",judul:"Your memory",simpan:"Save it before",lama:n=>`Photos are stored for ${n} day${n>1?"s":""}, then deleted automatically. Download yours soon.`,langkah:["Download the photo","Share with friends","Come back for more tea"],ke:"Visit our shop site",hidup:"Your photo, moving",fotonya:"Your photo",rekam:"Record & share",merekam:n=>`Recording… ${n}`,rekamOk:"Saved. Post it and tag @tokoteh.tjapduakoi",rekamGagal:"Couldn't record on this phone. Download the motion video instead.",
   judulRekam:"A memory at Tjap Dua Koi",fotoHabis:"The photo has been deleted automatically. Your motion video is kept until",lamaVideo:n=>`The motion video is kept for ${n} days so your print keeps moving.`,privasi:"Anyone with this link can see this memory. Share it only with people you trust."}
  :{tidak:"Kenangan tidak ditemukan",tidakIsi:"Pastikan QR terpindai utuh.",habis:"Kenangan ini sudah kedaluwarsa",
   habisIsi:"Kenangan disimpan terbatas lalu dihapus untuk menjaga privasimu.",cabut:"Kenangan ini sudah tidak tersedia",cabutIsi:"Kenangan ini sudah ditarik oleh toko. Tanya kru kami kalau butuh bantuan.",sinyal:"Sinyalmu putus. Coba lagi saat internet sudah tersambung.",
-  galat:"Kenangan gagal dibuka",cobaLagi:"Coba lagi",foto:"Unduh foto",video:"Unduh video gerak",putar:"Putar ulang",bagikan:"Bagikan",
+  galat:"Kenangan gagal dibuka",cobaLagi:"Coba lagi",fotoGagal:"Fotonya belum termuat.",foto:"Unduh foto",video:"Unduh video gerak",putar:"Putar ulang",bagikan:"Bagikan",
   disalin:"Tautan disalin",sampai:"Tersedia sampai",gerak:"Motion Memory",judul:"Kenanganmu",simpan:"Simpan sebelum",lama:n=>`Foto tersimpan ${n} hari, lalu dihapus otomatis. Segera unduh.`,langkah:["Unduh fotonya","Bagikan ke teman","Mampir lagi, seduh lagi"],ke:"Lihat website toko",hidup:"Fotomu bergerak",fotonya:"Fotonya",rekam:"Rekam & bagikan",merekam:n=>`Merekam… ${n}`,rekamOk:"Tersimpan. Posting dan tag @tokoteh.tjapduakoi",rekamGagal:"HP ini belum bisa merekam. Unduh video geraknya saja.",
   judulRekam:"Kenangan di Tjap Dua Koi",fotoHabis:"Fotonya sudah dihapus otomatis. Video geraknya masih tersimpan sampai",lamaVideo:n=>`Video gerak disimpan ${n} hari supaya cetakanmu tetap bisa bergerak.`,privasi:"Siapa pun yang punya tautan ini bisa melihat kenangan ini. Bagikan hanya ke orang yang kamu percaya."};
 if(en)document.documentElement.lang="en";
@@ -50,15 +50,17 @@ function tampil(m,token,sb,macam){
   $("ajak-acara").hidden=false;$("ajak-member").hidden=false; // ajakan Atelier Dua Kenari hanya di bawah kenangan yang terbuka
   const H=window.BoothHidup,fotoAda=!m.photo_expired,kotak=video&&fotoAda&&H&&(!macam||macam==="slot")?H.kotakVideo(m.layout):macam==="penuh"&&fotoAda?{x:0,y:0,w:1,h:1}:null;
   const tgl=I.tglWita(new Date(m.expires_at),en?"en":"id"),tglVideo=m.motion_expires_at?I.tglWita(new Date(m.motion_expires_at),en?"en":"id"):tgl;
-  const vidTag=c=>`<video id="vid" src="${esc(video)}" playsinline muted autoplay loop preload="metadata" class="${c}${m.mirror?" cermin":""}" aria-label="${esc(T.gerak)}"></video>`;
+  // Susun ulang (macam sudah diketahui): foto dan video yang sudah termuat dipindah, bukan diunduh lagi (sinyal buruk: foto sempat hilang).
+  const lamaFoto=macam?$("img"):null,lamaVid=macam?$("vid"):null,sumber=(lama,u)=>lama?"":`src="${esc(u)}"`;
+  const vidTag=c=>`<video id="vid" ${sumber(lamaVid,video)} playsinline muted autoplay loop preload="metadata" class="${c}${m.mirror?" cermin":""}" aria-label="${esc(T.gerak)}"></video>`;
   const ruang=kotak?`style="left:${kotak.x*100}%;top:${kotak.y*100}%;width:${kotak.w*100}%;height:${kotak.h*100}%"`:"";
   $("app").innerHTML=`<h1>${esc(T.judul)}</h1>
     <p class="meta">${m.theme_name?`<span class="chip-tema">${esc(m.theme_name)}</span>`:""}<span>${esc(T.sampai)} ${esc(fotoAda?tgl:tglVideo)}</span></p>
     ${k?`<p class="asli"><b>✓ ${esc(I.t(en?"en":"id","kartuAsli"))}</b><br>${esc(k.rarity)} · ${esc(k.serial)} · ATK ${esc(k.power)} · DEF ${esc(k.defense)}<br><small>${esc(I.t(en?"en":"id","kenanganIsi"))}</small></p>`:""}
     ${story?`<h2 class="judul-hidup">✦ ${esc(en?"Ready for Story & Reels":"Siap jadi Story & Reels")}</h2><figure class="video story">${vidTag("")}</figure>
       <div class="aksi"><button class="btn" id="bagi-story">${esc(en?"Share to Story":"Bagikan ke Story")}</button><a class="btn ghost" href="${esc(videoUnduh)}" download="${esc(nama)}.${esc(ext)}">${esc(T.video)}</a><button class="btn ghost" id="gambar-story">${esc(en?"9:16 picture":"Gambar 9:16")}</button></div><p class="catatan rekam-info" id="story-info" role="status" aria-live="polite">${esc(en?"Add music in Instagram, then tag @tokoteh.tjapduakoi":"Tambah lagu di Instagram, lalu tag @tokoteh.tjapduakoi")}</p>`:""}
-    ${kotak?`<h2 class="judul-hidup">✦ ${esc(T.hidup)}</h2><figure class="foto hidup"><img id="img" src="${esc(foto)}" alt="${esc(T.judul)}">${vidTag("di-cetakan").replace("<video ",`<video ${ruang} `)}</figure>`
-      :fotoAda?`<figure class="foto"><img id="img" src="${esc(foto)}" alt="${esc(T.judul)}"></figure>`
+    ${kotak?`<h2 class="judul-hidup">✦ ${esc(T.hidup)}</h2><figure class="foto hidup"><img id="img" ${sumber(lamaFoto,foto)} alt="${esc(T.judul)}">${vidTag("di-cetakan").replace("<video ",`<video ${ruang} `)}</figure>`
+      :fotoAda?`<figure class="foto"><img id="img" ${sumber(lamaFoto,foto)} alt="${esc(T.judul)}"></figure>`
       :video?`<p class="foto-habis">${esc(T.fotoHabis)} <b>${esc(tglVideo)}</b>.</p>${story?"":`<figure class="video bingkai-hidup">${vidTag("")}</figure>`}`:""}
     ${video&&!story&&H&&H.bisaRekam()?`<div class="aksi"><button class="btn rekam" id="rekam">${esc(T.rekam)}</button></div><p class="catatan rekam-info" id="rekam-info" role="status" aria-live="polite"></p>`:""}
     ${kotak?`<h2>${esc(T.fotonya)}</h2><figure class="foto" id="foto-diam"><img src="${esc(foto)}" alt="${esc(T.fotonya)}"></figure>`:""}
@@ -72,9 +74,13 @@ function tampil(m,token,sb,macam){
     ${m.motion_expires_at&&video?`<p class="catatan">${esc(T.lamaVideo(Math.max(1,Math.round((new Date(m.motion_expires_at)-new Date(m.created_at))/864e5))))}</p>`:""}
     <p class="catatan">${esc(T.privasi)}</p>
     ${tampilTv?`<p class="catatan"><button type="button" class="tautan" id="cabut-tv">${esc(en?"Changed your mind? Stop showing me on TV & IG":"Berubah pikiran? Jangan tampilkan saya lagi")}</button></p>`:""}`;
+  if(lamaFoto&&$("img"))$("img").replaceWith(lamaFoto);
+  if(lamaVid&&$("vid")){const b=$("vid");lamaVid.className=b.className;lamaVid.style.cssText=b.style.cssText;b.replaceWith(lamaVid);lamaVid.play().catch(()=>{})} // dipindah = berhenti, jadi diputar lagi
+  if(!macam&&$("img")){const im=$("img");let n=0;im.addEventListener("load",()=>{const d=document.querySelector("#foto-diam img");if(d&&d.complete&&!d.naturalWidth)d.src=foto});im.addEventListener("error",()=>{if(n<2)return setTimeout(()=>{im.src=foto},[1200,3500][n++]); // sinyal putus sebentar: coba lagi sendiri
+    if($("foto-ulang")||!im.isConnected)return;const p=document.createElement("p");p.className="catatan";p.setAttribute("role","status");p.innerHTML=`${esc(T.fotoGagal)} <button type="button" class="btn ghost" id="foto-ulang">${esc(T.cobaLagi)}</button>`;im.closest("figure").before(p);$("foto-ulang").onclick=muat})}
   G.layar($("app"));
   // Bentuk video dan foto baru diketahui setelah dimuat: susun ulang sekali sesuai macamnya.
-  if(video&&H&&!macam){const v=$("vid"),im=$("img"),cek=()=>{if(!v.videoWidth||(im&&!im.naturalWidth)||!v.isConnected)return;const x=H.macam(m.layout,v.videoWidth,v.videoHeight,im?im.naturalWidth:0,im?im.naturalHeight:0);if(x==="slot")v.style.opacity="";else tampil(m,token,sb,x)};
+  if(video&&H&&!macam){const v=$("vid"),im=$("img");let sudah=false;const cek=()=>{if(sudah||!v.videoWidth||(im&&!im.naturalWidth)||!v.isConnected)return;const x=H.macam(m.layout,v.videoWidth,v.videoHeight,im?im.naturalWidth:0,im?im.naturalHeight:0);sudah=true;if(x==="slot")v.style.opacity="";else tampil(m,token,sb,x)};
     if(kotak)v.style.opacity=0;v.addEventListener("loadedmetadata",cek);if(im)im.addEventListener("load",cek);cek()}
   const unduh=document.querySelector(".aksi a[download]");if(unduh)unduh.addEventListener("click",()=>G.stempel());
   if(story){let berkas=null;const info=$("story-info"),ambil=async()=>berkas||(berkas=await fetch(video).then(r=>{if(!r.ok)throw new Error("video "+r.status);return r.blob()}));
