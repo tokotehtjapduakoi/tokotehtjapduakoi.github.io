@@ -22,7 +22,7 @@ const pullsFor=t=>{for(const[m,n]of tiers)if(t>=m)return n;return 0};
 // "Lihat sebagai" (RANCANGAN/koi/pantauan-pemilik): pemilik melihat menu orang lain. Hanya tampilan; data tetap pakai akun pemilik.
 // Selama pratinjau hanya fungsi baca yang boleh jalan (daftar tetap, gagal-tertutup): tidak ada yang tersimpan atas nama orang lain.
 let lihat=null,asli=null;
-const BACA=/^(keu_(analisa|awas|cocok_hari|dokumen_daftar|draf_daftar|gabungan|dua_usaha|hak_saya|janji_daftar|kas_status|laba_rugi|laporan_baca|mingguan|modal_daftar|pagi|papan|pinjam_daftar|rencana|settings_get|simulasi|skor)|kk_(admin_summary|biaya_promo|check_voucher|corong|kabar_kelompok|kabar_ringkas|kritik_daftar|member_lookup|peran_log|peran_saya|perk_status|posting_status|promo_daftar|sumber_ringkas|ultah_minggu|voucher_report)|mj_(admin|pass_list)|pos_(menu_margin|void_pending))$/;
+const BACA=/^(keu_(analisa|awas|cocok_hari|dokumen_daftar|draf_daftar|gabungan|dua_usaha|hak_saya|janji_daftar|kas_status|laba_rugi|laporan_baca|mingguan|modal_daftar|pagi|papan|pinjam_daftar|rencana|settings_get|simulasi|skor)|kk_(admin_summary|biaya_promo|juara_hadiah_baca|check_voucher|corong|kabar_kelompok|kabar_ringkas|kritik_daftar|member_lookup|peran_log|peran_saya|perk_status|posting_status|promo_daftar|sumber_ringkas|ultah_minggu|voucher_report)|mj_(admin|pass_list)|pos_(menu_margin|void_pending))$/;
 async function rpc(fn,a){if(lihat&&!BACA.test(fn))throw new Error("Ini pratinjau \u201clihat sebagai\u201d: tidak ada yang disimpan. Ketuk Kembali dulu.");
   const {data,error}=await sb.rpc(fn,a||{});if(error)throw error;return data}
 async function q(p){const {data,error}=await p;if(error)throw error;return data}
