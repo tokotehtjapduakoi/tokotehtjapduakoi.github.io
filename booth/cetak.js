@@ -148,7 +148,7 @@ async function kirimSatu(data){
 
 async function cetak(cv,qrGambar,teksQr,salinan=1,mm){
   const c=await siapkan(cv,qrGambar,teksQr,mm),d=c.getContext("2d").getImageData(0,0,c.width,c.height).data,data=escpos(d,c.width,c.height);
-  for(let i=0;i<Math.max(1,Math.min(2,salinan|0));i++)await kirim(data);
+  for(let i=0;i<Math.max(1,Math.min(25,salinan|0));i++)await kirim(data);
 }
 /* Struk sebagai gambar hitam-putih (titik dithering sama persis dengan yang dikirim ke printer) untuk app printer / AirPrint. */
 async function gambarStruk(cv,qrGambar,teksQr,mm){

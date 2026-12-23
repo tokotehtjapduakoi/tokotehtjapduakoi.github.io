@@ -807,3 +807,14 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
   .kisi-produk.berukuran .kartu-produk{grid-template-columns:104px minmax(0,1fr);text-align:left;align-items:center;column-gap:12px;padding:12px 14px}.kisi-produk.berukuran .contoh{height:132px}.kisi-produk.berukuran .isi{justify-items:start}.kisi-produk.berukuran .tambahan .isi>span{padding-right:62px}
   .kisi-produk.berukuran .kartu-produk small{font-size:15px}.kisi-produk.berukuran .kartu-produk b{font-size:26px}}
 @media (min-width:641px){.kisi-produk.berukuran .contoh img{margin:0 -8px}}
+
+/* Tambah cetak di layar hasil + tombol flash di kamera */
+.tambah-cetak p{margin:0 0 14px;font-size:17px;line-height:1.45}.tc-jumlah{display:flex;align-items:center;justify-content:center;gap:22px;margin:0 0 14px}
+.tc-jumlah button{width:64px;height:64px;border-radius:50%;border:2px solid var(--hijau);background:none;color:var(--hijau);font:600 32px/1 var(--f-isi,system-ui);cursor:pointer}.tc-jumlah button:disabled{opacity:.35}
+.tc-jumlah output{min-width:56px;font:700 44px var(--f-mono);color:var(--marun)}.tambah-cetak .tc-info:empty{display:none}.tambah-cetak .baris{flex-wrap:nowrap;margin:0}.tambah-cetak .baris .btn{flex:1 1 0;min-width:0;margin:0}
+.tambah-cetak.bayar{max-width:min(760px,calc(100vw - 32px))}.tambah-cetak.bayar[open]{display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center;text-align:left}.tambah-cetak.bayar .qris-gambar{width:min(320px,52dvh);height:auto;border-radius:12px}
+.tambah-cetak .kode-qris{color:var(--marun);font-size:34px;font-weight:700}.tambah-cetak.bayar .btn.ghost{border:1.5px solid var(--hijau)}#tc-bayar{white-space:nowrap;padding-inline:12px}.tambah-cetak .qris-tunggu{color:var(--tinta)}
+@media (max-width:640px){.tambah-cetak.bayar[open]{grid-template-columns:1fr;justify-items:center;text-align:center;gap:14px}.tambah-cetak.bayar .qris-gambar{width:min(240px,34dvh)}}
+.chip.flash{display:inline-flex;align-items:center;gap:6px;min-height:44px}.chip.flash[hidden]{display:none}
+.layar-kamera .kamera-atas .chip.flash{white-space:nowrap}.layar-kamera .kamera-atas .chip.flash.on,.layar-kamera .kamera-atas .chip.flash.on:is(:hover,:active,:focus){background:var(--krem);color:var(--tinta);border-color:var(--krem)}
+@media (max-width:640px){.layar-kamera .kamera-atas{gap:8px}.layar-kamera .kamera-atas .label{white-space:nowrap}.layar-kamera .kamera-atas .chip.flash{padding-inline:12px}.tambah-cetak .baris{gap:8px}.tambah-cetak .baris .btn{padding-inline:6px;font-size:17px}}

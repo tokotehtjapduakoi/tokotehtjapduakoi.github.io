@@ -8,6 +8,20 @@ let stream=null,hadapAktif=null;
 
 class GalatKamera extends Error{constructor(kode,pesan){super(pesan);this.kode=kode}}
 
+/* Kamera luar (USB-C) dipilih kru sekali per iPad, menggantikan kamera depan. Disimpan namanya: Safari mengganti deviceId tiap izin baru. */
+const pilihanLuar=()=>{try{return localStorage.getItem("booth.kameraLuar")||""}catch(e){return ""}};
+const daftarKamera=async()=>{try{return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput")}catch(e){return []}};
+const minta=v=>navigator.mediaDevices.getUserMedia({audio:false,video:{...v,width:{ideal:1920},height:{ideal:1440},frameRate:{ideal:30}}}); // 4:3 = sensor utuh seperti aplikasi Kamera; 16:9 memotongnya
+const cariLuar=async()=>{const nama=pilihanLuar();return nama?(await daftarKamera()).find(d=>d.label===nama)||null:null};
+async function bukaAliran(hadap){
+  const nama=hadap==="user"?pilihanLuar():"",cari=async()=>nama?cariLuar():null;
+  let luar=await cari(),s=null;
+  if(!luar){s=await minta({facingMode:{ideal:hadap}});luar=await cari();if(!luar)return s; // nama kamera baru terbaca setelah izin; kabel dicabut = kamera iPad
+    if(s.getVideoTracks()[0].label===nama)return s;
+    for(const t of s.getTracks())t.stop()}
+  try{return await minta({deviceId:{exact:luar.deviceId}})}catch(e){return minta({facingMode:{ideal:hadap}})}
+}
+
 /* hadap: "user" (depan, selfie) atau "environment" (belakang). "ideal" = tetap jalan di perangkat berkamera satu. */
 async function buka(video,hadap){
   hadap=hadap==="environment"?"environment":"user";
@@ -16,8 +30,7 @@ async function buka(video,hadap){
   if(stream&&stream.active&&hadapAktif===hadap){video.srcObject=stream;await video.play().catch(()=>{});return stream}
   tutup(); // iOS tidak bisa membuka dua kamera sekaligus
   try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:false,
-      video:{facingMode:{ideal:hadap},width:{ideal:1920},height:{ideal:1440},frameRate:{ideal:30}}}); // 4:3 = sensor utuh seperti aplikasi Kamera; 16:9 memotongnya
+    stream=await bukaAliran(hadap);
     hadapAktif=hadap;
   }catch(e){
     const n=e&&e.name;
@@ -36,7 +49,7 @@ async function lebarkan(ya){const k=stream&&stream.getVideoTracks()[0];if(!k||!k
     const z=ya&&k.getCapabilities&&k.getCapabilities().zoom;if(z&&z.min<1)await k.applyConstraints({advanced:[{zoom:z.min}]});
     else if(!ya&&k.getSettings&&k.getSettings().zoom<1)await k.applyConstraints({advanced:[{zoom:1}]})}catch(e){}}
 // Jumlah kamera (label baru lengkap setelah izin diberikan). Gagal = 1.
-async function jumlahKamera(){try{return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput").length}catch(e){return 1}}
+async function jumlahKamera(){return (await daftarKamera()).length||1}
 
 /* Jepret bingkai video saat ini ke kanvas resolusi asli (belum dicerminkan; cermin diterapkan saat merangkai). */
 function jepret(video){
@@ -71,5 +84,5 @@ function terang(src){try{const c=document.createElement("canvas");c.width=c.heig
   x.drawImage(src,0,0,24,24);const d=x.getImageData(0,0,24,24).data;let s=0;for(let i=0;i<d.length;i+=4)s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2];
   return s/(d.length/4)/255}catch(e){return 0.5}}
 
-g.BoothKamera={buka,lebarkan,tutup,jepret,rekam,mimeRekam,jumlahKamera,GalatKamera,terang};
+g.BoothKamera={buka,lebarkan,tutup,jepret,rekam,mimeRekam,jumlahKamera,daftarKamera,pilihanLuar,cariLuar,GalatKamera,terang};
 })(window);
