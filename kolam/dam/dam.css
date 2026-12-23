@@ -1,0 +1,95 @@
+/* Dam Koi · papan. Dasar dari ../kolam.css dan ../game-bersama/rangka.css.
+   Petak gelap = air kolam, bidak = cakram berbunga teratai (merah lawan emas). Gerak hanya transform/opacity. */
+.gm-dam{--dm-merah:#D6402E;--dm-merah-tua:#8E2217;--dm-emas:#F2B544;--dm-emas-tua:#A8741A;--dm-tinta:#1B1B1B}
+.gm-dam .app{gap:12px}
+.dm-meja{display:grid;gap:12px;min-width:0}
+
+.dm-status{margin:0;font:600 18px/1.25 var(--f-display);letter-spacing:.03em;text-wrap:balance;min-height:1.25em}
+.dm-pesan{margin:0;min-height:1.4em;line-height:1.4;color:var(--muted)}
+
+.dm-bingkai{width:min(100%,calc(100dvh - 330px));min-width:272px;margin-inline:auto;background:var(--paper);border:var(--garis);border-radius:14px;box-shadow:var(--bayang);
+  padding:5px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.dm-papan{position:relative;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1}
+.dm-terang{background:color-mix(in srgb,var(--ink) 9%,var(--paper))}
+.dm-sel{position:relative;aspect-ratio:1;min-width:0;min-height:0;padding:0;border:0;border-radius:0;background:var(--gm-air);box-shadow:inset 0 3px 0 var(--gm-air-dalam);
+  font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dm-sel[aria-disabled="true"]{cursor:default}
+.dm-akhir{background:color-mix(in srgb,var(--emas) 34%,var(--gm-air))}
+.dm-sel:focus-visible{outline-offset:-3px;z-index:3}
+/* petak tujuan: titik emas */
+.dm-tuju::after{content:"";position:absolute;inset:33%;border-radius:50%;background:var(--emas);box-shadow:0 0 0 2px var(--dm-tinta);animation:dm-denyut .8s ease-in-out infinite alternate}
+.dm-petunjuk::after{inset:24%;animation-duration:.4s}
+@keyframes dm-denyut{from{transform:scale(.78)}to{transform:scale(1.08)}}
+
+/* lapis bidak */
+.dm-lapis{position:absolute;inset:0;pointer-events:none}
+.dm-bidak{position:absolute;left:0;top:0;width:12.5%;height:12.5%;transition:transform .34s var(--gm-keluar)}
+.dm-atas{z-index:2}
+.dm-bidak svg{position:absolute;inset:6%;width:88%;height:88%;display:block;overflow:visible;transition:transform .18s var(--gm-keluar)}
+.dm-bidak::before{content:"";position:absolute;inset:4%;border-radius:50%;box-shadow:0 0 0 3px #fff;opacity:0}
+.dm-nyala::before{animation:dm-nyala .7s ease-in-out infinite alternate}
+.dm-pilih::before{opacity:1;transform:translateY(-7%) scale(1.1)}
+.dm-pilih svg{transform:translateY(-7%) scale(1.1)}
+@keyframes dm-nyala{from{opacity:.25}to{opacity:1}}
+/* dimakan: terlempar kecil lalu hilang */
+.dm-mati{z-index:3}
+.dm-mati svg{animation:dm-lempar .5s cubic-bezier(.3,0,.7,.4) forwards}
+@keyframes dm-lempar{0%{transform:none;opacity:1}35%{transform:translate(14%,-62%) rotate(28deg) scale(1.12);opacity:1}100%{transform:translate(34%,-18%) rotate(110deg) scale(.2);opacity:0}}
+/* naik Raja: kilau */
+.dm-kilau::after{content:"";position:absolute;inset:-6%;border-radius:50%;box-shadow:0 0 0 4px var(--dm-emas),0 0 0 7px #fff;animation:dm-kilau .9s var(--gm-keluar) forwards}
+.dm-kilau svg{animation:dm-naik .6s var(--gm-keluar)}
+@keyframes dm-kilau{from{transform:scale(.5);opacity:1}to{transform:scale(1.9);opacity:0}}
+@keyframes dm-naik{0%{transform:scale(1)}40%{transform:scale(1.35) rotate(-10deg)}100%{transform:none}}
+
+/* cakram (bentuk dari dam.js) */
+.bd-bayang{fill:rgb(0 0 0 / .42)}
+.bd-badan{fill:var(--dm-merah);stroke:var(--dm-tinta);stroke-width:2}
+.bd-alur{fill:none;stroke:var(--dm-merah-tua);stroke-width:1.6}
+.bd-kelopak ellipse{fill:#FFF3DC;stroke:var(--dm-tinta);stroke-width:.9}
+.bd-inti{fill:var(--dm-emas);stroke:var(--dm-tinta);stroke-width:.9}
+.bd-mahkota{opacity:0}
+.bd-cincin{fill:none;stroke:var(--dm-emas);stroke-width:2.6}
+.bd-mahkota path{fill:var(--dm-emas);stroke:var(--dm-tinta);stroke-width:1.5;stroke-linejoin:round}
+.dm-w2 .bd-badan{fill:var(--dm-emas)}
+.dm-w2 .bd-alur{stroke:var(--dm-emas-tua)}
+.dm-w2 .bd-inti{fill:var(--dm-merah)}
+.dm-w2 .bd-cincin{stroke:var(--dm-merah)}
+.dm-w2 .bd-mahkota path{fill:var(--dm-merah)}
+.dm-raja .bd-mahkota{opacity:1}
+.dm-raja .bd-kelopak{opacity:0}
+
+/* pemain + sisa bidak */
+.dm-sisi{display:grid;gap:10px;min-width:0;align-content:start}
+.dm-pemain{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.dm-pemain li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;column-gap:6px;align-items:center;padding:6px 8px 6px 6px;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:12px;min-width:0}
+.dm-pemain svg{width:30px;height:30px;overflow:visible}
+.dm-pemain b{font:600 15px/1.2 var(--f-display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm-skor{font:700 26px/1 var(--f-display);font-variant-numeric:tabular-nums}
+.dm-pemain li.dm-aktif{border-color:var(--emas);background:color-mix(in srgb,var(--emas) 16%,transparent)}
+.gm-alat .btn:disabled{opacity:.5;cursor:default}
+
+/* gambar tutorial */
+.gm-tutor-gambar .tu-terang{fill:color-mix(in srgb,var(--ink) 9%,var(--paper))}
+.gm-tutor-gambar .tu-gelap{fill:var(--gm-air)}
+.gm-tutor-gambar .tu-panah{fill:none;stroke:var(--emas);stroke-width:5;stroke-linecap:round;stroke-dasharray:3 10}
+.gm-tutor-gambar .tu-tuju{fill:var(--emas);stroke:var(--dm-tinta);stroke-width:2}
+
+/* HP diputar / layar pendek dan lebar: papan di kiri, pemain dan tombol di kanan */
+@media (orientation:landscape) and (max-height:520px){
+  .gm-dam .app{max-width:900px}
+  .dm-meja{grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}
+  .dm-bingkai{grid-column:1;grid-row:1 / 4;width:calc(100dvh - 100px);min-width:240px;margin:0}
+  .dm-status,.gm-dam .gm-hasil,.dm-sisi{grid-column:2}
+}
+
+.gm-ringan .dm-bidak,.gm-ringan .dm-bidak svg{transition-duration:.12s}
+.gm-ringan .dm-tuju::after,.gm-ringan .dm-nyala::before{animation:none;opacity:1}
+.gm-ringan .dm-mati svg{animation:none;opacity:0}
+.gm-ringan .dm-kilau::after,.gm-ringan .dm-kilau svg{animation:none;opacity:0}
+.gm-ringan .dm-kilau svg{opacity:1}
+@media (prefers-reduced-motion:reduce){
+  .dm-bidak,.dm-bidak svg{transition:none}
+  .dm-tuju::after,.dm-nyala::before{animation:none;opacity:1}
+  .dm-mati svg{animation:none;opacity:0}
+  .dm-kilau::after{display:none}.dm-kilau svg{animation:none}
+}
