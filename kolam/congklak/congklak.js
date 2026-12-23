@@ -131,7 +131,8 @@
   function animasikan(jejak, awal, p, tanda) {
     var l = awal.slice(), papan = document.getElementById("ck-papan");
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve(); // kurangi gerakan: langsung ke hasil
-    var kotak = papan.getBoundingClientRect(), pusat = els.map(function (e) { var r = e.getBoundingClientRect(); return [r.left - kotak.left + r.width / 2, r.top - kotak.top + r.height / 2]; });
+    // di lumbung tangan mendarat di gambar koi, bukan di atas tulisan
+    var kotak = papan.getBoundingClientRect(), pusat = els.map(function (e) { var r = (e.querySelector("img") || e).getBoundingClientRect(); return [r.left - kotak.left + r.width / 2, r.top - kotak.top + r.height / 2]; });
     var nTaruh = jejak.filter(function (j) { return j.jenis === "taruh"; }).length;
     var d = cepat || R.ringan() ? 90 : 210; if (nTaruh * d > 9000) d = Math.max(40, 9000 / nTaruh); // rentetan panjang dipercepat, maksimal ±9 detik
     var pindah = function (i) { tangan.style.transform = "translate(" + pusat[i][0] + "px," + pusat[i][1] + "px)"; };
