@@ -129,3 +129,9 @@
 
 .gm-ringan .ut-seret .ut-b,.gm-ringan .ut-naik .ut-b,.gm-ringan .ut-kena{animation:none}
 @media (prefers-reduced-motion:reduce){.ut-bidak,.ut-lempar{transition:none}.ut-seret .ut-b,.ut-naik .ut-b,.ut-kena{animation:none}.ut-lampion{display:none}}
+
+/* efek gerak (game-bersama/kosmetik.css): hanya bila kelas gm-ef-* ada di body */
+@media (prefers-reduced-motion:no-preference){
+html:not(.gm-ringan) .gm-ef-percik .ut-bidak.ut-jalan{filter:drop-shadow(0 0 5px #E9BE55) drop-shadow(0 0 2px #fff)}
+html:not(.gm-ringan) .gm-ef-pendar .ut-pemain li.ut-aktif{animation:gm-ef-pendar 1s ease-in-out infinite alternate}
+}

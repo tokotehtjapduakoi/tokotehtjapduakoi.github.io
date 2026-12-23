@@ -5,6 +5,9 @@
 (function () {
   "use strict";
   var R = window.GameRangka, I = window.UlarInti, app = document.getElementById("app");
+  /* Arena + efek gerak: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). */
+  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".ut-papan", tipis: true,
+    grup: [{ kunci: "ut-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "ut-efek", daftar: KOS.EFEK } });
   var JUDUL = "Ular Tangga Lampion";
   var K_SIMPAN = "ut-simpan", K_REKOR = "ut-rekor", K_TUTOR = "ut-tutor", K_CEPAT = "ut-cepat";
   var MUKA = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -73,7 +76,7 @@
       '<button type="button" class="btn ghost sm" data-aksi="bareng" data-n="2">Berdua</button>' +
       '<button type="button" class="btn ghost sm" data-aksi="bareng" data-n="3">Bertiga</button>' +
       '<button type="button" class="btn ghost sm" data-aksi="bareng" data-n="4">Berempat</button></div>' +
-      '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' +
+      '<button type="button" class="btn ghost sm" data-aksi="bidak">Tampilan</button><button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' +
       '<p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>';
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial(JUDUL, TUTOR); }
   }
@@ -304,6 +307,7 @@
     else if (a === "komputer" || a === "bareng") { if (n >= 2 && n <= 4) mulai(a, n); }
     else if (a === "lanjut") { var s = muatSimpan(); if (s) { G = { mode: s.mode, state: s.state }; pesan = ""; bukaMain(); } else lobi(); }
     else if (a === "cara") R.tutorial(JUDUL, TUTOR);
+    else if (a === "bidak") Kos.buka();
     else if (a === "cepat") { cepat = !cepat; R.simpan(K_CEPAT, cepat ? 1 : 0); b.setAttribute("aria-pressed", cepat); R.Bunyi.tik(); }
     else if (a === "ulang") R.tanya("Mulai ulang dari awal? Semua bidak kembali ke luar papan.", "Mulai ulang", "Batal").then(function (ya) { if (ya) R.gerbang("ular-tangga").then(function (boleh) { if (!boleh) return; G = baru(G.mode, G.state.pemain.length); pesan = ""; simpan(); bukaMain(); }); });
     else if (a === "lagi") R.gerbang("ular-tangga").then(function (boleh) { if (!boleh) return; G = baru(G.mode, G.state.pemain.length); pesan = ""; simpan(); bukaMain(); });
