@@ -244,7 +244,9 @@ def test_nota_terkunci(db, toko):
                      "pos_recipe_set", "pos_recipe_template_c", "pos_stock_in", "pos_stock_produce", "pos_stock_adjust",
                      "pos_stock_count_owner", "pos_stock_report", "pos_backup", "pos_menu_margin",
                      "pos_staff_invite_create", "pos_staff_join", "pos_staff_remove", "pos_security_status",
-                         "pos_nota_publik"}  # nota online: baca saja, butuh kode klaim acak
+                         "pos_nota_publik",
+                     # banyak cabang C1 (KONTRAK.md), dicek di test_cabang_c1.py
+                     "pos_cabang_saya", "pos_cabang_publik", "pos_cabang_list", "pos_cabang_save", "pos_device_cabang_set", "pos_staff_cabang_set", "pos_cabang_boleh"}  # nota online: baca saja, butuh kode klaim acak
 
 
 def voucher(db, kode="TK-ABCDE"):
