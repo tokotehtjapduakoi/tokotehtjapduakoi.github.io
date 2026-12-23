@@ -16,7 +16,18 @@
   // Dua muka kartu, bercap koi merek (gambar asli dari assets/koi). Merah = krem bercincin merah + koi gelap; emas = hijau bercincin emas + koi terang:
   // beda warna alas, cincin, dan ikan, jadi tetap terbedakan tanpa mengandalkan satu warna.
   var ALAS = '<circle class="kp-bayang" cx="20" cy="22" r="17"/><circle class="kp-alas kp-', KOI = '" cx="20" cy="19" r="15.1"/><image href="../../assets/koi/logo-koi-', KOTAK = '.webp" x="5.5" y="9" width="29" height="20"/>';
-  var ISI = ['', ALAS + 'merah" cx="20" cy="19" r="17"/><circle class="kp-cincin kp-c1' + KOI + 'gelap' + KOTAK, ALAS + 'emas" cx="20" cy="19" r="17"/><circle class="kp-cincin kp-c2' + KOI + 'terang' + KOTAK];
+  // Set Polos (bawaan): bunga lima kelopak lawan lubang persegi. Dua bentuk digambar sekaligus; balik.css memperlihatkan satu saja.
+  var POLOS = ['', '<g class="kp-s-polos"><circle class="kp-cl" cx="20" cy="19" r="12"/><g class="kp-bunga"><circle cx="20" cy="13.4" r="3.6"/><circle cx="25.3" cy="17.3" r="3.6"/><circle cx="23.3" cy="23.5" r="3.6"/><circle cx="16.7" cy="23.5" r="3.6"/><circle cx="14.7" cy="17.3" r="3.6"/></g><circle class="kp-inti" cx="20" cy="19" r="2.6"/></g>',
+    '<g class="kp-s-polos"><circle class="kp-cl" cx="20" cy="19" r="12"/><rect class="kp-lubang" x="14.5" y="13.5" width="11" height="11" rx="1.5"/></g>'];
+  var ISI = ['', ALAS + 'merah" cx="20" cy="19" r="17"/>' + POLOS[1] + '<g class="kp-s-koi"><circle class="kp-cincin kp-c1' + KOI + 'gelap' + KOTAK + '</g>', ALAS + 'emas" cx="20" cy="19" r="17"/>' + POLOS[2] + '<g class="kp-s-koi"><circle class="kp-cincin kp-c2' + KOI + 'terang' + KOTAK + '</g>'];
+  /* Set kartu: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). Warna dan bentuk tiap set di CSS (.bk-b-<id>). */
+  var Kos = window.GameKosmetik.buat({ kunci: "bk-bidak", awalan: "bk-b-", sebutan: "Kartu", ket: "Kartu hanya mengganti tampilan, tidak membantu menang. Terbuka dari cap belanja di Toko Teh Tjap Dua Koi.",
+    daftar: [
+    { id: "polos", nama: "Polos", tingkat: "Bawaan", butuh: 0, efek: "Kartu merah berbunga dan kartu emas berlubang persegi." },
+    { id: "koi", nama: "Koi", tingkat: "Bagus", butuh: 3, efek: "Kartu bercap koi merah dan koi emas." },
+    { id: "pernis", nama: "Pernis Emas", tingkat: "Langka", butuh: 30, efek: "Kartu koi berlapis gading dan pernis hitam, bercincin emas." }
+  ],
+    contoh: function () { return muka(1, "") + muka(2, ""); } });
   function muka(w, kelas) { return '<svg class="' + kelas + '" viewBox="0 0 40 40" aria-hidden="true">' + ISI[w] + '</svg>'; }
   function keping(w) { return '<span class="bk-keping bk-w' + w + '">' + muka(1, "bk-muka bk-m1") + muka(2, "bk-muka bk-m2") + '</span>'; }
 
@@ -55,6 +66,7 @@
     app.innerHTML = R.kepala(JUDUL) + '<section class="gm-lobi">' + lanjut +
       '<h2>Lawan komputer</h2><div class="gm-pilih">' + lawan + '</div>' +
       '<h2>Main bareng</h2><div class="gm-pilih"><button type="button" class="btn ghost" data-aksi="berdua"><b>Berdua di satu HP</b><span>Merah jalan duluan, lalu gantian.</span></button></div>' +
+      '<button type="button" class="btn ghost sm" data-aksi="bidak">Kartu</button>' +
       '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' +
       '<p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>';
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial(JUDUL, TUTOR); }
@@ -232,6 +244,7 @@
     else if (a === "berdua") mulai("berdua");
     else if (a === "lanjut") { var d = muatSimpan(); if (d) { G = d; pesan = ""; bukaMain(); } else lobi(); }
     else if (a === "cara") R.tutorial(JUDUL, TUTOR);
+    else if (a === "bidak") Kos.buka();
     else if (a === "petunjuk") petunjuk();
     else if (a === "urung") urung();
     else if (a === "tunjuk") { var t = !atur().tunjuk; R.simpan(K_ATUR, { tunjuk: t }); b.setAttribute("aria-checked", t); R.Bunyi.tik(); if (!sibuk) segarSemua(); }

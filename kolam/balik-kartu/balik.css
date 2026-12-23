@@ -38,11 +38,20 @@
 /* gambar kartu bercap koi (bentuk dari balik.js): merah = krem bercincin merah + koi gelap, emas = hijau bercincin emas + koi terang */
 .kp-bayang{fill:rgb(0 0 0 / .38)}
 .kp-alas{stroke:var(--bk-tinta);stroke-width:1.6}
-.kp-merah{fill:#F6EFDF}
-.kp-emas{fill:#0E4D32}
+/* Set kartu (.bk-b-<id> di body atau di contoh dialog; leluhur terdekat yang menang). Tanpa kelas = Polos. */
+.bk-b-koi{--w1-isi:#F6EFDF;--w1-cincin:#B3262E;--w2-isi:#0E4D32;--w2-cincin:#C9A24B}
+.bk-b-pernis{--w1-isi:#FFF4D6;--w1-cincin:#D9A52E;--w2-isi:#17110E;--w2-cincin:#B3261E}
+.bk-b-polos{--s-polos:inline;--s-koi:none}.bk-b-koi,.bk-b-pernis{--s-polos:none;--s-koi:inline}
+.kp-s-polos{display:var(--s-polos,inline)}.kp-s-koi{display:var(--s-koi,none)}
+.kp-merah{fill:var(--w1-isi,var(--bk-merah))}
+.kp-emas{fill:var(--w2-isi,var(--bk-emas))}
 .kp-cincin{fill:none;stroke-width:2.5}
-.kp-c1{stroke:#B3262E}
-.kp-c2{stroke:#C9A24B}
+.kp-c1{stroke:var(--w1-cincin)}
+.kp-c2{stroke:var(--w2-cincin)}
+.kp-cl{fill:none;stroke:rgb(0 0 0 / .22);stroke-width:1.4}
+.kp-bunga circle{fill:var(--bk-krem);stroke:var(--bk-tinta);stroke-width:1}
+.kp-inti{fill:var(--bk-emas);stroke:var(--bk-tinta);stroke-width:1}
+.kp-lubang{fill:var(--bk-krem);stroke:var(--bk-tinta);stroke-width:1.6}
 
 /* pemain + skor */
 .bk-sisi{display:grid;gap:10px;min-width:0;align-content:start}
