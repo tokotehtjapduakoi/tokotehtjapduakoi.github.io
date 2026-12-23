@@ -36,7 +36,7 @@ create table if not exists public.kk_rewards(points integer primary key, name te
 insert into public.kk_rewards values
  (12,'Upgrade ke SIZE L','Untuk 1 minuman'),
  (30,'1 minuman SIZE M gratis','Teh Tarik Tjap Dua Koi, Milo, Matcha atau Houjicha Teh Tarik'),
- (60,'Paket Teman Tarik','2 minuman SIZE M + 1 bagel/wrap'),
+ (60,'Paket Teman Tarik','2 minuman SIZE M + 1 Chinese meat bread'),
  (120,'2 minuman SIZE L + merchandise','Stiker atau gantungan koi'),
  (300,'Hadiah Koi Emas','Tumbler Tjap Dua Koi + 1 minuman gratis tiap bulan selama 3 bulan + nama di Kolam Kehormatan')
 on conflict do nothing;

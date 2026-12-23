@@ -27,6 +27,8 @@ test("pemilik: Keuangan dari Beranda, catat kas di tangan, atur, laba rugi", asy
     await page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
     await page.locator(".pintu-grid").getByRole("link", { name: /^Keuangan/ }).click();
 
+    await page.getByRole("heading", { name: /^DK & Co/ }).waitFor();   // Keuangan dibuka di "Dua usaha"
+    await page.getByRole("button", { name: "Laba rugi", exact: true }).click();
     await page.getByRole("heading", { name: "Laba rugi" }).waitFor();
     await page.getByRole("heading", { name: "Minggu ini" }).waitFor();
     await page.getByText("Untung bersih", { exact: true }).waitFor();

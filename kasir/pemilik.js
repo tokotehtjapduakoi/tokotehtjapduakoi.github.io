@@ -106,7 +106,9 @@ function vKlaimKasir(dari,sampai,id){if(!dari||!sampai)return "";const k=dari+"|
   if(!d)return kepala+`<p class="small muted">Memuat...</p></section>`;
   if(d.galat)return kepala+`<p class="err">${esc(d.galat)}</p></section>`;
   const harian=dari!==sampai&&d.per_hari.length?`<details><summary class="small">Per hari</summary>${d.per_hari.map(x=>baris(`${esc(tglPendek(x.day))} · ${esc(x.cashier||"-")}`,`${pctKlaim(x)}% · ${esc(x.claimed)}/${esc(x.issued)}`)).join("")}</details>`:"";
-  return kepala+(d.per_kasir.length?d.per_kasir.map(x=>baris(`${esc(x.cashier||"-")} · ${esc(x.issued)} nota`,`<b>${pctKlaim(x)}%</b> diklaim`)).join(""):`<p class="muted">Belum ada nota berkode.</p>`)+harian+
+  // Tahap 36d (pemilik 22 Des): kasir mengklaim nota buatannya sendiri (hanya QRIS/transfer) disorot supaya buktinya dicek
+  const sendiri=(d.staf_sendiri||[]).length?`<div class="sorot-staf" role="note"><b>Diklaim kasir pembuatnya sendiri (${esc(d.staf_sendiri.length)})</b> · cek bukti bayarnya di daftar nota${d.staf_sendiri.map(x=>baris(`${esc(x.no)} · ${esc(x.cashier||"-")} · ${esc(x.metode)}`,`${esc(rp(x.total))}`)).join("")}</div>`:"";
+  return kepala+sendiri+(d.per_kasir.length?d.per_kasir.map(x=>baris(`${esc(x.cashier||"-")} · ${esc(x.issued)} nota`,`<b>${pctKlaim(x)}%</b> diklaim`)).join(""):`<p class="muted">Belum ada nota berkode.</p>`)+harian+
     `<p class="small muted">SOP: tiap nota, kasir menunjukkan QR dan mengucapkan satu kalimat. Angka ini untuk melihat SOP jalan, bukan target.</p></section>`}
 // Biaya promo (pemilik 10 Des: semua yang gratis dihitung): HPP voucher yang ditukar, tester, tiket booth gratis.
 const PR={kunci:"",data:null};

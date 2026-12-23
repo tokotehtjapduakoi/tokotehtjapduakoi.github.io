@@ -273,3 +273,34 @@ def test_batal_tahap36(db):
     siapkan(db)
     assert status(db, db.member("6281200000002")) == "ok"
     assert KODE
+
+
+# ---------- Nota yang dibuat staf untuk dirinya sendiri (pemilik 22 Des) ----------
+# "boleh asal bayarnya qris ... dan transfer boleh tapi kek di highlight": QRIS/transfer = boleh, ditandai untuk pemilik;
+# tunai atau bayar campur (ada bagian tunai) = tetap ditolak (tidak ada bukti uang masuk).
+def kasir_jadi_member(db, t):
+    db.sql(f"update auth.users set raw_app_meta_data = jsonb_build_object('daftar', 'email', 'daftar_at', "
+           f"extract(epoch from now())::bigint - 5) where id = '{t.kasir['sub']}'")
+    s = {**t.kasir, "amr": [{"method": "otp", "timestamp": int(time.time())}]}
+    daftar(db, s, nama_lengkap="Kasir Satu")
+    return s
+
+
+def test_staf_klaim_nota_sendiri_qris_transfer_boleh_ditandai_tunai_campur_ditolak(db):
+    t = Toko(db)
+    s = kasir_jadi_member(db, t)
+    transfer = int(db.sql("select id from pos_pay_methods where kind = 'transfer' order by sort, id limit 1")[0][0])
+    t.checkout(t.payload(code="KKKKK23456", method_id=t.qris, cash_received=None))
+    t.checkout(t.payload(code="QQQQQ23456", method_id=transfer, cash_received=None))
+    t.checkout(t.payload(code="WWWWW23456"))                                                  # tunai
+    t.checkout(t.payload(code="XXXXX23456", method_id=t.qris, cash_received=None, cash_part=10000))  # campur
+    assert status(db, s, "KKKKK-23456") == "ok"
+    assert status(db, s, "QQQQQ-23456") == "ok"
+    assert status(db, s, "WWWWW-23456") == "staff_own"
+    assert status(db, s, "XXXXX-23456") == "staff_own"
+    assert db.sql("select count(*) from kk_receipts where klaim_staf") == [("2",)]
+    hari = db.sql("select (now() at time zone 'Asia/Makassar')::date")[0][0]
+    d = json.loads(db.sql(f"select pos_klaim_kasir('{hari}', '{hari}')", sebagai=t.pemilik)[0][0])
+    nama = {r[0] for r in db.sql(f"select name from pos_pay_methods where id in ({t.qris}, {transfer})")}
+    assert len(d["staf_sendiri"]) == 2 and {x["metode"] for x in d["staf_sendiri"]} == nama
+    assert all(x["total"] == 30000 and x["no"].startswith("K") and x["cashier"] for x in d["staf_sendiri"])

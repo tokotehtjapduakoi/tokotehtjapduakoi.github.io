@@ -77,7 +77,10 @@
 
   /* ---------- 4. Cap 茶 saat tombol ditekan ---------- */
   d.querySelectorAll(".links .card, .tombol").forEach(function (c) {
-    c.addEventListener("pointerdown", function (e) {
+    // "click", bukan "pointerdown": isi baru di dalam tautan saat jari menyentuh bisa membuat Safari iPhone
+    // tidak jadi pindah halaman (laporan pemilik 24 Des: tombol beranda tidak mau terbuka).
+    c.addEventListener("click", function (e) {
+      if (c.classList.contains("is-buka") || !e.clientX && !e.clientY) return; // sedang dibuka / dari papan ketik
       var b = c.getBoundingClientRect(), s = d.createElement("span");
       s.className = "cap-tekan"; s.textContent = "茶"; s.setAttribute("aria-hidden", "true");
       s.style.left = (e.clientX - b.left) + "px"; s.style.top = (e.clientY - b.top) + "px";

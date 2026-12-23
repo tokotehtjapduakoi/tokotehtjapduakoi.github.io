@@ -307,7 +307,7 @@ a.card--sekunder:active { box-shadow: 1px 1px 0 var(--hijau); }
 .tombol--oranye { background: var(--oranye); color: var(--hitam); }
 .tombol--hijau { background: var(--hijau); color: var(--krem); }
 .tombol--krem { background: var(--krem); color: var(--marun); }
-.catatan { margin-top: 12px; font-size: .9rem; color: #56625C; text-align: center; }
+.catatan { margin-top: 12px; font-size: .9rem; color: #3F4A44; text-align: center; }
 
 .panel--marun > p:not(.kecil-atas) { font-size: .98rem; }
 .chip { list-style: none; padding: 0; margin: 16px 0 20px; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1121,3 +1121,50 @@ html.kaya .papan-kapur--plus.tulis .papan__koi { animation: gambar-koi 2.2s ease
 html.langit-malam .papan__lampu, html.langit-senja .papan__lampu { display: block; }
 html.langit-malam .papan-kapur--kayu3 { border-color: #a77544 #86562f #6e4523 #94613a; }
 @media (prefers-reduced-motion: reduce) { .papan-kapur--kayu3 { rotate: 0deg; } }
+
+/* ============ Poles 22 Des gelombang 2 (RANCANGAN/koi/poles-22des/RENCANA.md) ============ */
+/* B1: tiga tautan chat/sosial jadi satu baris kotak, supaya daftar tidak enam kartu kembar */
+.sosial-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.links--bio .card--sosial { flex-direction: column; justify-content: center; text-align: center; gap: 6px; min-height: 92px; padding: 10px 6px; }
+.links--bio .card--sosial .card__teks { align-items: center; flex: none; }
+.links--bio .card--sosial .card__judul { font-size: 1rem; }
+.links--bio .card--sosial .card__panah { display: none; }
+.sosial-trio > :nth-child(1) { animation-delay: .14s } .sosial-trio > :nth-child(2) { animation-delay: .18s } .sosial-trio > :nth-child(3) { animation-delay: .22s }
+.links--bio .card--sosial:hover .card__ikon, .links--bio .card--sosial:focus-visible .card__ikon { transform: translateY(-3px) rotate(-6deg); }
+.links--bio .card__ikon { transition: transform .22s cubic-bezier(.25,1,.5,1); }
+/* B1: kartu Kolam Koi disorot emas, satu koi garis asli (assets/koi-1.png) berenang pelan di dalamnya */
+.links--bio .card--kolam { container-type: inline-size; position: relative; overflow: hidden; isolation: isolate; background: #F3E3B6; border-color: var(--hitam); box-shadow: 4px 4px 0 var(--hitam); }
+.kolam-koi-renang { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.kolam-koi-renang i { position: absolute; top: 50%; left: 0; width: 86px; height: 42px; margin-top: -21px; background: var(--hijau); opacity: .16;
+  -webkit-mask: url("assets/koi-1.png") center / contain no-repeat; mask: url("assets/koi-1.png") center / contain no-repeat;
+  transform: translateX(-100px) scaleX(-1); animation: koi-kartu 11s linear infinite 1s; will-change: transform; }
+@keyframes koi-kartu { 0% { transform: translateX(-100px) translateY(4px) scaleX(-1); } 50% { transform: translateX(calc(50cqw - 40px)) translateY(-5px) scaleX(-1); } 100% { transform: translateX(calc(100cqw + 20px)) translateY(4px) scaleX(-1); } }
+/* B2: panah bergeser saat disentuh/fokus */
+.links--bio .card__panah { transition: transform .2s ease; }
+.links--bio a.card:hover .card__panah, .links--bio a.card:focus-visible .card__panah { transform: translateX(4px); }
+html.ringan .kolam-koi-renang i { animation: none; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .kolam-koi-renang i { animation: none; transform: translateX(calc(100cqw - 150px)) scaleX(-1); } .links--bio .card__ikon, .links--bio .card__panah { transition: none; } }
+
+/* ============ Kenalan + lokasi di hero (22 Des) ============ */
+.kenalan { max-width: 30ch; margin: 6px auto 0; font: 500 1rem/1.45 var(--f-teks); color: #3F4A44; text-wrap: balance; }
+.lokasi-atas {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+  margin: 10px auto 2px; padding: 4px 6px 4px 14px; border-radius: 999px;
+  background: #fff; border: 2px solid var(--marun); color: var(--marun);
+  font: 700 .9375rem/1.2 var(--f-teks); text-decoration: none;
+  transition: transform .18s cubic-bezier(.25,1,.5,1), box-shadow .18s;
+}
+.lokasi-atas svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.lokasi-atas b { padding: 6px 12px; border-radius: 999px; background: var(--marun); color: #fff; font-size: .875rem; white-space: nowrap; }
+.lokasi-atas:hover { transform: translateY(-2px); box-shadow: 0 3px 0 var(--marun); }
+.lokasi-atas:active { transform: translateY(0); box-shadow: none; }
+.lokasi-atas:focus-visible { outline: 3px solid var(--hijau); outline-offset: 3px; }
+@media (max-width: 360px) { .lokasi-atas span { font-size: .875rem; } }
+@media (prefers-reduced-motion: reduce) { .lokasi-atas { transition: none; } }
+
+/* kartu yang sedang membuka halaman (app.js): panah mengayun pelan, tidak bisa diketuk ulang */
+.links .card.is-buka { cursor: progress; }
+.links .card.is-buka .card__panah { animation: panah-buka .9s ease-in-out infinite; }
+@keyframes panah-buka { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .links .card.is-buka .card__panah { animation: none; } }
+html.ringan .links .card.is-buka .card__panah { animation: none; }

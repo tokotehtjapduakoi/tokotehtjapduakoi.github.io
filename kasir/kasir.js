@@ -421,7 +421,9 @@ async function muatStokKasir(){if(!S.user||S.screen!=="jual")return;
     if(KasirKode.perluGambarStok(lama,SK,{adaMenu:S.tab==="jual"&&J.tahap==="menu"&&!!document.querySelector("#app [data-item]"),mengetik}))render()}catch(e){}}
 setInterval(muatStokKasir,5*60*1000);
 const tombolMenu=i=>{const l=KasirKode.lencanaMenu(i,cat().sold_out,SK.low_stock);
-  return `<button type="button" data-item="${esc(i.id)}">${esc(i.name)}${l==="habis"?` <span class="lencana merah">habis?</span>`:l==="tipis"?` <span class="lencana kuning">stok tipis</span>`:""}</button>`};
+  // Harga di ubin (hanya tampilan): satu harga, atau "dari" harga termurah bila ukurannya lebih dari satu harga.
+  const hs=(i.variants||[]).map(v=>v.price).filter(x=>x!=null),hm=hs.length?Math.min(...hs):null,hg=hm==null?"":`<span class="harga">${hs.some(x=>x!==hm)?"dari ":""}${rp(hm)}</span>`;
+  return `<button type="button" data-item="${esc(i.id)}"><span class="nm">${esc(i.name)}</span>${hg}${l==="habis"?` <span class="lencana merah">habis?</span>`:l==="tipis"?` <span class="lencana kuning">stok tipis</span>`:""}</button>`};
 // Pesanan terakhir (Tahap 26): N menit sebelum jam tutup, pesanan online ditutup server; kasir diberi tahu.
 function vPesanTerakhir(){const a=S.aturan;if(!a||!a.jam_tutup||!a.pesan_terakhir_menit)return "";const t=new Date(a.jam_tutup).getTime(),n=Date.now();
   if(n<t-a.pesan_terakhir_menit*6e4||n>=t)return "";const jam=new Date(t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Makassar"});

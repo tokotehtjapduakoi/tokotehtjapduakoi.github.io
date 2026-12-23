@@ -19,7 +19,12 @@ const errMsg=e=>{if(KoiMfa.sesiHabis(e)){sesiHabis();return KoiMfa.PESAN_HABIS}
 let sb=null,user=null,sum=null,peran=null,tab="voucher",authMode="masuk",tiers=[[100000,5],[80000,4],[60000,3],[45000,2],[20000,1]],busy=false;
 let hakKeu=null;   // keu_hak_saya (kolam/keuangan-f.sql): admin dengan hak keuangan aktif melihat laporan bulan yang ditutup
 const pullsFor=t=>{for(const[m,n]of tiers)if(t>=m)return n;return 0};
-async function rpc(fn,a){const {data,error}=await sb.rpc(fn,a||{});if(error)throw error;return data}
+// "Lihat sebagai" (RANCANGAN/koi/pantauan-pemilik): pemilik melihat menu orang lain. Hanya tampilan; data tetap pakai akun pemilik.
+// Selama pratinjau hanya fungsi baca yang boleh jalan (daftar tetap, gagal-tertutup): tidak ada yang tersimpan atas nama orang lain.
+let lihat=null,asli=null;
+const BACA=/^(keu_(analisa|awas|cocok_hari|dokumen_daftar|draf_daftar|gabungan|dua_usaha|hak_saya|janji_daftar|kas_status|laba_rugi|laporan_baca|mingguan|modal_daftar|pagi|papan|pinjam_daftar|rencana|settings_get|simulasi|skor)|kk_(admin_summary|biaya_promo|check_voucher|corong|kabar_kelompok|kabar_ringkas|kritik_daftar|member_lookup|peran_log|peran_saya|perk_status|posting_status|promo_daftar|sumber_ringkas|ultah_minggu|voucher_report)|mj_(admin|pass_list)|pos_(menu_margin|void_pending))$/;
+async function rpc(fn,a){if(lihat&&!BACA.test(fn))throw new Error("Ini pratinjau \u201clihat sebagai\u201d: tidak ada yang disimpan. Ketuk Kembali dulu.");
+  const {data,error}=await sb.rpc(fn,a||{});if(error)throw error;return data}
 async function q(p){const {data,error}=await p;if(error)throw error;return data}
 const owner=()=>sum&&sum.role==="pemilik";
 const admin=()=>sum&&sum.role==="admin";
@@ -48,9 +53,9 @@ const NAMA_PERAN={pemilik:"Pemilik",admin:"Admin",kasir:"Kasir"};
 const KUNCI=`<svg class="gembok" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
 // Fitur yang dikunci untuk admin: tampil abu-abu dengan gembok. Server tetap menolak (kolam/hub-admin.sql: kk__khusus_pemilik).
 const terkunci=(judul,ket="")=>`<section class="card terkunci" aria-disabled="true"><h3>${KUNCI} ${esc(judul)}</h3><p class="small muted">${ket?esc(ket)+" · ":""}khusus pemilik</p></section>`;
-function head(){return `<div class="head"><h1>Admin Kolam Koi</h1><span class="row" style="gap:6px"><button type="button" class="btn sm ghost bisu" data-g-bisu></button><button type="button" class="btn sm ghost" id="out">Keluar dari admin</button></span></div>
+function head(){return `${lihat?`<div class="lihat-pita" role="status"><span>Kamu melihat sebagai <b>${esc(lihat.nama)}</b> · hanya pratinjau, tidak menyimpan</span><button type="button" class="btn sm" data-lihat-keluar>Kembali</button></div>`:""}<div class="head${tab==="beranda"?"":" ringkas"}"><h1>Admin Kolam Koi</h1><span class="row" style="gap:6px"><button type="button" class="btn sm ghost bisu" data-g-bisu></button><button type="button" class="btn sm ghost" id="out">Keluar dari admin</button></span></div>
   <p class="small muted"><span class="lencana-peran ${esc(sum.role)}">${esc(NAMA_PERAN[sum.role]||sum.role)}</span> ${esc(user.email)}${tab!=="beranda"&&hub()?` · <a href="#beranda" id="ke-beranda">Beranda</a>`:""}</p>
-  <div class="stats"><div class="stat"><b>${sum.receipts_today}</b><span>nota hari ini</span></div><div class="stat"><b>${sum.claimed_today}</b><span>diklaim hari ini</span></div><div class="stat"><b>${sum.members}</b><span>member (+${sum.members_today})</span></div></div>${sum.ajak_today!=null?`<p class="small muted">Hari ini: ${sum.ajak_today} teman baru dari kode ajak · ${sum.posts_today} bonus posting</p>`:""}${hub()&&(!mfaOk()||mf.tahap==="daftar")?vMfa():""}`}
+  ${tab==="beranda"?`<div class="stats"><div class="stat"><b>${sum.receipts_today}</b><span>nota hari ini</span></div><div class="stat"><b>${sum.claimed_today}</b><span>diklaim hari ini</span></div><div class="stat"><b>${sum.members}</b><span>member (+${sum.members_today})</span></div></div>${sum.ajak_today!=null?`<p class="small muted">Hari ini: ${sum.ajak_today} teman baru dari kode ajak · ${sum.posts_today} bonus posting</p>`:""}`:""}${hub()&&(!mfaOk()||mf.tahap==="daftar")?vMfa():""}`}
 
 /* ---------- Verifikasi 2 langkah (pemilik) ---------- */
 // Panggilan ke Supabase ada di ../mfa.js (dipakai bersama dengan Kasir); di sini hanya tampilan.
@@ -169,7 +174,7 @@ function bindQris(){const putus=async(id,ok)=>{if(busy)return;let note="";
 
 /* ---------- Laporan voucher (pemilik) ---------- */
 /* ---------- Pelanggan (kolam/pelanggan.sql): sakelar, corong, kritik, biaya promo. Pemilik + login 2 langkah. ---------- */
-let pelAtur=null,pelCorong=null,pelKritik=null,pelBiaya=null,kabarR=null,kabarK="lama",kabarL=null,promoD=null,promoEdit=null;
+let pelAtur=null,pelCorong=null,pelKritik=null,pelBiaya=null,kabarR=null,kabarK="lama",kabarL=null,promoD=null,promoEdit=null,hadiahD=null,hadiahEdit=null;
 const SAKELAR=[["tahu_dari_aktif","Tanya \"Tahu Koi dari mana?\" sesudah daftar"],["kritik_aktif","Kritik & saran sesudah klaim nota"],
   ["ulasan_aktif","Ajakan ulasan Google di kunjungan kedua (tanpa hadiah)"],["sahabat_aktif","Tingkat Sahabat Kolam"],["misi_aktif","Misi mingguan"]];
 const ANGKA=[["sahabat_kunjungan","Kunjungan untuk jadi Sahabat"],["sahabat_hari","Dihitung dalam (hari)"],["sahabat_tenggang","Masa tenggang (hari)"],
@@ -181,6 +186,7 @@ async function vPelanggan(){if(!ownerMfa())return head()+terkunci("Pelanggan","b
   catch(e){if(KoiMfa.sesiHabis(e))throw e;return head()+`<section class="card"><h2>Pelanggan</h2><p class="small muted">Jalankan kolam/pelanggan.sql di Supabase untuk membuka bagian ini.</p></section>`}
   if(owner())try{pelBiaya=pelBiaya||await rpc("kk_biaya_promo")}catch(e){pelBiaya=null}
   if(owner())try{promoD=promoD||await rpc("kk_promo_daftar")}catch(e){promoD=null}
+  if(owner())try{hadiahD=hadiahD||await q(sb.from("kk_rewards").select("points,name,detail").order("points"))}catch(e){hadiahD=null}
   try{kabarR=kabarR||await rpc("kk_kabar_ringkas");kabarL=kabarL||await rpc("kk_kabar_kelompok",{p_kelompok:kabarK})}catch(e){kabarR=null;kabarL=null}
   const P=pelAtur.program||{},W=pelCorong.minggu||[],mx=Math.max(1,...W.map(w=>w.nota));
   const daftarAsal=(o)=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="row"><span>${esc(TAHU_N[k]||k)}</span><b>${n}</b></div>`).join("")||`<p class="small muted">Belum ada member baru 30 hari ini.</p>`;
@@ -199,7 +205,7 @@ async function vPelanggan(){if(!ownerMfa())return head()+terkunci("Pelanggan","b
   ${pelKritik.length?pelKritik.map(k=>`<div class="kritik${k.bintang<=2?" buruk":""}"><div class="row"><b>${"★".repeat(k.bintang)}${"☆".repeat(5-k.bintang)}</b><span class="small muted">${esc(k.nama)} · ${esc(k.nota)} · ${esc(tglId(k.at))}</span></div>
     ${k.isi?`<p style="margin:4px 0">${esc(k.isi)}</p>`:`<p class="small muted" style="margin:4px 0">(tanpa tulisan)</p>`}<button type="button" class="btn sm ghost" data-kritik-beres="${k.id}">Tandai selesai</button></div>`).join("")
     :`<p class="small muted">Belum ada kritik baru.</p>`}</section>
-  ${owner()?vMesinPromo():""}${vKabar()}${owner()?vBiayaPromo():""}`}
+  ${owner()?vHadiahAtur():""}${owner()?vMesinPromo():""}${vKabar()}${owner()?vBiayaPromo():""}`}
 const JENIS_P={rupiah:"Potongan Rp",persen:"Diskon %",produk:"Produk gratis / khusus",tarikan:"Tarikan koi",poin:"Poin"};
 const SASARAN_P={semua:"Semua pembeli",baru:"Member baru (30 hari)",sahabat:"Sahabat Kolam",ultah:"Ulang tahun (±7 hari)",kelompok:"Harga kelompok (sakelar mati)"};
 const HARI_A=["Sen","Sel","Rab","Kam","Jum","Sab","Min"];
@@ -243,6 +249,27 @@ function bindMesinPromo(){const ulang=async()=>{promoD=null;await render()};cons
       kode:$("pm-kode").value,sasaran:$("pm-sas").value,kuota_bulan:n("pm-kuota"),per_member_bulan:n("pm-pm"),maks_diskon:n("pm-maks"),biaya_per_pakai:n("pm-biaya"),aktif:$("pm-aktif").checked};
     if(!p.nama.trim())return toast("Nama promo belum diisi.");if(!+p.kuota_bulan)toast("Kuota per bulan 0: promo belum akan berlaku.");
     try{await rpc("kk_promo_simpan",{p});promoEdit=null;toast("Promo tersimpan.");await ulang()}catch(x){toast(errMsg(x))}})}
+/* ---------- Hadiah tukar poin (kk_rewards), pemilik isi sendiri: kolam/hadiah-atur.sql ---------- */
+function vHadiahAtur(){const D=hadiahD;if(!D)return "";const e=hadiahEdit;
+  const form=`<div style="display:grid;gap:10px;margin-top:10px">
+  <label for="hd-nama">Nama hadiah<input id="hd-nama" class="txt" style="text-transform:none" maxlength="60" value="${esc(e&&e.name||"")}" placeholder="mis. Paket Teman Tarik"></label>
+  <label for="hd-isi">Isi hadiah (yang dilihat pelanggan)<input id="hd-isi" class="txt" style="text-transform:none" maxlength="160" value="${esc(e&&e.detail||"")}" placeholder="mis. 2 minuman SIZE M + 1 roti"></label>
+  <label for="hd-poin">Harga dalam poin<input id="hd-poin" class="txt" inputmode="numeric" value="${esc(e&&e.points||"")}"></label>
+  <div class="row" style="gap:8px"><button type="button" class="btn" id="hd-simpan">${e&&e.points?"Simpan perubahan":"Tambah hadiah"}</button>${e&&e.points?`<button type="button" class="btn ghost" id="hd-batal">Batal ubah</button>`:""}</div></div>`;
+  return `<section class="card"><h2>Hadiah tukar poin</h2>
+  <p class="small muted">Daftar ini yang tampil di tab Tukar Kolam Koi. Voucher yang sudah ditukar tidak ikut berubah. Tiap hadiah = biaya promo: hitung HPP dan kuotanya dulu.</p>
+  <div class="list">${D.map(r=>`<div class="row kabar-baris"><span><b>${esc(r.name)}</b> · ${r.points} poin<br><span class="small muted">${esc(r.detail)}</span></span>
+    <span class="row" style="gap:6px"><button type="button" class="btn sm ghost" data-hd-ubah="${r.points}">Ubah</button><button type="button" class="btn sm ghost" data-hd-hapus="${r.points}" aria-label="Hapus hadiah ${esc(r.name)}">Hapus</button></span></div>`).join("")||`<p class="small muted">Belum ada hadiah.</p>`}</div>
+  <details${e?" open":""}><summary class="btn ghost" style="display:grid;place-items:center">${e&&e.points?"Ubah hadiah":"Tambah hadiah"}</summary>${form}</details></section>`}
+function bindHadiahAtur(){if(!hadiahD)return;const ulang=async()=>{hadiahD=null;await render()};
+  const pesan=x=>/kk_hadiah_|function|schema cache/i.test(String(x&&x.message))?"Alat hadiah belum dipasang. Jalankan kolam/hadiah-atur.sql di Supabase.":errMsg(x);
+  document.querySelectorAll("[data-hd-ubah]").forEach(b=>b.onclick=()=>{hadiahEdit={...hadiahD.find(r=>String(r.points)===b.dataset.hdUbah)};render()});
+  document.querySelectorAll("[data-hd-hapus]").forEach(b=>b.onclick=e=>{const r=hadiahD.find(x=>String(x.points)===b.dataset.hdHapus);if(!r||!confirm(`Hapus hadiah "${r.name}" (${r.points} poin)? Voucher yang sudah ditukar tetap berlaku.`))return;
+    G.sibuk(e.currentTarget,async()=>{try{await rpc("kk_hadiah_hapus",{p_poin:r.points});hadiahEdit=null;toast("Hadiah dihapus.");await ulang()}catch(x){toast(pesan(x))}})});
+  const bt=$("hd-batal");if(bt)bt.onclick=()=>{hadiahEdit=null;render()};
+  const s=$("hd-simpan");if(s)s.onclick=e=>G.sibuk(e.currentTarget,async()=>{const poin=+$("hd-poin").value.replace(/\D/g,""),nama=$("hd-nama").value.trim(),isi=$("hd-isi").value.trim();
+    if(nama.length<2)return toast("Nama hadiah belum diisi.");if(!poin)return toast("Harga poin diisi angka.");
+    try{await rpc("kk_hadiah_simpan",{p_lama:hadiahEdit&&hadiahEdit.points||null,p_poin:poin,p_nama:nama,p_isi:isi});hadiahEdit=null;toast("Hadiah tersimpan.");await ulang()}catch(x){toast(pesan(x))}})}
 const KABAR_K={lama:"Lama tidak datang (14-60 hari)",cap_hampir:"Kartu cap tinggal sedikit",hadiah:"Hadiah belum diambil",sahabat:"Sahabat Kolam"};
 const KABAR_PESAN={lama:n=>`Halo ${n}, sudah lama nggak mampir ke karavan Tjap Dua Koi. Kartu capmu masih nunggu. Kalau lewat, mampir ya.`,
   cap_hampir:(n,s)=>`Halo ${n}, kartu cap Kolam Koi kamu tinggal ${s} cap lagi buat dapat hadiah. Ditunggu di karavan Tjap Dua Koi.`,
@@ -274,7 +301,7 @@ function vBiayaPromo(){const B=pelBiaya;if(!B)return `<section class="card"><h2>
   ${(B.baris||[]).map((r,i)=>`<tr><td>${esc(r.item)}</td><td>${r.dipakai}</td><td><input class="txt" style="max-width:110px" inputmode="numeric" aria-label="Biaya ${esc(r.item)}" data-biaya-item="${esc(r.item)}" value="${r.biaya??""}"></td></tr>`).join("")}</tbody></table>
   <label for="pl-anggaran">Anggaran promo per bulan (Rp)<input id="pl-anggaran" class="txt" inputmode="numeric" value="${B.anggaran||""}"></label>
   <button type="button" class="btn" id="pl-biaya-simpan">Simpan biaya &amp; anggaran</button></section>`}
-function bindPelanggan(){bindKabar();bindMesinPromo();const ulang=async()=>{pelAtur=pelCorong=pelKritik=pelBiaya=null;await render()};
+function bindPelanggan(){bindKabar();bindMesinPromo();bindHadiahAtur();const ulang=async()=>{pelAtur=pelCorong=pelKritik=pelBiaya=null;await render()};
   const angka=v=>{const t=String(v).replace(/\D/g,"");return t===""?NaN:+t};
   document.querySelectorAll("[data-pl-sakelar]").forEach(c=>c.onchange=async()=>{try{await rpc("kk_pelanggan_set",{p_key:c.dataset.plSakelar,p_value:c.checked?1:0});toast(c.checked?"Dinyalakan.":"Dimatikan.");pelAtur=null}catch(e){c.checked=!c.checked;toast(errMsg(e))}});
   const s=$("pl-simpan");if(s)s.onclick=e=>G.sibuk(e.currentTarget,async()=>{try{for(const i of document.querySelectorAll("[data-pl-angka]")){const v=angka(i.value);if(isNaN(v))throw new Error("Isi angka saja.");
@@ -409,7 +436,9 @@ async function vStaf(){staff=staff||await q(sb.from("kk_staff").select("user_id,
   <section class="card"><h2>Staf (${staff.length})</h2><p class="small muted">Admin = staf kepercayaan yang boleh membuka modul pilihanmu di Admin Kolam Koi. Admin wajib memasang kode 2 langkah sendiri.</p>
   <p class="small"><b>Selalu khusus pemilik</b> (tidak bisa diberikan): Kasir (laporan keuangan & omzet, HPP, ekspor & cadangan, harga menu, diskon, metode bayar, void & batal nota, kas), setelan hadiah/poin/harga/program, kode akses gratis, staf & peran, keamanan.</p>
   <div class="list">${staff.map(vOrang).join("")}</div>
-  <form id="rmf" style="display:grid;gap:10px;margin-top:6px"><label for="re">Hapus akses staf (email)<input id="re" class="txt" style="text-transform:none" type="email" autocomplete="off"></label><button type="submit" class="btn ghost">Hapus akses</button></form></section>${await vPeranLog()}`}
+  <form id="rmf" style="display:grid;gap:10px;margin-top:6px"><label for="re">Hapus akses staf (email)<input id="re" class="txt" style="text-transform:none" type="email" autocomplete="off"></label><button type="submit" class="btn ghost">Hapus akses</button></form></section>
+  <section class="card"><h2>Lihat sebagai</h2><p class="small muted">Lihat Admin Kolam persis seperti yang dilihat jabatan atau orang ini: menu yang sama, tanpa bisa menyimpan. Angka tetap memakai akunmu.</p>
+  <div class="lihat-pilih"><h3>Jabatan</h3>${JABATAN.map(([k,n])=>`<button type="button" class="btn ghost sm" data-lihat-j="${k}">${esc(n)}</button>`).join("")}${staff.some(x=>x.role!=="pemilik")?"<h3>Orang</h3>":""}${staff.filter(x=>x.role!=="pemilik").map(x=>`<button type="button" class="btn ghost sm" data-lihat-u="${esc(x.user_id)}">${esc(x.name||"Staf")}</button>`).join("")}</div></section>${await vPeranLog()}`}
 // Satu baris staf + (bila dibuka) centang modul admin. Pemilik dan diri sendiri tidak bisa diubah di sini.
 function vOrang(s){const bisa=s.role!=="pemilik"&&s.user_id!==user.id&&Array.isArray(s.modules),buka=atur===s.user_id,mod=s.modules||[];
   const jb=JABATAN.find(x=>x[0]===s.jabatan),ket=(jb?jb[1]+" · ":"")+(s.role==="admin"?`admin · ${mod.map(m=>MODUL_NAMA[m]||m).join(", ")||"belum ada modul"}`:s.role);
@@ -425,6 +454,10 @@ async function vPeranLog(){try{perLog=perLog||await rpc("kk_peran_log")}catch(e)
   const peranTeks=x=>x.jabatan?"jadi "+x.jabatan:x.ke==="admin"?"admin: "+((x.modules||[]).map(m=>MODUL_NAMA[m]||m).join(", ")):"kasir (admin dicabut)";
   return `<section class="card"><h2>Riwayat peran</h2>${perLog.length?`<div class="list">${perLog.slice(0,20).map(x=>`<div class="row"><div><b>${esc(x.siapa)}</b><div class="small muted">${esc(peranTeks(x))}</div></div><span class="small muted" style="text-align:right">${jam(x.at)}<br>oleh ${esc(x.oleh)}</span></div>`).join("")}</div>`:`<p class="small muted">Belum ada perubahan peran.</p>`}</section>`}
 function bindStaf(){if(!mfaOk())return;
+  // sama dengan kk__jabatan_peta (kolam/jabatan.sql)
+  const PETA={kasir_karavan:["kasir",[]],kru_booth:["kasir",[]],admin_booth:["admin",["booth"]],supervisor:["admin",["booth","cek"]]};
+  document.querySelectorAll("[data-lihat-j]").forEach(b=>b.onclick=()=>{const k=b.dataset.lihatJ,j=JABATAN.find(x=>x[0]===k),m=PETA[k];if(j&&m)lihatPasang({nama:j[1],role:m[0],modules:m[1]})});
+  document.querySelectorAll("[data-lihat-u]").forEach(b=>b.onclick=()=>{const x=(staff||[]).find(y=>y.user_id===b.dataset.lihatU);if(x&&x.role!=="pemilik")lihatPasang({nama:x.name||"Staf",role:x.role==="admin"?"admin":"kasir",modules:x.role==="admin"?(x.modules||[]):[]})});
   document.querySelectorAll("[data-atur]").forEach(b=>b.onclick=()=>{atur=atur===b.dataset.atur?null:b.dataset.atur;render()});
   const simpanPeran=(b,uid,role)=>G.sibuk(b,(async()=>{const m=[...document.querySelectorAll('input[name="modul"]:checked')].map(x=>x.value);
     if(role==="kasir"&&!confirm("Cabut peran admin? Orang ini kembali jadi kasir biasa."))return;
@@ -454,7 +487,12 @@ function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=(
       G.centang();await start()}catch(err){G.goyang($("af"));toast(/invalid login|credentials/i.test(err.message)?"Email atau kata sandi salah.":errMsg(err))}})}
 
 // kk_peran_saya ada di kolam/hub-admin.sql; sebelum file itu dijalankan, peran dibaca dari ringkasan (pemilik tetap bisa semua).
-async function refresh(){sum=await rpc("kk_admin_summary");try{hakKeu=await rpc("keu_hak_saya")}catch(e){if(KoiMfa.sesiHabis(e))throw e;hakKeu=null}try{peran=await rpc("kk_peran_saya")}catch(e){if(KoiMfa.sesiHabis(e))throw e;peran=null}}
+async function refresh(){sum=await rpc("kk_admin_summary");try{hakKeu=await rpc("keu_hak_saya")}catch(e){if(KoiMfa.sesiHabis(e))throw e;hakKeu=null}try{peran=await rpc("kk_peran_saya")}catch(e){if(KoiMfa.sesiHabis(e))throw e;peran=null}
+  if(lihat){if(sum.role!=="pemilik"){lihat=asli=null;return}asli={sum,peran,hakKeu};terapLihat()}}
+function terapLihat(){sum={...asli.sum,role:lihat.role};peran={modules:lihat.modules};hakKeu=null;document.body.classList.add("lihat-sebagai")}
+async function lihatPasang(j){if(j){if(!owner())return;asli={sum,peran,hakKeu};lihat=j;terapLihat();tab=tabs()[0][0]}
+  else{if(asli)({sum,peran,hakKeu}=asli);lihat=asli=null;document.body.classList.remove("lihat-sebagai");tab="staf"}
+  history.pushState({tab},"");await render();G.layar($("app"))}
 async function start(){const {data}=await sb.auth.getSession();user=data.session&&data.session.user;sum=null;
   if(user){try{await refresh()}catch(e){sum=null;if(KoiMfa.sesiHabis(e)){await sesiHabis();return}$("app").innerHTML=`<div class="head"><h1>Admin Kolam Koi</h1></div><section class="card"><h2>Belum jadi staf</h2><p class="muted">Akun <b>${esc(user.email)}</b> sudah masuk, tapi belum ditambahkan sebagai kasir. Minta pemilik menambahkan emailmu di menu Staf.</p><button class="btn ghost" id="out2">Keluar dari admin</button></section>`;$("out2").onclick=logout;nav();return}}
   if(sum){const h=location.hash.slice(1);tab=[...tabs(),...tabLain()].some(t=>t[0]===h)?h:tabs()[0][0]}render()}
@@ -600,10 +638,10 @@ async function render(){nav();bilah();if(!sb){$("app").innerHTML=`<section class
     const perluMfa=hub()&&!mfaOk();if(perluMfa&&!mf.tahap)muatMfa();
     const t0=tab;const html=await V[0]();if(!user||!sum)return;
     if(tab!==t0)return;   // tab sudah diganti selagi memuat (mis. Beranda lambat): jangan timpa layar baru   // sesi habis selagi memuat: layar masuk sudah tampil, jangan ditimpa
-    $("app").innerHTML=html;V[1]();if(perluMfa||mf.tahap==="daftar")bindMfa();$("out").onclick=logout;const kb=$("ke-beranda");if(kb)kb.onclick=e=>{e.preventDefault();pindah("beranda")};drafIsian()}
+    $("app").innerHTML=html;V[1]();if(perluMfa||mf.tahap==="daftar")bindMfa();$("out").onclick=logout;const kb=$("ke-beranda");if(kb)kb.onclick=e=>{e.preventDefault();pindah("beranda")};const lk=document.querySelector("[data-lihat-keluar]");if(lk)lk.onclick=()=>lihatPasang(null);drafIsian()}
   catch(e){if(user&&sum){const m=errMsg(e);toast(m);   // gagal memuat (mis. sinyal lemah): jangan "Memuat..." tanpa akhir
     $("app").innerHTML=head()+`<section class="card"><h2>Belum termuat</h2><p class="muted">${esc(m)}</p><button type="button" class="btn" id="ulang-muat">Muat ulang admin</button></section>`;
-    $("out").onclick=logout;$("ulang-muat").onclick=e=>G.sibuk(e.currentTarget,render)}}}
+    $("out").onclick=logout;$("ulang-muat").onclick=e=>G.sibuk(e.currentTarget,render);const lk=document.querySelector("[data-lihat-keluar]");if(lk)lk.onclick=()=>lihatPasang(null)}}}
 /* Draf isian admin (nota, voucher, cari member) di HP ini: tidak hilang saat app ditutup/di-refresh. Bukan sandi/PIN. */
 const DRAF_ID=["rn","rt","vcode","vn","mp","pp"],DRAF_K="koi-admin-draf";
 const bacaDraf=()=>{try{const o=JSON.parse(localStorage.getItem(DRAF_K));return o&&typeof o==="object"?o:{}}catch(e){return {}}};

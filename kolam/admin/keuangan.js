@@ -1,7 +1,7 @@
 /* Keuangan pemilik (kolam/keuangan.sql) · tab "Keuangan" di Admin Kolam Koi, KHUSUS PEMILIK + 2 langkah (server menolak yang lain).
    Dimuat sebelum admin.js. admin.js terbungkus fungsi, jadi alatnya diserahkan lewat koiKeuangan({...}) dan dikembalikan {vKeu,bindKeu}. */
 window.koiKeuangan=function({$,G,esc,rp,rpc,toast,errMsg,head,render,owner,mfaOk,terkunci,tglWita}){
-let keu={sub:"laba",usaha:null,hakSaya:null,lap:null,lapBulan:null,draf:null,pinjam:null,ren:null,ana:null,cocok:null,menu:null,sim:null,simVar:"",cocokTgl:null,skor:null,dok:null,awas:null,janji:null,papan:null,selisih:null,cepat:null,cepatTeks:"",samar:null,bulan:null,lr:null,kas:null,minggu:null,set:null,jenis:null,ket:"",galat:null};
+let keu={sub:"dua",dua:null,duaBulan:"ini",usaha:null,hakSaya:null,lap:null,lapBulan:null,draf:null,pinjam:null,ren:null,ana:null,cocok:null,menu:null,sim:null,simVar:"",cocokTgl:null,skor:null,dok:null,awas:null,janji:null,papan:null,selisih:null,cepat:null,cepatTeks:"",samar:null,bulan:null,lr:null,kas:null,minggu:null,set:null,jenis:null,ket:"",galat:null};
 const KEU_JENIS={setor:"Setor ke rekening",belanja_usaha:"Belanja usaha",balik_laci:"Balik ke laci",ambil_pribadi:"Ambil pribadi",
   belanja_kecil:"Belanja kecil",hitung:"Hasil hitung",ambil_laci:"Ambil dari laci",keluar_lain:"Untuk Kenari / rumah"};
 const KEU_PISAH={koi:"Koi",kenari:"Kenari",rumah:"Rumah"};
@@ -19,12 +19,14 @@ const keuBulanIni=()=>tglWita().slice(0,7);
 const keuPersen=(a,b)=>b?`${a>=b?"▲":"▼"} ${Math.abs(Math.round((a-b)*100/Math.abs(b)))}%`:"";
 async function keuMuat(){keu.galat=null;
   try{if(!keu.set)keu.set=await rpc("keu_settings_get");if(keu.samar==null)keu.samar=!!keu.set.samar_nyala;
-    if(keu.sub==="laba"){const b=keu.bulan||keuBulanIni();[keu.lr,keu.minggu,keu.awas]=await Promise.all([rpc("keu_laba_rugi",{p_bulan:b+"-01"}),rpc("keu_mingguan"),rpc("keu_awas").catch(()=>null)])}
+    if(keu.sub==="dua"){const t=keuBulanIni(),l=new Date(t+"-01T00:00:00");l.setMonth(l.getMonth()-1);
+      keu.dua=await rpc("keu_dua_usaha",keu.duaBulan==="lalu"?{p_bulan:`${l.getFullYear()}-${String(l.getMonth()+1).padStart(2,"0")}-01`}:{})}
+    else if(keu.sub==="laba"){const b=keu.bulan||keuBulanIni();[keu.lr,keu.minggu,keu.awas]=await Promise.all([rpc("keu_laba_rugi",{p_bulan:b+"-01"}),rpc("keu_mingguan"),rpc("keu_awas").catch(()=>null)])}
     else if(keu.sub==="kas")[keu.kas,keu.draf,keu.pinjam,keu.janji]=await Promise.all([rpc("keu_kas_status"),rpc("keu_draf_daftar").catch(()=>null),rpc("keu_pinjam_daftar").catch(()=>null),keu.set.janji_nyala?rpc("keu_janji_daftar").catch(()=>null):null]);else if(keu.sub==="rencana")[keu.ren,keu.skor]=await Promise.all([rpc("keu_rencana"),keu.set.skor_nyala?rpc("keu_skor").catch(()=>null):null]);else if(keu.sub==="usaha"){const [g,a,m,t,n,h]=await Promise.all(["keu_gabungan","keu_acara_daftar","keu_modal_daftar","keu_pajak","keu_neraca","keu_hak_daftar"].map(f=>rpc(f).catch(()=>null)));keu.usaha={g,a,m,t,n,h};keu.dok=keu.set.dokumen_nyala?await rpc("keu_dokumen_daftar").catch(()=>null):null;keu.papan=keu.set.papan_nyala?await rpc("keu_papan").catch(()=>null):null}else if(keu.sub==="analisa"){[keu.ana,keu.cocok,keu.menu]=await Promise.all([rpc("keu_analisa",{p_hari:30}),rpc("keu_cocok_hari",{p_tanggal:keu.cocokTgl||tglWita(-1)}),rpc("pos_menu_margin",{p_days:30}).catch(()=>null)]);if(!keu.sim)keu.sim=await rpc("keu_simulasi",{})}else keu.set=await rpc("keu_settings_get")}
   catch(e){if(KoiMfa.sesiHabis(e))throw e;keu.galat=errMsg(e)}}
 const keuBaris=(l,n,cls="")=>`<div class="keu-baris${cls}"><span>${l}</span><b>${n}</b></div>`;
 function vKeuLaba(){const r=keu.lr,m=keu.minggu;if(!r)return "";
-  const B=r.biaya||{},kurang=(l,n)=>n?keuBaris(l,"−"+rp(n)," kurang"):"";
+  const B=r.biaya||{},kurang=(l,n)=>n?keuBaris(l,keuKurang(n)," kurang"):"";
   const lewat=r.bulan<keuBulanIni(),pct=r.hpp_pct!=null?` <span class="small muted">bahan ${r.hpp_pct}% omzet</span>`:"";
   return `${m?`<section class="card"><h2>Minggu ini</h2><div class="keu-3">
       <div><small>Omzet</small><b>${rp(m.omzet)}</b><small>${keuPersen(m.omzet,m.omzet_lalu)} dari minggu lalu</small></div>
@@ -38,8 +40,8 @@ function vKeuLaba(){const r=keu.lr,m=keu.minggu;if(!r)return "";
         ${kurang("Hadiah & promo member",r.promo)}${kurang("Pengeluaran kasir dari laci",r.pengeluaran_kasir)}${kurang("Belanja dari kas di tangan",r.belanja_kas)}
         ${kurang("Pajak daerah (PBJT)",r.pbjt)}${kurang("Potongan QRIS",r.qris)}${kurang("PPh final 0,5% (perkiraan)",r.pph)}
         ${keuBaris("Untung bersih",(r.untung_bersih<0?"−":"")+rp(Math.abs(r.untung_bersih))," total")}
-        ${keuBaris(`Bagian pemilik${r.sudah_diambil?` <span class="small muted">sudah diambil ${rp(r.sudah_diambil)}</span>`:""}`,"−"+rp(r.bagian_pemilik))}
-        ${keuBaris(`Dana cadangan (${r.cadangan_pct}%)`,"−"+rp(r.cadangan))}${keuBaris("Tetap di usaha",(r.tetap_di_usaha<0?"−":"")+rp(Math.abs(r.tetap_di_usaha)))}</div>
+        ${keuBaris(`Bagian pemilik${r.sudah_diambil?` <span class="small muted">sudah diambil ${rp(r.sudah_diambil)}</span>`:""}`,keuKurang(r.bagian_pemilik))}
+        ${keuBaris(`Dana cadangan (${r.cadangan_pct}%)`,keuKurang(r.cadangan))}${keuBaris("Tetap di usaha",(r.tetap_di_usaha<0?"−":"")+rp(Math.abs(r.tetap_di_usaha)))}</div>
       <div class="keu-3"><div><small>Untung ${esc(keuBln(r.lalu.bulan)||"bulan lalu")}</small><b>${rp(r.lalu.untung_bersih||0)}</b></div>
         <div><small>Target untung</small><b>${r.target_laba?rp(r.target_laba):"—"}</b><small>${r.target_laba?(r.untung_bersih>=r.target_laba?"tercapai":"belum"):"atur di tab Atur"}</small></div>
         <div><small>Impas harian</small><b>${r.impas_harian!=null?rp(r.impas_harian):"—"}</b><small>omzet minimal per hari</small></div></div>
@@ -180,6 +182,7 @@ function vKeuAnalisa(){const a=keu.ana,c=keu.cocok;if(!a)return "";const P=a.pro
         :`${K.hari.map(x=>keuBaris(esc(new Date(x.tanggal+"T00:00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"short"})),rp(x.omzet))).join("")}
         ${K.hari_sepi?`<p class="keu-awas">Hari paling sepi: ${esc(K.hari_sepi)}${K.jam_sepi!=null?`, jam paling sepi ${String(K.jam_sepi).padStart(2,"0")}.00`:""}. Saran: pasang promo atau story khusus di waktu itu.</p>`:""}`}</section>`}
 const KEU_USAHA={koi:"Koi",kenari:"Kenari",printing:"Printing",dk:"DK & Co"};
+const keuKurang=n=>n?"−"+rp(Math.abs(n)):rp(0);
 const keuMinus=n=>(n<0?"−":"")+rp(Math.abs(n||0));
 function vKeuUsaha(){const U=keu.usaha;if(!U)return "";const {g,a,m,t,n,h}=U;
   return `${g?`<section class="card"><h2>Gabungan DK &amp; Co · ${esc(keuBln(g.bulan))}</h2>
@@ -219,7 +222,7 @@ function vKeuUsaha(){const U=keu.usaha;if(!U)return "";const {g,a,m,t,n,h}=U;
     ${t?`<section class="card"><h2>Ringkasan pajak ${t.tahun}</h2>${keuBaris("Omzet setahun",rp(t.omzet_setahun))}
       ${t.bulan.map(x=>keuBaris(esc(keuBln(x.bulan)),`PBJT ${rp(x.pbjt)} · PPh ${rp(x.pph_05)}`)).join("")}<p class="small muted">${esc(t.catatan)}</p></section>`:""}
     ${n&&n.nyala?`<section class="card"><h2>Neraca sederhana</h2>${Object.entries(n.aset).map(([k,v])=>keuBaris(esc(k.replace(/_/g," ")),rp(v))).join("")}
-      ${keuBaris("Total aset",rp(n.total_aset)," total")}${keuBaris("Utang usaha","−"+rp(n.kewajiban.utang_usaha))}${keuBaris("Ekuitas (milikmu)",keuMinus(n.ekuitas))}
+      ${keuBaris("Total aset",rp(n.total_aset)," total")}${keuBaris("Utang usaha",keuKurang(n.kewajiban.utang_usaha))}${keuBaris("Ekuitas (milikmu)",keuMinus(n.ekuitas))}
       <p class="small muted">${esc(n.catatan)}</p></section>`:""}
     ${h?`<section class="card"><h2>Hak keuangan untuk admin</h2><p class="small muted">Admin hanya bisa MEMBACA laporan bulan yang sudah ditutup, sesuai tingkat. Tingkat 1: omzet sampai untung bersih. Tingkat 2: + bagian pemilik & kas di tangan. Tingkat 3: + modal & utang. Buku pribadi tidak pernah terbuka.</p>
       ${h.admin.length?h.admin.map(x=>`<div class="keu-baris"><span>${esc(x.nama||"Admin")}<br><span class="small muted">${x.aktif?`tingkat ${x.tingkat} sampai ${esc(keuTgl(String(x.sampai).slice(0,10)))}`:"tidak punya hak"}</span></span>
@@ -231,13 +234,13 @@ function vKeuUsaha(){const U=keu.usaha;if(!U)return "";const {g,a,m,t,n,h}=U;
 async function vKeuBaca(){let r;try{r=await rpc("keu_laporan_baca",{p_bulan:keu.lapBulan?keu.lapBulan+"-01":null})}catch(e){if(KoiMfa.sesiHabis(e))throw e;return head()+`<section class="card"><h2>Keuangan</h2><p class="muted">${esc(errMsg(e))}</p></section>`}
   const pil=(r.tersedia||[]).map(b=>`<option value="${b}"${b===r.bulan?" selected":""}>${esc(keuBln(b))}</option>`).join("");
   if(!r.bulan)return head()+`<section class="card"><h2>Keuangan</h2><p class="muted">Belum ada bulan yang ditutup pemilik.</p></section>`;
-  const B=r.biaya||{},kurang=(l,n)=>n?keuBaris(l,"−"+rp(n)," kurang"):"";
+  const B=r.biaya||{},kurang=(l,n)=>n?keuBaris(l,keuKurang(n)," kurang"):"";
   return head()+`<section class="card"><div class="row"><h2>Laporan ${esc(keuBln(r.bulan))}</h2><label class="keu-bulan"><select id="keu-lap-bulan" class="txt" aria-label="Pilih bulan">${pil}</select></label></div>
     <p class="small muted">Hak keuangan tingkat ${r.tingkat}. Setiap kali dibuka, pemilik bisa melihatnya.</p>
     ${keuBaris("Omzet",rp(r.omzet))}${kurang("Bahan (HPP)",r.hpp)}${keuBaris("Untung kotor",rp(r.untung_kotor))}${kurang("Gaji kru",r.gaji_kru)}
     ${Object.keys(KEU_POS).map(k=>kurang(KEU_POS[k],B[k])).join("")}${kurang("Hadiah & promo",r.promo)}${kurang("Pengeluaran kasir",r.pengeluaran_kasir)}${kurang("Belanja kas",r.belanja_kas)}
     ${kurang("PBJT",r.pbjt)}${kurang("Potongan QRIS",r.qris)}${kurang("PPh 0,5%",r.pph)}${keuBaris("Untung bersih",keuMinus(r.untung_bersih)," total")}
-    ${r.bagian_pemilik!=null?keuBaris("Bagian pemilik","−"+rp(r.bagian_pemilik)):""}${r.kas_di_tangan!=null?keuBaris("Kas di tangan",rp(r.kas_di_tangan)):""}
+    ${r.bagian_pemilik!=null?keuBaris("Bagian pemilik",keuKurang(r.bagian_pemilik)):""}${r.kas_di_tangan!=null?keuBaris("Kas di tangan",rp(r.kas_di_tangan)):""}
     ${r.modal!=null?keuBaris("Modal ditanam",rp(r.modal)):""}${r.utang!=null?keuBaris("Sisa utang usaha",rp(r.utang)):""}</section>`}
 // ---------- Gelombang g: kartu skor (52 + U15), catat cepat (U1 + 48), dokumen (54), samarkan angka (U24) ----------
 const KEU_WARNA={hijau:"Aman",kuning:"Perhatikan",merah:"Segera",abu:"Belum ada data"};
@@ -245,6 +248,43 @@ const KEU_DOK={sewa:"Sewa",izin:"Izin usaha",pajak:"Pajak",kontrak:"Kontrak",asu
 const keuTglThn=d=>new Date(d+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"});
 function vKeuAwas(){const a=keu.awas;if(!a||!a.length)return "";
   return `<section class="card" aria-live="polite"><h2>Perlu dilihat</h2><ul class="keu-skor">${a.map(x=>`<li class="keu-skor-${esc(x.warna)}"><span class="keu-titik" aria-hidden="true"></span><span class="small">${esc(x.teks)}</span></li>`).join("")}</ul></section>`}
+// Layar "Dua usaha" (kolam/pantauan-pemilik.sql): total di atas, Koi & Kenari di bawah, bulan ini vs bulan lalu, maks 3 peringatan.
+const KENARI_DASBOR="https://kenari.dkandco.id/produk/pemilik/";
+const keuBanding=(a,b,lalu)=>{if(b==null||(!a&&!b))return "";if(!b)return `<span class="keu-banding">baru bulan ini</span>`;
+  const p=Math.round((a-b)*100/Math.abs(b));return `<span class="keu-banding ${p>=0?"naik":"turun"}">${p>=0?"▲ naik":"▼ turun"} ${Math.abs(p)}% dari ${esc(lalu)}</span>`};
+function vKeuDua(){const d=keu.dua;if(!d)return "";const K=d.koi,N=d.kenari,T=d.total;
+  const bln=b=>keuBln(b).split(" ")[0],lalu=d.sampai_tgl?`${bln(d.lalu)} tgl 1–${d.sampai_tgl}`:bln(d.lalu);
+  const angka=(l,v,b,cls="")=>`<div class="keu-dua-angka${cls}"><small>${l}</small><b>${v}</b>${b||""}</div>`;
+  // batang pembanding: bulan ini (warna) vs bulan lalu (abu), panjang sebanding angka terbesar
+  const batang=(ini,lal)=>{const m=Math.max(Math.abs(ini||0),Math.abs(lal||0))||1,w=v=>Math.round(Math.abs(v||0)*100/m);
+    return `<div class="keu-batang" aria-hidden="true"><span class="${ini<0?"minus":""}" style="--w:${w(ini)}%"><i>${esc(bln(d.bulan))}</i></span><span class="lalu" style="--w:${w(lal)}%"><i>${esc(bln(d.lalu))}</i></span></div>`};
+  const koiP=T.omzet>0?Math.round((K.omzet||0)*100/T.omzet):null;
+  const sepi=!K.omzet&&!K.nota;   // Kasir belum dipakai (penjualan karavan masih di ESB)
+  const ini=keu.duaBulan!=="lalu";
+  return `<div class="keu-dua-periode" role="group" aria-label="Pilih bulan"><button type="button" class="btn sm${ini?"":" ghost"}" data-dua-bulan="ini" aria-pressed="${ini}">Bulan ini</button><button type="button" class="btn sm${ini?" ghost":""}" data-dua-bulan="lalu" aria-pressed="${!ini}">Bulan lalu</button></div>
+    <section class="card keu-dua-total"><h2>DK &amp; Co · ${esc(keuBln(d.bulan))}</h2>
+      ${angka("Untung dua usaha",keuMinus(T.untung),keuBanding(T.untung,T.untung_lalu,lalu),(T.untung<0?" kurang":"")+" besar")}
+      ${batang(T.untung,T.untung_lalu)}
+      <p class="small muted">Omzet gabungan <b>${rp(T.omzet)}</b>${d.sampai_tgl?` · bulan berjalan, dibanding ${esc(lalu)}`:""}</p>
+      ${koiP!=null?`<div class="keu-porsi" role="img" aria-label="Porsi omzet: Koi ${koiP}%, Kenari ${100-koiP}%"><span style="--w:${koiP}%"></span></div>
+        <div class="keu-porsi-ket small"><span><i class="koi"></i>Koi ${koiP}%</span><span><i class="kenari"></i>Kenari ${100-koiP}%</span></div>`:""}</section>
+    ${d.awas&&d.awas.length?`<section class="card" aria-live="polite"><h2>Perlu dilihat</h2><ul class="keu-skor">${d.awas.map(x=>`<li class="keu-skor-${esc(x.warna)}"><span class="keu-titik" aria-hidden="true"></span><span class="small">${esc(x.teks)}</span></li>`).join("")}</ul>${d.awas_semua>d.awas.length?`<p class="small muted">+${d.awas_semua-d.awas.length} lagi di Laba rugi.</p>`:""}</section>`
+      :`<section class="card keu-dua-aman"><p class="small"><span class="keu-titik" aria-hidden="true"></span> Tidak ada tagihan lewat atau bukti transfer yang menunggu.</p></section>`}
+    <div class="keu-dua">
+      <section class="card"><h2>Toko Teh Tjap Dua Koi</h2>
+        ${angka("Omzet",rp(K.omzet),keuBanding(K.omzet,K.omzet_lalu,lalu))}
+        ${angka("Untung bersih",keuMinus(K.untung),keuBanding(K.untung,K.untung_lalu,lalu),K.untung<0?" kurang":"")}
+        <div class="keu-3"><div><small>Nota kasir</small><b>${K.nota}</b></div><div><small>Rata-rata nota</small><b>${K.nota?rp(Math.round(K.omzet/K.nota)):"—"}</b></div><div><small>Member baru</small><b>${K.member_baru}</b></div></div>
+        ${sepi?`<p class="small muted keu-dua-cat">Penjualan karavan masih tercatat di ESB, jadi omzet di sini baru terisi setelah pindah ke Kasir Koi. Nota member terdaftar: ${K.nota_member}.</p>`:""}
+        <button type="button" class="btn ghost keu-dua-buka" data-keu-buka="laba">Rincian Koi</button></section>
+      <section class="card"><h2>Atelier Dua Kenari</h2>
+        ${angka("Uang masuk",N.omzet_kosong?"belum ada":rp(N.omzet),(N.omzet_kosong?"":keuBanding(N.omzet,N.omzet_lalu,lalu))+`<span class="small muted">${N.sumber==="diketik"?`diketik pemilik (dari pesanan ${rp(N.masuk)})`:"dari Pesanan &amp; Uang Kenari"}${N.nilai_pesanan?` · nilai pesanan acara bulan ini ${rp(N.nilai_pesanan)}`:""}</span>`,N.omzet_kosong?" kurang":"")}
+        ${angka("Untung (uang masuk − biaya acara)",keuMinus(N.untung),keuBanding(N.untung,N.untung_lalu,lalu)+(N.biaya?`<span class="small muted">biaya acara ${rp(N.biaya)}</span>`:""),N.untung<0?" kurang":"")}
+        ${angka("Sisa tagihan klien (semua acara)",rp(N.piutang),N.lewat?`<span class="keu-banding turun">${N.lewat} lewat tempo · ${rp(N.lewat_rp)}</span>`:"",N.lewat?" kurang":"")}
+        <div class="keu-3 keu-2"><div><small>Acara bulan ini</small><b>${N.acara}</b></div><div><small>Bukti transfer menunggu</small><b>${N.menunggu}</b></div></div>
+        ${N.ada?"":`<p class="small muted keu-dua-cat">Data Pesanan &amp; Uang Kenari belum terbaca.</p>`}
+        <a class="btn ghost keu-dua-buka" href="${KENARI_DASBOR}">${N.lewat||N.menunggu?"Tindak lanjut di dasbor Kenari":"Buka dasbor Kenari"}</a></section>
+    </div>`}
 const KEU_PAPAN=[["lewat","Lewat tempo"],["minggu","Minggu ini"],["nanti","Nanti"],["lunas","Lunas (60 hari)"]];
 function vKeuPapan(){const b=keu.papan;
   return KEU_PAPAN.map(([k,l])=>`<h3>${l} (${b[k].length})</h3>${b[k].map(x=>`<div class="keu-baris${k==="lewat"?" kurang":""}"><span>${esc(x.pihak)}<br><span class="small muted">${x.jatuh_tempo?`jatuh tempo ${esc(keuTgl(x.jatuh_tempo))} · `:""}dibayar ${rp(x.dibayar)} dari ${rp(x.jumlah)}</span></span>
@@ -298,11 +338,14 @@ async function muatSaran(){if(!owner())return null;try{return await rpc("keu_pag
 async function vKeu(){if(!owner())return mfaOk()?vKeuBaca():head()+terkunci("Keuangan","laba rugi, kas di tangan");
   if(!mfaOk())return head()+`<section class="card"><h2>Keuangan</h2><p class="small muted">Masukkan kode 2 langkah di atas untuk membuka keuangan.</p></section>`;
   await keuMuat();
-  const S=[["laba","Laba rugi"],["kas","Kas di tangan"],["rencana","Rencana"],["analisa","Analisa"],["usaha","Usaha"],["atur","Atur"]];
+  const S=[["dua","Dua usaha"],["laba","Laba rugi"],["kas","Kas di tangan"],["rencana","Rencana"],["analisa","Analisa"],["usaha","Usaha"],["atur","Atur"]];
   return head()+`${keu.set&&keu.set.samar_nyala?`<div class="row keu-samar-bar"><button type="button" class="btn sm ghost" id="keu-samar" aria-pressed="${keu.samar}">${keu.samar?"Tampilkan angka":"Samarkan angka"}</button></div>`:""}<div class="keu-pilih" role="group" aria-label="Bagian keuangan">${S.map(([k,l])=>`<button type="button" data-keu-sub="${k}" aria-pressed="${k===keu.sub}" class="btn${k===keu.sub?"":" ghost"}">${l}</button>`).join("")}</div>
-    <div class="keu-isi${keu.samar?" keu-samar":""}">${keu.galat?`<section class="card"><h2>Belum termuat</h2><p class="muted">${esc(keu.galat)}</p></section>`:keu.sub==="laba"?vKeuAwas()+vKeuLaba():keu.sub==="kas"?vKeuKas():keu.sub==="rencana"?vKeuSkor()+vKeuRencana():keu.sub==="analisa"?vKeuAnalisa():keu.sub==="usaha"?vKeuUsaha()+vKeuDok():vKeuAtur()}</div>`}
+    <div class="keu-isi${keu.samar?" keu-samar":""}">${keu.galat?`<section class="card"><h2>Belum termuat</h2><p class="muted">${esc(keu.galat)}</p></section>`:keu.sub==="dua"?vKeuDua():keu.sub==="laba"?vKeuAwas()+vKeuLaba():keu.sub==="kas"?vKeuKas():keu.sub==="rencana"?vKeuSkor()+vKeuRencana():keu.sub==="analisa"?vKeuAnalisa():keu.sub==="usaha"?vKeuUsaha()+vKeuDok():vKeuAtur()}</div>`}
 async function keuJalan(btn,fn){return G.sibuk(btn,(async()=>{try{await fn()}catch(e){toast(errMsg(e))}})())}
 function bindKeu(){
+  const ak=document.querySelector('.keu-pilih [aria-pressed="true"]');if(ak&&ak.parentElement.scrollWidth>ak.parentElement.clientWidth)ak.parentElement.scrollLeft=ak.offsetLeft-(ak.parentElement.clientWidth-ak.offsetWidth)/2;
+  document.querySelectorAll("[data-dua-bulan]").forEach(b=>b.onclick=()=>keuJalan(b,async()=>{keu.duaBulan=b.dataset.duaBulan;await render()}));
+  document.querySelectorAll("[data-keu-buka]").forEach(b=>b.onclick=()=>keuJalan(b,async()=>{keu.sub=b.dataset.keuBuka;await render()}));
   document.querySelectorAll("[data-keu-sub]").forEach(b=>b.onclick=()=>keuJalan(b,async()=>{keu.sub=b.dataset.keuSub;keu.jenis=null;keu.selisih=null;await render()}));
   const bl=$("keu-bulan");if(bl)bl.onchange=()=>{if(!/^\d{4}-\d{2}$/.test(bl.value))return;keu.bulan=bl.value;render()};
   const fb=$("keu-biaya");if(fb)fb.onsubmit=e=>{e.preventDefault();const n=keuAngka($("kb-jml").value);if(!n)return toast("Isi jumlah biaya.");

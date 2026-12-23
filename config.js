@@ -27,6 +27,9 @@ window.KOI_CONFIG = {
      Kosongkan ("") untuk menyembunyikan. */
   jamBuka: "16.00–24.00",
 
+  /* Makanan yang dijual (kalimat perkenalan beranda). Pemilik 22 Des: "sementara kita chinese meat bread". */
+  makanan: "Chinese meat bread isi beef atau ayam",
+
   /* Hiasan pita ruko beranda (assets/beranda-tambah.js), orang lidi tetap jalan.
      E = daun teh tertiup angin, F = gerobak es teh lewat, G = lampion kecil naik, H = gelas teh tarik meluncur.
      Kosongkan ("") untuk mematikan. Pemilik 15 Des: "gas naikin" E+F+G+H. */
@@ -72,6 +75,19 @@ window.KOI_CONFIG = {
               assets/ lalu tulis namanya, misalnya "assets/lagu-saya.mp3".
               Usahakan file kecil (di bawah 1 MB) supaya cepat diputar di sinyal lemah.
      judul  : nama lagu (muncul di tombol dan di layar kunci HP). */
+  /* ---------- Channel Koi (lagu yang sedang diputar di karavan) ----------
+     tampil : true = chip "Sedang diputar di Koi" muncul di beranda & Kolam (hanya bila ada lagu).
+              false = chip mati, tombol musik lama tampil seperti biasa.
+     Lagu diatur pemilik di kenari.dkandco.id/produk/vinyl-player/siaran/.
+     supabaseKey di bawah adalah kunci publik (sama dengan kolam/config.js), bukan kunci rahasia. */
+  channel: {
+    tampil: true,
+    station: "koi",
+    stationKolam: "koi",   // pemilik 23 Des: Kolam pakai lagu yang sama dengan beranda
+    supabaseUrl: "https://trqjrhgtvvfviwcdhccp.supabase.co",
+    supabaseKey: "sb_publishable_u1ddXj_2pbs27cqPpJi9Zg_Q78So7lr"
+  },
+
   musik: {
     tampil: true,
     file: "assets/musik-teh-tarik-sore.mp3",

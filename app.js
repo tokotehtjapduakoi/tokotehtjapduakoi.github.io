@@ -29,7 +29,8 @@
     igUser: C.instagram && C.instagram.username ? "@" + C.instagram.username : "",
     ttUser: C.tiktok && C.tiktok.username ? "@" + C.tiktok.username : "",
     waTampil: W.tampil || "",
-    jamBuka: C.jamBuka ? "Buka " + C.jamBuka : ""
+    jamBuka: C.jamBuka ? "Buka " + C.jamBuka : "",
+    makanan: C.makanan || ""
   };
 
   document.querySelectorAll("[data-link]").forEach(function (el) {
@@ -44,15 +45,36 @@
   /* ---------- Tombol Lokasi: link Maps cabang yang buka ---------- */
   var lm = document.getElementById("l-maps");
   var cabBuka = (C.cabang || []).filter(function (c) { return c && String(c.status || "").toLowerCase() !== "segera" && amanUrl(c.maps); })[0];
-  if (lm && cabBuka) lm.setAttribute("href", amanUrl(cabBuka.maps));
+  if (cabBuka) [lm, document.getElementById("l-maps-atas")].forEach(function (x) { if (x) x.setAttribute("href", amanUrl(cabBuka.maps)); });
 
   /* ---------- Tombol utama: goyang halus saat diketuk ---------- */
   var nav = document.getElementById("tautan");
-  if (nav) nav.addEventListener("pointerdown", function (e) {
+  if (nav) nav.addEventListener("click", function (e) { // click, bukan pointerdown (lihat beranda-kaya.js: Safari iPhone)
     var a = e.target.closest && e.target.closest(".card");
-    if (!a) return;
+    if (!a || a.classList.contains("is-buka")) return;
     a.classList.remove("goyang"); void a.offsetWidth; a.classList.add("goyang");
   });
+
+  /* ---------- Kartu ke halaman kita: tanda "sedang dibuka", ketukan ulang diabaikan ----------
+     Di sinyal lemah beranda masih tampil beberapa detik sebelum halaman baru muncul; tanpa tanda ini
+     pelanggan mengetuk berkali-kali (cap 茶 menumpuk). Laporan pemilik 24 Des. */
+  if (nav) {
+    var kembalikan = function (a) {
+      a.classList.remove("is-buka"); a.removeAttribute("aria-busy");
+      var sub = a.querySelector(".card__sub"); if (sub && a._subLama != null) sub.textContent = a._subLama;
+    };
+    nav.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a.card");
+      if (!a || a.target === "_blank" || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.origin !== location.origin) return;
+      if (a.classList.contains("is-buka")) { e.preventDefault(); return; }
+      a.classList.add("is-buka"); a.setAttribute("aria-busy", "true");
+      var sub = a.querySelector(".card__sub");
+      if (sub) { a._subLama = sub.textContent; sub.textContent = "Sedang dibuka…"; }
+      setTimeout(function () { kembalikan(a); }, 12000); // gagal pindah (mis. sinyal putus): boleh diketuk lagi
+    });
+    // kembali dengan tombol Back (bfcache): kartu normal lagi
+    window.addEventListener("pageshow", function () { [].forEach.call(nav.querySelectorAll("a.card.is-buka"), kembalikan); });
+  }
 
   /* ---------- Jam buka & foto cup ---------- */
   var jb = document.getElementById("jam-buka");
@@ -120,7 +142,7 @@
     url: "https://koi.dkandco.id/",
     logo: "https://koi.dkandco.id/assets/logo.png",
     image: "https://koi.dkandco.id/assets/og-image.jpg",
-    servesCuisine: ["Teh tarik", "Milk tea", "Teh susu", "Kopi tarik", "Bagel", "Wrap"],
+    servesCuisine: ["Teh tarik", "Milk tea", "Teh susu", "Kopi tarik", "Chinese meat bread"],
     telephone: "+" + bersihNomor(W.nomor),
     sameAs: [links.instagram, links.tiktok].filter(Boolean),
     address: cabang.filter(function (c) { return String(c.status).toLowerCase() !== "segera"; }).map(function (c) {

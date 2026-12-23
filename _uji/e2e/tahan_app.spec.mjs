@@ -55,7 +55,7 @@ test("menu: ketuk dobel + sinyal lambat = satu pesanan; tombol terkunci selama p
   let dibayar = 0;
   await context.route(/\/rpc\/pos_preorder_paid$/, async (r) => { dibayar++; await new Promise((t) => setTimeout(t, 800)); await r.continue(); });
   await context.route(/^https:\/\/wa\.me\//, (r) => r.fulfill({ contentType: "text/html", body: "<p>WA tiruan</p>" }));
-  await page.getByRole("button", { name: "Saya sudah bayar — kirim bukti" }).dblclick();
+  await page.getByRole("button", { name: "Sudah bayar, kirim bukti ke WA" }).dblclick();
   await page.waitForURL(/^https:\/\/wa\.me\//);
   assert.equal(dibayar, 1);
   await context.close();
