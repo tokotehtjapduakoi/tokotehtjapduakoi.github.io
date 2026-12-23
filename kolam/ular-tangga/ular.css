@@ -17,11 +17,11 @@
 .ut-angka{background:none;outline:0;box-shadow:none;pointer-events:none}
 .ut-angka span{min-width:0;padding:2px 0 0 3px;font:600 14px/1 var(--f-display);font-variant-numeric:tabular-nums;color:var(--ink);
   text-shadow:0 0 2px var(--paper),0 0 2px var(--paper),0 0 3px var(--paper)}
-.ut-angka .ut-n100{color:var(--ut-kertas);text-shadow:none}
+.ut-angka .ut-n100{color:var(--ut-kertas);text-shadow:0 0 2px var(--marun),0 0 2px var(--marun),0 0 3px var(--marun)}
 .ut-k2{background:var(--soft)}
 .ut-kj{background:color-mix(in srgb,var(--emas) 38%,var(--paper))}
 .ut-ka{background:color-mix(in srgb,var(--gm-air) 42%,var(--paper))}
-.ut-k100{background:var(--marun)}
+.ut-k100{background:var(--marun) url(../../assets/koi/yinyang.webp) right 4% bottom 4%/74% no-repeat}
 .ut-kena{animation:ut-kedip .5s ease-out 2}
 @keyframes ut-kedip{50%{filter:brightness(1.5)}}
 
@@ -86,6 +86,10 @@
   background:var(--ut-kertas);border:2.5px solid var(--ut-tinta);border-radius:13px;box-shadow:3px 3px 0 rgb(0 0 0 / .35)}
 .ut-dadu i{width:9px;height:9px;border-radius:50%;background:var(--ut-tinta);opacity:0}
 .ut-dadu i.on{opacity:1}
+/* dadu Tjap Dua Koi: titik hijau merek, garis emas di dalam, dan sisi 1 = cap dua koi asli */
+.ut-dadu{box-shadow:inset 0 0 0 1.5px var(--ut-kertas),inset 0 0 0 3px var(--emas),3px 3px 0 rgb(0 0 0 / .35)}
+.ut-dadu i{background:var(--hijau)}
+.ut-dadu[data-n="1"] i.on{width:36px;height:36px;margin:-14px;border-radius:50%;background:var(--hijau-gelap) url(../../assets/koi/yinyang.webp) center/92% no-repeat;box-shadow:0 0 0 1.5px var(--emas)}
 
 .gm-alat .btn[aria-pressed="true"]{background:var(--emas);color:var(--hitam)}
 

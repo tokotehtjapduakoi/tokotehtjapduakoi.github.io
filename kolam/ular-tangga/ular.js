@@ -171,7 +171,7 @@
       st.setProperty("--d", (siapa == null || siapa === i ? ms || 0 : Math.min(ms || 0, 160)) + "ms");
     });
   }
-  function muka(n) { elDadu.querySelectorAll("i").forEach(function (e, k) { e.classList.toggle("on", MUKA[n].indexOf(k) >= 0); }); }
+  function muka(n) { elDadu.dataset.n = n; elDadu.querySelectorAll("i").forEach(function (e, k) { e.classList.toggle("on", MUKA[n].indexOf(k) >= 0); }); }
   function status(teks) {
     var aktif = pelaku >= 0 ? pelaku : G.state.selesai ? -1 : G.state.giliran;
     elStatus.textContent = teks || teksGiliran(); elPesan.textContent = pesan;
