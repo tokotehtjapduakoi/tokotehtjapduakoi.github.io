@@ -73,15 +73,16 @@
     { id: "emas", nama: "Emas Koi", tingkat: "Legenda", butuh: 100 }
   ];
   var GEMBOK = '<svg class="ct-gembok" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
-  // shortcut: hanya untuk pratinjau di host lokal, ?capuji=N mengisi jumlah cap; di host lain diabaikan. Hapus begitu capBelanja() membaca dari server.
+  // shortcut: hanya untuk pratinjau di host lokal, ?capuji=N mengisi jumlah cap; di host lain diabaikan. Angka uji mengalahkan angka server hanya di host lokal.
   var CAP_UJI = (function () {
     var h = location.hostname, m = /^\d{1,4}$/.exec(new URLSearchParams(location.search).get("capuji") || "");
     return m && (h === "localhost" || h === "127.0.0.1") ? +m[0] : null;
   })();
   /* Satu-satunya sumber jumlah cap belanja. null = belum diketahui (belum masuk akun atau belum tersambung).
-     Sekarang selalu null di website: nanti diisi dari server untuk akun yang sedang masuk, setelah pemilik memberi izin baca database.
+     Diisi dari server (GameCap, baca saja; izin pemilik 23 Des) untuk akun yang sedang masuk; datang belakangan, jadi arena dipasang ulang saat angkanya tiba.
      Hanya cap dari belanja yang dihitung (bukan cap bonus). Jangan pernah mengisi angka ini dari localStorage. */
-  function capBelanja() { return CAP_UJI; }
+  var CAP_SERVER = null;
+  function capBelanja() { return CAP_UJI != null ? CAP_UJI : CAP_SERVER; }
   function terbuka(a, cap) { return !a.butuh || (cap != null && cap >= a.butuh); }
   // Pilihan yang tersimpan di HP selalu diperiksa ulang: arena yang belum berhak dipakai kembali ke Kopitiam.
   function arenaAktif() {
@@ -554,6 +555,7 @@
   var undangan = GD ? GD.rapikan(new URLSearchParams(location.search).get("ruang")) : "";
   if (location.hash === "#main" || location.search) { try { history.replaceState(null, "", location.pathname); } catch (e) {} }
   pasangArena();
+  if (window.GameCap) GameCap.belanja().then(function (h) { if (h) { CAP_SERVER = h.total; pasangArena(); } });
   lobi();
   if (undangan.length === 5) masukRuang(undangan, false);
 })();
