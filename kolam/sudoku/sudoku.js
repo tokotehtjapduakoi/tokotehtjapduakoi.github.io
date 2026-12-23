@@ -63,7 +63,7 @@
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial(JUDUL, TUTOR); }
   }
   function mulai(level) {
-    var jalan = function () { S = I.baru(level, benih()); view = "main"; tamat = false; R.simpan(K_SIMPAN, I.simpanan(S)); bukaMain(); };
+    var jalan = function () { R.gerbang("sudoku").then(function (boleh) { if (!boleh) return; S = I.baru(level, benih()); view = "main"; tamat = false; R.simpan(K_SIMPAN, I.simpanan(S)); bukaMain(); }); };
     if (muatSimpan()) R.tanya("Teka-teki yang tersimpan akan diganti. Mulai yang baru?", "Mulai baru", "Batal").then(function (ya) { if (ya) jalan(); });
     else jalan();
   }
@@ -266,7 +266,7 @@
     else if (a === "urung") urung();
     else if (a === "petunjuk") petunjuk();
     else if (a === "ulang") R.tanya("Mulai ulang teka-teki ini? Semua isianmu dihapus dan waktu kembali ke nol.", "Mulai ulang", "Batal").then(function (ya) { if (ya && S) { S = I.ulang(S); R.simpan(K_SIMPAN, I.simpanan(S)); bukaMain(); } });
-    else if (a === "lagi") { S = I.baru(S.tingkat, benih()); tamat = false; R.simpan(K_SIMPAN, I.simpanan(S)); bukaMain(); }
+    else if (a === "lagi") R.gerbang("sudoku").then(function (boleh) { if (!boleh) return; S = I.baru(S.tingkat, benih()); tamat = false; R.simpan(K_SIMPAN, I.simpanan(S)); bukaMain(); });
     else if (a === "lobi") history.back();
   });
   // papan ketik: panah = pindah kotak, 1-9 = isi, Backspace/Delete = hapus, C = catatan
