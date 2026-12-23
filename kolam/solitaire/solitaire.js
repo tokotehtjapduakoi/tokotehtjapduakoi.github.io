@@ -58,7 +58,7 @@
       '<p class="small muted">Main sendiri, gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>';
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial(JUDUL, TUTOR); }
   }
-  function mainBaru(benih, buka) { G = { s: I.baru(benih, buka), detik: 0 }; pesan = ""; simpan(); bukaMain(); }
+  function mainBaru(benih, buka, sama) { (sama ? Promise.resolve(true) : R.gerbang("solitaire")).then(function (boleh) { if (!boleh) return; G = { s: I.baru(benih, buka), detik: 0 }; pesan = ""; simpan(); bukaMain(); }); }
   function mulai(buka) {
     if (muatSimpan()) R.tanya("Permainan yang tersimpan akan diganti. Mulai yang baru?", "Mulai baru", "Batal").then(function (ya) { if (ya) mainBaru(benihBaru(), buka); });
     else mainBaru(benihBaru(), buka);
@@ -300,7 +300,7 @@
     else if (a === "petunjuk") petunjuk();
     else if (a === "urung") urung();
     else if (a === "otomatis") otomatis();
-    else if (a === "ulang") { if (!sibuk) R.tanya("Mulai ulang dengan kocokan yang sama? Langkahmu dihapus.", "Mulai ulang", "Batal").then(function (ya) { if (ya && G) mainBaru(G.s.benih, G.s.buka); }); }
+    else if (a === "ulang") { if (!sibuk) R.tanya("Mulai ulang dengan kocokan yang sama? Langkahmu dihapus.", "Mulai ulang", "Batal").then(function (ya) { if (ya && G) mainBaru(G.s.benih, G.s.buka, true); }); }
     else if (a === "baru") { if (!sibuk) R.tanya("Ganti dengan kocokan baru? Permainan ini ditinggal.", "Kocokan baru", "Batal").then(function (ya) { if (ya && G) mainBaru(benihBaru(), G.s.buka); }); }
     else if (a === "lagi") mainBaru(benihBaru(), G.s.buka);
     else if (a === "lobi") history.back();
