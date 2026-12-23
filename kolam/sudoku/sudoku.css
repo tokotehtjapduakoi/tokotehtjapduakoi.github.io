@@ -1,8 +1,8 @@
 /* Sudoku Teh · papan. Dasar dari ../kolam.css dan ../game-bersama/rangka.css. Gerak hanya transform/opacity.
    Tanda di kotak tidak pernah warna saja: bawaan = latar gelap + huruf tebal, terpilih = bingkai emas tebal,
    kembar = bingkai garis putus, belum pas = segitiga di sudut. */
-.gm-sudoku{--sd-merah:#B3262E;--sd-isi:#0E6B45;--sd-tipis:color-mix(in srgb,var(--ink) 26%,transparent)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gm-sudoku{--sd-merah:#FF8F7A;--sd-isi:#8FE0B5}}
+.gm-sudoku{--sd-merah:#B3262E;--sd-isi:#0E6B45;--sd-emas:var(--emas-tua);--sd-tipis:color-mix(in srgb,var(--ink) 26%,transparent)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gm-sudoku{--sd-merah:#FF8F7A;--sd-isi:#8FE0B5;--sd-emas:var(--emas)}}
 .gm-sudoku .app{gap:12px}
 .sd-meja{display:grid;gap:10px;min-width:0}
 
@@ -13,14 +13,17 @@
 /* papan */
 .sd-bingkai{width:min(100%,max(286px,calc(100dvh - 420px)));max-width:460px;margin-inline:auto;background:var(--paper);border:var(--garis);border-radius:10px;box-shadow:var(--bayang);
   overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.sd-papan{display:grid;grid-template-columns:repeat(9,minmax(0,1fr))}
+.sd-papan{position:relative;display:grid;grid-template-columns:repeat(9,minmax(0,1fr))}
+/* merek: cap dua koi asli samar di bawah angka (10% saja, kontras angka tetap di atas 4,5:1) + garis kotak 3x3 emas */
+.sd-bingkai{position:relative;border-color:var(--sd-emas)}
+.sd-bingkai::before{content:"";position:absolute;inset:12%;background:url(../../assets/koi/yinyang.webp) center/contain no-repeat;opacity:.1;pointer-events:none}
 .sd-sel{position:relative;aspect-ratio:1;min-width:0;padding:0;margin:0;border:0;border-right:1px solid var(--sd-tipis);border-bottom:1px solid var(--sd-tipis);border-radius:0;
   background:none;color:var(--sd-isi);font:600 clamp(18px,5.6vw,27px)/1 var(--f-display);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;overflow:hidden}
 .sd-sel:nth-child(9n){border-right:0}
 .sd-sel:nth-child(n+73){border-bottom:0}
-.sd-kn{border-right:2.5px solid var(--line)}
-.sd-bw{border-bottom:2.5px solid var(--line)}
-.sd-awal{background:color-mix(in srgb,var(--ink) 11%,var(--paper));color:var(--ink);font-weight:700}
+.sd-kn{border-right:2.5px solid var(--sd-emas)}
+.sd-bw{border-bottom:2.5px solid var(--sd-emas)}
+.sd-awal{background:color-mix(in srgb,var(--ink) 11%,transparent);color:var(--ink);font-weight:700}
 .sd-teman{background:color-mix(in srgb,var(--emas) 16%,var(--paper))}
 .sd-awal.sd-teman{background:color-mix(in srgb,var(--emas) 22%,color-mix(in srgb,var(--ink) 11%,var(--paper)))}
 .sd-sama{background:color-mix(in srgb,var(--emas) 52%,var(--paper))}
