@@ -41,7 +41,7 @@ const putus=e=>/Failed to fetch|NetworkError|Load failed|network error/i.test((e
 const teknis=m=>/duplicate key|violates|constraint|syntax|relation |column |function |permission denied|undefined|null|TypeError|JWT|PGRST|is not a function/i.test(m);
 const pesanGalat=e=>{const m=(e&&e.message)||String(e);if(putus(e))return "Koneksi internet bermasalah.";
   if(teknis(m)){console.error(e);return "Ada gangguan di sistem. Coba sekali lagi, atau panggil kru kami."}return m};
-const HASIL_DETIK=90;
+const HASIL_DETIK=90,HITUNG_DETIK=7; // hitung mundur tiap foto: pemilik 23 Des "dilamain jadi 7 detik"
 
 const S={sb:null,user:null,device:null,kiosk:null,screen:"muat",lang:"id",galat:"",sibuk:false,
   layout:null,tema:null,overlay:null,sesi:null,shots:[],klip:[],motion:null,motionMime:null,
@@ -459,7 +459,7 @@ async function jalankanFoto(daftar){
     for(let urut=0;urut<daftar.length;urut++){const i=daftar[urut];
       $("ke").textContent=t("fotoKe",{i:i+1,n});aturBidik(i);
       const motion=(semuaGerak||i===akhir)&&st().motion_enabled!==false;let rek=null;
-      for(let d=3;d>=1;d--){
+      for(let d=HITUNG_DETIK;d>=1;d--){
         if(S.screen!=="kamera")return;
         $("hitung").textContent=String(d);$("hitung").classList.remove("anim");void $("hitung").offsetWidth;$("hitung").classList.add("anim");Rasa.rasa("tik");
         if(motion&&d===3){rek=K.rekam();if(rek)$("rek").hidden=false} // ±4 dtk: encoder perlu pemanasan, klip pendek bisa kosong
