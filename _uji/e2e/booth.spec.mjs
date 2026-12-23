@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import pg from "pg";
 import { after, before, test } from "node:test";
-import { chromium, jalankanServer, masuk, rpcSebagai, siapkanDb } from "./bantu.mjs";
+import { chromium, jalankanServer, masuk, rpcSebagai, siapkanDb, tungguHalaman } from "./bantu.mjs";
 
 let db, server, browser, sql;
 before(async () => {
@@ -97,7 +97,7 @@ test("kiosk: kru masuk, iPad disetujui, pelanggan foto strip 2, QR membuka kenan
   await p2.goto(server.url + "/booth/m/#" + token);
   await langkah(p2, "halaman-qr", async () => {
     await p2.getByRole("link", { name: "Unduh foto" }).waitFor({ timeout: 15000 });
-    await p2.waitForFunction(() => document.getElementById("img").naturalWidth > 0, null, { timeout: 15000 });
+    await tungguHalaman(p2, () => document.getElementById("img").naturalWidth > 0);
   });
   assert.deepEqual(await p2.evaluate(() => [document.getElementById("img").naturalWidth, document.getElementById("img").naturalHeight]), [600, 1800]);
   if (motion) await p2.locator("video").waitFor();
