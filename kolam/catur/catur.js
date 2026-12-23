@@ -27,7 +27,16 @@
     /* Menteri: teko bermahkota bulatan */ CERAT + GAGANG + '<path class="bd-badan" d="M12.5 20h15c3 2.4 3 7.2-1 10.5h-13c-4-3.3-4-8.1-1-10.5z"/><path class="bd-badan" d="M10 9.5l3.2 6 2.3-8 2.6 7.4L20 6.5l1.9 8.4 2.6-7.4 2.3 8 3.2-6-2 9.5H12z"/><rect class="bd-emas" x="11.2" y="18" width="17.6" height="2.6" rx="1.2"/><g class="bd-emas"><circle cx="10" cy="8.6" r="1.7"/><circle cx="15.5" cy="6.3" r="1.7"/><circle cx="20" cy="5.2" r="1.7"/><circle cx="24.5" cy="6.3" r="1.7"/><circle cx="30" cy="8.6" r="1.7"/></g>',
     /* Raja: mahkota lebar bersalib, kerah emas, cap dua warna di dada (tanpa cerat/gagang supaya tidak tertukar Menteri) */ '<path class="bd-badan" d="M14.6 18.2h10.8c.2 5 1.5 9.2 3.8 12.3H10.8c2.3-3.1 3.6-7.3 3.8-12.3z"/><path class="bd-badan" d="M10.6 10.2c3-1.5 6.2-1.3 9.4.6 3.2-1.9 6.4-2.1 9.4-.6l-2.2 6.6H12.8z"/><path class="bd-halus" d="M20 10.8v6"/><rect class="bd-emas" x="11.8" y="16" width="16.4" height="2.8" rx="1.3"/><path class="bd-emas" d="M18.7 1.6h2.6v2.6h2.8v2.6h-2.8v4h-2.6v-4h-2.8V4.2h2.8z"/><circle class="bd-emas" cx="20" cy="24.6" r="3.6"/><path class="bd-mata" d="M20 21a3.6 3.6 0 0 1 0 7.2a1.8 1.8 0 0 1 0-3.6a1.8 1.8 0 0 0 0-3.6z"/>'
   ];
-  function isiBidak(t) { return '<ellipse class="bd-bayang" cx="20" cy="36" rx="12.5" ry="2.2"/>' + BENTUK[t] + ALAS; }
+  // Bidak polos (set bawaan): siluet catur biasa. Dua set digambar sekaligus; catur.css memperlihatkan satu saja (--bd-polos / --bd-koi).
+  var POLOS = ["",
+    /* Pion */ '<path class="bd-badan" d="M14 30.5c3.2-3.4 4.2-6.6 4.4-10.5h3.2c.2 3.9 1.2 7.1 4.4 10.5z"/><rect class="bd-badan" x="14.6" y="18.4" width="10.8" height="2.6" rx="1.2"/><circle class="bd-badan" cx="20" cy="13" r="5.6"/>',
+    /* Kuda */ '<path class="bd-badan" d="M28.5 30.5c1.2-8 .5-16.5-4.3-21.5L23 5l-2.6 3.2c-3.6 1-7 4.2-10 8.6-.6.9-.4 2 .2 2.9l1 1.5c.6.8 1.7 1 2.6.5l4.6-2.6c.4 3.6-3.4 6.4-5 11.4z"/><path class="bd-rinci" d="M25.4 12.5c1.7 3.6 2.2 8 1.7 12.5"/><circle class="bd-mata" cx="18.6" cy="12.6" r="1.2"/>',
+    /* Gajah */ '<path class="bd-badan" d="M16 26.4h8c.3 1.8 1.8 3.1 4 4.1H12c2.2-1 3.7-2.3 4-4.1z"/><path class="bd-badan" d="M20 7.5c4.6 3.6 7 7.4 7 11 0 3.4-2.9 5.5-7 5.5s-7-2.1-7-5.5c0-3.6 2.4-7.4 7-11z"/><path class="bd-rinci" d="M22.8 11.6l-4.2 6.6"/><rect class="bd-badan" x="14.2" y="23.8" width="11.6" height="2.6" rx="1.2"/><circle class="bd-badan" cx="20" cy="5.6" r="2"/>',
+    /* Benteng */ '<path class="bd-badan" d="M13.5 14.5h13l1.5 16h-16z"/><path class="bd-badan" d="M11 7h4.2v3h3V7h3.6v3h3V7H29v7.5H11z"/><path class="bd-rinci" d="M14 18.5h12"/>',
+    /* Menteri */ '<path class="bd-badan" d="M11.5 25.5h17l1 5h-19z"/><path class="bd-badan" d="M8 12.5l4 7 2-10 3.5 9L20 8l2.5 10.5 3.5-9 2 10 4-7-3.5 13h-17z"/><g class="bd-badan"><circle cx="8" cy="11.4" r="1.9"/><circle cx="14" cy="8.4" r="1.9"/><circle cx="20" cy="6.8" r="1.9"/><circle cx="26" cy="8.4" r="1.9"/><circle cx="32" cy="11.4" r="1.9"/></g>',
+    /* Raja */ '<path class="bd-badan" d="M11.5 25.5h17l1 5h-19z"/><path class="bd-badan" d="M20 12.5c5.5-3 11.5-.4 11.5 5 0 3.2-2 5.6-3.3 8H11.8c-1.3-2.4-3.3-4.8-3.3-8 0-5.4 6-8 11.5-5z"/><path class="bd-rinci" d="M20 13.4v11.4"/><path class="bd-badan" d="M18.7 3.2h2.6V6h2.9v2.6h-2.9v3.8h-2.6V8.6h-2.9V6h2.9z"/>'
+  ];
+  function isiBidak(t) { return '<ellipse class="bd-bayang" cx="20" cy="36" rx="12.5" ry="2.2"/><g class="bd-s-polos">' + POLOS[t] + '</g><g class="bd-s-koi">' + BENTUK[t] + '</g>' + ALAS; }
   function gambar(t) { return '<svg viewBox="0 0 40 40" aria-hidden="true">' + isiBidak(t) + '</svg>'; }
 
   /* ---------- teks ---------- */
@@ -75,6 +84,13 @@
   /* Efek bidak: satu per jenis bidak, terbuka dari cap belanja yang sama dengan arena (angka butuh mudah diubah di sini).
      Yang sudah berhak langsung aktif; pemain bisa mematikan semuanya lewat sakelar di dialog Tampilan (K_EFEK = 0).
      Belum berhak = gerak dasar saja. Hak selalu dihitung dari capBelanja(), tidak pernah dari yang tersimpan di HP. */
+  /* Set bidak: kosmetik saja, hak dari cap belanja seperti arena (angka butuh mudah diubah di sini). Warna tiap set di catur.css (.ct-b-<id>). */
+  var K_BIDAK = "ct-bidak";
+  var BIDAK = [
+    { id: "polos", nama: "Polos", tingkat: "Bawaan", butuh: 0, efek: "Bidak catur biasa." },
+    { id: "kopitiam", nama: "Kopitiam", tingkat: "Bagus", butuh: 3, efek: "Gelas teh tarik, koi melompat, lampion, kaleng teh, teko." },
+    { id: "pernis", nama: "Pernis Emas", tingkat: "Langka", butuh: 30, efek: "Bidak Kopitiam berlapis pernis hitam dan gading, bergaris emas." }
+  ];
   var K_EFEK = "ct-efek";
   var EFEK = [
     { jenis: 1, nama: "Pion", butuh: 3, ket: "Melompat dengan percik teh." },
@@ -103,8 +119,13 @@
     var id = R.muat(K_ARENA), cap = capBelanja();
     return ARENA.filter(function (a) { return a.id === id && terbuka(a, cap); })[0] || ARENA[0];
   }
+  function bidakAktif() {
+    var id = R.muat(K_BIDAK), cap = capBelanja();
+    return BIDAK.filter(function (a) { return a.id === id && terbuka(a, cap); })[0] || BIDAK[0];
+  }
   function pasangArena() {
-    var id = arenaAktif().id;
+    var id = arenaAktif().id, bd = bidakAktif().id;
+    BIDAK.forEach(function (a) { document.body.classList.toggle("ct-b-" + a.id, a.id === bd); });
     ARENA.forEach(function (a) { document.body.classList.toggle("ct-a-" + a.id, a.id === id); });
     EFEK.forEach(function (e) { document.body.classList.toggle("ct-ef-" + e.jenis, efekAda(e.jenis)); });
     hiasArena();
@@ -222,8 +243,8 @@
   }
   function bukaArena() {
     var d = document.createElement("dialog"), cap = capBelanja(), aktif = arenaAktif().id, daftar = R.el("div", "ct-arena-daftar"), tutup = R.el("button", "btn sm", "Tutup");
-    d.className = "gm-dialog ct-arena"; d.setAttribute("aria-label", "Tampilan papan dan efek bidak");
-    d.append(R.el("h2", "", "Tampilan"), R.el("p", "", "Arena mengganti tampilan papan. Efek bidak membuat bidak bergerak lebih ramai. Keduanya terbuka dari cap belanja di Toko Teh Tjap Dua Koi."),
+    d.className = "gm-dialog ct-arena"; d.setAttribute("aria-label", "Tampilan papan dan bidak");
+    d.append(R.el("h2", "", "Tampilan"), R.el("p", "", "Arena mengganti tampilan papan. Bidak mengganti bentuk dan warna bidak. Efek bidak membuat bidak bergerak lebih ramai. Semuanya terbuka dari cap belanja di Toko Teh Tjap Dua Koi."),
       R.el("p", "ct-arena-cap", cap == null ? "Masuk ke Kolam Koi dulu untuk melihat capmu." : "Cap belanjamu sekarang: " + cap + "."), R.el("h3", "", "Arena"), daftar);
     ARENA.forEach(function (a) {
       var b = R.el("button", "btn ghost"), mini = R.el("span", "ct-mini ct-a-" + a.id), teks = R.el("span", "ct-arena-teks"), ok = terbuka(a, cap), i, s = "";
@@ -246,6 +267,29 @@
       });
       R.umumkan("Arena " + a.nama + " dipakai.");
     });
+    // Set bidak: daftar pilih seperti arena
+    var dB = R.el("div", "ct-arena-daftar"), bdAktif = bidakAktif().id, ketB = function (a, dipakai) { return dipakai ? "Sedang dipakai" : a.butuh ? "Terbuka. Ketuk untuk memakai." : "Gratis untuk semua."; };
+    BIDAK.forEach(function (a) {
+      var b = R.el("button", "btn ghost"), contoh = R.el("span", "ct-bidak-contoh ct-b-" + a.id), teks = R.el("span", "ct-arena-teks"), ok = terbuka(a, cap);
+      contoh.innerHTML = '<b class="ct-w1">' + gambar(2) + '</b><b class="ct-w2">' + gambar(6) + '</b>'; contoh.setAttribute("aria-hidden", "true"); // isi tetap dari kode, bukan data
+      teks.append(R.el("b", "", a.nama), R.el("small", "", a.tingkat), R.el("span", "ct-arena-efek", a.efek), R.el("span", "ct-arena-ket", ok ? ketB(a, a.id === bdAktif) : syarat(a, cap)));
+      b.type = "button"; b.dataset.bidak = a.id; b.append(contoh, teks);
+      if (ok) b.setAttribute("aria-pressed", a.id === bdAktif ? "true" : "false");
+      else { b.setAttribute("aria-disabled", "true"); b.classList.add("ct-kunci"); b.insertAdjacentHTML("beforeend", GEMBOK); }
+      dB.append(b);
+    });
+    dB.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-bidak]"), a = b && BIDAK.filter(function (x) { return x.id === b.dataset.bidak; })[0];
+      if (!a) return;
+      if (!terbuka(a, capBelanja())) { R.Bunyi.salah(); R.umumkan("Bidak " + a.nama + " masih terkunci. " + (cap == null ? "Masuk ke Kolam Koi dulu untuk melihat capmu." : syarat(a, cap))); return; }
+      R.simpan(K_BIDAK, a.id); pasangArena(); R.Bunyi.tik();
+      dB.querySelectorAll("[aria-pressed]").forEach(function (x) {
+        var ini = x === b, y = BIDAK.filter(function (z) { return z.id === x.dataset.bidak; })[0];
+        x.setAttribute("aria-pressed", ini ? "true" : "false"); x.querySelector(".ct-arena-ket").textContent = ketB(y, ini);
+      });
+      R.umumkan("Bidak " + a.nama + " dipakai.");
+    });
+    d.append(R.el("h3", "", "Bidak"), dB);
     // Efek bidak: daftar baca saja (yang berhak langsung aktif) + satu sakelar nyala/mati
     var sak = R.el("div", "ct-warna ct-efek-sakelar"), seg = R.el("div", "seg"), ul = R.el("ul", "ct-efek-daftar"), lab = R.el("span", "", "Efek yang sudah terbuka");
     lab.id = "ct-efek-l"; seg.setAttribute("role", "group"); seg.setAttribute("aria-labelledby", "ct-efek-l");
