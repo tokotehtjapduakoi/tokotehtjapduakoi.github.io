@@ -86,7 +86,7 @@
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial(JUDUL, TUTOR); }
   }
   function mulai(mode, n) {
-    var jalan = function () { G = baru(mode, n, tingkat); pesan = ""; simpan(); bukaMain(); };
+    var jalan = function () { R.gerbang("ludo").then(function (boleh) { if (!boleh) return; G = baru(mode, n, tingkat); pesan = ""; simpan(); bukaMain(); }); };
     if (muatSimpan()) R.tanya("Permainan yang tersimpan akan diganti. Mulai yang baru?", "Mulai baru", "Batal").then(function (ya) { if (ya) jalan(); });
     else jalan();
   }
@@ -369,8 +369,8 @@
     else if (a === "lanjut") { var s = muatSimpan(); if (s) { G = { mode: s.mode, tingkat: s.tingkat, state: s.state }; pesan = ""; bukaMain(); } else lobi(); }
     else if (a === "cara") R.tutorial(JUDUL, TUTOR);
     else if (a === "cepat") { cepat = !cepat; R.simpan(K_CEPAT, cepat ? 1 : 0); b.setAttribute("aria-pressed", cepat); R.Bunyi.tik(); }
-    else if (a === "ulang") R.tanya("Mulai ulang dari awal? Semua bidak kembali ke kandang.", "Mulai ulang", "Batal").then(function (ya) { if (ya) { G = baru(G.mode, G.state.pemain.length, G.tingkat); pesan = ""; simpan(); bukaMain(); } });
-    else if (a === "lagi") { G = baru(G.mode, G.state.pemain.length, G.tingkat); pesan = ""; simpan(); bukaMain(); }
+    else if (a === "ulang") R.tanya("Mulai ulang dari awal? Semua bidak kembali ke kandang.", "Mulai ulang", "Batal").then(function (ya) { if (ya) R.gerbang("ludo").then(function (boleh) { if (!boleh) return; G = baru(G.mode, G.state.pemain.length, G.tingkat); pesan = ""; simpan(); bukaMain(); }); });
+    else if (a === "lagi") R.gerbang("ludo").then(function (boleh) { if (!boleh) return; G = baru(G.mode, G.state.pemain.length, G.tingkat); pesan = ""; simpan(); bukaMain(); });
     else if (a === "lobi") history.back();
   });
   // Tombol kembali (di kepala atau tombol HP): dari papan ke pilihan main; permainan tetap tersimpan.
