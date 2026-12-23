@@ -20,3 +20,6 @@ test("tamu memilih EN di booth (?lang=en): bahasa Inggris",()=>{
   const {app,html}=buka({bahasaHp:"id-ID",search:"?lang=en"});
   assert.match(app.innerHTML,/can&#39;t be found/);assert.equal(html.lang,"en");
 });
+
+// Layar izin: foto dan video punya lama simpan berbeda; kalimat foto tidak boleh ikut menjanjikan video (24 Des 2026).
+test("layar izin: lama simpan foto tidak menyebut video",()=>{for(const l of ["id","en"])assert.doesNotMatch(BoothInti.t(l,"setujuIsi",{hari:4}),/video|motion/i)});

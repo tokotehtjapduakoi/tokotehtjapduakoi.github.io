@@ -1,6 +1,6 @@
 // Edge Function "kirim-kenangan": tautan foto booth dikirim ke email tamu, cadangan bila QR tidak terbaca (pemilik 23 Des).
 // Logika di inti.ts (diuji di _uji/test_kirim_kenangan.mjs). Secrets sama dengan kirim-nota-email: GMAIL_USER, GMAIL_APP_PASSWORD.
-// Pasang: supabase functions deploy kirim-kenangan --no-verify-jwt (pintunya booth_email_catat: hanya staf pemilik sesi itu).
+// Pasang: supabase functions deploy kirim-kenangan --no-verify-jwt (pintunya di database: booth_email_catat untuk staf pemilik sesi, booth_email_tamu untuk pemegang token foto).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 import { handle, type Surat } from "./inti.ts";

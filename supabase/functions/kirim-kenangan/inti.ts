@@ -44,7 +44,7 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
   const email = String(b?.email ?? "").trim().toLowerCase(), token = String(b?.token ?? "");
   if (email.length > 254 || !EMAIL.test(email)) return jawab(req, { ok: false, galat: "email" }, 400);
   if (!/^[0-9a-f]{32}$/.test(token)) return jawab(req, { ok: false, galat: "foto" }, 404);
-  const { data: c, error } = await d.db(auth).rpc("booth_email_catat", { p_token: token });
+  const { data: c, error } = await d.db(auth).rpc(b?.hp === true ? "booth_email_tamu" : "booth_email_catat", { p_token: token }); // hp = tamu dari halaman QR
   if (error || !c) { d.log?.("kirim-kenangan: ditolak database"); return jawab(req, { ok: false, galat: "foto" }, 404); }
   if (!c.boleh) return jawab(req, { ok: false, galat: "batas" }, 429);
   try {
