@@ -110,3 +110,7 @@ h1,h2{text-wrap:balance}
 .btn:active{transform:scale(.97)}
 .kosong p{max-width:34ch}
 .video.story{max-width:min(100%,380px);margin:0 auto;aspect-ratio:9/16}.video.story video{width:100%;height:100%;max-height:none;object-fit:cover}
+
+.btn{text-align:center}
+.tautan{min-height:44px;padding:0 8px;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.tautan:focus-visible{outline:3px solid var(--emas);outline-offset:2px}

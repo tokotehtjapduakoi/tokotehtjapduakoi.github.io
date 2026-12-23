@@ -123,7 +123,18 @@ luk:{aset:[],tepi:["#F3B32B","#8A4B10"],percik:"#FFE27A",goyang:.014,
         binar.forEach(([a,b,r],i)=>{taruh(x,nyala,a,b,0,r/60*(1+.15*sin(u*TAU*k(1.4)+i*2)));for(let j=0;j<3;j++)for(let q=0;q<8;q++){const s=q/8*TAU+u*TAU*(j%2?-1:1);x.strokeStyle=j%2?"#FFF3B8":"#F6C23E";x.lineWidth=8;x.beginPath();x.arc(a,b,r*(.35+j*.32),s,s+.5);x.stroke()}lingkar(x,a,b,r*.24,"#FFF9DA")});
         x.drawImage(kampung,0,H-470);for(let i=0;i<11;i++)for(let j=0;j<2;j++){x.globalAlpha=.55+.45*sin(u*TAU*k(1.5+(i%3)*.6)+i*2+j);x.fillStyle="#FFD25A";x.fillRect(i*104+4+j*40,H-215+(i%3)*14,22,32)}x.globalAlpha=1;
         for(const [X,s,f] of [[95,1,0],[1000,.72,2]]){x.save();x.translate(X,H-60);x.transform(1,0,sin(u*TAU*k(3)+f)*.05,1,0,0);x.scale(s,s);x.drawImage(cemara,-115,-1050);x.restore()}},
-      depan(){}}}}
+      depan(){}}}},
+/* 10 · arena kartu: sinar berputar, cincin arena, kartu beterbangan membalik, bola energi naik */
+kar:{aset:[],tepi:["#F7C325","#FFF3CF"],tanda:"#14305F",percik:"#FFF3CF",goyang:.014,
+  masuk:p=>({x:0,y:H*.5*(1-halus(p)),sx:cos((1-halus(p))*PI*4)||.02,s:.35+.65*pantul(p)}),pergi:q=>({y:-H*1.1*q*q*q,sx:max(.02,cos(q*PI/2))}),foto:(i,q)=>({x:0,y:(1-q)*H*.9,r:(1-q)*3}),
+  buat(A,D){const k=putaran(D),L=lukis(W,H,x=>{const d=x.createRadialGradient(W/2,H*.45,60,W/2,H*.45,1250);["#FFE27A","#F7A928","#E2452B","#8E1622"].forEach((c,i)=>d.addColorStop(i/3,c));x.fillStyle=d;x.fillRect(0,0,W,H)}),pusat=cahaya(620,"rgba(255,246,200,.8)"),
+    kartu=lukis(210,294,(x,w,h)=>{x.fillStyle="#F7C325";kotakBulat(x,0,0,w,h,20);x.fill();x.fillStyle="#1D4E93";kotakBulat(x,13,13,w-26,h-26,11);x.fill();x.save();x.clip();sinar(x,w/2,h/2,12,260,"rgba(255,255,255,.13)",0);x.restore();lingkar(x,w/2,h/2,60,"#F7C325");lingkar(x,w/2,h/2,51,"#D92E25");x.fillStyle="#FFF3CF";x.font="700 62px 'Shippori Mincho',serif";x.textAlign="center";x.textBaseline="middle";x.fillText("茶",w/2,h/2+4)}),
+    muka=lukis(210,294,(x,w,h)=>{x.fillStyle="#F7C325";kotakBulat(x,0,0,w,h,20);x.fill();x.fillStyle="#FFF3CF";kotakBulat(x,13,13,w-26,h-26,11);x.fill();x.fillStyle="#2B6CB8";x.fillRect(26,48,w-52,104);x.fillStyle="#14305F";for(const [a,b] of [[24,110],[168,150],[196,120],[224,150],[250,90]])x.fillRect(26,a,b,11)}),
+    bola=["#D92E25","#2B6CB8","#2B8A57","#F7C325"].map(c=>lukis(90,90,x=>{lingkar(x,45,45,43,"#FFF3CF");lingkar(x,45,45,37,c);x.fillStyle="rgba(255,255,255,.45)";x.beginPath();x.ellipse(33,29,13,8,-.6,0,TAU);x.fill()}));
+    return{belakang(x,t){const u=t/D;x.drawImage(L,0,0);sinar(x,W/2,H*.45,18,1700,"rgba(255,243,190,.3)",u*TAU/18*k(1.4));taruh(x,pusat,W/2,H*.45,0,1+.08*sin(u*TAU*k(1.6)));
+        x.save();x.translate(W/2,1640);x.scale(1,.3);x.lineWidth=16;for(let i=0;i<4;i++){const p=pecah(u*k(3)+i/4);x.strokeStyle=`rgba(255,243,207,${.75*(1-p)})`;x.beginPath();x.arc(0,0,120+p*820,0,TAU);x.stroke()}x.restore();
+        for(let i=0;i<14;i++){const p=pecah(u*(1+i%2)+acak(i+2)),b=cos(p*TAU*2+i),z=.7+.45*acak(i);x.save();x.translate((i%2?W-110:110)+(acak(i+30)-.5)*230,i%4<2?lin(-190,H+190,p):lin(H+190,-190,p));x.rotate(sin(p*TAU+i)*.5);x.scale((abs(b)<.03?.03:b)*z,z);x.drawImage(b>0?kartu:muka,-105,-147);x.restore()}},
+      depan(x,t){const u=t/D;for(let i=0;i<16;i++){const p=pecah(u*(1+i%3)+acak(i+11));taruh(x,bola[i%4],(i%2?W-80:80)+sin(p*TAU*2+i)*70,lin(H+60,-60,p),0,.45+.6*acak(i+5))}}}}}
 };
 g.StrukDunia=DUNIA;
 if(typeof module!=="undefined"&&module.exports)module.exports=DUNIA;

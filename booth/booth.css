@@ -690,3 +690,29 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 .layar-kamera .bidik.lukisan{touch-action:none;cursor:grab;background:#2F9E5B}.layar-kamera .bidik.lukisan video{inset:auto;object-fit:fill;max-width:none}
 .bidik.lukisan #lubang{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none;-webkit-user-select:none}
 .kamera-gaya .besar-wajah{display:flex;flex-direction:row;align-items:center;gap:14px;margin:0;height:48px;white-space:nowrap;padding:0 20px;border-radius:999px;background:rgba(8,48,31,.82);color:var(--krem);font-weight:500}.kamera-gaya .besar-wajah input{margin:0;padding:0;width:min(46vw,280px);height:44px;accent-color:var(--emas)}
+
+/* ---- Alur baru 23 Des: izin di depan, katalog, bentuk struk, ulang per foto ---- */
+.setuju-kartu .setuju-video{color:var(--redup);margin:12px 0}
+.izin-depan{border:0;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:0 22px;justify-content:center;color:var(--tinta)}
+.izin-depan legend{padding:0;margin:0 auto 2px;font-weight:600;font-size:16px}.izin-depan .cek{width:auto;margin:0;min-height:44px;color:var(--tinta)}.izin-depan input{accent-color:var(--hijau)}
+.kisi-produk{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));max-width:980px}
+.kartu-produk{grid-template-columns:1fr;justify-items:center;text-align:center;align-content:start;padding:22px 18px}
+.kartu-produk .contoh{display:flex;justify-content:center;align-items:center;height:min(34dvh,290px);width:100%}
+.kartu-produk .contoh img{height:86%;width:auto;border-radius:3px;box-shadow:0 8px 22px rgba(0,0,0,.45);margin:0 -5%}
+.kartu-produk .contoh img:nth-child(1){transform:rotate(-7deg)}.kartu-produk .contoh img:nth-child(2){transform:scale(1.08);z-index:1}.kartu-produk .contoh img:nth-child(3){transform:rotate(7deg)}
+.kartu-produk .isi{justify-items:center}.kartu-produk .isi>span{font-size:22px}.kartu-produk b{font-size:32px}.kartu-produk small{font-size:16px;line-height:1.4;color:rgba(246,239,223,.85)}
+.kisi-arah{display:grid;grid-template-columns:1fr 1fr;gap:20px;width:100%;max-width:900px}
+.kartu-arah{display:grid;gap:16px;justify-items:center;padding:24px 18px;border-radius:18px;border:1.5px solid var(--emas-redup);background:rgba(246,239,223,.05);color:var(--krem);font:600 22px var(--f-isi,system-ui);cursor:pointer;transition:transform .14s var(--mulus)}
+.kartu-arah:active{transform:scale(.98);border-color:var(--emas)}.kartu-arah:focus-visible{outline:3px solid var(--emas);outline-offset:3px}
+.kartu-arah .contoh{display:grid;place-items:center;width:100%;height:min(44dvh,400px)}.kartu-arah img{display:block;height:min(42dvh,380px);width:auto;border-radius:3px;box-shadow:0 10px 26px rgba(0,0,0,.4)}
+.mini{border:1.5px solid var(--emas-redup);border-radius:14px;background:none;color:inherit;padding:8px 8px 10px;font:600 16px var(--f-isi,system-ui);cursor:pointer}
+.mini canvas{width:clamp(84px,11vw,132px)}.mini:active{transform:scale(.97);border-color:var(--emas)}.mini:focus-visible{outline:3px solid var(--emas);outline-offset:3px}
+.tanya-keluar{max-width:min(460px,calc(100vw - 32px));border:0;border-radius:20px;padding:26px;background:var(--krem);color:var(--tinta);text-align:center}
+.tanya-keluar::backdrop{background:rgba(4,20,13,.72)}.tanya-keluar h2{color:var(--hijau);margin:0 0 8px}.tanya-keluar .btn.ghost{color:var(--hijau);border-color:var(--hijau)}
+/* 11 frame harus terlihat sekaligus, tidak tertutup tombol Kembali. */
+@media (orientation:landscape){.kisi-frame img{height:min(20dvh,230px)}.kisi-frame.mendatar .kartu-tema{width:calc(25% - 12px)}
+  .layar:has(.setuju-kartu){gap:12px}.setuju-kartu{padding:14px 26px}.setuju-kartu .lencana-ikon{display:none}.setuju-kartu .lead{margin-bottom:10px}}
+@media (orientation:portrait) and (min-width:601px){.kisi-tema.kisi-frame .kartu-tema{width:calc(16.6% - 10px);padding-inline:4px}.kisi-frame.mendatar .kartu-tema{width:calc(33.3% - 10px)!important}}
+@media (max-width:600px){.kartu-arah{font-size:18px;padding:16px 10px}.kisi-arah{gap:12px}.kartu-arah .contoh{height:34dvh}}
+.kartu-arah.h img{height:auto;width:100%}.kartu-arah.v img{max-width:100%;object-fit:contain}
+@media (max-width:600px){.kartu-arah img{height:32dvh}}

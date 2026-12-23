@@ -4,7 +4,7 @@
    Tanpa WebCodecs: direkam langsung lewat MediaRecorder. Tanpa suara (tamu menambah musik di IG).
    Elemen bergerak: struk/hidup/* (dipanggang panggang_hidup.py). Dunia tiap tema: struk-dunia.js; kop, 4R, dan strip memakai dunia kolam di sini. */
 "use strict";(function(g){
-const W=1080,H=1920,FPS=30,TAU=Math.PI*2,ADA=["kop","kon","pes","kap","kor","kas","res","mus","kal","luk"];
+const W=1080,H=1920,FPS=30,TAU=Math.PI*2,ADA=["kop","kon","pes","kap","kor","kas","res","mus","kal","luk","kar"];
 const jepit=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lin=(a,b,p)=>a+(b-a)*p,ruas=(t,a,b)=>jepit((t-a)/(b-a));
 const keluar=p=>1-Math.pow(1-p,3),masukKeluar=p=>p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2,pantul=p=>{const c=1.4;return 1+(c+1)*Math.pow(p-1,3)+c*Math.pow(p-1,2)};
 const kanvas=(w,h)=>{const c=document.createElement("canvas");c.width=Math.round(w);c.height=Math.round(h);return c};
@@ -74,7 +74,7 @@ async function susun(o){
   else{const c=o.rangkai(opsi);tubuh=kanvas(bw,bh);const tx=tubuh.getContext("2d");tx.imageSmoothingQuality="high";tx.drawImage(c,0,0,bw,bh)}
   // foto disiapkan sekali dalam ukuran besar (filter, cermin, dan rapikan sama dengan cetakan)
   const besar=L.slots.map(q=>{const r=q.w/q.h,w=r>1?900:Math.min(700,900*r);return{w,h:w/r}}),filter={filter:(opsi.atur&&opsi.atur.filter)||"none"};
-  const jadiFoto=(src,i,klip)=>{const b=besar[i],z=klip?.67:1,c=kanvas(b.w*z,b.h*z),sh=[],mirror=[...(o.opsi.mirror||[])];sh[i]=src;if(klip)mirror[i]=!!o.cerminKlip;o.gambarSlot(c.getContext("2d"),Object.assign({},o.opsi,{shots:sh,mirror,ringan:klip}),filter,{x:0,y:0,w:c.width,h:c.height},i,1);return c};
+  const jadiFoto=(src,i,klip)=>{const b=besar[i],z=klip?.67:1,c=kanvas(b.w*z,b.h*z),sh=[],mirror=[...(o.opsi.mirror||[])];sh[i]=src;if(klip)mirror[i]=!!o.cerminKlip;o.gambarSlot(c.getContext("2d"),Object.assign({},o.opsi,{shots:sh,mirror,ringan:klip}),filter,{x:0,y:0,w:c.width,h:c.height},i,1);if(berbingkai&&i===SB.slotLabel(L.slots))SB.label(c.getContext("2d"),o.opsi,{x:0,y:0,w:c.width,h:c.height});return c};
   const foto=L.slots.map((_,i)=>jadiFoto(o.opsi.shots[i],i,false)),klip=(o.klip||[]).map(k=>{const c=jadiFoto(k,N-1,true);k.width=k.height=0;return c}); // kanvas mentah dilepas: memori iPad terbatas
   const T=P.tema||KOLAM,Dn=P.tema?P.tema.buat(P.aset,D):duniaKolam(P,D),nyala=cahaya(80,"rgba(255,180,90,.6)"),bayang=kanvas(bw/8+20,bh/8+20),bx=bayang.getContext("2d");for(let i=10;i>0;i--){bx.fillStyle="rgba(0,0,0,.07)";bx.fillRect(i,i,bayang.width-2*i,bayang.height-2*i)}
   const isi=(i,t)=>{if(i<N-1||!klip.length)return foto[i];const n=klip.length,L2=2*n-2||1,p=Math.floor(t/D*L2*Math.max(1,Math.round(D*FPS/2/L2)))%L2;return klip[p<n?p:2*n-2-p]}; // klip maju-mundur: tanpa sambungan

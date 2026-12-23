@@ -6,16 +6,18 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* Bahasa ikut pilihan tamu di booth (?lang=en), bukan bahasa HP: banyak HP pelanggan berbahasa Inggris. */
 const en=/(^|[?&])lang=en\b/i.test(location.search||"");
+/* Tautan cabut izin hanya untuk tamu yang mengizinkan tampil di TV/IG (?tampil=1 dari QR booth). */
+const tampilTv=/(^|[?&])tampil=1\b/.test(location.search||"");
 const G=window.Gerak||{stempel(){},centang(){},toast(){},getar(){},layar(){}};
 const T=en?{tidak:"This memory can't be found",tidakIsi:"Check that the QR was scanned completely.",habis:"This memory has expired",
   habisIsi:"Memories are stored for a limited time, then deleted for your privacy.",cabut:"This memory is no longer available",cabutIsi:"Our shop has withdrawn this memory. Ask our crew if you need help.",sinyal:"Your connection dropped. Try again once you are back online.",
   galat:"Couldn't open the memory",cobaLagi:"Try again",foto:"Download photo",video:"Download motion",putar:"Replay",bagikan:"Share",
-  disalin:"Link copied",sampai:"Available until",gerak:"Motion Memory",judul:"Your memory",simpan:"Save it before",lama:n=>`Photos are stored for ${n} day${n>1?"s":""}, then deleted automatically. Download yours soon.`,langkah:["Download the photo","Share with friends","Come back for more tea"],ke:"Visit our shop site",hidup:"Your photo, moving",rekam:"Record & share",merekam:n=>`Recording… ${n}`,rekamOk:"Saved. Post it and tag @tokoteh.tjapduakoi",rekamGagal:"Couldn't record on this phone. Download the motion video instead.",
+  disalin:"Link copied",sampai:"Available until",gerak:"Motion Memory",judul:"Your memory",simpan:"Save it before",lama:n=>`Photos are stored for ${n} day${n>1?"s":""}, then deleted automatically. Download yours soon.`,langkah:["Download the photo","Share with friends","Come back for more tea"],ke:"Visit our shop site",hidup:"Your photo, moving",fotonya:"Your photo",rekam:"Record & share",merekam:n=>`Recording… ${n}`,rekamOk:"Saved. Post it and tag @tokoteh.tjapduakoi",rekamGagal:"Couldn't record on this phone. Download the motion video instead.",
   judulRekam:"A memory at Tjap Dua Koi",fotoHabis:"The photo has been deleted automatically. Your motion video is kept until",lamaVideo:n=>`The motion video is kept for ${n} days so your print keeps moving.`,privasi:"Anyone with this link can see this memory. Share it only with people you trust."}
  :{tidak:"Kenangan tidak ditemukan",tidakIsi:"Pastikan QR terpindai utuh.",habis:"Kenangan ini sudah kedaluwarsa",
   habisIsi:"Kenangan disimpan terbatas lalu dihapus untuk menjaga privasimu.",cabut:"Kenangan ini sudah tidak tersedia",cabutIsi:"Kenangan ini sudah ditarik oleh toko. Tanya kru kami kalau butuh bantuan.",sinyal:"Sinyalmu putus. Coba lagi saat internet sudah tersambung.",
   galat:"Kenangan gagal dibuka",cobaLagi:"Coba lagi",foto:"Unduh foto",video:"Unduh video gerak",putar:"Putar ulang",bagikan:"Bagikan",
-  disalin:"Tautan disalin",sampai:"Tersedia sampai",gerak:"Motion Memory",judul:"Kenanganmu",simpan:"Simpan sebelum",lama:n=>`Foto tersimpan ${n} hari, lalu dihapus otomatis. Segera unduh.`,langkah:["Unduh fotonya","Bagikan ke teman","Mampir lagi, seduh lagi"],ke:"Lihat website toko",hidup:"Fotomu bergerak",rekam:"Rekam & bagikan",merekam:n=>`Merekam… ${n}`,rekamOk:"Tersimpan. Posting dan tag @tokoteh.tjapduakoi",rekamGagal:"HP ini belum bisa merekam. Unduh video geraknya saja.",
+  disalin:"Tautan disalin",sampai:"Tersedia sampai",gerak:"Motion Memory",judul:"Kenanganmu",simpan:"Simpan sebelum",lama:n=>`Foto tersimpan ${n} hari, lalu dihapus otomatis. Segera unduh.`,langkah:["Unduh fotonya","Bagikan ke teman","Mampir lagi, seduh lagi"],ke:"Lihat website toko",hidup:"Fotomu bergerak",fotonya:"Fotonya",rekam:"Rekam & bagikan",merekam:n=>`Merekam… ${n}`,rekamOk:"Tersimpan. Posting dan tag @tokoteh.tjapduakoi",rekamGagal:"HP ini belum bisa merekam. Unduh video geraknya saja.",
   judulRekam:"Kenangan di Tjap Dua Koi",fotoHabis:"Fotonya sudah dihapus otomatis. Video geraknya masih tersimpan sampai",lamaVideo:n=>`Video gerak disimpan ${n} hari supaya cetakanmu tetap bisa bergerak.`,privasi:"Siapa pun yang punya tautan ini bisa melihat kenangan ini. Bagikan hanya ke orang yang kamu percaya."};
 if(en)document.documentElement.lang="en";
 
@@ -59,6 +61,7 @@ function tampil(m,token,sb,macam){
       :fotoAda?`<figure class="foto"><img id="img" src="${esc(foto)}" alt="${esc(T.judul)}"></figure>`
       :video?`<p class="foto-habis">${esc(T.fotoHabis)} <b>${esc(tglVideo)}</b>.</p>${story?"":`<figure class="video bingkai-hidup">${vidTag("")}</figure>`}`:""}
     ${video&&!story&&H&&H.bisaRekam()?`<div class="aksi"><button class="btn rekam" id="rekam">${esc(T.rekam)}</button></div><p class="catatan rekam-info" id="rekam-info" role="status" aria-live="polite"></p>`:""}
+    ${kotak?`<h2>${esc(T.fotonya)}</h2><figure class="foto" id="foto-diam"><img src="${esc(foto)}" alt="${esc(T.fotonya)}"></figure>`:""}
     <ol class="tiga-langkah">${T.langkah.map((x,i)=>`<li><span>${i+1}</span>${esc(x)}</li>`).join("")}</ol>
     <div class="aksi">${fotoAda?`<a class="btn${video&&!story?" ghost":""}" href="${esc(fotoUnduh)}" download="${esc(nama)}.jpg">${esc(T.foto)}</a>`:""}
       <button class="btn ghost" id="bagi">${esc(T.bagikan)}</button></div>
@@ -68,7 +71,7 @@ function tampil(m,token,sb,macam){
     <p class="catatan">${esc(T.lama(Math.max(1,Math.round((new Date(m.expires_at)-new Date(m.created_at))/864e5))))}</p>`:""}
     ${m.motion_expires_at&&video?`<p class="catatan">${esc(T.lamaVideo(Math.max(1,Math.round((new Date(m.motion_expires_at)-new Date(m.created_at))/864e5))))}</p>`:""}
     <p class="catatan">${esc(T.privasi)}</p>
-    <p class="catatan"><button class="btn ghost kecil" id="cabut-tv">${esc(en?"Don't show me on the caravan TV or IG":"Jangan tampilkan saya di TV karavan & IG")}</button></p>`;
+    ${tampilTv?`<p class="catatan"><button type="button" class="tautan" id="cabut-tv">${esc(en?"Changed your mind? Stop showing me on TV & IG":"Berubah pikiran? Jangan tampilkan saya lagi")}</button></p>`:""}`;
   G.layar($("app"));
   // Bentuk video dan foto baru diketahui setelah dimuat: susun ulang sekali sesuai macamnya.
   if(video&&H&&!macam){const v=$("vid"),im=$("img"),cek=()=>{if(!v.videoWidth||(im&&!im.naturalWidth)||!v.isConnected)return;const x=H.macam(m.layout,v.videoWidth,v.videoHeight,im?im.naturalWidth:0,im?im.naturalHeight:0);if(x==="slot")v.style.opacity="";else tampil(m,token,sb,x)};
@@ -90,7 +93,7 @@ function tampil(m,token,sb,macam){
   $("bagi").onclick=async()=>{const url=location.href;
     try{if(navigator.share)await navigator.share({title:"Tjap Dua Koi",url});
       else{await navigator.clipboard.writeText(url);$("bagi").textContent=T.disalin;G.centang()}}catch(e){}};
-  $("cabut-tv").onclick=async()=>{const b=$("cabut-tv");b.disabled=true; // UU PDP: tamu mencabut izin TV/IG kapan saja
+  if($("cabut-tv"))$("cabut-tv").onclick=async()=>{const b=$("cabut-tv");b.disabled=true; // UU PDP: tamu mencabut izin TV/IG kapan saja
     try{const {error}=await sb.rpc("booth_izin_tamu",{p_token:token,p_tv:false,p_ig:false});if(error)throw error;b.textContent=en?"Done, you won't be shown":"Beres, kamu tidak ditampilkan";G.centang()}
     catch(e){b.disabled=false;console.error(e)}};
   if($("putar"))$("putar").onclick=()=>{const v=$("vid");v.currentTime=0;v.play().catch(()=>{});G.getar("ketuk")};

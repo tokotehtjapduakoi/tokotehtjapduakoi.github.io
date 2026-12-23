@@ -41,7 +41,7 @@ async function konteks() {
   return { context, page, galat };
 }
 
-test("kiosk: kru masuk, iPad disetujui, pelanggan foto strip 2, QR membuka kenangan", { timeout: 120000 }, async () => {
+test("kiosk: kru masuk, iPad disetujui, pelanggan foto struk, QR membuka kenangan", { timeout: 120000 }, async () => {
   const { context, page, galat } = await konteks();
   await page.goto(server.url + "/booth/");
   await langkah(page, "masuk", async () => {
@@ -53,39 +53,50 @@ test("kiosk: kru masuk, iPad disetujui, pelanggan foto strip 2, QR membuka kenan
   await rpcSebagai(server, "pemilik@uji.id", "booth_device_decide", { p_device: device, p_approve: true });
   await page.getByRole("button", { name: "Cek lagi" }).click();
 
-  await langkah(page, "sambut-gaya-tema", async () => {
+  await langkah(page, "sambut-bentuk-frame", async () => {
     await page.getByRole("button", { name: "Sentuh untuk mulai" }).click({ timeout: 10000 });
     const lanjut = page.getByRole("button", { name: "Lanjut" });
     assert.equal(await lanjut.isDisabled(), true); // persetujuan wajib
     await page.locator("#ok").check();
     await lanjut.click();
-    await page.getByRole("button", { name: "Strip 2 Foto" }).click({ timeout: 10000 });
-    await page.getByRole("button", { name: "Koi Klasik" }).click({ timeout: 10000 });
+    await page.getByRole("button", { name: "Memanjang ke bawah" }).click({ timeout: 10000 });
+    assert.equal(await page.getByRole("button", { name: "Strip 2 Foto" }).count(), 0); // gaya lama dihapus (pemilik 23 Des)
+    await page.getByRole("button", { name: /Papan Kopitiam/ }).click({ timeout: 10000 });
   });
   await langkah(page, "kamera", async () => {
     await page.getByRole("button", { name: "Ambil foto" }).click({ timeout: 15000 });
     await page.getByRole("heading", { name: "Cek hasilnya" }).waitFor({ timeout: 30000 });
   });
+  await langkah(page, "kembali saat mengulang: foto lama tetap ada", async () => {
+    await page.getByRole("button", { name: "Foto ulang semua" }).click();
+    await page.getByRole("button", { name: "Ambil foto" }).waitFor({ timeout: 15000 });
+    await page.getByRole("button", { name: "Kembali" }).click();
+    await page.getByRole("heading", { name: "Cek hasilnya" }).waitFor();
+    assert.equal(await page.locator("[data-ulang]").count(), 2);
+    await page.getByRole("button", { name: "Keluar" }).click();
+    await page.getByRole("button", { name: "Tidak jadi" }).click();
+  });
   await langkah(page, "simpan", async () => {
     assert.equal(await page.locator("[data-filter]").count(), 2); // hanya Asli + hitam putih (pemilik 6 Des)
     await page.getByRole("button", { name: "Monokrom" }).click();
-    await page.getByLabel("Tulisan (opsional)").fill("Uji Booth");
+    await page.getByLabel("Tulisan di foto (boleh kosong)").fill("Uji Booth");
     await page.getByRole("button", { name: "Jadikan kenangan" }).click();
     await page.getByRole("heading", { name: "Kenanganmu siap" }).waitFor({ timeout: 30000 });
   });
   assert.equal(await page.locator("#qr svg").count(), 1);
-  const { token, motion } = await page.evaluate(() => ({ token: window.BoothApp.S.hasil.token, motion: !!window.BoothApp.S.motion }));
+  const { token, motion, ukuran } = await page.evaluate(() => { const S = window.BoothApp.S;
+    return { token: S.hasil.token, motion: !!S.motion, ukuran: [S.cv.width, S.cv.height] }; });
   assert.match(token, /^[0-9a-f]{32}$/);
 
   const { rows: [m] } = await sql.query("select photo_path, motion_path, layout from booth_memories");
-  assert.equal(m.layout, "strip2");
+  assert.equal(m.layout, "receipt");
   assert.equal(Boolean(m.motion_path), motion);
   const f = await fetch(`${server.url}/__uji/berkas?path=${encodeURIComponent("booth/" + m.photo_path)}`);
   const b = Buffer.from(await f.arrayBuffer());
   assert.equal(f.headers.get("content-type"), "image/jpeg");
   assert.equal(b[0], 0xff); assert.equal(b[1], 0xd8);
   const { rows: [s] } = await sql.query("select status, shots from booth_sessions");
-  assert.deepEqual(s, { status: "done", shots: 2 });
+  assert.deepEqual(s, { status: "done", shots: 1 });
 
   // Halaman QR di HP pelanggan (tanpa login)
   // Halaman QR memilih bahasa dari HP (navigator.language); HP uji berbahasa Indonesia.
@@ -99,7 +110,7 @@ test("kiosk: kru masuk, iPad disetujui, pelanggan foto strip 2, QR membuka kenan
     await p2.getByRole("link", { name: "Unduh foto" }).waitFor({ timeout: 15000 });
     await tungguHalaman(p2, () => document.getElementById("img").naturalWidth > 0);
   });
-  assert.deepEqual(await p2.evaluate(() => [document.getElementById("img").naturalWidth, document.getElementById("img").naturalHeight]), [600, 1800]);
+  assert.deepEqual(await p2.evaluate(() => [document.getElementById("img").naturalWidth, document.getElementById("img").naturalHeight]), ukuran);
   if (motion) await p2.locator("video").waitFor();
 
   await sql.query("update booth_memories set expires_at = now() - interval '1 minute'");
