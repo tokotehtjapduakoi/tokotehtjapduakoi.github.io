@@ -86,3 +86,6 @@
 /* papan yang penuh angka/teks (Ular Tangga, Ludo, Sudoku): warna petak tetap supaya terbaca; arena = pinggir berwarna + sapuan warna tipis + hiasan */
 .gm-arena-tipis>.gm-arena-hias{background:color-mix(in srgb,var(--ar-2,transparent) 15%,transparent)}
 :is(.gm-a-kolam,.gm-a-lampion,.gm-a-daun,.gm-a-riak,.gm-a-emas) .gm-arena-tipis{box-shadow:0 0 0 5px var(--ar-bingkai),var(--bayang)}
+/* tombol dialog selalu cukup besar untuk jari, juga di game yang tidak punya gaya .seg sendiri */
+.gm-kos .gm-dialog-aksi .btn,.gm-kos-sakelar .seg button{min-height:44px;min-width:64px}
+.gm-kos-sakelar .seg{display:flex;gap:6px}
