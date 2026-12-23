@@ -15,4 +15,18 @@
 .rak-isi strong{font:600 17px var(--f-display);letter-spacing:.02em}
 .rak-ket{font-size:14.5px;color:var(--muted)}
 .rak-pemain{font-size:14px;color:var(--muted);text-align:right;max-width:9ch}
+/* Papan Juara (kolam/papan-juara.js) */
+.pj{display:grid;gap:12px}
+.pj h4{margin:0;font:600 15px var(--f-display);letter-spacing:.04em;text-transform:uppercase}
+.pj p{margin:0;font:400 14.5px/1.45 var(--f-body)}
+.pj-pil{display:flex;gap:8px}
+.pj-daftar{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pj-daftar li{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:10px;min-height:40px;padding:6px 12px;border-radius:12px;background:var(--soft)}
+.pj-daftar li.pj-aku{outline:2px solid var(--koi);outline-offset:-2px;font-weight:700}
+.pj-urut,.pj-skor{font:700 17px var(--f-display);font-variant-numeric:tabular-nums}
+.pj-urut{text-align:center}
+.pj-nama{min-width:0;overflow-wrap:anywhere;font-size:15px}
+.pj-hadiah{display:grid;gap:6px}
+.pj-hadiah ul{margin:0;padding-left:18px;font-size:14.5px}
+.pj-ket{color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.rak-kartu{transition:none}}

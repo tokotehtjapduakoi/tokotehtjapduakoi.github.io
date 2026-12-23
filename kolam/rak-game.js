@@ -1,5 +1,6 @@
 /* Rak game tab Game Kolam Koi. Hanya menampilkan game yang foldernya benar-benar ada di website,
-   jadi game yang belum naik tidak pernah muncul. Tanpa database. */
+   jadi game yang belum naik tidak pernah muncul. Papan Juara (papan-juara.js) hanya membaca fungsi server kk_juara_papan;
+   kalau fungsi itu belum ada atau gagal dijawab, papan tidak digambar dan rak tetap jalan. */
 (function (g) {
   "use strict";
   var S = 'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
@@ -20,6 +21,7 @@
   ];
   var KELOMPOK = ["Papan", "Teka-teki", "Kartu", "Mahjong"], KUNCI = "kk_rak_ada_1";
   var ada = null, pil = "Semua", mahjong = "", cek = null;
+  var sb = null, pj = { lingkup: "bulan", data: {}, kapan: {}, sedang: null }, PJ_SEGAR = 60000;
   try { ada = JSON.parse(sessionStorage.getItem(KUNCI)); } catch (e) {}
   if (!Array.isArray(ada)) ada = null;
 
@@ -39,6 +41,7 @@
     var h = "", lanjut = terakhir().map(function (id) { return siap.filter(function (x) { return x[0] === id; })[0]; }).filter(Boolean).slice(0, 3);
     if (lanjut.length) h += '<section class="rak-lanjut" aria-label="Lanjutkan"><h3>Lanjutkan</h3><div class="rak-geser">' +
       lanjut.map(function (x) { return '<a class="btn ghost" href="' + x[0] + '/">' + x[1] + "</a>"; }).join("") + "</div></section>";
+    if (g.PapanJuara) h += g.PapanJuara.html(pj.data[pj.lingkup], pj.lingkup);
     var kel = KELOMPOK.filter(function (k) { return k === "Mahjong" || siap.some(function (x) { return x[4] === k; }); });
     h += '<div class="rak-pil" role="group" aria-label="Saring game">' + ["Semua"].concat(kel).map(function (k) {
       return '<button type="button" class="rak-p" data-rak-pil="' + k + '" aria-pressed="' + (k === pil) + '">' + k + "</button>";
@@ -51,6 +54,17 @@
     return h;
   }
   function gambar() { var w = document.getElementById("rak-game"); if (w) w.innerHTML = isi(); }
+  // Papan baru berpindah (minggu/bulan) sesudah server menjawab; gagal = tetap di papan yang sedang tampil.
+  function muatPapan(l) {
+    if (!sb || !g.PapanJuara || pj.sedang === l) return;
+    if (pj.data[l] && Date.now() - pj.kapan[l] < PJ_SEGAR) { if (pj.lingkup !== l) { pj.lingkup = l; gambar(); } return; }
+    pj.sedang = l;
+    Promise.resolve(sb.rpc("kk_juara_papan", { p_lingkup: l })).then(function (r) {
+      if (r && !r.error && r.data && Array.isArray(r.data.papan)) { pj.data[l] = r.data; pj.kapan[l] = Date.now(); pj.lingkup = l; gambar(); }
+    }, function () {}).then(function () {
+      pj.sedang = null; var s = document.querySelector('[data-pj="' + pj.lingkup + '"]'); if (s && document.activeElement === document.body) s.focus();
+    });
+  }
   function periksa() {
     if (ada || cek) return;
     cek = Promise.all(GAME.map(function (x) {
@@ -62,10 +76,11 @@
     });
   }
   document.addEventListener("click", function (e) {
-    var b = e.target.closest && e.target.closest("[data-rak-pil]");
+    var b = e.target.closest && e.target.closest("[data-rak-pil]"), p = e.target.closest && e.target.closest("[data-pj]");
+    if (p) { muatPapan(p.getAttribute("data-pj") === "minggu" ? "minggu" : "bulan"); return; }
     if (!b) return;
     pil = b.getAttribute("data-rak-pil"); gambar();
     var s = document.querySelector('[data-rak-pil="' + pil + '"]'); if (s) s.focus();
   });
-  g.RakGame = { html: function (kartuMahjong) { mahjong = kartuMahjong || ""; periksa(); return '<div id="rak-game" class="rak">' + isi() + "</div>"; } };
+  g.RakGame = { html: function (kartuMahjong, klien) { mahjong = kartuMahjong || ""; sb = klien || sb; periksa(); muatPapan(pj.lingkup); return '<div id="rak-game" class="rak">' + isi() + "</div>"; } };
 })(window);
