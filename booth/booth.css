@@ -663,11 +663,17 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 @media (prefers-reduced-motion:reduce){.pemuat .tinta::before,.pemuat .tinta::after{animation:none;opacity:.4;transform:none}.pemuat .tinta img{animation:none}}
 /* ---- frame struk (gambar jadi, 2-4 foto) ---- */
 .arah-struk{justify-content:center;margin:12px 0}
-.kisi-frame img{display:block;height:min(32dvh,270px);width:auto;max-width:100%;object-fit:contain;border-radius:3px;box-shadow:0 10px 26px rgba(0,0,0,.4)}
-.kisi-frame.mendatar .kartu-tema{width:min(31%,300px)}.kisi-frame.mendatar img{height:auto;width:100%}
+/* Deretan geser (pemilik 23 Des: "di gedein ... scrolling ke samping"): frame besar, tetangganya mengintip di tepi. */
+.kisi-tema.kisi-frame{width:100vw;max-width:none;margin:12px calc(50% - 50vw) 0;flex-wrap:nowrap;justify-content:flex-start;gap:18px;padding:6px 28px 26px;overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.kisi-frame::-webkit-scrollbar{display:none}
+.kisi-tema.kisi-frame .kartu-tema{flex:none;width:auto;padding:16px 16px 14px;scroll-snap-align:center;font-size:20px}
+.kisi-tema.kisi-frame .kartu-tema small{font-size:16px}
+.kisi-frame img{display:block;height:min(56dvh,660px,100dvh - 420px);width:auto;border-radius:3px;box-shadow:0 10px 18px rgba(0,0,0,.4)}
+.kisi-frame.mendatar img{height:auto;width:min(80vw,1000px,126dvh)}
+.baris-geser{align-items:center;flex-wrap:nowrap}.langkah>.baris-geser .btn.panah{flex:0 0 64px;min-width:64px;width:64px;height:64px;padding:0;display:grid;place-items:center}
+.panah .ik{width:28px;height:28px;margin:0}.panah:disabled{opacity:.3}
+@media (max-height:900px){.kisi-tema.kisi-frame{margin-top:4px;padding-bottom:16px}.langkah>.baris-geser{margin-top:4px}.kisi-tema.kisi-frame .kartu-tema{padding:12px 12px 10px;gap:4px}}
 .kisi-frame .kartu-tema[aria-busy=true] img{opacity:.5}
-@media (orientation:portrait){.kisi-frame img{height:min(22dvh,250px)}.kisi-tema.kisi-frame .kartu-tema{width:calc(20% - 8px)}.kisi-frame.mendatar .kartu-tema{width:calc(50% - 8px)!important}} /* 9 desain: 5 + 4, tidak tertutup tombol */
-@media (max-width:600px){.kisi-frame .kartu-tema{width:calc(50% - 8px)!important}}
 
 /* Lensa fisheye & suasana: pratinjau langsung menutupi video, pilihan di atas tombol jepret */
 .layar-kamera #lensa{position:absolute;inset:0;width:100%;height:100%;opacity:0;visibility:hidden}
@@ -709,10 +715,8 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 .mini canvas{width:clamp(84px,11vw,132px)}.mini:active{transform:scale(.97);border-color:var(--emas)}.mini:focus-visible{outline:3px solid var(--emas);outline-offset:3px}
 .tanya-keluar{max-width:min(460px,calc(100vw - 32px));border:0;border-radius:20px;padding:26px;background:var(--krem);color:var(--tinta);text-align:center}
 .tanya-keluar::backdrop{background:rgba(4,20,13,.72)}.tanya-keluar h2{color:var(--hijau);margin:0 0 8px}.tanya-keluar .btn.ghost{color:var(--hijau);border-color:var(--hijau)}
-/* 11 frame harus terlihat sekaligus, tidak tertutup tombol Kembali. */
-@media (orientation:landscape){.kisi-frame img{height:min(20dvh,230px)}.kisi-frame.mendatar .kartu-tema{width:calc(25% - 12px)}
+@media (orientation:landscape){
   .layar:has(.setuju-kartu){gap:12px}.setuju-kartu{padding:14px 26px}.setuju-kartu .lencana-ikon{display:none}.setuju-kartu .lead{margin-bottom:10px}}
-@media (orientation:portrait) and (min-width:601px){.kisi-tema.kisi-frame .kartu-tema{width:calc(16.6% - 10px);padding-inline:4px}.kisi-frame.mendatar .kartu-tema{width:calc(33.3% - 10px)!important}}
 @media (max-width:600px){.kartu-arah{font-size:18px;padding:16px 10px}.kisi-arah{gap:12px}.kartu-arah .contoh{height:34dvh}}
 .kartu-arah.h img{height:auto;width:100%}.kartu-arah.v img{max-width:100%;object-fit:contain}
 @media (max-width:600px){.kartu-arah img{height:32dvh}}
