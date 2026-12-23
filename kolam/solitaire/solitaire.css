@@ -33,11 +33,11 @@
 .sl-kipas .sl-sudut{flex-direction:column;align-items:flex-start;gap:1px}
 .sl-j{width:11px;width:clamp(11px,30cqw,20px);height:auto;aspect-ratio:1;flex:none}
 .sl-tengah{position:absolute;left:19%;bottom:4px;bottom:9cqw;width:62%;height:auto;aspect-ratio:1}
-/* kartu Tjap Dua Koi: cap dua koi asli (assets/koi/yinyang.webp) samar di muka, bingkai emas tipis, dan cap penuh di punggung.
+/* kartu Tjap Dua Koi: cap dua koi asli (assets/koi/dua-koi.webp) samar di muka, bingkai emas tipis, dan cap penuh di punggung.
    Angka dan lambang tetap di atas cap supaya hati, wajik, keriting, sekop tetap jelas. */
-.sl-muka::before{content:"";position:absolute;left:5%;right:5%;bottom:5%;aspect-ratio:1;background:url(../../assets/koi/yinyang.webp) center/contain no-repeat;opacity:.2}
+.sl-muka::before{content:"";position:absolute;left:5%;right:5%;bottom:5%;aspect-ratio:1;background:url(../../assets/koi/dua-koi.webp) center/contain no-repeat;opacity:.2}
 .sl-muka::after{content:"";position:absolute;inset:2px;border:1px solid rgb(168 129 47 / .55);border-radius:3px;pointer-events:none}
-.sl-punggung{opacity:0;background:url(../../assets/koi/yinyang.webp) center/86% no-repeat #08301F;box-shadow:inset 0 0 0 2px #C9A24B,inset 0 0 0 3.5px #08301F,inset 0 0 0 4.5px rgb(201 162 75 / .55)}
+.sl-punggung{opacity:0;background:url(../../assets/koi/dua-koi.webp) center/86% no-repeat #08301F;box-shadow:inset 0 0 0 2px #C9A24B,inset 0 0 0 3.5px #08301F,inset 0 0 0 4.5px rgb(201 162 75 / .55)}
 .sl-tutup .sl-punggung{opacity:1}
 
 /* balik kartu tanpa preserve-3d: badan dipipihkan, punggung ditukar tepat di tengah */
