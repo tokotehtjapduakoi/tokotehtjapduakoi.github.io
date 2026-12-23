@@ -128,6 +128,7 @@
     for (k = 0; k < 4; k++) for (i = 0; i < 5; i++) { rc = I.LORONG[k][i]; s += '<rect class="ld-pt' + w(k) + '" x="' + rc[1] + '" y="' + rc[0] + '" width="1" height="1"/>'; }
     var SEGI = ["6 6 7.5 7.5 6 9", "6 6 9 6 7.5 7.5", "9 6 9 9 7.5 7.5", "6 9 9 9 7.5 7.5"];
     for (k = 0; k < 4; k++) s += '<polygon class="ld-pt' + w(k) + '" points="' + SEGI[k] + '"/>';
+    s += '<circle class="ld-cap" cx="7.5" cy="7.5" r="1.22"/><image href="../../assets/koi/yinyang.webp" x="6.42" y="6.42" width="2.16" height="2.16"/>'; // rumah = cap dua koi asli
     return '<svg class="ld-gambar" viewBox="0 0 15 15" aria-hidden="true"><rect class="ld-alas" width="15" height="15" rx=".5"/>' + s + '</svg>';
   }
 
@@ -188,7 +189,7 @@
       dalam.setProperty("--s", n > 1 ? 0.78 : 1.22);
     });
   }
-  function muka(n) { elDadu.querySelectorAll("i").forEach(function (e, k) { e.classList.toggle("on", MUKA[n].indexOf(k) >= 0); }); }
+  function muka(n) { elDadu.dataset.n = n; elDadu.querySelectorAll("i").forEach(function (e, k) { e.classList.toggle("on", MUKA[n].indexOf(k) >= 0); }); }
   function status(teks) {
     var s = G.state, aktif = pelaku >= 0 ? pelaku : s.selesai ? -1 : s.giliran;
     elStatus.textContent = teks || teksGiliran(); elPesan.textContent = pesan;
