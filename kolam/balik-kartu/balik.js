@@ -13,11 +13,10 @@
   var tunggu = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   var diam = function () { return matchMedia("(prefers-reduced-motion: reduce)").matches; };
 
-  // Dua muka kartu. Bentuk di tengah berbeda (bunga / lubang persegi) supaya tetap terbedakan tanpa mengandalkan warna.
-  var ISI = ['',
-    '<circle class="kp-bayang" cx="20" cy="22" r="17"/><circle class="kp-alas kp-merah" cx="20" cy="19" r="17"/><circle class="kp-cincin" cx="20" cy="19" r="12"/>' +
-    '<g class="kp-bunga"><circle cx="20" cy="13.4" r="3.6"/><circle cx="25.3" cy="17.3" r="3.6"/><circle cx="23.3" cy="23.5" r="3.6"/><circle cx="16.7" cy="23.5" r="3.6"/><circle cx="14.7" cy="17.3" r="3.6"/></g><circle class="kp-inti" cx="20" cy="19" r="2.6"/>',
-    '<circle class="kp-bayang" cx="20" cy="22" r="17"/><circle class="kp-alas kp-emas" cx="20" cy="19" r="17"/><circle class="kp-cincin" cx="20" cy="19" r="12"/><rect class="kp-lubang" x="14.5" y="13.5" width="11" height="11" rx="1.5"/>'];
+  // Dua muka kartu, bercap koi merek (gambar asli dari assets/koi). Merah = krem bercincin merah + koi gelap; emas = hijau bercincin emas + koi terang:
+  // beda warna alas, cincin, dan ikan, jadi tetap terbedakan tanpa mengandalkan satu warna.
+  var ALAS = '<circle class="kp-bayang" cx="20" cy="22" r="17"/><circle class="kp-alas kp-', KOI = '" cx="20" cy="19" r="15.1"/><image href="../../assets/koi/logo-koi-', KOTAK = '.webp" x="5.5" y="9" width="29" height="20"/>';
+  var ISI = ['', ALAS + 'merah" cx="20" cy="19" r="17"/><circle class="kp-cincin kp-c1' + KOI + 'gelap' + KOTAK, ALAS + 'emas" cx="20" cy="19" r="17"/><circle class="kp-cincin kp-c2' + KOI + 'terang' + KOTAK];
   function muka(w, kelas) { return '<svg class="' + kelas + '" viewBox="0 0 40 40" aria-hidden="true">' + ISI[w] + '</svg>'; }
   function keping(w) { return '<span class="bk-keping bk-w' + w + '">' + muka(1, "bk-muka bk-m1") + muka(2, "bk-muka bk-m2") + '</span>'; }
 
