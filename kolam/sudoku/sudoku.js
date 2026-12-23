@@ -215,7 +215,7 @@
       lagi.type = ganti.type = "button"; lagi.dataset.aksi = "lagi"; ganti.dataset.aksi = "lobi"; kotak.append(lagi, ganti);
       kotak.hidden = false;
       R.umumkan("Teka-teki selesai dalam " + Math.floor(S.detik / 60) + " menit " + (S.detik % 60) + " detik. Salah " + S.salah + " kali, petunjuk " + S.petunjuk + " kali.");
-      R.rayakan(kotak);
+      R.rayakan(kotak); R.juara("sudoku", S.tingkat, kotak);
       lagi.focus({ preventScroll: true }); kotak.scrollIntoView({ block: "nearest", behavior: R.ringan() ? "auto" : "smooth" });
     });
   }
