@@ -6,7 +6,7 @@
 (function(){
 "use strict";
 const MODUL=[["beranda","Beranda","/kolam/admin/#beranda"],["kolam","Kolam Koi","/kolam/admin/#member"],["booth","Booth","/booth/pemilik/"],
-  ["kasir","Kasir","/kasir/?dari=admin"],["cek","Cek Barang","/kasir/cek-barang/pemilik.html"],
+  ["kasir","Kasir","/kasir/?dari=admin"],["cek","Cek Barang","/kasir/cek-barang/pemilik.html"],["musik","Musik","/siaran/"],
   ["keuangan","Keuangan","/kolam/admin/#keuangan"],["mahjong","Mahjong","/kolam/admin/#mahjong"]];
 const CSS=`.koi-bilah{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;
   padding:6px max(10px,env(safe-area-inset-right,0px)) 6px max(10px,env(safe-area-inset-left,0px));padding-top:max(6px,env(safe-area-inset-top,0px));

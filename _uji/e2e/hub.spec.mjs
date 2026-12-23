@@ -45,14 +45,14 @@ test("pemilik: Beranda, modul Booth dengan bilah, beri peran admin; admin hanya 
   await page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
   await page.getByText("omzet kemarin").waitFor();
   await page.getByText(/stok (aman|kritis)/).waitFor();
-  for (const n of ["Kolam Koi", "Booth foto", "Kasir", "Keuangan", "Cek Barang", "Mahjong", "Staf & peran admin"])
+  for (const n of ["Kolam Koi", "Booth foto", "Kasir", "Keuangan", "Musik", "Cek Barang", "Mahjong", "Staf & peran admin"])
     await page.getByRole("link", { name: new RegExp("^" + n) }).first().waitFor();
   assert.equal(await page.locator(".pintu-grid").getByRole("link", { name: /^Kasir/ }).getAttribute("href"), "../../kasir/?dari=admin#setujui");
   assert.equal(await page.locator(".lencana-peran").textContent(), "Pemilik");
   assert.equal(await page.locator(".terkunci").count(), 0, "pemilik tidak melihat gembok");
   // bilah pindah modul yang sama juga ada di Admin Kolam Koi (dulu hanya di Kasir/Booth/Cek Barang)
   const bilahAdmin = page.getByRole("navigation", { name: "Modul pemilik" });
-  assert.deepEqual(await bilahAdmin.getByRole("link").allTextContents(), ["Admin", "Kolam Koi", "Booth", "Kasir", "Cek Barang", "Keuangan", "Mahjong"]);
+  assert.deepEqual(await bilahAdmin.getByRole("link").allTextContents(), ["Admin", "Kolam Koi", "Booth", "Kasir", "Cek Barang", "Musik", "Keuangan", "Mahjong"]);
   assert.equal(await bilahAdmin.getByRole("link", { name: "Admin" }).getAttribute("aria-current"), "page");
   await bilahAdmin.getByRole("link", { name: "Kolam Koi" }).click();
   await page.locator('#tabs [data-k="member"][aria-current="page"]').waitFor();

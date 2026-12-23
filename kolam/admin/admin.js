@@ -573,7 +573,7 @@ function bindMj(){if(!mj)return;
 // Modul yang BISA dicentang untuk admin. Kasir, Laporan keuangan, dan Staf selalu khusus pemilik.
 const MODUL=[["kolam","Kolam Koi","Member, voucher, bonus posting"],["booth","Booth foto","Ringkasan, tema, memori foto, cek bukti QRIS"],
   ["cek","Cek Barang","Tas & barang karavan, jadwal cek"],["mahjong","Mahjong","Statistik, permainan ditandai, hentikan akses member"]];
-const PEMILIK=[["kasir","Kasir","Setujui, stok & HPP, harga menu, diskon, metode bayar, kas"],["keuangan","Keuangan","Laba rugi, kas di tangan, biaya bulanan"],
+const PEMILIK=[["kasir","Kasir","Setujui, stok & HPP, harga menu, diskon, metode bayar, kas"],["musik","Musik","Lagu karavan & website: album, antrean, siaran"],["keuangan","Keuangan","Laba rugi, kas di tangan, biaya bulanan"],
   ["staf","Staf & peran admin","Tambah kasir, beri peran admin, riwayat perubahan"]];
 const MODUL_NAMA=Object.fromEntries([...MODUL,...PEMILIK].map(([k,n])=>[k,n]));
 // Pemilik 10 Des: admin hanya boleh Booth & Cek Barang (Kolam & Mahjong = hadiah/poin/kuota, khusus pemilik).
@@ -606,7 +606,7 @@ function vBerandaIsi(){const P=pagi||{},ubin=[];
   // biaya promo bulan ini (pemilik 10 Des): kuning >= 80% anggaran, merah lewat anggaran
   if(P.promo&&P.promo.total)u(rp(P.promo.total),`biaya promo bulan ini${P.promo.budget?` · ${Math.round(P.promo.total*100/P.promo.budget)}% anggaran`:""}`,"../../kasir/?dari=admin#laporan",P.promo.status==="ok"?"":" awas")
   const HREF={kolam:"#member",booth:"../../booth/pemilik/",kasir:"../../kasir/?dari=admin#setujui",keuangan:"#keuangan",
-    cek:"../../kasir/cek-barang/pemilik.html",mahjong:"#mahjong",staf:"#staf"};
+    cek:"../../kasir/cek-barang/pemilik.html",mahjong:"#mahjong",staf:"#staf",musik:"../../siaran/"};
   const pintu=[...MODUL.filter(([k])=>modul(k)),...PEMILIK].map(([k,n,ket])=>owner()||MODUL.some(m=>m[0]===k)||(k==="keuangan"&&keuHak())?`<a class="card pintu" data-modul="${k}" href="${HREF[k]}"><h3>${esc(n)}</h3><p class="small muted">${esc(ket)}</p></a>`
     :`<div class="card pintu terkunci" data-modul="${k}" aria-disabled="true"><h3>${KUNCI} ${esc(n)}</h3><p class="small muted">${esc(ket)} · khusus pemilik</p></div>`);
   return `<section class="card"><div class="row"><h2>Ringkasan pagi</h2><button type="button" class="btn sm ghost" id="pagi-ulang">Muat ulang ringkasan</button></div>
@@ -628,7 +628,7 @@ function bindBeranda(){document.querySelectorAll("[data-vd]").forEach(b=>b.oncli
    (admin tanpa hak keuangan tidak melihat Keuangan/Kasir). Izin disimpan di HP ini supaya modul lain menampilkan tab yang sama. */
 const BILAH_AKTIF={beranda:"beranda",staf:"beranda",mahjong:"mahjong",keuangan:"keuangan"},BILAH_SINI={beranda:"beranda",kolam:"member",keuangan:"keuangan",mahjong:"mahjong"};
 function bilah(){if(!window.KoiBilah)return;if(!user||!sum||!hub()){KoiBilah.lepas();return}
-  KoiBilah.izin([modul("kolam")&&"kolam",modul("booth")&&"booth",owner()&&"kasir",modul("cek")&&"cek",(owner()||keuHak())&&"keuangan",modul("mahjong")&&"mahjong"].filter(Boolean));
+  KoiBilah.izin([modul("kolam")&&"kolam",modul("booth")&&"booth",owner()&&"kasir",modul("cek")&&"cek",owner()&&"musik",(owner()||keuHak())&&"keuangan",modul("mahjong")&&"mahjong"].filter(Boolean));
   const n=KoiBilah.pasang(BILAH_AKTIF[tab]||"kolam");
   n.onclick=e=>{const a=e.target.closest("a[data-k]"),k=a&&BILAH_SINI[a.dataset.k];if(!k)return;e.preventDefault();pindah(k)}}
 async function pindah(k){if(tab!==k)history.pushState({tab:k},"");tab=k;await render();G.layar($("app"));scrollTo(0,0)}

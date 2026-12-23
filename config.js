@@ -78,7 +78,7 @@ window.KOI_CONFIG = {
   /* ---------- Channel Koi (lagu yang sedang diputar di karavan) ----------
      tampil : true = chip "Sedang diputar di Koi" muncul di beranda & Kolam (hanya bila ada lagu).
               false = chip mati, tombol musik lama tampil seperti biasa.
-     Lagu diatur pemilik di kenari.dkandco.id/produk/vinyl-player/siaran/.
+     Lagu diatur pemilik di koi.dkandco.id/siaran/ (menu Musik di Admin Koi).
      supabaseKey di bawah adalah kunci publik (sama dengan kolam/config.js), bukan kunci rahasia. */
   channel: {
     tampil: true,

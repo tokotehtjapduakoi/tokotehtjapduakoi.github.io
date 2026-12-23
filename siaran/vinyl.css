@@ -1,0 +1,75 @@
+/* Turntable component. Geometry lives in one 122×100 box (see vinyl.js): platter centre (50,50), tonearm pivot (104,16).
+   Materials come from custom properties so each style (acara / walnut / minimal / kissaten) is only a palette + texture. */
+.tt {
+  --plinth: #2a2420; --plinth-hi: rgba(255,255,255,.06); --plinth-lo: rgba(0,0,0,.35);
+  --mat: #141414; --vinyl: #0d0d0f; --groove: rgba(255,255,255,.05);
+  --arm: #c9c9c4; --arm-dark: #77766f; --label: #b4410e; --label-ink: #fff; --led: #e0a93b; --room: rgba(255,214,160,.10);
+  --tex: none;
+  position: relative; width: 100%; aspect-ratio: 122 / 100; max-width: 100%;
+  container-type: inline-size; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+}
+.tt-plinth {
+  position: absolute; inset: 0; border-radius: 3.2cqw;
+  background: var(--tex), linear-gradient(160deg, var(--plinth-hi), transparent 40%, var(--plinth-lo)), var(--plinth);
+  box-shadow: 0 2.4cqw 5cqw -2cqw rgba(0,0,0,.55), inset 0 .25cqw 0 var(--plinth-hi), inset 0 -.4cqw 0 var(--plinth-lo);
+}
+.tt-plinth::after { /* room light pooled on the deck */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(60% 70% at 30% 20%, var(--room), transparent 70%);
+}
+.tt-platter { position: absolute; left: calc(8 / 122 * 100%); top: 8%; width: calc(84 / 122 * 100%); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, #2b2b2b 0 30%, #1c1c1c 31% 100%); box-shadow: 0 .8cqw 1.6cqw rgba(0,0,0,.6), inset 0 0 0 .5cqw #3a3a3a; }
+.tt-disc { position: absolute; inset: 2.4%; border-radius: 50%; background: var(--vinyl); will-change: transform; cursor: pointer; }
+.tt-grooves { position: absolute; inset: 0; border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 0 34%, rgba(255,255,255,.07) 34.4% 34.8%, transparent 35.2% 96%, rgba(255,255,255,.08) 96.5% 97%, transparent 97.5%),
+    repeating-radial-gradient(circle, var(--groove) 0 .35%, transparent .35% 1.05%);
+}
+.tt-groove-gap { position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, transparent 0 55%, rgba(0,0,0,.55) 55.3% 55.9%, transparent 56.2% 70%, rgba(0,0,0,.5) 70.3% 70.8%, transparent 71.1%); }
+.tt-label { position: absolute; inset: 33%; border-radius: 50%; background: var(--label) center / cover no-repeat; color: var(--label-ink);
+  display: grid; place-items: center; overflow: hidden; box-shadow: 0 0 0 .3cqw rgba(0,0,0,.25); }
+.tt-label-text { position: absolute; inset: 14% 10% auto; text-align: center; font: 600 2.1cqw/1.15 var(--tt-font, system-ui); letter-spacing: .04em; text-transform: uppercase;
+  text-wrap: balance; overflow-wrap: anywhere; max-height: 30%; overflow: hidden; }
+.tt-label-sub { position: absolute; inset: auto 12% 16%; text-align: center; font: 500 1.6cqw/1.2 var(--tt-font, system-ui); opacity: .8; letter-spacing: .08em; }
+.tt-label.has-cover .tt-label-text, .tt-label.has-cover .tt-label-sub { display: none; }
+.tt-hole { width: 7%; aspect-ratio: 1; border-radius: 50%; background: #0b0b0b; box-shadow: inset 0 0 0 .15cqw rgba(255,255,255,.2); }
+.tt-sheen { position: absolute; inset: 2.4%; border-radius: 50%; pointer-events: none; mix-blend-mode: screen;
+  background:
+    conic-gradient(from 18deg, transparent 0 28deg, rgba(255,255,255,.20) 44deg, transparent 60deg 200deg, rgba(255,255,255,.13) 222deg, transparent 240deg),
+    radial-gradient(circle at 34% 28%, rgba(255,255,255,.08), transparent 42%);
+  -webkit-mask: radial-gradient(circle, transparent 0 33%, #000 34%); mask: radial-gradient(circle, transparent 0 33%, #000 34%); }
+.tt-spindle { position: absolute; left: 50%; top: 50%; width: 2.6%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f4f4f0, #8d8d88 60%, #4a4a46); box-shadow: 0 .2cqw .4cqw rgba(0,0,0,.6); }
+.tt-arm { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.tt-arm .arm { transform-box: view-box; transform-origin: 104px 16px; transition: transform .7s cubic-bezier(.3,0,.2,1); }
+.tt-arm .arm.no-tween { transition: none; }
+.tt-arm .grip { pointer-events: auto; cursor: grab; touch-action: none; }
+.tt-arm .grip:active { cursor: grabbing; }
+.tt-arm .grip:focus-visible { outline: none; }
+.tt-arm .grip:focus-visible ~ .ring, .tt-arm .grip:focus-visible + .ring { stroke: var(--led); }
+.tt-arm .tube { stroke: var(--arm); }
+.tt-arm .tube-shade { stroke: var(--arm-dark); }
+.tt-arm .metal { fill: var(--arm); }
+.tt-arm .metal-dark { fill: var(--arm-dark); }
+.tt-arm .rest { fill: var(--arm-dark); opacity: .7; }
+.tt-deco { position: absolute; font: 600 1.5cqw/1 var(--tt-mono, ui-monospace, monospace); letter-spacing: .12em; color: var(--arm); opacity: .75; text-transform: uppercase; }
+.tt-deco.speed { left: calc(94 / 122 * 100%); bottom: 7%; }
+.tt-led { position: absolute; left: calc(94 / 122 * 100%); bottom: 12%; width: 1.4cqw; aspect-ratio: 1; border-radius: 50%; background: #3a3a3a; transition: background .4s, box-shadow .4s; }
+.tt.is-on .tt-led { background: var(--led); box-shadow: 0 0 1.6cqw var(--led); }
+.tt-scrub { position: absolute; left: 0; top: 0; translate: -50% -140%; padding: max(6px, .8cqw) max(12px, 1.6cqw); border-radius: 99px; font: 600 max(15px, 3cqw)/1 var(--tt-mono, ui-monospace, monospace);
+  background: rgba(0,0,0,.78); color: #fff; pointer-events: none; opacity: 0; transition: opacity .15s; font-variant-numeric: tabular-nums; }
+.tt-scrub.on { opacity: 1; }
+
+/* ---- styles ---- */
+.tt[data-tt="walnut"] { --plinth: #5b3a22; --plinth-hi: rgba(255,226,190,.12); --arm: #d6b46a; --arm-dark: #8a6a2c; --label: #efe4cc; --label-ink: #4a2e1a; --led: #f0b54a;
+  --tex: repeating-linear-gradient(92deg, rgba(0,0,0,.10) 0 .5cqw, transparent .5cqw 1.7cqw, rgba(255,220,170,.05) 1.7cqw 2.1cqw, transparent 2.1cqw 3.4cqw), linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.18)); }
+.tt[data-tt="minimal"] { --plinth: #e9e7e1; --plinth-hi: rgba(255,255,255,.7); --plinth-lo: rgba(0,0,0,.12); --arm: #1d1d1f; --arm-dark: #6f6f72; --label: #e2531c; --label-ink: #fff; --led: #e2531c; --room: transparent; }
+.tt[data-tt="kissaten"] { --plinth: #3b2a1e; --plinth-hi: rgba(242,196,141,.10); --arm: #b89a63; --arm-dark: #6e5a35; --label: #e9e1cf; --label-ink: #2a2420; --led: #f2c48d; --room: rgba(242,196,141,.16);
+  --tex: repeating-linear-gradient(88deg, rgba(0,0,0,.12) 0 .3cqw, transparent .3cqw 2.4cqw); }
+.tt[data-tt="acara"] { --plinth: var(--tema-kartu, #241c17); --label: var(--tema-aksen, #e0a93b); --label-ink: var(--tema-bg, #17120f); --led: var(--tema-aksen, #e0a93b);
+  --tex: repeating-linear-gradient(45deg, rgba(0,0,0,.035) 0 .25cqw, transparent .25cqw .7cqw), repeating-linear-gradient(-45deg, rgba(255,255,255,.03) 0 .25cqw, transparent .25cqw .7cqw); }
+
+.tt.hemat .tt-sheen { mix-blend-mode: normal; opacity: .5; }
+.tt.hemat .tt-plinth::after { display: none; }
+@media (prefers-reduced-motion: reduce) { .tt-arm .arm { transition: none; } }
