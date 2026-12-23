@@ -1,0 +1,89 @@
+/* Sudoku Teh · papan. Dasar dari ../kolam.css dan ../game-bersama/rangka.css. Gerak hanya transform/opacity.
+   Tanda di kotak tidak pernah warna saja: bawaan = latar gelap + huruf tebal, terpilih = bingkai emas tebal,
+   kembar = bingkai garis putus, belum pas = segitiga di sudut. */
+.gm-sudoku{--sd-merah:#B3262E;--sd-isi:#0E6B45;--sd-tipis:color-mix(in srgb,var(--ink) 26%,transparent)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gm-sudoku{--sd-merah:#FF8F7A;--sd-isi:#8FE0B5}}
+.gm-sudoku .app{gap:12px}
+.sd-meja{display:grid;gap:10px;min-width:0}
+
+.sd-status{margin:0;display:flex;justify-content:space-between;gap:10px;font:600 17px/1.25 var(--f-display);letter-spacing:.03em}
+#sd-waktu{font-variant-numeric:tabular-nums}
+.sd-pesan{margin:0;min-height:2.8em;line-height:1.4;color:var(--muted)}
+
+/* papan */
+.sd-bingkai{width:min(100%,max(286px,calc(100dvh - 420px)));max-width:460px;margin-inline:auto;background:var(--paper);border:var(--garis);border-radius:10px;box-shadow:var(--bayang);
+  overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.sd-papan{display:grid;grid-template-columns:repeat(9,minmax(0,1fr))}
+.sd-sel{position:relative;aspect-ratio:1;min-width:0;padding:0;margin:0;border:0;border-right:1px solid var(--sd-tipis);border-bottom:1px solid var(--sd-tipis);border-radius:0;
+  background:none;color:var(--sd-isi);font:600 clamp(18px,5.6vw,27px)/1 var(--f-display);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;overflow:hidden}
+.sd-sel:nth-child(9n){border-right:0}
+.sd-sel:nth-child(n+73){border-bottom:0}
+.sd-kn{border-right:2.5px solid var(--line)}
+.sd-bw{border-bottom:2.5px solid var(--line)}
+.sd-awal{background:color-mix(in srgb,var(--ink) 11%,var(--paper));color:var(--ink);font-weight:700}
+.sd-teman{background:color-mix(in srgb,var(--emas) 16%,var(--paper))}
+.sd-awal.sd-teman{background:color-mix(in srgb,var(--emas) 22%,color-mix(in srgb,var(--ink) 11%,var(--paper)))}
+.sd-sama{background:color-mix(in srgb,var(--emas) 52%,var(--paper))}
+.sd-pilih{background:color-mix(in srgb,var(--emas) 34%,var(--paper));box-shadow:inset 0 0 0 3px var(--emas),inset 0 0 0 4.5px var(--line)}
+.sd-bentrok{outline:2.5px dashed var(--sd-merah);outline-offset:-4px}
+.sd-salah{color:var(--sd-merah)}
+.sd-salah::after{content:"";position:absolute;top:0;right:0;border:6px solid var(--sd-merah);border-left-color:transparent;border-bottom-color:transparent}
+.sd-sel:focus-visible{outline:3px solid var(--emas);outline-offset:-3px;z-index:1}
+.sd-n{display:block}
+.sd-ik{width:74%;height:74%;display:block;overflow:visible}
+.sd-ik *{stroke:var(--hitam);stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
+.sd-salah .sd-ik{opacity:.6}
+
+/* catatan: sembilan angka kecil; memang di bawah 14 px (tidak ada tempat), isinya dibacakan lewat aria-label kotak */
+.sd-cat{position:absolute;inset:1px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font:600 clamp(9px,2.7vw,12px)/1 var(--f-body);color:var(--ink)}
+.sd-cat i{font-style:normal;display:grid;place-items:center}
+.sd-cat .sd-ik{width:92%;height:92%}
+.sd-cat .sd-ik *{stroke-width:1}
+
+/* gerak */
+.sd-masuk .sd-n{animation:sd-masuk .3s var(--gm-keluar)}
+@keyframes sd-masuk{from{transform:scale(.35);opacity:0}}
+.sd-goyang .sd-n{animation:sd-goyang .36s ease-in-out}
+@keyframes sd-goyang{25%{transform:translateX(-12%)}50%{transform:translateX(12%)}75%{transform:translateX(-7%)}}
+.sd-kilau::before{content:"";position:absolute;inset:0;background:var(--emas);opacity:0;animation:sd-kilau .7s var(--gm-keluar) var(--d,0ms)}
+.sd-kilau .sd-n{animation:sd-lompat .5s var(--gm-keluar) var(--d,0ms)}
+@keyframes sd-kilau{0%{opacity:0;transform:scale(.4)}35%{opacity:.8;transform:none}100%{opacity:0}}
+@keyframes sd-lompat{40%{transform:translateY(-16%) scale(1.22)}}
+
+/* papan angka: 5 lajur, tiap tombol minimal 48 px */
+.sd-pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.sd-angka{min-height:48px;padding:0;font-size:26px;letter-spacing:0;box-shadow:2px 2px 0 var(--line)}
+.sd-angka .sd-ik{width:32px;height:32px}
+.sd-angka[aria-disabled="true"]{opacity:.38;box-shadow:none}
+.sd-hapus{font-size:15px;letter-spacing:.03em}
+.sd-pad[hidden],.gm-alat[hidden]{display:none}
+
+.gm-alat .btn[aria-pressed="true"]{background:var(--emas);color:var(--hitam)}
+.gm-alat .btn:disabled{opacity:.5;cursor:default}
+.sd-sakelar{display:flex;align-items:center;justify-content:center;gap:2px}
+.sd-sakelar .sd-ik{width:18px;height:18px;flex:none}
+.sd-sakelar span{margin-left:5px}
+
+/* gambar tutorial */
+.gm-tutor-gambar .tu-kotak{fill:var(--paper);stroke:var(--sd-tipis);stroke-width:1.5}
+.gm-tutor-gambar .tu-sorot{fill:color-mix(in srgb,var(--emas) 45%,var(--paper));stroke:var(--emas);stroke-width:4}
+.gm-tutor-gambar .tu-merah{stroke:var(--sd-merah);stroke-width:3;stroke-dasharray:7 5}
+.gm-tutor-gambar .tu-bingkai{fill:none;stroke:var(--ink);stroke-width:4}
+.gm-tutor-gambar text{fill:var(--ink);text-anchor:middle;font:700 30px var(--f-display)}
+.gm-tutor-gambar .tu-kecil{font:600 17px var(--f-body)}
+
+/* HP diputar / layar pendek dan lebar: papan di kiri, papan angka dan tombol di kanan */
+@media (orientation:landscape) and (max-height:520px){
+  .gm-sudoku .app{max-width:900px}
+  .sd-meja{grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}
+  .sd-bingkai{grid-column:1;grid-row:1 / 7;width:calc(100dvh - 104px);min-width:240px;margin:0}
+  .sd-meja>:not(.sd-bingkai){grid-column:2}
+  .sd-sel{font-size:19px}
+  .sd-cat{font-size:9px}
+  .sd-pesan{min-height:1.4em}
+  .gm-sudoku .gm-alat{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .gm-sudoku .gm-alat .btn{font-size:14px;padding-inline:4px}
+}
+
+.gm-ringan .sd-masuk .sd-n,.gm-ringan .sd-goyang .sd-n,.gm-ringan .sd-kilau .sd-n,.gm-ringan .sd-kilau::before{animation:none}
+@media (prefers-reduced-motion:reduce){.sd-masuk .sd-n,.sd-goyang .sd-n,.sd-kilau .sd-n,.sd-kilau::before{animation:none}}
