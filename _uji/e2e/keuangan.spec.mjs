@@ -288,18 +288,26 @@ test("pemilik: gelombang h (perlu dilihat, pisah belanja, penjelas selisih, janj
     await page.locator("#kh-jml").fill("90.000");
     await page.getByRole("button", { name: "Simpan hasil hitung" }).click();
     await page.getByText("Kira-kira karena apa?").waitFor();
+    // Sinyal lambat: setelah alasan dicatat, layar memuat ulang data beberapa detik. Pemilik sudah mengetik janji
+    // selagi memuat; isiannya tidak boleh terhapus saat layar digambar ulang (bug nyata, 23 Des).
+    const lambat = async (r) => { await new Promise((t) => setTimeout(t, 2500)); await r.continue().catch(() => {}); };
+    await page.route(/\/rest\/v1\/rpc\//, lambat);
+    const dataKas = page.waitForResponse(/\/rpc\/keu_kas_status/, { timeout: 30000 });   // muat ulang layar Kas sesudah alasan
     await page.getByRole("button", { name: "Belanja kecil lupa dicatat" }).click();
     await page.getByText("Alasan dicatat.").waitFor();
-    // toast muncul SEBELUM render() selesai: tunggu layar selesai digambar ulang supaya isian janji tidak terhapus
-    await page.waitForLoadState("networkidle");
 
-    // janji uang masuk
+    // janji uang masuk: diketik SELAGI layar memuat ulang
     await page.getByRole("heading", { name: "Janji uang masuk" }).waitFor();
     await page.getByRole("button", { name: "Salin teks WA" }).waitFor();
     for (const [id, v] of [["#kj-nama", "Pak Budi"], ["#kj-jml", "200.000"], ["#kj-tgl", "2099-01-10"]]) {
       await page.locator(id).fill(v);
     }
+    await dataKas;                                                     // data datang, layar digambar ulang
+    await page.unroute(/\/rest\/v1\/rpc\//, lambat);
+    await page.waitForFunction(() => !document.querySelector(".sibuk, [aria-busy=true]"), null, { timeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(300);
     assert.equal(await page.locator("#kj-nama").inputValue(), "Pak Budi", "isian janji tidak terhapus render ulang");
+    assert.equal(await page.locator("#kj-jml").inputValue(), "200.000");
     await page.getByRole("button", { name: "Catat janji" }).click();
     await page.getByText("Janji dicatat.").waitFor();
     await page.locator(".keu-baris", { hasText: "Pak Budi" }).waitFor();

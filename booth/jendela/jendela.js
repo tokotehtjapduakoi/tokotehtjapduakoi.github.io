@@ -1,23 +1,31 @@
 /* Jendela Tangan · iPadBooth Koi (23 Des 2026). Tamu membentuk jendela dengan dua tangan (atau menarik jari di layar);
    tiap jendela difoto sendiri, jadi satu orang bisa muncul berkali-kali. Semua koordinat 0..1 dari gambar yang dilihat tamu. */
 "use strict";(function(g){
-const EFEK=["jendela","koran","uang","saset"],MAKS=2,TAHAN=1500,GOYANG=.03,LUAS_MIN=.018;
+const EFEK=["jendela","koran","uang","saset"],MAKS=2,TAHAN=1200,GOYANG=.05,HILANG=500,LUAS_MIN=.018;
 const jarak=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const luas=q=>Math.abs(q.reduce((s,p,i)=>{const n=q[(i+1)%4];return s+p.x*n.y-n.x*p.y},0))/2;
 /* Empat titik acak -> kiri atas, kanan atas, kanan bawah, kiri bawah (tidak pernah bersilang). */
 function urut(t){const cx=t.reduce((s,p)=>s+p.x,0)/4,cy=t.reduce((s,p)=>s+p.y,0)/4,a=t.slice().sort((p,q)=>Math.atan2(p.y-cy,p.x-cx)-Math.atan2(q.y-cy,q.x-cx));
   let k=0;a.forEach((p,i)=>{if(p.x+p.y<a[k].x+a[k].y)k=i});return a.slice(k).concat(a.slice(0,k)).map(p=>({x:p.x,y:p.y}))}
-/* Titik badan MediaPipe: 15/16 pergelangan, 19/20 telunjuk, 21/22 jempol. Model memberi pangkal jari, jadi dipanjangkan sampai ujungnya. */
-function dariBadan(b,cermin){if(!b)return null;const yakin=i=>b[i]&&(b[i].visibility==null||b[i].visibility>.45);if(![15,16,19,20,21,22].every(yakin))return null;
-  const ujung=(w,j)=>{const x=b[w].x+(b[j].x-b[w].x)*1.5,y=b[w].y+(b[j].y-b[w].y)*1.5;return{x:cermin?1-x:x,y}};
-  const t=[ujung(15,19),ujung(15,21),ujung(16,20),ujung(16,22)];return t.every(p=>p.x>-.05&&p.x<1.05&&p.y>-.05&&p.y<1.05)?urut(t):null}
-/* Penentu kunci: tahan diam 1,5 detik. Sesudah terkunci, tangan harus berpindah dulu sebelum jendela berikutnya. */
-function penahan(){let h=null,jangkar=null,sejak=0,lama=null;return{
-  langkah(q,t){if(!q||luas(q)<LUAS_MIN){h=null;jangkar=null;lama=null;return{q:null,maju:0,kunci:false}}
-    h=h?h.map((p,i)=>({x:p.x+(q[i].x-p.x)*.4,y:p.y+(q[i].y-p.y)*.4})):q;
+/* Titik tangan MediaPipe (21 per tangan, 0..1 dari yang dilihat tamu): 4 ujung jempol, 8 ujung telunjuk. */
+function dariTangan(T){if(!T||T.length<2)return null;const pas=p=>({x:Math.min(1,Math.max(0,p.x)),y:Math.min(1,Math.max(0,p.y))}),[a,b]=T;
+  const jepit=t=>jarak(t[4],t[8])<jarak(t[0],t[9])*.45,tengah=t=>pas(lerp(t[4],t[8],.5));
+  if(jepit(a)&&jepit(b))return dariTarik(tengah(a),tengah(b),0); // jari dijepit: dua tangan memegang sudut yang berseberangan
+  return urut([a[4],a[8],b[4],b[8]].map(pas))}
+/* Mesin mengecilkan gambar jadi 192 px sebelum mencari tangan, jadi tangan tamu yang agak jauh hilang di gambar utuh.
+   Karena itu dicari per potongan: [lebar terhadap sisi pendek gambar, letak atas 0..1]. */
+const POTONG=[[.8,.6],[.67,1],[.8,0],[.67,.35],[1,.5]];
+function potong(i,kanan,w,h){const s=Math.min(w,h)*POTONG[i][0];return{x:kanan?w-s:0,y:(h-s)*POTONG[i][1],w:s,h:s}}
+/* Gabung hasil sisi kiri dan kanan; tangan yang sama (pangkal jarinya berdekatan) dihitung sekali. */
+function satukan(A,B){const r=[];for(const t of[A[0],B[0],...A.slice(1),...B.slice(1)])if(t&&r.length<2&&!r.some(q=>jarak(q[9],t[9])<.1))r.push(t);return r}
+/* Penentu kunci: tahan diam 1,2 detik. Tangan yang hilang sekejap (kabur, tertutup) tidak mengulang hitungan.
+   Sesudah terkunci, tangan harus berpindah dulu sebelum jendela berikutnya. */
+function penahan(){let h=null,jangkar=null,sejak=0,lama=null,lihat=0;return{
+  langkah(q,t){if(!q||luas(q)<LUAS_MIN){if(h&&t-lihat<HILANG)return{q:lama?null:urut(h),maju:lama?0:Math.min(.98,(t-sejak)/TAHAN),kunci:false};h=null;jangkar=null;lama=null;return{q:null,maju:0,kunci:false}}
+    lihat=t;if(h){let k=0,m=9;for(let r=0;r<4;r++){const d=h.reduce((s,p,i)=>s+jarak(p,q[(i+r)%4]),0);if(d<m){m=d;k=r}}h=h.map((p,i)=>lerp(p,q[(i+k)%4],.4))}else h=q; // k: sudut dicocokkan dengan yang terdekat, bukan urutannya
     if(lama){if(h.some((p,i)=>jarak(p,lama[i])>.12)){lama=null;jangkar=null}else return{q:null,maju:0,kunci:false}}
     if(!jangkar||h.some((p,i)=>jarak(p,jangkar[i])>GOYANG)){jangkar=h;sejak=t}
-    const maju=Math.min(1,(t-sejak)/TAHAN);if(maju<1)return{q:h,maju,kunci:false};const jadi=h.map(p=>({x:p.x,y:p.y}));lama=jadi;return{q:jadi,maju:1,kunci:true}},
+    const maju=Math.min(1,(t-sejak)/TAHAN);if(maju<1)return{q:urut(h),maju,kunci:false};lama=h;return{q:urut(h),maju:1,kunci:true}},
   ulang(){h=jangkar=lama=null}}}
 /* Jari/telunjuk di layar: dari sudut ke sudut, dimiringkan sedikit supaya terasa ditempel tangan. */
 function dariTarik(a,b,n){const x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=Math.min(a.y,b.y),y1=Math.max(a.y,b.y),m=(n%2?-1:1)*.035*(x1-x0);
@@ -59,6 +67,6 @@ function lukis(x,w,h,j,isi,o){o=o||{};const q=j.q.map(p=>({x:p.x*w,y:p.y*h})),u=
   x.restore()}
 /* Gambar jadi: latar + tiap jendela dengan fotonya sendiri. */
 function susun(latar,jendela,foto){const w=latar.width,h=latar.height,c=kanvas(w,h),x=c.getContext("2d");x.drawImage(latar,0,0);jendela.forEach((j,i)=>lukis(x,w,h,j,foto[i]?olah(foto[i],j.efek,w,h):null));return c}
-g.BoothJendela={EFEK,MAKS,TAHAN,luas,urut,dariBadan,dariTarik,penahan,olah,lukis,susun,kanvas};
+g.BoothJendela={EFEK,MAKS,TAHAN,luas,urut,dariTangan,satukan,POTONG,potong,dariTarik,penahan,olah,lukis,susun,kanvas};
 if(typeof module!=="undefined"&&module.exports)module.exports=g.BoothJendela;
 })(typeof window!=="undefined"?window:globalThis);
