@@ -12,11 +12,11 @@
   var tunggu = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   var diam = function () { return matchMedia("(prefers-reduced-motion: reduce)").matches; };
 
-  // Cup teh dilihat dari atas. Merah bertanda daun teh, emas bertanda tiga butir boba (beda bentuk, bukan hanya beda warna).
-  var CUP_ISI = '<circle class="cu-bayang" cx="21.5" cy="22" r="16"/><circle class="cu-tutup" cx="20" cy="20" r="16"/><circle class="cu-teh" cx="20" cy="20" r="11"/>' +
-    '<path class="cu-kilap" d="M7.6 16.5A13 13 0 0 1 15 8"/>' +
-    '<g class="cu-daun"><path d="M20 12.5c5.2 3.4 5.2 10 0 15c-5.2-5-5.2-11.6 0-15z"/><path d="M20 16v8"/></g>' +
-    '<g class="cu-boba"><circle cx="20" cy="15.4" r="3"/><circle cx="15.6" cy="22.6" r="3"/><circle cx="24.4" cy="22.6" r="3"/></g>';
+  // Tutup cup teh dilihat dari atas, bercap koi merek. Merah = tutup krem bercincin merah + koi gelap; emas = tutup hijau bercincin emas + koi terang
+  // (gambar asli dari assets/koi, dipilih lewat kelas .es-w1 / .es-w2 di empat.css; beda warna tutup, cincin, dan ikan).
+  var KOI = '" href="../../assets/koi/logo-koi-', KOTAK = '.webp" x="6" y="10" width="28" height="20"/>';
+  var CUP_ISI = '<circle class="cu-bayang" cx="21.5" cy="22" r="16"/><circle class="cu-tutup" cx="20" cy="20" r="16"/><circle class="cu-cincin" cx="20" cy="20" r="14.2"/>' +
+    '<image class="cu-k1' + KOI + 'gelap' + KOTAK + '<image class="cu-k2' + KOI + 'terang' + KOTAK;
   var CUP = '<svg viewBox="0 0 40 40" aria-hidden="true">' + CUP_ISI + '</svg>';
 
   /* ---------- teks ---------- */
