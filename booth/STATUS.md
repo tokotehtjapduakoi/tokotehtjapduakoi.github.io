@@ -40,7 +40,7 @@ Modul di repo website yang sudah ada (JS murni + Supabase yang sama, GitHub Page
 - Layar Lunas kasir menampilkan kode tiket (RPC `booth_tiket_nota`, khusus staf). Nota offline: kode muncul setelah terkirim.
 - Kiosk perlu "Wajib tiket" dinyalakan supaya kode diminta. Tanpa itu booth tetap gratis.
 - Halaman QR `/booth/m/` dan layar hasil kiosk menampilkan ajakan "Mau booth seperti ini di acaramu?" ke
-  atelierduakenari.github.io (?dari=booth-koi).
+  kenari.dkandco.id (?dari=booth-koi).
 - Standing A5 dekat kasir: `booth/standing.html` (QR ke /menu/?dari=standing, harga booth dibaca dari menu publik, 4 langkah, ajakan Dua Kenari). Toko tidak punya QR di meja: pesan lewat standing ini atau link /menu/ di bio IG.
 - Uji: `test_booth.py::test_tiket_dari_nota_kasir` (CI); dicoba juga di PGlite lokal (12 cek lulus).
 
