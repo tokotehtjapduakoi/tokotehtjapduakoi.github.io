@@ -8,7 +8,7 @@
 .es-pesan{margin:0;min-height:1.4em;line-height:1.4;color:var(--muted)}
 
 /* nampan: 7 tombol kolom setinggi papan */
-.es-bingkai{width:min(100%,calc((100dvh - 330px) * 7 / 6));min-width:272px;margin-inline:auto;background:var(--paper);border:var(--garis);border-radius:16px;box-shadow:var(--bayang);
+.es-bingkai{width:min(100%,calc((100dvh - 330px) * 7 / 6));min-width:272px;margin-inline:auto;background:var(--ar-alas,var(--paper));border:var(--garis);border-radius:16px;box-shadow:var(--bayang);
   padding:6px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .es-papan{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 .es-kol{display:grid;min-width:0;margin:0;padding:0;border:0;border-radius:999px;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -19,7 +19,7 @@
 .es-kol:focus-visible{outline-offset:-2px;z-index:3}
 
 .es-lubang{display:block;position:relative;aspect-ratio:1}
-.es-lubang::before{content:"";position:absolute;inset:9%;border-radius:50%;background:color-mix(in srgb,var(--ink) 11%,transparent);box-shadow:inset 0 2px 0 color-mix(in srgb,var(--ink) 16%,transparent)}
+.es-lubang::before{content:"";position:absolute;inset:9%;border-radius:50%;background:var(--ar-lubang,color-mix(in srgb,var(--ink) 11%,transparent));box-shadow:inset 0 2px 0 color-mix(in srgb,var(--ink) 16%,transparent)}
 .es-lubang::after{content:"";position:absolute;inset:2%;border-radius:50%;opacity:0;pointer-events:none}
 .es-lubang svg{position:absolute;inset:5%;width:90%;height:90%;display:block;overflow:visible;z-index:1}
 /* cup yang terakhir ditaruh: titik putih kecil di tutupnya */
@@ -93,3 +93,9 @@
 
 .gm-ringan .es-menang svg,.gm-ringan .es-menang::after,.gm-ringan .es-petunjuk::after,.gm-ringan .es-pemain svg,.gm-ringan .es-deret svg{animation:none}
 @media (prefers-reduced-motion:reduce){.es-menang svg,.es-menang::after,.es-petunjuk::after,.es-pemain li.es-aktif svg,.es-deret svg{animation:none}.es-papan.es-usai .es-lubang svg{transition:none}}
+
+/* arena + efek gerak (game-bersama/kosmetik.css): warna papan dari --ar-*, efek hanya bila kelas gm-ef-* ada di body */
+@media (prefers-reduced-motion:no-preference){
+html:not(.gm-ringan) .gm-ef-percik .es-akhir:not(.es-menang) svg{animation:gm-ef-lompat .45s var(--gm-keluar)}
+html:not(.gm-ringan) .gm-ef-pendar .es-akhir::before{animation:gm-ef-pendar 1s ease-in-out infinite alternate}
+}

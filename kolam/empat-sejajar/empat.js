@@ -21,13 +21,15 @@
     '<g class="cu-s-koi"><circle class="cu-cincin" cx="20" cy="20" r="14.2"/><image class="cu-k1' + KOI + 'gelap' + KOTAK + '<image class="cu-k2' + KOI + 'terang' + KOTAK + '</g>';
   var CUP = '<svg viewBox="0 0 40 40" aria-hidden="true">' + CUP_ISI + '</svg>';
   /* Set cup: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). Warna dan bentuk tiap set di CSS (.es-b-<id>). */
-  var Kos = window.GameKosmetik.buat({ kunci: "es-bidak", awalan: "es-b-", sebutan: "Cup", ket: "Cup hanya mengganti tampilan, tidak membantu menang. Terbuka dari cap belanja di Toko Teh Tjap Dua Koi.",
-    daftar: [
+  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Cup mengganti bentuk dan warnanya. Efek gerak membuat langkah lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".es-bingkai",
+    grup: [{ kunci: "es-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena },
+      { kunci: "es-bidak", awalan: "es-b-", sebutan: "Cup", daftar: [
     { id: "polos", nama: "Polos", tingkat: "Bawaan", butuh: 0, efek: "Cup teh merah bertanda daun dan cup emas bertanda boba." },
     { id: "koi", nama: "Koi", tingkat: "Bagus", butuh: 3, efek: "Tutup cup bercap koi merah dan koi emas." },
     { id: "pernis", nama: "Pernis Emas", tingkat: "Langka", butuh: 30, efek: "Tutup cup koi berlapis gading dan pernis hitam, bercincin emas." }
   ],
-    contoh: function () { return '<b class="es-w1">' + CUP + '</b><b class="es-w2">' + CUP + '</b>'; } });
+    contoh: function () { return '<b class="es-w1">' + CUP + '</b><b class="es-w2">' + CUP + '</b>'; } }],
+    efek: { kunci: "es-efek", daftar: KOS.EFEK } });
 
 
   /* ---------- teks ---------- */
@@ -69,7 +71,7 @@
       '<h2>Main bareng</h2><div class="gm-pilih"><button type="button" class="btn ghost" data-aksi="berdua"><b>Berdua di satu HP</b><span>Cup merah lawan cup emas, gantian menaruh.</span></button></div>' +
       '<h2 id="es-a1">Yang jalan duluan</h2><div class="gm-alat" role="group" aria-labelledby="es-a1">' + duluan + '</div>' +
       '<p class="small muted">Lawan komputer, kamu memegang cup merah.</p>' +
-      '<button type="button" class="btn ghost sm" data-aksi="bidak">Cup</button>' +
+      '<button type="button" class="btn ghost sm" data-aksi="bidak">Tampilan</button>' +
       '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' +
       '<p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>';
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial(JUDUL, TUTOR); }
