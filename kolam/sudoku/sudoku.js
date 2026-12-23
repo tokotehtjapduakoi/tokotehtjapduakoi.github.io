@@ -61,7 +61,7 @@
     app.innerHTML = R.kepala(JUDUL) + '<section class="gm-lobi">' + lanjut +
       '<h2>Pilih tingkat</h2><div class="gm-pilih">' + tingkat + '</div>' +
       '<h2 id="sd-a1">Tampilan</h2><div class="gm-alat" role="group" aria-labelledby="sd-a1">' + sakelarIkon() +
-      '<button type="button" class="btn ghost sm" data-aksi="bidak">Tampilan</button><button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button></div>' +
+      '<button type="button" class="btn ghost sm" data-aksi="bidak">Arena</button><button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button></div>' +
       '<p class="small muted">' + (ikon ? "Angka 1 sampai 9 diganti sembilan gambar teh." : "Lebih suka gambar? Nyalakan Ikon teh.") + ' Main gratis, tanpa taruhan. Waktu dan skor tidak bisa ditukar poin atau uang.</p></section>';
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial(JUDUL, TUTOR); }
   }
