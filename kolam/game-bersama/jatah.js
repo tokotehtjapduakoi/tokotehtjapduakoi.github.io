@@ -62,7 +62,8 @@
   }
   function panggil(sb, x) {
     return Promise.resolve(sb.rpc("kk_juara_catat", { p_permainan: x.p, p_game: x.g, p_tingkat: x.t }))
-      .then(function (r) { return r && !r.error && r.data ? r.data : null; }, function () { return null; });
+      // "cepat" = jeda 20 detik server: dianggap belum sampai, supaya skor tetap di antrean dan dicoba lagi
+      .then(function (r) { return r && !r.error && r.data && r.data.alasan !== "cepat" ? r.data : null; }, function () { return null; });
   }
   // Promise<jawaban server | { ok:false, alasan:"masuk" | "antre" }>. "antre" = belum sampai ke server, akan dicoba lagi lewat kirimAntre.
   function kirim(permainan, game, tingkat, o) {
