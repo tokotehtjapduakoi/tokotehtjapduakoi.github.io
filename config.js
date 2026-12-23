@@ -105,6 +105,7 @@ window.KOI_CONFIG = {
      - status : "buka" atau "segera" (cabang yang akan dibuka) */
   cabang: [
     {
+      kode: "K", // sama dengan kode cabang di database (pos_cabang)
       nama: "Mahakam Lampion Garden",
       alamat: "Caravan Toko Teh di area Mahakam Lampion Garden",
       kota: "Samarinda",

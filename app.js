@@ -129,6 +129,48 @@
     }).join("");
   }
 
+  /* ---------- Banyak cabang (C1): daftar cabang aktif dari database ----------
+     Selama cabang aktif hanya satu, tidak ada yang berubah (isi config.js tetap tampil).
+     Dua cabang atau lebih: daftar diganti isi pos_cabang_publik(), pil lokasi atas menunjuk ke daftar ini.
+     Data config.js dengan "kode" yang sama melengkapi alamat/jam/peta. Pratinjau: ?cabang=palsu (data contoh, tanpa database). */
+  function jamDb(c) {
+    var j = function (n) { return (n < 10 ? "0" : "") + n + ".00"; };
+    return c.jam_buka != null && c.jam_tutup != null ? j(c.jam_buka) + "–" + j(c.jam_tutup === 0 ? 24 : c.jam_tutup) : "";
+  }
+  function pakaiCabangDb(list) {
+    if (!Array.isArray(list) || list.length < 2 || !daftar) return;
+    daftar.innerHTML = list.map(function (d) {
+      var k = cabang.filter(function (c) { return c && c.kode && c.kode === d.kode; })[0] || {};
+      var nama = d.nama_cetak || d.nama || k.nama || "";
+      var lokasi = d.alamat || [k.alamat, k.kota].filter(Boolean).join(", ");
+      var jam = jamDb(d) || k.jam || "";
+      var maps = amanUrl(k.maps) || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([nama, d.alamat, "Samarinda"].filter(Boolean).join(" "));
+      return '<li class="cabang__item">' +
+        '<div class="cabang__atas"><h3>' + esc(nama) + '</h3><span class="status ' + (d.libur ? "status--segera\">Libur hari ini" : "status--buka\">Buka") + "</span></div>" +
+        (lokasi ? '<p class="cabang__baris">' + ikonPin + "<span>" + esc(lokasi) + "</span></p>" : "") +
+        (jam ? '<p class="cabang__baris">' + ikonJam + "<span>" + esc(jam) + "</span></p>" : "") +
+        '<a class="cabang__maps" href="' + esc(maps) + '" target="_blank" rel="noopener">' + ikonPeta + "Buka di Google Maps</a></li>";
+    }).join("");
+    var atas = document.getElementById("l-maps-atas");
+    if (atas) {
+      atas.setAttribute("href", "#cabang"); atas.removeAttribute("target"); atas.removeAttribute("rel");
+      var sp = atas.querySelector("span"), b = atas.querySelector("b");
+      if (sp) sp.textContent = list.length + " lokasi caravan";
+      if (b) b.textContent = "Lihat lokasi";
+    }
+  }
+  var CH = C.channel || {};
+  if (/[?&]cabang=palsu\b/.test(location.search)) {
+    pakaiCabangDb([
+      { id: 1, kode: "K", nama: "Caravan", nama_cetak: "Caravan Mahakam Lampion Garden", alamat: null, jam_buka: null, jam_tutup: null, libur: false },
+      { id: 2, kode: "K2", nama: "Contoh cabang 2", nama_cetak: "Contoh cabang 2 (data palsu)", alamat: "Alamat contoh, bukan alamat asli", jam_buka: 15, jam_tutup: 23, libur: false }
+    ]);
+  } else if (window.fetch && CH.supabaseUrl && CH.supabaseKey) {
+    fetch(CH.supabaseUrl + "/rest/v1/rpc/pos_cabang_publik", {
+      method: "POST", headers: { apikey: CH.supabaseKey, "Content-Type": "application/json" }, body: "{}"
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(pakaiCabangDb, function () {});
+  }
+
   /* ---------- Tahun di footer ---------- */
   var th = document.getElementById("tahun");
   if (th) th.textContent = new Date().getFullYear();

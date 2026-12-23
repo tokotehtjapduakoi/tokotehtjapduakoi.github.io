@@ -536,7 +536,7 @@ function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
   <div class="aksi">${tombolCetak()}<button type="button" class="btn" id="baru">Nota baru</button></div></section>`}
 
 function vJual(){
-  const kepala=`<div class="head"><h1>Kasir</h1><span><button type="button" class="btn sm ghost" id="huruf" aria-label="Ukuran huruf" aria-pressed="${document.documentElement.classList.contains("besar")}">A+</button> <button type="button" class="btn sm ghost" id="cepat" aria-label="Mode cepat tanpa animasi" aria-pressed="${document.documentElement.classList.contains("cepat")}">Cepat</button> <button type="button" class="btn sm ghost" id="bunyi" aria-label="Bunyi kasir" aria-pressed="${!NT.bisu}">${NT.bisu?"Bisu":"Bunyi"}</button> ${window.KasirTampilan?`<button type="button" class="btn sm ghost" id="tema" aria-label="Tema layar: ${KasirTampilan.NAMA_TEMA[KasirTampilan.tema()]}">${KasirTampilan.NAMA_TEMA[KasirTampilan.tema()]}</button> `:""}<button type="button" class="btn sm ghost" id="out">Keluar</button></span></div><p class="small muted">${esc(S.me.name||S.user.email)}</p>${vSkema()}${vBannerUji()}`;
+  const kepala=`<div class="head"><h1>Kasir${tandaCabang()}</h1><span><button type="button" class="btn sm ghost" id="huruf" aria-label="Ukuran huruf" aria-pressed="${document.documentElement.classList.contains("besar")}">A+</button> <button type="button" class="btn sm ghost" id="cepat" aria-label="Mode cepat tanpa animasi" aria-pressed="${document.documentElement.classList.contains("cepat")}">Cepat</button> <button type="button" class="btn sm ghost" id="bunyi" aria-label="Bunyi kasir" aria-pressed="${!NT.bisu}">${NT.bisu?"Bisu":"Bunyi"}</button> ${window.KasirTampilan?`<button type="button" class="btn sm ghost" id="tema" aria-label="Tema layar: ${KasirTampilan.NAMA_TEMA[KasirTampilan.tema()]}">${KasirTampilan.NAMA_TEMA[KasirTampilan.tema()]}</button> `:""}<button type="button" class="btn sm ghost" id="out">Keluar</button></span></div><p class="small muted">${esc(S.me.name||S.user.email)}</p>${vSkema()}${vBannerUji()}`;
   // Laporan bahan buka: Jual terkunci sampai selesai (tab "bahan" hanya ada selama perlu).
   if(S.me.shift&&S.tab==="jual"&&perluBuka())S.tab="bahan";else if(S.tab==="bahan"&&!perluBuka())S.tab="jual";
   const P=window.KasirPemilik,h=P&&P.view(S.tab);if(h!=null)return kepala+h; // layar pemilik (pemilik.js)
@@ -1645,9 +1645,14 @@ async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});rpc("pos_at
   if(S.me.forced_close&&await tutupPaksa(S.me.forced_close))return;
   // Pemilik selalu masuk ke layar kerja: HP-nya sendiri disetujui dari tab Setujui.
   if(S.me.device==="approved"||S.me.role==="pemilik"){S.catalog=await rpc("pos_catalog");S.screen="jual";muatStokKasir()}else S.screen="tunggu";
+  muatCabang();
   simpanSiap();if(adaPemilik())window.KasirPemilik.sesudahMe();
   // Dibuka dari ubin Admin Kolam Koi (…/kasir/?dari=admin#laporan): langsung ke tab itu, sekali saja.
   if(DARI_ADMIN&&!muatMe.hash){muatMe.hash=1;const h=location.hash.slice(1);if(S.screen==="jual"&&h&&daftarTab().some(t=>t[0]===h))setTimeout(()=>pindahTab(h),0)}}
+// Banyak cabang (C1): penanda cabang di header, hanya kalau cabang aktif lebih dari satu. Gagal/ditolak = tanpa penanda.
+function muatCabang(){if(S.screen!=="jual")return;rpc("pos_cabang_saya",{p_device:S.device}).then(c=>{const b=c&&c.banyak?c:null;
+  if(JSON.stringify(b)!==JSON.stringify(S.cabang||null)){S.cabang=b;render()}},()=>{})}
+function tandaCabang(){const c=S.cabang;return c&&c.banyak?` <span class="cabang-tanda" title="Cabang HP ini: ${esc(c.nama||c.kode||"")}">${esc(c.nama||c.kode||"")}</span>`:""}
 async function mulai(nama){S.device=deviceId();
   try{await rpc("pos_device_request",{p_device:S.device,p_label:((nama?nama+" · ":"")+labelUA()).slice(0,80)});
     localStorage.setItem("kasir.device.diminta","1");await muatMe()}
