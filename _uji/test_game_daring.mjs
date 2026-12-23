@@ -18,9 +18,9 @@ function bus() {
   };
 }
 // pemain tiruan: langkah sah = angka berikutnya (0,1,2,...)
-function pemain(sambung, tuan, awal) {
+function pemain(sambung, tuan, awal, cepat) {
   const p = { l: (awal || []).slice(), status: [] };
-  p.r = D.ruang({ game: "uji", kode: "ABCDE", tuan, sambung, ambil: () => p.l, status: (s) => p.status.push(s),
+  p.r = D.ruang({ ...(cepat || {}), game: "uji", kode: "ABCDE", tuan, sambung, ambil: () => p.l, status: (s) => p.status.push(s),
     terima: (d) => { if (d.every((x, i) => x === i)) { p.l = d.slice(); return true; } return false; },
     jalan: (x) => { if (x === p.l.length) { p.l.push(x); return true; } return false; } });
   p.main = () => { p.l.push(p.l.length); p.r.kirimJalan(p.l[p.l.length - 1]); };
@@ -75,4 +75,27 @@ test("tanpa saluran: status tidak-bisa", () => {
   const st = [];
   assert.equal(D.ruang({ game: "uji", kode: "ABCDE", sambung: () => null, ambil: () => [], status: (x) => st.push(x) }), null);
   assert.deepEqual(st, ["tidak-bisa"]);
+});
+
+test("lawan diam: sinyal lemah dulu, baru dianggap pergi; kembali = lawan-ada lagi", async () => {
+  const s = bus(), cepat = { detak: 10, batasLemah: 40, batasPergi: 120 };
+  const a = pemain(s, true, [], cepat), b = pemain(s, false, [], { ...cepat, id: "HPB" });
+  await tunggu();
+  b.r.tutup();
+  await new Promise((r) => setTimeout(r, 80));
+  assert.ok(a.status.includes("lawan-lemah") && !a.status.includes("lawan-pergi"));
+  await new Promise((r) => setTimeout(r, 120));
+  assert.equal(a.status.at(-1), "lawan-pergi");
+  const b2 = pemain(s, false, [], { ...cepat, id: "HPB" }); // HP yang sama masuk lagi
+  await tunggu();
+  assert.equal(a.status.at(-1), "lawan-ada");
+  a.r.tutup(); b2.r.tutup();
+});
+
+test("lawan menekan Keluar: langsung lawan-keluar", async () => {
+  const s = bus(), a = pemain(s, true), b = pemain(s, false);
+  await tunggu();
+  b.r.pamit();
+  assert.equal(a.status.at(-1), "lawan-keluar");
+  a.r.tutup(); b.r.tutup();
 });

@@ -33,17 +33,23 @@
     return null;
   }
 
+  // tanda pengenal HP ini di satu ruang: disimpan supaya muat ulang halaman tidak dianggap orang ketiga
+  function idTetap(kunci) {
+    try { var v = g.localStorage.getItem(kunci); if (!v) { v = kode(10); g.localStorage.setItem(kunci, v); } return v; } catch (e) { return kode(10); }
+  }
+
   /* Ruang dua pemain.
      o = { game, kode, tuan (true = pembuat ruang, jalan pertama),
            ambil() -> daftar langkah sekarang,
            terima(daftar) -> true kalau daftar itu sah dan dipakai (game memeriksa sendiri dengan inti.js),
            jalan(langkah) -> true kalau langkah lawan sah dan sudah dijalankan,
-           status(s) : "tersambung" | "putus" | "lawan-ada" | "lawan-pergi" | "penuh" | "tidak-bisa",
+           status(s) : "tersambung" | "putus" | "lawan-ada" | "lawan-lemah" (12 detik tanpa kabar) | "lawan-pergi" (45 detik) |
+                       "lawan-keluar" (lawan menekan Keluar) | "penuh" | "tidak-bisa",
            id (opsional, tetap per HP per ruang supaya muat ulang halaman tidak dianggap orang ketiga),
            sambung (opsional, untuk uji) }
      Mengembalikan { kirimJalan(langkah), tutup() } atau null kalau saluran tidak tersedia. */
   function ruang(o) {
-    var id = o.id || kode(10), lawan = null, mati = false, terakhir = 0, detak = null;
+    var id = o.id || idTetap("kk_daring_" + o.game + "_" + o.kode), lawan = null, mati = false, terakhir = 0, detak = null, lemah = false;
     function kirim(m) { if (!mati && s) { m.id = id; s.kirim(m); } }
     function sinkron() { kirim({ t: "sinkron", l: o.ambil(), tuan: !!o.tuan }); }
     var s = (o.sambung || sambung)("game-" + o.game + "-" + o.kode, function (m) {
@@ -51,8 +57,9 @@
       if (m.t === "penuh") { if (m.ke === id) { mati = true; o.status("penuh"); } return; }
       if (lawan && m.id !== lawan) { if (m.t === "halo" && o.tuan) kirim({ t: "penuh", ke: m.id }); return; }
       if (!lawan) lawan = m.id;
-      if (!terakhir) o.status("lawan-ada");
-      terakhir = Date.now();
+      if (!terakhir || lemah) o.status("lawan-ada");
+      terakhir = Date.now(); lemah = false;
+      if (m.t === "pamit") { terakhir = 0; o.status("lawan-keluar"); return; }
       if (m.t === "halo") sinkron();
       else if (m.t === "sinkron") { if (Array.isArray(m.l) && m.l.length > o.ambil().length && !o.terima(m.l)) sinkron(); }
       else if (m.t === "jalan") {
@@ -66,14 +73,18 @@
       if (ok) kirim({ t: "halo" });
     });
     if (!s) { o.status("tidak-bisa"); return null; }
-    // detak 8 detik: tanda masih di ruang; 25 detik tanpa kabar = lawan dianggap pergi (permainan tidak dihapus)
+    // detak 4 detik: tanda masih di ruang. 12 detik tanpa kabar = sinyal lawan lemah (tunggu); 45 detik = lawan dianggap pergi.
+    // Permainan tidak dihapus: lawan yang masuk lagi dengan kode yang sama langsung melanjutkan.
     detak = setInterval(function () {
       kirim({ t: "dup" });
-      if (terakhir && Date.now() - terakhir > 25000) { terakhir = 0; o.status("lawan-pergi"); }
-    }, 8000);
+      var diam = terakhir ? Date.now() - terakhir : 0;
+      if (diam > (o.batasPergi || 45000)) { terakhir = 0; lemah = false; o.status("lawan-pergi"); }
+      else if (diam > (o.batasLemah || 12000) && !lemah) { lemah = true; o.status("lawan-lemah"); }
+    }, o.detak || 4000);
     if (detak.unref) detak.unref();
     return {
       kirimJalan: function (l) { kirim({ t: "jalan", n: o.ambil().length - 1, l: l }); },
+      pamit: function () { kirim({ t: "pamit" }); },
       tutup: function () { mati = true; clearInterval(detak); s.tutup(); }
     };
   }
