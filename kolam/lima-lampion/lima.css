@@ -1,6 +1,6 @@
 /* Lima Lampion · papan. Dasar dari ../kolam.css dan ../game-bersama/rangka.css.
    Titik = perpotongan garis; bidak = lampion merah (jalan duluan) dan lampion emas. Semua gerak memakai transform/opacity. */
-.gm-lima{--ll-merah:#D6402E;--ll-emas:#F2B544;--ll-tinta:#1B1B1B;--ll-garis:color-mix(in srgb,var(--ink) 42%,transparent)}
+.gm-lima{--ll-merah:#B3262E;--ll-emas:#C9A24B;--ll-tinta:#1B1B1B;--ll-garis:color-mix(in srgb,var(--ink) 42%,transparent)}
 .gm-lima .app{gap:12px}
 .ll-meja{display:grid;gap:12px;min-width:0}
 
@@ -10,7 +10,9 @@
 /* papan */
 .ll-bingkai{width:min(100%,calc(100dvh - 340px));min-width:272px;margin-inline:auto;background:var(--paper);border:var(--garis);border-radius:10px;box-shadow:var(--bayang);
   padding:4px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.ll-papan{display:grid;grid-template-columns:repeat(var(--n),1fr)}
+.ll-papan{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr)}
+/* cap dua koi samar di tengah papan (gambar asli); titik-titik papan berada di atasnya */
+.ll-papan::before{content:"";position:absolute;inset:24%;background:url(../../assets/koi/yinyang.webp) center / contain no-repeat;opacity:.12;pointer-events:none}
 /* Perbesar: titik 40 px, papan digeser di dalam bingkainya */
 .ll-besar{overflow:auto;overscroll-behavior:contain;aspect-ratio:1;-webkit-overflow-scrolling:touch}
 .ll-besar .ll-papan{width:calc(var(--n) * 40px)}
@@ -32,6 +34,9 @@
 .ll-w2 .lp-badan{fill:var(--ll-emas)}
 .ll-w2 .lp-topi{fill:var(--ll-merah)}
 .ll-w2 .lp-tali{stroke:var(--ll-merah)}
+/* cap koi di badan lampion: di titik kecil (±20 px) ikan tidak terbaca, jadi hanya tampil di lampion besar (mode Perbesar, kartu pemain, cara main) */
+.lp-koi{display:none}
+.ll-besar .ll-w1 .lp-k1,.ll-besar .ll-w2 .lp-k2,.ll-pemain .ll-w1 .lp-k1,.ll-pemain .ll-w2 .lp-k2,.gm-tutor-gambar .ll-w1 .lp-k1,.gm-tutor-gambar .ll-w2 .lp-k2{display:inline}
 
 /* bayangan pilihan (ketukan pertama), langkah terakhir, petunjuk */
 .ll-pilih svg{opacity:.55}

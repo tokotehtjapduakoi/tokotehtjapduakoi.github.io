@@ -14,10 +14,12 @@
   var diam = function () { return matchMedia("(prefers-reduced-motion: reduce)").matches; };
 
   // Lampion: gantungan, tutup emas, badan berwarna (warna dari kelas .ll-w1 / .ll-w2 di lima.css).
+  // Cap koi merek di badan lampion (gambar asli; koi terang di merah, koi gelap di emas). Hanya tampil bila lampion cukup besar, lihat lima.css.
+  var KOI = '<image class="lp-koi lp-', KOI_A = '" href="../../assets/koi/logo-koi-', KOI_B = '.webp" x="8.5" y="12.5" width="23" height="16"/>';
   var LAMP_ISI = '<path class="lp-tali" d="M20 1v4M20 35v4"/><rect class="lp-topi" x="13" y="4.5" width="14" height="4" rx="1.5"/>' +
     '<ellipse class="lp-bayang" cx="21.8" cy="22.6" rx="14" ry="12.5"/><ellipse class="lp-badan" cx="20" cy="20.5" rx="14" ry="12.5"/>' +
     '<path class="lp-rusuk" d="M13.5 9.8C9 16 9 25 13.5 31.2M26.5 9.8C31 16 31 25 26.5 31.2M20 8.5v24"/>' +
-    '<ellipse class="lp-kilau" cx="14.5" cy="15" rx="3" ry="5"/><rect class="lp-topi" x="14" y="32" width="12" height="3.5" rx="1.5"/>';
+    '<ellipse class="lp-kilau" cx="14.5" cy="15" rx="3" ry="5"/>' + KOI + 'k1' + KOI_A + 'terang' + KOI_B + KOI + 'k2' + KOI_A + 'gelap' + KOI_B + '<rect class="lp-topi" x="14" y="32" width="12" height="3.5" rx="1.5"/>';
   var LAMP = '<svg viewBox="0 0 40 40" aria-hidden="true">' + LAMP_ISI + '</svg>';
 
   /* ---------- teks ---------- */
