@@ -140,9 +140,9 @@
         .then(function (ya) { if (ya) g.location.href = "../"; return false; });
     }, function () { return true; });
   }
-  // Menang lawan komputer atau game sendiri (bukan berdua, bukan jarak jauh). tingkat 1..3. Kabar skor ditambahkan ke kartu hasil.
+  // Menang lawan komputer atau game sendiri (bukan berdua, bukan jarak jauh). tingkat 1..3 atau "mudah"/"sedang"/"sulit". Kabar skor ditambahkan ke kartu hasil.
   function juara(id, tingkat, kotak) {
-    var J = g.GameJatah; if (!J || !J.juara) return;
+    var J = g.GameJatah; if (!J || !J.juara) return; tingkat = { mudah: 1, sedang: 2, sulit: 3 }[tingkat] || tingkat;
     J.juara(id, tingkat).then(function (teks) {
       if (!teks || !kotak || !kotak.isConnected) return;
       var lama = kotak.querySelector(".gm-juara"); if (lama) lama.remove();
