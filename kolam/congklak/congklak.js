@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   var R = window.GameRangka, I = window.CkInti, app = document.getElementById("app");
+  /* Arena + efek gerak: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). */
+  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".ck-papan",
+    grup: [{ kunci: "ck-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "ck-efek", daftar: KOS.EFEK } });
   var K_SIMPAN = "ck-simpan", K_REKOR = "ck-rekor", K_TUTOR = "ck-tutor", K_CEPAT = "ck-cepat";
   var LEVEL = { mudah: "Mudah", sedang: "Sedang", sulit: "Sulit" };
   var G = null;            // { mode: "komputer"|"berdua", level, state, riwayat: [] }
@@ -56,7 +59,7 @@
       '<section class="gm-lobi">' + (lanjut ? '<div class="gm-pilih">' + lanjut + '</div>' : "") +
       '<h2>Lawan komputer</h2><div class="gm-pilih">' + tombolLevel + '</div>' +
       '<h2>Main bareng</h2><div class="gm-pilih"><button type="button" class="btn ghost" data-aksi="berdua"><b>Berdua di satu HP</b><span>Duduk berhadapan, HP di tengah.</span></button></div>' +
-      '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' +
+      '<button type="button" class="btn ghost sm" data-aksi="bidak">Tampilan</button><button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' +
       '<p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>';
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial("Congklak Koi", TUTOR); }
   }
@@ -247,6 +250,7 @@
     else if (a === "berdua") mulai("berdua");
     else if (a === "lanjut") { var s = muatSimpan(); if (s) { G = { mode: s.mode, level: s.level, state: s.state, riwayat: s.riwayat }; pesan = ""; bukaMain(); } else lobi(); }
     else if (a === "cara") R.tutorial("Congklak Koi", TUTOR);
+    else if (a === "bidak") Kos.buka();
     else if (a === "petunjuk") petunjuk();
     else if (a === "urung") urung();
     else if (a === "lewati") lewati = true;
