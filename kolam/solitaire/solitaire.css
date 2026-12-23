@@ -1,0 +1,94 @@
+/* Solitaire Kopitiam · meja kartu. Dasar dari ../kolam.css dan ../game-bersama/rangka.css.
+   Kartu = tombol absolut selebar 1/7,6 meja, digeser translate (persen ukuran kartu sendiri). Gerak hanya transform/opacity.
+   Muka kartu selalu krem dengan tinta gelap / merah di tema gelap maupun terang; meja selalu hijau kopitiam. */
+.gm-solitaire{--sl-kertas:#FFFDF7;--sl-tinta:#1F2A25;--sl-merah:#B3262E;--sl-emas:#F2B544;--sl-meja:#0E4D32}
+.gm-solitaire .app{gap:12px}
+.sl-mainan{display:grid;gap:10px;min-width:0}
+.sl-lambang{position:absolute}
+
+.sl-bilah{margin:0;display:flex;justify-content:space-between;gap:16px;font:600 17px/1.25 var(--f-display);letter-spacing:.03em}
+.sl-bilah b{font-variant-numeric:tabular-nums;font-size:20px}
+.sl-pesan{margin:0;min-height:1.4em;line-height:1.4;color:var(--muted)}
+
+/* meja: baris atas (sisa, buangan, 4 tempat naik) + zona lajur setinggi --zona kartu */
+.sl-bingkai{margin-inline:-8px;padding:8px 4px 4px;background:var(--sl-meja);border:var(--garis);border-radius:14px;box-shadow:var(--bayang);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.sl-meja{--zona:4.5;position:relative;width:100%;aspect-ratio:7.6 / calc((1.15 + var(--zona)) * 1.4)}
+.sl-slot,.sl-kartu{position:absolute;left:0;top:0;width:13.158%;aspect-ratio:5/7;margin:0;padding:0;font:inherit;-webkit-tap-highlight-color:transparent}
+.sl-slot{display:grid;place-items:center;border:2px dashed rgb(246 239 223 / .42);border-radius:5px;background:rgb(0 0 0 / .16);color:rgb(246 239 223 / .5);cursor:pointer}
+.sl-slot svg{width:56%;height:auto;aspect-ratio:1;fill:currentColor}
+.sl-slot-buang{border-style:solid;border-color:rgb(246 239 223 / .18);background:none}
+.sl-slot.sl-habis{opacity:.4}
+
+.sl-kartu{border:0;background:none;cursor:pointer;container-type:inline-size;transition:transform .3s var(--gm-keluar)}
+.sl-kartu[aria-hidden="true"]{cursor:default}
+.sl-dalam{position:absolute;inset:0;display:block;transition:transform .16s var(--gm-keluar)}
+.sl-muka,.sl-punggung{position:absolute;inset:0;border:1.5px solid var(--sl-tinta);border-radius:5px}
+.sl-muka{background:var(--sl-kertas);color:var(--sl-tinta);box-shadow:0 1px 0 rgb(0 0 0 / .35)}
+.sl-h .sl-muka{color:var(--sl-merah)}
+.sl-wajah .sl-muka{background:#FBF0CF}
+.sl-muka svg{fill:currentColor;display:block}
+.sl-sudut{position:absolute;left:2px;left:6cqw;top:1px;top:3cqw;display:flex;align-items:center;gap:1px;gap:3cqw;font:700 14px/1 var(--f-display);font-size:clamp(14px,36cqw,24px)}
+.sl-sudut b{letter-spacing:-.04em}
+/* kartu buangan yang terkipas (buka 3): hanya tepi kiri terlihat, jadi angka di atas lambang */
+.sl-kipas .sl-sudut{flex-direction:column;align-items:flex-start;gap:1px}
+.sl-j{width:11px;width:clamp(11px,30cqw,20px);height:auto;aspect-ratio:1;flex:none}
+.sl-tengah{position:absolute;left:19%;bottom:4px;bottom:9cqw;width:62%;height:auto;aspect-ratio:1}
+/* kartu Tjap Dua Koi: cap dua koi asli (assets/koi/dua-koi.webp) samar di muka, bingkai emas tipis, dan cap penuh di punggung.
+   Angka dan lambang tetap di atas cap supaya hati, wajik, keriting, sekop tetap jelas. */
+.sl-muka::before{content:"";position:absolute;left:5%;right:5%;bottom:5%;aspect-ratio:1;background:url(../../assets/koi/dua-koi.webp) center/contain no-repeat;opacity:.2}
+.sl-muka::after{content:"";position:absolute;inset:2px;border:1px solid rgb(168 129 47 / .55);border-radius:3px;pointer-events:none}
+.sl-punggung{opacity:0;background:url(../../assets/koi/dua-koi.webp) center/86% no-repeat #08301F;box-shadow:inset 0 0 0 2px #C9A24B,inset 0 0 0 3.5px #08301F,inset 0 0 0 4.5px rgb(201 162 75 / .55)}
+.sl-tutup .sl-punggung{opacity:1}
+
+/* balik kartu tanpa preserve-3d: badan dipipihkan, punggung ditukar tepat di tengah */
+.sl-balik .sl-dalam,.sl-balik-t .sl-dalam{animation:sl-pipih .34s ease-in-out}
+.sl-balik .sl-punggung{animation:sl-pung-buka .34s step-end}
+.sl-balik-t .sl-punggung{animation:sl-pung-tutup .34s step-end}
+@keyframes sl-pipih{50%{transform:scaleX(.04)}}
+@keyframes sl-pung-buka{0%{opacity:1}50%,100%{opacity:0}}
+@keyframes sl-pung-tutup{0%{opacity:0}50%,100%{opacity:1}}
+.sl-geleng .sl-dalam{animation:sl-geleng .32s ease-in-out}
+@keyframes sl-geleng{20%{transform:translateX(-9%)}50%{transform:translateX(9%)}80%{transform:translateX(-5%)}}
+.sl-angkat .sl-dalam{transform:translateY(-8%)}
+
+/* cincin emas: kartu petunjuk, kartu yang diangkat, lajur tujuan yang menyala */
+.sl-sorot .sl-dalam::after,.sl-angkat .sl-dalam::after,.sl-tujuan .sl-dalam::after,.sl-petunjuk-ke .sl-dalam::after,.sl-slot.sl-tujuan::after,.sl-slot.sl-petunjuk-ke::after,.sl-slot.sl-sorot::after{
+  content:"";position:absolute;inset:-2px;border:3px solid var(--sl-emas);border-radius:6px;pointer-events:none;animation:sl-kedip .7s ease-in-out infinite alternate}
+.sl-angkat .sl-dalam::after{animation:none}
+.sl-petunjuk-ke .sl-dalam::after,.sl-slot.sl-petunjuk-ke::after{border-style:dashed}
+@keyframes sl-kedip{to{opacity:.3}}
+.sl-kartu:focus-visible,.sl-slot:focus-visible{outline:3px solid var(--sl-emas);outline-offset:1px;z-index:500 !important}
+
+/* menang: empat Raja di atas menari kecil */
+.sl-tari .sl-dalam{animation:sl-tari .5s var(--sl-tunda,0s) ease-in-out 3}
+@keyframes sl-tari{30%{transform:translateY(-22%) rotate(-7deg)}65%{transform:translateY(0) rotate(5deg)}}
+
+.sl-sisi{display:grid;gap:8px;min-width:0;align-content:start}
+.gm-alat .btn:disabled{opacity:.5;cursor:default}
+.gm-solitaire .gm-hasil .gm-skor{font-variant-numeric:tabular-nums}
+
+/* gambar tutorial */
+.gm-tutor-gambar .tu-muka{fill:#FFFDF7;stroke:#1F2A25;stroke-width:2}
+.gm-tutor-gambar .tu-m{fill:#1F2A25}.gm-tutor-gambar .tu-h{fill:#B3262E}
+.gm-tutor-gambar text{font:700 19px var(--f-display)}
+.gm-tutor-gambar .tu-punggung{fill:#08301F;stroke:#1F2A25;stroke-width:2}
+.gm-tutor-gambar .tu-bingkai{fill:none;stroke:#C9A24B;stroke-width:2}
+.gm-tutor-gambar .tu-kosong{fill:none;stroke:var(--muted);stroke-width:2;stroke-dasharray:6 5}
+.gm-tutor-gambar .tu-samar{fill:var(--muted);opacity:.5}
+.gm-tutor-gambar .tu-panah{fill:none;stroke:var(--emas-tua);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+
+/* HP diputar / layar pendek dan lebar: meja di kiri, angka dan tombol di kanan */
+@media (orientation:landscape) and (max-height:520px){
+  .gm-solitaire .app{max-width:900px}
+  .sl-mainan{grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}
+  .sl-bingkai{grid-column:1;grid-row:1 / 5;margin:0;width:clamp(300px,calc((100dvh - 30px) * 1.14),56vw)}
+  .sl-meja{--zona:3.6}
+  .sl-bilah,.gm-solitaire .gm-hasil,.sl-sisi{grid-column:2}
+}
+
+.gm-ringan .sl-kartu{transition-duration:.12s}
+.gm-ringan .sl-balik .sl-dalam,.gm-ringan .sl-balik-t .sl-dalam,.gm-ringan .sl-balik .sl-punggung,.gm-ringan .sl-balik-t .sl-punggung,.gm-ringan .sl-dalam::after,.gm-ringan .sl-slot::after{animation:none}
+@media (prefers-reduced-motion:reduce){
+  .sl-kartu,.sl-dalam{transition:none}
+  .sl-dalam,.sl-punggung,.sl-dalam::after,.sl-slot::after{animation:none !important}
+}
