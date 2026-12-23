@@ -61,6 +61,72 @@
   }
   function warnaku() { return R.muat(K_WARNA) === 2 ? 2 : 1; }
 
+  /* ---------- arena (tampilan papan saja; tidak membantu menang, tidak dikirim ke lawan di main jarak jauh) ----------
+     Warna tiap arena ada di catur.css (.ct-a-<id>). butuh = jumlah cap belanja seumur akun. */
+  var K_ARENA = "ct-arena";
+  var ARENA = [
+    { id: "kopitiam", nama: "Kopitiam", tingkat: "Bawaan", butuh: 0 },
+    { id: "kolam", nama: "Kolam", tingkat: "Biasa", butuh: 2 },
+    { id: "lampion", nama: "Lampion", tingkat: "Bagus", butuh: 10 },
+    { id: "daun", nama: "Daun Teh", tingkat: "Langka", butuh: 25 },
+    { id: "riak", nama: "Riak Malam", tingkat: "Sangat langka", butuh: 50 },
+    { id: "emas", nama: "Emas Koi", tingkat: "Legenda", butuh: 100 }
+  ];
+  var GEMBOK = '<svg class="ct-gembok" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
+  // shortcut: hanya untuk pratinjau di host lokal, ?capuji=N mengisi jumlah cap; di host lain diabaikan. Hapus begitu capBelanja() membaca dari server.
+  var CAP_UJI = (function () {
+    var h = location.hostname, m = /^\d{1,4}$/.exec(new URLSearchParams(location.search).get("capuji") || "");
+    return m && (h === "localhost" || h === "127.0.0.1") ? +m[0] : null;
+  })();
+  /* Satu-satunya sumber jumlah cap belanja. null = belum diketahui (belum masuk akun atau belum tersambung).
+     Sekarang selalu null di website: nanti diisi dari server untuk akun yang sedang masuk, setelah pemilik memberi izin baca database.
+     Hanya cap dari belanja yang dihitung (bukan cap bonus). Jangan pernah mengisi angka ini dari localStorage. */
+  function capBelanja() { return CAP_UJI; }
+  function terbuka(a, cap) { return !a.butuh || (cap != null && cap >= a.butuh); }
+  // Pilihan yang tersimpan di HP selalu diperiksa ulang: arena yang belum berhak dipakai kembali ke Kopitiam.
+  function arenaAktif() {
+    var id = R.muat(K_ARENA), cap = capBelanja();
+    return ARENA.filter(function (a) { return a.id === id && terbuka(a, cap); })[0] || ARENA[0];
+  }
+  function pasangArena() {
+    var id = arenaAktif().id;
+    ARENA.forEach(function (a) { document.body.classList.toggle("ct-a-" + a.id, a.id === id); });
+  }
+  function syarat(a, cap) {
+    return "Butuh " + a.butuh + " cap belanja." + (cap == null ? "" : " Kamu punya " + cap + ", kurang " + (a.butuh - cap) + ".");
+  }
+  function bukaArena() {
+    var d = document.createElement("dialog"), cap = capBelanja(), aktif = arenaAktif().id, daftar = R.el("div", "ct-arena-daftar"), tutup = R.el("button", "btn sm", "Tutup");
+    d.className = "gm-dialog ct-arena"; d.setAttribute("aria-label", "Pilih arena papan");
+    d.append(R.el("h2", "", "Arena"), R.el("p", "", "Arena hanya mengganti tampilan papan. Arena baru terbuka dari cap belanja di Toko Teh Tjap Dua Koi."),
+      R.el("p", "ct-arena-cap", cap == null ? "Masuk ke Kolam Koi dulu untuk melihat capmu." : "Cap belanjamu sekarang: " + cap + "."), daftar);
+    ARENA.forEach(function (a) {
+      var b = R.el("button", "btn ghost"), mini = R.el("span", "ct-mini ct-a-" + a.id), teks = R.el("span", "ct-arena-teks"), ok = terbuka(a, cap), i, s = "";
+      for (i = 0; i < 16; i++) s += '<i' + (((i >> 2) + i) & 1 ? ' class="ct-gelap"' : "") + '></i>';
+      mini.innerHTML = s + '<i class="ct-hias"></i><b class="ct-w2">' + gambar(2) + '</b><b class="ct-w1">' + gambar(4) + '</b>'; mini.setAttribute("aria-hidden", "true"); // isi tetap dari kode, bukan data
+      teks.append(R.el("b", "", a.nama), R.el("small", "", a.tingkat), R.el("span", "ct-arena-ket", ok ? (a.id === aktif ? "Sedang dipakai" : a.butuh ? "Terbuka. Ketuk untuk memakai." : "Gratis untuk semua.") : syarat(a, cap)));
+      b.type = "button"; b.dataset.arena = a.id; b.append(mini, teks);
+      if (ok) b.setAttribute("aria-pressed", a.id === aktif ? "true" : "false");
+      else { b.setAttribute("aria-disabled", "true"); b.classList.add("ct-kunci"); b.insertAdjacentHTML("beforeend", GEMBOK); }
+      daftar.append(b);
+    });
+    daftar.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-arena]"), a = b && ARENA.filter(function (x) { return x.id === b.dataset.arena; })[0];
+      if (!a) return;
+      if (!terbuka(a, capBelanja())) { R.Bunyi.salah(); R.umumkan(a.nama + " masih terkunci. " + (cap == null ? "Masuk ke Kolam Koi dulu untuk melihat capmu." : syarat(a, cap))); return; }
+      R.simpan(K_ARENA, a.id); pasangArena(); R.Bunyi.tik();
+      daftar.querySelectorAll("[aria-pressed]").forEach(function (x) {
+        var ini = x === b; x.setAttribute("aria-pressed", ini ? "true" : "false");
+        x.querySelector(".ct-arena-ket").textContent = ini ? "Sedang dipakai" : x.dataset.arena === "kopitiam" ? "Gratis untuk semua." : "Terbuka. Ketuk untuk memakai.";
+      });
+      R.umumkan("Arena " + a.nama + " dipakai.");
+    });
+    var bar = R.el("div", "gm-dialog-aksi"); tutup.type = "button"; tutup.onclick = function () { d.close(); }; bar.append(tutup); d.append(bar);
+    d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
+    d.addEventListener("close", function () { d.remove(); });
+    document.body.appendChild(d); d.showModal(); (daftar.querySelector('[aria-pressed="true"]') || tutup).focus();
+  }
+
   /* ---------- lobi ---------- */
   function lobi() {
     view = "lobi"; sesi++; sibuk = false; tutupRuang(); G = null;
@@ -81,7 +147,7 @@
       '<div class="gm-pilih">' + lawan + '</div>' +
       '<h2>Main bareng</h2><div class="gm-pilih"><button type="button" class="btn ghost" data-aksi="berdua"><b>Berdua di satu HP</b><span>Putih di bawah dan jalan dulu, lalu gantian.</span></button>' +
       '<button type="button" class="btn ghost" data-aksi="jauh"><b>Main jarak jauh</b><span>Lawan teman dari HP masing-masing.</span></button></div>' +
-      '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' +
+      '<div class="gm-alat"><button type="button" class="btn ghost sm" data-aksi="arena">Arena</button><button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button></div>' +
       '<p class="small muted">Main gratis, tanpa taruhan. Hasil main tidak bisa ditukar poin atau uang.</p></section>';
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial(JUDUL, TUTOR); }
   }
@@ -105,7 +171,7 @@
       '<p class="ct-status" id="ct-status"></p>' +
       '<div class="gm-alat" id="ct-pergi" hidden><button type="button" class="btn sm" data-aksi="tunggu-lagi">Tunggu lagi</button><button type="button" class="btn ghost sm" data-aksi="lobi">Selesai</button></div>' +
       '<section class="card gm-hasil" id="ct-hasil" hidden></section>' +
-      '<div class="ct-bingkai"><div class="ct-papan" id="ct-papan" role="group" aria-label="Papan catur, 8 kali 8 petak">' + isi + '<div class="ct-lapis" id="ct-lapis" aria-hidden="true"></div></div></div>' +
+      '<div class="ct-bingkai"><div class="ct-papan" id="ct-papan" role="group" aria-label="Papan catur, 8 kali 8 petak">' + isi + '<div class="ct-hias" aria-hidden="true"></div><div class="ct-lapis" id="ct-lapis" aria-hidden="true"></div></div></div>' +
       '<div class="ct-sisi">' +
       '<ul class="ct-pemain" id="ct-pemain" aria-label="Pemain dan bidak yang sudah dimakan">' + chip(3 - bawah) + chip(bawah) + '</ul>' +
       '<p class="ct-pesan small" id="ct-pesan"></p>' +
@@ -458,6 +524,7 @@
     else if (a === "warna") { R.simpan(K_WARNA, b.dataset.w === "2" ? 2 : 1); app.querySelectorAll('[data-aksi="warna"]').forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); R.Bunyi.tik(); }
     else if (a === "lanjut") { var d = muatSimpan(); if (d) { G = d; pesan = ""; if (d.mode === "jauh") sambung(); else bukaMain(); } else lobi(); }
     else if (a === "cara") R.tutorial(JUDUL, TUTOR);
+    else if (a === "arena") bukaArena();
     else if (a === "petunjuk") petunjuk();
     else if (a === "urung") urung();
     else if (a === "menyerah") R.tanya("Menyerah di permainan ini? Komputer dianggap menang.", "Menyerah", "Lanjut main").then(function (ya) { if (ya && G && I.menyerah(G.s, G.aku)) selesai(); });
@@ -486,6 +553,7 @@
   // Tautan ajakan ?ruang=KODE: kode dirapikan dulu (hanya tanda kode), lalu langsung masuk sebagai tamu. Alamat dibersihkan supaya muat ulang kembali ke pilihan main.
   var undangan = GD ? GD.rapikan(new URLSearchParams(location.search).get("ruang")) : "";
   if (location.hash === "#main" || location.search) { try { history.replaceState(null, "", location.pathname); } catch (e) {} }
+  pasangArena();
   lobi();
   if (undangan.length === 5) masukRuang(undangan, false);
 })();

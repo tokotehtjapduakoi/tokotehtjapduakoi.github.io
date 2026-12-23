@@ -127,3 +127,59 @@
   .ct-mati svg{animation:none;opacity:0}
   .ct-kilau::after{display:none}.ct-kilau svg{animation:none}
 }
+
+/* ---------- arena: tampilan papan pilihan (kelas di <body>, juga di contoh mini) ----------
+   Hanya warna petak, bingkai, dan sorot yang berganti; bidak tidak diubah. Kopitiam = nilai bawaan di atas. */
+.gm-catur{--ct-akhir:#E6C85A;--ct-akhir2:#C9A23A;--ct-pilih:#8CC49A}
+.ct-a-kopitiam{--ct-terang:#EBD9B0;--ct-gelap:#B07A45;--ct-bingkai:var(--paper)}
+.ct-mini.ct-a-kopitiam{--ct-bingkai:var(--line)}
+.ct-a-kolam{--ct-terang:#BFE3E6;--ct-gelap:#4E9A93;--ct-bingkai:#0E4D32;--ct-akhir:#F2D878;--ct-akhir2:#D9B13F;--ct-pilih:#F7F3D0}
+.ct-a-lampion{--ct-terang:#E9C46A;--ct-gelap:#8E2F2B;--ct-bingkai:#5A1A18;--ct-akhir:#FFF3C4;--ct-akhir2:#C97A5E;--ct-skak:#FF5A36}
+.ct-a-daun{--ct-terang:#EFE6C8;--ct-gelap:#7FA65A;--ct-bingkai:#3F6B2E;--ct-akhir:#F0D060;--ct-akhir2:#CDB63C;--ct-pilih:#F7F3D0}
+.ct-a-riak{--ct-terang:#A9BEDD;--ct-gelap:#34497A;--ct-bingkai:#16223F}
+.ct-a-emas{--ct-terang:#F5E8C2;--ct-gelap:#CC9A2B;--ct-bingkai:#A87A1E;--ct-akhir:#EBC0A6;--ct-akhir2:#C27A4E}
+.ct-bingkai{background:var(--ct-bingkai,var(--paper))}
+.ct-sel.ct-akhir{background-color:var(--ct-akhir)}
+.ct-sel.ct-gelap.ct-akhir{background-color:var(--ct-akhir2)}
+.ct-sel[aria-pressed="true"]{background-color:var(--ct-pilih)}
+.ct-sel.ct-skak{background-color:var(--ct-skak)}
+/* di arena berwarna: petak terpilih dan petak skak diberi garis dalam supaya tidak tenggelam di warna petak */
+body[class*="ct-a-"]:not(.ct-a-kopitiam) .ct-sel[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--ct-tinta)}
+body[class*="ct-a-"]:not(.ct-a-kopitiam) .ct-sel.ct-skak{box-shadow:inset 0 0 0 3px #fff}
+/* petak gelap pekat (marun, biru malam): titik langkah dibalik jadi terang */
+.ct-a-lampion .ct-tuju:not(.ct-petunjuk)::after,.ct-a-riak .ct-tuju:not(.ct-petunjuk)::after{background:rgb(255 246 224 / .92);box-shadow:0 0 0 2px rgb(20 38 30 / .75)}
+/* Daun Teh: sehelai daun halus di petak hijau */
+.ct-a-daun .ct-sel.ct-gelap,.ct-a-daun.ct-mini i.ct-gelap{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M8 31C8 17 17 9 32 8c0 15-8 23-22 23M10 30 25 15' fill='none' stroke='%23EFE6C8' stroke-opacity='.3' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");background-size:100% 100%}
+/* lapis hias di atas petak, di bawah bidak: riak (Riak Malam), cap dua koi (Emas Koi) */
+.ct-hias{position:absolute;inset:0;overflow:hidden;pointer-events:none;display:none}
+body.ct-a-riak .ct-papan>.ct-hias,body.ct-a-emas .ct-papan>.ct-hias,.ct-mini.ct-a-riak>.ct-hias,.ct-mini.ct-a-emas>.ct-hias{display:block}
+:is(body.ct-a-riak .ct-papan,.ct-mini.ct-a-riak)>.ct-hias::before,:is(body.ct-a-riak .ct-papan,.ct-mini.ct-a-riak)>.ct-hias::after{content:"";position:absolute;left:50%;top:50%;width:90%;height:90%;margin:-45% 0 0 -45%;border-radius:50%;
+  border:2px solid rgb(232 240 255 / .55);opacity:.5;transform:scale(.45);animation:ct-riak 9s linear infinite}
+:is(body.ct-a-riak .ct-papan,.ct-mini.ct-a-riak)>.ct-hias::after{transform:scale(.85);animation-delay:-4.5s}
+@keyframes ct-riak{from{transform:scale(.12);opacity:.7}to{transform:scale(1.5);opacity:0}}
+:is(body.ct-a-emas .ct-papan,.ct-mini.ct-a-emas)>.ct-hias{background:url(../../assets/koi/yinyang.webp) center/42% no-repeat;opacity:.2}
+
+/* dialog pilih arena */
+.ct-arena p{font-size:15px}
+.ct-arena .ct-arena-cap{margin-top:8px;font-weight:700}
+.ct-arena-daftar{display:grid;gap:8px;margin-top:12px}
+.ct-arena-daftar .btn{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;justify-items:start;text-align:left;text-transform:none;letter-spacing:0;padding:8px 10px 8px 8px;min-height:80px}
+.ct-arena-teks{display:grid;gap:1px;min-width:0}
+.ct-arena-teks b{font:700 18px/1.2 var(--f-display);letter-spacing:.04em;text-transform:uppercase}
+.ct-arena-teks small{font:600 14px/1.3 var(--f-body);color:var(--muted)}
+.ct-arena-ket{font:500 14px/1.35 var(--f-body)}
+.ct-arena-daftar .btn[aria-pressed="true"]{border-color:var(--emas);background:color-mix(in srgb,var(--emas) 18%,var(--paper))}
+.ct-arena-daftar .btn.ct-kunci{cursor:default;box-shadow:none;border-style:dashed;background:var(--soft)}
+.ct-arena-daftar .btn.ct-kunci:active{transform:none}
+.ct-gembok{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ct-mini{position:relative;display:grid;grid-template-columns:repeat(4,1fr);width:64px;height:64px;border:3px solid var(--ct-bingkai,var(--line));border-radius:8px;overflow:hidden}
+.ct-mini i{position:relative;background-color:var(--ct-terang)}
+.ct-mini i.ct-gelap{background-color:var(--ct-gelap)}
+.ct-mini b{position:absolute;left:4%;top:0;width:52%;height:52%}
+.ct-mini b+b{left:44%;top:46%}
+.ct-mini b svg{width:100%;height:100%;display:block;overflow:visible}
+.ct-mini i.ct-hias{position:absolute;background-color:transparent}
+.ct-kunci .ct-mini{opacity:.78}
+
+.gm-ringan .ct-hias::before,.gm-ringan .ct-hias::after{animation:none!important}
+@media (prefers-reduced-motion:reduce){.ct-hias::before,.ct-hias::after{animation:none!important}}
