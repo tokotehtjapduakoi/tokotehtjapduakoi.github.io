@@ -8,7 +8,8 @@
 const KERTAS={80:576,58:384};
 // Ukuran kertas: pilihan kru di layar hasil (diingat di alat ini) → BOOTH_CONFIG.kertasMm → 80 mm.
 const KUNCI_KERTAS="booth.kertasMm";
-function kertas(){let m=null;try{m=Number(localStorage.getItem(KUNCI_KERTAS))}catch(e){}
+function kertas(){if(KERTAS[g.BOOTH_MM_TIKET])return g.BOOTH_MM_TIKET; // tiket yang dibayar per ukuran menang atas setelan alat
+  let m=null;try{m=Number(localStorage.getItem(KUNCI_KERTAS))}catch(e){}
   if(KERTAS[m])return m;const o=Number(g.BOOTH_STRUK_MM);if(KERTAS[o])return o; // setelan pemilik (booth_settings.print.struk_mm)
   const c=Number(((typeof window!=="undefined"&&window.BOOTH_CONFIG)||{}).kertasMm);return KERTAS[c]?c:80}
 function aturKertas(mm){if(!KERTAS[mm])return;try{localStorage.setItem(KUNCI_KERTAS,String(mm))}catch(e){}}
