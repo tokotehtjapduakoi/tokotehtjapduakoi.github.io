@@ -114,7 +114,7 @@ test("juara: tanpa tanda (halaman dibuka di tengah jalan) tidak mengirim apa pun
   assert.equal(k.kirim.length, 0);
 });
 test("juara: belum masuk akun atau belum klaim nota → ajakan, bukan janji", async () => {
-  const ajak = "Menang seperti ini bernilai 5 Skor Juara kalau kamu sudah klaim nota belanja hari ini di Kolam Koi.";
+  const ajak = "Klaim nota belanja hari ini di Kolam Koi, lalu menang seperti ini dapat 5 Skor Juara.";
   let g = gudang(), o = { gudang: g, klien: klien({ sesi: false }), kini: T0 }; J.tandai("sudoku", o);
   assert.equal(await J.juara("sudoku", 3, o), ajak);
   g = gudang(); o = { gudang: g, klien: klien({ rpc: () => ({ data: { ok: false, alasan: "nota" }, error: null }) }), kini: T0 }; J.tandai("sudoku", o);
@@ -123,7 +123,7 @@ test("juara: belum masuk akun atau belum klaim nota → ajakan, bukan janji", as
 test("juara: sinyal hilang → diantre dan pemain diberi tahu; batas harian → diberi tahu; kru/terlalu cepat → diam", async () => {
   const coba = async (rpc) => { const g = gudang(), o = { gudang: g, klien: klien({ rpc }), kini: T0 }; J.tandai("ludo", o); return [await J.juara("ludo", 1, o), g]; };
   const [antre, g] = await coba(() => ({ data: null, error: {} }));
-  assert.equal(antre, "Skor Juara tersimpan di HP ini. Dikirim begitu sinyal kembali.");
+  assert.equal(antre, "Skor Juara tersimpan di HP ini dan dikirim begitu sinyal kembali.");
   assert.equal(JSON.parse(g.d.kk_game_antre).length, 1);
   assert.equal((await coba(() => ({ data: { ok: false, alasan: "batas-game" }, error: null })))[0], "Skor Juara dari game ini sudah penuh untuk hari ini. Besok bisa menambah lagi.");
   assert.equal((await coba(() => ({ data: { ok: false, alasan: "batas-hari" }, error: null })))[0], "Skor Juara hari ini sudah penuh. Besok bisa menambah lagi.");
