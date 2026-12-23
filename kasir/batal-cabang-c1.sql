@@ -1,7 +1,7 @@
 -- Batalkan Banyak cabang C1. Aman selama C2 belum terpasang (belum ada tabel lain yang memakai cabang).
 -- Catatan audit di pos_audit tetap disimpan.
 begin;
-drop function if exists public.pos_staff_cabang_set(uuid, int[]);
+drop function if exists public.pos_staff_cabang_set(uuid, int[], boolean);
 drop function if exists public.pos_device_cabang_set(text, int);
 drop function if exists public.pos_cabang_save(jsonb);
 drop function if exists public.pos_cabang_list();

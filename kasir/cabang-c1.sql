@@ -34,11 +34,12 @@ alter table public.pos_devices add column if not exists cabang_id int not null d
 -- iPad booth tetap tabel sendiri (dipegang tamu, tidak boleh lolos sebagai HP kasir); fungsi booth_* ditulis chat iPadBooth.
 alter table public.booth_devices add column if not exists cabang_id int not null default 1 references public.pos_cabang(id);
 
+-- cabang_id kosong = semua cabang, sekarang dan nanti (kru keliling; pola Square dari riset 24 Des)
 create table if not exists public.kk_staff_cabang(
   user_id uuid not null references public.kk_staff(user_id) on delete cascade,
-  cabang_id int not null references public.pos_cabang(id),
-  primary key (user_id, cabang_id)
+  cabang_id int references public.pos_cabang(id)
 );
+create unique index if not exists kk_staff_cabang_unik on public.kk_staff_cabang(user_id, coalesce(cabang_id, 0));
 
 alter table public.pos_cabang enable row level security;
 alter table public.kk_staff_cabang enable row level security;
@@ -54,7 +55,7 @@ language sql stable security definer set search_path = public as $$
   select exists(select 1 from kk_staff where user_id = p_user and role = 'pemilik')
       or exists(select 1 from pos_cabang where id = p_cabang and mitra_id = p_user)
       or (exists(select 1 from kk_staff where user_id = p_user)
-          and (exists(select 1 from kk_staff_cabang where user_id = p_user and cabang_id = p_cabang)
+          and (exists(select 1 from kk_staff_cabang where user_id = p_user and (cabang_id = p_cabang or cabang_id is null))
                or (not exists(select 1 from kk_staff_cabang where user_id = p_user)
                    and (select count(*) from pos_cabang where aktif) = 1)))
 $$;
@@ -111,8 +112,9 @@ begin
   return coalesce((select jsonb_agg(to_jsonb(c) || jsonb_build_object(
       'perangkat', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'label', d.label) order by d.label, d.id)
                                from pos_devices d where d.cabang_id = c.id and d.approved_at is not null and d.revoked_at is null), '[]'::jsonb),
-      'staf', coalesce((select jsonb_agg(jsonb_build_object('user_id', s.user_id, 'name', st.name) order by st.name)
-                          from kk_staff_cabang s join kk_staff st on st.user_id = s.user_id where s.cabang_id = c.id), '[]'::jsonb))
+      'staf', coalesce((select jsonb_agg(jsonb_build_object('user_id', s.user_id, 'name', st.name, 'semua', s.cabang_id is null) order by st.name)
+                          from kk_staff_cabang s join kk_staff st on st.user_id = s.user_id
+                         where s.cabang_id = c.id or s.cabang_id is null), '[]'::jsonb))
     order by c.urut, c.id) from pos_cabang c), '[]'::jsonb);
 end $$;
 revoke execute on function public.pos_cabang_list() from public, anon;
@@ -206,7 +208,7 @@ end $$;
 revoke execute on function public.pos_device_cabang_set(text, int) from public, anon;
 grant execute on function public.pos_device_cabang_set(text, int) to authenticated;
 
-create or replace function public.pos_staff_cabang_set(p_user uuid, p_cabang int[]) returns void
+create or replace function public.pos_staff_cabang_set(p_user uuid, p_cabang int[], p_semua boolean default false) returns void
 language plpgsql security definer set search_path = public as $$
 declare v_old jsonb;
 begin
@@ -217,11 +219,15 @@ begin
   end if;
   select coalesce(jsonb_agg(cabang_id order by cabang_id), '[]'::jsonb) into v_old from kk_staff_cabang where user_id = p_user;
   delete from kk_staff_cabang where user_id = p_user;
-  insert into kk_staff_cabang(user_id, cabang_id) select distinct p_user, c from unnest(coalesce(p_cabang, '{}')) c;
+  if coalesce(p_semua, false) then
+    insert into kk_staff_cabang(user_id, cabang_id) values (p_user, null);
+  else
+    insert into kk_staff_cabang(user_id, cabang_id) select distinct p_user, c from unnest(coalesce(p_cabang, '{}')) c;
+  end if;
   perform pos__audit('kk_staff_cabang', p_user::text, 'cabang', jsonb_build_object('cabang', v_old),
-                     jsonb_build_object('cabang', to_jsonb(coalesce(p_cabang, '{}'))));
+                     jsonb_build_object('cabang', to_jsonb(coalesce(p_cabang, '{}')), 'semua', coalesce(p_semua, false)));
 end $$;
-revoke execute on function public.pos_staff_cabang_set(uuid, int[]) from public, anon;
-grant execute on function public.pos_staff_cabang_set(uuid, int[]) to authenticated;
+revoke execute on function public.pos_staff_cabang_set(uuid, int[], boolean) from public, anon;
+grant execute on function public.pos_staff_cabang_set(uuid, int[], boolean) to authenticated;
 
 commit;

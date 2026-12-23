@@ -88,6 +88,16 @@ def test_cabang_kedua_aktif_kru_tanpa_daftar_ditolak_sampai_dicentang(t):
     # kru lain tanpa daftar tetap ditolak
     with pytest.raises(SqlError, match="belum terdaftar"):
         saya(t, t.kasir2)
+    # kru keliling: semua cabang, termasuk cabang yang dibuat nanti
+    t.db.sql(f"select pos_staff_cabang_set('{t.kasir2['sub']}', '{{}}', true)", sebagai=t.pemilik)
+    assert saya(t, t.kasir2)["id"] == c2
+    c3 = tambah(t, nama="Cabang Tiga", kode="K3")
+    t.db.sql(f"select pos_device_cabang_set('dev1', {c3})", sebagai=t.pemilik)
+    assert saya(t, t.kasir2)["id"] == c3
+    with pytest.raises(SqlError, match="belum terdaftar"):
+        saya(t)  # kasir hanya cabang 1 & 2
+    L = j(t.db, "select pos_cabang_list()", t.pemilik)
+    assert [x["semua"] for x in L[2]["staf"]] == [True]
 
 
 def test_cabang_mati_ditolak_dan_cabang_terakhir_tidak_bisa_dimatikan(t):
