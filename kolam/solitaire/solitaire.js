@@ -254,7 +254,7 @@
       lagi.type = ganti.type = "button"; lagi.dataset.aksi = "lagi"; ganti.dataset.aksi = "lobi"; kotak.append(lagi, ganti);
       kotak.hidden = false;
       R.umumkan(judul + ". " + n + " langkah, waktu " + jam(d) + ".");
-      R.rayakan(kotak);
+      R.rayakan(kotak); R.juara("solitaire", s.buka === 3 ? 2 : 1, kotak);
       lagi.focus({ preventScroll: true }); kotak.scrollIntoView({ block: "nearest", behavior: R.ringan() ? "auto" : "smooth" });
     });
   }
