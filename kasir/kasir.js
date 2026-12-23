@@ -498,10 +498,11 @@ function vCentang(s){const main=!s.centang;s.centang=true;
   return `<div class="centang${main?" main":""}" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23"/><path d="M15 27l7 7 15-16"/></svg></div>`}
 // Tahap 34: status kirim nota (dari server: r.kirim = email:antre, wa:mati, lewat, ...).
 // Email/WA otomatis mati atau gagal: kasir menekan "Kirim nota ke WA" (bila ada nomor) atau minta pembeli scan QR.
-const kirimOk=r=>/^(email|wa):(antre|sudah)$/.test(r.kirim||"");
+const kirimOk=r=>/^(email|wa):(antre|sudah|besok)$/.test(r.kirim||"");
 const perluWaManual=(s,r)=>!!waNorm(s.wa||"")&&!s.antre&&!kirimOk(r)&&r.kirim!=="online";
 function vWaStatus(s,r){const t=x=>`<p class="small wa-status" id="wa-status" role="status">${x}</p>`;
   if(s.waLewat)return t(`Tanpa email/WA (${esc(ALASAN_WA[s.waLewat]||"")}), sudah tercatat. Minta pembeli scan QR di atas.`);
+  if(r.kirim==="email:besok")return t(`<b>Nota masuk antrean email.</b> Kuota email hari ini habis, jadi nota terkirim besok pagi. Pembeli juga bisa scan QR di atas.`);
   if(kirimOk(r))return t(`<b>Nota dikirim otomatis ke ${r.kirim.startsWith("email")?"email":"WA"} pelanggan</b> (±1 menit).`);
   if(r.kirim==="online")return t(`Nota dikirim ke kontak yang diisi pelanggan di pesanan online.`);
   if(r.kirim==="email:penuh")return t(`<b>Kuota email hari ini penuh.</b> Minta nomor WA, isi di bawah, lalu tekan "Kirim nota ke WA". Atau minta pembeli scan QR.`);

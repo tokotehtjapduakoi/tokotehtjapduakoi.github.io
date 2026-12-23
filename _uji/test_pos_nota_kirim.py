@@ -106,13 +106,18 @@ def test_antrean_dan_catatan_hanya_service_role(db, t):
 def test_ambil_hasil_dan_alamat_dibuang(db, t):
     atur(db, t, email_auto=True, email_daily_limit=1)
     assert jual(db, t, t.payload(code="KKKKK23456", email="rina@gmail.com"))["kirim"] == "email:antre"
-    assert jual(db, t, t.payload(code="QQQQQ23456", email="budi@gmail.com"))["kirim"] == "email:penuh"  # kuota Gmail harian
+    # Tahap 38 (pemilik 25 Des): kuota harian habis = nota TETAP antre, terkirim besok (dulu 'penuh' = hilang)
+    assert jual(db, t, t.payload(code="QQQQQ23456", email="budi@gmail.com"))["kirim"] == "email:besok"
     a = ambil(db)
     assert len(a["rows"]) == 1 and a["rows"][0]["email"] == "rina@gmail.com" and a["rows"][0]["baris"][0]["qty"] == 2
     i = a["rows"][0]["id"]
     assert db.sql(f"select pos_email_hasil({i}, true, 'msg_1')", sebagai=LAYANAN) == [("terkirim",)]
     assert surel(db)[0] == (None, "r***@gmail.com", None, "terkirim")
     assert ambil(db) == {"rows": [], "alasan": "batas_harian"}
+    # besoknya: kuota baru, nota yang menunggu terkirim
+    db.sql("update pos_email_queue set sent_at = sent_at - interval '1 day', created_at = created_at - interval '1 day'")
+    b = ambil(db)
+    assert [r["email"] for r in b["rows"]] == ["budi@gmail.com"]
     atur(db, t, email_auto=False)
     assert ambil(db) == {"rows": [], "alasan": "mati"}
 
