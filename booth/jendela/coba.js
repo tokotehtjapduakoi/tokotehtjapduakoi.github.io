@@ -10,7 +10,7 @@ const L1=koi+`<path d="M6 34V16h5V8h4v12h9v14zM58 34V16h-5V8h-4v12h-9v14z" fill=
 const jendelaUI=(judul,isi,k="")=>`<section class="w ${k}"><h1>${judul}</h1><div class="isi">${isi}</div></section>`;
 function ke(l){S.layar=l;S.sesi++;TAMPIL[l]()}
 const TAMPIL={
-mulai(){K.tutup();app.innerHTML=jendelaUI("Jendela Tangan",`<ol class="tiga"><li>${L1}<b>Angkat dua tangan</b><span>Telapak menghadap kamera.</span></li><li>${L2}<b>Tarik jadi jendela</b><span>Diam sebentar sampai terkunci.</span></li><li>${L3}<b>Foto dua kali</b><span>Sekali di luar, sekali di dalam jendela.</span></li></ol>
+mulai(){K.tutup();app.innerHTML=jendelaUI("Jendela Tangan",`<ol class="tiga"><li>${L1}<b>Angkat dua tangan</b><span>Telapak menghadap kamera.</span></li><li>${L2}<b>Tarik jadi jendela</b><span>Diam sebentar sampai terkunci.</span></li><li>${L3}<b>Foto bergantian</b><span>Pertama di luar, lalu masuk ke tiap jendela.</span></li></ol>
 <fieldset><legend>Bentuk struknya</legend><div class="dua"><button type="button" data-arah="v" aria-pressed="${S.arah==="v"}">Memanjang ke bawah</button><button type="button" data-arah="h" aria-pressed="${S.arah==="h"}">Memanjang ke samping</button></div></fieldset><button type="button" class="utama" id="mulai">Buka kamera</button>`,"buka");
   document.querySelectorAll("[data-arah]").forEach(b=>b.onclick=()=>{S.arah=b.dataset.arah;document.querySelectorAll("[data-arah]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
   $("mulai").onclick=()=>{S.hasil=[];S.ke=0;ke("kamera")}},
@@ -32,8 +32,8 @@ async kamera(){const sesi=S.sesi;S.jendela=[];S.isi=[];S.sibuk=false;
   async function hitung(n){for(let i=n;i>0;i--){if(!hidupkan())return false;$("hitung").textContent=i;$("hitung").classList.remove("anim");void $("hitung").offsetWidth;$("hitung").classList.add("anim");await tunda(1000)}if(!hidupkan())return false;$("hitung").textContent="";return true}
   async function kilat(){const k=$("cv").parentElement;k.classList.add("kilat");await tunda(160);k.classList.remove("kilat")}
   async function foto(){if(S.sibuk||!v.videoWidth)return;S.sibuk=true;S.aktif=-1;S.latar=null;S.isi=[];segar();
-    kata(S.jendela.length?"Foto latar dulu. Jangan masuk jendela.":"Siap ya!");if(!await hitung(S.jendela.length?4:3))return;S.latar=potret();await kilat();
-    for(let i=0;i<S.jendela.length;i++){S.aktif=i;kata(`Sekarang masuk ke jendela ${i+1}. Pas-kan muka di dalamnya.`);if(!await hitung(4))return;S.isi[i]=J.olah(potret(),S.jendela[i].efek,FW,FH);await kilat()}
+    kata(S.jendela.length?"Foto pertama di luar jendela dulu ya.":"Siap ya!");if(!await hitung(S.jendela.length?4:3))return;S.latar=potret();await kilat();
+    for(let i=0;i<S.jendela.length;i++){S.aktif=i;kata(`Sekarang masuk ke jendela ${i+1}. Paskan muka kalian di dalamnya.`);if(!await hitung(4))return;S.isi[i]=J.olah(potret(),S.jendela[i].efek,FW,FH);await kilat()}
     S.aktif=-1;const jadi=J.kanvas(FW,FH),y=jadi.getContext("2d");y.drawImage(S.latar,0,0);S.jendela.forEach((j,i)=>J.lukis(y,FW,FH,j,S.isi[i]));S.hasil[S.ke]=jadi;kata("Dapat!");hidup=jadi;await tunda(1500);if(!hidupkan())return;
     let n=0;while(S.hasil[n])n++;if(n<JUMLAH){S.ke=n;ke("kamera")}else ke("jadi")}
   $("jepret").onclick=foto;mulai=performance.now();
@@ -47,7 +47,7 @@ async kamera(){const sesi=S.sesi;S.jendela=[];S.isi=[];S.sibuk=false;
     if(pelacak&&v.currentTime!==terakhir){terakhir=v.currentTime;let badan=null;try{const R=pelacak.detectForVideo(v,t);badan=R.landmarks&&R.landmarks[0]}catch(e){pelacak=null;cadangan=true}
       const p=badan&&badan.map(q=>({x:(q.x*b.w-b.sx)/b.sw,y:(q.y*b.h-b.sy)/b.sh,visibility:q.visibility}));S.lacak=tahan.langkah(J.dariBadan(p,true),t);if(S.lacak.q)pernah=true;if(S.lacak.kunci){const q=S.lacak.q;S.lacak=null;tambah(q);return}}
     if(S.lacak&&S.lacak.q)J.lukis(x,FW,FH,{q:S.lacak.q,efek:efekBaru()},null,{sudut:1,maju:S.lacak.maju});
-    kata(S.lacak&&S.lacak.q?"Tahan, jangan gerak dulu":S.jendela.length?"Bikin satu jendela lagi, atau tekan Foto sekarang":cadangan?"Tarik jari di layar untuk bikin jendela":!pernah&&t-mulai>9000?"Mundur sedikit sampai dua tangan kelihatan. Bisa juga tarik jari di layar.":"Angkat dua tangan, bentuk kotak dengan jempol dan telunjuk")
+    kata(S.lacak&&S.lacak.q?"Tahan sebentar, jangan gerak":S.jendela.length?"Bikin satu jendela lagi, atau tekan Foto sekarang":cadangan?"Tarik jari di layar untuk bikin jendela":!pernah&&t-mulai>9000?"Mundur sedikit sampai dua tangan kelihatan. Bisa juga tarik jari di layar.":"Angkat dua tangan, bentuk kotak dengan jempol dan telunjuk")
   })(performance.now())},
 async jadi(){K.tutup();app.innerHTML=jendelaUI("Struk kalian",`<div class="susun ${S.arah}"><div class="lihat" id="lihat"></div><div class="sisi"><p>Kurang suka satu foto? Ketuk untuk mengulang.</p><div class="mini" id="mini"></div><button type="button" class="utama" id="simpan">Simpan gambar</button><button type="button" id="lagi">Main lagi</button></div></div>`,"akhir");
   S.hasil.forEach((c,i)=>{const b=document.createElement("button");b.type="button";b.setAttribute("aria-label","Ulangi foto "+(i+1));const k=J.kanvas(320,240);k.getContext("2d").drawImage(c,0,0,320,240);b.append(k,Object.assign(document.createElement("span"),{textContent:"Ulangi foto "+(i+1)}));b.onclick=()=>{S.hasil[i]=null;S.ke=i;ke("kamera")};$("mini").append(b)});
