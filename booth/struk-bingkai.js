@@ -16,11 +16,13 @@ function tata(j,arah,mm){const m=D&&D[kunci(j,arah,mm)+"-w"];if(!m)return null;r
 /* Kalender Sobek: hari & bulan penuh, peruntungan berganti tiap hari (Minggu..Sabtu). */
 const HARI={id:["MINGGU","SENIN","SELASA","RABU","KAMIS","JUMAT","SABTU"],en:["SUNDAY","MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY"]},
   BULAN={id:["JANUARI","FEBRUARI","MARET","APRIL","MEI","JUNI","JULI","AGUSTUS","SEPTEMBER","OKTOBER","NOVEMBER","DESEMBER"],en:["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"]},
-  NASIB=["santai dulu, teh masih hangat","awal minggu, awal cerita","rezeki datang bareng teh","tengah minggu butuh tawa","ada kabar baik, tunggu ya","traktiran sudah dekat","malam panjang, teman lengkap"];
+  NASIB=["santai dulu, teh masih hangat","awal minggu, awal cerita","rezeki datang bareng teh","tengah minggu butuh tawa","ada kabar baik, tunggu ya","traktiran sudah dekat","malam panjang, teman lengkap"],
+  /* 3 "Baik untuk" + 3 "Hindari" per hari, Minggu..Sabtu. Maksimal 12 huruf supaya muat di kolom 58 mm. */
+  SARAN=[["bangun siang","jalan sore","ngobrol lama","mikir Senin","buru-buru","mager total"],["senyum dulu","mulai pelan","teh dingin","ngeluh dulu","muka kusut","skip ngeteh"],["foto bareng","teh tarik","ketawa","pulang dulu","jaim","gelas kosong"],["curhat","ngemil","tawa lepas","overthinking","lembur","muka tegang"],["kirim kabar","pose konyol","traktir teh","balas nanti","ghosting","diam-diaman"],["kumpul geng","dandan","cerita seru","batal janji","bilang otw","main HP"],["nongkrong","gaya bebas","foto lagi","rebahan","galau","pulang cepat"]];
 function isiTeks(t,w,no,lang){const z={timeZone:"Asia/Makassar"},p=new Intl.DateTimeFormat("en-GB",{...z,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(w).reduce((a,x)=>(a[x.type]=x.value,a),{});
   const bl=(lang==="en"?["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"]:["JAN","FEB","MAR","APR","MEI","JUN","JUL","AGU","SEP","OKT","NOV","DES"])[p.month-1];
   const hr=new Date(Date.UTC(p.year,p.month-1,p.day)).getUTCDay(),L=lang==="en"?"en":"id";
-  return t.replace("{tgl}",String(+p.day)).replace("{hari}",HARI[L][hr]).replace("{bulan}",BULAN[L][p.month-1]).replace("{thn}",p.year).replace("{nasib}",NASIB[hr]).replace("{dmY}",`${p.day}.${p.month}.${p.year}`).replace("{dmy}",`${p.day}.${p.month}.${p.year.slice(2)}`).replace("{dMY}",`${p.day} ${bl} ${p.year}`).replace("{dm}",`${p.day}.${p.month}`).replace("{jam}",`${p.hour==="24"?"00":p.hour}:${p.minute}`).replace("{no}",no)}
+  return t.replace("{tgl}",String(+p.day)).replace("{hari}",HARI[L][hr]).replace("{bulan}",BULAN[L][p.month-1]).replace("{thn}",p.year).replace("{nasib}",NASIB[hr]).replace(/\{([bh])([123])\}/,(_,k,n)=>SARAN[hr][(k==="h"?3:0)+ +n-1]).replace("{dmY}",`${p.day}.${p.month}.${p.year}`).replace("{dmy}",`${p.day}.${p.month}.${p.year.slice(2)}`).replace("{dMY}",`${p.day} ${bl} ${p.year}`).replace("{dm}",`${p.day}.${p.month}`).replace("{jam}",`${p.hour==="24"?"00":p.hour}:${p.minute}`).replace("{no}",no)}
 /* Tulisan & tanggal pilihan tamu: label kertas di bawah foto terbesar. Dipakai cetakan dan Struk Hidup dengan rumus yang sama. */
 const slotLabel=ss=>ss.reduce((a,s,i)=>s.w*s.h>=ss[a].w*ss[a].h-1?i:a,0);
 function label(x,o,s){const isi=[String(o.teks||"").trim(),o.tanggal?isiTeks("{dMY}",o.waktu||new Date(),"",o.lang):""].filter(Boolean);if(!isi.length)return;
@@ -39,7 +41,7 @@ function rangkai(o,gambarSlot,kanvas){
   x.imageSmoothingQuality="high";x.drawImage(cetak?P.c:o.dasar||P.w,0,0,m.w,m.h); // o.dasar = lapisan Struk Hidup: tanpa foto dan elemen bergerak
   let h=0;for(const c of String(st.benih||"contoh"))h=(h*31+c.charCodeAt(0))>>>0;const no=String(h%10000).padStart(4,"0"),w=o.waktu||new Date();x.textBaseline="alphabetic";x.textAlign="left";
   for(const t of m.teks){x.save();if(t.r){x.translate(t.px,t.py);x.rotate(t.r);x.translate(-t.px,-t.py)}x.font=t.f;x.fillStyle=t.c;x.textAlign=t.a||"left";const s=isiTeks(t.t,w,no,o.lang);
-    if(!t.ls)x.fillText(s,t.x,t.y);else{let X=t.x;for(const c of s){x.fillText(c,X,t.y);X+=x.measureText(c).width+t.ls}}x.restore()}
+    if(!t.ls)x.fillText(s,t.x,t.y);else{let X=t.x;if(t.a==="center"){x.textAlign="left";X-=(x.measureText(s).width+t.ls*(s.length-1))/2}for(const c of s){x.fillText(c,X,t.y);X+=x.measureText(c).width+t.ls}}x.restore()}
   if(g.qrcode){const q=g.qrcode(0,"L");q.addData(o.kolamUrl||"https://koi.dkandco.id/kolam/");q.make();const n=q.getModuleCount(),u=Math.floor(m.qr.s*sk/n)/sk,d=(m.qr.s-u*n)/2,bulat=v=>Math.round(v*sk)/sk,qx=bulat(m.qr.x+d),qy=bulat(m.qr.y+d); /* titik utuh: posisi setengah titik membuat QR kabur di printer thermal */ x.fillStyle="#fff";x.fillRect(m.qr.x,m.qr.y,m.qr.s,m.qr.s);x.fillStyle="#000";
     for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(qx+c*u,qy+r*u,u,u)}
   return cv}

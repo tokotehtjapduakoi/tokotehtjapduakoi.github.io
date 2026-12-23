@@ -28,7 +28,7 @@ test("setiap desain punya 8 paket + 2 gambar kecil, jumlah foto sesuai, rasio am
         const m = D[`${j}-${a}-${mm}-${k}`];
         assert.ok(fs.existsSync(new URL(`struk/${j}-${a}-${mm}-${k}.webp`, B)), `${j}-${a}-${mm}-${k}`);
         assert.ok(m.qr.s >= 100, `${j} ${a} ${mm}: QR ${m.qr.s} titik, terlalu kecil untuk thermal`);
-        for (const t of m.teks) { assert.equal(t.baris, 1, `${j} ${a} ${mm}: "${t.t}" patah baris`); assert.match(t.t, /\{(dmY|dmy|dMY|dm|jam|no|tgl|hari|bulan|thn|nasib)\}/); }
+        for (const t of m.teks) { assert.equal(t.baris, 1, `${j} ${a} ${mm}: "${t.t}" patah baris`); assert.match(t.t, /\{(dmY|dmy|dMY|dm|jam|no|tgl|hari|bulan|thn|nasib|[bh][123])\}/); }
       }
     }
   }
@@ -61,4 +61,13 @@ test("struk lama tidak bisa dipilih lagi, tetapi 1, 2, 3, dan 4 foto selalu ters
   assert.deepEqual([...new Set(S.URUT.map(j => S.DESAIN[j][2]))].sort(), [1, 2, 3, 4]);
   assert.ok(S.ada(b.match(/struk:"(\w+)",arah:"v"/)[1]), "struk bawaan harus desain baru");
   assert.ok(w.BoothInti.STRUK.klasik, "gambar struk lama tetap bisa dirender");
+});
+
+test("kalender: saran Baik untuk / Hindari berganti tiap hari WITA, muat di kolom 58 mm", () => {
+  const isi = h => ["b1", "b2", "b3", "h1", "h2", "h3"].map(k => S.isiTeks(`{${k}}`, new Date(Date.UTC(2026, 11, 20 + h, 4)), "1", "id")), semua = [];
+  for (let h = 0; h < 7; h++) for (const t of isi(h)) { assert.ok(t && !/[{}]|undefined/.test(t), `hari ${h}: ${t}`); assert.ok(t.length <= 12, `${t}: kepanjangan`); semua.push(t); }
+  assert.equal(new Set(semua).size, 42, "tidak ada saran yang berulang dalam seminggu");
+  assert.equal(S.isiTeks("{b1}", new Date("2026-12-22T15:59:00Z"), "1", "id"), isi(2)[0]); // 23.59 WITA masih Selasa
+  assert.equal(S.isiTeks("{b1}", new Date("2026-12-22T16:01:00Z"), "1", "id"), isi(3)[0]); // 00.01 WITA sudah Rabu
+  for (const a of ["v", "h"]) for (const mm of [58, 80]) for (const k of ["w", "c"]) assert.equal(D[`kal-${a}-${mm}-${k}`].teks.filter(t => /^\{[bh][123]\}$/.test(t.t) && t.a === "center").length, 6, `kal ${a} ${mm} ${k}`);
 });
