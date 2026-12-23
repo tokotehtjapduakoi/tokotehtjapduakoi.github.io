@@ -23,9 +23,10 @@
       if (aku && aku.urut > ATAS) h += '<p class="pj-ku">Posisimu sekarang ke-' + aku.urut + " dengan " + aku.skor + " Skor&nbsp;Juara.</p>";
       else if (!aku) h += '<p class="pj-ku">Klaim nota belanja, lalu menang game dalam 24 jam supaya namamu masuk.</p>';
     }
-    var hadiah = lingkup === "bulan" && Array.isArray(d.hadiah) ? d.hadiah.filter(function (x) { return x && bulat(x.peringkat) && typeof x.nama === "string" && x.nama; }).slice(0, 6) : [];
-    if (hadiah.length) h += '<div class="pj-hadiah"><h4>Hadiah bulan ini</h4><ul>' + hadiah.map(function (x) {
-      return "<li>Juara " + x.peringkat + ": " + (bulat(x.jumlah) > 1 ? x.jumlah + " " : "") + esc(x.nama) + "</li>";
+    // peringkat 0 = Juara Minggu: hanya di papan minggu; peringkat 1 ke atas hanya di papan bulan
+    var mg = lingkup === "minggu", hadiah = Array.isArray(d.hadiah) ? d.hadiah.filter(function (x) { return x && (mg ? x.peringkat === 0 : bulat(x.peringkat) && x.peringkat >= 1) && typeof x.nama === "string" && x.nama; }).slice(0, 6) : [];
+    if (hadiah.length) h += '<div class="pj-hadiah"><h4>Hadiah ' + (mg ? "minggu" : "bulan") + ' ini</h4><ul>' + hadiah.map(function (x) {
+      return "<li>Juara " + (mg ? "Minggu" : x.peringkat) + ": " + (bulat(x.jumlah) > 1 ? x.jumlah + " " : "") + esc(x.nama) + "</li>";
     }).join("") + "</ul></div>";
     return h + '<p class="pj-ket">Skor&nbsp;Juara didapat dari menang game dalam 24 jam sesudah klaim nota. Nama Kolam kamu tampil di papan ini.</p></section>';
   }

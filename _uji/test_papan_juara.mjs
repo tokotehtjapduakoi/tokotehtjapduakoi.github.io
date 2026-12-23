@@ -41,5 +41,15 @@ test("hadiah: hanya tampil kalau server mengirim baris hadiah aktif", () => {
   assert.doesNotMatch(P.html({ papan: [baris(1, "Andi", 9)], hadiah: [] }, "bulan"), /Hadiah/);
   const h = P.html({ papan: [baris(1, "Andi", 9)], hadiah: [{ peringkat: 1, nama: "Teh Tarik <SIZE M>", jumlah: 4 }, { peringkat: 2, nama: "Roti beef", jumlah: 1 }] }, "bulan");
   assert.match(h, /Hadiah bulan ini/); assert.match(h, /Juara 1: 4 Teh Tarik &lt;SIZE M&gt;/); assert.match(h, /Juara 2: Roti beef/);
-  assert.doesNotMatch(P.html({ papan: [], hadiah: [{ peringkat: 1, nama: "X", jumlah: 1 }] }, "minggu"), /Hadiah/, "hadiah hanya untuk papan bulan");
+  assert.doesNotMatch(P.html({ papan: [], hadiah: [{ peringkat: 1, nama: "X", jumlah: 1 }] }, "minggu"), /Hadiah/, "hadiah peringkat hanya untuk papan bulan");
+});
+test("hadiah Juara Minggu (peringkat 0): hanya di papan minggu, tidak pernah ditulis Juara 0", () => {
+  const hadiah = [{ peringkat: 0, nama: "Es Teh", jumlah: 1 }, { peringkat: 1, nama: "Teh Tarik", jumlah: 4 }];
+  const bulan = P.html({ papan: [baris(1, "Andi", 9)], hadiah }, "bulan");
+  assert.ok(!bulan.includes("Juara 0") && !bulan.includes("Es Teh"));
+  assert.match(bulan, /Juara 1: 4 Teh Tarik/);
+  const minggu = P.html({ papan: [baris(1, "Andi", 9)], hadiah }, "minggu");
+  assert.match(minggu, /Hadiah minggu ini/);
+  assert.match(minggu, /Juara Minggu: Es Teh/);
+  assert.ok(!minggu.includes("Teh Tarik"));
 });
