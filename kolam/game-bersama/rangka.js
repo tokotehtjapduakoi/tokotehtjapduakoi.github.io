@@ -130,6 +130,17 @@
     });
   }
 
+  /* ---------- gerbang main: jatah gratis harian, bebas 24 jam sesudah klaim nota (jatah.js) ---------- */
+  // Promise<boolean>. Panggil sebelum permainan BARU (bukan Lanjutkan). Halaman yang tidak memuat jatah.js, atau gagal menghitung = boleh main.
+  function gerbang(id) {
+    var J = g.GameJatah; if (!J) return Promise.resolve(true);
+    return J.pakai(id).then(function (h) {
+      if (h.boleh) return true;
+      return tanya("Main gratis game ini untuk hari ini sudah habis. Besok terisi lagi. Mau main terus hari ini? Belanja di Toko Teh Tjap Dua Koi, klaim notanya di Kolam Koi, lalu semua game bebas dimainkan 24 jam.", "Buka Kolam Koi", "Nanti saja")
+        .then(function (ya) { if (ya) g.location.href = "../"; return false; });
+    }, function () { return true; });
+  }
+
   /* ---------- momen menang: konfeti kecil + seekor koi brand berenang melintas (sekali) ---------- */
   function rayakan(jangkar) {
     Bunyi.menang();
@@ -145,6 +156,6 @@
   }
 
   tandaiRingan();
-  g.GameRangka = { HADIAH: HADIAH, ringan: ringan, muat: muat, simpan: simpan, hapus: hapus, catat: catat, Bunyi: Bunyi, kepala: kepala,
+  g.GameRangka = { HADIAH: HADIAH, ringan: ringan, muat: muat, simpan: simpan, hapus: hapus, catat: catat, gerbang: gerbang, Bunyi: Bunyi, kepala: kepala,
     umumkan: umumkan, tutorial: tutorial, tanya: tanya, rayakan: rayakan, el: el };
 })(window);
