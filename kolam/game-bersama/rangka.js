@@ -73,7 +73,7 @@
   };
   // judul: teks tetap dari kode (bukan dari pemain). balik: tautan kembali; "#" = ditangani halaman lewat #kembali.
   function kepala(judul, o) {
-    o = o || {};
+    o = o || {}; if (!o.balik) setTimeout(isiSisa, 0);
     return '<header class="top gm-top"><div class="brand"><a class="back" id="kembali" href="' + (o.balik || "../?tab=game") + '" aria-label="' + (o.label || "Kembali ke Kolam Koi") + '">' + IK.balik + '</a>' +
       '<div><span class="tjap">TJAP DUA KOI</span><h1>' + judul + '</h1></div>' +
       '<button type="button" class="gm-bisu" id="gm-bisu" aria-pressed="' + (bisu ? "true" : "false") + '" aria-label="' + (bisu ? "Nyalakan bunyi" : "Matikan bunyi") + '">' + (bisu ? IK.bisu : IK.bunyi) + '</button></div></header>';
@@ -135,11 +135,33 @@
   function gerbang(id) {
     var J = g.GameJatah; if (!J) return Promise.resolve(true);
     return J.pakai(id).then(function (h) {
-      if (h.boleh) return true;
+      if (h.boleh) { J.tandai(id); return true; }
       return tanya("Main gratis game ini untuk hari ini sudah habis. Besok terisi lagi. Mau main terus hari ini? Belanja di Toko Teh Tjap Dua Koi, klaim notanya di Kolam Koi, lalu semua game bebas dimainkan 24 jam.", "Buka Kolam Koi", "Nanti saja")
         .then(function (ya) { if (ya) g.location.href = "../"; return false; });
     }, function () { return true; });
   }
+  // Menang lawan komputer atau game sendiri (bukan berdua, bukan jarak jauh). tingkat 1..3 atau "mudah"/"sedang"/"sulit". Kabar skor ditambahkan ke kartu hasil.
+  function juara(id, tingkat, kotak) {
+    var J = g.GameJatah; if (!J || !J.juara) return; tingkat = { mudah: 1, sedang: 2, sulit: 3 }[tingkat] || tingkat;
+    J.juara(id, tingkat).then(function (teks) {
+      if (!teks || !kotak || !kotak.isConnected) return;
+      var lama = kotak.querySelector(".gm-juara"); if (lama) lama.remove();
+      var tombol = kotak.querySelector(".btn, .gm-pilih"), p = el("p", "gm-juara", teks);
+      if (tombol && tombol.parentNode === kotak) kotak.insertBefore(p, tombol); else kotak.appendChild(p);
+      umumkan(teks);
+    });
+  }
+  // Lobi: sisa main gratis hari ini, atau sampai kapan bebas main. Dipasang sendiri tiap lobi digambar (lihat kepala).
+  var ID_GAME = (g.location.pathname.replace(/index\.html$/, "").split("/").filter(Boolean).pop() || "");
+  function isiSisa() {
+    var J = g.GameJatah, lobi = doc.querySelector(".gm-lobi"); if (!J || !J.teksSisa || !lobi) return;
+    J.cek(ID_GAME).then(function (h) {
+      if (!lobi.isConnected || lobi.querySelector(".gm-jatah")) return;
+      lobi.appendChild(el("p", "gm-jatah", J.teksSisa(h, Date.now())));
+    }, function () {});
+  }
+  function kirimAntre() { var J = g.GameJatah; if (J && J.kirimAntre) J.kirimAntre().catch(function () {}); }
+  g.addEventListener("load", kirimAntre); g.addEventListener("online", kirimAntre);
 
   /* ---------- momen menang: konfeti kecil + seekor koi brand berenang melintas (sekali) ---------- */
   function rayakan(jangkar) {
@@ -156,6 +178,6 @@
   }
 
   tandaiRingan();
-  g.GameRangka = { HADIAH: HADIAH, ringan: ringan, muat: muat, simpan: simpan, hapus: hapus, catat: catat, gerbang: gerbang, Bunyi: Bunyi, kepala: kepala,
+  g.GameRangka = { HADIAH: HADIAH, ringan: ringan, muat: muat, simpan: simpan, hapus: hapus, catat: catat, gerbang: gerbang, juara: juara, Bunyi: Bunyi, kepala: kepala,
     umumkan: umumkan, tutorial: tutorial, tanya: tanya, rayakan: rayakan, el: el };
 })(window);
