@@ -405,10 +405,13 @@ async function pilihTema(x){if(!x)return;S.tema=x;S.atur={filter:null,brightness
 /* Bidik = persis area yang dicetak: kotak berasio slot + object-fit:cover (= potongCover saat merangkai). Lapor pemilik 8 Des: terpotong. */
 const rasioSlot=i=>{const L=tataSesi(),s=L.slots[i]||L.slots[0];return (s.w/s.h).toFixed(4)};
 const aturBidik=i=>{const b=$("bidik");if(b)b.style.setProperty("--rasio",rasioSlot(i))};
-async function bukaKamera(){
-  try{await K.buka($("vid"),S.hadap);const v=$("vid");if(v)v.classList.toggle("cermin",cerminAktif());if(S.atur.lensa)await K.lebarkan(true);
+// Satu per satu: tamu bisa menekan Kembali saat kamera masih menyala. Layarnya sudah pergi = kamera dimatikan lagi, bukan dibiarkan hidup.
+let antreKamera=Promise.resolve();
+const bukaKamera=()=>{const v=$("vid");return antreKamera=antreKamera.then(()=>bukaUntuk(v))};
+async function bukaUntuk(v){const pergi=()=>{if(v&&v.isConnected)return false;if(S.screen!=="kamera")K.tutup();return true};if(pergi())return false;
+  try{await K.buka(v,S.hadap);if(pergi())return false;v.classList.toggle("cermin",cerminAktif());if(S.atur.lensa){await K.lebarkan(true);if(pergi())return false}
     K.jumlahKamera().then(n=>{const g=$("ganti");if(g)g.hidden=n<2})}
-  catch(e){catat("fail");S.galat=e.kode==="izin"?t("kameraIzin"):t("kameraGagal")+" ("+(e.message||e)+")";S.ulangi=()=>{ke("kamera");bukaKamera()};ke("galat");return false}
+  catch(e){if(pergi())return false;catat("fail");S.galat=e.kode==="izin"?t("kameraIzin"):t("kameraGagal")+" ("+(e.message||e)+")";S.ulangi=()=>{ke("kamera");bukaKamera()};ke("galat");return false}
   $("ke").textContent=t("fotoKe",{i:(lukisan()?S.giliran:0)+1,n:tataSesi().shots});if(lukisan())pasangGiliran(S.giliran);return true;
 }
 /* Salah Masuk Lukisan: video ditaruh persis di belakang lubang wajah (LK.petakan, rumus yang sama dengan hasil jadi). */
