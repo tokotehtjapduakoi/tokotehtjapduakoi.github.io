@@ -73,3 +73,5 @@
 /* hemat gerak: hiasan diam, efek mati */
 .gm-ringan .gm-arena-hias i,.gm-ringan .gm-hasil::after{animation:none!important}
 @media (prefers-reduced-motion:reduce){.gm-arena-hias i,.gm-hasil::after{animation:none!important}.gm-a-daun .gm-arena-hias,.gm-a-kolam .gm-arena-hias{display:none}}
+/* contoh "Bawaan" tidak ikut warna arena yang sedang dipakai */
+.gm-kos-contoh.gm-a-asli{--ar-1:initial;--ar-2:initial;--ar-bingkai:initial}
