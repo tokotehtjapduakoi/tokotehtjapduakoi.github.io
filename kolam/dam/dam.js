@@ -24,13 +24,15 @@
     '<g class="bd-mahkota"><path transform="translate(20 4.5) scale(.62) translate(-20 -11.4)" d="M11.6 26.4L9.6 14.6l5.6 4.4L20 11.4l4.8 7.6 5.6-4.4-2 11.8z"/></g></g>';
   var BIDAK = '<svg viewBox="0 0 40 40" aria-hidden="true">' + BIDAK_ISI + '</svg>';
   /* Set bidak: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). Warna dan bentuk tiap set di CSS (.dm-b-<id>). */
-  var Kos = window.GameKosmetik.buat({ kunci: "dm-bidak", awalan: "dm-b-", sebutan: "Bidak", ket: "Bidak hanya mengganti tampilan, tidak membantu menang. Terbuka dari cap belanja di Toko Teh Tjap Dua Koi.",
-    daftar: [
+  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Bidak mengganti bentuk dan warnanya. Efek gerak membuat langkah lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".dm-bingkai",
+    grup: [{ kunci: "dm-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena },
+      { kunci: "dm-bidak", awalan: "dm-b-", sebutan: "Bidak", daftar: [
     { id: "polos", nama: "Polos", tingkat: "Bawaan", butuh: 0, efek: "Cakram merah dan emas berbunga teratai." },
     { id: "koi", nama: "Koi", tingkat: "Bagus", butuh: 3, efek: "Cakram bercap koi merah dan koi emas." },
     { id: "pernis", nama: "Pernis Emas", tingkat: "Langka", butuh: 30, efek: "Cakram koi berlapis gading dan pernis hitam, bercincin emas." }
   ],
-    contoh: function () { return '<b class="dm-w1">' + BIDAK + '</b><b class="dm-w2">' + BIDAK + '</b>'; } });
+    contoh: function () { return '<b class="dm-w1">' + BIDAK + '</b><b class="dm-w2">' + BIDAK + '</b>'; } }],
+    efek: { kunci: "dm-efek", daftar: KOS.EFEK } });
 
 
   /* ---------- teks ---------- */
@@ -74,7 +76,7 @@
     app.innerHTML = R.kepala(JUDUL) + '<section class="gm-lobi">' + lanjut +
       '<h2>Lawan komputer</h2><div class="gm-pilih">' + lawan + '</div>' +
       '<h2>Main bareng</h2><div class="gm-pilih"><button type="button" class="btn ghost" data-aksi="berdua"><b>Berdua di satu HP</b><span>Merah di bawah dan jalan duluan, lalu gantian.</span></button></div>' +
-      '<button type="button" class="btn ghost sm" data-aksi="bidak">Bidak</button>' +
+      '<button type="button" class="btn ghost sm" data-aksi="bidak">Tampilan</button>' +
       '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' +
       '<p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>';
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial(JUDUL, TUTOR); }
