@@ -4,7 +4,7 @@
    Tanpa WebCodecs: direkam langsung lewat MediaRecorder. Tanpa suara (tamu menambah musik di IG).
    Elemen bergerak: struk/hidup/* (dipanggang panggang_hidup.py). Dunia tiap tema: struk-dunia.js; kop, 4R, dan strip memakai dunia kolam di sini. */
 "use strict";(function(g){
-const W=1080,H=1920,FPS=30,TAU=Math.PI*2,ADA=["kop","kon","pes","kap","kor","kas","res","mus","kal","luk","kar"];
+const W=1080,H=1920,FPS=30,TAU=Math.PI*2,ADA=["kop","kon","pes","kap","kor","kas","res","mus","kal","luk","kar","jen"];
 const jepit=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lin=(a,b,p)=>a+(b-a)*p,ruas=(t,a,b)=>jepit((t-a)/(b-a));
 const keluar=p=>1-Math.pow(1-p,3),masukKeluar=p=>p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2,pantul=p=>{const c=1.4;return 1+(c+1)*Math.pow(p-1,3)+c*Math.pow(p-1,2)};
 const kanvas=(w,h)=>{const c=document.createElement("canvas");c.width=Math.round(w);c.height=Math.round(h);return c};

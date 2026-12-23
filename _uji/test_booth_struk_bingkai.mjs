@@ -12,7 +12,7 @@ const S = w.StrukBingkai;
 
 test("setiap desain punya 8 paket + 2 gambar kecil, jumlah foto sesuai, rasio aman untuk rombongan", async () => {
   await S.muatDaftar();
-  assert.equal(S.URUT.length, 11);
+  assert.equal(S.URUT.length, 12);
   for (const j of S.URUT) for (const a of ["v", "h"]) {
     assert.ok(fs.existsSync(new URL(`struk/${j}-${a}-kecil.webp`, B)), `${j}-${a} kecil`);
     for (const mm of [80, 58]) {

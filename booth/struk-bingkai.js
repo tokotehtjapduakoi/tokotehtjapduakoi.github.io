@@ -1,8 +1,8 @@
-/* iPadBooth Koi · struk berbingkai (23 Des 2026): 11 desain, 1-4 foto, tegak/mendatar, 58/80 mm.
+/* iPadBooth Koi · struk berbingkai (23 Des 2026): 12 desain, 1-4 foto, tegak/mendatar, 58/80 mm.
    Gambar jadi ada di struk/*.webp (dipanggang dari RANCANGAN/koi/booth-desain-cetak/contoh-3/struk-v5.html lewat panggang.py):
    lubang foto transparan; tanggal, jam, nomor bon, dan QR digambar di sini. Berkas "-w" = berwarna untuk HP (2x), "-c" = cetak hitam murni. */
 "use strict";(function(g){
-const DESAIN={kar:["Kartu Langka","Rare Card",1],kop:["Papan Kopitiam","Kopitiam Board",2],kon:["Live at Karavan","Live at Karavan",3],pes:["Koi Airlines","Koi Airlines",4],kap:["Kapal Kenangan","Memory Ship",4],kor:["Kabar Kolam","Pond News",3],kas:["Mixtape Kolam","Pond Mixtape",2],res:["Apotek Koi","Koi Pharmacy",4],mus:["Museum Koi","Koi Museum",3],kal:["Kalender Sobek","Tear-off Calendar",1],luk:["Salah Masuk Lukisan","Wrong Painting",4]};
+const DESAIN={jen:["Kopitiam 98","Kopitiam 98",3],kar:["Kartu Langka","Rare Card",1],kop:["Papan Kopitiam","Kopitiam Board",2],kon:["Live at Karavan","Live at Karavan",3],pes:["Koi Airlines","Koi Airlines",4],kap:["Kapal Kenangan","Memory Ship",4],kor:["Kabar Kolam","Pond News",3],kas:["Mixtape Kolam","Pond Mixtape",2],res:["Apotek Koi","Koi Pharmacy",4],mus:["Museum Koi","Koi Museum",3],kal:["Kalender Sobek","Tear-off Calendar",1],luk:["Salah Masuk Lukisan","Wrong Painting",4]};
 const URUT=Object.keys(DESAIN);let D=null,janji=null;const gambar={};
 const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>D=d).catch(e=>{janji=null;throw e}));
 const muatGambar=n=>gambar[n]||(gambar[n]=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>{delete gambar[n];no(new Error("Gambar struk gagal dimuat"))};i.src="struk/"+n+".webp"}));

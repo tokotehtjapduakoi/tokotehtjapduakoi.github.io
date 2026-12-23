@@ -134,7 +134,19 @@ kar:{aset:[],tepi:["#F7C325","#FFF3CF"],tanda:"#14305F",percik:"#FFF3CF",goyang:
     return{belakang(x,t){const u=t/D;x.drawImage(L,0,0);sinar(x,W/2,H*.45,18,1700,"rgba(255,243,190,.3)",u*TAU/18*k(1.4));taruh(x,pusat,W/2,H*.45,0,1+.08*sin(u*TAU*k(1.6)));
         x.save();x.translate(W/2,1640);x.scale(1,.3);x.lineWidth=16;for(let i=0;i<4;i++){const p=pecah(u*k(3)+i/4);x.strokeStyle=`rgba(255,243,207,${.75*(1-p)})`;x.beginPath();x.arc(0,0,120+p*820,0,TAU);x.stroke()}x.restore();
         for(let i=0;i<14;i++){const p=pecah(u*(1+i%2)+acak(i+2)),b=cos(p*TAU*2+i),z=.7+.45*acak(i);x.save();x.translate((i%2?W-110:110)+(acak(i+30)-.5)*230,i%4<2?lin(-190,H+190,p):lin(H+190,-190,p));x.rotate(sin(p*TAU+i)*.5);x.scale((abs(b)<.03?.03:b)*z,z);x.drawImage(b>0?kartu:muka,-105,-147);x.restore()}},
-      depan(x,t){const u=t/D;for(let i=0;i<16;i++){const p=pecah(u*(1+i%3)+acak(i+11));taruh(x,bola[i%4],(i%2?W-80:80)+sin(p*TAU*2+i)*70,lin(H+60,-60,p),0,.45+.6*acak(i+5))}}}}}
+      depan(x,t){const u=t/D;for(let i=0;i<16;i++){const p=pecah(u*(1+i%3)+acak(i+11));taruh(x,bola[i%4],(i%2?W-80:80)+sin(p*TAU*2+i)*70,lin(H+60,-60,p),0,.45+.6*acak(i+5))}}}}},
+/* 11 · layar komputer kopitiam: ubin bergeser, jendela memantul meninggalkan ekor, cangkir piksel jatuh, bilah menyeduh teh */
+jen:{aset:[],tepi:["#C4281F","#F3E7CB"],tanda:"#1B1410",percik:"#F2B632",goyang:.008,
+  masuk:p=>({x:0,y:0,s:p<=0?.02:.12+.88*floor(halus(p)*8)/8}),pergi:q=>({y:H*1.1*q*q*q}),foto:(i,q)=>({x:floor((1-q)*9)/9*W*(i%2?.9:-.9),y:floor((1-q)*9)/9*H*.6}),
+  buat(A,D){const k=putaran(D),T=96,P=["#......##......#",".#....#..#....#.","..#..#.oo.#..#..","...##.oooo.##...","...##.o##o.##...","..#..#o##o#..#..",".#.oo.#..#.oo.#.","#.oo##.##.##oo.#"],
+    ubin=lukis(W+T,H+T,(x,w,h)=>{x.fillStyle="#0B4A34";x.fillRect(0,0,w,h);const u=T/16,R=P.concat(P.slice().reverse()),c=lukis(T,T,y=>R.forEach((r,b)=>[...r].forEach((q,a)=>{if(q!=="."){y.fillStyle=q==="#"?"#1C7A55":"#E8B23A";y.fillRect(a*u,b*u,u,u)}})));for(let a=0;a<w;a+=T)for(let b=0;b<h;b+=T)x.drawImage(c,a,b)}),
+    jendela=["ketawa.bmp","ngeteh.jpg","ramean.exe"].map((n,i)=>lukis(330,250,(x,w,h)=>{x.fillStyle="#1B1410";x.fillRect(0,0,w,h);x.fillStyle="#F3E7CB";x.fillRect(5,5,w-10,h-10);x.fillStyle="#C4281F";x.fillRect(12,12,w-24,40);x.fillStyle="#fff";x.font="700 27px 'Pixelify Sans',monospace";x.textBaseline="middle";x.fillText(n,22,33);x.fillStyle="#F3E7CB";for(let a=0;a<2;a++)x.fillRect(w-46-a*32,19,26,26);x.fillStyle=["#F2B632","#0E4D32","#FFFDF4"][i];x.fillRect(16,58,w-32,h-74);x.strokeStyle="#1B1410";x.lineWidth=4;x.strokeRect(16,58,w-32,h-74)})),
+    G=["..#######...","..#ooooo###.","..#rrrrr#.#.","..#rrrrr#.#.","..#ryrrr###.","..#rrrrr#...","..#rrrrr#...","...#####...."],gelas=lukis(144,96,x=>G.forEach((r,b)=>[...r].forEach((q,a)=>{const w={"#":"#1B1410",o:"#FFFDF4",r:"#C4281F",y:"#F2B632"}[q];if(w){x.fillStyle=w;x.fillRect(a*12,b*12,12,12)}})));
+    const letak=(p,i)=>({x:lin(-360,W+60,i%2?1-p:p),y:H-430-abs(sin(p*PI*(3+i)+i*.4))*(1180-p*420)});
+    return{belakang(x,t){const u=t/D;x.drawImage(ubin,-pecah(u*k(4))*T,-pecah(u*k(4))*T);
+        for(let i=0;i<3;i++){const p=pecah(u+i/3);for(let j=26;j>=0;j--){const q=p-j*.0085;if(q<0)continue;const a=letak(q,i);x.drawImage(jendela[i],round(a.x/6)*6,round(a.y/6)*6)}}
+        x.fillStyle="#1B1410";x.fillRect(0,H-96,W,96);x.fillStyle="#F3E7CB";x.fillRect(0,H-90,W,90);x.fillStyle="#1B1410";x.fillRect(250,H-70,W-280,50);x.fillStyle="#FFFDF4";x.fillRect(255,H-65,W-290,40);x.fillStyle="#C4281F";const n=floor(pecah(u*k(5))*27);for(let i=0;i<n;i++)x.fillRect(262+i*29,H-59,22,28);x.fillRect(22,H-74,204,58);x.fillStyle="#fff";x.font="700 40px 'Pixelify Sans',monospace";x.textAlign="center";x.textBaseline="middle";x.fillText("MULAI",124,H-44);x.textAlign="left"},
+      depan(x,t){const u=t/D;for(let i=0;i<8;i++){const p=pecah(u*(1+i%2)+acak(i+21));taruh(x,gelas,(i%2?W-70:70)+(acak(i+3)-.5)*60,round(lin(-90,H-150,p)/12)*12,0,.55+.35*acak(i+8))}}}}}
 };
 g.StrukDunia=DUNIA;
 if(typeof module!=="undefined"&&module.exports)module.exports=DUNIA;
