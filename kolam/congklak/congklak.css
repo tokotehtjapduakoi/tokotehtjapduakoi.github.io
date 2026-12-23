@@ -41,7 +41,7 @@
 .ck-lumbung .ck-n{font-size:34px;min-width:1.6em}
 /* merek: cap dua koi asli samar di tiap lumbung + garis emas tipis keliling papan (seperti kaleng teh) */
 .ck-lumbung{overflow:hidden}
-.ck-lumbung::after{content:"";position:absolute;left:80%;top:50%;height:170%;aspect-ratio:1;transform:translate(-50%,-50%);background:url(../../assets/koi/yinyang.webp) center/contain no-repeat;opacity:.22;pointer-events:none}
+.ck-lumbung::after{content:"";position:absolute;left:80%;top:50%;height:170%;aspect-ratio:1;transform:translate(-50%,-50%);background:url(../../assets/koi/dua-koi.webp) center/contain no-repeat;opacity:.22;pointer-events:none}
 .ck-l1::after{left:20%}
 .ck-lumbung>*{position:relative;z-index:1}
 .ck-papan{outline:1.5px solid var(--emas);outline-offset:-6px}

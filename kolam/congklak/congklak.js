@@ -72,7 +72,7 @@
     return '<button type="button" class="ck-lubang ck-s' + sisi + '" data-i="' + i + '" style="--r:' + baris + '"><span class="ck-biji" aria-hidden="true"></span><b class="ck-n"></b></button>';
   }
   function lumbungHTML(i, p) {
-    return '<div class="ck-lumbung ck-l' + p + '" data-i="' + i + '"><img src="../../assets/koi/' + (p === 0 ? "pyang" : "pyin") + '.webp" alt="" width="64" height="64">' +
+    return '<div class="ck-lumbung ck-l' + p + '" data-i="' + i + '"><img src="../../assets/koi/' + (p === 0 ? "logo-koi-terang" : "logo-koi-gelap") + '.webp" alt="" width="64" height="64">' +
       '<span class="ck-lnama"></span><b class="ck-n"></b></div>';
   }
   function bukaMain() {
