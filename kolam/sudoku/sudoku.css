@@ -16,7 +16,7 @@
 .sd-papan{position:relative;display:grid;grid-template-columns:repeat(9,minmax(0,1fr))}
 /* merek: cap dua koi asli samar di bawah angka (10% saja, kontras angka tetap di atas 4,5:1) + garis kotak 3x3 emas */
 .sd-bingkai{position:relative;border-color:var(--sd-emas)}
-.sd-bingkai::before{content:"";position:absolute;inset:12%;background:url(../../assets/koi/yinyang.webp) center/contain no-repeat;opacity:.1;pointer-events:none}
+.sd-bingkai::before{content:"";position:absolute;inset:12%;background:url(../../assets/koi/dua-koi.webp) center/contain no-repeat;opacity:.1;pointer-events:none}
 .sd-sel{position:relative;aspect-ratio:1;min-width:0;padding:0;margin:0;border:0;border-right:1px solid var(--sd-tipis);border-bottom:1px solid var(--sd-tipis);border-radius:0;
   background:none;color:var(--sd-isi);font:600 clamp(18px,5.6vw,27px)/1 var(--f-display);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;overflow:hidden}
 .sd-sel:nth-child(9n){border-right:0}
