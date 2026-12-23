@@ -157,7 +157,8 @@
     else { efek(elBawah, ke, "ct-cincin ct-cemas" + (kuat ? " ct-lebar" : ""), 1100); if (kuat) efek(elFx, ke, "ct-percik ct-emasb" + N, 900, butir(12, 520)); }
   }
   // koi merek = dua lapis gambar asli (ekor + badan), tidak digambar ulang
-  function koi(nama, k) { return '<div class="ct-koi ' + k + '"><img class="ct-ekor" src="../../assets/koi/' + nama + '-ekor.webp" alt="" width="460" height="305"><img src="../../assets/koi/' + nama + '.webp" alt="" width="460" height="305"></div>'; }
+  // koi merek lengkap (17 Des): lapis badan + ekor dipotong dari logo-koi-terang/gelap, bukan pyang/pyin lama yang tidak utuh
+  function koi(nama, k) { nama = nama === "pyin" ? "koi-gelap" : "koi-terang"; return '<div class="ct-koi ' + k + '"><img class="ct-ekor" src="../../assets/koi/' + nama + '-ekor.webp" alt=""><img src="../../assets/koi/' + nama + '-badan.webp" alt=""></div>'; }
   /* Hias arena: gerak latar + pembukaan singkat saat papan pertama tampil. Hanya untuk arena yang memang berhak dipakai (arenaAktif). */
   function hiasArena() {
     if (view !== "main" || !elHias || !elHias.isConnected) return;
