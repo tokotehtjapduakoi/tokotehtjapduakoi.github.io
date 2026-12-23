@@ -1,0 +1,91 @@
+/* Dialog pilih set kosmetik (kosmetik.js). Warna dan bentuk tiap set ada di CSS game masing-masing. */
+.gm-kos p{font-size:15px}
+.gm-kos .gm-kos-cap{margin-top:8px;font-weight:700}
+.gm-kos-daftar{display:grid;gap:8px;margin-top:12px}
+.gm-kos-daftar .btn{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;justify-items:start;text-align:left;text-transform:none;letter-spacing:0;padding:8px 10px 8px 8px;min-height:80px}
+.gm-kos-contoh{display:grid;grid-template-columns:1fr 1fr;gap:1px;align-items:center;width:64px;height:64px;padding:1px;border:3px solid var(--line);border-radius:8px;background:var(--gm-kos-alas,#8A5A3C)}
+.gm-kos-contoh b{display:block;min-width:0}
+.gm-kos-contoh svg{width:100%;height:auto;display:block;overflow:visible}
+.gm-kos-teks{display:grid;gap:1px;min-width:0}
+.gm-kos-teks b{font:700 18px/1.2 var(--f-display);letter-spacing:.04em;text-transform:uppercase}
+.gm-kos-teks small{font:600 14px/1.3 var(--f-body);color:var(--muted)}
+.gm-kos-efek{font:500 14px/1.35 var(--f-body);color:var(--muted)}
+.gm-kos-ket{font:500 14px/1.35 var(--f-body)}
+.gm-kos-daftar .btn[aria-pressed="true"]{border-color:var(--emas);background:color-mix(in srgb,var(--emas) 18%,var(--paper))}
+.gm-kos-daftar .btn.gm-kos-kunci{cursor:default;box-shadow:none;border-style:dashed;background:var(--soft)}
+.gm-kos-daftar .btn.gm-kos-kunci:active{transform:none}
+.gm-kos-kunci .gm-kos-contoh{opacity:.78}
+.gm-kos-gembok{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gm-kos h3{margin:18px 0 0;font:700 17px/1.2 var(--f-display);letter-spacing:.05em;text-transform:uppercase}
+.gm-kos-sakelar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-top:10px}
+.gm-kos-efekdaftar{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.gm-kos-efekdaftar li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 12px;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:12px}
+.gm-kos-efekdaftar li.gm-kos-kunci{border-style:dashed;background:var(--soft)}
+
+/* ---------- arena: warna papan (dipetakan tiap game) + hiasan bergerak di atas papan ----------
+   --ar-1 petak terang, --ar-2 petak gelap, --ar-2d bayangan petak gelap, --ar-alas papan satu warna (nampan, kertas), --ar-garis garis di atas alas,
+   --ar-lubang cekungan di atas alas, --ar-bingkai pinggir papan. Tanpa kelas arena = warna bawaan game. */
+.gm-a-kolam{--ar-1:#BFE3E6;--ar-2:#4E9A93;--ar-2d:#2F746E;--ar-alas:#CDE9EA;--ar-garis:#2F746E;--ar-lubang:rgb(20 80 76 / .22);--ar-bingkai:#0E4D32}
+.gm-a-lampion{--ar-1:#E9C46A;--ar-2:#7A2A2A;--ar-2d:#4E1717;--ar-alas:#2B1B2E;--ar-garis:#C9A24B;--ar-lubang:rgb(255 214 130 / .16);--ar-bingkai:#5A1A18}
+.gm-a-daun{--ar-1:#EFE6C8;--ar-2:#6E9A4C;--ar-2d:#4C7432;--ar-alas:#E3ECCB;--ar-garis:#4C7432;--ar-lubang:rgb(60 100 40 / .2);--ar-bingkai:#3F6B2E}
+.gm-a-riak{--ar-1:#A9BEDD;--ar-2:#34497A;--ar-2d:#1F2F58;--ar-alas:#16223F;--ar-garis:#8FA6D6;--ar-lubang:rgb(170 195 240 / .16);--ar-bingkai:#0C1733}
+.gm-a-emas{--ar-1:#F5E8C2;--ar-2:#B98A22;--ar-2d:#8A6412;--ar-alas:#1F1812;--ar-garis:#D9A52E;--ar-lubang:rgb(233 190 85 / .2);--ar-bingkai:#A87A1E}
+/* contoh arena di dialog: empat petak kecil */
+.gm-kos-contoh:is(.gm-a-asli,.gm-a-kolam,.gm-a-lampion,.gm-a-daun,.gm-a-riak,.gm-a-emas){grid-template-columns:1fr 1fr;gap:0;padding:0;overflow:hidden;background:var(--ar-bingkai,var(--paper))}
+.gm-kos-contoh:is(.gm-a-asli,.gm-a-kolam,.gm-a-lampion,.gm-a-daun,.gm-a-riak,.gm-a-emas) i{display:block;aspect-ratio:1;background:var(--ar-1,color-mix(in srgb,var(--ink) 9%,var(--paper)))}
+.gm-kos-contoh:is(.gm-a-asli,.gm-a-kolam,.gm-a-lampion,.gm-a-daun,.gm-a-riak,.gm-a-emas) i:is(:nth-child(2),:nth-child(3)){background:var(--ar-2,var(--gm-air))}
+.gm-kos-contoh.gm-a-lampion i:nth-child(4),.gm-kos-contoh.gm-a-riak i:nth-child(4),.gm-kos-contoh.gm-a-emas i:nth-child(4){background:var(--ar-alas)}
+
+.gm-arena-bingkai{position:relative}
+.gm-arena-hias{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:4;display:none}
+.gm-arena-hias i{position:absolute;display:block}
+:is(.gm-a-kolam,.gm-a-lampion,.gm-a-daun,.gm-a-riak,.gm-a-emas) .gm-arena-hias{display:block}
+/* Kolam + Riak Malam: riak membesar pelan */
+:is(.gm-a-kolam,.gm-a-riak) .gm-arena-hias i:nth-child(-n+2){left:50%;top:50%;width:70%;aspect-ratio:1;margin:-35% 0 0 -35%;border-radius:50%;border:2px solid rgb(255 255 255 / .5);opacity:0;animation:gm-ar-riak 9s linear infinite}
+:is(.gm-a-kolam,.gm-a-riak) .gm-arena-hias i:nth-child(2){animation-delay:-4.5s}
+@keyframes gm-ar-riak{from{transform:scale(.1);opacity:.55}to{transform:scale(1.6);opacity:0}}
+/* Riak Malam + Emas Koi: cap dua koi asli berputar pelan */
+:is(.gm-a-riak,.gm-a-emas) .gm-arena-hias i:nth-child(3){left:50%;top:50%;width:62%;aspect-ratio:1;margin:-31% 0 0 -31%;background:url(../../assets/koi/dua-koi.webp) center/contain no-repeat;opacity:.16;animation:gm-ar-putar 60s linear infinite}
+@keyframes gm-ar-putar{to{transform:rotate(360deg)}}
+/* Emas Koi: kilau menyapu */
+.gm-a-emas .gm-arena-hias i:nth-child(4){inset:-20% auto -20% 0;width:26%;background:linear-gradient(90deg,transparent,rgb(255 236 170 / .34),transparent);transform:translateX(-140%) skewX(-16deg);animation:gm-ar-kilau 7s ease-in-out infinite}
+@keyframes gm-ar-kilau{0%,55%{transform:translateX(-140%) skewX(-16deg)}100%{transform:translateX(520%) skewX(-16deg)}}
+/* Lampion: deret lampion kecil berayun di pinggir atas (bingkai diberi ruang) */
+.gm-a-lampion .gm-arena-bingkai{padding-top:30px!important}
+.gm-a-lampion .gm-arena-hias i{top:4px;width:14px;height:19px;border-radius:50%;background:#C8322B;border-top:3px solid #E9BE55;border-bottom:3px solid #E9BE55;box-shadow:0 0 8px 2px rgb(255 190 90 / .5);transform-origin:50% -6px;animation:gm-ar-ayun 3.6s ease-in-out infinite alternate}
+.gm-a-lampion .gm-arena-hias i:nth-child(1){left:8%}.gm-a-lampion .gm-arena-hias i:nth-child(2){left:28%;animation-delay:-.9s}.gm-a-lampion .gm-arena-hias i:nth-child(3){left:48%;animation-delay:-1.8s}
+.gm-a-lampion .gm-arena-hias i:nth-child(4){left:68%;animation-delay:-2.7s}.gm-a-lampion .gm-arena-hias i:nth-child(5){left:88%;animation-delay:-1.3s}
+@keyframes gm-ar-ayun{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+/* Daun Teh: daun melayang turun */
+.gm-a-daun .gm-arena-hias i{top:-12%;width:9%;aspect-ratio:1;opacity:.7;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M8 31C8 17 17 9 32 8c0 15-8 23-22 23z' fill='%235E8F3A' stroke='%23274A16' stroke-width='2'/%3E%3Cpath d='M10 30 25 15' stroke='%23274A16' stroke-width='2' fill='none'/%3E%3C/svg%3E") center/contain no-repeat;animation:gm-ar-daun 14s linear infinite}
+.gm-a-daun .gm-arena-hias i:nth-child(1){left:10%}.gm-a-daun .gm-arena-hias i:nth-child(2){left:34%;animation-delay:-5s;animation-duration:17s}.gm-a-daun .gm-arena-hias i:nth-child(3){left:58%;animation-delay:-9s}
+.gm-a-daun .gm-arena-hias i:nth-child(4){left:80%;animation-delay:-2.5s;animation-duration:19s}.gm-a-daun .gm-arena-hias i:nth-child(5){left:46%;animation-delay:-12s;animation-duration:16s}
+@keyframes gm-ar-daun{from{transform:translate(0,0) rotate(0)}to{transform:translate(140%,1300%) rotate(300deg)}}
+
+/* ---------- efek gerak (kelas gm-ef-<id> di body bila berhak dan nyala; pemicu per game ada di CSS game) ---------- */
+@keyframes gm-ef-percik{0%{transform:scale(.3);opacity:1;box-shadow:0 0 0 0 #E9BE55,0 0 0 0 #fff,0 0 0 0 #E9BE55,0 0 0 0 #fff,0 0 0 0 #E9BE55,0 0 0 0 #fff}
+  70%{opacity:1}100%{transform:scale(1.9);opacity:0;box-shadow:0 -1.1em 0 -.28em #E9BE55,.95em -.55em 0 -.3em #fff,.95em .55em 0 -.28em #E9BE55,0 1.1em 0 -.3em #fff,-.95em .55em 0 -.28em #E9BE55,-.95em -.55em 0 -.3em #fff}}
+@keyframes gm-ef-lompat{0%{transform:translateY(-38%) scale(1.22)}55%{transform:translateY(0) scale(.94)}100%{transform:none}}
+@keyframes gm-ef-pendar{from{box-shadow:0 0 0 2px rgb(233 190 85 / .9),0 0 10px 3px rgb(233 190 85 / .55)}to{box-shadow:0 0 0 2px rgb(233 190 85 / .55),0 0 16px 7px rgb(233 190 85 / .2)}}
+/* Penutup meriah: kartu hasil berbingkai emas dan disapu kilau */
+.gm-ef-meriah .gm-hasil:not([hidden]){position:relative;overflow:hidden;border-color:#D9A52E;box-shadow:0 0 0 3px #D9A52E,0 0 26px 6px rgb(233 190 85 / .45)}
+/* hujan konfeti emas, merah, krem di kartu hasil */
+.gm-ef-meriah .gm-hasil:not([hidden])::before{content:"";display:block;position:absolute;inset:0;pointer-events:none;opacity:.8;
+  background:radial-gradient(circle,#E9BE55 0 3px,transparent 3.5px) 0 0/46px 64px,radial-gradient(circle,#C8322B 0 2.5px,transparent 3px) 20px 30px/58px 72px,radial-gradient(circle,#FFF4D6 0 2px,transparent 2.5px) 34px 12px/38px 54px;
+  animation:gm-ef-konfeti 2.6s linear infinite}
+@keyframes gm-ef-konfeti{to{background-position:0 64px,20px 102px,34px 66px}}
+.gm-ef-meriah .gm-hasil:not([hidden])>*{position:relative;z-index:1}
+.gm-ef-meriah .gm-hasil:not([hidden])::after{content:"";position:absolute;inset:-20% auto -20% 0;width:30%;background:linear-gradient(90deg,transparent,rgb(255 236 170 / .5),transparent);pointer-events:none;animation:gm-ar-kilau 3.2s ease-in-out infinite}
+
+/* hemat gerak: hiasan diam, efek mati */
+.gm-ringan .gm-arena-hias i,.gm-ringan .gm-hasil::after,.gm-ringan .gm-hasil::before{animation:none!important}
+@media (prefers-reduced-motion:reduce){.gm-arena-hias i,.gm-hasil::after,.gm-hasil::before{animation:none!important}.gm-a-daun .gm-arena-hias,.gm-a-kolam .gm-arena-hias{display:none}}
+/* contoh "Bawaan" tidak ikut warna arena yang sedang dipakai */
+.gm-kos-contoh.gm-a-asli{--ar-1:initial;--ar-2:initial;--ar-bingkai:initial}
+
+/* papan yang penuh angka/teks (Ular Tangga, Ludo, Sudoku): warna petak tetap supaya terbaca; arena = pinggir berwarna + sapuan warna tipis + hiasan */
+.gm-arena-tipis>.gm-arena-hias{background:color-mix(in srgb,var(--ar-2,transparent) 15%,transparent)}
+:is(.gm-a-kolam,.gm-a-lampion,.gm-a-daun,.gm-a-riak,.gm-a-emas) .gm-arena-tipis{box-shadow:0 0 0 5px var(--ar-bingkai),var(--bayang)}
+/* tombol dialog selalu cukup besar untuk jari, juga di game yang tidak punya gaya .seg sendiri */
+.gm-kos .gm-dialog-aksi .btn,.gm-kos-sakelar .seg button{min-height:44px;min-width:64px}
+.gm-kos-sakelar .seg{display:flex;gap:6px}

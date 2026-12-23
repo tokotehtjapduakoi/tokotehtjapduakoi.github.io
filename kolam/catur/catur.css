@@ -4,8 +4,16 @@
 .gm-catur{--ct-terang:#EBD9B0;--ct-gelap:#B07A45;--ct-emas:#F2B544;--ct-tinta:#1B1B1B;--ct-skak:#D6402E}
 .gm-catur .app{gap:12px}
 .ct-meja{display:grid;gap:12px;min-width:0}
-.ct-w1{--bd-isi:#F6EFDF;--bd-garis:#1F2A25;--bd-emas:#C9A24B}
-.ct-w2{--bd-isi:#0E4D32;--bd-garis:#F6EFDF;--bd-emas:#C9A24B}
+/* Set bidak: kelas .ct-b-<id> (di body atau di contoh dialog) mengisi warna dan memilih bentuk; leluhur terdekat yang menang. */
+.ct-b-polos{--bd-polos:inline;--bd-koi:none;--w1-isi:#FFF6E0;--w1-garis:#3A2A20;--w1-emas:#FFF6E0;--w2-isi:#2A211C;--w2-garis:#F1E4C8;--w2-emas:#2A211C}
+.ct-b-kopitiam{--bd-polos:none;--bd-koi:inline;--w1-isi:#F6EFDF;--w1-garis:#1F2A25;--w1-emas:#C9A24B;--w2-isi:#0E4D32;--w2-garis:#F6EFDF;--w2-emas:#C9A24B}
+.ct-b-pernis{--bd-polos:none;--bd-koi:inline;--w1-isi:#FFF4D6;--w1-garis:#5A3A08;--w1-emas:#E2B23C;--w2-isi:#17110E;--w2-garis:#E9BE55;--w2-emas:#B3261E}
+.ct-w1{--bd-isi:var(--w1-isi,#F6EFDF);--bd-garis:var(--w1-garis,#1F2A25);--bd-emas:var(--w1-emas,#C9A24B)}
+.ct-w2{--bd-isi:var(--w2-isi,#0E4D32);--bd-garis:var(--w2-garis,#F6EFDF);--bd-emas:var(--w2-emas,#C9A24B)}
+.bd-s-polos{display:var(--bd-polos,none)}.bd-s-koi{display:var(--bd-koi,inline)}
+.ct-bidak-contoh{display:grid;grid-template-columns:1fr 1fr;align-items:end;width:64px;height:64px;padding:4px 2px 2px;border:3px solid var(--line);border-radius:8px;background:linear-gradient(90deg,#E8D2A6 50%,#8A5A3C 50%)}
+.ct-bidak-contoh b{display:block}.ct-bidak-contoh svg{width:100%;height:auto;display:block;overflow:visible}
+.ct-kunci .ct-bidak-contoh{opacity:.78}
 
 .ct-status{margin:0;font:600 18px/1.25 var(--f-display);letter-spacing:.03em;text-wrap:balance;min-height:1.25em}
 .ct-pesan{margin:0;min-height:1.4em;line-height:1.4;color:var(--muted)}

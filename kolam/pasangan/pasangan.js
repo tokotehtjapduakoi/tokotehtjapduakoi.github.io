@@ -3,6 +3,9 @@
 (function () {
   "use strict";
   var R = window.GameRangka, I = window.PsgInti, app = document.getElementById("app");
+  /* Arena + efek gerak: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). */
+  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".psg-papan",
+    grup: [{ kunci: "psg-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "psg-efek", daftar: KOS.EFEK } });
   var K_SIMPAN = "psg-simpan", K_REKOR = "psg-rekor", K_TUTOR = "psg-tutor", K_PILIH = "psg-pilih";
   var NAMA = {}; I.KOI.forEach(function (k) { NAMA[k.id] = k.nm; });
   // palet koi: salinan KJ di kolam/app.js (app.js tidak dimuat di halaman game)
@@ -79,7 +82,7 @@
       '<label class="psg-centang"><input type="checkbox" id="psg-batas"' + (pilih.batas ? " checked" : "") + '><span>Pakai batas waktu saat main sendiri (' + jam(I.LEVEL[pilih.level].waktu) + ')</span></label>' +
       '<button type="button" class="btn" data-aksi="mulai" data-mode="komputer"><b>Lawan komputer</b><span>' + { mudah: "Komputer sering lupa letak kartu.", sedang: "Komputer kadang lupa.", sulit: "Komputer hampir tidak pernah lupa." }[pilih.level] + '</span></button>' +
       '<button type="button" class="btn ghost" data-aksi="mulai" data-mode="berdua"><b>Berdua di satu HP</b><span>Gantian. Yang cocok boleh buka lagi.</span></button></div>' +
-      '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' +
+      '<button type="button" class="btn ghost sm" data-aksi="bidak">Tampilan</button><button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' +
       '<p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>';
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial("Pasangan Koi", TUTOR); }    siapkanGambar(sesi);
   }
@@ -271,6 +274,7 @@
     else if (a === "mulai") mulai(b.dataset.mode);
     else if (a === "lanjut") { var s = muatSimpan(); if (s) { G = s; pesan = ""; bukaMain(false); } else lobi(); }
     else if (a === "cara") R.tutorial("Pasangan Koi", TUTOR);
+    else if (a === "bidak") Kos.buka();
     else if (a === "petunjuk") petunjuk();
     else if (a === "ulang") R.tanya("Mulai ulang dari awal? Kartu dikocok lagi.", "Mulai ulang", "Batal").then(function (ya) { if (ya) R.gerbang("pasangan").then(function (boleh) { if (!boleh) return; lagi(); }); });
     else if (a === "lagi") R.gerbang("pasangan").then(function (boleh) { if (!boleh) return; lagi(); });

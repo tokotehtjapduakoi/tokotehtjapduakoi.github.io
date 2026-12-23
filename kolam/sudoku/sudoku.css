@@ -90,3 +90,12 @@
 
 .gm-ringan .sd-masuk .sd-n,.gm-ringan .sd-goyang .sd-n,.gm-ringan .sd-kilau .sd-n,.gm-ringan .sd-kilau::before{animation:none}
 @media (prefers-reduced-motion:reduce){.sd-masuk .sd-n,.sd-goyang .sd-n,.sd-kilau .sd-n,.sd-kilau::before{animation:none}}
+
+:is(.gm-a-kolam,.gm-a-lampion,.gm-a-daun,.gm-a-riak,.gm-a-emas) .sd-bingkai{border-color:var(--ar-bingkai)}
+
+/* efek gerak (game-bersama/kosmetik.css): hanya bila kelas gm-ef-* ada di body */
+@media (prefers-reduced-motion:no-preference){
+html:not(.gm-ringan) .gm-ef-percik .sd-masuk .sd-n{animation:gm-ef-lompat .45s var(--gm-keluar)}
+html:not(.gm-ringan) .gm-ef-percik .sd-masuk::after{content:"";position:absolute;inset:14%;border-radius:50%;border:3px solid var(--emas);font-size:14px;pointer-events:none;z-index:3;animation:gm-ef-percik .65s ease-out both}
+html:not(.gm-ringan) .gm-ef-pendar .sd-pilih{z-index:1;animation:gm-ef-pendar 1s ease-in-out infinite alternate}
+}

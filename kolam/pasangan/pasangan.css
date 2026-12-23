@@ -101,3 +101,11 @@
   .psg-masuk,.psg-salah,.psg-bintang .psg-nyala svg{animation:none}
   .psg-kilau .psg-depan::after{content:none}
 }
+
+:is(.gm-a-kolam,.gm-a-lampion,.gm-a-daun,.gm-a-riak,.gm-a-emas) .psg-papan{padding:8px;border-radius:16px;background:var(--ar-alas)}
+
+/* efek gerak (game-bersama/kosmetik.css): hanya bila kelas gm-ef-* ada di body */
+@media (prefers-reduced-motion:no-preference){
+html:not(.gm-ringan) .gm-ef-percik .psg-buka::after{content:"";position:absolute;inset:8%;border-radius:50%;border:3px solid #fff;font-size:14px;pointer-events:none;z-index:3;animation:gm-ef-percik .65s ease-out both}
+html:not(.gm-ringan) .gm-ef-pendar .psg-buka{animation:gm-ef-pendar 1s ease-in-out infinite alternate}
+}
