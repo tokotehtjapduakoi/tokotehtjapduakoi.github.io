@@ -551,7 +551,7 @@ function vKunciAdmin(){const ps=mj.passes||{},G=mj.gates||[];if(!G.length)return
    <label for="kd-cat">Catatan (untuk siapa)<input id="kd-cat" style="font-size:16px" maxlength="80" placeholder="tes pemilik"></label>
    <button type="button" class="btn gold" id="kd-buat">Buat kode</button>
    ${(mj.codes||[]).length?`<div class="list">${mj.codes.map(c=>`<div class="row"><span><b class="mono">${esc(c.code)}</b> <span class="small muted">${esc((G.find(g=>g.game===c.game)||{}).name||c.game)} · ${esc(c.note||"")} · ${c.days?c.days+" hari":"selamanya"} · dipakai ${c.used}/${c.max_uses}</span></span>${c.active?`<button type="button" class="btn sm ghost" data-kdoff="${esc(c.code)}">Matikan</button>`:`<span class="pill bad">mati</span>`}</div>`).join("")}</div>`:`<p class="small muted">Belum ada kode.</p>`}</section>`}
-function bindMj(){if(!mj)return;
+function bindMj(){bindJuara();if(!mj)return;
   const kb=$("kd-buat");if(kb)kb.onclick=async()=>{if(busy)return;const n=id=>{const v=$(id).value.replace(/\D/g,"");return v?+v:null};
     busy=true;try{const c=await rpc("mj_code_make",{p_game:$("kd-game").value,p:{days:n("kd-hari"),max_uses:n("kd-max")||1,note:$("kd-cat").value.trim()}});
       try{await navigator.clipboard.writeText(c.code)}catch(e){}toast(`Kode ${c.code} dibuat dan disalin.`);await render()}catch(e){toast(errMsg(e))}finally{busy=false}};
@@ -634,7 +634,7 @@ function bilah(){if(!window.KoiBilah)return;if(!user||!sum||!hub()){KoiBilah.lep
 async function pindah(k){if(tab!==k)history.pushState({tab:k},"");tab=k;await render();G.layar($("app"));scrollTo(0,0)}
 async function render(){nav();bilah();if(!sb){$("app").innerHTML=`<section class="card"><h2>Belum disambungkan</h2><p class="muted">Isi <code>kolam/config.js</code> dengan Project URL dan kunci publishable Supabase.</p></section>`;return}
   if(!user||!sum){$("app").innerHTML=vAuth();bindAuth();return}
-  try{const V={beranda:[vBeranda,bindBeranda],nota:[vNota,bindNota],voucher:[vVoucher,bindVoucher],posting:[vPosting,bindPosting],member:[vMember,bindMember],pelanggan:[vPelanggan,bindPelanggan],staf:[vStaf,bindStaf],mahjong:[vMj,bindMj],keuangan:[vKeu,bindKeu]}[tab]||[vVoucher,bindVoucher];
+  try{const V={beranda:[vBeranda,bindBeranda],nota:[vNota,bindNota],voucher:[vVoucher,bindVoucher],posting:[vPosting,bindPosting],member:[vMember,bindMember],pelanggan:[vPelanggan,bindPelanggan],staf:[vStaf,bindStaf],mahjong:[async()=>await vMj()+await vJuara(),bindMj],keuangan:[vKeu,bindKeu]}[tab]||[vVoucher,bindVoucher];
     const perluMfa=hub()&&!mfaOk();if(perluMfa&&!mf.tahap)muatMfa();
     const t0=tab;const html=await V[0]();if(!user||!sum)return;
     if(tab!==t0)return;   // tab sudah diganti selagi memuat (mis. Beranda lambat): jangan timpa layar baru   // sesi habis selagi memuat: layar masuk sudah tampil, jangan ditimpa
@@ -654,6 +654,7 @@ async function boot(){if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){r
   sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-admin-auth"},...(window.Gerak?{global:{fetch:Gerak.fetchBatas(20000)}}:{})}); // batas waktu jaringan: "Sinyal lemah, coba lagi."
   try{const t=await q(sb.from("kk_tiers").select("*").order("min_total",{ascending:false}));if(t.length)tiers=t.map(x=>[x.min_total,x.pulls])}catch(e){}
   await start()}
+const {vJuara,bindJuara}=window.koiJuara({$,rpc,toast,errMsg,render,owner,mfaOk});
 const {vKeu,bindKeu,muatSaran}=window.koiKeuangan({$,G,esc,rp,rpc,toast,errMsg,head,render,owner,mfaOk,terkunci,tglWita});
 boot();
 })();
