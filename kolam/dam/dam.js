@@ -16,10 +16,24 @@
   // Bidak: cakram bercap koi merek. Merah = cakram krem bercincin merah + koi gelap; emas = cakram hijau bercincin emas + koi terang
   // (gambar asli dari assets/koi, dipilih lewat kelas .dm-w1 / .dm-w2 di dam.css). Raja = koi mengecil + mahkota di atasnya.
   var KOI = '" href="../../assets/koi/logo-koi-', KOTAK = '.webp" x="6" y="10" width="28" height="20"/>';
-  var BIDAK_ISI = '<circle class="bd-bayang" cx="20" cy="22.6" r="16.4"/><circle class="bd-badan" cx="20" cy="20" r="16.4"/><circle class="bd-alur" cx="20" cy="20" r="14.6"/>' +
-    '<g class="bd-koi"><image class="bd-k1' + KOI + 'gelap' + KOTAK + '<image class="bd-k2' + KOI + 'terang' + KOTAK + '</g>' +
-    '<g class="bd-mahkota"><path transform="translate(20 4.5) scale(.62) translate(-20 -11.4)" d="M11.6 26.4L9.6 14.6l5.6 4.4L20 11.4l4.8 7.6 5.6-4.4-2 11.8z"/></g>';
+  // Set Polos (bawaan): cakram berbunga teratai enam kelopak. Dua bentuk digambar sekaligus; dam.css memperlihatkan satu saja.
+  var KELOPAK = [0, 60, 120, 180, 240, 300].map(function (a) { return '<ellipse cx="20" cy="13.4" rx="3" ry="5.4" transform="rotate(' + a + ' 20 20)"/>'; }).join("");
+  var BIDAK_ISI = '<circle class="bd-bayang" cx="20" cy="22.6" r="16.4"/><circle class="bd-badan" cx="20" cy="20" r="16.4"/><g class="bd-s-polos"><circle class="bd-alur" cx="20" cy="20" r="12.6"/><g class="bd-kelopak">' + KELOPAK + '<circle class="bd-inti" cx="20" cy="20" r="2.8"/></g>' +
+    '<g class="bd-ml"><circle class="bd-cincin" cx="20" cy="20" r="12.6"/><path d="M11.6 26.4L9.6 14.6l5.6 4.4L20 11.4l4.8 7.6 5.6-4.4-2 11.8z"/></g></g>' +
+    '<g class="bd-s-koi"><circle class="bd-alur2" cx="20" cy="20" r="14.6"/><g class="bd-koi"><image class="bd-k1' + KOI + 'gelap' + KOTAK + '<image class="bd-k2' + KOI + 'terang' + KOTAK + '</g>' +
+    '<g class="bd-mahkota"><path transform="translate(20 4.5) scale(.62) translate(-20 -11.4)" d="M11.6 26.4L9.6 14.6l5.6 4.4L20 11.4l4.8 7.6 5.6-4.4-2 11.8z"/></g></g>';
   var BIDAK = '<svg viewBox="0 0 40 40" aria-hidden="true">' + BIDAK_ISI + '</svg>';
+  /* Set bidak: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). Warna dan bentuk tiap set di CSS (.dm-b-<id>). */
+  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Bidak mengganti bentuk dan warnanya. Efek gerak membuat langkah lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".dm-bingkai",
+    grup: [{ kunci: "dm-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena },
+      { kunci: "dm-bidak", awalan: "dm-b-", sebutan: "Bidak", daftar: [
+    { id: "polos", nama: "Polos", tingkat: "Bawaan", butuh: 0, efek: "Cakram merah dan emas berbunga teratai." },
+    { id: "koi", nama: "Koi", tingkat: "Bagus", butuh: 3, efek: "Cakram bercap koi merah dan koi emas." },
+    { id: "pernis", nama: "Pernis Emas", tingkat: "Langka", butuh: 30, efek: "Cakram koi berlapis gading dan pernis hitam, bercincin emas." }
+  ],
+    contoh: function () { return '<b class="dm-w1">' + BIDAK + '</b><b class="dm-w2">' + BIDAK + '</b>'; } }],
+    efek: { kunci: "dm-efek", daftar: KOS.EFEK } });
+
 
   /* ---------- teks ---------- */
   function nama(p) { return G.mode === "komputer" ? (p === 1 ? "Kamu" : "Komputer") : p === 1 ? "Merah" : "Emas"; }
@@ -62,6 +76,7 @@
     app.innerHTML = R.kepala(JUDUL) + '<section class="gm-lobi">' + lanjut +
       '<h2>Lawan komputer</h2><div class="gm-pilih">' + lawan + '</div>' +
       '<h2>Main bareng</h2><div class="gm-pilih"><button type="button" class="btn ghost" data-aksi="berdua"><b>Berdua di satu HP</b><span>Merah di bawah dan jalan duluan, lalu gantian.</span></button></div>' +
+      '<button type="button" class="btn ghost sm" data-aksi="bidak">Tampilan</button>' +
       '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' +
       '<p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>';
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial(JUDUL, TUTOR); }
@@ -249,6 +264,7 @@
     else if (a === "berdua") mulai("berdua");
     else if (a === "lanjut") { var d = muatSimpan(); if (d) { G = d; pesan = ""; bukaMain(); } else lobi(); }
     else if (a === "cara") R.tutorial(JUDUL, TUTOR);
+    else if (a === "bidak") Kos.buka();
     else if (a === "petunjuk") petunjuk();
     else if (a === "urung") urung();
     else if (a === "ulang") R.tanya("Mulai ulang dari awal? Semua bidak kembali ke tempatnya.", "Mulai ulang", "Batal").then(function (ya) { if (ya) gameBaru(G.mode, G.level); });
