@@ -1,9 +1,11 @@
 // Halaman coba Jendela Tangan: 3 foto -> struk Kopitiam 98. Tanpa akun, tanpa kirim data: semua gambar tetap di perangkat ini.
 const J=BoothJendela,K=BoothKamera,SB=StrukBingkai,app=document.getElementById("app"),$=i=>document.getElementById(i),tunda=ms=>new Promise(r=>setTimeout(r,ms));
 const FW=1280,FH=960,JUMLAH=3,S={layar:"mulai",foto:[],hasil:[],ke:0,arah:"v",jendela:[],isi:[],sibuk:false,sesi:0};
-let pelacak=null,janji=null,cadangan=false;
-const siapkanPelacak=()=>janji||(janji=(async()=>{const V=await import("./mesin/vision_bundle.mjs"),files={wasmLoaderPath:new URL("mesin/vision_wasm_internal.js",import.meta.url).href,wasmBinaryPath:new URL("mesin/vision_wasm_internal.wasm",import.meta.url).href};
-  for(const delegate of["GPU","CPU"])try{pelacak=await V.PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:new URL("mesin/pose_landmarker_lite.task",import.meta.url).href,delegate},runningMode:"VIDEO",numPoses:1});return}catch(e){console.warn(delegate,e)}
+let pelacak=null,janji=null,cadangan=false,alat="",pernahTangan=false,siapSejak=0;
+const TANGAN={runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.4,minHandPresenceConfidence:.4,minTrackingConfidence:.4};
+const siapkanPelacak=(urutan=["GPU","CPU"])=>janji||(janji=(async()=>{const V=await import("./mesin/vision_bundle.mjs"),files={wasmLoaderPath:new URL("mesin/vision_wasm_internal.js",import.meta.url).href,wasmBinaryPath:new URL("mesin/vision_wasm_internal.wasm",import.meta.url).href};
+  for(const delegate of urutan)try{const sisi=[];for(let n=0;n<2;n++){const m=await V.HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:new URL("mesin/hand_landmarker.task",import.meta.url).href,delegate},...TANGAN}),c=J.kanvas(256,256);c.getContext("2d").fillRect(0,0,256,256);m.detectForVideo(c,performance.now());sisi.push({m,c,i:0})} // pemanasan: deteksi pertama bisa beberapa detik, jadi dilakukan selagi pemuat tampil
+      pelacak=sisi;alat=delegate;siapSejak=performance.now();return}catch(e){console.warn(delegate,e)}
   cadangan=true})().catch(e=>{console.warn(e);cadangan=true})); // pelacak gagal: tarik jari di layar tetap jalan
 const koi=`<svg class="langkah" viewBox="0 0 64 40" aria-hidden="true" shape-rendering="crispEdges">`;
 const L1=koi+`<path d="M6 34V16h5V8h4v12h9v14zM58 34V16h-5V8h-4v12h-9v14z" fill="#F2B632" stroke="#1B1410" stroke-width="2"/></svg>`,L2=koi+`<path d="M15 6h34v24H15z" fill="#fff" stroke="#1B1410" stroke-width="2"/><path d="M15 6h34v6H15z" fill="#C4281F"/><path d="M4 36V20h8v16zM60 36V20h-8v16z" fill="#F2B632" stroke="#1B1410" stroke-width="2"/></svg>`,L3=koi+`<path d="M6 4h52v32H6z" fill="#0E4D32" stroke="#1B1410" stroke-width="2"/><path d="M32 9h20v16H32z" fill="#fff" stroke="#1B1410" stroke-width="2"/><path d="M39 13h6v6h-6zM36 19h12v6H36zM16 17h7v7h-7zM12 24h15v12H12z" fill="#F2B632"/></svg>`;
@@ -17,7 +19,7 @@ mulai(){K.tutup();app.innerHTML=jendelaUI("Jendela Tangan",`<ol class="tiga"><li
 async kamera(){const sesi=S.sesi;S.jendela=[];S.isi=[];S.sibuk=false;
   app.innerHTML=`<section class="w kam"><h1><span id="jdl">Foto ${S.ke+1} dari ${JUMLAH}</span></h1><div class="layar"><video id="vid" playsinline muted></video><canvas id="cv" width="${FW}" height="${FH}" aria-label="Kamera. Tarik jari di sini untuk membuat jendela."></canvas><div id="hitung" aria-hidden="true"></div><div id="muat"><i></i><p>Teh sedang ditarik, sebentar ya</p></div></div>
 <p class="kata" id="kata" role="status" aria-live="polite"></p><div class="tombol"><button type="button" id="balik">Kembali</button><button type="button" id="hapus" disabled>Hapus jendela</button><button type="button" class="utama" id="jepret">Foto sekarang</button></div></section>`;
-  const v=$("vid"),x=$("cv").getContext("2d"),tahan=J.penahan();let tarik=null,sentuh=null,terakhir=-1,mulai=0,pernah=false,hidup=null;
+  const v=$("vid"),x=$("cv").getContext("2d"),tahan=J.penahan();let tarik=null,sentuh=null,terakhir=-1,mulai=0,hidup=null,tangan=[],lagi=0;
   const hidupkan=()=>sesi===S.sesi&&v.isConnected,kata=s=>{const k=$("kata");if(k&&k.textContent!==s)k.textContent=s};
   $("balik").onclick=()=>{if(!S.sibuk)ke(S.hasil.filter(Boolean).length===JUMLAH?"jadi":"mulai")};$("hapus").onclick=()=>{S.jendela.pop();tahan.ulang();segar()};
   const segar=()=>{$("hapus").disabled=!S.jendela.length||S.sibuk;$("jepret").disabled=S.sibuk;$("balik").disabled=S.sibuk;$("jepret").textContent=S.jendela.length?"Foto sekarang":"Foto tanpa jendela"};segar();
@@ -25,6 +27,9 @@ async kamera(){const sesi=S.sesi;S.jendela=[];S.isi=[];S.sibuk=false;
   siapkanPelacak().then(()=>{if(hidupkan())$("muat").hidden=true});
   const bingkai=()=>{const w=v.videoWidth,h=v.videoHeight,r=Math.max(FW/w,FH/h),sw=FW/r,sh=FH/r;return{sx:(w-sw)/2,sy:(h-sh)/2,sw,sh,w,h}};
   const potret=()=>{const c=J.kanvas(FW,FH),y=c.getContext("2d"),b=bingkai();y.translate(FW,0);y.scale(-1,1);y.drawImage(v,b.sx,b.sy,b.sw,b.sh,0,0,FW,FH);return c};
+  // Satu sisi gambar, hasilnya dalam 0..1 dari yang dilihat tamu (sudah dicermin). Tidak ketemu: bingkai berikutnya pakai potongan lain.
+  const cari=(s,n,b)=>{const q=J.potong(s.i,n,b.sw,b.sh),c=s.c,p=Math.round(Math.min(640,q.w));if(c.width!==p)c.width=c.height=p;c.getContext("2d").drawImage(v,b.sx+q.x,b.sy+q.y,q.w,q.h,0,0,p,p);
+    const T=s.m.detectForVideo(c,performance.now()).landmarks;if(!T.length)s.i=(s.i+1)%J.POTONG.length;return T.map(T=>T.map(r=>({x:1-(q.x+r.x*q.w)/b.sw,y:(q.y+r.y*q.h)/b.sh})))};
   const efekBaru=()=>J.EFEK[(S.ke*J.MAKS+S.jendela.length)%J.EFEK.length];
   const tambah=q=>{if(S.jendela.length>=J.MAKS||S.sibuk)return;S.jendela.push({q,efek:efekBaru()});segar();if(S.jendela.length===J.MAKS)foto()};
   const titik=e=>{const r=$("cv").getBoundingClientRect();return{x:(e.clientX-r.x)/r.width,y:(e.clientY-r.y)/r.height}},c=$("cv");
@@ -44,10 +49,15 @@ async kamera(){const sesi=S.sesi;S.jendela=[];S.isi=[];S.sibuk=false;
     S.jendela.forEach((j,i)=>{let isi=S.isi[i]||null;if(i===S.aktif&&!isi){if(!S.kini||t-S.kini.t>70||S.kini.i!==i)S.kini={i,t,c:J.olah(potret(),j.efek,640,480)};isi=S.kini.c}J.lukis(x,FW,FH,j,isi,{aktif:i===S.aktif})});
     if(S.sibuk)return;if(S.jendela.length>=J.MAKS)return;
     if(sentuh){J.lukis(x,FW,FH,{q:sentuh,efek:efekBaru()},null,{sudut:1});return}
-    if(pelacak&&v.currentTime!==terakhir){terakhir=v.currentTime;let badan=null;try{const R=pelacak.detectForVideo(v,t);badan=R.landmarks&&R.landmarks[0]}catch(e){pelacak=null;cadangan=true}
-      const p=badan&&badan.map(q=>({x:(q.x*b.w-b.sx)/b.sw,y:(q.y*b.h-b.sy)/b.sh,visibility:q.visibility}));S.lacak=tahan.langkah(J.dariBadan(p,true),t);if(S.lacak.q)pernah=true;if(S.lacak.kunci){const q=S.lacak.q;S.lacak=null;tambah(q);return}}
+    if(pelacak&&v.currentTime!==terakhir&&t>=lagi){terakhir=v.currentTime;const t0=performance.now();let H=[[],[]];try{H=pelacak.map((s,n)=>cari(s,n,b))}catch(e){console.warn(e);pelacak=null;cadangan=true}
+      lagi=t+Math.min(120,(performance.now()-t0)*1.6); // perangkat lambat: beri jeda supaya gambar kamera tetap lancar
+      tangan=J.satukan(...H);if(tangan.length)pernahTangan=true;
+      S.lacak=tahan.langkah(J.dariTangan(tangan),t);if(S.lacak.kunci){const q=S.lacak.q;S.lacak=null;tambah(q);return}}
+    // GPU sebagian iPad/HP bisa jalan tanpa galat tapi tidak pernah menemukan tangan: sekali saja, pindah ke CPU.
+    if(alat==="GPU"&&!pernahTangan&&t-Math.max(mulai,siapSejak)>8000){const L=pelacak;pelacak=null;alat="";janji=null;siapkanPelacak(["CPU"]).then(()=>{try{L&&L.forEach(s=>s.m.close())}catch(_){}})}
     if(S.lacak&&S.lacak.q)J.lukis(x,FW,FH,{q:S.lacak.q,efek:efekBaru()},null,{sudut:1,maju:S.lacak.maju});
-    kata(S.lacak&&S.lacak.q?"Tahan sebentar, jangan gerak":S.jendela.length?"Bikin satu jendela lagi, atau tekan Foto sekarang":cadangan?"Tarik jari di layar untuk bikin jendela":!pernah&&t-mulai>9000?"Mundur sedikit sampai dua tangan kelihatan. Bisa juga tarik jari di layar.":"Angkat dua tangan, bentuk kotak dengan jempol dan telunjuk")
+    for(const T of tangan)for(const i of[4,8]){x.beginPath();x.arc(T[i].x*FW,T[i].y*FH,15,0,7);x.fillStyle="#F2B632";x.fill();x.lineWidth=5;x.strokeStyle="#1B1410";x.stroke()} // tanda: ujung jari sudah terbaca
+    kata(S.lacak&&S.lacak.q?"Tahan sebentar, jangan gerak":cadangan?"Tarik jari di layar untuk bikin jendela":tangan.length===1?"Satu tangan sudah kelihatan. Angkat satu lagi.":tangan.length>1&&!S.jendela.length?"Jauhkan kedua tangan sampai jadi kotak":S.jendela.length?"Bikin satu jendela lagi, atau tekan Foto sekarang":siapSejak&&t-Math.max(mulai,siapSejak)>12000&&!pernahTangan?"Tangannya belum kelihatan. Coba di tempat yang lebih terang, atau tarik jari di layar.":"Angkat dua tangan, bentuk kotak dengan jempol dan telunjuk")
   })(performance.now())},
 async jadi(){K.tutup();app.innerHTML=jendelaUI("Struk kalian",`<div class="susun ${S.arah}"><div class="lihat" id="lihat"></div><div class="sisi"><p>Kurang suka satu foto? Ketuk untuk mengulang.</p><div class="mini" id="mini"></div><button type="button" class="utama" id="simpan">Simpan gambar</button><button type="button" id="lagi">Main lagi</button></div></div>`,"akhir");
   S.hasil.forEach((c,i)=>{const b=document.createElement("button");b.type="button";b.setAttribute("aria-label","Ulangi foto "+(i+1));const k=J.kanvas(320,240);k.getContext("2d").drawImage(c,0,0,320,240);b.append(k,Object.assign(document.createElement("span"),{textContent:"Ulangi foto "+(i+1)}));b.onclick=()=>{S.hasil[i]=null;S.ke=i;ke("kamera")};$("mini").append(b)});
@@ -56,5 +66,5 @@ async jadi(){K.tutup();app.innerHTML=jendelaUI("Struk kalian",`<div class="susun
   catch(e){console.error(e);return galat("Bingkai struknya gagal dimuat. Fotonya masih ada, coba lagi.","jadi")}
   $("simpan").onclick=()=>S.struk.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="kopitiam-98.jpg";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},"image/jpeg",.92)}};
 function galat(s,balik="kamera"){K.tutup();S.sesi++;S.layar="galat";app.innerHTML=jendelaUI("Sebentar",`<p class="besar" role="alert"></p><button type="button" class="utama" id="coba">Coba lagi</button>`,"buka");app.querySelector("[role=alert]").textContent=s;$("coba").onclick=()=>ke(balik)}
-window.CobaJendela={S,ke,get pelacak(){return pelacak},get cadangan(){return cadangan}};
+window.CobaJendela={S,ke,get pelacak(){return pelacak},get alat(){return alat},get cadangan(){return cadangan}};
 SB.muatDaftar().catch(()=>{});ke("mulai");
