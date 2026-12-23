@@ -3,7 +3,8 @@
 .gm-kos .gm-kos-cap{margin-top:8px;font-weight:700}
 .gm-kos-daftar{display:grid;gap:8px;margin-top:12px}
 .gm-kos-daftar .btn{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;justify-items:start;text-align:left;text-transform:none;letter-spacing:0;padding:8px 10px 8px 8px;min-height:80px}
-.gm-kos-contoh{display:grid;grid-template-columns:1fr 1fr;gap:2px;align-items:center;width:64px;height:64px;padding:3px;border:3px solid var(--line);border-radius:8px;background:var(--gm-kos-alas,#8A5A3C)}
+.gm-kos-contoh{display:grid;grid-template-columns:1fr 1fr;gap:1px;align-items:center;width:64px;height:64px;padding:1px;border:3px solid var(--line);border-radius:8px;background:var(--gm-kos-alas,#8A5A3C)}
+.gm-kos-contoh b{display:block;min-width:0}
 .gm-kos-contoh svg{width:100%;height:auto;display:block;overflow:visible}
 .gm-kos-teks{display:grid;gap:1px;min-width:0}
 .gm-kos-teks b{font:700 18px/1.2 var(--f-display);letter-spacing:.04em;text-transform:uppercase}
