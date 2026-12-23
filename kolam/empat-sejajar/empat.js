@@ -15,9 +15,20 @@
   // Tutup cup teh dilihat dari atas, bercap koi merek. Merah = tutup krem bercincin merah + koi gelap; emas = tutup hijau bercincin emas + koi terang
   // (gambar asli dari assets/koi, dipilih lewat kelas .es-w1 / .es-w2 di empat.css; beda warna tutup, cincin, dan ikan).
   var KOI = '" href="../../assets/koi/logo-koi-', KOTAK = '.webp" x="6" y="10" width="28" height="20"/>';
-  var CUP_ISI = '<circle class="cu-bayang" cx="21.5" cy="22" r="16"/><circle class="cu-tutup" cx="20" cy="20" r="16"/><circle class="cu-cincin" cx="20" cy="20" r="14.2"/>' +
-    '<image class="cu-k1' + KOI + 'gelap' + KOTAK + '<image class="cu-k2' + KOI + 'terang' + KOTAK;
+  var CUP_ISI = '<circle class="cu-bayang" cx="21.5" cy="22" r="16"/><circle class="cu-tutup" cx="20" cy="20" r="16"/><g class="cu-s-polos"><circle class="cu-teh" cx="20" cy="20" r="11"/><path class="cu-kilap" d="M7.6 16.5A13 13 0 0 1 15 8"/>' +
+    '<g class="cu-daun"><path d="M20 12.5c5.2 3.4 5.2 10 0 15c-5.2-5-5.2-11.6 0-15z"/><path d="M20 16v8"/></g>' +
+    '<g class="cu-boba"><circle cx="20" cy="15.4" r="3"/><circle cx="15.6" cy="22.6" r="3"/><circle cx="24.4" cy="22.6" r="3"/></g></g>' +
+    '<g class="cu-s-koi"><circle class="cu-cincin" cx="20" cy="20" r="14.2"/><image class="cu-k1' + KOI + 'gelap' + KOTAK + '<image class="cu-k2' + KOI + 'terang' + KOTAK + '</g>';
   var CUP = '<svg viewBox="0 0 40 40" aria-hidden="true">' + CUP_ISI + '</svg>';
+  /* Set cup: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). Warna dan bentuk tiap set di CSS (.es-b-<id>). */
+  var Kos = window.GameKosmetik.buat({ kunci: "es-bidak", awalan: "es-b-", sebutan: "Cup", ket: "Cup hanya mengganti tampilan, tidak membantu menang. Terbuka dari cap belanja di Toko Teh Tjap Dua Koi.",
+    daftar: [
+    { id: "polos", nama: "Polos", tingkat: "Bawaan", butuh: 0, efek: "Cup teh merah bertanda daun dan cup emas bertanda boba." },
+    { id: "koi", nama: "Koi", tingkat: "Bagus", butuh: 3, efek: "Tutup cup bercap koi merah dan koi emas." },
+    { id: "pernis", nama: "Pernis Emas", tingkat: "Langka", butuh: 30, efek: "Tutup cup koi berlapis gading dan pernis hitam, bercincin emas." }
+  ],
+    contoh: function () { return '<b class="es-w1">' + CUP + '</b><b class="es-w2">' + CUP + '</b>'; } });
+
 
   /* ---------- teks ---------- */
   function atur() { var a = R.muat(K_ATUR) || {}; return { duluan: a.duluan === 2 ? 2 : 1 }; }
@@ -58,6 +69,7 @@
       '<h2>Main bareng</h2><div class="gm-pilih"><button type="button" class="btn ghost" data-aksi="berdua"><b>Berdua di satu HP</b><span>Cup merah lawan cup emas, gantian menaruh.</span></button></div>' +
       '<h2 id="es-a1">Yang jalan duluan</h2><div class="gm-alat" role="group" aria-labelledby="es-a1">' + duluan + '</div>' +
       '<p class="small muted">Lawan komputer, kamu memegang cup merah.</p>' +
+      '<button type="button" class="btn ghost sm" data-aksi="bidak">Cup</button>' +
       '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' +
       '<p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>';
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial(JUDUL, TUTOR); }
@@ -246,6 +258,7 @@
     else if (a === "duluan") { R.simpan(K_ATUR, { duluan: +b.dataset.p === 2 ? 2 : 1 }); R.Bunyi.tik(); lobi(); app.querySelector('[data-aksi="duluan"][aria-pressed="true"]').focus(); }
     else if (a === "lanjut") { var d = muatSimpan(); if (d) { G = d; pesan = ""; bukaMain(); } else lobi(); }
     else if (a === "cara") R.tutorial(JUDUL, TUTOR);
+    else if (a === "bidak") Kos.buka();
     else if (a === "petunjuk") petunjuk();
     else if (a === "urung") urung();
     else if (a === "ulang") R.tanya("Mulai ulang dari awal? Semua cup diangkat dari nampan.", "Mulai ulang", "Batal").then(function (ya) { if (ya) R.gerbang("empat-sejajar").then(function (boleh) { if (!boleh) return; baru(); }); });

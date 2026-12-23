@@ -37,12 +37,25 @@
 
 /* tutup cup bercap koi (bentuk dari empat.js): merah = krem bercincin merah + koi gelap, emas = hijau bercincin emas + koi terang */
 .cu-bayang{fill:rgb(0 0 0 / .32)}
-.cu-tutup{fill:#F6EFDF;stroke:var(--es-tinta);stroke-width:1.6}
-.cu-cincin{fill:none;stroke:#B3262E;stroke-width:2.4}
+/* Set cup (.es-b-<id> di body atau di contoh dialog; leluhur terdekat yang menang). Tanpa kelas = Polos. */
+.es-b-koi{--w1-isi:#F6EFDF;--w1-cincin:#B3262E;--w2-isi:#0E4D32;--w2-cincin:#C9A24B}
+.es-b-pernis{--w1-isi:#FFF4D6;--w1-cincin:#D9A52E;--w2-isi:#17110E;--w2-cincin:#B3261E}
+.es-b-polos{--s-polos:inline;--s-koi:none}.es-b-koi,.es-b-pernis{--s-polos:none;--s-koi:inline}
+.cu-s-polos{display:var(--s-polos,inline)}.cu-s-koi{display:var(--s-koi,none)}
+.cu-tutup{fill:var(--w1-isi,var(--es-merah));stroke:var(--es-tinta);stroke-width:1.6}
+.cu-cincin{fill:none;stroke:var(--w1-cincin);stroke-width:2.4}
+.cu-teh{fill:rgb(0 0 0 / .2);stroke:rgb(0 0 0 / .3);stroke-width:1.2}
+.cu-kilap{fill:none;stroke:rgb(255 255 255 / .7);stroke-width:2.2;stroke-linecap:round}
+.cu-daun path{fill:#fff;stroke:var(--es-tinta);stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round}
+.cu-boba{display:none}
+.cu-boba circle{fill:#4A2A14;stroke:var(--es-tinta);stroke-width:1}
+.es-w2 .cu-teh{fill:rgb(255 255 255 / .38);stroke:rgb(0 0 0 / .22)}
+.es-w2 .cu-daun{display:none}
+.es-w2 .cu-boba{display:inline}
 .cu-k2,.es-w2 .cu-k1{display:none}
 .es-w2 .cu-k2{display:inline}
-.es-w2 .cu-tutup{fill:#0E4D32}
-.es-w2 .cu-cincin{stroke:#C9A24B}
+.es-w2 .cu-tutup{fill:var(--w2-isi,var(--es-emas))}
+.es-w2 .cu-cincin{stroke:var(--w2-cincin)}
 
 /* pemain */
 .es-sisi{display:grid;gap:10px;min-width:0;align-content:start}
