@@ -70,9 +70,9 @@ const T={
       <div class="angka-kisi">${[["QRIS diterima (30 hari)",rp(x.qris_rupiah)],["Tiket QRIS",angka(x.qris)],["Bukti menunggu",angka(x.qris_waiting)],
         ["Tiket poin",angka(x.poin)],["Poin terpakai",angka(x.points)],["Voucher terpakai",angka(x.voucher_used)],["Tiket belum dipakai",angka(x.unused)]]
         .map(([l,v])=>`<div><b>${v}</b><span>${l}</span></div>`).join("")}</div></section>
-      <section class="card"><h2>Buat voucher</h2><p class="small muted">Voucher = kode tiket gratis sekali pakai, diketik pelanggan di iPad booth.</p>
+      <section class="card"><h2>Buat voucher</h2><p class="small muted">Voucher = kode tiket gratis sekali pakai, diketik pelanggan di iPad booth. Pelanggan memilih sendiri struk biasa atau Struk Hidup.</p>
       <form id="fv" class="form-tema"><label>Jumlah (1-50)<input id="v-n" type="number" min="1" max="50" value="1" required></label>
-        <label>Catatan<input id="v-cat" maxlength="200" placeholder="mis. hadiah IG giveaway"></label><label class="cek"><input id="v-hidup" type="checkbox"> Termasuk Struk Hidup (video)</label><button class="btn penuh">Buat voucher</button></form>
+        <label>Catatan<input id="v-cat" maxlength="200" placeholder="mis. hadiah IG giveaway"></label><button class="btn penuh">Buat voucher</button></form>
       ${S.vbaru?`<p class="small">Kode baru (salin sekarang):</p><p class="kode">${S.vbaru.map(esc).join(" · ")}</p>`:""}</section>
       <section class="card"><h2>Tiket terbaru</h2>${d.tickets.length?`<ul class="daftar">${d.tickets.map(t=>`<li><span><span class="kode">${esc(t.code)}</span> · ${CARA[t.method]||t.method}${t.method==="qris"?" "+rp(t.amount):t.method==="poin"?" "+t.points+" poin":""}${t.nickname?" · "+esc(t.nickname):""}<br>
         <span class="small muted">${waktu(t.created_at)}${t.used_at?" · dipakai "+waktu(t.used_at):""}${t.note?" · "+esc(t.note):""}</span></span>
@@ -217,7 +217,7 @@ function bMem(){
     const n=await rpc("booth_cleanup_done");await rpc("booth_proof_cleanup_done");S.mem=await rpc("booth_admin_memories",{p_limit:100});
     toast(`${daftar.length+bukti.length} berkas dihapus, ${n} memori ditandai`)})}
 function bTiket(){const f=$("fv");if(f)f.onsubmit=e=>{e.preventDefault();
-    coba(async()=>{S.vbaru=await rpc("booth_voucher_create",Object.assign({p_count:Number($("v-n").value),p_note:$("v-cat").value},$("v-hidup").checked?{p_hidup:true}:{}));S.tk=await rpc("booth_admin_tickets",{p_limit:100})},"Voucher dibuat")};
+    coba(async()=>{S.vbaru=await rpc("booth_voucher_create",{p_count:Number($("v-n").value),p_note:$("v-cat").value});S.tk=await rpc("booth_admin_tickets",{p_limit:100})},"Voucher dibuat")};
   document.querySelectorAll("[data-batal]").forEach(b=>b.onclick=()=>{const alasan=prompt("Alasan membatalkan tiket ini? (min. 3 huruf)");if(!alasan)return;
     coba(async()=>{await rpc("booth_ticket_cancel",{p_id:b.dataset.batal,p_note:alasan});S.tk=await rpc("booth_admin_tickets",{p_limit:100})},"Tiket dibatalkan")})}
 function bAtur(){const f=$("fs");if(!f)return;f.onsubmit=e=>{e.preventDefault();

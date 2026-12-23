@@ -17,7 +17,7 @@ async function buka(video,hadap){
   tutup(); // iOS tidak bisa membuka dua kamera sekaligus
   try{
     stream=await navigator.mediaDevices.getUserMedia({audio:false,
-      video:{facingMode:{ideal:hadap},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}}});
+      video:{facingMode:{ideal:hadap},width:{ideal:1920},height:{ideal:1440},frameRate:{ideal:30}}}); // 4:3 = sensor utuh seperti aplikasi Kamera; 16:9 memotongnya
     hadapAktif=hadap;
   }catch(e){
     const n=e&&e.name;
@@ -32,8 +32,9 @@ async function buka(video,hadap){
 function tutup(){if(stream){for(const t of stream.getTracks())t.stop();stream=null;hadapAktif=null}}
 // Lensa fisheye memakai bidang kamera selebar mungkin: sensor 4:3 utuh dan zoom terkecil. Kamera yang menolak tetap jalan seperti biasa.
 async function lebarkan(ya){const k=stream&&stream.getVideoTracks()[0];if(!k||!k.applyConstraints)return;
-  try{await k.applyConstraints({width:{ideal:1920},height:{ideal:ya?1440:1080},frameRate:{ideal:30}});
-    const z=ya&&k.getCapabilities&&k.getCapabilities().zoom;if(z&&z.min<1)await k.applyConstraints({advanced:[{zoom:z.min}]})}catch(e){}}
+  try{await k.applyConstraints({width:{ideal:1920},height:{ideal:1440},frameRate:{ideal:30}});
+    const z=ya&&k.getCapabilities&&k.getCapabilities().zoom;if(z&&z.min<1)await k.applyConstraints({advanced:[{zoom:z.min}]});
+    else if(!ya&&k.getSettings&&k.getSettings().zoom<1)await k.applyConstraints({advanced:[{zoom:1}]})}catch(e){}}
 // Jumlah kamera (label baru lengkap setelah izin diberikan). Gagal = 1.
 async function jumlahKamera(){try{return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput").length}catch(e){return 1}}
 
@@ -51,7 +52,7 @@ function rekam(){
   const mime=mimeRekam();
   if(!mime||!stream||!stream.active)return null;
   let rec;
-  try{rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2500000})}catch(e){return null}
+  try{rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:4000000})}catch(e){return null}
   const potong=[];let gagal=false;
   rec.ondataavailable=e=>{if(e.data&&e.data.size)potong.push(e.data)};
   rec.onerror=()=>{gagal=true};

@@ -48,3 +48,5 @@ test('voucher: struk biasa kecuali pemilik mencentang Struk Hidup; pemanggil lam
   assert.deepEqual((await f()).map(x => x.a), ['p_count integer, p_note text'])
 })
 test('tiket tanpa isi paket tidak membuka Struk Hidup', () => { const b = baca('booth/booth.js'); assert.equal((b.match(/S\.tiketGaya=r\.layouts\|\|\["receipt"\]/g) || []).length, 2); assert.doesNotMatch(b, /r\.layouts\|\|null/) })
+test('hanya voucher yang boleh memilih Struk Hidup gratis; tiket beli mengikuti isi paketnya', () => { const b = baca('booth/booth.js')
+  assert.match(b, /S\.voucher=r\.method==="voucher";ke\(S\.voucher\?"voucher":"arah"\)/); assert.match(b, /S\.voucher=false;ke\("arah"\)/); assert.match(b, /tiketGaya:null,voucher:false,/) })
