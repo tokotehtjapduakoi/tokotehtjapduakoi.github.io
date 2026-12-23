@@ -50,18 +50,23 @@ function dither(rgba,w,h,mutu){const m=MUTU[mutu||g.BOOTH_MUTU]||MUTU.tajam,abu=
       if(m.ke==="atkinson"){tambah(x+d,y,1/8);tambah(x+2*d,y,1/8);tambah(x-d,y+1,1/8);tambah(x,y+1,1/8);tambah(x+d,y+1,1/8);tambah(x,y+2,1/8)}
       else{tambah(x+d,y,7/16);tambah(x-d,y+1,3/16);tambah(x,y+1,5/16);tambah(x+d,y+1,1/16)}}}
   return abu}
-function escpos(rgba,w,h){const abu=dither(rgba,w,h);
+/* Raster 1 bit (hitam = 1), dipakai printer langsung maupun antrean cetak. */
+function raster(rgba,w,h){const abu=dither(rgba,w,h),bw=Math.ceil(w/8),bit=new Uint8Array(bw*h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(abu[y*w+x]===0)bit[y*bw+(x>>3)]|=0x80>>(x&7);
+  return bit}
+function escposBit(bit,w,h){
   const bw=Math.ceil(w/8),keluar=[0x1b,0x40]; // ESC @
   // Blok raster besar (256 baris): printer mencetak tiap blok utuh tanpa berhenti-mulai. Blok 24 baris + data BLE yang
   // lebih lambat dari kepala cetak = garis putih melintang di foto (terlihat di uji ODI ZM03, 4 Des 2026).
   for(let y0=0;y0<h;y0+=256){const n=Math.min(256,h-y0);
     keluar.push(0x1d,0x76,0x30,0,bw&255,bw>>8,n&255,n>>8); // GS v 0
-    for(let y=y0;y<y0+n;y++)for(let bx=0;bx<bw;bx++){let b=0;
-      for(let k=0;k<8;k++){const x=bx*8+k;if(x<w&&abu[y*w+x]===0)b|=0x80>>k}keluar.push(b)}
-  }
+    for(let i=y0*bw;i<(y0+n)*bw;i++)keluar.push(bit[i])}
   keluar.push(0x1b,0x64,4); // ESC d 4: majukan 4 baris supaya bisa disobek
   return new Uint8Array(keluar);
 }
+const escpos=(rgba,w,h)=>escposBit(raster(rgba,w,h),w,h);
+/* Nomor antrean besar di atas struk (huruf bawaan printer): kru mencocokkan nomor sebelum menyerahkan. */
+const kepalaNomor=n=>new Uint8Array([0x1b,0x40,0x1b,0x61,1,0x1d,0x21,0x22,...[...String(n)].map(c=>c.charCodeAt(0)&127),0x0a,0x1d,0x21,0,0x0a]);
 
 /* Kanvas struk (+ QR di bawahnya) → kanvas 384 titik. qrSvgUrl: data URL gambar QR (opsional). */
 async function siapkan(cv,qrGambar,teksQr,mm){
@@ -150,6 +155,17 @@ async function cetak(cv,qrGambar,teksQr,salinan=1,mm){
   const c=await siapkan(cv,qrGambar,teksQr,mm),d=c.getContext("2d").getImageData(0,0,c.width,c.height).data,data=escpos(d,c.width,c.height);
   for(let i=0;i<Math.max(1,Math.min(25,salinan|0));i++)await kirim(data);
 }
+/* Antrean cetak: gambar yang sama persis dengan cetak langsung, dikirim sebagai base64 ke alat pemegang printer. */
+async function untukAntre(cv,qrGambar,teksQr,mm){
+  const c=await siapkan(cv,qrGambar,teksQr,mm),bit=raster(c.getContext("2d").getImageData(0,0,c.width,c.height).data,c.width,c.height);let t="";
+  for(let i=0;i<bit.length;i+=8190)t+=btoa(String.fromCharCode(...bit.subarray(i,i+8190))); // kelipatan 3: potongan base64 bisa disambung
+  return {mm:c.width===KERTAS[58]?58:80,tinggi:c.height,bit:t}}
+const dariBase64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function cetakAntre(j,tiapLembar){const w=KERTAS[j.mm],bit=dariBase64(j.bit),data=escposBit(bit,w,j.tinggi),k=kepalaNomor(j.nomor),semua=new Uint8Array(k.length+data.length);
+  semua.set(k);semua.set(data,k.length);
+  for(let i=0;i<j.lembar;i++){if(tiapLembar)tiapLembar(i+1);await kirim(semua)}}
+/* Lepaskan printer supaya alat lain bisa menyambung. */
+function lepas(){const a=alat;tulis=null;try{if(a&&a.gatt&&a.gatt.connected)a.gatt.disconnect()}catch(e){log("lepas gagal",e)}}
 /* Struk sebagai gambar hitam-putih (titik dithering sama persis dengan yang dikirim ke printer) untuk app printer / AirPrint. */
 async function gambarStruk(cv,qrGambar,teksQr,mm){
   const c=await siapkan(cv,qrGambar,teksQr,mm),x=c.getContext("2d"),im=x.getImageData(0,0,c.width,c.height),abu=dither(im.data,c.width,c.height);
@@ -235,5 +251,5 @@ async function cetakUlang(url,layout,atur={}){
     return bagikan(await gambarStruk(cv,null,"",mm),"struk-tjapduakoi.png")}
   return cetakFoto(cv,layout,"foto-booth-"+layout)}
 
-g.BoothCetak={MUTU,tempatQr,KIRIM,kirimKe,cetakUlang,mulai,kirim,log,didukung,sambung,cetak,siapkan,escpos,dither,gambarStruk,bagikan,tersambung,nama,lebar,kertas,aturKertas,KERTAS,lembarFoto,cetakFoto};
+g.BoothCetak={MUTU,raster,escposBit,kepalaNomor,untukAntre,dariBase64,cetakAntre,lepas,tempatQr,KIRIM,kirimKe,cetakUlang,mulai,kirim,log,didukung,sambung,cetak,siapkan,escpos,dither,gambarStruk,bagikan,tersambung,nama,lebar,kertas,aturKertas,KERTAS,lembarFoto,cetakFoto};
 })(typeof window!=="undefined"?window:globalThis);
