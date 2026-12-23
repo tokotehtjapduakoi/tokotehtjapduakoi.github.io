@@ -14,7 +14,7 @@
 .pk-titik{place-self:center;width:12px;height:12px;border-radius:50%;background:var(--ink);box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 3.5px var(--emas);z-index:2}
 /* merek: cap dua koi asli di dasar kolam (di bawah garis dan petak); petak yang sudah diambil menutupinya dengan air */
 .pk-bingkai{position:relative}
-.pk-bingkai::before{content:"";position:absolute;inset:14%;background:url(../../assets/koi/yinyang.webp) center/contain no-repeat;opacity:.3;pointer-events:none}
+.pk-bingkai::before{content:"";position:absolute;inset:14%;background:url(../../assets/koi/dua-koi.webp) center/contain no-repeat;opacity:.3;pointer-events:none}
 .pk-papan{position:relative}
 
 .pk-garis{position:relative;min-width:0;min-height:0;padding:0;border:0;background:none;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
