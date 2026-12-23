@@ -73,7 +73,7 @@
   }
   function baru(mode, level, n, aku) { return { mode: mode, level: level || "sedang", aku: aku, s: I.baru(n) }; }
   function mulai(mode, level) {
-    var a = atur(), jalan = function () { G = baru(mode, level, a.n, mode === "komputer" && !a.duluan ? 2 : 1); pesan = ""; simpan(); bukaMain(); };
+    var a = atur(), jalan = function () { R.gerbang("lima-lampion").then(function (boleh) { if (!boleh) return; G = baru(mode, level, a.n, mode === "komputer" && !a.duluan ? 2 : 1); pesan = ""; simpan(); bukaMain(); }); };
     if (muatSimpan()) R.tanya("Permainan yang tersimpan akan diganti. Mulai yang baru?", "Mulai baru", "Batal").then(function (ya) { if (ya) jalan(); });
     else jalan();
   }
@@ -243,8 +243,8 @@
       var fokus = terakhir() >= 0 ? terakhir() : Math.floor(G.s.n * G.s.n / 2);
       if (besar) els[fokus].scrollIntoView({ block: "center", inline: "center" });
     }
-    else if (a === "ulang") R.tanya("Mulai ulang dari awal? Semua lampion di papan diangkat.", "Mulai ulang", "Batal").then(function (ya) { if (ya) { G = baru(G.mode, G.level, G.s.n, G.aku); pesan = ""; simpan(); bukaMain(); } });
-    else if (a === "lagi") { G = baru(G.mode, G.level, G.s.n, G.aku); pesan = ""; simpan(); bukaMain(); }
+    else if (a === "ulang") R.tanya("Mulai ulang dari awal? Semua lampion di papan diangkat.", "Mulai ulang", "Batal").then(function (ya) { if (ya) R.gerbang("lima-lampion").then(function (boleh) { if (!boleh) return; G = baru(G.mode, G.level, G.s.n, G.aku); pesan = ""; simpan(); bukaMain(); }); });
+    else if (a === "lagi") R.gerbang("lima-lampion").then(function (boleh) { if (!boleh) return; G = baru(G.mode, G.level, G.s.n, G.aku); pesan = ""; simpan(); bukaMain(); });
     else if (a === "lobi") history.back();
   });
   // Tombol kembali (di kepala atau tombol HP): dari papan ke pilihan main; permainan tetap tersimpan.
