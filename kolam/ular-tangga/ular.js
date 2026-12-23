@@ -264,7 +264,7 @@
       r.main++; if (w === 0) r.menang++; rek[kunci] = r; R.simpan(K_REKOR, rek);
     }
     R.umumkan(judul + ". " + urut.map(function (i, k) { return (k + 1) + ". " + nama(i); }).join(", ") + ".");
-    if (manusia) { R.rayakan(kotak); lampion(); } else R.Bunyi.kalah();
+    if (manusia) { R.rayakan(kotak); lampion(); } else R.Bunyi.kalah(); if (manusia && G.mode === "komputer") R.juara("ular-tangga", 1, kotak);
     lagi.focus({ preventScroll: true }); kotak.scrollIntoView({ block: "nearest", behavior: R.ringan() ? "auto" : "smooth" });
   }
   // Momen menang: lima lampion naik sekali (tidak berulang). Mode ringan / kurangi gerakan: tidak ada.
