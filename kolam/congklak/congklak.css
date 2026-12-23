@@ -1,0 +1,85 @@
+/* Congklak Koi · papan. Dasar dari ../kolam.css dan ../game-bersama/rangka.css.
+   Lubang = kolam kecil, lumbung = kolam besar berisi koi, biji = kerikil krem. */
+.gm-congklak{--ck-h:clamp(44px,calc((100dvh - 316px)/9),68px);--ck-kerikil:#F3E7C6;--ck-kerikil-sisi:#B99A52}
+.gm-congklak .app{gap:12px}
+
+.ck-status{margin:0;font:600 18px/1.25 var(--f-display);letter-spacing:.03em;text-wrap:balance;min-height:1.25em}
+.ck-status.ck-g1{color:var(--sr)}
+.ck-pesan{margin:0;min-height:2.8em;line-height:1.4;color:var(--muted)}
+
+.ck-papan{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;padding:10px;
+  background:var(--paper);border:var(--garis);border-radius:22px;box-shadow:var(--bayang);
+  touch-action:manipulation;user-select:none;-webkit-user-select:none}
+
+.ck-lubang,.ck-lumbung{position:relative;display:flex;align-items:center;gap:8px;min-width:0;
+  background:var(--gm-air);color:#fff;border:2.5px solid var(--line);border-radius:999px;
+  box-shadow:inset 0 5px 0 var(--gm-air-dalam)}
+.ck-lubang{grid-row:calc(var(--r) + 2);height:var(--ck-h);padding:0 12px 0 14px;font:inherit;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:transform .16s var(--gm-keluar)}
+.ck-s0{grid-column:1}.ck-s1{grid-column:2;flex-direction:row-reverse;padding:0 14px 0 12px}
+.ck-lubang[aria-disabled="true"]{cursor:default;filter:saturate(.55) brightness(.9)}
+.ck-lubang.ck-boleh{border-color:var(--emas);box-shadow:inset 0 5px 0 var(--gm-air-dalam),0 0 0 2px var(--line)}
+.ck-lubang.ck-boleh:active{transform:scale(.96)}
+@media (hover:hover){.ck-lubang.ck-boleh:hover{filter:brightness(1.12)}}
+.ck-lubang.ck-petunjuk{outline:3px dashed var(--emas);outline-offset:3px}
+.ck-lubang.ck-tembak{background:var(--marun);box-shadow:inset 0 5px 0 #4d121b}
+
+.ck-n{flex:none;min-width:1.4em;text-align:center;font:700 22px/1 var(--f-display);font-variant-numeric:tabular-nums}
+.ck-kosong .ck-n{opacity:.75}
+.ck-biji{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-content:center;gap:3px;max-height:calc(var(--ck-h) - 12px);overflow:hidden}
+.ck-s1 .ck-biji{justify-content:flex-end}
+.ck-biji i{width:10px;height:10px;border-radius:50%;background:var(--ck-kerikil);box-shadow:inset -2px -2px 0 var(--ck-kerikil-sisi);flex:none}
+.ck-biji i:nth-child(3n){transform:translateY(2px)}
+.ck-biji i:nth-child(4n+1){transform:translateY(-1px)}
+
+.ck-lumbung{grid-column:1 / -1;height:calc(var(--ck-h) * 1.2);padding:0 18px 0 8px;border-radius:26px}
+.ck-l1{grid-row:1;flex-direction:row-reverse;padding:0 8px 0 18px}
+.ck-l0{grid-row:9}
+.ck-lumbung img{height:calc(100% - 10px);width:auto;aspect-ratio:1;object-fit:contain;flex:none}
+.ck-lnama{flex:1;min-width:0;font:600 15px/1.2 var(--f-display);letter-spacing:.05em;text-transform:uppercase}
+.ck-l1 .ck-lnama{text-align:right}
+.ck-lumbung .ck-n{font-size:34px;min-width:1.6em}
+/* merek: cap dua koi asli samar di tiap lumbung + garis emas tipis keliling papan (seperti kaleng teh) */
+.ck-lumbung{overflow:hidden}
+.ck-lumbung::after{content:"";position:absolute;left:80%;top:50%;height:170%;aspect-ratio:1;transform:translate(-50%,-50%);background:url(../../assets/koi/dua-koi.webp) center/contain no-repeat;opacity:.22;pointer-events:none}
+.ck-l1::after{left:20%}
+.ck-lumbung>*{position:relative;z-index:1}
+.ck-papan{outline:1.5px solid var(--emas);outline-offset:-6px}
+.ck-lumbung.ck-aktif{border-color:var(--emas);box-shadow:inset 0 5px 0 var(--gm-air-dalam),0 0 0 2px var(--line)}
+
+/* tangan: jumlah biji yang sedang ditabur, berjalan di atas papan */
+.ck-tangan{position:absolute;left:0;top:0;z-index:3;width:38px;height:38px;margin:-19px 0 0 -19px;display:grid;place-items:center;
+  border-radius:50%;background:var(--ck-kerikil);color:var(--hitam);border:2.5px solid var(--line);box-shadow:3px 4px 0 rgb(0 0 0 / .35);
+  font:700 18px/1 var(--f-display);font-variant-numeric:tabular-nums;pointer-events:none;
+  opacity:0;visibility:hidden;will-change:transform;
+  transition:transform 180ms var(--gm-keluar),opacity .15s,visibility 0s .15s}
+.ck-tangan.ck-nampak{opacity:1;visibility:visible;transition:transform 180ms var(--gm-keluar),opacity .15s,visibility 0s}
+
+.gm-alat .btn[aria-pressed="true"]{background:var(--emas);color:var(--hitam)}
+
+/* gambar tutorial */
+.gm-tutor-gambar .tk{fill:var(--gm-air);stroke:var(--line);stroke-width:2.5}
+.gm-tutor-gambar .tka{stroke:var(--emas);stroke-width:4}
+.gm-tutor-gambar .tkm{fill:var(--marun)}
+.gm-tutor-gambar .tb{fill:var(--ck-kerikil);stroke:var(--line);stroke-width:1.2}
+.gm-tutor-gambar .tp{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.gm-tutor-gambar .tpk{fill:var(--ink)}
+
+/* HP diputar / layar pendek dan lebar: papan mendatar seperti congklak asli */
+@media (orientation:landscape) and (max-height:520px){
+  .gm-congklak{--ck-h:clamp(44px,calc((100dvh - 150px)/2),64px)}
+  .gm-congklak .app{max-width:900px}
+  .ck-papan{grid-template-columns:minmax(84px,1fr) repeat(7,minmax(44px,1fr)) minmax(84px,1fr);grid-template-rows:auto auto;gap:8px 6px}
+  .ck-lubang{grid-column:calc(var(--r) + 2);padding:0 6px;justify-content:center;border-radius:20px}
+  .ck-s0{grid-row:2}.ck-s1{grid-row:1}
+  .ck-lubang .ck-biji{display:none}
+  .ck-lumbung{height:auto;grid-row:1 / 3;flex-direction:column;justify-content:center;padding:6px;gap:2px;text-align:center}
+  .ck-l1{grid-column:1}.ck-l0{grid-column:9}
+  .ck-lumbung img{height:36px;margin-bottom:6px}.ck-lnama,.ck-l1 .ck-lnama{flex:none;font-size:14px;text-align:center}
+}
+
+/* HP 320: "LUMBUNG PEMAIN 2" muat satu baris */
+@media (max-width:340px) and (orientation:portrait){.ck-lnama{letter-spacing:0}.ck-lumbung .ck-n{font-size:28px}.ck-lumbung{gap:6px}}
+
+.gm-ringan .ck-lubang{transition:none}
+@media (prefers-reduced-motion:reduce){.ck-lubang,.ck-tangan{transition:none}}

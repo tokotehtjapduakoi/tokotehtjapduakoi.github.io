@@ -1,0 +1,86 @@
+/* Rangka bersama game Kolam Koi. Gaya dasar tetap dari ../kolam.css (tidak diubah); di sini hanya tambahan untuk halaman game. */
+:root{--gm-keluar:cubic-bezier(.16,1,.3,1);--gm-air:#2F6F8F;--gm-air-dalam:#1F5673}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--gm-air:#215A72;--gm-air-dalam:#143C4E}}
+
+::selection{background:var(--emas);color:var(--hitam)}
+.gm :focus-visible,.gm-dialog :focus-visible{outline:3px solid var(--emas);outline-offset:3px}
+.gm{padding-bottom:max(28px,env(safe-area-inset-bottom,0px))}
+.gm-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* kepala: tombol kembali dan bunyi sama-sama 44 px */
+.gm-top{padding:12px 14px}
+.gm-top .brand>div{flex:1;min-width:0}
+.gm-top h1{font-size:clamp(20px,6.4vw,30px);overflow-wrap:normal;word-break:keep-all;hyphens:none;text-wrap:balance}
+.gm-top .tjap{font-size:14px}
+.gm-top .back,.gm-bisu{width:44px;height:44px;flex:none}
+.gm-bisu{display:grid;place-items:center;border-radius:12px;background:transparent;color:var(--krem);border:2px solid color-mix(in srgb,var(--krem) 55%,transparent);cursor:pointer;padding:0}
+.gm-bisu svg{width:22px;height:22px}
+.gm-bisu[aria-pressed="true"]{color:var(--emas);border-color:var(--emas)}
+.gm-bisu:active,.gm-top .back:active{transform:scale(.94)}
+
+/* teks dan tombol: lantai 14 px / 44 px */
+.gm .small,.gm small{font-size:14px}
+/* kartu hasil: angka skor besar, teks badan (bukan serif) */
+.gm-hasil{text-align:center;justify-items:center}
+.gm-hasil h2{font-size:26px;text-wrap:balance}
+.gm-hasil h2::before{display:none}
+.gm-hasil .gm-skor{margin:0;font:700 56px/1 var(--f-display);font-variant-numeric:tabular-nums;color:var(--koi)}
+.gm-hasil p{margin:0;font-family:var(--f-body)}
+.gm-hasil .btn{width:100%}
+.gm-hasil .gm-juara{font-weight:700;text-wrap:balance}
+.gm-jatah{margin:0;text-align:center;font:400 14px/1.4 var(--f-body);text-wrap:balance}
+.gm .btn.sm,.gm-dialog .btn.sm{min-height:44px}
+.gm-alat{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.gm-alat .btn{padding-inline:8px;font-size:15px}
+
+/* lobi: pilihan mode berupa tombol besar, bukan deretan kartu seragam */
+.gm-lobi{display:grid;gap:14px}
+.gm-lobi h2{font-size:22px}
+.gm-pilih{display:grid;gap:10px}
+.gm-pilih .btn{display:grid;gap:2px;text-align:left;padding:12px 16px;text-transform:none;letter-spacing:0}
+.gm-pilih .btn b{font:700 20px var(--f-display);letter-spacing:.04em;text-transform:uppercase}
+.gm-pilih .btn span{font:500 15px/1.35 var(--f-body);opacity:.92}
+
+/* dialog (tutorial, tanya): opacity + visibility lewat @starting-style, tidak menganimasikan display */
+.gm-dialog{border:var(--garis);border-radius:var(--radius);background:var(--paper);color:var(--ink);box-shadow:var(--bayang);
+  padding:20px 18px 16px;width:min(92vw,420px);max-height:88dvh;overflow:auto;overscroll-behavior:contain;
+  opacity:1;transform:none;transition:opacity .22s var(--gm-keluar),transform .22s var(--gm-keluar)}
+@starting-style{.gm-dialog[open]{opacity:0;transform:translateY(14px) scale(.98)}}
+.gm-dialog::backdrop{background:rgb(8 20 14 / .62)}
+.gm-dialog h2{font-size:24px;margin:2px 0 6px;text-wrap:balance}
+.gm-dialog p{margin:0;font-size:16px;line-height:1.5}
+.gm-dialog-aksi{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.gm-dialog-aksi .btn{flex:1 1 120px}
+.gm-tutor-gambar{display:grid;place-items:center;background:var(--soft);border:2px solid var(--line);border-radius:14px;margin-bottom:12px;aspect-ratio:16/9;overflow:hidden}
+.gm-tutor-gambar svg{width:100%;height:100%;display:block}
+.gm-tutor-no{font:600 14px var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.gm-tanya-teks{font-size:17px}
+
+/* momen menang: koi brand melintas satu kali */
+.gm-koi-lewat{position:fixed;left:0;top:38%;width:min(50vw,200px);aspect-ratio:380/205;z-index:60;pointer-events:none;
+  animation:gm-koi 2.6s var(--gm-keluar) both}
+.gm-koi-lewat img{position:absolute;inset:0;width:100%;height:100%}
+.gm-koi-ekor{transform-origin:40% 40%;animation:gm-ekor .43s ease-in-out 6 alternate}
+@keyframes gm-ekor{from{transform:rotate(-7deg)}to{transform:rotate(8deg)}}
+@keyframes gm-koi{0%{transform:translate(-60vw,8vh) rotate(8deg);opacity:0}12%{opacity:1}55%{transform:translate(38vw,-6vh) rotate(-6deg)}88%{opacity:1}100%{transform:translate(130vw,4vh) rotate(6deg);opacity:0}}
+
+/* mode ringan / kurangi gerakan: permainan tetap jalan, efek dipendekkan */
+.gm-ringan .gm-dialog{transition-duration:.01s}
+@media (prefers-reduced-motion:reduce){.gm-dialog{transition:none}.gm-koi-lewat{display:none}}
+
+/* merek Tjap Dua Koi di semua game: cap dua koi (gambar asli assets/koi/dua-koi.webp, tidak digambar ulang)
+   di kepala halaman, di kartu hasil (dicap sekali), dan sebagai tanda toko di kaki halaman */
+.gm-top .brand{position:relative;z-index:1}
+.gm-top::after{content:"";position:absolute;right:-34px;top:50%;width:150px;aspect-ratio:1;translate:0 -50%;rotate:-14deg;
+  background:url(../../assets/koi/dua-koi.webp) center/contain no-repeat;opacity:.34;pointer-events:none}
+.gm-hasil{position:relative;overflow:hidden}
+.gm-hasil>*{position:relative}
+.gm-hasil::before{content:"";position:absolute;right:-30px;bottom:-34px;width:170px;aspect-ratio:1;
+  background:url(../../assets/koi/dua-koi.webp) center/contain no-repeat;opacity:.2;rotate:-12deg;pointer-events:none;
+  animation:gm-cap .5s var(--gm-keluar) .15s backwards}
+@keyframes gm-cap{from{opacity:0;transform:scale(1.5) rotate(16deg)}}
+.gm::after{content:"TOKO TEH TJAP DUA KOI";display:block;margin-top:22px;padding-top:74px;text-align:center;
+  background:url(../../assets/koi/dua-koi.webp) center top/64px no-repeat;font:700 14px var(--f-tjap);letter-spacing:.2em;color:var(--muted)}
+.gm-ringan .gm-hasil::before{animation:none}
+@media (prefers-reduced-motion:reduce){.gm-hasil::before{animation:none}}
+@media (orientation:landscape) and (max-height:480px){.gm::after{display:none}}

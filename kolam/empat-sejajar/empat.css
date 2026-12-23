@@ -1,0 +1,82 @@
+/* Empat Sejajar Teh · papan. Dasar dari ../kolam.css dan ../game-bersama/rangka.css.
+   Nampan kayu dengan 42 tatakan; bidak = tutup cup teh bercap koi merek (cincin merah lawan cincin emas). Gerak memakai transform/opacity. */
+.gm-empat{--es-merah:#D6402E;--es-emas:#F2B544;--es-tinta:#1B1B1B}
+.gm-empat .app{gap:12px}
+.es-meja{display:grid;gap:12px;min-width:0}
+
+.es-status{margin:0;font:600 18px/1.25 var(--f-display);letter-spacing:.03em;text-wrap:balance;min-height:1.25em}
+.es-pesan{margin:0;min-height:1.4em;line-height:1.4;color:var(--muted)}
+
+/* nampan: 7 tombol kolom setinggi papan */
+.es-bingkai{width:min(100%,calc((100dvh - 330px) * 7 / 6));min-width:272px;margin-inline:auto;background:var(--paper);border:var(--garis);border-radius:16px;box-shadow:var(--bayang);
+  padding:6px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.es-papan{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.es-kol{display:grid;min-width:0;margin:0;padding:0;border:0;border-radius:999px;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.es-kol[aria-disabled="true"]{cursor:default}
+@media (hover:hover){.es-kol[aria-disabled="false"]:hover{background:color-mix(in srgb,var(--emas) 20%,transparent)}}
+.es-kol[aria-disabled="false"]:active{background:color-mix(in srgb,var(--emas) 34%,transparent)}
+.es-kol-petunjuk{background:color-mix(in srgb,var(--emas) 24%,transparent)}
+.es-kol:focus-visible{outline-offset:-2px;z-index:3}
+
+.es-lubang{display:block;position:relative;aspect-ratio:1}
+.es-lubang::before{content:"";position:absolute;inset:9%;border-radius:50%;background:color-mix(in srgb,var(--ink) 11%,transparent);box-shadow:inset 0 2px 0 color-mix(in srgb,var(--ink) 16%,transparent)}
+.es-lubang::after{content:"";position:absolute;inset:2%;border-radius:50%;opacity:0;pointer-events:none}
+.es-lubang svg{position:absolute;inset:5%;width:90%;height:90%;display:block;overflow:visible;z-index:1}
+/* cup yang terakhir ditaruh: titik putih kecil di tutupnya */
+.es-akhir::after{inset:auto;left:50%;top:50%;width:16%;height:16%;margin:-34% 0 0 16%;background:#fff;border:1.5px solid var(--es-tinta);opacity:1;z-index:2}
+.es-petunjuk::after{border:3px dashed var(--emas);box-shadow:0 0 0 1.5px var(--es-tinta) inset;opacity:1;animation:es-kedip .7s ease-in-out infinite alternate}
+@keyframes es-kedip{from{opacity:.35}}
+
+/* empat cup pemenang menyala; cup lain meredup */
+.es-papan.es-usai .es-lubang:not(.es-menang) svg{opacity:.42;transition:opacity .35s}
+.es-menang{z-index:2}
+.es-menang::after{inset:1%;margin:0;width:auto;height:auto;background:none;border:0;box-shadow:0 0 0 3px var(--emas),0 0 0 4.5px var(--es-tinta),0 0 16px 6px var(--emas);opacity:1;animation:es-sinar .6s ease-in-out infinite alternate}
+.es-menang svg{animation:es-nyala .6s ease-in-out infinite alternate}
+@keyframes es-sinar{from{opacity:.35}}
+@keyframes es-nyala{to{transform:scale(1.1)}}
+
+/* tutup cup bercap koi (bentuk dari empat.js): merah = krem bercincin merah + koi gelap, emas = hijau bercincin emas + koi terang */
+.cu-bayang{fill:rgb(0 0 0 / .32)}
+.cu-tutup{fill:#F6EFDF;stroke:var(--es-tinta);stroke-width:1.6}
+.cu-cincin{fill:none;stroke:#B3262E;stroke-width:2.4}
+.cu-k2,.es-w2 .cu-k1{display:none}
+.es-w2 .cu-k2{display:inline}
+.es-w2 .cu-tutup{fill:#0E4D32}
+.es-w2 .cu-cincin{stroke:#C9A24B}
+
+/* pemain */
+.es-sisi{display:grid;gap:10px;min-width:0;align-content:start}
+.es-pemain{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.es-pemain li{display:grid;grid-template-columns:32px minmax(0,1fr);column-gap:8px;align-items:center;padding:6px 8px 6px 6px;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:12px;min-width:0}
+.es-pemain svg{width:32px;height:32px;overflow:visible}
+.es-pemain b{font:600 16px/1.2 var(--f-display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.es-pemain li.es-aktif{border-color:var(--emas);background:color-mix(in srgb,var(--emas) 16%,transparent)}
+.es-pemain li.es-aktif svg{animation:es-angguk .9s ease-in-out infinite alternate}
+@keyframes es-angguk{to{transform:translateY(-3px)}}
+
+.es-duluan{display:flex;align-items:center;justify-content:center;gap:8px}
+.es-duluan svg{width:26px;height:26px;flex:none;overflow:visible}
+.gm-alat .btn[aria-pressed="true"]{background:var(--emas);color:var(--hitam)}
+.gm-alat .btn:disabled{opacity:.5;cursor:default}
+
+/* kartu hasil: deret empat cup pemenang */
+.es-deret{display:flex;justify-content:center;gap:6px}
+.es-deret svg{width:44px;height:44px;overflow:visible;animation:es-muncul .5s var(--gm-keluar) both}
+.es-deret svg:nth-child(2){animation-delay:.08s}.es-deret svg:nth-child(3){animation-delay:.16s}.es-deret svg:nth-child(4){animation-delay:.24s}
+@keyframes es-muncul{from{opacity:0;transform:translateY(-22px) scale(.6)}}
+
+/* gambar tutorial */
+.gm-tutor-gambar .tu-nampan{fill:var(--paper);stroke:var(--ink);stroke-width:2}
+.gm-tutor-gambar .tu-lubang{fill:color-mix(in srgb,var(--ink) 11%,transparent)}
+.gm-tutor-gambar .tu-sorot{fill:none;stroke:var(--emas);stroke-width:3.5;stroke-dasharray:6 4}
+
+/* HP diputar / layar pendek dan lebar: nampan di kiri, pemain dan tombol di kanan */
+@media (orientation:landscape) and (max-height:520px){
+  .gm-empat .app{max-width:900px}
+  .es-meja{grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}
+  .es-bingkai{grid-column:1;grid-row:1 / 4;width:calc((100dvh - 100px) * 7 / 6);min-width:236px;margin:0}
+  .es-status,.gm-empat .gm-hasil,.es-sisi{grid-column:2}
+}
+
+.gm-ringan .es-menang svg,.gm-ringan .es-menang::after,.gm-ringan .es-petunjuk::after,.gm-ringan .es-pemain svg,.gm-ringan .es-deret svg{animation:none}
+@media (prefers-reduced-motion:reduce){.es-menang svg,.es-menang::after,.es-petunjuk::after,.es-pemain li.es-aktif svg,.es-deret svg{animation:none}.es-papan.es-usai .es-lubang svg{transition:none}}

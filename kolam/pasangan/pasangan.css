@@ -1,0 +1,103 @@
+/* Pasangan Koi · kartu. Dasar dari ../kolam.css dan ../game-bersama/rangka.css.
+   Punggung kartu = cap dua koi di atas hijau merek; muka = seekor koi di atas warna alasnya sendiri. */
+.gm-pasangan .app{gap:12px}
+
+/* lobi: jumlah kartu (pilih satu) */
+.psg-levels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.psg-level{display:grid;gap:2px;min-height:60px;padding:8px 6px;border:var(--garis);border-radius:14px;background:var(--paper);color:var(--ink);cursor:pointer;
+  font:inherit;text-align:center;transition:transform .12s ease}
+.psg-level b{font:700 19px var(--f-display);letter-spacing:.04em;text-transform:uppercase}
+.psg-level span{font-size:14px;color:var(--muted)}
+.psg-level[aria-checked="true"]{background:var(--emas);color:var(--hitam);box-shadow:var(--bayang-kecil)}
+.psg-level[aria-checked="true"] span{color:var(--hitam)}
+.psg-level:active{transform:scale(.96)}
+.psg-centang{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 4px;font-size:15px;line-height:1.35;cursor:pointer}
+.psg-centang input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--hijau)}
+
+/* baris keadaan di atas papan */
+.psg-info{display:flex;align-items:baseline;justify-content:space-between;gap:6px 14px;flex-wrap:wrap}
+.psg-status{margin:0;font:600 18px/1.25 var(--f-display);letter-spacing:.03em;min-height:1.25em;text-wrap:balance}
+.psg-status.psg-g1{color:var(--sr)}
+.psg-angka{margin:0;font:600 16px/1.25 var(--f-display);letter-spacing:.03em;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.psg-pesan{margin:0;min-height:2.8em;line-height:1.4;color:var(--muted)}
+
+/* papan */
+.psg-papan{--psg-t:clamp(58px,calc((100dvh - 268px - var(--bar)*7px)/var(--bar)),132px);display:grid;grid-template-columns:repeat(var(--kol),1fr);gap:7px;perspective:900px;
+  touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.psg-kartu{position:relative;height:var(--psg-t);padding:0;border:0;background:none;font:inherit;cursor:pointer;border-radius:12px;
+  -webkit-tap-highlight-color:transparent;transition:transform .16s var(--gm-keluar)}
+.psg-kartu[aria-disabled="true"]{cursor:default}
+.psg-kartu:not([aria-disabled="true"]):active{transform:scale(.94)}
+/* balik tanpa preserve-3d: muka ditukar lewat opacity tepat di tengah putaran (ringan untuk HP menengah, tidak pernah kosong) */
+.psg-dalam{--psg-b:.4s;position:absolute;inset:0;display:block;transition:transform var(--psg-b) cubic-bezier(.45,0,.3,1)}
+.psg-buka .psg-dalam{transform:rotateY(180deg)}
+.psg-muka{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;border:2.5px solid var(--line);border-radius:12px;
+  transition:opacity 0s linear calc(var(--psg-b)*.42)}
+/* kartu Tjap Dua Koi (sama dengan Solitaire): punggung hijau tua berbingkai emas ganda + cap dua koi asli; muka berbingkai emas tipis + cap kecil di sudut */
+.psg-belakang{background:var(--hijau-gelap);box-shadow:inset 0 0 0 3px var(--hijau-gelap),inset 0 0 0 4.5px var(--emas),inset 0 0 0 6.5px var(--hijau-gelap),inset 0 0 0 7.5px rgb(201 162 75 / .55)}
+.psg-depan::before{content:"";position:absolute;inset:3px;border:1px solid var(--emas-tua);border-radius:8px;background:url(../../assets/koi/dua-koi.webp) left 3px top 3px/18px 18px no-repeat,radial-gradient(circle,var(--hijau-gelap) 62%,var(--emas) 64% 69%,transparent 71%) left 2px top 2px/20px 20px no-repeat}
+.psg-belakang img{width:min(74%,calc(var(--psg-t) - 18px));height:auto;aspect-ratio:1;object-fit:contain}
+.psg-depan{transform:rotateY(180deg);background:var(--paper);opacity:0}
+.psg-buka .psg-depan{opacity:1}
+.psg-buka .psg-belakang{opacity:0}
+.psg-depan img{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:contain;filter:drop-shadow(0 2px 0 rgb(0 0 0 / .28))}
+@media (hover:hover){.psg-kartu:not([aria-disabled="true"]):hover .psg-belakang{filter:brightness(1.14)}}
+
+/* kartu masuk satu per satu saat papan baru dibagikan */
+.psg-masuk{animation:psg-masuk .42s var(--gm-keluar) backwards;animation-delay:calc(var(--n)*22ms)}
+@keyframes psg-masuk{from{opacity:0;transform:translateY(22px) scale(.86) rotate(-3deg)}}
+
+/* cocok: berkilau, lalu diambil (tempatnya tinggal garis putus-putus) */
+.psg-kilau .psg-depan{border-color:var(--emas);box-shadow:0 0 0 3px var(--emas)}
+.psg-kilau .psg-depan::after{content:"";position:absolute;inset:-40%;background:linear-gradient(105deg,transparent 42%,rgb(255 255 255 / .75) 50%,transparent 58%);
+  animation:psg-kilau .55s ease-out both}
+@keyframes psg-kilau{from{transform:translateX(-70%)}to{transform:translateX(70%);opacity:0}}
+/* opacity dipasang di tombol, bukan di .psg-dalam: opacity di unsur preserve-3d meratakan kartu dan punggungnya ikut terlihat */
+.psg-kartu::before{content:"";position:absolute;inset:0;border:2px dashed color-mix(in srgb,var(--ink) 34%,transparent);border-radius:12px;opacity:0;transition:opacity .4s ease .5s}
+.psg-ambil::before{opacity:1}
+.psg-ambil.psg-p1::before{border-color:var(--sr)}
+.psg-ambil .psg-dalam{transform:rotateY(180deg) scale(.8);transition:transform .5s var(--gm-keluar) .5s}
+.psg-ambil .psg-depan{filter:saturate(.55) opacity(.5);transition:filter .5s ease .5s,opacity 0s}
+
+/* salah: goyang kecil sekali */
+.psg-riak{position:absolute;inset:-6px;border:3px solid var(--emas);border-radius:16px;pointer-events:none;animation:psg-riak .7s var(--gm-keluar) both}
+.psg-riak+.psg-riak{animation-delay:.14s}
+@keyframes psg-riak{from{transform:scale(.8);opacity:.95}to{transform:scale(1.5);opacity:0}}
+.psg-salah{animation:psg-goyang .34s ease-in-out .3s}
+@keyframes psg-goyang{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.psg-petunjuk{outline:3px dashed var(--emas);outline-offset:2px}
+
+/* bintang di kartu hasil */
+.psg-bintang{display:flex;gap:8px;justify-content:center;margin:0}
+.psg-bintang i{width:44px;height:44px;display:block}
+.psg-bintang svg{width:100%;height:100%;fill:none;stroke:var(--muted);stroke-width:1.6;stroke-linejoin:round}
+.psg-bintang .psg-nyala svg{fill:var(--emas);stroke:var(--line);animation:psg-bintang .5s var(--gm-keluar) backwards;animation-delay:calc(.25s + var(--n)*.16s)}
+@keyframes psg-bintang{from{transform:scale(.2) rotate(-40deg);opacity:0}}
+
+/* gambar tutorial */
+.gm-tutor-gambar .tk{stroke:var(--line);stroke-width:3}
+.gm-tutor-gambar .tkt{fill:var(--hijau)}
+.gm-tutor-gambar .tkb{fill:var(--paper)}
+.gm-tutor-gambar .tke{stroke:var(--emas);stroke-width:5}
+.gm-tutor-gambar .tc{fill:none;stroke:var(--emas);stroke-width:3}
+.gm-tutor-gambar .ti{stroke:var(--line);stroke-width:2;stroke-linejoin:round}
+.gm-tutor-gambar .tb{fill:var(--emas);stroke:var(--line);stroke-width:.9;stroke-linejoin:round}
+
+/* HP diputar: papan 24 kartu jadi 6 kolom, kepala dan papan muat tanpa banyak gulir */
+@media (orientation:landscape) and (max-height:520px){
+  .psg-papan{--psg-t:clamp(56px,calc((100dvh - 150px)/4),96px);grid-template-columns:repeat(max(var(--kol),var(--bar)),1fr);max-width:560px;margin-inline:auto;width:100%}
+  .psg-pesan{min-height:1.4em}
+}
+
+/* mode ringan dan "kurangi gerakan": permainan sama, gerak dipendekkan */
+.gm-ringan .psg-dalam{--psg-b:.16s}
+.gm-ringan .psg-riak{display:none}
+.gm-ringan .psg-masuk{animation:none}
+.gm-ringan .psg-kilau .psg-depan::after{content:none}
+.gm-ringan .psg-ambil .psg-dalam,.gm-ringan .psg-ambil .psg-depan,.gm-ringan .psg-kartu::before{transition-delay:.1s;transition-duration:.15s}
+@media (prefers-reduced-motion:reduce){
+  .psg-riak{display:none}
+  .psg-muka,.psg-dalam,.psg-ambil .psg-dalam,.psg-ambil .psg-depan,.psg-kartu::before{transition:none}
+  .psg-masuk,.psg-salah,.psg-bintang .psg-nyala svg{animation:none}
+  .psg-kilau .psg-depan::after{content:none}
+}
