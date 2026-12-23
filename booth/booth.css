@@ -818,3 +818,4 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 .chip.flash{display:inline-flex;align-items:center;gap:6px;min-height:44px}.chip.flash[hidden]{display:none}
 .layar-kamera .kamera-atas .chip.flash{white-space:nowrap}.layar-kamera .kamera-atas .chip.flash.on,.layar-kamera .kamera-atas .chip.flash.on:is(:hover,:active,:focus){background:var(--krem);color:var(--tinta);border-color:var(--krem)}
 @media (max-width:640px){.layar-kamera .kamera-atas{gap:8px}.layar-kamera .kamera-atas .label{white-space:nowrap}.layar-kamera .kamera-atas .chip.flash{padding-inline:12px}.tambah-cetak .baris{gap:8px}.tambah-cetak .baris .btn{padding-inline:6px;font-size:17px}}
+.tambah-cetak .baris{gap:8px}.tambah-cetak .baris .btn{flex:1 1 auto;padding-inline:14px;font-size:17px;white-space:nowrap}
