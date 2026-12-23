@@ -91,3 +91,53 @@ test("belum masuk akun: skor tidak dikirim dan tidak diantre", async () => {
   assert.deepEqual(await J.kirim("p-12345678", "dam", 2, { gudang: g, klien: k, kini: T0 }), { ok: false, alasan: "masuk" });
   assert.equal(k.kirim.length, 0); assert.equal(g.d.kk_game_antre, undefined);
 });
+
+// ---- tanda permainan + kabar Skor Juara di layar hasil + sisa main di lobi ----
+test("tandai: tanda baru per permainan, sah untuk server, tersimpan per game", () => {
+  const g = gudang(), o = { gudang: g };
+  const a = J.tandai("dam", o), b = J.tandai("catur", o);
+  assert.match(a, /^[A-Za-z0-9_-]{8,40}$/); assert.notEqual(a, b);
+  assert.notEqual(J.tandai("dam", o), a, "permainan baru = tanda baru");
+  assert.equal(J.tandai("bukan-game", o), null);
+});
+test("juara: menang di masa bebas main → skor terkirim sekali dengan tanda permainan itu", async () => {
+  const g = gudang(), k = klien({ nota: T0 - JAM }), o = { gudang: g, klien: k, kini: T0 };
+  const t = J.tandai("dam", o);
+  assert.equal(await J.juara("dam", 2, o), "+3 Skor Juara masuk Papan Juara.");
+  assert.deepEqual(k.kirim, [["kk_juara_catat", { p_permainan: t, p_game: "dam", p_tingkat: 2 }]]);
+  assert.equal(await J.juara("dam", 2, o), null, "layar hasil dibuka lagi: tidak mengirim ulang");
+  assert.equal(k.kirim.length, 1);
+});
+test("juara: tanpa tanda (halaman dibuka di tengah jalan) tidak mengirim apa pun", async () => {
+  const k = klien();
+  assert.equal(await J.juara("dam", 1, { gudang: gudang(), klien: k, kini: T0 }), null);
+  assert.equal(k.kirim.length, 0);
+});
+test("juara: belum masuk akun atau belum klaim nota → ajakan, bukan janji", async () => {
+  const ajak = "Menang seperti ini bernilai 5 Skor Juara kalau kamu sudah klaim nota belanja hari ini di Kolam Koi.";
+  let g = gudang(), o = { gudang: g, klien: klien({ sesi: false }), kini: T0 }; J.tandai("sudoku", o);
+  assert.equal(await J.juara("sudoku", 3, o), ajak);
+  g = gudang(); o = { gudang: g, klien: klien({ rpc: () => ({ data: { ok: false, alasan: "nota" }, error: null }) }), kini: T0 }; J.tandai("sudoku", o);
+  assert.equal(await J.juara("sudoku", 3, o), ajak);
+});
+test("juara: sinyal hilang → diantre dan pemain diberi tahu; batas harian → diberi tahu; kru/terlalu cepat → diam", async () => {
+  const coba = async (rpc) => { const g = gudang(), o = { gudang: g, klien: klien({ rpc }), kini: T0 }; J.tandai("ludo", o); return [await J.juara("ludo", 1, o), g]; };
+  const [antre, g] = await coba(() => ({ data: null, error: {} }));
+  assert.equal(antre, "Skor Juara tersimpan di HP ini. Dikirim begitu sinyal kembali.");
+  assert.equal(JSON.parse(g.d.kk_game_antre).length, 1);
+  assert.equal((await coba(() => ({ data: { ok: false, alasan: "batas-game" }, error: null })))[0], "Skor Juara dari game ini sudah penuh untuk hari ini. Besok bisa menambah lagi.");
+  assert.equal((await coba(() => ({ data: { ok: false, alasan: "batas-hari" }, error: null })))[0], "Skor Juara hari ini sudah penuh. Besok bisa menambah lagi.");
+  assert.equal((await coba(() => ({ data: { ok: false, alasan: "kru" }, error: null })))[0], null);
+  assert.equal((await coba(() => ({ data: { ok: false, alasan: "cepat" }, error: null })))[0], null);
+  assert.equal((await coba(() => ({ data: { ok: true, ulang: true }, error: null })))[0], null);
+});
+test("juara: tingkat di luar 1..3 ditolak tanpa mengirim", async () => {
+  const k = klien(), o = { gudang: gudang(), klien: k, kini: T0 }; J.tandai("dam", o);
+  assert.equal(await J.juara("dam", 4, o), null); assert.equal(k.kirim.length, 0);
+});
+test("teksSisa: sisa gratis, habis, dan bebas main sampai jam tertentu (WITA)", () => {
+  assert.equal(J.teksSisa({ boleh: true, bebas: false, sisa: 2, sampai: null }, T0), "Main gratis hari ini: sisa 2 dari 3.");
+  assert.equal(J.teksSisa({ boleh: false, bebas: false, sisa: 0, sampai: null }, T0), "Main gratis hari ini sudah habis. Besok terisi lagi.");
+  assert.equal(J.teksSisa({ boleh: true, bebas: true, sisa: 3, sampai: T0 + 4.5 * JAM }, T0), "Bebas main sampai pukul 14.30 WITA.");
+  assert.equal(J.teksSisa({ boleh: true, bebas: true, sisa: 3, sampai: T0 + 22 * JAM }, T0), "Bebas main sampai besok pukul 08.00 WITA.");
+});
