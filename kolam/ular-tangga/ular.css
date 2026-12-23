@@ -21,7 +21,7 @@
 .ut-k2{background:var(--soft)}
 .ut-kj{background:color-mix(in srgb,var(--emas) 38%,var(--paper))}
 .ut-ka{background:color-mix(in srgb,var(--gm-air) 42%,var(--paper))}
-.ut-k100{background:var(--marun) url(../../assets/koi/yinyang.webp) right 4% bottom 4%/74% no-repeat}
+.ut-k100{background:var(--marun) url(../../assets/koi/dua-koi.webp) right 4% bottom 4%/74% no-repeat}
 .ut-kena{animation:ut-kedip .5s ease-out 2}
 @keyframes ut-kedip{50%{filter:brightness(1.5)}}
 
@@ -89,7 +89,7 @@
 /* dadu Tjap Dua Koi: titik hijau merek, garis emas di dalam, dan sisi 1 = cap dua koi asli */
 .ut-dadu{box-shadow:inset 0 0 0 1.5px var(--ut-kertas),inset 0 0 0 3px var(--emas),3px 3px 0 rgb(0 0 0 / .35)}
 .ut-dadu i{background:var(--hijau)}
-.ut-dadu[data-n="1"] i.on{width:36px;height:36px;margin:-14px;border-radius:50%;background:var(--hijau-gelap) url(../../assets/koi/yinyang.webp) center/92% no-repeat;box-shadow:0 0 0 1.5px var(--emas)}
+.ut-dadu[data-n="1"] i.on{width:36px;height:36px;margin:-14px;border-radius:50%;background:var(--hijau-gelap) url(../../assets/koi/dua-koi.webp) center/92% no-repeat;box-shadow:0 0 0 1.5px var(--emas)}
 
 .gm-alat .btn[aria-pressed="true"]{background:var(--emas);color:var(--hitam)}
 
