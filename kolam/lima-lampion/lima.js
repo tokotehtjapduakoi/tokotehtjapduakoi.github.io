@@ -21,6 +21,17 @@
     '<path class="lp-rusuk" d="M13.5 9.8C9 16 9 25 13.5 31.2M26.5 9.8C31 16 31 25 26.5 31.2M20 8.5v24"/>' +
     '<ellipse class="lp-kilau" cx="14.5" cy="15" rx="3" ry="5"/>' + KOI + 'k1' + KOI_A + 'terang' + KOI_B + KOI + 'k2' + KOI_A + 'gelap' + KOI_B + '<rect class="lp-topi" x="14" y="32" width="12" height="3.5" rx="1.5"/>';
   var LAMP = '<svg viewBox="0 0 40 40" aria-hidden="true">' + LAMP_ISI + '</svg>';
+  /* Set lampion: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). Warna dan bentuk tiap set di CSS (.ll-b-<id>). */
+  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Lampion mengganti bentuk dan warnanya. Efek gerak membuat langkah lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".ll-bingkai",
+    grup: [{ kunci: "ll-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena },
+      { kunci: "ll-bidak", awalan: "ll-b-", sebutan: "Lampion", daftar: [
+    { id: "polos", nama: "Polos", tingkat: "Bawaan", butuh: 0, efek: "Lampion merah dan emas tanpa cap." },
+    { id: "koi", nama: "Koi", tingkat: "Bagus", butuh: 3, efek: "Lampion warna merek bercap koi." },
+    { id: "pernis", nama: "Pernis Emas", tingkat: "Langka", butuh: 30, efek: "Lampion merah tua dan emas terang, berusuk emas, bercap koi." }
+  ],
+    contoh: function () { return '<b class="ll-w1">' + LAMP + '</b><b class="ll-w2">' + LAMP + '</b>'; } }],
+    efek: { kunci: "ll-efek", daftar: KOS.EFEK } });
+
 
   /* ---------- teks ---------- */
   function atur() { var a = R.muat(K_ATUR) || {}; return { n: a.n === 15 ? 15 : 13, duluan: a.duluan !== false }; }
@@ -67,6 +78,7 @@
       '<p id="ll-a2">Lawan komputer, siapa jalan duluan?</p><div class="gm-alat" role="group" aria-labelledby="ll-a2">' +
       '<button type="button" class="btn ghost sm" data-aksi="duluan" data-v="1"' + tekan(a.duluan) + '>Aku</button>' +
       '<button type="button" class="btn ghost sm" data-aksi="duluan" data-v="0"' + tekan(!a.duluan) + '>Komputer</button></div></div>' +
+      '<button type="button" class="btn ghost sm" data-aksi="bidak">Tampilan</button>' +
       '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' +
       '<p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>';
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial(JUDUL, TUTOR); }
@@ -235,6 +247,7 @@
     else if (a === "duluan") { st = atur(); st.duluan = b.dataset.v === "1"; R.simpan(K_ATUR, st); R.Bunyi.tik(); lobi(); app.querySelector('[data-aksi="duluan"][aria-pressed="true"]').focus(); }
     else if (a === "lanjut") { var d = muatSimpan(); if (d) { G = d; pesan = ""; bukaMain(); } else lobi(); }
     else if (a === "cara") R.tutorial(JUDUL, TUTOR);
+    else if (a === "bidak") Kos.buka();
     else if (a === "petunjuk") petunjuk();
     else if (a === "urung") urung();
     else if (a === "besar") {
