@@ -63,15 +63,26 @@
 @keyframes gm-ar-daun{from{transform:translate(0,0) rotate(0)}to{transform:translate(140%,1300%) rotate(300deg)}}
 
 /* ---------- efek gerak (kelas gm-ef-<id> di body bila berhak dan nyala; pemicu per game ada di CSS game) ---------- */
-@keyframes gm-ef-percik{0%{transform:scale(.3);opacity:.95}100%{transform:scale(2.1);opacity:0}}
+@keyframes gm-ef-percik{0%{transform:scale(.3);opacity:1;box-shadow:0 0 0 0 #E9BE55,0 0 0 0 #fff,0 0 0 0 #E9BE55,0 0 0 0 #fff,0 0 0 0 #E9BE55,0 0 0 0 #fff}
+  70%{opacity:1}100%{transform:scale(1.9);opacity:0;box-shadow:0 -1.1em 0 -.28em #E9BE55,.95em -.55em 0 -.3em #fff,.95em .55em 0 -.28em #E9BE55,0 1.1em 0 -.3em #fff,-.95em .55em 0 -.28em #E9BE55,-.95em -.55em 0 -.3em #fff}}
 @keyframes gm-ef-lompat{0%{transform:translateY(-38%) scale(1.22)}55%{transform:translateY(0) scale(.94)}100%{transform:none}}
 @keyframes gm-ef-pendar{from{box-shadow:0 0 0 2px rgb(233 190 85 / .9),0 0 10px 3px rgb(233 190 85 / .55)}to{box-shadow:0 0 0 2px rgb(233 190 85 / .55),0 0 16px 7px rgb(233 190 85 / .2)}}
 /* Penutup meriah: kartu hasil berbingkai emas dan disapu kilau */
 .gm-ef-meriah .gm-hasil:not([hidden]){position:relative;overflow:hidden;border-color:#D9A52E;box-shadow:0 0 0 3px #D9A52E,0 0 26px 6px rgb(233 190 85 / .45)}
+/* hujan konfeti emas, merah, krem di kartu hasil */
+.gm-ef-meriah .gm-hasil:not([hidden])::before{content:"";display:block;position:absolute;inset:0;pointer-events:none;opacity:.8;
+  background:radial-gradient(circle,#E9BE55 0 3px,transparent 3.5px) 0 0/46px 64px,radial-gradient(circle,#C8322B 0 2.5px,transparent 3px) 20px 30px/58px 72px,radial-gradient(circle,#FFF4D6 0 2px,transparent 2.5px) 34px 12px/38px 54px;
+  animation:gm-ef-konfeti 2.6s linear infinite}
+@keyframes gm-ef-konfeti{to{background-position:0 64px,20px 102px,34px 66px}}
+.gm-ef-meriah .gm-hasil:not([hidden])>*{position:relative;z-index:1}
 .gm-ef-meriah .gm-hasil:not([hidden])::after{content:"";position:absolute;inset:-20% auto -20% 0;width:30%;background:linear-gradient(90deg,transparent,rgb(255 236 170 / .5),transparent);pointer-events:none;animation:gm-ar-kilau 3.2s ease-in-out infinite}
 
 /* hemat gerak: hiasan diam, efek mati */
-.gm-ringan .gm-arena-hias i,.gm-ringan .gm-hasil::after{animation:none!important}
-@media (prefers-reduced-motion:reduce){.gm-arena-hias i,.gm-hasil::after{animation:none!important}.gm-a-daun .gm-arena-hias,.gm-a-kolam .gm-arena-hias{display:none}}
+.gm-ringan .gm-arena-hias i,.gm-ringan .gm-hasil::after,.gm-ringan .gm-hasil::before{animation:none!important}
+@media (prefers-reduced-motion:reduce){.gm-arena-hias i,.gm-hasil::after,.gm-hasil::before{animation:none!important}.gm-a-daun .gm-arena-hias,.gm-a-kolam .gm-arena-hias{display:none}}
 /* contoh "Bawaan" tidak ikut warna arena yang sedang dipakai */
 .gm-kos-contoh.gm-a-asli{--ar-1:initial;--ar-2:initial;--ar-bingkai:initial}
+
+/* papan yang penuh angka/teks (Ular Tangga, Ludo, Sudoku): warna petak tetap supaya terbaca; arena = pinggir berwarna + sapuan warna tipis + hiasan */
+.gm-arena-tipis>.gm-arena-hias{background:color-mix(in srgb,var(--ar-2,transparent) 15%,transparent)}
+:is(.gm-a-kolam,.gm-a-lampion,.gm-a-daun,.gm-a-riak,.gm-a-emas) .gm-arena-tipis{box-shadow:0 0 0 5px var(--ar-bingkai),var(--bayang)}

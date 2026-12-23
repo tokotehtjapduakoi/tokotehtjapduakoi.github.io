@@ -40,7 +40,7 @@
       var w = o.hias && document.querySelector(o.hias);
       if (!w || w.querySelector(":scope > .gm-arena-hias")) return;
       var h = document.createElement("div"); h.className = "gm-arena-hias"; h.setAttribute("aria-hidden", "true"); h.innerHTML = "<i></i><i></i><i></i><i></i><i></i>";
-      w.classList.add("gm-arena-bingkai"); w.appendChild(h);
+      w.classList.add("gm-arena-bingkai"); if (o.tipis) w.classList.add("gm-arena-tipis"); w.appendChild(h);
     }
     function pasang() {
       o.grup.forEach(function (G) { var id = aktif(G).id; G.daftar.forEach(function (a) { body.classList.toggle(G.awalan + a.id, a.id === id); }); });
