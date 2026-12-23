@@ -246,8 +246,8 @@ const V={
     <div class="kisi-tema kisi-struk kisi-frame${S.arah==="h"?" mendatar":""}" id="rel" tabindex="-1">${SB.URUT.map(j=>{const n=SB.DESAIN[j][2];return `<button type="button" class="kartu-tema" data-struk-pilih="${j}">
         <img style="aspect-ratio:${rasioStruk(j)}" src="struk/${j}-${S.arah}-besar.webp" alt="" loading="lazy" decoding="async"><span>${esc(namaStruk(j))}</span><small>${n}${S.lang==="en"?n===1?" photo":" photos":" foto"}</small></button>`}).join("")}</div>
     <div class="baris baris-geser"><button type="button" class="btn ghost panah" data-geser="-1" aria-label="${esc(ta("kiri"))}">${ikon("kiri")}</button>${tombolKembali("arah")}<button type="button" class="btn ghost panah" data-geser="1" aria-label="${esc(ta("kanan"))}">${ikon("kanan")}</button></div></div>`,
-  kamera:()=>`<div class="layar-kamera"><div class="bidik${lukisan()?" lukisan":""}" id="bidik" style="--rasio:${rasioSlot(0)}"><video id="vid" playsinline muted autoplay class="${cerminAktif()?"cermin":""}"></video><canvas id="lensa" aria-hidden="true"></canvas>
-      ${lukisan()?`<img id="lubang" alt="" src="${LK.berkas(S.giliran)}">`:`<span class="garis-mata" aria-hidden="true"><span>${esc(t("bidikMata"))}</span></span><div class="lebar-kam" id="lebar" role="radiogroup" aria-label="${esc(t("lebarKamera"))}" hidden></div>`}</div>
+  kamera:()=>`<div class="layar-kamera"><canvas id="luas" aria-hidden="true"></canvas><div class="bidik${lukisan()?" lukisan":""}" id="bidik" style="--rasio:${rasioSlot(0)}"><video id="vid" playsinline muted autoplay class="${cerminAktif()?"cermin":""}"></video><canvas id="lensa" aria-hidden="true"></canvas>
+      ${lukisan()?`<img id="lubang" alt="" src="${LK.berkas(S.giliran)}">`:`<div class="lebar-kam" id="lebar" role="radiogroup" aria-label="${esc(t("lebarKamera"))}" hidden></div>`}</div>
     <div class="kamera-atas"><span class="label" id="ke"></span><span class="kamera-kanan"><span class="label" id="rek" hidden><span aria-hidden="true">● </span>MOTION</span>${tombolFlash()}${tombolBunyi()}</span></div>
     <div class="hitung" id="hitung" aria-live="assertive"></div><div class="kilat" id="kilat"></div>
     <p class="kamera-petunjuk" id="kpetunjuk">${ikon("kamera")}<span>${esc(t(lukisan()?"lukisanPetunjuk":"kameraPetunjuk",{d:HITUNG_DETIK}))}</span></p>
@@ -338,6 +338,18 @@ function putarLensa(){const cv=$("lensa"),v=$("vid"),F=window.BoothFisheye;if(!c
     if(on){const z=Math.min(2,devicePixelRatio||1),W=cv.clientWidth*z,H=cv.clientHeight*z,gaya=F.aktif(a)?a.lensa:"datar";
       if(W&&H)mesin.gambar(v,W,H,{gaya,gelap:a.gelap,cermin:cerminAktif(),potong:F.bidang(v.videoWidth,v.videoHeight,W,H,gaya)})}
     requestAnimationFrame(putar)})()}
+/* Luar bingkai (pemilik 23 Des): kamera tetap terlihat, 20% lebih gelap; hanya isi bingkai yang dicetak. Bidang kamera yang lebih lebar dari
+   bingkai diteruskan tajam dengan skala yang sama; sisa layar yang tidak tertangkap kamera diisi gambar yang sama, sangat lembut. */
+const GELAP_LUAR=.2;
+function putarLuas(){const cv=$("luas"),v=$("vid"),b=$("bidik"),x=cv&&cv.getContext("2d");if(!x)return;const kecil=document.createElement("canvas"),k=kecil.getContext("2d");let ganjil=false;
+  (function putar(){if(!cv.isConnected)return;requestAnimationFrame(putar);const w=v.videoWidth,h=v.videoHeight,W=cv.clientWidth,H=cv.clientHeight;if((ganjil=!ganjil)||!w||!W||v.readyState<2)return;
+    if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+    if(kecil.width!==28){kecil.width=28;kecil.height=21}
+    const m=Math.max(W/w,H/h),cermin=cerminAktif();k.drawImage(v,0,0,28,21);x.save();if(cermin){x.translate(W,0);x.scale(-1,1)}x.imageSmoothingQuality="high";
+    x.drawImage(kecil,(W-w*m)/2,(H-h*m)/2,w*m,h*m);
+    if(!lukisan()&&!S.atur.lensa){const r=b.getBoundingClientRect(),o=cv.getBoundingClientRect(),z=Math.max(r.width/w,r.height/h),cx=r.left-o.left+r.width/2,cy=r.top-o.top+r.height/2;
+      x.drawImage(v,(cermin?W-cx:cx)-w*z/2,cy-h*z/2,w*z,h*z)}
+    x.restore();x.fillStyle=`rgba(0,0,0,${Math.min(.75,GELAP_LUAR+.45*(S.atur.gelap||0))})`;x.fillRect(0,0,W,H)})()}
 const FILTER_BOOTH=["asli","mono"];
 const filterAktif=()=>{const f=S.atur.filter||I.temaCfg(S.tema&&S.tema.config).filter;return FILTER_BOOTH.includes(f)?f:FILTER_BOOTH[0]};
 // Versi printer thermal: struk digambar ulang hitam murni + foto hitam-putih (isi acak sama karena benih sama).
@@ -394,7 +406,7 @@ const B={
   kamera(){$("batal").onclick=()=>mundurKamera();$("jepret").onclick=()=>jalankanFoto(lukisan()?[S.giliran]:semuaIndeks());if(lukisan())ikatWajah();
     $("flash").onclick=()=>{S.flash=!S.flash;segarkanFlash();Rasa.bunyi("tik")};
     $("ganti").onclick=async()=>{if(S.jalan)return;S.hadap=S.hadap==="user"?"environment":"user";await bukaKamera()};
-    ikatLensa(segarkanLebar);putarLensa()},
+    ikatLensa(segarkanLebar);putarLensa();putarLuas()},
   tinjau(){gambarMini();pratinjau();const tandai=ikatLensa(()=>pratinjau());
     document.querySelectorAll("[data-ulang]").forEach(b=>b.onclick=()=>ulangFoto(Number(b.dataset.ulang)));
     document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{S.atur.filter=b.dataset.filter;
