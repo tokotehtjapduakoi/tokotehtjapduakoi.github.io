@@ -136,9 +136,9 @@
     if (kurangi) return; // "kurangi gerakan": tanpa efek
     if (g.Gerak && g.Gerak.gembira && jangkar) g.Gerak.gembira(jangkar, { n: ringan() ? 10 : 26, bintang: true });
     if (ringan()) return;
-    // koi brand = dua lapis gambar seukuran: badan (pyang.webp) + ekor (pyang-ekor.webp). Tanpa ekor ikannya terlihat terpotong.
+    // koi brand = dua lapis gambar seukuran: badan (koi-terang-badan.webp) + ekor (koi-terang-ekor.webp), dipotong dari koi lengkap 17 Des (logo-koi-terang.webp). Tanpa ekor ikannya terlihat terpotong.
     var k = doc.createElement("div"); k.className = "gm-koi-lewat"; k.setAttribute("aria-hidden", "true");
-    k.innerHTML = '<img class="gm-koi-ekor" src="../../assets/koi/pyang-ekor.webp" alt="" width="460" height="305"><img src="../../assets/koi/pyang.webp" alt="" width="460" height="305">';
+    k.innerHTML = '<img class="gm-koi-ekor" src="../../assets/koi/koi-terang-ekor.webp" alt="" width="380" height="205"><img src="../../assets/koi/koi-terang-badan.webp" alt="" width="380" height="205">';
     k.addEventListener("animationend", function (e) { if (e.target === k) k.remove(); });
     k.lastChild.addEventListener("error", function () { k.remove(); });
     doc.body.appendChild(k);
