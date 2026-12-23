@@ -65,13 +65,27 @@
      Warna tiap arena ada di catur.css (.ct-a-<id>). butuh = jumlah cap belanja seumur akun. */
   var K_ARENA = "ct-arena";
   var ARENA = [
-    { id: "kopitiam", nama: "Kopitiam", tingkat: "Bawaan", butuh: 0 },
-    { id: "kolam", nama: "Kolam", tingkat: "Biasa", butuh: 2 },
-    { id: "lampion", nama: "Lampion", tingkat: "Bagus", butuh: 10 },
-    { id: "daun", nama: "Daun Teh", tingkat: "Langka", butuh: 25 },
-    { id: "riak", nama: "Riak Malam", tingkat: "Sangat langka", butuh: 50 },
-    { id: "emas", nama: "Emas Koi", tingkat: "Legenda", butuh: 100 }
+    { id: "kopitiam", nama: "Kopitiam", tingkat: "Bawaan", butuh: 0, efek: "Meja kayu kopitiam." },
+    { id: "kolam", nama: "Kolam", tingkat: "Biasa", butuh: 2, efek: "Warna air kolam. Ada riak kecil tiap melangkah." },
+    { id: "lampion", nama: "Lampion", tingkat: "Bagus", butuh: 10, efek: "Lampion menyala dan berayun di atas papan." },
+    { id: "daun", nama: "Daun Teh", tingkat: "Langka", butuh: 25, efek: "Daun teh melayang pelan di atas papan." },
+    { id: "riak", nama: "Riak Malam", tingkat: "Sangat langka", butuh: 50, efek: "Dua koi berenang di bawah papan." },
+    { id: "emas", nama: "Emas Koi", tingkat: "Legenda", butuh: 100, efek: "Papan berkilau emas, cap dua koi berputar pelan." }
   ];
+  /* Efek bidak: satu per jenis bidak, terbuka dari cap belanja yang sama dengan arena (angka butuh mudah diubah di sini).
+     Yang sudah berhak langsung aktif; pemain bisa mematikan semuanya lewat sakelar di dialog Tampilan (K_EFEK = 0).
+     Belum berhak = gerak dasar saja. Hak selalu dihitung dari capBelanja(), tidak pernah dari yang tersimpan di HP. */
+  var K_EFEK = "ct-efek";
+  var EFEK = [
+    { jenis: 1, nama: "Pion", butuh: 3, ket: "Melompat dengan percik teh." },
+    { jenis: 2, nama: "Kuda", butuh: 6, ket: "Melompat melengkung dengan cipratan air." },
+    { jenis: 3, nama: "Gajah", butuh: 12, ket: "Meluncur meninggalkan jejak cahaya." },
+    { jenis: 4, nama: "Benteng", butuh: 18, ket: "Mendarat berat sampai petak bergetar." },
+    { jenis: 5, nama: "Menteri", butuh: 30, ket: "Uap teh mengepul dan mahkota berkilau." },
+    { jenis: 6, nama: "Raja", butuh: 40, ket: "Lingkar emas, dan skakmat jadi momen besar." }
+  ];
+  function efekNyala() { return R.muat(K_EFEK) !== 0; }
+  function efekAda(t) { var e = EFEK[t - 1], cap = capBelanja(); return !!e && efekNyala() && cap != null && cap >= e.butuh; }
   var GEMBOK = '<svg class="ct-gembok" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
   // shortcut: hanya untuk pratinjau di host lokal, ?capuji=N mengisi jumlah cap; di host lain diabaikan. Angka uji mengalahkan angka server hanya di host lokal.
   var CAP_UJI = (function () {
@@ -92,20 +106,129 @@
   function pasangArena() {
     var id = arenaAktif().id;
     ARENA.forEach(function (a) { document.body.classList.toggle("ct-a-" + a.id, a.id === id); });
+    EFEK.forEach(function (e) { document.body.classList.toggle("ct-ef-" + e.jenis, efekAda(e.jenis)); });
+    hiasArena();
+  }
+
+  /* ---------- efek hidup ----------
+     Empat lapis di papan (semua pointer-events:none, aria-hidden): ct-dasar di bawah petak (koi Riak Malam), ct-hias di atas petak,
+     ct-bawah di bawah bidak (kedip, riak, jejak), ct-fx di atas bidak (percikan, hujan). Elemen sementara menghapus dirinya sendiri.
+     Kurangi gerakan = tidak ada elemen efek sama sekali; mode ringan = hanya gerak bidak yang dipendekkan. Gerak latar berulang diatur catur.css (.ct-latar). */
+  var elFx, elBawah, elDasar, elHias, arenaId = "", momen = false;
+  function kelas(el, k, ms) { if (!el) return; el.classList.remove(k); void el.offsetWidth; el.classList.add(k); setTimeout(function () { el.classList.remove(k); }, ms); }
+  function efekXY(wadah, x, y, k, ms, isi) { // elemen sementara seukuran satu petak; x, y dalam petak di layar
+    var e = R.el("i", "ct-e " + k); e.style.left = x * 12.5 + "%"; e.style.top = y * 12.5 + "%";
+    if (isi) e.innerHTML = isi; // isi selalu dari kode di berkas ini
+    wadah.appendChild(e); setTimeout(function () { e.remove(); }, ms); return e;
+  }
+  function efek(wadah, sq, k, ms, isi) { var v = balik() ? 63 - sq : sq; return efekXY(wadah, v & 7, v >> 3, k, ms, isi); }
+  function butir(n, jarak) { // n butir menyebar dari tengah petak; jarak dalam persen ukuran butir
+    for (var s = "", i = 0, a, j; i < n; i++) {
+      a = 6.283 * (i + Math.random() * .6) / n; j = jarak * (.5 + Math.random() * .5);
+      s += '<b' + (i & 1 ? ' class="ct-b2"' : "") + ' style="--x:' + Math.round(Math.cos(a) * j) + '%;--y:' + Math.round(Math.sin(a) * j - jarak * .12) + '%;--r:' + Math.round(Math.random() * 360) + 'deg"></b>';
+    }
+    return s;
+  }
+  function uap(n) { for (var s = "", i = 0; i < n; i++) s += '<b style="--x:' + Math.round((i - (n - 1) / 2) * 150 / n + Math.random() * 30 - 15) + '%;--d:' + (i * .06).toFixed(2) + 's"></b>'; return s; }
+  function jejak(dari, ke, k) { // titik cahaya singkat di jalur bidak
+    var va = balik() ? 63 - dari : dari, vk = balik() ? 63 - ke : ke, n = 0;
+    for (; n < 5; n++) efekXY(elBawah, (va & 7) + ((vk & 7) - (va & 7)) * n / 5, (va >> 3) + ((vk >> 3) - (va >> 3)) * n / 5, "ct-jejak " + k, 750).style.setProperty("--d", n * .05 + "s");
+  }
+  function hujan(n, k) { // butir jatuh melintasi seluruh papan (hujan emas, hujan daun)
+    for (var s = "", i = 0; i < n; i++) s += '<b style="left:' + Math.round((i + Math.random() * .8) * 95 / n) + '%;--d:' + (Math.random() * .45).toFixed(2) + 's;--t:' + (.7 + Math.random() * .25).toFixed(2) + 's"></b>';
+    efekXY(elFx, 0, 0, "ct-hujan " + k, 1400, s);
+  }
+  var GETAR = [{ transform: "none" }, { transform: "translate(0,5%)" }, { transform: "translate(-3%,-2%)" }, { transform: "translate(2%,2%)" }, { transform: "none" }];
+  /* Efek satu jenis bidak saat melangkah (kuat = sambil memakan). Hanya dipanggil kalau jenis itu sudah berhak. penuh = bukan mode ringan. */
+  function efekBidak(t, el, dari, ke, kuat, penuh) {
+    kelas(el, "ct-g" + t, 560);
+    if (!penuh) return;
+    var N = " ct-nanti", pp = document.getElementById("ct-papan");
+    if (kuat) efek(elBawah, ke, "ct-kedip", 420);
+    if (t === 1) efek(elFx, ke, "ct-percik ct-teh" + N + (kuat ? "" : " ct-kecil"), 900, butir(kuat ? 10 : 5, kuat ? 460 : 300)); // percik teh
+    else if (t === 2) { // cipratan air di tempat mendarat
+      efek(elBawah, ke, "ct-cincin ct-cair", 900); if (kuat) efek(elBawah, ke, "ct-cincin ct-cair ct-lebar", 1100);
+      efek(elFx, ke, "ct-percik ct-air" + N, 900, butir(kuat ? 12 : 6, kuat ? 520 : 340));
+    } else if (t === 3) { jejak(dari, ke, "ct-jcahaya"); if (kuat) { efek(elBawah, ke, "ct-cincin ct-cemas", 900); efek(elFx, ke, "ct-percik ct-api" + N, 900, butir(10, 460)); } }
+    else if (t === 4) { // mendarat berat: petak bergetar, saat memakan seluruh papan ikut tersentak
+      var sasaran = kuat ? pp : elS[ke]; if (sasaran.animate) sasaran.animate(GETAR, { duration: 280, delay: 300 });
+      efek(elFx, ke, "ct-percik ct-debu" + N, 900, butir(kuat ? 10 : 6, kuat ? 440 : 320));
+    } else if (t === 5) { efek(elFx, ke, "ct-uap" + N, 1000, uap(kuat ? 6 : 3)); efek(elFx, ke, "ct-kilap" + N, 900); if (kuat) efek(elBawah, ke, "ct-cincin ct-cemas", 900); }
+    else { efek(elBawah, ke, "ct-cincin ct-cemas" + (kuat ? " ct-lebar" : ""), 1100); if (kuat) efek(elFx, ke, "ct-percik ct-emasb" + N, 900, butir(12, 520)); }
+  }
+  // koi merek = dua lapis gambar asli (ekor + badan), tidak digambar ulang
+  function koi(nama, k) { return '<div class="ct-koi ' + k + '"><img class="ct-ekor" src="../../assets/koi/' + nama + '-ekor.webp" alt="" width="460" height="305"><img src="../../assets/koi/' + nama + '.webp" alt="" width="460" height="305"></div>'; }
+  /* Hias arena: gerak latar + pembukaan singkat saat papan pertama tampil. Hanya untuk arena yang memang berhak dipakai (arenaAktif). */
+  function hiasArena() {
+    if (view !== "main" || !elHias || !elHias.isConnected) return;
+    var id = arenaAktif().id, pen = !R.ringan(), i, s = "", lampu = document.querySelector(".ct-lampu");
+    if (id === arenaId) return;
+    arenaId = id; if (lampu) lampu.remove();
+    elDasar.innerHTML = elHias.innerHTML = ""; elFx.querySelectorAll(".ct-sapu").forEach(function (x) { x.remove(); });
+    if (id === "lampion") { // lampion menyala satu per satu, lalu berayun pelan
+      for (i = 0; i < 5; i++) s += '<i style="--i:' + i + '"><b></b></i>';
+      lampu = R.el("div", "ct-lampu ct-latar"); lampu.setAttribute("aria-hidden", "true"); lampu.innerHTML = s;
+      elHias.closest(".ct-bingkai").prepend(lampu);
+    } else if (id === "daun") { // daun berhamburan dari tengah, lalu lima helai hanyut pelan
+      for (i = 0; i < 5; i++) s += '<div class="ct-daun" style="top:' + [6, 27, 46, 64, 83][i] + '%;--x0:' + [14, 62, 38, 80, 24][i] + '%;--t:' + [23, 29, 19, 26, 21][i] + 's;--d:-' + [3, 17, 9, 22, 13][i] + 's"><i></i></div>';
+      elHias.innerHTML = s;
+      if (pen) efekXY(elFx, 3.5, 3.5, "ct-percik ct-sdaun", 1300, butir(14, 640));
+    } else if (id === "riak") { // dua koi masuk dari tepi, lalu berenang di bawah petak
+      elDasar.innerHTML = '<i class="ct-bulan"></i>' + koi("pyang", "ct-koi1") + koi("pyin", "ct-koi2");
+      elHias.innerHTML = '<i class="ct-riak-l"></i><i class="ct-riak-l"></i>';
+      if (pen) { efekXY(elFx, 0, 0, "ct-tamu", 1350, koi("pyang", "ct-masuk1") + koi("pyin", "ct-masuk2")); efekXY(elBawah, 3.5, 3.5, "ct-cincin ct-lebar", 1500); }
+    } else if (id === "emas") { // cap dua koi dicap di tengah, lalu kilau emas menyapu papan
+      for (i = 0; i < 4; i++) s += '<i class="ct-kelip" style="left:' + [22.5, 72.5, 35, 60][i] + '%;top:' + [22.5, 35, 72.5, 60][i] + '%;--d:-' + i * .7 + 's"></i>';
+      elHias.innerHTML = '<div class="ct-cap"><i></i></div>' + s;
+      elFx.appendChild(R.el("i", "ct-sapu ct-latar"));
+    }
+    app.querySelectorAll(".ct-koi img").forEach(function (g) { g.addEventListener("error", function () { g.parentNode.remove(); }); });
+  }
+  document.addEventListener("visibilitychange", function () { document.body.classList.toggle("ct-jeda", document.hidden); }); // halaman tersembunyi: gerak latar dijeda
+  // daun di sekitar petak tujuan terdorong menjauh lalu kembali hanyut
+  function dorongDaun(sq) {
+    var p = elS[sq].getBoundingClientRect(), cx = p.left + p.width / 2, cy = p.top + p.height / 2;
+    elHias.querySelectorAll(".ct-daun i").forEach(function (d) {
+      var r = d.getBoundingClientRect(), dx = r.left + r.width / 2 - cx, dy = r.top + r.height / 2 - cy, j = Math.hypot(dx, dy) || 1;
+      if (j < p.width * 2.7 && d.animate) d.animate([{ translate: "0 0" }, { translate: Math.round(dx / j * 150) + "% " + Math.round(dy / j * 150) + "%", offset: .28 }, { translate: "0 0" }], { duration: 1100, easing: "cubic-bezier(.16,1,.3,1)" });
+    });
+  }
+  /* Skakmat. Efek Raja (kalau berhak): raja yang kalah rebah, papan meredup di sekelilingnya, bidak pemenang melompat bergelombang.
+     Arena tingkat atas menambah momennya sendiri. Tanpa keduanya = seperti biasa. Mengembalikan true kalau ada momen yang perlu ditunggu kartu hasil. */
+  function tamat() {
+    var s = G.s, rj = I.rajaDi(s.papan, s.giliran), w = s.pemenang, tanda = sesi, v = balik() ? 63 - rj : rj, ar = arenaId, raja = efekAda(6);
+    var atas = ar === "lampion" || ar === "daun" || ar === "riak" || ar === "emas";
+    if (raja && elB[rj]) elB[rj].classList.add("ct-rebah");
+    if (R.ringan() || (!raja && !atas)) return false;
+    if (raja) {
+      var t = efekXY(elBawah, 0, 0, "ct-tirai", 1450);
+      t.style.setProperty("--tx", (v & 7) * 12.5 + 6.25 + "%"); t.style.setProperty("--ty", (v >> 3) * 12.5 + 6.25 + "%");
+      efek(elFx, rj, "ct-percik ct-besar ct-emasb", 1000, butir(14, 620));
+      Object.keys(elB).forEach(function (sq) {
+        if (I.warna(s.papan[sq]) !== w) return;
+        setTimeout(function () { if (sesi - tanda < 2 && elB[sq]) kelas(elB[sq], "ct-g1", 560); }, 320 + ((balik() ? 63 - sq : +sq) & 7) * 50); // selesai() menaikkan sesi satu kali
+      });
+    }
+    if (atas) efek(elFx, rj, "ct-percik ct-besar", 1000, butir(16, 720));
+    if (ar === "riak") { efekXY(elFx, 0, 0, "ct-tamu", 1400, koi("pyang", "ct-terbang")); efek(elBawah, rj, "ct-cincin ct-lebar", 1500); }
+    else if (ar === "emas") { hujan(16, "ct-hemas"); efekXY(elFx, 0, 0, "ct-sapu ct-sekali", 1000); }
+    else if (ar === "daun") hujan(12, "ct-hdaun");
+    else if (ar === "lampion") { kelas(document.querySelector(".ct-lampu"), "ct-kejut", 900); hujan(10, "ct-hlampion"); }
+    return true;
   }
   function syarat(a, cap) {
     return "Butuh " + a.butuh + " cap belanja." + (cap == null ? "" : " Kamu punya " + cap + ", kurang " + (a.butuh - cap) + ".");
   }
   function bukaArena() {
     var d = document.createElement("dialog"), cap = capBelanja(), aktif = arenaAktif().id, daftar = R.el("div", "ct-arena-daftar"), tutup = R.el("button", "btn sm", "Tutup");
-    d.className = "gm-dialog ct-arena"; d.setAttribute("aria-label", "Pilih arena papan");
-    d.append(R.el("h2", "", "Arena"), R.el("p", "", "Arena hanya mengganti tampilan papan. Arena baru terbuka dari cap belanja di Toko Teh Tjap Dua Koi."),
-      R.el("p", "ct-arena-cap", cap == null ? "Masuk ke Kolam Koi dulu untuk melihat capmu." : "Cap belanjamu sekarang: " + cap + "."), daftar);
+    d.className = "gm-dialog ct-arena"; d.setAttribute("aria-label", "Tampilan papan dan efek bidak");
+    d.append(R.el("h2", "", "Tampilan"), R.el("p", "", "Arena mengganti tampilan papan. Efek bidak membuat bidak bergerak lebih ramai. Keduanya terbuka dari cap belanja di Toko Teh Tjap Dua Koi."),
+      R.el("p", "ct-arena-cap", cap == null ? "Masuk ke Kolam Koi dulu untuk melihat capmu." : "Cap belanjamu sekarang: " + cap + "."), R.el("h3", "", "Arena"), daftar);
     ARENA.forEach(function (a) {
       var b = R.el("button", "btn ghost"), mini = R.el("span", "ct-mini ct-a-" + a.id), teks = R.el("span", "ct-arena-teks"), ok = terbuka(a, cap), i, s = "";
       for (i = 0; i < 16; i++) s += '<i' + (((i >> 2) + i) & 1 ? ' class="ct-gelap"' : "") + '></i>';
       mini.innerHTML = s + '<i class="ct-hias"></i><b class="ct-w2">' + gambar(2) + '</b><b class="ct-w1">' + gambar(4) + '</b>'; mini.setAttribute("aria-hidden", "true"); // isi tetap dari kode, bukan data
-      teks.append(R.el("b", "", a.nama), R.el("small", "", a.tingkat), R.el("span", "ct-arena-ket", ok ? (a.id === aktif ? "Sedang dipakai" : a.butuh ? "Terbuka. Ketuk untuk memakai." : "Gratis untuk semua.") : syarat(a, cap)));
+      teks.append(R.el("b", "", a.nama), R.el("small", "", a.tingkat), R.el("span", "ct-arena-efek", a.efek), R.el("span", "ct-arena-ket", ok ? (a.id === aktif ? "Sedang dipakai" : a.butuh ? "Terbuka. Ketuk untuk memakai." : "Gratis untuk semua.") : syarat(a, cap)));
       b.type = "button"; b.dataset.arena = a.id; b.append(mini, teks);
       if (ok) b.setAttribute("aria-pressed", a.id === aktif ? "true" : "false");
       else { b.setAttribute("aria-disabled", "true"); b.classList.add("ct-kunci"); b.insertAdjacentHTML("beforeend", GEMBOK); }
@@ -122,6 +245,27 @@
       });
       R.umumkan("Arena " + a.nama + " dipakai.");
     });
+    // Efek bidak: daftar baca saja (yang berhak langsung aktif) + satu sakelar nyala/mati
+    var sak = R.el("div", "ct-warna ct-efek-sakelar"), seg = R.el("div", "seg"), ul = R.el("ul", "ct-efek-daftar"), lab = R.el("span", "", "Efek yang sudah terbuka");
+    lab.id = "ct-efek-l"; seg.setAttribute("role", "group"); seg.setAttribute("aria-labelledby", "ct-efek-l");
+    [[1, "Nyala"], [0, "Mati"]].forEach(function (x) {
+      var b = R.el("button", "", x[1]); b.type = "button"; b.setAttribute("aria-pressed", efekNyala() === !!x[0] ? "true" : "false");
+      b.onclick = function () {
+        R.simpan(K_EFEK, x[0]); pasangArena(); R.Bunyi.tik();
+        seg.querySelectorAll("button").forEach(function (y) { y.setAttribute("aria-pressed", y === b ? "true" : "false"); });
+        R.umumkan("Efek bidak " + (x[0] ? "dinyalakan." : "dimatikan."));
+      };
+      seg.append(b);
+    });
+    sak.append(lab, seg);
+    EFEK.forEach(function (e) {
+      var li = R.el("li", cap != null && cap >= e.butuh ? "" : "ct-kunci"), g = R.el("span", "ct-efek-gbr ct-w1"), teks = R.el("span", "ct-arena-teks"), ok = !li.className;
+      g.innerHTML = gambar(e.jenis); g.setAttribute("aria-hidden", "true");
+      teks.append(R.el("b", "", e.nama), R.el("span", "ct-arena-efek", e.ket), R.el("span", "ct-arena-ket", ok ? "Terbuka." : syarat(e, cap)));
+      li.append(g, teks); if (!ok) li.insertAdjacentHTML("beforeend", GEMBOK);
+      ul.append(li);
+    });
+    d.append(R.el("h3", "", "Efek bidak"), sak, ul);
     var bar = R.el("div", "gm-dialog-aksi"); tutup.type = "button"; tutup.onclick = function () { d.close(); }; bar.append(tutup); d.append(bar);
     d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
     d.addEventListener("close", function () { d.remove(); });
@@ -148,7 +292,7 @@
       '<div class="gm-pilih">' + lawan + '</div>' +
       '<h2>Main bareng</h2><div class="gm-pilih"><button type="button" class="btn ghost" data-aksi="berdua"><b>Berdua di satu HP</b><span>Putih di bawah dan jalan dulu, lalu gantian.</span></button>' +
       '<button type="button" class="btn ghost" data-aksi="jauh"><b>Main jarak jauh</b><span>Lawan teman dari HP masing-masing.</span></button></div>' +
-      '<div class="gm-alat"><button type="button" class="btn ghost sm" data-aksi="arena">Arena</button><button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button></div>' +
+      '<div class="gm-alat"><button type="button" class="btn ghost sm" data-aksi="arena">Tampilan</button><button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button></div>' +
       '<p class="small muted">Main gratis, tanpa taruhan. Hasil main tidak bisa ditukar poin atau uang.</p></section>';
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial(JUDUL, TUTOR); }
   }
@@ -172,7 +316,7 @@
       '<p class="ct-status" id="ct-status"></p>' +
       '<div class="gm-alat" id="ct-pergi" hidden><button type="button" class="btn sm" data-aksi="tunggu-lagi">Tunggu lagi</button><button type="button" class="btn ghost sm" data-aksi="lobi">Selesai</button></div>' +
       '<section class="card gm-hasil" id="ct-hasil" hidden></section>' +
-      '<div class="ct-bingkai"><div class="ct-papan" id="ct-papan" role="group" aria-label="Papan catur, 8 kali 8 petak">' + isi + '<div class="ct-hias" aria-hidden="true"></div><div class="ct-lapis" id="ct-lapis" aria-hidden="true"></div></div></div>' +
+      '<div class="ct-bingkai"><div class="ct-papan" id="ct-papan" role="group" aria-label="Papan catur, 8 kali 8 petak"><div class="ct-dasar ct-latar" aria-hidden="true"></div>' + isi + '<div class="ct-hias ct-latar" aria-hidden="true"></div><div class="ct-bawah" aria-hidden="true"></div><div class="ct-lapis" id="ct-lapis" aria-hidden="true"></div><div class="ct-fx" aria-hidden="true"></div></div></div>' +
       '<div class="ct-sisi">' +
       '<ul class="ct-pemain" id="ct-pemain" aria-label="Pemain dan bidak yang sudah dimakan">' + chip(3 - bawah) + chip(bawah) + '</ul>' +
       '<p class="ct-pesan small" id="ct-pesan"></p>' +
@@ -185,6 +329,8 @@
     elS = [];
     app.querySelectorAll(".ct-sel").forEach(function (e) { elS[+e.dataset.s] = e; });
     elLapis = document.getElementById("ct-lapis");
+    var pp = document.getElementById("ct-papan"); elDasar = pp.querySelector(".ct-dasar"); elHias = pp.querySelector(".ct-hias"); elBawah = pp.querySelector(".ct-bawah"); elFx = pp.querySelector(".ct-fx");
+    arenaId = ""; hiasArena();
     elStatus = document.getElementById("ct-status"); elPesan = document.getElementById("ct-pesan"); elPemain = document.getElementById("ct-pemain");
     elPemain.querySelectorAll("li").forEach(function (li) { var p = +li.dataset.p; li.querySelector("b").textContent = nama(p) + (G.mode !== "berdua" ? " (" + WARNA[p] + ")" : ""); });
     gambarBidak(); segar(); R.catat("catur");
@@ -195,7 +341,7 @@
     elLapis.innerHTML = ""; elB = {}; elAtas = null; pilih = -1; petunjukKe = -1;
     G.s.papan.forEach(function (v, sq) {
       if (!v) return;
-      var el = R.el("div", "ct-bidak ct-w" + I.warna(v));
+      var el = R.el("div", "ct-bidak ct-w" + I.warna(v) + (I.jenis(v) === 6 ? " ct-raja" : ""));
       el.innerHTML = gambar(I.jenis(v)); taruh(el, sq); elLapis.appendChild(el); elB[sq] = el;
     });
   }
@@ -274,27 +420,48 @@
     return el;
   }
   function jalan(dari, ke, promo) {
-    var h = I.jalan(G.s, dari, ke, promo), gerak = !diam() && !R.ringan();
+    var h = I.jalan(G.s, dari, ke, promo), hid = !diam(), gerak = hid && !R.ringan(), ar = arenaId, tanda = sesi;
     if (!h.ok) return;
     petunjukKe = -1; pilih = -1; simpan();
     if (D && h.pemain === G.aku) D.kirimJalan({ d: dari, k: ke, p: h.promo }); // langkahku sendiri dikabarkan ke teman sesudah dijalankan
     if (h.makan) { // yang dimakan terlempar kecil lalu hilang
       var mati = elB[h.makanDi]; delete elB[h.makanDi];
       mati.classList.add("ct-mati"); setTimeout(function () { mati.remove(); }, gerak ? 520 : 0);
+      var kelasA = ar === "emas" ? 3 : ar === "riak" || ar === "daun" || ar === "lampion" ? 2 : 0;
+      if (gerak && kelasA) { // makan di arena tingkat atas: percikan warna arena, makin langka makin meriah
+        efek(elBawah, h.makanDi, "ct-kedip", 420);
+        efek(elFx, h.makanDi, "ct-percik" + (kelasA === 3 ? " ct-besar" : ""), 900, butir(kelasA === 3 ? 18 : 11, kelasA === 3 ? 700 : 520));
+        if (ar === "riak" || ar === "emas") efek(elBawah, h.makanDi, "ct-cincin ct-lebar", 1100);
+        if (ar === "emas") efekXY(elFx, 0, 0, "ct-sapu ct-sekali", 1000);
+        if (ar === "lampion") kelas(document.querySelector(".ct-lampu"), "ct-kejut", 700);
+        if (ar === "daun") efek(elFx, h.makanDi, "ct-percik ct-sdaun ct-kecil", 900, butir(6, 280));
+      }
     }
-    if (h.benteng) pindah(h.benteng[0], h.benteng[1]);
-    var el = pindah(dari, ke);
+    var bt = h.benteng && pindah(h.benteng[0], h.benteng[1]);
+    var el = pindah(dari, ke), jb = I.jenis(h.bidak), ef = hid && efekAda(jb);
+    if (ef) efekBidak(jb, el, dari, ke, !!h.makan, gerak);
+    if (bt && ef) { // rokade (efek Raja): benteng ikut melompat, cincin emas di petaknya
+      setTimeout(function () { kelas(bt, "ct-g4", 560); }, 90);
+      if (gerak) efek(elBawah, h.benteng[1], "ct-cincin ct-cemas", 900);
+    }
+    if (gerak) { // milik arena
+      if (ar === "kolam" || ar === "riak") efek(elBawah, ke, "ct-cincin" + (ar === "riak" ? " ct-lebar" : ""), 1100); // riak dari petak tujuan
+      if (ar === "emas" && !(ef && jb === 3)) jejak(dari, ke, ""); // jejak emas singkat
+      if (ar === "daun") dorongDaun(ke);
+    }
     if (h.promo) setTimeout(function () {
       el.innerHTML = gambar(h.promo);
-      if (gerak) { el.classList.add("ct-kilau"); setTimeout(function () { el.classList.remove("ct-kilau"); }, 950); }
+      if (ef) { kelas(el, "ct-dicap", 650); if (gerak) { efek(elFx, ke, "ct-percik ct-emasb ct-naik", 800, butir(8, 420)); efek(elBawah, ke, "ct-cincin ct-cemas", 900); } } // efek Pion: bidak baru dicap masuk, kilau emas naik
+      else if (gerak) { el.classList.add("ct-kilau"); setTimeout(function () { el.classList.remove("ct-kilau"); }, 950); }
     }, gerak ? 300 : 0);
+    if (h.skak && !h.selesai && hid && efekAda(6)) setTimeout(function () { if (tanda === sesi && G) kelas(elB[I.rajaDi(G.s.papan, G.s.giliran)], "ct-getar", 520); }, 280); // efek Raja: raja yang diskak bergetar
     if (h.skak || h.makan || h.promo) R.Bunyi.bagus(); else R.Bunyi.taruh(G.s.langkah.length);
     var siapa = nama(h.pemain), korban = h.makan ? NAMA[I.jenis(h.makan)] : "";
     pesan = h.promo ? (G.mode === "berdua" ? "Pion " + siapa : h.pemain === G.aku ? "Pionmu" : "Pion " + lawanmu()) + " naik pangkat jadi " + NAMA[h.promo] + "." :
       h.benteng ? siapa + " rokade: Raja berlindung, Benteng keluar ke tengah." :
       h.makan && h.makanDi !== ke ? siapa + " memakan Pion sambil lewat." :
       h.makan ? siapa + " memakan " + korban + (G.mode !== "berdua" && h.pemain !== G.aku ? "mu." : ".") : "";
-    if (h.selesai) { segar(); return selesai(); }
+    if (h.selesai) { segar(); momen = G.s.sebab === "skakmat" && hid && tamat(); return selesai(); }
     segar();
     R.umumkan(siapa + ": " + NAMA[I.jenis(h.bidak)] + " " + tempat(dari) + " ke " + tempat(ke) + ". " + pesan + " " + elStatus.textContent);
     if (G.mode === "komputer" && G.s.giliran !== G.aku) giliranKomputer();
@@ -350,7 +517,8 @@
     simpan(); gambarBidak(); segar(); R.Bunyi.tik(); R.umumkan(pesan);
   }
   function selesai() {
-    var kotak = document.getElementById("ct-hasil"), s = G.s, w = s.pemenang, tanda = ++sesi;
+    var kotak = document.getElementById("ct-hasil"), s = G.s, w = s.pemenang, tanda = ++sesi, lama = momen;
+    momen = false;
     var manusia = G.mode === "berdua" || w === G.aku, kalah = w ? nama(3 - w) : "";
     var judul = !w ? "Remis" : G.mode === "jauh" && w !== G.aku ? "Temanmu menang" : nama(w) + " menang";
     var kata = s.sebab === "skakmat" ? "Skakmat" : s.sebab === "menyerah" ? "Menyerah" : "Seri";
@@ -366,7 +534,7 @@
       r.main++; if (w === G.aku) r.menang++; rek[G.level] = r; R.simpan(K_REKOR, rek);
     }
     document.getElementById("ct-alat").hidden = true; pesan = ""; segar("Permainan selesai");
-    tunggu(diam() ? 0 : R.ringan() ? 250 : 900).then(function () {
+    tunggu(diam() ? 0 : R.ringan() ? 250 : lama ? 1350 : 900).then(function () {
       if (tanda !== sesi) return;
       kotak.innerHTML = ""; kotak.append(R.el("h2", "", judul), R.el("p", "gm-skor ct-kata", kata), R.el("p", "small muted", ket + " Selesai dalam " + Math.ceil(s.langkah.length / 2) + " langkah."));
       var lagi = R.el("button", "btn gold", "Main lagi"), ganti = R.el("button", "btn ghost sm", "Ganti lawan");
