@@ -58,21 +58,21 @@ const foto = async (tok, habis = '4 days') => {
 const catat = async (uid, tok) => { await db.query(`select set_config('request.jwt.claim.sub', $1, false), set_config('request.jwt.claims', $2, false)`, [uid, JSON.stringify({ sub: uid, role: 'authenticated' })])
   return (await db.query('select booth_email_catat($1) r', [tok])).rows[0].r }
 
-test('SQL: hanya kru yang memulai sesi itu, foto masih berlaku, 5 kali per foto', async () => {
+test('SQL: hanya kru yang memulai sesi itu, foto masih berlaku, 50 kali per foto', async () => {
   await foto(T); await foto('cd'.repeat(16), '-1 day')
   await assert.rejects(catat(ORANG, T), /staf/); await assert.rejects(catat(KRU2, T), /tidak ditemukan/); await assert.rejects(catat(KRU, 'cd'.repeat(16)), /tidak ditemukan/)
-  for (let i = 0; i < 5; i++) assert.equal((await catat(KRU, T)).boleh, true)
+  for (let i = 0; i < 50; i++) assert.equal((await catat(KRU, T)).boleh, true)
   assert.equal((await catat(KRU, T)).boleh, false)
 })
-test('SQL: batas 150 sehari menjaga jatah nota Kasir', async () => {
-  await foto('ef'.repeat(16)); await db.query('update booth_memories set email_kirim = 145 where photo_path = $1', ['ef'.repeat(16) + '.jpg'])
-  await foto('12'.repeat(16)); assert.equal((await catat(KRU, '12'.repeat(16))).boleh, false)
+test('SQL: tanpa batas harian (pemilik 24 Des)', async () => {
+  await foto('ef'.repeat(16)); await db.query('update booth_memories set email_kirim = 5000 where photo_path = $1', ['ef'.repeat(16) + '.jpg'])
+  await foto('12'.repeat(16)); assert.equal((await catat(KRU, '12'.repeat(16))).boleh, true); assert.equal((await tamu('12'.repeat(16))).boleh, true)
 })
 const tamu = async tok => { await db.exec(`select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '{"role":"anon"}', false); set role anon`)
   try { return (await db.query('select booth_email_tamu($1) r', [tok])).rows[0].r } finally { await db.exec('reset role') } }
-test('SQL tamu: cukup token fotonya, 5 kali per foto dihitung bersama kiriman kru', async () => {
+test('SQL tamu: cukup token fotonya, 50 kali per foto dihitung bersama kiriman kru', async () => {
   const A = '1a'.repeat(16); await db.exec('delete from booth_memories'); await foto(A)
-  for (let i = 0; i < 3; i++) assert.equal((await tamu(A)).boleh, true)
+  for (let i = 0; i < 48; i++) assert.equal((await tamu(A)).boleh, true)
   for (let i = 0; i < 2; i++) assert.equal((await catat(KRU, A)).boleh, true)
   assert.deepEqual(await tamu(A), { boleh: false }); assert.equal((await catat(KRU, A)).boleh, false)
 })
@@ -81,11 +81,8 @@ test('SQL tamu: token salah, kedaluwarsa, ditarik, atau dihapus ditolak dengan p
   await db.query('update booth_memories set revoked_at = now() where photo_path = $1', [C + '.jpg']); await db.query('update booth_memories set purged_at = now() where photo_path = $1', [D + '.jpg'])
   for (const t of [B, C, D, '5e'.repeat(16), 'x', '']) await assert.rejects(tamu(t), /Foto tidak ditemukan/)
 })
-test('SQL tamu: hanya 24 jam pertama, dan berhenti di 120 sehari supaya kru masih punya jatah', async () => {
-  const E = '6f'.repeat(16), F = '7a'.repeat(16); await foto(E); await foto(F)
-  await db.query(`update booth_memories set created_at = now() - interval '25 hours' where photo_path = $1`, [E + '.jpg']); assert.equal((await tamu(E)).boleh, false)
-  await db.exec('update booth_memories set email_kirim = 0'); await db.query('update booth_memories set email_kirim = 120 where photo_path = $1', ['3c'.repeat(16) + '.jpg'])
-  assert.equal((await tamu(F)).boleh, false); assert.equal((await catat(KRU, F)).boleh, true)
+test('SQL tamu: foto yang lebih tua dari sehari tetap bisa dikirim selama belum dihapus', async () => {
+  const E = '6f'.repeat(16); await foto(E); await db.query(`update booth_memories set created_at = now() - interval '3 days' where photo_path = $1`, [E + '.jpg']); assert.equal((await tamu(E)).boleh, true)
 })
 test('SQL: anon tidak boleh memanggil; berkas batal mengembalikan semula', async () => {
   assert.equal((await db.query(`select has_function_privilege('anon', 'public.booth_email_catat(text)', 'execute') a`)).rows[0].a, false)

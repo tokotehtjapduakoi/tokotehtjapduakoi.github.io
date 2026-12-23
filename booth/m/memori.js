@@ -40,7 +40,7 @@ async function muat(){
   }catch(e){console.error(e);kosong(T.galat,/Failed to fetch|NetworkError|Load failed/i.test((e&&e.message)||"")||!navigator.onLine?T.sinyal:"",true)}
 }
 
-/* Tamu mengirim tautan fotonya ke email sendiri (24 jam pertama; batasnya dijaga booth_email_tamu di server). */
+/* Tamu mengirim tautan fotonya ke email sendiri (selama fotonya masih tersimpan; dijaga booth_email_tamu di server). */
 function formEmail(token,sb){
   const E=window.EmailCepat,sah=/^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}$/,f=document.createElement("form");f.id="ke-email";f.className="ke-email";f.noValidate=true;f.setAttribute("aria-labelledby","ke-judul");
   f.innerHTML=`<h2 id="ke-judul">${esc(T.emJudul)}</h2><p id="ke-isi">${esc(T.emIsi)}</p>
@@ -73,7 +73,7 @@ function tampil(m,token,sb,macam){
   const H=window.BoothHidup,fotoAda=!m.photo_expired,kotak=video&&fotoAda&&H&&(!macam||macam==="slot")?H.kotakVideo(m.layout):macam==="penuh"&&fotoAda?{x:0,y:0,w:1,h:1}:null;
   const tgl=I.tglWita(new Date(m.expires_at),en?"en":"id"),tglVideo=m.motion_expires_at?I.tglWita(new Date(m.motion_expires_at),en?"en":"id"):tgl;
   // Susun ulang (macam sudah diketahui): foto dan video yang sudah termuat dipindah, bukan diunduh lagi (sinyal buruk: foto sempat hilang).
-  const lamaEmail=macam?$("ke-email"):null,fokusEmail=lamaEmail&&lamaEmail.contains(document.activeElement)?document.activeElement:null,emailBoleh=!m.photo_expired&&Date.now()-new Date(m.created_at)<864e5;
+  const lamaEmail=macam?$("ke-email"):null,fokusEmail=lamaEmail&&lamaEmail.contains(document.activeElement)?document.activeElement:null,emailBoleh=!m.photo_expired;
   const lamaFoto=macam?$("img"):null,lamaVid=macam?$("vid"):null,sumber=(lama,u)=>lama?"":`src="${esc(u)}"`;
   const vidTag=c=>`<video id="vid" ${sumber(lamaVid,video)} playsinline muted autoplay loop preload="metadata" class="${c}${m.mirror?" cermin":""}" aria-label="${esc(T.gerak)}"></video>`;
   const ruang=kotak?`style="left:${kotak.x*100}%;top:${kotak.y*100}%;width:${kotak.w*100}%;height:${kotak.h*100}%"`:"";
