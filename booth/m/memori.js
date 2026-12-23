@@ -13,11 +13,13 @@ const T=en?{tidak:"This memory can't be found",tidakIsi:"Check that the QR was s
   habisIsi:"Memories are stored for a limited time, then deleted for your privacy.",cabut:"This memory is no longer available",cabutIsi:"Our shop has withdrawn this memory. Ask our crew if you need help.",sinyal:"Your connection dropped. Try again once you are back online.",
   galat:"Couldn't open the memory",cobaLagi:"Try again",fotoGagal:"The photo hasn't loaded yet.",foto:"Download photo",video:"Download motion",putar:"Replay",bagikan:"Share",
   disalin:"Link copied",sampai:"Available until",gerak:"Motion Memory",judul:"Your memory",simpan:"Save it before",lama:n=>`Photos are stored for ${n} day${n>1?"s":""}, then deleted automatically. Download yours soon.`,langkah:["Download the photo","Share with friends","Come back for more tea"],ke:"Visit our shop site",hidup:"Your photo, moving",fotonya:"Your photo",rekam:"Record & share",merekam:n=>`Recording… ${n}`,rekamOk:"Saved. Post it and tag @tokoteh.tjapduakoi",rekamGagal:"Couldn't record on this phone. Download the motion video instead.",
+  emJudul:"Send it to your email",emIsi:"Handy if you lose this page. We only use the address to send this photo.",emAlamat:"Email address",emKirim:"Send",emTebak:"Did you mean",emSalah:"That email looks incomplete. Example: name@gmail.com",emJalan:"Sending…",emOk:"Sent. Check your inbox, then the spam folder if it isn't there.",emBatas:"This photo can't be emailed any more. Please download it here.",emGagal:"Not sent yet. Check your connection and try again.",
   judulRekam:"A memory at Tjap Dua Koi",fotoHabis:"The photo has been deleted automatically. Your motion video is kept until",lamaVideo:n=>`The motion video is kept for ${n} days so your print keeps moving.`,privasi:"Anyone with this link can see this memory. Share it only with people you trust."}
  :{tidak:"Kenangan tidak ditemukan",tidakIsi:"Pastikan QR terpindai utuh.",habis:"Kenangan ini sudah kedaluwarsa",
   habisIsi:"Kenangan disimpan terbatas lalu dihapus untuk menjaga privasimu.",cabut:"Kenangan ini sudah tidak tersedia",cabutIsi:"Kenangan ini sudah ditarik oleh toko. Tanya kru kami kalau butuh bantuan.",sinyal:"Sinyalmu putus. Coba lagi saat internet sudah tersambung.",
   galat:"Kenangan gagal dibuka",cobaLagi:"Coba lagi",fotoGagal:"Fotonya belum termuat.",foto:"Unduh foto",video:"Unduh video gerak",putar:"Putar ulang",bagikan:"Bagikan",
   disalin:"Tautan disalin",sampai:"Tersedia sampai",gerak:"Motion Memory",judul:"Kenanganmu",simpan:"Simpan sebelum",lama:n=>`Foto tersimpan ${n} hari, lalu dihapus otomatis. Segera unduh.`,langkah:["Unduh fotonya","Bagikan ke teman","Mampir lagi, seduh lagi"],ke:"Lihat website toko",hidup:"Fotomu bergerak",fotonya:"Fotonya",rekam:"Rekam & bagikan",merekam:n=>`Merekam… ${n}`,rekamOk:"Tersimpan. Posting dan tag @tokoteh.tjapduakoi",rekamGagal:"HP ini belum bisa merekam. Unduh video geraknya saja.",
+  emJudul:"Kirim ke email kalian",emIsi:"Buat jaga-jaga kalau halaman ini hilang. Alamatnya cuma dipakai untuk mengirim foto ini.",emAlamat:"Alamat email",emKirim:"Kirim",emTebak:"Maksudnya",emSalah:"Alamat emailnya belum lengkap. Contoh: nama@gmail.com",emJalan:"Mengirim…",emOk:"Terkirim. Cek kotak masuk, kalau belum ada lihat folder spam.",emBatas:"Foto ini sudah tidak bisa dikirim ke email. Unduh fotonya di sini saja.",emGagal:"Belum terkirim. Cek sinyal, lalu coba lagi.",
   judulRekam:"Kenangan di Tjap Dua Koi",fotoHabis:"Fotonya sudah dihapus otomatis. Video geraknya masih tersimpan sampai",lamaVideo:n=>`Video gerak disimpan ${n} hari supaya cetakanmu tetap bisa bergerak.`,privasi:"Siapa pun yang punya tautan ini bisa melihat kenangan ini. Bagikan hanya ke orang yang kamu percaya."};
 if(en)document.documentElement.lang="en";
 
@@ -38,6 +40,26 @@ async function muat(){
   }catch(e){console.error(e);kosong(T.galat,/Failed to fetch|NetworkError|Load failed/i.test((e&&e.message)||"")||!navigator.onLine?T.sinyal:"",true)}
 }
 
+/* Tamu mengirim tautan fotonya ke email sendiri (selama fotonya masih tersimpan; dijaga booth_email_tamu di server). */
+function formEmail(token,sb){
+  const E=window.EmailCepat,sah=/^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}$/,f=document.createElement("form");f.id="ke-email";f.className="ke-email";f.noValidate=true;f.setAttribute("aria-labelledby","ke-judul");
+  f.innerHTML=`<h2 id="ke-judul">${esc(T.emJudul)}</h2><p id="ke-isi">${esc(T.emIsi)}</p>
+    <label for="ke-alamat">${esc(T.emAlamat)}</label><div class="ke-baris"><input id="ke-alamat" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="254" placeholder="nama@gmail.com" aria-describedby="ke-isi ke-info"><button class="btn">${esc(T.emKirim)}</button></div>
+    <div class="ke-bantu"></div><p id="ke-info" role="status"></p>`;
+  const inp=f.querySelector("input"),info=f.querySelector("#ke-info"),bantu=f.querySelector(".ke-bantu"),kirim=f.querySelector("button.btn");
+  const saran=()=>{info.textContent="";inp.removeAttribute("aria-invalid");const a=E?E.akhiran(inp.value):[],x=E?E.tebak(inp.value):null;
+    bantu.innerHTML=a.map(k=>`<button type="button" data-isi="${esc(E.lengkapi(inp.value,k))}">@${esc(k)}</button>`).join("")+(x?`<button type="button" data-isi="${esc(x)}">${esc(T.emTebak)} ${esc(x)}?</button>`:"")};
+  inp.oninput=saran;bantu.onclick=e=>{const b=e.target.closest("[data-isi]");if(b){inp.value=b.dataset.isi;saran();kirim.focus()}};
+  const salah=()=>{info.textContent=T.emSalah;inp.setAttribute("aria-invalid","true");inp.focus()};
+  f.onsubmit=async e=>{e.preventDefault();if(kirim.disabled)return;const email=inp.value.trim().toLowerCase();if(!sah.test(email))return salah();
+    kirim.disabled=true;info.textContent=T.emJalan;
+    try{const {data,error}=await sb.functions.invoke("kirim-kenangan",{body:{token,email,hp:true,lang:en?"en":"id",tampil:tampilTv}}),st=error&&error.context&&error.context.status;
+      if(!error&&data&&data.ok){inp.value="";bantu.innerHTML="";info.textContent=T.emOk;G.centang()}
+      else if(st===400)salah();else info.textContent=st===429?T.emBatas:T.emGagal}
+    catch(err){info.textContent=T.emGagal}
+    finally{kirim.disabled=false}};
+  return f}
+
 function tampil(m,token,sb,macam){
   const story=macam==="story"; // undefined = bentuk video belum diketahui
   const nama="tjapduakoi-"+token.slice(0,6),u=CFG.supabaseUrl;
@@ -51,6 +73,7 @@ function tampil(m,token,sb,macam){
   const H=window.BoothHidup,fotoAda=!m.photo_expired,kotak=video&&fotoAda&&H&&(!macam||macam==="slot")?H.kotakVideo(m.layout):macam==="penuh"&&fotoAda?{x:0,y:0,w:1,h:1}:null;
   const tgl=I.tglWita(new Date(m.expires_at),en?"en":"id"),tglVideo=m.motion_expires_at?I.tglWita(new Date(m.motion_expires_at),en?"en":"id"):tgl;
   // Susun ulang (macam sudah diketahui): foto dan video yang sudah termuat dipindah, bukan diunduh lagi (sinyal buruk: foto sempat hilang).
+  const lamaEmail=macam?$("ke-email"):null,fokusEmail=lamaEmail&&lamaEmail.contains(document.activeElement)?document.activeElement:null,emailBoleh=!m.photo_expired;
   const lamaFoto=macam?$("img"):null,lamaVid=macam?$("vid"):null,sumber=(lama,u)=>lama?"":`src="${esc(u)}"`;
   const vidTag=c=>`<video id="vid" ${sumber(lamaVid,video)} playsinline muted autoplay loop preload="metadata" class="${c}${m.mirror?" cermin":""}" aria-label="${esc(T.gerak)}"></video>`;
   const ruang=kotak?`style="left:${kotak.x*100}%;top:${kotak.y*100}%;width:${kotak.w*100}%;height:${kotak.h*100}%"`:"";
@@ -69,11 +92,13 @@ function tampil(m,token,sb,macam){
       <button class="btn ghost" id="bagi">${esc(T.bagikan)}</button></div>
     ${video&&!story?`${kotak||!fotoAda?"":`<h2>✦ ${esc(T.gerak)}</h2><figure class="video">${vidTag("")}</figure>`}
       <div class="aksi"><button class="btn ghost" id="putar">${esc(T.putar)}</button><a class="btn ghost" href="${esc(videoUnduh)}" download="${esc(nama)}.${esc(ext)}">${esc(T.video)}</a></div>`:""}
+    ${emailBoleh?'<div id="tempat-email"></div>':""}
     ${fotoAda?`<p class="stiker-simpan">${esc(T.simpan)} <b>${esc(tgl)}</b></p>
     <p class="catatan">${esc(T.lama(Math.max(1,Math.round((new Date(m.expires_at)-new Date(m.created_at))/864e5))))}</p>`:""}
     ${m.motion_expires_at&&video?`<p class="catatan">${esc(T.lamaVideo(Math.max(1,Math.round((new Date(m.motion_expires_at)-new Date(m.created_at))/864e5))))}</p>`:""}
     <p class="catatan">${esc(T.privasi)}</p>
     ${tampilTv?`<p class="catatan"><button type="button" class="tautan" id="cabut-tv">${esc(en?"Changed your mind? Stop showing me on TV & IG":"Berubah pikiran? Jangan tampilkan saya lagi")}</button></p>`:""}`;
+  if($("tempat-email")){$("tempat-email").replaceWith(lamaEmail||formEmail(token,sb));if(fokusEmail)fokusEmail.focus({preventScroll:true})} // disusun ulang: alamat yang sedang diketik tidak hilang
   if(lamaFoto&&$("img"))$("img").replaceWith(lamaFoto);
   if(lamaVid&&$("vid")){const b=$("vid");lamaVid.className=b.className;lamaVid.style.cssText=b.style.cssText;b.replaceWith(lamaVid);lamaVid.play().catch(()=>{})} // dipindah = berhenti, jadi diputar lagi
   if(!macam&&$("img")){const im=$("img");let n=0;im.addEventListener("load",()=>{const d=document.querySelector("#foto-diam img");if(d&&d.complete&&!d.naturalWidth)d.src=foto});im.addEventListener("error",()=>{if(n<2)return setTimeout(()=>{im.src=foto},[1200,3500][n++]); // sinyal putus sebentar: coba lagi sendiri
