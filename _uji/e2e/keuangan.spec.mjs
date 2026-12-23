@@ -290,13 +290,16 @@ test("pemilik: gelombang h (perlu dilihat, pisah belanja, penjelas selisih, janj
     await page.getByText("Kira-kira karena apa?").waitFor();
     await page.getByRole("button", { name: "Belanja kecil lupa dicatat" }).click();
     await page.getByText("Alasan dicatat.").waitFor();
+    // toast muncul SEBELUM render() selesai: tunggu layar selesai digambar ulang supaya isian janji tidak terhapus
+    await page.waitForLoadState("networkidle");
 
     // janji uang masuk
     await page.getByRole("heading", { name: "Janji uang masuk" }).waitFor();
     await page.getByRole("button", { name: "Salin teks WA" }).waitFor();
-    await page.locator("#kj-nama").fill("Pak Budi");
-    await page.locator("#kj-jml").fill("200.000");
-    await page.locator("#kj-tgl").fill("2099-01-10");
+    for (const [id, v] of [["#kj-nama", "Pak Budi"], ["#kj-jml", "200.000"], ["#kj-tgl", "2099-01-10"]]) {
+      await page.locator(id).fill(v);
+    }
+    assert.equal(await page.locator("#kj-nama").inputValue(), "Pak Budi", "isian janji tidak terhapus render ulang");
     await page.getByRole("button", { name: "Catat janji" }).click();
     await page.getByText("Janji dicatat.").waitFor();
     await page.locator(".keu-baris", { hasText: "Pak Budi" }).waitFor();
