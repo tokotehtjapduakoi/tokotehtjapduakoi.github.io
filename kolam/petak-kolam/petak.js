@@ -4,6 +4,9 @@
 (function () {
   "use strict";
   var R = window.GameRangka, I = window.PetakInti, app = document.getElementById("app");
+  /* Arena + efek gerak: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). */
+  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".pk-bingkai",
+    grup: [{ kunci: "pk-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "pk-efek", daftar: KOS.EFEK } });
   var JUDUL = "Petak Kolam";
   var K_SIMPAN = "pk-simpan", K_REKOR = "pk-rekor", K_TUTOR = "pk-tutor", K_ATUR = "pk-atur";
   var LEVEL = { mudah: "Mudah", sedang: "Sedang" }, WARNA = ["", "merah", "emas"];
@@ -61,7 +64,7 @@
       '<h2>Lawan komputer</h2><div class="gm-pilih">' + lawan + '</div>' +
       '<h2>Main bareng</h2><div class="gm-pilih"><button type="button" class="btn ghost" data-aksi="berdua"><b>Berdua di satu HP</b><span>Merah jalan duluan, lalu gantian.</span></button></div>' +
       '<h2 id="pk-a1">Besar kolam</h2><div class="gm-alat" role="group" aria-labelledby="pk-a1">' + ukuran + '</div>' +
-      '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' +
+      '<button type="button" class="btn ghost sm" data-aksi="bidak">Tampilan</button><button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' +
       '<p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>';
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial(JUDUL, TUTOR); }
   }
@@ -241,6 +244,7 @@
     else if (a === "papan") { R.simpan(K_ATUR, { n: +b.dataset.n }); R.Bunyi.tik(); lobi(); app.querySelector('[data-aksi="papan"][aria-pressed="true"]').focus(); }
     else if (a === "lanjut") { var d = muatSimpan(); if (d) { G = d; pesan = ""; bukaMain(); } else lobi(); }
     else if (a === "cara") R.tutorial(JUDUL, TUTOR);
+    else if (a === "bidak") Kos.buka();
     else if (a === "petunjuk") petunjuk();
     else if (a === "urung") urung();
     else if (a === "ulang") R.tanya("Mulai ulang dari awal? Semua garis dihapus.", "Mulai ulang", "Batal").then(function (ya) { if (ya) R.gerbang("petak-kolam").then(function (boleh) { if (!boleh) return; G = { mode: G.mode, level: G.level, s: I.baru(G.s.n) }; pesan = ""; simpan(); bukaMain(); }); });
