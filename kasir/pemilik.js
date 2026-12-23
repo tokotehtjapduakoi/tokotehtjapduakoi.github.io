@@ -976,6 +976,7 @@ function kruBelum(){const d=SF.data;if(!d)return null;
   return (d.staff||[]).filter(s=>s.role!=="pemilik"&&!cakupanKru(s.user_id).ada)}
 function peringatanBuka(c){const m=[],aktif=daftarCabang().filter(x=>x.aktif).length;
   if(!(c.perangkat||[]).length)m.push("Belum ada HP kasir di cabang ini, jadi belum ada yang bisa berjualan di sana. Pindahkan HP di Atur → Perangkat.");
+  if(!c.alamat||c.jam_buka==null||c.jam_tutup==null)m.push("Alamat atau jam buka belum diisi. Beranda hanya akan menampilkan nama cabang. Isi lewat tombol Ubah.");
   if(!(c.staf||[]).length)m.push("Belum ada kru yang dicentang untuk cabang ini. Centang di Atur → Staf.");
   const b=kruBelum();
   if(aktif>=1&&b&&b.length)m.push(`Begitu dua cabang buka, kru yang belum dicentang ditolak di semua cabang: ${b.map(s=>s.name||"tanpa nama").join(", ")}. Centang dulu di Atur → Staf.`);
@@ -987,7 +988,8 @@ function vFormCabang(c){const baru=!c;c=c||{};const k=baru?"cb-baru":"cb-"+c.id;
   <label for="${k}-kode">Kode (1 sampai 3 huruf atau angka)<input id="${k}-kode" maxlength="3" autocomplete="off" autocapitalize="characters" value="${esc(c.kode||"")}"${kodeKunci?" readonly":""} placeholder="mis. K2"></label>
   <p class="small muted">${kodeKunci?"Kode cabang yang sedang buka dikunci, karena jadi awalan nomor nota.":"Kode jadi awalan nomor nota cabang ini. Setelah cabang mulai berjualan, jangan diganti lagi."}</p>
   <label for="${k}-cetak">Nama di cetakan booth dan nota <span class="muted">(boleh kosong)</span><input id="${k}-cetak" maxlength="80" autocomplete="off" value="${esc(c.nama_cetak||"")}" placeholder="mis. Caravan · Mahakam Lampion Garden"></label>
-  <label for="${k}-alamat">Alamat <span class="muted">(boleh kosong)</span><input id="${k}-alamat" maxlength="200" autocomplete="off" value="${esc(c.alamat||"")}"></label>
+  <label for="${k}-alamat">Alamat <span class="muted">(tampil di beranda dan peta)</span><input id="${k}-alamat" maxlength="200" autocomplete="off" value="${esc(c.alamat||"")}"></label>
+  ${!c.alamat||c.jam_buka==null||c.jam_tutup==null?`<p class="small warn">Isi alamat dan jam buka. Kalau kosong, beranda hanya menampilkan nama cabang dan peta mencari dari nama saja.</p>`:""}
   <div class="aksi2"><label for="${k}-buka">Jam buka<input id="${k}-buka" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(c.jam_buka??"")}" placeholder="mis. 15"></label>
   <label for="${k}-tutup">Jam tutup<input id="${k}-tutup" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(c.jam_tutup??"")}" placeholder="mis. 23"></label></div>
   <fieldset class="titik"><legend>Titik lokasi untuk absen kru <span class="muted">(boleh nanti)</span></legend>
