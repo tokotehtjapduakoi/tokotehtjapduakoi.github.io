@@ -1005,8 +1005,8 @@ function vCabangAtur(){const G=P.atur,L=G.cab;
   const aktif=L.filter(c=>c.aktif).length;
   const kartu=L.map(c=>{const y=CB.yakin===c.id,akhir=c.aktif&&aktif===1,hp=c.perangkat||[],kru=c.staf||[];
     const per=!c.aktif?peringatanBuka(c):[];
-    return `<section class="card kartu-cabang" data-cabang="${esc(c.id)}"><div class="head"><h3>${esc(c.nama)} <span class="small muted">· kode ${esc(c.kode)}</span></h3><span class="lencana ${c.aktif?"hijau":"abu"}">${c.aktif?"Buka":"Tutup"}</span></div>
-    ${CB.ubah===c.id?vFormCabang(c):`${baris("Alamat",c.alamat?esc(c.alamat):"belum diisi")}${baris("Jam",jamTeks2(c))}${baris("Di cetakan",esc(c.nama_cetak||c.nama))}
+    return `<section class="card kartu-cabang" data-cabang="${esc(c.id)}"><div class="head"><h3>${esc(c.nama)}</h3><span class="lencana ${c.aktif?"hijau":"abu"}">${c.aktif?"Buka":"Tutup"}</span></div>
+    ${CB.ubah===c.id?vFormCabang(c):`${baris("Kode nota",esc(c.kode))}${baris("Alamat",c.alamat?esc(c.alamat):"belum diisi")}${baris("Jam",jamTeks2(c))}${baris("Di cetakan",esc(c.nama_cetak||c.nama))}
     ${baris("HP kasir",hp.length?esc(hp.map(d=>d.label||devKode(d.id)).join(", ")):"belum ada")}
     ${baris("Kru",kru.length?esc(kru.map(s=>(s.name||"tanpa nama")+(s.semua?" (semua cabang)":"")).join(", ")):aktif===1&&c.aktif?"semua kru, selama hanya satu cabang buka":"belum ada")}
     ${y&&per.length?`<ul class="small warn">${per.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
@@ -1053,7 +1053,7 @@ const vCabangHp=d=>banyakCabang()&&d.status==="approved"?`<label class="small pi
 function vCabangKru(s){if(!banyakCabang())return "";
   if(s.role==="pemilik")return baris("Cabang","semua cabang (pemilik)");
   const c=cakupanKru(s.user_id),u=esc(s.user_id);
-  return `<fieldset class="cabang-kru"><legend class="small">Cabang tempat ${esc(s.name||"kru ini")} boleh bekerja</legend>
+  return `<fieldset class="cabang-kru"><legend>Cabang kerja</legend>
     ${c.ada?"":`<p class="small warn">Belum dicentang. Begitu dua cabang buka, ${esc(s.name||"kru ini")} ditolak di semua cabang.</p>`}
     <div class="ceklis">${daftarCabang().map(x=>`<label class="cek"><input type="checkbox" data-kc="${u}" value="${esc(x.id)}"${c.semua||c.ids.includes(x.id)?" checked":""}${c.semua?" disabled":""}> ${esc(namaCabang(x))}${x.aktif?"":" · tutup"}</label>`).join("")}
     <label class="cek"><input type="checkbox" data-kc-semua="${u}"${c.semua?" checked":""}> Semua cabang, termasuk yang dibuka nanti</label></div>

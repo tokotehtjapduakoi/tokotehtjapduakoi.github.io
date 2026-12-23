@@ -578,3 +578,4 @@ details[open]:not(.grup)>summary::after{transform:rotate(180deg)}
 .form-cabang{display:grid;gap:8px}
 .pilih-cabang{display:grid;gap:4px;min-width:11em}
 .kartu-cabang .aksi2{align-items:center}
+.kartu-cabang .rg{gap:12px}.kartu-cabang .rg span:first-child{flex:none}.kartu-cabang .rg span:last-child{text-align:right}
