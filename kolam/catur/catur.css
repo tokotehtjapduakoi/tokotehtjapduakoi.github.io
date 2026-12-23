@@ -1,0 +1,113 @@
+/* Catur Kopitiam · papan. Dasar dari ../kolam.css dan ../game-bersama/rangka.css.
+   Papan = meja kayu kopitiam (krem dan cokelat, sama di mode gelap dan terang). Putih = krem bergaris merah bata, Hitam = hijau kelam bergaris emas.
+   Gerak hanya transform/opacity. */
+.gm-catur{--ct-terang:#EBD9B0;--ct-gelap:#B07A45;--ct-emas:#F2B544;--ct-tinta:#1B1B1B;--ct-skak:#D6402E}
+.gm-catur .app{gap:12px}
+.ct-meja{display:grid;gap:12px;min-width:0}
+.ct-w1{--bd-isi:#FFF6E0;--bd-garis:#6E2116}
+.ct-w2{--bd-isi:#14261E;--bd-garis:#F2B544}
+
+.ct-status{margin:0;font:600 18px/1.25 var(--f-display);letter-spacing:.03em;text-wrap:balance;min-height:1.25em}
+.ct-pesan{margin:0;min-height:1.4em;line-height:1.4;color:var(--muted)}
+
+/* lobi: pilih warna */
+.ct-warna{display:grid;gap:6px;font:600 15px var(--f-body)}
+
+.ct-bingkai{width:min(100%,calc(100dvh - 330px));min-width:272px;margin-inline:auto;background:var(--paper);border:var(--garis);border-radius:14px;box-shadow:var(--bayang);
+  padding:5px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.ct-papan{position:relative;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1}
+.ct-sel{position:relative;aspect-ratio:1;min-width:0;min-height:0;padding:0;border:0;border-radius:0;background:var(--ct-terang);
+  font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ct-sel.ct-gelap{background:var(--ct-gelap)}
+.ct-sel[aria-disabled="true"]{cursor:default}
+.ct-sel.ct-akhir{background:#E6C85A}
+.ct-sel.ct-gelap.ct-akhir{background:#C9A23A}
+.ct-sel[aria-pressed="true"]{background:#8CC49A}
+.ct-sel.ct-skak{background:var(--ct-skak)}
+.ct-sel:focus-visible{outline-offset:-3px;z-index:3}
+/* petak kosong yang bisa dituju: titik. Bidak lawan yang bisa dimakan: cincin. */
+.ct-tuju::after{content:"";position:absolute;inset:34%;border-radius:50%;background:rgb(20 38 30 / .62);box-shadow:0 0 0 2px rgb(255 246 224 / .7)}
+.ct-makan::after{content:"";position:absolute;inset:5%;border-radius:50%;border:4px solid var(--ct-skak);box-shadow:0 0 0 1.5px #fff,inset 0 0 0 1.5px #fff;z-index:2}
+.ct-petunjuk.ct-tuju::after{inset:26%;background:var(--ct-emas);box-shadow:0 0 0 2px var(--ct-tinta);animation:ct-denyut .45s ease-in-out infinite alternate}
+.ct-petunjuk.ct-makan::after{border-color:var(--ct-emas);box-shadow:0 0 0 2px var(--ct-tinta),inset 0 0 0 2px var(--ct-tinta);animation:ct-denyut .45s ease-in-out infinite alternate}
+@keyframes ct-denyut{from{transform:scale(.8)}to{transform:scale(1.06)}}
+/* raja diskak: petak merah + tanda seru */
+.ct-skak::before{content:"!";position:absolute;right:2%;top:2%;width:42%;height:42%;display:grid;place-items:center;border-radius:50%;background:#fff;color:var(--ct-skak);
+  font:700 clamp(11px,3.4vw,15px)/1 var(--f-display);box-shadow:0 0 0 2px var(--ct-tinta);z-index:4}
+
+/* lapis bidak */
+.ct-lapis{position:absolute;inset:0;pointer-events:none}
+.ct-bidak{position:absolute;left:0;top:0;width:12.5%;height:12.5%;transition:transform .34s var(--gm-keluar)}
+.ct-atas{z-index:2}
+.ct-bidak svg{position:absolute;inset:3%;width:94%;height:94%;display:block;overflow:visible;transition:transform .18s var(--gm-keluar)}
+.ct-pilih svg{transform:translateY(-9%) scale(1.12)}
+/* dimakan: terlempar kecil lalu hilang */
+.ct-mati{z-index:3}
+.ct-mati svg{animation:ct-lempar .5s cubic-bezier(.3,0,.7,.4) forwards}
+@keyframes ct-lempar{0%{transform:none;opacity:1}35%{transform:translate(16%,-66%) rotate(28deg) scale(1.12);opacity:1}100%{transform:translate(38%,-18%) rotate(110deg) scale(.2);opacity:0}}
+/* naik pangkat: kilau */
+.ct-kilau::after{content:"";position:absolute;inset:-6%;border-radius:50%;box-shadow:0 0 0 4px var(--ct-emas),0 0 0 7px #fff;animation:ct-kilau .9s var(--gm-keluar) forwards}
+.ct-kilau svg{animation:ct-naik .6s var(--gm-keluar)}
+@keyframes ct-kilau{from{transform:scale(.5);opacity:1}to{transform:scale(1.9);opacity:0}}
+@keyframes ct-naik{0%{transform:scale(1)}40%{transform:scale(1.35) rotate(-10deg)}100%{transform:none}}
+
+/* bidak (bentuk dari catur.js) */
+.bd-bayang{fill:rgb(0 0 0 / .3)}
+.bd-badan{fill:var(--bd-isi);stroke:var(--bd-garis);stroke-width:1.7;stroke-linejoin:round}
+.bd-rinci{fill:none;stroke:var(--bd-garis);stroke-width:1.7;stroke-linecap:round}
+.bd-mata{fill:var(--bd-garis)}
+
+/* pemain + bidak yang sudah dimakan */
+.ct-sisi{display:grid;gap:10px;min-width:0;align-content:start}
+.ct-pemain{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ct-pemain li{display:grid;grid-template-columns:30px auto minmax(0,1fr);column-gap:8px;align-items:center;padding:5px 10px 5px 6px;min-height:44px;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:12px;min-width:0}
+.ct-pemain li>svg{width:30px;height:30px;overflow:visible;background:var(--ct-gelap);border-radius:8px}
+.ct-pemain li.ct-w2>svg{background:var(--ct-terang)}
+.ct-pemain b{font:600 15px/1.2 var(--f-display);white-space:nowrap}
+.ct-pemain li.ct-aktif{border-color:var(--emas);background:color-mix(in srgb,var(--emas) 16%,transparent)}
+/* alas kayu supaya bidak krem dan bidak hijau kelam sama-sama terbaca di mode terang maupun gelap */
+.ct-tawanan{display:flex;flex-wrap:wrap;justify-self:end;min-width:0;padding:2px 5px 2px 13px;border-radius:8px;background:var(--ct-gelap)}
+.ct-tawanan:empty{display:none}
+.ct-tawanan i{width:21px;height:24px;margin-left:-8px;flex:none}
+.ct-tawanan svg{width:24px;height:24px;display:block;overflow:visible}
+.ct-tawanan .bd-bayang{display:none}
+.gm-catur .gm-alat{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gm-alat .btn:disabled{opacity:.5;cursor:default}
+
+/* kartu hasil: satu kata besar (Skakmat / Seri / Menyerah) */
+.gm-hasil .ct-kata{font-size:44px;text-transform:uppercase;letter-spacing:.03em}
+
+/* dialog pilih promosi */
+.ct-promo-pilih{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.ct-promo-pilih .btn{display:grid;justify-items:center;gap:2px;padding:8px 2px;min-height:92px;text-transform:none;letter-spacing:0;background:var(--ct-gelap)}
+.ct-promo-pilih .btn.ct-w2{background:var(--ct-terang)}
+.ct-promo-pilih svg{width:44px;height:44px;overflow:visible}
+.ct-promo-pilih span{font:700 14px var(--f-body);color:#1B1B1B;background:#FFF6E0;border-radius:6px;padding:1px 5px}
+
+/* gambar tutorial */
+.gm-tutor-gambar .tu-terang{fill:var(--ct-terang)}
+.gm-tutor-gambar .tu-gelap{fill:var(--ct-gelap)}
+.gm-tutor-gambar .tu-titik{fill:rgb(20 38 30 / .7);stroke:rgb(255 246 224 / .8);stroke-width:1.5}
+.gm-tutor-gambar .tu-cincin{fill:none;stroke:var(--ct-skak);stroke-width:3.5}
+
+/* HP diputar / layar pendek dan lebar: papan di kiri, pemain dan tombol di kanan */
+@media (orientation:landscape) and (max-height:520px){
+  .gm-catur .app{max-width:900px}
+  .ct-meja{grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}
+  .ct-bingkai{grid-column:1;grid-row:1 / 4;width:calc(100dvh - 100px);min-width:240px;margin:0}
+  .ct-status,.gm-catur .gm-hasil,.ct-sisi{grid-column:2}
+  .gm-catur .gm-alat{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .gm-catur .gm-alat .btn{font-size:14px;padding-inline:4px}
+}
+
+.gm-ringan .ct-bidak,.gm-ringan .ct-bidak svg{transition-duration:.12s}
+.gm-ringan .ct-petunjuk::after{animation:none}
+.gm-ringan .ct-mati svg{animation:none;opacity:0}
+.gm-ringan .ct-kilau::after{animation:none;opacity:0}
+.gm-ringan .ct-kilau svg{animation:none}
+@media (prefers-reduced-motion:reduce){
+  .ct-bidak,.ct-bidak svg{transition:none}
+  .ct-petunjuk::after{animation:none}
+  .ct-mati svg{animation:none;opacity:0}
+  .ct-kilau::after{display:none}.ct-kilau svg{animation:none}
+}
