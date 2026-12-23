@@ -234,8 +234,11 @@ function tampilStatus(){clearTimeout(tCek);clearInterval(tDetik);const x=daftarP
 function simpanStatus(code,status,reason,claim,uji){tulis("menu.pesanan",daftarPesanan().map(o=>o.code===code?{...o,status,reason,...(claim?{claim}:{}),...(uji?{uji:true}:{})}:o))}
 // Cek status pesanan yang belum selesai tiap 10 detik (hanya status + alasan tolak, tanpa data lain).
 async function cekStatus(){clearTimeout(tCek);if(document.hidden){tCek=setTimeout(cekStatus,10000);return}
+  const jejak=()=>JSON.stringify(daftarPesanan().map(o=>[o.code,o.status,o.reason||null,o.claim||null,!!o.uji])),lalu=jejak();
   for(const o of daftarPesanan().filter(perluCek)){
     try{const r=await rpc("pos_preorder_status",{p_code:o.code,p_device:HP}).catch(()=>rpc("pos_preorder_status",{p_code:o.code}));if(r&&TEKS[r.status])simpanStatus(o.code,r.status,r.reason||null,r.claim_code||null,r.uji===true)}catch(e){}}
+  // Status tidak berubah: jangan gambar ulang kartu (tombol yang sedang diketuk ikut terganti dan ketukannya hilang).
+  if(jejak()===lalu){tCek=setTimeout(cekStatus,10000);return}
   tampilStatus()}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)cekStatus()});
 muatMenu();tampilStatus();if(daftarPesanan().length)cekStatus();if(!ringan())siapkanKoi();

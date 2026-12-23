@@ -634,13 +634,25 @@ function bilah(){if(!window.KoiBilah)return;if(!user||!sum||!hub()){KoiBilah.lep
   const n=KoiBilah.pasang(BILAH_AKTIF[tab]||"kolam");
   n.onclick=e=>{const a=e.target.closest("a[data-k]"),k=a&&BILAH_SINI[a.dataset.k];if(!k)return;e.preventDefault();pindah(k)}}
 async function pindah(k){if(tab!==k)history.pushState({tab:k},"");tab=k;await render();G.layar($("app"));scrollTo(0,0)}
+/* Isian yang diketik SELAGI layar memuat ulang (sinyal lambat) dibawa ke layar baru, bukan terhapus. Yang dihitung hanya
+   ketikan sesudah tombol/aksi terakhir, jadi isian form yang baru dikirim tetap kosong seperti biasa. Bukan sandi/berkas. */
+const ketik=new Map();let aksiAkhir=0;
+document.addEventListener("input",e=>{const el=e.target;if(el&&el.id&&el.closest&&el.closest("#app"))ketik.set(el.id,performance.now())},true);
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#app button"))aksiAkhir=performance.now()},true);
+document.addEventListener("submit",()=>{aksiAkhir=performance.now()},true);
+function simpanKetikan(){const a=document.activeElement;
+  const isi=[...$("app").querySelectorAll("input[id],textarea[id],select[id]")].filter(el=>el.type!=="password"&&el.type!=="file"&&(ketik.get(el.id)||0)>aksiAkhir)
+    .map(el=>({id:el.id,v:el.type==="checkbox"||el.type==="radio"?el.checked:el.value}));
+  return {isi,fokus:a&&isi.some(x=>x.id===a.id)?{id:a.id,s:a.selectionStart,e:a.selectionEnd}:null}}
+function pulihkanKetikan(k){for(const x of k.isi){const el=$(x.id);if(!el)continue;if(typeof x.v==="boolean")el.checked=x.v;else el.value=x.v}
+  if(k.fokus){const el=$(k.fokus.id);if(el){el.focus();try{if(k.fokus.s!=null)el.setSelectionRange(k.fokus.s,k.fokus.e)}catch(e){}}}}
 async function render(){nav();bilah();if(!sb){$("app").innerHTML=`<section class="card"><h2>Belum disambungkan</h2><p class="muted">Isi <code>kolam/config.js</code> dengan Project URL dan kunci publishable Supabase.</p></section>`;return}
   if(!user||!sum){$("app").innerHTML=vAuth();bindAuth();return}
   try{const V={beranda:[vBeranda,bindBeranda],nota:[vNota,bindNota],voucher:[vVoucher,bindVoucher],posting:[vPosting,bindPosting],member:[vMember,bindMember],pelanggan:[vPelanggan,bindPelanggan],staf:[vStaf,bindStaf],mahjong:[async()=>await vMj()+await vJuara(),bindMj],juara:[async()=>head()+(await vJuara()||`<section class="card"><h2>Hadiah Papan Juara</h2><p class="small muted">Bagian ini untuk pemilik dan supervisor. Masukkan kode 2 langkah dulu, lalu buka lagi.</p></section>`),bindJuara],keuangan:[vKeu,bindKeu]}[tab]||[vVoucher,bindVoucher];
     const perluMfa=hub()&&!mfaOk();if(perluMfa&&!mf.tahap)muatMfa();
     const t0=tab;const html=await V[0]();if(!user||!sum)return;
     if(tab!==t0)return;   // tab sudah diganti selagi memuat (mis. Beranda lambat): jangan timpa layar baru   // sesi habis selagi memuat: layar masuk sudah tampil, jangan ditimpa
-    $("app").innerHTML=html;V[1]();if(perluMfa||mf.tahap==="daftar")bindMfa();$("out").onclick=logout;const kb=$("ke-beranda");if(kb)kb.onclick=e=>{e.preventDefault();pindah("beranda")};const lk=document.querySelector("[data-lihat-keluar]");if(lk)lk.onclick=()=>lihatPasang(null);drafIsian()}
+    const kt=simpanKetikan();$("app").innerHTML=html;V[1]();pulihkanKetikan(kt);if(perluMfa||mf.tahap==="daftar")bindMfa();$("out").onclick=logout;const kb=$("ke-beranda");if(kb)kb.onclick=e=>{e.preventDefault();pindah("beranda")};const lk=document.querySelector("[data-lihat-keluar]");if(lk)lk.onclick=()=>lihatPasang(null);drafIsian()}
   catch(e){if(user&&sum){const m=errMsg(e);toast(m);   // gagal memuat (mis. sinyal lemah): jangan "Memuat..." tanpa akhir
     $("app").innerHTML=head()+`<section class="card"><h2>Belum termuat</h2><p class="muted">${esc(m)}</p><button type="button" class="btn" id="ulang-muat">Muat ulang admin</button></section>`;
     $("out").onclick=logout;$("ulang-muat").onclick=e=>G.sibuk(e.currentTarget,render);const lk=document.querySelector("[data-lihat-keluar]");if(lk)lk.onclick=()=>lihatPasang(null)}}}
