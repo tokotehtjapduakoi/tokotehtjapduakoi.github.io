@@ -134,7 +134,30 @@ def test_daftar_pemilik_dan_publik(t):
     assert [c["kode"] for c in P] == ["K", "K2"]
     teks = json.dumps(P)
     assert not any(k in teks for k in ("lat", "lng", "radius", "perangkat", "staf", "dev1"))
-    assert P[1]["jam_buka"] == 10 and P[1]["alamat"] == "Jl. Contoh"
+    assert P[1]["jam_buka"] == 10 and P[1]["alamat"] == "Jl. Contoh" and P[1]["nama_cetak"] == "Cabang Dua"
+    t.db.sql(f"select pos_cabang_save({js({'id': 1, 'nama_cetak': 'Karavan · Mahakam Lampion Garden'})})", sebagai=t.pemilik)
+    assert j(t.db, "select pos_cabang_publik()", {"role": "anon"})[0]["nama_cetak"] == "Karavan · Mahakam Lampion Garden"
+    with pytest.raises(SqlError, match="tidak dikenal"):
+        t.db.sql(f"select pos_cabang_save({js({'id': 1, 'mitra_id': t.kasir['sub']})})", sebagai=t.pemilik)  # lapis mitra mati
+
+
+def test_boleh_di_cabang_tanpa_perangkat_untuk_berkas_booth(t):
+    c2 = tambah(t)
+    t.db.sql(f"select pos_staff_cabang_set('{t.kasir['sub']}', array[1])", sebagai=t.pemilik)
+    b = lambda siapa, c: t.db.sql(f"select pos_cabang_boleh({c})", sebagai=siapa)[0][0]
+    assert (b(t.kasir, 1), b(t.kasir, c2), b(t.kasir2, 1), b(t.pemilik1, c2)) == ("t", "f", "f", "t")
+    assert b(t.db.user("tamu@x.id"), 1) == "f"
+    with pytest.raises(SqlError, match="permission denied"):
+        t.db.sql("select pos_cabang_boleh(1)", sebagai={"role": "anon"})
+    # mitra cabang (data saja, belum ada layar): hanya cabangnya
+    mitra = t.db.user("mitra@x.id")
+    t.db.sql(f"update pos_cabang set mitra_id = '{mitra['sub']}' where id = {c2}")
+    assert (b(mitra, c2), b(mitra, 1)) == ("t", "f")
+
+
+def test_booth_ikut_cabang_1(t):
+    assert t.db.sql("select column_default from information_schema.columns where table_name = 'booth_devices' "
+                    "and column_name = 'cabang_id'") == [("1",)]
 
 
 def test_tabel_tidak_bisa_dibaca_langsung_dan_fungsi_dalam_tertutup(t):
@@ -148,7 +171,7 @@ def test_tabel_tidak_bisa_dibaca_langsung_dan_fungsi_dalam_tertutup(t):
 def test_batal_mengembalikan_keadaan(t):
     t.db.sql((AKAR / "kasir" / "batal-cabang-c1.sql").read_text(encoding="utf-8"))
     assert t.db.sql("select to_regclass('public.pos_cabang'), to_regclass('public.kk_staff_cabang')") == [(None, None)]
-    assert t.db.sql("select count(*) from information_schema.columns where table_name = 'pos_devices' "
+    assert t.db.sql("select count(*) from information_schema.columns where table_name in ('pos_devices', 'booth_devices') "
                     "and column_name = 'cabang_id'") == [("0",)]
     assert t.db.sql("select count(*) from pg_proc where proname like 'pos%cabang%'") == [("0",)]
     # HP tetap disetujui dan shift tetap bisa dibuka
