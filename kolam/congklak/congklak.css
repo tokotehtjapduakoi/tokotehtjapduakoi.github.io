@@ -75,8 +75,11 @@
   .ck-lubang .ck-biji{display:none}
   .ck-lumbung{height:auto;grid-row:1 / 3;flex-direction:column;justify-content:center;padding:6px;gap:2px;text-align:center}
   .ck-l1{grid-column:1}.ck-l0{grid-column:9}
-  .ck-lumbung img{height:36px}.ck-lnama,.ck-l1 .ck-lnama{flex:none;font-size:14px;text-align:center}
+  .ck-lumbung img{height:36px;margin-bottom:6px}.ck-lnama,.ck-l1 .ck-lnama{flex:none;font-size:14px;text-align:center}
 }
+
+/* HP 320: "LUMBUNG PEMAIN 2" muat satu baris */
+@media (max-width:340px) and (orientation:portrait){.ck-lnama{letter-spacing:0}.ck-lumbung .ck-n{font-size:28px}.ck-lumbung{gap:6px}}
 
 .gm-ringan .ck-lubang{transition:none}
 @media (prefers-reduced-motion:reduce){.ck-lubang,.ck-tangan{transition:none}}

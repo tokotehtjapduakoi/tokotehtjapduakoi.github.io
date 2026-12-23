@@ -56,7 +56,7 @@
 .ll-pemain{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .ll-pemain li{display:grid;grid-template-columns:32px 1fr;column-gap:8px;align-items:center;padding:6px 8px;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:12px;min-width:0}
 .ll-pemain svg{width:32px;height:32px;grid-row:1 / 3;overflow:visible}
-.ll-pemain b{font:600 16px/1.2 var(--f-display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ll-pemain b{font:600 16px/1.2 var(--f-display);overflow-wrap:anywhere}
 .ll-pemain span{font-size:14px;line-height:1.2;color:var(--muted)}
 .ll-pemain li.ll-aktif{border-color:var(--emas);background:color-mix(in srgb,var(--emas) 16%,transparent)}
 
