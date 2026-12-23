@@ -63,7 +63,7 @@
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial(JUDUL, TUTOR); }
   }
   function mulai(mode, level) {
-    var jalan = function () { G = { mode: mode, level: level || "sedang", s: I.baru(atur().duluan) }; pesan = ""; simpan(); bukaMain(); };
+    var jalan = function () { R.gerbang("empat-sejajar").then(function (boleh) { if (!boleh) return; G = { mode: mode, level: level || "sedang", s: I.baru(atur().duluan) }; pesan = ""; simpan(); bukaMain(); }); };
     if (muatSimpan()) R.tanya("Permainan yang tersimpan akan diganti. Mulai yang baru?", "Mulai baru", "Batal").then(function (ya) { if (ya) jalan(); });
     else jalan();
   }
@@ -248,8 +248,8 @@
     else if (a === "cara") R.tutorial(JUDUL, TUTOR);
     else if (a === "petunjuk") petunjuk();
     else if (a === "urung") urung();
-    else if (a === "ulang") R.tanya("Mulai ulang dari awal? Semua cup diangkat dari nampan.", "Mulai ulang", "Batal").then(function (ya) { if (ya) baru(); });
-    else if (a === "lagi") baru();
+    else if (a === "ulang") R.tanya("Mulai ulang dari awal? Semua cup diangkat dari nampan.", "Mulai ulang", "Batal").then(function (ya) { if (ya) R.gerbang("empat-sejajar").then(function (boleh) { if (!boleh) return; baru(); }); });
+    else if (a === "lagi") R.gerbang("empat-sejajar").then(function (boleh) { if (!boleh) return; baru(); });
     else if (a === "lobi") history.back();
   });
   // Tombol kembali (di kepala atau tombol HP): dari papan ke pilihan main; permainan tetap tersimpan.
