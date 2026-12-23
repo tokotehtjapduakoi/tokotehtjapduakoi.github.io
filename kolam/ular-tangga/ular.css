@@ -1,0 +1,131 @@
+/* Ular Tangga Lampion · papan. Dasar dari ../kolam.css dan ../game-bersama/rangka.css.
+   Jembatan kayu = naik, arus sungai = turun, kotak 100 = lampion. Semua gerak memakai transform/opacity. */
+.gm-ular{--ut-kayu:#D49A45;--ut-1:#F2B544;--ut-2:#D6402E;--ut-3:#2F7FA8;--ut-4:#3FA37A;--ut-tinta:#1B1B1B;--ut-kertas:#F3E7C6}
+.gm-ular .app{gap:12px}
+.ut-meja{display:grid;gap:12px;min-width:0}
+
+.ut-status{margin:0;font:600 18px/1.25 var(--f-display);letter-spacing:.03em;text-wrap:balance;min-height:1.25em}
+.ut-pesan{margin:0;min-height:2.8em;line-height:1.4;color:var(--muted)}
+
+/* papan: 10 baris kotak + 1 baris "Mulai". Garis tepi lewat outline supaya ukuran dalam tetap pas 10 x 11. */
+.ut-papan{position:relative;width:min(100%,calc((100dvh - 372px) / 1.1));min-width:272px;aspect-ratio:10/11;margin-inline:auto;
+  user-select:none;-webkit-user-select:none}
+.ut-kisi{position:absolute;inset:0 0 auto 0;aspect-ratio:1;display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);
+  background:var(--paper);outline:2.5px solid var(--line);border-radius:6px;overflow:hidden;box-shadow:var(--bayang)}
+.ut-k{min-width:0;box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--ink) 22%,transparent)}
+/* angka di lapisan paling atas (di atas jembatan dan arus) supaya selalu terbaca */
+.ut-angka{background:none;outline:0;box-shadow:none;pointer-events:none}
+.ut-angka span{min-width:0;padding:2px 0 0 3px;font:600 14px/1 var(--f-display);font-variant-numeric:tabular-nums;color:var(--ink);
+  text-shadow:0 0 2px var(--paper),0 0 2px var(--paper),0 0 3px var(--paper)}
+.ut-angka .ut-n100{color:var(--ut-kertas);text-shadow:0 0 2px var(--marun),0 0 2px var(--marun),0 0 3px var(--marun)}
+.ut-k2{background:var(--soft)}
+.ut-kj{background:color-mix(in srgb,var(--emas) 38%,var(--paper))}
+.ut-ka{background:color-mix(in srgb,var(--gm-air) 42%,var(--paper))}
+.ut-k100{background:var(--marun) url(../../assets/koi/dua-koi.webp) right 4% bottom 4%/74% no-repeat}
+.ut-kena{animation:ut-kedip .5s ease-out 2}
+@keyframes ut-kedip{50%{filter:brightness(1.5)}}
+
+.ut-jalur{position:absolute;inset:0 0 auto 0;width:100%;aspect-ratio:1;pointer-events:none;overflow:visible}
+.ut-jalur path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ut-jb0{stroke:var(--ut-tinta);stroke-width:1.5}
+.ut-jb{stroke:var(--ut-kayu);stroke-width:.85}
+.ut-ar0{stroke:var(--ut-tinta);stroke-width:2.6;opacity:.8}
+.ut-ar{stroke:var(--gm-air);stroke-width:1.9}
+.ut-ar2{stroke:#fff;stroke-width:.4;stroke-dasharray:1.4 2.8;opacity:.65}
+.ut-pusar{fill:var(--gm-air);stroke:var(--ut-tinta);stroke-width:.5}
+.ut-jalur .ut-panah{fill:var(--gm-air);stroke:var(--ut-tinta);stroke-width:.5}
+
+.ut-mulai{position:absolute;inset:auto 0 0 0;height:calc(100% / 11);display:flex;align-items:center;justify-content:flex-end;
+  font:600 14px/1 var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+
+/* bidak: 1 bidak = 1 kotak, digeser dalam kelipatan ukurannya sendiri */
+.ut-bidak{position:absolute;left:0;top:0;width:10%;height:calc(100% / 11);z-index:2;pointer-events:none;will-change:transform;
+  transform:translate(calc(var(--c,0) * 100% + var(--ox,0%)),calc(var(--y,10) * 100% + var(--oy,0%))) scale(var(--s,.8));
+  transition:transform var(--d,0ms) var(--gm-keluar)}
+.ut-bidak.ut-jalan{z-index:4}
+.ut-bidak.ut-naik,.ut-bidak.ut-seret{transition-timing-function:cubic-bezier(.5,0,.3,1)}
+/* bidak = lampion kecil (SVG dari ular.js), warna per pemain + nomor */
+.ut-b{display:block;width:100%;height:100%;transform-origin:50% 8%}
+.ut-b svg{display:block;width:100%;height:100%;overflow:visible}
+.lp-bayang{fill:rgb(0 0 0 / .42)}
+.lp-tali{fill:none;stroke:var(--emas);stroke-width:2;stroke-linecap:round}
+.lp-topi{fill:var(--emas);stroke:var(--ut-tinta);stroke-width:1.5}
+.lp-badan{fill:var(--ut-1);stroke:var(--ut-tinta);stroke-width:2}
+.lp-rusuk{fill:none;stroke:rgb(0 0 0 / .28);stroke-width:1.2}
+.lp-kilau{fill:#fff;opacity:.38}
+.lp-no{font:700 15px var(--f-display);fill:var(--ut-tinta)}
+.ut-p1 .lp-badan{fill:var(--ut-2)}.ut-p2 .lp-badan{fill:var(--ut-3)}.ut-p3 .lp-badan{fill:var(--ut-4)}
+.ut-p1 .lp-no,.ut-p2 .lp-no,.ut-p3 .lp-no{fill:#fff}
+.ut-seret .ut-b{animation:ut-putar .76s linear}
+.ut-naik .ut-b{animation:ut-kilau .76s ease-out}
+@keyframes ut-putar{to{transform:rotate(-360deg)}}
+.ut-seret .ut-b{transform-origin:50% 50%}
+@keyframes ut-kilau{40%{transform:scale(1.25);filter:brightness(1.35)}}
+
+/* daftar pemain */
+.ut-sisi{display:grid;gap:10px;min-width:0;align-content:start}
+.ut-pemain{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:6px}
+.ut-pemain li{display:grid;grid-template-columns:30px 1fr;column-gap:6px;align-items:center;padding:6px 7px;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:12px;min-width:0}
+.ut-pemain .ut-b{width:30px;height:30px;grid-row:1 / 3}
+.ut-pemain b{font:600 16px/1.2 var(--f-display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ut-di{font-size:14px;line-height:1.2;color:var(--muted)}
+.ut-pemain li.ut-aktif{border-color:var(--emas);background:color-mix(in srgb,var(--emas) 16%,transparent)}
+
+/* tombol lempar: dadu besar dekat jempol */
+.ut-lempar{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:8px 16px;font:inherit;color:var(--ink);text-align:left;cursor:pointer;
+  background:var(--paper);border:var(--garis);border-radius:var(--radius);box-shadow:var(--bayang);-webkit-tap-highlight-color:transparent;
+  transition:transform .14s var(--gm-keluar),box-shadow .14s var(--gm-keluar)}
+.ut-lempar.ut-boleh{border-color:var(--emas)}
+.ut-lempar.ut-boleh:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--line)}
+.ut-lempar[aria-disabled="true"]{cursor:default;box-shadow:none}
+.ut-lempar[aria-disabled="true"] .ut-ltxt b{color:var(--muted)}
+.ut-ltxt{display:grid;gap:2px;min-width:0}
+.ut-ltxt b{font:700 20px/1.1 var(--f-display);letter-spacing:.04em;text-transform:uppercase}
+.ut-ltxt span{font-size:15px;line-height:1.3;color:var(--muted)}
+.ut-dadu{flex:none;width:56px;height:56px;padding:8px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center;
+  background:var(--ut-kertas);border:2.5px solid var(--ut-tinta);border-radius:13px;box-shadow:3px 3px 0 rgb(0 0 0 / .35)}
+.ut-dadu i{width:9px;height:9px;border-radius:50%;background:var(--ut-tinta);opacity:0}
+.ut-dadu i.on{opacity:1}
+/* dadu Tjap Dua Koi: titik hijau merek, garis emas di dalam, dan sisi 1 = cap dua koi asli */
+.ut-dadu{box-shadow:inset 0 0 0 1.5px var(--ut-kertas),inset 0 0 0 3px var(--emas),3px 3px 0 rgb(0 0 0 / .35)}
+.ut-dadu i{background:var(--hijau)}
+.ut-dadu[data-n="1"] i.on{width:36px;height:36px;margin:-14px;border-radius:50%;background:var(--hijau-gelap) url(../../assets/koi/dua-koi.webp) center/92% no-repeat;box-shadow:0 0 0 1.5px var(--emas)}
+
+.gm-alat .btn[aria-pressed="true"]{background:var(--emas);color:var(--hitam)}
+
+/* hasil: urutan pemain */
+.ut-urut{margin:0;padding:0 0 0 1.4em;text-align:left;font:500 16px/1.6 var(--f-body);justify-self:stretch}
+.ut-urut .ut-juara{font-weight:700}
+
+/* momen menang: lampion naik satu kali */
+.ut-lampion{position:fixed;bottom:-70px;width:34px;height:46px;z-index:59;pointer-events:none;border-radius:46% 46% 42% 42%;
+  background:#D6402E;border:2px solid var(--ut-tinta);border-top:6px solid var(--emas);border-bottom:6px solid var(--emas);
+  box-shadow:0 0 22px rgb(255 190 90 / .55);animation:ut-terbang 2.8s ease-in both}
+@keyframes ut-terbang{0%{transform:translateY(0) rotate(-4deg);opacity:0}12%{opacity:1}80%{opacity:1}100%{transform:translateY(-118vh) rotate(5deg);opacity:0}}
+
+/* gambar tutorial */
+.gm-tutor-gambar .tu-k{fill:var(--paper);stroke:var(--line);stroke-width:2}
+.gm-tutor-gambar .tu-kj{fill:color-mix(in srgb,var(--emas) 45%,var(--paper))}
+.gm-tutor-gambar .tu-ka{fill:color-mix(in srgb,var(--gm-air) 45%,var(--paper))}
+.gm-tutor-gambar .tu-k100{fill:var(--marun)}
+.gm-tutor-gambar .tu-t{font:600 14px var(--f-display);fill:var(--ink)}
+.gm-tutor-gambar .tu-k100 + .tu-t{fill:#F3E7C6}
+.gm-tutor-gambar .tu-d{fill:#F3E7C6;stroke:#1B1B1B;stroke-width:3}
+.gm-tutor-gambar .tu-dt{fill:#1B1B1B}
+.gm-tutor-gambar .tu-jb{fill:none;stroke:#D49A45;stroke-width:5;stroke-linecap:round}
+.gm-tutor-gambar .tu-ar{fill:none;stroke:var(--gm-air);stroke-width:12;stroke-linecap:round}
+.gm-tutor-gambar .tu-p{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.gm-tutor-gambar .tu-pk{fill:var(--ink)}
+
+/* HP diputar / layar pendek dan lebar: papan di kiri, dadu dan pemain di kanan */
+@media (orientation:landscape) and (max-height:520px){
+  .gm-ular .app{max-width:900px}
+  .ut-meja{grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}
+  .ut-papan{grid-column:1;grid-row:1 / 4;width:calc((100dvh - 96px) / 1.1);min-width:236px;margin:0}
+  .ut-status,.gm-ular .gm-hasil,.ut-sisi{grid-column:2}
+  .ut-lempar{min-height:64px}.ut-dadu{width:48px;height:48px;padding:6px}
+  .ut-pesan{min-height:0}
+}
+
+.gm-ringan .ut-seret .ut-b,.gm-ringan .ut-naik .ut-b,.gm-ringan .ut-kena{animation:none}
+@media (prefers-reduced-motion:reduce){.ut-bidak,.ut-lempar{transition:none}.ut-seret .ut-b,.ut-naik .ut-b,.ut-kena{animation:none}.ut-lampion{display:none}}
