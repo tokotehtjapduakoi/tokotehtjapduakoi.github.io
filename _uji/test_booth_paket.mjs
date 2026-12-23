@@ -33,4 +33,20 @@ test('iPad hanya menawarkan paket yang kertasnya terpasang; penanda bukan gaya f
   assert.equal(I.cocokKertas(['receipt', 'mm58'], 80), false); assert.equal(I.cocokKertas(['receipt', 'mm80'], 80), true); assert.equal(I.cocokKertas(['strip3'], 58), true)
   assert.deepEqual(I.gayaPaket(['receipt', 'hidup', 'mm80']), ['receipt'])
 })
-test('booth.js memakai kunci paket saat membuat video', () => { const s = baca('booth/booth.js'); assert.match(s, /function buatStory[\s\S]{0,120}!I\.bolehHidup\(S\.tiketGaya,S\.layout\)\)return null/); assert.match(s, /produkSini\(\)\.map/) })
+test('booth.js memakai kunci paket saat membuat video', () => { const s = baca('booth/booth.js'); assert.match(s, /function buatStory[\s\S]{0,60}if\(!bisaHidup\(\)\)return null[\s\S]*const bisaHidup=\(\)=>[^;\n]*I\.bolehHidup\(S\.tiketGaya,S\.layout\)|const bisaHidup=\(\)=>[^;\n]*I\.bolehHidup\(S\.tiketGaya,S\.layout\)[\s\S]*function buatStory[\s\S]{0,60}if\(!bisaHidup\(\)\)return null/); assert.match(s, /produkSini\(\)\.map/) })
+test('voucher: struk biasa kecuali pemilik mencentang Struk Hidup; pemanggil lama tetap jalan', async () => {
+  const s = baca('booth/voucher-hidup.sql'), isi = s.slice(s.indexOf('declare v_codes'), s.indexOf('end $$;'))
+  assert.match(isi, /if not kk_owner_mfa\(\) then raise exception 'Khusus pemilik'/) // gerbang pemilik tidak hilang
+  await db.exec(s); await db.exec(s)
+  const f = async () => (await db.query(`select pg_get_function_identity_arguments(oid) a, has_function_privilege('anon', oid, 'execute') anon, has_function_privilege('authenticated', oid, 'execute') masuk from pg_proc where proname = 'booth_voucher_create'`)).rows
+  assert.deepEqual(await f(), [{ a: 'p_count integer, p_note text, p_hidup boolean', anon: false, masuk: true }])
+  await assert.rejects(db.query(`select booth_voucher_create(1, '')`), /Khusus pemilik/)
+  await db.exec(`create or replace function kk_owner_mfa() returns boolean language sql as 'select true'`)
+  const v = async a => { const c = (await db.query(`select booth_voucher_create(${a}) v`)).rows[0].v[0]; return (await db.query('select layouts from booth_tickets where code = $1', [c])).rows[0].layouts }
+  assert.deepEqual(await v(`1, 'uji'`), ['receipt']); assert.deepEqual(await v(`1, 'uji', true`), ['receipt', 'hidup']); assert.deepEqual(await v(`1, 'uji', null`), ['receipt'])
+  await db.exec(baca('booth/voucher-hidup-batal.sql'))
+  assert.deepEqual((await f()).map(x => x.a), ['p_count integer, p_note text'])
+})
+test('tiket tanpa isi paket tidak membuka Struk Hidup', () => { const b = baca('booth/booth.js'); assert.equal((b.match(/S\.tiketGaya=r\.layouts\|\|\["receipt"\]/g) || []).length, 2); assert.doesNotMatch(b, /r\.layouts\|\|null/) })
+test('hanya voucher yang boleh memilih Struk Hidup gratis; tiket beli mengikuti isi paketnya', () => { const b = baca('booth/booth.js')
+  assert.match(b, /S\.voucher=r\.method==="voucher";ke\(S\.voucher\?"voucher":"arah"\)/); assert.match(b, /S\.voucher=false;ke\("arah"\)/); assert.match(b, /tiketGaya:null,voucher:false,/) })

@@ -70,7 +70,7 @@ const T={
       <div class="angka-kisi">${[["QRIS diterima (30 hari)",rp(x.qris_rupiah)],["Tiket QRIS",angka(x.qris)],["Bukti menunggu",angka(x.qris_waiting)],
         ["Tiket poin",angka(x.poin)],["Poin terpakai",angka(x.points)],["Voucher terpakai",angka(x.voucher_used)],["Tiket belum dipakai",angka(x.unused)]]
         .map(([l,v])=>`<div><b>${v}</b><span>${l}</span></div>`).join("")}</div></section>
-      <section class="card"><h2>Buat voucher</h2><p class="small muted">Voucher = kode tiket gratis sekali pakai, diketik pelanggan di iPad booth.</p>
+      <section class="card"><h2>Buat voucher</h2><p class="small muted">Voucher = kode tiket gratis sekali pakai, diketik pelanggan di iPad booth. Pelanggan memilih sendiri struk biasa atau Struk Hidup.</p>
       <form id="fv" class="form-tema"><label>Jumlah (1-50)<input id="v-n" type="number" min="1" max="50" value="1" required></label>
         <label>Catatan<input id="v-cat" maxlength="200" placeholder="mis. hadiah IG giveaway"></label><button class="btn penuh">Buat voucher</button></form>
       ${S.vbaru?`<p class="small">Kode baru (salin sekarang):</p><p class="kode">${S.vbaru.map(esc).join(" · ")}</p>`:""}</section>

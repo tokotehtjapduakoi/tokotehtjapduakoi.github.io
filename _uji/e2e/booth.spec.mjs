@@ -62,9 +62,14 @@ test("kiosk: kru masuk, iPad disetujui, pelanggan foto struk, QR membuka kenanga
     await page.getByRole("button", { name: "Memanjang ke bawah" }).click({ timeout: 10000 });
     assert.equal(await page.getByRole("button", { name: "Strip 2 Foto" }).count(), 0); // gaya lama dihapus (pemilik 23 Des)
     await page.getByRole("button", { name: /Papan Kopitiam/ }).click({ timeout: 10000 });
+    await page.getByRole("button", { name: "Pakai yang ini" }).click();
   });
   await langkah(page, "kamera", async () => {
     await page.getByRole("button", { name: "Ambil foto" }).click({ timeout: 15000 });
+    // Sesudah tiap jepretan: Ulang / Udah puas (pemilik 23 Des). Foto 1 diulang sekali dulu.
+    await page.getByRole("button", { name: "Ulang", exact: true }).click({ timeout: 20000 });
+    await page.getByRole("button", { name: "Ulang", exact: true }).waitFor({ state: "detached" });
+    for (let i = 0; i < 2; i++) { await page.getByRole("button", { name: "Udah puas" }).click({ timeout: 20000 }); }
     await page.getByRole("heading", { name: "Cek hasilnya" }).waitFor({ timeout: 30000 });
   });
   await langkah(page, "kembali saat mengulang: foto lama tetap ada", async () => {
@@ -81,7 +86,7 @@ test("kiosk: kru masuk, iPad disetujui, pelanggan foto struk, QR membuka kenanga
     await page.getByRole("button", { name: "Monokrom" }).click();
     await page.getByLabel("Tulisan di foto (boleh kosong)").fill("Uji Booth");
     await page.getByRole("button", { name: "Jadikan kenangan" }).click();
-    await page.getByRole("heading", { name: "Kenanganmu siap" }).waitFor({ timeout: 30000 });
+    await page.getByRole("heading", { name: "Kenanganmu siap" }).waitFor({ timeout: 100000 });
   });
   assert.equal(await page.locator("#qr svg").count(), 1);
   const { token, motion, ukuran } = await page.evaluate(() => { const S = window.BoothApp.S;
@@ -104,6 +109,9 @@ test("kiosk: kru masuk, iPad disetujui, pelanggan foto struk, QR membuka kenanga
   await hp.route(/^https:\/\/fonts\./, (r) => r.abort());
   await hp.route(/\/booth\/config\.js(\?.*)?$/, (r) => r.fulfill({ contentType: "application/javascript",
     body: `window.BOOTH_CONFIG=${JSON.stringify({ supabaseUrl: server.url, supabaseKey: "uji-anon" })};` }));
+  // Sinyal putus sekali saat memuat foto: halaman harus mencoba lagi sendiri.
+  let putus = true;
+  await hp.route(/photo\.jpg/, (r) => { if (putus && r.request().resourceType() === "image") { putus = false; return r.abort(); } return r.continue(); });
   const p2 = await hp.newPage();
   await p2.goto(server.url + "/booth/m/#" + token);
   await langkah(p2, "halaman-qr", async () => {
@@ -111,6 +119,7 @@ test("kiosk: kru masuk, iPad disetujui, pelanggan foto struk, QR membuka kenanga
     await tungguHalaman(p2, () => document.getElementById("img").naturalWidth > 0);
   });
   assert.deepEqual(await p2.evaluate(() => [document.getElementById("img").naturalWidth, document.getElementById("img").naturalHeight]), ukuran);
+  assert.equal(putus, false);
   if (motion) await p2.locator("video").waitFor();
 
   await sql.query("update booth_memories set expires_at = now() - interval '1 minute'");

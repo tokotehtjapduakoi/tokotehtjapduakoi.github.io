@@ -108,11 +108,12 @@ function gambarSlot(x,o,c,s,i,sk){
   const lensa=src&&F&&F.aktif(atur)?atur.lensa:null,gelap=F?Math.min(atur.gelap||0,o.cetak?F.GELAP_CETAK:1):0;
   const W=src?src.videoWidth||src.width:0,H=src?src.videoHeight||src.height:0;let tw=sw,th=sh,p=src&&I.potongCover(W,H,sw,sh);
   if(lensa==="bulat"){p=F.bidang(W,H,sw,sh,lensa);const z=Math.min(sw,sh)*1.4/Math.min(p.sw,p.sh);tw=Math.round(p.sw*z);th=Math.round(p.sh*z)} // seluruh bidang kamera masuk lingkaran
-  const tmp=kanvas(tw,th),tx=tmp.getContext("2d");
+  const tmp=kanvas(tw,th),tx=tmp.getContext("2d");tx.imageSmoothingQuality="high";
   if(src){
     if(Array.isArray(o.mirror)?o.mirror[i]:o.mirror){tx.translate(tw,0);tx.scale(-1,1)}
     tx.drawImage(src,p.sx,p.sy,p.sw,p.sh,0,0,tw,th);tx.setTransform(1,0,0,1,0,0);
-    if(!o.ringan&&atur.rapi!==false)I.rapikan(tx,tw,th,kanvas); // rapikan otomatis: terang bila gelap, kulit halus, tajam (video dilewati)
+    if(!o.ringan&&(o.cetak||atur.rapi!==false))I.rapikan(tx,tw,th,kanvas); // rapi:false = warna asli kamera; cetakan thermal tetap diterangkan supaya wajah terbaca
+    // rapikan otomatis: terang bila gelap, kulit halus, tajam (video dilewati)
     const d=tx.getImageData(0,0,tw,th);I.filterPiksel(d.data,atur);tx.putImageData(d,0,0);I.efekKanvas(tx,tw,th,atur.filter,kanvas);
     if(lensa||gelap>0){const k=F.terapkan(tmp,sw,sh,{gaya:lensa||"datar",gelap,luar:o.cetak?[1,1,1]:[0,0,0]}); // kertas thermal: luar lingkaran putih, bukan blok hitam
       if(k)return void x.drawImage(k,s.x,s.y,s.w,s.h);
