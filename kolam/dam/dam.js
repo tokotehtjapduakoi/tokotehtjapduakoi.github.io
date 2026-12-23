@@ -66,7 +66,7 @@
       '<p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>';
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial(JUDUL, TUTOR); }
   }
-  function gameBaru(mode, level) { G = { mode: mode, level: level || "sedang", s: I.baru() }; pesan = ""; simpan(); bukaMain(); }
+  function gameBaru(mode, level) { R.gerbang("dam").then(function (boleh) { if (!boleh) return; G = { mode: mode, level: level || "sedang", s: I.baru() }; pesan = ""; simpan(); bukaMain(); }); }
   function mulai(mode, level) {
     if (muatSimpan()) R.tanya("Permainan yang tersimpan akan diganti. Mulai yang baru?", "Mulai baru", "Batal").then(function (ya) { if (ya) gameBaru(mode, level); });
     else gameBaru(mode, level);
