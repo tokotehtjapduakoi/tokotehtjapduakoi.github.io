@@ -91,6 +91,38 @@
     });
   }
 
-  var api = { GRATIS: GRATIS, cek: cek, pakai: pakai, kirim: kirim, kirimAntre: kirimAntre };
+  /* ---------- tanda permainan, kabar Skor Juara di layar hasil, sisa main di lobi ---------- */
+  var K_TANDA = "kk_game_tanda", SKOR = { 1: 1, 2: 3, 3: 5 };
+  function tandaSemua(s) { var d = s && baca(s, K_TANDA); return d && typeof d === "object" && !Array.isArray(d) ? d : {}; }
+  // Dipanggil saat permainan BARU dimulai. Satu tanda = satu baris skor di server, jadi menang yang sama tidak terhitung dua kali.
+  function tandai(game, o) {
+    if (GAME.indexOf(game) < 0) return null;
+    var s = gudang(o), b = new Uint8Array(12), t = "", i, d = tandaSemua(s);
+    if (g.crypto && g.crypto.getRandomValues) g.crypto.getRandomValues(b); else for (i = 0; i < 12; i++) b[i] = Math.random() * 256;
+    for (i = 0; i < 12; i++) t += (b[i] < 16 ? "0" : "") + b[i].toString(16);
+    d[game] = t; if (s) tulis(s, K_TANDA, d);
+    return t;
+  }
+  // Menang lawan komputer atau game sendiri. Promise<kalimat untuk kartu hasil | null (tidak ada yang perlu dikatakan)>.
+  function juara(game, tingkat, o) {
+    var s = gudang(o), d = tandaSemua(s), t = d[game];
+    if (!SKOR[tingkat] || typeof t !== "string" || !/^[A-Za-z0-9_-]{8,40}$/.test(t)) return Promise.resolve(null);
+    delete d[game]; if (s) tulis(s, K_TANDA, d);
+    return kirim(t, game, tingkat, o).then(function (j) {
+      if (j.ok) return j.skor ? "+" + j.skor + " Skor Juara masuk Papan Juara." : null;
+      if (j.alasan === "masuk" || j.alasan === "nota") return "Menang seperti ini bernilai " + SKOR[tingkat] + " Skor Juara kalau kamu sudah klaim nota belanja hari ini di Kolam Koi.";
+      if (j.alasan === "antre") return "Skor Juara tersimpan di HP ini. Dikirim begitu sinyal kembali.";
+      if (j.alasan === "batas-game") return "Skor Juara dari game ini sudah penuh untuk hari ini. Besok bisa menambah lagi.";
+      if (j.alasan === "batas-hari") return "Skor Juara hari ini sudah penuh. Besok bisa menambah lagi.";
+      return null;
+    }, function () { return null; });
+  }
+  function teksSisa(h, t) {
+    if (h.bebas && h.sampai) { var w = new Date(h.sampai + 8 * 3600e3).toISOString();
+      return "Bebas main sampai " + (hariWita(h.sampai) !== hariWita(t) ? "besok " : "") + "pukul " + w.slice(11, 13) + "." + w.slice(14, 16) + " WITA."; }
+    return h.sisa > 0 ? "Main gratis hari ini: sisa " + h.sisa + " dari " + GRATIS + "." : "Main gratis hari ini sudah habis. Besok terisi lagi.";
+  }
+
+  var api = { GRATIS: GRATIS, cek: cek, pakai: pakai, kirim: kirim, kirimAntre: kirimAntre, tandai: tandai, juara: juara, teksSisa: teksSisa };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else g.GameJatah = api;
 })(typeof window !== "undefined" ? window : globalThis);
