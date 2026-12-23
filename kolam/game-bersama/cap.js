@@ -12,8 +12,9 @@
     // storageKey sama dengan Kolam Koi supaya sesi masuk member terbaca; halaman game tidak pernah membuat sesi baru
     return g.supabase.createClient(C.supabaseUrl, C.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "kolamkoi-auth" } });
   }
-  function hitung(sb, sejak) {
-    var q = sb.from("kk_cap_log").select("hari", { count: "exact", head: true }).eq("dihitung", true);
+  // member_id disaring di sini juga: aturan baca mengizinkan akun kru melihat baris semua member, jadi tanpa saringan ini akun kru menghitung cap orang lain
+  function hitung(sb, uid, sejak) {
+    var q = sb.from("kk_cap_log").select("hari", { count: "exact", head: true }).eq("dihitung", true).eq("member_id", uid);
     if (sejak) q = q.gte("hari", sejak);
     return q.then(function (r) { return r.error || typeof r.count !== "number" ? null : r.count; });
   }
@@ -23,10 +24,11 @@
     janji = Promise.resolve().then(function () {
       var sb = (o && o.klien) || klien(); if (!sb) return null;
       return sb.auth.getSession().then(function (s) {
-        if (!s || !s.data || !s.data.session) return null;
+        var uid = s && s.data && s.data.session && s.data.session.user && s.data.session.user.id;
+        if (!uid) return null;
         var t = new Date(Date.now() + 8 * 3600e3); // WITA
         var awal = t.toISOString().slice(0, 8) + "01";
-        return Promise.all([hitung(sb), hitung(sb, awal)]).then(function (h) { return h[0] == null ? null : { total: h[0], bulanIni: h[1] || 0 }; });
+        return Promise.all([hitung(sb, uid), hitung(sb, uid, awal)]).then(function (h) { return h[0] == null ? null : { total: h[0], bulanIni: h[1] || 0 }; });
       });
     }).catch(function () { return null; });
     return janji;
