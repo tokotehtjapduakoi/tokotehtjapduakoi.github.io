@@ -120,7 +120,7 @@ test("juara: belum masuk akun atau belum klaim nota → ajakan, bukan janji", as
   g = gudang(); o = { gudang: g, klien: klien({ rpc: () => ({ data: { ok: false, alasan: "nota" }, error: null }) }), kini: T0 }; J.tandai("sudoku", o);
   assert.equal(await J.juara("sudoku", 3, o), ajak);
 });
-test("juara: sinyal hilang → diantre dan pemain diberi tahu; batas harian → diberi tahu; kru/terlalu cepat → diam", async () => {
+test("juara: sinyal hilang → diantre dan pemain diberi tahu; batas harian → diberi tahu; kru → diam; terlalu cepat → diantre", async () => {
   const coba = async (rpc) => { const g = gudang(), o = { gudang: g, klien: klien({ rpc }), kini: T0 }; J.tandai("ludo", o); return [await J.juara("ludo", 1, o), g]; };
   const [antre, g] = await coba(() => ({ data: null, error: {} }));
   assert.equal(antre, "Skor Juara tersimpan di HP ini dan dikirim begitu sinyal kembali.");
@@ -128,7 +128,7 @@ test("juara: sinyal hilang → diantre dan pemain diberi tahu; batas harian → 
   assert.equal((await coba(() => ({ data: { ok: false, alasan: "batas-game" }, error: null })))[0], "Skor Juara dari game ini sudah penuh untuk hari ini. Besok bisa menambah lagi.");
   assert.equal((await coba(() => ({ data: { ok: false, alasan: "batas-hari" }, error: null })))[0], "Skor Juara hari ini sudah penuh. Besok bisa menambah lagi.");
   assert.equal((await coba(() => ({ data: { ok: false, alasan: "kru" }, error: null })))[0], null);
-  assert.equal((await coba(() => ({ data: { ok: false, alasan: "cepat" }, error: null })))[0], null);
+  assert.equal((await coba(() => ({ data: { ok: false, alasan: "cepat" }, error: null })))[0], antre, "jeda 20 detik: diantre seperti sinyal hilang");
   assert.equal((await coba(() => ({ data: { ok: true, ulang: true }, error: null })))[0], null);
 });
 test("juara: tingkat di luar 1..3 ditolak tanpa mengirim", async () => {
@@ -140,4 +140,19 @@ test("teksSisa: sisa gratis, habis, dan bebas main sampai jam tertentu (WITA)", 
   assert.equal(J.teksSisa({ boleh: false, bebas: false, sisa: 0, sampai: null }, T0), "Main gratis hari ini sudah habis. Besok terisi lagi.");
   assert.equal(J.teksSisa({ boleh: true, bebas: true, sisa: 3, sampai: T0 + 4.5 * JAM }, T0), "Bebas main sampai pukul 14.30 WITA.");
   assert.equal(J.teksSisa({ boleh: true, bebas: true, sisa: 3, sampai: T0 + 22 * JAM }, T0), "Bebas main sampai besok pukul 08.00 WITA.");
+});
+
+// ---- jeda 20 detik server ("cepat"): skor tidak boleh hilang ----
+test("server menjawab 'cepat' (jeda 20 detik): skor masuk antrean, bukan dibuang", async () => {
+  const g = gudang(), k = klien({ rpc: () => ({ data: { ok: false, alasan: "cepat" }, error: null }) });
+  assert.deepEqual(await J.kirim("p-12345678", "dam", 2, { gudang: g, klien: k, kini: T0 }), { ok: false, alasan: "antre" });
+  assert.equal(JSON.parse(g.d.kk_game_antre).length, 1);
+});
+test("antrean berisi dua skor: yang kedua kena jeda server tetap disimpan untuk dicoba lagi", async () => {
+  const dua = [{ p: "p-aaaaaaaa", g: "dam", t: 1, w: T0 }, { p: "p-bbbbbbbb", g: "catur", t: 2, w: T0 }];
+  const g = gudang({ kk_game_antre: JSON.stringify(dua) });
+  let n = 0;
+  const k = klien({ rpc: () => ({ data: n++ === 0 ? { ok: true, skor: 1 } : { ok: false, alasan: "cepat" }, error: null }) });
+  assert.equal(await J.kirimAntre({ gudang: g, klien: k, kini: T0 }), 1);
+  assert.deepEqual(JSON.parse(g.d.kk_game_antre).map((x) => x.p), ["p-bbbbbbbb"]);
 });
