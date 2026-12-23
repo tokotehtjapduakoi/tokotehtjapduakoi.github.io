@@ -46,17 +46,12 @@ async function pesanTeh(page, nama, opsi = [], ukuran = "14 oz") {
 // Ketuk "Sudah bayar, kirim bukti ke WA": WhatsApp toko dibuka (dicegat, tidak benar-benar ke wa.me), lalu kembali ke menu.
 async function bayarKirim(h, kode, nama, total) {
   await h.context.route(/^https:\/\/wa\.me\//, (r) => r.fulfill({ contentType: "text/html", body: "<p>WA tiruan</p>" }));
-  // Kartu bisa digambar ulang oleh cekStatus tepat saat diketuk (CI lambat): ketuk ulang sekali bila belum pindah.
-  // Aman: pos_preorder_paid tidak berbuat apa-apa bila sudah ditandai bayar.
   const tombol = h.page.getByRole("button", { name: "Sudah bayar, kirim bukti ke WA" });
-  for (let coba = 0; ; coba++) {
-    await tombol.click();
-    try { await h.page.waitForURL(/^https:\/\/wa\.me\//, { timeout: 12000 }); break; }
-    catch (e) {
-      const galat = await h.page.locator(".kartu-pesanan .galat").allInnerTexts().catch(() => []);
-      if (coba >= 1 || galat.some((t) => t.trim())) throw new Error(`WA tidak terbuka; galat di kartu: ${JSON.stringify(galat)}`);
-    }
-  }
+  await tombol.click();
+  await h.page.waitForURL(/^https:\/\/wa\.me\//).catch(async (e) => {
+    const galat = await h.page.locator(".kartu-pesanan .galat").allInnerTexts().catch(() => []);
+    throw new Error(`WA tidak terbuka; galat di kartu: ${JSON.stringify(galat)} (${e.message.split("\n")[0]})`);
+  });
   const u = new URL(h.page.url());
   assert.equal(u.origin + u.pathname, "https://wa.me/6285609299888");
   assert.equal(u.searchParams.get("text"), `Bukti bayar pesanan ${kode} a.n. ${nama}, total ${total}, (lampirkan screenshot bukti bayar)`);
@@ -122,6 +117,11 @@ test("pelanggan A: tanpa meja & catatan, nama wajib, habis, offline, QRIS + tota
 test("pelanggan B & C: Saya sudah bayar -> menunggu dicek kasir; beberapa pesanan tersimpan di HP", async () => {
   B = await bukaMenu();
   kodeB = await pesanTeh(B.page, "Rina", ["Less ice"]);
+  // Bug nyata 23 Des: cekStatus (tiap 10 dtk) menggambar ulang kartu walau status sama, sehingga ketukan yang jatuh
+  // tepat saat itu hilang. Tombol yang sama harus tetap terpasang melewati satu putaran cek status.
+  const tb = await B.page.getByRole("button", { name: "Sudah bayar, kirim bukti ke WA" }).elementHandle();
+  await B.page.waitForTimeout(11500);
+  assert.equal(await tb.evaluate((el) => el.isConnected), true, "tombol WA tidak diganti saat status tidak berubah");
   await bayarKirim(B, kodeB, "Rina", "Rp15.000");
   assert.equal(await B.page.getByAltText("QRIS Tjap Dua Koi").count(), 0);
   C = await bukaMenu();
