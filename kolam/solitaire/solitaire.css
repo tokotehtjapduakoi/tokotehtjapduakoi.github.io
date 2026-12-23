@@ -11,7 +11,7 @@
 .sl-pesan{margin:0;min-height:1.4em;line-height:1.4;color:var(--muted)}
 
 /* meja: baris atas (sisa, buangan, 4 tempat naik) + zona lajur setinggi --zona kartu */
-.sl-bingkai{margin-inline:-8px;padding:8px 4px 4px;background:var(--sl-meja);border:var(--garis);border-radius:14px;box-shadow:var(--bayang);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.sl-bingkai{margin-inline:-8px;padding:8px 4px 4px;background:var(--ar-2,var(--sl-meja));border:var(--garis);border-radius:14px;box-shadow:var(--bayang);touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .sl-meja{--zona:4.5;position:relative;width:100%;aspect-ratio:7.6 / calc((1.15 + var(--zona)) * 1.4)}
 .sl-slot,.sl-kartu{position:absolute;left:0;top:0;width:13.158%;aspect-ratio:5/7;margin:0;padding:0;font:inherit;-webkit-tap-highlight-color:transparent}
 .sl-slot{display:grid;place-items:center;border:2px dashed rgb(246 239 223 / .42);border-radius:5px;background:rgb(0 0 0 / .16);color:rgb(246 239 223 / .5);cursor:pointer}
@@ -91,4 +91,10 @@
 @media (prefers-reduced-motion:reduce){
   .sl-kartu,.sl-dalam{transition:none}
   .sl-dalam,.sl-punggung,.sl-dalam::after,.sl-slot::after{animation:none !important}
+}
+
+/* efek gerak (game-bersama/kosmetik.css): hanya bila kelas gm-ef-* ada di body */
+@media (prefers-reduced-motion:no-preference){
+html:not(.gm-ringan) .gm-ef-percik .sl-kartu.sl-angkat .sl-dalam{box-shadow:0 0 0 2px #fff,0 0 16px 6px var(--emas);border-radius:5px}
+html:not(.gm-ringan) .gm-ef-pendar .sl-kartu.sl-sorot .sl-dalam{border-radius:5px;animation:gm-ef-pendar 1s ease-in-out infinite alternate}
 }
