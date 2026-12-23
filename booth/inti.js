@@ -317,7 +317,7 @@ const FONT={serif:'"Shippori Mincho","Noto Serif JP",Georgia,serif',sans:'"Inter
 /* ---------- Bahasa ---------- */
 const TEKS={
   id:{mulai:"Sentuh untuk mulai",slogan:"Create. Experience. Collect.",sambut:"Ciptakan kenangan di atelier kami",
-    setuju:"Sebelum mulai",setujuIsi:"Foto dan video gerak kamu disimpan aman selama {hari} hari, hanya bisa dibuka lewat QR milikmu. Setelah itu dihapus otomatis.",
+    setuju:"Sebelum mulai",setujuIsi:"Foto kalian disimpan aman selama {hari} hari dan hanya bisa dibuka lewat QR kalian. Setelah itu dihapus otomatis.",
     setujuCek:"Saya setuju difoto dan hasilnya disimpan sesuai aturan di atas",lanjut:"Lanjut",kembali:"Kembali",
     pilihGaya:"Pilih gaya foto",pilihTema:"Pilih tema",
     single:"Satu Foto",strip2:"Strip 2 Foto",strip3:"Strip 3 Foto",strip4:"Strip 4 Foto",grid4:"Kolase 2×2",
@@ -354,7 +354,7 @@ const TEKS={
     lebarKamera:"Lebar kamera",kam_lebar:"Lebar",kam_standar:"Standar",lensa:"Lensa",lensa_biasa:"Biasa",lensa_penuh:"Fisheye",lensa_bulat:"Fisheye bulat",suasana:"Suasana",suasana_0:"Siang",suasana_1:"Senja",suasana_2:"Malam",gelap:"Gelap",
     asli:"Asli",hangat:"Hangat",sejuk:"Sejuk",mono:"Monokrom",sepia:"Sepia",pudar:"Pudar",cerah:"Cerah"},
   en:{mulai:"Touch to begin",slogan:"Create. Experience. Collect.",sambut:"Craft a memory in our atelier",
-    setuju:"Before we begin",setujuIsi:"Your photos and motion clip are stored securely for {hari} days and can only be opened with your own QR. After that they are deleted automatically.",
+    setuju:"Before we begin",setujuIsi:"Your photos are stored securely for {hari} days and can only be opened with your own QR. After that they are deleted automatically.",
     setujuCek:"I agree to be photographed and to have the result stored as described above",lanjut:"Continue",kembali:"Back",
     pilihGaya:"Choose your format",pilihTema:"Choose a theme",
     single:"Single Photo",strip2:"2-Photo Strip",strip3:"3-Photo Strip",strip4:"4-Photo Strip",grid4:"2×2 Collage",
