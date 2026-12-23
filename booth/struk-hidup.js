@@ -65,19 +65,23 @@ function elemen(x,m,im,s,u,D,pusat,nomor,nyala){const w=m.w*s,h=m.h*s,X=m.x*s,Y=
 
 const KOLAM={tepi:["#C9A24B","#F6EFDF"],percik:"#FFD98A",goyang:.008,masuk:p=>({x:0,y:H*(1-pantul(p))}),pergi:q=>({y:-H*1.06*q*q*q}),foto:(i,q)=>({x:(i===0?0:i%2?1:-1)*(1-q)*W*1.05,y:i===0?(1-q)*H*.9:0})};
 
-/* o: {jenis, arah, opsi (opsi rangkai), klip:[kanvas...]|null, slot (tata letak), rangkai, gambarSlot} -> {lama, gambar(x,t), diam} */
+/* LAMA 15 detik (pemilik 23 Des): foto datang satu per satu, sisanya cetakan utuh yang tetap bergerak supaya sempat dilihat.
+   Dunia di belakang berputar dua kali (ULANG) supaya kecepatannya tidak ikut melambat. klip[i] = gerak foto ke-i. */
+const LAMA=15,ULANG=LAMA/2;
+/* o.kecil = pratinjau di layar Cek Hasil (kanvas boleh lebih kecil dari 1080x1920). */
+/* o: {jenis, arah, opsi (opsi rangkai), klip:[[kanvas...]|kosong per foto], slot (tata letak), rangkai, gambarSlot} -> {lama, gambar(x,t), diam} */
 async function susun(o){
   const berbingkai=ADA.includes(o.jenis),P=await siapkan(o.jenis,o.arah),SB=g.StrukBingkai,L=berbingkai?SB.tata(o.jenis,o.arah,80):o.slot,N=L.shots;
-  const tiba=k=>1.75+k*1.15,D=Math.round((tiba(N-1)+.6+3.9)*2)/2,s=Math.min(1800/L.h,1010/L.w),bw=L.w*s,bh=L.h*s;
+  const tiba=k=>1.75+k*1.15,D=LAMA,s=Math.min(1800/L.h,1010/L.w),bw=L.w*s,bh=L.h*s;
   let tubuh;const opsi=Object.assign({},o.opsi);
   if(berbingkai)tubuh=SB.rangkai(Object.assign(opsi,{struk:Object.assign({},opsi.struk,{jenis:o.jenis,arah:o.arah,mm:80}),dasar:P.dasar,skala:s/2,cetak:false}),null,kanvas);
   else{const c=o.rangkai(opsi);tubuh=kanvas(bw,bh);const tx=tubuh.getContext("2d");tx.imageSmoothingQuality="high";tx.drawImage(c,0,0,bw,bh)}
   // foto disiapkan sekali dalam ukuran besar (filter, cermin, dan rapikan sama dengan cetakan)
   const besar=L.slots.map(q=>{const r=q.w/q.h,w=r>1?900:Math.min(700,900*r);return{w,h:w/r}}),filter={filter:(opsi.atur&&opsi.atur.filter)||"none"};
-  const jadiFoto=(src,i,klip)=>{const b=besar[i],z=klip?.67:1,c=kanvas(b.w*z,b.h*z),sh=[],mirror=[...(o.opsi.mirror||[])];sh[i]=src;if(klip)mirror[i]=!!o.cerminKlip;o.gambarSlot(c.getContext("2d"),Object.assign({},o.opsi,{shots:sh,mirror,ringan:klip}),filter,{x:0,y:0,w:c.width,h:c.height},i,1);if(berbingkai&&i===SB.slotLabel(L.slots))SB.label(c.getContext("2d"),o.opsi,{x:0,y:0,w:c.width,h:c.height});return c};
-  const foto=L.slots.map((_,i)=>jadiFoto(o.opsi.shots[i],i,false)),klip=(o.klip||[]).map(k=>{const c=jadiFoto(k,N-1,true);k.width=k.height=0;return c}); // kanvas mentah dilepas: memori iPad terbatas
-  const T=P.tema||KOLAM,Dn=P.tema?P.tema.buat(P.aset,D):duniaKolam(P,D),nyala=cahaya(80,"rgba(255,180,90,.6)"),bayang=kanvas(bw/8+20,bh/8+20),bx=bayang.getContext("2d");for(let i=10;i>0;i--){bx.fillStyle="rgba(0,0,0,.07)";bx.fillRect(i,i,bayang.width-2*i,bayang.height-2*i)}
-  const isi=(i,t)=>{if(i<N-1||!klip.length)return foto[i];const n=klip.length,L2=2*n-2||1,p=Math.floor(t/D*L2*Math.max(1,Math.round(D*FPS/2/L2)))%L2;return klip[p<n?p:2*n-2-p]}; // klip maju-mundur: tanpa sambungan
+  const jadiFoto=(src,i,klip)=>{const b=besar[i],z=klip?(o.kecil?.34:N>2?.5:.67):1,c=kanvas(b.w*z,b.h*z),sh=[],mirror=[...(o.opsi.mirror||[])];sh[i]=src;if(klip)mirror[i]=!!(o.cerminKlip||[])[i];o.gambarSlot(c.getContext("2d"),Object.assign({},o.opsi,{shots:sh,mirror,ringan:klip}),filter,{x:0,y:0,w:c.width,h:c.height},i,1);if(berbingkai&&i===SB.slotLabel(L.slots))SB.label(c.getContext("2d"),o.opsi,{x:0,y:0,w:c.width,h:c.height});return c};
+  const foto=L.slots.map((_,i)=>jadiFoto(o.opsi.shots[i],i,false)),klip=L.slots.map((_,i)=>((o.klip||[])[i]||[]).map(k=>jadiFoto(k,i,true)));
+  const T=P.tema||KOLAM,Dn=P.tema?P.tema.buat(P.aset,ULANG):duniaKolam(P,ULANG),nyala=cahaya(80,"rgba(255,180,90,.6)"),bayang=kanvas(bw/8+20,bh/8+20),bx=bayang.getContext("2d");for(let i=10;i>0;i--){bx.fillStyle="rgba(0,0,0,.07)";bx.fillRect(i,i,bayang.width-2*i,bayang.height-2*i)}
+  const isi=(i,t)=>{const K=klip[i];if(!K.length)return foto[i];const n=K.length,L2=2*n-2||1,p=Math.floor(t/D*L2*Math.max(1,Math.round(D*FPS/2/L2)))%L2;return K[p<n?p:2*n-2-p]}; // klip maju-mundur: tanpa sambungan
   const diSlot=(i,t)=>gantung.length?foto[i]:isi(i,t); // cetakan mendatar: hanya foto gantung yang besar yang hidup, supaya tidak ada dua gerakan kembar
   const pasang=(x,im,cx,cy,w,h,rot,tepi)=>{x.save();x.translate(cx,cy);x.rotate(rot);if(tepi>.5){x.fillStyle="rgba(0,0,0,.28)";x.fillRect(-w/2-tepi+8,-h/2-tepi+18,w+2*tepi,h+2*tepi);x.fillStyle=T.tepi[0];x.fillRect(-w/2-tepi,-h/2-tepi,w+2*tepi,h+2*tepi);x.fillStyle=T.tepi[1];x.fillRect(-w/2-tepi*.7,-h/2-tepi*.7,w+1.4*tepi,h+1.4*tepi)}x.drawImage(im,-w/2,-h/2,w,h);x.restore()};
   // cetakan mendatar hanya setinggi ±350 px di layar tegak: foto tamu digantung lagi di atas dan bawahnya
@@ -87,14 +91,14 @@ async function susun(o){
   const kenari=!!(g.BoothInti&&g.BoothInti.MEREK==="dk"),tanda=o.tanda!==undefined?o.tanda:kenari?"":"@tokoteh.tjapduakoi";
   const tandai=x=>{if(!tanda)return;x.save();x.translate(38,1400);x.rotate(-Math.PI/2);x.globalAlpha=.72;x.fillStyle=T.tanda||"#F6EFDF";x.font=`500 ${kenari?20:25}px Oswald,"Arial Narrow",sans-serif`;x.textAlign="center";x.textBaseline="middle";if("letterSpacing" in x)x.letterSpacing="2px";x.fillText(tanda,0,0);x.restore()};
   // Berkas dibuka dan ditutup pada cetakan utuh: diputar sekali pun akhirnya rapi, dan sambungan ulangnya jatuh saat gambar tenang.
-  function gambar(x,waktu){const t=(waktu+D-1.1)%D,u=t/D;x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;Dn.belakang(x,t);Dn.depan(x,t);tandai(x); // semua hiasan di BELAKANG cetakan: tidak pernah melewati wajah
+  function gambar(x,waktu){const t=(waktu+D-1.1)%D,u=t/D;const kk=x.canvas.width/W;x.setTransform(kk,0,0,kk,0,0);x.globalAlpha=1;Dn.belakang(x,t%ULANG);Dn.depan(x,t%ULANG);tandai(x); // semua hiasan di BELAKANG cetakan: tidak pernah melewati wajah
 
     // cetakan: masuk dengan cara temanya, diam utuh di tengah, lalu keluar sambil foto pertama masuk lagi
     const pergi=ruas(t,D-.85,D-.1),M=pergi>0?T.pergi(pergi):T.masuk(ruas(t,.55,1.6)),cx=W/2+(M.x||0),cy=H/2+(M.y||0),sk=M.s===undefined?1:M.s,rot=Math.sin(u*TAU*Math.round(D/4))*T.goyang+(M.r||0),cos=Math.cos(rot),sin=Math.sin(rot);
     if(t>=.55&&pergi<1){x.save();x.translate(cx,cy);x.rotate(rot);x.scale(sk*(M.sx===undefined?1:M.sx),sk);if(T.tali){x.strokeStyle=T.tali;x.lineWidth=6;x.beginPath();for(const k of [-1,1]){x.moveTo(k*bw*.36,-bh/2+4);x.lineTo(k*bw*.3,-bh/2-2*H)}x.stroke()}x.drawImage(bayang,-bw/2-60,-bh/2-40,bw+120,bh+120);x.translate(-bw/2,-bh/2);
       if(berbingkai){L.slots.forEach((q,i)=>{const ada=t>=tiba(i)+.6;x.save();x.translate((q.x+q.w/2)*s,(q.y+q.h/2)*s);if(q.r)x.rotate(q.r);const w=q.w*s+2,h=q.h*s+2;if(ada)x.drawImage(diSlot(i,t),-w/2,-h/2,w,h);else{x.fillStyle="#0A3022";x.fillRect(-w/2,-h/2,w,h)}x.restore()});
-        x.drawImage(tubuh,0,0);P.gerak.s.forEach((m,i)=>elemen(x,m,P.sprit[i],s,u,D,P.gerak.pusat,i,nyala))}
-      else{x.drawImage(tubuh,0,0);L.slots.forEach((q,i)=>{const ada=t>=tiba(i)+.6;if(ada&&!(o.klipDiSlot&&i===N-1&&klip.length))return;if(ada)x.drawImage(diSlot(i,t),q.x*s,q.y*s,q.w*s,q.h*s);else{x.fillStyle="#0A3022";x.fillRect(q.x*s,q.y*s,q.w*s,q.h*s)}})}
+        x.drawImage(tubuh,0,0);P.gerak.s.forEach((m,i)=>elemen(x,m,P.sprit[i],s,t%ULANG/ULANG,ULANG,P.gerak.pusat,i,nyala))}
+      else{x.drawImage(tubuh,0,0);L.slots.forEach((q,i)=>{const ada=t>=tiba(i)+.6;if(ada&&!(o.klipDiSlot&&klip[i].length))return;if(ada)x.drawImage(diSlot(i,t),q.x*s,q.y*s,q.w*s,q.h*s);else{x.fillStyle="#0A3022";x.fillRect(q.x*s,q.y*s,q.w*s,q.h*s)}})}
       L.slots.forEach((q,i)=>{const p=ruas(t,tiba(i)+.58,tiba(i)+.95);if(p>0&&p<1){x.save();x.globalAlpha=(1-p)*.8;x.fillStyle="#fff";x.fillRect(q.x*s,q.y*s,q.w*s,q.h*s);x.restore()}}); // kilat jepret saat foto tiba
       x.restore()}
     gantung.forEach((q,i)=>{const m=tiba(N-1)+.65+i*.16,p=pantul(ruas(t,m,m+.5));if(t<m||pergi>=1)return;const j=q.cy<H/2?-1:1;pasang(x,isi(i,t),q.cx,q.cy+j*(1-p)*900+pergi*pergi*pergi*j*1100,q.w,q.h,rotBesar(i)+Math.sin(u*TAU*Math.round(D/2.6)+i*2)*.022,18)});
@@ -106,9 +110,10 @@ async function susun(o){
       pasang(x,isi(i,t),lin(ax,tx,pp),lin(ay,ty,pp)-Math.sin(pp*Math.PI)*90,lin(b.w,q.w*s,pp)*fs,lin(b.h,q.h*s,pp)*fs,lin(rotBesar(i)*(2-ke0)+(F.r||0),rot+(q.r||0),pp),26*(1-pp))}
     // percikan emas saat foto mendarat
     L.slots.forEach((q,i)=>{const p=ruas(t,tiba(i)+.55,tiba(i)+1.25);if(p<=0||p>=1)return;x.fillStyle=T.percik;x.globalAlpha=1-p;for(let k=0;k<14;k++){const a=k/14*TAU+i,r=q.w*s*.35+keluar(p)*(170+(k*53)%130),z=9*(1-p)+3;x.beginPath();x.arc(W/2-bw/2+(q.x+q.w/2)*s+Math.cos(a)*r,H/2-bh/2+(q.y+q.h/2)*s+Math.sin(a)*r*.8,z,0,TAU);x.fill()}x.globalAlpha=1})}
-  return {lama:D,gambar}}
+  const lepas=()=>{for(const c of [...foto,...klip.flat(),tubuh])c.width=c.height=0}; // memori kanvas iPad terbatas
+  return {lama:D,gambar,lepas}}
 
-const BATAS=45000; // antrean tidak boleh menunggu video: lewat ini klip biasa yang disimpan
+const BATAS=75000; // antrean tidak boleh menunggu video: lewat ini klip biasa yang disimpan
 const KODEK=["avc1.640028","avc1.4d0028","avc1.64002a","avc1.42e028"];
 async function pilihKodek(){if(typeof VideoEncoder==="undefined"||typeof VideoFrame==="undefined"||!g.Mp4Kecil)return null;
   for(const codec of KODEK){const c={codec,width:W,height:H,bitrate:4000000,framerate:FPS,avc:{format:"avc"}};try{if((await VideoEncoder.isConfigSupported(c)).supported)return c}catch(e){}}return null}
@@ -133,9 +138,11 @@ async function rekamLangsung(v,c,x,maju){
   await new Promise(ok=>{(function l(){const t=(performance.now()-m)/1000;if(t>=v.lama)return ok();v.gambar(x,t);if(maju)maju(t/v.lama);setTimeout(l,1000/FPS)})()});
   rec.stop();await usai;al.getTracks().forEach(t=>t.stop());return new Blob(b,{type:mime.split(";")[0]})}
 
-/* Klip kamera -> daftar kanvas kecil (paling banyak 60, ~15 per detik). Dipanggil langsung dari ketukan supaya iOS mengizinkan putar. */
-async function ambilKlip(blob){const v=document.createElement("video"),url=URL.createObjectURL(blob),K=[];v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.src=url;v.style.cssText="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none";document.body.appendChild(v);
-  try{await v.play();await new Promise(ok=>{let akhir=-1;const batas=setTimeout(ok,6000);v.onended=()=>{clearTimeout(batas);ok()};(function l(){if(v.ended||K.length>=60){clearTimeout(batas);return ok()}if(v.videoWidth&&v.currentTime!==akhir){akhir=v.currentTime;const k=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight)),c=kanvas(v.videoWidth*k,v.videoHeight*k);c.getContext("2d").drawImage(v,0,0,c.width,c.height);K.push(c)}setTimeout(l,66)})()});return K}
+/* Klip kamera -> daftar kanvas kecil (`maks` bingkai TERAKHIR, ~15 per detik: yang paling dekat dengan jepretan).
+   Beberapa foto = jatah per foto dikurangi (jatah), supaya memori iPad kira-kira tetap. Dipanggil langsung dari ketukan supaya iOS mengizinkan putar. */
+const jatah=n=>n>1?{maks:Math.max(24,Math.round(80/n)),sisi:480}:{maks:60,sisi:640};
+async function ambilKlip(blob,{maks,sisi}=jatah(1)){const v=document.createElement("video"),url=URL.createObjectURL(blob),K=[];v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.src=url;v.style.cssText="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none";document.body.appendChild(v);
+  try{await v.play();await new Promise(ok=>{let akhir=-1;const batas=setTimeout(ok,6000);v.onended=()=>{clearTimeout(batas);ok()};(function l(){if(v.ended){clearTimeout(batas);return ok()}if(v.videoWidth&&v.currentTime!==akhir){akhir=v.currentTime;const k=Math.min(1,sisi/Math.max(v.videoWidth,v.videoHeight)),c=K.length>=maks?K.shift():kanvas(v.videoWidth*k,v.videoHeight*k);c.getContext("2d").drawImage(v,0,0,c.width,c.height);K.push(c)}setTimeout(l,66)})()});return K}
   catch(e){console.warn("Klip tidak terbaca:",e);return K}finally{v.remove();URL.revokeObjectURL(url)}}
-g.StrukHidup={W,H,FPS,ADA,siapkan,susun,rekam,ambilKlip,pilihKodek};
+g.StrukHidup={W,H,FPS,ADA,LAMA,jatah,siapkan,susun,rekam,ambilKlip,pilihKodek};
 })(window);

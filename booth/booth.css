@@ -720,3 +720,68 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 @media (max-width:600px){.kartu-arah{font-size:18px;padding:16px 10px}.kisi-arah{gap:12px}.kartu-arah .contoh{height:34dvh}}
 .kartu-arah.h img{height:auto;width:100%}.kartu-arah.v img{max-width:100%;object-fit:contain}
 @media (max-width:600px){.kartu-arah img{height:32dvh}}
+/* Udah suka fotonya? (sesudah tiap jepretan) */
+.layar-kamera #beku{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.layar-kamera .bidik.lukisan #beku{inset:auto;max-width:none}.layar-kamera #beku.cermin{transform:scaleX(-1)}.bidik.lukisan #lubang{z-index:2}
+.puas{position:absolute;left:0;right:0;bottom:0;z-index:3;display:grid;justify-items:center;gap:14px;padding:18px 24px calc(22px + env(safe-area-inset-bottom));text-align:center;color:var(--krem);animation:puas-naik .35s cubic-bezier(.2,.8,.2,1) both}
+.puas h2{margin:0;font-size:30px}.puas p{margin:0;font-size:17px;color:var(--krem);opacity:.85;font-variant-numeric:tabular-nums}
+.puas .baris{margin:0;width:min(100%,560px);flex-wrap:nowrap}.puas .btn{flex:1;min-height:72px;font-size:22px}
+@keyframes puas-naik{from{transform:translateY(24px);opacity:0}}
+@media (max-width:600px){.puas h2{font-size:24px}.puas .btn{min-height:60px;font-size:18px;padding:0 12px}}
+@media (max-height:600px){.puas{left:auto;right:12px;width:30vw;top:0;align-content:center;padding:12px}.puas .baris{flex-direction:column}.puas .btn{width:100%;flex:none;min-height:56px}}
+@media (prefers-reduced-motion:reduce){.puas{animation:none}}
+
+/* ---------- Catatan pemilik dari tes iPad mendatar, 23 Des ---------- */
+/* Pilih frame: struk setinggi mungkin, lalu dibuka besar */
+@media (orientation:landscape) and (max-height:900px){
+  .app[data-layar="struk"] .layar{padding-top:14px;gap:6px}.app[data-layar="struk"] .layar>:not(h1,.lead,.kisi-frame,.baris,dialog){display:none}
+  .app[data-layar="struk"] h1{font-size:30px;margin:0}.app[data-layar="struk"] h1+.lead{font-size:17px;margin:0}
+  .kisi-frame:not(.mendatar) img{height:calc(100dvh - 268px)}.app[data-layar="struk"] .baris-geser{position:static;background:none;padding:0;margin:0}.app[data-layar="struk"] .baris-geser .btn,.langkah>.baris-geser .btn.panah{min-height:56px;height:56px}}
+.lihat-frame{box-sizing:border-box;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:rgba(4,24,15,.96);color:var(--krem)}
+.lihat-frame[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:36px;align-items:center;padding:0 40px 0 24px}
+.lihat-frame::backdrop{background:rgba(4,20,13,.8)}
+.lf-gulir{height:100dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;display:grid;justify-items:center;align-items:start;padding:24px 0;box-sizing:border-box}
+.lf-gulir::-webkit-scrollbar{display:none}.lf-gulir:focus-visible{outline:3px solid var(--emas);outline-offset:-3px}
+.lf-gulir>*{display:block;width:min(100%,560px);height:auto;border-radius:4px;box-shadow:0 14px 34px rgba(0,0,0,.5)}
+.lf-sisi{display:grid;gap:14px}.lf-sisi h2{font:700 clamp(30px,4vw,44px)/1.1 var(--f-judul);margin:0;text-wrap:balance}.lf-sisi p{margin:0;font-size:19px}.lf-sisi .err:empty{display:none}.lf-sisi .btn{width:100%;min-height:68px;font-size:21px}
+.lihat-frame.mendatar[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:center;gap:28px;padding:20px}
+.lihat-frame.mendatar .lf-gulir{height:auto;padding:0}.lihat-frame.mendatar .lf-gulir>*{width:min(100%,250dvh - 500px,1500px)}
+.lihat-frame.mendatar .lf-sisi{justify-self:center;width:min(100%,680px);grid-template-columns:1fr 1fr;align-items:baseline}.lihat-frame.mendatar .lf-sisi p{text-align:right}.lihat-frame.mendatar .err{grid-column:1/-1}.lihat-frame.mendatar [data-pakai]{order:2}
+@media (orientation:portrait){.lihat-frame[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:14px;padding:0 20px calc(18px + env(safe-area-inset-bottom))}.lf-gulir{height:100%}
+  .lf-sisi{grid-template-columns:1fr 1fr;align-items:baseline;gap:10px 14px}.lf-sisi p{text-align:right}.lf-sisi .err{grid-column:1/-1}.lf-sisi [data-pakai]{order:2}.lf-sisi .btn{padding:0 10px}}
+@media (max-width:640px),(max-height:520px){.lf-sisi .btn{min-height:56px;font-size:18px}.lf-sisi h2{font-size:26px}.lihat-frame[open]{gap:12px}}
+
+/* Persetujuan: kartu tidak menyentuh tombol, dua izin sejajar rapi */
+.izin-depan legend{max-width:30em;margin:0 auto 8px;text-align:center;text-wrap:balance;line-height:1.35}
+.izin-depan{gap:10px}.izin-depan .cek{flex:1 1 240px;align-items:center;min-height:52px;padding:6px 14px;box-sizing:border-box;border:1.5px solid var(--garis);border-radius:14px;background:var(--kertas);font-size:17px}
+.izin-depan .cek:has(:checked){border-color:var(--hijau);background:rgba(14,77,50,.08)}
+@media (orientation:landscape) and (max-height:900px) and (min-height:521px){
+  .layar:has(.setuju-kartu){gap:20px;padding-top:16px;padding-bottom:16px}.layar:has(.setuju-kartu) .kepala{margin:0}
+  .setuju-kartu{max-width:860px;padding:16px 26px 18px}.setuju-kartu h1{font-size:32px;margin:0}.setuju-kartu .lead{margin:2px auto 10px;font-size:17px}
+  .fakta{margin-bottom:8px}.fakta li{flex-direction:row;text-align:left;padding:10px 12px;gap:10px}.fakta small{font-size:15px}.fakta-ikon{flex:none;width:38px;height:38px}
+  .setuju-kartu .setuju-video{margin:6px 0;font-size:15px}.setuju-kartu .cek-kotak{margin-top:6px;max-width:none}}
+
+/* Struk Hidup = tambahan yang dinyalakan sendiri */
+.kartu-produk.dasar{cursor:default}.kartu-produk.tambahan{position:relative}.kartu-produk.tambahan[aria-checked=true]{border-color:var(--emas);background:rgba(201,162,75,.18);box-shadow:0 0 0 2px var(--emas)}
+.saklar{position:absolute;top:16px;right:16px;width:62px;height:36px;border-radius:18px;background:rgba(246,239,223,.25);transition:background .2s}.saklar::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:var(--krem);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+[aria-checked=true]>.saklar{background:var(--emas)}[aria-checked=true]>.saklar::after{transform:translateX(26px)}
+
+/* Struk cetak dan Struk Hidup berdampingan; struk mendatar: videonya di bawah */
+.tinjau-pratinjau figure,.hasil-foto figure{margin:0;min-width:0;display:grid;justify-items:center;gap:8px}.tinjau-pratinjau figcaption,.hasil-foto figcaption{font:600 16px var(--f-judul);letter-spacing:.03em;color:var(--krem)}
+.dua.tinjau-pratinjau,.dua.hasil-foto{--t:calc(100dvh - 110px);display:flex;align-items:center;justify-content:center;gap:22px}
+.dua .hidup-bingkai canvas,.dua .hidup-bingkai video{display:block;height:min(var(--t),53vw);width:auto;aspect-ratio:9/16;max-width:none;max-height:none;border-radius:14px;background:var(--hijau-gelap,#08301F);box-shadow:0 18px 60px rgba(0,0,0,.45)}
+.dua .cetak-pv canvas,.dua #hf{max-height:min(var(--t),53vw);max-width:22vw}
+.dua.datar{--t:calc(100dvh - 34vw);flex-direction:column;gap:14px}.dua.datar .cetak-pv canvas,.dua.datar #hf{max-width:100%;max-height:26vw}
+.hidup-bingkai{position:relative}.hidup-bingkai:not(.siap) canvas{opacity:.55}.hidup-tunggu{position:absolute;left:10px;right:10px;top:42%;text-align:center;font-size:17px;color:var(--krem)}.hidup-bingkai.siap .hidup-tunggu{opacity:0;visibility:hidden}
+@media (orientation:landscape){.tinjau:has(.dua) .tinjau-atur{flex:0 1 400px}.tinjau:has(.dua){gap:26px}}
+@media (orientation:portrait){.dua.tinjau-pratinjau,.dua.hasil-foto{--t:44dvh}.dua .cetak-pv canvas,.dua #hf{max-width:40vw}.dua.datar{--t:31dvh}.dua.datar.tinjau-pratinjau{max-height:none}.dua.datar .cetak-pv canvas,.dua.datar #hf{max-width:92vw;max-height:20dvh}}
+
+/* Cek hasil: tombol punya tempat sendiri, tidak lagi menutupi isian */
+.tinjau-atur{overflow:hidden}.tinjau-gulir{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px}.tinjau-gulir>*{flex:none}
+.tinjau-aksi{position:static;flex:none;background:none;padding-top:10px}
+#teks.tulis-tangan{height:64px;padding:0 18px;border:2px solid var(--emas);border-radius:14px;background:var(--krem);color:var(--tinta);font:400 26px "Kaushan Script",cursive}#teks.tulis-tangan::placeholder{color:rgba(31,42,37,.62);opacity:1}
+.tgl-chip{align-items:center;min-height:52px;margin-top:10px}
+/* Layar QR di iPad mendatar: semuanya masuk satu layar */
+@media (orientation:landscape) and (min-height:521px) and (max-height:900px){
+  .layar.hasil{padding-top:16px;padding-bottom:16px;gap:28px}.hasil-qr{max-width:400px}.hasil-qr h1{font-size:30px;margin:0 0 6px}.hasil-qr .qr{width:min(210px,28dvh);height:min(210px,28dvh)}
+  .hasil-qr>p{margin:.2em 0}.hasil-qr .acara-ajak{font-size:15px;padding:8px 12px}.hasil-qr .btn{min-height:52px}.hasil-qr #selesai{min-height:58px;margin-top:4px}.hasil-qr>.kertas-ket,.hasil-qr>p:empty{margin:0}.hasil-qr .qr-bingkai{padding:6px}.hasil-qr .chips.kertas .chip{min-height:44px}.hasil-qr #selesai~p{display:none}}

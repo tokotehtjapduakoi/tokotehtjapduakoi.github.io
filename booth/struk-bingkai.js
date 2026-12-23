@@ -10,7 +10,7 @@ const kunci=(j,arah,mm)=>`${j}-${arah==="h"?"h":"v"}-${mm===58?58:80}`;
 const ada=j=>!!DESAIN[j],siap=()=>!!D;
 // Dipanggil sebelum sesi foto: sinyal putus setelah ini tidak mengganggu tamu.
 async function siapkan(j,arah,mm){await muatDaftar();if(g.BoothLukisan&&g.BoothLukisan.aktif(j))await g.BoothLukisan.muat();const k=kunci(j,arah,mm),[w,c]=await Promise.all([muatGambar(k+"-w"),muatGambar(k+"-c")]);
-  const huruf=[...new Set([...D[k+"-w"].teks.map(t=>t.f),"700 20px Oswald"])];await Promise.all(huruf.map(f=>document.fonts.load(f,"0129").catch(()=>{})));return {k,w,c}}
+  const huruf=[...new Set([...D[k+"-w"].teks.map(t=>t.f),"700 20px Oswald","600 20px Oswald",'400 20px "Kaushan Script"'])];await Promise.all(huruf.map(f=>document.fonts.load(f,"0129").catch(()=>{})));return {k,w,c}}
 const jadi={};const pakai=async(j,a,mm)=>jadi[kunci(j,a,mm)]=await siapkan(j,a,mm);
 function tata(j,arah,mm){const m=D&&D[kunci(j,arah,mm)+"-w"];if(!m)return null;return{w:m.w,h:m.h,shots:m.foto.length,margin:0,slots:m.foto.map(f=>({x:f.x-f.w/2,y:f.y-f.h/2,w:f.w,h:f.h,r:f.r}))}}
 /* Kalender Sobek: hari & bulan penuh, peruntungan berganti tiap hari (Minggu..Sabtu). */
@@ -23,14 +23,15 @@ function isiTeks(t,w,no,lang){const z={timeZone:"Asia/Makassar"},p=new Intl.Date
   const bl=(lang==="en"?["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"]:["JAN","FEB","MAR","APR","MEI","JUN","JUL","AGU","SEP","OKT","NOV","DES"])[p.month-1];
   const hr=new Date(Date.UTC(p.year,p.month-1,p.day)).getUTCDay(),L=lang==="en"?"en":"id";
   return t.replace("{tgl}",String(+p.day)).replace("{hari}",HARI[L][hr]).replace("{bulan}",BULAN[L][p.month-1]).replace("{thn}",p.year).replace("{nasib}",NASIB[hr]).replace(/\{([bh])([123])\}/,(_,k,n)=>SARAN[hr][(k==="h"?3:0)+ +n-1]).replace("{dmY}",`${p.day}.${p.month}.${p.year}`).replace("{dmy}",`${p.day}.${p.month}.${p.year.slice(2)}`).replace("{dMY}",`${p.day} ${bl} ${p.year}`).replace("{dm}",`${p.day}.${p.month}`).replace("{jam}",`${p.hour==="24"?"00":p.hour}:${p.minute}`).replace("{no}",no)}
-/* Tulisan & tanggal pilihan tamu: label kertas di bawah foto terbesar. Dipakai cetakan dan Struk Hidup dengan rumus yang sama. */
+/* Tulisan & tanggal pilihan tamu: tulisan tangan putih di tepi bawah foto terbesar, tanpa kotak (pemilik 23 Des: kotaknya "kurang bagus").
+   Dipakai cetakan dan Struk Hidup dengan rumus yang sama. Bayangan gelapnya lebih pekat di cetakan thermal supaya huruf putihnya terbaca. */
 const slotLabel=ss=>ss.reduce((a,s,i)=>s.w*s.h>=ss[a].w*ss[a].h-1?i:a,0);
-function label(x,o,s){const isi=[String(o.teks||"").trim(),o.tanggal?isiTeks("{dMY}",o.waktu||new Date(),"",o.lang):""].filter(Boolean);if(!isi.length)return;
-  x.save();x.textAlign="center";x.textBaseline="middle";const maks=s.w*.86;
-  const baris=isi.map((t,i)=>{let z=i||!String(o.teks||"").trim()?Math.max(13,s.w*.045):Math.max(16,s.w*.066); /* minimal 13 titik: masih terbaca di printer 58 mm */x.font=`700 ${z}px Oswald,sans-serif`;z*=Math.min(1,maks/x.measureText(t).width);x.font=`700 ${z}px Oswald,sans-serif`;return{t,z,w:x.measureText(t).width}});
-  const p=s.w*.02,W=Math.max(...baris.map(b=>b.w))+p*3,H=baris.reduce((a,b)=>a+b.z*1.22,0)+p*1.2,X=s.x+s.w/2,Y=s.y+s.h-H-s.w*.025;
-  x.fillStyle="#fff";x.fillRect(X-W/2,Y,W,H);x.strokeStyle="#111";x.lineWidth=Math.max(1,s.w*.006);x.strokeRect(X-W/2,Y,W,H);x.fillStyle="#111";
-  let y=Y+p*.6;for(const b of baris){x.font=`700 ${b.z}px Oswald,sans-serif`;x.fillText(b.t,X,y+b.z*.64);y+=b.z*1.22}x.restore()}
+function label(x,o,s){const teks=String(o.teks||"").trim(),tgl=o.tanggal?isiTeks("{dMY}",o.waktu||new Date(),"",o.lang):"";if(!teks&&!tgl)return;
+  x.save();x.textAlign="center";x.textBaseline="alphabetic";const maks=s.w*.88,X=s.x+s.w/2,bawah=s.y+s.h;
+  let z=s.w*.125;x.font=`400 ${z}px "Kaushan Script",cursive`;if(teks)z=Math.max(16,z*Math.min(1,maks/x.measureText(teks).width));const d=Math.max(13,s.w*(teks?.05:.062)); /* minimal 13 titik: masih terbaca di printer 58 mm */
+  const H=(teks?z*1.35:0)+(tgl?d*1.5:0)+s.w*.1,gr=x.createLinearGradient(0,bawah-H,0,bawah),pekat=o.cetak?.96:.72;gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(o.cetak?.3:.5,`rgba(0,0,0,${o.cetak?.8:.45})`);gr.addColorStop(1,`rgba(0,0,0,${pekat})`);x.fillStyle=gr;x.fillRect(s.x-1,bawah-H,s.w+2,H+1);
+  x.fillStyle="#fff";let y=bawah-s.w*.045;if(tgl){x.font=`600 ${d}px Oswald,sans-serif`;if("letterSpacing" in x)x.letterSpacing=`${d*.12}px`;x.fillText(tgl,X,y);if("letterSpacing" in x)x.letterSpacing="0px";y-=d*1.35}
+  if(teks){x.font=`400 ${z}px "Kaushan Script",cursive`;x.fillText(teks,X,y-z*.08)}x.restore()}
 /* o = opsi rangkai() + struk:{jenis,arah,mm,benih}. gambarSlot = pelukis foto milik komposisi.js (filter, cermin, rapikan). */
 function rangkai(o,gambarSlot,kanvas){
   const st=o.struk,P=jadi[kunci(st.jenis,st.arah,st.mm)];if(!P)throw new Error("Struk belum siap");
