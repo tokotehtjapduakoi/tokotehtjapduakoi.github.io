@@ -577,3 +577,8 @@ details[open]:not(.grup)>summary::after{transform:rotate(180deg)}
 .po-kontrol button{min-height:44px}
 /* Tahap 36d: nota diklaim kasir pembuatnya sendiri (laporan pemilik) */
 .sorot-staf{border:2px solid var(--marun);border-radius:12px;padding:8px 10px;margin:6px 0 10px;background:color-mix(in srgb,var(--marun) 8%,var(--paper))}
+/* Atur → Cabang (banyak cabang C1) */
+.form-cabang{display:grid;gap:8px}
+.pilih-cabang{display:grid;gap:4px;min-width:11em}
+.kartu-cabang .aksi2{align-items:center}
+.kartu-cabang .rg{gap:12px}.kartu-cabang .rg span:first-child{flex:none}.kartu-cabang .rg span:last-child{text-align:right}

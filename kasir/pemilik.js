@@ -12,7 +12,7 @@ const ST=()=>window.KasirStok; // tab Stok (stok.js)
 const P0=()=>({
   lap:{mode:"harian",day:null,data:null,memuat:false,galat:"",rg:{dari:"",sampai:"",data:null,memuat:false,galat:""}},
   set:{void:[],tahan:[],dev:[],keluar:[],lembur:[],libur:[],tester:[],memuat:false,galat:"",yakin:null,hasil:[],foto:{}},
-  atur:{sec:"menu",cat:null,devs:[],memuat:false,galat:"",yakin:null},
+  atur:{sec:"menu",cat:null,devs:[],cab:null,memuat:false,galat:"",yakin:null},
   kas:K0(),
   mfa:{tahap:null,faktor:null,enroll:null,kode:"",pesan:"",sibuk:false},
   badge:0});
@@ -683,6 +683,7 @@ async function muatSetuju(){const T=P.set;T.memuat=true;T.galat="";
   try{[T.void,T.tahan,T.dev,T.keluar,T.lembur,T.libur]=await Promise.all([A.rpc("pos_void_pending"),A.rpc("pos_held_list"),A.rpc("pos_devices_list"),A.rpc("pos_cash_expense_pending"),
       A.rpc("pos_overtime_pending"),A.rpc("pos_leave_list")]);T.dev=T.dev.filter(d=>d.status==="pending");
     T.tester=await A.rpc("pos_waste_request_list").catch(()=>[]);
+    if(T.dev.length)await muatCabang();
     T.koreksi=((await A.rpc("pos_absen_koreksi_list").catch(()=>null))||{}).menunggu||[];
     hitungBadge();fotoSemua()}
   catch(e){T.galat=A.errMsg(e)}
@@ -773,19 +774,22 @@ function vSetuju(){const T=P.set;
   ${(T.koreksi||[]).length?`<h3>Koreksi absen (${T.koreksi.length})</h3>${T.koreksi.map(vKoreksi).join("")}`:""}
   ${liburMenunggu().length?`<h3>Pengajuan libur (${liburMenunggu().length})</h3>${liburMenunggu().map(vLibur).join("")}`:""}
   <h3>Perangkat menunggu (${T.dev.length})</h3>${T.dev.length?hpDulu(T.dev).map(d=>vDev(d,`<div class="qty"><button type="button" class="btn sm" data-dev="${esc(d.id)}" data-setuju="1" aria-label="Setujui perangkat ${esc(d.label||devKode(d.id))}">Setujui</button>
-    <button type="button" class="btn sm ghost" data-dev="${esc(d.id)}" data-setuju="0" aria-label="Tolak perangkat ${esc(d.label||devKode(d.id))}">Tolak</button></div>`)).join(""):(T.memuat?A.kerangka(1):`<p class="muted">Tidak ada perangkat menunggu.</p>`)}`}
+    ${banyakCabang()?`<label class="small pilih-cabang">untuk cabang ${pilihCabang("sc-"+d.id,SC[d.id]||1,"Cabang untuk "+(d.label||devKode(d.id)))}</label>`:""}<button type="button" class="btn sm ghost" data-dev="${esc(d.id)}" data-setuju="0" aria-label="Tolak perangkat ${esc(d.label||devKode(d.id))}">Tolak</button></div>`)).join(""):(T.memuat?A.kerangka(1):`<p class="muted">Tidak ada perangkat menunggu.</p>`)}`}
 async function putusVoid(id,setuju){const T=P.set,n=T.void.find(x=>String(x.id)===String(id));if(!n)return;
   try{const r=await A.rpc("pos_void_decide",{p_req:Number(id),p_approve:setuju});
     T.hasil.unshift({teks:r.approved?`Nota ${n.no} dibatalkan.`:`Pengajuan batal nota ${n.no} ditolak.`,hilang:r.cards_missing||[]});
     T.hasil=T.hasil.slice(0,5);T.yakin=null;P.lap.data=null;await muatSetuju()}
   catch(e){T.galat=A.errMsg(e);T.yakin=null;A.render()}}
-async function putusDev(id,setuju){try{await A.rpc("pos_device_decide",{p_device:id,p_approve:setuju});
+async function putusDev(id,setuju){const pil=$("sc-"+id),cab=pil?Number(pil.value):1;
+  try{await A.rpc("pos_device_decide",{p_device:id,p_approve:setuju});
+    // HP baru masuk cabang 1 (bawaan server); pindahkan kalau pemilik memilih cabang lain.
+    if(setuju&&cab!==1){await A.rpc("pos_device_cabang_set",{p_device:id,p_cabang:cab});await muatCabang()}
     await A.muatMe();await Promise.all([muatSetuju(),P.atur.cat?muatAtur():0])}
   catch(e){P.set.galat=A.errMsg(e);A.render()}}
 async function putusSdm(fn,args,teks){const T=P.set;
   try{await A.rpc(fn,args);T.hasil.unshift({teks});T.hasil=T.hasil.slice(0,5);T.yakin=null;KY.data=null;await muatSetuju()}
   catch(e){T.galat=A.errMsg(e);T.yakin=null;A.render()}}
-function bindSetuju(){const m=$("set-muat");if(m)m.onclick=()=>muatSetuju();
+function bindSetuju(){const m=$("set-muat");if(m)m.onclick=()=>muatSetuju();bindCabangPilih();
   document.querySelectorAll("[data-lembur]").forEach(b=>b.onclick=()=>{const k=`o${b.dataset.lembur}${b.dataset.hari}`,setuju=b.dataset.setuju==="1",y=P.set.yakin;
     if(y&&y.k===k&&y.setuju===setuju){b.disabled=true;const o=P.set.lembur.find(x=>x.user_id===b.dataset.lembur&&x.day===b.dataset.hari)||{};
       putusSdm("pos_overtime_decide",{p_user:b.dataset.lembur,p_day:b.dataset.hari,p_ok:setuju},`Lembur ${o.name||""} ${tglPendek(b.dataset.hari)} ${setuju?"disetujui (dibayar)":"ditolak (tidak dibayar)"}.`)}
@@ -810,9 +814,9 @@ function bindSetuju(){const m=$("set-muat");if(m)m.onclick=()=>muatSetuju();
     if(y&&y.k===k&&y.setuju===setuju){b.disabled=true;putusKeluar(b.dataset.keluar,setuju)}else{P.set.yakin={k,setuju};A.render()}})}
 
 /* ---------- Atur ---------- */
-const SEKSI=[["menu","Menu"],["metode","Metode bayar"],["diskon","Diskon"],["laci","Laci kas"],["perangkat","Perangkat"],["staf","Staf"],["karyawan","Karyawan"],["printer","Printer"],["wa","Nota WA & email"],["backup","Backup"]];
+const SEKSI=[["menu","Menu"],["metode","Metode bayar"],["diskon","Diskon"],["laci","Laci kas"],["cabang","Cabang"],["perangkat","Perangkat"],["staf","Staf"],["karyawan","Karyawan"],["printer","Printer"],["wa","Nota WA & email"],["backup","Backup"]];
 async function muatAtur(){const G=P.atur;G.memuat=true;G.galat="";
-  try{[G.cat,G.devs]=await Promise.all([A.rpc("pos_catalog_all"),A.rpc("pos_devices_list")])}
+  try{[G.cat,G.devs]=await Promise.all([A.rpc("pos_catalog_all"),A.rpc("pos_devices_list"),muatCabang()])}
   catch(e){G.galat=A.errMsg(e)}
   G.memuat=false;segar("atur")}
 // Simpan lewat RPC, lalu muat ulang daftar Atur dan katalog kasir (supaya tab Jual memakai harga baru).
@@ -873,7 +877,7 @@ function vPerangkatAtur(){const G=P.atur;
     return vDev(d,`<div class="qty"><span class="lencana ${d.status==="approved"?"":"kuning"}">${esc(statusDev[d.status]||d.status)}</span>${d.status==="approved"
       ?`${ujiNyala(d)?`<button type="button" class="btn sm" data-uji="${esc(d.id)}" data-menit="0" aria-label="Matikan mode uji ${nama}">Uji s/d ${esc(A.waktuHP(d.test_until))} · Matikan</button>`
         :`<button type="button" class="btn sm ghost" data-uji="${esc(d.id)}" data-menit="120" aria-label="Nyalakan mode uji ${nama}">Mode uji</button>`}
-      <button type="button" class="btn sm ghost" data-cabut="${esc(d.id)}" aria-label="Cabut perangkat ${nama}">${yakin?"Yakin? Ketuk lagi":"Cabut"}</button>`
+      <button type="button" class="btn sm ghost" data-cabut="${esc(d.id)}" aria-label="Cabut perangkat ${nama}">${yakin?"Yakin? Ketuk lagi":"Cabut"}</button>${vCabangHp(d)}`
       :`<button type="button" class="btn sm" data-dev-atur="${esc(d.id)}" aria-label="Setujui perangkat ${esc(d.label||devKode(d.id))}">Setujui</button>`}</div>`)}).join(""):`<p class="muted">Belum ada perangkat.</p>`}${vHapusUji()}</section>`}
 // Hapus nota uji (Tahap 30): ketuk pertama menghitung, ketuk kedua menghapus tepat sejumlah itu (server menolak bila berubah).
 const HU={n:null,shift:0,sibuk:false};
@@ -932,7 +936,7 @@ SOP kasir: ${new URL("sop.html",location.href).href}`)}">Kirim kode lewat WhatsA
     ${(d.invites||[]).length?`<p class="small muted">Kode yang belum dipakai: ${d.invites.map(i=>`${esc(i.name||"tanpa nama")} (sampai ${esc(A.waktuHP(i.expires_at))})`).join(", ")}</p>`:""}</section>`;
   const orang=(d.staff||[]).map(s=>{const y=SF.yakin===s.user_id;
     return `<div class="spot-hasil" data-orang="${esc(s.user_id)}"><b>${esc(s.name||"-")}</b> <span class="lencana ${s.role==="pemilik"?"":"abu"}">${s.role==="pemilik"?"Pemilik":"Kasir"}</span>${s.me?" (kamu)":""}
-      ${baris("Nomor HP",s.phone?esc(s.phone):"belum diisi")}${baris("Terakhir masuk",s.last_seen?esc(A.waktuHP(s.last_seen)):"belum pernah")}${s.open_shift?baris("Shift","sedang terbuka"):""}
+      ${baris("Nomor HP",s.phone?esc(s.phone):"belum diisi")}${baris("Terakhir masuk",s.last_seen?esc(A.waktuHP(s.last_seen)):"belum pernah")}${s.open_shift?baris("Shift","sedang terbuka"):""}${vCabangKru(s)}
       ${s.role==="kasir"?(y?`<label class="small" for="kel-alasan">Alasan<input id="kel-alasan" maxlength="150" autocomplete="off" placeholder="mis. berhenti kerja"></label>
         <label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="kel-hp" checked style="width:auto"> Blokir juga HP yang dia daftarkan (HP pribadi)</label>
         <div class="aksi2"><button type="button" class="btn" data-keluarkan="${esc(s.user_id)}">Ya, keluarkan ${esc(s.name||"")}</button><button type="button" class="btn ghost" id="kel-batal">Batal</button></div>
@@ -953,6 +957,119 @@ function bindStaf(){const t=(i,fn)=>{const b=$(i);if(b)b.onclick=fn};
       A.toast(`${r.name||"Karyawan"} dikeluarkan.${r.shifts?" Shiftnya ditutup paksa.":""}${r.devices?` ${r.devices} HP diblokir.`:""}`);SF.yakin=null;SF.data=await A.rpc("pos_security_status",{})}
     catch(e){const m=A.errMsg(e);SF.galat=m==="Khusus pemilik"?"Masukkan kode autentikator dulu (verifikasi 2 langkah), lalu ulangi.":m;A.toast(SF.galat)}
     SF.sibuk=false;A.render()})}
+/* Atur → Cabang (banyak cabang C1, RANCANGAN/koi/banyak-cabang/KONTRAK.md). Hanya memakai fungsi C1:
+   pos_cabang_list, pos_cabang_save, pos_device_cabang_set, pos_staff_cabang_set (semua pemilik 2 langkah).
+   Selama cabang hanya satu, pilihan cabang di Perangkat, Setujui, dan Staf tidak tampil. Saringan sebenarnya di database. */
+async function muatCabang(){try{P.atur.cab=await A.rpc("pos_cabang_list",{})}catch(e){P.atur.cab=P.atur.cab||null}}
+const daftarCabang=()=>P.atur.cab||[];
+const banyakCabang=()=>daftarCabang().length>1;
+const namaCabang=c=>`${c.nama} (${c.kode})`;
+// Cabang tiap HP disetujui & cakupan tiap kru, dibaca dari pos_cabang_list.
+const cabangHp=id=>{const c=daftarCabang().find(c=>(c.perangkat||[]).some(d=>d.id===id));return c?c.id:1};
+function cakupanKru(uid){let semua=false;const ids=[];
+  for(const c of daftarCabang())for(const s of c.staf||[])if(s.user_id===uid){if(s.semua)semua=true;else ids.push(c.id)}
+  return {semua,ids,ada:semua||ids.length>0}}
+const pilihCabang=(idSel,pilih,label)=>`<select id="${esc(idSel)}" aria-label="${esc(label)}">${daftarCabang().map(c=>`<option value="${esc(c.id)}"${c.id===pilih?" selected":""}>${esc(namaCabang(c))}${c.aktif?"":" · tutup"}</option>`).join("")}</select>`;
+const SC={}; // pilihan cabang HP menunggu, tahan muat ulang Setujui
+const CB={ubah:null,yakin:null,sibuk:false,galat:""};
+const jamTeks2=c=>c.jam_buka!=null&&c.jam_tutup!=null?`${esc(c.jam_buka)}.00 sampai ${esc(c.jam_tutup)}.00`:"belum diisi";
+function kruBelum(){const d=SF.data;if(!d)return null;
+  return (d.staff||[]).filter(s=>s.role!=="pemilik"&&!cakupanKru(s.user_id).ada)}
+function peringatanBuka(c){const m=[],aktif=daftarCabang().filter(x=>x.aktif).length;
+  if(!(c.perangkat||[]).length)m.push("Belum ada HP kasir di cabang ini, jadi belum ada yang bisa berjualan di sana. Pindahkan HP di Atur → Perangkat.");
+  if(!c.alamat||c.jam_buka==null||c.jam_tutup==null)m.push("Alamat atau jam buka belum diisi. Beranda hanya akan menampilkan nama cabang. Isi lewat tombol Ubah.");
+  if(!(c.staf||[]).length)m.push("Belum ada kru yang dicentang untuk cabang ini. Centang di Atur → Staf.");
+  const b=kruBelum();
+  if(aktif>=1&&b&&b.length)m.push(`Begitu dua cabang buka, kru yang belum dicentang ditolak di semua cabang: ${b.map(s=>s.name||"tanpa nama").join(", ")}. Centang dulu di Atur → Staf.`);
+  if(aktif>=1&&!b)m.push("Daftar kru belum termuat. Buka Atur → Staf sekali untuk memeriksa kru yang belum dicentang.");
+  return m}
+function vFormCabang(c){const baru=!c;c=c||{};const k=baru?"cb-baru":"cb-"+c.id;const kodeKunci=!baru&&c.aktif;
+  return `<div class="form-cabang" id="${k}">
+  <label for="${k}-nama">Nama cabang<input id="${k}-nama" maxlength="60" autocomplete="off" value="${esc(c.nama||"")}" placeholder="mis. Caravan Citra Niaga"></label>
+  <label for="${k}-kode">Kode (1 sampai 3 huruf atau angka)<input id="${k}-kode" maxlength="3" autocomplete="off" autocapitalize="characters" value="${esc(c.kode||"")}"${kodeKunci?" readonly":""} placeholder="mis. K2"></label>
+  <p class="small muted">${kodeKunci?"Kode cabang yang sedang buka dikunci, karena jadi awalan nomor nota.":"Kode jadi awalan nomor nota cabang ini. Setelah cabang mulai berjualan, jangan diganti lagi."}</p>
+  <label for="${k}-cetak">Nama di cetakan booth dan nota <span class="muted">(boleh kosong)</span><input id="${k}-cetak" maxlength="80" autocomplete="off" value="${esc(c.nama_cetak||"")}" placeholder="mis. Caravan · Mahakam Lampion Garden"></label>
+  <label for="${k}-alamat">Alamat <span class="muted">(tampil di beranda dan peta)</span><input id="${k}-alamat" maxlength="200" autocomplete="off" value="${esc(c.alamat||"")}"></label>
+  ${!c.alamat||c.jam_buka==null||c.jam_tutup==null?`<p class="small warn">Isi alamat dan jam buka. Kalau kosong, beranda hanya menampilkan nama cabang dan peta mencari dari nama saja.</p>`:""}
+  <div class="aksi2"><label for="${k}-buka">Jam buka<input id="${k}-buka" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(c.jam_buka??"")}" placeholder="mis. 15"></label>
+  <label for="${k}-tutup">Jam tutup<input id="${k}-tutup" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(c.jam_tutup??"")}" placeholder="mis. 23"></label></div>
+  <fieldset class="titik"><legend>Titik lokasi untuk absen kru <span class="muted">(boleh nanti)</span></legend>
+  <div class="aksi2"><label for="${k}-lat">Lintang<input id="${k}-lat" inputmode="decimal" autocomplete="off" value="${esc(c.lat??"")}"></label>
+  <label for="${k}-lng">Bujur<input id="${k}-lng" inputmode="decimal" autocomplete="off" value="${esc(c.lng??"")}"></label></div>
+  <label for="${k}-rad">Jarak boleh absen (meter)<input id="${k}-rad" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(c.radius_m??"")}" placeholder="mis. 100"></label>
+  <button type="button" class="btn sm ghost" data-cb-lokasi="${esc(k)}">Pakai lokasi HP ini</button></fieldset>
+  <div class="aksi2"><button type="button" class="btn" data-cb-simpan="${baru?"":esc(c.id)}"${CB.sibuk?" disabled":""}>${baru?"Buat cabang (masih tutup)":"Simpan"}</button><button type="button" class="btn ghost" data-cb-batal="1">Batal</button></div></div>`}
+function vCabangAtur(){const G=P.atur,L=G.cab;
+  if(L==null)return `<section class="card"><h3>Cabang</h3>${G.memuat?A.kerangka(2):`<p class="muted">Pengaturan cabang belum bisa dibuka. Pastikan verifikasi 2 langkah sudah dimasukkan, lalu tekan Muat ulang.</p>`}</section>`;
+  if(!SF.data&&!SF.sibuk&&!SF.lama)setTimeout(muatStaf,0);
+  const aktif=L.filter(c=>c.aktif).length;
+  const kartu=L.map(c=>{const y=CB.yakin===c.id,akhir=c.aktif&&aktif===1,hp=c.perangkat||[],kru=c.staf||[];
+    const per=!c.aktif?peringatanBuka(c):[];
+    return `<section class="card kartu-cabang" data-cabang="${esc(c.id)}"><div class="head"><h3>${esc(c.nama)}</h3><span class="lencana ${c.aktif?"hijau":"abu"}">${c.aktif?"Buka":"Tutup"}</span></div>
+    ${CB.ubah===c.id?vFormCabang(c):`${baris("Kode nota",esc(c.kode))}${baris("Alamat",c.alamat?esc(c.alamat):"belum diisi")}${baris("Jam",jamTeks2(c))}${baris("Di cetakan",esc(c.nama_cetak||c.nama))}
+    ${baris("HP kasir",hp.length?esc(hp.map(d=>d.label||devKode(d.id)).join(", ")):"belum ada")}
+    ${baris("Kru",kru.length?esc(kru.map(s=>(s.name||"tanpa nama")+(s.semua?" (semua cabang)":"")).join(", ")):aktif===1&&c.aktif?"semua kru, selama hanya satu cabang buka":"belum ada")}
+    ${y&&per.length?`<ul class="small warn">${per.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+    ${y&&c.aktif?`<p class="small warn">HP di cabang ini tidak bisa berjualan selama cabang tutup. Data lamanya tetap tersimpan.</p>`:""}
+    <div class="aksi2"><button type="button" class="btn sm ghost" data-cb-ubah="${esc(c.id)}">Ubah</button>
+    ${akhir?`<span class="small muted">Satu-satunya cabang yang buka, jadi tidak bisa ditutup.</span>`
+      :`<button type="button" class="btn sm${y?"":" ghost"}" data-cb-aktif="${esc(c.id)}" data-nyala="${c.aktif?"0":"1"}"${CB.sibuk?" disabled":""}>${y?(c.aktif?"Yakin tutup? Ketuk lagi":"Yakin buka? Ketuk lagi"):(c.aktif?"Tutup cabang":"Buka cabang")}</button>`}</div>`}</section>`}).join("");
+  return `<section class="card"><h3>Cabang</h3><p class="small muted">Toko sekarang adalah cabang pertama. Selama hanya satu cabang yang buka, layar kasir dan halaman pelanggan tidak berubah. Cabang baru dibuat dalam keadaan tutup: siapkan HP dan kru dulu, baru buka. Cabang tidak bisa dihapus, hanya ditutup, supaya riwayatnya aman.</p>
+    ${CB.galat?`<p class="err" role="alert">${esc(CB.galat)}</p>`:""}</section>${kartu}
+    <section class="card" id="cabang-baru"><h3>Cabang baru</h3>${CB.ubah==="baru"?vFormCabang(null):`<p class="small muted">Urutannya: buat cabang, pindahkan HP-nya di Perangkat, centang kru di Staf, lalu buka.</p><button type="button" class="btn" data-cb-ubah="baru">Tambah cabang</button>`}</section>`}
+function isiFormCabang(k){const v=s=>nilai(k+"-"+s),p={},angka=s=>s===""?null:Number(s.replace(",","."));
+  p.nama=v("nama");p.kode=v("kode").toUpperCase();p.nama_cetak=v("cetak");p.alamat=v("alamat");
+  for(const [kunci,s] of [["jam_buka","buka"],["jam_tutup","tutup"],["radius_m","rad"]]){const x=v(s);p[kunci]=x===""?null:/^\d+$/.test(x)?Number(x):x}
+  for(const [kunci,s] of [["lat","lat"],["lng","lng"]]){const x=v(s);p[kunci]=angka(x);if(x!==""&&!Number.isFinite(p[kunci]))return "Titik lokasi harus angka, mis. -0.4948"}
+  if(!p.nama)return "Isi nama cabang.";
+  if(!/^[A-Z0-9]{1,3}$/.test(p.kode))return "Kode cabang 1 sampai 3 huruf besar atau angka, mis. K2.";
+  return p}
+async function simpanCabang(id){const k=id?"cb-"+id:"cb-baru",p=isiFormCabang(k);
+  if(typeof p==="string"){CB.galat=p;A.render();return}
+  const lama=id?daftarCabang().find(c=>String(c.id)===String(id)):null;
+  if(lama&&lama.aktif)delete p.kode; // kode cabang buka dikunci (awalan nota)
+  if(id)p.id=Number(id);
+  CB.sibuk=true;CB.galat="";A.render();
+  try{await A.rpc("pos_cabang_save",{p});CB.ubah=null;await muatCabang();A.toast(id?"Cabang disimpan.":"Cabang dibuat dalam keadaan tutup.")}
+  catch(e){CB.galat=A.errMsg(e)}
+  CB.sibuk=false;A.render()}
+async function nyalaCabang(id,nyala){CB.sibuk=true;CB.galat="";A.render();
+  try{await A.rpc("pos_cabang_save",{p:{id:Number(id),aktif:nyala}});CB.yakin=null;await muatCabang();A.toast(nyala?"Cabang dibuka.":"Cabang ditutup.")}
+  catch(e){CB.galat=A.errMsg(e);CB.yakin=null}
+  CB.sibuk=false;A.render()}
+function bindCabang(){const klik=(sel,fn)=>document.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
+  klik("[data-cb-ubah]",b=>{CB.ubah=b.dataset.cbUbah==="baru"?"baru":Number(b.dataset.cbUbah);CB.yakin=null;CB.galat="";A.render()});
+  klik("[data-cb-batal]",()=>{CB.ubah=null;CB.galat="";A.render()});
+  klik("[data-cb-simpan]",b=>{if(!CB.sibuk)simpanCabang(b.dataset.cbSimpan)});
+  klik("[data-cb-aktif]",b=>{const id=Number(b.dataset.cbAktif);if(CB.yakin!==id){CB.yakin=id;A.render();return}if(!CB.sibuk)nyalaCabang(id,b.dataset.nyala==="1")});
+  klik("[data-cb-lokasi]",b=>{const k=b.dataset.cbLokasi;if(!navigator.geolocation){CB.galat="HP ini tidak bisa membaca lokasi.";A.render();return}
+    b.disabled=true;b.textContent="Membaca lokasi...";
+    navigator.geolocation.getCurrentPosition(pos=>{const set=(s,x)=>{const e=$(k+"-"+s);if(e)e.value=x};
+      set("lat",pos.coords.latitude.toFixed(6));set("lng",pos.coords.longitude.toFixed(6));if(!nilai(k+"-rad"))set("rad","100");
+      b.disabled=false;b.textContent="Pakai lokasi HP ini"},
+      ()=>{b.disabled=false;b.textContent="Pakai lokasi HP ini";CB.galat="Lokasi tidak terbaca. Izinkan akses lokasi, atau isi angkanya manual.";A.render()},{enableHighAccuracy:true,timeout:15000})})}
+// Pilihan cabang per HP (Atur → Perangkat) dan per kru (Atur → Staf); hanya tampil kalau cabang lebih dari satu.
+const vCabangHp=d=>banyakCabang()&&d.status==="approved"?`<label class="small pilih-cabang">Cabang ${pilihCabang("hc-"+d.id,cabangHp(d.id),"Cabang untuk "+(d.label||devKode(d.id)))}</label>`:"";
+function vCabangKru(s){if(!banyakCabang())return "";
+  if(s.role==="pemilik")return baris("Cabang","semua cabang (pemilik)");
+  const c=cakupanKru(s.user_id),u=esc(s.user_id);
+  return `<fieldset class="cabang-kru"><legend>Cabang kerja</legend>
+    ${c.ada?"":`<p class="small warn">Belum dicentang. Begitu dua cabang buka, ${esc(s.name||"kru ini")} ditolak di semua cabang.</p>`}
+    <div class="ceklis">${daftarCabang().map(x=>`<label class="cek"><input type="checkbox" data-kc="${u}" value="${esc(x.id)}"${c.semua||c.ids.includes(x.id)?" checked":""}${c.semua?" disabled":""}> ${esc(namaCabang(x))}${x.aktif?"":" · tutup"}</label>`).join("")}
+    <label class="cek"><input type="checkbox" data-kc-semua="${u}"${c.semua?" checked":""}> Semua cabang, termasuk yang dibuka nanti</label></div>
+    <button type="button" class="btn sm" data-kc-simpan="${u}">Simpan cabang</button></fieldset>`}
+async function simpanCabangKru(uid){const semua=!!document.querySelector(`[data-kc-semua="${CSS.escape(uid)}"]:checked`);
+  const ids=[...document.querySelectorAll(`[data-kc="${CSS.escape(uid)}"]:checked`)].map(e=>Number(e.value));
+  SF.sibuk=true;SF.galat="";A.render();
+  try{await A.rpc("pos_staff_cabang_set",{p_user:uid,p_cabang:semua?[]:ids,p_semua:semua});await muatCabang();A.toast("Cabang kru disimpan.")}
+  catch(e){const m=A.errMsg(e);SF.galat=m==="Khusus pemilik"?"Masukkan kode autentikator dulu (verifikasi 2 langkah), lalu ulangi.":m;A.toast(SF.galat)}
+  SF.sibuk=false;A.render()}
+function bindCabangPilih(){document.querySelectorAll("select[id^='sc-']").forEach(s=>s.onchange=()=>{SC[s.id.slice(3)]=Number(s.value)});
+  document.querySelectorAll("select[id^='hc-']").forEach(s=>s.onchange=async()=>{const id=s.id.slice(3);s.disabled=true;
+    try{await A.rpc("pos_device_cabang_set",{p_device:id,p_cabang:Number(s.value)});await muatCabang();A.toast("HP dipindah ke "+(daftarCabang().find(c=>String(c.id)===s.value)||{}).nama+".")}
+    catch(e){P.atur.galat=A.errMsg(e)}A.render()});
+  document.querySelectorAll("[data-kc-semua]").forEach(c=>c.onchange=()=>document.querySelectorAll(`[data-kc="${CSS.escape(c.dataset.kcSemua)}"]`).forEach(e=>{e.disabled=c.checked;if(c.checked)e.checked=true}));
+  document.querySelectorAll("[data-kc-simpan]").forEach(b=>b.onclick=()=>{if(!SF.sibuk)simpanCabangKru(b.dataset.kcSimpan)})}
 function vAtur(){const G=P.atur,c=G.cat;
   const tabs=`<div class="metode seksi" role="group" aria-label="Bagian pengaturan">${SEKSI.map(s=>`<button type="button" data-seksi="${s[0]}" aria-pressed="${G.sec===s[0]}">${s[1]}</button>`).join("")}</div>`;
   const laci=S.me.shift?`<div class="aksi2"><button type="button" class="btn ghost" id="ke-kas">Kas shift saya</button><button type="button" class="btn ghost" id="ke-nota">Nota shift ini</button></div>`:"";
@@ -963,6 +1080,7 @@ function vAtur(){const G=P.atur,c=G.cat;
   if(G.sec==="wa")return kepala+vWaNota();
   if(G.sec==="printer")return kepala+`<section class="card"><h2>Printer nota</h2>${A.vAturCetak()}</section>`;
   if(G.sec==="karyawan")return kepala+vKaryawan();
+  if(G.sec==="cabang")return kepala+vCabangAtur();
   if(!c)return kepala+(G.memuat?A.kerangka(4):"");
   return kepala+({menu:vMenuAtur,metode:vMetodeAtur,diskon:vDiskonAtur,perangkat:vPerangkatAtur,staf:vStafAtur}[G.sec])(c)}
 function bindAtur(){const G=P.atur;
@@ -973,6 +1091,8 @@ function bindAtur(){const G=P.atur;
   if(G.sec==="printer")A.bindAturCetak();
   if(G.sec==="karyawan")bindKaryawan();
   if(G.sec==="staf")bindStaf();
+  if(G.sec==="cabang")bindCabang();
+  bindCabangPilih();
   if(G.sec==="wa")bindWaNota();
   const lg=$("lg-muat");if(lg)lg.onclick=muatLogin;
   if(G.sec==="backup"){const b=$("bk-unduh");if(b)b.onclick=unduhBackup;const c=$("fl-cek");if(c)c.onclick=cekFotoLama;
