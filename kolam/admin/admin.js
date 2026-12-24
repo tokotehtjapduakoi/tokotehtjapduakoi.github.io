@@ -597,9 +597,9 @@ async function muatPagi(){const coba=async(m,fn,a)=>{if(!modul(m))return null;tr
     coba("keuangan","pos_promo_report",{p_from:tglWita().slice(0,8)+"01",p_to:tglWita()})]);
   const saran=await muatSaran();
   // Beranda satu layar (beranda.js): hari ini, 7 hari lalu, yang menunggu, belanja. Fungsi lama, khusus pemilik di server.
-  const [hari,minggu,batal,hp,belanja]=owner()?await Promise.all([coba("keuangan","pos_report",{p_day:tglWita()}),coba("keuangan","pos_report",{p_day:tglWita(-7)}),
-    coba("kasir","pos_void_pending"),coba("kasir","pos_devices_list"),coba("kasir","pos_stok_belanja")]):[];
-  return {at:Date.now(),lap,stok,cek,booth,game,promo,saran,hari,minggu,batal,hp,belanja}}
+  const [hari,minggu,batal,hp,draf,spot]=owner()?await Promise.all([coba("keuangan","pos_report",{p_day:tglWita()}),coba("keuangan","pos_report",{p_day:tglWita(-7)}),
+    coba("kasir","pos_void_pending"),coba("kasir","pos_devices_list"),coba("kasir","pos_stok_draf_list"),coba("kasir","pos_spot_list")]):[];
+  return {at:Date.now(),lap,stok,cek,booth,game,promo,saran,hari,minggu,batal,hp,draf,spot}}
 function vBerandaIsi(){const P=pagi||{},ubin=[];
   const u=(nilai,ket,href,cls="")=>ubin.push(`<a class="stat pagi${cls}" href="${href}"><b>${nilai}</b><span>${ket}</span></a>`);
   if(P.lap)u(rp(P.lap.omzet||0),`omzet kemarin · ${P.lap.notas||0} nota`,"../../kasir/?dari=admin#laporan");

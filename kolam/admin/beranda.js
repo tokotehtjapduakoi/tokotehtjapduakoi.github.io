@@ -1,6 +1,6 @@
 /* Beranda satu layar (pemilik, 2 langkah): uang hari ini, perlu tindakan, putar ulang hari, belanja besok, langkah kru.
    Rancangan: RANCANGAN/koi/admin/BERANDA-SATU-LAYAR.md. Data dari fungsi yang sudah ada (dimuat admin.js muatPagi):
-   pos_report (hari ini + 7 hari lalu), pos_void_pending, pos_devices_list, pos_stok_belanja. Tanpa SQL baru.
+   pos_report (hari ini + 7 hari lalu), pos_void_pending, pos_devices_list, pos_stock_status, pos_stok_draf_list, pos_spot_list. Tanpa SQL baru.
    Saringan sebenarnya di database (kk_owner_mfa / pos__stock_actor); layar ini hanya menampilkan. */
 (function(){
 "use strict";
@@ -10,35 +10,51 @@ const angka=n=>Number(n).toLocaleString("id-ID",{maximumFractionDigits:1});
 const HARI=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
 const JAM0=16,JAMN=8; // karavan buka 16.00–24.00
 const jamWita=t=>new Date(new Date(t).getTime()+8*36e5).toISOString().slice(11,16).replace(":",".");
-let S={nota:[],perJam:[],maks:1,menit:0,jalan:false,laju:4,akhir:0,raf:0,hari:4,belanja:[]};
+let S={nota:[],perJam:[],maks:1,menit:0,batas:480,luar:0,jalan:false,laju:4,akhir:0,raf:0,hari:4,belanja:[]};
 
 // Nota per jam dari by_hour. Urutan di dalam satu jam diratakan (pos_report tidak memberi jam per nota).
 function siapkan(lap){const per=Array(JAMN).fill(null).map(()=>({n:0,rp:0}));
   for(const h of (lap&&lap.by_hour)||[]){const i=Number(h.hour)-JAM0;if(i>=0&&i<JAMN){per[i].n=Number(h.count)||0;per[i].rp=Number(h.total)||0}}
-  const nota=[];per.forEach((p,i)=>{for(let k=0;k<p.n;k++)nota.push({m:i*60+Math.round((k+.5)/p.n*60),rp:p.rp/p.n,warna:k+i})});
+  // Hari masih berjalan: garis waktu berhenti di menit sekarang, bukan 24.00.
+  const kini=menitKini(),akhirNota=(per.findLastIndex(p=>p.n)+1)*60;
+  S.batas=kini>0&&kini<480?Math.max(kini,akhirNota-60>=kini?akhirNota:0):480;
+  S.luar=Math.max(0,(Number(lap&&lap.notas)||0)-per.reduce((a,p)=>a+p.n,0));
+  const nota=[];per.forEach((p,i)=>{const lama=Math.min(60,S.batas-i*60);for(let k=0;k<p.n;k++)nota.push({m:i*60+Math.floor((k+.5)/p.n*lama),rp:p.rp/p.n,warna:k+i})});
   S.perJam=per;S.nota=nota;S.maks=Math.max(1,...per.map(p=>p.n))}
-function barang(bl){const out=[];for(const t of bl||[])for(const b of t.barang||[])out.push({...b,toko:t.toko});return out}
+function menitKini(){const d=new Date(Date.now()+8*36e5);return d.getUTCHours()*60+d.getUTCMinutes()-JAM0*60}
+// Banding adil: hanya jam yang sudah lewat penuh, hari ini lawan hari yang sama minggu lalu.
+function banding(lap,lalu,hari){if(!lap||!lalu)return "";const jam=JAM0+Math.floor(menitKini()/60);
+  if(jam<=JAM0)return `${hari} lalu ${rp(lalu.omzet)} sehari penuh.`;
+  const sampai=l=>(l.by_hour||[]).filter(h=>Number(h.hour)<jam).reduce((a,h)=>a+Number(h.total),0);
+  return `Sampai jam ${jam}.00: hari ini ${rp(sampai(lap))}, ${hari} lalu ${rp(sampai(lalu))}.`}
+// Daftar belanja: pos_report.shopping (habis < 4 hari atau di bawah batas) + isi kemasan dari pos_stock_status + yang sudah dipesan.
+function barang(P){const dipesan={};for(const d of (P.draf&&P.draf.draf)||[])if(d.status==="dipesan")for(const b of d.baris||[])dipesan[b.bahan_id]=(dipesan[b.bahan_id]||0)+Number(b.jumlah_kemasan||0)*Number(b.isi_per_kemasan||0);
+  const per=Object.fromEntries(((P.stok&&P.stok.ingredients)||[]).map(i=>[i.name,i]));
+  return ((P.hari&&P.hari.shopping)||[]).map(b=>{const i=per[b.name]||{},isi=Number(i.buy_qty)||1;
+    return {nama:b.name,satuan:b.unit,sisa:Number(b.level),pakai:Number(b.per_day),hari:b.days_left,min:Number(i.min_qty)||0,isi,kemasan:isi>1&&b.buy_unit?b.buy_unit:b.unit,toko:b.supplier||"",dipesan:dipesan[i.id]||0}})}
 
-function html(P){const lap=P.hari,lalu=P.minggu;siapkan(lap);S.belanja=barang(P.belanja);
+function html(P){const lap=P.hari,lalu=P.minggu;siapkan(lap);S.belanja=barang(P);
   const now=new Date(Date.now()+8*36e5),hari=HARI[now.getUTCDay()];
-  const tindak=[];
+  const laris=((lap&&lap.top_items)||[])[0],tindak=[];
   const vd=Array.isArray(P.batal)?P.batal:[];if(vd.length)tindak.push([vd.length,"Batal nota menunggu",vd.slice(0,2).map(n=>n.no).join(", "),"../../kasir/?dari=admin#setujui"]);
   const hp=Array.isArray(P.hp)?P.hp.filter(d=>d.status==="pending"):[];if(hp.length)tindak.push([hp.length,"HP baru minta izin",hp.slice(0,2).map(d=>d.label||"tanpa nama").join(", "),"../../kasir/?dari=admin#setujui"]);
   if(P.cek&&(P.cek.belum||[]).length)tindak.push(["!","Cek barang belum dilakukan",`${P.cek.belum.length} jadwal hari ini`,"../../kasir/cek-barang/pemilik.html"]);
   const kosong=!lap||!Number(lap.notas);
   const shift=((lap&&lap.shifts)||[]).filter(s=>!s.practice);
   const buka=shift.length?shift.reduce((a,b)=>a.opened_at<b.opened_at?a:b):null,tutup=shift.find(s=>s.closed_at&&!shift.some(x=>!x.closed_at));
+  const cek=buka&&Array.isArray(P.spot)?P.spot.filter(c=>c.requested_at>=buka.opened_at).pop():null; // daftar terbaru dulu: pop = cek pertama hari ini
   return `<div class="bsl">
   <section class="card" aria-labelledby="bsl-uang"><h2 id="bsl-uang">Hari ini · ${esc(hari)}</h2>
     ${lap?`<div class="bsl-uang"><span class="besar">${rp(lap.omzet)}</span><span class="kecil"><b>${esc(lap.notas||0)}</b> nota</span><span class="kecil">rata-rata <b>${rp(lap.avg)}</b></span></div>
-    <p class="small muted">${lalu?`${esc(hari)} lalu ${rp(lalu.omzet)} sehari penuh.`:""}${kosong?" Belum ada nota di Kasir Koi hari ini; selama jualan masih di ESB, angka ini kosong.":""}</p>`
+    <p class="small muted">${esc(banding(lap,lalu,hari))}${laris?` Paling laku: ${esc([laris.item,laris.variant].filter(Boolean).join(" "))} (${esc(laris.qty)}).`:""}${kosong?" Belum ada nota di Kasir Koi hari ini; selama jualan masih di ESB, angka ini kosong.":""}</p>`
     :`<p class="small muted">Angka uang belum termuat.</p>`}
     ${tindak.length?`<ul class="bsl-tindak" aria-label="Perlu tindakanmu">${tindak.map(([n,j,k,h])=>`<li><a href="${h}"><span class="n">${esc(n)}</span><span class="t">${esc(j)} <small>· ${esc(k)}</small></span><span aria-hidden="true">›</span></a></li>`).join("")}</ul>`
       :`<p class="small muted bsl-tenang">Tidak ada yang menunggu keputusanmu.</p>`}</section>
   ${lap?vPutar(kosong):""}
-  ${P.belanja?vBelanja():""}
+  ${lap&&P.stok?vBelanja():""}
   ${shift.length?`<section class="card"><h2>Langkah kru hari ini</h2><div class="bsl-langkah">
     <span class="ok">Buka ${esc(jamWita(buka.opened_at))}${buka.cashier?" · "+esc(buka.cashier):""}</span>
+    ${cek&&cek.done_at?`<span class="ok">Tengah shift ${esc(jamWita(cek.done_at))}${cek.by?" · "+esc(cek.by):""}</span>`:`<span class="belum">Tengah shift ${cek&&cek.late?"terlewat":"belum"}</span>`}
     ${tutup?`<span class="ok">Tutup ${esc(jamWita(tutup.closed_at))}</span>`:`<span class="belum">Tutup belum</span>`}</div></section>`:""}
   </div>`}
 
@@ -70,32 +86,33 @@ function vPutar(kosong){return `<section class="card" aria-labelledby="bsl-putar
   <label class="sr" for="bsl-geser">Geser jam</label><input type="range" id="bsl-geser" min="0" max="480" step="1" value="480"${kosong?" disabled":""}>
   <div class="bsl-batang" id="bsl-batang">${S.perJam.map((p,i)=>`<div tabindex="0" role="img" aria-label="Jam ${JAM0+i}.00: ${p.n} nota, ${rp(p.rp)}" data-bsl-jam="${i}"><i></i></div>`).join("")}</div>
   <div class="bsl-sumbu" aria-hidden="true">${S.perJam.map((_,i)=>`<span>${JAM0+i}</span>`).join("")}</div>
-  <p class="small muted" id="bsl-tip">${kosong?"Grafik terisi begitu ada nota di Kasir Koi.":"Ketuk batang untuk angka per jam. Bergaris = jam yang sedang berjalan."}</p></section>`}
+  <p class="small muted" id="bsl-tip">${kosong?"Grafik terisi begitu ada nota di Kasir Koi.":`Ketuk batang untuk angka per jam.${S.luar?` ${S.luar} nota di luar jam 16.00–24.00 tidak digambar.`:""}`}</p></section>`}
 
-function hitungBeli(b){const pakai=b.hari>0?Number(b.sisa)/Number(b.hari):0;
-  if(!pakai)return null;return Math.max(0,Math.ceil(pakai*S.hari-Number(b.sisa)-Number(b.dipesan||0)))}
+// Rumus sama dengan pos_stok_belanja (kasir/stok-gelombang-e.sql), hanya jumlah harinya bisa 4 atau 7.
+function hitungBeli(b){return Math.max(0,Math.ceil((Math.max(b.min*2,b.pakai*S.hari)-b.sisa-b.dipesan)/b.isi))}
+const perluBeli=()=>S.belanja.filter(b=>hitungBeli(b)>0);
 function vBelanja(){return `<section class="card" aria-labelledby="bsl-bl"><div class="bsl-atas"><h2 id="bsl-bl">Belanja besok</h2>
   <span class="bsl-seg" role="group" aria-label="Cukup untuk"><button type="button" data-bsl-hari="4" aria-pressed="${S.hari===4}">4 hari</button><button type="button" data-bsl-hari="7" aria-pressed="${S.hari===7}">7 hari</button></span></div>
   <ul class="bsl-daftar" id="bsl-daftar">${vBaris()}</ul>
+  <p class="small muted">Yang tampil: bahan yang habis dalam 4 hari atau di bawah batas minimum, dikurangi yang sudah dipesan.</p>
   ${S.belanja.length?`<button type="button" class="btn" id="bsl-salin">Salin daftar untuk WA</button>`:""}
   <a class="small" href="../../kasir/?dari=admin#stok">Buka Stok di Kasir</a></section>`}
-function vBaris(){if(!S.belanja.length)return `<li class="small muted">Tidak ada bahan yang perlu dibeli.</li>`;
-  return S.belanja.map(b=>{const x=hitungBeli(b),cukup=b.hari;
-    return `<li class="${cukup!=null&&cukup<2?"kritis":""}"><div class="kiri"><div class="nama">${esc(b.nama)}</div>
-      <div class="cukup">${cukup!=null?`cukup ${angka(cukup)} hari`:"di bawah batas minimum"}</div>
-      <div class="kecil">sisa ${angka(b.sisa)} ${esc(b.satuan)}${cukup?` · pakai ${angka(b.sisa/cukup)}/hari`:""}${b.toko&&b.toko!=="Belum ada toko"?` · ${esc(b.toko)}`:""}</div></div>
-      <div class="beli">${x!=null?`${angka(x)}<small>${esc(b.satuan)}</small>`:`${angka(b.beli)}<small>${esc(b.kemasan)}</small>`}</div></li>`}).join("")}
+function vBaris(){const L=perluBeli();if(!L.length)return `<li class="small muted">Tidak ada bahan yang perlu dibeli.</li>`;
+  return L.map(b=>`<li class="${b.hari!=null&&b.hari<2?"kritis":""}"><div class="kiri"><div class="nama">${esc(b.nama)}</div>
+      <div class="cukup">${b.hari==null?"di bawah batas minimum":b.hari<=0?"habis":`cukup ${angka(b.hari)} hari`}</div>
+      <div class="kecil">sisa ${angka(b.sisa)} ${esc(b.satuan)}${b.pakai?` · pakai ${angka(b.pakai)}/hari`:""}${b.dipesan?` · dipesan ${angka(b.dipesan)}`:""}${b.toko?` · ${esc(b.toko)}`:""}</div></div>
+      <div class="beli">${angka(hitungBeli(b))}<small>${esc(b.kemasan)}</small></div></li>`).join("")}
 
 function campur(a,b,t){const p=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const A=p(a),B=p(b);return "#"+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,"0")).join("")}
 const BAJU=["#d8b25a","#5aa0c8","#e9e1cf","#7fc79a","#e88a5a","#c47fb8"],KULIT=["#c69468","#8d5a3b","#e0b58c"];
 function sosok(x,o,cup){const b=BAJU[o.warna%6],k=KULIT[o.warna%3];return `<g transform="translate(${x.toFixed(1)} 180) scale(1.4)"><circle cy="-23" r="5" fill="${k}"/><rect x="-5.5" y="-18" width="11" height="15" rx="4" fill="${b}" stroke="#1f2a24" stroke-width=".6"/>
   <rect x="-4" y="-3" width="3" height="9" fill="#2d3a4a"/><rect x="1" y="-3" width="3" height="9" fill="#2d3a4a"/>${cup?`<g transform="translate(7 -14)"><path d="M-2.5 0h5l-.8 7h-3.4z" fill="#fffdf7" stroke="#7a1f2b" stroke-width=".7"/><rect x="-2.8" y="-1.4" width="5.6" height="1.4" fill="#0e4d32"/></g>`:""}</g>`}
 const $=id=>document.getElementById(id);
-function tampil(m){S.menit=m;const g=$("bsl-geser");if(!g)return;g.value=m;
+function tampil(m){m=Math.min(m,S.batas);S.menit=m;const g=$("bsl-geser");if(!g)return;g.value=m;
   $("bsl-jam").textContent=`${JAM0+Math.floor(m/60)}.${String(Math.floor(m%60)).padStart(2,"0")}`;
   const masuk=S.nota.filter(x=>x.m<=m),jamIni=Math.min(JAMN-1,Math.floor(m/60)),puncak=S.perJam.findIndex(p=>p.n===S.maks);
   [...$("bsl-batang").children].forEach((d,i)=>{const n=masuk.filter(x=>Math.floor(x.m/60)===i).length;d.firstChild.style.height=(n/S.maks*100)+"%";
-    d.classList.toggle("jalan",i===jamIni&&m<480);d.classList.toggle("puncak",S.maks>0&&S.perJam[i].n>0&&i===puncak&&(i<jamIni||m>=480))});
+    d.classList.toggle("jalan",i===jamIni&&m<S.batas);d.classList.toggle("puncak",S.maks>0&&S.perJam[i].n>0&&i===puncak&&(i<jamIni||m>=S.batas))});
   $("bsl-omzet").textContent=rp(masuk.reduce((s,x)=>s+x.rp,0));$("bsl-nota").textContent=masuk.length;
   const t=Math.max(0,Math.min(1,m/210));
   $("bsl-l1").setAttribute("stop-color",campur("#f6a85a","#16223f",t));$("bsl-l2").setAttribute("stop-color",campur("#fbe2b0","#3a2f5b",t));
@@ -109,17 +126,17 @@ function tampil(m){S.menit=m;const g=$("bsl-geser");if(!g)return;g.value=m;
   $("bsl-orang").innerHTML=h;$("bsl-struk").innerHTML=s.join("")}
 function ikon(){const i=$("bsl-ikon");if(!i)return;i.setAttribute("d",S.jalan?"M5 3h4v14H5zM11 3h4v14h-4z":"M5 3l12 7-12 7z");$("bsl-play").setAttribute("aria-label",S.jalan?"Jeda":"Putar ulang hari ini")}
 function langkah(t){if(!S.jalan||!$("bsl-geser")){S.jalan=false;return}const dt=S.akhir?t-S.akhir:0;S.akhir=t;let m=S.menit+dt/1000*6*S.laju;
-  if(m>=480){m=480;S.jalan=false;ikon()}tampil(m);if(S.jalan)S.raf=requestAnimationFrame(langkah)}
+  if(m>=S.batas){m=S.batas;S.jalan=false;ikon()}tampil(m);if(S.jalan)S.raf=requestAnimationFrame(langkah)}
 function bind(){if(!document.querySelector(".bsl"))return;cancelAnimationFrame(S.raf);S.jalan=false;
   const kurang=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if($("bsl-geser")){tampil(480);
-    $("bsl-play").onclick=()=>{if(kurang){tampil(S.menit>=480?0:Math.min(480,Math.floor(S.menit/60)*60+60));return}
-      if(S.menit>=480)S.menit=0;S.jalan=!S.jalan;S.akhir=0;ikon();if(S.jalan)S.raf=requestAnimationFrame(langkah);else cancelAnimationFrame(S.raf)};
+  if($("bsl-geser")){tampil(S.batas);
+    $("bsl-play").onclick=()=>{if(kurang){tampil(S.menit>=S.batas?0:Math.min(S.batas,Math.floor(S.menit/60)*60+60));return}
+      if(S.menit>=S.batas)S.menit=0;S.jalan=!S.jalan;S.akhir=0;ikon();if(S.jalan)S.raf=requestAnimationFrame(langkah);else cancelAnimationFrame(S.raf)};
     $("bsl-geser").oninput=e=>{S.jalan=false;ikon();cancelAnimationFrame(S.raf);tampil(+e.target.value)};
     document.querySelectorAll("[data-bsl-laju]").forEach(b=>b.onclick=()=>{S.laju=+b.dataset.bslLaju;document.querySelectorAll("[data-bsl-laju]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
     document.querySelectorAll("[data-bsl-jam]").forEach(d=>d.onclick=d.onfocus=()=>{const i=+d.dataset.bslJam,p=S.perJam[i];$("bsl-tip").textContent=`Jam ${JAM0+i}.00–${JAM0+i+1}.00: ${p.n} nota · ${rp(p.rp)}`})}
   document.querySelectorAll("[data-bsl-hari]").forEach(b=>b.onclick=()=>{S.hari=+b.dataset.bslHari;document.querySelectorAll("[data-bsl-hari]").forEach(x=>x.setAttribute("aria-pressed",x===b));$("bsl-daftar").innerHTML=vBaris()});
-  const sl=$("bsl-salin");if(sl)sl.onclick=async()=>{const isi=`Belanja Koi (cukup ${S.hari} hari)\n`+S.belanja.map(b=>{const x=hitungBeli(b);return `- ${b.nama}: ${x!=null?angka(x)+" "+b.satuan:angka(b.beli)+" "+b.kemasan}`}).join("\n");
+  const sl=$("bsl-salin");if(sl)sl.onclick=async()=>{const isi=`Belanja Koi (cukup ${S.hari} hari)\n`+perluBeli().map(b=>`- ${b.nama}: ${angka(hitungBeli(b))} ${b.kemasan}`).join("\n");
     try{await navigator.clipboard.writeText(isi);const t=$("toast");if(t){t.textContent="Daftar tersalin. Tempel di WA.";t.hidden=false;setTimeout(()=>t.hidden=true,3200)}}catch(e){prompt("Salin daftar ini:",isi)}}}
 window.KoiBeranda={html,bind};
 })();

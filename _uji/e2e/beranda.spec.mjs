@@ -36,6 +36,12 @@ test("pemilik: Beranda satu layar dari data Kasir", { timeout: 120000 }, async (
       update pos_notas p set client_at = ((now() at time zone 'Asia/Makassar')::date + case when n.r = 1 then time '19:10' else time '20:25' end) at time zone 'Asia/Makassar'
       from n where n.id = p.id`);
     await rpcSebagai(server, "budi@uji.id", "pos_device_request", { p_device: "hpbudi01", p_label: "HP Budi" });
+    // stok contoh: teh pakai 240 g/hari sisa 420 g (kemasan 500 g); evaporasi habis
+    await sql.query(`with b as (insert into pos_ingredients(name, unit, buy_unit, buy_qty) values ('Teh hitam uji', 'g', 'bungkus', 500), ('Evaporasi uji', 'pcs', 'dus', 12) returning id, name)
+      insert into pos_stock_moves(ingredient_id, kind, qty) select id, 'masuk', case when name like 'Teh%' then 3780 else 28 end from b
+      union all select id, 'jual', case when name like 'Teh%' then -3360 else -28 end from b`);
+    await sql.query(`insert into pos_spot_checks(requested_at, ingredient_ids, due_at, done_at, done_by, results)
+      select s.opened_at + interval '1 second', '{}', now() + interval '1 hour', now(), s.cashier, '[]' from pos_shifts s limit 1`);
 
     const { page } = await bukaHalaman(browser, server);
     await page.setViewportSize({ width: 393, height: 852 });
@@ -51,6 +57,13 @@ test("pemilik: Beranda satu layar dari data Kasir", { timeout: 120000 }, async (
     await bsl.getByRole("link", { name: /HP baru minta izin/ }).waitFor();
     const tinggi = await page.locator("#bsl-batang i").evaluateAll((l) => l.map((i) => i.style.height));
     assert.deepEqual(tinggi.map((h) => h !== "0%"), [false, false, false, true, true, false, false, false], "jam 19 dan 20 terisi");
+    await bsl.getByText(/Tengah shift .*Ocha/).waitFor();
+    await bsl.getByText(/Paling laku: Teh Tarik/).waitFor();
+    const teh = bsl.locator("#bsl-daftar li", { hasText: "Teh hitam uji" });
+    assert.match(await teh.locator(".beli").innerText(), /^2\s*bungkus$/); // 240×4−420 = 540 g
+    assert.match(await bsl.locator("#bsl-daftar li", { hasText: "Evaporasi uji" }).innerText(), /habis/); // stok nol tetap dihitung
+    await bsl.getByRole("button", { name: "7 hari" }).click();
+    assert.match(await teh.locator(".beli").innerText(), /^3\s*bungkus$/); // 1.260 g
     // putar ulang: geser ke 19.30 → hanya nota jam 19
     await page.locator("#bsl-geser").evaluate((g) => { g.value = 210; g.dispatchEvent(new Event("input")); });
     assert.equal(await page.locator("#bsl-nota").innerText(), "1");
