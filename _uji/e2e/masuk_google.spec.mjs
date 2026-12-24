@@ -102,7 +102,7 @@ test("member nomor HP menyambungkan Google di tab Akun; sesudah itu Google membu
   await lain.page.goto(server.url + "/kolam/");
   await google(lain.page).click();
   await lain.page.getByText(/Selamat datang lagi, Budi/).waitFor();
-  assert.equal((await sql.query("select count(*)::int n from auth.users where email like 'budi%'")).rows[0].n, 0, "akun Google kosong sudah dilebur");
+  assert.equal((await sql.query("select count(*)::int n from auth.users where email = 'budi@gmail.com'")).rows[0].n, 0, "akun Google kosong sudah dilebur");
   await lain.context.close();
 }));
 

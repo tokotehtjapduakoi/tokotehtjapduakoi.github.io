@@ -830,7 +830,7 @@ label.sakelar{min-height:44px}label.sakelar input{width:28px;height:28px;flex:no
 .lencana{font-size:14px;letter-spacing:.03em}
 @media (max-width:380px){nav.tabs button{font-size:14px;letter-spacing:-.01em}}
 /* Tahap 40: tombol Google (warna & logo mengikuti aturan merek Google, sama di tema terang dan gelap) */
-.btn-google{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:52px;padding:8px 16px;border:1.5px solid #747775;border-radius:14px;background:#fff;color:#1f1f1f;font:600 17px/1.2 var(--f-body);cursor:pointer;touch-action:manipulation}
+.btn-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;border:1.5px solid #747775;border-radius:14px;background:#fff;color:#1f1f1f;font:600 16px/1.2 var(--f-body);cursor:pointer;touch-action:manipulation}
 .btn-google:active{background:#f2f2f2}.btn-google:focus-visible{outline:3px solid var(--emas);outline-offset:2px}.btn-google:disabled{opacity:.65;cursor:default}
 .btn-google svg{flex:none}
 .atau{display:flex;align-items:center;gap:12px;margin:0;color:var(--muted);font-size:15px}
