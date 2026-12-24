@@ -234,3 +234,7 @@
 html:not(.gm-ringan) .gm-ef-percik .wk-baru::after{content:"";position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:3px solid var(--wk-emas);pointer-events:none;animation:gm-ef-percik .6s ease-out .2s both}
 html:not(.gm-ringan) .gm-ef-pendar .wk-atas .wk-letak:last-child .wk-muka{animation:gm-ef-pendar 1s ease-in-out infinite alternate}
 }
+
+/* kartu di adegan pintu masuk */
+.wk-pintu{position:relative;border:0;background:none;box-shadow:none}
+.gm-kedai .pg-adegan{margin:0;border:var(--garis);border-radius:var(--radius)}

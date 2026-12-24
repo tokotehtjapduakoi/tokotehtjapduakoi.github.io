@@ -13,7 +13,8 @@
   var ARAH = { 2: [[0, 1], [0, -1]], 3: [[0, 1], [1, 0], [-1, 0]], 4: [[0, 1], [1, 0], [0, -1], [-1, 0]] }, TEMPAT = { 2: ["bawah", "atas"], 3: ["bawah", "kanan", "kiri"], 4: ["bawah", "kanan", "atas", "kiri"] };
   var PANAH = { 2: [0, 0, 1, 1], 3: [0, 1, 1, 2], 4: [0, 1, 2, 3] }; // sudut kanan bawah, kanan atas, kiri atas, kiri bawah: menyala saat giliran pemain ini
   var G = null;             // { s, level } ; online: { s, level, v: tampilan server, ke, no, nama, gerak, kirim, usai }
-  var ON = window.WarnaRuang ? window.WarnaRuang.buat({ layar: layarRuang, meja: terima, putus: putus, lobi: function () { history.back(); } }) : null, jamJauh = 0;
+  var ON = window.WarnaRuang ? window.WarnaRuang.buat({ layar: layarRuang, meja: terima, putus: putus, lobi: function () { history.back(); },
+    benda: function () { return [12, 34, 120, 46, 64].map(function (c, i) { return '<span class="pg-kartu wk-pintu" style="--i:' + i + ';--r:' + (i - 2) * 9 + 'deg;--y:' + (i - 2) * (i - 2) * 5 + 'px">' + muka(c) + '</span>'; }).join(""); } }) : null, jamJauh = 0;
   var jauh = function () { return !!(G && G.v); }, kursi = function (v, p) { return v.kursi.filter(function (k) { return k.kursi === (p + v.aku) % v.ruang.orang; })[0] || {}; };
   var view = "lobi", sibuk = false, sesi = 0, pilih = [], pesan = "", bisa = [], belLihat = -1, elK = {}, elMeja, elBuang, elTangan, elKursi = [], hPetunjuk = 0, lebarTangan = 0, tinggiTangan = 0;
   var tunggu = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };

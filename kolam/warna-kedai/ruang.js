@@ -1,7 +1,7 @@
 /* Main online Warna Kedai: ruang, kursi, ajakan, dan tanya-jawab dengan server (online.sql). Tidak tahu aturan kartu: keadaan meja diteruskan
    apa adanya ke kedai.js lewat o.meja(v). Server wasitnya; HP hanya menerima tangannya sendiri dan jumlah kartu lawan.
    Nama pemain datang dari member lain, jadi selalu dipasang lewat textContent.
-   o: { judul, layar(html, kode), meja(v), putus(ya), lobi() } */
+   o: { judul, layar(html, kode), meja(v), putus(ya), lobi(), benda() = kartu di pintu masuk } */
 (function (g) {
   "use strict";
   var R = g.GameRangka, ABJAD = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", K_UNDANG = "wk-undangan";
@@ -81,7 +81,7 @@
     }
     function layarTamu(kode) {
       if (kode) R.simpan(K_UNDANG, { kode: kode, t: Date.now() });
-      o.layar('<h2>Masuk Kolam dulu, yuk</h2><p id="wk-tamu"></p><a class="btn gold" href="../">Masuk atau daftar</a><button type="button" class="btn ghost sm" data-aksi="lobi">Main lawan komputer saja</button>');
+      o.layar(g.PintuKolam.isi({ judul: "Masuk Kolam dulu, yuk", teks: '<p id="wk-tamu"></p>', benda: o.benda(), lain: '<button type="button" class="btn ghost" data-aksi="lobi">Main lawan komputer saja</button>' }));
       id("wk-tamu").textContent = (kode ? "Temanmu mengajak main di ruang " + kode + ". " : "") + "Main online pakai akun Kolam Koi, supaya kursi dan namamu tidak tertukar. Daftarnya gratis." + (kode ? " Sesudah masuk, buka Warna Kedai lagi. Kodenya sudah kami simpan." : "");
     }
     function pilihRuang(kode, salah) {
