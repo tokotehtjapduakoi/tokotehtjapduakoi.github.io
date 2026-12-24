@@ -8525,3 +8525,122 @@ begin
   return case when n = 0 then 'sudah' when v_besok then 'besok' else 'antre' end;
 end $$;
 revoke execute on function public.pos__email_antre(uuid, text, text) from public, anon, authenticated;
+
+-- =====================================================================
+-- Tahap 39 (24 Des 2026): anti-curang, hasil audit RANCANGAN/kasir/AUDIT-ANTI-CURANG-24DES.md
+-- 1) Nota offline yang lebih murah dari hitungan server dihitung memakai harga server di uang seharusnya,
+--    jadi kekurangan muncul sebagai selisih laci (dulu: laci tampak cocok).
+-- 2) Akun pemilik wajib verifikasi 2 langkah untuk buka toko / menerima serah terima
+--    (kru yang tahu sandi pemilik tidak bisa berjualan memakai akun itu).
+-- 3) Cetak ulang nota dicatat; pemilik melihat jumlah per kasir.
+-- Batal: kasir/batal-tahap39.sql
+-- =====================================================================
+create or replace function public.pos_shift_expected(p_shift bigint) returns integer
+language sql stable security definer set search_path = public as $$
+  select s.cash_start + coalesce((
+    select sum(case when n.price_mismatch and n.server_total > n.total then n.server_total else n.total end)
+      from pos_notas n join pos_pay_methods m on m.id = n.method_id
+     where n.shift_id = s.id and n.status = 'lunas' and m.kind = 'tunai'), 0)::int
+    + coalesce((select sum(n.cash_part) from pos_notas n
+     where n.shift_id = s.id and n.status = 'lunas' and n.cash_part > 0), 0)::int
+    + coalesce((select sum(case when c.kind = 'tambah' then c.amount else -c.amount end)
+                  from pos_cash_moves c where c.shift_id = s.id and not c.after_close and c.status <> 'ditolak'), 0)::int
+    from pos_shifts s where s.id = p_shift
+$$;
+revoke execute on function public.pos_shift_expected(bigint) from public, anon, authenticated;
+
+create or replace function public.pos__pemilik_tanpa_mfa() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from kk_staff where user_id = auth.uid() and role = 'pemilik') and not kk_owner_mfa()
+$$;
+revoke execute on function public.pos__pemilik_tanpa_mfa() from public, anon, authenticated;
+
+create or replace function public.pos_shift_open(p_device text, p_cash_start integer) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_id bigint;
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  if pos__pemilik_tanpa_mfa() then raise exception 'Akun pemilik: verifikasi 2 langkah dulu untuk buka toko'; end if;
+  if not pos_device_ok(p_device) then raise exception 'Perangkat belum disetujui pemilik'; end if;
+  if p_cash_start is null or p_cash_start < 0 then raise exception 'Modal awal tidak valid'; end if;
+  if (select (to_jsonb(s)->>'closed_until')::date from pos_settings s where id = 1) >= (now() at time zone 'Asia/Makassar')::date then
+    raise exception 'Toko sedang libur (diatur pemilik), tidak bisa buka toko';
+  end if;
+  perform pos__auto_close();
+  perform pg_advisory_xact_lock(hashtextextended('pos_shift', 0));
+  if exists (select 1 from pos_shifts where closed_at is null) then
+    raise exception 'Masih ada shift terbuka';
+  end if;
+  if exists (select 1 from pos_shifts where closed_at is not null and coalesce(handover, false) and received_at is null) then
+    raise exception 'Ada serah terima kas yang menunggu, terima dulu';
+  end if;
+  insert into pos_shifts(cashier, device, cash_start) values (auth.uid(), p_device, p_cash_start)
+  returning id into v_id;
+  return pos__shift_out(v_id);
+end $$;
+
+create or replace function public.pos_shift_receive(p_device text, p_count integer) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_old pos_shifts; v_id bigint;
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  if pos__pemilik_tanpa_mfa() then raise exception 'Akun pemilik: verifikasi 2 langkah dulu untuk menerima serah terima'; end if;
+  if not pos_device_ok(p_device) then raise exception 'Perangkat belum disetujui pemilik'; end if;
+  if p_count is null or p_count < 0 then raise exception 'Hitungan uang tidak valid'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('pos_shift', 0));
+  select * into v_old from pos_shifts where closed_at is not null and coalesce(handover, false)
+     and received_at is null order by id desc limit 1 for update;
+  if v_old.id is null then raise exception 'Tidak ada serah terima yang menunggu'; end if;
+  -- Laci tutup paksa belum dihitung siapa pun, jadi kasir yang sama boleh menghitungnya.
+  if v_old.cashier = auth.uid() and v_old.forced_at is null then
+    raise exception 'Serah terima harus diterima kasir lain';
+  end if;
+  update pos_shifts set received_count = p_count, received_by = auth.uid(), received_at = now()
+   where id = v_old.id;
+  insert into pos_shifts(cashier, device, cash_start, received_from)
+  values (auth.uid(), p_device, p_count, v_old.id) returning id into v_id;
+  return jsonb_build_object('shift', pos__shift_out(v_id), 'forced', v_old.forced_at is not null,
+    'cocok', p_count = coalesce(v_old.cash_counted, pos_shift_expected(v_old.id))); -- angka selisih hanya di laporan pemilik
+end $$;
+
+create table if not exists public.pos_cetak_ulang (
+  id bigserial primary key,
+  nota_id uuid not null references public.pos_notas(id) on delete cascade,
+  by_user uuid not null,
+  device text check (device is null or length(device) <= 64),
+  at timestamptz not null default now()
+);
+create index if not exists pos_cetak_ulang_at on public.pos_cetak_ulang(at);
+alter table public.pos_cetak_ulang enable row level security;
+revoke all on public.pos_cetak_ulang from public, anon, authenticated;
+grant all on public.pos_cetak_ulang to service_role;
+revoke all on sequence public.pos_cetak_ulang_id_seq from public, anon, authenticated;
+grant usage, select on sequence public.pos_cetak_ulang_id_seq to service_role;
+
+create or replace function public.pos_cetak_ulang_catat(p_nota uuid, p_device text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  if p_device is not null and length(p_device) > 64 then raise exception 'Perangkat tidak valid'; end if;
+  if not exists (select 1 from pos_notas where id = p_nota) then raise exception 'Nota tidak ada'; end if;
+  insert into pos_cetak_ulang(nota_id, by_user, device) values (p_nota, auth.uid(), p_device);
+end $$;
+revoke execute on function public.pos_cetak_ulang_catat(uuid, text) from public, anon;
+grant execute on function public.pos_cetak_ulang_catat(uuid, text) to authenticated;
+
+create or replace function public.pos_cetak_ulang_laporan(p_day date) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_day date := coalesce(p_day, (now() at time zone 'Asia/Makassar')::date);
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  return (with c as (
+      select c.at, n.no, coalesce(st.name, '') as kasir
+        from pos_cetak_ulang c join pos_notas n on n.id = c.nota_id left join kk_staff st on st.user_id = c.by_user
+       where (c.at at time zone 'Asia/Makassar')::date = v_day)
+    select jsonb_build_object('day', v_day,
+      'per_kasir', coalesce((select jsonb_agg(jsonb_build_object('kasir', kasir, 'jumlah', j) order by j desc, kasir)
+                               from (select kasir, count(*) j from c group by kasir) g), '[]'::jsonb),
+      'daftar', coalesce((select jsonb_agg(jsonb_build_object('no', no, 'kasir', kasir, 'at', at) order by at) from c), '[]'::jsonb)));
+end $$;
+revoke execute on function public.pos_cetak_ulang_laporan(date) from public, anon;
+grant execute on function public.pos_cetak_ulang_laporan(date) to authenticated;

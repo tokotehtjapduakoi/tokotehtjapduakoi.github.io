@@ -62,13 +62,16 @@ function bindMfa(){const k=$("mfa-kode");
 async function muatLaporan(day){const L=P.lap;KL.kunci="";PR.kunci="";L.memuat=true;L.galat="";if(day!==undefined)L.day=day;
   try{L.data=await A.rpc("pos_report",L.day?{p_day:L.day}:{});L.day=L.data.day;
     try{L.data.tutup_janggal=await A.rpc("pos_tutup_janggal",{p_day:L.data.day})}catch(e){} // Tahap 26; DB lama: dilewati
-    try{L.data.extra=await A.rpc("pos_report_extra",{p_day:L.data.day})}catch(e){L.data.extra=null}}
+    try{L.data.extra=await A.rpc("pos_report_extra",{p_day:L.data.day})}catch(e){L.data.extra=null}
+    try{L.data.cetak_ulang=await A.rpc("pos_cetak_ulang_laporan",{p_day:L.data.day})}catch(e){L.data.cetak_ulang=null}} // Tahap 39; DB lama: dilewati
   catch(e){L.galat=A.errMsg(e)}
   L.memuat=false;segar("laporan")}
 const daftarBaris=(arr,fn)=>arr&&arr.length?arr.map(fn).join(""):`<p class="small muted">Belum ada.</p>`;
 const baris=(a,b)=>`<div class="rg"><span>${a}</span><span>${b}</span></div>`;
 const tanda=n=>(n<0?"−":"+")+rp(Math.abs(n));
 function peringatan(d){const w=[];
+  const cu=d.cetak_ulang&&d.cetak_ulang.per_kasir||[];
+  if(cu.length)w.push(`Cetak ulang nota: ${cu.map(x=>`${esc(x.kasir||"-")} ${esc(x.jumlah)}×`).join(", ")}. Cetak ulang berkali-kali bisa berarti struk lama diberikan ke pembeli baru.`);
   for(const v of d.voids||[])w.push(`Nota <s class="coret">${esc(v.no)}</s> dibatalkan (${rp(v.total)}). Alasan: ${esc(v.reason)}. Diajukan ${esc(v.by||"-")}, disetujui ${esc(v.approved_by||"-")}.`);
   if(d.test_notas&&d.test_notas.count>0)w.push(`${esc(d.test_notas.count)} nota UJI (latihan, ${rp(d.test_notas.total)}) tidak dihitung di laporan ini.`);
   // pengingat backup hanya di laporan hari ini (WITA), bukan saat melihat tanggal lama
