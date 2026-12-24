@@ -204,14 +204,15 @@
     }
 
     D.petak.forEach(function (P, t) { var s = o.lapis.children[t].style; s.left = P.p[0] + "px"; s.top = P.p[1] + "px"; });
-    var awas = new ResizeObserver(ukur); awas.observe(o.kanvas); document.addEventListener("visibilitychange", tuntas); ukur(); requestAnimationFrame(bingkai);
+    var awas = new ResizeObserver(ukur); awas.observe(o.kanvas);
+    var tinggi = new ResizeObserver(function () { o.wadah.style.setProperty("--tp", o.panel.offsetHeight + "px"); }); tinggi.observe(o.panel); // panel tinggi mendorong catatan kejadian ke atas document.addEventListener("visibilitychange", tuntas); ukur(); requestAnimationFrame(bingkai);
     return {
       segar: segar, giliran: giliran, dadu: lempar, jalan: jalan, bangun: bangun, pesut: lompatPesut,
       tuju: function (a) { tuju = a; if (a.length && !KOTAK) semua(400); },
       kocok: function (ya) { if (cangkir) cangkir.kocok = ya; },
       percik: function (t, n) { var P = D.petak[t], q = P.lahan || P.p; semburan(q[0], q[1], n); },
       titik: function (t) { var P = D.petak[t], q = P.lahan || P.p; return [kx(q[0]) / W * 400, ky(q[1]) / H * 400]; }, // dalam satuan papan datar (400 x 400)
-      tutup: function () { mati = true; gerakan = []; awas.disconnect(); document.removeEventListener("visibilitychange", tuntas); }
+      tutup: function () { mati = true; gerakan = []; awas.disconnect(); tinggi.disconnect(); document.removeEventListener("visibilitychange", tuntas); }
     };
   }
   window.JuraganMaket = { siap: siap, buat: buat };

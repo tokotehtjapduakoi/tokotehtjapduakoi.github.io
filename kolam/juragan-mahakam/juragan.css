@@ -365,7 +365,7 @@ body.jm-maket .jm-bingkai::before{content:"";position:absolute;inset:0 0 auto;he
 .jm-maket .jm-pasang{display:none}
 .jm-maket .jm-kolom .btn b{font:600 15px/1.12 var(--f-body)}.jm-maket .jm-kolom .btn>span:not(.jm-pasang){font-size:14px;line-height:1.15}
 .jm-maket .jm-banyak{grid-template-columns:1fr 1fr}.jm-maket .jm-banyak>.jm-beli,.jm-maket .jm-banyak>.jm-selesai{grid-column:1/-1}
-.jm-maket .jm-riwayat{position:absolute;z-index:3;left:8px;right:8px;bottom:calc(var(--sb) + 156px);min-height:0;padding:5px 10px;border-radius:12px;background:#2A140Cd9;color:#FFF3DC}
+.jm-maket .jm-riwayat{position:absolute;z-index:3;left:8px;right:8px;bottom:calc(var(--sb) + max(156px,var(--tp,0px) + 6px));min-height:0;padding:5px 10px;border-radius:12px;background:#2A140Cd9;color:#FFF3DC}
 .jm-maket .jm-riwayat li:nth-child(n+2){color:#E9D5B5}
 .jm-maket .jm-mainan:not(.jm-lega) .jm-riwayat{padding:0 6px}
 .jm-maket .jm-mainan:not(.jm-lega) .jm-riwayat li{line-height:22px;white-space:nowrap;overflow:hidden}
@@ -399,7 +399,7 @@ body.jm-maket .jm-bingkai::before{content:"";position:absolute;inset:0 0 auto;he
   .jm-maket .jm-daftarharga{top:calc(var(--sa) + 144px)}.jm-maket .jm-harga{min-height:48px}
   .jm-maket .jm-berita{top:calc(var(--sa) + 198px)}
   .jm-maket .jm-panel{min-height:196px;gap:7px;padding-bottom:11px}.jm-maket .jm-panel header{padding-block:5px}
-  .jm-maket .jm-riwayat{bottom:calc(var(--sb) + 202px)}
+  .jm-maket .jm-riwayat{bottom:calc(var(--sb) + max(202px,var(--tp,0px) + 6px))}
   .jm-maket .jm-kolom .btn{min-height:122px;padding-top:28px;gap:2px}.jm-maket .jm-pita{line-height:25px;font-size:15px}
 }
 @media (max-width:379px){.jm-lain>div{padding-top:128px}} /* tiga catatan bisa masing-masing dua baris */
