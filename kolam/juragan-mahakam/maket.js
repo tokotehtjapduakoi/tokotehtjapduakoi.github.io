@@ -205,7 +205,8 @@
 
     D.petak.forEach(function (P, t) { var s = o.lapis.children[t].style; s.left = P.p[0] + "px"; s.top = P.p[1] + "px"; });
     var awas = new ResizeObserver(ukur); awas.observe(o.kanvas);
-    var tinggi = new ResizeObserver(function () { o.wadah.style.setProperty("--tp", o.panel.offsetHeight + "px"); }); tinggi.observe(o.panel); // panel tinggi mendorong catatan kejadian ke atas document.addEventListener("visibilitychange", tuntas); ukur(); requestAnimationFrame(bingkai);
+    // panel yang tinggi mendorong catatan kejadian ke atas
+    var tinggi = new ResizeObserver(function () { o.wadah.style.setProperty("--tp", o.panel.offsetHeight + "px"); }); tinggi.observe(o.panel); document.addEventListener("visibilitychange", tuntas); ukur(); requestAnimationFrame(bingkai);
     return {
       segar: segar, giliran: giliran, dadu: lempar, jalan: jalan, bangun: bangun, pesut: lompatPesut,
       tuju: function (a) { tuju = a; if (a.length && !KOTAK) semua(400); },
