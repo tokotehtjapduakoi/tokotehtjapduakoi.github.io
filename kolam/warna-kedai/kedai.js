@@ -334,7 +334,8 @@
   // Gerak satu langkah yang sudah sah; h = jawaban inti.js, atau susunan yang sama dari kejadian server.
   function gerakkan(p, a, h) {
     var tanda = sesi, g = gerak(), jeda = 0, teks, o = a.o || {};
-    G.s = h.s; sibuk = true; pesan = ""; pilih = jauh() && p ? milikku(pilih) : []; // online: kartu yang sudah disiapkan tidak hilang saat orang lain jalan hapusPetunjuk(); simpan();
+    G.s = h.s; sibuk = true; pesan = ""; hapusPetunjuk(); simpan();
+    pilih = jauh() && p ? milikku(pilih) : []; // online: kartu yang sudah disiapkan tidak hilang saat orang lain jalan
     if (a.jenis === "ambil") {
       h.kartu.forEach(function (_, i) { if (p) terbang(null, p, i * 110); setTimeout(R.Bunyi.taruh, i * 110, 3 - i % 4); });
       if (h.kocok) seru("Dikocok lagi!");

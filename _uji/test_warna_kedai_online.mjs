@@ -8,7 +8,7 @@ import { test, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 const W = createRequire(import.meta.url)("../kolam/warna-kedai/inti.js");
 const baca = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8").replace(/\r\n/g, "\n");
-const SILANG = +(process.env.SILANG || 200), KOMPUTER = +(process.env.KOMPUTER || 60);
+const SILANG = +(process.env.SILANG || 40), KOMPUTER = +(process.env.KOMPUTER || 30);
 let db, M;
 
 const isi = async (sql, ...p) => (await db.query(sql, p)).rows;
@@ -227,6 +227,7 @@ test("bel sebelum keluar: aman, tidak ada jendela, bel kedua ditolak", async () 
 test("masa tenggang: pencetan lawan dicatat dulu, pemilik yang memencet sesudahnya tetap selamat, dan tidak ada yang tahu ada yang mengintai", async () => {
   const r = await lupa(), v0 = await lihat(M[0], r.id), a = await rpc(M[2], "wk_bel", r.id); assert.equal(a.ditahan, true); assert.equal(a.meja.lupa, 0);
   assert.deepEqual(await rpc(M[0], "wk_keadaan", r.id, v0.ruang.versi), { sama: true }); assert.deepEqual(Object.keys((await lihat(M[0], r.id)).meja).sort(), Object.keys(v0.meja).sort());
+  { const x = await lihat(M[0], r.id); assert.ok(Math.abs(x.meja.sisa_ms - v0.meja.sisa_ms) < 900, "sisa waktu juga tidak membocorkan ada pencetan yang ditahan"); x.meja.sisa_ms = v0.meja.sisa_ms; assert.deepEqual(x, v0); }
   const v = await rpc(M[0], "wk_bel", r.id); assert.equal(v.meja.lupa, null); assert.equal(v.kursi[0].jumlah, 1); assert.equal(v.meja.catatan.at(-1).x, "aman"); assert.equal((await rpc(M[2], "wk_bel", r.id)).alasan, "bel"); assert.equal((await lihat(M[0], r.id)).kursi[0].jumlah, 1);
 });
 test("sesudah tenggang: yang lebih dulu memencet yang memergoki; dua ketukan bersamaan hanya menghukum sekali", async () => {

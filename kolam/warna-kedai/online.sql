@@ -368,7 +368,7 @@ begin
         'diambil', case when h.giliran = me then h.diambil end, 'siap', h.giliran = me and h.siap, 'lupa', h.lupa, 'jendela', h.jendela is not null, 'tamat', h.tamat, 'pemenang', h.pemenang,
         'akhir', case when h.tamat then wk__akhir(h) end,
         'catatan', (select coalesce(jsonb_agg(e - case when (e ->> 'p')::int = me then '{}'::text[] when (e ->> 's')::int = me then '{d}' else '{b,d}' end order by o), '[]') from jsonb_array_elements(h.catatan) with ordinality u(e, o)),
-        'sisa_ms', case when h.batas is not null then greatest(0, round(extract(epoch from h.batas - now()) * 1000)) end) end,
+        'sisa_ms', case when h.batas is not null then greatest(0, round(extract(epoch from coalesce(h.jendela, h.batas) - now()) * 1000)) end) end,
     'tangan', case when h.room_id is not null then wk__tangan(h, me) end);
 end $$;
 
