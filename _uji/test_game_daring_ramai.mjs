@@ -105,7 +105,7 @@ for (const [apa, n, kali, sinyal] of [["sinyal bagus", 4, 40, {}], ["sinyal buru
 test("main lagi: kembali ke lobi dengan orang yang sama, lalu permainan kedua sampai selesai", async () => {
   const w = dunia({ buang: 0.15, ganda: 0.1, tunda: 500 }), a = await kumpul(w, 3);
   a[0].r.mulai(true); await sampaiSelesai(w, a); const satu = akhir(a[0]);
-  assert.equal(a[1].r.lagi(), false); assert.equal(a[0].r.lagi(), true); await w.maju(8000);
+  assert.equal(a[1].r.lagi(), false); assert.equal(a[0].r.lagi(), true); await w.maju(30000);
   a.forEach((h) => { assert.equal(h.r.lihat().fase, "lobi"); assert.equal(h.r.lihat().kursi.length, 3); });
   a[0].r.mulai(false); await sampaiSelesai(w, a);
   a.forEach((h) => assert.equal(akhir(h), akhir(a[0]))); assert.notEqual(akhir(a[0]), satu);
@@ -132,16 +132,16 @@ test("simpanan tuan yang rusak diabaikan, tidak membuat galat", async () => {
   }
 });
 
-test("pemain pergi: lemah, lalu ±45 detik kursinya dijalankan tuan; kembali = mengambil alih lagi", async () => {
+test("pemain pergi: lemah, lalu ±50 detik kursinya dijalankan tuan; kembali = mengambil alih lagi", async () => {
   const w = dunia(), a = await kumpul(w, 2, { main: false }); a[0].r.mulai(false); await w.maju(1000);
-  a[1].mati = true; await w.maju(16000);
+  a[1].mati = true; await w.maju(30000);
   assert.equal(a[0].r.lihat().kursi[1].hadir, 1);
-  await w.maju(34000); assert.equal(a[0].r.lihat().kursi[1].hadir, 2);
+  await w.maju(22000); assert.equal(a[0].r.lihat().kursi[1].hadir, 2);
   const t0 = w.t; a[0].main = true; a[0].gerak();
   while (L.daring.giliran(a[0].r.lihat().state) !== 1) await w.maju(200);
   const n = a[0].r.lihat().langkah.length; await w.maju(3000);
   assert.ok(a[0].r.lihat().langkah.length > n, "komputer menjalankan tanpa menunggu 30 detik"); assert.ok(w.t - t0 < 60000);
-  a[1].mati = false; await w.maju(8000);
+  a[1].mati = false; await w.maju(13000);
   assert.equal(a[0].r.lihat().kursi[1].hadir, 0); a[1].main = true; a[1].gerak();
   await sampaiSelesai(w, a); assert.equal(akhir(a[1]), akhir(a[0]));
 });
@@ -166,9 +166,9 @@ test("hitung mundur sudah benar sejak permainan dibuka di HP tamu", async () => 
 
 test("tuan pergi: semua diberi tahu, permainan tidak hilang; tuan keluar = ruang bubar", async () => {
   const w = dunia(), a = await kumpul(w, 3, { main: false }); a[0].r.mulai(false); await w.maju(1000);
-  a[0].mati = true; await w.maju(16000); assert.equal(a[1].r.lihat().hadirTuan, 1);
-  await w.maju(32000); assert.equal(a[1].r.lihat().hadirTuan, 2); assert.equal(a[1].r.lihat().fase, "main");
-  a[0].mati = false; await w.maju(6000); assert.equal(a[1].r.lihat().hadirTuan, 0);
+  a[0].mati = true; await w.maju(30000); assert.equal(a[1].r.lihat().hadirTuan, 1);
+  await w.maju(22000); assert.equal(a[1].r.lihat().hadirTuan, 2); assert.equal(a[1].r.lihat().fase, "main");
+  a[0].mati = false; await w.maju(9000); assert.equal(a[1].r.lihat().hadirTuan, 0);
   assert.ok(a[0].r.lihat().kursi.every((k) => k.hadir === 0), "bangun dari tidur tidak membuat semua orang dianggap pergi");
   a[0].r.keluar(); await w.maju(1000); assert.ok(a[1].kabar.includes("bubar") && a[2].kabar.includes("bubar"));
 });
@@ -248,4 +248,10 @@ test("tanpa saluran atau tanpa kunci: kabar tidak-bisa, tanpa galat", async () =
     const k = []; const r = D.ruang({ game: "uji", kode: "ABCDE", tuan: true, nama: "", aturan: L.daring, gudang: gudang(), tanpaJam: true, sambung: () => ({ kirim() {}, tutup() {} }), segel: segelCepat, ubah: (x) => k.push(x), ...o });
     await napas(); await napas(); assert.ok(k.includes("tidak-bisa")); r.tutup();
   }
+});
+
+test("hemat jatah pesan: ruang berempat yang diam 10 menit di bawah 1000 pesan (1 kirim + tiap penerima)", async () => {
+  const w = dunia(), a = await kumpul(w, 4, { main: false }), awal = w.jejak.length;
+  await w.maju(600000);
+  const n = (w.jejak.length - awal) * a.length; assert.ok(n < 1000, "pesan " + n);
 });

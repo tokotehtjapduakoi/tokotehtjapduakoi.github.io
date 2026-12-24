@@ -13,7 +13,7 @@
 (function (g) {
   "use strict";
   var ABJAD = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // sama dengan daring.js: tanpa I dan O
-  var LEMAH = 13000, PERGI = 45000, DIAM = 30000, DETAK = 5000, JEDA_REAKSI = 3000, UMUR = 6 * 3600e3, MAKS_LANGKAH = 20000;
+  var LEMAH = 26000, PERGI = 50000, DIAM = 30000, DETAK = 8000, DETAK_TAMU = 12000, JEDA_REAKSI = 3000, UMUR = 6 * 3600e3, MAKS_LANGKAH = 20000;
   function kode() { var a = new Uint8Array(5); g.crypto.getRandomValues(a); return Array.prototype.map.call(a, function (x) { return ABJAD[x % 32]; }).join(""); }
   function rapikan(s) { return String(s || "").toUpperCase().split("").filter(function (c) { return ABJAD.indexOf(c) >= 0; }).join("").slice(0, 5); }
   // nama panggilan: huruf, angka, spasi, titik, petik, strip; maks 12. Tanda HTML, emoji, dan huruf tak terlihat dibuang.
@@ -221,7 +221,7 @@
       if (tuanDilihat) { var d = t - tuanDilihat, h = d > PERGI ? 2 : d > LEMAH ? 1 : 0; if (h !== hadirTuan) { hadirTuan = h; ubah("hadir"); } }
       if (aku() < 0) { if (t - tKirim >= 2000) halo(); return; }
       if (tunda && tunda.n === langkah.length && tunda.p === p && t - tunda.t >= 1200) { tunda.t = t; kirim({ t: "niat", p: p, n: tunda.n, x: tunda.x }); }
-      if (t - tKirim >= DETAK) dup();
+      if (t - tKirim >= DETAK_TAMU) dup(); // tiap siaran dihitung sekali per HP di ruang, jadi tamu lebih jarang (jatah pesan Supabase)
     }
 
     /* ---------- bersama ---------- */
