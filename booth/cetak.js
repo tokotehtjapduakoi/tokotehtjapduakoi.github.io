@@ -73,7 +73,7 @@ async function siapkan(cv,qrGambar,teksQr,mm){
   if(cv.width>cv.height){const p=document.createElement("canvas");p.width=cv.height;p.height=cv.width;const y=p.getContext("2d");y.translate(p.width,0);y.rotate(Math.PI/2);y.drawImage(cv,0,0);cv=p} // struk mendatar: diputar mengikuti kertas
   const L=KERTAS[mm]||lebar(),k=L/384,s=L/cv.width,h1=Math.round(cv.height*s),q=qrGambar?Math.round(240*k):0,h=h1+(q?q+Math.round(70*k):0);
   const c=document.createElement("canvas");c.width=L;c.height=h;const x=c.getContext("2d");
-  x.fillStyle="#fff";x.fillRect(0,0,L,h);x.drawImage(cv,0,0,L,h1);
+  x.imageSmoothingQuality="high";x.fillStyle="#fff";x.fillRect(0,0,L,h);x.drawImage(cv,0,0,L,h1);
   if(q){x.imageSmoothingEnabled=false;x.drawImage(qrGambar,(L-q)/2,h1+10,q,q);
     x.fillStyle="#000";x.font=`600 ${Math.round(20*k)}px system-ui,sans-serif`;x.textAlign="center";x.fillText(teksQr||"",L/2,h1+q+Math.round(44*k),L-20)}
   return c;
@@ -222,7 +222,7 @@ function gambarQr(x,url,q,teks){if(!g.qrcode||!url)return;const r=g.qrcode(0,"M"
   x.restore()}
 function lembarFoto(cv,layout,qr){
   const datar=LEMBAR_DATAR.includes(layout),W=datar?1800:1200,H=datar?1200:1800,c=document.createElement("canvas");c.width=W;c.height=H;
-  const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);
+  const x=c.getContext("2d");x.imageSmoothingQuality="high";x.fillStyle="#fff";x.fillRect(0,0,W,H); // gambar sumber sampai 4x lebih besar dari kertas
   if(/^strip/.test(layout)){x.drawImage(cv,0,0,600,1800);x.drawImage(cv,600,0,600,1800);
     x.strokeStyle="rgba(0,0,0,.25)";x.setLineDash([10,14]);x.beginPath();x.moveTo(600,0);x.lineTo(600,30);x.moveTo(600,1770);x.lineTo(600,1800);x.stroke()}
   else if(layout==="card"){const cw=744,ch=1039,gap=(W-2*cw)/3,Y=(H-ch)/2; // 2 kartu ukuran asli
