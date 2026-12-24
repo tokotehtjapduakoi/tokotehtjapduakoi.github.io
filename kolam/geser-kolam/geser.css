@@ -1,0 +1,105 @@
+/* Geser Kolam · papan. Dasar dari ../kolam.css dan ../game-bersama/rangka.css. Gerak hanya transform/opacity.
+   Gambar: lapis atas = gambar merek asli (tidak digambar ulang), lapis bawah = kolam teratai buatan sendiri (SVG di bawah) supaya
+   keping pinggir yang kosong tetap berbeda satu sama lain. Dua lapis itu dipotong per keping dengan background-position (--hx, --hy). */
+.gm-geser{--gk-emas:var(--emas-tua)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gm-geser{--gk-emas:var(--emas)}}
+.gm-geser .app{gap:12px}
+.gk-meja{display:grid;gap:10px;min-width:0}
+.gk-sisi{display:grid;gap:10px;min-width:0}
+.gk-status{margin:0;display:flex;justify-content:space-between;gap:10px;font:600 17px/1.25 var(--f-display);letter-spacing:.03em}
+#gk-waktu,#gk-langkah{font-variant-numeric:tabular-nums}
+.gk-pesan{margin:0;min-height:2.8em;line-height:1.4;color:var(--muted)}
+
+.gk-bingkai{position:relative;width:min(100%,max(260px,calc(100dvh - 350px)));max-width:460px;margin-inline:auto;padding:5px;background:#0B2E1E;border:var(--garis);border-color:var(--gk-emas);border-radius:12px;box-shadow:var(--bayang);
+  touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.gk-papan{position:relative;z-index:1;aspect-ratio:1;border-radius:7px;background:#06231A;box-shadow:inset 0 2px 10px rgb(0 0 0 / .6);
+  --kolam:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cdefs%3E%3CradialGradient id='a' cx='.5' cy='.45' r='.75'%3E%3Cstop offset='0' stop-color='%231C6B47'/%3E%3Cstop offset='1' stop-color='%230A3323'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='400' height='400' fill='url(%23a)'/%3E%3Cg fill='none' stroke='%238FD3AE' stroke-opacity='.3' stroke-width='2'%3E%3Ccircle cx='92' cy='150' r='16'/%3E%3Ccircle cx='92' cy='150' r='30'/%3E%3Ccircle cx='318' cy='236' r='14'/%3E%3Ccircle cx='318' cy='236' r='27'/%3E%3Ccircle cx='318' cy='236' r='41'/%3E%3Ccircle cx='200' cy='372' r='13'/%3E%3Ccircle cx='200' cy='372' r='25'/%3E%3Ccircle cx='196' cy='30' r='11'/%3E%3Ccircle cx='196' cy='30' r='22'/%3E%3Ccircle cx='40' cy='268' r='10'/%3E%3Ccircle cx='356' cy='120' r='9'/%3E%3Ccircle cx='356' cy='120' r='19'/%3E%3C/g%3E%3Cpath transform='rotate(20 42 44)' d='M42 44l26 0a26 26 0 1 1 -3.5 -13.0z' fill='%232F8A57' stroke='%230B2E1E' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath transform='rotate(200 78 30)' d='M78 30l13 0a13 13 0 1 1 -1.7 -6.5z' fill='%233FA06A' stroke='%230B2E1E' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath transform='rotate(140 352 50)' d='M352 50l22 0a22 22 0 1 1 -2.9 -11.0z' fill='%233FA06A' stroke='%230B2E1E' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath transform='rotate(-70 46 350)' d='M46 350l19 0a19 19 0 1 1 -2.5 -9.5z' fill='%233FA06A' stroke='%230B2E1E' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath transform='rotate(250 350 346)' d='M350 346l29 0a29 29 0 1 1 -3.9 -14.5z' fill='%232F8A57' stroke='%230B2E1E' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath transform='rotate(30 318 372)' d='M318 372l12 0a12 12 0 1 1 -1.6 -6.0z' fill='%233FA06A' stroke='%230B2E1E' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath transform='rotate(100 24 196)' d='M24 196l12 0a12 12 0 1 1 -1.6 -6.0z' fill='%232F8A57' stroke='%230B2E1E' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath transform='rotate(300 378 190)' d='M378 190l13 0a13 13 0 1 1 -1.7 -6.5z' fill='%233FA06A' stroke='%230B2E1E' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath transform='rotate(160 140 378)' d='M140 378l11 0a11 11 0 1 1 -1.5 -5.5z' fill='%232F8A57' stroke='%230B2E1E' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath transform='rotate(60 262 22)' d='M262 22l12 0a12 12 0 1 1 -1.6 -6.0z' fill='%232F8A57' stroke='%230B2E1E' stroke-width='2' stroke-linejoin='round'/%3E%3Cellipse transform='rotate(0 52 40)' cx='52' cy='32.9' rx='3.6' ry='7.2' fill='%23F2A0BD' stroke='%230B2E1E' stroke-width='1.5'/%3E%3Cellipse transform='rotate(60 52 40)' cx='52' cy='32.9' rx='3.6' ry='7.2' fill='%23F2A0BD' stroke='%230B2E1E' stroke-width='1.5'/%3E%3Cellipse transform='rotate(120 52 40)' cx='52' cy='32.9' rx='3.6' ry='7.2' fill='%23F2A0BD' stroke='%230B2E1E' stroke-width='1.5'/%3E%3Cellipse transform='rotate(180 52 40)' cx='52' cy='32.9' rx='3.6' ry='7.2' fill='%23F2A0BD' stroke='%230B2E1E' stroke-width='1.5'/%3E%3Cellipse transform='rotate(240 52 40)' cx='52' cy='32.9' rx='3.6' ry='7.2' fill='%23F2A0BD' stroke='%230B2E1E' stroke-width='1.5'/%3E%3Cellipse transform='rotate(300 52 40)' cx='52' cy='32.9' rx='3.6' ry='7.2' fill='%23F2A0BD' stroke='%230B2E1E' stroke-width='1.5'/%3E%3Ccircle cx='52' cy='40' r='2.9' fill='%23F2B544' stroke='%230B2E1E' stroke-width='1.5'/%3E%3Cellipse transform='rotate(0 344 352)' cx='344' cy='343.8' rx='4.2' ry='8.2' fill='%23F2A0BD' stroke='%230B2E1E' stroke-width='1.5'/%3E%3Cellipse transform='rotate(60 344 352)' cx='344' cy='343.8' rx='4.2' ry='8.2' fill='%23F2A0BD' stroke='%230B2E1E' stroke-width='1.5'/%3E%3Cellipse transform='rotate(120 344 352)' cx='344' cy='343.8' rx='4.2' ry='8.2' fill='%23F2A0BD' stroke='%230B2E1E' stroke-width='1.5'/%3E%3Cellipse transform='rotate(180 344 352)' cx='344' cy='343.8' rx='4.2' ry='8.2' fill='%23F2A0BD' stroke='%230B2E1E' stroke-width='1.5'/%3E%3Cellipse transform='rotate(240 344 352)' cx='344' cy='343.8' rx='4.2' ry='8.2' fill='%23F2A0BD' stroke='%230B2E1E' stroke-width='1.5'/%3E%3Cellipse transform='rotate(300 344 352)' cx='344' cy='343.8' rx='4.2' ry='8.2' fill='%23F2A0BD' stroke='%230B2E1E' stroke-width='1.5'/%3E%3Ccircle cx='344' cy='352' r='3.3' fill='%23F2B544' stroke='%230B2E1E' stroke-width='1.5'/%3E%3Cellipse transform='rotate(0 360 44)' cx='360' cy='39.0' rx='2.5' ry='5.0' fill='%23F2A0BD' stroke='%230B2E1E' stroke-width='1.5'/%3E%3Cellipse transform='rotate(60 360 44)' cx='360' cy='39.0' rx='2.5' ry='5.0' fill='%23F2A0BD' stroke='%230B2E1E' stroke-width='1.5'/%3E%3Cellipse transform='rotate(120 360 44)' cx='360' cy='39.0' rx='2.5' ry='5.0' fill='%23F2A0BD' stroke='%230B2E1E' stroke-width='1.5'/%3E%3Cellipse transform='rotate(180 360 44)' cx='360' cy='39.0' rx='2.5' ry='5.0' fill='%23F2A0BD' stroke='%230B2E1E' stroke-width='1.5'/%3E%3Cellipse transform='rotate(240 360 44)' cx='360' cy='39.0' rx='2.5' ry='5.0' fill='%23F2A0BD' stroke='%230B2E1E' stroke-width='1.5'/%3E%3Cellipse transform='rotate(300 360 44)' cx='360' cy='39.0' rx='2.5' ry='5.0' fill='%23F2A0BD' stroke='%230B2E1E' stroke-width='1.5'/%3E%3Ccircle cx='360' cy='44' r='2.0' fill='%23F2B544' stroke='%230B2E1E' stroke-width='1.5'/%3E%3Cg fill='%23E9BE55'%3E%3Ccircle cx='120' cy='26' r='3'/%3E%3Ccircle cx='286' cy='380' r='3.5'/%3E%3Ccircle cx='22' cy='120' r='2.5'/%3E%3Ccircle cx='380' cy='282' r='3'/%3E%3Ccircle cx='100' cy='368' r='2.5'/%3E%3Ccircle cx='310' cy='28' r='2.5'/%3E%3C/g%3E%3Crect x='5' y='5' width='390' height='390' rx='6' fill='none' stroke='%23D9A52E' stroke-width='4'/%3E%3Crect x='12.5' y='12.5' width='375' height='375' rx='3' fill='none' stroke='%23D9A52E' stroke-opacity='.55' stroke-width='1.5'/%3E%3C/svg%3E")}
+.gk-t-mudah{--gbr:url(../../assets/koi/dua-koi.webp)}
+.gk-t-sedang{--gbr:url(../../assets/koi/yinyang.webp)}
+.gk-t-sulit{--gbr:url(../../assets/logo.png)}
+
+/* keping: tombol seukuran satu petak, digeser dengan transform */
+.gk-kep{position:absolute;left:0;top:0;width:calc(100% / var(--n));height:calc(100% / var(--n));padding:0;margin:0;border:0;background:none;border-radius:0;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:transform .17s var(--gm-keluar);will-change:transform}
+.gk-kep[aria-disabled="true"]{cursor:default}
+.gk-g{position:absolute;inset:0;border-radius:6px;overflow:hidden;transform:scale(.955);transition:transform .5s var(--gm-keluar),border-radius .5s;
+  background-image:var(--gbr),var(--kolam);background-repeat:no-repeat;background-size:calc(var(--n) * 100%) calc(var(--n) * 100%);background-position:var(--hx) var(--hy);
+  box-shadow:0 2px 0 rgb(0 0 0 / .45)}
+/* sudah di tempatnya: bingkai emas (bentuk, bukan warna saja) */
+.gk-pas .gk-g{box-shadow:inset 0 0 0 2.5px #E9BE55,inset 0 0 0 4px rgb(11 46 30 / .7),0 2px 0 rgb(0 0 0 / .45)}
+.gk-kep:focus-visible{outline:none;z-index:3}
+.gk-kep:focus-visible .gk-g{outline:3px solid #fff;outline-offset:-3px}
+.gk-kep:active .gk-g{transform:scale(.91)}
+.gk-no{position:absolute;left:8%;top:8%;min-width:24px;height:24px;padding:0 5px;border-radius:12px;display:grid;place-items:center;background:rgb(6 35 26 / .82);color:#FFF6DC;
+  font:700 15px/1 var(--f-body);font-variant-numeric:tabular-nums;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;pointer-events:none}
+.gk-angka .gk-no{opacity:1;visibility:visible}
+/* petunjuk: cincin putih-emas tebal + keping terangkat */
+.gk-petunjuk{z-index:2}
+.gk-petunjuk .gk-g{outline:4px solid #fff;outline-offset:-4px;box-shadow:inset 0 0 0 7px #E9BE55,0 2px 0 rgb(0 0 0 / .45);animation:gk-denyut .7s ease-in-out 5 alternate}
+@keyframes gk-denyut{to{transform:scale(1.04)}}
+
+/* gambar utuh: untuk Lihat gambar dan saat selesai. Muncul dengan opacity + visibility, bukan display. */
+.gk-utuh{position:absolute;inset:0;z-index:4;border-radius:7px;background:var(--gbr) center/100% 100% no-repeat,var(--kolam) center/100% 100% no-repeat;opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .35s,visibility .35s}
+.gk-intip .gk-utuh{opacity:1;visibility:visible}
+.gk-jadi .gk-utuh{opacity:1;visibility:visible;transition:opacity .7s .75s,visibility 0s .75s}
+.gk-jadi .gk-g{transform:none;border-radius:0;box-shadow:none}
+.gk-jadi .gk-no{opacity:0;visibility:hidden}
+.gk-jadi .gk-kep{cursor:default}
+
+/* gerak */
+.gk-luncur .gk-g{animation:gk-luncur .4s var(--gm-keluar)}
+@keyframes gk-luncur{0%{transform:scale(1.03)}60%{transform:scale(.93)}100%{transform:scale(.955)}}
+.gk-goyang .gk-g{animation:gk-goyang .36s ease-in-out}
+@keyframes gk-goyang{25%{transform:scale(.955) translateX(-6%)}50%{transform:scale(.955) translateX(6%)}75%{transform:scale(.955) translateX(-3%)}}
+.gk-kilau .gk-g::after{content:"";position:absolute;inset:-20% -60%;background:linear-gradient(105deg,transparent 40%,rgb(255 240 190 / .85) 50%,transparent 60%);transform:translateX(-70%);animation:gk-kilau .75s ease-out var(--d,0ms) both}
+@keyframes gk-kilau{from{transform:translateX(-70%)}to{transform:translateX(70%)}}
+.gk-kilau{z-index:2}
+
+/* kartu hasil: bintang */
+.gk-bintang{display:flex;justify-content:center;gap:6px;margin:0}
+.gk-b svg{width:44px;height:44px;display:block;fill:none;stroke:var(--line);stroke-width:1.6;stroke-linejoin:round;opacity:.45}
+.gk-b-isi svg{fill:#E9BE55;stroke:var(--hitam);opacity:1}
+.gk-b-isi{animation:gk-bintang .5s var(--gm-keluar) var(--d,0ms) backwards}
+@keyframes gk-bintang{from{transform:scale(0) rotate(-70deg);opacity:0}60%{transform:scale(1.25)}}
+
+.gm-alat[hidden]{display:none}
+.gm-alat .btn[aria-pressed="true"]{background:var(--emas);color:var(--hitam)}
+.gm-alat .btn:disabled{opacity:.5;cursor:default}
+
+/* gambar tutorial */
+.gm-tutor-gambar .tu-bingkai{fill:#0B2E1E;stroke:var(--gk-emas);stroke-width:3}
+.gm-tutor-gambar .tu-kep{fill:#1C6B47;stroke:#0B2E1E;stroke-width:1.5}
+.gm-tutor-gambar .tu-sorot{stroke:#E9BE55;stroke-width:4}
+.gm-tutor-gambar .tu-lubang{fill:#06231A}
+.gm-tutor-gambar text{fill:#FFF6DC;text-anchor:middle;font:700 26px var(--f-display)}
+.gm-tutor-gambar .tu-panah{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-dasharray:1 9}
+
+/* HP diputar / layar pendek dan lebar: papan di kiri, tombol di kanan */
+@media (orientation:landscape) and (max-height:520px){
+  .gm-geser .app{max-width:900px}
+  .gk-meja{grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}
+  .gk-bingkai{grid-column:1;grid-row:1 / 5;width:calc(100dvh - 104px);min-width:240px;margin:0}
+  .gk-meja>:not(.gk-bingkai){grid-column:2}
+  .gk-pesan{min-height:1.4em}
+  .gm-geser .gm-alat{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .gm-geser .gm-alat .btn{font-size:14px;padding-inline:4px}
+}
+
+.gm-ringan .gk-kep,.gm-ringan .gk-g{transition:none}
+.gm-ringan :is(.gk-luncur,.gk-goyang,.gk-petunjuk) .gk-g,.gm-ringan .gk-kilau .gk-g::after,.gm-ringan .gk-b-isi{animation:none}
+.gm-ringan .gk-kilau .gk-g::after{display:none}
+@media (prefers-reduced-motion:reduce){
+  .gk-kep,.gk-g,.gk-utuh,.gk-jadi .gk-utuh{transition:none}
+  :is(.gk-luncur,.gk-goyang,.gk-petunjuk) .gk-g,.gk-b-isi{animation:none}
+  .gk-kilau .gk-g::after{display:none}
+}
+
+:is(.gm-a-kolam,.gm-a-lampion,.gm-a-daun,.gm-a-riak,.gm-a-emas) .gk-bingkai{border-color:var(--ar-bingkai)}
+
+/* efek gerak (game-bersama/kosmetik.css): hanya bila kelas gm-ef-* ada di body. gk-akhir = keping yang baru digeser. */
+@media (prefers-reduced-motion:no-preference){
+html:not(.gm-ringan) .gm-ef-percik .gk-akhir.gk-luncur{z-index:3}
+html:not(.gm-ringan) .gm-ef-percik .gk-akhir.gk-luncur::after{content:"";position:absolute;inset:22%;border-radius:50%;border:3px solid var(--emas);font-size:14px;pointer-events:none;animation:gm-ef-percik .65s ease-out both}
+html:not(.gm-ringan) .gm-ef-pendar .gk-akhir:not(.gk-luncur) .gk-g{animation:gm-ef-pendar 1s ease-in-out infinite alternate}
+}
