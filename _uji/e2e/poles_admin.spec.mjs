@@ -4,7 +4,7 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { bukaHalaman, chromium, jalankanServer, SANDI, siapkanDb } from "./bantu.mjs";
+import { bukaHalaman, chromium, jalankanServer, SANDI, siapkanDb, tungguHalaman } from "./bantu.mjs";
 
 const LAYAR = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "layar");
 mkdirSync(LAYAR, { recursive: true });
@@ -35,7 +35,7 @@ test("poles Admin pemilik", { timeout: 120000 }, async () => {
 
     // 2. lompat ke bagian: Hadiah tukar poin langsung terlihat
     await page.locator(".lompat select").selectOption({ label: "Hadiah tukar poin" });
-    await page.waitForFunction(() => { const h = [...document.querySelectorAll("h2")].find((x) => x.textContent === "Hadiah tukar poin").getBoundingClientRect(); return h.top > 40 && h.top < 300; });
+    await tungguHalaman(page, () => { const h = [...document.querySelectorAll("h2")].find((x) => x.textContent === "Hadiah tukar poin").getBoundingClientRect(); return h.top > 40 && h.top < 300; });
     await potret("lompat");
 
     // 4 + 5. Keuangan: bilah bawah tidak menandai Beranda; muat ulang tetap di Keuangan; Back kembali ke Pelanggan
