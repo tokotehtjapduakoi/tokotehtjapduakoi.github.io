@@ -59,7 +59,7 @@
 
   /* ---------- jam main (../game-bersama/jam.js) ---------- */
   var JM = window.JamKoi.buat({ game: "catur", jenis: "jam", nama: function (p) { return nama(p); }, layar: layarRuang, ruang: function () { return D; },
-    mulai: function () { kabarRuang("lawan-ada", noRuang); }, habis: function (p) { if (G && I.waktuHabis(G.s, p)) selesai(); }, beda: function () { berhenti("Jam kalian berbeda", "Jam di dua HP selisihnya terlalu jauh, jadi permainan ini tidak dihitung."); } });
+    mulai: function () { kabarRuang("lawan-ada", noRuang); }, habis: function (p, pergi) { if (G && I.waktuHabis(G.s, p)) { G.pergi = pergi; selesai(); } }, beda: function () { berhenti("Jam kalian berbeda", "Jam di dua HP selisihnya terlalu jauh, jadi permainan ini tidak dihitung."); } });
   function jam() { if (view === "main") JM.segar(G.s.selesai ? 0 : G.s.giliran, G.s.langkah.length); }
 
   /* ---------- simpan ---------- */
@@ -560,9 +560,10 @@
     momen = false;
     var manusia = G.mode === "berdua" || w === G.aku, kalah = w ? nama(3 - w) : "";
     var judul = !w ? "Remis" : G.mode === "jauh" && w !== G.aku ? "Temanmu menang" : nama(w) + " menang";
-    var kata = s.sebab === "skakmat" ? "Skakmat" : s.sebab === "menyerah" ? "Menyerah" : s.sebab === "waktu" ? "Waktu habis" : "Seri";
+    var kata = s.sebab === "skakmat" ? "Skakmat" : s.sebab === "menyerah" ? "Menyerah" : s.sebab === "waktu" ? (G.pergi ? "Ditinggal" : "Waktu habis") : "Seri";
     var ket = s.sebab === "skakmat" ? (G.mode !== "berdua" ? (w === G.aku ? "Raja " + lawanmu() : "Rajamu") : "Raja " + WARNA[3 - w]) + " diserang dan tidak bisa lolos lagi." :
       s.sebab === "menyerah" ? kalah + " menyerah." :
+      G.pergi ? (w === G.aku ? "Temanmu tidak kembali." : w ? "Kamu pergi terlalu lama, jadi temanmu mengambil kemenangan." : "Ada yang tidak kembali, tapi bidak yang tersisa tidak cukup untuk skakmat. Jadi remis.") :
       s.sebab === "waktu" ? (w ? "Waktu " + (kalah === "Kamu" ? "kamu" : kalah) + " habis duluan." : "Waktu " + (nama(s.giliran) === "Kamu" ? "kamu" : nama(s.giliran)) + " habis, tapi bidak lawannya tidak cukup untuk skakmat. Jadi remis.") :
       s.sebab === "pat" ? nama(s.giliran) + " tidak punya langkah yang boleh, padahal Rajanya tidak diserang. Itu disebut pat." :
       s.sebab === "bahan" ? "Bidak yang tersisa tidak cukup untuk membuat skakmat." :
@@ -651,8 +652,8 @@
     var dulu = halang(), el;
     if (st === "putus") putus = true;
     else if (st === "tersambung") putus = false;
-    else if (st === "lawan-lemah") lw = "lemah";
-    else if (st === "lawan-pergi") lw = "pergi";
+    else if (st === "lawan-lemah") { lw = "lemah"; pesan = ""; }
+    else if (st === "lawan-pergi") { lw = "pergi"; pesan = ""; }
     else if (st === "lawan-ada") {
       if (view !== "main") { if (JM.tahan()) return; lw = ""; pesan = ""; bukaMain(); R.umumkan("Temanmu sudah masuk. " + elStatus.textContent); return; }
       if (lw) pesan = "Temanmu kembali.";

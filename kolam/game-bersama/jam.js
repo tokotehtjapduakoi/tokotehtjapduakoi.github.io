@@ -7,7 +7,7 @@
    shortcut: HP yang kodenya diubah tetap bisa menolak kalah di layarnya sendiri; pindah ke tabel + RPC server kalau nanti ada hadiah atau peringkat. */
 (function (g) {
   "use strict";
-  var LEMAH = 12000, SABAR = 3000, SABAR_GILIR = 10000, DETAK = 5000, BANK_MAKS = 7000, COLEK = 90000;
+  var LEMAH = 12000, SABAR = 3000, SABAR_GILIR = 10000, SELA = 6000, BANK_MAKS = 7000, COLEK = 90000;
   var GILIR = { batas: 45000, cadangan: 90000, kali: 3 };
 
   /* ---------- pilihan waktu: [detik per pemain, tambahan detik]; [0, 0] = Santai; [-1, 0] = batas giliran ---------- */
@@ -37,37 +37,43 @@
   /* ---------- hitungan jam (tanpa layar) ---------- */
   function inti(atur, w) {
     var a = aturSah(atur), S = a[0] > 0 ? a[0] * 1000 : a[0] < 0 ? GILIR.cadangan : 0, T = a[1] * 1000, B = a[0] < 0 ? GILIR.batas : 0;
-    var h = { atur: a, sisa: [0, S, S], jalan: 0, mulai: 0, batas: B, n: 0, bank: [0, 3000, 3000], ragu: false };
+    var h = { atur: a, sisa: [0, S, S], jalan: 0, mulai: 0, batas: B, n: 0, bank: [0, 3000, 3000], ragu: false, bolong: false };
+    var potong = -1; // langkah yang potongan waktuku sudah diperiksa: cukup kabar pertama, sesudah itu jamku berjalan di HP ini sendiri
     var cocok = -1; // langkah yang angkanya sudah dicocokkan; kabar yang sama diulang tiap 4 detik dan hanya dihitung sekali
     h.lewat = function () { return h.jalan ? Math.max(0, w.kini() - h.mulai) : 0; };
     // sisa seluruhnya milik p, boleh minus: yang memutuskan "habis" adalah pemanggil
     h.kini = function (p) { return h.sisa[p] + (h.jalan === p ? h.batas - h.lewat() : 0); };
     h.pakai = function (p) { return h.jalan === p ? Math.max(0, h.batas - h.lewat()) : 0; }; // sisa jatah giliran ini, sebelum cadangan terpakai
     h.pindah = function (p, n, batas) {
-      if (p !== h.jalan) {
+      var b = B ? batas || B : 0;
+      if (p !== h.jalan || b !== h.batas) { // jatah berganti = giliran baru, walau pemainnya sama (Perang Kapal: selesai menata, lalu menembak)
         var j = h.jalan;
         if (j) { h.sisa[j] = Math.max(0, h.sisa[j] - Math.max(0, h.lewat() - h.batas)) + (n > h.n ? T : 0); h.bank[j] = Math.min(BANK_MAKS, h.bank[j] + (n > h.n ? 1000 : 0)); }
-        h.jalan = p; h.mulai = w.kini(); h.batas = B ? batas || B : 0;
+        h.jalan = p; h.mulai = w.kini(); h.batas = b;
       }
       h.n = n;
     };
-    // Cocokkan dengan angka lawan. aku = pemain di HP ini; gap = lama aku tidak mendengar lawan (ms); j sudah berbentuk objek.
+    /* Cocokkan dengan angka lawan. aku = pemain di HP ini; gap = lama aku tidak mendengar lawan (ms); j sudah berbentuk objek.
+       ragu = sinyalku sendiri yang putus, jadi kapan lawan jalan tidak kuketahui. bolong = hitungan lamanya pun tidak pasti (muat ulang, layar terkunci).
+       Mengembalikan sisa gap yang masih boleh dipotong (kabar lama yang tertahan sinyal bisa datang duluan), atau -1 kalau kabarnya tidak dipakai. */
     h.cocokkan = function (aku, j, gap) {
       var L = 3 - aku, maks = S + T * (h.n + 1), s = Array.isArray(j.s) ? j.s : [], cL = angka(s[L], maks), cA = angka(s[aku], maks), e = angka(j.e, 864e5), m = h.lewat(), d;
-      if (j.n !== h.n || j.g !== h.jalan || cL === null || cA === null || e === null) return false;
-      if (h.ragu) { // hitunganku sendiri bolong (muat ulang, layar terkunci, sinyalku putus): pakai angka lawan
-        h.sisa[L] = cL; if (h.jalan) h.mulai = w.kini() - Math.min(m, e);
-      } else if (cocok !== h.n && h.jalan !== L) {
+      if (j.n !== h.n || j.g !== h.jalan || cL === null || cA === null || e === null) return -1;
+      gap = Math.max(0, gap);
+      if (h.bolong && h.jalan && e < m) { if (h.jalan === aku) gap = Math.max(gap, m - e); h.mulai += m - e; m = e; }
+      if (h.jalan === L && e > m) h.mulai -= e - m; // lawan mengaku sudah berpikir lebih lama: percaya
+      if (h.ragu) { if (h.jalan !== L || h.bolong) h.sisa[L] = cL; }
+      else if (cocok !== h.n && h.jalan !== L) {
         d = cL - h.sisa[L];
         if (d > 0) { d = Math.min(d, h.bank[L]); h.bank[L] -= d; }
         h.sisa[L] += d;
       }
       if (h.jalan !== L) cocok = h.n;
-      if (!j.r && gap > 0) { // lawan tidak bolong, akulah yang tidak terdengar
-        d = h.sisa[aku] - cA; if (d > 1000) h.sisa[aku] -= Math.min(d, gap);
-        d = e - m; if (h.jalan === aku && d > 1000) h.mulai -= Math.min(d, gap);
+      if (!j.r && gap > 0 && (potong !== h.n || h.bolong)) { // lawan tidak bolong, akulah yang tidak terdengar
+        d = h.sisa[aku] - cA; if (d > 1000) { d = Math.min(d, gap); h.sisa[aku] -= d; gap -= d; }
+        d = e - m; if (h.jalan === aku && d > 1000) { d = Math.min(d, gap); h.mulai -= d; gap -= d; }
       }
-      h.ragu = false; return true;
+      potong = h.n; h.ragu = h.bolong = false; return gap;
     };
     return h;
   }
@@ -108,19 +114,19 @@
 
   /* Satu pengendali per halaman game.
      o = { game, jenis: "jam"|"giliran", nama(p), layar(html) : gambar layar ruang, ruang() : objek daring.js yang sedang dipakai,
-           mulai() : kedua pemain siap, buka papan, habis(p) : waktu p habis (game menentukan hasil lalu menampilkan kartu),
+           mulai() : kedua pemain siap, buka papan, habis(p, pergi) : waktu p habis, atau p pergi terlalu lama (game menentukan hasil lalu menampilkan kartu),
            otomatis() : jalankan satu giliran untuk pemain di HP ini; false = belum bisa, "gratis" = tidak dihitung teguran (hanya jenis giliran),
            beda() : jam dua HP terlalu jauh berbeda, permainan berhenti tanpa pemenang } */
   function buat(o) {
     var KUNCI = "jk-" + o.game, H = null, W = null, mode = "", aku = 1, id = "", tuan = false, el = null, detak = 0, lanjutan = false;
-    var siap = [false, false], x = 0, usai = false, kali = 0, kaliL = 0, hening = 0, dengar = 0, gap = 0, putus = false, akuPutus = false, cekLagi = 0, tundaKlaim = 0, raguSejak = 0, akhirTik = 0;
+    var siap = [false, false], x = 0, usai = false, kali = 0, kaliL = 0, hening = 0, dengar = 0, gap = 0, gapSampai = 0, bolong = 0, putus = false, akuPutus = false, cekLagi = 0, tundaKlaim = 0, raguSejak = 0, akhirTik = 0;
     var tahap = "", detikAkhir = -1, simpanLagi = 0, colek = 0, colekL = -1, colekKapan = -1e9, catatan = "", catatanSampai = 0, lama = false, menahan = false, mulaiL = false, panel = "";
     function jauh() { return mode === "jauh"; }
     function ada() { return !!(H && H.atur[0]); }
-    function pasangInti(a) { H = inti(a, W); H.ragu = lanjutan; }
+    function pasangInti(a) { H = inti(a, W); H.ragu = H.bolong = lanjutan; }
     function kosongkan(m, a, i, t) {
       mode = m; aku = a; id = i || m; tuan = !!t; W = pengukur(function () { return performance.now(); }, function () { return Date.now(); });
-      H = null; siap = [false, false]; x = 0; usai = false; kali = kaliL = 0; hening = 0; dengar = 0; gap = 0; putus = akuPutus = false; cekLagi = tundaKlaim = 0; lanjutan = false; raguSejak = 0;
+      H = null; siap = [false, false]; x = 0; usai = false; kali = kaliL = 0; hening = 0; dengar = 0; gap = gapSampai = bolong = 0; putus = akuPutus = false; cekLagi = tundaKlaim = 0; lanjutan = false; raguSejak = 0;
       colek = 0; colekL = -1; colekKapan = -1e9; catatan = ""; lama = false; menahan = mulaiL = false; simpanLagi = 0; akhirTik = 0;
     }
     function baru(m, a, i, t) {
@@ -150,7 +156,7 @@
     // Dipanggil daring.js dua kali tiap pesan: sebelum isinya diproses (sesudah = false) dan sesudahnya.
     function terima(j, sesudah) {
       if (!W || !jauh()) return;
-      if (!sesudah) { gap = Math.max(gap, W.kini() - dengar - DETAK); dengar = W.kini(); akuPutus = false; }
+      if (!sesudah) { var t = W.kini(), d = t - dengar; if (d > SELA) { gap = bolong = d; gapSampai = t + SELA; } else if (t > gapSampai) gap = bolong = 0; dengar = t; akuPutus = false; }
       if (!j || typeof j !== "object") { lama = true; if (!H) pasangInti([0, 0]); return; } // halaman lawan versi lama: tidak kenal jam
       lama = false;
       if (!sesudah) {
@@ -160,12 +166,12 @@
         return;
       }
       if (!H || usai) return;
-      var takDengar = gap; if (H.cocokkan(aku, j, gap)) gap = 0;
+      var sisa = H.cocokkan(aku, j, gap); if (sisa >= 0) gap = sisa;
       if (Number.isInteger(j.c) && j.c !== colekL) { if (colekL >= 0 && j.c > colekL && H.jalan === aku && W.kini() - colekKapan > 20000) { colekKapan = W.kini(); catat("Temanmu mencolek. Giliranmu, ya."); R.Bunyi.bagus(); } colekL = j.c; }
       if (Number.isInteger(j.k)) { if (j.k > kaliL && H.atur[0] < 0) catat("Waktu giliran temanmu habis, jadi langkahnya dipilihkan."); kaliL = j.k; }
       if (ada() && el && (j.x === 1 || j.x === 2)) {
         // lawan mengaku habis: percaya. Lawan bilang waktuku habis: hanya kalau hitunganku sendiri juga hampir habis atau aku memang sudah lama tidak menjawab.
-        if (j.x !== aku || H.kini(aku) <= 5000 || takDengar > LEMAH - DETAK) habis(j.x);
+        if (j.x !== aku || H.kini(aku) <= 5000 || bolong > LEMAH) habis(j.x);
         else { usai = true; beres(); o.beda(); }
       }
       if (el) gambar();
@@ -206,7 +212,7 @@
       el = R.el("section", "jk"); el.setAttribute("aria-label", "Jam main"); el.innerHTML = (ada() ? badan(3 - aku, aku) : "") + '<p class="jk-ket small" hidden></p><div class="gm-alat jk-aksi" hidden></div>';
       el.querySelectorAll(".jk-muka").forEach(function (m) { m.querySelector(".jk-nama").textContent = o.nama(+m.dataset.p); });
       meja.insertBefore(el, sebelum); tahap = ""; detikAkhir = -1; panel = "";
-      if (lanjutan) { H.ragu = true; raguSejak = W.kini(); lanjutan = false; }
+      if (lanjutan) { H.ragu = H.bolong = true; raguSejak = W.kini(); lanjutan = false; }
       detak = setInterval(tik, 200); gambar();
     }
     // Dipanggil game tiap keadaan berubah: p = yang sekarang harus jalan (0 = tidak ada), n = jumlah langkah, batas = jatah giliran khusus (ms).
@@ -221,8 +227,8 @@
     function tik() {
       if (!el || !el.isConnected) { clearInterval(detak); return; }
       var t = W.kini(), dt = Math.min(1000, t - akhirTik); akhirTik = t;
-      if (W.ragu) { W.ragu = false; if (jauh()) { H.ragu = true; raguSejak = t; } }
-      if (H.ragu && t - raguSejak > 15000) H.ragu = false; // lawan juga tidak ada kabarnya: hitungan sendiri yang dipakai
+      if (W.ragu) { W.ragu = false; if (jauh()) { H.ragu = H.bolong = true; raguSejak = t; } }
+      if (H.ragu && t - raguSejak > 15000) H.ragu = H.bolong = false; // lawan juga tidak ada kabarnya: hitungan sendiri yang dipakai
       if (usai) return;
       if (t > simpanLagi) { simpanLagi = t + 5000; simpan(); }
       if (lawanDiam() && t > cekLagi) { cekLagi = t + 10000; cekDiri().then(function (ok) { if (!ok) { akuPutus = true; H.ragu = true; raguSejak = W.kini(); } else akuPutus = false; }); }
@@ -241,7 +247,8 @@
       gambar();
     }
     function beres() { clearInterval(detak); R.hapus(KUNCI); if (el) { gambar(); } }
-    function habis(p) { if (usai) return; x = p; usai = true; H.sisa[p] = 0; H.jalan = 0; beres(); kabari(); o.habis(p, kali + 1 >= GILIR.kali || kaliL + 1 >= GILIR.kali); }
+    // waktunya masih ada tapi tetap berakhir = ia pergi dan kemenangannya diambil; jamnya dibiarkan apa adanya. Dihitung sendiri di tiap HP.
+    function habis(p) { if (usai) return; var s = H.kini(p), pergi = H.atur[0] > 0 && s > 5000; x = p; usai = true; H.sisa[p] = pergi ? s : 0; H.jalan = 0; beres(); kabari(); o.habis(p, pergi); }
     function bolehKlaim() {
       if (!ada() || !jauh() || !H.jalan || H.jalan === aku || putus || akuPutus || H.ragu || W.kini() < tundaKlaim) return false;
       return (lawanDiam() && hening >= tenggang(H.atur)) || (H.atur[0] < 0 && H.kini(H.jalan) <= -SABAR_GILIR);
@@ -260,10 +267,10 @@
         el.querySelector(".jk-kayu").classList.toggle("jk-kanan", p === aku);
         el.querySelector(".jk-kayu").classList.toggle("jk-kiri", p === 3 - aku);
         el.querySelectorAll(".jk-muka").forEach(function (m) {
-          var q = +m.dataset.p, s = Math.max(0, H.kini(q)), pk = H.pakai(q), v = gilir && q === p && pk > 0 ? pk : s, penuh = gilir ? (q === p ? H.batas + GILIR.cadangan : GILIR.cadangan) : H.atur[0] * 1000, n = m.querySelector(".jk-nama"), b = m.querySelector(".jk-angka"), teks = teksJam(v);
+          var q = +m.dataset.p, s = Math.max(0, H.kini(q)), pk = H.pakai(q), v = gilir && q === p && pk > 0 ? pk : s, penuh = gilir ? (q === p ? H.batas + GILIR.cadangan : GILIR.cadangan) : H.atur[0] * 1000, n = m.querySelector(".jk-nama"), b = m.querySelector(".jk-angka"), teks = (gilir && q !== p && !usai ? "+" : "") + teksJam(v); // "+1:30" = cadangan pemain yang sedang menunggu
           var k = q !== p ? "" : s <= 10000 ? "detik" : (gilir ? pk <= 10000 : s <= 60000) ? "hangat" : "";
           if (b.textContent !== teks) b.textContent = teks;
-          teks = o.nama(q) + (gilir && (q !== p || pk <= 0) ? " · cadangan" : ""); if (n.textContent !== teks) n.textContent = teks;
+          teks = gilir && q === p && pk <= 0 ? "Cadangan" : o.nama(q); if (n.textContent !== teks) n.textContent = teks;
           m.classList.toggle("jk-aktif", q === p); m.classList.toggle("jk-hangat", k === "hangat"); m.classList.toggle("jk-detik", k === "detik"); m.classList.toggle("jk-habis", s <= 0 && usai);
           teks = (0.12 + 0.88 * Math.min(1, s / penuh)).toFixed(2); if (m.dataset.t !== teks) { m.dataset.t = teks; m.style.setProperty("--jk-terang", teks); }
           if (q === p && (!jauh() || q === aku)) ingatkan(k, Math.ceil(s / 1000), q);

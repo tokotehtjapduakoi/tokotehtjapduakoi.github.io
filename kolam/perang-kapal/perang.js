@@ -535,7 +535,7 @@
   }
   function tayang(e, gil, p) {
     if (e.t === "jawab") { if (view === "main") antrekan(function () { return mainkan(gil, p, e); }); }
-    else if (e.t === "atur") { if (view === "ruang" && G.aku === 2) bukaJauh(); }
+    else if (e.t === "atur") { if (view === "ruang" && G.aku === 2 && !JM.tahan()) bukaJauh(); }
     else if (e.t === "ikat" && view === "tata" && !G.ikat) { pesan = "Temanmu sudah siap."; status(); R.umumkan(pesan); }
     else if (G.j.fase === "selesai" && view === "main") periksa();
     else status();

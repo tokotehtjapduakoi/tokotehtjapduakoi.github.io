@@ -346,8 +346,8 @@
     var dulu = halang(), el;
     if (st === "putus") putus = true;
     else if (st === "tersambung") putus = false;
-    else if (st === "lawan-lemah") lw = "lemah";
-    else if (st === "lawan-pergi") lw = "pergi";
+    else if (st === "lawan-lemah") { lw = "lemah"; pesan = ""; }
+    else if (st === "lawan-pergi") { lw = "pergi"; pesan = ""; }
     else if (st === "lawan-ada") {
       if (view !== "main") { if (JM.tahan()) return; lw = ""; pesan = ""; bukaMain(); R.umumkan("Temanmu sudah masuk. " + elStatus.textContent); return; }
       if (lw) pesan = "Temanmu kembali.";

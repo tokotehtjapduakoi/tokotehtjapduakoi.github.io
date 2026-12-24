@@ -19,7 +19,7 @@
 .jk-api{opacity:var(--jk-terang,1);transition:opacity .6s linear}
 .jk-rusuk{fill:none;stroke:#1F2A25;stroke-width:.9;opacity:.45}
 .jk-nama{font:600 14px/1.15 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.jk-angka{font:700 27px/1 var(--f-display);font-variant-numeric:tabular-nums lining-nums;letter-spacing:.01em}
+.jk-angka{font:700 27px/1 var(--f-display);white-space:nowrap;font-variant-numeric:tabular-nums lining-nums;letter-spacing:.01em}
 .jk-muka:not(.jk-aktif) .jk-angka,.jk-muka:not(.jk-aktif) .jk-nama{opacity:.78}
 .jk-detik .jk-angka{color:#8E1B16;animation:jk-detak 1s ease-out infinite;transform-origin:0 60%}
 .jk-detik .jk-api{animation:jk-kedip 1s ease-in-out infinite}
@@ -40,6 +40,7 @@
 .jk-contoh .jk-muka{grid-template-columns:38px minmax(0,1fr);padding:10px 12px}
 .jk-contoh .jk-lampion{width:38px;height:52px}
 .jk-contoh .jk-angka{font-size:38px}
+@media (max-width:359px){.jk-contoh .jk-muka{grid-template-columns:30px minmax(0,1fr);padding:8px}.jk-contoh .jk-lampion{width:30px;height:41px}.jk-contoh .jk-angka{font-size:32px}}
 .gm-lobi .jk-sebut{margin:0;font:700 22px/1.2 var(--f-display);text-wrap:balance}
 .gm-lobi .jk-aturan{margin:0;line-height:1.5}
 #jk-tunggu{margin:0;min-height:1.5em}

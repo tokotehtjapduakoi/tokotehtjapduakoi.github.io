@@ -29,6 +29,7 @@ test("batas giliran: jatah dulu, cadangan sesudahnya, jatah penuh lagi di gilira
   h.maju(65000); i.pindah(1, 2); assert.equal(i.sisa[2], 70000); // 20 detik dari cadangan
   h.maju(135000); assert.equal(i.kini(1), 0);
   i.pindah(2, 3); assert.equal(i.sisa[1], 0); i.pindah(1, 4); assert.equal(i.kini(1), 45000);
+  const k = J.inti([-1, 0], h.w); k.pindah(1, 1, 120000); h.maju(100000); k.pindah(1, 2); assert.equal(k.pakai(1), 45000); assert.equal(k.sisa[1], 90000); // menata lalu menembak: jatah tidak terbawa
 });
 
 test("jam HP digeser tidak mengubah hitungan; layar terkunci tetap terhitung dan ditandai ragu", () => {
@@ -46,20 +47,23 @@ test("kiriman waktu palsu: lawan hanya bisa menambah sebatas jatah jeda sinyal",
     curi += a.sisa[2] - benar; a.pindah(2, ++n);
   }
   assert.ok(curi <= 3000 + 20 * 1000, "tercuri " + curi); assert.ok(a.sisa[2] < 300000 - 200000 + 23001);
-  for (const s of [null, [0, 1], [0, "x", 5], [0, NaN, 5], { 1: 1, 2: 2 }]) assert.equal(a.cocokkan(1, kabar(a, { s }), 0), false);
-  assert.equal(a.cocokkan(1, kabar(a, { n: a.n + 1 }), 0), false); assert.equal(a.cocokkan(1, kabar(a, { e: Infinity }), 0), false);
+  for (const s of [null, [0, 1], [0, "x", 5], [0, NaN, 5], { 1: 1, 2: 2 }]) assert.equal(a.cocokkan(1, kabar(a, { s }), 0), -1);
+  assert.equal(a.cocokkan(1, kabar(a, { n: a.n + 1 }), 0), -1); assert.equal(a.cocokkan(1, kabar(a, { e: Infinity }), 0), -1);
 });
 
 test("lawan tidak bisa memotong waktuku kalau aku selalu terdengar", () => {
   const h = hp(), a = J.inti([300, 3], h.w); a.pindah(1, 0); h.maju(4000);
   a.cocokkan(1, kabar(a, { s: [0, 1000, 300000], e: 290000 }), 0);
   assert.equal(a.kini(1), 296000);
-  a.cocokkan(1, kabar(a, { s: [0, 1000, 300000], e: 290000 }), 7000); // sempat tidak terdengar 7 detik: paling banyak dipotong selama itu (dua jenis angka)
-  assert.ok(a.kini(1) >= 296000 - 14000);
+  a.cocokkan(1, kabar(a, { s: [0, 1000, 300000], e: 290000 }), 7000); // sengaja diam 7 detik di tengah giliranku lalu mengaku lagi
+  assert.equal(a.kini(1), 296000);
+  a.pindah(2, 1); a.pindah(1, 2); const awal = a.kini(1);
+  for (let k = 0; k < 5; k++) a.cocokkan(1, kabar(a, { e: 290000 }), 7000); // sinyal hilang sebelum giliranku diketahui: sekali saja, sebatas lamanya
+  assert.equal(a.kini(1), awal - 7000);
 });
 
 test("muat ulang: jam yang dipulihkan memakai hitungan lawan yang tidak terputus", () => {
-  const h = hp(), a = J.inti([300, 3], h.w); a.ragu = true; a.jalan = 2; a.mulai = -90000; // sesudah muat ulang dengan jam HP maju, lawan terlihat sudah 90 detik
+  const h = hp(), a = J.inti([300, 3], h.w); a.ragu = a.bolong = true; a.jalan = 2; a.mulai = -90000; // sesudah muat ulang dengan jam HP maju, lawan terlihat sudah 90 detik
   a.cocokkan(1, { n: 0, g: 2, s: [0, 300000, 280000], e: 12000, r: false }, 90000);
   assert.equal(a.kini(2), 268000); assert.equal(a.ragu, false);
 });
@@ -70,7 +74,7 @@ test("dua HP lewat daring.js: sinyal putus di giliranku tidak menghentikan jamku
   const h = [hp(), hp()], maju = (ms) => h.forEach((x) => x.maju(ms));
   const p = [1, 2].map((aku) => { const o = { l: [], i: J.inti([300, 0], h[aku - 1].w), dengar: 0 };
     o.r = GD.ruang({ game: "u", kode: "ABCDE", tuan: aku === 1, id: "HP" + aku, sambung, status() {}, ambil: () => o.l, terima: (d) => { o.l = d.slice(); o.i.pindah(1 + (o.l.length & 1), o.l.length); return true; }, jalan: (x) => { o.l.push(x); o.i.pindah(1 + (o.l.length & 1), o.l.length); return true; },
-      titip: () => kabar(o.i), titipan: (j, sesudah) => { const t = h[aku - 1].w.kini(); if (!sesudah) { o.gap = t - o.dengar - 5000; o.dengar = t; } else o.i.cocokkan(aku, j, o.gap); } });
+      titip: () => kabar(o.i), titipan: (j, sesudah) => { const t = h[aku - 1].w.kini(); if (!sesudah) { o.gap = Math.max(o.gap || 0, t - o.dengar > 6000 ? t - o.dengar : 0); o.dengar = t; } else { const s = o.i.cocokkan(aku, j, o.gap); if (s >= 0) o.gap = s; } } });
     o.main = () => { o.l.push(0); o.i.pindah(1 + (o.l.length & 1), o.l.length); o.r.kirimJalan(0); }; return o; });
   await new Promise((r) => setTimeout(r, 5));
   p.forEach((o) => o.i.pindah(1, 0));
@@ -78,8 +82,8 @@ test("dua HP lewat daring.js: sinyal putus di giliranku tidak menghentikan jamku
   assert.equal(p[0].i.kini(1), 180000); assert.equal(p[1].i.kini(1), 180000);
   p[0].main(); assert.equal(p[1].l.length, 1); maju(3000);
   putus = true; p[1].main(); maju(15000); putus = false; p[0].r.kabar(); // langkah pemain 2 hilang di jalan, menyusul 15 detik kemudian
-  assert.equal(p[0].l.length, 2); p[0].r.kabar(); p[1].r.kabar();
-  const beda = Math.abs(p[0].i.kini(2) - p[1].i.kini(2)); assert.ok(beda <= 5000, "selisih " + beda);
+  assert.equal(p[0].l.length, 2); p[0].r.kabar(); p[1].r.kabar(); p[0].r.kabar();
+  const beda = Math.abs(p[0].i.kini(2) - p[1].i.kini(2)); assert.ok(beda <= 1000, "selisih " + beda);
   p.forEach((o) => o.r.tutup());
 });
 
