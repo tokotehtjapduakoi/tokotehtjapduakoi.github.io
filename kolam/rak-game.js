@@ -11,17 +11,18 @@
     ["ular-tangga", "Ular Tangga Lampion", "Lempar dadu, naik jembatan.", "1–4 pemain", "Papan", '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="9" cy="15" r="1"/><circle cx="15" cy="15" r="1"/>'],
     ["petak-kolam", "Petak Kolam", "Tutup petak, rebut kolam.", "1–2 pemain", "Papan", '<path d="M6 6h12v12H6zM12 6v12M6 12h6"/><circle cx="6" cy="6" r="1.2"/><circle cx="18" cy="6" r="1.2"/><circle cx="6" cy="18" r="1.2"/><circle cx="18" cy="18" r="1.2"/>'],
     ["empat-sejajar", "Empat Sejajar Teh", "Jatuhkan cup, sejajarkan empat.", "1–2 pemain", "Papan", '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="15" r="1.8"/><circle cx="12" cy="15" r="1.8"/><circle cx="16" cy="15" r="1.8"/><circle cx="12" cy="10" r="1.8"/>'],
-    ["dam", "Dam Koi", "Lompati bidak lawan.", "1–2 pemain", "Papan", '<ellipse cx="12" cy="9" rx="7" ry="3"/><path d="M5 9v5c0 1.7 3.1 3 7 3s7-1.3 7-3V9"/>'],
+    ["dam", "Dam Koi", "Lompati bidak lawan.", "1–2 online", "Papan", '<ellipse cx="12" cy="9" rx="7" ry="3"/><path d="M5 9v5c0 1.7 3.1 3 7 3s7-1.3 7-3V9"/>'],
     ["balik-kartu", "Balik Kartu Koi", "Jepit kartu lawan, balik jadi milikmu.", "1–2 pemain", "Papan", '<circle cx="9" cy="12" r="5"/><path d="M15 7a5 5 0 0 1 0 10"/><path d="M18 5l2 2-2 2"/>'],
-    ["ludo", "Ludo Karavan", "Bawa empat bidak pulang.", "1–4 pemain", "Papan", '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'],
-    ["catur", "Catur Kopitiam", "Kepung raja lawan.", "1–2 pemain", "Papan", '<path d="M9 20h6M8 17h8M10 17c0-4-2-5-2-8a4 4 0 0 1 8 0c0 3-2 4-2 8M12 3v3M10.5 4.5h3"/>'],
-    ["perang-kapal", "Perang Kapal Mahakam", "Sembunyikan armada, tebak letak kapal lawan.", "1–2 pemain", "Papan", '<path d="M3 15h18l-2.5 5h-13zM7 15v-4h8l2 4M10 11V6l4 2.5L10 11"/>'],
+    ["ludo", "Ludo Karavan", "Bawa empat bidak pulang.", "1–4 online", "Papan", '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'],
+    ["catur", "Catur Kopitiam", "Kepung raja lawan.", "1–2 online", "Papan", '<path d="M9 20h6M8 17h8M10 17c0-4-2-5-2-8a4 4 0 0 1 8 0c0 3-2 4-2 8M12 3v3M10.5 4.5h3"/>'],
+    ["perang-kapal", "Perang Kapal Mahakam", "Sembunyikan armada, tebak letak kapal lawan.", "1–2 online", "Papan", '<path d="M3 15h18l-2.5 5h-13zM7 15v-4h8l2 4M10 11V6l4 2.5L10 11"/>'],
     ["pasangan", "Pasangan Koi", "Buka dua kartu, cari yang sama.", "1–2 pemain", "Teka-teki", '<rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/><path d="M7 10v4M17 10v4"/>'],
     ["sudoku", "Sudoku Teh", "Isi angka 1 sampai 9.", "Sendiri", "Teka-teki", '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>'],
     ["jendral", "Jendral", "Adu tinggi kartu, habiskan duluan.", "Lawan komputer", "Kartu", '<rect x="3" y="7" width="9" height="13" rx="2"/><path d="M9 4h9a2 2 0 0 1 2 2v11"/><path d="M7.5 10.5l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z"/>'],
+    ["warna-kedai", "Warna Kedai", "Cocokkan rasa atau angka, habiskan duluan.", "Lawan komputer", "Kartu", '<rect x="3" y="5" width="8" height="12" rx="2"/><rect x="13" y="7" width="8" height="12" rx="2"/><path d="M7 9v4M15.5 13h3M17 11.5v3"/>'],
     ["solitaire", "Solitaire Kopitiam", "Susun kartu dari As sampai Raja.", "Sendiri", "Kartu", '<rect x="4" y="6" width="10" height="14" rx="2"/><path d="M8 4h10a2 2 0 0 1 2 2v12"/><path d="M9 11l1.5 2.5L9 16l-1.5-2.5z"/>']
   ];
-  var KELOMPOK = ["Papan", "Teka-teki", "Kartu", "Mahjong"], KUNCI = "kk_rak_ada_3";
+  var KELOMPOK = ["Papan", "Teka-teki", "Kartu", "Mahjong"], KUNCI = "kk_rak_ada_4";
   var ada = null, pil = "Semua", mahjong = "", cek = null;
   var sb = null, pj = { lingkup: "bulan", data: {}, kapan: {}, sedang: null }, PJ_SEGAR = 60000;
   try { ada = JSON.parse(sessionStorage.getItem(KUNCI)); } catch (e) {}
