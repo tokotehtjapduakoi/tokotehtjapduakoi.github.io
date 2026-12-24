@@ -6,7 +6,7 @@
   "use strict";
   var CONFIG = {
     hadiah: false,              // skor tidak bisa ditukar apa pun
-    daun: "sekop",              // DITANYAKAN: "sekop" | "keriting"
+    daun: "keriting",           // pemilik 24 Des: "daun itu keriting"
     urutSamaGambar: true,       // DITANYAKAN: melawan urut harus gambar yang sama
     urutSamaPanjang: true,      // DITANYAKAN: melawan urut harus sama panjang; false = boleh lebih panjang
     awalSatuan: true,           // tebakan: pembuka 3 daun keluar sendirian; false = boleh di dalam kombinasi
@@ -166,7 +166,7 @@
   function urutanSelesai(s) { return s.selesai.slice(); }
 
   /* ---------- simpanan: benih + langkah, diputar ulang lewat aturan yang sama (52 kartu unik dengan sendirinya) ---------- */
-  function keSimpanan(s) { return { v: 1, benih: s.benih, n: s.n, langkah: s.langkah }; }
+  function keSimpanan(s) { return { v: 2, benih: s.benih, n: s.n, langkah: s.langkah }; }
   function dariSimpanan(d, aturan) {
     if (!d || typeof d !== "object" || !Number.isInteger(d.benih) || d.benih < 0 || d.benih > 4294967295 || !Array.isArray(d.langkah) || d.langkah.length > LANGKAH_MAKS) return null;
     var s = bagi(d.benih, d.n, aturan), i, h;

@@ -39,14 +39,14 @@ test("CONFIG.sisaBertiga: terbuka = 17 kartu + 1 dibuka di meja", () => {
 test("CONFIG.sisaBertiga: diambil = pemegang daun terkecil mendapat kartu ke-18", () => {
   for (let b = 1; b < 200; b++) {
     const s = J.bagi(b, 3, KW({ sisaBertiga: "diambil" })); assert.equal(s.sisa.length, 0); assert.equal(s.tangan[s.giliran].length, 18);
-    assert.ok(s.tangan[s.giliran].includes(s.wajib)); assert.equal(s.wajib, k("3s")[0]); assert.ok(J.utuh(s));
+    assert.ok(s.tangan[s.giliran].includes(s.wajib)); assert.equal(s.wajib, k("3k")[0]); assert.ok(J.utuh(s));
   }
 });
 test("bertiga dan sisanya 3 daun: pemegang daun terkecil yang mulai dengan kartu itu", () => {
   let ketemu = 0;
   for (let b = 1; b < 600; b++) {
-    const s = J.bagi(b, 3); if (s.sisa[0] !== k("3s")[0]) continue; ketemu++;
-    const daun = s.tangan.flat().filter((c) => J.gambar(c) === 0), min = Math.min(...daun);
+    const s = J.bagi(b, 3); if (s.sisa[0] !== k("3k")[0]) continue; ketemu++;
+    const daun = s.tangan.flat().filter((c) => J.gambar(c) === 2), min = Math.min(...daun);
     assert.equal(s.wajib, min); assert.ok(s.tangan[s.giliran].includes(min));
   }
   assert.ok(ketemu > 0);
@@ -55,7 +55,7 @@ test("bertiga dan sisanya 3 daun: pemegang daun terkecil yang mulai dengan kartu
 /* ---------- pembuka ---------- */
 test("pemegang 3 daun jalan duluan dan wajib mengeluarkannya", () => {
   for (let b = 1; b < 40; b++) {
-    const s = J.bagi(b, 4), p = s.giliran, d3 = k("3s")[0]; assert.ok(s.tangan[p].includes(d3));
+    const s = J.bagi(b, 4), p = s.giliran, d3 = k("3k")[0]; assert.ok(s.tangan[p].includes(d3));
     assert.deepEqual(J.semuaLangkah(s, p), [[d3]]);
     assert.equal(J.sah(s, p, [s.tangan[p].find((c) => c !== d3)]).alasan, "wajib");
     assert.equal(J.lewat(s, p).ok, false); assert.equal(J.main(s, (p + 1) % 4, [d3]).alasan, "giliran");
@@ -233,7 +233,7 @@ test("400 permainan acak, semua gabungan aturan: selalu selesai, 52 kartu selalu
 /* ---------- komputer ---------- */
 const TINGKAT = ["mudah", "sedang", "sulit"];
 test("komputer hanya menerima kartunya sendiri dan yang sudah terbuka", () => {
-  const s = J.bagi(11, 4), t = jalan(s, s.giliran, HURUF[0] + "s"), p = t.giliran, v = J.pandangan(t, p);
+  const s = J.bagi(11, 4), t = jalan(s, s.giliran, HURUF[0] + "k"), p = t.giliran, v = J.pandangan(t, p);
   assert.deepEqual(v.tangan[p], t.tangan[p]); v.tangan.forEach((x, i) => { if (i !== p) assert.equal(x, null); });
   assert.deepEqual(v.jumlah, t.tangan.map((x) => x.length)); assert.equal("benih" in v, false, "benih membocorkan semua kartu"); assert.equal("langkah" in v, false);
   const angka = JSON.stringify([v.sisa, v.buang, v.meja, v.tumpukan]); assert.equal(angka, JSON.stringify([t.sisa, t.buang, t.meja, t.tumpukan]));
