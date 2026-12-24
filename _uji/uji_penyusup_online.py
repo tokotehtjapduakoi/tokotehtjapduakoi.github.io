@@ -74,34 +74,38 @@ try:
     def bersih(g): return [q for q in g if "ERR_FAILED" not in q and "Failed to load resource" not in q and "navigator.vibrate" not in q]
 
     with sync_playwright() as p:
-        if REKAM:  # empat jendela berdampingan: 2 penyusup dan 2 kru, direkam bersamaan
-            brs = [p.chromium.launch(channel="msedge", headless=False, args=[f"--window-position={20 + k * 330},40", "--window-size=420,930", "--disable-backgrounding-occluded-windows", "--disable-features=CalculateNativeWinOcclusion"]) for k in range(4)]
+        if REKAM:  # dua jendela berdampingan: kiri Penyusup (tuan rumah), kanan Kru; lima pemain lain titipan
+            brs = [p.chromium.launch(channel="msedge", headless=False, args=[f"--window-position={40 + k * 480},40", "--window-size=420,930", "--disable-backgrounding-occluded-windows", "--disable-features=CalculateNativeWinOcclusion"]) for k in range(2)]
             vid = lambda i: dict(record_video_dir=str(GAMBAR / "vid" / str(i)), record_video_size={"width": 390, "height": 844}); hp, mulai = [], []
-            hp.append(buka(brs[0], 0, 390, 844, "dark", **vid(0))); mulai.append(time.time()); kode = buat(hp[0])
-            for i in (1, 2, 3): hp.append(buka(brs[i], i, 390, 844, "dark", "?ruang=" + kode, **vid(i))); mulai.append(time.time()); hp[i].wait_for_selector("#py-kursi")
-            for i in (4, 5, 6): titip(i, "py_ruang_masuk", p_kode=kode)
-            hp[0].wait_for_selector("[data-ruang=mulai]:not([disabled])"); hp[0].wait_for_timeout(2600); hp[0].click("[data-ruang=mulai]"); rid = sql("select id from py_rooms")[0]["id"]
-            tunggu(hp, "peran"); peran([1, 1, 2, 0, 3, 0, 0]); hp[0].wait_for_timeout(4600)
-            for x in hp:
-                t = x.locator("#py-intip"); b = t.bounding_box(); x.mouse.move(b["x"] + 150, b["y"] + 60); x.mouse.down()
-            hp[0].wait_for_timeout(2600); [x.mouse.up() for x in hp]; hp[0].wait_for_timeout(500); [x.click("#py-paham") for x in hp]
-            no = lambda: G()["no"]
-            for i in (4, 5, 6): titip(i, "py_siap", p_ruang=rid, p_nomor=no())
-            sql("update py_games set hari = 1"); tunggu(hp, "malam"); hp[0].wait_for_timeout(7000)
-            for x, k in zip(hp, (5, 5, 0, 1)): x.click(f".py-orang[data-k='{k}']"); x.wait_for_timeout(200)
-            for x in hp: x.click("#py-kunci"); x.wait_for_timeout(250)
-            hp[0].wait_for_timeout(600); n = no(); [titip(i, "py_ketuk", p_ruang=rid, p_nomor=n, p_kursi=k) for i, k in ((4, 2), (5, 0), (6, 1))]
-            tunggu(hp, "pagi"); hp[0].wait_for_timeout(5200); t = hp[2].locator("#py-intip"); b = t.bounding_box(); hp[2].mouse.move(b["x"] + 150, b["y"] + 25); hp[2].mouse.down(); hp[0].wait_for_timeout(1800); hp[2].mouse.up()
-            tunggu(hp, "debat"); hp[0].wait_for_timeout(2600); hp[2].click("[data-aksi=reaksi][data-n='0']"); hp[0].wait_for_timeout(700); hp[0].click("[data-aksi=reaksi][data-n='1']"); hp[0].wait_for_timeout(4200); hp[0].click("[data-aksi=lanjut]"); tunggu(hp, "pilih"); hp[0].wait_for_timeout(2600)
-            sql("update py_games set hidup[7] = true"); [x.click(f".py-orang[data-k='{k}']") for x, k in zip(hp, (6, 0, 0, 0))]; hp[0].wait_for_timeout(500); [x.click("#py-kunci") for x in hp]
-            n = no(); hidup = G()["hidup"]; [titip(i, "py_ketuk", p_ruang=rid, p_nomor=n, p_kursi=0) for i in (4, 5, 6) if hidup[i]]
-            tunggu(hp, "putusan"); hp[0].wait_for_timeout(5200); g = G()  # langsung ke akhir supaya videonya pendek
-            sql("update py_games set fase = 'pilih', hari = 2, pilih = array_fill(null::smallint, array[10]), batas = now() + interval '30 seconds', no = no + 1"); sql("update py_rooms set versi = versi + 1"); tunggu(hp[1:], "pilih"); hp[1].wait_for_timeout(1800); n = no()
-            pilih(hp[1], 2); pilih(hp[2], 1); pilih(hp[3], 1); hidup = G()["hidup"]; [titip(i, "py_ketuk", p_ruang=rid, p_nomor=n, p_kursi=1) for i in (4, 5, 6) if hidup[i]]
-            tunggu(hp, "tamat"); hp[0].wait_for_timeout(5000)
-            print("ringan:", [x.evaluate("document.documentElement.classList.contains('gm-ringan')") for x in hp], "| selisih mulai:", [round(t - mulai[0], 2) for t in mulai])
+            for i in range(2):  # laptop yang sibuk memicu mode ringan di 1,5 detik pertama: muat ulang sampai lolos
+                hp.append(buka(brs[i], i, 390, 844, "dark", **vid(i))); mulai.append(time.time())
+                for _ in range(6):
+                    hp[i].wait_for_timeout(2200)
+                    if not hp[i].evaluate("document.documentElement.classList.contains('gm-ringan')"): break
+                    hp[i].reload()
+            a, b = hp; jeda = lambda d: a.wait_for_timeout(d); lain = range(2, 7)
+            def lama(d=90): sql(f"update py_games set batas = now() + interval '{d} seconds'")  # laptop sibuk: fase tidak boleh keburu habis
+            def titipan(fn, pilihan=None):
+                g = G(); [titip(i, fn, p_ruang=rid, p_nomor=g["no"], **({} if pilihan is None else {"p_kursi": pilihan[i]})) for i in lain if g["hidup"][i]]
+            jeda(1500); kode = buat(a); print("MULAI", round(time.time() - mulai[0], 1), round(time.time() - mulai[1], 1)); jeda(800)
+            b.click("#py-online [data-ruang=pilih]"); b.fill("#py-kode", kode); b.click("#py-masuk button"); b.wait_for_selector("#py-kursi")
+            for i in lain: titip(i, "py_ruang_masuk", p_kode=kode); jeda(250)
+            jeda(2600); a.click("[data-ruang=mulai]"); tunggu(hp, "peran"); rid = sql("select id from py_rooms")[0]["id"]; peran([1, 0, 2, 3, 1, 0, 0]); lama(); jeda(4600)
+            for x in hp: t = x.locator("#py-intip").bounding_box(); x.mouse.move(t["x"] + 150, t["y"] + 60); x.mouse.down()
+            jeda(2800); [x.mouse.up() for x in hp]; jeda(600); [x.click("#py-paham") for x in hp]; titipan("py_siap")
+            for malam in (1, 2):
+                tunggu(hp, "malam"); lama(); jeda(7000 if malam == 1 else 2500); a.click(".py-orang[data-k='5']"); b.click(".py-orang[data-k='4']"); jeda(700); a.click("#py-kunci"); b.click("#py-kunci"); jeda(1300)
+                titipan("py_ketuk", {2: 0 if malam == 1 else 1, 3: 6 if malam == 1 else 2, 4: 5, 5: 0, 6: 0}); tunggu(hp, "pagi"); jeda(5500); a.click("[data-aksi=lanjut]"); tunggu(hp, "debat"); lama(110); jeda(2600)
+                b.click("[data-aksi=reaksi][data-n='0']"); jeda(3200 if malam == 1 else 1200); a.click("[data-aksi=reaksi][data-n='1']"); jeda(4300); a.click("[data-aksi=lanjut]"); tunggu(hp, "pilih"); lama(); jeda(2600)
+                a.click(".py-orang[data-k='1']"); b.click(".py-orang[data-k='" + ("3" if malam == 1 else "0") + "']"); jeda(600); a.click("#py-kunci"); b.click("#py-kunci"); jeda(900)
+                titipan("py_ketuk", {2: 0, 3: 0, 4: 1, 5: -1, 6: -1} if malam == 1 else {2: 0, 3: 0, 4: 1, 5: 0, 6: 0})
+                tunggu(hp, "putusan"); jeda(6500)
+                if malam == 1: a.click("[data-aksi=lanjut]")
+            # penyusup terakhir pergi dari permainan: langsung ke ringkasan supaya videonya pendek
+            titip(4, "py_ruang_keluar", p_ruang=rid); tunggu(hp, "tamat"); jeda(4500); [x.mouse.wheel(0, 620) for x in hp]; jeda(3000)
+            print("ringan:", [x.evaluate("document.documentElement.classList.contains('gm-ringan')") for x in hp])
             for i, x in enumerate(hp): f = x.video.path(); x.context.close(); print("VIDEO", i, f)
-            [b.close() for b in brs]; raise SystemExit(0)
+            [x.close() for x in brs]; raise SystemExit(0)
 
         br = p.chromium.launch(channel="msedge")
         t = buka(br, 0, 390, 844, "dark", tamu=True); rapi(t, "0-lobi-gelap-390"); t.click("#py-online [data-ruang=pilih]"); t.wait_for_selector("text=Masuk Kolam dulu"); rapi(t, "0-tamu"); cek(not t.galat, f"tamu: 0 galat {t.galat[:2]}"); t.context.close()
