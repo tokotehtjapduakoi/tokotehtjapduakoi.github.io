@@ -39,7 +39,7 @@ begin
   if v_uid is null or not exists (select 1 from kk_members where user_id = v_uid) then return jsonb_build_object('ok', false, 'alasan', 'masuk'); end if;
   if exists (select 1 from kk_staff where user_id = v_uid) then return jsonb_build_object('ok', false, 'alasan', 'kru'); end if;
   if p_permainan is null or p_permainan !~ '^[A-Za-z0-9_-]{8,40}$'
-     or p_game is null or p_game <> all (array['congklak','pasangan','ular-tangga','lima-lampion','petak-kolam','empat-sejajar','dam','sudoku','balik-kartu','ludo','catur','solitaire','silang-bulat','geser-kolam','ranjau-kolam','mancala','labirin','cari-kata','tebak-huruf','perang-kapal','jendral'])
+     or p_game is null or p_game <> all (array['congklak','pasangan','ular-tangga','lima-lampion','petak-kolam','empat-sejajar','dam','sudoku','balik-kartu','ludo','catur','solitaire','silang-bulat','geser-kolam','ranjau-kolam','mancala','labirin','cari-kata','tebak-huruf','perang-kapal','jendral','warna-kedai'])
      or p_tingkat is null or p_tingkat not between 1 and 3 then return jsonb_build_object('ok', false, 'alasan', 'isi'); end if;
   -- masa bebas main: nota (>= cap_min) diklaim dalam 24 jam terakhir
   if not exists (select 1 from kk_cap_log where member_id = v_uid and at > now() - interval '24 hours') then return jsonb_build_object('ok', false, 'alasan', 'nota'); end if;

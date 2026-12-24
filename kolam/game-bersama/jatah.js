@@ -7,7 +7,7 @@
 (function (g) {
   "use strict";
   var GRATIS = 3, SEHARI = 24 * 3600e3, K_JATAH = "kk_game_jatah", K_ANTRE = "kk_game_antre", ANTRE_MAKS = 10;
-  var GAME = ["congklak", "pasangan", "ular-tangga", "lima-lampion", "petak-kolam", "empat-sejajar", "dam", "sudoku", "balik-kartu", "ludo", "catur", "solitaire", "silang-bulat", "geser-kolam", "ranjau-kolam", "mancala", "labirin", "cari-kata", "tebak-huruf", "perang-kapal", "jendral"];
+  var GAME = ["congklak", "pasangan", "ular-tangga", "lima-lampion", "petak-kolam", "empat-sejajar", "dam", "sudoku", "balik-kartu", "ludo", "catur", "solitaire", "silang-bulat", "geser-kolam", "ranjau-kolam", "mancala", "labirin", "cari-kata", "tebak-huruf", "perang-kapal", "jendral", "warna-kedai"];
 
   function gudang(o) { try { return (o && o.gudang) || g.localStorage || null; } catch (e) { return null; } }
   function kini(o) { return (o && o.kini) || Date.now(); }
