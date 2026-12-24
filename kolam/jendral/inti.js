@@ -12,15 +12,13 @@
     awalSatuan: true,           // tebakan: pembuka 3 daun keluar sendirian; false = boleh di dalam kombinasi
     sepasangSendiri: false,     // tebakan: sepasang tidak bisa berdiri sendiri
     sisaBertiga: "terbuka",     // tebakan: "terbuka" = kartu ke-52 dibuka di meja | "diambil" = diambil pemegang daun terkecil
-    tembakSatuanSaja: true,     // tebakan: nembak 2 hanya terhadap satuan 2; false = juga kombinasi yang memuat 2
-    tembakDibalas: true,        // tebakan: tembakan bisa dibalas empat sama yang lebih tinggi
-    lewatBolehNembak: false,    // tebakan: yang sudah lewat tidak boleh menembak
     empatMulai: false,          // tebakan: empat sama tidak bisa dipakai memulai
     urutBerputar: false,        // tebakan: A-2-3 dan 2-3-4 bukan urut (K-A-2 selalu boleh)
     penerus: "kanan",           // tebakan: pemenang putaran yang kartunya habis diganti "kanan" = orang di kanannya | "pelawan" = pelawan terakhir
     lanjutSampaiSatu: true      // tebakan: main terus sampai tinggal satu orang; false = berhenti begitu ada Jendral
   };
   var GAMBAR = ["sekop", "hati", "keriting", "wajik"], DUA = 12, LANGKAH_MAKS = 1500;
+  var TINGKAT_DUA = [3, 2, 0, 1]; // pemilik 24 Des: 2 keriting < 2 wajik < 2 hati < 2 sekop (indeks = nomor gambar); hanya untuk kartu 2
   function kartu(gb, an) { return gb * 13 + an; }
   function gambar(c) { return Math.floor(c / 13); }
   function angka(c) { return c % 13; }
@@ -45,7 +43,7 @@
       sisa = [];
     }
     return { benih: benih, n: n, aturan: aturan, tangan: tangan, sisa: sisa, buang: [], giliran: mulai, wajib: wajib,
-      meja: null, tumpukan: [], lewat: tangan.map(function () { return 0; }), selesai: [], tamat: false, langkah: [] };
+      meja: null, tembak: false, tumpukan: [], lewat: tangan.map(function () { return 0; }), selesai: [], tamat: false, langkah: [] };
   }
   function utuh(s) {
     var a = [].concat.apply([], s.tangan).concat(s.sisa, s.buang);
@@ -85,13 +83,10 @@
     if (b.alasan) return tolak(b.alasan);
     var ya = function (j) { if (j) b.jenis = j; return { ok: true, kombo: b }; };
     if (!M) return empat && !A.empatMulai ? tolak("empat") : ya();
-    if (M.jenis === "tembak") {
-      if (!A.tembakDibalas) return tolak("tembak-habis");
-      return !empat ? tolak("tembak-empat") : b.tinggi > M.tinggi ? ya("tembak") : tolak("rendah");
-    }
-    if (empat && M.jenis !== "empat") return M.dua && (M.jenis === "satuan" || !A.tembakSatuanSaja) ? ya("tembak") : tolak("tembak");
-    if (s.lewat[p] === 2) return tolak("lewat");
-    if (M.jenis === "satuan" && M.tinggi === DUA) return tolak("rendah-2");
+    if (s.tembak) return empat ? ya("tembak") : tolak("tembak-empat");
+    var dua = M.jenis === "satuan" && M.tinggi === DUA;
+    if (empat && M.jenis !== "empat") return tolak(dua ? "tembak-nanti" : "tembak");
+    if (dua) return b.jenis === "satuan" && b.tinggi === DUA && TINGKAT_DUA[b.gambar] > TINGKAT_DUA[M.gambar] ? ya() : tolak("rendah-2");
     if (b.jenis !== M.jenis) return tolak("bentuk-beda");
     if ((b.jenis === "satuan" || (b.jenis === "urut" && A.urutSamaGambar)) && b.gambar !== M.gambar) return tolak("gambar");
     if (b.jenis === "urut" && (A.urutSamaPanjang ? b.panjang !== M.panjang : b.panjang < M.panjang)) return tolak("panjang");
@@ -122,9 +117,15 @@
   /* ---------- main / lewat ---------- */
   function aktif(s, p) { return s.selesai.indexOf(p) < 0; }
   function kanan(s, p, cocok) { for (var i = 1; i <= s.n; i++) { var q = (p + i) % s.n; if (cocok(q)) return q; } return -1; }
+  function pegangEmpat(t) { return t.some(function (c) { return t.filter(function (x) { return angka(x) === angka(c); }).length === 4; }); }
   // Giliran berikutnya sesudah p; tidak ada lagi yang bisa melawan = putaran habis. Mengembalikan pemenang putaran atau -1.
   function lanjut(s, p) {
-    var w = s.meja.pemain, q = kanan(s, p, function (x) { return x !== w && aktif(s, x) && s.lewat[x] !== 1; });
+    var w = s.meja.pemain, bisa = function (x) { return x !== w && aktif(s, x) && !s.lewat[x] && (!s.tembak || pegangEmpat(s.tangan[x])); };
+    var q = s.meja.jenis === "tembak" ? -1 : kanan(s, p, bisa); // tembakan pertama langsung memenangkan putaran
+    // 2 sudah tidak ditinggikan lagi: pemegang empat sama, termasuk yang tadi lewat, ditanya bergiliran dari kanan pemilik 2
+    if (q < 0 && !s.tembak && s.meja.jenis === "satuan" && s.meja.tinggi === DUA) {
+      s.tembak = true; s.lewat = s.lewat.map(function () { return 0; }); q = kanan(s, w, bisa);
+    }
     if (q >= 0) { s.giliran = q; return -1; }
     q = w;
     if (!aktif(s, w)) {
@@ -132,7 +133,7 @@
       if (s.aturan.penerus === "pelawan") s.tumpukan.forEach(function (t) { if (aktif(s, t.pemain)) q = t.pemain; });
       if (q < 0) q = kanan(s, w, function (x) { return aktif(s, x); });
     }
-    s.giliran = q; s.meja = null; s.tumpukan = []; s.lewat = s.lewat.map(function () { return 0; });
+    s.giliran = q; s.meja = null; s.tembak = false; s.tumpukan = []; s.lewat = s.lewat.map(function () { return 0; });
     return w;
   }
   // { ok, s, kombo, habis, pemenang } ; pemenang = pemain yang memenangkan putaran, -1 bila putaran belum habis.
@@ -141,9 +142,8 @@
     s = salin(s); kk = urutkan(kk);
     s.tangan[p] = s.tangan[p].filter(function (c) { return kk.indexOf(c) < 0; });
     s.buang = s.buang.concat(kk); s.wajib = -1; s.langkah.push(kk);
-    s.meja = Object.assign({}, h.kombo, { pemain: p, kartu: kk, dua: kk.some(function (c) { return angka(c) === DUA; }) });
+    s.meja = Object.assign({}, h.kombo, { pemain: p, kartu: kk });
     s.tumpukan.push({ pemain: p, kartu: kk });
-    if (s.aturan.lewatBolehNembak && s.meja.dua && s.meja.jenis !== "tembak") s.lewat = s.lewat.map(function (x) { return x ? 2 : 0; });
     var habis = !s.tangan[p].length, w = -1;
     if (habis) {
       s.selesai.push(p);
@@ -166,7 +166,7 @@
   function urutanSelesai(s) { return s.selesai.slice(); }
 
   /* ---------- simpanan: benih + langkah, diputar ulang lewat aturan yang sama (52 kartu unik dengan sendirinya) ---------- */
-  function keSimpanan(s) { return { v: 2, benih: s.benih, n: s.n, langkah: s.langkah }; }
+  function keSimpanan(s) { return { v: 3, benih: s.benih, n: s.n, langkah: s.langkah }; }
   function dariSimpanan(d, aturan) {
     if (!d || typeof d !== "object" || !Number.isInteger(d.benih) || d.benih < 0 || d.benih > 4294967295 || !Array.isArray(d.langkah) || d.langkah.length > LANGKAH_MAKS) return null;
     var s = bagi(d.benih, d.n, aturan), i, h;
@@ -179,7 +179,7 @@
   // Yang boleh dilihat pemain p: kartunya sendiri dan semua yang sudah terbuka. Tangan lawan null, benih tidak ikut.
   function pandangan(s, p) {
     return salin({ aku: p, n: s.n, aturan: s.aturan, tangan: s.tangan.map(function (t, i) { return i === p ? t : null; }), jumlah: s.tangan.map(function (t) { return t.length; }),
-      sisa: s.sisa, buang: s.buang, giliran: s.giliran, wajib: s.wajib, meja: s.meja, tumpukan: s.tumpukan, lewat: s.lewat, selesai: s.selesai, tamat: s.tamat });
+      sisa: s.sisa, buang: s.buang, giliran: s.giliran, wajib: s.wajib, meja: s.meja, tembak: s.tembak, tumpukan: s.tumpukan, lewat: s.lewat, selesai: s.selesai, tamat: s.tamat });
   }
   function buangDari(t, kk) { return t.filter(function (c) { return kk.indexOf(c) < 0; }); }
   // Kira-kira berapa kali jalan lagi sampai tangan habis. harga(kartu) = beban satu kartu lepas.
@@ -213,8 +213,8 @@
       }
       return true;
     }
-    if (b.jenis === "satuan") { for (r = 0; r < 13; r++) if (ada(r, 4)) return false; return true; }
-    for (r = b.tinggi + 1; r < 13; r++) if (ada(r, b.jenis === "tembak" || b.jenis === "empat" ? 4 : b.jenis === "pasang" ? 2 : 3)) return false;
+    if (b.jenis === "satuan") { if (U.some(function (c) { return angka(c) === DUA && TINGKAT_DUA[gambar(c)] > TINGKAT_DUA[b.gambar]; })) return false; for (r = 0; r < 13; r++) if (ada(r, 4)) return false; return true; }
+    for (r = b.tinggi + 1; r < 13; r++) if (ada(r, b.jenis === "empat" ? 4 : b.jenis === "pasang" ? 2 : 3)) return false;
     return true;
   }
   // Angka bobot dipilih dari 1200 permainan tiruan per gabungan: melawan Mudah berempat, Sedang menang 32%, Sulit 38% (adil = 25%).

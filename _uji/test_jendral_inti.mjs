@@ -150,29 +150,38 @@ test("CONFIG.urutSamaPanjang: harus sama panjang, atau boleh lebih panjang; lebi
   s = jalan(meja(["6s 7s 8s 9s 4h", "10s Js Qs 3h", ISI], { aturan: KW({ urutSamaPanjang: false }) }), 0, "6s 7s 8s 9s"); tolak(s, 1, "10s Js Qs", "panjang");
 });
 
-/* ---------- nembak 2 ---------- */
-test("nembak 2: empat sama mengalahkan satuan 2, tidak bisa untuk kartu lain", () => {
-  const t = ["2s Ks 4h", "5s 5h 5k 5w 9h", "6s 6h 6k 6w 9k", "4s 4k 4w 8h"];
-  let s = jalan(meja(t), 0, "2s"); boleh(s, 1, "5s 5h 5k 5w"); tolak(s, 1, "9h", "rendah-2");
-  s = jalan(s, 1, "5s 5h 5k 5w"); assert.equal(s.meja.jenis, "tembak"); boleh(s, 2, "6s 6h 6k 6w");
-  s = jalan(meja(t), 0, "Ks"); tolak(s, 1, "5s 5h 5k 5w", "tembak");
+/* ---------- kartu 2 dan nembak (pemilik 24 Des) ---------- */
+const DUA4 = ["2k Ks 4h", "2w 9h 9k", "2h 8h 8k", "2s 7h 7k"];
+test("2 ditinggikan 2 bergambar lebih tinggi: keriting < wajik < hati < sekop", () => {
+  let s = jalan(meja(DUA4), 0, "2k"); tolak(s, 1, "9k", "rendah-2"); s = jalan(jalan(jalan(s, 1, "2w"), 2, "2h"), 3, "2s");
+  assert.equal(s.giliran, 0); assert.equal(s.meja.pemain, 3);
+  s = jalan(meja(["2s 4h", "2k 2w 2h 9h", ISI]), 0, "2s"); ["2k", "2w", "2h"].forEach((x) => tolak(s, 1, x, "rendah-2"));
+  tolak(jalan(meja(["Kk 4h", "2w 9h", ISI]), 0, "Kk"), 1, "2w", "gambar"); // selain 2 tetap harus segambar
 });
-test("CONFIG.tembakDibalas: tembakan bisa dibalas empat sama lebih tinggi, atau tidak bisa", () => {
-  const t = ["2s Ks 4h", "5s 5h 5k 5w 9h", "6s 6h 6k 6w 9k", "3s 3h 3k 3w 8h"];
-  let s = jalan(jalan(meja(t), 0, "2s"), 1, "5s 5h 5k 5w"); boleh(s, 2, "6s 6h 6k 6w"); s = lewat(s, 2).s; tolak(s, 3, "3s 3h 3k 3w", "rendah");
-  s = jalan(jalan(meja(t, { aturan: KW({ tembakDibalas: false }) }), 0, "2s"), 1, "5s 5h 5k 5w"); tolak(s, 2, "6s 6h 6k 6w", "tembak-habis");
+test("nembak baru boleh sesudah tidak ada lagi yang meninggikan 2, juga oleh yang tadi sudah lewat", () => {
+  const E = "5s 5h 5k 5w", t = ["2k Ks 4h", E + " 9h", "2h 8h 8k", "4s 4k 4w 8w"];
+  let s = jalan(meja(t), 0, "2k"); tolak(s, 1, E, "tembak-nanti"); s = lewat(s, 1).s; s = jalan(s, 2, "2h");
+  s = lewat(s, 3).s; assert.equal(s.tembak, false); const h = lewat(s, 0); s = h.s;
+  assert.equal(h.pemenang, -1); assert.equal(s.tembak, true); assert.equal(s.giliran, 1); assert.equal(s.meja.pemain, 2);
+  assert.equal(J.pandangan(s, 1).tembak, true); tolak(s, 1, "9h", "tembak-empat"); assert.deepEqual(J.semuaLangkah(s, 1), [k(E).sort((a, b) => a - b)]);
+  const m = J.main(s, 1, k(E)); assert.equal(m.ok, true); assert.equal(m.kombo.jenis, "tembak"); assert.equal(m.pemenang, 1);
+  assert.equal(m.s.giliran, 1); assert.equal(m.s.meja, null); assert.equal(m.s.tembak, false);
 });
-test("CONFIG.tembakSatuanSaja: hanya satuan 2, atau juga kombinasi yang memuat 2", () => {
-  const t = ["2s 2h 2k 4h", "5s 5h 5k 5w 9h", ISI];
-  tolak(jalan(meja(t), 0, "2s 2h 2k"), 1, "5s 5h 5k 5w", "tembak");
-  boleh(jalan(meja(t, { aturan: KW({ tembakSatuanSaja: false }) }), 0, "2s 2h 2k"), 1, "5s 5h 5k 5w");
+test("pemegang empat sama boleh tidak menembak: pemilik 2 terakhir menang putaran", () => {
+  let s = jalan(meja(["2s Ks 4h", "5s 5h 5k 5w 9h", ISI]), 0, "2s"); s = lewat(lewat(s, 1).s, 2).s; assert.equal(s.giliran, 1); assert.equal(s.tembak, true);
+  const h = lewat(s, 1); assert.equal(h.pemenang, 0); assert.equal(h.s.giliran, 0); assert.equal(h.s.tembak, false); assert.deepEqual(h.s.lewat, [0, 0, 0]);
 });
-test("CONFIG.lewatBolehNembak: yang sudah lewat tidak boleh menembak, atau boleh menembak saja", () => {
-  const t = ["4s 2s 7h", "5s 5h 5k 5w Ks", "6s 9h 9k"];
-  const sampai2 = (s) => jalan(jalan(lewat(jalan(s, 0, "4s"), 1).s, 2, "6s"), 0, "2s");
-  let s = sampai2(meja(t)); assert.equal(s.giliran, 2); assert.equal(J.sah(s, 1, k("5s 5h 5k 5w")).alasan, "lewat");
-  s = sampai2(meja(t, { aturan: KW({ lewatBolehNembak: true }) })); assert.equal(s.giliran, 1);
-  boleh(s, 1, "5s 5h 5k 5w"); tolak(s, 1, "Ks"); s = lewat(s, 1).s; assert.equal(s.giliran, 2);
+test("dua orang pegang empat sama: ditanya bergiliran dari kanan pemilik 2, penembak pertama yang menang", () => {
+  const t = ["2s Ks 4h", "6s 6h 6k 6w 9h", "5s 5h 5k 5w 9k"]; let s = lewat(lewat(jalan(meja(t), 0, "2s"), 1).s, 2).s;
+  assert.equal(s.giliran, 1); assert.equal(J.main(s, 1, k("6s 6h 6k 6w")).pemenang, 1);
+  s = lewat(s, 1).s; assert.equal(s.giliran, 2); assert.equal(J.main(s, 2, k("5s 5h 5k 5w")).pemenang, 2);
+});
+test("tidak ada yang pegang empat sama: putaran langsung habis", () => {
+  const h = lewat(lewat(jalan(meja(["2s Ks 4h", "9h 9k", ISI]), 0, "2s"), 1).s, 2); assert.equal(h.pemenang, 0); assert.equal(h.s.tembak, false);
+});
+test("empat sama tidak bisa untuk selain satuan 2", () => {
+  const E = "5s 5h 5k 5w"; tolak(jalan(meja(["Ks 4h", E + " 9h", ISI]), 0, "Ks"), 1, E, "tembak");
+  const s = jalan(meja(["2s 2h 2k 4h", E + " 9h", ISI]), 0, "2s 2h 2k"); tolak(s, 1, E, "tembak"); assert.equal(lewat(lewat(s, 1).s, 2).pemenang, 0);
 });
 
 /* ---------- habis dan urutan selesai ---------- */
@@ -222,8 +231,8 @@ function mainkan(s, pilih, tiap) {
   assert.deepEqual([...J.urutanSelesai(s)].sort(), s.tangan.map((_, i) => i)); return s;
 }
 test("400 permainan acak, semua gabungan aturan: selalu selesai, 52 kartu selalu utuh", () => {
-  const PILIHAN = { daun: ["sekop", "keriting"], urutSamaGambar: [true, false], urutSamaPanjang: [true, false], sepasangSendiri: [false, true], sisaBertiga: ["terbuka", "diambil"], tembakSatuanSaja: [true, false],
-    tembakDibalas: [true, false], lewatBolehNembak: [false, true], empatMulai: [false, true], urutBerputar: [false, true], penerus: ["kanan", "pelawan"], lanjutSampaiSatu: [true, false], awalSatuan: [true, false] };
+  const PILIHAN = { daun: ["sekop", "keriting"], urutSamaGambar: [true, false], urutSamaPanjang: [true, false], sepasangSendiri: [false, true], sisaBertiga: ["terbuka", "diambil"],
+    empatMulai: [false, true], urutBerputar: [false, true], penerus: ["kanan", "pelawan"], lanjutSampaiSatu: [true, false], awalSatuan: [true, false] };
   for (let b = 1; b <= 400; b++) {
     const r = acak(b), aturan = b <= 200 ? undefined : KW(Object.fromEntries(Object.entries(PILIHAN).map(([a, v]) => [a, v[r() < 0.5 ? 0 : 1]])));
     mainkan(J.bagi(b, 3 + (b % 2), aturan), (s, p) => { const a = J.semuaLangkah(s, p); return s.meja && (!a.length || r() < 0.25) ? null : a[Math.floor(r() * a.length)]; });
