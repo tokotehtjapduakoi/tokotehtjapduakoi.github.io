@@ -1174,16 +1174,21 @@ html.ringan .links .card.is-buka .card__panah { animation: none; }
 @media (max-width: 560px) {
   .nama { margin-top: calc(var(--logo) * .16 + 4px); }
   .kenalan { margin-top: 4px; }
-  .jam-buka { padding: 5px 12px; font-size: .95rem; vertical-align: middle; }
-  .brand .jam-hidup { display: inline-block; vertical-align: middle; margin: 6px 0 0 6px; }
-  .brand .papan-kapur { margin-top: 38px; }
-  .links--bio { margin-top: 16px; }
+  .lokasi-atas { margin-top: 8px; }
+  .jam-buka { padding: 4px 11px; gap: 6px; font-size: .9rem; vertical-align: middle; }
+  .jam-buka svg { width: 16px; height: 16px; }
+  .brand .jam-hidup { display: inline-block; vertical-align: middle; margin: 6px 0 0 8px; font-size: .88rem; }
+  .brand .papan-kapur { margin-top: 50px; }
+  .brand .papan__gantung { top: -40px; height: 30px; }
+  .links--bio { margin-top: 10px; }
 }
 /* 2. ruko lebih hidup: jendela bernapas pelan, lampion berpendar lembut (hanya saat buka) */
-.hero.toko-buka .nyala path { animation: jendela-napas 5s ease-in-out calc(var(--i, 0) * -.7s) infinite alternate; }
-@keyframes jendela-napas { from { opacity: .42; } to { opacity: .62; } }
-.hero.toko-buka .lampu .lt { animation: lampion-pendar 3.4s ease-in-out calc(var(--i, 0) * -.5s) infinite alternate; }
-@keyframes lampion-pendar { from { opacity: .8; } to { opacity: 1; } }
+.hero.toko-buka .nyala path { opacity: .72; animation: jendela-napas 5s ease-in-out calc(var(--i, 0) * -.7s) infinite alternate; }
+.hero.toko-buka .nyala { filter: drop-shadow(0 0 3px rgba(247, 198, 106, .7)); }
+@keyframes jendela-napas { from { opacity: .58; } to { opacity: .86; } }
+.hero.toko-buka .lampu .lt { filter: drop-shadow(0 0 4px rgba(255, 170, 90, .75)); }
+.kaya .hero.toko-buka .lampu .lt { animation: lampion-pendar 3.4s ease-in-out calc(var(--i, 0) * -.5s) infinite alternate; }
+@keyframes lampion-pendar { from { filter: drop-shadow(0 0 3px rgba(255, 170, 90, .55)); } to { filter: drop-shadow(0 0 7px rgba(255, 170, 90, .95)); } }
 @media (prefers-reduced-motion: reduce) { .hero.toko-buka .nyala path, .hero.toko-buka .lampu .lt { animation: none; } }
 /* 3. Teman Tarik ringkas: rincian bonus dilipat */
 .lipat { text-align: left; border: 2px dashed rgba(31, 42, 37, .25); border-radius: 12px; padding: 0 14px; }
