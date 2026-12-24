@@ -1,6 +1,9 @@
 /* Kosmetik game: arena (tampilan papan), set bidak/kartu, dan efek gerak. Tampilan saja, tidak membantu menang.
-   Satu bawaan gratis per kelompok; sisanya terbuka dari cap belanja (GameCap, baca saja).
-   Hak selalu dihitung dari jumlah cap, tidak pernah dari yang tersimpan di HP: pilihan tersimpan diperiksa ulang tiap dipasang.
+   Satu bawaan gratis per kelompok; sisanya terbuka lewat tiga jalan:
+   1. cap belanja (GameCap, baca saja): permanen. Hak dihitung dari jumlah cap di server, pilihan tersimpan diperiksa ulang tiap dipasang.
+   2. nota yang diklaim dalam 24 jam terakhir (GameJatah.bebas, sama dengan bebas main): semua terbuka sampai batasnya. Pilihannya disimpan
+      terpisah (<kunci>-24), jadi pilihan permanen tidak tertimpa. Habis di tengah permainan = berganti sesudah permainan itu.
+   3. coba sekali: satu permainan per tampilan per HP, lihat hak().
    Pakai: var Kos = GameKosmetik.buat({ ket, hias: ".xx-bingkai",
      grup: [{ kunci, awalan, sebutan, daftar: [{ id, nama, tingkat, butuh, efek }], contoh: function (id) { return html dari kode } }],
      efek: { kunci, daftar: [{ id, nama, butuh, ket }] } });
@@ -24,6 +27,125 @@
     { id: "pendar", nama: "Pendar", butuh: 12, ket: "Langkah terakhir berpendar emas." },
     { id: "meriah", nama: "Penutup meriah", butuh: 30, ket: "Kartu hasil berkilau emas di akhir permainan." }
   ];
+
+  /* ---------- hak sementara: nota hari ini + coba sekali (dipakai buat() di bawah dan kolam/catur) ---------- */
+  var K_COBA = "kk_game_coba", K_DEKAT = "kk_game_dekat";
+  /* Umur satu percobaan. 0 = dipilih, menunggu permainan berikutnya · 1 = sedang dipakai main · 2 = permainannya selesai, kartu hasil masih tampil · null = habis.
+     Kejadian: mulai (permainan baru lewat gerbang), papan (papan tampil), ganti (papan langsung diganti papan baru = diulang), tamat (kartu hasil tampil),
+     pergi (papan ditutup), muat (halaman dibuka lagi). */
+  function fase(f, kej) {
+    if (f !== 0 && f !== 1 && f !== 2) return null;
+    if (kej === "mulai") return f ? null : 0;
+    if (kej === "ganti") return f ? null : 1;
+    if (kej === "papan") return 1;             // juga sesudah "tamat" lalu langkah terakhir dibatalkan
+    if (kej === "tamat") return f ? 2 : 0;
+    return f === 2 ? null : f;                 // pergi, muat
+  }
+  // Satu kalimat untuk tampilan terdekat yang kurang 1 atau 2 cap, atau null. cap harus angka dari server.
+  function dekat(daftar, cap) {
+    var b = null;
+    if (typeof cap === "number") daftar.forEach(function (a) { var k = a.butuh - cap; if (k > 0 && k <= 2 && (!b || k < b.k)) b = { k: k, nama: a.nama }; });
+    return b ? "Kurang " + b.k + " cap lagi untuk " + b.nama + "." : null;
+  }
+  /* o = { grup: [{ kunci, awalan, sebutan, daftar }], efek: [{ nama, butuh }], cap: function () { angka | null }, berubah: function () {} }.
+     shortcut: catatan coba sekali hanya ada di HP (localStorage), jadi menghapus data browser atau ganti HP membuatnya bisa dicoba lagi. Cukup selama
+     tampilan tidak bernilai apa-apa; kalau kelak bisa ditukar atau dipamerkan resmi, pindahkan catatannya ke server. */
+  function hak(o) {
+    var R = g.GameRangka, J = g.GameJatah, sampai = null, penuh = false, papan = null, C;
+    var ID = location.pathname.replace(/index\.html$/, "").split("/").filter(Boolean).pop() || "";
+    function jam() { return J && J.jam ? J.jam() : Date.now(); }
+    function nota() { return !!sampai && jam() < sampai; }
+    function punya(x, k) { return Object.prototype.hasOwnProperty.call(x, k); }
+    function objek(x) { return x && typeof x === "object" && !Array.isArray(x) ? x : {}; }
+    function baca() { var d = objek(R.muat(K_COBA)); return { sudah: objek(d.sudah), kini: objek(d.kini) }; }
+    function kunci(G) { return ID + ":" + G.kunci; }
+    function cari(G, id) { return G.daftar.filter(function (a) { return a.id === id; })[0] || null; }
+    // Tampilan yang sedang dicoba di game ini, atau null.
+    function coba(G) { var x = punya(C.kini, kunci(G)) ? objek(C.kini[kunci(G)]) : {}; return [0, 1, 2].indexOf(x.f) >= 0 ? cari(G, x.id) : null; }
+    function geser(kej) {
+      var ubah = false, hilang = false;
+      o.grup.forEach(function (G) {
+        var x = coba(G) && C.kini[kunci(G)], f; if (!x) return;
+        f = fase(x.f, kej); if (f === x.f) return;
+        ubah = true; if (f === null) { delete C.kini[kunci(G)]; hilang = true; } else x.f = f;
+      });
+      if (ubah) R.simpan(K_COBA, C);
+      return hilang;
+    }
+    function boleh(a) { return terbuka(a, o.cap()) || nota(); }
+    function aktif(G) { return coba(G) || (penuh && cari(G, R.muat(G.kunci + "-24"))) || pilih(G.daftar, R.muat(G.kunci), o.cap()); }
+    // Memakai tampilan yang terbuka. Yang permanen dan yang hanya terbuka karena nota disimpan terpisah.
+    function pakai(G, a) {
+      if (!boleh(a)) return false;
+      if (coba(G)) { delete C.kini[kunci(G)]; R.simpan(K_COBA, C); }
+      if (terbuka(a, o.cap())) { R.simpan(G.kunci, a.id); R.hapus(G.kunci + "-24"); } else { R.simpan(G.kunci + "-24", a.id); penuh = true; }
+      o.berubah(); return true;
+    }
+    function bisaCoba(G, a) { return !boleh(a) && !punya(C.sudah, G.awalan + a.id); }
+    function mulaiCoba(G, a) {
+      C = baca(); if (!bisaCoba(G, a)) return false;
+      C.sudah[G.awalan + a.id] = 1; C.kini[kunci(G)] = { id: a.id, f: papan && papan.hidden ? 1 : 0 };
+      if (!R.simpan(K_COBA, C)) { C = baca(); return false; } // tidak bisa dicatat = tidak dicoba, supaya tetap sekali
+      o.berubah(); return true;
+    }
+    function syarat(a) { var c = o.cap(); return "Butuh " + a.butuh + " cap belanja." + (c == null ? "" : " Kamu punya " + c + ", kurang " + (a.butuh - c) + "."); }
+    function terkunci(a) { return a.nama + " masih terkunci. " + (o.cap() == null ? "Masuk ke Kolam Koi dulu untuk melihat capmu." : syarat(a)); }
+    function sampaiPukul() { return "Terbuka sampai " + (J && J.pukul ? J.pukul(sampai, jam()) : "besok") + "."; }
+    function ket(G, a) {
+      var dicoba = coba(G), ini = aktif(G) === a;
+      if (dicoba === a) return "Dicoba untuk 1 permainan";
+      if (!boleh(a)) return ini ? "Sedang dipakai" : syarat(a) + (bisaCoba(G, a) ? "" : " Sudah pernah dicoba.");
+      if (a.butuh && !terbuka(a, o.cap())) return (ini ? "Sedang dipakai. " : "") + sampaiPukul();
+      return ini ? "Sedang dipakai" : a.butuh ? "Terbuka. Ketuk untuk memakai." : "Gratis untuk semua.";
+    }
+    function ketEfek(e) { return terbuka(e, o.cap()) ? "Terbuka." : nota() ? sampaiPukul() : syarat(e); }
+    // Baris di bawah judul dialog: berapa capnya, lalu keadaan nota hari ini.
+    function kepala() {
+      return (o.cap() == null ? "Masuk ke Kolam Koi dulu untuk melihat capmu." : "Cap belanjamu sekarang: " + o.cap() + ".") + " " +
+        (nota() ? "Notamu sudah masuk, jadi semua tampilan terbuka sampai " + J.pukul(sampai, jam()) + "." : "Setiap habis klaim nota, semua tampilan terbuka 24 jam.");
+    }
+    // Tombol coba untuk satu tampilan terkunci, atau null. sesudah() dipanggil kalau jadi dicoba.
+    function tombolCoba(G, a, sesudah) {
+      if (!bisaCoba(G, a)) return null;
+      var b = R.el("button", "gm-kos-coba", "Coba untuk 1 permainan"); b.type = "button"; b.setAttribute("aria-label", "Coba " + G.sebutan + " " + a.nama + " untuk 1 permainan");
+      b.onclick = function () {
+        if (!mulaiCoba(G, a)) { R.Bunyi.salah(); R.umumkan(a.nama + " belum bisa dicoba di HP ini."); return; }
+        R.Bunyi.bagus(); R.umumkan(G.sebutan + " " + a.nama + " dicoba untuk 1 permainan."); sesudah();
+      };
+      return b;
+    }
+    // Kabar dekat: paling banyak satu baris per hari per HP, menempel di kartu hasil, tidak pernah jadi dialog.
+    function kabarDekat(kotak) {
+      var semua = []; if (!J || !J.hariWita || kotak.querySelector(".gm-dekat") || document.body.classList.contains("gm-semeja")) return; // kartu pesta cukup satu kabar
+      o.grup.forEach(function (G) { G.daftar.forEach(function (a) { semua.push({ nama: G.sebutan + " " + a.nama, butuh: a.butuh }); }); });
+      (o.efek || []).forEach(function (e) { semua.push({ nama: "Efek " + e.nama, butuh: e.butuh }); });
+      var teks = dekat(semua, o.cap()), hari = J.hariWita(jam());
+      if (!teks || R.muat(K_DEKAT) === hari || !R.simpan(K_DEKAT, hari)) return;
+      var p = R.el("p", "gm-dekat small", teks), tombol = kotak.querySelector(":scope > .btn, :scope > .gm-pilih");
+      if (tombol) kotak.insertBefore(p, tombol); else kotak.appendChild(p);
+    }
+    // Papan = .gm-hasil ada di #app. Semua game memakai pola ini, jadi tidak ada game yang perlu memanggil apa pun.
+    function lihat() {
+      var k = document.querySelector("#app .gm-hasil"), hilang = false;
+      if (!k) { if (papan) hilang = geser("pergi"); papan = null; }
+      else {
+        if (papan && papan !== k) hilang = geser("ganti");
+        var tadi = papan === k && !k.hidden && papan.gmTamat; papan = k;
+        if (k.hidden) { k.gmTamat = false; hilang = geser("papan") || hilang; }
+        else if (!tadi && !k.classList.contains("gp-ronde")) { k.gmTamat = true; geser("tamat"); kabarDekat(k); } // gp-ronde = jeda antar ronde Gaple, permainannya belum selesai
+      }
+      if (hilang) o.berubah();
+    }
+    function terima(s) { sampai = s || null; penuh = nota(); }
+    C = baca(); geser("muat");
+    g.addEventListener("gm-mulai", function (e) { terima(e.detail && e.detail.sampai); geser("mulai"); o.berubah(); });
+    g.addEventListener("gm-nota", function (e) { terima(e.detail && e.detail.sampai); o.berubah(); });
+    var app = document.getElementById("app");
+    if (app && g.MutationObserver) new MutationObserver(lihat).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+    if (J && J.bebas) J.bebas().then(function (s) { if (s) { terima(s); o.berubah(); } });
+    return { aktif: aktif, boleh: boleh, coba: coba, pakai: pakai, ket: ket, ketEfek: ketEfek, kepala: kepala, terkunci: terkunci, tombolCoba: tombolCoba, penuh: function () { return penuh; } };
+  }
+
   function contohArena() { return '<i></i><i></i><i></i><i></i>'; }
   var GEMBOK = '<svg class="gm-kos-gembok" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
   function buat(o) {
@@ -34,7 +156,7 @@
       return m && (h === "localhost" || h === "127.0.0.1") ? +m[0] : null;
     })();
     function cap() { return capUji != null ? capUji : capServer; }
-    function aktif(G) { return pilih(G.daftar, R.muat(G.kunci), cap()); }
+    var H = hak({ grup: o.grup, efek: ef && ef.daftar, cap: cap, berubah: function () { pasang(); } });
     function efekNyala() { return !ef || R.muat(ef.kunci) !== 0; }
     function hias() {
       var w = o.hias && document.querySelector(o.hias);
@@ -43,37 +165,31 @@
       w.classList.add("gm-arena-bingkai"); if (o.tipis) w.classList.add("gm-arena-tipis"); w.appendChild(h);
     }
     function pasang() {
-      o.grup.forEach(function (G) { var id = aktif(G).id; G.daftar.forEach(function (a) { body.classList.toggle(G.awalan + a.id, a.id === id); }); });
-      if (ef) { var ada = efekAktif(ef.daftar, efekNyala(), cap()); ef.daftar.forEach(function (e) { body.classList.toggle("gm-ef-" + e.id, ada.indexOf(e) >= 0); }); }
+      var semeja = body.classList.contains("gm-semeja"); // meja online yang semua orangnya sudah klaim nota: arena Semeja menggantikan arena sendiri (semeja.js)
+      o.grup.forEach(function (G) { var id = H.aktif(G).id; G.daftar.forEach(function (a) { body.classList.toggle(G.awalan + a.id, a.id === id && !(semeja && G.awalan === "gm-a-")); }); });
+      if (ef) { var ada = efekNyala() && H.penuh() ? ef.daftar : efekAktif(ef.daftar, efekNyala(), cap()); ef.daftar.forEach(function (e) { body.classList.toggle("gm-ef-" + e.id, ada.indexOf(e) >= 0); }); }
       hias();
     }
-    function syarat(a, c) { return "Butuh " + a.butuh + " cap belanja." + (c == null ? "" : " Kamu punya " + c + ", kurang " + (a.butuh - c) + "."); }
-    function ket(a, dipakai) { return dipakai ? "Sedang dipakai" : a.butuh ? "Terbuka. Ketuk untuk memakai." : "Gratis untuk semua."; }
-    function daftarGrup(G, c) {
-      var kini = aktif(G).id, daftar = R.el("div", "gm-kos-daftar");
+    function daftarGrup(G, segar) {
+      var kini = H.aktif(G), daftar = R.el("div", "gm-kos-daftar");
       G.daftar.forEach(function (a) {
-        var b = R.el("button", "btn ghost"), contoh = R.el("span", "gm-kos-contoh " + G.awalan + a.id), teks = R.el("span", "gm-kos-teks"), ok = terbuka(a, c);
+        var b = R.el("button", "btn ghost"), contoh = R.el("span", "gm-kos-contoh " + G.awalan + a.id), teks = R.el("span", "gm-kos-teks"), ini = a === kini, coba;
         contoh.innerHTML = G.contoh(a.id); contoh.setAttribute("aria-hidden", "true"); // isi dari kode game, bukan data
-        teks.append(R.el("b", "", a.nama), R.el("small", "", a.tingkat), R.el("span", "gm-kos-efek", a.efek), R.el("span", "gm-kos-ket", ok ? ket(a, a.id === kini) : syarat(a, c)));
+        teks.append(R.el("b", "", a.nama), R.el("small", "", a.tingkat), R.el("span", "gm-kos-efek", a.efek), R.el("span", "gm-kos-ket", H.ket(G, a)));
         b.type = "button"; b.dataset.kos = a.id; b.append(contoh, teks);
-        if (ok) b.setAttribute("aria-pressed", a.id === kini ? "true" : "false");
+        if (ini || H.boleh(a)) b.setAttribute("aria-pressed", ini ? "true" : "false");
         else { b.setAttribute("aria-disabled", "true"); b.classList.add("gm-kos-kunci"); b.insertAdjacentHTML("beforeend", GEMBOK); }
+        b.onclick = function () {
+          if (a === H.coba(G)) return;
+          if (!H.pakai(G, a)) { R.Bunyi.salah(); R.umumkan(H.terkunci(a)); return; }
+          R.Bunyi.tik(); R.umumkan(G.sebutan + " " + a.nama + " dipakai."); segar(G, a);
+        };
         daftar.append(b);
-      });
-      daftar.addEventListener("click", function (e) {
-        var b = e.target.closest("[data-kos]"), a = b && G.daftar.filter(function (x) { return x.id === b.dataset.kos; })[0];
-        if (!a) return;
-        if (!terbuka(a, cap())) { R.Bunyi.salah(); R.umumkan(a.nama + " masih terkunci. " + (cap() == null ? "Masuk ke Kolam Koi dulu untuk melihat capmu." : syarat(a, cap()))); return; }
-        R.simpan(G.kunci, a.id); pasang(); R.Bunyi.tik();
-        daftar.querySelectorAll("[aria-pressed]").forEach(function (x) {
-          var ini = x === b, y = G.daftar.filter(function (z) { return z.id === x.dataset.kos; })[0];
-          x.setAttribute("aria-pressed", ini ? "true" : "false"); x.querySelector(".gm-kos-ket").textContent = ket(y, ini);
-        });
-        R.umumkan(G.sebutan + " " + a.nama + " dipakai.");
+        if ((coba = !ini && H.tombolCoba(G, a, function () { segar(G, a); }))) daftar.append(coba);
       });
       return daftar;
     }
-    function bagianEfek(c) {
+    function bagianEfek() {
       var kotak = R.el("div", "gm-kos-efekkotak"), sak = R.el("div", "gm-kos-sakelar"), seg = R.el("div", "seg"), ul = R.el("ul", "gm-kos-efekdaftar"), lab = R.el("span", "", "Efek yang sudah terbuka");
       lab.id = "gm-kos-efl"; seg.setAttribute("role", "group"); seg.setAttribute("aria-labelledby", "gm-kos-efl");
       [[1, "Nyala"], [0, "Mati"]].forEach(function (x) {
@@ -87,20 +203,26 @@
       });
       sak.append(lab, seg);
       ef.daftar.forEach(function (e) {
-        var ok = typeof c === "number" && c >= e.butuh, li = R.el("li", ok ? "" : "gm-kos-kunci"), teks = R.el("span", "gm-kos-teks");
-        teks.append(R.el("b", "", e.nama), R.el("span", "gm-kos-efek", e.ket), R.el("span", "gm-kos-ket", ok ? "Terbuka." : syarat(e, c)));
+        var ok = H.boleh(e), li = R.el("li", ok ? "" : "gm-kos-kunci"), teks = R.el("span", "gm-kos-teks");
+        teks.append(R.el("b", "", e.nama), R.el("span", "gm-kos-efek", e.ket), R.el("span", "gm-kos-ket", H.ketEfek(e)));
         li.append(teks); if (!ok) li.insertAdjacentHTML("beforeend", GEMBOK);
         ul.append(li);
       });
       kotak.append(sak, ul); return kotak;
     }
     function buka() {
-      var d = document.createElement("dialog"), c = cap(), tutup = R.el("button", "btn sm", "Tutup"), bar = R.el("div", "gm-dialog-aksi");
+      var d = document.createElement("dialog"), tutup;
       d.className = "gm-dialog gm-kos"; d.setAttribute("aria-label", "Tampilan");
-      d.append(R.el("h2", "", "Tampilan"), R.el("p", "", o.ket), R.el("p", "gm-kos-cap", c == null ? "Masuk ke Kolam Koi dulu untuk melihat capmu." : "Cap belanjamu sekarang: " + c + "."));
-      o.grup.forEach(function (G) { d.append(R.el("h3", "", G.sebutan), daftarGrup(G, c)); });
-      if (ef) d.append(R.el("h3", "", "Efek gerak"), bagianEfek(c));
-      tutup.type = "button"; tutup.onclick = function () { d.close(); }; bar.append(tutup); d.append(bar);
+      function isi(G, a) { // G, a = tampilan yang baru dipilih: fokus kembali ke sana tanpa menggeser dialog
+        var gulir = d.scrollTop, bar = R.el("div", "gm-dialog-aksi"), fokus;
+        d.textContent = ""; tutup = R.el("button", "btn sm", "Tutup");
+        d.append(R.el("h2", "", "Tampilan"), R.el("p", "", o.ket), R.el("p", "gm-kos-cap", H.kepala()));
+        o.grup.forEach(function (x) { var l = daftarGrup(x, isi); d.append(R.el("h3", "", x.sebutan), l); if (x === G) fokus = l.querySelector('[data-kos="' + a.id + '"]'); });
+        if (ef) d.append(R.el("h3", "", "Efek gerak"), bagianEfek());
+        tutup.type = "button"; tutup.onclick = function () { d.close(); }; bar.append(tutup); d.append(bar);
+        if (fokus) { d.scrollTop = gulir; fokus.focus({ preventScroll: true }); }
+      }
+      isi();
       d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
       d.addEventListener("close", function () { d.remove(); });
       document.body.appendChild(d); d.showModal(); (d.querySelector('[aria-pressed="true"]') || tutup).focus();
@@ -109,9 +231,10 @@
     // game menggambar ulang layarnya (lobi <-> main): hiasan arena dipasang lagi di bingkai papan yang baru
     var app = document.getElementById("app");
     if (app && o.hias && g.MutationObserver) new MutationObserver(hias).observe(app, { childList: true, subtree: true });
+    g.addEventListener("gm-semeja", pasang);
     if (g.GameCap) g.GameCap.belanja().then(function (h) { if (h) { capServer = h.total; pasang(); } });
     return { pasang: pasang, buka: buka };
   }
-  var api = { terbuka: terbuka, pilih: pilih, efekAktif: efekAktif, buat: buat, ARENA: ARENA, EFEK: EFEK, contohArena: contohArena };
+  var api = { terbuka: terbuka, pilih: pilih, efekAktif: efekAktif, fase: fase, dekat: dekat, hak: hak, buat: buat, ARENA: ARENA, EFEK: EFEK, contohArena: contohArena };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else g.GameKosmetik = api;
 })(typeof window !== "undefined" ? window : globalThis);

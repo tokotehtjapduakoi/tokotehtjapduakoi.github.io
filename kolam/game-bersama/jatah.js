@@ -23,21 +23,48 @@
   function uid(sb) {
     return sb.auth.getSession().then(function (r) { var s = r && r.data && r.data.session; return (s && s.user && s.user.id) || null; });
   }
+  /* Jam HP bisa salah, jadi batas 24 jam memakai jam server: kepala Date dari halaman ini sendiri (sekali per halaman, bukan database,
+     hanya untuk yang sudah masuk akun). Tidak terjawab dalam 2,5 detik = memakai jam HP. */
+  var beda = 0, tanyaJam = null;
+  function jam(o) { return (o && o.kini) || Date.now() + beda; }
+  function samakanJam() {
+    if (tanyaJam) return tanyaJam;
+    if (!g.fetch || !g.location || !/^http/.test(g.location.protocol || "")) return Promise.resolve();
+    var t = Date.now();
+    return tanyaJam = Promise.race([new Promise(function (r) { setTimeout(r, 2500); }), g.fetch(g.location.pathname, { method: "HEAD", cache: "no-store" }).then(function (r) {
+      var d = Date.parse(r.headers.get("date")) - (t + Date.now()) / 2; beda = Math.abs(d) > 5000 ? d : 0;
+    }).catch(function () { tanyaJam = null; })]);
+  }
   // Waktu (ms) masa bebas main berakhir, atau null: belum masuk akun, tidak ada nota 24 jam terakhir, atau gagal membaca.
+  var ingat = null; // jawaban server terakhir di halaman ini { u, sampai }: sinyal putus sebentar tidak menghapus hak yang masih berlaku
   function bebasSampai(o) {
-    var sb = klien(o), t = kini(o); if (!sb) return Promise.resolve(null);
-    return uid(sb).then(function (u) {
-      if (!u) return null;
-      return sb.from("kk_cap_log").select("at").eq("member_id", u).gt("at", new Date(t - SEHARI).toISOString()).order("at", { ascending: false }).limit(1)
-        .then(function (r) { var w = !r.error && r.data && r.data[0] && Date.parse(r.data[0].at); return w && w + SEHARI > t ? w + SEHARI : null; });
-    }).catch(function () { return null; });
+    var sb = klien(o), u = null; if (!sb) return Promise.resolve(null);
+    return uid(sb).then(function (x) {
+      u = x; if (!u) return null;
+      return Promise.resolve(o ? null : samakanJam()).then(function () {
+        var t = jam(o);
+        return sb.from("kk_cap_log").select("at").eq("member_id", u).gt("at", new Date(t - SEHARI).toISOString()).order("at", { ascending: false }).limit(1)
+          .then(function (r) {
+            if (r.error) throw r.error;
+            var w = r.data && r.data[0] && Date.parse(r.data[0].at), s = w && w + SEHARI > t ? w + SEHARI : null;
+            if (!o) ingat = { u: u, sampai: s };
+            return s;
+          });
+      });
+    }).catch(function () { return !o && ingat && ingat.u === u && ingat.sampai > jam() ? ingat.sampai : null; });
+  }
+  // Untuk halaman game: lobi, dialog Tampilan, dan tombol mulai yang berdekatan memakai satu pembacaan yang sama.
+  var baru = null;
+  function bebas() {
+    var t = Date.now(); if (baru && t >= baru.t && t - baru.t < 10000) return baru.j;
+    baru = { t: t, j: bebasSampai() }; return baru.j;
   }
 
   // Promise<{ boleh, bebas, sisa, sampai }>. Tidak mengubah apa pun.
   function cek(game, o) {
     if (GAME.indexOf(game) < 0) return Promise.resolve({ boleh: false, bebas: false, sisa: 0, sampai: null });
     var s = gudang(o), t = kini(o);
-    return bebasSampai(o).then(function (sampai) {
+    return (o ? bebasSampai(o) : bebas()).then(function (sampai) {
       var sisa = GRATIS - terpakai(s, game, t);
       return { boleh: !!sampai || sisa > 0, bebas: !!sampai, sisa: sisa, sampai: sampai };
     });
@@ -118,12 +145,16 @@
       return null;
     }, function () { return null; });
   }
+  // "pukul 14.30 WITA" atau "besok pukul 08.00 WITA"
+  function pukul(sampai, t) {
+    var w = new Date(sampai + 8 * 3600e3).toISOString();
+    return (hariWita(sampai) !== hariWita(t) ? "besok " : "") + "pukul " + w.slice(11, 13) + "." + w.slice(14, 16) + " WITA";
+  }
   function teksSisa(h, t) {
-    if (h.bebas && h.sampai) { var w = new Date(h.sampai + 8 * 3600e3).toISOString();
-      return "Bebas main sampai " + (hariWita(h.sampai) !== hariWita(t) ? "besok " : "") + "pukul " + w.slice(11, 13) + "." + w.slice(14, 16) + " WITA."; }
+    if (h.bebas && h.sampai) return "Bebas main sampai " + pukul(h.sampai, t) + ".";
     return h.sisa > 0 ? "Main gratis hari ini: sisa " + h.sisa + " dari " + GRATIS + "." : "Main gratis hari ini sudah habis. Besok terisi lagi.";
   }
 
-  var api = { GRATIS: GRATIS, cek: cek, pakai: pakai, kirim: kirim, kirimAntre: kirimAntre, tandai: tandai, juara: juara, teksSisa: teksSisa };
+  var api = { GRATIS: GRATIS, cek: cek, pakai: pakai, kirim: kirim, kirimAntre: kirimAntre, tandai: tandai, juara: juara, teksSisa: teksSisa, bebasSampai: bebasSampai, bebas: bebas, jam: jam, pukul: pukul, hariWita: hariWita };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else g.GameJatah = api;
 })(typeof window !== "undefined" ? window : globalThis);

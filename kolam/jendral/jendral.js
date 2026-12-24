@@ -16,6 +16,7 @@
   var SERU = { tiga: "Tiga sama!", gandeng: "Gandeng!", urut: "Urut!", tembak: "Tembak 2!", pasang: "Sepasang!", empat: "Empat sama!" };
   var G = null;             // { s, level } ; online: { s, level, v: tampilan server, ke, no, nama, gerak, kirim, usai }
   var ON = window.JendralRuang ? window.JendralRuang.buat({ layar: layarRuang, meja: terima, putus: putus, lobi: function () { history.back(); } }) : null, jamJauh = 0;
+  var SMJ = window.GameSemeja; // meja online yang semua orangnya sudah klaim nota: arena dan pesta khusus (../game-bersama/semeja.js)
   function jauh() { return !!(G && G.v); }
   function kursi(v, p) { return v.kursi.filter(function (k) { return k.kursi === (p + v.aku) % v.ruang.orang; })[0] || { nama: "Pemain", jumlah: 0, komputer: true }; } // p = nomor kursi di layar; kosong = sudah pergi sesudah permainan tamat
   var view = "lobi", sibuk = false, sesi = 0, pilih = [], pesan = "", sah = [], elK = {}, elMeja, elTengah, elTangan, elKursi = [], hPetunjuk = 0, lebarTangan = 0, tinggiTangan = 0;
@@ -128,6 +129,7 @@
   function bukaMain(baru) {
     view = "main"; sesi++; sibuk = true; pilih = []; elK = {}; elKursi = []; lebarTangan = 0;
     alamat(jauh() ? G.v.ruang.kode : "");
+    if (SMJ) { if (jauh()) SMJ.meja("jendral", G.v.ruang.kode, G.ke); else SMJ.meja(); }
     var s = G.s, kursi = "", panah = "", i;
     for (i = 0; i < s.n; i++) kursi += '<li class="jd-kursi jd-k-' + TEMPAT[s.n][i] + '" data-p="' + i + '">' + (i ? '<span class="jd-muka-orang">' + (jauh() ? "" : pakai(LAWAN[pemainKe(i)].ikon, "")) + "</span>" : "") +
       '<b></b><span class="jd-jml"><i aria-hidden="true"></i><span></span></span><em class="jd-tanda" hidden></em></li>';
@@ -324,6 +326,7 @@
     lagi.type = ganti.type = "button"; lagi.dataset.aksi = "lagi"; if (on) { ganti.dataset.ruang = "keluar"; tungguTuan(lagi); } else ganti.dataset.aksi = "lobi";
     kotak.innerHTML = ""; kotak.append(R.el("h2", "", judul), R.el("p", "small muted", ket), ol, lagi, ganti); kotak.hidden = false;
     R.umumkan(judul + ". " + ket);
+    if (on && SMJ) SMJ.pesta(kotak);
     if (menang) { R.rayakan(kotak); hujanKartu(); if (!on) R.juara("jendral", G.level, kotak); } else R.Bunyi.kalah();
     lagi.focus({ preventScroll: true }); kotak.scrollIntoView({ block: "center", behavior: gerak() ? "smooth" : "auto" });
   }
@@ -375,6 +378,7 @@
   function layarRuang(isi, kode) { // isi = HTML tetap dari ruang.js, kode = kode ruang yang sudah dirapikan
     view = "ruang"; sesi++; sibuk = false; G = null; clearInterval(jamJauh); alamat(kode);
     app.innerHTML = R.kepala(JUDUL, { balik: "#", label: "Kembali ke pilihan main" }) + '<section class="gm-lobi jd-ruang">' + isi + "</section>";
+    if (SMJ && id("jd-kursi")) SMJ.ajak(id("jd-kursi"), "jendral", kode);
   }
   // Tampilan server -> bentuk keadaan inti.js. Tangan lawan hanya panjangnya. Kesempatan nembak: gilirannya 0 hanya kalau server menanyaiku.
   function dariServer(v) {
