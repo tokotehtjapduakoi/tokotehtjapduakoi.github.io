@@ -58,8 +58,8 @@ function vPutar(kosong){return `<section class="card" aria-labelledby="bsl-putar
     <circle cx="200" cy="94" r="5" fill="#c79a4b"/><rect x="196" y="99" width="8" height="13" rx="3" fill="#0e4d32"/>
     <path d="M66 84 L294 84 L300 62 L60 62 Z" fill="#0e4d32" stroke="#08331f" stroke-width="1"/><path d="M70 84 L62 70 M290 84 L298 70" stroke="#2b2b2b" stroke-width="1"/>
     <rect x="66" y="124" width="228" height="5" fill="#c9c2b0"/>
-    <text x="180" y="142" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="600" font-size="11" fill="#fbf2df" letter-spacing="1">TOKO TEH</text>
-    <text x="180" y="150" text-anchor="middle" font-family="serif" font-size="5" fill="#d8b25a" letter-spacing="2">TJAP DUA KOI</text>
+    <text x="180" y="136" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="600" font-size="11" fill="#fbf2df" letter-spacing="1">TOKO TEH</text>
+    <text x="180" y="143" text-anchor="middle" font-family="serif" font-size="5" fill="#d8b25a" letter-spacing="2">TJAP DUA KOI</text>
     <g fill="#0e4d32"><rect x="48" y="136" width="14" height="18"/><rect x="298" y="136" width="14" height="18"/></g><g fill="#f0e3c6"><rect x="64" y="138" width="12" height="16"/><rect x="284" y="138" width="12" height="16"/></g>
     <circle cx="180" cy="158" r="11" fill="#1f1f1f"/><circle cx="180" cy="158" r="4.5" fill="#9a958c"/>
     <g id="bsl-lampion" opacity=".45"><path d="M50 74 Q180 66 310 74" stroke="#d8b25a" stroke-width="1" fill="none"/><g fill="#d0423c"><ellipse cx="58" cy="78" rx="3.5" ry="4.5"/><ellipse cx="302" cy="78" rx="3.5" ry="4.5"/></g></g>
