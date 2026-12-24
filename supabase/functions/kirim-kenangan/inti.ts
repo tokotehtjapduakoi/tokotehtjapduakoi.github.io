@@ -20,18 +20,21 @@ export function isi(token: string, habis: string, en: boolean, tampil: boolean) 
   const q = [en ? "lang=en" : "", tampil ? "tampil=1" : ""].filter(Boolean).join("&"), url = HALAMAN + (q ? "?" + q : "") + "#" + token;
   const tgl = new Intl.DateTimeFormat(en ? "en-GB" : "id-ID", { timeZone: "Asia/Makassar", day: "numeric", month: "long", year: "numeric" }).format(new Date(habis));
   const T = en
-    ? { s: "Your Tjap Dua Koi photos are ready", j: "Your photos are ready", a: "Thanks for stopping by. Open the link to save your photos and video to your phone.", b: "Open my photos", h: `Photos can be downloaded until ${tgl}.`, k: "Anyone with this link can see your photos, so share it only with people you want." }
-    : { s: "Foto kalian di Tjap Dua Koi sudah siap", j: "Foto kalian sudah siap", a: "Makasih sudah mampir. Buka tautannya, lalu simpan foto dan videonya ke HP.", b: "Buka foto kami", h: `Foto bisa diunduh sampai ${tgl}.`, k: "Siapa pun yang punya tautan ini bisa melihat foto kalian, jadi bagikan ke orang yang kalian mau saja." };
+    ? { s: "Your Tjap Dua Koi photos are ready", j: "Your photos are ready", a: "Thanks for stopping by. Open the link to save your photos and video to your phone.", b: "Open my photos", g: "A photo envelope from the Tjap Dua Koi caravan", h: `Photos can be downloaded until ${tgl}.`, k: "Anyone with this link can see your photos, so share it only with people you want." }
+    : { s: "Foto kalian di Tjap Dua Koi sudah siap", j: "Foto kalian sudah siap", a: "Makasih sudah mampir. Buka tautannya, lalu simpan foto dan videonya ke HP.", b: "Buka foto kami", g: "Amplop cetak foto dari karavan Tjap Dua Koi", h: `Foto bisa diunduh sampai ${tgl}.`, k: "Siapa pun yang punya tautan ini bisa melihat foto kalian, jadi bagikan ke orang yang kalian mau saja." };
   const e = url.replace(/&/g, "&amp;");
+  // Gmail iPhone mode gelap membalik semua warna CSS, gambar tidak. Jadi warna merek hanya ada di gambar; bagian teks memakai latar bawaan aplikasi email.
+  const G = "https://koi.dkandco.id/assets/email/", F = "font-family:Arial,Helvetica,sans-serif";
   return { subjek: T.s, text: `${T.j}\n\n${T.a}\n\n${url}\n\n${T.h}\n${T.k}\n\n${NAMA}`,
-    html: `<!doctype html><html lang="${en ? "en" : "id"}"><body style="margin:0;background:#0E4D32;font-family:Arial,Helvetica,sans-serif;color:#1F2A25">
-<div style="max-width:460px;margin:0 auto;padding:28px 16px"><div style="background:#F6EFDF;border:3px solid #C9A24B;border-radius:18px;padding:30px 24px;text-align:center">
-<img src="https://koi.dkandco.id/assets/email/cap.png" alt="${NAMA}" width="84" style="display:block;margin:0 auto 16px;width:84px;height:auto">
-<h1 style="margin:0 0 10px;font-size:26px;line-height:1.2;color:#0E4D32">${T.j}</h1>
-<p style="margin:0 0 22px;font-size:16px;line-height:1.5">${T.a}</p>
-<a href="${e}" style="display:inline-block;background:#B3262E;color:#ffffff;text-decoration:none;font-size:18px;font-weight:700;padding:16px 30px;border-radius:999px">${T.b}</a>
-<p style="margin:22px 0 6px;font-size:15px;line-height:1.5"><b>${T.h}</b></p><p style="margin:0;font-size:14px;line-height:1.5;color:#4A5A50">${T.k}</p>
-</div><p style="margin:16px 0 0;text-align:center;font-size:13px;color:#F6EFDF">${NAMA}, Samarinda</p></div></body></html>` };
+    html: `<!doctype html><html lang="${en ? "en" : "id"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
+<style>@media (prefers-color-scheme:dark){.t{color:#F6EFDF!important}.k{color:#D5CCB8!important}}</style></head><body style="margin:0;padding:0;${F}">
+<div style="max-width:500px;margin:0 auto;text-align:center"><a href="${e}" style="text-decoration:none"><img src="${G}foto-amplop.jpg" alt="${T.g}" width="500" style="display:block;width:100%;height:auto;border:0;border-radius:14px;font:bold 18px/28px Arial,sans-serif;color:#B3262E"></a>
+<div style="padding:24px 20px 26px"><h1 class="t" style="margin:0 0 10px;font-size:28px;line-height:1.2;color:#1F2A25">${T.j}</h1>
+<p class="t" style="margin:0 0 20px;font-size:17px;line-height:1.5;color:#1F2A25">${T.a}</p>
+<a href="${e}" style="text-decoration:none"><img src="${G}foto-tombol-${en ? "en" : "id"}.png" alt="${T.b}" width="320" style="display:block;margin:0 auto;width:320px;max-width:100%;height:auto;border:0;font:bold 20px/48px Arial,sans-serif;color:#B3262E;text-decoration:underline"></a>
+<p class="t" style="margin:22px 0 14px;padding:12px 8px;border-top:2px dashed #C9A24B;border-bottom:2px dashed #C9A24B;font-size:16px;line-height:1.45;color:#1F2A25"><b>${T.h.replace(tgl, tgl.replace(/ /g, "&nbsp;"))}</b></p>
+<p class="k" style="margin:0;font-size:14px;line-height:1.55;color:#4A5A50">${T.k}</p></div>
+<img src="${G}foto-klise.png" alt="" width="500" style="display:block;width:100%;height:auto;border:0"><p class="k" style="margin:0;padding:12px 16px 24px;font-size:13px;color:#4A5A50">${NAMA}, Samarinda</p></div></body></html>` };
 }
 
 export async function handle(req: Request, d: Deps): Promise<Response> {

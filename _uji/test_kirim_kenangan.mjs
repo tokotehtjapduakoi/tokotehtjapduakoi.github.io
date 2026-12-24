@@ -1,7 +1,7 @@
 // Uji kirim tautan foto booth ke email: Edge Function dengan Gmail & database PALSU, dan SQL di PGlite (tidak menyentuh Supabase).
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 import { handle, isi } from '../supabase/functions/kirim-kenangan/inti.ts'
@@ -38,6 +38,11 @@ test('Gmail gagal: 502, log menyamarkan alamat dan token', async () => {
   const s = siap({ galatKirim: `gagal rina@gmail.com ${T}` }), r = await handle(minta({ email: 'rina@gmail.com', token: T }), s.d)
   assert.equal(r.status, 502); assert.ok(!s.log[0].includes('rina') && !s.log[0].includes(T))
 })
+test('email tahan mode gelap Gmail: tanpa latar CSS, gambar ada di repo, terbaca saat gambar diblokir', () => {
+  for (const en of [false, true]) { const h = isi(T, '2026-12-27T10:00:00Z', en, false).html
+    assert.doesNotMatch(h, /background|cap\.png/); const g = [...h.matchAll(/assets\/email\/([\w.-]+)/g)].map(x => x[1]); assert.equal(g.length, 3)
+    for (const n of g) assert.ok(existsSync(new URL('../assets/email/' + n, import.meta.url)), n)
+    assert.match(h, en ? /alt="Open my photos"/ : /alt="Buka foto kami"/); assert.match(h, /2026/); assert.equal(h.split('#' + T).length - 1, 2) } })
 test('versi Inggris memakai tautan Inggris', () => { const x = isi(T, '2026-12-27T10:00:00Z', true, false); assert.ok(x.text.includes('/m/?lang=en#' + T)); assert.match(x.subjek, /ready/) })
 
 const KRU = '22222222-2222-4222-8222-222222222222', KRU2 = '33333333-3333-4333-8333-333333333333', ORANG = '44444444-4444-4444-8444-444444444444'
