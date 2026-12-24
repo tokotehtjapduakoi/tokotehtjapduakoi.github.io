@@ -273,3 +273,11 @@ html.admin{--meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 .bsl-langkah span{border:1px solid var(--line);border-radius:999px;padding:6px 10px}
 .bsl-langkah .ok::before{content:"✓ ";font-weight:700}.bsl-langkah .belum{border-style:dashed;color:var(--muted)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* Sakelar: kotak selalu di samping tulisannya, seluruh baris bisa diketuk */
+.admin label.row{flex-wrap:nowrap;min-height:44px;cursor:pointer}
+.admin label.row>input{flex:none}.admin label.row>span{min-width:0}
+/* Lompat ke bagian (halaman panjang) */
+.lompat{display:block;margin:0 0 14px}
+.lompat select{width:100%;min-height:48px;padding:0 14px;border:2px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:600 16px/1.2 inherit;font-family:inherit}
+.admin section.card{scroll-margin-top:72px}
+.admin section.card>h2:focus,.admin section.card>.row>h2:focus{outline:none}
