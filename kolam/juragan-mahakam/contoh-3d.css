@@ -53,5 +53,24 @@ h1{font-size:18px;font-weight:700;white-space:nowrap}
 #tirai li{display:flex;align-items:center;gap:10px;font-size:18px}
 #tirai li img{width:44px;height:44px}
 #tirai li b{margin-left:auto;font-size:22px;color:#FFE39A}
-@media (max-height:640px){#panel{min-height:124px;gap:4px;padding-top:14px}#seru{top:112px;font-size:28px}.lembar>img{aspect-ratio:2/1}}
+.kursi small{display:none}
+/* papan kotak: sisa tinggi layar dipakai kartu pemain yang lebih besar dan kartu petak */
+.kotak .kursi{height:92px;padding-top:5px;border-radius:14px}
+.kotak .kursi img{width:42px;height:42px;margin-left:-8px}
+.kotak .kursi b{font-size:20px}
+.kotak .kursi small{display:block;font-size:14px;line-height:1.1}
+.kotak .kursi div{margin-top:-2px}
+.kotak .baris{padding-left:0;min-height:40px;justify-content:center}
+#petak{display:flex;align-items:center;gap:10px;height:66px;border-radius:14px;background:#FFF3DC;color:#33180F;overflow:hidden;padding-right:12px;box-shadow:0 4px 0 #B89566}
+#petak i{align-self:stretch;width:16px;background:var(--w);flex:none}
+#petak div{flex:1;min-width:0}
+#petak b{display:block;font-size:20px;line-height:1.15}
+#petak span{font-size:15px}
+#petak em{font:600 14px Oswald,system-ui,sans-serif;padding:4px 10px;border-radius:99px;background:var(--w);color:#2A140C}
+.btn.akta{position:relative;min-height:122px;padding-top:32px;overflow:hidden;justify-content:flex-start}
+.btn.akta small{font-size:15px;line-height:1.2}
+.btn.akta::before{content:attr(data-k);position:absolute;inset:0 0 auto;height:26px;font:600 15px/26px Oswald,system-ui,sans-serif;color:#2A140C;background:var(--w)}
+.btn.akta[data-k=Kabar]::before,.btn.akta[data-k=Dermaga]::before{color:#FFF3DC}
+.btn.akta.utama{outline:3px solid #F2B544;outline-offset:-3px}
+@media (max-height:640px){#panel{min-height:124px;gap:4px;padding-top:14px}#seru{top:112px;font-size:28px}.lembar>img{aspect-ratio:2/1}.kotak .kursi{height:50px;padding-top:3px}.kotak .kursi img{width:32px;height:32px}.kotak .kursi b{font-size:17px}.kotak .kursi small,.kotak #petak{display:none}.btn.akta{min-height:104px;padding-top:24px}.btn.akta small{font-size:14px;line-height:1.1}.btn.akta::before{height:22px;font-size:14px;line-height:22px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}#seru.muncul{animation:none;opacity:1}}

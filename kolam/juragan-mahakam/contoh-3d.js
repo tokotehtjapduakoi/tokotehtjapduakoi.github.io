@@ -1,15 +1,17 @@
-/* Contoh papan maket Juragan Mahakam: tampilan saja. Semua aturan dari inti.js apa adanya, tanpa simpanan dan tanpa ruang online.
+/* Contoh papan maket Juragan Mahakam: tampilan saja. Dua papan, satu alur main: "kotak" (bawaan) dan "sungai" (memanjang). Yang berbeda hanya data
+   letak petak, gambar, dan kamera, jadi di ruang online tiap HP boleh memakai papan berbeda.
+   Kait untuk dialog Tampilan (kosmetik.js): isi window.JURAGAN_PAPAN dengan "kotak" atau "sungai" sebelum berkas ini dimuat. Semua aturan dari inti.js apa adanya, tanpa simpanan dan tanpa ruang online.
    Gambar dirender dari maket yang sama (gambar-3d/), dan letak tiap petak (posisi.js) dihitung dari kamera maket itu, jadi bidak duduk pas.
    T = keadaan yang sedang terlihat, s = keadaan dari inti. Kamera hanya menggeser dan membesarkan gambar. */
 (function () {
   "use strict";
-  var I = window.JuraganInti, D = window.JURAGAN3D, L = I.L, id = function (x) { return document.getElementById(x); };
+  var I = window.JuraganInti, PILIH = (/[?&]papan=(kotak|sungai)\b/.exec(location.search) || [])[1] || window.JURAGAN_PAPAN, D = window.JURAGAN3D[PILIH] || window.JURAGAN3D.kotak, KOTAK = !!D.nampan, NAIK = D.naik || .602, L = I.L, id = function (x) { return document.getElementById(x); };
   var papan = id("papan"), g = papan.getContext("2d", { alpha: false }), panggung = id("panggung");
   var WARNA = ["#C22B35", "#2A63C4", "#C06E0C", "#7E3FAE"], NAMA = ["Kamu", "Teko", "Cangkir", "Lampion"], KE = ["", "gerobak", "kedai", "kedai besar"];
   var LETUP = ["Lapak buka!", "Jadi kedai!", "Kedai besar!"], PESUT = 14;
   var kurangi = matchMedia("(prefers-reduced-motion: reduce)").matches, G = {}; // G = gambar yang sudah dimuat
   var s, T, W = 0, H = 0, dpr = 1, b = 1, atasH = 108, bawahH = 140;
-  var kam = { x: D.lebar / 2, y: 412, z: 1 }, dadu = null, cangkir = null, pesut = null, tumbuh = null, tuju = [], butir = [], perahu = [], jalanP = -1, kini = 0;
+  var kam = { x: D.lebar / 2, y: 412, z: 1 }, PITA = ["#3F9B4C", "#1FA3A3", "#E0568F", "#F2BE36"], PION = .95, dadu = null, cangkir = null, pesut = null, tumbuh = null, tuju = [], butir = [], perahu = [], jalanP = -1, kini = 0;
 
   /* ---------- waktu dan gerak ---------- */
   var gerakan = [];
@@ -25,21 +27,23 @@
     return { x: x0 > x1 ? D.lebar / 2 : Math.min(x1, Math.max(x0, k.x)), y: y0 > y1 ? D.tinggi / 2 : Math.min(y1, Math.max(y0, k.y)), z: k.z };
   }
   function fokus(x, y, z, ms) { var a = { x: kam.x, y: kam.y, z: kam.z }, c = jepit({ x: x, y: y, z: z }); return gerak(ms || 700, function (t) { t = halus(t); kam.x = campur(a.x, c.x, t); kam.y = campur(a.y, c.y, t); kam.z = a.z * Math.pow(c.z / a.z, t); }); }
-  function semua(ms) { return fokus(D.lebar / 2, H / b > 780 ? 412 : perahu[s.giliran].y, 1, ms); } // layar pendek: papan digeser ke perahu yang jalan
+  function semua(ms) { return fokus(D.lebar / 2, KOTAK ? D.tengah[1] - (H < 640 ? 8 : 27) : H / b > 780 ? 412 : perahu[s.giliran].y, 1, ms); } // layar pendek: papan digeser ke perahu yang jalan
   var kx = function (x) { return W / 2 + (x - kam.x) * b * kam.z; }, ky = function (y) { return tengahY() + (y - kam.y) * b * kam.z; };
   function ukur() {
     W = panggung.clientWidth; H = panggung.clientHeight; papan.width = Math.round(W * dpr); papan.height = Math.round(H * dpr);
-    b = W / 388; if (W > H * .7) b = Math.min(b, 1.3); bawahH = H < 640 ? 124 : 140; kam = jepit(kam);
+    b = W / 388; if (W > H * .7) b = Math.min(b, 1.3); bawahH = KOTAK ? (H < 640 ? 150 : 220) : H < 640 ? 124 : 140; if (KOTAK) atasH = H < 640 ? 108 : 150; kam = jepit(kam);
   }
 
   /* ---------- letak perahu di sungai ---------- */
   function titik(t) { // t = nomor petak pecahan, 0 sampai 24
-    t = ((t % 24) + 24) % 24; var i = Math.floor(t), f = (t - i) * 8, j = Math.floor(f), P = D.petak, a = P[i].jalan[j], c = j < 7 ? P[i].jalan[j + 1] : P[(i + 1) % 24].jalan[0]; f -= j;
+    t = ((t % 24) + 24) % 24; var i = Math.floor(t); if (KOTAK) { var m = t - i, A = D.petak[i], Z = D.petak[(i + 1) % 24]; return { x: campur(A.kaki[0], Z.kaki[0], m), y: campur(A.kaki[1], Z.kaki[1], m) - Math.sin(Math.PI * m) * A.u * .4, u: A.u, dx: 0, dy: 1 }; } // pion melompat petak demi petak
+    var f = (t - i) * 8, j = Math.floor(f), P = D.petak, a = P[i].jalan[j], c = j < 7 ? P[i].jalan[j + 1] : P[(i + 1) % 24].jalan[0]; f -= j;
     return { x: campur(a[0], c[0], f), y: campur(a[1], c[1], f), u: campur(P[i].u, P[(i + 1) % 24].u, t - i), dx: c[0] - a[0], dy: c[1] - a[1] };
   }
   var arah = function (q) { return (Math.round(Math.atan2(q.dy / .8, q.dx) / (Math.PI / 8)) + 16) % 16; };
   function sandar(p) { // perahu yang singgah di petak yang sama berjajar ke tengah sungai
     var t = T.pemain[p].pos, urut = 0, q = titik(t), sisi = t < 12 ? 1 : -1, i; for (i = 0; i < p; i++) if (T.pemain[i].pos === t && i !== jalanP) urut++;
+    if (KOTAK) return { x: q.x + [0, .34, -.34, 0][urut] * q.u, y: q.y + [0, .04, .04, .3][urut] * q.u, u: q.u, arah: 4 };
     return { x: q.x + sisi * [0, .95, .35, 1.3][urut] * q.u, y: q.y + [0, .1, .62, .7][urut] * q.u, u: q.u, arah: arah(q) };
   }
 
@@ -52,18 +56,23 @@
   var nyala = document.createElement("canvas"); nyala.width = nyala.height = 64;
   (function () { var c = nyala.getContext("2d"), r = c.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "rgba(255,190,90,.9)"); r.addColorStop(.35, "rgba(255,130,50,.35)"); r.addColorStop(1, "rgba(255,110,40,0)"); c.fillStyle = r; c.fillRect(0, 0, 64, 64); })();
   function sinar(x, y, r, a) { g.globalCompositeOperation = "lighter"; g.globalAlpha = a; g.drawImage(nyala, x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; }
+  function kotakBulat(x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
   function angkaKoin(t, S) { // kosong = harga buka lapak, terisi = jajan yang dibayar tamu
     var P = D.petak[t], l = T.lapak[t], n = l ? I.jajan(Object.assign({}, s, { lapak: T.lapak, efek: T.efek }), t) : I.harga(t, 1), x = kx(P.koin[0]), y = ky(P.koin[1]), r = P.ul * .3 * S;
+    if (KOTAK) { // angka di pita kawasan, selalu tegak dan paling kecil 14 piksel. Pemiliknya terlihat dari warna bangunan.
+      var f = Math.max(14, 14 * kam.z * Math.min(1, b)), lw; g.font = "700 " + f.toFixed(1) + "px Oswald, sans-serif"; lw = Math.max(g.measureText(n).width + f * .3, f * 1.5);
+      if (l) { g.fillStyle = PITA[Math.floor(t / 6)]; kotakBulat(x - lw / 2, y - f * .6, lw, f * 1.2, f * .2); g.fill(); } g.fillStyle = "#2A140C"; g.fillText(n, x, y + f * .06); return;
+    }
     if (l) { g.fillStyle = WARNA[l.p]; g.beginPath(); g.arc(x, y, r * 1.02, 0, 7); g.fill(); }
     g.fillStyle = l ? "#FFF6E0" : "#4A2410"; g.font = "600 " + (r * (n > 99 ? 1.02 : 1.3)).toFixed(1) + "px Oswald, sans-serif"; g.fillText(n, x, y + r * .06);
   }
   function gambarPerahu(p, S) {
-    var q = perahu[p], ay = kurangi ? 0 : Math.sin(kini / 620 + p * 1.7) * .035, w = D.sel.perahu;
+    var q = perahu[p], ay = kurangi ? 0 : Math.sin(kini / 620 + p * 1.7) * .035, w = D.sel.perahu; if (KOTAK) { w = D.sel.pion; sel(G["pion" + p], 1, 0, w[0], w[1], kx(q.x), ky(q.y - (.56 * NAIK * PION + (p === s.giliran && !s.tamat ? Math.abs(ay) * 2 : 0)) * q.u), 1.3 * PION * q.u * S); return; }
     sel(G["perahu" + p], 4, q.arah, w[0], w[1], kx(q.x), ky(q.y - (.42 * .602 + ay) * q.u), 2.05 * q.u * S);
   }
   function gambarBangunan(t, l, S) {
     var P = D.petak[t], w = D.sel.bangunan, f = 6, k = 1; if (tumbuh && tumbuh.t === t) { f = tumbuh.f; k = tumbuh.k; }
-    sel(G["bangunan" + l.p], 7, (l.t - 1) * 7 + f, w[0], w[1], kx(P.lahan[0]), ky(P.lahan[1] - .72 * .602 * P.ul), 2 * P.ul * S * k, 0, l.g ? .5 : 1);
+    sel(G["bangunan" + l.p], 7, (l.t - 1) * 7 + f, w[0], w[1], kx(P.lahan[0]), ky(P.lahan[1] - .72 * NAIK * P.ul), 2 * P.ul * S * k, 0, l.g ? .5 : 1);
   }
   var sebelum = 0, lambat = 0, genap = false;
   function bingkai(w) {
@@ -77,23 +86,24 @@
     var S = b * kam.z, i, q, r = G.papan.width / D.lebar;
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.textAlign = "center"; g.textBaseline = "middle";
     var x0 = kam.x - W / 2 / S, y0 = kam.y - tengahY() / S; g.drawImage(G.papan, x0 * r, y0 * r, W / S * r, H / S * r, 0, 0, W, H);
-    if (!kurangi) for (i = 0; i < 16; i++) { // kilau air
+    if (!kurangi && !KOTAK) for (i = 0; i < 16; i++) { // kilau air
       q = titik(i * 1.5 + .4); r = Math.sin(kini / 900 + i * 2.1); if (r > 0) { g.fillStyle = "rgba(225,250,250," + (r * .4).toFixed(2) + ")"; g.beginPath(); g.ellipse(kx(q.x + (i % 3 - .5) * 16 + Math.sin(kini / 1900 + i) * 5), ky(q.y + 9), 5 * S * r, .8 * S, 0, 0, 7); g.fill(); }
     }
     g.strokeStyle = "#FFE98A"; g.lineWidth = 3;
-    tuju.forEach(function (t) { var P = D.petak[t], d = kurangi ? .5 : (kini / 900) % 1, u = P.u * S; g.globalAlpha = 1 - d; g.beginPath(); g.ellipse(kx(P.p[0]), ky(P.p[1]), u * (.5 + d * .35), u * (.4 + d * .28), 0, 0, 7); g.stroke(); g.globalAlpha = .95; g.beginPath(); g.ellipse(kx(P.p[0]), ky(P.p[1]), u * .48, u * .38, 0, 0, 7); g.stroke(); });
-    g.globalAlpha = 1; for (i = 0; i < 24; i++) if (D.petak[i].lahan) angkaKoin(i, S);
+    tuju.forEach(function (t) { if (KOTAK) { var K = D.petak[t], lb = (t % 6 && t / 6 % 2 < 1 ? .98 : 1.33) * K.u * S, tg = (t % 6 && t / 6 % 2 >= 1 ? .98 : 1.33) * K.u * S * .885, dn = kurangi ? 0 : (Math.sin(kini / 260) + 1) * 1.5; g.lineWidth = 4; g.strokeStyle = "#5E1420"; kotakBulat(kx(K.p[0]) - lb / 2 - dn - 2, ky(K.p[1]) - tg / 2 - dn - 2, lb + dn * 2 + 4, tg + dn * 2 + 4, 6); g.stroke(); g.strokeStyle = "#FFE45C"; kotakBulat(kx(K.p[0]) - lb / 2 - dn, ky(K.p[1]) - tg / 2 - dn, lb + dn * 2, tg + dn * 2, 5); g.stroke(); return; } var P = D.petak[t], d = kurangi ? .5 : (kini / 900) % 1, u = P.u * S; g.globalAlpha = 1 - d; g.beginPath(); g.ellipse(kx(P.p[0]), ky(P.p[1]), u * (.5 + d * .35), u * (.4 + d * .28), 0, 0, 7); g.stroke(); g.globalAlpha = .95; g.beginPath(); g.ellipse(kx(P.p[0]), ky(P.p[1]), u * .48, u * .38, 0, 0, 7); g.stroke(); });
+    g.globalAlpha = 1; if (!KOTAK) for (i = 0; i < 24; i++) if (D.petak[i].lahan) angkaKoin(i, S);
     if (tumbuh) sinar(kx(D.petak[tumbuh.t].lahan[0]), ky(D.petak[tumbuh.t].lahan[1] - 18), Math.max(1, 95 * S * tumbuh.cahaya), Math.max(0, .75 * tumbuh.cahaya));
     var urut = []; // yang jauh digambar dulu
     T.lapak.forEach(function (l, t) { if (l) urut.push([D.petak[t].lahan[1], function () { gambarBangunan(t, l, S); }]); });
     perahu.forEach(function (p, n) { urut.push([p.y, function () { gambarPerahu(n, S); }]); });
-    urut.push([D.yJembatan + 4, function () { var j = D.jembatan; g.drawImage(G.jembatan, kx(j[0]), ky(j[1]), j[2] * S, j[3] * S); }]);
+    if (!KOTAK) urut.push([D.yJembatan + 4, function () { var j = D.jembatan; g.drawImage(G.jembatan, kx(j[0]), ky(j[1]), j[2] * S, j[3] * S); }]);
     if (pesut) urut.push([pesut.y + 6, function () { sel(G.pesut, 1, 0, 300, 330, kx(pesut.x), ky(pesut.y - pesut.h), 2.1 * 34 * S * pesut.k, pesut.r); }]);
     urut.sort(function (a, c) { return a[0] - c[0]; }).forEach(function (x) { x[1](); });
+    if (KOTAK) for (i = 0; i < 24; i++) if (D.petak[i].lahan) angkaKoin(i, S);
     D.lampu.forEach(function (l, n) { sinar(kx(l[0]), ky(l[1]), 16 * S * Math.sqrt(l[2]), kurangi ? .3 : .3 + .1 * Math.sin(kini / 330 + n * 1.9) * Math.sin(kini / 710 + n)); });
     butir = butir.filter(function (k) { var t = (kini - k.t0) / k.ms; if (t < 0) return true; if (t >= 1) return false; k.f(t, S); return true; });
-    if (dadu) dadu.forEach(function (d) { sel(G.dadu, 4, d.sel, 160, 160, d.x, d.y, 128 * d.k); });
-    if (cangkir) sel(G.cangkir, 1, 0, 240, 240, cangkir.x + (cangkir.kocok ? Math.sin(kini / 28) * 7 : 0), cangkir.y - (cangkir.kocok ? Math.abs(Math.sin(kini / 45)) * 9 : 0), 118, cangkir.r + (cangkir.kocok ? Math.sin(kini / 37) * .22 : 0));
+    if (dadu) dadu.forEach(function (d) { sel(G.dadu, 4, d.sel, 160, 160, d.x, d.y, 128 * d.k * (KOTAK ? .62 : 1)); });
+    if (cangkir) sel(G.cangkir, 1, 0, 240, 240, cangkir.x + (cangkir.kocok ? Math.sin(kini / 28) * 7 : 0), cangkir.y - (cangkir.kocok ? Math.abs(Math.sin(kini / 45)) * 9 : 0), KOTAK ? 84 * b : 118, cangkir.r + (cangkir.kocok ? Math.sin(kini / 37) * .22 : 0));
   }
   function koinTerbang(n, dari, ke) { // dari dan ke: fungsi yang memberi [x, y] layar
     if (kurangi) return; for (var i = 0; i < n; i++) (function (i) { var ax = Math.random() * 50 - 25, tinggi = 50 + Math.random() * 60; butir.push({ t0: performance.now() + i * 55, ms: 760, f: function (t) { var a = dari(), c = ke(), e = halus(t); sel(G.koin, 1, 0, 96, 96, campur(a[0], c[0], e) + ax * Math.sin(Math.PI * t), campur(a[1], c[1], e) - tinggi * Math.sin(Math.PI * t), 26 * (1 - .3 * t), t * 5); } }); })(i);
@@ -115,7 +125,13 @@
   function gbr(f, kelas) { var e = el("img", kelas); e.src = "gambar-3d/" + f + ".webp"; e.alt = ""; return e; }
   function segar() {
     id("putaran").textContent = "Putaran " + T.putaran + "/" + s.maks;
-    T.pemain.forEach(function (p, i) { var e = id("orang").children[i]; e.querySelector("b").textContent = p.keping; e.classList.toggle("jalan", i === s.giliran && !s.tamat); e.setAttribute("aria-label", NAMA[i] + ", " + p.keping + " keping"); });
+    T.pemain.forEach(function (p, i) { var e = id("orang").children[i]; e.querySelector("b").textContent = p.keping; e.classList.toggle("jalan", i === s.giliran && !s.tamat); e.querySelector("small").textContent = T.lapak.filter(function (l) { return l && l.p === i; }).length + " lapak"; e.setAttribute("aria-label", NAMA[i] + ", " + p.keping + " keping"); });
+  }
+  var warnaPetak = function (t) { var j = I.TEMPAT[t].jenis; return j === "usaha" ? PITA[Math.floor(t / 6)] : j === "kabar" ? "#A3222F" : "#1F5B43"; };
+  function kartuPetak(t) { // papan kotak: nama lengkap petak yang sedang dipijak
+    var k = id("petak"), x = I.TEMPAT[t], l = T.lapak[t], isi = el("div"); if (!KOTAK) return;
+    isi.append(el("b", "", x.nama), el("span", "", x.jenis === "kabar" ? "Singgah untuk membuka satu kabar" : x.jenis === "dermaga" ? "Tempat jual beli muatan" : !l ? "Lapak kosong, harga " + I.harga(t, 1) : KE[l.t] + " milik " + siapa(l.p) + ", jajan " + I.jajan(Object.assign({}, s, { lapak: T.lapak, efek: T.efek }), t)));
+    k.style.setProperty("--w", warnaPetak(t)); k.replaceChildren(el("i"), isi); if (x.jenis === "usaha") k.append(el("em", "", I.KAWASAN[x.kawasan].nama)); k.hidden = false;
   }
   function akibat(t) { // ringkasan singgah untuk tombol pilihan
     var l = s.lapak[t], x = I.TEMPAT[t]; if (x.jenis === "kabar") return "Buka satu kabar"; if (x.jenis === "dermaga") return "Jual beli";
@@ -131,16 +147,16 @@
     return ["Gadai " + tempat(l - L.GADAI), "Dapat " + I.uangGadai(s, l - L.GADAI)];
   }
   function tanya(teks) { // tombol untuk semua langkah sah; yang disarankan berwarna emas
-    var saran = I.pikir(s, "sulit"), kotak = id("tombol"); kata(teks); kotak.replaceChildren();
+    var saran = I.pikir(s, "sulit"), kotak = id("tombol"); kata(teks); if (KOTAK && s.fase === "pilih") id("petak").hidden = true; kotak.replaceChildren();
     return new Promise(function (r) {
-      I.sah(s).forEach(function (l) { var x = label(l), e = el("button", "btn" + (l === saran ? " utama" : ""), x[0]); e.type = "button"; x.slice(1).forEach(function (y) { e.append(el("small", "", y)); }); e.dataset.l = l; e.onclick = function () { kotak.replaceChildren(); r(l); }; kotak.append(e); });
+      I.sah(s).forEach(function (l) { var x = label(l), e = el("button", "btn" + (l === saran ? " utama" : ""), x[0]); e.type = "button"; x.slice(1).forEach(function (y) { e.append(el("small", "", y)); }); e.dataset.l = l; if (KOTAK && s.fase === "pilih") { e.classList.add("akta"); var tj = (s.pemain[s.giliran].pos + parseInt(x[0], 10)) % 24, X = I.TEMPAT[tj]; e.style.setProperty("--w", warnaPetak(tj)); e.dataset.k = X.jenis === "usaha" ? I.KAWASAN[X.kawasan].nama : X.jenis === "kabar" ? "Kabar" : "Dermaga"; } e.onclick = function () { kotak.replaceChildren(); r(l); }; kotak.append(e); });
     });
   }
 
   /* ---------- dadu ---------- */
-  var rak = function () { return id("tombol").offsetTop + id("panel").offsetTop - 34; }, tidur = function () { return [{ x: 40, y: rak() - 2 }, { x: 100, y: rak() + 2 }]; };
+  var rak = function () { return id("tombol").offsetTop + id("panel").offsetTop - 34; }, tidur = function () { return KOTAK ? [{ x: kx(D.nampan[0] - 15), y: ky(D.nampan[1] - 5) }, { x: kx(D.nampan[0] + 15), y: ky(D.nampan[1] + 6) }] : [{ x: 40, y: rak() - 2 }, { x: 100, y: rak() + 2 }]; };
   function kocokLempar() { // tahan = menggoyang, lepas = melempar. Papan ketik dan ketuk singkat juga jalan.
-    var kotak = id("tombol"), e = el("button", "btn utama", "Goyang dadu"); e.type = "button"; e.append(el("small", "", "Tahan, lalu lepas")); kotak.replaceChildren(e); dadu = null; cangkir = { x: 74, y: rak() - 14, r: 0 };
+    var kotak = id("tombol"), e = el("button", "btn utama", "Goyang dadu"); e.type = "button"; e.append(el("small", "", "Tahan, lalu lepas")); kotak.replaceChildren(e); dadu = null; cangkir = KOTAK ? { x: kx(D.nampan[0]), y: ky(D.nampan[1] - 12), r: 0 } : { x: 74, y: rak() - 14, r: 0 };
     kata("Giliranmu."); panggung.classList.remove("tanpa-dadu");
     return new Promise(function (r) {
       var t0 = 0, selesai = false;
@@ -170,7 +186,7 @@
       var q = titik(e.dari + e.langkah * (t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2)), m = Math.min(1, t * 5), k = jepit({ x: q.x, y: q.y, z: kam.z }); if (kini - w0 > 70 && !kurangi) { ombak(q.x, q.y); w0 = kini; }
       perahu[p] = { x: campur(awal.x, q.x, m), y: campur(awal.y, q.y, m), u: q.u, arah: arah(q) }; var c = kurangi ? 1 : .25; kam.x = campur(kam.x, k.x, c); kam.y = campur(kam.y, k.y, c);
     });
-    T.pemain[p].pos = e.ke; jalanP = -1; await rapikan();
+    T.pemain[p].pos = e.ke; jalanP = -1; kartuPetak(e.ke); await rapikan();
   }
   function rapikan() { var a = perahu.slice(), c = perahu.map(function (_, p) { return sandar(p); }); return gerak(260, function (t) { t = halus(t); perahu = c.map(function (q, p) { return { x: campur(a[p].x, q.x, t), y: campur(a[p].y, q.y, t), u: q.u, arah: a[p].arah }; }); }); }
   async function bangun(e, tingkat) { // momen besar: kamera mendekat, koin masuk, bangunan tumbuh sepotong demi sepotong
@@ -218,11 +234,11 @@
 
   async function main() {
     while (!s.tamat) {
-      var p = s.giliran, pos = s.pemain[p].pos, l;
+      var p = s.giliran, pos = s.pemain[p].pos, l; kartuPetak(pos);
       if (s.fase === "lempar") { dadu = null; tuju = []; id("info").hidden = true; await semua(500); }
       if (p) { kata("Giliran " + NAMA[p] + "."); if (s.fase === "lempar") panggung.classList.add("tanpa-dadu"); await jeda(300); l = I.pikir(s, "sedang"); }
       else if (s.fase === "lempar") { await kocokLempar(); l = I.lemparan(s); }
-      else if (s.fase === "pilih") { tuju = I.sah(s).map(function (x) { return (pos + (x === L.DADU_A ? s.dadu[0] : x === L.DADU_B ? s.dadu[1] : s.dadu[0] + s.dadu[1])) % 24; }); l = tanya("Mau berlayar sampai mana?"); if (H / b <= 780) { bawahH = H - rak() + 34; fokus(D.lebar / 2, tuju.reduce(function (a, t) { return a + D.petak[t].p[1]; }, 0) / tuju.length, 1, 500); } if (dadu) { var q = tidur(); dadu.forEach(function (d, i) { d.x = q[i].x; d.y = q[i].y; }); } l = await l; ukur(); }
+      else if (s.fase === "pilih") { tuju = I.sah(s).map(function (x) { return (pos + (x === L.DADU_A ? s.dadu[0] : x === L.DADU_B ? s.dadu[1] : s.dadu[0] + s.dadu[1])) % 24; }); l = tanya(KOTAK ? "Mau jalan ke mana?" : "Mau berlayar sampai mana?"); if (!KOTAK && H / b <= 780) { bawahH = H - rak() + 34; fokus(D.lebar / 2, tuju.reduce(function (a, t) { return a + D.petak[t].p[1]; }, 0) / tuju.length, 1, 500); } if (dadu) { var q = tidur(); dadu.forEach(function (d, i) { d.x = q[i].x; d.y = q[i].y; }); } l = await l; ukur(); }
       else l = await tanya(s.fase === "kurang" ? "Kepingmu kurang untuk bayar " + s.tagih.jml + "." : s.fase === "tawar" ? "Gerobak " + NAMA[s.lapak[pos].p] + " ini boleh diambil alih." : s.fase === "dermaga" ? tempat(pos) + ". Mau jual beli?" : !s.lapak[pos] ? tempat(pos) + " masih kosong. Buka lapak?" : "Lapakmu di " + tempat(pos) + ".");
       await langkah(l);
     }
@@ -242,21 +258,21 @@
   };
 
   /* ---------- mulai ---------- */
-  function muat(n) { return new Promise(function (r, x) { var i = new Image(); i.onload = function () { i.decode().then(function () { G[n] = i; r(); }, x); }; i.onerror = x; i.src = "gambar-3d/" + n + ".webp"; }); }
+  function muat(n) { return new Promise(function (r, x) { var i = new Image(); i.onload = function () { i.decode().then(function () { G[n] = i; r(); }, x); }; i.onerror = x; i.src = "gambar-3d/" + (KOTAK && /^(papan|pion|bangunan)/.test(n) ? "kotak/" : "") + n + ".webp"; }); }
   function pilihan(judul, teks, tombol) { // papan datar yang sekarang selalu jadi jalan keluar
     var k = id("tirai"), datar = el("a", "btn utama", "Buka papan datar"), o = el("button", "btn", tombol); datar.href = "./"; o.type = "button"; k.replaceChildren(el("h2", "", judul), el("p", "", teks), datar, o); k.hidden = false;
     return new Promise(function (r) { o.onclick = function () { k.hidden = true; r(); }; });
   }
   function mulai(benih) { var baru = I.mulai(benih, 4, 6); T = salin(baru); s = baru;  perahu = [0, 1, 2, 3].map(sandar); tuju = []; dadu = cangkir = null; segar(); main(); }
   async function siap() {
-    NAMA.forEach(function (n, i) { var e = el("div", "kursi"), d = el("div"); e.setAttribute("role", "img"); e.style.setProperty("--p", WARNA[i]); d.append(gbr("tokoh" + i), el("b", "", I.CONFIG.modal)); e.append(el("span", "", n), d); id("orang").append(e); });
-    panggung.style.backgroundImage = "url(" + D.kabur + ")";
+    NAMA.forEach(function (n, i) { var e = el("div", "kursi"), d = el("div"); e.setAttribute("role", "img"); e.style.setProperty("--p", WARNA[i]); d.append(gbr("tokoh" + i), el("b", "", I.CONFIG.modal)); e.append(el("span", "", n), d, el("small")); id("orang").append(e); });
+    if (KOTAK) panggung.classList.add("kotak"); panggung.style.backgroundImage = "url(" + D.kabur + ")";
     if (kurangi || (window.Gerak && window.Gerak.ringan())) await pilihan("Papan datar lebih pas di HP ini", kurangi ? "HP kamu diatur supaya gerakannya sedikit. Papan datar isinya sama dan lebih tenang." : "Papan maket ini banyak gambarnya. Papan datar isinya sama dan lebih ringan.", "Tetap lihat papan maket");
     for (; ;) {
-      try { await Promise.all(["papan", "jembatan", "dadu", "cangkir", "perahu0", "perahu1", "perahu2", "perahu3"].map(muat)); break; }
+      try { await Promise.all(["papan", "dadu", "cangkir"].concat(KOTAK ? ["pion0", "pion1", "pion2", "pion3"] : ["jembatan", "perahu0", "perahu1", "perahu2", "perahu3"]).map(muat)); break; }
       catch (e) { await pilihan("Gambarnya belum sampai", "Sinyalnya mungkin sedang putus. Papan datar bisa dibuka sekarang.", "Coba lagi"); }
     }
-    dpr = Math.min(2, window.devicePixelRatio || 1); ukur(); addEventListener("resize", function () { ukur(); if (dadu) { var q = tidur(); dadu.forEach(function (d, i) { d.x = q[i].x; d.y = q[i].y; }); } if (cangkir) cangkir.y = rak() - 14; });
+    dpr = Math.min(2, window.devicePixelRatio || 1); ukur(); addEventListener("resize", function () { ukur(); if (dadu) { var q = tidur(); dadu.forEach(function (d, i) { d.x = q[i].x; d.y = q[i].y; }); } if (cangkir && KOTAK) { cangkir.x = kx(D.nampan[0]); cangkir.y = ky(D.nampan[1] - 12); } else if (cangkir) cangkir.y = rak() - 14; });
     requestAnimationFrame(bingkai);
     var susul = ["bangunan0", "bangunan1", "bangunan2", "bangunan3", "koin", "pesut"].map(function (n) { return muat(n).catch(function () { return muat(n).catch(function () { /* angka dan warnanya sudah di papan, permainan tetap jalan */ }); }); });
     if (document.fonts) document.fonts.load("600 16px Oswald", "0123").catch(function () { });

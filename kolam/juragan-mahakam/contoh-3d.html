@@ -14,11 +14,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Oswald:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="contoh-3d.css">
-<link rel="preload" as="image" href="gambar-3d/papan.webp" fetchpriority="high">
+<link rel="preload" as="image" href="gambar-3d/kotak/papan.webp" fetchpriority="high">
 </head>
 <body>
 <main id="panggung">
-  <canvas id="papan" role="img" aria-label="Maket kayu Samarinda dengan 24 perhentian di tepi Sungai Mahakam. Ketuk satu tempat untuk melihat keterangannya."></canvas>
+  <canvas id="papan" role="img" aria-label="Maket kayu Samarinda dengan 24 petak. Ketuk satu tempat untuk melihat keterangannya."></canvas>
   <header>
     <div class="judul"><h1>Juragan Mahakam</h1><span id="putaran"></span><a href="./">Papan datar</a></div>
     <div id="orang"></div>
@@ -28,6 +28,7 @@
   <section id="kartu" hidden></section>
   <section id="panel" aria-label="Giliran">
     <div class="baris"><p id="kata" role="status">Menata maket…</p></div>
+    <div id="petak" hidden></div>
     <div id="tombol"></div>
   </section>
   <section id="tirai" hidden></section>
@@ -35,6 +36,7 @@
 <noscript><p style="padding:16px;color:#fff">Contoh ini butuh JavaScript. <a href="./" style="color:#FFD98A">Buka papan datar</a></p></noscript>
 <script src="../../assets/gerak.js?v=5"></script>
 <script src="inti.js?v=2"></script>
+<script src="gambar-3d/kotak/posisi.js"></script>
 <script src="gambar-3d/posisi.js"></script>
 <script src="contoh-3d.js"></script>
 </body>
