@@ -61,6 +61,7 @@ test("mudah tanpa lampion; sedang dan sulit punya 3 lampion di jalan buntu yang 
     for (const i of s.lampion) {
       assert.ok(i !== 0 && i !== s.tujuan);
       assert.equal([1, 2, 4, 8].filter((a) => s.buka[i] & a).length, 1, "lampion harus di jalan buntu");
+      assert.ok(!L.jalan(s, 0, i).includes(s.tujuan), t + " benih " + b + ": lampion di balik cup teh tidak bisa diambil");
     }
   }
 });

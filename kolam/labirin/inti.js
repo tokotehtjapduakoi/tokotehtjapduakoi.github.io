@@ -56,14 +56,17 @@
   function pilihLampion(m, tujuan, jumlah) {
     if (!jumlah) return [];
     var d = jarak(m, [0].concat(jalan(m, 0, tujuan))), buntu = [], i;
-    for (i = 1; i < m.buka.length; i++) if (i !== tujuan && ARAH.indexOf(m.buka[i]) >= 0) buntu.push(i);
+    // jalan buntu di balik cup teh dilewati: koi sudah berhenti di cup sebelum sampai ke sana
+    for (i = 1; i < m.buka.length; i++) if (i !== tujuan && ARAH.indexOf(m.buka[i]) >= 0 && jalan(m, 0, i).indexOf(tujuan) < 0) buntu.push(i);
     buntu.sort(function (a, b) { return d[b] - d[a] || a - b; });
     var out = [];
-    for (i = 0; i < jumlah && i < buntu.length; i++) out.push(buntu[Math.floor(i * buntu.length / jumlah)]);
+    for (i = 0; i < jumlah && buntu.length >= jumlah; i++) out.push(buntu[Math.floor(i * buntu.length / jumlah)]);
     return out;
   }
   function baru(tingkat, benih) {
-    var t = TINGKAT[tingkat], m = buat(t.kol, t.bar, benih), tujuan = t.kol * t.bar - 1, lampion = pilihLampion(m, tujuan, t.lampion);
+    var t = TINGKAT[tingkat], tujuan = t.kol * t.bar - 1, m, lampion, k = 0;
+    // labirin yang jalan buntunya hampir semua di balik cup teh (lampion tidak cukup) diganti labirin berikutnya dari benih yang sama
+    do { m = buat(t.kol, t.bar, (benih + k++ * 0x9E3779B1) >>> 0); lampion = pilihLampion(m, tujuan, t.lampion); } while (lampion.length < t.lampion);
     return { tingkat: tingkat, benih: benih >>> 0, kol: t.kol, bar: t.bar, buka: m.buka, tujuan: tujuan, lampion: lampion,
       ambil: lampion.map(function () { return 0; }), pos: 0, langkah: 0, detik: 0, petunjuk: 0, selesai: false };
   }
