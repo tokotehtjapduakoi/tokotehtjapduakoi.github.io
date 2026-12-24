@@ -66,6 +66,28 @@ function jepret(video){
   const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(video,0,0,w,h);return c;
 }
 
+/* Foto penuh dari sensor (ImageCapture), bukan bingkai video. Hanya dipakai bila kru sudah menjalankan "Cek ketajaman" di alat ini dan lolos.
+   Gambar video tetap diambil lebih dulu: foto penuh yang gagal, lambat, tidak lebih besar, atau bidangnya beda = pakai gambar video. */
+const KUNCI_PENUH="booth.fotoPenuh",SISI_MAKS=2560; // 2560 = lebih dari yang muat di struk 4x; foto 12 MP utuh x4 bisa menghabiskan memori iPad
+const penuhAktif=()=>{try{return localStorage.getItem(KUNCI_PENUH)==="1"}catch(e){return false}};
+const kecil=(s,w,h)=>{const c=document.createElement("canvas");c.width=32;c.height=24;const x=c.getContext("2d");x.drawImage(s,0,0,w,h,0,0,32,24);const d=x.getImageData(0,0,32,24).data,v=[];for(let i=0;i<d.length;i+=4)v.push(d[i]*.3+d[i+1]*.59+d[i+2]*.11);return v};
+function mirip(a,b){const r=v=>v.reduce((x,y)=>x+y,0)/v.length,ra=r(a),rb=r(b);let s=0,p=0,q=0;for(let i=0;i<a.length;i++){const x=a[i]-ra,y=b[i]-rb;s+=x*y;p+=x*x;q+=y*y}return p&&q?s/Math.sqrt(p*q):0}
+async function jepretPenuh(video,paksa){const c=jepret(video);if(!(paksa||penuhAktif())||typeof ImageCapture==="undefined"||!stream)return c;
+  let im;try{const ic=new ImageCapture(stream.getVideoTracks()[0]),batas=ms=>new Promise((_,no)=>setTimeout(()=>no(new Error("lambat")),ms));
+    let atur={};try{const p=await Promise.race([ic.getPhotoCapabilities(),batas(700)]);if(p&&p.imageWidth&&p.imageHeight&&p.imageWidth.max>0)atur={imageWidth:p.imageWidth.max,imageHeight:p.imageHeight.max}}catch(e){}
+    im=await createImageBitmap(await Promise.race([ic.takePhoto(atur),batas(2500)]));
+    const w=im.width,h=im.height;if(w<=c.width*1.1||Math.abs(w/h/(c.width/c.height)-1)>.03||mirip(kecil(im,w,h),kecil(c,c.width,c.height))<.8)return c;
+    const k=Math.min(1,SISI_MAKS/Math.max(w,h)),o=document.createElement("canvas");o.width=Math.round(w*k);o.height=Math.round(h*k);const x=o.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(im,0,0,o.width,o.height);o.asli=[w,h];return o}
+  catch(e){return c}finally{if(im&&im.close)im.close()}}
+/* Cek di alat ini: foto penuh harus lebih besar, kamera tetap hidup, dan rekaman gerak (Struk Hidup) tetap jadi. Hasilnya diingat. */
+async function cekSekali(video){const r=rekam();await new Promise(ok=>setTimeout(ok,1200));const c=await jepretPenuh(video,true);await new Promise(ok=>setTimeout(ok,900));
+  const klip=r?await r.selesai():null,t=video.currentTime;await new Promise(ok=>setTimeout(ok,500));
+  return {c,ok:!!c.asli&&!!(stream&&stream.active)&&video.currentTime>t&&(!r||!!klip)}}
+// Dua kali coba: rekaman pertama bisa kosong saat perangkat baru panas atau sibuk (terukur 25 Des, juga tanpa foto penuh).
+async function cekTajam(video){let h=await cekSekali(video);if(!h.ok&&h.c.asli)h=await cekSekali(video);const {c,ok}=h;
+  try{ok?localStorage.setItem(KUNCI_PENUH,"1"):localStorage.removeItem(KUNCI_PENUH)}catch(e){}
+  return {penuh:ok,foto:ok?c.asli:[video.videoWidth,video.videoHeight]}}
+
 const mimeRekam=()=>typeof MediaRecorder==="undefined"?null:I.pilihMime(m=>{try{return MediaRecorder.isTypeSupported(m)}catch(e){return false}});
 
 /* Mulai rekam; kembalikan {selesai():Promise<Blob|null>} atau null bila tidak bisa. */
@@ -92,5 +114,5 @@ function terang(src){try{const c=document.createElement("canvas");c.width=c.heig
   x.drawImage(src,0,0,24,24);const d=x.getImageData(0,0,24,24).data;let s=0;for(let i=0;i<d.length;i+=4)s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2];
   return s/(d.length/4)/255}catch(e){return 0.5}}
 
-g.BoothKamera={saatPutus(fn){putus=fn},buka,lebarkan,pilihanLebar,tutup,jepret,rekam,mimeRekam,jumlahKamera,daftarKamera,pilihanLuar,cariLuar,GalatKamera,terang};
+g.BoothKamera={saatPutus(fn){putus=fn},buka,lebarkan,pilihanLebar,tutup,jepret,jepretPenuh,cekTajam,penuhAktif,rekam,mimeRekam,jumlahKamera,daftarKamera,pilihanLuar,cariLuar,GalatKamera,terang};
 })(window);

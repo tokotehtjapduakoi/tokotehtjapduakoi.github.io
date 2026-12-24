@@ -80,7 +80,7 @@
     }
     function layarTamu(kode) {
       if (kode) R.simpan(K_UNDANG, { kode: kode, t: Date.now() });
-      o.layar('<h2>Masuk Kolam dulu, yuk</h2><p id="jd-tamu"></p><a class="btn gold" href="../">Masuk atau daftar</a><button type="button" class="btn ghost sm" data-aksi="lobi">Main lawan komputer saja</button>');
+      o.layar(g.PintuKolam.isi({ judul: "Masuk Kolam dulu, yuk", teks: '<p id="jd-tamu"></p>', benda: g.PintuKolam.kartu(["Jk", "Qh", "2s", "Kw", "As"]), lain: '<button type="button" class="btn ghost" data-aksi="lobi">Main lawan komputer saja</button>' }));
       id("jd-tamu").textContent = (kode ? "Temanmu mengajak main di ruang " + kode + ". " : "") + "Main online pakai akun Kolam Koi, supaya kursi dan namamu tidak tertukar. Daftarnya gratis." + (kode ? " Sesudah masuk, buka Jendral lagi. Kodenya sudah kami simpan." : "");
     }
     function pilihRuang(kode, salah) {

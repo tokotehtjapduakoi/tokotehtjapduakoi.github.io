@@ -32,10 +32,14 @@ function label(x,o,s){const teks=String(o.teks||"").trim(),tgl=o.tanggal?isiTeks
   const H=(teks?z*1.35:0)+(tgl?d*1.5:0)+s.w*.1,gr=x.createLinearGradient(0,bawah-H,0,bawah),pekat=o.cetak?.96:.72;gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(o.cetak?.3:.5,`rgba(0,0,0,${o.cetak?.8:.45})`);gr.addColorStop(1,`rgba(0,0,0,${pekat})`);x.fillStyle=gr;x.fillRect(s.x-1,bawah-H,s.w+2,H+1);
   x.fillStyle="#fff";let y=bawah-s.w*.045;if(tgl){x.font=`600 ${d}px Oswald,sans-serif`;if("letterSpacing" in x)x.letterSpacing=`${d*.12}px`;x.fillText(tgl,X,y);if("letterSpacing" in x)x.letterSpacing="0px";y-=d*1.35}
   if(teks){x.font=`400 ${z}px "Kaushan Script",cursive`;x.fillText(teks,X,y-z*.08)}x.restore()}
+/* Skala hasil unduhan: tiap titik kamera di foto tetap ada (dulu selalu 2x, foto kecil di struk isi 4 kehilangan lebih dari separuh detailnya).
+   Batas 4x dan 16,7 juta titik = batas kanvas iPad. */
+function skalaTajam(L,shots,min=2){const m=Math.max(0,...L.slots.map((s,i)=>{const f=shots[i]||shots[0];return f&&f.width?Math.min(f.width/s.w,f.height/s.h):0}));
+  return Math.max(min,Math.min(4,m,Math.sqrt(16.7e6/(L.w*L.h))))}
 /* o = opsi rangkai() + struk:{jenis,arah,mm,benih}. gambarSlot = pelukis foto milik komposisi.js (filter, cermin, rapikan). */
 function rangkai(o,gambarSlot,kanvas){
   const st=o.struk,P=jadi[kunci(st.jenis,st.arah,st.mm)];if(!P)throw new Error("Struk belum siap");
-  const cetak=!!o.cetak,m=D[P.k+(cetak?"-c":"-w")],sk=(cetak||o.ringan?1:2)*(o.skala||1),cv=kanvas(m.w*sk,m.h*sk),x=cv.getContext("2d");x.scale(sk,sk);
+  const cetak=!!o.cetak,m=D[P.k+(cetak?"-c":"-w")],sk=(cetak||o.ringan?1:o.penuh?skalaTajam(tata(st.jenis,st.arah,st.mm),o.shots):2)*(o.skala||1),cv=kanvas(m.w*sk,m.h*sk),x=cv.getContext("2d");x.scale(sk,sk);
   if(!o.dasar){x.fillStyle="#fff";x.fillRect(0,0,m.w,m.h)}
   if(!o.dasar)m.foto.forEach((f,i)=>{const n=o.shots[i]?i:-1;x.save();x.translate(f.x,f.y);x.rotate(f.r);const s={x:-f.w/2-1,y:-f.h/2-1,w:f.w+2,h:f.h+2};
     if(n<0){x.fillStyle=cetak?"#999":"#2F7A55";x.fillRect(s.x,s.y,s.w,s.h)}else gambarSlot(x,o,{filter:cetak?"mono":((o.atur&&o.atur.filter)||"none")},s,i,sk);if(i===slotLabel(m.foto))label(x,o,{x:-f.w/2,y:-f.h/2,w:f.w,h:f.h});x.restore()});
@@ -46,6 +50,6 @@ function rangkai(o,gambarSlot,kanvas){
   if(g.qrcode){const q=g.qrcode(0,"L");q.addData(o.kolamUrl||"https://koi.dkandco.id/kolam/");q.make();const n=q.getModuleCount(),u=Math.floor(m.qr.s*sk/n)/sk,d=(m.qr.s-u*n)/2,bulat=v=>Math.round(v*sk)/sk,qx=bulat(m.qr.x+d),qy=bulat(m.qr.y+d); /* titik utuh: posisi setengah titik membuat QR kabur di printer thermal */ x.fillStyle="#fff";x.fillRect(m.qr.x,m.qr.y,m.qr.s,m.qr.s);x.fillStyle="#000";
     for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(qx+c*u,qy+r*u,u,u)}
   return cv}
-g.StrukBingkai={DESAIN,URUT,ada,siap,muatDaftar,pakai,tata,rangkai,isiTeks,label,slotLabel};
+g.StrukBingkai={skalaTajam,DESAIN,URUT,ada,siap,muatDaftar,pakai,tata,rangkai,isiTeks,label,slotLabel};
 if(typeof module!=="undefined"&&module.exports)module.exports=g.StrukBingkai;
 })(typeof window!=="undefined"?window:globalThis);
