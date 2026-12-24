@@ -134,8 +134,8 @@ html:not(.gm-ringan) .gm-ef-pendar .psg-buka{animation:gm-ef-pendar 1s ease-in-o
 .gm-kos-contoh .psg-contoh .psg-depan::before{content:none}
 .gm-kos-contoh:is(.psg-set-kartu,.psg-set-kemasan,.psg-set-jendela){background:#4E9A93}
 
-/* ---------- salah: tanda seru kecil muncul di antara goyangan ---------- */
-.gm-pasangan .psg-papan .psg-kartu.psg-salah::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;z-index:3;border-radius:50%;pointer-events:none;opacity:0;border:2.5px solid #1B1B1B;
+/* ---------- salah: tanda silang kecil di pojok, koinya tetap terlihat untuk dihafal ---------- */
+.gm-pasangan .psg-papan .psg-kartu.psg-salah::after{content:"";position:absolute;inset:auto 5px 5px auto;width:26px;height:26px;z-index:3;border-radius:50%;pointer-events:none;opacity:0;border:2.5px solid #1B1B1B;
   background:linear-gradient(45deg,#0000 44%,#fff 44% 56%,#0000 56%) 50%/62% 62% no-repeat,linear-gradient(-45deg,#0000 44%,#fff 44% 56%,#0000 56%) 50%/62% 62% no-repeat,#B3262E;animation:psg-tanda .65s var(--gm-keluar) .3s}
 @keyframes psg-tanda{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}70%{transform:none;opacity:1}100%{transform:scale(.8);opacity:0}}
 html.gm-ringan .gm-pasangan .psg-papan .psg-kartu.psg-salah::after{animation:none}
