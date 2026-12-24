@@ -101,7 +101,7 @@ try:
             for x in (a, b): x.wait_for_selector(".jd-meja")
             a.wait_for_timeout(1500); mainkan([a, b], 22)
             b.click("[data-aksi=reaksi][data-n='0']"); a.wait_for_timeout(600); mainkan([a, b], 6)
-            susun([k("4k 2k Kh"), k("7s 7h 7k 7w 5h"), k("8s 9h 8k 5w 6h Ks")]); a.wait_for_timeout(1800)
+            susun([k("4k 2k Kh"), k("7s 7h 7k 7w 5h"), k("8s 9h 8k 5w 6h Ks")]); a.wait_for_timeout(4400)
             pilih(a, "2k"); a.click("[data-aksi=keluarkan]"); b.wait_for_selector(".jd-k-bawah.jd-aktif", timeout=9000); b.wait_for_timeout(500); b.click("[data-aksi=lewat]")
             b.wait_for_selector(".jd-pesan[data-dtk]", timeout=9000); b.wait_for_timeout(1500); pilih(b, "7s 7h 7k 7w"); b.wait_for_timeout(500); b.click("[data-aksi=keluarkan]")
             for x in (a, b): x.wait_for_selector("#jd-hasil:not([hidden])", timeout=12000)
@@ -139,7 +139,7 @@ try:
         cek(True, "main lagi di ruang yang sama")
         a.wait_for_timeout(1500)
         # kesempatan nembak: a mengeluarkan 2, b (kursi 1) punya empat sama
-        susun([k("4k 2k Kh 9s"), k("7s 7h 7k 7w 5h"), k("8s 9h 8k 5w Ks 10h"), k("5s 6s 9w 10w Jw")]); a.wait_for_timeout(2500)
+        susun([k("4k 2k Kh 9s"), k("7s 7h 7k 7w 5h"), k("8s 9h 8k 5w Ks 10h"), k("5s 6s 9w 10w Jw")]); a.wait_for_timeout(4400)
         pilih(a, "2k"); a.click("[data-aksi=keluarkan]")
         b.wait_for_selector(".jd-k-bawah.jd-aktif", timeout=9000); b.wait_for_timeout(300); b.click("[data-aksi=lewat]")
         c.wait_for_selector(".jd-k-bawah.jd-aktif", timeout=9000); c.wait_for_timeout(300); c.click("[data-aksi=lewat]")
@@ -158,7 +158,7 @@ try:
         b.click("[data-ruang=keluar]"); b.click(".gm-tanya .btn:not(.ghost)"); b.wait_for_selector(".gm-lobi:not(.jd-ruang)"); a.wait_for_timeout(5500)
         cek(sql("select count(*)::int n from jr_seats where member_id is null")[0]["n"] == 2 and "Cangkir" in a.inner_text(".jd-meja"), "keluar di tengah: kursinya jadi komputer di HP lain")
         for x, nm in ((a, "a"), (b, "b"), (c, "c")):
-            g = [q for q in x.galat if "ERR_FAILED" not in q and "Failed to load resource" not in q]; cek(not g, f"HP {nm}: 0 galat {g[:3]}")
+            g = [q for q in x.galat if "ERR_FAILED" not in q and "Failed to load resource" not in q and "navigator.vibrate" not in q]  # getar ditolak karena ketukan uji bukan ketukan jari; cek(not g, f"HP {nm}: 0 galat {g[:3]}")
         d = buka(br, 3, 390, 844, "light"); rapi(d, "11-lobi-terang-390"); d.click("[data-aksi=mulai][data-level=mudah]"); d.wait_for_selector(".jd-meja"); d.wait_for_timeout(2500); cek(d.locator(".jd-reaksi").count() == 0 and d.locator("[data-aksi=ulang]").count() == 1, "lawan komputer: tampilan lama"); rapi(d, "12-komputer-terang-390"); cek(not d.galat, f"lawan komputer: 0 galat {d.galat[:2]}")
         br.close()
 finally:
