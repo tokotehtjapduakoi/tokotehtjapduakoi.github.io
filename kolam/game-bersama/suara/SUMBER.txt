@@ -1,0 +1,1 @@
+suara.m4a dirangkai oleh buat.py dari dua paket Kenney (kenney.nl): Casino Audio dan Interface Sounds. Lisensi CC0: bebas dipakai untuk usaha, tidak wajib menyebut sumber.
