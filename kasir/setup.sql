@@ -8614,6 +8614,7 @@ create index if not exists pos_cetak_ulang_at on public.pos_cetak_ulang(at);
 alter table public.pos_cetak_ulang enable row level security;
 revoke all on public.pos_cetak_ulang from public, anon, authenticated;
 grant all on public.pos_cetak_ulang to service_role;
+revoke all on sequence public.pos_cetak_ulang_id_seq from public, anon, authenticated;
 grant usage, select on sequence public.pos_cetak_ulang_id_seq to service_role;
 
 create or replace function public.pos_cetak_ulang_catat(p_nota uuid, p_device text) returns void
