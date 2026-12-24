@@ -1,6 +1,6 @@
 # Uji layar arena dunia (game-bersama/arena.js) di semua game. Halaman asli, Supabase ditiru kosong, ?capuji=100 membuka semua arena.
 # python _uji/uji_arena.py potret <folder> <lebar> <tinggi> <dark|light> <arena,...> [game,...]   satu gambar per game per arena
-# python _uji/uji_arena.py cek [game,...]                                                          galat, lebar, ketukan, momen, mode ringan
+# python _uji/uji_arena.py cek [game,...] [lebar tinggi tema]                                                     galat, lebar, ketukan, momen, mode ringan
 import json, pathlib, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 
@@ -46,6 +46,46 @@ def jalan(kerja):
     finally: web.kill()
 
 
+DUNIA = ["kolam", "lampion", "daun", "riak", "emas"]
+# Ketukan: di tengah tiap tombol papan, elemen teratas harus tombol itu sendiri atau isi game, bukan hiasan arena.
+PERIKSA = """async ([sel, dunia]) => {
+  const B = GameRangka.Bunyi, tidur = ms => new Promise(r => setTimeout(r, ms)), h = [], w = () => document.querySelector(sel);
+  const tombol = () => [...w().querySelectorAll('button,[role=button],[role=gridcell]')].filter(b => b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden');
+  const lebar = () => tombol().map(b => { const r = b.getBoundingClientRect(); return [r.width, r.height]; });
+  GameArena.atur(null); await tidur(60); const l0 = lebar(), kotak0 = w().getBoundingClientRect().width;
+  for (const d of dunia) {
+    GameArena.atur(d, sel, {}); await tidur(d === 'emas' ? 1950 : 250);
+    const o = { d, pasang: w().dataset.dunia === d, geser: document.documentElement.scrollWidth - innerWidth, kecil: 0, tutup: 0, n: 0 };
+    lebar().forEach((x, i) => { if (l0[i] && (x[0] < l0[i][0] - .6 || x[1] < l0[i][1] - .6)) o.kecil++; }); o.kotak = Math.round(w().getBoundingClientRect().width - kotak0);
+    w().scrollIntoView({ block: 'center' });
+    for (const b of tombol()) { const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; if (y < 0 || y > innerHeight || x < 0 || x > innerWidth) continue; o.n++; const e = document.elementFromPoint(x, y); if (e && e.closest('.dn')) o.tutup++; }
+    const P = () => document.querySelectorAll('.dn-p').length; o.kalah = -P(); B.kalah(); o.kalah += P(); B.taruh(1); o.langkah = P(); B.bagus(); o.besar = P(); B.menang(); o.menang = P(); o.geser = Math.max(o.geser, document.documentElement.scrollWidth - innerWidth);
+    for (let i = 0; i < 40; i++) B.taruh(i), B.bagus(); o.puncak = P(); h.push(o);
+    if (d === dunia[0]) { await tidur(700); const g = w(), k = g.cloneNode(true); k.querySelectorAll('.dn').forEach(x => x.remove()); k.removeAttribute('data-dunia'); g.replaceWith(k); await tidur(60); o.ulang = w() === k && k.dataset.dunia === d && k.querySelectorAll(':scope>.dn').length === 2; k.replaceWith(g); await tidur(60); o.ulang = o.ulang && g.querySelectorAll(':scope>.dn').length === 2; }
+  }
+  await tidur(5200); const sisa = document.querySelectorAll('.dn-p').length;
+  document.documentElement.classList.add('gm-ringan'); await tidur(60); const gerak = [...document.querySelectorAll('.dn')].flatMap(e => e.getAnimations({ subtree: true })).filter(a => a.playState === 'running' && !(a instanceof CSSTransition)).length;
+  document.documentElement.classList.remove('gm-ringan'); GameArena.atur(null); return { h, sisa, gerak, lepas: !document.querySelector('.dn,[data-dunia]') };
+}"""
+
+
+def cek(br, game, lebar=390, tinggi=844, tema="dark"):
+    gagal = 0
+    for g in game:
+        pg = buka(br, g, "kolam", lebar, tinggi, tema); pg.wait_for_function("window.GameArena"); r = pg.evaluate(PERIKSA, [GAME[g][2], DUNIA]); salah = []
+        for o in r["h"]:
+            if not o["pasang"] or o["geser"] > 0 or o["kecil"] or o["tutup"] or o["kotak"] or o["kalah"] or not (0 < o["langkah"] <= o["besar"]) or not o["menang"] or o["puncak"] > 34 or o.get("ulang") is False: salah.append(o)
+        if r["sisa"] or r["gerak"] or not r["lepas"]: salah.append({k: r[k] for k in ("sisa", "gerak", "lepas")})
+        if pg.galat: salah.append(pg.galat[:3])
+        gagal += bool(salah); print("GAGAL" if salah else "ok   ", g, lebar, tema, "tombol diperiksa", sum(o["n"] for o in r["h"]), salah or "", flush=True); pg.context.close()
+        pg = buka(br, g, "emas", lebar, tinggi, tema, reduced_motion="reduce"); pg.wait_for_function("window.GameArena"); pg.wait_for_timeout(300)
+        n = pg.evaluate("GameRangka.Bunyi.taruh(1);GameRangka.Bunyi.menang();[document.querySelectorAll('.dn-p').length,document.querySelectorAll('.dn').length,[...document.querySelectorAll('.dn')].flatMap(e=>e.getAnimations({subtree:true})).length]")
+        if n[0] or n[1] != 2 or n[2] or pg.galat: gagal += 1; print("GAGAL", g, "kurangi gerakan", n, pg.galat[:2], flush=True)
+        pg.context.close()
+    print("SEMUA LULUS" if not gagal else f"{gagal} GAGAL"); return gagal
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[0] == "potret": jalan(lambda br: potret(br, a[1], int(a[2]), int(a[3]), a[4], a[5].split(","), a[6].split(",") if len(a) > 6 else GAME))
+    if a[0] == "cek": jalan(lambda br: cek(br, a[1].split(",") if len(a) > 1 else GAME, *([int(a[2]), int(a[3]), a[4]] if len(a) > 4 else [])))
