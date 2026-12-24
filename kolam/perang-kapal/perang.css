@@ -1,0 +1,142 @@
+/* Perang Kapal Mahakam · papan dan efek. Dasar dari ../kolam.css, ../game-bersama/rangka.css, ../game-bersama/kosmetik.css.
+   Semua gerak memakai transform/opacity. Ombak, efek, dan guncangan berhenti di mode ringan / kurangi gerakan. */
+.gm-perang{--prk-air:var(--ar-alas,#2A7475);--prk-garis:color-mix(in srgb,var(--ar-garis,#CFF0EA) 45%,transparent);--prk-tepi:var(--ar-bingkai,#6D4522)}
+@media (prefers-color-scheme:dark){.gm-perang{--prk-air:var(--ar-alas,#1D5557)}}
+.gm-perang .app{gap:12px}
+.prk-meja{display:grid;gap:10px;min-width:0;scroll-margin-top:10px}
+.prk-status{margin:0;font:600 18px/1.25 var(--f-display);letter-spacing:.03em;text-wrap:balance;min-height:1.25em}
+.prk-pesan{margin:0;min-height:1.4em;line-height:1.4;color:var(--muted)}
+.prk-label{margin:0;font:600 15px/1.2 var(--f-body)}
+.prk-sisi{display:grid;gap:10px;min-width:0}
+
+/* papan: air Mahakam di dalam dermaga kayu */
+.prk-bingkai{position:relative;width:100%;min-width:0;border:2.5px solid var(--line);border-radius:10px;box-shadow:0 0 0 0 transparent,var(--bayang);background:var(--prk-tepi);overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#prk-besar{max-width:calc(100dvh - 230px);min-width:min(100%,260px);margin-inline:auto}
+.prk-papan{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));background:var(--prk-air);overflow:hidden}
+.prk-ombak{position:absolute;inset:0 -80px 0 0;pointer-events:none;opacity:.34;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='44' viewBox='0 0 80 44' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 12q7-6 14 0t14 0'/%3E%3Cpath d='M46 34q7-6 14 0t14 0'/%3E%3C/svg%3E") 0 0 / 80px 44px;animation:prk-ombak 7s linear infinite}
+@keyframes prk-ombak{to{transform:translateX(-80px)}}
+.gm-perang:is(.gm-a-kolam,.gm-a-daun) .prk-papan .prk-ombak{filter:invert(1);opacity:.14}
+.prk-lapis{position:absolute;inset:0;pointer-events:none}
+
+.prk-sel{position:relative;z-index:1;display:block;aspect-ratio:1;min-width:0;padding:0;margin:0;border:0;border-radius:0;background:none;box-shadow:inset -1px -1px 0 var(--prk-garis);cursor:pointer;-webkit-tap-highlight-color:transparent;font:inherit}
+.prk-sel[aria-disabled="true"]{cursor:default}
+.prk-tanda{position:absolute;inset:6%;width:88%;height:88%;pointer-events:none}
+.prk-s3 .prk-tanda{inset:17%;width:66%;height:66%}
+.prk-s1{background:rgb(0 0 0 / .16)}
+.prk-s3{background:rgb(120 14 14 / .22)}
+@media (hover:hover){#prk-besar .prk-sel[aria-disabled="false"]:hover{background:rgb(255 255 255 / .22)}}
+.gm-perang .prk-sel:focus-visible{outline:3px solid var(--emas);outline-offset:-3px;border-radius:0;z-index:3}
+.prk-akhir::after{content:"";position:absolute;inset:0;border:2.5px solid var(--emas);box-shadow:inset 0 0 0 1px #1B1B1B;pointer-events:none}
+.prk-mini .prk-akhir::after{border-width:2px}
+/* bidikan (ketukan pertama) */
+.prk-bidik{background:rgb(255 255 255 / .3)}
+.prk-bidik::before{content:"";position:absolute;inset:4%;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke-linecap='round'%3E%3Cg stroke='%231B1B1B' stroke-width='7'%3E%3Ccircle cx='20' cy='20' r='12'/%3E%3Cpath d='M20 3v9M20 28v9M3 20h9M28 20h9'/%3E%3C/g%3E%3Cg stroke='%23FFD866' stroke-width='3.5'%3E%3Ccircle cx='20' cy='20' r='12'/%3E%3Cpath d='M20 3v9M20 28v9M3 20h9M28 20h9'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='2.5' fill='%23FFD866'/%3E%3C/svg%3E") center/contain no-repeat;animation:prk-bidik .28s var(--gm-keluar)}
+@keyframes prk-bidik{from{transform:scale(1.7) rotate(40deg);opacity:0}}
+.prk-tabrak{background:repeating-linear-gradient(45deg,#C62F22 0 5px,#5E1210 5px 10px)}
+.prk-tabrak::before{content:"";position:absolute;inset:18%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' stroke='%23fff' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M3 3l14 14M17 3L3 17'/%3E%3C/svg%3E") center/contain no-repeat}
+
+/* kapal */
+.prk-kapal{position:absolute;transform-origin:0 0}
+.prk-kapal svg{display:block;width:100%;height:100%;padding:3%;box-sizing:border-box;overflow:visible;transform-origin:50% 50%}
+.prk-dipilih{background:rgb(255 216 102 / .34);box-shadow:inset 0 0 0 3px var(--emas);border-radius:8px}
+.prk-karam svg{opacity:.78;transform:rotate(5deg) scale(.95)}
+.prk-sisa svg{opacity:.85}
+.prk-berlabuh svg{animation:prk-berlabuh .5s var(--gm-keluar) backwards}
+@keyframes prk-berlabuh{from{transform:translateX(45px) scale(1.15);opacity:0}}
+.prk-tenggelam svg{animation:prk-tenggelam 1.7s ease-in both}
+@keyframes prk-tenggelam{0%{opacity:0;transform:none}8%{opacity:1;transform:none}30%{opacity:1;transform:rotate(-7deg)}48%{opacity:1;transform:rotate(9deg)}100%{opacity:.78;transform:rotate(5deg) scale(.95)}}
+
+/* bawah papan besar: perairan sendiri + tombol Tembak + armada lawan */
+.prk-bawah{display:grid;grid-template-columns:minmax(0,43fr) minmax(0,57fr);gap:14px;align-items:start}
+.prk-kiri,.prk-kanan{display:grid;gap:6px;min-width:0;align-content:start}
+.prk-kanan .btn{width:100%}
+.prk-armada{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.prk-armada li{position:relative;width:max-content}
+.prk-armada svg{display:block;height:20px}
+.prk-hilang svg{opacity:.38}
+.prk-hilang::after{content:"";position:absolute;left:0;top:50%;width:100%;height:3px;margin-top:-1px;background:var(--merah);box-shadow:0 0 0 1px var(--paper)}
+
+/* menata kapal */
+.prk-baki{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.prk-pilih{min-height:48px;font:inherit;padding:5px 10px;display:grid;place-items:center;border:2px solid color-mix(in srgb,var(--ink) 35%,transparent);border-radius:12px;background:var(--prk-air);cursor:pointer}
+.prk-pilih svg{height:30px;max-width:100%}
+.prk-pilih.prk-ada svg{opacity:.4}
+.prk-pilih[aria-pressed="true"]{border-color:var(--emas);box-shadow:0 0 0 2px var(--emas)}
+.prk-tombol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.gm .prk-tombol .btn{min-height:56px;padding-inline:6px;font-size:19px}
+
+/* lobi */
+.prk-spanduk{position:relative;overflow:hidden;height:92px;border:var(--garis);border-radius:14px;background:var(--prk-air);display:flex;align-items:center;justify-content:space-around;gap:8px;padding:0 10px}
+.prk-spanduk b{display:block;animation:prk-ayun 3.4s ease-in-out infinite alternate}
+.prk-spanduk b:nth-of-type(1){width:34%;translate:0 -12px}
+.prk-spanduk b:nth-of-type(2){width:17%;translate:0 20px;animation-delay:-1.4s}
+.prk-spanduk b:nth-of-type(3){width:42%;translate:0 -6px;animation-delay:-2.3s}
+.prk-spanduk svg{display:block;width:100%}
+@keyframes prk-ayun{from{transform:translateY(-4px) rotate(-1.6deg)}to{transform:translateY(4px) rotate(1.6deg)}}
+.prk-atur{display:grid;gap:8px}
+.prk-atur p{margin:4px 0 0;font:600 16px/1.3 var(--f-body)}
+.prk-oper{text-align:center;justify-items:center;padding-block:28px}
+.prk-oper h2:first-of-type::before{display:none}
+.prk-oper .btn{width:100%}
+.prk-oper-gambar{display:block;width:72%;padding:18px 14px;border-radius:12px;background:var(--prk-air)}
+.prk-oper-gambar svg{display:block}
+
+/* main jarak jauh */
+.prk-ruang p{margin:0;line-height:1.45}
+.prk-kode-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.prk-kode-form label{grid-column:1 / -1;font:600 16px var(--f-body)}
+.prk-kode-form input.txt{font:700 24px var(--f-mono,monospace);letter-spacing:.28em;text-align:center;min-width:0}
+.prk-kode-form p{grid-column:1 / -1;color:var(--muted)}
+.prk-kode-form p.err{color:light-dark(#A3231A,#FF9C8E)}
+.prk-kode-besar{text-align:center;font:700 52px/1.1 var(--f-mono,monospace);letter-spacing:.22em;border:var(--garis);border-radius:14px;background:var(--paper);color:var(--ink);user-select:all;-webkit-user-select:all}
+.prk-ruang .prk-kode-besar{padding:14px 0 14px .22em}
+.prk-ruang .g-pemuat{justify-content:center}
+#prk-ruang-status:empty{display:none}
+
+/* efek: satu titik tetap di layar (--u = ukuran petak), serpihan mengikuti --x/--y */
+.prk-fx{position:fixed;z-index:58;width:0;height:0;pointer-events:none}
+.prk-fx i{position:absolute;display:block}
+.prk-peluru{width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#8B9097,#1B1D21 62%);box-shadow:0 0 0 2px #F6EFDF}
+.prk-asap-meriam i{width:26px;height:26px;margin:-13px;border-radius:50%;background:#EDE4CF;animation:prk-asap .7s ease-out both}
+.prk-riak{width:calc(var(--u) * 1.7);height:calc(var(--u) * 1.7);margin:calc(var(--u) * -.85);border-radius:50%;border:3px solid #fff;animation:prk-riak .9s ease-out both}
+.prk-riak2{animation-delay:.16s}
+@keyframes prk-riak{from{transform:scale(.15);opacity:1}to{transform:scale(1.25);opacity:0}}
+.prk-semburan{left:calc(var(--u) * -.22);bottom:0;width:calc(var(--u) * .44);height:calc(var(--u) * 1.5);border-radius:50% 50% 30% 30%;background:linear-gradient(#fff,#BFEDEB 60%,transparent);transform-origin:50% 100%;animation:prk-semburan .6s ease-out both}
+@keyframes prk-semburan{0%{transform:scale(.6,0);opacity:1}45%{transform:scale(1,1);opacity:.95}100%{transform:scale(1.3,.2);opacity:0}}
+.prk-tetes{width:9px;height:9px;margin:-4px;border-radius:50%;background:#E4FBFA;box-shadow:0 0 0 1.5px #2F7F86;animation:prk-tetes .75s ease-out var(--w) both}
+@keyframes prk-tetes{0%{transform:scale(1);opacity:1}55%{transform:translate(calc(var(--x) * var(--u) * .7),calc(var(--y) * var(--u)));opacity:1}100%{transform:translate(calc(var(--x) * var(--u)),calc(var(--y) * var(--u) * .2 + var(--u) * .5)) scale(.4);opacity:0}}
+.prk-kilat{width:calc(var(--u) * 2);height:calc(var(--u) * 2);margin:calc(var(--u) * -1);border-radius:50%;background:radial-gradient(#fff,#FFD866 35%,#F07B22 58%,transparent 70%);animation:prk-kilat .5s ease-out both}
+@keyframes prk-kilat{0%{transform:scale(.2);opacity:1}45%{transform:scale(1);opacity:1}100%{transform:scale(1.25);opacity:0}}
+.prk-api{width:10px;height:10px;margin:-5px;background:#FFB52E;border:1.5px solid #7E2410;border-radius:3px;animation:prk-api .8s ease-out var(--w) both}
+.prk-api:nth-child(3n){background:#E2401F}.prk-api:nth-child(3n + 1){background:#6D4522}
+@keyframes prk-api{0%{transform:scale(1.4);opacity:1}70%{opacity:1}100%{transform:translate(calc(var(--x) * var(--u)),calc(var(--y) * var(--u) + var(--u) * .3)) rotate(260deg) scale(.4);opacity:0}}
+.prk-asap{width:calc(var(--u) * .8);height:calc(var(--u) * .8);margin:calc(var(--u) * -.4);border-radius:50%;background:radial-gradient(#6B6F73,#3B3E42);animation:prk-asap 1.3s ease-out calc(var(--w) + .15s) both}
+@keyframes prk-asap{0%{transform:scale(.3);opacity:0}25%{opacity:.7}100%{transform:translate(calc(var(--x,0) * var(--u)),calc(var(--u) * -1.5)) scale(1.5);opacity:0}}
+.prk-seru b{position:absolute;translate:-50% -50%;font:700 38px/1 var(--f-display);letter-spacing:.02em;text-transform:uppercase;color:#fff;-webkit-text-stroke:7px #1B1B1B;paint-order:stroke fill;white-space:nowrap;animation:prk-seru 1.05s var(--gm-keluar) both}
+.prk-seru1 b{color:#FFB52E}.prk-seru2 b{color:#FF7A5E;font-size:50px}
+@keyframes prk-seru{0%{transform:scale(.3) rotate(-14deg);opacity:0}22%{transform:scale(1.12) rotate(-5deg);opacity:1}72%{transform:scale(1) rotate(-5deg);opacity:1}100%{transform:translateY(-26px) rotate(-5deg);opacity:0}}
+.prk-baru .prk-tanda{animation:prk-tanda .35s var(--gm-keluar)}
+@keyframes prk-tanda{from{transform:scale(1.9);opacity:0}}
+
+/* gambar Cara main */
+.gm-tutor-gambar .tu-air{fill:#2A7475}
+.gm-tutor-gambar .tu-petak{fill:none;stroke:rgb(207 240 234 / .5)}
+.gm-tutor-gambar .tu-bidik{fill:none;stroke:#FFD866;stroke-width:4;stroke-linecap:round}
+
+/* HP diputar: papan besar di kiri, sisanya di kanan */
+@media (orientation:landscape) and (max-height:520px){
+  .gm-perang .app{max-width:900px}
+  .prk-meja{grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start;grid-template-rows:auto auto auto auto 1fr}
+  #prk-besar{grid-column:1;grid-row:1 / 7;width:calc(100dvh - 24px);max-width:none;margin:0}
+  .prk-meja>:not(#prk-besar){grid-column:2}
+}
+
+.gm-ringan .prk-ombak,.gm-ringan .prk-spanduk b,.gm-ringan .prk-berlabuh svg,.gm-ringan .prk-baru .prk-tanda,.gm-ringan .prk-bidik::before{animation:none}
+@media (prefers-reduced-motion:reduce){.prk-ombak,.prk-spanduk b,.prk-berlabuh svg,.prk-tenggelam svg,.prk-baru .prk-tanda,.prk-bidik::before{animation:none}}
+
+/* efek gerak dari cap belanja (game-bersama/kosmetik.css) */
+@media (prefers-reduced-motion:no-preference){
+html:not(.gm-ringan) .gm-ef-percik .prk-baru::before{content:"";position:absolute;inset:8%;border-radius:50%;border:2px solid var(--emas);pointer-events:none;animation:gm-ef-percik .6s ease-out both}
+html:not(.gm-ringan) .gm-ef-pendar .prk-akhir::after{animation:gm-ef-pendar 1s ease-in-out infinite alternate}
+}

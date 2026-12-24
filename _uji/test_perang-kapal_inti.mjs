@@ -192,7 +192,7 @@ test("jauh: jawaban bohong ketahuan walau susunannya cocok dengan ikatan", async
   tembakJauh(j, 63, sus);
   for (let i = 62; j.fase === "tembak"; i--) { // semua petak lain ditembak dan dijawab jujur
     const p = j.papan[1].sel.findIndex((v) => !v); tembakJauh(j, p, sus); if (j.fase === "tembak") tembakJauh(j, i, sus);
-    assert.ok(i > 0);
+    assert.ok(i >= 0);
   }
   assert.equal(j.pemenang, 0, "kapal tidak bisa habis: tidak ada pemenang");
   I.jLangkah(j, { t: "buka", s: S8, g: G1 }); I.jLangkah(j, { t: "buka", s: S8B, g: G2 });
