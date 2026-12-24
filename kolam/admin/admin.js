@@ -596,7 +596,10 @@ async function muatPagi(){const coba=async(m,fn,a)=>{if(!modul(m))return null;tr
     coba("cek","cb_ringkas"),coba("booth","booth_qris_list"),coba("kolam","mj_pass_list"),
     coba("keuangan","pos_promo_report",{p_from:tglWita().slice(0,8)+"01",p_to:tglWita()})]);
   const saran=await muatSaran();
-  return {at:Date.now(),lap,stok,cek,booth,game,promo,saran}}
+  // Beranda satu layar (beranda.js): hari ini, 7 hari lalu, yang menunggu, belanja. Fungsi lama, khusus pemilik di server.
+  const [hari,minggu,batal,hp,belanja]=owner()?await Promise.all([coba("keuangan","pos_report",{p_day:tglWita()}),coba("keuangan","pos_report",{p_day:tglWita(-7)}),
+    coba("kasir","pos_void_pending"),coba("kasir","pos_devices_list"),coba("kasir","pos_stok_belanja")]):[];
+  return {at:Date.now(),lap,stok,cek,booth,game,promo,saran,hari,minggu,batal,hp,belanja}}
 function vBerandaIsi(){const P=pagi||{},ubin=[];
   const u=(nilai,ket,href,cls="")=>ubin.push(`<a class="stat pagi${cls}" href="${href}"><b>${nilai}</b><span>${ket}</span></a>`);
   if(P.lap)u(rp(P.lap.omzet||0),`omzet kemarin · ${P.lap.notas||0} nota`,"../../kasir/?dari=admin#laporan");
@@ -611,7 +614,7 @@ function vBerandaIsi(){const P=pagi||{},ubin=[];
     cek:"../../kasir/cek-barang/pemilik.html",mahjong:"#mahjong",staf:"#staf",musik:"../../siaran/"};
   const pintu=[...MODUL.filter(([k])=>modul(k)),...PEMILIK].map(([k,n,ket])=>owner()||MODUL.some(m=>m[0]===k)||(k==="keuangan"&&keuHak())?`<a class="card pintu" data-modul="${k}" href="${HREF[k]}"><h3>${esc(n)}</h3><p class="small muted">${esc(ket)}</p></a>`
     :`<div class="card pintu terkunci" data-modul="${k}" aria-disabled="true"><h3>${KUNCI} ${esc(n)}</h3><p class="small muted">${esc(ket)} · khusus pemilik</p></div>`);
-  return `<section class="card"><div class="row"><h2>Ringkasan pagi</h2><button type="button" class="btn sm ghost" id="pagi-ulang">Muat ulang ringkasan</button></div>
+  return `${owner()&&mfaOk()&&pagi&&window.KoiBeranda?KoiBeranda.html(P):""}<section class="card"><div class="row"><h2>Ringkasan pagi</h2><button type="button" class="btn sm ghost" id="pagi-ulang">Muat ulang ringkasan</button></div>
     ${!mfaOk()?`<p class="small muted">Masukkan kode 2 langkah di atas untuk melihat ringkasan.</p>`:ubin.length?`<div class="stats pagi-grid">${ubin.join("")}</div>`
       :`<p class="small muted">${pagi?"Belum ada angka yang bisa ditampilkan untuk modulmu.":"Memuat..."}</p>`}</section>
     ${P.saran&&P.saran.saran&&P.saran.saran.length?`<section class="card"><h2>Saran hari ini</h2><ul class="keu-saran">${P.saran.saran.map(x=>`<li class="${x.tingkat==="awas"?"awas":""}"><b>${esc(x.teks)}</b><span class="small">${esc(x.saran)}</span></li>`).join("")}</ul><a class="small" href="#keuangan">Buka Keuangan</a></section>`:""}
@@ -621,7 +624,7 @@ function vBerandaIsi(){const P=pagi||{},ubin=[];
     ${vBatalAdmin()}
     ${admin()&&!(peran&&(peran.modules||[]).length)?`<section class="card"><p class="small muted">Belum ada modul Booth/Cek Barang untukmu. Minta pemilik mencentang di Staf &amp; peran admin.</p></section>`:""}`}
 async function vBeranda(){if(mfaOk()&&(!pagi||Date.now()-pagi.at>5*60e3))pagi=await muatPagi();if(admin()&&mfaOk())await muatBatal();return head()+vBerandaIsi()}
-function bindBeranda(){document.querySelectorAll("[data-vd]").forEach(b=>b.onclick=()=>G.sibuk(b,(async()=>{const ok=b.dataset.ok==="1";
+function bindBeranda(){if(window.KoiBeranda)KoiBeranda.bind();document.querySelectorAll("[data-vd]").forEach(b=>b.onclick=()=>G.sibuk(b,(async()=>{const ok=b.dataset.ok==="1";
     if(ok&&!confirm("Setujui batal nota ini? Nota keluar dari omzet."))return;
     try{await rpc("pos_void_decide",{p_req:Number(b.dataset.vd),p_approve:ok});toast(ok?"Batal disetujui.":"Pengajuan ditolak.");vd=null;await render()}catch(e){toast(errMsg(e))}})()));
   const au=$("mfa-atur-ulang");if(au)au.onclick=()=>aturUlangMfa(au);const b=$("pagi-ulang");if(b)b.onclick=e=>G.sibuk(e.currentTarget,(async()=>{pagi=null;await render()})());

@@ -1,0 +1,125 @@
+/* Beranda satu layar (pemilik, 2 langkah): uang hari ini, perlu tindakan, putar ulang hari, belanja besok, langkah kru.
+   Rancangan: RANCANGAN/koi/admin/BERANDA-SATU-LAYAR.md. Data dari fungsi yang sudah ada (dimuat admin.js muatPagi):
+   pos_report (hari ini + 7 hari lalu), pos_void_pending, pos_devices_list, pos_stok_belanja. Tanpa SQL baru.
+   Saringan sebenarnya di database (kk_owner_mfa / pos__stock_actor); layar ini hanya menampilkan. */
+(function(){
+"use strict";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rp=n=>"Rp"+Math.round(Number(n)||0).toLocaleString("id-ID");
+const angka=n=>Number(n).toLocaleString("id-ID",{maximumFractionDigits:1});
+const HARI=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+const JAM0=16,JAMN=8; // karavan buka 16.00–24.00
+const jamWita=t=>new Date(new Date(t).getTime()+8*36e5).toISOString().slice(11,16).replace(":",".");
+let S={nota:[],perJam:[],maks:1,menit:0,jalan:false,laju:4,akhir:0,raf:0,hari:4,belanja:[]};
+
+// Nota per jam dari by_hour. Urutan di dalam satu jam diratakan (pos_report tidak memberi jam per nota).
+function siapkan(lap){const per=Array(JAMN).fill(null).map(()=>({n:0,rp:0}));
+  for(const h of (lap&&lap.by_hour)||[]){const i=Number(h.hour)-JAM0;if(i>=0&&i<JAMN){per[i].n=Number(h.count)||0;per[i].rp=Number(h.total)||0}}
+  const nota=[];per.forEach((p,i)=>{for(let k=0;k<p.n;k++)nota.push({m:i*60+Math.round((k+.5)/p.n*60),rp:p.rp/p.n,warna:k+i})});
+  S.perJam=per;S.nota=nota;S.maks=Math.max(1,...per.map(p=>p.n))}
+function barang(bl){const out=[];for(const t of bl||[])for(const b of t.barang||[])out.push({...b,toko:t.toko});return out}
+
+function html(P){const lap=P.hari,lalu=P.minggu;siapkan(lap);S.belanja=barang(P.belanja);
+  const now=new Date(Date.now()+8*36e5),hari=HARI[now.getUTCDay()];
+  const tindak=[];
+  const vd=Array.isArray(P.batal)?P.batal:[];if(vd.length)tindak.push([vd.length,"Batal nota menunggu",vd.slice(0,2).map(n=>n.no).join(", "),"../../kasir/?dari=admin#setujui"]);
+  const hp=Array.isArray(P.hp)?P.hp.filter(d=>d.status==="pending"):[];if(hp.length)tindak.push([hp.length,"HP baru minta izin",hp.slice(0,2).map(d=>d.label||"tanpa nama").join(", "),"../../kasir/?dari=admin#setujui"]);
+  if(P.cek&&(P.cek.belum||[]).length)tindak.push(["!","Cek barang belum dilakukan",`${P.cek.belum.length} jadwal hari ini`,"../../kasir/cek-barang/pemilik.html"]);
+  const kosong=!lap||!Number(lap.notas);
+  const shift=((lap&&lap.shifts)||[]).filter(s=>!s.practice);
+  const buka=shift.length?shift.reduce((a,b)=>a.opened_at<b.opened_at?a:b):null,tutup=shift.find(s=>s.closed_at&&!shift.some(x=>!x.closed_at));
+  return `<div class="bsl">
+  <section class="card" aria-labelledby="bsl-uang"><h2 id="bsl-uang">Hari ini · ${esc(hari)}</h2>
+    ${lap?`<div class="bsl-uang"><span class="besar">${rp(lap.omzet)}</span><span class="kecil"><b>${esc(lap.notas||0)}</b> nota</span><span class="kecil">rata-rata <b>${rp(lap.avg)}</b></span></div>
+    <p class="small muted">${lalu?`${esc(hari)} lalu ${rp(lalu.omzet)} sehari penuh.`:""}${kosong?" Belum ada nota di Kasir Koi hari ini; selama jualan masih di ESB, angka ini kosong.":""}</p>`
+    :`<p class="small muted">Angka uang belum termuat.</p>`}
+    ${tindak.length?`<ul class="bsl-tindak" aria-label="Perlu tindakanmu">${tindak.map(([n,j,k,h])=>`<li><a href="${h}"><span class="n">${esc(n)}</span><span class="t">${esc(j)} <small>· ${esc(k)}</small></span><span aria-hidden="true">›</span></a></li>`).join("")}</ul>`
+      :`<p class="small muted bsl-tenang">Tidak ada yang menunggu keputusanmu.</p>`}</section>
+  ${lap?vPutar(kosong):""}
+  ${P.belanja?vBelanja():""}
+  ${shift.length?`<section class="card"><h2>Langkah kru hari ini</h2><div class="bsl-langkah">
+    <span class="ok">Buka ${esc(jamWita(buka.opened_at))}${buka.cashier?" · "+esc(buka.cashier):""}</span>
+    ${tutup?`<span class="ok">Tutup ${esc(jamWita(tutup.closed_at))}</span>`:`<span class="belum">Tutup belum</span>`}</div></section>`:""}
+  </div>`}
+
+function vPutar(kosong){return `<section class="card" aria-labelledby="bsl-putar"><h2 id="bsl-putar">Putar ulang hari ini</h2>
+  <div class="bsl-panggung" aria-hidden="true"><svg viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice">
+    <defs><linearGradient id="bsl-langit" x1="0" y1="0" x2="0" y2="1"><stop id="bsl-l1" offset="0" stop-color="#f6a85a"/><stop id="bsl-l2" offset="1" stop-color="#fbe2b0"/></linearGradient>
+      <radialGradient id="bsl-cahaya" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#ffd98a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs>
+    <rect width="360" height="200" fill="url(#bsl-langit)"/>
+    <g id="bsl-bintang" opacity="0" fill="#fff8e1"><circle cx="24" cy="16" r="1.2"/><circle cx="70" cy="34" r="1"/><circle cx="120" cy="12" r="1.3"/><circle cx="300" cy="26" r="1"/><circle cx="338" cy="12" r="1.2"/><circle cx="200" cy="8" r="1"/></g>
+    <circle id="bsl-matahari" cx="310" cy="40" r="14" fill="#ffd27a"/><circle id="bsl-bulan" cx="40" cy="30" r="10" fill="#f4ecd2" opacity="0"/>
+    <rect y="168" width="360" height="32" fill="#3b6f73"/><path d="M10 178h70M150 184h90M280 190h60" stroke="#8fc0bf" stroke-width="1.5" stroke-linecap="round" opacity=".7"/>
+    <rect y="160" width="360" height="9" fill="#c9b48a"/>
+    <path d="M44 150 L22 156" stroke="#2b2b2b" stroke-width="3"/>
+    <rect x="44" y="64" width="272" height="92" rx="4" fill="#7a1f2b"/><rect x="44" y="64" width="272" height="8" fill="#0e4d32"/>
+    <rect id="bsl-jendela" x="70" y="84" width="220" height="40" fill="#f0e3c6"/><rect id="bsl-sinar" x="70" y="84" width="220" height="40" fill="url(#bsl-cahaya)" opacity="0"/>
+    <g fill="#0e4d32"><rect x="96" y="96" width="10" height="16" rx="2"/><rect x="150" y="98" width="12" height="14" rx="2"/><rect x="230" y="96" width="10" height="16" rx="2"/></g>
+    <circle cx="200" cy="94" r="5" fill="#c79a4b"/><rect x="196" y="99" width="8" height="13" rx="3" fill="#0e4d32"/>
+    <path d="M66 84 L294 84 L300 62 L60 62 Z" fill="#0e4d32" stroke="#08331f" stroke-width="1"/><path d="M70 84 L62 70 M290 84 L298 70" stroke="#2b2b2b" stroke-width="1"/>
+    <rect x="66" y="124" width="228" height="5" fill="#c9c2b0"/>
+    <text x="180" y="142" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="600" font-size="11" fill="#fbf2df" letter-spacing="1">TOKO TEH</text>
+    <text x="180" y="150" text-anchor="middle" font-family="serif" font-size="5" fill="#d8b25a" letter-spacing="2">TJAP DUA KOI</text>
+    <g fill="#0e4d32"><rect x="48" y="136" width="14" height="18"/><rect x="298" y="136" width="14" height="18"/></g><g fill="#f0e3c6"><rect x="64" y="138" width="12" height="16"/><rect x="284" y="138" width="12" height="16"/></g>
+    <circle cx="180" cy="158" r="11" fill="#1f1f1f"/><circle cx="180" cy="158" r="4.5" fill="#9a958c"/>
+    <g id="bsl-lampion" opacity=".45"><path d="M50 74 Q180 66 310 74" stroke="#d8b25a" stroke-width="1" fill="none"/><g fill="#d0423c"><ellipse cx="58" cy="78" rx="3.5" ry="4.5"/><ellipse cx="302" cy="78" rx="3.5" ry="4.5"/></g></g>
+    <g id="bsl-orang"></g><g id="bsl-struk"></g></svg></div>
+  <div class="bsl-kontrol"><button type="button" class="bsl-play" id="bsl-play" aria-label="Putar ulang hari ini"${kosong?" disabled":""}><svg viewBox="0 0 20 20" aria-hidden="true"><path id="bsl-ikon" d="M5 3l12 7-12 7z" fill="currentColor"/></svg></button>
+    <span class="bsl-jam" id="bsl-jam">16.00</span><span class="small muted" aria-live="polite"><b id="bsl-omzet">Rp0</b> · <b id="bsl-nota">0</b> nota</span>
+    <span class="bsl-laju" role="group" aria-label="Kecepatan putar"><button type="button" data-bsl-laju="1" aria-pressed="false">1x</button><button type="button" data-bsl-laju="4" aria-pressed="true">4x</button></span></div>
+  <label class="sr" for="bsl-geser">Geser jam</label><input type="range" id="bsl-geser" min="0" max="480" step="1" value="480"${kosong?" disabled":""}>
+  <div class="bsl-batang" id="bsl-batang">${S.perJam.map((p,i)=>`<div tabindex="0" role="img" aria-label="Jam ${JAM0+i}.00: ${p.n} nota, ${rp(p.rp)}" data-bsl-jam="${i}"><i></i></div>`).join("")}</div>
+  <div class="bsl-sumbu" aria-hidden="true">${S.perJam.map((_,i)=>`<span>${JAM0+i}</span>`).join("")}</div>
+  <p class="small muted" id="bsl-tip">${kosong?"Grafik terisi begitu ada nota di Kasir Koi.":"Ketuk batang untuk angka per jam. Bergaris = jam yang sedang berjalan."}</p></section>`}
+
+function hitungBeli(b){const pakai=b.hari>0?Number(b.sisa)/Number(b.hari):0;
+  if(!pakai)return null;return Math.max(0,Math.ceil(pakai*S.hari-Number(b.sisa)-Number(b.dipesan||0)))}
+function vBelanja(){return `<section class="card" aria-labelledby="bsl-bl"><div class="bsl-atas"><h2 id="bsl-bl">Belanja besok</h2>
+  <span class="bsl-seg" role="group" aria-label="Cukup untuk"><button type="button" data-bsl-hari="4" aria-pressed="${S.hari===4}">4 hari</button><button type="button" data-bsl-hari="7" aria-pressed="${S.hari===7}">7 hari</button></span></div>
+  <ul class="bsl-daftar" id="bsl-daftar">${vBaris()}</ul>
+  ${S.belanja.length?`<button type="button" class="btn" id="bsl-salin">Salin daftar untuk WA</button>`:""}
+  <a class="small" href="../../kasir/?dari=admin#stok">Buka Stok di Kasir</a></section>`}
+function vBaris(){if(!S.belanja.length)return `<li class="small muted">Tidak ada bahan yang perlu dibeli.</li>`;
+  return S.belanja.map(b=>{const x=hitungBeli(b),cukup=b.hari;
+    return `<li class="${cukup!=null&&cukup<2?"kritis":""}"><div class="kiri"><div class="nama">${esc(b.nama)}</div>
+      <div class="cukup">${cukup!=null?`cukup ${angka(cukup)} hari`:"di bawah batas minimum"}</div>
+      <div class="kecil">sisa ${angka(b.sisa)} ${esc(b.satuan)}${cukup?` · pakai ${angka(b.sisa/cukup)}/hari`:""}${b.toko&&b.toko!=="Belum ada toko"?` · ${esc(b.toko)}`:""}</div></div>
+      <div class="beli">${x!=null?`${angka(x)}<small>${esc(b.satuan)}</small>`:`${angka(b.beli)}<small>${esc(b.kemasan)}</small>`}</div></li>`}).join("")}
+
+function campur(a,b,t){const p=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const A=p(a),B=p(b);return "#"+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,"0")).join("")}
+const BAJU=["#d8b25a","#5aa0c8","#e9e1cf","#7fc79a","#e88a5a","#c47fb8"],KULIT=["#c69468","#8d5a3b","#e0b58c"];
+function sosok(x,o,cup){const b=BAJU[o.warna%6],k=KULIT[o.warna%3];return `<g transform="translate(${x.toFixed(1)} 180) scale(1.4)"><circle cy="-23" r="5" fill="${k}"/><rect x="-5.5" y="-18" width="11" height="15" rx="4" fill="${b}" stroke="#1f2a24" stroke-width=".6"/>
+  <rect x="-4" y="-3" width="3" height="9" fill="#2d3a4a"/><rect x="1" y="-3" width="3" height="9" fill="#2d3a4a"/>${cup?`<g transform="translate(7 -14)"><path d="M-2.5 0h5l-.8 7h-3.4z" fill="#fffdf7" stroke="#7a1f2b" stroke-width=".7"/><rect x="-2.8" y="-1.4" width="5.6" height="1.4" fill="#0e4d32"/></g>`:""}</g>`}
+const $=id=>document.getElementById(id);
+function tampil(m){S.menit=m;const g=$("bsl-geser");if(!g)return;g.value=m;
+  $("bsl-jam").textContent=`${JAM0+Math.floor(m/60)}.${String(Math.floor(m%60)).padStart(2,"0")}`;
+  const masuk=S.nota.filter(x=>x.m<=m),jamIni=Math.min(JAMN-1,Math.floor(m/60)),puncak=S.perJam.findIndex(p=>p.n===S.maks);
+  [...$("bsl-batang").children].forEach((d,i)=>{const n=masuk.filter(x=>Math.floor(x.m/60)===i).length;d.firstChild.style.height=(n/S.maks*100)+"%";
+    d.classList.toggle("jalan",i===jamIni&&m<480);d.classList.toggle("puncak",S.maks>0&&S.perJam[i].n>0&&i===puncak&&(i<jamIni||m>=480))});
+  $("bsl-omzet").textContent=rp(masuk.reduce((s,x)=>s+x.rp,0));$("bsl-nota").textContent=masuk.length;
+  const t=Math.max(0,Math.min(1,m/210));
+  $("bsl-l1").setAttribute("stop-color",campur("#f6a85a","#16223f",t));$("bsl-l2").setAttribute("stop-color",campur("#fbe2b0","#3a2f5b",t));
+  $("bsl-matahari").setAttribute("cy",40+t*120);$("bsl-matahari").setAttribute("opacity",1-t);$("bsl-bulan").setAttribute("opacity",t);
+  $("bsl-bintang").setAttribute("opacity",Math.max(0,t*1.2-.2));$("bsl-lampion").setAttribute("opacity",.45+t*.55);$("bsl-sinar").setAttribute("opacity",t);
+  $("bsl-jendela").setAttribute("fill",campur("#f0e3c6","#ffe2a1",t));
+  let h="",antre=0;const s=[];
+  for(const o of S.nota){const d=m-o.m;if(d<-10||d>8)continue;
+    if(d<-3){h+=sosok(-14+(d+10)/7*(164-antre*20),o,false);antre++}else if(d<=0){h+=sosok(150-antre*20,o,false);antre++}else h+=sosok(172+d/8*200,o,true);
+    if(d>=0&&d<2.5){const u=d/2.5;s.push(`<g transform="translate(${205+u*6} ${118-u*14})" opacity="${(1-u).toFixed(2)}"><rect width="9" height="12" fill="#fffdf7" stroke="#b8901c" stroke-width=".6"/><path d="M2 3h5M2 6h5M2 9h3" stroke="#5d665f" stroke-width=".7"/></g>`)}}
+  $("bsl-orang").innerHTML=h;$("bsl-struk").innerHTML=s.join("")}
+function ikon(){const i=$("bsl-ikon");if(!i)return;i.setAttribute("d",S.jalan?"M5 3h4v14H5zM11 3h4v14h-4z":"M5 3l12 7-12 7z");$("bsl-play").setAttribute("aria-label",S.jalan?"Jeda":"Putar ulang hari ini")}
+function langkah(t){if(!S.jalan||!$("bsl-geser")){S.jalan=false;return}const dt=S.akhir?t-S.akhir:0;S.akhir=t;let m=S.menit+dt/1000*6*S.laju;
+  if(m>=480){m=480;S.jalan=false;ikon()}tampil(m);if(S.jalan)S.raf=requestAnimationFrame(langkah)}
+function bind(){if(!document.querySelector(".bsl"))return;cancelAnimationFrame(S.raf);S.jalan=false;
+  const kurang=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if($("bsl-geser")){tampil(480);
+    $("bsl-play").onclick=()=>{if(kurang){tampil(S.menit>=480?0:Math.min(480,Math.floor(S.menit/60)*60+60));return}
+      if(S.menit>=480)S.menit=0;S.jalan=!S.jalan;S.akhir=0;ikon();if(S.jalan)S.raf=requestAnimationFrame(langkah);else cancelAnimationFrame(S.raf)};
+    $("bsl-geser").oninput=e=>{S.jalan=false;ikon();cancelAnimationFrame(S.raf);tampil(+e.target.value)};
+    document.querySelectorAll("[data-bsl-laju]").forEach(b=>b.onclick=()=>{S.laju=+b.dataset.bslLaju;document.querySelectorAll("[data-bsl-laju]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
+    document.querySelectorAll("[data-bsl-jam]").forEach(d=>d.onclick=d.onfocus=()=>{const i=+d.dataset.bslJam,p=S.perJam[i];$("bsl-tip").textContent=`Jam ${JAM0+i}.00–${JAM0+i+1}.00: ${p.n} nota · ${rp(p.rp)}`})}
+  document.querySelectorAll("[data-bsl-hari]").forEach(b=>b.onclick=()=>{S.hari=+b.dataset.bslHari;document.querySelectorAll("[data-bsl-hari]").forEach(x=>x.setAttribute("aria-pressed",x===b));$("bsl-daftar").innerHTML=vBaris()});
+  const sl=$("bsl-salin");if(sl)sl.onclick=async()=>{const isi=`Belanja Koi (cukup ${S.hari} hari)\n`+S.belanja.map(b=>{const x=hitungBeli(b);return `- ${b.nama}: ${x!=null?angka(x)+" "+b.satuan:angka(b.beli)+" "+b.kemasan}`}).join("\n");
+    try{await navigator.clipboard.writeText(isi);const t=$("toast");if(t){t.textContent="Daftar tersalin. Tempel di WA.";t.hidden=false;setTimeout(()=>t.hidden=true,3200)}}catch(e){prompt("Salin daftar ini:",isi)}}}
+window.KoiBeranda={html,bind};
+})();
