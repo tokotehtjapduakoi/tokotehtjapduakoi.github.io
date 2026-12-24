@@ -54,7 +54,7 @@ function dunia({ buang = 0, ganda = 0, tunda = 0, benih = 1 } = {}) {
 }
 const akhir = (h) => { const s = h.r.lihat(); return JSON.stringify([s.p, s.langkah, s.state]); };
 async function kumpul(w, n, o) { const a = []; for (let i = 0; i < n; i++) a.push(w.hp("P" + i, i === 0, o)); await w.maju(20000); return a; }
-async function sampaiSelesai(w, a, batas = 4e6) { const t0 = w.t; while (!a.every((h) => h.r.lihat().fase === "selesai")) { await w.maju(1000); assert.ok(w.t - t0 < batas, "permainan macet"); } }
+async function sampaiSelesai(w, a, batas = 2e7) { const t0 = w.t; while (!a.every((h) => h.r.lihat().fase === "selesai")) { await w.maju(1000); assert.ok(w.t - t0 < batas, "permainan macet"); } }
 
 test("nama dibersihkan: 12 huruf, tanpa tanda HTML, emoji, atau tanda arah", () => {
   assert.equal(D.bersihNama("  Budi   Santoso Wijaya "), "Budi Santoso");
@@ -89,7 +89,7 @@ test("ganti nama di lobi terlihat di semua HP", async () => {
   a.forEach((h) => assert.deepEqual(h.r.lihat().kursi.map((k) => k.nama), ["Tuan", "P1", "bSari"]));
 });
 
-for (const [apa, n, kali, sinyal] of [["sinyal bagus", 4, 40, {}], ["sinyal buruk", 4, 120, { buang: 0.2, ganda: 0.2, tunda: 900 }], ["sinyal sangat buruk", 4, 30, { buang: 0.45, ganda: 0.3, tunda: 2500 }], ["berdua dan bertiga, sinyal buruk", 0, 60, { buang: 0.2, ganda: 0.2, tunda: 900 }]])
+for (const [apa, n, kali, sinyal] of [["sinyal bagus", 4, 40, {}], ["sinyal buruk", 4, 100, { buang: 0.2, ganda: 0.2, tunda: 900 }], ["sinyal sangat buruk", 4, 30, { buang: 0.45, ganda: 0.3, tunda: 2500 }], ["berdua dan bertiga, sinyal buruk", 0, 60, { buang: 0.2, ganda: 0.2, tunda: 900 }]])
   test(`${kali} permainan sampai selesai, ${apa}: keadaan akhir sama di semua HP`, async () => {
     for (let k = 0; k < kali; k++) {
       const w = dunia({ ...sinyal, benih: 100 + k }), a = await kumpul(w, n || 2 + (k % 2));

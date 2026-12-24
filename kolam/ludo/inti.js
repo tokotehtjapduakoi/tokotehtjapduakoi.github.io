@@ -174,7 +174,7 @@
     // permintaan pemain: "lempar" (angkanya tetap diacak wasit) atau 10 + nomor bidak
     niat(s, x) { if (s.dadu == null) return x === "lempar" ? daduAcak() : null; return langkahSah(s, s.giliran, s.dadu).some((b) => x === 10 + b) ? x : null; },
     otomatis: (s) => (s.dadu == null ? daduAcak() : 10 + pilih(s, "sedang")),
-    jeda: (l) => (l < 10 ? 1300 : 1900),   // lama gerak di layar: dadu berputar, atau bidak meloncat
+    jeda: (l) => (l < 10 ? 1600 : 2000),   // lama gerak di layar: dadu berputar, atau bidak meloncat
   };
 
   const api = { daring, CONFIG, RUMAH, KANDANG, KURSI, AMAN, LINTAS, LORONG, petak, letak, aman, mulai, langkahSah, jalur, korban, lempar, jalan, bahaya, pilih, diRumah, peringkat, cekState, rng, dadu, daduAcak };

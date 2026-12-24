@@ -82,6 +82,47 @@
 
 .gm-alat .btn[aria-pressed="true"]{background:var(--emas);color:var(--hitam)}
 
+/* main online: ruang, kursi, tanda sinyal, hitung mundur, reaksi */
+.ld-ruang p{margin:0;line-height:1.45}
+.ld-isian{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.ld-isian label{grid-column:1 / -1;font:600 16px var(--f-body);color:var(--ink)}
+.ld-isian input{min-width:0}
+.ld-isian p{grid-column:1 / -1;color:var(--muted)}
+.ld-isian p.err{color:light-dark(#A3231A,#FF9C8E)}
+.ld-isian .ld-kode{font:700 24px var(--f-mono,monospace);letter-spacing:.28em;text-align:center}
+.ld-kode-besar{text-align:center;font:700 48px/1.1 var(--f-mono,monospace);letter-spacing:.2em;padding:10px 0 10px .2em;border:var(--garis);border-radius:14px;background:var(--paper);user-select:all;-webkit-user-select:all}
+.ld-kursi{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ld-kursi li,.ld-pemain li:has(.ld-sg){grid-template-columns:auto minmax(0,1fr) auto}
+.ld-kursi li{display:grid;column-gap:10px;align-items:center;padding:7px 12px;background:var(--paper);border:2px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:12px}
+.ld-kursi .ld-b{width:36px;height:36px;grid-row:1 / 3}
+.ld-kursi b{font:600 18px/1.2 var(--f-display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ld-kursi .ld-kosong{border-style:dashed;background:none}
+.ld-kursi .ld-kosong .ld-b{opacity:.4}.ld-kursi .ld-kosong b{color:var(--muted)}
+.ld-tuan{display:grid;gap:10px}.ld-tuan[hidden]{display:none}
+.ld-isi[aria-pressed="true"]{background:var(--emas);color:var(--hitam)}
+.ld-ruang .btn[aria-disabled="true"]{opacity:.5}
+.ld-ruang .g-pemuat{justify-content:center}
+.ld-sg{grid-column:3;grid-row:1;align-self:center;line-height:0}
+.ld-kursi .ld-sg{grid-row:1 / 3}
+.ld-sinyal{width:18px;height:14px;fill:light-dark(#2E7D5B,#7FD3A8)}
+.ld-sinyal.ld-h1{fill:light-dark(#9A5B00,#F2B544)}.ld-sinyal.ld-h1 rect:nth-child(n+2){opacity:.28}
+.ld-sinyal.ld-h2{fill:var(--muted)}.ld-sinyal.ld-h2 rect{opacity:.32}
+.ld-kabar{margin:0;padding:9px 12px;border-radius:12px;background:var(--emas);color:var(--hitam);font-weight:600;line-height:1.35}
+.ld-pemain li{position:relative}
+.ld-pemain li.ld-hitung::after{content:attr(data-dtk);grid-column:3;grid-row:2;font:700 16px/1.2 var(--f-display);font-variant-numeric:tabular-nums;text-align:right}
+.ld-pemain li.ld-hitung::before{content:"";position:absolute;left:8px;right:8px;bottom:-2px;height:4px;border-radius:2px;background:var(--emas);transform-origin:0 50%;transform:scaleX(var(--sisa,0));transition:transform .5s linear}
+.ld-pemain li.ld-buru::before{background:var(--ld-2)}
+.ld-pemain:has(.ld-sg){grid-template-columns:repeat(2,minmax(0,1fr))}
+.ld-tiga{grid-template-columns:repeat(3,minmax(0,1fr))}.ld-tiga .btn{padding-inline:3px;letter-spacing:.02em}
+.ld-reaksi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+@media (max-width:359px){.ld-reaksi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ld-reaksi .btn.sm{padding-inline:4px;font-size:14px;letter-spacing:0;text-transform:none}
+.ld-reaksi .btn[aria-disabled="true"]{opacity:.5}
+.ld-balon{position:absolute;z-index:7;pointer-events:none;left:calc(var(--c) * 100% / 15);top:calc((var(--r) + 1.9) * 100% / 15);width:40%;display:grid;place-items:center;
+  min-height:2.1em;padding:3px 4px;border:2.5px solid var(--ld-tinta);border-radius:14px;background:var(--ld-1);color:var(--ld-tinta);font:700 17px/1.15 var(--f-display);text-align:center;animation:ld-balon 2.4s var(--gm-keluar) both}
+.ld-balon.ld-p1{background:#F7D9D3}.ld-balon.ld-p2{background:#D3E8F2}.ld-balon.ld-p3{background:#D5EFE3}
+@keyframes ld-balon{0%{opacity:0;transform:scale(.4) rotate(-8deg)}10%{opacity:1;transform:scale(1.14) rotate(3deg)}18%,82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-40%)}}
+
 /* hasil: urutan pemain */
 .ld-urut{margin:0;padding:0 0 0 1.4em;text-align:left;font:500 16px/1.6 var(--f-body);justify-self:stretch}
 .ld-urut .ld-juara{font-weight:700}
@@ -110,7 +151,8 @@
 }
 
 .gm-ringan .ld-pulang .ld-b,.gm-ringan .ld-bisa .ld-b,.gm-ringan .ld-bisa .ld-s::before{animation:none}
-@media (prefers-reduced-motion:reduce){.ld-bidak,.ld-s,.ld-lempar{transition:none}.ld-pulang .ld-b,.ld-bisa .ld-b,.ld-bisa .ld-s::before{animation:none}}
+.gm-ringan .ld-balon{animation:none}
+@media (prefers-reduced-motion:reduce){.ld-balon{animation:none}.ld-pemain li.ld-hitung::before{transition:none}.ld-bidak,.ld-s,.ld-lempar{transition:none}.ld-pulang .ld-b,.ld-bisa .ld-b,.ld-bisa .ld-s::before{animation:none}}
 
 :is(.gm-a-kolam,.gm-a-lampion,.gm-a-daun,.gm-a-riak,.gm-a-emas) .ld-papan{border-radius:8px}
 
