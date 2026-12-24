@@ -150,7 +150,7 @@
       var e = R.el("i", "gp-lempar"), a = asal(i % n, L, H); e.style.setProperty("--dx", a[0] + "px"); e.style.setProperty("--dy", a[1] + "px"); e.style.animationDelay = i * 55 + "ms";
       e.addEventListener("animationend", function (x) { x.currentTarget.remove(); }); elMeja.appendChild(e);
     }
-    elTangan.classList.add("gp-bagi"); for (i = 0; i < 7; i++) setTimeout(R.Bunyi.taruh, i * 90, i);
+    elTangan.classList.add("gp-bagi"); R.Bunyi.bagi(7, 90);
     tunggu(1400).then(function () { if (elTangan) elTangan.classList.remove("gp-bagi"); });
     return pesan ? 2000 : 1300;
   }
