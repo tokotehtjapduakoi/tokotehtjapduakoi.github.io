@@ -5,7 +5,7 @@
 (function (g) {
   "use strict";
   var R = g.GameRangka, ABJAD = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", K_UNDANG = "jd-undangan";
-  var REAKSI = ["Mantap!", "Aduh!", "Ayo jalan!", "Tembak dong!"];
+  var REAKSI = ["Mantap!", "Aduh!", "Ayo jalan!", "Hati-hati!"];
   var id = function (x) { return document.getElementById(x); };
   function rapikan(s) { return String(s || "").toUpperCase().split("").filter(function (c) { return ABJAD.indexOf(c) >= 0; }).join("").slice(0, 5); }
 
@@ -38,7 +38,7 @@
       if (st === "lobi") return lama < 600000 ? 2500 : 8000;
       if (st === "selesai") return lama < 180000 ? 4000 : 15000;
       var m = V.meja, tunggu = sisa() + 120 + V.aku * 90, k = V.kursi.filter(function (x) { return x.kursi === m.giliran; })[0]; // selisih kecil per kursi: tidak semua HP mengetuk server bersamaan
-      if (m.giliran === V.aku) return Math.min(6000, tunggu);
+      if (m.giliran === V.aku) return Math.min(4000, tunggu);
       if (k && (k.komputer || k.otomatis)) return Math.max(350, tunggu);
       return Math.max(350, Math.min(m.tembak || lama < 10000 ? 1600 : 2600, tunggu));
     }

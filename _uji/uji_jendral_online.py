@@ -56,13 +56,13 @@ try:
           teks:[...document.querySelectorAll('#app *')].filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())&&!e.closest('svg')&&e.getClientRects().length&&parseFloat(getComputedStyle(e).fontSize)<14).map(e=>e.textContent.slice(0,40)),
           suntik:document.querySelectorAll('.jd-kursi b b,.jd-kursi-ruang b b,.jd-pangkat b b').length})""")
         cek(u["lebar"] <= 0 and not u["tombol"] and not u["teks"] and not u["suntik"], f"{nama}: tidak melebar, tombol >= 44, teks >= 14, nama tidak jadi HTML {u if u['lebar'] > 0 or u['tombol'] or u['teks'] else ''}")
-        if GAMBAR and not REKAM: GAMBAR.mkdir(parents=True, exist_ok=True); pg.screenshot(path=str(GAMBAR / f"{nama}.png"))
+        if GAMBAR and not REKAM: GAMBAR.mkdir(parents=True, exist_ok=True); pg.evaluate("document.querySelector('#jd-mainan')?.scrollIntoView({block:'start',behavior:'instant'})"); pg.screenshot(path=str(GAMBAR / f"{nama}.png"))
 
     def giliranku(pg): return pg.evaluate("()=>{const u=document.querySelector('.jd-utama'),h=document.querySelector('#jd-hasil');if(!u||!h||!h.hidden)return false;return !document.querySelector('[data-aksi=petunjuk]').disabled}")
     def usai(pg): return pg.locator("#jd-hasil").is_visible()
 
     def jalan(pg):  # satu giliran lewat ketukan sungguhan: Petunjuk memilihkan, lalu Keluarkan atau Lewat
-        pg.click("[data-aksi=petunjuk]", force=True)
+        pg.dispatch_event("[data-aksi=petunjuk]", "click")
         naik = pg.locator(".jd-naik").count()
         pg.click("[data-aksi=keluarkan]" if naik else "[data-aksi=lewat]", force=True)
 
@@ -92,10 +92,11 @@ try:
 
     with sync_playwright() as p:
         if REKAM:
-            br = p.chromium.launch(channel="msedge", headless=False, args=["--window-position=40,40"])
+            # dua jendela berdampingan: jendela yang tertutup diperlambat Windows dan jatuh ke mode ringan
+            br, br2 = (p.chromium.launch(channel="msedge", headless=False, args=[f"--window-position={x},40", "--window-size=420,960", "--disable-backgrounding-occluded-windows", "--disable-features=CalculateNativeWinOcclusion"]) for x in (40, 640))
             vid = lambda i: dict(record_video_dir=str(GAMBAR / "vid" / str(i)), record_video_size={"width": 390, "height": 844})
             a = buka(br, 0, 390, 844, "dark", **vid(0)); mulai0 = time.time(); kode = buat(a, 3)
-            b = buka(br, 1, 390, 844, "dark", "?ruang=" + kode, **vid(1)); mulai1 = time.time(); b.wait_for_selector("#jd-kursi"); a.wait_for_timeout(2600)
+            b = buka(br2, 1, 390, 844, "dark", "?ruang=" + kode, **vid(1)); mulai1 = time.time(); b.wait_for_selector("#jd-kursi"); a.wait_for_timeout(2600)
             a.click("[data-ruang=tambah]"); a.wait_for_selector("[data-ruang=mulai]:not([disabled])"); a.wait_for_timeout(500); a.click("[data-ruang=mulai]")
             for x in (a, b): x.wait_for_selector(".jd-meja")
             a.wait_for_timeout(1500); mainkan([a, b], 22)
@@ -107,7 +108,7 @@ try:
             print("ringan:", a.evaluate("document.documentElement.classList.contains('gm-ringan')"), b.evaluate("document.documentElement.classList.contains('gm-ringan')"), "| selisih mulai rekaman:", round(mulai1 - mulai0, 2))
             a.wait_for_timeout(3500)
             for x in (a, b): x.context.close()
-            br.close(); raise SystemExit(0)
+            br.close(); br2.close(); raise SystemExit(0)
 
         br = p.chromium.launch(channel="msedge")
         t = buka(br, 0, 390, 844, "dark", tamu=True); t.click("#jd-online [data-ruang=pilih]"); t.wait_for_selector("text=Masuk Kolam dulu"); rapi(t, "0-tamu"); cek(not t.galat, f"tamu: 0 galat {t.galat[:2]}"); t.context.close()
@@ -143,18 +144,18 @@ try:
         b.wait_for_selector(".jd-k-bawah.jd-aktif", timeout=9000); b.wait_for_timeout(300); b.click("[data-aksi=lewat]")
         c.wait_for_selector(".jd-k-bawah.jd-aktif", timeout=9000); c.wait_for_timeout(300); c.click("[data-aksi=lewat]")
         for x in (a, b, c): x.wait_for_selector(".jd-pesan[data-dtk]", timeout=9000)
-        ta, tb, tc = (x.inner_text("#jd-pesan") for x in (a, b, c)); cek(ta == tc == "Menunggu kesempatan nembak" and "Kesempatan" in tb, f"hanya pemegang empat sama yang ditanya: {ta!r} / {tb!r}")
+        ta, tb, tc = (x.inner_text("#jd-pesan") for x in (a, b, c)); cek(ta == tc == "Menunggu kesempatan nembak" and tb.startswith("Nembak = permainan selesai"), f"hanya pemegang empat sama yang ditanya: {ta!r} / {tb!r}")
         cek(a.locator(".jd-kursi.jd-aktif").count() == 0, "tidak ada kursi yang menyala selama menunggu"); rapi(a, "6-menunggu-nembak-gelap-390"); rapi(b, "6-ditanya-nembak-terang-320")
         pilih(b, "7s 7h 7k 7w"); b.click("[data-aksi=keluarkan]")
         for x in (a, b, c): x.wait_for_selector("#jd-hasil:not([hidden])", timeout=12000)
-        cek("Kamu Jendral" in b.inner_text("#jd-hasil") and "Kopral" in a.inner_text("#jd-hasil h2"), "tembakan: penembak menang, pemilik 2 paling bawah"); rapi(b, "7-nembak-menang-terang-320")
+        cek("kamu jendral" in b.inner_text("#jd-hasil h2").lower() and "kopral" in a.inner_text("#jd-hasil h2").lower(), "tembakan: penembak menang, pemilik 2 paling bawah"); rapi(b, "7-nembak-menang-terang-320")
         # sinyal putus, diam, kembali, keluar
         a.click("#jd-hasil [data-aksi=lagi]"); a.wait_for_selector("#jd-hasil[hidden]", state="attached"); b.wait_for_selector("#jd-hasil[hidden]", state="attached", timeout=9000); a.wait_for_timeout(1500)
         b.context.mode = "putus"; b.wait_for_selector("#jd-putus:not([hidden])", timeout=20000); rapi(b, "8-putus-terang-320"); b.context.mode = ""; b.wait_for_selector("#jd-putus[hidden]", state="attached", timeout=20000); cek(True, "sinyal putus diberi tahu lalu pulih sendiri")
         sql("update jr_seats set diam=2 where seat=0"); sql("update jr_rooms set versi=versi+1"); a.wait_for_selector("#jd-hadir:not([hidden])", timeout=9000); rapi(a, "9-aku-kembali-gelap-390"); a.click("#jd-hadir"); a.wait_for_selector("#jd-hadir[hidden]", state="attached"); cek(True, "Aku kembali: kendali kembali ke pemain")
         b.reload(); b.wait_for_selector(".jd-meja", timeout=9000); cek(True, "muat ulang: langsung kembali ke kursi yang sama")
         b.click("#kembali"); b.wait_for_selector("[data-ruang=kembali]", timeout=9000); rapi(b, "10-lobi-kembali-terang-320"); b.click("[data-ruang=kembali]"); b.wait_for_selector(".jd-meja")
-        b.click("[data-ruang=keluar]"); b.click(".gm-tanya .btn:not(.ghost)"); b.wait_for_selector(".gm-lobi:not(.jd-ruang)"); a.wait_for_timeout(3500)
+        b.click("[data-ruang=keluar]"); b.click(".gm-tanya .btn:not(.ghost)"); b.wait_for_selector(".gm-lobi:not(.jd-ruang)"); a.wait_for_timeout(5500)
         cek(sql("select count(*)::int n from jr_seats where member_id is null")[0]["n"] == 2 and "Cangkir" in a.inner_text(".jd-meja"), "keluar di tengah: kursinya jadi komputer di HP lain")
         for x, nm in ((a, "a"), (b, "b"), (c, "c")):
             g = [q for q in x.galat if "ERR_FAILED" not in q and "Failed to load resource" not in q]; cek(not g, f"HP {nm}: 0 galat {g[:3]}")

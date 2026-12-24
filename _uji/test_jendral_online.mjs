@@ -253,6 +253,14 @@ test("tidak ada pemegang empat sama pun, jendela tunggunya tetap sama persis", a
 test("jendela nembak dilewati bila dari kartu yang terbuka pun sudah mustahil ada empat sama", async () => {
   const r = await siapNembak([k("4s 2k 9s"), k("5h 5s 7h 7s"), k("8h 8s Kh")]); const v = await lihat(M[0], r.id); assert.equal(v.meja.tembak, false); assert.equal(v.meja.giliran, 0);
 });
+test("bertiga: kartu yang dibuang tertutup tidak pernah dikirim, dan tidak terbaca dari ada tidaknya jendela nembak", async () => {
+  const r = await ruang(3, 3); let h = await tangan(r.id); const c = kartuDi(h, 4)[0];
+  for (let i = 0; i < 3; i++) { const v = await lihat(M[i], r.id); assert.equal(v.meja.dibuang, 1); assert.equal("sisa" in v.meja, false); assert.ok(!v.tangan.includes(c)); }
+  await susun(r.id, [k("4s 2k 9s"), k("5h 5s 5k 7s"), k("8h 8s Kh")]);   // 5 wajik ada di buangan tertutup: orang luar tidak boleh tahu empat lima mustahil
+  await db.query("update jr_hands set letak[$2] = 4 where room_id = $1", [r.id, k("5w")[0] + 1]);
+  await main(M[0], r.id, k("2k")); await main(M[1], r.id, []); await main(M[2], r.id, []);
+  const v = await lihat(M[0], r.id); assert.equal(v.meja.tembak, true); assert.equal((await lihat(M[1], r.id)).tembakku, null);
+});
 test("menembak: permainan selesai, penembak teratas, pemilik 2 paling bawah; dua penembak = yang duduk lebih dulu", async () => {
   const r = await siapNembak(); let v = await main(M[2], r.id, k("8h 8s 8k 8w")); assert.equal(v.tembakku, "nembak"); assert.equal(v.ruang.status, "main");
   assert.equal((await lihat(M[0], r.id)).meja.tembak, true);
@@ -262,24 +270,24 @@ test("menembak: permainan selesai, penembak teratas, pemilik 2 paling bawah; dua
 
 /* ---------- rahasia dan hak akses ---------- */
 test("tangan lawan dan isi server tidak pernah ada di jawaban mana pun, termasuk galat dan akhir permainan", async () => {
-  const r = await ruang(4, 4); let langkah = 0, periksa = 0, hasil = null;
+  for (const n of [4, 3]) { const r = await ruang(n, n); let langkah = 0, periksa = 0, hasil = null;
   const cek = async (v, i, ket) => {
-    const h = await tangan(r.id), milik = new Set(kartuDi(h, i)), buka = new Set([...kartuDi(h, 5), ...kartuDi(h, 4)]);
+    const h = await tangan(r.id), milik = new Set(kartuDi(h, i)), buka = new Set(kartuDi(h, 5));
     assert.deepEqual(Object.keys(v).sort(), Object.keys(v).filter((x) => ["alasan", "aku", "basi", "kursi", "meja", "ruang", "tangan", "tembakku"].includes(x)).sort(), ket);
-    assert.deepEqual(Object.keys(v.meja).sort(), ["catatan", "giliran", "ke", "kocok", "korban", "lewat", "meja", "no", "selesai", "sisa", "sisa_ms", "tamat", "tembak", "tumpukan", "wajib"].filter((x) => x in v.meja).sort());
+    assert.deepEqual(Object.keys(v.meja).sort(), ["catatan", "dibuang", "giliran", "ke", "kocok", "korban", "lewat", "meja", "no", "selesai", "sisa_ms", "tamat", "tembak", "tumpukan", "wajib"].filter((x) => x in v.meja).sort());
     assert.equal(Object.keys(v.meja).length, 15); v.kursi.forEach((x) => assert.deepEqual(Object.keys(x).sort(), ["aku", "jumlah", "komputer", "kursi", "nama", "otomatis", "reaksi", "tuan"]));
     assert.deepEqual(v.tangan, [...milik].sort((a, b) => (a % 13) - (b % 13) || a - b), ket);
-    const terbuka = [...v.meja.sisa, ...(v.meja.meja?.kartu || []), ...v.meja.tumpukan.flatMap((x) => x.kartu), ...v.meja.catatan.flatMap((x) => x.k || [])];
+    const terbuka = [...(v.meja.meja?.kartu || []), ...v.meja.tumpukan.flatMap((x) => x.kartu), ...v.meja.catatan.flatMap((x) => x.k || [])];
     terbuka.forEach((c) => assert.ok(buka.has(c), ket + ": kartu " + c + " belum terbuka")); if (v.meja.wajib != null) assert.equal(v.meja.wajib, h.wajib); periksa++;
   };
   while (langkah++ < 400) {
-    for (let i = 0; i < 4; i++) await cek(await lihat(M[i], r.id), i, "keadaan");
+    for (let i = 0; i < n; i++) await cek(await lihat(M[i], r.id), i, "keadaan");
     const h = await tangan(r.id); if (h.tamat) { hasil = h; break; }
     if (h.tembak) { await lewatWaktu(r.id); continue; }
-    const x = (h.giliran + 1) % 4; await cek(await rpc(M[x], "jr_main", r.id, h.no, kartuDi(h, (x + 1) % 4).slice(0, 1)), x, "ditolak");
+    const x = (h.giliran + 1) % n; await cek(await rpc(M[x], "jr_main", r.id, h.no, kartuDi(h, (x + 1) % n).slice(0, 1)), x, "ditolak");
     await cek(await rpc(M[h.giliran], "jr_main", r.id, h.no, await nilai("select to_jsonb(jr__pikir(h, h.giliran)) from jr_hands h") || []), h.giliran, "main");
   }
-  assert.ok(hasil, "permainan tamat"); console.log("jawaban diperiksa:", periksa);
+  assert.ok(hasil, "permainan tamat"); console.log("jawaban diperiksa:", periksa); await db.exec("delete from jr_rooms"); }
 });
 test("hak akses: tamu ditolak semua, tabel tertutup, fungsi dalam tertutup, hanya fungsi publik yang diharapkan", async () => {
   const r = await ruang(3, 1), PUBLIK = ["jr_hadir", "jr_keadaan", "jr_lagi", "jr_main", "jr_me", "jr_reaksi", "jr_ruang_buat", "jr_ruang_keluar", "jr_ruang_komputer", "jr_ruang_masuk", "jr_ruang_mulai"];

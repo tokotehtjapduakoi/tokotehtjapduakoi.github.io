@@ -139,10 +139,10 @@
       '<div class="jd-tengah" id="jd-tengah" role="img"></div><p class="jd-seru" id="jd-seru" aria-hidden="true"></p></div></div>' +
       '<div class="jd-sisi" id="jd-sisi"><div class="jd-kabar"><p class="jd-lawan" id="jd-lawan"></p><p class="jd-pesan small" id="jd-pesan"></p></div>' + (jauh() ? '<p class="jd-putus" id="jd-putus" role="status" hidden>Sinyalmu terputus. Sedang menyambung lagi.</p><button type="button" class="btn gold" id="jd-hadir" data-aksi="hadir" hidden>Aku kembali</button>' : "") +
       '<div class="jd-tangan" id="jd-tangan" role="group" aria-label="Kartumu"></div>' +
-      '<div class="jd-utama"><button type="button" class="btn ghost" data-aksi="lewat">Lewat</button><button type="button" class="btn gold" data-aksi="keluarkan">Keluarkan</button></div>' +
+      '<div class="jd-utama"><button type="button" class="btn ghost" data-aksi="lewat">Lewat</button><button type="button" class="btn gold" data-aksi="keluarkan">Keluarkan</button></div>' + (jauh() ? '<div class="jd-reaksi" id="jd-reaksi" role="group" aria-label="Kirim reaksi">' +
+        ON.REAKSI.map(function (t, k) { return '<button type="button" class="btn ghost sm" data-aksi="reaksi" data-n="' + k + '">' + t + "</button>"; }).join("") + "</div>" : "") +
       '<div class="gm-alat"><button type="button" class="btn ghost sm" data-aksi="petunjuk">Petunjuk</button><button type="button" class="btn ghost sm" data-aksi="urutkan"></button>' +
-      '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' + (jauh() ? '<button type="button" class="btn ghost sm" data-ruang="keluar">Keluar</button></div><div class="jd-reaksi" id="jd-reaksi" role="group" aria-label="Kirim reaksi">' +
-        ON.REAKSI.map(function (t, k) { return '<button type="button" class="btn ghost sm" data-aksi="reaksi" data-n="' + k + '">' + t + "</button>"; }).join("") : '<button type="button" class="btn ghost sm" data-aksi="ulang">Mulai ulang</button>') + "</div></div></div>";
+      '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' + (jauh() ? '<button type="button" class="btn ghost sm" data-ruang="keluar">Keluar</button>' : '<button type="button" class="btn ghost sm" data-aksi="ulang">Mulai ulang</button>') + "</div></div></div>";
     elMeja = id("jd-meja"); elTengah = id("jd-tengah"); elTangan = id("jd-tangan"); elKursi = [].slice.call(app.querySelectorAll(".jd-kursi")); namai();
     s.tumpukan.slice(-2).forEach(function (t) { taruhSet(t.pemain, t.kartu, false); });
     R.catat("jendral"); segar();
@@ -380,7 +380,7 @@
   function dariServer(v) {
     var n = v.ruang.orang, m = v.meja, putar = function (x) { return (x - v.aku + n) % n; }, i, tangan = [], lewat = [];
     for (i = 0; i < n; i++) { tangan.push(i ? new Array(kursi(v, i).jumlah).fill(-1) : v.tangan); lewat.push(m.lewat[(i + v.aku) % n] ? 1 : 0); }
-    return { n: n, aturan: I.CONFIG, tangan: tangan, sisa: m.sisa, buang: [], giliran: m.giliran == null ? (v.tembakku === "tanya" ? 0 : -1) : putar(m.giliran), wajib: m.wajib == null ? -1 : m.wajib,
+    return { n: n, aturan: I.CONFIG, tangan: tangan, sisa: new Array(m.dibuang).fill(-1), buang: [], giliran: m.giliran == null ? (v.tembakku === "tanya" ? 0 : -1) : putar(m.giliran), wajib: m.wajib == null ? -1 : m.wajib,
       meja: m.meja && Object.assign(I.bentuk(m.meja.kartu), { pemain: putar(m.meja.pemain), kartu: m.meja.kartu }), tembak: m.tembak,
       tumpukan: m.tumpukan.map(function (t) { return { pemain: putar(t.pemain), kartu: t.kartu }; }), lewat: lewat, selesai: m.selesai.map(putar), tamat: m.tamat, korban: m.korban == null ? null : putar(m.korban), langkah: [] };
   }
@@ -390,7 +390,7 @@
     if (baru) {
       if (v.meja.tamat && v.kursi.length < n) return layarRuang('<h2>Permainan sudah selesai</h2><p>Ada yang sudah pergi dari ruang ini. Kumpulkan teman lagi untuk main berikutnya.</p><button type="button" class="btn gold" data-aksi="lagi-ruang">Buka lagi ruangnya</button><button type="button" class="btn ghost sm" data-ruang="keluar">Keluar dari ruang</button>', v.ruang.kode);
       G = { v: v, level: "sedang", nama: nm, ke: v.meja.ke, no: v.meja.no, s: dariServer(v), reaksi: {} };
-      pesan = v.meja.kocok && !v.meja.catatan.length ? "Ada yang tidak kebagian J, Q, atau K, jadi kartu dikocok ulang." : "";
+      pesan = v.meja.kocok && !v.meja.catatan.length ? "Ada yang tidak kebagian J, Q, atau K, jadi kartu dikocok ulang." : v.meja.wajib != null && I.angka(v.meja.wajib) ? "Kartu 3 daun ikut terbuang. Pembukanya " + namaKartu(v.meja.wajib) + "." : "";
       v.kursi.forEach(function (k) { if (k.reaksi) G.reaksi[k.kursi] = k.reaksi.id; });
       G.gerak = true; bukaMain(!v.meja.catatan.length); clearInterval(jamJauh); jamJauh = setInterval(hitungMundur, 500); return;
     }

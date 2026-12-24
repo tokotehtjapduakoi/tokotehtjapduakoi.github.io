@@ -37,7 +37,7 @@ create table if not exists public.jr_hands(
   ke integer not null default 1,            -- permainan ke berapa di ruang ini
   no integer not null default 1,            -- nomor langkah; ketukan dengan nomor lama ditolak
   n smallint not null,
-  letak smallint[] not null,                -- letak[kartu + 1]: 0..3 di tangan kursi itu, 4 kartu sisa, 5 sudah keluar. Kartu tidak mungkin hilang atau dobel.
+  letak smallint[] not null,                -- letak[kartu + 1]: 0..3 di tangan kursi itu, 4 dibuang tertutup (RAHASIA, bertiga), 5 sudah keluar. Kartu tidak mungkin hilang atau dobel.
   giliran smallint,                         -- kosong selama kesempatan nembak
   wajib smallint,                           -- kartu pembuka putaran pertama
   meja integer[],
@@ -181,6 +181,7 @@ language sql immutable set search_path = public as $$
   (select array[a[i], a[j], a[l]] from generate_series(1, cardinality(a)) i, generate_series(i + 1, cardinality(a)) j, generate_series(j + 1, cardinality(a)) l where k = 3
    order by i, j, l) $$;
 
+-- Bertiga: 17 kartu per orang, 1 kartu acak dibuang tertutup dan tidak pernah dikirim (pemilik 24 Des). Yang terbuang 3 daun = terbaca dari kartu pembukanya.
 -- Permainan baru dari letak kartu yang sudah jadi: yang membuka = pemegang daun (keriting) terkecil.
 create or replace function public.jr__mulai(p_letak smallint[], p_n integer) returns jr_hands
 language plpgsql immutable set search_path = public as $$
@@ -208,11 +209,12 @@ begin
   return h;
 end $$;
 
--- Dari kartu yang sudah terbuka saja: masih mungkinkah ada lawan pemilik 2 yang memegang empat sama? Sengaja tidak melihat tangan siapa pun.
+-- Dari kartu yang sudah terbuka saja: masih mungkinkah ada lawan pemilik 2 yang memegang empat sama? Sengaja tidak melihat tangan siapa pun,
+-- dan kartu yang dibuang tertutup dianggap masih beredar (kalau tidak, jendela yang dilewati membocorkan kartu itu).
 create or replace function public.jr__mungkin_empat(h jr_hands) returns boolean
 language sql immutable set search_path = public as $$
   select exists (select 1 from generate_series(0, h.n - 1) x where x <> h.meja_dari and jr__aktif(h, x) and jr__jumlah(h, x) > 3)
-     and exists (select 1 from generate_series(0, 12) r where greatest(h.letak[r + 1], h.letak[r + 14], h.letak[r + 27], h.letak[r + 40]) < 4) $$;
+     and exists (select 1 from generate_series(0, 12) r where greatest(h.letak[r + 1], h.letak[r + 14], h.letak[r + 27], h.letak[r + 40]) < 5) $$;
 create or replace function public.jr__tutup(h jr_hands) returns jr_hands
 language plpgsql immutable set search_path = public as $$
 begin
@@ -429,7 +431,7 @@ begin
   return true;
 end $$;
 
--- Tampilan satu pemain. SATU-SATUNYA tempat keadaan permainan keluar dari server: tangan lawan hanya jumlahnya, jawaban nembak orang lain tidak ada.
+-- Tampilan satu pemain. SATU-SATUNYA tempat keadaan permainan keluar dari server: tangan lawan dan kartu yang dibuang hanya jumlahnya, jawaban nembak orang lain tidak ada.
 create or replace function public.jr__view(p_room uuid, p_me uuid) returns jsonb
 language plpgsql stable set search_path = public as $$
 declare r jr_rooms; h jr_hands; me smallint; e integer;
@@ -449,7 +451,7 @@ begin
       from jr_seats s left join kk_members m on m.user_id = s.member_id where s.room_id = p_room),
     'meja', case when h.room_id is not null then jsonb_build_object('ke', h.ke, 'no', h.no, 'kocok', h.kocok, 'giliran', h.giliran, 'wajib', h.wajib,
         'meja', case when h.meja is not null then jsonb_build_object('pemain', h.meja_dari, 'kartu', h.meja) end, 'tembak', h.tembak, 'tumpukan', h.tumpukan,
-        'lewat', h.lewat, 'selesai', h.selesai, 'tamat', h.tamat, 'korban', h.korban, 'sisa', jr__tangan(h, 4), 'catatan', h.catatan,
+        'lewat', h.lewat, 'selesai', h.selesai, 'tamat', h.tamat, 'korban', h.korban, 'dibuang', jr__jumlah(h, 4), 'catatan', h.catatan,
         'sisa_ms', case when h.batas is not null then greatest(0, round(extract(epoch from h.batas - now()) * 1000)) end) end,
     'tangan', case when h.room_id is not null then jr__tangan(h, me) end,
     'tembakku', case when e is not null then case when h.jawab[me + 1] is null then 'tanya' when h.jawab[me + 1] < 0 then 'lewat' else 'nembak' end end);
