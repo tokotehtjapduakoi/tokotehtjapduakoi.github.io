@@ -49,12 +49,8 @@ test("setelah disetujui masuk layar jual", async () => {
       join auth.users u on u.id = s.cashier where u.email = 'budi@uji.id' and s.closed_at is null`);
   } finally { await c.end(); }
   await page.getByRole("button", { name: "Cek lagi" }).click();
-  // Laporan bahan buka (stok f) mengunci Jual; uji ini tentang login, jadi tandai "sudah lapor" lewat DB.
-  await page.getByRole("heading", { name: "Laporan bahan" }).waitFor();
-  const sql = new pg.Client({ connectionString: db.conninfo });
-  await sql.connect();
-  await sql.query("insert into pos_stock_counts(shift_id, by_user, kind) select id, cashier, 'buka' from pos_shifts where device = $1 and closed_at is null", [device]);
-  await sql.end();
+  // Timbang buka sudah ditandai di atas, jadi "Laporan bahan" hanya lewat sekejap: jangan ditunggu (dulu bikin uji gagal acak).
+  await page.getByRole("button", { name: "Teh Tarik" }).waitFor();
   await page.reload();
   await page.getByRole("button", { name: "Teh Tarik" }).waitFor();
   await context.close();

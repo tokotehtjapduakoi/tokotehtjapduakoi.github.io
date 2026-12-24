@@ -35,7 +35,7 @@ function barang(P){const dipesan={};for(const d of (P.draf&&P.draf.draf)||[])if(
 
 function html(P){const lap=P.hari,lalu=P.minggu;siapkan(lap);S.belanja=barang(P);
   const now=new Date(Date.now()+8*36e5),hari=HARI[now.getUTCDay()];
-  const laris=((lap&&lap.top_items)||[])[0],tindak=[];
+  const tindak=[];
   const vd=Array.isArray(P.batal)?P.batal:[];if(vd.length)tindak.push([vd.length,"Batal nota menunggu",vd.slice(0,2).map(n=>n.no).join(", "),"../../kasir/?dari=admin#setujui"]);
   const hp=Array.isArray(P.hp)?P.hp.filter(d=>d.status==="pending"):[];if(hp.length)tindak.push([hp.length,"HP baru minta izin",hp.slice(0,2).map(d=>d.label||"tanpa nama").join(", "),"../../kasir/?dari=admin#setujui"]);
   if(P.cek&&(P.cek.belum||[]).length)tindak.push(["!","Cek barang belum dilakukan",`${P.cek.belum.length} jadwal hari ini`,"../../kasir/cek-barang/pemilik.html"]);
@@ -46,11 +46,11 @@ function html(P){const lap=P.hari,lalu=P.minggu;siapkan(lap);S.belanja=barang(P)
   return `<div class="bsl">
   <section class="card" aria-labelledby="bsl-uang"><h2 id="bsl-uang">Hari ini · ${esc(hari)}</h2>
     ${lap?`<div class="bsl-uang"><span class="besar">${rp(lap.omzet)}</span><span class="kecil"><b>${esc(lap.notas||0)}</b> nota</span><span class="kecil">rata-rata <b>${rp(lap.avg)}</b></span></div>
-    <p class="small muted">${esc(banding(lap,lalu,hari))}${laris?` Paling laku: ${esc([laris.item,laris.variant].filter(Boolean).join(" "))} (${esc(laris.qty)}).`:""}${kosong?" Belum ada nota di Kasir Koi hari ini; selama jualan masih di ESB, angka ini kosong.":""}</p>`
+    <p class="small muted">${esc(banding(lap,lalu,hari))}${kosong?" Belum ada nota di Kasir Koi hari ini; selama jualan masih di ESB, angka ini kosong.":""}</p>`
     :`<p class="small muted">Angka uang belum termuat.</p>`}
     ${tindak.length?`<ul class="bsl-tindak" aria-label="Perlu tindakanmu">${tindak.map(([n,j,k,h])=>`<li><a href="${h}"><span class="n">${esc(n)}</span><span class="t">${esc(j)} <small>· ${esc(k)}</small></span><span aria-hidden="true">›</span></a></li>`).join("")}</ul>`
       :`<p class="small muted bsl-tenang">Tidak ada yang menunggu keputusanmu.</p>`}</section>
-  ${lap?vPutar(kosong):""}
+  ${lap?vPutar(kosong,lap):""}
   ${lap&&P.stok?vBelanja():""}
   ${shift.length?`<section class="card"><h2>Langkah kru hari ini</h2><div class="bsl-langkah">
     <span class="ok">Buka ${esc(jamWita(buka.opened_at))}${buka.cashier?" · "+esc(buka.cashier):""}</span>
@@ -58,15 +58,19 @@ function html(P){const lap=P.hari,lalu=P.minggu;siapkan(lap);S.belanja=barang(P)
     ${tutup?`<span class="ok">Tutup ${esc(jamWita(tutup.closed_at))}</span>`:`<span class="belum">Tutup belum</span>`}</div></section>`:""}
   </div>`}
 
-function vPutar(kosong){return `<section class="card" aria-labelledby="bsl-putar"><h2 id="bsl-putar">Putar ulang hari ini</h2>
+// Tiga menu paling laku dan cara bayar hari ini (pos_report.top_items, by_method). Rincian lengkap tetap di Kasir › Laporan.
+function vRinci(lap){const L=(lap.top_items||[]).slice(0,3),B=lap.by_method||[];if(!L.length&&!B.length)return "";
+  const daftar=(j,a)=>a.length?`<div><h3>${j}</h3><ul>${a.map(([k,v])=>`<li><span>${esc(k)}</span><b>${esc(v)}</b></li>`).join("")}</ul></div>`:"";
+  return `<div class="bsl-rinci">${daftar("Paling laku",L.map((x,i)=>[`${i+1}. ${[x.item,x.variant].filter(Boolean).join(" ")}`,`${angka(x.qty)} porsi`]))}${daftar("Cara bayar",B.map(x=>[`${x.name} · ${x.count} nota`,rp(x.total)]))}</div>`}
+function vPutar(kosong,lap){return `<section class="card" aria-labelledby="bsl-putar"><h2 id="bsl-putar">Putar ulang hari ini</h2>
   <div class="bsl-panggung" aria-hidden="true"><svg viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice">
     <defs><linearGradient id="bsl-langit" x1="0" y1="0" x2="0" y2="1"><stop id="bsl-l1" offset="0" stop-color="#f6a85a"/><stop id="bsl-l2" offset="1" stop-color="#fbe2b0"/></linearGradient>
       <radialGradient id="bsl-cahaya" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#ffd98a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs>
     <rect width="360" height="200" fill="url(#bsl-langit)"/>
     <g id="bsl-bintang" opacity="0" fill="#fff8e1"><circle cx="24" cy="16" r="1.2"/><circle cx="70" cy="34" r="1"/><circle cx="120" cy="12" r="1.3"/><circle cx="300" cy="26" r="1"/><circle cx="338" cy="12" r="1.2"/><circle cx="200" cy="8" r="1"/></g>
     <circle id="bsl-matahari" cx="310" cy="40" r="14" fill="#ffd27a"/><circle id="bsl-bulan" cx="40" cy="30" r="10" fill="#f4ecd2" opacity="0"/>
-    <rect y="168" width="360" height="32" fill="#3b6f73"/><path d="M10 178h70M150 184h90M280 190h60" stroke="#8fc0bf" stroke-width="1.5" stroke-linecap="round" opacity=".7"/>
-    <rect y="160" width="360" height="9" fill="#c9b48a"/>
+    <rect y="190" width="360" height="10" fill="#3b6f73"/><path d="M10 194h70M150 197h90M280 194h60" stroke="#8fc0bf" stroke-width="1.5" stroke-linecap="round" opacity=".7"/>
+    <rect y="160" width="360" height="30" fill="#c9b48a"/><path d="M0 189h360" stroke="#8f7a55" stroke-width="2"/>
     <path d="M44 150 L22 156" stroke="#2b2b2b" stroke-width="3"/>
     <rect x="44" y="64" width="272" height="92" rx="4" fill="#7a1f2b"/><rect x="44" y="64" width="272" height="8" fill="#0e4d32"/>
     <rect id="bsl-jendela" x="70" y="84" width="220" height="40" fill="#f0e3c6"/><rect id="bsl-sinar" x="70" y="84" width="220" height="40" fill="url(#bsl-cahaya)" opacity="0"/>
@@ -86,7 +90,7 @@ function vPutar(kosong){return `<section class="card" aria-labelledby="bsl-putar
   <label class="sr" for="bsl-geser">Geser jam</label><input type="range" id="bsl-geser" min="0" max="480" step="1" value="480"${kosong?" disabled":""}>
   <div class="bsl-batang" id="bsl-batang">${S.perJam.map((p,i)=>`<div tabindex="0" role="img" aria-label="Jam ${JAM0+i}.00: ${p.n} nota, ${rp(p.rp)}" data-bsl-jam="${i}"><i></i></div>`).join("")}</div>
   <div class="bsl-sumbu" aria-hidden="true">${S.perJam.map((_,i)=>`<span>${JAM0+i}</span>`).join("")}</div>
-  <p class="small muted" id="bsl-tip">${kosong?"Grafik terisi begitu ada nota di Kasir Koi.":`Ketuk batang untuk angka per jam.${S.luar?` ${S.luar} nota di luar jam 16.00–24.00 tidak digambar.`:""}`}</p></section>`}
+  <p class="small muted" id="bsl-tip">${kosong?"Grafik terisi begitu ada nota di Kasir Koi.":`Ketuk batang untuk angka per jam.${S.luar?` ${S.luar} nota di luar jam 16.00–24.00 tidak digambar.`:""}`}</p>${vRinci(lap)}</section>`}
 
 // Rumus sama dengan pos_stok_belanja (kasir/stok-gelombang-e.sql), hanya jumlah harinya bisa 4 atau 7.
 function hitungBeli(b){return Math.max(0,Math.ceil((Math.max(b.min*2,b.pakai*S.hari)-b.sisa-b.dipesan)/b.isi))}
@@ -113,7 +117,7 @@ function tampil(m){m=Math.min(m,S.batas);S.menit=m;const g=$("bsl-geser");if(!g)
   const masuk=S.nota.filter(x=>x.m<=m),jamIni=Math.min(JAMN-1,Math.floor(m/60)),puncak=S.perJam.findIndex(p=>p.n===S.maks);
   [...$("bsl-batang").children].forEach((d,i)=>{const n=masuk.filter(x=>Math.floor(x.m/60)===i).length;d.firstChild.style.height=(n/S.maks*100)+"%";
     d.classList.toggle("jalan",i===jamIni&&m<S.batas);d.classList.toggle("puncak",S.maks>0&&S.perJam[i].n>0&&i===puncak&&(i<jamIni||m>=S.batas))});
-  $("bsl-omzet").textContent=rp(masuk.reduce((s,x)=>s+x.rp,0));$("bsl-nota").textContent=masuk.length;
+  const uang=masuk.reduce((s,x)=>s+x.rp,0);$("bsl-omzet").textContent=rp(m>=S.batas?uang:Math.round(uang/500)*500);$("bsl-nota").textContent=masuk.length;
   const t=Math.max(0,Math.min(1,m/210));
   $("bsl-l1").setAttribute("stop-color",campur("#f6a85a","#16223f",t));$("bsl-l2").setAttribute("stop-color",campur("#fbe2b0","#3a2f5b",t));
   $("bsl-matahari").setAttribute("cy",40+t*120);$("bsl-matahari").setAttribute("opacity",1-t);$("bsl-bulan").setAttribute("opacity",t);
