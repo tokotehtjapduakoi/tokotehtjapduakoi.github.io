@@ -16,7 +16,7 @@
     ["ludo", "Ludo Karavan", "Bawa empat bidak pulang.", "1–4 online", "Papan", '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'],
     ["catur", "Catur Kopitiam", "Kepung raja lawan.", "1–2 online", "Papan", '<path d="M9 20h6M8 17h8M10 17c0-4-2-5-2-8a4 4 0 0 1 8 0c0 3-2 4-2 8M12 3v3M10.5 4.5h3"/>'],
     ["perang-kapal", "Perang Kapal Mahakam", "Sembunyikan armada, tebak letak kapal lawan.", "1–2 online", "Papan", '<path d="M3 15h18l-2.5 5h-13zM7 15v-4h8l2 4M10 11V6l4 2.5L10 11"/>'],
-    ["juragan-mahakam", "Juragan Mahakam", "Berlayar, buka lapak, jual muatan.", "1–4 pemain", "Papan", '<path d="M3 15h18l-3 5H6zM11 15V3l7 9h-7M8 15V8l-4 7"/>'],
+    ["juragan-mahakam", "Juragan Mahakam", "Berlayar, buka lapak, jual muatan.", "1–4 online", "Papan", '<path d="M3 15h18l-3 5H6zM11 15V3l7 9h-7M8 15V8l-4 7"/>'],
     ["pasangan", "Pasangan Koi", "Buka dua kartu, cari yang sama.", "1–2 pemain", "Teka-teki", '<rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/><path d="M7 10v4M17 10v4"/>'],
     ["sudoku", "Sudoku Teh", "Isi angka 1 sampai 9.", "Sendiri", "Teka-teki", '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>'],
     ["jendral", "Jendral", "Adu tinggi kartu, habiskan duluan.", "Lawan komputer", "Kartu", '<rect x="3" y="7" width="9" height="13" rx="2"/><path d="M9 4h9a2 2 0 0 1 2 2v11"/><path d="M7.5 10.5l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z"/>'],

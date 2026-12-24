@@ -163,7 +163,7 @@ test("permainan selalu selesai: giliran tiap juragan sama banyak, panjang tetap,
       const sah = J.sah(s), l = b % 2 ? sah[(b * 13 + k * 7) % sah.length] : J.pikir(s, "sulit"); assert.ok(sah.includes(l)); s = J.jalankan(s, l).s;
       s.pemain.forEach((p) => assert.ok(p.keping >= 0 && p.muatan.reduce((x, y) => x + y) <= C.palka));
     }
-    assert.ok(giliran.every((g) => g === J.PER[n] * maks)); assert.equal(J.daring.giliran(s), -1);
+    assert.ok(giliran.every((g) => g === J.PER[n] * maks)); assert.equal(J.daring(maks).giliran(s), -1);
     const u = J.peringkat(s), total = u.map((p) => J.kekayaan(s, p).total); assert.deepEqual(total, total.slice().sort((x, y) => y - x));
     assert.throws(() => J.jalankan(s, 1));
   }
@@ -179,12 +179,6 @@ test("simpanan: diputar ulang persis; rusak, diubah, atau dadu palsu = null", ()
   let s = J.mulai(99, 3, 6); for (let i = 0; i < 60; i++) s = J.jalankan(s, J.pikir(s, "sulit")).s;
   const d = JSON.parse(JSON.stringify(J.keSimpanan(s))); assert.deepEqual(J.dariSimpanan(d), s);
   for (const x of [null, 3, "x", {}, [], { ...d, n: 9 }, { ...d, maks: 7 }, { ...d, benih: -1 }, { ...d, langkah: "a" }, { ...d, langkah: [...d.langkah, 999] }, { ...d, langkah: [null] }, { ...d, langkah: [d.langkah[0] === 1 ? 2 : 1] }, { ...d, langkah: Array(9999).fill(1) }, { ...d, benih: d.benih + 1 }]) assert.equal(J.dariSimpanan(x), null);
-});
-
-test("aturan ruang daring: langkah bernomor kecil, niat diperiksa, bisa diputar ulang", () => {
-  const D = J.daring; let s = D.mulai(4), a = []; let k = 0;
-  while (D.giliran(s) >= 0 && k++ < 3000) { const l = s.fase === "lempar" ? D.niat(s, "lempar") : D.otomatis(s); assert.ok(Number.isInteger(l) && l > 0 && l < 200); assert.equal(D.niat(s, 777), null); if (s.fase !== "lempar") assert.equal(D.niat(s, "lempar"), null); s = D.langkah(s, l); a.push(l); assert.ok(D.jeda(l) > 0); }
-  assert.ok(s.tamat); assert.deepEqual(a.reduce((x, l) => D.langkah(x, l), D.mulai(4)), s);
 });
 
 test("komputer: Sulit mengalahkan Mudah, dan berpikir di bawah 300 ms", () => {

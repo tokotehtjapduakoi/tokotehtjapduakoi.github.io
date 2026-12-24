@@ -294,16 +294,28 @@
     } catch (e) { return null; }
   }
 
-  // Aturan untuk ruang banyak HP (../game-bersama/daring-ramai.js), belum dipakai halaman. Benih tetap; dadu wasit yang mengaduk kabar dan harga.
+  /* ---------- main online: aturan untuk ruang banyak HP (../game-bersama/daring-ramai.js) ----------
+     Langkah pertama = benih acak dari HP tuan rumah, jadi isi permainan tidak bisa ditebak dari kode ruang; sesudah itu langkah biasa.
+     Jumlah putaran menempel di kode ruang (tanda terakhirnya), jadi semua HP tahu sejak di lobi dan tuan tidak bisa mengubahnya diam-diam.
+     shortcut: kabar dan harga lahir dari benih yang ada di semua HP, jadi HP yang kodenya diubah bisa mengintipnya; butuh wasit di server kalau kelak ada hadiah. */
   function daduAcak() { const b = new Uint8Array(1); do globalThis.crypto.getRandomValues(b); while (b[0] >= 252); return 1 + (b[0] % 36); }
-  const daring = {
-    mulai: (n) => mulai(1, n, 6), giliran: (s) => (s.tamat ? -1 : s.giliran), langkah: (s, l) => jalankan(s, l).s,
-    niat: (s, x) => (s.tamat ? null : s.fase === "lempar" ? (x === "lempar" ? daduAcak() : null) : sah(s).includes(x) ? x : null),
-    otomatis: (s) => (s.fase === "lempar" ? daduAcak() : pikir(s, "sedang")),
-    jeda: (l) => (l <= 36 ? 1500 : l <= L.JUMLAH ? 3200 : 1500), // lama gerak di layar: dadu, perahu berlayar, urusan di darat
-  };
+  const benihAcak = () => globalThis.crypto.getRandomValues(new Uint32Array(1))[0];
+  const putaranRuang = (kode) => PUTARAN[(String(kode).charCodeAt(4) || 0) % 2];
+  const OTOMATIS = { lapak: 1, dagang: 1, asal: 0, jauh: 0, simpan: 15 }; // untuk komputer dan orang yang waktunya habis: berhemat, tidak pernah asal pilih
+  // perkiraan lama gerak tiap kejadian di layar (ms): komputer menunggu selama ini, dan hitung mundur orang baru mulai sesudahnya
+  const LAMA = { dadu: 1200, buka: 1100, naik: 1100, tebus: 900, gadai: 600, utang: 500, ambil: 1400, mampir: 200, bayar: 900, jual: 850, beli: 550, kabar: 3400, ramai: 1350, "hari-pasar": 1500, gratis: 550, ikhlas: 550, "belum-cukup": 550 };
+  function daring(maks) {
+    let ev = []; // kejadian langkah terakhir, hanya untuk jeda()
+    return {
+      mulai: (n) => ({ fase: "siap", n, giliran: 0, tamat: false }), giliran: (s) => (s.tamat ? -1 : s.giliran),
+      langkah: (s, l) => { if (s.fase === "siap") { ev = []; return mulai(l, s.n, maks); } const h = jalankan(s, l); ev = h.ev; return h.s; },
+      niat: (s, x) => (s.fase === "siap" ? (x === "mulai" ? benihAcak() : null) : s.fase === "lempar" ? (x === "lempar" ? daduAcak() : null) : sah(s).includes(x) ? x : null),
+      otomatis: (s) => (s.fase === "siap" ? benihAcak() : s.fase === "lempar" ? daduAcak() : pikir(s, OTOMATIS)),
+      jeda: () => ev.reduce((x, e) => x + (e.jenis === "jalan" ? 300 + 220 * e.langkah : LAMA[e.jenis] || 50), 400),
+    };
+  }
 
-  const api = { CONFIG, PER, PUTARAN, TEMPAT, KAWASAN, MUATAN, TINGKAT, KABAR, L, GAYA, mulai, lemparan, sah, jalankan, harga, nilaiLapak, uangGadai, tebusan, ramai, jajan, hargaJual, hargaAmbil, setoran, isiPalka, kekayaan, peringkat, pikir, keSimpanan, dariSimpanan, daring,
+  const api = { CONFIG, PER, PUTARAN, TEMPAT, KAWASAN, MUATAN, TINGKAT, KABAR, L, GAYA, mulai, lemparan, sah, jalankan, harga, nilaiLapak, uangGadai, tebusan, ramai, jajan, hargaJual, hargaAmbil, setoran, isiPalka, kekayaan, peringkat, pikir, keSimpanan, dariSimpanan, putaranRuang, daring,
     uji: { akhirGiliran: (s0) => { const s = salin(s0), ev = []; akhir(s, ev); return { s, ev }; } } };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.JuraganInti = api;
 })(typeof window !== "undefined" ? window : globalThis);
