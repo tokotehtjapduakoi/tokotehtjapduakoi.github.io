@@ -1,0 +1,136 @@
+/* Labirin Lampion · papan. Dasar dari ../kolam.css dan ../game-bersama/rangka.css.
+   Semua benda di papan (koi, lampion, cup, riak, jejak, kabut) seukuran satu petak dan dipindah dengan transform (--x, --y = kolom, baris di layar).
+   Semua gerak memakai transform/opacity. Kabut = satu lapis gradasi yang ikut koi, tanpa filter. */
+.gm-labirin{--lb-merah:#D6402E;--lb-emas:#F2B544;--lb-tinta:#1B1B1B;--lb-tembok:var(--ar-garis,var(--ink));--lb-lantai:var(--ar-alas,var(--paper));--kt:none;--kg:block}
+@media (prefers-color-scheme:dark){.gm-labirin{--kt:block;--kg:none}}
+/* koi terang di lantai gelap, koi gelap di lantai terang */
+.gm-labirin:is(.gm-a-lampion,.gm-a-riak,.gm-a-emas){--kt:block;--kg:none}
+.gm-labirin:is(.gm-a-kolam,.gm-a-daun){--kt:none;--kg:block}
+.gm-labirin .app{gap:12px}
+.lb-meja{display:grid;gap:12px;min-width:0}
+
+.lb-status{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font:600 17px/1.3 var(--f-display);letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.lb-status span:last-child{margin-left:auto}
+.lb-hitung{display:inline-flex;gap:2px}
+.lb-hitung svg{width:22px;height:22px;opacity:.3;transition:opacity .3s,transform .3s var(--gm-keluar,ease-out)}
+.lb-hitung svg.lb-nyala{opacity:1;transform:scale(1.15)}
+.lb-pesan{margin:0;min-height:1.4em;line-height:1.4;color:var(--muted);text-align:center}
+
+/* papan */
+.lb-bingkai{width:min(100%,max(300px,calc((100dvh - 300px) * var(--kol) / var(--bar))));margin-inline:auto;background:var(--lb-lantai);border:var(--garis);border-radius:12px;box-shadow:var(--bayang);padding:9px}
+.lb-papan{position:relative;aspect-ratio:var(--kol) / var(--bar);touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lb-tembok{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+.lb-tembok path{fill:none;stroke:var(--lb-tembok);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.lb-tembok .lb-masuk{stroke:var(--emas);stroke-width:1.3}
+.lb-lapis,.lb-kabut-wadah{position:absolute;inset:0;pointer-events:none}
+.lb-b{position:absolute;left:0;top:0;width:calc(100% / var(--kol));height:calc(100% / var(--bar));transform:translate(calc(var(--x) * 100%),calc(var(--y) * 100%));pointer-events:none}
+
+/* koi merek: dua lapis (ekor + badan), diputar menghadap arah gerak */
+.lb-koi{z-index:6;transition:transform 0s linear;will-change:transform}
+.lb-koi-goyang{position:absolute;inset:0;transition:transform .5s ease-in,opacity .5s}
+.lb-koi-putar{position:absolute;left:50%;top:50%;width:166%;aspect-ratio:380 / 205;margin:-44.8% 0 0 -83%;transition:transform .16s ease-out}
+.lb-k{position:absolute;inset:0}
+.lb-k-terang{display:var(--kt)}.lb-k-gelap{display:var(--kg)}
+.lb-k img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.lb-k-ekor{transform-origin:46% 62%}
+.lb-renang .lb-k-ekor{animation:lb-ekor .26s ease-in-out infinite alternate}
+@keyframes lb-ekor{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+.lb-tiba .lb-koi-goyang{animation:lb-tiba .3s var(--gm-keluar,ease-out)}
+@keyframes lb-tiba{0%{transform:scale(1.14)}100%{transform:none}}
+.lb-bentur .lb-koi-goyang{animation:lb-bentur .26s ease-out}
+@keyframes lb-bentur{40%{transform:translate(calc(var(--bx) * 24%),calc(var(--by) * 24%))}100%{transform:none}}
+
+/* riak di belakang koi */
+.lb-riak::before{content:"";position:absolute;inset:14%;border-radius:50%;border:2px solid color-mix(in srgb,var(--lb-tembok) 70%,transparent);opacity:0;animation:lb-riak .8s ease-out both;animation-delay:inherit}
+@keyframes lb-riak{0%{transform:scale(.25);opacity:0}15%{opacity:.85}100%{transform:scale(1.5);opacity:0}}
+.lb-riak{animation:lb-habis .8s linear both} /* penanda umur: dihapus skrip saat selesai */
+@keyframes lb-habis{to{opacity:1}}
+
+/* kabut tingkat Sulit: gradasi bundar yang ikut koi; --terang = jari-jari terang dalam petak */
+.lb-kabut-wadah{overflow:hidden;z-index:4;border-radius:4px;transition:opacity .9s}
+.lb-kabut{will-change:transform;transition:transform 0s linear}
+.lb-kabut i{position:absolute;left:50%;top:50%;width:calc(var(--kol) * 200%);height:calc(var(--bar) * 200%);transform:translate(-50%,-50%);
+  background:radial-gradient(circle closest-side,transparent calc((var(--terang) - 1.5) / var(--mn) * 100%),rgb(4 13 9 / .97) calc(var(--terang) / var(--mn) * 100%))}
+.lb-denyut i{animation:lb-denyut .7s ease-out}
+@keyframes lb-denyut{0%{opacity:.7}100%{opacity:1}} /* lampion menyala: kabut menipis sekejap, labirin terlihat samar */
+.lb-tamat .lb-kabut-wadah{opacity:0}
+
+/* lampion dan cup teh (di atas kabut: lampion memang bercahaya, cup teh tujuan yang selalu terlihat) */
+.lb-lamp,.lb-cup,.lb-jejak{z-index:5}
+.lb-lamp svg,.lb-cup svg{position:absolute;inset:-6%;width:112%;height:112%;display:block;overflow:visible}
+.lb-lamp::before{content:"";position:absolute;inset:-35%;border-radius:50%;background:radial-gradient(circle,rgb(255 200 90 / .5),transparent 68%)}
+.lb-lamp svg{transform-origin:50% 0}
+.lp-tali{fill:none;stroke:var(--lb-emas);stroke-width:2;stroke-linecap:round}
+.lp-topi{fill:var(--lb-emas);stroke:var(--lb-tinta);stroke-width:1.5}
+.lp-badan{fill:var(--lb-merah);stroke:var(--lb-tinta);stroke-width:2}
+.lp-rusuk{fill:none;stroke:rgb(0 0 0 / .26);stroke-width:1.2}
+.lp-kilau{fill:#fff;opacity:.4}
+.lb-ambil{animation:lb-ambil .9s ease-in-out both}
+.lb-ambil svg{animation:lb-ayun .9s ease-in-out both}
+@keyframes lb-ayun{0%{transform:none}18%{transform:rotate(-24deg)}40%{transform:rotate(18deg)}60%{transform:rotate(-9deg)}76%{transform:scale(1.25)}100%{transform:translateY(-130%) scale(.6)}}
+@keyframes lb-ambil{0%,76%{opacity:1}100%{opacity:0}}
+.cp-badan{fill:#FBF3DD;stroke:var(--lb-tinta);stroke-width:2;stroke-linejoin:round}
+.cp-tutup{fill:var(--lb-emas);stroke:var(--lb-tinta);stroke-width:1.8}
+.cp-sedot{fill:none;stroke:var(--lb-merah);stroke-width:3;stroke-linecap:round}
+.cp-teh{fill:#C8742A;transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0);transition:transform .8s ease-out .15s}
+.lb-penuh .cp-teh{transform:scaleY(1)}
+.lb-cup svg{transition:transform .5s var(--gm-keluar,ease-out)}
+.lb-cup.lb-penuh{z-index:7}
+.lb-cup.lb-penuh svg{transform:scale(1.9)}
+/* sampai: koi masuk ke cup */
+.lb-tamat .lb-koi-goyang{transform:scale(.25);opacity:0}
+
+/* jejak petunjuk */
+.lb-jejak::before{content:"";position:absolute;inset:30%;border-radius:50%;background:var(--lb-emas);box-shadow:0 0 0 2px var(--lb-tinta),0 0 10px 3px rgb(242 181 68 / .7);animation:lb-jejak .35s var(--gm-keluar,ease-out) calc(var(--k) * 90ms) both}
+@keyframes lb-jejak{from{transform:scale(0);opacity:0}to{transform:none;opacity:1}}
+
+/* tombol arah: pengganti petak yang kecil */
+.lb-sisi{display:grid;gap:10px;min-width:0;align-content:start}
+.lb-panah{display:grid;grid-template-columns:repeat(3,minmax(56px,76px));justify-content:center;gap:8px}
+.lb-arah{min-height:50px;padding:0;display:grid;place-items:center}
+.lb-arah svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.lb-atas{grid-column:2}.lb-kiri{grid-column:1;grid-row:2}.lb-bawah{grid-column:2;grid-row:2}.lb-kanan{grid-column:3;grid-row:2}
+.lb-kanan svg{transform:rotate(90deg)}.lb-bawah svg{transform:rotate(180deg)}.lb-kiri svg{transform:rotate(-90deg)}
+.lb-sisi .gm-alat{grid-template-columns:1fr 1fr}
+
+/* kartu hasil: bintang */
+.lb-bintang{display:flex;justify-content:center;gap:8px}
+.lb-bintang i{width:46px;height:46px;display:block}
+.lb-bintang svg{width:100%;height:100%;display:block;overflow:visible}
+.lb-bintang path{fill:none;stroke:color-mix(in srgb,var(--ink) 35%,transparent);stroke-width:1.6;stroke-linejoin:round}
+.lb-bintang .lb-dapat path{fill:var(--lb-emas);stroke:var(--line)}
+.lb-bintang .lb-dapat{animation:lb-bintang .5s var(--gm-keluar,ease-out) calc(var(--k) * 180ms + 150ms) both}
+@keyframes lb-bintang{0%{transform:scale(0) rotate(-40deg);opacity:0}70%{transform:scale(1.25)}100%{transform:none;opacity:1}}
+
+/* momen menang: lampion naik satu kali */
+.lb-terbang{position:fixed;bottom:-70px;width:38px;height:38px;z-index:59;pointer-events:none;animation:lb-terbang 2.8s ease-in both}
+.lb-terbang svg{width:100%;height:100%;display:block;overflow:visible}
+@keyframes lb-terbang{0%{transform:translateY(0) rotate(-4deg);opacity:0}12%{opacity:1}80%{opacity:1}100%{transform:translateY(-118vh) rotate(5deg);opacity:0}}
+
+/* gambar tutorial */
+.gm-tutor-gambar .tu-lorong{fill:none;stroke:color-mix(in srgb,var(--ink) 16%,transparent);stroke-width:40;stroke-linecap:round;stroke-linejoin:round}
+.gm-tutor-gambar .tu-panah{fill:none;stroke:var(--emas);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.gm-tutor-gambar .tu-jejak circle{fill:var(--lb-emas);stroke:var(--lb-tinta);stroke-width:2}
+
+/* HP diputar / layar pendek dan lebar: papan (digambar rebah) di kiri, tombol di kanan */
+@media (orientation:landscape) and (max-height:520px){
+  .gm-labirin .app{max-width:900px}
+  .lb-meja{grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}
+  .lb-bingkai{grid-column:1;grid-row:1 / 4;width:min(58vw,calc((100dvh - 136px) * var(--kol) / var(--bar) + 23px));margin:0}
+  .lb-status,.gm-labirin .gm-hasil,.lb-sisi{grid-column:2}
+  /* tombol arah sebaris supaya tombol lain ikut muat tanpa menggulung */
+  .lb-panah{grid-template-columns:repeat(4,minmax(56px,1fr))}
+  .lb-panah .lb-arah{grid-column:auto;grid-row:1}.lb-panah .lb-kiri{order:-1}
+}
+
+.gm-ringan :is(.lb-renang .lb-k-ekor,.lb-tiba .lb-koi-goyang,.lb-bintang .lb-dapat,.lb-jejak::before){animation:none}
+@media (prefers-reduced-motion:reduce){
+  .lb-renang .lb-k-ekor,.lb-tiba .lb-koi-goyang,.lb-bentur .lb-koi-goyang,.lb-bintang .lb-dapat,.lb-jejak::before,.lb-denyut i{animation:none}
+  .lb-koi-putar,.lb-koi-goyang,.cp-teh,.lb-cup svg,.lb-kabut-wadah{transition:none}.lb-terbang{display:none}
+}
+
+/* efek gerak (game-bersama/kosmetik.css): hanya bila kelas gm-ef-* ada di body. Percik saat koi tiba, pendar di sekeliling koi. */
+@media (prefers-reduced-motion:no-preference){
+html:not(.gm-ringan) .gm-ef-percik .lb-tiba::before{content:"";position:absolute;inset:8%;border-radius:50%;border:2px solid var(--emas);pointer-events:none;animation:gm-ef-percik .6s ease-out both}
+html:not(.gm-ringan) .gm-ef-pendar .lb-koi::after{content:"";position:absolute;inset:-12%;border-radius:50%;pointer-events:none;animation:gm-ef-pendar 1s ease-in-out infinite alternate}
+}
