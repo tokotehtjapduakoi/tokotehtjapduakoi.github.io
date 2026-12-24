@@ -1,0 +1,143 @@
+/* Jendral · meja kartu. Dasar dari ../kolam.css dan ../game-bersama/rangka.css. Gerak hanya transform/opacity.
+   Muka kartu sama dengan Solitaire Kopitiam: krem, tinta gelap / merah, cap dua koi samar. Meja hijau kopitiam atau warna arena. */
+.gm-jendral{--jd-kertas:#FFFDF7;--jd-tinta:#1F2A25;--jd-merah:#B3262E;--jd-emas:#F2B544}
+.gm-jendral .app{gap:12px}
+.jd-lambang{position:absolute}
+.jd-mainan,.jd-sisi{display:grid;gap:10px;min-width:0}
+.jd-mainan{scroll-margin-top:6px}
+.jd-jumlah .btn[aria-pressed="true"]{background:var(--emas);color:var(--hitam)}
+
+/* ---------- meja ---------- */
+.jd-bingkai{margin-inline:-8px;padding:4px;background:var(--ar-2,var(--hijau));border:var(--garis);border-radius:18px;box-shadow:var(--bayang)}
+.jd-meja{--tw:62px;position:relative;height:clamp(212px,36dvh,310px);border-radius:12px;color:var(--krem);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.jd-daftar{list-style:none;margin:0;padding:0}
+.jd-kursi{position:absolute;display:grid;justify-items:center;gap:1px;width:70px;padding:5px 3px;background:rgb(8 48 31 / .86);border:2px solid rgb(246 239 223 / .25);border-radius:12px;font:500 14px/1.15 var(--f-body);transition:transform .25s var(--gm-keluar),opacity .25s;z-index:2}
+.jd-kursi b{font:600 14px/1.15 var(--f-display);letter-spacing:.02em}
+.jd-k-kanan{right:0;top:50%;margin-top:-52px}.jd-k-kiri{left:0;top:50%;margin-top:-52px}
+.jd-k-atas{left:50%;top:0;margin-left:-74px;width:148px;grid-template-columns:auto auto auto;justify-content:center;align-items:center;gap:7px;padding:3px 6px}
+.jd-k-bawah{left:50%;bottom:0;margin-left:-62px;width:124px;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:8px;padding:4px 6px}
+.jd-muka-orang{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--krem);color:var(--hijau)}
+.jd-muka-orang svg{width:22px;height:22px}
+.jd-jml{display:flex;align-items:center;gap:5px;font:600 16px/1 var(--f-display);font-variant-numeric:tabular-nums}
+.jd-jml i{width:12px;height:17px;border-radius:2.5px;background:#08301F;box-shadow:0 0 0 1.5px #C9A24B}
+.jd-tanda{position:absolute;left:50%;top:100%;translate:-50% -5px;padding:1px 8px;border-radius:8px;background:var(--krem);color:var(--hitam);font:600 14px/1.3 var(--f-body);white-space:nowrap}
+.jd-k-bawah .jd-tanda{top:auto;bottom:100%;translate:-50% 5px}
+.jd-kursi.jd-aktif{border-color:var(--jd-emas);background:#08301F;transform:scale(1.07);box-shadow:0 0 0 3px rgb(242 181 68 / .4)}
+.jd-kursi.jd-lewat:not(.jd-aktif)>:not(.jd-tanda){opacity:.55}
+.jd-hampir .jd-jml{color:#FFD27A}
+.jd-habis .jd-jml{visibility:hidden}
+.jd-habis .jd-tanda{background:var(--jd-emas)}
+.jd-menang{animation:jd-senang .5s ease-in-out}
+@keyframes jd-senang{40%{transform:translateY(-8px) scale(1.12)}}
+/* panah arah: berlawanan jarum jam, menyala dari pemain yang sedang jalan */
+.jd-panah{position:absolute;width:34px;height:34px;fill:none;stroke:var(--krem);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.3;transition:opacity .25s}
+.jd-panah0{right:26px;bottom:8px}
+.jd-panah1{right:26px;top:8px;rotate:-90deg}
+.jd-panah2{left:26px;top:8px;rotate:180deg}
+.jd-panah3{left:26px;bottom:8px;rotate:90deg}
+.jd-panah.jd-nyala{opacity:1;stroke:var(--jd-emas)}
+.jd-sisa{position:absolute;left:50%;top:0;margin-left:-40px;width:80px;display:flex;align-items:center;gap:6px;font:500 14px/1 var(--f-body)}
+.jd-kartu-mini{position:relative;width:32px;height:45px;flex:none}
+
+/* ---------- muka kartu ---------- */
+.jd-muka{position:absolute;inset:0;border:1.5px solid var(--jd-tinta);border-radius:6px;background:var(--jd-kertas);color:var(--jd-tinta);box-shadow:0 1px 0 rgb(0 0 0 / .35)}
+.jd-muka.jd-h{color:var(--jd-merah)}
+.jd-muka.jd-wajah{background:#FBF0CF}
+.jd-muka svg{fill:currentColor;display:block}
+.jd-muka::before{content:"";position:absolute;left:8%;right:8%;bottom:6%;aspect-ratio:1;background:url(../../assets/koi/dua-koi.webp) center/contain no-repeat;opacity:.18}
+.jd-sudut{position:absolute;left:3px;top:3px;width:17px;display:grid;justify-items:center;gap:2px;font:700 18px/1 var(--f-display)}
+.jd-sudut b{letter-spacing:-.06em}
+.jd-j{width:15px;height:15px}
+.jd-isi{position:absolute;right:7%;bottom:7%;width:54%;height:auto;aspect-ratio:1}
+.jd-kartu-mini .jd-sudut{left:0;right:0;width:auto;font-size:16px}
+.jd-kartu-mini .jd-isi{display:none}
+
+/* ---------- kartu di tengah meja ---------- */
+.jd-tengah{position:absolute;left:78px;right:78px;top:50%;height:calc(var(--tw)*1.4);margin-top:calc(var(--tw)*-.68);z-index:3}
+.jd-set{position:absolute;left:50%;top:0;height:100%;width:calc(var(--tw) + (var(--n) - 1)*var(--l));margin-left:calc((var(--tw) + (var(--n) - 1)*var(--l))/-2);transition:transform .3s var(--gm-keluar),opacity .3s}
+.jd-letak{position:absolute;top:0;left:calc(var(--i)*var(--l));width:var(--tw);height:100%}
+.jd-set.jd-bawah{transform:translate(-9px,-15px) rotate(-7deg) scale(.88);opacity:.45}
+.jd-baru{animation:jd-luncur .38s var(--gm-keluar) both}
+@keyframes jd-luncur{from{transform:translate(var(--dx),var(--dy)) rotate(14deg) scale(.6);opacity:.4}}
+.jd-kombo.jd-baru{animation:jd-darat .56s cubic-bezier(.3,.7,.3,1) both}
+@keyframes jd-darat{0%{transform:translate(var(--dx),var(--dy)) rotate(-16deg) scale(.6);opacity:.4}55%{transform:translate(0,-12px) rotate(3deg) scale(1.28);opacity:1}78%{transform:scale(.95)}100%{transform:none}}
+.jd-kombo.jd-baru .jd-letak{animation:jd-kipas .4s var(--gm-keluar) calc(.22s + var(--i)*.04s) backwards}
+@keyframes jd-kipas{from{transform:translateX(calc(var(--i)*var(--l)*-1))}}
+.jd-set.jd-sapu{animation:jd-sapu .62s cubic-bezier(.5,0,.8,.4) both}
+@keyframes jd-sapu{25%{transform:scale(1.06)}100%{transform:translate(var(--dx),var(--dy)) rotate(24deg) scale(.25);opacity:0}}
+.jd-getar{animation:jd-getar .34s .2s linear}
+@keyframes jd-getar{20%{transform:translate(-4px,3px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-3px,-2px)}80%{transform:translate(2px,2px)}}
+.jd-seru{position:absolute;left:0;right:0;top:50%;margin:0;text-align:center;font:700 34px/1.05 var(--f-display);letter-spacing:.03em;text-transform:uppercase;color:var(--jd-emas);-webkit-text-stroke:7px #08301F;paint-order:stroke fill;opacity:0;pointer-events:none;z-index:5;text-wrap:balance}
+.jd-seru.jd-besar{font-size:44px}
+.jd-seru.jd-muncul{animation:jd-seru 1.15s var(--gm-keluar) both}
+@keyframes jd-seru{0%{opacity:0;transform:translateY(10px) scale(.4) rotate(-8deg)}22%{opacity:1;transform:translateY(-22px) scale(1.12) rotate(-4deg)}70%{opacity:1;transform:translateY(-26px) scale(1) rotate(-4deg)}100%{opacity:0;transform:translateY(-52px) rotate(-4deg)}}
+.jd-lempar{position:absolute;left:50%;top:50%;width:34px;height:48px;margin:-24px 0 0 -17px;border:1.5px solid var(--jd-tinta);border-radius:5px;background:url(../../assets/koi/dua-koi.webp) center/86% no-repeat #08301F;box-shadow:inset 0 0 0 2px #C9A24B;opacity:0;z-index:4;animation:jd-lempar .42s var(--gm-keluar) both}
+@keyframes jd-lempar{0%{opacity:0;transform:rotate(0) scale(.8)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(200deg) scale(.8)}}
+
+/* ---------- kabar + tangan ---------- */
+.jd-kabar{display:grid;gap:1px;min-height:68px;align-content:center;text-align:center}
+.jd-lawan{margin:0;font:600 20px/1.2 var(--f-display);letter-spacing:.01em;text-wrap:balance}
+.jd-pesan{margin:0;line-height:1.35;color:var(--muted);text-wrap:balance}
+.jd-tangan{--kw:58px;position:relative;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.jd-kartu{position:absolute;left:0;top:0;width:var(--kw);height:calc(var(--kw)*1.4);margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .28s var(--gm-keluar)}
+.jd-dalam{position:absolute;inset:0;display:block;transition:transform .16s var(--gm-keluar)}
+.jd-naik .jd-dalam{transform:translateY(-14px)}
+.jd-naik .jd-muka{box-shadow:0 0 0 3px var(--jd-emas),0 3px 0 rgb(0 0 0 / .35)}
+.jd-redup .jd-muka{background:#B9B7AC}
+.jd-redup .jd-muka.jd-h{color:#8C1D24}
+.jd-sorot .jd-muka::after{content:"";position:absolute;inset:-3px;border:3px solid var(--jd-emas);border-radius:8px;animation:jd-kedip .5s ease-in-out 6 alternate}
+@keyframes jd-kedip{to{opacity:.25}}
+.jd-geleng .jd-dalam{animation:jd-geleng .32s ease-in-out}
+@keyframes jd-geleng{20%{transform:translate(-5px,-14px)}50%{transform:translate(5px,-14px)}80%{transform:translate(-3px,-14px)}}
+.jd-bagi .jd-dalam{animation:jd-bagi .4s var(--gm-keluar) calc(.15s + var(--i)*.055s) backwards}
+@keyframes jd-bagi{from{opacity:0;transform:translateY(-190px) rotate(-30deg) scale(.6)}}
+.jd-kartu:focus-visible{outline:none}
+.jd-kartu:focus-visible .jd-muka{outline:3px solid var(--r);outline-offset:1px}
+.jd-utama{display:grid;grid-template-columns:1fr 1.7fr;gap:10px}
+.jd-utama .btn{min-height:50px}
+.jd-utama .btn:disabled,.jd-sisi .gm-alat .btn:disabled,.jd-utama .jd-belum{opacity:.55}
+.jd-utama .jd-siap{animation:jd-siap .3s var(--gm-keluar)}
+@keyframes jd-siap{40%{transform:scale(1.04)}}
+
+/* ---------- hasil ---------- */
+.jd-usai{display:none}
+.jd-pangkat{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:6px;text-align:left}
+.jd-pangkat li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 12px;border-radius:10px;background:var(--soft);font:500 16px/1.25 var(--f-body);animation:jd-baris .35s var(--gm-keluar) backwards}
+.jd-pangkat li:nth-child(2){animation-delay:.1s}.jd-pangkat li:nth-child(3){animation-delay:.2s}.jd-pangkat li:nth-child(4){animation-delay:.3s}
+@keyframes jd-baris{from{opacity:0;transform:translateY(12px)}}
+.jd-pangkat .jd-no{font:700 20px/1 var(--f-display)}
+.jd-pangkat .jd-aku{background:var(--emas);color:var(--hitam)}
+.jd-hujan{position:fixed;top:-90px;width:46px;height:64px;z-index:55;pointer-events:none;opacity:0;animation:jd-hujan 2.8s linear both}
+@keyframes jd-hujan{0%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0;transform:translateY(calc(100vh + 120px)) rotate(var(--p))}}
+
+/* gambar tutorial */
+.gm-tutor-gambar .tu-muka{fill:#FFFDF7;stroke:#1F2A25;stroke-width:2}
+.gm-tutor-gambar .tu-m{fill:#1F2A25}.gm-tutor-gambar .tu-h{fill:#B3262E}
+.gm-tutor-gambar text{font:700 21px var(--f-display)}
+.gm-tutor-gambar .tu-kata{fill:var(--muted);text-anchor:middle}
+.gm-tutor-gambar .tu-pilih{fill:none;stroke:var(--emas-tua);stroke-width:4}
+.gm-tutor-gambar .tu-panah{fill:none;stroke:var(--emas-tua);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+
+@media (max-width:359px){.jd-meja{--tw:50px}.jd-kursi{width:66px}.jd-tengah{left:70px;right:70px}.jd-tangan{--kw:50px}.jd-lawan{font-size:18px}.jd-kabar{min-height:62px}.jd-mainan,.jd-sisi{gap:8px}.gm-jendral .jd-seru.jd-besar{font-size:36px}}
+/* HP diputar: meja di kiri, tangan dan tombol di kanan */
+@media (orientation:landscape) and (max-height:520px){
+  .gm-jendral .app{max-width:960px}
+  .jd-mainan{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);column-gap:18px;align-items:start}
+  .jd-bingkai{margin-inline:0}
+  .jd-meja{height:min(calc(100dvh - 28px),320px)}
+  .gm-jendral .gm-hasil{grid-column:1 / -1}
+  .jd-tangan{--kw:50px}.jd-sisi{gap:8px}
+}
+.gm-ringan :is(.jd-kursi,.jd-kartu,.jd-dalam,.jd-set){transition-duration:.1s}
+.gm-ringan :is(.jd-getar,.jd-kombo.jd-baru .jd-letak,.jd-pangkat li,.jd-sorot .jd-muka::after,.jd-menang){animation:none}
+.gm-ringan .jd-set.jd-sapu{animation-duration:.25s}
+@media (prefers-reduced-motion:reduce){
+  .jd-kursi,.jd-kartu,.jd-dalam,.jd-set,.jd-panah{transition:none}
+  .jd-mainan *,.jd-mainan *::after,.jd-bingkai{animation:none !important}
+  .jd-seru.jd-muncul{opacity:0}
+}
+/* efek gerak (game-bersama/kosmetik.css): hanya bila kelas gm-ef-* ada di body */
+@media (prefers-reduced-motion:no-preference){
+html:not(.gm-ringan) .gm-ef-percik .jd-baru::after{content:"";position:absolute;inset:-14px;border-radius:18px;border:3px solid var(--jd-emas);pointer-events:none;animation:gm-ef-percik .6s ease-out .2s both}
+html:not(.gm-ringan) .gm-ef-pendar .jd-set.jd-atas:not(.jd-sapu) .jd-muka{animation:gm-ef-pendar 1s ease-in-out infinite alternate}
+}
