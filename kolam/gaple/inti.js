@@ -22,6 +22,7 @@
     nilaiKosong: 0,            // tebakan: nilai 0-0 di tangan; 25 = sebagian daerah, kecuali masih ada balok kosong lain
     seriAkhir: "ronde"         // tebakan: titik terkecil seri di akhir = main satu ronde lagi | "bersama" = menang bersama
   };
+  var JAUH_BERDUA = .06; // peluang Sulit berpikir jauh saat berdua, lihat pikir()
   var LANGKAH_MAKS = 4000, PASANG = [], NOMOR = [];
   for (var x = 0; x < 7; x++) for (var y = x; y < 7; y++) { NOMOR[x * 7 + y] = NOMOR[y * 7 + x] = PASANG.length; PASANG.push([x, y]); }
   function balok(a, b) { return NOMOR[a * 7 + b]; }
@@ -213,7 +214,14 @@
     if (k !== "main") return k;
     var r = pengacak(t.reduce(function (h, c) { return Math.imul(h, 31) + c | 0; }, v.rantai.length * 97 + v.ronde * 13 + p));
     if (tingkat === "mudah") return semua[Math.floor(r() * semua.length)];
-    if (tingkat !== "sulit" || semua.length === 1) return semua.map(function (m) { return [dasar(t, m.c, m.sisi, v.ujung), m]; }).sort(function (a, b) { return b[0] - a[0]; })[0][1];
+    // Berdua 14-14 semua balok lawan bisa dihitung persis; Sulit yang selalu mencoba lanjutannya menang 95% per ronde.
+    // Supaya masih bisa dikalahkan, berdua ia biasanya hanya ingat angka yang membuatmu lewat, dan sesekali saja berpikir jauh.
+    var sulit = tingkat === "sulit", ingat = function (m) {
+      if (!sulit || v.n > 2) return 0;
+      var u = v.ujung ? v.ujung.slice() : titik(m.c); if (v.ujung) u[m.sisi] = lain(m.c, u[m.sisi]);
+      return u.filter(function (n) { return v.kosong[1 - p].indexOf(n) >= 0; }).length * 5;
+    };
+    if (!sulit || semua.length === 1 || (v.n === 2 && r() > JAUH_BERDUA)) return semua.map(function (m) { return [dasar(t, m.c, m.sisi, v.ujung) + ingat(m), m]; }).sort(function (a, b) { return b[0] - a[0]; })[0][1];
     var lihat = t.concat(v.rantai.map(function (x) { return x.c; })), gelap = PASANG.map(function (x, i) { return i; }).filter(function (c) { return lihat.indexOf(c) < 0; }), skor = semua.map(function () { return 0; });
     for (var i = 0; i < 90; i++) { var d = duga(v, gelap, r); semua.forEach(function (m, j) { skor[j] += tiru(v, d, m, r); }); }
     return semua[skor.indexOf(Math.max.apply(null, skor))];

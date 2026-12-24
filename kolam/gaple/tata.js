@@ -3,7 +3,7 @@
    susun() memilih ukuran terbesar yang memuat seluruh rangkaian di meja W x H piksel. */
 (function (g) {
   "use strict";
-  var BESAR = 26, LANGKAH = .5;
+  var BESAR = 32, LANGKAH = .5;
   // Satu lengan dari x, baris y, arah d (1 kanan, -1 kiri) dalam lebar C; v = 1 berkelok ke bawah, -1 ke atas. dariA: separuh a yang menempel ke balok sebelumnya.
   function lengan(daftar, x, y, d, v, C, dariA, tebal) {
     var hasil = [];

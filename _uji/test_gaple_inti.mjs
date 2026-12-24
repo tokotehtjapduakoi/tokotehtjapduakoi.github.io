@@ -182,6 +182,8 @@ test("tingkat: Sulit > Sedang > Mudah, dan cukup cepat", () => {
   const menang = (aku, lawan, N) => { let m = 0; for (let k = 1; k <= N; k++) { const s = mainkan(I.bagi(k * 977, 4, { batas: 0 }), (p) => (p === k % 4 ? aku : lawan)); m += s.juara[0] === k % 4; } return m / N; };
   const sd = menang("sedang", "mudah", 500), sl = menang("sulit", "mudah", 300), ss = menang("sulit", "sedang", 300);
   assert.ok(sd > .27, "sedang lawan mudah " + sd); assert.ok(sl > sd, `sulit ${sl} harus di atas sedang ${sd}`); assert.ok(ss > .27, "sulit lawan sedang " + ss);
+  // berdua semua balok lawan bisa dihitung: Sulit harus lebih kuat, tapi tetap bisa dikalahkan
+  let d = 0; for (let k = 1; k <= 600; k++) d += mainkan(I.bagi(k * 977, 2, { batas: 0 }), (p) => (p === k % 2 ? "sulit" : "sedang")).juara[0] === k % 2; assert.ok(d / 600 > .53 && d / 600 < .78, "berdua sulit lawan sedang " + d / 600);
   let maks = 0; for (let k = 1; k < 30; k++) { const s = I.bagi(k, 4, { aturan: A({ mulaiPertama: "acak" }) }), t = performance.now(); I.pikir(I.pandangan(s, s.giliran), "sulit"); maks = Math.max(maks, performance.now() - t); }
   assert.ok(maks < 150, "paling lama " + maks);
 });
