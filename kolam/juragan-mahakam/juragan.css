@@ -321,3 +321,10 @@ html:not(.gm-ringan) .gm-ef-pendar .jm-kursi.jm-aktif{animation:gm-ef-pendar 1s 
 .gm-ringan .jm-kabar-dalam,.gm-ringan .jm-berdiri,.gm-ringan .jm-harga,.gm-ringan .jm-loncat,.gm-ringan .jm-hitung li{animation-duration:.01s!important;animation-delay:0s!important}
 @media (prefers-reduced-motion:reduce){.jm-balon{animation:none}.jm-waktu header::after{transition:none}.jm-batang i,.jm-kursi,.jm-perahu span,.jm-lampion{transition:none}.jm-goyang,.jm-sorot,.jm-dapat .jm-keping,.jm-keluar .jm-keping{animation:none!important}.jm-seru.jm-muncul{animation-name:jm-seru-tenang}.jm-sorot{outline:4px solid var(--jm-emas)}}
 @keyframes jm-seru-tenang{0%,75%{opacity:1}100%{opacity:0}}
+
+/* ---------- set perahu: tiga bentuk ada di tiap SVG, kelas jm-set-* (body atau contoh di dialog) memilih satu ---------- */
+.jm-set-layar{--jm-v1:inline;--jm-v2:none;--jm-v3:none}
+.jm-set-ketinting{--jm-v1:none;--jm-v2:inline;--jm-v3:none}
+.jm-set-lampion{--jm-v1:none;--jm-v2:none;--jm-v3:inline}
+.jm-g1{display:var(--jm-v1,inline)}.jm-g2{display:var(--jm-v2,none)}.jm-g3{display:var(--jm-v3,none)}
+.gm-kos-contoh:is(.jm-set-layar,.jm-set-ketinting,.jm-set-lampion){background:#4E9A93}

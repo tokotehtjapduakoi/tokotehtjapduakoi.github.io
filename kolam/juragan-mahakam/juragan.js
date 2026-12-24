@@ -4,8 +4,13 @@
 (function () {
   "use strict";
   var R = window.GameRangka, I = window.JuraganInti, A = window.JuraganGambar, L = I.L, C = I.CONFIG, app = document.getElementById("app"), ikon = A.ikon, el = R.el;
-  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".jm-bingkai", tipis: true,
-    grup: [{ kunci: "jm-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "jm-efek", daftar: KOS.EFEK } });
+  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Set perahu mengganti bentuk perahu, arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".jm-bingkai", tipis: true,
+    grup: [{ kunci: "jm-set", awalan: "jm-set-", sebutan: "Set perahu", daftar: [
+      { id: "layar", nama: "Perahu Layar", tingkat: "Bawaan", butuh: 0, efek: "Layar putih dengan lambang tiap juragan." },
+      { id: "ketinting", nama: "Ketinting", tingkat: "Bagus", butuh: 3, efek: "Perahu beratap anyaman, mesinnya di buritan." },
+      { id: "lampion", nama: "Perahu Lampion", tingkat: "Langka", butuh: 30, efek: "Lampion besar tergantung di tiang perahu." }
+    ], contoh: function () { return [0, 1, 2, 3].map(function (p) { return '<b class="jm-p' + p + '">' + A.perahu(LAMBANG[p]) + "</b>"; }).join(""); } },
+      { kunci: "jm-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "jm-efek", daftar: KOS.EFEK } });
   var ID = "juragan-mahakam", JUDUL = "Juragan Mahakam", K_SIMPAN = "jm-simpan", K_REKOR = "jm-rekor", K_TUTOR = "jm-tutor", K_ATUR = "jm-atur", K_NAMA = "jm-nama", K_ISI = "jm-isi";
   var LEVEL = { mudah: "Mudah", sedang: "Sedang", sulit: "Sulit" }, LAMBANG = ["daun", "teko", "cangkir", "lampion"], NAMA = ["Daun", "Teko", "Cangkir", "Lampion"], KE = ["", "gerobak", "kedai", "kedai besar"];
   var IKON_TEMPAT = { 1: "kebun", 3: "danau", 5: "pulau", 7: "jembatan", 9: "tepian", 11: "tenun", 13: "pagi", 15: "malam", 17: "ketupat", 19: "nelayan", 21: "bakau", 23: "delta" };

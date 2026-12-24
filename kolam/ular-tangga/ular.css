@@ -135,3 +135,34 @@
 html:not(.gm-ringan) .gm-ef-percik .ut-bidak.ut-jalan{filter:drop-shadow(0 0 5px #E9BE55) drop-shadow(0 0 2px #fff)}
 html:not(.gm-ringan) .gm-ef-pendar .ut-pemain li.ut-aktif{animation:gm-ef-pendar 1s ease-in-out infinite alternate}
 }
+
+/* ---------- set pion: tiga bentuk ada di tiap SVG, kelas ut-set-* (body atau contoh di dialog) memilih satu ---------- */
+.ut-set-lampion{--ut-v1:inline;--ut-v2:none;--ut-v3:none}
+.ut-set-cangkir{--ut-v1:none;--ut-v2:inline;--ut-v3:none}
+.ut-set-teko{--ut-v1:none;--ut-v2:none;--ut-v3:inline}
+.ut-g1{display:var(--ut-v1,inline)}.ut-g2{display:var(--ut-v2,none)}.ut-g3{display:var(--ut-v3,none)}
+.lp-label{fill:#FFF8E6;stroke:var(--ut-tinta);stroke-width:1.6;stroke-linejoin:round}
+.lp-no.lp-no2{fill:var(--ut-tinta);font-size:14.5px}
+.lp-tatakan{fill:#FFF8E6;stroke:var(--ut-tinta);stroke-width:1.8}
+.lp-gagang{fill:none;stroke:var(--ut-tinta);stroke-width:4;stroke-linecap:round}
+.lp-kopi{fill:none;stroke:#5B2E12;stroke-width:4;stroke-linecap:round}
+.lp-uap{fill:none;stroke:#FFF8E6;stroke-width:2.2;stroke-linecap:round;paint-order:stroke;opacity:.9}
+
+/* ---------- naik dan turun ---------- */
+.ut-hias{position:absolute;z-index:3;width:0;height:0;pointer-events:none;--lw:var(--emas);--j:26px}
+.ut-hias.ut-besar{--j:44px}.ut-hias.ut-byur{--lw:#7FD0E8}
+.ut-hias b{position:absolute;inset:-20px;border-radius:50%;border:4px solid var(--lw);opacity:0;animation:ut-cincin .6s var(--gm-keluar) var(--w)}
+.ut-hias.ut-besar b{inset:-30px}
+.ut-hias s{position:absolute;width:8px;height:8px;margin:-4px;border-radius:50%;background:var(--lw);box-shadow:0 0 0 1.5px var(--ut-tinta);opacity:0;animation:ut-sebar .65s var(--gm-keluar) var(--w)}
+.ut-byur s{width:7px;height:11px;border-radius:60% 60% 50% 50%/80% 80% 40% 40%}
+.ut-hias s:nth-of-type(even){background:#FFF8E6;--k:.7}
+.ut-lampu::before,.ut-buih::before{content:"";position:absolute;width:13px;height:13px;margin:-6.5px;border-radius:50%;background:#FFE9A8;border:2px solid var(--ut-tinta);opacity:0;animation:ut-nyala .55s var(--gm-keluar) var(--w)}
+.ut-buih::before{background:#D7F2FA;border-color:#2F7FA8;animation-name:ut-gelembung}
+@keyframes ut-cincin{0%{transform:scale(.25);opacity:1}100%{transform:scale(1.3);opacity:0}}
+@keyframes ut-sebar{0%{transform:rotate(var(--a)) translateY(0) scale(.4);opacity:1}60%{opacity:1}100%{transform:rotate(var(--a)) translateY(calc(var(--j) * var(--k,1) * -1)) scale(.7);opacity:0}}
+@keyframes ut-nyala{0%{transform:scale(.2);opacity:0}30%{transform:scale(1.35);opacity:1}100%{transform:scale(.7);opacity:0}}
+@keyframes ut-gelembung{0%{transform:scale(.3);opacity:0}30%{opacity:1}100%{transform:translateY(-16px) scale(1.2);opacity:0}}
+/* Percik terbuka: letusan lebih lebat dengan cincin kedua */
+.gm-ef-percik .ut-hias{--j:42px}.gm-ef-percik .ut-hias.ut-besar{--j:78px}
+.gm-ef-percik .ut-hias s{scale:1.35}
+.gm-ef-percik :is(.ut-sorak,.ut-byur)::after{content:"";position:absolute;inset:-32px;border-radius:50%;border:3px dashed var(--lw);opacity:0;animation:ut-cincin .7s var(--gm-keluar) calc(var(--w) + 90ms)}
