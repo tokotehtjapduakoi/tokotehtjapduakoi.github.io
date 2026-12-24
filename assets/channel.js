@@ -89,7 +89,8 @@
   var mini = null;
   if (tempat === "beranda") {
     var papan = document.querySelector(".papan-kapur"), jam = document.querySelector(".jam-hidup") || document.querySelector(".jam-buka");
-    if (papan) papan.before(el); else if (jam) jam.after(el); else document.body.appendChild(el);
+    var utama = document.querySelector(".card--utama");   // 25 Des: di bawah tombol Menu & pesan supaya tombol itu utuh di layar pertama HP
+    if (utama) utama.after(el); else if (papan) papan.before(el); else if (jam) jam.after(el); else document.body.appendChild(el);
     mini = document.createElement("button");
     mini.type = "button"; mini.className = "ch-mini"; mini.setAttribute("aria-pressed", "false"); mini.setAttribute("aria-label", "Bisukan channel Koi");
     mini.innerHTML = '<img alt="" width="24" height="24" src="' + dasar + 'assets/logo.png"><b aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9.5h4l5-4v13l-5-4H4z"/><path class="gel" d="M16.5 9a4 4 0 0 1 0 6"/></svg></b>';
