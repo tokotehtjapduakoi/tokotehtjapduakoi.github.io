@@ -96,7 +96,7 @@
 .gm-ringan .psg-kilau .psg-depan::after{content:none}
 .gm-ringan .psg-ambil .psg-dalam,.gm-ringan .psg-ambil .psg-depan,.gm-ringan .psg-kartu::before{transition-delay:.1s;transition-duration:.15s}
 @media (prefers-reduced-motion:reduce){
-  .psg-riak{display:none}
+  .psg-riak{display:none} .psg-kartu{transition:none}
   .psg-muka,.psg-dalam,.psg-ambil .psg-dalam,.psg-ambil .psg-depan,.psg-kartu::before{transition:none}
   .psg-masuk,.psg-salah,.psg-bintang .psg-nyala svg{animation:none}
   .psg-kilau .psg-depan::after{content:none}
