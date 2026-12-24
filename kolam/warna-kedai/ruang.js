@@ -1,7 +1,8 @@
 /* Main online Warna Kedai: ruang, kursi, ajakan, dan tanya-jawab dengan server (online.sql). Tidak tahu aturan kartu: keadaan meja diteruskan
    apa adanya ke kedai.js lewat o.meja(v). Server wasitnya; HP hanya menerima tangannya sendiri dan jumlah kartu lawan.
    Nama pemain datang dari member lain, jadi selalu dipasang lewat textContent.
-   o: { judul, layar(html, kode), meja(v), putus(ya), lobi(), benda() = kartu di pintu masuk } */
+   o: { judul, layar(html, kode), meja(v), putus(ya), lobi(), benda() = kartu di pintu masuk,
+        mode() = mode terakhir yang dipilih, tombolMode(mode) = html dua tombol mode, ketMode(mode) = satu kalimat } */
 (function (g) {
   "use strict";
   var R = g.GameRangka, ABJAD = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", K_UNDANG = "wk-undangan";
@@ -10,7 +11,7 @@
   function rapikan(s) { return String(s || "").toUpperCase().split("").filter(function (c) { return ABJAD.indexOf(c) >= 0; }).join("").slice(0, 5); }
 
   function buat(o) {
-    var V = null, noRuang = 0, jam = 0, jalan = false, batas = 0, ganti = 0, gagalKe = 0, kunciLayar = null;
+    var V = null, noRuang = 0, modeRuang = "", jam = 0, jalan = false, batas = 0, ganti = 0, gagalKe = 0, kunciLayar = null;
     var klien = function () { return g.GameCap && g.GameCap.klien && g.GameCap.klien(); };
     // Promise data; gagal = Error dengan .jenis: "belum" (SQL belum dipasang), "tamu", "pesan" (kalimat dari server), "putus".
     function rpc(fn, a) {
@@ -23,9 +24,9 @@
       }, function () { throw salah("putus"); });
     }
     function masukAkun() { var sb = klien(); return sb ? sb.auth.getSession().then(function (r) { return !!(r.data && r.data.session); }, function () { return false; }) : Promise.resolve(false); }
-    // Untuk lobi: { siap, tamu, belum, ruang }. Tamu tidak menghasilkan panggilan ke server.
+    // Untuk lobi: { siap, tamu, belum, ruang, mode }. mode kosong = server belum mengenal Santai: ruangnya selalu Lengkap. Tamu tidak menghasilkan panggilan ke server.
     function cek() {
-      return masukAkun().then(function (ya) { if (!ya) return { tamu: true, belum: !klien() }; return rpc("wk_me").then(function (d) { return { siap: true, ruang: d.ruang }; }); })
+      return masukAkun().then(function (ya) { if (!ya) return { tamu: true, belum: !klien() }; return rpc("wk_me").then(function (d) { return { siap: true, ruang: d.ruang, mode: Array.isArray(d.mode) ? d.mode : [] }; }); })
         .catch(function (e) { return { belum: e.jenis === "belum", tamu: e.jenis === "tamu", putus: e.jenis === "putus", pesan: e.jenis === "pesan" ? e.message : "" }; });
     }
 
@@ -90,7 +91,8 @@
         if (h.belum) return gagal(kalimat({ jenis: "belum" }));
         if (h.tamu) return layarTamu(kode);
         if (h.pesan || h.putus) return gagal(h.pesan || kalimat({ jenis: "putus" }));
-        o.layar('<h2>Main online</h2><p>Satu orang membuat ruang, lalu mengirim kodenya ke teman. Kursi yang kosong bisa diisi komputer.</p>' +
+        modeRuang = h.mode.indexOf("santai") >= 0 ? o.mode() : "";
+        o.layar('<h2>Main online</h2><p>Satu orang membuat ruang, lalu mengirim kodenya ke teman. Kursi yang kosong bisa diisi komputer.</p>' + (modeRuang ? o.tombolMode(modeRuang) : "") +
           '<div class="gm-pilih">' + [[2, "Buat ruang berdua", "Adu cepat, satu lawan satu."], [3, "Buat ruang bertiga", "Giliran memutar ke kanan."], [4, "Buat ruang berempat", "Paling ramai."]].map(function (x) { return '<button type="button" class="btn gold" data-ruang="buat" data-n="' + x[0] + '"><b>' + x[1] + "</b><span>" + x[2] + "</span></button>"; }).join("") + "</div>" +
           '<form class="wk-isian" id="wk-masuk" novalidate><label for="wk-kode">Kode dari teman</label><input id="wk-kode" name="kode" class="txt wk-kode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="wk-kode-ket">' +
           '<button type="submit" class="btn">Masuk</button><p class="small" id="wk-kode-ket" role="status">Kodenya 5 huruf atau angka.</p></form>');
@@ -112,7 +114,7 @@
     function segarLobi() {
       var n = V.ruang.orang, tuan = V.ruang.tuan, penuh = V.kursi.length === n, kom = V.kursi.filter(function (k) { return k.komputer; }).length, ul = id("wk-kursi"), host = V.kursi.filter(function (k) { return k.tuan; })[0], i;
       if (!ul) {
-        o.layar('<h2 id="wk-ruang-judul"></h2><p class="wk-kode-besar" id="wk-kode-besar"></p>' +
+        o.layar('<h2 id="wk-ruang-judul"></h2><p id="wk-ruang-mode"></p><p class="wk-kode-besar" id="wk-kode-besar"></p>' +
           '<div class="gm-alat"><button type="button" class="btn sm" data-ruang="ajak">Ajak lewat WhatsApp</button><button type="button" class="btn ghost sm" data-ruang="salin">Salin kode</button></div>' +
           '<ul class="wk-kursi-ruang" id="wk-kursi" aria-label="Pemain di ruang ini"></ul>' +
           '<div id="wk-tuan" class="wk-tuan" hidden><div class="gm-alat"><button type="button" class="btn ghost sm" data-ruang="tambah">Tambah komputer</button><button type="button" class="btn ghost sm" data-ruang="lepas">Lepas komputer</button></div><button type="button" class="btn gold" data-ruang="mulai">Mulai</button></div>' +
@@ -128,6 +130,7 @@
         ul.append(li);
       }
       tulis("wk-ruang-judul", tuan ? "Ruang kamu" : "Ruang " + (host ? host.nama : "teman"));
+      tulis("wk-ruang-mode", o.ketMode(V.ruang.mode));
       id("wk-tuan").hidden = !tuan; id("wk-tunggu").hidden = tuan;
       tombol("tambah").disabled = penuh; tombol("lepas").disabled = !kom; tombol("mulai").disabled = !penuh;
       tulis("wk-ruang-status", !tuan ? V.kursi.length + " dari " + n + " kursi terisi." : penuh ? "Semua kursi terisi. Tekan Mulai kalau sudah siap." : "Kirim kodenya, atau isi kursi kosong dengan komputer.");
@@ -150,7 +153,7 @@
       var a = b.dataset.ruang, r = V && { p_ruang: V.ruang.id };
       if (a === "pilih") laku(b, function () { return pilihRuang(); });
       else if (a === "kembali") masuk(rapikan(b.dataset.kode));
-      else if (a === "buat") laku(b, function () { return buka("wk_ruang_buat", { p_orang: +b.dataset.n }); });
+      else if (a === "buat") laku(b, function () { return buka("wk_ruang_buat", modeRuang ? { p_orang: +b.dataset.n, p_mode: modeRuang } : { p_orang: +b.dataset.n }); });
       else if (!V) return;
       else if (a === "ajak") ajak();
       else if (a === "salin") salin(b);
@@ -168,7 +171,7 @@
     });
 
     return {
-      REAKSI: REAKSI, rapikan: rapikan, cek: cek, masuk: masuk, tutup: tutup, sisa: sisa, kalimat: kalimat,
+      REAKSI: REAKSI, pilihMode: function (m) { if (modeRuang) modeRuang = m; }, rapikan: rapikan, cek: cek, masuk: masuk, tutup: tutup, sisa: sisa, kalimat: kalimat,
       undangan: function () { var u = R.muat(K_UNDANG), k = u && typeof u.t === "number" && Date.now() - u.t < 7200000 ? rapikan(u.kode) : ""; return k.length === 5 ? k : ""; },
       umur: function () { return Date.now() - ganti; },
       // a = { jenis, kk, o } seperti di inti.js; o.sasaran sudah nomor kursi server
