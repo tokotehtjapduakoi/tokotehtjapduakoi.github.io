@@ -99,3 +99,18 @@ test("lawan menekan Keluar: langsung lawan-keluar", async () => {
   assert.equal(a.status.at(-1), "lawan-keluar");
   a.r.tutup(); b.r.tutup();
 });
+
+test("langkah terakhir hilang di jalan: detak berikutnya menyusulkan (dua arah)", async () => {
+  const s = bus(); let hilang = false; // hilang = pesan "jalan" ditelan sinyal
+  const bolong = (n, t, k) => { const c = s(n, t, k); return { ...c, kirim: (m) => { if (!(hilang && m.t === "jalan")) c.kirim(m); } }; };
+  const a = pemain(bolong, true, [], { detak: 10 }), b = pemain(bolong, false, [], { detak: 10 });
+  await tunggu();
+  hilang = true; a.main(); hilang = false;
+  assert.deepEqual(b.l, []);
+  await new Promise((r) => setTimeout(r, 60));
+  assert.deepEqual(b.l, [0]);
+  hilang = true; b.main(); hilang = false;
+  await new Promise((r) => setTimeout(r, 60));
+  assert.deepEqual(a.l, [0, 1]);
+  a.r.tutup(); b.r.tutup();
+});

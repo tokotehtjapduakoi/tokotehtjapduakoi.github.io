@@ -67,6 +67,7 @@
         if (m.n === n) { if (!o.jalan(m.l)) sinkron(); }
         else if (m.n > n) kirim({ t: "halo" }); // ada langkah yang terlewat: minta daftar lengkap
       }
+      else if (m.t === "dup" && m.n < o.ambil().length) sinkron(); // langkah terakhirku tidak sampai: susulkan
     }, function (ok) {
       if (mati) return;
       o.status(ok ? "tersambung" : "putus");
@@ -76,7 +77,7 @@
     // detak 4 detik: tanda masih di ruang. 12 detik tanpa kabar = sinyal lawan lemah (tunggu); 45 detik = lawan dianggap pergi.
     // Permainan tidak dihapus: lawan yang masuk lagi dengan kode yang sama langsung melanjutkan.
     detak = setInterval(function () {
-      kirim({ t: "dup" });
+      kirim({ t: "dup", n: o.ambil().length });
       var diam = terakhir ? Date.now() - terakhir : 0;
       if (diam > (o.batasPergi || 45000)) { terakhir = 0; lemah = false; o.status("lawan-pergi"); }
       else if (diam > (o.batasLemah || 12000) && !lemah) { lemah = true; o.status("lawan-lemah"); }

@@ -251,7 +251,7 @@ def test_hak_akses_mh(db):
                   "where p.pronamespace = 'public'::regnamespace and p.proname like 'mh\\_%'")
     assert all(anon == "f" for _, anon, _a in rows), rows
     assert {n for n, _, a in rows if a == "t"} == {"mh_me", "mh_room_create", "mh_room_join", "mh_room_leave",
-                                                   "mh_room_start", "mh_state", "mh_act"}
+                                                   "mh_room_start", "mh_state", "mh_act", "mh_room_bot"}
     m = db.member("6281200000001")
     for t in ("mh_rooms", "mh_seats", "mh_hands", "mh_hand_seats", "mh_results"):
         with pytest.raises(SqlError, match="permission denied"):
