@@ -15,5 +15,5 @@ window.KOLAM_CONFIG = {
   vapidPublicKey: "",
   // "Lanjutkan dengan Google": Client ID dari Google Cloud (boleh terlihat publik). Kosong = tombol tidak tampil.
   // Yang TIDAK boleh ditaruh di sini: Client Secret.
-  googleClientId: ""
+  googleClientId: "510893375435-e9k5qogupigk6l2k4ngb7i4hn4d1rp1k.apps.googleusercontent.com"
 };
