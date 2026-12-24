@@ -11,7 +11,7 @@
     urutSamaPanjang: false,     // pemilik 24 Des: urut 4 dilawan urut 4 atau lebih, dan harus lebih tinggi
     awalSatuan: true,           // tebakan: pembuka 3 daun keluar sendirian; false = boleh di dalam kombinasi
     sepasangSendiri: false,     // tebakan: sepasang tidak bisa berdiri sendiri
-    sisaBertiga: "terbuka",     // tebakan: "terbuka" = kartu ke-52 dibuka di meja | "diambil" = diambil pemegang daun terkecil
+    sisaBertiga: "tertutup",    // pemilik 24 Des: bertiga, 1 kartu acak dibuang (tertutup) | "terbuka" = dibuka di meja | "diambil" = diambil pemegang daun terkecil
     empatMulai: false,          // tebakan: empat sama tidak bisa dipakai memulai
     urutBerputar: false,        // tebakan: A-2-3 dan 2-3-4 bukan urut (K-A-2 selalu boleh)
     penerus: "kanan",           // tebakan: pemenang putaran yang kartunya habis diganti "kanan" = orang di kanannya | "pelawan" = pelawan terakhir
@@ -172,7 +172,7 @@
   function urutanSelesai(s) { return s.selesai.slice(); }
 
   /* ---------- simpanan: benih + langkah, diputar ulang lewat aturan yang sama (52 kartu unik dengan sendirinya) ---------- */
-  function keSimpanan(s) { return { v: 7, benih: s.benih, n: s.n, langkah: s.langkah }; }
+  function keSimpanan(s) { return { v: 8, benih: s.benih, n: s.n, langkah: s.langkah }; }
   function dariSimpanan(d, aturan) {
     if (!d || typeof d !== "object" || !Number.isInteger(d.benih) || d.benih < 0 || d.benih > 4294967295 || !Array.isArray(d.langkah) || d.langkah.length > LANGKAH_MAKS) return null;
     var s = bagi(d.benih, d.n, aturan), i, h;
@@ -185,7 +185,7 @@
   // Yang boleh dilihat pemain p: kartunya sendiri dan semua yang sudah terbuka. Tangan lawan null, benih tidak ikut.
   function pandangan(s, p) {
     return salin({ aku: p, n: s.n, aturan: s.aturan, tangan: s.tangan.map(function (t, i) { return i === p ? t : null; }), jumlah: s.tangan.map(function (t) { return t.length; }),
-      sisa: s.sisa, buang: s.buang, giliran: s.giliran, wajib: s.wajib, meja: s.meja, tembak: s.tembak, tumpukan: s.tumpukan, lewat: s.lewat, selesai: s.selesai, tamat: s.tamat });
+      sisa: s.aturan.sisaBertiga === "tertutup" ? [] : s.sisa, buang: s.buang, giliran: s.giliran, wajib: s.wajib, meja: s.meja, tembak: s.tembak, tumpukan: s.tumpukan, lewat: s.lewat, selesai: s.selesai, tamat: s.tamat });
   }
   function buangDari(t, kk) { return t.filter(function (c) { return kk.indexOf(c) < 0; }); }
   // Kira-kira berapa kali jalan lagi sampai tangan habis. harga(kartu) = beban satu kartu lepas.
