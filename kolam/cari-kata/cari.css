@@ -1,0 +1,100 @@
+/* Cari Kata Teh · kisi huruf. Dasar dari ../kolam.css dan ../game-bersama/rangka.css. Gerak hanya transform/opacity.
+   Sorotan kata = garis tebal berujung bulat di lapis SVG di BAWAH huruf, jadi huruf tetap warna tinta penuh di gelap dan terang.
+   Kata yang ketemu tidak ditandai warna saja: di daftar ia dicoret, di kisi hurufnya menebal. */
+.gm-cari{--ck-pekat:.42}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gm-cari{--ck-pekat:.56}}
+.gm-cari .app{gap:12px}
+.ck-meja{display:grid;gap:10px;min-width:0}
+/* sepuluh warna, satu per kata */
+.ck-w0{--w:#E2483D}.ck-w1{--w:#2F8FD6}.ck-w2{--w:#E3A51B}.ck-w3{--w:#4FA83A}.ck-w4{--w:#D455A8}
+.ck-w5{--w:#16A596}.ck-w6{--w:#F0812A}.ck-w7{--w:#8370E6}.ck-w8{--w:#B07A3E}.ck-w9{--w:#7C93AE}
+
+.ck-status{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:10px;font:600 17px/1.25 var(--f-display);letter-spacing:.03em}
+.ck-status span:first-child{min-width:0;text-wrap:balance}
+.ck-status span:not(:first-child){white-space:nowrap}
+#ck-waktu{font-variant-numeric:tabular-nums}
+.ck-pesan{margin:0;min-height:2.8em;line-height:1.4;color:var(--muted)}
+
+/* kisi */
+.ck-bingkai{position:relative;width:min(100%,max(272px,calc((100dvh - 330px) * var(--k) / var(--b))));max-width:460px;margin-inline:auto;background:var(--paper);border:var(--garis);border-color:var(--emas-tua);border-radius:10px;box-shadow:var(--bayang);
+  overflow:hidden;user-select:none;-webkit-user-select:none}
+/* merek: cap dua koi asli, samar di bawah huruf */
+.ck-bingkai::before{content:"";position:absolute;inset:14%;background:url(../../assets/koi/dua-koi.webp) center/contain no-repeat;opacity:.08;pointer-events:none}
+/* touch-action none: jari yang menyeret di kisi memilih huruf, tidak menggulir halaman */
+.ck-papan{position:relative;display:grid;grid-template-columns:repeat(var(--k),minmax(0,1fr));touch-action:none}
+.ck-sorot{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ck-garis{stroke:var(--w);stroke-width:.8;stroke-linecap:round;stroke-opacity:var(--ck-pekat)}
+.ck-hidup{stroke:var(--emas);stroke-opacity:.62}
+.ck-gagal{stroke:var(--ink);stroke-opacity:.3;animation:ck-pudar .5s ease-out both}
+.ck-masuk{animation:ck-muncul .35s ease-out both}
+@keyframes ck-pudar{to{opacity:0}}
+@keyframes ck-muncul{from{opacity:0}}
+
+.ck-sel{position:relative;aspect-ratio:1;min-width:0;padding:0;margin:0;border:0;border-radius:0;background:none;color:var(--ink);
+  font:600 clamp(16px,5vw,24px)/1 var(--f-display);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ck-sel span{display:block;pointer-events:none}
+.ck-sel:focus-visible{outline-offset:-3px;z-index:2}
+.ck-kena{font-weight:700}
+.ck-pilih::after,.ck-kedip::after,.ck-akhir::after{content:"";position:absolute;inset:7%;border-radius:50%;pointer-events:none}
+.ck-pilih::after{border:3px solid var(--emas);box-shadow:0 0 0 1.5px var(--line)}
+.ck-pilih span{transform:scale(1.2)}
+/* petunjuk: huruf pertama berkedip tiga kali lalu berhenti */
+.ck-kedip::after{border:3px dashed var(--emas);box-shadow:0 0 0 1.5px var(--line);animation:ck-kedip .8s ease-in-out 4 both}
+.ck-kedip span{animation:ck-kedip-huruf .8s ease-in-out 4}
+@keyframes ck-kedip{50%{opacity:.15;transform:scale(1.25)}}
+@keyframes ck-kedip-huruf{50%{transform:scale(1.35)}}
+/* kata ketemu: hurufnya melompat berurutan */
+.ck-lompat span{animation:ck-lompat .5s var(--gm-keluar) calc(var(--j,0) * 70ms) both}
+@keyframes ck-lompat{0%{transform:none}35%{transform:translateY(-55%) scale(1.35)}70%{transform:translateY(6%) scale(.94)}100%{transform:none}}
+/* selesai: sorotan berdenyut, huruf beriak dari tengah */
+.ck-denyut{animation:ck-denyut .6s ease-in-out calc(var(--j,0) * 60ms) 2}
+@keyframes ck-denyut{50%{opacity:.25}}
+.ck-riak span{animation:ck-riak .6s ease-out calc(var(--j,0) * 80ms) both}
+@keyframes ck-riak{40%{transform:scale(1.4)}100%{transform:none}}
+
+/* daftar kata */
+.ck-sisi{display:grid;gap:10px;min-width:0;align-content:start}
+.ck-daftar{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+.ck-daftar li{display:grid;place-items:center;min-height:36px;padding:4px 6px;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:10px;font:600 16px/1.1 var(--f-display);letter-spacing:.05em}
+.ck-daftar b{position:relative;font-weight:inherit}
+.ck-daftar b::after{content:"";position:absolute;left:-4px;right:-4px;top:calc(50% - 1.5px);height:3px;border-radius:2px;background:currentColor;transform:scaleX(0);transform-origin:0 50%}
+.ck-ketemu{border-color:var(--w)!important;background:color-mix(in srgb,var(--w) 26%,transparent)}
+.ck-ketemu b{opacity:.78}
+.ck-ketemu b::after{transform:none;transition:transform .45s var(--gm-keluar)}
+.ck-langsung b::after{transition:none}
+
+.gm-alat .btn:disabled{opacity:.5;cursor:default}
+
+/* kartu hasil: tiga bintang muncul berurutan */
+.ck-bintang{display:flex;gap:8px;justify-content:center}
+.ck-bintang svg{width:46px;height:46px;fill:none;stroke:color-mix(in srgb,var(--ink) 45%,transparent);stroke-width:1.5;stroke-linejoin:round}
+.ck-bintang .ck-isi{fill:var(--emas);stroke:var(--line);animation:ck-bintang .5s var(--gm-keluar) calc(.25s + var(--j) * .22s) backwards}
+@keyframes ck-bintang{from{transform:scale(0) rotate(-40deg);opacity:0}}
+
+/* gambar tutorial */
+.gm-tutor-gambar .tu-huruf{font:600 26px var(--f-display);text-anchor:middle;fill:var(--ink)}
+.gm-tutor-gambar .tu-sorot{fill:none;stroke:#E2483D;stroke-width:40;stroke-linecap:round;stroke-opacity:.45}
+.gm-tutor-gambar .tu-ketuk{fill:none;stroke:var(--emas);stroke-width:3.5;stroke-dasharray:6 5}
+.gm-tutor-gambar .tu-bintang{fill:var(--emas);stroke:var(--line);stroke-width:1}
+
+/* HP diputar / layar pendek dan lebar: kisi di kiri, daftar kata dan tombol di kanan */
+@media (orientation:landscape) and (max-height:520px){
+  .gm-cari .app{max-width:900px}
+  .ck-meja{grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}
+  .ck-bingkai{grid-column:1;grid-row:1 / 4;width:max(196px,calc((100dvh - 118px) * var(--k) / var(--b)));margin:0}
+  .ck-status,.gm-cari .gm-hasil,.ck-sisi{grid-column:2}
+  .ck-sel{font-size:clamp(14px,4.2dvh,20px)}
+  .ck-pesan{min-height:1.4em}
+}
+
+.gm-ringan .ck-lompat span,.gm-ringan .ck-riak span,.gm-ringan .ck-denyut,.gm-ringan .ck-masuk,.gm-ringan .ck-bintang .ck-isi{animation:none}
+@media (prefers-reduced-motion:reduce){
+  .ck-lompat span,.ck-riak span,.ck-denyut,.ck-masuk,.ck-gagal,.ck-kedip::after,.ck-kedip span,.ck-bintang .ck-isi{animation:none}
+  .ck-ketemu b::after{transition:none}
+}
+
+/* efek gerak (game-bersama/kosmetik.css): hanya bila kelas gm-ef-* ada di body. Percik di tiap huruf kata yang baru ketemu, pendar di huruf pertamanya. */
+@media (prefers-reduced-motion:no-preference){
+html:not(.gm-ringan) .gm-ef-percik .ck-baru::before{content:"";position:absolute;inset:14%;border-radius:50%;border:2px solid var(--emas);pointer-events:none;animation:gm-ef-percik .6s ease-out calc(var(--j,0) * 70ms) both}
+html:not(.gm-ringan) .gm-ef-pendar .ck-akhir::after{animation:gm-ef-pendar 1s ease-in-out infinite alternate}
+}
