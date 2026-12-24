@@ -7,7 +7,7 @@
   var CONFIG = {
     hadiah: false,              // skor tidak bisa ditukar apa pun
     daun: "keriting",           // pemilik 24 Des: "daun itu keriting"
-    urutSamaGambar: true,       // DITANYAKAN: melawan urut harus gambar yang sama
+    urutSamaGambar: false,      // pemilik 24 Des: urut boleh dilawan gambar lain asal lebih tinggi
     urutSamaPanjang: true,      // DITANYAKAN: melawan urut harus sama panjang; false = boleh lebih panjang
     awalSatuan: true,           // tebakan: pembuka 3 daun keluar sendirian; false = boleh di dalam kombinasi
     sepasangSendiri: false,     // tebakan: sepasang tidak bisa berdiri sendiri
@@ -120,11 +120,13 @@
   /* ---------- main / lewat ---------- */
   function aktif(s, p) { return s.selesai.indexOf(p) < 0; }
   function kanan(s, p, cocok) { for (var i = 1; i <= s.n; i++) { var q = (p + i) % s.n; if (cocok(q)) return q; } return -1; }
+  function tinggal(s) { return s.tangan.map(function (_, i) { return i; }).filter(function (i) { return aktif(s, i); }); }
+  function tutup(s) { s.selesai = s.selesai.concat(tinggal(s).sort(function (a, b) { return s.tangan[a].length - s.tangan[b].length || a - b; })); s.tamat = true; }
   function pegangEmpat(t) { return t.some(function (c) { return t.filter(function (x) { return angka(x) === angka(c); }).length === 4; }); }
   // Giliran berikutnya sesudah p; tidak ada lagi yang bisa melawan = putaran habis. Mengembalikan pemenang putaran atau -1.
   function lanjut(s, p) {
     var w = s.meja.pemain, bisa = function (x) { return x !== w && aktif(s, x) && !s.lewat[x] && (!s.tembak || pegangEmpat(s.tangan[x])); };
-    var q = s.meja.jenis === "tembak" ? -1 : kanan(s, p, bisa); // tembakan pertama langsung memenangkan putaran
+    var q = kanan(s, p, bisa);
     // 2 sudah tidak ditinggikan lagi: pemegang empat sama, termasuk yang tadi lewat, ditanya bergiliran dari kanan pemilik 2
     if (q < 0 && !s.tembak && s.meja.jenis === "satuan" && s.meja.tinggi === DUA) {
       s.tembak = true; s.lewat = s.lewat.map(function () { return 0; }); q = kanan(s, w, bisa);
@@ -136,25 +138,26 @@
       if (s.aturan.penerus === "pelawan") s.tumpukan.forEach(function (t) { if (aktif(s, t.pemain)) q = t.pemain; });
       if (q < 0) q = kanan(s, w, function (x) { return aktif(s, x); });
     }
+    if (tinggal(s).length === 1) tutup(s);
     s.giliran = q; s.meja = null; s.tembak = false; s.tumpukan = []; s.lewat = s.lewat.map(function () { return 0; });
     return w;
   }
   // { ok, s, kombo, habis, pemenang } ; pemenang = pemain yang memenangkan putaran, -1 bila putaran belum habis.
   function main(s, p, kk) {
     var h = sah(s, p, kk); if (!h.ok) return h;
-    s = salin(s); kk = urutkan(kk);
+    s = salin(s); kk = urutkan(kk); var korban = s.meja && s.meja.pemain;
     s.tangan[p] = s.tangan[p].filter(function (c) { return kk.indexOf(c) < 0; });
     s.buang = s.buang.concat(kk); s.wajib = -1; s.langkah.push(kk);
     s.meja = Object.assign({}, h.kombo, { pemain: p, kartu: kk });
     s.tumpukan.push({ pemain: p, kartu: kk });
     var habis = !s.tangan[p].length, w = -1;
-    if (habis) {
-      s.selesai.push(p);
-      var tinggal = s.tangan.map(function (_, i) { return i; }).filter(function (i) { return aktif(s, i); });
-      if (tinggal.length === 1 || !s.aturan.lanjutSampaiSatu) {
-        tinggal.sort(function (a, b) { return s.tangan[a].length - s.tangan[b].length || a - b; });
-        s.selesai = s.selesai.concat(tinggal); s.tamat = true;
-      }
+    if (h.kombo.jenis === "tembak") { // pemilik 24 Des: permainan langsung selesai, penembak naik, pemilik 2 terakhir paling bawah
+      s.selesai = s.selesai.filter(function (x) { return x !== korban; }); if (habis || aktif(s, p)) s.selesai.push(p);
+      tutup(s); s.selesai = s.selesai.filter(function (x) { return x !== korban; }).concat(korban); s.korban = korban;
+    } else if (habis) {
+      s.selesai.push(p); var T = tinggal(s), dua = s.meja.jenis === "satuan" && s.meja.tinggi === DUA;
+      // kartu terakhirnya 2 dan lawannya pegang empat sama: tunggu dulu kesempatan nembak
+      if ((T.length === 1 || !s.aturan.lanjutSampaiSatu) && !(dua && T.some(function (x) { return pegangEmpat(s.tangan[x]); }))) tutup(s);
     }
     if (!s.tamat) w = lanjut(s, p);
     return { ok: true, s: s, kombo: h.kombo, habis: habis, pemenang: w };
@@ -169,7 +172,7 @@
   function urutanSelesai(s) { return s.selesai.slice(); }
 
   /* ---------- simpanan: benih + langkah, diputar ulang lewat aturan yang sama (52 kartu unik dengan sendirinya) ---------- */
-  function keSimpanan(s) { return { v: 4, benih: s.benih, n: s.n, langkah: s.langkah }; }
+  function keSimpanan(s) { return { v: 6, benih: s.benih, n: s.n, langkah: s.langkah }; }
   function dariSimpanan(d, aturan) {
     if (!d || typeof d !== "object" || !Number.isInteger(d.benih) || d.benih < 0 || d.benih > 4294967295 || !Array.isArray(d.langkah) || d.langkah.length > LANGKAH_MAKS) return null;
     var s = bagi(d.benih, d.n, aturan), i, h;
@@ -225,6 +228,7 @@
   function pikir(v, tingkat) {
     var p = v.aku, t = v.tangan[p], semua = semuaLangkah(v, p), A = v.aturan;
     if (!semua.length) return null;
+    if (v.tembak) return semua[0]; // menembak = langsung menang
     var tinggi = function (kk) { return bentuk(kk, A).tinggi; };
     semua.sort(function (a, b) { return tinggi(a) - tinggi(b) || a.length - b.length || a[0] - b[0]; });
     if (tingkat === "mudah") return semua[0];

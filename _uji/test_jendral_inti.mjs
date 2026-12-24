@@ -149,8 +149,9 @@ test("CONFIG.urutBerputar: A-2-3 tidak sah, atau sah sebagai urut kecil", () => 
 });
 test("CONFIG.urutSamaGambar: melawan urut harus gambar sama, atau boleh gambar lain", () => {
   const t = ["6s 7s 8s 4h", "9s 10s Js 9h 10h Jh 5s", ISI];
-  let s = jalan(meja(t), 0, "6s 7s 8s"); boleh(s, 1, "9s 10s Js"); tolak(s, 1, "9h 10h Jh", "gambar");
-  s = jalan(meja(t, { aturan: KW({ urutSamaGambar: false }) }), 0, "6s 7s 8s"); boleh(s, 1, "9h 10h Jh");
+  let s = jalan(meja(t, { aturan: KW({ urutSamaGambar: true }) }), 0, "6s 7s 8s"); boleh(s, 1, "9s 10s Js"); tolak(s, 1, "9h 10h Jh", "gambar");
+  s = jalan(meja(t), 0, "6s 7s 8s"); boleh(s, 1, "9h 10h Jh");
+  s = jalan(meja(["6s 7s 8s 4h", "7h 8h 9h 6k 7k 8k", ISI]), 0, "6s 7s 8s"); boleh(s, 1, "7h 8h 9h"); tolak(s, 1, "6k 7k 8k", "rendah"); // contoh pemilik: minimal 7-8-9
 });
 test("CONFIG.urutSamaPanjang: harus sama panjang, atau boleh lebih panjang; lebih rendah selalu ditolak", () => {
   const t = ["6s 7s 8s 4h", "9s 10s Js Qs 3h", "3s 4s 5s 9h"];
@@ -173,8 +174,8 @@ test("nembak baru boleh sesudah tidak ada lagi yang meninggikan 2, juga oleh yan
   s = lewat(s, 3).s; assert.equal(s.tembak, false); const h = lewat(s, 0); s = h.s;
   assert.equal(h.pemenang, -1); assert.equal(s.tembak, true); assert.equal(s.giliran, 1); assert.equal(s.meja.pemain, 2);
   assert.equal(J.pandangan(s, 1).tembak, true); tolak(s, 1, "9h", "tembak-empat"); assert.deepEqual(J.semuaLangkah(s, 1), [k(E).sort((a, b) => a - b)]);
-  const m = J.main(s, 1, k(E)); assert.equal(m.ok, true); assert.equal(m.kombo.jenis, "tembak"); assert.equal(m.pemenang, 1);
-  assert.equal(m.s.giliran, 1); assert.equal(m.s.meja, null); assert.equal(m.s.tembak, false);
+  const m = J.main(s, 1, k(E)); assert.equal(m.ok, true); assert.equal(m.kombo.jenis, "tembak");
+  assert.equal(m.s.tamat, true); assert.deepEqual(J.urutanSelesai(m.s), [1, 0, 3, 2]); assert.ok(J.utuh(m.s)); // penembak Jendral, pemilik 2 terakhir paling bawah
 });
 test("pemegang empat sama boleh tidak menembak: pemilik 2 terakhir menang putaran", () => {
   let s = jalan(meja(["2s Ks 4h", "5s 5h 5k 5w 9h", ISI]), 0, "2s"); s = lewat(lewat(s, 1).s, 2).s; assert.equal(s.giliran, 1); assert.equal(s.tembak, true);
@@ -182,8 +183,17 @@ test("pemegang empat sama boleh tidak menembak: pemilik 2 terakhir menang putara
 });
 test("dua orang pegang empat sama: ditanya bergiliran dari kanan pemilik 2, penembak pertama yang menang", () => {
   const t = ["2s Ks 4h", "6s 6h 6k 6w 9h", "5s 5h 5k 5w 9k"]; let s = lewat(lewat(jalan(meja(t), 0, "2s"), 1).s, 2).s;
-  assert.equal(s.giliran, 1); assert.equal(J.main(s, 1, k("6s 6h 6k 6w")).pemenang, 1);
-  s = lewat(s, 1).s; assert.equal(s.giliran, 2); assert.equal(J.main(s, 2, k("5s 5h 5k 5w")).pemenang, 2);
+  assert.equal(s.giliran, 1); assert.equal(J.main(s, 1, k("6s 6h 6k 6w")).s.selesai[0], 1);
+  s = lewat(s, 1).s; assert.equal(s.giliran, 2); assert.deepEqual(J.main(s, 2, k("5s 5h 5k 5w")).s.selesai, [2, 1, 0]);
+});
+test("menghabiskan kartu dengan 2 lalu ditembak: turun ke urutan paling bawah; tidak ditembak: tetap Jendral", () => {
+  const E = "5s 5h 5k 5w"; let s = jalan(meja(["2s", E + " 9h", "4h 6h"]), 0, "2s"); assert.deepEqual(s.selesai, [0]); s = lewat(lewat(s, 1).s, 2).s; assert.equal(s.tembak, true);
+  assert.deepEqual(J.main(s, 1, k(E)).s.selesai, [1, 2, 0]); s = lewat(s, 1).s; assert.deepEqual(s.selesai, [0]); assert.equal(s.tamat, false); assert.equal(s.giliran, 1);
+});
+test("tinggal berdua, kartu terakhir 2: lawannya tetap dapat kesempatan nembak", () => {
+  const E = "5s 5h 5k 5w"; let s = meja(["2s", E + " 9h", "9k"]); s.giliran = 2; s = lewat(lewat(jalan(s, 2, "9k"), 0).s, 1).s; assert.deepEqual(s.selesai, [2]);
+  s.giliran = 0; s = jalan(s, 0, "2s"); assert.equal(s.tamat, false); s = lewat(s, 1).s; assert.equal(s.tembak, true);
+  assert.deepEqual(J.main(s, 1, k(E)).s.selesai, [2, 1, 0]); const h = lewat(s, 1); assert.equal(h.s.tamat, true); assert.deepEqual(h.s.selesai, [2, 0, 1]);
 });
 test("tidak ada yang pegang empat sama: putaran langsung habis", () => {
   const h = lewat(lewat(jalan(meja(["2s Ks 4h", "9h 9k", ISI]), 0, "2s"), 1).s, 2); assert.equal(h.pemenang, 0); assert.equal(h.s.tembak, false);

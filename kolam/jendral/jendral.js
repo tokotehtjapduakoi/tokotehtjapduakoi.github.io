@@ -53,7 +53,7 @@
   }
   function teksGiliran() {
     var s = G.s;
-    if (s.tembak) return s.giliran ? nama(s.giliran) + " memilih nembak atau tidak" : "Kamu pegang empat kartu sama. Nembak, atau tekan Lewat.";
+    if (s.tembak) return s.giliran ? nama(s.giliran) + " memilih nembak atau tidak" : "Nembak = permainan selesai dan kamu yang menang. Kalau tidak, tekan Lewat.";
     if (s.giliran) return s.lewat[0] ? "Kamu lewat dulu. Ikut lagi di putaran berikutnya." : "Giliran " + nama(s.giliran);
     if (s.wajib >= 0) return "Giliranmu. Kamu pegang " + namaKartu(s.wajib) + ", jadi kamu yang membuka.";
     return sah.length ? "Giliranmu" : "Belum ada kartumu yang bisa melawan. Tekan Lewat.";
@@ -78,7 +78,7 @@
   function atur() { var a = R.muat(K_ATUR) || {}; return { n: a.n === 3 ? 3 : 4, urut: a.urut === "angka" ? "angka" : "gambar" }; }
   function simpan() { if (G && !G.s.tamat) { var d = I.keSimpanan(G.s); d.level = G.level; R.simpan(K_SIMPAN, d); } }
   function muatSimpan() {
-    var d = R.muat(K_SIMPAN), s = d && d.v === 4 && Object.prototype.hasOwnProperty.call(LEVEL, d.level) ? I.dariSimpanan(d) : null; // diputar ulang dari kocokan: rusak atau diubah = null
+    var d = R.muat(K_SIMPAN), s = d && d.v === 6 && Object.prototype.hasOwnProperty.call(LEVEL, d.level) ? I.dariSimpanan(d) : null; // diputar ulang dari kocokan: rusak atau diubah = null
     return s && !s.tamat ? { s: s, level: d.level } : null;
   }
 
@@ -249,7 +249,7 @@
     R.umumkan(teks + "." + (h.habis ? " Kartu " + nama(p) + " habis." : "") + (h.pemenang >= 0 ? " Putaran dimenangkan " + nama(h.pemenang) + "." : ""));
     tunggu(gerak() ? jeda + 380 : 250).then(function () {
       if (tanda !== sesi) return;
-      if (h.habis && urut >= 0) { seru(urut === 0 ? (p ? nama(p) + " jadi Jendral!" : "Kamu Jendral!") : nama(p) + " habis!", true); getarMeja(); if (!p) R.Bunyi.bagus(); return tunggu(gerak() ? 1000 : 350); }
+      if (h.habis && urut >= 0) { seru(urut === 0 && !(h.kombo && h.kombo.jenis === "satuan" && h.kombo.tinggi === 12) ? (p ? nama(p) + " jadi Jendral!" : "Kamu Jendral!") : p ? nama(p) + " habis!" : "Kartumu habis!", true); getarMeja(); if (!p) R.Bunyi.bagus(); return tunggu(gerak() ? 1000 : 350); }
     }).then(function () {
       if (tanda !== sesi) return;
       if (h.pemenang >= 0) {
@@ -277,7 +277,10 @@
     r.main++; if (menang) r.menang++; rek[G.level] = r; R.simpan(K_REKOR, rek); R.hapus(K_SIMPAN);
     pesan = ""; elTengah.innerHTML = ""; tataTangan(); segarKursi(); id("jd-sisi").hidden = true; id("jd-bingkai").classList.add("jd-usai");
     var judul = menang ? "Kamu Jendral!" : "Kamu " + pangkat(aku, n);
-    var ket = menang ? "Kartumu habis paling dulu. Semua hormat!" : aku === n - 1 ? "Kali ini kebagian kerupuk. Kocok lagi, siapa tahu giliranmu naik pangkat." : "Tinggal selangkah lagi dari kursi Jendral. Coba sekali lagi?";
+    var korban = G.s.korban, penembak = korban != null ? G.s.meja.pemain : -1;
+    var ket = penembak === 0 ? "Tembakanmu kena. 2 terakhir punya " + nama(korban) + ", jadi dia yang paling bawah." : korban === 0 ? "2 terakhirmu ditembak " + nama(penembak) + " dengan empat kartu sama. Permainan langsung selesai."
+      : penembak > 0 ? nama(penembak) + " menembak 2 punya " + nama(korban) + ". Permainan langsung selesai."
+      : menang ? "Kartumu habis paling dulu. Semua hormat!" : aku === n - 1 ? "Kali ini kebagian kerupuk. Kocok lagi, siapa tahu giliranmu naik pangkat." : "Tinggal selangkah lagi dari kursi Jendral. Coba sekali lagi?";
     var ol = R.el("ol", "jd-pangkat");
     urut.forEach(function (p, i) { var li = R.el("li", p ? "" : "jd-aku"); li.append(R.el("span", "jd-no", String(i + 1)), R.el("b", "", nama(p)), R.el("span", "", pangkat(i, n))); ol.append(li); });
     var lagi = R.el("button", "btn gold", "Main lagi"), ganti = R.el("button", "btn ghost sm", "Ganti lawan");
@@ -343,7 +346,7 @@
       gambar: gbr(deret(88, 14, [[0, 4], [1, 4], [2, 4]]) + deret(48, 98, [[0, 5], [1, 5], [2, 5]]) + deret(180, 98, [[1, 1], [3, 1]])) },
     { judul: "Urut", teks: I.CONFIG.urutSamaGambar ? "Minimal 3 angka berurutan dan gambarnya sama semua. Lawannya urut yang lebih tinggi, sama panjang, dan gambarnya sama." : "Minimal 3 angka berurutan dan gambarnya sama semua. Lawannya urut yang lebih tinggi, gambarnya boleh lain.",
       gambar: gbr(deret(62, 57, [[1, 3], [1, 4], [1, 5], [1, 6], [1, 7]], 38)) },
-    { judul: "Nembak 2, lalu jadi Jendral", teks: "Kartu 2 bisa ditinggikan 2 lain: daun, wajik, hati, lalu sekop. Kalau sudah tidak ada yang meninggikan, pemegang empat kartu sama boleh nembak dan menang putaran. Kartu habis duluan, jadilah Jendral.",
+    { judul: "Nembak 2, lalu jadi Jendral", teks: "Kartu 2 bisa ditinggikan 2 lain: daun, wajik, hati, lalu sekop. Kalau sudah tidak ada yang meninggikan, pemegang empat kartu sama boleh nembak: permainan langsung selesai, dia yang menang, dan pemilik 2 terakhir paling bawah.",
       gambar: gbr(mini(238, 57, 1, 12) + deret(26, 57, [[0, 2], [1, 2], [2, 2], [3, 2]], 32) + panahT(190, 90)) }
   ];
 
