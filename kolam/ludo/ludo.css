@@ -95,6 +95,7 @@
 .ld-kursi li,.ld-pemain li:has(.ld-sg){grid-template-columns:auto minmax(0,1fr) auto}
 .ld-kursi li{display:grid;column-gap:10px;align-items:center;padding:7px 12px;background:var(--paper);border:2px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:12px}
 .ld-kursi .ld-b{width:36px;height:36px;grid-row:1 / 3}
+.ld-kursi b,.ld-kursi .ld-di{grid-column:2}
 .ld-kursi b{font:600 18px/1.2 var(--f-display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ld-kursi .ld-kosong{border-style:dashed;background:none}
 .ld-kursi .ld-kosong .ld-b{opacity:.4}.ld-kursi .ld-kosong b{color:var(--muted)}

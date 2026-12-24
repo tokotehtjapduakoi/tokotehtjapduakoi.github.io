@@ -215,6 +215,7 @@
       li.classList.toggle("ld-aktif", i === aktif); if (i === aktif) li.setAttribute("aria-current", "true"); else li.removeAttribute("aria-current");
       li.querySelector(".ld-di").textContent = jauh() ? "Rumah " + rumah + "/4" : rumah + " di rumah, " + kandang + " di kandang";
     });
+    if (jauh()) hitungMundur();
     var boleh = !sibuk && !s.selesai && s.dadu == null && !komputer(s.giliran) && !(jauh() && G.kirim === G.n);
     elLempar.setAttribute("aria-disabled", boleh ? "false" : "true"); elLempar.classList.toggle("ld-boleh", boleh);
     bidak.forEach(function (arr, i) {
@@ -505,7 +506,7 @@
   }
   function hitungMundur() {
     if (!jauh() || !D || view !== "main") return;
-    var L = D.lihat(), i = G.state.giliran, k = L.kursi[i], jalan = !G.state.selesai && L.hadirTuan === 0 && L.nyala && k && !k.komputer && k.hadir < 2 && G.n === L.langkah.length, dtk = Math.min(30, Math.ceil(L.sisa / 1000));
+    var L = D.lihat(), i = G.state.giliran, k = L.kursi[i], jalan = !G.state.selesai && pelaku < 0 && L.hadirTuan === 0 && L.nyala && k && !k.komputer && k.hadir < 2 && G.n === L.langkah.length, dtk = Math.min(30, Math.ceil(L.sisa / 1000));
     elPemain.querySelectorAll("li").forEach(function (li, j) {
       var ya = jalan && j === i; li.classList.toggle("ld-hitung", ya); li.classList.toggle("ld-buru", ya && dtk <= 10);
       li.style.setProperty("--sisa", ya ? dtk / 30 : 0); if (ya) li.dataset.dtk = dtk; else delete li.dataset.dtk;
