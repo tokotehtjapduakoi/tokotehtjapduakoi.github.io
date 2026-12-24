@@ -17,13 +17,15 @@
     ["catur", "Catur Kopitiam", "Kepung raja lawan.", "1–2 online", "Papan", '<path d="M9 20h6M8 17h8M10 17c0-4-2-5-2-8a4 4 0 0 1 8 0c0 3-2 4-2 8M12 3v3M10.5 4.5h3"/>'],
     ["perang-kapal", "Perang Kapal Mahakam", "Sembunyikan armada, tebak letak kapal lawan.", "1–2 online", "Papan", '<path d="M3 15h18l-2.5 5h-13zM7 15v-4h8l2 4M10 11V6l4 2.5L10 11"/>'],
     ["juragan-mahakam", "Juragan Mahakam", "Berlayar, buka lapak, jual muatan.", "1–4 online", "Papan", '<path d="M3 15h18l-3 5H6zM11 15V3l7 9h-7M8 15V8l-4 7"/>'],
+    ["gaple", "Gaple", "Sambung balok, habiskan duluan.", "Lawan komputer", "Papan", '<rect x="3" y="8" width="18" height="9" rx="2"/><path d="M12 8v9"/><circle cx="7.5" cy="12.5" r="1"/><circle cx="15" cy="10.5" r="1"/><circle cx="18" cy="14.5" r="1"/>'],
     ["pasangan", "Pasangan Koi", "Buka dua kartu, cari yang sama.", "1–2 pemain", "Teka-teki", '<rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/><path d="M7 10v4M17 10v4"/>'],
     ["sudoku", "Sudoku Teh", "Isi angka 1 sampai 9.", "Sendiri", "Teka-teki", '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>'],
     ["jendral", "Jendral", "Adu tinggi kartu, habiskan duluan.", "3–4 online", "Kartu", '<rect x="3" y="7" width="9" height="13" rx="2"/><path d="M9 4h9a2 2 0 0 1 2 2v11"/><path d="M7.5 10.5l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z"/>'],
-    ["warna-kedai", "Warna Kedai", "Cocokkan rasa atau angka, habiskan duluan.", "Lawan komputer", "Kartu", '<rect x="3" y="5" width="8" height="12" rx="2"/><rect x="13" y="7" width="8" height="12" rx="2"/><path d="M7 9v4M15.5 13h3M17 11.5v3"/>'],
+    ["warna-kedai", "Warna Kedai", "Cocokkan rasa atau angka, habiskan duluan.", "2–4 online", "Kartu", '<rect x="3" y="5" width="8" height="12" rx="2"/><rect x="13" y="7" width="8" height="12" rx="2"/><path d="M7 9v4M15.5 13h3M17 11.5v3"/>'],
+    ["cangkulan", "Cangkulan", "Ikuti gambarnya, tidak punya ya nyangkul.", "Lawan komputer", "Kartu", '<rect x="4" y="7" width="8" height="12" rx="2"/><path d="M14 20 20 6M16 5c3-1 5 0 5 3"/>'],
     ["solitaire", "Solitaire Kopitiam", "Susun kartu dari As sampai Raja.", "Sendiri", "Kartu", '<rect x="4" y="6" width="10" height="14" rx="2"/><path d="M8 4h10a2 2 0 0 1 2 2v12"/><path d="M9 11l1.5 2.5L9 16l-1.5-2.5z"/>']
   ];
-  var KELOMPOK = ["Papan", "Teka-teki", "Kartu", "Mahjong"], KUNCI = "kk_rak_ada_5";
+  var KELOMPOK = ["Papan", "Teka-teki", "Kartu", "Mahjong"], KUNCI = "kk_rak_ada_7";
   var ada = null, pil = "Semua", mahjong = "", cek = null;
   var sb = null, pj = { lingkup: "bulan", data: {}, kapan: {}, sedang: null }, PJ_SEGAR = 60000;
   try { ada = JSON.parse(sessionStorage.getItem(KUNCI)); } catch (e) {}
