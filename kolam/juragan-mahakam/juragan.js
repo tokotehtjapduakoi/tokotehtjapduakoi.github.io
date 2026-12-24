@@ -23,7 +23,8 @@
   var tempat = function (t) { return I.TEMPAT[t].nama; };
   var ikonTempat = function (t) { return IKON_TEMPAT[t] || I.TEMPAT[t].jenis; };
   // giliran komputer dengan tombol Cepat: semua jeda dan gerak dipendekkan
-  function laju() { return (gerak() ? 1 : .55) * (G && !manusia(G.pelaku) && atur().cepat ? .34 : 1); }
+  // angka dasar disetel supaya 6 putaran = sekitar 10 menit (pratinjau/juragan-mahakam/lama.py)
+  function laju() { return (gerak() ? .75 : .5) * (!G || manusia(G.pelaku) ? 1 : atur().cepat ? .4 : .85); }
   var jeda = function (ms) { return tunggu(ms * laju()); };
 
   /* ---------- simpan ---------- */
@@ -254,7 +255,7 @@
     d.append(blk, depan); k.append(d); k.setAttribute("role", "group"); k.setAttribute("aria-label", "Kabar Sungai: " + K.judul); elPapan.append(k); R.Bunyi.bagus(); if (tb) tb.focus({ preventScroll: true });
     return new Promise(function (selesai) {
       var sudah = false; tutupKabar = function () { if (sudah) return; sudah = true; tutupKabar = null; k.classList.add("jm-hilang"); setTimeout(function () { k.remove(); }, 240); selesai(); };
-      if (tb) { tb.onclick = tutupKabar; } else tunggu(Math.max(900, 2900 * laju())).then(function () { if (!sudah) tutupKabar(); });
+      if (tb) { tb.onclick = tutupKabar; } else tunggu(atur().cepat ? 1100 : 2600).then(function () { if (!sudah) tutupKabar(); });
     });
   }
 
