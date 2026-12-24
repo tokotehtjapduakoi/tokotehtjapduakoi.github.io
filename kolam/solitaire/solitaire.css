@@ -2,7 +2,7 @@
    Kartu = tombol absolut selebar 1/7,6 meja, digeser translate (persen ukuran kartu sendiri). Gerak hanya transform/opacity.
    Muka kartu selalu krem dengan tinta gelap / merah di tema gelap maupun terang; meja selalu hijau kopitiam. */
 .gm-solitaire{--sl-kertas:#FFFDF7;--sl-tinta:#1F2A25;--sl-merah:#B3262E;--sl-emas:#F2B544;--sl-meja:#0E4D32}
-.gm-solitaire .app{gap:12px}
+.gm-solitaire .app{gap:12px;overflow-x:clip}
 .sl-mainan{display:grid;gap:10px;min-width:0}
 .sl-lambang{position:absolute}
 
@@ -23,21 +23,24 @@
 .sl-kartu[aria-hidden="true"]{cursor:default}
 .sl-dalam{position:absolute;inset:0;display:block;transition:transform .16s var(--gm-keluar)}
 .sl-muka,.sl-punggung{position:absolute;inset:0;border:1.5px solid var(--sl-tinta);border-radius:5px}
-.sl-muka{background:var(--sl-kertas);color:var(--sl-tinta);box-shadow:0 1px 0 rgb(0 0 0 / .35)}
+.sl-muka{background:var(--gk-muka,var(--sl-kertas));color:var(--sl-tinta);box-shadow:0 1px 0 rgb(0 0 0 / .35)}
 .sl-h .sl-muka{color:var(--sl-merah)}
-.sl-wajah .sl-muka{background:#FBF0CF}
+.sl-wajah .sl-muka{background:var(--gk-wajah,#FBF0CF)}
+.sl-wajah .sl-sudut{background:var(--gk-tab,none);box-shadow:var(--gk-tabs,none);border-radius:2px}
+.sl-wajah .sl-muka .sl-tengah{display:var(--gk-asli,block)}
 .sl-muka svg{fill:currentColor;display:block}
 .sl-sudut{position:absolute;left:2px;left:6cqw;top:1px;top:3cqw;display:flex;align-items:center;gap:1px;gap:3cqw;font:700 14px/1 var(--f-display);font-size:clamp(14px,36cqw,24px)}
 .sl-sudut b{letter-spacing:-.04em}
 /* kartu buangan yang terkipas (buka 3): hanya tepi kiri terlihat, jadi angka di atas lambang */
 .sl-kipas .sl-sudut{flex-direction:column;align-items:flex-start;gap:1px}
 .sl-j{width:11px;width:clamp(11px,30cqw,20px);height:auto;aspect-ratio:1;flex:none}
-.sl-tengah{position:absolute;left:19%;bottom:4px;bottom:9cqw;width:62%;height:auto;aspect-ratio:1}
+.sl-tengah{position:absolute;left:var(--gk-sll,19%);bottom:4px;bottom:var(--gk-slib,9cqw);width:var(--gk-sliw,62%);height:auto;aspect-ratio:1}
 /* kartu Tjap Dua Koi: cap dua koi asli (assets/koi/dua-koi.webp) samar di muka, bingkai emas tipis, dan cap penuh di punggung.
    Angka dan lambang tetap di atas cap supaya hati, wajik, keriting, sekop tetap jelas. */
-.sl-muka::before{content:"";position:absolute;left:5%;right:5%;bottom:5%;aspect-ratio:1;background:url(../../assets/koi/dua-koi.webp) center/contain no-repeat;opacity:.2}
-.sl-muka::after{content:"";position:absolute;inset:2px;border:1px solid rgb(168 129 47 / .55);border-radius:3px;pointer-events:none}
-.sl-punggung{opacity:0;background:url(../../assets/koi/dua-koi.webp) center/86% no-repeat #08301F;box-shadow:inset 0 0 0 2px #C9A24B,inset 0 0 0 3.5px #08301F,inset 0 0 0 4.5px rgb(201 162 75 / .55)}
+.sl-muka::before{content:"";position:absolute;left:var(--gk-slc,5%);right:var(--gk-slc,5%);bottom:var(--gk-slb,5%);aspect-ratio:1;background:var(--gk-cap,url(../../assets/koi/dua-koi.webp) center/contain no-repeat);opacity:var(--gk-co,.2)}
+.sl-wajah .sl-muka::before{opacity:var(--gk-cow,.2)}
+.sl-muka::after{content:"";position:absolute;inset:2px;border:var(--gk-garis,1px solid rgb(168 129 47 / .55));border-radius:3px;pointer-events:none}
+.sl-punggung{opacity:0;background:var(--gk-pung,url(../../assets/koi/dua-koi.webp) center/86% no-repeat #08301F);box-shadow:var(--gk-pungb,inset 0 0 0 2px #C9A24B,inset 0 0 0 3.5px #08301F,inset 0 0 0 4.5px rgb(201 162 75 / .55))}
 .sl-tutup .sl-punggung{opacity:1}
 
 /* balik kartu tanpa preserve-3d: badan dipipihkan, punggung ditukar tepat di tengah */
@@ -59,6 +62,15 @@
 @keyframes sl-kedip{to{opacity:.3}}
 .sl-kartu:focus-visible,.sl-slot:focus-visible{outline:3px solid var(--sl-emas);outline-offset:1px;z-index:500 !important}
 
+/* naik ke rumah: mendarat dengan cincin emas (mulai saat luncurannya hampir sampai) */
+.sl-mendarat .sl-dalam{animation:sl-mendarat .4s var(--gm-keluar) .2s}
+@keyframes sl-mendarat{35%{transform:translateY(-12%) scale(1.24) rotate(-4deg)}70%{transform:scale(.95)}}
+.sl-mendarat .sl-dalam::before{content:"";position:absolute;inset:-3px;border:4px solid var(--sl-emas);border-radius:8px;opacity:0;pointer-events:none;animation:sl-cincin .44s ease-out .24s}
+@keyframes sl-cincin{from{opacity:1;transform:scale(.85)}to{opacity:0;transform:scale(1.7)}}
+.sl-air{position:fixed;z-index:55;pointer-events:none;container-type:inline-size;opacity:0;animation:sl-airx 1.6s linear var(--d) forwards}
+.sl-air i{position:absolute;inset:0;animation:sl-airy 1.6s cubic-bezier(.45,-.45,.8,.6) var(--d) both}
+@keyframes sl-airx{0%{opacity:1}100%{opacity:1;transform:translateX(var(--x))}}
+@keyframes sl-airy{to{transform:translateY(110vh) rotate(var(--r))}}
 /* menang: empat Raja di atas menari kecil */
 .sl-tari .sl-dalam{animation:sl-tari .5s var(--sl-tunda,0s) ease-in-out 3}
 @keyframes sl-tari{30%{transform:translateY(-22%) rotate(-7deg)}65%{transform:translateY(0) rotate(5deg)}}
@@ -90,11 +102,12 @@
 .gm-ringan .sl-balik .sl-dalam,.gm-ringan .sl-balik-t .sl-dalam,.gm-ringan .sl-balik .sl-punggung,.gm-ringan .sl-balik-t .sl-punggung,.gm-ringan .sl-dalam::after,.gm-ringan .sl-slot::after{animation:none}
 @media (prefers-reduced-motion:reduce){
   .sl-kartu,.sl-dalam{transition:none}
-  .sl-dalam,.sl-punggung,.sl-dalam::after,.sl-slot::after{animation:none !important}
+  .sl-dalam,.sl-punggung,.sl-dalam::before,.sl-dalam::after,.sl-slot::after{animation:none !important}
 }
 
 /* efek gerak (game-bersama/kosmetik.css): hanya bila kelas gm-ef-* ada di body */
 @media (prefers-reduced-motion:no-preference){
 html:not(.gm-ringan) .gm-ef-percik .sl-kartu.sl-angkat .sl-dalam{box-shadow:0 0 0 2px #fff,0 0 16px 6px var(--emas);border-radius:5px}
+html:not(.gm-ringan) .gm-ef-percik .sl-mendarat::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid var(--sl-emas);pointer-events:none;animation:gm-ef-percik .6s ease-out .26s both}
 html:not(.gm-ringan) .gm-ef-pendar .sl-kartu.sl-sorot .sl-dalam{border-radius:5px;animation:gm-ef-pendar 1s ease-in-out infinite alternate}
 }
