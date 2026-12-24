@@ -7,6 +7,19 @@
 .dm-status{margin:0;font:600 18px/1.25 var(--f-display);letter-spacing:.03em;text-wrap:balance;min-height:1.25em}
 .dm-pesan{margin:0;min-height:1.4em;line-height:1.4;color:var(--muted)}
 
+/* main jarak jauh: isian kode, kode ruang besar, tombol saat teman belum kembali (sama dengan Catur) */
+.dm-ruang p{margin:0;line-height:1.45}
+.dm-kode-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.dm-kode-form label{grid-column:1 / -1;font:600 16px var(--f-body)}
+.dm-kode-form input.txt{font:700 24px var(--f-mono,monospace);letter-spacing:.28em;text-align:center;min-width:0}
+.dm-kode-form p{grid-column:1 / -1;color:var(--muted)}
+.dm-kode-form p.err{color:color-mix(in srgb,var(--dm-merah) 70%,var(--ink))}
+.dm-kode-besar{text-align:center;font:700 52px/1.1 var(--f-mono,monospace);letter-spacing:.22em;padding:14px 0 14px .22em;
+  border:var(--garis);border-radius:14px;background:var(--paper);color:var(--ink);user-select:all;-webkit-user-select:all}
+.dm-ruang .g-pemuat{justify-content:center}
+#dm-ruang-status:empty{display:none}
+#dm-pergi{grid-template-columns:repeat(2,minmax(0,1fr))}
+
 .dm-bingkai{width:min(100%,calc(100dvh - 330px));min-width:272px;margin-inline:auto;background:var(--ar-bingkai,var(--paper));border:var(--garis);border-radius:14px;box-shadow:var(--bayang);
   padding:5px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .dm-papan{position:relative;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1}

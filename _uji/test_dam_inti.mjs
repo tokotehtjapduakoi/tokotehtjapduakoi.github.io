@@ -167,3 +167,28 @@ test("Sedang jauh lebih kuat dari Mudah dan tiap langkah di bawah 300 ms", () =>
   assert.ok(terlama < 300, "langkah terlama " + terlama.toFixed(1) + " ms");
   console.log("  Sedang menang " + menang + "/10 lawan Mudah, langkah terlama " + terlama.toFixed(1) + " ms");
 });
+
+/* ---------- main jarak jauh: kabar dari HP teman (langkah atau daftar langkah) selalu diperiksa di sini ---------- */
+test("langkahTeman: hanya bilangan langkah sah saat giliran teman", () => {
+  const s = D.baru(), maju = q(5, 0) * 64 + q(4, 1);
+  assert.deepEqual(D.langkahTeman(s, maju, 2), { dari: q(5, 0), ke: q(4, 1), makan: -1 });
+  assert.equal(D.langkahTeman(s, maju, 1), null); // ini giliranku sendiri
+  assert.equal(D.langkahTeman(s, q(5, 0) * 64 + q(3, 2), 2), null);
+  for (const x of [null, undefined, "2592", 1.5, -1, 4096 + maju, NaN, {}, [maju], { d: 40, k: 33 }]) assert.equal(D.langkahTeman(s, x, 2), null);
+  assert.equal(s.langkah.length, 0);
+  // di tengah makan beruntun teman, hanya bidak yang sama yang boleh lanjut
+  const r = atur([[6, 1, 1], [6, 5, 1], [5, 2, 2], [3, 4, 2], [0, 1, 2]]); D.jalan(r, q(6, 1), q(4, 3));
+  assert.equal(D.langkahTeman(r, q(6, 5) * 64 + q(5, 4), 2), null);
+  assert.equal(D.langkahTeman(r, q(4, 3) * 64 + q(2, 5), 2).ke, q(2, 5));
+});
+test("teruskan: daftar teman hanya diterima kalau sah, lebih panjang, dan awalnya sama dengan daftarku", () => {
+  const s = D.baru(); D.jalan(s, q(5, 0), q(4, 1));
+  const t = D.dariLangkah(s.langkah); D.jalan(t, q(2, 1), q(3, 0));
+  assert.deepEqual(D.teruskan(s, t.langkah).papan, t.papan);
+  assert.equal(D.teruskan(t, t.langkah), null); // sama panjang
+  assert.equal(D.teruskan(t, s.langkah), null); // lebih pendek
+  const lain = D.baru(); D.jalan(lain, q(5, 2), q(4, 1)); D.jalan(lain, q(2, 1), q(3, 0));
+  assert.equal(D.teruskan(s, lain.langkah), null); // mengubah langkah yang sudah terjadi
+  assert.equal(D.teruskan(s, s.langkah.concat(1)), null); assert.equal(D.teruskan(s, null), null); assert.equal(D.teruskan(s, "abc"), null);
+  assert.equal(s.langkah.length, 1);
+});
