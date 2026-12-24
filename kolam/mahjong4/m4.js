@@ -88,7 +88,7 @@ function vRuang(){const r=V.room,S=V.seats,bisaKom=r.host&&"bot" in S[0],nKom=S.
    <p class="small muted">${r.max_hands} tangan · faan minimal ${r.min_faan}. ${S.length<4?"Kalau mulai dengan 2-3 pemain dipakai aturan 3 pemain (Sanma): Karakter 2-8 tidak dipakai dan tidak ada Chow.":"4 pemain: aturan Hong Kong penuh."}</p>
    ${bisaKom?`<div class="aksi">${S.length<4?`<button type="button" class="btn ghost" id="tambah-kom"${busy?" disabled":""}>Tambah komputer</button>`:""}${nKom?`<button type="button" class="btn ghost" id="lepas-kom"${busy?" disabled":""}>Lepas komputer</button>`:""}</div>${S.length===4&&nKom?`<p class="small muted">Teman masih bisa masuk lewat kode. Ia mengganti satu komputer.</p>`:""}`:""}
    <p class="small">Belum pernah main? <a href="cara-main.html" target="_blank" rel="noopener">Baca cara main lengkap</a> sebelum mulai.</p>
-   ${r.host?`<button type="button" class="btn gold" id="mulai"${S.length>=2&&!busy?"":" disabled"}>${S.length>=2?"Mulai main":bisaKom?"Tambah teman atau komputer":"Tunggu minimal 1 teman"}</button>`:`<p class="small">Menunggu tuan rumah memulai…</p>`}
+   ${r.host?`<button type="button" class="btn gold" id="mulai"${S.length>=2&&!busy?"":" disabled"}>${S.length>=2?"Mulai main":bisaKom?"Butuh minimal 2 pemain":"Tunggu minimal 1 teman"}</button>`:`<p class="small">Menunggu tuan rumah memulai…</p>`}
    <button type="button" class="btn ghost" id="keluar"${busy?" disabled":""}>${r.host?"Batalkan room":"Keluar dari room"}</button></section>`}
 
 function sisa(){const d=V.hand&&V.hand.deadline;if(!d)return "";const s=Math.max(0,Math.round((new Date(d).getTime()+geser-Date.now())/1000));return s+" dtk"}
@@ -114,7 +114,7 @@ function vMeja(){const r=V.room,h=V.hand,S=V.seats,aku=S.find(s=>s.me),lain=[];
    ${tengah}
    <section class="aku${h.turn===aku.seat?" giliran":""}${giliranBaru?" baru-giliran":""}"><div class="row"><b>${esc(aku.name)} <span class="small muted">${ANGIN[aku.wind-1]||""}${aku.seat===r.dealer?" · bandar":""}</span></b><span class="small">${aku.score} poin game</span></div>
      ${aku.melds.length||aku.flowers.length?`<div class="sets">${aku.melds.map(set).join("")}${aku.flowers.map(t=>ubin(t,"kecil")).join("")}</div>`:""}
-     <div class="tangan${bolehBuang?" bisa":""}">${tangan.map((t,i)=>ubin(t,pilihI===i?"naik":"",`data-t="${t}" data-i="${i}" role="button" tabindex="0"`)).join("")}${ld&&i0>=0?`<span class="jarak"></span>${ubin(ld,"baru"+(pilihI===99?" naik":"")+(datang?" datang":""),`data-t="${ld}" data-i="99" role="button" tabindex="0"`)}`:""}</div>
+     <div class="tangan${bolehBuang?" bisa":""}">${tangan.map((t,i)=>ubin(t,pilihI===i?"naik":"",`data-t="${t}" data-i="${i}" role="button" tabindex="0"`)).join("")}${ld&&i0>=0?`<span class="jarak"></span>${ubin(ld,"diambil"+(pilihI===99?" naik":"")+(datang?" datang":""),`data-t="${ld}" data-i="99" role="button" tabindex="0"`)}`:""}</div>
      ${tombol?`<div class="aksi">${tombol}</div>`:""}
      ${bolehBuang&&pilih?`<button type="button" class="btn" id="buang" style="width:100%">Buang ${esc(U.label(pilih))}</button>`:""}
      <div class="buangan">${akhir(aku.discards,kunci+"x"+aku.seat+":")}</div></section>
@@ -153,7 +153,7 @@ function ikat(){const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
   on("masuk",()=>jalan(async()=>{const k=$("kode-room").value.trim();if(k.length<3)throw new Error("Ketik kode room dari temanmu.");const v=await rpc("mh_room_join",{p_code:k});ambil(v);mulaiPoll()}));
   on("mulai",()=>jalan(async()=>{const v=await rpc("mh_room_start",{p_room:V.room.id});ambil(v)}));
   on("tambah-kom",()=>jalan(async()=>ambil(await rpc("mh_room_bot",{p_room:V.room.id,p_tambah:true}))));on("lepas-kom",()=>jalan(async()=>ambil(await rpc("mh_room_bot",{p_room:V.room.id,p_tambah:false}))));
-  on("keluar",()=>{if(!confirm(V.room.status==="main"?"Akhiri room sekarang? Kredit room ini sudah terpakai dan tidak kembali.":V.room.host?"Batalkan room ini? Kredit belum terpakai.":"Keluar dari room?"))return;jalan(async()=>{await rpc("mh_room_leave",{p_room:V.room.id});V=null;clearInterval(poll);await muatMe()})});
+  on("keluar",()=>{if(!confirm(V.room.status==="main"?"Akhiri room sekarang? Permainan ini tidak bisa dilanjutkan."+(me.credit&&me.credit.locked?" Kredit room sudah terpakai.":""):V.room.host?"Batalkan room ini? Kredit belum terpakai.":"Keluar dari room?"))return;jalan(async()=>{await rpc("mh_room_leave",{p_room:V.room.id});V=null;clearInterval(poll);await muatMe()})});
   on("lagi",()=>jalan(async()=>{V=null;clearInterval(poll);await muatMe()}));
   on("cek",()=>jalan(muatMe));on("bukti",kirimBukti);
   on("poin",()=>{tanyaPoin=true;render()});on("batal-poin",()=>{tanyaPoin=false;render()});
