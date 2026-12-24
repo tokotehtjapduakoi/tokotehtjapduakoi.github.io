@@ -1195,3 +1195,36 @@ html.ringan .links .card.is-buka .card__panah { animation: none; }
 /* 4. irama: jarak langkah dan catatan seragam */
 .langkah { gap: 12px; margin-bottom: 16px; }
 .langkah p { margin-top: 0; }
+
+/* 5. warga di trotoar menggantikan orang lidi (pemilik: "Yang karakter stick man tuh diubah") */
+.jalan.warga { stroke: #1F2A25; stroke-width: 1.4; fill: none; }
+.jalan.warga path, .jalan.warga circle, .jalan.warga rect, .jalan.warga ellipse { stroke: #1F2A25; stroke-width: 1.4; }
+.jalan.warga .w-kulit { fill: #E8B48A; } .jalan.warga .w-rambut, .jalan.warga .w-peci { fill: #1F2A25; }
+.jalan.warga .w-hijau { fill: #9CCBB0; } .jalan.warga .w-marun { fill: #7A1F2B; } .jalan.warga .w-emas { fill: #E2B04A; }
+.jalan.warga .w-krem { fill: #F6EFDF; } .jalan.warga .w-celana { fill: #7A1F2B; } .jalan.warga .w-celana2 { fill: #2F5E48; }
+.jalan.warga .w-sepatu { fill: #1F2A25; } .jalan.warga .w-mata { fill: #1F2A25; stroke: none; }
+.jalan.warga .w-senyum, .jalan.warga .w-kumis { stroke-width: 1; fill: none; } .jalan.warga .w-kumis { stroke-width: 1.4; }
+.jalan.warga .w-sedotan, .jalan.warga .w-tali { stroke-width: 1.2; fill: none; }
+.jalan.warga .w-roda circle { fill: none; stroke-width: 2.2; } .jalan.warga .ruji path { stroke-width: .9; fill: none; }
+.jalan.warga .w-rangka { stroke: #2F5E48; stroke-width: 2.4; fill: none; }
+.jalan.warga .w-keranjang { fill: #B07A45; } .jalan.warga .w-anyam { stroke: #6B4626; stroke-width: .8; fill: none; }
+.jalan.warga .w-lampion { fill: #D23A2C; }
+.jalan--cup.warga { aspect-ratio: 36 / 60; }
+.jalan--sepeda.warga { aspect-ratio: 66 / 60; }
+.jalan--tas.warga { aspect-ratio: 48 / 60; }
+.jalan--cup.warga .kaki-a, .jalan--cup.warga .kaki-b { transform-origin: 17px 35px; }
+.jalan--tas.warga .kaki-a, .jalan--tas.warga .kaki-b { transform-origin: 14px 46px; }
+.jalan--tas.warga .w-celana2.kaki-a, .jalan--tas.warga .w-celana2.kaki-b { transform-origin: 30px 46px; }
+.jalan.warga .kaki-a, .jalan.warga .kaki-b { animation-duration: .55s; }
+.jalan--tas.warga .kaki-a, .jalan--tas.warga .kaki-b { animation-name: langkah-kecil; }
+@keyframes langkah-kecil { from { rotate: -9deg; } to { rotate: 9deg; } }
+.jalan.warga .ruji { transform-box: fill-box; transform-origin: center; animation: ruji-putar .9s linear infinite; }
+@keyframes ruji-putar { to { rotate: 360deg; } }
+.jalan--sepeda.warga .w-paha { transform-box: view-box; transform-origin: 23px 31px; animation: kayuh .9s ease-in-out infinite alternate; }
+@keyframes kayuh { from { rotate: -7deg; } to { rotate: 7deg; } }
+@media (prefers-reduced-motion: reduce) {
+  /* posisi diam: di celah kanan, tidak tertutup karavan dan medali logo */
+  .jalan--cup.warga { transform: translateX(min(67vw, calc(100vw - 130px))); }
+  .jalan--tas.warga { transform: translateX(min(76vw, calc(100vw - 96px))) scaleX(-1); }
+  .jalan--sepeda.warga { transform: translateX(min(86vw, calc(100vw - 52px))); }
+  .jalan.warga .ruji, .jalan.warga .w-paha, .jalan.warga .kaki-a, .jalan.warga .kaki-b { animation: none; } }
