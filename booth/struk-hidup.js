@@ -87,11 +87,9 @@ async function susun(o){
   // cetakan mendatar hanya setinggi ±350 px di layar tegak: foto tamu digantung lagi di atas dan bawahnya
   const atas=Math.ceil(N/2)===1||N===3?1:2,gantung=L.w>L.h*1.3?L.slots.map((_,i)=>{const a=i<atas,n=a?atas:N-atas,k=a?i:i-atas,m=Math.min((n>1?455:800)/besar[i].w,520/besar[i].h);return{cx:n>1?W*(.27+.46*k):W/2,cy:a?455:1445,w:besar[i].w*m,h:besar[i].h*m}}):[];
   const rotBesar=i=>(i%2?1:-1)*.035;
-  // Tanda merek (pemilik 24 Des: "harus subtle jangan terlalu hardsell"): nama akun kecil di tepi seperti tanda tangan, diam, tanpa ajakan. o.tanda="" mematikannya.
-  const kenari=!!(g.BoothInti&&g.BoothInti.MEREK==="dk"),tanda=o.tanda!==undefined?o.tanda:kenari?"":"@tokoteh.tjapduakoi";
-  const tandai=x=>{if(!tanda)return;x.save();x.translate(38,1400);x.rotate(-Math.PI/2);x.globalAlpha=.72;x.fillStyle=T.tanda||"#F6EFDF";x.font=`500 ${kenari?20:25}px Oswald,"Arial Narrow",sans-serif`;x.textAlign="center";x.textBaseline="middle";if("letterSpacing" in x)x.letterSpacing="2px";x.fillText(tanda,0,0);x.restore()};
+  // Nama akun tidak lagi ditulis di tepi video (pemilik 25 Des: "agakterganggu"); ia ada sekali di baris nota tiap desain (struk/hidup/*-dasar.webp).
   // Berkas dibuka dan ditutup pada cetakan utuh: diputar sekali pun akhirnya rapi, dan sambungan ulangnya jatuh saat gambar tenang.
-  function gambar(x,waktu){const t=(waktu+D-1.1)%D,u=t/D;const kk=x.canvas.width/W;x.setTransform(kk,0,0,kk,0,0);x.globalAlpha=1;Dn.belakang(x,t%ULANG);Dn.depan(x,t%ULANG);tandai(x); // semua hiasan di BELAKANG cetakan: tidak pernah melewati wajah
+  function gambar(x,waktu){const t=(waktu+D-1.1)%D,u=t/D;const kk=x.canvas.width/W;x.setTransform(kk,0,0,kk,0,0);x.globalAlpha=1;Dn.belakang(x,t%ULANG);Dn.depan(x,t%ULANG);// semua hiasan di BELAKANG cetakan: tidak pernah melewati wajah
 
     // cetakan: masuk dengan cara temanya, diam utuh di tengah, lalu keluar sambil foto pertama masuk lagi
     const pergi=ruas(t,D-.85,D-.1),M=pergi>0?T.pergi(pergi):T.masuk(ruas(t,.55,1.6)),cx=W/2+(M.x||0),cy=H/2+(M.y||0),sk=M.s===undefined?1:M.s,rot=Math.sin(u*TAU*Math.round(D/4))*T.goyang+(M.r||0),cos=Math.cos(rot),sin=Math.sin(rot);
