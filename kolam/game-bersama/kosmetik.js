@@ -47,6 +47,16 @@
     if (typeof cap === "number") daftar.forEach(function (a) { var k = a.butuh - cap; if (k > 0 && k <= 2 && (!b || k < b.k)) b = { k: k, nama: a.nama }; });
     return b ? "Kurang " + b.k + " cap lagi untuk " + b.nama + "." : null;
   }
+  // Jawaban server (cap, nota) bisa datang sesudah dialog Tampilan dibuka: dialog yang sedang terbuka diisi ulang, gulir dan fokus tetap.
+  function kabari() { g.dispatchEvent(new Event("gm-hak")); }
+  function ikuti(d, isi) {
+    function segar() {
+      var i = [].indexOf.call(d.querySelectorAll("[data-kos]"), document.activeElement), y = d.scrollTop;
+      isi(); d.scrollTop = y; (d.querySelectorAll("[data-kos]")[i] || d.querySelector(".gm-dialog-aksi .btn")).focus({ preventScroll: true });
+    }
+    if (g.GameJatah && g.GameJatah.ulang) g.GameJatah.ulang().then(function (s) { if (s) g.dispatchEvent(new CustomEvent("gm-nota", { detail: { sampai: s } })); });
+    g.addEventListener("gm-hak", segar); d.addEventListener("close", function () { g.removeEventListener("gm-hak", segar); });
+  }
   /* o = { grup: [{ kunci, awalan, sebutan, daftar }], efek: [{ nama, butuh }], cap: function () { angka | null }, berubah: function () {} }.
      shortcut: catatan coba sekali hanya ada di HP (localStorage), jadi menghapus data browser atau ganti HP membuatnya bisa dicoba lagi. Cukup selama
      tampilan tidak bernilai apa-apa; kalau kelak bisa ditukar atau dipamerkan resmi, pindahkan catatannya ke server. */
@@ -139,10 +149,10 @@
     function terima(s) { sampai = s || null; penuh = nota(); }
     C = baca(); geser("muat");
     g.addEventListener("gm-mulai", function (e) { terima(e.detail && e.detail.sampai); geser("mulai"); o.berubah(); });
-    g.addEventListener("gm-nota", function (e) { terima(e.detail && e.detail.sampai); o.berubah(); });
+    g.addEventListener("gm-nota", function (e) { terima(e.detail && e.detail.sampai); o.berubah(); kabari(); });
     var app = document.getElementById("app");
     if (app && g.MutationObserver) new MutationObserver(lihat).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
-    if (J && J.bebas) J.bebas().then(function (s) { if (s) { terima(s); o.berubah(); } });
+    if (J && J.bebas) J.bebas().then(function (s) { if (s) { terima(s); o.berubah(); kabari(); } });
     return { aktif: aktif, boleh: boleh, coba: coba, pakai: pakai, ket: ket, ketEfek: ketEfek, kepala: kepala, terkunci: terkunci, tombolCoba: tombolCoba, penuh: function () { return penuh; } };
   }
 
@@ -222,7 +232,7 @@
         tutup.type = "button"; tutup.onclick = function () { d.close(); }; bar.append(tutup); d.append(bar);
         if (fokus) { d.scrollTop = gulir; fokus.focus({ preventScroll: true }); }
       }
-      isi();
+      isi(); ikuti(d, isi);
       d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
       d.addEventListener("close", function () { d.remove(); });
       document.body.appendChild(d); d.showModal(); (d.querySelector('[aria-pressed="true"]') || tutup).focus();
@@ -232,9 +242,9 @@
     var app = document.getElementById("app");
     if (app && o.hias && g.MutationObserver) new MutationObserver(hias).observe(app, { childList: true, subtree: true });
     g.addEventListener("gm-semeja", pasang);
-    if (g.GameCap) g.GameCap.belanja().then(function (h) { if (h) { capServer = h.total; pasang(); } });
+    if (g.GameCap) g.GameCap.belanja().then(function (h) { if (h) { capServer = h.total; pasang(); kabari(); } });
     return { pasang: pasang, buka: buka };
   }
-  var api = { terbuka: terbuka, pilih: pilih, efekAktif: efekAktif, fase: fase, dekat: dekat, hak: hak, buat: buat, ARENA: ARENA, EFEK: EFEK, contohArena: contohArena };
+  var api = { terbuka: terbuka, pilih: pilih, efekAktif: efekAktif, fase: fase, dekat: dekat, hak: hak, ikuti: ikuti, kabari: kabari, buat: buat, ARENA: ARENA, EFEK: EFEK, contohArena: contohArena };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else g.GameKosmetik = api;
 })(typeof window !== "undefined" ? window : globalThis);

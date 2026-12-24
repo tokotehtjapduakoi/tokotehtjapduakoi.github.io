@@ -294,7 +294,7 @@
     var bar = R.el("div", "gm-dialog-aksi"); tutup.type = "button"; tutup.onclick = function () { d.close(); }; bar.append(tutup); d.append(bar);
     if (G) { d.scrollTop = gulir; (G === G_ARENA ? dA : dB).querySelector('[data-kos="' + a.id + '"]').focus({ preventScroll: true }); }
     }
-    isi();
+    isi(); window.GameKosmetik.ikuti(d, isi);
     d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
     d.addEventListener("close", function () { d.remove(); });
     document.body.appendChild(d); d.showModal(); (d.querySelector('[aria-pressed="true"]') || tutup).focus();
@@ -754,7 +754,7 @@
   var undangan = GD ? GD.rapikan(new URLSearchParams(location.search).get("ruang")) : "";
   if (location.hash === "#main" || location.search) { try { history.replaceState(null, "", location.pathname); } catch (e) {} }
   pasangArena();
-  if (window.GameCap) GameCap.belanja().then(function (h) { if (h) { CAP_SERVER = h.total; pasangArena(); } });
+  if (window.GameCap) GameCap.belanja().then(function (h) { if (h) { CAP_SERVER = h.total; pasangArena(); window.GameKosmetik.kabari(); } });
   lobi();
   if (undangan.length === 5) masukRuang(undangan, false);
 })();

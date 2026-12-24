@@ -21,6 +21,7 @@ def cek(ok, pesan):
 
 
 def rapi(pg, nama, akar="#app"):
+    if akar.startswith("dialog"): pg.evaluate("a => Promise.all(document.querySelector(a).getAnimations().map(x => x.finished))", akar)  # dialog membesar saat dibuka: ukur sesudah diam
     u = pg.evaluate(UKURAN, akar)
     cek(u["lebar"] <= 0 and u["dalam"] <= 0 and not u["tombol"] and not u["teks"], f"{nama}: tidak melebar, tombol >= 44, teks >= 14 {'' if u['lebar'] <= 0 and u['dalam'] <= 0 and not u['tombol'] and not u['teks'] else u}")
     if GAMBAR: GAMBAR.mkdir(parents=True, exist_ok=True); pg.screenshot(path=str(GAMBAR / f"{nama}.png"))
@@ -40,12 +41,15 @@ def buka(br, game, lebar, tinggi, tema, k, alamat="", siap="", **lain):
     ctx = br.new_context(viewport={"width": lebar, "height": tinggi}, color_scheme=tema, has_touch=True, **lain); k.setdefault("baca", 0)
     ctx.add_init_script("for(const x of ['dm','es','ct','jd','ld','bk','ll','psg','pk','sl','sd','ut','ck','gp','wk','jm','prk'])localStorage.getItem(x+'-tutor')||localStorage.setItem(x+'-tutor','1');" + ("" if k.get("tamu") else sesi(k.get("uid", UID))) + siap)
 
+    tunda = k.setdefault("tunda", [])
+
     def jawab(r):
         u, m = r.request.url, re.search(r"/rest/v1/rpc/(\w+)", r.request.url)
         if k.get("putus"): return r.abort()
         if r.request.method == "OPTIONS": return r.fulfill(status=200, headers=KEPALA)
         if "/kk_cap_log" in u:
             k["baca"] += 1
+            if k.get("lambat"): return tunda.append((r, u))
             if r.request.method == "HEAD": return r.fulfill(status=200, headers={**KEPALA, "content-range": f"*/{k['cap']}"})
             at = k.get("nota") is not None and datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=k["nota"])
             return r.fulfill(status=200, content_type="application/json", headers=KEPALA, body=json.dumps([{"at": at.isoformat()}] if at else []))
@@ -108,6 +112,11 @@ def bagian_semua(br):
     for g in ("balik-kartu cangkulan catur congklak dam empat-sejajar gaple jendral juragan-mahakam lima-lampion ludo pasangan perang-kapal petak-kolam solitaire sudoku ular-tangga warna-kedai").split():
         k = dict(cap=0, nota=2); pg = buka(br, g, 320, 568, "light", k); tampilan(pg); n = pg.locator("[data-kos]").count()
         pg.locator("[data-kos]").nth(3).click(); rapi(pg, f"4-{g}", "dialog[open]"); cek(n >= 6 and pg.locator("[data-kos][aria-disabled]").count() == 0 and re.search(r"(gm|ct)-a-daun", badan(pg)) and not pg.galat, f"{g}: semua terbuka, bisa dipilih, 0 galat {pg.galat[:2]}"); pg.context.close()
+    for g in ("dam", "catur"):  # jawaban server datang sesudah dialog dibuka
+        k = dict(cap=0, nota=2, lambat=True); pg = buka(br, g, 390, 844, "dark", k); tampilan(pg); awal = pg.locator("[data-kos][aria-disabled]").count(); pg.locator("[data-kos]").nth(2).focus(); k["lambat"] = False
+        at = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=2)).isoformat()
+        for r, u in k["tunda"]: r.fulfill(status=200, content_type="application/json", headers={**KEPALA, "content-range": "*/0"}, body="" if r.request.method == "HEAD" else json.dumps([{"at": at}]))
+        pg.wait_for_timeout(3500); cek(awal > 0 and pg.locator("[data-kos][aria-disabled]").count() == 0 and pg.evaluate("[...document.querySelectorAll('[data-kos]')].indexOf(document.activeElement)") == 2 and not pg.galat, f"{g}: nota datang terlambat, dialog yang terbuka ikut terbuka, fokus tetap {awal, pg.galat[:2]}"); pg.context.close()
     k = dict(cap=0, putus=True); pg = buka(br, "dam", 390, 844, "dark", k); tampilan(pg); cek(pg.locator(".gm-kos-coba").count() > 0 and not [x for x in pg.galat if x.startswith("PAGE")], "sinyal putus: dialog tetap jalan, tidak ada galat halaman"); pg.context.close()
 
 

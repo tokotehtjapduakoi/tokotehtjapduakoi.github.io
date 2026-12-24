@@ -93,6 +93,13 @@ test("sinyal putus: saat dibuka = terkunci tanpa galat; di tengah masa nota = ha
   jamHp = T0 + 24 * JAM; assert.equal(await G.GameJatah.bebas(), null, "tetapi tidak melewati batasnya");
   S.uid = "u2"; jamHp = T0 + JAM; assert.equal(await G.GameJatah.bebas(), null, "akun lain tidak mewarisi");
 });
+test("pembacaan pertama gagal: ditanya lagi saat dialog dibuka, dan hanya kalau memang gagal", async () => {
+  S.nota = T0 - JAM; S.galat = true; const { K, H } = await buka(0); assert.equal(H.boleh(D[2]), false); S.galat = false; const n = S.baca;
+  const dialog = { addEventListener() {}, querySelectorAll: () => [], querySelector: () => ({ focus() {} }) }; let isi = 0;
+  K.ikuti(dialog, () => isi++); for (let i = 0; i < 12; i++) await lewat();
+  assert.equal(S.baca, n + 1); assert.equal(H.boleh(D[2]), true); assert.equal(isi, 1, "isi dialog diperbarui");
+  K.ikuti(dialog, () => {}); for (let i = 0; i < 12; i++) await lewat(); assert.equal(S.baca, n + 1, "sesudah berhasil tidak membaca lagi");
+});
 test("satu pembacaan dipakai bersama lobi, dialog, dan tombol mulai yang berdekatan", async () => {
   S.nota = T0 - JAM; await buka(0); await G.GameJatah.cek("dam"); await G.GameJatah.pakai("dam"); assert.equal(S.baca, 1);
   jamHp += 10e3; await G.GameJatah.cek("dam"); assert.equal(S.baca, 2, "lewat 10 detik membaca lagi");

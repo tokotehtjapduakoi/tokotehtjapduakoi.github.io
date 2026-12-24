@@ -47,18 +47,20 @@
           .then(function (r) {
             if (r.error) throw r.error;
             var w = r.data && r.data[0] && Date.parse(r.data[0].at), s = w && w + SEHARI > t ? w + SEHARI : null;
-            if (!o) ingat = { u: u, sampai: s };
+            if (!o) { ingat = { u: u, sampai: s }; putus = false; }
             return s;
           });
       });
-    }).catch(function () { return !o && ingat && ingat.u === u && ingat.sampai > jam() ? ingat.sampai : null; });
+    }).catch(function () { if (!o) putus = true; return !o && ingat && ingat.u === u && ingat.sampai > jam() ? ingat.sampai : null; });
   }
   // Untuk halaman game: lobi, dialog Tampilan, dan tombol mulai yang berdekatan memakai satu pembacaan yang sama.
-  var baru = null;
+  var baru = null, putus = false; // putus = pembacaan terakhir gagal (sinyal)
   function bebas() {
-    var t = Date.now(); if (baru && t >= baru.t && t - baru.t < 10000) return baru.j;
-    baru = { t: t, j: bebasSampai() }; return baru.j;
+    var t = Date.now(); if (baru && !putus && t >= baru.t && t - baru.t < 10000) return baru.j;
+    putus = false; baru = { t: t, j: bebasSampai() }; return baru.j;
   }
+  // Saat dialog Tampilan dibuka: tanya lagi hanya kalau pembacaan terakhir gagal, supaya yang sudah klaim tidak melihat semuanya terkunci.
+  function ulang() { return putus ? bebas() : Promise.resolve(null); }
 
   // Promise<{ boleh, bebas, sisa, sampai }>. Tidak mengubah apa pun.
   function cek(game, o) {
@@ -155,6 +157,6 @@
     return h.sisa > 0 ? "Main gratis hari ini: sisa " + h.sisa + " dari " + GRATIS + "." : "Main gratis hari ini sudah habis. Besok terisi lagi.";
   }
 
-  var api = { GRATIS: GRATIS, cek: cek, pakai: pakai, kirim: kirim, kirimAntre: kirimAntre, tandai: tandai, juara: juara, teksSisa: teksSisa, bebasSampai: bebasSampai, bebas: bebas, jam: jam, pukul: pukul, hariWita: hariWita };
+  var api = { GRATIS: GRATIS, cek: cek, pakai: pakai, kirim: kirim, kirimAntre: kirimAntre, tandai: tandai, juara: juara, teksSisa: teksSisa, bebasSampai: bebasSampai, bebas: bebas, ulang: ulang, jam: jam, pukul: pukul, hariWita: hariWita };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else g.GameJatah = api;
 })(typeof window !== "undefined" ? window : globalThis);
