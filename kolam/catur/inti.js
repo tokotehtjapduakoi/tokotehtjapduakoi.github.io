@@ -188,6 +188,21 @@
       benteng: tanda === 2 ? (ke > dari ? [ke + 1, ke - 1] : [ke - 2, ke + 1]) : null, skak: s.skak, selesai: s.selesai };
   }
   function menyerah(s, p) { if (s.selesai) return false; s.selesai = true; s.pemenang = 3 - p; s.sebab = "menyerah"; return true; }
+  // Bidak w masih mungkin mematikan raja lawan dengan rangkaian langkah sah apa pun? (aturan waktu habis; patokan sama dengan Lichess)
+  function bisaMematikan(b, w) {
+    let kuda = 0, gajah = 0, terang = 0, lk = 0, lpb = 0, lg = [0, 0];
+    for (let i = 0; i < 64; i++) {
+      const t = jenis(b[i]), warnaPetak = ((i >> 3) + i) & 1; if (!t || t === K) continue;
+      if (warna(b[i]) === w) { if (t === P || t === R || t === Q) return true; if (t === N) kuda++; else { gajah++; terang += warnaPetak; } }
+      else if (t === P || t === N) lk++; else if (t === B) lg[warnaPetak]++; else if (t === R) lpb++;
+    }
+    if (kuda + gajah === 0) return false;
+    if (kuda && gajah || kuda > 1 || terang > 0 && terang < gajah) return true;
+    if (kuda) return lk + lpb + lg[0] + lg[1] > 0;              // satu Kuda butuh bidak lawan yang menghalangi rajanya sendiri
+    return lk > 0 || lg[terang ? 0 : 1] > 0;                    // Gajah sewarna butuh Pion, Kuda, atau Gajah lawan di petak warna lain
+  }
+  // Waktu p habis: lawannya menang, kecuali bidaknya tidak mungkin lagi mematikan (remis).
+  function waktuHabis(s, p) { if (s.selesai) return false; s.selesai = true; s.pemenang = bisaMematikan(s.papan, 3 - p) ? 3 - p : 0; s.sebab = "waktu"; return true; }
   // Bangun ulang dari daftar kode langkah (lanjut setelah muat ulang, urungkan, dan nanti lawan member). Daftar rusak atau diubah = null.
   function dariLangkah(langkah) {
     if (!Array.isArray(langkah) || langkah.length > 1200) return null;
@@ -325,7 +340,7 @@
     return urai(s, terbaik);
   }
 
-  const api = { CONFIG, NAMA, AWAL, warna, jenis, baru, dariFEN, langkahSah, jalan, menyerah, dariLangkah, urungkan, perft, skak, rajaDi, terserang, bahanKurang, nilai, langkahKomputer };
+  const api = { CONFIG, NAMA, AWAL, warna, jenis, baru, dariFEN, langkahSah, jalan, menyerah, bisaMematikan, waktuHabis, dariLangkah, urungkan, perft, skak, rajaDi, terserang, bahanKurang, nilai, langkahKomputer };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CaturInti = api;
 })(typeof window !== "undefined" ? window : globalThis);

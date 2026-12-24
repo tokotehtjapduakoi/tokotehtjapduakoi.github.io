@@ -159,8 +159,9 @@
     if (kini - (terakhir[apa] || 0) < JEDA[apa]) return; terakhir[apa] = kini;
     var u = ukur(); if (u.w) f(titik(), u);
   }
+  // "detik" = hitungan akhir jam.js: bunyinya sama dengan langkah, tetapi bukan langkah.
   ["tik", "taruh", "bagus", "menang"].forEach(function (b) {
-    var asli = R.Bunyi[b]; R.Bunyi[b] = function () { asli.apply(this, arguments); var a = reaksi(b, !!titik()); if (a) jalankan(a); };
+    var asli = R.Bunyi[b]; R.Bunyi[b] = function () { asli.apply(this, arguments); var a = arguments[1] !== "detik" && reaksi(b, !!titik()); if (a) jalankan(a); };
   });
   doc.addEventListener("pointerdown", function (e) {
     if (!bingkai || !bingkai.contains(e.target)) { sentuh = null; return; }

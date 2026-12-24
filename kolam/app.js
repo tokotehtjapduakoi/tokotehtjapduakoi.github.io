@@ -753,7 +753,12 @@ const DAY=864e5;
 async function loadBoard(){const now=new Date(),prev=new Date(now.getFullYear(),now.getMonth()-1,1);
   const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-01";
   const [a,b]=await Promise.all([rpc("kk_board"),rpc("kk_board",{p_month:iso(prev)})]);board={now:a,prev:b,prevName:prev.toLocaleDateString("id-ID",{month:"long",year:"numeric"})}}
-function vPeringkat(){if(!board){loadBoard().then(render).catch(e=>toast(errMsg(e)));return header()+`<section class="card"><h2>Kolam Kehormatan</h2>${G.pemuat?G.pemuat("Menghitung peringkat…"):`<p class="small muted">Memuat peringkat…</p>`}</section>`}
+let juaraSisi="kolam"; // tab Juara: "kolam" = Kolam Kehormatan (poin & koleksi), "game" = Papan Juara game
+const adaPapanGame=()=>!!(window.RakGame&&RakGame.papan&&window.PapanJuara);
+const segJuara=()=>adaPapanGame()?`<div class="seg seg-juara" role="group" aria-label="Pilih papan juara">${[["kolam","Kolam"],["game","Game"]].map(([k,l])=>`<button type="button" data-sisi="${k}" aria-pressed="${k===juaraSisi}">${l}</button>`).join("")}</div>`:"";
+if(window.RakGame)RakGame.keJuara=()=>{juaraSisi="game";if(tab!=="peringkat"){if(!(history.state&&history.state.tab))history.replaceState({tab},"");history.pushState({tab:"peringkat"},"")}tab="peringkat";render();scrollTo(0,0)}; // replaceState: datang langsung dari ?tab=game, tombol kembali tetap pulang ke Game
+function vPeringkat(){if(juaraSisi==="game"&&adaPapanGame())return header()+segJuara()+RakGame.papan(sb,G.pemuat?G.pemuat("Memuat Papan Juara…"):"");
+  if(!board){loadBoard().then(render).catch(e=>toast(errMsg(e)));return header()+segJuara()+`<section class="card"><h2>Kolam Kehormatan</h2>${G.pemuat?G.pemuat("Menghitung peringkat…"):`<p class="small muted">Memuat peringkat…</p>`}</section>`}
   const now=new Date(),end=new Date(now.getFullYear(),now.getMonth()+1,1),left=Math.ceil((end-now)/DAY),bln=now.toLocaleDateString("id-ID",{month:"long",year:"numeric"}),start=new Date(now.getFullYear(),now.getMonth(),1).getTime();
   const fmtDur=t=>{t=new Date(t).getTime();const d=Math.floor((t-start)/DAY),h=Math.floor((t-start)%DAY/36e5);return `${d} hari ${h} jam`};
   const N=board.now.total_cards||12;
@@ -763,14 +768,15 @@ function vPeringkat(){if(!board){loadBoard().then(render).catch(e=>toast(errMsg(
   const val=r=>lbCat==="koleksi"?(r.t?`<span style="color:var(--koi)">${N}/${N}</span><div class="small muted" style="font-family:var(--f-body);font-weight:500">lengkap dalam ${fmtDur(r.t)}</div>`:`${r.v}/${N}`):`${r.v} <span class="small muted">poin</span>`;
   const desc={tukar:"Poin yang ditukar bulan ini.",koleksi:`Paling cepat lengkap ${N} koi bulan ini.`}[lbCat];
   const top=k=>{const r=(board.prev[k]||[])[0];return r?esc(r.n):"–"};
-  return header()+`<section class="card"><div class="row"><h2>Kolam Kehormatan</h2><span class="pill wait">reset ${left} hari lagi</span></div>
+  return header()+segJuara()+`<section class="card"><div class="row"><h2>Kolam Kehormatan</h2><span class="pill wait">reset ${left} hari lagi</span></div>
   <div class="prize"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 9h20l-2.4 24a2 2 0 0 1-2 1.8H14.4a2 2 0 0 1-2-1.8z" fill="#F6EFDF" stroke="#1F2A25" stroke-width="2"/><path d="M9 9h22M22 9l3-6" stroke="#1F2A25" stroke-width="2" stroke-linecap="round"/><path d="M12 17h16" stroke="#C9A24B" stroke-width="3"/></svg><span>Juara 1 tiap kategori dapat <b>1 minuman gratis</b>. Papan kembali ke nol tiap tanggal 1.</span></div><p class="small muted">${bln}</p>
   <div class="seg" role="group" aria-label="Kategori">${[["tukar","Penukar"],["koleksi","Kolektor"]].map(([k,l])=>`<button type="button" data-c="${k}" aria-pressed="${k===lbCat}">${l}</button>`).join("")}</div>
   <p class="small">${desc}</p>
   <div>${rows.map((r,i)=>`<div class="lb ${r.me?"me":""}"><div class="rk">${i<3?`<span class="medal" style="background:${med[i]}">${i+1}</span>`:i+1}</div><div>${r.me&&S.avatar?`<img src="${esc(S.avatar)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px;border:2px solid var(--gold)">`:""}<b>${esc(r.n)}${r.me?" (kamu)":""}</b>${i===0&&(r.v>0)?`<div class="small" style="color:var(--t-tarik)">Calon pemenang minuman gratis</div>`:""}</div><div class="v" style="text-align:right">${val(r)}</div></div>`).join("")}</div>
   <p class="small muted">Sembunyikan namamu di tab Akun.</p></section>
   <section class="card info"><h2>Juara ${board.prevName}</h2><div class="small" style="display:grid;gap:4px"><div>Penukar terbanyak: <b>${top("tukar")}</b></div><div>Kolektor tercepat: <b>${top("koleksi")}</b></div></div><p class="small muted">Pemenang diumumkan di Story Instagram setiap tanggal 1.</p></section>`}
-function bindPeringkat(){document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{lbCat=b.dataset.c;render()})}
+function bindPeringkat(){document.querySelectorAll(".seg button[data-c]").forEach(b=>b.onclick=()=>{lbCat=b.dataset.c;render()});
+  document.querySelectorAll("[data-sisi]").forEach(b=>b.onclick=()=>{juaraSisi=b.dataset.sisi;render();const s=document.querySelector(`[data-sisi="${juaraSisi}"]`);if(s)s.focus()})}
 
 /* lokasi & jam dari config situs utama (../config.js), kosong kalau belum diisi */
 function vToko(){const C=((window.KOI_CONFIG||{}).cabang||[]).filter(c=>c.status==="buka");if(!C.length)return "";
@@ -792,10 +798,12 @@ function vAkun(){return header()+vLevel()+vSahabat()+vKodePromo()+vKabarAkun()+v
   <label for="np">PIN baru (6 angka)<input id="np" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
   <label for="np2">Ulangi PIN baru<input id="np2" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
   <button type="button" class="btn" id="cp">Ganti PIN</button></section>`}
+  ${akunEmail()||!adaGoogle()?"":S.kontak&&S.kontak.email?`<section class="card info"><h2>Google tersambung</h2><p class="small muted">Masuk dari HP mana pun dengan <b>${esc(S.kontak.email)}</b>. Nomor HP + PIN tetap bisa dipakai.</p></section>`
+    :MG.dalamAplikasi(navigator.userAgent)?"":`<section class="card"><h2>Sambungkan Google</h2><p class="small muted">Supaya lain kali masuk tanpa PIN. Kartu, poin, dan voucher tetap di akun ini. Yang kami terima hanya nama dan email.</p>${MG.tombol("google-sambung","Sambungkan dengan Google")}</section>`}
   ${akunEmail()?"":`<section class="card info"><h2>Lupa PIN?</h2><p class="small muted">Chat toko dari nomor yang terdaftar, PIN direset pemilik.</p>
   <a class="btn ghost" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink("Halo Toko Teh Tjap Dua Koi! Aku mau reset PIN Kolam Koi untuk nomor 0"+S._phone.slice(2))}">Chat WhatsApp toko</a></section>`}
   ${vToko()}
-  <section class="card info"><h2>Data & privasi</h2><p class="small muted">Datamu tidak dijual atau dibagikan.</p>
+  <section class="card info"><h2>Data & privasi</h2><p class="small muted">Datamu tidak dijual. <a href="../privasi/">Baca kebijakan privasi</a></p>
   <details class="lipat"><summary>Apa saja yang disimpan</summary><p class="small muted">${akunEmail()?"Email, nama lengkap, nama panggilan, nomor WhatsApp (kalau diisi)":"Nomor HP, nama panggilan, PIN (terenkripsi, toko pun tidak bisa melihatnya)"}, kartu, poin, voucher, dan nomor nota yang kamu klaim.</p></details>
   <a class="btn ghost" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink("Halo Toko Teh Tjap Dua Koi! Aku mau HAPUS akun Kolam Koi "+kontakTeks()+". Aku paham kartu, poin, dan voucher ikut hilang.")}">Minta hapus akun lewat WhatsApp</a></section>
   <section class="card info"><h2>Aturan</h2><details class="lipat"><summary>Baca 9 aturan</summary><ul class="small syarat">
@@ -805,7 +813,7 @@ function bindUltah(){const nt=$("ul-nanti");if(nt)nt.onclick=()=>{try{localStora
     if(v.y!==null&&!/^\d{4}$/.test(String(v.y)))return toast("Tahun 4 angka, atau kosongkan.");us.disabled=true;
     try{await rpc("kk_ultah_set",{p_tanggal:v.t,p_bulan:v.b,p_tahun:v.y});await loadUltah();toast("Ulang tahun tersimpan.");render()}catch(e){us.disabled=false;toast(errMsg(e))}};
   const uc=$("ulc");if(uc)uc.onclick=async()=>{uc.disabled=true;try{const up=ultah&&ultah.voucher,n=await rpc("kk_ultah_claim");await loadMe();await loadUltah();G.centang();toast(`Hadiah ulang tahun masuk: ${[n>0?n+" tarikan bonus (tab Tarik)":"",up?"voucher di Hadiahku (tunjukkan ke kasir)":""].filter(Boolean).join(" + ")}.`);render()}catch(e){uc.disabled=false;toast(errMsg(e))}};}
-function bindAkun(){bindPel();cekNotif();if(!ultah)loadUltah().then(()=>{const b=$("ultah-box");if(ultah&&b){b.innerHTML=vUltah();bindUltah()}});bindUltah();
+function bindAkun(){ikatGoogle("google-sambung","sambung");bindPel();cekNotif();if(!ultah)loadUltah().then(()=>{const b=$("ultah-box");if(ultah&&b){b.innerHTML=vUltah();bindUltah()}});bindUltah();
   $("sv").onclick=G.bungkus($("sv"),async()=>{const n=$("nn").value.trim();if(!n){G.goyang($("nn"));return toast("Nama panggilan tidak boleh kosong.")}
     try{await rpc("kk_update_profile",{p_nickname:n,p_show:$("show").checked});await loadMe();board=null;toast("Tersimpan.");render()}catch(e){toast(errMsg(e))}});
   const bpin=$("bp-pin");if(bpin)bpin.onclick=G.bungkus(bpin,async()=>{const np=$("np").value.trim();
@@ -840,7 +848,7 @@ const heroIkan=()=>["kohaku","showa","ogon"].map((v,i)=>`<div class="ikan i${i+1
 const LOGO_KOI=`<div class="logo-yy" role="img" aria-label="Logo Toko Teh Tjap Dua Koi">${[["terang",380,205],["gelap",330,195]].map(([n,w,h])=>`<div class="ky ${n}"><img class="ekor" src="../assets/koi/logo-koi-${n}.webp" alt="" width="${w}" height="${h}"><img class="kepala" src="../assets/koi/logo-koi-${n}.webp" alt="" width="${w}" height="${h}"></div>`).join("")}</div>`;
 const heroAir=()=>`<div class="hero-air" aria-hidden="true"><div class="cahaya"></div>${[1,2,3].map(i=>`<span class="riak r${i}"></span>`).join("")}${heroIkan()}</div>`;
 let airIO=null;
-function airHero(){const h=document.querySelector(".hero");if(airIO)airIO.disconnect();if(!h||!("IntersectionObserver"in window))return;
+function airHero(){const h=document.querySelector(".hero");if(airIO)airIO.disconnect();if(h&&window.AirKolam)AirKolam.pasang(h);if(!h||!("IntersectionObserver"in window))return;
   airIO=new IntersectionObserver(es=>es.forEach(e=>h.classList.toggle("diam",!e.isIntersecting)));airIO.observe(h)}
 function vCaraMain(){return `<section class="card cara"><h2>Cara main</h2>
   <div class="contoh" aria-label="Contoh kartu yang bisa kamu dapat">${[["kohaku","Biasa"],["api","Langka"],["matahari","Emas"]].map(([id,l])=>`<figure>${cardHTML(byId[id])}<figcaption>${l}</figcaption></figure>`).join("")}</div>
@@ -855,8 +863,34 @@ function vHero(d){
   ${RULE.perk&&RULE.perk.length?`<p class="small">Perk tiap minggu: ${RULE.perk.map(x=>`${HARI[x.hari]} ${esc(x.judul.toLowerCase())}`).join(" · ")}.</p>`:""}
   ${URL_REF?`<p class="small" style="background:var(--gold);color:#1b1408;padding:10px 12px;border-radius:12px;border:2px solid var(--ink)">Kamu diajak teman! Daftar dengan kode <b>${esc(URL_REF)}</b>, lalu belanja minimal Rp20.000: dapat <b>es teh gratis</b> + 5 cap gratis.</p>`:""}</section>`}
 function vFormAuth(d){return cara==="email"?vFormEmail(d):vFormHp(d)}
+/* ===== Tahap 40: Google (masuk-google.js). Tombol hanya tampil kalau Client ID terisi; di browser Instagram/TikTok Google menolak masuk, jadi diganti petunjuk. ===== */
+const MG=window.MasukGoogle||null,adaGoogle=()=>!!(MG&&CFG.googleClientId);
+function vGoogle(){if(!adaGoogle())return "";
+  if(MG.dalamAplikasi(navigator.userAgent))return `<p class="small info-google">Kamu membuka ini di dalam aplikasi lain. Masuk pakai kode email di sini, atau buka menu ⋯ lalu pilih <b>Buka di browser</b> untuk memakai Google.</p>`;
+  return MG.tombol("google","Lanjutkan dengan Google")+`<p class="atau" aria-hidden="true"><span>atau</span></p>`}
+function ikatGoogle(id,mode){const b=$(id);if(!b)return;b.onclick=async()=>{if(b.disabled)return;b.disabled=true;b.querySelector("span").textContent="Membuka Google…";
+  try{await MG.mulai(CFG.googleClientId,mode)}catch(e){toast("Google belum bisa dibuka. Pakai kode email dulu, ya.");render()}}}
+addEventListener("pageshow",e=>{if(e.persisted&&(!S||tab==="akun"))render()}); // kembali dari Google lewat tombol Back: tombol hidup lagi
+// Halaman asal (game, booth) sesudah berhasil masuk. Nota yang menunggu diklaim lebih dulu.
+function pulang(){if(!MG||kodeTertunda())return false;const p=MG.asal();if(!p)return false;location.replace(p);return true}
+async function hasilGoogle(h){
+  if(h.galat){toast(h.galat);return}
+  if(h.mode==="sambung")return sambungGoogle(h);
+  const {data,error}=await sb.auth.signInWithIdToken({provider:"google",token:h.token,nonce:h.nonce});
+  if(error||!data.user){toast("Google belum bisa dipakai masuk. Coba lagi, atau pakai kode email.");return}
+  const u=data.user,m=u.user_metadata||{};phone=draf.email=(u.email||"").toLowerCase();
+  if(phone.endsWith("@member.tjapduakoi.id"))phone=phone.split("@")[0]; // Google yang disambungkan ke akun nomor HP lama
+  if(await loadMe()){if(pulang())return;tab="tarik";G.centang();toast("Selamat datang lagi, "+S.name+"!");return}
+  Object.assign(draf,{google:true,nama:String(m.full_name||m.name||"").replace(/\s+/g," ").trim().slice(0,60),panggilan:"",wa:""});cara="email";langkah="nama";authMode="daftar"}
+/* Member nomor HP: sesi akun lama tetap di sb. Google masuk lewat klien sementara yang tidak disimpan, jadi batal di tengah tidak mengeluarkan siapa pun. */
+async function sambungGoogle(h){if(!S){toast("Masuk ke akunmu dulu, lalu sambungkan Google di tab Akun.");return}tab="akun";
+  const t=await rpc("kk_sambung_mulai"),k=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:"kolamkoi-sambung"}});
+  const a=await k.auth.signInWithIdToken({provider:"google",token:h.token,nonce:h.nonce});if(a.error)throw new Error("Google belum tersambung. Coba lagi sebentar lagi.");
+  const r=await k.rpc("kk_sambung_selesai",{p_tiket:t});if(r.error)throw r.error;
+  await loadMe();G.centang();toast("Google tersambung. Lain kali cukup ketuk Lanjutkan dengan Google.")}
 function vFormHp(d){return `<section class="card"><div class="seg" role="group" aria-label="Pilih"><button type="button" data-m="masuk" aria-pressed="${!d}">Masuk</button><button type="button" data-m="daftar" aria-pressed="${d}">Daftar baru</button></div>
   ${RULE.sambutan&&d?`<p class="sambut-banner"><b>Hadiah gabung (sampai ${esc(tglTeks(RULE.sambutan.sambutan_sampai))}):</b> ${isiSambutan(RULE.sambutan)}.</p>`:""}
+  ${vGoogle()}
   <form id="af" style="display:grid;gap:12px" novalidate>
   ${d?`<label for="nk">Nama panggilan<input id="nk" class="txt" style="text-transform:none" maxlength="24" autocomplete="nickname" placeholder="mis. Rina K." required></label>`:""}
   <label for="hp">Nomor HP (WhatsApp)<input id="hp" class="txt" inputmode="tel" autocomplete="tel" placeholder="0812 3456 7890" required></label>
@@ -878,8 +912,8 @@ function vEmBantu(){const E=window.EmailCepat;if(!E)return "";const v=draf.email
 function vNamaIsi(){const pg=draf.panggilan||panggilDari(draf.nama);return `
   <label for="nl">Nama lengkap<input id="nl" class="txt" style="text-transform:none" maxlength="60" autocomplete="name" placeholder="mis. Rina Putri Lestari" value="${esc(draf.nama)}" required></label>
   <p class="small muted bantu">Supaya kasir tidak tertukar kalau ada nama yang sama. Satu kata juga boleh.</p>
-  <p class="small panggil" id="pg-baris">Dipanggil: <b id="pg-teks">${esc(pg||"…")}</b> <button type="button" class="tautan" id="pg-ubah">ubah</button></p>
-  <label for="pg" id="pg-isi" hidden>Nama panggilan<input id="pg" class="txt" style="text-transform:none" maxlength="24" autocomplete="nickname" value="${esc(draf.panggilan)}"></label>
+  <p class="small panggil" id="pg-baris"${draf.google?" hidden":""}>Dipanggil: <b id="pg-teks">${esc(pg||"…")}</b> <button type="button" class="tautan" id="pg-ubah">ubah</button></p>
+  <label for="pg" id="pg-isi"${draf.google?"":" hidden"}>Nama panggilan<input id="pg" class="txt" style="text-transform:none" maxlength="24" autocomplete="nickname" value="${esc(draf.google?pg:draf.panggilan)}"></label>
   <label for="wa">No. WhatsApp <span class="muted">(boleh kosong)</span><input id="wa" class="txt" inputmode="tel" autocomplete="tel" placeholder="0812 3456 7890" value="${esc(draf.wa)}"></label>`}
 function vFormEmail(d){
   if(langkah==="kode")return `<section class="card cek-email" aria-live="polite"><h2>Cek emailmu</h2>
@@ -890,9 +924,11 @@ function vFormEmail(d){
     <p class="small">Tidak ada di Kotak Masuk? Cek folder Spam atau Promosi.</p></section>`;
   if(langkah==="nama")return `<section class="card"><h2>Satu langkah lagi</h2><p class="small muted">Email <b>${esc(draf.email)}</b> sudah benar. Isi namamu untuk kartu member.</p>
     <form id="nf" style="display:grid;gap:12px" novalidate>${vNamaIsi()}<button class="btn gold" id="nb" type="submit">Simpan & masuk</button></form>
+    ${draf.google?`<p class="small info-google">Dulu daftar pakai nomor HP? Pilih <b>Pakai email lain</b>, masuk pakai nomor + PIN, lalu sambungkan Google di tab Akun. Kartu dan poinmu tetap di akun lama.</p>`:""}
     <p class="ganti-cara"><button type="button" class="tautan" id="em-lain">Pakai email lain</button></p></section>`;
   return `<section class="card"><div class="seg" role="group" aria-label="Pilih"><button type="button" data-m="masuk" aria-pressed="${!d}">Masuk</button><button type="button" data-m="daftar" aria-pressed="${d}">Daftar baru</button></div>
   ${RULE.sambutan&&d?`<p class="sambut-banner"><b>Hadiah gabung (sampai ${esc(tglTeks(RULE.sambutan.sambutan_sampai))}):</b> ${isiSambutan(RULE.sambutan)}.</p>`:""}
+  ${vGoogle()}
   <form id="ef" style="display:grid;gap:12px" novalidate>
   <label for="em">Email kamu<input id="em" class="txt" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" style="text-transform:none" placeholder="mis. rina.putri@gmail.com" value="${esc(draf.email)}" required></label>
   <div id="em-bantu">${vEmBantu()}</div>
@@ -917,7 +953,7 @@ async function mintaKode(){let r;
 async function selesaiMasuk(d){phone=draf.email;let ok=await loadMe();
   if(!ok&&draf.nama){await rpc("kk_daftar_email",{p:{nama_lengkap:draf.nama,panggilan:draf.panggilan,wa:draf.wa,ref:URL_REF||""}});ok=await loadMe()}
   if(!ok){langkah="nama";authMode="daftar";render();return}
-  langkah="isi";tab="tarik";if(!kodeTertunda())G.centang();if(d||draf.nama)toast("Selamat datang di Kolam Koi, "+S.name+"!"+(S.ref.by?` Kamu diajak ${S.ref.by}.`:""));
+  langkah="isi";draf.google=false;if(pulang())return;tab="tarik";if(!kodeTertunda())G.centang();if(d||draf.nama)toast("Selamat datang di Kolam Koi, "+S.name+"!"+(S.ref.by?` Kamu diajak ${S.ref.by}.`:""));
   if(URL_REF)history.replaceState(null,"",location.pathname);render();setTimeout(klaimTertunda,0)}
 function bindEmail(){const d=authMode==="daftar";ikatNama();
   const ef=$("ef");if(ef){const em=$("em"),bt=$("em-bantu");
@@ -944,7 +980,7 @@ function bindEmail(){const d=authMode==="daftar";ikatNama();
     $("ganti-em").onclick=()=>{langkah="isi";render();const em=$("em");if(em)em.focus()}}
   const nf=$("nf");if(nf){nf.onsubmit=G.bungkus($("nb"),async e=>{e.preventDefault();if(busy||!ambilNama())return;busy=true;
       try{await selesaiMasuk(true)}catch(err){toast(errMsg(err))}finally{busy=false}});
-    $("em-lain").onclick=async()=>{await sb.auth.signOut().catch(()=>{});draf.email="";langkah="isi";render()}}}
+    $("em-lain").onclick=async()=>{await sb.auth.signOut().catch(()=>{});draf.email="";draf.google=false;langkah="isi";render()}}}
 
 /* Gabung tanpa sandi: HP membuat sandi acak panjang (tidak bisa ditebak, tidak disimpan); sesi login tersimpan di HP ini.
    Nomor HP unik di server, jadi daftar ganda ditolak. PIN dibuat belakangan (opsional) di tab Akun untuk masuk dari HP lain. */
@@ -954,6 +990,7 @@ function tandaiTanpaPin(ph){try{localStorage.setItem(KPIN(ph),"1")}catch(e){}}
 const tanpaPin=()=>{try{return localStorage.getItem(KPIN(S._phone))==="1"}catch(e){return false}};
 function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{authMode=b.dataset.m;langkah="isi";render();if(b.closest(".hero")){const f=$("af")||$("ef");if(f)f.scrollIntoView({block:"center"})}});
   document.querySelectorAll("[data-cara]").forEach(b=>b.onclick=()=>{cara=b.dataset.cara;langkah="isi";render();const f=$("af")||$("ef");if(f)f.scrollIntoView({block:"center"})});
+  ikatGoogle("google","masuk");
   if(cara==="email")return bindEmail();
   $("af").onsubmit=G.bungkus($("ab"),async e=>{e.preventDefault();if(busy)return;const d=authMode==="daftar",p=normPhone($("hp").value),pin=d?sandiAcak():$("pin").value.trim();
     if(!p){G.goyang($("hp"));return toast("Nomor HP belum benar. Contoh: 0812 3456 7890")}if(!d&&!/^\d{6}$/.test(pin)){G.goyang($("pin"));return toast("PIN harus 6 angka.")}
@@ -969,6 +1006,7 @@ function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=(
       else res=await sb.auth.signInWithPassword({email:mail(p),password:pin});
       if(res.error){if(/invalid login|credentials/i.test(res.error.message))throw new Error("Nomor HP atau PIN salah.");if(/not confirmed/i.test(res.error.message))throw new Error("Akun belum aktif. Chat toko lewat WhatsApp, ya.");throw res.error}
       phone=p;const ok=await loadMe();if(!ok){await sb.auth.signOut();throw new Error("Akun ini bukan akun member.")}
+      if(pulang())return;
       tab="tarik";if(!kodeTertunda())G.centang();if(d)toast("Selamat datang di Kolam Koi, "+nk+"!"+(S.ref.by?` Kamu diajak ${S.ref.by}.`:""));if(URL_REF)history.replaceState(null,"",location.pathname);render();setTimeout(klaimTertunda,0)}
     catch(err){toast(errMsg(err));G.goyang($("af"))}finally{busy=false;if(ab.isConnected){ab.disabled=false;ab.textContent=d?"Buat akun":"Masuk ke kolam"}}})}
 
@@ -1167,10 +1205,12 @@ function vGagalMuat(){return top()+`<section class="card"><h2>Kolam belum termua
 async function boot(){
   simpanKodeUrl();if(kodeTertunda()&&!URL_REF)authMode="daftar"; // scan struk: kemungkinan besar belum member
   if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}
-  sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-auth"},...(window.Gerak?{global:{fetch:Gerak.fetchBatas(20000)}}:{})}); // batas waktu jaringan: "Sinyal lemah, coba lagi."
+  sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-auth",detectSessionInUrl:false},...(window.Gerak?{global:{fetch:Gerak.fetchBatas(20000)}}:{})}); // batas waktu jaringan: "Sinyal lemah, coba lagi."
   $("app").innerHTML=G.pemuat?G.pemuat("Membuka kolam…"):`<p class="muted" style="text-align:center;padding:40px 0">Membuka kolam…</p>`;
   await loadRules();
-  await masukAwal();render();await klaimTertunda();
+  await masukAwal();const hg=MG&&MG.hasil;
+  if(hg){MG.hasil=null;try{await hasilGoogle(hg)}catch(e){toast(errMsg(e))}}else if(S&&MG)MG.asal(); // sudah masuk: tidak perlu diantar ke mana pun
+  render();await klaimTertunda();
   // Tombol Back HP: kembali ke tab sebelumnya, bukan keluar. Saat kartu sedang dibuka, Back diabaikan.
   addEventListener("popstate",e=>{if(!S)return;if(document.querySelector(".reveal:not(.keluar)")){history.pushState({tab},"");return}
     const k=(e.state&&e.state.tab)||"tarik";if(!TABS.some(([x])=>x===k))return;tab=k;sel={};render()});

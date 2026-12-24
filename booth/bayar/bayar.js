@@ -44,7 +44,7 @@ function kartuTiket(t){
 
 function render(){const a=$("app");
   if(!S.uid){a.innerHTML=kepala()+`<section class="card"><h2>Masuk dulu</h2><p>Tiket booth dibeli dengan akun member Kolam Koi.</p>
-    <a class="btn gold" href="../../kolam/">Masuk Kolam Koi</a><p class="small muted">Setelah masuk, buka lagi tautan ini atau tombol iPadBooth di Kolam Koi.</p></section>`;return}
+    <a class="btn gold" href="../../kolam/?kembali=${encodeURIComponent(location.pathname+(/^\?[\w=&.-]*$/.test(location.search)?location.search:""))}">Masuk Kolam Koi</a><p class="small muted">Setelah masuk, kamu langsung kembali ke halaman ini.</p></section>`;return}
   const i=S.info;if(!i){a.innerHTML=kepala()+(S.galat?`<section class="card"><p class="err" role="alert">${esc(S.galat)}</p><button class="btn ghost" id="ulang">Coba lagi</button></section>`:`<p class="muted" style="text-align:center">Memuat...</p>`);
     const u=$("ulang");if(u)u.onclick=muat;return}
   const tk=i.tickets||[],aktif=tk.filter(t=>t.status!=="dipakai"),bekas=tk.filter(t=>t.status==="dipakai").slice(0,5);

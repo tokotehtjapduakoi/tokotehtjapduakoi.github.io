@@ -35,8 +35,10 @@
     });
   }
   function isi(o) {
+    // sesudah masuk, Kolam mengantar kembali ke game ini (kolam/masuk-google.js memeriksa alamatnya)
+    var asal = "kembali=" + encodeURIComponent(location.pathname + (/^\?[\w=&.-]*$/.test(location.search) ? location.search : ""));
     return '<div class="pg"><div class="pg-adegan" aria-hidden="true">' + LATAR + '<div class="pg-benda">' + o.benda + "</div></div><h2>" + o.judul + "</h2>" + o.teks +
-      '<div class="pg-aksi"><a class="btn gold" href="../?daftar=1">Daftar gratis</a><a class="btn ghost" href="../?tab=game">Sudah punya akun? Masuk</a>' + (o.lain || "") + "</div></div>";
+      '<div class="pg-aksi"><a class="btn gold" href="../?daftar=1&amp;' + asal + '">Daftar gratis</a><a class="btn ghost" href="../?tab=game&amp;' + asal + '">Sudah punya akun? Masuk</a>' + (o.lain || "") + "</div></div>";
   }
   g.PintuKolam = { isi: isi, ubin: ubin, kartu: kartu };
 })(window);

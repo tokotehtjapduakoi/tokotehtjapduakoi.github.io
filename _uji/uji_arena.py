@@ -61,7 +61,7 @@ PERIKSA = """async ([sel, dunia]) => {
     lebar().forEach((x, i) => { if (l0[i] && (x[0] < l0[i][0] - .6 || x[1] < l0[i][1] - .6)) o.kecil++; }); o.kotak = Math.round(w().getBoundingClientRect().width - kotak0);
     w().scrollIntoView({ block: 'center' });
     for (const b of tombol()) { const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; if (y < 0 || y > innerHeight || x < 0 || x > innerWidth) continue; o.n++; const e = document.elementFromPoint(x, y); if (e && e.closest('.dn')) o.tutup++; }
-    const P = () => document.querySelectorAll('.dn-p').length; o.kalah = -P(); B.kalah(); o.kalah += P(); B.taruh(1); o.langkah = P() + document.querySelectorAll('.dn-on').length; B.bagus(); o.besar = P(); B.menang(); o.menang = P(); o.geser = Math.max(o.geser, document.documentElement.scrollWidth - innerWidth);
+    const P = () => document.querySelectorAll('.dn-p').length; o.kalah = -P(); B.kalah(); o.kalah += P(); o.detik = -P(); B.taruh(1, "detik"); o.detik += P(); B.taruh(1); o.langkah = P() + document.querySelectorAll('.dn-on').length; B.bagus(); o.besar = P(); B.menang(); o.menang = P(); o.geser = Math.max(o.geser, document.documentElement.scrollWidth - innerWidth);
     for (let i = 0; i < 40; i++) B.taruh(i), B.bagus(); o.puncak = P(); h.push(o);
     if (d === dunia[0]) { await tidur(700); const g = w(), k = g.cloneNode(true); k.querySelectorAll('.dn').forEach(x => x.remove()); k.removeAttribute('data-dunia'); g.replaceWith(k); await tidur(60); o.ulang = w() === k && k.dataset.dunia === d && k.querySelectorAll(':scope>.dn').length === 2; k.replaceWith(g); await tidur(60); o.ulang = o.ulang && g.querySelectorAll(':scope>.dn').length === 2; }
   }
@@ -76,7 +76,7 @@ def cek(br, game, lebar=390, tinggi=844, tema="dark"):
     for g in game:
         pg = buka(br, g, "kolam", lebar, tinggi, tema); pg.wait_for_function("window.GameArena"); r = pg.evaluate(PERIKSA, [GAME[g][2], DUNIA]); salah = []
         for o in r["h"]:
-            if not o["pasang"] or o["geser"] > 0 or o["kecil"] or o["tutup"] or o["kotak"] or o["kalah"] or not o["langkah"] or not o["besar"] or not o["menang"] or o["puncak"] > 34 or o.get("ulang") is False: salah.append(o)
+            if not o["pasang"] or o["geser"] > 0 or o["kecil"] or o["tutup"] or o["kotak"] or o["kalah"] or o["detik"] or not o["langkah"] or not o["besar"] or not o["menang"] or o["puncak"] > 34 or o.get("ulang") is False: salah.append(o)
         if r["sisa"] or r["gerak"] or not r["lepas"]: salah.append({k: r[k] for k in ("sisa", "gerak", "lepas")})
         if pg.galat: salah.append(pg.galat[:3])
         gagal += bool(salah); print("GAGAL" if salah else "ok   ", g, lebar, tema, "tombol diperiksa", sum(o["n"] for o in r["h"]), salah or "", flush=True); pg.context.close()

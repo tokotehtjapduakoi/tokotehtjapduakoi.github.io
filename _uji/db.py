@@ -88,7 +88,7 @@ class Db:
                       AKAR / "kasir" / "cek-barang" / "setup.sql", AKAR / "kasir" / "stok-gelombang-a.sql", AKAR / "kasir" / "stok-gelombang-a2.sql", AKAR / "kasir" / "stok-gelombang-b.sql", AKAR / "kasir" / "stok-gelombang-c.sql", AKAR / "kasir" / "stok-gelombang-e.sql", AKAR / "kasir" / "stok-gelombang-d.sql", AKAR / "kasir" / "stok-gelombang-f.sql", AKAR / "kasir" / "cabang-c1.sql",
                       AKAR / "kolam" / "sambutan.sql", AKAR / "kolam" / "ultah.sql", AKAR / "kolam" / "cap.sql", AKAR / "kolam" / "cap-putaran1.sql",
                       AKAR / "kolam" / "hub-admin.sql", AKAR / "kolam" / "jabatan.sql", AKAR / "kolam" / "keuangan.sql", AKAR / "kolam" / "keuangan-c.sql", AKAR / "kolam" / "keuangan-d.sql", AKAR / "kolam" / "keuangan-e.sql", AKAR / "kolam" / "keuangan-f.sql", AKAR / "kolam" / "keuangan-g.sql", AKAR / "kolam" / "keuangan-h.sql", AKAR / "_uji" / "kenari_tiruan.sql", AKAR / "kolam" / "pantauan-pemilik.sql", AKAR / "kolam" / "sumber.sql",
-                      AKAR / "kolam" / "gacha-per10rb.sql", AKAR / "kolam" / "pelanggan.sql", AKAR / "kolam" / "kabar.sql", AKAR / "kolam" / "promo.sql", AKAR / "kolam" / "nota-hidup.sql", AKAR / "kolam" / "saran-bareng.sql", AKAR / "kasir" / "cabang-c2.sql"):
+                      AKAR / "kolam" / "gacha-per10rb.sql", AKAR / "kolam" / "pelanggan.sql", AKAR / "kolam" / "kabar.sql", AKAR / "kolam" / "promo.sql", AKAR / "kolam" / "nota-hidup.sql", AKAR / "kolam" / "saran-bareng.sql", AKAR / "kasir" / "cabang-c2.sql", AKAR / "kolam" / "cari-member.sql"):
                 if f.exists():
                     cls._psql(nama, f.read_text())
             # tutup shift otomatis dimatikan di uji (shift uji sengaja dibuka berhari-hari lalu); diuji tersendiri
