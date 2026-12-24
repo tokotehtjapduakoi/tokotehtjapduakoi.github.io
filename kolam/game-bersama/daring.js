@@ -46,17 +46,19 @@
            status(s) : "tersambung" | "putus" | "lawan-ada" | "lawan-lemah" (12 detik tanpa kabar) | "lawan-pergi" (45 detik) |
                        "lawan-keluar" (lawan menekan Keluar) | "penuh" | "tidak-bisa",
            id (opsional, tetap per HP per ruang supaya muat ulang halaman tidak dianggap orang ketiga),
+           titip() (opsional) -> data kecil yang ikut di tiap pesan (dipakai jam.js), titipan(j, sesudah) menerimanya: sekali sebelum pesan diproses, sekali sesudahnya,
            sambung (opsional, untuk uji) }
      Mengembalikan { kirimJalan(langkah), tutup() } atau null kalau saluran tidak tersedia. */
   function ruang(o) {
     var id = o.id || idTetap("kk_daring_" + o.game + "_" + o.kode), lawan = null, mati = false, terakhir = 0, detak = null, lemah = false;
-    function kirim(m) { if (!mati && s) { m.id = id; s.kirim(m); } }
+    function kirim(m) { if (!mati && s) { m.id = id; if (o.titip) m.j = o.titip(); s.kirim(m); } }
     function sinkron() { kirim({ t: "sinkron", l: o.ambil(), tuan: !!o.tuan }); }
     var s = (o.sambung || sambung)("game-" + o.game + "-" + o.kode, function (m) {
       if (mati || !m || typeof m !== "object" || typeof m.id !== "string" || m.id === id) return;
       if (m.t === "penuh") { if (m.ke === id) { mati = true; o.status("penuh"); } return; }
       if (lawan && m.id !== lawan) { if (m.t === "halo" && o.tuan) kirim({ t: "penuh", ke: m.id }); return; }
       if (!lawan) lawan = m.id;
+      if (o.titipan) o.titipan(m.j, false);
       if (!terakhir || lemah) o.status("lawan-ada");
       terakhir = Date.now(); lemah = false;
       if (m.t === "pamit") { terakhir = 0; o.status("lawan-keluar"); return; }
@@ -68,6 +70,7 @@
         else if (m.n > n) kirim({ t: "halo" }); // ada langkah yang terlewat: minta daftar lengkap
       }
       else if (m.t === "dup" && m.n < o.ambil().length) sinkron(); // langkah terakhirku tidak sampai: susulkan
+      if (o.titipan) o.titipan(m.j, true);
     }, function (ok) {
       if (mati) return;
       o.status(ok ? "tersambung" : "putus");
@@ -85,6 +88,7 @@
     if (detak.unref) detak.unref();
     return {
       kirimJalan: function (l) { kirim({ t: "jalan", n: o.ambil().length - 1, l: l }); },
+      kabar: function () { kirim({ t: "dup", n: o.ambil().length }); }, // detak tambahan: titipan sampai tanpa menunggu 4 detik
       pamit: function () { kirim({ t: "pamit" }); },
       tutup: function () { mati = true; clearInterval(detak); s.tutup(); }
     };
