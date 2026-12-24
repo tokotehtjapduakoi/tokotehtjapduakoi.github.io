@@ -7,9 +7,14 @@
 (function () {
   "use strict";
   var R = window.GameRangka, I = window.LudoInti, app = document.getElementById("app");
-  /* Arena + efek gerak: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). */
-  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".ld-papan", tipis: true,
-    grup: [{ kunci: "ld-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "ld-efek", daftar: KOS.EFEK } });
+  /* Set bidak + arena + efek gerak: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). */
+  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Set bidak mengganti bentuk bidak, arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".ld-papan", tipis: true,
+    grup: [{ kunci: "ld-set", awalan: "ld-set-", sebutan: "Set bidak", daftar: [
+      { id: "lampion", nama: "Lampion", tingkat: "Bawaan", butuh: 0, efek: "Lampion kertas, bentuknya beda tiap pemain." },
+      { id: "cup", nama: "Es Teh", tingkat: "Bagus", butuh: 3, efek: "Cup es teh dengan sedotan dan label pemain." },
+      { id: "karavan", nama: "Karavan", tingkat: "Langka", butuh: 30, efek: "Karavan teh beratap terpal, lengkap dengan rodanya." }
+    ], contoh: function () { return [0, 1, 2, 3].map(function (i) { return '<b class="ld-p' + i + '">' + lamp(i) + "</b>"; }).join(""); } },
+      { kunci: "ld-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "ld-efek", daftar: KOS.EFEK } });
   var JUDUL = "Ludo Karavan";
   var K_SIMPAN = "ld-simpan", K_REKOR = "ld-rekor", K_TUTOR = "ld-tutor", K_CEPAT = "ld-cepat", K_TINGKAT = "ld-tingkat", K_NAMA = "ld-nama", K_ISI = "ld-isi";
   var MUKA = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -120,7 +125,16 @@
     '<rect class="KLS" x="7" y="8.5" width="26" height="24" rx="5"/>',
     '<path class="KLS" d="M13 8.5h14l7.5 12L27 32.5H13l-7.5-12z"/>'
   ];
+  // Label bidak set lain: bentuk badan pemain itu juga (jadi pemain tetap beda bentuk, bukan hanya beda warna) + nomornya.
+  function label(i, x, y) {
+    return '<g transform="translate(' + x + " " + y + ') scale(.68) translate(-20 -20.5)">' + BADAN[i].replace("KLS", "lp-label") + '</g><text class="lp-no lp-no2" x="' + x + '" y="' + (y + 5) + '" text-anchor="middle">' + (i + 1) + "</text>";
+  }
+  // Tiga set digambar sekaligus; yang tampil dipilih kelas ld-set-* di ludo.css, jadi ganti set tidak perlu menggambar ulang.
   function lampIsi(i) {
+    return '<g class="ld-g1">' + lampionIsi(i) + '</g><g class="ld-g2"><path class="lp-bayang" d="M9 12h26l-3.500 27H12.500z"/><path class="lp-sedot" d="M22 8l3-7h6"/><path class="lp-badan" d="M6 10h28l-3.500 28h-21z"/><path class="lp-kilap" d="M10.500 15l1.800 17"/><rect class="lp-tutup" x="4" y="6.500" width="32" height="5.500" rx="2.500"/>' + label(i, 20, 24.500) +
+      '</g><g class="ld-g3"><path class="lp-bayang" d="M4 15h34v21H4z"/><path class="lp-badan" d="M2 12h36v21H2z"/><circle class="lp-roda" cx="9" cy="34" r="4.500"/><circle class="lp-roda" cx="31" cy="34" r="4.500"/><path class="lp-topi" d="M0 13.500L4.500 3h31L40 13.500z"/><path class="lp-lajur" d="M12 3.800L10 12.700h7L17.500 3.800zM22.500 3.800L23 12.700h7L28 3.800z"/>' + label(i, 20, 23) + "</g>";
+  }
+  function lampionIsi(i) {
     return '<path class="lp-tali" d="M20 1v4M20 35v4"/><rect class="lp-topi" x="13" y="4.5" width="14" height="4" rx="1.5"/>' +
       '<g transform="translate(1.8 2.1)">' + BADAN[i].replace("KLS", "lp-bayang") + '</g>' + BADAN[i].replace("KLS", "lp-badan") +
       '<rect class="lp-topi" x="14" y="32" width="12" height="3.5" rx="1.5"/>' +
@@ -229,14 +243,30 @@
   }
 
   /* ---------- animasi ---------- */
+  // Hiasan sekali pakai di atas papan. Tidak ditunggu, jadi tidak menahan ketukan. Mode ringan dan "kurangi gerakan": dilewati, artinya tetap ada di teks status.
+  function hiasan(wadah, tag, kelas, r, c, isi, tunda) {
+    if (diam() || R.ringan()) return;
+    var e = R.el(tag, kelas); e.setAttribute("aria-hidden", "true"); e.style.cssText = "--r:" + r + ";--c:" + c + ";--w:" + (tunda || 0) + "ms"; e.innerHTML = isi; wadah.append(e);
+    setTimeout(function () { e.remove(); }, (tunda || 0) + 800);
+  }
+  function letus(kelas, r, c, n, tunda, wadah) {
+    for (var h = "<b></b>", i = 0; i < n; i++) h += '<s style="--a:' + Math.round(i * 360 / n) + 'deg"></s>';
+    hiasan(wadah || document.getElementById("ld-papan"), "i", "ld-letus " + kelas, r, c, h, tunda);
+  }
+  function seru(p, teks, r, c) { hiasan(document.getElementById("ld-papan"), "b", "ld-seru ld-p" + p, Math.max(0, Math.min(13, r)), Math.max(0, Math.min(9, c)), teks); }
+  function rayaEnam(p) {
+    var k = G.state.pemain[p].kursi;
+    letus("ld-sinar", 0, 0, 10, 0, elLempar); seru(p, "Enam!", SUDUT[k][0] + 2, SUDUT[k][1]);
+    if (!diam() && !R.ringan() && elDadu.animate) elDadu.animate([{ transform: "none" }, { transform: "translateY(-10px) rotate(-10deg) scale(1.18)", offset: .35 }, { transform: "translateY(0) rotate(5deg) scale(.95)", offset: .7 }, { transform: "none" }], { duration: 480, easing: "ease-out" });
+  }
   function animDadu(d, tanda) {
     if (diam()) { muka(d); return Promise.resolve(); }
-    var lama = kilat() ? 200 : 600, t0 = Date.now();
+    var lama = kilat() ? 200 : 600, t0 = Date.now(); R.Bunyi.dadu(lama);
     if (!R.ringan() && elDadu.animate) elDadu.animate([{ transform: "rotate(0) scale(1)" }, { transform: "rotate(210deg) scale(1.2)" }, { transform: "rotate(360deg) scale(1)" }], { duration: lama, easing: "cubic-bezier(.16,1,.3,1)" });
     return new Promise(function (ok) {
       (function putar() {
         if (tanda !== sesi) return ok();
-        if (Date.now() - t0 >= lama) { muka(d); R.Bunyi.tik(); return ok(); }
+        if (Date.now() - t0 >= lama) { muka(d); R.Bunyi.tik(); if (d === 6) rayaEnam(pelaku); return ok(); }
         muka(1 + Math.floor(Math.random() * 6)); // hanya kedipan muka dadu; hasil aslinya dari I.daduAcak (crypto)
         setTimeout(putar, 70);
       })();
@@ -260,10 +290,12 @@
     }
     function makan() {
       e.classList.remove("ld-jalan");
-      if (ev.rumah) R.Bunyi.bagus();
+      if (ev.rumah) { R.Bunyi.bagus(); letus("ld-besar ld-p" + p, 7, 7, 14); seru(p, "Sampai rumah!", 4.5, 4.5); }
       if (!ev.makan.length) { letak(140); return; }
       var L = kilat() ? 240 : 640;
       R.Bunyi.salah(); status("Kena! Bidak " + (nama(ev.makan[0].pemain) === "Kamu" ? "kamu" : nama(ev.makan[0].pemain)) + " pulang ke kandang.");
+      var kena = I.letak(G.state.pemain[p].kursi, ev.ke), m0 = ev.makan[0], kd = SUDUT[G.state.pemain[m0.pemain].kursi];
+      letus("ld-p" + m0.pemain, kena[0], kena[1], 9); seru(m0.pemain, "Pulang!", kena[0] - 2.2, kena[1] - 2.5); letus("ld-p" + m0.pemain, kd[0] + 2.5, kd[1] + 2.5, 6, L * .85);
       pulang(L);
       letak(L, -1, -1);   // hanya bidak bertanda ld-pulang yang bergerak pelan
       return tunggu(L + 60).then(function () { if (tanda !== sesi) return; ev.makan.forEach(function (m) { bidak[m.pemain][m.bidak].classList.remove("ld-pulang"); }); letak(140); });

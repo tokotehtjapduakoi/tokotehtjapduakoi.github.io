@@ -1569,10 +1569,15 @@ function renderTab(){let n=$("tab");
   if(!tampil){n.innerHTML="";return}
   // badge Jual = jumlah pesanan online yang sudah ditandai bayar
   const d=daftarTab();n.classList.toggle("enam",d.length>5);
-  n.innerHTML=d.map(t=>[t,t[0]==="jual"&&poBayar().length?String(poBayar().length):t[2]]).map(([t,bd])=>`<button type="button" data-tab="${t[0]}"${S.tab===t[0]||(t[3]||[]).includes(S.tab)?' aria-current="page"':""}>${t[1]}${bd?`<span class="badge" aria-hidden="true">${esc(bd)}</span>`:""}</button>`).join("");
-  const kj=perluBuka()&&n.querySelector('[data-tab="jual"]');if(kj){kj.classList.add("terkunci");kj.setAttribute("aria-disabled","true");kj.setAttribute("aria-label","Jual: terkunci, isi laporan bahan dulu")}
-  const bb=n.querySelector('[data-tab="booth"]');if(bb)bb.setAttribute("aria-label","Booth: cek bukti iPadBooth"+(btTunggu().length?`, ${btTunggu().length} menunggu`:""));
-  n.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>pindahTab(b.dataset.tab))}
+  // Tombol yang ada diperbarui di tempat, tidak diganti: tombol yang diganti saat sedang ditekan membuat ketukannya hilang.
+  let tb=[...n.children];
+  if(tb.map(b=>b.dataset.tab).join()!==d.map(t=>t[0]).join()){n.innerHTML=d.map(t=>`<button type="button" data-tab="${t[0]}"></button>`).join("");tb=[...n.children];tb.forEach(b=>b.onclick=()=>pindahTab(b.dataset.tab))}
+  const pasang=(b,k,v)=>{if(v===null)b.removeAttribute(k);else if(b.getAttribute(k)!==v)b.setAttribute(k,v)};
+  d.forEach((t,i)=>{const b=tb[i],bd=t[0]==="jual"&&poBayar().length?String(poBayar().length):t[2],kunci=t[0]==="jual"&&perluBuka();
+    const isi=`${t[1]}${bd?`<span class="badge" aria-hidden="true">${esc(bd)}</span>`:""}`;if(b.isi!==isi){b.isi=isi;b.innerHTML=isi}
+    pasang(b,"aria-current",S.tab===t[0]||(t[3]||[]).includes(S.tab)?"page":null);
+    b.classList.toggle("terkunci",kunci);pasang(b,"aria-disabled",kunci?"true":null);
+    pasang(b,"aria-label",kunci?"Jual: terkunci, isi laporan bahan dulu":t[0]==="booth"?"Booth: cek bukti iPadBooth"+(btTunggu().length?`, ${btTunggu().length} menunggu`:""):null)})}
 async function pindahTab(t){if(t==="jual"&&S.me&&S.me.shift&&perluBuka()){toast("Isi laporan bahan dulu.","info");t="bahan"}if(S.tab===t)return;S.tab=t;N.sel=null;N.batal=null;N.hapusTap=null;
   await segarBilah();
   render();if(t==="nota")muatNota();if(t==="jual")muatPesananMeja();if(t==="booth"){muatBooth();muatFotoBooth()}if(adaPemilik())window.KasirPemilik.masuk(t);

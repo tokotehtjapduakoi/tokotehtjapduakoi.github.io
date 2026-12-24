@@ -226,3 +226,42 @@ test("tidak memakai kata milik game bermerek, dan id terdaftar di jatah.js dan j
   assert.match(readFileSync(new URL("../kolam/game-bersama/jatah.js", import.meta.url), "utf8"), /"warna-kedai"/);
   assert.match(readFileSync(new URL("../kolam/juara.sql", import.meta.url), "utf8"), /'warna-kedai'/);
 });
+
+/* ---------- mode Santai dan ronde belajar ---------- */
+const S0 = (o) => Object.assign(W.bagi(3, 4, "santai"), o);
+test("Santai: 104 kartu, 7 per orang, id lama tidak bergeser, tanpa Traktir dan Tukar Meja, pembuka selalu angka", () => {
+  const d = W.dek("santai"), n = (j) => d.filter((c) => W.jenis(c) === j).length; assert.equal(d.length, 104); assert.deepEqual(["angka", "es", "hujan", "lewati", "balik", "racikan", "traktir", "tukar"].map(n), [72, 8, 4, 8, 8, 4, 0, 0]);
+  assert.equal(W.dek().length, 100); assert.ok(W.dek().every((c) => c < 128)); assert.ok(d.filter((c) => c > 135).every((c) => W.rasa(c) >= 0 && W.rasa(c) < 4)); assert.deepEqual([128, 135].map(W.rasa), [-1, -1]);
+  for (let b = 1; b < 300; b++) { const s = W.bagi(b, 2 + b % 3, "santai"); assert.ok(W.utuh(s)); assert.ok(s.tangan.every((t) => t.length === 7)); assert.equal(W.jenis(s.buang.at(-1)), "angka"); }
+  assert.equal(W.bagi(1, 4, "ngawur"), null);
+});
+test("Santai: +2 dibalas +2 atau +4, +4 hanya +4, jumlahnya menumpuk, yang kena mengambil semua dan kehilangan giliran", () => {
+  let s = S0({ giliran: 0, tangan: [[72 + 4, 0, 1], [72 + 16, 128, 20], [129, 72 + 28, 21], [72 + 40, 22, 23]], buang: [2], rasa: 0 }), h;
+  h = W.main(s, 0, [76]); assert.equal(h.s.tumpah, 2); assert.equal(h.s.giliran, 1); h = W.main(h.s, 1, [128], { rasa: 2 }); assert.equal(h.s.tumpah, 6); assert.equal(h.s.rasa, 2);
+  assert.equal(W.main(h.s, 2, [100]).alasan, "es"); h = W.main(h.s, 2, [129], { rasa: 3 }); assert.equal(h.s.tumpah, 10); assert.equal(W.main(h.s, 3, [112]).alasan, "es");
+  h = W.ambil(h.s, 3); assert.equal(h.kartu.length, 10); assert.equal(h.lanjut, false); assert.equal(h.s.giliran, 0); assert.equal(h.s.tumpah, 0); assert.equal(W.main(s, 0, [76, 0]).ok, false);
+});
+test("Santai: Antre Dulu melewati, Aduk Balik membalik arah (berdua = lewati), kartu terakhir boleh apa pun", () => {
+  const t = [[136, 152, 0, 1], [140, 20, 21], [22, 23, 24], [25, 26, 27]]; let h = W.main(S0({ giliran: 0, tangan: t, buang: [2], rasa: 0 }), 0, [136]); assert.equal(h.s.giliran, 2);
+  h = W.main(S0({ giliran: 0, tangan: t, buang: [2], rasa: 0 }), 0, [152]); assert.equal(h.s.arah, -1); assert.equal(h.s.giliran, 3); h = W.ambil(h.s, 3); if (h.lanjut) h = W.lewat(h.s, 3); assert.equal(h.s.giliran, 2);
+  h = W.main(Object.assign(W.bagi(3, 2, "santai"), { giliran: 0, tangan: [[152, 0, 1], [20, 21]], buang: [2], rasa: 0 }), 0, [152]); assert.equal(h.s.giliran, 0);
+  for (const c of [76, 120, 128, 136, 152]) { h = W.main(S0({ giliran: 0, tangan: [[c], [20], [21], [22]], buang: [2], rasa: 0 }), 0, [c]); assert.ok(h.ok && h.s.tamat && h.s.pemenang === 0, W.jenis(c)); }
+});
+test("Santai: Pesanan Ganda tidak ada; Lengkap tetap punya", () => {
+  const o = { giliran: 0, tangan: [[4, 22, 1], [20], [21], [23]], buang: [2], rasa: 0 }; assert.equal(W.main(S0(o), 0, [4, 22]).alasan, "ganda"); assert.ok(W.main(Object.assign(W.bagi(3, 4), o), 0, [4, 22]).ok); assert.ok(W.semuaLangkah(S0(o), 0).every((a) => a.kk.length === 1));
+});
+test("Santai: 600 permainan tidak macet, kartu utuh, simpanan diputar ulang sama", () => {
+  let jumlah = 0; for (let b = 1; b <= 600; b++) {
+    const n = 2 + b % 3; let x = b, s = W.bagi(b, n, "santai"), k = 0; const r = () => ((x = (x * 1103515245 + 12345) % 2147483648) / 2147483648);
+    while (!s.tamat) { assert.ok(++k < 800, "macet " + b); const a = W.pikir(W.pandangan(s, s.giliran), ["mudah", "sedang", "sulit"][b % 3], r); if (a.bel) { const h = W.bel(s, s.giliran); if (h.ok) s = h.s; } const h = W.jalankan(s, s.giliran, a); assert.ok(h.ok, h.alasan); s = h.s; if (s.lupa >= 0 && r() < .4) s = W.bel(s, (s.lupa + 1) % n).s; }
+    assert.ok(W.utuh(s)); jumlah += k; if (b % 20 === 0) assert.deepEqual(W.dariSimpanan(JSON.parse(JSON.stringify(W.keSimpanan(s)))), s);
+  } console.log("rata-rata langkah Santai:", (jumlah / 600).toFixed(1));
+});
+test("simpanan lama tanpa mode tetap terbuka sebagai Lengkap", () => {
+  const d = W.keSimpanan(W.bagi(9, 4)); delete d.mode; const s = W.dariSimpanan(d); assert.equal(s.mode, "lengkap"); assert.ok(s.tangan.every((t) => t.length === 12)); assert.equal(W.dariSimpanan({ ...d, mode: "x" }), null);
+});
+test("ronde belajar: aturan mesin yang sama, tiap langkah sah, kartu utuh, pemain menang", () => {
+  let s = W.belajar(); assert.ok(W.utuh(s));
+  for (const a of W.NASKAH) { assert.equal(s.giliran, a.p); if (a.jenis === "ambil" && !a.p) assert.equal(W.bisa(s, 0).length, 0, "memang tidak ada yang cocok"); const h = a.jenis === "bel" ? W.bel(s, a.p) : W.jalankan(s, a.p, a); assert.ok(h.ok, a.jenis + " " + h.alasan); s = h.s; assert.equal(s.lupa, -1); }
+  assert.ok(s.tamat && s.pemenang === 0 && W.utuh(s));
+});

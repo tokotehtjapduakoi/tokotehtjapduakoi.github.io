@@ -89,3 +89,39 @@
 /* tombol dialog selalu cukup besar untuk jari, juga di game yang tidak punya gaya .seg sendiri */
 .gm-kos .gm-dialog-aksi .btn,.gm-kos-sakelar .seg button{min-height:44px;min-width:64px}
 .gm-kos-sakelar .seg{display:flex;gap:6px}
+
+/* ---------- hak sementara: tombol coba di bawah tampilan terkunci, kabar dekat di kartu hasil ---------- */
+.gm-kos-coba{min-height:44px;margin-top:-2px;padding:8px 14px;border:2px solid var(--emas);border-radius:12px;background:color-mix(in srgb,var(--emas) 16%,var(--paper));color:var(--ink);font:600 16px/1.2 var(--f-body);cursor:pointer}
+.gm-kos-coba:active{transform:translateY(1px)}
+.gm-hasil .gm-dekat{margin:0;color:var(--muted);text-wrap:balance}
+
+/* ---------- Semeja: meja jamuan malam, dipakai bersama kalau semua orang di meja online sudah klaim nota (semeja.js). Menggantikan arena sendiri. ---------- */
+.gm-semeja{--ar-1:#F3DDB5;--ar-2:#8E1F1F;--ar-2d:#5C1010;--ar-alas:#7A1818;--ar-garis:#E9BE55;--ar-lubang:rgb(255 214 130 / .18);--ar-bingkai:#4A0E10}
+.gm-semeja .gm-arena-hias{display:block;box-shadow:inset 0 0 0 3px #E9BE55,inset 0 0 0 6px #5C1010,inset 0 0 0 7px rgb(233 190 85 / .6)}
+.gm-semeja .gm-arena-bingkai{box-shadow:0 0 0 3px #E9BE55,0 0 26px 4px rgb(233 170 70 / .45)}
+/* 1 = cahaya lampu di tengah meja, 2 = cap dua koi, 3 dan 4 = dua baris lampu pasar malam yang bergantian terang, 5 = kilau taplak */
+.gm-semeja .gm-arena-hias i:nth-child(1){inset:0;background:radial-gradient(ellipse at 50% 46%,rgb(255 206 120 / .34),transparent 62%)}
+.gm-semeja .gm-arena-hias i:nth-child(2){left:50%;top:50%;height:74%;aspect-ratio:1;translate:-50% -50%;background:url(../../assets/koi/dua-koi.webp) center/contain no-repeat;opacity:.2;animation:gm-ar-putar 60s linear infinite}
+.gm-semeja .gm-arena-hias i:is(:nth-child(3),:nth-child(4)){left:8px;right:8px;top:7px;height:12px;background:radial-gradient(circle,#FFE9A8 0 2.5px,rgb(255 190 80 / .55) 3.5px,transparent 6px) 0 0/36px 12px;animation:gm-sm-lampu 1.8s ease-in-out infinite alternate}
+.gm-semeja .gm-arena-hias i:nth-child(4){background-position:18px 0;animation-delay:-1.8s}
+.gm-semeja .gm-arena-hias i:nth-child(5){inset:-20% auto -20% 0;width:26%;background:linear-gradient(90deg,transparent,rgb(255 236 170 / .22),transparent);transform:translateX(-140%) skewX(-16deg);animation:gm-ar-kilau 8s ease-in-out infinite}
+@keyframes gm-sm-lampu{from{opacity:1}to{opacity:.35}}
+.gm-semeja-ajak{margin:0;padding:10px 14px;border:2px dashed var(--emas);border-radius:12px;background:color-mix(in srgb,var(--emas) 12%,transparent);font:500 16px/1.4 var(--f-body);text-align:center;text-wrap:balance}
+.gm-hasil .gm-semeja-kabar{margin:0;padding:10px 14px;border-radius:12px;background:#8E1F1F;color:#FFF4D6;box-shadow:inset 0 0 0 2px #E9BE55;font-weight:700;text-align:center;text-wrap:balance}
+/* pesta: dua cup bersulang, lampion naik, taburan emas */
+.gm-pesta{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:60}
+.gm-pesta>*{position:absolute;display:block}
+.gm-p-cup{left:50%;top:26%;width:96px;margin-left:-98px;transform-origin:50% 90%;animation:gm-p-sulang 3.4s cubic-bezier(.2,.8,.3,1) both}
+.gm-p-kanan{margin-left:2px;--k:-1}
+.gm-p-cup svg{display:block;width:100%;transform:scaleX(var(--k,1))}
+@keyframes gm-p-sulang{0%{transform:translate(calc(var(--k,1)*-60vw),40vh) rotate(calc(var(--k,1)*-30deg))}32%{transform:translate(calc(var(--k,1)*-14px),0) rotate(calc(var(--k,1)*-6deg))}
+  42%{transform:translate(calc(var(--k,1)*6px),0) rotate(calc(var(--k,1)*14deg))}52%{transform:translate(calc(var(--k,1)*-10px),0) rotate(calc(var(--k,1)*-4deg))}60%{transform:translate(calc(var(--k,1)*5px),0) rotate(calc(var(--k,1)*12deg))}
+  70%,82%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(0,-30px);opacity:0}}
+.gm-p-ting{left:50%;top:26%;width:20px;height:20px;margin:10px 0 0 -10px;border-radius:50%;font-size:46px;opacity:0;animation:gm-ef-percik .8s 1.4s ease-out both}
+.gm-p-lampion{left:var(--x);top:100%;width:38px;background:radial-gradient(circle,rgb(255 180 90 / .6),transparent 70%);animation:gm-p-naik 3.6s var(--d) ease-in-out both}
+@keyframes gm-p-naik{0%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-58vh) rotate(8deg);opacity:1}100%{transform:translateY(-118vh) rotate(-6deg);opacity:.2}}
+.gm-p-emas{left:var(--x);top:-24px;width:10px;height:16px;border-radius:2px;background:#E9BE55;animation:gm-p-jatuh 2.9s var(--d) linear both}
+.gm-p-emas:nth-child(3n){background:#C8322B}.gm-p-emas:nth-child(3n+1){background:#FFF4D6}
+@keyframes gm-p-jatuh{to{transform:translateY(112vh) rotate(var(--p))}}
+.gm-ringan .gm-pesta{display:none}
+@media (prefers-reduced-motion:reduce){.gm-pesta{display:none}}

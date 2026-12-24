@@ -99,3 +99,27 @@ html:not(.gm-ringan) .gm-ef-percik .sd-masuk .sd-n{animation:gm-ef-lompat .45s v
 html:not(.gm-ringan) .gm-ef-percik .sd-masuk::after{content:"";position:absolute;inset:14%;border-radius:50%;border:3px solid var(--emas);font-size:14px;pointer-events:none;z-index:3;animation:gm-ef-percik .65s ease-out both}
 html:not(.gm-ringan) .gm-ef-pendar .sd-pilih{z-index:1;animation:gm-ef-pendar 1s ease-in-out infinite alternate}
 }
+
+/* ---------- set kotak: nilai per kelas sd-set-* (body atau contoh di dialog). Warna sorotan, garis kembar, dan segitiga salah tetap sama di semua set ---------- */
+.sd-set-kotak{--sd-gb:initial;--sd-gb-awal:initial;--sd-gb-isi:initial;--sd-tw:initial;--sd-tw-awal:initial;--sd-tw-salah:initial;--sd-huruf:initial;--sd-kecil:initial}
+/* ubin: angka bawaan duduk di ubin krem dengan empat kelopak di pojok; angka yang diisi di ubin polos bertepi */
+.sd-set-ubin{--sd-gb:initial;--sd-tw:#0E5A3C;--sd-tw-awal:#5E1820;--sd-tw-salah:#B3262E;--sd-huruf:"Times New Roman",Tinos,serif;--sd-kecil:1.08;
+  --sd-gb-awal:radial-gradient(circle at 0 0,#B8323A 0 9%,#F7E9C8 9% 13%,#1F7A74 13% 21%,#0000 22%),radial-gradient(circle at 100% 0,#B8323A 0 9%,#F7E9C8 9% 13%,#1F7A74 13% 21%,#0000 22%),radial-gradient(circle at 0 100%,#B8323A 0 9%,#F7E9C8 9% 13%,#1F7A74 13% 21%,#0000 22%),radial-gradient(circle at 100% 100%,#B8323A 0 9%,#F7E9C8 9% 13%,#1F7A74 13% 21%,#0000 22%),linear-gradient(#F7E9C8,#F7E9C8);
+  --sd-gb-isi:linear-gradient(#FFFBEF,#FFFBEF)}
+/* cangkir dilihat dari atas: kosong = tatakan, bawaan = cangkir hijau penuh, diisi = cangkir krem */
+.sd-set-cangkir{--sd-tw:#0E4D32;--sd-tw-awal:#FFF4D6;--sd-tw-salah:#A81E27;--sd-huruf:initial;--sd-kecil:.84;
+  --sd-gb:radial-gradient(circle,#0000 56%,color-mix(in srgb,var(--sd-emas) 55%,transparent) 57% 61%,#0000 62%);
+  --sd-gb-awal:radial-gradient(circle,#0E4D32 0 54%,#E9BE55 55% 61%,#0000 62%);--sd-gb-isi:radial-gradient(circle,#FFF8E6 0 54%,#A8752F 55% 61%,#0000 62%)}
+.gm-sudoku .sd-sel.sd-sel{background-image:var(--sd-gb,none)}
+.gm-sudoku .sd-sel.sd-sel:has(.sd-n){background-image:var(--sd-gb-isi,none)}
+.gm-sudoku .sd-sel.sd-awal.sd-awal:has(.sd-n){background-image:var(--sd-gb-awal,none)}
+.sd-sel .sd-n{color:var(--sd-tw,inherit);font-weight:700;font-family:var(--sd-huruf,inherit);scale:var(--sd-kecil,1)}
+.sd-sel.sd-awal .sd-n{color:var(--sd-tw-awal,inherit)}
+.sd-sel.sd-salah .sd-n{color:var(--sd-tw-salah,inherit)}
+/* angka sama dan kotak terpilih: ubin menutup warna alasnya, jadi diberi bingkai */
+.sd-sel.sd-sama:not(.sd-pilih):has(.sd-n){box-shadow:inset 0 0 0 var(--sd-tebal,0px) #D9A52E}
+.sd-set-kotak,.sd-set-cangkir{--sd-tebal:0px}.sd-set-ubin{--sd-tebal:4px}
+.gm-kos-contoh .sd-sel{display:grid;font-size:20px;background-color:var(--paper);cursor:inherit;border:0}
+.gm-kos-contoh:is(.sd-set-kotak,.sd-set-ubin,.sd-set-cangkir){gap:2px;padding:2px;background:var(--sd-emas)}
+/* Percik terbuka: baris, kolom, dan kotak yang penuh ikut memercik */
+@media (prefers-reduced-motion:no-preference){html:not(.gm-ringan) .gm-ef-percik .sd-kilau:nth-child(2n)::after{content:"";position:absolute;inset:32%;border-radius:50%;border:2px solid var(--emas);font-size:16px;pointer-events:none;z-index:3;animation:gm-ef-percik .6s ease-out var(--d,0ms) both}}

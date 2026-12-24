@@ -12,5 +12,8 @@ window.KOLAM_CONFIG = {
   // Nomor WA toko untuk tombol "Lupa PIN" (pakai 62, tanpa 0 di depan)
   waNomor: "6285609299888",
   // Kunci PUBLIK VAPID untuk notif "pesanan siap" (Edge Function kabar-siap). Kosong = tombol notif tidak tampil.
-  vapidPublicKey: ""
+  vapidPublicKey: "",
+  // "Lanjutkan dengan Google": Client ID dari Google Cloud (boleh terlihat publik). Kosong = tombol tidak tampil.
+  // Yang TIDAK boleh ditaruh di sini: Client Secret.
+  googleClientId: "510893375435-e9k5qogupigk6l2k4ngb7i4hn4d1rp1k.apps.googleusercontent.com"
 };

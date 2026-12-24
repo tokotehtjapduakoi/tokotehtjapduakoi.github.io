@@ -8644,3 +8644,112 @@ begin
 end $$;
 revoke execute on function public.pos_cetak_ulang_laporan(date) from public, anon;
 grant execute on function public.pos_cetak_ulang_laporan(date) to authenticated;
+
+-- =====================================================================
+-- Tahap 40 (25 Des 2026): masuk/daftar pelanggan lewat Google (kolam/masuk-google.js). Kasir & Admin tidak ikut.
+--  * Email yang sama = akun yang sama (Supabase menyambungkan otomatis lewat email yang sudah terverifikasi Google).
+--  * kk_daftar_email menerima sesi Google (amr oauth + identitas google terverifikasi untuk email akun itu).
+--  * Member lama nomor HP + PIN menyambungkan Google dari tab Akun: identitas Google dipindah ke akun lamanya,
+--    jadi poin, kartu, dan hadiah tetap di satu akun; nomor + PIN tetap bisa dipakai.
+-- Batal: kasir/batal-tahap40.sql
+-- =====================================================================
+create or replace function public.kk__sesi_google() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from jsonb_array_elements(coalesce(auth.jwt()->'amr', '[]'::jsonb)) a where a->>'method' = 'oauth')
+     and exists (select 1 from auth.identities i join auth.users u on u.id = i.user_id
+                  where i.user_id = auth.uid() and i.provider = 'google' and lower(i.identity_data->>'email') = lower(u.email)
+                    and coalesce(i.identity_data->>'email_verified', '') = 'true')
+$$;
+revoke execute on function public.kk__sesi_google() from public, anon, authenticated;
+
+create or replace function public.kk_daftar_email(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u auth.users; v_e text; v_nama text; v_nick text; v_wa text; v_ref text; v_by uuid; v_at bigint; v_google boolean;
+begin
+  if auth.uid() is null then raise exception 'Masuk dulu'; end if;
+  select * into u from auth.users where id = auth.uid();
+  v_at := nullif(u.raw_app_meta_data->>'daftar_at', '')::bigint;
+  v_google := kk__sesi_google();
+  if not v_google and (coalesce(u.raw_app_meta_data->>'daftar', '') <> 'email' or v_at is null
+     or not exists (select 1 from jsonb_array_elements(coalesce(auth.jwt()->'amr', '[]'::jsonb)) a
+                     where a->>'method' in ('otp', 'magiclink') and (a->>'timestamp')::bigint >= v_at)) then
+    raise exception 'Minta kode ke email dulu, lalu ketik kodenya';
+  end if;
+  -- staf boleh jadi member (pemilik 22 Des); nota buatannya sendiri tetap ditolak kk_claim_code (staff_own)
+  if exists (select 1 from kk_members where user_id = u.id) then raise exception 'Akun ini sudah terdaftar'; end if;
+  v_e := pos__email(u.email);
+  if v_e is null then raise exception 'Email akun tidak valid'; end if;
+  v_nama := left(regexp_replace(trim(coalesce(p->>'nama_lengkap', '')), '\s+', ' ', 'g'), 60);
+  if v_nama = '' then raise exception 'Nama lengkap belum diisi'; end if;
+  v_nick := left(coalesce(nullif(regexp_replace(trim(coalesce(p->>'panggilan', '')), '\s+', ' ', 'g'), ''), split_part(v_nama, ' ', 1)), 24);
+  v_wa := nullif(regexp_replace(coalesce(p->>'wa', ''), '\D', '', 'g'), '');
+  if v_wa is not null then
+    v_wa := regexp_replace(v_wa, '^0', '62');
+    if v_wa !~ '^62[0-9]{8,13}$' then raise exception 'Nomor WhatsApp belum benar. Contoh: 0812 3456 7890'; end if;
+  end if;
+  v_ref := upper(trim(coalesce(p->>'ref', '')));
+  if v_ref <> '' then select user_id into v_by from kk_members where ref_code = v_ref; end if;
+  insert into kk_members(user_id, phone, email, nama_lengkap, nickname, wa, ref_code, referred_by)
+  values (u.id, null, v_e, v_nama, v_nick, v_wa, kk__new_ref_code(v_nick), v_by);
+  -- Email itu bisa saja sudah didaftarkan orang lain dengan sandi buatannya sebelum pemilik email masuk lewat Google:
+  -- buang sandi dan sesi lama, supaya hanya pemilik Google/email yang bisa masuk. Akun staf memakai sandi: jangan disentuh.
+  if v_google and not exists (select 1 from kk_staff where user_id = u.id) then
+    update auth.users set encrypted_password = null where id = u.id;
+    delete from auth.sessions where user_id = u.id and id is distinct from nullif(auth.jwt()->>'session_id', '')::uuid;
+  end if;
+  return jsonb_build_object('ok', true, 'nickname', v_nick);
+exception when unique_violation then
+  raise exception 'Email ini sudah terdaftar sebagai member. Masuk pakai Google, atau pakai nomor HP + PIN kalau dulu daftar pakai nomor';
+end $$;
+revoke execute on function public.kk_daftar_email(jsonb) from public, anon;
+grant execute on function public.kk_daftar_email(jsonb) to authenticated;
+
+create table if not exists public.kk_sambung (
+  user_id uuid primary key references public.kk_members(user_id) on delete cascade,
+  token_hash text not null unique,
+  dibuat timestamptz not null default now()
+);
+alter table public.kk_sambung enable row level security;
+revoke all on public.kk_sambung from public, anon, authenticated;
+grant all on public.kk_sambung to service_role;
+
+-- Langkah 1, sebagai member lama: tiket sekali pakai, 5 menit. Hanya hash yang disimpan.
+create or replace function public.kk_sambung_mulai() returns text
+language plpgsql security definer set search_path = public as $$
+declare v text := encode(extensions.gen_random_bytes(32), 'hex');
+begin
+  if not exists (select 1 from kk_members where user_id = auth.uid()) then raise exception 'Masuk sebagai member dulu'; end if;
+  if exists (select 1 from auth.identities where user_id = auth.uid() and provider = 'google') then raise exception 'Google sudah tersambung'; end if;
+  insert into kk_sambung(user_id, token_hash) values (auth.uid(), encode(extensions.digest(v, 'sha256'), 'hex'))
+  on conflict (user_id) do update set token_hash = excluded.token_hash, dibuat = now();
+  return v;
+end $$;
+revoke execute on function public.kk_sambung_mulai() from public, anon;
+grant execute on function public.kk_sambung_mulai() to authenticated;
+
+-- Langkah 2, sebagai akun Google yang baru masuk: tiket membuktikan pemegang akun lama, sesi membuktikan pemegang Google.
+create or replace function public.kk_sambung_selesai(p_tiket text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_lama uuid; g auth.users; v_e text;
+begin
+  if not kk__sesi_google() then raise exception 'Masuk dengan Google dulu'; end if;
+  delete from kk_sambung where token_hash = encode(extensions.digest(coalesce(p_tiket, ''), 'sha256'), 'hex')
+     and dibuat > now() - interval '5 minutes' returning user_id into v_lama;
+  if v_lama is null then raise exception 'Waktunya habis. Ulangi dari tab Akun'; end if;
+  select * into g from auth.users where id = auth.uid() for update;
+  -- hanya akun kosong yang lahir dari Google: akun yang sudah punya isi, sandi, atau peran tidak pernah dilebur
+  if g.id = v_lama or exists (select 1 from kk_members where user_id = g.id) or exists (select 1 from kk_staff where user_id = g.id)
+     or g.encrypted_password <> '' or coalesce(g.raw_app_meta_data->>'provider', '') <> 'google' then
+    raise exception 'Akun Google ini sudah dipakai akun lain di toko. Pakai akun Google yang lain';
+  end if;
+  v_e := pos__email(g.email);
+  if v_e is null then raise exception 'Email akun tidak valid'; end if;
+  update kk_members set email = v_e where user_id = v_lama;
+  update auth.identities set user_id = v_lama where user_id = g.id and provider = 'google';
+  delete from auth.users where id = g.id;
+  return jsonb_build_object('ok', true, 'email', v_e);
+exception when unique_violation then
+  raise exception 'Email Google ini sudah terdaftar sebagai member lain';
+end $$;
+revoke execute on function public.kk_sambung_selesai(text) from public, anon;
+grant execute on function public.kk_sambung_selesai(text) to authenticated;
