@@ -2,13 +2,16 @@
 // badge di tab Booth, dan tautan lama /booth/kasir/ yang mengalihkan ke /kasir/#booth.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { after, before, test } from "node:test";
 import { SANDI, bukaHalaman, chromium, jalankanServer, rpcSebagai, siapJual, siapkanDb, tungguHalaman } from "./bantu.mjs";
 
+const LAYAR = join(dirname(dirname(fileURLToPath(import.meta.url))), "layar");
+mkdirSync(LAYAR, { recursive: true });
 let db, server, browser, sql;
 before(async () => {
   db = await siapkanDb();
@@ -135,18 +138,29 @@ test("Booth di kasir: badge, foto bukti, terima, tolak dengan alasan, tautan lam
   await context.close();
 });
 
-test("item booth tidak di grid Jual; dijual dari tab Booth ke keranjang yang sama", { timeout: 60000 }, async () => {
+test("tiket booth dijual dari grid Jual (kategori Booth paling bawah), satu keranjang dengan minuman", { timeout: 60000 }, async () => {
   await sql.query("update pos_items set active = true where id = (select kasir_item_id from booth_settings)");
   const { context, page, buka } = await bukaHalaman(browser, server);
   await siapJual(page, buka, server);
   const menu = page.locator("section.card", { has: page.getByRole("heading", { name: "Menu" }) });
   await menu.getByRole("heading", { name: "Menu" }).waitFor();
-  assert.equal(await menu.getByRole("heading", { name: /^booth$/i }).count(), 0, "kategori Booth tidak di grid Jual");
+  const judul = await menu.locator("h3").allTextContents();
+  assert.equal(judul.at(-1).trim().toLowerCase(), "booth", "kategori Booth paling bawah: " + judul.join(","));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await menu.getByRole("heading", { name: /^booth$/i }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(LAYAR, "booth-di-jual-1-grid.png") });
+  await menu.getByRole("button", { name: /^iPadBooth/ }).click();
+  await page.getByRole("dialog", { name: /Pilih produk iPadBooth/ }).waitFor();
+  await page.screenshot({ path: join(LAYAR, "booth-di-jual-2-pilih.png") });
+  await page.getByRole("dialog", { name: /Pilih produk iPadBooth/ }).getByRole("button", { name: /Strip Foto/ }).click();
+  await menu.getByRole("button", { name: /^Teh Tarik/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^14 oz/ }).click();
+  const kj = page.locator("section.card", { has: page.getByRole("heading", { name: "Keranjang" }) });
+  await kj.getByText(/Strip Foto/).first().waitFor();
+  await kj.getByText(/Teh Tarik/).first().waitFor();
+  await kj.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(LAYAR, "booth-di-jual-3-keranjang.png") });
   await page.locator("#tab").getByRole("button", { name: /^Booth/ }).click();
-  const jualBooth = page.locator("#jual-booth");
-  await jualBooth.getByRole("button", { name: /Strip Foto/ }).click();
-  await page.getByText("Strip Foto masuk keranjang.").waitFor();
-  await jualBooth.getByRole("button", { name: /Bayar \(1 item/ }).click();
-  await page.locator("section.card", { has: page.getByRole("heading", { name: "Keranjang" }) }).getByText(/Strip Foto/).first().waitFor();
+  assert.equal(await page.locator("#jual-booth").count(), 0, "tab Booth tidak lagi menjual tiket");
   await context.close();
 });
