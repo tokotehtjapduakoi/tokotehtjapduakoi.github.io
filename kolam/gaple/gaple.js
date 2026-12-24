@@ -3,8 +3,13 @@
 (function () {
   "use strict";
   var R = window.GameRangka, I = window.GapleInti, T = window.GapleTata, app = document.getElementById("app");
-  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan meja. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".gp-bingkai",
-    grup: [{ kunci: "gp-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "gp-efek", daftar: KOS.EFEK } });
+  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan meja. Set balok mengganti bentuk baloknya. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".gp-bingkai",
+    grup: [{ kunci: "gp-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena },
+      { kunci: "gp-balok", awalan: "gp-s-", sebutan: "Set balok", daftar: [
+        { id: "gading", nama: "Gading", tingkat: "Bawaan", butuh: 0, efek: "Balok gading bertitik hitam, balok kembar bertitik merah." },
+        { id: "nampan", nama: "Nampan Teh", tingkat: "Bagus", butuh: 3, efek: "Titiknya cangkir teh di atas nampan kayu, dibatasi sendok." },
+        { id: "pernis", nama: "Pernis Emas", tingkat: "Langka", butuh: 30, efek: "Bunga emas di pernis hitam. Balok kembar berpernis merah." }
+      ], contoh: function () { return "<b>" + gambar(5, 3) + "</b><b>" + gambar(4, 4) + "</b>"; } }], efek: { kunci: "gp-efek", daftar: KOS.EFEK } });
   var JUDUL = "Gaple", K_SIMPAN = "gp-simpan", K_REKOR = "gp-rekor", K_TUTOR = "gp-tutor", K_ATUR = "gp-atur";
   var LEVEL = { mudah: "Mudah", sedang: "Sedang", sulit: "Sulit" };
   var LAWAN = [null, { nama: "Teko", ikon: "teko" }, { nama: "Cangkir", ikon: "cangkir" }, { nama: "Lampion", ikon: "lampion" }];
@@ -19,8 +24,16 @@
   /* ---------- gambar: balok gading dengan titik, buatan sendiri ---------- */
   var TITIK = [[], [[20, 20]], [[11, 11], [29, 29]], [[10, 10], [20, 20], [30, 30]], [[11, 11], [29, 11], [11, 29], [29, 29]], [[10, 10], [30, 10], [20, 20], [10, 30], [30, 30]], [[11, 9], [29, 9], [11, 20], [29, 20], [11, 31], [29, 31]]];
   document.body.insertAdjacentHTML("beforeend", '<svg width="0" height="0" class="gp-lambang" aria-hidden="true" focusable="false">' +
-    '<symbol id="gp-dasar" viewBox="0 0 40 80"><rect x="1" y="1" width="38" height="78" rx="6" fill="#C9B68A"/><rect x="1" y="1" width="38" height="75" rx="6" fill="#FFF9E8"/><rect x="1" y="1" width="38" height="78" rx="6" fill="none" stroke="#1F2A25" stroke-width="2"/><path d="M6 40h28" stroke="#1F2A25" stroke-width="2" stroke-linecap="round"/><circle cx="20" cy="40" r="3.200" fill="#C9A24B" stroke="#1F2A25" stroke-width="1"/></symbol>' +
-    TITIK.map(function (a, n) { return '<symbol id="gp-t' + n + '" viewBox="0 0 40 40">' + a.map(function (t) { return '<circle cx="' + t[0] + '" cy="' + t[1] + '" r="4.600" fill="currentColor"/>'; }).join("") + "</symbol>"; }).join("") +
+    // tiap bentuk set ditampilkan lewat variabel --gp-1..3 (gaple.css), jadi contoh di dialog bisa memakai set lain
+    '<symbol id="gp-dasar" viewBox="0 0 40 80"><g style="display:var(--gp-1,inline)"><rect x="1" y="1" width="38" height="78" rx="6" fill="#C9B68A"/><rect x="1" y="1" width="38" height="75" rx="6" fill="#FFF9E8"/><rect x="1" y="1" width="38" height="78" rx="6" fill="none" stroke="#1F2A25" stroke-width="2"/><path d="M6 40h28" stroke="#1F2A25" stroke-width="2" stroke-linecap="round"/><circle cx="20" cy="40" r="3.200" fill="#C9A24B" stroke="#1F2A25" stroke-width="1"/></g>' +
+    // nampan kayu, dua sisi dibatasi sendok
+    '<g style="display:var(--gp-2,none)"><rect x="1" y="1" width="38" height="78" rx="8" fill="#D9964A" stroke="#2A1712" stroke-width="2"/><rect x="4" y="4" width="32" height="72" rx="5" fill="#6B3517"/><path d="M9 6v68M16 6v68M24 6v68M31 6v68" stroke="#8A4A22" stroke-width="1.200"/><path d="M10 40h18" stroke="#F2C45A" stroke-width="2.600" stroke-linecap="round"/><ellipse cx="30" cy="40" rx="4.500" ry="3" fill="#F2C45A"/></g>' +
+    // pernis: hitam, balok kembar merah
+    '<g style="display:var(--gp-3,none)"><rect x="1" y="1" width="38" height="78" rx="6" fill="var(--gp-lak,#17110E)" stroke="#F0C35A" stroke-width="2"/><path d="M4 9c3 0 5-2 5-5M36 9c-3 0-5-2-5-5M4 71c3 0 5 2 5 5M36 71c-3 0-5 2-5 5" fill="none" stroke="#B98A22" stroke-width="1.400"/><path d="M5 40h9l6-4 6 4h9M14 40l6 4 6-4" fill="none" stroke="#F0C35A" stroke-width="1.800" stroke-linejoin="round"/></g></symbol>' +
+    TITIK.map(function (a, n) { return '<symbol id="gp-t' + n + '" viewBox="0 0 40 40">' + a.map(function (t) {
+      var x = t[0], y = t[1], k = [0, 1, 2, 3, 4].map(function (i) { var r = (i * 72 - 90) * Math.PI / 180; return '<circle cx="' + (x + Math.cos(r) * 2.7).toFixed(1) + '" cy="' + (y + Math.sin(r) * 2.7).toFixed(1) + '" r="2.500"/>'; }).join("");
+      return '<circle style="display:var(--gp-1,inline)" cx="' + x + '" cy="' + y + '" r="4.600" fill="currentColor"/><g style="display:var(--gp-2,none)"><circle cx="' + x + '" cy="' + y + '" r="4.900" fill="#FFFDF5"/><circle cx="' + x + '" cy="' + y + '" r="2.800" fill="currentColor"/></g><g style="display:var(--gp-3,none)" fill="currentColor">' + k + '<circle cx="' + x + '" cy="' + y + '" r="1.300" fill="#17110E"/></g>';
+    }).join("") + "</symbol>"; }).join("") +
     '<symbol id="gp-cangkir" viewBox="0 0 24 24"><path d="M3.500 10h13.500v3.500a6.750 6.750 0 0 1-13.500 0z"/><path d="M17 11.500h1.300a2.400 2.400 0 0 1 0 4.800H16M2.500 22h15.500M8 3c-1.200 1.600 1.200 2.600 0 4.400M12.500 3c-1.200 1.600 1.200 2.600 0 4.400" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></symbol>' +
     '<symbol id="gp-teko" viewBox="0 0 24 24"><path d="M6.500 9.500h9.500c3 2.500 3 8-.5 10.500h-8.500c-3.500-2.500-3.500-8-.5-10.500z"/><circle cx="11.200" cy="5.200" r="1.600"/><path d="M7.500 9.200a3.800 2.600 0 0 1 7.400 0M17.600 13l4-3.600v3.200M5 12H3.800a2.300 2.300 0 0 0 0 4.600h1.400" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/></symbol>' +
     '<symbol id="gp-lampion" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="7.500" ry="7"/><path d="M12 1v3M8.500 4.500h7M8.500 19.500h7M12 20v3" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/><path d="M12 5.500v13" fill="none" stroke="#F6EFDF" stroke-width="1.100" opacity=".75"/></symbol></svg>');
@@ -122,7 +135,7 @@
   }
   // Dipanggil tiap ronde dibuka (baru) atau saat permainan dilanjutkan.
   function awalRonde(baru) {
-    var s = G.s, tanda = ++sesi, a, kol; sibuk = true; pilih = -1; elR = {}; id("gp-rantai").innerHTML = ""; id("gp-hasil").hidden = true; id("gp-sisi").hidden = false; id("gp-bingkai").classList.remove("gp-usai");
+    var s = G.s, tanda = ++sesi, a, kol; sibuk = true; pilih = -1; elR = {}; id("gp-rantai").innerHTML = ""; id("gp-hasil").hidden = true; id("gp-sisi").hidden = false; id("gp-bingkai").classList.remove("gp-usai", "gp-macet"); id("gp-rantai").classList.remove("gp-ombak", "gp-ketuk");
     // Tempat balok di tangan tetap sepanjang ronde: balok yang sudah keluar meninggalkan ruang kosong, jadi yang lain tidak bergeser di bawah jari.
     a = s.tangan[0].concat(s.buang[0], s.rantai.filter(function (r) { return r.p === 0; }).map(function (r) { return r.c; })).sort(function (x, y) { return x - y; }); kol = a.length > 7 ? Math.ceil(a.length / 2) : 7;
     elTangan.style.setProperty("--kol", kol); elTangan.classList.toggle("gp-duabaris", a.length > 7); elTangan.innerHTML = a.map(function (c, i) { return '<button type="button" class="gp-balok" data-c="' + c + '" style="--i:' + i + '"><span>' + gambarC(c) + "</span></button>"; }).join("");
@@ -210,7 +223,8 @@
       tunggu(g ? (kb ? 380 : 270) : 0).then(function () { if (tanda !== sesi) return; buk(kb); goyang(kb); if (satu) { seru("Balok terakhir!"); R.Bunyi.bagus(); } });
       if (satu) { teks += ". Tinggal satu balok"; jeda += 500; }
     } else if (k === "lewat") {
-      teks = nama(p) + " lewat"; segar(); seru("Lewat!"); R.Bunyi.salah(); jeda = 620;
+      teks = nama(p) + " lewat"; segar(); seru("Lewat!"); R.Bunyi.salah(); if (g) { var rt = id("gp-rantai"); rt.classList.remove("gp-ketuk"); void rt.offsetWidth; rt.classList.add("gp-ketuk"); } // meja diketuk dua kali, balok ikut melompat
+      jeda = 620;
       if (p) { var e = app.querySelector('.gp-kursi[data-p="' + p + '"]'), t = e.querySelector(".gp-tanda"); t.textContent = "Lewat"; t.hidden = false; tunggu(1500).then(function () { t.hidden = true; }); if (g) { e.classList.remove("gp-geleng"); void e.offsetWidth; e.classList.add("gp-geleng"); } }
     } else { teks = nama(p) + " menutup satu balok"; segar(); seru("Ditutup!"); buk(false); jeda = 500; }
     R.umumkan(teks + "."); if (!G.s.hasil && G.s.giliran) id("gp-pesan").textContent = teks + ".";
@@ -218,10 +232,15 @@
   }
 
   /* ---------- akhir ronde: seruan, lalu titik dihitung satu per satu ---------- */
+  // Balok bergelombang dari ujung ke ujung; macet: bergidik dan kedua ujungnya disilang merah.
+  function ombak(macet) {
+    var n = G.s.rantai.length; id("gp-bingkai").classList.toggle("gp-macet", macet); if (!gerak()) return;
+    G.s.rantai.forEach(function (r, i) { elR[r.c].style.setProperty("--d", Math.round(i * Math.min(24, 330 / n)) + "ms"); }); id("gp-rantai").classList.remove("gp-ketuk"); id("gp-rantai").classList.add("gp-ombak");
+  }
   function akhirRonde(baru) {
     var s = G.s, h = s.hasil, tanda = sesi, w = h.pemenang[0]; sibuk = true; segar();
     if (baru && s.tamat) catatRekor();
-    if (baru) { seru(h.jenis === "macet" ? "Gaple!" : w ? "Balok " + nama(w) + " habis!" : "Balokmu habis!", true); goyang(true); if (h.jenis === "macet") buk(true); else if (!w) R.Bunyi.bagus(); }
+    if (baru) { ombak(h.jenis === "macet"); seru(h.jenis === "macet" ? "Gaple!" : w ? "Balok " + nama(w) + " habis!" : "Balokmu habis!", true); goyang(true); if (h.jenis === "macet") buk(true); else if (!w) R.Bunyi.bagus(); }
     id("gp-teks").textContent = teksUjung(); id("gp-pesan").textContent = h.jenis === "macet" ? "Tidak ada lagi yang bisa jalan. Titik dihitung." : "";
     tunggu(baru ? (gerak() ? 1500 : 500) : 0).then(function () { if (tanda === sesi) kartuHasil(baru); });
   }
@@ -258,8 +277,8 @@
   }
   function hujan() { // menang: balok berjatuhan sekali
     if (!gerak()) return;
-    for (var i = 0; i < 12; i++) {
-      var e = R.el("div", "gp-hujan"); e.setAttribute("aria-hidden", "true"); e.innerHTML = gambarC((i * 5 + 3) % 28); e.style.left = 2 + i * 8 + "vw"; e.style.setProperty("--p", (i % 2 ? 1 : -1) * (200 + i * 24) + "deg"); e.style.animationDelay = (i * 7 % 12) * 100 + "ms";
+    for (var i = 0, n = document.body.classList.contains("gm-ef-meriah") ? 24 : 12; i < n; i++) {
+      var e = R.el("div", "gp-hujan"); e.setAttribute("aria-hidden", "true"); e.innerHTML = gambarC((i * 5 + 3) % 28); e.style.left = 2 + i % 12 * 8 + "vw"; e.style.setProperty("--p", (i % 2 ? 1 : -1) * (200 + i * 24) + "deg"); e.style.animationDelay = (i * 7 % 12) * 100 + (i > 11 ? 700 : 0) + "ms";
       e.addEventListener("animationend", function (x) { x.currentTarget.remove(); }); document.body.appendChild(e);
     }
   }

@@ -145,3 +145,10 @@
 html:not(.gm-ringan) .gm-ef-percik .prk-baru::before{content:"";position:absolute;inset:8%;border-radius:50%;border:2px solid var(--emas);pointer-events:none;animation:gm-ef-percik .6s ease-out both}
 html:not(.gm-ringan) .gm-ef-pendar .prk-akhir::after{animation:gm-ef-pendar 1s ease-in-out infinite alternate}
 }
+
+/* ---------- set armada: tiga bentuk ada di tiap SVG, kelas prk-set-* (body atau contoh di dialog) memilih satu ---------- */
+.prk-set-sungai{--prk-v1:inline;--prk-v2:none;--prk-v3:none}
+.prk-set-kertas{--prk-v1:none;--prk-v2:inline;--prk-v3:none}
+.prk-set-naga{--prk-v1:none;--prk-v2:none;--prk-v3:inline}
+.prk-g1{display:var(--prk-v1,inline)}.prk-g2{display:var(--prk-v2,none)}.prk-g3{display:var(--prk-v3,none)}
+.gm-kos-contoh:is(.prk-set-sungai,.prk-set-kertas,.prk-set-naga){grid-template-columns:1fr;gap:0;align-content:space-evenly;background:#2F7F8C}

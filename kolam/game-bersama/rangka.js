@@ -131,11 +131,13 @@
   }
 
   /* ---------- gerbang main: jatah gratis harian, bebas 24 jam sesudah klaim nota (jatah.js) ---------- */
+  // Untuk kosmetik.js: "gm-mulai" = permainan baru dimulai, "gm-nota" = lobi baru membaca jatah. sampai = batas 24 jam nota terakhir (ms) atau null.
+  function kabarNota(nama, sampai) { try { g.dispatchEvent(new CustomEvent(nama, { detail: { sampai: sampai || null } })); } catch (e) {} }
   // Promise<boolean>. Panggil sebelum permainan BARU (bukan Lanjutkan). Halaman yang tidak memuat jatah.js, atau gagal menghitung = boleh main.
   function gerbang(id) {
     var J = g.GameJatah; if (!J) return Promise.resolve(true);
     return J.pakai(id).then(function (h) {
-      if (h.boleh) { J.tandai(id); return true; }
+      if (h.boleh) { J.tandai(id); kabarNota("gm-mulai", h.sampai); return true; }
       return tanya("Main gratis game ini sudah habis untuk hari ini. Besok terisi lagi. Mau main terus hari ini? Belanja di Toko Teh Tjap Dua Koi, klaim notanya di Kolam Koi, lalu semua game bebas dimainkan 24 jam.", "Buka Kolam Koi", "Nanti saja")
         .then(function (ya) { if (ya) g.location.href = "../"; return false; });
     }, function () { return true; });
@@ -156,8 +158,10 @@
   function isiSisa() {
     var J = g.GameJatah, lobi = doc.querySelector(".gm-lobi"); if (!J || !J.teksSisa || !lobi) return;
     J.cek(ID_GAME).then(function (h) {
-      if (!lobi.isConnected || lobi.querySelector(".gm-jatah")) return;
-      lobi.appendChild(el("p", "gm-jatah", J.teksSisa(h, Date.now())));
+      if (!lobi.isConnected) return;
+      kabarNota("gm-nota", h.sampai);
+      if (lobi.querySelector(".gm-jatah")) return;
+      lobi.appendChild(el("p", "gm-jatah", J.teksSisa(h, J.jam ? J.jam() : Date.now())));
     }, function () {});
   }
   function kirimAntre() { var J = g.GameJatah; if (J && J.kirimAntre) J.kirimAntre().catch(function () {}); }

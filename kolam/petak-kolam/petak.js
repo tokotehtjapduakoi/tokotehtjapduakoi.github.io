@@ -4,9 +4,14 @@
 (function () {
   "use strict";
   var R = window.GameRangka, I = window.PetakInti, app = document.getElementById("app");
-  /* Arena + efek gerak: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). */
-  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".pk-bingkai",
-    grup: [{ kunci: "pk-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "pk-efek", daftar: KOS.EFEK } });
+  /* Set garis + arena + efek gerak: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). */
+  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Set garis mengganti garis dan isi petak, arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".pk-bingkai",
+    grup: [{ kunci: "pk-set", awalan: "pk-set-", sebutan: "Set garis", daftar: [
+      { id: "teratai", nama: "Kolam Teratai", tingkat: "Bawaan", butuh: 0, efek: "Pematang kolam, petaknya berisi teratai." },
+      { id: "teh", nama: "Kebun Teh", tingkat: "Bagus", butuh: 3, efek: "Pagar bambu, petaknya berisi cup dan teko." },
+      { id: "lampion", nama: "Malam Lampion", tingkat: "Langka", butuh: 30, efek: "Tali emas, petaknya berisi lampion bulat dan kotak." }
+    ], contoh: function () { return '<b class="pk-kotak pk-milik pk-w1">' + DAUN + '</b><b class="pk-garis pk-v pk-ada"></b><b class="pk-kotak pk-milik pk-w2">' + DAUN + '</b><b class="pk-garis pk-h pk-ada"></b>'; } },
+      { kunci: "pk-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "pk-efek", daftar: KOS.EFEK } });
   var JUDUL = "Petak Kolam";
   var K_SIMPAN = "pk-simpan", K_REKOR = "pk-rekor", K_TUTOR = "pk-tutor", K_ATUR = "pk-atur";
   var LEVEL = { mudah: "Mudah", sedang: "Sedang" }, WARNA = ["", "merah", "emas"];
@@ -20,11 +25,17 @@
   var DAUN_ISI = '<path class="dn-bayang" d="M21.6 22.8L34.8 15.8A15 15 0 1 1 30.2 10.5z"/><path class="dn-daun" d="M20 21L33.2 14A15 15 0 1 1 28.6 8.7z"/>' +
     '<path class="dn-urat" d="M20 21L9 12M20 21L5.5 23M20 21L13 34M20 21L27 34M20 21L34.5 24"/>' +
     '<g class="dn-bunga"><circle cx="13" cy="15.6" r="3"/><circle cx="9.4" cy="20" r="3"/><circle cx="16.6" cy="20" r="3"/><circle cx="11" cy="24" r="3"/><circle cx="15.4" cy="24" r="3"/></g><circle class="dn-inti" cx="13" cy="20.6" r="2.2"/>';
+  // Set lain: benda pemain 1 dan 2 berbeda bentuk (bukan hanya beda warna). Semua ada di satu SVG, yang tampil dipilih kelas pk-set-* dan pk-w1 / pk-w2 di petak.css.
+  DAUN_ISI = '<g class="pk-g1">' + DAUN_ISI + '</g><g class="pk-g2"><g class="pk-satu"><path class="dn-tali" d="M23 9l3-8h6"/><path class="dn-daun" d="M7 11h26l-3.500 27H10.500z"/><path class="dn-krem" d="M5 7h30v5.500H5zM10.500 19h19l-1.200 10H11.700z"/><path class="dn-tinta" d="M15 27c0-5 3-7 10-7 0 5-4 8-10 7z"/></g>' +
+    '<g class="pk-dua"><path class="dn-tali" d="M8 17C-2 15-2 31 9 31"/><path class="dn-daun" d="M30 26c5-2 3-9 9-11l1 3c-4 3-2 13-10 16z"/><path class="dn-daun" d="M20 11c9 0 14 6 14 14 0 7-3 12-14 12S6 32 6 25s5-14 14-14z"/><path class="dn-krem" d="M10 13c3-4 6-5 10-5s7 1 10 5z"/><circle class="dn-krem" cx="20" cy="5" r="3"/><path class="dn-tinta" d="M14 28c0-5 4-8 12-8 0 6-5 10-12 8z"/></g></g>' +
+    '<g class="pk-g3"><path class="dn-tali" d="M20 0v5M20 34v6"/><g class="pk-satu"><ellipse class="dn-daun" cx="20" cy="19.500" rx="17" ry="14"/><path class="dn-urat" d="M12 7.500c-5 7-5 17 0 24M28 7.500c5 7 5 17 0 24M20 6v27"/></g><g class="pk-dua"><path class="dn-daun" d="M7 7h26l3 25H4z"/><path class="dn-urat" d="M16 7l-2 25M24 7l2 25M6 19h28"/></g><path class="dn-krem" d="M12 3h16v5H12zM12 31h16v5H12z"/></g>';
   var DAUN = '<svg viewBox="0 0 40 40" aria-hidden="true">' + DAUN_ISI + '</svg>';
 
   /* ---------- teks ---------- */
   function atur() { var a = R.muat(K_ATUR) || {}; return { n: I.CONFIG.ukuran.indexOf(a.n) >= 0 ? a.n : 4 }; }
-  function nama(p) { return G.mode === "komputer" ? (p === 1 ? "Kamu" : "Komputer") : "Teratai " + WARNA[p]; }
+  // sebutan pemain mengikuti benda di set yang dipakai, supaya teks cocok dengan gambarnya
+  function benda(p) { var c = document.body.classList; return c.contains("pk-set-teh") ? ["", "Cup", "Teko"][p] : c.contains("pk-set-lampion") ? "Lampion" : "Teratai"; }
+  function nama(p) { return G.mode === "komputer" ? (p === 1 ? "Kamu" : "Komputer") : benda(p) + " " + WARNA[p]; }
   function giliranku() { return !G.s.selesai && (G.mode === "berdua" || G.s.giliran === 1); }
   function tempatGaris(e) {
     var n = G.s.n, H = n * (n + 1);
@@ -32,7 +43,7 @@
   }
   function teksGiliran() {
     if (G.s.selesai) return "Permainan selesai";
-    if (G.mode === "berdua") return "Giliran teratai " + WARNA[G.s.giliran] + ". Ketuk satu garis.";
+    if (G.mode === "berdua") return "Giliran " + nama(G.s.giliran).toLowerCase() + ". Ketuk satu garis.";
     return G.s.giliran === 1 ? "Giliranmu. Ketuk satu garis." : "Komputer menarik garis…";
   }
 
@@ -118,7 +129,7 @@
   function segarKotak(k, baru) {
     var el = elK[k], p = G.s.kotak[k];
     el.className = "pk-kotak" + (p ? " pk-milik pk-w" + p : "") + (baru ? " pk-baru" : "");
-    el.innerHTML = p ? DAUN : "";
+    el.innerHTML = p ? DAUN + (baru ? '<i class="pk-riak"></i><i class="pk-riak pk-riak2"></i><i class="pk-kunci"></i>' : "") : "";
   }
   function segarSemua() { var i; for (i = 0; i < elG.length; i++) segarGaris(i); for (i = 0; i < elK.length; i++) segarKotak(i); status(); }
   function status(teks) {
