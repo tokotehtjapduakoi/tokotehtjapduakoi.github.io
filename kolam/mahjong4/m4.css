@@ -6,10 +6,11 @@
 .u4.kecil{--w:22px;border-radius:4px}
 .u4.besar{--w:46px;border-width:2px;border-radius:7px}
 .u4.tutup{background:var(--hijau-ubin)}
-.u4.baru{outline:2px solid var(--emas);outline-offset:1px}
+/* "diambil", bukan "baru": .baru di kolam.css adalah label album (melayang & transparan) */
+.u4.diambil{outline:2px solid var(--emas);outline-offset:1px}
 .u4.naik{outline:3px solid var(--emas);outline-offset:1px}
 
-.tangan{--w:min(42px,calc((100vw - 64px) / 14.6));display:flex;flex-wrap:nowrap;gap:2px;align-items:flex-end;padding-top:10px;overflow-x:auto;touch-action:manipulation}
+.tangan{--w:min(42px,calc((min(100vw,520px) - 98px) / 14));display:flex;flex-wrap:nowrap;gap:2px;align-items:flex-end;padding-top:10px;overflow-x:auto;touch-action:manipulation}
 .tangan.bisa .u4{cursor:pointer}
 .tangan .jarak{width:8px;flex:none}
 .hasil-tangan .tangan{--w:22px;flex-wrap:wrap;padding-top:0}

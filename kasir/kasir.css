@@ -553,6 +553,9 @@ input,textarea{caret-color:var(--hijau)}
 /* 5. Pilihan (cara bayar, diskon, masuk/karyawan baru): segmen sama lebar */
 .metode{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,92px),1fr));gap:8px}
 .metode button{min-height:48px;padding-inline:8px}
+/* tab Atur: lebar kolom ikut ukuran huruf, supaya "Perangkat"/"Karyawan" tidak terpotong di tengah kata (HP 390 px, huruf diperbesar) */
+.metode.seksi{grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5em),1fr))}
+.metode.seksi button{padding-inline:6px;overflow-wrap:break-word}
 .fotobox{justify-items:stretch}
 .fotobox>.btn.ghost{border-style:dashed;border-width:2px;min-height:52px}
 /* 6. Masuk: logo toko sudah jadi tanda merek, stempel 茶 tidak dobel */
