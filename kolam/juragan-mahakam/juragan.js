@@ -12,7 +12,8 @@
   var KURSI = [[-.3, .3], [.3, .3], [-.3, -.2], [.3, -.2]]; // letak perahu di sekitar tanda perhentian, dalam lebar satu sel
   var G = null, T = null;   // G = { s, level | null (bergantian) }, T = keadaan yang terlihat
   var view = "lobi", sibuk = false, sesi = 0, riwayat = [], elPapan, elHenti = [], elPerahu = [], elOrang = [], elEfek, tutupKabar = null, hPetunjuk = 0;
-  var tunggu = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  // layar sudah ditinggalkan (sesi berganti) = rantai gerak berhenti di sini, tidak menyentuh permainan yang sudah ditutup
+  var tunggu = function (ms) { var t = sesi; return new Promise(function (r) { setTimeout(function () { if (t === sesi) r(); }, ms); }); };
   var gerak = function () { return !matchMedia("(prefers-reduced-motion: reduce)").matches && !R.ringan(); };
   var id = function (x) { return document.getElementById(x); };
   var ulangKelas = function (e, k) { if (!e) return; e.classList.remove(k); void e.offsetWidth; e.classList.add(k); };
@@ -73,7 +74,7 @@
       s.pemain.map(function (_, p) { return '<div class="jm-perahu jm-p' + p + '" aria-hidden="true"><i class="jm-ombak"></i><span>' + A.perahu(LAMBANG[p]) + "</span></div>"; }).join("") +
       '<div class="jm-efek" id="jm-efek" aria-hidden="true"></div><p class="jm-seru" id="jm-seru" aria-hidden="true"></p></div></div>' +
       '<div class="jm-sisi" id="jm-sisi"><div class="jm-orang jm-n' + s.n + '">' + s.pemain.map(function (_, p) { return '<button type="button" class="jm-kursi jm-p' + p + '" data-p="' + p + '"><span class="jm-siapa">' + ikon(LAMBANG[p]) + "<b>" + nama(p) + '</b></span><span class="jm-keping">' + ikon("keping") + '<b></b></span><span class="jm-palka"></span></button>'; }).join("") + "</div>" +
-      '<section class="jm-panel" id="jm-panel" aria-label="Giliran"></section><ol class="jm-riwayat" id="jm-riwayat" aria-label="Tiga kejadian terakhir"></ol>' +
+      '<section class="jm-panel" id="jm-panel" tabindex="-1" aria-label="Giliran"></section><ol class="jm-riwayat" id="jm-riwayat" aria-label="Tiga kejadian terakhir"></ol>' +
       '<div class="gm-alat jm-alat"><button type="button" class="btn ghost sm" data-aksi="petunjuk">Petunjuk</button>' + (G.level ? '<button type="button" class="btn ghost sm" data-aksi="cepat" aria-pressed="' + !!atur().cepat + '">Cepat</button>' : "") +
       '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button><button type="button" class="btn ghost sm" data-aksi="ulang">Mulai ulang</button></div></div></div>';
     elPapan = id("jm-papan"); elEfek = id("jm-efek"); elHenti = [].slice.call(app.querySelectorAll(".jm-henti")); elPerahu = [].slice.call(app.querySelectorAll(".jm-perahu")); elOrang = [].slice.call(app.querySelectorAll(".jm-kursi"));
@@ -93,8 +94,8 @@
     var v = terlihat();
     elHenti.forEach(function (e, t) {
       var l = T.lapak[t], sidik = l ? l.p + "-" + l.t + "-" + l.g : "", x = I.TEMPAT[t]; e.classList.toggle("jm-tutup", x.jenis === "usaha" && v.efek.some(function (f) { return f.jenis === "tutup" && f.kawasan === x.kawasan; }));
-      if (e.dataset.l !== sidik) {
-        e.dataset.l = sidik; var b = e.querySelector(".jm-lapak"); if (b) b.remove();
+      if (e.dataset.sidik !== sidik) {
+        e.dataset.sidik = sidik; var b = e.querySelector(".jm-lapak"); if (b) b.remove();
         if (l) { b = el("span", "jm-lapak jm-p" + l.p + (l.g ? " jm-gadai" : "")); b.innerHTML = A.lapak(l.t, LAMBANG[l.p]); e.append(b); }
       }
       e.setAttribute("aria-label", x.nama + ", " + I.KAWASAN[x.kawasan].nama + ". " + (x.jenis === "usaha" ? l ? KE[l.t] + " milik " + namaO(l.p) + (l.g ? ", sedang digadaikan" : ", jajan " + I.jajan(v, t)) : "Masih kosong, buka lapak " + I.harga(t, 1) + " keping" : x.jenis === "dermaga" ? "Jual " + I.MUATAN[I.KAWASAN[x.kawasan].hasil] : "Ambil satu kabar"));
@@ -159,7 +160,7 @@
     if (s.fase === "lempar") return { teks: p.kabut ? "Kabut turun. Lempar dadu, nanti hanya dadu kecil yang bisa dipakai." : "Lempar dua dadu, lalu pilih arusmu.", isi: tombol({ l: 0, t: "Lempar dadu", gold: true, gambar: A.dadu(3) + A.dadu(5) }), kelas: "jm-satu" };
     if (s.fase === "pilih") {
       sah.forEach(function (a) { var d = a === L.DADU_A ? [s.dadu[0]] : a === L.DADU_B ? [s.dadu[1]] : s.dadu, n = d.length > 1 ? d[0] + d[1] : d[0], ke = (t + n) % 24; b.push(tombol({ l: a, gambar: '<span class="jm-pasang">' + d.map(A.dadu).join("") + "</span>", t: tempat(ke), k: akibat(ke), kelas: "jm-arus jm-k" + I.TEMPAT[ke].kawasan })); });
-      return { teks: p.kabut ? "Kabut: hanya dadu kecil yang bisa dipakai." : "Pilih arus: satu dadu, atau jumlah keduanya.", isi: b.join(""), kelas: "jm-kolom" };
+      return { teks: p.kabut ? "Kabut: hanya dadu kecil yang bisa dipakai." : "Pilih arusmu: satu dadu atau dua.", isi: b.join(""), kelas: "jm-kolom" };
     }
     if (s.fase === "usaha") {
       if (!l) { teks = tempat(t) + " masih kosong. Tamu jajan " + I.jajan(s, t, 1) + " tiap mampir, setoran " + C.setoran + " tiap Hari Pasar."; b.push(tombol({ l: L.BUKA, t: "Buka gerobak " + hargaT(I.harga(t, 1)), k: "Sisa kepingmu " + (p.keping - I.harga(t, 1)), gold: true })); }
@@ -171,13 +172,13 @@
       b.push(tombol({ l: L.AMBIL, t: "Ambil alih " + hargaT(I.hargaAmbil(t)), k: "Sisa kepingmu " + (p.keping - I.hargaAmbil(t)), gold: true }), tombol({ l: L.LEWAT, t: "Lewat", k: "Simpan keping" }));
     } else if (s.fase === "kurang") {
       teks = "Kamu perlu " + s.tagih.jml + " keping, baru punya " + p.keping + ". Pilih cara menutupnya."; kelas = "jm-banyak";
-      sah.forEach(function (a) { if (a === L.UTANG) b.push(tombol({ l: a, t: "Utang " + hargaT(C.utang), k: "Dicicil " + C.cicil + " tiap Hari Pasar, total " + C.utangBalik, gold: true })); else b.push(tombol({ l: a, t: "Gadai " + tempat(a - L.GADAI), k: "Dapat " + I.uangGadai(s, a - L.GADAI) + ", lapaknya libur dulu" })); });
+      sah.slice().reverse().forEach(function (a) { if (a === L.UTANG) b.push(tombol({ l: a, t: "Utang " + hargaT(C.utang), k: "Dicicil " + C.cicil + " tiap Hari Pasar, total " + C.utangBalik, gold: true })); else b.push(tombol({ l: a, t: "Gadai " + tempat(a - L.GADAI), k: "Dapat " + I.uangGadai(s, a - L.GADAI) + ", lapaknya libur dulu" })); });
     } else {
       var hs = I.KAWASAN[k].hasil, c = s.cari[k], beli = sah.filter(function (a) { return a > L.BELI && a < L.JUAL; }), laku = [1, 2, 3, 0].map(function (z) { return (k + z) % 4; }).filter(function (z) { return s.cari[z].barang === hs; })[0];
       sah.forEach(function (a) { if (a < L.JUAL) return; var m = a - L.JUAL, j = p.muatan[m]; b.push(tombol({ l: a, gambar: ikon(I.MUATAN[m], "jm-brg"), t: "Jual " + j + " " + I.MUATAN[m] + " " + hargaT("+" + j * I.hargaJual(s, k, m)), k: c.barang === m ? "Sedang dicari di sini" : "Harga biasa, " + C.biasa + " per muatan", gold: c.barang === m, kelas: "jm-jual" })); });
-      if (beli.length) b.push('<span class="jm-beli">' + beli.map(function (a) { var j = a - L.BELI; return tombol({ l: a, t: "Beli " + j, k: hargaT(j * C.beli) }); }).join("") + "</span>");
+      if (beli.length) b.push('<span class="jm-beli">' + beli.map(function (a) { var j = a - L.BELI; return tombol({ l: a, t: "Beli " + j, k: hargaT(j * C.beli) }); }).join("") + tombol({ l: L.LEWAT, t: "Selesai" }) + "</span>");
       teks = beli.length ? I.KAWASAN[k].nama + " menjual " + I.MUATAN[hs] + ", " + C.beli + " per muatan. " + I.KAWASAN[laku].nama + " sedang mencarinya, harga " + s.cari[laku].harga + "." : I.isiPalka(p) >= C.palka ? "Perahumu penuh." : "Kepingmu belum cukup untuk membeli " + I.MUATAN[hs] + ".";
-      b.push(tombol({ l: L.LEWAT, t: "Selesai", kelas: "jm-selesai" })); kelas = "jm-banyak";
+      if (!beli.length) b.push(tombol({ l: L.LEWAT, t: "Selesai", kelas: "jm-selesai" })); kelas = "jm-banyak";
     }
     return { teks: teks, isi: b.join(""), kelas: kelas };
   }
@@ -185,10 +186,12 @@
     var e = id("jm-panel"), i = G.s.giliran, o = diam ? { teks: diam, isi: "", kelas: "" } : isiPanel(), sisa = G.s.per - Math.floor(G.s.urut % (G.s.n * G.s.per) / G.s.n) - 1;
     e.className = "jm-panel jm-p" + i;
     // isi tombol seluruhnya dari kode (nama tempat, angka dari inti), tidak ada teks dari simpanan
-    e.innerHTML = '<header><b>' + (manusia(i) && G.level ? "Giliranmu" : "Giliran " + nama(i)) + "</b><span>Putaran " + G.s.putaran + "/" + G.s.maks + (sisa ? ", Hari Pasar " + sisa + " giliran lagi" : ", sebentar lagi " + (G.s.putaran === G.s.maks ? "selesai" : "Hari Pasar")) + '</span></header><p class="jm-teks">' + o.teks + '</p><div class="jm-aksi ' + o.kelas + '">' + o.isi + "</div>";
+    if (pilihan != null) o.teks = nama(i) + " memilih arus.";
+    e.innerHTML = '<header><b>' + (manusia(i) && G.level ? "Giliranmu" : "Giliran " + nama(i)) + "</b><span>Putaran " + G.s.putaran + "/" + G.s.maks + "<i>" + (sisa ? ", Hari Pasar " + sisa + " giliran lagi" : ", sebentar lagi " + (G.s.putaran === G.s.maks ? "selesai" : "Hari Pasar")) + '</i></span></header><p class="jm-teks">' + o.teks + '</p><div class="jm-aksi ' + o.kelas + '">' + o.isi + "</div>";
     e.classList.toggle("jm-diam", !!diam || pilihan != null);
     if (pilihan != null) { e.querySelectorAll("[data-l]").forEach(function (b) { b.disabled = true; b.classList.toggle("jm-dipilih", +b.dataset.l === pilihan); }); }
     app.querySelector('[data-aksi="petunjuk"]').disabled = !!diam || pilihan != null || G.s.fase === "lempar";
+    if (!diam && pilihan == null && document.activeElement === document.body) e.focus({ preventScroll: true }); // pemakai papan ketik tetap di panel
     tandaiTujuan(!diam && G.s.fase === "pilih");
   }
   function tandaiTujuan(ya) {
