@@ -315,6 +315,110 @@
 html:not(.gm-ringan) .gm-ef-percik .jm-luas::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid var(--jm-emas);animation:gm-ef-percik .6s ease-out both}
 html:not(.gm-ringan) .gm-ef-pendar .jm-kursi.jm-aktif{animation:gm-ef-pendar 1s ease-in-out infinite alternate}
 
+/* ---------- papan maket (maket.js) ----------
+   Isi dan tombolnya sama dengan papan datar, hanya ditata di atas gambar maket sepenuh layar. Selalu terang: warnanya ikut kayu dan kertas krem. */
+.jm-panel s{text-decoration:none}
+.jm-pita,.jm-langkah{display:none}
+body.jm-maket{--jm-w:min(100vw,max(390px,62dvh));--sa:env(safe-area-inset-top,0px);--sb:max(8px,env(safe-area-inset-bottom,0px));overflow:hidden;overscroll-behavior:none;background:#2A140C}
+.jm-maket .gm-top,.jm-maket .jm-mainan{--paper:#FFF3DC;--ink:#33180F;--muted:#6B4A38;--line:#33180F;--krem:#FFF3DC;color-scheme:light;color:var(--ink)}
+.jm-maket .jm-k0{--k:#3F9B4C}.jm-maket .jm-k1{--k:#1FA3A3}.jm-maket .jm-k2{--k:#E0568F}.jm-maket .jm-k3{--k:#F2BE36}
+.jm-maket .gm::after,.jm-maket .gm-top::after,.jm-maket .gm-top .tjap,.jm-maket .jm-perahu,.jm-maket .jm-lampion,.jm-maket .jm-tanda,.jm-maket .jm-angka,.jm-maket .jm-tuju::before,.jm-maket .jm-tutup::after{display:none}
+.jm-maket .gm-top{position:fixed;z-index:20;top:var(--sa);left:50%;translate:-50% 0;width:var(--jm-w);height:46px;padding:0 74px 0 8px;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible;pointer-events:none;color:#FFF3DC}
+.jm-maket .gm-top .brand{height:46px;align-items:center;gap:8px}.jm-maket .gm-top a,.jm-maket .gm-top button{pointer-events:auto}
+.jm-maket .gm-top h1{font-size:18px;white-space:nowrap;color:#FFF3DC}
+.jm-maket .gm-top .back,.jm-maket .gm-bisu{background:none;border:0;color:#FFF3DC;box-shadow:none}
+.jm-maket .jm-mainan{position:fixed;inset:0;margin:auto;width:var(--jm-w);display:block;overflow:hidden;background:#2A140C}
+.jm-maket .jm-bingkai{position:absolute;justify-self:stretch;inset:0;width:auto;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.jm-maket .jm-papan{position:absolute;inset:0;aspect-ratio:auto;border-radius:0;background:#2A140C;color:var(--ink)}
+.jm-m-sungai .jm-papan{touch-action:none}
+.jm-kanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.jm-bingkai::before{z-index:1}
+body.jm-maket .jm-bingkai::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--sa) + 150px);background:linear-gradient(#24101Ce6,#24101C99 72%,#24101C00);pointer-events:none}
+.jm-tata{position:absolute;inset:0;display:grid;place-items:center;color:#FFF3DC}
+.jm-lapis{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+.jm-maket .jm-henti{width:46px;height:42px;margin:-21px 0 0 -23px}
+.jm-m-sungai .jm-henti{width:44px;height:34px;margin:-17px 0 0 -22px}
+.jm-maket .jm-daftarharga{position:absolute;z-index:3;left:8px;right:8px;top:calc(var(--sa) + 112px);gap:6px;padding:0}
+.jm-maket .jm-harga{min-height:44px;border:0;border-radius:10px;box-shadow:0 3px 0 #B89566}
+.jm-maket .jm-harga.jm-ramai{box-shadow:0 0 0 3px #FFE45C}
+.jm-maket .jm-k3>b,.jm-maket .jm-k1>b,.jm-maket .jm-k2>b,.jm-maket .jm-k0>b{color:#2A140C}
+.jm-maket .jm-sisi:not([hidden]){display:contents}
+.jm-maket .jm-orang{position:absolute;z-index:3;left:8px;right:8px;top:calc(var(--sa) + 46px)}
+.jm-maket .jm-kursi{height:62px;min-height:0;padding:1px 2px 2px;gap:0;border:2px solid var(--p);background:#FFF3DC var(--tokoh) 2px 14px/27px no-repeat;align-content:space-between}
+.jm-kursi.jm-p0{--tokoh:url(gambar-3d/tokoh0.webp)}.jm-kursi.jm-p1{--tokoh:url(gambar-3d/tokoh1.webp)}.jm-kursi.jm-p2{--tokoh:url(gambar-3d/tokoh2.webp)}.jm-kursi.jm-p3{--tokoh:url(gambar-3d/tokoh3.webp)}
+.jm-maket .jm-siapa{margin:0;padding:0 2px;background:none;color:var(--ink)}.jm-maket .jm-siapa svg,.jm-maket .jm-keping svg{display:none}
+.jm-maket .jm-siapa b{font:600 14px/17px var(--f-body);letter-spacing:0;text-overflow:ellipsis}
+.jm-maket .jm-keping{padding-left:24px}.jm-maket .jm-keping b{font-size:18px;line-height:20px}
+.jm-maket .jm-kursi.jm-aktif{background-color:#FFE39A;border-color:var(--p);transform:translateY(2px);box-shadow:0 0 0 2px #FFE39A,0 4px 14px #0009}
+.jm-maket .jm-balon{bottom:auto;top:calc(100% - 6px)}
+.jm-maket .jm-berita{position:absolute;z-index:4;left:8px;right:8px;top:calc(var(--sa) + 162px)}
+.jm-maket .jm-panel{position:absolute;z-index:4;left:8px;right:8px;bottom:var(--sb);min-height:150px;max-height:calc(100dvh - 170px);overflow-y:auto;gap:5px;padding:0 8px 9px;border:0;border-radius:16px;background:#2A140Cf2;box-shadow:0 0 0 1.5px #D9A44199,0 8px 24px #0008}
+.jm-maket .jm-panel header{margin-inline:-8px;padding:3px 12px;font-variant-numeric:tabular-nums}
+.jm-maket .jm-panel header s{display:none}
+.jm-maket .jm-panel header i{display:inline}
+.jm-maket .jm-teks{color:#FFF3DC}
+.jm-maket .btn{box-shadow:0 3px 0 #B89566;border:0}.jm-maket .jm-aksi .btn.gold{background:#F2B544;color:#33180F;box-shadow:0 3px 0 #A86A14}
+.jm-maket .btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #A86A14}
+.jm-maket .jm-kolom .btn{position:relative;overflow:hidden;gap:1px;padding:23px 4px 5px;border:0;min-height:108px}
+.jm-maket .jm-pita{display:block;position:absolute;inset:0 0 auto;font:600 14px/21px var(--f-display);color:#2A140C;background:var(--k)}
+.jm-maket .jm-langkah{display:block;font:700 17px/1.15 var(--f-display)}
+.jm-maket .jm-pasang{display:none}
+.jm-maket .jm-kolom .btn b{font:600 15px/1.12 var(--f-body)}.jm-maket .jm-kolom .btn>span:not(.jm-pasang){font-size:14px;line-height:1.15}
+.jm-maket .jm-banyak{grid-template-columns:1fr 1fr}.jm-maket .jm-banyak>.jm-beli,.jm-maket .jm-banyak>.jm-selesai{grid-column:1/-1}
+.jm-maket .jm-riwayat{position:absolute;z-index:3;left:8px;right:8px;bottom:calc(var(--sb) + 156px);min-height:0;padding:5px 10px;border-radius:12px;background:#2A140Cd9;color:#FFF3DC}
+.jm-maket .jm-riwayat li:nth-child(n+2){color:#E9D5B5}
+.jm-maket .jm-mainan:not(.jm-lega) .jm-riwayat{padding:0 6px}
+.jm-maket .jm-mainan:not(.jm-lega) .jm-riwayat li{line-height:22px;white-space:nowrap;overflow:hidden}
+.jm-maket .jm-mainan:not(.jm-lega) .jm-riwayat li:nth-child(n+2){display:none}
+.jm-maket .jm-mainan:not(.jm-lega) .jm-riwayat li>span:last-child{overflow:hidden;text-overflow:ellipsis}
+/* layar pendek: catatan kejadian pindah ke panel saat lawan jalan, dan selalu ada di Menu */
+.jm-maket .jm-mainan:not(.jm-lega,.jm-sebaris) .jm-riwayat{visibility:hidden}
+.jm-maket .jm-mainan:not(.jm-lega) .jm-panel.jm-diam:not(:has(.btn))~.jm-riwayat{visibility:visible;z-index:5;bottom:calc(var(--sb) + 8px);background:none;display:grid}
+.jm-maket .jm-mainan:not(.jm-lega) .jm-panel.jm-diam:not(:has(.btn))~.jm-riwayat li{display:flex}
+.jm-maket .jm-mainan:has(.jm-lain[open]) .jm-riwayat{visibility:visible!important;z-index:7;bottom:auto;top:calc(var(--sa) + 52px);left:18px;right:18px;min-height:74px;padding:0;background:none}
+.jm-maket .jm-mainan:has(.jm-lain[open]) .jm-riwayat li:nth-child(n){display:flex;white-space:normal;line-height:1.2}
+.jm-lain>summary{position:absolute;z-index:7;right:8px;top:calc(var(--sa) + 1px);min-width:60px;height:44px;display:grid;place-items:center;border-radius:12px;color:#FFF3DC;font:600 16px var(--f-body);text-decoration:underline;text-underline-offset:4px;cursor:pointer;list-style:none}
+.jm-lain>summary::-webkit-details-marker{display:none}
+.jm-lain>div{position:absolute;z-index:6;left:8px;right:8px;top:calc(var(--sa) + 46px);display:grid;gap:8px;padding:86px 10px 12px;border-radius:16px;background:#2A140C;box-shadow:0 0 0 1.5px #D9A441,0 16px 40px #000a}
+.jm-maket .jm-alat{grid-template-columns:1fr 1fr}.jm-maket .jm-alat>:last-child:nth-child(odd){grid-column:1/-1}
+.jm-maket .jm-seru{top:44%;-webkit-text-stroke-color:#5E1420;color:#FFE39A}
+.jm-maket .jm-kabar:not(.jm-henti){background:#1A0C1499}
+.jm-maket .jm-kabar-dalam{width:min(320px,calc(100% - 40px))}
+.jm-maket .jm-kabar-depan,.jm-maket .jm-kabar-balik{border:7px solid #7A1F2B;box-shadow:0 0 0 2px #D9A441,0 24px 50px #000a;overflow:hidden}
+.jm-maket .jm-kabar-depan{padding:0 14px 14px;background:#FFF3DC}
+.jm-maket .jm-kabar-gambar{display:none}
+.jm-kabar-foto{display:block;width:calc(100% + 28px);margin-inline:-14px;aspect-ratio:3/2;object-fit:cover;background:#1F5B43}
+.jm-kabar-foto.jm-orangnya{object-fit:contain;aspect-ratio:2.4/1}
+.jm-maket .jm-kabar-depan>b{color:#7A1F2B;margin-top:6px}
+.jm-maket .gm-hasil:not([hidden]){position:absolute;z-index:14;inset:calc(var(--sa) + 50px) 8px auto;max-height:calc(100dvh - 66px);overflow-y:auto;border:0;box-shadow:0 0 0 2px #D9A441,0 20px 50px #000a}
+.jm-maket .jm-usai .jm-daftarharga{visibility:hidden}
+/* layar tinggi: kartu juragan lebih besar */
+@media (min-height:760px) and (orientation:portrait){
+  .jm-maket .jm-orang{gap:6px}.jm-maket .jm-kursi{height:92px;padding:4px 2px 5px;background-size:40px;background-position:3px 20px}
+  .jm-maket .jm-keping{padding-left:34px}.jm-maket .jm-keping b{font-size:21px;line-height:30px}
+  .jm-maket .jm-daftarharga{top:calc(var(--sa) + 144px)}.jm-maket .jm-harga{min-height:48px}
+  .jm-maket .jm-berita{top:calc(var(--sa) + 198px)}
+  .jm-maket .jm-panel{min-height:196px;gap:7px;padding-bottom:11px}.jm-maket .jm-panel header{padding-block:5px}
+  .jm-maket .jm-riwayat{bottom:calc(var(--sb) + 202px)}
+  .jm-maket .jm-kolom .btn{min-height:122px;padding-top:28px;gap:2px}.jm-maket .jm-pita{line-height:25px;font-size:15px}
+}
+@media (max-width:379px){.jm-lain>div{padding-top:128px}} /* tiga catatan bisa masing-masing dua baris */
+@media (max-width:350px){.jm-maket .gm-top h1{font-size:16px;letter-spacing:0}}
+@media (min-width:380px){.jm-maket .jm-panel header s{display:inline}}
+@media (orientation:portrait) and (max-height:759px){.jm-maket .jm-panel:has(.jm-arus:nth-child(2)) .jm-teks{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (orientation:portrait) and (max-height:640px){.jm-maket .jm-siapa b{position:static;width:auto;height:auto;clip-path:none}.jm-maket .jm-kursi{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-items:start}.jm-maket .jm-siapa{justify-self:stretch;width:auto;height:auto;border-radius:0}.jm-maket .jm-palka{grid-column:auto}}
+/* HP dimiringkan: papan di kiri, juragan dan tombol di kanan */
+@media (orientation:landscape) and (max-height:480px){
+  body.jm-maket{--jm-w:min(100vw,920px)}
+  .jm-maket .jm-bingkai{right:54%}.jm-maket .gm-top{padding-right:54%}
+  .jm-maket .jm-daftarharga{top:calc(var(--sa) + 46px)}
+  .jm-maket .jm-orang{left:calc(46% + 6px);right:76px;top:6px}
+  .jm-maket .jm-berita{left:calc(46% + 6px);top:72px}
+  .jm-maket .jm-panel{left:calc(46% + 6px);top:74px;bottom:auto;min-height:0;max-height:calc(100dvh - 80px)}
+  .jm-maket .jm-mainan .jm-riwayat{left:calc(46% + 6px);bottom:4px!important;visibility:visible}.jm-maket .jm-mainan .jm-riwayat li:nth-child(n){display:flex}
+  .jm-lain>div,.jm-maket .jm-mainan:has(.jm-lain[open]) .jm-riwayat{left:calc(46% + 6px)}
+}
+
 /* mode ringan / kurangi gerakan: permainan tetap jalan, hiasan diam */
 .gm-ringan .jm-riak i,.gm-ringan .jm-lampion i,.gm-ringan .jm-tuju::before,.gm-ringan .jm-perahu svg{animation:none!important}
 .gm-ringan .jm-riak i{opacity:.7}.gm-ringan .jm-tuju::before{opacity:1}
