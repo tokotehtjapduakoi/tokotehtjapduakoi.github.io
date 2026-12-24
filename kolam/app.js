@@ -842,7 +842,7 @@ const heroIkan=()=>["kohaku","showa","ogon"].map((v,i)=>`<div class="ikan i${i+1
 const LOGO_KOI=`<div class="logo-yy" role="img" aria-label="Logo Toko Teh Tjap Dua Koi">${[["terang",380,205],["gelap",330,195]].map(([n,w,h])=>`<div class="ky ${n}"><img class="ekor" src="../assets/koi/logo-koi-${n}.webp" alt="" width="${w}" height="${h}"><img class="kepala" src="../assets/koi/logo-koi-${n}.webp" alt="" width="${w}" height="${h}"></div>`).join("")}</div>`;
 const heroAir=()=>`<div class="hero-air" aria-hidden="true"><div class="cahaya"></div>${[1,2,3].map(i=>`<span class="riak r${i}"></span>`).join("")}${heroIkan()}</div>`;
 let airIO=null;
-function airHero(){const h=document.querySelector(".hero");if(airIO)airIO.disconnect();if(!h||!("IntersectionObserver"in window))return;
+function airHero(){const h=document.querySelector(".hero");if(airIO)airIO.disconnect();if(h&&window.AirKolam)AirKolam.pasang(h);if(!h||!("IntersectionObserver"in window))return;
   airIO=new IntersectionObserver(es=>es.forEach(e=>h.classList.toggle("diam",!e.isIntersecting)));airIO.observe(h)}
 function vCaraMain(){return `<section class="card cara"><h2>Cara main</h2>
   <div class="contoh" aria-label="Contoh kartu yang bisa kamu dapat">${[["kohaku","Biasa"],["api","Langka"],["matahari","Emas"]].map(([id,l])=>`<figure>${cardHTML(byId[id])}<figcaption>${l}</figcaption></figure>`).join("")}</div>
