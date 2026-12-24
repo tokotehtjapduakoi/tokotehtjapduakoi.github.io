@@ -837,3 +837,16 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 .antre-nomor{display:flex;align-items:baseline;gap:10px;margin:2px 0}.antre-nomor small{font-size:15px}.antre-nomor b{font:700 44px/1 'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
 /* Laptop Windows (kelas dipasang booth.js): bilah gulir 15 px tidak memakan layar tamu, gambar tidak ikut terseret mouse. */
 .windows{scrollbar-width:none}.windows .tinjau-gulir,.windows .tinjau-atur{scrollbar-width:thin;scrollbar-color:var(--emas) transparent}.windows img{-webkit-user-drag:none}
+
+/* QR menyusul: hasil & cetak dulu, foto dikirim di belakang. Kotaknya seukuran QR supaya layar tidak bergeser saat QR datang. */
+.qr.tunggu{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:14px;color:#1F2A25;text-align:center}
+.qr.tunggu p{margin:0;font-size:16px;line-height:1.35;font-weight:600;text-wrap:balance}
+.qr.tunggu .btn{min-height:48px;padding:0 20px}
+.qr-koi{position:relative;width:76px;height:76px;flex:none;display:grid;place-items:center}
+.qr-koi img{width:58px;height:58px;border-radius:50%;object-fit:contain;animation:koi-ayun 2.4s ease-in-out infinite}
+.qr-koi::before,.qr-koi::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid #0E4D32;opacity:0;animation:riak 2.4s cubic-bezier(.2,.6,.3,1) infinite}
+.qr-koi::after{animation-delay:1.2s}
+/* Tombolnya melayang di layar tegak: warna padat, bukan tembus pandang. */
+.menyusul #selesai:disabled{opacity:1;background:#4A5A33;color:#E9E2CB}
+.menyusul .langkah-bulat,.menyusul .qr-tgl{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.qr-koi img{animation:none}.qr-koi::before,.qr-koi::after{animation:none;opacity:.4}}

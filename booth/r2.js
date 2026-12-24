@@ -3,8 +3,9 @@
 (function(g){
   "use strict";
   const alamat=c=>String(c.supabaseUrl).replace(/\/+$/,"")+"/functions/v1/r2-sign";
+  const batas=ms=>typeof AbortSignal!=="undefined"&&AbortSignal.timeout?AbortSignal.timeout(ms):undefined;
   async function panggil(c,isi,token){
-    const r=await fetch(alamat(c),{method:"POST",body:JSON.stringify(Object.assign({mode:"koi"},isi)),
+    const r=await fetch(alamat(c),{method:"POST",body:JSON.stringify(Object.assign({mode:"koi"},isi)),signal:batas(20e3),
       headers:{"content-type":"application/json",apikey:c.supabaseKey,authorization:"Bearer "+(token||c.supabaseKey)}});
     if(!r.ok)throw new Error("r2-sign "+r.status);
     return r.json();
@@ -12,7 +13,7 @@
   // Ukuran & tipe ikut ditandatangani server, jadi berkas lain tidak bisa diselipkan lewat URL yang sama.
   async function unggah(c,token,path,blob){
     const u=await panggil(c,{op:"unggah",path,size:blob.size},token);
-    const r=await fetch(u.url,{method:"PUT",headers:{"content-type":u.headers["content-type"]},body:blob});
+    const r=await fetch(u.url,{method:"PUT",headers:{"content-type":u.headers["content-type"]},body:blob,signal:batas(240e3)}); // sinyal macet: menyerah lalu dicoba lagi
     if(!r.ok)throw new Error("R2 "+r.status);
   }
   const lihat=(c,token,path)=>panggil(c,{op:"lihat",path},token).then(x=>x.url);
