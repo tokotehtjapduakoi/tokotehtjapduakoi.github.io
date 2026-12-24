@@ -152,6 +152,9 @@ test("bel: lewat satu giliran penuh = tidak bisa ditegur lagi", () => {
 test("bel: tidak berlaku bila kartu masih banyak atau bukan giliranmu", () => {
   const s = meja(["j7 m1 m2 h4", "j5 m3", ISI], "j3"); tolak(W.bel(s, 0), "bel"); tolak(W.bel(s, 1), "bel"); tolak(W.bel(s, 9), "bel");
 });
+test("bel: Tukar Meja membuka bel hanya bila ada lawan yang kartunya tinggal satu", () => {
+  tolak(W.bel(meja(["jM m1 m2 h4", ISI, LAIN], "j3"), 0), "bel"); ok(W.bel(meja(["jM m1 m2 h4", ISI, "t4"], "j3"), 0));
+});
 test("bel: bisa dipencet sebelum Pesanan Ganda yang menyisakan satu kartu", () => {
   const s = meja(["j7 m7 h7 m1", ISI, LAIN], "j3"), b = ok(W.bel(s, 0)); assert.equal(ok(W.main(b.s, 0, s.tangan[0].slice(0, 3))).s.lupa, -1);
 });

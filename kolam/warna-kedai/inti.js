@@ -7,7 +7,7 @@
   "use strict";
   var CONFIG = {
     hadiah: false,                                  // skor tidak bisa ditukar apa pun
-    kartuAwal: 10,                                  // simulasi 24 Des: 7 kartu terlalu singkat, 10 = kira-kira 14 putaran
+    kartuAwal: 12,                                  // simulasi 24 Des: 7 kartu = 10 putaran (terlalu singkat), 12 = 12 sampai 16 putaran
     aksiPerRasa: { traktir: 2, es: 2, tukar: 2 },   // paling banyak 4 per rasa
     racikan: 4,                                     // paling banyak 8
     esAmbil: 2,                                     // tambahan tiap Es Tumpah
@@ -146,7 +146,7 @@
   function bisaTinggalSatu(s, p) {
     var t = s.tangan[p], b = bisa(s, p);
     return b.some(function (c) {
-      var j = jenis(c); if (j === "tukar") return true; if (j === "traktir") return t.length === 3; if (j !== "angka") return t.length === 2;
+      var j = jenis(c); if (j === "tukar") return s.tangan.some(function (x, q) { return q !== p && x.length === 1; }); if (j === "traktir") return t.length === 3; if (j !== "angka") return t.length === 2;
       return t.length > 1 && t.length - 1 <= t.filter(function (x) { return angka(x) === angka(c); }).length;
     });
   }

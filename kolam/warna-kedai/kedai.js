@@ -42,7 +42,7 @@
   }
 
   /* ---------- kata ---------- */
-  function namaKartu(c) { var j = I.jenis(c); return j === "racikan" ? "Racikan Koki" : (j === "angka" ? I.angka(c) : AKSI[j]) + " " + RASA[I.rasa(c)]; }
+  function namaKartu(c) { var j = I.jenis(c); return j === "racikan" ? "Racikan Koki" : j === "angka" ? RASA[I.rasa(c)] + " " + I.angka(c) : AKSI[j] + " " + RASA[I.rasa(c)]; }
   function daftarKartu(kk) { return kk.map(namaKartu).join(", "); }
   function pemainKe(p) { return G.s.n === 3 && p === 2 ? 3 : p; } // bertiga: yang di kiri tetap Lampion
   var nama = function (p) { return p ? LAWAN[pemainKe(p)].nama : "Kamu"; };
@@ -50,7 +50,7 @@
   function puncak() { return G.s.buang[G.s.buang.length - 1]; }
   function teksCocok() {
     var s = G.s, a = puncak(), j = I.jenis(a);
-    if (s.tumpah) return "Es tumpah! Balas dengan Es Tumpah atau ambil " + s.tumpah;
+    if (s.tumpah) return "Es tumpah! " + (s.giliran ? nama(s.giliran) + " membalas atau ambil " : "Balas dengan Es Tumpah atau ambil ") + s.tumpah;
     return "Cocok: " + RASA[s.rasa] + (j === "angka" ? " atau angka " + I.angka(a) : j === "racikan" ? "" : " atau " + AKSI[j]);
   }
   function teksGiliran() {
@@ -191,7 +191,7 @@
   }
   function tataTangan() {
     var a = urutTangan(), L = elTangan.clientWidth, kw = parseFloat(getComputedStyle(elTangan).getPropertyValue("--kw")), kt = kw * 1.4, n = a.length, muat = Math.floor((L - kw) / 27) + 1;
-    var baris = Math.max(1, Math.ceil(n / muat)), per = Math.ceil(n / baris), aktifEl = document.activeElement, jarak = kt * .62;
+    var baris = Math.max(1, Math.ceil(n / muat)), per = Math.ceil(n / baris), aktifEl = document.activeElement, jarak = Math.max(53, kt * .62); // baris atas tetap terlihat 44 px walau baris bawah terangkat
     Object.keys(elK).forEach(function (c) { if (a.indexOf(+c) < 0) { elK[c].remove(); delete elK[c]; } });
     // Tinggi tangan tidak menyusut saat kartu berkurang, supaya tombol di bawahnya tidak bergeser di tengah permainan.
     if (lebarTangan !== L) { lebarTangan = L; tinggiTangan = kt + (L < 330 ? jarak : 0); }
@@ -321,9 +321,11 @@
       if (j === "tukar") { seru("Tukar Meja!"); efekTukar(p, o.sasaran); teks = nama(p) + " bertukar kartu dengan " + namaO(o.sasaran); jeda = 1250; getarMeja(); }
     }
     elKursi[p].classList.remove("wk-aktif"); id("wk-pesan").textContent = teks + "."; id("wk-cocok").textContent = teksCocok(); segarRasa(); R.umumkan(teks + ".");
-    if (!p && j !== "tukar") { var q = G.s.tangan[0]; tataTangan(); segarTangan(); elKursi[0].querySelector(".wk-jml").lastChild.textContent = q.length; }
+    if (!p) segarTangan();
+    if (j === "tukar" && !habis && (!p || !o.sasaran)) elTangan.classList.add("wk-pergi");
+    if (!p && j !== "tukar") { var q = G.s.tangan[0]; tataTangan(); elKursi[0].querySelector(".wk-jml").lastChild.textContent = q.length; }
     // Tukar Meja dan Traktir: tangan dan jumlah kartu baru diganti saat geraknya sampai.
-    tunggu(g ? (j === "tukar" ? 900 : j === "traktir" ? 700 : 380) : 80).then(function () { if (tanda === sesi) { tataTangan(); segarTangan(); segarKursi(); } });
+    tunggu(g ? (j === "tukar" ? 900 : j === "traktir" ? 700 : 380) : 80).then(function () { if (tanda === sesi) { elTangan.classList.remove("wk-pergi"); tataTangan(); segarTangan(); segarKursi(); } });
     return lanjut();
     function lanjut() {
       if (G.s.tamat) { jeda = 1300; setTimeout(function () { if (tanda === sesi) { seru(p ? nama(p) + " habis duluan!" : "Kartumu habis!", true); getarMeja(); } }, g ? 420 : 0); }
@@ -336,7 +338,7 @@
     sibuk = true; r = r && Number.isInteger(r.main) && Number.isInteger(r.menang) ? r : { main: 0, menang: 0 };
     r.main++; if (menang) r.menang++; rek[G.level] = r; R.simpan(K_REKOR, rek); R.hapus(K_SIMPAN);
     id("wk-sisi").hidden = true; id("wk-bingkai").classList.add("wk-usai");
-    var judul = menang ? "Kartumu habis duluan!" : "Kamu urutan ke-" + (aku + 1), ket = menang ? "Semua pesanan beres. Kedai ini milikmu malam ini." : nama(u[0].p) + " habis duluan. Kocok lagi, kedainya masih buka.";
+    var judul = menang ? "Kartumu habis duluan!" : "Kamu urutan ke-" + (aku + 1), ket = menang ? "Semua pesananmu beres paling dulu." : nama(u[0].p) + " habis duluan. Kedainya masih buka, coba sekali lagi?";
     var ol = R.el("ol", "wk-urut");
     u.forEach(function (x, i) { var li = R.el("li", x.p ? "" : "wk-aku"); li.append(R.el("span", "wk-no", String(i + 1)), R.el("b", "", nama(x.p)), R.el("span", "", i ? "sisa " + x.sisa + " kartu, nilai " + x.nilai : "Habis")); ol.append(li); });
     var lagi = R.el("button", "btn gold", "Main lagi"), ganti = R.el("button", "btn ghost sm", "Ganti lawan");
@@ -344,7 +346,7 @@
     kotak.innerHTML = ""; kotak.append(R.el("h2", "", judul), R.el("p", "small muted", ket), ol, lagi, ganti); kotak.hidden = false;
     R.umumkan(judul + ". " + ket);
     if (menang) { R.rayakan(kotak); hujanKartu(); R.juara(ID, G.level, kotak); } else R.Bunyi.kalah();
-    lagi.focus({ preventScroll: true }); kotak.scrollIntoView({ block: "center", behavior: gerak() ? "smooth" : "auto" });
+    lagi.focus({ preventScroll: true }); kotak.scrollIntoView({ block: kotak.offsetHeight > innerHeight ? "start" : "center", behavior: gerak() ? "smooth" : "auto" });
   }
   // Momen menang: kartu keempat rasa melayang turun sekali. Mode ringan / kurangi gerakan: tidak ada.
   function hujanKartu() {
