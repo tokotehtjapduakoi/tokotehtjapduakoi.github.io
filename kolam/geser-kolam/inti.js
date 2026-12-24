@@ -75,7 +75,7 @@
 
   /* ---------- penyelesai ----------
      cari(): BFS atas (letak lubang + letak beberapa keping yang dikejar); petak terkunci tidak boleh dilewati lubang.
-     3x3 mengejar delapan keping sekaligus = jalan terpendek. 4x4 dan 5x5 bertahap: tiap baris dari atas
+     3x3 memakai terpendek(). 4x4 dan 5x5 bertahap: tiap baris dari atas
      (keping satu per satu, dua keping terakhir baris itu sekaligus), lalu dua baris bawah kolom demi kolom, lalu 2x2 terakhir.
      Tiap tahap ruangnya kecil (paling banyak 25^4 keadaan), jadi selesai dalam hitungan milidetik. */
   function cari(papan, n, kunci, keping) {
@@ -102,9 +102,32 @@
     }
     return null;
   }
+  // 3x3: jalan terpendek lewat IDA* (jarak keping ke rumahnya = batas bawah). BFS penuh 181.440 keadaan membuat HP macet sebentar.
+  function terpendek(p, n) {
+    var m = n * n, ARAH = [-n, n, -1, 1], jalan = [];
+    function jauh(v, i) { v--; return Math.abs(Math.floor(v / n) - Math.floor(i / n)) + Math.abs(v % n - i % n); }
+    function turun(h, g, e, batas, dari) { // 0 = ketemu, selain itu batas berikutnya
+      if (g + e > batas) return g + e;
+      if (e === 0) return 0;
+      var kecil = Infinity, d, t, v, x;
+      for (d = 0; d < 4; d++) {
+        t = h + ARAH[d];
+        if (t === dari || t < 0 || t >= m || (d > 1 && Math.floor(t / n) !== Math.floor(h / n))) continue;
+        v = p[t]; p[h] = v; p[t] = 0; jalan.push(t);
+        x = turun(t, g + 1, e - jauh(v, t) + jauh(v, h), batas, h);
+        p[t] = v; p[h] = 0;
+        if (x === 0) return 0;
+        jalan.pop(); if (x < kecil) kecil = x;
+      }
+      return kecil;
+    }
+    for (var e = 0, i = 0; i < m; i++) if (p[i]) e += jauh(p[i], i);
+    for (var batas = e, hasil; (hasil = turun(p.indexOf(0), 0, e, batas, -1)) !== 0;) batas = hasil;
+    return jalan;
+  }
   // Daftar ketukan (tiap ketukan menggeser satu keping di sebelah lubang) sampai gambar utuh; null bila papan tidak sah.
   function rencana(papanAwal, n) {
-    var p = papanAwal.slice(), m = n * n, kunci = new Uint8Array(m), semua = [], r, c, v;
+    var p = papanAwal.slice(), m = n * n, kunci = new Uint8Array(m), semua = [], r, c;
     if (!bisaSelesai(p, n)) return null;
     function tahap(keping) {
       var jalan = cari(p, n, kunci, keping), i, h;
@@ -113,7 +136,7 @@
       for (i = 0; i < keping.length; i++) kunci[keping[i] - 1] = 1;
       return true;
     }
-    if (n === 3) { var d = []; for (v = 1; v < m; v++) d.push(v); return tahap(d) ? semua : null; }
+    if (n === 3) return terpendek(p, n);
     for (r = 0; r < n - 2; r++) {
       for (c = 0; c < n - 2; c++) if (!tahap([r * n + c + 1])) return null;
       if (!tahap([r * n + n - 1, r * n + n])) return null;
