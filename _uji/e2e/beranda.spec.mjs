@@ -32,9 +32,12 @@ test("pemilik: Beranda satu layar dari data Kasir", { timeout: 120000 }, async (
     }
     await k.context.close();
     // geser jam nota ke 19.10 dan 20.25 WITA hari ini supaya grafik 16–24 terisi
+    // nota terkunci oleh trigger; hanya di DB uji sekali pakai trigger dilewati untuk mengubah jam
+    await sql.query("set session_replication_role = replica");
     await sql.query(`with n as (select id, row_number() over (order by client_at) r from pos_notas)
       update pos_notas p set client_at = ((now() at time zone 'Asia/Makassar')::date + case when n.r = 1 then time '19:10' else time '20:25' end) at time zone 'Asia/Makassar'
       from n where n.id = p.id`);
+    await sql.query("set session_replication_role = origin");
     await rpcSebagai(server, "budi@uji.id", "pos_device_request", { p_device: "hpbudi01", p_label: "HP Budi" });
     // stok contoh: teh pakai 240 g/hari sisa 420 g (kemasan 500 g); evaporasi habis
     await sql.query(`with b as (insert into pos_ingredients(name, unit, buy_unit, buy_qty) values ('Teh hitam uji', 'g', 'bungkus', 500), ('Evaporasi uji', 'pcs', 'dus', 12) returning id, name)
