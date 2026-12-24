@@ -1258,3 +1258,52 @@ html.ringan .links .card.is-buka .card__panah { animation: none; }
   .jalan--sepeda.warga { transform: translateX(min(85vw, calc(100vw - 58px))); }
   .jalan.warga *, .cahaya-lampu ellipse, .kucing__kepala { animation: none !important; }
 }
+
+/* ============ PAPAN KARAVAN (assets/papan.js) ============ */
+.pk { margin-top: 28px; }
+.pk[hidden] { display: none; }
+.pk h2 { font: 700 2rem/1 var(--f-judul); text-transform: uppercase; color: var(--hijau); text-align: center; margin: 0 0 14px; }
+.pk-kisi { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 14px; }
+.pk-k { position: relative; box-sizing: border-box; border: var(--garis); border-radius: var(--radius); box-shadow: 4px 4px 0 var(--hitam); overflow: hidden; color: var(--hitam); text-decoration: none; }
+.pk-k[hidden] { display: none; }
+.pk h3 { font: 700 1.15rem/1.1 var(--f-judul); text-transform: uppercase; letter-spacing: .02em; margin: 0; }
+.pk-toko { grid-column: 1 / -1; height: clamp(196px, 52vw, 270px); }
+.pk-toko svg { display: block; width: 100%; height: 100%; }
+.pk-malam, .pk-siang { transition: opacity .9s ease; } .pk-siang { opacity: 0; }
+.pk.tutup .pk-malam { opacity: 0; } .pk.tutup .pk-siang { opacity: 1; }
+.pk .pk-status { position: absolute; left: 10px; top: 10px; margin: 0; display: flex; align-items: center; gap: 7px; padding: 5px 12px; border: 2.5px solid var(--hitam); border-radius: 99px; background: var(--krem); font: 700 .95rem/1.3 var(--f-teks); }
+.pk-status i { width: 10px; height: 10px; border-radius: 50%; background: #1E9A5A; } .pk.tutup .pk-status i { background: var(--emas); }
+.pk-ayun { transform-box: fill-box; transform-origin: 50% 0; animation: pk-ayun 4s ease-in-out infinite alternate; }
+@keyframes pk-ayun { from { rotate: -3deg; } to { rotate: 3deg; } }
+.pk-gelas { background: #F4DFB2; padding: 12px 10px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; }
+.pk-gelas svg { width: 100%; max-width: 200px; height: auto; display: block; }
+.pk-badan { transform-box: view-box; transform-origin: 125px 316px; transition: transform .35s cubic-bezier(.2, .9, .3, 1.2); transform: scale(.9); } .pk-gelas[data-u="L"] .pk-badan { transform: none; }
+.pk-isi { fill: var(--isi, #C98B52); transition: fill .35s ease; }
+.pk-lapis text { font: 700 31px/1 "Caveat", var(--f-skrip), cursive; }
+.pk-rasa { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+.pk-gelas button { min-width: 0; min-height: 44px; padding: 0 4px; border: 2.5px solid var(--hitam); border-radius: 12px; background: #fff; color: var(--hitam); font: 700 .9rem/1 var(--f-teks); cursor: pointer; }
+.pk-rasa button { font: 600 1rem/1 var(--f-judul); border-bottom: 7px solid var(--w); }
+.pk-rasa button[aria-pressed="true"] { background: var(--hijau); color: var(--krem); }
+.pk-size { display: grid; grid-template-columns: 1fr 1fr; width: 100%; } .pk-size button { font: 700 1rem/1 var(--f-judul); }
+.pk-size button:first-child { border-radius: 12px 0 0 12px; border-right-width: 0; } .pk-size button:last-child { border-radius: 0 12px 12px 0; }
+.pk-size button[aria-pressed="true"] { background: var(--hijau); color: var(--krem); }
+.pk-cap { grid-column: 1 / -1; display: block; background: var(--marun); color: var(--krem); padding: 12px 11px 13px; }
+.pk-cap ol { list-style: none; margin: 10px 0; padding: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.pk-cap li { aspect-ratio: 1; display: grid; place-items: center; text-align: center; border: 2px dashed rgba(246, 239, 223, .65); border-radius: 50%; font: 600 .9rem/1 var(--f-judul); }
+.pk-cap .isi { border: 2px solid var(--krem); background: var(--krem); color: var(--merah); box-shadow: inset 0 0 0 2px var(--merah); rotate: var(--r); font-family: serif; font-weight: 700; }
+.pk-cap .hadiah { border: 2px solid var(--emas); background: var(--emas); color: var(--hitam); }
+.pk-cap .hadiah svg { width: 62%; height: auto; }
+.pk .pk-cap p { margin: 0; font: 600 .95rem/1.35 var(--f-teks); }
+.pk-struk { background: #2F6F8F; padding: 26px 14px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+.pk-pesan { display: grid; place-items: center; min-height: 46px; border: 2.5px solid var(--hitam); border-radius: 12px; background: var(--emas); color: var(--hitam); font: 700 1.15rem/1 var(--f-judul); text-transform: uppercase; text-decoration: none; box-shadow: 3px 3px 0 var(--hitam); }
+.pk-print { position: absolute; z-index: 2; left: 9px; right: 9px; top: 14px; height: 19px; border-radius: 7px; background: var(--hitam); box-shadow: 0 4px 0 rgba(0, 0, 0, .25); }
+.pk-kertas { padding: 26px 8px 26px; background: #FFFDF7; text-align: center; font: 600 .92rem/1.3 var(--f-teks); clip-path: polygon(0 0, 100% 0, 100% 95%, 90% 100%, 80% 95%, 70% 100%, 60% 95%, 50% 100%, 40% 95%, 30% 100%, 20% 95%, 10% 100%, 0 95%); }
+.pk-kertas b { display: block; font: 700 .9rem/1 var(--f-tjap); } .pk-kertas hr { border: 0; border-top: 2px dashed var(--hitam); margin: 12px 0; } .pk-kertas .pk-nama { display: block; white-space: pre-line; }
+.pk-harga { display: block; font: 700 1.6rem/1.15 var(--f-judul); color: var(--merah); }
+.pk-kertas em { display: block; font: 700 1.2rem/1 "Caveat", var(--f-skrip), cursive; color: var(--marun); }
+.pk-kertas.cetak { animation: pk-cetak .5s cubic-bezier(.2, .8, .3, 1); }
+@keyframes pk-cetak { from { transform: translateY(-70%); } }
+.pk.diam *, .ringan .pk-ayun { animation-play-state: paused !important; }
+@media (max-width: 350px) { .pk-kisi { grid-template-columns: minmax(0, 1fr); } .pk-gelas svg { max-width: 170px; } .pk-rasa { grid-template-columns: repeat(4, 1fr); } .pk-gelas .pk-rasa button { font-size: .9rem; } .pk-cap li { font-size: .8rem; } }
+@media (min-width: 720px) { .pk { max-width: 560px; margin-inline: auto; } }
+@media (prefers-reduced-motion: reduce) { .pk *, .pk { animation: none !important; transition: none !important; } }
