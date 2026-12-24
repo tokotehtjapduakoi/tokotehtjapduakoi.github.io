@@ -756,7 +756,7 @@ async function loadBoard(){const now=new Date(),prev=new Date(now.getFullYear(),
 let juaraSisi="kolam"; // tab Juara: "kolam" = Kolam Kehormatan (poin & koleksi), "game" = Papan Juara game
 const adaPapanGame=()=>!!(window.RakGame&&RakGame.papan&&window.PapanJuara);
 const segJuara=()=>adaPapanGame()?`<div class="seg seg-juara" role="group" aria-label="Pilih papan juara">${[["kolam","Kolam"],["game","Game"]].map(([k,l])=>`<button type="button" data-sisi="${k}" aria-pressed="${k===juaraSisi}">${l}</button>`).join("")}</div>`:"";
-if(window.RakGame)RakGame.keJuara=()=>{juaraSisi="game";if(tab!=="peringkat")history.pushState({tab:"peringkat"},"");tab="peringkat";render();scrollTo(0,0)};
+if(window.RakGame)RakGame.keJuara=()=>{juaraSisi="game";if(tab!=="peringkat"){if(!(history.state&&history.state.tab))history.replaceState({tab},"");history.pushState({tab:"peringkat"},"")}tab="peringkat";render();scrollTo(0,0)}; // replaceState: datang langsung dari ?tab=game, tombol kembali tetap pulang ke Game
 function vPeringkat(){if(juaraSisi==="game"&&adaPapanGame())return header()+segJuara()+RakGame.papan(sb,G.pemuat?G.pemuat("Memuat Papan Juara…"):"");
   if(!board){loadBoard().then(render).catch(e=>toast(errMsg(e)));return header()+segJuara()+`<section class="card"><h2>Kolam Kehormatan</h2>${G.pemuat?G.pemuat("Menghitung peringkat…"):`<p class="small muted">Memuat peringkat…</p>`}</section>`}
   const now=new Date(),end=new Date(now.getFullYear(),now.getMonth()+1,1),left=Math.ceil((end-now)/DAY),bln=now.toLocaleDateString("id-ID",{month:"long",year:"numeric"}),start=new Date(now.getFullYear(),now.getMonth(),1).getTime();
