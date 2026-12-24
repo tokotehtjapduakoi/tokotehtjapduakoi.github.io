@@ -1042,7 +1042,7 @@ function vTanpaShift(){const w=S.me.handover_waiting;
     <label for="hitung">Uang di laci (Rp)<input id="hitung" inputmode="numeric" autocomplete="off" value="${esc(B.hitung)}"></label>${vPecahan()}${pesan}
     <button type="button" class="btn" id="terima"${B.sibuk||B.hitung===""?" disabled":""}>Terima laci</button>
     <button type="button" class="btn ghost" id="cek-shift">Cek lagi</button></section>`;
-  return vAbsen()+`<section class="card"><h2>Buka toko</h2>${vCeklis("buka")}<p class="muted">Ketik modal awal: uang yang ada di laci sekarang.</p>
+  return vAbsen()+`<section class="card"><h2>Buka toko</h2>${vCeklis("buka")}${S.me.role==="pemilik"&&!S.me.mfa?`<p class="err" id="buka-mfa">Akun pemilik butuh verifikasi 2 langkah untuk buka toko.</p><button type="button" class="btn ghost" id="ke-mfa">Verifikasi 2 langkah</button>`:""}<p class="muted">Ketik modal awal: uang yang ada di laci sekarang.</p>
     <label for="modal">Modal awal di laci (Rp)<input id="modal" inputmode="numeric" autocomplete="off" value="${esc(B.modal)}"></label>${pesan}
     <button type="button" class="btn" id="buka"${B.sibuk||B.modal===""?" disabled":""}>Buka toko</button>
     <button type="button" class="btn ghost" id="cek-shift">Cek lagi</button></section>`}
@@ -1054,6 +1054,7 @@ function bindTanpaShift(){bindPecahan();bindCeklis();bindAbsen();
   isi("modal","modal","buka");isi("hitung","hitung","terima");
   const kerja=(id,fn)=>{const b=$(id);if(b)b.onclick=async()=>{if(B.sibuk)return;B.sibuk=true;B.pesan="";b.disabled=true;
     try{await fn()}catch(e){B.pesan=errMsg(e)}B.sibuk=false;render()}};
+  {const m=$("ke-mfa");if(m)m.onclick=()=>pindahTab("setujui")}
   kerja("buka",async()=>{await rpc("pos_shift_open",{p_device:S.device,p_cash_start:angka(B.modal)});S.tutup=null;B=B0();await muatMe()});
   kerja("terima",async()=>{const r=await rpc("pos_shift_receive",{p_device:S.device,p_count:angka(B.hitung)});
     S.tutup=null;B={...B0(),hasil:{cocok:!!r.cocok,forced:!!r.forced}}})}
@@ -1305,6 +1306,8 @@ const PRINTER=`<div class="cetak-anim" role="status" aria-live="polite"><div cla
 async function cetakStruk(d){const b=$("cetak-nota");let anim=null;
   if(b){b.disabled=true;b.textContent="Mencetak…";b.insertAdjacentHTML("afterend",PRINTER);anim=b.nextElementSibling}
   KasirCetak.arsipkan(d);let r;try{r=await KasirCetak.cetak(d)}finally{if(anim)anim.remove()}
+  // shortcut: cetak ulang saat offline tidak tercatat (tanpa antrean); tambah antrean bila celah ini dipakai
+  if(d.ulang&&d.id&&!d.uji)rpc("pos_cetak_ulang_catat",{p_nota:d.id,p_device:S.device}).catch(()=>{});
   if(b&&b.isConnected){b.disabled=false;b.textContent=d.ulang?"Cetak ulang":"Cetak nota"}
   if(!r.ok)toast(r.pesan,"galat");
   if(!d.ulang)await cetakLabel(d)} // label gelas ikut otomatis setelah nota (setelan Label)
