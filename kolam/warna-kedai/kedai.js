@@ -205,7 +205,7 @@
     var n = G.s.n, i;
     for (i = 0; i < n * 4; i++) terbang(null, i % n, i * 55);
     [].forEach.call(elTangan.children, function (k, j) { k.style.setProperty("--i", j); k.classList.add("wk-bagi"); });
-    for (i = 0; i < 6; i++) setTimeout(R.Bunyi.taruh, i * 110, i);
+    R.Bunyi.bagi(6, 110);
     tunggu(1300).then(function () { app.querySelectorAll(".wk-bagi").forEach(function (k) { k.classList.remove("wk-bagi"); }); });
     return 1200;
   }
