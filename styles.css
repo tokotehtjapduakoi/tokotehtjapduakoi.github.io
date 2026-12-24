@@ -1168,3 +1168,93 @@ html.ringan .kolam-koi-renang i { animation: none; opacity: 0; }
 @keyframes panah-buka { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(6px); } }
 @media (prefers-reduced-motion: reduce) { .links .card.is-buka .card__panah { animation: none; } }
 html.ringan .links .card.is-buka .card__panah { animation: none; }
+
+/* ============ POLES 25 DES (pemilik: "dibagusin di poles lagi bukan di rombak ulang") ============ */
+/* 1. tombol Menu & pesan utuh di layar pertama HP: kepala lebih rapat, jam + status sebaris */
+@media (max-width: 560px) {
+  .nama { margin-top: calc(var(--logo) * .16 + 4px); }
+  .kenalan { margin-top: 4px; }
+  .lokasi-atas { margin-top: 8px; }
+  .jam-buka { padding: 4px 11px; gap: 6px; font-size: .9rem; vertical-align: middle; }
+  .jam-buka svg { width: 16px; height: 16px; }
+  .brand .jam-hidup { display: inline-block; vertical-align: middle; margin: 6px 0 0 8px; font-size: .88rem; }
+  .brand .papan-kapur { margin-top: 50px; }
+  .brand .papan__gantung { top: -40px; height: 30px; }
+  .links--bio { margin-top: 10px; }
+}
+/* 2. ruko lebih hidup: jendela bernapas pelan, lampion berpendar lembut (hanya saat buka) */
+.hero.toko-buka .nyala path { opacity: .72; animation: jendela-napas 5s ease-in-out calc(var(--i, 0) * -.7s) infinite alternate; }
+.hero.toko-buka .nyala { filter: drop-shadow(0 0 3px rgba(247, 198, 106, .7)); }
+@keyframes jendela-napas { from { opacity: .58; } to { opacity: .86; } }
+.hero.toko-buka .lampu .lt { filter: drop-shadow(0 0 4px rgba(255, 170, 90, .75)); }
+.kaya .hero.toko-buka .lampu .lt { animation: lampion-pendar 3.4s ease-in-out calc(var(--i, 0) * -.5s) infinite alternate; }
+@keyframes lampion-pendar { from { filter: drop-shadow(0 0 3px rgba(255, 170, 90, .55)); } to { filter: drop-shadow(0 0 7px rgba(255, 170, 90, .95)); } }
+@media (prefers-reduced-motion: reduce) { .hero.toko-buka .nyala path, .hero.toko-buka .lampu .lt { animation: none; } }
+/* 3. Teman Tarik ringkas: rincian bonus dilipat */
+.lipat { text-align: left; border: 2px dashed rgba(31, 42, 37, .25); border-radius: 12px; padding: 0 14px; }
+.lipat summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: space-between; font-weight: 700; color: var(--hijau); list-style: none; }
+.lipat summary::-webkit-details-marker { display: none; }
+.lipat summary::after { content: "+"; font: 700 1.3rem/1 var(--f-teks); }
+.lipat[open] summary::after { content: "\2212"; }
+.lipat p { padding-bottom: 12px; }
+/* 4. irama: jarak langkah dan catatan seragam */
+.langkah { gap: 12px; margin-bottom: 16px; }
+.langkah p { margin-top: 0; }
+
+/* 5. warga di trotoar menggantikan orang lidi (pemilik: "Yang karakter stick man tuh diubah", "bisa dibagusin lagi kah") */
+.jalan.warga { height: 120%; stroke: #1F2A25; stroke-width: 1.4; fill: none; }
+.jalan.warga path, .jalan.warga circle, .jalan.warga rect, .jalan.warga ellipse { stroke: #1F2A25; stroke-width: 1.4; }
+.jalan.warga .w-kulit { fill: #E8B48A; } .jalan.warga .w-rambut { fill: #1F2A25; }
+.jalan.warga .w-hijau { fill: #9CCBB0; } .jalan.warga .w-marun { fill: #7A1F2B; } .jalan.warga .w-emas { fill: #E2B04A; }
+.jalan.warga .w-krem { fill: #F6EFDF; } .jalan.warga .w-celana { fill: #2F5E48; } .jalan.warga .w-celana2 { fill: #2F5E48; }
+.jalan.warga .w-sepatu { fill: #1F2A25; } .jalan.warga .w-mata { fill: #1F2A25; stroke: none; }
+.jalan.warga .w-senyum { stroke-width: 1.1; fill: none; } .jalan.warga .w-kumis { stroke-width: 1.4; fill: none; }
+.jalan.warga .w-sedotan, .jalan.warga .w-tali { stroke-width: 1.1; fill: none; }
+.jalan.warga .w-bayang { fill: rgba(31, 42, 37, .22); stroke: none; }
+.jalan.warga .w-roda circle { fill: none; stroke-width: 2.2; } .jalan.warga .ruji path { stroke-width: .9; fill: none; }
+.jalan.warga .w-rangka { stroke: #2F5E48; stroke-width: 2.4; fill: none; }
+.jalan.warga .w-keranjang { fill: #B07A45; } .jalan.warga .w-anyam { stroke: #6B4626; stroke-width: .8; fill: none; }
+.jalan.warga .w-daun { fill: #5E9B5A; stroke-width: 1; } .jalan.warga .w-caping { fill: #E9CF8E; }
+.jalan.warga .w-gigi { fill: #E2B04A; stroke-width: 1; } .jalan.warga .w-pedal { stroke-width: 1.4; fill: none; }
+.jalan.warga .w-kain { fill: #2F5E48; } .jalan.warga .w-motif { fill: #E2B04A; stroke: none; }
+.jalan.warga .w-lampion { fill: #D23A2C; } .jalan.warga .w-nyala { filter: drop-shadow(0 0 2px rgba(255, 170, 90, .9)); }
+.jalan--cup.warga { aspect-ratio: 38 / 60; } .jalan--sepeda.warga { aspect-ratio: 68 / 60; } .jalan--tas.warga { aspect-ratio: 50 / 60; }
+.jalan.warga g { transform-box: view-box; }
+.jalan.warga .kaki-a, .jalan.warga .kaki-b { animation: langkah-warga .55s ease-in-out infinite alternate; }
+.jalan.warga .kaki-b { animation-direction: alternate-reverse; }
+.jalan--cup.warga .kaki-a, .jalan--cup.warga .kaki-b { transform-origin: 17.5px 37px; }
+.jalan--tas.warga > .kaki-a, .jalan--tas.warga > .kaki-b { transform-origin: 14px 50px; animation-name: langkah-kecil; }
+.jalan--tas.warga .anak .kaki-a, .jalan--tas.warga .anak .kaki-b { transform-origin: 31.5px 46px; }
+@keyframes langkah-warga { from { rotate: -15deg; } to { rotate: 15deg; } }
+@keyframes langkah-kecil { from { rotate: -8deg; } to { rotate: 8deg; } }
+.jalan--cup.warga .lengan-b { transform-origin: 14px 22px; animation: langkah-warga .55s ease-in-out infinite alternate-reverse; }
+.jalan.warga .ruji, .jalan.warga .engkol { transform-box: fill-box; transform-origin: center; animation: ruji-putar .8s linear infinite; }
+.jalan.warga .engkol { transform-box: view-box; transform-origin: 28px 49px; }
+@keyframes ruji-putar { to { rotate: 360deg; } }
+.jalan--sepeda.warga .w-paha { transform-origin: 23px 31px; animation: kayuh .4s ease-in-out infinite alternate; }
+@keyframes kayuh { from { rotate: -8deg; } to { rotate: 8deg; } }
+/* mode kaya saja: anak melompat kecil, lampion berayun, cup disesap */
+.kaya .jalan--tas.warga .anak { animation: lompat-kecil .55s ease-in-out infinite alternate; }
+@keyframes lompat-kecil { from { translate: 0 0; } to { translate: 0 -1.6px; } }
+.kaya .jalan--tas.warga .lampion-anak { transform-origin: 42px 32px; animation: ayun-lampion 1.1s ease-in-out infinite alternate; }
+@keyframes ayun-lampion { from { rotate: -10deg; } to { rotate: 10deg; } }
+.kaya .jalan--cup.warga .w-cup { transform-origin: 26px 17px; animation: sesap 3.2s ease-in-out infinite; }
+@keyframes sesap { 0%, 60%, 100% { rotate: 0deg; } 70%, 85% { rotate: -14deg; } }
+/* kejutan: kucing di atap mengibaskan ekor dan menoleh sesekali */
+.kaya .hero.toko-buka .kucing__kepala { transform-origin: 50% 100%; animation: kucing-noleh 9s ease-in-out infinite; }
+@keyframes kucing-noleh { 0%, 80%, 100% { rotate: 0deg; } 84%, 92% { rotate: -14deg; } }
+/* ruko: cahaya lampion jatuh ke dinding, papan nama gaya lama */
+.cahaya-lampu { opacity: 0; transition: opacity 1s ease; pointer-events: none; }
+.hero.toko-buka .cahaya-lampu { opacity: .55; }
+.kaya .hero.toko-buka .cahaya-lampu ellipse { animation: cahaya-dinding 4s ease-in-out infinite alternate; }
+.kaya .hero.toko-buka .cahaya-lampu ellipse:nth-child(3n+2) { animation-delay: -1.3s; } .kaya .hero.toko-buka .cahaya-lampu ellipse:nth-child(3n) { animation-delay: -2.6s; }
+@keyframes cahaya-dinding { from { opacity: .6; } to { opacity: 1; } }
+.papan-ruko { font: 600 9px/1 var(--f-judul, sans-serif); letter-spacing: .14em; fill: #F2C46B; stroke: none; }
+.papan-ruko--kecil { font-size: 6.4px; fill: #F6EFDF; letter-spacing: .12em; }
+@media (prefers-reduced-motion: reduce) {
+  /* posisi diam: di celah kanan, tidak tertutup karavan dan medali logo */
+  .jalan--cup.warga { transform: translateX(min(67vw, calc(100vw - 130px))); }
+  .jalan--tas.warga { transform: translateX(min(75.5vw, calc(100vw - 98px))) scaleX(-1); }
+  .jalan--sepeda.warga { transform: translateX(min(85vw, calc(100vw - 58px))); }
+  .jalan.warga *, .cahaya-lampu ellipse, .kucing__kepala { animation: none !important; }
+}
