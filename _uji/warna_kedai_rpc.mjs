@@ -3,9 +3,12 @@
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import { createServer } from "node:http";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 const db = new PGlite({ extensions: { pgcrypto } }), id = [], hitung = {};
-for (const f of ["_uji/supabase_tiruan.sql", "kolam/setup.sql", "mahjong/setup.sql", "kolam/warna-kedai/online.sql"]) await db.exec(readFileSync(new URL("../" + f, import.meta.url), "utf8"));
+for (const f of ["_uji/supabase_tiruan.sql", "kolam/setup.sql", "mahjong/setup.sql", "kolam/warna-kedai/online.sql"]) await db.exec(process.env.SERVER_LAMA && f.endsWith("online.sql")
+  ? execFileSync("git", ["show", "23422dd:" + f], { cwd: new URL("..", import.meta.url), encoding: "utf8", maxBuffer: 1e8 }) // versi live sebelum ada mode
+  : readFileSync(new URL("../" + f, import.meta.url), "utf8"));
 for (const [i, n] of ["Rara", "Bimo", "<b>Siti</b> Nurhaliza Putri", "Tono"].entries()) {
   const { rows: [r] } = await db.query("insert into auth.users(email, raw_user_meta_data) values ($1, $2) returning id", [`62812000004${i}@member.tjapduakoi.id`, { phone: "62812000004" + i }]);
   await db.query("update kk_members set nickname = $2 where user_id = $1", [r.id, n.slice(0, 24)]); id.push(r.id);
