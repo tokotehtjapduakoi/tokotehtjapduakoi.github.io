@@ -92,14 +92,14 @@ def bagian_tampilan(br):
         pg.reload(); pg.wait_for_timeout(700); cek("gm-a-asli" in badan(pg) and "dm-b-koi" in badan(pg), f"dam {n}: sesudah habis kembali ke permanen terakhir"); cek(not pg.galat, f"dam {n}: 0 galat {pg.galat[:2]}"); pg.context.close()
 
         k = dict(cap=2, nota=None); pg = buka(br, "empat-sejajar", w, h, tema, k); tampilan(pg); pg.locator(".gm-kos-coba").first.scroll_into_view_if_needed(); rapi(pg, f"2-coba-dialog-{n}", "dialog[open]")
-        pg.click("[aria-label='Coba Arena Emas Koi untuk 1 permainan']"); cek("Dicoba untuk 1 permainan" in pg.inner_text("[data-kos=emas]") and "gm-a-emas" in badan(pg), f"empat {n}: Emas Koi dicoba"); rapi(pg, f"2-coba-dipilih-{n}", "dialog[open]"); tutup(pg)
+        pg.click("[aria-label='Coba Arena Aula Emas untuk 1 permainan']"); cek("Dicoba untuk 1 permainan" in pg.inner_text("[data-kos=emas]") and "gm-a-emas" in badan(pg), f"empat {n}: Emas Koi dicoba"); rapi(pg, f"2-coba-dipilih-{n}", "dialog[open]"); tutup(pg)
         jatah = pg.evaluate("localStorage.kk_game_jatah||''"); lawan(pg); rapi(pg, f"2-coba-papan-{n}"); cek(not jatah and '"empat-sejajar":1' in pg.evaluate("localStorage.kk_game_jatah"), f"empat {n}: jatah terpotong satu seperti biasa")
         pg.reload(); pg.wait_for_timeout(600); pg.click("[data-aksi=lanjut]"); pg.wait_for_timeout(400); cek("gm-a-emas" in badan(pg), f"empat {n}: muat ulang lalu Lanjutkan masih permainan yang sama")
         habiskan(pg); cek(pg.locator(".gm-hasil").is_visible(), f"empat {n}: permainan selesai"); pg.wait_for_timeout(500)
         d = pg.locator(".gm-dekat"); cek(d.count() == 1 and bool(re.match(r"Kurang 1 cap lagi untuk ", d.inner_text())), f"empat {n}: kabar dekat {d.all_inner_texts()}"); pg.locator(".gm-hasil").scroll_into_view_if_needed(); rapi(pg, f"3-dekat-{n}")
         pg.click("[data-aksi=lagi]"); pg.wait_for_timeout(500); cek("gm-a-emas" not in badan(pg), f"empat {n}: main lagi, tampilan kembali sendiri")
         habiskan(pg); pg.wait_for_timeout(300); cek(pg.locator(".gm-dekat").count() == 0, f"empat {n}: kabar dekat hanya sekali sehari")
-        pg.goto(pg.url.split("#")[0]); pg.wait_for_timeout(600); tampilan(pg); cek(pg.locator("[aria-label='Coba Arena Emas Koi untuk 1 permainan']").count() == 0 and "Sudah pernah dicoba" in pg.inner_text("[data-kos=emas]"), f"empat {n}: tidak bisa dicoba lagi sesudah muat ulang")
+        pg.goto(pg.url.split("#")[0]); pg.wait_for_timeout(600); tampilan(pg); cek(pg.locator("[aria-label='Coba Arena Aula Emas untuk 1 permainan']").count() == 0 and "Sudah pernah dicoba" in pg.inner_text("[data-kos=emas]"), f"empat {n}: tidak bisa dicoba lagi sesudah muat ulang")
         cek(not pg.galat, f"empat {n}: 0 galat {pg.galat[:2]}"); pg.context.close()
 
         k = dict(cap=0, nota=2); pg = buka(br, "catur", w, h, tema, k); tampilan(pg); rapi(pg, f"1-nota-catur-{n}", "dialog[open]"); pg.click("[data-kos=riak]"); pg.click("[data-kos=pernis]"); cek("ct-a-riak" in badan(pg) and "ct-b-pernis" in badan(pg) and "ct-ef-6" in badan(pg), f"catur {n}: nota membuka arena, bidak, efek"); tutup(pg)
