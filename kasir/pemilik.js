@@ -1071,7 +1071,7 @@ function bindCabangPilih(){document.querySelectorAll("select[id^='sc-']").forEac
   document.querySelectorAll("[data-kc-semua]").forEach(c=>c.onchange=()=>document.querySelectorAll(`[data-kc="${CSS.escape(c.dataset.kcSemua)}"]`).forEach(e=>{e.disabled=c.checked;if(c.checked)e.checked=true}));
   document.querySelectorAll("[data-kc-simpan]").forEach(b=>b.onclick=()=>{if(!SF.sibuk)simpanCabangKru(b.dataset.kcSimpan)})}
 function vAtur(){const G=P.atur,c=G.cat;
-  const tabs=`<div class="metode" role="group" aria-label="Bagian pengaturan">${SEKSI.map(s=>`<button type="button" data-seksi="${s[0]}" aria-pressed="${G.sec===s[0]}">${s[1]}</button>`).join("")}</div>`;
+  const tabs=`<div class="metode seksi" role="group" aria-label="Bagian pengaturan">${SEKSI.map(s=>`<button type="button" data-seksi="${s[0]}" aria-pressed="${G.sec===s[0]}">${s[1]}</button>`).join("")}</div>`;
   const laci=S.me.shift?`<div class="aksi2"><button type="button" class="btn ghost" id="ke-kas">Kas shift saya</button><button type="button" class="btn ghost" id="ke-nota">Nota shift ini</button></div>`:"";
   const kepala=`<section class="card"><div class="head"><h2>Atur</h2><button type="button" class="btn sm ghost" id="atur-muat"${G.memuat?" disabled":""}>Muat ulang</button></div><p class="small muted bantu">Pengaturan toko. Pilih bagian yang mau diubah.</p>${tabs}${laci}
     ${G.galat?`<p class="err" role="alert">${esc(G.galat)}</p>`:""}</section>`;
