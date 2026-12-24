@@ -140,3 +140,6 @@ html:not(.gm-ringan) .gm-ef-pendar .psg-buka{animation:gm-ef-pendar 1s ease-in-o
 @keyframes psg-tanda{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}70%{transform:none;opacity:1}100%{transform:scale(.8);opacity:0}}
 html.gm-ringan .gm-pasangan .psg-papan .psg-kartu.psg-salah::after{animation:none}
 @media (prefers-reduced-motion:reduce){.gm-pasangan .psg-papan .psg-kartu.psg-salah::after{animation:none}}
+
+/* cincin Percik di kartu paling pinggir melebar 4 px keluar layar saat semua kartu terbuka; dipotong di tepi */
+.gm-pasangan #app{overflow-x:clip}
