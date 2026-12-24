@@ -4,7 +4,7 @@
 (function(g){
 "use strict";
 const I=g.BoothInti;
-let stream=null,hadapAktif=null;
+let stream=null,hadapAktif=null,putus=()=>{};
 
 class GalatKamera extends Error{constructor(kode,pesan){super(pesan);this.kode=kode}}
 
@@ -32,6 +32,8 @@ async function buka(video,hadap){
   try{
     stream=await bukaAliran(hadap);
     hadapAktif=hadap;
+    // Kabel kamera lepas: "ended" datang dari alat, bukan dari tutup(). Aliran dibuang supaya buka() berikutnya mencari kamera lain.
+    const s=stream;for(const k of s.getVideoTracks())if(k.addEventListener)k.addEventListener("ended",()=>{if(stream===s){tutup();putus()}});
   }catch(e){
     const n=e&&e.name;
     throw new GalatKamera(n==="NotAllowedError"||n==="SecurityError"?"izin":n==="NotFoundError"||n==="OverconstrainedError"?"tidak-ada":"lain",
@@ -90,5 +92,5 @@ function terang(src){try{const c=document.createElement("canvas");c.width=c.heig
   x.drawImage(src,0,0,24,24);const d=x.getImageData(0,0,24,24).data;let s=0;for(let i=0;i<d.length;i+=4)s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2];
   return s/(d.length/4)/255}catch(e){return 0.5}}
 
-g.BoothKamera={buka,lebarkan,pilihanLebar,tutup,jepret,rekam,mimeRekam,jumlahKamera,daftarKamera,pilihanLuar,cariLuar,GalatKamera,terang};
+g.BoothKamera={saatPutus(fn){putus=fn},buka,lebarkan,pilihanLebar,tutup,jepret,rekam,mimeRekam,jumlahKamera,daftarKamera,pilihanLuar,cariLuar,GalatKamera,terang};
 })(window);

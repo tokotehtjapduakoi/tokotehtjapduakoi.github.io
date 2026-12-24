@@ -166,6 +166,17 @@ async function cetakAntre(j,tiapLembar){const w=KERTAS[j.mm],bit=dariBase64(j.bi
   for(let i=0;i<j.lembar;i++){if(tiapLembar)tiapLembar(i+1);await kirim(semua)}}
 /* Lepaskan printer supaya alat lain bisa menyambung. */
 function lepas(){const a=alat;tulis=null;try{if(a&&a.gatt&&a.gatt.connected)a.gatt.disconnect()}catch(e){log("lepas gagal",e)}}
+/* Windows: menu Bagikan di sana tidak mencetak, jadi langsung ke jendela cetak (senyap bila Chrome dibuka dengan --kiosk-printing). */
+const windows=()=>/Windows NT/.test((g.navigator&&navigator.userAgent)||"");
+async function cetakHalaman(html,url){const f=document.createElement("iframe");
+  f.style.cssText="position:fixed;width:0;height:0;border:0;right:0;bottom:0";document.body.appendChild(f);
+  const siap=new Promise(ok=>{f.onload=ok;setTimeout(ok,1500)});f.srcdoc=html;await siap;
+  try{f.contentWindow.focus();f.contentWindow.print()}finally{setTimeout(()=>{f.remove();URL.revokeObjectURL(url)},60000)}}
+// Kertas = lebar gulungan x panjang struk; gambar = area cetak 203 dpi (576 titik 72 mm, 384 titik 48 mm), jadi titiknya pas 1:1.
+const halamanStruk=(url,mm,w,h,n)=>`<!doctype html><style>@page{size:${mm}mm ${Math.ceil(h/8)+1}mm;margin:0}html,body{margin:0}img{display:block;width:${w/8}mm;margin:0 auto;image-rendering:pixelated}img+img{break-before:page}</style>`+`<img src="${url}">`.repeat(n);
+async function cetakDriver(cv,qrGambar,teksQr,salinan=1,mm){const c=await gambarStruk(cv,qrGambar,teksQr,mm),url=URL.createObjectURL(await new Promise(ok=>c.toBlob(ok)));
+  log("cetak lewat printer Windows",c.width+"x"+c.height);
+  await cetakHalaman(halamanStruk(url,c.width===KERTAS[58]?58:80,c.width,c.height,Math.max(1,Math.min(25,salinan|0))),url)}
 /* Struk sebagai gambar hitam-putih (titik dithering sama persis dengan yang dikirim ke printer) untuk app printer / AirPrint. */
 async function gambarStruk(cv,qrGambar,teksQr,mm){
   const c=await siapkan(cv,qrGambar,teksQr,mm),x=c.getContext("2d"),im=x.getImageData(0,0,c.width,c.height),abu=dither(im.data,c.width,c.height);
@@ -230,14 +241,10 @@ function lembarFoto(cv,layout,qr){
 async function cetakFoto(cv,layout,namaFile,qr){
   const c=lembarFoto(cv,layout,qr),b=await new Promise(ok=>c.toBlob(ok,"image/jpeg",0.95));
   const file=new File([b],(namaFile||"foto-booth")+".jpg",{type:"image/jpeg"});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return "bagikan"}
-  const url=URL.createObjectURL(b),datar=LEMBAR_DATAR.includes(layout),f=document.createElement("iframe");
-  f.style.cssText="position:fixed;width:0;height:0;border:0;right:0;bottom:0";document.body.appendChild(f);
-  f.srcdoc=`<!doctype html><style>@page{size:${datar?"6in 4in":"4in 6in"};margin:0}html,body{margin:0}img{width:100%;height:auto;display:block}</style><img src="${url}">`;
-  await new Promise(ok=>{f.onload=ok;setTimeout(ok,1500)});
-  try{f.contentWindow.focus();f.contentWindow.print();return "cetak"}
+  if(!windows()&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return "bagikan"}
+  const url=URL.createObjectURL(b),datar=LEMBAR_DATAR.includes(layout);
+  try{await cetakHalaman(`<!doctype html><style>@page{size:${datar?"6in 4in":"4in 6in"};margin:0}html,body{margin:0}img{width:100%;height:auto;display:block}</style><img src="${url}">`,url);return "cetak"}
   catch(e){const a=document.createElement("a");a.href=url;a.download=file.name;a.click();return "unduh"}
-  finally{setTimeout(()=>{f.remove();URL.revokeObjectURL(url)},60000)}
 }
 
 /* Cetak ulang dari foto hasil yang tersimpan (Kasir tab Booth / Pemilik Booth Memori). url = URL bertanda tangan.
@@ -248,8 +255,9 @@ async function cetakUlang(url,layout,atur={}){
   const cv=document.createElement("canvas");cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext("2d").drawImage(im,0,0);
   if(layout==="receipt"){const mm=KERTAS[atur.struk_mm]?atur.struk_mm:kertas();
     if(atur.bt&&didukung()){await cetak(cv,null,"",atur.salinan||1,mm);return "cetak"}
+    if(windows()){await cetakDriver(cv,null,"",atur.salinan||1,mm);return "cetak"}
     return bagikan(await gambarStruk(cv,null,"",mm),"struk-tjapduakoi.png")}
   return cetakFoto(cv,layout,"foto-booth-"+layout)}
 
-g.BoothCetak={MUTU,raster,escposBit,kepalaNomor,untukAntre,dariBase64,cetakAntre,lepas,tempatQr,KIRIM,kirimKe,cetakUlang,mulai,kirim,log,didukung,sambung,cetak,siapkan,escpos,dither,gambarStruk,bagikan,tersambung,nama,lebar,kertas,aturKertas,KERTAS,lembarFoto,cetakFoto};
+g.BoothCetak={windows,halamanStruk,cetakDriver,MUTU,raster,escposBit,kepalaNomor,untukAntre,dariBase64,cetakAntre,lepas,tempatQr,KIRIM,kirimKe,cetakUlang,mulai,kirim,log,didukung,sambung,cetak,siapkan,escpos,dither,gambarStruk,bagikan,tersambung,nama,lebar,kertas,aturKertas,KERTAS,lembarFoto,cetakFoto};
 })(typeof window!=="undefined"?window:globalThis);
