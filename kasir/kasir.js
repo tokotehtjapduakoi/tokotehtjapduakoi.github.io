@@ -1128,7 +1128,8 @@ async function catatKeluar(){K.sibuk=true;K.pesan="";render();
 /* ---------- Catat waste (kasir): bahan/menu yang dibuang, foto wajib. Stok seharusnya ikut berkurang, tidak jadi selisih. ---------- */
 const ALASAN_WASTE=[["tumpah","Tumpah"],["basi","Basi / kedaluwarsa"],["tester","Tester / sampel"],["gagal","Gelas gagal"],["lainnya","Lainnya"]];
 let bahanWaste=null;
-async function muatBahanWaste(){if(bahanWaste)return;try{bahanWaste=await rpc("pos_stock_count_list");render()}catch(e){K.pesan=errMsg(e);render()}}
+async function muatBahanWaste(){if(bahanWaste)return;try{bahanWaste=await rpc("pos_stock_count_list")}catch(e){K.pesan=errMsg(e);render();return}
+  if(!(K.mode==="waste"&&K.wJenis==="menu"))render()} // mode Minuman tidak memakai daftar bahan: jangan ganti formulir, daftar menu yang sedang dibuka kru ikut tertutup
 const jumlahWaste=()=>Number(String(K.hitung||"").replace(/\./g,"").replace(",",".")); // gaya Indonesia: titik ribuan, koma desimal
 const bisaWaste=()=>!K.sibuk&&!!K.wId&&jumlahWaste()>0&&!!K.alasan&&(K.alasan!=="lainnya"||K.catatan.trim().length>=3)&&!!K.foto;
 function vWasteKasir(){const menu=K.wJenis==="menu",b=menu?null:(bahanWaste||[]).find(x=>String(x.id)===K.wId);

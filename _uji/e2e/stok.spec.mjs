@@ -287,6 +287,28 @@ test("kasir catat waste: menu (resep × gelas) dan bahan, foto wajib, stok ikut 
   await context.close();
 }));
 
+test("catat waste sinyal lambat: formulir Minuman tidak diganti saat daftar bahan baru datang; mode Bahan tetap terisi", () => lingkungan(async ({ server, browser, sql }) => {
+  await rpcSebagai(server, "pemilik@uji.id", "pos_recipe_template_c", { p_variant: await varian(sql, "Teh Tarik", "14 oz"), p_size: "14", p_powder: null });
+  const { context, page, buka } = await bukaHalaman(browser, server);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await siapJual(page, buka, server);
+  await tab(page, "Kas").click();
+  let lepas;
+  const tahan = new Promise((r) => { lepas = r; });
+  await context.route(/pos_stock_count_list/, async (r) => { await tahan; await r.continue(); });
+  await page.getByRole("button", { name: /Catat waste/ }).click();
+  await page.locator("#w-id").selectOption({ label: "Teh Tarik 14 oz" });
+  await page.waitForTimeout(800); // render latar lain (menu, stok) selesai dulu
+  await page.evaluate(() => { window.pilihanTerbuka = document.querySelector("#w-id"); });
+  await Promise.all([page.waitForResponse((r) => r.url().includes("pos_stock_count_list")), lepas()]);
+  await page.waitForTimeout(500);
+  assert.equal(await page.evaluate(() => window.pilihanTerbuka.isConnected), true, "daftar menu yang sedang dibuka tidak boleh diganti");
+  assert.notEqual(await page.locator("#w-id").inputValue(), "");
+  await page.getByRole("button", { name: "Bahan", exact: true }).click();
+  await page.locator("#w-id").selectOption({ label: "SKM Tiga Sapi (g)" });
+  await context.close();
+}));
+
 test("kru ajukan libur dari HP, pemilik melihat tanda terlambat lalu menyetujui; hari itu jadi libur", () => lingkungan(async ({ server, browser, sql }) => {
   const { context, page, buka } = await bukaHalaman(browser, server);
   await page.setViewportSize({ width: 390, height: 844 });

@@ -62,6 +62,16 @@ function pasangDiagnosaLokator(page) {
       }
     };
   }
+  // Playwright 1.49.1: bila elemen diganti render tepat saat memilih, selectOption mengembalikan [] tanpa memilih dan tanpa galat
+  // (_selectOption membuang 'error:notconnected'). Ulangi sampai benar-benar memilih; tetap gagal bila tidak pernah bisa.
+  const pilih = proto.selectOption;
+  proto.selectOption = async function (...a) {
+    for (const akhir = Date.now() + 15000; Date.now() < akhir;) {
+      const hasil = await pilih.apply(this, a);
+      if (hasil.length) return hasil;
+    }
+    throw new Error("selectOption: tidak ada pilihan yang terpilih selama 15 detik");
+  };
 }
 
 export async function bukaHalaman(browser, server) {

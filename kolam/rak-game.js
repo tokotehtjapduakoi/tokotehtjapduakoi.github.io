@@ -20,12 +20,13 @@
     ["gaple", "Gaple", "Sambung balok, habiskan duluan.", "Lawan komputer", "Papan", '<rect x="3" y="8" width="18" height="9" rx="2"/><path d="M12 8v9"/><circle cx="7.5" cy="12.5" r="1"/><circle cx="15" cy="10.5" r="1"/><circle cx="18" cy="14.5" r="1"/>'],
     ["pasangan", "Pasangan Koi", "Buka dua kartu, cari yang sama.", "1–2 pemain", "Teka-teki", '<rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/><path d="M7 10v4M17 10v4"/>'],
     ["sudoku", "Sudoku Teh", "Isi angka 1 sampai 9.", "Sendiri", "Teka-teki", '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>'],
+    ["penyusup", "Penyusup di Kedai", "Cari siapa yang mengacau tehnya.", "5–15 online", "Tebak peran", '<path d="M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 11h2a2.5 2.5 0 0 1 0 5h-2"/><path d="M4 12.500h12"/><path d="M7.500 12.500h1.500M11 12.500h1.500"/><path d="M8 3v3M12 3v3"/>'],
     ["jendral", "Jendral", "Adu tinggi kartu, habiskan duluan.", "3–4 online", "Kartu", '<rect x="3" y="7" width="9" height="13" rx="2"/><path d="M9 4h9a2 2 0 0 1 2 2v11"/><path d="M7.5 10.5l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z"/>'],
     ["warna-kedai", "Warna Kedai", "Cocokkan rasa atau angka, habiskan duluan.", "2–4 online", "Kartu", '<rect x="3" y="5" width="8" height="12" rx="2"/><rect x="13" y="7" width="8" height="12" rx="2"/><path d="M7 9v4M15.5 13h3M17 11.5v3"/>'],
     ["cangkulan", "Cangkulan", "Ikuti gambarnya, tidak punya ya nyangkul.", "Lawan komputer", "Kartu", '<rect x="4" y="7" width="8" height="12" rx="2"/><path d="M14 20 20 6M16 5c3-1 5 0 5 3"/>'],
     ["solitaire", "Solitaire Kopitiam", "Susun kartu dari As sampai Raja.", "Sendiri", "Kartu", '<rect x="4" y="6" width="10" height="14" rx="2"/><path d="M8 4h10a2 2 0 0 1 2 2v12"/><path d="M9 11l1.5 2.5L9 16l-1.5-2.5z"/>']
   ];
-  var KELOMPOK = ["Papan", "Teka-teki", "Kartu", "Mahjong"], KUNCI = "kk_rak_ada_7";
+  var KELOMPOK = ["Papan", "Teka-teki", "Kartu", "Tebak peran", "Mahjong"], KUNCI = "kk_rak_ada_8";
   var ada = null, pil = "Semua", mahjong = "", cek = null;
   var sb = null, pj = { lingkup: "bulan", data: {}, kapan: {}, sedang: null }, PJ_SEGAR = 60000;
   try { ada = JSON.parse(sessionStorage.getItem(KUNCI)); } catch (e) {}
