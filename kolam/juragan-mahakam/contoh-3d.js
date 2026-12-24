@@ -8,7 +8,7 @@
   var WARNA = ["#C22B35", "#2A63C4", "#C06E0C", "#7E3FAE"], NAMA = ["Kamu", "Teko", "Cangkir", "Lampion"], KE = ["", "gerobak", "kedai", "kedai besar"];
   var LETUP = ["Lapak buka!", "Jadi kedai!", "Kedai besar!"], PESUT = 14;
   var kurangi = matchMedia("(prefers-reduced-motion: reduce)").matches, G = {}; // G = gambar yang sudah dimuat
-  var s, T, W = 0, H = 0, dpr = 1, b = 1, atasH = 104, bawahH = 140;
+  var s, T, W = 0, H = 0, dpr = 1, b = 1, atasH = 108, bawahH = 140;
   var kam = { x: D.lebar / 2, y: 412, z: 1 }, dadu = null, cangkir = null, pesut = null, tumbuh = null, tuju = [], butir = [], perahu = [], jalanP = -1, kini = 0;
 
   /* ---------- waktu dan gerak ---------- */
@@ -104,7 +104,7 @@
   function angkaNaik(teks, x, y, baik) {
     butir.push({ t0: performance.now(), ms: 1500, f: function (t) { var py = ky(y) - 34 - 40 * keluar(t); g.globalAlpha = t > .7 ? (1 - t) / .3 : 1; g.font = "700 30px Oswald, sans-serif"; g.lineJoin = "round"; g.lineWidth = 6; g.strokeStyle = "#33180F"; g.fillStyle = baik ? "#FFE39A" : "#FFB4A6"; g.strokeText(teks, kx(x), py); g.fillText(teks, kx(x), py); g.globalAlpha = 1; } });
   }
-  var chip = function (p) { return function () { return [W * (p + .5) / 4, 70]; }; };
+  var chip = function (p) { return function () { return [W * (p + .5) / 4, 82]; }; };
   var diPerahu = function (p) { return function () { return [kx(perahu[p].x), ky(perahu[p].y - 14)]; }; }, diLahan = function (t) { return function () { return [kx(D.petak[t].lahan[0]), ky(D.petak[t].lahan[1] - 10)]; }; };
 
   /* ---------- tulisan ---------- */
@@ -118,7 +118,7 @@
     T.pemain.forEach(function (p, i) { var e = id("orang").children[i]; e.querySelector("b").textContent = p.keping; e.classList.toggle("jalan", i === s.giliran && !s.tamat); e.setAttribute("aria-label", NAMA[i] + ", " + p.keping + " keping"); });
   }
   function akibat(t) { // ringkasan singgah untuk tombol pilihan
-    var l = s.lapak[t], x = I.TEMPAT[t]; if (x.jenis === "kabar") return "Buka satu kabar"; if (x.jenis === "dermaga") return "Jual beli muatan";
+    var l = s.lapak[t], x = I.TEMPAT[t]; if (x.jenis === "kabar") return "Buka satu kabar"; if (x.jenis === "dermaga") return "Jual beli";
     if (!l) return "Lapak " + I.harga(t, 1); if (l.p !== s.giliran) return "Jajan " + I.jajan(s, t); return l.g ? "Tebus " + I.tebusan(s, t) : l.t < 3 ? "Naikkan " + I.harga(t, l.t + 1) : "Lapakmu sendiri";
   }
   function label(l) { // baris pertama besar, sisanya kecil
@@ -138,9 +138,9 @@
   }
 
   /* ---------- dadu ---------- */
-  var tidur = function () { return [{ x: 44, y: H - bawahH + 28 }, { x: 106, y: H - bawahH + 38 }]; };
+  var rak = function () { return id("tombol").offsetTop + id("panel").offsetTop - 34; }, tidur = function () { return [{ x: 40, y: rak() - 2 }, { x: 100, y: rak() + 2 }]; };
   function kocokLempar() { // tahan = menggoyang, lepas = melempar. Papan ketik dan ketuk singkat juga jalan.
-    var kotak = id("tombol"), e = el("button", "btn utama", "Goyang dadu"); e.type = "button"; e.append(el("small", "", "Tahan, lalu lepas")); kotak.replaceChildren(e); dadu = null; cangkir = { x: 74, y: H - bawahH + 22, r: 0 };
+    var kotak = id("tombol"), e = el("button", "btn utama", "Goyang dadu"); e.type = "button"; e.append(el("small", "", "Tahan, lalu lepas")); kotak.replaceChildren(e); dadu = null; cangkir = { x: 74, y: rak() - 14, r: 0 };
     kata("Giliranmu."); panggung.classList.remove("tanpa-dadu");
     return new Promise(function (r) {
       var t0 = 0, selesai = false;
@@ -174,7 +174,7 @@
   }
   function rapikan() { var a = perahu.slice(), c = perahu.map(function (_, p) { return sandar(p); }); return gerak(260, function (t) { t = halus(t); perahu = c.map(function (q, p) { return { x: campur(a[p].x, q.x, t), y: campur(a[p].y, q.y, t), u: q.u, arah: a[p].arah }; }); }); }
   async function bangun(e, tingkat) { // momen besar: kamera mendekat, koin masuk, bangunan tumbuh sepotong demi sepotong
-    var t = e.t, P = D.petak[t], x = P.lahan[0], y = P.lahan[1]; await fokus(x + (t < 12 ? 14 : -14), y - 6, 2.7, 800);
+    var t = e.t, P = D.petak[t], x = P.lahan[0], y = P.lahan[1]; await fokus(x + (t < 12 ? 14 : -14), y - 6, 2.4, 800);
     if (!e.gratis) { koinTerbang(9, chip(e.p), diLahan(t)); await jeda(620); }
     T.lapak[t] = { p: e.p, t: tingkat, g: false }; tumbuh = { t: t, f: 0, k: 1, cahaya: 0 }; if (navigator.vibrate && !kurangi && !e.p) navigator.vibrate(30);
     await gerak(1150, function (q) { tumbuh.f = Math.min(6, Math.floor(q * 7)); tumbuh.cahaya = Math.sin(Math.PI * Math.min(1, q * .75)); });
@@ -184,7 +184,7 @@
   async function kabar(e) {
     var K = I.KABAR[e.no], p = e.p, k = id("kartu"), khusus = e.no === PESUT, q = perahu[p], sisi = q.x > D.lebar / 2 ? -1 : 1; await fokus(q.x + (khusus ? sisi * 20 : 0), q.y, 2.3, 600);
     if (khusus) { pesut = { x: q.x + sisi * 42, y: q.y + 10, h: 0, k: 0, r: 0 }; semburan(pesut.x, pesut.y, 20); await gerak(1000, function (t) { pesut.h = 10 + Math.sin(Math.PI * Math.min(1, t * 1.15)) * 46; pesut.k = Math.min(1, t * 4); pesut.r = sisi * Math.sin(t * Math.PI * 2) * .22; }); semburan(pesut.x, pesut.y, 20); await jeda(500); }
-    var lembar = el("div", "lembar"), isi = el("div"), im = gbr(khusus ? "kartu" : "tokoh" + p, khusus ? "" : "orangnya"); lembar.append(im, isi); isi.append(el("h2", "", K.judul), el("p", "", (p ? "Untuk " + NAMA[p] + ". " : "") + K.teks));
+    var lembar = el("div", "lembar"), isi = el("div"), im = gbr((khusus ? "kartu" : "tokoh") + p, khusus ? "" : "orangnya"); lembar.append(im, isi); isi.append(el("h2", "", K.judul), el("p", "", (p ? "Kabar buat " + NAMA[p] + ": " : "") + K.teks));
     if (khusus) isi.append(el("p", "", "Yang satu ini ikut antre es teh. Mau bayar, dompetnya basah."));
     try { await im.decode(); } catch (x) { im.remove(); } k.replaceChildren(lembar); k.hidden = false;
     if (p) await jeda(2900); else await new Promise(function (r) { var o = el("button", "btn utama", e.dapat > 0 ? "Terima " + e.dapat + " keping" : "Oke"); o.type = "button"; o.onclick = r; isi.append(o); o.focus({ preventScroll: true }); });
@@ -222,7 +222,7 @@
       if (s.fase === "lempar") { dadu = null; tuju = []; id("info").hidden = true; await semua(500); }
       if (p) { kata("Giliran " + NAMA[p] + "."); if (s.fase === "lempar") panggung.classList.add("tanpa-dadu"); await jeda(300); l = I.pikir(s, "sedang"); }
       else if (s.fase === "lempar") { await kocokLempar(); l = I.lemparan(s); }
-      else if (s.fase === "pilih") { tuju = I.sah(s).map(function (x) { return (pos + (x === L.DADU_A ? s.dadu[0] : x === L.DADU_B ? s.dadu[1] : s.dadu[0] + s.dadu[1])) % 24; }); l = await tanya("Mau berlayar sampai mana?"); }
+      else if (s.fase === "pilih") { tuju = I.sah(s).map(function (x) { return (pos + (x === L.DADU_A ? s.dadu[0] : x === L.DADU_B ? s.dadu[1] : s.dadu[0] + s.dadu[1])) % 24; }); l = tanya("Mau berlayar sampai mana?"); if (H / b <= 780) { bawahH = H - rak() + 34; fokus(D.lebar / 2, tuju.reduce(function (a, t) { return a + D.petak[t].p[1]; }, 0) / tuju.length, 1, 500); } if (dadu) { var q = tidur(); dadu.forEach(function (d, i) { d.x = q[i].x; d.y = q[i].y; }); } l = await l; ukur(); }
       else l = await tanya(s.fase === "kurang" ? "Kepingmu kurang untuk bayar " + s.tagih.jml + "." : s.fase === "tawar" ? "Gerobak " + NAMA[s.lapak[pos].p] + " ini boleh diambil alih." : s.fase === "dermaga" ? tempat(pos) + ". Mau jual beli?" : !s.lapak[pos] ? tempat(pos) + " masih kosong. Buka lapak?" : "Lapakmu di " + tempat(pos) + ".");
       await langkah(l);
     }
@@ -247,18 +247,18 @@
     var k = id("tirai"), datar = el("a", "btn utama", "Buka papan datar"), o = el("button", "btn", tombol); datar.href = "./"; o.type = "button"; k.replaceChildren(el("h2", "", judul), el("p", "", teks), datar, o); k.hidden = false;
     return new Promise(function (r) { o.onclick = function () { k.hidden = true; r(); }; });
   }
-  function mulai(benih) { var baru = I.mulai(benih, 4, 6); T = salin(baru); s = baru; perahu = [0, 1, 2, 3].map(sandar); tuju = []; dadu = cangkir = null; segar(); main(); }
+  function mulai(benih) { var baru = I.mulai(benih, 4, 6); T = salin(baru); s = baru;  perahu = [0, 1, 2, 3].map(sandar); tuju = []; dadu = cangkir = null; segar(); main(); }
   async function siap() {
-    NAMA.forEach(function (n, i) { var e = el("div", "kursi"), d = el("div"); e.setAttribute("role", "img"); e.style.setProperty("--p", WARNA[i]); d.append(el("span", "", n), el("b", "", I.CONFIG.modal)); e.append(gbr("tokoh" + i), d); id("orang").append(e); });
+    NAMA.forEach(function (n, i) { var e = el("div", "kursi"), d = el("div"); e.setAttribute("role", "img"); e.style.setProperty("--p", WARNA[i]); d.append(gbr("tokoh" + i), el("b", "", I.CONFIG.modal)); e.append(el("span", "", n), d); id("orang").append(e); });
     panggung.style.backgroundImage = "url(" + D.kabur + ")";
     if (kurangi || (window.Gerak && window.Gerak.ringan())) await pilihan("Papan datar lebih pas di HP ini", kurangi ? "HP kamu diatur supaya gerakannya sedikit. Papan datar isinya sama dan lebih tenang." : "Papan maket ini banyak gambarnya. Papan datar isinya sama dan lebih ringan.", "Tetap lihat papan maket");
     for (; ;) {
       try { await Promise.all(["papan", "jembatan", "dadu", "cangkir", "perahu0", "perahu1", "perahu2", "perahu3"].map(muat)); break; }
       catch (e) { await pilihan("Gambarnya belum sampai", "Sinyalnya mungkin sedang putus. Papan datar bisa dibuka sekarang.", "Coba lagi"); }
     }
-    dpr = Math.min(2, window.devicePixelRatio || 1); ukur(); addEventListener("resize", function () { ukur(); if (dadu) { var q = tidur(); dadu.forEach(function (d, i) { d.x = q[i].x; d.y = q[i].y; }); } if (cangkir) cangkir.y = H - bawahH + 22; });
+    dpr = Math.min(2, window.devicePixelRatio || 1); ukur(); addEventListener("resize", function () { ukur(); if (dadu) { var q = tidur(); dadu.forEach(function (d, i) { d.x = q[i].x; d.y = q[i].y; }); } if (cangkir) cangkir.y = rak() - 14; });
     requestAnimationFrame(bingkai);
-    var susul = ["bangunan0", "bangunan1", "bangunan2", "bangunan3", "koin", "pesut"].map(function (n) { return muat(n).catch(function () { return muat(n).catch(function () { /* angka dan warnanya sudah di papan, permainan tetap jalan */ }); }); }); new Image().src = "gambar-3d/kartu.webp";
+    var susul = ["bangunan0", "bangunan1", "bangunan2", "bangunan3", "koin", "pesut"].map(function (n) { return muat(n).catch(function () { return muat(n).catch(function () { /* angka dan warnanya sudah di papan, permainan tetap jalan */ }); }); });
     if (document.fonts) document.fonts.load("600 16px Oswald", "0123").catch(function () { });
     // benih awal dipilih supaya contoh ini cepat bertemu lapak pertama dan pesut (cari-benih.cjs); "Main lagi" memakai benih acak
     var m = /[?&]benih=(\d{1,9})\b/.exec(location.search); mulai(m ? +m[1] : D.benih); performance.mark("papan-siap");

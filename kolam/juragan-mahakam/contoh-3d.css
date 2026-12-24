@@ -13,18 +13,20 @@ h1{font-size:18px;font-weight:700;white-space:nowrap}
 #putaran{font-size:14px;font-weight:500;color:#FFD98A;flex:1;white-space:nowrap}
 .judul a{pointer-events:auto;min-height:44px;display:flex;align-items:center;padding:0 6px;color:#FFF3DC;font-size:14px;font-weight:600;text-underline-offset:3px;white-space:nowrap}
 #orang{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.kursi{display:flex;align-items:center;gap:3px;height:46px;border-radius:12px;background:#FFF3DC;color:#33180F;border:2px solid var(--p);overflow:hidden;transition:transform .25s}
-.kursi img{width:36px;height:36px;margin-left:1px;flex:none}
-.kursi span{display:block;font-size:14px;line-height:1.1;white-space:nowrap}
+.kursi{height:50px;padding:3px 0 0;text-align:center;border-radius:12px;background:#FFF3DC;color:#33180F;border:2px solid var(--p);overflow:hidden;transition:transform .25s}
+.kursi div{display:flex;align-items:center;justify-content:center;gap:2px;margin-top:-3px}
+.kursi img{width:32px;height:32px;margin-left:-6px;flex:none}
+.kursi span{display:block;font-weight:600;padding:0 3px;overflow:hidden;text-overflow:ellipsis;font-size:14px;line-height:1.1;white-space:nowrap}
 .kursi b{display:block;font-size:17px;line-height:1.1;font-variant-numeric:tabular-nums}
 .kursi.jalan{transform:translateY(3px) scale(1.05);background:#FFE39A;box-shadow:0 4px 14px #0009}
-#panel{position:absolute;inset:auto 0 0;min-height:140px;padding:22px 10px max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:flex-end;gap:8px;background:linear-gradient(#2A140C00,#2A140Cd9 32%,#2A140Cf2);pointer-events:none}
+#panel{position:absolute;inset:auto 0 0;min-height:140px;padding:22px 10px max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:flex-end;gap:8px;pointer-events:none}
+#panel::before{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:74px;background:linear-gradient(#2A140C00,#2A140Ccc)}
 .baris{min-height:52px;display:flex;align-items:center;padding-left:142px}
 .tanpa-dadu .baris{padding-left:4px}
-#kata{font-size:16px;font-weight:600;text-wrap:balance}
+#kata{font-size:16px;font-weight:600;text-wrap:balance;padding:7px 12px;border-radius:12px;background:#2A140Ce6}
 #tombol{display:flex;gap:8px;min-height:56px;max-height:176px;overflow-y:auto;flex-wrap:wrap;pointer-events:auto}
 #tombol:empty{pointer-events:none}
-.btn{flex:1 1 0;min-width:104px;min-height:56px;padding:6px 8px;border:0;border-radius:14px;background:#FFF3DC;color:#33180F;font-size:17px;font-weight:600;line-height:1.15;cursor:pointer;box-shadow:0 4px 0 #B89566;touch-action:manipulation;user-select:none;-webkit-user-select:none;text-align:center;text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.btn{flex:1 1 0;min-width:88px;min-height:56px;padding:6px;border:0;border-radius:14px;background:#FFF3DC;color:#33180F;font-size:17px;font-weight:600;line-height:1.15;cursor:pointer;box-shadow:0 4px 0 #B89566;touch-action:manipulation;user-select:none;-webkit-user-select:none;text-align:center;text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .btn small{font:600 14px/1.15 "Atkinson Hyperlegible Next",system-ui,sans-serif}
 .btn.utama{background:#F2B544;box-shadow:0 4px 0 #A86A14}
 .btn:active,.btn.tekan{transform:translateY(3px);box-shadow:0 1px 0 #A86A14}
