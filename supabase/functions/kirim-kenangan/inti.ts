@@ -1,9 +1,10 @@
 // Inti "kirim-kenangan", tanpa Deno/npm supaya bisa diuji di Node. Alamat email hanya lewat: tidak disimpan, tidak masuk log.
 export type Db = { rpc: (fn: string, a?: Record<string, unknown>) => PromiseLike<{ data: any; error: any }> };
-export type Surat = { dari: string; ke: string; subjek: string; html: string; text: string; lampiran?: Lampiran[] };
+export type Surat = { dari: string; ke: string; subjek: string; html: string; text: string; lampiran?: Lampiran[]; gambar?: Uint8Array };
 export type Lampiran = { nama: string; tipe: string; isi: Uint8Array };
-type Ikut = { foto: boolean; video: "" | "lampir" | "tautan" }; // apa yang benar-benar terlampir; teks email mengikuti ini
-export type Deps = { env: (k: string) => string; db: (auth: string) => Db; kirim: (m: Surat) => Promise<void>; log?: (s: string) => void; ambil?: typeof fetch };
+export const CID = "foto-kalian@koi.dkandco.id"; // pratinjau foto di isi surat
+type Ikut = { foto: boolean; tampil?: boolean; video: "" | "lampir" | "tautan" }; // apa yang benar-benar terlampir; teks email mengikuti ini
+export type Deps = { env: (k: string) => string; db: (auth: string) => Db; kirim: (m: Surat) => Promise<void>; log?: (s: string) => void; ambil?: typeof fetch; sesudah?: () => void };
 
 const ASAL = ["https://koi.dkandco.id", "https://tokotehtjapduakoi.github.io"];
 const NAMA = "Toko Teh Tjap Dua Koi";
@@ -39,12 +40,12 @@ export function isi(token: string, habis: string, en: boolean, tampil: boolean, 
         k: F1 ? "Kalau email ini diteruskan, fotonya ikut terkirim. Bagikan ke orang yang kalian mau saja." : "Siapa pun yang punya tautan ini bisa melihat foto kalian, jadi bagikan ke orang yang kalian mau saja." };
   const e = url.replace(/&/g, "&amp;");
   // Gmail iPhone mode gelap membalik semua warna CSS, gambar tidak. Jadi warna merek hanya ada di gambar; bagian teks memakai latar bawaan aplikasi email.
-  const G = "https://koi.dkandco.id/assets/email/", F = "font-family:Arial,Helvetica,sans-serif", l = en ? "en" : "id";
+  const G = "https://koi.dkandco.id/assets/email/", F = "font-family:Arial,Helvetica,sans-serif", l = en ? "en" : "id", GB = 'width="500" style="display:block;width:100%;height:auto;border:0"';
   return { subjek: T.s, text: `${T.j}\n\n${T.a}${T.l ? "\n" + T.l : ""}\n\n${url}\n\n${T.h}\n${T.k}\n\n${NAMA}`,
     html: `<!doctype html><html lang="${en ? "en" : "id"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
 <style>@media (prefers-color-scheme:dark){.t{color:#F6EFDF!important}.k{color:#D5CCB8!important}}</style></head><body style="margin:0;padding:0;${F}">
 <div style="display:none;max-height:0;overflow:hidden;font-size:1px;line-height:1px">${T.i}</div>
-<div style="max-width:500px;margin:0 auto;text-align:center"><a href="${e}" style="text-decoration:none"><h1 style="margin:0;font-size:0;line-height:0"><img src="${G}foto-nota-${F1 ? "" : "tautan-"}${l}.jpg" alt="${T.j} ${T.a}" width="500" style="display:block;width:100%;height:auto;border:0;font:bold 20px/30px Arial,sans-serif;color:#B3262E"></h1><img src="${G}foto-buka-${l}.png" alt="${T.b}" width="500" style="display:block;width:100%;height:auto;border:0;font:bold 20px/48px Arial,sans-serif;color:#B3262E;text-decoration:underline"></a>
+<div style="max-width:500px;margin:0 auto;text-align:center"><a href="${e}" style="text-decoration:none"><h1 style="margin:0;font-size:0;line-height:0"><img src="${G}foto-nota-${F1 ? "" : "tautan-"}${l}.jpg" alt="${T.j} ${T.a}" width="500" style="display:block;width:100%;height:auto;border:0;font:bold 20px/30px Arial,sans-serif;color:#B3262E"></h1>${ikut.tampil ? `<img src="cid:${CID}" alt="${en ? "Your photo" : "Foto kalian"}" ${GB}>` : ""}<img src="${G}foto-isi-${l}.jpg" alt="" ${GB}><img src="${G}foto-buka-${l}.png" alt="${T.b}" width="500" style="display:block;width:100%;height:auto;border:0;font:bold 20px/48px Arial,sans-serif;color:#B3262E;text-decoration:underline"></a>
 <p class="t" style="margin:0;padding:18px 20px 8px;font-size:19px;line-height:1.4;color:#1F2A25">${T.l ? `<b>${T.l}</b><br>` : ""}${T.h.replace(tgl, tgl.replace(/ /g, "&nbsp;"))}</p>
 <p class="k" style="margin:0;padding:0 24px 24px;font-size:15px;line-height:1.55;color:#4A5A50">${T.k}</p>
 <img src="${G}foto-tutup-${l}.jpg" alt="${T.z}" width="500" style="display:block;width:100%;height:auto;border:0;font:16px/28px Arial,sans-serif;color:#4A5A50"><p class="k" style="margin:0;padding:12px 16px 24px;font-size:13px;color:#4A5A50">${NAMA}, Samarinda</p></div></body></html>` };
@@ -63,8 +64,20 @@ async function unduh(ambil: typeof fetch, url: string, asal: string, maks: numbe
   if (!n) throw new Error("berkas kosong");
   const o = new Uint8Array(n); n = 0; for (const x of p) { o.set(x, n); n += x.length; } return o;
 }
-async function berkas(d: Deps, db: Db, token: string): Promise<{ lampiran: Lampiran[]; ikut: Ikut }> {
-  const ambil = d.ambil ?? fetch, asal = new URL(d.env("SUPABASE_URL")).origin, kunci = d.env("SUPABASE_ANON_KEY"), lampiran: Lampiran[] = [], ikut: Ikut = { foto: false, video: "" };
+// Pratinjau titipan booth (booth/pratinjau.js) di segmen APP15 foto. Foto lama tidak punya: emailnya tampil tanpa pratinjau.
+export function petik(f: Uint8Array): Uint8Array | undefined {
+  const T = "DKPRATINJAU\0", p: Uint8Array[] = []; let n = 0;
+  if (f[0] !== 0xff || f[1] !== 0xd8) return;
+  for (let i = 2; i + 4 <= f.length && f[i] === 0xff && f[i + 1] !== 0xda;) {
+    const l = f[i + 2] * 256 + f[i + 3], a = i + 4, z = i + 2 + l; if (l < 2 || z > f.length) return;
+    if (f[i + 1] === 0xef && String.fromCharCode(...f.subarray(a, Math.min(a + T.length, z))) === T) { p.push(f.subarray(a + T.length, z)); n += l - 2 - T.length; }
+    i = z;
+  }
+  if (!n || n > 6e5 || p[0][0] !== 0xff || p[0][1] !== 0xd8) return;
+  const o = new Uint8Array(n); n = 0; for (const x of p) { o.set(x, n); n += x.length; } return o;
+}
+async function berkas(d: Deps, db: Db, token: string): Promise<{ lampiran: Lampiran[]; ikut: Ikut; gambar?: Uint8Array }> {
+  const ambil = d.ambil ?? fetch, asal = new URL(d.env("SUPABASE_URL")).origin, kunci = d.env("SUPABASE_ANON_KEY"), lampiran: Lampiran[] = [], ikut: Ikut = { foto: false, video: "" }; let gambar: Uint8Array | undefined;
   const coba = async <X>(f: () => Promise<X>): Promise<X> => { try { return await f(); } catch { return await f(); } };
   try {
     const { foto, video } = await coba(async () => {
@@ -79,13 +92,13 @@ async function berkas(d: Deps, db: Db, token: string): Promise<{ lampiran: Lampi
     });
     if (video) ikut.video = "tautan";
     const f = await coba(() => unduh(ambil, foto, asal, MAKS)); if (f === "besar") return { lampiran, ikut };
-    lampiran.push({ nama: "foto-tjap-dua-koi.jpg", tipe: "image/jpeg", isi: f }); ikut.foto = true;
+    lampiran.push({ nama: "foto-tjap-dua-koi.jpg", tipe: "image/jpeg", isi: f }); ikut.foto = true; gambar = petik(f); ikut.tampil = !!gambar;
     if (video) {
       const v = await coba(() => unduh(ambil, video, asal, MAKS - f.length)), webm = /\.webm$/.test(new URL(video).pathname);
       if (v !== "besar") { lampiran.push({ nama: "video-tjap-dua-koi." + (webm ? "webm" : "mp4"), tipe: webm ? "video/webm" : "video/mp4", isi: v }); ikut.video = "lampir"; }
     }
   } catch (e) { d.log?.("kirim-kenangan: berkas tidak terlampir, " + String((e as Error)?.message ?? e).replace(/[0-9a-f]{32}/g, "***").replace(/https?:\S+/g, "***").slice(0, 120)); }
-  return { lampiran, ikut };
+  return { lampiran, ikut, gambar };
 }
 
 export async function handle(req: Request, d: Deps): Promise<Response> {
@@ -102,12 +115,13 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
   if (error || !c) { d.log?.("kirim-kenangan: ditolak database"); return jawab(req, { ok: false, galat: "foto" }, 404); }
   if (!c.boleh) return jawab(req, { ok: false, galat: "batas" }, 429);
   try {
-    const { lampiran, ikut } = await berkas(d, db, token), surat = (i?: Ikut) => ({ dari: `${NAMA} <${d.env("GMAIL_USER")}>`, ke: email, ...isi(token, c.habis, b?.lang === "en", b?.tampil === true, i) });
-    try { await d.kirim({ ...surat(ikut), lampiran }); }
+    const { lampiran, ikut, gambar } = await berkas(d, db, token), surat = (i?: Ikut) => ({ dari: `${NAMA} <${d.env("GMAIL_USER")}>`, ke: email, ...isi(token, c.habis, b?.lang === "en", b?.tampil === true, i) });
+    try { await d.kirim({ ...surat(ikut), lampiran, gambar }); }
     catch (err) { // hanya "terlalu besar" (552/523) yang diulang tanpa lampiran; galat lain bisa berarti suratnya sudah terkirim
       if (!lampiran.length || !/^SMTP (552|523)\b/.test(String((err as Error)?.message))) throw err;
       ikut.foto = false; await d.kirim(surat());
     }
+    try { d.sesudah?.(); } catch { /* suratnya sudah sampai; penghapusan salinan diulang tiap jam */ }
     return jawab(req, { ok: true, terlampir: ikut.foto });
   } catch (err) {
     d.log?.("kirim-kenangan: gagal " + String((err as Error)?.message ?? err).replace(/[^\s@]+@[^\s@]+/g, "***@***").replace(/[0-9a-f]{32}/g, "***").slice(0, 200));

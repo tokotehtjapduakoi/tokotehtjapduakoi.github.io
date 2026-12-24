@@ -4,8 +4,9 @@ import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
-import { handle, isi, MAKS } from '../supabase/functions/kirim-kenangan/inti.ts'
-import { kirimSmtp } from '../supabase/functions/kirim-kenangan/surat.ts'
+import { handle, isi, MAKS, petik } from '../supabase/functions/kirim-kenangan/inti.ts'
+import '../booth/pratinjau.js'
+import { kirimSmtp, susun } from '../supabase/functions/kirim-kenangan/surat.ts'
 
 const T = 'ab'.repeat(16), ENV = { GMAIL_USER: 'nota.uji@gmail.com', GMAIL_APP_PASSWORD: 'x', SUPABASE_URL: 'https://x.supabase.co', SUPABASE_ANON_KEY: 'anon' }
 function siap({ env = ENV, catat = { boleh: true, habis: '2026-12-27T10:00:00Z' }, galatDb = null, galatKirim, ambil = async () => new Response('', { status: 500 }) } = {}) {
@@ -79,7 +80,7 @@ test('surat SMTP: berkas 14 MB sampai utuh, baris pendek, ringan di CPU', async 
 })
 test('email tahan mode gelap Gmail: tanpa latar CSS, gambar ada di repo, terbaca saat gambar diblokir', () => {
   for (const en of [false, true]) for (const ikut of [undefined, { foto: true, video: 'lampir' }]) { const h = isi(T, '2026-12-27T10:00:00Z', en, false, ikut).html
-    assert.doesNotMatch(h, /background|cap\.png/); const g = [...h.matchAll(/assets\/email\/([\w.-]+)/g)].map(x => x[1]); assert.equal(g.length, 3)
+    assert.doesNotMatch(h, /background|cap\.png/); const g = [...h.matchAll(/assets\/email\/([\w.-]+)/g)].map(x => x[1]); assert.equal(g.length, 4)
     for (const n of g) assert.ok(existsSync(new URL('../assets/email/' + n, import.meta.url)), n)
     assert.match(h, en ? /alt="Open my photos"/ : /alt="Buka foto kami"/); assert.match(h, en ? /alt="Your photos are/ : /alt="Foto kalian/); assert.match(h, /2026/); assert.equal(h.split('#' + T).length - 1, 1) } })
 test('versi Inggris memakai tautan Inggris', () => { const x = isi(T, '2026-12-27T10:00:00Z', true, false); assert.ok(x.text.includes('/m/?lang=en#' + T)); assert.match(x.subjek, /ready/) })
@@ -137,4 +138,22 @@ test('SQL: anon tidak boleh memanggil; berkas batal mengembalikan semula', async
 test('booth: foto apa adanya dari kamera, cetakan thermal tetap diterangkan, sensor utuh', () => {
   assert.match(baca('booth/booth.js'), /filter:filterAktif\(\),rapi:false/); assert.match(baca('booth/komposisi.js'), /o\.cetak\|\|atur\.rapi!==false/)
   assert.match(baca('booth/kamera.js'), /height:\{ideal:1440\},frameRate:\{ideal:30\}\}\}\);/)
+})
+
+test('salinan Gmail dibersihkan hanya sesudah surat terkirim; gagal membersihkan tidak menggagalkan kiriman', async () => {
+  for (const [galatKirim, kali, st] of [[undefined, 1, 200], ['SMTP terputus', 0, 502]]) { const s = siap({ galatKirim }); let n = 0; s.d.sesudah = () => { n++; throw new Error('x') }
+    assert.equal((await handle(minta({ email: 'a@b.co', token: T }), s.d)).status, st); assert.equal(n, kali) }
+})
+
+test('pratinjau foto: dititipkan booth di dalam JPEG, dipetik server, tampil di isi surat, foto asli tetap terlampir', async () => {
+  const foto = new Uint8Array(readFileSync(new URL('../assets/email/foto-nota-id.jpg', import.meta.url))), panel = new Uint8Array(readFileSync(new URL('../assets/email/foto-tutup-id.jpg', import.meta.url)))
+  assert.ok(panel.length > 65533) // lebih dari satu segmen
+  const { p, seg } = BoothPratinjau.sisip(foto, panel), jadi = new Uint8Array(await new Blob([foto.slice(0, p), ...seg, foto.slice(p)]).arrayBuffer())
+  assert.deepEqual(petik(jadi), panel); assert.equal(petik(foto), undefined)
+  for (const rusak of [new Uint8Array(9), jadi.slice(0, 70000), new Uint8Array([0xff, 0xd8, 0xff, 0xef, 0, 0])]) assert.equal(petik(rusak), undefined)
+  const s = siap({ ambil: async u => String(u).includes('r2-sign') ? Response.json({ foto: 'https://abc.r2.cloudflarestorage.com/f/photo.jpg', video: null }) : new Response(jadi) })
+  assert.equal((await handle(minta({ email: 'a@b.co', token: T }), s.d)).status, 200)
+  const m = s.surat[0]; assert.match(m.html, /src="cid:foto-kalian@koi\.dkandco\.id"/); assert.deepEqual(m.lampiran[0].isi, jadi)
+  const e = [...susun(m, new Date(0), 'z')].join(''), urut = ['multipart/mixed', 'multipart/related', 'multipart/alternative', 'text/plain', 'text/html', '--isi-z--', 'Content-ID: <foto-kalian@koi.dkandco.id>', '--gambar-z--', 'Content-Disposition: attachment', '--campur-z--'].map(x => e.indexOf(x))
+  assert.ok(urut.every((x, i) => x > (urut[i - 1] ?? -1)), urut.join()); assert.doesNotMatch([...susun({ ...m, gambar: undefined })].join(''), /related/)
 })

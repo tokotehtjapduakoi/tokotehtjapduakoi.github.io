@@ -661,6 +661,7 @@ async function simpan(){
     await document.fonts.ready.catch(()=>{});
     const bingkai=await pBingkai; // selesai dulu sebelum foto dirangkai supaya frame video tidak tersendat
     const cv=R.rangkai(Object.assign(opsiRangkai(berbingkai()?1:SB.skalaTajam(tataSesi(),S.shots,1)),{penuh:true}));S.cv=cv;let foto=await R.keJpeg(cv,0.95);if(foto.size>10e6)foto=await R.keJpeg(cv,0.88); // batas server 10 MB
+    foto=await BoothPratinjau.titip(foto,cv,10e6); // gambar kecil untuk isi email
     if(!S.tokenSesi)S.tokenSesi=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join(""); // alamat QR sudah pasti sebelum foto terkirim
     S.fotoUrl=URL.createObjectURL(foto);S.videoUrl=bingkai?URL.createObjectURL(bingkai):null;lepasKlip();
     const klip=S.motion?bingkai||S.motion:null;

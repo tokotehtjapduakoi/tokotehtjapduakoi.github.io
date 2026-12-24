@@ -2,6 +2,8 @@
 // terlalu berat untuk batas CPU 2 detik Edge Function. Tanpa Deno/npm supaya bisa diuji di Node.
 import { Buffer } from "node:buffer";
 import type { Surat } from "./inti.ts";
+import { CID } from "./inti.ts";
+import { KEPALA, TANDA } from "./kotak.ts";
 export type Sambungan = { read: (b: Uint8Array) => Promise<number | null>; write: (b: Uint8Array) => Promise<number>; close: () => void };
 
 const b64 = (b: Uint8Array) => Buffer.from(b.buffer, b.byteOffset, b.byteLength).toString("base64").replace(/.{76}(?=.)/g, "$&\r\n");
@@ -12,11 +14,12 @@ const POTONG = 57 * 8192; // kelipatan 57 bita = baris base64 76 huruf pas
 // Isi email dipecah supaya berkas 14 MB tidak pernah ada dua kali di memori. Semua bagian base64: tidak ada baris yang diawali titik.
 export function* susun(m: Surat, kini = new Date(), acak = crypto.randomUUID()) {
   if (/[\r\n]/.test(m.dari + m.ke + m.subjek)) throw new Error("kepala surat tidak sah");
-  const A = "campur-" + acak, B = "isi-" + acak;
-  yield `From: ${m.dari}\r\nTo: ${m.ke}\r\nSubject: ${judul(m.subjek)}\r\nDate: ${kini.toUTCString().replace("GMT", "+0000")}\r\nMessage-ID: <${acak}@koi.dkandco.id>\r\nMIME-Version: 1.0\r\n` +
-    `Content-Type: multipart/mixed; boundary="${A}"\r\n\r\n--${A}\r\nContent-Type: multipart/alternative; boundary="${B}"\r\n\r\n` +
+  const A = "campur-" + acak, B = "isi-" + acak, C = "gambar-" + acak;
+  yield `From: ${m.dari}\r\nTo: ${m.ke}\r\nSubject: ${judul(m.subjek)}\r\nDate: ${kini.toUTCString().replace("GMT", "+0000")}\r\nMessage-ID: <${acak}@koi.dkandco.id>\r\n${KEPALA}: ${TANDA}\r\nMIME-Version: 1.0\r\n` +
+    `Content-Type: multipart/mixed; boundary="${A}"\r\n\r\n--${A}\r\n${m.gambar ? `Content-Type: multipart/related; type="multipart/alternative"; boundary="${C}"\r\n\r\n--${C}\r\n` : ""}Content-Type: multipart/alternative; boundary="${B}"\r\n\r\n` +
     `--${B}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${teks(m.text)}\r\n` +
     `--${B}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${teks(m.html)}\r\n--${B}--\r\n`;
+  if (m.gambar) yield `--${C}\r\nContent-Type: image/jpeg\r\nContent-ID: <${CID}>\r\nContent-Disposition: inline\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64(m.gambar)}\r\n--${C}--\r\n`; // tampil di isi surat; foto aslinya tetap lampiran sendiri
   for (const l of m.lampiran ?? []) {
     yield `--${A}\r\nContent-Type: ${l.tipe}; name="${l.nama}"\r\nContent-Disposition: attachment; filename="${l.nama}"\r\nContent-Transfer-Encoding: base64\r\n\r\n`;
     for (let i = 0; i < l.isi.length; i += POTONG) yield b64(l.isi.subarray(i, i + POTONG)) + "\r\n";

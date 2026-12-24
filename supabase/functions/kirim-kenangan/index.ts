@@ -4,8 +4,18 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { handle } from "./inti.ts";
 import { kirimSmtp, type Sambungan } from "./surat.ts";
+import { sapu } from "./kotak.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
+declare const EdgeRuntime: { waitUntil: (p: Promise<unknown>) => void };
+// Salinan di folder Terkirim Gmail toko dihapus. Gagal di sini = diulang booth-bersih tiap jam.
+async function bersihkan() {
+  let c: Deno.TlsConn | null = null; const macet = setTimeout(() => { try { c?.close(); } catch { /* sudah tutup */ } }, 40e3);
+  try { await new Promise((r) => setTimeout(r, 4000)); c = await Deno.connectTls({ hostname: "imap.gmail.com", port: 993 });
+    console.log("salinan Gmail", JSON.stringify(await sapu(c as Sambungan, { user: env("GMAIL_USER"), sandi: env("GMAIL_APP_PASSWORD") }, 2))); }
+  catch (e) { console.error("salinan Gmail belum terhapus, dicoba lagi tiap jam:", String((e as Error)?.message ?? e).slice(0, 120)); }
+  finally { clearTimeout(macet); try { c?.close(); } catch { /* sudah tutup */ } }
+}
 Deno.serve((req) => {
   let c: Deno.TlsConn | null = null;
   return handle(req, {
@@ -19,6 +29,7 @@ Deno.serve((req) => {
         await kirimSmtp(c as Sambungan, { user: env("GMAIL_USER"), sandi: env("GMAIL_APP_PASSWORD") }, m);
       } finally { clearTimeout(macet); try { c?.close(); } catch { /* sudah tutup */ } }
     },
+    sesudah: () => EdgeRuntime.waitUntil(bersihkan()), // di belakang: tamu tidak menunggu, dan gagal menghapus tidak menggagalkan kiriman
     log: (s) => console.log(s),
   });
 });
