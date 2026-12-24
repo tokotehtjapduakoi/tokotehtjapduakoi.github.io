@@ -1,0 +1,18 @@
+/* Meja cetak: dibaca kru dari jarak satu lengan sambil memegang struk, jadi nomornya yang paling besar. */
+.kini{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:start}
+.kini .ket{margin:0;font-weight:600}
+.kini .nomor{font:700 clamp(64px,22vw,112px)/1 var(--f-mono);letter-spacing:-.02em;margin:0;color:var(--hijau);font-variant-numeric:tabular-nums}
+.kini.diam .nomor{color:var(--muted)}
+.kini canvas,.kecil-foto{display:block;background:#fff;border:1px solid var(--line);object-fit:cover;object-position:top}
+.kini canvas{grid-column:2;grid-row:1/4;width:88px;height:150px}
+.kecil-foto{width:44px;height:64px;flex:none}
+.aksi{display:flex;flex-wrap:wrap;gap:10px}
+.aksi .btn{flex:1 1 130px}
+.baris .no{font:700 20px var(--f-mono);min-width:3.6em}
+.baris .isi{flex:1;min-width:0}
+.baris .tombol{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.cek-list{border-color:var(--marun)}
+.kertas{display:flex;gap:8px;border:0;padding:0;margin:0;flex-wrap:wrap;align-items:center}
+.kertas legend{padding:0 0 6px;font-weight:600}
+h1,h2{text-wrap:balance}
+@media(min-width:900px){.app.dua{max-width:1040px;grid-template-columns:1fr 1fr;align-items:start}.app.dua>.head,.app.dua>.penuh{grid-column:1/-1}}

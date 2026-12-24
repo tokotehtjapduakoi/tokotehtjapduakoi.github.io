@@ -832,3 +832,6 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 .layar-kamera .label,.layar-kamera .kamera-atas .chip:not(.on),.kamera-gaya .chip:not(.on),.layar-kamera .btn.ghost{background:rgba(8,48,31,.88)}
 .layar-kamera .puas{background:linear-gradient(transparent,rgba(8,48,31,.92) 26%)}
 @media (max-height:600px){.layar-kamera .puas{background:rgba(8,48,31,.88)}}
+
+/* Nomor antrean cetak: diingat tamu dari jauh, sama dengan nomor besar di atas struk. */
+.antre-nomor{display:flex;align-items:baseline;gap:10px;margin:2px 0}.antre-nomor small{font-size:15px}.antre-nomor b{font:700 44px/1 'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}

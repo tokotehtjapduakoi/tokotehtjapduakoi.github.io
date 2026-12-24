@@ -25,7 +25,7 @@ const S={sb:null,user:null,screen:"muat",tab:"ringkas",galat:"",sibuk:false,hari
 async function rpc(fn,a){const {data,error}=await S.sb.rpc(fn,a||{});if(error)throw error;return data}
 
 function render(){$("app").innerHTML=(V[S.screen]||(()=>""))();(B[S.screen]||(()=>{}))()}
-const kepala=()=>`<div class="head"><h1>Pemilik Booth</h1><button type="button" class="btn sm ghost" id="out">Keluar</button></div>`;
+const kepala=()=>`<div class="head"><h1>Pemilik Booth</h1><button type="button" class="btn sm ghost" id="out">Keluar</button></div><p class="small"><a href="../meja/">Buka Meja cetak</a>: antrean struk, jumlah cetak hari ini per iPad.</p>`;
 
 const V={
   muat:()=>`<p class="muted tengah">Memuat...</p>`,
