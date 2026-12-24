@@ -835,3 +835,6 @@ label.sakelar{min-height:44px}label.sakelar input{width:28px;height:28px;flex:no
 .atau{display:flex;align-items:center;gap:12px;margin:0;color:var(--muted);font-size:15px}
 .atau::before,.atau::after{content:"";flex:1;height:1px;background:color-mix(in srgb,var(--ink) 22%,transparent)}
 .info-google{margin:0;color:var(--muted)}.info-google b{color:var(--ink)}
+/* air beriak (air.js): di atas cahaya latar, di bawah koi, tulisan, dan tombol */
+.hero-air .air-riak{position:absolute;inset:0;width:100%;height:100%;display:block;animation:air-muncul 1.2s ease-out both}
+@keyframes air-muncul{from{opacity:0}}
