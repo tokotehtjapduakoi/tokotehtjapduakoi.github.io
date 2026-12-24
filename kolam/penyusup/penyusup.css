@@ -69,6 +69,10 @@ html:is(.py-gelap,.py-terang) .gm-top{padding:7px 12px}html:is(.py-gelap,.py-ter
 @keyframes py-naik{from{opacity:0;transform:translateY(14px)}}
 
 /* ---------- tugas ---------- */
+/* 11 sampai 15 orang: cangkir di atas nama, tiga sebaris */
+.py-kisi.py-banyak{grid-template-columns:repeat(3,minmax(0,1fr))}
+.py-kisi.py-banyak .py-orang{grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;gap:1px;min-height:62px;padding:4px 5px;text-align:center}
+.py-kisi.py-banyak .py-cangkir{width:28px}.py-kisi.py-banyak .py-nama{width:100%}.py-kisi.py-banyak .py-nama b{font-size:16px}
 .py-isi h2{font-size:clamp(26px,8vw,34px);text-align:center;overflow-wrap:anywhere}
 .py-isi .card h2{font-size:24px}
 .py-tugas{text-align:center;font-size:18px;line-height:1.4;text-wrap:balance}
@@ -99,11 +103,12 @@ button.py-orang{cursor:pointer;touch-action:manipulation}
 .py-tahan svg{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2}
 .py-tahan-besar{min-height:128px;flex-direction:column;background:var(--paper);border-color:var(--emas);font:700 21px/1.2 var(--f-display)}
 .py-tahan-besar svg{width:46px;height:46px}
-.py-kartu{position:fixed;z-index:70;left:50%;top:max(10px,env(safe-area-inset-top,0px));translate:-50% 0;width:min(94vw,440px);max-height:62dvh;overflow:hidden;display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px 12px;align-items:center;padding:14px;border:3px solid #1F2A25;border-radius:18px;background:#F6EFDF;color:#1F2A25;box-shadow:0 0 0 100vmax rgb(0 0 0 / .55);pointer-events:none;font-size:16px;line-height:1.35}
-.py-kartu p{grid-column:1/-1}.py-kartu div p{margin-top:2px}
+.py-kartu{position:fixed;z-index:70;left:50%;top:max(10px,env(safe-area-inset-top,0px));translate:-50% 0;width:min(94vw,440px);max-height:88dvh;overflow:hidden;display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px 12px;align-items:center;padding:14px;border:3px solid #1F2A25;border-radius:18px;background:#F6EFDF;color:#1F2A25;box-shadow:0 0 0 100vmax rgb(0 0 0 / .55);pointer-events:none;font-size:16px;line-height:1.35}
+.py-kartu p,.py-kartu ul{grid-column:1/-1}
 .py-peran{display:block;font:700 28px/1.05 var(--f-display);text-transform:uppercase}
+.py-kubu{font-weight:600}
 .py-lambang svg{display:block;width:100%;height:auto}
-.py-catat{padding:6px 10px;border-radius:10px;background:#1F2A25;color:#F6EFDF;font-weight:600}
+.py-catat{list-style:none;margin:0;display:grid;gap:3px;padding:6px 10px;border-radius:10px;background:#1F2A25;color:#F6EFDF;font-weight:600}
 
 /* ---------- debat, putusan ---------- */
 .py-reaksi{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -131,7 +136,8 @@ button.py-orang{cursor:pointer;touch-action:manipulation}
 .py-buka li{display:grid;grid-template-columns:30px minmax(0,1fr) 32px;gap:6px;align-items:center;padding:6px 8px;border-radius:12px;background:var(--soft);text-align:left;animation:py-balik .55s var(--gm-keluar) calc(var(--i)*.13s + .7s) backwards}
 @keyframes py-balik{0%{opacity:0;transform:perspective(500px) rotateY(90deg)}60%{opacity:1;transform:perspective(500px) rotateY(-14deg)}}
 .py-buka .py-nama b{font-size:16px}
-.py-buka .py-jahat{background:#7A1F2B;color:#fff}.py-buka .py-jahat small{color:#fff}
+.py-buka .py-k1{background:#7A1F2B;color:#fff}.py-buka .py-k1 small{color:#fff}.py-buka .py-k2{background:#8A5A1B;color:#fff}.py-buka .py-k2 small{color:#fff}
+.py-iseng{padding:8px 12px;border-radius:12px;background:var(--emas);color:var(--hitam);font-weight:600}
 .py-buka .py-lambang{padding:2px;border-radius:8px;background:#F6EFDF}
 .py-akhir{display:grid;gap:10px;width:100%}
 .py-cerita ol{gap:0}
@@ -144,6 +150,17 @@ button.py-orang{cursor:pointer;touch-action:manipulation}
 .py-hujan{position:fixed;top:-20px;z-index:55;width:11px;height:11px;border:1.5px solid #1F2A25;border-radius:3px;background:#fff;pointer-events:none;animation:py-hujan 2.4s cubic-bezier(.4,0,.8,.6) both}
 .py-hujan.py-asin{width:6px;height:6px;border-radius:50%}
 @keyframes py-hujan{0%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translateY(105vh) rotate(500deg)}}
+
+/* ---------- daftar peran (susunan umum, sama di semua HP) ---------- */
+.py-susunan ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.py-susunan li{display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;align-items:center;padding:8px;border-radius:12px;background:var(--soft)}
+.py-susunan .py-lambang{padding:3px;border:2.5px solid #1F2A25;border-radius:10px;background:#F6EFDF}.py-susunan .py-k1 .py-lambang{background:#E7B7AE}.py-susunan .py-k2 .py-lambang{background:#F2D48A}
+.py-susunan b{display:block;font:600 18px/1.2 var(--f-display)}.py-susunan small{font-size:14px;color:var(--muted)}.py-susunan p{margin:0;font-size:15px;line-height:1.35}
+
+/* ---------- pintu tamu dan latihan ---------- */
+.py-ruang .pg-adegan{margin:0;border:var(--garis);border-radius:var(--radius)}
+.pg-benda .py-cangkir{width:clamp(44px,14vw,60px)}.pg-benda .py-cangkir+.py-cangkir{margin-left:6px}
+.py-latihan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}.py-latihan p{grid-column:1/-1;margin:0}.py-latihan .btn{padding-inline:4px;white-space:nowrap}
 
 /* ---------- ruang ---------- */
 .py-aturan{padding:10px 12px;border-radius:12px;background:var(--soft);font-weight:600;line-height:1.4}
@@ -164,7 +181,7 @@ button.py-orang{cursor:pointer;touch-action:manipulation}
 .py-gk{fill:#F6EFDF;stroke:#1F2A25;stroke-width:3}.py-gp{fill:none;stroke:#D9822B;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 .py-gt-tangan{fill:#E3B98A;stroke:#1F2A25;stroke-width:3;stroke-linejoin:round}.py-gmalam{fill:#101D38}
 
-@media (max-width:359px){.py-orang{padding:4px 6px;gap:6px;grid-template-columns:30px minmax(0,1fr);min-height:48px}.py-kisi{gap:6px}.py-tugas{font-size:16px}.py-nama b{font-size:17px}.py-panggung{height:104px}.py-kode-besar{font-size:42px}.py-jam{font-size:24px}.py-buka{grid-template-columns:1fr}.py-tuan .btn,.py-reaksi .btn.sm{font-size:14px}.py-kaki .btn{font-size:18px;padding-inline:8px}:is(.py-i-malam,.py-i-pilih) h2{font-size:23px}}
+@media (max-width:359px){.py-orang{padding:4px 6px;gap:6px;grid-template-columns:30px minmax(0,1fr);min-height:48px}.py-kisi{gap:6px}.py-kisi.py-banyak .py-orang{grid-template-columns:minmax(0,1fr);min-height:52px;gap:0;padding:2px 4px}.py-kisi.py-banyak{gap:4px}.py-kisi.py-banyak .py-cangkir{width:24px}.py-kisi.py-banyak .py-nama b{font-size:15px}.py-latihan .btn{font-size:16px}.py-tugas{font-size:16px}.py-nama b{font-size:17px}.py-panggung{height:104px}.py-kode-besar{font-size:42px}.py-jam{font-size:24px}.py-buka{grid-template-columns:1fr}.py-tuan .btn,.py-reaksi .btn.sm{font-size:14px}.py-kaki .btn{font-size:18px;padding-inline:8px}:is(.py-i-malam,.py-i-pilih) h2{font-size:23px}}
 @media (max-height:640px) and (orientation:portrait){.py-panggung:is(.py-f-malam,.py-f-pilih){height:84px}.py-mainan,.py-isi{gap:8px}:is(.py-i-malam,.py-i-pilih) .py-tugas{display:none}}
 /* HP diputar: panggung di kiri, tugas di kanan */
 @media (orientation:landscape) and (max-height:520px){
@@ -173,7 +190,7 @@ button.py-orang{cursor:pointer;touch-action:manipulation}
   .py-mainan .py-panggung{height:min(calc(100dvh - 28px),280px);position:sticky;top:12px}
   html:is(.py-gelap,.py-terang) .gm-penyusup .app{padding-top:6px;gap:8px}html:is(.py-gelap,.py-terang) .gm-top{padding-block:1px}.py-kaki .btn{min-height:46px}.py-kaki{bottom:4px}
   .py-lobi{width:min(100%,380px);height:170px;margin-inline:auto}
-  .py-kisi{grid-template-columns:repeat(3,1fr);gap:5px}.py-orang{min-height:44px;grid-template-columns:28px minmax(0,1fr);gap:6px;padding:3px 6px}.py-nama b{font-size:16px}:is(.py-i-malam,.py-i-pilih) .py-tugas{display:none}.py-isi h2{font-size:22px}.py-isi{gap:6px}.py-tugas{font-size:16px}.py-tahan-besar{min-height:92px}.py-kartu{max-height:86dvh;width:min(64vw,520px);left:auto;right:12px;translate:none}
+  .py-kisi{grid-template-columns:repeat(3,1fr);gap:5px}.py-orang{min-height:44px;grid-template-columns:28px minmax(0,1fr);gap:6px;padding:3px 6px}.py-nama b{font-size:16px}.py-kisi.py-banyak{grid-template-columns:repeat(5,minmax(0,1fr))}.py-kisi.py-banyak .py-orang{grid-template-columns:minmax(0,1fr);min-height:52px;gap:0;padding:2px 3px}.py-kisi.py-banyak .py-cangkir{width:22px}.py-kisi.py-banyak .py-nama b{font-size:15px}:is(.py-i-malam,.py-i-pilih) .py-tugas{display:none}.py-isi h2{font-size:22px}.py-isi{gap:6px}.py-tugas{font-size:16px}.py-tahan-besar{min-height:92px}.py-kartu{max-height:86dvh;width:min(64vw,520px);left:auto;right:12px;translate:none}
 }
 .gm-ringan :is(.py-uap,.py-lampion,.py-jam,.py-isi>*){animation:none}
 .gm-ringan .py-spanduk{animation-duration:1s}

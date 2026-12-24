@@ -76,10 +76,10 @@
       o.layar('<h2>Main bareng</h2><p id="py-gagal" role="alert"></p><button type="button" class="btn gold" data-ruang="pilih">Buat ruang atau masuk kode lain</button><button type="button" class="btn ghost sm" data-aksi="lobi">Kembali</button>');
       id("py-gagal").textContent = teks;
     }
-    // Satu-satunya layar "belum masuk akun"; kelak isinya diganti pintu bersama (game-bersama/pintu.js).
     function layarTamu(kode) {
       if (kode) R.simpan(K_UNDANG, { kode: kode, t: Date.now() });
-      o.layar('<h2>Masuk Kolam dulu, yuk</h2><p id="py-tamu"></p><a class="btn gold" href="../">Masuk atau daftar</a><button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>');
+      var benda = [0, 1, 2, 3, 4].map(function (k, i) { var c = o.cangkir(k); c.style.cssText = "--i:" + i + ";--r:" + (i - 2) * 4 + "deg;--y:" + (i % 2 ? -9 : 0) + "px"; return c.outerHTML; }).join("");
+      o.layar(g.PintuKolam.isi({ judul: "Masuk Kolam dulu, yuk", teks: '<p id="py-tamu"></p>', benda: benda, lain: '<button type="button" class="btn ghost" data-aksi="latihan">Latihan lawan komputer saja</button>' }));
       id("py-tamu").textContent = (kode ? "Temanmu mengajak main di ruang " + kode + ". " : "") + "Main bareng pakai akun Kolam Koi, supaya kursi dan namamu tidak tertukar. Daftarnya gratis." + (kode ? " Sesudah masuk, buka game ini lagi. Kodenya sudah kami simpan." : "");
     }
     function pilihRuang(kode, salah) {
@@ -88,7 +88,7 @@
         if (h.belum) return gagal(kalimat({ jenis: "belum" }));
         if (h.tamu) return layarTamu(kode);
         if (h.pesan || h.putus) return gagal(h.pesan || kalimat({ jenis: "putus" }));
-        o.layar('<h2>Main bareng</h2><p>Satu orang membuat ruang, yang lain masuk pakai kodenya. Butuh 5 sampai 10 orang, dan paling seru kalau duduk semeja.</p>' +
+        o.layar('<h2>Main bareng</h2><p>Satu orang membuat ruang, yang lain masuk pakai kodenya. Butuh 5 sampai 15 orang, dan paling seru kalau duduk semeja.</p>' +
           '<button type="button" class="btn gold" data-ruang="buat">Buat ruang</button>' +
           '<form class="py-isian" id="py-masuk" novalidate><label for="py-kode">Kode dari teman</label><input id="py-kode" name="kode" class="txt py-kode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="py-kode-ket">' +
           '<button type="submit" class="btn">Masuk</button><p class="small" id="py-kode-ket" role="status">Kodenya 5 huruf atau angka.</p></form>');
@@ -108,15 +108,15 @@
     }
     function tulis(x, teks) { var e = id(x); if (e && e.textContent !== teks) e.textContent = teks; }
     function segarLobi() {
-      var tuan = V.ruang.tuan, n = V.kursi.length, ul = id("py-kursi"), host = V.kursi.filter(function (k) { return k.tuan; })[0], a = ATURAN[n];
+      var tuan = V.ruang.tuan, n = V.kursi.length, ul = id("py-kursi"), host = V.kursi.filter(function (k) { return k.tuan; })[0], per = id("py-peran");
       if (!ul) {
         o.layar('<h2 id="py-ruang-judul"></h2><p class="py-kode-besar" id="py-kode-besar"></p>' +
           '<div class="gm-alat"><button type="button" class="btn sm" data-ruang="ajak">Ajak lewat WhatsApp</button><button type="button" class="btn ghost sm" data-ruang="salin">Salin kode</button></div>' +
-          '<p class="py-aturan" id="py-ruang-status" role="status"></p><ul class="py-daftar" id="py-kursi" aria-label="Pemain di ruang ini"></ul>' +
+          '<p class="py-aturan" id="py-ruang-status" role="status"></p><ul class="py-daftar" id="py-kursi" aria-label="Pemain di ruang ini"></ul><div id="py-peran"></div>' +
           '<button type="button" class="btn gold" data-ruang="mulai" hidden>Mulai</button>' +
           '<div id="py-tunggu" hidden>' + (g.Gerak ? g.Gerak.pemuat("Menunggu tuan rumah menekan Mulai…", true) : "Menunggu tuan rumah menekan Mulai…") + "</div>" +
           '<div class="gm-alat"><button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button><button type="button" class="btn ghost sm" data-ruang="keluar">Keluar dari ruang</button></div>', V.ruang.kode);
-        ul = id("py-kursi"); var e = id("py-kode-besar"); e.textContent = V.ruang.kode; e.setAttribute("aria-label", "Kode ruang " + V.ruang.kode.split("").join(" "));
+        ul = id("py-kursi"); per = id("py-peran"); var e = id("py-kode-besar"); e.textContent = V.ruang.kode; e.setAttribute("aria-label", "Kode ruang " + V.ruang.kode.split("").join(" "));
       }
       if (ul.dataset.n && n > +ul.dataset.n) R.Bunyi.bagus();
       ul.dataset.n = n; ul.textContent = "";
@@ -127,7 +127,9 @@
       });
       tulis("py-ruang-judul", tuan ? "Ruang kamu" : "Ruang " + (host ? host.nama : "teman"));
       var m = tombol("mulai"); m.hidden = !tuan; m.disabled = n < 5; id("py-tunggu").hidden = tuan;
-      tulis("py-ruang-status", n < 5 ? n + " orang sudah masuk. Kurang " + (5 - n) + " lagi." : n + " orang: " + a.penyusup + " penyusup, 1 Pencicip, 1 Penjaga Teko, " + (n - 2 - a.penyusup) + " Kru." + (n < 10 ? " Masih muat " + (10 - n) + " orang." : ""));
+      var a = n < 5 ? null : ATURAN[n].susunan, jahat = a && a.filter(g.PenyusupInti.jahat).length;
+      tulis("py-ruang-status", !a ? n + " orang sudah masuk. Kurang " + (5 - n) + " lagi." : n + " orang: " + jahat + " di kubu penyusup, " + (n - jahat) + " lainnya. Ada " + a.filter(function (p, i) { return a.indexOf(p) === i; }).length + " jenis peran." + (n < 15 ? " Masih muat " + (15 - n) + " orang." : ""));
+      if (per.dataset.n !== String(n)) { var buka = per.firstChild && per.firstChild.open; per.dataset.n = n; per.textContent = ""; if (a) { per.append(o.daftarPeran(n)); per.firstChild.open = !!buka; } }
     }
     function tombol(x) { return document.querySelector('[data-ruang="' + x + '"]'); }
     function ajak() {

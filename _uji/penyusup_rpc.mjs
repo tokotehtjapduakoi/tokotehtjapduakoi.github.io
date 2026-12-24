@@ -6,8 +6,8 @@ import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 const db = new PGlite({ extensions: { pgcrypto } }), id = [], hitung = {};
 for (const f of ["_uji/supabase_tiruan.sql", "kolam/setup.sql", "mahjong/setup.sql", "kolam/penyusup/online.sql"]) await db.exec(readFileSync(new URL("../" + f, import.meta.url), "utf8"));
-for (const [i, n] of ["Rara", "Bimo", "<b>Siti</b> Nurhaliza Putri", "Tono", "Wati", "Muhammad Al Fatih Rizki", "Ce Lan", "Yohanes Kristanto W.", "Dek", "Pak Haji Sulaiman"].entries()) {
-  const { rows: [r] } = await db.query("insert into auth.users(email, raw_user_meta_data) values ($1, $2) returning id", [`62812000003${i}@member.tjapduakoi.id`, { phone: "62812000003" + i }]);
+for (const [i, n] of ["Rara", "Bimo", "<b>Siti</b> Nurhaliza Putri", "Tono", "Wati", "Muhammad Al Fatih Rizki", "Ce Lan", "Yohanes Kristanto W.", "Dek", "Pak Haji Sulaiman", "Mama Kevin", "Ucup", "Nur Aisyah Ramadhani", "Koko Hendra", "Yanti"].entries()) {
+  const { rows: [r] } = await db.query("insert into auth.users(email, raw_user_meta_data) values ($1, $2) returning id", [`6281200000${300 + i}@member.tjapduakoi.id`, { phone: "6281200000" + (300 + i) }]);
   await db.query("update kk_members set nickname = $2 where user_id = $1", [r.id, n.slice(0, 24)]); id.push(r.id);
 }
 const s = createServer(async (q, r) => {
