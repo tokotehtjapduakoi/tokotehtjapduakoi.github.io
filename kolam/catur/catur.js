@@ -101,7 +101,7 @@
     { jenis: 6, nama: "Raja", butuh: 40, ket: "Lingkar emas, dan skakmat jadi momen besar." }
   ];
   function efekNyala() { return R.muat(K_EFEK) !== 0; }
-  function efekAda(t) { var e = EFEK[t - 1], cap = capBelanja(); return !!e && efekNyala() && cap != null && cap >= e.butuh; }
+  function efekAda(t) { var e = EFEK[t - 1], cap = capBelanja(); return !!e && efekNyala() && (HAK.penuh() || (cap != null && cap >= e.butuh)); }
   var GEMBOK = '<svg class="ct-gembok" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
   // shortcut: hanya untuk pratinjau di host lokal, ?capuji=N mengisi jumlah cap; di host lain diabaikan. Angka uji mengalahkan angka server hanya di host lokal.
   var CAP_UJI = (function () {
@@ -113,16 +113,11 @@
      Hanya cap dari belanja yang dihitung (bukan cap bonus). Jangan pernah mengisi angka ini dari localStorage. */
   var CAP_SERVER = null;
   function capBelanja() { return CAP_UJI != null ? CAP_UJI : CAP_SERVER; }
-  function terbuka(a, cap) { return !a.butuh || (cap != null && cap >= a.butuh); }
-  // Pilihan yang tersimpan di HP selalu diperiksa ulang: arena yang belum berhak dipakai kembali ke Kopitiam.
-  function arenaAktif() {
-    var id = R.muat(K_ARENA), cap = capBelanja();
-    return ARENA.filter(function (a) { return a.id === id && terbuka(a, cap); })[0] || ARENA[0];
-  }
-  function bidakAktif() {
-    var id = R.muat(K_BIDAK), cap = capBelanja();
-    return BIDAK.filter(function (a) { return a.id === id && terbuka(a, cap); })[0] || BIDAK[0];
-  }
+  // Hak (cap, nota 24 jam, coba sekali) dan pilihan yang sedang berlaku dihitung modul bersama ../game-bersama/kosmetik.js, sama dengan game lain.
+  var G_ARENA = { kunci: K_ARENA, awalan: "ct-a-", sebutan: "Arena", daftar: ARENA }, G_BIDAK = { kunci: K_BIDAK, awalan: "ct-b-", sebutan: "Bidak", daftar: BIDAK };
+  var HAK = window.GameKosmetik.hak({ grup: [G_ARENA, G_BIDAK], efek: EFEK, cap: capBelanja, berubah: function () { pasangArena(); } });
+  function arenaAktif() { return HAK.aktif(G_ARENA); }
+  function bidakAktif() { return HAK.aktif(G_BIDAK); }
   function pasangArena() {
     var id = arenaAktif().id, bd = bidakAktif().id;
     BIDAK.forEach(function (a) { document.body.classList.toggle("ct-b-" + a.id, a.id === bd); });
@@ -238,58 +233,43 @@
     else if (ar === "lampion") { kelas(document.querySelector(".ct-lampu"), "ct-kejut", 900); hujan(10, "ct-hlampion"); }
     return true;
   }
-  function syarat(a, cap) {
-    return "Butuh " + a.butuh + " cap belanja." + (cap == null ? "" : " Kamu punya " + cap + ", kurang " + (a.butuh - cap) + ".");
+  // Satu daftar pilihan di dialog Tampilan. contoh(a) = gambar kecilnya, segar(G, a) = gambar ulang dialog sesudah memilih.
+  function daftarPilih(G, contoh, segar) {
+    var kini = HAK.aktif(G), daftar = R.el("div", "ct-arena-daftar gm-kos-daftar");
+    G.daftar.forEach(function (a) {
+      var b = R.el("button", "btn ghost"), teks = R.el("span", "ct-arena-teks"), ini = a === kini, coba;
+      teks.append(R.el("b", "", a.nama), R.el("small", "", a.tingkat), R.el("span", "ct-arena-efek", a.efek), R.el("span", "ct-arena-ket", HAK.ket(G, a)));
+      b.type = "button"; b.dataset.kos = a.id; b.append(contoh(a), teks);
+      if (ini || HAK.boleh(a)) b.setAttribute("aria-pressed", ini ? "true" : "false");
+      else { b.setAttribute("aria-disabled", "true"); b.classList.add("ct-kunci"); b.insertAdjacentHTML("beforeend", GEMBOK); }
+      b.onclick = function () {
+        if (a === HAK.coba(G)) return;
+        if (!HAK.pakai(G, a)) { R.Bunyi.salah(); R.umumkan(HAK.terkunci(a)); return; }
+        R.Bunyi.tik(); R.umumkan(G.sebutan + " " + a.nama + " dipakai."); segar(G, a);
+      };
+      daftar.append(b);
+      if ((coba = !ini && HAK.tombolCoba(G, a, function () { segar(G, a); }))) daftar.append(coba);
+    });
+    return daftar;
+  }
+  function contohArena(a) {
+    var mini = R.el("span", "ct-mini ct-a-" + a.id), i, s = "";
+    for (i = 0; i < 16; i++) s += '<i' + (((i >> 2) + i) & 1 ? ' class="ct-gelap"' : "") + '></i>';
+    mini.innerHTML = s + '<i class="ct-hias"></i><b class="ct-w2">' + gambar(2) + '</b><b class="ct-w1">' + gambar(4) + '</b>'; mini.setAttribute("aria-hidden", "true"); // isi tetap dari kode, bukan data
+    return mini;
+  }
+  function contohBidak(a) {
+    var c = R.el("span", "ct-bidak-contoh ct-b-" + a.id); c.innerHTML = '<b class="ct-w1">' + gambar(2) + '</b><b class="ct-w2">' + gambar(6) + '</b>'; c.setAttribute("aria-hidden", "true"); // isi tetap dari kode, bukan data
+    return c;
   }
   function bukaArena() {
-    var d = document.createElement("dialog"), cap = capBelanja(), aktif = arenaAktif().id, daftar = R.el("div", "ct-arena-daftar"), tutup = R.el("button", "btn sm", "Tutup");
+    var d = document.createElement("dialog"), tutup;
     d.className = "gm-dialog ct-arena"; d.setAttribute("aria-label", "Tampilan papan dan bidak");
+    function isi(G, a) { // G, a = tampilan yang baru dipilih: fokus kembali ke sana tanpa menggeser dialog
+    var gulir = d.scrollTop, dA = daftarPilih(G_ARENA, contohArena, isi), dB = daftarPilih(G_BIDAK, contohBidak, isi);
+    d.textContent = ""; tutup = R.el("button", "btn sm", "Tutup");
     d.append(R.el("h2", "", "Tampilan"), R.el("p", "", "Arena mengganti tampilan papan. Bidak mengganti bentuk dan warna bidak. Efek bidak membuat bidak bergerak lebih ramai. Semuanya terbuka dari cap belanja di Toko Teh Tjap Dua Koi."),
-      R.el("p", "ct-arena-cap", cap == null ? "Masuk ke Kolam Koi dulu untuk melihat capmu." : "Cap belanjamu sekarang: " + cap + "."), R.el("h3", "", "Arena"), daftar);
-    ARENA.forEach(function (a) {
-      var b = R.el("button", "btn ghost"), mini = R.el("span", "ct-mini ct-a-" + a.id), teks = R.el("span", "ct-arena-teks"), ok = terbuka(a, cap), i, s = "";
-      for (i = 0; i < 16; i++) s += '<i' + (((i >> 2) + i) & 1 ? ' class="ct-gelap"' : "") + '></i>';
-      mini.innerHTML = s + '<i class="ct-hias"></i><b class="ct-w2">' + gambar(2) + '</b><b class="ct-w1">' + gambar(4) + '</b>'; mini.setAttribute("aria-hidden", "true"); // isi tetap dari kode, bukan data
-      teks.append(R.el("b", "", a.nama), R.el("small", "", a.tingkat), R.el("span", "ct-arena-efek", a.efek), R.el("span", "ct-arena-ket", ok ? (a.id === aktif ? "Sedang dipakai" : a.butuh ? "Terbuka. Ketuk untuk memakai." : "Gratis untuk semua.") : syarat(a, cap)));
-      b.type = "button"; b.dataset.arena = a.id; b.append(mini, teks);
-      if (ok) b.setAttribute("aria-pressed", a.id === aktif ? "true" : "false");
-      else { b.setAttribute("aria-disabled", "true"); b.classList.add("ct-kunci"); b.insertAdjacentHTML("beforeend", GEMBOK); }
-      daftar.append(b);
-    });
-    daftar.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-arena]"), a = b && ARENA.filter(function (x) { return x.id === b.dataset.arena; })[0];
-      if (!a) return;
-      if (!terbuka(a, capBelanja())) { R.Bunyi.salah(); R.umumkan(a.nama + " masih terkunci. " + (cap == null ? "Masuk ke Kolam Koi dulu untuk melihat capmu." : syarat(a, cap))); return; }
-      R.simpan(K_ARENA, a.id); pasangArena(); R.Bunyi.tik();
-      daftar.querySelectorAll("[aria-pressed]").forEach(function (x) {
-        var ini = x === b; x.setAttribute("aria-pressed", ini ? "true" : "false");
-        x.querySelector(".ct-arena-ket").textContent = ini ? "Sedang dipakai" : x.dataset.arena === "kopitiam" ? "Gratis untuk semua." : "Terbuka. Ketuk untuk memakai.";
-      });
-      R.umumkan("Arena " + a.nama + " dipakai.");
-    });
-    // Set bidak: daftar pilih seperti arena
-    var dB = R.el("div", "ct-arena-daftar"), bdAktif = bidakAktif().id, ketB = function (a, dipakai) { return dipakai ? "Sedang dipakai" : a.butuh ? "Terbuka. Ketuk untuk memakai." : "Gratis untuk semua."; };
-    BIDAK.forEach(function (a) {
-      var b = R.el("button", "btn ghost"), contoh = R.el("span", "ct-bidak-contoh ct-b-" + a.id), teks = R.el("span", "ct-arena-teks"), ok = terbuka(a, cap);
-      contoh.innerHTML = '<b class="ct-w1">' + gambar(2) + '</b><b class="ct-w2">' + gambar(6) + '</b>'; contoh.setAttribute("aria-hidden", "true"); // isi tetap dari kode, bukan data
-      teks.append(R.el("b", "", a.nama), R.el("small", "", a.tingkat), R.el("span", "ct-arena-efek", a.efek), R.el("span", "ct-arena-ket", ok ? ketB(a, a.id === bdAktif) : syarat(a, cap)));
-      b.type = "button"; b.dataset.bidak = a.id; b.append(contoh, teks);
-      if (ok) b.setAttribute("aria-pressed", a.id === bdAktif ? "true" : "false");
-      else { b.setAttribute("aria-disabled", "true"); b.classList.add("ct-kunci"); b.insertAdjacentHTML("beforeend", GEMBOK); }
-      dB.append(b);
-    });
-    dB.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-bidak]"), a = b && BIDAK.filter(function (x) { return x.id === b.dataset.bidak; })[0];
-      if (!a) return;
-      if (!terbuka(a, capBelanja())) { R.Bunyi.salah(); R.umumkan("Bidak " + a.nama + " masih terkunci. " + (cap == null ? "Masuk ke Kolam Koi dulu untuk melihat capmu." : syarat(a, cap))); return; }
-      R.simpan(K_BIDAK, a.id); pasangArena(); R.Bunyi.tik();
-      dB.querySelectorAll("[aria-pressed]").forEach(function (x) {
-        var ini = x === b, y = BIDAK.filter(function (z) { return z.id === x.dataset.bidak; })[0];
-        x.setAttribute("aria-pressed", ini ? "true" : "false"); x.querySelector(".ct-arena-ket").textContent = ketB(y, ini);
-      });
-      R.umumkan("Bidak " + a.nama + " dipakai.");
-    });
-    d.append(R.el("h3", "", "Bidak"), dB);
+      R.el("p", "ct-arena-cap", HAK.kepala()), R.el("h3", "", "Arena"), dA, R.el("h3", "", "Bidak"), dB);
     // Efek bidak: daftar baca saja (yang berhak langsung aktif) + satu sakelar nyala/mati
     var sak = R.el("div", "ct-warna ct-efek-sakelar"), seg = R.el("div", "seg"), ul = R.el("ul", "ct-efek-daftar"), lab = R.el("span", "", "Efek yang sudah terbuka");
     lab.id = "ct-efek-l"; seg.setAttribute("role", "group"); seg.setAttribute("aria-labelledby", "ct-efek-l");
@@ -304,17 +284,20 @@
     });
     sak.append(lab, seg);
     EFEK.forEach(function (e) {
-      var li = R.el("li", cap != null && cap >= e.butuh ? "" : "ct-kunci"), g = R.el("span", "ct-efek-gbr ct-w1"), teks = R.el("span", "ct-arena-teks"), ok = !li.className;
+      var li = R.el("li", HAK.boleh(e) ? "" : "ct-kunci"), g = R.el("span", "ct-efek-gbr ct-w1"), teks = R.el("span", "ct-arena-teks"), ok = !li.className;
       g.innerHTML = gambar(e.jenis); g.setAttribute("aria-hidden", "true");
-      teks.append(R.el("b", "", e.nama), R.el("span", "ct-arena-efek", e.ket), R.el("span", "ct-arena-ket", ok ? "Terbuka." : syarat(e, cap)));
+      teks.append(R.el("b", "", e.nama), R.el("span", "ct-arena-efek", e.ket), R.el("span", "ct-arena-ket", HAK.ketEfek(e)));
       li.append(g, teks); if (!ok) li.insertAdjacentHTML("beforeend", GEMBOK);
       ul.append(li);
     });
     d.append(R.el("h3", "", "Efek bidak"), sak, ul);
     var bar = R.el("div", "gm-dialog-aksi"); tutup.type = "button"; tutup.onclick = function () { d.close(); }; bar.append(tutup); d.append(bar);
+    if (G) { d.scrollTop = gulir; (G === G_ARENA ? dA : dB).querySelector('[data-kos="' + a.id + '"]').focus({ preventScroll: true }); }
+    }
+    isi(); window.GameKosmetik.ikuti(d, isi);
     d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
     d.addEventListener("close", function () { d.remove(); });
-    document.body.appendChild(d); d.showModal(); (daftar.querySelector('[aria-pressed="true"]') || tutup).focus();
+    document.body.appendChild(d); d.showModal(); (d.querySelector('[aria-pressed="true"]') || tutup).focus();
   }
 
   /* ---------- lobi ---------- */
@@ -771,7 +754,7 @@
   var undangan = GD ? GD.rapikan(new URLSearchParams(location.search).get("ruang")) : "";
   if (location.hash === "#main" || location.search) { try { history.replaceState(null, "", location.pathname); } catch (e) {} }
   pasangArena();
-  if (window.GameCap) GameCap.belanja().then(function (h) { if (h) { CAP_SERVER = h.total; pasangArena(); } });
+  if (window.GameCap) GameCap.belanja().then(function (h) { if (h) { CAP_SERVER = h.total; pasangArena(); window.GameKosmetik.kabari(); } });
   lobi();
   if (undangan.length === 5) masukRuang(undangan, false);
 })();

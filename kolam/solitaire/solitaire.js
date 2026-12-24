@@ -5,8 +5,8 @@
   "use strict";
   var R = window.GameRangka, I = window.SolInti, app = document.getElementById("app");
   /* Arena + efek gerak: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). */
-  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".sl-bingkai",
-    grup: [{ kunci: "sl-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "sl-efek", daftar: KOS.EFEK } });
+  var GSK = window.GameSetKartu, KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Set kartu mengganti gambar kartunya, sama di Cangkulan, Jendral, dan Solitaire. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".sl-bingkai",
+    grup: [{ kunci: "sl-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }, GSK.GRUP], efek: { kunci: "sl-efek", daftar: KOS.EFEK } });
   var JUDUL = "Solitaire Kopitiam", BUANG = I.BUANG, FONDASI = I.FONDASI, SISA = 12;
   var K_SIMPAN = "sl-simpan", K_REKOR = "sl-rekor", K_TUTOR = "sl-tutor";
   var HURUF = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
@@ -72,7 +72,7 @@
   function htmlKartu(c) {
     var j = I.jenis(c), n = I.nilai(c);
     return '<button type="button" class="sl-kartu sl-tutup ' + (I.merah(c) ? "sl-h" : "sl-m") + (n > 9 ? " sl-wajah" : "") + '" data-c="' + c + '"><span class="sl-dalam">' +
-      '<span class="sl-muka"><span class="sl-sudut"><b>' + HURUF[n] + "</b>" + pakai("sl-j" + j, "sl-j") + "</span>" + pakai(HIAS[n] ? "sl-" + HIAS[n] : "sl-j" + j, "sl-tengah") + "</span>" +
+      '<span class="sl-muka">' + (n > 9 ? GSK.wajah(n - 10, I.merah(c)) : "") + '<span class="sl-sudut"><b>' + HURUF[n] + "</b>" + pakai("sl-j" + j, "sl-j") + "</span>" + pakai(HIAS[n] ? "sl-" + HIAS[n] : "sl-j" + j, "sl-tengah") + "</span>" +
       '<span class="sl-punggung"></span></span></button>';
   }
   function bukaMain() {
@@ -111,7 +111,7 @@
       var el = elK[c], dulu = lama[c], tadiTutup = el.classList.contains("sl-tutup");
       el.style.transform = geser(x, y); el._z = i + 1;
       el.style.zIndex = dulu && dulu.t !== t ? 300 + i : i + 1;
-      el.classList.remove("sl-balik", "sl-balik-t");
+      el.classList.remove("sl-balik", "sl-balik-t", "sl-mendarat");
       if (tadiTutup !== tutup) {
         el.classList.toggle("sl-tutup", tutup);
         if (gerak) { void el.offsetWidth; el.classList.add(tutup ? "sl-balik-t" : "sl-balik"); }
@@ -126,6 +126,8 @@
     s.buang.forEach(function (c, k) { taruh(c, BUANG, k, KOLOM + Math.max(0, k - (n - kipas)) * 50, 0, false, k === n - 1, namaKartu(c) + ", kartu terbuka dari sisa"); });
     elK.forEach(function (e, c) { e.classList.toggle("sl-kipas", !!tempat[c] && s.buka === 3 && tempat[c].t === BUANG && tempat[c].i < n - 1); });
     for (f = 0; f < 4; f++) for (i = 0; i < s.fondasi[f]; i++) taruh(f * 13 + i, FONDASI + f, i, (3 + f) * KOLOM, 0, false, i === s.fondasi[f] - 1, namaKartu(f * 13 + i) + ", sudah naik");
+    // kartu yang baru sampai di rumahnya mendarat dengan cincin emas
+    if (gerak) for (f = 0; f < 4; f++) { i = f * 13 + s.fondasi[f] - 1; if (s.fondasi[f] && lama[i] && lama[i].t < FONDASI) elK[i].classList.add("sl-mendarat"); }
     for (i = 0; i < 7; i++) {
       l = s.lajur[i]; nb = l.length - s.tutup[i]; y = BARIS;
       // lajur panjang: geseran kartu terbuka menyusut supaya tetap muat di meja
@@ -242,6 +244,16 @@
       tunggu(diam() ? 0 : R.ringan() ? 40 : m.tarik ? 60 : 120).then(maju);
     })();
   }
+  // Menang: kartu melompat dari keempat rumah lalu jatuh, sekali. Penutup meriah (terkunci cap) menambah jumlahnya.
+  function terjun() {
+    if (diam() || R.ringan()) return;
+    for (var i = 0, n = document.body.classList.contains("gm-ef-meriah") ? 32 : 16; i < n; i++) {
+      var c = i % 4 * 13 + 12 - (i >> 2) % 13, r = elSlot[FONDASI + i % 4].getBoundingClientRect(), e = R.el("div", "sl-air " + (I.merah(c) ? "sl-h" : "") + (I.nilai(c) > 9 ? " sl-wajah" : "")), d = R.el("i");
+      e.setAttribute("aria-hidden", "true"); e.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px;--x:" + Math.round(((i * 7 % 11) / 10 - .75) * innerWidth * .8) + "px;--r:" + (i % 2 ? 1 : -1) * (120 + i * 23) + "deg;--d:" + i * (n > 16 ? 60 : 90) + "ms";
+      d.appendChild(elK[c].querySelector(".sl-muka").cloneNode(true)); e.appendChild(d); document.body.appendChild(e);
+      setTimeout(function (x) { x.remove(); }, 1700 + i * 90, e);
+    }
+  }
   function selesai() {
     var kotak = document.getElementById("sl-hasil"), s = G.s, tanda = sesi, n = s.langkah.length, d = G.detik;
     R.hapus(K_SIMPAN); sibuk = true;
@@ -249,6 +261,7 @@
     r.menang = (+r.menang || 0) + 1; r.langkah = lama ? Math.min(lama, n) : n; r.detik = r.detik > 0 ? Math.min(r.detik, d) : d; rek[s.buka] = r; R.simpan(K_REKOR, rek);
     document.getElementById("sl-alat").hidden = true; pesan = ""; elPesan.textContent = "";
     if (!diam() && !R.ringan()) for (var f = 0; f < 4; f++) { var raja = elK[f * 13 + 12]; raja.style.setProperty("--sl-tunda", f * 0.12 + "s"); raja.classList.add("sl-tari"); }
+    terjun();
     tunggu(diam() ? 0 : R.ringan() ? 250 : 1100).then(function () {
       if (tanda !== sesi) return;
       var judul = "Semua kartu naik", ket = n + " langkah, buka " + s.buka + " kartu." + (lama && n < lama ? " Catatan baru, tadinya " + lama + " langkah." : lama ? " Catatan terbaikmu " + lama + " langkah." : "");

@@ -4,6 +4,7 @@
 (function () {
   "use strict";
   var R = window.GameRangka, I = window.WarnaInti, app = document.getElementById("app");
+  var SMJ = window.GameSemeja; // meja online yang semua orangnya sudah klaim nota (../game-bersama/semeja.js)
   var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan meja. Set kartu mengganti gambar muka dan punggung kartu. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".wk-bingkai",
     grup: [{ kunci: "wk-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena },
       { kunci: "wk-set", awalan: "wk-s-", sebutan: "Set kartu", contoh: function () { return '<b class="wk-cuplik">' + muka(66) + '</b><b class="wk-cuplik"><span class="wk-tutupan"></span></b>'; }, daftar: [
@@ -169,6 +170,7 @@
   function bukaMain(baru) {
     view = "main"; sesi++; sibuk = true; pilih = []; belLihat = -1; elK = {}; lebarTangan = 0; sibuk0 = true;
     alamat(jauh() ? G.v.ruang.kode : "");
+    if (SMJ) { if (jauh()) SMJ.meja(ID, G.v.ruang.kode, G.ke); else SMJ.meja(); }
     var s = G.s, orang = "", panah = "", i;
     for (i = 0; i < s.n; i++) orang += '<li class="wk-kursi wk-k-' + TEMPAT[s.n][i] + '" data-p="' + i + '">' + (i ? '<span class="wk-muka-orang"></span>' : "") +
       '<b></b><span class="wk-jml" role="img"><i aria-hidden="true"></i><span></span></span><em class="wk-tanda" hidden></em></li>';
@@ -465,6 +467,7 @@
     if (G.belajar) { lagi.textContent = "Main sungguhan"; lagi.dataset.aksi = "mulai"; lagi.dataset.level = "mudah"; ganti.textContent = "Pilih lawan sendiri"; }
     kotak.innerHTML = ""; kotak.append(R.el("h2", "", judul), R.el("p", "small muted", ket), ol, lagi, ganti); kotak.hidden = false;
     R.umumkan(judul + ". " + ket);
+    if (jauh() && SMJ) SMJ.pesta(kotak);
     if (menang) { R.rayakan(kotak); hujanKartu(); if (!jauh() && !G.belajar) R.juara(ID, santai ? 1 : G.level, kotak); } else R.Bunyi.kalah();
     lagi.focus({ preventScroll: true }); kotak.scrollIntoView({ block: "start", behavior: gerak() ? "smooth" : "auto" });
   }
@@ -558,6 +561,7 @@
   function layarRuang(isi, kode) { // isi = HTML tetap dari ruang.js, kode = kode ruang yang sudah dirapikan
     view = "ruang"; sesi++; sibuk = false; G = null; clearInterval(jamJauh); alamat(kode);
     app.innerHTML = R.kepala(JUDUL, { balik: "#", label: "Kembali ke pilihan main" }) + '<section class="gm-lobi wk-ruang">' + isi + "</section>";
+    if (SMJ && id("wk-kursi")) SMJ.ajak(id("wk-kursi"), ID, kode);
   }
   function milikku(kk) { return kk.filter(function (c) { return G.s.tangan[0].indexOf(c) >= 0; }); }
   // Tampilan server -> bentuk keadaan inti.js. Tangan lawan hanya panjangnya, tumpukan hanya jumlahnya.
