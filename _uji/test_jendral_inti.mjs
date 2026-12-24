@@ -155,9 +155,9 @@ test("CONFIG.urutSamaGambar: melawan urut harus gambar sama, atau boleh gambar l
 });
 test("CONFIG.urutSamaPanjang: harus sama panjang, atau boleh lebih panjang; lebih rendah selalu ditolak", () => {
   const t = ["6s 7s 8s 4h", "9s 10s Js Qs 3h", "3s 4s 5s 9h"];
-  let s = jalan(meja(t), 0, "6s 7s 8s"); tolak(s, 1, "9s 10s Js Qs", "panjang"); s = lewat(s, 1).s; tolak(s, 2, "3s 4s 5s", "rendah");
-  s = jalan(meja(t, { aturan: KW({ urutSamaPanjang: false }) }), 0, "6s 7s 8s"); boleh(s, 1, "9s 10s Js Qs");
-  s = jalan(meja(["6s 7s 8s 9s 4h", "10s Js Qs 3h", ISI], { aturan: KW({ urutSamaPanjang: false }) }), 0, "6s 7s 8s 9s"); tolak(s, 1, "10s Js Qs", "panjang");
+  let s = jalan(meja(t, { aturan: KW({ urutSamaPanjang: true }) }), 0, "6s 7s 8s"); tolak(s, 1, "9s 10s Js Qs", "panjang"); s = lewat(s, 1).s; tolak(s, 2, "3s 4s 5s", "rendah");
+  s = jalan(meja(t), 0, "6s 7s 8s"); boleh(s, 1, "9s 10s Js Qs"); boleh(s, 1, "9s 10s Js");
+  s = jalan(meja(["6s 7s 8s 9s 4h", "10s Js Qs 7h 8h 9h 10h", ISI]), 0, "6s 7s 8s 9s"); tolak(s, 1, "10s Js Qs", "panjang"); boleh(s, 1, "7h 8h 9h 10h"); // contoh pemilik: urut 4 dilawan 4 atau lebih
 });
 
 /* ---------- kartu 2 dan nembak (pemilik 24 Des) ---------- */

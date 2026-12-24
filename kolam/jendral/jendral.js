@@ -47,7 +47,7 @@
     if (!M) return s.wajib >= 0 ? "Pembuka: " + namaKartu(s.wajib) : s.giliran ? nama(s.giliran) + " memulai putaran baru" : "Bebas memulai: satuan, tiga sama, gandeng, atau urut";
     if (s.tembak) return "Kesempatan nembak 2 " + gb(M.gambar) + " dengan empat kartu sama";
     if (M.jenis === "satuan") return M.tinggi === 12 ? "Lawan: 2 " + gb(M.gambar) + (M.gambar ? ", tinggikan dengan 2 yang gambarnya di atasnya" : ", ini 2 yang paling tinggi") : "Lawan: " + gb(M.gambar) + ", lebih tinggi dari " + x;
-    if (M.jenis === "urut") return "Lawan: urut " + M.panjang + " kartu" + (s.aturan.urutSamaGambar ? " " + gb(M.gambar) : "") + ", lebih tinggi dari " + x;
+    if (M.jenis === "urut") return "Lawan: urut " + M.panjang + " kartu" + (s.aturan.urutSamaPanjang ? "" : " atau lebih") + (s.aturan.urutSamaGambar ? " " + gb(M.gambar) : "") + ", lebih tinggi dari " + x;
     if (M.jenis === "gandeng") return "Lawan: gandeng, tiga samanya lebih tinggi dari " + x;
     return "Lawan: " + ({ tiga: "tiga sama", pasang: "sepasang" }[M.jenis] || "empat sama") + ", lebih tinggi dari " + x;
   }
@@ -78,7 +78,7 @@
   function atur() { var a = R.muat(K_ATUR) || {}; return { n: a.n === 3 ? 3 : 4, urut: a.urut === "angka" ? "angka" : "gambar" }; }
   function simpan() { if (G && !G.s.tamat) { var d = I.keSimpanan(G.s); d.level = G.level; R.simpan(K_SIMPAN, d); } }
   function muatSimpan() {
-    var d = R.muat(K_SIMPAN), s = d && d.v === 6 && Object.prototype.hasOwnProperty.call(LEVEL, d.level) ? I.dariSimpanan(d) : null; // diputar ulang dari kocokan: rusak atau diubah = null
+    var d = R.muat(K_SIMPAN), s = d && d.v === 7 && Object.prototype.hasOwnProperty.call(LEVEL, d.level) ? I.dariSimpanan(d) : null; // diputar ulang dari kocokan: rusak atau diubah = null
     return s && !s.tamat ? { s: s, level: d.level } : null;
   }
 
@@ -344,7 +344,7 @@
       gambar: gbr(mini(137, 57, DAUN, 10) + '<text class="tu-kata" x="68" y="96">Lewat</text><text class="tu-kata" x="252" y="96">Lewat</text><text class="tu-kata" x="160" y="36">Lewat</text><circle class="tu-pilih" cx="160" cy="90" r="46"/>') },
     { judul: "Tiga sama dan gandeng", teks: "Pemenang putaran boleh memulai dengan tiga kartu sama, atau gandeng: tiga sama membawa sepasang yang lebih kecil. Khusus 333 boleh membawa pasangan apa saja. Yang dibandingkan tiga samanya.",
       gambar: gbr(deret(88, 14, [[0, 4], [1, 4], [2, 4]]) + deret(48, 98, [[0, 5], [1, 5], [2, 5]]) + deret(180, 98, [[1, 1], [3, 1]])) },
-    { judul: "Urut", teks: I.CONFIG.urutSamaGambar ? "Minimal 3 angka berurutan dan gambarnya sama semua. Lawannya urut yang lebih tinggi, sama panjang, dan gambarnya sama." : "Minimal 3 angka berurutan dan gambarnya sama semua. Lawannya urut yang lebih tinggi, gambarnya boleh lain.",
+    { judul: "Urut", teks: I.CONFIG.urutSamaGambar ? "Minimal 3 angka berurutan dan gambarnya sama semua. Lawannya urut yang lebih tinggi, sama panjang, dan gambarnya sama." : "Minimal 3 angka berurutan dan gambarnya sama semua. Lawannya urut yang lebih tinggi, jumlah kartunya sama atau lebih. Gambarnya boleh lain.",
       gambar: gbr(deret(62, 57, [[1, 3], [1, 4], [1, 5], [1, 6], [1, 7]], 38)) },
     { judul: "Nembak 2, lalu jadi Jendral", teks: "Kartu 2 bisa ditinggikan 2 lain: daun, wajik, hati, lalu sekop. Kalau sudah tidak ada yang meninggikan, pemegang empat kartu sama boleh nembak: permainan langsung selesai, dia yang menang, dan pemilik 2 terakhir paling bawah.",
       gambar: gbr(mini(238, 57, 1, 12) + deret(26, 57, [[0, 2], [1, 2], [2, 2], [3, 2]], 32) + panahT(190, 90)) }

@@ -8,7 +8,7 @@
     hadiah: false,              // skor tidak bisa ditukar apa pun
     daun: "keriting",           // pemilik 24 Des: "daun itu keriting"
     urutSamaGambar: false,      // pemilik 24 Des: urut boleh dilawan gambar lain asal lebih tinggi
-    urutSamaPanjang: true,      // DITANYAKAN: melawan urut harus sama panjang; false = boleh lebih panjang
+    urutSamaPanjang: false,     // pemilik 24 Des: urut 4 dilawan urut 4 atau lebih, dan harus lebih tinggi
     awalSatuan: true,           // tebakan: pembuka 3 daun keluar sendirian; false = boleh di dalam kombinasi
     sepasangSendiri: false,     // tebakan: sepasang tidak bisa berdiri sendiri
     sisaBertiga: "terbuka",     // tebakan: "terbuka" = kartu ke-52 dibuka di meja | "diambil" = diambil pemegang daun terkecil
@@ -172,7 +172,7 @@
   function urutanSelesai(s) { return s.selesai.slice(); }
 
   /* ---------- simpanan: benih + langkah, diputar ulang lewat aturan yang sama (52 kartu unik dengan sendirinya) ---------- */
-  function keSimpanan(s) { return { v: 6, benih: s.benih, n: s.n, langkah: s.langkah }; }
+  function keSimpanan(s) { return { v: 7, benih: s.benih, n: s.n, langkah: s.langkah }; }
   function dariSimpanan(d, aturan) {
     if (!d || typeof d !== "object" || !Number.isInteger(d.benih) || d.benih < 0 || d.benih > 4294967295 || !Array.isArray(d.langkah) || d.langkah.length > LANGKAH_MAKS) return null;
     var s = bagi(d.benih, d.n, aturan), i, h;
