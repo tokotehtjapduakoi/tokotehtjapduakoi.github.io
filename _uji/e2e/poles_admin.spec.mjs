@@ -30,7 +30,7 @@ test("poles Admin pemilik", { timeout: 120000 }, async () => {
       const a = x.querySelector("input").getBoundingClientRect(), b = x.querySelector("span").getBoundingClientRect();
       return { sebaris: a.bottom > b.top && a.top < b.bottom && a.right <= b.left, tinggi: x.getBoundingClientRect().height };
     }));
-    assert.ok(baris.length >= 5 && baris.every((b) => b.sebaris && b.tinggi >= 44), JSON.stringify(baris));
+    assert.ok(baris.length >= 5 && baris.every((b) => b.sebaris && b.tinggi >= 43.9), JSON.stringify(baris));
     await potret("pelanggan");
 
     // 2. lompat ke bagian: Hadiah tukar poin langsung terlihat

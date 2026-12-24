@@ -61,7 +61,7 @@ test("pemilik: Beranda satu layar dari data Kasir", { timeout: 120000 }, async (
     const tinggi = await page.locator("#bsl-batang i").evaluateAll((l) => l.map((i) => i.style.height));
     assert.deepEqual(tinggi.map((h) => h !== "0%"), [false, false, false, true, true, false, false, false], "jam 19 dan 20 terisi");
     await bsl.getByText(/Tengah shift .*Ocha/).waitFor();
-    await bsl.getByText(/Paling laku: Teh Tarik/).waitFor();
+    assert.match(await bsl.locator(".bsl-rinci").innerText(), /1\. Teh Tarik[\s\S]*3 porsi[\s\S]*Tunai · 2 nota[\s\S]*Rp45\.000/i);
     const teh = bsl.locator("#bsl-daftar li", { hasText: "Teh hitam uji" });
     assert.match(await teh.locator(".beli").innerText(), /^2\s*bungkus$/); // 240×4−420 = 540 g
     assert.match(await bsl.locator("#bsl-daftar li", { hasText: "Evaporasi uji" }).innerText(), /habis/); // stok nol tetap dihitung
