@@ -481,7 +481,9 @@ let antreKamera=Promise.resolve();
 const bukaKamera=()=>{const v=$("vid");return antreKamera=antreKamera.then(()=>bukaUntuk(v))};
 K.saatPutus(()=>{S.kameraPutus=true;if(S.screen==="kamera")bukaKamera()});
 async function bukaUntuk(v){const pergi=()=>{if(v&&v.isConnected)return false;if(S.screen!=="kamera")K.tutup();return true};if(pergi())return false;
-  try{await K.buka(v,S.hadap);if(pergi())return false;v.classList.toggle("cermin",cerminAktif());await segarkanLebar();if(pergi())return false;
+  try{await K.buka(v,S.hadap);if(pergi())return false;
+    if(K.perluCek()){const h=await K.cekTajam(v).catch(()=>null);if(pergi())return false;if(!h||!h.penuh){K.tutup();await K.buka(v,S.hadap);if(pergi())return false}} // sekali per alat, ±3 dtk; hitungan foto menunggu lewat antreKamera. Gagal = kamera dibuka ulang supaya pasti hidup
+    v.classList.toggle("cermin",cerminAktif());await segarkanLebar();if(pergi())return false;
     K.jumlahKamera().then(n=>{const g=$("ganti");if(g)g.hidden=n<2});segarkanFlash();
     if(S.flash==null)setTimeout(()=>{if(S.flash==null&&$("vid")===v&&v.videoWidth){S.flash=K.terang(v)<0.3;segarkanFlash()}},1200)}
   catch(e){if(pergi())return false;catat("fail");S.galat=e.kode==="izin"?(WINDOWS?ta("kameraIzinWin"):t("kameraIzin")):t("kameraGagal")+" ("+(e.message||e)+")";S.ulangi=()=>{ke("kamera");bukaKamera()};ke("galat");return false}
@@ -536,7 +538,7 @@ async function jalankanFoto(daftar){
       $("hitung").textContent=t("senyum");$("hitung").classList.remove("anim");void $("hitung").offsetWidth;$("hitung").classList.add("anim");
       const lampu=flashBisa()&&(S.flash==null?gelap:S.flash);if(lampu){$("kilat").classList.add("lampu");await tunda(800)} // cahaya putih menerangi wajah; 0,8 dtk supaya kamera sempat menyesuaikan terangnya
       if(S.kameraPutus){$("kilat").classList.remove("lampu");if(rek)rek.batal();$("rek").hidden=true;$("hitung").textContent="";urut--;continue}
-      let c;try{c=await K.jepretPenuh($("vid"))}catch(e){catat("fail");throw e}finally{const k=$("kilat");if(k)k.classList.remove("lampu")}
+      let c;try{c=await K.jepretPenuh($("vid"),false,n)}catch(e){catat("fail");throw e}finally{const k=$("kilat");if(k)k.classList.remove("lampu")}
       if(S.screen!=="kamera"){if(rek)rek.batal();return} // foto penuh bisa makan waktu; tamu mungkin sudah keluar
       Rasa.rasa("rana");S.shots[i]=c;S.cermin[i]=cerminAktif();if(motion)S.motionCermin=cerminAktif();$("kilat").classList.remove("anim");void $("kilat").offsetWidth;$("kilat").classList.add("anim");
       if(rek){await tunda(900);const b=await rek.selesai();$("rek").hidden=true;
