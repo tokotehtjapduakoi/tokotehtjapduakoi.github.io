@@ -23,6 +23,7 @@ try:
             def r(x):
                 a = x.request.url; x.fulfill(status=200, content_type="application/json", headers=H, body=fav if "favorit" in a else json.dumps(menu) if "order_menu" in a else "null")
             c.route("**/*supabase.co/**", r)
+            c.route("**/*open-meteo.com/**", lambda x: x.abort())  # cuaca tidak datang: papan tetap harus tampil
             if skrip: c.add_init_script(skrip)
             g = c.new_page(); g.galat = []; g.on("pageerror", lambda e: g.galat.append(str(e))); g.on("console", lambda m: g.galat.append(m.text) if m.type == "error" else None)
             g.goto(K + alamat, wait_until="load"); g.wait_for_selector(tunggu, state="attached") if tunggu else None; g.wait_for_timeout(700); return g
