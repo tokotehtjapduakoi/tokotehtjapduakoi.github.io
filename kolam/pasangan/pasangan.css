@@ -109,3 +109,34 @@
 html:not(.gm-ringan) .gm-ef-percik .psg-buka::after{content:"";position:absolute;inset:8%;border-radius:50%;border:3px solid #fff;font-size:14px;pointer-events:none;z-index:3;animation:gm-ef-percik .65s ease-out both}
 html:not(.gm-ringan) .gm-ef-pendar .psg-buka{animation:gm-ef-pendar 1s ease-in-out infinite alternate}
 }
+
+/* ---------- set kartu: nilai per kelas psg-set-* (body atau contoh di dialog). Punggung selalu sama untuk semua kartu, jadi tidak ada petunjuk yang bocor ---------- */
+.psg-set-kartu{--psg-potong:initial;--psg-bulat:initial;--psg-alas:initial;--psg-bayang:initial;--psg-bingkai:initial;--psg-cap:initial;--psg-dalam:initial;--psg-pinggir:initial;--psg-kusen:initial;--psg-lambang:initial}
+/* bungkus teh: tepi atas dan bawah bergerigi, pita krem di tengah, lipatan di atas dan bawah */
+.psg-set-kemasan{--psg-potong:polygon(0 5%,8.3% 0,16.6% 5%,25% 0,33.3% 5%,41.6% 0,50% 5%,58.3% 0,66.6% 5%,75% 0,83.3% 5%,91.6% 0,100% 5%,100% 95%,91.6% 100%,83.3% 95%,75% 100%,66.6% 95%,58.3% 100%,50% 95%,41.6% 100%,33.3% 95%,25% 100%,16.6% 95%,8.3% 100%,0 95%);--psg-bulat:0px;
+  --psg-alas:linear-gradient(#0000 11%,#00000055 11% 13%,#0000 13% 87%,#00000055 87% 89%,#0000 89%),linear-gradient(#0000 24%,#E9BE55 24% 27%,#FBF3DC 27% 73%,#E9BE55 73% 76%,#0000 76%),repeating-linear-gradient(90deg,#A5232C 0 9px,#8E1B24 9px 18px);
+  --psg-bayang:none;--psg-bingkai:0px solid transparent;--psg-cap:radial-gradient(circle,#0A2A1C 0 66%,#E9BE55 67% 70%,#0000 71%);--psg-dalam:8% 0;--psg-pinggir:4px solid #A5232C;--psg-lambang:none}
+/* jendela kopitiam: atas melengkung, dua daun jendela berkisi; terbuka jadi kusen kayu */
+.psg-set-jendela{--psg-potong:initial;--psg-bulat:50% 50% 7px 7px / 26% 26% 7px 7px;
+  --psg-alas:linear-gradient(90deg,#0000 47%,#1E1208 47% 53%,#0000 53%),linear-gradient(90deg,#6B3F1D 0 9%,#0000 9% 39%,#6B3F1D 39% 61%,#0000 61% 91%,#6B3F1D 91%),repeating-linear-gradient(#2F7A66 0 6px,#17483B 6px 8px);
+  --psg-bayang:inset 0 0 0 4px #8A5A2C;--psg-bingkai:2.5px solid #1E1208;--psg-cap:radial-gradient(circle,#0A2A1C 0 66%,#E9BE55 67% 70%,#0000 71%);--psg-dalam:6px 0 0;--psg-pinggir:5px solid #8A5A2C;--psg-kusen:0 0 0 2px #1E1208;--psg-lambang:none}
+.gm-pasangan .psg-muka{clip-path:var(--psg-potong,none);border-radius:var(--psg-bulat,12px);border:var(--psg-bingkai,2.5px solid var(--line))}
+.gm-pasangan .psg-belakang{background:var(--psg-alas,var(--hijau-gelap));box-shadow:var(--psg-bayang,inset 0 0 0 3px var(--hijau-gelap),inset 0 0 0 4.5px var(--emas),inset 0 0 0 6.5px var(--hijau-gelap),inset 0 0 0 7.5px rgb(201 162 75 / .55))}
+.gm-pasangan .psg-belakang img{background:var(--psg-cap,none)}
+.gm-pasangan .psg-depan img{box-sizing:border-box;padding:var(--psg-dalam,0px)}
+.gm-pasangan .psg-depan{border:var(--psg-pinggir,2.5px solid var(--line));box-shadow:var(--psg-kusen,none)}
+.psg-depan::before{display:var(--psg-lambang,block)}
+.gm-pasangan .psg-kilau .psg-depan{border-color:var(--emas);box-shadow:0 0 0 3px var(--emas)}
+.psg-contoh{position:relative;height:100%;--psg-t:58px}
+.gm-kos-contoh .psg-contoh{height:44px}
+.gm-kos-contoh .psg-contoh .psg-depan{transform:none;opacity:1}
+.gm-kos-contoh .psg-contoh .psg-belakang img{width:90%}
+.gm-kos-contoh .psg-contoh .psg-depan::before{content:none}
+.gm-kos-contoh:is(.psg-set-kartu,.psg-set-kemasan,.psg-set-jendela){background:#4E9A93}
+
+/* ---------- salah: tanda seru kecil muncul di antara goyangan ---------- */
+.gm-pasangan .psg-papan .psg-kartu.psg-salah::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;z-index:3;border-radius:50%;pointer-events:none;opacity:0;border:2.5px solid #1B1B1B;
+  background:linear-gradient(45deg,#0000 44%,#fff 44% 56%,#0000 56%) 50%/62% 62% no-repeat,linear-gradient(-45deg,#0000 44%,#fff 44% 56%,#0000 56%) 50%/62% 62% no-repeat,#B3262E;animation:psg-tanda .65s var(--gm-keluar) .3s}
+@keyframes psg-tanda{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}70%{transform:none;opacity:1}100%{transform:scale(.8);opacity:0}}
+html.gm-ringan .gm-pasangan .psg-papan .psg-kartu.psg-salah::after{animation:none}
+@media (prefers-reduced-motion:reduce){.gm-pasangan .psg-papan .psg-kartu.psg-salah::after{animation:none}}

@@ -3,9 +3,14 @@
 (function () {
   "use strict";
   var R = window.GameRangka, I = window.PsgInti, app = document.getElementById("app");
-  /* Arena + efek gerak: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). */
-  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".psg-papan",
-    grup: [{ kunci: "psg-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "psg-efek", daftar: KOS.EFEK } });
+  /* Set kartu + arena + efek gerak: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). */
+  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Set kartu mengganti bentuk kartu, arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".psg-papan",
+    grup: [{ kunci: "psg-set", awalan: "psg-set-", sebutan: "Set kartu", daftar: [
+      { id: "kartu", nama: "Kartu Koi", tingkat: "Bawaan", butuh: 0, efek: "Kartu hijau bercap dua koi." },
+      { id: "kemasan", nama: "Bungkus Teh", tingkat: "Bagus", butuh: 3, efek: "Bungkus teh merah bertepi gerigi. Sobek, koinya di dalam." },
+      { id: "jendela", nama: "Jendela Kopitiam", tingkat: "Langka", butuh: 30, efek: "Daun jendela kayu. Terbuka, koinya mengintip." }
+    ], contoh: function () { return '<b class="psg-contoh"><span class="psg-muka psg-belakang"><img src="../../assets/koi/dua-koi.webp" alt=""></span></b><b class="psg-contoh"><span class="psg-muka psg-depan" style="background:' + ALAS.kohaku + '"><img src="' + gambar("kohaku") + '" alt=""></span></b>'; } },
+      { kunci: "psg-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "psg-efek", daftar: KOS.EFEK } });
   var K_SIMPAN = "psg-simpan", K_REKOR = "psg-rekor", K_TUTOR = "psg-tutor", K_PILIH = "psg-pilih";
   var NAMA = {}; I.KOI.forEach(function (k) { NAMA[k.id] = k.nm; });
   // palet koi: salinan KJ di kolam/app.js (app.js tidak dimuat di halaman game)
