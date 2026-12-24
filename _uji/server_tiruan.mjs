@@ -309,6 +309,9 @@ const TIPE = { ".html": "text/html; charset=utf-8", ".js": "application/javascri
 // karena permintaan dari service worker tidak lewat context.route Playwright: tanpa ini, halaman yang dimuat ulang
 // lewat SW memakai config asli dan uji mengirim token palsu ke Supabase produksi.
 const CONFIG_UJI = {
+  // config beranda dipakai juga oleh Kolam (channel.js): isi asli, tetapi alamat Supabase diarahkan ke server ini.
+  // Tanpa ini judul lagu yang sedang diputar di toko ikut masuk ke halaman uji.
+  "/config.js": (b) => fs.readFileSync(path.join(WEB, "config.js"), "utf8").replace(/https:\/\/[a-z0-9]+\.supabase\.co/g, b),
   "/kasir/config.js": (b) => `window.KASIR_CONFIG=${JSON.stringify({ supabaseUrl: b, supabaseKey: "uji-anon",
     kolamUrl: "https://koi.dkandco.id/kolam/", waNomor: "6285609299888" })};`,
   "/kolam/config.js": (b) => `window.KOLAM_CONFIG=${JSON.stringify({ supabaseUrl: b, supabaseKey: "uji-anon", waNomor: "6285609299888" })};`,

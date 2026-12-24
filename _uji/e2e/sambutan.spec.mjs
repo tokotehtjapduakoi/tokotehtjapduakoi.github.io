@@ -39,6 +39,7 @@ test("daftar dari poster: nama + WA + PIN, Paket Sambutan masuk sekali, perk min
   const { context, page } = await bukaHalaman(browser, server);
   const galat = [];
   page.on("pageerror", (e) => galat.push(e.message));
+  page.on("request", (r) => { if (/supabase\.co/.test(r.url())) galat.push("uji menyentuh Supabase asli: " + r.url()); });
   await page.setViewportSize(HP);
   await page.goto(server.url + "/kolam/?daftar=1");
   await page.getByText(/Hadiah gabung/).waitFor();
@@ -61,7 +62,7 @@ test("daftar dari poster: nama + WA + PIN, Paket Sambutan masuk sekali, perk min
   await page.screenshot({ path: path.join(LAYAR, "s2-sambutan-hp.png"), fullPage: true });
   await page.setViewportSize(LAPTOP);
   await page.screenshot({ path: path.join(LAYAR, "s3-sambutan-laptop.png"), fullPage: true });
-  await page.getByRole("button", { name: "Siap" }).click();
+  await page.getByRole("button", { name: "Siap", exact: true }).click();
   await page.getByRole("heading", { name: "Paket Sambutan masuk" }).waitFor({ state: "detached" });
   await page.reload();
   await page.getByRole("heading", { name: "Perk minggu ini" }).waitFor();
