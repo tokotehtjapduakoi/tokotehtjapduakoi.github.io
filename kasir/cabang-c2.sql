@@ -10,9 +10,15 @@
 -- =====================================================================
 alter table public.pos_shifts add column if not exists cabang_id int not null default 1 references public.pos_cabang(id);
 alter table public.pos_notas add column if not exists cabang_id int not null default 1 references public.pos_cabang(id);
-alter table public.pos_counters add column if not exists cabang_id int not null default 1 references public.pos_cabang(id);
-alter table public.pos_counters drop constraint if exists pos_counters_pkey;
-alter table public.pos_counters add constraint pos_counters_pkey primary key (day, cabang_id);
+-- pos_counters (cabang 1) TIDAK diubah: kalau setup.sql dipasang ulang, pos_checkout lama tetap jalan
+-- (nomor cabang lain sementara ikut K…, tidak pernah macet). Cabang lain punya penghitung sendiri.
+create table if not exists public.pos_counters_cabang (
+  day date not null, cabang_id int not null references public.pos_cabang(id), seq int not null,
+  primary key (day, cabang_id)
+);
+alter table public.pos_counters_cabang enable row level security;
+revoke all on public.pos_counters_cabang from public, anon, authenticated;
+grant all on public.pos_counters_cabang to service_role;
 drop index if exists public.pos_shifts_satu_laci;
 create unique index pos_shifts_satu_laci on public.pos_shifts (cabang_id)
   where (closed_at is null) or (coalesce(handover, false) and received_at is null);
@@ -37,6 +43,21 @@ begin new.cabang_id := coalesce((select cabang_id from pos_shifts where id = new
 revoke execute on function public.pos__nota_cabang() from public, anon, authenticated;
 drop trigger if exists pos_notas_cabang on public.pos_notas;
 create trigger pos_notas_cabang before insert on public.pos_notas for each row execute function public.pos__nota_cabang();
+
+create or replace function public.pos__nota_seq(p_day date, p_shift bigint) returns int
+language plpgsql security definer set search_path = public as $$
+declare v_cab int := pos__cabang_shift(p_shift); v int;
+begin
+  if v_cab = 1 then
+    insert into pos_counters(day, seq) values (p_day, 1)
+    on conflict (day) do update set seq = pos_counters.seq + 1 returning seq into v;
+  else
+    insert into pos_counters_cabang(day, cabang_id, seq) values (p_day, v_cab, 1)
+    on conflict (day, cabang_id) do update set seq = pos_counters_cabang.seq + 1 returning seq into v;
+  end if;
+  return v;
+end $$;
+revoke execute on function public.pos__nota_seq(date, bigint) from public, anon, authenticated;
 
 -- awalan nomor nota = kode cabang shift
 create or replace function public.pos__awalan_nota(p_shift bigint) returns text
@@ -117,9 +138,7 @@ begin
   d := pg_get_functiondef('public.pos_checkout(jsonb)'::regprocedure);
   b := regexp_replace(d,
     'insert into pos_counters\(day, seq\) values \(v_day, 1\)\s+on conflict \(day\) do update set seq = pos_counters\.seq \+ 1\s+returning seq into v_seq;\s+v_no := ''K'' \|\|',
-    'insert into pos_counters(day, cabang_id, seq) values (v_day, pos__cabang_shift(v_shift), 1)
-    on conflict (day, cabang_id) do update set seq = pos_counters.seq + 1
-    returning seq into v_seq;
+    'v_seq := pos__nota_seq(v_day, v_shift);
     v_no := pos__awalan_nota(v_shift) ||');
   if b = d then raise exception 'C2: pola nomor nota di pos_checkout tidak ditemukan'; end if;
   execute b;

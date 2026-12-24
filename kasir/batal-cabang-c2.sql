@@ -5,7 +5,7 @@ declare d text; b text;
 begin
   d := pg_get_functiondef('public.pos_checkout(jsonb)'::regprocedure);
   b := regexp_replace(d,
-    'insert into pos_counters\(day, cabang_id, seq\) values \(v_day, pos__cabang_shift\(v_shift\), 1\)\s+on conflict \(day, cabang_id\) do update set seq = pos_counters\.seq \+ 1\s+returning seq into v_seq;\s+v_no := pos__awalan_nota\(v_shift\) \|\|',
+    'v_seq := pos__nota_seq\(v_day, v_shift\);\s+v_no := pos__awalan_nota\(v_shift\) \|\|',
     'insert into pos_counters(day, seq) values (v_day, 1)
     on conflict (day) do update set seq = pos_counters.seq + 1
     returning seq into v_seq;
@@ -72,6 +72,7 @@ drop trigger if exists pos_notas_cabang on public.pos_notas;
 drop function if exists public.pos__shift_cabang();
 drop function if exists public.pos__nota_cabang();
 drop function if exists public.pos__awalan_nota(bigint);
+drop function if exists public.pos__nota_seq(date, bigint);
 drop function if exists public.pos__cabang_shift(bigint);
 drop function if exists public.pos__pola_nota();
 drop function if exists public.pos__cabang_hp(text);
@@ -79,9 +80,7 @@ drop index if exists public.pos_shifts_satu_laci;
 create unique index pos_shifts_satu_laci on public.pos_shifts ((true))
   where (closed_at is null) or (coalesce(handover, false) and received_at is null);
 drop index if exists public.pos_notas_cabang;
-delete from public.pos_counters where cabang_id <> 1;
-alter table public.pos_counters drop constraint if exists pos_counters_pkey;
-alter table public.pos_counters drop column if exists cabang_id;
-alter table public.pos_counters add constraint pos_counters_pkey primary key (day);
+drop function if exists public.pos__nota_seq(date, bigint);
+drop table if exists public.pos_counters_cabang;
 alter table public.pos_notas drop column if exists cabang_id;
 alter table public.pos_shifts drop column if exists cabang_id;
