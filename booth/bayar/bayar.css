@@ -1,6 +1,7 @@
 /* Tiket iPadBooth: di atas kolam.css (krem, garis tebal, bayangan stiker). */
 .app{padding-bottom:40px}
 .top h1{color:var(--krem)}
+@media (min-width:768px){.top h1{color:var(--hijau)}} /* iPad/laptop: kepala krem (kolam.css), judulnya hijau */
 .harga{font:700 22px var(--f-display);color:var(--marun)}
 .tiket-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .tiket{display:grid;gap:6px;justify-items:start;padding:12px;border:2px solid var(--line);border-radius:14px;background:var(--bg)}
