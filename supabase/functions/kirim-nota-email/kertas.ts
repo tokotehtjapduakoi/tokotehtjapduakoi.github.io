@@ -11,7 +11,7 @@ const T = "#1F2A25", H = "#0E4D32", MR = "#B3262E", M = "#7A1F2B", E = "#C9A24B"
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const lebar = (s: string, u: number, f = "i", ls = 0) => [...String(s)].reduce((a, c) => a + (L[f][c] ?? 600) * u / 1000 + ls, 0);
 const muat = (s: string, u: number, w: number, f: string, ls = 0) => Math.min(u, u * w / lebar(s, u, f, ls));
-function baris(s: string, u: number, w: number, f = "i") { const o = [""]; for (const k of String(s).split(" ")) { const c = (o[o.length - 1] + " " + k).trim(); if (lebar(c, u, f) <= w || !o[o.length - 1]) o[o.length - 1] = c; else o.push(k); } return o; }
+function baris(s: string, u: number, w: number, f = "i") { const o = [""]; for (const k of String(s).split(/ (?![ML]\b)/)) { const c = (o[o.length - 1] + " " + k).trim(); if (lebar(c, u, f) <= w || !o[o.length - 1]) o[o.length - 1] = c; else o.push(k); } return o; }
 const FN: Record<string, string> = { o: "Oswald", c: "Cinzel", s: "Kaushan Script", i: "Barlow Semi Condensed SemiBold" }, FW: Record<string, number> = { o: 700, c: 700, s: 400, i: 600 };
 const t = (x: number, y: number, s: string, u: number, f = "i", w = T, a = "start", x2 = "") => `<text x="${x}" y="${y}" font-family="${FN[f]}" font-weight="${FW[f]}" font-size="${u}" fill="${w}" text-anchor="${a}" ${x2}>${esc(s)}</text>`;
 const im = (n: string, x: number, y: number, w: number, h: number, r = 0, x2 = "") => `<image href="${G[n]}" x="${x}" y="${y}" width="${w}" height="${h}" ${r ? `transform="rotate(${r} ${x + w / 2} ${y + h / 2})"` : ""} ${x2}/>`;

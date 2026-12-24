@@ -3,10 +3,10 @@ import test from "node:test"; import assert from "node:assert/strict";
 import { svgKertas, htmlKertas, MAKS_BARIS, CID } from "../supabase/functions/kirim-nota-email/kertas.ts";
 import { susun, kirimSmtp } from "../supabase/functions/kirim-nota-email/surat.ts";
 const B = { id: 1, email: "a@b.co", nama: "Rina", no: "K1-004", kode: "ABCDE23456", total: 80000, tarikan: 8, cap: true, at: "2026-12-25T03:00:00Z", sampai: "2026-12-31T00:00:00Z",
-  hadiah: { poin: 30, nama: "Es teh" }, baris: [{ qty: 2, item: "TEH TARIK", varian: "14 oz", harga: 15000 }, { qty: 2, item: "MATCHA TEH TARIK", varian: "SIZE M", harga: 25000 }] };
+  hadiah: { poin: 30, nama: "1 minuman SIZE M gratis" }, baris: [{ qty: 2, item: "TEH TARIK", varian: "14 oz", harga: 15000 }, { qty: 2, item: "MATCHA TEH TARIK", varian: "SIZE M", harga: 25000 }] };
 test("isi nota tampil, ukuran SIZE bukan oz", () => {
   const { svg } = svgKertas(B); for (const x of ["PESANAN RINA", "SIAP DISERUPUT!", "Rp80.000", "8 TARIKAN KARTU", "ABCDE-23456", "Rp30.000"]) assert.ok(svg.includes(x), x);
-  assert.match(svg, /SIZE/); assert.doesNotMatch(svg + htmlKertas(B), /\boz\b/i);
+  assert.match(svg, /SIZE M</); assert.doesNotMatch(svg, />M( gratis)?\.?</); assert.doesNotMatch(svg + htmlKertas(B), /\boz\b/i);
 });
 test("nama dan menu jahat, emoji, sangat panjang", () => {
   const { svg } = svgKertas({ ...B, nama: '"><script>x</script>&😀', baris: [{ qty: 999, item: "<image href='http://x'/>\u0000" + "A".repeat(80), varian: "", opsi: "😀😀", harga: 9999999 }] });
