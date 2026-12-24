@@ -77,7 +77,7 @@
       if (G.j.fase === "buka" || G.j.fase === "selesai") return "Mencocokkan letak kapal…";
       if (G.j.fase === "jawab" && G.j.siapa !== G.aku) return "Peluru meluncur…";
     }
-    if (P().giliran !== mata()) return nama(P().giliran) + (G.mode === "komputer" ? " membidik…" : " sedang membidik…");
+    if (P().giliran !== mata()) return nama(P().giliran) + (G.mode === "komputer" ? " membidik…" : G.mode === "berdua" ? " menembak sesudah ini." : " sedang membidik…");
     if (sibuk) return "Peluru meluncur…";
     return bidik >= 0 ? "Sudah dibidik. Tekan Tembak." : "Giliranmu. Bidik satu petak.";
   }
@@ -364,7 +364,7 @@
   function guncang(e) { if (sepi() || !e.animate) return; e.animate([0, -5, 5, -4, 3, 0].map(function (x, i) { return { transform: "translate(" + x + "px," + (i % 2 ? 2 : 0) + "px)" }; }), { duration: 320 }); }
   function cipratan(t) { var u = Math.max(t.u, 26); fx("prk-byur", t.x, t.y, u, '<i class="prk-riak"></i><i class="prk-riak prk-riak2"></i><i class="prk-semburan"></i>' + sebar("prk-tetes", 9, 1.1, .7), 1100); }
   function ledakan(t, besar) { var u = Math.max(t.u, 26) * (besar ? 1.5 : 1); fx("prk-duar", t.x, t.y, u, '<i class="prk-kilat"></i>' + sebar("prk-api", besar ? 14 : 9, 1.25, 0) + ulang(3, function (i) { return '<i class="prk-asap" style="--x:' + (i - 1) * .4 + ";--w:" + i * 130 + 'ms"></i>'; }), 1700); }
-  function seruan(teks, t, kelas) { fx("prk-seru " + kelas, Math.min(Math.max(t.x, 70), innerWidth - 70), Math.max(t.y - t.u * .6, 70), t.u, "<b>" + teks + "</b>", 1100); }
+  function seruan(teks, t, kelas) { fx("prk-seru " + kelas, Math.min(Math.max(t.x, teks.length * 17), innerWidth - teks.length * 17 - 10), Math.max(t.y - t.u * .6, 70), t.u, "<b>" + teks + "</b>", 1100); }
   function terbang(dari, ke) {
     var e = fx("prk-peluru", 0, 0, 14, "", 2000), dx = ke.x - dari.x, dy = ke.y - dari.y, tinggi = Math.min(150, 60 + Math.hypot(dx, dy) * .22), kf = [], i, t;
     if (!e.animate) return Promise.resolve();
@@ -387,10 +387,13 @@
         if (p === m) R.Bunyi.bagus(); else R.Bunyi.salah();
         if (!sepi()) {
           guncang(b.el); ledakan(t, h.h === 2); seruan(h.h === 2 ? "Karam!" : "Duar!", t, "prk-seru" + h.h);
-          if (h.k) I.petak(G.n, I.armada(G.n)[h.k[0]].panjang, h.k[1], h.k[2]).forEach(function (x, k) { setTimeout(function () { if (hidup()) { ledakan(tengah(b.sel[x])); if (k % 2) cipratan(tengah(b.sel[x])); } }, 160 + k * 150); });
+          if (h.k) I.petak(G.n, I.armada(G.n)[h.k[0]].panjang, h.k[1], h.k[2]).forEach(function (x, k) {
+            b.sel[x].classList.add("prk-nanti"); // tanda silang menyusul setelah kapalnya oleng dan karam
+            setTimeout(function () { if (hidup()) ledakan(tengah(b.sel[x])); }, 120 + k * 110); setTimeout(function () { if (hidup()) cipratan(tengah(b.sel[x])); }, 1750 + k * 90);
+          });
         }
       }
-      return tunggu(sepi() ? 350 : h.h === 2 ? 1700 : 650).then(hidup);
+      return tunggu(sepi() ? 350 : h.h === 2 ? 2700 : 650).then(hidup);
     });
   }
   function nadaAir() { R.Bunyi.taruh(6); setTimeout(function () { R.Bunyi.taruh(1); }, 70); }
@@ -577,7 +580,7 @@
     var s = '<rect class="tu-air" width="320" height="180"/>', x, y;
     for (x = 0; x < 8; x++) for (y = 0; y < 4; y++) s += '<rect class="tu-petak" x="' + (8 + x * 38) + '" y="' + (14 + y * 38) + '" width="38" height="38"/>';
     kapal.forEach(function (k) { s += '<g transform="translate(' + (8 + k[1] * 38) + " " + (14 + k[2] * 38) + ") scale(.95)" + (k[3] ? " rotate(90) translate(0 -40)" : "") + '">' + GAMBAR[I.armada(10)[k[0]].id] + '</g>'; });
-    (tanda || []).forEach(function (t) { s += '<g transform="translate(' + (8 + t[0] * 38) + " " + (14 + t[1] * 38) + ') scale(.95)">' + TANDA[t[2]] + '</g>'; });
+    (tanda || []).forEach(function (t) { s += '<g transform="translate(' + (8 + t[0] * 38) + " " + (14 + t[1] * 38) + (t[2] === 3 ? ") translate(7 7) scale(.6)" : ") scale(.95)") + '">' + TANDA[t[2]] + '</g>'; });
     return '<svg viewBox="0 0 320 180" aria-hidden="true">' + s + (tambahan || "") + '</svg>';
   }
   var TUTOR = [
