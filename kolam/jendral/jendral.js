@@ -14,7 +14,7 @@
   var PANAH = { 3: [0, 1, 1, 2], 4: [0, 1, 2, 3] }; // sudut kanan bawah, kanan atas, kiri atas, kiri bawah: menyala saat giliran pemain ini
   var SERU = { tiga: "Tiga sama!", gandeng: "Gandeng!", urut: "Urut!", tembak: "Tembak 2!", pasang: "Sepasang!", empat: "Empat sama!" };
   var G = null;             // { s, level }
-  var view = "lobi", sibuk = false, sesi = 0, pilih = [], pesan = "", sah = [], elK = {}, elMeja, elTengah, elTangan, elKursi = [], hPetunjuk = 0;
+  var view = "lobi", sibuk = false, sesi = 0, pilih = [], pesan = "", sah = [], elK = {}, elMeja, elTengah, elTangan, elKursi = [], hPetunjuk = 0, lebarTangan = 0, tinggiTangan = 0;
   var tunggu = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   var diam = function () { return matchMedia("(prefers-reduced-motion: reduce)").matches; };
   var gerak = function () { return !diam() && !R.ringan(); };
@@ -54,7 +54,7 @@
     var s = G.s;
     if (s.giliran) return s.lewat[0] ? "Kamu lewat dulu. Ikut lagi di putaran berikutnya." : "Giliran " + nama(s.giliran);
     if (s.wajib >= 0) return "Giliranmu. Kamu pegang " + namaKartu(s.wajib) + ", jadi kamu yang membuka.";
-    return sah.length ? "Giliranmu" : "Giliranmu, tapi belum ada kartu yang bisa melawan. Tekan Lewat.";
+    return sah.length ? "Giliranmu" : "Belum ada kartumu yang bisa melawan. Tekan Lewat.";
   }
   function teksAlasan(a) {
     var M = G.s.meja, x = M ? HURUF[M.tinggi] : "";
@@ -62,7 +62,7 @@
       giliran: "Tunggu giliranmu dulu, ya.", lewat: "Kamu sudah lewat. Ikut lagi di putaran berikutnya.", kosong: "Pilih kartunya dulu, baru tekan Keluarkan.",
       wajib: "Putaran pertama dibuka dengan " + (G.s.wajib >= 0 ? namaKartu(G.s.wajib) : "") + (G.s.aturan.awalSatuan ? " saja." : "."),
       sepasang: "Sepasang tidak bisa keluar sendiri. Gandengkan dengan tiga sama.", empat: "Empat sama disimpan untuk menembak kartu 2.",
-      gandeng: "Pasangannya harus lebih kecil dari tiga samanya. Hanya 333 yang boleh membawa pasangan apa saja.",
+      gandeng: "Pasangannya harus lebih kecil dari tiga samanya, kecuali dibawa 333.",
       "urut-gambar": "Angkanya sudah urut, tapi gambarnya harus sama semua.", bentuk: "Susunan ini belum jadi. Coba satu kartu, tiga sama, gandeng, atau urut minimal 3 kartu.",
       gambar: M ? "Gambarnya harus " + gb(M.gambar) + ", sama dengan yang di meja." : "", rendah: "Masih kurang tinggi. Harus di atas " + x + ".",
       "rendah-2": "2 itu kartu tertinggi. Hanya empat kartu sama yang bisa menembaknya.", "bentuk-beda": "Susunannya harus sama dengan yang di meja.",
@@ -106,7 +106,7 @@
 
   /* ---------- meja ---------- */
   function bukaMain(baru) {
-    view = "main"; sesi++; sibuk = true; pilih = []; elK = {}; elKursi = [];
+    view = "main"; sesi++; sibuk = true; pilih = []; elK = {}; elKursi = []; lebarTangan = 0;
     if (location.hash !== "#main") { try { history.pushState(null, "", "#main"); } catch (e) { location.hash = "main"; } }
     var s = G.s, kursi = "", panah = "", i;
     for (i = 0; i < s.n; i++) kursi += '<li class="jd-kursi jd-k-' + TEMPAT[s.n][i] + '" data-p="' + i + '">' + (i ? '<span class="jd-muka-orang">' + pakai(LAWAN[pemainKe(i)].ikon, "") + "</span>" : "") +
@@ -152,14 +152,16 @@
     var a = urutTangan(), L = elTangan.clientWidth, cs = getComputedStyle(elTangan), kw = parseFloat(cs.getPropertyValue("--kw")), kt = kw * 1.4, n = a.length;
     var baris = n < 2 || (L - kw) / (n - 1) >= 27 ? 1 : 2, per = Math.ceil(n / baris), aktifEl = document.activeElement;
     Object.keys(elK).forEach(function (c) { if (a.indexOf(+c) < 0) { elK[c].remove(); delete elK[c]; } });
+    // Tinggi tangan tidak menyusut saat kartu berkurang, supaya tombol di bawahnya tidak bergeser di tengah permainan.
+    if (lebarTangan !== L) { lebarTangan = L; tinggiTangan = 0; }
+    var isi = kt + (baris - 1) * kt * .66; tinggiTangan = Math.max(tinggiTangan, isi); elTangan.style.height = Math.ceil(18 + tinggiTangan) + "px";
     a.forEach(function (c, i) {
       var e = elK[c];
       if (!e) { e = elK[c] = R.el("button", "jd-kartu"); e.type = "button"; e.dataset.c = c; e.innerHTML = '<span class="jd-dalam">' + muka(c) + "</span>"; } // muka = HTML dari kode, bukan data
       if (elTangan.children[i] !== e) elTangan.insertBefore(e, elTangan.children[i] || null);
       var b = Math.floor(i / per), k = i % per, m = b ? n - per : per, langkah = Math.min(kw * .82, m > 1 ? (L - kw) / (m - 1) : 0), x = (L - kw - langkah * (m - 1)) / 2 + k * langkah;
-      e.style.transform = "translate(" + x.toFixed(1) + "px," + (14 + b * kt * .66).toFixed(1) + "px) rotate(" + ((k - (m - 1) / 2) * .5).toFixed(2) + "deg)"; e.style.zIndex = i + 1;
+      e.style.transform = "translate(" + x.toFixed(1) + "px," + (14 + (tinggiTangan - isi) / 2 + b * kt * .66).toFixed(1) + "px) rotate(" + ((k - (m - 1) / 2) * .5).toFixed(2) + "deg)"; e.style.zIndex = i + 1;
     });
-    elTangan.style.height = Math.ceil(18 + kt + (baris - 1) * kt * .66) + "px";
     if (aktifEl && aktifEl !== document.activeElement && aktifEl.isConnected) aktifEl.focus({ preventScroll: true });
   }
   function segarTangan() {
@@ -176,7 +178,7 @@
     k.classList.toggle("jd-siap", siap); k.classList.toggle("jd-belum", !siap); // tetap bisa ditekan: alasannya dijelaskan
     l.disabled = !giliranku || !G.s.meja; l.classList.toggle("gold", giliranku && !!G.s.meja && !sah.length); l.classList.toggle("ghost", !l.classList.contains("gold"));
     app.querySelector('[data-aksi="petunjuk"]').disabled = !giliranku;
-    app.querySelector('[data-aksi="urutkan"]').textContent = atur().urut === "angka" ? "Urut gambar" : "Urut angka";
+    app.querySelector('[data-aksi="urutkan"]').textContent = atur().urut === "angka" ? "Urutkan gambar" : "Urutkan angka";
   }
   function segarKursi() {
     var s = G.s;
@@ -239,7 +241,7 @@
     // Putaran habis atau kartu seseorang habis: kursi dan tulisan giliran baru diganti sesudah geraknya selesai.
     tataTangan(); segarTangan(); elKursi[p].querySelector(".jd-jml span").textContent = G.s.tangan[p].length;
     if (!kk) { elKursi[p].classList.add("jd-lewat"); var t = elKursi[p].querySelector(".jd-tanda"); t.textContent = "Lewat"; t.hidden = false; }
-    elKursi[lama.giliran].classList.remove("jd-aktif");
+    elKursi[lama.giliran].classList.remove("jd-aktif"); id("jd-pesan").textContent = teks + ".";
     var urut = G.s.selesai.indexOf(p);
     R.umumkan(teks + "." + (h.habis ? " Kartu " + nama(p) + " habis." : "") + (h.pemenang >= 0 ? " Putaran dimenangkan " + nama(h.pemenang) + "." : ""));
     tunggu(gerak() ? jeda + 380 : 250).then(function () {
@@ -330,7 +332,7 @@
   var gbr = function (isi) { return '<svg viewBox="0 0 320 180" aria-hidden="true">' + isi + "</svg>"; }, panahT = function (x, y) { return '<path class="tu-panah" d="M' + x + " " + y + 'h26m-9-8l9 8-9 8"/>'; };
   var DAUN = I.GAMBAR.indexOf(I.CONFIG.daun);
   var TUTOR = [
-    { judul: "Adu tinggi, gambar sama", teks: "Pemegang 3 daun membuka. Giliran memutar ke kanan, dan tiap orang mengeluarkan satu kartu bergambar sama yang lebih tinggi. 3 paling kecil, 2 paling besar.",
+    { judul: "Adu tinggi, gambar sama", teks: "Pemegang 3 daun (kartu pertama di gambar) membuka. Giliran memutar ke kanan, dan tiap orang mengeluarkan satu kartu bergambar sama yang lebih tinggi. 3 paling kecil, 2 paling besar.",
       gambar: gbr(mini(34, 57, DAUN, 0) + panahT(86, 90) + mini(136, 57, DAUN, 2) + panahT(188, 90) + mini(238, 57, DAUN, 7)) },
     { judul: "Tidak punya? Lewat", teks: "Sekali lewat, kamu menunggu sampai putaran itu habis. Kalau semua yang lain lewat, pemilik kartu tertinggi menang putaran dan bebas memulai yang baru.",
       gambar: gbr(mini(137, 57, DAUN, 10) + '<text class="tu-kata" x="68" y="96">Lewat</text><text class="tu-kata" x="252" y="96">Lewat</text><text class="tu-kata" x="160" y="36">Lewat</text><circle class="tu-pilih" cx="160" cy="90" r="46"/>') },

@@ -1,7 +1,7 @@
 /* Jendral · meja kartu. Dasar dari ../kolam.css dan ../game-bersama/rangka.css. Gerak hanya transform/opacity.
    Muka kartu sama dengan Solitaire Kopitiam: krem, tinta gelap / merah, cap dua koi samar. Meja hijau kopitiam atau warna arena. */
 .gm-jendral{--jd-kertas:#FFFDF7;--jd-tinta:#1F2A25;--jd-merah:#B3262E;--jd-emas:#F2B544}
-.gm-jendral .app{gap:12px}
+.gm-jendral .app{gap:12px;overflow-x:clip}
 .jd-lambang{position:absolute}
 .jd-mainan,.jd-sisi{display:grid;gap:10px;min-width:0}
 .jd-mainan{scroll-margin-top:6px}
@@ -67,7 +67,7 @@
 @keyframes jd-sapu{25%{transform:scale(1.06)}100%{transform:translate(var(--dx),var(--dy)) rotate(24deg) scale(.25);opacity:0}}
 .jd-getar{animation:jd-getar .34s .2s linear}
 @keyframes jd-getar{20%{transform:translate(-4px,3px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-3px,-2px)}80%{transform:translate(2px,2px)}}
-.jd-seru{position:absolute;left:0;right:0;top:50%;margin:0;text-align:center;font:700 34px/1.05 var(--f-display);letter-spacing:.03em;text-transform:uppercase;color:var(--jd-emas);-webkit-text-stroke:7px #08301F;paint-order:stroke fill;opacity:0;pointer-events:none;z-index:5;text-wrap:balance}
+.jd-seru{position:absolute;left:0;right:0;top:68px;margin:0;text-align:center;font:700 34px/1.05 var(--f-display);letter-spacing:.03em;text-transform:uppercase;color:var(--jd-emas);-webkit-text-stroke:7px #08301F;paint-order:stroke fill;opacity:0;pointer-events:none;z-index:5;text-wrap:balance}
 .jd-seru.jd-besar{font-size:44px}
 .jd-seru.jd-muncul{animation:jd-seru 1.15s var(--gm-keluar) both}
 @keyframes jd-seru{0%{opacity:0;transform:translateY(10px) scale(.4) rotate(-8deg)}22%{opacity:1;transform:translateY(-22px) scale(1.12) rotate(-4deg)}70%{opacity:1;transform:translateY(-26px) scale(1) rotate(-4deg)}100%{opacity:0;transform:translateY(-52px) rotate(-4deg)}}
@@ -75,7 +75,7 @@
 @keyframes jd-lempar{0%{opacity:0;transform:rotate(0) scale(.8)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(200deg) scale(.8)}}
 
 /* ---------- kabar + tangan ---------- */
-.jd-kabar{display:grid;gap:1px;min-height:68px;align-content:center;text-align:center}
+.jd-kabar{display:grid;gap:1px;min-height:88px;align-content:center;text-align:center}
 .jd-lawan{margin:0;font:600 20px/1.2 var(--f-display);letter-spacing:.01em;text-wrap:balance}
 .jd-pesan{margin:0;line-height:1.35;color:var(--muted);text-wrap:balance}
 .jd-tangan{--kw:58px;position:relative;touch-action:manipulation;user-select:none;-webkit-user-select:none}
@@ -95,6 +95,7 @@
 .jd-kartu:focus-visible .jd-muka{outline:3px solid var(--r);outline-offset:1px}
 .jd-utama{display:grid;grid-template-columns:1fr 1.7fr;gap:10px}
 .jd-utama .btn{min-height:50px}
+.jd-sisi .gm-alat{grid-template-columns:1fr 1fr}
 .jd-utama .btn:disabled,.jd-sisi .gm-alat .btn:disabled,.jd-utama .jd-belum{opacity:.55}
 .jd-utama .jd-siap{animation:jd-siap .3s var(--gm-keluar)}
 @keyframes jd-siap{40%{transform:scale(1.04)}}
@@ -118,7 +119,7 @@
 .gm-tutor-gambar .tu-pilih{fill:none;stroke:var(--emas-tua);stroke-width:4}
 .gm-tutor-gambar .tu-panah{fill:none;stroke:var(--emas-tua);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 
-@media (max-width:359px){.jd-meja{--tw:50px}.jd-kursi{width:66px}.jd-tengah{left:70px;right:70px}.jd-tangan{--kw:50px}.jd-lawan{font-size:18px}.jd-kabar{min-height:62px}.jd-mainan,.jd-sisi{gap:8px}.gm-jendral .jd-seru.jd-besar{font-size:36px}}
+@media (max-width:359px){.jd-meja{--tw:50px}.jd-k-kanan,.jd-k-kiri{width:66px}.jd-tengah{left:70px;right:70px}.jd-tangan{--kw:50px}.jd-lawan{font-size:18px}.jd-kabar{min-height:84px}.jd-mainan,.jd-sisi{gap:8px}.gm-jendral .jd-seru{top:58px;font-size:28px}.gm-jendral .jd-seru.jd-besar{font-size:36px}}
 /* HP diputar: meja di kiri, tangan dan tombol di kanan */
 @media (orientation:landscape) and (max-height:520px){
   .gm-jendral .app{max-width:960px}
@@ -138,6 +139,6 @@
 }
 /* efek gerak (game-bersama/kosmetik.css): hanya bila kelas gm-ef-* ada di body */
 @media (prefers-reduced-motion:no-preference){
-html:not(.gm-ringan) .gm-ef-percik .jd-baru::after{content:"";position:absolute;inset:-14px;border-radius:18px;border:3px solid var(--jd-emas);pointer-events:none;animation:gm-ef-percik .6s ease-out .2s both}
+html:not(.gm-ringan) .gm-ef-percik .jd-baru::after{content:"";position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:3px solid var(--jd-emas);pointer-events:none;animation:gm-ef-percik .6s ease-out .2s both}
 html:not(.gm-ringan) .gm-ef-pendar .jd-set.jd-atas:not(.jd-sapu) .jd-muka{animation:gm-ef-pendar 1s ease-in-out infinite alternate}
 }
