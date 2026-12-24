@@ -829,3 +829,6 @@ label.sakelar{min-height:44px}label.sakelar input{width:28px;height:28px;flex:no
 .kc .cnt{font-size:14px}
 .lencana{font-size:14px;letter-spacing:.03em}
 @media (max-width:380px){nav.tabs button{font-size:14px;letter-spacing:-.01em}}
+/* air beriak (air.js): di atas cahaya latar, di bawah koi, tulisan, dan tombol */
+.hero-air .air-riak{position:absolute;inset:0;width:100%;height:100%;display:block;animation:air-muncul 1.2s ease-out both}
+@keyframes air-muncul{from{opacity:0}}
