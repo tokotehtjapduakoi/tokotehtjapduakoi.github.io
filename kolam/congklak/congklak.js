@@ -4,9 +4,14 @@
 (function () {
   "use strict";
   var R = window.GameRangka, I = window.CkInti, app = document.getElementById("app");
-  /* Arena + efek gerak: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). */
-  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".ck-papan",
-    grup: [{ kunci: "ck-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "ck-efek", daftar: KOS.EFEK } });
+  /* Set papan + arena + efek gerak: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). */
+  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Set papan mengganti biji dan bentuk lubang, arena mengganti warna papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".ck-papan",
+    grup: [{ kunci: "ck-set", awalan: "ck-set-", sebutan: "Set papan", daftar: [
+      { id: "kerikil", nama: "Kerikil Kolam", tingkat: "Bawaan", butuh: 0, efek: "Kerikil krem di lubang air." },
+      { id: "kopi", nama: "Biji Kopi", tingkat: "Bagus", butuh: 3, efek: "Biji kopi sangrai di papan kayu berlubang kotak." },
+      { id: "kerang", nama: "Kerang Gading", tingkat: "Langka", butuh: 30, efek: "Kerang asli congklak di papan ukir berlubang daun." }
+    ], contoh: function () { return '<b class="ck-lubang ck-contoh"><span class="ck-biji"><i></i><i></i><i></i></span></b><b class="ck-lubang ck-contoh"><span class="ck-biji"><i></i><i></i><i></i><i></i><i></i></span></b>'; } },
+      { kunci: "ck-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "ck-efek", daftar: KOS.EFEK } });
   var K_SIMPAN = "ck-simpan", K_REKOR = "ck-rekor", K_TUTOR = "ck-tutor", K_CEPAT = "ck-cepat";
   var LEVEL = { mudah: "Mudah", sedang: "Sedang", sulit: "Sulit" };
   var G = null;            // { mode: "komputer"|"berdua", level, state, riwayat: [] }
@@ -142,6 +147,20 @@
     var pop = function (e) { if (!R.ringan() && e.animate) e.animate([{ transform: "scale(1.07)" }, { transform: "scale(1)" }], { duration: 200, easing: "cubic-bezier(.16,1,.3,1)" }); };
     var tombol = app.querySelector('[data-aksi="lewati"]'); if (tombol) tombol.hidden = nTaruh < 12;
     tangan.style.transitionDuration = "0ms"; pindah(jejak[0].dari); tangan.classList.add("ck-nampak");
+    // Biji yang tampak jatuh ke lubang dan terbang ke lumbung. Hanya hiasan: tidak ditunggu, dilewati di mode ringan.
+    var biji = function (x, y, gerak, lama, tunda) {
+      if (R.ringan() || !papan.animate) return;
+      var b = R.el("span", "ck-biji ck-terbang"); b.setAttribute("aria-hidden", "true"); b.innerHTML = "<i></i>"; b.style.left = x + "px"; b.style.top = y + "px"; papan.append(b);
+      b.animate(gerak, { duration: lama, delay: tunda || 0, easing: "cubic-bezier(.4,0,.5,1)", fill: "both" }).onfinish = function () { b.remove(); };
+    };
+    var riak = function (e, kelas) { if (R.ringan()) return; var c = R.el("span", "ck-riak " + (kelas || "")); c.setAttribute("aria-hidden", "true"); e.append(c); setTimeout(function () { c.remove(); }, 700); };
+    var jatuh = function (i) { biji(pusat[i][0], pusat[i][1], [{ transform: "translateY(-30px) scale(1.5)", opacity: 1 }, { transform: "translateY(3px) scale(1.1)", opacity: 1, offset: .75 }, { transform: "none", opacity: 0 }], 240); if (d > 100) riak(els[i]); };
+    var tembak = function (j) { // biji dari dua lubang melengkung ke lumbung, paling banyak dua belas
+      var ke = pusat[I.LUMBUNG[p]], m = Math.min(12, j.n), i;
+      riak(els[j.ke], "ck-letus"); riak(els[j.lawan], "ck-letus");
+      for (i = 0; i < m; i++) { var a = pusat[i ? j.lawan : j.ke], dx = ke[0] - a[0], dy = ke[1] - a[1], s = (i % 3 - 1) * 26;
+        biji(a[0], a[1], [{ transform: "scale(1)", opacity: 1 }, { transform: "translate(" + (dx * .45 + s) + "px," + (dy * .45 - 26) + "px) scale(2) rotate(160deg)", opacity: 1, offset: .5 }, { transform: "translate(" + dx + "px," + dy + "px) scale(1.2) rotate(320deg)", opacity: 1 }], 430, i * 15); }
+    };
     var k = 0, dalam = 0, n = 0;
     function satu() {
       if (lewati || tanda !== sesi || n >= jejak.length) { tangan.classList.remove("ck-nampak"); if (tombol) tombol.hidden = true; return Promise.resolve(); }
@@ -152,10 +171,10 @@
       }
       if (j.jenis === "taruh") {
         pindah(j.ke);
-        return tunggu(d).then(function () { if (tanda !== sesi) return; l[j.ke]++; dalam--; isi(j.ke, l[j.ke]); tangan.textContent = dalam; R.Bunyi.taruh(k++); pop(els[j.ke]); return satu(); });
+        return tunggu(d).then(function () { if (tanda !== sesi) return; l[j.ke]++; dalam--; isi(j.ke, l[j.ke]); tangan.textContent = dalam; R.Bunyi.taruh(k++); pop(els[j.ke]); jatuh(j.ke); return satu(); });
       }
       // tembak
-      els[j.ke].classList.add("ck-tembak"); els[j.lawan].classList.add("ck-tembak"); R.Bunyi.bagus(); tangan.classList.remove("ck-nampak");
+      els[j.ke].classList.add("ck-tembak"); els[j.lawan].classList.add("ck-tembak"); tembak(j); R.Bunyi.bagus(); tangan.classList.remove("ck-nampak");
       return tunggu(620).then(function () {
         if (tanda !== sesi) return;
         els[j.ke].classList.remove("ck-tembak"); els[j.lawan].classList.remove("ck-tembak");
