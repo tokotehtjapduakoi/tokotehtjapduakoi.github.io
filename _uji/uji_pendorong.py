@@ -111,7 +111,7 @@ def bagian_tampilan(br):
 def bagian_semua(br):
     for g in ("balik-kartu cangkulan catur congklak dam empat-sejajar gaple jendral juragan-mahakam lima-lampion ludo pasangan perang-kapal petak-kolam solitaire sudoku ular-tangga warna-kedai").split():
         k = dict(cap=0, nota=2); pg = buka(br, g, 320, 568, "light", k); tampilan(pg); n = pg.locator("[data-kos]").count()
-        pg.locator("[data-kos]").nth(3).click(); rapi(pg, f"4-{g}", "dialog[open]"); cek(n >= 6 and pg.locator("[data-kos][aria-disabled]").count() == 0 and re.search(r"(gm|ct)-a-daun", badan(pg)) and not pg.galat, f"{g}: semua terbuka, bisa dipilih, 0 galat {pg.galat[:2]}"); pg.context.close()
+        pg.locator("[data-kos=daun]").click(); rapi(pg, f"4-{g}", "dialog[open]");  # urutan kelompok berbeda per game, jadi dipilih lewat namanya cek(n >= 6 and pg.locator("[data-kos][aria-disabled]").count() == 0 and re.search(r"(gm|ct)-a-daun", badan(pg)) and not pg.galat, f"{g}: semua terbuka, bisa dipilih, 0 galat {pg.galat[:2]}"); pg.context.close()
     for g in ("dam", "catur"):  # jawaban server datang sesudah dialog dibuka
         k = dict(cap=0, nota=2, lambat=True); pg = buka(br, g, 390, 844, "dark", k); tampilan(pg); awal = pg.locator("[data-kos][aria-disabled]").count(); pg.locator("[data-kos]").nth(2).focus(); k["lambat"] = False
         at = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=2)).isoformat()

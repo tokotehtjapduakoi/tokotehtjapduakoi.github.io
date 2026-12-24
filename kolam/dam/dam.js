@@ -124,7 +124,7 @@
   /* ---------- papan ---------- */
   function dorong() { if (location.hash !== "#main") { try { history.pushState(null, "", "#main"); } catch (e) { location.hash = "main"; } } }
   function bukaMain() {
-    view = "main"; sesi++; sibuk = false;
+    view = "main"; sesi++; window.scrollTo(0, 0); // lobi yang panjang tidak meninggalkan papan dalam keadaan tergulir sibuk = false;
     dorong();
     var isi = "", sq, jauh = G.mode === "jauh";
     for (sq = 0; sq < 64; sq++) isi += ((sq >> 3) + sq) & 1 ? '<button type="button" class="dm-sel" data-s="' + lihat(sq) + '"></button>' : '<i class="dm-terang" aria-hidden="true"></i>';
