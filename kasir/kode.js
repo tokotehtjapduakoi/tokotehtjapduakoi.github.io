@@ -31,8 +31,8 @@ function teksNotaToko({no,lines,total,kode}){
   const baris=(lines||[]).map(l=>`${l.qty}× ${l.item} ${l.variant}`).join(", ");
   const kepala=`Halo Tjap Dua Koi! Nota saya ${no||"nota baru"} · ${baris} · ${rp(total)}.`;
   return Number(total)>0&&kode?kepala+"\nTarik kartu koi: "+urlKlaim(kode):kepala}
-// Nomor antrean = urutan nota harian (K261125-007 -> 7). Nota uji/antre offline: null.
-const antrean=no=>{const m=/^K\d{6}-(\d+)$/.exec(String(no||""));return m?parseInt(m[1],10):null};
+// Nomor antrean = urutan nota harian per cabang (K261125-007 -> 7; awalan = kode cabang). Nota uji/antre offline: null.
+const antrean=no=>{const m=/^[A-Z0-9]{1,3}\d{6}-(\d+)$/.exec(String(no||""));return m?parseInt(m[1],10):null};
 const linkWaToko=teks=>`https://wa.me/${(g.KASIR_CONFIG||{}).waNomor||""}?text=${encodeURIComponent(teks)}`;
 const waNomorAda=()=>!!((g.KASIR_CONFIG||{}).waNomor);
 // Uang yang biasa diberikan pembeli: total dibulatkan ke atas ke 5rb, 10rb, 20rb, 50rb, 100rb (tanpa yang sama dengan uang pas), maks 4.

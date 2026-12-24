@@ -180,6 +180,7 @@ def test_tabel_tidak_bisa_dibaca_langsung_dan_fungsi_dalam_tertutup(t):
 
 
 def test_batal_mengembalikan_keadaan(t):
+    t.db.sql((AKAR / "kasir" / "batal-cabang-c2.sql").read_text(encoding="utf-8"))  # C2 dibatalkan dulu (bergantung pada C1)
     t.db.sql((AKAR / "kasir" / "batal-cabang-c1.sql").read_text(encoding="utf-8"))
     assert t.db.sql("select to_regclass('public.pos_cabang'), to_regclass('public.kk_staff_cabang')") == [(None, None)]
     assert t.db.sql("select count(*) from information_schema.columns where table_name in ('pos_devices', 'booth_devices') "
