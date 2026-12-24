@@ -163,7 +163,21 @@
   // 252 = 42*6: angka >= 252 dibuang supaya tiap sisi tepat 1/6
   function daduAcak() { const b = new Uint8Array(1); do globalThis.crypto.getRandomValues(b); while (b[0] >= 252); return 1 + (b[0] % 6); }
 
-  const api = { CONFIG, RUMAH, KANDANG, KURSI, AMAN, LINTAS, LORONG, petak, letak, aman, mulai, langkahSah, jalur, korban, lempar, jalan, bahaya, pilih, diRumah, peringkat, cekState, rng, dadu, daduAcak };
+  // Aturan untuk ruang banyak HP (../game-bersama/daring-ramai.js). Satu langkah = satu angka: 1..6 = hasil dadu, 10..13 = bidak 0..3 jalan.
+  const daring = {
+    mulai: (n) => mulai(Array.from({ length: n }, () => ({ jenis: "orang" }))),
+    giliran: (s) => (s.selesai ? -1 : s.giliran),
+    langkah(s, l) {
+      if (!Number.isInteger(l) || (s.dadu == null ? l < 1 || l > 6 : l < 10 || l > 13)) throw new Error("Langkah tidak dikenal");
+      return s.dadu == null ? lempar(s, l).s : jalan(s, l - 10).s;
+    },
+    // permintaan pemain: "lempar" (angkanya tetap diacak wasit) atau 10 + nomor bidak
+    niat(s, x) { if (s.dadu == null) return x === "lempar" ? daduAcak() : null; return langkahSah(s, s.giliran, s.dadu).some((b) => x === 10 + b) ? x : null; },
+    otomatis: (s) => (s.dadu == null ? daduAcak() : 10 + pilih(s, "sedang")),
+    jeda: (l) => (l < 10 ? 1300 : 1900),   // lama gerak di layar: dadu berputar, atau bidak meloncat
+  };
+
+  const api = { daring, CONFIG, RUMAH, KANDANG, KURSI, AMAN, LINTAS, LORONG, petak, letak, aman, mulai, langkahSah, jalur, korban, lempar, jalan, bahaya, pilih, diRumah, peringkat, cekState, rng, dadu, daduAcak };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.LudoInti = api;
 })(typeof window !== "undefined" ? window : globalThis);
