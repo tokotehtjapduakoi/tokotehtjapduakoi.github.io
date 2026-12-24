@@ -28,3 +28,21 @@ test("frame lain (strip, 4R, kartu) juga memakai piksel kamera dan muat di kanva
   }
   assert.match(baca("booth.js"), /skalaTajam\(tataSesi\(\),S\.shots,1\)/);
 });
+test("foto penuh dicek otomatis: berhenti setelah 3 kali gagal, tidak diulang setelah lolos", () => {
+  const isi = {}, k = { localStorage: { getItem: x => isi[x] ?? null, setItem: (x, v) => { isi[x] = v; } }, navigator: {}, console, ImageCapture: function () {}, BoothInti: w.BoothInti };
+  k.window = k; vm.createContext(k); vm.runInContext(baca("kamera.js"), k);
+  const K = k.BoothKamera; assert.equal(K.perluCek(), true);
+  isi["booth.fotoPenuh"] = "-2"; assert.equal(K.perluCek(), true);
+  isi["booth.fotoPenuh"] = "-3"; assert.equal(K.perluCek(), false);
+  isi["booth.fotoPenuh"] = "1"; assert.equal(K.perluCek(), false);
+});
+test("batas ukuran foto penuh tidak mengurangi ketajaman desain mana pun", async () => {
+  const batas = n => Number(baca("kamera.js").match(/sisiMaks=n=>n>2\?(\d+):(\d+)/)[n > 2 ? 1 : 2]);
+  await S.muatDaftar();
+  const semua = S.URUT.flatMap(j => ["v", "h"].flatMap(a => [58, 80].map(mm => [S.tata(j, a, mm), 2])));
+  for (const n of w.BoothInti.LAYOUT_URUT) if (n !== "receipt") semua.push([w.BoothInti.tataLetak(n), 1]);
+  for (const [L, min] of semua) for (const tegak of [false, true]) {
+    const px = m => { const f = tegak ? { width: m * .75, height: m } : { width: m, height: m * .75 }, s = L.slots[0]; return Math.min(S.skalaTajam(L, L.slots.map(() => f), min), f.width / s.w, f.height / s.h); };
+    assert.ok(px(batas(L.slots.length)) >= px(4032) * .9, `${L.w}x${L.h} isi ${L.slots.length}`);
+  }
+});
