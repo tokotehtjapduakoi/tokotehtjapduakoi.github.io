@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-const baca = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
+const baca = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const TANGAN = +(process.env.TANGAN || 24);
 let db, M;
 
@@ -98,7 +98,7 @@ test("1 orang + 3 komputer: bandar orang, 1 kredit, langkah berjeda dan tidak do
   try {
     const r = await room(3);
     await assert.rejects(rpc(M[0], "mh_room_start", r.id), /kredit/);
-    await db.query("insert into mj_passes(member_id, game, method, status) values ($1, 'mahjong4', 'kode', 'aktif')", [M[0]]);
+    await db.query("insert into mj_passes(id, member_id, game, via, status) values (gen_random_uuid(), $1, 'mahjong4', 'kode', 'aktif')", [M[0]]);
     await rpc(M[0], "mh_room_start", r.id);
     assert.equal(await nilai("select count(*)::int from mj_passes where used_room = $1", r.id), 1);
     await tangan(r.id, 0, [...ACAK, "w1"]);
@@ -226,7 +226,7 @@ test("room tanpa komputer: tidak pernah disentuh komputer", async () => {
   await assert.rejects(rpc(M[0], "mh_room_leave", r.id), /sedang main/);
 });
 
-test(`simulasi ${TANGAN} tangan, 1 orang + 3 komputer: tidak macet, ubin utuh, bayaran nol, menang sah`, async (t) => {
+test(`simulasi ${TANGAN} tangan, 1 orang + 1 sampai 3 komputer: tidak macet, ubin utuh, bayaran nol, menang sah`, async (t) => {
   // Kocokan berbenih supaya gagal bisa diulang. Hanya di database uji.
   const asli = await nilai("select pg_get_functiondef('mh__deal(uuid)'::regprocedure)");
   await db.exec(asli.replace("gen_random_uuid()", "random()"));
@@ -235,7 +235,7 @@ test(`simulasi ${TANGAN} tangan, 1 orang + 3 komputer: tidak macet, ubin utuh, b
   try {
     for (let ronde = 0; ronde < Math.ceil(TANGAN / 4); ronde++) {
       await db.exec(`delete from mh_rooms; select setseed(${(ronde + 1) / 1000})`);
-      const r = await room(3, [0, 0, 1, 3][ronde % 4]);
+      const r = await room([3, 3, 3, 3, 2, 1][ronde % 6], [0, 0, 1, 3][ronde % 4]);   // 2 dan 1 komputer: aturan Sanma
       let v = await rpc(M[0], "mh_room_start", r.id), langkah = 0, tanganKe = 0;
       const penuh = JSON.stringify((await semuaUbin(r.id)).sort((a, b) => a.t < b.t ? -1 : 1));
       while (v.room.status === "main") {
@@ -298,7 +298,7 @@ const potret = async (d) => JSON.stringify([
 
 test("komputer.sql = setup.sql, boleh diulang; batal-komputer.sql mengembalikan yang lama", async (t) => {
   let lama = null;   // setup.sql sebelum ada komputer, dari riwayat git
-  try { lama = execFileSync("git", ["show", "02f6c44:mahjong/setup.sql"], { cwd: new URL("..", import.meta.url), encoding: "utf8", maxBuffer: 1e8 }); } catch { t.diagnostic("riwayat git tidak ada: perbandingan dengan versi lama dilewati"); }
+  try { lama = execFileSync("git", ["show", "02f6c44:mahjong/setup.sql"], { cwd: new URL("..", import.meta.url), encoding: "utf8", maxBuffer: 1e8 }).replace(/\r\n/g, "\n"); } catch { t.diagnostic("riwayat git tidak ada: perbandingan dengan versi lama dilewati"); }
   const d = await buat(lama ?? baca("mahjong/setup.sql")), awal = await potret(d);
   if (!lama) await d.exec(baca("mahjong/batal-komputer.sql"));
   const dulu = lama ? awal : await potret(d);
