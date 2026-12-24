@@ -1,0 +1,103 @@
+/* Silang Bulat Koi · papan. Dasar dari ../kolam.css dan ../game-bersama/rangka.css.
+   Bidak = cup teh (pemain 1) dan daun teratai (pemain 2), digambar di silang.js. Semua gerak memakai transform/opacity. */
+.gm-silang{--sb-tinta:#1B1B1B;--sb-merah:#B3262E;--sb-krim:#FBF3DF;--sb-teh:#C8742B;--sb-daun:#5FB26A;--sb-daun2:#2E6B3A;--sb-bunga:#F2A7B8;
+  --sb-alas:color-mix(in srgb,var(--gm-air) 26%,var(--paper));--sb-garis:color-mix(in srgb,var(--ink) 55%,transparent)}
+.gm-silang .app{gap:12px}
+.sb-meja{display:grid;gap:12px;min-width:0}
+
+.sb-status{margin:0;display:grid;gap:2px;min-height:3em}
+.sb-status span{font:600 14px/1.3 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sb-status b{font:600 18px/1.25 var(--f-display);letter-spacing:.03em;text-wrap:balance}
+.sb-pesan{margin:0;min-height:1.4em;line-height:1.4;color:var(--muted)}
+
+/* papan: garis = celah antar kotak */
+.sb-bingkai{width:min(100%,400px,calc(100dvh - 380px));min-width:240px;margin-inline:auto;background:var(--ar-bingkai,var(--paper));border:var(--garis);border-radius:14px;box-shadow:var(--bayang);
+  padding:8px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.sb-papan{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);gap:3px;background:var(--ar-garis,var(--sb-garis));border-radius:8px;overflow:hidden}
+.sb-sel{position:relative;aspect-ratio:1;min-width:0;padding:0;border:0;border-radius:0;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;background:var(--ar-alas,var(--sb-alas))}
+.sb-sel[aria-disabled="true"]{cursor:default}
+.sb-sel svg{position:absolute;inset:12%;width:76%;height:76%;display:block;overflow:visible;transform-origin:50% 100%;pointer-events:none}
+@media (hover:hover){.sb-sel[aria-disabled="false"]:hover{background:color-mix(in srgb,var(--emas) 30%,var(--ar-alas,var(--sb-alas)))}}
+.sb-sel[aria-disabled="false"]:active{background:color-mix(in srgb,var(--emas) 45%,var(--ar-alas,var(--sb-alas)))}
+.sb-sel:focus-visible{outline-offset:-4px;z-index:2}
+
+/* bidak */
+.sb-c-sedotan{fill:none;stroke:var(--sb-merah);stroke-width:2.6;stroke-linecap:round}
+.sb-c-badan{fill:var(--sb-krim);stroke:var(--sb-tinta);stroke-width:2;stroke-linejoin:round}
+.sb-c-teh{fill:var(--sb-teh)}
+.sb-c-tutup{fill:var(--sb-merah);stroke:var(--sb-tinta);stroke-width:2}
+.sb-c-kilau{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;opacity:.5}
+.sb-d-daun{fill:var(--sb-daun);stroke:var(--sb-tinta);stroke-width:2;stroke-linejoin:round}
+.sb-d-urat{fill:none;stroke:var(--sb-daun2);stroke-width:1.6;stroke-linecap:round}
+.sb-d-bunga{fill:var(--sb-bunga);stroke:var(--sb-tinta);stroke-width:1.6}
+.sb-d-sari{fill:#F2B544}
+
+/* langkah terakhir, petunjuk */
+.sb-akhir::after,.sb-petunjuk::after{content:"";position:absolute;inset:6%;border-radius:14%;pointer-events:none}
+.sb-akhir::after{border:2.5px solid var(--emas)}
+.sb-petunjuk::after{border:3px dashed var(--emas);animation:sb-kedip .8s ease-in-out 4 alternate}
+@keyframes sb-kedip{from{opacity:1}to{opacity:.35}}
+/* bidak jatuh memantul + riak air di kotaknya */
+.sb-baru svg{animation:sb-jatuh .62s cubic-bezier(.3,0,.5,1) both}
+@keyframes sb-jatuh{0%{transform:translateY(-130%) scale(.9,1.1);opacity:0}38%{transform:translateY(0) scale(1.18,.78);opacity:1}55%{transform:translateY(-22%) scale(.95,1.06)}72%{transform:translateY(0) scale(1.08,.92)}86%{transform:translateY(-6%)}100%{transform:none}}
+.sb-riak{position:absolute;inset:18%;border-radius:50%;border:3px solid color-mix(in srgb,var(--emas) 80%,#fff);opacity:0;pointer-events:none;animation:sb-riak .7s ease-out .2s both}
+@keyframes sb-riak{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+/* ronde dimenangkan: bidak melompat bergiliran, garis emas memanjang */
+.sb-menyala{z-index:1}
+.sb-menyala svg{animation:sb-nyala .75s ease-out calc(var(--k,0) * 140ms + 250ms) both;transform-origin:50% 50%}
+@keyframes sb-nyala{0%{transform:scale(1)}40%{transform:scale(1.3) rotate(-8deg);filter:brightness(1.35)}70%{transform:scale(1.1) rotate(6deg)}100%{transform:scale(1.14);filter:brightness(1.15)}}
+.sb-garis{position:absolute;z-index:3;height:10px;margin-top:-5px;border-radius:5px;background:var(--emas);box-shadow:0 0 0 2px var(--sb-tinta),0 0 14px 4px rgb(233 190 85 / .7);pointer-events:none;
+  transform-origin:0 50%;transform:rotate(var(--putar,0rad)) scaleX(1);opacity:.92;animation:sb-garis .45s var(--gm-keluar) both}
+@keyframes sb-garis{from{transform:rotate(var(--putar,0rad)) scaleX(0);opacity:0}}
+
+/* pemain + skor ronde */
+.sb-sisi{display:grid;gap:10px;min-width:0;align-content:start}
+.sb-pemain{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sb-pemain li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;column-gap:8px;align-items:center;padding:6px 10px 6px 8px;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:12px;min-width:0}
+.sb-pemain svg{width:34px;height:34px;grid-row:1 / 3;overflow:visible}
+.sb-pemain b{font:600 16px/1.2 var(--f-display);overflow-wrap:anywhere}
+.sb-pemain span{grid-column:2;font-size:14px;line-height:1.2;color:var(--muted)}
+.sb-pemain em{grid-column:3;grid-row:1 / 3;font:700 30px/1 var(--f-display);font-style:normal;font-variant-numeric:tabular-nums;color:var(--emas)}
+.sb-pemain li.sb-aktif{border-color:var(--emas);background:color-mix(in srgb,var(--emas) 16%,transparent)}
+.sb-naik em{animation:sb-naik .7s var(--gm-keluar) .5s both}
+@keyframes sb-naik{0%{transform:scale(1)}40%{transform:scale(1.9) rotate(-8deg)}100%{transform:none}}
+@media (max-width:360px){.sb-pemain li{grid-template-columns:26px minmax(0,1fr) auto;column-gap:6px;padding:6px}.sb-pemain svg{width:26px;height:26px}.sb-pemain b{font-size:15px;overflow-wrap:break-word}.sb-pemain em{font-size:26px}
+  .sb-pemain span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.sb-pemain li{position:relative}}
+.sb-lanjut{display:grid}
+.sb-lanjut[hidden]{display:none}
+
+.gm-alat .btn[aria-pressed="true"]{background:var(--emas);color:var(--hitam)}
+.gm-alat .btn:disabled{opacity:.5;cursor:default}
+.sb-atur{display:grid;gap:8px}
+.sb-atur p{margin:4px 0 0;font:600 16px/1.3 var(--f-body)}
+
+/* momen juara: bidak pemenang naik satu kali */
+.sb-terbang{position:fixed;bottom:-70px;width:46px;height:46px;z-index:59;pointer-events:none;animation:sb-terbang 2.6s ease-in both}
+.sb-terbang svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 10px rgb(255 200 110 / .6))}
+@keyframes sb-terbang{0%{transform:translateY(0) rotate(0);opacity:0}12%{opacity:1}80%{opacity:1}100%{transform:translateY(-118vh) rotate(var(--goyang,10deg));opacity:0}}
+
+/* gambar tutorial */
+.gm-tutor-gambar .tu-alas{fill:var(--sb-alas);stroke:var(--sb-garis);stroke-width:2}
+.gm-tutor-gambar .tu-g{fill:none;stroke:var(--sb-garis);stroke-width:2}
+.gm-tutor-gambar .tu-pilih{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-dasharray:5 5}
+.gm-tutor-gambar .tu-garis{fill:none;stroke:var(--emas);stroke-width:7;stroke-linecap:round;opacity:.85}
+.gm-tutor-gambar .tu-ronde{fill:var(--sb-alas);stroke:var(--sb-garis);stroke-width:2}
+
+/* HP diputar / layar pendek dan lebar: papan di kiri, pemain dan tombol di kanan */
+@media (orientation:landscape) and (max-height:520px){
+  .gm-silang .app{max-width:900px}
+  .sb-meja{grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}
+  .sb-bingkai{grid-column:1;grid-row:1 / 4;width:calc(100dvh - 100px);min-width:236px;margin:0}
+  .sb-status,.gm-silang .gm-hasil,.sb-sisi{grid-column:2}
+  .sb-status{min-height:0}
+}
+
+.gm-ringan .sb-baru svg,.gm-ringan .sb-menyala svg,.gm-ringan .sb-garis,.gm-ringan .sb-naik em,.gm-ringan .sb-petunjuk::after{animation:none}
+.gm-ringan .sb-riak{display:none}
+@media (prefers-reduced-motion:reduce){.sb-baru svg,.sb-menyala svg,.sb-garis,.sb-naik em,.sb-petunjuk::after{animation:none}.sb-riak,.sb-terbang{display:none}}
+
+/* efek gerak (game-bersama/kosmetik.css): hanya bila kelas gm-ef-* ada di body */
+@media (prefers-reduced-motion:no-preference){
+html:not(.gm-ringan) .gm-ef-percik .sb-baru::before{content:"";position:absolute;inset:30%;border-radius:50%;border:2px solid var(--emas);opacity:1;pointer-events:none;animation:gm-ef-percik .6s ease-out both}
+html:not(.gm-ringan) .gm-ef-pendar .sb-akhir::after{animation:gm-ef-pendar 1s ease-in-out infinite alternate}
+}
