@@ -13,7 +13,7 @@
 .dm-kode-form label{grid-column:1 / -1;font:600 16px var(--f-body)}
 .dm-kode-form input.txt{font:700 24px var(--f-mono,monospace);letter-spacing:.28em;text-align:center;min-width:0}
 .dm-kode-form p{grid-column:1 / -1;color:var(--muted)}
-.dm-kode-form p.err{color:var(--dm-merah)}
+.dm-kode-form p.err{color:color-mix(in srgb,var(--dm-merah) 70%,var(--ink))}
 .dm-kode-besar{text-align:center;font:700 52px/1.1 var(--f-mono,monospace);letter-spacing:.22em;padding:14px 0 14px .22em;
   border:var(--garis);border-radius:14px;background:var(--paper);color:var(--ink);user-select:all;-webkit-user-select:all}
 .dm-ruang .g-pemuat{justify-content:center}
