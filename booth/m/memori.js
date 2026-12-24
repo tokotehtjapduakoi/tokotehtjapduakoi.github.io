@@ -9,13 +9,13 @@ const en=/(^|[?&])lang=en\b/i.test(location.search||"");
 /* Tautan cabut izin hanya untuk tamu yang mengizinkan tampil di TV/IG (?tampil=1 dari QR booth). */
 const tampilTv=/(^|[?&])tampil=1\b/.test(location.search||"");
 const G=window.Gerak||{stempel(){},centang(){},toast(){},getar(){},layar(){}};
-const T=en?{tidak:"This memory can't be found",tidakIsi:"Check that the QR was scanned completely.",habis:"This memory has expired",
+const T=en?{tunggu:"Your photo is on its way",tungguIsi:"Just taken? The booth is still sending it. This page checks again by itself.",tidak:"This memory can't be found",tidakIsi:"Check that the QR was scanned completely.",habis:"This memory has expired",
   habisIsi:"Memories are stored for a limited time, then deleted for your privacy.",cabut:"This memory is no longer available",cabutIsi:"Our shop has withdrawn this memory. Ask our crew if you need help.",sinyal:"Your connection dropped. Try again once you are back online.",
   galat:"Couldn't open the memory",cobaLagi:"Try again",fotoGagal:"The photo hasn't loaded yet.",foto:"Download photo",video:"Download motion",putar:"Replay",bagikan:"Share",
   disalin:"Link copied",sampai:"Available until",gerak:"Motion Memory",judul:"Your memory",simpan:"Save it before",lama:n=>`Photos are stored for ${n} day${n>1?"s":""}, then deleted automatically. Download yours soon.`,langkah:["Download the photo","Share with friends","Come back for more tea"],ke:"Visit our shop site",hidup:"Your photo, moving",fotonya:"Your photo",rekam:"Record & share",merekam:n=>`Recording… ${n}`,rekamOk:"Saved. Post it and tag @tokoteh.tjapduakoi",rekamGagal:"Couldn't record on this phone. Download the motion video instead.",
   emJudul:"Send it to your email",emIsi:"Handy if you lose this page. We only use the address to send this photo.",emAlamat:"Email address",emKirim:"Send",emTebak:"Did you mean",emSalah:"That email looks incomplete. Example: name@gmail.com",emJalan:"Sending…",emOk:"Sent. Check your inbox, then the spam folder if it isn't there.",emBatas:"This photo can't be emailed any more. Please download it here.",emGagal:"Not sent yet. Check your connection and try again.",
   judulRekam:"A memory at Tjap Dua Koi",fotoHabis:"The photo has been deleted automatically. Your motion video is kept until",lamaVideo:n=>`The motion video is kept for ${n} days so your print keeps moving.`,privasi:"Anyone with this link can see this memory. Share it only with people you trust."}
- :{tidak:"Kenangan tidak ditemukan",tidakIsi:"Pastikan QR terpindai utuh.",habis:"Kenangan ini sudah kedaluwarsa",
+ :{tunggu:"Fotonya masih di jalan",tungguIsi:"Baru difoto? Booth-nya masih mengirim. Halaman ini cek lagi sendiri.",tidak:"Kenangan tidak ditemukan",tidakIsi:"Pastikan QR terpindai utuh.",habis:"Kenangan ini sudah kedaluwarsa",
   habisIsi:"Kenangan disimpan terbatas lalu dihapus untuk menjaga privasimu.",cabut:"Kenangan ini sudah tidak tersedia",cabutIsi:"Kenangan ini sudah ditarik oleh toko. Tanya kru kami kalau butuh bantuan.",sinyal:"Sinyalmu putus. Coba lagi saat internet sudah tersambung.",
   galat:"Kenangan gagal dibuka",cobaLagi:"Coba lagi",fotoGagal:"Fotonya belum termuat.",foto:"Unduh foto",video:"Unduh video gerak",putar:"Putar ulang",bagikan:"Bagikan",
   disalin:"Tautan disalin",sampai:"Tersedia sampai",gerak:"Motion Memory",judul:"Kenanganmu",simpan:"Simpan sebelum",lama:n=>`Foto tersimpan ${n} hari, lalu dihapus otomatis. Segera unduh.`,langkah:["Unduh fotonya","Bagikan ke teman","Mampir lagi, seduh lagi"],ke:"Lihat website toko",hidup:"Fotomu bergerak",fotonya:"Fotonya",rekam:"Rekam & bagikan",merekam:n=>`Merekam… ${n}`,rekamOk:"Tersimpan. Posting dan tag @tokoteh.tjapduakoi",rekamGagal:"HP ini belum bisa merekam. Unduh video geraknya saja.",
@@ -26,13 +26,15 @@ if(en)document.documentElement.lang="en";
 const kosong=(judul,isi,ulang)=>{$("app").innerHTML=`<div class="kosong"><span class="stempel-besar" aria-hidden="true">茶</span><h1>${esc(judul)}</h1>${isi?`<p>${esc(isi)}</p>`:""}
   ${ulang?`<button class="btn" id="ulang">${esc(T.cobaLagi)}</button>`:`<a class="btn ghost" href="../../">${esc(T.ke)}</a>`}</div>`;if(ulang)$("ulang").onclick=muat};
 
+let cek=0;
 async function muat(){
   let token="";try{token=decodeURIComponent((location.hash||"").slice(1))}catch(e){} // QR rusak ("%" tanggung): tampilkan pesan, jangan macet di pemuat
   if(!I.tokenSah(token))return kosong(T.tidak,T.tidakIsi);
   try{
     const sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:false,autoRefreshToken:false},...(window.Gerak&&Gerak.fetchBatas?{global:{fetch:Gerak.fetchBatas(20000)}}:{})});
     const {data,error}=await sb.rpc("booth_memory",{p_token:token});if(error)throw error;
-    if(data.status==="not_found")return kosong(T.tidak,T.tidakIsi);
+    if(data.status==="not_found"){ // QR di struk bisa dipindai sebelum booth selesai mengirim: cek tiap 5 detik selama 3 menit
+      if(cek++>=36)return kosong(T.tidak,T.tidakIsi);if(cek===1)kosong(T.tunggu,T.tungguIsi);setTimeout(muat,5000);return}
     if(data.status==="expired")return kosong(T.habis,T.habisIsi);
     if(data.status!=="ok")return kosong(T.cabut,T.cabutIsi);
     if(data.photo_sig==="r2")data.r2=await BoothR2.kenangan(CFG,token,"tjapduakoi-"+token.slice(0,6)); // berkas di Cloudflare R2

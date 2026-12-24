@@ -88,6 +88,7 @@ test("kiosk: kru masuk, iPad disetujui, pelanggan foto struk, QR membuka kenanga
     await page.getByRole("button", { name: "Jadikan kenangan" }).click();
     await page.getByRole("heading", { name: "Kenanganmu siap" }).waitFor({ timeout: 100000 });
   });
+  await page.locator("#qr svg").waitFor({ timeout: 60000 }); // foto dikirim di belakang layar hasil, QR menyusul
   assert.equal(await page.locator("#qr svg").count(), 1);
   const { token, motion, ukuran } = await page.evaluate(() => { const S = window.BoothApp.S;
     return { token: S.hasil.token, motion: !!S.motion, ukuran: [S.cv.width, S.cv.height] }; });
