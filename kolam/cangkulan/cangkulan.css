@@ -40,8 +40,6 @@
 .ck-panah2{left:22px;top:8px;rotate:180deg}
 .ck-panah3{left:22px;bottom:8px;rotate:90deg}
 .ck-panah.ck-nyala{opacity:1;stroke:var(--ck-emas)}
-/* arah searah jarum jam: cermin, tiap panah tetap di sudutnya */
-.ck-searah .ck-panah{scale:-1 1}.ck-searah .ck-panah0{rotate:-90deg}.ck-searah .ck-panah1{rotate:180deg}.ck-searah .ck-panah2{rotate:90deg}.ck-searah .ck-panah3{rotate:0deg}
 
 /* ---------- tumpukan di gundukan tanah + cangkul ---------- */
 .ck-tumpuk{position:absolute;left:50%;top:50%;width:var(--tw);height:var(--th);margin:calc(var(--th)/-2) 0 0 calc(var(--tw)*-1.06);z-index:1}

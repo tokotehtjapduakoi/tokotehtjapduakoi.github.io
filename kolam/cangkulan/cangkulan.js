@@ -11,7 +11,7 @@
   var HIAS = { 10: "cangkir", 11: "teko", 12: "lampion" };
   var LAWAN = [null, { nama: "Teko", ikon: "teko" }, { nama: "Cangkir", ikon: "cangkir" }, { nama: "Lampion", ikon: "lampion" }];
   var ARAH = { bawah: [0, 1], kanan: [1, 0], atas: [0, -1], kiri: [-1, 0] };
-  var KANAN = I.CONFIG.arah !== "kiri"; // kursi digambar berlawanan jarum jam; arah "kiri" dibalik supaya pemain sesudahmu tetap terlihat di sebelah yang benar
+  var KANAN = I.CONFIG.arah !== "kiri"; // kursi selalu berlawanan jarum jam; arah "kiri" hanya membalik panahnya
   var TEMPAT = { 2: ["bawah", "atas"], 3: ["bawah", "kanan", "kiri"], 4: ["bawah", "kanan", "atas", "kiri"] }, PANAH = { 2: [0, 0, 1, 1], 3: [0, 1, 1, 2], 4: [0, 1, 2, 3] };
   var G = null;             // { s, level }
   var view = "lobi", sibuk = false, sesi = 0, pilih = -1, pesan = "", elK = {}, elMeja, elTangan, elTumpuk, elKursi = [], hPetunjuk = 0;
@@ -50,7 +50,7 @@
   function perintah() {
     var s = G.s, m = s.gambar; if (s.giliran) return nama(s.giliran) + " sedang jalan";
     if (m < 0) return s.meja.length ? "Joker! Kartu apa saja" : "Bebas: kartu apa saja";
-    return I.semuaLangkah(s, 0).length ? "Ikuti: " + gb(m) : "Tidak punya " + gb(m) + ". " + (s.tumpuk.length ? "Cangkul!" : "Lewat dulu.");
+    return I.semuaLangkah(s, 0).length ? "Ikuti: " + gb(m) : "Tidak punya " + gb(m) + ". " + (s.tumpuk.length ? "Cangkul!" : "Lewat.");
   }
   function unggul() { var a = teratas(); return a ? "Tertinggi sementara: " + namaKartu(a.c) + ", " + (a.p ? "punya " + nama(a.p) : "punyamu") + "." : ""; }
   function penjelas() {
@@ -96,7 +96,7 @@
   }
 
   /* ---------- meja ---------- */
-  function tempat(p) { var n = G.s.n; return TEMPAT[n][KANAN ? p : (n - p) % n]; }
+  function tempat(p) { return TEMPAT[G.s.n][p]; }
   function arahPx(p) { var a = ARAH[tempat(p)]; return [a[0] * elMeja.clientWidth * .42, a[1] * elMeja.clientHeight * .44]; }
   function bukaMain(baru) {
     view = "main"; sesi++; sibuk = true; pilih = -1; elK = {};
@@ -104,10 +104,10 @@
     var s = G.s, kursi = "", panah = "", i;
     for (i = 0; i < s.n; i++) kursi += '<li class="ck-kursi ck-k-' + tempat(i) + '" data-p="' + i + '">' + (i ? '<span class="ck-muka-orang">' + pakai(LAWAN[ke(i)].ikon, "") + "</span>" : "") +
       "<b>" + nama(i) + '</b><span class="ck-jml" role="img"><i aria-hidden="true"></i><span></span></span><em class="ck-tanda" hidden></em></li>';
-    for (i = 0; i < 4; i++) panah += '<svg class="ck-panah ck-panah' + i + '" data-dari="' + PANAH[s.n][i] + '" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 34C22 34 34 24 34 9"/><path d="M27 15l7-8 5 9"/></svg>';
+    for (i = 0; i < 4; i++) panah += '<svg class="ck-panah ck-panah' + i + '" data-dari="' + (PANAH[s.n][i] + (KANAN ? 0 : 1)) % s.n + '" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 34C22 34 34 24 34 9"/><path d="' + (KANAN ? "M27 15l7-8 5 9" : "M14 26l-9 8 9 5") + '"/></svg>';
     app.innerHTML = R.kepala(JUDUL, { balik: "#", label: "Kembali ke pilihan main" }) +
       '<div class="ck-mainan" id="ck-mainan"><section class="card gm-hasil" id="ck-hasil" hidden></section>' +
-      '<div class="ck-bingkai" id="ck-bingkai"><div class="ck-meja' + (KANAN ? "" : " ck-searah") + '" id="ck-meja">' + panah + '<ul class="ck-daftar" aria-label="Pemain menurut urutan jalan">' + kursi + "</ul>" +
+      '<div class="ck-bingkai" id="ck-bingkai"><div class="ck-meja" id="ck-meja">' + panah + '<ul class="ck-daftar" aria-label="Pemain menurut urutan jalan">' + kursi + "</ul>" +
       '<div class="ck-tumpuk" id="ck-tumpuk" role="img"><svg class="ck-tanah" viewBox="0 0 120 60" aria-hidden="true"><path d="M4 50C10 26 32 12 58 12s50 14 58 38c-22 9-88 9-112 0z"/><path class="ck-rumput" d="M12 47l-5-10M16 45l1-11M104 45l1-11M108 47l5-9"/><path class="ck-kerikil" d="M30 40h.1M88 34h.1M76 47h.1M44 49h.1"/></svg>' +
       '<i class="ck-punggung"></i><i class="ck-punggung"></i><i class="ck-punggung"></i><span class="ck-sisa"></span>' + pakai("pacul", "ck-pacul") + "</div>" +
       '<div class="ck-tengah" id="ck-tengah" role="img"></div><p class="ck-seru" id="ck-seru" aria-hidden="true"></p></div></div>' +
