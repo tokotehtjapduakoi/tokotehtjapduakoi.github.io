@@ -11,7 +11,7 @@
   var LETUP = ["Lapak buka!", "Jadi kedai!", "Kedai besar!"], PESUT = 14;
   var kurangi = matchMedia("(prefers-reduced-motion: reduce)").matches, G = {}; // G = gambar yang sudah dimuat
   var s, T, W = 0, H = 0, dpr = 1, b = 1, atasH = 108, bawahH = 140;
-  var kam = { x: D.lebar / 2, y: 412, z: 1 }, PITA = ["#3F9B4C", "#1FA3A3", "#E0568F", "#F2BE36"], PION = .95, dadu = null, cangkir = null, pesut = null, tumbuh = null, tuju = [], butir = [], perahu = [], jalanP = -1, kini = 0;
+  var kam = { x: D.lebar / 2, y: 412, z: 1 }, PITA = ["#3F9B4C", "#1FA3A3", "#E0568F", "#F2BE36"], PION = .74, dadu = null, cangkir = null, pesut = null, tumbuh = null, tuju = [], butir = [], perahu = [], jalanP = -1, kini = 0;
 
   /* ---------- waktu dan gerak ---------- */
   var gerakan = [];
@@ -43,7 +43,7 @@
   var arah = function (q) { return (Math.round(Math.atan2(q.dy / .8, q.dx) / (Math.PI / 8)) + 16) % 16; };
   function sandar(p) { // perahu yang singgah di petak yang sama berjajar ke tengah sungai
     var t = T.pemain[p].pos, urut = 0, q = titik(t), sisi = t < 12 ? 1 : -1, i; for (i = 0; i < p; i++) if (T.pemain[i].pos === t && i !== jalanP) urut++;
-    if (KOTAK) return { x: q.x + [0, .34, -.34, 0][urut] * q.u, y: q.y + [0, .04, .04, .3][urut] * q.u, u: q.u, arah: 4 };
+    if (KOTAK) { var tegak = t % 6 && Math.floor(t / 6) % 2, g2 = [0, .36, -.36, .68][urut] * q.u; return { x: q.x + (tegak ? 0 : g2), y: q.y + (tegak ? g2 * .8 : 0), u: q.u, arah: 4 }; } // berjajar di jalur, bukan bertumpuk
     return { x: q.x + sisi * [0, .95, .35, 1.3][urut] * q.u, y: q.y + [0, .1, .62, .7][urut] * q.u, u: q.u, arah: arah(q) };
   }
 
@@ -90,7 +90,8 @@
       q = titik(i * 1.5 + .4); r = Math.sin(kini / 900 + i * 2.1); if (r > 0) { g.fillStyle = "rgba(225,250,250," + (r * .4).toFixed(2) + ")"; g.beginPath(); g.ellipse(kx(q.x + (i % 3 - .5) * 16 + Math.sin(kini / 1900 + i) * 5), ky(q.y + 9), 5 * S * r, .8 * S, 0, 0, 7); g.fill(); }
     }
     g.strokeStyle = "#FFE98A"; g.lineWidth = 3;
-    tuju.forEach(function (t) { if (KOTAK) { var K = D.petak[t], lb = (t % 6 && t / 6 % 2 < 1 ? .98 : 1.33) * K.u * S, tg = (t % 6 && t / 6 % 2 >= 1 ? .98 : 1.33) * K.u * S * .885, dn = kurangi ? 0 : (Math.sin(kini / 260) + 1) * 1.5; g.lineWidth = 4; g.strokeStyle = "#5E1420"; kotakBulat(kx(K.p[0]) - lb / 2 - dn - 2, ky(K.p[1]) - tg / 2 - dn - 2, lb + dn * 2 + 4, tg + dn * 2 + 4, 6); g.stroke(); g.strokeStyle = "#FFE45C"; kotakBulat(kx(K.p[0]) - lb / 2 - dn, ky(K.p[1]) - tg / 2 - dn, lb + dn * 2, tg + dn * 2, 5); g.stroke(); return; } var P = D.petak[t], d = kurangi ? .5 : (kini / 900) % 1, u = P.u * S; g.globalAlpha = 1 - d; g.beginPath(); g.ellipse(kx(P.p[0]), ky(P.p[1]), u * (.5 + d * .35), u * (.4 + d * .28), 0, 0, 7); g.stroke(); g.globalAlpha = .95; g.beginPath(); g.ellipse(kx(P.p[0]), ky(P.p[1]), u * .48, u * .38, 0, 0, 7); g.stroke(); });
+    var aktif = KOTAK && !s.tamat && jalanP < 0 && !tuju.length ? [T.pemain[s.giliran].pos] : tuju;
+    aktif.forEach(function (t) { if (KOTAK) { var K = D.petak[t], lb = (t % 6 && t / 6 % 2 < 1 ? .98 : 1.33) * K.u * S, tg = (t % 6 && t / 6 % 2 >= 1 ? .98 : 1.33) * K.u * S * .885, dn = kurangi || !tuju.length ? 0 : (Math.sin(kini / 260) + 1) * 1.5; g.lineWidth = 4; g.strokeStyle = tuju.length ? "#5E1420" : "#FFF6E0"; kotakBulat(kx(K.p[0]) - lb / 2 - dn - 2, ky(K.p[1]) - tg / 2 - dn - 2, lb + dn * 2 + 4, tg + dn * 2 + 4, 6); g.stroke(); g.strokeStyle = tuju.length ? "#FFE45C" : WARNA[s.giliran]; kotakBulat(kx(K.p[0]) - lb / 2 - dn, ky(K.p[1]) - tg / 2 - dn, lb + dn * 2, tg + dn * 2, 5); g.stroke(); return; } var P = D.petak[t], d = kurangi ? .5 : (kini / 900) % 1, u = P.u * S; g.globalAlpha = 1 - d; g.beginPath(); g.ellipse(kx(P.p[0]), ky(P.p[1]), u * (.5 + d * .35), u * (.4 + d * .28), 0, 0, 7); g.stroke(); g.globalAlpha = .95; g.beginPath(); g.ellipse(kx(P.p[0]), ky(P.p[1]), u * .48, u * .38, 0, 0, 7); g.stroke(); });
     g.globalAlpha = 1; if (!KOTAK) for (i = 0; i < 24; i++) if (D.petak[i].lahan) angkaKoin(i, S);
     if (tumbuh) sinar(kx(D.petak[tumbuh.t].lahan[0]), ky(D.petak[tumbuh.t].lahan[1] - 18), Math.max(1, 95 * S * tumbuh.cahaya), Math.max(0, .75 * tumbuh.cahaya));
     var urut = []; // yang jauh digambar dulu
@@ -181,16 +182,16 @@
   /* ---------- memutar kejadian dari inti ---------- */
   function ombak(x, y) { butir.push({ t0: kini, ms: 900, f: function (t, S) { g.strokeStyle = "rgba(230,250,250," + (.5 * (1 - t)).toFixed(2) + ")"; g.lineWidth = 1.5 * S; g.beginPath(); g.ellipse(kx(x), ky(y), (6 + 16 * t) * S, (3 + 9 * t) * S, 0, 0, 7); g.stroke(); } }); }
   async function berlayar(e) {
-    var p = e.p, orang = !p, a = titik(e.dari), awal = perahu[p], w0 = 0; jalanP = p; tuju = []; panggung.classList.add("tanpa-dadu"); dadu = null; await fokus(a.x, a.y, orang ? 2 : 1.7, orang ? 550 : 350);
-    await gerak((orang ? 270 : 190) * e.langkah + 250, function (t) {
-      var q = titik(e.dari + e.langkah * (t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2)), m = Math.min(1, t * 5), k = jepit({ x: q.x, y: q.y, z: kam.z }); if (kini - w0 > 70 && !kurangi) { ombak(q.x, q.y); w0 = kini; }
+    var p = e.p, orang = !p, a = titik(e.dari), awal = perahu[p], w0 = 0; jalanP = p; tuju = []; panggung.classList.add("tanpa-dadu"); dadu = null; await fokus(a.x, a.y, KOTAK ? 1.7 : orang ? 2 : 1.7, orang ? 550 : 350);
+    await gerak((orang ? KOTAK ? 330 : 270 : 190) * e.langkah + 250, function (t) {
+      var q = titik(e.dari + e.langkah * (t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2)), m = Math.min(1, t * 5), k = jepit({ x: q.x, y: q.y, z: kam.z }); if (kini - w0 > 70 && !kurangi && !KOTAK) { ombak(q.x, q.y); w0 = kini; }
       perahu[p] = { x: campur(awal.x, q.x, m), y: campur(awal.y, q.y, m), u: q.u, arah: arah(q) }; var c = kurangi ? 1 : .25; kam.x = campur(kam.x, k.x, c); kam.y = campur(kam.y, k.y, c);
     });
     T.pemain[p].pos = e.ke; jalanP = -1; kartuPetak(e.ke); await rapikan();
   }
   function rapikan() { var a = perahu.slice(), c = perahu.map(function (_, p) { return sandar(p); }); return gerak(260, function (t) { t = halus(t); perahu = c.map(function (q, p) { return { x: campur(a[p].x, q.x, t), y: campur(a[p].y, q.y, t), u: q.u, arah: a[p].arah }; }); }); }
   async function bangun(e, tingkat) { // momen besar: kamera mendekat, koin masuk, bangunan tumbuh sepotong demi sepotong
-    var t = e.t, P = D.petak[t], x = P.lahan[0], y = P.lahan[1]; await fokus(x + (t < 12 ? 14 : -14), y - 6, 2.4, 800);
+    var t = e.t, P = D.petak[t], x = P.lahan[0], y = P.lahan[1]; await fokus(KOTAK ? x + (D.tengah[0] - x) * .15 : x + (t < 12 ? 14 : -14), y - 6, 2.4, 800);
     if (!e.gratis) { koinTerbang(9, chip(e.p), diLahan(t)); await jeda(620); }
     T.lapak[t] = { p: e.p, t: tingkat, g: false }; tumbuh = { t: t, f: 0, k: 1, cahaya: 0 }; if (navigator.vibrate && !kurangi && !e.p) navigator.vibrate(30);
     await gerak(1150, function (q) { tumbuh.f = Math.min(6, Math.floor(q * 7)); tumbuh.cahaya = Math.sin(Math.PI * Math.min(1, q * .75)); });
@@ -198,8 +199,8 @@
     await gerak(520, function (q) { tumbuh.k = 1 + Math.sin(q * Math.PI * 3) * .09 * (1 - q); tumbuh.cahaya = .7 * (1 - q); kam.y = a + Math.sin(q * 26) * 1.6 * (1 - q); }); tumbuh = null; await jeda(e.p ? 350 : 700);
   }
   async function kabar(e) {
-    var K = I.KABAR[e.no], p = e.p, k = id("kartu"), khusus = e.no === PESUT, q = perahu[p], sisi = q.x > D.lebar / 2 ? -1 : 1; await fokus(q.x + (khusus ? sisi * 20 : 0), q.y, 2.3, 600);
-    if (khusus) { pesut = { x: q.x + sisi * 42, y: q.y + 10, h: 0, k: 0, r: 0 }; semburan(pesut.x, pesut.y, 20); await gerak(1000, function (t) { pesut.h = 10 + Math.sin(Math.PI * Math.min(1, t * 1.15)) * 46; pesut.k = Math.min(1, t * 4); pesut.r = sisi * Math.sin(t * Math.PI * 2) * .22; }); semburan(pesut.x, pesut.y, 20); await jeda(500); }
+    var K = I.KABAR[e.no], p = e.p, k = id("kartu"), khusus = e.no === PESUT, q = perahu[p], sisi = q.x > D.lebar / 2 ? -1 : 1; await fokus(khusus && KOTAK ? D.sungai[0] : q.x + (khusus ? sisi * 20 : 0), khusus && KOTAK ? D.sungai[1] - 25 : q.y, 2.3, 600);
+    if (khusus) { pesut = { x: KOTAK ? D.sungai[0] : q.x + sisi * 42, y: KOTAK ? D.sungai[1] : q.y + 10, h: 0, k: 0, r: 0 }; semburan(pesut.x, pesut.y, 20); await gerak(1000, function (t) { pesut.h = 10 + Math.sin(Math.PI * Math.min(1, t * 1.15)) * 46; pesut.k = Math.min(1, t * 4); pesut.r = sisi * Math.sin(t * Math.PI * 2) * .22; }); semburan(pesut.x, pesut.y, 20); await jeda(500); }
     var lembar = el("div", "lembar"), isi = el("div"), im = gbr((khusus ? "kartu" : "tokoh") + p, khusus ? "" : "orangnya"); lembar.append(im, isi); isi.append(el("h2", "", K.judul), el("p", "", (p ? "Kabar buat " + NAMA[p] + ": " : "") + K.teks));
     if (khusus) isi.append(el("p", "", "Yang satu ini ikut antre es teh. Mau bayar, dompetnya basah."));
     try { await im.decode(); } catch (x) { im.remove(); } k.replaceChildren(lembar); k.hidden = false;
