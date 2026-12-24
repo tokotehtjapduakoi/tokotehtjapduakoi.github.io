@@ -287,7 +287,8 @@ test("kasir catat waste: menu (resep × gelas) dan bahan, foto wajib, stok ikut 
   await context.close();
 }));
 
-test("catat waste sinyal lambat: formulir Minuman tidak diganti saat daftar bahan baru datang; mode Bahan tetap terisi", () => lingkungan(async ({ server, browser }) => {
+test("catat waste sinyal lambat: formulir Minuman tidak diganti saat daftar bahan baru datang; mode Bahan tetap terisi", () => lingkungan(async ({ server, browser, sql }) => {
+  await rpcSebagai(server, "pemilik@uji.id", "pos_recipe_template_c", { p_variant: await varian(sql, "Teh Tarik", "14 oz"), p_size: "14", p_powder: null });
   const { context, page, buka } = await bukaHalaman(browser, server);
   await page.setViewportSize({ width: 390, height: 844 });
   await siapJual(page, buka, server);
