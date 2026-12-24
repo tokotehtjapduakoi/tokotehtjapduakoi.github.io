@@ -111,7 +111,7 @@ function vMeja(){const r=V.room,h=V.hand,S=V.seats,aku=S.find(s=>s.me),lain=[];
    ${tengah}
    <section class="aku${h.turn===aku.seat?" giliran":""}${giliranBaru?" baru-giliran":""}"><div class="row"><b>${esc(aku.name)} <span class="small muted">${ANGIN[aku.wind-1]||""}${aku.seat===r.dealer?" · bandar":""}</span></b><span class="small">${aku.score} poin game</span></div>
      ${aku.melds.length||aku.flowers.length?`<div class="sets">${aku.melds.map(set).join("")}${aku.flowers.map(t=>ubin(t,"kecil")).join("")}</div>`:""}
-     <div class="tangan${bolehBuang?" bisa":""}">${tangan.map((t,i)=>ubin(t,pilihI===i?"naik":"",`data-t="${t}" data-i="${i}" role="button" tabindex="0"`)).join("")}${ld&&i0>=0?`<span class="jarak"></span>${ubin(ld,"baru"+(pilihI===99?" naik":"")+(datang?" datang":""),`data-t="${ld}" data-i="99" role="button" tabindex="0"`)}`:""}</div>
+     <div class="tangan${bolehBuang?" bisa":""}">${tangan.map((t,i)=>ubin(t,pilihI===i?"naik":"",`data-t="${t}" data-i="${i}" role="button" tabindex="0"`)).join("")}${ld&&i0>=0?`<span class="jarak"></span>${ubin(ld,"diambil"+(pilihI===99?" naik":"")+(datang?" datang":""),`data-t="${ld}" data-i="99" role="button" tabindex="0"`)}`:""}</div>
      ${tombol?`<div class="aksi">${tombol}</div>`:""}
      ${bolehBuang&&pilih?`<button type="button" class="btn" id="buang" style="width:100%">Buang ${esc(U.label(pilih))}</button>`:""}
      <div class="buangan">${akhir(aku.discards,kunci+"x"+aku.seat+":")}</div></section>
