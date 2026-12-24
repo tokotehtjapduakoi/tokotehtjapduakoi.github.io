@@ -10,11 +10,11 @@
   --hitam: #1F2A25;
   --abu: #CFC8B8;
 
-  --f-judul: "Oswald", "Arial Narrow", Impact, sans-serif;
+  --f-judul: "Oswald","Cadangan Judul","Arial Narrow",sans-serif;
   --f-tjap: "Cinzel", "Times New Roman", serif;
   --f-skrip: "Kaushan Script", "Brush Script MT", cursive;
-  --f-teks: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --f-cerita: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --f-teks: "Atkinson Hyperlegible Next","Cadangan Isi",system-ui,sans-serif;
+  --f-cerita: var(--f-teks);
 
   --garis: 3px solid var(--hitam);
   --bayang: 5px 5px 0 var(--hitam);
@@ -918,10 +918,10 @@ html.ringan .koi-lewat, html.ringan .kucing-jalan { animation: none; }
 /* gaya emas: papan nama kopitiam, garis emas ganda, huruf cetak */
 .papan-kapur--emas { border: 0; border-radius: 6px; padding: 18px 20px; background: #13301f radial-gradient(120% 90% at 30% 15%, rgba(255,255,255,.06), transparent 60%);
   box-shadow: inset 0 0 0 3px #13301f, inset 0 0 0 4.5px #C9A24B, inset 0 0 0 8px #13301f, inset 0 0 0 9px rgba(201,162,75,.6), 0 8px 18px rgba(31,42,37,.25); }
-.papan-kapur--emas .papan__cuaca { font: 400 17px/1.4 "Source Serif 4", var(--f-cerita), serif; font-style: italic; color: #F3EEE2; text-align: center; }
+.papan-kapur--emas .papan__cuaca { font: 400 17px/1.4 var(--f-teks); font-style: italic; color: #F3EEE2; text-align: center; }
 .papan-kapur--emas .papan__judul { font: 600 14px/1 "Oswald", var(--f-judul), sans-serif; letter-spacing: .18em; text-transform: uppercase; color: #C9A24B; text-align: center; margin: 14px 0 8px; }
 .papan-kapur--emas .papan__judul::before, .papan-kapur--emas .papan__judul::after { content: "—"; margin: 0 8px; opacity: .6; }
-.papan-kapur--emas .papan__daftar { list-style: none; padding: 0; text-align: center; font: 600 16px/1.6 "Source Serif 4", serif; color: #F3EEE2; }
+.papan-kapur--emas .papan__daftar { list-style: none; padding: 0; text-align: center; font: 600 16px/1.6 var(--f-teks); color: #F3EEE2; }
 /* gaya gantung: papan tergantung dua tali di bawah pil jam */
 .papan-kapur--gantung { margin-top: 46px; transform-origin: 50% -30px; }
 .papan__tali { position: absolute; left: 18%; right: 18%; top: -30px; height: 34px; pointer-events: none;
@@ -1009,9 +1009,9 @@ html.ringan .bendera-koi img, html.ringan .daun-teh, html.ringan .lampion-kecil 
 .kal-cincin { position: absolute; top: 4px; left: 0; right: 0; height: 8px; background: radial-gradient(circle, #f6efdf 3px, #5b5b5b 3.5px 4.5px, transparent 5px) center / 28px 8px repeat-x; }
 .kal-tgl { font: 700 72px/1 "Oswald", var(--f-judul); color: #B3262E; margin-top: 6px; }
 .kal-hari { font: 600 15px/1 "Oswald", sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #0E4D32; margin: 2px 0 10px; }
-.papan-kapur--kalender .papan__cuaca { padding: 8px 16px 0; border-top: 1px dashed #d8cdb5; margin: 0 14px; font: italic 400 15px/1.4 "Source Serif 4", serif; color: #3a332b; }
+.papan-kapur--kalender .papan__cuaca { padding: 8px 16px 0; border-top: 1px dashed #d8cdb5; margin: 0 14px; font: italic 400 15px/1.4 var(--f-teks); color: #3a332b; }
 .papan-kapur--kalender .papan__judul { margin: 10px 0 4px; font: 600 12px/1 "Oswald", sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #B3262E; }
-.papan-kapur--kalender .papan__daftar { list-style: none; padding: 0; margin: 0; font: 600 15px/1.5 "Source Serif 4", serif; }
+.papan-kapur--kalender .papan__daftar { list-style: none; padding: 0; margin: 0; font: 600 15px/1.5 var(--f-teks); }
 /* 2. struk kasir */
 .papan-kapur--struk { width: min(270px, 80%); padding: 18px 16px 18px; border: 0; border-radius: 0; background: #fbfaf5; color: #222; text-align: left; font-family: ui-monospace, "Courier New", monospace;
   box-shadow: 0 10px 16px rgba(31,42,37,.18);
@@ -1051,9 +1051,9 @@ html.kaya .papan-kapur--neon .papan__judul { animation: neon-kedip 6s steps(1) i
 .lp-tutup--a { top: -6px; } .lp-tutup--b { bottom: -6px; }
 .lp-tutup--a::before { content: ""; position: absolute; left: 50%; top: -22px; width: 2px; height: 18px; background: #5e3a1d; }
 .lp-rumbai { position: absolute; left: 50%; bottom: -34px; width: 14px; height: 28px; margin-left: -7px; background: repeating-linear-gradient(90deg, #d8342b 0 2px, #b3262e 2px 3px); border-radius: 0 0 6px 6px; }
-.papan-kapur--lampion .papan__cuaca { margin: 0; font: 600 16px/1.35 "Source Serif 4", serif; }
+.papan-kapur--lampion .papan__cuaca { margin: 0; font: 600 16px/1.35 var(--f-teks); }
 .papan-kapur--lampion .papan__judul { margin: 10px 0 2px; font: 600 12px/1 "Oswald", sans-serif; letter-spacing: .18em; text-transform: uppercase; color: #fff3c4; }
-.papan-kapur--lampion .papan__daftar { list-style: none; padding: 0; margin: 0; font: 700 16px/1.45 "Source Serif 4", serif; }
+.papan-kapur--lampion .papan__daftar { list-style: none; padding: 0; margin: 0; font: 700 16px/1.45 var(--f-teks); }
 html.kaya .papan-kapur--lampion { animation: papan-ayun 5s ease-in-out infinite; transform-origin: 50% -20px; }
 @media (prefers-reduced-motion: reduce) { html.kaya .papan-kapur--neon .papan__judul, html.kaya .papan-kapur--lampion { animation: none; } }
 
