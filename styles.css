@@ -1290,7 +1290,7 @@ html.ringan .links .card.is-buka .card__panah { animation: none; }
 .pk-cap { grid-column: 1 / -1; display: block; background: var(--marun); color: var(--krem); padding: 12px 11px 13px; }
 .pk-cap ol { list-style: none; margin: 10px 0; padding: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
 .pk-cap li { aspect-ratio: 1; display: grid; place-items: center; text-align: center; border: 2px dashed rgba(246, 239, 223, .65); border-radius: 50%; font: 600 .9rem/1 var(--f-judul); }
-.pk-cap .isi { border: 2px solid var(--krem); background: var(--krem); color: var(--merah); box-shadow: inset 0 0 0 2px var(--merah); rotate: var(--r); font-family: serif; font-weight: 700; }
+.pk-cap .isi { border: 2px solid var(--krem); background: var(--krem); color: var(--merah); box-shadow: inset 0 0 0 2px var(--merah); rotate: var(--r); font-family: "Shippori Mincho", "Noto Serif CJK SC", serif; font-weight: 700; }
 .pk-cap .hadiah { border: 2px solid var(--emas); background: var(--emas); color: var(--hitam); }
 .pk-cap .hadiah svg { width: 62%; height: auto; }
 .pk .pk-cap p { margin: 0; font: 600 .95rem/1.35 var(--f-teks); }
