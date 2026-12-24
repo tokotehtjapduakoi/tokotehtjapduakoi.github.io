@@ -37,6 +37,21 @@ create table if not exists auth.users(
   updated_at timestamptz
 );
 
+create table if not exists auth.identities(
+  id uuid primary key default gen_random_uuid(),
+  provider_id text not null,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  identity_data jsonb not null default '{}',
+  provider text not null,
+  created_at timestamptz default now(),
+  unique (provider_id, provider)
+);
+create table if not exists auth.sessions(
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz default now()
+);
+
 create or replace function auth.uid() returns uuid language sql stable as
 $$ select nullif(current_setting('request.jwt.claims', true)::jsonb->>'sub', '')::uuid $$;
 
