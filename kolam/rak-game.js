@@ -15,18 +15,13 @@
     ["balik-kartu", "Balik Kartu Koi", "Jepit kartu lawan, balik jadi milikmu.", "1–2 pemain", "Papan", '<circle cx="9" cy="12" r="5"/><path d="M15 7a5 5 0 0 1 0 10"/><path d="M18 5l2 2-2 2"/>'],
     ["ludo", "Ludo Karavan", "Bawa empat bidak pulang.", "1–4 pemain", "Papan", '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'],
     ["catur", "Catur Kopitiam", "Kepung raja lawan.", "1–2 pemain", "Papan", '<path d="M9 20h6M8 17h8M10 17c0-4-2-5-2-8a4 4 0 0 1 8 0c0 3-2 4-2 8M12 3v3M10.5 4.5h3"/>'],
-    ["mancala", "Mancala Dua Baris", "Tabur satu putaran, tangkap biji lawan.", "1–2 pemain", "Papan", '<rect x="2" y="5" width="20" height="14" rx="4"/><circle cx="7" cy="9.5" r="1.5"/><circle cx="12" cy="9.5" r="1.5"/><circle cx="17" cy="9.5" r="1.5"/><circle cx="7" cy="14.5" r="1.5"/><circle cx="12" cy="14.5" r="1.5"/><circle cx="17" cy="14.5" r="1.5"/>'],
-    ["silang-bulat", "Silang Bulat Koi", "Tiga sejajar, rebut rondenya.", "1–2 pemain", "Papan", '<path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><circle cx="12" cy="12" r="1.6"/><path d="M4.8 4.8l2.4 2.4M7.2 4.8 4.8 7.2"/>'],
+    ["perang-kapal", "Perang Kapal Mahakam", "Sembunyikan armada, tebak letak kapal lawan.", "1–2 pemain", "Papan", '<path d="M3 15h18l-2.5 5h-13zM7 15v-4h8l2 4M10 11V6l4 2.5L10 11"/>'],
     ["pasangan", "Pasangan Koi", "Buka dua kartu, cari yang sama.", "1–2 pemain", "Teka-teki", '<rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/><path d="M7 10v4M17 10v4"/>'],
     ["sudoku", "Sudoku Teh", "Isi angka 1 sampai 9.", "Sendiri", "Teka-teki", '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>'],
-    ["geser-kolam", "Geser Kolam", "Geser keping sampai gambarnya utuh.", "Sendiri", "Teka-teki", '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><path d="M14 17h6M17.5 14.5 20 17l-2.5 2.5"/>'],
-    ["ranjau-kolam", "Ranjau Kolam", "Buka air, hindari kail.", "Sendiri", "Teka-teki", '<circle cx="12" cy="4.5" r="1.5"/><path d="M12 6v9a4 4 0 0 1-8 0v-2M4 13l-1.5 2M4 13l2 1.5"/><path d="M16 18c1.5-1.5 3-1.5 5 0"/>'],
-    ["labirin", "Labirin Lampion", "Antar koi ke cup teh.", "Sendiri", "Teka-teki", '<path d="M3 3h18v18H3zM8 3v9h4M16 21v-9M8 21v-4h4M16 8h5"/>'],
-    ["cari-kata", "Cari Kata Teh", "Temukan kata di antara huruf.", "Sendiri", "Teka-teki", '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M8 13l2.5-6 2.5 6M9 11h3"/>'],
-    ["tebak-huruf", "Tebak Huruf Koi", "Tebak katanya sebelum air habis.", "Sendiri", "Teka-teki", '<path d="M6 4h12M7 4c-3 3-4 6-4 9 0 4 3 7 9 7s9-3 9-7c0-3-1-6-4-9"/><path d="M4 12c2-1.5 4 1.5 6 0s4 1.5 6 0 3 .5 4 0"/>'],
+    ["jendral", "Jendral", "Adu tinggi kartu, habiskan duluan.", "Lawan komputer", "Kartu", '<rect x="3" y="7" width="9" height="13" rx="2"/><path d="M9 4h9a2 2 0 0 1 2 2v11"/><path d="M7.5 10.5l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z"/>'],
     ["solitaire", "Solitaire Kopitiam", "Susun kartu dari As sampai Raja.", "Sendiri", "Kartu", '<rect x="4" y="6" width="10" height="14" rx="2"/><path d="M8 4h10a2 2 0 0 1 2 2v12"/><path d="M9 11l1.5 2.5L9 16l-1.5-2.5z"/>']
   ];
-  var KELOMPOK = ["Papan", "Teka-teki", "Kartu", "Mahjong"], KUNCI = "kk_rak_ada_2";
+  var KELOMPOK = ["Papan", "Teka-teki", "Kartu", "Mahjong"], KUNCI = "kk_rak_ada_3";
   var ada = null, pil = "Semua", mahjong = "", cek = null;
   var sb = null, pj = { lingkup: "bulan", data: {}, kapan: {}, sedang: null }, PJ_SEGAR = 60000;
   try { ada = JSON.parse(sessionStorage.getItem(KUNCI)); } catch (e) {}
