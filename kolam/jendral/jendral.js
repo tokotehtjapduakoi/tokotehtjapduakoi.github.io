@@ -169,7 +169,7 @@
       e.addEventListener("animationend", function (x) { x.currentTarget.remove(); }); elMeja.appendChild(e);
     }
     [].forEach.call(elTangan.children, function (k, j) { k.style.setProperty("--i", j); k.classList.add("jd-bagi"); });
-    for (i = 0; i < 6; i++) setTimeout(R.Bunyi.taruh, i * 110, i);
+    R.Bunyi.bagi(6, 110);
     tunggu(1300).then(function () { [].forEach.call(document.querySelectorAll(".jd-bagi"), function (k) { k.classList.remove("jd-bagi"); }); });
     return 1200;
   }

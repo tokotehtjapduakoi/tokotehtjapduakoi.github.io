@@ -126,7 +126,7 @@
     var n = G.s.n, i, k = [].slice.call(elTangan.children);
     for (i = 0; i < n * 4; i++) lempar(i % n, i * 55);
     k.forEach(function (e, j) { e.style.setProperty("--i", j); e.classList.add("ck-bagi"); });
-    for (i = 0; i < 6; i++) setTimeout(R.Bunyi.taruh, i * 110, i);
+    R.Bunyi.bagi(6, 110);
     tunggu(1100).then(function () { k.forEach(function (e) { e.classList.remove("ck-bagi"); }); });
     return 1100;
   }

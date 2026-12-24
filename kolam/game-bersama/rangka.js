@@ -42,6 +42,25 @@
     v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(o.vol || 0.05, t + 0.008); v.gain.exponentialRampToValueAtTime(0.0001, t + lama);
     osc.connect(v).connect(a.destination); osc.start(t); osc.stop(t + lama + 0.02);
   }
+  /* Suara asli kartu, keping, dan dadu: satu berkas kecil (suara/buat.py mencetak ASLI: [mulai, lama] dalam detik), diambil sesudah sentuhan pertama.
+     Belum siap, gagal diambil, atau game tanpa bahan di BAHAN = nada buatan kode seperti biasa. */
+  var ASLI = {kartu:[[0.1,0.4],[0.6,0.4],[1.1,0.4]],geser:[[1.6,0.28],[1.98,0.28],[2.36,0.28]],kocok:[[2.74,1.2]],keping:[[4.04,0.124],[4.264,0.149],[4.513,0.181]],aduk:[[4.794,0.576]],guncang:[[5.47,0.8]],lempar:[[6.37,0.601],[7.071,0.52]],bagus:[[7.691,0.29]],salah:[[8.081,0.192]]};
+  var BAHAN = { cangkulan: "kartu", jendral: "kartu", solitaire: "kartu", kedai: "kartu", pasangan: "kartu", dam: "keping", catur: "keping", empat: "keping", balik: "keping", lima: "keping", gaple: "keping", congklak: "keping", ludo: "keping", ular: "keping", juragan: "keping" };
+  var ALAMAT = doc.currentScript && new URL("suara/suara.m4a?v=1", doc.currentScript.src).href, rekaman = null, sibukAmbil = false, gagal = 0, urutan = 0;
+  function bahan() { var m = /(?:^| )gm-([a-z]+)/.exec(doc.body.className); return m && BAHAN[m[1]]; }
+  function ambilSuara() {
+    if (rekaman || sibukAmbil || gagal > 2 || !ALAMAT || !g.fetch) return; var a = audio(); if (!a) return; sibukAmbil = true;
+    fetch(ALAMAT).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return new Promise(function (ok, no) { a.decodeAudioData(b, ok, no); }); })
+      .then(function (b) { rekaman = b; }).catch(function () { gagal++; sibukAmbil = false; }); // dicoba lagi di sentuhan berikutnya, paling banyak tiga kali
+  }
+  g.addEventListener("pointerup", ambilSuara, { passive: true }); g.addEventListener("keyup", ambilSuara);
+  // Memutar satu potongan; false = belum siap, pemanggil memakai nada. tunda dalam detik, laju 1 = kecepatan asli.
+  function putar(nama, vol, tunda, laju) {
+    if (bisu) return true;
+    var a = rekaman && audio(); if (!a) return false;
+    var l = ASLI[nama], p = l[urutan++ % l.length], s = a.createBufferSource(), v = a.createGain();
+    s.buffer = rekaman; s.playbackRate.value = laju || 1; v.gain.value = vol; s.connect(v).connect(a.destination); s.start(a.currentTime + (tunda || 0), p[0], p[1]); return true;
+  }
   var saklar = null, iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   function getar(p) {
     if (navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} return; }
@@ -56,9 +75,21 @@
   var Bunyi = {
     tik: function () { nada(1500, 0, 0.05, { turun: 0.6, vol: 0.04 }); getar(10); },
     // nada naik sedikit tiap biji/langkah (i = urutan) supaya rentetan terasa hidup
-    taruh: function (i) { nada(520 + ((i || 0) % 8) * 45, 0, 0.06, { tipe: "sine", vol: 0.035 }); },
-    bagus: function () { nada(880, 0, 0.09, { vol: 0.05 }); nada(1320, 0.07, 0.14, { vol: 0.045 }); getar(18); },
-    salah: function () { nada(220, 0, 0.16, { tipe: "sine", turun: 0.7, vol: 0.06 }); getar([40, 40, 40]); },
+    taruh: function (i) { var b = bahan(); if (b && putar(b, b === "kartu" ? 0.32 : 0.26, 0, 1 + ((i || 0) % 8) * 0.025)) return; nada(520 + ((i || 0) % 8) * 45, 0, 0.06, { tipe: "sine", vol: 0.035 }); },
+    bagus: function () { if (!putar("bagus", 0.2)) { nada(880, 0, 0.09, { vol: 0.05 }); nada(1320, 0.07, 0.14, { vol: 0.045 }); } getar(18); },
+    // Kartu atau balok dikocok lalu dibagikan: n bunyi berjarak ms.
+    bagi: function (n, ms) {
+      var kartu = bahan() === "kartu", i;
+      if (putar(kartu ? "kocok" : "aduk", 0.22)) { for (i = 0; i < n; i++) putar(kartu ? "geser" : "keping", 0.2, 0.25 + i * ms / 1000); return; }
+      for (i = 0; i < n; i++) setTimeout(Bunyi.taruh, i * ms, i);
+    },
+    // Dadu diguncang lalu jatuh, selesai sekitar lama ms kemudian.
+    dadu: function (lama) {
+      var jatuh = Math.max(0, lama / 1000 - 0.3);
+      if (putar("lempar", 0.34, jatuh)) { if (jatuh > 0.2) putar("guncang", 0.24); return; }
+      nada(565, 0, 0.06, { tipe: "sine", vol: 0.035 }); nada(700, 0.16, 0.06, { tipe: "sine", vol: 0.035 }); nada(610, 0.33, 0.06, { tipe: "sine", vol: 0.035 });
+    },
+    salah: function () { if (!putar("salah", 0.2)) nada(220, 0, 0.16, { tipe: "sine", turun: 0.7, vol: 0.06 }); getar([40, 40, 40]); },
     menang: function () { [523, 659, 784, 1047].forEach(function (f, i) { nada(f, i * 0.09, 0.22, { vol: 0.05 }); }); nada(1568, 0.38, 0.4, { tipe: "sine", vol: 0.03 }); getar([20, 50, 20, 50, 60, 80, 120]); },
     kalah: function () { nada(392, 0, 0.2, { tipe: "sine", vol: 0.045 }); nada(330, 0.16, 0.3, { tipe: "sine", vol: 0.04 }); getar(30); },
     get bisu() { return bisu; },

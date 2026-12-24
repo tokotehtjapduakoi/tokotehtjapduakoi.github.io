@@ -203,7 +203,7 @@
   /* ---------- animasi ---------- */
   function animDadu(d, tanda) {
     if (diam()) { muka(d); return Promise.resolve(); }
-    var lama = kilat() ? 220 : 640, t0 = Date.now();
+    var lama = kilat() ? 220 : 640, t0 = Date.now(); R.Bunyi.dadu(lama);
     if (!R.ringan() && elDadu.animate) elDadu.animate([{ transform: "rotate(0) scale(1)" }, { transform: "rotate(210deg) scale(1.2)" }, { transform: "rotate(360deg) scale(1)" }], { duration: lama, easing: "cubic-bezier(.16,1,.3,1)" });
     return new Promise(function (ok) {
       (function putar() {
