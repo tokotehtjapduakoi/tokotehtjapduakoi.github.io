@@ -3,8 +3,8 @@
 (function () {
   "use strict";
   var R = window.GameRangka, I = window.CangkulanInti, app = document.getElementById("app");
-  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan meja. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".ck-bingkai",
-    grup: [{ kunci: "ck-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "ck-efek", daftar: KOS.EFEK } });
+  var GSK = window.GameSetKartu, KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan meja. Set kartu mengganti gambar kartunya, sama di Cangkulan, Jendral, dan Solitaire. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".ck-bingkai",
+    grup: [{ kunci: "ck-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }, GSK.GRUP], efek: { kunci: "ck-efek", daftar: KOS.EFEK } });
   var JUDUL = "Cangkulan", K_SIMPAN = "ck-simpan", K_REKOR = "ck-rekor", K_TUTOR = "ck-tutor", K_ATUR = "ck-atur";
   var LEVEL = { mudah: "Mudah", sedang: "Sedang", sulit: "Sulit" };
   var HURUF = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"], NILAI = ["As", "2", "3", "4", "5", "6", "7", "8", "9", "10", "Jack", "Ratu", "Raja"];
@@ -35,7 +35,7 @@
   var pakai = function (nama, kelas) { return '<svg class="' + kelas + '" viewBox="0 0 ' + (nama === "pacul" ? "64 64" : "24 24") + '" aria-hidden="true"><use href="#ck-' + nama + '"/></svg>'; };
   function muka(c) {
     var j = I.gambar(c), n = I.angka(c), hias = c < 52 && HIAS[n];
-    return '<span class="ck-muka' + (j % 2 ? " ck-h" : "") + (hias ? " ck-wajah" : "") + '"><span class="ck-sudut"><b>' + (c > 51 ? "Jo" : HURUF[n]) + "</b>" + pakai("j" + j, "ck-j") + "</span>" + pakai(hias || "j" + j, "ck-isi") + "</span>";
+    return '<span class="ck-muka' + (j % 2 ? " ck-h" : "") + (hias ? " ck-wajah" : "") + '">' + (hias ? GSK.wajah(n - 10, j % 2) : "") + '<span class="ck-sudut"><b>' + (c > 51 ? "Jo" : HURUF[n]) + "</b>" + pakai("j" + j, "ck-j") + "</span>" + pakai(hias || "j" + j, "ck-isi") + "</span>";
   }
 
   /* ---------- kata ---------- */
@@ -258,7 +258,7 @@
     tulis(nama(p) + ": " + namaKartu(c), unggul()); R.Bunyi.taruh(I.angka(c)); R.umumkan(nama(p) + " mengeluarkan " + namaKartu(c) + "." + (h.habis ? " Kartu " + (p ? nama(p) : "mu") + " habis." : ""));
     await tunggu(g ? 300 : 160); if (tanda !== sesi) return;
     if (h.habis) {
-      urut = h.s.selesai.indexOf(p); elKursi[p].classList.add("ck-habis"); tandai(p, urut ? "Ke-" + (urut + 1) : "Habis!"); seru(p ? nama(p) + " habis!" : "Kartumu habis!", true); getarMeja(); if (!p) R.Bunyi.bagus();
+      urut = h.s.selesai.indexOf(p); elKursi[p].classList.add("ck-habis"); tandai(p, urut ? "Ke-" + (urut + 1) : "Habis!"); seru(p ? nama(p) + " habis!" : "Kartumu habis!", true); getarMeja(); if (g) { ulangKelas(elKursi[p], "ck-menang"); GSK.ledak(elMeja, elKursi[p]); } if (!p) R.Bunyi.bagus();
       await tunggu(g ? 1050 : 350); if (tanda !== sesi) return;
     }
     G.s = h.s; if (h.pemenang >= 0) return akhirPutaran(h);
@@ -271,10 +271,11 @@
     teks = (w ? nama(w) + " menang" : "Kamu menang") + " putaran ini"; elKursi.forEach(function (x) { x.classList.remove("ck-aktif"); });
     id("ck-perintah").textContent = teks; id("ck-pesan").textContent = siapa.length ? siapa.map(nama).join(" dan ") + " memungut kartu di meja." : !G.s.tamat && G.s.giliran >= 0 ? (G.s.giliran ? nama(G.s.giliran) + " yang" : "Kamu yang") + " memulai berikutnya." : "";
     R.umumkan(teks + ". " + id("ck-pesan").textContent); ulangKelas(elKursi[w], "ck-menang"); if (!w) R.Bunyi.bagus();
+    if (g) [].forEach.call(e, function (x) { if (+x.dataset.p === w) { x.classList.remove("ck-baru"); x.classList.add("ck-juara"); } });
     await tunggu(g ? 420 : 200); if (tanda !== sesi) return;
     [].forEach.call(e, function (x, i) {
       var c = +x.dataset.c, a = arahPx(tujuan[c] === undefined ? w : tujuan[c]); x.style.setProperty("--dx", a[0] - x.offsetLeft - x.offsetWidth / 2 + "px"); x.style.setProperty("--dy", a[1] - x.offsetTop - x.offsetHeight / 2 + "px");
-      x.classList.remove("ck-baru"); x.style.animationDelay = i * 45 + "ms"; x.classList.add("ck-sapu");
+      x.classList.remove("ck-baru", "ck-juara"); x.style.animationDelay = i * 45 + "ms"; x.classList.add("ck-sapu");
     });
     if (siapa.length) { siapa.forEach(function (p) { goyang(p); }); seru(siapa.indexOf(0) >= 0 ? "Pungut!" : nama(siapa[0]) + " pungut!"); }
     await tunggu(g ? 760 : 260); if (tanda !== sesi) return;
@@ -305,9 +306,9 @@
   // Momen menang: kartu melayang turun sekali. Mode ringan / kurangi gerakan: tidak ada.
   function hujanKartu() {
     if (!gerak()) return;
-    for (var i = 0; i < 12; i++) {
+    for (var i = 0, n = document.body.classList.contains("gm-ef-meriah") ? 24 : 12; i < n; i++) {
       var e = R.el("div", "ck-hujan"); e.setAttribute("aria-hidden", "true"); e.innerHTML = i % 4 === 3 ? pakai("pacul", "ck-hujan-pacul") : muka(I.kartu(i % 4, 12 - i % 5));
-      e.style.left = 2 + i * 8 + "vw"; e.style.setProperty("--p", (i % 2 ? 1 : -1) * (160 + i * 22) + "deg"); e.style.animationDelay = (i * 7 % 10) * 110 + "ms";
+      e.style.left = 2 + i % 12 * 8 + "vw"; e.style.setProperty("--p", (i % 2 ? 1 : -1) * (160 + i * 22) + "deg"); e.style.animationDelay = (i * 7 % 10) * 110 + (i > 11 ? 700 : 0) + "ms";
       e.addEventListener("animationend", function (x) { x.currentTarget.remove(); }); document.body.appendChild(e);
     }
   }

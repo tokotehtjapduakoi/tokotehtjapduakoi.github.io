@@ -4,8 +4,8 @@
 (function () {
   "use strict";
   var R = window.GameRangka, I = window.JendralInti, app = document.getElementById("app");
-  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan meja. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".jd-bingkai",
-    grup: [{ kunci: "jd-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "jd-efek", daftar: KOS.EFEK } });
+  var GSK = window.GameSetKartu, KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan meja. Set kartu mengganti gambar kartunya, sama di Cangkulan, Jendral, dan Solitaire. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".jd-bingkai",
+    grup: [{ kunci: "jd-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }, GSK.GRUP], efek: { kunci: "jd-efek", daftar: KOS.EFEK } });
   var JUDUL = "Jendral", K_SIMPAN = "jd-simpan", K_REKOR = "jd-rekor", K_TUTOR = "jd-tutor", K_ATUR = "jd-atur";
   var LEVEL = { mudah: "Mudah", sedang: "Sedang", sulit: "Sulit" };
   var HURUF = ["3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A", "2"], NILAI = ["3", "4", "5", "6", "7", "8", "9", "10", "Jack", "Ratu", "Raja", "As", "2"];
@@ -38,7 +38,7 @@
   var pakai = function (nama, kelas) { return '<svg class="' + kelas + '" viewBox="0 0 24 24" aria-hidden="true"><use href="#jd-' + nama + '"/></svg>'; };
   function muka(c) {
     var j = I.gambar(c), n = I.angka(c);
-    return '<span class="jd-muka' + (j % 2 ? " jd-h" : "") + (HIAS[n] ? " jd-wajah" : "") + '"><span class="jd-sudut"><b>' + HURUF[n] + "</b>" + pakai("j" + j, "jd-j") + "</span>" + pakai(HIAS[n] || "j" + j, "jd-isi") + "</span>";
+    return '<span class="jd-muka' + (j % 2 ? " jd-h" : "") + (HIAS[n] ? " jd-wajah" : "") + '">' + (HIAS[n] ? GSK.wajah(n - 8, j % 2) : "") + '<span class="jd-sudut"><b>' + HURUF[n] + "</b>" + pakai("j" + j, "jd-j") + "</span>" + pakai(HIAS[n] || "j" + j, "jd-isi") + "</span>";
   }
 
   /* ---------- kata ---------- */
@@ -237,6 +237,17 @@
     e.classList.add("jd-atas"); e.innerHTML = kk.map(function (c, i) { return '<span class="jd-letak" style="--i:' + i + '">' + muka(c) + "</span>"; }).join("");
     elTengah.appendChild(e);
   }
+  // Meninggikan: kartu baru membanting, yang lama tersentak. Nembak 2: bidikan mengunci kartu 2, lalu terpental.
+  function tinggikan(jenis) {
+    var atas = elTengah.querySelector(".jd-atas"), bawah = elTengah.querySelector(".jd-bawah"), tanda = sesi; if (!bawah) return;
+    if (jenis !== "tembak") { if (jenis === "satuan") atas.classList.add("jd-tindih"); bawah.classList.add("jd-sentak"); return; }
+    var b = R.el("i", "jd-bidik"); elMeja.appendChild(b); setTimeout(function () { b.remove(); }, 620);
+    bawah.classList.add("jd-kena"); bawah.addEventListener("animationend", function (e) { if (e.target === bawah) bawah.remove(); });
+    setTimeout(function () { if (tanda === sesi && elTengah.isConnected) GSK.ledak(elMeja, elTengah); }, 330);
+  }
+  function gelar(p) { // bintang Jendral menempel di kursi yang habis paling dulu
+    elKursi[p].insertAdjacentHTML("beforeend", '<svg class="jd-bintang" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2l5.300 11.300L37.500 15l-9 8.600 2.300 12.400L20 30l-10.800 6 2.300-12.400-9-8.600 12.200-1.700z"/><circle cx="20" cy="20.500" r="5"/></svg>');
+  }
   function seru(teks, besar) {
     var e = id("jd-seru"); e.textContent = teks; e.className = "jd-seru"; void e.offsetWidth; e.classList.add("jd-muncul"); if (besar) e.classList.add("jd-besar");
   }
@@ -271,9 +282,10 @@
     pilih = jauh() && p ? pilih.filter(function (c) { return G.s.tangan[0].indexOf(c) >= 0; }) : []; // online: kartu yang sudah disiapkan tidak hilang saat orang lain jalan
     if (kk) {
       var dua = h.kombo.jenis === "satuan" && h.kombo.tinggi === 12, ramai = kk.length > 1 || dua;
-      taruhSet(p, kk, gerak()); teks = nama(p) + " mengeluarkan " + kk.map(namaKartu).join(", ");
+      taruhSet(p, kk, gerak()); if (gerak() && lama.meja) tinggikan(h.kombo.jenis); teks = nama(p) + " mengeluarkan " + kk.map(namaKartu).join(", ");
       if (ramai) { seru(SERU[h.kombo.jenis] || "Kartu 2!", h.kombo.jenis === "tembak"); getarMeja(); R.Bunyi.bagus(); } else R.Bunyi.taruh(I.angka(kk[0]));
       jeda = ramai ? 650 : 120;
+      if (h.kombo.jenis === "tembak") gelar(p); // nembak = permainan selesai, langsung jadi Jendral
     } else { teks = nama(p) + " lewat"; R.Bunyi.taruh(0); }
     if (h.pemenang < 0 && !h.habis) { R.umumkan(teks + "."); segar(); return tunggu(gerak() ? jeda : 60).then(function () { if (tanda === sesi) proses(); }); }
     // Putaran habis atau kartu seseorang habis: kursi dan tulisan giliran baru diganti sesudah geraknya selesai.
@@ -284,7 +296,7 @@
     R.umumkan(teks + "." + (h.habis ? " Kartu " + nama(p) + " habis." : "") + (h.pemenang >= 0 ? " Putaran dimenangkan " + nama(h.pemenang) + "." : ""));
     tunggu(gerak() ? jeda + 380 : 250).then(function () {
       if (tanda !== sesi) return;
-      if (h.habis && urut >= 0) { seru(urut === 0 && !(h.kombo && h.kombo.jenis === "satuan" && h.kombo.tinggi === 12) ? (p ? nama(p) + " jadi Jendral!" : "Kamu Jendral!") : p ? nama(p) + " habis!" : "Kartumu habis!", true); getarMeja(); if (!p) R.Bunyi.bagus(); return tunggu(gerak() ? 1000 : 350); }
+      if (h.habis && urut >= 0) { var jendral = urut === 0 && !(h.kombo && h.kombo.jenis === "satuan" && h.kombo.tinggi === 12); if (jendral) gelar(p); if (gerak()) GSK.ledak(elMeja, elKursi[p]); seru(jendral ? (p ? nama(p) + " jadi Jendral!" : "Kamu Jendral!") : p ? nama(p) + " habis!" : "Kartumu habis!", true); getarMeja(); if (!p) R.Bunyi.bagus(); return tunggu(gerak() ? 1000 : 350); }
     }).then(function () { if (tanda === sesi) return sapu(h.pemenang); });
   }
   // Akhir putaran: kartu di meja tersapu ke pemenangnya, lalu giliran berikutnya. w = -1: putaran belum habis.
@@ -333,9 +345,9 @@
   // Momen menang: kartu melayang turun sekali. Mode ringan / kurangi gerakan: tidak ada.
   function hujanKartu() {
     if (!gerak()) return;
-    for (var i = 0; i < 10; i++) {
+    for (var i = 0, n = document.body.classList.contains("gm-ef-meriah") ? 20 : 10; i < n; i++) {
       var e = R.el("div", "jd-hujan"); e.setAttribute("aria-hidden", "true"); e.innerHTML = muka(I.kartu(i % 4, 12 - i % 5));
-      e.style.left = 3 + i * 9.6 + "vw"; e.style.setProperty("--p", (i % 2 ? 1 : -1) * (160 + i * 22) + "deg"); e.style.animationDelay = (i * 7 % 10) * 110 + "ms";
+      e.style.left = 3 + i % 10 * 9.6 + "vw"; e.style.setProperty("--p", (i % 2 ? 1 : -1) * (160 + i * 22) + "deg"); e.style.animationDelay = (i * 7 % 10) * 110 + (i > 9 ? 700 : 0) + "ms";
       e.addEventListener("animationend", function (x) { x.currentTarget.remove(); }); document.body.appendChild(e);
     }
   }
