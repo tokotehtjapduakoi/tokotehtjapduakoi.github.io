@@ -21,11 +21,11 @@
     ["pasangan", "Pasangan Koi", "Buka dua kartu, cari yang sama.", "1–2 pemain", "Teka-teki", '<rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/><path d="M7 10v4M17 10v4"/>'],
     ["sudoku", "Sudoku Teh", "Isi angka 1 sampai 9.", "Sendiri", "Teka-teki", '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>'],
     ["jendral", "Jendral", "Adu tinggi kartu, habiskan duluan.", "3–4 online", "Kartu", '<rect x="3" y="7" width="9" height="13" rx="2"/><path d="M9 4h9a2 2 0 0 1 2 2v11"/><path d="M7.5 10.5l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z"/>'],
-    ["warna-kedai", "Warna Kedai", "Cocokkan rasa atau angka, habiskan duluan.", "Lawan komputer", "Kartu", '<rect x="3" y="5" width="8" height="12" rx="2"/><rect x="13" y="7" width="8" height="12" rx="2"/><path d="M7 9v4M15.5 13h3M17 11.5v3"/>'],
+    ["warna-kedai", "Warna Kedai", "Cocokkan rasa atau angka, habiskan duluan.", "2–4 online", "Kartu", '<rect x="3" y="5" width="8" height="12" rx="2"/><rect x="13" y="7" width="8" height="12" rx="2"/><path d="M7 9v4M15.5 13h3M17 11.5v3"/>'],
     ["cangkulan", "Cangkulan", "Ikuti gambarnya, tidak punya ya nyangkul.", "Lawan komputer", "Kartu", '<rect x="4" y="7" width="8" height="12" rx="2"/><path d="M14 20 20 6M16 5c3-1 5 0 5 3"/>'],
     ["solitaire", "Solitaire Kopitiam", "Susun kartu dari As sampai Raja.", "Sendiri", "Kartu", '<rect x="4" y="6" width="10" height="14" rx="2"/><path d="M8 4h10a2 2 0 0 1 2 2v12"/><path d="M9 11l1.5 2.5L9 16l-1.5-2.5z"/>']
   ];
-  var KELOMPOK = ["Papan", "Teka-teki", "Kartu", "Mahjong"], KUNCI = "kk_rak_ada_6";
+  var KELOMPOK = ["Papan", "Teka-teki", "Kartu", "Mahjong"], KUNCI = "kk_rak_ada_7";
   var ada = null, pil = "Semua", mahjong = "", cek = null;
   var sb = null, pj = { lingkup: "bulan", data: {}, kapan: {}, sedang: null }, PJ_SEGAR = 60000;
   try { ada = JSON.parse(sessionStorage.getItem(KUNCI)); } catch (e) {}

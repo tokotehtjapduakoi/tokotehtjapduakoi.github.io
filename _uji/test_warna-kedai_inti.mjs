@@ -38,7 +38,7 @@ test("dek: 72 kartu angka (4 rasa, 1-9, dua set) ditambah kartu aksi sesuai CONF
   assert.ok(d.filter((c) => W.jenis(c) === "racikan").every((c) => W.rasa(c) === -1));
 });
 test("bagi: 3 atau 4 orang, benih sama = kartu sama, kartu pembuka selalu kartu angka", () => {
-  assert.equal(W.bagi(1, 2), null); assert.equal(W.bagi(1, 5), null);
+  assert.equal(W.bagi(1, 1), null); assert.equal(W.bagi(1, 5), null);
   assert.deepEqual(W.bagi(9, 4), W.bagi(9, 4)); assert.notDeepEqual(W.bagi(9, 4).tangan, W.bagi(10, 4).tangan);
   const mulai = new Set();
   for (let b = 1; b < 200; b++) for (const n of [3, 4]) {

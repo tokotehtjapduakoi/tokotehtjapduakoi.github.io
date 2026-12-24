@@ -35,7 +35,7 @@
   function pengacak(b) { return function () { b = (b + 0x6d2b79f5) | 0; var t = Math.imul(b ^ (b >>> 15), 1 | b); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function acakUrut(a, r) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function bagi(benih, n) {
-    if (n !== 3 && n !== 4) return null;
+    if (n < 2 || n > 4) return null;
     var r = pengacak(benih), d = acakUrut(dek(), r), tangan = [], i;
     for (i = 0; i < n; i++) tangan.push(d.splice(0, CONFIG.kartuAwal));
     i = d.length - 1; while (jenis(d[i]) !== "angka") i--;
