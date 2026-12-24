@@ -2,7 +2,7 @@
 <html lang="id" data-g-ketuk data-g-bunyi>
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://*.supabase.co; connect-src 'self' https://*.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://*.supabase.co; connect-src 'self' https://*.supabase.co; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#F6EFDF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c2219" media="(prefers-color-scheme: dark)">
@@ -24,7 +24,7 @@
 <style>
 :root{color-scheme:light;--hijau:#0E4D32;--marun:#7A1F2B;--emas:#C9A24B;--krem:#F6EFDF;--tinta:#1d2a22;--muted:#4a554e;--garis:#e7dcc3}
 *{box-sizing:border-box}
-body{margin:0;background:var(--krem);color:var(--tinta);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;background:var(--krem);color:var(--tinta);font:16px/1.45 var(--huruf-isi)}
 main{max-width:560px;margin:0 auto;padding:20px 16px 220px}
 h1{margin:0;color:var(--hijau);font-size:26px;letter-spacing:.5px}
 .sub{margin:2px 0 18px;color:var(--muted);font-size:14px}
@@ -40,27 +40,27 @@ h2{margin:22px 0 8px;font-size:13px;letter-spacing:1.5px;text-transform:uppercas
 .var.dipilih output{color:var(--hijau);font-weight:800}
 @media (prefers-reduced-motion:reduce){.var{transition:none}}
 .step{display:flex;align-items:center;gap:6px}
-.step button,.tambah{min-width:44px;min-height:44px;border-radius:10px;border:1.5px solid var(--garis);background:#fff;font:700 20px system-ui;color:var(--hijau)}
+.step button,.tambah{min-width:44px;min-height:44px;border-radius:10px;border:1.5px solid var(--garis);background:#fff;font:700 20px var(--huruf-isi);color:var(--hijau)}
 .tambah{font-size:15px;padding:0 12px}
 button:disabled{opacity:.45}
 .step output{min-width:22px;text-align:center;font-weight:700}
-.lencana{font:600 13px system-ui;padding:4px 10px;border-radius:999px;border:1px solid var(--marun);color:var(--marun)}
+.lencana{font:600 13px var(--huruf-isi);padding:4px 10px;border-radius:999px;border:1px solid var(--marun);color:var(--marun)}
 .muted{color:var(--muted)}
 .panel{margin-top:10px;padding:10px;border-radius:12px;background:var(--krem);border:1px solid var(--garis)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
-.chips button{min-height:40px;padding:0 12px;border-radius:999px;border:1.5px solid var(--garis);background:#fff;font:600 14px system-ui;color:var(--tinta)}
+.chips button{min-height:40px;padding:0 12px;border-radius:999px;border:1.5px solid var(--garis);background:#fff;font:600 14px var(--huruf-isi);color:var(--tinta)}
 .chips button[aria-pressed="true"]{background:var(--hijau);border-color:var(--hijau);color:#fff}
 .panel label{display:block;font-size:14px;color:var(--muted)}
 .aksi{display:flex;gap:8px;margin-top:8px}
-.aksi button{flex:1;min-height:44px;border-radius:10px;border:1.5px solid var(--garis);background:#fff;font:700 15px system-ui;color:var(--hijau)}
+.aksi button{flex:1;min-height:44px;border-radius:10px;border:1.5px solid var(--garis);background:#fff;font:700 15px var(--huruf-isi);color:var(--hijau)}
 .aksi button.utama{background:var(--hijau);border-color:var(--hijau);color:#fff}
-input{font:16px system-ui;padding:10px;border:1px solid var(--garis);border-radius:10px;width:100%;background:#fff;color:var(--tinta)}
+input{font:16px var(--huruf-isi);padding:10px;border:1px solid var(--garis);border-radius:10px;width:100%;background:#fff;color:var(--tinta)}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--garis);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));max-height:70vh;max-height:70dvh;overflow:auto;overscroll-behavior:contain}
 .bar .in{max-width:560px;margin:0 auto;display:grid;gap:8px}
 .baris{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;border-bottom:1px dashed var(--garis);padding-bottom:6px}
 .baris .step button{min-width:44px;min-height:44px;font-size:18px}
 .catatan{color:var(--marun);font-style:italic}
-.kirim{min-height:48px;border:none;border-radius:12px;background:var(--marun);color:#fff;font:700 16px system-ui}
+.kirim{min-height:48px;border:none;border-radius:12px;background:var(--marun);color:#fff;font:700 16px var(--huruf-isi)}
 .kirim:disabled{opacity:.45}
 .kode{font-size:44px;font-weight:800;letter-spacing:6px;color:var(--marun);margin:4px 0}
 .galat,.peringatan{color:var(--marun);margin:0}
@@ -76,7 +76,7 @@ input{font:16px system-ui;padding:10px;border:1px solid var(--garis);border-radi
 #saran .jdl{display:flex;justify-content:space-between;align-items:center;gap:8px;font:600 14px var(--f-judul,sans-serif);color:var(--marun)}
 #saran .x{min-width:32px;min-height:32px;border:0;background:none;color:var(--muted);font-size:20px;line-height:1}
 #saran .chips2{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-#saran .chips2 button{min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--hijau);background:#fff;color:var(--hijau);font:600 14px system-ui}
+#saran .chips2 button{min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--hijau);background:#fff;color:var(--hijau);font:600 14px var(--huruf-isi)}
 .qris img{display:block;width:100%;max-width:320px;margin:8px auto;border-radius:12px;border:1px solid var(--garis);background:#fff}
 :focus-visible{outline:3px solid var(--hijau);outline-offset:2px}
 /* gerak: keranjang mengambang naik saat muncul, hitung mundur QRIS mepet, kartu status */
@@ -100,9 +100,9 @@ input{font:16px system-ui;padding:10px;border:1px solid var(--garis);border-radi
 .kode{overflow-wrap:anywhere}
 @media (orientation:landscape) and (max-height:500px){.bar{max-height:62vh;max-height:62dvh}main{padding-bottom:160px}}
 /* ===== Tampilan hidup (brand kopitiam): Oswald kapital, Cinzel, badge harga bulat, struk bayar, stempel 茶 ===== */
-:root{--f-judul:"Oswald","Arial Narrow",Impact,sans-serif;--f-merek:"Cinzel",Georgia,serif;--stempel:#B3261E;
+:root{--f-judul:"Oswald","Cadangan Judul","Arial Narrow",sans-serif;--f-merek:"Cinzel",Georgia,serif;--stempel:#B3261E;
   --meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'%3E%3Cpath d='M0 11h4V3h8v6H8V6M12 11h4V3h8' fill='none' stroke='%23C9A24B' stroke-width='1.6'/%3E%3C/svg%3E")}
-body{font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:17px;
+body{font-family:"Atkinson Hyperlegible Next","Cadangan Isi",system-ui,sans-serif;font-size:17px;
   background-image:radial-gradient(circle at 50% 50%,rgba(14,77,50,.05) 0 2px,transparent 3px),radial-gradient(circle at 0 0,transparent 13px,rgba(14,77,50,.045) 14px 15px,transparent 16px),radial-gradient(circle at 100% 100%,transparent 13px,rgba(14,77,50,.045) 14px 15px,transparent 16px);background-size:44px 44px}
 .kepala{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 .kepala .logo{border-radius:50%;flex:none;animation:ayun 4s ease-in-out infinite}
@@ -224,9 +224,9 @@ html.ringan .rasa .cup.loncat{animation:none}
   .kartu-pesanan .aksi button.utama{background:var(--marun);color:#fff}
 }
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap">
+<link rel="preload" href="../assets/huruf/atkinson.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/huruf/oswald.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/huruf/huruf.css?v=1">
 <link rel="stylesheet" href="../assets/gerak.css?v=4">
 </head>
 <body>

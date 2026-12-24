@@ -239,7 +239,7 @@
     if (gerak()) { var u = el("span", "jm-ubah " + (d > 0 ? "jm-plus" : "jm-min"), (d > 0 ? "+" : "") + d); u.setAttribute("aria-hidden", "true"); u.addEventListener("animationend", function () { u.remove(); }); e.append(u); }
   }
   function gulirDadu(d) {
-    R.Bunyi.taruh(1); setTimeout(R.Bunyi.taruh, 160, 4); setTimeout(R.Bunyi.taruh, 330, 2); if (!gerak()) return tunggu(150);
+    R.Bunyi.dadu(gerak() ? 900 * laju() : 0); if (!gerak()) return tunggu(150);
     var w = laju(), k = el("div", "jm-gulir"); k.innerHTML = "<span>" + A.dadu(d[0] % 6 + 1) + "</span><span>" + A.dadu(d[1] % 6 + 1) + "</span>"; k.style.setProperty("--w", w); elEfek.append(k);
     [.25, .5, .72].forEach(function (f, i) { setTimeout(function () { [].forEach.call(k.children, function (x, j) { x.innerHTML = A.dadu(i === 2 ? d[j] : 1 + (d[j] + i * 2 + j + 1) % 6); }); }, 900 * f * w); });
     return tunggu(1350 * w).then(function () { k.classList.add("jm-hilang"); setTimeout(function () { k.remove(); }, 260); });
