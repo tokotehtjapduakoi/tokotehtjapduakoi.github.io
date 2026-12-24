@@ -297,7 +297,7 @@ const V={
       <div class="chips">${[["kamera","Cermin kamera"],["hemat","Hemat baterai"]].map(([k,n])=>`<button type="button" class="chip${beranda()===k?" on":""}" data-beranda="${k}" aria-pressed="${beranda()===k}">${n}</button>`).join("")}</div>
       <p class="small muted" role="status">${beranda()==="hemat"?"Kamera mati di halaman depan. Baru menyala saat pelanggan mulai foto.":BoothCermin.gagal()?izinKamera+" lalu ketuk Cermin kamera lagi.":"Pelanggan melihat dirinya di layar. Mati sendiri setelah 5 menit sepi."}</p></div>
     <div class="pilih-beranda" role="group" aria-labelledby="lb-kamera"><p id="lb-kamera">Kamera depan yang dipakai</p>
-      <div class="chips" id="daftar-kamera">${[["","Kamera "+ALAT],...[...new Set([K.pilihanLuar(),...(S.kameraAda||[])])].filter(Boolean).map(n=>[n,n])].map(([k,n])=>`<button type="button" class="chip${K.pilihanLuar()===k?" on":""}" data-kamera="${esc(k)}" aria-pressed="${K.pilihanLuar()===k}">${esc(n)}</button>`).join("")}<button type="button" class="chip" id="cari-kamera">Cari kamera luar</button></div>
+      <div class="chips" id="daftar-kamera">${[["","Kamera "+ALAT],...[...new Set([K.pilihanLuar(),...(S.kameraAda||[])])].filter(Boolean).map(n=>[n,n])].map(([k,n])=>`<button type="button" class="chip${K.pilihanLuar()===k?" on":""}" data-kamera="${esc(k)}" aria-pressed="${K.pilihanLuar()===k}">${esc(n)}</button>`).join("")}<button type="button" class="chip" id="cari-kamera">Cari kamera luar</button><button type="button" class="chip" id="cek-tajam">Cek ketajaman</button></div>
       <p class="small muted" id="kamera-ket" role="status">${esc(S.kameraKet||`Colok kamera ke lubang ${WINDOWS?"USB laptop":"USB-C iPad"}, lalu ketuk Cari kamera luar. Kalau kabelnya lepas, booth kembali ke kamera ${ALAT}.`)}</p></div>
     <div class="pilih-beranda" role="group" aria-labelledby="lb-flash"><p id="lb-flash">Flash</p>
       <div class="chips">${[["layar","Layar "+ALAT],["luar","Lampu luar"]].map(([k,n])=>`<button type="button" class="chip${(k==="luar")===flashLuar()?" on":""}" data-flash="${k}" aria-pressed="${(k==="luar")===flashLuar()}">${n}</button>`).join("")}</div>
@@ -432,12 +432,16 @@ const B={
   galat(){$("awal").onclick=()=>batalkan();if($("ulangi"))$("ulangi").onclick=()=>{const f=S.ulangi;S.ulangi=null;f()}},
   staf(){document.querySelectorAll("[data-beranda]").forEach(b=>b.onclick=()=>{try{localStorage.setItem("booth.beranda",b.dataset.beranda)}catch(e){}BoothCermin.cobaLagi();render()});
     const simpanKru=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}K.tutup();render()};
-    document.querySelectorAll("[data-kamera]").forEach(b=>b.onclick=()=>simpanKru("booth.kameraLuar",b.dataset.kamera));
+    document.querySelectorAll("[data-kamera]").forEach(b=>b.onclick=()=>{try{localStorage.removeItem("booth.fotoPenuh")}catch(e){}S.kameraKet="";simpanKru("booth.kameraLuar",b.dataset.kamera)}); // kamera lain: cek ketajaman diulang
     document.querySelectorAll("[data-lewat]").forEach(b=>b.onclick=()=>{if(b.dataset.lewat)BoothCetak.lepas();simpanKru("booth.cetakLewat",b.dataset.lewat)});
     document.querySelectorAll("[data-flash]").forEach(b=>b.onclick=()=>simpanKru("booth.flash",b.dataset.flash==="luar"?"luar":""));
     $("cari-kamera").onclick=async()=>{$("kamera-ket").textContent="Mencari kamera…";const v=document.createElement("video");v.muted=true;v.playsInline=true;
       try{await K.buka(v,"user");S.kameraAda=(await K.daftarKamera()).map(d=>d.label).filter(Boolean);S.kameraKet=S.kameraAda.length?"Ketuk nama kamera yang dicolok.":"Tidak ada kamera yang terbaca. Cek kabelnya, lalu cari lagi."}
       catch(e){S.kameraKet=izinKamera+" lalu cari lagi."}
+      K.tutup();if(S.screen==="staf")render()};
+    $("cek-tajam").onclick=async()=>{$("kamera-ket").textContent="Mengecek kamera, arahkan ke benda diam sebentar…";const v=document.createElement("video");v.muted=true;v.playsInline=true;
+      try{await K.buka(v,"user");const h=await K.cekTajam(v),mp=(h.foto[0]*h.foto[1]/1e6).toFixed(1).replace(".",",");S.kameraKet=h.penuh?`Foto penuh menyala: ${h.foto.join(" × ")} (${mp} MP).`:`Paling tajam lewat browser ini: ${h.foto.join(" × ")} (${mp} MP). Foto penuh tidak lolos cek di kamera ini.`}
+      catch(e){S.kameraKet=izinKamera+" lalu cek lagi."}
       K.tutup();if(S.screen==="staf")render()};
     $("segar").onclick=()=>segarkan().catch(e=>alert(pesanGalat(e)));$("tutupstaf").onclick=()=>ke("sambut");$("keluar").onclick=keluar}
 };
@@ -532,7 +536,8 @@ async function jalankanFoto(daftar){
       $("hitung").textContent=t("senyum");$("hitung").classList.remove("anim");void $("hitung").offsetWidth;$("hitung").classList.add("anim");
       const lampu=flashBisa()&&(S.flash==null?gelap:S.flash);if(lampu){$("kilat").classList.add("lampu");await tunda(800)} // cahaya putih menerangi wajah; 0,8 dtk supaya kamera sempat menyesuaikan terangnya
       if(S.kameraPutus){$("kilat").classList.remove("lampu");if(rek)rek.batal();$("rek").hidden=true;$("hitung").textContent="";urut--;continue}
-      let c;try{c=K.jepret($("vid"))}catch(e){catat("fail");throw e}finally{$("kilat").classList.remove("lampu")}
+      let c;try{c=await K.jepretPenuh($("vid"))}catch(e){catat("fail");throw e}finally{const k=$("kilat");if(k)k.classList.remove("lampu")}
+      if(S.screen!=="kamera"){if(rek)rek.batal();return} // foto penuh bisa makan waktu; tamu mungkin sudah keluar
       Rasa.rasa("rana");S.shots[i]=c;S.cermin[i]=cerminAktif();if(motion)S.motionCermin=cerminAktif();$("kilat").classList.remove("anim");void $("kilat").offsetWidth;$("kilat").classList.add("anim");
       if(rek){await tunda(900);const b=await rek.selesai();$("rek").hidden=true;
         S.klip[i]=b?{b,cermin:S.cermin[i]}:null;if(b){S.motion=b;S.motionMime=rek.mime;S.motionTidak=false}else if(!S.motion)S.motionTidak=true}
@@ -653,7 +658,8 @@ async function simpan(){
   try{
     await document.fonts.ready.catch(()=>{});
     const bingkai=await pBingkai;prog(10); // selesai dulu sebelum foto dirangkai supaya frame video tidak tersendat
-    const cv=R.rangkai(opsiRangkai(1));S.cv=cv;const foto=await R.keJpeg(cv,0.9);prog(20);
+    const cv=R.rangkai(Object.assign(opsiRangkai(berbingkai()?1:SB.skalaTajam(tataSesi(),S.shots,1)),{penuh:true}));S.cv=cv;let foto=await R.keJpeg(cv,0.95);if(foto.size>8e6)foto=await R.keJpeg(cv,0.88); // batas unggah 10 MB
+    prog(20);
     const uid=S.user.id,dasar=uid+"/"+S.sesi+"/";S.tempat=null;let ukuran=foto.size;
     const photo_sig=await unggah(dasar+"photo.jpg",foto,"image/jpeg");prog(S.motion?40:85);
     let motion_path=null,motion_sig=null,cermin=!!S.motionCermin;
