@@ -415,7 +415,7 @@ body.jm-maket .jm-bingkai::before{content:"";position:absolute;inset:0 0 auto;he
   .jm-maket .jm-orang{left:calc(46% + 6px);right:76px;top:6px}
   .jm-maket .jm-berita{left:calc(46% + 6px);top:72px}
   .jm-maket .jm-panel{left:calc(46% + 6px);top:74px;bottom:auto;min-height:0;max-height:calc(100dvh - 80px)}
-  .jm-maket .jm-mainan .jm-riwayat{left:calc(46% + 6px);bottom:4px!important;visibility:visible}.jm-maket .jm-mainan .jm-riwayat li:nth-child(n){display:flex}
+  .jm-maket .jm-mainan .jm-riwayat{left:calc(46% + 6px);bottom:4px!important;visibility:visible!important}.jm-maket .jm-mainan .jm-riwayat li:nth-child(n){display:flex}
   .jm-lain>div,.jm-maket .jm-mainan:has(.jm-lain[open]) .jm-riwayat{left:calc(46% + 6px)}
 }
 
