@@ -37,6 +37,7 @@
 .jd-panah3{left:26px;bottom:8px;rotate:90deg}
 .jd-panah.jd-nyala{opacity:1;stroke:var(--jd-emas)}
 .jd-sisa{position:absolute;left:50%;top:0;margin-left:-40px;width:80px;display:flex;align-items:center;gap:6px;font:500 14px/1 var(--f-body)}
+.jd-dibuang{margin-left:-75px;width:150px}.jd-dibuang i{flex:none;width:24px;height:34px;border:1.5px solid var(--jd-tinta);border-radius:4px;background:url(../../assets/koi/dua-koi.webp) center/86% no-repeat #08301F;box-shadow:inset 0 0 0 1.5px #C9A24B}
 .jd-kartu-mini{position:relative;width:32px;height:45px;flex:none}
 
 /* ---------- muka kartu ---------- */

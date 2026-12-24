@@ -33,7 +33,13 @@ test("bagi berempat: 13 kartu tiap orang, tidak ada sisa, benih sama = kartu sam
   assert.deepEqual(J.bagi(7, 4), s); assert.notDeepEqual(J.bagi(8, 4).tangan, s.tangan); assert.ok(J.utuh(s));
 });
 test("bagi: hanya 3 atau 4 orang", () => { assert.equal(J.bagi(1, 2), null); assert.equal(J.bagi(1, 5), null); });
-test("CONFIG.sisaBertiga: terbuka = 17 kartu + 1 dibuka di meja", () => {
+test("bertiga: 17 kartu, 1 kartu acak dibuang tertutup dan tidak terlihat siapa pun (pemilik 24 Des)", () => {
+  const buang = new Set();
+  for (let b = 1; b < 300; b++) { const s = J.bagi(b, 3); buang.add(s.sisa[0]); for (const p of [0, 1, 2]) assert.deepEqual(J.pandangan(s, p).sisa, []); }
+  assert.ok(buang.size > 45, "kartu yang dibuang harus acak");
+  assert.deepEqual(J.pandangan(J.bagi(5, 3, KW({ sisaBertiga: "terbuka" })), 0).sisa.length, 1);
+});
+test("CONFIG.sisaBertiga: bertiga 17 kartu + 1 sisa", () => {
   for (let b = 1; b < 60; b++) { const s = J.bagi(b, 3); assert.deepEqual(s.tangan.map((t) => t.length), [17, 17, 17]); assert.equal(s.sisa.length, 1); assert.ok(J.utuh(s)); }
 });
 test("CONFIG.sisaBertiga: diambil = pemegang daun terkecil mendapat kartu ke-18", () => {
@@ -250,7 +256,7 @@ function mainkan(s, pilih, tiap) {
   assert.deepEqual([...J.urutanSelesai(s)].sort(), s.tangan.map((_, i) => i)); return s;
 }
 test("400 permainan acak, semua gabungan aturan: selalu selesai, 52 kartu selalu utuh", () => {
-  const PILIHAN = { daun: ["sekop", "keriting"], urutSamaGambar: [true, false], urutSamaPanjang: [true, false], sepasangSendiri: [false, true], sisaBertiga: ["terbuka", "diambil"],
+  const PILIHAN = { daun: ["sekop", "keriting"], urutSamaGambar: [true, false], urutSamaPanjang: [true, false], sepasangSendiri: [false, true], sisaBertiga: ["tertutup", "diambil"],
     empatMulai: [false, true], urutBerputar: [false, true], penerus: ["kanan", "pelawan"], lanjutSampaiSatu: [true, false], awalSatuan: [true, false] };
   for (let b = 1; b <= 400; b++) {
     const r = acak(b), aturan = b <= 200 ? undefined : KW(Object.fromEntries(Object.entries(PILIHAN).map(([a, v]) => [a, v[r() < 0.5 ? 0 : 1]])));
