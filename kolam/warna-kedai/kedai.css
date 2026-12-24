@@ -36,7 +36,8 @@
 .wk-hampir .wk-jml{color:#FFD27A}
 .wk-kursi.wk-basah{animation:wk-basah .6s linear}
 @keyframes wk-basah{15%{transform:translate(-6px,2px) rotate(-5deg)}35%{transform:translate(6px,-2px) rotate(5deg)}55%{transform:translate(-4px,2px) rotate(-3deg)}75%{transform:translate(3px,0) rotate(2deg)}}
-.wk-panah{position:absolute;width:34px;height:34px;fill:none;stroke:var(--krem);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.35;transition:opacity .25s}
+.wk-panah{position:absolute;width:34px;height:34px;fill:none;stroke:var(--krem);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.35;transition:opacity .25s,transform .6s var(--gm-keluar);transform:rotate(0) scaleY(1)}
+.wk-terbalik .wk-panah{transform:rotate(90deg) scaleY(-1)}
 .wk-panah0{right:26px;bottom:8px}
 .wk-panah1{right:26px;top:8px;rotate:-90deg}
 .wk-panah2{left:26px;top:8px;rotate:180deg}
@@ -44,7 +45,7 @@
 .wk-panah.wk-nyala{opacity:1;stroke:var(--wk-emas)}
 
 /* ---------- muka kartu ---------- */
-.wk-muka{--sela:var(--wk-kertas);position:absolute;inset:0;overflow:hidden;border:1.5px solid #1F2A25;border-radius:7px;background:var(--wk-kertas);color:var(--w);box-shadow:0 1px 0 rgb(0 0 0 / .35)}
+.wk-muka{--sela:var(--wk-kertas);container-type:inline-size;position:absolute;inset:0;overflow:hidden;border:1.5px solid #1F2A25;border-radius:7px;background:var(--wk-kertas);color:var(--w);box-shadow:0 1px 0 rgb(0 0 0 / .35)}
 .wk-muka svg{fill:currentColor;display:block}
 .wk-muka .wk-teh{position:absolute;inset:0;width:100%;height:100%;color:var(--b)}
 .wk-aksi{--sela:var(--b);background:var(--b);color:var(--t)}
@@ -52,6 +53,14 @@
 .wk-j{width:17px;height:17px}.wk-ja{width:19px;height:19px}
 .wk-isi{position:absolute;right:9%;bottom:7%;width:58%;height:auto;aspect-ratio:1;color:var(--t)}
 .wk-muka:not(.wk-aksi) .wk-isi{--sela:var(--b);width:52%}
+
+/* kartu khusus: simbol besar di atas, nama kedai di bawah; sudut kiri tetap terlihat saat bertumpuk */
+.wk-aksi .wk-isi{top:16%;bottom:auto;right:4%;width:54%}
+.wk-aksi .wk-sudut b{font-size:18px;letter-spacing:-.05em}
+.wk-plus{display:grid;place-items:center}
+.wk-plus>*{grid-area:1/1}.wk-plus svg{width:100%;opacity:.3}
+.wk-plus b{font:700 26px/1 var(--f-display);font-size:48cqw;letter-spacing:-.05em}
+.wk-nama{position:absolute;left:0;right:0;bottom:2px;text-align:center;font:600 14px/.98 var(--f-display);letter-spacing:-.01em}
 
 /* ---------- tumpukan + buangan ---------- */
 .wk-tumpukan,.wk-buang{position:absolute;top:50%;width:var(--tw);height:calc(var(--tw)*1.4);margin-top:calc(var(--tw)*-.7)}
@@ -108,8 +117,8 @@
 .wk-kartu{position:absolute;left:0;top:0;width:var(--kw);height:calc(var(--kw)*1.4);margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .28s var(--gm-keluar)}
 .wk-dalam{position:absolute;inset:0;display:block;transition:transform .16s var(--gm-keluar)}
 .wk-tangan.wk-pergi .wk-dalam{transform:translateY(-110px) scale(.5);opacity:0;transition:transform .4s var(--gm-keluar),opacity .4s}
-.wk-bisa .wk-dalam{transform:translateY(-8px)}
-.wk-naik .wk-dalam{transform:translateY(-17px)}
+.wk-bisa{--y:-8px}.wk-naik{--y:-17px}
+.wk-dalam{transform:translateY(var(--y,0px))}
 .wk-naik .wk-muka{box-shadow:0 0 0 3px var(--wk-emas),0 3px 0 rgb(0 0 0 / .35)}
 .wk-tutup .wk-muka{box-shadow:0 0 0 3px var(--wk-emas),0 0 0 6px var(--b)}
 .wk-teman .wk-muka{box-shadow:0 0 0 2px var(--wk-emas)}
@@ -117,7 +126,7 @@
 .wk-sorot .wk-muka::after{content:"";position:absolute;inset:0;border:4px solid var(--wk-emas);border-radius:5px;animation:wk-kedip .5s ease-in-out 6 alternate}
 @keyframes wk-kedip{to{opacity:.25}}
 .wk-geleng .wk-dalam{animation:wk-geleng .32s ease-in-out}
-@keyframes wk-geleng{20%{transform:translate(-5px,-17px)}50%{transform:translate(5px,-17px)}80%{transform:translate(-3px,-17px)}}
+@keyframes wk-geleng{20%{transform:translate(-5px,var(--y,0px))}50%{transform:translate(5px,var(--y,0px))}80%{transform:translate(-3px,var(--y,0px))}}
 .wk-bagi .wk-dalam{animation:wk-bagi .4s var(--gm-keluar) calc(.15s + var(--i)*.055s) backwards}
 @keyframes wk-bagi{from{opacity:0;transform:translateY(-190px) rotate(-30deg) scale(.6)}}
 .wk-datang .wk-dalam{animation:wk-bagi .5s var(--gm-keluar) backwards}
@@ -137,6 +146,19 @@
 .wk-utama .btn:disabled,.wk-sisi .gm-alat .btn:disabled,.wk-utama .wk-belum{opacity:.55}
 .wk-utama .wk-siap{animation:wk-siap .3s var(--gm-keluar)}
 @keyframes wk-siap{40%{transform:scale(1.04)}}
+
+/* kartu khusus yang baru pertama kali muncul */
+.wk-pesan.wk-kenal{justify-self:center;padding:3px 12px;border-radius:10px;background:var(--wk-emas);color:#1F2A25;font-weight:600}
+/* ronde belajar: petunjuk lebih besar, panah di kartu atau tombol yang dimaksud */
+.wk-belajar .wk-pesan{font:600 17px/1.3 var(--f-body);color:var(--ink)}
+.wk-belajar .wk-cocok{font-size:16px;color:var(--muted)}
+.wk-tunjuk .wk-muka{box-shadow:0 0 0 4px var(--wk-emas),0 3px 0 rgb(0 0 0 / .35)}
+.wk-utama .wk-tunjuk{position:relative;opacity:1;outline:4px solid var(--wk-emas);outline-offset:2px}
+.wk-tunjuk::before{content:"";position:absolute;left:50%;top:-30px;width:26px;height:22px;margin-left:-13px;background:var(--wk-emas);clip-path:polygon(32% 0,68% 0,68% 45%,100% 45%,50% 100%,0 45%,32% 45%);z-index:3;pointer-events:none;animation:wk-angguk .55s ease-in-out infinite alternate}
+.wk-kartu.wk-tunjuk{z-index:30!important}
+@keyframes wk-angguk{from{transform:translateY(-5px)}to{transform:translateY(3px)}}
+.gm-kedai .gm-pilih .btn span{text-align:center;text-wrap:balance}
+.wk-mode .btn[aria-pressed="true"]{background:var(--emas);color:var(--hitam)}
 
 /* ---------- dialog pilihan ---------- */
 .wk-dialog h2+p{margin-bottom:12px}
@@ -199,20 +221,15 @@
 .wk-hujan{position:fixed;top:-90px;width:46px;height:64px;z-index:55;pointer-events:none;opacity:0;animation:wk-hujan 2.8s linear both}
 @keyframes wk-hujan{0%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0;transform:translateY(calc(100vh + 120px)) rotate(var(--p))}}
 
-/* gambar tutorial */
-.gm-tutor-gambar .tu-kertas{fill:#FFFAEC;stroke:#1F2A25;stroke-width:2}
-.gm-tutor-gambar .tu-penuh{fill:var(--b);stroke:#1F2A25;stroke-width:2}
-.gm-tutor-gambar .tu-teh{fill:var(--b)}
-.gm-tutor-gambar .tu-atas{fill:var(--t);color:var(--t);--sela:var(--b)}
-.gm-tutor-gambar .tu-sudut{fill:var(--w);color:var(--w);--sela:#FFFAEC}
-.gm-tutor-gambar .tu-angka{font:700 22px var(--f-display);fill:var(--w)}
-.gm-tutor-gambar .tu-kata{font:600 15px var(--f-body);fill:var(--ink);text-anchor:middle}
-.gm-tutor-gambar .tu-dek rect{fill:#08301F;stroke:#C9A24B;stroke-width:2.5}
-.gm-tutor-gambar .tu-pilih{fill:none;stroke:var(--emas-tua);stroke-width:4}
-.gm-tutor-gambar .tu-panah{fill:none;stroke:var(--emas-tua);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
-.gm-tutor-gambar .tu-bel{fill:var(--emas-tua);color:var(--emas-tua)}
+/* contoh kartu di Cara main */
+.wk-contoh{display:flex;justify-content:center;align-items:end;gap:10px;padding:14px 4px}
+.wk-contoh span:has(>i){display:grid;justify-items:center;gap:8px;width:68px;text-align:center}
+.wk-contoh i{position:relative;display:grid;place-items:center;width:58px;height:81px;font-style:normal}
+.wk-contoh>span>b{font:600 14px/1.15 var(--f-body);color:var(--ink);min-height:32px}
+.wk-tutupan{position:absolute;inset:0;border:1.5px solid #1F2A25;border-radius:7px;background:url(../../assets/koi/dua-koi.webp) center/86% no-repeat #08301F;box-shadow:inset 0 0 0 2px #C9A24B}
+.wk-loncengbesar{width:58px;height:58px;fill:currentColor;color:var(--emas-tua)}
 
-@media (max-width:359px){.wk-reaksi{grid-template-columns:repeat(2,minmax(0,1fr))}.wk-kode-besar{font-size:42px}.wk-meja{--tw:52px}.wk-k-kanan,.wk-k-kiri{width:66px}.wk-tangan{--kw:50px}.wk-cocok{font-size:18px}.wk-kabar{height:76px}.wk-mainan,.wk-sisi{gap:8px}.gm-kedai .wk-seru{font-size:26px}.gm-kedai .wk-seru.wk-besar{font-size:32px}.wk-utama .btn{min-height:50px;font-size:16px}.wk-utama{grid-template-columns:1fr 1.4fr 58px}}
+@media (max-width:359px){.wk-belajar .wk-pesan{font-size:16px}.wk-reaksi{grid-template-columns:repeat(2,minmax(0,1fr))}.wk-kode-besar{font-size:42px}.wk-meja{--tw:52px}.wk-k-kanan,.wk-k-kiri{width:66px}.wk-tangan{--kw:50px}.wk-cocok{font-size:18px}.wk-kabar{height:76px}.wk-mainan,.wk-sisi{gap:8px}.gm-kedai .wk-seru{font-size:26px}.gm-kedai .wk-seru.wk-besar{font-size:32px}.wk-utama .btn{min-height:50px;font-size:16px}.wk-utama{grid-template-columns:1fr 1.4fr 58px}}
 /* HP diputar: meja di kiri, tangan dan tombol di kanan */
 @media (orientation:landscape) and (max-height:520px){
   .gm-kedai .app{max-width:960px}

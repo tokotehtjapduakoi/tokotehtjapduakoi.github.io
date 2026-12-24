@@ -1,6 +1,6 @@
 # Uji layar Warna Kedai online: 3 HP, halaman asli, aturan server asli di PGlite. Tidak menyentuh database asli.
-# Dari akar repo: python _uji/uji_warna_kedai_online.py [folder gambar] [rekam]     (perlu playwright, Edge, dan PGlite di _uji/node_modules)
-import json, pathlib, re, subprocess, sys, time, urllib.error, urllib.request
+# Dari akar repo: python _uji/uji_warna_kedai_online.py [folder gambar] [1..5 | 6 = server lama | rekam]     (perlu playwright, Edge, dan PGlite di _uji/node_modules)
+import json, os, pathlib, re, subprocess, sys, time, urllib.error, urllib.request
 from playwright.sync_api import sync_playwright
 
 AKAR = pathlib.Path(__file__).resolve().parent.parent
@@ -8,7 +8,7 @@ GAMBAR = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
 REKAM = "rekam" in sys.argv[2:]
 PORT = 8828
 web = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"], cwd=AKAR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-srv = subprocess.Popen(["node", str(AKAR / "_uji" / "warna_kedai_rpc.mjs")], stdout=subprocess.PIPE, encoding="utf8")
+srv = subprocess.Popen(["node", str(AKAR / "_uji" / "warna_kedai_rpc.mjs")], env={**os.environ, **({"SERVER_LAMA": "1"} if "6" in sys.argv[2:] else {})}, stdout=subprocess.PIPE, encoding="utf8")
 gagal = []
 
 
@@ -29,12 +29,12 @@ try:
         st, b = kirim("/sql", q); assert st == 200, b
         return json.loads(b)
 
-    def buka(br, i, lebar, tinggi, tema, alamat="", tamu=False, mode="", **lain):
+    def buka(br, i, lebar, tinggi, tema, alamat="", tamu=False, mode="", baru=False, **lain):
         ctx = br.new_context(viewport={"width": lebar, "height": tinggi}, color_scheme=tema, has_touch=True, **lain)
         uid = info["id"][i]
         sesi = {"access_token": "uji", "refresh_token": "uji", "token_type": "bearer", "expires_in": 360000, "expires_at": int(time.time()) + 360000,
                 "user": {"id": uid, "aud": "authenticated", "email": "uji@uji.id", "app_metadata": {}, "user_metadata": {}, "created_at": "2026-01-01T00:00:00Z"}}
-        ctx.add_init_script("localStorage.setItem('wk-tutor','1');" + ("" if tamu else f"localStorage.setItem('kolamkoi-auth', {json.dumps(json.dumps(sesi))})"))
+        ctx.add_init_script("localStorage.setItem('wk-tutor','1');" + ("" if baru else "localStorage.getItem('wk-atur')||localStorage.setItem('wk-atur','{\"mode\":\"lengkap\"}');") + ("" if tamu else f"localStorage.setItem('kolamkoi-auth', {json.dumps(json.dumps(sesi))})"))
         ctx.mode = mode
 
         def jawab(r):
@@ -195,7 +195,7 @@ try:
             if GAMBAR: a.screenshot(path=str(GAMBAR / "6-traktir-gelap-390.png"))
             a.locator(f'dialog [data-beri="{k("h9")[0]}"]').click(); a.locator("dialog .wk-orang button").first.click()
             b.wait_for_selector(f'.wk-kartu[data-c="{k("h9")[0]}"]', timeout=9000); sampai(c, "document.querySelector('.wk-k-kiri .wk-jml').textContent.includes('4')")
-            cek("matcha 9" in b.inner_text("#wk-pesan") or b.locator(".wk-kartu").count() == 4, "Traktir: penerima mendapat kartunya"); cek("matcha 9" not in c.content(), "Traktir: orang ketiga tidak diberi tahu kartunya")
+            cek("hijau 9" in b.inner_text("#wk-pesan") or b.locator(".wk-kartu").count() == 4, "Traktir: penerima mendapat kartunya"); cek("hijau 9" not in c.content(), "Traktir: orang ketiga tidak diberi tahu kartunya")
             # Tukar Meja
             susun([k("mk h9 b4"), k("h3 b8 k5 k7"), k("h6 b2 k1")]); a.wait_for_timeout(4400); pilih(a, "mk"); a.click("[data-aksi=keluarkan]"); a.locator("dialog .wk-orang button").first.click(); a.wait_for_selector(f'.wk-kartu[data-c="{k("k7")[0]}"]', timeout=9000); b.wait_for_selector(f'.wk-kartu[data-c="{k("h9")[0]}"]', timeout=9000); a.wait_for_timeout(1500)
             cek(a.locator(".wk-kartu").count() == 4 and b.locator(".wk-kartu").count() == 2, "Tukar Meja: tangan bertukar di kedua HP")
@@ -224,6 +224,25 @@ try:
             a = buka(br, 0, 390, 844, "dark"); kode = buat(a, 2); b = buka(br, 1, 390, 844, "light", "?ruang=" + kode); b.wait_for_selector("#wk-kursi"); a.wait_for_selector("[data-ruang=mulai]:not([disabled])"); a.click("[data-ruang=mulai]")
             for x in (a, b): x.wait_for_selector(".wk-meja")
             mainkan([a, b], 10); rapi(a, "13-berdua-gelap-390"); rapi(b, "13-berdua-terang-390"); b.set_viewport_size({"width": 320, "height": 568}); sql("update kk_members set nickname='<b>Nama Panjang Sekali</b>' where nickname='Rara'"); susun([k("m2"), k("h3 b8 k5 bt bk R")]); b.wait_for_timeout(4400); pilih(a, "m2"); a.click("[data-aksi=keluarkan]"); b.wait_for_selector("#wk-hasil:not([hidden])", timeout=12000); b.wait_for_timeout(900); rapi(b, "14-hasil-nama-panjang-320"); bersih([(a, "a"), (b, "b")])
+
+        if BAGIAN in ("semua", "5"):  # mode Santai: dipilih tuan rumah, terlihat semua, aturannya sama di semua HP
+            a = buka(br, 0, 375, 812, "dark", baru=True); a.wait_for_timeout(300); a.click("#wk-online [data-ruang=pilih]"); a.wait_for_selector("[data-mode=santai][aria-pressed=true]"); a.click("[data-mode=lengkap]"); a.click("[data-mode=santai]"); rapi(a, "15-pilih-mode-gelap-375"); a.click("[data-ruang=buat][data-n='3']"); a.wait_for_selector("#wk-kode-besar"); kode = a.inner_text("#wk-kode-besar").strip()
+            b = buka(br, 1, 320, 568, "light", "?ruang=" + kode, reduced_motion="reduce"); b.wait_for_selector("#wk-kursi"); cek("Mode Santai" in b.inner_text("#wk-ruang-mode") and "Mode Santai" in a.inner_text("#wk-ruang-mode"), "mode terlihat tuan rumah dan yang masuk"); rapi(b, "15-ruang-santai-terang-320")
+            a.click("[data-ruang=tambah]"); a.wait_for_selector("[data-ruang=mulai]:not([disabled])"); a.click("[data-ruang=mulai]")
+            for x in (a, b): x.wait_for_selector(".wk-meja")
+            a.wait_for_timeout(1700); cek([x.locator(".wk-kartu").count() for x in (a, b)] == [7, 7], "Santai: 7 kartu di tiap HP"); lihat = set(); t0 = time.time()
+            while time.time() - t0 < 200 and not all(usai(x) for x in (a, b)):
+                mainkan([a, b], 1.5); h = sql("select arah, giliran, tamat from wk_hands")[0]
+                lihat |= set(sql("select coalesce(string_agg(distinct wk__k((e->'k'->>0)::int)::text, ','), '') j from wk_hands, jsonb_array_elements(catatan) e where e ? 'k'")[0]["j"].split(","))
+                if h["arah"] < 0 and "balik" not in lihat:
+                    a.wait_for_timeout(1500)
+                    if sql("select arah from wk_hands")[0]["arah"] < 0: lihat.add("balik"); cek(a.locator(".wk-terbalik").count() == 1, "Aduk Balik: panah meja berbalik di layar"); rapi(a, "16-berbalik-gelap-375"); rapi(b, "16-berbalik-terang-320")
+            cek(all(usai(x) for x in (a, b)), f"Santai online tamat lewat ketukan, {time.time() - t0:.0f} dtk, jenis kartu yang keluar {sorted(lihat - {''})}"); bersih([(a, "a"), (b, "b")])
+            for x in (a, b): x.context.close()
+            sql("delete from wk_rooms")
+        if BAGIAN == "6":  # halaman baru bertemu server lama: hanya Lengkap, tetap jalan
+            a = buka(br, 0, 375, 812, "dark", baru=True); a.wait_for_timeout(300); a.click("#wk-online [data-ruang=pilih]"); a.wait_for_selector("[data-ruang=buat]"); cek(a.locator("[data-mode]").count() == 0, "server lama: pilihan mode tidak ditawarkan"); a.click("[data-ruang=buat][data-n='2']"); a.wait_for_selector("#wk-kode-besar"); cek("Mode Lengkap" in a.inner_text("#wk-ruang-mode"), "server lama: ruang Lengkap")
+            a.click("[data-ruang=tambah]"); a.wait_for_selector("[data-ruang=mulai]:not([disabled])"); a.click("[data-ruang=mulai]"); a.wait_for_selector(".wk-meja"); a.wait_for_timeout(1700); cek(a.locator(".wk-kartu").count() == 12, "server lama: 12 kartu"); mainkan([a], 100); cek(usai(a) or sql("select langkah from wk_hands")[0]["langkah"] > 20, "server lama: permainan jalan"); bersih([(a, "a")])
         br.close()
 finally:
     web.terminate(); srv.terminate()
