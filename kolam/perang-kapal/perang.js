@@ -340,7 +340,7 @@
 
   /* ---------- layar perang ---------- */
   function bukaMain() {
-    view = "main"; sesi++; sibuk = false; bidik = -1; antre = Promise.resolve(); dorong(); G.akhir = G.akhir || [null, null, null];
+    view = "main"; sesi++; window.scrollTo(0, 0); // lobi yang panjang tidak meninggalkan papan dalam keadaan tergulir sibuk = false; bidik = -1; antre = Promise.resolve(); dorong(); G.akhir = G.akhir || [null, null, null];
     var alat = G.mode === "komputer" ? '<button type="button" class="btn ghost sm" data-aksi="petunjuk"></button>' : "";
     app.innerHTML = R.kepala(JUDUL, { balik: "#", label: "Kembali ke pilihan main" }) + '<div class="prk-meja"><p class="prk-status" id="prk-status"></p>' + PERGI + '<section class="card gm-hasil" id="prk-hasil" hidden></section>' +
       htmlPapan("prk-besar", false, "Perairan lawan") +
