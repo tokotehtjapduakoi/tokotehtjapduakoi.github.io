@@ -835,3 +835,5 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 
 /* Nomor antrean cetak: diingat tamu dari jauh, sama dengan nomor besar di atas struk. */
 .antre-nomor{display:flex;align-items:baseline;gap:10px;margin:2px 0}.antre-nomor small{font-size:15px}.antre-nomor b{font:700 44px/1 'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+/* Laptop Windows (kelas dipasang booth.js): bilah gulir 15 px tidak memakan layar tamu, gambar tidak ikut terseret mouse. */
+.windows{scrollbar-width:none}.windows .tinjau-gulir,.windows .tinjau-atur{scrollbar-width:thin;scrollbar-color:var(--emas) transparent}.windows img{-webkit-user-drag:none}
