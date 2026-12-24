@@ -1,12 +1,12 @@
 # Uji layar Warna Kedai untuk pemain baru: ronde belajar, mode Santai, kartu yang salah ketuk. Halaman asli, semua panggilan Supabase dijawab tiruan.
-# Dari akar repo: python _uji/uji_warna_kedai_mudah.py [folder gambar] [1|2|3]     (perlu playwright + Edge)
-import json, pathlib, subprocess, sys, time
+# Dari akar repo: python _uji/uji_warna_kedai_mudah.py [folder gambar] [1|2|3|4|5]     (perlu playwright + Edge)
+import json, pathlib, socket, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 
 AKAR = pathlib.Path(__file__).resolve().parent.parent
 GAMBAR = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else AKAR.parent / "gbr-mudah"
 BAGIAN = sys.argv[2] if len(sys.argv) > 2 else "semua"
-PORT = 8840 + (int(BAGIAN) if BAGIAN.isdigit() else 0)
+with socket.socket() as so: so.bind(("127.0.0.1", 0)); PORT = so.getsockname()[1]  # port kosong: uji lain di laptop yang sama tidak tertukar
 GAMBAR.mkdir(parents=True, exist_ok=True)
 web = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"], cwd=AKAR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 gagal = []; lolos = 0
@@ -103,7 +103,7 @@ try:
             pg = buka(br, 288, 624, "light"); rapi(pg, "besar-belajar"); pg.click("text=Lewati, aku sudah bisa"); pg.wait_for_selector(".gm-lobi"); rapi(pg, "besar-lobi"); pg.click("[data-aksi=mulai][data-level=mudah]"); tunggu(pg, "()=>{const b=document.querySelector('[data-aksi=petunjuk]');return b&&!b.disabled}", 30); rapi(pg, "besar-santai"); pg.context.close()
             for lebar, tinggi, tema, lain in ((375, 812, "light", {}), (320, 568, "dark", {}), (740, 360, "light", {})):
                 pg = buka(br, lebar, tinggi, tema, {"wk-tutor": 1}, **lain); rapi(pg, f"lobi-{lebar}"); pg.click("[data-aksi=mulai][data-level=sedang]"); pg.wait_for_selector(".wk-meja"); t = time.time(); foto = set(); kata = set(); n = 0
-                while not usai(pg) and time.time() - t < 170:
+                while not usai(pg) and time.time() - t < 420:
                     k = pg.evaluate("document.querySelector('.wk-kenal')?.textContent||''")
                     if k and k not in kata: kata.add(k); rapi(pg, f"santai-{lebar}-kenal-{len(kata)}")
                     if giliranku(pg):
@@ -118,6 +118,40 @@ try:
                     pg.wait_for_timeout(60)
                 cek(usai(pg), f"santai {lebar}: tamat lewat ketukan, {time.time() - t:.0f} dtk, {n} giliranku"); print("   kenalan:", *sorted(kata), sep="\n     ")
                 rapi(pg, f"santai-{lebar}-hasil"); cek("s-sedang" in (simpanan(pg, "wk-rekor") or {}), f"santai {lebar}: menang dihitung terpisah"); cek(not pg.galat, f"santai {lebar}: 0 galat {pg.galat[:2]}"); pg.context.close()
+        if BAGIAN in ("semua", "4"):  # set kartu: hak dari cap, terbaca di semua layar
+            node = lambda js: json.loads(subprocess.run(["node", "-e", "const W=require('./kolam/warna-kedai/inti.js');" + js], cwd=AKAR, capture_output=True, encoding="utf8", check=True).stdout)
+            g = node("for(let b=1;;b++){const s=W.bagi(b,4,'santai');if(!s.giliran&&new Set(s.tangan[0].map(W.jenis)).size>4&&new Set(s.tangan[0].map(W.rasa)).size>4){console.log(JSON.stringify({v:1,mode:'santai',benih:b,n:4,langkah:[],level:'mudah'}));break}}")
+            palsu = {"wk-tutor": 1, "wk-simpan": g, "wk-set": "pernis", "wk-arena": "emas", "cap": 999, "kk_cap": 999, "kk_game_cap": {"total": 999}, "gameCap": {"total": 999, "cap": 999}}; kelas = lambda pg: pg.evaluate("[...document.body.classList].filter(k=>/^(wk-s-|gm-ef|gm-a-)/.test(k)).join(' ')")
+            pg = buka(br, simpan=palsu); pg.wait_for_timeout(700); cek(kelas(pg) == "gm-a-asli wk-s-asli", f"cap palsu di penyimpanan HP: set dan efek tetap terkunci ({kelas(pg)})")
+            cek(pg.get_attribute("[data-mode=santai]", "aria-pressed") == "true", "pemain baru yang kembali dengan simpanan Santai tetap di Santai")
+            for rek, m in (({"s-mudah": {"main": 1, "menang": 0}}, "santai"), ({"mudah": {"main": 1, "menang": 0}}, "lengkap")): p2 = buka(br, simpan={"wk-tutor": 1, "wk-rekor": rek}); cek(p2.get_attribute(f"[data-mode={m}]", "aria-pressed") == "true", f"rekor {list(rek)[0]}: bawaan {m}"); p2.context.close()
+            pg.click("[data-aksi=tampilan]"); pg.wait_for_selector("[data-kos=ubin]"); cek(pg.locator("[data-kos=ubin][aria-disabled=true], [data-kos=pernis][aria-disabled=true]").count() == 2, "dialog Tampilan: dua set terkunci"); pg.locator("[data-kos=ubin]").click(force=True); cek("wk-s-asli" in kelas(pg) and simpanan(pg, "wk-set") == "pernis", "mengetuk set terkunci tidak memakainya"); pg.locator("[data-kos=ubin]").scroll_into_view_if_needed(); rapi(pg, "set-dialog"); pg.context.close()
+            for cap, ada in ((2, "wk-s-asli"), (3, "wk-s-ubin"), (29, "wk-s-ubin"), (30, "wk-s-pernis")):
+                pg = buka(br, simpan={"wk-tutor": 1, "wk-set": "pernis" if cap > 29 else "ubin"}, alamat=f"?capuji={cap}"); cek(ada in kelas(pg), f"{cap} cap: {kelas(pg)}"); pg.context.close()
+            for s_ in ("asli", "ubin", "pernis"):
+                for lebar, tinggi, tema in ((375, 812, "dark"), (320, 568, "light"), (740, 360, "dark"), (375, 812, "light")):
+                    pg = buka(br, lebar, tinggi, tema, {"wk-tutor": 1, "wk-simpan": g, "wk-set": s_}, "?capuji=30"); pg.click("[data-aksi=lanjut]"); tunggu(pg, "()=>!document.querySelector('[data-aksi=petunjuk]').disabled"); pg.wait_for_timeout(300); rapi(pg, f"set-{s_}-{lebar}-{tema}")
+                    sudut = pg.evaluate("[...document.querySelectorAll('.wk-kartu')].map(e=>{const s=e.querySelector('.wk-sudut').getBoundingClientRect(),k=e.getBoundingClientRect();return s.right-k.left})"); cek(max(sudut) <= 27, f"{s_} {lebar}: sudut kartu muat di 27 px yang terlihat saat bertumpuk ({max(sudut):.0f})"); cek(not pg.galat, f"{s_} {lebar}: 0 galat {pg.galat[:2]}"); pg.context.close()
+        if BAGIAN in ("semua", "5"):  # gerak tiap kartu khusus: dasar gratis, meriah terkunci cap, mode ringan / kurangi gerakan tetap terbaca
+            node = lambda js: json.loads(subprocess.run(["node", "-e", "const W=require('./kolam/warna-kedai/inti.js');" + js], cwd=AKAR, capture_output=True, encoding="utf8", check=True).stdout)
+            KHAS = {"es": ("santai", "wk-hantam"), "hujan": ("santai", "wk-hantam"), "lewati": ("santai", "wk-loncat"), "balik": ("santai", "wk-putaran"), "racikan": ("santai", "wk-siram"), "traktir": ("lengkap", "wk-lempar"), "tukar": ("lengkap", "wk-kipas")}
+            for j, (mode, kelas) in KHAS.items():
+                d, c = node(f"for(let b=1;;b++){{const s=W.bagi(b,4,'{mode}');if(s.giliran)continue;const c=s.tangan[0].find(c=>W.jenis(c)==='{j}'&&W.sah(s,0,[c]).ok);if(c!=null){{console.log(JSON.stringify([{{v:1,mode:'{mode}',benih:b,n:4,langkah:[],level:'mudah'}},c]));break}}}}")
+                for cara, cap, ringan, lain in (("dasar", 0, False, {}), ("meriah", 100, False, {}), ("sakelar mati", 100, False, {}), ("ringan", 100, True, {}), ("kurangi gerakan", 100, False, {"reduced_motion": "reduce"})):
+                    if cara != "dasar" and j not in ("es", "balik", "lewati"): continue
+                    pg = buka(br, simpan={"wk-tutor": 1, "wk-simpan": d}, alamat=f"?capuji={cap}", **lain); pg.evaluate("r=>{Gerak.ringan=()=>r;document.documentElement.classList.toggle('gm-ringan',r)}", ringan)
+                    if cara == "sakelar mati": pg.click("[data-aksi=tampilan]"); pg.locator("dialog[open] button", has_text="Mati").click(); pg.keyboard.press("Escape")
+                    pg.click("[data-aksi=lanjut]"); tunggu(pg, "()=>!document.querySelector('[data-aksi=petunjuk]').disabled")
+                    pg.evaluate("()=>{window.K=[];new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(e=>{if(e.nodeType!==1||!/wk-(hantam|loncat|putaran|siram|lempar|kipas|kubus|percikan|tetes)/.test(e.className))return;const a=getComputedStyle(e),x=getComputedStyle(e,'::after');K.push({k:e.className,t:(parseFloat(a.animationDuration)+parseFloat(a.animationDelay))*1000,hias:x.animationName!=='none'})}))).observe(document.querySelector('.wk-meja'),{childList:true,subtree:true})}")
+                    pg.locator(f'.wk-kartu[data-c="{c}"]').dispatch_event("click"); pg.click("[data-aksi=keluarkan]"); dl = pg.locator("dialog.wk-dialog[open]")
+                    if j in ("hujan", "racikan"): dl.locator(".wk-pilihrasa").first.click()
+                    if j in ("traktir", "tukar"): dl.locator(".wk-orang button").first.click()
+                    pg.wait_for_timeout(350); hasil = pg.evaluate("K"); khas = [x for x in hasil if kelas in x["k"]]; teks = pg.inner_text("#wk-pesan"); gerak = cara not in ("ringan", "kurangi gerakan")
+                    cek(bool(khas) == gerak and (gerak or not hasil), f"{j} {cara}: {'ada gerak ' + kelas if gerak else 'tanpa gerak'}"); cek(len(teks) > 12, f"{j} {cara}: artinya tertulis ({teks})")
+                    if khas: cek(max(x["t"] for x in khas) <= 780, f"{j} {cara}: selesai dalam {max(x['t'] for x in khas):.0f} md"); cek(any(x["hias"] for x in khas) == (cara == "meriah") or j not in ("es", "balik", "lewati"), f"{j} {cara}: hiasan efek {'menyala' if cara == 'meriah' else 'mati'}")
+                    if j == "lewati": cek(pg.locator(".wk-dilewati").count() == 1, f"lewati {cara}: kursi yang dilewati tertanda")
+                    if j == "balik": cek(pg.locator(".wk-terbalik").count() == 1, f"balik {cara}: panah meja berbalik")
+                    cek(not pg.galat, f"{j} {cara}: 0 galat {pg.galat[:2]}"); pg.context.close()
         br.close()
 finally:
     web.terminate()

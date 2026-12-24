@@ -4,8 +4,12 @@
 (function () {
   "use strict";
   var R = window.GameRangka, I = window.WarnaInti, app = document.getElementById("app");
-  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan meja. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".wk-bingkai",
-    grup: [{ kunci: "wk-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "wk-efek", daftar: KOS.EFEK } });
+  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan meja. Set kartu mengganti gambar muka dan punggung kartu. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".wk-bingkai",
+    grup: [{ kunci: "wk-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena },
+      { kunci: "wk-set", awalan: "wk-s-", sebutan: "Set kartu", contoh: function () { return '<b class="wk-cuplik">' + muka(66) + '</b><b class="wk-cuplik"><span class="wk-tutupan"></span></b>'; }, daftar: [
+        { id: "asli", nama: "Kedai", tingkat: "Bawaan", butuh: 0, efek: "Kertas krem berisi teh." },
+        { id: "ubin", nama: "Ubin Kopitiam", tingkat: "Bagus", butuh: 3, efek: "Bingkai ubin lantai kopitiam, satu warna tiap kartu." },
+        { id: "pernis", nama: "Pernis Emas", tingkat: "Langka", butuh: 30, efek: "Pernis hitam dengan garis emas." }] }], efek: { kunci: "wk-efek", daftar: KOS.EFEK } });
   var ID = "warna-kedai", JUDUL = "Warna Kedai", K_SIMPAN = "wk-simpan", K_REKOR = "wk-rekor", K_TUTOR = "wk-tutor", K_ATUR = "wk-atur", K_KENAL = "wk-kenal";
   var LEVEL = { mudah: "Mudah", sedang: "Sedang", sulit: "Sulit" };
   var RASA = ["teh merah", "matcha", "jahe", "telang"], LAMBANG = ["daun", "kocokan", "jahe", "telang"], AKSI = { traktir: "Traktir", es: "Es Tumpah", tukar: "Tukar Meja", racikan: "Racikan Koki", hujan: "Hujan Es", lewati: "Antre Dulu", balik: "Aduk Balik" };
@@ -39,6 +43,7 @@
     '<symbol id="wk-empat" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="5.200" r="4.300" fill="#C8323A"/><circle cx="18.800" cy="12" r="4.300" fill="#5FA04E"/><circle cx="12" cy="18.800" r="4.300" fill="#EBB02D"/><circle cx="5.200" cy="12" r="4.300" fill="#4D74D6"/></g></symbol>' +
     '<symbol id="wk-lewati" viewBox="0 0 24 24"><path d="M2.500 14C4 3.500 18 3.500 20.500 12.500M22.500 7l-1.800 6.300-6-2.300" fill="none" stroke="currentColor" stroke-width="2.700" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.500 15h9v2.500a4.500 4.500 0 0 1-9 0z"/><path d="M15.500 16h.8a1.500 1.500 0 0 1 0 3H15" fill="none" stroke="currentColor" stroke-width="1.500"/></symbol>' +
     '<symbol id="wk-balik" viewBox="0 0 24 24"><path d="M18.500 21.500V9.500a6 6 0 0 0-12 0V19M1.800 14.300l4.700 5.200 4.700-5.200" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>' +
+    '<symbol id="wk-putar" viewBox="0 0 24 24"><path d="M4 9.500A8.700 8.700 0 0 1 19.500 7.500M20 14.500A8.700 8.700 0 0 1 4.500 16.500M20.500 2.500v5.500H15M3.500 21.500V16H9" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></symbol>' +
     '<symbol id="wk-lonceng" viewBox="0 0 24 24"><path d="M3.500 17a8.500 8.500 0 0 1 17 0z"/><rect x="1.500" y="18.500" width="21" height="3" rx="1.500"/><rect x="10.700" y="5" width="2.600" height="4"/><rect x="8.800" y="3" width="6.400" height="2.800" rx="1.400"/></symbol>' +
     '<symbol id="wk-cangkir" viewBox="0 0 24 24"><path d="M3.500 10h13.500v3.500a6.750 6.750 0 0 1-13.500 0z"/><path d="M17 11.500h1.300a2.400 2.400 0 0 1 0 4.800H16M2.500 22h15.500M8 3c-1.200 1.600 1.200 2.600 0 4.400M12.500 3c-1.200 1.600 1.200 2.600 0 4.400" ' + garis + '/></symbol>' +
     '<symbol id="wk-teko" viewBox="0 0 24 24"><path d="M6.500 9.500h9.500c3 2.500 3 8-.5 10.500h-8.500c-3.500-2.500-3.500-8-.5-10.500z"/><circle cx="11.200" cy="5.200" r="1.600"/><path d="M7.500 9.200a3.800 2.600 0 0 1 7.400 0M17.600 13l4-3.600v3.200M5 12H3.800a2.300 2.300 0 0 0 0 4.600h1.400" ' + garis + '/></symbol>' +
@@ -94,7 +99,7 @@
   // Sebab-akibat kartu khusus. Pertama kali untuk pemain ini: kalimatnya bertahan lebih lama dan ditandai, permainan tetap jalan.
   function teksAksi(p, j, o, ke) { // ke = yang kena; keadaannya sudah sesudah kartu keluar
     var s = G.s, awal = AKSI[j] + (p ? " dari " + nama(p) : "") + "! ", K = nama(ke), warna = " Warnanya jadi " + WARNA[s.rasa] + ".";
-    if (j === "es" || j === "hujan") return awal + K + " ambil " + s.tumpah + (s.mode === "santai" ? " dan kehilangan giliran" : "") + "." + (j === "hujan" ? warna : "");
+    if (j === "es" || j === "hujan") return (j === "hujan" ? AKSI[j] + "! " : awal) + K + " ambil " + s.tumpah + (s.mode === "santai" ? " dan dilewati" : "") + "." + (j === "hujan" ? warna : "");
     if (j === "lewati" || (j === "balik" && s.n === 2)) return awal + K + " dilewati, giliran " + (s.giliran ? nama(s.giliran) : "kembali ke kamu") + ".";
     if (j === "balik") return awal + "Arahnya berbalik, " + (s.giliran ? "giliran " + nama(s.giliran) : "sekarang giliranmu") + ".";
     if (j === "racikan") return awal + warna.trim();
@@ -110,7 +115,7 @@
 
   /* ---------- simpan ---------- */
   // Mode bawaan: yang pernah main sebelum ada Santai tetap di Lengkap; pemain baru mulai dari Santai.
-  var LAMA = !!(R.muat(K_SIMPAN) || R.muat(K_REKOR));
+  var LAMA = (function () { var s = R.muat(K_SIMPAN); return !!s && s.mode !== "santai" || Object.keys(R.muat(K_REKOR) || {}).some(function (k) { return k.slice(0, 2) !== "s-"; }); })(); // pernah main sebelum ada Santai
   function atur() { var a = R.muat(K_ATUR) || {}; return { mode: MODE.hasOwnProperty(a.mode) ? a.mode : LAMA ? "lengkap" : "santai", n: a.n === 3 ? 3 : 4, urut: a.urut === "angka" ? "angka" : "rasa" }; }
   function simpan() { if (G && !jauh() && !G.belajar && !G.s.tamat) { var d = I.keSimpanan(G.s); d.level = G.level; R.simpan(K_SIMPAN, d); } }
   function muatSimpan() {
@@ -215,26 +220,36 @@
     var a = arah(dari), b = arah(ke); if (dari == null) a = [-38, 0];
     sekali("wk-lempar" + (isi ? " wk-buka" : ""), { sx: a[0] + "px", sy: a[1] + "px", dx: b[0] + "px", dy: b[1] + "px" }, jeda, isi);
   }
+  // +2 dan +4: angkanya terbang ke kursi yang kena, es berhamburan di belakangnya.
   function efekEs(ke) {
-    var b = arah(ke), i;
-    for (i = 0; i < 12; i++) sekali("wk-kubus", { sx: 30 + i % 3 * 8 + "px", dx: b[0] + (i * 37 % 60 - 30) + "px", dy: b[1] + (i * 23 % 44 - 22) + "px", tinggi: -34 - i * 13 % 40 + "px", p: (i % 2 ? 1 : -1) * (120 + i * 31) + "deg" }, 240 + i * 38);
-    sekali("wk-percikan", { dx: b[0] + "px", dy: b[1] + "px" }, 640); sekali("wk-percikan", { dx: b[0] + "px", dy: b[1] + "px" }, 780);
-    tunggu(660).then(function () { if (elKursi[ke] && gerak()) ulangKelas(elKursi[ke], "wk-basah"); });
-    for (i = 0; i < 4; i++) setTimeout(R.Bunyi.taruh, 300 + i * 90, 7 - i);
+    var b = arah(ke), i, x = { dx: b[0] + "px", dy: b[1] + "px" };
+    sekali("wk-hantam", x, 40, "<b>+" + G.s.tumpah + "</b>");
+    for (i = 0; i < 12; i++) sekali("wk-kubus", { sx: 30 + i % 3 * 8 + "px", dx: b[0] + (i * 37 % 60 - 30) + "px", dy: b[1] + (i * 23 % 44 - 22) + "px", tinggi: -34 - i * 13 % 40 + "px", p: (i % 2 ? 1 : -1) * (120 + i * 31) + "deg" }, 80 + i * 14);
+    sekali("wk-percikan", x, 400);
+    tunggu(420).then(function () { if (elKursi[ke] && gerak()) ulangKelas(elKursi[ke], "wk-basah"); });
+    for (i = 0; i < 4; i++) setTimeout(R.Bunyi.taruh, 160 + i * 80, 7 - i);
   }
+  // Antre Dulu: tandanya melompati kursi yang dilewati, dan kursinya bertulisan Lewat (juga tanpa gerak).
+  function efekLewati(p, ke, akhir) {
+    var a = arah(p), m = arah(ke), b = arah(akhir), tanda = sesi, g = G; G.lewat = ke;
+    sekali("wk-loncat", { sx: a[0] + "px", sy: a[1] + "px", mx: m[0] + "px", my: m[1] - 30 + "px", dx: b[0] + "px", dy: b[1] + "px" }, 60, pakai("lewati")); [0, 1, 2].forEach(function (i) { setTimeout(R.Bunyi.taruh, 80 + i * 150, 4 + i); });
+    setTimeout(function () { g.lewat = -1; if (tanda === sesi) segarKursi(); }, 1500);
+  }
+  // Aduk Balik: panah pinggir meja berputar (CSS .wk-terbalik), panah besar di tengah ikut memutar ke arah baru.
+  function efekBalik() { sekali("wk-putaran", { p: G.s.arah < 0 ? "200deg" : "-200deg", c: G.s.arah < 0 ? 1 : -1 }, 40, pakai("putar")); R.Bunyi.bagus(); }
   function efekTukar(p, q) {
     var a = arah(p), b = arah(q), kipas = "<b></b><b></b><b></b><b></b>";
     // dua tangan bersilang: sedikit melengkung ke sisi yang berlawanan
     [[a, b, 1], [b, a, -1]].forEach(function (x) {
       var mx = (x[0][0] + x[1][0]) / 2 + (x[1][1] - x[0][1]) * .28 * x[2], my = (x[0][1] + x[1][1]) / 2 - (x[1][0] - x[0][0]) * .16 * x[2];
       if (Math.abs(mx) + Math.abs(my) < 24) my -= 40 * x[2];
-      sekali("wk-kipas", { sx: x[0][0] + "px", sy: x[0][1] + "px", mx: mx + "px", my: my + "px", dx: x[1][0] + "px", dy: x[1][1] + "px" }, 260, kipas);
+      sekali("wk-kipas", { sx: x[0][0] + "px", sy: x[0][1] + "px", mx: mx + "px", my: my + "px", dx: x[1][0] + "px", dy: x[1][1] + "px" }, 40, kipas);
     });
-    [0, 1, 2, 3, 4].forEach(function (i) { setTimeout(R.Bunyi.taruh, 300 + i * 120, i % 2 ? 6 : 1); });
+    [0, 1, 2, 3, 4].forEach(function (i) { setTimeout(R.Bunyi.taruh, 80 + i * 110, i % 2 ? 6 : 1); });
   }
   function efekRacikan(r) {
-    for (var i = 0; i < 16; i++) { var u = i / 16 * 6.283, j = 60 + i * 29 % 46; sekali("wk-tetes wk-r" + (i % 4), { dx: 30 + Math.cos(u) * j + "px", dy: Math.sin(u) * j * .8 + "px" }, 200 + i * 14); }
-    sekali("wk-siram wk-r" + r, {}, 520);
+    for (var i = 0; i < 16; i++) { var u = i / 16 * 6.283, j = 60 + i * 29 % 46; sekali("wk-tetes wk-r" + (i % 4), { dx: 30 + Math.cos(u) * j + "px", dy: Math.sin(u) * j * .8 + "px" }, 60 + i * 6); }
+    sekali("wk-siram wk-r" + r, {}, 40);
   }
   function seru(teks, besar) { var e = id("wk-seru"); e.textContent = teks; e.className = "wk-seru" + (besar ? " wk-besar" : ""); ulangKelas(e, "wk-muncul"); }
   function getarMeja() { if (gerak()) ulangKelas(id("wk-bingkai"), "wk-getar"); }
@@ -297,8 +312,8 @@
       var n = s.tangan[p].length, t = e.querySelector(".wk-tanda"), aktif = !s.tamat && s.giliran === p, j = e.querySelector(".wk-jml");
       j.lastChild.textContent = n; j.setAttribute("aria-label", n + " kartu");
       e.classList.toggle("wk-aktif", aktif); if (aktif) e.setAttribute("aria-current", "true"); else e.removeAttribute("aria-current");
-      e.classList.toggle("wk-hampir", n > 0 && n < 3);
-      t.textContent = s.pemenang === p ? "Habis!" : n === 1 && s.lupa !== p ? "Satu lagi!" : jauh() && p && kursi(G.v, p).otomatis ? "Pergi" : ""; t.hidden = !t.textContent;
+      e.classList.toggle("wk-dilewati", G.lewat === p); e.classList.toggle("wk-hampir", n > 0 && n < 3);
+      t.textContent = s.pemenang === p ? "Habis!" : G.lewat === p ? "Lewat" : n === 1 && s.lupa !== p ? "Satu lagi!" : jauh() && p && kursi(G.v, p).otomatis ? "Pergi" : ""; t.hidden = !t.textContent;
     });
     elMeja.querySelectorAll(".wk-panah").forEach(function (e) { e.classList.toggle("wk-nyala", !s.tamat && (+e.dataset.dari + (s.arah < 0 ? 1 : 0)) % s.n === s.giliran); });
     elMeja.classList.toggle("wk-terbalik", s.arah < 0); elMeja.querySelector(".wk-daftar").setAttribute("aria-label", "Pemain, giliran " + (s.arah < 0 ? "searah" : "berlawanan") + " jarum jam");
@@ -414,21 +429,21 @@
     if (n > 1) { jeda = 350 + n * 130; setTimeout(function () { if (tanda === sesi) { seru("Pesanan Ganda x" + n + "!", n > 2); getarMeja(); R.Bunyi.bagus(); } }, 180 + n * 120); jeda += 350; }
     if (!habis) {
       var ke = j === "traktir" || j === "tukar" ? o.sasaran : j === "lewati" || j === "balik" ? I.sesudah(lama, p) : G.s.giliran;
-      if (j !== "angka") { teks = teksAksi(p, j, o, ke).replace(/\.$/, ""); if (!G.belajar) kenalkan(j, teks + "."); jeda = 950; }
-      if (j === "es" || j === "hujan") { seru((j === "es" ? "Es Tumpah! +" : "Hujan Es! +") + G.s.tumpah); efekEs(ke); jeda = 1050; getarMeja(); }
+      if (j !== "angka") { teks = teksAksi(p, j, o, ke).replace(/\.$/, ""); if (!G.belajar) kenalkan(j, teks + "."); jeda = 700; }
+      if (j === "es" || j === "hujan") { seru((j === "es" ? "Es Tumpah! +" : "Hujan Es! +") + G.s.tumpah); efekEs(ke); getarMeja(); }
       if (j === "racikan") { seru("Jadi " + WARNA[o.rasa] + "!"); R.Bunyi.bagus(); }
       if (j === "racikan" || j === "hujan") efekRacikan(o.rasa);
-      if (j === "lewati") { seru("Lewat!"); R.Bunyi.taruh(6); }
-      if (j === "balik") { seru("Putar balik!"); R.Bunyi.bagus(); }
-      if (j === "traktir") { seru("Traktir!"); terbang(p, o.sasaran, 320, !p || !o.sasaran ? muka(o.beri) : ""); }
-      if (j === "tukar") { seru("Tukar Meja!"); efekTukar(p, o.sasaran); jeda = 1250; getarMeja(); }
+      if (j === "lewati") { seru("Lewat!"); efekLewati(p, ke, G.s.giliran); }
+      if (j === "balik") { seru("Putar balik!"); efekBalik(); }
+      if (j === "traktir") { seru("Traktir!"); terbang(p, o.sasaran, 40, !p || !o.sasaran ? muka(o.beri) : ""); }
+      if (j === "tukar") { seru("Tukar Meja!"); efekTukar(p, o.sasaran); jeda = 850; getarMeja(); }
     }
     elKursi[p].classList.remove("wk-aktif"); id("wk-pesan").textContent = teks + "."; id("wk-pesan").classList.toggle("wk-kenal", !!kenal); id("wk-cocok").textContent = teksCocok(); segarRasa(); R.umumkan(teks + ".");
     if (!p) segarTangan();
     if (j === "tukar" && !habis && (!p || !o.sasaran)) elTangan.classList.add("wk-pergi");
     if (!p && j !== "tukar") { var q = G.s.tangan[0]; tataTangan(); elKursi[0].querySelector(".wk-jml").lastChild.textContent = q.length; }
     // Tukar Meja dan Traktir: tangan dan jumlah kartu baru diganti saat geraknya sampai.
-    tunggu(g ? (j === "tukar" ? 900 : j === "traktir" ? 700 : 380) : 80).then(function () { if (tanda === sesi) { elTangan.classList.remove("wk-pergi"); tataTangan(); segarTangan(); segarKursi(); } });
+    tunggu(g ? (j === "tukar" || j === "traktir" ? 620 : j === "balik" ? 40 : 380) : 80).then(function () { if (tanda === sesi) { elTangan.classList.remove("wk-pergi"); tataTangan(); segarTangan(); segarKursi(); } });
     return lanjut();
     function lanjut() {
       if (G.s.tamat) { jeda = 1300; setTimeout(function () { if (tanda === sesi) { seru(p ? nama(p) + " habis duluan!" : "Kartumu habis!", true); getarMeja(); } }, g ? 420 : 0); }
@@ -456,9 +471,9 @@
   // Momen menang: kartu keempat rasa melayang turun sekali. Mode ringan / kurangi gerakan: tidak ada.
   function hujanKartu() {
     if (!gerak()) return;
-    for (var i = 0; i < 12; i++) {
+    for (var i = 0, n = document.body.classList.contains("gm-ef-meriah") ? 26 : 12; i < n; i++) {
       var e = R.el("div", "wk-hujan"); e.setAttribute("aria-hidden", "true"); e.innerHTML = muka(i % 4 * 18 + i % 9 * 2);
-      e.style.left = 2 + i * 8 + "vw"; e.style.setProperty("--p", (i % 2 ? 1 : -1) * (160 + i * 22) + "deg"); e.style.animationDelay = (i * 7 % 12) * 110 + "ms";
+      e.style.left = 2 + i * 8 % 94 + "vw"; e.style.setProperty("--p", (i % 2 ? 1 : -1) * (160 + i * 22) + "deg"); e.style.animationDelay = (i * 7 % 12) * 110 + "ms";
       e.addEventListener("animationend", function (x) { x.currentTarget.remove(); }); document.body.appendChild(e);
     }
   }
