@@ -1,0 +1,105 @@
+/* Mancala Dua Baris · papan. Dasar dari ../kolam.css dan ../game-bersama/rangka.css.
+   Papan = nampan kayu, lubang = cekungan gelap, biji = kerikil kolam empat warna yang ditumpuk memilin. Warna arena lewat --ar-*. */
+.gm-mancala{--mc-h:clamp(48px,calc((100dvh - 330px)/8),74px);--mc-kayu:#8A5A33;--mc-mangkuk:#553317;--mc-mangkuk-d:#3A210D}
+.gm-mancala .app{gap:12px}
+
+.mc-status{margin:0;font:600 18px/1.25 var(--f-display);letter-spacing:.03em;text-wrap:balance;min-height:1.25em}
+.mc-status.mc-g1{color:var(--sr)}
+.mc-pesan{margin:0;min-height:2.8em;line-height:1.4;color:var(--muted)}
+
+.mc-papan{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;padding:12px;
+  background:var(--ar-alas,var(--mc-kayu));border:var(--garis);border-radius:28px;box-shadow:inset 0 0 0 5px rgb(0 0 0 / .16),var(--bayang);
+  touch-action:manipulation;user-select:none;-webkit-user-select:none}
+
+.mc-lubang,.mc-lumbung{position:relative;display:flex;align-items:center;gap:6px;min-width:0;
+  background:var(--ar-2,var(--mc-mangkuk));color:#fff;border:2.5px solid var(--line);
+  box-shadow:inset 0 0 0 4px var(--ar-2d,var(--mc-mangkuk-d))}
+.mc-lubang{grid-row:calc(var(--r) + 2);height:var(--mc-h);padding:0 6px;border-radius:20px;font:inherit;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:transform .16s var(--gm-keluar)}
+.mc-s0{grid-column:1;flex-direction:row-reverse}.mc-s1{grid-column:2}
+.mc-lubang[aria-disabled="true"]{cursor:default}
+.mc-lubang[aria-disabled="true"] .mc-n{opacity:.8}
+.mc-lubang.mc-boleh{border-color:var(--emas);box-shadow:inset 0 0 0 4px var(--ar-2d,var(--mc-mangkuk-d))}
+.mc-lubang.mc-boleh:active{transform:scale(.96)}
+@media (hover:hover){.mc-lubang.mc-boleh:hover{filter:brightness(1.15)}}
+.mc-lubang.mc-petunjuk{outline:3px dashed #fff;outline-offset:2px}
+.mc-lubang.mc-angkat{transform:scale(1.05);border-color:var(--emas)}
+.mc-lubang.mc-akhir{box-shadow:inset 0 0 0 4px var(--ar-2d,var(--mc-mangkuk-d)),inset 0 0 0 3px rgb(255 255 255 / .5)}
+.mc-lubang.mc-tangkap{background:var(--marun);box-shadow:inset 0 0 0 4px rgb(0 0 0 / .35);animation:mc-getar .45s ease-in-out}
+@keyframes mc-getar{20%{transform:translateX(-4px) rotate(-2deg)}45%{transform:translateX(4px) rotate(2deg)}70%{transform:translateX(-3px)}}
+
+.mc-n{flex:none;min-width:1.5em;text-align:center;font:700 22px/1 var(--f-display);font-variant-numeric:tabular-nums}
+.mc-kosong .mc-n{opacity:.7}
+
+/* biji: letak tiap butir (--x, --y) dihitung di mancala.js; --sx/--sy melebarkan tumpukan mengikuti bentuk wadah */
+.mc-biji{position:relative;flex:1;min-width:0;align-self:stretch;overflow:hidden;--sx:1.7;--sy:.95}
+.mc-biji i,.mc-terbang{position:absolute;left:50%;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;
+  background:radial-gradient(circle at 32% 30%,rgb(255 255 255 / .8) 0 15%,transparent 17%),var(--c);
+  box-shadow:inset -2px -2px 0 rgb(0 0 0 / .26),0 0 0 1px rgb(0 0 0 / .4)}
+.mc-biji i{transform:translate(calc(var(--x) * var(--sx)),calc(var(--y) * var(--sy)))}
+.mc-w0{--c:#F3E7C6}.mc-w1{--c:#E2B552}.mc-w2{--c:#8FCFAE}.mc-w3{--c:#E58566}
+.mc-bagi .mc-lubang .mc-biji i{animation:mc-tuang .5s var(--gm-keluar) var(--d) backwards}
+@keyframes mc-tuang{from{opacity:0;transform:translate(calc(var(--x) * var(--sx)),calc(var(--y) * var(--sy) - 30px)) scale(.4)}}
+.mc-terbang{left:0;top:0;width:15px;height:15px;margin:-7.5px 0 0 -7.5px;z-index:5;pointer-events:none;will-change:transform;
+  box-shadow:inset -2px -2px 0 rgb(0 0 0 / .26),0 0 0 1px rgb(0 0 0 / .4),3px 5px 0 rgb(0 0 0 / .3)}
+
+.mc-lumbung{grid-column:1 / -1;height:calc(var(--mc-h) * 1.25);padding:0 16px;border-radius:26px;overflow:hidden}
+.mc-l1{grid-row:1;flex-direction:row-reverse}
+.mc-l0{grid-row:8}
+.mc-lumbung .mc-biji{--sx:2.6;--sy:.85}
+.mc-lnama{flex:none;font:600 15px/1.2 var(--f-display);letter-spacing:.05em;text-transform:uppercase}
+.mc-lumbung .mc-n{font-size:34px;min-width:1.5em}
+/* merek: cap dua koi asli samar di tiap lumbung */
+.mc-lumbung::after{content:"";position:absolute;left:50%;top:50%;height:150%;aspect-ratio:1;transform:translate(-50%,-50%);background:url(../../assets/koi/dua-koi.webp) center/contain no-repeat;opacity:.16;pointer-events:none}
+.mc-lumbung>*{position:relative;z-index:1}
+.mc-lumbung.mc-aktif{border-color:var(--emas);box-shadow:inset 0 0 0 4px var(--ar-2d,var(--mc-mangkuk-d))}
+.mc-lumbung.mc-lagi::before{content:"";position:absolute;inset:0;z-index:0;background:var(--emas);pointer-events:none;animation:mc-kilat .8s ease-out both}
+@keyframes mc-kilat{from{opacity:.8}to{opacity:0}}
+
+/* seruan di tengah papan: muncul dan hilang lewat opacity + visibility */
+.mc-seru{position:absolute;left:50%;top:50%;z-index:6;transform:translate(-50%,-50%) rotate(-5deg);padding:10px 18px;white-space:nowrap;pointer-events:none;
+  background:var(--emas);color:var(--hitam);border:var(--garis);border-radius:14px;box-shadow:var(--bayang);
+  font:700 clamp(20px,6.4vw,28px)/1.1 var(--f-display);letter-spacing:.04em;text-transform:uppercase;
+  opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+.mc-seru.mc-nampak{opacity:1;visibility:visible;transition:opacity .1s,visibility 0s;animation:mc-cap .45s var(--gm-keluar)}
+.mc-seru-tangkap{background:var(--marun);color:#fff}
+@keyframes mc-cap{from{opacity:0;transform:translate(-50%,-50%) rotate(-16deg) scale(1.9)}}
+
+/* gambar tutorial */
+.gm-tutor-gambar .ta{fill:var(--mc-kayu);stroke:var(--line);stroke-width:2.5}
+.gm-tutor-gambar .tk{fill:var(--mc-mangkuk);stroke:var(--line);stroke-width:2}
+.gm-tutor-gambar .tka{stroke:var(--emas);stroke-width:4}
+.gm-tutor-gambar .tkm{fill:var(--marun)}
+.gm-tutor-gambar .tb{stroke:rgb(0 0 0 / .5);stroke-width:1}
+.gm-tutor-gambar .tb0{fill:#F3E7C6}.gm-tutor-gambar .tb1{fill:#E2B552}.gm-tutor-gambar .tb2{fill:#8FCFAE}.gm-tutor-gambar .tb3{fill:#E58566}
+.gm-tutor-gambar .tp{fill:none;stroke:#FFF6E0;stroke-width:3.5;stroke-linecap:round}
+.gm-tutor-gambar .tpk{fill:#FFF6E0}
+
+/* HP diputar / layar pendek dan lebar: papan mendatar, baris bawah pemain 1, baris atas pemain 2 */
+@media (orientation:landscape) and (max-height:520px){
+  .gm-mancala{--mc-h:clamp(48px,calc((100dvh - 150px)/2),66px)}
+  .gm-mancala .app{max-width:900px}
+  .mc-papan{grid-template-columns:minmax(84px,1fr) repeat(6,minmax(44px,1fr)) minmax(84px,1fr);grid-template-rows:auto auto;gap:8px 6px}
+  .mc-lubang{grid-column:calc(var(--r) + 2);padding:4px 2px;gap:0;border-radius:18px}
+  .mc-s0{grid-row:2;flex-direction:column}.mc-s1{grid-row:1;flex-direction:column-reverse}
+  .mc-lubang .mc-biji{width:100%;--sx:1.25;--sy:.5}
+  .mc-lubang .mc-n{font-size:18px}
+  .mc-lumbung{height:auto;grid-row:1 / 3;flex-direction:column;justify-content:center;padding:8px 4px;gap:2px;text-align:center}
+  .mc-l1{grid-column:1}.mc-l0{grid-column:8}
+  .mc-lumbung .mc-biji{width:100%;--sx:1.1;--sy:1}
+  .mc-lnama{font-size:14px}.mc-lumbung::after{height:auto;width:130%}
+}
+
+/* HP 320 */
+@media (max-width:340px) and (orientation:portrait){.mc-lnama{letter-spacing:0}.mc-lumbung .mc-n{font-size:28px}.mc-lumbung{padding:0 12px}.mc-biji{--sx:1.45}.mc-lumbung .mc-biji{--sx:2.1;--sy:.7}}
+@media (max-height:620px) and (orientation:portrait){.mc-biji{--sy:.72}.mc-lumbung .mc-biji{--sy:.7}}
+
+.gm-ringan .mc-lubang{transition:none}
+.gm-ringan .mc-lubang.mc-tangkap,.gm-ringan .mc-seru.mc-nampak,.gm-ringan .mc-lumbung.mc-lagi::before{animation:none}
+@media (prefers-reduced-motion:reduce){.mc-lubang,.mc-seru{transition:none}.mc-lubang.mc-tangkap,.mc-seru.mc-nampak,.mc-lumbung.mc-lagi::before,.mc-bagi .mc-lubang .mc-biji i{animation:none}}
+
+/* efek gerak (game-bersama/kosmetik.css): hanya bila kelas gm-ef-* ada di body */
+@media (prefers-reduced-motion:no-preference){
+html:not(.gm-ringan) .gm-ef-percik .mc-lubang.mc-akhir::before{content:"";position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px solid var(--emas);pointer-events:none;animation:gm-ef-percik .6s ease-out both}
+html:not(.gm-ringan) .gm-ef-pendar .mc-lubang.mc-boleh{animation:gm-ef-pendar 1s ease-in-out infinite alternate}
+}
