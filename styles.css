@@ -1307,3 +1307,10 @@ html.ringan .links .card.is-buka .card__panah { animation: none; }
 @media (max-width: 350px) { .pk-kisi { grid-template-columns: minmax(0, 1fr); } .pk-gelas svg { max-width: 170px; } .pk-rasa { grid-template-columns: repeat(4, 1fr); } .pk-gelas .pk-rasa button { font-size: .9rem; } .pk-cap li { font-size: .8rem; } }
 @media (min-width: 720px) { .pk { max-width: 560px; margin-inline: auto; } }
 @media (prefers-reduced-motion: reduce) { .pk *, .pk { animation: none !important; transition: none !important; } }
+
+/* Papan kapur tanpa data favorit: kalimat hari ini + coretan gelas. Judul diberi ruang kanan supaya huruf miring terakhir tidak terpotong. */
+.papan__kata { display: flex; align-items: flex-end; gap: 10px; margin: 12px 0 0; padding: 10px 4px 0 0; border-top: 1.5px dashed rgba(242,196,107,.5); font: 600 24px/1.15 "Caveat", cursive; color: #F2C46B; text-wrap: balance; }
+.papan-kapur :is(.papan__judul, .papan__kata)[hidden] { display: none; } /* gaya kayu memakai inline-block, jadi atribut hidden saja kalah */
+.papan__plakat { white-space: nowrap; }
+.papan__kata svg { flex: none; width: 50px; height: 42px; margin-left: auto; fill: none; stroke: #F3EEE2; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
+.papan-kapur .papan__judul { padding-right: 10px; }

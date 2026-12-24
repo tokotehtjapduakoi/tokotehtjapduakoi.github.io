@@ -151,7 +151,12 @@
     malam: "Malam teduh, enak ngeteh sambil ngobrol.",
     biasa: "Cuaca enak buat mampir ngeteh."
   };
-  function tampilPapan() { papan.hidden = !pCuaca.textContent && !ol.children.length; pJudul.hidden = !ol.children.length; }
+  // belum ada data favorit: papan menulis kalimat hari ini + coretan gelas, bukan judul kosong
+  var KATA_HARI = C.kataPapan || ["Teh dulu, urusan belakangan.", "Es batunya boleh cair, obrolannya jangan.", "Capek? Duduk sebentar, tehnya kami buatkan.",
+    "Ngeteh paling enak bareng teman.", "Satu gelas buat kamu, satu lagi buat yang nemenin.", "Yang manis hari ini cukup tehmu."];
+  var pKata = el("p", "papan__kata", KATA_HARI[Math.floor((Date.now() + 8 * 36e5) / 864e5) % KATA_HARI.length]); ol.after(pKata);
+  pKata.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 60 50" aria-hidden="true"><path d="M14 22h28l-3 24h-22zM42 27c8 0 8 10-1 10"/><path class="uap-kapur" d="M22 16c-4-5 4-7 0-12M30 16c-4-5 4-7 0-12"/><path d="M52 6l2 4 4 1-4 2-1 4-2-4-4-1 4-2z"/></svg>');
+  function tampilPapan() { var ada = !!ol.children.length; papan.hidden = !pCuaca.textContent && !ada; pJudul.hidden = !ada; pKata.hidden = ada; }
   function aturCuaca(c) {
     if (!c) return;
     var j = wita().getUTCHours();
