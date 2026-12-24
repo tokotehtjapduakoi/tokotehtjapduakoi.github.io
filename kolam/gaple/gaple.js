@@ -125,7 +125,7 @@
     var s = G.s, tanda = ++sesi, a, kol; sibuk = true; pilih = -1; elR = {}; id("gp-rantai").innerHTML = ""; id("gp-hasil").hidden = true; id("gp-sisi").hidden = false; id("gp-bingkai").classList.remove("gp-usai");
     // Tempat balok di tangan tetap sepanjang ronde: balok yang sudah keluar meninggalkan ruang kosong, jadi yang lain tidak bergeser di bawah jari.
     a = s.tangan[0].concat(s.buang[0], s.rantai.filter(function (r) { return r.p === 0; }).map(function (r) { return r.c; })).sort(function (x, y) { return x - y; }); kol = a.length > 7 ? Math.ceil(a.length / 2) : 7;
-    elTangan.style.setProperty("--kol", kol); elTangan.innerHTML = a.map(function (c, i) { return '<button type="button" class="gp-balok" data-c="' + c + '" style="--i:' + i + '"><span>' + gambarC(c) + "</span></button>"; }).join("");
+    elTangan.style.setProperty("--kol", kol); elTangan.classList.toggle("gp-duabaris", a.length > 7); elTangan.innerHTML = a.map(function (c, i) { return '<button type="button" class="gp-balok" data-c="' + c + '" style="--i:' + i + '"><span>' + gambarC(c) + "</span></button>"; }).join("");
     pesan = baru && s.ronde === 1 && s.keluar.length ? (s.wajib > 0 && s.keluar.indexOf(0) >= 0 ? "Balok " + angka(0) + " ikut disisihkan, jadi pembukanya " + angka(s.wajib) + "." : s.keluar.length + " balok acak disisihkan supaya rata.") : "";
     segar(); if (s.hasil) return akhirRonde(false);
     if (id("gp-utama").getBoundingClientRect().bottom > innerHeight || id("gp-mainan").getBoundingClientRect().top < 0) id("gp-mainan").scrollIntoView({ block: "start" });
@@ -186,7 +186,7 @@
       j.lastChild.textContent = n; j.setAttribute("aria-label", n + " balok"); e.querySelector("small").textContent = s.batas ? s.skor[p] + " titik" : "";
       e.classList.toggle("gp-aktif", aktif); if (aktif) e.setAttribute("aria-current", "true"); else e.removeAttribute("aria-current"); e.classList.toggle("gp-hampir", n === 1);
     });
-    id("gp-info").textContent = (s.batas ? "Ronde " + s.ronde + " · Titikmu " + s.skor[0] + ", batas " + s.batas : "Satu ronde") + (s.keluar.length ? " · " + s.keluar.length + " balok disisihkan" : "");
+    id("gp-info").textContent = (s.batas ? "Ronde " + s.ronde + " · Titikmu " + s.skor[0] + " dari " + s.batas : "Satu ronde") + (s.keluar.length ? " · " + s.keluar.length + " disisihkan" : "");
   }
   function kabar() { id("gp-teks").textContent = teksUjung(); id("gp-pesan").textContent = pesan || teksGiliran(); }
   function segar(baru) { sah = !G.s.hasil && G.s.giliran === 0 ? I.semuaLangkah(G.s, 0) : []; tataMeja(baru); segarTangan(); segarKursi(); kabar(); }

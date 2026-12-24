@@ -72,6 +72,7 @@
 .gp-teks{margin:0;font:700 22px/1.15 var(--f-display);letter-spacing:.02em;font-variant-numeric:tabular-nums}
 .gp-pesan{margin:0;min-height:20px;line-height:1.35;color:var(--muted);text-wrap:balance}
 .gp-tangan{--kol:7;display:grid;grid-template-columns:repeat(var(--kol),minmax(0,58px));justify-content:center;margin-inline:-12px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.gp-duabaris{grid-template-columns:repeat(var(--kol),minmax(0,54px))}
 .gp-balok{position:relative;margin:0;padding:3px;border:0;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .gp-balok>span{display:block;transition:transform .16s var(--gm-keluar)}
 .gp-balok .gp-svg{width:100%;height:auto;border-radius:12%}
@@ -121,6 +122,8 @@
 .gp-tanda1{fill:none;stroke:var(--emas-tua);stroke-width:4}
 
 @media (max-width:359px){.gp-mainan,.gp-sisi{gap:8px}.gp-kursi{padding:3px 4px;column-gap:4px}.gp-orang{width:24px;height:24px}.gp-orang svg{width:17px;height:17px}.gp-seru{font-size:32px}.gp-seru.gp-besar{font-size:48px}.gp-panah,.gp-panah svg{width:10px}}
+/* HP pendek: meja, dua baris balok, dan tombol tetap muat tanpa menggulung */
+@media (max-height:640px) and (orientation:portrait){.gp-meja{height:150px}.gp-duabaris{grid-template-columns:repeat(var(--kol),minmax(0,45px))}}
 /* HP diputar: meja di kiri, tangan dan tombol di kanan */
 @media (orientation:landscape) and (max-height:520px){
   .gm-gaple .app{max-width:960px}
