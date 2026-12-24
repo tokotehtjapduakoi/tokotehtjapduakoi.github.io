@@ -38,7 +38,7 @@
   function inti(atur, w) {
     var a = aturSah(atur), S = a[0] > 0 ? a[0] * 1000 : a[0] < 0 ? GILIR.cadangan : 0, T = a[1] * 1000, B = a[0] < 0 ? GILIR.batas : 0;
     var h = { atur: a, sisa: [0, S, S], jalan: 0, mulai: 0, batas: B, n: 0, bank: [0, 3000, 3000], ragu: false, bolong: false };
-    var potong = -1; // langkah yang potongan waktuku sudah diperiksa: cukup kabar pertama, sesudah itu jamku berjalan di HP ini sendiri
+    var tahu = "", jatah = 0; // jatah potongan waktuku ditetapkan kabar pertama tiap langkah; lawan yang sengaja diam di tengah giliranku tidak menambahnya
     var cocok = -1; // langkah yang angkanya sudah dicocokkan; kabar yang sama diulang tiap 4 detik dan hanya dihitung sekali
     h.lewat = function () { return h.jalan ? Math.max(0, w.kini() - h.mulai) : 0; };
     // sisa seluruhnya milik p, boleh minus: yang memutuskan "habis" adalah pemanggil
@@ -60,7 +60,8 @@
       var L = 3 - aku, maks = S + T * (h.n + 1), s = Array.isArray(j.s) ? j.s : [], cL = angka(s[L], maks), cA = angka(s[aku], maks), e = angka(j.e, 864e5), m = h.lewat(), d;
       if (j.n !== h.n || j.g !== h.jalan || cL === null || cA === null || e === null) return -1;
       gap = Math.max(0, gap);
-      if (h.bolong && h.jalan && e < m) { if (h.jalan === aku) gap = Math.max(gap, m - e); h.mulai += m - e; m = e; }
+      var kunci = h.n + ":" + h.jalan, boleh = h.bolong ? Math.max(gap, 30000) : !h.n ? 0 : tahu === kunci ? Math.min(gap, jatah) : gap; // langkah pertama: jam dua HP mulai bersama. Sesudah muat ulang dengan jam HP yang mundur, gap terlalu kecil: hitungan lawan dipercaya sampai 30 detik
+      if (h.bolong && h.jalan && e < m) { if (h.jalan === aku) boleh = Math.max(boleh, m - e); h.mulai += m - e; m = e; }
       if (h.jalan === L && e > m) h.mulai -= e - m; // lawan mengaku sudah berpikir lebih lama: percaya
       if (h.ragu) { if (h.jalan !== L || h.bolong) h.sisa[L] = cL; }
       else if (cocok !== h.n && h.jalan !== L) {
@@ -69,11 +70,11 @@
         h.sisa[L] += d;
       }
       if (h.jalan !== L) cocok = h.n;
-      if (!j.r && gap > 0 && (potong !== h.n || h.bolong)) { // lawan tidak bolong, akulah yang tidak terdengar
-        d = h.sisa[aku] - cA; if (d > 1000) { d = Math.min(d, gap); h.sisa[aku] -= d; gap -= d; }
-        d = e - m; if (h.jalan === aku && d > 1000) { d = Math.min(d, gap); h.mulai -= d; gap -= d; }
+      if (!j.r && boleh > 0) { // lawan tidak bolong, akulah yang tidak terdengar
+        d = h.sisa[aku] - cA; if (d > 1000) { d = Math.min(d, boleh); h.sisa[aku] -= d; boleh -= d; gap -= d; }
+        d = e - m; if (h.jalan === aku && d > 1000) { d = Math.min(d, boleh); h.mulai -= d; boleh -= d; gap -= d; }
       }
-      potong = h.n; h.ragu = h.bolong = false; return gap;
+      tahu = kunci; jatah = boleh; h.ragu = h.bolong = false; return Math.max(0, gap);
     };
     return h;
   }

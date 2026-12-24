@@ -60,12 +60,19 @@ test("lawan tidak bisa memotong waktuku kalau aku selalu terdengar", () => {
   a.pindah(2, 1); a.pindah(1, 2); const awal = a.kini(1);
   for (let k = 0; k < 5; k++) a.cocokkan(1, kabar(a, { e: 290000 }), 7000); // sinyal hilang sebelum giliranku diketahui: sekali saja, sebatas lamanya
   assert.equal(a.kini(1), awal - 7000);
+  const b = J.inti([300, 0], h.w); b.pindah(2, 1); assert.equal(b.cocokkan(1, kabar(b), 20000), 20000); b.pindah(1, 2); // kabar langkah sebelumnya tidak menghabiskan catatan
+  b.cocokkan(1, kabar(b, { e: 0 }), 20000); b.cocokkan(1, kabar(b, { e: 9000 }), 20000); // kabar lama yang tertahan datang duluan, lalu yang baru
+  assert.equal(b.kini(1), 291000);
 });
 
 test("muat ulang: jam yang dipulihkan memakai hitungan lawan yang tidak terputus", () => {
   const h = hp(), a = J.inti([300, 3], h.w); a.ragu = a.bolong = true; a.jalan = 2; a.mulai = -90000; // sesudah muat ulang dengan jam HP maju, lawan terlihat sudah 90 detik
   a.cocokkan(1, { n: 0, g: 2, s: [0, 300000, 280000], e: 12000, r: false }, 90000);
   assert.equal(a.kini(2), 268000); assert.equal(a.ragu, false);
+  for (const [e, sisa] of [[24000, 276000], [200000, 270000]]) { // jam HP mundur: lama pergi terhitung nol, lawan membetulkan paling banyak 30 detik
+    const b = J.inti([300, 3], h.w); b.pindah(1, 2); b.bolong = b.ragu = true; b.cocokkan(1, kabar(b, { e, r: false }), 0); assert.equal(b.kini(1), sisa);
+    b.cocokkan(1, kabar(b, { e: 290000, r: false }), 0); assert.equal(b.kini(1), sisa);
+  }
 });
 
 test("dua HP lewat daring.js: sinyal putus di giliranku tidak menghentikan jamku, dan keluar-masuk tidak menambah waktu", async () => {

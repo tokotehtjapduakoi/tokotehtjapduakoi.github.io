@@ -62,15 +62,17 @@ def maju(detik, *hal, langkah=3):  # semua halaman maju bersama, sedikit-sedikit
     for h in hal: h.wait_for_timeout(60)
 
 
-def tunggu(pg, js, detik=8):  # CSP menolak wait_for_function
+def tunggu(pg, js, detik=20):  # CSP menolak wait_for_function
     t = time.time()
     while not pg.evaluate(js):
         assert time.time() - t < detik, "tidak tercapai: " + js + " | " + pg.inner_text("#app")[:400]
         time.sleep(.05)
+    LAMBAT[0] = max(LAMBAT[0], time.time() - t)
 
 
 def jam(pg, p):  # detik yang terbaca di muka jam pemain p
     a = pg.inner_text(f".jk-kayu .jk-muka[data-p='{p}'] .jk-angka").split(":"); return int(a[0]) * 60 + int(a[1])
+LAMBAT = [0]  # jeda nyata terlama (detik) dari ketukan sampai langkahnya terlihat di HP lawan; jauh di atas 3 detik = laptop berat, bukan jamnya
 def ct(pg, dari, ke):
     s = lambda x: (8 - int(x[1])) * 8 + "abcdefgh".index(x[0])
     pg.click(f".ct-sel[data-s='{s(dari)}']"); pg.click(f".ct-sel[data-s='{s(ke)}']")
@@ -183,5 +185,5 @@ try:
             maju(3, a, b); lewat = (a.evaluate("performance.now()") - t0) / 1000; cek(abs(awal - jam(a, 1) - lewat) <= 1.5 and jam(a, 2) == 300 and not a.locator("#ct-hasil").is_visible(), f"kiriman palsu dan rusak diabaikan ({awal} -> {jam(a, 1)} dalam {lewat:.1f} dtk, {jam(a, 2)})"); bersih(a, b); a.context.close(); b.context.close()
         br.close()
 finally:
-    print(f"\n{lolos} lolos, {len(gagal)} gagal"); [print("  -", x) for x in gagal]
+    print(f"\njeda terlama {LAMBAT[0]:.1f} dtk\n{lolos} lolos, {len(gagal)} gagal"); [print("  -", x) for x in gagal]
 sys.exit(1 if gagal else 0)
