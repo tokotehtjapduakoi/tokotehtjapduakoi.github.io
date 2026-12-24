@@ -238,7 +238,7 @@
 .gm-tutor-gambar g{fill:currentColor}
 
 /* ---------- main online ---------- */
-.jm-ruang p{margin:0;line-height:1.45}
+.jm-ruang p{margin:0;line-height:1.45}.jm-ruang .gm-jatah{display:none}
 .jm-isian{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
 .jm-isian label{grid-column:1/-1;font:600 16px var(--f-body);color:var(--ink)}
 .jm-isian input{min-width:0}
