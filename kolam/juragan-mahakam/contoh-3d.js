@@ -28,6 +28,7 @@
   }
   function fokus(x, y, z, ms) { var a = { x: kam.x, y: kam.y, z: kam.z }, c = jepit({ x: x, y: y, z: z }); return gerak(ms || 700, function (t) { t = halus(t); kam.x = campur(a.x, c.x, t); kam.y = campur(a.y, c.y, t); kam.z = a.z * Math.pow(c.z / a.z, t); }); }
   function semua(ms) { return fokus(D.lebar / 2, KOTAK ? D.tengah[1] - (H < 640 ? 8 : 27) : H / b > 780 ? 412 : perahu[s.giliran].y, 1, ms); } // layar pendek: papan digeser ke perahu yang jalan
+  var dekat = function (q) { return KOTAK ? { x: campur(q.x, D.tengah[0], .4), y: campur(q.y, D.tengah[1], .4) } : q; }; // papan kotak: papannya tetap memenuhi layar saat kamera mendekat
   var kx = function (x) { return W / 2 + (x - kam.x) * b * kam.z; }, ky = function (y) { return tengahY() + (y - kam.y) * b * kam.z; };
   function ukur() {
     W = panggung.clientWidth; H = panggung.clientHeight; papan.width = Math.round(W * dpr); papan.height = Math.round(H * dpr);
@@ -131,7 +132,7 @@
   var warnaPetak = function (t) { var j = I.TEMPAT[t].jenis; return j === "usaha" ? PITA[Math.floor(t / 6)] : j === "kabar" ? "#A3222F" : "#1F5B43"; };
   function kartuPetak(t) { // papan kotak: nama lengkap petak yang sedang dipijak
     var k = id("petak"), x = I.TEMPAT[t], l = T.lapak[t], isi = el("div"); if (!KOTAK) return;
-    isi.append(el("b", "", x.nama), el("span", "", x.jenis === "kabar" ? "Singgah untuk membuka satu kabar" : x.jenis === "dermaga" ? "Tempat jual beli muatan" : !l ? "Lapak kosong, harga " + I.harga(t, 1) : KE[l.t] + " milik " + siapa(l.p) + ", jajan " + I.jajan(Object.assign({}, s, { lapak: T.lapak, efek: T.efek }), t)));
+    isi.append(el("b", "", x.nama), el("span", "", x.jenis === "kabar" ? "Singgah untuk membuka satu kabar" : x.jenis === "dermaga" ? "Tempat jual beli muatan" : !l ? "Lapak kosong, harga " + I.harga(t, 1) : KE[l.t][0].toUpperCase() + KE[l.t].slice(1) + " milik " + siapa(l.p) + ", jajan " + I.jajan(Object.assign({}, s, { lapak: T.lapak, efek: T.efek }), t)));
     k.style.setProperty("--w", warnaPetak(t)); k.replaceChildren(el("i"), isi); if (x.jenis === "usaha") k.append(el("em", "", I.KAWASAN[x.kawasan].nama)); k.hidden = false;
   }
   function akibat(t) { // ringkasan singgah untuk tombol pilihan
@@ -182,18 +183,18 @@
   /* ---------- memutar kejadian dari inti ---------- */
   function ombak(x, y) { butir.push({ t0: kini, ms: 900, f: function (t, S) { g.strokeStyle = "rgba(230,250,250," + (.5 * (1 - t)).toFixed(2) + ")"; g.lineWidth = 1.5 * S; g.beginPath(); g.ellipse(kx(x), ky(y), (6 + 16 * t) * S, (3 + 9 * t) * S, 0, 0, 7); g.stroke(); } }); }
   async function berlayar(e) {
-    var p = e.p, orang = !p, a = titik(e.dari), awal = perahu[p], w0 = 0; jalanP = p; tuju = []; panggung.classList.add("tanpa-dadu"); dadu = null; await fokus(a.x, a.y, KOTAK ? 1.7 : orang ? 2 : 1.7, orang ? 550 : 350);
+    var p = e.p, orang = !p, a = titik(e.dari), awal = perahu[p], w0 = 0; jalanP = p; tuju = []; panggung.classList.add("tanpa-dadu"); dadu = null; a = dekat(a); await fokus(a.x, a.y, KOTAK ? 1.7 : orang ? 2 : 1.7, orang ? 550 : 350);
     await gerak((orang ? KOTAK ? 330 : 270 : 190) * e.langkah + 250, function (t) {
-      var q = titik(e.dari + e.langkah * (t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2)), m = Math.min(1, t * 5), k = jepit({ x: q.x, y: q.y, z: kam.z }); if (kini - w0 > 70 && !kurangi && !KOTAK) { ombak(q.x, q.y); w0 = kini; }
+      var q = titik(e.dari + e.langkah * (KOTAK ? t : t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2)), m = Math.min(1, t * 5), k = dekat(q); k = jepit({ x: k.x, y: k.y, z: kam.z }); if (kini - w0 > 70 && !kurangi && !KOTAK) { ombak(q.x, q.y); w0 = kini; }
       perahu[p] = { x: campur(awal.x, q.x, m), y: campur(awal.y, q.y, m), u: q.u, arah: arah(q) }; var c = kurangi ? 1 : .25; kam.x = campur(kam.x, k.x, c); kam.y = campur(kam.y, k.y, c);
     });
     T.pemain[p].pos = e.ke; jalanP = -1; kartuPetak(e.ke); await rapikan();
   }
   function rapikan() { var a = perahu.slice(), c = perahu.map(function (_, p) { return sandar(p); }); return gerak(260, function (t) { t = halus(t); perahu = c.map(function (q, p) { return { x: campur(a[p].x, q.x, t), y: campur(a[p].y, q.y, t), u: q.u, arah: a[p].arah }; }); }); }
   async function bangun(e, tingkat) { // momen besar: kamera mendekat, koin masuk, bangunan tumbuh sepotong demi sepotong
-    var t = e.t, P = D.petak[t], x = P.lahan[0], y = P.lahan[1]; await fokus(KOTAK ? x + (D.tengah[0] - x) * .15 : x + (t < 12 ? 14 : -14), y - 6, 2.4, 800);
+    var t = e.t, P = D.petak[t], x = P.lahan[0], y = P.lahan[1]; await fokus(KOTAK ? campur(x, D.tengah[0], .25) : x + (t < 12 ? 14 : -14), y - 6, 2.4, 800);
     if (!e.gratis) { koinTerbang(9, chip(e.p), diLahan(t)); await jeda(620); }
-    T.lapak[t] = { p: e.p, t: tingkat, g: false }; tumbuh = { t: t, f: 0, k: 1, cahaya: 0 }; if (navigator.vibrate && !kurangi && !e.p) navigator.vibrate(30);
+    T.lapak[t] = { p: e.p, t: tingkat, g: false }; tumbuh = { t: t, f: 0, k: 1, cahaya: 0 }; kartuPetak(t); if (navigator.vibrate && !kurangi && !e.p) navigator.vibrate(30);
     await gerak(1150, function (q) { tumbuh.f = Math.min(6, Math.floor(q * 7)); tumbuh.cahaya = Math.sin(Math.PI * Math.min(1, q * .75)); });
     semburan(x, y, 26); seru((e.p ? NAMA[e.p] + ": " : "") + LETUP[tingkat - 1]); var a = kam.y;
     await gerak(520, function (q) { tumbuh.k = 1 + Math.sin(q * Math.PI * 3) * .09 * (1 - q); tumbuh.cahaya = .7 * (1 - q); kam.y = a + Math.sin(q * 26) * 1.6 * (1 - q); }); tumbuh = null; await jeda(e.p ? 350 : 700);
