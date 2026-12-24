@@ -98,6 +98,16 @@ async function auth(req, res, url) {
       refreshTokens.delete(b.refresh_token);
       u = id && (await ambilUser("id = $1", [id]));
       if (!u) return kirim(res, 400, { error: "invalid_grant", error_description: "Invalid Refresh Token" });
+    } else if (url.searchParams.get("grant_type") === "id_token") { // Google (Tahap 40): identitas -> email sama -> akun baru, seperti Supabase
+      const g = JSON.parse(Buffer.from(String(b.id_token || "").split(".")[1] || "e30", "base64url").toString());
+      if (b.provider !== "google" || g.aud !== "uji-google" || g.nonce !== crypto.createHash("sha256").update(String(b.nonce || "")).digest("hex"))
+        return kirim(res, 400, { error: "invalid_grant", error_description: "Bad ID token", code: 400, msg: "Bad ID token" });
+      const { rows: [idn] } = await pool.query("select user_id from auth.identities where provider = 'google' and provider_id = $1", [g.sub]);
+      u = idn ? await ambilUser("id = $1", [idn.user_id]) : await ambilUser("email = $1", [g.email]);
+      if (!u) u = (await pool.query(`insert into auth.users(email, raw_user_meta_data, raw_app_meta_data, email_confirmed_at) values ($1, $2, '{"provider":"google"}', now())
+        returning id, email, raw_user_meta_data, created_at`, [g.email, JSON.stringify({ full_name: g.name })])).rows[0];
+      if (!idn) await pool.query("insert into auth.identities(provider_id, user_id, provider, identity_data) values ($1, $2, 'google', $3)", [g.sub, u.id, JSON.stringify(g)]);
+      return kirim(res, 200, sesi(u, req, { amr: [{ method: "oauth", timestamp: Math.floor(Date.now() / 1000) }] }));
     } else {
       return kirim(res, 400, { error: "unsupported_grant_type" });
     }

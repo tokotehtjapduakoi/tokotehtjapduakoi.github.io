@@ -20,6 +20,22 @@ async function fotoKas(page, foto) {
   await page.getByAltText("Pratinjau foto kas").waitFor();
 }
 
+test("ketukan tab tidak hilang saat baris tab digambar ulang di tengah tekan", () => lingkungan(async ({ server, browser }) => {
+  const { context, page, buka } = await bukaHalaman(browser, server);
+  await siapJual(page, buka, server);
+  const kas = tab(page, "Kas"), k = await kas.boundingBox();
+  const tombolLama = await kas.elementHandle();
+  await page.mouse.move(k.x + k.width / 2, k.y + k.height / 2);
+  await page.mouse.down();
+  await page.locator("#cepat").evaluate((b) => { b.click(); b.click(); }); // dua kali render() penuh, setelan kembali semula
+  await page.mouse.up();
+  await page.getByRole("heading", { name: "Kas", exact: true }).waitFor({ timeout: 5000 });
+  assert.equal(await tombolLama.evaluate((b) => b.isConnected && b.getAttribute("aria-current")), "page", "tombol lama dipakai terus");
+  await tab(page, "Jual").click();
+  assert.equal(await tombolLama.evaluate((b) => b.hasAttribute("aria-current")), false);
+  await context.close();
+}));
+
 test("pemilik ambil kas dengan foto: laci seharusnya turun, kasir tidak melihat jumlah, laporan mencatat", () => lingkungan(async ({ server, browser, sql, foto }) => {
   // Ocha jualan tunai Rp15.000 di shift bermodal Rp100.000
   const k = await bukaHalaman(browser, server);
