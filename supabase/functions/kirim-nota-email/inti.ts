@@ -81,35 +81,38 @@ function dataNota(b: Baris) {
 // supaya tidak dibalik warnanya oleh mode gelap Gmail iPhone; semua teks ada di latar terang yang aman dibalik.
 const TB = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
 const img = (f: string, w: number | string, h: number, alt: string, st = "") => `<img src="${GAMBAR}${f}" width="${w}" height="${h}" alt="${esc(alt)}" border="0" style="display:block;border:0;${st}">`;
-const lebar = (f: string, h: number) => `<img src="${GAMBAR}${f}" width="100%" height="${h}" alt="" border="0" style="display:block;width:100%;height:${h}px;border:0">`;
 const kepala = (bg: string, pra: string) => `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"></head>
 <body style="margin:0;padding:0;background:${bg}"><div style="display:none;max-height:0;overflow:hidden;font-size:1px;color:${bg}">${esc(pra)}</div>`;
 function htmlNota(b: Baris, d: ReturnType<typeof dataNota>) {
   const F = "Georgia,'Noto Serif',serif", S = "-apple-system,'Helvetica Neue',Roboto,Arial,sans-serif",ink='#2B2118',mu='#6B5A48',P='#FFFBF1',ln='#DCCDAF',HJ='#0E4D32',KR='#F5E7C6'
   const gbr = (f: string, alt: string, st = "") => `<img src="${GAMBAR}${f}" width="440" alt="${esc(alt)}" border="0" style="display:block;width:100%;max-width:440px;height:auto;border:0;${st}">`
   const adaCup = d.it.some((l) => l.cup);
-  const row = (l: ReturnType<typeof dataNota>["it"][number], i: number) => { const t=i?`border-top:1px dashed ${ln};`:'';return `<tr><td valign="middle" width="${adaCup ? 54 : 0}" style="padding:10px 0;${t}">${l.cup ? img(l.cup, 42, 61, '') : ''}</td><td valign="middle" style="padding:12px 10px 12px 0;${t}font:16px/22px ${S};color:${ink};word-break:break-word"><b style="color:#B3262E">${esc(l.qty)}×</b> ${esc(l.nama).replace(/SIZE ([ML])\b/g, 'SIZE&nbsp;$1')}${l.opsi?`<br><span style="font-size:14px;color:${mu}">${esc(l.opsi)}</span>`:''}${l.gratis?`<br><span style="font-size:14px;color:${mu}">gratis pakai voucher</span>`:''}</td><td valign="middle" align="right" style="padding:12px 0;${t}font:16px/22px ${S};color:${ink};white-space:nowrap">${rupiah(l.j)}</td></tr>`}
+  // tepi air tembus pandang: kertas di bawahnya warna CSS, jadi tetap menyambung saat Gmail membalik warna di mode gelap
+  const air = (f: string) => `<tr><td bgcolor="${P}" style="background:${P};line-height:0;font-size:0">${gbr(f, '')}</td></tr>`;
+  const row = (l: ReturnType<typeof dataNota>["it"][number], i: number) => { const t=i?`border-top:1px dashed ${ln};`:'';return `<tr><td valign="middle" width="${adaCup ? 62 : 0}" style="padding:10px 0;${t}">${l.cup ? img(l.cup, 48, 70, '') : ''}</td><td valign="middle" style="padding:12px 10px 12px 0;${t}font:16px/22px ${S};color:${ink};word-break:break-word"><b style="color:#B3262E">${esc(l.qty)}×</b> ${esc(l.nama).replace(/SIZE ([ML])\b/g, 'SIZE&nbsp;$1')}${l.opsi?`<br><span style="font-size:14px;color:${mu}">${esc(l.opsi)}</span>`:''}${l.gratis?`<br><span style="font-size:14px;color:${mu}">gratis pakai voucher</span>`:''}</td><td valign="middle" align="right" style="padding:12px 0;${t}font:16px/22px ${S};color:${ink};white-space:nowrap">${rupiah(l.j)}</td></tr>`}
   return kepala('#EFE5CE', d.pra) + `
 <table ${TB} width="100%" bgcolor="#EFE5CE" style="background:#EFE5CE"><tr><td align="center" style="padding:0 0 24px">
 <table ${TB} width="100%" style="max-width:440px">
 <tr><td bgcolor="${HJ}" align="center" style="background:${HJ}">${gbr(d.pembuka,'Toko Teh Tjap Dua Koi. Terima kasih!',`font:bold 24px/34px ${F};color:#F6EFDF;text-align:center`)}</td></tr>
-<tr><td bgcolor="${P}" align="center" style="background:${P};padding:24px 20px 18px;font:bold 22px/29px ${F};color:${HJ};word-break:break-word">${!b.nama?'Ini nota pesananmu':b.nama.length>12?`${esc(b.nama)}<br>Ini nota pesananmu`:`${esc(b.nama)}, ini nota pesananmu`}<br><span style="font:14px/22px ${S};color:${mu}">${esc(b.no)}, ${esc(d.wkt)}</span></td></tr>
+${air('n-air-turun.png')}
+<tr><td bgcolor="${P}" align="center" style="background:${P};padding:2px 20px 14px;font:bold 22px/29px ${F};color:${HJ};word-break:break-word">${!b.nama?'Ini nota pesananmu':b.nama.length>12?`${esc(b.nama)}<br>Ini nota pesananmu`:`${esc(b.nama)}, ini nota pesananmu`}</td></tr>
+<tr><td bgcolor="${P}" style="background:${P};padding:0 20px 10px"><table ${TB} width="100%"><tr><td style="font:14px/20px ${S};color:${mu};white-space:nowrap">No. <b style="color:${ink}">${esc(b.no)}</b></td><td align="right" style="font:14px/20px ${S};color:${mu}">${esc(d.wkt)}</td></tr></table></td></tr>
 <tr><td bgcolor="${P}" style="background:${P};padding:0 20px"><table ${TB} width="100%" style="border-top:2px solid ${HJ}">${d.it.map(row).join('')}${d.pot>0?`<tr><td colspan="2" style="padding:12px 0;border-top:1px dashed ${ln};font:16px/22px ${S};color:${mu}">Potongan</td><td align="right" style="padding:12px 0;border-top:1px dashed ${ln};font:16px/22px ${S};color:${mu}">−${rupiah(d.pot)}</td></tr>`:''}</table></td></tr>
 <tr><td bgcolor="${P}" style="background:${P};padding:4px 12px 20px"><table ${TB} width="100%" bgcolor="${KR}" style="background:${KR};border-radius:12px"><tr>
 <td valign="middle" style="padding:12px 0 14px 10px"><span style="font:15px/20px ${S};color:${mu}">Total</span><br><span style="font:bold 30px/36px ${S};letter-spacing:-.5px;color:${HJ};white-space:nowrap">${rupiah(b.total)}</span></td>
 <td valign="middle" align="right" width="126" style="padding:8px 6px 8px 0">${img('cap.png',122,66,'LUNAS',`font:bold 20px/26px ${S};color:#B3262E`)}</td></tr></table></td></tr>
-${d.tarikan > 0 ? '' : `<tr><td bgcolor="${P}" style="background:${P};line-height:0">${lebar('gerigi-bawah.png',8)}</td></tr>`}
-${d.tarikan > 0 ? `<tr><td bgcolor="${HJ}" style="background:${HJ}">${gbr('f-kartu.gif','Kartu koi tertutup. Koi mana yang kamu dapat?',`font:15px/22px ${S};color:#F6EFDF;text-align:center`)}</td></tr>
-<tr><td bgcolor="${P}" align="center" style="background:${P};padding:22px 20px 26px">
-<p style="margin:0;font:bold 24px/31px ${F};color:${HJ}">Koi mana yang kamu dapat?</p>
+${d.tarikan > 0 ? `${air('n-air-naik.png')}<tr><td bgcolor="${HJ}" style="background:${HJ}">${gbr('f-kartu.gif','Kartu koi tertutup. Koi mana yang kamu dapat?',`font:15px/22px ${S};color:#F6EFDF;text-align:center`)}</td></tr>${air('n-air-turun.png')}
+<tr><td bgcolor="${P}" align="center" style="background:${P};padding:0 20px 26px">
+<p style="margin:0;font:bold 21px/29px ${F};color:${HJ}">Koi mana yang kamu dapat?</p>
 <p style="margin:8px 0 0;font:bold 17px/24px ${S};color:#B3262E">${d.tarikan} tarikan kartu koi menunggumu</p>
 <p style="margin:8px 0 18px;font:16px/24px ${S};color:${ink}">${d.kalimat}${b.cap ? '<br><b style="color:#B3262E">+ 1 cap kunjungan</b> (maksimal 1 sehari)' : ''}</p>
 <a href="${esc(d.url)}" style="display:block;background:#B3262E;border-radius:14px;text-decoration:none">${gbr('f-tombol.png','Tarik kartu koimu',`max-width:400px;border-radius:14px;font:bold 18px/54px ${S};color:#FFFFFF;text-align:center`)}</a>
 <p style="margin:14px 0 0;font:14px/21px ${S};color:${mu}">Kode <b style="color:${ink};letter-spacing:1px">${d.kode}</b>${d.hb ? `<br>Berlaku sampai ${esc(d.hb)}` : ''}</p></td></tr>`:
 `<tr><td bgcolor="${P}" align="center" style="background:${P};padding:20px 20px 26px"><a href="${esc(d.url)}" style="font:bold 16px/22px ${S};color:${HJ}">Lihat nota online</a></td></tr>`}
-<tr><td bgcolor="${HJ}" style="background:${HJ}">${gbr('f-kaki.jpg','')}</td></tr>
-<tr><td align="center" style="padding:22px 18px 0;font:italic 17px/27px ${F};color:${HJ}">${pantun(b.no).map(esc).join('<br>')}</td></tr>
-<tr><td align="center" style="padding:16px 18px 0;font:14px/21px ${S};color:${mu}">Mahakam Lampion Garden, Samarinda<br>WhatsApp 0856-0929-9888</td></tr>
+<tr><td bgcolor="${P}" align="center" style="background:${P};padding:0 20px 24px"><table ${TB} width="100%"><tr><td align="center" style="border-top:1px dashed ${ln};padding:22px 0 0;font:italic 18px/29px ${F};color:${HJ}">${pantun(b.no).map(esc).join('<br>')}</td></tr></table></td></tr>
+${air('n-air-naik.png')}
+<tr><td bgcolor="${HJ}" align="center" style="background:${HJ}">${gbr('n-tutup.jpg','Sampai ketemu lagi!',`font:bold 20px/40px ${F};color:#F6EFDF;text-align:center`)}</td></tr>
+<tr><td align="center" style="padding:20px 18px 0;font:14px/21px ${S};color:${mu}">Mahakam Lampion Garden, Samarinda<br>WhatsApp 0856-0929-9888</td></tr>
 <tr><td align="center" style="padding:14px 18px 0;font:12px/18px ${S};color:${mu}">Kamu menerima email ini karena memberikan alamat email di kasir untuk menerima nota. Bukan email promosi.</td></tr>
 </table></td></tr></table></body></html>`
 }
