@@ -44,6 +44,20 @@
     ketinting: '<path d="M54 20h23M73 15v10" fill="none" stroke="#1B1B1B" stroke-width="3.5" stroke-linecap="round"/><path d="M3 20C12 11 22 11 34 11h20l5 4v10l-5 4H34C22 29 12 29 3 20z" fill="#2E8B6A"' + GARIS + '/>' +
       '<path d="M15 20c6-4 12-5 20-5h17v10H35c-8 0-14-1-20-5z" fill="#E9B26C"/><path d="M28 14v12M38 14v12" fill="none" stroke="#6D4522" stroke-width="3"/><rect x="48" y="15" width="9" height="10" rx="2" fill="#4A4F57"' + GARIS + '/>'
   };
+  // Set armada lain: lima kapal yang sama dalam bentuk kapal kertas dan perahu naga. Tiap jenis tetap punya tanda sendiri selain panjangnya.
+  var PANJI = { tongkang: ["#2F6F8F", ""], wisata: ["#B3262E", ""], nelayan: ["#2E8B6A", '<path d="M0-10v20M0-10l11 4.500L0-1z" fill="#F2B544"' + GARIS + "/>"], pasar: ["#C9822B", '<circle r="7.500" fill="#F6EFDF"' + GARIS + '/><circle r="3" fill="#B3262E"/>'], ketinting: ["#6B4A9B", ""] };
+  function kertas(id, w) { // lipatan koran: lambung runcing dua ujung, layar segitiga di tiap ruas
+    var p = PANJI[id], n = Math.round(w / 40) - 1, m = w / 2;
+    return '<path d="M3 20L22 6h' + (w - 44) + "L" + (w - 3) + " 20L" + (w - 22) + " 34H22z\" fill=\"#FBF6E9\"" + GARIS + '/><path d="M3 20h' + (w - 6) + '" stroke="#1B1B1B" stroke-width="1.500"/><path d="M24 11h' + (w - 48) + "M24 29h" + (w - 48) + '" stroke="#9A9486" stroke-width="2" stroke-dasharray="9 3 5 3"/><path d="M22 6L3 20l19 14z" fill="' + p[0] + '"' + GARIS + '/><path d="M' + (w - 22) + " 6l19 14-19 14z\" fill=\"" + p[0] + '"' + GARIS + "/>" +
+      ulang(n, function (i) { var x = 40 * (i + 1); return '<path d="M' + (x - 11) + " 20L" + x + " 9l11 11-11 11z\" fill=\"#E8DFC8\"" + GARIS + '/><path d="M' + x + ' 9v22" stroke="#1B1B1B" stroke-width="1.500"/>'; }) + (p[1] ? '<g transform="translate(' + m + ' 20)">' + p[1] + "</g>" : "");
+  }
+  function naga(id, w) { // perahu naga: kepala di haluan (kiri), dayung di kedua sisi, sisik di geladak
+    var p = PANJI[id], n = Math.round(w / 40) * 2 - 2, m = w / 2 + 6;
+    return ulang(n, function (i) { var x = 40 + i * (w - 62) / Math.max(1, n - 1); return '<path d="M' + x + " 12l5-10M" + x + ' 28l5 10" fill="none" stroke="#1B1B1B" stroke-width="4.500" stroke-linecap="round"/><path d="M' + x + " 12l5-10M" + x + ' 28l5 10" fill="none" stroke="#E9BE55" stroke-width="2" stroke-linecap="round"/>'; }) +
+      '<path d="M' + (w - 20) + " 20l14-9-3 9 3 9z\" fill=\"#E9BE55\"" + GARIS + '/><path d="M24 11h' + (w - 48) + "l10 9-10 9H24z\" fill=\"" + p[0] + '"' + GARIS + "/>" + ulang(Math.floor((w - 60) / 12), function (i) { return '<path d="M' + (36 + i * 12) + ' 14q6 6 0 12" fill="none" stroke="#F6EFDF" stroke-width="2"/>'; }) +
+      '<path d="M30 8L18 9 5 14l-3 6 3 6 13 5 12 1 5-12z" fill="#E9BE55"' + GARIS + '/><path d="M30 8l9-5-3 9M30 32l9 5-3-9" fill="#B3262E"' + GARIS + '/><circle cx="17" cy="14.500" r="2.800" fill="#1B1B1B"/><circle cx="17" cy="25.500" r="2.800" fill="#1B1B1B"/><path d="M3 20h9" stroke="#B3262E" stroke-width="2.500" stroke-linecap="round"/>' + (p[1] ? '<g transform="translate(' + m + ' 20)">' + p[1] + "</g>" : "");
+  }
+  Object.keys(GAMBAR).forEach(function (id) { var w = { tongkang: 200, wisata: 160, nelayan: 120, pasar: 120, ketinting: 80 }[id]; GAMBAR[id] = '<g class="prk-g1">' + GAMBAR[id] + '</g><g class="prk-g2">' + kertas(id, w) + '</g><g class="prk-g3">' + naga(id, w) + "</g>"; });
   function svgKapal(kp) { return '<svg viewBox="0 0 ' + kp.panjang * 40 + ' 40" aria-hidden="true">' + GAMBAR[kp.id] + '</svg>'; }
   // Tanda petak: bentuknya berbeda, bukan warnanya saja. 1 = lingkaran riak, 2 = letupan, 3 = silang.
   var TANDA = ["", '<circle cx="20" cy="20" r="11" fill="none" stroke="#10312F" stroke-width="6"/><circle cx="20" cy="20" r="11" fill="none" stroke="#fff" stroke-width="3"/><circle cx="20" cy="20" r="3" fill="#fff" stroke="#10312F" stroke-width="1.5"/>',
@@ -51,8 +65,13 @@
     '<path d="M10 10l20 20M30 10L10 30" fill="none" stroke="#1B1B1B" stroke-width="10" stroke-linecap="round"/><path d="M10 10l20 20M30 10L10 30" fill="none" stroke="#FF6A55" stroke-width="5" stroke-linecap="round"/>'];
   function svgTanda(v) { return '<svg class="prk-tanda" viewBox="0 0 40 40" aria-hidden="true">' + TANDA[v] + '</svg>'; }
 
-  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti warna perairan. Efek gerak membuat tembakan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".prk-bingkai",
-    grup: [{ kunci: "prk-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "prk-efek", daftar: KOS.EFEK } });
+  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Armada mengganti bentuk kapal, arena mengganti warna perairan. Efek gerak membuat tembakan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".prk-bingkai",
+    grup: [{ kunci: "prk-set", awalan: "prk-set-", sebutan: "Armada", daftar: [
+      { id: "sungai", nama: "Kapal Mahakam", tingkat: "Bawaan", butuh: 0, efek: "Tongkang, kapal wisata, dan perahu sungai." },
+      { id: "kertas", nama: "Kapal Kertas", tingkat: "Bagus", butuh: 3, efek: "Lipatan koran, seperti mainan waktu kecil." },
+      { id: "naga", nama: "Perahu Naga", tingkat: "Langka", butuh: 30, efek: "Kepala naga di haluan, dayung di kedua sisi." }
+    ], contoh: function () { return ["wisata", "nelayan", "ketinting"].map(function (id) { return "<b>" + svgKapal(I.armada(10).filter(function (k) { return k.id === id; })[0]) + "</b>"; }).join(""); } },
+      { kunci: "prk-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "prk-efek", daftar: KOS.EFEK } });
 
   /* ---------- teks ---------- */
   function atur() { var a = R.muat(K_ATUR) || {}; return { n: a.n === 10 ? 10 : 8, lagi: a.lagi === true }; }
