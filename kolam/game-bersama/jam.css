@@ -1,0 +1,54 @@
+/* Jam main Kolam Koi: jam catur kayu kopitiam, dua muka enamel krem, satu lampion tiap pemain yang meredup mengikuti sisa waktu.
+   Warnanya warna benda, jadi sama di mode terang dan gelap. Gerak hanya transform dan opacity. */
+.jk{display:grid;gap:8px;min-width:0}
+.jk-kayu{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:7px 8px 8px;border:var(--garis);border-radius:14px;box-shadow:var(--bayang-kecil);
+  background:repeating-linear-gradient(92deg,rgb(60 28 10 / .16) 0 2px,transparent 2px 9px,rgb(255 220 170 / .07) 9px 11px,transparent 11px 17px),linear-gradient(#A8683A,#7C4622)}
+/* tuas kuningan di atas jam: turun di sisi yang baru menekan, jadi sisi yang sedang jalan terangkat */
+.jk-tuas{position:absolute;left:50%;top:-6px;width:92px;height:8px;margin-left:-46px;border:2px solid #1F2A25;border-radius:6px;background:linear-gradient(#F0D48A,#B98A2C);z-index:1;transition:transform .28s var(--gm-keluar,ease)}
+.jk-tuas::after{content:"";position:absolute;left:50%;top:-4px;width:12px;height:12px;margin-left:-8px;border:2px solid #1F2A25;border-radius:50%;background:#B3262E}
+.jk-kanan .jk-tuas{transform:rotate(-5deg)}.jk-kiri .jk-tuas{transform:rotate(5deg)}
+.jk-muka{position:relative;display:grid;grid-template-columns:26px minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px;align-items:center;padding:4px 8px 5px;border:2px solid #1F2A25;border-radius:9px;background:#E3D6B9;color:#1F2A25;min-width:0;overflow:hidden}
+.jk-muka::before{content:"";position:absolute;inset:0;background:#FFF9EA;opacity:0;transition:opacity .28s}
+.jk-muka::after{content:"";position:absolute;inset:0;opacity:0;transition:opacity .4s;background:#FFD27A}
+.jk-muka>*{position:relative;z-index:1}
+.jk-aktif::before{opacity:1}.jk-aktif{box-shadow:0 0 0 2px #F2C75C}
+.jk-hangat::after{opacity:1}.jk-detik::after{opacity:1;background:#FFB08A}
+.jk-lampion{grid-row:1 / 3;width:26px;height:36px;overflow:visible}
+.jk-tali{fill:none;stroke:#8A6A1E;stroke-width:1.4}.jk-topi{fill:#C9A24B;stroke:#1F2A25;stroke-width:1}
+.jk-padam{fill:#6E4A40;stroke:#1F2A25;stroke-width:1.4}.jk-nyala{fill:#E2452F;stroke:#1F2A25;stroke-width:1.4}.jk-inti{fill:#FFD15C}
+.jk-api{opacity:var(--jk-terang,1);transition:opacity .6s linear}
+.jk-rusuk{fill:none;stroke:#1F2A25;stroke-width:.9;opacity:.45}
+.jk-nama{font:600 14px/1.15 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jk-angka{font:700 27px/1 var(--f-display);font-variant-numeric:tabular-nums lining-nums;letter-spacing:.01em}
+.jk-muka:not(.jk-aktif) .jk-angka,.jk-muka:not(.jk-aktif) .jk-nama{opacity:.78}
+.jk-detik .jk-angka{color:#8E1B16;animation:jk-detak 1s ease-out infinite;transform-origin:0 60%}
+.jk-detik .jk-api{animation:jk-kedip 1s ease-in-out infinite}
+.jk-habis .jk-api{opacity:0}
+@keyframes jk-detak{0%{transform:scale(1.12)}35%,100%{transform:none}}
+@keyframes jk-kedip{50%{opacity:.35}}
+.jk-ket{margin:0;line-height:1.4;color:var(--ink);text-wrap:balance}
+.jk-aksi{grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}
+
+/* pilihan waktu di lobi */
+.jk-pilihan{display:grid;gap:8px}
+.jk-pilihan>p:not(.small){margin:0;font:600 16px/1.3 var(--f-body)}
+.jk-terang{margin:0;line-height:1.45;color:var(--muted);min-height:2.9em}
+.jk-pilihan .seg button{min-height:44px;padding-inline:4px}
+
+/* lembar Siap */
+.jk-contoh{padding-top:8px}
+.jk-contoh .jk-muka{grid-template-columns:38px minmax(0,1fr);padding:10px 12px}
+.jk-contoh .jk-lampion{width:38px;height:52px}
+.jk-contoh .jk-angka{font-size:38px}
+.gm-lobi .jk-sebut{margin:0;font:700 22px/1.2 var(--f-display);text-wrap:balance}
+.gm-lobi .jk-aturan{margin:0;line-height:1.5}
+#jk-tunggu{margin:0;min-height:1.5em}
+
+/* lampion tergantung arena tidak menutupi jam: papan yang turun sendiri sudah memberi tempat */
+@media (orientation:landscape) and (max-height:520px){
+  .jk{grid-column:2}
+  .jk~.ct-bingkai,.jk~.dm-bingkai{grid-row:1 / 5}
+}
+.gm-ringan .jk-detik .jk-angka,.gm-ringan .jk-detik .jk-api{animation:none}
+.gm-ringan .jk-tuas,.gm-ringan .jk-muka::before,.gm-ringan .jk-muka::after{transition:none}
+@media (prefers-reduced-motion:reduce){.jk-detik .jk-angka,.jk-detik .jk-api{animation:none}.jk-tuas,.jk-muka::before,.jk-muka::after,.jk-api{transition:none}}
