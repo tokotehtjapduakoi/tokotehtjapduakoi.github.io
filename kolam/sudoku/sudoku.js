@@ -4,9 +4,14 @@
 (function () {
   "use strict";
   var R = window.GameRangka, I = window.SudokuInti, app = document.getElementById("app");
-  /* Arena + efek gerak: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). */
-  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".sd-bingkai", tipis: true,
-    grup: [{ kunci: "sd-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "sd-efek", daftar: KOS.EFEK } });
+  /* Set kotak + arena + efek gerak: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). */
+  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Set kotak mengganti gaya kotak dan angka, arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".sd-bingkai", tipis: true,
+    grup: [{ kunci: "sd-set", awalan: "sd-set-", sebutan: "Set kotak", daftar: [
+      { id: "kotak", nama: "Kertas", tingkat: "Bawaan", butuh: 0, efek: "Kotak kertas polos, angka tegak." },
+      { id: "ubin", nama: "Ubin Kopitiam", tingkat: "Bagus", butuh: 3, efek: "Angka bawaan di ubin bermotif, hurufnya berkait." },
+      { id: "cangkir", nama: "Cangkir Teh", tingkat: "Langka", butuh: 30, efek: "Tiap kotak satu tatakan. Angka mengisi cangkirnya." }
+    ], contoh: function () { return ["5", "", "", "2"].map(function (v, i) { return '<b class="sd-sel' + (i ? "" : " sd-awal") + '">' + (v ? '<span class="sd-n">' + v + "</span>" : "") + "</b>"; }).join(""); } },
+      { kunci: "sd-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "sd-efek", daftar: KOS.EFEK } });
   var JUDUL = "Sudoku Teh";
   var K_SIMPAN = "sd-simpan", K_REKOR = "sd-rekor", K_TUTOR = "sd-tutor", K_ATUR = "sd-atur";
   var LEVEL = { mudah: "Mudah", sedang: "Sedang", sulit: "Sulit" };
@@ -61,7 +66,7 @@
     app.innerHTML = R.kepala(JUDUL) + '<section class="gm-lobi">' + lanjut +
       '<h2>Pilih tingkat</h2><div class="gm-pilih">' + tingkat + '</div>' +
       '<h2 id="sd-a1">Tampilan</h2><div class="gm-alat" role="group" aria-labelledby="sd-a1">' + sakelarIkon() +
-      '<button type="button" class="btn ghost sm" data-aksi="bidak">Arena</button><button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button></div>' +
+      '<button type="button" class="btn ghost sm" data-aksi="bidak">Papan</button><button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button></div>' +
       '<p class="small muted">' + (ikon ? "Angka 1 sampai 9 diganti sembilan gambar teh." : "Lebih suka gambar? Nyalakan Ikon teh.") + ' Main gratis, tanpa taruhan. Waktu dan skor tidak bisa ditukar poin atau uang.</p></section>';
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial(JUDUL, TUTOR); }
   }

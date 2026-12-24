@@ -163,3 +163,37 @@
 html:not(.gm-ringan) .gm-ef-percik .ld-bidak:is(.ld-jalan,.ld-pulang){filter:drop-shadow(0 0 5px #E9BE55) drop-shadow(0 0 2px #fff)}
 html:not(.gm-ringan) .gm-ef-pendar .ld-pemain li.ld-aktif{animation:gm-ef-pendar 1s ease-in-out infinite alternate}
 }
+
+/* ---------- set bidak: tiga bentuk ada di tiap SVG, kelas ld-set-* (body atau contoh di dialog) memilih satu ---------- */
+.ld-set-lampion{--ld-v1:inline;--ld-v2:none;--ld-v3:none}
+.ld-set-cup{--ld-v1:none;--ld-v2:inline;--ld-v3:none}
+.ld-set-karavan{--ld-v1:none;--ld-v2:none;--ld-v3:inline}
+.ld-g1{display:var(--ld-v1,inline)}.ld-g2{display:var(--ld-v2,none)}.ld-g3{display:var(--ld-v3,none)}
+.lp-label{fill:#FFF8E6;stroke:var(--ld-tinta);stroke-width:2.2;stroke-linejoin:round}
+.lp-no.lp-no2{fill:var(--ld-tinta);font-size:14.5px}
+.lp-tutup{fill:#FFF8E6;stroke:var(--ld-tinta);stroke-width:1.8}
+.lp-sedot{fill:none;stroke:var(--ld-tinta);stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}
+.lp-kilap{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;opacity:.55}
+.lp-roda{fill:#3A3A3A;stroke:#FFF8E6;stroke-width:1.8}
+.lp-lajur{fill:#FFF8E6}
+
+/* ---------- letusan kejadian penting: enam, dipulangkan, sampai rumah ---------- */
+.ld-lempar{position:relative}
+.ld-letus{position:absolute;left:calc(var(--c) * 100% / 15);top:calc(var(--r) * 100% / 15);width:calc(100% / 15);aspect-ratio:1;z-index:6;pointer-events:none;--lw:var(--emas);--j:34px}
+.ld-letus.ld-p0{--lw:var(--ld-1)}.ld-letus.ld-p1{--lw:var(--ld-2)}.ld-letus.ld-p2{--lw:var(--ld-3)}.ld-letus.ld-p3{--lw:var(--ld-4)}
+.ld-letus.ld-besar{--j:74px}
+.ld-letus.ld-sinar{left:16px;top:50%;width:56px;margin-top:-28px;--j:46px}
+.ld-letus b{position:absolute;inset:-60%;border-radius:50%;border:4px solid var(--lw);opacity:0;animation:ld-cincin .6s var(--gm-keluar) var(--w)}
+.ld-letus.ld-besar b{inset:-160%}.ld-letus.ld-sinar b{inset:-14%}
+.ld-letus s{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:var(--lw);box-shadow:0 0 0 1.5px var(--ld-tinta);opacity:0;animation:ld-sebar .65s var(--gm-keluar) var(--w)}
+.ld-letus s:nth-of-type(even){background:#FFF8E6;--k:.7}
+@keyframes ld-cincin{0%{transform:scale(.25);opacity:1}100%{transform:scale(1.25);opacity:0}}
+@keyframes ld-sebar{0%{transform:rotate(var(--a)) translateY(0) scale(.4);opacity:1}60%{opacity:1}100%{transform:rotate(var(--a)) translateY(calc(var(--j) * var(--k,1) * -1)) scale(.6);opacity:0}}
+.ld-seru{position:absolute;z-index:7;pointer-events:none;left:calc(var(--c) * 100% / 15);top:calc(var(--r) * 100% / 15);width:40%;padding:3px 4px;display:grid;place-items:center;border:2.5px solid var(--ld-tinta);border-radius:12px;
+  background:#FBE3AE;color:var(--ld-tinta);font:700 18px/1.15 var(--f-display);text-align:center;opacity:0;animation:ld-seru .75s var(--gm-keluar)}
+.ld-seru.ld-p1{background:#F7D9D3}.ld-seru.ld-p2{background:#D3E8F2}.ld-seru.ld-p3{background:#D5EFE3}
+@keyframes ld-seru{0%{opacity:0;transform:scale(.5) rotate(-6deg)}22%{opacity:1;transform:scale(1.12) rotate(2deg)}38%,78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-30%)}}
+/* Percik terbuka: letusan lebih lebat dengan cincin kedua */
+.gm-ef-percik .ld-letus{--j:56px}.gm-ef-percik .ld-letus.ld-besar{--j:120px}
+.gm-ef-percik .ld-letus s{width:11px;height:11px;margin:-5.5px}
+.gm-ef-percik .ld-letus::after{content:"";position:absolute;inset:-90%;border-radius:50%;border:3px dashed var(--emas);opacity:0;animation:ld-cincin .7s var(--gm-keluar) calc(var(--w) + 90ms)}

@@ -5,9 +5,14 @@
 (function () {
   "use strict";
   var R = window.GameRangka, I = window.UlarInti, app = document.getElementById("app");
-  /* Arena + efek gerak: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). */
-  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".ut-papan", tipis: true,
-    grup: [{ kunci: "ut-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "ut-efek", daftar: KOS.EFEK } });
+  /* Set pion + arena + efek gerak: kosmetik saja, terbuka dari cap belanja (game-bersama/kosmetik.js). */
+  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Set pion mengganti bentuk pion, arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".ut-papan", tipis: true,
+    grup: [{ kunci: "ut-set", awalan: "ut-set-", sebutan: "Set pion", daftar: [
+      { id: "lampion", nama: "Lampion", tingkat: "Bawaan", butuh: 0, efek: "Lampion kertas bernomor." },
+      { id: "cangkir", nama: "Cangkir Kopitiam", tingkat: "Bagus", butuh: 3, efek: "Cangkir dan tatakan, uapnya mengepul." },
+      { id: "teko", nama: "Teko Teh", tingkat: "Langka", butuh: 30, efek: "Teko gemuk bercorot dengan tutup emas." }
+    ], contoh: function () { return [0, 1, 2, 3].map(function (i) { return '<b class="ut-p' + i + '">' + lamp(i) + "</b>"; }).join(""); } },
+      { kunci: "ut-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "ut-efek", daftar: KOS.EFEK } });
   var JUDUL = "Ular Tangga Lampion";
   var K_SIMPAN = "ut-simpan", K_REKOR = "ut-rekor", K_TUTOR = "ut-tutor", K_CEPAT = "ut-cepat";
   var MUKA = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -115,7 +120,15 @@
     return '<svg class="ut-jalur" viewBox="0 0 100 100" aria-hidden="true">' + s + '</svg>';
   }
   // Bidak = lampion kecil: gantungan, tutup emas, badan berwarna, nomor pemain di tengah.
+  // Label set lain: bentuknya beda tiap pemain (bulat, belah ketupat, kotak, segi enam) + nomornya, jadi tidak mengandalkan warna.
+  var LABEL = ['<circle class="lp-label" r="9.500"/>', '<path class="lp-label" d="M0-11.500L12 0 0 11.500-12 0z"/>', '<rect class="lp-label" x="-9" y="-9" width="18" height="18" rx="3"/>', '<path class="lp-label" d="M-5.500-9.500h11l5.500 9.500-5.500 9.500h-11L-11 0z"/>'];
+  function label(i, x, y) { return '<g transform="translate(' + x + " " + y + ')">' + LABEL[i] + '<text class="lp-no lp-no2" y="5" text-anchor="middle">' + (i + 1) + "</text></g>"; }
+  // Tiga set digambar sekaligus; yang tampil dipilih kelas ut-set-* di ular.css.
   function lampIsi(i) {
+    return '<g class="ut-g1">' + lampionIsi(i) + '</g><g class="ut-g2"><path class="lp-uap" d="M13 8c-3-3 3-4 0-7M22 8c-3-3 3-4 0-7"/><ellipse class="lp-tatakan" cx="19" cy="35" rx="18" ry="4.500"/><path class="lp-gagang" d="M31 15c9-2 9 13-2 12"/><path class="lp-badan" d="M4 10h29c0 13-3 24-10 25h-9C7 34 4 23 4 10z"/><path class="lp-kopi" d="M4 10h29"/>' + label(i, 18.500, 21.500) +
+      '</g><g class="ut-g3"><path class="lp-gagang" d="M8 15C-2 13-2 31 9 30"/><path class="lp-badan" d="M31 24c4-2 3-9 8-11l1 3c-3 3-2 12-9 15z"/><path class="lp-badan" d="M20 9c9 0 14 6 14 14S29 37 20 37 6 31 6 23 11 9 20 9z"/><path class="lp-topi" d="M11 11c2-4 5-5 9-5s7 1 9 5z"/><circle class="lp-topi" cx="20" cy="4" r="2.800"/>' + label(i, 20, 23.500) + "</g>";
+  }
+  function lampionIsi(i) {
     return '<path class="lp-tali" d="M20 1v4M20 35v4"/><rect class="lp-topi" x="13" y="4.5" width="14" height="4" rx="1.5"/>' +
       '<ellipse class="lp-bayang" cx="21.8" cy="22.6" rx="14" ry="12.5"/><ellipse class="lp-badan" cx="20" cy="20.5" rx="14" ry="12.5"/><path class="lp-rusuk" d="M13.5 9.8C9 16 9 25 13.5 31.2M26.5 9.8C31 16 31 25 26.5 31.2"/>' +
       '<ellipse class="lp-kilau" cx="14.5" cy="15" rx="3" ry="5"/><rect class="lp-topi" x="14" y="32" width="12" height="3.5" rx="1.5"/>' +
@@ -201,6 +214,20 @@
       })();
     });
   }
+  // Hiasan sekali pakai di atas papan (transform dan opacity saja), tidak ditunggu. Mode ringan dan "kurangi gerakan": dilewati, artinya tetap ada di teks status.
+  function hiasan(kelas, x, y, isi, tunda) {
+    if (diam() || R.ringan()) return;
+    var e = R.el("i", "ut-hias " + kelas); e.setAttribute("aria-hidden", "true"); e.style.cssText = "left:" + x + "%;top:" + y * 10 / 11 + "%;--w:" + (tunda || 0) + "ms"; e.innerHTML = isi || "";
+    document.getElementById("ut-papan").append(e); setTimeout(function () { e.remove(); }, (tunda || 0) + 800);
+  }
+  function sebar(n) { for (var h = "<b></b>", i = 0; i < n; i++) h += '<s style="--a:' + Math.round(i * 360 / n) + 'deg"></s>'; return h; }
+  // Naik: lampu menyala satu per satu sepanjang jembatan, lalu letusan emas di atas. Turun: cipratan, gelembung sepanjang arus, cipratan lagi.
+  function jejak(naik, dari, ke, L) {
+    var a = tengah(dari), b = tengah(ke), i, n = 7;
+    hiasan(naik ? "ut-sorak" : "ut-byur", a[0], a[1], sebar(naik ? 6 : 9));
+    for (i = 1; i < n; i++) hiasan(naik ? "ut-lampu" : "ut-buih", a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, "", 200 + L * i / n * .85);
+    hiasan((naik ? "ut-sorak" : "ut-byur") + " ut-besar", b[0], b[1], sebar(naik ? 12 : 9), 300 + L * .8);
+  }
   function animGerak(p, g, tanda) {
     if (diam()) { pos[p] = g.akhir; letak(0); return Promise.resolve(); }
     var d = kilat() ? 70 : 200, n = 0, e = bidak[p], dalam = e.firstChild;
@@ -216,7 +243,7 @@
       if (!g.jenis) { e.classList.remove("ut-jalan"); return; }
       var sel = app.querySelector('[data-k="' + g.mendarat + '"]'), naik = g.jenis === "jembatan", L = kilat() ? 260 : 760;
       sel.classList.add("ut-kena"); if (naik) R.Bunyi.bagus(); else R.Bunyi.kalah();
-      status(naik ? "Naik jembatan!" : "Terseret arus!");
+      status(naik ? "Naik jembatan!" : "Terseret arus!"); jejak(naik, g.mendarat, g.akhir, L);
       return tunggu(kilat() ? 120 : 340).then(function () {
         if (tanda !== sesi) return;
         pos[p] = g.akhir; letak(L, p); e.classList.add(naik ? "ut-naik" : "ut-seret");
