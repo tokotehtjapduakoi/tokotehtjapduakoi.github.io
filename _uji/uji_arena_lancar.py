@@ -1,4 +1,4 @@
-# Kelancaran arena dibanding papan bawaan: python _uji/uji_arena_lancar.py [game] [masuk]. CPU diperlambat 4x, tiap keadaan 3 kali 4 detik bergantian; satu langkah tiap 0,6 detik.
+# Kelancaran arena dibanding papan bawaan: python _uji/uji_arena_lancar.py [game] [masuk|layar]. CPU diperlambat 4x, tiap keadaan 3 kali 4 detik bergantian; satu langkah tiap 0,6 detik.
 import statistics, sys
 import uji_arena as U
 
@@ -19,7 +19,23 @@ def masuk(br, g):
     for d, x in h.items(): print(f"{g} masuk {d:8} fps {statistics.median(v[0] for v in x):5.1f} · bingkai terlama {statistics.median(v[1] for v in x):5.0f} ms")
 
 
+def layar(br, g):
+    # bingkai yang benar-benar digambar atau terlewat di layar (jejak devtools), tanpa memaksa utas utama bekerja di tiap bingkai: keadaan sebenarnya saat bermain
+    pg = U.buka(br, g, "kolam"); pg.wait_for_function("window.GameArena"); c = pg.context.new_cdp_session(pg); ev = []; usai = []
+    c.on("Tracing.dataCollected", lambda e: ev.extend(e["value"])); c.on("Tracing.tracingComplete", lambda e: usai.append(1)); c.send("Emulation.setCPUThrottlingRate", {"rate": 4})
+    reaksi = "async () => { for (let i = 0; i < 7; i++) { GameRangka.Bunyi.taruh(i); if (i === 4) GameRangka.Bunyi.bagus(); await new Promise(r => setTimeout(r, 600)); } }"
+    h = {d: [] for d in [None] + U.DUNIA}
+    for _ in range(3):
+        for d in h:
+            pg.evaluate("([d,s])=>GameArena.atur(d,s,{})", [d, U.GAME[g][2]]); pg.wait_for_timeout(2800); ev.clear(); usai.clear()
+            c.send("Tracing.start", {"categories": "disabled-by-default-devtools.timeline.frame,devtools.timeline.frame", "transferMode": "ReportEvents"}); pg.evaluate(reaksi); c.send("Tracing.end")
+            while not usai: pg.wait_for_timeout(50)
+            t = sorted(e["ts"] / 1000 for e in ev if e["name"] == "DrawFrame"); s = sorted(b - a for a, b in zip(t, t[1:])); h[d].append((len(t) / 4.2, s[int(len(s) * .95)] if s else 0, sum(x > 34 for x in s), sum(e["name"] == "DroppedFrame" for e in ev)))
+    for d, x in h.items(): print(f"{g} layar {d or 'bawaan':8} digambar {statistics.median(v[0] for v in x):5.1f}/detik · 95% jarak {statistics.median(v[1] for v in x):5.1f} ms · jeda di atas 34 ms: {statistics.median(v[2] for v in x):.0f} · terlewat {statistics.median(v[3] for v in x):.0f}")
+
+
 def main(br):
+    if sys.argv[-1] == "layar": return layar(br, sys.argv[1])
     if sys.argv[-1] == "masuk": return masuk(br, sys.argv[1])
     g = sys.argv[1] if len(sys.argv) > 1 else "dam"; pg = U.buka(br, g, "kolam"); pg.wait_for_function("window.GameArena"); c = pg.context.new_cdp_session(pg); c.send("Performance.enable"); c.send("Emulation.setCPUThrottlingRate", {"rate": 4})
     kerja = lambda: {m["name"]: m["value"] for m in c.send("Performance.getMetrics")["metrics"]}

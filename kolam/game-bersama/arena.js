@@ -33,7 +33,7 @@
     for (var x = 0; x < n; x++) {
       var a = 6.283 * (x + Math.random() * .7) / n, j = acak(.5, 1) * jarak, p = acak(-200, 200), dx = Math.cos(a) * j, dy = Math.sin(a) * j;
       butir(k, t.x, t.y, [{ transform: "translate(-50%,-50%) scale(.4)", opacity: 1 }, { transform: "translate(calc(-50% + " + dx + "px),calc(-50% + " + dy + "px)) rotate(" + p / 2 + "deg) scale(1)", opacity: 1, offset: .5 },
-        { transform: "translate(calc(-50% + " + dx * 1.25 + "px),calc(-50% + " + (dy + (turun || 0)) + "px)) rotate(" + p + "deg) scale(.8)", opacity: 0 }], ms * acak(.8, 1.15));
+        { transform: "translate(calc(-50% + " + dx * 1.25 + "px),calc(-50% + " + (dy + (turun || 0)) + "px)) rotate(" + p + "deg) scale(.8)", opacity: 0 }], ms); // lama yang sama: selesai di satu bingkai
     }
   }
   // n butir jatuh melintasi seluruh dunia (hanya saat menang)
@@ -48,7 +48,7 @@
     return butir(k, x0, y, f, ms, Object.assign({ gerak: "linear" }, o));
   }
   function ukur() { var r = lapis.depan; return { w: r.clientWidth, h: r.clientHeight, t: lapis.depan.firstElementChild.offsetTop }; } // t = tinggi pemandangan di atas papan
-  function goyang(k, f, ms) { lapis.belakang.querySelectorAll(k).forEach(function (e, n) { e.animate(f, { duration: ms, delay: n * 60, easing: "ease-out" }); }); }
+  function goyang(k, f, ms) { lapis.belakang.querySelectorAll(k).forEach(function (e, n) { e.animate(f, { duration: ms, delay: n % 3 * 80, easing: "ease-out" }); }); }
 
   function goyangDepan(k, f, ms) { lapis.depan.querySelectorAll(k).forEach(function (e) { e.animate(f, { duration: ms, easing: "ease-out" }); }); }
   function nyalakan(n) { // lampion: n lampion berikutnya menyala, urutannya dari tengah ke pinggir

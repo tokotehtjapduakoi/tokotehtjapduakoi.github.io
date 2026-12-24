@@ -6,7 +6,7 @@
 .dn{position:absolute;inset:calc(var(--dn-t)*-1) calc(var(--dn-s)*-1) calc(var(--dn-b)*-1);pointer-events:none}
 .dn i{position:absolute;display:block;pointer-events:none}
 .dn-belakang{z-index:-1;overflow:hidden;border-radius:18px;background:var(--dn-latar)}
-.dn-depan{z-index:6}
+.dn-depan{z-index:6;overflow-x:clip}
 .dn-ukur{top:var(--dn-t);left:0;width:0;height:0}
 .dn-atas{inset:0 0 auto;height:calc(var(--dn-t) - 7px);background:var(--dn-gatas) center bottom/auto 100% no-repeat}
 .dn-bawah{inset:auto 0 0;height:calc(var(--dn-b) + 2px);background:var(--dn-gbawah) center bottom/auto 100% no-repeat}
@@ -16,7 +16,7 @@
 .dn-jeda .dn *{animation-play-state:paused!important}
 .gm-ringan .dn *{animation:none!important}
 @media (prefers-reduced-motion:reduce){.dn *{animation:none!important}}
-@media (orientation:landscape) and (max-height:520px){[data-dunia]{--dn-t:34px;--dn-b:16px}}
+@media (orientation:landscape) and (max-height:520px){[data-dunia]{--dn-t:26px;--dn-b:10px}}
 /* bagian yang dipakai beberapa dunia */
 @keyframes dn-keliling{0%{transform:translate(-9%,var(--dn-ya))}38%{transform:translate(103%,var(--dn-ya))}42%{transform:translate(103%,calc(100% - var(--dn-yb)))}88%{transform:translate(-9%,calc(100% - var(--dn-yb)))}92%,100%{transform:translate(-9%,var(--dn-ya))}}
 @keyframes dn-arah{0%,39.9%{transform:scaleX(1)}40%,89.9%{transform:scaleX(-1)}90%,100%{transform:scaleX(1)}}
@@ -48,7 +48,7 @@
 .dn-koi2{background-image:url(arena/kolam-koi2.svg)}
 .dn-gede{width:46px;height:19px}
 .dn-teratai{width:38px;height:38px;background:url(arena/kolam-teratai.svg) center/contain no-repeat;animation:dn-ayun 4.5s ease-in-out infinite alternate}
-.dn-ki{left:-4px;bottom:-7px}.dn-ka{right:-3px;top:calc(var(--dn-t) - 34px);scale:-.86 .86;animation-delay:-2s}
+.dn-ki{left:0;bottom:-7px}.dn-ka{right:0;top:calc(var(--dn-t) - 34px);scale:-.86 .86;animation-delay:-2s}
 .dn-air{border-color:#E9FFFA;box-shadow:0 0 0 1px rgb(20 80 76 / .35)}
 .dn-tetes{width:8px;height:8px;border-radius:50% 50% 50% 0;background:#E9FFFA;box-shadow:inset -1.5px -1.5px 0 #7CC8C2}
 .dn-kelopak{width:14px;height:16px;border-radius:100% 0 100% 0;background:linear-gradient(135deg,#FFE3E8,#F08CA4)}
@@ -103,7 +103,7 @@
 .dn-k-gelap{scale:-1 1}
 .dn-k-gelap i:last-child{background-image:url(../../assets/koi/koi-gelap-badan.webp)}
 .dn-k-gelap i:first-child{background-image:url(../../assets/koi/koi-gelap-ekor.webp)!important;transform-origin:62% 68%!important}
-.dn-merek.dn-gede{width:112px;height:62px;filter:drop-shadow(0 3px 5px rgb(4 10 30 / .5))}
+.dn-merek.dn-gede{width:112px;height:62px}
 /* butir kecil digabung per lapis: dua elemen bergerak, bukan satu per butir (menghitung gaya tiap elemen adalah beban terbesar) */
 .dn-kunang{inset:0 0 auto;height:44px;animation:dn-kunang 4.2s ease-in-out infinite alternate;background:radial-gradient(circle at 5% 30px,#FFF6B8 2px,rgb(255 226 110 / .6) 2.8px,transparent 7px),radial-gradient(circle at 34% 22px,#FFF6B8 2px,rgb(255 226 110 / .6) 2.8px,transparent 7px),radial-gradient(circle at 83% 26px,#FFF6B8 2px,rgb(255 226 110 / .6) 2.8px,transparent 7px)}
 .dn-kunang2{animation-duration:5.3s;animation-delay:-2.4s;background:radial-gradient(circle at 17% 13px,#FFF6B8 2px,rgb(255 226 110 / .6) 2.8px,transparent 7px),radial-gradient(circle at 66% 10px,#FFF6B8 2px,rgb(255 226 110 / .6) 2.8px,transparent 7px),radial-gradient(circle at 94% 16px,#FFF6B8 2px,rgb(255 226 110 / .6) 2.8px,transparent 7px)}
