@@ -84,7 +84,7 @@
   function atur() { var a = R.muat(K_ATUR) || {}; return { n: a.n === 3 ? 3 : 4, urut: a.urut === "angka" ? "angka" : "gambar" }; }
   function simpan() { if (G && !jauh() && !G.s.tamat) { var d = I.keSimpanan(G.s); d.level = G.level; R.simpan(K_SIMPAN, d); } }
   function muatSimpan() {
-    var d = R.muat(K_SIMPAN), s = d && d.v === 7 && Object.prototype.hasOwnProperty.call(LEVEL, d.level) ? I.dariSimpanan(d) : null; // diputar ulang dari kocokan: rusak atau diubah = null
+    var d = R.muat(K_SIMPAN), s = d && d.v === 8 && Object.prototype.hasOwnProperty.call(LEVEL, d.level) ? I.dariSimpanan(d) : null; // diputar ulang dari kocokan: rusak atau diubah = null
     return s && !s.tamat ? { s: s, level: d.level } : null;
   }
 
@@ -118,7 +118,7 @@
     });
   }
   function benihBaru() { try { return crypto.getRandomValues(new Uint32Array(1))[0]; } catch (e) { return Math.floor(Math.random() * 4294967296); } }
-  function mainBaru(level, n) { R.gerbang("jendral").then(function (boleh) { if (!boleh) return; G = { s: I.bagi(benihBaru(), n), level: level }; pesan = G.s.kocokUlang ? "Ada yang tidak kebagian J, Q, atau K, jadi kartu dikocok ulang." : ""; simpan(); bukaMain(true); }); }
+  function mainBaru(level, n) { R.gerbang("jendral").then(function (boleh) { if (!boleh) return; G = { s: I.bagi(benihBaru(), n), level: level }; pesan = G.s.kocokUlang ? "Ada yang tidak kebagian J, Q, atau K, jadi kartu dikocok ulang." : I.angka(G.s.wajib) ? "Kartu 3 daun ikut terbuang. Pembukanya " + namaKartu(G.s.wajib) + "." : ""; simpan(); bukaMain(true); }); }
   function mulai(level) {
     if (muatSimpan()) R.tanya("Permainan yang tersimpan akan diganti. Mulai yang baru?", "Mulai baru", "Batal").then(function (ya) { if (ya) mainBaru(level, atur().n); });
     else mainBaru(level, atur().n);
@@ -135,7 +135,7 @@
     app.innerHTML = R.kepala(JUDUL, { balik: "#", label: "Kembali ke pilihan main" }) +
       '<div class="jd-mainan" id="jd-mainan"><section class="card gm-hasil" id="jd-hasil" hidden></section>' +
       '<div class="jd-bingkai" id="jd-bingkai"><div class="jd-meja' + (jauh() ? " jd-jauh" : "") + '" id="jd-meja">' + panah + '<ul class="jd-daftar" aria-label="Pemain, berlawanan jarum jam">' + kursi + "</ul>" +
-      (s.sisa.length ? '<div class="jd-sisa"><span class="jd-kartu-mini" role="img" aria-label="Kartu sisa, tidak dipakai: ' + namaKartu(s.sisa[0]) + '">' + muka(s.sisa[0]) + "</span><span>Sisa</span></div>" : "") +
+      (s.sisa.length && s.aturan.sisaBertiga === "tertutup" ? '<div class="jd-sisa jd-dibuang"><i aria-hidden="true"></i><span>1 kartu dibuang</span></div>' : s.sisa.length ? '<div class="jd-sisa"><span class="jd-kartu-mini" role="img" aria-label="Kartu sisa, tidak dipakai: ' + namaKartu(s.sisa[0]) + '">' + muka(s.sisa[0]) + "</span><span>Sisa</span></div>" : "") +
       '<div class="jd-tengah" id="jd-tengah" role="img"></div><p class="jd-seru" id="jd-seru" aria-hidden="true"></p></div></div>' +
       '<div class="jd-sisi" id="jd-sisi"><div class="jd-kabar"><p class="jd-lawan" id="jd-lawan"></p><p class="jd-pesan small" id="jd-pesan"></p></div>' + (jauh() ? '<p class="jd-putus" id="jd-putus" role="status" hidden>Sinyalmu terputus. Sedang menyambung lagi.</p><button type="button" class="btn gold" id="jd-hadir" data-aksi="hadir" hidden>Aku kembali</button>' : "") +
       '<div class="jd-tangan" id="jd-tangan" role="group" aria-label="Kartumu"></div>' +
