@@ -143,7 +143,7 @@
         </g>
         <rect x="16" y="100" width="112" height="6" fill="#C9A24B" stroke="#1F2A25" stroke-width="2"/>
         <rect x="22" y="114" width="100" height="18" rx="2" fill="#7A1F2B" stroke="#1F2A25" stroke-width="2.5"/>
-        <rect x="27" y="118" width="90" height="10" fill="none" stroke="#C9A24B" stroke-width="1.5"/>
+        <rect x="27" y="118" width="90" height="10" fill="none" stroke="#C9A24B" stroke-width="1.5"/><text class="papan-ruko" x="72" y="126.3" text-anchor="middle">KOPITIAM</text>
         <g stroke="#1F2A25" stroke-width="2.5">
           <path d="M16 190 V160 A14 14 0 0 1 44 160 V190 Z" fill="#F2C46B"/>
           <path d="M58 190 V160 A14 14 0 0 1 86 160 V190 Z" fill="#F2C46B"/>
@@ -156,7 +156,7 @@
       <symbol id="rukoB" viewBox="0 0 144 190" width="144" height="190">
         <path d="M30 30 V20 H50 V12 H94 V20 H114 V30 Z" fill="currentColor" stroke="#1F2A25" stroke-width="2.5" stroke-linejoin="round"/>
         <rect x="64" y="16" width="16" height="10" fill="#B3262E" stroke="#1F2A25" stroke-width="1.8"/>
-        <rect x="2" y="28" width="140" height="10" fill="#0E4D32" stroke="#1F2A25" stroke-width="2.5"/>
+        <rect x="2" y="28" width="140" height="10" fill="#0E4D32" stroke="#1F2A25" stroke-width="2.5"/><text class="papan-ruko papan-ruko--kecil" x="72" y="35.6" text-anchor="middle">TOKO KAIN · KELONTONG</text>
         <rect x="8" y="38" width="128" height="152" fill="currentColor" stroke="#1F2A25" stroke-width="2.5"/>
         <g fill="#7A1F2B" stroke="#1F2A25" stroke-width="2.5">
           <rect x="20" y="54" width="28" height="44" rx="2"/>
@@ -212,7 +212,8 @@
     <!-- Tali lampion -->
     <path d="M0 26 Q180 62 360 26 Q540 62 720 26 Q900 62 1080 26 Q1260 62 1440 26" fill="none" stroke="#1F2A25" stroke-width="2"/>
     <path d="M0 26 Q180 62 360 26 Q540 62 720 26 Q900 62 1080 26 Q1260 62 1440 26" fill="none" stroke="#C9A24B" stroke-width=".8" opacity=".6"/>
-    <g class="lampu">
+    <g class="cahaya-lampu" fill="url(#cahaya)"><ellipse cx="90" cy="105.5" rx="30" ry="24"/><ellipse cx="180" cy="110" rx="30" ry="24"/><ellipse cx="270" cy="105.5" rx="30" ry="24"/><ellipse cx="450" cy="105.5" rx="30" ry="24"/><ellipse cx="540" cy="110" rx="30" ry="24"/><ellipse cx="630" cy="105.5" rx="30" ry="24"/><ellipse cx="810" cy="105.5" rx="30" ry="24"/><ellipse cx="900" cy="110" rx="30" ry="24"/><ellipse cx="990" cy="105.5" rx="30" ry="24"/><ellipse cx="1170" cy="105.5" rx="30" ry="24"/><ellipse cx="1260" cy="110" rx="30" ry="24"/><ellipse cx="1350" cy="105.5" rx="30" ry="24"/></g>
+      <g class="lampu">
       <g class="lt" style="--d:0s"><use href="#lampion" x="70" y="39.5"/></g>
       <g class="lt" style="--d:-1.2s"><use href="#lampion" x="160" y="44"/></g>
       <g class="lt" style="--d:-2.1s"><use href="#lampion" x="250" y="39.5"/></g>
@@ -229,48 +230,57 @@
   </svg>
   <!-- Warga lewat di trotoar depan ruko (gaya ruko: garis hitam, warna rata; hiasan) -->
   <div class="trotoar" aria-hidden="true">
-    <svg class="jalan jalan--cup warga" viewBox="0 0 36 60">
-      <path class="kaki-b w-celana" d="M15 34 h5 v20 h-5z"/><path class="kaki-b w-sepatu" d="M14 53 h7 v3 h-8z"/>
-      <path class="w-kulit" d="M12 20 q-4 7 -2 13 l3 -1 q-1 -5 2 -10z"/>
-      <path class="kaki-a w-celana" d="M14 34 h5 v20 h-5z"/><path class="kaki-a w-sepatu" d="M13 53 h8 v3 h-8z"/>
-      <rect class="w-hijau" x="10" y="17" width="13" height="19" rx="4"/>
-      <circle class="w-kulit" cx="17" cy="10" r="6"/>
-      <path class="w-rambut" d="M11 10 q0 -7 7 -7 q6 0 6 6 q-3 -2 -7 -2 q-3 0 -6 3z"/>
-      <circle class="w-mata" cx="20" cy="10" r=".9"/><path class="w-senyum" d="M19 13 q1.5 1 3 0"/>
-      <path class="w-hijau" d="M20 20 l7 4 l-1.5 2.5 l-7 -4z"/>
-      <path class="w-krem" d="M25 16 h7 l-1 10 h-5z"/><path class="w-marun" d="M25.4 19.5 h6.2 l-.3 2.6 h-5.6z"/><path class="w-sedotan" d="M29 16 l1.5 -5"/>
+    <svg class="jalan jalan--cup warga" viewBox="0 0 38 60">
+      <ellipse class="w-bayang" cx="18" cy="58.8" rx="10" ry="1.3"/>
+      <g class="kaki-b"><path class="w-celana" d="M15.5 36 h5 v19 h-5z"/><path class="w-sepatu" d="M15 55 h7.5 v4 h-8.5z"/></g>
+      <g class="lengan-b"><path class="w-hijau" d="M12.5 21 l-3 10 l3 1 l2.5 -9z"/><circle class="w-kulit" cx="10.6" cy="32" r="1.8"/></g>
+      <g class="kaki-a"><path class="w-celana" d="M14.5 36 h5 v19 h-5z"/><path class="w-sepatu" d="M14 55 h8.5 v4 h-9z"/></g>
+      <rect class="w-hijau" x="11" y="19" width="13" height="19" rx="4"/>
+      <path class="w-krem" d="M14 24 h7 v3 h-7z"/>
+      <circle class="w-kulit" cx="17" cy="11.5" r="6"/>
+      <path class="w-marun" d="M11 10 q0 -7 6.5 -7 q6 0 6 6.5z"/><path class="w-marun" d="M22.5 8.5 h6 v2.2 h-6z"/>
+      <circle class="w-mata" cx="20" cy="11.5" r=".9"/><path class="w-senyum" d="M17.6 14.2 q1.5 1.5 3 0"/>
+      <path class="w-hijau" d="M20 21.5 l5.5 -4 l1.6 2 l-5.5 4.2z"/>
+      <g class="w-cup"><path class="w-krem" d="M24 9 h6.5 l-1 9 h-4.5z"/><path class="w-marun" d="M24.4 12.4 h5.7 l-.3 2.4 h-5.1z"/><path class="w-sedotan" d="M26.5 9 l-4 4"/></g>
+      <circle class="w-kulit" cx="26" cy="17" r="1.9"/>
     </svg>
-    <svg class="jalan jalan--sepeda warga" viewBox="0 0 66 60">
-      <g class="w-roda"><circle cx="12" cy="48" r="9.5"/><g class="ruji"><path d="M12 39 V57 M3 48 H21 M5.5 41.5 L18.5 54.5 M18.5 41.5 L5.5 54.5"/></g></g>
-      <g class="w-roda"><circle cx="52" cy="48" r="9.5"/><g class="ruji"><path d="M52 39 V57 M43 48 H61 M45.5 41.5 L58.5 54.5 M58.5 41.5 L45.5 54.5"/></g></g>
-      <path class="w-rangka" d="M12 48 L27 48 L38 33 L21 33 Z M27 48 L21 28 M38 33 L52 48 M37 26 L41 26 M38 33 L37 26"/>
-      <path class="w-keranjang" d="M43 27 h12 l-2 9 h-8z"/><path class="w-anyam" d="M44 30 h10 M44.5 33 h9 M47 27 v9 M51 27 v9"/>
-      <path class="w-krem w-paha" d="M22 30 l6 7 l-2 11 h-3 l1.5 -10 l-6 -5z"/>
-      <rect class="w-emas" x="18" y="14" width="11" height="17" rx="4" transform="rotate(8 23 22)"/>
-      <path class="w-emas" d="M27 18 l10 7 l-1.5 2 l-10 -6z"/>
-      <circle class="w-kulit" cx="25" cy="9" r="5.5"/>
-      <path class="w-peci" d="M20 7 q5 -4 10 0 v-3 q-5 -3 -10 0z"/>
-      <circle class="w-mata" cx="28" cy="9" r=".9"/><path class="w-kumis" d="M26.5 11.8 q2 -.8 3.5 .2"/>
-      <path class="w-sepatu" d="M22 47 h6 v2.5 h-7z"/>
+    <svg class="jalan jalan--sepeda warga" viewBox="0 0 68 60">
+      <ellipse class="w-bayang" cx="32" cy="59" rx="27" ry="1.3"/>
+      <g class="w-roda"><circle cx="12" cy="49" r="9.5"/><g class="ruji"><path d="M12 40 V58 M3 49 H21 M5.5 42.5 L18.5 55.5 M18.5 42.5 L5.5 55.5"/></g></g>
+      <g class="w-roda"><circle cx="53" cy="49" r="9.5"/><g class="ruji"><path d="M53 40 V58 M44 49 H62 M46.5 42.5 L59.5 55.5 M59.5 42.5 L46.5 55.5"/></g></g>
+      <path class="w-rangka" d="M12 49 L28 49 L39 34 L22 34 Z M28 49 L22 29 M39 34 L53 49 M38 27 L42 27 M39 34 L38 27"/>
+      <path class="w-daun" d="M46 28 q2 -6 5 -6 q-1 5 -5 6z M50 28 q3 -5 6 -4 q-2 4 -6 4z M48 28 q-2 -5 0 -8 q2 4 0 8z"/>
+      <path class="w-keranjang" d="M44 27 h13 l-2 9.5 h-9z"/><path class="w-anyam" d="M45 30 h11 M45.5 33 h10 M48.5 27 v9.5 M52.5 27 v9.5"/>
+      <g class="engkol"><circle class="w-gigi" cx="28" cy="49" r="3.2"/><path class="w-pedal" d="M28 49 L28 54 M26 54.5 h4"/></g>
+      <g class="w-paha"><path class="w-krem" d="M22 30.5 l7 7 l-1.5 11 h-3.2 l1.3 -9.6 l-6.5 -5.4z"/><path class="w-sepatu" d="M23.3 48 h6 v2.6 h-7z"/></g>
+      <rect class="w-emas" x="18" y="15" width="11" height="17" rx="4" transform="rotate(8 23 23)"/>
+      <path class="w-emas" d="M27 19 l10.5 7 l-1.5 2 l-10.5 -6z"/>
+      <circle class="w-kulit" cx="25" cy="10.5" r="5.5"/>
+      <path class="w-caping" d="M15.5 8.6 L25.5 1.2 L35.5 8.6z"/><path class="w-anyam" d="M20 6 h11 M22.5 4 h6"/>
+      <circle class="w-mata" cx="28" cy="10.8" r=".9"/><path class="w-kumis" d="M26.3 13.2 q1.8 -.7 3.4 .2"/><path class="w-senyum" d="M26.6 14.6 q1.3 1.1 2.6 0"/>
     </svg>
-    <svg class="jalan jalan--tas warga" viewBox="0 0 48 60">
-      <path class="kaki-b w-sepatu" d="M14 54 h6 v2.5 h-7z"/>
-      <path class="kaki-a w-sepatu" d="M8 54 h6 v2.5 h-7z"/>
-      <path class="w-marun" d="M8 18 q5 -3 10 0 l4 37 h-18z"/>
-      <path class="w-emas" d="M7 43 h16" />
-      <circle class="w-kulit" cx="13" cy="10" r="5.8"/>
-      <path class="w-rambut" d="M7 10 q0 -7 6 -7 q6 0 6 6 q-2 -2 -6 -2 q-4 0 -6 3z"/><circle class="w-rambut" cx="8.5" cy="5" r="3"/>
-      <circle class="w-mata" cx="16" cy="10" r=".9"/><path class="w-senyum" d="M15 13 q1.5 1 3 0"/>
-      <path class="w-kulit" d="M18 22 q6 8 10 12 l-1.5 2 q-5 -4 -10 -11z"/>
-      <path class="kaki-b w-celana2" d="M30 46 h4 v9 h-4z"/><path class="kaki-a w-celana2" d="M27 46 h4 v9 h-4z"/>
-      <path class="kaki-b w-sepatu" d="M30 54 h5 v2 h-5z"/><path class="kaki-a w-sepatu" d="M27 54 h5 v2 h-5z"/>
-      <rect class="w-emas" x="25" y="34" width="11" height="13" rx="3.5"/>
-      <circle class="w-kulit" cx="31" cy="29" r="5"/>
-      <path class="w-rambut" d="M26 29 q0 -6 5 -6 q5 0 5 5 q-3 -2 -5 -2 q-3 0 -5 3z"/>
-      <circle class="w-mata" cx="33.5" cy="29" r=".8"/>
-      <path class="w-emas" d="M35 37 l5 -4 l1.2 1.6 l-5 4z"/>
-      <path class="w-tali" d="M40.5 33 L44 24 V27"/>
-      <ellipse class="w-lampion" cx="44" cy="31" rx="3.6" ry="4.4"/><path class="w-emas" d="M42 35.2 h4 v1.4 h-4z"/>
+    <svg class="jalan jalan--tas warga" viewBox="0 0 50 60">
+      <ellipse class="w-bayang" cx="24" cy="58.8" rx="19" ry="1.3"/>
+      <g class="kaki-b"><path class="w-sepatu" d="M14.5 55.5 h6.5 v3.5 h-7.5z"/></g>
+      <g class="kaki-a"><path class="w-sepatu" d="M8.5 55.5 h6.5 v3.5 h-7.5z"/></g>
+      <path class="w-marun" d="M8.5 19 q5 -3 10 0 l2.5 15 h-15z"/>
+      <path class="w-kain" d="M6 34 h16 l1.5 22 h-19z"/>
+      <path class="w-motif" d="M8 38 l2 2 l-2 2 l-2 -2z M14 38 l2 2 l-2 2 l-2 -2z M20 38 l2 2 l-2 2 l-2 -2z M11 45 l2 2 l-2 2 l-2 -2z M17 45 l2 2 l-2 2 l-2 -2z M8 51 l2 2 l-2 2 l-2 -2z M14 51 l2 2 l-2 2 l-2 -2z M20 51 l2 2 l-2 2 l-2 -2z"/>
+      <path class="w-emas" d="M6 33.5 h16.5 v2 h-16.5z"/>
+      <circle class="w-kulit" cx="13.5" cy="11" r="5.8"/>
+      <path class="w-rambut" d="M7.5 11 q0 -7 6 -7 q6 0 6 6 q-2 -2 -6 -2 q-4 0 -6 3z"/><circle class="w-rambut" cx="8.8" cy="6" r="3"/>
+      <circle class="w-mata" cx="16.5" cy="11" r=".9"/><path class="w-senyum" d="M14.8 13.6 q1.5 1.5 3 0"/>
+      <path class="w-marun" d="M17.5 21.5 q6 6 10 9.5 l-1.6 2 q-5 -3.5 -10 -8.5z"/><circle class="w-kulit" cx="27.2" cy="32.5" r="1.8"/>
+      <g class="anak">
+        <g class="kaki-b"><path class="w-celana2" d="M31 46 h4 v9.5 h-4z"/><path class="w-sepatu" d="M31 55.5 h5 v3.5 h-5.5z"/></g>
+        <g class="kaki-a"><path class="w-celana2" d="M28 46 h4 v9.5 h-4z"/><path class="w-sepatu" d="M28 55.5 h5 v3.5 h-5.5z"/></g>
+        <rect class="w-emas" x="26" y="34" width="11" height="13" rx="3.5"/>
+        <circle class="w-kulit" cx="32" cy="29" r="5"/>
+        <path class="w-rambut" d="M27 29 q0 -6 5 -6 q5 0 5 5 q-3 -2 -5 -2 q-3 0 -5 3z"/>
+        <circle class="w-mata" cx="34.4" cy="29" r=".8"/><path class="w-senyum" d="M33 31.4 q1.2 1.2 2.4 0"/>
+        <path class="w-emas" d="M36 37 l5 -5 l1.4 1.4 l-5 5z"/>
+        <g class="lampion-anak"><path class="w-tali" d="M42 32 L45 23"/><g class="w-nyala"><path class="w-tali" d="M45 23 V26.5"/><ellipse class="w-lampion" cx="45" cy="31" rx="3.8" ry="4.6"/><path class="w-emas" d="M43 35.4 h4 v1.4 h-4z"/></g></g>
+      </g>
     </svg>
   </div>
 </div>
