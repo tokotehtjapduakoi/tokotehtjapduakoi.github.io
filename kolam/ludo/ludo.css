@@ -115,7 +115,8 @@
 .ld-pemain:has(.ld-sg){grid-template-columns:repeat(2,minmax(0,1fr))}
 .ld-tiga{grid-template-columns:repeat(3,minmax(0,1fr))}.ld-tiga .btn{padding-inline:3px;letter-spacing:.02em}
 .ld-reaksi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-@media (max-width:359px){.ld-reaksi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ld-pemain li:has(.ld-sg) .ld-di{white-space:nowrap}
+@media (max-width:359px){.ld-reaksi{grid-template-columns:repeat(2,minmax(0,1fr))}.ld-pemain li:has(.ld-sg){column-gap:5px;padding-inline:5px}.ld-pemain li:has(.ld-sg) .ld-b{width:26px;height:26px}.ld-pemain li:has(.ld-sg) b{font-size:15px}}
 .ld-reaksi .btn.sm{padding-inline:4px;font-size:14px;letter-spacing:0;text-transform:none}
 .ld-reaksi .btn[aria-disabled="true"]{opacity:.5}
 .ld-balon{position:absolute;z-index:7;pointer-events:none;left:calc(var(--c) * 100% / 15);top:calc((var(--r) + 1.9) * 100% / 15);width:40%;display:grid;place-items:center;

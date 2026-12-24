@@ -275,7 +275,11 @@
   function giliran() {
     var s = G.state, i = s.giliran;
     sibuk = false; pelaku = -1; pilihan = [];
-    if (jauh()) { if (putarJauh()) return; s = G.state; i = -1; }
+    if (jauh()) {
+      if (putarJauh()) return;
+      s = G.state; i = -1;
+      if (s.giliran === G.aku && s.enam === 0 && s.dadu == null && G.kabari !== G.n) { G.kabari = G.n; R.Bunyi.bagus(); R.umumkan(teksGiliran()); }
+    }
     if (s.dadu != null) return tungguPilih();
     status();
     if (i >= 0 && komputer(i)) { sibuk = true; status(); nanti(kilat() ? 280 : 700, function () { sibuk = false; lempar(true); }); }
@@ -341,7 +345,7 @@
     if (jauh()) segarJauh();
     var w = G.state.pemenang, kotak = document.getElementById("ld-hasil"), urut = I.peringkat(G.state);
     var judul = nama(w) + " menang", manusia = !komputer(w);
-    kotak.innerHTML = ""; kotak.append(R.el("h2", "", judul), R.el("p", "small muted", (manusia ? "Empat bidak sampai di rumah" : "Hampir. Coba sekali lagi") + ", selesai dalam " + G.state.lemparan + " lemparan."));
+    kotak.innerHTML = ""; kotak.append(R.el("h2", "", judul), R.el("p", "small muted", (manusia ? "Empat bidak sampai di rumah" : jauh() ? "Permainan seru" : "Hampir. Coba sekali lagi") + ", selesai dalam " + G.state.lemparan + " lemparan."));
     var ol = R.el("ol", "ld-urut");
     urut.forEach(function (i, k) { ol.append(R.el("li", k === 0 ? "ld-juara" : "", nama(i) + " · " + I.diRumah(G.state, i) + " bidak di rumah")); });
     var lagi = R.el("button", "btn gold", "Main lagi"), ganti = R.el("button", "btn ghost sm", "Ganti lawan");
@@ -494,7 +498,7 @@
     kb.hidden = !teks; if (kb.textContent !== teks) kb.textContent = teks;
     elPemain.querySelectorAll("li").forEach(function (li, i) {
       var k = L.kursi[i], sg = li.querySelector(".ld-sg"); if (!k || sg.dataset.h === String(k.hadir)) return;
-      if (sg.dataset.h && !k.komputer) { pesan = nama(i) + (k.hadir === 2 ? " sedang pergi. Bidaknya dijalankan komputer dulu." : k.hadir === 0 ? " kembali." : " sinyalnya lemah."); elPesan.textContent = pesan; if (k.hadir !== 1) R.umumkan(pesan); }
+      if (sg.dataset.h && !k.komputer && (i > 0 || L.tuan)) { /* tuan rumah punya kabar sendiri di atas */ pesan = nama(i) + (k.hadir === 2 ? " sedang pergi. Bidaknya dijalankan komputer dulu." : k.hadir === 0 ? " kembali." : " sinyalnya lemah."); elPesan.textContent = pesan; if (k.hadir !== 1) R.umumkan(pesan); }
       sg.dataset.h = k.hadir; sg.innerHTML = k.komputer ? "" : tandaSinyal(k.hadir); if (!k.komputer) { sg.setAttribute("role", "img"); sg.setAttribute("aria-label", SINYAL[k.hadir]); }
     });
     hitungMundur();
