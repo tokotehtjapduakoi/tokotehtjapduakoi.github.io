@@ -31,10 +31,13 @@
   function bagi(benih, n, aturan) {
     if (n !== 3 && n !== 4) return null;
     aturan = Object.assign({}, aturan || CONFIG);
-    var r = pengacak(benih), dek = [], i, j, t, per = Math.floor(52 / n), tangan = [];
+    var r = pengacak(benih), dek = [], i, j, t, per = Math.floor(52 / n), tangan, ulang = -1;
     for (i = 0; i < 52; i++) dek.push(i);
-    for (i = 51; i > 0; i--) { j = Math.floor(r() * (i + 1)); t = dek[i]; dek[i] = dek[j]; dek[j] = t; }
-    for (i = 0; i < n; i++) tangan.push(urutkan(dek.slice(i * per, (i + 1) * per)));
+    do { // pemilik 24 Des: ada pemain tanpa kartu bergambar (J, Q, K) = kocok ulang semua
+      ulang++; tangan = [];
+      for (i = 51; i > 0; i--) { j = Math.floor(r() * (i + 1)); t = dek[i]; dek[i] = dek[j]; dek[j] = t; }
+      for (i = 0; i < n; i++) tangan.push(urutkan(dek.slice(i * per, (i + 1) * per)));
+    } while (!tangan.every(function (x) { return x.some(function (c) { return angka(c) > 7 && angka(c) < 11; }); }));
     var sisa = dek.slice(n * per), gb = GAMBAR.indexOf(aturan.daun), wajib, mulai = -1;
     for (i = 0; mulai < 0; i++) { wajib = kartu(gb, i); mulai = tangan.findIndex(function (x) { return x.indexOf(wajib) >= 0; }); }
     if (sisa.length && aturan.sisaBertiga === "diambil") {
@@ -42,7 +45,7 @@
       if (sisa[0] === kartu(gb, 0)) wajib = sisa[0];
       sisa = [];
     }
-    return { benih: benih, n: n, aturan: aturan, tangan: tangan, sisa: sisa, buang: [], giliran: mulai, wajib: wajib,
+    return { benih: benih, n: n, aturan: aturan, kocokUlang: ulang, tangan: tangan, sisa: sisa, buang: [], giliran: mulai, wajib: wajib,
       meja: null, tembak: false, tumpukan: [], lewat: tangan.map(function () { return 0; }), selesai: [], tamat: false, langkah: [] };
   }
   function utuh(s) {
@@ -166,7 +169,7 @@
   function urutanSelesai(s) { return s.selesai.slice(); }
 
   /* ---------- simpanan: benih + langkah, diputar ulang lewat aturan yang sama (52 kartu unik dengan sendirinya) ---------- */
-  function keSimpanan(s) { return { v: 3, benih: s.benih, n: s.n, langkah: s.langkah }; }
+  function keSimpanan(s) { return { v: 4, benih: s.benih, n: s.n, langkah: s.langkah }; }
   function dariSimpanan(d, aturan) {
     if (!d || typeof d !== "object" || !Number.isInteger(d.benih) || d.benih < 0 || d.benih > 4294967295 || !Array.isArray(d.langkah) || d.langkah.length > LANGKAH_MAKS) return null;
     var s = bagi(d.benih, d.n, aturan), i, h;

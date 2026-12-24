@@ -78,7 +78,7 @@
   function atur() { var a = R.muat(K_ATUR) || {}; return { n: a.n === 3 ? 3 : 4, urut: a.urut === "angka" ? "angka" : "gambar" }; }
   function simpan() { if (G && !G.s.tamat) { var d = I.keSimpanan(G.s); d.level = G.level; R.simpan(K_SIMPAN, d); } }
   function muatSimpan() {
-    var d = R.muat(K_SIMPAN), s = d && d.v === 3 && Object.prototype.hasOwnProperty.call(LEVEL, d.level) ? I.dariSimpanan(d) : null; // diputar ulang dari kocokan: rusak atau diubah = null
+    var d = R.muat(K_SIMPAN), s = d && d.v === 4 && Object.prototype.hasOwnProperty.call(LEVEL, d.level) ? I.dariSimpanan(d) : null; // diputar ulang dari kocokan: rusak atau diubah = null
     return s && !s.tamat ? { s: s, level: d.level } : null;
   }
 
@@ -101,7 +101,7 @@
     if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial(JUDUL, TUTOR); }
   }
   function benihBaru() { try { return crypto.getRandomValues(new Uint32Array(1))[0]; } catch (e) { return Math.floor(Math.random() * 4294967296); } }
-  function mainBaru(level, n) { R.gerbang("jendral").then(function (boleh) { if (!boleh) return; G = { s: I.bagi(benihBaru(), n), level: level }; pesan = ""; simpan(); bukaMain(true); }); }
+  function mainBaru(level, n) { R.gerbang("jendral").then(function (boleh) { if (!boleh) return; G = { s: I.bagi(benihBaru(), n), level: level }; pesan = G.s.kocokUlang ? "Ada yang tidak kebagian J, Q, atau K, jadi kartu dikocok ulang." : ""; simpan(); bukaMain(true); }); }
   function mulai(level) {
     if (muatSimpan()) R.tanya("Permainan yang tersimpan akan diganti. Mulai yang baru?", "Mulai baru", "Batal").then(function (ya) { if (ya) mainBaru(level, atur().n); });
     else mainBaru(level, atur().n);
@@ -335,7 +335,7 @@
   var gbr = function (isi) { return '<svg viewBox="0 0 320 180" aria-hidden="true">' + isi + "</svg>"; }, panahT = function (x, y) { return '<path class="tu-panah" d="M' + x + " " + y + 'h26m-9-8l9 8-9 8"/>'; };
   var DAUN = I.GAMBAR.indexOf(I.CONFIG.daun);
   var TUTOR = [
-    { judul: "Adu tinggi, gambar sama", teks: "Pemegang 3 daun (kartu pertama di gambar) membuka. Giliran memutar ke kanan, dan tiap orang mengeluarkan satu kartu bergambar sama yang lebih tinggi. 3 paling kecil, 2 paling besar.",
+    { judul: "Adu tinggi, gambar sama", teks: "Pemegang 3 daun (kartu pertama di gambar) membuka. Giliran memutar ke kanan, dan tiap orang mengeluarkan satu kartu bergambar sama yang lebih tinggi. 3 paling kecil, 2 paling besar. Kalau ada yang tidak kebagian J, Q, atau K, kartu dikocok ulang otomatis.",
       gambar: gbr(mini(34, 57, DAUN, 0) + panahT(86, 90) + mini(136, 57, DAUN, 2) + panahT(188, 90) + mini(238, 57, DAUN, 7)) },
     { judul: "Tidak punya? Lewat", teks: "Sekali lewat, kamu menunggu sampai putaran itu habis. Kalau semua yang lain lewat, pemilik kartu tertinggi menang putaran dan bebas memulai yang baru.",
       gambar: gbr(mini(137, 57, DAUN, 10) + '<text class="tu-kata" x="68" y="96">Lewat</text><text class="tu-kata" x="252" y="96">Lewat</text><text class="tu-kata" x="160" y="36">Lewat</text><circle class="tu-pilih" cx="160" cy="90" r="46"/>') },

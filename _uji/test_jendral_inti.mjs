@@ -52,6 +52,15 @@ test("bertiga dan sisanya 3 daun: pemegang daun terkecil yang mulai dengan kartu
   assert.ok(ketemu > 0);
 });
 
+test("kocok ulang: tidak ada tangan tanpa J, Q, atau K (pemilik 24 Des)", () => {
+  let ulang = 0; const gambarOrang = (c) => J.angka(c) >= 8 && J.angka(c) <= 10;
+  for (const n of [3, 4]) for (let b = 1; b <= 1500; b++) {
+    const s = J.bagi(b, n); s.tangan.forEach((t) => assert.ok(t.some(gambarOrang), "benih " + b)); assert.ok(J.utuh(s)); ulang += s.kocokUlang;
+    if (s.kocokUlang) assert.deepEqual(J.bagi(b, n), s);
+  }
+  assert.ok(ulang > 0);
+});
+
 /* ---------- pembuka ---------- */
 test("pemegang 3 daun jalan duluan dan wajib mengeluarkannya", () => {
   for (let b = 1; b < 40; b++) {
