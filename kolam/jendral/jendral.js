@@ -335,7 +335,7 @@
   var gbr = function (isi) { return '<svg viewBox="0 0 320 180" aria-hidden="true">' + isi + "</svg>"; }, panahT = function (x, y) { return '<path class="tu-panah" d="M' + x + " " + y + 'h26m-9-8l9 8-9 8"/>'; };
   var DAUN = I.GAMBAR.indexOf(I.CONFIG.daun);
   var TUTOR = [
-    { judul: "Adu tinggi, gambar sama", teks: "Pemegang 3 daun (kartu pertama di gambar) membuka. Giliran memutar ke kanan, dan tiap orang mengeluarkan satu kartu bergambar sama yang lebih tinggi. 3 paling kecil, 2 paling besar. Kalau ada yang tidak kebagian J, Q, atau K, kartu dikocok ulang otomatis.",
+    { judul: "Adu tinggi, gambar sama", teks: "Pemegang 3 daun (kartu pertama di gambar) membuka. Giliran memutar ke kanan, dan tiap orang mengeluarkan satu kartu bergambar sama yang lebih tinggi. 3 paling kecil, 2 paling besar.",
       gambar: gbr(mini(34, 57, DAUN, 0) + panahT(86, 90) + mini(136, 57, DAUN, 2) + panahT(188, 90) + mini(238, 57, DAUN, 7)) },
     { judul: "Tidak punya? Lewat", teks: "Sekali lewat, kamu menunggu sampai putaran itu habis. Kalau semua yang lain lewat, pemilik kartu tertinggi menang putaran dan bebas memulai yang baru.",
       gambar: gbr(mini(137, 57, DAUN, 10) + '<text class="tu-kata" x="68" y="96">Lewat</text><text class="tu-kata" x="252" y="96">Lewat</text><text class="tu-kata" x="160" y="36">Lewat</text><circle class="tu-pilih" cx="160" cy="90" r="46"/>') },
