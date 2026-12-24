@@ -27,8 +27,8 @@ test("pemilik: Beranda satu layar dari data Kasir", { timeout: 120000 }, async (
       await k.page.getByRole("button", { name: "Uang pas" }).click();
       await ambilFoto(k.page, foto);
       await k.page.getByRole("button", { name: "Lunas" }).click();
-      await k.page.locator(".selesai .kode").waitFor();
-      await k.page.getByRole("button", { name: /Nota baru|Pesanan baru|Selesai/ }).first().click().catch(() => {});
+      await k.page.locator(".selesai .kode", { hasText: /^K\d{6}-\d{3}$/ }).waitFor();
+      await k.page.getByRole("button", { name: "Nota baru" }).click();
     }
     await k.context.close();
     // geser jam nota ke 19.10 dan 20.25 WITA hari ini supaya grafik 16–24 terisi
