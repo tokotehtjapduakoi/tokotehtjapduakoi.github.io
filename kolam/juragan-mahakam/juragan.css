@@ -263,18 +263,21 @@
 .jm-sinyal{width:18px;height:14px;fill:light-dark(#2E7D5B,#7FD3A8)}
 .jm-sinyal.jm-h1{fill:light-dark(#9A5B00,#F2B544)}.jm-sinyal.jm-h1 rect:nth-child(n+2){opacity:.28}
 .jm-sinyal.jm-h2{fill:var(--muted)}.jm-sinyal.jm-h2 rect{opacity:.32}
-.jm-kursi .jm-sg{position:absolute;right:4px;bottom:9px;line-height:0}
+/* di papan: tanda sinyal hanya muncul kalau lemah atau pergi */
+.jm-kursi .jm-sg{position:absolute;right:-4px;top:-7px;z-index:2;padding:4px;border:2px solid var(--line);border-radius:8px;background:var(--paper);line-height:0}
+.jm-kursi .jm-sg:empty,.jm-kursi .jm-sg:has(.jm-h0){display:none}
 .jm-kursi .jm-sinyal{width:14px;height:11px}
+.jm-tiga{grid-template-columns:repeat(3,minmax(0,1fr))}.jm-tiga .btn{padding-inline:3px;letter-spacing:.02em}
 .jm-kursi:has(.jm-sg) .jm-siapa b{text-overflow:ellipsis}
 .jm-berita{margin:0;padding:9px 12px;border-radius:12px;background:var(--emas);color:var(--hitam);font-weight:600;line-height:1.35}
 .jm-panel header{position:relative}
 .jm-jam{order:1;margin-right:auto;min-width:2ch;font:700 17px/1.3 var(--f-display);font-variant-numeric:tabular-nums}
 .jm-jam~span{order:2}
-.jm-hitung header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--jm-emas);transform-origin:0 50%;transform:scaleX(var(--sisa,0));transition:transform .5s linear}
+.jm-waktu header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--jm-emas);transform-origin:0 50%;transform:scaleX(var(--sisa,0));transition:transform .5s linear}
 .jm-buru .jm-jam{padding-inline:7px;border-radius:9px;background:var(--jm-emas);color:var(--jm-tinta)}
 .jm-reaksi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .jm-reaksi .btn.sm{padding-inline:3px;font-size:14px;letter-spacing:0;text-transform:none}
-.jm-balon{position:absolute;left:50%;bottom:calc(100% - 8px);z-index:12;width:max-content;max-width:104px;margin-left:-45px;padding:4px 9px;border:2.5px solid var(--jm-tinta);border-radius:14px;background:var(--jm-kertas);color:var(--jm-tinta);font:700 16px/1.15 var(--f-display);text-align:center;pointer-events:none;animation:jm-balon 2.4s var(--gm-keluar) both}
+.jm-balon{position:absolute;left:50%;bottom:calc(100% + 1px);z-index:12;width:max-content;max-width:112px;translate:-50% 0;padding:4px 9px;border:2.5px solid var(--jm-tinta);border-radius:14px;background:var(--jm-kertas);color:var(--jm-tinta);font:700 16px/1.15 var(--f-display);text-align:center;pointer-events:none;animation:jm-balon 2.4s var(--gm-keluar) both}
 @keyframes jm-balon{0%{opacity:0;transform:scale(.4) rotate(-8deg)}10%{opacity:1;transform:scale(1.14) rotate(3deg)}18%,82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-40%)}}
 .gm-ringan .jm-balon{animation:none}
 
@@ -305,6 +308,7 @@
   .jm-mainan>.gm-hasil{grid-column:1/-1}
   .jm-bingkai{width:min(calc(100dvh - 66px),46vw);margin:0;min-width:284px}
   .jm-kursi{min-height:62px}
+  .jm-balon{bottom:auto;top:16px} /* juragan di tepi atas layar: balon tidak boleh keluar layar */
 }
 
 /* efek gerak (game-bersama/kosmetik.css): hanya bila kelas gm-ef-* ada di body */
@@ -315,5 +319,5 @@ html:not(.gm-ringan) .gm-ef-pendar .jm-kursi.jm-aktif{animation:gm-ef-pendar 1s 
 .gm-ringan .jm-riak i,.gm-ringan .jm-lampion i,.gm-ringan .jm-tuju::before,.gm-ringan .jm-perahu svg{animation:none!important}
 .gm-ringan .jm-riak i{opacity:.7}.gm-ringan .jm-tuju::before{opacity:1}
 .gm-ringan .jm-kabar-dalam,.gm-ringan .jm-berdiri,.gm-ringan .jm-harga,.gm-ringan .jm-loncat,.gm-ringan .jm-hitung li{animation-duration:.01s!important;animation-delay:0s!important}
-@media (prefers-reduced-motion:reduce){.jm-balon{animation:none}.jm-hitung header::after{transition:none}.jm-batang i,.jm-kursi,.jm-perahu span,.jm-lampion{transition:none}.jm-goyang,.jm-sorot,.jm-dapat .jm-keping,.jm-keluar .jm-keping{animation:none!important}.jm-seru.jm-muncul{animation-name:jm-seru-tenang}.jm-sorot{outline:4px solid var(--jm-emas)}}
+@media (prefers-reduced-motion:reduce){.jm-balon{animation:none}.jm-waktu header::after{transition:none}.jm-batang i,.jm-kursi,.jm-perahu span,.jm-lampion{transition:none}.jm-goyang,.jm-sorot,.jm-dapat .jm-keping,.jm-keluar .jm-keping{animation:none!important}.jm-seru.jm-muncul{animation-name:jm-seru-tenang}.jm-sorot{outline:4px solid var(--jm-emas)}}
 @keyframes jm-seru-tenang{0%,75%{opacity:1}100%{opacity:0}}
