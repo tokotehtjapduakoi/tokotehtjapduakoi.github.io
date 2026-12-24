@@ -2,7 +2,8 @@
    Papan = satu SVG 15 x 15 + 16 bidak yang digeser dengan transform dalam persen ukurannya sendiri (1 bidak = 1 petak),
    jadi HP diputar tidak perlu dihitung ulang. Petak kecil (±19 px di HP 320), jadi tiap bidak punya tombol 44 px
    tak terlihat di atasnya, dan ketukan selalu dipilihkan ke bidak menyala yang paling dekat dengan jari.
-   Nama pemain selalu dibuat dari kode (Kamu / Komputer / Pemain N), tidak pernah dari simpanan. */
+   Nama pemain dibuat dari kode (Kamu / Komputer / Pemain N). Main online: nama ketikan pemain, sudah dibersihkan daring-ramai.js
+   dan hanya dipasang lewat textContent / setAttribute. */
 (function () {
   "use strict";
   var R = window.GameRangka, I = window.LudoInti, app = document.getElementById("app");
@@ -10,11 +11,13 @@
   var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".ld-papan", tipis: true,
     grup: [{ kunci: "ld-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "ld-efek", daftar: KOS.EFEK } });
   var JUDUL = "Ludo Karavan";
-  var K_SIMPAN = "ld-simpan", K_REKOR = "ld-rekor", K_TUTOR = "ld-tutor", K_CEPAT = "ld-cepat", K_TINGKAT = "ld-tingkat";
+  var K_SIMPAN = "ld-simpan", K_REKOR = "ld-rekor", K_TUTOR = "ld-tutor", K_CEPAT = "ld-cepat", K_TINGKAT = "ld-tingkat", K_NAMA = "ld-nama", K_ISI = "ld-isi";
   var MUKA = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
   var WARNA = ["kuning", "merah", "biru", "hijau"];
   var SUDUT = [[0, 0], [0, 9], [9, 9], [9, 0]];   // pojok kandang per kursi [baris, kolom]
-  var G = null;             // { mode: "komputer"|"bareng", tingkat: "mudah"|"sedang", state }
+  var G = null;             // { mode: "komputer"|"bareng"|"jauh", tingkat: "mudah"|"sedang", state }; jauh: + aku, p, n (langkah yang sudah tampil), kirim
+  var RM = window.GameRamai, D = null, noRuang = 0, kodeRuang = "", jamJauh = null, kunciLayar = null; // ruang main online
+  var REAKSI = ["Mantap!", "Aduh!", "Ayo!", "Makan lagi!"];
   var view = "lobi", sibuk = false, sesi = 0, cepat = R.muat(K_CEPAT) === 1, pesan = "";
   var tingkat = R.muat(K_TINGKAT) === "sedang" ? "sedang" : "mudah";
   var pelaku = -1;          // pemain yang bidaknya sedang bergerak; sorotan giliran mengikuti dia sampai gerak selesai
@@ -27,11 +30,16 @@
   function nanti(ms, fn) { var t = sesi; setTimeout(function () { if (t === sesi && G) fn(); }, ms); }
 
   /* ---------- teks ---------- */
+  function jauh() { return !!G && G.mode === "jauh"; }
+  function akuJauh(i) { return jauh() && i === G.aku; }
+  function namaKursi(k, i) { return k.komputer ? "Komputer " + (i + 1) : k.nama && k.nama.toLowerCase() !== "kamu" ? k.nama : "Pemain " + (i + 1); }
   function nama(i) {
+    if (jauh()) return akuJauh(i) ? "Kamu" : namaKursi(D.lihat().kursi[i] || {}, i);
     if (G.mode === "bareng") return "Pemain " + (i + 1);
     return i === 0 ? "Kamu" : G.state.pemain.length === 2 ? "Komputer" : "Komputer " + i;
   }
-  function komputer(i) { return G.mode === "komputer" && i > 0; }
+  // bukan digerakkan dari HP ini (komputer, atau orang lain di main online)
+  function komputer(i) { return jauh() ? i !== G.aku : G.mode === "komputer" && i > 0; }
   function tempat(p) { return p < 0 ? "di kandang" : p === I.RUMAH ? "di rumah" : p > 50 ? "di lorong rumah, " + (I.RUMAH - p) + " petak lagi" : "di jalan, " + (I.RUMAH - p) + " petak lagi"; }
   function kalimat(ev) {
     var t = nama(ev.pemain) + " dapat " + ev.dadu + ". " + (ev.keluar ? "Satu bidak keluar kandang." : ev.rumah ? "Satu bidak masuk rumah." : "Bidak maju " + ev.dadu + " petak.");
@@ -43,12 +51,13 @@
     var s = G.state, i = s.giliran;
     if (s.selesai) return "Permainan selesai";
     if (G.mode === "bareng") return "Giliran Pemain " + (i + 1) + " (" + WARNA[i] + "). " + (s.dadu != null ? "Pilih bidak yang menyala." : "Ketuk dadu.");
-    if (i !== 0) return nama(i) + (s.dadu != null ? " memilih bidak" : " bersiap melempar");
+    if (i !== (jauh() ? G.aku : 0)) return nama(i) + (s.dadu != null ? " memilih bidak" : " bersiap melempar");
     return s.dadu != null ? "Pilih bidak yang menyala." : "Giliranmu. Ketuk dadu.";
   }
 
   /* ---------- simpan ---------- */
-  function simpan() { if (G) R.simpan(K_SIMPAN, { v: 1, mode: G.mode, tingkat: G.tingkat, state: G.state }); }
+  function simpan() { if (G && !jauh()) R.simpan(K_SIMPAN, { v: 1, mode: G.mode, tingkat: G.tingkat, state: G.state }); }
+  function hapusSimpan() { if (!jauh()) R.hapus(K_SIMPAN); } // main online tidak menyentuh permainan lama yang tersimpan
   function muatSimpan() {
     var s = R.muat(K_SIMPAN);
     if (!s || s.v !== 1 || (s.mode !== "komputer" && s.mode !== "bareng") || (s.tingkat !== "mudah" && s.tingkat !== "sedang") || !I.cekState(s.state)) return null;
@@ -62,13 +71,15 @@
 
   /* ---------- lobi ---------- */
   function lobi() {
-    view = "lobi"; sesi++; sibuk = false; pelaku = -1; pilihan = []; G = null;
+    view = "lobi"; sesi++; sibuk = false; pelaku = -1; pilihan = []; tutupRuang(); G = null;
     var s = muatSimpan(), rek = R.muat(K_REKOR) || {}, lanjut = "";
     if (s) {
       var n = s.state.pemain.length, rumah = I.diRumah(s.state, 0);
       lanjut = '<div class="gm-pilih"><button type="button" class="btn gold" data-aksi="lanjut"><b>Lanjutkan</b><span>' +
         (s.mode === "komputer" ? "Lawan " + (n - 1) + " komputer, tingkat " + s.tingkat + " · " + rumah + " bidakmu sudah di rumah" : n + " pemain di satu HP") + '</span></button></div>';
     }
+    var rt = RM && RM.terakhir("ludo");
+    if (rt) lanjut += '<div class="gm-pilih"><button type="button" class="btn' + (s ? "" : " gold") + '" data-aksi="balik-ruang" data-kode="' + rt.kode + '"><b>Kembali ke ruang ' + rt.kode + '</b><span>Main online yang terakhir kamu ikuti.</span></button></div>';
     var KET = { 2: "Berdua, paling cepat selesai.", 3: "Tiga warna, lebih sering kejar-kejaran.", 4: "Papan penuh, paling ramai." };
     var lawan = [2, 3, 4].map(function (k) {
       var r = rek["k" + k + tingkat];
@@ -80,6 +91,7 @@
       '<button type="button" class="btn ghost sm" data-aksi="tingkat" data-t="mudah" aria-pressed="' + (tingkat === "mudah") + '">Mudah</button>' +
       '<button type="button" class="btn ghost sm" data-aksi="tingkat" data-t="sedang" aria-pressed="' + (tingkat === "sedang") + '">Sedang</button></div>' +
       '<div class="gm-pilih">' + lawan + '</div>' +
+      '<h2>Main online</h2><div class="gm-pilih"><button type="button" class="btn" data-aksi="online"><b>Dari HP masing-masing</b><span>2 sampai 4 orang, boleh beda tempat. Undang teman lewat WhatsApp.</span></button></div>' +
       '<h2>Main bareng di satu HP</h2><div class="gm-alat">' +
       '<button type="button" class="btn ghost sm" data-aksi="bareng" data-n="2">Berdua</button>' +
       '<button type="button" class="btn ghost sm" data-aksi="bareng" data-n="3">Bertiga</button>' +
@@ -144,22 +156,23 @@
       milik[s.pemain[i].kursi] = i;
       for (b = 0; b < 4; b++) token += '<div class="ld-bidak ld-p' + i + '" data-p="' + i + '" data-b="' + b + '"><span class="ld-s"><span class="ld-b">' + lamp(i) + '</span></span>' +
         '<button type="button" class="ld-tk" data-aksi="bidak" data-p="' + i + '" data-b="' + b + '" aria-disabled="true" tabindex="-1"></button></div>';
-      daftar += '<li data-p="' + i + '"><span class="ld-b ld-p' + i + '" aria-hidden="true">' + lamp(i) + '</span><b></b><span class="ld-di"></span></li>';
+      daftar += '<li data-p="' + i + '"><span class="ld-b ld-p' + i + '" aria-hidden="true">' + lamp(i) + '</span><b></b><span class="ld-di"></span>' + (jauh() ? '<span class="ld-sg"></span>' : '') + '</li>';
     }
     app.innerHTML = R.kepala(JUDUL, { balik: "#", label: "Kembali ke pilihan main" }) +
       '<div class="ld-meja">' +
       '<p class="ld-status" id="ld-status"></p>' +
       '<section class="card gm-hasil" id="ld-hasil" hidden></section>' +
       '<div class="ld-papan" id="ld-papan">' + gambarPapan(milik) + token + '</div>' +
-      '<div class="ld-sisi" id="ld-sisi">' +
+      '<div class="ld-sisi" id="ld-sisi">' + (jauh() ? '<p class="ld-kabar" id="ld-kabar" role="status" hidden></p>' : "") +
       '<ul class="ld-pemain" id="ld-pemain" aria-label="Pemain">' + daftar + '</ul>' +
       '<button type="button" class="ld-lempar" id="ld-lempar" data-aksi="lempar"><span class="ld-dadu" id="ld-dadu" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>' +
       '<span class="ld-ltxt"><b>Lempar dadu</b><span id="ld-angka">Belum dilempar</span></span></button>' +
       '<p class="ld-pesan small" id="ld-pesan"></p>' +
-      '<div class="gm-alat" id="ld-alat">' +
+      (jauh() ? '<div class="ld-reaksi" id="ld-reaksi" role="group" aria-label="Kirim reaksi">' + REAKSI.map(function (t, k) { return '<button type="button" class="btn ghost sm" data-aksi="reaksi" data-n="' + k + '">' + t + '</button>'; }).join("") + '</div>' : "") +
+      '<div class="gm-alat' + (jauh() ? " ld-tiga" : "") + '" id="ld-alat">' +
       '<button type="button" class="btn ghost sm" data-aksi="cepat" aria-pressed="' + cepat + '">Cepat</button>' +
       '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' +
-      '<button type="button" class="btn ghost sm" data-aksi="ulang">Mulai ulang</button></div></div></div>';
+      (jauh() ? '<button type="button" class="btn ghost sm" data-aksi="keluar">Keluar</button>' : '<button type="button" class="btn ghost sm" data-aksi="ulang">Mulai ulang</button>') + '</div></div></div>';
     elStatus = document.getElementById("ld-status"); elPesan = document.getElementById("ld-pesan"); elDadu = document.getElementById("ld-dadu");
     elAngka = document.getElementById("ld-angka"); elLempar = document.getElementById("ld-lempar"); elPemain = document.getElementById("ld-pemain");
     bidak = [];
@@ -169,6 +182,7 @@
     muka(s.dadu || 1); if (s.dadu != null) elAngka.textContent = nama(s.giliran) + " dapat " + s.dadu;
     letak(0);
     R.catat("ludo");
+    if (jauh()) segarJauh();
     giliran();
   }
   // Taruh semua bidak sesuai pos[][]. Bidak (pi, bi) bergerak selama ms; yang lain merapat cepat.
@@ -199,9 +213,10 @@
     elPemain.querySelectorAll("li").forEach(function (li, i) {
       var rumah = pos[i].filter(function (p) { return p === I.RUMAH; }).length, kandang = pos[i].filter(function (p) { return p < 0; }).length;
       li.classList.toggle("ld-aktif", i === aktif); if (i === aktif) li.setAttribute("aria-current", "true"); else li.removeAttribute("aria-current");
-      li.querySelector(".ld-di").textContent = rumah + " di rumah, " + kandang + " di kandang";
+      li.querySelector(".ld-di").textContent = jauh() ? "Rumah " + rumah + "/4" : rumah + " di rumah, " + kandang + " di kandang";
     });
-    var boleh = !sibuk && !s.selesai && s.dadu == null && !komputer(s.giliran);
+    if (jauh()) hitungMundur();
+    var boleh = !sibuk && !s.selesai && s.dadu == null && !komputer(s.giliran) && !(jauh() && G.kirim === G.n);
     elLempar.setAttribute("aria-disabled", boleh ? "false" : "true"); elLempar.classList.toggle("ld-boleh", boleh);
     bidak.forEach(function (arr, i) {
       arr.forEach(function (e, b) {
@@ -261,15 +276,21 @@
   function giliran() {
     var s = G.state, i = s.giliran;
     sibuk = false; pelaku = -1; pilihan = [];
+    if (jauh()) {
+      if (putarJauh()) return;
+      s = G.state; i = -1;
+      if (s.giliran === G.aku && s.enam === 0 && s.dadu == null && G.kabari !== G.n) { G.kabari = G.n; R.Bunyi.bagus(); R.umumkan(teksGiliran()); }
+    }
     if (s.dadu != null) return tungguPilih();
     status();
-    if (komputer(i)) { sibuk = true; status(); nanti(kilat() ? 280 : 700, function () { sibuk = false; lempar(true); }); }
+    if (i >= 0 && komputer(i)) { sibuk = true; status(); nanti(kilat() ? 280 : 700, function () { sibuk = false; lempar(true); }); }
   }
-  function lempar(dariKomputer) {
+  function lempar(dariKomputer, angka) { // angka: sudah diacak tuan rumah (main online)
     if (sibuk || !G || G.state.selesai || G.state.dadu != null) return;
     var p = G.state.giliran, tanda = sesi;
     if (komputer(p) && !dariKomputer) { R.Bunyi.salah(); return; }
-    var d = I.daduAcak(), ev = I.lempar(G.state, d);
+    if (jauh() && !angka) { if (G.kirim !== G.n) kirimNiat("lempar", "Dadu berputar…"); return; }
+    var d = angka || I.daduAcak(), ev = I.lempar(G.state, d);
     G.state = ev.s; sibuk = true; pelaku = p; simpan();   // disimpan dulu: menutup aplikasi di tengah gerak tidak mengulang lemparan
     status(nama(p) === "Kamu" ? "Dadu berputar…" : nama(p) + " melempar…");
     animDadu(d, tanda).then(function () {
@@ -286,9 +307,13 @@
     var s = G.state, i = s.giliran, sah = I.langkahSah(s, i, s.dadu), beda = {};
     sah.forEach(function (b) { beda[s.pemain[i].bidak[b]] = 1; });
     pelaku = -1;
+    if (jauh()) {
+      if (putarJauh()) return;
+      if (komputer(i)) { sibuk = false; status(); return; }
+    }
     if (komputer(i)) { sibuk = true; status(); nanti(kilat() ? 160 : 480, function () { jalan(I.pilih(G.state, G.tingkat), true); }); return; }
     // hanya satu pilihan (atau semua pilihan sama saja): jalan sendiri setelah jeda pendek
-    if (Object.keys(beda).length === 1) { sibuk = true; status(nama(i) + " dapat " + s.dadu); nanti(kilat() ? 160 : 480, function () { jalan(sah[0], true); }); return; }
+    if (Object.keys(beda).length === 1) { sibuk = true; status(nama(i) + " dapat " + s.dadu); nanti(kilat() ? 160 : 480, function () { if (jauh()) kirimNiat(10 + sah[0]); else jalan(sah[0], true); }); return; }
     sibuk = false; pilihan = sah; status(); R.umumkan(nama(i) + " dapat " + s.dadu + ". Pilih bidak yang menyala.");
   }
   function jalan(b, otomatis) {
@@ -296,7 +321,7 @@
     if (!otomatis && pilihan.indexOf(b) < 0) { R.Bunyi.salah(); return; }
     var tanda = sesi, ev = I.jalan(G.state, b);
     G.state = ev.s; sibuk = true; pelaku = ev.pemain; pilihan = [];
-    if (ev.s.selesai) R.hapus(K_SIMPAN); else simpan();
+    if (ev.s.selesai) hapusSimpan(); else simpan();
     status(nama(ev.pemain) + " dapat " + ev.dadu);
     animGerak(ev, tanda).then(function () {
       if (tanda !== sesi) return;
@@ -318,22 +343,187 @@
     return top;
   }
   function selesai() {
+    if (jauh()) segarJauh();
     var w = G.state.pemenang, kotak = document.getElementById("ld-hasil"), urut = I.peringkat(G.state);
     var judul = nama(w) + " menang", manusia = !komputer(w);
-    kotak.innerHTML = ""; kotak.append(R.el("h2", "", judul), R.el("p", "small muted", (manusia ? "Empat bidak sampai di rumah" : "Hampir. Coba sekali lagi") + ", selesai dalam " + G.state.lemparan + " lemparan."));
+    kotak.innerHTML = ""; kotak.append(R.el("h2", "", judul), R.el("p", "small muted", (manusia ? "Empat bidak sampai di rumah" : jauh() ? "Permainan seru" : "Hampir. Coba sekali lagi") + ", selesai dalam " + G.state.lemparan + " lemparan."));
     var ol = R.el("ol", "ld-urut");
     urut.forEach(function (i, k) { ol.append(R.el("li", k === 0 ? "ld-juara" : "", nama(i) + " · " + I.diRumah(G.state, i) + " bidak di rumah")); });
     var lagi = R.el("button", "btn gold", "Main lagi"), ganti = R.el("button", "btn ghost sm", "Ganti lawan");
-    lagi.type = ganti.type = "button"; lagi.dataset.aksi = "lagi"; ganti.dataset.aksi = "lobi"; kotak.append(ol, lagi, ganti);
+    lagi.type = ganti.type = "button"; lagi.dataset.aksi = "lagi"; ganti.dataset.aksi = "lobi"; kotak.append(ol);
+    if (jauh()) {
+      ganti.textContent = "Keluar"; ganti.dataset.aksi = "keluar";
+      if (!D.lihat().tuan) { lagi.hidden = true; kotak.append(R.el("p", "small", "Tunggu sebentar kalau mau main lagi. Tuan rumah yang membuka putaran berikutnya.")); }
+    }
+    kotak.append(lagi, ganti);
     kotak.hidden = false; document.getElementById("ld-alat").hidden = true; elLempar.hidden = true; elStatus.hidden = true; pesan = ""; elPesan.textContent = "";
-    R.hapus(K_SIMPAN);
+    hapusSimpan();
     if (G.mode === "komputer") {
       var rek = R.muat(K_REKOR) || {}, kunci = "k" + G.state.pemain.length + G.tingkat, r = rek[kunci] || { main: 0, menang: 0 };
       r.main++; if (w === 0) r.menang++; rek[kunci] = r; R.simpan(K_REKOR, rek);
     }
     R.umumkan(judul + ". " + urut.map(function (i, k) { return (k + 1) + ". " + nama(i); }).join(", ") + ".");
     if (manusia) R.rayakan(kotak); else R.Bunyi.kalah(); if (manusia && G.mode === "komputer") R.juara("ludo", G.tingkat, kotak);
-    lagi.focus({ preventScroll: true }); kotak.scrollIntoView({ block: "nearest", behavior: R.ringan() ? "auto" : "smooth" });
+    (lagi.hidden ? ganti : lagi).focus({ preventScroll: true }); kotak.scrollIntoView({ block: "nearest", behavior: R.ringan() ? "auto" : "smooth" });
+  }
+
+  /* ---------- main online: 2 sampai 4 HP lewat ../game-bersama/daring-ramai.js ----------
+     HP tuan rumah jadi wasit dan mengacak dadu. Layar hanya memutar daftar langkah resmi satu per satu dengan gerak yang sama
+     seperti main biasa; ketukan pemain dikirim sebagai niat dan baru jalan sesudah disahkan. Tidak memakai jatah, tidak mengirim skor. */
+  function tutupRuang() { noRuang++; clearInterval(jamJauh); jamJauh = null; if (D) { D.tutup(); D = null; } if (kunciLayar) { kunciLayar.release().catch(function () {}); kunciLayar = null; } }
+  // layar tetap menyala selama di ruang: HP yang terkunci sendiri dianggap pergi
+  function jagaLayar() {
+    var t = noRuang; if (!navigator.wakeLock || document.hidden || !D) return;
+    navigator.wakeLock.request("screen").then(function (k) { if (t === noRuang) kunciLayar = k; else k.release(); }).catch(function () {});
+  }
+  function alamat(kode) {
+    var u = location.pathname + (kode ? "?ruang=" + kode : "") + "#main";
+    try { if (location.hash === "#main") history.replaceState({ ruang: 1 }, "", u); else history.pushState({ ruang: 1 }, "", u); } catch (e) { location.hash = "main"; }
+  }
+  function layarRuang(isi, kode) {
+    view = "ruang"; sesi++; sibuk = false; alamat(kode);
+    app.innerHTML = R.kepala(JUDUL, { balik: "#", label: "Kembali ke pilihan main" }) + '<section class="gm-lobi ld-ruang">' + isi + '</section>';
+  }
+  function pilihRuang() {
+    tutupRuang(); G = null;
+    layarRuang('<h2>Main online</h2><p>Satu orang membuat ruang, lalu mengirim kodenya ke teman. Bisa untuk 2 sampai 4 orang.</p>' +
+      '<div class="gm-pilih"><button type="button" class="btn gold" data-aksi="buat"><b>Buat ruang</b><span>Kamu jadi tuan rumah dan dapat kode untuk dikirim.</span></button></div>' +
+      '<form class="ld-isian" id="ld-masuk" novalidate><label for="ld-kode">Kode dari teman</label>' +
+      '<input id="ld-kode" name="kode" class="txt ld-kode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="ld-kode-ket">' +
+      '<button type="submit" class="btn">Masuk</button><p class="small" id="ld-kode-ket" role="status">Kodenya 5 huruf atau angka.</p></form>');
+  }
+  function gagalRuang(teks) {
+    tutupRuang(); G = null;
+    layarRuang('<h2>Main online</h2><p id="ld-gagal"></p><button type="button" class="btn gold" data-aksi="online">Buat ruang atau masuk kode lain</button><button type="button" class="btn ghost sm" data-aksi="lobi">Kembali</button>');
+    document.getElementById("ld-gagal").textContent = teks; R.umumkan(teks);
+  }
+  function masukRuang(kode, tuan) {
+    tutupRuang(); G = null; kodeRuang = kode; var tanda = noRuang;
+    if (!RM) return gagalRuang(TOLAK["tidak-bisa"]);
+    D = RM.ruang({ game: "ludo", kode: kode, tuan: tuan, nama: R.muat(K_NAMA), aturan: I.daring, jumlahReaksi: REAKSI.length, ubah: function (apa, data) { if (tanda === noRuang) kabarRuang(apa, data); } });
+    layarLobi(); jagaLayar();
+    jamJauh = setInterval(function () { if (view === "main") hitungMundur(); else segarLobi(); }, 500);
+  }
+  var TOLAK = { penuh: "Ruang ini sudah berisi 4 orang. Kamu bisa membuat ruang sendiri.", mulai: "Permainan di ruang ini sudah mulai. Minta tuan rumah mengajakmu di putaran berikutnya.",
+    bubar: "Tuan rumah keluar, jadi ruangnya ditutup. Tidak ada yang kalah.", "tidak-bisa": "Main online belum bisa dibuka di HP ini. Coba lagi nanti." };
+  function kabarRuang(apa, data) {
+    if (apa === "tolak" || apa === "bubar" || apa === "tidak-bisa") return gagalRuang(TOLAK[apa === "tolak" ? data : apa]);
+    if (apa === "mulai") {
+      var L = D.lihat(); G = { mode: "jauh", tingkat: "sedang", state: I.daring.mulai(L.kursi.length), aku: L.aku, p: L.p, n: 0, kirim: -1 };
+      pesan = ""; bukaMain(); R.umumkan("Permainan mulai. " + teksGiliran()); return;
+    }
+    if (apa === "lobi" && view === "main") { G = null; return layarLobi(); } // tuan rumah membuka putaran berikutnya
+    if (view !== "main") return segarLobi();
+    if (apa === "langkah") { if (!sibuk) giliran(); }
+    else if (apa === "reaksi") gelembung(data.kursi, data.r);
+    else segarJauh();
+  }
+
+  /* lobi ruang */
+  function layarLobi() {
+    layarRuang('<h2 id="ld-ruang-judul"></h2><p class="ld-kode-besar" id="ld-kode-besar"></p>' +
+      '<div class="gm-alat"><button type="button" class="btn sm" data-aksi="bagikan">Ajak teman</button><button type="button" class="btn ghost sm" data-aksi="salin">Salin kode</button></div>' +
+      '<ul class="ld-kursi" id="ld-kursi" aria-label="Pemain di ruang ini"></ul>' +
+      '<form class="ld-isian" id="ld-ganti-nama" novalidate><label for="ld-nama">Nama panggilanmu</label><input id="ld-nama" name="nama" class="ld-nama" maxlength="12" autocomplete="off" spellcheck="false"><button type="submit" class="btn">Simpan</button></form>' +
+      '<div id="ld-tuan" class="ld-tuan" hidden><button type="button" class="btn ghost sm ld-isi" data-aksi="isi">Isi kursi kosong dengan komputer</button><button type="button" class="btn gold" data-aksi="mulai-ruang" id="ld-mulai">Mulai</button></div>' +
+      '<div id="ld-tunggu" hidden>' + (window.Gerak ? window.Gerak.pemuat("Menunggu tuan rumah menekan Mulai…", true) : "Menunggu tuan rumah menekan Mulai…") + '</div>' +
+      '<p class="small" id="ld-ruang-status" role="status"></p><button type="button" class="btn ghost sm" data-aksi="keluar">Keluar dari ruang</button>', kodeRuang);
+    var k = document.getElementById("ld-kode-besar"); k.textContent = kodeRuang; k.setAttribute("aria-label", "Kode ruang " + kodeRuang.split("").join(" "));
+    segarLobi();
+  }
+  function tulis(id, teks) { var e = document.getElementById(id); if (e && e.textContent !== teks) e.textContent = teks; }
+  var SINYAL = ["Sinyal bagus", "Sinyal lemah", "Sedang pergi"];
+  function tandaSinyal(h) { return '<svg class="ld-sinyal ld-h' + h + '" viewBox="0 0 18 14" aria-hidden="true"><rect x="1" y="9" width="4" height="4" rx="1"/><rect x="7" y="5" width="4" height="8" rx="1"/><rect x="13" y="1" width="4" height="12" rx="1"/></svg>'; } // h = 0, 1, 2 dari kode
+  function ketKursi(k, aku, h) { var t = [aku ? "kamu" : "", k === 0 ? "tuan rumah" : "", WARNA[k], h ? SINYAL[h].toLowerCase() : ""].filter(Boolean).join(", "); return t.charAt(0).toUpperCase() + t.slice(1); }
+  function segarLobi() {
+    var ul = document.getElementById("ld-kursi"); if (!ul || !D || view !== "ruang") return;
+    var L = D.lihat(), isi = R.muat(K_ISI) === 1, n = L.kursi.length, k, li, e, cap = JSON.stringify([L.kursi, L.aku, isi]);
+    if (ul.dataset.cap !== cap) {
+      if (ul.dataset.n && n > +ul.dataset.n) R.Bunyi.bagus();
+      ul.dataset.cap = cap; ul.dataset.n = n; ul.textContent = "";
+      for (k = 0; k < 4; k++) {
+        li = R.el("li", k < n ? "" : "ld-kosong"); e = R.el("span", "ld-b ld-p" + k); e.innerHTML = lamp(k); li.append(e);
+        if (k < n) {
+          li.append(R.el("b", "", namaKursi(L.kursi[k], k)), R.el("span", "ld-di", ketKursi(k, k === L.aku, L.kursi[k].hadir)));
+          e = R.el("span", "ld-sg"); e.innerHTML = tandaSinyal(L.kursi[k].hadir); li.append(e);
+        } else li.append(R.el("b", "", L.tuan && isi && n > 1 ? "Komputer" : "Kursi kosong"), R.el("span", "ld-di", WARNA[k]));
+        ul.append(li);
+      }
+    }
+    var masuk = L.aku >= 0, nm = document.getElementById("ld-nama"), m = document.getElementById("ld-mulai");
+    tulis("ld-ruang-judul", L.tuan ? "Ruang kamu" : "Ruang temanmu");
+    if (!nm.dataset.isi && masuk) { nm.dataset.isi = 1; nm.value = L.kursi[L.aku].nama; nm.placeholder = "Pemain " + (L.aku + 1); }
+    document.getElementById("ld-tuan").hidden = !L.tuan; document.getElementById("ld-tunggu").hidden = L.tuan || !masuk;
+    app.querySelector('[data-aksi="isi"]').setAttribute("aria-pressed", isi);
+    m.setAttribute("aria-disabled", n > 1 ? "false" : "true");
+    tulis("ld-ruang-status", !L.nyala && L.lama > 3000 ? "Belum tersambung. Sedang dicoba lagi." :
+      L.tuan ? (n > 1 ? n + " orang sudah masuk. Tekan Mulai kalau semua siap." : "Kirim kodenya dulu. Permainan bisa mulai kalau ada 2 orang.") :
+      masuk ? KABAR_TUAN[L.hadirTuan] : L.lama > 12000 ? "Tuan rumah belum menjawab. Pastikan kodenya benar dan dia masih membuka ruangnya." : "Mencari ruang temanmu.");
+  }
+  function bagikan() {
+    var teks = "Ayo main Ludo Karavan bareng aku. Kode ruangnya " + kodeRuang + ".", url = location.origin + location.pathname + "?ruang=" + kodeRuang;
+    if (navigator.share) navigator.share({ title: JUDUL, text: teks, url: url }).catch(function () {});
+    else window.open("https://wa.me/?text=" + encodeURIComponent(teks + " " + url), "_blank", "noopener");
+  }
+  function salin(b) {
+    var jadi = function (ok) { b.textContent = ok ? "Tersalin" : "Ketik saja kodenya"; R.umumkan(ok ? "Kode tersalin." : "Belum bisa menyalin. Ketik saja kodenya: " + kodeRuang); };
+    try { navigator.clipboard.writeText(kodeRuang).then(function () { jadi(true); }, function () { jadi(false); }); } catch (e) { jadi(false); }
+  }
+  function keluarRuang() { var r = D; D = null; tutupRuang(); if (r) r.keluar(); history.back(); }
+
+  /* papan online */
+  var KABAR_TUAN = ["", "Sinyal tuan rumah lemah. Tunggu sebentar.", "Tuan rumah sedang terputus. Permainan menunggu dia kembali, bidak kalian tetap di tempatnya."];
+  function kirimNiat(x, teks) {
+    sibuk = false; pilihan = [];
+    if (G.n < D.lihat().langkah.length) return giliran(); // waktunya habis duluan: langkah otomatis sudah datang
+    G.kirim = G.n; status(teks); D.niat(x);
+  }
+  // Putar langkah resmi berikutnya. Tertinggal jauh (baru masuk lagi, HP sempat tertidur) = langsung ke posisi terakhir.
+  function putarJauh() {
+    var L = D.lihat(), sisa = L.langkah.length - G.n, l;
+    if (sisa <= 0) return false;
+    if (sisa > 5 || document.hidden) {
+      G.n = L.langkah.length; G.state = L.state; pos = G.state.pemain.map(function (x) { return x.bidak.slice(); }); letak(140); pesan = "";
+      if (G.state.dadu != null) { muka(G.state.dadu); elAngka.textContent = nama(G.state.giliran) + " dapat " + G.state.dadu; }
+      if (G.state.selesai) { status(); selesai(); return true; }
+      return false;
+    }
+    l = L.langkah[G.n++];
+    if (l < 10) lempar(true, l); else jalan(l - 10, true);
+    return true;
+  }
+  function segarJauh() {
+    if (!jauh() || !D || view !== "main") return;
+    var L = D.lihat(), kb = document.getElementById("ld-kabar"), teks = !L.nyala ? "Sinyalmu terputus. Sedang menyambung lagi." : KABAR_TUAN[L.tuan ? 0 : L.hadirTuan];
+    if (G.state.selesai) teks = "";
+    kb.hidden = !teks; if (kb.textContent !== teks) kb.textContent = teks;
+    elPemain.querySelectorAll("li").forEach(function (li, i) {
+      var k = L.kursi[i], sg = li.querySelector(".ld-sg"); if (!k || sg.dataset.h === String(k.hadir)) return;
+      if (sg.dataset.h && !k.komputer && (i > 0 || L.tuan)) { /* tuan rumah punya kabar sendiri di atas */ pesan = nama(i) + (k.hadir === 2 ? " sedang pergi. Bidaknya dijalankan komputer dulu." : k.hadir === 0 ? " kembali." : " sinyalnya lemah."); elPesan.textContent = pesan; if (k.hadir !== 1) R.umumkan(pesan); }
+      sg.dataset.h = k.hadir; sg.innerHTML = k.komputer ? "" : tandaSinyal(k.hadir); if (!k.komputer) { sg.setAttribute("role", "img"); sg.setAttribute("aria-label", SINYAL[k.hadir]); }
+    });
+    hitungMundur();
+  }
+  function hitungMundur() {
+    if (!jauh() || !D || view !== "main") return;
+    var L = D.lihat(), i = G.state.giliran, k = L.kursi[i], jalan = !G.state.selesai && pelaku < 0 && L.hadirTuan === 0 && L.nyala && k && !k.komputer && k.hadir < 2 && G.n === L.langkah.length, dtk = Math.min(30, Math.ceil(L.sisa / 1000));
+    elPemain.querySelectorAll("li").forEach(function (li, j) {
+      var ya = jalan && j === i; li.classList.toggle("ld-hitung", ya); li.classList.toggle("ld-buru", ya && dtk <= 10);
+      li.style.setProperty("--sisa", ya ? dtk / 30 : 0); if (ya) li.dataset.dtk = dtk; else delete li.dataset.dtk;
+    });
+  }
+  // reaksi: balon di kandang pemain yang mengirim
+  function gelembung(i, r) {
+    var papan = document.getElementById("ld-papan"), pl = G && G.state.pemain[i]; if (!papan || !pl || !REAKSI[r]) return;
+    var lama = papan.querySelector('.ld-balon[data-p="' + i + '"]'), b = R.el("div", "ld-balon ld-p" + i, REAKSI[r]); if (lama) lama.remove();
+    b.dataset.p = i; b.style.setProperty("--r", SUDUT[pl.kursi][0]); b.style.setProperty("--c", SUDUT[pl.kursi][1]); b.setAttribute("aria-hidden", "true"); papan.append(b); R.Bunyi.taruh(6);
+    if (i !== G.aku) R.umumkan(nama(i) + ": " + REAKSI[r]);
+    setTimeout(function () { b.remove(); }, 2400);
+  }
+  function kirimReaksi(n) {
+    if (!D || !D.reaksi(n)) return; gelembung(G.aku, n);
+    var kotak = document.getElementById("ld-reaksi"), semua = kotak.querySelectorAll("button"); semua.forEach(function (x) { x.setAttribute("aria-disabled", "true"); });
+    setTimeout(function () { semua.forEach(function (x) { x.removeAttribute("aria-disabled"); }); }, 3000);
   }
 
   /* ---------- tutorial (gambar tetap dari kode) ---------- */
@@ -366,7 +556,7 @@
     var b = e.target.closest("[data-aksi]"); if (!b) return;
     var a = b.dataset.aksi, n = +b.dataset.n;
     if (a === "lempar") lempar();
-    else if (a === "bidak") { if (pilihan.length && !sibuk) jalan(dekat(e, b)); }
+    else if (a === "bidak") { if (pilihan.length && !sibuk) { if (jauh()) kirimNiat(10 + dekat(e, b)); else jalan(dekat(e, b)); } }
     else if (a === "komputer" || a === "bareng") { if (n >= 2 && n <= 4) mulai(a, n); }
     else if (a === "tingkat") { tingkat = b.dataset.t === "sedang" ? "sedang" : "mudah"; R.simpan(K_TINGKAT, tingkat); R.Bunyi.tik(); lobi(); var t = app.querySelector('[data-aksi="tingkat"][aria-pressed="true"]'); if (t) t.focus(); }
     else if (a === "lanjut") { var s = muatSimpan(); if (s) { G = { mode: s.mode, tingkat: s.tingkat, state: s.state }; pesan = ""; bukaMain(); } else lobi(); }
@@ -374,17 +564,45 @@
     else if (a === "tampilan") Kos.buka();
     else if (a === "cepat") { cepat = !cepat; R.simpan(K_CEPAT, cepat ? 1 : 0); b.setAttribute("aria-pressed", cepat); R.Bunyi.tik(); }
     else if (a === "ulang") R.tanya("Mulai ulang dari awal? Semua bidak kembali ke kandang.", "Mulai ulang", "Batal").then(function (ya) { if (ya) R.gerbang("ludo").then(function (boleh) { if (!boleh) return; G = baru(G.mode, G.state.pemain.length, G.tingkat); pesan = ""; simpan(); bukaMain(); }); });
+    else if (a === "online") pilihRuang();
+    else if (a === "buat") masukRuang(RM ? RM.kode() : "", true);
+    else if (a === "balik-ruang") masukRuang(RM.rapikan(b.dataset.kode), false); // peran (tuan atau tamu) dibaca dari catatan ruang
+    else if (a === "bagikan") bagikan();
+    else if (a === "salin") salin(b);
+    else if (a === "isi") { R.simpan(K_ISI, R.muat(K_ISI) === 1 ? 0 : 1); R.Bunyi.tik(); segarLobi(); }
+    else if (a === "mulai-ruang") { if (!D || !D.mulai(R.muat(K_ISI) === 1)) R.Bunyi.salah(); }
+    else if (a === "reaksi") kirimReaksi(n);
+    else if (a === "keluar") {
+      if (view !== "main" || G.state.selesai) keluarRuang();
+      else R.tanya(D.lihat().tuan ? "Keluar dari permainan? Kamu tuan rumah, jadi permainan berhenti untuk semua orang." : "Keluar dari permainan? Bidakmu akan dijalankan komputer.", "Keluar", "Lanjut main").then(function (ya) { if (ya && D) keluarRuang(); });
+    }
+    else if (a === "lagi" && jauh()) D.lagi();
     else if (a === "lagi") R.gerbang("ludo").then(function (boleh) { if (!boleh) return; G = baru(G.mode, G.state.pemain.length, G.tingkat); pesan = ""; simpan(); bukaMain(); });
     else if (a === "lobi") history.back();
   });
+  app.addEventListener("input", function (e) { if (e.target.id === "ld-kode" && RM) e.target.value = RM.rapikan(e.target.value); });
+  app.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (e.target.id === "ld-ganti-nama" && D) {
+      var nm = e.target.nama, v = RM.bersihNama(nm.value); nm.value = v; R.simpan(K_NAMA, v); D.nama(v); R.Bunyi.tik(); nm.blur(); R.umumkan(v ? "Nama disimpan." : "Nama dikosongkan."); return;
+    }
+    if (e.target.id !== "ld-masuk") return;
+    var k = RM ? RM.rapikan(e.target.kode.value) : "", ket = document.getElementById("ld-kode-ket");
+    if (k.length === 5) masukRuang(k, false);
+    else { ket.textContent = "Kodenya harus 5 huruf atau angka. Cek lagi kiriman temanmu."; ket.classList.add("err"); e.target.kode.focus(); R.Bunyi.salah(); }
+  });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && D) { D.detak(); jagaLayar(); } });
   // Tombol kembali (di kepala atau tombol HP): dari papan ke pilihan main; permainan tetap tersimpan.
   document.addEventListener("click", function (e) {
-    var k = e.target.closest && e.target.closest("#kembali"); if (!k || view !== "main") return;
+    var k = e.target.closest && e.target.closest("#kembali"); if (!k || view === "lobi") return;
     e.preventDefault(); history.back();
   });
-  window.addEventListener("popstate", function () { if (view === "main" && location.hash !== "#main") lobi(); });
+  window.addEventListener("popstate", function () { if (view !== "lobi" && location.hash !== "#main") lobi(); });
   window.addEventListener("pageshow", function (e) { if (e.persisted && view === "lobi") lobi(); });
 
-  if (location.hash === "#main") { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+  // ?ruang=KODE: tautan ajakan, atau muat ulang saat di ruang (alamat dipertahankan supaya langsung kembali ke kursi yang sama).
+  var undangan = RM ? RM.rapikan(new URLSearchParams(location.search).get("ruang")) : "", muatUlang = undangan.length === 5 && location.hash === "#main" && history.state && history.state.ruang;
+  if (!muatUlang && (location.hash === "#main" || undangan)) { try { history.replaceState(null, "", location.pathname); } catch (e) {} }
   lobi();
+  if (undangan.length === 5) masukRuang(undangan, false);
 })();
