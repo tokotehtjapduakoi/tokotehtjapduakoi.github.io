@@ -81,7 +81,7 @@ function vPutar(kosong){return `<section class="card" aria-labelledby="bsl-putar
     <g id="bsl-lampion" opacity=".45"><path d="M50 74 Q180 66 310 74" stroke="#d8b25a" stroke-width="1" fill="none"/><g fill="#d0423c"><ellipse cx="58" cy="78" rx="3.5" ry="4.5"/><ellipse cx="302" cy="78" rx="3.5" ry="4.5"/></g></g>
     <g id="bsl-orang"></g><g id="bsl-struk"></g></svg></div>
   <div class="bsl-kontrol"><button type="button" class="bsl-play" id="bsl-play" aria-label="Putar ulang hari ini"${kosong?" disabled":""}><svg viewBox="0 0 20 20" aria-hidden="true"><path id="bsl-ikon" d="M5 3l12 7-12 7z" fill="currentColor"/></svg></button>
-    <span class="bsl-jam" id="bsl-jam">16.00</span><span class="small muted" aria-live="polite"><b id="bsl-omzet">Rp0</b> · <b id="bsl-nota">0</b> nota</span>
+    <span class="bsl-jam" id="bsl-jam">16.00</span><span class="small muted" aria-live="polite"><b id="bsl-omzet">Rp0</b><span><b id="bsl-nota">0</b> nota</span></span>
     <span class="bsl-laju" role="group" aria-label="Kecepatan putar"><button type="button" data-bsl-laju="1" aria-pressed="false">1x</button><button type="button" data-bsl-laju="4" aria-pressed="true">4x</button></span></div>
   <label class="sr" for="bsl-geser">Geser jam</label><input type="range" id="bsl-geser" min="0" max="480" step="1" value="480"${kosong?" disabled":""}>
   <div class="bsl-batang" id="bsl-batang">${S.perJam.map((p,i)=>`<div tabindex="0" role="img" aria-label="Jam ${JAM0+i}.00: ${p.n} nota, ${rp(p.rp)}" data-bsl-jam="${i}"><i></i></div>`).join("")}</div>

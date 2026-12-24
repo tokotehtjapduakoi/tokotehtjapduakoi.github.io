@@ -55,9 +55,12 @@ const NAMA_PERAN={pemilik:"Pemilik",admin:"Admin",kasir:"Kasir"};
 const KUNCI=`<svg class="gembok" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
 // Fitur yang dikunci untuk admin: tampil abu-abu dengan gembok. Server tetap menolak (kolam/hub-admin.sql: kk__khusus_pemilik).
 const terkunci=(judul,ket="")=>`<section class="card terkunci" aria-disabled="true"><h3>${KUNCI} ${esc(judul)}</h3><p class="small muted">${ket?esc(ket)+" · ":""}khusus pemilik</p></section>`;
+// Beranda satu layar (beranda.js): khusus pemilik yang sudah memasukkan kode 2 langkah.
+const satuLayar=()=>owner()&&mfaOk()&&!!pagi&&!!window.KoiBeranda;
+const angkaKolam=()=>`<div class="stats"><div class="stat"><b>${sum.receipts_today}</b><span>nota hari ini</span></div><div class="stat"><b>${sum.claimed_today}</b><span>diklaim hari ini</span></div><div class="stat"><b>${sum.members}</b><span>member (+${sum.members_today})</span></div></div>${sum.ajak_today!=null?`<p class="small muted">Hari ini: ${sum.ajak_today} teman baru dari kode ajak · ${sum.posts_today} bonus posting</p>`:""}`;
 function head(){return `${lihat?`<div class="lihat-pita" role="status"><span>Kamu melihat sebagai <b>${esc(lihat.nama)}</b> · hanya pratinjau, tidak menyimpan</span><button type="button" class="btn sm" data-lihat-keluar>Kembali</button></div>`:""}<div class="head${tab==="beranda"?"":" ringkas"}"><h1>Admin Kolam Koi</h1><span class="row" style="gap:6px"><button type="button" class="btn sm ghost bisu" data-g-bisu></button><button type="button" class="btn sm ghost" id="out">Keluar dari admin</button></span></div>
   <p class="small muted"><span class="lencana-peran ${esc(sum.role)}">${esc(NAMA_PERAN[sum.role]||sum.role)}</span> ${esc(user.email)}${tab!=="beranda"&&hub()?` · <a href="#beranda" id="ke-beranda">Beranda</a>`:""}</p>
-  ${tab==="beranda"?`<div class="stats"><div class="stat"><b>${sum.receipts_today}</b><span>nota hari ini</span></div><div class="stat"><b>${sum.claimed_today}</b><span>diklaim hari ini</span></div><div class="stat"><b>${sum.members}</b><span>member (+${sum.members_today})</span></div></div>${sum.ajak_today!=null?`<p class="small muted">Hari ini: ${sum.ajak_today} teman baru dari kode ajak · ${sum.posts_today} bonus posting</p>`:""}`:""}${hub()&&(!mfaOk()||mf.tahap==="daftar")?vMfa():""}`}
+  ${tab==="beranda"&&!satuLayar()?angkaKolam():""}${hub()&&(!mfaOk()||mf.tahap==="daftar")?vMfa():""}`}
 
 /* ---------- Verifikasi 2 langkah (pemilik) ---------- */
 // Panggilan ke Supabase ada di ../mfa.js (dipakai bersama dengan Kasir); di sini hanya tampilan.
@@ -604,7 +607,7 @@ function vBerandaIsi(){const P=pagi||{},ubin=[];
   const u=(nilai,ket,href,cls="")=>ubin.push(`<a class="stat pagi${cls}" href="${href}"><b>${nilai}</b><span>${ket}</span></a>`);
   if(P.lap)u(rp(P.lap.omzet||0),`omzet kemarin · ${P.lap.notas||0} nota`,"../../kasir/?dari=admin#laporan");
   if(P.stok){const n=(P.stok.ingredients||[]).filter(x=>x.low).length;u(n,n?"stok kritis":"stok aman","../../kasir/?dari=admin#stok",n?" awas":"")}
-  if(P.cek){const n=(P.cek.belum||[]).length,m=(P.cek.masalah||[]).length;u(n,n?"cek barang belum dilakukan":"cek barang hari ini beres","../../kasir/cek-barang/pemilik.html",n?" awas":"");
+  if(P.cek){const n=(P.cek.belum||[]).length,m=(P.cek.masalah||[]).length;if(!satuLayar())u(n,n?"cek barang belum dilakukan":"cek barang hari ini beres","../../kasir/cek-barang/pemilik.html",n?" awas":"");
     if(m)u(m,"barang bermasalah hari ini","../../kasir/cek-barang/pemilik.html"," awas")}
   if(P.booth){const n=P.booth.filter(x=>x.status==="menunggu").length;u(n,"bukti QRIS booth menunggu","../../kasir/?dari=admin#booth",n?" awas":"")}
   if(P.game){const n=(P.game.pending||[]).length;if(n)u(n,"bukti bayar game menunggu","#voucher"," awas")}
@@ -612,9 +615,11 @@ function vBerandaIsi(){const P=pagi||{},ubin=[];
   if(P.promo&&P.promo.total)u(rp(P.promo.total),`biaya promo bulan ini${P.promo.budget?` · ${Math.round(P.promo.total*100/P.promo.budget)}% anggaran`:""}`,"../../kasir/?dari=admin#laporan",P.promo.status==="ok"?"":" awas")
   const HREF={kolam:"#member",booth:"../../booth/pemilik/",kasir:"../../kasir/?dari=admin#setujui",keuangan:"#keuangan",
     cek:"../../kasir/cek-barang/pemilik.html",mahjong:"#mahjong",staf:"#staf",musik:"../../siaran/"};
-  const pintu=[...MODUL.filter(([k])=>modul(k)),...PEMILIK].map(([k,n,ket])=>owner()||MODUL.some(m=>m[0]===k)||(k==="keuangan"&&keuHak())?`<a class="card pintu" data-modul="${k}" href="${HREF[k]}"><h3>${esc(n)}</h3><p class="small muted">${esc(ket)}</p></a>`
+  // pemilik: yang dibuka tiap hari di depan (AUDIT-TATA-LETAK-ADMIN-24DES usul 4)
+  const depan=k=>owner()?["kasir","keuangan"].indexOf(k)+1||9:0;
+  const pintu=[...MODUL.filter(([k])=>modul(k)),...PEMILIK].sort((a,b)=>depan(a[0])-depan(b[0])).map(([k,n,ket])=>owner()||MODUL.some(m=>m[0]===k)||(k==="keuangan"&&keuHak())?`<a class="card pintu" data-modul="${k}" href="${HREF[k]}"><h3>${esc(n)}</h3><p class="small muted">${esc(ket)}</p></a>`
     :`<div class="card pintu terkunci" data-modul="${k}" aria-disabled="true"><h3>${KUNCI} ${esc(n)}</h3><p class="small muted">${esc(ket)} · khusus pemilik</p></div>`);
-  return `${owner()&&mfaOk()&&pagi&&window.KoiBeranda?KoiBeranda.html(P):""}<section class="card"><div class="row"><h2>Ringkasan pagi</h2><button type="button" class="btn sm ghost" id="pagi-ulang">Muat ulang ringkasan</button></div>
+  return `${satuLayar()?KoiBeranda.html(P)+angkaKolam():""}<section class="card"><div class="row"><h2>Ringkasan pagi</h2><button type="button" class="btn sm ghost" id="pagi-ulang">Muat ulang ringkasan</button></div>
     ${!mfaOk()?`<p class="small muted">Masukkan kode 2 langkah di atas untuk melihat ringkasan.</p>`:ubin.length?`<div class="stats pagi-grid">${ubin.join("")}</div>`
       :`<p class="small muted">${pagi?"Belum ada angka yang bisa ditampilkan untuk modulmu.":"Memuat..."}</p>`}</section>
     ${P.saran&&P.saran.saran&&P.saran.saran.length?`<section class="card"><h2>Saran hari ini</h2><ul class="keu-saran">${P.saran.saran.map(x=>`<li class="${x.tingkat==="awas"?"awas":""}"><b>${esc(x.teks)}</b><span class="small">${esc(x.saran)}</span></li>`).join("")}</ul><a class="small" href="#keuangan">Buka Keuangan</a></section>`:""}
