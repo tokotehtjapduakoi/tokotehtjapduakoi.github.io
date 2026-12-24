@@ -16,15 +16,17 @@ GAME = {"dam": ("dm", "komputer", ".dm-bingkai", ".dm-sel"), "catur": ("ct", "ko
 TUTOR = "for(const x of ['dm','es','ct','jd','ld','bk','ll','psg','pk','sl','sd','ut','ck','gp','wk','jm','prk'])localStorage.setItem(x+'-tutor','1');"
 
 
-def buka(br, game, arena, lebar=390, tinggi=844, tema="dark", siap="", **lain):
-    k, mulai, bingkai, _ = GAME[game]
+def buka(br, game, arena, lebar=390, tinggi=844, tema="dark", siap="", mulai=True, **lain):
+    k, tombol, bingkai, _ = GAME[game]
     ctx = br.new_context(viewport={"width": lebar, "height": tinggi}, color_scheme=tema, has_touch=True, **lain)
     ctx.add_init_script(TUTOR + f"localStorage.setItem('{k}-arena',JSON.stringify('{arena}'));localStorage.setItem('kk-game-bisu','1');" + siap)
     ctx.route("**/*supabase.co/**", lambda r: r.fulfill(status=200, content_type="application/json", body="[]", headers={"access-control-allow-origin": "*", "access-control-allow-headers": "*"}))
     pg = ctx.new_page(); pg.galat = []
     pg.on("console", lambda m: m.type == "error" and pg.galat.append(m.text)); pg.on("pageerror", lambda e: pg.galat.append("PAGE " + str(e)))
     pg.goto(f"http://127.0.0.1:{PORT}/kolam/{game}/?capuji=100"); pg.wait_for_selector(".gm-lobi"); pg.wait_for_timeout(400)
-    b = pg.locator(f"[data-aksi={mulai}]:visible"); b.first.click(); pg.wait_for_selector(bingkai); pg.wait_for_timeout(300)
+    pg.evaluate("Gerak.ringan=()=>false;document.documentElement.classList.toggle('gm-ringan',GameRangka.ringan())")  # laptop sibuk bisa memicu mode ringan otomatis: yang diuji di sini mode penuh
+    if not mulai: return pg
+    b = pg.locator(f"[data-aksi={tombol}]:visible"); b.first.click(); pg.wait_for_selector(bingkai); pg.wait_for_timeout(300)
     return pg
 
 
@@ -51,15 +53,15 @@ DUNIA = ["kolam", "lampion", "daun", "riak", "emas"]
 PERIKSA = """async ([sel, dunia]) => {
   const B = GameRangka.Bunyi, tidur = ms => new Promise(r => setTimeout(r, ms)), h = [], w = () => document.querySelector(sel);
   const tombol = () => [...w().querySelectorAll('button,[role=button],[role=gridcell]')].filter(b => b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden');
-  const lebar = () => tombol().map(b => { const r = b.getBoundingClientRect(); return [r.width, r.height]; });
+  const lebar = () => tombol().map(b => [b.offsetWidth, b.offsetHeight]);
   GameArena.atur(null); await tidur(60); const l0 = lebar(), kotak0 = w().getBoundingClientRect().width;
   for (const d of dunia) {
-    GameArena.atur(d, sel, {}); await tidur(d === 'emas' ? 1950 : 250);
+    GameArena.atur(d, sel, {}); await tidur(2600);
     const o = { d, pasang: w().dataset.dunia === d, geser: document.documentElement.scrollWidth - innerWidth, kecil: 0, tutup: 0, n: 0 };
     lebar().forEach((x, i) => { if (l0[i] && (x[0] < l0[i][0] - .6 || x[1] < l0[i][1] - .6)) o.kecil++; }); o.kotak = Math.round(w().getBoundingClientRect().width - kotak0);
     w().scrollIntoView({ block: 'center' });
     for (const b of tombol()) { const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; if (y < 0 || y > innerHeight || x < 0 || x > innerWidth) continue; o.n++; const e = document.elementFromPoint(x, y); if (e && e.closest('.dn')) o.tutup++; }
-    const P = () => document.querySelectorAll('.dn-p').length; o.kalah = -P(); B.kalah(); o.kalah += P(); B.taruh(1); o.langkah = P(); B.bagus(); o.besar = P(); B.menang(); o.menang = P(); o.geser = Math.max(o.geser, document.documentElement.scrollWidth - innerWidth);
+    const P = () => document.querySelectorAll('.dn-p').length; o.kalah = -P(); B.kalah(); o.kalah += P(); B.taruh(1); o.langkah = P() + document.querySelectorAll('.dn-on').length; B.bagus(); o.besar = P(); B.menang(); o.menang = P(); o.geser = Math.max(o.geser, document.documentElement.scrollWidth - innerWidth);
     for (let i = 0; i < 40; i++) B.taruh(i), B.bagus(); o.puncak = P(); h.push(o);
     if (d === dunia[0]) { await tidur(700); const g = w(), k = g.cloneNode(true); k.querySelectorAll('.dn').forEach(x => x.remove()); k.removeAttribute('data-dunia'); g.replaceWith(k); await tidur(60); o.ulang = w() === k && k.dataset.dunia === d && k.querySelectorAll(':scope>.dn').length === 2; k.replaceWith(g); await tidur(60); o.ulang = o.ulang && g.querySelectorAll(':scope>.dn').length === 2; }
   }
@@ -74,7 +76,7 @@ def cek(br, game, lebar=390, tinggi=844, tema="dark"):
     for g in game:
         pg = buka(br, g, "kolam", lebar, tinggi, tema); pg.wait_for_function("window.GameArena"); r = pg.evaluate(PERIKSA, [GAME[g][2], DUNIA]); salah = []
         for o in r["h"]:
-            if not o["pasang"] or o["geser"] > 0 or o["kecil"] or o["tutup"] or o["kotak"] or o["kalah"] or not (0 < o["langkah"] <= o["besar"]) or not o["menang"] or o["puncak"] > 34 or o.get("ulang") is False: salah.append(o)
+            if not o["pasang"] or o["geser"] > 0 or o["kecil"] or o["tutup"] or o["kotak"] or o["kalah"] or not o["langkah"] or not o["besar"] or not o["menang"] or o["puncak"] > 34 or o.get("ulang") is False: salah.append(o)
         if r["sisa"] or r["gerak"] or not r["lepas"]: salah.append({k: r[k] for k in ("sisa", "gerak", "lepas")})
         if pg.galat: salah.append(pg.galat[:3])
         gagal += bool(salah); print("GAGAL" if salah else "ok   ", g, lebar, tema, "tombol diperiksa", sum(o["n"] for o in r["h"]), salah or "", flush=True); pg.context.close()

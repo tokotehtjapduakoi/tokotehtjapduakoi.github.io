@@ -21,9 +21,12 @@
     var e = doc.createElement("i"); e.className = "dn-p " + k; e.style.left = x + "px"; e.style.top = y + "px"; o = o || {}; if (o.isi) e.innerHTML = o.isi; // isi dari kode ini, bukan data
     lapis.depan.appendChild(e); hidup++;
     var a = e.animate(bingkaiGerak, { duration: ms, delay: o.tunda || 0, easing: o.gerak || "cubic-bezier(.2,.7,.3,1)", fill: "both" });
-    a.onfinish = a.oncancel = function () { hidup--; e.remove(); };
+    var l = lapis; a.onfinish = a.oncancel = function () { usai.push([l, e]); if (!timerSapu) timerSapu = setTimeout(sapu, 450); };
     return e;
   }
+  // butir selesai (sudah tembus pandang) dibuang serentak: tiap pembuangan menyusun ulang lapisan layar, jadi satu kali untuk semua
+  var usai = [], timerSapu = 0;
+  function sapu() { timerSapu = 0; usai.forEach(function (x) { if (lapis === x[0]) hidup--; x[1].remove(); }); usai = []; }
   function cincin(k, t, besar, tunda) { butir("dn-cincin " + k, t.x, t.y, [{ transform: "translate(-50%,-50%) scale(.15)", opacity: .95 }, { transform: "translate(-50%,-50%) scale(" + (besar || 1) + ")", opacity: 0 }], 850, { tunda: tunda }); }
   // n butir menyebar dari t lalu jatuh sedikit
   function sebar(k, t, n, jarak, ms, turun) {
@@ -80,7 +83,7 @@
       menang: function (t, u) { nyalakan(7); for (var n = 0; n < 14; n++) terbang(u.w * (.04 + (n * 5 % 14) * .07), u.h + 10, u.h + 70, n * 150); goyang(".dn-lam", [{ rotate: "0deg" }, { rotate: "26deg" }, { rotate: "-20deg" }, { rotate: "10deg" }, { rotate: "0deg" }], 1500); }
     },
     daun: {
-      belakang: i("dn-atas") + i("dn-kabut") + i("dn-kabut dn-kabut2") + i("dn-bawah") + banyak(3, function (n) { return '<i class="dn-angin" style="--d:' + [-2, -7, -11][n] + "s;--y:" + [8, 24, 38][n] + 'px">' + i("dn-helai") + "</i>"; }),
+      belakang: i("dn-atas") + i("dn-kabut") + i("dn-kabut dn-kabut2") + i("dn-bawah") + banyak(2, function (n) { return '<i class="dn-angin" style="--d:' + [-2, -8][n] + "s;--y:" + [8, 30][n] + 'px">' + i("dn-helai") + "</i>"; }),
       depan: '<i class="dn-tabir">' + i("dn-ta") + i("dn-tb") + "</i>" + i("dn-keranjang"),
       langkah: function (t, u) {
         var b = { x: u.w - 24, y: u.h - 26 }; if (t) sebar("dn-helai", t, 4, 38, 900, 26); else t = { x: acak(.15, .75) * u.w, y: u.t - 14 };
@@ -94,7 +97,7 @@
     // dua koi merek dari berkas asli assets/koi/ (badan + ekor), hanya digeser dan diputar
     riak: {
       belakang: i("dn-atas") + i("dn-bawah") + i("dn-halo") + '<i class="dn-lajur" style="--t:38s;--d:-4s"><i class="dn-merek">' + KOI("terang") + '</i></i><i class="dn-lajur" style="--t:38s;--d:-23s"><i class="dn-merek">' + KOI("gelap") + "</i></i>",
-      depan: i("dn-malam") + banyak(6, function (n) { return i("dn-kunang", "left:" + [5, 17, 34, 66, 83, 94][n] + "%;top:" + [30, 12, 22, 8, 26, 14][n] + "px;--d:" + -n * .7 + "s"); }),
+      depan: i("dn-malam") + i("dn-kunang") + i("dn-kunang dn-kunang2"),
       masuk: function (u) { var c = { x: u.w / 2, y: u.h / 2 }; for (var n = 0; n < 3; n++) cincin("dn-perak", c, 5 + n * 3, 200 + n * 240); berenang("terang", c, u.w * .62, -u.h * .3); berenang("gelap", c, -u.w * .62, u.h * .3); },
       ketuk: function (t) { cincin("dn-perak", t, 1); cincin("dn-perak", t, 1.6, 140); },
       langkah: function (t, u) { goyang(".dn-halo", [{ opacity: .35 }, { opacity: 1 }, { opacity: .35 }], 1200); sebar("dn-cahaya", t || { x: acak(.1, .9) * u.w, y: u.t * .5 }, 5, 34, 900, -14); },
@@ -102,7 +105,7 @@
       menang: function (t, u) { koiLompat("terang", u, 0); koiLompat("gelap", u, 420); for (var n = 0; n < 4; n++) cincin("dn-perak", { x: u.w / 2, y: u.h / 2 }, 4 + n * 2.5, 300 + n * 260); for (n = 0; n < 16; n++) butir("dn-cahaya", acak(0, u.w), u.h, [{ transform: "translate(0,0)", opacity: 0 }, { opacity: 1, offset: .2 }, { transform: "translate(" + acak(-50, 50) + "px," + -u.h * acak(.5, 1) + "px)", opacity: 0 }], acak(2200, 3400), { tunda: n * 60 }); }
     },
     emas: {
-      belakang: i("dn-atas") + i("dn-bawah") + i("dn-halo") + banyak(7, function (n) { return i("dn-serbuk", "left:" + [7, 21, 33, 48, 64, 79, 93][n] + "%;--d:" + -(n * 2.3 % 6).toFixed(1) + "s"); }),
+      belakang: i("dn-atas") + i("dn-bawah") + i("dn-halo") + i("dn-serbuk") + i("dn-serbuk dn-serbuk2"),
       depan: i("dn-kait") + i("dn-kait dn-kait2") + '<i class="dn-tabir">' + i("dn-ta") + i("dn-tb") + i("dn-kilau") + "</i>",
       langkah: function (t, u) { sebar("dn-emas", t || { x: acak(.25, .75) * u.w, y: u.t - 10 }, 6, 34, 760, 18); goyang(".dn-halo", [{ opacity: .3 }, { opacity: .9 }, { opacity: .3 }], 900); },
       besar: function (t, u) { kilau(); t = t || { x: u.w / 2, y: u.t }; cincin("dn-hangat", t, 2.4); sebar("dn-emas", t, 10, 58, 950, 34); sebar("dn-koin", t, 5, 46, 1000, 50); goyangDepan(".dn-kait", [{ rotate: "0deg" }, { rotate: "9deg" }, { rotate: "-5deg" }, { rotate: "0deg" }], 1100); },
@@ -134,9 +137,17 @@
     timerMasuk = setTimeout(function () { [l.belakang, l.depan].forEach(function (e) { e.classList.remove("dn-masuk"); }); }, 2200);
     requestAnimationFrame(function () { if (lapis === l && !doc.hidden && DUNIA[id].masuk) DUNIA[id].masuk(ukur()); });
   }
+  // Gambar diambil sejak lobi, supaya pemandangan sudah siap saat papan muncul.
+  var GAMBAR = { kolam: "kolam-koi kolam-koi2 kolam-teratai", lampion: "lampion-mati lampion-nyala", daun: "daun-helai daun-keranjang", riak: "", emas: "emas-tirai emas-kait" }, alamat = doc.currentScript.src, siapan = {};
+  function siapkan() {
+    if (!id || siapan[id]) return;
+    siapan[id] = ["atas", "bawah", "tepi", "petak", "alas"].map(function (n) { return "arena/" + id + "-" + n + ".svg"; }).concat(GAMBAR[id].split(" ").filter(Boolean).map(function (n) { return "arena/" + n + ".svg"; }),
+      id === "riak" ? ["terang-badan", "terang-ekor", "gelap-badan", "gelap-ekor"].map(function (n) { return "../../assets/koi/koi-" + n + ".webp"; }) : [])
+      .map(function (n) { var a = new Image(); a.src = new URL(n, alamat).href; return a; });
+  }
   function atur(baru, pemilih, o) {
     baru = DUNIA[baru] ? baru : null; if (baru === id && pemilih === sel) return pasang();
-    lepas(); id = baru; sel = pemilih; opsi = o || {}; ada = false; pasang();
+    lepas(); id = baru; sel = pemilih; opsi = o || {}; ada = false; siapkan(); pasang();
   }
   function titik() { // sentuhan terakhir di papan, dalam koordinat lapis depan
     if (!sentuh || Date.now() - sentuh.w > SENTUH_MS || !lapis) return null;

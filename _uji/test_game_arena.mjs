@@ -13,6 +13,7 @@ test("tiap arena punya dunia, gaya, dan gambar yang benar-benar ada", () => {
     assert.match(js, new RegExp("\\n    " + id + ": \\{")); assert.ok(css.includes(`[data-dunia=${id}]`), id);
     for (const n of ["atas", "bawah", "tepi", "petak", "alas", "contoh"]) assert.ok(fs.existsSync(new URL(`arena/${id}-${n}.svg`, akar)), `${id}-${n}`);
   }
+  for (const [, isi] of js.matchAll(/(?:kolam|lampion|daun|emas): "([\w -]+)"/g)) for (const n of isi.split(" ")) assert.ok(fs.existsSync(new URL(`arena/${n}.svg`, akar)), n);
   for (const [, u] of css.matchAll(/url\(([^)"]+)\)/g)) assert.ok(fs.existsSync(new URL(u, akar)), u);
 });
 test("gerak hanya transform dan opacity", () => {
