@@ -36,6 +36,7 @@
       '<path class="th-m-kaca" d="' + MANGKUK + '"/>' +
       '<g clip-path="url(#' + id + ')"><g class="th-air-g"><rect class="th-air-isi" x="0" y="40" width="220" height="140"/>' +
       '<path class="th-air-atas" d="M0 40Q14 35 28 40T56 40T84 40T112 40T140 40T168 40T196 40T224 40V47H0Z"/><ellipse class="th-riak" cx="110" cy="43" rx="60" ry="5"/></g>' +
+      '<g class="th-gelembung"><circle cx="66" cy="146" r="2.5"/><circle cx="128" cy="148" r="2"/><circle cx="156" cy="145" r="3"/></g>' +
       '<g class="th-batu"><ellipse cx="78" cy="151" rx="12" ry="5"/><ellipse cx="104" cy="153" rx="9" ry="4"/><ellipse cx="140" cy="152" rx="13" ry="5"/></g></g>' +
       KOI +
       '<path class="th-m-garis" d="' + MANGKUK + '"/><ellipse class="th-m-bibir" cx="110" cy="24" rx="72" ry="6"/><path class="th-m-kilau" d="M40 52C30 74 30 98 38 118"/>' +
@@ -97,6 +98,8 @@
       else suku += '<span class="th-ubin" data-i="' + k + '"></span>';
     });
     ubin += '<span class="th-suku">' + suku + '</span>';
+    var terpanjang = 1, lari = 0; // huruf di kata terpanjang menentukan lebar ubin
+    buka.forEach(function (c) { lari = c === " " ? 0 : lari + 1; if (lari > terpanjang) terpanjang = lari; });
     for (i = 0; i < NYAWA; i++) tetes += TETES;
     app.innerHTML = R.kepala(JUDUL, { balik: "#", label: "Kembali ke pilihan tingkat" }) +
       '<div class="th-meja">' +
@@ -104,7 +107,7 @@
       '<section class="card gm-hasil" id="th-hasil" hidden></section>' +
       '<div class="th-kiri"><div class="th-bingkai"><div class="th-scene" id="th-scene">' + gambar("th-klip") + '</div></div>' +
       '<p class="th-air" id="th-air"><span class="th-tetes">' + tetes + '</span><b></b></p></div>' +
-      '<div class="th-kata" id="th-kata" role="group" aria-labelledby="th-sr"><p class="gm-sr" id="th-sr"></p><div class="th-baris" aria-hidden="true">' + ubin + '</div></div>' +
+      '<div class="th-kata" id="th-kata" role="group" aria-labelledby="th-sr"><p class="gm-sr" id="th-sr"></p><div class="th-baris" aria-hidden="true" style="--n:' + terpanjang + '">' + ubin + '</div></div>' +
       '<p class="th-pesan small" id="th-pesan"></p>' +
       '<div class="th-papan" id="th-papan" role="group" aria-label="Papan huruf">' +
       ABJAD.map(function (h) { return '<button type="button" class="th-tombol" data-h="' + h + '">' + h + '</button>'; }).join("") + '</div>' +
@@ -206,12 +209,13 @@
     tunggu(langsung || diam() ? 0 : R.ringan() ? 350 : a.menang ? 1900 : 1600).then(function () {
       if (tanda !== sesi) return;
       var judul = a.menang ? "Tertebak!" : "Airnya habis", ket = a.menang ? w + ". Hujan turun, kolam penuh lagi." : "Koi pindah ke ember dulu. Jawabannya " + w + ".", baca = judul + ". " + ket, utama;
+      kotak.classList.toggle("th-tenang", !a.menang && !(terakhir && I.skor(S) === JML)); // kartu air habis: tanpa konfeti efek Meriah
       kotak.innerHTML = ""; kotak.append(R.el("h2", "", judul), R.el("p", "", ket), bintangEl(a.bintang, 3));
       if (!terakhir) {
         utama = R.el("button", "btn gold", "Kata berikutnya"); utama.type = "button"; utama.dataset.aksi = "berikut"; kotak.append(utama);
         if (!a.menang) R.Bunyi.kalah();
       } else {
-        var skor = I.skor(S), ringkas = skor === JML ? "Semua kata tertebak. Koi senang, kolamnya penuh." : skor ? "Coba lagi supaya tiga-tiganya tertebak." : "Belum ada yang tertebak. Koi aman di ember, kok. Coba lagi?";
+        var skor = I.skor(S), ringkas = skor === JML ? "Koi senang, kolamnya penuh." : skor ? "Coba lagi supaya tiga-tiganya tertebak." : "Belum ada yang tertebak. Koi aman di ember, kok. Coba lagi?";
         kotak.append(R.el("p", "gm-skor", skor + " / " + JML), R.el("p", "small muted", "kata tertebak di tingkat " + LEVEL[S.tingkat] + ". " + ringkas));
         utama = R.el("button", "btn gold", "Main lagi"); var ganti = R.el("button", "btn ghost sm", "Ganti tingkat");
         utama.type = ganti.type = "button"; utama.dataset.aksi = "lagi"; ganti.dataset.aksi = "lobi"; kotak.append(utama, ganti);
