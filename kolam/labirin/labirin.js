@@ -39,7 +39,7 @@
 
   /* ---------- lobi ---------- */
   function lobi() {
-    simpan(); view = "lobi"; sesi++; sibuk = false; antre = 0; S = null; clearInterval(hJam); clearTimeout(hJejak);
+    simpan(); view = "lobi"; sesi++; sibuk = false; antre = 0; S = null; clearInterval(hJam); clearTimeout(hJejak); sapuTerbang();
     var d = muatSimpan(), rek = R.muat(K_REKOR) || {}, lanjut = "";
     if (d) lanjut = '<div class="gm-pilih"><button type="button" class="btn gold" data-aksi="lanjut"><b>Lanjutkan</b><span>' +
       LEVEL[d.tingkat] + " · " + d.langkah + " langkah · " + jam(d.detik) + (d.lampion.length ? " · " + I.terkumpul(d) + " dari 3 lampion" : "") + '</span></button></div>';
@@ -81,7 +81,7 @@
   }
   function bukaMain() {
     view = "main"; sesi++; sibuk = false; antre = 0; pesan = ""; sudahTanya = S.petunjuk > 0; putar = mqPutar.matches; sudut = SUDUT[2];
-    clearInterval(hJam); clearTimeout(hJejak);
+    clearInterval(hJam); clearTimeout(hJejak); sapuTerbang();
     if (location.hash !== "#main") { try { history.pushState(null, "", "#main"); } catch (e) { location.hash = "main"; } }
     var KOL = putar ? S.bar : S.kol, BAR = putar ? S.kol : S.bar, kabut = S.tingkat === "sulit";
     var panah = function (a, kelas) { return '<button type="button" class="btn ghost lb-arah ' + kelas + '" data-arah="' + a + '" aria-label="Ke ' + NAMA_ARAH[a] + '">' + PANAH + '</button>'; };
@@ -109,7 +109,7 @@
     elLangkah = document.getElementById("lb-langkah"); elWaktu = document.getElementById("lb-waktu"); elPesan = document.getElementById("lb-pesan");
     S.lampion.forEach(function (i, k) { if (!S.ambil[k]) { var l = benda("lb-lamp", i, LAMP); l.dataset.k = k; elPapan.appendChild(l); } });
     var cup = benda("lb-cup", S.tujuan, CUP); cup.id = "lb-cup"; elPapan.appendChild(cup);
-    pasangPapan(); letakKoi(0); status(); R.catat(ID);
+    pasangPapan(); letakKoi(0); status(); R.catat(ID); window.scrollTo(0, 0); // lobi yang sudah digulung jangan membuat papan terpotong
     hJam = setInterval(function () {
       if (document.hidden || !S || S.selesai || view !== "main") return;
       S.detik++; elWaktu.textContent = jam(S.detik); if (S.detik % 5 === 0) simpan();
@@ -215,6 +215,9 @@
       document.body.appendChild(l);
     }
   }
+
+  // lampion perayaan yang masih terbang jangan terbawa ke lobi atau labirin berikutnya (bisa dikira lampion labirin)
+  function sapuTerbang() { document.querySelectorAll(".lb-terbang").forEach(function (e) { e.remove(); }); }
 
   /* ---------- tutorial (gambar tetap dari kode) ---------- */
   function mini(lorong, isi) {

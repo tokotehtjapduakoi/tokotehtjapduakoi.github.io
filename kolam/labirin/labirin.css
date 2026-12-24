@@ -52,7 +52,7 @@
 .lb-kabut i{position:absolute;left:50%;top:50%;width:calc(var(--kol) * 200%);height:calc(var(--bar) * 200%);transform:translate(-50%,-50%);
   background:radial-gradient(circle closest-side,transparent calc((var(--terang) - 1.5) / var(--mn) * 100%),rgb(4 13 9 / .97) calc(var(--terang) / var(--mn) * 100%))}
 .lb-denyut i{animation:lb-denyut .7s ease-out}
-@keyframes lb-denyut{0%{opacity:.55}100%{opacity:1}}
+@keyframes lb-denyut{0%{opacity:.7}100%{opacity:1}} /* lampion menyala: kabut menipis sekejap, labirin terlihat samar */
 .lb-tamat .lb-kabut-wadah{opacity:0}
 
 /* lampion dan cup teh (di atas kabut: lampion memang bercahaya, cup teh tujuan yang selalu terlihat) */
@@ -118,6 +118,9 @@
   .lb-meja{grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}
   .lb-bingkai{grid-column:1;grid-row:1 / 4;width:min(58vw,calc((100dvh - 136px) * var(--kol) / var(--bar) + 23px));margin:0}
   .lb-status,.gm-labirin .gm-hasil,.lb-sisi{grid-column:2}
+  /* tombol arah sebaris supaya tombol lain ikut muat tanpa menggulung */
+  .lb-panah{grid-template-columns:repeat(4,minmax(56px,1fr))}
+  .lb-panah .lb-arah{grid-column:auto;grid-row:1}.lb-panah .lb-kiri{order:-1}
 }
 
 .gm-ringan :is(.lb-renang .lb-k-ekor,.lb-tiba .lb-koi-goyang,.lb-bintang .lb-dapat,.lb-jejak::before){animation:none}
