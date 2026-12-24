@@ -85,7 +85,7 @@
     }
     if (j) {
       n = I.hitung(j.s.papan);
-      lanjut += '<div class="gm-pilih"><button type="button" class="btn gold" data-aksi="lanjut-jauh"><b>Lanjutkan main jarak jauh</b><span>Ruang ' + j.kode + " · bidak " + n[j.aku] + " lawan " + n[3 - j.aku] + "</span></button></div>";
+      lanjut += '<div class="gm-pilih"><button type="button" class="btn gold" data-aksi="lanjut-jauh"><b>Lanjutkan</b><span>Main jarak jauh, ruang ' + j.kode + " · bidak " + n[j.aku] + " lawan " + n[3 - j.aku] + "</span></button></div>";
     }
     var KET = { mudah: "Komputer jalan asal saja. Cocok untuk belajar.", sedang: "Komputer berpikir beberapa langkah ke depan." };
     var lawan = Object.keys(LEVEL).map(function (k) {
