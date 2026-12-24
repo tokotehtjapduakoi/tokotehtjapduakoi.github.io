@@ -10,7 +10,7 @@ export type Surat = { dari: string; ke: string; subjek: string; html: string; te
 export type Deps = { env: (k: string) => string; db: () => Db; kirim: (m: Surat) => Promise<void>; fetch?: typeof fetch;
   tidur?: (ms: number) => Promise<void>; selesai?: () => Promise<void>; log?: (s: string) => void };
 type Item = { qty: number; item: string; varian: string; opsi?: string; harga: number; gratis?: boolean };
-type Baris = { id: number; email: string; kode: string; no: string; total: number; at?: string; nama?: string; baris?: Item[];
+export type Baris = { id: number; email: string; kode: string; no: string; total: number; at?: string; nama?: string; baris?: Item[];
   tarikan?: number; sampai?: string | null; cap?: boolean; hadiah?: { poin: number; nama: string } | null }; // Tahap 35 (boleh tidak ada)
 
 const adaGmail = (d: Deps) => !!(d.env("GMAIL_USER") && d.env("GMAIL_APP_PASSWORD"));
@@ -19,7 +19,7 @@ const RESEND = "https://api.resend.com/emails";
 const DARI_RESEND = "Toko Teh Tjap Dua Koi <nota@dkandco.id>";
 export const JEDA_MS = 1500;
 const NOTA = "https://koi.dkandco.id/nota/?kode=";
-const GAMBAR = "https://koi.dkandco.id/assets/email/";
+export const GAMBAR = "https://koi.dkandco.id/assets/email/";
 const NAMA = "Toko Teh Tjap Dua Koi";
 
 const teks = (s: string, status = 200) => new Response(s, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
@@ -56,9 +56,9 @@ export const PANTUN = [
   ["Es berdenting di dalam gelas,", "diaduk pelan sampai rata.", "Semoga rezekimu makin deras,", "terima kasih sudah percaya."],
   ["Jalan-jalan di hari Minggu,", "duduk santai di bawah lampu.", "Kursi kosong masih menunggu,", "kapan mampir ke karavanku?"],
 ];
-const pantun = (no: string) => PANTUN[[...String(no)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % PANTUN.length];
+export const pantun = (no: string) => PANTUN[[...String(no)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % PANTUN.length];
 
-function dataNota(b: Baris) {
+export function dataNota(b: Baris) {
   const it = (b.baris ?? []).map((l) => ({ ...l, nama: ukuran(`${judul(String(l.item ?? ""))} ${l.varian ?? ""}`.trim()), j: l.gratis ? 0 : l.harga * l.qty, cup: gambarCup(String(l.item ?? "")) }));
   const tarikan = bulat(b.tarikan), h = b.hadiah && bulat(b.hadiah.poin) > 0 && b.hadiah.nama ? b.hadiah : null;
   const kode = kodeTampil(b.kode);
@@ -68,8 +68,8 @@ function dataNota(b: Baris) {
     hb = t.toLocaleDateString("id-ID", { ...z, weekday: "long", day: "numeric", month: "short" }) + " pukul " + t.toLocaleTimeString("id-ID", { ...z, hour: "2-digit", minute: "2-digit" });
   }
   // kartu paling rendah bernilai 1 poin, jadi tarikan >= poin hadiah = pasti cukup
-  const kalimat = !h ? "Tiap kartu ada poinnya." : tarikan >= bulat(h.poin) ? `Poinmu pasti cukup untuk ${esc(ukuran(h.nama))}. Tarik kartunya sekarang.`
-    : `Tiap kartu ada poinnya. Kumpulkan ${bulat(h.poin)} poin, tukar jadi ${esc(ukuran(h.nama))}.`;
+  const kalimat = !h ? "Tiap kartu ada poinnya." : tarikan >= bulat(h.poin) ? `Poinmu pasti cukup untuk ${ukuran(h.nama)}. Tarik kartunya sekarang.`
+    : `Tiap kartu ada poinnya. Kumpulkan ${bulat(h.poin)} poin, tukar jadi ${ukuran(h.nama)}.`;
   // pembuka: satu cup, atau dua cup bila pesanannya campur (dua jenis pertama di nota); tanpa minuman = teh tarik
   const jenis = [...new Set(it.map((l) => l.cup).filter(Boolean))].slice(0, 2).map((c) => c.slice(6, -4)).sort((a, b) => URUT.indexOf(a) - URUT.indexOf(b));
   const pembuka = `pembuka-${jenis.join("_") || "teh-tarik"}.gif`;
@@ -81,7 +81,7 @@ function dataNota(b: Baris) {
 // supaya tidak dibalik warnanya oleh mode gelap Gmail iPhone; semua teks ada di latar terang yang aman dibalik.
 const TB = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
 const img = (f: string, w: number | string, h: number, alt: string, st = "") => `<img src="${GAMBAR}${f}" width="${w}" height="${h}" alt="${esc(alt)}" border="0" style="display:block;border:0;${st}">`;
-const kepala = (bg: string, pra: string) => `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"></head>
+export const kepala = (bg: string, pra: string) => `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"></head>
 <body style="margin:0;padding:0;background:${bg}"><div style="display:none;max-height:0;overflow:hidden;font-size:1px;color:${bg}">${esc(pra)}</div>`;
 function htmlNota(b: Baris, d: ReturnType<typeof dataNota>) {
   const F = "Georgia,'Noto Serif',serif", S = "-apple-system,'Helvetica Neue',Roboto,Arial,sans-serif",ink='#2B2118',mu='#6B5A48',P='#FFFBF1',ln='#DCCDAF',HJ='#0E4D32',KR='#F5E7C6'
@@ -105,7 +105,7 @@ ${d.tarikan > 0 ? `${air('n-air-naik.png')}<tr><td bgcolor="${HJ}" style="backgr
 <tr><td bgcolor="${P}" align="center" style="background:${P};padding:0 20px 26px">
 <p style="margin:0;font:bold 21px/29px ${F};color:${HJ}">Koi mana yang kamu dapat?</p>
 <p style="margin:8px 0 0;font:bold 17px/24px ${S};color:#B3262E">${d.tarikan} tarikan kartu koi menunggumu</p>
-<p style="margin:8px 0 18px;font:16px/24px ${S};color:${ink}">${d.kalimat}${b.cap ? '<br><b style="color:#B3262E">+ 1 cap kunjungan</b> (maksimal 1 sehari)' : ''}</p>
+<p style="margin:8px 0 18px;font:16px/24px ${S};color:${ink}">${esc(d.kalimat)}${b.cap ? '<br><b style="color:#B3262E">+ 1 cap kunjungan</b> (maksimal 1 sehari)' : ''}</p>
 <a href="${esc(d.url)}" style="display:block;background:#B3262E;border-radius:14px;text-decoration:none">${gbr('f-tombol.png','Tarik kartu koimu',`max-width:400px;border-radius:14px;font:bold 18px/54px ${S};color:#FFFFFF;text-align:center`)}</a>
 <p style="margin:14px 0 0;font:14px/21px ${S};color:${mu}">Kode <b style="color:${ink};letter-spacing:1px">${d.kode}</b>${d.hb ? `<br>Berlaku sampai ${esc(d.hb)}` : ''}</p></td></tr>`:
 `<tr><td bgcolor="${P}" align="center" style="background:${P};padding:20px 20px 26px"><a href="${esc(d.url)}" style="font:bold 16px/22px ${S};color:${HJ}">Lihat nota online</a></td></tr>`}
