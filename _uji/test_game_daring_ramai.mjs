@@ -159,6 +159,11 @@ test("giliran diam 30 detik dijalankan otomatis, hitung mundur terlihat di HP la
   assert.ok(a[1].r.lihat().langkah.length >= 1);
 });
 
+test("hitung mundur sudah benar sejak permainan dibuka di HP tamu", async () => {
+  const w = dunia(), a = await kumpul(w, 2, { main: false }), lihat = []; a[1].gerak = () => { const s = a[1].r.lihat(); if (s.fase === "main") lihat.push(s.sisa); };
+  a[0].r.mulai(false); await w.maju(1000); assert.ok(lihat.length && lihat.every((x) => x > 25000), String(lihat));
+});
+
 test("tuan pergi: semua diberi tahu, permainan tidak hilang; tuan keluar = ruang bubar", async () => {
   const w = dunia(), a = await kumpul(w, 3, { main: false }); a[0].r.mulai(false); await w.maju(1000);
   a[0].mati = true; await w.maju(16000); assert.equal(a[1].r.lihat().hadirTuan, 1);

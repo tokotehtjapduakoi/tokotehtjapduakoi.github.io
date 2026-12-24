@@ -198,7 +198,7 @@
       if (m.p !== p || fase === "lobi") {
         if (ks.length < 2) return;
         kursi = ks; if (aku() < 0) return; // permainan sudah jalan tanpa aku: tunggu jawaban tolak
-        p = m.p; langkah = []; keadaan = A.mulai(ks.length); fase = "main"; tunda = null; ubah("mulai");
+        p = m.p; langkah = []; keadaan = A.mulai(ks.length); fase = "main"; tunda = null; pasangSisa(m.sisa); ubah("mulai");
       } else {
         if (ks.length !== kursi.length) return;
         ks.forEach(function (k, i) { kursi[i].h = k.h; }); ubah("hadir");
