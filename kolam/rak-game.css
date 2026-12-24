@@ -15,6 +15,9 @@
 .rak-isi strong{font:600 17px var(--f-display);letter-spacing:.02em}
 .rak-ket{font-size:14.5px;color:var(--muted)}
 .rak-pemain{font-size:14px;color:var(--muted);text-align:right;max-width:9ch}
+/* Baris menuju Papan Juara di tab Juara */
+.rak-juara{width:100%;text-align:left;font:inherit;cursor:pointer}
+.rak-panah{width:22px;height:22px;color:var(--muted)}
 /* Papan Juara (kolam/papan-juara.js) */
 .pj{display:grid;gap:12px}
 .pj h4{margin:0;font:600 15px var(--f-display);letter-spacing:.04em;text-transform:uppercase}

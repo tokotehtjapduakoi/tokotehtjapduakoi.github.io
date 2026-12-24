@@ -27,7 +27,7 @@
     ["solitaire", "Solitaire Kopitiam", "Susun kartu dari As sampai Raja.", "Sendiri", "Kartu", '<rect x="4" y="6" width="10" height="14" rx="2"/><path d="M8 4h10a2 2 0 0 1 2 2v12"/><path d="M9 11l1.5 2.5L9 16l-1.5-2.5z"/>']
   ];
   var KELOMPOK = ["Papan", "Teka-teki", "Kartu", "Tebak peran", "Mahjong"], KUNCI = "kk_rak_ada_8";
-  var ada = null, pil = "Semua", mahjong = "", cek = null;
+  var ada = null, pil = "Semua", mahjong = "", cek = null, pemuat = "";
   var sb = null, pj = { lingkup: "bulan", data: {}, kapan: {}, sedang: null }, PJ_SEGAR = 60000;
   try { ada = JSON.parse(sessionStorage.getItem(KUNCI)); } catch (e) {}
   if (!Array.isArray(ada)) ada = null;
@@ -48,7 +48,7 @@
     var h = "", lanjut = terakhir().map(function (id) { return siap.filter(function (x) { return x[0] === id; })[0]; }).filter(Boolean).slice(0, 3);
     if (lanjut.length) h += '<section class="rak-lanjut" aria-label="Lanjutkan"><h3>Lanjutkan</h3><div class="rak-geser">' +
       lanjut.map(function (x) { return '<a class="btn ghost" href="' + x[0] + '/">' + x[1] + "</a>"; }).join("") + "</div></section>";
-    if (g.PapanJuara) h += g.PapanJuara.html(pj.data[pj.lingkup], pj.lingkup);
+    h += barisJuara();
     var kel = KELOMPOK.filter(function (k) { return k === "Mahjong" || siap.some(function (x) { return x[4] === k; }); });
     h += '<div class="rak-pil" role="group" aria-label="Saring game">' + ["Semua"].concat(kel).map(function (k) {
       return '<button type="button" class="rak-p" data-rak-pil="' + k + '" aria-pressed="' + (k === pil) + '">' + k + "</button>";
@@ -60,16 +60,37 @@
     });
     return h;
   }
-  function gambar() { var w = document.getElementById("rak-game"); if (w) w.innerHTML = isi(); }
+  // Papan Juara tinggal di tab Juara; di tab Game cukup satu baris menuju ke sana, supaya daftar game langsung terlihat.
+  function barisJuara() {
+    if (!g.PapanJuara) return "";
+    var d = pj.data[pj.lingkup], a = d && d.aku, n = a && Number.isInteger(a.urut) && a.urut > 0 ? a.urut : 0;
+    return '<button type="button" class="rak-kartu rak-juara" data-ke-juara><svg class="rak-ikon" viewBox="0 0 24 24" aria-hidden="true" ' + S +
+      '><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.500 20h7M10 17h4"/></svg><span class="rak-isi"><strong>Papan Juara</strong><span class="rak-ket">' +
+      (n ? "Kamu di urutan ke-" + n + (pj.lingkup === "minggu" ? " minggu ini" : " bulan ini") : "Lihat siapa yang memimpin") +
+      '</span></span><svg class="rak-panah" viewBox="0 0 24 24" aria-hidden="true" ' + S + '><path d="M9 5l7 7-7 7"/></svg></button>';
+  }
+  function isiPapan() {
+    var h = g.PapanJuara ? g.PapanJuara.html(pj.data[pj.lingkup], pj.lingkup) : "";
+    if (h) return h;
+    return '<section class="pj card" aria-label="Papan Juara"><h3>Papan Juara</h3>' + (pj.gagal
+      ? '<p role="status">Papan belum bisa dimuat. Coba lagi sebentar.</p><button type="button" class="btn ghost" data-pj="' + pj.lingkup + '">Coba lagi</button>'
+      : (pemuat || '<p class="pj-ket" role="status">Memuat papan…</p>')) + "</section>";
+  }
+  function gambar() {
+    var w = document.getElementById("rak-game"), p = document.getElementById("pj-wadah");
+    if (w) w.innerHTML = isi();
+    if (p) p.innerHTML = isiPapan();
+  }
   // Papan baru berpindah (minggu/bulan) sesudah server menjawab; gagal = tetap di papan yang sedang tampil.
   function muatPapan(l) {
     if (!sb || !g.PapanJuara || pj.sedang === l) return;
     if (pj.data[l] && Date.now() - pj.kapan[l] < PJ_SEGAR) { if (pj.lingkup !== l) { pj.lingkup = l; gambar(); } return; }
     pj.sedang = l;
     Promise.resolve(sb.rpc("kk_juara_papan", { p_lingkup: l })).then(function (r) {
-      if (r && !r.error && r.data && Array.isArray(r.data.papan)) { pj.data[l] = r.data; pj.kapan[l] = Date.now(); pj.lingkup = l; gambar(); }
-    }, function () {}).then(function () {
-      pj.sedang = null; var s = document.querySelector('[data-pj="' + pj.lingkup + '"]'); if (s && document.activeElement === document.body) s.focus();
+      if (r && !r.error && r.data && Array.isArray(r.data.papan)) { pj.data[l] = r.data; pj.kapan[l] = Date.now(); pj.lingkup = l; pj.gagal = false; }
+      else pj.gagal = !pj.data[pj.lingkup];
+    }, function () { pj.gagal = !pj.data[pj.lingkup]; }).then(function () {
+      pj.sedang = null; gambar(); var s = document.querySelector('[data-pj="' + pj.lingkup + '"]'); if (s && document.activeElement === document.body) s.focus();
     });
   }
   function periksa() {
@@ -84,10 +105,13 @@
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-rak-pil]"), p = e.target.closest && e.target.closest("[data-pj]");
+    if (e.target.closest && e.target.closest("[data-ke-juara]")) { if (g.RakGame.keJuara) g.RakGame.keJuara(); return; }
     if (p) { muatPapan(p.getAttribute("data-pj") === "minggu" ? "minggu" : "bulan"); return; }
     if (!b) return;
     pil = b.getAttribute("data-rak-pil"); gambar();
     var s = document.querySelector('[data-rak-pil="' + pil + '"]'); if (s) s.focus();
   });
-  g.RakGame = { html: function (kartuMahjong, klien) { mahjong = kartuMahjong || ""; sb = klien || sb; periksa(); muatPapan(pj.lingkup); return '<div id="rak-game" class="rak">' + isi() + "</div>"; } };
+  g.RakGame = { html: function (kartuMahjong, klien) { mahjong = kartuMahjong || ""; sb = klien || sb; periksa(); muatPapan(pj.lingkup); return '<div id="rak-game" class="rak">' + isi() + "</div>"; },
+    // Papan Juara utuh untuk tab Juara. gambarPemuat = HTML pemuat bertema dari app.js.
+    papan: function (klien, gambarPemuat) { sb = klien || sb; pemuat = gambarPemuat || ""; muatPapan(pj.lingkup); return '<div id="pj-wadah" class="rak">' + isiPapan() + "</div>"; } };
 })(window);
