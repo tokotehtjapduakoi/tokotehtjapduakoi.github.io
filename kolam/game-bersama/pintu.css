@@ -1,0 +1,25 @@
+/* Pintu masuk game: meja kedai malam dengan benda permainannya. Dipakai semua game yang butuh akun (pintu.js). */
+.pg{display:grid;gap:14px}
+.pg h2{font-size:26px}
+.pg-adegan{position:relative;height:clamp(150px,min(34svh,calc(100svh - 404px)),310px);margin:-18px -16px 2px;overflow:hidden;border-bottom:var(--garis);border-radius:15px 15px 0 0;background:#0A3323}
+.jd-ruang .pg-adegan{margin:0;border:var(--garis);border-radius:var(--radius)}
+.pg-latar{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pg-lampion{transform-box:fill-box;transform-origin:50% 0;animation:pg-ayun 4s ease-in-out infinite alternate}
+.pg-lampion.b{animation-delay:-2s}
+@keyframes pg-ayun{from{rotate:-4deg}to{rotate:4deg}}
+.pg-benda{position:absolute;inset:auto 0 9%;display:flex;justify-content:center;align-items:flex-end}
+.pg-benda>*{flex:none;translate:0 var(--y,0);rotate:var(--r,0deg);animation:pg-datang .5s cubic-bezier(.2,.9,.3,1.15) backwards;animation-delay:calc(var(--i)*60ms)}
+@keyframes pg-datang{from{opacity:0;transform:translateY(-46px)}}
+.pg-ubin{width:clamp(46px,14vw,60px);aspect-ratio:40/52;border:2.5px solid #1F2A25;border-radius:9px;background:#FFFDF7;box-shadow:3px 4px 0 #D8C9A2,4px 7px 0 #1E7A4C,5px 9px 0 #1F2A25;
+  --tinta:#1F2A25;--hijau-ubin:#1E7A4C;--merah-ubin:#B3262E;--biru-ubin:#2F6F8F}
+.pg-ubin svg{display:block;width:100%;height:100%}
+.pg-ubin.tutup{background:#1E7A4C;box-shadow:3px 4px 0 #D8C9A2,4px 6px 0 #1F2A25}
+.pg-ubin+.pg-ubin{margin-left:7px}
+.pg-kartu{width:clamp(66px,19vw,82px);aspect-ratio:5/7;border:2.5px solid #1F2A25;border-radius:10px;background:#FFFDF7;box-shadow:3px 4px 0 rgb(31 42 37/.55);transform-origin:50% 120%}
+.pg-kartu svg{display:block;width:100%;height:100%}
+.pg-kartu+.pg-kartu{margin-left:clamp(-30px,-7vw,-24px)}
+.pg-aksi{display:grid;gap:10px}
+.pg-aksi .btn{display:grid;place-items:center;width:100%;text-decoration:none}
+.pg-catat{text-align:center}
+.gm-ringan .pg-lampion,.gm-ringan .pg-benda>*{animation:none}
+@media (prefers-reduced-motion:reduce){.pg-lampion,.pg-benda>*{animation:none}}
