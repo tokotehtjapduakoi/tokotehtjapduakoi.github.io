@@ -346,7 +346,7 @@
     kotak.innerHTML = ""; kotak.append(R.el("h2", "", judul), R.el("p", "small muted", ket), ol, lagi, ganti); kotak.hidden = false;
     R.umumkan(judul + ". " + ket);
     if (menang) { R.rayakan(kotak); hujanKartu(); R.juara(ID, G.level, kotak); } else R.Bunyi.kalah();
-    lagi.focus({ preventScroll: true }); kotak.scrollIntoView({ block: kotak.offsetHeight > innerHeight ? "start" : "center", behavior: gerak() ? "smooth" : "auto" });
+    lagi.focus({ preventScroll: true }); kotak.scrollIntoView({ block: "start", behavior: gerak() ? "smooth" : "auto" });
   }
   // Momen menang: kartu keempat rasa melayang turun sekali. Mode ringan / kurangi gerakan: tidak ada.
   function hujanKartu() {

@@ -11,6 +11,7 @@
 .wk-rx{--w:#4A2E22;--b:#EBD3A2;--t:#4A2E22}
 .wk-mainan,.wk-sisi{display:grid;gap:10px;min-width:0}
 .wk-mainan{scroll-margin-top:6px}
+.gm-kedai .gm-hasil{scroll-margin-top:12px}
 .wk-jumlah .btn[aria-pressed="true"]{background:var(--emas);color:var(--hitam)}
 
 /* ---------- meja ---------- */
