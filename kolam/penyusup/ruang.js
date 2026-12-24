@@ -76,9 +76,10 @@
       o.layar('<h2>Main bareng</h2><p id="py-gagal" role="alert"></p><button type="button" class="btn gold" data-ruang="pilih">Buat ruang atau masuk kode lain</button><button type="button" class="btn ghost sm" data-aksi="lobi">Kembali</button>');
       id("py-gagal").textContent = teks;
     }
+    // Satu-satunya layar "belum masuk akun"; kelak isinya diganti pintu bersama (game-bersama/pintu.js).
     function layarTamu(kode) {
       if (kode) R.simpan(K_UNDANG, { kode: kode, t: Date.now() });
-      o.layar('<h2>Masuk Kolam dulu, yuk</h2><p id="py-tamu"></p><a class="btn gold" href="../">Masuk atau daftar</a><button type="button" class="btn ghost sm" data-aksi="latihan">Latihan sendiri dulu</button>');
+      o.layar('<h2>Masuk Kolam dulu, yuk</h2><p id="py-tamu"></p><a class="btn gold" href="../">Masuk atau daftar</a><button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>');
       id("py-tamu").textContent = (kode ? "Temanmu mengajak main di ruang " + kode + ". " : "") + "Main bareng pakai akun Kolam Koi, supaya kursi dan namamu tidak tertukar. Daftarnya gratis." + (kode ? " Sesudah masuk, buka game ini lagi. Kodenya sudah kami simpan." : "");
     }
     function pilihRuang(kode, salah) {

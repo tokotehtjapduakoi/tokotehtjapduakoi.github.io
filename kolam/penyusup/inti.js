@@ -84,7 +84,7 @@
       main: { fase: s.fase, hari: s.hari, hidup: s.hidup[aku], pilihku: s.pilih[aku], menang: s.menang, kabar: s.riwayat.map(function (h) { return { hari: h.hari, korban: h.korban, suara: h.suara, pulang: h.pulang }; }) },
       rahasia: { peran: r, teman: r === PENYUSUP ? s.peran.map(function (x, i) { return x === PENYUSUP && i !== aku ? i : -1; }).filter(function (i) { return i >= 0; }) : [], cicip: r === PENCICIP ? s.cicip : [], jaga: r === PENJAGA ? s.jagaLalu : null }
     };
-    if (tamat) v.buka = { peran: s.peran, riwayat: s.riwayat.map(function (h) { return { hari: h.hari, ketuk: h.ketuk, sasaran: h.sasaran }; }), jeli: jeli(s) };
+    if (tamat) v.buka = { peran: s.peran, riwayat: s.riwayat };
     return v;
   }
 

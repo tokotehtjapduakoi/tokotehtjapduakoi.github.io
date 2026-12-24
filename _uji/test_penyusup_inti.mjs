@@ -61,6 +61,10 @@ test("tampilan latihan tidak memuat peran orang lain sebelum tamat", () => {
   assert.equal(v.buka, undefined); assert.deepEqual(v.rahasia, { peran: 0, teman: [], cicip: [], jaga: null });
   assert.deepEqual(I.tampil(s, 2, []).rahasia.peran, 2);
 });
+test("ringkasan latihan sesudah tamat lengkap: korban, sasaran, suara, yang pulang, peran", () => {
+  const s = meja([K, P, C, J, K, K], "malam"); semua(s, [1, 4, 1, 5, 1, 1]); I.tutup(s); s.fase = "pilih"; semua(s, [1, 0, 1, 1, undefined, 1]); I.tutup(s); const v = I.tampil(s, 0, []);
+  assert.deepEqual([v.buka.riwayat[0].korban, v.buka.riwayat[0].sasaran, v.buka.riwayat[0].pulang, v.buka.riwayat[0].suara[0]], [4, 4, 1, 1]); assert.deepEqual(I.jeli(s)[0], [1, 1]);
+});
 test("simulasi: tiap jumlah orang, kedua pihak menang 45 sampai 55 persen", () => {
   const N = +(process.env.SIMULASI || 4000), hasil = {}, longgar = 150 / Math.sqrt(N); // 3 simpangan baku
   for (let n = 5; n <= 10; n++) { let kru = 0, hari = 0; for (let i = 0; i < N; i++) { const s = I.simulasi(n, acak(i * 7 + n)); assert.ok(s.menang); kru += s.menang === "kru"; hari += s.hari; } hasil[n] = [+(kru / N * 100).toFixed(1), +(hari / N).toFixed(1)]; }
