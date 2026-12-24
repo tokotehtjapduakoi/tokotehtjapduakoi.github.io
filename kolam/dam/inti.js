@@ -75,6 +75,16 @@
     for (const x of langkah) if (!Number.isInteger(x) || x < 0 || x > 4095 || !jalan(s, x >> 6, x & 63).ok) return null;
     return s;
   }
+  // Main jarak jauh: isi pesan teman tidak dipercaya. Satu langkah (dari*64 + ke) hanya diterima saat giliran dia dan kalau sah.
+  function langkahTeman(s, x, aku) {
+    if (!Number.isInteger(x) || s.giliran === aku) return null;
+    return langkahSah(s).find((m) => m.dari * 64 + m.ke === x) || null;
+  }
+  // Daftar langkah teman: harus sah, lebih panjang, dan meneruskan daftarku (yang sudah terjadi tidak boleh berubah). Selain itu null.
+  function teruskan(s, daftar) {
+    const t = dariLangkah(daftar);
+    return t && t.langkah.length > s.langkah.length && s.langkah.every((x, i) => t.langkah[i] === x) ? t : null;
+  }
   // Batalkan satu giliran penuh (makan beruntun ikut batal). Dengan "aku": buang dulu balasan lawan, jadi kembali ke giliranku.
   function urungkan(s, aku) {
     const L = s.langkah.slice(), O = s.oleh.slice();
@@ -128,7 +138,7 @@
     return pilih(terbaik);
   }
 
-  const api = { CONFIG, pemilik, raja, baru, hitung, gerak, langkahSah, jalan, dariLangkah, urungkan, nilai, langkahKomputer };
+  const api = { CONFIG, pemilik, raja, baru, hitung, gerak, langkahSah, jalan, dariLangkah, langkahTeman, teruskan, urungkan, nilai, langkahKomputer };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DamInti = api;
 })(typeof window !== "undefined" ? window : globalThis);
