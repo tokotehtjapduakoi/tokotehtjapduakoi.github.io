@@ -205,3 +205,14 @@ test("dadu: rng berbiji selalu sama, hasil 1..6", () => {
   for (let k = 0; k < 200; k++) { const d = L.dadu(a); assert.equal(d, L.dadu(b)); assert.ok(d >= 1 && d <= 6); }
   for (let k = 0; k < 200; k++) { const d = L.daduAcak(); assert.ok(d >= 1 && d <= 6); }
 });
+
+test("daring: langkah berupa angka (1-6 dadu, 10-13 bidak), diperiksa aturan; niat tidak bisa memilih dadu sendiri", () => {
+  const A = L.daring, s = A.mulai(3); assert.equal(A.giliran(s), 0);
+  const t = A.langkah(s, 6); assert.equal(t.dadu, 6); assert.equal(A.langkah(t, 12).pemain[0].bidak[2], 0);
+  for (const x of [0, 7, 1.5, "6", null, 10]) assert.throws(() => A.langkah(s, x));
+  for (const x of [9, 14, "10", 3]) assert.throws(() => A.langkah(t, x));
+  for (let i = 0; i < 50; i++) { const d = A.niat(s, "lempar"); assert.ok(d >= 1 && d <= 6); }
+  for (const x of [6, "x", 10, null]) assert.equal(A.niat(s, x), null);
+  assert.equal(A.niat(t, 11), 11); assert.equal(A.niat(t, "lempar"), null); assert.equal(A.niat(t, 14), null);
+  let g = s, n = 0; while (A.giliran(g) >= 0) { g = A.langkah(g, A.otomatis(g)); assert.ok(++n < 5000); } assert.ok(g.selesai);
+});
