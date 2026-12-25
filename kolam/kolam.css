@@ -637,7 +637,7 @@ h1,h2{font-family:var(--f-display);letter-spacing:.02em}
 .ringkas.redup::after{opacity:.55;animation:none}
 .ringkas.redup .ringkas-daftar li:not(.buka):nth-last-child(-n+1){z-index:3}
 /* 9. tanda BARU + album mini */
-.baru{position:absolute;top:2px;left:50%;translate:-50% 0;z-index:3;font:700 11px var(--f-display);font-style:normal;letter-spacing:.08em;background:#B3262E;color:#fff;padding:2px 8px;border-radius:999px;opacity:0;transition:opacity .3s .3s}
+.ringkas-daftar .baru{position:absolute;top:2px;left:50%;translate:-50% 0;z-index:3;font:700 11px var(--f-display);font-style:normal;letter-spacing:.08em;background:#B3262E;color:#fff;padding:2px 8px;border-radius:999px;opacity:0;transition:opacity .3s .3s}
 li.buka .baru{opacity:1}
 .album-mini{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:10px auto 4px;width:100%;max-width:340px}
 .album-mini i{aspect-ratio:3/4;border-radius:3px;border:1.5px solid rgba(255,255,255,.35)}
