@@ -482,9 +482,11 @@ function vAjak(){const R=S.ref;if(!R.code)return "";/* database belum diperbarui
   <a class="btn" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink(`Halo Toko Teh Tjap Dua Koi! Aku sudah posting & tag @tokoteh.tjapduakoi.\nAkun Kolam Koi: ${kontakTeks()}\nNota belanja: \nLink postingan: \nAku pilih: es teh gratis / 1 tarikan kartu`)}">Kirim bukti lewat WhatsApp</a>${S.postToday?`<p class="small" style="color:var(--koi)">Bonus posting hari ini sudah kamu terima.</p>`:""}</section>`}
 function waitRows(){return S.wait.map((w,i)=>w.nota&&!legacy?"":`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b style="font-family:var(--f-mono)">${esc(w.kode||w.nota)}</b>${w.total?`<div class="small muted">${rp(w.total)}</div>`:""}</div><div class="row" style="gap:6px"><button type="button" class="btn sm" data-w="${i}">Cek lagi</button><button type="button" class="btn sm ghost" data-x="${i}" aria-label="Hapus ${esc(w.kode||w.nota)}">Hapus kode</button></div></div>`).join("")}
 // Tab Game: satu kartu Mahjong Koi, diketuk -> pilih main sendiri (mahjong/) atau ber-4 (mahjong4/). Tab Foto: iPadBooth (pemilik 17 Des).
-const vGame=()=>header()+`<section class="card info"><h2>Game</h2><p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>`+(window.RakGame?RakGame.html(vMahjong(),sb):vMahjong());
+const vGame=()=>header()+`<section class="card info"><h2>Game</h2><p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>`+(window.TiketMain?`<div id="wadah-tiket"></div>`:"")+(window.RakGame?RakGame.html(vMahjong(),sb):vMahjong());
+const bindGame=()=>{if(window.TiketMain)TiketMain.pasang($("wadah-tiket"),rpc,toast,errMsg)};
+const tabAwal=()=>window.TiketMain&&TiketMain.tertunda()?"game":"tarik"; // tautan tiket dibuka sebelum masuk akun: sesudah masuk langsung ke kotak tukarnya
 /* Tamu belum daftar yang datang dari panah kembali sebuah game: tetap melihat rak game, bukan langsung formulir daftar. Mahjong butuh akun, jadi tidak ikut. */
-const vGameTamu=()=>top(`<p class="hi">Main dulu, daftar belakangan.</p>`)+`<section class="card info"><h2>Game</h2><p class="small muted">Main gratis, tanpa taruhan. Daftar kalau mau kumpul poin dan kartu koi dari notamu.</p><button type="button" class="btn" id="tamu-daftar">Daftar gratis</button></section>`+RakGame.html("",sb);
+const vGameTamu=()=>top(`<p class="hi">Main dulu, daftar belakangan.</p>`)+`<section class="card info"><h2>Game</h2><p class="small muted">Main gratis, tanpa taruhan. ${window.TiketMain&&TiketMain.tertunda()?"<b>Tiket Main-mu sudah tersimpan.</b> Daftar atau masuk dulu, lalu tukar di sini.":"Daftar kalau mau kumpul poin dan kartu koi dari notamu."}</p><button type="button" class="btn" id="tamu-daftar">Daftar gratis</button></section>`+RakGame.html("",sb);
 const vMahjong=()=>`<details class="card mj-pilih"><summary class="kartu-aksi"><div><h3>Mahjong Koi</h3><p class="small muted">Cocokkan ubin sendirian, atau main bareng teman member.</p></div><span class="btn" aria-hidden="true">Main Mahjong Koi</span></summary>
   <div class="mj-mode"><a class="btn gold" href="mahjong/">Main sendiri</a><a class="btn ghost" href="mahjong4/">Main ber-4</a></div></details>`;
 const vFoto=()=>header()+vBooth();
@@ -977,7 +979,7 @@ async function mintaKode(){let r;
 async function selesaiMasuk(d){phone=draf.email;let ok=await loadMe();
   if(!ok&&draf.nama){await rpc("kk_daftar_email",{p:{nama_lengkap:draf.nama,panggilan:draf.panggilan,wa:draf.wa,ref:URL_REF||""}});ok=await loadMe()}
   if(!ok){langkah="nama";authMode="daftar";render();return}
-  langkah="isi";draf.google=false;if(pulang())return;tab="tarik";if(!kodeTertunda())G.centang();if(d||draf.nama)toast("Selamat datang di Kolam Koi, "+S.name+"!"+(S.ref.by?` Kamu diajak ${S.ref.by}.`:""));
+  langkah="isi";draf.google=false;if(pulang())return;tab=tabAwal();if(!kodeTertunda())G.centang();if(d||draf.nama)toast("Selamat datang di Kolam Koi, "+S.name+"!"+(S.ref.by?` Kamu diajak ${S.ref.by}.`:""));
   if(URL_REF)history.replaceState(null,"",location.pathname);render();setTimeout(klaimTertunda,0)}
 function bindEmail(){const d=authMode==="daftar";ikatNama();
   const ef=$("ef");if(ef){const em=$("em"),bt=$("em-bantu");
@@ -1031,7 +1033,7 @@ function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=(
       if(res.error){if(/invalid login|credentials/i.test(res.error.message))throw new Error("Nomor HP atau PIN salah.");if(/not confirmed/i.test(res.error.message))throw new Error("Akun belum aktif. Chat toko lewat WhatsApp, ya.");throw res.error}
       phone=p;const ok=await loadMe();if(!ok){await sb.auth.signOut();throw new Error("Akun ini bukan akun member.")}
       if(pulang())return;
-      tab="tarik";if(!kodeTertunda())G.centang();if(d)toast("Selamat datang di Kolam Koi, "+nk+"!"+(S.ref.by?` Kamu diajak ${S.ref.by}.`:""));if(URL_REF)history.replaceState(null,"",location.pathname);render();setTimeout(klaimTertunda,0)}
+      tab=tabAwal();if(!kodeTertunda())G.centang();if(d)toast("Selamat datang di Kolam Koi, "+nk+"!"+(S.ref.by?` Kamu diajak ${S.ref.by}.`:""));if(URL_REF)history.replaceState(null,"",location.pathname);render();setTimeout(klaimTertunda,0)}
     catch(err){toast(errMsg(err));G.goyang($("af"))}finally{busy=false;if(ab.isConnected){ab.disabled=false;ab.textContent=d?"Buat akun":"Masuk ke kolam"}}})}
 
 /* ===== foto dari galeri ===== */
@@ -1217,7 +1219,7 @@ function render(){nav();if(!sb){$("app").innerHTML=vClosed();return}
   if(!S&&tab==="game"&&window.RakGame){$("app").innerHTML=vGameTamu();$("tamu-daftar").onclick=()=>{tab="tarik";authMode="daftar";render();scrollTo(0,0)};airHero();return}
   if(!S){$("app").innerHTML=vAuth();bindAuth();airHero();return}
   const v={game:vGame,foto:vFoto,tarik:vTarik,kolam:vKolam,tukar:vTukar,peringkat:vPeringkat,akun:vAkun}[tab]();$("app").innerHTML=v;gerakTab();
-  ({foto:bindFoto,tarik:bindTarik,tukar:bindTukar,peringkat:bindPeringkat,akun:bindAkun,kolam:startPond}[tab]||(()=>{}))();ikatDompet();airHero()}
+  ({game:bindGame,foto:bindFoto,tarik:bindTarik,tukar:bindTukar,peringkat:bindPeringkat,akun:bindAkun,kolam:startPond}[tab]||(()=>{}))();ikatDompet();airHero()}
 
 /* Sesi tersimpan -> muat data member. Gagal (sinyal lemah/putus): tampil kartu "Coba lagi", bukan layar masuk. */
 let gagalMuat=null;
@@ -1228,6 +1230,7 @@ async function masukAwal(){gagalMuat=null;
   catch(e){gagalMuat=errMsg(e);toast(gagalMuat)}}
 function vGagalMuat(){return top()+`<section class="card"><h2>Kolam belum termuat</h2><p class="muted">${esc(gagalMuat)}</p><p class="small muted">Kartu dan poinmu aman di server.</p><button type="button" class="btn gold" id="ulang-muat">Muat ulang kolam</button></section>`}
 async function boot(){
+  if(window.TiketMain&&TiketMain.dariTautan()){tab="game";authMode="daftar"}
   simpanKodeUrl();if(kodeTertunda()&&!URL_REF)authMode="daftar"; // scan struk: kemungkinan besar belum member
   if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}
   sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-auth",detectSessionInUrl:false},...(window.Gerak?{global:{fetch:Gerak.fetchBatas(20000)}}:{})}); // batas waktu jaringan: "Sinyal lemah, coba lagi."

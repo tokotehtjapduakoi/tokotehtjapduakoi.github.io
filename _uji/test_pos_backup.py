@@ -1,4 +1,4 @@
-"""Backup: semua tabel pos_* dan kk_* sebagai JSON, hanya pemilik (aal2) atau kunci service; tercatat untuk pengingat."""
+"""Backup: semua tabel public sebagai JSON, hanya pemilik (aal2) atau kunci service; tercatat untuk pengingat."""
 import json
 
 import pytest
@@ -31,3 +31,18 @@ def test_backup_hanya_pemilik(db, toko):
     for siapa in (toko.kasir, {**toko.pemilik, "aal": "aal1"}):
         with pytest.raises(SqlError, match="Khusus pemilik"):
             db.sql("select pos_backup()", sebagai=siapa)
+
+
+def test_backup_semua_tabel_dan_bisa_dibaca_balik(db, toko):
+    """Tabel baru apa pun ikut tersimpan, dan isi cadangannya bisa dibentuk lagi menjadi baris tabel yang sama."""
+    toko.checkout(toko.payload())
+    db.sql("insert into keu_settings default values on conflict do nothing")
+    tabel = json.loads(db.sql("select pos_backup()", sebagai=toko.pemilik)[0][0])["tables"]
+    ada = {b[0] for b in db.sql("select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'")}
+    assert set(tabel) == ada
+    assert {"keu_settings", "booth_sessions", "cb_barang", "mj_settings"} <= ada
+    for t in ("keu_settings", "pos_notas", "pos_nota_lines", "pos_items", "cb_barang", "kk_staff"):
+        isi = json.dumps(tabel[t]).replace("$bk$", "")
+        beda = db.sql(f"""select count(*) from (select to_jsonb(a) from public.{t} a except
+            select to_jsonb(b) from jsonb_populate_recordset(null::public.{t}, $bk${isi}$bk$::jsonb) b) x""")[0][0]
+        assert tabel[t] and int(beda) == 0, t

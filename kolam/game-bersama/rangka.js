@@ -190,7 +190,7 @@
     var J = g.GameJatah; if (!J) return Promise.resolve(true);
     return J.pakai(id).then(function (h) {
       if (h.boleh) { J.tandai(id); kabarNota("gm-mulai", h.sampai); return true; }
-      return tanya("Main gratis game ini sudah habis untuk hari ini. Besok terisi lagi. Mau main terus hari ini? Belanja di Toko Teh Tjap Dua Koi, klaim notanya di Kolam Koi, lalu semua game bebas dimainkan 24 jam.", "Buka Kolam Koi", "Nanti saja")
+      return tanya("Main gratis game ini sudah habis untuk hari ini. Besok terisi lagi. Mau main terus hari ini? Klaim nota belanjamu atau tukar Tiket Main di Kolam Koi, lalu semua game bebas dimainkan 24 jam.", "Buka Kolam Koi", "Nanti saja")
         .then(function (ya) { if (ya) g.location.href = "../"; return false; });
     }, function () { return true; });
   }
