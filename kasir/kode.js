@@ -52,7 +52,14 @@ function daftarLatihan(items,recipes){const R=recipes||{},out=[];
 // Stok kasir dimuat di latar: gambar ulang layar hanya bila datanya berubah, daftar menu sedang tampil, dan kru tidak sedang mengetik
 // (gambar ulang di tengah form Buka/Tutup toko menghapus isian kru).
 function perluGambarStok(lama,baru,o){return !!(o&&o.adaMenu&&!o.mengetik)&&JSON.stringify(lama)!==JSON.stringify(baru)}
-const K={buat,tampil,normal,urlKlaim,urlNota,linkWaPelanggan,qrSvg,teksNotaToko,linkWaToko,waNomorAda,rp,antrean,nominalCepat,lencanaMenu,teksResep,daftarLatihan,perluGambarStok};
+// Perpanjang malam ini (pos_malam_ini): jam WITA "02.00", tengah malam ditulis "24.00" seperti cara toko menyebutnya.
+const jamMalam=t=>{const s=new Date(new Date(t).getTime()+8*36e5).toISOString().slice(11,16).replace(":",".");return s==="00.00"?"24.00":s};
+// Pilihan jam untuk kru yang dicentang: tambah = satu jam sesudah jam selesai paling malam; pilihan = jam bulat sesudah jadwal, maks 6.
+function pilihanMalam(orang,batas,kini){const J=36e5,b=new Date(batas).getTime(),ms=t=>t?new Date(t).getTime():0,bulat=t=>Math.floor(t/J)*J;
+  const jadwal=Math.max(0,...orang.map(o=>ms(o.jadwal_sampai)))||bulat(kini),akhir=Math.max(jadwal,...orang.map(o=>ms(o.sampai)));
+  const pilihan=[];for(let t=bulat(jadwal)+J;t<=b&&pilihan.length<6;t+=J)pilihan.push(new Date(t).toISOString());
+  const t=bulat(akhir)+J;return {tambah:t<=b?new Date(t).toISOString():null,pilihan}}
+const K={jamMalam,pilihanMalam,buat,tampil,normal,urlKlaim,urlNota,linkWaPelanggan,qrSvg,teksNotaToko,linkWaToko,waNomorAda,rp,antrean,nominalCepat,lencanaMenu,teksResep,daftarLatihan,perluGambarStok};
 g.KasirKode=K;
 if(typeof module==="object"&&module.exports)module.exports=K;
 })(typeof globalThis!=="undefined"?globalThis:window);

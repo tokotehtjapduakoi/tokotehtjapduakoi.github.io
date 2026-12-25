@@ -310,7 +310,7 @@ async function notaLangsung(sql, umur, total, kind = "tunai", status = "lunas") 
     values (gen_random_uuid(), 'U' || floor(random() * 1e9)::text, $1, 'dev-uji', $2, now() - $3::interval, $4, $4, $4,
             (select id from pos_pay_methods where kind = $5 limit 1), 'f' || random()::text, $6)`, [s.cashier, s.id, umur, total, kind, status]);
 }
-const hariWita = (geser = 0) => new Date(Date.now() + 8 * 3600e3 + geser * 86400e3).toISOString().slice(0, 10);
+const hariWita = (geser = 0) => new Date(Date.now() + 2 * 3600e3 + geser * 86400e3).toISOString().slice(0, 10);
 
 test("laporan rentang: saklar Harian | Rentang, tombol cepat, rentang sendiri, diingat", () => lingkungan(async ({ server, browser, sql }) => {
   await notaLangsung(sql, "1 second", 30000);
@@ -372,5 +372,31 @@ test("laporan rentang: saklar Harian | Rentang, tombol cepat, rentang sendiri, d
   await mode("Harian").click();
   await page.locator("#lap-omzet", { hasText: "Rp30.000" }).waitFor();
   assert.equal(await page.locator("#rg-omzet").count(), 0);
+  await context.close();
+}));
+
+test("perpanjang malam ini: tambah 1 jam dua kali, pilih jam, batalkan; kru hanya melihat jamnya", () => lingkungan(async ({ server, browser, sql }) => {
+  // jadwal 06.01-06.30 hari toko ini supaya pilihan jamnya sama kapan pun uji dijalankan
+  await sql.query("insert into pos_schedule(day, user_id, start_time, end_time) select pos__hari(now()), user_id, '06:01', '06:30' from kk_staff where name = 'Ocha'");
+  await sql.query("insert into pos_attendance(user_id, kind, at, photo_path) select user_id, 'masuk', now(), 'uji' from kk_staff where name = 'Ocha'");
+  const { context, page } = await pemilikMasuk(browser, server);
+  await tab(page, "Setujui").click();
+  const kartu = page.locator("#malam");
+  await kartu.getByRole("button", { name: "Tambah 1 jam (sampai 07.00)" }).click();
+  await kartu.getByRole("button", { name: "Tambah 1 jam (sampai 08.00)" }).click();
+  await kartu.getByText("Ocha boleh sampai 08.00.").waitFor();
+  const jam = async () => (await sql.query("select to_char(sampai at time zone 'Asia/Makassar', 'HH24.MI') j from pos_perpanjang")).rows.map((r) => r.j);
+  assert.deepEqual(await jam(), ["08.00"]);
+  await kartu.getByRole("button", { name: "10.00", exact: true }).click();
+  await kartu.getByText("Ocha boleh sampai 10.00.").waitFor();
+  assert.equal(await kartu.getByRole("button", { name: "10.00", exact: true }).getAttribute("aria-pressed"), "true");
+  const k = await bukaHalaman(browser, server);
+  await siapJual(k.page, k.buka, server);
+  await k.page.getByText("Malam ini sampai 10.00").first().waitFor();
+  assert.equal(await k.page.locator("#malam").count(), 0);
+  await k.context.close();
+  await kartu.getByRole("button", { name: "Batalkan perpanjangan" }).click();
+  await kartu.getByText("Perpanjangan Ocha dibatalkan.").waitFor();
+  assert.deepEqual(await jam(), []);
   await context.close();
 }));

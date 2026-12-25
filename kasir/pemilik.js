@@ -12,6 +12,7 @@ const ST=()=>window.KasirStok; // tab Stok (stok.js)
 const P0=()=>({
   lap:{mode:"harian",day:null,data:null,memuat:false,galat:"",rg:{dari:"",sampai:"",data:null,memuat:false,galat:""}},
   set:{void:[],tahan:[],dev:[],keluar:[],lembur:[],libur:[],tester:[],memuat:false,galat:"",yakin:null,hasil:[],foto:{}},
+  mlm:{data:null,lepas:null,sibuk:false,galat:"",kabar:""},
   atur:{sec:"menu",cat:null,devs:[],cab:null,memuat:false,galat:"",yakin:null},
   kas:K0(),
   mfa:{tahap:null,faktor:null,enroll:null,kode:"",pesan:"",sibuk:false},
@@ -75,7 +76,7 @@ function peringatan(d){const w=[];
   for(const v of d.voids||[])w.push(`Nota <s class="coret">${esc(v.no)}</s> dibatalkan (${rp(v.total)}). Alasan: ${esc(v.reason)}. Diajukan ${esc(v.by||"-")}, disetujui ${esc(v.approved_by||"-")}.`);
   if(d.test_notas&&d.test_notas.count>0)w.push(`${esc(d.test_notas.count)} nota UJI (latihan, ${rp(d.test_notas.total)}) tidak dihitung di laporan ini.`);
   // pengingat backup hanya di laporan hari ini (WITA), bukan saat melihat tanggal lama
-  if(d.last_backup_at!==undefined&&String(d.day)===new Date(Date.now()+8*36e5).toISOString().slice(0,10)&&(!d.last_backup_at||Date.now()-new Date(d.last_backup_at).getTime()>7*864e5))
+  if(d.last_backup_at!==undefined&&String(d.day)===new Date(Date.now()+2*36e5).toISOString().slice(0,10)&&(!d.last_backup_at||Date.now()-new Date(d.last_backup_at).getTime()>7*864e5))
     w.push(`Belum backup ${d.last_backup_at?"lebih dari 7 hari":"sama sekali"}. Buka Atur → Backup → Unduh backup sekarang.`);
   if(d.pending_voids>0)w.push(`${esc(d.pending_voids)} pengajuan batal menunggu keputusanmu di tab Setujui.`);
   for(const m of (d.offline&&d.offline.mismatch)||[])w.push(`Nota offline ${esc(m.no)} beda harga: di HP ${rp(m.total)}, hitungan server ${rp(m.server_total)}.`);
@@ -152,7 +153,7 @@ const BUKA={};
 const grup=(id,judul,ket,isi)=>isi.trim()?`<details class="grup" data-grup="${id}"${BUKA[id]?" open":""}><summary><span>${judul}<span class="small muted">${ket}</span></span></summary>${isi}</details>`:"";
 function vHarian(){const L=P.lap,d=L.data;
   const pilih=`<label for="lap-hari">Tanggal<input id="lap-hari" type="date" value="${esc(L.day||"")}"></label>`;
-  const kepala=`<section class="card"><div class="head"><h2>Laporan</h2><button type="button" class="btn sm ghost" id="lap-muat"${L.memuat?" disabled":""}>Muat ulang</button></div><p class="small muted bantu">Pilih tanggal. Paling atas: uang masuk dan hal yang perlu dicek. Bagian lain ada di Lihat lebih banyak.</p>${saklar()}${pilih}
+  const kepala=`<section class="card"><div class="head"><h2>Laporan</h2><button type="button" class="btn sm ghost" id="lap-muat"${L.memuat?" disabled":""}>Muat ulang</button></div><p class="small muted bantu">Pilih tanggal. Paling atas: uang masuk dan hal yang perlu dicek. Bagian lain ada di Lihat lebih banyak. Satu hari = jam 06.00 sampai 06.00 besoknya.</p>${saklar()}${pilih}
     ${L.galat?`<p class="err" role="alert">${esc(L.galat)}</p>`:""}</section>`;
   if(!d)return kepala+(L.memuat?A.kerangka(4):"");
   const w=peringatan(d);
@@ -215,7 +216,8 @@ const tgl=s=>new Date(s+"T00:00:00Z");
 const iso=d=>d.toISOString().slice(0,10);
 const geser=(s,n)=>{const d=tgl(s);d.setUTCDate(d.getUTCDate()+n);return iso(d)};
 const hariWita=iso=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Makassar",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(iso));
-const hariIni=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Makassar",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+// Hari toko berganti jam 06.00 WITA (sama dengan pos__jam_ganti di server): lewat tengah malam masih malam kerja itu.
+const hariIni=()=>hariIniWita();
 const awalBulan=(s,n=0)=>{const d=tgl(s.slice(0,8)+"01");d.setUTCMonth(d.getUTCMonth()+n);return iso(d)};
 const CEPAT=[["7h","7 hari",t=>[geser(t,-6),t]],["ini","Bulan ini",t=>[awalBulan(t),t]],
   ["lalu","Bulan lalu",t=>[awalBulan(t,-1),geser(awalBulan(t),-1)]],["3b","3 bulan",t=>[awalBulan(t,-2),t]]];
@@ -331,7 +333,7 @@ async function unduhNota(){const R=P.lap.rg;R.unduh=true;segar("laporan");
   R.unduh=false;segar("laporan")}
 /* ---------- Atur → Karyawan (SDM, Tahap 19): gaji dari jadwal, lembur disetujui, bonus omzet, ringkasan kru,
    pola jadwal mingguan, kalender 7 hari semua kru, setelan SDM. Tidak ada kasbon (keputusan pemilik 30 Nov & 10 Des). ---------- */
-const hariIniWita=()=>new Date(Date.now()+8*36e5).toISOString().slice(0,10);
+const hariIniWita=()=>new Date(Date.now()+2*36e5).toISOString().slice(0,10);
 const geserTgl=(s,n)=>{const d=new Date(s+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const HARI=["Sen","Sel","Rab","Kam","Jum","Sab","Min"];
 const dowIso=s=>((new Date(s+"T00:00:00Z").getUTCDay()+6)%7)+1;
@@ -393,7 +395,7 @@ function slip(s){return `Slip gaji Tjap Dua Koi\n${s.name||"-"}\n${KY.dari} s/d 
 function vKaryawan(){const d=KY.data;if(!d&&!KY.sibuk&&!KY.galat)setTimeout(muatKaryawan,0);
   const kepala=`<section class="card"><h3>Karyawan</h3><div class="aksi2"><label for="ky-dari">Dari<input id="ky-dari" type="date" value="${esc(KY.dari)}"></label>
     <label for="ky-sampai">Sampai<input id="ky-sampai" type="date" value="${esc(KY.sampai)}"></label></div>
-    ${KY.galat?`<p class="err" role="alert">${esc(KY.galat)}</p>`:""}<p class="small muted">Kru bergaji bulanan dibayar penuh untuk sebulan penuh; rentang sebagian dibagi rata per hari. Kru lain dibayar = jam absen yang jatuh di dalam jadwal × upah per jam. Jam di luar jadwal baru dibayar kalau kamu setujui di tab Setujui (sampai ${d?esc(d.settings.lembur_jam_normal):8} jam/hari upah biasa, di atasnya ${d?rp(d.settings.lembur_rate):"Rp5.000"}/jam). Bonus omzet dibagi menurut jam kerja hari itu.</p></section>`;
+    ${KY.galat?`<p class="err" role="alert">${esc(KY.galat)}</p>`:""}<p class="small muted">Kru bergaji bulanan dibayar penuh untuk sebulan penuh; rentang sebagian dibagi rata per hari. Kru lain dibayar = jam absen yang jatuh di dalam jadwal × upah per jam. Jam di luar jadwal baru dibayar kalau malam itu kamu perpanjang atau kamu setujui di tab Setujui (sampai ${d?esc(d.settings.lembur_jam_normal):8} jam/hari upah biasa, di atasnya ${d?rp(d.settings.lembur_rate):"Rp5.000"}/jam). Bonus omzet dibagi menurut jam kerja hari itu.</p></section>`;
   if(!d)return kepala+(KY.sibuk?A.kerangka(3):"");
   const st=d.settings,adaBonus=d.bonus_days.filter(b=>b.pool>0);
   const bonus=`<section class="card" id="bonus-hari"><h3>Bonus omzet</h3>${baris("Skema",st.bonus_on?(st.bonus_mode==="lompat"?`≥ ${rp(st.bonus_t1)} ${esc(st.bonus_p1)}%, ≥ ${rp(st.bonus_t2)} ${esc(st.bonus_p2)}% dari omzet`:`${esc(st.bonus_p1)}% dari kelebihan di atas ${rp(st.bonus_t1)}, ${esc(st.bonus_p2)}% di atas ${rp(st.bonus_t2)}`):"mati")}
@@ -686,6 +688,7 @@ async function muatSetuju(){const T=P.set;T.memuat=true;T.galat="";
   try{[T.void,T.tahan,T.dev,T.keluar,T.lembur,T.libur]=await Promise.all([A.rpc("pos_void_pending"),A.rpc("pos_held_list"),A.rpc("pos_devices_list"),A.rpc("pos_cash_expense_pending"),
       A.rpc("pos_overtime_pending"),A.rpc("pos_leave_list")]);T.dev=T.dev.filter(d=>d.status==="pending");
     T.tester=await A.rpc("pos_waste_request_list").catch(()=>[]);
+    P.mlm.data=await A.rpc("pos_malam_ini").catch(()=>null);
     if(T.dev.length)await muatCabang();
     T.koreksi=((await A.rpc("pos_absen_koreksi_list").catch(()=>null))||{}).menunggu||[];
     hitungBadge();fotoSemua()}
@@ -765,9 +768,34 @@ function vDev(d,tolak){return `<div class="baris${d.id===S.device?" hp-ini":""}"
   <div class="small muted kode">${esc(devKode(d.id))}${d.requested_at?` · didaftarkan ${esc(A.waktuHP(d.requested_at))}`:""}</div></div>${tolak}</div>`}
 // HP yang sedang dipegang selalu di paling atas.
 const hpDulu=l=>[...l].sort((a,b)=>(b.id===S.device)-(a.id===S.device));
+// Perpanjang malam ini: jadwal asli tetap; jam di sini = izin lembur, dibayar menurut absen pulang dan paling lama sampai jam itu.
+const JM=KasirKode.jamMalam;
+const malamCentang=()=>{const M=P.mlm;return M.data.orang.filter(o=>M.lepas?!M.lepas.has(o.user_id):o.status!=="pulang")};
+function vMalam(){const M=P.mlm,d=M.data;if(!d||!d.orang||!d.orang.length)return "";
+  const ya=malamCentang(),{tambah,pilihan}=KasirKode.pilihanMalam(ya,d.batas,Date.now()),mati=M.sibuk||!ya.length?" disabled":"";
+  const kini=ya.length&&ya.every(o=>o.sampai===ya[0].sampai)?ya[0].sampai:null;
+  return `<section class="card" id="malam"><div class="head"><h2>Perpanjang malam ini</h2></div>
+  <p class="small muted">Lembur dibayar menurut absen pulang, paling lama sampai jam yang kamu pilih. Jadwal asli tidak berubah.</p>
+  <div class="malam-kru">${d.orang.map(o=>`<label class="cek"><input type="checkbox" data-malam-kru="${esc(o.user_id)}"${ya.includes(o)?" checked":""}><span>${esc(o.name||"-")}</span>
+    <span class="malam-jam">${o.sampai?`sampai <b>${JM(o.sampai)}</b>`:o.status==="pulang"?`pulang ${JM(o.pulang_at)}`:o.jadwal_sampai?`jadwal ${JM(o.jadwal_sampai)}`:"tanpa jadwal"}</span></label>`).join("")}</div>
+  ${M.galat?`<p class="err" role="alert">${esc(M.galat)}</p>`:""}
+  ${tambah?`<button type="button" class="btn" data-malam="${tambah}"${mati}>${M.sibuk?"Menyimpan...":`Tambah 1 jam (sampai ${JM(tambah)})`}</button>`:""}
+  ${ya.length?`<div class="malam-pilih" role="group" aria-label="Pilih jam selesai">${pilihan.map(t=>`<button type="button" data-malam="${t}" aria-pressed="${!!kini&&+new Date(kini)===+new Date(t)}"${mati}>${JM(t)}</button>`).join("")}</div>`:`<p class="small muted">Centang kru yang diperpanjang.</p>`}
+  <p class="small" role="status" id="malam-kabar">${esc(M.kabar)}</p>
+  ${ya.some(o=>o.sampai)?`<button type="button" class="btn ghost" data-malam=""${mati}>Batalkan perpanjangan</button>`:""}</section>`}
+async function simpanMalam(sampai){const M=P.mlm,ya=malamCentang();if(M.sibuk||!ya.length)return;M.sibuk=true;M.galat="";M.kabar="";A.render();
+  try{M.data=await A.rpc("pos_perpanjang_set",{p_users:ya.map(o=>o.user_id),p_sampai:sampai||null});
+    const nama=ya.map(o=>o.name||"-").join(", ");M.kabar=sampai?`${nama} boleh sampai ${JM(sampai)}.`:`Perpanjangan ${nama} dibatalkan.`}
+  catch(e){M.galat=A.errMsg(e)}
+  M.sibuk=false;A.render()}
+function bindMalam(){document.querySelectorAll("[data-malam]").forEach(b=>b.onclick=()=>simpanMalam(b.dataset.malam));
+  document.querySelectorAll("[data-malam-kru]").forEach(c=>c.onchange=()=>{const M=P.mlm;
+    M.lepas=M.lepas||new Set(M.data.orang.filter(o=>o.status==="pulang").map(o=>o.user_id));
+    M.lepas[c.checked?"delete":"add"](c.dataset.malamKru);M.kabar="";A.render()})}
 function vSetuju(){const T=P.set;
   return `<section class="card"><div class="head"><h2>Setujui</h2><button type="button" class="btn sm ghost" id="set-muat"${T.memuat?" disabled":""}>Muat ulang</button></div><p class="small muted bantu">Hal yang menunggu keputusanmu: batal nota, pengeluaran kasir, lembur, libur, HP baru. Angka merah di tab = jumlah yang menunggu.</p>
   ${T.galat?`<p class="err" role="alert">${esc(T.galat)}</p>`:""}</section>
+  ${vMalam()}
   ${T.hasil.map(h=>`<section class="card hasil" role="status"><p><b>${esc(h.teks)}</b></p>${h.hilang&&h.hilang.length?`<p class="warn" id="kartu-hilang">Kartu sudah tidak ada di inventori member: ${esc(h.hilang.join(", "))}. Periksa manual.</p>`:""}</section>`).join("")}
   <h3>Pengajuan batal (${T.void.length})</h3>${T.void.length?T.void.map(vVoid).join(""):(T.memuat?A.kerangka(2):`<p class="muted">Tidak ada pengajuan.</p>`)}
   ${T.tahan.length?`<h3>Nota ditahan (${T.tahan.length})</h3>${T.tahan.map(vTahan).join("")}`:""}
@@ -792,7 +820,7 @@ async function putusDev(id,setuju){const pil=$("sc-"+id),cab=pil?Number(pil.valu
 async function putusSdm(fn,args,teks){const T=P.set;
   try{await A.rpc(fn,args);T.hasil.unshift({teks});T.hasil=T.hasil.slice(0,5);T.yakin=null;KY.data=null;await muatSetuju()}
   catch(e){T.galat=A.errMsg(e);T.yakin=null;A.render()}}
-function bindSetuju(){const m=$("set-muat");if(m)m.onclick=()=>muatSetuju();bindCabangPilih();
+function bindSetuju(){const m=$("set-muat");if(m)m.onclick=()=>muatSetuju();bindCabangPilih();bindMalam();
   document.querySelectorAll("[data-lembur]").forEach(b=>b.onclick=()=>{const k=`o${b.dataset.lembur}${b.dataset.hari}`,setuju=b.dataset.setuju==="1",y=P.set.yakin;
     if(y&&y.k===k&&y.setuju===setuju){b.disabled=true;const o=P.set.lembur.find(x=>x.user_id===b.dataset.lembur&&x.day===b.dataset.hari)||{};
       putusSdm("pos_overtime_decide",{p_user:b.dataset.lembur,p_day:b.dataset.hari,p_ok:setuju},`Lembur ${o.name||""} ${tglPendek(b.dataset.hari)} ${setuju?"disetujui (dibayar)":"ditolak (tidak dibayar)"}.`)}

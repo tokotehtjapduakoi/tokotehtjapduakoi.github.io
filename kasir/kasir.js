@@ -425,6 +425,14 @@ const tombolMenu=i=>{const l=KasirKode.lencanaMenu(i,cat().sold_out,SK.low_stock
   const hs=(i.variants||[]).map(v=>v.price).filter(x=>x!=null),hm=hs.length?Math.min(...hs):null,hg=hm==null?"":`<span class="harga">${hs.some(x=>x!==hm)?"dari ":""}${rp(hm)}</span>`;
   return `<button type="button" data-item="${esc(i.id)}"><span class="nm">${esc(i.name)}</span>${hg}${l==="habis"?` <span class="lencana merah">habis?</span>`:l==="tipis"?` <span class="lencana kuning">stok tipis</span>`:""}</button>`};
 // Pesanan terakhir (Tahap 26): N menit sebelum jam tutup, pesanan online ditutup server; kasir diberi tahu.
+// Jam izin kru malam ini (pemilik menekan Perpanjang malam ini). Dicek tiap menit; server hanya mengirim jamnya sendiri.
+let MLM=null;
+async function muatMalam(){if(!S.user||!S.me||S.me.role==="pemilik"||document.hidden||!daring())return;
+  try{const t=(await rpc("pos_malam_ini",{})).sampai||null;if(t===MLM)return;MLM=t;
+    S.aturan=await rpc("pos_aturan_tutup",{}); // jam tutup toko ikut bergeser
+    const f=document.activeElement;if(!(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)))render()}catch(e){}}
+setInterval(muatMalam,60*1000);
+const vMalamKru=()=>MLM?`<p class="malam-kru-info" role="status">Malam ini sampai <b>${esc(KasirKode.jamMalam(MLM))}</b></p>`:"";
 function vPesanTerakhir(){const a=S.aturan;if(!a||!a.jam_tutup||!a.pesan_terakhir_menit)return "";const t=new Date(a.jam_tutup).getTime(),n=Date.now();
   if(n<t-a.pesan_terakhir_menit*6e4||n>=t)return "";const jam=new Date(t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Makassar"});
   return `<p class="warn" role="status" id="pesan-terakhir">Pesanan terakhir: pesanan online sudah ditutup. Toko tutup pukul ${esc(jam)}.</p>`}
@@ -436,7 +444,7 @@ function vMenu(){const q=J.cari.trim().toLowerCase(),semua=cat().items, // tiket
   const tk=J.takaran?`<section class="card takaran" role="status" aria-live="polite"><div class="head"><h2>Takaran: ${esc(J.takaran.nama)}</h2><button type="button" class="btn sm ghost" id="tutup-takaran" aria-label="Tutup takaran">Tutup</button></div><p class="takaran-isi">${esc(KasirKode.teksResep(J.takaran.resep))}</p></section>`:"";
   const n=J.cart.reduce((a,l)=>a+l.qty,0);
   // total + Bayar = satu blok yang menempel di atas tab bawah selama ada isi keranjang (kasir.css .kaki)
-  return tk+vPesananMeja()+vPesanTerakhir()+`<div class="jual"><section class="card"><h2>Menu</h2>${tg!=null?`<div class="target" aria-label="Target hari ini ${tg} persen"><span class="small">Target hari ini ${esc(tg)}%</span><span class="batang-luar"><span class="batang" style="width:${Math.min(100,tg)}%"></span></span></div>`:""}${semua.length>6?`<input id="cari-menu" type="search" autocomplete="off" placeholder="Cari menu..." aria-label="Cari menu" value="${esc(J.cari)}">`:""}
+  return tk+vPesananMeja()+vMalamKru()+vPesanTerakhir()+`<div class="jual"><section class="card"><h2>Menu</h2>${tg!=null?`<div class="target" aria-label="Target hari ini ${tg} persen"><span class="small">Target hari ini ${esc(tg)}%</span><span class="batang-luar"><span class="batang" style="width:${Math.min(100,tg)}%"></span></span></div>`:""}${semua.length>6?`<input id="cari-menu" type="search" autocomplete="off" placeholder="Cari menu..." aria-label="Cari menu" value="${esc(J.cari)}">`:""}
   ${laris.length?`<h3>Terlaris</h3><div class="menu">${laris.map(tombolMenu).join("")}</div>`:""}
   ${items.length?kats.map(k=>`<h3>${esc(k)}</h3><div class="menu">${items.filter(i=>(i.category||"Lainnya")===k)
     .map(tombolMenu).join("")}</div>`).join(""):`<p class="muted">${q?"Menu tidak ditemukan.":"Belum ada menu. Pemilik menambah menu di halaman pengaturan."}</p>`}</section>
@@ -778,6 +786,7 @@ function vAbsen(){const d=AB.data;
   ${AB.pesan?`<p class="err">${esc(AB.pesan)}</p>`:""}
   <button type="button" class="btn${masuk?" ghost":""}" id="absen-btn"${AB.sibuk?" disabled":""}>${AB.sibuk?"Menyimpan...":masuk?"Absen pulang (selfie)":"Absen masuk (selfie)"}</button>
   ${vAntreAbsen()}
+  ${vMalamKru()}
   <p class="small muted">Jam kerja bulan ini ${esc(d.hours_month)} jam</p>
   ${(d.schedule||[]).length?`<div class="small">Jadwal: ${d.schedule.map(s=>`${hari[new Date(s.day+"T00:00:00").getDay()]} ${esc(s.day.slice(8))} ${s.off?"<b>libur</b>":`${esc(s.start)}-${esc(s.end)}`}`).join(" · ")}</div>`:""}
   ${vLiburSaya(d)}${vKoreksi()}</section>`}
@@ -1642,7 +1651,7 @@ addEventListener("popstate",()=>{jagaBack=false;if(S.screen!=="jual"||!S.me)retu
 addEventListener("beforeunload",e=>{if(J.sibuk||K.sibuk||HS.sibuk||AB.sibuk||SP.sibuk){e.preventDefault();e.returnValue=""}});
 
 /* ---------- Alur ---------- */
-async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});rpc("pos_aturan_tutup",{}).then(a=>{S.aturan=a;try{localStorage.setItem("kasir.aturan",JSON.stringify(a))}catch(e){}render()},()=>{});cekBuka(); // Tahap 26; DB lama: tanpa banner
+async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});rpc("pos_aturan_tutup",{}).then(a=>{S.aturan=a;try{localStorage.setItem("kasir.aturan",JSON.stringify(a))}catch(e){}render()},()=>{});cekBuka();MLM=null;muatMalam(); // Tahap 26 & 41; DB lama: tanpa banner
   AB={data:null,sibuk:false,muat:false,pesan:"",gagal:false}; // absen dimuat ulang (bisa ganti akun)
   if(S.me.forced_close&&await tutupPaksa(S.me.forced_close))return;
   // Pemilik selalu masuk ke layar kerja: HP-nya sendiri disetujui dari tab Setujui.

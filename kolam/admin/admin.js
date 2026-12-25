@@ -598,7 +598,8 @@ function vBatalAdmin(){if(!admin()||!mfaOk())return "";
   return `<section class="card" id="batal-kecil"><h2>Batal nota kecil (${vd.length})</h2><p class="small muted">Kamu boleh menyetujui 1 batal per shift untuk nota kecil. Nota besar atau batal kedua: server menolak, pemilik yang memutuskan.</p>
     ${vd.length?vd.map(n=>`<div class="row"><div><b>${esc(n.no)} · ${rp(n.total)}</b><div class="small muted">${esc(n.cashier||"Kasir")} · ${esc(n.reason)}</div></div>
       <span class="row" style="gap:6px"><button type="button" class="btn sm" data-vd="${esc(n.id)}" data-ok="1">Setujui</button><button type="button" class="btn sm ghost" data-vd="${esc(n.id)}" data-ok="0">Tolak</button></span></div>`).join(""):`<p class="small muted">Tidak ada pengajuan batal.</p>`}</section>`}
-const tglWita=(geser=0)=>new Date(Date.now()+8*36e5+geser*864e5).toISOString().slice(0,10);
+// hari toko berganti jam 06.00 WITA (sama dengan pos__jam_ganti di server)
+const tglWita=(geser=0)=>new Date(Date.now()+2*36e5+geser*864e5).toISOString().slice(0,10);
 let pagi=null;
 async function muatPagi(){const coba=async(m,fn,a)=>{if(!modul(m))return null;try{return await rpc(fn,a)}catch(e){if(KoiMfa.sesiHabis(e))throw e;return null}};
   const [lap,stok,cek,booth,game,promo]=await Promise.all([coba("keuangan","pos_report",{p_day:tglWita(-1)}),coba("kasir","pos_stock_status"),

@@ -21,7 +21,7 @@ const keAngka=t=>Number(String(t||"").replace(",","."));
 const keTeks=t=>String(t||"").replace(",",".");
 const rpTanda=n=>(n<0?"−":n>0?"+":"")+rp(Math.abs(n));
 const SEKSI=[["sisa","Sisa stok"],["daftar","Daftar belanja"],["belanja","Belanja masuk"],["produksi","Produksi"],["resep","Resep"],["selisih","Selisih"],["hitung","Hitung"],["laporan","Laporan"]];
-const hariIni=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Makassar",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const hariIni=()=>new Date(Date.now()+2*36e5).toISOString().slice(0,10); // hari toko berganti jam 06.00 WITA
 const geser=(s,n)=>{const d=new Date(s+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const tglJam=iso=>{const d=new Date(iso);if(isNaN(d))return "";
   return new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(d).replace(".",":")};
