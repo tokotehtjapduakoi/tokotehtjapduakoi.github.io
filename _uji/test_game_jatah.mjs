@@ -171,3 +171,8 @@ test("Tiket Main: SQL belum dipasang atau sinyal putus tidak merusak hak dari no
   assert.equal(await J.bebasSampai({ kini: T0, klien: klien({ nota: T0 - 4 * JAM, tiket: new Error("putus") }) }), T0 + 20 * JAM);
   assert.equal(await J.bebasSampai({ kini: T0, klien: klien({ galat: true, tiket: T0 + 3 * JAM }) }), T0 + 3 * JAM);
 });
+test("pukul: hari ini, besok, dan lusa disebut benar (WITA)", () => {
+  assert.equal(J.pukul(T0 + JAM, T0), "pukul 11.00 WITA");
+  assert.equal(J.pukul(T0 + 24 * JAM, T0), "besok pukul 10.00 WITA");
+  assert.equal(J.pukul(T0 + 48 * JAM, T0), "25/12 pukul 10.00 WITA");
+});

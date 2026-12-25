@@ -155,7 +155,8 @@
   // "pukul 14.30 WITA" atau "besok pukul 08.00 WITA"
   function pukul(sampai, t) {
     var w = new Date(sampai + 8 * 3600e3).toISOString();
-    return (hariWita(sampai) !== hariWita(t) ? "besok " : "") + "pukul " + w.slice(11, 13) + "." + w.slice(14, 16) + " WITA";
+    var n = Math.round((Date.parse(hariWita(sampai)) - Date.parse(hariWita(t))) / SEHARI); // tiket yang disambung bisa lewat dari besok
+    return (n < 1 ? "" : n === 1 ? "besok " : +w.slice(8, 10) + "/" + +w.slice(5, 7) + " ") + "pukul " + w.slice(11, 13) + "." + w.slice(14, 16) + " WITA";
   }
   function teksSisa(h, t) {
     if (h.bebas && h.sampai) return "Bebas main sampai " + pukul(h.sampai, t) + ".";

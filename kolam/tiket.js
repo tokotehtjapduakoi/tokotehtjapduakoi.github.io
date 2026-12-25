@@ -32,7 +32,7 @@
   function html(sampai, kini, kode) {
     return '<section class="card tiket-main" id="tiket-main"><h2>Tiket Main</h2>' +
       (sampai > kini ? '<p class="ok tiket-aktif" role="status">Bebas main sampai ' + kapan(sampai, kini) + ".</p>" : "") +
-      '<p class="small muted">Satu tiket membuka semua game selama 24 jam, termasuk semua tampilannya.</p>' +
+      '<p class="small muted">Satu tiket membuka semua game dan semua pilihan di tombol Tampilan selama 24 jam. Punya nota juga? Klaim notanya dulu, baru tukar tiket, supaya waktunya disambung.</p>' +
       '<form id="tiket-form" class="tiket-form"><label for="tiket-kode">Kode tiket</label><div class="tiket-baris"><input id="tiket-kode" class="txt" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="ABCD-2345" value="' + tulisKode(kode) + '">' +
       '<button type="submit" class="btn">Tukar</button></div><p class="small bad" id="tiket-pesan" role="alert"></p></form></section>';
   }
