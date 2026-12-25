@@ -111,6 +111,8 @@
   /* tombol mati berwarna pekat sendiri (bukan opacity), supaya serat kayu dan nampan tidak menembus tulisannya */
   body .gm .btn:disabled,body .gm .jd-belum,body .gm .btn[aria-disabled="true"]{opacity:1!important;background:color-mix(in srgb,var(--paper) 88%,var(--ink));color:var(--muted);border-style:dashed;box-shadow:none}
   body .gm-top::after{display:none}
+  /* kepala putih di mode terang: tombol bunyi krem jadi tidak terlihat */
+  body .gm-top .gm-bisu{color:var(--ink);border-color:var(--ink)}
   /* kartu pemain duduk di atas meja kayu, jadi alasnya pekat */
   body [class$="-pemain"] li{background-color:var(--paper)}
 }
