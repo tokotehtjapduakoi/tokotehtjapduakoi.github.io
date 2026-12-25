@@ -4,6 +4,7 @@
 (function () {
   "use strict";
   var R = window.GameRangka, I = window.JuraganInti, A = window.JuraganGambar, L = I.L, C = I.CONFIG, app = document.getElementById("app"), ikon = A.ikon, el = R.el;
+  var KL = window.JuraganKlasikLayar || null;
   var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".jm-bingkai", tipis: true,
     grup: [{ kunci: "jm-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "jm-efek", daftar: KOS.EFEK } });
   var ID = "juragan-mahakam", JUDUL = "Juragan Mahakam", K_SIMPAN = "jm-simpan", K_REKOR = "jm-rekor", K_TUTOR = "jm-tutor", K_ATUR = "jm-atur", K_NAMA = "jm-nama", K_ISI = "jm-isi";
@@ -40,7 +41,7 @@
   var jeda = function (ms) { return tunggu(ms * laju()); };
 
   /* ---------- simpan ---------- */
-  function atur() { var a = R.muat(K_ATUR) || {}; return { lawan: [1, 2, 3].indexOf(a.lawan) >= 0 ? a.lawan : 2, maks: a.maks === 10 ? 10 : 6, cepat: a.cepat === 1 ? 1 : 0 }; }
+  function atur() { var a = R.muat(K_ATUR) || {}; return { lawan: [1, 2, 3].indexOf(a.lawan) >= 0 ? a.lawan : 2, maks: a.maks === 10 ? 10 : 6, cepat: a.cepat === 1 ? 1 : 0, versi: a.versi === "klasik" ? "klasik" : "cepat" }; }
   function ubahAtur(k, v) { var a = atur(); a[k] = v; R.simpan(K_ATUR, a); }
   function simpan() { if (G && !G.jauh && !G.s.tamat) { var d = I.keSimpanan(G.s); d.level = G.level; R.simpan(K_SIMPAN, d); } }
   function muatSimpan() {
@@ -54,11 +55,14 @@
   function lobi() {
     view = "lobi"; sesi++; sibuk = false; tutupRuang(); G = T = null; tutupKabar = null; tandaiGiliran(false);
     var d = muatSimpan(), rek = R.muat(K_REKOR) || {}, a = atur(), lanjut = "";
+    // dua versi: Cepat (berkas ini, bawaan) dan Klasik 40 petak (klasik.js). Lobi Klasik digambar di sini, isinya dari klasik.js.
+    var pilihVersi = !KL ? "" : '<div class="gm-alat jm-pil jm-dua" role="group" aria-label="Versi permainan">' + [["cepat", "Cepat<small>24 petak, sekitar 10 menit</small>"], ["klasik", "Klasik<small>40 petak, lebih lama</small>"]].map(function (x) { return '<button type="button" class="btn ghost sm" data-aksi="versi" data-v="' + x[0] + '" aria-pressed="' + (x[0] === a.versi) + '">' + x[1] + "</button>"; }).join("") + "</div>";
+    if (KL && a.versi === "klasik") { app.innerHTML = R.kepala(JUDUL) + '<section class="gm-lobi">' + pilihVersi + KL.lobi() + "</section>"; return; }
     if (d) lanjut = '<div class="gm-pilih"><button type="button" class="btn gold" data-aksi="lanjut"><b>Lanjutkan</b><span>' + (d.level ? LEVEL[d.level] + ", lawan " + (d.s.n - 1) : d.s.n + " orang bergantian") + " · putaran " + d.s.putaran + " dari " + d.s.maks + "</span></button></div>";
     var rt = RM && RM.terakhir(ID); // kode dari catatan ruang: 5 huruf atau angka, sudah dirapikan
     if (rt) lanjut += '<div class="gm-pilih"><button type="button" class="btn' + (d ? "" : " gold") + '" data-aksi="balik-ruang" data-kode="' + rt.kode + '"><b>Kembali ke ruang ' + rt.kode + "</b><span>Main online yang terakhir kamu ikuti.</span></button></div>";
     var KET = { mudah: "Lawan sering salah hitung.", sedang: "Lawan rajin berdagang.", sulit: "Lawan menghitung arus dan harga." };
-    app.innerHTML = R.kepala(JUDUL) + '<section class="gm-lobi">' + lanjut +
+    app.innerHTML = R.kepala(JUDUL) + '<section class="gm-lobi">' + pilihVersi + lanjut +
       '<h2 id="jm-a0">Berapa lama?</h2><div class="gm-alat jm-pil jm-dua" role="group" aria-labelledby="jm-a0">' + pilihan("maks", [[6, "6 putaran<small>sekitar 10 menit</small>"], [10, "10 putaran<small>sekitar 18 menit</small>"]], a.maks) + "</div>" +
       '<h2 id="jm-a1">Lawan komputer</h2><div class="gm-alat jm-pil" role="group" aria-labelledby="jm-a1">' + pilihan("lawan", [[1, "1 lawan"], [2, "2 lawan"], [3, "3 lawan"]], a.lawan) + "</div>" +
       '<div class="gm-pilih">' + Object.keys(LEVEL).map(function (k) { var r = rek[k]; return '<button type="button" class="btn" data-aksi="mulai" data-level="' + k + '"><b>' + LEVEL[k] + "</b><span>" + KET[k] + (r && r.main > 0 ? " Menang " + (+r.menang || 0) + " dari " + (+r.main) + "." : "") + "</span></button>"; }).join("") + "</div>" +
@@ -568,6 +572,7 @@
     if (b.dataset.p != null) return bukaOrang(+b.dataset.p);
     if (a === "mulai") { if (LEVEL[b.dataset.level]) mulai(b.dataset.level, atur().lawan + 1); else if (I.PER[b.dataset.n]) mulai(null, +b.dataset.n); }
     else if (a === "atur") { ubahAtur(b.dataset.k, +b.dataset.v); R.Bunyi.tik(); app.querySelectorAll('[data-k="' + b.dataset.k + '"]').forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); }
+    else if (a === "versi") { ubahAtur("versi", b.dataset.v === "klasik" ? "klasik" : "cepat"); R.Bunyi.tik(); lobi(); }
     else if (a === "lanjut") { var d = muatSimpan(); if (d) { G = d; bukaMain(); } else lobi(); }
     else if (a === "cara") R.tutorial(JUDUL, TUTOR);
     else if (a === "tampilan") Kos.buka();
@@ -612,6 +617,7 @@
   // ?ruang=KODE: tautan ajakan, atau muat ulang saat di ruang (alamat dipertahankan supaya langsung kembali ke kursi yang sama).
   var undangan = RM ? RM.rapikan(new URLSearchParams(location.search).get("ruang")) : "", muatUlang = undangan.length === 5 && location.hash === "#main" && history.state && history.state.ruang;
   if (!muatUlang && (location.hash === "#main" || undangan)) { try { history.replaceState(null, "", location.pathname); } catch (e) {} }
+  if (KL) KL.kembali = lobi;
   lobi();
   if (undangan.length === 5) masukRuang(undangan, false);
 })();
