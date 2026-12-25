@@ -133,7 +133,7 @@ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
 const cardHTML=(c,cls,count)=>`<div class="kc ${c.t} ${cls||""}">${art(c)}${count>1?`<span class="cnt">×${count}</span>`:""}</div>`;
 
 /* ===== state: dari server + pilihan tampilan di HP ini ===== */
-let sb=null,S=null,phone="",legacy=false,legacyOpen=false,tab=(()=>{try{const t=new URLSearchParams(location.search).get("tab");return ["game","foto"].includes(t)?t:"tarik"}catch(e){return "tarik"}})(),sel={},lbCat="tukar",queue=[],board=null,busy=false;
+let sb=null,S=null,phone="",legacy=false,legacyOpen=false,tab=(()=>{try{const h=history.state&&history.state.tab;if(["tarik","kolam","tukar","game","foto","peringkat","akun"].includes(h))return h;const t=new URLSearchParams(location.search).get("tab");return ["game","foto"].includes(t)?t:"tarik"}catch(e){return "tarik"}})(),sel={},lbCat="tukar",queue=[],board=null,busy=false;
 const LKEY=()=>"kolamkoi-v1-"+phone;
 const LOCAL=["skin","customBg","avatar","avatarPos","wait"];
 function save(){if(!S)return;const o={};LOCAL.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});try{localStorage.setItem(LKEY(),JSON.stringify(o))}catch(e){toast("Penyimpanan HP penuh. Foto kolam tidak tersimpan.")}}
