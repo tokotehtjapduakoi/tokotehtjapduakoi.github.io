@@ -41,7 +41,7 @@ jobs:
           url = "https://fniplnydvtkampqqegjs.supabase.co/rest/v1/"
           h = {"apikey": os.environ["KUNCI_DOMPET"]}  # kunci sb_secret_ cukup di header apikey
           tabel = ["households", "members", "transactions", "accounts", "transfers", "categories", "budgets",
-                   "goals", "debts", "recurring", "tx_log"]  # join_attempts: log keamanan, tidak dibaca service_role
+                   "goals", "debts", "recurring", "tx_log", "insights"]  # join_attempts: log keamanan, tidak dibaca service_role
           out, n = {}, 0
           for t in tabel:
               rows, mulai = [], 0
