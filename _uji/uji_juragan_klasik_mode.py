@@ -30,6 +30,10 @@ URL = f"http://127.0.0.1:{web.server_port}/kolam/juragan-mahakam/"
 BUS = """window.BroadcastChannel = class { constructor(n){ this.n=n; this.a=Math.random(); this.s=-1; this.hidup=true;
   const tarik=async()=>{ while(this.hidup){ try{ const r=await (await fetch('/__bus?s='+this.s)).json(); this.s=r[0]; if(!window.__tuli) for(const m of r[1]) if(this.hidup&&m.n===this.n&&m.a!==this.a&&this.onmessage) this.onmessage({data:m.d}); }catch(e){} await new Promise(r=>setTimeout(r,40)); } }; tarik(); }
   postMessage(d){ if(!window.__bisu) fetch('/__bus',{method:'POST',body:JSON.stringify({n:this.n,a:this.a,d})}).catch(()=>{}); } close(){ this.hidup=false; } };"""
+# Edge tanpa layar menggambar pelan di detik pertama, lalu gerak.js menyalakan mode ringan (gerak dikurangi). Untuk bagian yang harus bertempo
+# normal (lama, berat, rekam), 120 bingkai pertama dijawab dengan pewaktu 8 ms supaya ukuran fps awalnya lolos; sesudah itu bingkai asli.
+TEMPO_NORMAL = "(() => { const asli = window.requestAnimationFrame.bind(window); let n = 0; window.requestAnimationFrame = (cb) => n++ < 120 ? setTimeout(() => cb(performance.now()), 8) : asli(cb); })()"
+RINGAN = "document.documentElement.classList.contains('gm-ringan')"
 gagal = []; galat = []
 def cek(ok, p):
     print("ok   " if ok else "GAGAL", p, flush=True)
@@ -59,6 +63,7 @@ def konteks(br, simpan=None, tenang=True, tutor=True, **k):
     awal = {"jm-tutor": 1, "jm-atur": {"versi": "klasik"}, **({"jm-klasik-tutor": 1} if tutor else {}), **(simpan or {})}
     a = "if(!sessionStorage.getItem('__sekali')){sessionStorage.setItem('__sekali','1');" + "".join("localStorage.setItem(%s,%s);" % (json.dumps(kk), json.dumps(json.dumps(v))) for kk, v in awal.items()) + "}"
     c.add_init_script(a); c.add_init_script(BUS); pg = c.new_page()
+    if not tenang: c.add_init_script(TEMPO_NORMAL)
     pg.on("console", lambda m: galat.append(m.text) if m.type == "error" and "vibrate" not in m.text else None); pg.on("pageerror", lambda e: galat.append(str(e)))
     return pg
 def buka(pg): pg.goto(URL); pg.wait_for_selector(".gm-lobi"); pg.wait_for_timeout(250)
@@ -258,6 +263,7 @@ def b_diam(br):
     while time.time() < akhir and not diam(b): jalan(1)
     lama = time.time() - t0
     cek(diam(b) and 55 < lama < 100, f"diam: sesudah dua giliran tidak menjawab ({lama:.0f} detik) HP tamu menulis '{b.inner_text('#jk-berita span') if diam(b) else ''}' dengan tombol Aku kembali")
+    cek(b.evaluate("() => { const r = document.querySelector('#jk-berita').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.height > 40; }"), "diam: kabarnya terlihat di layar tanpa menggulir")
     ukur(b, "diam kabar di HP tamu")
     if POTRET: b.screenshot(path=str(POTRET / "online-diam-390.png"))
     jalan(2); r = a.inner_text("#jk-riwayat")
@@ -357,6 +363,7 @@ def b_berat(br):
         while time.time() < akhir:
             if tekan(pg, klik): klik += 1
             pg.wait_for_timeout(120)
+        cek(not pg.evaluate(RINGAN), f"{nama}: gerak menyala penuh (bukan mode ringan), bidak melangkah petak demi petak")
         g = pg.evaluate("window.__g"); susun = sorted(x[0] for x in g); bingkai = sorted(x[1] for x in g); n = len(g)
         cek(n > 60 and bingkai[n // 2] < 200, f"{nama} CPU 4x lebih lambat, {n} kali gambar ulang: menyusun gambar median {susun[n // 2]:.1f} ms (terlama {susun[-1]:.1f}); sampai tampil di layar median {bingkai[n // 2]:.1f} ms, 95% di bawah {bingkai[int(n * .95)]:.1f} ms, terlama {bingkai[-1]:.1f} ms")
         pg.context.close()
@@ -366,7 +373,7 @@ def b_lama(br):
     for lawan in (3, 1):
         pg = konteks(br, tenang=False, simpan={"jm-klasik-atur": {"lawan": lawan, "cepat": 0}}, **GELAP); buka(pg)
         pg.click('[data-kl="mulai"][data-level="sedang"]'); pg.wait_for_selector("#jk-panel [data-kl-l]"); t0 = time.time(); klik = main_sampai_tamat(pg, batas=1500); d = time.time() - t0
-        cek(klik > 0, f"LAMA {lawan} lawan Sedang, tempo normal: gerak {d / 60:.1f} menit, {abs(klik)} ketukan pemain; ditambah 4 detik berpikir per ketukan = {(d + 4 * abs(klik)) / 60:.1f} menit; mode ringan {pg.evaluate('document.documentElement.classList.contains(\"gm-ringan\")')}")
+        cek(klik > 0, f"LAMA {lawan} lawan Sedang, tempo normal: gerak {d / 60:.1f} menit, {abs(klik)} ketukan pemain; ditambah 4 detik berpikir per ketukan = {(d + 4 * abs(klik)) / 60:.1f} menit; mode ringan {pg.evaluate(RINGAN)}")
         pg.context.close()
 
 def b_rekam(br):
@@ -381,7 +388,7 @@ def b_rekam(br):
             pg.wait_for_timeout(900)
             if tekan(pg, klik + 2): klik += 1
         pg.wait_for_timeout(120)
-    jalur = pg.video.path(); pg.context.close()
+    cek(not pg.evaluate(RINGAN), "video direkam dengan gerak penuh (bukan mode ringan)"); jalur = pg.video.path(); pg.context.close()
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{max(0, awal - 0.4):.2f}", "-t", "20", "-i", str(jalur), "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-crf", "22", "-movflags", "+faststart", str(POTRET / "klasik.mp4")], check=True)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(POTRET / "klasik.mp4"), "-vf", "fps=1/4,scale=260:-1,tile=5x1", "-frames:v", "1", str(POTRET / "klasik-lembar.png")], check=True)
     cek((POTRET / "klasik.mp4").stat().st_size > 100000, f"video terekam: {klik} ketukan, {(POTRET / 'klasik.mp4').stat().st_size // 1024} KB"); shutil.rmtree(vid, ignore_errors=True)

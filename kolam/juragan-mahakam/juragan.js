@@ -56,7 +56,7 @@
     view = "lobi"; sesi++; sibuk = false; tutupRuang(); G = T = null; tutupKabar = null; tandaiGiliran(false);
     var d = muatSimpan(), rek = R.muat(K_REKOR) || {}, a = atur(), lanjut = "";
     // dua versi: Cepat (berkas ini, bawaan) dan Klasik 40 petak (klasik.js). Lobi Klasik digambar di sini, isinya dari klasik.js.
-    var pilihVersi = !KL ? "" : '<div class="gm-alat jm-pil jm-dua" role="group" aria-label="Versi permainan">' + [["cepat", "Cepat<small>24 petak, sekitar 10 menit</small>"], ["klasik", "Klasik<small>40 petak, lebih lama</small>"]].map(function (x) { return '<button type="button" class="btn ghost sm" data-aksi="versi" data-v="' + x[0] + '" aria-pressed="' + (x[0] === a.versi) + '">' + x[1] + "</button>"; }).join("") + "</div>";
+    var pilihVersi = !KL ? "" : '<div class="gm-alat jm-pil jm-dua" role="group" aria-label="Versi permainan">' + [["cepat", "Cepat<small>24 petak, sekitar 10 menit</small>"], ["klasik", "Klasik<small>40 petak, beli lapak dan tarik sewa</small>"]].map(function (x) { return '<button type="button" class="btn ghost sm" data-aksi="versi" data-v="' + x[0] + '" aria-pressed="' + (x[0] === a.versi) + '">' + x[1] + "</button>"; }).join("") + "</div>";
     if (KL && a.versi === "klasik") { app.innerHTML = R.kepala(JUDUL) + '<section class="gm-lobi">' + pilihVersi + KL.lobi() + "</section>"; return; }
     if (d) lanjut = '<div class="gm-pilih"><button type="button" class="btn gold" data-aksi="lanjut"><b>Lanjutkan</b><span>' + (d.level ? LEVEL[d.level] + ", lawan " + (d.s.n - 1) : d.s.n + " orang bergantian") + " · putaran " + d.s.putaran + " dari " + d.s.maks + "</span></button></div>";
     var rt = RM && RM.terakhir(ID); // kode dari catatan ruang: 5 huruf atau angka, sudah dirapikan
@@ -368,7 +368,7 @@
   /* ---------- main online: 2 sampai 4 HP lewat ../game-bersama/daring-ramai.js ----------
      HP tuan rumah jadi wasit dan mengacak dadu. Layar memutar daftar langkah resmi satu per satu dengan gerak yang sama seperti main biasa;
      ketukan pemain dikirim sebagai niat dan baru jalan sesudah disahkan. Tidak memakai jatah, tidak mengirim skor. */
-  var LAMA_KLASIK = "15 putaran, 20 kalau berdua. Sekitar 15 sampai 20 menit.";
+  var LAMA_KLASIK = "15 putaran, 20 kalau berdua. Sekitar 10 sampai 15 menit.";
   var LAMA_RUANG = { 6: "6 putaran, sekitar 20 menit", 10: "10 putaran, sekitar 40 menit" }; // terukur di _uji/test_juragan_daring.mjs, 3 detik berpikir per keputusan
   function tutupRuang() { noRuang++; clearInterval(jamJauh); jamJauh = null; if (D) { D.tutup(); D = null; } if (kunciLayar) { kunciLayar.release().catch(function () {}); kunciLayar = null; } }
   // layar tetap menyala selama di ruang: HP yang terkunci sendiri dianggap pergi

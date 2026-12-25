@@ -89,11 +89,12 @@
     var s = G.s;
     app.innerHTML = R.kepala(JUDUL, { balik: "#", label: "Kembali ke pilihan main" }) +
       '<div class="jk-main" id="jk-main"><section class="card gm-hasil" id="jk-hasil" hidden></section>' +
-      (jauh() ? '<div class="jm-berita jk-berita" id="jk-berita" role="status" hidden><span></span><button type="button" class="btn sm" data-kl="sini" hidden>Aku kembali</button></div>' : "") +
       '<div class="jk-orang">' + s.pemain.map(function (_, p) { return '<button type="button" class="jk-kursi jm-p' + p + '" data-kl-p="' + p + '"><b>' + nama(p) + "</b>" + (jauh() ? '<span class="jm-sg"></span>' : "") + '<i class="jk-t">' + GK.tokoh(p) + '</i><strong></strong><small></small></button>'; }).join("") + "</div>" +
       '<div class="jk-papan" id="jk-papan"><div class="jk-gambar" id="jk-gambar"></div><div class="jk-ubin" id="jk-ubin"></div><button type="button" class="jk-peta" id="jk-peta" data-kl="tampil"><span>Seluruh papan</span></button>' +
       '<p class="jk-seru" id="jk-seru" aria-hidden="true"></p><div class="jk-kartu" id="jk-kartu" role="group" aria-label="Kartu"></div></div>' +
       '<ul class="jk-kunci" id="jk-kunci" aria-label="Warna kelompok lapak">' + I.KELOMPOK.map(function (k, i) { return '<li><i style="background:' + GK.WARNA[i] + '"></i>' + k + "</li>"; }).join("") + "</ul>" +
+      // kabar online (sinyal, tuan rumah, kursi dijalankan komputer) tepat di atas panel giliran, supaya terlihat tanpa menggulir
+      (jauh() ? '<div class="jm-berita jk-berita" id="jk-berita" role="status" hidden><span></span><button type="button" class="btn sm" data-kl="sini" hidden>Aku kembali</button></div>' : "") +
       '<section class="jm-panel" id="jk-panel" tabindex="-1" aria-label="Giliran"></section><ol class="jm-riwayat jk-riwayat" id="jk-riwayat" aria-label="Tiga kejadian terakhir"></ol>' +
       '<div class="gm-alat jm-alat jk-alat" id="jk-alat"><button type="button" class="btn ghost sm" data-kl="tampil" id="jk-tampil"></button>' + (G.level ? '<button type="button" class="btn ghost sm" data-kl="cepat" aria-pressed="' + !!atur().cepat + '">Percepat lawan</button>' : "") +
       '<button type="button" class="btn ghost sm" data-kl="aturan">Aturan</button><button type="button" class="btn ghost sm" ' + (jauh() ? 'data-kl="keluar">Keluar' : 'data-kl="ulang">Mulai ulang') + "</button></div></div>";
@@ -165,7 +166,9 @@
     }
   }
   // akibat singgah di petak t untuk pemain yang sedang memilih langkah, singkat
-  function akibat(t) {
+  // pilihan lawan (komputer atau pemain di HP lain) ikut ditampilkan, jadi "Milikmu" di sana berarti milik dia
+  function akibat(t) { var x = akibatKu(t); return manusia(G.s.giliran) ? x : x.replace("Milikmu", "Miliknya"); }
+  function akibatKu(t) {
     var s = G.s, i = s.giliran, p = s.pemain[i], P = I.PETAK[t], m = s.milik[t], x;
     if (P.jenis === "kabut") return "Ditarik ke Air Surut, tertahan";
     if (P.jenis === "iuran") return "Bayar " + P.bayar + " ke Kas Kampung";
