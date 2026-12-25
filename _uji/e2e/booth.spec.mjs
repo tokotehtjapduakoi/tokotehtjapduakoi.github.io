@@ -87,7 +87,7 @@ test("kiosk: kru masuk, iPad disetujui, pelanggan foto struk, QR membuka kenanga
     await page.getByRole("button", { name: "Monokrom" }).click();
     await page.getByLabel("Tulisan di foto (boleh kosong)").fill("Uji Booth");
     await page.getByRole("button", { name: "Jadikan kenangan" }).click();
-    await page.getByRole("heading", { name: "Kenanganmu siap" }).waitFor({ timeout: 100000 });
+    await page.getByRole("heading", { name: "Kenangan kalian siap" }).waitFor({ timeout: 100000 });
   });
   await page.locator("#qr svg").waitFor({ timeout: 60000 }); // foto dikirim di belakang layar hasil, QR menyusul
   assert.equal(await page.locator("#qr svg").count(), 1);
