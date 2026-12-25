@@ -127,3 +127,5 @@ h1,h2{text-wrap:balance}
 .ke-bantu button{min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid currentColor;background:none;color:var(--hijau);font:500 15px var(--f-isi);overflow-wrap:anywhere;cursor:pointer}
 .ke-email #ke-info{min-height:1.5em;font-weight:600}
 @media (prefers-color-scheme:dark){.ke-bantu button{color:var(--emas)}}
+
+.kosong .adegan{width:min(100%,460px);height:auto;margin-bottom:14px;border:2.5px solid #1F2A25;border-radius:18px;box-shadow:4px 4px 0 #1F2A25;background:#0A3323}

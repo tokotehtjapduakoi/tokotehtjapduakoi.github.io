@@ -145,7 +145,16 @@ h2::after{content:"";flex:1;height:12px;background:var(--meander) repeat-x left 
 @media (max-width:360px){.alur li{font-size:14px}h1{font-size:26px}}
 .kepala>div{min-width:0}.kepala h1{overflow-wrap:anywhere}.ukuran{min-width:0}.ukuran>span:last-child{min-width:0;overflow-wrap:anywhere}
 @media (max-width:479px){.kepala .stempel{display:none}}
-.kepala .g-bisu{color:var(--hijau)}
+.kepala .g-bisu{color:var(--krem)}
+/* kepala: malam di depan karavan, menyambung ke langkah pesan di bawahnya */
+.kepala{position:relative;isolation:isolate;align-items:flex-start;min-height:190px;margin:0;padding:16px 14px 0;overflow:hidden;border:2.5px solid #1F2A25;border-bottom:0;border-radius:20px 20px 0 0;
+  background:repeating-conic-gradient(#F6EFDF 0 25%,#0E4D32 0 50%) 0 100%/20px 20px repeat-x,radial-gradient(circle at 4% 74%,#F6EFDF 0 1.5px,#0000 2px),radial-gradient(circle at 62% 9%,#F6EFDF 0 1.5px,#0000 2px),radial-gradient(circle at 40% 60%,#F6EFDF 0 1px,#0000 1.5px),radial-gradient(ellipse 60% 90% at 78% 70%,#1b6b46,#0A3323)}
+.kepala .karavan{position:absolute;z-index:-1;right:-6px;bottom:4px;width:min(52%,300px);height:auto}
+.kepala .g-bisu{margin-left:auto}
+.kepala .tjap{color:#EBCF8E}.kepala h1{margin-top:2px;color:#F6EFDF;font-size:clamp(28px,8.4vw,36px);overflow-wrap:normal}.kepala .sub{color:#F6EFDF;max-width:9.5em}
+.alur{margin-top:0;border:2.5px solid #1F2A25;border-radius:0 0 20px 20px;box-shadow:4px 4px 0 #1F2A25}
+@media (min-width:768px){.kepala .karavan{right:84px;width:300px}.kepala .sub{max-width:none}}
+.booth .rasa .cup{aspect-ratio:184/420;height:auto}
 @media (max-width:300px){.alur{grid-template-columns:1fr 1fr}.stempel{display:none}.kepala .logo{width:40px;height:40px}h1{font-size:22px}
   .ukuran{flex-wrap:wrap}.badge-harga{width:40px;height:40px;font-size:13px}h2{flex-wrap:wrap}h2::after{min-width:40px}#kartu-koi{padding-left:14px}.kartu-koi-logo{display:none}}
 @media (prefers-reduced-motion:reduce){.kepala .logo{animation:none}.badge-harga{transition:none}}
@@ -216,7 +225,6 @@ html.ringan .rasa .cup.loncat{animation:none}
   h1,a:not(.klaim):not(.nota-btn):not(.simpan-qris){color:#a6dcb9}
   .kartu-pesanan a.wa{color:var(--hijau)}
   .g-bisu{color:#a6dcb9;border-color:#3d6250}
-  .kepala{--stempel:#ec7b70}
   .item.kartu-pesanan{--tinta:#1d2a22;--muted:#5f6b63;--garis:#e7dcc3;background:#F6EFDF;color:var(--tinta)}
   .kartu-pesanan .aksi button,.kartu-pesanan .nota-btn{background:#fff;color:var(--hijau)}
   .kartu-pesanan .simpan-qris{color:var(--hijau)}
@@ -231,8 +239,8 @@ html.ringan .rasa .cup.loncat{animation:none}
 </head>
 <body>
 <main>
-<header class="kepala"><img class="logo" src="../assets/logo.png" alt="Logo Toko Teh Tjap Dua Koi" width="56" height="56"><div><span class="tjap">TJAP DUA KOI</span><h1>Menu Teh Tarik</h1>
-  <p class="sub">Teh tarik · Mahakam Lampion Garden</p></div><span class="stempel" aria-hidden="true">茶</span><button type="button" class="g-bisu" data-g-bisu aria-label="Bunyi"></button></header>
+<header class="kepala"><img class="karavan" src="../assets/adegan/karavan.svg" width="830" height="450" alt=""><div><span class="tjap">TJAP DUA KOI</span><h1>Menu &amp; pesan</h1>
+  <p class="sub">Mahakam Lampion Garden</p></div><button type="button" class="g-bisu" data-g-bisu aria-label="Bunyi"></button></header>
 <ol class="alur" aria-label="Cara pesan online">
   <li><span>1</span>Pilih menu</li><li><span>2</span>Kirim atas namamu</li><li><span>3</span>Bayar QRIS</li><li><span>4</span>Ambil di kasir</li></ol>
 <p class="item galat" id="tutup-online" hidden>Pesan online belum tersedia, silakan pesan langsung di kasir.</p>
@@ -256,6 +264,6 @@ html.ringan .rasa .cup.loncat{animation:none}
 <script src="../kasir/config.js"></script>
 <script src="../assets/sumber.js?v=1" defer></script>
 <script src="../assets/gerak.js?v=6"></script>
-<script src="menu.js?v=12"></script>
+<script src="menu.js?v=13"></script>
 </body>
 </html>

@@ -23,7 +23,7 @@ const T=en?{tunggu:"Your photo is on its way",tungguIsi:"Just taken? The booth i
   judulRekam:"Kenangan di Tjap Dua Koi",fotoHabis:"Fotonya sudah dihapus otomatis. Video geraknya masih tersimpan sampai",lamaVideo:n=>`Video gerak disimpan ${n} hari supaya cetakanmu tetap bisa bergerak.`,privasi:"Siapa pun yang punya tautan ini bisa melihat kenangan ini. Bagikan hanya ke orang yang kamu percaya."};
 if(en)document.documentElement.lang="en";
 
-const kosong=(judul,isi,ulang)=>{$("app").innerHTML=`<div class="kosong"><span class="stempel-besar" aria-hidden="true">茶</span><h1>${esc(judul)}</h1>${isi?`<p>${esc(isi)}</p>`:""}
+const kosong=(judul,isi,ulang)=>{$("app").innerHTML=`<div class="kosong"><img class="adegan" src="../../assets/adegan/kenangan.svg" alt="" width="780" height="440"><h1>${esc(judul)}</h1>${isi?`<p>${esc(isi)}</p>`:""}
   ${ulang?`<button class="btn" id="ulang">${esc(T.cobaLagi)}</button>`:`<a class="btn ghost" href="../../">${esc(T.ke)}</a>`}</div>`;if(ulang)$("ulang").onclick=muat};
 
 let cek=0;
