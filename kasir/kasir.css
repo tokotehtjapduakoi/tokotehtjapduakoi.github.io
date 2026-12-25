@@ -166,6 +166,7 @@ textarea{font:500 16px var(--f-body);padding:12px;border:1px solid var(--line);b
 .peringatan h2{color:var(--marun)}
 .warn{color:var(--marun);font-weight:500}
 .coret{text-decoration:line-through}
+.dev-aksi{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;flex:none;max-width:60%}
 .aksi2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .baris-atur{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--line)}
 .baris-atur .nama{flex:1 1 80px;font-weight:500}

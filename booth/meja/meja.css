@@ -12,8 +12,11 @@
 .baris .isi{flex:1;min-width:0}
 .baris .tombol{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .cek-list{border-color:var(--marun)}
-.kertas{display:flex;gap:8px;border:0;padding:0;margin:0;flex-wrap:wrap;align-items:center}
-.kertas .btn{flex:1 1 56px;width:auto;padding:0 8px}
-.kertas legend{padding:0 0 6px;font-weight:600}
+/* .card di depan: gaya fieldset bersama (kasir.css) menumpuk tombolnya ke bawah */
+.card .kertas{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.card .kertas.nomor-printer{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kertas .btn{width:auto;padding:4px}
+.nomor-printer .btn{min-height:60px;padding:4px 0;font-size:22px;line-height:1.1}
+.nomor-printer small{display:block;font-size:12px;font-weight:600}
 h1,h2{text-wrap:balance}
 @media(min-width:900px){.app.dua{max-width:1040px;grid-template-columns:1fr 1fr;align-items:start}.app.dua>.head,.app.dua>.penuh{grid-column:1/-1}}
