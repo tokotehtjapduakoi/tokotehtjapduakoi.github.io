@@ -909,3 +909,35 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 /* HP: tombol Selesai tidak menutupi Cetak dan Email; kode kasir terlihat tanpa menggulir */
 @media (max-width:640px){.hasil-qr #selesai{position:static;box-shadow:none}.kisi-produk~.baris .btn{padding-inline:10px;font-size:17px;white-space:nowrap}
   .app[data-layar=qris] .chip-info{display:none}.qris-kiosk{gap:14px}.qris-kiosk .qris-gambar{width:min(200px,28dvh)}.app[data-layar=qris] .lead{margin:0}}
+/* ---------- Poles layar terlemah (pemilik 26 Des: "always improve"; usul chat Undangan) ---------- */
+/* Cek hasil: fotonya yang besar, pengaturannya dilipat */
+@media (orientation:portrait){.dua.tinjau-pratinjau:not(.datar){--t:46dvh}.dua.tinjau-pratinjau:not(.datar) .hidup-bingkai canvas{height:min(var(--t),84vw)}
+  .dua.tinjau-pratinjau:not(.datar) .cetak-pv canvas{height:auto;max-height:min(var(--t),84vw);max-width:32vw}}
+.lipat>summary{display:flex;align-items:center;gap:10px;min-height:48px;list-style:none;cursor:pointer;font:600 19px var(--f-judul,Oswald);letter-spacing:.02em;text-transform:none;color:var(--krem)}
+.lipat>summary::-webkit-details-marker{display:none}.lipat>summary svg{color:var(--emas)}
+.lipat>summary::after{content:"";flex:none;width:11px;height:11px;margin:0 6px 5px auto;border:solid var(--emas);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);transition:transform .18s var(--mulus)}
+.lipat[open]>summary::after{transform:rotate(225deg);margin-bottom:-6px}.lipat>summary:focus-visible{outline:3px solid var(--emas);outline-offset:4px;border-radius:10px}
+.lipat:not([open]){padding-block:6px}.lipat[open]>:not(summary)+*{margin-top:10px}
+.tinjau-gulir .grup-judul{font:600 19px var(--f-judul,Oswald);letter-spacing:.02em;text-transform:none;color:var(--krem)}.tinjau-gulir .grup-judul svg{color:var(--emas)}.tinjau-gulir .chip-gerak{align-self:flex-start}
+@media (orientation:portrait) and (min-width:641px){.dua.tinjau-pratinjau:not(.datar){--t:42dvh}}
+.tinjau-gulir .grup label,.tinjau-gulir .mini span{font-size:17px}.tinjau-gulir .small{font-size:16px;color:rgba(246,239,223,.86)}
+.tinjau-gulir .jepretan{flex-wrap:nowrap;overflow-x:auto}.tinjau-gulir .mini{flex:none}.tinjau-gulir #ulang-semua{font-size:17px;min-height:52px}
+/* Merangkai: struk tamu yang mengisi layar; rebah = struk kiri, tulisan kanan */
+.proses{position:relative;overflow:hidden;overflow:clip}
+.mesin.isi{width:fit-content;min-width:min(240px,60vw);max-width:74vw;filter:drop-shadow(0 0 60px rgba(255,205,110,.16))}
+.mesin.isi .kertas-keluar{--k:min(56dvh,680px);height:var(--k);padding-inline:16px;background:linear-gradient(rgba(255,214,120,.34),transparent 46%)}
+.mesin.isi .kertas-keluar canvas{max-width:100%;max-height:calc(var(--k) - 14px)}
+.mesin.utuh{transform-origin:50% 0;animation:struk-ayun .9s ease-out 1}@keyframes struk-ayun{25%{transform:rotate(1.6deg)}60%{transform:rotate(-1deg)}}
+@media (orientation:landscape) and (min-width:700px){
+  .proses:has(.mesin.isi){display:grid;grid-template-columns:44% 1fr;grid-template-rows:1fr auto auto auto 1fr;column-gap:4%;justify-items:start;text-align:left;padding-block:9dvh 6dvh}
+  .proses .mesin.isi{grid-row:1/-1;justify-self:end;align-self:start;margin:0;max-width:38vw}.proses .mesin.isi .kertas-keluar{--k:80dvh}
+  .proses:has(.mesin.isi) h1{grid-area:2/2;font-size:clamp(38px,4.6vw,64px)}.proses:has(.mesin.isi) .muted{grid-area:3/2;font-size:19px}.proses:has(.mesin.isi) #prog{grid-area:4/2;font-size:26px}
+  .proses:has(.mesin.isi){background:radial-gradient(50% 70% at 30% 12%,rgba(201,162,75,.3),transparent),var(--malam)}}
+@media (prefers-reduced-motion:reduce){.mesin.utuh{animation:none}.kertas-keluar canvas{transform:none}.lipat>summary::after{transition:none}}
+/* HP: tombol bawah punya lantai sendiri */
+@media (max-width:640px){.app:is([data-layar=produk],[data-layar=qris]) .layar{padding-bottom:0}
+  .app:is([data-layar=produk],[data-layar=qris]) .layar>.baris{position:sticky;bottom:0;z-index:2;flex-wrap:nowrap;margin:auto calc(var(--tepi)*-1) 0;padding:12px var(--tepi) calc(12px + env(safe-area-inset-bottom));background:var(--malam);border-top:1px solid var(--emas-redup)}
+  .app:is([data-layar=produk],[data-layar=qris]) .layar>.baris .btn{flex:1}
+  .kisi-produk.berukuran,.qris-kiosk{margin-bottom:16px}.qris-kiosk{gap:12px;align-items:start}.qris-kiosk .qris-gambar{width:min(180px,24dvh)}.qris-kiosk .kolom{display:grid;gap:10px}.qris-kiosk .kolom p{margin:0;font-size:16px;line-height:1.35}.qris-kiosk .kolom .kode-qris{font-size:clamp(30px,11vw,44px)}.app[data-layar=qris] .layar{padding-top:14px}.app[data-layar=qris] h1{margin-bottom:2px}.kisi-produk.berukuran .kartu-produk{padding-block:10px;min-height:0}}
+/* Layar sambut: koi di tepi tidak bisa menggeser layar */
+.sambut.hidup{overflow:hidden;overflow:clip}
