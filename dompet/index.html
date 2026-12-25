@@ -123,7 +123,7 @@ nav.tabs button.add{color:var(--on-koi);background:var(--koi)}
 /* tahan banting: nama/kategori/catatan panjang, huruf HP diperbesar, layar mendatar */
 h1,h2,p,span,b,label,small,strong{overflow-wrap:break-word}
 .app{grid-template-columns:minmax(0,1fr)}label,.row.between{min-width:0}.row.between,.row{overflow-wrap:anywhere}
-.seg{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,4.5em),1fr))}
+.seg{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,5.6em),1fr))}
 summary{overflow-wrap:anywhere}
 .btn{overflow-wrap:break-word}
 @media (max-width:389px){nav.tabs button{font-size:10px;letter-spacing:-.01em}:root[data-size="big"] nav.tabs button{font-size:9.25px;letter-spacing:-.02em}} /* 6 tab: nama tetap muat di HP 360 px, juga huruf besar (zoom 1,15) */
@@ -140,7 +140,7 @@ input,select,textarea{min-width:0;max-width:100%}
 .btn{height:auto;padding-block:6px;line-height:1.25}
 .seg button{padding:4px 6px;line-height:1.2}
 .month strong{text-align:center;min-width:0;overflow-wrap:anywhere}
-nav.tabs button{overflow:hidden;min-width:0;line-height:1.1}
+nav.tabs button{overflow:hidden;min-width:0;line-height:1.1;padding-inline:0} /* Safari memberi jarak bawaan: "Ringkasan" terpotong */
 .toast{overflow-wrap:anywhere;text-align:center}
 
 /* ===== Gaya brand Tjap Dua Koi + umpan balik gerak (hanya tampilan) ===== */
@@ -666,7 +666,7 @@ function viewSummary(){
       h("button",{type:"button",class:"btn",async onclick(){const g=S.goals.find(x=>x.id===goalSel.value);const {error}=await S.sb.from("goals").update({saved:Number(g.saved)+left}).eq("id",g.id);
         if(error)return toast(errMsg(error));try{localStorage.setItem(amplopKey,"1")}catch{}await loadAll();toast(`${rp(left)} masuk ke ${g.name}.`);viewSummary()}},"Pindahkan")):null,
     isNow&&shopIn?h("div",{class:"card"},h("h2",{text:"Cek uang laci"}),h("p",{class:"small muted",text:`Omzet tunai tercatat hari ini: ${rp(cashToday)} (tanpa GoFood/Grab).`}),drawer,drawerOut):null,
-    h("div",{class:"card"},h("div",{class:"row between"},h("h2",{text:"Rekap tahun "+S.ym.y}),h("button",{type:"button",class:"btn ghost",style:"min-height:36px",onclick:loadYear},"Tampilkan")),yearBox),
+    h("div",{class:"card"},h("div",{class:"row between"},h("h2",{text:"Rekap tahun "+S.ym.y}),h("button",{type:"button",class:"btn ghost",style:"min-height:44px",onclick:loadYear},"Tampilkan")),yearBox),
     h("div",{class:"grid2"},h("button",{type:"button",class:"btn ghost",onclick:share},"Bagikan ringkasan"),h("button",{type:"button",class:"btn ghost",onclick:()=>print()},"Cetak / simpan PDF")),
     h("button",{type:"button",class:"btn ghost",onclick:speak},"🔊 Bacakan ringkasan")
   );
@@ -906,7 +906,7 @@ function viewAdd(){
   updTot();
   const date=h("input",{id:"date",type:"date",value:f.date||today(),onchange(){f.date=this.value;f.futOk=false}});
   const yest=()=>{const x=new Date();x.setDate(x.getDate()-1);return x.getFullYear()+"-"+pad(x.getMonth()+1)+"-"+pad(x.getDate())};
-  const dayBtns=h("div",{class:"row small"},[["Hari ini",today()],["Kemarin",yest()]].map(([l,v])=>h("button",{type:"button",class:"btn ghost",style:"min-height:32px;padding:0 10px","aria-pressed":String((f.date||today())===v),onclick(){f.date=v;date.value=v}},l)));
+  const dayBtns=h("div",{class:"row small"},[["Hari ini",today()],["Kemarin",yest()]].map(([l,v])=>h("button",{type:"button",class:"btn ghost",style:"min-height:44px;padding:0 12px","aria-pressed":String((f.date||today())===v),onclick(){f.date=v;date.value=v}},l)));
   // Saran kategori: catatan yang pernah dipakai dengan kategori lain.
   const hint=h("div");
   const note=h("input",{id:"note",placeholder:LAIN.has(f.cat)?"wajib: untuk apa?":"opsional",maxlength:"200",value:f.note||"",oninput(){f.note=this.value;const v=this.value.trim().toLowerCase();
@@ -988,8 +988,8 @@ function viewHistory(){
   const tags=[...new Set(S.txs.flatMap(t=>(t.note||"").match(/#[\p{L}\d_]+/gu)||[]))];
   const chip=(label,on,fn)=>h("button",{type:"button","aria-pressed":String(!!on),style:on?"border-color:var(--koi);color:var(--koi)":null,onclick(){fn();draw()}},h("b",{text:label}));
   rangeBox.replaceChildren(...(S.rangeOpen?[h("div",{class:"card",style:"gap:8px"},h("div",{class:"grid2"},h("label",null,"Dari",rFrom),h("label",null,"Sampai",rTo)),
-    h("div",{class:"row"},h("button",{type:"button",class:"btn",style:"min-height:40px",onclick:()=>loadRange(rFrom.value,rTo.value)},"Tampilkan"),
-      h("button",{type:"button",class:"btn ghost",style:"min-height:40px",onclick:()=>loadRange("2000-01-01",today())},"Semua bulan"),
+    h("div",{class:"row"},h("button",{type:"button",class:"btn",style:"min-height:44px",onclick:()=>loadRange(rFrom.value,rTo.value)},"Tampilkan"),
+      h("button",{type:"button",class:"btn ghost",style:"min-height:44px",onclick:()=>loadRange("2000-01-01",today())},"Semua bulan"),
       S.rangeTxs?h("button",{type:"button",class:"btn ghost",style:"min-height:40px",onclick(){S.rangeTxs=null;S.rangeOpen=false;draw()}},"Tutup"):null),
     h("label",null,"Lompat ke tanggal",h("input",{type:"date",async onchange(){if(!this.value)return;const [y,m]=this.value.split("-").map(Number);S.ym={y,m:m-1};S.rangeTxs=null;S.rangeOpen=false;S.hday=this.value;await loadAll();viewHistory()}})))]:[]));
   chipBox.replaceChildren(...[S.rangeTxs?null:chip(S.hview==="kal"?"Daftar":"Kalender",false,()=>S.hview=S.hview==="kal"?"":"kal"),
