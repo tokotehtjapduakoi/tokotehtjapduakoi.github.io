@@ -19,6 +19,9 @@ def data(**ganti):
         "kk_board": {"total_cards": 12, "tukar": [{"n": "<img src=x onerror=window.jebol=1>", "v": 72}, {"n": "Bagas", "v": 30}, {"n": "David", "v": 12, "me": True}, {"n": "Sari", "v": 6}], "koleksi": []},
         "booth_member": {"galat": "uji"}}
 JS = "(()=>{const D=%s,u={id:'1',email:'x@y.id'},k={createClient:()=>({auth:{getSession:async()=>({data:{session:{user:u}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},rpc:async n=>({data:n in D?D[n]:null,error:null}),from:()=>{const q=new Proxy(function(){},{get:(t,k)=>k==='then'?(r=>r({data:[],error:null})):()=>q});return q}})};Object.defineProperty(window,'supabase',{get:()=>k,set(){}})})()"
+def tepi(g, mau):  # laptop sibuk: kabar gulir bisa telat hampir 1 detik, jadi tunggu keadaannya
+    try: g.wait_for_function("m => document.querySelector('.ch').classList.contains('is-tepi') === m", arg=mau, timeout=8000); return True
+    except Exception: return False
 try:
     with sync_playwright() as p:
         br = p.webkit.launch() if mesin == "webkit" else p.chromium.launch(channel="msedge")
@@ -29,8 +32,8 @@ try:
             g.goto(f"http://127.0.0.1:{port}/kolam/?channel=palsu", wait_until="load"); g.wait_for_selector(".wallet"); g.wait_for_selector(".ch:not([hidden])"); return g
         g = buka(data()); tab = lambda i: (g.locator("nav.tabs button").nth(i).click(), g.wait_for_timeout(500))
         cek(g.locator(".ch").bounding_box()["width"] < 200, "bilah lagu kecil"); cek(g.locator(".cap-baris li.hadiah .gbr").count() == 3, "3 cap berhadiah bergambar")
-        g.evaluate("scrollTo(0,500)"); g.wait_for_timeout(400); cek("is-tepi" in g.locator(".ch").get_attribute("class"), "menggulir turun: bilah menepi")
-        g.evaluate("scrollTo(0,200)"); g.wait_for_timeout(400); cek("is-tepi" not in g.locator(".ch").get_attribute("class"), "menggulir naik: bilah kembali")
+        g.evaluate("scrollTo(0,500)"); cek(tepi(g, True), "menggulir turun: bilah menepi")
+        g.evaluate("scrollTo(0,200)"); cek(tepi(g, False), "menggulir naik: bilah kembali")
         tab(1); cek(g.locator("[data-skin]").count() == 7, "7 skin"); g.locator('[data-skin="teh"]').click(); g.wait_for_timeout(300)
         cek(g.locator('[data-skin="teh"]').get_attribute("aria-pressed") == "true", "skin terbuka bisa dipakai"); g.locator('[data-skin="bintang"]').click(); g.wait_for_timeout(300)
         cek(g.locator('[data-skin="teh"]').get_attribute("aria-pressed") == "true", "skin terkunci tidak terpasang")
