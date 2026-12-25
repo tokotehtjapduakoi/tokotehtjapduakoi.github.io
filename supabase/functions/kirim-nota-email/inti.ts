@@ -1,9 +1,12 @@
 // Inti Edge Function "kirim-nota-email" (Kasir Tahap 34). Tanpa Deno/npm supaya bisa diuji di Node dengan SMTP & database
 // palsu (_uji/test_kirim_nota_email.mjs). Satu pintu: POST dengan header x-cron-secret (pg_cron tiap menit).
-// Urutan (pemilik 19 Des): 1) SMTP Gmail (index.ts menyuntikkan d.kirim), 2) Resend bila Gmail gagal/kuota habis dan
-// RESEND_API_KEY ada, 3) WA lewat kasir (bukan di sini). Jeda antar-email supaya akun tidak ditandai spam.
+// Urutan (pemilik 25 Des, supaya nota tidak masuk spam): 1) Resend dari nota@dkandco.id bila RESEND_API_KEY ada, 2) SMTP Gmail
+// (index.ts menyuntikkan d.kirim), 3) WA lewat kasir (bukan di sini). Tanpa RESEND_API_KEY: Gmail saja, seperti sebelumnya.
+// Jeda antar-email supaya akun tidak ditandai spam.
 // Gagal tertutup: tanpa Gmail (GMAIL_USER + GMAIL_APP_PASSWORD) dan tanpa RESEND_API_KEY -> 503; rahasia cron salah -> 401. Semua teks dari database di-escape;
 // tautan nota dibangun di sini dari kode klaim yang sudah divalidasi. Log tanpa sandi atau alamat lengkap.
+
+import { Buffer } from "node:buffer";
 
 export type Db = { rpc: (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: any; error: any }> };
 export type Surat = { dari: string; ke: string; subjek: string; html: string; text: string; gambar?: Uint8Array; cid?: string };
@@ -140,12 +143,11 @@ export function golongkan(pesan: string) {
   return kode === "4";
 }
 
-type Hasil = { ok: boolean; msg: string | null; galat: string | null; ulang: boolean };
+// ragu = tidak jelas terkirim atau tidak: jangan pindah jalur, ulangi jalur yang sama
+type Hasil = { ok: boolean; msg: string | null; galat: string | null; ulang: boolean; ragu?: boolean };
+type Kertas = Awaited<ReturnType<NonNullable<Deps["kertas"]>>>;
 
-async function lewatGmail(b: Baris, e: ReturnType<typeof isiEmail>, d: Deps): Promise<Hasil> {
-  // kertas bergambar hanya hiasan: gagal atau jatah habis -> desain teks, nota tetap terkirim
-  let k: Awaited<ReturnType<NonNullable<Deps["kertas"]>>> = null;
-  try { k = await d.kertas?.(b) ?? null; } catch (err) { d.log?.(`nota ${b.no}: kertas gagal (${(err as Error)?.name ?? "galat"}), pakai desain teks`); }
+async function lewatGmail(b: Baris, e: ReturnType<typeof isiEmail>, k: Kertas, d: Deps): Promise<Hasil> {
   try {
     const dari = `${(d.env("EMAIL_FROM") || NAMA).replace(/[<>"\r\n]/g, "")} <${d.env("GMAIL_USER")}>`;
     await d.kirim({ dari, ke: b.email, subjek: e.subjek, html: e.html, text: e.text, ...k });
@@ -156,34 +158,42 @@ async function lewatGmail(b: Baris, e: ReturnType<typeof isiEmail>, d: Deps): Pr
   }
 }
 
-// ok | ulang (5xx/429/jaringan) | gagal (4xx lain: alamat ditolak, domain belum diverifikasi, kunci salah)
-async function lewatResend(b: Baris, e: ReturnType<typeof isiEmail>, d: Deps): Promise<Hasil> {
-  const kunci = d.env("RESEND_API_KEY");
+// Jawaban 4xx = pasti tidak terkirim, aman pindah ke Gmail (kuota habis, domain belum diverifikasi, kunci salah).
+// Timeout, jaringan putus, atau 5xx = ragu: nota diulang lewat Resend dengan Idempotency-Key yang sama (berlaku 24 jam).
+export async function lewatResend(b: Baris, e: ReturnType<typeof isiEmail>, k: Kertas, d: Deps): Promise<Hasil> {
+  const kunci = d.env("RESEND_API_KEY"), balas = d.env("GMAIL_USER"); // nota@dkandco.id belum punya kotak masuk
   try {
     const r = await d.fetch!(RESEND, {
       method: "POST",
       headers: { authorization: `Bearer ${kunci}`, "content-type": "application/json", "idempotency-key": `nota-${b.id}` },
-      body: JSON.stringify({ from: d.env("EMAIL_FROM_RESEND") || DARI_RESEND, to: [b.email], subject: e.subjek, html: e.html, text: e.text }),
+      body: JSON.stringify({ from: d.env("EMAIL_FROM_RESEND") || DARI_RESEND, to: [b.email], ...(balas && { reply_to: balas }), subject: e.subjek,
+        html: k?.html ?? e.html, text: e.text,
+        ...(k && { attachments: [{ filename: "nota.png", content: Buffer.from(k.gambar).toString("base64"), content_type: "image/png", content_id: k.cid }] }) }),
       signal: AbortSignal.timeout(15000),
     });
     const isi = await r.json().catch(() => ({}));
-    if (r.ok) return { ok: true, msg: "resend:" + String(isi?.id ?? "").slice(0, 100), galat: null, ulang: false };
-    return { ok: false, msg: null, galat: "resend: " + bersih(`${r.status} ${isi?.name ?? ""} ${isi?.message ?? ""}`.trim(), kunci), ulang: r.status === 429 || r.status >= 500 };
+    if (r.ok) return { ok: true, msg: (k ? "resend:kertas:" : "resend:") + String(isi?.id ?? "").slice(0, 100), galat: null, ulang: false };
+    // kunci nota ini sudah pernah diterima dengan isi lain (mis. dulu bergambar, sekarang teks): jangan kirim dua kali
+    if (r.status === 409 && isi?.name === "invalid_idempotent_request") return { ok: true, msg: "resend:sudah-diterima", galat: null, ulang: false };
+    const ragu = r.status === 409 || r.status >= 500;
+    return { ok: false, msg: null, galat: "resend: " + bersih(`${r.status} ${isi?.name ?? ""} ${isi?.message ?? ""}`.trim(), kunci), ulang: ragu || r.status === 429, ragu };
   } catch (err) {
-    return { ok: false, msg: null, galat: "resend: jaringan " + ((err as Error)?.name ?? "galat"), ulang: true };
+    return { ok: false, msg: null, galat: "resend: jaringan " + ((err as Error)?.name ?? "galat"), ulang: true, ragu: true };
   }
 }
 
 async function kirimSatu(b: Baris, d: Deps): Promise<Hasil> {
   let e: ReturnType<typeof isiEmail>;
   try { e = isiEmail(b); } catch { return { ok: false, msg: null, galat: "kode tidak valid", ulang: false }; }
-  let g: Hasil | null = null;
-  if (adaGmail(d)) { g = await lewatGmail(b, e, d); if (g.ok) return g; }
-  if (!adaResend(d)) return g!;
-  const r = await lewatResend(b, e, d);
-  if (r.ok || !g) return r;
+  // kertas bergambar hanya hiasan: gagal atau jatah habis -> desain teks, nota tetap terkirim
+  let k: Kertas = null;
+  try { k = await d.kertas?.(b) ?? null; } catch (err) { d.log?.(`nota ${b.no}: kertas gagal (${(err as Error)?.name ?? "galat"}), pakai desain teks`); }
+  let r: Hasil | null = null;
+  if (adaResend(d)) { r = await lewatResend(b, e, k, d); if (r.ok || r.ragu || !adaGmail(d)) return r; }
+  const g = await lewatGmail(b, e, k, d);
+  if (g.ok || !r) return g;
   // keduanya gagal: diulang bila salah satunya sementara; galat keduanya dicatat
-  return { ok: false, msg: null, galat: `${g.galat} | ${r.galat}`.slice(0, 300), ulang: g.ulang || r.ulang };
+  return { ok: false, msg: null, galat: `${r.galat} | ${g.galat}`.slice(0, 300), ulang: g.ulang || r.ulang };
 }
 
 export async function handle(req: Request, d: Deps): Promise<Response> {
@@ -212,6 +222,9 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
       if (e2) d.log?.(`nota ${b.no}: hasil gagal dicatat`);
       if (r.ok) hasil.kirim++; else if (r.ulang) hasil.ulang++; else hasil.gagal++;
       if (!r.ok) d.log?.(`nota ${b.no} ke ${samar(b.email)}: ${r.galat}`);
+      // shortcut: Resend tidak menjawab -> sisa antrean dilepas dan diambil lagi 10 menit kemudian (taken_at), supaya
+      // panggilan ini tidak menunggu 20 x 15 detik; kirim hitungan percobaan dari database bila ini sering terjadi.
+      if (r.ragu) break;
     }
   } finally { await d.selesai?.(); }
   d.log?.(`kirim-nota-email: ${hasil.kirim} terkirim, ${hasil.ulang} diulang, ${hasil.gagal} gagal${hasil.alasan ? ", " + hasil.alasan : ""}`);

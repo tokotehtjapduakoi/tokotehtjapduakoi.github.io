@@ -84,39 +84,77 @@ test('golongan galat SMTP', () => {
 
 const RESEND = { ...ENV, RESEND_API_KEY: 're_PALSU123' }
 
-test('Gmail gagal/kuota habis + ada RESEND_API_KEY: dikirim lewat Resend (idempoten), jalur tercatat', async () => {
-  const s = siapkan({ env: RESEND, galat: '550 5.4.5 Daily user sending quota exceeded' })
-  assert.deepEqual(await (await handle(cron(), s.d)).json(), { kirim: 1, ulang: 0, gagal: 0, alasan: null })
-  assert.equal(s.surat.length, 1)                                   // Gmail dicoba dulu
+const galatResend = (status, name = '') => () => Response.json({ name, message: 'rina@gmail.com re_PALSU123' }, { status })
+
+test('ada RESEND_API_KEY: Resend dulu, Gmail tidak disentuh; kertas ikut, balasan ke Gmail nota, kunci per nota', async () => {
+  const s = siapkan({ env: RESEND }), gambar = new Uint8Array([1, 2, 3])
+  await handle(cron(), { ...s.d, kertas: async () => ({ html: '<img src="cid:c1">', gambar, cid: 'c1' }) })
+  assert.equal(s.surat.length, 0); assert.equal(s.api.length, 1)
   assert.equal(s.api[0].url, 'https://api.resend.com/emails')
   assert.equal(s.api[0].init.headers.authorization, 'Bearer re_PALSU123')
   assert.equal(s.api[0].init.headers['idempotency-key'], 'nota-7')
   const b = JSON.parse(s.api[0].init.body)
-  assert.deepEqual(b.to, ['rina@gmail.com']); assert.equal(b.from, 'Toko Teh Tjap Dua Koi <nota@dkandco.id>')
-  assert.equal(hasil(s.panggil)[0].p_msg, 'resend:msg_1')
+  assert.deepEqual([b.to, b.from, b.reply_to], [['rina@gmail.com'], 'Toko Teh Tjap Dua Koi <nota@dkandco.id>', 'nota.uji@gmail.com'])
+  assert.equal(b.html, '<img src="cid:c1">')
+  assert.deepEqual(b.attachments, [{ filename: 'nota.png', content: 'AQID', content_type: 'image/png', content_id: 'c1' }])
+  assert.equal(hasil(s.panggil)[0].p_msg, 'resend:kertas:msg_1')
+  const t = siapkan({ env: RESEND })   // tanpa kertas: desain teks, tanpa lampiran
+  await handle(cron(), t.d)
+  const c = JSON.parse(t.api[0].init.body)
+  assert.ok(c.html.includes('Ini nota pesananmu') || c.html.includes('ini nota pesananmu')); assert.ok(!('attachments' in c))
+  assert.equal(hasil(t.panggil)[0].p_msg, 'resend:msg_1')
 })
 
-test('Gmail berhasil: Resend tidak dipanggil; tanpa kunci Resend: tidak ada cadangan email', async () => {
-  const s = siapkan({ env: RESEND })
+test('tanpa RESEND_API_KEY: hanya Gmail, Resend tidak pernah dipanggil', async () => {
+  for (const galat of [undefined, '550 5.1.1 does not exist']) {
+    const s = siapkan({ galat })
+    await handle(cron(), s.d)
+    assert.equal(s.api.length, 0); assert.equal(s.surat.length, 1)
+    assert.equal(hasil(s.panggil)[0].p_ok, !galat)
+  }
+})
+
+test('Resend menolak dengan jelas (kuota habis, domain belum diverifikasi, kunci salah): jatuh ke Gmail dengan kertas yang sama', async () => {
+  for (const jawab of [galatResend(429, 'daily_quota_exceeded'), galatResend(429, 'monthly_quota_exceeded'), galatResend(403, 'validation_error'), galatResend(401, 'validation_error')]) {
+    let gambar2 = 0
+    const s = siapkan({ env: RESEND, jawab })
+    await handle(cron(), { ...s.d, kertas: async () => { gambar2++; return { html: 'kertas', gambar: new Uint8Array([1]), cid: 'c' } } })
+    assert.equal(s.surat.length, 1); assert.equal(s.surat[0].html, 'kertas'); assert.equal(gambar2, 1)
+    assert.deepEqual([hasil(s.panggil)[0].p_ok, hasil(s.panggil)[0].p_msg], [true, 'gmail-kertas'])
+  }
+})
+
+test('Resend tidak jelas (timeout, jaringan, 5xx, masih diproses): TIDAK lewat Gmail, diulang dengan kunci yang sama, sisa antrean dilepas', async () => {
+  for (const jawab of [Object.assign(new Error('x'), { name: 'TimeoutError' }), new TypeError('fetch failed'), galatResend(500, 'application_error'), galatResend(409, 'concurrent_idempotent_requests')]) {
+    const s = siapkan({ env: RESEND, jawab, rows: [BARIS, { ...BARIS, id: 8 }] })
+    assert.deepEqual(await (await handle(cron(), s.d)).json(), { kirim: 0, ulang: 1, gagal: 0, alasan: null })
+    assert.equal(s.surat.length, 0); assert.equal(s.api.length, 1); assert.equal(s.ditutup(), 1)
+    const h = hasil(s.panggil)
+    assert.deepEqual(h.map(x => [x.p_id, x.p_ok, x.p_ulang]), [[7, false, true]])
+    assert.ok(!/re_PALSU123|rina@/.test(h[0].p_error + s.log.join()))
+    const u = siapkan({ env: RESEND })
+    await handle(cron(), u.d)
+    assert.equal(u.api[0].init.headers['idempotency-key'], s.api[0].init.headers['idempotency-key'])
+  }
+})
+
+test('kunci nota sudah pernah diterima Resend dengan isi lain: dianggap terkirim, tidak dikirim dua kali', async () => {
+  const s = siapkan({ env: RESEND, jawab: galatResend(409, 'invalid_idempotent_request') })
   await handle(cron(), s.d)
-  assert.equal(s.api.length, 0)
-  const g = siapkan({ galat: '550 5.1.1 does not exist' })
-  await handle(cron(), g.d)
-  assert.equal(g.api.length, 0)
-  assert.equal(hasil(g.panggil)[0].p_ok, false)
+  assert.equal(s.surat.length, 0)
+  assert.deepEqual([hasil(s.panggil)[0].p_ok, hasil(s.panggil)[0].p_msg], [true, 'resend:sudah-diterima'])
 })
 
-test('keduanya gagal: galat keduanya dicatat tanpa kunci/alamat; diulang bila salah satu sementara', async () => {
+test('Resend dan Gmail sama-sama gagal: galat keduanya dicatat tanpa kunci/alamat; diulang bila salah satu sementara', async () => {
   for (const [galat, jawab, ulang] of [
-    ['535 5.7.8 Username and Password not accepted', () => new Response('{"name":"validation_error","message":"domain not verified rina@gmail.com"}', { status: 403 }), false],
-    ['535 5.7.8 bad', () => new Response('{}', { status: 503 }), true],
-    ['421 4.7.0 later', () => new Response('{}', { status: 422 }), true],
-    ['535 5.7.8 bad', new TypeError('fetch failed'), true]]) {
+    ['535 5.7.8 Username and Password not accepted', galatResend(403, 'validation_error'), false],
+    ['535 5.7.8 bad', galatResend(429, 'rate_limit_exceeded'), true],
+    ['421 4.7.0 later', galatResend(422), true]]) {
     const s = siapkan({ env: RESEND, galat, jawab })
     await handle(cron(), s.d)
     const h = hasil(s.panggil)[0]
     assert.equal(h.p_ok, false); assert.equal(h.p_ulang, ulang)
-    assert.ok(h.p_error.startsWith('gmail: ') && h.p_error.includes('| resend: '))
+    assert.ok(h.p_error.startsWith('resend: ') && h.p_error.includes('| gmail: '))
     assert.ok(!h.p_error.includes('re_PALSU123') && !h.p_error.includes('rina@gmail.com'))
   }
 })
