@@ -100,27 +100,60 @@
 @media (orientation:portrait) and (min-width:1000px) and (min-height:1300px){body .gm-dialog,body .py-kartu{max-height:48dvh}}
 @media (orientation:landscape) and (min-width:900px) and (min-height:700px){body:is(.gm-cangkulan,.gm-gaple,.gm-jendral,.gm-kedai,.gm-congklak,.gm-sudoku,.gm-juragan,.gm-penyusup) :is(.gm-dialog,.py-kartu){max-height:58dvh}}
 
-/* ===== Layar lega (tablet, laptop): tidak boleh polos. Pelajaran dari booth: RANCANGAN/koi/game/PELAJARAN-LAYAR-IPAD-DARI-BOOTH.md ===== */
+/* ===== Layar lega (tablet, laptop): meja kopitiam dilihat dari atas. Papan terletak di meja kayu, panel kanan = papan menu berbingkai
+   dengan nampan koi yin-yang asli, teh, dan kucing. Pelajaran: RANCANGAN/koi/game/PELAJARAN-LAYAR-IPAD-DARI-BOOTH.md ===== */
 @media (min-width:700px) and (min-height:700px){
-  /* latar: cahaya emas lembut di belakang papan + tegel halus + dua koi asli di sudut berlawanan, sebagian keluar layar, di belakang isi */
+  body[class*="gm-"]{--kayu:url(meja/kayu-siang.svg);--lampu:rgba(255,241,205,.55);--tepi:rgba(74,36,12,.5)}
   body[class*="gm-"]::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-    background:
-      url(../../booth/aset/sambut-koi-atas.webp) left -120px bottom -60px / min(44vw,500px) auto no-repeat,
-      radial-gradient(ellipse 60% 55% at 40% 46%,rgba(233,190,85,.20),transparent 70%),
-      radial-gradient(circle at 50% 50%,rgba(201,162,75,.09) 0 2.5px,transparent 3.5px) 0 0 / 48px 48px;
-    opacity:.5}
-  /* dua koi yin-yang merek (gambar asli, tidak digambar ulang): besar di sudut kanan bawah, sebagian keluar layar, berputar sangat pelan */
-  body[class*="gm-"]::after{content:"";position:fixed;right:-110px;bottom:-120px;width:min(48vw,460px);aspect-ratio:1;z-index:-1;pointer-events:none;
-    background:url(../../assets/koi/yinyang.webp) center / contain no-repeat;opacity:.42}
+    background:radial-gradient(ellipse 62% 66% at 42% 44%,var(--lampu),transparent 72%),radial-gradient(ellipse 85% 85% at 50% 50%,transparent 55%,var(--tepi)),var(--kayu) 0 0 / 720px 480px}
+  body .gm::after{color:#2B160A;--k:.62;margin-top:12px;padding-top:calc(242px*var(--k));
+    background:url(../../assets/koi/yinyang.webp) calc(50% - 50px*var(--k)) calc(24px*var(--k)) / calc(164px*var(--k)) no-repeat,url(meja/benda.svg) 50% 0 / calc(330px*var(--k)) auto no-repeat}
+  /* tombol mati berwarna pekat sendiri (bukan opacity), supaya serat kayu dan nampan tidak menembus tulisannya */
+  body .gm .btn:disabled,body .gm .jd-belum,body .gm .btn[aria-disabled="true"]{opacity:1!important;background:color-mix(in srgb,var(--paper) 88%,var(--ink));color:var(--muted);border-style:dashed;box-shadow:none}
+  body .gm-top::after{display:none}
+  /* kartu pemain duduk di atas meja kayu, jadi alasnya pekat */
+  body [class$="-pemain"] li{background-color:var(--paper)}
 }
-@media (min-width:700px) and (min-height:700px) and (prefers-reduced-motion:no-preference){
-  html:not(.gm-ringan) body[class*="gm-"]::after{animation:gm-yy-putar 90s linear infinite}
-  @keyframes gm-yy-putar{to{rotate:360deg}}
+@media (min-width:700px) and (min-height:700px) and (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) body[class*="gm-"]{--kayu:url(meja/kayu-malam.svg);--lampu:rgba(255,176,74,.26);--tepi:rgba(8,3,1,.72)}
+  :root:not([data-theme="light"]) body .gm::after{color:#E9D3A6}
 }
-/* Tablet rebah, game papan: panel kanan (giliran, kartu pemain, bidak tawanan, tombol) dibesarkan supaya seimbang dengan papan */
 @media (orientation:landscape) and (min-width:900px) and (min-height:700px){
+  body .gm::after{display:none}
+  body:is(.gm-congklak,.gm-pasangan) .gm::after{display:block;margin-top:0;color:transparent}
+  body.gm-pasangan .gm{zoom:1.2}body.gm-pasangan .gm::after{--k:.55}body.gm-congklak .gm::after{--k:.45}
+  body .gm.app{padding-block:14px;gap:14px}
+  body :is(.ct-meja,.dm-meja,.bk-meja,.es-meja,.ll-meja,.pk-meja,.ld-meja,.ut-meja,.prk-meja,.sl-mainan,.sd-meja,.jd-mainan,.ck-mainan,.gp-mainan,.wk-mainan,.jm-mainan){position:relative;isolation:isolate;column-gap:20px}
+  /* panel: ditaruh absolut di kolom 2 supaya tidak menggeser susunan game */
+  body :is(.ct-meja,.dm-meja,.bk-meja,.es-meja,.ll-meja,.pk-meja,.ld-meja,.ut-meja,.prk-meja,.sl-mainan,.sd-meja,.jd-mainan,.ck-mainan,.gp-mainan,.wk-mainan,.jm-mainan)::before{
+    content:"";position:absolute;z-index:-1;grid-column:2;inset:0;pointer-events:none;border:9px solid #8A4B25;border-radius:16px;outline:2.5px solid #1C120D;box-shadow:inset 0 0 0 2.5px #1C120D,5px 7px 0 rgba(0,0,0,.42);
+    --k:1;background:
+      url(../../assets/koi/yinyang.webp) calc(50% - 50px*var(--k)) calc(100% - 30px*var(--k)) / calc(164px*var(--k)) no-repeat,
+      url(meja/benda.svg) 50% calc(100% - 6px) / calc(330px*var(--k)) auto no-repeat,
+      radial-gradient(circle,color-mix(in srgb,var(--emas) 17%,transparent) 0 2px,transparent 3px) 0 0 / 30px 30px,var(--paper)}
+  body :is(.jd-mainan,.ck-mainan,.gp-mainan,.wk-mainan,.sd-meja)::before{--k:.72}
+  body .jd-mainan::before{--k:.44}body .wk-mainan::before{--k:.5}body .ck-mainan::before{--k:.66}
+  body .jm-mainan::before{--k:0}body .jm-mainan>.jm-sisi{margin:16px 20px}
+  body.gm-juragan .gm{zoom:1.35}body.gm-juragan .jm-bingkai{width:min(calc(66dvh - 122px),46vw)}
+  /* papan menu: isinya diberi jarak dari bingkai dan dibesarkan */
   :is(.ct-status,.ct-sisi,.dm-status,.dm-sisi,.bk-status,.bk-sisi,.es-status,.es-sisi,.ll-status,.ll-sisi,.pk-status,.pk-sisi,.ld-status,.ld-sisi,.ut-status,.ut-sisi,.sl-bilah,.sl-sisi),
-  .prk-meja>:not(#prk-besar),
-  :is(.gm-catur,.gm-dam,.gm-balik,.gm-empat,.gm-lima,.gm-petak,.gm-ludo,.gm-ular,.gm-solitaire) .gm-hasil{zoom:1.5}
+  .prk-meja>:not(#prk-besar){zoom:1.35;margin-inline:18px}
+  body .gm :is(.ct-status,.dm-status,.bk-status,.es-status,.ll-status,.pk-status,.ld-status,.ut-status,.sl-bilah){margin:20px 18px 0}
+  body .prk-meja{row-gap:12px}body .prk-meja>:not(#prk-besar){translate:0 14px}
+  :is(.jd-sisi,.ck-sisi,.gp-sisi,.wk-sisi){margin:18px 22px 0}
+  body .sd-meja::before{--k:.6}body .sd-meja>:not(.sd-bingkai){margin-inline:18px;translate:0 14px}
   body.gm-catur .gm-alat{grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* papan pas satu layar */
+  body :is(.ct-bingkai,.dm-bingkai,.bk-bingkai,.ll-bingkai,.pk-bingkai,.ld-papan){width:calc(100dvh - 124px)}
+  body .es-bingkai{width:min(calc((100dvh - 124px)*7/6),60vw)}
+  body .ut-papan{width:calc((100dvh - 124px)/1.1)}
+  body #prk-besar{width:calc(100dvh - 124px)}
+  body:is(.gm-cangkulan,.gm-gaple,.gm-jendral,.gm-kedai) .gm{zoom:1.35}
+  body :is(.jd-meja,.ck-meja,.wk-meja){height:calc(100dvh/1.35 - 118px)}
+  body .gp-meja{height:calc(100dvh/1.35 - 204px)}
+  /* kartu di meja dan di tangan ikut besar */
+  body .jd-meja{--tw:96px}body .wk-meja{--tw:86px}body .ck-meja{--tw:50px}
+  body :is(.jd-tangan,.wk-tangan){--kw:64px}body .ck-tangan{--kw:66px}
+  body :is(.jd-meja,.wk-meja,.gp-meja,.ck-meja){box-shadow:inset 0 0 0 9px rgba(0,0,0,.2),inset 0 0 0 11px color-mix(in srgb,var(--emas) 60%,transparent)}
+  body.gm-juragan .gm-alat.jm-alat{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
