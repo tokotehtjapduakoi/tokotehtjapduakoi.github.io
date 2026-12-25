@@ -125,6 +125,18 @@ test('nomor printer: satu alat satu nomor, nomor terpakai ditolak kecuali diambi
   assert.equal((await meja(M1, { no: 3 })).jaga, true); assert.deepEqual((await q('select no from booth_meja order by no')).map(x => x.no), [2, 3])
   for (const no of [0, 5].filter(Boolean).concat(-1)) await assert.rejects(meja(M1, { no }), /tidak sah/)
 })
+test('Epson 4R: foto asli dari penyimpanan, dua printer berbagi, struk tidak tercampur, foto yang dicabut tidak keluar', async () => {
+  const foto = async (layout = 'strip3') => { const s = await sesi(A, 'done', layout); await q(`insert into booth_memories(session_id, token_hash, photo_path, photo_sig, layout, expires_at) values ($1::uuid, md5($1::text) || md5($1::text), $1::text || '/photo.jpg', 'r2', $2, now() + interval '4 days')`, [s, layout]); return s }
+  const k = (s, o = {}) => sbg(IPAD, 'select booth_antre_kirim($1,$2,$3,102,null,null)', [A, s, null])
+  await assert.rejects(k(await sesi(A, 'done', 'single')), /belum sampai/); await assert.rejects(k(await sesi()), /Sesi foto/); await assert.rejects(kirim(await foto()), /Sesi foto/)
+  const s = [await foto(), await foto('single'), await foto()], id = []; for (const x of s) id.push((await k(x)).id); assert.equal((await k(s[0])).id, id[0])
+  const st = await kirim(await sesi()); assert.equal(await status(id[0]), 'menunggu') // kiriman struk tidak membatalkan antrean foto
+  await meja(M1, { mm: 102, no: 1 }); const d = await meja(M2, { mm: 102, no: 2 }); assert.equal(d.lain, 1); assert.equal(d.daftar.length, 3); assert.equal((await meja('33'.repeat(16), { no: 1 })).lain_foto, 3)
+  const a = await ambil(M1, { mm: 102 }), b = await ambil(M2, { mm: 102 }); assert.deepEqual([a.id, b.id], [id[0], id[1]]); assert.deepEqual([a.foto, a.layout, a.r2, a.lembar, a.bit], [s[0] + '/photo.jpg', 'strip3', true, 1, undefined])
+  await tandai(a.id, 'selesai'); await q('update booth_memories set revoked_at = now() where session_id = $1', [s[2]]); const c = await ambil(M1, { mm: 102 }); assert.equal(c.id, id[2]); assert.equal(c.foto, null); await tandai(c.id, 'cek')
+  await tandai(a.id, 'ulang'); assert.equal(await status(a.id), 'menunggu'); await q(`update booth_antre set dibuat = now() - interval '25 hours' where id = $1`, [a.id]); await kirim(await sesi()); assert.equal(await status(a.id), 'batal'); await assert.rejects(tandai(a.id, 'ulang'), /Kasir/)
+  assert.equal(await status(st.id), 'menunggu')
+})
 test('batal printer: kembali satu printer per ukuran', async () => {
   await db.exec(baca('booth/antrean-printer-batal.sql')); const x = await kirim(await sesi()); assert.equal((await meja(M1)).jaga, true); assert.equal((await meja(M2)).jaga, false); assert.equal((await ambil(M1)).id, x.id)
 })

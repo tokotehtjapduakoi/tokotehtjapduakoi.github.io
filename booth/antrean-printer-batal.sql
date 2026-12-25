@@ -1,7 +1,10 @@
 -- Batalkan antrean-printer.sql: kembali satu printer per ukuran kertas. Kembalikan halaman meja lama lebih dulu.
 begin;
 drop function if exists public.booth_antre_meja(text, int, int, boolean, int);
-delete from public.booth_meja where no > 1;
+delete from public.booth_meja where no > 1 or mm = 102;
+delete from public.booth_antre where mm = 102;
+alter table public.booth_meja drop constraint booth_meja_mm_check, add constraint booth_meja_mm_check check (mm in (58, 80));
+alter table public.booth_antre drop constraint booth_antre_mm_check, add constraint booth_antre_mm_check check (mm in (58, 80));
 alter table public.booth_meja drop constraint booth_meja_pkey, add primary key (cabang_id, mm), drop column no;
 create or replace function public.booth_antre_status(p_device text, p_id uuid) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
@@ -55,6 +58,69 @@ begin
     'bit', replace(encode(t.bit, 'base64'), E'\n', ''));
 end $$;
 
+create or replace function public.booth_antre_kirim(p_device text, p_sesi uuid, p_tiket uuid, p_mm int, p_tinggi int, p_bit text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare s booth_sessions; v_cabang int; v_kunci text; v_id uuid; v_n int; v_bit bytea; v_huruf text; v_hari date := (now() at time zone 'Asia/Makassar')::date;
+begin
+  if not kk_is_staff() then raise exception 'Khusus staf'; end if;
+  if booth__device_status(p_device) <> 'approved' then raise exception 'Perangkat belum disetujui pemilik'; end if;
+  select * into s from booth_sessions where id = p_sesi and device = p_device and started_by = auth.uid() and layout = 'receipt'
+     and status = 'done' and finished_at > now() - interval '1 hour';
+  if s.id is null then raise exception 'Sesi foto tidak ada atau sudah lama selesai'; end if;
+  if p_tiket is null then
+    v_kunci := 'sesi:' || p_sesi;
+    select greatest(1, least(2, coalesce((print->>'salinan')::int, 1))) into v_n from booth_settings where id = 1;
+  else
+    v_kunci := 'tiket:' || p_tiket;
+    select cetak into v_n from booth_tickets where id = p_tiket and method = 'qris' and status = 'dipakai' and cetak > 0 and kiosk_device = p_device;
+    if v_n is null then raise exception 'Tambah cetak ini belum lunas'; end if;
+  end if;
+  select id into v_id from booth_antre where kunci = v_kunci and device = p_device;
+  if v_id is not null then return booth_antre_status(p_device, v_id); end if;
+  if p_mm is null or p_mm not in (58, 80) or p_tinggi is null or p_tinggi not between 1 and 8000 or length(coalesce(p_bit, '')) > 800000 then
+    raise exception 'Gambar struk tidak sah'; end if;
+  begin v_bit := decode(p_bit, 'base64'); exception when others then raise exception 'Gambar struk tidak sah'; end;
+  if octet_length(v_bit) <> (case p_mm when 80 then 72 else 48 end) * p_tinggi then raise exception 'Gambar struk tidak sah'; end if;
+  select cabang_id into v_cabang from booth_devices where id = p_device;
+  perform pg_advisory_xact_lock(hashtextextended('booth-antre:' || v_cabang, 0));
+  -- buang gambar yang tidak dibutuhkan lagi supaya database tetap kecil dan foto tamu tidak menumpuk
+  update booth_antre set bit = null where bit is not null
+     and (dibuat < now() - interval '24 hours' or (status in ('selesai', 'batal') and coalesce(selesai_pada, dibuat) < now() - interval '2 hours'));
+  update booth_antre set status = 'batal', selesai_pada = now() where status in ('menunggu', 'diambil', 'cek') and bit is null;
+  -- huruf = urutan iPad disetujui di cabang ini (A, B, C); lebih dari 26 iPad memakai Z bersama, nomornya tetap unik
+  select chr(65 + least(25, count(*)::int)) into v_huruf from booth_devices d join booth_devices ini on ini.id = p_device
+   where d.cabang_id = v_cabang and d.approved_at is not null and d.revoked_at is null and (d.approved_at, d.id) < (ini.approved_at, ini.id);
+  insert into booth_antre(kunci, cabang_id, device, session_id, hari, huruf, urut, mm, lembar, sisa, tinggi, bit)
+  values (v_kunci, v_cabang, p_device, p_sesi, v_hari, v_huruf,
+          (select coalesce(max(urut), 0) + 1 from booth_antre where cabang_id = v_cabang and hari = v_hari and huruf = v_huruf), p_mm, v_n, v_n, p_tinggi, v_bit)
+  on conflict (kunci) do nothing returning id into v_id;
+  if v_id is null then select id into v_id from booth_antre where kunci = v_kunci; end if;
+  return booth_antre_status(p_device, v_id);
+end $$;
+create or replace function public.booth_antre_tandai(p_alat text, p_id uuid, p_hasil text, p_lembar int default null) returns text
+language plpgsql security definer set search_path = public as $$
+declare t booth_antre;
+begin
+  if not kk_is_staff() then raise exception 'Khusus staf'; end if;
+  select * into t from booth_antre where id = p_id for update;
+  if t.id is null or not pos__cabang_boleh(auth.uid(), t.cabang_id) then raise exception 'Tugas cetak tidak ada'; end if;
+  if p_hasil = 'selesai' then
+    if t.status in ('diambil', 'cek') then update booth_antre set status = 'selesai', selesai_pada = now() where id = p_id; end if;
+  elsif p_hasil = 'cek' then
+    if t.status = 'diambil' and t.alat = p_alat then update booth_antre set status = 'cek' where id = p_id; end if;
+  elsif p_hasil = 'batal' then
+    if t.status in ('menunggu', 'cek') then update booth_antre set status = 'batal', selesai_pada = now() where id = p_id; end if;
+  elsif p_hasil = 'ulang' then
+    if t.status in ('cek', 'selesai', 'batal') then
+      if t.bit is null then raise exception 'Gambarnya sudah dihapus. Cetak ulang lewat Kasir, tab Booth'; end if;
+      if coalesce(p_lembar, t.lembar) not between 1 and t.lembar then raise exception 'Jumlah lembar tidak sah'; end if;
+      update booth_antre set status = 'menunggu', sisa = coalesce(p_lembar, lembar), ulang = ulang + 1, selesai_pada = null where id = p_id;
+      perform pos__audit('booth_antre', p_id::text, 'cetak ulang', jsonb_build_object('status', t.status),
+        jsonb_build_object('nomor', t.huruf || '-' || t.urut, 'lembar', coalesce(p_lembar, t.lembar)));
+    end if;
+  else raise exception 'Hasil tidak dikenal'; end if;
+  return (select status from booth_antre where id = p_id);
+end $$;
 alter table public.booth_antre drop column printer;
 revoke all on function public.booth_antre_status(text, uuid), public.booth_antre_meja(text, int, int, boolean), public.booth_antre_ambil(text, int, int) from public, anon;
 grant execute on function public.booth_antre_status(text, uuid), public.booth_antre_meja(text, int, int, boolean), public.booth_antre_ambil(text, int, int) to authenticated;

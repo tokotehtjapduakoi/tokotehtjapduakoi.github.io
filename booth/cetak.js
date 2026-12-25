@@ -220,10 +220,13 @@ function gambarQr(x,url,q,teks){if(!g.qrcode||!url)return;const r=g.qrcode(0,"M"
   for(let a=0;a<n;a++)for(let b=0;b<n;b++)if(r.isDark(a,b))x.fillRect(q.x+pad+b*m,q.y+pad+a*m,Math.ceil(m),Math.ceil(m));
   if(q.teks&&teks){x.font=`600 ${Math.round(q.teks*0.62)}px system-ui,sans-serif`;x.textAlign="center";x.textBaseline="middle";x.fillText(teks,q.x+q.s/2,q.y+q.s+q.teks*0.38,q.s-pad)}
   x.restore()}
-function lembarFoto(cv,layout,qr){
-  const datar=LEMBAR_DATAR.includes(layout),W=datar?1800:1200,H=datar?1200:1800,c=document.createElement("canvas");c.width=W;c.height=H;
-  const x=c.getContext("2d");x.imageSmoothingQuality="high";x.fillStyle="#fff";x.fillRect(0,0,W,H); // gambar sumber sampai 4x lebih besar dari kertas
-  if(/^strip/.test(layout)){x.drawImage(cv,0,0,600,1800);x.drawImage(cv,600,0,600,1800);
+const lembarDatar=(cv,layout)=>LEMBAR_DATAR.includes(layout)||cv.width>cv.height&&layout!=="card";
+function lembarFoto(cv,layout,qr,k=1){ // k = kerapatan: 1 = 300 dpi, 2 = 600 dpi (printer foto lewat Meja cetak)
+  const datar=lembarDatar(cv,layout),W=datar?1800:1200,H=datar?1200:1800,c=document.createElement("canvas");c.width=W*k;c.height=H*k;
+  const x=c.getContext("2d");x.scale(k,k);x.imageSmoothingQuality="high";x.fillStyle="#fff";x.fillRect(0,0,W,H); // gambar sumber sampai 4x lebih besar dari kertas
+  if(/^strip/.test(layout)&&datar){for(const y of [0,600])x.drawImage(cv,0,y,1800,600); // 4R dibagi 2 mendatar
+    x.strokeStyle="rgba(0,0,0,.25)";x.setLineDash([10,14]);x.beginPath();x.moveTo(0,600);x.lineTo(30,600);x.moveTo(1770,600);x.lineTo(1800,600);x.stroke()}
+  else if(/^strip/.test(layout)){x.drawImage(cv,0,0,600,1800);x.drawImage(cv,600,0,600,1800);
     x.strokeStyle="rgba(0,0,0,.25)";x.setLineDash([10,14]);x.beginPath();x.moveTo(600,0);x.lineTo(600,30);x.moveTo(600,1770);x.lineTo(600,1800);x.stroke()}
   else if(layout==="card"){const cw=744,ch=1039,gap=(W-2*cw)/3,Y=(H-ch)/2; // 2 kartu ukuran asli
     for(const X of [gap,2*gap+cw]){x.drawImage(cv,X,Y,cw,ch);garisPotong(x,X,Y,cw,ch)}}
@@ -237,12 +240,18 @@ function lembarFoto(cv,layout,qr){
     for(const [ox,oy,k] of salin){x.save();x.translate(ox,oy);x.scale(k,k);gambarQr(x,qr.url,q,qr.teks);x.restore()}}
   return c;
 }
+/* Meja cetak foto: lembar 4R ke printer utama Windows (Epson L8050, DNP). Senyap bila Chrome dibuka dengan --kiosk-printing. */
+async function cetakLembar(url,layout,salinan=1){
+  const im=new Image();im.crossOrigin="anonymous";im.src=url;await im.decode();const cv=document.createElement("canvas");cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext("2d").drawImage(im,0,0);
+  const c=lembarFoto(cv,layout,null,2),b=await new Promise(ok=>c.toBlob(ok,"image/jpeg",.95)),u=URL.createObjectURL(b);
+  await cetakHalaman(`<!doctype html><style>@page{size:${c.width>c.height?"6in 4in":"4in 6in"};margin:0}html,body{margin:0}img{width:100%;height:auto;display:block}img+img{break-before:page}</style>`+`<img src="${u}">`.repeat(Math.max(1,Math.min(5,salinan|0))),u);
+  const k=document.createElement("canvas");k.height=176;k.width=Math.round(176*c.width/c.height);k.getContext("2d").drawImage(c,0,0,k.width,k.height);return k}
 /* Kirim ke printer foto: lembar share iOS/Android (pilih Print / aplikasi printer) → dialog cetak → unduh. */
 async function cetakFoto(cv,layout,namaFile,qr){
   const c=lembarFoto(cv,layout,qr),b=await new Promise(ok=>c.toBlob(ok,"image/jpeg",0.95));
   const file=new File([b],(namaFile||"foto-booth")+".jpg",{type:"image/jpeg"});
   if(!windows()&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return "bagikan"}
-  const url=URL.createObjectURL(b),datar=LEMBAR_DATAR.includes(layout);
+  const url=URL.createObjectURL(b),datar=lembarDatar(cv,layout);
   try{await cetakHalaman(`<!doctype html><style>@page{size:${datar?"6in 4in":"4in 6in"};margin:0}html,body{margin:0}img{width:100%;height:auto;display:block}</style><img src="${url}">`,url);return "cetak"}
   catch(e){const a=document.createElement("a");a.href=url;a.download=file.name;a.click();return "unduh"}
 }
@@ -259,5 +268,5 @@ async function cetakUlang(url,layout,atur={}){
     return bagikan(await gambarStruk(cv,null,"",mm),"struk-tjapduakoi.png")}
   return cetakFoto(cv,layout,"foto-booth-"+layout)}
 
-g.BoothCetak={windows,halamanStruk,cetakDriver,MUTU,raster,escposBit,kepalaNomor,untukAntre,dariBase64,cetakAntre,lepas,tempatQr,KIRIM,kirimKe,cetakUlang,mulai,kirim,log,didukung,sambung,cetak,siapkan,escpos,dither,gambarStruk,bagikan,tersambung,nama,lebar,kertas,aturKertas,KERTAS,lembarFoto,cetakFoto};
+g.BoothCetak={windows,halamanStruk,cetakDriver,MUTU,raster,escposBit,kepalaNomor,untukAntre,dariBase64,cetakAntre,lepas,tempatQr,KIRIM,kirimKe,cetakUlang,mulai,kirim,log,didukung,sambung,cetak,siapkan,escpos,dither,gambarStruk,bagikan,tersambung,nama,lebar,kertas,aturKertas,KERTAS,lembarFoto,cetakLembar,cetakFoto};
 })(typeof window!=="undefined"?window:globalThis);
