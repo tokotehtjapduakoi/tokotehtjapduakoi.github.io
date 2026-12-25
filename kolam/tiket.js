@@ -31,10 +31,10 @@
   };
   function html(sampai, kini, kode) {
     return '<section class="card tiket-main" id="tiket-main"><h2>Tiket Main</h2>' +
-      (sampai > kini ? '<p class="pill ok" role="status">Bebas main sampai ' + kapan(sampai, kini) + "</p>" : "") +
+      (sampai > kini ? '<p class="ok tiket-aktif" role="status">Bebas main sampai ' + kapan(sampai, kini) + ".</p>" : "") +
       '<p class="small muted">Satu tiket membuka semua game selama 24 jam, termasuk semua tampilannya.</p>' +
       '<form id="tiket-form" class="tiket-form"><label for="tiket-kode">Kode tiket</label><div class="tiket-baris"><input id="tiket-kode" class="txt" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="ABCD-2345" value="' + tulisKode(kode) + '">' +
-      '<button type="submit" class="btn">Tukar</button></div><p class="small err" id="tiket-pesan" role="alert"></p></form></section>';
+      '<button type="submit" class="btn">Tukar</button></div><p class="small bad" id="tiket-pesan" role="alert"></p></form></section>';
   }
   /* wadah = elemen kosong di tab Game; rpc(nama, isi) = pemanggil server milik app.js; kabar(teks) = toast. SQL belum dipasang = tidak tampil apa-apa. */
   function pasang(wadah, rpc, kabar, pesanGalat) {

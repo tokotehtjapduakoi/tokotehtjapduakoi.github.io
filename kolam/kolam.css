@@ -918,4 +918,5 @@ label.sakelar{display:flex;flex-wrap:nowrap;align-items:center;color:var(--ink)}
 .tiket-form label{font-weight:700}
 .tiket-baris{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
 .tiket-baris .txt{min-width:0;letter-spacing:.08em}
-.tiket-form .err:empty{display:none}
+.tiket-form .bad:empty{display:none}.tiket-form .bad{font-weight:600;margin:0}
+.tiket-aktif{margin:0;font-weight:700}
