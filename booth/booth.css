@@ -941,3 +941,12 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
   .kisi-produk.berukuran,.qris-kiosk{margin-bottom:16px}.qris-kiosk{gap:12px;align-items:start}.qris-kiosk .qris-gambar{width:min(180px,24dvh)}.qris-kiosk .kolom{display:grid;gap:10px}.qris-kiosk .kolom p{margin:0;font-size:16px;line-height:1.35}.qris-kiosk .kolom .kode-qris{font-size:clamp(30px,11vw,44px)}.app[data-layar=qris] .layar{padding-top:14px}.app[data-layar=qris] h1{margin-bottom:2px}.kisi-produk.berukuran .kartu-produk{padding-block:10px;min-height:0}}
 /* Layar sambut: koi di tepi tidak bisa menggeser layar */
 .sambut.hidup{overflow:hidden;overflow:clip}
+/* Sebelum mulai: kartu dan tulisan besar, dibaca sambil berdiri; latar bertegel seperti layar lain */
+.app[data-layar="setuju"] .layar{background:var(--tegel),var(--malam);background-size:48px 48px}
+.setuju-kartu .cek-kotak{align-items:center}
+@media (min-width:760px) and (min-height:700px){
+  .setuju-kartu{max-width:980px;padding:26px 34px 28px}.setuju-kartu h1{font-size:46px;margin:0}.setuju-kartu .lead{font-size:21px;margin:4px auto 18px}
+  .setuju-kartu .fakta b{font-size:22px}.setuju-kartu .fakta small{font-size:18px;line-height:1.35}.setuju-kartu .fakta li{padding:18px 16px}
+  .setuju-kartu .setuju-video{font-size:17px;margin:14px 0}.setuju-kartu .cek-kotak{font-size:22px;min-height:76px;max-width:none}
+  .izin-depan{margin-top:18px}.izin-depan legend{font-size:19px}.izin-depan .cek{font-size:19px;min-height:62px}
+  .app[data-layar="setuju"] .baris .btn{min-width:220px;min-height:68px;font-size:22px}}
