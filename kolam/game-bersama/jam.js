@@ -305,7 +305,7 @@
         if (k === "hangat") R.umumkan(H.atur[0] < 0 ? siapa + "aktu giliran tinggal " + Math.ceil(H.pakai(q) / 1000) + " detik, sesudah itu cadangan dipakai." : siapa + "aktu tinggal " + d + " detik.");
         else if (k === "detik") { R.umumkan(siapa + "aktu tinggal " + d + " detik."); R.Bunyi.tik(); }
       }
-      if (k === "detik" && d !== detikAkhir && d > 0 && !(mode === "komputer" && q !== aku)) { detikAkhir = d; R.Bunyi.taruh(d & 1 ? 2 : 0); }
+      if (k === "detik" && d !== detikAkhir && d > 0 && !(mode === "komputer" && q !== aku)) { detikAkhir = d; R.Bunyi.taruh(d & 1 ? 2 : 0, "detik"); }
     }
 
     doc.addEventListener("click", function (e) {
