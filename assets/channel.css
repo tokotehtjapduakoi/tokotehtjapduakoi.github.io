@@ -84,3 +84,11 @@ body:has(.ch[data-tempat="kolam"]:not([hidden])) .app{padding-bottom:var(--ch-ru
 .ch[data-tempat="kolam"] .ch__piring{width:36px;height:36px}
 .ch[data-tempat="kolam"] .ch__panel{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ch[data-tempat="kolam"] .ch__btn--alus{border-color:var(--ch-muted)}}
+
+/* 25 Des: di Kolam chip mengecil ke kanan supaya tidak menutupi isi; judul lagu baru tampil saat didengar */
+.ch[data-tempat="kolam"]{left:auto;max-width:calc(100vw - 16px);margin:0;border-radius:999px}
+.ch[data-tempat="kolam"]:not(.is-dengar) .ch__teks{display:none}
+.ch[data-tempat="kolam"].is-dengar .ch__label{display:none}
+.ch[data-tempat="kolam"].is-dengar .ch__teks{max-width:38vw}
+.ch[data-tempat="kolam"].is-tepi{opacity:0;visibility:hidden;transform:translateY(12px)}
+.ch[data-tempat="kolam"]:has(.ch__status:not(:empty)){border-radius:18px}

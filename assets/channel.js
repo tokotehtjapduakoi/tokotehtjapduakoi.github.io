@@ -59,7 +59,7 @@
 
   /* ---------- tampilan ---------- */
   var css = document.createElement("link");
-  css.rel = "stylesheet"; css.href = dasar + "assets/channel.css?v=1";
+  css.rel = "stylesheet"; css.href = dasar + "assets/channel.css?v=2";
   document.head.appendChild(css);
 
   var IKON_MAIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l12-7z"/></svg>';
@@ -106,7 +106,14 @@
   // Disembunyikan hanya saat channel benar-benar punya lagu (lihat terima); kosong = tombol lama tetap tampil.
   var musikLama = document.getElementById("musik");
 
-  // Kolam: chip duduk tepat di atas tab bawah.
+  // Kolam: chip kecil di kanan, tepat di atas tab bawah. Menepi saat menggulir ke bawah, kembali saat menggulir ke atas.
+  if (tempat === "kolam") {
+    var yLama = scrollY;
+    addEventListener("scroll", function () {
+      var y = scrollY; if (Math.abs(y - yLama) < 12) return;
+      el.classList.toggle("is-tepi", y > yLama && y > 60 && !el.contains(document.activeElement)); yLama = y;
+    }, { passive: true });
+  }
   // Di Kolam chip hanya tampil setelah masuk (tab bawah kelihatan): layar daftar/masuk dibiarkan bersih.
   function bolehTampil() {
     if (tempat !== "kolam") return true;
