@@ -5,8 +5,14 @@
 (function () {
   "use strict";
   var R = window.GameRangka, I = window.JuraganInti, A = window.JuraganGambar, L = I.L, C = I.CONFIG, app = document.getElementById("app"), ikon = A.ikon, el = R.el;
-  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".jm-bingkai", tipis: true,
-    grup: [{ kunci: "jm-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "jm-efek", daftar: KOS.EFEK } });
+  var KOS = window.GameKosmetik, Kos, GRUP_PAPAN = { kunci: "jm-bentuk", awalan: "jm-b-", sebutan: "Papan", daftar: [
+    { id: "kotak", nama: "Kotak", tingkat: "Bawaan", butuh: 0, efek: "Maket kampung di atas meja. Semua petak terlihat sekaligus." },
+    { id: "sungai", nama: "Sungai", tingkat: "Bagus", butuh: 10, efek: "Maket Sungai Mahakam yang panjang. Kalian berlayar naik perahu." }
+  ], contoh: function (id) { return '<img src="gambar-3d/contoh-' + id + '.webp" alt="" width="64" height="64">'; } };
+  var GRUP = [{ kunci: "jm-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }, GRUP_PAPAN];
+  // arena.css mengatur letak bingkai papan datar, jadi arena tidak menempel di papan maket
+  Kos = KOS.buat({ ket: "Papan mengganti bentuk permainan. Arena menghias papan datar. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: "body:not(.jm-maket) .jm-bingkai", tipis: true,
+    grup: GRUP, efek: { kunci: "jm-efek", daftar: KOS.EFEK } });
   var ID = "juragan-mahakam", JUDUL = "Juragan Mahakam", K_SIMPAN = "jm-simpan", K_REKOR = "jm-rekor", K_TUTOR = "jm-tutor", K_ATUR = "jm-atur", K_NAMA = "jm-nama", K_ISI = "jm-isi";
   var LEVEL = { mudah: "Mudah", sedang: "Sedang", sulit: "Sulit" }, LAMBANG = ["daun", "teko", "cangkir", "lampion"], NAMA = ["Daun", "Teko", "Cangkir", "Lampion"], KE = ["", "gerobak", "kedai", "kedai besar"];
   var IKON_TEMPAT = { 1: "kebun", 3: "danau", 5: "pulau", 7: "jembatan", 9: "tepian", 11: "tenun", 13: "pagi", 15: "malam", 17: "ketupat", 19: "nelayan", 21: "bakau", 23: "delta" };
@@ -41,10 +47,12 @@
   var jeda = function (ms) { return tunggu(ms * laju()); };
 
   /* ---------- papan maket: M = papan yang sedang terpasang (maket.js), BENTUK = "kotak", "sungai", atau null untuk papan datar ----------
-     Kait untuk dialog Tampilan (kosmetik.js): isi window.JURAGAN_PAPAN dengan "kotak", "sungai", atau "datar". Dibaca tiap kali papan dibuka. */
+     Kotak atau sungai mengikuti hak di dialog Tampilan: kosmetik.js memasang kelas jm-b-<id> yang berhak di body, dibaca tiap kali papan dibuka.
+     jm-papan = "datar" bila pemain memilih papan datar. */
   var K_PAPAN = "jm-papan", M = null, BENTUK = null, maketMacet = false, berkasMaket = {}, V_MAKET = "?v=1";
   var bisaMaket = function () { return gerak() && !!window.ResizeObserver; }; // kurangi gerakan dan mode ringan: papan datar
-  function pilihBentuk() { return !bisaMaket() || maketMacet || R.muat(K_PAPAN) === "datar" || window.JURAGAN_PAPAN === "datar" ? null : window.JURAGAN_PAPAN === "sungai" ? "sungai" : "kotak"; }
+  function pilihBentuk() { return !bisaMaket() || maketMacet || R.muat(K_PAPAN) === "datar" ? null : window.JURAGAN_PAPAN; }
+  function isiPapan() { window.JURAGAN_PAPAN = document.body.classList.contains("jm-b-sungai") ? "sungai" : "kotak"; }
   function muatBerkas(src) { return berkasMaket[src] = berkasMaket[src] || new Promise(function (r, x) { var e = document.createElement("script"); e.src = src + V_MAKET; e.onload = r; e.onerror = function () { delete berkasMaket[src]; e.remove(); x(); }; document.head.append(e); }); }
   function lepasMaket() { if (M) M.tutup(); M = BENTUK = null; document.body.classList.remove("jm-maket", "jm-m-kotak", "jm-m-sungai"); }
   function pakaiDatar(kabar) { maketMacet = true; if (view !== "main" || !BENTUK) return; bukaMain(); R.umumkan(kabar); }
@@ -59,7 +67,18 @@
       }).catch(gagal);
     });
   }
-  window.addEventListener("gerak-ringan", function () { if (BENTUK && view === "main") bukaMain(); });
+  // papan datar saja: pilihan papan disembunyikan, supaya "coba sekali" tidak habis tanpa terlihat
+  function tanpaMaket() { var i = GRUP.indexOf(GRUP_PAPAN); if (i >= 0) GRUP.splice(i, 1); }
+  if (!bisaMaket()) tanpaMaket();
+  window.addEventListener("gerak-ringan", function () { tanpaMaket(); KOS.kabari(); if (BENTUK && view === "main") bukaMain(); });
+  // jumlah cap atau nota baru terbaca sesudah papan terbuka: papan sungai yang sudah dipilih menyusul
+  window.addEventListener("gm-hak", function () { if (view === "main" && BENTUK === "kotak" && document.body.classList.contains("jm-b-sungai")) bukaMain(); });
+  // Pilihan terakhir di dialog Tampilan yang berlaku: papan = maket lagi, arena = papan datar. Tahap tangkap, karena dialognya langsung digambar ulang.
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".gm-kos [data-kos], .gm-kos .gm-kos-coba"); if (!b || b.getAttribute("aria-disabled") === "true") return;
+    var x = (b.dataset.kos ? b : b.previousElementSibling).dataset.kos;
+    if (x === "kotak" || x === "sungai") { R.hapus(K_PAPAN); maketMacet = false; } else if (x !== "asli") R.simpan(K_PAPAN, "datar");
+  }, true);
 
   /* ---------- simpan ---------- */
   function atur() { var a = R.muat(K_ATUR) || {}; return { lawan: [1, 2, 3].indexOf(a.lawan) >= 0 ? a.lawan : 2, maks: a.maks === 10 ? 10 : 6, cepat: a.cepat === 1 ? 1 : 0 }; }
@@ -98,13 +117,14 @@
 
   /* ---------- papan ---------- */
   function bukaMain() {
-    view = "main"; sesi++; sibuk = true; lepasMaket(); BENTUK = pilihBentuk(); if (BENTUK) document.body.classList.add("jm-maket", "jm-m-" + BENTUK); if (G.jauh) G.hadir = [];
+    view = "main"; sesi++; sibuk = true; lepasMaket(); isiPapan(); BENTUK = pilihBentuk(); if (BENTUK) document.body.classList.add("jm-maket", "jm-m-" + BENTUK); if (G.jauh) G.hadir = [];
     G.pelaku = G.s.giliran; T = salin(G.s); tutupKabar = null;
     if (location.hash !== "#main") { try { history.pushState(null, "", "#main"); } catch (e) { location.hash = "main"; } }
     riwayat = bacaUlang(G.s);
     var s = G.s, h = "", k, i;
     for (k = 0; k < 4; k++) h += '<button type="button" class="jm-harga jm-k' + k + '" data-kawasan="' + k + '"><b>' + I.KAWASAN[k].nama + '</b><span class="jm-cari"></span></button>';
     var henti = I.TEMPAT.map(function (x, t) { return '<button type="button" class="jm-henti jm-k' + x.kawasan + " jm-" + x.jenis + '" data-t="' + t + '" style="left:' + (A.titik[t][0] / 4).toFixed(2) + "%;top:" + (A.titik[t][1] / 4).toFixed(2) + '%"><span class="jm-tanda">' + ikon(ikonTempat(t)) + "</span></button>"; }).join("");
+    var hasil = id("jm-hasil"); // papan digambar ulang di tengah permainan: kosmetik.js mengenali permainan dari elemen ini, jadi "coba sekali" tidak dianggap selesai
     app.innerHTML = R.kepala(JUDUL, { balik: "#", label: "Kembali ke pilihan main" }) +
       '<div class="jm-mainan" id="jm-mainan"><section class="card gm-hasil" id="jm-hasil" hidden></section>' +
       '<div class="jm-bingkai" id="jm-bingkai"><div class="jm-daftarharga" role="group" aria-label="Barang yang dicari tiap kawasan">' + h + "</div>" +
@@ -116,7 +136,7 @@
       '<section class="jm-panel" id="jm-panel" tabindex="-1" aria-label="Giliran"></section><ol class="jm-riwayat" id="jm-riwayat" aria-label="Tiga kejadian terakhir"></ol>' +
       (BENTUK ? '<details class="jm-lain"><summary>Menu</summary><div>' : "") + (jauh() ? '<div class="jm-reaksi" id="jm-reaksi" role="group" aria-label="Kirim reaksi">' + REAKSI.map(function (t, k) { return '<button type="button" class="btn ghost sm" data-aksi="reaksi" data-n="' + k + '">' + t + "</button>"; }).join("") + "</div>" : "") +
       '<div class="gm-alat jm-alat' + (jauh() ? " jm-tiga" : "") + '"><button type="button" class="btn ghost sm" data-aksi="petunjuk">Petunjuk</button>' + (G.level ? '<button type="button" class="btn ghost sm" data-aksi="cepat" aria-pressed="' + !!atur().cepat + '">Cepat</button>' : "") +
-      '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button><button type="button" class="btn ghost sm" ' + (jauh() ? 'data-aksi="keluar">Keluar' : 'data-aksi="ulang">Mulai ulang') + "</button>" + (bisaMaket() ? '<button type="button" class="btn ghost sm" data-aksi="papan">' + (BENTUK ? "Papan datar" : "Papan maket") + "</button>" : "") + "</div>" + (BENTUK ? "</div></details>" : "") + "</div></div>"; isiNama(app);
+      '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button><button type="button" class="btn ghost sm" ' + (jauh() ? 'data-aksi="keluar">Keluar' : 'data-aksi="ulang">Mulai ulang') + "</button>" + (bisaMaket() ? '<button type="button" class="btn ghost sm" data-aksi="papan">' + (BENTUK ? "Papan datar" : "Papan maket") + "</button>" : "") + "</div>" + (BENTUK ? "</div></details>" : "") + "</div></div>"; if (hasil && hasil.hidden) id("jm-hasil").replaceWith(hasil); isiNama(app);
     elPapan = id("jm-papan"); elEfek = id("jm-efek"); elHenti = [].slice.call(app.querySelectorAll(".jm-henti")); elPerahu = [].slice.call(app.querySelectorAll(".jm-perahu")); elOrang = [].slice.call(app.querySelectorAll(".jm-kursi"));
     R.catat(ID); segar(); id("jm-mainan").scrollIntoView({ block: "start" });
     if (jauh()) segarJauh();
@@ -602,7 +622,7 @@
     else if (a === "petunjuk") petunjuk();
     else if (a === "cepat") { var c = atur().cepat ? 0 : 1; ubahAtur("cepat", c); b.setAttribute("aria-pressed", c ? "true" : "false"); R.Bunyi.tik(); R.umumkan(c ? "Giliran lawan dipercepat." : "Giliran lawan kembali biasa."); }
     else if (a === "ulang") R.tanya("Tinggalkan permainan ini dan berangkat lagi dari awal?", "Berangkat lagi", "Batal").then(function (ya) { if (ya && G) mainBaru(G.level, G.s.n, G.s.maks); });
-    else if (a === "papan") { if (BENTUK) R.simpan(K_PAPAN, "datar"); else { R.hapus(K_PAPAN); maketMacet = false; if (window.JURAGAN_PAPAN === "datar") window.JURAGAN_PAPAN = "kotak"; } bukaMain(); }
+    else if (a === "papan") { if (BENTUK) R.simpan(K_PAPAN, "datar"); else { R.hapus(K_PAPAN); maketMacet = false; } bukaMain(); }
     else if (a === "online") pilihRuang();
     else if (a === "buat") buatRuang();
     else if (a === "balik-ruang") masukRuang(RM.rapikan(b.dataset.kode), false); // peran (tuan atau tamu) dibaca dari catatan ruang
