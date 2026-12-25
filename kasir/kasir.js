@@ -997,7 +997,7 @@ function vAntrean(){const d=AQ.data;if(!d){setTimeout(muatAntrean,0);return kera
   for(const o of buat)for(const l of o.lines||[]){const k=`${l.item} ${l.variant}`;jml[k]=(jml[k]||0)+l.qty}
   const ringkas=Object.entries(jml).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<b>${n}×</b> ${esc(k)}`).join(" · ");
   const panjang=buat.length>=8?`<p class="uji-banner" role="status" id="antre-panjang">Antrean panjang (${buat.length} pesanan). Minta bantuan teman${CFG.waNomor?`, atau <a href="https://wa.me/${esc(CFG.waNomor)}?text=${encodeURIComponent("Antrean panjang di caravan ("+buat.length+" pesanan), butuh bantuan")}" target="_blank" rel="noopener">kabari pemilik</a>`:""}.</p>`:"";
-  return `${AQ.galat?`<p class="err">${esc(AQ.galat)}</p>`:""}${panjang}${ringkas?`<p class="card small" id="ringkas-antre">Total dibuat: ${ringkas}</p>`:""}<h2>Dibuat (${buat.length})</h2>${buat.map(kartuAntrean).join("")||`<p class="muted">Tidak ada pesanan.</p>`}
+  return `${AQ.galat?`<p class="err">${esc(AQ.galat)}</p>`:""}${panjang}${ringkas?`<p class="card small" id="ringkas-antre"><span>Total dibuat: ${ringkas}</span></p>`:""}<h2>Dibuat (${buat.length})</h2>${buat.map(kartuAntrean).join("")||`<p class="muted">Tidak ada pesanan.</p>`}
   ${siap.length?`<h2>Siap diambil (${siap.length})</h2>${siap.map(kartuAntrean).join("")}`:""}
   ${S.me.shift?"":`<div class="aksi"><button type="button" class="btn ghost" id="ke-jual">Kembali</button></div>`}`}
 // 26 kabar "pesanan siap" ke HP member (Edge Function kabar-siap, chat Poles UI). Gagal/belum dipasang: diabaikan, kasir tidak terhalang.
