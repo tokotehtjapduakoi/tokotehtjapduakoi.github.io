@@ -1,5 +1,5 @@
 # Cadangan harian, dienkripsi, disimpan 90 hari sebagai artifact (repo publik: tanpa sandi file tidak bisa dibaca).
-#  - Usaha Koi (kasir & Kolam Koi, tabel pos_*/kk_*) lewat pos_backup  -> perlu secret SUPABASE_SECRET
+#  - Usaha Koi (semua tabel public: kasir, Kolam Koi, keuangan, booth, game) lewat pos_backup  -> perlu secret SUPABASE_SECRET
 #  - Dompet Keluarga (semua tabel public)                              -> perlu secret DOMPET_SECRET
 #  - Keduanya dienkripsi dengan secret BACKUP_SANDI (simpan juga di tempat aman pemilik).
 # Secret yang belum diisi atau isi 0 baris = GAGAL (merah), supaya cadangan kosong tidak terlihat berhasil.
