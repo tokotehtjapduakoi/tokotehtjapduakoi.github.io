@@ -65,6 +65,15 @@ test('gagal tertutup: tanpa sandi 503, rahasia salah 401, GET 405', async () => 
   assert.equal((await handle(cron('bukan-hex'), siapkan({ env: { GMAIL_USER: 'a', GMAIL_APP_PASSWORD: 'p' }, cek: true }).d)).status, 401)
 })
 
+test('kertas bergambar: dipakai bila ada; gagal atau jatah habis tetap terkirim sebagai teks', async () => {
+  const gambar = new Uint8Array([1]), s = siapkan({ rows: [BARIS, { ...BARIS, id: 8 }, { ...BARIS, id: 9 }] })
+  const isi = [async () => ({ html: 'kertas', gambar, cid: 'c' }), async () => null, async () => { throw new Error('rina@gmail.com') }]
+  await handle(cron(), { ...s.d, kertas: () => isi.shift()() })
+  assert.deepEqual(s.surat.map(m => [m.html === 'kertas', m.gambar]), [[true, gambar], [false, undefined], [false, undefined]])
+  assert.deepEqual(hasil(s.panggil).map(h => [h.p_ok, h.p_msg]), [[true, 'gmail-kertas'], [true, 'gmail'], [true, 'gmail']])
+  assert.ok(!s.log.join().includes('rina@'))
+})
+
 test('golongan galat SMTP', () => {
   assert.equal(golongkan('421 4.7.0 Try again later'), true)
   assert.equal(golongkan('550 5.4.5 Daily user sending quota exceeded'), true)
