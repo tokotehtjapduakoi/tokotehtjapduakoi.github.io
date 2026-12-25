@@ -708,6 +708,15 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 .kartu-arah{display:grid;gap:16px;justify-items:center;padding:24px 18px;border-radius:18px;border:1.5px solid var(--emas-redup);background:rgba(246,239,223,.05);color:var(--krem);font:600 22px var(--f-isi,system-ui);cursor:pointer;transition:transform .14s var(--mulus)}
 .kartu-arah:active{transform:scale(.98);border-color:var(--emas)}.kartu-arah:focus-visible{outline:3px solid var(--emas);outline-offset:3px}
 .kartu-arah .contoh{display:grid;place-items:center;width:100%;height:min(44dvh,400px)}.kartu-arah img{display:block;height:min(42dvh,380px);width:auto;border-radius:3px;box-shadow:0 10px 26px rgba(0,0,0,.4)}
+/* berapa kali jepret: gambar lembarnya sendiri yang menjelaskan */
+.kisi-jepret{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;width:100%;max-width:1020px}
+.kartu-jepret{display:grid;gap:6px;justify-items:center;align-content:end;padding:22px 12px 18px;border-radius:18px;border:1.5px solid var(--emas-redup);background:rgba(246,239,223,.05);color:var(--krem);font:600 16px var(--f-isi,system-ui);cursor:pointer;transition:transform .14s var(--mulus)}
+.kartu-jepret b{font-size:26px;margin-top:12px}.kartu-jepret small{font-size:16px;color:rgba(246,239,223,.85)}
+.kartu-jepret:active{transform:scale(.98);border-color:var(--emas)}.kartu-jepret:focus-visible{outline:3px solid var(--emas);outline-offset:3px}
+.lembar-mini{--k:min(9.4dvh,84px);display:flex;gap:7px;padding:9px;background:var(--krem);border-radius:4px;box-shadow:0 10px 26px rgba(0,0,0,.4)}
+.lembar-mini.v{flex-direction:column;padding-bottom:26px}.lembar-mini.h{padding-right:26px;--k:min(3.1vw,40px)}
+.lembar-mini i{display:block;width:var(--k);height:calc(var(--k)*.75);background:#2f7d55;border-radius:2px}.lembar-mini.h i{height:calc(var(--k)*1.33)}
+@media (max-width:760px){.kisi-jepret{grid-template-columns:1fr 1fr;gap:12px}.lembar-mini{--k:min(7dvh,58px)}.lembar-mini.h{--k:min(7vw,34px)}}
 .mini{border:1.5px solid var(--emas-redup);border-radius:14px;background:none;color:inherit;padding:8px 8px 10px;font:600 16px var(--f-isi,system-ui);cursor:pointer}
 .mini canvas{width:clamp(84px,11vw,132px)}.mini:active{transform:scale(.97);border-color:var(--emas)}.mini:focus-visible{outline:3px solid var(--emas);outline-offset:3px}
 .tanya-keluar{max-width:min(460px,calc(100vw - 32px));border:0;border-radius:20px;padding:26px;background:var(--krem);color:var(--tinta);text-align:center}

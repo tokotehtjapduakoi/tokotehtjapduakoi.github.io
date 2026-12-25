@@ -60,6 +60,7 @@ test("kiosk: kru masuk, iPad disetujui, pelanggan foto struk, QR membuka kenanga
     await page.locator("#ok").check();
     await lanjut.click();
     await page.getByRole("button", { name: "Memanjang ke bawah" }).click({ timeout: 10000 });
+    await page.locator('[data-jepret="2"]').click();
     assert.equal(await page.getByRole("button", { name: "Strip 2 Foto" }).count(), 0); // gaya lama dihapus (pemilik 23 Des)
     await page.getByRole("button", { name: /Papan Kopitiam/ }).click({ timeout: 10000 });
     await page.getByRole("button", { name: "Pakai yang ini" }).click();
