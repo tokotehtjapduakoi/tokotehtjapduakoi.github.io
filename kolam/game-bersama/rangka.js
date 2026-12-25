@@ -25,6 +25,18 @@
     a.unshift({ id: id, t: Date.now() }); simpan("kk_game_terakhir", a.slice(0, 6));
   }
 
+  /* ---------- lobi diganti layar main: kembali ke atas ---------- */
+  // Lobi yang panjang digulir pemain untuk mencapai tombol; tanpa ini papan terbuka dalam keadaan tergulir di layar kecil.
+  (function () {
+    var wadah = doc.getElementById("app"), adaLobi = false;
+    if (!wadah || !g.MutationObserver) return;
+    new g.MutationObserver(function () {
+      var lobi = !!wadah.querySelector(".gm-lobi");
+      if (adaLobi && !lobi) g.scrollTo(0, 0);
+      adaLobi = lobi;
+    }).observe(wadah, { childList: true });
+  })();
+
   /* ---------- bunyi + getar (pola kolam/mahjong/rasa.js) ---------- */
   var KUNCI_BISU = "kk-game-bisu", ctx = null, bisu = muat(KUNCI_BISU) === 1;
   function audio() {
