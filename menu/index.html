@@ -66,7 +66,7 @@ input{font:16px var(--huruf-isi);padding:10px;border:1px solid var(--garis);bord
 .galat,.peringatan{color:var(--marun);margin:0}
 .samar{opacity:.6}
 .sisa{text-align:center;margin:4px 0 0}.petunjuk-wa{color:var(--hijau);margin:8px 0 0}
-.wa{display:block;text-align:center;margin-top:8px;color:var(--hijau);font-weight:600}
+.wa{display:block;text-align:center;padding:10px 0;color:var(--hijau);font-weight:600}
 .nota-btn{display:flex;align-items:center;justify-content:center;text-align:center;margin-top:10px;min-height:48px;border-radius:12px;border:1.5px solid var(--hijau);background:#fff;color:var(--hijau);font:700 16px var(--f-judul,sans-serif);text-decoration:none}
 .nota-tunggu{margin:10px 0 0;font-size:.9em}
 .promo-ok{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;color:var(--muted)}
@@ -97,7 +97,7 @@ input{font:16px var(--huruf-isi);padding:10px;border:1px solid var(--garis);bord
 .chips button{max-width:100%;text-align:left;line-height:1.25;padding-block:6px}
 .aksi{flex-wrap:wrap}.aksi button{flex:1 1 8em;line-height:1.25;padding:6px 10px}
 .kirim{padding:8px 12px;line-height:1.25}
-.kode{overflow-wrap:anywhere}
+.kode{overflow-wrap:anywhere;font-size:clamp(28px,11vw,44px)}
 @media (orientation:landscape) and (max-height:500px){.bar{max-height:62vh;max-height:62dvh}main{padding-bottom:160px}}
 /* ===== Tampilan hidup (brand kopitiam): Oswald kapital, Cinzel, badge harga bulat, struk bayar, stempel 茶 ===== */
 :root{--f-judul:"Oswald","Cadangan Judul","Arial Narrow",sans-serif;--f-merek:"Cinzel",Georgia,serif;--stempel:#B3261E;
@@ -146,6 +146,8 @@ h2::after{content:"";flex:1;height:12px;background:var(--meander) repeat-x left 
 .kepala>div{min-width:0}.kepala h1{overflow-wrap:anywhere}.ukuran{min-width:0}.ukuran>span:last-child{min-width:0;overflow-wrap:anywhere}
 @media (max-width:479px){.kepala .stempel{display:none}}
 .kepala .g-bisu{color:var(--krem)}
+#nama,#hp{min-height:44px}
+.balik{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:#F6EFDF;color:#0E4D32;border:2px solid #1F2A25}
 /* kepala: malam di depan karavan, menyambung ke langkah pesan di bawahnya */
 .kepala{position:relative;isolation:isolate;align-items:flex-start;min-height:190px;margin:0;padding:16px 14px 0;overflow:hidden;border:2.5px solid #1F2A25;border-bottom:0;border-radius:20px 20px 0 0;
   background:repeating-conic-gradient(#F6EFDF 0 25%,#0E4D32 0 50%) 0 100%/20px 20px repeat-x,radial-gradient(circle at 4% 74%,#F6EFDF 0 1.5px,#0000 2px),radial-gradient(circle at 62% 9%,#F6EFDF 0 1.5px,#0000 2px),radial-gradient(circle at 40% 60%,#F6EFDF 0 1px,#0000 1.5px),radial-gradient(ellipse 60% 90% at 78% 70%,#1b6b46,#0A3323)}
@@ -155,6 +157,7 @@ h2::after{content:"";flex:1;height:12px;background:var(--meander) repeat-x left 
 .alur{margin-top:0;border:2.5px solid #1F2A25;border-radius:0 0 20px 20px;box-shadow:4px 4px 0 #1F2A25}
 @media (min-width:768px){.kepala .karavan{right:84px;width:300px}.kepala .sub{max-width:none}}
 .booth .rasa .cup{aspect-ratio:184/420;height:auto}
+@media (max-width:359px){.kepala{gap:10px;padding-inline:12px}.kepala h1{font-size:24px}}
 @media (max-width:300px){.alur{grid-template-columns:1fr 1fr}.stempel{display:none}.kepala .logo{width:40px;height:40px}h1{font-size:22px}
   .ukuran{flex-wrap:wrap}.badge-harga{width:40px;height:40px;font-size:13px}h2{flex-wrap:wrap}h2::after{min-width:40px}#kartu-koi{padding-left:14px}.kartu-koi-logo{display:none}}
 @media (prefers-reduced-motion:reduce){.kepala .logo{animation:none}.badge-harga{transition:none}}
@@ -239,7 +242,7 @@ html.ringan .rasa .cup.loncat{animation:none}
 </head>
 <body>
 <main>
-<header class="kepala"><img class="karavan" src="../assets/adegan/karavan.svg" width="830" height="450" alt=""><div><span class="tjap">TJAP DUA KOI</span><h1>Menu &amp; pesan</h1>
+<header class="kepala"><img class="karavan" src="../assets/adegan/karavan.svg" width="830" height="450" alt=""><a class="balik" href="../" aria-label="Kembali ke website toko"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><div><span class="tjap">TJAP DUA KOI</span><h1>Menu &amp; pesan</h1>
   <p class="sub">Mahakam Lampion Garden</p></div><button type="button" class="g-bisu" data-g-bisu aria-label="Bunyi"></button></header>
 <ol class="alur" aria-label="Cara pesan online">
   <li><span>1</span>Pilih menu</li><li><span>2</span>Kirim atas namamu</li><li><span>3</span>Bayar QRIS</li><li><span>4</span>Ambil di kasir</li></ol>
@@ -255,7 +258,7 @@ html.ringan .rasa .cup.loncat{animation:none}
   <div id="saran" hidden></div>
   <input id="nama" maxlength="30" autocomplete="off" placeholder="Nama kamu (wajib, untuk dipanggil)" aria-label="Nama pemesan" aria-describedby="galat-nama">
   <p class="galat-kolom" id="galat-nama" aria-live="polite" hidden></p>
-  <input id="hp" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="No. WhatsApp untuk kirim nota (boleh kosong)" aria-label="Nomor WhatsApp untuk kirim nota, boleh kosong" aria-describedby="galat-hp">
+  <input id="hp" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="No. WhatsApp (boleh kosong)" aria-label="Nomor WhatsApp untuk kirim nota, boleh kosong" aria-describedby="galat-hp">
   <p class="galat-kolom" id="galat-hp" aria-live="polite" hidden></p>
   <label class="promo-ok" id="promo-wrap" hidden><input type="checkbox" id="promo"> Boleh kirimi saya info promo lewat WhatsApp</label>
   <button class="kirim" id="kirim" type="button">Kirim pesanan</button>
@@ -264,6 +267,6 @@ html.ringan .rasa .cup.loncat{animation:none}
 <script src="../kasir/config.js"></script>
 <script src="../assets/sumber.js?v=1" defer></script>
 <script src="../assets/gerak.js?v=6"></script>
-<script src="menu.js?v=13"></script>
+<script src="menu.js?v=14"></script>
 </body>
 </html>
