@@ -137,8 +137,8 @@ test("halaman: ruang Klasik memakai saluran sendiri, nama pemain disaring sebelu
   assert.match(klasik, /ID_RUANG = "juragan-klasik"/); assert.match(cepat, /game: ruangK \? KL\.ID_RUANG : ID/); assert.match(cepat, /aturan: ruangK \? KI\.daring\(\) : I\.daring\(I\.putaranRuang\(kode\)\)/); assert.match(cepat, /diamMaks: ruangK \? 2 : 0/);
   assert.match(klasik, /replace\(\/\[\^\\p\{L\}\\p\{N\} \.-\]\/gu, ""\)/, "nama online: hanya huruf, angka, spasi, titik, strip");
   for (const jahat of ["<img src=x onerror=alert(1)>", "a'b\"c", "x&amp;y", "\u202eIbu"]) assert.doesNotMatch(R.bersihNama(jahat).replace(/[^\p{L}\p{N} .-]/gu, ""), /[<>&"'`=\u202e]/);
-  // Klasik tidak mengirim skor dan tidak memberi cap; online tidak memakai jatah
-  assert.doesNotMatch(klasik, /R\.juara|GameCap|kk_juara/); assert.equal((klasik.match(/R\.gerbang\(ID\)/g) || []).length, 1);
+  // Skor Juara hanya saat menang lawan komputer (pemilik 25 Des 2026), tidak saat bergantian atau online; online tidak memakai jatah
+  assert.equal((klasik.match(/R\.juara\(/g) || []).length, 1); assert.match(klasik, /if \(menang && G\.level && !jauh\(\)\) R\.juara\(ID, G\.level, kotak\);/); assert.doesNotMatch(klasik, /GameCap|kk_juara/); assert.equal((klasik.match(/R\.gerbang\(ID\)/g) || []).length, 1);
   assert.match(baca("index.html"), /daring-ramai\.js\?v=2/);
   // tutor Klasik: empat langkah bergambar, muncul sekali (kunci sendiri), dan Tampilan versi Cepat tidak ikut ke lobi Klasik
   const tutor = klasik.slice(klasik.indexOf("var TUTOR = ["), klasik.indexOf("function tutor()"));
