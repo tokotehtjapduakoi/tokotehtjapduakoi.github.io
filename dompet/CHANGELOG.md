@@ -1,5 +1,11 @@
 # Catatan perubahan Dompet Koi
 
+## 26 Des 2026
+
+Keamanan
+- Atur > Verifikasi 2 langkah: masuk perlu kode dari aplikasi autentikator, dijaga di server (migrasi-4.sql). Pilihan, bukan paksaan. Kunci cadangan ditulis di kertas untuk berjaga kalau HP hilang.
+- Catatan di tab Laporan ikut cadangan harian.
+
 ## 8 Des 2026
 
 Perbaikan

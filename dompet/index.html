@@ -248,6 +248,7 @@ nav.tabs button.add{box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--gold)}
 
 <script src="config.js"></script>
 <script src="../assets/gerak.js?v=6"></script>
+<script src="../kolam/mfa.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.js" integrity="sha384-xPW3QHswsICVC2mW6BFNwMbhpLkbZ133fKOhxNx3QGGgAOJfL3O9t8r2aWn1aez6" crossorigin="anonymous"></script>
 <script>
 (function(){
@@ -270,7 +271,7 @@ const isUsaha=(book,cat)=>book==="keluarga"&&/jual[- ]?beli/i.test(cat||"");
 const MODAL="Peralatan"; // dibeli sekali: dipisah dari biaya operasional toko
 const HPP=new Set(["Bahan baku","Cup & kemasan","Gas & es"]),HPP_MAKS=35; // patokan kasar biaya bahan minuman, % omzet // uang toko diambil pemilik: bukan biaya usaha, tidak mengurangi untung toko
 const LAIN=new Set(["Lain-lain","Lain-lain toko","Pemasukan lain"]); // kategori ini wajib ada catatan
-const VERSI="8 Des 2026";
+const VERSI="26 Des 2026";
 const ICON={"Makan & dapur":"🍚","Belanja harian":"🛒","Listrik, air & gas":"💡","Pulsa & internet":"📶","Transport & bensin":"⛽","Anak & sekolah":"🎒","Kesehatan":"💊","Cicilan mama":"🏠","Langganan (Claude dll)":"📱","Pribadi":"👕","Sosial & keluarga":"🎁","Lain-lain":"📦","Ambil dari Toko Teh":"🫖","Pemasukan lain":"💰","Omzet harian":"🧾","GoFood / Grab":"🛵","Event & pesanan":"🎪","Bahan baku":"🥛","Cup & kemasan":"🥤","Gas & es":"🧊","Sewa & listrik lokasi":"🏮","Gaji":"👥","Marketing":"📣","Peralatan":"🪑","Lain-lain toko":"📦","Prive/gaji pemilik":"🫴"};
 const BULAN=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
 const HARI=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
@@ -371,13 +372,53 @@ function lockView(){tabsEl.hidden=true;S.locked=true;const pin=h("input",{type:"
       G.goyang(pin);toast(`PIN salah. Sisa ${5-n} kali.`)}},h("label",null,"Masukkan PIN",pin),h("button",{class:"btn",type:"submit"},"Buka")),
     h("button",{type:"button",class:"btn ghost",onclick(){clearPin();S.sb.auth.signOut()}},"Lupa PIN: keluar dan masuk lagi"));setTimeout(()=>pin.focus(),50)}
 async function afterLogin(){
+  const {data:tk}=await S.sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if(tk&&tk.currentLevel==="aal1"&&tk.nextLevel==="aal2")return kodeView();
   const {data,error}=await S.sb.from("members").select("household_id,display_name,households(*)").eq("user_id",S.user.id).limit(1);
   if(error){mount(h("div",{class:"card"},h("p",{text:"Gagal memuat data: "+errMsg(error)}),h("button",{type:"button",class:"btn",onclick(){G.sibuk(this,afterLogin)}},"Coba lagi")));return}
-  if(!data||!data.length)return onboardView();
+  if(!data||!data.length){ // 2 langkah dipasang dari HP lain: server menutup data, sesi HP ini belum tahu
+    if(tk&&tk.currentLevel!=="aal2"&&await KoiMfa.faktor(S.sb).catch(()=>null))return kodeView();
+    return onboardView()}
   S.hh=data[0].households;
   S.hasLog=!(await S.sb.from("tx_log").select("id").limit(1)).error; // false sampai migrasi-2 dijalankan
   await loadAll();startRealtime();renderShell();flushQueue();
 }
+
+/* ---------- verifikasi 2 langkah (dijaga server: migrasi-4.sql) ---------- */
+const kodeInput=()=>h("input",{inputmode:"numeric",autocomplete:"one-time-code",maxlength:"7",required:true,placeholder:"6 angka"});
+const kodeBersih=el=>el.value.replace(/\D/g,"");
+const pesanKode=e=>KoiMfa.kodeSalah(e)?"Kode salah atau sudah ganti. Ketik kode yang sedang tampil di aplikasi autentikator.":errMsg(e);
+function kodeView(){
+  tabsEl.hidden=true;const kode=kodeInput(),info=h("p",{class:"small muted",role:"status"}),btn=h("button",{class:"btn",type:"submit"},"Masuk");
+  const form=h("form",{class:"card",onsubmit:G.bungkus(btn,async function(e){e.preventDefault();info.textContent="";btn.disabled=true;
+    try{await KoiMfa.buktikan(S.sb,{faktorId:await KoiMfa.faktor(S.sb),kode:kodeBersih(kode)});await afterLogin()}
+    catch(err){kode.value="";info.textContent=pesanKode(err);G.goyang(form);kode.focus()}finally{btn.disabled=false}})},
+    h("label",null,"Kode dari aplikasi autentikator",kode),btn,info,
+    h("p",{class:"small muted",text:"HP hilang atau ganti? Pasang Google Authenticator di HP baru, pilih \"Masukkan kunci penyiapan\", lalu ketik kunci yang kamu simpan di kertas."}));
+  mount(h("div",{class:"brand"},h("img",{src:"icon.svg",alt:""}),h("h1",{text:"Dompet Koi"})),form,
+    h("button",{type:"button",class:"btn ghost",onclick:()=>S.sb.auth.signOut()},"Keluar"));setTimeout(()=>kode.focus(),50)}
+async function fillDua(box){
+  let ada;try{ada=await KoiMfa.faktor(S.sb)}catch{return} // sinyal putus: kartu tidak tampil, sisanya tetap jalan
+  if(!box.isConnected)return;
+  const kartu=(...isi)=>box.replaceChildren(h("div",{class:"card"},h("h2",{text:"Verifikasi 2 langkah"}),...isi));
+  if(ada)return kartu(h("p",{class:"small muted",text:"Nyala. Setiap masuk di HP baru perlu kode dari aplikasi autentikator."}),
+    h("button",{type:"button",class:"btn ghost",async onclick(){if(!this.dataset.ok){this.dataset.ok=1;return this.textContent="Tekan lagi untuk mematikan"}
+      this.disabled=true;try{await KoiMfa.aturUlang(S.sb);toast("Verifikasi 2 langkah dimatikan.")}catch(e){toast(errMsg(e))}fillDua(box)}},"Matikan (misalnya mau ganti HP)"));
+  kartu(h("p",{class:"small muted",text:"Belum nyala. Kalau dinyalakan, orang yang tahu kata sandimu tetap tidak bisa masuk tanpa kode dari HP-mu."}),
+    h("button",{type:"button",class:"btn ghost",async onclick(){this.disabled=true;let d;
+      try{d=await KoiMfa.daftar(S.sb,"Dompet")}catch(e){toast(errMsg(e));return fillDua(box)}
+      const kode=kodeInput(),catat=h("input",{type:"checkbox",required:true,style:"width:20px;height:20px;margin:0"}),info=h("p",{class:"small muted",role:"status"}),btn=h("button",{class:"btn",type:"submit"},"Nyalakan");
+      const form=h("form",{style:"display:grid;gap:12px",onsubmit:G.bungkus(btn,async function(e){e.preventDefault();info.textContent="";btn.disabled=true;
+        try{await KoiMfa.buktikan(S.sb,{daftar:d,kode:kodeBersih(kode)});toast("Verifikasi 2 langkah nyala.");fillDua(box)}
+        catch(err){kode.value="";info.textContent=pesanKode(err);G.goyang(form)}finally{btn.disabled=false}})},
+        h("p",{class:"small",text:"1. Buka Google Authenticator, tambah akun, lalu pindai gambar ini."}),
+        h("img",{src:d.qr,alt:"Kode QR untuk aplikasi autentikator",width:"200",height:"200",style:"background:#fff;padding:8px;border-radius:8px;justify-self:center"}),
+        h("p",{class:"small",text:"2. Tulis kunci ini di kertas dan simpan di rumah. Ini jalan masukmu kalau HP hilang. Jangan difoto atau dikirim ke siapa pun."}),
+        h("div",{class:"code",style:"font-size:18px;letter-spacing:1px;overflow-wrap:anywhere",text:d.secret.match(/.{1,4}/g).join(" ")}),
+        h("label",{class:"row small",style:"min-height:44px;cursor:pointer"},catat,"Sudah kutulis di kertas"),
+        h("label",null,"3. Kode 6 angka yang tampil",kode),btn,info,
+        h("button",{type:"button",class:"btn ghost",onclick:()=>fillDua(box)},"Batal"));
+      kartu(form)}},"Pasang verifikasi 2 langkah"))}
 
 /* ---------- auth ---------- */
 function authView(){
@@ -1206,7 +1247,7 @@ function viewSettings(){
   const st=h("input",{id:"st",inputmode:"numeric",value:Number(S.hh.shop_daily_target).toLocaleString("id-ID"),oninput(){const n=digits(this.value);this.value=n?n.toLocaleString("id-ID"):""}});
   const lt=h("input",{id:"lt",inputmode:"numeric",value:Number(S.hh.loan_total).toLocaleString("id-ID"),oninput(){const n=digits(this.value);this.value=n?n.toLocaleString("id-ID"):""}});
   const codeEl=h("div",{class:"code",text:S.hh.invite_code});
-  const logBox=h("div");
+  const logBox=h("div"),duaBox=h("div");
   const beIn="shop_breakeven_daily" in S.hh?h("input",{id:"be",name:"titik-impas",inputmode:"numeric",autocomplete:"off",placeholder:"mis. 347.000",value:S.hh.shop_breakeven_daily?Number(S.hh.shop_breakeven_daily).toLocaleString("id-ID"):"",oninput(){const n=digits(this.value);this.value=n?n.toLocaleString("id-ID"):""}}):null; // kolom baru di migrasi-3
   const fee="ojol_fee_pct" in S.hh?h("input",{id:"fee",inputmode:"decimal",value:String(S.hh.ojol_fee_pct).replace(".",",")}):null; // kolom baru di migrasi-2
   mount(h("h1",{text:"Atur"}),
@@ -1255,13 +1296,13 @@ function viewSettings(){
         for(const t of ["transactions","budgets","categories","accounts","transfers","goals","debts","recurring","insights"]){const {data,error}=await S.sb.from(t).select("*").eq("household_id",S.hh.id);if(!error)out[t]=data}
         const a=h("a",{href:URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:"application/json"})),download:`cadangan-dompet-koi-${today()}.json`});
         a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast(`Cadangan tersimpan: ${(out.transactions||[]).length} catatan.`)}},"Unduh cadangan semua data")),
-    logBox,
+    logBox,duaBox,
     h("div",{class:"card"},h("p",{class:"small muted",text:"Masuk sebagai "+S.user.email+" · Dompet Koi versi "+VERSI}),
       h("button",{type:"button",class:"btn ghost",async onclick(){const p=prompt("Kata sandi baru (minimal 6 huruf):");if(p==null)return;if(p.length<6)return toast("Minimal 6 huruf.");
         const {error}=await S.sb.auth.updateUser({password:p});toast(error?errMsg(error):"Kata sandi diganti.")}},"Ganti kata sandi"),
       h("button",{type:"button",class:"btn ghost",onclick(){if(this.dataset.ok)return S.sb.auth.signOut();this.dataset.ok=1;this.textContent="Tekan lagi untuk keluar"}},"Keluar"),
       h("button",{type:"button",class:"btn danger",onclick(){if(this.dataset.ok)return S.sb.auth.signOut({scope:"global"});this.dataset.ok=1;this.textContent="Tekan lagi: keluar di semua HP"}},"Keluar dari semua HP")));
-  fillLog(logBox);
+  fillLog(logBox);fillDua(duaBox);
 }
 async function fillLog(box){
   const {data,error}=await S.sb.from("tx_log").select("id,action,old_row,by_user,at,restored_at").eq("household_id",S.hh.id).order("at",{ascending:false}).limit(30);

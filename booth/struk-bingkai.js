@@ -7,7 +7,7 @@ const URUT=Object.keys(DESAIN);let D=null,janji=null;const gambar={};
 const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>D=d).catch(e=>{janji=null;throw e}));
 const muatGambar=n=>gambar[n]||(gambar[n]=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>{delete gambar[n];no(new Error("Gambar struk gagal dimuat"))};i.src="struk/"+n+".webp"}));
 const kunci=(j,arah,mm)=>`${j}-${arah==="h"?"h":"v"}-${mm===58?58:80}`;
-const ada=j=>!!DESAIN[j],siap=()=>!!D;
+const ada=j=>!!DESAIN[j],untuk=n=>URUT.filter(j=>DESAIN[j][2]===n),jumlah=()=>[...new Set(URUT.map(j=>DESAIN[j][2]))].sort((a,b)=>a-b),siap=()=>!!D;
 // Dipanggil sebelum sesi foto: sinyal putus setelah ini tidak mengganggu tamu.
 async function siapkan(j,arah,mm){await muatDaftar();if(g.BoothLukisan&&g.BoothLukisan.aktif(j))await g.BoothLukisan.muat();const k=kunci(j,arah,mm),[w,c]=await Promise.all([muatGambar(k+"-w"),muatGambar(k+"-c")]);
   const huruf=[...new Set([...D[k+"-w"].teks.map(t=>t.f),"700 20px Oswald","600 20px Oswald",'400 20px "Kaushan Script"'])];await Promise.all(huruf.map(f=>document.fonts.load(f,"0129").catch(()=>{})));return {k,w,c}}
@@ -50,6 +50,6 @@ function rangkai(o,gambarSlot,kanvas){
   if(g.qrcode){const q=g.qrcode(0,"L");q.addData(o.kolamUrl||"https://koi.dkandco.id/kolam/");q.make();const n=q.getModuleCount(),u=Math.floor(m.qr.s*sk/n)/sk,d=(m.qr.s-u*n)/2,bulat=v=>Math.round(v*sk)/sk,qx=bulat(m.qr.x+d),qy=bulat(m.qr.y+d); /* titik utuh: posisi setengah titik membuat QR kabur di printer thermal */ x.fillStyle="#fff";x.fillRect(m.qr.x,m.qr.y,m.qr.s,m.qr.s);x.fillStyle="#000";
     for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(qx+c*u,qy+r*u,u,u)}
   return cv}
-g.StrukBingkai={skalaTajam,DESAIN,URUT,ada,siap,muatDaftar,pakai,tata,rangkai,isiTeks,label,slotLabel};
+g.StrukBingkai={untuk,jumlah,skalaTajam,DESAIN,URUT,ada,siap,muatDaftar,pakai,tata,rangkai,isiTeks,label,slotLabel};
 if(typeof module!=="undefined"&&module.exports)module.exports=g.StrukBingkai;
 })(typeof window!=="undefined"?window:globalThis);
