@@ -912,3 +912,10 @@ label.sakelar{display:flex;flex-wrap:nowrap;align-items:center;color:var(--ink)}
 .tarikan{font-size:14px;grid-template-columns:repeat(auto-fit,minmax(4.1em,1fr))}
 .tarikan div{padding-inline:0;border-width:1.5px}.tarikan span{white-space:nowrap;letter-spacing:-.035em}
 .cap-kartu .row{flex-wrap:nowrap}.cap-kartu h2{flex:1;min-width:0}.cap-pita{white-space:nowrap}
+
+/* Tiket Main di tab Game */
+.tiket-form{display:grid;gap:6px}
+.tiket-form label{font-weight:700}
+.tiket-baris{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.tiket-baris .txt{min-width:0;letter-spacing:.08em}
+.tiket-form .err:empty{display:none}

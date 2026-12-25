@@ -11,7 +11,7 @@ function gudang(awal = {}) {
   return { d, getItem: (k) => (k in d ? d[k] : null), setItem: (k, v) => { d[k] = String(v); }, removeItem: (k) => { delete d[k]; } };
 }
 // nota: waktu klaim nota terakhir (ms) atau null; rpc: fungsi (nama, isi) → { data, error }
-function klien({ sesi = { user: { id: "u1" } }, nota = null, galat = false, rpc } = {}) {
+function klien({ sesi = { user: { id: "u1" } }, nota = null, galat = false, rpc, tiket } = {}) {
   const panggil = [], kirim = [];
   return { panggil, kirim, auth: { getSession: async () => ({ data: { session: sesi || null } }) },
     from(tabel) { const q = { tabel, saring: [] }; panggil.push(q);
@@ -19,7 +19,8 @@ function klien({ sesi = { user: { id: "u1" } }, nota = null, galat = false, rpc 
         order() { return r; }, limit() { return r; },
         then(f) { return Promise.resolve(galat ? { error: {}, data: null } : { error: null, data: nota ? [{ at: new Date(nota).toISOString() }] : [] }).then(f); } };
       return r; },
-    rpc(nama, isi) { kirim.push([nama, isi]); return Promise.resolve(rpc ? rpc(nama, isi) : { data: { ok: true, skor: 3 }, error: null }); } };
+    rpc(nama, isi) { if (nama === "kk_tiket_saya") return tiket instanceof Error ? Promise.reject(tiket) : Promise.resolve(tiket === undefined ? { data: null, error: { code: "PGRST202" } } : { data: tiket && new Date(tiket).toISOString(), error: null });
+      kirim.push([nama, isi]); return Promise.resolve(rpc ? rpc(nama, isi) : { data: { ok: true, skor: 3 }, error: null }); } };
 }
 
 test("tanpa akun: 3 kali gratis per game per hari, yang keempat ditolak", async () => {
@@ -155,4 +156,18 @@ test("antrean berisi dua skor: yang kedua kena jeda server tetap disimpan untuk 
   const k = klien({ rpc: () => ({ data: n++ === 0 ? { ok: true, skor: 1 } : { ok: false, alasan: "cepat" }, error: null }) });
   assert.equal(await J.kirimAntre({ gudang: g, klien: k, kini: T0 }), 1);
   assert.deepEqual(JSON.parse(g.d.kk_game_antre).map((x) => x.p), ["p-bbbbbbbb"]);
+});
+
+test("Tiket Main: membuka 24 jam tanpa nota, batas paling akhir yang dipakai, tiket mati tidak dihitung", async () => {
+  const sampai = (x) => J.bebasSampai({ kini: T0, klien: klien(x) });
+  assert.equal(await sampai({ tiket: T0 + 5 * JAM }), T0 + 5 * JAM);
+  assert.equal(await sampai({ tiket: T0 + 5 * JAM, nota: T0 - 4 * JAM }), T0 + 20 * JAM, "nota lebih lama");
+  assert.equal(await sampai({ tiket: T0 + 30 * JAM, nota: T0 - 4 * JAM }), T0 + 30 * JAM, "tiket lebih lama");
+  assert.equal(await sampai({ tiket: T0 - 1 }), null);
+  assert.equal(await sampai({ tiket: null }), null);
+});
+test("Tiket Main: SQL belum dipasang atau sinyal putus tidak merusak hak dari nota", async () => {
+  assert.equal(await J.bebasSampai({ kini: T0, klien: klien({ nota: T0 - 4 * JAM }) }), T0 + 20 * JAM);
+  assert.equal(await J.bebasSampai({ kini: T0, klien: klien({ nota: T0 - 4 * JAM, tiket: new Error("putus") }) }), T0 + 20 * JAM);
+  assert.equal(await J.bebasSampai({ kini: T0, klien: klien({ galat: true, tiket: T0 + 3 * JAM }) }), T0 + 3 * JAM);
 });

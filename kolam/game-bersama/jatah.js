@@ -1,6 +1,7 @@
 /* Batas main game Kolam + kirim skor Papan Juara.
    - Tiap game GRATIS beberapa kali per hari (hari WITA), dihitung di HP.
    - Member yang mengklaim nota dalam 24 jam terakhir bebas main (membaca kk_cap_log.at milik sendiri, baca saja).
+   - Tiket Main yang sudah ditukar (kk_tiket_saya, kolam/tiket-main.sql) juga membuka. Yang dipakai = batas paling akhir.
    - Skor dikirim lewat fungsi server kk_juara_catat; server yang memutuskan sah atau tidak. Sinyal hilang = diantre di HP.
    shortcut: hitungan gratis ada di localStorage, jadi bisa diakali dengan menghapus data browser. Cukup selama main gratis
    tidak berhadiah (skor Papan Juara tetap dijaga server). Kalau jatah kelak bernilai, pindahkan hitungannya ke server. */
@@ -43,10 +44,14 @@
       u = x; if (!u) return null;
       return Promise.resolve(o ? null : samakanJam()).then(function () {
         var t = jam(o);
-        return sb.from("kk_cap_log").select("at").eq("member_id", u).gt("at", new Date(t - SEHARI).toISOString()).order("at", { ascending: false }).limit(1)
-          .then(function (r) {
-            if (r.error) throw r.error;
+        // SQL tiket belum dipasang atau gagal dibaca = dianggap tidak punya tiket; nota tetap jalan seperti biasa
+        var tiket = Promise.resolve(sb.rpc("kk_tiket_saya")).then(function (r) { var x = r && !r.error && typeof r.data === "string" ? Date.parse(r.data) : 0; return x > t ? x : null; }, function () { return null; });
+        return Promise.all([sb.from("kk_cap_log").select("at").eq("member_id", u).gt("at", new Date(t - SEHARI).toISOString()).order("at", { ascending: false }).limit(1), tiket])
+          .then(function (h) {
+            var r = h[0], k = h[1];
+            if (r.error && !k) throw r.error;
             var w = r.data && r.data[0] && Date.parse(r.data[0].at), s = w && w + SEHARI > t ? w + SEHARI : null;
+            s = Math.max(s || 0, k || 0) || null;
             if (!o) { ingat = { u: u, sampai: s }; putus = false; }
             return s;
           });

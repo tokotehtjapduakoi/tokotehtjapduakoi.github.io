@@ -24,7 +24,7 @@ beforeEach(() => {
     document: { getElementById: () => ({}), querySelector: (q) => (q === "#app .gm-hasil" ? papan : null),
       body: { classList: { contains: (k) => badan.has(k), toggle: (k, v) => (v ? badan.add(k) : badan.delete(k)) } } },
     GameCap: { klien: () => ({ auth: { getSession: async () => ({ data: { session: S.uid ? { user: { id: S.uid } } : null } }) },
-      rpc: async (...a) => { S.rpc.push(a); return S.jawab(); },
+      rpc: async (...a) => { if (a[0] === "kk_tiket_saya") return { data: null, error: { code: "PGRST202" } }; S.rpc.push(a); return S.jawab(); },
       from: () => { S.baca++; let sejak; const r = { select: () => r, eq: () => r, order: () => r, limit: () => r, gt: (_, v) => ((sejak = Date.parse(v)), r),
         then: (f, x) => Promise.resolve(S.galat ? { error: { message: "putus" }, data: null } : { error: null, data: S.nota && S.nota > sejak ? [{ at: new Date(S.nota).toISOString() }] : [] }).then(f, x) }; return r; } }) },
     GameRangka: { muat: (k) => { try { return JSON.parse(gudang[k] ?? null); } catch { return null; } }, simpan: (k, v) => { if (S.penuh) return false; gudang[k] = JSON.stringify(v); return true; }, hapus: (k) => delete gudang[k],
