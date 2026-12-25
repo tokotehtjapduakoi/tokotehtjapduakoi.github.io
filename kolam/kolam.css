@@ -855,7 +855,6 @@ label.sakelar{min-height:44px}label.sakelar input{width:28px;height:28px;flex:no
 /* pilihan skin: tiap skin memperlihatkan airnya */
 .skin-rak{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
 .skin-k:last-child{grid-column:1/-1}
-@media (min-width:640px){.skin-rak{grid-template-columns:repeat(7,minmax(0,1fr))}.skin-k:last-child{grid-column:auto}}
 .skin-k{display:grid;gap:2px;align-content:start;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;border-radius:14px}
 .skin-k b{font:600 15px/1.2 var(--f-body);margin-top:4px}
 .skin-air{display:grid;place-items:center;height:64px;border:2.5px solid var(--line);border-radius:14px;background:radial-gradient(circle at 50% 45%,#2f8a63,#14573b 70%,#0a3324);background-size:cover;background-position:center}
@@ -907,3 +906,4 @@ label.sakelar{min-height:44px}label.sakelar input{width:28px;height:28px;flex:no
 .podium .me .tiang{box-shadow:inset 0 0 0 3px var(--emas)}
 /* centang di sebelah tulisannya */
 label.sakelar{display:flex;flex-wrap:nowrap;align-items:center;color:var(--ink)}
+@media (max-width:359px){.wallet{gap:6px}.wflip .wmuka{padding:8px 6px}.wflip .wmuka>span{overflow-wrap:normal}.tarikan{grid-template-columns:repeat(5,minmax(0,1fr))}}
