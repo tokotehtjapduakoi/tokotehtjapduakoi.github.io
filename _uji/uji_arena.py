@@ -11,9 +11,9 @@ GAME = {"dam": ("dm", "komputer", ".dm-bingkai", ".dm-sel"), "catur": ("ct", "ko
         "empat-sejajar": ("es", "komputer", ".es-bingkai", ".es-kol"), "lima-lampion": ("ll", "komputer", ".ll-bingkai", ".ll-sel"), "petak-kolam": ("pk", "komputer", ".pk-bingkai", ".pk-garis"),
         "congklak": ("ck", "komputer", ".ck-papan", ".ck-lubang"), "pasangan": ("psg", "mulai", ".psg-papan", ".psg-papan button"), "ular-tangga": ("ut", "komputer", ".ut-papan", ""),
         "ludo": ("ld", "komputer", ".ld-papan", ""), "sudoku": ("sd", "mulai", ".sd-bingkai", ".sd-bingkai button"), "perang-kapal": ("prk", "komputer", ".prk-bingkai", ".prk-bingkai button"),
-        "juragan-mahakam": ("jm", "mulai", ".jm-bingkai", ".jm-bingkai button"), "solitaire": ("sl", "mulai", ".sl-bingkai", ".sl-bingkai button"), "cangkulan": ("ck", "mulai", ".ck-bingkai", ".ck-bingkai button"),
+        "juragan-mahakam": ("jm", "mulai", ".jm-bingkai", ".jm-bingkai button"), "solitaire": ("sl", "mulai", ".sl-bingkai", ".sl-bingkai button"), "cangkulan": ("cgk", "mulai", ".ck-bingkai", ".ck-bingkai button"),
         "gaple": ("gp", "mulai", ".gp-bingkai", ".gp-bingkai button"), "jendral": ("jd", "mulai", ".jd-bingkai", ".jd-bingkai button"), "warna-kedai": ("wk", "mulai", ".wk-bingkai", ".wk-bingkai button")}
-TUTOR = "for(const x of ['dm','es','ct','jd','ld','bk','ll','psg','pk','sl','sd','ut','ck','gp','wk','jm','prk'])localStorage.setItem(x+'-tutor','1');"
+TUTOR = "for(const x of ['dm','es','ct','jd','ld','bk','ll','psg','pk','sl','sd','ut','ck','cgk','gp','wk','jm','prk'])localStorage.setItem(x+'-tutor','1');"
 
 
 def buka(br, game, arena, lebar=390, tinggi=844, tema="dark", siap="", mulai=True, **lain):

@@ -187,7 +187,7 @@
       '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' + (jauh() ? '<button type="button" class="btn ghost sm" data-ruang="keluar">Keluar</button>' : '<button type="button" class="btn ghost sm" data-aksi="ulang">Mulai ulang</button>') + "</div></div></div>");
     elMeja = id("wk-meja"); elBuang = id("wk-buang"); elTangan = id("wk-tangan"); elKursi = [].slice.call(app.querySelectorAll(".wk-kursi")); namai();
     taruhSet(0, s.buang.slice(-1), false); if (!G.belajar) R.catat(ID); segar();
-    if (app.querySelector(".wk-utama").getBoundingClientRect().bottom > innerHeight) id("wk-mainan").scrollIntoView({ block: "start" });
+    R.paskan(function () { var u = app.querySelector(".wk-utama"); if (u && u.getBoundingClientRect().bottom > innerHeight) id("wk-mainan").scrollIntoView({ block: "start" }); });
     var tanda = sesi, jeda = baru && gerak() ? bagikan() : 0;
     tunggu(jeda).then(function () { if (tanda === sesi) proses(); });
   }
