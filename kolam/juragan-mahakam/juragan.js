@@ -97,7 +97,7 @@
     app.innerHTML = R.kepala(JUDUL, { balik: "#", label: "Kembali ke pilihan main" }) +
       '<div class="jm-mainan" id="jm-mainan"><section class="card gm-hasil" id="jm-hasil" hidden></section>' +
       '<div class="jm-bingkai" id="jm-bingkai"><div class="jm-daftarharga" role="group" aria-label="Barang yang dicari tiap kawasan">' + h + "</div>" +
-      '<div class="jm-papan" id="jm-papan">' + A.papan() + '<div class="jm-dua" id="jm-dua" aria-hidden="true"></div><div class="jm-riak" aria-hidden="true">' + [1, 5, 8, 12, 15, 19, 21].map(function (i, j) { var p = A.letak(i, .5); return '<i style="left:' + p[0] / 4 + "%;top:" + p[1] / 4 + "%;--j:" + j + '"></i>'; }).join("") + "</div>" +
+      '<div class="jm-papan" id="jm-papan">' + A.papan() + '<div class="jm-lapis2d" id="jm-dua" aria-hidden="true"></div><div class="jm-riak" aria-hidden="true">' + [1, 5, 8, 12, 15, 19, 21].map(function (i, j) { var p = A.letak(i, .5); return '<i style="left:' + p[0] / 4 + "%;top:" + p[1] / 4 + "%;--j:" + j + '"></i>'; }).join("") + "</div>" +
       [0, 1, 2, 3].map(function (k) { return '<div class="jm-lampion" data-lampion="' + k + '" aria-hidden="true">' + A.lampionKawasan(k) + "</div>"; }).join("") + henti +
       s.pemain.map(function (_, p) { return '<div class="jm-perahu jm-p' + p + '" aria-hidden="true"><i class="jm-ombak"></i><span>' + A.perahu(LAMBANG[p]) + "</span></div>"; }).join("") +
       '<div class="jm-efek" id="jm-efek" aria-hidden="true"></div><p class="jm-seru" id="jm-seru" aria-hidden="true"></p></div></div>' +

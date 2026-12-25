@@ -323,8 +323,8 @@ html:not(.gm-ringan) .gm-ef-pendar .jm-kursi.jm-aktif{animation:gm-ef-pendar 1s 
 @keyframes jm-seru-tenang{0%,75%{opacity:1}100%{opacity:0}}
 
 /* ---------- papan 2D (papan2d.js): satu gambar SVG. Tombol perhentian jadi kotak bening setepat petaknya, bidak berdiri di jalan dalam ---------- */
-.jm-dua{position:absolute;inset:0;pointer-events:none}
-.jm-dua svg{display:block;width:100%;height:100%;font-family:var(--f-display)}
+.jm-lapis2d{position:absolute;inset:0;pointer-events:none}
+.jm-lapis2d svg{display:block;width:100%;height:100%;font-family:var(--f-display)}
 .jm-2d .jm-sungai,.jm-2d .jm-riak,.jm-2d .jm-lampion,.jm-2d .jm-tanda,.jm-2d .jm-lapak,.jm-2d .jm-ombak{display:none}
 .jm-2d .jm-henti{margin:0;display:block;border-radius:5px}
 .jm-2d .jm-tutup::after{content:none}
