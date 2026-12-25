@@ -135,6 +135,7 @@ const kunciHp = (h) => R.segel(JSON.parse(h.gudang.getItem("kk_ramai_uji")).ABCD
 async function ruangAsli(n) {
   const w = dunia({ jeda: 0 }), a = []; for (let i = 0; i < n; i++) a.push(w.hp("P" + i, i === 0, { segel: R.segel, main: false }));
   for (let i = 0; i < 40 && a.some((h) => h.r.lihat().aku < 0); i++) { await new Promise((r) => setTimeout(r, 10)); await w.maju(1000); }
+  a.sort((x, y) => x.r.lihat().aku - y.r.lihat().aku); // urutan masuk tidak tentu sama dengan kursi: a[i] = kursi i
   assert.ok(a[0].r.mulai(false)); await reda(w, 2000); assert.ok(a.every((h) => h.r.lihat().langkah.length === 1), "pembuka sampai di semua HP"); return { w, a };
 }
 
