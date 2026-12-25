@@ -99,3 +99,28 @@
 @media (orientation:portrait) and (min-width:700px) and (min-height:900px){body .gm-dialog,body .py-kartu{max-height:62dvh}}
 @media (orientation:portrait) and (min-width:1000px) and (min-height:1300px){body .gm-dialog,body .py-kartu{max-height:48dvh}}
 @media (orientation:landscape) and (min-width:900px) and (min-height:700px){body:is(.gm-cangkulan,.gm-gaple,.gm-jendral,.gm-kedai,.gm-congklak,.gm-sudoku,.gm-juragan,.gm-penyusup) :is(.gm-dialog,.py-kartu){max-height:58dvh}}
+
+/* ===== Layar lega (tablet, laptop): tidak boleh polos. Pelajaran dari booth: RANCANGAN/koi/game/PELAJARAN-LAYAR-IPAD-DARI-BOOTH.md ===== */
+@media (min-width:700px) and (min-height:700px){
+  /* latar: cahaya emas lembut di belakang papan + tegel halus + dua koi asli di sudut berlawanan, sebagian keluar layar, di belakang isi */
+  body[class*="gm-"]::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:
+      url(../../booth/aset/sambut-koi-atas.webp) left -120px bottom -60px / min(44vw,500px) auto no-repeat,
+      radial-gradient(ellipse 60% 55% at 40% 46%,rgba(233,190,85,.20),transparent 70%),
+      radial-gradient(circle at 50% 50%,rgba(201,162,75,.09) 0 2.5px,transparent 3.5px) 0 0 / 48px 48px;
+    opacity:.5}
+  /* dua koi yin-yang merek (gambar asli, tidak digambar ulang): besar di sudut kanan bawah, sebagian keluar layar, berputar sangat pelan */
+  body[class*="gm-"]::after{content:"";position:fixed;right:-110px;bottom:-120px;width:min(48vw,460px);aspect-ratio:1;z-index:-1;pointer-events:none;
+    background:url(../../assets/koi/yinyang.webp) center / contain no-repeat;opacity:.42}
+}
+@media (min-width:700px) and (min-height:700px) and (prefers-reduced-motion:no-preference){
+  html:not(.gm-ringan) body[class*="gm-"]::after{animation:gm-yy-putar 90s linear infinite}
+  @keyframes gm-yy-putar{to{rotate:360deg}}
+}
+/* Tablet rebah, game papan: panel kanan (giliran, kartu pemain, bidak tawanan, tombol) dibesarkan supaya seimbang dengan papan */
+@media (orientation:landscape) and (min-width:900px) and (min-height:700px){
+  :is(.ct-status,.ct-sisi,.dm-status,.dm-sisi,.bk-status,.bk-sisi,.es-status,.es-sisi,.ll-status,.ll-sisi,.pk-status,.pk-sisi,.ld-status,.ld-sisi,.ut-status,.ut-sisi,.sl-bilah,.sl-sisi),
+  .prk-meja>:not(#prk-besar),
+  :is(.gm-catur,.gm-dam,.gm-balik,.gm-empat,.gm-lima,.gm-petak,.gm-ludo,.gm-ular,.gm-solitaire) .gm-hasil{zoom:1.5}
+  body.gm-catur .gm-alat{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
