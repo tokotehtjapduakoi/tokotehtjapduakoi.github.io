@@ -82,12 +82,12 @@ def mulai(pg, jalan=True):  # dari lobi ke papan, lawan komputer Mudah
     pg.click("[data-aksi=mulai][data-level=mudah]"); tunggu(pg, "()=>!!document.querySelector('#jm-papan')", jalan=jalan)
 
 
-def papan_kini(pg): return pg.evaluate("()=>{const e=document.querySelector('#jm-papan');return !e?null:(['maket','pasar','buku'].find(x=>e.classList.contains('jm-2d-'+x)&&e.querySelector('.jm-dua svg.jd-'+x))||'sungai')}")
+def papan_kini(pg): return pg.evaluate("()=>{const e=document.querySelector('#jm-papan');return !e?null:(['maket','pasar','buku'].find(x=>e.classList.contains('jm-2d-'+x)&&e.querySelector('.jm-lapis2d svg.jd-'+x))||'sungai')}")
 
 
 # Ukuran tinta sungguhan: angka diukur dari hurufnya (bukan kotak baris), bidak dari bentuk yang tergambar.
 UKUR = """async () => {
-  const dua = document.querySelector('.jm-dua'), svg = dua && dua.querySelector('svg'), h = { ada: !!svg, tumpang: [], lencana: [], tertutup: [], luar: [], kecil: [], terkecil: 99, angka: 0, bidak: 0 }; if (!svg) return h;
+  const dua = document.querySelector('.jm-lapis2d'), svg = dua && dua.querySelector('svg'), h = { ada: !!svg, tumpang: [], lencana: [], tertutup: [], luar: [], kecil: [], terkecil: 99, angka: 0, bidak: 0 }; if (!svg) return h;
   const P = document.querySelector('#jm-papan'); P.scrollIntoView({ block: 'center' }); // kartu hasil menggulir layar: titik di luar layar tidak bisa diperiksa
   await Promise.race([Promise.all(svg.getAnimations({ subtree: true }).map(a => a.finished.catch(() => 0))), new Promise(r => (window.__asli || setTimeout)(r, 1500))]); // benda yang sedang muncul diukur sesudah diam
   const pr = P.getBoundingClientRect(), petak = t => { const k = JuraganPapan2D.kotak(+t); return { l: pr.left + pr.width * k[0] / 100, t: pr.top + pr.height * k[1] / 100, r: pr.left + pr.width * (k[0] + k[2]) / 100, b: pr.top + pr.height * (k[1] + k[3]) / 100 }; };
@@ -132,6 +132,18 @@ def mainkan(pg, acak, henti=None, tiap=None, batas=6000, lompat=700, nyata=False
     raise AssertionError("permainan tidak tamat dalam batas langkah uji")
 
 
+def bagian_lobi(br):
+    # Bug 25 Des 2026: kelas lapisan papan bernama sama dengan pilihan putaran di lobi, dua tombol jadi setinggi layar dan tidak bisa diketuk.
+    js = """()=>{const l=document.querySelector('.gm-lobi'),H=innerHeight,W=innerWidth,h={tombol:0,tinggi:[],mati:[],tutup:[]};
+      l.querySelectorAll('button').forEach(b=>{const r=b.getBoundingClientRect();if(!r.width)return;h.tombol++;if(r.height>H*.3)h.tinggi.push(b.textContent.trim().slice(0,20)+' '+Math.round(r.height));if(getComputedStyle(b).pointerEvents==='none')h.mati.push(b.textContent.trim().slice(0,20))});
+      l.querySelectorAll('*').forEach(e=>{const c=getComputedStyle(e),r=e.getBoundingClientRect();if((c.position==='absolute'||c.position==='fixed')&&r.width*r.height>W*H*.4)h.tutup.push(e.className)});return h}"""
+    for lebar, tinggi, tema in UKURAN:
+        pg = buka(br, lebar, tinggi, tema); pg.wait_for_selector(".gm-lobi", state="attached"); h = pg.evaluate(js); nm = f"lobi {lebar}"
+        cek(h["tombol"] >= 6, f"{nm}: tombol lobi ada ({h['tombol']})"); cek(not h["tinggi"], f"{nm}: tidak ada tombol setinggi layar {h['tinggi']}")
+        cek(not h["mati"], f"{nm}: semua tombol bisa diketuk {h['mati']}"); cek(not h["tutup"], f"{nm}: tidak ada lapisan menutup lobi {h['tutup']}")
+        pg.close()
+
+
 def bagian_kunci(br):
     for lebar, tinggi, tema in UKURAN:
         nm = f"{lebar} {tema}"
@@ -150,7 +162,7 @@ def bagian_kunci(br):
         for pid in ("maket", "pasar", "buku"):
             pg = buka(br, lebar, tinggi, tema); pg.click("[data-aksi=tampilan]"); pg.click(f"dialog.gm-kos [aria-label='Coba Papan {PAPAN[pid]} untuk 1 permainan']")
             cek("Dicoba untuk 1 permainan" in pg.inner_text(f"dialog.gm-kos [data-kos={pid}]"), f"{nm} {pid}: coba sekali terpasang"); pg.click("dialog.gm-kos .gm-dialog-aksi .btn")
-            mulai(pg); tunggu(pg, "()=>!!document.querySelector('.jm-dua svg')"); cek(papan_kini(pg) == pid, f"{nm} {pid}: papan percobaan tampil saat main ({papan_kini(pg)})")
+            mulai(pg); tunggu(pg, "()=>!!document.querySelector('.jm-lapis2d svg')"); cek(papan_kini(pg) == pid, f"{nm} {pid}: papan percobaan tampil saat main ({papan_kini(pg)})")
             u = pg.evaluate(RAPI); cek(u["lebar"] <= 0 and not u["luber"], f"{nm} {pid}: layar tidak melebar, petak di dalam papan {u}")
             pg.evaluate("history.back()"); tunggu(pg, "()=>!!document.querySelector('.gm-lobi')"); pg.click("[data-aksi=tampilan]")
             t = pg.inner_text(f"dialog.gm-kos [data-kos={pid}]"); n = pg.locator(f"dialog.gm-kos [aria-label='Coba Papan {PAPAN[pid]} untuk 1 permainan']").count(); pg.click("dialog.gm-kos .gm-dialog-aksi .btn")
@@ -164,7 +176,7 @@ def bagian_kunci(br):
             s = pg.evaluate("()=>Object.fromEntries([...document.querySelector('dialog.gm-kos .gm-kos-daftar').querySelectorAll('[data-kos]')].map(b=>[b.dataset.kos,b.getAttribute('aria-disabled')==='true']))")
             cek(all(not s[x] for x in buka_) and all(s[x] for x in kunci_), f"{nm}: capuji={cap} membuka {buka_}, mengunci {kunci_}")
             pid = buka_[-1]; pg.click(f"dialog.gm-kos [data-kos={pid}]"); cek(pg.get_attribute(f"dialog.gm-kos [data-kos={pid}]", "aria-pressed") == "true", f"{nm}: capuji={cap} {pid} bisa dipakai"); pg.click("dialog.gm-kos .gm-dialog-aksi .btn")
-            mulai(pg); tunggu(pg, "()=>!!document.querySelector('.jm-dua svg')"); cek(papan_kini(pg) == pid, f"{nm}: capuji={cap} papan {pid} tampil saat main"); cek(not pg.galat, f"{nm}: capuji={cap} tanpa galat {pg.galat[:2]}"); pg.context.close()
+            mulai(pg); tunggu(pg, "()=>!!document.querySelector('.jm-lapis2d svg')"); cek(papan_kini(pg) == pid, f"{nm}: capuji={cap} papan {pid} tampil saat main"); cek(not pg.galat, f"{nm}: capuji={cap} tanpa galat {pg.galat[:2]}"); pg.context.close()
     # pilihan tersimpan tanpa hak (cap turun, atau ?capuji di host bukan lokal tidak berlaku) = kembali ke Sungai
     pg = buka(br, simpan={"jm-papan": "buku"}); mulai(pg); maju(1, pg); cek(papan_kini(pg) == "sungai", "pilihan tersimpan tanpa cap: tetap Sungai"); pg.context.close()
 
@@ -172,7 +184,7 @@ def bagian_kunci(br):
 def bagian_main(br, pid):
     for (lebar, tinggi, tema), lawan, lain in zip(UKURAN, (3, 1), ({}, {"reduced_motion": "reduce"})):
         nm = f"{pid} {lebar} {tema}"; acak = random.Random(lebar + len(pid)); catat = {"cek": 0, "tumpang": [], "lencana": [], "tertutup": [], "luar": [], "kecil": [], "terkecil": 99, "tuju": 0, "angka": 0}
-        pg = buka(br, lebar, tinggi, tema, cap=25, simpan={"jm-papan": pid, "jm-atur": {"lawan": lawan, "maks": 6, "cepat": 1}}, **lain); mulai(pg); tunggu(pg, "()=>!!document.querySelector('.jm-dua svg')")
+        pg = buka(br, lebar, tinggi, tema, cap=25, simpan={"jm-papan": pid, "jm-atur": {"lawan": lawan, "maks": 6, "cepat": 1}}, **lain); mulai(pg); tunggu(pg, "()=>!!document.querySelector('.jm-lapis2d svg')")
         cek(papan_kini(pg) == pid, f"{nm}: papan terpasang"); u = pg.evaluate(RAPI); cek(u["lebar"] <= 0 and not u["luber"], f"{nm}: layar tidak melebar, 24 petak di dalam papan {u}")
 
         def ukur(k):
@@ -191,7 +203,7 @@ def bagian_main(br, pid):
     # simpan lalu lanjut: papan dan letak bidak sama sesudah halaman dimuat ulang
     pg = buka(br, cap=25, simpan={"jm-papan": pid, "jm-atur": {"lawan": 2, "maks": 6, "cepat": 1}}); mulai(pg); mainkan(pg, random.Random(3), henti=lambda k: k["putaran"] >= 2 and k["tombol"])
     pos = "()=>[...document.querySelectorAll('.jm-perahu')].map(e=>e.style.transform).join('|')+'#'+document.querySelectorAll('.jd-benda').length"
-    a = pg.evaluate(pos); pg.reload(); pg.wait_for_selector(".gm-lobi", state="attached"); pg.click("[data-aksi=lanjut]"); tunggu(pg, "()=>!!document.querySelector('.jm-dua svg')"); maju(1, pg)
+    a = pg.evaluate(pos); pg.reload(); pg.wait_for_selector(".gm-lobi", state="attached"); pg.click("[data-aksi=lanjut]"); tunggu(pg, "()=>!!document.querySelector('.jm-lapis2d svg')"); maju(1, pg)
     cek(pg.evaluate(pos) == a and papan_kini(pg) == pid, f"{pid}: simpan lalu lanjut, papan dan letak bidak sama"); cek(not pg.galat, f"{pid}: lanjut tanpa galat {pg.galat[:2]}"); pg.context.close()
 
 
@@ -204,7 +216,7 @@ def bagian_online(br):
     cek(a.locator("#jm-duduk li:not(.jm-kosong)").count() == 2, f"online: dua HP duduk di ruang {kode}"); a.click("#jm-mulai")
     for _ in range(80):
         maju(1, a, b)
-        if all(h.evaluate("()=>!!document.querySelector('.jm-dua svg')") for h in (a, b)): break
+        if all(h.evaluate("()=>!!document.querySelector('.jm-lapis2d svg')") for h in (a, b)): break
     cek(papan_kini(a) == "maket" and papan_kini(b) == "buku", f"online: permainan mulai, tiap HP memakai papannya sendiri ({papan_kini(a)}, {papan_kini(b)})")
     jalan = 0
     for _ in range(140):  # beberapa giliran: siapa pun yang gilirannya mengetuk tombol pertamanya
@@ -238,7 +250,7 @@ def bagian_rekam(br, folder, pid):  # jam asli: gerak sungguhan terekam
     pg = buka(br, 390, 844, "dark", cap=25, simpan={"jm-papan": pid, "jm-atur": {"lawan": 2, "maks": 6, "cepat": 1}}); mulai(pg); mainkan(pg, random.Random(5), henti=lambda k: k["putaran"] >= 2 and k["tombol"])
     simpan = json.loads(pg.evaluate("localStorage.getItem('jm-simpan')")); pg.context.close()
     pg = buka(br, 390, 844, "dark", cap=25, jam=False, simpan={"jm-papan": pid, "jm-simpan": simpan, "jm-atur": {"lawan": 2, "maks": 6, "cepat": 1}}, record_video_dir=str(f / ("mentah-" + pid)), record_video_size={"width": 390, "height": 844})
-    pg.click("[data-aksi=lanjut]"); pg.wait_for_selector(".jm-dua svg"); t = time.time()
+    pg.click("[data-aksi=lanjut]"); pg.wait_for_selector(".jm-lapis2d svg"); t = time.time()
     try: mainkan(pg, random.Random(5), henti=lambda k: time.time() - t > 13, nyata=True, batas=400)
     except AssertionError: pass
     v = pg.video.path(); pg.context.close(); print(pid, "video", v, "galat", pg.galat[:2], flush=True)
@@ -248,6 +260,7 @@ try:
     with sync_playwright() as p:
         br = p.chromium.launch(channel="msedge"); a = sys.argv[2:]
         if BAGIAN == "kunci": bagian_kunci(br)
+        elif BAGIAN == "lobi": bagian_lobi(br)
         elif BAGIAN == "main": bagian_main(br, a[0])
         elif BAGIAN == "online": bagian_online(br)
         elif BAGIAN == "potret": bagian_potret(br, a[0], a[1].split(",") if len(a) > 1 else list(PAPAN), ((int(a[2]), int(a[3]), a[4]),) if len(a) > 4 else UKURAN)
