@@ -72,3 +72,9 @@
 .produk{position:relative;transition:transform .14s ease,background .2s}
 .centang-pilih{position:absolute;top:8px;right:10px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#C9A24B;color:#1F2A25;font:700 14px/1 var(--f-body)}
 @media (prefers-reduced-motion:reduce){.poin-bar i,.stempel-siap{animation:none}.badge-harga{transition:none}}
+/* Pintu: belum masuk akun */
+.pintu .adegan{display:block;width:calc(100% + 32px);height:auto;margin:-18px -16px 2px;max-width:none;border-bottom:var(--garis);border-radius:15px 15px 0 0;background:#0A3323}
+.pintu h2{font-size:26px;text-wrap:balance}
+.cara{list-style:none;counter-reset:c;margin:0;padding:0;display:grid;gap:8px}
+.cara li{counter-increment:c;display:flex;align-items:center;gap:10px}
+.cara li::before{content:counter(c);flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#7A1F2B;color:#F6EFDF;font:700 16px var(--f-display);box-shadow:inset 0 0 0 1.5px #C9A24B}

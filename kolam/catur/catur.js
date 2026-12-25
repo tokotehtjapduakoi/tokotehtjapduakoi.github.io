@@ -336,7 +336,7 @@
   function balik() { return G.mode !== "berdua" && G.aku === 2; }
   function dorong() { if (location.hash !== "#main") { try { history.pushState(null, "", "#main"); } catch (e) { location.hash = "main"; } } }
   function bukaMain() {
-    view = "main"; sesi++; window.scrollTo(0, 0); // lobi yang panjang tidak meninggalkan papan dalam keadaan tergulir sibuk = false; mencari = false;
+    view = "main"; sesi++; window.scrollTo(0, 0); /* lobi yang panjang tidak meninggalkan papan tergulir */ sibuk = false; mencari = false;
     dorong();
     var isi = "", v, sq, bawah = G.aku, jauh = G.mode === "jauh";
     for (v = 0; v < 64; v++) { sq = balik() ? 63 - v : v; isi += '<button type="button" class="ct-sel' + (((sq >> 3) + sq) & 1 ? " ct-gelap" : "") + '" data-s="' + sq + '"></button>'; }

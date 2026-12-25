@@ -75,9 +75,9 @@ function vPanel(v){const g=[...new Set(v.options.map(o=>o.grp))];
 const KET={"Struk Kenangan":"Foto booth + cetak 1 lembar"};
 const ketItem=n=>KET[n]?`<small class="ket">${esc(KET[n])}</small>`:"";
 // Isi satu menu (varian + tombol). Dipakai kartu biasa dan grup "satu base, empat rasa".
-function vIsi(i){const aktif=bisaPesan();
-  return (i.variants||[]).map(v=>{const nm=`${esc(i.name)} ${esc(v.name)}`,n=L.filter(l=>l.vid===v.id).reduce((a,l)=>a+l.qty,0);
-      return `<div class="var${v.sold_out?" habis":""}${n&&!v.sold_out?" dipilih":""}"><span class="ukuran">${badge(v.price)}<span>${esc(v.name)}${ketItem(v.name)}</span></span>${v.sold_out?`<span class="lencana" aria-label="${nm} habis">Habis</span>`
+function vIsi(i,ukuran=i.variants||[],label=v=>esc(v.name)+ketItem(v.name)){const aktif=bisaPesan();
+  return ukuran.map(v=>{const nm=`${esc(i.name)} ${esc(v.name)}`,n=L.filter(l=>l.vid===v.id).reduce((a,l)=>a+l.qty,0);
+      return `<div class="var${v.sold_out?" habis":""}${n&&!v.sold_out?" dipilih":""}"><span class="ukuran">${badge(v.price)}<span>${label(v)}</span></span>${v.sold_out?`<span class="lencana" aria-label="${nm} habis">Habis</span>`
         :!aktif?""
         :(i.options||[]).length?`<span class="step">${n?`<output>${n}</output>`:""}<button type="button" class="tambah" data-pilih="${esc(v.id)}" aria-label="Tambah ${nm}">Tambah</button></span>`
         :n?`<span class="step"><button type="button" data-m="${esc(v.id)}" aria-label="Kurangi ${nm}">−</button><output>${n}</output><button type="button" data-p="${esc(v.id)}" aria-label="Tambah ${nm}">+</button></span>`
@@ -92,12 +92,20 @@ const cup=n=>{const c=CUP.find(x=>x[0].test(n||""));return c?`<img class="cup" s
 const labelRasa=n=>BASE.test(n.trim())?"Original":"+ "+n.trim().match(RASA)[1].toLowerCase().replace(/^./,c=>c.toUpperCase());
 function vGrup(g){return `<div class="item grup"><b>Teh Tarik Tjap Dua Koi</b><small class="ket">Base racikan kami: teh susu / milk tea kental ala kopitiam, dikocok berbusa</small>
   ${g.map(i=>`<div class="rasa">${cup(i.name)}<div class="isi"><h3>${esc(labelRasa(i.name))}</h3>${BASE.test(i.name.trim())?"":ketDb(i)}${vIsi(i)}</div></div>`).join("")}</div>`}
+// Booth: enam ukuran dikelompokkan jadi tiga pilihan dengan gambar contoh. Nama di DB/nota tidak berubah; nama yang tidak dikenal = kartu biasa.
+const BOOTH=[[/^struk kenangan (58|80) ?mm$/i,"Struk Kenangan","Foto di booth, langsung dicetak 1 lembar di kertas struk.","kenangan"],
+  [/^struk hidup (58|80) ?mm$/i,"Struk Hidup","Dapat cetakan yang sama, plus video pendek fotomu yang bergerak. Buka lewat QR di struknya.","hidup"],
+  [/^tambah cetak (58|80) ?mm$/i,"Tambah cetak","Satu lembar lagi buat temanmu.","cetak"]];
+const ukKertas=v=>/58/.test(v.name)?`Kertas kecil<small class="ket">lebar 58 mm</small>`:`Kertas besar<small class="ket">lebar 80 mm</small>`;
+const jenisBooth=v=>BOOTH.findIndex(b=>b[0].test(v.name.trim()));
+function vBooth(i){return `<div class="item grup booth"><b>${esc(i.name)}</b><small class="ket">Foto bareng di booth kami, hasilnya keluar seperti struk.</small>
+  ${BOOTH.map((b,n)=>{const v=i.variants.filter(x=>jenisBooth(x)===n);return v.length?`<div class="rasa"><img class="cup" src="../assets/adegan/contoh-${b[3]}.svg" width="184" height="420" alt="" loading="lazy" decoding="async"><div class="isi"><h3>${b[1]}</h3><small class="ket">${b[2]}</small>${vIsi(i,v,ukKertas)}</div></div>`:""}).join("")}</div>`}
 function vMenu(items){const kats=[...new Set(items.map(i=>i.category||"Menu"))];
   return kats.map(k=>{const isi=items.filter(i=>(i.category||"Menu")===k);
     const g=isi.filter(i=>BASE.test(i.name.trim())||RASA.test(i.name.trim())).sort((a,b)=>BASE.test(b.name.trim())-BASE.test(a.name.trim()));
     const pakaiGrup=g.length>1&&g.some(i=>BASE.test(i.name.trim()));
     return `<h2><span>${esc(k)}</span></h2><div class="kat">`+(pakaiGrup?vGrup(g):"")
-      +isi.filter(i=>!pakaiGrup||!g.includes(i)).map(i=>`<div class="item"><b>${esc(i.name)}</b>${ketDb(i)}${vIsi(i)}</div>`).join("")+`</div>`}).join("")}
+      +isi.filter(i=>!pakaiGrup||!g.includes(i)).map(i=>(i.variants||[]).length&&i.variants.every(v=>jenisBooth(v)>=0)?vBooth(i):`<div class="item"><b>${esc(i.name)}</b>${ketDb(i)}${vIsi(i)}</div>`).join("")+`</div>`}).join("")}
 function segar(){if(ITEMS.length)el.innerHTML=vMenu(ITEMS);
   const n=nItem(),sembunyi=n===0||!bisaPesan()||!ITEMS.length;
   // keranjang naik/turun halus (pegas); tanpa gerak.js langsung tampil/hilang

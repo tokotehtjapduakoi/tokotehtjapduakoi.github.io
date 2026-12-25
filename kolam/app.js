@@ -380,7 +380,7 @@ const LAMP=`<svg class="lamp" viewBox="0 0 96 64" aria-hidden="true"><path d="M0
 const BACK=`<a class="back" href="../" aria-label="Kembali ke website toko"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>`;
 // Logo koi asli (gambar tangan) berenang pelan melintasi kepala kartu member. Hiasan, bukan tombol.
 const KOI_RENANG=`<img class="koi-renang" src="../assets/logo.png" alt="" aria-hidden="true" width="56" height="56">`;
-function top(inner){return `<header class="top">${LAMP}${KOI_RENANG}<div class="brand">${BACK}<div><span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1></div></div>${inner||""}</header>`}
+function top(inner){return `<header class="top"><div class="hero-air" aria-hidden="true"><i class="cahaya"></i></div>${LAMP}${KOI_RENANG}<div class="brand">${BACK}<div><span class="tjap">TJAP DUA KOI</span><h1>Kolam Koi</h1></div></div>${inner||""}</header>`}
 function header(){return top(`<p class="hi">Halo, <b>${esc(S.name)}</b></p>
  <div class="wallet">${[
    [`<b>${totalPts()}</b><span>poin kartu</span>`,"Tukar poin jadi minuman atau tiket booth di tab Tukar."],
@@ -848,7 +848,7 @@ const heroIkan=()=>["kohaku","showa","ogon"].map((v,i)=>`<div class="ikan i${i+1
 const LOGO_KOI=`<div class="logo-yy" role="img" aria-label="Logo Toko Teh Tjap Dua Koi">${[["terang",380,205],["gelap",330,195]].map(([n,w,h])=>`<div class="ky ${n}"><img class="ekor" src="../assets/koi/logo-koi-${n}.webp" alt="" width="${w}" height="${h}"><img class="kepala" src="../assets/koi/logo-koi-${n}.webp" alt="" width="${w}" height="${h}"></div>`).join("")}</div>`;
 const heroAir=()=>`<div class="hero-air" aria-hidden="true"><div class="cahaya"></div>${[1,2,3].map(i=>`<span class="riak r${i}"></span>`).join("")}${heroIkan()}</div>`;
 let airIO=null;
-function airHero(){const h=document.querySelector(".hero");if(airIO)airIO.disconnect();if(h&&window.AirKolam)AirKolam.pasang(h);if(!h||!("IntersectionObserver"in window))return;
+function airHero(){const h=document.querySelector(".hero,.top");if(airIO)airIO.disconnect();if(h&&window.AirKolam)AirKolam.pasang(h);if(!h||!("IntersectionObserver"in window))return;
   airIO=new IntersectionObserver(es=>es.forEach(e=>h.classList.toggle("diam",!e.isIntersecting)));airIO.observe(h)}
 function vCaraMain(){return `<section class="card cara"><h2>Cara main</h2>
   <div class="contoh" aria-label="Contoh kartu yang bisa kamu dapat">${[["kohaku","Biasa"],["api","Langka"],["matahari","Emas"]].map(([id,l])=>`<figure>${cardHTML(byId[id])}<figcaption>${l}</figcaption></figure>`).join("")}</div>
@@ -1192,7 +1192,7 @@ function render(){nav();if(!sb){$("app").innerHTML=vClosed();return}
   if(!S&&gagalMuat){$("app").innerHTML=vGagalMuat();$("ulang-muat").onclick=e=>G.sibuk(e.currentTarget,async()=>{await masukAwal();render();await klaimTertunda()});return}
   if(!S){$("app").innerHTML=vAuth();bindAuth();airHero();return}
   const v={game:vGame,foto:vFoto,tarik:vTarik,kolam:vKolam,tukar:vTukar,peringkat:vPeringkat,akun:vAkun}[tab]();$("app").innerHTML=v;gerakTab();
-  ({foto:bindFoto,tarik:bindTarik,tukar:bindTukar,peringkat:bindPeringkat,akun:bindAkun,kolam:startPond}[tab]||(()=>{}))();ikatDompet()}
+  ({foto:bindFoto,tarik:bindTarik,tukar:bindTukar,peringkat:bindPeringkat,akun:bindAkun,kolam:startPond}[tab]||(()=>{}))();ikatDompet();airHero()}
 
 /* Sesi tersimpan -> muat data member. Gagal (sinyal lemah/putus): tampil kartu "Coba lagi", bukan layar masuk. */
 let gagalMuat=null;
