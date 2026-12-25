@@ -2521,15 +2521,14 @@ revoke execute on function public.pos_old_photos() from public, anon;  -- keaman
 grant execute on function public.pos_old_photos() to authenticated;
 
 -- ---------- Backup ----------
--- Semua baris tabel pos_* dan kk_* (tanpa file foto, hanya jalurnya) sebagai satu JSON. Pemilik (aal2) lewat aplikasi,
+-- Semua baris semua tabel public: kasir, Kolam Koi, keuangan, booth, Cek Barang, game (tanpa file foto, hanya jalurnya) sebagai satu JSON. Pemilik (aal2) lewat aplikasi,
 -- atau kunci service (backup mingguan GitHub Actions). Tercatat di pos_audit (tbl 'backup') untuk pengingat.
 create or replace function public.pos_backup() returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare t record; v jsonb := '{}'::jsonb; r jsonb; n int := 0;
 begin
   perform pos__stock_actor();  -- pemilik aal2 atau service_role, selain itu 'Khusus pemilik'
-  for t in select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
-             and (c.relname like 'pos\_%' or c.relname like 'kk\_%') order by c.relname loop
+  for t in select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' order by c.relname loop
     execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]''::jsonb) from public.%I x', t.relname) into r;
     v := v || jsonb_build_object(t.relname, r);
     n := n + jsonb_array_length(r);

@@ -84,7 +84,7 @@
 .gm-tutor-gambar .tu-sorot{fill:none;stroke:var(--emas);stroke-width:3.5;stroke-dasharray:6 4}
 
 /* HP diputar / layar pendek dan lebar: nampan di kiri, pemain dan tombol di kanan */
-@media (orientation:landscape) and (max-height:520px){
+@media (orientation:landscape) and (max-height:520px),(orientation:landscape) and (min-width:900px) and (min-height:521px){
   .gm-empat .app{max-width:900px}
   .es-meja{grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}
   .es-bingkai{grid-column:1;grid-row:1 / 4;width:calc((100dvh - 100px) * 7 / 6);min-width:236px;margin:0}

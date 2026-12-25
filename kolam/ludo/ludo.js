@@ -378,7 +378,7 @@
     if (jauh()) segarJauh();
     var w = G.state.pemenang, kotak = document.getElementById("ld-hasil"), urut = I.peringkat(G.state);
     var judul = nama(w) + " menang", manusia = !komputer(w);
-    kotak.innerHTML = ""; kotak.append(R.el("h2", "", judul), R.el("p", "small muted", (manusia ? "Empat bidak sampai di rumah" : jauh() ? "Permainan seru" : "Hampir. Coba sekali lagi") + ", selesai dalam " + G.state.lemparan + " lemparan."));
+    kotak.innerHTML = ""; kotak.append(R.el("h2", "", judul), R.el("p", "small muted", (manusia ? "Empat bidak sampai di rumah, selesai" : jauh() ? "Permainan seru, selesai" : "Hampir. Selesai") + " dalam " + G.state.lemparan + " lemparan." + (manusia || jauh() ? "" : " Coba sekali lagi?")));
     var ol = R.el("ol", "ld-urut");
     urut.forEach(function (i, k) { ol.append(R.el("li", k === 0 ? "ld-juara" : "", nama(i) + " · " + I.diRumah(G.state, i) + " bidak di rumah")); });
     var lagi = R.el("button", "btn gold", "Main lagi"), ganti = R.el("button", "btn ghost sm", "Ganti lawan");

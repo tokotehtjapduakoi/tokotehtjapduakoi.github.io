@@ -78,7 +78,7 @@
 .gm-tutor-gambar .tu-sorot{stroke:var(--bk-emas);stroke-width:3;stroke-dasharray:7 5}
 
 /* HP diputar / layar pendek dan lebar: papan di kiri, skor dan tombol di kanan */
-@media (orientation:landscape) and (max-height:520px){
+@media (orientation:landscape) and (max-height:520px),(orientation:landscape) and (min-width:900px) and (min-height:521px){
   .gm-balik .app{max-width:900px}
   .bk-meja{grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}
   .bk-bingkai{grid-column:1;grid-row:1 / 4;width:calc(100dvh - 126px);min-width:226px;margin:0}
@@ -93,3 +93,5 @@
 html:not(.gm-ringan) .gm-ef-percik .bk-akhir::before{content:"";position:absolute;inset:6%;border-radius:50%;border:3px solid #fff;pointer-events:none;z-index:2;animation:gm-ef-percik .6s ease-out both}
 html:not(.gm-ringan) .gm-ef-pendar .bk-akhir{z-index:1;animation:gm-ef-pendar 1s ease-in-out infinite alternate}
 }
+/* HP kecil: papan boleh memakai seluruh lebar supaya petak tidak di bawah 32 px */
+@media (max-width:359px) and (orientation:portrait){.bk-bingkai{width:min(100%,calc(100dvh - 320px));min-width:280px}}

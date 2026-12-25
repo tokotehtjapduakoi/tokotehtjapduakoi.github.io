@@ -170,7 +170,7 @@
 
 @media (max-width:359px){.ck-meja{--tw:40px}.ck-meja .ck-sudut{font-size:16px;left:2px}.ck-k-kanan,.ck-k-kiri{width:62px}.ck-tangan{--kw:50px}.ck-perintah{font-size:21px}.ck-sisi .gm-alat{gap:6px}.ck-sisi .gm-alat .btn{font-size:14px}.ck-mainan,.ck-sisi{gap:8px}.gm-cangkulan .ck-seru{font-size:28px}.gm-cangkulan .ck-seru.ck-besar{font-size:34px}}
 /* HP diputar: meja di kiri, tangan dan tombol di kanan */
-@media (orientation:landscape) and (max-height:520px){
+@media (orientation:landscape) and (max-height:520px),(orientation:landscape) and (min-width:900px) and (min-height:521px){
   .gm-cangkulan .app{max-width:960px}
   .ck-mainan{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);column-gap:18px;align-items:start}
   .ck-bingkai{margin-inline:0}

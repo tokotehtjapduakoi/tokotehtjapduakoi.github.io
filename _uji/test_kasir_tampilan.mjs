@@ -42,3 +42,17 @@ test("stok kasir selesai dimuat: gambar ulang hanya bila data berubah, menu tamp
   assert.equal(K.perluGambarStok(lama, baru, { adaMenu: false, mengetik: false }), false, "form buka toko / tutup sedang tampil");
   assert.equal(K.perluGambarStok(lama, baru, { adaMenu: true, mengetik: true }), false, "kru sedang mengetik");
 });
+
+test("perpanjang malam ini: tambah satu jam dari jam terakhir, pilihan jam sesudah jadwal, berhenti di batas", () => {
+  const w = (h, hari = "2027-02-01") => new Date(`${hari}T${h}:00+08:00`).toISOString(), batas = w("05:00"), jam = x => x.map(K.jamMalam);
+  assert.equal(K.jamMalam(w("00:00")), "24.00");
+  const o = { jadwal_sampai: w("00:00"), sampai: null };
+  let p = K.pilihanMalam([o], batas, 0);
+  assert.equal(K.jamMalam(p.tambah), "01.00");
+  assert.deepEqual(jam(p.pilihan), ["01.00", "02.00", "03.00", "04.00", "05.00"]);
+  p = K.pilihanMalam([o, { ...o, sampai: w("02:00") }], batas, 0);
+  assert.equal(K.jamMalam(p.tambah), "03.00", "dari yang paling malam");
+  assert.equal(K.pilihanMalam([{ ...o, sampai: w("05:00") }], batas, 0).tambah, null, "sudah di batas");
+  assert.equal(K.jamMalam(K.pilihanMalam([{ jadwal_sampai: w("22:30", "2027-01-31") }], batas, 0).tambah), "23.00");
+  assert.equal(K.jamMalam(K.pilihanMalam([{ jadwal_sampai: null }], batas, Date.parse(w("00:20"))).tambah), "01.00", "tanpa jadwal: dari jam sekarang");
+});

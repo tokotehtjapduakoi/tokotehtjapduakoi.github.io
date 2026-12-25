@@ -35,7 +35,7 @@ test("pemilik: Beranda satu layar dari data Kasir", { timeout: 120000 }, async (
     // nota terkunci oleh trigger; hanya di DB uji sekali pakai trigger dilewati untuk mengubah jam
     await sql.query("set session_replication_role = replica");
     await sql.query(`with n as (select id, row_number() over (order by client_at) r from pos_notas)
-      update pos_notas p set client_at = ((now() at time zone 'Asia/Makassar')::date + case when n.r = 1 then time '19:10' else time '20:25' end) at time zone 'Asia/Makassar'
+      update pos_notas p set client_at = (pos__hari(now()) + case when n.r = 1 then time '19:10' else time '20:25' end) at time zone 'Asia/Makassar'
       from n where n.id = p.id`);
     await sql.query("set session_replication_role = origin");
     await rpcSebagai(server, "budi@uji.id", "pos_device_request", { p_device: "hpbudi01", p_label: "HP Budi" });
