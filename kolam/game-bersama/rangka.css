@@ -95,3 +95,7 @@
 @media (orientation:landscape) and (min-width:900px) and (min-height:700px){:is(.gm-cangkulan,.gm-gaple,.gm-jendral,.gm-kedai,.gm-congklak,.gm-sudoku,.gm-juragan,.gm-penyusup) :is(.gm,.gm-dialog){zoom:1.5}}
 /* dua papan ini lebarnya dihitung dari tinggi layar; sesudah dibesarkan 1,5 kali hitungannya ikut disesuaikan supaya tidak terpotong */
 @media (orientation:landscape) and (min-width:900px) and (min-height:700px){body.gm-sudoku .sd-bingkai{width:calc(66dvh - 110px)}body.gm-juragan .jm-bingkai{width:min(calc(60dvh - 100px),46vw)}}
+/* Jendela dan kartu melayang ikut dibesarkan, jadi batas tingginya dibagi pembesarnya; kalau tidak, tombol Tutup jatuh ke luar layar */
+@media (orientation:portrait) and (min-width:700px) and (min-height:900px){body .gm-dialog,body .py-kartu{max-height:62dvh}}
+@media (orientation:portrait) and (min-width:1000px) and (min-height:1300px){body .gm-dialog,body .py-kartu{max-height:48dvh}}
+@media (orientation:landscape) and (min-width:900px) and (min-height:700px){body:is(.gm-cangkulan,.gm-gaple,.gm-jendral,.gm-kedai,.gm-congklak,.gm-sudoku,.gm-juragan,.gm-penyusup) :is(.gm-dialog,.py-kartu){max-height:58dvh}}
