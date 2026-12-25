@@ -10,7 +10,7 @@
 /* papan: 10 baris kotak + 1 baris "Mulai". Garis tepi lewat outline supaya ukuran dalam tetap pas 10 x 11. */
 .ut-papan{position:relative;width:min(100%,calc((100dvh - 372px) / 1.1));min-width:272px;aspect-ratio:10/11;margin-inline:auto;
   user-select:none;-webkit-user-select:none}
-.ut-kisi{position:absolute;inset:0 0 auto 0;aspect-ratio:1;display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);
+.ut-kisi{position:absolute;inset:0 0 auto 0;height:calc(100% * 10 / 11);display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);
   background:var(--paper);outline:2.5px solid var(--line);border-radius:6px;overflow:hidden;box-shadow:var(--bayang)}
 .ut-k{min-width:0;box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--ink) 22%,transparent)}
 /* angka di lapisan paling atas (di atas jembatan dan arus) supaya selalu terbaca */
