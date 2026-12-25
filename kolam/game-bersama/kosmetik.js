@@ -16,11 +16,11 @@
   function efekAktif(daftar, nyala, cap) { return nyala ? daftar.filter(function (e) { return typeof cap === "number" && cap >= e.butuh; }) : []; }
   var ARENA = [
     { id: "asli", nama: "Bawaan", tingkat: "Bawaan", butuh: 0, efek: "Papan asli game ini." },
-    { id: "kolam", nama: "Kolam", tingkat: "Biasa", butuh: 2, efek: "Warna air kolam dengan riak pelan." },
-    { id: "lampion", nama: "Lampion", tingkat: "Bagus", butuh: 10, efek: "Malam lampion. Lampion berayun di atas papan." },
-    { id: "daun", nama: "Daun Teh", tingkat: "Langka", butuh: 25, efek: "Daun teh melayang pelan di atas papan." },
-    { id: "riak", nama: "Riak Malam", tingkat: "Sangat langka", butuh: 50, efek: "Dua koi berenang pelan di papan malam." },
-    { id: "emas", nama: "Emas Koi", tingkat: "Legenda", butuh: 100, efek: "Pernis hitam berkilau emas, cap dua koi berputar pelan." }
+    { id: "kolam", nama: "Kolam Teratai", tingkat: "Biasa", butuh: 2, efek: "Main di tepi kolam. Koi kecil berenang keliling papan." },
+    { id: "lampion", nama: "Lampion Mahakam", tingkat: "Bagus", butuh: 10, efek: "Malam di tepi sungai. Tiap langkah menyalakan lampion." },
+    { id: "daun", nama: "Kebun Teh Pagi", tingkat: "Langka", butuh: 25, efek: "Pagi berkabut di kebun. Tiap langkah mengisi keranjang." },
+    { id: "riak", nama: "Dua Koi Purnama", tingkat: "Sangat langka", butuh: 50, efek: "Dua koi berenang di bawah bulan, lalu melompat kalau langkahmu hebat." },
+    { id: "emas", nama: "Aula Emas", tingkat: "Legenda", butuh: 100, efek: "Tirai terbuka, papan berukir emas. Menang disambut hujan emas." }
   ];
   var EFEK = [
     { id: "percik", nama: "Percik", butuh: 3, ket: "Tiap langkah mendarat dengan percik." },
@@ -156,7 +156,21 @@
     return { aktif: aktif, boleh: boleh, coba: coba, pakai: pakai, ket: ket, ketEfek: ketEfek, kepala: kepala, terkunci: terkunci, tombolCoba: tombolCoba, penuh: function () { return penuh; } };
   }
 
-  function contohArena() { return '<i></i><i></i><i></i><i></i>'; }
+  /* ---------- arena dunia: gambar, gaya, dan geraknya ada di arena.js + arena.css, dimuat hanya kalau ada arena yang dipakai ---------- */
+  var DASAR = (function () { var s = typeof document !== "undefined" && document.currentScript; return s ? s.src.replace(/[^/]*$/, "") : ""; })(), VERSI = "?v=1", muatDunia = null;
+  // id = arena yang berlaku, "asli"/null = papan bawaan. sel = bingkai papan game itu. Gagal dimuat (sinyal putus) = papan tetap berganti warna saja, dicoba lagi lain kali.
+  function dunia(id, sel, o) {
+    if (id === "asli" || !sel) id = null;
+    dunia.kini = [id, sel, o];
+    if (g.GameArena) { g.GameArena.atur(id, sel, o); return; }
+    if (!id || muatDunia) return;
+    var c = document.createElement("link"), j = document.createElement("script"), n = 0; muatDunia = j;
+    function siap() { if (++n === 2 && g.GameArena) g.GameArena.atur.apply(null, dunia.kini); }
+    function gagal() { c.remove(); j.remove(); muatDunia = null; }
+    c.rel = "stylesheet"; c.href = DASAR + "arena.css" + VERSI; c.onload = siap; c.onerror = gagal; j.src = DASAR + "arena.js" + VERSI; j.onload = siap; j.onerror = gagal;
+    document.head.append(c, j);
+  }
+  function contohArena(id) { return id === "asli" ? '<i></i><i></i><i></i><i></i>' : '<img src="' + DASAR + "arena/" + id + '-contoh.svg" alt="" width="64" height="64">'; }
   var GEMBOK = '<svg class="gm-kos-gembok" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
   function buat(o) {
     var R = g.GameRangka, capServer = null, ef = o.efek, body = document.body;
@@ -179,6 +193,7 @@
       o.grup.forEach(function (G) { var id = H.aktif(G).id; G.daftar.forEach(function (a) { body.classList.toggle(G.awalan + a.id, a.id === id && !(semeja && G.awalan === "gm-a-")); }); });
       if (ef) { var ada = efekNyala() && H.penuh() ? ef.daftar : efekAktif(ef.daftar, efekNyala(), cap()); ef.daftar.forEach(function (e) { body.classList.toggle("gm-ef-" + e.id, ada.indexOf(e) >= 0); }); }
       hias();
+      var A = o.grup.filter(function (G) { return G.awalan === "gm-a-"; })[0]; if (A) dunia(semeja ? null : H.aktif(A).id, o.hias, { tipis: o.tipis });
     }
     function daftarGrup(G, segar) {
       var kini = H.aktif(G), daftar = R.el("div", "gm-kos-daftar");
@@ -245,6 +260,6 @@
     if (g.GameCap) g.GameCap.belanja().then(function (h) { if (h) { capServer = h.total; pasang(); kabari(); } });
     return { pasang: pasang, buka: buka };
   }
-  var api = { terbuka: terbuka, pilih: pilih, efekAktif: efekAktif, fase: fase, dekat: dekat, hak: hak, ikuti: ikuti, kabari: kabari, buat: buat, ARENA: ARENA, EFEK: EFEK, contohArena: contohArena };
+  var api = { terbuka: terbuka, pilih: pilih, efekAktif: efekAktif, fase: fase, dekat: dekat, hak: hak, ikuti: ikuti, kabari: kabari, buat: buat, ARENA: ARENA, EFEK: EFEK, contohArena: contohArena, dunia: dunia };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else g.GameKosmetik = api;
 })(typeof window !== "undefined" ? window : globalThis);

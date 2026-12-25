@@ -20,7 +20,7 @@ def panggil(pg, js):
 with sync_playwright() as p:
     br = p.chromium.launch(channel="msedge")
     def buka(g, blokir=False):
-        ctx = br.new_context(viewport={"width": 390, "height": 844}, has_touch=True); ctx.add_init_script(INTIP)
+        ctx = br.new_context(viewport={"width": 390, "height": 844}, has_touch=True); ctx.add_init_script(INTIP + "localStorage.setItem('wk-tutor','1');")  # Warna Kedai tidak membuka ronde belajar sendiri, supaya bunyinya tidak tercampur
         ctx.route("**/*supabase.co/**", lambda r: r.fulfill(status=200, content_type="application/json", body="[]", headers={"access-control-allow-origin": "*"}))
         if blokir: ctx.route("**/suara.m4a*", lambda r: r.abort())
         pg = ctx.new_page(); pg.galat = []; pg.ambil = []
