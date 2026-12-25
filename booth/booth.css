@@ -709,7 +709,7 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 .kartu-arah:active{transform:scale(.98);border-color:var(--emas)}.kartu-arah:focus-visible{outline:3px solid var(--emas);outline-offset:3px}
 /* dua koi asli menemani layar pilihan (hanya di layar lega) */
 @media (min-width:900px) and (min-height:700px),(min-width:761px) and (min-height:1000px){
-  .app:is([data-layar=arah],[data-layar=jepret],[data-layar=produk],[data-layar=voucher],[data-layar=qris],[data-layar=setuju],[data-layar=tiket]) .layar{position:relative;isolation:isolate;overflow:hidden}
+  .app:is([data-layar=arah],[data-layar=jepret],[data-layar=produk],[data-layar=voucher],[data-layar=qris],[data-layar=setuju],[data-layar=tiket]) .layar{position:relative;isolation:isolate;overflow:hidden;overflow:clip}
   .app:is([data-layar=arah],[data-layar=jepret],[data-layar=produk],[data-layar=voucher],[data-layar=qris],[data-layar=setuju],[data-layar=tiket]) .layar::before,.app:is([data-layar=arah],[data-layar=jepret],[data-layar=produk],[data-layar=voucher],[data-layar=qris],[data-layar=setuju],[data-layar=tiket]) .layar::after{content:"";position:absolute;z-index:-1;pointer-events:none;background:center/contain no-repeat}
   .app:is([data-layar=arah],[data-layar=jepret],[data-layar=produk],[data-layar=voucher],[data-layar=qris],[data-layar=setuju],[data-layar=tiket]) .layar::before{top:9vh;right:-3vw;width:min(27vw,320px);aspect-ratio:640/346;background-image:url(aset/sambut-koi-atas.webp)}
   .app:is([data-layar=arah],[data-layar=jepret],[data-layar=produk],[data-layar=voucher],[data-layar=qris],[data-layar=setuju],[data-layar=tiket]) .layar::after{bottom:2vh;left:-3vw;width:min(27vw,320px);aspect-ratio:640/379;background-image:url(aset/sambut-koi-bawah.webp)}
