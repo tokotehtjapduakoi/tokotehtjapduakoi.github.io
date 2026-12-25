@@ -661,14 +661,14 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 /* ---- frame struk (gambar jadi, 2-4 foto) ---- */
 .arah-struk{justify-content:center;margin:12px 0}
 /* Deretan geser (pemilik 23 Des: "di gedein ... scrolling ke samping"): frame besar, tetangganya mengintip di tepi. */
-.kisi-tema.kisi-frame{width:100vw;max-width:none;margin:12px calc(50% - 50vw) 0;flex-wrap:nowrap;justify-content:flex-start;gap:18px;padding:6px 28px 26px;overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.kisi-tema.kisi-frame{width:100vw;max-width:none;margin:12px calc(50% - 50vw) 0;flex-wrap:nowrap;justify-content:flex-start;justify-content:safe center;gap:18px;padding:6px 28px 26px;overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .kisi-frame::-webkit-scrollbar{display:none}
 .kisi-tema.kisi-frame .kartu-tema{flex:none;width:auto;padding:16px 16px 14px;scroll-snap-align:center;font-size:20px}
 .kisi-tema.kisi-frame .kartu-tema small{font-size:16px}
 .kisi-frame img{display:block;height:min(56dvh,660px,100dvh - 420px);width:auto;border-radius:3px;box-shadow:0 10px 18px rgba(0,0,0,.4)}
 .kisi-frame.mendatar img{height:auto;width:min(80vw,1000px,126dvh)}
 .baris-geser{align-items:center;flex-wrap:nowrap}.langkah>.baris-geser .btn.panah{flex:0 0 64px;min-width:64px;width:64px;height:64px;padding:0;display:grid;place-items:center}
-.panah .ik{width:28px;height:28px;margin:0}.panah:disabled{opacity:.3}
+.panah .ik{width:28px;height:28px;margin:0}.panah:disabled{opacity:.3}.langkah>.baris-geser .btn.panah[hidden]{display:none}
 @media (max-height:900px){.kisi-tema.kisi-frame{margin-top:4px;padding-bottom:16px}.langkah>.baris-geser{margin-top:4px}.kisi-tema.kisi-frame .kartu-tema{padding:12px 12px 10px;gap:4px}}
 .kisi-frame .kartu-tema[aria-busy=true] img{opacity:.5}
 
@@ -707,25 +707,39 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 .kisi-arah{display:grid;grid-template-columns:1fr 1fr;gap:20px;width:100%;max-width:900px}
 .kartu-arah{display:grid;gap:16px;justify-items:center;padding:24px 18px;border-radius:18px;border:1.5px solid var(--emas-redup);background:rgba(246,239,223,.05);color:var(--krem);font:600 22px var(--f-isi,system-ui);cursor:pointer;transition:transform .14s var(--mulus)}
 .kartu-arah:active{transform:scale(.98);border-color:var(--emas)}.kartu-arah:focus-visible{outline:3px solid var(--emas);outline-offset:3px}
-.kartu-arah .contoh{display:grid;place-items:center;width:100%;height:min(44dvh,400px)}.kartu-arah img{display:block;height:min(42dvh,380px);width:auto;border-radius:3px;box-shadow:0 10px 26px rgba(0,0,0,.4)}
-/* berapa kali jepret: gambar lembarnya sendiri yang menjelaskan */
-.kisi-jepret{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;width:100%;max-width:1020px}
-.kartu-jepret{display:grid;gap:6px;justify-items:center;align-content:end;padding:22px 12px 18px;border-radius:18px;border:1.5px solid var(--emas-redup);background:rgba(246,239,223,.05);color:var(--krem);font:600 16px var(--f-isi,system-ui);cursor:pointer;transition:transform .14s var(--mulus)}
-.kartu-jepret b{font-size:26px;margin-top:12px}.kartu-jepret small{font-size:16px;color:rgba(246,239,223,.85)}
+/* dua koi asli menemani layar pilihan (hanya di layar lega) */
+@media (min-width:900px) and (min-height:700px),(min-width:761px) and (min-height:1000px){
+  .app:is([data-layar=arah],[data-layar=jepret]) .layar{position:relative;isolation:isolate;overflow:hidden}
+  .app:is([data-layar=arah],[data-layar=jepret]) .layar::before,.app:is([data-layar=arah],[data-layar=jepret]) .layar::after{content:"";position:absolute;z-index:-1;pointer-events:none;background:center/contain no-repeat}
+  .app:is([data-layar=arah],[data-layar=jepret]) .layar::before{top:9vh;right:-3vw;width:min(27vw,320px);aspect-ratio:640/346;background-image:url(aset/sambut-koi-atas.webp)}
+  .app:is([data-layar=arah],[data-layar=jepret]) .layar::after{bottom:2vh;left:-3vw;width:min(27vw,320px);aspect-ratio:640/379;background-image:url(aset/sambut-koi-bawah.webp)}
+  .app:is([data-layar=arah],[data-layar=jepret]) .baris{background:none}}
+/* berapa kali jepret: tumpukan frame aslinya yang menjelaskan */
+.kisi-jepret{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;width:100%;max-width:1120px}
+.kartu-jepret{position:relative;display:grid;gap:2px;justify-items:center;align-content:end;overflow:hidden;padding:0 12px 16px;border-radius:18px;border:1.5px solid var(--emas-redup);background:radial-gradient(90% 60% at 50% 38%,rgba(201,162,75,.26),transparent),rgba(246,239,223,.05);color:var(--krem);font:600 16px var(--f-isi,system-ui);cursor:pointer;transition:transform .14s var(--mulus)}
+.kartu-jepret b{font:700 34px/1.15 Oswald,sans-serif;text-transform:uppercase;color:var(--emas);margin-top:10px}.kartu-jepret small{font-size:16px;color:rgba(246,239,223,.88)}
 .kartu-jepret:active{transform:scale(.98);border-color:var(--emas)}.kartu-jepret:focus-visible{outline:3px solid var(--emas);outline-offset:3px}
-.lembar-mini{--k:min(9.4dvh,84px);display:flex;gap:7px;padding:9px;background:var(--krem);border-radius:4px;box-shadow:0 10px 26px rgba(0,0,0,.4)}
-.lembar-mini.v{flex-direction:column;padding-bottom:26px}.lembar-mini.h{padding-right:26px;--k:min(3.1vw,40px)}
-.lembar-mini i{display:block;width:var(--k);height:calc(var(--k)*.75);background:#2f7d55;border-radius:2px}.lembar-mini.h i{height:calc(var(--k)*1.33)}
-@media (max-width:760px){.kisi-jepret{grid-template-columns:1fr 1fr;gap:12px}.lembar-mini{--k:min(7dvh,58px)}.lembar-mini.h{--k:min(7vw,34px)}}
+.kipas{--t:41dvh;display:grid;place-items:center;width:100%;height:calc(var(--t)*1.2)}
+.kipas img{grid-area:1/1;z-index:3;display:block;height:var(--t);width:auto;border-radius:3px;box-shadow:0 10px 22px rgba(0,0,0,.45);transform:rotate(var(--r,0deg));transform-origin:50% 120%;animation:kipas .5s var(--mulus) backwards}
+.kipas img:nth-last-child(2){--r:9deg;z-index:2}.kipas img:nth-last-child(3){--r:-9deg;z-index:1}
+.kipas img:first-child:nth-last-child(2){--r:7deg}.kipas img:first-child:nth-last-child(2)+img{--r:-4deg}
+.kipas.h{--t:19dvh;height:var(--t)}.kipas.h img{height:auto;width:min(76%,42dvh);transform-origin:50% 50%}
+.kipas.h img:nth-last-child(2){--r:7deg}.kipas.h img:nth-last-child(3){--r:-7deg}
+@keyframes kipas{from{transform:none}}
+.kisi-jepret.mendatar{grid-template-columns:1fr 1fr;max-width:960px}
+.kartu-jepret,.kartu-arah{background:radial-gradient(90% 60% at 50% 38%,rgba(201,162,75,.24),transparent),#12402c}
+.kartu-arah .kipas{--t:38dvh}.kartu-arah .kipas.h{height:45.6dvh}.kartu-arah .kipas.h img{width:min(84%,60dvh)}
+@media (orientation:landscape) and (max-height:790px){.kisi-jepret .kipas.h{--t:16dvh}.kisi-jepret .kipas.h img{width:min(70%,36dvh)}}
+@media (orientation:portrait){.kisi-jepret{grid-template-columns:1fr 1fr;max-width:760px}.kipas{--t:24dvh}.kipas.h{--t:16dvh}.kipas.h img{width:80%}.kartu-arah .kipas{--t:32dvh}.kartu-arah .kipas.h{height:38.4dvh}.kartu-arah .kipas.h img{width:88%}}
+@media (max-width:760px){.kisi-jepret{gap:12px}.kipas{--t:14dvh}.kipas.h{--t:12dvh}.kartu-arah .kipas{--t:26dvh}.kartu-arah .kipas.h{height:31dvh}.kartu-jepret{padding-bottom:10px}.kartu-jepret b{font-size:26px;margin-top:4px}}
+@media (prefers-reduced-motion:reduce){.kipas img{animation:none}}
 .mini{border:1.5px solid var(--emas-redup);border-radius:14px;background:none;color:inherit;padding:8px 8px 10px;font:600 16px var(--f-isi,system-ui);cursor:pointer}
 .mini canvas{width:clamp(84px,11vw,132px)}.mini:active{transform:scale(.97);border-color:var(--emas)}.mini:focus-visible{outline:3px solid var(--emas);outline-offset:3px}
 .tanya-keluar{max-width:min(460px,calc(100vw - 32px));border:0;border-radius:20px;padding:26px;background:var(--krem);color:var(--tinta);text-align:center}
 .tanya-keluar::backdrop{background:rgba(4,20,13,.72)}.tanya-keluar h2{color:var(--hijau);margin:0 0 8px}.tanya-keluar .btn.ghost{color:var(--hijau);border-color:var(--hijau)}
 @media (orientation:landscape){
   .layar:has(.setuju-kartu){gap:12px}.setuju-kartu{padding:14px 26px}.setuju-kartu .lencana-ikon{display:none}.setuju-kartu .lead{margin-bottom:10px}}
-@media (max-width:600px){.kartu-arah{font-size:18px;padding:16px 10px}.kisi-arah{gap:12px}.kartu-arah .contoh{height:34dvh}}
-.kartu-arah.h img{height:auto;width:100%}.kartu-arah.v img{max-width:100%;object-fit:contain}
-@media (max-width:600px){.kartu-arah img{height:32dvh}}
+@media (max-width:600px){.kartu-arah{font-size:18px;padding:16px 10px}.kisi-arah{gap:12px}}
 /* Udah suka fotonya? (sesudah tiap jepretan) */
 .layar-kamera #beku{position:absolute;inset:0;width:100%;height:100%;z-index:1}
 .layar-kamera .bidik.lukisan #beku{inset:auto;max-width:none}.layar-kamera #beku.cermin{transform:scaleX(-1)}.bidik.lukisan #lubang{z-index:2}
