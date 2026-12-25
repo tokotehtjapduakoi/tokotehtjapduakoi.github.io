@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   var R = window.GameRangka, I = window.JuraganInti, A = window.JuraganGambar, L = I.L, C = I.CONFIG, app = document.getElementById("app"), ikon = A.ikon, el = R.el;
-  var KL = window.JuraganKlasikLayar || null;
+  var KL = window.JuraganKlasikLayar || null, KI = window.JuraganKlasik || null, ruangK = false, nCoba = 0;
   var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".jm-bingkai", tipis: true,
     grup: [{ kunci: "jm-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "jm-efek", daftar: KOS.EFEK } });
   var ID = "juragan-mahakam", JUDUL = "Juragan Mahakam", K_SIMPAN = "jm-simpan", K_REKOR = "jm-rekor", K_TUTOR = "jm-tutor", K_ATUR = "jm-atur", K_NAMA = "jm-nama", K_ISI = "jm-isi";
@@ -368,6 +368,7 @@
   /* ---------- main online: 2 sampai 4 HP lewat ../game-bersama/daring-ramai.js ----------
      HP tuan rumah jadi wasit dan mengacak dadu. Layar memutar daftar langkah resmi satu per satu dengan gerak yang sama seperti main biasa;
      ketukan pemain dikirim sebagai niat dan baru jalan sesudah disahkan. Tidak memakai jatah, tidak mengirim skor. */
+  var LAMA_KLASIK = "15 putaran, 20 kalau berdua. Sekitar 15 sampai 20 menit.";
   var LAMA_RUANG = { 6: "6 putaran, sekitar 20 menit", 10: "10 putaran, sekitar 40 menit" }; // terukur di _uji/test_juragan_daring.mjs, 3 detik berpikir per keputusan
   function tutupRuang() { noRuang++; clearInterval(jamJauh); jamJauh = null; if (D) { D.tutup(); D = null; } if (kunciLayar) { kunciLayar.release().catch(function () {}); kunciLayar = null; } }
   // layar tetap menyala selama di ruang: HP yang terkunci sendiri dianggap pergi
@@ -376,17 +377,17 @@
     navigator.wakeLock.request("screen").then(function (k) { if (t === noRuang) kunciLayar = k; else k.release(); }).catch(function () {});
   }
   function alamat(kode) {
-    var u = location.pathname + (kode ? "?ruang=" + kode : "") + "#main";
+    var u = location.pathname + (kode ? "?ruang=" + kode + (ruangK ? "&versi=klasik" : "") : "") + "#main";
     try { if (location.hash === "#main") history.replaceState({ ruang: 1 }, "", u); else history.pushState({ ruang: 1 }, "", u); } catch (e) { location.hash = "main"; }
   }
   function layarRuang(isi, kode) {
-    view = "ruang"; sesi++; sibuk = false; tutupKabar = null; tandaiGiliran(false); alamat(kode); document.querySelectorAll("dialog.jm-kartu").forEach(function (d) { d.close(); });
+    view = "ruang"; sesi++; sibuk = false; tutupKabar = null; tandaiGiliran(false); alamat(kode); if (KL) KL.tutup(); document.querySelectorAll("dialog.jm-kartu").forEach(function (d) { d.close(); });
     app.innerHTML = R.kepala(JUDUL, { balik: "#", label: "Kembali ke pilihan main" }) + '<section class="gm-lobi jm-ruang">' + isi + "</section>";
   }
   function pilihRuang() {
-    tutupRuang(); G = null;
-    layarRuang('<h2>Main online</h2><p>Satu orang membuat ruang, lalu mengirim kodenya ke teman. Bisa untuk 2 sampai 4 orang.</p>' +
-      '<div class="gm-alat jm-pil jm-dua" role="group" aria-label="Berapa lama?">' + pilihan("maks", [[6, "6 putaran<small>sekitar 20 menit</small>"], [10, "10 putaran<small>sekitar 40 menit</small>"]], atur().maks) + "</div>" +
+    tutupRuang(); G = null; var kl = !!KL && atur().versi === "klasik";
+    layarRuang("<h2>Main online" + (kl ? " Klasik" : "") + "</h2><p>Satu orang membuat ruang, lalu mengirim kodenya ke teman. Bisa untuk 2 sampai 4 orang.</p>" +
+      (kl ? '<p class="jm-lama">' + LAMA_KLASIK + "</p>" : '<div class="gm-alat jm-pil jm-dua" role="group" aria-label="Berapa lama?">' + pilihan("maks", [[6, "6 putaran<small>sekitar 20 menit</small>"], [10, "10 putaran<small>sekitar 40 menit</small>"]], atur().maks) + "</div>") +
       '<div class="gm-pilih"><button type="button" class="btn gold" data-aksi="buat"><b>Buat ruang</b><span>Kamu jadi tuan rumah dan dapat kode untuk dikirim.</span></button></div>' +
       '<form class="jm-isian" id="jm-masuk" novalidate><label for="jm-kode">Kode dari teman</label>' +
       '<input id="jm-kode" name="kode" class="txt jm-kode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="jm-kode-ket">' +
@@ -399,21 +400,29 @@
   }
   function buatRuang() { // jumlah putaran menempel di kode, jadi kode diacak sampai cocok dengan pilihan tuan rumah
     if (!RM) return gagalRuang(TOLAK["tidak-bisa"]);
+    if (KL && atur().versi === "klasik") return masukRuang(RM.kode(), true, true);
     var maks = atur().maks, k; do k = RM.kode(); while (I.putaranRuang(k) !== maks); masukRuang(k, true);
   }
-  function masukRuang(kode, tuan) {
-    tutupRuang(); G = null; kodeRuang = kode; var tanda = noRuang;
+  // Ruang Klasik memakai saluran dan catatan sendiri (KL.ID_RUANG), jadi tidak pernah bertemu ruang versi Cepat yang kodenya sama.
+  function masukRuang(kode, tuan, klasik, cobaLagi) {
+    tutupRuang(); G = null; kodeRuang = kode; ruangK = !!klasik && !!KL && !!KI; nCoba = cobaLagi ? nCoba + 1 : 0; var tanda = noRuang;
     if (!RM) return gagalRuang(TOLAK["tidak-bisa"]);
-    D = RM.ruang({ game: ID, kode: kode, tuan: tuan, nama: R.muat(K_NAMA), aturan: I.daring(I.putaranRuang(kode)), jumlahReaksi: REAKSI.length, ubah: function (apa, data) { if (tanda === noRuang) kabarRuang(apa, data); } });
+    D = RM.ruang({ game: ruangK ? KL.ID_RUANG : ID, kode: kode, tuan: tuan, nama: R.muat(K_NAMA), aturan: ruangK ? KI.daring() : I.daring(I.putaranRuang(kode)), diamMaks: ruangK ? 2 : 0, jumlahReaksi: REAKSI.length, ubah: function (apa, data) { if (tanda === noRuang) kabarRuang(apa, data); } });
     layarLobi(); jagaLayar();
-    jamJauh = setInterval(function () { if (view === "main") hitungMundur(); else segarLobi(); }, 500);
+    jamJauh = setInterval(function () { if (view === "main") hitungMundur(); else if (view === "klasik") KL.detik(); else { segarLobi(); versiLain(); } }, 500);
+  }
+  // Kode diketik di versi yang keliru: tuan rumah tidak menjawab 7 detik, jadi dicari di versi satunya (paling banyak tiga kali pindah).
+  function versiLain() {
+    if (!KL || !KI || !D || view !== "ruang" || nCoba > 2) return; var L = D.lihat();
+    if (!L.tuan && L.aku < 0 && !L.bertemu && L.nyala && L.lama > 7000) masukRuang(kodeRuang, false, !ruangK, true);
   }
   var TOLAK = { penuh: "Ruang ini sudah berisi 4 orang. Kamu bisa membuat ruang sendiri.", mulai: "Permainan di ruang ini sudah mulai. Minta tuan rumah mengajakmu di permainan berikutnya.",
     bubar: "Tuan rumah keluar, jadi ruangnya ditutup. Tidak ada yang kalah.", "tidak-bisa": "Main online belum bisa dibuka di HP ini. Coba lagi nanti." };
   function kabarRuang(apa, data) {
     if (apa === "tolak" || apa === "bubar" || apa === "tidak-bisa") return gagalRuang(TOLAK[apa === "tolak" ? data : apa]);
-    if (apa === "mulai") { if (view === "main") { G = null; layarLobi(); } if (!D.lihat().langkah.length) D.niat("mulai"); return; } // langkah pembuka: hanya diterima dari tuan rumah
-    if (apa === "lobi" && view === "main") { G = null; return layarLobi(); } // tuan rumah membuka permainan berikutnya
+    if (apa === "mulai") { if (view === "main" || view === "klasik") { G = null; layarLobi(); } if (!D.lihat().langkah.length) D.niat("mulai"); return; } // langkah pembuka: hanya diterima dari tuan rumah
+    if (apa === "lobi" && (view === "main" || view === "klasik")) { G = null; return layarLobi(); } // tuan rumah membuka permainan berikutnya
+    if (view === "klasik") return KL.kabar(apa, data);
     if (apa === "langkah" && view !== "main") return bukaJauh();
     if (view !== "main") return segarLobi();
     if (apa === "langkah") { if (!sibuk) proses(); }
@@ -423,12 +432,14 @@
   // langkah pembuka sudah tiba: pasang papan. Lebih dari satu langkah = kembali ke permainan yang sedang jalan.
   function bukaJauh() {
     var L = D.lihat(); if (!L.langkah.length) return;
+    // ruang Klasik: papan 40 petak digambar klasik.js
+    if (ruangK) { if (KL.bukaJauh(D, { keluar: keluarRuang, tandai: tandaiGiliran })) view = "klasik"; return; }
     G = { jauh: true, level: null, aku: L.aku, n: L.langkah.length, kirim: -1, kabari: -1, s: L.state, hadir: [] }; bukaMain();
   }
 
   /* lobi ruang */
   function layarLobi() {
-    layarRuang('<h2 id="jm-ruang-judul"></h2><p class="jm-kode-besar" id="jm-kode-besar"></p><p class="jm-lama" id="jm-lama">' + LAMA_RUANG[I.putaranRuang(kodeRuang)] + "</p>" +
+    layarRuang('<h2 id="jm-ruang-judul"></h2><p class="jm-kode-besar" id="jm-kode-besar"></p><p class="jm-lama" id="jm-lama">' + (ruangK ? LAMA_KLASIK : LAMA_RUANG[I.putaranRuang(kodeRuang)]) + "</p>" +
       '<div class="gm-alat"><button type="button" class="btn sm" data-aksi="bagikan">Ajak teman</button><button type="button" class="btn ghost sm" data-aksi="salin">Salin kode</button></div>' +
       '<ul class="jm-duduk" id="jm-duduk" aria-label="Juragan di ruang ini"></ul>' +
       '<form class="jm-isian" id="jm-ganti-nama" novalidate><label for="jm-nama">Nama panggilanmu</label><input id="jm-nama" name="nama" maxlength="12" autocomplete="off" spellcheck="false"><button type="submit" class="btn">Simpan</button></form>' +
@@ -467,7 +478,7 @@
       masuk ? KABAR_TUAN[L.hadirTuan] : L.lama > 12000 ? "Tuan rumah belum menjawab. Pastikan kodenya benar dan dia masih membuka ruangnya." : "Mencari ruang temanmu.");
   }
   function bagikan() {
-    var teks = "Ayo main Juragan Mahakam bareng aku, " + I.putaranRuang(kodeRuang) + " putaran. Kode ruangnya " + kodeRuang + ".", url = location.origin + location.pathname + "?ruang=" + kodeRuang;
+    var teks = ruangK ? "Ayo main Juragan Mahakam Klasik bareng aku. Kode ruangnya " + kodeRuang + "." : "Ayo main Juragan Mahakam bareng aku, " + I.putaranRuang(kodeRuang) + " putaran. Kode ruangnya " + kodeRuang + ".", url = location.origin + location.pathname + "?ruang=" + kodeRuang + (ruangK ? "&versi=klasik" : "");
     if (navigator.share) navigator.share({ title: JUDUL, text: teks, url: url }).catch(function () {});
     else window.open("https://wa.me/?text=" + encodeURIComponent(teks + " " + url), "_blank", "noopener");
   }
@@ -581,7 +592,7 @@
     else if (a === "ulang") R.tanya("Tinggalkan permainan ini dan berangkat lagi dari awal?", "Berangkat lagi", "Batal").then(function (ya) { if (ya && G) mainBaru(G.level, G.s.n, G.s.maks); });
     else if (a === "online") pilihRuang();
     else if (a === "buat") buatRuang();
-    else if (a === "balik-ruang") masukRuang(RM.rapikan(b.dataset.kode), false); // peran (tuan atau tamu) dibaca dari catatan ruang
+    else if (a === "balik-ruang") masukRuang(RM.rapikan(b.dataset.kode), false, b.dataset.klasik != null); // peran (tuan atau tamu) dibaca dari catatan ruang
     else if (a === "bagikan") bagikan();
     else if (a === "salin") salinKode(b);
     else if (a === "isi") { R.simpan(K_ISI, R.muat(K_ISI) === 1 ? 0 : 1); R.Bunyi.tik(); segarLobi(); }
@@ -595,8 +606,8 @@
     else if (a === "lagi") mainBaru(G.level, G.s.n, G.s.maks);
     else if (a === "lobi") history.back();
   });
-  // Tombol kembali (di kepala atau tombol HP): dari papan ke pilihan main; permainan tetap tersimpan.
-  document.addEventListener("click", function (e) { var k = e.target.closest && e.target.closest("#kembali"); if (!k || view === "lobi") return; e.preventDefault(); history.back(); });
+  // Tombol kembali (di kepala atau tombol HP): dari papan ke pilihan main; permainan tetap tersimpan. Papan Klasik punya pendengarnya sendiri di klasik.js.
+  document.addEventListener("click", function (e) { var k = e.target.closest && e.target.closest("#kembali"); if (!k || view === "lobi" || view === "klasik") return; e.preventDefault(); history.back(); });
   window.addEventListener("popstate", function () { document.querySelectorAll("dialog.jm-kartu").forEach(function (d) { d.close(); }); if (view !== "lobi" && location.hash !== "#main") lobi(); });
   window.addEventListener("pageshow", function (e) { if (e.persisted && view === "lobi") lobi(); });
   window.addEventListener("resize", function () { if (view === "main" && G) elPerahu.forEach(function (_, p) { taruhPerahu(p); }); });
@@ -619,5 +630,5 @@
   if (!muatUlang && (location.hash === "#main" || undangan)) { try { history.replaceState(null, "", location.pathname); } catch (e) {} }
   if (KL) KL.kembali = lobi;
   lobi();
-  if (undangan.length === 5) masukRuang(undangan, false);
+  if (undangan.length === 5) masukRuang(undangan, false, new URLSearchParams(location.search).get("versi") === "klasik");
 })();

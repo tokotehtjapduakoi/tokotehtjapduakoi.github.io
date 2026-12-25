@@ -42,7 +42,7 @@ def main(br, lebar, tinggi, skema, tenang, lawan, level, nama):
     pg.on("pageerror", lambda e: galat.append(str(e))); pg.on("console", lambda m: m.type == "error" and "vibrate" not in m.text and galat.append(m.text))
     pg.goto(f"http://127.0.0.1:{web.server_port}/kolam/juragan-mahakam/"); pg.wait_for_selector(".gm-lobi"); pg.wait_for_timeout(400); tutup_dialog(pg)
     cek(pg.get_attribute('[data-aksi="versi"][data-v="cepat"]', "aria-pressed") == "true" and pg.locator('[data-aksi="mulai"][data-level]').count() == 3, f"{nama}: lobi terbuka di versi Cepat")
-    pg.click('[data-aksi="versi"][data-v="klasik"]'); pg.wait_for_selector('[data-kl="mulai"]')
+    pg.click('[data-aksi="versi"][data-v="klasik"]'); pg.wait_for_selector('[data-kl="mulai"]'); pg.wait_for_timeout(250); tutup_dialog(pg)
     cek(pg.locator('[data-aksi="tampilan"]').count() == 0 and "bangkrut" not in pg.inner_text(".gm-lobi").lower(), f"{nama}: lobi Klasik tanpa tombol Tampilan dan tanpa mode sampai bangkrut")
     ukur(pg, f"{nama} lobi Klasik")
     pg.click(f'[data-kl="lawan"][data-v="{lawan}"]'); pg.click(f'[data-kl="mulai"][data-level="{level}"]'); pg.wait_for_selector("#jk-panel [data-kl-l]", timeout=15000)
@@ -99,7 +99,7 @@ def khusus(br, simpanan):
     def buka(d):
         ctx = br.new_context(viewport={"width": 390, "height": 844}, has_touch=True, reduced_motion="reduce")
         ctx.route("**/*supabase.co/**", lambda r: r.fulfill(status=200, content_type="application/json", body="[]", headers={"access-control-allow-origin": "*"}))
-        ctx.add_init_script("localStorage.setItem('jm-tutor','1');localStorage.setItem('jm-atur','{\"versi\":\"klasik\"}');localStorage.setItem('jm-klasik-atur','{\"cepat\":1}');localStorage.setItem('jm-klasik-simpan'," + json.dumps(json.dumps(d)) + ")")
+        ctx.add_init_script("localStorage.setItem('jm-tutor','1');localStorage.setItem('jm-klasik-tutor','1');localStorage.setItem('jm-atur','{\"versi\":\"klasik\"}');localStorage.setItem('jm-klasik-atur','{\"cepat\":1}');localStorage.setItem('jm-klasik-simpan'," + json.dumps(json.dumps(d)) + ")")
         pg = ctx.new_page(); pg.galat = []; pg.on("pageerror", lambda e: pg.galat.append(str(e))); pg.on("console", lambda m: m.type == "error" and "vibrate" not in m.text and pg.galat.append(m.text))
         pg.goto(f"http://127.0.0.1:{web.server_port}/kolam/juragan-mahakam/"); pg.click('[data-kl="lanjut"]'); pg.wait_for_selector("#jk-panel [data-kl-l]:not(:disabled)", timeout=15000); return ctx, pg
     def tunggu_giliran(pg, batas=60):

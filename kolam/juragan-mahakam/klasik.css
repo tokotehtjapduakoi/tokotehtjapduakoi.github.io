@@ -20,6 +20,17 @@
 .jk-ubah{position:absolute;left:0;right:0;top:14px;text-align:center;font:700 24px/1 var(--f-display);-webkit-text-stroke:5px #1F2A25;paint-order:stroke fill;pointer-events:none;z-index:3;animation:jm-ubah 1.2s var(--gm-keluar) both}
 .jk-plus{color:#9BE07C}.jk-min{color:#FFB09B}
 
+/* tulisan di gambar tutor: 20 supaya tetap 14 px lebih di HP 320 (gambarnya mengecil di sana) */
+.gm-tutor-gambar .tu-kata.jk-tu{font-size:20px}
+/* main online: tanda sinyal di kartu juragan, kabar di atasnya (warna dari juragan.css) */
+.jk-kursi>b{text-overflow:ellipsis}
+.jk-kursi .jm-sg{position:absolute;right:-4px;top:-7px;z-index:2;padding:4px;border:2px solid var(--line);border-radius:8px;background:var(--paper);line-height:0}
+.jk-kursi .jm-sg:empty,.jk-kursi .jm-sg:has(.jm-h0){display:none}
+.jk-kursi .jm-sinyal{width:14px;height:11px}
+.jk-berita{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.jk-berita[hidden]{display:none}
+.jk-berita span{flex:1 1 200px}
+
 /* ---------- papan ---------- */
 .jk-papan{position:relative;margin-inline:-8px;border:var(--garis);border-radius:14px;overflow:hidden;background:#8E2331;box-shadow:var(--bayang);touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .jk-svg{display:block;width:100%;height:auto;font-family:var(--f-display)}
@@ -69,6 +80,8 @@
 /* HP pendek: giliran dulu, riwayat sesudahnya */
 @media (max-height:700px){.jk-riwayat{order:2}.jk-alat{order:3}.jk-main{gap:6px}.jk-kursi{min-height:62px}}
 @media (min-width:440px){.jk-alat{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* layar di bawah 320 (HP 390 dengan perbesaran 130%): kartu juragan dan tombol langkah dirapatkan supaya tidak terpotong */
+@media (max-width:319px){.jk-t{width:20px}.jk-kursi{column-gap:2px}.jk-kursi strong{font-size:18px}.jk-kursi small{font-size:14px;letter-spacing:-.02em}.jk-panel .jm-kolom .btn{padding-inline:3px}.jk-panel .jm-kolom .btn b,.jk-panel .jm-kolom .btn span{overflow-wrap:anywhere}}
 
 /* ---------- layar akhir: peringkat harta ---------- */
 .jk-peringkat{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:6px;text-align:left}

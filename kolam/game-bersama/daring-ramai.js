@@ -78,10 +78,12 @@
     return k ? { kode: k, tuan: !!o[k].tuan } : null;
   }
 
-  /* o = { game, kode, tuan, nama, aturan, ubah(apa, data), maks (4), jumlahReaksi (4) } + untuk uji: sambung, segel, gudang, kini, tanpaJam.
+  /* o = { game, kode, tuan, nama, aturan, ubah(apa, data), maks (4), jumlahReaksi (4), diamMaks } + untuk uji: sambung, segel, gudang, kini, tanpaJam.
+     diamMaks (boleh kosong): pemain yang waktunya habis sebanyak ini giliran berturut-turut dianggap pergi dan kursinya dijalankan komputer
+     sampai ia menekan sesuatu (niat yang sah, atau sini()). Tanpa diamMaks tiap giliran tetap ditunggu 30 detik.
      ubah: "status" (saluran tersambung/putus) | "lobi" (daftar pemain) | "mulai" (permainan baru) | "langkah" | "hadir" (tanda sinyal) |
            "reaksi" {kursi, r} | "tolak" "penuh"/"mulai" | "bubar" (tuan keluar) | "tidak-bisa".
-     Mengembalikan { lihat, mulai, lagi, niat, reaksi, nama, keluar, tutup, detak }. */
+     Mengembalikan { lihat, mulai, lagi, niat, reaksi, nama, sini, keluar, tutup, detak }. */
   function ruang(o) {
     var A = o.aturan, maks = o.maks || 4, gd = o.gudang || gudangHp(), kini = o.kini || Date.now, awalan = o.game + "|" + o.kode + "|";
     var cat = bacaCatatan(gd, o.game, kini())[o.kode] || null, tuan = cat ? !!cat.tuan : !!o.tuan, nama = bersihNama(o.nama);
@@ -90,6 +92,7 @@
     var terlihat = {}, uDari = {}, reaksiDari = {}, reaksiku = -Infinity, buka = kini(), tuanDilihat = 0, hadirTuan = 0;
     var siap = 0, batas = 0, malas = -1, tDetak = 0, tKirim = -Infinity, tMinta = -Infinity, tunda = null;
 
+    function ditinggal(k) { return !!o.diamMaks && k.d >= o.diamMaks; }
     function ubah(apa, data) { if (!mati || apa === "tolak" || apa === "bubar" || apa === "tidak-bisa") o.ubah(apa, data); }
     function cari(id) { for (var i = 0; i < kursi.length; i++) if (kursi[i].id && kursi[i].id === id) return i; return -1; }
     function aku() { return sg ? cari(sg.id) : -1; }
@@ -123,7 +126,7 @@
       var l; if (fase !== "main" || A.giliran(keadaan) !== i) return false;
       try { l = A.niat(keadaan, x); } catch (e) { l = null; }
       if (l == null) return false;
-      malas = -1; return tambah(l);
+      malas = -1; kursi[i].d = 0; return tambah(l);
     }
     function terimaTuan(id, m) {
       var i = cari(id);
@@ -141,8 +144,8 @@
         else if (kursi[i].h !== 2) { kursi[i].h = 2; terlihat[id] = -Infinity; siarLobi(); ubah("hadir"); }
         return;
       }
-      terlihat[id] = kini();
-      if (kursi[i].h) { kursi[i].h = 0; if (malas === i) malas = -1; if (fase === "main" && A.giliran(keadaan) === i) aturBatas(0); siarLobi(); ubah("hadir"); }
+      terlihat[id] = kini(); if (m.a === 1) kursi[i].d = 0;
+      if (kursi[i].h && !ditinggal(kursi[i])) { kursi[i].h = 0; if (malas === i) malas = -1; if (fase === "main" && A.giliran(keadaan) === i) aturBatas(0); siarLobi(); ubah("hadir"); }
       if (m.t === "reaksi") { terimaReaksi(id, i, m.r); return; }
       if (m.t === "halo") {
         var n = bersihNama(m.nama);
@@ -155,13 +158,13 @@
       var berubah = false, lepas = false;
       for (var i = kursi.length - 1; i > 0; i--) {
         var k = kursi[i]; if (!k.id) continue;
-        var d = t - (terlihat[k.id] == null ? t : terlihat[k.id]), h = d > PERGI ? 2 : d > LEMAH ? 1 : 0;
+        var d = t - (terlihat[k.id] == null ? t : terlihat[k.id]), h = d > PERGI || ditinggal(k) ? 2 : d > LEMAH ? 1 : 0;
         if (h === 2 && fase === "lobi") { kursi.splice(i, 1); lepas = true; } else if (h !== k.h) { k.h = h; berubah = true; }
       }
       if (lepas) { catatRuang(); siarLobi(); ubah("lobi"); } else if (berubah) { siarLobi(); ubah("hadir"); }
       if (fase === "main") {
-        var gl = A.giliran(keadaan), kg = kursi[gl], sendiri = !kg.id || kg.h === 2 || malas === gl;
-        if (sendiri ? t >= siap : t >= batas) { if (!sendiri) malas = gl; var ml = malas; tambah(A.otomatis(keadaan)); if (fase === "main" && A.giliran(keadaan) === gl) malas = ml; }
+        var gl = A.giliran(keadaan), kg = kursi[gl], sendiri = !kg.id || kg.h === 2 || malas === gl || ditinggal(kg);
+        if (sendiri ? t >= siap : t >= batas) { if (!sendiri) { malas = gl; kg.d = (kg.d || 0) + 1; if (ditinggal(kg)) ubah("hadir"); } var ml = malas; tambah(A.otomatis(keadaan)); if (fase === "main" && A.giliran(keadaan) === gl) malas = ml; }
       }
       if (t - tKirim >= DETAK) siarLobi();
     }
@@ -281,12 +284,13 @@
     return {
       lihat: function () {
         var a = aku();
-        return { fase: fase, p: p, tuan: tuan, aku: a, langkah: langkah, state: keadaan, nyala: nyala, hadirTuan: hadirTuan, bertemu: !!tuanDilihat, lama: kini() - (tuanDilihat || buka), sisa: sisa(),
+        return { fase: fase, p: p, tuan: tuan, aku: a, diam: a >= 0 && fase === "main" && (tuan ? ditinggal(kursi[a]) : kursi[a].h === 2), langkah: langkah, state: keadaan, nyala: nyala, hadirTuan: hadirTuan, bertemu: !!tuanDilihat, lama: kini() - (tuanDilihat || buka), sisa: sisa(),
           kursi: kursi.map(function (k, i) { return { nama: k.nama, komputer: !k.id, hadir: i === a ? 0 : i === 0 && !tuan ? hadirTuan : k.h }; }) };
       },
       mulai: function (isi) {
         if (!tuan || fase !== "lobi" || kursi.length < 2) return false;
         while (isi && kursi.length < maks) kursi.push({ id: null, nama: "", h: 0 });
+        kursi.forEach(function (k) { k.d = 0; });
         p++; langkah = []; keadaan = A.mulai(kursi.length); fase = "main"; malas = -1; aturBatas(0); catatRuang(); siarLobi(); ubah("mulai"); return true;
       },
       // sesudah selesai: ruang yang sama kembali ke lobi, orang yang masih ada tetap duduk
@@ -307,6 +311,12 @@
       nama: function (x) {
         nama = bersihNama(x); if (!sg || mati) return;
         if (!tuan) { catatRuang(); halo(); } else if (fase === "lobi") { kursi[0].nama = nama; catatRuang(); siarLobi(); ubah("lobi"); }
+      },
+      // "Aku kembali": kursi yang dijalankan komputer karena diam (diamMaks) dipegang pemainnya lagi
+      sini: function () {
+        var a = aku(); if (mati || a < 0) return;
+        if (!tuan) { tKirim = kini(); kirim({ t: "dup", p: p, n: langkah.length, f: fase === "lobi" ? 0 : 1, a: 1 }); return; }
+        kursi[0].d = 0; if (malas === 0) malas = -1; if (fase === "main" && A.giliran(keadaan) === 0) aturBatas(0); ubah("hadir");
       },
       // Keluar: yang lain diberi tahu dulu (dua kali, kalau-kalau hilang di jalan), baru saluran ditutup
       keluar: function () {

@@ -140,8 +140,10 @@ async function ruangAsli(n) {
 
 test("niat dari yang bukan gilirannya, dan niat aneh dari yang gilirannya, ditolak wasit", async () => {
   const { w, a } = await ruangAsli(3), s = a[0].r.lihat(), g = s.state.giliran, k = await Promise.all(a.map(kunciHp)); let u = 5;
-  for (let i = 1; i < 3; i++) for (const x of i === g ? [1, 12, 36, "mulai", 50, null, [1], { x: "lempar" }] : ["lempar", 1, "mulai"]) w.siar(await bungkus(k[i], { t: "niat", u: w.t + u++, p: s.p, n: 1, x }));
-  if (g) assert.equal(a[(g % 2) + 1].r.niat("lempar"), false); await reda(w, 1500); a.forEach((h) => assert.equal(h.r.lihat().langkah.length, 1));
+  // kursi tidak selalu sama dengan urutan HP dibuat (siapa yang lebih dulu dijawab tuan), jadi kursi dibaca dari tiap HP
+  const duduk = a.map((h) => h.r.lihat().aku), lain = a.find((h, i) => i > 0 && duduk[i] !== g);
+  for (let i = 1; i < 3; i++) for (const x of duduk[i] === g ? [1, 12, 36, "mulai", 50, null, [1], { x: "lempar" }] : ["lempar", 1, "mulai"]) w.siar(await bungkus(k[i], { t: "niat", u: w.t + u++, p: s.p, n: 1, x }));
+  assert.equal(lain.r.niat("lempar"), false); await reda(w, 1500); a.forEach((h) => assert.equal(h.r.lihat().langkah.length, 1));
 });
 
 test("tuan curang: langkah tidak sah atau benih rusak tetap ditolak tiap HP; pesan langkah dari tamu diabaikan", async () => {
