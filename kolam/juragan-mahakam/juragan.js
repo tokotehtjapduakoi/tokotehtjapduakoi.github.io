@@ -4,8 +4,19 @@
 (function () {
   "use strict";
   var R = window.GameRangka, I = window.JuraganInti, A = window.JuraganGambar, L = I.L, C = I.CONFIG, app = document.getElementById("app"), ikon = A.ikon, el = R.el;
-  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan papan. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".jm-bingkai", tipis: true,
-    grup: [{ kunci: "jm-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "jm-efek", daftar: KOS.EFEK } });
+  /* Papan: gambar papan pilihan. Sungai = papan asli; tiga lainnya digambar papan2d.js (dimuat hanya kalau dipakai). Tampilan saja, aturan sama. */
+  var PAPAN = [{ id: "sungai", nama: "Sungai", tingkat: "Bawaan", butuh: 0, efek: "Papan asli. Perahu menyusuri lekuk sungai." },
+    { id: "maket", nama: "Maket", tingkat: "Biasa", butuh: 2, efek: "Papan kayu di meja karavan. Lapak dan jembatannya berdiri." },
+    { id: "pasar", nama: "Pasar malam", tingkat: "Bagus", butuh: 10, efek: "Rakit lapak di sungai malam hari. Lapak yang buka menyalakan lampunya." },
+    { id: "buku", nama: "Buku pop-up", tingkat: "Langka", butuh: 25, efek: "Buku cerita terbuka. Semua lapak terangkat dari halamannya." }];
+  var CONTOH_PAPAN = { // gambar kecil 64 x 64 untuk dialog Tampilan, tetap dari kode
+    sungai: '<path d="M0 0h64v64H0z" fill="#2F5E3A"/><path d="M-4 14C20 4 30 26 46 18s22 0 22 0M-4 46c20-12 34 10 50 2s22-2 22-2" fill="none" stroke="#3C2612" stroke-width="13" opacity=".5"/><path d="M-4 14C20 4 30 26 46 18s22 0 22 0M-4 46c20-12 34 10 50 2s22-2 22-2" fill="none" stroke="#2F8FA8" stroke-width="10"/><circle cx="16" cy="12" r="5" fill="#FFFAEC" stroke="#1F2A25" stroke-width="1.500"/><circle cx="44" cy="19" r="5" fill="#F2B544" stroke="#1F2A25" stroke-width="1.500"/><circle cx="30" cy="46" r="5" fill="#FFFAEC" stroke="#1F2A25" stroke-width="1.500"/>',
+    maket: '<path d="M0 0h64v64H0z" fill="#B9783E"/><path d="M12 15h46v40H12z" fill="#2A120C" opacity=".4"/><path d="M6 50h46v6H6z" fill="#6A1622"/><path d="M6 8h46v42H6z" fill="#8E2331" stroke="#2B1A12" stroke-width="1.500"/><path d="M10 12h38v34H10z" fill="#EDCD94"/><path d="M17 19h24v20H17z" fill="#8FCB74"/><path d="M27 19c-3 8 5 12 2 20h8c1-8 5-12 1-20z" fill="#37A0C6"/><path d="M10 12h7v7h-7zM41 39h7v7h-7z" fill="#174D38"/><path d="M19 12h6v7h-6z" fill="#EC6A9E"/><path d="M33 39h6v7h-6z" fill="#5DB25A"/><path d="M27 28l4 1.500v-6l-4-1.500z" fill="#3A1F1A" opacity=".35" transform="translate(4 2)"/><path d="M20 23h8v7h-8z" fill="#FFF0CF" stroke="#2B1A12" stroke-width="1"/><path d="M18.500 24l5.500-6 5.500 6z" fill="#C1272D" stroke="#2B1A12" stroke-width="1"/>',
+    pasar: '<path d="M0 0h64v64H0z" fill="#0E1848"/><path d="M4 50h14M24 56h18M44 48h14M10 40h10M40 58h12" stroke="#4F68C8" stroke-width="1.500" stroke-linecap="round" opacity=".6"/><circle cx="18" cy="40" r="15" fill="#FFC873" opacity=".28"/><circle cx="46" cy="42" r="15" fill="#FF93BD" opacity=".24"/><path d="M4 30q28-30 56 0" fill="none" stroke="#080B24" stroke-width="5"/><path d="M4 30q28-30 56 0" fill="none" stroke="#F6B73C" stroke-width="2.500"/><path d="M2 30h60v4H2z" fill="#9A8478" stroke="#080B24" stroke-width="1"/><path d="M10 46h16v8H10z" fill="#FFEDC4" stroke="#080B24" stroke-width="1"/><path d="M8 46l3-7h14l3 7z" fill="#FF6A55" stroke="#080B24" stroke-width="1"/><path d="M38 48h16v8H38z" fill="#FFEDC4" stroke="#080B24" stroke-width="1"/><path d="M36 48l3-7h14l3 7z" fill="#5AA2FF" stroke="#080B24" stroke-width="1"/><circle cx="18" cy="17" r="1.800" fill="#FFF3C4"/><circle cx="32" cy="13" r="1.800" fill="#FFF3C4"/><circle cx="46" cy="17" r="1.800" fill="#FFF3C4"/>',
+    buku: '<path d="M0 0h64v64H0z" fill="#CE9A5A"/><path d="M3 13h58v42H3z" fill="#7A1F2B"/><path d="M5 14q13-3 27 0v38q-14-3-27 0zM59 14q-13-3-27 0v38q14-3 27 0z" fill="#FBF3DF"/><path d="M28 14h8v38h-8z" fill="#6B4A22" opacity=".18"/><path d="M32 14v38" stroke="#B49A6A" stroke-width=".8"/><path d="M12 40q20-26 40 0z" fill="#3A2416" opacity=".25" transform="matrix(1 0 -.5 .4 22 26)"/><path d="M12 40q20-26 40 0" fill="none" stroke="#FFFDF5" stroke-width="5"/><path d="M12 40q20-26 40 0" fill="none" stroke="#F0A02E" stroke-width="2.500"/><path d="M10 38h44v4H10z" fill="#8A7468" stroke="#FFFDF5" stroke-width="1.500"/><path d="M14 52v-7h10v7z" fill="#FFF0CF" stroke="#FFFDF5" stroke-width="1.500"/><path d="M12 46l4-6h6l4 6z" fill="#C1272D" stroke="#FFFDF5" stroke-width="1.500"/><path d="M52 3v9l-3-2.500-3 2.500V3z" fill="#C1272D"/>' };
+  function contohPapan(id) { return '<svg viewBox="0 0 64 64" aria-hidden="true">' + CONTOH_PAPAN[id] + "</svg>"; }
+  var KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Papan mengganti gambar papan permainan. Arena mengganti suasana di sekelilingnya. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".jm-bingkai", tipis: true,
+    grup: [{ kunci: "jm-papan", awalan: "jm-pp-", sebutan: "Papan", daftar: PAPAN, contoh: contohPapan }, { kunci: "jm-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }], efek: { kunci: "jm-efek", daftar: KOS.EFEK } });
   var ID = "juragan-mahakam", JUDUL = "Juragan Mahakam", K_SIMPAN = "jm-simpan", K_REKOR = "jm-rekor", K_TUTOR = "jm-tutor", K_ATUR = "jm-atur", K_NAMA = "jm-nama", K_ISI = "jm-isi";
   var LEVEL = { mudah: "Mudah", sedang: "Sedang", sulit: "Sulit" }, LAMBANG = ["daun", "teko", "cangkir", "lampion"], NAMA = ["Daun", "Teko", "Cangkir", "Lampion"], KE = ["", "gerobak", "kedai", "kedai besar"];
   var IKON_TEMPAT = { 1: "kebun", 3: "danau", 5: "pulau", 7: "jembatan", 9: "tepian", 11: "tenun", 13: "pagi", 15: "malam", 17: "ketupat", 19: "nelayan", 21: "bakau", 23: "delta" };
@@ -15,6 +26,7 @@
   var RM = window.GameRamai, D = null, noRuang = 0, kodeRuang = "", jamJauh = null, kunciLayar = null, judulAsli = document.title; // ruang main online
   var REAKSI = ["Mantap!", "Aduh!", "Ayo!", "Mampir!"];
   var view = "lobi", sibuk = false, sesi = 0, riwayat = [], elPapan, elHenti = [], elPerahu = [], elOrang = [], elEfek, tutupKabar = null, hPetunjuk = 0;
+  var P2 = null, papan = "sungai", elDua = null, sidikDua = "", muatP2 = null; // papan 2D yang sedang tampil (lihat tataPapan)
   // layar sudah ditinggalkan (sesi berganti) = rantai gerak berhenti di sini, tidak menyentuh permainan yang sudah ditutup
   var tunggu = function (ms) { var t = sesi; return new Promise(function (r) { setTimeout(function () { if (t === sesi) r(); }, ms); }); };
   var gerak = function () { return !matchMedia("(prefers-reduced-motion: reduce)").matches && !R.ringan(); };
@@ -85,7 +97,7 @@
     app.innerHTML = R.kepala(JUDUL, { balik: "#", label: "Kembali ke pilihan main" }) +
       '<div class="jm-mainan" id="jm-mainan"><section class="card gm-hasil" id="jm-hasil" hidden></section>' +
       '<div class="jm-bingkai" id="jm-bingkai"><div class="jm-daftarharga" role="group" aria-label="Barang yang dicari tiap kawasan">' + h + "</div>" +
-      '<div class="jm-papan" id="jm-papan">' + A.papan() + '<div class="jm-riak" aria-hidden="true">' + [1, 5, 8, 12, 15, 19, 21].map(function (i, j) { var p = A.letak(i, .5); return '<i style="left:' + p[0] / 4 + "%;top:" + p[1] / 4 + "%;--j:" + j + '"></i>'; }).join("") + "</div>" +
+      '<div class="jm-papan" id="jm-papan">' + A.papan() + '<div class="jm-dua" id="jm-dua" aria-hidden="true"></div><div class="jm-riak" aria-hidden="true">' + [1, 5, 8, 12, 15, 19, 21].map(function (i, j) { var p = A.letak(i, .5); return '<i style="left:' + p[0] / 4 + "%;top:" + p[1] / 4 + "%;--j:" + j + '"></i>'; }).join("") + "</div>" +
       [0, 1, 2, 3].map(function (k) { return '<div class="jm-lampion" data-lampion="' + k + '" aria-hidden="true">' + A.lampionKawasan(k) + "</div>"; }).join("") + henti +
       s.pemain.map(function (_, p) { return '<div class="jm-perahu jm-p' + p + '" aria-hidden="true"><i class="jm-ombak"></i><span>' + A.perahu(LAMBANG[p]) + "</span></div>"; }).join("") +
       '<div class="jm-efek" id="jm-efek" aria-hidden="true"></div><p class="jm-seru" id="jm-seru" aria-hidden="true"></p></div></div>' +
@@ -95,6 +107,7 @@
       '<div class="gm-alat jm-alat' + (jauh() ? " jm-tiga" : "") + '"><button type="button" class="btn ghost sm" data-aksi="petunjuk">Petunjuk</button>' + (G.level ? '<button type="button" class="btn ghost sm" data-aksi="cepat" aria-pressed="' + !!atur().cepat + '">Cepat</button>' : "") +
       '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button><button type="button" class="btn ghost sm" ' + (jauh() ? 'data-aksi="keluar">Keluar' : 'data-aksi="ulang">Mulai ulang') + "</button></div></div></div>"; isiNama(app);
     elPapan = id("jm-papan"); elEfek = id("jm-efek"); elHenti = [].slice.call(app.querySelectorAll(".jm-henti")); elPerahu = [].slice.call(app.querySelectorAll(".jm-perahu")); elOrang = [].slice.call(app.querySelectorAll(".jm-kursi"));
+    elDua = id("jm-dua"); tataPapan(true);
     R.catat(ID); segar(); id("jm-mainan").scrollIntoView({ block: "start" });
     if (jauh()) segarJauh();
     if (!s.langkah.length) { seru(nama(s.giliran) + (s.giliran === aku() ? " jalan duluan!" : " duluan!")); }
@@ -107,7 +120,37 @@
     s.langkah.forEach(function (l) { var h = I.jalankan(x, l); x = h.s; h.ev.forEach(function (e) { var t = teksEv(e); if (t) a.push([e.p, t]); }); }); return a.slice(-3);
   }
   function terlihat() { return Object.assign({}, G.s, T); } // keadaan yang bisa ditanyakan ke inti (jajan, ramai) sesuai yang tampak di layar
-  function taruhPerahu(p) { var t = A.titik[T.pemain[p].pos], u = elPapan.clientWidth / 400, k = KURSI[p]; elPerahu[p].style.transform = "translate(" + ((t[0] + k[0] * 74) * u).toFixed(1) + "px," + ((t[1] + k[1] * 52) * u).toFixed(1) + "px)"; }
+  /* ---------- papan pilihan: sungai (asli) atau salah satu papan 2D. Hanya gambar dan letak di layar yang berganti. ---------- */
+  function papanPilihan() { var b = document.body.classList; return PAPAN.filter(function (a) { return a.butuh && b.contains("jm-pp-" + a.id); }).map(function (a) { return a.id; })[0] || "sungai"; }
+  function dua() { return papan !== "sungai"; }
+  function titik(t) { return dua() ? P2.tengah(t) : A.titik[t]; } // pusat efek di satu perhentian
+  function pijak(t) { return dua() ? P2.jalan(t) : A.titik[t]; }  // tempat perahu atau bidak singgah
+  function kaki(p) { // letak perahu atau bidak p, satuan papan 400
+    if (dua()) return P2.tempatBidak(T.pemain.map(function (m) { return m.pos; }), p);
+    var t = A.titik[T.pemain[p].pos], k = KURSI[p]; return [t[0] + k[0] * 74, t[1] + k[1] * 52];
+  }
+  function muatPapan2D() {
+    if (muatP2) return; var j = document.createElement("script"); muatP2 = j; j.src = "papan2d.js?v=1";
+    j.onload = function () { if (view === "main" && G && elPapan && elPapan.isConnected) { tataPapan(true); segar(); } };
+    j.onerror = function () { j.remove(); muatP2 = null; }; // sinyal putus: tetap papan sungai, dicoba lagi saat papan dibuka berikutnya
+    document.head.append(j);
+  }
+  // Memasang papan yang berlaku ke layar main. Berkas papan 2D belum sampai = sungai dulu, berganti sendiri begitu sampai.
+  function tataPapan(awal) {
+    var mau = papanPilihan(); if (mau !== "sungai" && !window.JuraganPapan2D) { muatPapan2D(); mau = "sungai"; }
+    P2 = window.JuraganPapan2D || null; papan = mau; sidikDua = ""; elDua.textContent = ""; elDua.dataset.awal = awal ? "1" : "";
+    PAPAN.forEach(function (a) { elPapan.classList.toggle("jm-2d-" + a.id, a.id === papan && dua()); }); elPapan.classList.toggle("jm-2d", dua());
+    elHenti.forEach(function (e, t) {
+      var k = dua() ? P2.kotak(t) : null, g = e.style; [0, 1, 2, 3].forEach(function (i) { e.classList.toggle("jm-s" + i, !!k && P2.sisi(t) === i); }); e.classList.toggle("jm-sudut", !!k && t % 6 === 0);
+      g.left = (k ? k[0] : A.titik[t][0] / 4).toFixed(2) + "%"; g.top = (k ? k[1] : A.titik[t][1] / 4).toFixed(2) + "%"; g.width = k ? k[2].toFixed(2) + "%" : ""; g.height = k ? k[3].toFixed(2) + "%" : "";
+    });
+    elPerahu.forEach(function (e, p) { e.lastChild.classList.remove("jm-kiri"); e.lastChild.innerHTML = dua() ? P2.bidak(papan, p) : A.perahu(LAMBANG[p]); });
+  }
+  function gambarDua(v) { // digambar ulang hanya kalau yang terlihat di papan berubah (lapak, kabar yang menutup kawasan, kawasan ramai, dadu)
+    var sd = JSON.stringify([v.lapak, v.efek, G.s.dadu, [0, 1, 2, 3].map(function (k) { return I.ramai(v, k); })]); if (sd === sidikDua) return;
+    sidikDua = sd; elDua.innerHTML = P2.gambar(papan, v, { dadu: G.s.dadu, awal: !!elDua.dataset.awal && gerak() }); elDua.dataset.awal = "";
+  }
+  function taruhPerahu(p) { var c = kaki(p), u = elPapan.clientWidth / 400; elPerahu[p].style.transform = "translate(" + (c[0] * u).toFixed(1) + "px," + (c[1] * u).toFixed(1) + "px)"; }
   function segarPapan() {
     var v = terlihat();
     elHenti.forEach(function (e, t) {
@@ -124,6 +167,7 @@
       var q = e.querySelector(".jm-cari"); if (q.innerHTML !== isi) q.innerHTML = isi;
       e.setAttribute("aria-label", I.KAWASAN[k].nama + " mencari " + I.MUATAN[c.barang] + ", harga " + h + (r ? ". Kawasan ramai milik " + namaO(r - 1) : "") + ". Buka keterangan");
     });
+    if (dua()) gambarDua(v);
   }
   function segarOrang() {
     T.pemain.forEach(function (p, i) {
@@ -135,7 +179,7 @@
     });
   }
   function segarRiwayat() { var o = id("jm-riwayat"); o.innerHTML = ""; if (!riwayat.length) o.append(el("li", "", "Perahu siap berangkat.")); riwayat.slice().reverse().forEach(function (r) { var li = el("li"); if (r[0] != null && r[0] >= 0) li.innerHTML = '<span class="jm-cap jm-p' + r[0] + '">' + ikon(LAMBANG[r[0]]) + "</span>"; li.append(el("span", "", r[1])); o.append(li); }); }
-  function segar() { segarPapan(); segarOrang(); segarRiwayat(); elPerahu.forEach(function (_, p) { taruhPerahu(p); }); }
+  function segar() { segarPapan(); segarOrang(); segarRiwayat(); elPapan.style.setProperty("--u", (elPapan.clientWidth / 400).toFixed(4)); elPerahu.forEach(function (_, p) { taruhPerahu(p); }); }
   function catatRiwayat(p, t) { if (!t) return; riwayat.push([p, t]); riwayat = riwayat.slice(-3); segarRiwayat(); }
 
   /* ---------- kata ---------- */
@@ -223,7 +267,7 @@
     if (!gerak()) return; var e = el("i", kelas); if (isi) e.innerHTML = isi; e.style.left = x / 4 + "%"; e.style.top = y / 4 + "%"; e.style.animationDelay = (tunda || 0) + "ms";
     Object.keys(v || {}).forEach(function (k) { e.style.setProperty("--" + k, v[k]); }); e.addEventListener("animationend", function (z) { if (z.target === e) e.remove(); }); elEfek.append(e);
   }
-  function percikan(t, n, kelas) { var p = A.titik[t], i; for (i = 0; i < n; i++) { var u = i / n * 6.283 + .3, r = 26 + i * 17 % 22; sekali("jm-percik " + (kelas || ""), p[0], p[1], { dx: (Math.cos(u) * r).toFixed(0) + "px", dy: (Math.sin(u) * r - 8).toFixed(0) + "px" }, i * 12); } }
+  function percikan(t, n, kelas) { var p = titik(t), i; for (i = 0; i < n; i++) { var u = i / n * 6.283 + .3, r = 26 + i * 17 % 22; sekali("jm-percik " + (kelas || ""), p[0], p[1], { dx: (Math.cos(u) * r).toFixed(0) + "px", dy: (Math.sin(u) * r - 8).toFixed(0) + "px" }, i * 12); } }
   // keping terbang melengkung dari satu elemen ke elemen lain (melewati papan dan panel)
   function terbang(dari, ke, n) {
     if (!gerak() || !dari || !ke) return; var a = dari.getBoundingClientRect(), b = ke.getBoundingClientRect(), i, w = laju();
@@ -246,24 +290,27 @@
   }
   // perahu berlayar mengikuti lekuk sungai, riak di tiap perhentian yang dilewati
   function berlayar(p, dari, n) {
-    var e = elPerahu[p], u = elPapan.clientWidth / 400, k = KURSI[p], w = laju(), D = (n > 6 ? 230 : 290) * n * w, a = [], i, j;
-    T.pemain[p].pos = (dari + n) % 24; if (!gerak()) { taruhPerahu(p); return tunggu(120); }
-    var arah = 1, badan = e.lastChild;
+    var e = elPerahu[p], u = elPapan.clientWidth / 400, k = KURSI[p], w = laju(), D = (n > 6 ? 230 : 290) * n * w, a = [], i, j, mula = kaki(p), m0 = pijak(dari);
+    T.pemain[p].pos = (dari + n) % 24; if (!gerak()) { elPerahu.forEach(function (_, q) { taruhPerahu(q); }); return tunggu(120); }
+    var arah = 1, badan = e.lastChild, akhir = kaki(p), m1 = pijak(T.pemain[p].pos);
+    // papan 2D: bidak melompat petak demi petak di jalan dalam; berangkat dari tempatnya berdiri dan mendarat di tempat barunya
+    function lompat(i, t) { var x = pijak((dari + i) % 24), y = pijak((dari + i + 1) % 24); return [x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t - Math.sin(t * Math.PI) * 9]; }
     for (i = 0; i < n; i++) for (j = i ? 1 : 0; j <= 6; j++) {
-      var c = A.letak((dari + i) % 24, j / 6), f = (i + j / 6) / n, g = f < .12 ? 1 - f / .12 : f > .88 ? (f - .88) / .12 : 0; // dari kursi ke tengah sungai, lalu ke kursi lagi
-      a.push({ transform: "translate(" + ((c[0] + k[0] * 74 * g) * u).toFixed(1) + "px," + ((c[1] + k[1] * 52 * g) * u).toFixed(1) + "px)", offset: f });
+      var c = dua() ? lompat(i, j / 6) : A.letak((dari + i) % 24, j / 6), f = (i + j / 6) / n, g = f < .12 ? 1 - f / .12 : f > .88 ? (f - .88) / .12 : 0; // dari kursi ke tengah sungai, lalu ke kursi lagi
+      var z = !dua() ? [k[0] * 74, k[1] * 52] : f < .5 ? [mula[0] - m0[0], mula[1] - m0[1]] : [akhir[0] - m1[0], akhir[1] - m1[1]];
+      a.push({ transform: "translate(" + ((c[0] + z[0] * g) * u).toFixed(1) + "px," + ((c[1] + z[1] * g) * u).toFixed(1) + "px)", offset: f });
     }
     for (i = 0; i < n; i++) (function (i) {
-      var x0 = A.titik[(dari + i) % 24][0], x1 = A.titik[(dari + i + 1) % 24][0], ar = Math.abs(x1 - x0) < 30 ? arah : x1 > x0 ? 1 : -1; arah = ar;
+      var x0 = pijak((dari + i) % 24)[0], x1 = pijak((dari + i + 1) % 24)[0], ar = Math.abs(x1 - x0) < 30 ? arah : x1 > x0 ? 1 : -1; arah = ar;
       setTimeout(function () { badan.classList.toggle("jm-kiri", ar < 0); }, D * i / n);
-      setTimeout(function () { var q = A.titik[(dari + i + 1) % 24]; sekali("jm-riakan", q[0], q[1], {}); R.Bunyi.taruh(i); }, D * (i + .85) / n);
+      setTimeout(function () { var q = pijak((dari + i + 1) % 24); sekali("jm-riakan", q[0], q[1], {}); R.Bunyi.taruh(i); }, D * (i + .85) / n);
     })(i);
-    e.classList.add("jm-berlayar"); var an = e.animate(a, { duration: D, easing: "cubic-bezier(.35,.05,.4,1)" }); taruhPerahu(p);
-    return tunggu(D).then(function () { an.cancel(); e.classList.remove("jm-berlayar"); sekali("jm-riakan jm-luas", A.titik[T.pemain[p].pos][0], A.titik[T.pemain[p].pos][1], {}); });
+    e.classList.add("jm-berlayar"); var an = e.animate(a, { duration: D, easing: "cubic-bezier(.35,.05,.4,1)" }); elPerahu.forEach(function (_, q) { taruhPerahu(q); });
+    return tunggu(D).then(function () { an.cancel(); e.classList.remove("jm-berlayar"); var q = dua() ? akhir : m1; sekali("jm-riakan jm-luas", q[0], q[1], {}); });
   }
   function bangun(t, tunda) { // palu mengetuk tiga kali, lalu lapak meloncat berdiri
-    var p = A.titik[t]; sekali("jm-palu", p[0], p[1], {}, 0, ikon("palu")); [120, 330, 540].forEach(function (ms, i) { setTimeout(function () { R.Bunyi.taruh(i * 2); percikan(t, 5); }, ms * laju()); });
-    return jeda(tunda || 640).then(function () { segarPapan(); var b = elHenti[t].querySelector(".jm-lapak"); ulangKelas(b, "jm-berdiri"); percikan(t, 12, "jm-emas"); R.Bunyi.bagus(); });
+    var p = titik(t); sekali("jm-palu", p[0], p[1], {}, 0, ikon("palu")); [120, 330, 540].forEach(function (ms, i) { setTimeout(function () { R.Bunyi.taruh(i * 2); percikan(t, 5); }, ms * laju()); });
+    return jeda(tunda || 640).then(function () { segarPapan(); var b = elHenti[t].querySelector(".jm-lapak"), d = dua() && gerak() && elDua.querySelector('.jd-benda[data-t="' + t + '"]'); ulangKelas(b, "jm-berdiri"); if (d) d.classList.add("jd-berdiri"); percikan(t, 12, "jm-emas"); R.Bunyi.bagus(); });
   }
   function kartuKabar(e) {
     var K = I.KABAR[e.no], k = el("div", "jm-kabar"), d = el("div", "jm-kabar-dalam"), depan = el("div", "jm-kabar-depan"), blk = el("div", "jm-kabar-balik"), tb = null; blk.innerHTML = ikon("kabar");
@@ -292,8 +339,8 @@
       case "ambil": T.lapak[e.t] = { p: p, t: 1, g: false }; geser(p, -e.jml); terbang(elOrang[p], elOrang[e.ke], 7); seru("Diambil alih!"); return jeda(500).then(function () { geser(e.ke, e.jml); return bangun(e.t); }).then(function () { return jeda(600); });
       case "mampir": ulangKelas(elHenti[e.t].querySelector(".jm-lapak"), "jm-goyang"); return jeda(180);
       case "bayar": if (!e.jml) return jeda(100); geser(p, -e.jml); x = Math.min(9, 3 + Math.round(e.jml / 25)); if (e.ke >= 0) { seru("Jajan " + e.jml + "!", e.jml > 99); terbang(elOrang[p], elOrang[e.ke], x); return jeda(720).then(function () { geser(e.ke, e.jml); R.Bunyi.bagus(); return jeda(420); }); } terbang(elOrang[p], tengah(T.pemain[p].pos), x); return jeda(700);
-      case "jual": T.pemain[p].muatan[e.barang] = 0; for (x = 0; x < e.jml; x++) sekali("jm-kirim", A.titik[e.t][0], A.titik[e.t][1], { dx: (x - 1) * 26 + "px" }, x * 110, ikon(I.MUATAN[e.barang])); terbang(tengah(e.t), elOrang[p], 3 + e.jml * 2); seru(e.dicari ? "Laku! +" + e.dapat : "Terjual +" + e.dapat, e.dicari); percikan(e.t, 10, "jm-emas"); return jeda(620).then(function () { geser(p, e.dapat); R.Bunyi.bagus(); return jeda(380); });
-      case "beli": geser(p, -e.jml * C.beli); T.pemain[p].muatan[e.barang] += e.jml; for (x = 0; x < e.jml; x++) { sekali("jm-kirim jm-masuk", A.titik[e.t][0], A.titik[e.t][1], { dx: (x - 1) * 26 + "px" }, x * 110, ikon(I.MUATAN[e.barang])); setTimeout(R.Bunyi.taruh, x * 110, x * 2); } segarOrang(); return jeda(620);
+      case "jual": T.pemain[p].muatan[e.barang] = 0; for (x = 0; x < e.jml; x++) sekali("jm-kirim", titik(e.t)[0], titik(e.t)[1], { dx: (x - 1) * 26 + "px" }, x * 110, ikon(I.MUATAN[e.barang])); terbang(tengah(e.t), elOrang[p], 3 + e.jml * 2); seru(e.dicari ? "Laku! +" + e.dapat : "Terjual +" + e.dapat, e.dicari); percikan(e.t, 10, "jm-emas"); return jeda(620).then(function () { geser(p, e.dapat); R.Bunyi.bagus(); return jeda(380); });
+      case "beli": geser(p, -e.jml * C.beli); T.pemain[p].muatan[e.barang] += e.jml; for (x = 0; x < e.jml; x++) { sekali("jm-kirim jm-masuk", titik(e.t)[0], titik(e.t)[1], { dx: (x - 1) * 26 + "px" }, x * 110, ikon(I.MUATAN[e.barang])); setTimeout(R.Bunyi.taruh, x * 110, x * 2); } segarOrang(); return jeda(620);
       case "kabar": return kartuKabar(e).then(function () { T.efek = G.s.efek; segarPapan(); if (e.barang != null) { T.pemain[p].muatan[e.barang]++; segarOrang(); } if (e.dapat > 0) terbang(tengah(T.pemain[p].pos), elOrang[p], 5); if (e.dapat) { geser(p, e.dapat); e.lain.forEach(function (d, j) { geser(j, d); }); } if (I.KABAR[e.no].efek) getarKawasan(I.KABAR[e.no].kawasan); return jeda(e.dapat || e.barang != null ? 700 : 350); });
       case "ramai": catatRiwayat(p, tk); R.umumkan(tk); segarPapan(); seru(I.KAWASAN[e.kawasan].nama + " ramai!", true); [1, 3, 5].forEach(function (o, i) { setTimeout(percikan, i * 200, e.kawasan * 6 + o, 14, "jm-emas"); }); R.Bunyi.menang(); return jeda(1700);
       case "ikhlas": case "belum-cukup": case "gratis": return jeda(650);
@@ -594,7 +641,13 @@
   document.addEventListener("click", function (e) { var k = e.target.closest && e.target.closest("#kembali"); if (!k || view === "lobi") return; e.preventDefault(); history.back(); });
   window.addEventListener("popstate", function () { document.querySelectorAll("dialog.jm-kartu").forEach(function (d) { d.close(); }); if (view !== "lobi" && location.hash !== "#main") lobi(); });
   window.addEventListener("pageshow", function (e) { if (e.persisted && view === "lobi") lobi(); });
-  window.addEventListener("resize", function () { if (view === "main" && G) elPerahu.forEach(function (_, p) { taruhPerahu(p); }); });
+  window.addEventListener("resize", function () { if (view === "main" && G) { elPapan.style.setProperty("--u", (elPapan.clientWidth / 400).toFixed(4)); elPerahu.forEach(function (_, p) { taruhPerahu(p); }); } });
+  // Tampilan Papan berganti (cap baru terbaca, nota masuk, percobaan habis): berkasnya disiapkan, dan papan yang sedang terbuka ikut berganti.
+  new MutationObserver(function () {
+    var mau = papanPilihan(); if (mau !== "sungai" && !window.JuraganPapan2D) return muatPapan2D();
+    if (view === "main" && G && elPapan && elPapan.isConnected && mau !== papan) { tataPapan(false); segar(); }
+  }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  if (papanPilihan() !== "sungai") muatPapan2D();
 
   app.addEventListener("input", function (e) { if (e.target.id === "jm-kode" && RM) e.target.value = RM.rapikan(e.target.value); });
   app.addEventListener("submit", function (e) {
