@@ -72,10 +72,17 @@ def uji(br):
     pg = buka(br, dict(cap=9)); dialog(pg); cek("kurang 1" in ket(pg), "9 cap: masih terkunci, kurang 1", ket(pg)); usai(pg, "9 cap")
     pg = buka(br, dict(cap=10)); dialog(pg); pg.click("[data-kos=sungai]"); cek("Sedang dipakai" in ket(pg) and "Terbuka" not in ket(pg), "10 cap: terbuka permanen"); tutup(pg); cek(main(pg) == "sungai", "10 cap: main di sungai")
     pg.reload(); pg.wait_for_timeout(800); pg.click("[data-aksi=lanjut]"); cek(papan(pg) == "sungai", "10 cap: tetap sungai sesudah muat ulang"); cek(ganti(pg) == "datar", "10 cap: pindah ke datar")
-    lobi(pg); dialog(pg); pg.click("[data-kos=kotak]"); tutup(pg); cek(pg.evaluate("localStorage.getItem('jm-papan')") is None and main(pg) == "kotak", "memilih papan di Tampilan membatalkan papan datar")
+    lobi(pg); dialog(pg); pg.click("[data-kos=kotak]"); tutup(pg); cek(main(pg) == "kotak", "memilih papan di Tampilan membatalkan papan datar")
     lobi(pg); dialog(pg); pg.click("[data-kos=kolam]"); tutup(pg); cek(main(pg) == "datar" and pg.locator(".jm-bingkai[data-dunia=kolam]").count() == 1, "memilih arena: papan datar dengan arenanya")
     cek(ganti(pg) == "kotak" and pg.locator("[data-dunia]").count() == 0, "papan maket tidak ditempeli arena"); usai(pg, "10 cap")
 
+    for x in ("kotak", "sungai"):
+        n = f"arena tersimpan, lalu {x}"; pg = buka(br, dict(cap=10), simpan={"jm-arena": "lampion"}); cek(main(pg) == "datar" and pg.locator(".jm-bingkai[data-dunia=lampion]").count() == 1, f"{n}: mulai di papan datar dengan arenanya")
+        lobi(pg); dialog(pg); cek("papan datar" in ket(pg, "asli"), f"{n}: tertulis arena tampil di papan datar"); pg.click(f"[data-kos={x}]")
+        cek("Sedang dipakai" in ket(pg, x) and "Sedang dipakai" in ket(pg, "asli") and "gm-a-asli" in pg.evaluate("document.body.className"), f"{n}: papan dipakai, arena kembali Bawaan"); tutup(pg); cek(main(pg) == x and pg.locator("[data-dunia]").count() == 0, f"{n}: main di {x}")
+        pg.reload(); pg.wait_for_timeout(800); pg.click("[data-aksi=lanjut]"); cek(papan(pg) == x, f"{n}: tetap {x} sesudah muat ulang"); usai(pg, n)
+    k = dict(cap=10, lambat=True); pg = buka(br, k, simpan={"jm-arena": "lampion"}); main(pg); k["lepas"](); pg.wait_for_selector(".jm-bingkai[data-dunia=lampion]", timeout=15000); cek(papan(pg) == "datar", "jumlah cap datang terlambat: arena tersimpan menyusul di papan datar"); usai(pg, "arena terlambat")
+    pg = buka(br, dict(tamu=True)); dialog(pg); pg.click("[aria-label='Coba Arena Lampion Mahakam untuk 1 permainan']"); tutup(pg); cek(main(pg) == "datar" and pg.locator("[data-dunia=lampion]").count() == 1, "arena dicoba sekali: papan datar"); lobi(pg); cek(main(pg) == "kotak", "arena selesai dicoba: kembali ke kotak"); usai(pg, "coba arena")
     # notanya habis 40 detik lagi
     t = time.time(); k = dict(cap=0, nota=24 - 40 / 3600); pg = buka(br, k); dialog(pg); cek(bool(re.search(r"Terbuka sampai .*WITA", ket(pg))), "nota 24 jam: terbuka dengan batas waktu", ket(pg)); pg.click("[data-kos=sungai]"); tutup(pg); cek(main(pg) == "sungai", "nota 24 jam: main di sungai")
     pg.wait_for_timeout(max(0, 43 - (time.time() - t)) * 1000); k["nota"] = None; cek(ganti(pg) == "datar" and ganti(pg) == "sungai", "nota habis di tengah permainan: papan tidak berganti"); lobi(pg); cek(main(pg) == "kotak", "nota habis: permainan berikutnya kotak"); usai(pg, "nota")
@@ -89,7 +96,8 @@ def uji(br):
     pg = buka(br, dict(cap=10), simpan={"jm-bentuk": "sungai"}); main(pg); pg.evaluate("Gerak.ringan=()=>true;dispatchEvent(new Event('gerak-ringan'))"); pg.wait_for_timeout(300); cek(papan(pg) == "datar", "mode ringan menyala di tengah permainan: papan datar"); lobi(pg); dialog(pg); cek(pg.locator("[data-kos=sungai]").count() == 0, "mode ringan: pilihan papan disembunyikan"); usai(pg, "mode ringan")
 
 
-web = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"], cwd=AKAR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+# antrean bawaan server Python cuma 5: saat laptop sibuk, berkas ditolak dan tercatat sebagai galat palsu
+web = subprocess.Popen([sys.executable, "-c", f"import http.server as h; h.ThreadingHTTPServer.request_queue_size = 128; h.ThreadingHTTPServer(('127.0.0.1', {PORT}), h.SimpleHTTPRequestHandler).serve_forever()"], cwd=AKAR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 try:
     time.sleep(1)
     with sync_playwright() as p:

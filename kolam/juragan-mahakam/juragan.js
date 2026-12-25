@@ -9,7 +9,7 @@
     { id: "kotak", nama: "Kotak", tingkat: "Bawaan", butuh: 0, efek: "Maket kampung di atas meja. Semua petak terlihat sekaligus." },
     { id: "sungai", nama: "Sungai", tingkat: "Bagus", butuh: 10, efek: "Maket Sungai Mahakam yang panjang. Kalian berlayar naik perahu." }
   ], contoh: function (id) { return '<img src="gambar-3d/contoh-' + id + '.webp" alt="" width="64" height="64">'; } };
-  var GRUP = [{ kunci: "jm-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }, GRUP_PAPAN];
+  var GRUP = [{ kunci: "jm-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA.map(function (a) { return a.id === "asli" ? Object.assign({}, a, { efek: "Tanpa hiasan. Arena lain tampilnya di papan datar, ya." }) : a; }), contoh: KOS.contohArena }, GRUP_PAPAN];
   // arena.css mengatur letak bingkai papan datar, jadi arena tidak menempel di papan maket
   Kos = KOS.buat({ ket: "Papan mengganti bentuk permainan. Arena menghias papan datar. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: "body:not(.jm-maket) .jm-bingkai", tipis: true,
     grup: GRUP, efek: { kunci: "jm-efek", daftar: KOS.EFEK } });
@@ -48,10 +48,11 @@
 
   /* ---------- papan maket: M = papan yang sedang terpasang (maket.js), BENTUK = "kotak", "sungai", atau null untuk papan datar ----------
      Kotak atau sungai mengikuti hak di dialog Tampilan: kosmetik.js memasang kelas jm-b-<id> yang berhak di body, dibaca tiap kali papan dibuka.
-     jm-papan = "datar" bila pemain memilih papan datar. */
+     jm-papan = pilihan pemain: "datar" atau "maket". Kosong = papan datar bila ada arena yang dipakai (arena hanya ada di sana), selain itu maket. */
   var K_PAPAN = "jm-papan", M = null, BENTUK = null, maketMacet = false, berkasMaket = {}, V_MAKET = "?v=1";
   var bisaMaket = function () { return gerak() && !!window.ResizeObserver; }; // kurangi gerakan dan mode ringan: papan datar
-  function pilihBentuk() { return !bisaMaket() || maketMacet || R.muat(K_PAPAN) === "datar" ? null : window.JURAGAN_PAPAN; }
+  function adaArena() { return /\bgm-a-(?!asli\b)/.test(document.body.className); }
+  function pilihBentuk() { var p = R.muat(K_PAPAN); return !bisaMaket() || maketMacet || p === "datar" || (p !== "maket" && adaArena()) ? null : window.JURAGAN_PAPAN; }
   function isiPapan() { window.JURAGAN_PAPAN = document.body.classList.contains("jm-b-sungai") ? "sungai" : "kotak"; }
   function muatBerkas(src) { return berkasMaket[src] = berkasMaket[src] || new Promise(function (r, x) { var e = document.createElement("script"); e.src = src + V_MAKET; e.onload = r; e.onerror = function () { delete berkasMaket[src]; e.remove(); x(); }; document.head.append(e); }); }
   function lepasMaket() { if (M) M.tutup(); M = BENTUK = null; document.body.classList.remove("jm-maket", "jm-m-kotak", "jm-m-sungai"); }
@@ -71,13 +72,16 @@
   function tanpaMaket() { var i = GRUP.indexOf(GRUP_PAPAN); if (i >= 0) GRUP.splice(i, 1); }
   if (!bisaMaket()) tanpaMaket();
   window.addEventListener("gerak-ringan", function () { tanpaMaket(); KOS.kabari(); if (BENTUK && view === "main") bukaMain(); });
-  // jumlah cap atau nota baru terbaca sesudah papan terbuka: papan sungai yang sudah dipilih menyusul
-  window.addEventListener("gm-hak", function () { if (view === "main" && BENTUK === "kotak" && document.body.classList.contains("jm-b-sungai")) bukaMain(); });
-  // Pilihan terakhir di dialog Tampilan yang berlaku: papan = maket lagi, arena = papan datar. Tahap tangkap, karena dialognya langsung digambar ulang.
+  // jumlah cap atau nota baru terbaca sesudah papan terbuka: papan sungai atau arena yang sudah dipilih menyusul
+  window.addEventListener("gm-hak", function () { if (view !== "main") return; isiPapan(); if (pilihBentuk() !== BENTUK) bukaMain(); });
+  // Pilihan terakhir di dialog Tampilan yang berlaku: papan = maket dan arena kembali Bawaan, arena = papan datar. Tahap tangkap, karena dialognya langsung digambar ulang.
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest(".gm-kos [data-kos], .gm-kos .gm-kos-coba"); if (!b || b.getAttribute("aria-disabled") === "true") return;
     var x = (b.dataset.kos ? b : b.previousElementSibling).dataset.kos;
-    if (x === "kotak" || x === "sungai") { R.hapus(K_PAPAN); maketMacet = false; } else if (x !== "asli") R.simpan(K_PAPAN, "datar");
+    if (x === "kotak" || x === "sungai") {
+      R.simpan(K_PAPAN, "maket"); maketMacet = false;
+      if (adaArena()) document.querySelector('.gm-kos [data-kos="asli"]').click();
+    } else if (x !== "asli" && R.muat(K_PAPAN) === "maket") R.hapus(K_PAPAN);
   }, true);
 
   /* ---------- simpan ---------- */
@@ -622,7 +626,7 @@
     else if (a === "petunjuk") petunjuk();
     else if (a === "cepat") { var c = atur().cepat ? 0 : 1; ubahAtur("cepat", c); b.setAttribute("aria-pressed", c ? "true" : "false"); R.Bunyi.tik(); R.umumkan(c ? "Giliran lawan dipercepat." : "Giliran lawan kembali biasa."); }
     else if (a === "ulang") R.tanya("Tinggalkan permainan ini dan berangkat lagi dari awal?", "Berangkat lagi", "Batal").then(function (ya) { if (ya && G) mainBaru(G.level, G.s.n, G.s.maks); });
-    else if (a === "papan") { if (BENTUK) R.simpan(K_PAPAN, "datar"); else { R.hapus(K_PAPAN); maketMacet = false; } bukaMain(); }
+    else if (a === "papan") { if (BENTUK) R.simpan(K_PAPAN, "datar"); else { R.simpan(K_PAPAN, "maket"); maketMacet = false; } bukaMain(); }
     else if (a === "online") pilihRuang();
     else if (a === "buat") buatRuang();
     else if (a === "balik-ruang") masukRuang(RM.rapikan(b.dataset.kode), false); // peran (tuan atau tamu) dibaca dari catatan ruang
