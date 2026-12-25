@@ -8,7 +8,7 @@
   var K_SIMPAN = "ll-simpan", K_REKOR = "ll-rekor", K_TUTOR = "ll-tutor", K_ATUR = "ll-atur", K_BESAR = "ll-besar";
   var LEVEL = { mudah: "Mudah", sedang: "Sedang" }, WARNA = ["", "merah", "emas"];
   var G = null;             // { mode: "komputer"|"berdua", level, aku: 1|2, s }
-  var view = "lobi", sibuk = false, sesi = 0, pilih = -1, pesan = "", besar = R.muat(K_BESAR) === 1;
+  var view = "lobi", sibuk = false, sesi = 0, pilih = -1, pesan = "", besar = R.muat(K_BESAR) === 1 || (R.muat(K_BESAR) === null && innerWidth < 360); // HP kecil: titik 21 px terlalu kecil untuk jari, jadi Perbesar menyala sendiri sampai pemain mematikannya
   var els = [], elStatus, elPesan, elPemain, hPetunjuk = 0;
   var tunggu = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   var diam = function () { return matchMedia("(prefers-reduced-motion: reduce)").matches; };

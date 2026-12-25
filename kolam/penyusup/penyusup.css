@@ -184,7 +184,7 @@ button.py-orang{cursor:pointer;touch-action:manipulation}
 @media (max-width:359px){.py-orang{padding:4px 6px;gap:6px;grid-template-columns:30px minmax(0,1fr);min-height:48px}.py-kisi{gap:6px}.py-kisi.py-banyak .py-orang{grid-template-columns:minmax(0,1fr);min-height:52px;gap:0;padding:2px 4px}.py-kisi.py-banyak{gap:4px}.py-kisi.py-banyak .py-cangkir{width:24px}.py-kisi.py-banyak .py-nama b{font-size:15px}.py-latihan .btn{font-size:16px}.py-tugas{font-size:16px}.py-nama b{font-size:17px}.py-panggung{height:104px}.py-kode-besar{font-size:42px}.py-jam{font-size:24px}.py-buka{grid-template-columns:1fr}.py-tuan .btn,.py-reaksi .btn.sm{font-size:14px}.py-kaki .btn{font-size:18px;padding-inline:8px}:is(.py-i-malam,.py-i-pilih) h2{font-size:23px}}
 @media (max-height:640px) and (orientation:portrait){.py-panggung:is(.py-f-malam,.py-f-pilih){height:84px}.py-mainan,.py-isi{gap:8px}:is(.py-i-malam,.py-i-pilih) .py-tugas{display:none}}
 /* HP diputar: panggung di kiri, tugas di kanan */
-@media (orientation:landscape) and (max-height:520px){
+@media (orientation:landscape) and (max-height:520px),(orientation:landscape) and (min-width:900px) and (min-height:521px){
   .gm-penyusup .app{max-width:960px}
   .py-mainan{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);column-gap:16px}
   .py-mainan .py-panggung{height:min(calc(100dvh - 28px),280px);position:sticky;top:12px}

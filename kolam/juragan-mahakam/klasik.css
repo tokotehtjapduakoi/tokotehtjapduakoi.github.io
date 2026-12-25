@@ -96,3 +96,10 @@
 
 .gm-ringan .jk-fokus,.gm-ringan .jk-seru.jk-muncul,.gm-ringan .jk-gulir span{animation:none}
 @media (prefers-reduced-motion:reduce){.jk-fokus,.jk-seru.jk-muncul,.jk-gulir span,.jk-dapat strong,.jk-keluar strong{animation:none!important}.jk-kursi,.jk-kartu-dalam{transition:none}.jk-kursi.jk-aktif{transform:none}}
+/* Tablet rebah: papan di kiri, kursi + panel giliran + tombol di kanan, supaya tombol dadu tidak jatuh ke bawah layar */
+@media (orientation:landscape) and (min-width:900px) and (min-height:700px){
+  .jk-main{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);column-gap:14px;align-items:start}
+  .jk-main>.gm-hasil{grid-column:1 / -1}
+  .jk-main>.jk-papan{grid-column:1;grid-row:2 / span 7}
+  .jk-main>:not(.jk-papan):not(.gm-hasil){grid-column:2}
+}

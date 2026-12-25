@@ -319,7 +319,7 @@
     hasil.push(["Malam " + h.hari, kal.join(" "), "py-c-malam"]);
     if (h.suara) {
       var x = h.batal !== null ? h.batal : h.pulang, n = h.suara.reduce(function (a, t, p) { return a + (t !== x ? 0 : peran[p] === I.KASIR ? 2 : 1); }, 0);
-      hasil.push(["Siang " + h.hari, x === null ? "Tidak ada yang disuruh pulang." : h.batal !== null ? nama(x) + " mendapat " + n + " suara, tapi dia Pemilik Kedai. Batal pulang." : nama(x) + " disuruh pulang dengan " + n + " suara. Perannya: " + PERAN[peran[x]].nama + "." + (I.jahat(peran[x]) ? " Tepat!" : peran[x] === I.TAMU ? " Itu memang maunya!" : " Salah orang.") + (h.ikut !== null ? " " + nama(h.ikut) + " (" + PERAN[peran[h.ikut]].nama + ") ikut tercakar." : "")]);
+      hasil.push(["Siang " + h.hari, x === null ? "Tidak ada yang disuruh pulang." : h.batal !== null ? nama(x) + " mendapat " + n + " suara, tapi " + (x === V.aku ? "kamu" : "dia") + " Pemilik Kedai. Batal pulang." : nama(x) + " disuruh pulang dengan " + n + " suara. Perannya: " + PERAN[peran[x]].nama + "." + (I.jahat(peran[x]) ? " Tepat!" : peran[x] === I.TAMU ? " Itu memang maunya!" : " Salah orang.") + (h.ikut !== null ? " " + nama(h.ikut) + " (" + PERAN[peran[h.ikut]].nama + ") ikut tercakar." : "")]);
     }
     return hasil;
   }

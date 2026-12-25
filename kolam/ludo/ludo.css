@@ -143,7 +143,7 @@
 .gm-tutor-gambar .tu-pk{fill:var(--ink)}
 
 /* HP diputar / layar pendek dan lebar: papan di kiri, dadu dan pemain di kanan */
-@media (orientation:landscape) and (max-height:520px){
+@media (orientation:landscape) and (max-height:520px),(orientation:landscape) and (min-width:900px) and (min-height:521px){
   .gm-ludo .app{max-width:900px}
   .ld-meja{grid-template-columns:auto minmax(0,1fr);column-gap:20px;align-items:start}
   .ld-papan{grid-column:1;grid-row:1 / 4;width:max(264px,calc(100dvh - 84px));margin:0}

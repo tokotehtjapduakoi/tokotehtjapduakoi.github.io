@@ -271,7 +271,7 @@
 
 @media (max-width:359px){.wk-belajar .wk-pesan{font-size:16px}.wk-reaksi{grid-template-columns:repeat(2,minmax(0,1fr))}.wk-kode-besar{font-size:42px}.wk-meja{--tw:52px}.wk-k-kanan,.wk-k-kiri{width:66px}.wk-tangan{--kw:50px}.wk-cocok{font-size:18px}.wk-kabar{height:76px}.wk-mainan,.wk-sisi{gap:8px}.gm-kedai .wk-seru{font-size:26px}.gm-kedai .wk-seru.wk-besar{font-size:32px}.wk-utama .btn{min-height:50px;font-size:16px}.wk-utama{grid-template-columns:1fr 1.4fr 58px}}
 /* HP diputar: meja di kiri, tangan dan tombol di kanan */
-@media (orientation:landscape) and (max-height:520px){
+@media (orientation:landscape) and (max-height:520px),(orientation:landscape) and (min-width:900px) and (min-height:521px){
   .gm-kedai .app{max-width:960px}
   .wk-mainan{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);column-gap:18px;align-items:start}
   .wk-bingkai{margin-inline:0}

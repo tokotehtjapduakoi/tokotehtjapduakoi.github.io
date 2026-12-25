@@ -90,7 +90,7 @@
 .gm-tutor-gambar .tu-panah{fill:none;stroke:var(--emas-tua);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 
 /* HP diputar / layar pendek dan lebar: meja di kiri, angka dan tombol di kanan */
-@media (orientation:landscape) and (max-height:520px){
+@media (orientation:landscape) and (max-height:520px),(orientation:landscape) and (min-width:900px) and (min-height:521px){
   .gm-solitaire .app{max-width:900px}
   .sl-mainan{grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}
   .sl-bingkai{grid-column:1;grid-row:1 / 5;margin:0;width:clamp(300px,calc((100dvh - 30px) * 1.14),56vw)}
