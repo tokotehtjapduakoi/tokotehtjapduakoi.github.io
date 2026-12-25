@@ -148,7 +148,7 @@
     elMeja = id("jd-meja"); elTengah = id("jd-tengah"); elTangan = id("jd-tangan"); elKursi = [].slice.call(app.querySelectorAll(".jd-kursi")); namai();
     s.tumpukan.slice(-2).forEach(function (t) { taruhSet(t.pemain, t.kartu, false); });
     R.catat("jendral"); segar();
-    if (id("jd-sisi").querySelector(".jd-utama").getBoundingClientRect().bottom > innerHeight) id("jd-mainan").scrollIntoView({ block: "start" });
+    R.paskan(function () { var u = app.querySelector("#jd-sisi .jd-utama"); if (u && u.getBoundingClientRect().bottom > innerHeight) id("jd-mainan").scrollIntoView({ block: "start" }); });
     var tanda = sesi, jeda = baru && gerak() ? bagikan() : 0;
     tunggu(jeda).then(function () { if (tanda === sesi) proses(); });
   }

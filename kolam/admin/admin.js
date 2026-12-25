@@ -501,7 +501,10 @@ async function lihatPasang(j){if(j){if(!owner())return;asli={sum,peran,hakKeu};l
   else{if(asli)({sum,peran,hakKeu}=asli);lihat=asli=null;document.body.classList.remove("lihat-sebagai");tab="staf"}
   history.pushState({tab},"","#"+tab);await render();G.layar($("app"))}
 async function start(){const {data}=await sb.auth.getSession();user=data.session&&data.session.user;sum=null;
-  if(user){try{await refresh()}catch(e){sum=null;if(KoiMfa.sesiHabis(e)){await sesiHabis();return}$("app").innerHTML=`<div class="head"><h1>Admin Kolam Koi</h1></div><section class="card"><h2>Belum jadi staf</h2><p class="muted">Akun <b>${esc(user.email)}</b> sudah masuk, tapi belum ditambahkan sebagai kasir. Minta pemilik menambahkan emailmu di menu Staf.</p><button class="btn ghost" id="out2">Keluar dari admin</button></section>`;$("out2").onclick=logout;nav();return}}
+  if(user){try{await refresh()}catch(e){sum=null;if(KoiMfa.sesiHabis(e)){await sesiHabis();return}
+    // Hanya jawaban "Khusus kasir" berarti bukan staf; sinyal putus atau server gagal tidak boleh dibaca begitu.
+    if(!/Khusus kasir/.test((e&&e.message)||"")){$("app").innerHTML=`<div class="head"><h1>Admin Kolam Koi</h1></div><section class="card"><h2>Belum bisa dibuka</h2><p class="muted" role="alert">${esc(errMsg(e))}</p><button class="btn" id="ulangi">Coba lagi</button><button class="btn ghost" id="out2">Keluar dari admin</button></section>`;$("ulangi").onclick=ev=>{ev.currentTarget.disabled=true;start()};$("out2").onclick=logout;nav();return}
+    $("app").innerHTML=`<div class="head"><h1>Admin Kolam Koi</h1></div><section class="card"><h2>Belum jadi staf</h2><p class="muted">Akun <b>${esc(user.email)}</b> sudah masuk, tapi belum ditambahkan sebagai kasir. Minta pemilik menambahkan emailmu di menu Staf.</p><button class="btn ghost" id="out2">Keluar dari admin</button></section>`;$("out2").onclick=logout;nav();return}}
   if(sum){const h=location.hash.slice(1);tab=[...tabs(),...tabLain()].some(t=>t[0]===h)?h:tabs()[0][0]}render()}
 let habisJalan=false;
 async function sesiHabis(){if(!user||habisJalan)return;habisJalan=true;

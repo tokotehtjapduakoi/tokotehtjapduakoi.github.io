@@ -144,6 +144,11 @@ test("kolam: nama berisi skrip tampil sebagai teks; Back kembali ke tab sebelumn
   await h.page.goBack();
   assert.equal(await tab("Juara").getAttribute("aria-current"), "page");
   assert.match(h.page.url(), /\/kolam\/$/);
+  // buka halaman lain (game) lalu Back HP: pulang ke tab yang ditinggalkan, bukan ke Tarik
+  await h.page.goto(new URL("../privasi/", h.page.url()).href);
+  await h.page.goBack();
+  await h.page.locator(".lb.me").waitFor();
+  assert.equal(await tab("Juara").getAttribute("aria-current"), "page");
   for (const [w, hgt] of [[320, 640], [260, 600], [780, 360]]) {
     await h.page.setViewportSize({ width: w, height: hgt });
     for (const n of ["Tarik", "Tukar", "Akun"]) { await tab(n).click(); await h.page.waitForTimeout(60); await tanpaGeserSamping(h.page, `kolam ${n} ${w}`); }

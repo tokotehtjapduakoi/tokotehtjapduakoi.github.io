@@ -166,6 +166,7 @@ textarea{font:500 16px var(--f-body);padding:12px;border:1px solid var(--line);b
 .peringatan h2{color:var(--marun)}
 .warn{color:var(--marun);font-weight:500}
 .coret{text-decoration:line-through}
+.dev-aksi{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;flex:none;max-width:60%}
 .aksi2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .baris-atur{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--line)}
 .baris-atur .nama{flex:1 1 80px;font-weight:500}
@@ -583,3 +584,12 @@ details[open]:not(.grup)>summary::after{transform:rotate(180deg)}
 .pilih-cabang{display:grid;gap:4px;min-width:11em}
 .kartu-cabang .aksi2{align-items:center}
 .kartu-cabang .rg{gap:12px}.kartu-cabang .rg span:first-child{flex:none}.kartu-cabang .rg span:last-child{text-align:right}
+/* Jual: total + Bayar menempel di atas tab bawah selama keranjang berisi */
+.card[hidden]{display:none}
+.jual{display:block}.jual>*+*{margin-top:14px}
+.kaki.lekat{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:10;display:flex;align-items:center;gap:14px;padding:10px 14px;border-color:var(--emas);box-shadow:0 10px 0 var(--bg),0 -10px 24px -14px rgba(14,77,50,.55)}
+.kaki.lekat .total{flex:1;padding:0;background:none;display:grid;gap:0;justify-content:start}
+.kaki.lekat .total>span{font-size:13px}.kaki.lekat .total b{font-size:26px}
+.kaki.lekat .btn{flex:1;width:auto;min-height:52px}
+body.ada-tab:has(.kaki.lekat) .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 164px)}
+@media (orientation:landscape) and (max-height:500px){.kaki.lekat{position:static}body.ada-tab:has(.kaki.lekat) .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 56px)}}

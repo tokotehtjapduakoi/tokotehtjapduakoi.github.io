@@ -112,7 +112,7 @@
       '<button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button><button type="button" class="btn ghost sm" ' + (jauh() ? 'data-aksi="keluar">Keluar' : 'data-aksi="ulang">Mulai ulang') + "</button></div></div></div>"; isiNama(app);
     elPapan = id("jm-papan"); elEfek = id("jm-efek"); elHenti = [].slice.call(app.querySelectorAll(".jm-henti")); elPerahu = [].slice.call(app.querySelectorAll(".jm-perahu")); elOrang = [].slice.call(app.querySelectorAll(".jm-kursi"));
     elDua = id("jm-dua"); tataPapan(true);
-    R.catat(ID); segar(); id("jm-mainan").scrollIntoView({ block: "start" });
+    R.catat(ID); segar(); R.paskan(function () { if (id("jm-mainan")) id("jm-mainan").scrollIntoView({ block: "start" }); });
     if (jauh()) segarJauh();
     if (!s.langkah.length) { seru(nama(s.giliran) + (s.giliran === aku() ? " jalan duluan!" : " duluan!")); }
     var tanda = sesi; tunggu(s.langkah.length ? 0 : 900).then(function () { if (tanda === sesi) proses(); });

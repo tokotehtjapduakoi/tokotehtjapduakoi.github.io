@@ -39,7 +39,7 @@ KEPALA = {"access-control-allow-origin": "*", "access-control-allow-headers": "*
 # k = {cap, nota (jam lalu) atau None, tamu, rpc}: isi server tiruan, boleh diubah di tengah uji
 def buka(br, game, lebar, tinggi, tema, k, alamat="", siap="", **lain):
     ctx = br.new_context(viewport={"width": lebar, "height": tinggi}, color_scheme=tema, has_touch=True, **lain); k.setdefault("baca", 0)
-    ctx.add_init_script("for(const x of ['dm','es','ct','jd','ld','bk','ll','psg','pk','sl','sd','ut','ck','gp','wk','jm','prk'])localStorage.getItem(x+'-tutor')||localStorage.setItem(x+'-tutor','1');" + ("" if k.get("tamu") else sesi(k.get("uid", UID))) + siap)
+    ctx.add_init_script("for(const x of ['dm','es','ct','jd','ld','bk','ll','psg','pk','sl','sd','ut','ck','cgk','gp','wk','jm','prk'])localStorage.getItem(x+'-tutor')||localStorage.setItem(x+'-tutor','1');" + ("" if k.get("tamu") else sesi(k.get("uid", UID))) + siap)
 
     tunda = k.setdefault("tunda", [])
 

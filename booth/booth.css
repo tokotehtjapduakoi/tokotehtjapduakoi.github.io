@@ -850,3 +850,8 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 .menyusul #selesai:disabled{opacity:1;background:#4A5A33;color:#E9E2CB}
 .menyusul .langkah-bulat,.menyusul .qr-tgl{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.qr-koi img{animation:none}.qr-koi::before,.qr-koi::after{animation:none;opacity:.4}}
+/* Pemeriksaan 25 Des: iPad tegak, "Selesai" yang menempel di bawah menutupi Cetak dan Email. Pratinjau dikecilkan supaya semuanya muat tanpa menggulir. */
+@media (orientation:portrait) and (min-width:641px){.layar.hasil{gap:14px;padding-top:12px;padding-bottom:12px}.hasil-foto img{max-height:36dvh}
+  .dua.hasil-foto{--t:30dvh}.dua.datar.hasil-foto{--t:19dvh;gap:12px}.dua.datar.hasil-foto #hf{max-height:13dvh}
+  .hasil-qr .qr{width:min(260px,22dvh);height:min(260px,22dvh)}.hasil-qr #selesai{min-height:60px}.hasil-qr .acara-ajak,.hasil-qr #selesai~p{order:1}}
+#ke:empty{display:none}

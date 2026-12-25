@@ -232,7 +232,7 @@ function tampilStatus(){clearTimeout(tCek);clearInterval(tDetik);const x=daftarP
     if(lalu&&lalu!==o.status){G.layar(k);if(o.status==="diterima"){if(G.stempel)G.stempel();G.gembira(k.querySelector(".status-teks")||k);G.getar("hore")}}}
   stEl.querySelectorAll("[data-tutup]").forEach(b=>b.onclick=()=>{tulis("menu.pesanan",daftarPesanan().filter(o=>o.code!==b.dataset.tutup));tampilStatus()});
   stEl.querySelectorAll("[data-sudah]").forEach(b=>b.onclick=()=>G.sibuk(b,async()=>{const g=b.closest(".kartu-pesanan").querySelector(".galat");g.textContent="";b.disabled=true;G.getar("ketuk");
-    try{await rpc("pos_preorder_paid",{p_code:b.dataset.sudah,p_device:HP});simpanStatus(b.dataset.sudah,"menunggu_cek",null);tampilStatus();G.centang();
+    try{await rpc("pos_preorder_paid",{p_code:b.dataset.sudah,p_device:HP});simpanStatus(b.dataset.sudah,"menunggu_cek",null);tampilStatus();stEl.querySelector(`[data-kode="${CSS.escape(b.dataset.sudah)}"]`)?.scrollIntoView({block:"start"});G.centang();
       const o=daftarPesanan().find(o=>o.code===b.dataset.sudah);if(o)location.href=waBukti(o)}
     catch(e){b.disabled=false;g.textContent=e.message;G.goyang(g);cekStatus()}}));
   // hitung mundur waktu bayar; < 1 menit: QR disembunyikan (gambar ulang kartu)

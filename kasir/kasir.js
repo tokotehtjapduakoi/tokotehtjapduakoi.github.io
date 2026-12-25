@@ -434,14 +434,16 @@ function vMenu(){const q=J.cari.trim().toLowerCase(),semua=cat().items, // tiket
   const laris=q||semua.length<=6?[]:(cat().popular||[]).map(id=>semua.find(i=>String(i.id)===String(id))).filter(Boolean);
   const tg=S.me&&S.me.target_pct;
   const tk=J.takaran?`<section class="card takaran" role="status" aria-live="polite"><div class="head"><h2>Takaran: ${esc(J.takaran.nama)}</h2><button type="button" class="btn sm ghost" id="tutup-takaran" aria-label="Tutup takaran">Tutup</button></div><p class="takaran-isi">${esc(KasirKode.teksResep(J.takaran.resep))}</p></section>`:"";
-  return tk+vPesananMeja()+vPesanTerakhir()+`<section class="card"><h2>Menu</h2>${tg!=null?`<div class="target" aria-label="Target hari ini ${tg} persen"><span class="small">Target hari ini ${esc(tg)}%</span><span class="batang-luar"><span class="batang" style="width:${Math.min(100,tg)}%"></span></span></div>`:""}${semua.length>6?`<input id="cari-menu" type="search" autocomplete="off" placeholder="Cari menu..." aria-label="Cari menu" value="${esc(J.cari)}">`:""}
+  const n=J.cart.reduce((a,l)=>a+l.qty,0);
+  // total + Bayar = satu blok yang menempel di atas tab bawah selama ada isi keranjang (kasir.css .kaki)
+  return tk+vPesananMeja()+vPesanTerakhir()+`<div class="jual"><section class="card"><h2>Menu</h2>${tg!=null?`<div class="target" aria-label="Target hari ini ${tg} persen"><span class="small">Target hari ini ${esc(tg)}%</span><span class="batang-luar"><span class="batang" style="width:${Math.min(100,tg)}%"></span></span></div>`:""}${semua.length>6?`<input id="cari-menu" type="search" autocomplete="off" placeholder="Cari menu..." aria-label="Cari menu" value="${esc(J.cari)}">`:""}
   ${laris.length?`<h3>Terlaris</h3><div class="menu">${laris.map(tombolMenu).join("")}</div>`:""}
   ${items.length?kats.map(k=>`<h3>${esc(k)}</h3><div class="menu">${items.filter(i=>(i.category||"Lainnya")===k)
     .map(tombolMenu).join("")}</div>`).join(""):`<p class="muted">${q?"Menu tidak ditemukan.":"Belum ada menu. Pemilik menambah menu di halaman pengaturan."}</p>`}</section>
   <section class="card"><h2>Keranjang</h2>${vKeranjang()}
-  <div class="total"><span>Total</span><b${J.naik&&!(J.naik=false)?' class="naik"':""}>${rp(total)}</b></div>
-  <button type="button" class="btn" id="bayar"${J.cart.length?"":" disabled"}>Bayar</button>
-  ${J.cart.length?`<button type="button" class="btn ghost" id="tahan">Simpan pesanan (bayar nanti)</button>`:pesananTerakhir().length?`<button type="button" class="btn ghost" id="ulangi">Ulangi pesanan terakhir</button>`:""}</section>${vTahanan()}${vSheet()}`}
+  ${J.cart.length?`<button type="button" class="btn ghost" id="tahan">Simpan pesanan (bayar nanti)</button>`:pesananTerakhir().length?`<button type="button" class="btn ghost" id="ulangi">Ulangi pesanan terakhir</button>`:""}</section>
+  <div class="card kaki${n?" lekat":""}"><div class="total"><span>Total${n?` (${n})`:""}</span><b${J.naik&&!(J.naik=false)?' class="naik"':""}>${rp(total)}</b></div>
+  <button type="button" class="btn" id="bayar"${J.cart.length?"":" disabled"}>Bayar</button></div></div>${vTahanan()}${vSheet()}`}
 
 function vBayar(){const c=cat(),h=hitung();
   return `<section class="card"><div class="head"><h2>Bayar</h2><button type="button" class="btn sm ghost" id="balik">← Keranjang</button></div>
@@ -997,7 +999,7 @@ function vAntrean(){const d=AQ.data;if(!d){setTimeout(muatAntrean,0);return kera
   for(const o of buat)for(const l of o.lines||[]){const k=`${l.item} ${l.variant}`;jml[k]=(jml[k]||0)+l.qty}
   const ringkas=Object.entries(jml).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<b>${n}×</b> ${esc(k)}`).join(" · ");
   const panjang=buat.length>=8?`<p class="uji-banner" role="status" id="antre-panjang">Antrean panjang (${buat.length} pesanan). Minta bantuan teman${CFG.waNomor?`, atau <a href="https://wa.me/${esc(CFG.waNomor)}?text=${encodeURIComponent("Antrean panjang di caravan ("+buat.length+" pesanan), butuh bantuan")}" target="_blank" rel="noopener">kabari pemilik</a>`:""}.</p>`:"";
-  return `${AQ.galat?`<p class="err">${esc(AQ.galat)}</p>`:""}${panjang}${ringkas?`<p class="card small" id="ringkas-antre">Total dibuat: ${ringkas}</p>`:""}<h2>Dibuat (${buat.length})</h2>${buat.map(kartuAntrean).join("")||`<p class="muted">Tidak ada pesanan.</p>`}
+  return `${AQ.galat?`<p class="err">${esc(AQ.galat)}</p>`:""}${panjang}${ringkas?`<p class="card small" id="ringkas-antre"><span>Total dibuat: ${ringkas}</span></p>`:""}<h2>Dibuat (${buat.length})</h2>${buat.map(kartuAntrean).join("")||`<p class="muted">Tidak ada pesanan.</p>`}
   ${siap.length?`<h2>Siap diambil (${siap.length})</h2>${siap.map(kartuAntrean).join("")}`:""}
   ${S.me.shift?"":`<div class="aksi"><button type="button" class="btn ghost" id="ke-jual">Kembali</button></div>`}`}
 // 26 kabar "pesanan siap" ke HP member (Edge Function kabar-siap, chat Poles UI). Gagal/belum dipasang: diabaikan, kasir tidak terhalang.

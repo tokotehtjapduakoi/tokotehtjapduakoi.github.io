@@ -152,7 +152,7 @@
     s = SPANDUK[f] + (f === "malam" ? V.main.hari : ""); if (!pertama || f === "peran") spanduk(s, f);
     if (f === "malam") R.Bunyi.kalah(); else if (f === "tamat") { if (pertama) R.Bunyi.tik(); } else if (f === "pilih" || f === "peran") R.Bunyi.salah(); else R.Bunyi.bagus();
     var h = isi.querySelector("h2"), t = isi.querySelector(".py-tugas"); R.umumkan(s + ". " + (h ? h.textContent + ". " : "") + (t ? t.textContent : ""));
-    if (!pertama && scrollY > 0) scrollTo({ top: 0, behavior: "instant" });
+    if ((!pertama || f === "peran") && scrollY > 0) scrollTo({ top: 0, behavior: "instant" });
     segar();
   }
   function spanduk(teks, f) {

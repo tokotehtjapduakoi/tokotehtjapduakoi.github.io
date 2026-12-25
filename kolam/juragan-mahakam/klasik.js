@@ -101,7 +101,7 @@
       '<button type="button" class="btn ghost sm" data-kl="aturan">Aturan</button><button type="button" class="btn ghost sm" ' + (jauh() ? 'data-kl="keluar">Keluar' : 'data-kl="ulang">Mulai ulang') + "</button></div></div>";
     elGambar = id("jk-gambar"); elUbin = id("jk-ubin"); elOrang = [].slice.call(app.querySelectorAll(".jk-kursi"));
     // di layar sempit tampilan mendekat selalu jadi bawaan; di layar lebar juga, supaya nama dan harga terbaca
-    R.catat(ID); segar(); id("jk-main").scrollIntoView({ block: "start" }); if (jauh()) segarJauh();
+    R.catat(ID); segar(); R.paskan(function () { if (id("jk-main")) id("jk-main").scrollIntoView({ block: "start" }); }); if (jauh()) segarJauh();
     if (!s.langkah.length) seru(nama(s.giliran) + " jalan duluan!");
     var tanda = sesi; tunggu(s.langkah.length ? 0 : 900).then(function () { if (tanda === sesi) proses(); });
   }

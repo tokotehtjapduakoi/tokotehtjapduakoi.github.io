@@ -22,6 +22,18 @@ after(async () => {
 const siap = (page, buka) => siapJual(page, buka, server);
 const ambilFoto = (page) => ambilFotoUji(page, foto);
 
+test("total dan Bayar terlihat di atas tab bawah tanpa menggulir", async () => {
+  const { context, page, buka } = await bukaHalaman(browser, server);
+  await siap(page, buka);
+  await isiKeranjang(page, 2);
+  await page.evaluate(() => scrollTo(0, 0));
+  const bayar = page.getByRole("button", { name: "Bayar", exact: true });
+  const kena = await bayar.evaluate((e) => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
+  assert.equal(kena, true);
+  await page.locator(".kaki", { hasText: "Total (2)" }).getByText("Rp30.000").waitFor();
+  await context.close();
+});
+
 test("jual tunai lengkap", async () => {
   const { context, page, buka } = await bukaHalaman(browser, server);
   await siap(page, buka);

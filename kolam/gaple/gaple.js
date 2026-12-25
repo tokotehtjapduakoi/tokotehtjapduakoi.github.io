@@ -141,7 +141,7 @@
     elTangan.style.setProperty("--kol", kol); elTangan.classList.toggle("gp-duabaris", a.length > 7); elTangan.innerHTML = a.map(function (c, i) { return '<button type="button" class="gp-balok" data-c="' + c + '" style="--i:' + i + '"><span>' + gambarC(c) + "</span></button>"; }).join("");
     pesan = baru && s.ronde === 1 && s.keluar.length ? (s.wajib > 0 && s.keluar.indexOf(0) >= 0 ? "Balok " + angka(0) + " ikut disisihkan, jadi pembukanya " + angka(s.wajib) + "." : s.keluar.length + " balok acak disisihkan supaya rata.") : "";
     segar(); if (s.hasil) return akhirRonde(false);
-    if (id("gp-utama").getBoundingClientRect().bottom > innerHeight || id("gp-mainan").getBoundingClientRect().top < 0) id("gp-mainan").scrollIntoView({ block: "start" });
+    R.paskan(function () { if (id("gp-utama") && id("gp-utama").getBoundingClientRect().bottom > innerHeight) id("gp-mainan").scrollIntoView({ block: "start" }); });
     tunggu(baru ? (gerak() ? bagikan() : pesan ? 1200 : 100) : 0).then(function () { if (tanda === sesi) proses(); });
   }
   function bagikan() {

@@ -20,8 +20,11 @@ with sync_playwright() as p:
         if not t.count(): lewat.append(game); ctx.close(); continue
         t.first.click(); pg.wait_for_timeout(1800); pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
         if pg.locator(".gm-lobi").count(): lewat.append(game); ctx.close(); continue
-        y = pg.evaluate("Math.round(scrollY)"); ok = y == 0 and not galat; gagal += not ok
-        print("ok   " if ok else "GAGAL", game, f"lobi digulir {awal} px, papan terbuka di gulir {y}", galat[:1] or "", flush=True); ctx.close()
+        y = pg.evaluate("Math.round(scrollY)")
+        # Papan dari atas, ATAU game sengaja menggulir tepat ke mejanya supaya tombol main muat (R.paskan): meja tidak boleh tertinggal di atas layar dan tombol utama harus di dalam layar.
+        pas = pg.evaluate("()=>{const m=document.querySelector('[id$=\"-mainan\"]');if(!m)return false;const t=m.getBoundingClientRect().top;return t>=-2&&t<=12}")
+        ok = (y == 0 or pas) and not galat; gagal += not ok
+        print("ok   " if ok else "GAGAL", game, f"lobi digulir {awal} px, papan terbuka di gulir {y}" + (" (pas di meja)" if y and pas else ""), galat[:1] or "", flush=True); ctx.close()
     br.close()
 print("tidak diperiksa (tombol mulainya lain):", " ".join(lewat) or "-")
 print("SEMUA LULUS" if not gagal else f"GAGAL {gagal}"); raise SystemExit(bool(gagal))

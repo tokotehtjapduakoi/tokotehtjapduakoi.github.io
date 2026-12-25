@@ -776,7 +776,7 @@ function vSetuju(){const T=P.set;
   ${(T.tester||[]).length?`<h3>Tester di atas batas (${T.tester.length})</h3>${T.tester.map(vTester).join("")}`:""}
   ${(T.koreksi||[]).length?`<h3>Koreksi absen (${T.koreksi.length})</h3>${T.koreksi.map(vKoreksi).join("")}`:""}
   ${liburMenunggu().length?`<h3>Pengajuan libur (${liburMenunggu().length})</h3>${liburMenunggu().map(vLibur).join("")}`:""}
-  <h3>Perangkat menunggu (${T.dev.length})</h3>${T.dev.length?hpDulu(T.dev).map(d=>vDev(d,`<div class="qty"><button type="button" class="btn sm" data-dev="${esc(d.id)}" data-setuju="1" aria-label="Setujui perangkat ${esc(d.label||devKode(d.id))}">Setujui</button>
+  <h3>Perangkat menunggu (${T.dev.length})</h3>${T.dev.length?hpDulu(T.dev).map(d=>vDev(d,`<div class="dev-aksi"><button type="button" class="btn sm" data-dev="${esc(d.id)}" data-setuju="1" aria-label="Setujui perangkat ${esc(d.label||devKode(d.id))}">Setujui</button>
     ${banyakCabang()?`<label class="small pilih-cabang">untuk cabang ${pilihCabang("sc-"+d.id,SC[d.id]||1,"Cabang untuk "+(d.label||devKode(d.id)))}</label>`:""}<button type="button" class="btn sm ghost" data-dev="${esc(d.id)}" data-setuju="0" aria-label="Tolak perangkat ${esc(d.label||devKode(d.id))}">Tolak</button></div>`)).join(""):(T.memuat?A.kerangka(1):`<p class="muted">Tidak ada perangkat menunggu.</p>`)}`}
 async function putusVoid(id,setuju){const T=P.set,n=T.void.find(x=>String(x.id)===String(id));if(!n)return;
   try{const r=await A.rpc("pos_void_decide",{p_req:Number(id),p_approve:setuju});
@@ -841,16 +841,23 @@ function vOpsiAtur(c){const os=c.options||[];
   <label for="op-harga">Harga tambahan (Rp)<input id="op-harga" inputmode="numeric" autocomplete="off" value="0"></label>
   <label class="cek"><input type="checkbox" id="op-satu" checked> Satu saja per grup</label>
   <button type="button" class="btn" id="op-tambah">Tambah pilihan</button></section>`}
-function vMenuAtur(c){return c.items.map(i=>`<section class="card"><div class="head"><h3>${esc(i.name)}${lencanaOff(i.active)}</h3>${toggle("data-item",i.id,i.active)}</div>
+// Harga yang berubah lebih dari 30% ditanya dulu: 28000 salah ketik jadi 2800 tidak langsung dipakai jualan.
+const hargaJauh=(lama,baru)=>lama>0&&Math.abs(baru-lama)>lama*.3;
+const tanyaHarga=v=>{const y=P.atur.yakin;return y&&y.harga===String(v.id)?y:null};
+const vTanyaHarga=(i,v)=>{const y=tanyaHarga(v);return y?`<div class="tebak" id="tanya-harga" role="alert"><p>${esc(i.name)} ${esc(v.name)}: ganti dari <b>${rp(v.price)}</b> jadi <b>${rp(y.baru)}</b>?</p><div class="cepat"><button type="button" data-ganti-harga="ya">Ya, ganti</button><button type="button" data-ganti-harga="tidak">Tidak jadi</button></div></div>`:""};
+const cocokCari=n=>n.toLowerCase().includes((P.atur.cari||"").trim().toLowerCase());
+function saringMenu(){let ada=false;document.querySelectorAll("[data-nama-menu]").forEach(e=>{e.hidden=!cocokCari(e.dataset.namaMenu);ada=ada||!e.hidden});$("cari-kosong").hidden=ada}
+function vMenuAtur(c){return (c.items.length>6?`<section class="card"><input id="cari-atur" type="search" autocomplete="off" placeholder="Cari menu..." aria-label="Cari menu untuk diubah" value="${esc(P.atur.cari||"")}"><p class="muted" id="cari-kosong" role="status"${c.items.some(i=>cocokCari(i.name))?" hidden":""}>Menu tidak ditemukan.</p></section>`:"")
+  +c.items.map(i=>`<section class="card" data-nama-menu="${esc(i.name)}"${c.items.length>6&&!cocokCari(i.name)?" hidden":""}><div class="head"><h3>${esc(i.name)}${lencanaOff(i.active)}</h3>${toggle("data-item",i.id,i.active)}</div>
   ${i.category?`<p class="small muted">${esc(i.category)}</p>`:""}
   ${"description" in i?`<label for="ds-${esc(i.id)}" class="small">Deskripsi di menu online <span class="muted">(kosongkan bila tidak perlu)</span></label>
   <div class="baris-atur"><input id="ds-${esc(i.id)}" maxlength="120" autocomplete="off" value="${esc(i.description||"")}" placeholder="mis. Teh susu kental, dikocok berbusa">
     <button type="button" class="btn sm" data-deskripsi="${esc(i.id)}" aria-label="Simpan deskripsi ${esc(i.name)}">Simpan</button></div>`:""}
   <div class="baris"><span class="small">Pilihan pesanan: <b>${i.has_options?"dipakai":"tidak"}</b></span><button type="button" class="btn sm ghost" data-item-opsi="${esc(i.id)}" data-pakai="${i.has_options?"0":"1"}">${i.has_options?"Jangan pakai":"Pakai pilihan"}</button></div>
   ${i.variants.map(v=>`<div class="baris-atur var"><span class="nama">${esc(v.name)}${lencanaOff(v.active)}</span>
-    <input id="hrg-${esc(v.id)}" inputmode="numeric" autocomplete="off" value="${esc(v.price)}" aria-label="Harga ${esc(i.name)} ${esc(v.name)}">
+    <input id="hrg-${esc(v.id)}" inputmode="numeric" autocomplete="off" value="${esc((tanyaHarga(v)||{baru:v.price}).baru)}" aria-label="Harga ${esc(i.name)} ${esc(v.name)}">
     <button type="button" class="btn sm" data-harga="${esc(v.id)}" aria-label="Simpan harga ${esc(i.name)} ${esc(v.name)}">Simpan</button>
-    ${toggle("data-var",v.id,v.active)}</div>`).join("")||`<p class="small muted">Belum ada ukuran.</p>`}
+    ${toggle("data-var",v.id,v.active)}</div>${vTanyaHarga(i,v)}`).join("")||`<p class="small muted">Belum ada ukuran.</p>`}
   <div class="baris-atur"><input id="vn-${esc(i.id)}" autocomplete="off" placeholder="Ukuran baru" aria-label="Nama ukuran baru ${esc(i.name)}">
     <input id="vh-${esc(i.id)}" inputmode="numeric" autocomplete="off" placeholder="Harga" aria-label="Harga ukuran baru ${esc(i.name)}">
     <button type="button" class="btn sm ghost" data-tambah-var="${esc(i.id)}" aria-label="Tambah ukuran ${esc(i.name)}">Tambah</button></div></section>`).join("")
@@ -1115,7 +1122,12 @@ function bindAtur(){const G=P.atur;
   klik("[data-metode]",b=>simpan("pos_method_save",{id:Number(b.dataset.metode),active:b.dataset.aktif==="1"}));
   klik("[data-diskon]",b=>simpan("pos_discount_save",{id:Number(b.dataset.diskon),active:b.dataset.aktif==="1"}));
   klik("[data-harga]",b=>{const v=nilai("hrg-"+b.dataset.harga);if(v===""||digit(v)===""){G.galat="Harga harus berupa angka.";A.render();return}
-    simpan("pos_variant_save",{id:Number(b.dataset.harga),price:Number(digit(v))},"Harga tersimpan.")});
+    const id=b.dataset.harga,baru=Number(digit(v)),lama=G.cat.items.flatMap(i=>i.variants).find(x=>String(x.id)===id);
+    if(lama&&hargaJauh(lama.price,baru)){G.galat="";G.yakin={harga:id,baru};A.render();return}
+    G.yakin=null;simpan("pos_variant_save",{id:Number(id),price:baru},"Harga tersimpan.")});
+  const ca=$("cari-atur");if(ca)ca.oninput=()=>{G.cari=ca.value;saringMenu()};
+  klik("[data-ganti-harga]",b=>{const y=G.yakin;G.yakin=null;if(b.dataset.gantiHarga!=="ya"||!y){A.render();return}
+    b.disabled=true;simpan("pos_variant_save",{id:Number(y.harga),price:y.baru},"Harga tersimpan.")});
   klik("[data-tambah-var]",b=>{const n=nilai("vn-"+b.dataset.tambahVar),h=digit(nilai("vh-"+b.dataset.tambahVar));
     if(!n||h===""){G.galat="Isi nama ukuran dan harganya.";A.render();return}
     simpan("pos_variant_save",{item_id:Number(b.dataset.tambahVar),name:n,price:Number(h)},"Ukuran ditambah.")});

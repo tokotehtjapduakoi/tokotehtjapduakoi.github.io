@@ -88,3 +88,11 @@ def test_member_tidak_bisa_menulis_cap_sendiri(db):
         db.sql(f"insert into kk_cap_log(member_id, hari, nota) values ('{m['sub']}', current_date, 'X')", sebagai=m)
     with pytest.raises(SqlError):
         db.sql("select kk__cap_klaim()", sebagai=m)
+
+
+def test_kelas_baru_tidak_menyembunyikan_cap():
+    """25 Des: aturan .baru milik label gacha pernah membuat cap baru tak terlihat (opacity 0)."""
+    import pathlib
+    import re
+    css = (pathlib.Path(__file__).parents[1] / "kolam" / "kolam.css").read_text(encoding="utf-8")
+    assert not re.search(r"(^|[,}])\s*\.baru\s*[{,]", css, re.M)

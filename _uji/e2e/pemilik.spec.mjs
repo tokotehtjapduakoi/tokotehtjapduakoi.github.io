@@ -85,6 +85,46 @@ test("void: Tolak butuh dua ketuk dan nota tetap lunas", () => lingkungan(async 
   await context.close();
 }));
 
+test("harga berubah jauh ditanya dulu, baru tersimpan setelah Ya", () => lingkungan(async ({ server, browser, sql }) => {
+  const { context, page } = await pemilikMasuk(browser, server);
+  await tab(page, "Atur").click();
+  const isi = page.getByLabel("Harga Teh Tarik 14 oz", { exact: true }), simpan = page.getByRole("button", { name: "Simpan harga Teh Tarik 14 oz" });
+  const harga = async () => (await sql.query("select v.price from pos_variants v join pos_items i on i.id = v.item_id where i.name = 'Teh Tarik' and v.name = '14 oz'")).rows[0].price;
+  await isi.fill("1500");
+  await simpan.click();
+  await page.locator("#tanya-harga", { hasText: "Rp15.000 jadi Rp1.500" }).waitFor();
+  assert.equal(await harga(), 15000);
+  await page.getByRole("button", { name: "Tidak jadi" }).click();
+  assert.equal(await isi.inputValue(), "15000");
+  await isi.fill("25000");
+  await simpan.click();
+  await page.getByRole("button", { name: "Ya, ganti" }).click();
+  await tungguHalaman(page, () => document.querySelector("#toast").textContent === "Harga tersimpan.");
+  assert.equal(await harga(), 25000);
+  assert.equal(await page.locator("#tanya-harga").count(), 0);
+  await context.close();
+}));
+
+test("Atur > Menu: kotak cari menyaring kartu dan tetap setelah harga disimpan", () => lingkungan(async ({ server, browser }) => {
+  // kotak cari baru muncul bila menu lebih dari 6
+  for (let i = 1; i <= 7; i++) await rpcSebagai(server, "pemilik@uji.id", "pos_item_save", { p: { name: `Menu Uji ${i}`, category: "Uji" } });
+  const { context, page } = await pemilikMasuk(browser, server);
+  await tab(page, "Atur").click();
+  const cari = page.getByLabel("Cari menu untuk diubah"), milo = page.locator('[data-nama-menu="Milo Tarik"]'), harga = page.getByLabel("Harga Teh Tarik 14 oz", { exact: true });
+  await cari.fill("teh tarik");
+  await milo.waitFor({ state: "hidden" });
+  await harga.fill("16000");
+  await page.getByRole("button", { name: "Simpan harga Teh Tarik 14 oz" }).click();
+  await tungguHalaman(page, () => document.querySelector("#toast").textContent === "Harga tersimpan.");
+  assert.equal(await cari.inputValue(), "teh tarik");
+  assert.equal(await milo.isVisible(), false);
+  await cari.fill("zzz");
+  await page.getByText("Menu tidak ditemukan.").waitFor();
+  await cari.fill("");
+  await milo.waitFor();
+  await context.close();
+}));
+
 test("ubah harga tercatat", () => lingkungan(async ({ server, browser, sql }) => {
   const { context, page } = await pemilikMasuk(browser, server);
   await tab(page, "Atur").click();
