@@ -25,16 +25,25 @@
     a.unshift({ id: id, t: Date.now() }); simpan("kk_game_terakhir", a.slice(0, 6));
   }
 
+  /* Game yang mejanya tidak muat sekaligus dengan kepala halaman di layar pendek menggulir ke mejanya sendiri lewat paskan(f).
+     f selalu dihitung dari atas halaman, dan dijalankan ulang sesudah pengamat di bawah mengembalikan layar ke atas,
+     supaya tombol main tidak tertinggal di bawah layar (dari lobi) dan meja tidak tertinggal di atas layar (Main lagi). */
+  var pasMeja = null;
+  function paskan(f) { g.scrollTo(0, 0); f(); pasMeja = f; setTimeout(function () { if (pasMeja === f) pasMeja = null; }, 0); }
+
   /* ---------- lobi diganti layar main: kembali ke atas ---------- */
   // Lobi yang panjang digulir pemain untuk mencapai tombol; tanpa ini papan terbuka dalam keadaan tergulir di layar kecil.
   (function () {
-    var wadah = doc.getElementById("app"), adaLobi = false;
+    var wadah = doc.getElementById("app"), adaLobi = false, adaHasil = false;
     if (!wadah || !g.MutationObserver) return;
-    new g.MutationObserver(function () {
-      var lobi = !!wadah.querySelector(".gm-lobi");
-      if (adaLobi && !lobi) g.scrollTo(0, 0);
-      adaLobi = lobi;
-    }).observe(wadah, { childList: true });
+    /* kartu hasil hilang (Main lagi) juga kembali ke atas: di layar kecil permainan baru dulu terbuka masih tergulir */
+    function periksa() {
+      var lobi = !!wadah.querySelector(".gm-lobi"), hasil = !!wadah.querySelector(".gm-hasil:not([hidden])");
+      if ((adaLobi && !lobi) || (adaHasil && !hasil)) { g.scrollTo(0, 0); if (pasMeja) pasMeja(); }
+      adaLobi = lobi; adaHasil = hasil;
+    }
+    new g.MutationObserver(periksa).observe(wadah, { childList: true });
+    new g.MutationObserver(periksa).observe(wadah, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
   })();
 
   /* ---------- bunyi + getar (pola kolam/mahjong/rasa.js) ---------- */
@@ -225,6 +234,6 @@
   }
 
   tandaiRingan();
-  g.GameRangka = { HADIAH: HADIAH, ringan: ringan, muat: muat, simpan: simpan, hapus: hapus, catat: catat, gerbang: gerbang, juara: juara, Bunyi: Bunyi, kepala: kepala,
+  g.GameRangka = { paskan: paskan, HADIAH: HADIAH, ringan: ringan, muat: muat, simpan: simpan, hapus: hapus, catat: catat, gerbang: gerbang, juara: juara, Bunyi: Bunyi, kepala: kepala,
     umumkan: umumkan, tutorial: tutorial, tanya: tanya, rayakan: rayakan, el: el };
 })(window);

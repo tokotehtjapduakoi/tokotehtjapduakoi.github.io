@@ -4,8 +4,9 @@
   "use strict";
   var R = window.GameRangka, I = window.CangkulanInti, app = document.getElementById("app");
   var GSK = window.GameSetKartu, KOS = window.GameKosmetik, Kos = KOS.buat({ ket: "Arena mengganti tampilan meja. Set kartu mengganti gambar kartunya, sama di Cangkulan, Jendral, dan Solitaire. Efek gerak membuat permainan lebih ramai. Semuanya tampilan saja, tidak membantu menang, dan terbuka dari cap belanja di Toko Teh Tjap Dua Koi.", hias: ".ck-bingkai",
-    grup: [{ kunci: "ck-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }, GSK.GRUP], efek: { kunci: "ck-efek", daftar: KOS.EFEK } });
-  var JUDUL = "Cangkulan", K_SIMPAN = "ck-simpan", K_REKOR = "ck-rekor", K_TUTOR = "ck-tutor", K_ATUR = "ck-atur";
+    grup: [{ kunci: "cgk-arena", awalan: "gm-a-", sebutan: "Arena", daftar: KOS.ARENA, contoh: KOS.contohArena }, GSK.GRUP], efek: { kunci: "cgk-efek", daftar: KOS.EFEK } });
+  /* kunci simpanan berawalan cgk-: awalan ck- milik Congklak, dulu dua game ini saling menimpa simpanan, rekor, dan tutor */
+  var JUDUL = "Cangkulan", K_SIMPAN = "cgk-simpan", K_REKOR = "cgk-rekor", K_TUTOR = "cgk-tutor", K_ATUR = "cgk-atur";
   var LEVEL = { mudah: "Mudah", sedang: "Sedang", sulit: "Sulit" };
   var HURUF = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"], NILAI = ["As", "2", "3", "4", "5", "6", "7", "8", "9", "10", "Jack", "Ratu", "Raja"];
   var HIAS = { 10: "cangkir", 11: "teko", 12: "lampion" };
@@ -118,7 +119,7 @@
     elMeja = id("ck-meja"); elTangan = id("ck-tangan"); elTumpuk = id("ck-tumpuk"); elKursi = [].slice.call(app.querySelectorAll(".ck-kursi"));
     s.meja.forEach(function (x) { taruhKartu(x.p, x.c, baru); });
     R.catat("cangkulan"); segar();
-    if (id("ck-sisi").getBoundingClientRect().bottom > innerHeight) id("ck-mainan").scrollIntoView({ block: "start" });
+    R.paskan(function () { if (id("ck-sisi") && id("ck-sisi").getBoundingClientRect().bottom > innerHeight) id("ck-mainan").scrollIntoView({ block: "start" }); });
     var tanda = sesi; tunggu(baru && gerak() ? bagikan() : 0).then(function () { if (tanda === sesi) proses(); });
   }
   // Kartu dibagikan: punggung kartu terlempar ke tiap kursi, kartumu mendarat satu-satu.
