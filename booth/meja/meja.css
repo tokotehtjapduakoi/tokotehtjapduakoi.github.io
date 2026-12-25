@@ -13,6 +13,7 @@
 .baris .tombol{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .cek-list{border-color:var(--marun)}
 .kertas{display:flex;gap:8px;border:0;padding:0;margin:0;flex-wrap:wrap;align-items:center}
+.kertas .btn{flex:1 1 56px;width:auto;padding:0 8px}
 .kertas legend{padding:0 0 6px;font-weight:600}
 h1,h2{text-wrap:balance}
 @media(min-width:900px){.app.dua{max-width:1040px;grid-template-columns:1fr 1fr;align-items:start}.app.dua>.head,.app.dua>.penuh{grid-column:1/-1}}

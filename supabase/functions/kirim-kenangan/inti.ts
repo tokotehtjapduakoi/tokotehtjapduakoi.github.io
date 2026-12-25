@@ -4,7 +4,7 @@ export type Surat = { dari: string; ke: string; subjek: string; html: string; te
 export type Lampiran = { nama: string; tipe: string; isi: Uint8Array };
 export const CID = "foto-kalian@koi.dkandco.id"; // pratinjau foto di isi surat
 type Ikut = { foto: boolean; tampil?: boolean; video: "" | "lampir" | "tautan" }; // apa yang benar-benar terlampir; teks email mengikuti ini
-export type Deps = { env: (k: string) => string; db: (auth: string) => Db; kirim: (m: Surat) => Promise<void>; log?: (s: string) => void; ambil?: typeof fetch; sesudah?: () => void };
+export type Deps = { env: (k: string) => string; db: (auth: string) => Db; kirim: (m: Surat) => Promise<void>; log?: (s: string) => void; ambil?: typeof fetch; sesudah?: () => void; belakang?: (p: Promise<unknown>) => void };
 
 const ASAL = ["https://koi.dkandco.id", "https://tokotehtjapduakoi.github.io"];
 const NAMA = "Toko Teh Tjap Dua Koi";
@@ -111,20 +111,32 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
   const email = String(b?.email ?? "").trim().toLowerCase(), token = String(b?.token ?? "");
   if (email.length > 254 || !EMAIL.test(email)) return jawab(req, { ok: false, galat: "email" }, 400);
   if (!/^[0-9a-f]{32}$/.test(token)) return jawab(req, { ok: false, galat: "foto" }, 404);
-  const db = d.db(auth), { data: c, error } = await db.rpc(b?.hp === true ? "booth_email_tamu" : "booth_email_catat", { p_token: token }); // hp = tamu dari halaman QR
+  const db = d.db(auth), p_sidik = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token + "\n" + email))), (x) => x.toString(16).padStart(2, "0")).join("");
+  if (b?.cek === true) { // halaman bertanya hasil kiriman yang berjalan di belakang; tidak pernah mengirim
+    const { data: s, error: e } = await db.rpc("booth_email_status", { p_token: token, p_sidik });
+    return e ? jawab(req, { ok: false }, 503) : jawab(req, { ok: true, status: s?.status ?? "gagal", terlampir: s?.terlampir === true });
+  }
+  const { data: c, error } = await db.rpc("booth_email_mulai", { p_token: token, p_sidik, p_tamu: b?.hp === true }); // hp = tamu dari halaman QR
   if (error || !c) { d.log?.("kirim-kenangan: ditolak database"); return jawab(req, { ok: false, galat: "foto" }, 404); }
+  if (c.aksi === "jalan") return jawab(req, { ok: true, status: "jalan" }); // foto + alamat yang sama masih dikirim: tidak dobel
+  if (c.aksi === "sudah") return jawab(req, { ok: true, status: "terkirim", terlampir: c.terlampir === true });
   if (!c.boleh) return jawab(req, { ok: false, galat: "batas" }, 429);
-  try {
+  const selesai = async (p_ok: boolean, p_terlampir: boolean) => { for (let i = 0; i < 2; i++) try { if (!(await db.rpc("booth_email_selesai", { p_token: token, p_sidik, p_ok, p_terlampir })).error) return; } catch { /* dicoba sekali lagi */ } };
+  const kerja = async (): Promise<Response> => { try {
     const { lampiran, ikut, gambar } = await berkas(d, db, token), surat = (i?: Ikut) => ({ dari: `${NAMA} <${d.env("GMAIL_USER")}>`, ke: email, ...isi(token, c.habis, b?.lang === "en", b?.tampil === true, i) });
     try { await d.kirim({ ...surat(ikut), lampiran, gambar }); }
     catch (err) { // hanya "terlalu besar" (552/523) yang diulang tanpa lampiran; galat lain bisa berarti suratnya sudah terkirim
       if (!lampiran.length || !/^SMTP (552|523)\b/.test(String((err as Error)?.message))) throw err;
       ikut.foto = false; await d.kirim(surat());
     }
+    await selesai(true, ikut.foto);
     try { d.sesudah?.(); } catch { /* suratnya sudah sampai; penghapusan salinan diulang tiap jam */ }
     return jawab(req, { ok: true, terlampir: ikut.foto });
   } catch (err) {
     d.log?.("kirim-kenangan: gagal " + String((err as Error)?.message ?? err).replace(/[^\s@]+@[^\s@]+/g, "***@***").replace(/[0-9a-f]{32}/g, "***").slice(0, 200));
+    await selesai(false, false);
     return jawab(req, { ok: false, galat: "kirim" }, 502);
-  }
+  } };
+  if (b?.antre === true && d.belakang) { d.belakang(kerja()); return jawab(req, { ok: true, status: "jalan" }); } // dijawab segera: Gmail butuh ±1 menit untuk berkas besar
+  return await kerja(); // halaman lama yang masih tersimpan di HP
 }

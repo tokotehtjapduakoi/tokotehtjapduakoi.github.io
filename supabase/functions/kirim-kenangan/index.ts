@@ -30,6 +30,7 @@ Deno.serve((req) => {
       } finally { clearTimeout(macet); try { c?.close(); } catch { /* sudah tutup */ } }
     },
     sesudah: () => EdgeRuntime.waitUntil(bersihkan()), // di belakang: tamu tidak menunggu, dan gagal menghapus tidak menggagalkan kiriman
+    belakang: (p) => EdgeRuntime.waitUntil(p), // surat dikirim sesudah HP dijawab
     log: (s) => console.log(s),
   });
 });

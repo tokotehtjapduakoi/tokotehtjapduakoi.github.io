@@ -13,14 +13,14 @@ const sbg = async (uid, s, a) => { await q(`select set_config('request.jwt.claim
 const BIT = (mm = 80, t = 10) => Buffer.alloc((mm === 80 ? 72 : 48) * t, 170).toString('base64')
 const sesi = async (dev = A, status = 'done', layout = 'receipt', uid = IPAD) => (await q(`insert into booth_sessions(device, started_by, layout, status, finished_at) values ($1,$2,$3,$4,now()) returning id`, [dev, uid, layout, status]))[0].id
 const kirim = (s, { dev = A, uid = IPAD, tiket = null, mm = 80, t = 10, bit } = {}) => sbg(uid, 'select booth_antre_kirim($1,$2,$3,$4,$5,$6)', [dev, s, tiket, mm, t, bit ?? BIT(mm, t)])
-const meja = (alat = M1, { mm = 80, rebut = false, uid = KASIR, cabang = null } = {}) => sbg(uid, 'select booth_antre_meja($1,$2,$3,$4)', [alat, cabang, mm, rebut])
+const meja = (alat = M1, { mm = 80, rebut = false, uid = KASIR, cabang = null, no } = {}) => no ? sbg(uid, 'select booth_antre_meja($1,$2,$3,$4,$5)', [alat, cabang, mm, rebut, no]) : sbg(uid, 'select booth_antre_meja($1,$2,$3,$4)', [alat, cabang, mm, rebut])
 const ambil = (alat = M1, { mm = 80, uid = KASIR } = {}) => sbg(uid, 'select booth_antre_ambil($1,null,$2)', [alat, mm])
 const tandai = (id, h, { alat = M1, uid = KASIR, n = null } = {}) => sbg(uid, 'select booth_antre_tandai($1,$2,$3,$4)', [alat, id, h, n])
 const status = async id => (await q('select status from booth_antre where id=$1', [id]))[0].status
 
 before(async () => {
   db = new PGlite({ extensions: { pgcrypto } })
-  for (const f of ['_uji/supabase_tiruan.sql', 'kolam/setup.sql', 'kasir/setup.sql', 'booth/setup.sql', 'booth/paket-struk.sql', 'booth/tambah-cetak.sql', 'kasir/cabang-c1.sql', 'booth/antrean-cetak.sql', 'booth/antrean-cetak.sql']) await db.exec(baca(f))
+  for (const f of ['_uji/supabase_tiruan.sql', 'kolam/setup.sql', 'kasir/setup.sql', 'booth/setup.sql', 'booth/paket-struk.sql', 'booth/tambah-cetak.sql', 'kasir/cabang-c1.sql', 'booth/antrean-cetak.sql', 'booth/antrean-cetak.sql', 'booth/antrean-printer.sql', 'booth/antrean-printer.sql']) await db.exec(baca(f))
   for (const [u, p] of [[PEMILIK, 'pemilik'], [KASIR, 'kasir'], [IPAD, 'kasir'], [LAIN, 'kasir'], [TAMU, null]]) {
     await q('insert into auth.users(id, email) values ($1, $2)', [u, u[0] + '@uji.id']); if (p) await q('insert into kk_staff(user_id, role, name) values ($1, $2, $3)', [u, p, p + u[0]])
   }
@@ -104,6 +104,41 @@ test('batal, sisa lembar, dan gambar lama dihapus', async () => {
   assert.equal((await q('select bit is null x from booth_antre where id=$1', [t.id]))[0].x, true); await assert.rejects(tandai(t.id, 'ulang'), /Kasir/)
   const x = await kirim(await sesi()); await q('update booth_antre set lembar = 3 where id=$1', [x.id]); await tandai(x.id, 'batal'); await tandai(x.id, 'ulang', { n: 2 }); assert.equal((await q('select sisa from booth_antre where id=$1', [x.id]))[0].sisa, 2)
   await tandai(x.id, 'batal'); await assert.rejects(tandai(x.id, 'ulang', { n: 4 }), /Jumlah lembar/)
+})
+test('dua printer: struk terbagi, tidak ada yang dobel, tamu tahu ambil di printer mana', async () => {
+  const id = []; for (let i = 0; i < 9; i++) id.push((await kirim(await sesi())).id)
+  assert.equal((await meja(M1, { no: 1 })).jaga, true); const d = await meja(M2, { no: 2 }); assert.equal(d.jaga, true); assert.deepEqual(d.printer, [{ no: 1, saya: false }, { no: 2, saya: true }])
+  const keluar = [[], []]; let a = await ambil(M1), b = await ambil(M2); assert.notEqual(a.id, b.id)
+  assert.deepEqual([await status(a.id), await status(b.id)], ['diambil', 'diambil']) // yang satu mengambil tidak mengganggu yang lain
+  const s = async x => (await sbg(IPAD, 'select booth_antre_status($1,$2)', [A, x])).printer; assert.deepEqual([await s(a.id), await s(b.id), await s(id[8])], [1, 2, null])
+  while (a || b) { if (a) { keluar[0].push(a.id); await tandai(a.id, 'selesai'); a = await ambil(M1) } for (let i = 0; i < 2 && b; i++) { keluar[1].push(b.id); await tandai(b.id, 'selesai', { alat: M2 }); b = await ambil(M2) } }
+  assert.ok(keluar[0].length && keluar[1].length > keluar[0].length); assert.deepEqual(keluar.flat().sort(), id.sort()) // yang cepat dapat lebih banyak
+})
+test('satu printer mati di tengah: struknya masuk "cek", printer lain tetap jalan', async () => {
+  const x = await kirim(await sesi()), y = await kirim(await sesi()); await meja(M1, { no: 1 }); await meja(M2, { no: 2 }); await ambil(M2)
+  await db.exec(`update booth_meja set dilihat = now() - interval '3 minutes' where no = 2; update booth_antre set diambil_pada = now() - interval '3 minutes' where printer = 2`)
+  const d = await meja(M1, { no: 1 }); assert.equal(await status(x.id), 'cek'); assert.deepEqual(d.daftar.find(z => z.id === x.id).printer, 2); assert.equal((await ambil(M1)).id, y.id)
+  await meja(M1, { no: 1 }); assert.equal(await status(y.id), 'diambil') // yang sedang dicetak tidak ikut dianggap putus
+})
+test('nomor printer: satu alat satu nomor, nomor terpakai ditolak kecuali diambil alih, di luar 1-4 ditolak', async () => {
+  await meja(M1, { no: 1 }); assert.equal((await meja(M2, { no: 1 })).jaga, false); assert.equal((await meja(M2, { no: 2 })).jaga, true)
+  assert.equal((await meja(M1, { no: 3 })).jaga, true); assert.deepEqual((await q('select no from booth_meja order by no')).map(x => x.no), [2, 3])
+  for (const no of [0, 5].filter(Boolean).concat(-1)) await assert.rejects(meja(M1, { no }), /tidak sah/)
+})
+test('Epson 4R: foto asli dari penyimpanan, dua printer berbagi, struk tidak tercampur, foto yang dicabut tidak keluar', async () => {
+  const foto = async (layout = 'strip3') => { const s = await sesi(A, 'done', layout); await q(`insert into booth_memories(session_id, token_hash, photo_path, photo_sig, layout, expires_at) values ($1::uuid, md5($1::text) || md5($1::text), $1::text || '/photo.jpg', 'r2', $2, now() + interval '4 days')`, [s, layout]); return s }
+  const k = (s, o = {}) => sbg(IPAD, 'select booth_antre_kirim($1,$2,$3,102,null,null)', [A, s, null])
+  await assert.rejects(k(await sesi(A, 'done', 'single')), /belum sampai/); await assert.rejects(k(await sesi()), /Sesi foto/); await assert.rejects(kirim(await foto()), /Sesi foto/)
+  const s = [await foto(), await foto('single'), await foto()], id = []; for (const x of s) id.push((await k(x)).id); assert.equal((await k(s[0])).id, id[0])
+  const st = await kirim(await sesi()); assert.equal(await status(id[0]), 'menunggu') // kiriman struk tidak membatalkan antrean foto
+  await meja(M1, { mm: 102, no: 1 }); const d = await meja(M2, { mm: 102, no: 2 }); assert.equal(d.lain, 1); assert.equal(d.daftar.length, 3); assert.equal((await meja('33'.repeat(16), { no: 1 })).lain_foto, 3)
+  const a = await ambil(M1, { mm: 102 }), b = await ambil(M2, { mm: 102 }); assert.deepEqual([a.id, b.id], [id[0], id[1]]); assert.deepEqual([a.foto, a.layout, a.r2, a.lembar, a.bit], [s[0] + '/photo.jpg', 'strip3', true, 1, undefined])
+  await tandai(a.id, 'selesai'); await q('update booth_memories set revoked_at = now() where session_id = $1', [s[2]]); const c = await ambil(M1, { mm: 102 }); assert.equal(c.id, id[2]); assert.equal(c.foto, null); await tandai(c.id, 'cek')
+  await tandai(a.id, 'ulang'); assert.equal(await status(a.id), 'menunggu'); await q(`update booth_antre set dibuat = now() - interval '25 hours' where id = $1`, [a.id]); await kirim(await sesi()); assert.equal(await status(a.id), 'batal'); await assert.rejects(tandai(a.id, 'ulang'), /Kasir/)
+  assert.equal(await status(st.id), 'menunggu')
+})
+test('batal printer: kembali satu printer per ukuran', async () => {
+  await db.exec(baca('booth/antrean-printer-batal.sql')); const x = await kirim(await sesi()); assert.equal((await meja(M1)).jaga, true); assert.equal((await meja(M2)).jaga, false); assert.equal((await ambil(M1)).id, x.id)
 })
 test('batal pasang: tabel dan fungsi hilang, booth lama utuh', async () => {
   await db.exec(baca('booth/antrean-cetak-batal.sql')); assert.equal((await q(`select count(*)::int n from pg_proc where proname ~ '^booth_(_)?antre'`))[0].n, 0)
