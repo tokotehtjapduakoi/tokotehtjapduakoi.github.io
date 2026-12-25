@@ -1315,3 +1315,21 @@ html.ringan .links .card.is-buka .card__panah { animation: none; }
 .papan__cuaca:empty ~ .papan__kata { margin-top: 0; border-top: 0; }
 .papan__kata svg { flex: none; width: 50px; height: 42px; margin-left: auto; fill: none; stroke: #F3EEE2; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
 .papan-kapur .papan__judul { padding-right: 10px; }
+
+/* ============ 26 Des: iPad rebah & laptop. Merek di kiri, tombol di kanan supaya terlihat tanpa menggulir. HP dan iPad tegak tidak berubah. ============ */
+@media (min-width: 1000px) and (min-height: 600px) {
+  main.wrap { max-width: 1032px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; align-items: start; }
+  main.wrap > * { grid-column: 1 / -1; min-width: 0; }
+  main.wrap > .brand { grid-column: 1; grid-row: 1 / 4; }
+  main.wrap > .links--bio { grid-column: 2; grid-row: 1; margin-top: 44px; gap: 16px; }
+  main.wrap > .papan-kapur { grid-column: 2; grid-row: 2; width: min(360px, 100%); margin: 58px auto 0; }
+  main.wrap > .sapa { grid-column: 2; grid-row: 3; font-size: 1.1rem; }
+  .links--bio .card { min-height: 84px; padding: 12px 20px; gap: 16px; }
+  .links--bio .card--utama { min-height: 108px; }
+  .links--bio .card__ikon { width: 52px; height: 52px; }
+  .links--bio .card__ikon svg { width: 28px; height: 28px; }
+  .links--bio .card__judul { font-size: 1.45rem; }
+  .links--bio .card--utama .card__judul { font-size: 1.8rem; }
+  .links--bio .card__sub { font-size: 1.05rem; }
+  .links--bio .card--sosial .card__judul { font-size: 1.1rem; }
+}
