@@ -84,7 +84,11 @@ test("kiosk: kru masuk, iPad disetujui, pelanggan foto struk, QR membuka kenanga
   });
   await langkah(page, "simpan", async () => {
     assert.equal(await page.locator("[data-filter]").count(), 2); // hanya Asli + hitam putih (pemilik 6 Des)
+    // Pengaturan dilipat (pemilik 26 Des: "Oke naik"); tamu membukanya dulu, dan lipatan tetap terbuka sesudah memilih.
+    await page.getByText("Warna & cahaya").click();
     await page.getByRole("button", { name: "Monokrom" }).click();
+    assert.equal(await page.getByRole("button", { name: "Monokrom" }).isVisible(), true);
+    await page.getByText("Tambah tulisan & tanggal").click();
     await page.getByLabel("Tulisan di foto (boleh kosong)").fill("Uji Booth");
     await page.getByRole("button", { name: "Jadikan kenangan" }).click();
     await page.getByRole("heading", { name: "Kenangan kalian siap" }).waitFor({ timeout: 100000 });
