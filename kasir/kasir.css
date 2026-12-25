@@ -593,3 +593,13 @@ details[open]:not(.grup)>summary::after{transform:rotate(180deg)}
 .kaki.lekat .btn{flex:1;width:auto;min-height:52px}
 body.ada-tab:has(.kaki.lekat) .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 164px)}
 @media (orientation:landscape) and (max-height:500px){.kaki.lekat{position:static}body.ada-tab:has(.kaki.lekat) .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 56px)}}
+/* Perpanjang malam ini (tab Setujui) + baris jam untuk kru */
+.malam-kru label.cek{min-height:44px;border-bottom:1px solid var(--line);font-size:15px;color:var(--ink)}
+.malam-kru input{width:22px;height:22px;flex:none;accent-color:var(--hijau)}
+.malam-jam{margin-left:auto;text-align:right;color:var(--muted)}.malam-jam b{color:var(--ink)}
+.malam-pilih{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.malam-pilih button{min-height:48px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:600 16px var(--f-body);font-variant-numeric:tabular-nums;cursor:pointer}
+.malam-pilih button[aria-pressed="true"]{border-color:var(--hijau);background:var(--hijau);color:#fff}
+.malam-pilih button:disabled{opacity:.5}
+#malam-kabar:empty{display:none}
+.malam-kru-info{margin:0 0 10px;padding:10px 14px;border:1.5px solid var(--emas);border-radius:12px;background:var(--paper);color:var(--ink);font-size:15px}
