@@ -18,6 +18,12 @@ test("tanpa kartu: tanpa kupon; nota terlalu panjang/kosong kembali ke desain te
   assert.doesNotMatch(svgKertas({ ...B, tarikan: 0 }).svg, /TARIKAN|KODE/);
   assert.equal(svgKertas({ ...B, baris: Array(MAKS_BARIS + 1).fill(B.baris[0]) }), null); assert.equal(svgKertas({ ...B, baris: [] }), null);
 });
+test("foto pesanan: cup sesuai jumlah dan jenis, lebih dari 5 jadi stiker, tanpa minuman tanpa foto; tanpa lapisan opacity", () => {
+  const { svg } = svgKertas(B); assert.match(svg, /Punya Rina, jangan ketuker!/); assert.equal(svg.match(/<image/g).length - svgKertas({ ...B, baris: B.baris.map((l) => ({ ...l, qty: 1 })) }).svg.match(/<image/g).length, 2);
+  assert.match(svgKertas({ ...B, baris: [{ ...B.baris[0], qty: 999 }] }).svg, />\+94</); assert.match(svgKertas({ ...B, nama: "" }).svg, /Punyamu, jangan/);
+  assert.doesNotMatch(svgKertas({ ...B, baris: [{ qty: 1, item: "ROTI BEEF", varian: "", harga: 8000 }] }).svg, /ketuker/);
+  assert.doesNotMatch(svg, /[^-]opacity=/); assert.doesNotMatch(svg, /NaN|undefined/);
+});
 test("jatah CPU: dua nota kecil muat, nota ketiga atau sesudah nota besar pakai teks", () => {
   assert.ok(cukupJatah(0, MAKS_BARIS)); assert.ok(cukupJatah(700, 2)); assert.ok(!cukupJatah(1200, 1)); assert.ok(!cukupJatah(1000, 2));
 });
