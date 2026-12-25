@@ -84,3 +84,14 @@
 .gm-ringan .gm-hasil::before{animation:none}
 @media (prefers-reduced-motion:reduce){.gm-hasil::before{animation:none}}
 @media (orientation:landscape) and (max-height:480px){.gm::after{display:none}}
+
+/* Tablet (iPad dan sejenisnya): seluruh game dibesarkan utuh supaya papan dan tombol mengisi layar, bukan kolom HP kecil di tengah.
+   shortcut: tiga anak tangga tetap, bukan hitungan per layar; tambah anak tangga bila ada tablet yang masih longgar atau terpotong. */
+@media (orientation:portrait) and (min-width:700px) and (min-height:900px){.gm,.gm-dialog{zoom:1.4}}
+@media (orientation:portrait) and (min-width:1000px) and (min-height:1300px){.gm,.gm-dialog{zoom:1.8}}
+/* Tablet rebah: memakai susunan "papan di kiri, tombol di kanan" milik tiap game (lihat aturan rebah di css game), wadahnya dilebarkan */
+@media (orientation:landscape) and (min-width:900px) and (min-height:521px){body .gm.app{max-width:min(96vw,1240px)}}
+/* Game kartu dan meja yang ukurannya dipatok piksel: di tablet rebah dibesarkan utuh supaya tidak tinggal di pojok atas */
+@media (orientation:landscape) and (min-width:900px) and (min-height:700px){:is(.gm-cangkulan,.gm-gaple,.gm-jendral,.gm-kedai,.gm-congklak,.gm-sudoku,.gm-juragan,.gm-penyusup) :is(.gm,.gm-dialog){zoom:1.5}}
+/* dua papan ini lebarnya dihitung dari tinggi layar; sesudah dibesarkan 1,5 kali hitungannya ikut disesuaikan supaya tidak terpotong */
+@media (orientation:landscape) and (min-width:900px) and (min-height:700px){body.gm-sudoku .sd-bingkai{width:calc(66dvh - 110px)}body.gm-juragan .jm-bingkai{width:min(calc(60dvh - 100px),46vw)}}

@@ -130,7 +130,7 @@
 .gm-tutor-gambar .tu-bidik{fill:none;stroke:#FFD866;stroke-width:4;stroke-linecap:round}
 
 /* HP diputar: papan besar di kiri, sisanya di kanan */
-@media (orientation:landscape) and (max-height:520px){
+@media (orientation:landscape) and (max-height:520px),(orientation:landscape) and (min-width:900px) and (min-height:521px){
   .gm-perang .app{max-width:900px}
   .prk-meja{grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start;grid-template-rows:auto auto auto auto 1fr}
   #prk-besar{grid-column:1;grid-row:1 / 7;width:calc(100dvh - 24px);max-width:none;margin:0}

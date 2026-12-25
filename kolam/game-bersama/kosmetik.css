@@ -106,3 +106,8 @@
 @keyframes gm-p-jatuh{to{transform:translateY(112vh) rotate(var(--p))}}
 .gm-ringan .gm-pesta{display:none}
 @media (prefers-reduced-motion:reduce){.gm-pesta{display:none}}
+/* Jendela Tampilan di HP kecil: gambar contoh dikecilkan dan gembok turun ke bawahnya supaya teks dapat lebar; Tutup selalu terjangkau */
+@media (max-width:360px){.gm-kos-daftar .btn{grid-template-columns:48px minmax(0,1fr);gap:6px 10px}.gm-kos-contoh{width:48px;height:48px}.gm-kos-daftar .btn>.gm-kos-teks{grid-column:2;grid-row:1 / span 2}.gm-kos-daftar .btn>:nth-child(3):not(.gm-kos-teks){grid-column:1;grid-row:2;justify-self:center}}
+.gm-kos .gm-dialog-aksi{position:sticky;bottom:0;z-index:2;background:var(--paper);padding-block:10px;margin-bottom:-10px}
+/* kartu hasil di atas hujan perayaan, supaya "Main lagi" langsung terbaca */
+.gm-hasil:not([hidden]){z-index:7}

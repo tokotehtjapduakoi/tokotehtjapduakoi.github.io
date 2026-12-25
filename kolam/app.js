@@ -483,6 +483,8 @@ function vAjak(){const R=S.ref;if(!R.code)return "";/* database belum diperbarui
 function waitRows(){return S.wait.map((w,i)=>w.nota&&!legacy?"":`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b style="font-family:var(--f-mono)">${esc(w.kode||w.nota)}</b>${w.total?`<div class="small muted">${rp(w.total)}</div>`:""}</div><div class="row" style="gap:6px"><button type="button" class="btn sm" data-w="${i}">Cek lagi</button><button type="button" class="btn sm ghost" data-x="${i}" aria-label="Hapus ${esc(w.kode||w.nota)}">Hapus kode</button></div></div>`).join("")}
 // Tab Game: satu kartu Mahjong Koi, diketuk -> pilih main sendiri (mahjong/) atau ber-4 (mahjong4/). Tab Foto: iPadBooth (pemilik 17 Des).
 const vGame=()=>header()+`<section class="card info"><h2>Game</h2><p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>`+(window.RakGame?RakGame.html(vMahjong(),sb):vMahjong());
+/* Tamu belum daftar yang datang dari panah kembali sebuah game: tetap melihat rak game, bukan langsung formulir daftar. Mahjong butuh akun, jadi tidak ikut. */
+const vGameTamu=()=>top(`<p class="hi">Main dulu, daftar belakangan.</p>`)+`<section class="card info"><h2>Game</h2><p class="small muted">Main gratis, tanpa taruhan. Daftar kalau mau kumpul poin dan kartu koi dari notamu.</p><button type="button" class="btn" id="tamu-daftar">Daftar gratis</button></section>`+RakGame.html("",sb);
 const vMahjong=()=>`<details class="card mj-pilih"><summary class="kartu-aksi"><div><h3>Mahjong Koi</h3><p class="small muted">Cocokkan ubin sendirian, atau main bareng teman member.</p></div><span class="btn" aria-hidden="true">Main Mahjong Koi</span></summary>
   <div class="mj-mode"><a class="btn gold" href="mahjong/">Main sendiri</a><a class="btn ghost" href="mahjong4/">Main ber-4</a></div></details>`;
 const vFoto=()=>header()+vBooth();
@@ -1212,6 +1214,7 @@ function gerakTab(){if(tab===tabTerakhir)return;const awal=tabTerakhir===null;ta
   clearTimeout(tGerak);tGerak=setTimeout(()=>{a.classList.remove("masuk");document.body.classList.remove("ganti-tab")},700)}
 function render(){nav();if(!sb){$("app").innerHTML=vClosed();return}
   if(!S&&gagalMuat){$("app").innerHTML=vGagalMuat();$("ulang-muat").onclick=e=>G.sibuk(e.currentTarget,async()=>{await masukAwal();render();await klaimTertunda()});return}
+  if(!S&&tab==="game"&&window.RakGame){$("app").innerHTML=vGameTamu();$("tamu-daftar").onclick=()=>{tab="tarik";authMode="daftar";render();scrollTo(0,0)};airHero();return}
   if(!S){$("app").innerHTML=vAuth();bindAuth();airHero();return}
   const v={game:vGame,foto:vFoto,tarik:vTarik,kolam:vKolam,tukar:vTukar,peringkat:vPeringkat,akun:vAkun}[tab]();$("app").innerHTML=v;gerakTab();
   ({foto:bindFoto,tarik:bindTarik,tukar:bindTukar,peringkat:bindPeringkat,akun:bindAkun,kolam:startPond}[tab]||(()=>{}))();ikatDompet();airHero()}

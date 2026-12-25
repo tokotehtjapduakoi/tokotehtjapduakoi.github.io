@@ -84,7 +84,7 @@
 .gm-tutor-gambar .tb{fill:var(--emas);stroke:var(--line);stroke-width:.9;stroke-linejoin:round}
 
 /* HP diputar: papan 24 kartu jadi 6 kolom, kepala dan papan muat tanpa banyak gulir */
-@media (orientation:landscape) and (max-height:520px){
+@media (orientation:landscape) and (max-height:520px),(orientation:landscape) and (min-width:900px) and (min-height:521px){
   .psg-papan{--psg-t:clamp(56px,calc((100dvh - 150px)/4),96px);grid-template-columns:repeat(max(var(--kol),var(--bar)),1fr);max-width:560px;margin-inline:auto;width:100%}
   .psg-pesan{min-height:1.4em}
 }

@@ -76,7 +76,7 @@
 .gm-tutor-gambar .tu-kecil{font:600 17px var(--f-body)}
 
 /* HP diputar / layar pendek dan lebar: papan di kiri, papan angka dan tombol di kanan */
-@media (orientation:landscape) and (max-height:520px){
+@media (orientation:landscape) and (max-height:520px),(orientation:landscape) and (min-width:900px) and (min-height:521px){
   .gm-sudoku .app{max-width:900px}
   .sd-meja{grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}
   .sd-bingkai{grid-column:1;grid-row:1 / 7;width:calc(100dvh - 104px);min-width:240px;margin:0}

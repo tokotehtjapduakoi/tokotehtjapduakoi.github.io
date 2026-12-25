@@ -560,7 +560,7 @@
       s.sebab === "pat" ? nama(s.giliran) + " tidak punya langkah yang boleh, padahal Rajanya tidak diserang. Itu disebut pat." :
       s.sebab === "bahan" ? "Bidak yang tersisa tidak cukup untuk membuat skakmat." :
       s.sebab === "50" ? "Sudah 50 langkah tanpa ada yang dimakan dan tanpa pion maju." : "Posisi yang sama sudah terjadi tiga kali.";
-    if (G.mode === "komputer" && w && !manusia) ket += " Coba sekali lagi?";
+    var ajak = G.mode === "komputer" && w && !manusia ? " Coba sekali lagi?" : "";
     R.hapus(K_SIMPAN); JM.tamat(); sibuk = true; mencari = false;
     if (G.mode === "komputer") {
       var rek = R.muat(K_REKOR) || {}, r = rek[G.level] || { main: 0, menang: 0 };
@@ -569,7 +569,7 @@
     document.getElementById("ct-alat").hidden = true; pesan = ""; segar("Permainan selesai");
     tunggu(diam() ? 0 : R.ringan() ? 250 : lama ? 1350 : 900).then(function () {
       if (tanda !== sesi) return;
-      kotak.innerHTML = ""; kotak.append(R.el("h2", "", judul), R.el("p", "gm-skor ct-kata", kata), R.el("p", "small muted", ket + " Selesai dalam " + Math.ceil(s.langkah.length / 2) + " langkah."));
+      kotak.innerHTML = ""; kotak.append(R.el("h2", "", judul), R.el("p", "gm-skor ct-kata", kata), R.el("p", "small muted", ket + " Selesai dalam " + Math.ceil(s.langkah.length / 2) + " langkah." + ajak));
       var lagi = R.el("button", "btn gold", "Main lagi"), ganti = R.el("button", "btn ghost sm", "Ganti lawan");
       lagi.type = ganti.type = "button"; lagi.dataset.aksi = "lagi"; ganti.dataset.aksi = "lobi";
       if (G.mode === "jauh") { lagi.textContent = "Kembali"; lagi.dataset.aksi = "lobi"; kotak.append(lagi); } else kotak.append(lagi, ganti);

@@ -176,7 +176,7 @@
 
 @media (max-width:359px){.jd-reaksi{grid-template-columns:repeat(2,minmax(0,1fr))}.jd-kode-besar{font-size:42px}.jd-meja{--tw:50px}.jd-k-kanan,.jd-k-kiri{width:66px}.jd-tengah{left:70px;right:70px}.jd-tangan{--kw:50px}.jd-lawan{font-size:18px}.jd-kabar{min-height:84px}.jd-mainan,.jd-sisi{gap:8px}.gm-jendral .jd-seru{top:58px;font-size:28px}.gm-jendral .jd-seru.jd-besar{font-size:36px}}
 /* HP diputar: meja di kiri, tangan dan tombol di kanan */
-@media (orientation:landscape) and (max-height:520px){
+@media (orientation:landscape) and (max-height:520px),(orientation:landscape) and (min-width:900px) and (min-height:521px){
   .gm-jendral .app{max-width:960px}
   .jd-mainan{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);column-gap:18px;align-items:start}
   .jd-bingkai{margin-inline:0}

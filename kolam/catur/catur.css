@@ -115,7 +115,7 @@
 .gm-tutor-gambar .tu-cincin{fill:none;stroke:var(--ct-skak);stroke-width:3.5}
 
 /* HP diputar / layar pendek dan lebar: papan di kiri, pemain dan tombol di kanan */
-@media (orientation:landscape) and (max-height:520px){
+@media (orientation:landscape) and (max-height:520px),(orientation:landscape) and (min-width:900px) and (min-height:521px){
   .gm-catur .app{max-width:900px}
   .ct-meja{grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}
   .ct-bingkai{grid-column:1;grid-row:1 / 4;width:calc(100dvh - 100px);min-width:240px;margin:0}

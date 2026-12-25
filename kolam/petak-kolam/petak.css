@@ -73,7 +73,7 @@
 .gm-tutor-gambar .tu-air{fill:var(--gm-air)}
 
 /* HP diputar / layar pendek dan lebar: papan di kiri, skor dan tombol di kanan */
-@media (orientation:landscape) and (max-height:520px){
+@media (orientation:landscape) and (max-height:520px),(orientation:landscape) and (min-width:900px) and (min-height:521px){
   .gm-petak .app{max-width:900px}
   .pk-meja{grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}
   .pk-bingkai{grid-column:1;grid-row:1 / 4;width:calc(100dvh - 100px);min-width:236px;margin:0}
@@ -115,3 +115,7 @@ html:not(.gm-ringan) .gm-ef-pendar .pk-akhir::before{animation:gm-ef-pendar 1s e
 
 .gm-ringan :is(.pk-riak,.pk-kunci){animation:none}
 @media (prefers-reduced-motion:reduce){.pk-riak,.pk-kunci{animation:none}}
+/* garis hanya 8 px: daerah ketuknya dilebarkan ke dalam petak (ujungnya dipendekkan supaya tidak berebut dengan garis tegak lurus) */
+.pk-h::after,.pk-v::after{content:"";position:absolute}
+.pk-h::after{left:12px;right:12px;top:50%;height:28px;margin-top:-14px}
+.pk-v::after{top:12px;bottom:12px;left:50%;width:28px;margin-left:-14px}

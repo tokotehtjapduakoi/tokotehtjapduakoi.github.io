@@ -302,7 +302,7 @@
   .jm-kolom .btn>span:not(.jm-pasang){line-height:1.2}
   .jm-satu .btn{min-height:58px}
 }
-@media (orientation:landscape) and (max-height:480px){
+@media (orientation:landscape) and (max-height:480px),(orientation:landscape) and (min-width:900px) and (min-height:481px){
   .gm-juragan .app{max-width:900px}
   .jm-mainan{grid-template-columns:auto minmax(0,1fr);align-items:start;gap:12px}
   .jm-mainan>.gm-hasil{grid-column:1/-1}

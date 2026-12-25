@@ -140,7 +140,7 @@
 /* HP pendek: meja, dua baris balok, dan tombol tetap muat tanpa menggulung */
 @media (max-height:640px) and (orientation:portrait){.gp-meja{height:150px}.gp-duabaris{grid-template-columns:repeat(var(--kol),minmax(0,45px))}}
 /* HP diputar: meja di kiri, tangan dan tombol di kanan */
-@media (orientation:landscape) and (max-height:520px){
+@media (orientation:landscape) and (max-height:520px),(orientation:landscape) and (min-width:900px) and (min-height:521px){
   .gm-gaple .app{max-width:960px}
   .gp-mainan{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);column-gap:20px;align-items:start}
   .gp-bingkai{margin-inline:0}
