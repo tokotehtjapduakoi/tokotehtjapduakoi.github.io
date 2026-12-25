@@ -838,3 +838,7 @@ label.sakelar{min-height:44px}label.sakelar input{width:28px;height:28px;flex:no
 /* air beriak (air.js): di atas cahaya latar, di bawah koi, tulisan, dan tombol */
 .hero-air .air-riak{position:absolute;inset:0;width:100%;height:100%;display:block;animation:air-muncul 1.2s ease-out both}
 @keyframes air-muncul{from{opacity:0}}
+
+/* Air yang sama di kepala member. iPad/laptop: kepalanya krem, jadi tanpa air. */
+.top{isolation:isolate}
+@media (min-width:768px){.top .hero-air{display:none}}

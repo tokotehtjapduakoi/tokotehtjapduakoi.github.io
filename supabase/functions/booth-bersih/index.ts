@@ -4,6 +4,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { AwsClient } from "npm:aws4fetch@1.0.20";
 import { pilihHapus } from "./r2.ts";
+import { sapu } from "../kirim-kenangan/kotak.ts";
 
 // Foto booth baru ada di Cloudflare R2 (folder koi-booth/ di bucket media bersama). Rahasia R2 sama dengan r2-sign.
 // Tanpa R2_ACCOUNT_ID bagian R2 dilewati (hanya Storage yang dibersihkan).
@@ -27,6 +28,15 @@ async function bersihR2(hidup: Set<string>): Promise<number> {
     lanjut = hal.lanjut;
   } while (lanjut);
   return n;
+}
+
+// Salinan email foto booth yang belum sempat terhapus dari Gmail toko (lihat kirim-kenangan/kotak.ts). Rahasia Gmail sama dengan kirim-kenangan.
+async function bersihGmail() {
+  const user = Deno.env.get("GMAIL_USER") ?? "", sandi = Deno.env.get("GMAIL_APP_PASSWORD") ?? ""; if (!user || !sandi) return null;
+  let c: Deno.TlsConn | null = null; const macet = setTimeout(() => { try { c?.close(); } catch { /* sudah tutup */ } }, 40e3);
+  try { c = await Deno.connectTls({ hostname: "imap.gmail.com", port: 993 }); return await sapu(c, { user, sandi }, 30); }
+  catch (e) { console.error("gmail", String((e as Error)?.message ?? e).slice(0, 120)); return "gagal"; }
+  finally { clearTimeout(macet); try { c?.close(); } catch { /* sudah tutup */ } }
 }
 
 // Bandingkan kunci tanpa bocor lewat waktu respons.
@@ -70,5 +80,6 @@ Deno.serve(async (req) => {
   try { r2 = await bersihR2(new Set(hidup)); } catch (e) { return gagal("r2", e); }
   const { data: r2Tanda, error: eR2 } = await sb.rpc("booth__r2_tandai");
   if (eR2) return gagal("r2 tandai", eR2);
-  return Response.json({ berkas: dihapus, kenangan: purged ?? 0, r2, r2_kenangan: r2Tanda ?? 0 });
+  const gmail = await bersihGmail(); // terakhir: gagal di sini tidak menghentikan pembersihan foto
+  return Response.json({ gmail, berkas: dihapus, kenangan: purged ?? 0, r2, r2_kenangan: r2Tanda ?? 0 });
 });

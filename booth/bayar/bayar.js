@@ -42,9 +42,16 @@ function kartuTiket(t){
   if(t.status==="ditolak")return `<li class="tiket"><span class="pill tolak">Ditolak</span><span class="small">${esc(t.note||"Hubungi kasir.")} · ${waktu(t.decided_at)}</span></li>`;
   return `<li class="tiket bekas"><span class="small">Sudah dipakai ${waktu(t.used_at)} · ${esc(t.code||"")}</span></li>`}
 
+// Belum masuk: adegan booth, cara pakai tiket, lalu daftar/masuk. Kolam mengantar balik ke sini (kolam/masuk-google.js memeriksa alamatnya).
+function pintu(){const asal="kembali="+encodeURIComponent(location.pathname+(/^\?[\w=&.-]*$/.test(location.search)?location.search:""));
+  return `<section class="card pintu"><img class="adegan" src="../../assets/adegan/booth.svg" width="780" height="440" alt="">
+    <h2>Foto bareng, bawa pulang struknya</h2><p>Satu tiket untuk satu kali sesi foto. Bayar pakai poin Kolam Koi atau QRIS.</p>
+    <ol class="cara"><li>Beli tiketnya di halaman ini.</li><li>Kode tiketmu muncul di sini.</li><li>Ketik kodenya di iPad booth, lalu bergaya.</li></ol>
+    <a class="btn gold" href="../../kolam/?daftar=1&amp;${asal}">Daftar gratis</a><a class="btn ghost" href="../../kolam/?${asal}">Sudah punya akun? Masuk</a>
+    <p class="small muted">Tiketnya disimpan di akun Kolam Koi. Setelah masuk, kamu langsung kembali ke halaman ini.</p></section>`}
+
 function render(){const a=$("app");
-  if(!S.uid){a.innerHTML=kepala()+`<section class="card"><h2>Masuk dulu</h2><p>Tiket booth dibeli dengan akun member Kolam Koi.</p>
-    <a class="btn gold" href="../../kolam/?kembali=${encodeURIComponent(location.pathname+(/^\?[\w=&.-]*$/.test(location.search)?location.search:""))}">Masuk Kolam Koi</a><p class="small muted">Setelah masuk, kamu langsung kembali ke halaman ini.</p></section>`;return}
+  if(!S.uid){a.innerHTML=kepala()+pintu();return}
   const i=S.info;if(!i){a.innerHTML=kepala()+(S.galat?`<section class="card"><p class="err" role="alert">${esc(S.galat)}</p><button class="btn ghost" id="ulang">Coba lagi</button></section>`:`<p class="muted" style="text-align:center">Memuat...</p>`);
     const u=$("ulang");if(u)u.onclick=muat;return}
   const tk=i.tickets||[],aktif=tk.filter(t=>t.status!=="dipakai"),bekas=tk.filter(t=>t.status==="dipakai").slice(0,5);

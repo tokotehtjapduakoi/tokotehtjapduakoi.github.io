@@ -94,7 +94,7 @@ test("QR Selesai: nota online (rincian + tarik kartu koi) dan Kirim nota ke WA p
   await p2.getByText("2× Teh Tarik 14 oz").waitFor();
   assert.equal(await p2.getByRole("link", { name: "Tarik kartu koi" }).getAttribute("href"), `../kolam/?kode=${kode}`);
   await p2.goto(`${server.url}/nota/?kode=AAAAA-BBBBB`);
-  await p2.getByText("Nota tidak ditemukan.").waitFor();
+  await p2.getByText("Notanya tidak ketemu").waitFor();
   const r = await sql.query("select bound_phone, expires_at - now() > interval '23 hours' as sehari from kk_receipts order by created_at desc limit 1");
   assert.deepEqual(r.rows[0], { bound_phone: null, sehari: true });
   const n = await sql.query("select customer_phone from pos_notas order by received_at desc limit 1");

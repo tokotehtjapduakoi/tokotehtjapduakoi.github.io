@@ -93,7 +93,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f-body);
 @media (max-width:350px){.jumlah{padding-left:10px}.jumlah b{font-size:25px}.cap{width:92px}}
 /* Poles 22 Des: layar galat kode tidak lengkap jadi kartu bermerek dengan jalan keluar */
 .galat-nota{display:grid;gap:12px;justify-items:center;text-align:center}
-.galat-nota img{width:88px;height:88px;border-radius:50%}
+.galat-nota{overflow:hidden}
+.galat-nota .adegan{width:calc(100% + 32px);height:auto;max-width:none;margin:-16px -16px 2px;background:#0A3323}
+.galat-nota h2{font-size:25px}.galat-nota p{text-wrap:balance}
 .galat-nota h2{margin:0}
 .galat-nota p{margin:0;font-size:16px;line-height:1.5}
 .galat-nota ol{margin:0;padding-left:22px;text-align:left;font-size:16px;line-height:1.5;display:grid;gap:4px;justify-self:stretch}
