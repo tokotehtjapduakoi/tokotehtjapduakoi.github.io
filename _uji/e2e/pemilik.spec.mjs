@@ -106,6 +106,8 @@ test("harga berubah jauh ditanya dulu, baru tersimpan setelah Ya", () => lingkun
 }));
 
 test("Atur > Menu: kotak cari menyaring kartu dan tetap setelah harga disimpan", () => lingkungan(async ({ server, browser }) => {
+  // kotak cari baru muncul bila menu lebih dari 6
+  for (let i = 1; i <= 7; i++) await rpcSebagai(server, "pemilik@uji.id", "pos_item_save", { p: { name: `Menu Uji ${i}`, category: "Uji" } });
   const { context, page } = await pemilikMasuk(browser, server);
   await tab(page, "Atur").click();
   const cari = page.getByLabel("Cari menu untuk diubah"), milo = page.locator('[data-nama-menu="Milo Tarik"]'), harga = page.getByLabel("Harga Teh Tarik 14 oz", { exact: true });
