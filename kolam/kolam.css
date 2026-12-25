@@ -842,3 +842,68 @@ label.sakelar{min-height:44px}label.sakelar input{width:28px;height:28px;flex:no
 /* Air yang sama di kepala member. iPad/laptop: kepalanya krem, jadi tanpa air. */
 .top{isolation:isolate}
 @media (min-width:768px){.top .hero-air{display:none}}
+
+/* ===== 25 Des: poles isi Kolam sesudah masuk ===== */
+@media (max-width:359px){.top .lamp{display:none}}
+.gbr{width:48px;height:48px;fill:none;stroke:#1F2A25;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* cap berhadiah: gambar di dalam cap, namanya di bawah cap */
+.cap-pertama .cap-baris{row-gap:12px;padding-bottom:20px}
+.cap-baris li.hadiah{position:relative}
+.cap-baris li.hadiah .gbr{width:68%;height:68%;transform:none;animation:none}
+.cap-baris li.hadiah span{position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:14px;letter-spacing:0;text-transform:none;color:var(--ink)}
+.cap-pita{font-size:14px}
+/* pilihan skin: tiap skin memperlihatkan airnya */
+.skin-rak{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
+.skin-k:last-child{grid-column:1/-1}
+.skin-k{display:grid;gap:2px;align-content:start;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;border-radius:14px}
+.skin-k b{font:600 15px/1.2 var(--f-body);margin-top:4px}
+.skin-air{display:grid;place-items:center;height:64px;border:2.5px solid var(--line);border-radius:14px;background:radial-gradient(circle at 50% 45%,#2f8a63,#14573b 70%,#0a3324);background-size:cover;background-position:center}
+.skin-air.s-foto{background-color:var(--bg);background-image:none}
+.skin-air.s-teh{background:radial-gradient(circle at 78% 30%,#3a2414 0 9%,transparent 10%),radial-gradient(circle at 50% 45%,#d9a46a,#b9783f 70%,#7a4a22)}
+.skin-air.s-lampion{background:radial-gradient(ellipse at 25% 22%,#e23b2e 0 13%,transparent 14%),radial-gradient(ellipse at 72% 30%,#e23b2e 0 13%,transparent 14%),radial-gradient(circle,#5a2a22,#20100f 75%)}
+.skin-air.s-hujan{background:repeating-linear-gradient(105deg,transparent 0 9px,rgba(207,238,232,.35) 9px 10.5px),radial-gradient(circle,#2f5a58,#0e2524)}
+.skin-air.s-bintang{background:radial-gradient(circle at 78% 30%,#f6efdf 0 11%,transparent 12%),radial-gradient(circle at 30% 30%,#fff 0 2.5%,transparent 3%),radial-gradient(circle at 48% 66%,#fff 0 2%,transparent 2.5%),radial-gradient(circle at 16% 72%,#fff 0 2%,transparent 2.5%),radial-gradient(circle,#1a2c52,#060c1c)}
+.skin-air.s-mahakam{background:radial-gradient(circle at 50% 58%,#ffd45c 0 16%,transparent 17%),linear-gradient(#e2672f,#f2a65a 58%,#7a3b2e 59%,#3a1f2a)}
+.skin-air svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #000)}
+.skin-air.s-foto svg{stroke:var(--ink);filter:none}
+.skin-k.kunci .skin-air{filter:brightness(.72)}
+.skin-k[aria-pressed="true"] .skin-air{border-color:var(--emas);box-shadow:0 0 0 2.5px var(--line)}
+.skin-k:focus-visible{outline:3px solid var(--emas);outline-offset:3px}
+/* kartu langka lebih besar */
+.grid.langka{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:640px){.grid.langka{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* rak hadiah geser */
+.rel-hadiah{list-style:none;margin:0 -16px;padding:2px 16px 8px;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:16px;overscroll-behavior-x:contain;scrollbar-width:thin}
+.rel-hadiah li{flex:0 0 148px;scroll-snap-align:start;display:grid;grid-template-rows:auto auto auto 1fr auto;gap:4px;padding:12px;border:2px solid var(--line);border-radius:14px;background:var(--bg)}
+.rel-hadiah .gbr{width:60px;height:60px;padding:4px;border-radius:12px;background:#E9DFC6}
+.rel-hadiah .lencana{display:block;border:0;background:none;padding:0;text-align:left}
+.rel-hadiah .lencana b{font-size:24px}
+.rel-hadiah .nm{font:700 15.5px/1.25 var(--f-body)}
+.rel-hadiah .ket{grid-row:5;font:600 14px var(--f-body);color:var(--muted);border-top:1.5px dashed color-mix(in srgb,var(--ink) 25%,transparent);padding-top:6px}
+.rel-hadiah .cukup{border-color:var(--emas-tua);background:color-mix(in srgb,var(--emas) 18%,var(--paper))}
+.rel-hadiah .cukup .ket{color:var(--koi)}
+.rel-hadiah .pilih{box-shadow:inset 0 0 0 2px var(--emas)}
+.rel-hadiah:focus-visible{outline:3px solid var(--emas);outline-offset:2px}
+/* tab Foto */
+.foto-booth{overflow:hidden}
+.foto-adegan{display:block;width:calc(100% + 32px);max-width:none;height:auto;margin:-16px -16px 4px;border-bottom:2.5px solid var(--line)}
+.langkah-foto{list-style:none;counter-reset:l;margin:0;padding:0;display:grid;gap:10px}
+.langkah-foto li{counter-increment:l;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:center;font-size:16px}
+.langkah-foto li::before{content:counter(l);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:2px solid var(--emas);background:var(--marun);color:#F6EFDF;font:700 16px var(--f-display)}
+.foto-booth a.btn{display:grid;place-items:center;text-decoration:none}
+.contoh-struk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.contoh-struk figure{margin:0;display:grid;gap:8px;justify-items:center;text-align:center;align-content:start}
+.contoh-struk img{height:190px;width:auto;max-width:100%}
+.contoh-struk figcaption{display:grid;gap:2px}
+/* podium */
+.podium{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}
+.podium li{display:grid;justify-items:center;gap:3px;min-width:0;text-align:center}
+.podium li>b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.podium .p1{order:2}.podium .p2{order:1}.podium .p3{order:3}
+.podium .tiang{width:100%;display:grid;align-content:start;gap:2px;padding:10px 4px;border:2px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;background:var(--hijau);color:#F6EFDF}
+.podium .tiang b{font:700 19px/1.1 var(--f-display)}
+.podium .p1 .tiang{min-height:112px;background:var(--marun)}.podium .p2 .tiang{min-height:78px}.podium .p3 .tiang{min-height:58px}
+.podium .me .tiang{box-shadow:inset 0 0 0 3px var(--emas)}
+/* centang di sebelah tulisannya */
+label.sakelar{display:flex;flex-wrap:nowrap;align-items:center;color:var(--ink)}
+@media (max-width:359px){.wallet{gap:6px}.wflip .wmuka{padding:8px 6px}.wflip .wmuka>span{overflow-wrap:normal}.tarikan{grid-template-columns:repeat(5,minmax(0,1fr))}}

@@ -169,6 +169,6 @@ test('pratinjau pas untuk semua bingkai booth: tegak dan mendatar, 1 sampai 4 fo
 })
 
 test('layar tidak mengaku foto terlampir sebelum server menjawab terlampir: true', () => {
-  for (const [f, isi, pilih] of [['booth/booth.js', /emailIsi:"([^"]*)"/g, /data\.terlampir===true\?"emailLampir":"emailOk"/], ['booth/m/memori.js', /emIsi:"([^"]*)"/g, /data\.terlampir===true\?T\.emLampir:T\.emOk/]]) {
+  for (const [f, isi, pilih] of [['booth/booth.js', /emailIsi:"([^"]*)"/g, /lampir:"emailLampir",ok:"emailOk"/], ['booth/m/memori.js', /emIsi:"([^"]*)"/g, /h==="lampir"\?T\.emLampir:T\.emOk/]]) {
     const k = baca(f), x = [...k.matchAll(isi)]; assert.equal(x.length, 2); for (const m of x) assert.doesNotMatch(m[1], /terlampir|attached/i); assert.match(k, pilih) }
 })

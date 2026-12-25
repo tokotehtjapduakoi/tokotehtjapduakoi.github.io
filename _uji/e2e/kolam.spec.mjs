@@ -368,7 +368,7 @@ test("mahjong 4: kode akses + pilihan room tidak hilang saat tombol ditekan", ()
   await h.page.getByText("Mahjong Koi", { exact: true }).click(); // satu kartu, dua pilihan mode (tombol "Main Mahjong Koi" juga memuat teks ini)
   await h.page.getByRole("link", { name: "Main ber-4" }).waitFor();
   await h.page.locator('nav button[data-k="foto"]').click();
-  await h.page.getByText("Tiket iPadBooth").waitFor(); // booth di tab Foto
+  await h.page.getByRole("heading", { name: "Foto di iPadBooth" }).waitFor(); // booth di tab Foto
   await buka(h, server, "/kolam/mahjong4/");
   await h.page.locator("#kode").fill("mj-c0b31b08");
   await h.page.getByRole("button", { name: "Pakai kode" }).click();
@@ -398,7 +398,7 @@ test("tab Tukar: tukar kartu + saldo jadi tiket iPadBooth (booth_buy_points), ko
   // Kartu di tab Foto mengarah ke tab Tukar.
   await h.page.reload();
   await h.page.locator('nav button[data-k="foto"]').click();
-  await h.page.getByRole("button", { name: /Tiket iPadBooth/ }).click();
+  await h.page.getByRole("button", { name: "Tukar poin jadi tiket" }).click();
   const bagian = h.page.locator("#booth-tukar");
   await bagian.getByRole("heading", { name: "Tiket iPadBooth" }).waitFor();
   const tombol = bagian.getByRole("button", { name: "Tukar jadi tiket" });

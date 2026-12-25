@@ -43,7 +43,7 @@ test("ulang tahun: isi saat Gabung (tanpa tahun), hadiah H-7 di tab Tarik, sekal
   await page.locator("#ul-t").selectOption(String(besok3.getUTCDate()));
   await page.locator("#ul-b").selectOption(String(besok3.getUTCMonth() + 1));
   await page.screenshot({ path: path.join(LAYAR, "u0-tanya-ultah.png"), fullPage: true });
-  await page.getByRole("button", { name: "Simpan tanggal ultah" }).click();
+  await page.getByRole("button", { name: "Simpan", exact: true }).click();
   await page.getByRole("heading", { name: "Kapan ulang tahunmu?" }).waitFor({ state: "detached" });
   const { rows: [m] } = await sql.query("select birthday_tahun, extract(month from birthday)::int b, extract(day from birthday)::int t from kk_members");
   assert.deepEqual(m, { birthday_tahun: false, b: besok3.getUTCMonth() + 1, t: besok3.getUTCDate() });
