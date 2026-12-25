@@ -5,6 +5,9 @@ import { dataNota, esc as escH, GAMBAR, kepala, pantun, rupiah, type Baris } fro
 export const huruf = () => HURUF.map((h) => Uint8Array.from(atob(h), (c) => c.charCodeAt(0)));
 export const CID = "kertas-nota@koi.dkandco.id";
 export const MAKS_BARIS = 12; // nota lebih panjang memakai desain teks: gambar terlalu berat untuk batas CPU server
+// Supabase mematikan mesin setelah 2 detik CPU, dan satu mesin melayani beberapa panggilan cron. Ukuran server 25 Des:
+// mesin gambar +-200 ms, nota 2 baris 455-667 ms; nota 12 baris +-1,5x (diukur di laptop). Sisanya untuk sambungan & SMTP.
+export const cukupJatah = (terpakaiMs: number, baris: number) => terpakaiMs + 400 + 50 * baris <= 1300;
 const G = Object.fromEntries(Object.entries(PNG).map(([k, v]) => [k, "data:image/png;base64," + v]));
 const aman = (s: unknown) => [...String(s ?? "").replace(/\s+/g, " ")].filter((c) => L.i[c] !== undefined && L.o[c] !== undefined).join("").trim();
 const T = "#1F2A25", H = "#0E4D32", MR = "#B3262E", M = "#7A1F2B", E = "#C9A24B", K = "#FBF3DF", KN = "#F2D79A", TUA = "#0A3826", MUDA = "#1B7450", MU = "#5E5345";

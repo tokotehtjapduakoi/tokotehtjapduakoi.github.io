@@ -1,6 +1,6 @@
 // Kertas nota email: isi benar, teks jahat tidak menembus SVG/HTML, dan surat SMTP utuh.
 import test from "node:test"; import assert from "node:assert/strict";
-import { svgKertas, htmlKertas, MAKS_BARIS, CID } from "../supabase/functions/kirim-nota-email/kertas.ts";
+import { svgKertas, htmlKertas, cukupJatah, MAKS_BARIS, CID } from "../supabase/functions/kirim-nota-email/kertas.ts";
 import { susun, kirimSmtp } from "../supabase/functions/kirim-nota-email/surat.ts";
 const B = { id: 1, email: "a@b.co", nama: "Rina", no: "K1-004", kode: "ABCDE23456", total: 80000, tarikan: 8, cap: true, at: "2026-12-25T03:00:00Z", sampai: "2026-12-31T00:00:00Z",
   hadiah: { poin: 30, nama: "1 minuman SIZE M gratis" }, baris: [{ qty: 2, item: "TEH TARIK", varian: "14 oz", harga: 15000 }, { qty: 2, item: "MATCHA TEH TARIK", varian: "SIZE M", harga: 25000 }] };
@@ -17,6 +17,9 @@ test("nama dan menu jahat, emoji, sangat panjang", () => {
 test("tanpa kartu: tanpa kupon; nota terlalu panjang/kosong kembali ke desain teks", () => {
   assert.doesNotMatch(svgKertas({ ...B, tarikan: 0 }).svg, /TARIKAN|KODE/);
   assert.equal(svgKertas({ ...B, baris: Array(MAKS_BARIS + 1).fill(B.baris[0]) }), null); assert.equal(svgKertas({ ...B, baris: [] }), null);
+});
+test("jatah CPU: dua nota kecil muat, nota ketiga atau sesudah nota besar pakai teks", () => {
+  assert.ok(cukupJatah(0, MAKS_BARIS)); assert.ok(cukupJatah(700, 2)); assert.ok(!cukupJatah(1200, 1)); assert.ok(!cukupJatah(1000, 2));
 });
 const m = { dari: "T <t@x.co>", ke: "a@b.co", subjek: "Nota é", html: "<p>.\r\n.</p>", text: "hai", gambar: new Uint8Array(5000).fill(7), cid: CID };
 test("surat: gambar utuh, kepala tidak bisa disisipi", () => {

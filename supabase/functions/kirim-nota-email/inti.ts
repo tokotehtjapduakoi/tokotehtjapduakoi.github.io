@@ -6,8 +6,9 @@
 // tautan nota dibangun di sini dari kode klaim yang sudah divalidasi. Log tanpa sandi atau alamat lengkap.
 
 export type Db = { rpc: (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: any; error: any }> };
-export type Surat = { dari: string; ke: string; subjek: string; html: string; text: string };
-export type Deps = { env: (k: string) => string; db: () => Db; kirim: (m: Surat) => Promise<void>; fetch?: typeof fetch;
+export type Surat = { dari: string; ke: string; subjek: string; html: string; text: string; gambar?: Uint8Array; cid?: string };
+export type Deps = { env: (k: string) => string; db: () => Db; kirim: (m: Surat) => Promise<void>;
+  kertas?: (b: Baris) => Promise<{ html: string; gambar: Uint8Array; cid: string } | null>; fetch?: typeof fetch;
   tidur?: (ms: number) => Promise<void>; selesai?: () => Promise<void>; log?: (s: string) => void };
 type Item = { qty: number; item: string; varian: string; opsi?: string; harga: number; gratis?: boolean };
 export type Baris = { id: number; email: string; kode: string; no: string; total: number; at?: string; nama?: string; baris?: Item[];
@@ -142,10 +143,13 @@ export function golongkan(pesan: string) {
 type Hasil = { ok: boolean; msg: string | null; galat: string | null; ulang: boolean };
 
 async function lewatGmail(b: Baris, e: ReturnType<typeof isiEmail>, d: Deps): Promise<Hasil> {
+  // kertas bergambar hanya hiasan: gagal atau jatah habis -> desain teks, nota tetap terkirim
+  let k: Awaited<ReturnType<NonNullable<Deps["kertas"]>>> = null;
+  try { k = await d.kertas?.(b) ?? null; } catch (err) { d.log?.(`nota ${b.no}: kertas gagal (${(err as Error)?.name ?? "galat"}), pakai desain teks`); }
   try {
     const dari = `${(d.env("EMAIL_FROM") || NAMA).replace(/[<>"\r\n]/g, "")} <${d.env("GMAIL_USER")}>`;
-    await d.kirim({ dari, ke: b.email, subjek: e.subjek, html: e.html, text: e.text });
-    return { ok: true, msg: "gmail", galat: null, ulang: false };
+    await d.kirim({ dari, ke: b.email, subjek: e.subjek, html: e.html, text: e.text, ...k });
+    return { ok: true, msg: k ? "gmail-kertas" : "gmail", galat: null, ulang: false };
   } catch (err) {
     const m = String((err as Error)?.message ?? err);
     return { ok: false, msg: null, galat: "gmail: " + bersih(m, d.env("GMAIL_APP_PASSWORD")), ulang: golongkan(m) };
