@@ -185,6 +185,22 @@ def test_laci_tidak_ditutup_paksa_selama_izin(db, m):
     assert m.rpc("pos_me('dev1')", m.a)["shift"] is None
 
 
+@pytest.mark.parametrize("izin,masih,tutup", [(None, "05:59", "06:01"), ("04:00", "05:59", "06:01"), ("05:00", "06:59", "07:01")])
+def test_laci_dengan_jam_tutup_otomatis_enam(db, m, izin, masih, tutup):
+    """Setelan toko sejak 26 Des 2026: tutup otomatis jam 6."""
+    db.sql("update pos_settings set auto_close_hour = 6 where id = 1")
+    m.jam("16:00")
+    s = m.buka(m.a, "16:00")
+    m.jam("23:30")
+    if izin:
+        m.panjang(izin, m.a)
+    for t in ("00:01", "02:30", masih):
+        m.jam(t)
+        assert m.rpc("pos_me('dev1')", m.a)["shift"]["id"] == s, t
+    m.jam(tutup)
+    assert m.rpc("pos_me('dev1')", m.a)["shift"] is None
+
+
 def test_laci_jadwal_sampai_tengah_malam_sempat_menghitung_uang(db, m):
     """Tanpa perpanjangan pun, jam tutup otomatis 0 tidak boleh memotong 30 menit waktu hitung."""
     m.jam("16:00")
