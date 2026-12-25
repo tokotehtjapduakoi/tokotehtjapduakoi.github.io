@@ -220,7 +220,8 @@ function ledakanKartu(ov,f,c){if(matchMedia("(prefers-reduced-motion: reduce)").
     for(let i=ps.length-1;i>=0;i--)if(ps[i].hidup<=0)ps.splice(i,1);
     if(lama<umur||ps.length)requestAnimationFrame(langkah);else cv.remove()};
   requestAnimationFrame(langkah)}
-function showReveal(){if(!queue.length){render();if(toast.pending){const m=toast.pending;toast.pending=null;toast(m)}return}
+function showReveal(){if(!queue.length){render();scrollTo(0,0); // Kartu Tjap & cap barunya ada di atas
+    if(toast.pending){const m=toast.pending;toast.pending=null;toast(m)}return}
   const c=queue.shift();const isNew=!S._seen||!S._seen.includes(c.id);S._seen=[...(S._seen||[]),c.id];
   const ov=document.createElement("div");ov.className="reveal r-"+c.t;ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Hasil tarikan");
   const terakhir=!queue.length,koiBaru=everLama&&c.id!=="tjap"&&!everLama.has(c.id);
@@ -230,12 +231,12 @@ function showReveal(){if(!queue.length){render();if(toast.pending){const m=toast
    <div class="rl ${c.t}" hidden>${c.t==="R"?"RARE":c.t==="SR"?"SUPER RARE":"ULTRA RARE"}</div>
    <p class="nmx" hidden><b>${c.nm}</b> · +${RULE.pts[c.t]} poin<br><span style="opacity:.75;font-size:13px">${koiBaru?"Koi BARU di koleksimu!":"Sudah masuk ke kolam"}</span></p>
    ${terakhir?`<div class="akhir-rv" hidden>${meterPoin()}${albumKoleksi()}</div>`:""}
-   <button class="btn gold" hidden>${queue.length?"Tarik berikutnya":"Lihat kolam"}</button>
+   <button class="btn gold" hidden>${queue.length?"Tarik berikutnya":"Selesai"}</button>
    <button type="button" class="btn ghost shr" style="color:#fff;border-color:#fff;background:transparent" hidden>Bagikan ke Story</button></div>`;
   latarWaktu(ov);ov.insertAdjacentHTML("beforeend",tombolBisu());
   document.body.append(ov);ikatBisu(ov);holo(ov);const f=ov.querySelector(".flip"),b=ov.querySelector("button.gold"),sh=ov.querySelector(".shr");sh.onclick=()=>shareCard(c,sh);
   const sm=ov.querySelector(".semua");if(sm)sm.onclick=()=>{const semua=[c,...queue];queue=[];ov.remove();showRingkas(semua)};
-  const open=()=>{if(f.classList.contains("open"))return;f.classList.add("open");ov.classList.add("open");setTimeout(()=>ledakanKartu(ov,f,c),640);G.getar(c.t==="UR"?"hore":c.t==="SR"?"sukses":"ketuk");
+  const open=()=>{if(f.classList.contains("open"))return;f.classList.add("open");ov.classList.add("open");ov.querySelector(".rv>.small").style.visibility="hidden";setTimeout(()=>ledakanKartu(ov,f,c),640);G.getar(c.t==="UR"?"hore":c.t==="SR"?"sukses":"ketuk");
     BUNYI.main(c.t==="R"?"kring":"lonceng");latarElemen(ov,c);
     if(c.t!=="R"&&!PENTAS.ringan){f.insertAdjacentHTML("beforeend",'<span class="lampion-naik" aria-hidden="true"><i></i></span>');}   // 8. lampion membawa kartu langka lalu meletus
     if(c.t==="UR")setTimeout(()=>pentasUR(c),900);
@@ -319,7 +320,7 @@ function showRingkas(list){const urut={UR:0,SR:1,R:2},L=list.slice().sort((x,y)=
      return `<li class="t-${c.t}${PENTAS.ringan?" buka":""}" style="--i:${i}"><div class="rk-balik" aria-hidden="true"></div>${cardHTML(c,"",k)}${c.t!=="R"?'<span class="holo" aria-hidden="true"></span>':""}${bar?'<em class="baru">BARU!</em>':""}<span>${esc(c.nm)}</span></li>`}).join("")}</ul>
    <div class="ringkas-akhir"${PENTAS.ringan?"":" hidden"}>${meterPoin()}${albumKoleksi()}
    <button type="button" class="btn ghost story-rv" style="color:#fff;border-color:#fff;background:transparent">Bagikan hasil ke Story</button>
-   <button type="button" class="btn gold">Lihat kolam</button></div>
+   <button type="button" class="btn gold">Selesai</button></div>
    <button type="button" class="btn ghost lewati"${PENTAS.ringan?" hidden":""}>Buka semua sekarang</button></div>`);
   document.body.append(ov);ikatBisu(ov);holo(ov);latarElemen(ov,L[0]);const b=ov.querySelector("button.gold"),ak=ov.querySelector(".ringkas-akhir"),lw=ov.querySelector(".lewati");
   b.onclick=()=>{ov.remove();showReveal()};ov.querySelector(".story-rv").onclick=e=>shareSVG(storyHasilSVG(L),"kolam-koi-hasil-"+L.length,"Hasil "+L.length+" tarikan di Kolam Koi @tokoteh.tjapduakoi",e.currentTarget);
