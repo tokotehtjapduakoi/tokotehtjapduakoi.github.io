@@ -2,6 +2,7 @@
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { PGlite } from '@electric-sql/pglite'
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 import { handle, isi, MAKS, petik } from '../supabase/functions/kirim-kenangan/inti.ts'
@@ -9,17 +10,18 @@ import '../booth/pratinjau.js'
 import { kirimSmtp, susun } from '../supabase/functions/kirim-kenangan/surat.ts'
 
 const T = 'ab'.repeat(16), ENV = { GMAIL_USER: 'nota.uji@gmail.com', GMAIL_APP_PASSWORD: 'x', SUPABASE_URL: 'https://x.supabase.co', SUPABASE_ANON_KEY: 'anon' }
-function siap({ env = ENV, catat = { boleh: true, habis: '2026-12-27T10:00:00Z' }, galatDb = null, galatKirim, ambil = async () => new Response('', { status: 500 }) } = {}) {
+function siap({ env = ENV, catat = { aksi: 'kirim', boleh: true, habis: '2026-12-27T10:00:00Z' }, galatDb = null, galatKirim, ambil = async () => new Response('', { status: 500 }) } = {}) {
   const rpc = [], surat = [], log = []
-  return { rpc, surat, log, d: { env: k => env[k] ?? '', db: a => ({ rpc: async (f, x) => { rpc.push([a, f, x]); return { data: galatDb ? null : catat, error: galatDb } } }),
+  return { rpc, surat, log, d: { env: k => env[k] ?? '', db: a => ({ rpc: async (f, x) => { rpc.push([a, f, x]); return { data: galatDb ? null : f === 'booth_email_mulai' ? catat : null, error: galatDb } } }),
     kirim: async m => { surat.push(m); if (galatKirim) throw new Error(galatKirim) }, log: s => log.push(s), ambil } }
 }
+const SIDIK = e => createHash('sha256').update(T + '\n' + e).digest('hex')
 const minta = (b, h = {}) => new Request('https://x.supabase.co/functions/v1/kirim-kenangan', { method: 'POST',
   headers: { 'content-type': 'application/json', origin: 'https://koi.dkandco.id', authorization: 'Bearer tok', ...h }, body: JSON.stringify(b) })
 
 test('terkirim: login iPad diteruskan ke database, tautan benar, alamat dan token tidak masuk log', async () => {
   const s = siap(), r = await handle(minta({ email: ' Rina@Gmail.com ', token: T, tampil: true }), s.d)
-  assert.equal(r.status, 200); assert.deepEqual(s.rpc, [['Bearer tok', 'booth_email_catat', { p_token: T }]])
+  assert.equal(r.status, 200); assert.deepEqual(s.rpc[0], ['Bearer tok', 'booth_email_mulai', { p_token: T, p_sidik: SIDIK('rina@gmail.com'), p_tamu: false }]); assert.equal(s.rpc[1][1], 'booth_email_selesai')
   assert.equal(s.surat[0].ke, 'rina@gmail.com'); assert.ok(s.surat[0].text.includes('https://koi.dkandco.id/booth/m/?tampil=1#' + T))
   assert.match(s.surat[0].text, /27 Desember 2026/); assert.ok(!s.log.join().includes('rina') && !s.log.join().includes(T))
 })
@@ -33,8 +35,8 @@ test('ditolak: tanpa login, email salah atau disisipi baris, token salah, foto o
   const r = await handle(minta({ email: 'a@b.co', token: T }, { origin: 'https://jahat.example' }), siap().d); assert.equal(r.headers.get('access-control-allow-origin'), null)
 })
 test('dari HP tamu: pintu database yang lain, tanpa login kru; selain hp:true tetap pintu kru', async () => {
-  let s = siap(); assert.equal((await handle(minta({ email: 'a@b.co', token: T, hp: true }), s.d)).status, 200); assert.equal(s.rpc[0][1], 'booth_email_tamu'); assert.equal(s.surat.length, 1)
-  s = siap(); await handle(minta({ email: 'a@b.co', token: T, hp: 'ya' }), s.d); assert.equal(s.rpc[0][1], 'booth_email_catat')
+  let s = siap(); assert.equal((await handle(minta({ email: 'a@b.co', token: T, hp: true }), s.d)).status, 200); assert.equal(s.rpc[0][2].p_tamu, true); assert.equal(s.surat.length, 1)
+  s = siap(); await handle(minta({ email: 'a@b.co', token: T, hp: 'ya' }), s.d); assert.equal(s.rpc[0][2].p_tamu, false)
 })
 test('Gmail gagal: 502, log menyamarkan alamat dan token', async () => {
   const s = siap({ galatKirim: `gagal rina@gmail.com ${T}` }), r = await handle(minta({ email: 'rina@gmail.com', token: T }), s.d)
@@ -50,7 +52,7 @@ test('foto dan video terlampir, teks menyebut yang terlampir, tautan tetap ada',
   const g = gudang(3e6, 4e6), { s, j } = await kirimDengan(g), m = s.surat[0]
   assert.deepEqual(m.lampiran.map(l => [l.nama, l.tipe, l.isi.length]), [['foto-tjap-dua-koi.jpg', 'image/jpeg', 3e6], ['video-tjap-dua-koi.mp4', 'video/mp4', 4e6]])
   assert.equal(j.terlampir, true); assert.match(m.text, /Terlampir: foto dan video/); assert.ok(m.text.includes('#' + T)); assert.match(m.html, /foto-nota-id\.jpg/)
-  assert.deepEqual(JSON.parse(g.minta[0][1].body), { mode: 'koi', op: 'kenangan', token: T }); assert.equal(s.rpc.length, 1)
+  assert.deepEqual(JSON.parse(g.minta[0][1].body), { mode: 'koi', op: 'kenangan', token: T }); assert.equal(s.rpc.length, 2)
 })
 test('video tidak muat: foto terbesar tetap terlampir, video lewat tombol', async () => {
   const { s } = await kirimDengan(gudang(10485760, 9e6)), m = s.surat[0]; assert.equal(m.lampiran.length, 1); assert.ok(10485760 < MAKS)
@@ -90,7 +92,7 @@ const baca = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
 let db
 before(async () => {
   db = new PGlite({ extensions: { pgcrypto } })
-  for (const f of ['_uji/supabase_tiruan.sql', 'kolam/setup.sql', 'kasir/setup.sql', 'booth/setup.sql', 'booth/email-kenangan.sql', 'booth/email-kenangan.sql', 'booth/email-tamu.sql', 'booth/email-tamu.sql']) await db.exec(baca(f))
+  for (const f of ['_uji/supabase_tiruan.sql', 'kolam/setup.sql', 'kasir/setup.sql', 'booth/setup.sql', 'booth/email-kenangan.sql', 'booth/email-kenangan.sql', 'booth/email-tamu.sql', 'booth/email-tamu.sql', 'booth/email-status.sql', 'booth/email-status.sql']) await db.exec(baca(f))
   for (const [id, p] of [[KRU, 'kasir'], [KRU2, 'kasir'], [ORANG, null]]) {
     await db.query('insert into auth.users(id, email) values ($1, $2)', [id, id.slice(0, 4) + '@uji.id'])
     if (p) await db.query('insert into kk_staff(user_id, role, name) values ($1, $2, $3)', [id, p, p + id[0]])
@@ -129,8 +131,39 @@ test('SQL tamu: token salah, kedaluwarsa, ditarik, atau dihapus ditolak dengan p
 test('SQL tamu: foto yang lebih tua dari sehari tetap bisa dikirim selama belum dihapus', async () => {
   const E = '6f'.repeat(16); await foto(E); await db.query(`update booth_memories set created_at = now() - interval '3 days' where photo_path = $1`, [E + '.jpg']); assert.equal((await tamu(E)).boleh, true)
 })
+const anon = async (q, p) => { await db.exec(`select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claims', '{"role":"anon"}', false); set role anon`)
+  try { return (await db.query(q, p)).rows[0]?.r } finally { await db.exec('reset role') } }
+const mulai = (tok, e) => anon('select booth_email_mulai($1, $2, true) r', [tok, createHash('sha256').update(tok + e).digest('hex')])
+test('SQL status: ketukan kedua tidak dikirim lagi, alamat lain tetap jalan, gagal boleh diulang, sesudah 10 menit boleh lagi', async () => {
+  const F = '7a'.repeat(16), sd = createHash('sha256').update(F + 'a').digest('hex'); await foto(F)
+  const kali = async () => (await db.query('select email_kirim n from booth_memories where photo_path = $1', [F + '.jpg'])).rows[0].n, st = () => anon('select booth_email_status($1, $2) r', [F, sd])
+  const selesai = (ok, l) => anon('select booth_email_selesai($1, $2, $3, $4) r', [F, sd, ok, l])
+  assert.equal((await mulai(F, 'a')).aksi, 'kirim'); assert.equal((await mulai(F, 'a')).aksi, 'jalan'); assert.equal((await mulai(F, 'b')).aksi, 'kirim'); assert.equal(await kali(), 2)
+  await selesai(false, false); assert.equal((await st()).status, 'gagal'); assert.equal((await mulai(F, 'a')).aksi, 'kirim')
+  await selesai(true, true); assert.deepEqual(await st(), { status: 'terkirim', terlampir: true }); assert.deepEqual(await mulai(F, 'a'), { aksi: 'sudah', terlampir: true }); assert.equal(await kali(), 3)
+  await db.exec(`update booth_email_kiriman set selesai = now() - interval '11 minutes'`); assert.equal((await mulai(F, 'a')).aksi, 'kirim')
+  await db.exec(`update booth_email_kiriman set mulai = now() - interval '6 minutes'`); assert.equal((await mulai(F, 'a')).aksi, 'kirim') // server mati di tengah jalan: tidak macet selamanya
+  await db.query('update booth_memories set email_kirim = 50 where photo_path = $1', [F + '.jpg']); assert.equal((await mulai(F, 'c')).aksi, 'batas')
+})
+test('SQL status: tanpa token yang benar tidak ada apa-apa; tabel tertutup; alamat tidak tersimpan; kedaluwarsa dan pintu kru tetap dijaga', async () => {
+  const L = '8b'.repeat(16); await foto(L, '-1 day'); await assert.rejects(mulai(L, 'a'), /tidak ditemukan/); await assert.rejects(mulai('9c'.repeat(16), 'a'), /tidak ditemukan/)
+  assert.equal(await anon('select booth_email_status($1, $2) r', ['9c'.repeat(16), 'a'.repeat(64)]), null); await assert.rejects(anon('select count(*) r from booth_email_kiriman'), /permission denied/)
+  assert.equal((await db.query(`select string_agg(column_name, ',' order by column_name) k from information_schema.columns where table_name = 'booth_email_kiriman'`)).rows[0].k, 'memory_id,mulai,selesai,sidik,status,terlampir')
+  const M = '9d'.repeat(16); await foto(M); await assert.rejects(anon('select booth_email_mulai($1, $2, false) r', [M, 'a'.repeat(64)]), /staf/)
+})
+test('kiriman besar: HP dijawab sebelum Gmail selesai; HP putus dan menekan lagi tetap satu surat; hasilnya bisa ditanya', async () => {
+  const K = 'ae'.repeat(16); await foto(K); let lepas; const gmail = new Promise(r => { lepas = r }), belakang = []; const s = siap({ ambil: gudang(9e6, 0) })
+  s.d.db = () => ({ rpc: async (f, x) => { try { const k = Object.keys(x); return { data: await anon(`select ${f}(${k.map((n, i) => n + ' => $' + (i + 1)).join(', ')}) r`, Object.values(x)), error: null } } catch (e) { return { data: null, error: e } } } })
+  s.d.kirim = async m => { s.surat.push(m); await gmail }; s.d.belakang = p => belakang.push(p)
+  const tekan = async (lain = {}) => (await handle(minta({ email: 'a@b.co', token: K, hp: true, antre: true, ...lain }), s.d)).json()
+  assert.deepEqual(await tekan(), { ok: true, status: 'jalan' }) // jawaban ini boleh hilang di jalan
+  assert.deepEqual(await tekan(), { ok: true, status: 'jalan' }); assert.equal((await tekan({ cek: true })).status, 'jalan')
+  lepas(); await Promise.all(belakang); assert.deepEqual(await tekan({ cek: true }), { ok: true, status: 'terkirim', terlampir: true })
+  assert.deepEqual(await tekan(), { ok: true, status: 'terkirim', terlampir: true }); assert.equal(s.surat.length, 1); assert.equal(belakang.length, 1)
+})
 test('SQL: anon tidak boleh memanggil; berkas batal mengembalikan semula', async () => {
   assert.equal((await db.query(`select has_function_privilege('anon', 'public.booth_email_catat(text)', 'execute') a`)).rows[0].a, false)
+  await db.exec(baca('booth/email-status-batal.sql')); assert.equal((await db.query(`select to_regclass('public.booth_email_kiriman') f`)).rows[0].f, null)
   await db.exec(baca('booth/email-tamu-batal.sql')); assert.equal((await db.query(`select to_regprocedure('public.booth_email_tamu(text)') f`)).rows[0].f, null)
   await db.exec(baca('booth/email-kenangan-batal.sql'))
   assert.equal((await db.query(`select count(*)::int n from information_schema.columns where table_name = 'booth_memories' and column_name = 'email_kirim'`)).rows[0].n, 0)
