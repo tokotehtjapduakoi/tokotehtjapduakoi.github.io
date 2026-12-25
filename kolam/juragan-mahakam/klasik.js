@@ -4,7 +4,7 @@
    Tiap langkah menghasilkan daftar kejadian (ev). Layar memutarnya satu per satu lewat T (keadaan yang terlihat), lalu T disamakan dengan G.s.
    Semua tombol di sini memakai data-kl..., supaya tidak tertukar dengan tombol versi Cepat (data-aksi, data-l).
    Main online: ruang, kode, dan daftar pemain tetap diurus juragan.js; berkas ini hanya menerima ruangnya lewat bukaJauh() dan memutar langkah resminya.
-   Klasik TIDAK mengirim skor ke Papan Juara dan tidak memberi cap (keputusan sementara, menunggu pemilik).
+   Menang lawan komputer mengirim Skor Juara seperti versi Cepat (pemilik 25 Des 2026); bergantian dan online tidak.
    Uji: node --test _uji/test_juragan-klasik_layar.mjs dan python _uji/uji_juragan_klasik_layar.py */
 (function () {
   "use strict";
@@ -34,7 +34,7 @@
   var tertinggal = function () { return D && jauh() ? D.lihat().langkah.length - G.n : 0; };
   var tempat = function (t) { return I.PETAK[t].nama; };
   var hargaT = function (n) { return '<em class="jm-n">' + ikon("keping") + n + "</em>"; };
-  function atur() { var a = R.muat(K_ATUR) || {}; return { lawan: [1, 2, 3].indexOf(a.lawan) >= 0 ? a.lawan : 2, cepat: a.cepat === 1 ? 1 : 0 }; }
+  function atur() { var a = R.muat(K_ATUR) || {}; return { lawan: [1, 2, 3].indexOf(a.lawan) >= 0 ? a.lawan : 2, cepat: a.cepat === 1 ? 1 : 0, panjang: a.panjang === 1 ? 1 : 0 }; }
   function ubahAtur(k, v) { var a = atur(); a[k] = v; R.simpan(K_ATUR, a); }
   // giliran komputer dengan tombol Percepat lawan: semua jeda dipendekkan
   function laju() {
@@ -62,7 +62,8 @@
     // kode dari catatan ruang: 5 huruf atau angka, sudah dirapikan. Tombolnya ditangani juragan.js (data-aksi)
     if (rt) h += '<div class="gm-pilih"><button type="button" class="btn' + (d ? "" : " gold") + '" data-aksi="balik-ruang" data-klasik data-kode="' + rt.kode + '"><b>Kembali ke ruang ' + rt.kode + "</b><span>Main online Klasik yang terakhir kamu ikuti.</span></button></div>";
     var KET = { mudah: "Lawan kadang asal pilih.", sedang: "Lawan rajin membeli dan membangun.", sulit: "Lawan menghitung langkah berikutnya." };
-    return h + '<p class="jk-ket">Papan panjang 40 petak. Beli lapak, bangun kedai, tarik sewa. Sesudah 15 putaran (20 kalau berdua), juragan dengan harta terbanyak menang.</p>' +
+    return h + '<p class="jk-ket">Papan panjang 40 petak. Beli lapak, bangun kedai, tarik sewa. Sesudah putaran terakhir, juragan dengan harta terbanyak menang.</p>' +
+      '<h2 id="jk-a0">Lama main</h2><div class="gm-alat jm-pil" role="group" aria-labelledby="jk-a0">' + [[0, "15 putaran"], [1, "30 putaran"]].map(function (x) { return '<button type="button" class="btn ghost sm" data-kl="panjang" data-v="' + x[0] + '" aria-pressed="' + (x[0] === a.panjang) + '">' + x[1] + "</button>"; }).join("") + '</div><p class="small muted">Kalau hanya berdua: 20 atau 40 putaran. Main online selalu yang pendek.</p>' +
       '<h2 id="jk-a1">Lawan komputer</h2><div class="gm-alat jm-pil" role="group" aria-labelledby="jk-a1">' + [1, 2, 3].map(function (n) { return '<button type="button" class="btn ghost sm" data-kl="lawan" data-v="' + n + '" aria-pressed="' + (n === a.lawan) + '">' + n + " lawan</button>"; }).join("") + "</div>" +
       '<div class="gm-pilih">' + Object.keys(LEVEL).map(function (k) { var r = rek[k]; return '<button type="button" class="btn" data-kl="mulai" data-level="' + k + '"><b>' + LEVEL[k] + "</b><span>" + KET[k] + (r && r.main > 0 ? " Menang " + (+r.menang || 0) + " dari " + (+r.main) + "." : "") + "</span></button>"; }).join("") + "</div>" +
       '<h2>Main online</h2><div class="gm-pilih"><button type="button" class="btn" data-aksi="online"><b>Dari HP masing-masing</b><span>2 sampai 4 orang, boleh beda tempat. Undang teman lewat WhatsApp.</span></button></div>' +
@@ -73,9 +74,9 @@
   function tutup() { view = ""; sesi++; sibuk = false; G = T = null; D = J = null; tutupKartu = null; }
   function keLobi() { tutup(); if (api.kembali) api.kembali(); }
   // 1 permainan baru = 1 jatah main (Lanjutkan tidak memakai jatah)
-  function mainBaru(level, n) { R.gerbang(ID).then(function (boleh) { if (!boleh) return; G = { s: I.mulai(benihBaru(), n, "putaran"), level: level }; simpan(); bukaMain(); }); }
+  function mainBaru(level, n, panjang) { R.gerbang(ID).then(function (boleh) { if (!boleh) return; G = { s: I.mulai(benihBaru(), n, "putaran", panjang), level: level }; simpan(); bukaMain(); }); }
   function mulai(level, n) {
-    if (muatSimpan()) R.tanya("Permainan Klasik yang tersimpan akan diganti. Mulai yang baru?", "Mulai baru", "Batal").then(function (ya) { if (ya) mainBaru(level, n); }); else mainBaru(level, n);
+    if (muatSimpan()) R.tanya("Permainan Klasik yang tersimpan akan diganti. Mulai yang baru?", "Mulai baru", "Batal").then(function (ya) { if (ya) mainBaru(level, n, atur().panjang); }); else mainBaru(level, n, atur().panjang);
   }
 
   /* ---------- layar main ---------- */
@@ -325,7 +326,7 @@
     matikanPanel(l); gambar();
     h.ev.reduce(function (a, e) { return a.then(function () { if (tanda === sesi) return mainkan(e); }); }, Promise.resolve()).then(function () { return jeda(120); }).then(function () { if (tanda === sesi) proses(); });
   }
-  // Layar akhir. Klasik tidak mengirim skor ke Papan Juara dan tidak memberi cap (menunggu keputusan pemilik); rekor menang hanya dicatat di HP ini untuk lawan komputer.
+  // Layar akhir. Menang lawan komputer mengirim Skor Juara (lihat akhir fungsi); rekor menang hanya dicatat di HP ini untuk lawan komputer.
   function selesai() {
     var s = G.s, u = I.peringkat(s), juara = u[0], menang = aku() >= 0 && juara === aku(), kotak = id("jk-hasil"), urut = u.indexOf(aku()) + 1; sibuk = true; T = salin(s); fokus = juara; daduTampak = null; tampil = "seluruh"; segar(); clearTimeout(hSeru); id("jk-seru").classList.remove("jk-muncul");
     // main online tidak menyentuh permainan lama yang tersimpan
@@ -345,6 +346,8 @@
     kotak.innerHTML = ""; kotak.append(h2, ket, el("p", "small muted", "Harta = keping + nilai lapak dan bangunan, dikurangi utang."), ol); if (tunggu2) kotak.append(tunggu2); kotak.append(lagi, ganti); kotak.hidden = false; kotak.scrollIntoView({ block: "start", behavior: gerak() ? "smooth" : "auto" });
     R.umumkan(h2.textContent + " " + ket.textContent);
     if (menang || aku() < 0) R.rayakan(kotak); else R.Bunyi.kalah();
+    /* menang lawan komputer mengirim Skor Juara, sama dengan versi Cepat; bergantian dan online tidak */
+    if (menang && G.level && !jauh()) R.juara(ID, G.level, kotak);
     (lagi.hidden ? ganti : lagi).focus({ preventScroll: true });
   }
 
@@ -436,6 +439,7 @@
     if (b.dataset.klP != null) { if (view === "main") bukaOrang(+b.dataset.klP); return; }
     if (!a) return;
     if (a === "mulai") { if (LEVEL[b.dataset.level]) mulai(b.dataset.level, atur().lawan + 1); else if ([2, 3, 4].indexOf(+b.dataset.n) >= 0) mulai(null, +b.dataset.n); }
+    else if (a === "panjang") { ubahAtur("panjang", +b.dataset.v ? 1 : 0); R.Bunyi.tik(); app.querySelectorAll('[data-kl="panjang"]').forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); }
     else if (a === "lawan") { ubahAtur("lawan", +b.dataset.v); R.Bunyi.tik(); app.querySelectorAll('[data-kl="lawan"]').forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); }
     else if (a === "lanjut") { var d = muatSimpan(); if (d) { G = d; bukaMain(); } else keLobi(); }
     else if (a === "aturan") bukaAturan();
@@ -450,7 +454,7 @@
     else if (a === "tampil") { if (view !== "main") return; tampil = tampil === "dekat" ? "seluruh" : "dekat"; R.Bunyi.tik(); gambar(); R.umumkan(tampil === "dekat" ? "Tampilan dekat." : "Seluruh papan."); }
     else if (a === "cepat") { var c = atur().cepat ? 0 : 1; ubahAtur("cepat", c); b.setAttribute("aria-pressed", c ? "true" : "false"); R.Bunyi.tik(); R.umumkan(c ? "Giliran lawan dipercepat." : "Giliran lawan kembali biasa."); }
     else if (a === "ulang") R.tanya("Tinggalkan permainan ini dan berangkat lagi dari awal?", "Berangkat lagi", "Batal").then(function (ya) { if (ya && G) mainBaru(G.level, G.s.n); });
-    else if (a === "lagi") { if (!G) return; if (jauh()) D.lagi(); else mainBaru(G.level, G.s.n); }
+    else if (a === "lagi") { if (!G) return; if (jauh()) D.lagi(); else mainBaru(G.level, G.s.n, G.s.panjang); }
     else if (a === "lobi") history.back();
   });
   // Tombol kembali (di kepala atau tombol HP): dari papan ke pilihan main; permainan tetap tersimpan.

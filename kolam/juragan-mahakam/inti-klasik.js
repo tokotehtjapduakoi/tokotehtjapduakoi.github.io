@@ -61,10 +61,10 @@
   function kocok(s, a) { for (let i = a.length - 1; i > 0; i--) { const j = kurang(s, i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   function lemparan(s) { return 1 + Math.floor(aduk(s.acak, 77) / 4294967296 * 36); }
 
-  function mulai(benih, n, mode) {
+  function mulai(benih, n, mode, panjang) {
     mode = mode || "putaran";
     if (!PUTARAN[n] || !MODE.includes(mode) || !Number.isInteger(benih) || benih < 0 || benih > 4294967295) throw new Error("Permainan tidak dikenal");
-    const s = { klasik: 1, benih, acak: aduk(benih, n * 100 + MODE.indexOf(mode)), n, mode, maks: mode === "putaran" ? PUTARAN[n] : CONFIG.batasBangkrut, putaran: 1, urut: 0, awal: 0, giliran: 0, fase: "lempar", dadu: null, tagih: null,
+    const s = { klasik: 1, benih, acak: aduk(benih, n * 100 + MODE.indexOf(mode)), n, mode, panjang: panjang ? 1 : 0, maks: mode === "putaran" ? PUTARAN[n] * (panjang ? 2 : 1) : CONFIG.batasBangkrut, putaran: 1, urut: 0, awal: 0, giliran: 0, fase: "lempar", dadu: null, tagih: null,
       kartu: { kabar: [], titipan: [] }, milik: Array(N).fill(null), pemain: [], langkah: [], tamat: false };
     for (let i = 0; i < n; i++) s.pemain.push({ pos: 0, keping: CONFIG.modal, utang: 0, pernahUtang: false, tahan: 0, bebas: 0, keluar: false });
     // lapak warisan: satu dari kelompok murah (0-2), satu sedang (3-5), satu mahal (6-7), supaya modal awal tiap juragan setara
@@ -298,11 +298,11 @@
   }
 
   /* ---------- simpanan: benih + langkah, diputar ulang. Rusak, diubah, atau dadu palsu = null. ---------- */
-  function keSimpanan(s) { return { v: 1, klasik: 1, benih: s.benih, n: s.n, mode: s.mode, langkah: s.langkah }; }
+  function keSimpanan(s) { return { v: 1, klasik: 1, benih: s.benih, n: s.n, mode: s.mode, panjang: s.panjang ? 1 : 0, langkah: s.langkah }; }
   function dariSimpanan(d) {
     try {
       if (!d || d.v !== 1 || d.klasik !== 1 || !Array.isArray(d.langkah) || d.langkah.length > 6000) return null;
-      let s = mulai(d.benih, d.n, d.mode); for (const l of d.langkah) { if (s.fase === "lempar" && l <= 36 && l !== lemparan(s)) return null; s = jalankan(s, l).s; }
+      let s = mulai(d.benih, d.n, d.mode, d.panjang === 1); for (const l of d.langkah) { if (s.fase === "lempar" && l <= 36 && l !== lemparan(s)) return null; s = jalankan(s, l).s; }
       return s;
     } catch (e) { return null; }
   }

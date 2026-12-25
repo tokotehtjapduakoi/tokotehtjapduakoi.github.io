@@ -149,3 +149,14 @@ test("online: bentuk aturan untuk ruang banyak HP; niat palsu ditolak; yang diam
   const d = D.niat(s, "lempar"); assert.ok(d >= 1 && d <= 36); s = D.langkah(s, d); assert.equal(D.niat(s, L.JUMLAH), L.JUMLAH); assert.ok(D.jeda() > 0);
   let k = 0; while (!s.tamat) { s = D.langkah(s, D.otomatis(s)); assert.ok(k++ < 5000); } assert.equal(D.giliran(s), -1);
 });
+
+test("lama main: panjang = dua kali putaran, ikut tersimpan", () => {
+  assert.equal(K.mulai(7, 3).maks, 15); assert.equal(K.mulai(7, 3, "putaran", true).maks, 30);
+  assert.equal(K.mulai(7, 2).maks, 20); assert.equal(K.mulai(7, 2, "putaran", true).maks, 40);
+  const s = K.mulai(7, 3, "putaran", true), d = JSON.parse(JSON.stringify(K.keSimpanan(s)));
+  assert.equal(d.panjang, 1); assert.equal(K.dariSimpanan(d).maks, 30);
+  /* simpanan lama tanpa keterangan lama main tetap 15 putaran */
+  delete d.panjang; assert.equal(K.dariSimpanan(d).maks, 15);
+  /* urutan dadu dan lapak awal tidak berubah karena lama main */
+  assert.deepEqual(K.mulai(7, 3, "putaran", true).milik, K.mulai(7, 3).milik);
+});

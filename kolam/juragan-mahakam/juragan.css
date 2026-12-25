@@ -321,3 +321,37 @@ html:not(.gm-ringan) .gm-ef-pendar .jm-kursi.jm-aktif{animation:gm-ef-pendar 1s 
 .gm-ringan .jm-kabar-dalam,.gm-ringan .jm-berdiri,.gm-ringan .jm-harga,.gm-ringan .jm-loncat,.gm-ringan .jm-hitung li{animation-duration:.01s!important;animation-delay:0s!important}
 @media (prefers-reduced-motion:reduce){.jm-balon{animation:none}.jm-waktu header::after{transition:none}.jm-batang i,.jm-kursi,.jm-perahu span,.jm-lampion{transition:none}.jm-goyang,.jm-sorot,.jm-dapat .jm-keping,.jm-keluar .jm-keping{animation:none!important}.jm-seru.jm-muncul{animation-name:jm-seru-tenang}.jm-sorot{outline:4px solid var(--jm-emas)}}
 @keyframes jm-seru-tenang{0%,75%{opacity:1}100%{opacity:0}}
+
+/* ---------- papan 2D (papan2d.js): satu gambar SVG. Tombol perhentian jadi kotak bening setepat petaknya, bidak berdiri di jalan dalam ---------- */
+.jm-dua{position:absolute;inset:0;pointer-events:none}
+.jm-dua svg{display:block;width:100%;height:100%;font-family:var(--f-display)}
+.jm-2d .jm-sungai,.jm-2d .jm-riak,.jm-2d .jm-lampion,.jm-2d .jm-tanda,.jm-2d .jm-lapak,.jm-2d .jm-ombak{display:none}
+.jm-2d .jm-henti{margin:0;display:block;border-radius:5px}
+.jm-2d .jm-tutup::after{content:none}
+.jm-2d .jm-tuju{box-shadow:inset 0 0 0 3px #FFE845,0 0 0 2px #2B1A12}
+.jm-2d .jm-tuju::before{inset:-1px;border-radius:6px;border-color:#FFE845;animation-name:jm-tuju2}
+@keyframes jm-tuju2{from{transform:scale(1);opacity:1}to{transform:scale(1.3);opacity:0}}
+/* angka langkah: di pojok petak yang tidak berisi harga (baris = kanan atas, sudut = kanan bawah, kolom = tepi luar). Bidak tidak pernah berdiri di petak, jadi tidak saling menutup */
+.jm-2d .jm-angka{right:1px;top:1px;min-width:0;width:calc(var(--u,1)*24px);height:calc(var(--u,1)*24px);padding:0;border-radius:50%;border-width:1.5px;display:grid;place-items:center;font-size:calc(var(--u,1)*18px);line-height:1}
+.jm-2d .jm-sudut .jm-angka{top:auto;bottom:1px}
+.jm-2d .jm-s1 .jm-angka{right:auto;left:calc(var(--u,1)*-12px);top:50%;margin-top:calc(var(--u,1)*-12px)}
+.jm-2d .jm-s3 .jm-angka{right:calc(var(--u,1)*-12px);top:50%;margin-top:calc(var(--u,1)*-12px)}
+/* bidak: ukurannya ikut lebar papan (--u = lebar papan / 400, dipasang juragan.js); kaki bidak tepat di titiknya */
+.jm-2d .jm-perahu span,.jm-2d .jm-perahu.jm-aktif span{--pw:calc(var(--u,1)*40.1px);width:var(--pw);height:calc(var(--pw)*48/44);left:calc(var(--pw)/-2);top:calc(var(--pw)*-38/44)}
+.jm-2d .jm-perahu .jm-kiri{transform:none}
+.jm-2d .jm-perahu svg{transform-origin:50% 79%}
+.jm-2d .jm-perahu.jm-aktif svg{scale:1.1;animation-name:jm-angguk}
+@keyframes jm-angguk{from{transform:none}to{transform:translateY(-1.5px)}}
+.jd-benda{transform-box:fill-box;transform-origin:50% 100%}
+.jd-berdiri{animation:jd-berdiri .55s var(--gm-keluar)}
+@keyframes jd-berdiri{0%{transform:scale(.2,.05)}45%{transform:scale(.9,1.25)}70%{transform:scale(1.1,.92)}100%{transform:none}}
+/* papan baru dibuka: maket = benda ditaruh satu per satu, pasar malam = lampu menyala bergiliran, buku = kertas terangkat dari halaman */
+.jd-awal .jd-benda{animation:jd-taruh .5s calc(var(--i)*16ms) var(--gm-keluar) backwards}
+@keyframes jd-taruh{from{transform:translateY(-14px) scale(.9);opacity:0}}
+.jd-pasar.jd-awal .jd-benda{animation-name:jd-nyala}
+@keyframes jd-nyala{from{opacity:0}}
+.jd-buku.jd-awal .jd-benda{animation-name:jd-angkat}
+@keyframes jd-angkat{from{transform:scaleY(.04) skewX(-38deg);opacity:.3}}
+.gm-ringan .jd-berdiri,.gm-ringan .jd-awal .jd-benda,.gm-ringan .jm-2d .jm-perahu svg{animation:none!important}
+@media (prefers-reduced-motion:reduce){.jd-berdiri,.jd-awal .jd-benda,.jm-2d .jm-perahu.jm-aktif svg,.jm-2d .jm-tuju::before{animation:none!important}}
+.gm-kos-contoh[class*="jm-pp-"]{display:block;padding:0;overflow:hidden}
