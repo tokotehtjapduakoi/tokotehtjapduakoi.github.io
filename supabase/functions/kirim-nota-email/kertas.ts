@@ -81,6 +81,7 @@ export function gambarNota(n: Kertas) { // n: { nama, no, waktu, item[{qty,nama,
     for (const b of baris(n.kalimat, 43, 610)) { k += t(500, y, b, 43, "i", T, "middle"); y += 52; } if (n.cap) { k += t(500, y + 2, "Dapat juga 1 cap kunjungan", 43, "i", MR, "middle"); y += 54; }
     y += 2; k += tiket(y, "TARIK KARTU KOIMU"); y += 214; k += t(500, y, "KODE  " + n.kode, 50, "o", T, "middle", 'letter-spacing="3"') + (n.sampai ? t(500, y + 50, `Berlaku sampai ${n.sampai}`, 37, "i", MU, "middle") : ""); y += n.sampai ? 116 : 74;
   }
+  if (!n.tarikan) y += 36;
   k += `<path d="M110 ${y}H420M580 ${y}H890" stroke="${M}" stroke-width="4" stroke-dasharray="4 11" stroke-linecap="round"/>` + im("bunga", 442, y - 40, 116, 71) + noda(862, y + 150, 46); y += 96; for (const b of n.pantun) { k += t(500, y, b, muat(b, 45, 740, "s"), "s", H, "middle"); y += 60; } y += 6;
   const HH = y, zg = (w: number) => Array.from({ length: 40 }, (_, i) => `l-${w / 40} ${i % 2 ? -20 : 20}`).join(""), Z = HH + 104;
   // kolam di kiri-kanan, koi berenang di bawah kertas
