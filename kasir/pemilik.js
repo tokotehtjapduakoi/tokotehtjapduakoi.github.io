@@ -845,7 +845,10 @@ function vOpsiAtur(c){const os=c.options||[];
 const hargaJauh=(lama,baru)=>lama>0&&Math.abs(baru-lama)>lama*.3;
 const tanyaHarga=v=>{const y=P.atur.yakin;return y&&y.harga===String(v.id)?y:null};
 const vTanyaHarga=(i,v)=>{const y=tanyaHarga(v);return y?`<div class="tebak" id="tanya-harga" role="alert"><p>${esc(i.name)} ${esc(v.name)}: ganti dari <b>${rp(v.price)}</b> jadi <b>${rp(y.baru)}</b>?</p><div class="cepat"><button type="button" data-ganti-harga="ya">Ya, ganti</button><button type="button" data-ganti-harga="tidak">Tidak jadi</button></div></div>`:""};
-function vMenuAtur(c){return c.items.map(i=>`<section class="card"><div class="head"><h3>${esc(i.name)}${lencanaOff(i.active)}</h3>${toggle("data-item",i.id,i.active)}</div>
+const cocokCari=n=>n.toLowerCase().includes((P.atur.cari||"").trim().toLowerCase());
+function saringMenu(){let ada=false;document.querySelectorAll("[data-nama-menu]").forEach(e=>{e.hidden=!cocokCari(e.dataset.namaMenu);ada=ada||!e.hidden});$("cari-kosong").hidden=ada}
+function vMenuAtur(c){return (c.items.length>6?`<section class="card"><input id="cari-atur" type="search" autocomplete="off" placeholder="Cari menu..." aria-label="Cari menu untuk diubah" value="${esc(P.atur.cari||"")}"><p class="muted" id="cari-kosong" role="status"${c.items.some(i=>cocokCari(i.name))?" hidden":""}>Menu tidak ditemukan.</p></section>`:"")
+  +c.items.map(i=>`<section class="card" data-nama-menu="${esc(i.name)}"${c.items.length>6&&!cocokCari(i.name)?" hidden":""}><div class="head"><h3>${esc(i.name)}${lencanaOff(i.active)}</h3>${toggle("data-item",i.id,i.active)}</div>
   ${i.category?`<p class="small muted">${esc(i.category)}</p>`:""}
   ${"description" in i?`<label for="ds-${esc(i.id)}" class="small">Deskripsi di menu online <span class="muted">(kosongkan bila tidak perlu)</span></label>
   <div class="baris-atur"><input id="ds-${esc(i.id)}" maxlength="120" autocomplete="off" value="${esc(i.description||"")}" placeholder="mis. Teh susu kental, dikocok berbusa">
@@ -1122,6 +1125,7 @@ function bindAtur(){const G=P.atur;
     const id=b.dataset.harga,baru=Number(digit(v)),lama=G.cat.items.flatMap(i=>i.variants).find(x=>String(x.id)===id);
     if(lama&&hargaJauh(lama.price,baru)){G.galat="";G.yakin={harga:id,baru};A.render();return}
     G.yakin=null;simpan("pos_variant_save",{id:Number(id),price:baru},"Harga tersimpan.")});
+  const ca=$("cari-atur");if(ca)ca.oninput=()=>{G.cari=ca.value;saringMenu()};
   klik("[data-ganti-harga]",b=>{const y=G.yakin;G.yakin=null;if(b.dataset.gantiHarga!=="ya"||!y){A.render();return}
     b.disabled=true;simpan("pos_variant_save",{id:Number(y.harga),price:y.baru},"Harga tersimpan.")});
   klik("[data-tambah-var]",b=>{const n=nilai("vn-"+b.dataset.tambahVar),h=digit(nilai("vh-"+b.dataset.tambahVar));

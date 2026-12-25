@@ -105,6 +105,24 @@ test("harga berubah jauh ditanya dulu, baru tersimpan setelah Ya", () => lingkun
   await context.close();
 }));
 
+test("Atur > Menu: kotak cari menyaring kartu dan tetap setelah harga disimpan", () => lingkungan(async ({ server, browser }) => {
+  const { context, page } = await pemilikMasuk(browser, server);
+  await tab(page, "Atur").click();
+  const cari = page.getByLabel("Cari menu untuk diubah"), milo = page.locator('[data-nama-menu="Milo Tarik"]'), harga = page.getByLabel("Harga Teh Tarik 14 oz", { exact: true });
+  await cari.fill("teh tarik");
+  await milo.waitFor({ state: "hidden" });
+  await harga.fill("16000");
+  await page.getByRole("button", { name: "Simpan harga Teh Tarik 14 oz" }).click();
+  await tungguHalaman(page, () => document.querySelector("#toast").textContent === "Harga tersimpan.");
+  assert.equal(await cari.inputValue(), "teh tarik");
+  assert.equal(await milo.isVisible(), false);
+  await cari.fill("zzz");
+  await page.getByText("Menu tidak ditemukan.").waitFor();
+  await cari.fill("");
+  await milo.waitFor();
+  await context.close();
+}));
+
 test("ubah harga tercatat", () => lingkungan(async ({ server, browser, sql }) => {
   const { context, page } = await pemilikMasuk(browser, server);
   await tab(page, "Atur").click();
