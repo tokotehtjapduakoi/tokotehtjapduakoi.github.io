@@ -53,9 +53,9 @@ const V={
     <section class="card"><h2>Hari ini</h2>${d&&d.hari_ini.length?d.hari_ini.map(x=>`<div class="baris"><span class="isi">iPad ${esc(x.huruf)}</span><span>${x.lembar} lembar${x.ulang?` · ${x.ulang} cetak ulang`:""} · tunggu ±${Math.max(1,Math.round(x.tunggu/60))} menit</span></div>`).join(""):`<p class="muted">Belum ada struk hari ini.</p>`}
 </section>
     <section class="card"><h2>Setelan printer</h2>
-      <fieldset class="kertas"><legend>Alat ini memegang printer nomor</legend>${[1,2,3,4].map(n=>{const x=aktif().find(y=>y.no===n);return `<button type="button" class="btn sm${S.no===n?"":" ghost"}" data-no="${n}" aria-pressed="${S.no===n}"${S.kini||x&&!x.saya?" disabled":""}>${n}${x&&!x.saya?" (dipakai)":""}</button>`}).join("")}</fieldset>
+      <fieldset class="kertas nomor-printer"><legend>Alat ini memegang printer nomor</legend>${[1,2,3,4].map(n=>{const x=aktif().find(y=>y.no===n);return `<button type="button" class="btn sm${S.no===n?"":" ghost"}" data-no="${n}" aria-pressed="${S.no===n}"${S.kini||x&&!x.saya?" disabled":""}>${n}${x&&!x.saya?"<small>dipakai</small>":S.no===n?"<small>alat ini</small>":""}</button>`}).join("")}</fieldset>
       <p class="small muted">Printer lebih dari satu? Buka halaman ini di alat kedua, lalu pilih nomor lain. Cetakan terbagi sendiri ke printer yang kosong.</p>
-      <fieldset class="kertas"><legend>Kertas di printer ini</legend>${[80,58,102].map(m=>`<button type="button" class="btn sm${S.mm===m?"":" ghost"}" data-mm="${m}" aria-pressed="${S.mm===m}"${S.kini?" disabled":""}>${KERTAS[m]}</button>`).join("")}</fieldset>
+      <fieldset class="kertas"><legend>Kertas di printer ini</legend>${[80,58,102].map(m=>`<button type="button" class="btn sm${S.mm===m?"":" ghost"}" data-mm="${m}" aria-pressed="${S.mm===m}"${S.kini?" disabled":""}>${KERTAS[m].replace(" mm","\u00a0mm")}</button>`).join("")}</fieldset>
       ${foto4()?`<label>Lama satu foto keluar (detik)<input id="detik" type="number" inputmode="numeric" min="10" max="180" value="${S.detik}"></label><p class="small muted">Ukur dari cetak uji. Foto berikutnya baru diambil sesudah waktu ini, supaya printer lain kebagian.</p>`:""}
       ${d?`<p class="small muted">Cabang: ${esc(d.cabang_nama)}${S.cabang?` <button type="button" class="btn sm ghost" id="ganti-cabang">Ganti</button>`:""}</p>`:""}</section>`}
 };
