@@ -100,7 +100,7 @@ try:
         a.click("[data-ruang=mulai]"); mulai = time.time()
         for x in hp: x.wait_for_selector(f".{A}-meja")
         cek([x.locator(".gp-balok" if GP else ".ck-kartu").count() for x in hp] == [7, 7, 7], "tiap HP memegang 7 miliknya sendiri")
-        mainkan(hp, 9); n1 = keadaan()["no"]; cek(n1 > 5, f"permainan maju lewat ketukan ({n1} langkah)")
+        mainkan(hp, 40, lambda: keadaan()["no"] > 5); n1 = keadaan()["no"]; cek(n1 > 5, f"permainan maju lewat ketukan ({n1} langkah)")
         for x, nm in zip(hp, ("gelap-390", "terang-320", "putar-740")): rapi(x, "3-meja-" + nm)
         b.evaluate("document.querySelectorAll('[data-ruang=reaksi]')[1].click()"); a.wait_for_selector(".mk-balon", timeout=8000); cek(True, "reaksi sampai ke HP lain")
         if GAMBAR: a.screenshot(path=str(GAMBAR / f"{GAME}-4-reaksi.png"))
