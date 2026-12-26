@@ -52,5 +52,8 @@ test('batal: kembali per lembar, tiket 8 lembar utuh', async () => {
 })
 test('frame disaring: tiap jumlah punya frame, semuanya kebagian tepat sekali', () => {
   assert.deepEqual(SB.jumlah(), [1, 2, 3, 4]); for (const n of SB.jumlah()) assert.ok(SB.untuk(n).length && SB.untuk(n).every(j => SB.DESAIN[j][2] === n))
-  assert.deepEqual(SB.jumlah().flatMap(SB.untuk).sort(), [...SB.URUT].sort()); assert.deepEqual(SB.untuk(9), [])
+  // kolom ke-4 = khusus kertas foto: struknya sudah ada sebagai desain asli tanpa angka
+  const semua = mm => SB.jumlah(mm).flatMap(n => SB.untuk(n, mm)).sort(), khusus = SB.URUT.filter(j => SB.DESAIN[j][3]); assert.equal(khusus.length, 11)
+  assert.deepEqual(semua(), SB.URUT.filter(j => !khusus.includes(j)).sort()); assert.deepEqual(semua('4r'), SB.URUT.filter(j => /\d$/.test(j)).sort())
+  for (const j of khusus) assert.equal(SB.DESAIN[j.slice(0, -1)][2], SB.DESAIN[j][2]); assert.deepEqual(SB.untuk(9), [])
 })

@@ -127,6 +127,7 @@
     var tanda = sesi, intip = baru ? L.intip : 0;
     if (intip) { // tingkat Mudah: semua kartu terlihat sebentar sebelum mulai
       sibuk = true; els.forEach(function (e, j) { tampil(j, true); e.setAttribute("aria-disabled", "true"); });
+      var pt = app.querySelector('[data-aksi="petunjuk"]'); if (pt) pt.disabled = true;
       elStatus.textContent = "Hafalkan letaknya…"; elAngka.textContent = teksAngka(); R.umumkan("Hafalkan letak kartu.");
       tunggu(intip + (R.ringan() ? 0 : 500)).then(function () { if (tanda !== sesi) return; sibuk = false; segar(); status(); mulaiDetak(); });
     } else { segar(); status(); mulaiDetak(); if (G.mode === "komputer" && G.giliran === 1) giliranKomputer(); }
@@ -215,7 +216,7 @@
     var p = I.petunjuk(G); if (!p.length) return;
     clearTimeout(hPetunjuk); p.forEach(function (j) { els[j].classList.add("psg-petunjuk"); });
     R.Bunyi.tik(); els[p[0]].focus({ preventScroll: true });
-    pesan = G.mode === "sendiri" ? "Dua kartu bergaris putus-putus itu sepasang. Tiap petunjuk mengurangi satu bintang." : "Dua kartu bergaris putus-putus itu sepasang.";
+    pesan = G.mode === "sendiri" ? "Dua kartu bergaris putus-putus itu sepasang. Bintangmu berkurang satu, dan permainan ini tidak masuk Skor Juara." : "Dua kartu bergaris putus-putus itu sepasang. Permainan ini tidak masuk Skor Juara.";
     simpan(); status(); R.umumkan(pesan + " Kartu " + (p[0] + 1) + " dan kartu " + (p[1] + 1) + ".");
     hPetunjuk = setTimeout(function () { els.forEach(function (e) { e.classList.remove("psg-petunjuk"); }); }, 3200);
   }
@@ -228,10 +229,10 @@
     if (G.habis) {
       menang = false; judul = "Waktu habis"; skor = G.skor[0] + " dari " + I.LEVEL[G.level].pasang; ket = "Itu jumlah pasangan yang sudah ketemu. Kalau main lagi, kartunya dikocok ulang.";
     } else if (G.mode === "sendiri") {
-      var b = I.bintang(G.level, G.langkah, G.petunjuk), rek = R.muat(K_REKOR) || {}, lama = rek[G.level], rekor = !lama || G.langkah < lama.langkah;
+      var b = I.bintang(G.level, G.langkah, G.petunjuk), rek = R.muat(K_REKOR) || {}, lama = rek[G.level], bantu = G.petunjuk > 0, rekor = !bantu && (!lama || G.langkah < lama.langkah);
       if (rekor) { rek[G.level] = { langkah: G.langkah, detik: G.detik, bintang: b }; R.simpan(K_REKOR, rek); }
       judul = "Semua pasangan ketemu"; skor = G.langkah + " langkah";
-      ket = "Waktu " + jam(G.detik) + (G.komboMaks > 1 ? ", " + G.komboMaks + " kali beruntun" : "") + ". " + (rekor ? (lama ? "Terbaikmu yang baru." : "Ini catatan pertamamu.") : "Terbaikmu " + lama.langkah + " langkah.");
+      ket = "Waktu " + jam(G.detik) + (G.komboMaks > 1 ? ", " + G.komboMaks + " kali beruntun" : "") + ". " + (bantu ? "Karena memakai Petunjuk, yang ini tidak masuk catatan terbaik." : rekor ? (lama ? "Terbaikmu yang baru." : "Ini catatan pertamamu.") : "Terbaikmu " + lama.langkah + " langkah.");
       var bt = R.el("p", "psg-bintang"); bt.setAttribute("role", "img"); bt.setAttribute("aria-label", b + " dari 3 bintang");
       bt.innerHTML = [0, 1, 2].map(function (n) { return '<i class="' + (n < b ? "psg-nyala" : "") + '" style="--n:' + n + '">' + BINTANG + '</i>'; }).join("");
       kotak.append(bt);
@@ -247,7 +248,7 @@
     kotak.hidden = false; document.getElementById("psg-alat").hidden = true; pesan = ""; elPesan.textContent = ""; elStatus.hidden = true; elAngka.hidden = true;
     R.hapus(K_SIMPAN); segar();
     R.umumkan(judul + ". " + skor + ". " + ket);
-    if (menang) R.rayakan(kotak); else R.Bunyi.kalah(); if (G.mode === "sendiri" ? menang : G.mode === "komputer" && w === 0) R.juara("pasangan", G.level, kotak);
+    if (menang) R.rayakan(kotak); else R.Bunyi.kalah(); if (!G.petunjuk && (G.mode === "sendiri" ? menang : G.mode === "komputer" && w === 0)) R.juara("pasangan", G.level, kotak);
     // skor berhitung naik (main sendiri), dilewati di mode ringan
     if (menang && G.mode === "sendiri" && !R.ringan() && G.langkah > 3) {
       var akhir = G.langkah, t0 = performance.now();

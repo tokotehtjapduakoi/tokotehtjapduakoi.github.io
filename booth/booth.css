@@ -766,7 +766,7 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 .lf-gulir>*{display:block;width:min(100%,560px);height:auto;border-radius:4px;box-shadow:0 14px 34px rgba(0,0,0,.5)}
 .lf-sisi{display:grid;gap:14px}.lf-sisi h2{font:700 clamp(30px,4vw,44px)/1.1 var(--f-judul);margin:0;text-wrap:balance}.lf-sisi p{margin:0;font-size:19px}.lf-sisi .err:empty{display:none}.lf-sisi .btn{width:100%;min-height:68px;font-size:21px}
 .lihat-frame.mendatar[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:center;gap:28px;padding:20px}
-.lihat-frame.mendatar .lf-gulir{height:auto;padding:0}.lihat-frame.mendatar .lf-gulir>*{width:min(100%,(100dvh - 200px)*var(--r,2.5),1500px)}
+.lihat-frame.mendatar .lf-gulir{height:auto;padding:0}.lihat-frame.mendatar .lf-gulir>*{width:min(100%,(100dvh - 200px)*var(--lf-rasio,2.5),1500px)}
 .lihat-frame.mendatar .lf-sisi{justify-self:center;width:min(100%,680px);grid-template-columns:1fr 1fr;align-items:baseline}.lihat-frame.mendatar .lf-sisi p{text-align:right}.lihat-frame.mendatar .err{grid-column:1/-1}.lihat-frame.mendatar [data-pakai]{order:2}
 @media (orientation:portrait){.lihat-frame[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:14px;padding:0 20px calc(18px + env(safe-area-inset-bottom))}.lf-gulir{height:100%}
   .lf-sisi{grid-template-columns:1fr 1fr;align-items:baseline;gap:10px 14px}.lf-sisi p{text-align:right}.lf-sisi .err{grid-column:1/-1}.lf-sisi [data-pakai]{order:2}.lf-sisi .btn{padding:0 10px}}

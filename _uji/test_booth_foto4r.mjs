@@ -9,7 +9,7 @@ const baca = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), but
 const SB = butuh('../booth/struk-bingkai.js'), D = JSON.parse(baca('booth/struk/daftar.json')), b = baca('booth/booth.js')
 test('tiap konsep baru lengkap di strip (2-4 foto) dan 4R (1-4 foto), berdiri dan rebahan', () => {
   assert.deepEqual(SB.jumlah('4r'), [1, 2, 3, 4]); assert.deepEqual(SB.jumlah('st'), [2, 3, 4]); assert.deepEqual(SB.jumlah(), [1, 2, 3, 4])
-  for (const mm of SB.FOTO) for (const n of SB.jumlah(mm)) { const J = SB.untuk(n, mm); assert.equal(J.length, 8)
+  for (const mm of SB.FOTO) for (const n of SB.jumlah(mm)) { const J = SB.untuk(n, mm); assert.equal(J.length, 19)
     for (const j of J) for (const a of ['v', 'h']) { const k = `${j}-${a}-${mm}`, m = D[k + '-w']; assert.ok(m, k); assert.equal(m.foto.length, n, k)
       const [w, h] = mm === '4r' ? [1200, 1800] : [600, 1800]; assert.deepEqual([m.w, m.h], a === 'v' ? [w, h] : [h, w], k)
       for (const f of m.foto) { const r = f.w / f.h; assert.ok(Math.min(Math.abs(r - .75), Math.abs(r - 4 / 3)) < .02, `${k} rasio ${r}`) }
@@ -38,6 +38,16 @@ test('klip mentah tidak dikirim untuk 4R/strip: halaman QR akan menempelnya di k
 test('foto cetak strip dan 4R memakai bingkainya, bukan lembar polos', () => {
   const k = baca('booth/komposisi.js'), f = k.slice(k.indexOf('function rangkai(o){')), i = f.indexOf('StrukBingkai.FOTO.includes(o.struk.mm))return g.StrukBingkai.rangkai(')
   assert.ok(i > 0 && i < f.indexOf('I.tataLetak(o.layout)'))
+})
+test('struk: tiap jumlah foto punya 19 desain; 11 konsep pertama tetap memakai gambar aslinya', () => {
+  for (const n of [1, 2, 3, 4]) for (const mm of [58, 80]) { const J = SB.untuk(n, mm); assert.equal(J.length, 19, `${n} foto`); assert.equal(new Set(J.map(j => SB.DESAIN[j][0])).size, 19)
+    for (const j of J) for (const a of ['v', 'h']) for (const k of ['w', 'c']) assert.equal(D[`${j}-${a}-${mm}-${k}`]?.foto.length, n, `${j}-${a}-${mm}-${k}`) }
+  assert.ok(SB.untuk(1).includes('kar') && !SB.untuk(1).includes('kar1') && SB.untuk(1, '4r').includes('kar1'))
+})
+test('Kalender Sobek isi 2-4: hari ini, kemarin, dan besok ikut tanggal, juga saat ganti bulan', () => {
+  const w = new Date('2027-03-01T04:00:00Z'), t = s => SB.isiTeks(s, w, '0001', 'id')
+  assert.deepEqual(['{tgl}', '{hari}', '{tgl-1}', '{hari-1}', '{tgl+1}', '{hari+1}'].map(t), ['1', 'SENIN', '28', 'MINGGU', '2', 'SELASA']); assert.equal(t('kalender {Bulan} {thn}'), 'kalender Maret 2027')
+  for (const k0 of ['kal3-v-58-w', 'kal3-v-80-w', 'kal3-v-st-w']) { const T = D[k0].teks.map(x => x.t); for (const k of ['{tgl}', '{tgl-1}', '{tgl+1}', '{hari}', '{hari-1}', '{hari+1}']) assert.ok(T.includes(k), `${k0} ${k}`) }
 })
 test('voucher: pemilik memilih apakah boleh untuk strip dan 4R; halaman lama tetap menghasilkan voucher struk', async () => {
   const db = new PGlite({ extensions: { pgcrypto } }); for (const f of ['_uji/supabase_tiruan.sql', 'kolam/setup.sql', 'kasir/setup.sql', 'booth/setup.sql', 'booth/voucher-hidup.sql', 'booth/voucher-jenis.sql', 'booth/voucher-jenis.sql']) await db.exec(baca(f))

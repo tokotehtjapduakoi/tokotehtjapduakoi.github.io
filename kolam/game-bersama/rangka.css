@@ -51,6 +51,9 @@
 .gm-dialog p{margin:0;font-size:16px;line-height:1.5}
 .gm-dialog-aksi{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
 .gm-dialog-aksi .btn{flex:1 1 120px}
+/* jendela Tampilan panjang: Tutup selalu terlihat di bawah, tidak perlu menggulir sampai habis */
+:is(.gm-kos,.ct-arena){padding-bottom:0;scroll-padding-bottom:84px}
+:is(.gm-kos,.ct-arena)>.gm-dialog-aksi{position:sticky;bottom:0;z-index:3;margin-inline:-4px;padding:10px 4px 16px;background:var(--paper);border-top:2px solid color-mix(in srgb,var(--ink) 18%,transparent)}
 .gm-tutor-gambar{display:grid;place-items:center;background:var(--soft);border:2px solid var(--line);border-radius:14px;margin-bottom:12px;aspect-ratio:16/9;overflow:hidden}
 .gm-tutor-gambar svg{width:100%;height:100%;display:block}
 .gm-tutor-no{font:600 14px var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -89,6 +92,8 @@
    shortcut: tiga anak tangga tetap, bukan hitungan per layar; tambah anak tangga bila ada tablet yang masih longgar atau terpotong. */
 @media (orientation:portrait) and (min-width:700px) and (min-height:900px){.gm,.gm-dialog{zoom:1.4}}
 @media (orientation:portrait) and (min-width:1000px) and (min-height:1300px){.gm,.gm-dialog{zoom:1.8}}
+/* Catur tegak: empat tombol satu baris supaya tidak jatuh ke bawah layar */
+@media (orientation:portrait) and (min-width:700px) and (min-height:900px){body.gm-catur #ct-alat{grid-template-columns:repeat(4,minmax(0,1fr))}body.gm-catur #ct-alat .btn{font-size:14px;padding-inline:4px}}
 /* Tablet rebah: memakai susunan "papan di kiri, tombol di kanan" milik tiap game (lihat aturan rebah di css game), wadahnya dilebarkan */
 @media (orientation:landscape) and (min-width:900px) and (min-height:521px){body .gm.app{max-width:min(96vw,1240px)}}
 /* Game kartu dan meja yang ukurannya dipatok piksel: di tablet rebah dibesarkan utuh supaya tidak tinggal di pojok atas */
@@ -145,6 +150,7 @@
   :is(.jd-sisi,.ck-sisi,.gp-sisi,.wk-sisi){margin:18px 22px 0}
   body .sd-meja::before{--k:.6}body .sd-meja>:not(.sd-bingkai){margin-inline:18px;translate:0 14px}
   body.gm-catur .gm-alat{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body :is(.dm-pemain,.bk-pemain,.es-pemain,.pk-pemain){grid-template-columns:minmax(0,1fr)} /* "Komputer" terpotong jadi "Kom..." di dua kolom */
   /* papan pas satu layar */
   body :is(.ct-bingkai,.dm-bingkai,.bk-bingkai,.ll-bingkai,.pk-bingkai,.ld-papan){width:calc(100dvh - 124px)}
   body .es-bingkai{width:min(calc((100dvh - 124px)*7/6),60vw)}
