@@ -305,7 +305,7 @@
     lagi.type = ganti.type = "button"; lagi.dataset.aksi = "lagi"; ganti.dataset.aksi = "lobi";
     kotak.innerHTML = ""; kotak.append(R.el("h2", "", judul), R.el("p", "small muted", ket), ol); if (on) lagi = ON.tombolHasil(kotak); else kotak.append(lagi, ganti); kotak.hidden = false;
     R.umumkan(judul + ". " + ket);
-    if (menang) { R.rayakan(kotak); hujanKartu(); if (!on) R.juara("cangkulan", G.level, kotak); } else R.Bunyi.kalah();
+    if (menang) { R.rayakan(kotak); hujanKartu(); if (!on) R.juara("cangkulan", G.level, kotak); } else R.hibur(kotak);
     kotak.tabIndex = -1; (lagi || kotak).focus({ preventScroll: true }); kotak.scrollIntoView({ block: "center", behavior: gerak() ? "smooth" : "auto" });
   }
   // Momen menang: kartu melayang turun sekali. Mode ringan / kurangi gerakan: tidak ada.
