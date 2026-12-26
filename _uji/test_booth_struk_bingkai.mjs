@@ -72,3 +72,15 @@ test("kalender: saran Baik untuk / Hindari berganti tiap hari WITA, muat di kolo
   assert.equal(S.isiTeks("{b1}", new Date("2026-12-22T16:01:00Z"), "1", "id"), isi(3)[0]); // 00.01 WITA sudah Rabu
   for (const a of ["v", "h"]) for (const mm of [58, 80]) for (const k of ["w", "c"]) assert.equal(D[`kal-${a}-${mm}-${k}`].teks.filter(t => /^\{[bh][123]\}$/.test(t.t) && t.a === "center").length, 6, `kal ${a} ${mm} ${k}`);
 });
+
+test('gambar contoh di "Mau foto apa?" diunduh lebih dulu, frame lain hanya yang tampil di kipas', async () => { // Safari 4G: 86 gambar sekaligus membuat contohnya kosong ±6 detik
+  const { readFileSync } = await import('node:fs'), js = readFileSync(new URL('../booth/booth.js', import.meta.url), 'utf8')
+  const kode = js.match(/^const CONTOH=.*$/m)[0] + js.match(/^let stokKipas[\s\S]*?^const siapkanKipas=.*$/m)[0], minta = []
+  class Image { set src(u) { minta.push(u) } decode() { return new Promise(ok => { this.ok = ok; tunggu.push(ok) }) } }
+  const tunggu = [], SB = { jumlah: () => [1, 2, 3, 4], untuk: n => 'abcdefghijkl'.split('').map(x => x + n) }
+  const siap = new Function('Image', 'SB', kode + 'return siapkanKipas')(Image, SB)
+  siap(); assert.equal(minta.length, 6); assert.ok(minta.every(u => u.endsWith('-v-kecil.webp')))
+  tunggu.forEach(ok => ok()); await new Promise(ok => setTimeout(ok)); const besar = minta.slice(6)
+  assert.ok(besar.length > 0 && besar.length <= 30, String(besar.length)); for (const x of ['kar-v', 'kap-h', 'a1-v', 'c4-h']) assert.ok(besar.includes(`struk/${x}-besar.webp`), x)
+  assert.ok(!besar.includes('struk/d1-v-besar.webp')); siap(); assert.equal(minta.length, 6 + besar.length)
+})

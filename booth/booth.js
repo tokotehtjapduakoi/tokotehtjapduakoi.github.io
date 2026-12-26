@@ -71,7 +71,8 @@ const ALUR={id:{arah:"Struknya mau bentuk apa?",arahIsi:"Ketuk salah satu.",v:"M
 const ta=k=>(ALUR[S.lang]||ALUR.id)[k];
 // Struk Hidup = tambahan di atas struk biasa (pemilik 23 Des: "anggap kayak addon"). Hanya bila tepat satu paket biasa dan satu paket Struk Hidup dijual.
 const paketTambah=(mm=ukuranKini())=>{const p=produkSini().filter(x=>!mm||mmPaket(x.layouts)===mm),h=p.filter(x=>jenisProduk(x)==="hidup"),d=p.filter(x=>jenisProduk(x)!=="hidup");return h.length===1&&d.length===1&&h[0].price>d[0].price?{dasar:d[0],hidup:h[0]}:null};
-const contohStruk=j=>`<span class="contoh" aria-hidden="true">${(j==="hidup"?["pes","luk","kon"]:["kar","kop","kal"]).map(x=>`<img src="struk/${x}-v-kecil.webp" alt="">`).join("")}</span>`;
+const CONTOH={receipt:["kar","kop","kal"],hidup:["pes","luk","kon"]},KIPAS_ARAH=["kar","kon","kap"];
+const contohStruk=j=>`<span class="contoh" aria-hidden="true">${(CONTOH[j]||CONTOH.receipt).map(x=>`<img src="struk/${x}-v-kecil.webp" alt="">`).join("")}</span>`;
 const jenisProduk=p=>(p.layouts||[]).includes("hidup")?"hidup":"receipt";
 const awalFoto=()=>S.voucher?"voucher":st().pay_enabled?"tiket":"setuju";
 // Cetakan Hidup (22 Des 2026): QR kenangan ikut tercetak di semua cetakan; video gerak disimpan lebih lama dari foto.
@@ -97,12 +98,12 @@ function render(){const a=$("app");a.dataset.layar=S.screen;
   a.querySelectorAll(".kipas img").forEach(i=>i.decode().catch(()=>{}).then(()=>i.classList.add("siap"))); // tanpa ini sempat tampil bayangan kosong
   const bb=$("bunyi");if(bb)bb.onclick=e=>{e.stopPropagation();Rasa.atur(!Rasa.bisu);const on=!Rasa.bisu;bb.setAttribute("aria-pressed",String(on));
     bb.innerHTML=ikon(on?"suara":"bisu");G.pop(bb);if(on)Rasa.bunyi("tik")};
-  if(S.screen==="setuju")siapkanKipas();
+  if(S.screen==="sambut"||S.screen==="setuju")siapkanKipas();
   if(S.screen==="galat")Rasa.rasa("galat");
   const f=a.querySelector("[autofocus]");if(f)f.focus()}
-/* Frame besar diambil saat tamu membaca persetujuan, jadi kipas di layar pilihan langsung terisi. Dipegang di sini supaya tidak dibuang peramban. */
+/* Gambar contoh "Mau foto apa?" dulu, sesudahnya frame yang tampil di kipas. Safari mengunduh semuanya bersamaan, jadi jangan minta frame yang belum tampil. Dipegang di sini supaya tidak dibuang peramban. */
 let stokKipas=null;
-const siapkanKipas=()=>{stokKipas=stokKipas||[...new Set(SB.jumlah().flatMap(n=>SB.untuk(n)))].flatMap(j=>["v","h"].map(a=>{const i=new Image();i.src=`struk/${j}-${a}-besar.webp`;return i}))};
+const siapkanKipas=()=>{if(stokKipas)return;const ambil=u=>{const i=new Image();i.src=`struk/${u}.webp`;return i};stokKipas=[...CONTOH.receipt,...CONTOH.hidup].map(j=>ambil(j+"-v-kecil"));Promise.allSettled(stokKipas.map(i=>i.decode())).then(()=>stokKipas.push(...[...new Set([...KIPAS_ARAH,...SB.jumlah().flatMap(n=>SB.untuk(n).slice(0,3))])].flatMap(j=>["v","h"].map(a=>ambil(`${j}-${a}-besar`)))))};
 const brand=()=>`<div class="merek"><span class="merek-logo stempel-teh" id="logo-staf" aria-hidden="true">茶</span><span>iPadBooth<small>Tjap Dua Koi</small></span></div>`;
 /* Ikon garis sederhana (24x24, warna ikut teks). */
 const IKON={kiri:'<path d="M15 5l-7 7 7 7"/>',kanan:'<path d="M9 5l7 7-7 7"/>',
@@ -227,7 +228,7 @@ const V={
     return `<div class="layar langkah">${kepala("tiket")}<h1>${esc(t("produkJudul"))}</h1>
     <p class="lead">${esc(ta("harga"))}</p>
     <div class="kisi-produk">${produkSini().map(p=>{const j=jenisProduk(p);return `<button type="button" class="kartu-produk ${j}" data-produk="${esc(p.id)}">
-      <span class="contoh" aria-hidden="true">${(j==="hidup"?["pes","luk","kon"]:["kar","kop","kal"]).map(x=>`<img src="struk/${x}-v-kecil.webp" alt="">`).join("")}</span>
+      <span class="contoh" aria-hidden="true">${(CONTOH[j]||CONTOH.receipt).map(x=>`<img src="struk/${x}-v-kecil.webp" alt="">`).join("")}</span>
       <span class="isi"><span>${esc(p.name)}</span><b>${esc(rupiah(p.price))}</b><small>${esc(ta(j))}</small></span></button>`}).join("")}</div>
     <div class="baris">${tombolKembali("setuju")}</div></div>`},
   qris:()=>{const q=S.qris||{};return `<div class="layar langkah">${kepala("tiket")}<h1>${esc(t("qrisJudul",{rp:rupiah(q.amount)}))}</h1><p class="lead">${esc(q.name||"")}</p>
@@ -244,7 +245,7 @@ const V={
     <div class="kisi-produk">${["receipt","hidup"].map(j=>`<button type="button" class="kartu-produk ${j}" data-voucher="${j}">${contohStruk(j)}<span class="isi"><span>${esc(ta(j==="hidup"?"strukHidup":"strukBiasa"))}</span><small>${esc(ta(j))}</small></span></button>`).join("")}</div>
     <div class="baris">${tombolKembali("tiket")}</div></div>`,
   arah:()=>`<div class="layar langkah">${kepala("tema")}<h1>${esc(ta("arah"))}</h1><p class="lead">${esc(ta("arahIsi"))}</p>
-    <div class="kisi-arah">${["v","h"].map(a=>`<button type="button" class="kartu-arah ${a}" data-arah="${a}">${kipas(["kar","kon","kap"],a)}<span>${esc(ta(a))}</span></button>`).join("")}</div>
+    <div class="kisi-arah">${["v","h"].map(a=>`<button type="button" class="kartu-arah ${a}" data-arah="${a}">${kipas(KIPAS_ARAH,a)}<span>${esc(ta(a))}</span></button>`).join("")}</div>
     <div class="baris">${tombolKembali(awalFoto())}</div></div>`,
   // Berapa kali jepret = berapa foto di frame (pemilik 26 Des): layar berikutnya hanya menampilkan frame yang pas.
   jepret:()=>`<div class="layar langkah">${kepala("tema")}<h1>${esc(ta("jepret"))}</h1><p class="lead">${esc(ta("jepretIsi"))}</p>
