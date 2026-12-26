@@ -13,9 +13,9 @@ const errMsg=e=>/Failed to fetch|NetworkError|Load failed/i.test((e&&e.message)|
 const KATEGORI={originals:"Tjap Dua Koi Originals",music:"Music Universe",movie:"Movie & Series",anime:"Anime & Animation",gaming:"Gaming",
   retro:"Retro & Nostalgia",fantasy:"Fantasy",seasonal:"Seasonal Collection",event:"Special Event",custom:"Custom Customer"};
 const RARITY=["Common","Uncommon","Rare","Super Rare","Ultra Rare","Epic","Legendary","Secret Rare"];
-const TABS0=[["ringkas","Ringkasan"],["tiket","Tiket"],["tema","Tema"],["perangkat","Perangkat"],["memori","Memori"],["atur","Atur"]];
+const TABS0=[["ringkas","Ringkasan"],["tiket","Tiket"],["ultah","Ulang tahun"],["tema","Tema"],["perangkat","Perangkat"],["memori","Memori"],["atur","Atur"]];
 // Admin (kolam/hub-admin.sql): Atur (harga, poin, cetak) dan Perangkat (setujui iPad) khusus pemilik; server juga menolak.
-const KHUSUS=["perangkat","atur"];let peranSaya="pemilik";
+const KHUSUS=["perangkat","atur","ultah"];let peranSaya="pemilik";
 const TABS_=()=>peranSaya==="admin"?TABS0.filter(t=>!KHUSUS.includes(t[0])):TABS0;
 const rp=n=>"Rp "+angka(n);
 const CARA={poin:"Poin",qris:"QRIS",voucher:"Voucher",kasir:"Kasir"};
@@ -78,6 +78,17 @@ const T={
         <span class="small muted">${waktu(t.created_at)}${t.used_at?" · dipakai "+waktu(t.used_at):""}${t.note?" · "+esc(t.note):""}</span></span>
         <span><span class="status ${t.status==="ditolak"?"revoked":t.status==="siap"?"active":""}">${esc(t.status)}</span>${t.status==="siap"||t.status==="menunggu"?` <button class="btn sm ghost" data-batal="${esc(t.id)}">Batalkan</button>`:""}</span></li>`).join("")}</ul>`
         :`<p class="muted">Belum ada tiket.</p>`}</section>`},
+  ultah(){const d=S.ul;if(!d)return `<p class="muted">Memuat hadiah ulang tahun...</p>`;const a=d.atur,cek=(n,o,v)=>o.map(([k,l])=>`<label><input type="checkbox" name="${n}" value="${k}"${v.includes(k)?" checked":""}> ${l}</label>`).join(""),ST={menunggu:"belum aktif",siap:"aktif",dipakai:"terpakai",ditolak:"lewat / batal",terkunci:"terkunci"};
+    return `<section class="card"><h2>Hadiah ulang tahun <span class="status ${a.aktif?"active":"revoked"}">${a.aktif?"menyala":"mati"}</span></h2><p class="small muted">Di hari ulang tahunnya, member Kolam Koi otomatis dapat kode lewat email dan akunnya. Kru mengaktifkannya di Kasir, tab Booth.</p>
+      <p class="small">${angka(d.berisi)} dari ${angka(d.member)} member sudah mengisi ulang tahun.</p>
+      <form id="ful" class="form-tema"><label class="saklar-baris"><input type="checkbox" id="u-aktif"${a.aktif?" checked":""}> Nyalakan hadiah ulang tahun</label>
+        <label>Belanja minimal (Rp)<input id="u-min" type="number" inputmode="numeric" min="0" max="1000000" step="1000" value="${esc(a.min_belanja)}" required></label><label>Berlaku berapa hari<input id="u-hari" type="number" min="1" max="60" value="${esc(a.berlaku_hari)}" required></label>
+        <label>Hadiah minuman (kosong = tanpa minuman)<input id="u-minum" maxlength="40" value="${esc(a.minuman)}"></label><label>Paling banyak per hari<input id="u-batas" type="number" min="1" max="200" value="${esc(a.batas_harian)}" required></label>
+        <fieldset class="v-jenis"><legend>Hadiah foto (lebih dari satu = tamu memilih)</legend>${cek("u-jenis",[["struk","Struk"],["strip","Strip foto"],["4r","Foto 4R"]],a.jenis)}</fieldset>
+        <fieldset class="v-jenis"><legend>Bingkai yang boleh dipilih</legend>${cek("u-gaya",[["ulk","Kue Bertingkat"],["ulp","Eau de Kamu"],["ull","Naik Level"],["uld","Kado Rapi"]],a.gaya)}</fieldset>
+        <label class="saklar-baris"><input type="checkbox" id="u-email"${a.email?" checked":""}> Kirim kodenya lewat email</label><label>Foto nota dihapus setelah (hari)<input id="u-foto" type="number" min="1" max="90" value="${esc(a.foto_hari)}" required></label><button class="btn penuh">Simpan</button></form></section>
+      <section class="card"><h2>Voucher ulang tahun</h2>${d.daftar.length?`<ul class="daftar">${d.daftar.map(x=>`<li><span><b>${esc(x.nama)}</b> <span class="kode">${esc(x.code)}</span><br><span class="small muted">${esc(x.hadiah)} · sampai ${esc(x.sampai)}${x.kru?`<br>Diaktifkan ${esc(x.kru)}, ${waktu(x.jam)}, nota ${rp(x.total)}`:""}${x.email==="gagal"?"<br>Email gagal terkirim":""}</span></span>
+        <span><span class="status ${x.status==="siap"?"active":x.status==="terkunci"||x.status==="ditolak"?"revoked":""}">${ST[x.status]||esc(x.status)}</span>${x.foto?` <button class="btn sm ghost" data-nota="${esc(x.foto)}">Lihat nota</button>`:""}${x.status==="terkunci"?` <button class="btn sm" data-buka="${esc(x.id)}">Buka kunci</button>`:""}</span></li>`).join("")}</ul>`:`<p class="muted">Belum ada yang ulang tahun sejak ini dinyalakan.</p>`}</section>`},
   tema(){if(S.edit)return formTema();const tm=S.tema;if(!tm)return `<p class="muted">Memuat tema...</p>`;
     return `<section class="card"><div class="baris"><h2>Tema</h2><button class="btn sm" id="baru">+ Tema baru</button></div>
       <ul class="daftar">${tm.map(x=>`<li><span><b>${esc(x.name)}</b><br><span class="small muted">${esc(KATEGORI[x.category]||x.category)} · ${esc(x.id)}${x.starts_at||x.ends_at?` · ${waktu(x.starts_at)} → ${waktu(x.ends_at)}`:""}</span></span>
@@ -173,7 +184,7 @@ const B={
     const d=$("md");if(d)d.onclick=async()=>{try{S.mfa.enroll=await KoiMfa.daftar(S.sb,"Booth");S.mfa.tahap="daftar"}catch(e){if(e.faktorId){S.mfa.faktor=e.faktorId;S.mfa.tahap="kode"}S.mfa.pesan=errMsg(e)}render()}},
   bukan(){keluarBtn()},
   utama(){keluarBtn();document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;S.edit=null;S.galat="";render();muatTab()});
-    ({ringkas:bRingkas,tiket:bTiket,tema:bTema,perangkat:bDev,memori:bMem,atur:bAtur}[S.tab]||(()=>{}))()}
+    ({ringkas:bRingkas,tiket:bTiket,ultah:bUltah,tema:bTema,perangkat:bDev,memori:bMem,atur:bAtur}[S.tab]||(()=>{}))()}
 };
 function keluarBtn(){const o=$("out");if(o)o.onclick=async()=>{await S.sb.auth.signOut().catch(()=>{});S.user=null;S.screen="masuk";render()}}
 const coba=async(f,pesan)=>{try{S.galat="";await f();if(pesan)toast(pesan)}catch(e){S.galat=errMsg(e)}render()};
@@ -223,6 +234,12 @@ function bTiket(){const f=$("fv");if(f)f.onsubmit=e=>{e.preventDefault();const j
     coba(async()=>{S.vbaru=await rpc("booth_voucher_create",{p_count:Number($("v-n").value),p_note:$("v-cat").value,p_jenis:jenis});S.tk=await rpc("booth_admin_tickets",{p_limit:100})},"Voucher dibuat")};
   document.querySelectorAll("[data-batal]").forEach(b=>b.onclick=()=>{const alasan=prompt("Alasan membatalkan tiket ini? (min. 3 huruf)");if(!alasan)return;
     coba(async()=>{await rpc("booth_ticket_cancel",{p_id:b.dataset.batal,p_note:alasan});S.tk=await rpc("booth_admin_tickets",{p_limit:100})},"Tiket dibatalkan")})}
+function bUltah(){const f=$("ful");if(!f)return;const pilih=n=>[...f.querySelectorAll(`[name=${n}]:checked`)].map(x=>x.value);
+  f.onsubmit=e=>{e.preventDefault();const jenis=pilih("u-jenis"),gaya=pilih("u-gaya");if(!jenis.length||!gaya.length)return toast("Pilih minimal satu hadiah foto dan satu bingkai.");
+    coba(async()=>{S.ul=await rpc("booth_ultah_simpan",{p:{aktif:$("u-aktif").checked,min_belanja:Number($("u-min").value),berlaku_hari:Number($("u-hari").value),minuman:$("u-minum").value.trim(),batas_harian:Number($("u-batas").value),jenis,gaya,email:$("u-email").checked,foto_hari:Number($("u-foto").value)}})},"Hadiah ulang tahun tersimpan")};
+  document.querySelectorAll("[data-buka]").forEach(b=>b.onclick=()=>coba(async()=>{await rpc("booth_ultah_buka",{p_id:b.dataset.buka});S.ul=await rpc("booth_ultah_admin")},"Kunci dibuka"));
+  document.querySelectorAll("[data-nota]").forEach(b=>b.onclick=async()=>{const {data,error}=await S.sb.storage.from("booth-bukti").createSignedUrl(b.dataset.nota,300);if(error||!data)return toast("Foto notanya tidak bisa dibuka.");
+    const g=document.createElement("img");g.src=data.signedUrl;g.alt="Foto nota";g.className="foto-nota";b.replaceWith(g)})}
 const diJual=p=>(p.layouts||[]).some(l=>l==="receipt"||l==="cetak"||l==="single"||l==="strip2");
 function bAtur(){const f=$("fs");if(!f)return;f.onsubmit=e=>{e.preventDefault();
   coba(async()=>{const s=await rpc("booth_settings_save",{p:{retention_days:Number($("s-ret").value),idle_seconds:Number($("s-idle").value),
@@ -243,6 +260,7 @@ async function muatTab(){
   try{if(S.tab==="ringkas"||S.tab==="atur"){if(!S.ov||S.tab==="ringkas")S.ov=await rpc("booth_admin_overview",{p_days:S.hari});
       if(S.tab==="atur"&&!S.produk)S.produk=await rpc("booth_admin_produk").catch(()=>[])}
     else if(S.tab==="tiket"){S.tk=await rpc("booth_admin_tickets",{p_limit:100});if(!S.ov)S.ov=await rpc("booth_admin_overview",{p_days:S.hari})}
+    else if(S.tab==="ultah")S.ul=await rpc("booth_ultah_admin");
     else if(S.tab==="tema")S.tema=await rpc("booth_admin_themes");
     else if(S.tab==="perangkat")S.dev=await rpc("booth_devices_list");
     else if(S.tab==="memori")S.mem=await rpc("booth_admin_memories",{p_limit:100});

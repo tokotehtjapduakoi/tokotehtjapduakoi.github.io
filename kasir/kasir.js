@@ -1517,8 +1517,9 @@ function vFotoBooth(){const d=BF.data;
   ${BF.galat?`<p class="small muted">${esc(BF.galat)}</p>`:!d?kerangka(0,"Membuka bukti booth…"):!d.length?`<p class="small muted">Belum ada foto hari ini.</p>`
    :d.map(x=>`<div class="baris"><div>${esc(waktuTgl(x.created_at))}<div class="small muted">${esc(x.theme_name||"")} · ${x.layout==="receipt"?"Struk":"Foto 4R ("+esc(x.layout)+")"}</div></div>
      <button type="button" class="btn sm ghost" data-cetak-foto="${esc(x.id)}"${BF.sibuk===x.id?" disabled":""}>${BF.sibuk===x.id?"Mencetak...":"Cetak ulang"}</button></div>`).join("")}</section>`}
+const vUltahBooth=()=>window.KasirUltah&&daring()?`<section class="card" id="ultah-booth"><div class="head"><div><h2>Voucher ulang tahun</h2><p class="small muted">Tamu menunjukkan kode ulang tahunnya? Aktifkan di sini.</p></div><button type="button" class="btn sm" id="ul-buka">Cek kode</button></div></section>`:"";
 function vBooth(){const d=BT.data,tunggu=btTunggu(),sudah=(d||[]).filter(x=>x.status!=="menunggu");
-  const kepala=`<section class="card" id="booth"><div class="head"><h2>Booth · menunggu (${d?tunggu.length:"…"})</h2><span><button type="button" class="btn sm ghost" id="bt-segar">Muat ulang</button> <button type="button" class="btn sm ghost" id="bt-kembali">← Kembali</button></span></div>
+  const kepala=vUltahBooth()+`<section class="card" id="booth"><div class="head"><h2>Booth · menunggu (${d?tunggu.length:"…"})</h2><span><button type="button" class="btn sm ghost" id="bt-segar">Muat ulang</button> <button type="button" class="btn sm ghost" id="bt-kembali">← Kembali</button></span></div>
     <p class="small muted">Bukti bayar QRIS tiket iPadBooth. Cocokkan nominal dan jam dengan uang masuk di aplikasi bank/QRIS toko. Foto bisa diedit orang, jadi jangan terima hanya dari foto.</p>
     ${BT.galat?`<p class="err" role="alert">${esc(BT.galat)}</p>`:""}`;
   if(!d)return kepala+(BT.galat?"":daring()?kerangka(2):`<p class="muted">Cek bukti booth butuh internet.</p>`)+`</section>`+vFotoBooth();
@@ -1527,7 +1528,7 @@ function vBooth(){const d=BT.data,tunggu=btTunggu(),sudah=(d||[]).filter(x=>x.st
       <div class="small muted">${esc(waktuTgl(x.decided_at))} oleh ${esc(x.by_name||"-")}${x.note?` · ${esc(x.note)}`:""}</div></div>
       <span class="lencana ${x.status==="ditolak"?"merah":"hijau"}">${x.status==="ditolak"?"ditolak":"diterima"}</span></div>`).join(""):`<p class="muted small">Belum ada.</p>`}</section>`+vFotoBooth()}
 function bindBooth(){
-  $("bt-kembali").onclick=()=>pindahTab("jual");
+  $("bt-kembali").onclick=()=>pindahTab("jual");const ul=$("ul-buka");if(ul)ul.onclick=()=>KasirUltah.buka();
   document.querySelectorAll("[data-cetak-foto]").forEach(b=>b.onclick=async()=>{const x=(BF.data||[]).find(y=>y.id===b.dataset.cetakFoto);
     if(!x||BF.sibuk||!window.BoothCetak)return;
     if(x.layout==="receipt"&&KasirCetak.setelan().cara==="bt"&&BoothCetak.didukung())BoothCetak.mulai(); // sebelum await: izin ketukan
