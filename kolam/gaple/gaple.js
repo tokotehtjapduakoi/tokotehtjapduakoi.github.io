@@ -45,7 +45,7 @@
   /* ---------- bunyi balok dibanting (ketukan kayu) ---------- */
   var ac = null;
   function buk(keras) {
-    try { if (navigator.vibrate) navigator.vibrate(keras ? 34 : 16); } catch (e) {}
+    try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(keras ? 34 : 16); } catch (e) {}
     if (R.Bunyi.bisu) return;
     var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {

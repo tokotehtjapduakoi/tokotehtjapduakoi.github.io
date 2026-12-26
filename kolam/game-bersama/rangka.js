@@ -84,7 +84,7 @@
   }
   var saklar = null, iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   function getar(p) {
-    if (navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} return; }
+    if (navigator.vibrate) { if (!navigator.userActivation || navigator.userActivation.hasBeenActive) try { navigator.vibrate(p); } catch (e) {} return; } // sebelum layar pernah disentuh, Chrome menolaknya dan menulis galat
     if (!iOS) return; // iPhone: sakelar tersembunyi memberi getar halus (iOS 18)
     if (!saklar) {
       saklar = doc.createElement("label"); saklar.setAttribute("aria-hidden", "true");
