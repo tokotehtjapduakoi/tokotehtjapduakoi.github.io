@@ -23,8 +23,10 @@ function satukan(A,B){const r=[];for(const t of[A[0],B[0],...A.slice(1),...B.sli
 /* Cubit: jari yang menutup ikut menyeret sudut, jadi yang dikunci adalah bentuk terakhir selagi jari masih terbuka lebar. */
 function penahan(){let h=null,jangkar=null,sejak=0,lama=null,lihat=0,jejak=[],cubit=0;return{
   langkah(q,t,buka){if(buka){jejak=jejak.filter(j=>t-j.t<1000);const lebar=Math.max(0,...jejak.map(j=>j.buka));
-      if(buka[1]<.38&&lebar>.6){if(++cubit>1){const j=jejak.filter(j=>j.buka>=lebar*.8).pop();jejak=[];cubit=0;h=lama=j.h;jangkar=null;return{q:urut(j.h),maju:1,kunci:true,cubit:true}}return{q:null,maju:0,kunci:false}}cubit=0}
-    const r=this.tahan(q,t);if(r.kunci)jejak=[];else if(r.q&&buka)jejak.push({t,buka:buka[0],h});return r},
+      if(buka[1]<.38&&lebar>.6){if(++cubit>1){const j=jejak.filter(j=>j.buka>=lebar*.92).pop();jejak=[];cubit=0;h=lama=j.h;jangkar=null;return{q:urut(j.h),maju:1,kunci:true,cubit:true}}return{q:null,maju:0,kunci:false}}cubit=0}
+    const r=this.tahan(q,t);if(r.kunci)jejak=[];else if(r.q&&buka){const dekat=jejak.filter(j=>t-j.t<600),lebar=Math.max(0,...dekat.map(j=>j.buka)),utuh=dekat.filter(j=>j.buka>=lebar*.92).pop();jejak.push({t,buka:buka[0],h});
+      if(utuh&&buka[0]<lebar*.85)return{q:urut(utuh.h),maju:0,kunci:false}} // jari sedang menutup: jendela di layar ditahan, tidak ikut mengecil
+    return r},
   tahan(q,t){if(!q||luas(q)<LUAS_MIN){if(h&&t-lihat<HILANG)return{q:lama?null:urut(h),maju:lama?0:Math.min(.98,(t-sejak)/TAHAN),kunci:false};h=null;jangkar=null;lama=null;return{q:null,maju:0,kunci:false}}
     lihat=t;if(h){let k=0,m=9;for(let r=0;r<4;r++){const d=h.reduce((s,p,i)=>s+jarak(p,q[(i+r)%4]),0);if(d<m){m=d;k=r}}h=h.map((p,i)=>lerp(p,q[(i+k)%4],.4))}else h=q; // k: sudut dicocokkan dengan yang terdekat, bukan urutannya
     if(lama){if(h.some((p,i)=>jarak(p,lama[i])>.12)){lama=null;jangkar=null}else return{q:null,maju:0,kunci:false}}
