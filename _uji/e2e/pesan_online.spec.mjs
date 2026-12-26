@@ -243,3 +243,33 @@ test("pelanggan: Ditolak dengan alasan, Diterima, Kedaluwarsa 15 menit", async (
   assert.equal(await B.page.locator(".kartu-pesanan").getByRole("link", { name: /WA/ }).count(), 0, "diterima: tanpa tombol WA");
   for (const h of [A, B, C]) await h.context.close();
 });
+
+test("antrean pesanan online: nomor sama dengan nota & TV, siap, diambil; HP lain tidak melihat apa-apa", async () => {
+  await sql.query("update kk_program set value = 1 where key = 'antrean_online'");
+  const h = await bukaMenu();
+  const kode = await pesanTeh(h.page, "Sari");
+  const hp = await h.page.evaluate(() => JSON.parse(localStorage.getItem("menu.hp")));
+  await anon("pos_preorder_paid", { p_code: kode, p_device: hp });
+  const segar = () => h.page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await sql.query("update pos_preorders set taken_at = now() where code = $1", [kode]);
+  await segar();
+  await h.page.getByText("Nomor antreanmu muncul di sini sebentar lagi").waitFor();
+  // nota asli dari kasir (uji sebelumnya) dipakai sebagai nota pesanan ini: format nomor sungguhan
+  const { rows: [n] } = await sql.query("select n.id, n.no from pos_notas n join pos_preorders p on p.nota_id = n.id where n.status = 'lunas' order by n.client_at desc limit 1");
+  const nomor = parseInt(n.no.split("-")[1], 10);
+  await sql.query("update pos_preorders set nota_id = $2 where code = $1", [kode, n.id]);
+  await segar();
+  const kartu = h.page.locator(".kartu-pesanan", { hasText: kode });
+  await kartu.getByText(/^Sedang dibuat/).waitFor();
+  assert.equal(await kartu.locator(".karcis b").innerText(), String(nomor));
+  assert.ok((await anon("pos_antrean_tv", {})).dibuat.includes(nomor), "nomor sama dengan TV");
+  assert.equal(await anon("pos_preorder_antrean", { p_code: kode, p_device: "hpLAINBBBBBBBBBBBBBBBBBB" }), null);
+  await sql.query("insert into pos_order_states(nota_id, state) values ($1, 'siap')", [n.id]);
+  await segar();
+  await kartu.getByText("Siap diambil!").waitFor();
+  await sql.query("update pos_order_states set state = 'diambil' where nota_id = $1", [n.id]);
+  await segar();
+  await kartu.getByText("Sudah diambil. Selamat menikmati!").waitFor();
+  await sql.query("update kk_program set value = 0 where key = 'antrean_online'");
+  await h.context.close();
+});
