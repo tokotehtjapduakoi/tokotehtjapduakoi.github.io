@@ -292,13 +292,17 @@
   }
   // Layar gagal main online. jenis: "putus" | "batal" | lainnya. kode = ruang yang tadi dituju, supaya bisa dicoba lagi. idTeks diisi pemanggil lewat textContent.
   function kendala(idTeks, jenis, kode) {
-    var putus = jenis === "putus", ulang = putus ? '<button type="button" class="btn gold" ' + (kode ? 'data-ruang="kembali" data-kode="' + String(kode).replace(/[^A-Z0-9]/g, "") + '"' : 'data-ruang="pilih"') + ">Coba lagi</button>" : "";
+    var putus = jenis === "putus", ulang = putus ? '<button type="button" class="btn gold" ' + (!g.supabase ? "data-muat-ulang" : kode ? 'data-ruang="kembali" data-kode="' + String(kode).replace(/[^A-Z0-9]/g, "") + '"' : 'data-ruang="pilih"') + ">Coba lagi</button>" : "";
     return '<div class="gm-nyasar" aria-hidden="true"></div><h2>' + (putus ? "Sinyalnya hilang sebentar" : jenis === "batal" ? "Kamu sudah di luar ruang" : "Main online") + '</h2><p id="' + idTeks + '" role="alert"></p>' + ulang +
       (putus && !kode ? "" : '<button type="button" class="btn ' + (putus ? "ghost sm" : "gold") + '" data-ruang="pilih">Buat ruang atau masuk kode lain</button>') + '<button type="button" class="btn ghost sm" data-aksi="lobi">Kembali</button>';
   }
 
+  // Pustaka online gagal dimuat: "Coba lagi" hanya berguna kalau halamannya dimuat ulang.
+  g.document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("[data-muat-ulang]")) g.location.reload(); });
+  function takBisa() { return g.supabase ? "Main online belum bisa dibuka di HP ini. Coba lagi nanti." : "Main online belum termuat. Cek sinyal, lalu muat ulang halaman ini."; }
+
   tandaiRingan();
   g.GameRangka = { paskan: paskan, HADIAH: HADIAH, ringan: ringan, muat: muat, simpan: simpan, hapus: hapus, catat: catat, gerbang: gerbang, juara: juara, Bunyi: Bunyi, tombolBisu: tombolBisu, kepala: kepala,
     umumkan: umumkan, tutorial: tutorial, tanya: tanya, rayakan: rayakan, el: el,
-    hibur: hibur, kodeSalah: kodeSalah, kodeBesar: kodeBesar, tersalin: tersalin, mejaTunggu: mejaTunggu, sinyal: sinyal, kendala: kendala };
+    hibur: hibur, kodeSalah: kodeSalah, kodeBesar: kodeBesar, tersalin: tersalin, mejaTunggu: mejaTunggu, sinyal: sinyal, kendala: kendala, takBisa: takBisa };
 })(window);
