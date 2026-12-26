@@ -213,12 +213,15 @@ input[aria-invalid="true"]{border-color:var(--marun);box-shadow:0 0 0 2px color-
 html.ringan .rasa .cup.loncat{animation:none}
 /* Mode gelap ikut HP (karavan buka malam): latar hijau gelap seperti Kolam; kartu pesanan tetap kertas nota; QRIS tetap putih */
 /* ===== Antrean 26 Des: karcis nomor, barisan gelas, siap diambil ===== */
-.kartu-pesanan .karcis{position:relative;display:grid;justify-items:center;gap:2px;margin:14px 0 8px;padding:12px 16px 14px;border-radius:12px;border:2px solid var(--marun);background:#fff;color:var(--marun);
+.kartu-pesanan .karcis{position:relative;display:grid;justify-items:center;gap:2px;margin:14px 0 8px;padding:12px 16px 14px;border-radius:12px;border:2px solid var(--marun);background:var(--krem);color:var(--marun);
   -webkit-mask:radial-gradient(circle 9px at 0 50%,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,#0000 98%,#000) 100% 0/51% 100% no-repeat;
   mask:radial-gradient(circle 9px at 0 50%,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,#0000 98%,#000) 100% 0/51% 100% no-repeat}
 .karcis span{font-size:15px;font-weight:700}
 .karcis b{font:700 64px/1 var(--f-judul,sans-serif);font-variant-numeric:tabular-nums}
 .kartu-pesanan .karcis.siap{background:var(--hijau);border-color:var(--hijau);color:#fff}
+/* Sudah punya nomor antrean: kode pesanan mengecil supaya hanya satu angka yang disebut ke kasir */
+.kartu-pesanan.bernomor .kode{font-size:20px;letter-spacing:3px;padding:6px 0}
+.kartu-pesanan.bernomor .kode::before{content:"Kode pesanan ";font:400 16px var(--huruf-isi);letter-spacing:0;color:var(--tinta)}
 .barisan{display:flex;align-items:flex-end;justify-content:center;gap:5px;margin:4px 0 2px}
 .barisan img{display:block;width:22px;height:auto;opacity:.38}
 .barisan i{margin-left:5px}.barisan i img{width:34px;opacity:1}
@@ -245,6 +248,7 @@ html.ringan .rasa .cup.loncat{animation:none}
   .g-bisu{color:#a6dcb9;border-color:#3d6250}
   .item.kartu-pesanan{--tinta:#1d2a22;--muted:#5f6b63;--garis:#e7dcc3;background:#F6EFDF;color:var(--tinta)}
   .kartu-pesanan .aksi button,.kartu-pesanan .nota-btn{background:#fff;color:var(--hijau)}
+  .kartu-pesanan .karcis:not(.siap){background:#fff}
   .kartu-pesanan .simpan-qris{color:var(--hijau)}
   .kartu-pesanan .peringatan,.kartu-pesanan .galat{color:var(--marun)}
   .kartu-pesanan .aksi button.utama{background:var(--marun);color:#fff}

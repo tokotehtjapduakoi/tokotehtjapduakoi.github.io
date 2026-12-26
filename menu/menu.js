@@ -207,7 +207,7 @@ const antreDari=r=>!r||r.aktif!==true||!(HIDUP.has(r.keadaan)||SELESAI.has(r.kea
 const kAntre=o=>o.status==="diterima"&&o.antre&&(HIDUP.has(o.antre.k)||SELESAI.has(o.antre.k))?o.antre.k:"";
 function teksAntre(a){const no=a.no!=null;
   return {menunggu_nota:["Diterima kasir. Nomor antreanmu muncul di sini sebentar lagi."],
-    dibuat:[a.depan==null?"Sedang dibuat":a.depan?`Sedang dibuat, ${a.depan} pesanan di depanmu`:"Sedang dibuat, tidak ada antrean di depanmu",
+    dibuat:[a.depan==null?"Sedang dibuat":a.depan?`Sedang dibuat, ${a.depan}\u00a0pesanan di\u00a0depanmu`:"Sedang dibuat, tidak\u00a0ada antrean di\u00a0depanmu",
       a.lama?`Sudah dipanggil? Langsung ambil saja. Kalau belum, sebutkan ${no?"nomor "+a.no:"namamu"} ke kasir.`:`Tunggu ${no?"nomor atau ":""}namamu dipanggil ya.`],
     siap:["Siap diambil!",`Sebutkan ${no?"nomor "+a.no:"namamu"} ke kasir. Pesananmu sudah menunggu.`],
     diambil:["Sudah diambil. Selamat menikmati!"],batal:["Pesanan ini dibatalkan kasir. Tanya ke kasir ya."],lewat:["Pesanan ini sudah selesai."]}[a.k]}
@@ -235,7 +235,7 @@ const TAHAP2=["Diterima","Dibuat","Siap","Diambil"],POS2={menunggu_nota:0,dibuat
 const vTahap=(st,k)=>{const dua=k in POS2,T=dua?TAHAP2:TAHAP,p=dua?POS2[k]:POS[st],tuntas=dua?k==="diambil"||k==="menunggu_nota":st==="diterima";
   return p==null||SELESAI.has(k)&&k!=="diambil"?"":`<ol class="tahap" aria-label="Tahap pesanan">${T.map((t,i)=>`<li class="${i<p||(i===p&&tuntas)?"sudah":""}"${i===p?' aria-current="step"':""}>${t}</li>`).join("")}</ol>`};
 function vKartu(o){const st=TEKS[o.status]?o.status:"menunggu_bayar",bayar=st==="menunggu_bayar",sisa=sisaBayar(o),mepet=sisa<60e3,ka=kAntre(o),nota=st==="diterima"&&ka!=="batal";
-  return `<div class="item kartu-pesanan${AKHIR.has(st)&&st!=="diterima"?" samar":""}${st==="diterima"?" diterima":""}${ka?" antre":""}" data-kode="${esc(o.code)}"><p style="margin:0">Pesanan atas nama <b>${esc(o.nama)}</b></p>
+  return `<div class="item kartu-pesanan${AKHIR.has(st)&&st!=="diterima"?" samar":""}${st==="diterima"?" diterima":""}${ka?" antre":""}${ka==="diambil"||(ka==="dibuat"||ka==="siap")&&o.antre.no!=null?" bernomor":""}" data-kode="${esc(o.code)}"><p style="margin:0">Pesanan atas nama <b>${esc(o.nama)}</b></p>
     <p class="kode" aria-label="Kode pesanan">${esc(o.code)}</p><p style="margin:0">Total <b>${rp(o.total)}</b></p>
     ${vTahap(st,ka)}${ka?vAntre(o):`<p class="status-teks" role="status"><b>${esc(TEKS[st])}${st==="ditolak"&&o.reason?": "+esc(ALASAN[o.reason]||"silakan tanya ke kasir."):""}</b></p>`}
     ${bayar&&(QRIS||QRIS_GAGAL)?`<div class="qris">${mepet?`<p class="peringatan"><b>Waktu bayar hampir habis. Kalau belum bayar, pesan ulang saja.</b></p>`
