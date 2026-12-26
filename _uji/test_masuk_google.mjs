@@ -67,3 +67,11 @@ test("browser di dalam aplikasi dikenali, browser biasa tidak", () => {
     "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
     "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/130.0 Mobile/15E148 Safari/604.1"]) assert.equal(M.dalamAplikasi(ua), false, ua);
 });
+
+test("alamat kembali: tiap halaman kembali ke dirinya, halaman lain ke Kolam", async () => {
+  for (const [dari, ke] of [["/kolam/admin/", "/kolam/admin/"], ["/dompet/", "/dompet/"], ["/kolam/", "/kolam/"], ["/kolam/admin-palsu/", "/kolam/"]]) {
+    const { M, pergi } = muat("https://koi.dkandco.id" + dari);
+    await M.mulai("klien-uji", "masuk");
+    assert.equal(new URL(pergi[0]).searchParams.get("redirect_uri"), "https://koi.dkandco.id" + ke);
+  }
+});
