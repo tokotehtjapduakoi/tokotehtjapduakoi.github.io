@@ -22,7 +22,7 @@ const pullsFor=t=>{for(const[m,n]of tiers)if(t>=m)return n;return 0};
 // "Lihat sebagai" (RANCANGAN/koi/pantauan-pemilik): pemilik melihat menu orang lain. Hanya tampilan; data tetap pakai akun pemilik.
 // Selama pratinjau hanya fungsi baca yang boleh jalan (daftar tetap, gagal-tertutup): tidak ada yang tersimpan atas nama orang lain.
 let lihat=null,asli=null;
-const BACA=/^(keu_(analisa|awas|cocok_hari|dokumen_daftar|draf_daftar|gabungan|dua_usaha|hak_saya|janji_daftar|kas_status|laba_rugi|laporan_baca|mingguan|modal_daftar|pagi|papan|pinjam_daftar|rencana|settings_get|simulasi|skor)|kk_(tiket_daftar|admin_summary|biaya_promo|juara_hadiah_baca|check_voucher|corong|kabar_kelompok|kabar_ringkas|kritik_daftar|member_lookup|peran_log|peran_saya|perk_status|posting_status|promo_daftar|sumber_ringkas|ultah_minggu|voucher_report)|mj_(admin|pass_list)|pos_(menu_margin|void_pending))$/;
+const BACA=/^(keu_(analisa|awas|cocok_hari|dokumen_daftar|draf_daftar|gabungan|dua_usaha|hak_saya|janji_daftar|kas_status|laba_rugi|laporan_baca|mingguan|modal_daftar|pagi|papan|pinjam_daftar|rencana|settings_get|simulasi|skor)|kk_(main_laporan|tiket_daftar|admin_summary|biaya_promo|juara_hadiah_baca|check_voucher|corong|kabar_kelompok|kabar_ringkas|kritik_daftar|member_lookup|peran_log|peran_saya|perk_status|posting_status|promo_daftar|sumber_ringkas|ultah_minggu|voucher_report)|mj_(admin|pass_list)|pos_(menu_margin|void_pending))$/;
 async function rpc(fn,a){if(lihat&&!BACA.test(fn))throw new Error("Ini pratinjau \u201clihat sebagai\u201d: tidak ada yang disimpan. Ketuk Kembali dulu.");
   const {data,error}=await sb.rpc(fn,a||{});if(error)throw error;return data}
 async function q(p){const {data,error}=await p;if(error)throw error;return data}
@@ -46,7 +46,7 @@ const tabs=()=>[...(hub()?[["beranda","Beranda"]]:[]),...(ownerMfa()||(sum&&sum.
 const keuHak=()=>!!(hakKeu&&hakKeu.tingkat>0);
 // Hadiah Papan Juara (juara.js): pemilik lewat tab Mahjong; supervisor (admin dengan Booth + Cek Barang) lewat pintu di Beranda. Server yang memutuskan.
 const juaraSpv=()=>!!admin()&&modul("booth")&&modul("cek");
-const tabLain=()=>[...(ownerMfa()&&window.TiketAdmin?[["tiket","Tiket Main"]]:[]),...(juaraSpv()?[["juara","Hadiah Juara"]]:[]),...(owner()?[["staf","Staf"]]:[]),...(owner()||keuHak()?[["keuangan","Keuangan"]]:[]),...(modul("mahjong")?[["mahjong","Mahjong"]]:[])];
+const tabLain=()=>[...(ownerMfa()&&window.TiketAdmin?[["tiket","Tiket Main"]]:[]),...(ownerMfa()&&window.MainAdmin?[["main","Game ramai"]]:[]),...(juaraSpv()?[["juara","Hadiah Juara"]]:[]),...(owner()?[["staf","Staf"]]:[]),...(owner()||keuHak()?[["keuangan","Keuangan"]]:[]),...(modul("mahjong")?[["mahjong","Mahjong"]]:[])];
 
 function nav(){const n=$("tabs");if(!sum){n.hidden=true;return}n.hidden=false;
   const T=tabs();if(![...T,...tabLain()].some(t=>t[0]===tab))tab=T[0][0];n.style.setProperty("--n",T.length);n.dataset.n=T.length;
@@ -185,7 +185,7 @@ function bindQris(){const putus=async(id,ok)=>{if(busy)return;let note="";
 
 /* ---------- Laporan voucher (pemilik) ---------- */
 /* ---------- Pelanggan (kolam/pelanggan.sql): sakelar, corong, kritik, biaya promo. Pemilik + login 2 langkah. ---------- */
-let pelAtur=null,pelCorong=null,pelKritik=null,pelBiaya=null,kabarR=null,kabarK="lama",kabarL=null,promoD=null,promoEdit=null,hadiahD=null,hadiahEdit=null;
+let pelAtur=null,pelCorong=null,pelKritik=null,pelBiaya=null,kabarR=null,kabarK="lama",kabarL=null,promoD=null,promoEdit=null,hadiahD=null,hadiahEdit=null,antreD=null;
 const SAKELAR=[["tahu_dari_aktif","Tanya \"Tahu Koi dari mana?\" sesudah daftar"],["kritik_aktif","Kritik & saran sesudah klaim nota"],
   ["ulasan_aktif","Ajakan ulasan Google di kunjungan kedua (tanpa hadiah)"],["sahabat_aktif","Tingkat Sahabat Kolam"],["misi_aktif","Misi mingguan"]];
 const ANGKA=[["sahabat_kunjungan","Kunjungan untuk jadi Sahabat"],["sahabat_hari","Dihitung dalam (hari)"],["sahabat_tenggang","Masa tenggang (hari)"],
@@ -197,6 +197,7 @@ async function vPelanggan(){if(!ownerMfa())return head()+terkunci("Pelanggan","b
   catch(e){if(KoiMfa.sesiHabis(e))throw e;return head()+`<section class="card"><h2>Pelanggan</h2><p class="small muted">Jalankan kolam/pelanggan.sql di Supabase untuk membuka bagian ini.</p></section>`}
   if(owner())try{pelBiaya=pelBiaya||await rpc("kk_biaya_promo")}catch(e){pelBiaya=null}
   if(owner())try{promoD=promoD||await rpc("kk_promo_daftar")}catch(e){promoD=null}
+  if(owner())try{antreD=antreD||Object.fromEntries((await q(sb.from("kk_program").select("key,value").in("key",["antrean_online","antrean_online_menit"]))).map(x=>[x.key,x.value]))}catch(e){antreD=null}
   if(owner())try{hadiahD=hadiahD||await q(sb.from("kk_rewards").select("points,name,detail").order("points"))}catch(e){hadiahD=null}
   try{kabarR=kabarR||await rpc("kk_kabar_ringkas");kabarL=kabarL||await rpc("kk_kabar_kelompok",{p_kelompok:kabarK})}catch(e){kabarR=null;kabarL=null}
   const P=pelAtur.program||{},W=pelCorong.minggu||[],mx=Math.max(1,...W.map(w=>w.nota));
@@ -208,6 +209,7 @@ async function vPelanggan(){if(!ownerMfa())return head()+terkunci("Pelanggan","b
   <label for="pl-url">Link ulasan Google Maps<input id="pl-url" class="txt" style="text-transform:none" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://g.page/r/.../review" value="${esc(pelAtur.ulasan_url||"")}"></label>
   <p class="small muted" style="margin:0">Ambil dari Google Business Profile &gt; "Minta ulasan". Ajakan muncul sekali per member mulai kunjungan kedua. Tanpa link, ajakan tidak tampil.</p>
   <button type="button" class="btn ghost" id="pl-url-simpan">Simpan link ulasan</button></section>
+  ${vAntreOnline()}
   <section class="card"><h2>Corong mingguan</h2><p class="small muted">Nota diklaim → member baru → datang lagi dalam 14 hari → kartu cap selesai. Minggu mulai Senin.</p>
   <table class="tiers"><thead><tr><th scope="col">Minggu</th><th scope="col">Nota</th><th scope="col">Daftar</th><th scope="col">Balik ≤14 hr</th><th scope="col">Kartu</th></tr></thead><tbody>
   ${W.map(w=>`<tr><td><b>${esc(tglId(w.senin))}</b><span class="batang" style="--p:${Math.round(w.nota/mx*100)}%" aria-hidden="true"></span></td><td>${w.nota}</td><td>${w.daftar}</td><td>${w.balik}</td><td>${w.kartu}</td></tr>`).join("")}</tbody></table>
@@ -312,7 +314,16 @@ function vBiayaPromo(){const B=pelBiaya;if(!B)return `<section class="card"><h2>
   ${(B.baris||[]).map((r,i)=>`<tr><td>${esc(r.item)}</td><td>${r.dipakai}</td><td><input class="txt" style="max-width:110px" inputmode="numeric" aria-label="Biaya ${esc(r.item)}" data-biaya-item="${esc(r.item)}" value="${r.biaya??""}"></td></tr>`).join("")}</tbody></table>
   <label for="pl-anggaran">Anggaran promo per bulan (Rp)<input id="pl-anggaran" class="txt" inputmode="numeric" value="${B.anggaran||""}"></label>
   <button type="button" class="btn" id="pl-biaya-simpan">Simpan biaya &amp; anggaran</button></section>`}
-function bindPelanggan(){bindKabar();bindMesinPromo();bindHadiahAtur();const ulang=async()=>{pelAtur=pelCorong=pelKritik=pelBiaya=null;await render()};
+// Status antrean di kartu pesanan /menu (kasir/antrean-online.sql). Belum dipasang = bagian ini tidak tampil.
+function vAntreOnline(){if(!owner()||!antreD||!("antrean_online" in antreD))return "";
+  return `<section class="card" id="antre-online"><h2>Antrean pesanan online</h2><p class="small muted">Pemesan lewat koi.dkandco.id/menu melihat nomor antrean, jumlah pesanan di depannya, lalu "Siap diambil". Mengikuti tombol SIAP dan DIAMBIL di Kasir. Nyalakan kalau kru sudah rutin memakai tombol itu.</p>
+  <label class="row" for="ao-aktif" style="justify-content:flex-start;gap:10px"><input id="ao-aktif" type="checkbox"${antreD.antrean_online?" checked":""}><span>Tampilkan status antrean ke pemesan online</span></label>
+  <label for="ao-menit">Pesanan dianggap lupa ditandai sesudah (menit)<input id="ao-menit" class="txt" inputmode="numeric" value="${esc(antreD.antrean_online_menit)}"></label>
+  <button type="button" class="btn" id="ao-simpan">Simpan antrean</button></section>`}
+function bindPelanggan(){{const s=$("ao-simpan");if(s)s.onclick=e=>G.sibuk(e.currentTarget,async()=>{const m=$("ao-menit").value.trim();
+    if(!/^\d+$/.test(m)||+m<5||+m>120){$("ao-menit").focus();return toast("Isi 5 sampai 120 menit.")}
+    try{const a=$("ao-aktif").checked;await rpc("pos_antrean_online_set",{p_aktif:a,p_menit:+m});antreD={antrean_online:a?1:0,antrean_online_menit:+m};toast(a?"Tersimpan. Status antrean tampil.":"Tersimpan. Status antrean mati.")}catch(x){toast(errMsg(x))}})}
+  bindKabar();bindMesinPromo();bindHadiahAtur();const ulang=async()=>{pelAtur=pelCorong=pelKritik=pelBiaya=null;await render()};
   const angka=v=>{const t=String(v).replace(/\D/g,"");return t===""?NaN:+t};
   document.querySelectorAll("[data-pl-sakelar]").forEach(c=>c.onchange=async()=>{try{await rpc("kk_pelanggan_set",{p_key:c.dataset.plSakelar,p_value:c.checked?1:0});toast(c.checked?"Dinyalakan.":"Dimatikan.");pelAtur=null}catch(e){c.checked=!c.checked;toast(errMsg(e))}});
   const s=$("pl-simpan");if(s)s.onclick=e=>G.sibuk(e.currentTarget,async()=>{try{for(const i of document.querySelectorAll("[data-pl-angka]")){const v=angka(i.value);if(isNaN(v))throw new Error("Isi angka saja.");
@@ -651,7 +662,7 @@ function vBerandaIsi(){const P=pagi||{},ubin=[];
     ${!mfaOk()?`<p class="small muted">Masukkan kode 2 langkah di atas untuk melihat ringkasan.</p>`:ubin.length?`<div class="stats pagi-grid">${ubin.join("")}</div>`
       :`<p class="small muted">${pagi?"Belum ada angka yang bisa ditampilkan untuk modulmu.":"Memuat..."}</p>`}</section>
     ${P.saran&&P.saran.saran&&P.saran.saran.length?`<section class="card"><h2>Saran hari ini</h2><ul class="keu-saran">${P.saran.saran.map(x=>`<li class="${x.tingkat==="awas"?"awas":""}"><b>${esc(x.teks)}</b><span class="small">${esc(x.saran)}</span></li>`).join("")}</ul><a class="small" href="#keuangan">Buka Keuangan</a></section>`:""}
-    <section class="pintu-grid" aria-label="Modul">${pintu.join("")}${juaraSpv()?`<a class="card pintu" data-modul="juara" href="#juara"><h3>Hadiah Papan Juara</h3><p class="small muted">Atur hadiah untuk juara game</p></a>`:""}${ownerMfa()&&window.TiketAdmin?`<a class="card pintu" data-modul="tiket" href="#tiket"><h3>Tiket Main</h3><p class="small muted">Buat kode bebas main 24 jam</p></a>`:""}</section>
+    <section class="pintu-grid" aria-label="Modul">${pintu.join("")}${juaraSpv()?`<a class="card pintu" data-modul="juara" href="#juara"><h3>Hadiah Papan Juara</h3><p class="small muted">Atur hadiah untuk juara game</p></a>`:""}${ownerMfa()&&window.TiketAdmin?`<a class="card pintu" data-modul="tiket" href="#tiket"><h3>Tiket Main</h3><p class="small muted">Buat kode bebas main 24 jam</p></a>`:""}${ownerMfa()&&window.MainAdmin?`<a class="card pintu" data-modul="main" href="#main"><h3>Game ramai</h3><p class="small muted">Lihat game yang paling sering dimainkan</p></a>`:""}</section>
     ${vAman()}${kodeOk()&&mf.tahap!=="daftar"?`<section class="card"><h2>Aplikasi autentikator</h2><p class="small muted">Ganti HP atau kode di aplikasi autentikator kacau? Atur ulang: kode lama dihapus, lalu pindai QR baru. Satu kode berlaku untuk semua modul.</p>
       <button type="button" class="btn ghost" id="mfa-atur-ulang">Atur ulang authenticator</button></section>`:""}
     ${vBatalAdmin()}
@@ -676,7 +687,7 @@ function bindBeranda(){bindAman();if(window.KoiBeranda)KoiBeranda.bind();documen
   document.querySelectorAll('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();pindah(a.getAttribute("href").slice(1))})}
 /* Bilah pindah modul (bilah.js), sama dengan di Kasir/Booth/Cek Barang. Hanya untuk pemilik & admin; tabnya sesuai hak
    (admin tanpa hak keuangan tidak melihat Keuangan/Kasir). Izin disimpan di HP ini supaya modul lain menampilkan tab yang sama. */
-const BILAH_AKTIF={beranda:"beranda",staf:"beranda",juara:"beranda",tiket:"beranda",mahjong:"mahjong",keuangan:"keuangan"},BILAH_SINI={beranda:"beranda",kolam:"member",keuangan:"keuangan",mahjong:"mahjong"};
+const BILAH_AKTIF={beranda:"beranda",staf:"beranda",juara:"beranda",tiket:"beranda",main:"beranda",mahjong:"mahjong",keuangan:"keuangan"},BILAH_SINI={beranda:"beranda",kolam:"member",keuangan:"keuangan",mahjong:"mahjong"};
 function bilah(){if(!window.KoiBilah)return;if(!user||!sum||!hub()){KoiBilah.lepas();return}
   KoiBilah.izin([modul("kolam")&&"kolam",modul("booth")&&"booth",owner()&&"kasir",modul("cek")&&"cek",owner()&&"musik",(owner()||keuHak())&&"keuangan",modul("mahjong")&&"mahjong"].filter(Boolean));
   const n=KoiBilah.pasang(BILAH_AKTIF[tab]||"kolam");
@@ -703,7 +714,7 @@ function lompat(){if(!["pelanggan","member","mahjong"].includes(tab))return;
     h.closest("section.card").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});h.focus({preventScroll:true})}}
 async function render(){nav();bilah();if(!sb){$("app").innerHTML=`<section class="card"><h2>Belum disambungkan</h2><p class="muted">Isi <code>kolam/config.js</code> dengan Project URL dan kunci publishable Supabase.</p></section>`;return}
   if(!user||!sum){$("app").innerHTML=vAuth();bindAuth();return}
-  try{const V={beranda:[vBeranda,bindBeranda],nota:[vNota,bindNota],voucher:[vVoucher,bindVoucher],posting:[vPosting,bindPosting],member:[vMember,bindMember],pelanggan:[vPelanggan,bindPelanggan],staf:[vStaf,bindStaf],mahjong:[async()=>await vMj()+await vJuara(),bindMj],juara:[async()=>head()+(await vJuara()||`<section class="card"><h2>Hadiah Papan Juara</h2><p class="small muted">Bagian ini untuk pemilik dan supervisor. Masukkan kode 2 langkah dulu, lalu buka lagi.</p></section>`),bindJuara],tiket:[async()=>head()+(await TiketAdmin.muat(rpc)),()=>TiketAdmin.ikat($("app"),rpc,toast,errMsg,render)],keuangan:[vKeu,bindKeu]}[tab]||[vVoucher,bindVoucher];
+  try{const V={beranda:[vBeranda,bindBeranda],nota:[vNota,bindNota],voucher:[vVoucher,bindVoucher],posting:[vPosting,bindPosting],member:[vMember,bindMember],pelanggan:[vPelanggan,bindPelanggan],staf:[vStaf,bindStaf],mahjong:[async()=>await vMj()+await vJuara(),bindMj],juara:[async()=>head()+(await vJuara()||`<section class="card"><h2>Hadiah Papan Juara</h2><p class="small muted">Bagian ini untuk pemilik dan supervisor. Masukkan kode 2 langkah dulu, lalu buka lagi.</p></section>`),bindJuara],tiket:[async()=>head()+(await TiketAdmin.muat(rpc)),()=>TiketAdmin.ikat($("app"),rpc,toast,errMsg,render)],main:[async()=>head()+(await MainAdmin.muat(rpc)),()=>{}],keuangan:[vKeu,bindKeu]}[tab]||[vVoucher,bindVoucher];
     const perluMfa=perluKode();if(perluMfa&&!mf.tahap)muatMfa();
     const t0=tab;const html=await V[0]();if(!user||!sum)return;
     if(tab!==t0)return;   // tab sudah diganti selagi memuat (mis. Beranda lambat): jangan timpa layar baru   // sesi habis selagi memuat: layar masuk sudah tampil, jangan ditimpa

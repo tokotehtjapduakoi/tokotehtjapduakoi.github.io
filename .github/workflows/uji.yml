@@ -41,7 +41,7 @@ jobs:
         working-directory: _uji
         run: |
           set -o pipefail
-          sudo env PATH="$PATH" PLAYWRIGHT_BROWSERS_PATH=/opt/pw node --test test_kode_js.mjs test_masuk_google.mjs test_email_cepat.mjs test_kirim_nota_wa.mjs test_kirim_nota_email.mjs test_kirim_email.mjs test_kirim_kenangan.mjs test_kotak_gmail.mjs test_nota_kertas.mjs test_kode_email.mjs test_booth_inti.mjs test_booth_foto4r.mjs test_booth_potong.mjs test_booth_jendela.mjs test_booth_jendela_addon.mjs test_booth_ultah.mjs test_kirim_ultah.mjs test_kasir_tampilan.mjs test_booth_cetakan_hidup.mjs test_booth_cermin.mjs test_booth_memori_bahasa.mjs test_booth_struk_makanan.mjs test_booth_struk_bingkai.mjs test_booth_struk_dunia.mjs test_booth_lukisan.mjs test_booth_fisheye.mjs test_booth_hidup.mjs test_booth_paket.mjs test_booth_tambah_cetak.mjs test_booth_cetak_sekali.mjs test_booth_antrean.mjs test_booth_lebar.mjs test_booth_windows.mjs test_booth_tajam.mjs test_uji_mingle.mjs test_booth_r2.mjs test_booth_bersih_r2.mjs test_mahjong_inti.mjs test_siaran_album.mjs e2e/*.spec.mjs 2>&1 | tee /tmp/e2e.txt
+          sudo env PATH="$PATH" PLAYWRIGHT_BROWSERS_PATH=/opt/pw node --test test_kode_js.mjs test_masuk_google.mjs test_email_cepat.mjs test_kirim_nota_wa.mjs test_kirim_nota_email.mjs test_kirim_email.mjs test_kirim_kenangan.mjs test_kotak_gmail.mjs test_nota_kertas.mjs test_kode_email.mjs test_booth_inti.mjs test_booth_foto4r.mjs test_booth_potong.mjs test_booth_jendela.mjs test_booth_jendela_addon.mjs test_booth_ultah.mjs test_kirim_ultah.mjs test_kasir_tampilan.mjs test_booth_cetakan_hidup.mjs test_booth_cermin.mjs test_booth_memori_bahasa.mjs test_booth_struk_makanan.mjs test_booth_struk_bingkai.mjs test_booth_struk_dunia.mjs test_booth_lukisan.mjs test_booth_fisheye.mjs test_booth_hidup.mjs test_booth_paket.mjs test_booth_tambah_cetak.mjs test_booth_cetak_sekali.mjs test_booth_antrean.mjs test_antrean_tv.mjs test_antrean_online.mjs test_booth_lebar.mjs test_booth_windows.mjs test_booth_tajam.mjs test_uji_mingle.mjs test_booth_r2.mjs test_booth_bersih_r2.mjs test_mahjong_inti.mjs test_siaran_album.mjs e2e/*.spec.mjs 2>&1 | tee /tmp/e2e.txt
       - name: Tangkapan layar uji (artefak "layar")
         if: success() || failure()
         uses: actions/upload-artifact@v4
@@ -64,3 +64,47 @@ jobs:
             done
             rm -f /tmp/pot-*
           done
+  # Game Kolam: aturan server main bareng di PGlite, dan layarnya lewat beberapa HP tiruan (Edge bawaan mesin uji).
+  game:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nama: gaple-1
+            jalan: BAGIAN=1/3 node --test --test-reporter=spec --test-name-pattern='^Gaple. uji silang' _uji/test_ruang_kartu.mjs
+          - nama: gaple-2
+            jalan: BAGIAN=2/3 node --test --test-reporter=spec --test-name-pattern='^Gaple. uji silang' _uji/test_ruang_kartu.mjs
+          - nama: gaple-3
+            jalan: BAGIAN=3/3 node --test --test-reporter=spec --test-name-pattern='^Gaple. uji silang' _uji/test_ruang_kartu.mjs
+          - nama: cangkulan
+            jalan: node --test --test-reporter=spec --test-name-pattern='^Cangkulan. uji silang' _uji/test_ruang_kartu.mjs
+          - nama: ruang
+            jalan: node --test --test-reporter=spec --test-skip-pattern='uji silang' _uji/test_ruang_kartu.mjs
+          - nama: lain
+            jalan: node --test --test-reporter=spec _uji/test_main_hitung.mjs _uji/test_game_semeja.mjs _uji/test_game_csp_online.mjs _uji/test_game_jatah.mjs _uji/test_tiket_main.mjs _uji/test_jendral_inti.mjs _uji/test_jendral_online.mjs
+          - nama: layar-gaple
+            jalan: python3 _uji/uji_ruang_kartu.py gaple _uji/layar
+          - nama: layar-cangkulan
+            jalan: python3 _uji/uji_ruang_kartu.py cangkulan _uji/layar
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none   # booth (344 MB) tidak dipakai uji game; tanpa ini delapan unduhan bersamaan pernah memakan 19 menit
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/booth/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: cd _uji && npm install --silent && pip install --quiet --break-system-packages playwright==1.49.1
+      - name: ${{ matrix.nama }}
+        run: ${{ matrix.jalan }}
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: game-${{ matrix.nama }}
+          path: _uji/layar/
+          if-no-files-found: ignore

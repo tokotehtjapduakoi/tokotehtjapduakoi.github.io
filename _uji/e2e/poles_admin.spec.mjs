@@ -38,6 +38,21 @@ test("poles Admin pemilik", { timeout: 120000 }, async () => {
     await tungguHalaman(page, () => { const h = [...document.querySelectorAll("h2")].find((x) => x.textContent === "Hadiah tukar poin").getBoundingClientRect(); return h.top > 40 && h.top < 300; });
     await potret("lompat");
 
+    // 2b. antrean pesanan online: bawaan mati, angka dijaga, tersimpan sesudah muat ulang
+    assert.equal(await page.locator("#ao-aktif").isChecked(), false);
+    await page.locator("#ao-aktif").check();
+    await page.locator("#ao-menit").fill("3");
+    await page.locator("#ao-simpan").click();
+    await page.getByText("Isi 5 sampai 120 menit.").waitFor();
+    await page.locator("#ao-menit").fill("45");
+    await page.locator("#ao-simpan").click();
+    await page.getByText("Tersimpan. Status antrean tampil.").waitFor();
+    await page.locator("#antre-online").scrollIntoViewIfNeeded();
+    await potret("antrean-online");
+    await page.reload();
+    await page.locator("#ao-aktif").waitFor();
+    assert.deepEqual([await page.locator("#ao-aktif").isChecked(), await page.locator("#ao-menit").inputValue()], [true, "45"]);
+
     // 4 + 5. Keuangan: bilah bawah tidak menandai Beranda; muat ulang tetap di Keuangan; Back kembali ke Pelanggan
     await page.locator(".koi-bilah").getByRole("link", { name: "Keuangan" }).click();
     await page.getByRole("heading", { name: /^DK & Co/ }).waitFor();
