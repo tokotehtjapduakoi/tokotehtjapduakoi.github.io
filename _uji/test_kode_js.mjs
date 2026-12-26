@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+import { inflateSync } from "node:zlib";
 import { test } from "node:test";
 
 globalThis.KASIR_CONFIG = { kolamUrl: "https://koi.dkandco.id/kolam/", waNomor: "6285609299888" };
@@ -82,3 +84,41 @@ test("nota thermal pas lebar kertas dan lengkap", () => {
   assert.ok(!C.teks({ ...NOTA, uji: true }, 58).includes("[QR]"), "nota uji tanpa QR klaim");
   assert.ok(C.teks({ ...NOTA, ulang: true }, 58).join().includes("CETAK ULANG"));
 });
+
+// ---------- QR nota: jendela karavan malam (layar berwarna, struk hitam putih) ----------
+const TAUT = K.urlNota("AB12CD34EF"), qrAsli = () => { const q = qrcode(0, "M"); q.addData(TAUT); q.make(); return q; };
+const cekKotak = (g, s, x0, y0) => { const q = qrAsli(), n = q.getModuleCount();
+  for (let r = -4; r < n + 4; r++) for (let k = -4; k < n + 4; k++)
+    assert.equal(g.hitam(Math.floor(x0 + (k + 4.5) * s), Math.floor(y0 + (r + 4.5) * s)), r >= 0 && k >= 0 && r < n && k < n && q.isDark(r, k), `${s} baris ${r} kolom ${k}`); };
+test("QR struk: tiap titik di tengah kotak sama dengan QR asli, ruang kosong 4 kotak", () => {
+  for (const s of [3, 6, 7]) cekKotak(K.qrTitik(TAUT, s), s, 0, 0);
+});
+test("QR struk pas di jendela bingkai karavan, dan bingkai tidak menutupi QR", () => {
+  const png = readFileSync(new URL("../kasir/qr-karavan.png", import.meta.url)), bingkai = bacaPng1Bit(png), q = K.qrTitik(TAUT, 6), g = C.diKaravan(q, bingkai);
+  assert.deepEqual([bingkai.w, bingkai.h, q.w], [344, 436, 246]);
+  assert.ok(g.w <= 384, "muat kertas 58 mm");
+  cekKotak(g, 6, g.kiri, g.atas);
+  assert.equal(C.diKaravan(q, null), q, "bingkai belum termuat: QR polos tetap tercetak");
+  assert.equal(C.diKaravan({ w: 252, h: 252 }, bingkai).w, 252, "QR lebih besar dari jendela: polos");
+});
+test("QR di struk Bluetooth: 6 titik per kotak; struk ringkas tanpa karavan", () => {
+  const b = [...C.escpos({ ...NOTA, urlKlaim: TAUT }, 58)], i = b.findIndex((x, j) => x === 0x1d && b[j + 1] === 0x76 && b[j + 2] === 0x30); // blok GS v 0
+  assert.equal(b[i + 4] + b[i + 5] * 256, 48);
+  assert.equal(b[i + 6] + b[i + 7] * 256, (qrAsli().getModuleCount() + 8) * 6);
+  const qr = (o) => C.blok({ ...NOTA, urlKlaim: TAUT }, 58, o).find((x) => x.qr);
+  assert.ok(!qr({}).polos && qr({ ringkas: true }).polos);
+});
+test("QR layar Lunas: karavan berwarna, dasar terang, punya nama untuk pembaca layar", () => {
+  const v = K.qrSvg(TAUT);
+  assert.match(v, /^<svg [^>]*role="img"[^>]*aria-label="QR nota dan kartu koi"/);
+  assert.ok(v.includes("#7A1F2B") && v.includes("TOKO TEH TJAP DUA KOI") && !/NaN|undefined/.test(v));
+});
+// PNG 1 bit abu-abu tanpa sela (keluaran Pillow) -> titik hitam
+function bacaPng1Bit(b) { const w = b.readUInt32BE(16), h = b.readUInt32BE(20), id = []; assert.deepEqual([b[24], b[25]], [1, 0]);
+  for (let p = 8; p < b.length;) { const n = b.readUInt32BE(p), t = b.toString("latin1", p + 4, p + 8); if (t === "IDAT") id.push(b.subarray(p + 8, p + 8 + n)); p += n + 12; }
+  const d = inflateSync(Buffer.concat(id)), bw = Math.ceil(w / 8), hitam = new Uint8Array(w * h); let atas = Buffer.alloc(bw);
+  for (let y = 0; y < h; y++) { const f = d[y * (bw + 1)], r = Buffer.from(d.subarray(y * (bw + 1) + 1, (y + 1) * (bw + 1)));
+    for (let i = 0; i < bw; i++) { const a = i ? r[i - 1] : 0, u = atas[i], c = i ? atas[i - 1] : 0, p = a + u - c, pa = Math.abs(p - a), pb = Math.abs(p - u), pc = Math.abs(p - c);
+      r[i] += [0, a, u, (a + u) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? u : c][f]; }
+    for (let x = 0; x < w; x++) hitam[y * w + x] = (r[x >> 3] >> (7 - (x & 7))) & 1 ? 0 : 1; atas = r; }
+  return { w, h, hitam }; }
