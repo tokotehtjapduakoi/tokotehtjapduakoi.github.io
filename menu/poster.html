@@ -11,27 +11,35 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../assets/huruf/huruf.css?v=1">
 <style>
-@page{size:A5;margin:10mm}
-body{margin:0;background:#F6EFDF;color:#1d2a22;font:18px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}
-main{max-width:128mm;margin:0 auto;padding:10mm 6mm;border:3px solid #C9A24B;border-radius:6mm;min-height:170mm;display:flex;flex-direction:column;justify-content:center;gap:5mm}
-h1{margin:0;color:#7A1F2B;font-size:44px;line-height:1.1}
-h2{margin:0;color:#0E4D32;font-size:26px}
-p{margin:0}
-.besar{font-size:24px;font-weight:700}
-.kecil{font-size:15px;color:#5f6b63}
-.cetak{margin:16px;padding:12px 20px;font:700 16px system-ui;border:none;border-radius:10px;background:#7A1F2B;color:#fff}
-@media print{.cetak{display:none}body{background:#fff}}
+@page{size:A5;margin:8mm}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;padding:16px;background:#F6EFDF;color:#F6EFDF;font:19px/1.4 var(--huruf-isi);text-align:center}
+main{position:relative;width:100%;max-width:132mm;min-height:192mm;margin:0 auto;padding:13mm 8mm 10mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4mm;background:#0E4D32;border:9mm solid #0E4D32;border-image:url(../assets/karavan/bingkai.svg) 40/8mm round}
+.lampu{position:absolute;top:0;width:13mm;height:auto}.lampu:first-child{left:1mm}.lampu+.lampu{right:1mm}
+h1,h2,p{margin:0}
+h2{font:700 20px/1.2 Cinzel,serif;letter-spacing:.12em;text-transform:uppercase;color:#EBCF8E}
+h1{font:700 clamp(40px,11vw,58px)/1.06 Oswald,sans-serif;text-transform:uppercase;text-wrap:balance}
+.koi{display:flex;justify-content:center;gap:3mm}.koi img{width:46%;max-width:48mm;height:auto}
+.besar{font-size:21px;font-weight:700;text-wrap:balance}
+.minta{padding:3mm 5mm;background:#F6EFDF;color:#6E1C26;font:700 24px/1.2 Oswald,sans-serif;text-wrap:balance}
+.kecil{font-size:16px}.kecil:empty{display:none}
+.cetak{display:block;margin:0 auto 16px;min-height:48px;padding:0 24px;font:700 17px Oswald,sans-serif;border:2px solid #1F2A25;border-radius:12px;background:#6E1C26;color:#fff;cursor:pointer}
+@media screen and (max-width:480px){main{padding:11mm 4mm 8mm;border-width:6mm;border-image-width:5mm}.lampu{width:9mm}h2{font-size:17px;letter-spacing:.06em}}
+@media print{.cetak{display:none}body{padding:0;background:#fff}main{height:193mm;min-height:0}h1{font-size:54px}}
 </style>
 </head>
 <body>
 <button class="cetak" type="button" onclick="print()">Cetak poster (A5)</button>
 <main>
+<img class="lampu" src="../assets/karavan/lampion.svg" alt="" width="120" height="216"><img class="lampu" src="../assets/karavan/lampion.svg" alt="" width="120" height="216">
 <h2>Tjap Dua Koi</h2>
 <h1>Sudah dapat kartu koi?</h1>
+<div class="koi"><img src="../assets/karavan/koi-kiri.webp" alt="" width="370" height="192"><img src="../assets/karavan/koi-kanan.webp" alt="" width="370" height="192"></div>
 <p class="besar">Setiap pembelian dapat nota dan kartu koi lewat QR di HP kasir.</p>
 <p>Kumpulkan kartunya, tukar dengan hadiah.</p>
-<p class="besar" style="color:#0E4D32">Belum ditawari QR? Minta ke kasir.</p>
+<p class="minta">Belum ditawari QR?<br>Minta ke kasir.</p>
 <p class="kecil" id="lapor"></p>
 </main>
 <script src="../kasir/config.js"></script>

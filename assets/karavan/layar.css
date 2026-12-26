@@ -1,0 +1,37 @@
+/* Kepala bergambar untuk layar masuk Cek Barang, Dompet, Admin, dan layar TV musik. Hanya tampilan. */
+:root{--malam:url(../adegan/karavan.svg) 50% calc(100% - 6px)/auto 66% no-repeat,url(kunci.svg) 0 100%/20px 24px repeat-x,linear-gradient(#0E4D32,#0E4D32) 0 100%/100% 24px no-repeat,url(lampion.svg) left 14px top/auto 40% no-repeat,url(lampion.svg) right 14px top/auto 40% no-repeat,url(awan.svg) left 4% top 52%/84px auto no-repeat,url(awan.svg) right 4% top 46%/84px auto no-repeat,radial-gradient(ellipse 70% 90% at 50% 70%,#17603f,#0A3323)}
+
+/* Cek Barang: pesan sebelum masuk */
+#isi>.kosong{padding:0 0 24px;overflow:hidden;border:2px solid #1F2A25;box-shadow:4px 4px 0 #1F2A25}
+#isi>.kosong::before{content:"";display:block;height:210px;background:var(--malam)}
+#isi>.kosong h1{margin:20px 16px 6px;font:700 30px/1.15 Oswald,sans-serif;text-transform:uppercase}
+#isi>.kosong p{margin-inline:16px}
+#isi>.kosong .baris-tombol{justify-content:center;margin-inline:16px}
+#isi>.kosong .tombol{flex:1;min-height:52px}
+@media (min-width:600px) and (min-height:600px){#isi:has(>.kosong){min-height:calc(100dvh - 90px);display:grid;align-content:center}
+  #isi>.kosong{width:min(100%,520px);max-width:none}#isi>.kosong::before{height:280px}}
+
+/* Admin Kolam: layar masuk */
+.admin .app:has(#af)>.head:first-child{box-sizing:border-box;display:flex;flex-flow:column;justify-content:flex-start;gap:4px;min-height:250px;padding:14px;align-items:flex-start;border:12px solid #0E4D32;border-image:url(bingkai.svg) 40/12px round;
+  background:url(../adegan/karavan.svg) 50% 100%/auto 55% no-repeat,radial-gradient(ellipse 70% 90% at 50% 70%,#17603f,#0A3323)}
+.admin .app:has(#af)>.head:first-child h1{color:#F6EFDF}
+.admin .app:has(#af)>.head:first-child>a.small{display:flex;align-items:center;min-height:44px;margin-top:-4px;color:#EBCF8E;text-align:left}
+@media (min-width:600px) and (min-height:900px){.admin .app:has(#af){min-height:100dvh;align-content:center}.admin .app:has(#af)>.head:first-child{min-height:340px;padding:20px}}
+@media (min-width:900px) and (min-height:560px) and (orientation:landscape){.admin .app:has(#af){max-width:1040px;min-height:100dvh;align-content:center;grid-template-columns:1.1fr 1fr;gap:20px}
+  .admin .app:has(#af)>.head:first-child{min-height:480px;padding:20px;background-size:92% auto,auto}.admin .app:has(#af)>.card{align-content:center}}
+
+/* Dompet: layar masuk */
+.app:has(#pass){max-width:520px;min-height:100dvh;grid-template-columns:minmax(0,1fr);padding-bottom:24px}
+.app:has(#pass)>.brand{box-sizing:border-box;min-height:236px;padding:14px;align-items:flex-start;border:12px solid #0E4D32;border-image:url(bingkai.svg) 40/12px round;
+  background:url(../adegan/karavan.svg) 50% 100%/auto 62% no-repeat,radial-gradient(ellipse 70% 90% at 50% 70%,#17603f,#0A3323)}
+.app:has(#pass)>.brand h1{color:#F6EFDF}.app:has(#pass)>.brand h1::before{color:#EBCF8E}
+.app:has(#pass)>.brand .g-bisu{color:#F6EFDF}
+@media (min-width:600px) and (min-height:600px){.app:has(#pass){align-content:center}.app:has(#pass)>.brand{min-height:300px;padding:20px}}
+
+/* TV musik */
+.dengar{position:relative;isolation:isolate;overflow:hidden;font-family:var(--huruf-isi,sans-serif);
+  background:url(kunci.svg) 0 100%/25px 30px repeat-x,linear-gradient(#0E4D32,#0E4D32) 0 100%/100% 30px no-repeat,url(lampion.svg) left 3vw top/auto 15vh no-repeat,url(lampion.svg) right 3vw top/auto 15vh no-repeat,url(awan.svg) right 14vw top 7vh/16vw auto no-repeat,url(awan.svg) right 5vw bottom 13vh/13vw auto no-repeat,radial-gradient(ellipse 70% 90% at 35% 55%,#17603f,#0A3323)}
+.dengar .eyebrow{font-family:Cinzel,serif;font-weight:700;color:#EBCF8E}
+.dengar .judul{font-family:Oswald,sans-serif;line-height:1.12}
+@media (orientation:portrait){.kios .dengar{grid-template-columns:minmax(0,1fr);gap:28px;justify-items:center;padding:17vh 24px 60px}
+  .kios .piring{width:min(78vw,52vh)}.kios .info{max-width:none;text-align:center}.kios .judul{font-size:clamp(30px,7vw,64px)}.kios .garis{margin-inline:auto}.kios .aksi{justify-content:center}}
