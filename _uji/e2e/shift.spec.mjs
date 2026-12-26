@@ -72,6 +72,7 @@ test("buka-jual-serah terima-terima", () => lingkungan(async ({ server, browser,
   await a.page.reload();
   await a.page.getByRole("heading", { name: "Laci sudah diserahkan" }).waitFor();
   assert.equal(await a.page.getByRole("button", { name: "Terima laci" }).count(), 0);
+  await a.page.locator("#alat summary").click();
   await a.page.getByRole("button", { name: "Keluar" }).click();
   await a.page.getByRole("button", { name: "Masuk" }).waitFor();
   await a.context.close();
