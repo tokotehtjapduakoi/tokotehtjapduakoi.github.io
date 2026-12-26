@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=540">
 <meta name="robots" content="noindex">
 <title>Standing iPadBooth</title>
 <meta property="og:title" content="Standing iPadBooth · khusus kru">
@@ -12,73 +12,59 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<!-- Standing A5 di dekat kasir: QR ke /menu/ (pesan teh + iPadBooth), langkah booth, ajakan Atelier Dua Kenari.
+<!-- Standing A5 di dekat kasir, dunia lantai tegel kopitiam: QR ke /menu/ (pesan teh + iPadBooth) jadi mosaik di tengah lantai.
      Harga tiap produk booth (varian item Booth yang aktif) dibaca dari menu publik saat dibuka; cetak ulang bila harga berubah. -->
 <link rel="stylesheet" href="../assets/huruf/huruf.css">
 <style>
 @page{size:A5;margin:8mm}
-*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{margin:0;background:#F6EFDF;color:#1d2a22;font:17px/1.4 var(--huruf-isi);text-align:center}
-main{max-width:132mm;margin:0 auto;padding:6mm 6mm 5mm;border:3px solid #C9A24B;border-radius:6mm;min-height:190mm;
-  display:flex;flex-direction:column;gap:3mm;background:#FFFDF8}
-.toko{margin:0;color:#0E4D32;font-weight:700;letter-spacing:.2em;font-size:14px;text-transform:uppercase}
-h1{margin:-2mm 0 0;color:#7A1F2B;font:700 36px/1.15 "Oswald","Cadangan Judul",sans-serif}
-.harga{margin:-2mm 0 0;font-size:18px;font-weight:700;color:#0E4D32}
-/* Papan pesan karavan: QR di dasar terang dengan ruang kosong 4 kotak, hiasan hanya di luar ruang itu */
-.papan{flex:none;position:relative;padding:8mm 0 3mm;border-radius:3mm;background:url(../assets/karavan/kunci.svg) 0 1.2mm/auto 4.6mm repeat-x,radial-gradient(circle at 50% 45%,#8E2A35,#5E1C26 75%);overflow:hidden}
-.papan h2{margin:0 0 2mm;color:#F6EFDF;font:600 25px/1.2 "Oswald","Cadangan Judul",sans-serif}
-.papan img{position:absolute;display:block}
-.lampu{top:6mm;width:13mm}.lampu.ki{left:8mm}.lampu.ka{right:8mm}
-.koi{top:44mm;width:29.5mm}.koi.ki{left:.5mm}.koi.ka{right:.5mm}
-.qr{position:relative;width:54mm;height:54mm;margin:0 auto;border-radius:3mm;background:#FFFDF8;box-shadow:0 0 0 .7mm #C9A24B}.qr svg{width:100%;height:100%;display:block}
-.qr-teks{margin:2.2mm 0 0;font-size:14px;color:#F6EFDF}
-ol{list-style:none;margin:0;padding:0;display:grid;gap:1.8mm;text-align:left}
-li{display:grid;grid-template-columns:9mm 1fr;align-items:center;gap:3mm;font-size:16px}
-li b.n{display:grid;place-items:center;width:9mm;height:9mm;border-radius:50%;background:#0E4D32;color:#F6EFDF;font-size:16px}
-.ajak{margin:auto 0 0;background:#5E1C26;color:#F4F0E2;border-radius:4mm;padding:3mm 5mm;font-size:15px}
-.ajak b{color:#E3C27A}
-.cetak{margin:16px;padding:12px 20px;font:700 16px system-ui;border:none;border-radius:10px;background:#7A1F2B;color:#fff;cursor:pointer}
-@media print{.cetak{display:none}body{background:#fff}main{min-height:0;height:193mm}}
+*{box-sizing:border-box;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{background:#F6EFDF;color:#1d2a22;font:4mm/1.35 var(--huruf-isi)}
+#a5{position:relative;margin:0 auto;text-align:left;width:132mm;height:194mm;overflow:hidden;border-radius:6mm;background:#F3E9D2}
+#a5 svg{position:absolute;inset:0;width:100%;height:100%}
+#a5 .atas{position:absolute;left:0;right:0;top:9.4mm;text-align:center;color:#F6EFDF}
+#a5 h1{font:700 8.6mm/1.12 Oswald,sans-serif}#a5 .harga{font-weight:700;font-size:4mm;color:#EBCF8E;margin-top:1mm}
+#a5 .papan{position:absolute;left:6mm;right:6mm;bottom:6mm;background:#FFFDF8;border-radius:4mm;padding:4mm 5mm;box-shadow:0 1mm 2mm #0006}
+#a5 ol{list-style:none;padding:0;display:grid;gap:1.7mm}#a5 li{display:grid;grid-template-columns:7mm 1fr;gap:2.6mm;align-items:center;font-size:3.9mm;line-height:1.3}
+#a5 li b.n{display:grid;place-items:center;width:7mm;height:7mm;border-radius:50%;background:#7A1F2B;color:#fff;font-size:3.8mm}
+#a5 .ajak{margin-top:2.6mm;padding-top:2.4mm;border-top:.3mm dashed #C9A24B;text-align:center;font-size:3.4mm;white-space:nowrap}#a5 .ajak b{color:#7A1F2B}
+.alat{display:flex;gap:10px;justify-content:center;margin:16px}.alat>*{padding:12px 20px;min-height:44px;font:700 16px/1.25 system-ui;border:2px solid #7A1F2B;border-radius:10px;cursor:pointer;text-decoration:none}.alat button{background:#7A1F2B;color:#fff}.alat a{color:#7A1F2B}
+@media print{.alat{display:none}body{background:#fff}#a5{height:193mm}}
 </style>
 </head>
 <body>
-<button class="cetak" type="button" onclick="print()">Cetak standing (A5)</button>
-<main>
-<p class="toko">Tjap Dua Koi</p>
-<h1>Foto kenangan di iPadBooth</h1>
-<p class="harga" id="harga">Foto + video gerak, langsung ke HP</p>
-<section class="papan">
-  <h2>Scan untuk pesan</h2>
-  <img class="lampu ki" src="../assets/karavan/lampion.svg" alt=""><img class="lampu ka" src="../assets/karavan/lampion.svg" alt="">
-  <img class="koi ki" src="../assets/karavan/koi-kiri.webp" alt=""><img class="koi ka" src="../assets/karavan/koi-kanan.webp" alt="">
-  <div class="qr" id="qr" role="img" aria-label="QR ke menu Tjap Dua Koi"></div>
-  <p class="qr-teks">atau buka link di bio IG kami</p>
-</section>
-<ol>
-  <li><b class="n">1</b><span>Scan QR, pilih teh favoritmu dan foto <b>iPadBooth</b>. Atau bayar QRIS langsung di iPad.</span></li>
-  <li><b class="n">2</b><span>Bayar di kasir, kamu dapat <b>kode tiket</b> 6 huruf.</span></li>
-  <li><b class="n">3</b><span>Ketik kodenya di iPad, pilih bingkai, lalu bergaya!</span></li>
-  <li><b class="n">4</b><span>Scan QR di layar booth untuk menyimpan foto &amp; video.</span></li>
-</ol>
-<p class="ajak">Mau booth seperti ini di pernikahan atau acaramu?<br><b>Atelier Dua Kenari</b>, saudara Tjap Dua Koi · kenari.dkandco.id</p>
+<div class="alat"><button type="button" onclick="print()">Cetak standing (A5)</button><a href="qr-meja.html">QR meja</a></div>
+<main id="a5">
+<div id="lantai" role="img" aria-label="QR ke menu Tjap Dua Koi, disusun dari tegel lantai kopitiam"></div>
+<div class="atas"><h1>Foto kenangan di iPadBooth</h1><p class="harga" id="harga">Foto + video gerak, langsung ke HP</p></div>
+<div class="papan"><ol><li><b class="n">1</b><span>Scan lantainya, pilih teh favoritmu dan foto <b>iPadBooth</b>. Atau bayar QRIS langsung di iPad.</span></li><li><b class="n">2</b><span>Bayar di kasir, kamu dapat <b>kode tiket</b> 6 huruf.</span></li><li><b class="n">3</b><span>Ketik kodenya di iPad, pilih bingkai, lalu bergaya!</span></li><li><b class="n">4</b><span>Scan QR di layar booth untuk menyimpan foto &amp; video.</span></li></ol>
+<p class="ajak">Mau booth ini di acaramu? <b>Atelier Dua Kenari</b> · kenari.dkandco.id</p></div>
+<div id="depan" aria-hidden="true"></div>
 </main>
 <script src="../kolam/vendor/qrcode-generator-1.4.4.js"></script>
 <script src="../kasir/config.js"></script>
+<script src="qr-benda.js"></script>
 <script>
+/* ---- STANDING: lantai tegel kopitiam dari atas. QR = mosaik di tengah lantai, satu kotak = satu tegel ---- */
+{const {n,D}=Q("https://koi.dkandco.id/menu/?dari=standing"),m=2,B=8,W=["#0E4D32","#0B4238","#125A40","#0F4A3C"];
+ const qx=66-n*m/2,qy=45,z=4*m,L=qx-z,A=qy-z,S=(n+8)*m;let u="",g="";
+ for(let r=-4;r<n+4;r++)for(let c=-4;c<n+4;c++)if(!D(r,c))g+=`<rect x="${c+.03}" y="${r+.03}" width=".94" height=".94" fill="${acak(r,c)>.5?"#FBF4E2":"#F8EFD9"}"/>`;
+ for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(D(r,c))u+=`<rect x="${c}" y="${r}" width="1.01" height="1.01" fill="#0B4030"/><rect x="${c+.04}" y="${r+.04}" width=".92" height=".92" rx=".08" fill="${W[Math.floor(acak(r,c)*4)]}"/><path d="M${c+.2} ${r+.8}L${c+.8} ${r+.2}" stroke="#fff" stroke-opacity=".04" stroke-width=".16"/>`;
+ const mata=([x,y])=>`<g transform="translate(${x} ${y})"><rect width="7" height="7" fill="#FBF4E2"/><path fill-rule="evenodd" d="M0 0H7V7H0ZM1 1V6H6V1Z" fill="#0E4D32"/>${[0,1,2,3].map(k=>`<g transform="rotate(${k*90} 3.5 3.5)">${[0,1,2,3,4,5].map(i=>`<path d="M${i+.5} .28l.22 .22l-.22 .22l-.22-.22z" fill="#1C6144"/>`).join("")}</g>`).join("")}<rect x="2" y="2" width="3" height="3" fill="#7A1F2B"/>${[0,1,2,3].map(k=>`<ellipse cx="3.5" cy="2.95" rx=".26" ry=".45" fill="#983038" transform="rotate(${k*90} 3.5 3.5)"/>`).join("")}</g>`;
+ let lantai="";for(let y=-3;y<194;y+=B)for(let x=2-B;x<132;x+=B)lantai+=`<use href="#${(Math.round((x+B)/B)+Math.round((y+3)/B))%2?"tg":"th"}" x="${x}" y="${y}"/>`;
+ const bangku=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="2" cy="2.6" rx="12" ry="12" fill="#2A120C" opacity=".32"/><circle r="11.4" fill="#8E1F2E"/><circle r="11.4" fill="url(#bk)"/><circle r="9.6" fill="none" stroke="#5A101C" stroke-width=".5"/><circle r="11" fill="none" stroke="#C9A24B" stroke-width=".55"/><circle r="1.1" fill="#5A101C"/></g>`;
+ const kucing=`<g transform="translate(116.5 125.5) rotate(-12) scale(.74)"><ellipse cx="1.4" cy="2" rx="14" ry="11.6" fill="#2A120C" opacity=".35"/><ellipse rx="13.4" ry="11" fill="#1B1A1D"/><path d="M-9.5-4.5C-3-9.5 6-8.6 9.6-2.5" fill="none" stroke="#3A383E" stroke-width=".7" stroke-linecap="round"/><path d="M10.6 3.6C7 12-6 12.4-9.4 5.2C-10.6 2.2-8 .6-6 2" fill="none" stroke="#2D2B31" stroke-width="3.4" stroke-linecap="round"/><path d="M-8.6-1.8L-9.6-7.4L-5-4.6ZM-.4-4.6L4-7.4L3.4-1.8Z" fill="#1B1A1D" stroke="#3A383E" stroke-width=".4"/><path d="M-8.2-3.4L-8.6-5.8L-6.4-4.4ZM.8-4.4L3.2-5.8L2.8-3.4Z" fill="#B5656B"/><ellipse cx="-2.6" cy="0" rx="6.4" ry="5.2" fill="#232226" stroke="#3A383E" stroke-width=".4"/><path d="M-6.4 .2q1.3 1.1 2.6 0M-1.4 .2q1.3 1.1 2.6 0" fill="none" stroke="#EBCF8E" stroke-width=".55" stroke-linecap="round"/><path d="M-3.2 2h1.2l-.6 .7z" fill="#D98A8F"/><path d="M-8 6.4q6 3.4 11-.4" fill="none" stroke="#B3261E" stroke-width="0"/></g>`;
+ const jejak=[[121.5,163.5,-42],[121,157,-14],[116.5,151.5,-24],[119.5,144.5,4]].map(([x,y,a])=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(.66)" fill="#A8683A" opacity=".6"><ellipse cy="1" rx="1.7" ry="1.4"/><circle cx="-1.8" cy="-.9" r=".72"/><circle cx="-.65" cy="-1.8" r=".74"/><circle cx=".65" cy="-1.8" r=".74"/><circle cx="1.8" cy="-.9" r=".72"/></g>`).join("");
+ const tegel=(id,a,b,c)=>`<g id="${id}"><rect width="8" height="8" fill="#F6EBD0"/><path d="M0 0H2.6A2.6 2.6 0 0 1 0 2.6ZM8 0V2.6A2.6 2.6 0 0 1 5.4 0ZM8 8H5.4A2.6 2.6 0 0 1 8 5.4ZM0 8V5.4A2.6 2.6 0 0 1 2.6 8Z" fill="${a}"/>${[0,1,2,3].map(k=>`<path d="M4 4C2.7 3 2.9 1.5 4 .5C5.1 1.5 5.3 3 4 4Z" fill="${b}" transform="rotate(${k*90} 4 4)"/><path d="M4 4L5.7 2.3" stroke="${c}" stroke-width=".5" stroke-linecap="round" transform="rotate(${k*90} 4 4)"/>`).join("")}<circle cx="4" cy="4" r=".75" fill="#C9A24B"/><rect x=".05" y=".05" width="7.9" height="7.9" fill="none" stroke="#CDB98F" stroke-width=".14"/></g>`;
+ document.getElementById("lantai").innerHTML=`<svg viewBox="0 0 132 194"><defs>${tegel("tg","#17604A","#7A1F2B","#17604A")}${tegel("th","#7A1F2B","#17604A","#7A1F2B")}
+  <radialGradient id="bk" cx=".36" cy=".32" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient>
+  <linearGradient id="sinar" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE9B0" stop-opacity=".34"/><stop offset=".5" stop-color="#FFE9B0" stop-opacity="0"/><stop offset="1" stop-color="#3A1D10" stop-opacity=".26"/></linearGradient></defs>
+  ${lantai}<rect width="132" height="194" fill="url(#sinar)"/>
+  <rect x="${L-3.4}" y="${A-3.4}" width="${S+6.8}" height="${S+6.8}" fill="#0E4D32"/><rect x="${L-2.5}" y="${A-2.5}" width="${S+5}" height="${S+5}" fill="none" stroke="#C9A24B" stroke-width=".5"/><rect x="${L-1.2}" y="${A-1.2}" width="${S+2.4}" height="${S+2.4}" fill="#7A1F2B"/><rect x="${L}" y="${A}" width="${S}" height="${S}" fill="#F3E9D0"/>
+  <g transform="translate(${qx} ${qy}) scale(${m})">${g}${u}${sudut(n).map(mata).join("")}${cap(n,5.8)}</g>
+  ${bangku(9,62,1)}${bangku(124,84,1)}
+  <g><rect x="7" y="7.6" width="120" height="22.6" rx="3" fill="#2A120C" opacity=".35"/><rect x="6" y="6" width="120" height="22.6" rx="3" fill="#7A1F2B"/><rect x="7.4" y="7.4" width="117.2" height="19.8" rx="2" fill="none" stroke="#C9A24B" stroke-width=".6"/></g></svg>`;
+ document.getElementById("depan").innerHTML=`<svg viewBox="0 0 132 194">${jejak}${kucing}</svg>`}
 (function(){
-  // selalu alamat situs, juga saat dicetak dari file
-  var url="https://koi.dkandco.id/menu/?dari=standing",q=qrcode(0,"Q");q.addData(url);q.make();
-  // Titik bersebelahan menyatu dan membulat, mata QR marun, cap teh di tengah (±4,5% kotak; koreksi Q menutup sampai 25%).
-  var n=q.getModuleCount(),R=.46,t=(n-7)/2,p="";
-  function cap(r,c){return r>=t&&r<t+7&&c>=t&&c<t+7}
-  function mata(r,c){return (r<7&&(c<7||c>=n-7))||(r>=n-7&&c<7)}
-  function D(r,c){return r>=0&&c>=0&&r<n&&c<n&&q.isDark(r,c)&&!mata(r,c)&&!cap(r,c)}
-  for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(D(r,c)){
-    var a=D(r-1,c),b=D(r,c+1),d=D(r+1,c),e=D(r,c-1),k=[a||e?0:R,a||b?0:R,d||b?0:R,d||e?0:R];
-    p+="M"+(c+k[0])+" "+r+"H"+(c+1-k[1])+"q"+k[1]+" 0 "+k[1]+" "+k[1]+"V"+(r+1-k[2])+"q0 "+k[2]+" "+-k[2]+" "+k[2]+"H"+(c+k[3])+"q"+-k[3]+" 0 "+-k[3]+" "+-k[3]+"V"+(r+k[0])+"q0 "+-k[0]+" "+k[0]+" "+-k[0]+"Z"}
-  var m=[[0,0],[n-7,0],[0,n-7]].map(function(o){return '<rect x="'+(o[0]+.5)+'" y="'+(o[1]+.5)+'" width="6" height="6" rx="1.8" fill="none" stroke="#7A1F2B"/><rect x="'+(o[0]+2)+'" y="'+(o[1]+2)+'" width="3" height="3" rx="1" fill="#7A1F2B"/>'}).join("");
-  document.getElementById("qr").innerHTML='<svg viewBox="-4 -4 '+(n+8)+" "+(n+8)+'"><path fill="#0E4D32" d="'+p+'"/>'+m+
-    '<rect x="'+(t+.6)+'" y="'+(t+.6)+'" width="5.8" height="5.8" rx="1.1" fill="#B3261E"/><text x="'+n/2+'" y="'+(n/2+1.62)+'" text-anchor="middle" font-family="Shippori Mincho" font-weight="700" font-size="4.6" fill="#FFFDF8">\u8336</text></svg>';
   // Harga iPadBooth dari menu publik (item kategori Booth yang aktif). Gagal/belum aktif = teks bawaan tetap.
   var C=window.KASIR_CONFIG||{};if(!C.supabaseUrl)return;
   fetch(C.supabaseUrl+"/rest/v1/rpc/pos_public_order_menu",{method:"POST",headers:{apikey:C.supabaseKey,Authorization:"Bearer "+C.supabaseKey,"Content-Type":"application/json"},body:"{}"})

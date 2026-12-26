@@ -87,7 +87,7 @@ jobs:
           - nama: layar-gaple
             jalan: python3 _uji/uji_ruang_kartu.py gaple _uji/layar
           - nama: layar-cangkulan
-            jalan: python3 _uji/uji_ruang_kartu.py cangkulan _uji/layar
+            jalan: python3 _uji/uji_ruang_kartu.py cangkulan _uji/layar && python3 _uji/uji_pustaka_gagal.py
           - nama: game-pustaka-gagal
             jalan: python3 _uji/uji_game_pustaka_gagal.py
     steps:

@@ -96,20 +96,31 @@ const cup=n=>{const c=CUP.find(x=>x[0].test(n||""));return c?`<img class="cup" s
 const labelRasa=n=>BASE.test(n.trim())?"Original":"+ "+n.trim().match(RASA)[1].toLowerCase().replace(/^./,c=>c.toUpperCase());
 function vGrup(g){return `<div class="item grup"><b>Teh Tarik Tjap Dua Koi</b><small class="ket">Base racikan kami: teh susu / milk tea kental ala kopitiam, dikocok berbusa</small>
   ${g.map(i=>`<div class="rasa">${cup(i.name)}<div class="isi"><h3>${esc(labelRasa(i.name))}</h3>${BASE.test(i.name.trim())?"":ketDb(i)}${vIsi(i)}</div></div>`).join("")}</div>`}
-// Booth: enam ukuran dikelompokkan jadi tiga pilihan dengan gambar contoh. Nama di DB/nota tidak berubah; nama yang tidak dikenal = kartu biasa.
-const BOOTH=[[/^struk kenangan (58|80) ?mm$/i,"Struk Kenangan","Foto di booth, langsung dicetak 1 lembar di kertas struk.","kenangan"],
-  [/^struk hidup (58|80) ?mm$/i,"Struk Hidup","Dapat cetakan yang sama, plus video pendek fotomu yang bergerak. Buka lewat QR di struknya.","hidup"],
-  [/^tambah cetak (58|80) ?mm$/i,"Tambah cetak","Satu lembar lagi buat temanmu.","cetak"]];
-const ukKertas=v=>/58/.test(v.name)?`Kertas kecil<small class="ket">lebar 58 mm</small>`:`Kertas besar<small class="ket">lebar 80 mm</small>`;
+// Booth: varian dikelompokkan per produk dengan gambar contoh; Jendela Tangan jadi satu tombol tambahan per produk. Nama di DB/nota tidak berubah.
+// Varian yang belum dikenal tetap tampil di bawah kelompoknya, jadi varian baru dari Kasir tidak pernah hilang atau merusak kelompok.
+const BOOTH=[[/^struk kenangan (58|80) ?mm\b/i,"Struk Kenangan","Foto di booth, langsung dicetak di kertas struk.","kenangan"],
+  [/^struk hidup (58|80) ?mm\b/i,"Struk Hidup","Struk yang sama, plus video fotomu yang bergerak. Buka lewat QR di struknya.","hidup"],
+  [/^strip foto\b/i,"Strip Foto","Foto berderet di kertas foto, berwarna.","strip"],
+  [/^foto 4r\b/i,"Foto 4R","Satu lembar besar di kertas foto, berwarna.","4r"]];
+const JENDELA=/ \+ jendela tangan$/i,CETAK_LAGI=/^tambah cetak\b/i; // cetak lagi dibayar di layar booth sesudah foto keluar, bukan di sini
+const ukBooth=v=>{const n=v.name.replace(JENDELA,"").trim(),[a,b]=/58 ?mm$/i.test(n)?["Kertas kecil","lebar 58 mm"]:/80 ?mm$/i.test(n)?["Kertas besar","lebar 80 mm"]:/^strip foto$/i.test(n)?["1 strip",""]:/^strip foto kembar$/i.test(n)?["2 strip kembar","satu buatmu, satu buat temanmu"]:/^foto 4r$/i.test(n)?["1 lembar","10 × 15 cm"]:[esc(n),""];
+  return `${a}${b?`<small class="ket">${b}</small>`:""}${JENDELA.test(v.name)?`<small class="ket">+ Jendela Tangan</small>`:""}`};
 const jenisBooth=v=>BOOTH.findIndex(b=>b[0].test(v.name.trim()));
-function vBooth(i){return `<div class="item grup booth"><b>${esc(i.name)}</b><small class="ket">Foto bareng di booth kami, hasilnya keluar seperti struk.</small>
-  ${BOOTH.map((b,n)=>{const v=i.variants.filter(x=>jenisBooth(x)===n);return v.length?`<div class="rasa"><img class="cup" src="../assets/adegan/contoh-${b[3]}.svg" width="184" height="420" alt="" loading="lazy" decoding="async"><div class="isi"><h3>${b[1]}</h3><small class="ket">${b[2]}</small>${vIsi(i,v,ukKertas)}</div></div>`:""}).join("")}</div>`}
+const pakaiJendela=new Set();
+function vBooth(i){const lain=i.variants.filter(v=>jenisBooth(v)<0&&!CETAK_LAGI.test(v.name.trim()));
+  return `<div class="item grup booth"><b>${esc(i.name)}</b><small class="ket">Foto bareng di booth kami, hasilnya langsung dicetak. Mau cetak lagi? Tinggal pilih di layar booth sesudah foto.</small>${i.variants.some(v=>JENDELA.test(v.name))?`<small class="ket"><b>Jendela Tangan:</b> bikin bingkai pakai tanganmu, lalu foto lagi di dalamnya.</small>`:""}
+  ${BOOTH.map((b,n)=>{const v=i.variants.filter(x=>jenisBooth(x)===n);if(!v.length)return "";
+    const jt=v.filter(x=>JENDELA.test(x.name)),polos=v.filter(x=>!jt.includes(x)),nyala=jt.length>0&&(pakaiJendela.has(n)||!polos.length);
+    const dasar=jt.length&&polos.find(x=>x.name.trim().toLowerCase()===jt[0].name.replace(JENDELA,"").trim().toLowerCase()),beda=dasar?jt[0].price-dasar.price:0;
+    // yang sudah masuk keranjang selalu terlihat, apa pun posisi tombolnya
+    const tampil=v.filter(x=>jt.includes(x)===nyala||L.some(l=>l.vid===x.id));
+    return `<div class="rasa"><img class="cup" src="../assets/adegan/contoh-${b[3]}.svg" width="184" height="${n===3?276:420}"${n===3?` style="aspect-ratio:184/276"`:""} alt="" loading="lazy" decoding="async"><div class="isi"><h3>${b[1]}</h3><small class="ket">${b[2]}</small>${vIsi(i,tampil,ukBooth)}${jt.length&&polos.length?`<button type="button" class="jendela" data-jendela="${n}" aria-pressed="${nyala}" aria-label="Jendela Tangan untuk ${b[1]}"><span>Jendela Tangan${beda>0?` <b>+${rp(beda)}</b>`:""}</span><i aria-hidden="true"></i></button>`:""}</div></div>`}).join("")}${lain.length?`<div class="lain">${vIsi(i,lain)}</div>`:""}</div>`}
 function vMenu(items){const kats=[...new Set(items.map(i=>i.category||"Menu"))];
   return kats.map(k=>{const isi=items.filter(i=>(i.category||"Menu")===k);
     const g=isi.filter(i=>BASE.test(i.name.trim())||RASA.test(i.name.trim())).sort((a,b)=>BASE.test(b.name.trim())-BASE.test(a.name.trim()));
     const pakaiGrup=g.length>1&&g.some(i=>BASE.test(i.name.trim()));
     return `<h2><span>${esc(k)}</span></h2><div class="kat">`+(pakaiGrup?vGrup(g):"")
-      +isi.filter(i=>!pakaiGrup||!g.includes(i)).map(i=>(i.variants||[]).length&&i.variants.every(v=>jenisBooth(v)>=0)?vBooth(i):`<div class="item"><b>${esc(i.name)}</b>${ketDb(i)}${vIsi(i)}</div>`).join("")+`</div>`}).join("")}
+      +isi.filter(i=>!pakaiGrup||!g.includes(i)).map(i=>(i.variants||[]).some(v=>jenisBooth(v)>=0)?vBooth(i):`<div class="item"><b>${esc(i.name)}</b>${ketDb(i)}${vIsi(i)}</div>`).join("")+`</div>`}).join("")}
 const habisSemua=()=>bisaPesan()&&ITEMS.length>0&&ITEMS.every(i=>(i.variants||[]).every(v=>v.sold_out));
 function segar(){if(ITEMS.length)el.innerHTML=(habisSemua()?`<div class="item suasana">${vSuasana("Semua menu sedang habis","Tanya ke kasir kapan ada lagi ya.",'<div class="aksi"><button type="button" data-muat>Cek lagi</button></div>')}</div>`:"")+vMenu(ITEMS);
   const n=nItem(),sembunyi=n===0||!bisaPesan()||!ITEMS.length;
@@ -118,7 +129,9 @@ function segar(){if(ITEMS.length)el.innerHTML=(habisSemua()?`<div class="item su
   $("keranjang").innerHTML=L.map((l,i)=>{const v=V[l.vid],o=labelOpsi(l);return `<div class="baris"><div><b>${esc(v?v.item+" "+v.name:"")}</b>${o?` · ${esc(o)}`:""}<div class="muted">${rp(hargaBaris(l))} × ${l.qty}</div></div>
     <span class="step"><button type="button" data-bk="${i}" aria-label="Kurangi baris ${i+1}">−</button><output>${l.qty}</output><button type="button" data-bt="${i}" aria-label="Tambah baris ${i+1}">+</button></span></div>`}).join("");
   $("kirim").textContent=`Kirim pesanan (${n} item · ${rp(total())})`;muatSaran()}
-el.onclick=e=>{const b=e.target.closest("button");if(b&&b.hasAttribute("data-muat")){muatMenu();return}if(!b||!bisaPesan())return;
+el.onclick=e=>{const b=e.target.closest("button");if(b&&b.hasAttribute("data-muat")){muatMenu();return}
+  if(b&&b.dataset.jendela){const n=Number(b.dataset.jendela);pakaiJendela.has(n)?pakaiJendela.delete(n):pakaiJendela.add(n);segar();const t=el.querySelector(`[data-jendela="${n}"]`);if(t)t.focus({preventScroll:true});return}
+  if(!b||!bisaPesan())return;
   if(b.dataset.p){if(tambahBaris(Number(b.dataset.p),[]))sorot(b.dataset.p);return}
   if(b.dataset.m){const id=Number(b.dataset.m),l=L.find(x=>x.vid===id&&!x.opts.length);if(l){l.qty--;if(!l.qty)L.splice(L.indexOf(l),1);ubah();G.bump($("kirim"))}return}
   if(b.dataset.pilih){panel={vid:Number(b.dataset.pilih),opts:[]};if(!(history.state&&history.state.panel))history.pushState({panel:1},"");segar();G.buka&&G.buka($("panel"),{dari:"atas"});return}
@@ -148,7 +161,7 @@ async function muatSaran(){const s=$("saran");if(!s)return;
     s.hidden=false}catch(e){s.hidden=true}}
 $("saran").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   if(b.hasAttribute("data-saranx")){saranTutup=true;$("saran").hidden=true;return}
-  if(b.dataset.saran){const it=ITEMS.find(i=>i.name===b.dataset.saran),v=it&&(it.variants||[])[0],t=v&&el.querySelector(`[data-p="${v.id}"],[data-pilih="${v.id}"]`);
+  if(b.dataset.saran){const it=ITEMS.find(i=>i.name===b.dataset.saran),t=it&&(it.variants||[]).map(v=>el.querySelector(`[data-p="${v.id}"],[data-pilih="${v.id}"]`)).find(Boolean);
     if(t){const vv=t.closest(".var");if(vv)G.pop(vv);t.scrollIntoView({behavior:"smooth",block:"center"})}}};
 $("nama").oninput=()=>{kirimId=null;simpanDraf()};
 let menuPutus=false; // menu gagal karena sinyal: dimuat sendiri begitu internet kembali
