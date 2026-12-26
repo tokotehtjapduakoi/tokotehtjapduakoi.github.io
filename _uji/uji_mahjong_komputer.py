@@ -48,7 +48,7 @@ try:
         pg.on("console", lambda m: m.type == "error" and pg.galat.append(m.text)); pg.on("pageerror", lambda e: pg.galat.append(str(e)))
         pg.on("dialog", lambda d: d.accept())
         pg.goto(f"http://127.0.0.1:{PORT}/kolam/mahjong4/"); pg.wait_for_selector("#buat, #mulai, .aku", timeout=15000)
-        pg.evaluate("window.dengar=[];for(const k of ['tik','taruh','bagus','bagi','salah','menang','kalah']){const f=GameRangka.Bunyi[k];GameRangka.Bunyi[k]=function(){dengar.push(k);return f.apply(this,arguments)}}")
+        pg.evaluate("window.dengar=[];for(const k of ['tik','taruh','bagus','bagi','salah','menang','kalah']){const f=GameRangka.Bunyi[k];GameRangka.Bunyi[k]=function(){dengar.push(k);return f.apply(this,arguments)}};0")
         return ctx, pg
 
     def rapi(pg, nama):
@@ -77,7 +77,7 @@ try:
             pg.wait_for_timeout(700); pg.locator(".tangan.bisa .u4").first.click(force=True); pg.wait_for_timeout(300)   # gambar ulang: ubin baru harus tetap terlihat
             u = pg.evaluate("""()=>{const a=[...document.querySelectorAll('.tangan.bisa .u4')],r=a.map(e=>e.getBoundingClientRect()),n=r.length-1;return {n:n+1,kanan:r[n].left>r[n-1].right,sejajar:Math.abs(r[n].bottom-r[n-1].bottom)<2,terang:getComputedStyle(a[n]).opacity}}""")
             cek(u == {"n": 14, "kanan": True, "sejajar": True, "terang": "1"}, f"{nama}: ubin baru terlihat di ujung kanan tangan {u}")
-            b = pg.evaluate("dengar"); cek("bagi" in b and "tik" in b, f"{nama}: bunyi ubin dibagikan dan ubin dipilih {b}")
+            b = pg.evaluate("dengar"); cek(b[0] == "bagi" and "tik" in b and not {"kalah", "menang", "salah"} & set(b), f"{nama}: bunyi ubin dibagikan dan ubin dipilih {b}")
             rapi(pg, f"{nama}-3-meja-awal"); pg.evaluate("dengar.length=0")
             mulai, buang = time.time(), 0
             while time.time() - mulai < (20 if l == 390 else 10):   # main lewat ketukan sungguhan, komputer jalan sendiri
