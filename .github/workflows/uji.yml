@@ -90,6 +90,12 @@ jobs:
             jalan: python3 _uji/uji_ruang_kartu.py cangkulan _uji/layar
     steps:
       - uses: actions/checkout@v4
+        with:
+          filter: blob:none   # booth (344 MB) tidak dipakai uji game; tanpa ini delapan unduhan bersamaan pernah memakan 19 menit
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/booth/
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
