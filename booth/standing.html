@@ -84,7 +84,10 @@ li b.n{display:grid;place-items:center;width:9mm;height:9mm;border-radius:50%;ba
   fetch(C.supabaseUrl+"/rest/v1/rpc/pos_public_order_menu",{method:"POST",headers:{apikey:C.supabaseKey,Authorization:"Bearer "+C.supabaseKey,"Content-Type":"application/json"},body:"{}"})
     .then(function(r){return r.ok?r.json():[]}).then(function(items){
       var b=(items||[]).find(function(i){return i.category==="Booth"});var vs=(b&&b.variants)||[];
-      if(vs.length)document.getElementById("harga").textContent=vs.map(function(v){return v.name+" Rp"+v.price.toLocaleString("id-ID")}).join(" · ");
+      // Satu baris saja: daftar aslinya belasan varian (ukuran kertas, tambahan) dan membuat cetakan meluber ke halaman 2
+      var u=vs.filter(function(v){return !/^tambah|\+/i.test(v.name)}).sort(function(x,y){return x.price-y.price}),ada={},j=[];
+      u.forEach(function(v){var k=v.name.split(" ")[0];if(!ada[k]){ada[k]=1;j.push(k==="Struk"?k:v.name)}});
+      if(j.length)document.getElementById("harga").textContent=j.join(", ")+". Mulai Rp"+u[0].price.toLocaleString("id-ID");
     }).catch(function(){});
 })();
 </script>
