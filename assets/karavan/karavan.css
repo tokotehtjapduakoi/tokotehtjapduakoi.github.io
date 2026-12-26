@@ -4,7 +4,7 @@
 
 /* Beranda: nama toko jadi papan berbingkai, diapit sepasang koi */
 .brand .nama{box-sizing:border-box;width:min(100%,480px);margin-inline:auto;padding:14px 8px 12px;border:14px solid #6E1C26;border-image:url(bingkai.svg) 40/14px round;
-  background:url(koi-kiri.webp) left 6px center/21% auto no-repeat,url(koi-kanan.webp) right 6px center/21% auto no-repeat,#6E1C26;box-shadow:4px 4px 0 #1F2A25}
+  background:url(koi-kiri.webp) left 6px center/21% auto no-repeat,url(koi-kanan.webp) right 6px center/21% auto no-repeat,linear-gradient(#0E4D32,#0E4D32) padding-box,#6E1C26;box-shadow:4px 4px 0 #1F2A25}
 .brand .nama__toko{color:#F6EFDF;text-shadow:none;-webkit-text-stroke:0}
 .brand .nama__tjap{color:#EBCF8E}
 @media (max-width:480px){.brand .nama{border-width:12px;border-image-width:12px}}
