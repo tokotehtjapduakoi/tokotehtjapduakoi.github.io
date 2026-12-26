@@ -39,3 +39,13 @@ test('foto cetak strip dan 4R memakai bingkainya, bukan lembar polos', () => {
   const k = baca('booth/komposisi.js'), f = k.slice(k.indexOf('function rangkai(o){')), i = f.indexOf('StrukBingkai.FOTO.includes(o.struk.mm))return g.StrukBingkai.rangkai(')
   assert.ok(i > 0 && i < f.indexOf('I.tataLetak(o.layout)'))
 })
+test('voucher: pemilik memilih apakah boleh untuk strip dan 4R; halaman lama tetap menghasilkan voucher struk', async () => {
+  const db = new PGlite({ extensions: { pgcrypto } }); for (const f of ['_uji/supabase_tiruan.sql', 'kolam/setup.sql', 'kasir/setup.sql', 'booth/setup.sql', 'booth/voucher-hidup.sql', 'booth/voucher-foto.sql', 'booth/voucher-foto.sql']) await db.exec(baca(f))
+  const F = async () => (await db.query(`select pg_get_function_identity_arguments(oid) a, has_function_privilege('anon', oid, 'execute') anon, has_function_privilege('authenticated', oid, 'execute') masuk from pg_proc where proname = 'booth_voucher_create'`)).rows
+  assert.deepEqual(await F(), [{ a: 'p_count integer, p_note text, p_hidup boolean, p_foto boolean', anon: false, masuk: true }])
+  await assert.rejects(db.query(`select booth_voucher_create(1, 'uji', false, true)`), /Khusus pemilik/)
+  await db.exec(`create or replace function kk_owner_mfa() returns boolean language sql as 'select true'`)
+  const v = async a => { const c = (await db.query(`select booth_voucher_create(${a}) v`)).rows[0].v[0]; return (await db.query('select layouts from booth_tickets where code = $1', [c])).rows[0].layouts }
+  assert.deepEqual(await v(`1, 'uji'`), ['receipt']); assert.deepEqual(await v(`p_count => 1, p_note => 'uji', p_foto => true`), ['receipt', 'strip2', 'strip3', 'strip4', 'single'])
+  await db.exec(baca('booth/voucher-foto-batal.sql')); assert.deepEqual((await F()).map(x => x.a), ['p_count integer, p_note text, p_hidup boolean'])
+})
