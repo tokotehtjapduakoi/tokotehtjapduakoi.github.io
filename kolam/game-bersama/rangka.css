@@ -37,9 +37,22 @@
 .gm-lobi{display:grid;gap:14px}
 .gm-lobi h2{font-size:22px}
 .gm-pilih{display:grid;gap:10px}
-.gm-pilih .btn{display:grid;gap:2px;text-align:left;padding:12px 16px;text-transform:none;letter-spacing:0}
+.gm-pilih .btn{display:grid;gap:2px;text-align:center;text-wrap:balance;padding:12px 16px;text-transform:none;letter-spacing:0}
 .gm-pilih .btn b{font:700 20px var(--f-display);letter-spacing:.04em;text-transform:uppercase}
 .gm-pilih .btn span{font:500 15px/1.35 var(--f-body);opacity:.92}
+
+/* adegan pembuka lobi: lapisan gambar seukuran (kotak pandang sama), yang bergerak hanya ekor dan kedipan supaya ringan */
+.gm-adegan{position:relative;overflow:hidden;height:clamp(104px,20dvh,168px);border:var(--garis);border-radius:18px;box-shadow:var(--bayang)}
+.gm-langit-h{background:#0E4D32}.gm-langit-m{background:#7A1F2B}.gm-langit-b{background:#12394A}
+.gm-adegan-isi{position:absolute;inset:auto 0 0;aspect-ratio:1200/570}
+.gm-adegan-isi img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gm-ad-ekor{transform-origin:87.33% 91.2%;animation:gm-ekor 3.4s ease-in-out infinite alternate}
+.gm-ad-kedip{position:absolute;left:77.23%;top:58.2%;width:8.04%;height:6.9%;opacity:0;background:radial-gradient(ellipse 17.7% 49% at 17.7% 50%,#151A17 98%,transparent),radial-gradient(ellipse 17.7% 49% at 82.3% 50%,#151A17 98%,transparent);animation:gm-kedip 5.2s step-end infinite}
+.gm .gm-adegan p{position:absolute;left:14px;top:12px;width:47%;margin:0;font:400 clamp(15px,4.87vw,19px)/1.18 "Kaushan Script",var(--f-display);color:#F4CB6B;text-shadow:0 2px 0 rgb(0 0 0/.4);text-wrap:balance}
+@keyframes gm-ekor{from{transform:rotate(-7deg)}to{transform:rotate(8deg)}}
+@keyframes gm-kedip{0%,100%{opacity:0}94%{opacity:1}97%{opacity:0}}
+.gm-ringan .gm-adegan-isi *{animation:none}
+@media (prefers-reduced-motion:reduce){.gm-adegan-isi *{animation:none!important}}
 
 /* dialog (tutorial, tanya): opacity + visibility lewat @starting-style, tidak menganimasikan display */
 .gm-dialog{border:var(--garis);border-radius:var(--radius);background:var(--paper);color:var(--ink);box-shadow:var(--bayang);
@@ -90,7 +103,7 @@
 
 /* Tablet (iPad dan sejenisnya): seluruh game dibesarkan utuh supaya papan dan tombol mengisi layar, bukan kolom HP kecil di tengah.
    shortcut: tiga anak tangga tetap, bukan hitungan per layar; tambah anak tangga bila ada tablet yang masih longgar atau terpotong. */
-@media (orientation:portrait) and (min-width:700px) and (min-height:900px){.gm,.gm-dialog{zoom:1.4}}
+@media (orientation:portrait) and (min-width:700px) and (min-height:900px){.gm,.gm-dialog{zoom:1.4}.gm-adegan{height:200px}}
 @media (orientation:portrait) and (min-width:1000px) and (min-height:1300px){.gm,.gm-dialog{zoom:1.8}}
 /* Catur tegak: empat tombol satu baris supaya tidak jatuh ke bawah layar */
 @media (orientation:portrait) and (min-width:700px) and (min-height:900px){body.gm-catur #ct-alat{grid-template-columns:repeat(4,minmax(0,1fr))}body.gm-catur #ct-alat .btn{font-size:14px;padding-inline:4px}}
@@ -116,6 +129,8 @@
   /* tombol mati berwarna pekat sendiri (bukan opacity), supaya serat kayu dan nampan tidak menembus tulisannya */
   body .gm .btn:disabled,body .gm .jd-belum,body .gm .btn[aria-disabled="true"]{opacity:1!important;background:color-mix(in srgb,var(--paper) 88%,var(--ink));color:var(--muted);border-style:dashed;box-shadow:none}
   body .gm-top::after{display:none}
+  /* tulisan kecil abu-abu di atas serat kayu tidak terbaca: di lobi pakai tinta penuh */
+  body .gm-lobi :is(.muted,.gm-jatah){color:var(--ink)}
   /* kepala putih di mode terang: tombol bunyi krem jadi tidak terlihat */
   body .gm-top .gm-bisu{color:var(--ink);border-color:var(--ink)}
   /* kartu pemain duduk di atas meja kayu, jadi alasnya pekat */

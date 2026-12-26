@@ -126,7 +126,7 @@
   function tombolBisu(kelas) { return '<button type="button" class="' + kelas + '" id="gm-bisu" aria-pressed="' + (bisu ? "true" : "false") + '" aria-label="' + (bisu ? "Nyalakan bunyi" : "Matikan bunyi") + '">' + (bisu ? IK.bisu : IK.bunyi) + '</button>'; }
   // judul: teks tetap dari kode (bukan dari pemain). balik: tautan kembali; "#" = ditangani halaman lewat #kembali.
   function kepala(judul, o) {
-    o = o || {}; if (!o.balik) setTimeout(isiSisa, 0);
+    o = o || {}; if (!o.balik) { setTimeout(isiSisa, 0); Promise.resolve().then(pasangAdegan); }
     return '<header class="top gm-top"><div class="brand"><a class="back" id="kembali" href="' + (o.balik || "../?tab=game") + '" aria-label="' + (o.label || "Kembali ke Kolam Koi") + '">' + IK.balik + '</a>' +
       '<div><span class="tjap">TJAP DUA KOI</span><h1>' + judul + '</h1></div>' +
       tombolBisu("gm-bisu") + '</div></header>';
@@ -205,6 +205,25 @@
       if (tombol && tombol.parentNode === kotak) kotak.insertBefore(p, tombol); else kotak.appendChild(p);
       umumkan(teks);
     });
+  }
+  /* ---------- adegan pembuka lobi: kucing atap, karavan, dan benda gamenya ----------
+     Gambar dibuat RANCANGAN/koi/gambar-tautan/adegan_lobi.py. [langit, candaan, 1 = matanya memang merem, jadi tidak berkedip] */
+  var ADEGAN = {
+    "congklak": ["h", "Bijinya bukan camilan, ya."], "lima-lampion": ["b", "Empat sudah. Kurang satu."], "ular-tangga": ["h", "Naiknya pelan, turunnya kilat."],
+    "petak-kolam": ["m", "Kolamnya kecil, rebutannya ramai."], "empat-sejajar": ["b", "Cup-nya dijatuhkan. Tenang, sengaja."], "dam": ["m", "Lompat dulu, minta maaf belakangan."],
+    "balik-kartu": ["h", "Tadi punyamu, sekarang punyaku."], "ludo": ["m", "Sudah dekat rumah, eh dipulangkan."], "catur": ["h", "Kudanya belok terus dari tadi."],
+    "juragan-mahakam": ["m", "Juragan sejak lima menit lalu."], "gaple": ["m", "Tenang, aku cuma pegang balak enam."], "pasangan": ["b", "Yang jomblo cuma kartunya.", 1],
+    "sudoku": ["m", "Angkanya cuma sembilan, pusingnya lebih."], "jendral": ["h", "Kartumu jelek? Senyum saja.", 1], "warna-kedai": ["b", "Merah ketemu merah, amanlah."],
+    "cangkulan": ["h", "Nyangkul lagi, nyangkul lagi."], "solitaire": ["m", "Main sendiri, menangnya juga sendiri."]
+  };
+  var adegan = null; // satu simpul dipakai ulang: lobi digambar ulang tiap pilihan dipencet, gambarnya tidak boleh berkedip
+  function pasangAdegan() {
+    var a = ADEGAN[ID_GAME], lobi = doc.querySelector(".gm-lobi"); if (!a || !lobi || lobi.querySelector(".gm-adegan")) return;
+    if (adegan) { lobi.insertBefore(adegan, lobi.firstChild); return; }
+    var gb = function (nama, kelas) { return '<img class="' + kelas + '" src="../game-bersama/lobi/' + nama + '.svg?v=1" alt="" width="1200" height="570">'; };
+    var d = adegan = el("div", "gm-adegan gm-langit-" + a[0]);
+    d.innerHTML = '<div class="gm-adegan-isi" aria-hidden="true">' + gb("latar-" + a[0], "gm-ad-latar") + gb("ekor", "gm-ad-ekor") + gb(ID_GAME, "gm-ad-benda") + (a[2] ? "" : '<i class="gm-ad-kedip"></i>') + '</div><p>' + a[1] + '</p>';
+    lobi.insertBefore(d, lobi.firstChild);
   }
   // Lobi: sisa main gratis hari ini, atau sampai kapan bebas main. Dipasang sendiri tiap lobi digambar (lihat kepala).
   var ID_GAME = (g.location.pathname.replace(/index\.html$/, "").split("/").filter(Boolean).pop() || "");
