@@ -285,7 +285,7 @@ create or replace function public.py__pindah(p_me uuid) returns void
 language plpgsql set search_path = public as $$
 declare r record;
 begin
-  perform 1 from kk_members where user_id = p_me for update;   -- satu orang tidak bisa duduk di dua ruang lewat dua ketukan bersamaan
+  perform 1 from kk_members where user_id = p_me for no key update;   -- satu orang tidak bisa duduk di dua ruang lewat dua ketukan bersamaan
   for r in select x.id, x.kode, x.status, x.updated_at, s.seat from py_rooms x join py_seats s on s.room_id = x.id where s.member_id = p_me for update of x loop
     if r.status = 'main' and r.updated_at > now() - interval '2 hours' then raise exception 'Kamu masih main di ruang %. Kembali ke sana atau keluar dulu.', r.kode; end if;
     perform py__lepas(r.id, r.seat);
