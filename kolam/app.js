@@ -409,21 +409,29 @@ const pilihUltah=(idp,tahun)=>`<div class="ultah-pilih"><label for="${idp}-t">Ta
 const hadiahUltah=u=>[u.voucher?esc(u.voucher):"",u.bonus>0?`${u.bonus} tarikan kartu gratis`:""].filter(Boolean).join(" + ");
 // Sesudah daftar: tanya ulang tahun di tab Tarik (1 langkah, boleh "Nanti saja"; diingat di HP ini).
 const KULT=()=>"kolamkoi-ultah-nanti-"+phone;
+// Hadiah ulang tahun booth (booth/ultah.sql): foto + minuman, kode dibuat server di hari ulang tahun. null = belum dipasang / dimatikan = layar lama.
+let ultahBooth=null; // {min, berlaku, hadiah, voucher: null | {code, status, sampai, min, hadiah}}
+function vUltahBooth(){const v=ultahBooth&&ultahBooth.voucher;if(!v||(v.status!=="menunggu"&&v.status!=="siap"))return "";const siap=v.status==="siap";
+  return `<section class="card sambutan ultah-booth"><h2>Selamat ulang tahun!</h2><p class="small">Hadiahmu: <b>${esc(v.hadiah)}</b></p>
+    <ul class="booth-tiket"><li><span class="small muted">${siap?"Kode sudah aktif":"Kode hadiah"}</span><b class="kode-booth" aria-label="Kode hadiah ${esc(String(v.code).split("").join(" "))}">${esc(v.code)}</b><span class="small">Berlaku sampai ${esc(tglPendek(v.sampai))}</span></li></ul>
+    <p class="small">${siap?"Ketik kodenya di iPad booth.":`${v.min>0?`Belanja minimal ${rp(v.min)}, lalu tunjukkan`:"Tunjukkan"} kode ini ke kasir bersama KTP, kartu pelajar, atau KIA. Kartunya cukup dilihat, tidak difoto.`}</p></section>`}
 function vTanyaUltah(){if(!ultah||ultah.birthday)return "";try{if(localStorage.getItem(KULT()))return ""}catch(e){}
-  const h=hadiahUltah(ultah);
-  return `<section class="card tanya-ultah"><h2>Kapan ulang tahunmu?</h2><p class="small">${h?`Isi sekali, dapat <b>${h}</b> menjelang ulang tahunmu.`:"Isi sekali saja, tahun tidak perlu."}</p>
+  const b=ultahBooth,h=b?esc(b.hadiah):hadiahUltah(ultah);
+  return `<section class="card tanya-ultah"><h2>Kapan ulang tahunmu?</h2><p class="small">${h?`Isi sekali, dapat <b>${h}</b> ${b?"di hari":"menjelang"} ulang tahunmu.${b&&b.min>0?` Syaratnya belanja minimal ${rp(b.min)}.`:""}`:"Isi sekali saja, tahun tidak perlu."}</p>
     ${pilihUltah("ul",false)}<div class="row" style="gap:8px"><button class="btn gold" id="uls" type="button" style="flex:1">Simpan</button><button class="btn ghost" id="ul-nanti" type="button" style="flex:1">Nanti saja</button></div></section>`}
 // Kartu ambil hadiah: tampil di tab Tarik dan Akun selama jendela H-7 sampai H+6.
 const vUltahKlaim=()=>ultah&&ultah.can_claim?`<section class="card sambutan"><h2>Hadiah ulang tahun</h2><p class="small">Selamat ulang tahun (${esc(tglPendek(ultah.hari))})! Ambil ${hadiahUltah(ultah)} dari Tjap Dua Koi. Berlaku sampai ${esc(tglPendek(ultah.sampai))}.</p><button class="btn gold" id="ulc" type="button">Ambil hadiah</button></section>`:"";
-function vUltah(){if(!ultah)return "";const aktif=ultah.bonus>0||!!ultah.voucher;
-  if(!ultah.birthday)return `<section class="card"><h2>Ulang tahun</h2><p class="small muted">${aktif?`Dapat <b>${hadiahUltah(ultah)}</b> menjelang ulang tahunmu. `:""}Tahun tidak wajib.</p>
+function vUltah(){if(!ultah)return "";const aktif=ultah.bonus>0||!!ultah.voucher,b=ultahBooth,kartu=vUltahBooth();
+  if(!ultah.birthday)return `<section class="card"><h2>Ulang tahun</h2><p class="small muted">${b?`Dapat <b>${esc(b.hadiah)}</b> di hari ulang tahunmu. ${b.min>0?`Syaratnya belanja minimal ${rp(b.min)}. `:""}`:aktif?`Dapat <b>${hadiahUltah(ultah)}</b> menjelang ulang tahunmu. `:""}Tahun tidak wajib.</p>
     ${pilihUltah("ul",true)}<button class="btn" id="uls" type="button">Simpan ulang tahun</button></section>`;
-  if(ultah.can_claim)return vUltahKlaim();
+  if(ultah.can_claim)return kartu+vUltahKlaim();
   const tgl=`${ultah.tanggal} ${BULAN[ultah.bulan]}`;
-  return `<section class="card"><h2>Ulang tahun</h2><p class="small">Ulang tahunmu: <b>${esc(tgl)}</b>. Ubah lewat WhatsApp toko.</p>${!aktif?"":`<p class="small muted">${ultah.claimed_this_year?"Hadiah tahun ini sudah diambil."
+  const tb=!b||kartu?"":b.voucher?(b.voucher.status==="dipakai"?"Hadiah ulang tahunmu tahun ini sudah dipakai.":"Hadiah ulang tahunmu tahun ini sudah tidak berlaku.")
+    :`Hadiahnya <b>${esc(b.hadiah)}</b>. Kodenya datang di hari ulang tahunmu, berlaku ${+b.berlaku} hari.${b.min>0?` Syaratnya belanja minimal ${rp(b.min)}.`:""}`;
+  return kartu+`<section class="card"><h2>Ulang tahun</h2><p class="small">Ulang tahunmu: <b>${esc(tgl)}</b>. Ubah lewat WhatsApp toko.</p>${tb?`<p class="small muted">${tb}</p>`:""}${!aktif?"":`<p class="small muted">${ultah.claimed_this_year?"Hadiah tahun ini sudah diambil."
     :ultah.syarat?`Hadiah (${hadiahUltah(ultah)}) bisa diambil ${esc(tglPendek(ultah.mulai))} sampai ${esc(tglPendek(ultah.sampai))}.`
     :"Hadiah ulang tahun untuk member yang sudah pernah belanja dan terdaftar minimal 30 hari."}</p>`}</section>`}
-async function loadUltah(){try{ultah=await rpc("kk_ultah")}catch(e){ultah=null}}
+async function loadUltah(){[ultah,ultahBooth]=await Promise.all([rpc("kk_ultah").catch(()=>null),rpc("booth_ultah_saya").then(b=>b&&b.aktif?b:null).catch(()=>null)])}
 const isiUltah=idp=>{const t=$(idp+"-t"),b=$(idp+"-b"),y=$(idp+"-y");return {t:t&&+t.value||0,b:b&&+b.value||0,y:y&&y.value.trim()?+y.value.trim():null}};
 const REF_URL=c=>location.origin+location.pathname.replace(/[^/]*$/,"")+"?ref="+encodeURIComponent(c);
 const refText=()=>`Halo! Daftar Kolam Koi di Toko Teh Tjap Dua Koi pakai kodeku ${S.ref.code}. Belanja minimal ${rp(S.ref.min)}, kamu dapat es teh gratis + 5 cap gratis di Kartu Tjap. Daftar di sini: ${REF_URL(S.ref.code)}`;
@@ -590,7 +598,7 @@ function bindPel(){
   const ub=$("ul-buka");if(ub)ub.onclick=()=>{tutupUl();setTimeout(render,300)};
   const ut=$("ul-tutup");if(ut)ut.onclick=()=>{tutupUl();render()}}
 function vTarik(){const tiers=RULE.pulls.slice().reverse();
-  return header()+vCap()+vPelAtas()+vSambutanMasuk()+vUltahKlaim()+vBonus()+`<section class="card utama"><h2>Masukkan kode</h2><p class="small muted">Kode 10 huruf/angka di struk atau WhatsApp kasir.</p>
+  return header()+vCap()+vPelAtas()+vSambutanMasuk()+vUltahBooth()+vUltahKlaim()+vBonus()+`<section class="card utama"><h2>Masukkan kode</h2><p class="small muted">Kode 10 huruf/angka di struk atau WhatsApp kasir.</p>
   <label for="kode">Kode<input id="kode" class="txt" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="11" placeholder="XXXXX-XXXXX"></label>
   <button class="btn gold" id="go">Cek kode & tarik</button>
   ${legacy?`<p class="small muted" style="margin:0"><a href="#" id="lama">Punya nota lama? Masukkan nomor &amp; total</a></p>

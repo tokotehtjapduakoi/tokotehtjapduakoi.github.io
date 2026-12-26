@@ -298,7 +298,7 @@ nav.tabs button span,nav.tabs button{text-overflow:ellipsis}
 .booth-tiket{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .booth-tiket li{display:grid;gap:4px;justify-items:center;text-align:center;padding:14px;border:2px dashed var(--line);border-radius:14px;background:var(--paper)}
 .booth-tiket li.baru{border-style:solid;border-color:var(--emas);animation:tiket-cap .28s cubic-bezier(.2,1.4,.4,1) both}
-.kode-booth{font:700 34px/1.1 var(--f-mono,monospace);letter-spacing:.14em;color:var(--hijau)}
+.kode-booth{font:700 34px/1.1 var(--f-mono,monospace);letter-spacing:.14em;color:var(--t-game)}
 @keyframes tiket-cap{from{transform:scale(1.15);opacity:0}}
 @media (prefers-reduced-motion:reduce){.booth-tiket li.baru{animation:none}}
 
@@ -316,6 +316,7 @@ ol.perk li.dipakai b{text-decoration:line-through}
 details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 
 /* ---------- Ulang tahun (kolam/ultah.sql): tanggal + bulan, tahun opsional ---------- */
+#ultah-box{display:grid;gap:18px}
 .ultah-pilih{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:10px;margin-top:8px}
 .ultah-pilih select{width:100%;min-height:48px;font:600 16px var(--f-body);padding:8px 10px;border:var(--garis);border-radius:12px;background:var(--bg);color:var(--ink)}
 
