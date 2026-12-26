@@ -22,8 +22,38 @@ ${no?`Nota: *${no}*
 Lihat nota & tarik kartu koi:
 ${urlNota(kode)}`:"");
   return `https://wa.me/${/^62\d{8,13}$/.test(n)?n:""}?text=${encodeURIComponent(teks)}`}
-function qrSvg(text){const q=g.qrcode(0,"M");q.addData(text);q.make();
-  return q.createSvgTag({cellSize:4,margin:2,scalable:true,alt:"QR kode klaim"})}
+// QR lampion: satu susunan bentuk dipakai struk (hitam pekat) dan layar (berwarna). Satuan = satu kotak QR.
+// Bentuk [x,y,lebar,tinggi,[radius kiri-atas,kanan-atas,kanan-bawah,kiri-bawah],warna]; yang belakangan menutupi yang depan.
+const WQ={tinta:"#1F2A25",marun:"#7A1F2B",emas:"#C9A24B",dasar:"#FFFDF6"};
+function qrBentuk(text,polos,R=.5){const q=g.qrcode(0,"M");q.addData(text);q.make();
+  const n=q.getModuleCount(),T=polos?0:.7,dx=4+T,W=n+2*dx,B=[],kot=(x,y,w,h,r,c)=>B.push([x,y,w,h,[].concat(r).length>1?r:[r,r,r,r],c]);
+  let dy=dx,H=W;
+  if(!polos){const m=W/2,b=3.6,t=W+3,k=b+t;dy=b+1.5+dx;H=k+7.4; // tali, tutup bertingkat, badan gembung, alas, rumbai
+    const tengah=(l,y,h,r,w)=>kot(m-l/2,y,l,h,r,w);
+    tengah(.8,0,2,.4,"marun");tengah(W*.24,1.2,1.3,.6,"emas");tengah(W*.42,2.3,1.8,[.9,.9,0,0],"marun");
+    kot(0,b,W,t,9,"marun");kot(T,b+T,W-2*T,t-2*T,9-T,"dasar");
+    tengah(W*.42,k-.5,1.8,[0,0,.9,.9],"marun");tengah(W*.24,k+1.1,1.3,.6,"emas");
+    tengah(1.8,k+2.2,1.8,.9,"marun");for(const [x,h] of [[-1.5,2.6],[-.5,3.4],[.5,3.4],[1.5,2.6]])kot(m+x-.3,k+3.8,.6,h,.3,x*x<1?"marun":"emas")}
+  const mata=[[0,0],[n-7,0],[0,n-7]],diMata=(r,c)=>mata.some(([x,y])=>c>=x&&c<x+7&&r>=y&&r<y+7),
+    D=(r,c)=>r>=0&&c>=0&&r<n&&c<n&&!diMata(r,c)&&q.isDark(r,c);
+  for(const [x,y] of mata){kot(dx+x,dy+y,7,7,1.4,"tinta");kot(dx+x+1,dy+y+1,5,5,1.2,"dasar");kot(dx+x+2,dy+y+2,3,3,1,"marun")}
+  // titik bersebelahan menyatu; sudut membulat hanya bila kedua sisinya kosong
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(D(r,c)){const a=D(r-1,c),b=D(r+1,c),k=D(r,c-1),l=D(r,c+1),u=(p,z)=>p||z?0:R;
+    kot(dx+c,dy+r,1,1,[u(a,k),u(a,l),u(b,l),u(b,k)],"tinta")}
+  return {B,W,H,dx,dy}}
+// Hitam-putih untuk printer: s titik per kotak, sudut lebih rapat supaya titik tunggal tetap tebal.
+function qrTitik(text,s,polos){const {B,W,H,dx,dy}=qrBentuk(text,polos,.3),w=Math.ceil(W*s),h=Math.ceil(H*s),D=new Uint8Array(w*h);
+  for(const [x,y,l,t,R,c] of B)for(let py=Math.max(0,Math.floor(y*s));py<Math.min(h,(y+t)*s);py++)for(let px=Math.max(0,Math.floor(x*s));px<Math.min(w,(x+l)*s);px++){
+    const u=(px+.5)/s-x,v=(py+.5)/s-y;if(u<0||v<0||u>l||v>t)continue;
+    const kn=u>l/2,bw=v>t/2,r=R[bw?(kn?2:3):(kn?1:0)],a=r-(kn?l-u:u),b=r-(bw?t-v:v);
+    if(a>0&&b>0&&a*a+b*b>r*r)continue;D[py*w+px]=c==="dasar"?0:1}
+  return {w,h,kiri:dx*s,atas:dy*s,hitam:(x,y)=>x>=0&&y>=0&&x<w&&y<h&&!!D[y*w+x]}}
+function qrSvg(text,o){const {B,W,H}=qrBentuk(text,(o||{}).polos),f=z=>+z.toFixed(2),P={};let isi="",akhir="";
+  const tutup=()=>{if(akhir)isi+=`<path fill="${akhir}" d="${P.d}"/>`;P.d=""};P.d="";
+  for(const [x,y,l,t,[a,b,c,d],w] of B){const warna=(o||{}).hitam?(w==="dasar"?"#fff":"#000"):WQ[w];if(warna!==akhir){tutup();akhir=warna}
+    const bs=(r,ex,ey)=>r?`a${r} ${r} 0 0 1 ${f(ex*r)} ${f(ey*r)}`:"";
+    P.d+=`M${f(x+a)} ${f(y)}H${f(x+l-b)}${bs(b,1,1)}V${f(y+t-c)}${bs(c,-1,1)}H${f(x+d)}${bs(d,-1,-1)}V${f(y+a)}${bs(a,1,-1)}z`}
+  tutup();return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(W)} ${f(H)}" role="img" aria-label="QR nota dan kartu koi">${isi}</svg>`}
 const rp=n=>"Rp"+Math.round(Number(n)||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
 // Teks yang terisi di WhatsApp pelanggan (chat ke nomor WA toko). no kosong = nota masih antre offline.
 // lines: [{qty, item, variant}]. kode kosong atau total 0 = tanpa baris "Tarik kartu koi".
@@ -59,7 +89,7 @@ function pilihanMalam(orang,batas,kini){const J=36e5,b=new Date(batas).getTime()
   const jadwal=Math.max(0,...orang.map(o=>ms(o.jadwal_sampai)))||bulat(kini),akhir=Math.max(jadwal,...orang.map(o=>ms(o.sampai)));
   const pilihan=[];for(let t=bulat(jadwal)+J;t<=b&&pilihan.length<6;t+=J)pilihan.push(new Date(t).toISOString());
   const t=bulat(akhir)+J;return {tambah:t<=b?new Date(t).toISOString():null,pilihan}}
-const K={jamMalam,pilihanMalam,buat,tampil,normal,urlKlaim,urlNota,linkWaPelanggan,qrSvg,teksNotaToko,linkWaToko,waNomorAda,rp,antrean,nominalCepat,lencanaMenu,teksResep,daftarLatihan,perluGambarStok};
+const K={jamMalam,pilihanMalam,buat,tampil,normal,urlKlaim,urlNota,linkWaPelanggan,qrSvg,qrTitik,teksNotaToko,linkWaToko,waNomorAda,rp,antrean,nominalCepat,lencanaMenu,teksResep,daftarLatihan,perluGambarStok};
 g.KasirKode=K;
 if(typeof module==="object"&&module.exports)module.exports=K;
 })(typeof globalThis!=="undefined"?globalThis:window);
