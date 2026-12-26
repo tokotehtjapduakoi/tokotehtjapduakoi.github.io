@@ -194,22 +194,50 @@ const ALASAN={tidak_dibayar:"pembayaran tidak ditemukan. Tunjukkan bukti bayar k
   habis:"menu habis.",iseng:"pesanan tidak valid.",lainnya:"silakan tanya ke kasir."};
 const AKHIR=new Set(["diterima","ditolak","kedaluwarsa"]);
 // "Diterima" dulu (kasir ambil pesanan), kode nota/kartu baru ada setelah Lunas: tetap cek sampai 3 jam.
-const perluCek=o=>!AKHIR.has(o.status)||(o.status==="diterima"&&!o.claim&&!o.uji&&Date.now()-o.at<3*3600e3);
+const perluNota=o=>o.status==="diterima"&&!o.claim&&!o.uji&&Date.now()-o.at<3*3600e3;
+/* Status antrean sesudah diterima (kasir/antrean-online.sql): nomor & keadaan sama dengan TV antrean, hanya untuk HP pemesan.
+   o.antre = {k: keadaan, no, depan, lama}. SQL belum dipasang / sakelar pemilik mati = kartu berhenti di "Diterima kasir" seperti dulu. */
+let antreAda=true,putus=0,cekOke=Date.now(); // putus = jam terakhir status berhasil dicek, diisi hanya selama sinyal putus
+const HIDUP=new Set(["menunggu_nota","dibuat","siap"]),SELESAI=new Set(["diambil","batal","lewat"]);
+const perluAntre=o=>antreAda&&o.status==="diterima"&&!(o.antre&&(o.antre.k==="mati"||SELESAI.has(o.antre.k)))&&Date.now()-o.at<8*3600e3;
+const perluCek=o=>!AKHIR.has(o.status)||perluNota(o)||perluAntre(o);
+const bulat=x=>Number.isInteger(x)&&x>=0?x:null;
+const antreDari=r=>!r||r.aktif!==true||!(HIDUP.has(r.keadaan)||SELESAI.has(r.keadaan))?{k:"mati"}
+  :{k:r.keadaan,no:bulat(r.nomor),depan:bulat(r.depan),lama:r.lama===true};
+const kAntre=o=>o.status==="diterima"&&o.antre&&o.antre.k!=="mati"?o.antre.k:"";
+function teksAntre(a){const no=a.no!=null;
+  return {menunggu_nota:["Diterima kasir. Nomor antreanmu muncul di sini sebentar lagi."],
+    dibuat:[a.depan==null?"Sedang dibuat":a.depan?`Sedang dibuat, ${a.depan} pesanan di depanmu`:"Sedang dibuat, tidak ada antrean di depanmu",
+      a.lama?`Sudah dipanggil? Langsung ambil saja. Kalau belum, sebutkan ${no?"nomor "+a.no:"namamu"} ke kasir.`:`Tunggu ${no?"nomor atau ":""}namamu dipanggil ya.`],
+    siap:["Siap diambil!",`Sebutkan ${no?"nomor "+a.no:"namamu"} ke kasir. Pesananmu sudah menunggu.`],
+    diambil:["Sudah diambil. Selamat menikmati!"],batal:["Pesanan ini dibatalkan kasir. Tanya ke kasir ya."],lewat:["Pesanan ini sudah selesai."]}[a.k]}
+// Barisan gelas: yang di depan pudar (maks 5 gelas, sisanya angka), punyamu utuh. Hiasan; jumlahnya sudah ada di teks.
+const GELAS='<img src="../assets/nota/teh-tarik.webp" width="400" height="587" alt="">';
+const vBaris=a=>a.k!=="dibuat"||!a.depan?"":`<div class="barisan" aria-hidden="true">${a.depan>5?`<span>+${a.depan-5}</span>`:""}${GELAS.repeat(Math.min(a.depan,5))}<i>${GELAS}</i></div>`;
+function vAntre(o){const a=o.antre,[judul,ket]=teksAntre(a),karcis=a.no!=null&&(a.k==="dibuat"||a.k==="siap");
+  return `${karcis?`<div class="karcis${a.k==="siap"?" siap":""}"><span>Nomor antrean</span><b>${a.no}</b></div>`:""}${vBaris(a)}
+    <p class="status-teks" role="status"><b>${esc(judul)}</b></p>${ket?`<p class="ket-antre">${esc(ket)}</p>`:""}
+    ${putus&&HIDUP.has(a.k)?`<p class="ket-antre putus">Sinyal putus. Status ini terakhir dicek pukul ${new Date(putus).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}.</p>`:""}
+    ${a.k==="siap"?`<div class="aksi"><button type="button" data-ambil="${esc(o.code)}">Sudah kuambil</button></div>`:""}
+    ${a.k==="diambil"&&a.sendiri?`<button type="button" class="balikkan" data-belum="${esc(o.code)}">Salah pencet? Tampilkan lagi</button>`:""}`}
 const urlNota=k=>(C.kolamUrl||"../kolam/").replace(/kolam\/?$/,"nota/")+"?kode="+encodeURIComponent(k); // sama dengan kasir/kode.js
 let tCek=null,tDetik=null;
 const BATAS_BAYAR=15*60e3,MEPET=3*60e3; // < 3 menit: hitung mundur berubah warna
-const statusLalu=new Map(); // kode -> status yang terakhir tampil (untuk animasi pergantian status)
+const JUDUL=document.title,statusLalu=new Map(); // kode -> status yang terakhir tampil (untuk animasi pergantian status)
 const waBukti=o=>`https://wa.me/${WA}?text=${encodeURIComponent(`Bukti bayar pesanan ${o.code} a.n. ${o.nama}, total ${rp(o.total)}, (lampirkan screenshot bukti bayar)`)}`;
 const waHubungi=o=>`https://wa.me/${WA}?text=${encodeURIComponent(`Halo Tjap Dua Koi, soal pesanan online ${o.code} a.n. ${o.nama}, total ${rp(o.total)}. Saya sudah bayar QRIS.`)}`;
 const sisaBayar=o=>BATAS_BAYAR-(Date.now()-o.at);
 const mmss=ms=>{const d=Math.max(0,Math.ceil(ms/1000));return Math.floor(d/60)+":"+String(d%60).padStart(2,"0")};
 // Garis tahap: Pesan, Bayar, Dicek kasir, Diterima (hanya untuk pesanan yang masih berjalan / diterima)
+// Sesudah kasir menerima dan antrean menyala, garis berganti: Diterima, Dibuat, Siap, Diambil.
 const TAHAP=["Pesan","Bayar","Dicek kasir","Diterima"],POS={menunggu_bayar:1,menunggu_cek:2,diterima:3};
-const vTahap=st=>st in POS?`<ol class="tahap" aria-label="Tahap pesanan">${TAHAP.map((t,i)=>`<li class="${i<POS[st]||st==="diterima"?"sudah":""}"${i===POS[st]?' aria-current="step"':""}>${t}</li>`).join("")}</ol>`:"";
-function vKartu(o){const st=TEKS[o.status]?o.status:"menunggu_bayar",bayar=st==="menunggu_bayar",sisa=sisaBayar(o),mepet=sisa<60e3;
-  return `<div class="item kartu-pesanan${AKHIR.has(st)&&st!=="diterima"?" samar":""}${st==="diterima"?" diterima":""}" data-kode="${esc(o.code)}"><p style="margin:0">Pesanan atas nama <b>${esc(o.nama)}</b></p>
+const TAHAP2=["Diterima","Dibuat","Siap","Diambil"],POS2={menunggu_nota:0,dibuat:1,siap:2,diambil:3};
+const vTahap=(st,k)=>{const dua=k in POS2,T=dua?TAHAP2:TAHAP,p=dua?POS2[k]:POS[st],tuntas=dua?k==="diambil"||k==="menunggu_nota":st==="diterima";
+  return p==null||SELESAI.has(k)&&k!=="diambil"?"":`<ol class="tahap" aria-label="Tahap pesanan">${T.map((t,i)=>`<li class="${i<p||(i===p&&tuntas)?"sudah":""}"${i===p?' aria-current="step"':""}>${t}</li>`).join("")}</ol>`};
+function vKartu(o){const st=TEKS[o.status]?o.status:"menunggu_bayar",bayar=st==="menunggu_bayar",sisa=sisaBayar(o),mepet=sisa<60e3,ka=kAntre(o),nota=st==="diterima"&&ka!=="batal";
+  return `<div class="item kartu-pesanan${AKHIR.has(st)&&st!=="diterima"?" samar":""}${st==="diterima"?" diterima":""}${ka?" antre":""}" data-kode="${esc(o.code)}"><p style="margin:0">Pesanan atas nama <b>${esc(o.nama)}</b></p>
     <p class="kode" aria-label="Kode pesanan">${esc(o.code)}</p><p style="margin:0">Total <b>${rp(o.total)}</b></p>
-    ${vTahap(st)}<p class="status-teks" role="status"><b>${esc(TEKS[st])}${st==="ditolak"&&o.reason?": "+esc(ALASAN[o.reason]||"silakan tanya ke kasir."):""}</b></p>
+    ${vTahap(st,ka)}${ka?vAntre(o):`<p class="status-teks" role="status"><b>${esc(TEKS[st])}${st==="ditolak"&&o.reason?": "+esc(ALASAN[o.reason]||"silakan tanya ke kasir."):""}</b></p>`}
     ${bayar&&(QRIS||QRIS_GAGAL)?`<div class="qris">${mepet?`<p class="peringatan"><b>Waktu bayar hampir habis. Kalau belum bayar, pesan ulang saja.</b></p>`
         :QRIS?`<p class="sisa${sisa<MEPET?" mepet":""}">Sisa waktu bayar <b class="hitung" data-at="${Number(o.at)||0}">${mmss(sisa)}</b></p><img src="${esc(QRIS)}" alt="QRIS Tjap Dua Koi"><a class="simpan-qris" href="${esc(QRIS)}" download="QRIS-Tjap-Dua-Koi${QRIS.slice(QRIS.lastIndexOf("."))}">Simpan gambar QRIS</a><p class="tip-qris">Bayar pakai HP ini? Simpan gambarnya, lalu buka aplikasi bayar dan pilih scan dari galeri.</p><p class="small" style="margin:0;font-size:.85em">Nama penerima di aplikasi: <b>TOKO TEH TJAP DUA KOI - FOOD</b>.</p>`
         :`<p class="peringatan">Gambar QRIS gagal dimuat. Kalau sudah terlanjur bayar, ketuk tombol di bawah.</p>`}
@@ -219,18 +247,24 @@ function vKartu(o){const st=TEKS[o.status]?o.status:"menunggu_bayar",bayar=st===
       <div class="aksi"><button type="button" class="utama" data-sudah="${esc(o.code)}">Sudah bayar, kirim bukti ke WA</button></div></div>`:""}
     ${st==="menunggu_cek"?`<a class="wa" href="${esc(waBukti(o))}">Kirim ulang bukti ke WA</a>`:""}
     ${st==="kedaluwarsa"||(st==="ditolak"&&o.reason==="tidak_dibayar")?`${st==="kedaluwarsa"?`<p>Kalau sudah terlanjur bayar, hubungi toko / tunjukkan bukti ke kasir.</p>`:""}<a class="wa" href="${esc(waHubungi(o))}">Hubungi toko lewat WA</a>`:""}
-    ${st==="diterima"&&o.claim?`<a class="nota-btn" href="${esc(urlNota(o.claim))}">Lihat nota</a><a class="klaim" href="${esc((C.kolamUrl||"../kolam/"))}?kode=${encodeURIComponent(o.claim)}">Tarik kartu koimu + main gacha</a>`:""}
+    ${nota&&o.claim?`<a class="nota-btn" href="${esc(urlNota(o.claim))}">Lihat nota</a><a class="klaim" href="${esc((C.kolamUrl||"../kolam/"))}?kode=${encodeURIComponent(o.claim)}">Tarik kartu koimu + main gacha</a>`:""}
     ${st==="diterima"&&o.uji?`<p class="muted nota-tunggu">Nota latihan (kasir sedang mode uji), tidak dapat kartu koi.</p>`:""}
-    ${st==="diterima"&&!o.claim&&!o.uji?`<p class="muted nota-tunggu">Tombol nota &amp; kartu koi muncul di sini setelah kasir menekan Lunas. Tidak muncul? Minta QR di HP kasir.</p>`:""}
+    ${nota&&!o.claim&&!o.uji&&ka!=="lewat"?`<p class="muted nota-tunggu">Tombol nota &amp; kartu koi muncul di sini setelah kasir menekan Lunas. Tidak muncul? Minta QR di HP kasir.</p>`:""}
     <p class="galat"></p>${(st==="ditolak"||st==="kedaluwarsa")?`<div class="aksi"><button type="button" data-tutup="${esc(o.code)}">Tutup</button></div>`:""}</div>`}
 function tampilStatus(){clearTimeout(tCek);clearInterval(tDetik);const x=daftarPesanan().filter(o=>Date.now()-o.at<24*3600e3);
   stEl.innerHTML=x.map(vKartu).join("");
   {const kk=$("kartu-koi");if(kk)kk.hidden=x.some(o=>o.status==="diterima"&&o.claim)}
   // Status berubah sejak terakhir tampil: kartu masuk dengan transisi; "Diterima" = konfeti kecil + getar.
   for(const k of stEl.querySelectorAll(".kartu-pesanan")){const o=x.find(o=>o.code===k.dataset.kode);if(!o)continue;
-    const lalu=statusLalu.get(o.code);statusLalu.set(o.code,o.status);
-    if(lalu&&lalu!==o.status){G.layar(k);if(o.status==="diterima"){if(G.stempel)G.stempel();G.gembira(k.querySelector(".status-teks")||k);G.getar("hore")}}}
+    const lalu=statusLalu.get(o.code),kini=o.status+"|"+kAntre(o),pindah=!!lalu&&lalu!==kini;statusLalu.set(o.code,kini);
+    if(pindah){G.layar(k);if(kAntre(o)==="siap"){G.gembira(k.querySelector(".karcis")||k);G.getar("hore");G.bunyi&&G.bunyi("ting")}
+      else if(o.status==="diterima"&&!lalu.startsWith("diterima")){if(G.stempel)G.stempel();G.gembira(k.querySelector(".status-teks")||k);G.getar("hore")}}}
   stEl.querySelectorAll("[data-tutup]").forEach(b=>b.onclick=()=>{tulis("menu.pesanan",daftarPesanan().filter(o=>o.code!==b.dataset.tutup));tampilStatus()});
+  // "Sudah kuambil" hanya merapikan kartu di HP ini; antrean kasir tidak berubah.
+  const antreHP=(kode,a)=>{tulis("menu.pesanan",daftarPesanan().map(o=>o.code===kode?{...o,antre:a}:o));tampilStatus()};
+  stEl.querySelectorAll("[data-ambil]").forEach(b=>b.onclick=()=>antreHP(b.dataset.ambil,{k:"diambil",sendiri:true}));
+  stEl.querySelectorAll("[data-belum]").forEach(b=>b.onclick=()=>{antreHP(b.dataset.belum,undefined);cekStatus()});
+  document.title=(x.some(o=>kAntre(o)==="siap")?"Siap diambil! · ":"")+JUDUL;
   stEl.querySelectorAll("[data-sudah]").forEach(b=>b.onclick=()=>G.sibuk(b,async()=>{const g=b.closest(".kartu-pesanan").querySelector(".galat");g.textContent="";b.disabled=true;G.getar("ketuk");
     try{await rpc("pos_preorder_paid",{p_code:b.dataset.sudah,p_device:HP});simpanStatus(b.dataset.sudah,"menunggu_cek",null);tampilStatus();stEl.querySelector(`[data-kode="${CSS.escape(b.dataset.sudah)}"]`)?.scrollIntoView({block:"start"});G.centang();
       const o=daftarPesanan().find(o=>o.code===b.dataset.sudah);if(o)location.href=waBukti(o)}
@@ -242,9 +276,15 @@ function tampilStatus(){clearTimeout(tCek);clearInterval(tDetik);const x=daftarP
 function simpanStatus(code,status,reason,claim,uji){tulis("menu.pesanan",daftarPesanan().map(o=>o.code===code?{...o,status,reason,...(claim?{claim}:{}),...(uji?{uji:true}:{})}:o))}
 // Cek status pesanan yang belum selesai tiap 10 detik (hanya status + alasan tolak, tanpa data lain).
 async function cekStatus(){clearTimeout(tCek);if(document.hidden){tCek=setTimeout(cekStatus,10000);return}
-  const jejak=()=>JSON.stringify(daftarPesanan().map(o=>[o.code,o.status,o.reason||null,o.claim||null,!!o.uji])),lalu=jejak();
-  for(const o of daftarPesanan().filter(perluCek)){
+  const jejak=()=>JSON.stringify(daftarPesanan().map(o=>[o.code,o.status,o.reason||null,o.claim||null,!!o.uji,o.antre||null]))+putus,lalu=jejak();let gagal=false;
+  for(const o of daftarPesanan().filter(o=>!AKHIR.has(o.status)||perluNota(o))){
     try{const r=await rpc("pos_preorder_status",{p_code:o.code,p_device:HP}).catch(()=>rpc("pos_preorder_status",{p_code:o.code}));if(r&&TEKS[r.status])simpanStatus(o.code,r.status,r.reason||null,r.claim_code||null,r.uji===true)}catch(e){}}
+  for(const o of daftarPesanan().filter(perluAntre)){
+    try{const a=antreDari(await rpc("pos_preorder_antrean",{p_code:o.code,p_device:HP}));cekOke=Date.now();
+      // "Sudah kuambil" yang diketuk selama menunggu jawaban tidak ditimpa
+      tulis("menu.pesanan",daftarPesanan().map(q=>q.code===o.code&&!(q.antre&&q.antre.sendiri)?{...q,antre:a}:q))}
+    catch(e){if(e.code==="PGRST202"){antreAda=false;break}gagal=true}}
+  putus=gagal?(putus||cekOke):0;
   // Status tidak berubah: jangan gambar ulang kartu (tombol yang sedang diketuk ikut terganti dan ketukannya hilang).
   if(jejak()===lalu){tCek=setTimeout(cekStatus,10000);return}
   tampilStatus()}

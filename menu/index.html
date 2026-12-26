@@ -212,6 +212,21 @@ input[aria-invalid="true"]{border-color:var(--marun);box-shadow:0 0 0 2px color-
 @media (prefers-reduced-motion:reduce){.rasa .cup.loncat{animation:none}.step button{transition:none}}
 html.ringan .rasa .cup.loncat{animation:none}
 /* Mode gelap ikut HP (karavan buka malam): latar hijau gelap seperti Kolam; kartu pesanan tetap kertas nota; QRIS tetap putih */
+/* ===== Antrean 26 Des: karcis nomor, barisan gelas, siap diambil ===== */
+.kartu-pesanan .karcis{position:relative;display:grid;justify-items:center;gap:2px;margin:14px 0 8px;padding:12px 16px 14px;border-radius:12px;border:2px solid var(--marun);background:#fff;color:var(--marun);
+  -webkit-mask:radial-gradient(circle 9px at 0 50%,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,#0000 98%,#000) 100% 0/51% 100% no-repeat;
+  mask:radial-gradient(circle 9px at 0 50%,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,#0000 98%,#000) 100% 0/51% 100% no-repeat}
+.karcis span{font-size:15px;font-weight:700}
+.karcis b{font:700 64px/1 var(--f-judul,sans-serif);font-variant-numeric:tabular-nums}
+.kartu-pesanan .karcis.siap{background:var(--hijau);border-color:var(--hijau);color:#fff}
+.barisan{display:flex;align-items:flex-end;justify-content:center;gap:5px;margin:4px 0 2px}
+.barisan img{display:block;width:22px;height:auto;opacity:.38}
+.barisan i{margin-left:5px}.barisan i img{width:34px;opacity:1}
+.barisan span{align-self:center;font-weight:700;color:var(--muted)}
+.kartu-pesanan.antre .status-teks{font-size:18px;text-align:center;text-wrap:balance;margin:8px 0 0}
+.ket-antre{margin:4px 0 0;text-align:center;text-wrap:pretty}
+.ket-antre.putus{color:var(--marun);font-weight:700}
+.balikkan{display:block;margin:4px auto 0;min-height:44px;padding:0 12px;border:0;background:none;color:var(--hijau);font:inherit;text-decoration:underline;cursor:pointer}
 @media (prefers-color-scheme:dark){
   :root{color-scheme:dark}
   body{background:#0c2219;--tinta:#efe7d4;--muted:#b9c4ba;--garis:#2d4b3c;color:var(--tinta)}
@@ -269,6 +284,6 @@ html.ringan .rasa .cup.loncat{animation:none}
 <script src="../kasir/config.js"></script>
 <script src="../assets/sumber.js?v=1" defer></script>
 <script src="../assets/gerak.js?v=6"></script>
-<script src="menu.js?v=14"></script>
+<script src="menu.js?v=15"></script>
 </body>
 </html>
