@@ -11,14 +11,16 @@ const tt = new Turntable($('#tt'), { style: 'acara', onToggle: () => tombol() })
 const ganti = (el, teks) => { if (el.textContent === teks) return; el.textContent = teks; el.classList.remove('masuk'); void el.offsetWidth; el.classList.add('masuk'); };
 
 const STATUS = {
-  memuat: 'Memuat lagu…', jeda: 'Siaran sedang dijeda sebentar.', kosong: '',
+  memuat: 'Memuat lagu…', jeda: 'Siaran sedang dijeda sebentar.', kosong: 'Lagunya muncul sendiri di sini begitu channel diisi.',
   sinyal: 'Sinyal lemah. Musiknya lanjut lagi begitu sinyal kembali.', dengar: '', diam: '',
 };
+// Tanpa lagu, tombol suara disembunyikan: tombol pudar terlihat seperti rusak.
+const adaLagu = (ada) => { $('#dengarkan').disabled = !ada; $('#dengarkan').style.display = ada ? '' : 'none'; };
 const p = new Pendengar({
   station,
   onInfo(s) {
     $('#dengar').removeAttribute('aria-busy');
-    $('#dengarkan').disabled = !s;
+    adaLagu(!!s);
     if (!s) { ganti($('#judul'), 'Belum ada lagu di channel ini'); $('#artis').textContent = '\u00a0'; $('#berikut').textContent = ''; tt.setLabel({ title: 'Koi' }); return; }
     const t = s.track;
     $('#mode').textContent = s.mode === 'siaran' ? `${s.station.judul} · siaran langsung dari karavan` : `${s.station.judul} · lagu pilihan`;
@@ -30,7 +32,7 @@ const p = new Pendengar({
   onStatus(k) {
     $('#status').textContent = STATUS[k] ?? '';
     $('#coba').hidden = k !== 'sinyal';
-    $('#dengarkan').disabled = k === 'kosong';
+    adaLagu(k !== 'kosong');
     tt.setPlaying(k === 'dengar'); if (k === 'dengar' && tt.armState === 'rest') tt.turunkan(); if (k === 'diam' || k === 'kosong') tt.angkat();
   },
 });
