@@ -16,7 +16,7 @@ export function isi(b: Baris) {
   return { subjek: `Selamat ulang tahun, ${nama}! Ada foto gratis buat kamu`,
     text: `Selamat ulang tahun, ${nama}!\n\nHadiah dari Tjap Dua Koi: ${hadiah}\nKode: ${b.code}\nBerlaku sampai ${tgl}\n\n${cara.map((x, i) => `${i + 1}. ${x}`).join("\n")}\n\nKodenya juga ada di akun Kolam Koi: ${KOLAM}\n\n${NAMA}, Samarinda`,
     html: `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
-<style>@media (prefers-color-scheme:dark){.t{color:#F6EFDF!important}.k{color:#D5CCB8!important}}</style></head><body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif">
+<style>@media (prefers-color-scheme:dark){.t{color:#F6EFDF!important}.k{color:#D5CCB8!important}.l{color:#FF9DB5!important}}</style></head><body style="margin:0;padding:0;font-family:Arial,Helvetica,sans-serif">
 <div style="display:none;max-height:0;overflow:hidden;font-size:1px;line-height:1px">${esc(hadiah)}, berlaku sampai ${tgl}.</div>
 <div style="max-width:500px;margin:0 auto;text-align:center"><img src="${G}ultah-atas.jpg" alt="Selamat ulang tahun!" width="500" style="display:block;width:100%;height:auto;border:0;font:bold 24px/40px Arial,sans-serif;color:#B3262E">
 <h1 class="t" style="margin:0;padding:22px 20px 6px;font-size:26px;line-height:1.25;color:#1F2A25">Selamat ulang tahun, ${esc(nama)}!</h1>
@@ -24,7 +24,7 @@ export function isi(b: Baris) {
 <p class="t" style="margin:0 20px;padding:16px 8px;border:3px dashed #D2163A;border-radius:14px;font:bold 36px/1.1 'Courier New',monospace;letter-spacing:7px;color:#1F2A25">${esc(b.code)}</p>
 <p class="k" style="margin:0;padding:10px 20px 4px;font-size:16px;color:#4A5A50">Berlaku sampai <b>${tgl.replace(/ /g, "&nbsp;")}</b></p>
 <ol class="k" style="margin:0;padding:12px 24px 18px 44px;font-size:16px;line-height:1.55;text-align:left;color:#4A5A50">${cara.map((x) => `<li style="padding-bottom:8px">${esc(x)}</li>`).join("")}</ol>
-<p class="k" style="margin:0;padding:0 20px 22px;font-size:15px;line-height:1.5;color:#4A5A50">Kodenya juga ada di akun <a href="${KOLAM}" style="color:#D2163A">Kolam Koi</a> kamu.</p>
+<p class="k" style="margin:0;padding:0 20px 22px;font-size:15px;line-height:1.5;color:#4A5A50">Kodenya juga ada di akun <a class="l" href="${KOLAM}" style="color:#D2163A">Kolam Koi</a> kamu.</p>
 <p class="k" style="margin:0;padding:0 16px 24px;font-size:13px;color:#4A5A50">${NAMA}, Samarinda</p></div></body></html>` };
 }
 const sama = (a: string, b: string) => { if (a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; };

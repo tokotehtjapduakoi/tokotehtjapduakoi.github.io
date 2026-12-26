@@ -30,6 +30,10 @@ test('bawaan mati; pemilik menyalakan dan hadiah lama ikut mati', async () => {
   const r = await sebagai(PEMILIK, 'select booth_ultah_simpan($1)', ['{"aktif":true,"min_belanja":25000}'], 'aal2'); assert.equal(r.atur.min_belanja, 25000); assert.equal(r.atur.minuman, 'Es teh SIZE M')
   assert.equal(await satu("select value from kk_program where key = 'ultah_voucher'"), 0)
 })
+test('admin modul Booth pun tidak bisa: penjaganya pemilik murni', () => {
+  const q = baca('booth/ultah.sql'); for (const f of ['booth_ultah_admin', 'booth_ultah_simpan', 'booth_ultah_buka']) assert.match(q.slice(q.indexOf(`function public.${f}(`)).slice(0, 500), /if not kk__pemilik_mfa\(\) then/, f)
+  assert.doesNotMatch(q, /if not kk_owner_mfa/)
+})
 test('voucher dibuat tepat di hari ulang tahun, sekali, dan tidak untuk akun yang baru dibuat hari itu', async () => {
   assert.equal(await satu("select booth__ultah_harian('2027-03-09')"), 0); assert.equal(await satu("select booth__ultah_harian('2027-03-10')"), 2); assert.equal(await satu("select booth__ultah_harian('2027-03-10')"), 0)
   assert.equal(await satu('select count(*)::int from booth_ultah where member_id = $1', [BARU]), 0)

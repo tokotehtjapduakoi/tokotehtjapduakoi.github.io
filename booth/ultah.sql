@@ -2,7 +2,7 @@
 -- Alur: tiap jam server membuat voucher untuk member yang ulang tahun hari ini -> email + Kolam Koi -> kru mengetik tanggal lahir dari
 -- kartu identitas dan memotret NOTA belanja -> kode yang sama jadi tiket booth. Foto kartu identitas TIDAK pernah diambil atau disimpan.
 -- Semua angka diatur pemilik. Bawaan: MATI. Saat dinyalakan, hadiah ulang tahun lama (voucher Teh Tarik) ikut dimatikan supaya tidak dobel.
--- Pasang SESUDAH kolam/ultah.sql dan booth/voucher-jenis.sql, SEBELUM halamannya naik. Aman diulang. Batal: booth/ultah-batal.sql
+-- Pasang SESUDAH kolam/sambutan.sql, kolam/ultah.sql dan booth/voucher-jenis.sql, SEBELUM halamannya naik. Aman diulang. Batal: booth/ultah-batal.sql
 begin;
 create table if not exists public.booth_ultah_atur(
   id int primary key default 1 check (id = 1),
@@ -128,11 +128,11 @@ language sql stable security definer set search_path = public as $$
        from booth_ultah u join booth_tickets t on t.id = u.ticket_id where u.member_id = auth.uid() and u.sampai >= booth__ultah_kini() order by u.hari desc limit 1))
   from booth_ultah_atur a where a.id = 1 and exists (select 1 from kk_members where user_id = auth.uid()) $$;
 
--- Pemilik: pengaturan, daftar, buka kunci.
+-- Pemilik SAJA (kk__pemilik_mfa, bukan kk_owner_mfa yang juga meloloskan admin modul Booth): pengaturan, daftar, buka kunci.
 create or replace function public.booth_ultah_admin() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 begin
-  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if not kk__pemilik_mfa() then raise exception 'Khusus pemilik'; end if;
   return jsonb_build_object('atur', (select to_jsonb(a) - 'id' from booth_ultah_atur a where id = 1),
     'member', (select count(*) from kk_members), 'berisi', (select count(*) from kk_members where birthday is not null),
     'daftar', coalesce((select jsonb_agg(x.j order by x.w desc) from (select u.created_at w, jsonb_build_object('id', u.id, 'nama', m.nickname, 'code', t.code, 'hari', u.hari, 'sampai', u.sampai,
@@ -145,7 +145,7 @@ create or replace function public.booth_ultah_simpan(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare a booth_ultah_atur; b booth_ultah_atur; k text;
 begin
-  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if not kk__pemilik_mfa() then raise exception 'Khusus pemilik'; end if;
   for k in select jsonb_object_keys(coalesce(p, '{}')) loop
     if k not in ('aktif', 'min_belanja', 'berlaku_hari', 'jenis', 'minuman', 'batas_harian', 'gaya', 'email', 'foto_hari') then raise exception 'Setelan % tidak dikenal', k; end if;
   end loop;
@@ -163,7 +163,7 @@ end $$;
 create or replace function public.booth_ultah_buka(p_id uuid) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if not kk__pemilik_mfa() then raise exception 'Khusus pemilik'; end if;
   update booth_ultah set salah = 0 where id = p_id;
   perform pos__audit('booth_ultah', p_id::text, 'buka_kunci', null, null);
 end $$;
