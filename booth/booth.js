@@ -458,7 +458,7 @@ const B={
   bentuk(){document.querySelectorAll("[data-bentuk]").forEach(b=>b.onclick=()=>{S.kertas=b.dataset.bentuk;S.jepret=null;S.geserFrame=0;ke("arah")});kembali()},
   arah(){document.querySelectorAll("[data-arah]").forEach(b=>b.onclick=()=>{S.arah=b.dataset.arah;ke("jepret")});kembali()},
   jepret(){document.querySelectorAll("[data-jepret]").forEach(b=>b.onclick=()=>{S.jepret=Number(b.dataset.jepret);S.geserFrame=0;ke("struk")});kembali()},
-  kamera(){$("batal").onclick=()=>mundurKamera();$("jepret").onclick=()=>(!jendela()||bingkaiKini)&&jalankanFoto(bergilir()?[S.giliran]:semuaIndeks());if(lukisan())ikatWajah();
+  kamera(){$("batal").onclick=()=>mundurKamera();$("jepret").onclick=()=>(!jendela()||bingkaiKini)&&jalankanFoto(bergilir()?[S.giliran]:S.sisaFoto||semuaIndeks());if(lukisan())ikatWajah();
     $("flash").onclick=()=>{S.flash=!S.flash;segarkanFlash();Rasa.bunyi("tik")};
     $("ganti").onclick=async()=>{if(S.jalan)return;S.hadap=S.hadap==="user"?"environment":"user";await bukaKamera()};
     if(jendela())SJ.ikat($("kgaya"),S.jendelaPilih,()=>{if(bingkaiKini)bingkaiKini.sesuaikan()});else{ikatLensa(segarkanLebar);putarLensa()}putarLuas()},
@@ -520,8 +520,8 @@ async function pilihTema(x){if(!x)return;S.tema=x;S.atur={filter:null,brightness
   const a={p_device:S.device,p_layout:S.layout,p_theme:x.id,p_lang:S.lang};if(S.tiket)a.p_ticket=S.tiket;
   const untuk=S.layout+"|"+x.id; // ganti frame setelah kembali dari kamera: sesi (dan tiketnya) yang sama dipakai terus
   if(!S.sesi||S.sesiUntuk!==untuk)try{if(S.sesi)await rpc("booth_session_abandon",{p_session:S.sesi});S.sesi=null;S.sesiUntuk=untuk;S.sesi=await rpc("booth_session_start",a);try{sessionStorage.setItem("booth.sesi",S.sesi)}catch(e){}}
-  catch(e){S.galat=pesanGalat(e);S.ulangi=null;return ke("galat")}
-  S.shots=[];S.klip=[];S.motion=null;S.motionTidak=false;S.giliran=0;S.muka=[];
+  catch(e){S.galat=pesanGalat(e);S.ulangi=putus(e)?()=>pilihTema(x):null;return ke("galat")}
+  S.sisaFoto=null;S.shots=[];S.klip=[];S.motion=null;S.motionTidak=false;S.giliran=0;S.muka=[];
   ke("kamera");await bukaKamera();
 }
 /* Bidik = persis area yang dicetak: kotak berasio slot + object-fit:cover (= potongCover saat merangkai). Lapor pemilik 8 Des: terpotong. */
@@ -538,7 +538,7 @@ async function bukaUntuk(v){const pergi=()=>{if(v&&v.isConnected)return false;if
     K.jumlahKamera().then(n=>{const g=$("ganti");if(g)g.hidden=n<2});segarkanFlash();
     if(S.flash==null)setTimeout(()=>{if(S.flash==null&&$("vid")===v&&v.videoWidth){S.flash=K.terang(v)<0.3;segarkanFlash()}},1200)}
   catch(e){if(pergi())return false;catat("fail");S.galat=e.kode==="izin"?(WINDOWS?ta("kameraIzinWin"):t("kameraIzin")):t("kameraGagal")+" ("+(e.message||e)+")";S.ulangi=()=>{ke("kamera");bukaKamera()};ke("galat");return false}
-  $("ke").textContent=t("fotoKe",{i:(bergilir()?S.giliran:0)+1,n:tataSesi().shots});if(lukisan())pasangGiliran(S.giliran);else if(jendela()&&!S.jalan)mulaiBingkai(S.giliran);return true;
+  const mulaiDari=bergilir()?S.giliran:S.sisaFoto?S.sisaFoto[0]:0;$("ke").textContent=t("fotoKe",{i:mulaiDari+1,n:tataSesi().shots});aturBidik(mulaiDari);if(lukisan())pasangGiliran(S.giliran);else if(jendela()&&!S.jalan)mulaiBingkai(S.giliran);return true;
 }
 /* Lebar / standar (0,5x / 1x). Belum dipilih = seperti biasanya. Fisheye selalu memakai yang terlebar, jadi tombolnya disembunyikan. */
 async function segarkanLebar(){const k=$("lebar"),p=K.pilihanLebar(),fish=!!S.atur.lensa,standar=p&&(S.lebar||(p.angka?"standar":"lebar"))==="standar";
@@ -556,15 +556,17 @@ function ikatWajah(){const b=$("bidik"),v=$("vid");let dari=null;v.addEventListe
   b.onpointerup=b.onpointercancel=()=>{dari=null}}
 /* Jendela Tangan: tiap foto dibingkai dulu, difoto belakangnya, lalu tiap jendela "Foto baru" diisi satu jepretan. */
 let bingkaiKini=null;
-function mulaiBingkai(i){if(bingkaiKini)bingkaiKini.berhenti();S.giliran=i;$("ke").textContent=t("fotoKe",{i:i+1,n:tataSesi().shots});aturBidik(i);
+function mulaiBingkai(i){const lama=bingkaiKini&&bingkaiKini.berhenti(),awal=lama&&bingkaiKini.video===$("vid")?lama:[];S.giliran=i; // kamera dibuka ulang di layar yang sama: jendela yang sudah terkunci tetap ada
+ $("ke").textContent=t("fotoKe",{i:i+1,n:tataSesi().shots});aturBidik(i);
   for(const id of ["kbawah","kgaya"]){const e=$(id);if(e)e.hidden=false}
-  const v=$("vid");bingkaiKini=SJ.bingkai({layar:$("bidik").parentElement,video:v,kanvas:$("jcv"),kataEl:$("jkata"),rasio:Number(rasioSlot(i)),cermin:cerminAktif,bahasa:S.lang,pilihan:S.jendelaPilih,foto:i,hidup:()=>v.isConnected&&S.screen==="kamera",gerak:()=>{diamSejak=Date.now()},penuh:()=>jalankanFoto([i])})}
+  const v=$("vid");bingkaiKini=SJ.bingkai({layar:$("bidik").parentElement,video:v,kanvas:$("jcv"),kataEl:$("jkata"),rasio:Number(rasioSlot(i)),cermin:cerminAktif,bahasa:S.lang,pilihan:S.jendelaPilih,awal,foto:i,hidup:()=>v.isConnected&&S.screen==="kamera",gerak:()=>{diamSejak=Date.now()},penuh:()=>jalankanFoto([i])})}
 // Satu jepretan untuk isi jendela. null = tamu keluar atau kameranya tidak kembali.
 async function jepretIsi(n){for(;;){await antreKamera;S.kameraPutus=false;if(S.screen!=="kamera")return null;
   for(let d=HITUNG_DETIK;d>=1;d--){if(S.screen!=="kamera")return null;if(S.kameraPutus)break;
     $("hitung").textContent=String(d);$("hitung").classList.remove("anim");void $("hitung").offsetWidth;$("hitung").classList.add("anim");Rasa.rasa("tik");diamSejak=Date.now();await tunda(1000)}
   if(S.kameraPutus){$("hitung").textContent="";continue}
   const lampu=flashBisa()&&(S.flash==null?K.terang($("vid"))<0.3:S.flash);if(lampu){$("kilat").classList.add("lampu");await tunda(800)}
+  if(S.kameraPutus){$("kilat").classList.remove("lampu");$("hitung").textContent="";continue}
   let c;try{c=await K.jepretPenuh($("vid"),false,n)}catch(e){catat("fail");throw e}finally{const k=$("kilat");if(k)k.classList.remove("lampu")}
   if(S.screen!=="kamera")return null;Rasa.rasa("rana");$("hitung").textContent="";$("kilat").classList.remove("anim");void $("kilat").offsetWidth;$("kilat").classList.add("anim");return c}}
 const SISI_JENDELA=2400; // cukup untuk kotak foto terbesar di 4R (1200 x 1800 titik) dan unduhan tajam
@@ -598,7 +600,7 @@ async function jalankanFoto(daftar){
   try{
     const gelap=K.terang($("vid"))<0.3; // dari booth acara: ruang gelap (karavan malam) -> layar jadi lampu saat selfie
     const semuaGerak=!!window.StrukHidup&&I.bolehHidup(S.tiketGaya,S.layout); // Struk Hidup: tiap foto punya geraknya sendiri
-    for(let urut=0;urut<daftar.length;urut++){const i=daftar[urut];
+    for(let urut=0;urut<daftar.length;urut++){const i=daftar[urut];S.sisaFoto=bergilir()?null:daftar.slice(urut); // kamera gagal di tengah jalan: foto yang sudah jadi tidak diulang
       $("ke").textContent=t("fotoKe",{i:i+1,n});aturBidik(i);
       const motion=(semuaGerak||i===akhir)&&st().motion_enabled!==false;let rek=null;
       await antreKamera;S.kameraPutus=false;
@@ -625,7 +627,7 @@ async function jalankanFoto(daftar){
         if(jendela())return mulaiBingkai(i);
         pasangGiliran(i);for(const id of ["kbawah","kpetunjuk","kgaya"]){const e=$(id);if(e)e.hidden=false}return} // lukisan: tamu bisa menggeser wajahnya dulu
     }
-    const lanjut=bergilir()?LK.berikut(S.shots,n):-1; // orang berikutnya: kamera tetap menyala, menunggu ketukan
+    S.sisaFoto=null;const lanjut=bergilir()?LK.berikut(S.shots,n):-1; // orang berikutnya: kamera tetap menyala, menunggu ketukan
     if(lanjut>=0){if(S.screen!=="kamera")return;if(jendela())return mulaiBingkai(lanjut);pasangGiliran(lanjut);for(const id of ["kbawah","kpetunjuk","kgaya"]){const e=$(id);if(e)e.hidden=false}$("kpetunjuk").lastElementChild.textContent=t("lukisanGanti",{i:lanjut+1});Rasa.rasa("tik");return}
     K.tutup();if(jendela())SJ.lepas(); // memori iPad dipakai untuk merangkai foto dan video
     ke("tinjau");
@@ -678,8 +680,8 @@ function tanyaKeluar(){const d=document.createElement("dialog");d.className="tan
   d.innerHTML=`<h2 id="tk-judul">${esc(ta("yakin"))}</h2><p>${esc(ta("yakinIsi"))}</p><div class="baris"><button type="button" class="btn ghost" data-ya>${esc(ta("ya"))}</button><button type="button" class="btn" data-tetap autofocus>${esc(ta("tetap"))}</button></div>`;
   d.onclose=()=>d.remove();d.querySelector("[data-tetap]").onclick=()=>d.close();d.querySelector("[data-ya]").onclick=()=>{d.close();batalkan()};
   $("app").appendChild(d);d.showModal()} // di dalam #app: ikut hilang kalau layar berganti sendiri
-async function ulangSemua(){catat("retake");ke("kamera");await bukaKamera()}
-async function ulangFoto(i){catat("retake");if(bergilir())S.giliran=i;ke("kamera");if(await bukaKamera()&&!bergilir())jalankanFoto([i])}
+async function ulangSemua(){catat("retake");S.sisaFoto=null;ke("kamera");await bukaKamera()}
+async function ulangFoto(i){catat("retake");S.sisaFoto=bergilir()?null:[i];if(bergilir())S.giliran=i;ke("kamera");if(await bukaKamera()&&!bergilir())jalankanFoto([i])}
 
 let antri=0;
 function pratinjau(){cancelAnimationFrame(antri);antri=requestAnimationFrame(()=>{
@@ -877,7 +879,7 @@ const lupaSesi=id=>{try{if(sessionStorage.getItem("booth.sesi")===id)sessionStor
 function bersihkan(){K.tutup();if(bingkaiKini){bingkaiKini.berhenti();bingkaiKini=null}if(SJ)SJ.lepas();if(S.fotoUrl)URL.revokeObjectURL(S.fotoUrl);if(S.videoUrl)URL.revokeObjectURL(S.videoUrl);lepasKlip();if(S.hasil)lupaSesi(S.sesi);
   document.querySelectorAll("[data-booth-bagikan]").forEach(x=>x.querySelector("button").click()); // struk tamu sebelumnya tidak boleh tertinggal
   Object.assign(S,{layout:null,tema:null,overlay:null,sesi:null,shots:[],klip:[],motion:null,motionMime:null,motionTidak:false,
-    hadap:"user",lebar:null,giliran:0,muka:[],cermin:[],motionCermin:false,struk:"kop2",arah:"v",strukMm:80,kertas:"struk",
+    hadap:"user",lebar:null,giliran:0,muka:[],cermin:[],motionCermin:false,sisaFoto:null,struk:"kop2",arah:"v",strukMm:80,kertas:"struk",
     atur:{filter:null,brightness:1,contrast:1,saturation:1,lensa:null,gelap:0},teks:"",tglFoto:false,setuju:false,izin:{tv:false,ig:false},produk:null,jepret:null,ukuran:null,flash:null,tercetak:false,sisaCetak:0,tiketCetak:null,antre:null,sesiUntuk:null,hasil:null,fotoUrl:null,videoUrl:null,tambah:false,mauJendela:false,jendelaPilih:SJAWAL(),jendelaIsi:[],ulangi:null,galat:"",
     tiket:null,tiketGaya:null,voucher:false,ultah:null,kembar:false,tiketGalat:"",cv:null,qris:null,tokenSesi:null,kirim:null,kiriman:null,janjiKirim:null});
   window.BOOTH_MM_TIKET=null;S.lang="id";document.documentElement.lang="id"}
@@ -909,7 +911,8 @@ async function cekVersi(){if(!bolehSegar())return;
 setInterval(cekVersi,5*60e3);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")cekVersi()});
 // Layar tetap menyala (Safari 16.4+); dicoba ulang saat tab kembali tampil.
 async function jagaLayar(){try{if(navigator.wakeLock)await navigator.wakeLock.request("screen")}catch(e){}}
-document.addEventListener("visibilitychange",()=>{aturCermin();if(document.visibilityState==="visible")jagaLayar();else if(S.screen==="kamera"&&!S.jalan)batalkan()});
+document.addEventListener("visibilitychange",()=>{aturCermin();if(document.visibilityState==="visible")jagaLayar();else if(S.screen==="kamera"&&!S.jalan)batalkan();
+  if(document.visibilityState==="visible"&&S.screen==="kamera"&&S.jalan){S.kameraPutus=true;bukaKamera()}}); // kembali di tengah hitungan: gambar disegarkan, hitungan diulang
 
 /* Laptop Windows: tombol papan ketik dan klik kanan tidak boleh membawa tamu keluar dari booth. F11 (layar penuh) dan salin/tempel tetap jalan.
    Alt+F4, Ctrl+W, dan tombol Windows tidak bisa dicegah halaman web: papan ketiknya dijauhkan dari tamu (panduan pasang). */

@@ -38,7 +38,28 @@
 .tombol-file:focus-within { outline: 3px solid var(--fg); outline-offset: 3px; }
 .lembar { width: min(92vw, 560px); max-height: 80dvh; border: 0; border-radius: 16px; background: var(--kartu); color: var(--fg); padding: 18px; }
 .lembar::backdrop { background: rgba(0,0,0,.6); }
-.gagal { min-height: 100dvh; display: grid; place-content: center; text-align: center; gap: 8px; padding: 24px; }
+/* Layar masuk: malam di depan karavan, piringan hitam Koi jadi bulannya */
+.gagal { min-height: calc(100dvh - 58px); display: grid; grid-template-rows: minmax(240px, 1fr) auto; background: #F6EFDF; color: #1F2A25; }
+.gagal-adegan { position: relative; overflow: clip; isolation: isolate; background:
+    repeating-conic-gradient(#F6EFDF 0 25%, #0E4D32 0 50%) 0 100% / 24px 24px repeat-x,
+    radial-gradient(circle at 12% 18%, #F6EFDF 0 1.5px, #0000 2px), radial-gradient(circle at 88% 12%, #F6EFDF 0 1.5px, #0000 2px),
+    radial-gradient(circle at 7% 52%, #F6EFDF 0 1px, #0000 1.5px), radial-gradient(circle at 94% 44%, #F6EFDF 0 1px, #0000 1.5px),
+    radial-gradient(ellipse 80% 70% at 50% 62%, #1b6b46, #0A3323); }
+.gagal-piringan { position: absolute; z-index: -1; left: 50%; bottom: calc(min(82vw, 440px) * .34); width: min(74vw, 38dvh, 460px); aspect-ratio: 1; translate: -50% 0; border-radius: 50%; display: grid; place-items: center;
+  background: repeating-radial-gradient(circle, #17201c 0 3px, #0c1210 3px 6px); box-shadow: 0 0 0 3px #C9A24B, 0 14px 40px rgba(0,0,0,.45); animation: piringan-putar 24s linear infinite; }
+.gagal-piringan img { width: 36%; height: auto; border-radius: 50%; box-shadow: 0 0 0 4px #F6EFDF; }
+.gagal-karavan { position: absolute; z-index: 1; left: 50%; bottom: 14px; width: min(82vw, 440px); height: auto; translate: -50% 0; }
+.gagal-kucing { position: absolute; z-index: 2; left: max(10px, calc(50% - 300px)); bottom: 20px; width: 46px; height: auto; }
+@keyframes piringan-putar { to { rotate: 360deg; } }
+.gagal-isi { display: grid; justify-items: center; gap: 10px; padding: 24px 24px max(32px, env(safe-area-inset-bottom)); text-align: center; border-top: 2.5px solid #1F2A25; font-family: var(--huruf-isi); font-size: 17px; }
+.gagal-isi h1 { margin: 0; font: 700 34px/1.1 "Oswald", "Cadangan Judul", sans-serif; text-transform: uppercase; color: #0E4D32; }
+.gagal-isi p { margin: 0 0 6px; max-width: 32ch; text-wrap: balance; }
+.gagal-isi .tautan { width: min(100%, 360px); min-height: 56px; border: 2.5px solid #1F2A25; border-radius: 16px; background: #0E4D32; color: #F6EFDF; font: 600 19px "Oswald", "Cadangan Judul", sans-serif; box-shadow: 4px 4px 0 #1F2A25; }
+.gagal-isi .tautan:focus-visible { outline: 3px solid #7A1F2B; outline-offset: 3px; }
+.gagal-isi .tautan:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #1F2A25; }
+@media (min-width: 900px) and (orientation: landscape) { .gagal { grid-template: 1fr / 3fr 2fr; } .gagal-isi { align-content: center; padding: 40px; border-top: 0; border-left: 2.5px solid #1F2A25; } .gagal-isi h1 { font-size: 46px; } .gagal-piringan { width: min(48vw, 62dvh); bottom: calc(min(48vw, 600px) * .34); } .gagal-karavan { width: min(48vw, 600px); } .gagal-kucing { left: 5%; width: 68px; } }
+@media (max-height: 480px) and (orientation: landscape) { .gagal { grid-template: 1fr / 1fr 1fr; } .gagal-isi { align-content: center; border-top: 0; } }
+@media (prefers-reduced-motion: reduce) { .gagal-piringan { animation: none; } }
 .tautan { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 24px; text-decoration: none; font-weight: 600; }
 
 /* Album, antrean, timer, cari (23 Des) */

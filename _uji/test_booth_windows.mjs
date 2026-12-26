@@ -19,7 +19,7 @@ test("halaman struk selebar kertas, sepanjang gambarnya, satu halaman per lembar
   assert.match(k, /size:58mm 101mm/); assert.match(k, /width:48mm/); assert.equal(k.match(/<img/g).length, 1);
 });
 async function kamera() {
-  const jalur = () => { const f = []; return { stop() {}, addEventListener: (n, x) => n === "ended" && f.push(x), putus() { f.forEach(x => x()); } }; };
+  const jalur = () => { const f = {}; return { muted: false, stop() {}, addEventListener: (n, x) => (f[n] = f[n] || []).push(x), putus() { f.ended.forEach(x => x()); }, beku() { this.muted = true; f.mute.forEach(x => x()); } }; };
   const semua = []; const w = { BoothInti: {}, localStorage: { getItem: () => null }, setTimeout, navigator: { mediaDevices: { enumerateDevices: async () => [],
     getUserMedia: async () => { const j = jalur(); semua.push(j); return { active: true, getVideoTracks: () => [j], getTracks: () => [j] }; } } } };
   w.window = w; vm.createContext(w); vm.runInContext(baca("kamera.js"), w);
@@ -33,4 +33,21 @@ test("kamera dicabut: memberi kabar, lalu bisa dibuka lagi dengan aliran baru", 
 test("kabel kamera lama yang lepas sesudah kamera diganti tidak mengganggu", async () => {
   const { K, semua, v } = await kamera(); let kabar = 0; K.saatPutus(() => kabar++);
   await K.buka(v, "user"); await K.buka(v, "environment"); semua[0].putus(); assert.equal(kabar, 0);
+});
+const nanti = ms => new Promise(ok => setTimeout(ok, ms));
+test("kamera beku sebentar lalu hidup lagi: aliran yang sama dipakai terus", async () => {
+  const { K, semua, v } = await kamera(); let kabar = 0; K.saatPutus(() => kabar++);
+  await K.buka(v, "user"); semua[0].beku(); setTimeout(() => { semua[0].muted = false; }, 900); await nanti(500); assert.equal(kabar, 1);
+  await K.buka(v, "user"); assert.equal(semua.length, 1);
+});
+test("kamera tetap beku: dibuka ulang; kedip di bawah 0,4 detik diabaikan", async () => {
+  const { K, semua, v } = await kamera(); let kabar = 0; K.saatPutus(() => kabar++);
+  await K.buka(v, "user"); semua[0].beku(); semua[0].muted = false; await nanti(500); assert.equal(kabar, 0);
+  semua[0].beku(); await K.buka(v, "user"); assert.equal(semua.length, 2);
+});
+test("gangguan di tengah sesi: foto yang sudah jadi tidak diulang, sinyal putus selalu bisa dicoba lagi", () => {
+  const b = baca("booth.js");
+  assert.match(b, /jalankanFoto\(bergilir\(\)\?\[S\.giliran\]:S\.sisaFoto\|\|semuaIndeks\(\)\)/);
+  assert.match(b, /S\.ulangi=putus\(e\)\?\(\)=>pilihTema\(x\):null/);
+  assert.match(b, /cermin:\[\],motionCermin:false,sisaFoto:null/); // tamu berikutnya mulai dari foto pertama
 });
