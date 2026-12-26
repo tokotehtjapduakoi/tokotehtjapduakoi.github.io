@@ -48,7 +48,7 @@ with sync_playwright() as p:
     cek('tidak ada tombol terlalu kecil', not kecil(), kecil()); cek('tidak ada galat', not galat, galat)
     for w, h, n in [(1280, 800, 'laptop'), (320, 640, 'sempit')]: pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(300); cek(f'tidak meluber {n}', lebar()); foto(pg, f'9-{n}', n == 'laptop')
     tv = ctx.new_page(); tv.on('pageerror', lambda e: galat.append(str(e))); tv.set_viewport_size({'width': 1280, 'height': 720}); tv.goto(url.replace('siaran/?', 'siaran/tv/?')); tv.wait_for_function("document.querySelector('#dengarkan').disabled===false"); tv.click('#dengarkan'); tv.wait_for_selector('#bisu:not([hidden])'); cek('TV ikut memutar', tv.evaluate("window.__channel.pemutar.sedangMain()")); foto(tv, '10-tv')
-    luar = ctx.new_page(); luar.goto(url.replace('?contoh=1', '')); luar.wait_for_selector('#gagal:not([hidden])'); cek('tanpa login: diminta masuk', 'Masuk dulu' in luar.inner_text('#gagal') and not luar.locator('#siaran').is_visible()); foto(luar, '11-luar')
+    luar = ctx.new_page(); luar.goto(url.replace('?contoh=1', '')); luar.wait_for_selector('#gagal:not([hidden])'); cek('tanpa login: diminta masuk', 'masuk dulu' in luar.inner_text('#gagal').lower() and not luar.locator('#siaran').is_visible()); foto(luar, '11-luar')
     cek('tidak ada galat (TV)', not galat, galat)
     # CSP asli menyala: halaman harus tetap jalan tanpa satu pun yang diblokir
     asli = br.new_context(**p.devices['iPhone 13']); blokir = []
