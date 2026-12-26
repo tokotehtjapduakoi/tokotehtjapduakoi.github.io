@@ -60,6 +60,7 @@ test("kiosk: kru masuk, iPad disetujui, pelanggan foto struk, QR membuka kenanga
     await page.locator("#ok").check();
     await lanjut.click();
     await page.getByRole("button", { name: "Memanjang ke bawah" }).click({ timeout: 10000 });
+    await page.locator('[data-jepret="2"]').click();
     assert.equal(await page.getByRole("button", { name: "Strip 2 Foto" }).count(), 0); // gaya lama dihapus (pemilik 23 Des)
     await page.getByRole("button", { name: /Papan Kopitiam/ }).click({ timeout: 10000 });
     await page.getByRole("button", { name: "Pakai yang ini" }).click();
@@ -83,10 +84,14 @@ test("kiosk: kru masuk, iPad disetujui, pelanggan foto struk, QR membuka kenanga
   });
   await langkah(page, "simpan", async () => {
     assert.equal(await page.locator("[data-filter]").count(), 2); // hanya Asli + hitam putih (pemilik 6 Des)
+    // Pengaturan dilipat (pemilik 26 Des: "Oke naik"); tamu membukanya dulu, dan lipatan tetap terbuka sesudah memilih.
+    await page.getByText("Warna & cahaya").click();
     await page.getByRole("button", { name: "Monokrom" }).click();
+    assert.equal(await page.getByRole("button", { name: "Monokrom" }).isVisible(), true);
+    await page.getByText("Tambah tulisan & tanggal").click();
     await page.getByLabel("Tulisan di foto (boleh kosong)").fill("Uji Booth");
     await page.getByRole("button", { name: "Jadikan kenangan" }).click();
-    await page.getByRole("heading", { name: "Kenanganmu siap" }).waitFor({ timeout: 100000 });
+    await page.getByRole("heading", { name: "Kenangan kalian siap" }).waitFor({ timeout: 100000 });
   });
   await page.locator("#qr svg").waitFor({ timeout: 60000 }); // foto dikirim di belakang layar hasil, QR menyusul
   assert.equal(await page.locator("#qr svg").count(), 1);

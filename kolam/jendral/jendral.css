@@ -102,15 +102,15 @@
 .jd-tangan{--kw:58px;position:relative;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .jd-kartu{position:absolute;left:0;top:0;width:var(--kw);height:calc(var(--kw)*1.4);margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .28s var(--gm-keluar)}
 .jd-dalam{position:absolute;inset:0;display:block;transition:transform .16s var(--gm-keluar)}
-.jd-naik .jd-dalam{transform:translateY(-14px)}
+/* giliranmu: semua kartu tetap putih, yang bisa dipakai terangkat; yang dipilih naik lagi dan berbingkai emas */
+.jd-bisa .jd-dalam{transform:translateY(-16px)}
+.jd-bisa .jd-muka{box-shadow:0 3px 0 rgb(0 0 0 / .35)}
+.jd-naik .jd-dalam{transform:translateY(-22px)}
 .jd-naik .jd-muka{box-shadow:0 0 0 3px var(--jd-emas),0 3px 0 rgb(0 0 0 / .35)}
-.jd-redup .jd-muka{background:#B9B7AC}
-.jd-redup .gk-seni{opacity:.4}.jd-redup .jd-muka:not(.jd-wajah)::before{opacity:var(--gk-cor,.18)}.jd-redup .jd-sudut{background:var(--gk-tabr,none);box-shadow:none}
-.jd-redup .jd-muka.jd-h{color:#8C1D24}
 .jd-sorot .jd-muka::after{content:"";position:absolute;inset:-3px;border:3px solid var(--jd-emas);border-radius:8px;animation:jd-kedip .5s ease-in-out 6 alternate}
 @keyframes jd-kedip{to{opacity:.25}}
 .jd-geleng .jd-dalam{animation:jd-geleng .32s ease-in-out}
-@keyframes jd-geleng{20%{transform:translate(-5px,-14px)}50%{transform:translate(5px,-14px)}80%{transform:translate(-3px,-14px)}}
+@keyframes jd-geleng{20%{transform:translate(-5px,-22px)}50%{transform:translate(5px,-22px)}80%{transform:translate(-3px,-22px)}}
 .jd-bagi .jd-dalam{animation:jd-bagi .4s var(--gm-keluar) calc(.15s + var(--i)*.055s) backwards}
 @keyframes jd-bagi{from{opacity:0;transform:translateY(-190px) rotate(-30deg) scale(.6)}}
 .jd-kartu:focus-visible{outline:none}

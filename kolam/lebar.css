@@ -1,0 +1,19 @@
+/* ===== 26 Des: layar lebar (pelajaran iPadBooth). HP tidak berubah. Hanya dimuat kolam/index.html, sebab kolam.css dipakai semua game dan admin. ===== */
+@media (min-width:768px){.app{max-width:672px}nav.tabs{padding-inline:max(8px,calc(50vw - 380px))}nav.tabs button{font-size:15px}}
+/* iPad rebah & laptop: dompet menetap di kiri, isi tab di kanan; sebelum masuk: kolam di kiri, formulir di kanan */
+@media (min-width:1000px) and (min-height:600px){
+  .app{--kiri:max(24px,calc(50vw - 520px));max-width:none;margin:0;padding-inline:calc(var(--kiri) + 368px) var(--kiri);position:relative}
+  .app>.top{position:fixed;top:max(14px,env(safe-area-inset-top,0px));left:var(--kiri);width:340px;padding:20px;gap:16px}
+  .app>.top h1{font-size:38px}
+  .app>.top .wallet{grid-template-columns:1fr 1fr}
+  .app>.top .wallet>:first-child{grid-column:1/-1}
+  .app>.top .wallet>:first-child b{font-size:54px}
+  .app>.top .wallet span{font-size:15px}
+  .app:has(>.hero){padding-inline:var(--kiri);grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:start;grid-template-rows:auto auto 1fr}
+  .app:has(>.hero)>*{grid-column:2}
+  .app:has(>.hero)>.hero{grid-column:1;grid-row:1/4}
+  /* koi garis asli di sudut kiri bawah yang kosong, di belakang isi */
+  body::before{content:"";position:fixed;z-index:-1;pointer-events:none;background:center/contain no-repeat;aspect-ratio:640/379;width:380px}
+  body::before{left:-70px;bottom:40px;background-image:url(../booth/aset/sambut-koi-bawah.webp)}
+}
+@media (min-width:1000px) and (min-height:600px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) body::before{opacity:.3}}
