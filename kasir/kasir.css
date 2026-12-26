@@ -121,8 +121,9 @@ select{font:500 16px var(--f-body);padding:12px;border:1px solid var(--line);bor
 .fotobox{display:grid;gap:8px;justify-items:start}
 .prat{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
 .lunas{min-height:56px;font-size:17px;background:var(--marun)}
-.qr{background:#fff;padding:8px;border-radius:12px;width:min(260px,100%);margin:0 auto}
+.qr{border-radius:20px;width:min(320px,100%);margin:0 auto}
 .qr svg{display:block;width:100%;height:auto}
+.qr img{display:block;margin:0 auto;background:#fff;padding:8px;border-radius:12px;box-sizing:content-box}
 .tengah-teks{text-align:center}
 .aksi{display:grid;gap:10px}
 a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
