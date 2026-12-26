@@ -4,5 +4,9 @@
 // JANGAN pernah menaruh secret key (sb_secret_...) di sini.
 window.DOMPET_CONFIG = {
   SUPABASE_URL: "https://fniplnydvtkampqqegjs.supabase.co",
-  SUPABASE_ANON_KEY: "sb_publishable_VtHTKFt0I40rLNxiOx9kEA_siwer4Z3"
+  SUPABASE_ANON_KEY: "sb_publishable_VtHTKFt0I40rLNxiOx9kEA_siwer4Z3",
+  // "Lanjutkan dengan Google": Client ID (boleh terlihat publik). Kosong = tombol tidak tampil. Client Secret TIDAK dipakai dan tidak boleh ditaruh di sini.
+  GOOGLE_CLIENT_ID: "",
+  // true = formulir kata sandi hilang. Baru dinyalakan bersama migrasi-6.sql.
+  HANYA_GOOGLE: false
 };
