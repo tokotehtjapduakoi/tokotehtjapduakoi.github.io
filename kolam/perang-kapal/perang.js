@@ -326,7 +326,7 @@
     I.ikat(G.kode, G.aku, G.n, d, garam).then(function (h) {
       if (tanda !== sesi || !G) return;
       G.susunku = d; G.garam = garam; G.ikat = h; simpan(); bukaMain(); tugas();
-    }, function () { gagalRuang("Main jarak jauh belum bisa dibuka. Coba lagi nanti."); });
+    }, function () { gagalRuang(R.takBisa()); });
   }
 
   /* ---------- berdua di satu HP: layar penutup, tidak ada kapal di halaman ini ---------- */
@@ -557,7 +557,7 @@
   function kabarRuang(st, tanda) {
     if (tanda !== noRuang || !G) return;
     JM.status(st);
-    if (st === "tidak-bisa") return gagalRuang("Main jarak jauh belum bisa dibuka. Coba lagi nanti.");
+    if (st === "tidak-bisa") return gagalRuang(R.takBisa());
     if (st === "penuh") { if (!G.tamat) R.hapus(K_SIMPAN); return gagalRuang("Ruang ini sudah berisi dua pemain."); }
     if (G.tamat) return;
     var dulu = halang(), el;
@@ -588,7 +588,7 @@
     R.umumkan(judul + ". " + ket); b.focus({ preventScroll: true });
   }
   function sambung() { // G sudah berisi permainan mode jauh
-    if (!GD || !window.crypto || !crypto.subtle) return gagalRuang("Main jarak jauh belum bisa dibuka. Coba lagi nanti.");
+    if (!GD || !window.crypto || !crypto.subtle) return gagalRuang(R.takBisa());
     tutupRuang(); var tanda = noRuang; lw = "tunggu"; pesan = ""; layarTunggu();
     G.akhirku = G.j.langkah.length; // sesudah masuk lagi, kirimAkhir boleh mengirim kejadian terakhir siapa pun: isinya sudah sama-sama diketahui
     var hidup = function () { return tanda === noRuang && G && G.j; };
@@ -641,7 +641,7 @@
     if (a === "komputer") { if (LEVEL[b.dataset.level]) mulai("komputer", b.dataset.level); }
     else if (a === "berdua") mulai("berdua");
     else if (a === "jauh") pilihRuang();
-    else if (a === "buat") { if (GD) masukRuang(GD.kode(), true); else gagalRuang("Main jarak jauh belum bisa dibuka. Coba lagi nanti."); }
+    else if (a === "buat") { if (GD) masukRuang(GD.kode(), true); else gagalRuang(R.takBisa()); }
     else if (a === "bagikan") bagikan();
     else if (a === "salin") salin(b);
     else if (a === "batal-ruang") keluarRuang();

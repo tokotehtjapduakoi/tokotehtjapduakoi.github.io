@@ -464,7 +464,7 @@
     if (!L.tuan && L.aku < 0 && !L.bertemu && L.nyala && L.lama > 7000) masukRuang(kodeRuang, false, !ruangK, true);
   }
   var TOLAK = { penuh: "Ruang ini sudah berisi 4 orang. Kamu bisa membuat ruang sendiri.", mulai: "Permainan di ruang ini sudah mulai. Minta tuan rumah mengajakmu di permainan berikutnya.",
-    bubar: "Tuan rumah keluar, jadi ruangnya ditutup. Tidak ada yang kalah.", "tidak-bisa": "Main online belum bisa dibuka di HP ini. Coba lagi nanti." };
+    bubar: "Tuan rumah keluar, jadi ruangnya ditutup. Tidak ada yang kalah.", "tidak-bisa": R.takBisa() };
   function kabarRuang(apa, data) {
     if (apa === "tolak" || apa === "bubar" || apa === "tidak-bisa") return gagalRuang(TOLAK[apa === "tolak" ? data : apa]);
     if (apa === "mulai") { if (view === "main" || view === "klasik") { G = null; layarLobi(); } if (!D.lihat().langkah.length) D.niat("mulai"); return; } // langkah pembuka: hanya diterima dari tuan rumah

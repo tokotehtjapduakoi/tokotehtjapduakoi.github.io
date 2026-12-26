@@ -143,8 +143,8 @@ function vHasil(){const r=hasil,ok=r.status==="selesai";
    <button type="button" class="btn gold" id="lobi" style="width:100%">Kembali ke lobi</button></section>`}
 
 function render(){const app=$("app");clearInterval(timer);
-  if(!sb||belum){app.innerHTML=kepala("Mahjong Koi")+`<section class="card"><h2>Segera dibuka</h2><p class="small muted">Mahjong Koi belum disambungkan.</p></section>`;return}
-  if(!me&&putus){app.innerHTML=kepala("Mahjong Koi")+`<section class="card"><h2>Sinyal lemah</h2><p class="small">Akunmu belum termuat. Jatah main dan poinmu aman.</p><button type="button" class="btn gold" id="ulang-muat">Muat ulang Mahjong</button></section>`;$("ulang-muat").onclick=()=>{putus=false;$("app").innerHTML=kepala("Mahjong Koi")+`<p class="small muted" style="text-align:center;padding:30px 0">Memuat…</p>`;boot()};return}
+  if((!sb&&!putus)||belum){app.innerHTML=kepala("Mahjong Koi")+`<section class="card"><h2>Segera dibuka</h2><p class="small muted">Mahjong Koi belum disambungkan.</p></section>`;return}
+  if(!me&&putus){app.innerHTML=kepala("Mahjong Koi")+`<section class="card"><h2>Sinyal lemah</h2><p class="small">Akunmu belum termuat. Jatah main dan poinmu aman.</p><button type="button" class="btn gold" id="ulang-muat">Muat ulang Mahjong</button></section>`;$("ulang-muat").onclick=()=>{if(!window.supabase)return location.reload();putus=false;$("app").innerHTML=kepala("Mahjong Koi")+`<p class="small muted" style="text-align:center;padding:30px 0">Memuat…</p>`;boot()};return}
   if(!me){app.innerHTML=kepala("Mahjong Koi")+`<section class="card">${PintuKolam.isi({judul:"Masuk dulu",teks:"<p>Mahjong Koi memakai akun Kolam Koi. Masuk pakai email atau nomor HP, lalu kembali ke sini. Ubinnya sudah kami tata.</p>",benda:PintuKolam.ubin(["d1","b3","n1","k8","w1"])})}</section>`;return}
   if(view==="main"&&G){if(app.dataset.v!=="main"){app.dataset.v="main";gerak("layar",app)}app.innerHTML=vMain();gambarPapan();if(!(history.state&&history.state.mj))history.pushState({mj:1},"");
     $("urung").onclick=urungkan;const ubahBisu=()=>{if(!window.MjRasa)return;MjRasa.setBisu(!MjRasa.bisu);$("bisu").outerHTML=tombolBisu();$("bisu").onclick=ubahBisu;$("bisu").focus()};$("bisu").onclick=ubahBisu;$("tunjuk").onclick=petunjuk;$("henti").onclick=()=>{if(confirm("Berhenti sekarang? Skor dihitung dari pasangan yang sudah diambil."+(G.mode==="harian"?" Jatah harian tetap terpakai.":"")))akhiri(true)};
@@ -162,7 +162,8 @@ function render(){const app=$("app");clearInterval(timer);
   const q=$("qris");if(q)q.onerror=()=>{$("qris-box").innerHTML=`<p class="small bad">Gambar QRIS toko belum dipasang. Bayar langsung di kasir, lalu kirim screenshot buktinya di sini.</p>`}}
 function ubahUkuran(){const el=$("papan");if(el){el.innerHTML="";gambarPapan()}}
 
-async function boot(){if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}
+async function boot(){if(!CFG.supabaseUrl||!CFG.supabaseKey){render();return}
+  if(!window.supabase){putus=true;render();return} // pustaka gagal dimuat = sinyal, bukan "Segera dibuka"
   // storageKey sama dengan Kolam Koi: sekali masuk di Kolam Koi, langsung bisa main di sini.
   sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-auth"},...(window.Gerak?{global:{fetch:Gerak.fetchBatas(20000)}}:{})}); // batas waktu jaringan: "Sinyal lemah, coba lagi."
   try{const {data}=await sb.auth.getSession();if(data.session){uid=data.session.user.id;await muat()}}
