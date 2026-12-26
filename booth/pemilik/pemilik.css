@@ -18,6 +18,8 @@
 .daftar li{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0;flex-wrap:wrap}
 .status{font:600 12px var(--f-mono);text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--bg)}
 .status.active,.status.approved{color:var(--hijau)}.status.revoked,.status.expired,.status.purged{color:var(--marun)}
+.v-jenis{grid-column:1/-1;border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.v-jenis legend{padding:0;margin-bottom:6px}
+.v-jenis label{display:flex;flex-direction:row;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--paper);cursor:pointer}.v-jenis input{width:20px;height:20px;margin:0;flex:none}
 @media (max-width:520px){.form-tema{grid-template-columns:1fr}}
 /* Ringkasan (3 Des 2026): judul sebaris sendiri, rentang = segmented 1 baris, 3 angka utama besar, sisanya daftar ringkas */
 .ringkas h2{margin:0}

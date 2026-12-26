@@ -40,12 +40,20 @@ test('foto cetak strip dan 4R memakai bingkainya, bukan lembar polos', () => {
   assert.ok(i > 0 && i < f.indexOf('I.tataLetak(o.layout)'))
 })
 test('voucher: pemilik memilih apakah boleh untuk strip dan 4R; halaman lama tetap menghasilkan voucher struk', async () => {
-  const db = new PGlite({ extensions: { pgcrypto } }); for (const f of ['_uji/supabase_tiruan.sql', 'kolam/setup.sql', 'kasir/setup.sql', 'booth/setup.sql', 'booth/voucher-hidup.sql', 'booth/voucher-foto.sql', 'booth/voucher-foto.sql']) await db.exec(baca(f))
+  const db = new PGlite({ extensions: { pgcrypto } }); for (const f of ['_uji/supabase_tiruan.sql', 'kolam/setup.sql', 'kasir/setup.sql', 'booth/setup.sql', 'booth/voucher-hidup.sql', 'booth/voucher-jenis.sql', 'booth/voucher-jenis.sql']) await db.exec(baca(f))
   const F = async () => (await db.query(`select pg_get_function_identity_arguments(oid) a, has_function_privilege('anon', oid, 'execute') anon, has_function_privilege('authenticated', oid, 'execute') masuk from pg_proc where proname = 'booth_voucher_create'`)).rows
-  assert.deepEqual(await F(), [{ a: 'p_count integer, p_note text, p_hidup boolean, p_foto boolean', anon: false, masuk: true }])
-  await assert.rejects(db.query(`select booth_voucher_create(1, 'uji', false, true)`), /Khusus pemilik/)
+  assert.deepEqual(await F(), [{ a: 'p_count integer, p_note text, p_hidup boolean, p_jenis text[]', anon: false, masuk: true }])
+  await assert.rejects(db.query(`select booth_voucher_create(1, 'uji', false, array['strip'])`), /Khusus pemilik/)
   await db.exec(`create or replace function kk_owner_mfa() returns boolean language sql as 'select true'`)
   const v = async a => { const c = (await db.query(`select booth_voucher_create(${a}) v`)).rows[0].v[0]; return (await db.query('select layouts from booth_tickets where code = $1', [c])).rows[0].layouts }
-  assert.deepEqual(await v(`1, 'uji'`), ['receipt']); assert.deepEqual(await v(`p_count => 1, p_note => 'uji', p_foto => true`), ['receipt', 'strip2', 'strip3', 'strip4', 'single'])
-  await db.exec(baca('booth/voucher-foto-batal.sql')); assert.deepEqual((await F()).map(x => x.a), ['p_count integer, p_note text, p_hidup boolean'])
+  assert.deepEqual(await v(`1, 'uji'`), ['receipt']); const J = x => v(`p_count => 1, p_note => 'uji', p_jenis => array[${x}]`)
+  assert.deepEqual(await J(`'struk'`), ['receipt']); assert.deepEqual(await J(`'strip'`), ['strip2', 'strip3', 'strip4']); assert.deepEqual(await J(`'4r'`), ['single'])
+  assert.deepEqual(await J(`'struk','strip','4r'`), ['receipt', 'strip2', 'strip3', 'strip4', 'single'])
+  await assert.rejects(J(`'card'`), /tidak dikenal/); await assert.rejects(v(`p_count => 1, p_note => 'uji', p_jenis => '{}'`), /tidak dikenal/)
+  await db.exec(baca('booth/voucher-jenis-batal.sql')); assert.deepEqual((await F()).map(x => x.a), ['p_count integer, p_note text, p_hidup boolean'])
+})
+test('layar voucher hanya menampilkan isi vouchernya', () => {
+  const f = new Function('S', b.match(/const pilihanVoucher=[^\n]*/)[0] + ';return pilihanVoucher')({})
+  assert.deepEqual(f(['strip2', 'strip3', 'strip4']), ['st']); assert.deepEqual(f(['single']), ['4r']); assert.deepEqual(f(['strip2', 'single']), ['st', '4r'])
+  assert.deepEqual(f(['receipt']), ['receipt', 'hidup']); assert.deepEqual(f(), ['receipt', 'hidup']); assert.deepEqual(f(['card']), [])
 })

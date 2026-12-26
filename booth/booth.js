@@ -74,7 +74,7 @@ const paketTambah=(mm=ukuranKini())=>{const p=produkStruk().filter(x=>!mm||mmPak
 const CONTOH={receipt:["kar","kop","kal"],hidup:["pes","luk","kon"]},KIPAS_ARAH=["kar","kon","kap"];
 const contohStruk=j=>`<span class="contoh" aria-hidden="true">${(CONTOH[j]||CONTOH.receipt).map(x=>`<img src="struk/${x}-v-kecil.webp" alt="">`).join("")}</span>`;
 const jenisProduk=p=>(p.layouts||[]).includes("hidup")?"hidup":"receipt";
-const awalFoto=()=>S.voucher?"voucher":st().pay_enabled?"tiket":"setuju";
+const awalFoto=()=>S.voucher&&pilihanVoucher().length>1?"voucher":st().pay_enabled?"tiket":"setuju";
 // Cetakan Hidup (22 Des 2026): QR kenangan ikut tercetak di semua cetakan; video gerak disimpan lebih lama dari foto.
 const HIDUP={id:{qr:"Scan, foto kalian bergerak",struk:"Scan: foto kalian bergerak",setuju:n=>`Video gerak disimpan ${n} hari supaya cetakan kalian tetap bisa bergerak saat QR-nya di-scan.`},
   en:{qr:"Scan to see it move",struk:"Scan: see your photo move",setuju:n=>`The motion clip is kept for ${n} days so your print still moves when its QR is scanned.`}};
@@ -246,8 +246,8 @@ const V={
         <p class="small muted" id="qris-sisa">${esc(t("qrisSisa",{w:sisaQris()}))}</p></div></div>
     <div class="baris"><button type="button" class="btn ghost" id="qris-batal">${esc(t("batal"))}</button></div></div>`},
   // Pemegang voucher bebas memilih, dua-duanya gratis (pemilik 23 Des: "B aja"). Yang membeli tetap membayar Struk Hidup sebagai tambahan.
-  voucher:()=>`<div class="layar langkah">${kepala("tiket")}<h1>${esc(ta("voucher"))}</h1><p class="lead">${esc(ta(voucherFoto()?"voucherSemua":"voucherIsi"))}</p>
-    <div class="kisi-produk${voucherFoto()?" empat":""}">${["receipt","hidup"].map(j=>`<button type="button" class="kartu-produk ${j}" data-voucher="${j}">${contohStruk(j)}<span class="isi"><span>${esc(ta(j==="hidup"?"strukHidup":"strukBiasa"))}</span><small>${esc(ta(j))}</small></span></button>`).join("")}${voucherFoto()?["st","4r"].map(k=>`<button type="button" class="kartu-produk receipt" data-voucher="${k}">${kipas(k==="st"?["dek3","klh3","srt3"]:["pos2","dek4","tv1"],"v",k)}<span class="isi"><span>${esc(ta(k==="st"?"kSt":"k4r"))}</span><small>${esc(ta(k==="st"?"isiSt":"isi4r"))}</small></span></button>`).join(""):""}</div>
+  voucher:()=>`<div class="layar langkah">${kepala("tiket")}<h1>${esc(ta("voucher"))}</h1><p class="lead">${esc(ta(pilihanVoucher().length>2?"voucherSemua":"voucherIsi"))}</p>
+    <div class="kisi-produk${pilihanVoucher().length>2?" empat":""}" style="--n:${pilihanVoucher().length}">${pilihanVoucher().filter(k=>!SB.FOTO.includes(k)).map(j=>`<button type="button" class="kartu-produk ${j}" data-voucher="${j}">${contohStruk(j)}<span class="isi"><span>${esc(ta(j==="hidup"?"strukHidup":"strukBiasa"))}</span><small>${esc(ta(j))}</small></span></button>`).join("")}${pilihanVoucher().filter(k=>SB.FOTO.includes(k)).map(k=>`<button type="button" class="kartu-produk receipt" data-voucher="${k}">${kipas(k==="st"?["dek3","klh3","srt3"]:["pos2","dek4","tv1"],"v",k)}<span class="isi"><span>${esc(ta(k==="st"?"kSt":"k4r"))}</span><small>${esc(ta(k==="st"?"isiSt":"isi4r"))}</small></span></button>`).join("")}</div>
     <div class="baris">${tombolKembali("tiket")}</div></div>`,
   arah:()=>`<div class="layar langkah">${kepala("tema")}<h1>${esc(ta(kertasFoto()?"arahFoto":"arah"))}</h1><p class="lead">${esc(ta("arahIsi"))}</p>
     <div class="kisi-arah">${["v","h"].map(a=>`<button type="button" class="kartu-arah ${a}" data-arah="${a}">${kipas(kertasFoto()?["pos2","dek2","tv2"]:KIPAS_ARAH,a)}<span>${esc(ta(a))}</span></button>`).join("")}</div>
@@ -342,8 +342,9 @@ const ukuranKini=()=>{const u=ukuranJual();return u.includes(S.ukuran)?S.ukuran:
 // Tambah cetak berbayar (pemilik 23 Des): ditawarkan di layar hasil setelah cetakan pertama keluar, khusus struk. Harga dan nyala/matinya diatur pemilik.
 // Struk: sekali bayar, 1-8 lembar (pemilik 26 Des; server: cetak-sekali.sql). Lembar foto: dibayar per lembar.
 const sekaliBayar=p=>!!mmPaket(p.layouts),MAKS_CETAK=8,cetakSini=()=>{if(S.layout!=="receipt")return null;const mm=mmPaket(S.tiketGaya)||window.BoothCetak.kertas();return st().pay_enabled&&st().pay_qris&&(S.kiosk&&S.kiosk.produk||[]).find(p=>(p.layouts||[]).includes("cetak")&&mmPaket(p.layouts)===mm)||null};
-// Voucher lama hanya berisi struk; voucher baru bisa dibuka pemilik untuk strip dan 4R (voucher-foto.sql). Server menolak kertas di luar isinya.
-const voucherFoto=()=>["strip2","single"].every(x=>(S.isiVoucher||[]).includes(x));
+// Isi voucher dipilih pemilik saat membuatnya: struk, strip, 4R, atau campuran (voucher-jenis.sql). Server menolak kertas di luar isinya.
+const pilihanVoucher=(l=S.isiVoucher||["receipt"])=>[...(l.includes("receipt")?["receipt","hidup"]:[]),...(l.includes("strip2")?["st"]:[]),...(l.includes("single")?["4r"]:[])];
+function pakaiVoucher(k){S.kertas=SB.FOTO.includes(k)?k:"struk";S.tiketGaya={hidup:["receipt","hidup"],st:["strip2","strip3","strip4"],"4r":["single"]}[k]||["receipt"]}
 function isiTiket(l){S.tiketGaya=S.isiVoucher=l;S.kertas=kertasDari(l)||"struk";window.BOOTH_MM_TIKET=mmPaket(l)||null}
 const tataSesi=()=>(berbingkai()&&SB.tata(S.struk,S.arah,S.strukMm))||I.tataLetak(S.layout);
 const namaStruk=j=>SB.DESAIN[j][S.lang==="en"?1:0];
@@ -406,8 +407,8 @@ const B={
       if(kode.length!==6){S.tiketGalat=t("tiket_tidak_ada");$("tkerr").textContent=S.tiketGalat;G.goyang(inp);Rasa.bunyi("galat");return}
       S.sibuk=true;$("tkok").disabled=true;$("tkok").classList.add("g-sibuk");
       try{const r=await rpc("booth_ticket_check",{p_device:S.device,p_code:kode});
-        if(r.ok&&r.layouts&&!kertasDari(r.layouts)){S.tiketGalat=ta("tiketLama");$("tkerr").textContent=S.tiketGalat;Rasa.bunyi("galat")}
-        else if(r.ok){G.centang();Rasa.bunyi("sukses");S.tiket=kode;isiTiket(r.layouts||["receipt"]);S.tiketGalat="";S.voucher=r.method==="voucher";ke(S.voucher?"voucher":"arah")} // tiket tanpa isi paket (voucher lama) = struk biasa; Struk Hidup dibayar terpisah
+        if(r.ok&&r.layouts&&!(r.method==="voucher"?pilihanVoucher(r.layouts).length:kertasDari(r.layouts))){S.tiketGalat=ta("tiketLama");$("tkerr").textContent=S.tiketGalat;Rasa.bunyi("galat")}
+        else if(r.ok){G.centang();Rasa.bunyi("sukses");S.tiket=kode;isiTiket(r.layouts||["receipt"]);S.tiketGalat="";S.voucher=r.method==="voucher";if(S.voucher&&pilihanVoucher().length===1){pakaiVoucher(pilihanVoucher()[0]);return ke("arah")}ke(S.voucher?"voucher":"arah")} // tiket tanpa isi paket (voucher lama) = struk biasa; Struk Hidup dibayar terpisah
         else{S.tiketGalat=t("tiket_"+r.why);$("tkerr").textContent=S.tiketGalat;G.goyang(inp);Rasa.bunyi("galat")}}
       catch(err){S.tiketGalat=pesanGalat(err);$("tkerr").textContent=S.tiketGalat;G.goyang(inp);Rasa.bunyi("galat")}
       finally{S.sibuk=false;const b=$("tkok");if(b){b.disabled=false;b.classList.remove("g-sibuk")}}};
@@ -431,7 +432,7 @@ const B={
     rel.onscroll=tepi;tepi();new ResizeObserver(tepi).observe(rel);rel.querySelectorAll("img").forEach(i=>i.addEventListener("load",tepi)); // lebar kartu baru diketahui sesudah gambarnya masuk
     document.querySelectorAll("[data-struk-pilih]").forEach(b=>b.onclick=()=>{S.geserFrame=rel.scrollLeft;lihatFrame(b.dataset.strukPilih,rel.parentElement)});
     kembali()},
-  voucher(){document.querySelectorAll("[data-voucher]").forEach(b=>b.onclick=()=>{const k=b.dataset.voucher;S.kertas=k==="st"||k==="4r"?k:"struk";S.tiketGaya={hidup:["receipt","hidup"],st:["strip2","strip3","strip4"],"4r":["single"]}[k]||["receipt"];b.classList.add("dipilih");ke("arah")});kembali()},
+  voucher(){document.querySelectorAll("[data-voucher]").forEach(b=>b.onclick=()=>{pakaiVoucher(b.dataset.voucher);b.classList.add("dipilih");ke("arah")});kembali()},
   arah(){document.querySelectorAll("[data-arah]").forEach(b=>b.onclick=()=>{S.arah=b.dataset.arah;ke("jepret")});kembali()},
   jepret(){document.querySelectorAll("[data-jepret]").forEach(b=>b.onclick=()=>{S.jepret=Number(b.dataset.jepret);S.geserFrame=0;ke("struk")});kembali()},
   kamera(){$("batal").onclick=()=>mundurKamera();$("jepret").onclick=()=>jalankanFoto(lukisan()?[S.giliran]:semuaIndeks());if(lukisan())ikatWajah();

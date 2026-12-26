@@ -1,6 +1,6 @@
--- Batalkan voucher-foto.sql: kembali ke fungsi tiga isian (voucher-hidup.sql).
+-- Batalkan voucher-jenis.sql: kembali ke fungsi tiga isian (voucher-hidup.sql).
 begin;
-drop function if exists public.booth_voucher_create(int, text, boolean, boolean);
+drop function if exists public.booth_voucher_create(int, text, boolean, text[]);
 commit;
 -- Voucher booth mencatat isi paketnya: struk biasa, atau struk + Struk Hidup bila pemilik mencentangnya.
 -- Pemilik 23 Des 2026: Struk Hidup terpisah, "harganya berbeda, anggap kayak addon". Dulu voucher tidak punya isi, jadi semua terbuka gratis.

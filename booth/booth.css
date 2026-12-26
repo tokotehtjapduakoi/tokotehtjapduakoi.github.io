@@ -970,6 +970,6 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 @media (orientation:portrait){.app[data-kertas="st"] .kisi-jepret.mendatar{grid-template-columns:1fr;max-width:560px}}
 @media (orientation:landscape){.app[data-kertas="4r"] .dua.datar .cetak-pv canvas{max-height:20vw}}
 /* Voucher: struk, Struk Hidup, strip, 4R */
-.kisi-produk.empat{grid-template-columns:repeat(4,1fr);max-width:1120px}.kisi-produk.empat .kartu-produk{padding:16px 12px}.kisi-produk.empat .kipas{--t:24dvh}.kisi-produk.empat .contoh{height:29dvh}
+.kisi-produk.empat{grid-template-columns:repeat(var(--n),1fr);max-width:1120px}.kisi-produk.empat .kartu-produk{padding:16px 12px}.kisi-produk.empat .kipas{--t:24dvh}.kisi-produk.empat .contoh{height:29dvh}
 @media (orientation:portrait) and (min-width:641px){.kisi-produk.empat{grid-template-columns:1fr 1fr;max-width:760px}.kisi-produk.empat .kipas{--t:19dvh}.kisi-produk.empat .contoh{height:23dvh}}
 @media (max-width:640px){.kisi-produk.empat{grid-template-columns:1fr 1fr;gap:12px}.kisi-produk.empat .kartu-produk{padding:12px 8px}.kisi-produk.empat .kipas{--t:13dvh}.kisi-produk.empat .contoh{height:15.6dvh}.kisi-produk.empat .isi>span{font-size:20px}}
