@@ -22,7 +22,7 @@ ${no?`Nota: *${no}*
 Lihat nota & tarik kartu koi:
 ${urlNota(kode)}`:"");
   return `https://wa.me/${/^62\d{8,13}$/.test(n)?n:""}?text=${encodeURIComponent(teks)}`}
-function qrSvg(text){if(g.qrKoi)return g.qrKoi(text,"QR kode klaim");const q=g.qrcode(0,"M");q.addData(text);q.make();
+function qrSvg(text){const q=g.qrcode(0,"M");q.addData(text);q.make();
   return q.createSvgTag({cellSize:4,margin:2,scalable:true,alt:"QR kode klaim"})}
 const rp=n=>"Rp"+Math.round(Number(n)||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
 // Teks yang terisi di WhatsApp pelanggan (chat ke nomor WA toko). no kosong = nota masih antre offline.
