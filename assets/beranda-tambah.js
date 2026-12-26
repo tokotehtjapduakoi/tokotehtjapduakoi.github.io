@@ -146,7 +146,9 @@
   if (papan.classList.contains("papan-kapur--gantung")) papan.insertAdjacentHTML("afterbegin", '<span class="papan__tali" aria-hidden="true"></span>');
   // layar rebah lebar: papan di bawah tombol; HP & tablet tegak: tetap di bawah jam buka. Ikut pindah saat iPad diputar.
   var lebar = matchMedia("(min-width: 1000px) and (min-height: 600px)"), tautan = d.getElementById("tautan");
-  function letakPapan() { (lebar.matches && tautan ? tautan : d.querySelector(".ramadan-hitung") || jamHidup).after(papan); }
+  // HP yang jendelanya pendek: papan juga di bawah tombol, supaya Menu & pesan terlihat tanpa menggulir. Dihitung sekali; bilah alamat yang naik-turun tidak memindahkannya.
+  var pendek = innerWidth <= 560 && innerHeight < 780;
+  function letakPapan() { ((lebar.matches || pendek) && tautan ? tautan : d.querySelector(".ramadan-hitung") || jamHidup).after(papan); }
   letakPapan(); if (lebar.addEventListener) lebar.addEventListener("change", letakPapan);
   var SARAN = C.saranCuaca || {
     hujan: "Lagi hujan. Teh tarik sambil nunggu reda, pas.",
