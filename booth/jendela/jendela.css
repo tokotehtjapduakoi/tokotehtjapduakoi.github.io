@@ -24,3 +24,6 @@ fieldset{border:0;margin:0 0 18px;padding:0}legend{padding:0 0 8px}.dua{display:
 @media(orientation:landscape) and (min-width:900px){.kam{width:min(100%,calc((100dvh - 214px)*4/3 + 300px))}.badan{grid-template-columns:minmax(0,1fr) 262px;gap:14px}.samping .pilih{grid-template-columns:1fr 1fr;gap:10px}.samping .pilih button:last-child{grid-column:1/-1}.samping .pilih button:last-child canvas{width:50%}}
 @media(orientation:portrait),(max-width:899px){.kam{width:min(100%,calc((100dvh - 340px)*4/3 + 22px))}}
 @media(max-width:640px){.samping .pilih{gap:5px}.samping .pilih button{font-size:15px;padding:4px}.pilih button{font-size:18px}}
+.tujuh .pilih{grid-template-columns:repeat(7,1fr);gap:8px}.tujuh .pilih button{font-size:28px;padding:7px 5px}fieldset:disabled{opacity:.45}.susun.satu .lihat canvas{width:auto;max-width:100%;max-height:calc(100dvh - 330px)}.susun.satu .mini{grid-template-columns:200px}
+@media(max-width:640px){.tujuh .pilih{grid-template-columns:repeat(4,1fr)}.susun.satu .lihat canvas{width:100%}}
+@media(orientation:landscape) and (min-width:900px){.buka .isi{padding-top:14px}.tiga{margin-bottom:12px}.tiga svg{max-width:120px;margin-bottom:4px}.buka fieldset{margin-bottom:12px}}

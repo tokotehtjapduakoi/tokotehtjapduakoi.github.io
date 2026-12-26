@@ -1,7 +1,7 @@
 /* Jendela Tangan · iPadBooth Koi (23 Des 2026). Tamu membentuk jendela dengan dua tangan (atau menarik jari di layar);
    tiap jendela difoto sendiri, jadi satu orang bisa muncul berkali-kali. Semua koordinat 0..1 dari gambar yang dilihat tamu. */
 "use strict";(function(g){
-const EFEK=["jendela","koran","uang","saset"],MAKS=3,TAHAN=2500,GOYANG=.05,HILANG=500,LUAS_MIN=.018;
+const EFEK=["jendela","koran","uang","saset"],MAKS=7,TAHAN=2500,GOYANG=.05,HILANG=500,LUAS_MIN=.018;
 const jarak=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const luas=q=>Math.abs(q.reduce((s,p,i)=>{const n=q[(i+1)%4];return s+p.x*n.y-n.x*p.y},0))/2;
 /* Empat titik acak -> kiri atas, kanan atas, kanan bawah, kiri bawah (tidak pernah bersilang). */
@@ -61,7 +61,7 @@ function lukis(x,w,h,j,isi,o){o=o||{};const q=j.q.map(p=>({x:p.x*w,y:p.y*h})),u=
   x.save();jalur(x,q);x.clip();
   if(isi)x.drawImage(isi,0,0,w,h);else{x.fillStyle="rgba(243,231,203,.42)";x.fillRect(0,0,w,h);x.strokeStyle="rgba(27,20,16,.5)";x.lineWidth=1.4*u;x.beginPath();for(let i=-h;i<w;i+=8*u){x.moveTo(i,h);x.lineTo(i+h,0)}x.stroke()}
   x.restore();
-  const teks=(a,b,s,warna,f,tengah)=>{const p=lerp(lerp(q[0],q[3],a),lerp(q[0],q[3],b),.5),r=lerp(lerp(q[1],q[2],a),lerp(q[1],q[2],b),.5),z=bar*f;x.save();x.translate(p.x,p.y);x.rotate(Math.atan2(r.y-p.y,r.x-p.x));x.fillStyle=warna;x.textBaseline="middle";x.textAlign=tengah?"center":"left";let k=z;x.font=`700 ${k}px 'Pixelify Sans',monospace`;const l=jarak(p,r),m=l*(tengah?.92:.68);k*=Math.min(1,m/x.measureText(s).width);x.font=`700 ${k}px 'Pixelify Sans',monospace`;x.fillText(s,tengah?l/2:bar*.35,bar*.04);x.restore()};
+  const teks=(a,b,s,warna,f,tengah)=>{const p=lerp(lerp(q[0],q[3],a),lerp(q[0],q[3],b),.5),r=lerp(lerp(q[1],q[2],a),lerp(q[1],q[2],b),.5),z=bar*f;x.save();x.translate(p.x,p.y);x.rotate(Math.atan2(r.y-p.y,r.x-p.x));x.fillStyle=warna;x.textBaseline="middle";x.textAlign=tengah?"center":"left";let k=z;x.font=`700 ${k}px 'Pixelify Sans',monospace`;const l=jarak(p,r),m=tengah?l*.92:Math.min(l*.68,l-bar*2.9);k*=Math.min(1,m/x.measureText(s).width);x.font=`700 ${k}px 'Pixelify Sans',monospace`;x.fillText(s,tengah?l/2:bar*.35,bar*.04);x.restore()};
   const t=bar/tinggi;
   if(j.efek==="saset"){for(const[a,b]of[[0,t*.42],[1-t*.42,1]]){jalur(x,sab(a,b));x.fillStyle=W.putih;x.fill();x.save();x.clip();const s=sab(a,b);x.strokeStyle=W.merah;x.lineWidth=1.6*u;x.beginPath();for(let i=0;i<=lebar/(4*u);i++){const k=i/(lebar/(4*u)),p=lerp(s[0],s[1],k),r=lerp(s[3],s[2],k);x.moveTo(p.x,p.y);x.lineTo(r.x,r.y)}x.stroke();x.restore()}
     jalur(x,sab(1-t*1.75,1-t*.42));x.fillStyle=W.merah;x.fill();teks(1-t*1.75,1-t*.42,"TEH SASET · ISI 1 ORANG",W.emas,.74,1)}
