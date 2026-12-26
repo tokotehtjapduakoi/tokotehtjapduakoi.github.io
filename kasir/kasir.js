@@ -114,7 +114,7 @@ const sudahDiminta=()=>localStorage.getItem("kasir.device.diminta")==="1";
 /* ---------- Layar ---------- */
 // Karyawan baru (Tahap 14): daftar akun sendiri + kode undangan 8 angka dari pemilik, langsung jadi kasir.
 let modeBaru=false;
-function vMasuk(){return `<div class="head"><h1 class="merek"><img src="../assets/logo.png" alt="" width="40" height="40">Kasir</h1><span class="small muted">Tjap Dua Koi</span></div>
+function vMasuk(){return `<div class="head masuk-atas"><img class="masuk-karavan" src="../assets/adegan/karavan.svg" alt="" width="830" height="450"><h1 class="merek"><img src="../assets/logo.png" alt="" width="40" height="40">Kasir</h1><span class="small muted">Tjap Dua Koi</span></div>
   <section class="card"><div class="metode" role="group" aria-label="Masuk atau karyawan baru"><button type="button" id="md-masuk" aria-pressed="${!modeBaru}">Sudah punya akun</button><button type="button" id="md-baru" aria-pressed="${modeBaru}">Karyawan baru</button></div>
   <h2>${modeBaru?"Karyawan baru":"Masuk"}</h2>
   ${modeBaru?`<p class="small muted">Minta kode undangan 8 angka ke pemilik. Pakai emailmu sendiri dan buat kata sandi baru (jangan dibagi ke siapa pun).</p>`:""}

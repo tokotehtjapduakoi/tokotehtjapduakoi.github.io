@@ -652,3 +652,15 @@ body.ada-tab:has(.kaki.lekat) .toast{bottom:calc(env(safe-area-inset-bottom,0px)
 .ul-tgl{display:grid;grid-template-columns:1fr 1.7fr 1.2fr;gap:8px}.ul-tgl label{min-width:0}.ul-tgl select{width:100%;min-height:48px;font:500 16px var(--f-body);background:var(--bg);color:var(--ink);border:1.5px solid var(--line);padding:0 8px}
 .ultah-dialog .err:empty{display:none}.ultah-dialog img{max-width:100%;max-height:180px;border-radius:10px;justify-self:center}
 .kode-ul{font:700 28px/1.2 var(--f-mono);letter-spacing:.18em;text-align:center}.ul-jadi{display:grid;gap:14px}.ul-jadi ol{margin:0;padding-left:22px;line-height:1.7}
+
+/* Layar masuk saja (26 Des): kepala = malam di depan karavan. Layar kerja lain tidak ikut berubah. */
+.app>.head.masuk-atas:first-child{position:relative;isolation:isolate;overflow:hidden;min-height:136px;align-content:flex-start;align-items:flex-start;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;padding:16px;border-radius:16px;
+  background:repeating-conic-gradient(#F6EFDF 0 25%,#0E4D32 0 50%) 0 100%/20px 20px repeat-x,radial-gradient(circle at 8% 66%,#F6EFDF 0 1.5px,#0000 2px),radial-gradient(circle at 58% 14%,#F6EFDF 0 1.5px,#0000 2px),radial-gradient(circle at 36% 78%,#F6EFDF 0 1px,#0000 1.5px),radial-gradient(ellipse 60% 90% at 78% 70%,#1b6b46,#0A3323)}
+.app>.head.masuk-atas:first-child>h1{color:#F6EFDF;font-size:30px}
+.head.masuk-atas>h1+span.small.muted{color:#EBCF8E;font-size:14px}
+.masuk-karavan{position:absolute;z-index:-1;right:-4px;bottom:6px;width:min(58%,300px);height:auto}
+.masuk-atas+.card input{min-height:48px}.masuk-atas+.card label{font-size:15px}.masuk-atas+.card .btn{min-height:56px;font-size:17px}
+@media (min-width:900px) and (min-height:560px){.app:has(>.masuk-atas){max-width:1040px;min-height:100dvh;align-content:center;grid-template-columns:1.2fr 1fr;gap:20px}
+  .app>.head.masuk-atas:first-child{min-height:480px;padding:28px}.app>.head.masuk-atas:first-child>h1{font-size:44px}.masuk-karavan{right:50%;translate:50% 0;width:88%}.masuk-atas+.card{align-content:center;padding:24px}}
+@media (min-width:600px) and (min-height:900px) and (orientation:portrait){.app:has(>.masuk-atas){min-height:100dvh;align-content:center}
+  .app>.head.masuk-atas:first-child{min-height:340px;padding:24px}.app>.head.masuk-atas:first-child>h1{font-size:40px}.masuk-karavan{right:50%;translate:50% 0;width:72%}}
