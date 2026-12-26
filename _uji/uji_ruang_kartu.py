@@ -74,11 +74,17 @@ try:
         s = {**keadaan()["s"], **ubah}
         sql("update mk_hands set s = $j$" + json.dumps(s) + "$j$::jsonb, no = no + 20, catatan = '[]', batas = now() + interval '30 seconds'"); sql("update mk_rooms set versi = versi + 1")
     def samakan(hp, ket):  # yang tampil di tiap HP = keadaan server
+        for _ in range(30):
+            ok = banding(hp)
+            if all(ok): break
+            hp[0].wait_for_timeout(300)
+        cek(all(ok), ket + ": tangan dan jumlah di tiap HP sama dengan server")
+    def banding(hp):
         s = keadaan()["s"]; ok = []
         for i, pg in enumerate(hp):
             ada = pg.evaluate(f"()=>[...document.querySelectorAll('.{'gp-balok:not(.gp-hilang)' if GP else 'ck-kartu'}')].map(e=>+e.dataset.c).sort((a,b)=>a-b)"); ok.append(ada == sorted(s["tangan"][i]))
             jml = pg.evaluate(f"()=>[...document.querySelectorAll('.{A}-kursi')].map(e=>[+e.dataset.p,+e.querySelector('.{A}-jml span').textContent])"); ok += [x[1] == len(s["tangan"][(x[0] + i) % s["n"]]) for x in jml]
-        cek(all(ok), ket + ": tangan dan jumlah di tiap HP sama dengan server")
+        return ok
 
     with sync_playwright() as p:
         br = p.chromium.launch(channel="msedge")
@@ -103,7 +109,7 @@ try:
         a.reload(); a.wait_for_selector(f".{A}-meja", timeout=9000); cek(True, "muat ulang kembali ke meja yang sama")
 
         # hampir selesai: kursi 0 tinggal satu langkah
-        if GP: susun(batas=50, ronde=2, skor=[5, 40, 12, 9], tangan=[[8], [27, 26], [25], [24, 21]], rantai=[{"c": 1, "a": 0, "b": 1, "p": 1}], pertama=1, ujung=[0, 1], wajib=-1, giliran=0, keluar=[], kosong=[[], [], [], []], hasil=None, tamat=False)
+        if GP: susun(batas=50, ronde=2, skor=[5, 5, 12, 9], tangan=[[8], [27, 26], [25], [24, 21]], rantai=[{"c": 1, "a": 0, "b": 1, "p": 1}], pertama=1, ujung=[0, 1], wajib=-1, giliran=0, keluar=[], kosong=[[], [], [], []], hasil=None, tamat=False)
         else: susun(tangan=[[14, 15], [16, 30], [2, 3], [17, 18]], tumpuk=[50, 4, 45], buang=[], meja=[], gambar=-1, awal=0, antre=[0, 1, 2, 3], giliran=0, lewat=[], selesai=[], tamat=False)
         a.wait_for_timeout(2600); samakan(hp, "sesudah melompat")
         if not GP:  # 0 memimpin hati, 1 ikut, 2 harus nyangkul
@@ -127,7 +133,7 @@ try:
 
         # diam dua kali = dijalankan komputer, lalu kembali
         s = keadaan()["s"]; sql("update mk_seats set diam = 2 where seat = 1"); sql("update mk_rooms set versi = versi + 1"); b.wait_for_selector("#mk-hadir:not([hidden])", timeout=9000); a.wait_for_selector(".mk-pergi", timeout=9000); rapi(b, "8-kembali-320"); b.click("#mk-hadir"); b.wait_for_selector("#mk-hadir", state="hidden", timeout=9000); cek(True, "dijalankan komputer, lalu Aku kembali")
-        c.click("[data-ruang=keluar]"); c.click(".gm-dialog .btn.gold, dialog .btn.gold"); c.wait_for_selector("[data-aksi=mulai]", timeout=9000); a.wait_for_timeout(3000); cek(sql("select count(*)::int n from mk_seats where member_id is not null")[0]["n"] == 2, "keluar di tengah: kursinya diteruskan komputer")
+        c.click("[data-ruang=keluar]"); c.click(".gm-tanya .btn:not(.ghost)"); c.wait_for_selector("[data-aksi=mulai]", timeout=9000); a.wait_for_timeout(3000); cek(sql("select count(*)::int n from mk_seats where member_id is not null")[0]["n"] == 2, "keluar di tengah: kursinya diteruskan komputer")
         simpanan = a.evaluate("()=>Object.keys(localStorage).filter(k=>/simpan|rekor/.test(k))"); cek(not simpanan, f"online tidak menulis simpanan atau rekor {simpanan}")
         for x, nm in zip(hp, "abc"):
             g = [y for y in x.galat if "ERR_FAILED" not in y and "Failed to load resource" not in y]; cek(not g, f"HP {nm}: 0 galat {g[:3]}")

@@ -1,5 +1,5 @@
 // Uji main online Gaple dan Cangkulan (kolam/game-bersama/ruang-kartu.sql + batal-ruang-kartu.sql) di PGlite, tanpa database asli.
-// node --test _uji/test_ruang_kartu.mjs     SILANG=600 KOMPUTER=200 menambah jumlah permainan acak.
+// node --test _uji/test_ruang_kartu.mjs     SILANG=600 KOMPUTER=200 menambah jumlah permainan acak; BAGIAN=1/3 memecah uji silang ke beberapa proses.
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import { readFileSync } from "node:fs";
@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 const muat = createRequire(import.meta.url), GP = muat("../kolam/gaple/inti.js"), CG = muat("../kolam/cangkulan/inti.js");
 const baca = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const SILANG = +(process.env.SILANG || 45), KOMPUTER = +(process.env.KOMPUTER || 24), SQL = "kolam/game-bersama/ruang-kartu.sql", BATAL = "kolam/game-bersama/batal-ruang-kartu.sql";
+const [BKE, BDARI] = (process.env.BAGIAN || "1/1").split("/").map(Number), DARI = Math.floor(SILANG * (BKE - 1) / BDARI), SAMPAI = Math.floor(SILANG * BKE / BDARI);
 let db, M;
 
 const isi = async (sql, ...p) => (await db.query(sql, p)).rows;
@@ -52,8 +53,9 @@ const K_GP = ["n", "batas", "ronde", "skor", "tamat", "juara", "tangan", "keluar
 const K_CG = ["n", "tangan", "tumpuk", "buang", "meja", "gambar", "awal", "antre", "giliran", "lewat", "selesai", "putaran", "tamat"];
 test(`Gaple: uji silang ${SILANG} permainan acak dengan inti.js, langkah sah, alasan tolak, titik, ronde, komputer`, async () => {
   const hit = { langkah: 0, lewat: 0, macet: 0, habis: 0, ronde: 0, tolak: 0, pikir: 0, singkir: 0 };
-  for (let g = 0; g < SILANG; g++) {
-    const r = acak(700 + g), n = 2 + g % 3, ket = "gaple " + g; let s = GP.bagi(g + 1, n, { batas: g % 4 === 3 ? 0 : undefined });
+  for (let g = DARI; g < SAMPAI; g++) {
+    const r = acak(700 + g), n = 2 + g % 3, ket = "gaple " + g; let b = g + 1; if (g % 15 === 1) while (!(GP.bagi(b, n).wajib > 0)) b++; // bertiga dan 0-0 ikut dikeluarkan: jarang, jadi dicarikan
+    let s = GP.bagi(b, n, { batas: g % 4 === 3 ? 0 : undefined });
     const buka = (dasar, dek, mulai) => nilai("select mk__gp_buka($1, $2, $3)", dasar, dek, mulai), dek = (x) => x.tangan.flat().concat(x.keluar);
     let q = await buka({ n, batas: s.batas, ronde: 1, skor: s.skor, tamat: false, juara: [] }, dek(s), -1); if (s.wajib > 0) hit.singkir++;
     for (let i = 0; i < 900; i++) {
@@ -76,7 +78,7 @@ test(`Gaple: uji silang ${SILANG} permainan acak dengan inti.js, langkah sah, al
 });
 test(`Cangkulan: uji silang ${SILANG} permainan acak dengan inti.js, nyangkul, pungut, urutan habis, batas putaran, komputer`, async () => {
   const hit = { langkah: 0, cangkul: 0, gagalGali: 0, pungut: 0, habis: 0, tolak: 0, batas: 0 };
-  for (let g = 0; g < SILANG; g++) {
+  for (let g = DARI; g < SAMPAI; g++) {
     const r = acak(300 + g), n = 2 + g % 3, ket = "cangkulan " + g; let s = CG.bagi(g + 1, n);
     let q = await nilai("select mk__cg_buka($1, $2, $3)", s.tangan.flat().concat(s.tumpuk, s.meja[0].c), n, s.giliran);
     for (let i = 0; i < 2000; i++) {
@@ -181,7 +183,7 @@ for (const game of ["gaple", "cangkulan"]) test(game + ": tangan lawan, tumpukan
       for (let j = 0; j < n; j++) await cek(await lihat(M[j], r.id), j);
       const h = await meja(r.id); if (h.s.tamat) { selesai = true; break; } if (h.s.giliran < 0) { await lewatWaktu(r.id); continue; }
       const x = (h.s.giliran + 1) % n; await cek(await rpc(M[x], "mk_main", r.id, h.no, h.s.tangan[(x + 1) % n][0] ?? null, 1), x);
-      const k = await nilai("select mk__pikir($1, $2, $3)", game, h.s, h.s.giliran); await cek(await rpc(M[h.s.giliran], "mk_main", r.id, h.no, k?.[0] ?? null, k?.[1] ?? 1), h.s.giliran);
+      const k = await nilai("select mk__pikir($1, $2, $3)", game, h.s, h.s.giliran); await cek(await rpc(M[h.s.giliran], "mk_main", r.id, h.no, Number.isInteger(k?.[0]) ? k[0] : null, k?.[1] ?? 1), h.s.giliran);
     }
     console.log(game, n, "orang, jawaban diperiksa:", periksa); await db.exec("delete from mk_rooms");
   }

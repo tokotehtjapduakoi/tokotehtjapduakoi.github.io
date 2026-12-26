@@ -356,13 +356,13 @@ end $$;
 -- Lepaskan kursi. Dipanggil dengan baris ruang terkunci. Orang terakhir pergi = ruang dihapus; tuan rumah pergi = perannya pindah.
 create or replace function public.mk__lepas(p_room uuid, p_me uuid) returns void
 language plpgsql set search_path = public as $$
-declare s smallint; baru uuid;
+declare v_kursi smallint; baru uuid;
 begin
   if (select status from mk_rooms where id = p_room) = 'main' then
-    update mk_seats set member_id = null, diam = 0, reaksi_at = null where room_id = p_room and member_id = p_me returning seat into s;
-    update mk_hands h set batas = least(batas, now() + interval '1.3 seconds') where room_id = p_room and (h.s->>'giliran')::int = mk__lepas.s;
-  else delete from mk_seats where room_id = p_room and member_id = p_me returning seat into s; end if;
-  if s is null then return; end if;
+    update mk_seats set member_id = null, diam = 0, reaksi_at = null where room_id = p_room and member_id = p_me returning seat into v_kursi;
+    update mk_hands h set batas = least(batas, now() + interval '1.3 seconds') where room_id = p_room and (h.s->>'giliran')::int = v_kursi;
+  else delete from mk_seats where room_id = p_room and member_id = p_me returning seat into v_kursi; end if;
+  if v_kursi is null then return; end if;
   select member_id into baru from mk_seats where room_id = p_room and member_id is not null order by seat limit 1;
   if baru is null then delete from mk_rooms where id = p_room; return; end if;
   update mk_rooms set host = baru where id = p_room and host = p_me;
@@ -373,7 +373,7 @@ create or replace function public.mk__pindah(p_me uuid) returns void
 language plpgsql set search_path = public as $$
 declare r mk_rooms;
 begin
-  perform 1 from kk_members where user_id = p_me for update;   -- satu orang tidak bisa duduk di dua ruang lewat dua ketukan bersamaan
+  perform 1 from kk_members where user_id = p_me for no key update;   -- satu orang tidak bisa duduk di dua ruang lewat dua ketukan bersamaan
   for r in select x.* from mk_rooms x join mk_seats s on s.room_id = x.id where s.member_id = p_me for update of x loop
     if r.status = 'main' and r.updated_at > now() - interval '2 hours' then raise exception 'Kamu masih main % di ruang %. Kembali ke sana atau keluar dulu.', initcap(r.game), r.kode; end if;
     perform mk__lepas(r.id, p_me);
@@ -542,7 +542,7 @@ begin
   perform 1 from mk_rooms where id = p_ruang for update;
   update mk_seats set reaksi = p_nomor, reaksi_at = now() where room_id = p_ruang and member_id = me and (reaksi_at is null or reaksi_at < now() - interval '3 seconds');
   if not found then return false; end if;
-  perform mk__bump(p_ruang);
+  update mk_rooms set versi = versi + 1 where id = p_ruang;   -- updated_at sengaja tetap: mengobrol tidak menunda "Main lagi"
   return true;
 end $$;
 

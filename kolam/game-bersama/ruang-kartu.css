@@ -40,3 +40,5 @@
 @media (prefers-reduced-motion:reduce){.mk-balon{animation:none}}
 @media (max-width:359px){.mk-reaksi{grid-template-columns:repeat(2,minmax(0,1fr))}.mk-kode-besar{font-size:42px}}
 .gp-pintu{display:flex;gap:8px;justify-content:center}.gp-pintu .gp-svg{width:40px;height:80px}
+/* Gaple: nama ada di baris atas kursi, jadi hitungannya turun ke baris jumlah balok */
+body .gp-kursi[data-dtk]::before{top:26px;right:3px}

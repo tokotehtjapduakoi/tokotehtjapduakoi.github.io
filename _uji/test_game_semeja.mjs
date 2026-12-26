@@ -92,6 +92,6 @@ test("Gaple dan Cangkulan: semua punya nota = ya, satu tidak = tidak, bukan pema
     await sebagai("authenticated", M[0], "select mk_ruang_komputer($1, true)", v.ruang.id); await sebagai("authenticated", M[0], "select mk_ruang_mulai($1)", v.ruang.id);
     await nota(M[0]); assert.strictEqual(await semeja(M[0], v.ruang.kode, g), false); await nota(M[1]);
     for (const i of [0, 1]) assert.strictEqual(await semeja(M[i], v.ruang.kode, g), true, g);
-    assert.notStrictEqual(await semeja(M[2], v.ruang.kode, g), true);
+    await assert.rejects(semeja(M[2], v.ruang.kode, g), /Ruang tidak ditemukan/);
   }
 });

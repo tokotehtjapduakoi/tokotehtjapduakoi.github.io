@@ -57,7 +57,7 @@
     function terima(v) {
       if (v.ruang.status === "batal") return gagal("Ruangnya sudah ditutup, atau kursimu sudah dilepas.");
       if (V && V.ruang.id === v.ruang.id && v.ruang.versi < V.ruang.versi) return; // jawaban lama yang datang terlambat
-      if (!V || V.ruang.versi !== v.ruang.versi) ganti = Date.now();
+      if (!V || (V.ruang.versi !== v.ruang.versi && !(V.ruang.status === "selesai" && v.ruang.status === "selesai"))) ganti = Date.now(); // reaksi sesudah tamat tidak menunda "Main lagi"
       V = v; batas = v.meja && v.meja.sisa_ms != null ? Date.now() + v.meja.sisa_ms : 0;
       if (v.ruang.status === "lobi") segarLobi(); else keMeja(v);
     }
