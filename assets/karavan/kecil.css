@@ -15,6 +15,7 @@
 @media (prefers-color-scheme:dark){.k-kecil{background:#14251d;color:#F1E9D6;border-color:#08130e;box-shadow:4px 4px 0 #08130e}.k-isi h2{color:#E3C27A}}
 
 /* Kolam belum berisi: ajakan di atas air */
+.pond-wrap:has(.pond-sepi) .rip{display:none}
 .pond-sepi{position:absolute;inset:0;z-index:2;display:grid;align-content:center;justify-items:center;gap:6px;padding:12px 20px;text-align:center;color:#F6EFDF}
 .pond-sepi b{font:700 22px/1.15 Oswald,"Cadangan Judul",sans-serif}
 .pond-sepi span{font-size:15px;line-height:1.4;max-width:27ch;text-wrap:balance}
