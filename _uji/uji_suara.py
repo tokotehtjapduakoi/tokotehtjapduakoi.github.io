@@ -9,7 +9,7 @@ web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Diam, 
 INTIP = """window.main=[];const B=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(t,o,d){main.push([+o.toFixed(3),this.buffer.duration]);return B.apply(this,arguments)};
 const O=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(){main.push('nada');return O.apply(this,arguments)};"""
 LETAK = {"kartu": (.1, 1.6), "geser": (1.6, 2.7), "kocok": (2.7, 4), "keping": (4, 4.75), "aduk": (4.75, 5.4), "guncang": (5.4, 6.3), "lempar": (6.3, 7.65), "bagus": (7.65, 8.05), "salah": (8.05, 8.4)}
-GAME = {"cangkulan": "kartu", "jendral": "kartu", "solitaire": "kartu", "warna-kedai": "kartu", "pasangan": "kartu", "dam": "keping", "catur": "keping", "empat-sejajar": "keping", "balik-kartu": "keping", "lima-lampion": "keping", "gaple": "keping", "congklak": "keping", "ludo": "keping", "ular-tangga": "keping", "juragan-mahakam": "keping", "sudoku": None, "petak-kolam": None, "perang-kapal": None, "penyusup": None}
+GAME = {"mahjong4": "keping", "cangkulan": "kartu", "jendral": "kartu", "solitaire": "kartu", "warna-kedai": "kartu", "pasangan": "kartu", "dam": "keping", "catur": "keping", "empat-sejajar": "keping", "balik-kartu": "keping", "lima-lampion": "keping", "gaple": "keping", "congklak": "keping", "ludo": "keping", "ular-tangga": "keping", "juragan-mahakam": "keping", "sudoku": None, "petak-kolam": None, "perang-kapal": None, "penyusup": None}
 gagal = []
 def cek(ok, p):
     print("ok   " if ok else "GAGAL", p, flush=True)

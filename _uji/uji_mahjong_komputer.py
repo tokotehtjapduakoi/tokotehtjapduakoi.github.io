@@ -48,6 +48,7 @@ try:
         pg.on("console", lambda m: m.type == "error" and pg.galat.append(m.text)); pg.on("pageerror", lambda e: pg.galat.append(str(e)))
         pg.on("dialog", lambda d: d.accept())
         pg.goto(f"http://127.0.0.1:{PORT}/kolam/mahjong4/"); pg.wait_for_selector("#buat, #mulai, .aku", timeout=15000)
+        pg.evaluate("window.dengar=[];for(const k of ['tik','taruh','bagus','bagi','salah','menang','kalah']){const f=GameRangka.Bunyi[k];GameRangka.Bunyi[k]=function(){dengar.push(k);return f.apply(this,arguments)}}")
         return ctx, pg
 
     def rapi(pg, nama):
@@ -76,7 +77,8 @@ try:
             pg.wait_for_timeout(700); pg.locator(".tangan.bisa .u4").first.click(force=True); pg.wait_for_timeout(300)   # gambar ulang: ubin baru harus tetap terlihat
             u = pg.evaluate("""()=>{const a=[...document.querySelectorAll('.tangan.bisa .u4')],r=a.map(e=>e.getBoundingClientRect()),n=r.length-1;return {n:n+1,kanan:r[n].left>r[n-1].right,sejajar:Math.abs(r[n].bottom-r[n-1].bottom)<2,terang:getComputedStyle(a[n]).opacity}}""")
             cek(u == {"n": 14, "kanan": True, "sejajar": True, "terang": "1"}, f"{nama}: ubin baru terlihat di ujung kanan tangan {u}")
-            rapi(pg, f"{nama}-3-meja-awal")
+            b = pg.evaluate("dengar"); cek("bagi" in b and "tik" in b, f"{nama}: bunyi ubin dibagikan dan ubin dipilih {b}")
+            rapi(pg, f"{nama}-3-meja-awal"); pg.evaluate("dengar.length=0")
             mulai, buang = time.time(), 0
             while time.time() - mulai < (20 if l == 390 else 10):   # main lewat ketukan sungguhan, komputer jalan sendiri
                 if pg.locator(".hasil-tangan").count(): break
@@ -87,13 +89,16 @@ try:
                 pg.wait_for_timeout(250)
             n = sql("select coalesce(sum(cardinality(discards) + jsonb_array_length(melds)), 0)::int n from mh_hand_seats where seat > 0")[0]["n"]
             cek(n >= 3, f"{nama}: komputer jalan sendiri ({n} langkah, orang membuang {buang} kali dalam {time.time() - mulai:.0f} dtk)")
-            rapi(pg, f"{nama}-4-meja-jalan")
+            b = pg.evaluate("dengar"); cek(b.count("taruh") > buang and "salah" not in b, f"{nama}: bunyi buanganku dan buangan komputer {b}")
+            rapi(pg, f"{nama}-4-meja-jalan"); pg.evaluate("dengar.length=0")
             # komputer kursi 1 menang dari tembok
             sql("update mh_hand_seats set melds = '[]', concealed = array['k1','k2','k3','b4','b5','b6','d7','d8','d9','k5','k6','k7','w3','w3'] where seat = 1")
             sql("update mh_hands set phase = 'buang', turn = 1, last_draw = 'w3', kong_draw = false, claims = '{}', eligible = '{}', result = null, deadline = now() + interval '40 seconds'")
             sql("update mh_rooms set version = version + 1, updated_at = now()")
             pg.wait_for_selector(".hasil-tangan", timeout=8000); pg.wait_for_timeout(900)
             cek("si " in pg.inner_text(".hasil-tangan h2").lower(), f"{nama}: hasil menyebut komputer yang menang")
+            b = pg.evaluate("dengar"); cek("kalah" in b and "menang" not in b, f"{nama}: bunyi kalah {b}")
+            pg.click("#gm-bisu"); cek(pg.get_attribute("#gm-bisu", "aria-pressed") == "true" and pg.evaluate("GameRangka.Bunyi.bisu"), f"{nama}: tombol bisu jalan di meja")
             rapi(pg, f"{nama}-5-komputer-menang")
             pg.click("#keluar"); pg.wait_for_selector("#buat")
             cek(sql("select status from mh_rooms")[0]["status"] == "batal", f"{nama}: Akhiri room menutup room")

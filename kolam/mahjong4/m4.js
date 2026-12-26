@@ -18,6 +18,24 @@ const URL_ROOM=(()=>{try{return (new URLSearchParams(location.search).get("room"
 const gerak=(f,...a)=>{const g=window.Gerak;if(g&&g[f])g[f](...a)};
 const sudah=new Set(),sekali=k=>!sudah.has(k)&&!!sudah.add(k);
 let nanti=[];   // efek (konfeti, getar) yang dijalankan setelah HTML terpasang
+/* ---------- bunyi (game-bersama/rangka.js): beda keadaan lama dan baru dari server menentukan bunyinya ---------- */
+const bunyi=(f,...a)=>{const R=window.GameRangka,A=navigator.userActivation;if(R&&(!A||A.hasBeenActive))R.Bunyi[f](...a)};   // sebelum sentuhan pertama diam, supaya bunyi tidak menumpuk lalu keluar bersamaan
+const tombolBunyi=()=>window.GameRangka?GameRangka.tombolBisu("bisu"):"";
+let buangKu=false;   // buanganku sudah berbunyi saat diketuk
+const giliranKu=v=>v.hand.phase==="buang"&&v.seats.some(s=>s.me&&s.seat===v.hand.turn);
+const tawaran=v=>v.hand.phase==="klaim"&&(v.actions||[]).some(x=>x.a!=="buang")?[v.hand.wall_left,v.hand.discard_seat,v.hand.discard]+"":"";
+function suara(a,b){if(!a||!a.room||a.room.id!==b.room.id)return;
+  if(b.room.status==="selesai"){if(a.room.status!=="selesai")bunyi(b.seats.slice().sort((x,y)=>y.score-x.score)[0].me?"menang":"bagus");return}
+  if(b.room.status!=="main"||!b.hand)return;
+  if(!a.hand||a.room.hand_no!==b.room.hand_no){buangKu=false;bunyi("bagi",6,90);if(giliranKu(b))setTimeout(()=>bunyi("tik"),900);return}
+  const r=b.hand.phase==="selesai"&&b.hand.result;
+  if(r){if(a.hand.phase!=="selesai")bunyi(r.seri?"taruh":b.seats.some(s=>s.me&&s.seat===r.winner)?"menang":"kalah");return}
+  const naik=k=>b.seats.filter(s=>{const l=a.seats.find(x=>x.seat===s.seat);return l&&s[k].length>l[k].length}),dibuang=naik("discards");
+  if(naik("melds").length)bunyi("bagus");
+  else if(dibuang.some(s=>!s.me||!buangKu))bunyi("taruh");
+  if(dibuang.some(s=>s.me))buangKu=false;
+  if(tawaran(b)&&tawaran(b)!==tawaran(a))[220,360].forEach(t=>setTimeout(()=>bunyi("tik"),t));   // bisa pung/kong/chow/menang: dua ketukan
+  else if(giliranKu(b)&&!giliranKu(a))setTimeout(()=>bunyi("tik"),220)}
 async function rpc(fn,a){const {data,error}=await sb.rpc(fn,a||{});if(error)throw error;return data}
 
 /* ---------- ubin ---------- */
@@ -30,7 +48,7 @@ const kom=s=>s.bot?` <span class="small muted">· komputer</span>`:"";   // kurs
 
 /* ---------- data ---------- */
 function ambil(v){if(!v||v.same)return false;if(v.now)geser=Date.now()-new Date(v.now).getTime();
-  if(!V||!v.room||V.room.version!==v.room.version){pilih=null;pilihI=-1}V=v;return true}   // meja berubah: pilihan lama tidak berlaku
+  if(!V||!v.room||V.room.version!==v.room.version){pilih=null;pilihI=-1}if(v.room)suara(V,v);V=v;return true}   // meja berubah: pilihan lama tidak berlaku
 async function muatMe(){me=await rpc("mh_me")}
 async function segarkan(){if(!V||!V.room||!V.room.id)return;
   try{const v=await rpc("mh_state",{p_room:V.room.id,p_version:V.room.version});if(ambil(v))render()}
@@ -39,7 +57,8 @@ function mulaiPoll(){clearInterval(poll);poll=setInterval(()=>{if(!document.hidd
 async function bukaRoom(id){const v=await rpc("mh_state",{p_room:id,p_version:0});ambil(v);mulaiPoll();render()}
 async function aksi(a,t){if(busy||!V)return;busy=true;
   try{const v=await rpc("mh_act",{p_room:V.room.id,p_version:V.room.version,p:t?{a,t}:{a}});pilih=null;pilihI=-1;ambil(v);if(v.stale)toast("Meja baru saja berubah. Lihat lagi, lalu pilih.")}
-  catch(e){toast(errMsg(e));segarkan()}finally{busy=false;render()}}
+  catch(e){buangKu=false;bunyi("salah");toast(errMsg(e));segarkan()}finally{busy=false;render()}}
+const buang=t=>{if(busy)return;buangKu=true;bunyi("taruh");aksi("buang",t)};
 // Jangan render ulang sebelum fn jalan: isi kolom (kode, pilihan room) akan hilang.
 // Setelah render berikutnya, gulir ke kartu "Jadi tuan rumah".
 const keAtas=()=>setTimeout(()=>scrollTo({top:0,behavior:"smooth"}),0);
@@ -66,7 +85,7 @@ function vKredit(){const g=me.credit;if(!g||!g.locked||g.open)return "";
   return h}
 
 /* ---------- tampilan ---------- */
-const kepala=judul=>`<header class="top"><div class="brand"><a class="back" href="../?tab=game" aria-label="Kembali ke Kolam Koi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><div><span class="tjap">TJAP DUA KOI</span><h1>${judul}</h1></div></div></header>`;
+const kepala=judul=>`<header class="top"><div class="brand"><a class="back" href="../?tab=game" aria-label="Kembali ke Kolam Koi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><div><span class="tjap">TJAP DUA KOI</span><h1>${judul}</h1></div>${tombolBunyi()}</div></header>`;
 
 function vLobi(){const g=me.credit,bisa=!g||!g.locked||g.open;
   const masuk=`<section class="card"><h2>Diundang teman?</h2><p class="small muted">Isi kalau temanmu sudah membuat room dan memberimu kodenya. Tuan rumah tidak perlu mengisi ini.</p><label for="kode-room">Kode room<input id="kode-room" class="txt" autocomplete="off" autocapitalize="characters" maxlength="10" placeholder="R-XXXXX" value="${esc(URL_ROOM)}"></label><button type="button" class="btn" id="masuk"${busy?" disabled":""}>Masuk room</button></section>`;
@@ -109,7 +128,7 @@ function vMeja(){const r=V.room,h=V.hand,S=V.seats,aku=S.find(s=>s.me),lain=[];
   if(i0>=0)tangan.splice(i0,1);
   const giliranBaru=h.phase==="buang"&&h.turn===aku.seat&&sekali(kunci+"g"+h.wall_left);if(giliranBaru)nanti.push(()=>gerak("getar",[15,40,15]));
   const datang=ld&&i0>=0&&sekali(kunci+"d"+h.wall_left+ld);
-  return `<div class="meja-atas"><span>Angin ronde <b>${ANGIN[r.round_wind-1]}</b></span><span>Tangan <b>${r.hand_no}/${r.max_hands}</b></span><a href="cara-main.html" target="_blank" rel="noopener" class="small">Aturan</a></div>
+  return `<div class="meja-atas"><span>Angin ronde <b>${ANGIN[r.round_wind-1]}</b></span><span>Tangan <b>${r.hand_no}/${r.max_hands}</b></span><a href="cara-main.html" target="_blank" rel="noopener" class="small">Aturan</a>${tombolBunyi()}</div>
    ${lain.map(kursi).join("")}
    ${tengah}
    <section class="aku${h.turn===aku.seat?" giliran":""}${giliranBaru?" baru-giliran":""}"><div class="row"><b>${esc(aku.name)} <span class="small muted">${ANGIN[aku.wind-1]||""}${aku.seat===r.dealer?" · bandar":""}</span></b><span class="small">${aku.score} poin game</span></div>
@@ -160,11 +179,11 @@ function ikat(){const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
   on("ya-poin",()=>jalan(async()=>{await rpc("mj_unlock_points",{p_id:newId(),p_game:"mahjong4"});tanyaPoin=false;toast("1 room terbuka. Buat room sekarang.");await muatMe();keAtas()}));
   on("pakai-kode",()=>jalan(async()=>{const v=($("kode").value||"").trim();if(v.length<4)throw new Error("Ketik kode dari toko.");await rpc("mj_code_use",{p_code:v});toast("Kode diterima. Buat room sekarang.");await muatMe();keAtas()}));
   const q=$("qris");if(q)q.onerror=()=>{$("qris-box").innerHTML=`<p class="small bad">Gambar QRIS belum tersedia. Bayar di kasir.</p>`};
-  document.querySelectorAll(".tangan.bisa [data-t]").forEach(el=>{el.onclick=()=>{const t=el.dataset.t,i=+el.dataset.i;if(pilihI===i){if(Date.now()-pilihSaat<300)return;el.classList.add("terbang");window.MjEfek&&MjEfek.satu(el.getBoundingClientRect(),t);aksi("buang",t)}else{pilih=t;pilihI=i;pilihSaat=Date.now();render()}};
+  document.querySelectorAll(".tangan.bisa [data-t]").forEach(el=>{el.onclick=()=>{const t=el.dataset.t,i=+el.dataset.i;if(pilihI===i){if(Date.now()-pilihSaat<300)return;el.classList.add("terbang");window.MjEfek&&MjEfek.satu(el.getBoundingClientRect(),t);buang(t)}else{pilih=t;pilihI=i;pilihSaat=Date.now();bunyi("tik");render()}};
     el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();el.click()}}});
-  on("buang",()=>{const n=document.querySelector(".tangan .naik");if(n){n.classList.add("terbang");window.MjEfek&&MjEfek.satu(n.getBoundingClientRect(),pilih)}aksi("buang",pilih)});
+  on("buang",()=>{const n=document.querySelector(".tangan .naik");if(n){n.classList.add("terbang");window.MjEfek&&MjEfek.satu(n.getBoundingClientRect(),pilih)}buang(pilih)});
   // klaim pung/kong/chow/menang: percikan + koi dari ubin di tengah meja (tampilan saja; keputusan tetap di server)
-  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const tg=document.querySelector(".tengah .ubin, .tengah [data-t], .tengah svg");if(window.MjEfek&&tg&&b.dataset.a!=="lewat")MjEfek.satu(tg.getBoundingClientRect(),(V.hand&&V.hand.discard)||b.dataset.t||"",true);aksi(b.dataset.a,b.dataset.t||null)})}
+  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const tg=document.querySelector(".tengah .ubin, .tengah [data-t], .tengah svg");if(window.MjEfek&&tg&&b.dataset.a!=="lewat")MjEfek.satu(tg.getBoundingClientRect(),(V.hand&&V.hand.discard)||b.dataset.t||"",true);bunyi("tik");aksi(b.dataset.a,b.dataset.t||null)})}
 
 async function boot(){if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}
   sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-auth"},...(window.Gerak?{global:{fetch:Gerak.fetchBatas(20000)}}:{})}); // batas waktu jaringan: "Sinyal lemah, coba lagi."

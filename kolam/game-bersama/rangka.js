@@ -66,7 +66,7 @@
   /* Suara asli kartu, keping, dan dadu: satu berkas kecil (suara/buat.py mencetak ASLI: [mulai, lama] dalam detik), diambil sesudah sentuhan pertama.
      Belum siap, gagal diambil, atau game tanpa bahan di BAHAN = nada buatan kode seperti biasa. */
   var ASLI = {kartu:[[0.1,0.4],[0.6,0.4],[1.1,0.4]],geser:[[1.6,0.28],[1.98,0.28],[2.36,0.28]],kocok:[[2.74,1.2]],keping:[[4.04,0.124],[4.264,0.149],[4.513,0.181]],aduk:[[4.794,0.576]],guncang:[[5.47,0.8]],lempar:[[6.37,0.601],[7.071,0.52]],bagus:[[7.691,0.29]],salah:[[8.081,0.192]]};
-  var BAHAN = { cangkulan: "kartu", jendral: "kartu", solitaire: "kartu", kedai: "kartu", pasangan: "kartu", dam: "keping", catur: "keping", empat: "keping", balik: "keping", lima: "keping", gaple: "keping", congklak: "keping", ludo: "keping", ular: "keping", juragan: "keping" };
+  var BAHAN = { cangkulan: "kartu", jendral: "kartu", solitaire: "kartu", kedai: "kartu", pasangan: "kartu", dam: "keping", catur: "keping", empat: "keping", balik: "keping", lima: "keping", gaple: "keping", congklak: "keping", ludo: "keping", ular: "keping", juragan: "keping", mahjong: "keping" };
   var ALAMAT = doc.currentScript && new URL("suara/suara.m4a?v=1", doc.currentScript.src).href, rekaman = null, sibukAmbil = false, gagal = 0, urutan = 0;
   function bahan() { var m = /(?:^| )gm-([a-z]+)/.exec(doc.body.className); return m && BAHAN[m[1]]; }
   function ambilSuara() {
@@ -123,12 +123,13 @@
     bunyi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10z"/><path d="M16 9c1.5 1.6 1.5 4.4 0 6M18.6 6.5c3 3 3 8 0 11"/></svg>',
     bisu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l5 4V6L7 10z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>'
   };
+  function tombolBisu(kelas) { return '<button type="button" class="' + kelas + '" id="gm-bisu" aria-pressed="' + (bisu ? "true" : "false") + '" aria-label="' + (bisu ? "Nyalakan bunyi" : "Matikan bunyi") + '">' + (bisu ? IK.bisu : IK.bunyi) + '</button>'; }
   // judul: teks tetap dari kode (bukan dari pemain). balik: tautan kembali; "#" = ditangani halaman lewat #kembali.
   function kepala(judul, o) {
     o = o || {}; if (!o.balik) setTimeout(isiSisa, 0);
     return '<header class="top gm-top"><div class="brand"><a class="back" id="kembali" href="' + (o.balik || "../?tab=game") + '" aria-label="' + (o.label || "Kembali ke Kolam Koi") + '">' + IK.balik + '</a>' +
       '<div><span class="tjap">TJAP DUA KOI</span><h1>' + judul + '</h1></div>' +
-      '<button type="button" class="gm-bisu" id="gm-bisu" aria-pressed="' + (bisu ? "true" : "false") + '" aria-label="' + (bisu ? "Nyalakan bunyi" : "Matikan bunyi") + '">' + (bisu ? IK.bisu : IK.bunyi) + '</button></div></header>';
+      tombolBisu("gm-bisu") + '</div></header>';
   }
   doc.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("#gm-bisu"); if (!b) return;
@@ -234,6 +235,6 @@
   }
 
   tandaiRingan();
-  g.GameRangka = { paskan: paskan, HADIAH: HADIAH, ringan: ringan, muat: muat, simpan: simpan, hapus: hapus, catat: catat, gerbang: gerbang, juara: juara, Bunyi: Bunyi, kepala: kepala,
+  g.GameRangka = { paskan: paskan, HADIAH: HADIAH, ringan: ringan, muat: muat, simpan: simpan, hapus: hapus, catat: catat, gerbang: gerbang, juara: juara, Bunyi: Bunyi, tombolBisu: tombolBisu, kepala: kepala,
     umumkan: umumkan, tutorial: tutorial, tanya: tanya, rayakan: rayakan, el: el };
 })(window);
