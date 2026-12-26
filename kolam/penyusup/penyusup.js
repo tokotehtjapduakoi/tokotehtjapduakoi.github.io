@@ -304,7 +304,7 @@
     var r = el("section", "card py-cerita"); r.append(el("h2", "", "Yang sebenarnya terjadi")); var ol = el("ol"); r.append(ol);
     B.riwayat.forEach(function (h) { ceritaHari(h, B.peran).forEach(function (x) { var li = el("li", x[2] || ""); li.append(el("b", "", x[0]), el("p", "", titik(x[1]))); ol.append(li); }); }); if (!ol.children.length) ol.replaceWith(el("p", "", "Belum ada malam yang lewat."));
     isi.append(r); jeliTerbaik(isi, j);
-    if (menang) R.rayakan(c); else if (m.menang) R.Bunyi.kalah();
+    if (menang) R.rayakan(c); else if (m.menang) R.hibur(c);
     if (m.menang && !R.ringan() && !matchMedia("(prefers-reduced-motion: reduce)").matches) hujan(m.menang === "kedai");
   }
   function ceritaHari(h, peran) {
@@ -408,7 +408,7 @@
   window.addEventListener("popstate", function () { if (view === "lobi" || location.hash === "#main") return; if (latihanJalan()) { alamat(""); tanyaKeluar(); return; } yakin = false; lobi(); });
   window.addEventListener("pageshow", function (e) { if (e.persisted && view === "lobi") lobi(); });
 
-  var ON = window.PenyusupRuang.buat({ layar: layarRuang, main: dariServer, putus: function (ya) { var e = id("py-putus"); if (e) e.hidden = !ya; }, lobi: function () { history.back(); }, cangkir: cangkir, daftarPeran: daftarPeran, pesan: function (t) { pesan(t, true); } });
+  var ON = window.PenyusupRuang.buat({ layar: layarRuang, main: dariServer, putus: function (ya) { R.sinyal(id("py-putus"), ya); }, lobi: function () { history.back(); }, cangkir: cangkir, daftarPeran: daftarPeran, pesan: function (t) { pesan(t, true); } });
   // ?ruang=KODE: tautan ajakan, atau muat ulang saat di ruang.
   var undangan = ON.rapikan(new URLSearchParams(location.search).get("ruang"));
   if (location.hash === "#main" || undangan) { try { history.replaceState(null, "", location.pathname); } catch (e) {} }

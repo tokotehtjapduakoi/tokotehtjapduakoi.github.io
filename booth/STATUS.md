@@ -41,7 +41,7 @@ Modul di repo website yang sudah ada (JS murni + Supabase yang sama, GitHub Page
 - Kiosk perlu "Wajib tiket" dinyalakan supaya kode diminta. Tanpa itu booth tetap gratis.
 - Halaman QR `/booth/m/` dan layar hasil kiosk menampilkan ajakan "Mau booth seperti ini di acaramu?" ke
   kenari.dkandco.id (?dari=booth-koi).
-- Standing A5 dekat kasir: `booth/standing.html` (QR ke /menu/?dari=standing, harga booth dibaca dari menu publik, 4 langkah, ajakan Dua Kenari). Toko tidak punya QR di meja: pesan lewat standing ini atau link /menu/ di bio IG.
+- Standing A5 dekat kasir: `booth/standing.html` (QR ke /menu/?dari=standing, harga booth dibaca dari menu publik, 4 langkah, ajakan Dua Kenari). Desainnya lantai tegel kopitiam; pembuat QR bersama di `booth/qr-benda.js`. QR meja (meja mahjong, 10,4 cm, isi 2 per A4, ?dari=meja) ada di `booth/qr-meja.html`; selama belum dipasang di meja, pesan lewat standing ini atau link /menu/ di bio IG.
 - Uji: `test_booth.py::test_tiket_dari_nota_kasir` (CI); dicoba juga di PGlite lokal (12 cek lulus).
 
 ## Cetak struk ke printer thermal Bluetooth 80 mm (2026-12-02, branch `claude/booth-menu`)
