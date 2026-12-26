@@ -293,7 +293,7 @@
   // Layar gagal main online. jenis: "putus" | "batal" | lainnya. kode = ruang yang tadi dituju, supaya bisa dicoba lagi. idTeks diisi pemanggil lewat textContent.
   function kendala(idTeks, jenis, kode) {
     var putus = jenis === "putus", ulang = putus ? '<button type="button" class="btn gold" ' + (kode ? 'data-ruang="kembali" data-kode="' + String(kode).replace(/[^A-Z0-9]/g, "") + '"' : 'data-ruang="pilih"') + ">Coba lagi</button>" : "";
-    return '<div class="gm-nyasar" aria-hidden="true"></div><h2>' + (putus ? "Sinyalnya hilang sebentar" : jenis === "batal" ? "Ruangnya sudah tutup" : "Main online") + '</h2><p id="' + idTeks + '" role="alert"></p>' + ulang +
+    return '<div class="gm-nyasar" aria-hidden="true"></div><h2>' + (putus ? "Sinyalnya hilang sebentar" : jenis === "batal" ? "Kamu sudah di luar ruang" : "Main online") + '</h2><p id="' + idTeks + '" role="alert"></p>' + ulang +
       (putus && !kode ? "" : '<button type="button" class="btn ' + (putus ? "ghost sm" : "gold") + '" data-ruang="pilih">Buat ruang atau masuk kode lain</button>') + '<button type="button" class="btn ghost sm" data-aksi="lobi">Kembali</button>';
   }
 

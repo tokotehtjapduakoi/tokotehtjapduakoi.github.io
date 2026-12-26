@@ -204,8 +204,8 @@
 .gm-tanya-teks{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:14px}
 .gm-tanya-teks::before{content:""}
 
-.gm-lobi .gm-kode{display:flex;justify-content:center;gap:7px;padding:4px 0 6px;border:0;background:none;letter-spacing:0;line-height:1;white-space:nowrap}
-.gm-kode span{flex:0 1 56px;padding:11px 0 12px;border:2.5px solid #1F2A25;border-radius:11px;background:#FFFDF7;color:#1F2A25;font-size:clamp(34px,11vw,44px);box-shadow:0 4px 0 #C9A24B,0 6px 0 #1F2A25;rotate:calc((var(--i) - 2)*1.4deg);animation:gm-kode-datang .42s var(--gm-keluar) calc(var(--i)*55ms) backwards}
+.gm-lobi .gm-kode{text-align:center;padding:4px 0 6px;border:0;background:none;letter-spacing:0;line-height:1;white-space:nowrap}
+.gm-kode span{display:inline-block;width:min(56px,17%);margin:0 3.5px;padding:11px 0 12px;border:2.5px solid #1F2A25;border-radius:11px;background:#FFFDF7;color:#1F2A25;font-size:clamp(34px,11vw,44px);box-shadow:0 4px 0 #C9A24B,0 6px 0 #1F2A25;rotate:calc((var(--i) - 2)*1.4deg);animation:gm-kode-datang .42s var(--gm-keluar) calc(var(--i)*55ms) backwards}
 .gm-kode.gm-lompat span{animation:gm-kode-lompat .4s ease calc(var(--i)*45ms)}
 @keyframes gm-kode-datang{from{opacity:0;transform:translateY(-22px) rotateX(70deg)}}
 @keyframes gm-kode-lompat{40%{transform:translateY(-10px)}}
@@ -226,6 +226,7 @@
 .gm-meja-tunggu>li i{display:grid;place-items:center;width:52px;height:52px;margin-top:5px;border:2.5px solid #1F2A25;border-radius:50%;background:#C9A24B;color:#1F2A25;font:700 24px/1 var(--f-display)}
 .gm-meja-tunggu>li:nth-child(n+3) i{order:-3;margin:0 0 4px}
 .gm-meja-tunggu[data-orang="3"]>li:nth-child(3){grid-column:1 / -1}
+.gm-meja-tunggu[data-orang="3"]>li:nth-child(3)::after{margin-left:-50px!important}
 .gm-meja-tunggu>li.gm-mesin i{background:#1E7A4C url(../../assets/adegan/kucing-duduk.svg) 36% 8%/74px no-repeat}
 .gm-meja-tunggu>li[class$="-kosong"] i{border:2.5px dashed #C9A24B;background:none;animation:gm-tunggu 2.2s ease-in-out infinite alternate}
 .gm-lobi .gm-meja-tunggu>li[class$="-kosong"] b{color:#D9E4D8}
@@ -247,4 +248,4 @@
 .gm-nyasar{height:clamp(150px,30svh,230px);border:var(--garis);border-radius:var(--radius);background:#0A3323 url(../../assets/adegan/nyasar.svg) center bottom/cover no-repeat}
 .gm-ringan :is(.gm-hibur i,.gm-hibur p,.gm-kode span,.gm-meja-tunggu i,.gm-meja-tunggu li::after){animation:none}
 @media (prefers-reduced-motion:reduce){.gm-hibur :is(i,p),.gm-kode span,.gm-kode.gm-lompat span,.gm-geleng,.gm-meja-tunggu>li i,.gm-meja-tunggu>li::after,[class$="-putus"],[class$="-putus"]::before{animation:none!important}}
-@media (max-width:359px){.gm-kode span{flex-basis:50px}.gm-hibur{grid-template-columns:68px minmax(0,1fr)}}
+@media (max-width:359px){.gm-hibur{grid-template-columns:68px minmax(0,1fr)}}

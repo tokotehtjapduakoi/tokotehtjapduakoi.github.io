@@ -88,7 +88,7 @@
     function gagal(teks, jenis, kode) {
       tutup();
       layar(R.kendala("mk-gagal", jenis, kode));
-      id("mk-gagal").textContent = teks;
+      id("mk-gagal").textContent = jenis === "putus" ? "Cek sinyal HP-mu, lalu coba lagi." : teks;
     }
     function layarTamu(kode) {
       if (kode) R.simpan(K_UNDANG, { kode: kode, t: Date.now() });
