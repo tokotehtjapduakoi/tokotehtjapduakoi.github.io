@@ -82,3 +82,31 @@ test("nota thermal pas lebar kertas dan lengkap", () => {
   assert.ok(!C.teks({ ...NOTA, uji: true }, 58).includes("[QR]"), "nota uji tanpa QR klaim");
   assert.ok(C.teks({ ...NOTA, ulang: true }, 58).join().includes("CETAK ULANG"));
 });
+
+// ---------- QR lampion: satu gambar untuk struk (hitam pekat) dan layar (berwarna) ----------
+const TAUT = K.urlNota("AB12CD34EF"), qrAsli = () => { const q = qrcode(0, "M"); q.addData(TAUT); q.make(); return q; };
+test("QR lampion: tiap titik di tengah kotak sama dengan QR asli, ruang kosong 4 kotak", () => {
+  const q = qrAsli(), n = q.getModuleCount();
+  for (const polos of [false, true]) for (const s of [3, 6, 7]) {
+    const g = K.qrTitik(TAUT, s, polos), hitam = (kx, ky) => g.hitam(Math.floor(g.kiri + (kx + .5) * s), Math.floor(g.atas + (ky + .5) * s));
+    for (let r = -4; r < n + 4; r++) for (let k = -4; k < n + 4; k++) {
+      // pojok lampion membulat: 4 kotak di sudut luar bukan bagian ruang kosong yang dibaca pemindai
+      if ((r < 0 || r >= n) && (k < 0 || k >= n)) continue;
+      assert.equal(hitam(k, r), r >= 0 && k >= 0 && r < n && k < n && q.isDark(r, k), `${polos} ${s} baris ${r} kolom ${k}`);
+    }
+  }
+});
+test("QR lampion di struk: muat 58 mm, titik tidak mengecil, struk ringkas tanpa lampion", () => {
+  const b = [...C.escpos({ ...NOTA, urlKlaim: TAUT }, 58)], i = b.findIndex((x, j) => x === 0x1d && b[j + 1] === 0x76 && b[j + 2] === 0x30); // blok GS v 0
+  const n = qrAsli().getModuleCount(), penuh = K.qrTitik(TAUT, 6), pendek = K.qrTitik(TAUT, 6, true);
+  assert.equal(b[i + 4] + b[i + 5] * 256, 48);
+  assert.equal(b[i + 6] + b[i + 7] * 256, penuh.h, "dicetak 6 titik per kotak");
+  assert.ok(penuh.w <= 384 && pendek.h === (n + 8) * 6 && pendek.h < penuh.h);
+  const qr = (o) => C.blok({ ...NOTA, urlKlaim: TAUT }, 58, o).find((x) => x.qr);
+  assert.ok(!qr({}).polos && qr({ ringkas: true }).polos);
+});
+test("QR layar Lunas: berwarna, dasar terang, punya nama untuk pembaca layar", () => {
+  const v = K.qrSvg(TAUT);
+  assert.match(v, /^<svg [^>]*role="img"[^>]*aria-label="QR nota dan kartu koi"/);
+  assert.ok(v.includes("#7A1F2B") && v.includes("#C9A24B") && !/NaN|undefined/.test(v));
+});
