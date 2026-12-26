@@ -327,7 +327,10 @@ html:not(.gm-ringan) .gm-ef-pendar .jm-kursi.jm-aktif{animation:gm-ef-pendar 1s 
 .jm-lapis2d svg{display:block;width:100%;height:100%;font-family:var(--f-display)}
 .jm-2d .jm-sungai,.jm-2d .jm-riak,.jm-2d .jm-lampion,.jm-2d .jm-tanda,.jm-2d .jm-lapak,.jm-2d .jm-ombak{display:none}
 .jm-2d .jm-henti{margin:0;display:block;border-radius:5px}
-.jm-2d .jm-tutup::after{content:none}
+/* daerah ketuk melebar ke luar dan ke tengah papan, tidak pernah ke petak sebelah: di HP kecil petaknya hanya 36 x 33 px */
+.jm-2d .jm-henti::after{content:"";position:absolute;inset:-11px 0;width:auto;height:auto;margin:0;border:0;border-radius:0;background:none}
+.jm-2d :is(.jm-s1,.jm-s3)::after{inset:0 -11px}
+.jm-2d .jm-sudut::after{content:none}
 .jm-2d .jm-tuju{box-shadow:inset 0 0 0 3px #FFE845,0 0 0 2px #2B1A12}
 .jm-2d .jm-tuju::before{inset:-1px;border-radius:6px;border-color:#FFE845;animation-name:jm-tuju2}
 @keyframes jm-tuju2{from{transform:scale(1);opacity:1}to{transform:scale(1.3);opacity:0}}

@@ -153,13 +153,13 @@
     var a = urutTangan(tangan || G.s.tangan[0]), L = elTangan.clientWidth, kw = parseFloat(getComputedStyle(elTangan).getPropertyValue("--kw")), kt = kw * 1.4, n = a.length;
     var muat = Math.max(2, Math.floor((L - kw) / 27) + 1), baris = Math.max(1, Math.ceil(n / muat)), per = Math.ceil(n / baris), aktifEl = document.activeElement;
     Object.keys(elK).forEach(function (c) { if (a.indexOf(+c) < 0) { elK[c].remove(); delete elK[c]; } });
-    elTangan.style.height = Math.ceil(16 + kt + (baris - 1) * kt * .66) + "px";
+    var antar = Math.max(kt * .72, 66); elTangan.style.height = Math.ceil(30 + kt + (baris - 1) * antar) + "px"; // 66 = sudut kartu 40 + kartu terpilih naik 22 + bingkai
     a.forEach(function (c, i) {
       var e = elK[c];
       if (!e) { e = elK[c] = R.el("button", "ck-kartu"); e.type = "button"; e.dataset.c = c; e.innerHTML = '<span class="ck-dalam">' + muka(c) + "</span>"; e.setAttribute("aria-label", namaKartu(c)); }
       if (elTangan.children[i] !== e) elTangan.insertBefore(e, elTangan.children[i] || null);
       var b = Math.floor(i / per), k = i % per, m = Math.min(per, n - b * per), langkah = Math.min(kw * .86, m > 1 ? (L - kw) / (m - 1) : 0), x = (L - kw - langkah * (m - 1)) / 2 + k * langkah;
-      e.style.transform = "translate(" + x.toFixed(1) + "px," + (14 + b * kt * .66).toFixed(1) + "px) rotate(" + ((k - (m - 1) / 2) * .5).toFixed(2) + "deg)"; e.style.zIndex = i + 1;
+      e.style.transform = "translate(" + x.toFixed(1) + "px," + (26 + b * antar).toFixed(1) + "px) rotate(" + ((k - (m - 1) / 2) * .5).toFixed(2) + "deg)"; e.style.zIndex = i + 1;
     });
     if (aktifEl && aktifEl !== document.activeElement && aktifEl.isConnected) aktifEl.focus({ preventScroll: true });
   }
@@ -167,8 +167,8 @@
   function segarTangan() {
     var aku = giliranku(), bisa = I.semuaLangkah(G.s, 0), b = id("ck-utama"), gali = aku && !bisa.length, siap = aku && bisa.indexOf(pilih) >= 0;
     Object.keys(elK).forEach(function (c) {
-      var e = elK[c], naik = +c === pilih, redup = aku && bisa.indexOf(+c) < 0;
-      e.classList.toggle("ck-naik", naik); e.classList.toggle("ck-redup", redup); e.setAttribute("aria-pressed", naik ? "true" : "false"); e.setAttribute("aria-label", namaKartu(+c) + (redup ? ", tidak bisa dipakai sekarang" : ""));
+      var e = elK[c], naik = +c === pilih, cocok = aku && bisa.indexOf(+c) >= 0;
+      e.classList.toggle("ck-naik", naik); e.classList.toggle("ck-bisa", cocok && !naik); e.setAttribute("aria-pressed", naik ? "true" : "false"); e.setAttribute("aria-label", namaKartu(+c) + (aku && !cocok ? ", tidak bisa dipakai sekarang" : ""));
     });
     b.innerHTML = gali ? (G.s.tumpuk.length ? pakai("pacul", "") + "<span>Cangkul!</span>" : "<span>Lewat</span>") : "<span>Keluarkan</span>";
     b.classList.toggle("ck-gali", gali); b.classList.toggle("ck-siap", siap); b.classList.toggle("ck-belum", !gali && !siap); // tetap bisa ditekan: alasannya dijelaskan
@@ -351,8 +351,8 @@
   function tutup(x, y) { return '<rect class="tu-tutup" x="' + x + '" y="' + y + '" width="46" height="66" rx="6"/>'; }
   var gbr = function (isi) { return '<svg viewBox="0 0 320 180" aria-hidden="true">' + isi + "</svg>"; }, panahT = function (x, y) { return '<path class="tu-panah" d="M' + x + " " + y + 'h26m-9-8l9 8-9 8"/>'; };
   var A = I.CONFIG, TUTOR = [
-    { judul: "Ikuti gambarnya", teks: (A.pembuka === "tumpukan" ? "Satu kartu dibuka di meja. " : "") + "Kalau yang keluar hati, semua wajib mengeluarkan hati. Kartumu yang tidak cocok meredup.",
-      gambar: gbr(mini(48, 57, 1, 5) + panahT(108, 90) + mini(152, 57, 1, 8, "tu-naik") + mini(202, 57, 3, 3, "tu-redup") + mini(252, 57, 0, 9, "tu-redup")) },
+    { judul: "Ikuti gambarnya", teks: (A.pembuka === "tumpukan" ? "Satu kartu dibuka di meja. " : "") + "Kalau yang keluar hati, semua wajib mengeluarkan hati. Kartumu yang cocok terangkat.",
+      gambar: gbr(mini(48, 57, 1, 5) + panahT(108, 90) + mini(152, 41, 1, 8, "tu-naik") + mini(202, 57, 3, 3) + mini(252, 57, 0, 9)) },
     { judul: "Tidak punya? Nyangkul", teks: "Tekan Cangkul! Kartu diambil dari tumpukan satu per satu sampai dapat gambar yang diminta. Yang terambil semua masuk ke tanganmu.",
       gambar: gbr(tutup(44, 60) + tutup(40, 56) + tutup(36, 52) + '<use href="#ck-pacul" x="60" y="18" width="76" height="76"/>' + panahT(134, 100) + mini(176, 57, 0, 3) + mini(206, 57, 3, 6) + mini(236, 57, 1, 2)) },
     { judul: "Tertinggi memimpin", teks: "Kartu tertinggi pada gambar itu menang putaran, dan pemiliknya bebas memilih gambar berikutnya. " + (A.asTinggi ? "As paling tinggi, 2 paling rendah." : "Raja paling tinggi, As paling rendah."),

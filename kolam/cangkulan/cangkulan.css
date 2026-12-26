@@ -124,11 +124,11 @@
 @keyframes ck-goyang{30%{transform:rotate(-1.2deg) scale(1.02)}70%{transform:rotate(1.2deg) scale(1.02)}}
 .ck-kartu{position:absolute;left:0;top:0;width:var(--kw);height:calc(var(--kw)*1.4);margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .28s var(--gm-keluar)}
 .ck-dalam{position:absolute;inset:0;display:block;transition:transform .16s var(--gm-keluar)}
-.ck-naik .ck-dalam{transform:translateY(-13px)}
+/* giliranmu: semua kartu tetap putih, yang bisa dipakai terangkat; yang dipilih naik lagi dan berbingkai emas (sama dengan Jendral) */
+.ck-bisa .ck-dalam{transform:translateY(-16px)}
+.ck-bisa .ck-muka{box-shadow:0 3px 0 rgb(0 0 0 / .35)}
+.ck-naik .ck-dalam{transform:translateY(-22px)}
 .ck-naik .ck-muka{box-shadow:0 0 0 3px var(--ck-emas),0 3px 0 rgb(0 0 0 / .35)}
-.ck-redup .ck-muka{background:#B9B7AC}
-.ck-redup .gk-seni{opacity:.4}.ck-redup .ck-muka:not(.ck-wajah)::before{opacity:var(--gk-cor,.18)}.ck-redup .ck-sudut{background:var(--gk-tabr,none);box-shadow:none}
-.ck-redup .ck-muka.ck-h{color:#8C1D24}
 .ck-sorot .ck-muka::after{content:"";position:absolute;inset:-3px;border:3px solid var(--ck-emas);border-radius:8px;animation:ck-kedip .5s ease-in-out 6 alternate}
 @keyframes ck-kedip{to{opacity:.25}}
 .ck-geleng .ck-dalam{animation:ck-geleng .32s ease-in-out}
@@ -136,7 +136,7 @@
 .ck-bagi .ck-dalam{animation:ck-bagi .4s var(--gm-keluar) calc(.15s + var(--i)*.09s) backwards}
 @keyframes ck-bagi{from{opacity:0;transform:translateY(-230px) rotate(-30deg) scale(.6)}}
 .ck-datang .ck-dalam{animation:ck-datang .44s cubic-bezier(.3,.6,.3,1) both}
-@keyframes ck-datang{0%{transform:translate(var(--dx),var(--dy)) rotate(-25deg) scale(.7)}70%{transform:translateY(-14px) rotate(5deg) scale(1.14)}100%{transform:none}}
+@keyframes ck-datang{0%{transform:translate(var(--dx),var(--dy)) rotate(-25deg) scale(.7)}70%{transform:translateY(-14px) rotate(5deg) scale(1.14)}}
 .ck-kartu:focus-visible{outline:none}
 .ck-kartu:focus-visible .ck-muka{outline:3px solid var(--r);outline-offset:1px}
 .ck-sisi .gm-alat{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -160,7 +160,6 @@
 /* gambar tutorial */
 .gm-tutor-gambar .tu-muka{fill:#FFFDF7;stroke:#1F2A25;stroke-width:2}
 .gm-tutor-gambar .tu-m{fill:#1F2A25}.gm-tutor-gambar .tu-h{fill:#B3262E}
-.gm-tutor-gambar .tu-redup{opacity:.45}
 .gm-tutor-gambar .tu-naik .tu-muka{stroke:var(--emas-tua);stroke-width:4}
 .gm-tutor-gambar .tu-tutup{fill:#08301F;stroke:#C9A24B;stroke-width:3}
 .gm-tutor-gambar text{font:700 21px var(--f-display)}
