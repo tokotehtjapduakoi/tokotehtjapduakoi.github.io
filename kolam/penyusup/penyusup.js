@@ -397,8 +397,15 @@
   document.addEventListener("click", function (e) { if (tekan(e) && e.detail === 0) { bukaIntip(); var t = sesi; setTimeout(function () { if (t === sesi) tutupIntip(); }, 4000); } });
   document.addEventListener("contextmenu", function (e) { if (tekan(e) || mengintip) e.preventDefault(); });
   document.addEventListener("visibilitychange", function () { if (document.hidden) tutupIntip(); }); window.addEventListener("blur", tutupIntip);
-  document.addEventListener("click", function (e) { var k = e.target.closest && e.target.closest("#kembali"); if (!k || view === "lobi") return; e.preventDefault(); history.back(); });
-  window.addEventListener("popstate", function () { if (view !== "lobi" && location.hash !== "#main") lobi(); });
+  document.addEventListener("click", function (e) { var k = e.target.closest && e.target.closest("#kembali"); if (!k || view === "lobi") return; e.preventDefault(); if (latihanJalan()) tanyaKeluar(); else history.back(); });
+  // Latihan tidak disimpan, jadi keluar di tengah jalan ditanya dulu, juga lewat tombol kembali HP.
+  var bertanya = false, yakin = false;
+  function latihanJalan() { return !yakin && !!sumber && !!sumber.latihan && !!V && V.main.fase !== "tamat"; }
+  function tanyaKeluar() {
+    if (bertanya) return; bertanya = true;
+    R.tanya("Keluar dari latihan? Permainan ini tidak disimpan.", "Keluar", "Lanjut main").then(function (ya) { bertanya = false; if (ya && view !== "lobi") { yakin = true; history.back(); } });
+  }
+  window.addEventListener("popstate", function () { if (view === "lobi" || location.hash === "#main") return; if (latihanJalan()) { alamat(""); tanyaKeluar(); return; } yakin = false; lobi(); });
   window.addEventListener("pageshow", function (e) { if (e.persisted && view === "lobi") lobi(); });
 
   var ON = window.PenyusupRuang.buat({ layar: layarRuang, main: dariServer, putus: function (ya) { var e = id("py-putus"); if (e) e.hidden = !ya; }, lobi: function () { history.back(); }, cangkir: cangkir, daftarPeran: daftarPeran, pesan: function (t) { pesan(t, true); } });
