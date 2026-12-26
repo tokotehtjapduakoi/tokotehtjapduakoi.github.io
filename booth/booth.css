@@ -981,3 +981,36 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 @media (orientation:portrait){.kisi-jepret.enam{grid-template-columns:1fr 1fr}.kisi-jepret.enam .kipas,.kisi-jepret.enam .kipas.h{--t:13dvh}}
 .pilih-ukuran .k-st{width:15px}.pilih-ukuran .k-st+.k-st{margin-left:-9px} /* 1 strip / 2 strip */
 @media (orientation:landscape){.app[data-kertas="st"] .kisi-produk.berukuran .kipas{--t:17dvh}} /* dua baris pilihan: tombol tidak menyentuh kartu */
+
+/* Jendela Tangan (add-on, pemilik 26 Des 2026) */
+.tambah-jendela{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px;width:100%;max-width:980px;margin:14px 0 0;padding:10px 96px 10px 12px;text-align:left;font:inherit;color:var(--krem);cursor:pointer;border-radius:18px;border:1.5px solid var(--emas-redup);background:#12402c}
+.tambah-jendela img{display:block;width:132px;height:88px;object-fit:cover;border-radius:8px}.tambah-jendela .isi{display:grid;gap:3px}.tambah-jendela .isi>span{font:600 22px var(--f-judul)}.tambah-jendela small{font-size:16px;line-height:1.35;color:rgba(246,239,223,.88)}.tambah-jendela b{font:700 26px Oswald,sans-serif;color:var(--emas)}
+.tambah-jendela .saklar{top:50%;translate:0 -50%;right:18px}.tambah-jendela[aria-checked=true]{border-color:var(--emas);background:#1d4a2e;box-shadow:0 0 0 2px var(--emas)}.tambah-jendela:focus-visible{outline:3px solid var(--emas);outline-offset:3px}
+.kisi-produk:has(+.tambah-jendela){margin-bottom:0}.tambah-jendela+.baris{margin-top:14px}
+.bidik #jcv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;z-index:1}.bidik:has(#jcv) .lebar-kam{z-index:2}.layar-kamera .bidik:has(#jcv) #beku{z-index:3}
+.j-kata{position:absolute;z-index:2;left:16px;right:16px;margin:0 auto;width:fit-content;max-width:min(720px,calc(100% - 32px));padding:10px 20px;border-radius:14px;background:rgba(8,48,31,.92);color:var(--krem);font:600 22px/1.3 var(--f-isi,system-ui);text-align:center;text-wrap:balance}.j-kata:empty{display:none}
+.layar-kamera:has(.puas) .j-kata{display:none}
+.jendela-panel .chips{gap:8px;justify-content:center;align-items:center}.jendela-panel .chip{min-height:48px;padding:0 16px;font-size:17px}.jendela-panel .chip.on{background:var(--krem);color:var(--malam)}.jendela-panel .chip:disabled{opacity:.5}
+.j-banyak b{color:var(--krem);font:600 18px var(--f-isi,system-ui)}.j-banyak .chip{min-width:48px;padding:0 10px;font-size:20px;font-weight:700}
+.j-isi{display:flex;flex-wrap:wrap;gap:8px 22px;justify-content:center}
+.j-filter .chip{display:grid;justify-items:center;gap:4px;padding:6px 8px;border-radius:12px;font-size:15px}.j-filter canvas{display:block;width:84px;height:63px;border-radius:6px;background:#0008}
+.layar-kamera:has(.jendela-panel) .kamera-petunjuk{display:none}
+/* tegak: panel di bawah kamera */
+@media (orientation:portrait),(max-width:899px){.layar-kamera .jendela-panel{flex-direction:column;align-items:center;gap:10px;flex-wrap:nowrap}
+  .layar-kamera:has(.jendela-panel) .bidik{top:84px;translate:-50% 0;width:min(calc(100vw - 32px),calc((100dvh - 552px) * var(--rasio,1)))}
+  .layar-kamera:has(.jendela-panel) .j-kata{bottom:calc(388px + env(safe-area-inset-bottom))}}
+@media (max-width:640px){.jendela-panel .chip{padding:0 11px;font-size:15px}.j-banyak b{width:100%;text-align:center;font-size:16px}.j-banyak .chip{min-width:42px;padding:0;min-height:44px}.jendela-panel .chips{gap:5px}.j-filter .chip{padding:4px;font-size:13px}.j-filter canvas{width:58px;height:44px}.j-kata{font-size:18px;padding:8px 14px}
+  .tambah-jendela{grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:10px 84px 10px 10px}.tambah-jendela img{width:78px;height:64px;grid-row:1/3}.tambah-jendela .isi>span{font-size:18px}.tambah-jendela small{display:none}.tambah-jendela b{grid-column:2;font-size:20px}
+  .layar-kamera:has(.jendela-panel) .bidik{width:min(calc(100vw - 24px),calc((100dvh - 540px) * var(--rasio,1)))}}
+/* rebah: panel di kanan, kamera setinggi layar */
+@media (orientation:landscape) and (min-width:900px){.layar-kamera .jendela-panel{left:auto;right:16px;top:84px;bottom:auto;width:296px;flex-direction:column;flex-wrap:nowrap;gap:16px}
+  .jendela-panel .chips,.j-isi{justify-content:flex-start}.j-banyak b{width:100%}.j-filter{display:grid;grid-template-columns:1fr 1fr}.j-filter .chip:last-child{grid-column:1/-1}.j-filter canvas{width:104px;height:78px}
+  .layar-kamera:has(.jendela-panel) .bidik{top:84px;translate:-50% 0;left:calc((100vw - 328px)/2);width:min(calc(100vw - 368px),calc((100dvh - 250px) * var(--rasio,1)))}
+  .layar-kamera:has(.jendela-panel) .j-kata{right:328px;bottom:calc(100px + env(safe-area-inset-bottom))}
+  .layar-kamera:has(.jendela-panel) .kamera-bawah{padding-top:0;padding-bottom:calc(10px + env(safe-area-inset-bottom));right:312px}.layar-kamera:has(.jendela-panel) .tombol-jepret{width:76px;height:76px}}
+@media (orientation:landscape) and (min-width:641px){.kisi-produk.berukuran:has(+.tambah-jendela) .contoh{height:clamp(84px,calc(100dvh - 700px),250px)}.app .kisi-produk.berukuran:has(+.tambah-jendela) .kipas{--t:clamp(70px,calc((100dvh - 640px)*.75),24dvh)}.app[data-kertas="st"] .kisi-produk.berukuran:has(+.tambah-jendela) .kipas{--t:clamp(64px,calc((100dvh - 720px)*.8),17dvh)}
+  .kisi-produk.berukuran:has(+.tambah-jendela) .kartu-produk{padding-block:10px 12px}.tambah-jendela{margin-top:10px;padding-block:7px}.tambah-jendela img{width:108px;height:72px}}
+/* rebah: angka hitung mundur di kolom kanan (panelnya sedang sembunyi), tidak menimpa kalimat petunjuk */
+@media (orientation:landscape) and (min-width:900px){.layar-kamera:has(.jendela-panel) .hitung{inset:0 0 0 auto;width:328px;padding:0;place-items:center;font-size:200px;transform-origin:50% 50%}}
+/* HP: panel dipendekkan supaya kalimat petunjuk di atasnya tidak tertimpa */
+@media (max-width:640px){.j-banyak b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.jendela-panel .j-filter{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%}.j-filter .chip{font-size:12px;line-height:1.15;align-content:start}.j-filter canvas{width:100%;height:auto;max-width:58px}}

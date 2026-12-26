@@ -32,7 +32,7 @@ test('harga pemilik terpasang, diulang tidak menimpa, batal mematikan; server me
   await db.exec(baca('booth/paket-foto-batal.sql')); assert.deepEqual(await P(false), []); assert.equal((await P(true)).length, 2)
 })
 test('klip mentah tidak dikirim untuk 4R/strip: halaman QR akan menempelnya di kotak foto yang salah', () => {
-  assert.match(b, /bingkai\|\|\(kertasFoto\(\)\?null:S\.motion\)/)
+  assert.match(b, /bingkai\|\|\(kertasFoto\(\)\|\|jendela\(\)\?null:S\.motion\)/)
   assert.match(b, /shots:berbingkai\(\)&&S\.kertas!=="st"\?1:S\.shots\.length/) // server: strip2-4 wajib sebanyak fotonya, single = 1
 })
 test('foto cetak strip dan 4R memakai bingkainya, bukan lembar polos', () => {
@@ -73,7 +73,7 @@ test('layar voucher hanya menampilkan isi vouchernya', () => {
   assert.deepEqual(f(['receipt']), ['receipt', 'hidup']); assert.deepEqual(f(), ['receipt', 'hidup']); assert.deepEqual(f(['card']), [])
 })
 test('strip: harga dasar untuk 1 strip, paket kembar untuk 2 strip; pilihan kedua hanya muncul kalau dijual', () => {
-  const f = (produk, S) => new Function('S', 'mmPaket', b.match(/const kertasDari=[^\n]*/)[0] + '\n' + b.match(/const kembar=l=>[^\n]*\n[^\n]*/)[0].replace(/kertasJual=.*/, 'x=0') .replace(/,x=0$/, '') + ';return{produkFoto,produkPilih,jatahStrip}')({ kiosk: { produk }, ...S })
+  const f = (produk, S) => new Function('S', 'mmPaket', b.match(/const kertasDari=[^\n]*/)[0] + '\n' + b.match(/const kembar=l=>[^\n]*\n[^\n]*\n[^\n]*/)[0].replace(/kertasJual=.*/, 'x=0') .replace(/,x=0$/, '') + ';return{produkFoto,produkPilih,jatahStrip}')({ kiosk: { produk }, ...S })
   const satu = { id: 8, price: 25000, layouts: ['strip2', 'strip3', 'strip4'] }, dua = { id: 9, price: 38000, layouts: ['strip2', 'strip3', 'strip4', 'kembar'] }
   assert.equal(f([dua, satu], { kertas: 'st' }).produkPilih(), satu); assert.equal(f([satu, dua], { kertas: 'st', kembar: true }).produkPilih(), dua); assert.equal(f([satu], { kertas: 'st', kembar: true }).produkPilih(), satu)
   assert.equal(f([], { tiketGaya: dua.layouts }).jatahStrip(), 2); assert.equal(f([], { tiketGaya: satu.layouts }).jatahStrip(), 1); assert.equal(f([], { tiketGaya: null }).jatahStrip(), 1)
