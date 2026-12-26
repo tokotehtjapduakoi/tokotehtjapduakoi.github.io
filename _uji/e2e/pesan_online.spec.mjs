@@ -234,7 +234,7 @@ test("pelanggan: Ditolak dengan alasan, Diterima, Kedaluwarsa 15 menit", async (
   await sql.query("update pos_preorders set created_at = now() - interval '16 minutes' where code = $1", [kodeA]);
   await A.page.getByText("Pesanan kedaluwarsa").waitFor({ timeout: 20000 });
   assert.equal(await A.page.getByRole("button", { name: /Sudah bayar, kirim bukti/ }).count(), 0);
-  await A.page.getByText("Kalau sudah terlanjur bayar, hubungi toko / tunjukkan bukti ke kasir.").waitFor();
+  await A.page.getByText("Kalau sudah terlanjur bayar, tunjukkan bukti ke kasir atau hubungi toko.").waitFor();
   const waA = new URL(await A.page.getByRole("link", { name: "Hubungi toko lewat WA" }).getAttribute("href"));
   assert.equal(waA.pathname, "/6285609299888");
   assert.ok(waA.searchParams.get("text").includes(kodeA));

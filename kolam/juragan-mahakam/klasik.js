@@ -345,7 +345,7 @@
     id("jk-panel").hidden = true; id("jk-riwayat").hidden = true; id("jk-alat").hidden = true;
     kotak.innerHTML = ""; kotak.append(h2, ket, el("p", "small muted", "Harta = keping + nilai lapak dan bangunan, dikurangi utang."), ol); if (tunggu2) kotak.append(tunggu2); kotak.append(lagi, ganti); kotak.hidden = false; kotak.scrollIntoView({ block: "start", behavior: gerak() ? "smooth" : "auto" });
     R.umumkan(h2.textContent + " " + ket.textContent);
-    if (menang || aku() < 0) R.rayakan(kotak); else R.Bunyi.kalah();
+    if (menang || aku() < 0) R.rayakan(kotak); else R.hibur(kotak);
     /* menang lawan komputer mengirim Skor Juara, sama dengan versi Cepat; bergantian dan online tidak */
     if (menang && G.level && !jauh()) R.juara(ID, G.level, kotak);
     (lagi.hidden ? ganti : lagi).focus({ preventScroll: true });

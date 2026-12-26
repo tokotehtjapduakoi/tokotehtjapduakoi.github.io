@@ -248,7 +248,7 @@
     kotak.hidden = false; document.getElementById("psg-alat").hidden = true; pesan = ""; elPesan.textContent = ""; elStatus.hidden = true; elAngka.hidden = true;
     R.hapus(K_SIMPAN); segar();
     R.umumkan(judul + ". " + skor + ". " + ket);
-    if (menang) R.rayakan(kotak); else R.Bunyi.kalah(); if (!G.petunjuk && (G.mode === "sendiri" ? menang : G.mode === "komputer" && w === 0)) R.juara("pasangan", G.level, kotak);
+    if (menang) R.rayakan(kotak); else R.hibur(kotak); if (!G.petunjuk && (G.mode === "sendiri" ? menang : G.mode === "komputer" && w === 0)) R.juara("pasangan", G.level, kotak);
     // skor berhitung naik (main sendiri), dilewati di mode ringan
     if (menang && G.mode === "sendiri" && !R.ringan() && G.langkah > 3) {
       var akhir = G.langkah, t0 = performance.now();

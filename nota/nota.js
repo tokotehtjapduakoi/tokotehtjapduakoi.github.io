@@ -73,8 +73,8 @@ async function muat(){
     // Fungsi nota online belum ada di database (SQL belum dijalankan): langsung ke klaim kartu koi supaya pelanggan tidak buntu.
     if(r.status===404){location.replace("../kolam/?kode="+tampil(kode));return}
     if(!r.ok)throw new Error("server "+r.status);d=await r.json()}
-  catch(e){app.innerHTML=kepala+`<div class="struk"><p>Nota belum bisa dibuka. Periksa sinyal internet, lalu coba lagi.</p><button type="button" class="btn" id="ulang">Buka nota lagi</button></div>`;
-    $("ulang").onclick=muat;return}
+  catch(e){app.innerHTML=kepala+`<section class="klaim galat-nota" aria-labelledby="gn-j"><img class="adegan" src="/assets/adegan/nota.svg" alt="" width="780" height="440"><h2 id="gn-j">Notamu belum sampai</h2><p>Sinyalnya sedang lemah. Notamu aman, dan terbuka sendiri begitu internet kembali.</p><button type="button" class="btn" id="ulang">Buka nota lagi</button></section>`;
+    const lagi=()=>{removeEventListener("online",lagi);muat()};$("ulang").onclick=lagi;addEventListener("online",lagi);return}
   finally{clearTimeout(t)}
   if(!d){app.innerHTML=kepala+`<section class="klaim galat-nota" aria-labelledby="gn-j"><img class="adegan" src="/assets/adegan/nota.svg" alt="" width="780" height="440"><h2 id="gn-j">Notanya tidak ketemu</h2><p>Periksa lagi kodenya: <b>${esc(tampil(kode))}</b>. Kalau sudah benar, tunjukkan notamu ke kasir.</p><a class="btn" href="/kolam/">Buka Kolam Koi</a><a class="btn ghost" href="https://wa.me/${encodeURIComponent(C.waNomor||"6285609299888")}?text=${encodeURIComponent("Halo Koi, notaku tidak ketemu. Kodenya "+tampil(kode)+".")}" target="_blank" rel="noopener">Tanya lewat WhatsApp</a></section>`;return}
   tampilkan(d)}

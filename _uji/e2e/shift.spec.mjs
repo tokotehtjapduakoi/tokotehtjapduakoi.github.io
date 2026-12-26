@@ -191,6 +191,9 @@ test("serah terima dan tutup toko ditahan selama ada nota belum terkirim", () =>
   await page.getByText("Masih ada 1 nota belum terkirim. Sambungkan internet dulu.").waitFor();
   assert.equal(await page.getByRole("button", { name: "Tutup toko" }).isDisabled(), true);
   assert.equal(await page.getByRole("button", { name: "Serah terima ke kasir berikutnya" }).isDisabled(), true);
+  // Kirim sekarang: antrean kosong (di sini: ditolak server) = tombol terbuka sendiri
+  await page.getByRole("button", { name: "Kirim sekarang" }).click();
+  await tungguHalaman(page, () => !document.querySelector("#m-tutup").disabled);
   await context.close();
 }));
 

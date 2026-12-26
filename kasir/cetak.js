@@ -9,12 +9,13 @@ const KOLOM={58:32,80:48},TITIK={58:384,80:576},KUNCI="kasir.cetak",KUNCI_ARSIP=
 const TOKO=["Teh Tarik Tjap Dua Koi","Caravan Toko Teh","Mahakam Lampion Garden, Samarinda"];
 const IKAN="><(((o>"; // hiasan koi ASCII (aman di semua printer thermal)
 // Logo hitam-putih (nota-logo.png, 232x232, 1 bit) dimuat sekali. Belum termuat / gagal = nota tanpa logo, tetap tercetak.
-let LOGO=null;
-try{if(g.document&&g.Image){const sk=document.currentScript&&document.currentScript.src,im=new Image();
+let LOGO=null,KARAVAN=null; // KARAVAN = bingkai QR struk (qr-karavan.png, 344x436, 1 bit); belum termuat = QR polos, tetap terbaca
+try{if(g.document&&g.Image){const sk=document.currentScript&&document.currentScript.src,muat=(nama,jadi)=>{const im=new Image();
   im.onload=()=>{try{const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext("2d");
     x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height).data,hitam=new Uint8Array(c.width*c.height);
-    for(let i=0;i<hitam.length;i++)hitam[i]=d[i*4]<128?1:0;LOGO={w:c.width,h:c.height,hitam,src:im.src}}catch(e){}};
-  im.src=new URL("nota-logo.png",sk||location.href).href}}catch(e){}
+    for(let i=0;i<hitam.length;i++)hitam[i]=d[i*4]<128?1:0;jadi({w:c.width,h:c.height,hitam,src:im.src})}catch(e){}};
+  im.src=new URL(nama,sk||location.href).href};
+  muat("nota-logo.png",x=>{LOGO=x});muat("qr-karavan.png",x=>{KARAVAN=x})}}catch(e){}
 
 // Cara: "gambar" (PNG -> Bagikan -> app printer; bawaan bila HP bisa membagikan file), "bt" (Bluetooth langsung), "browser" (Print).
 // Bawaan: Bluetooth langsung bila browser bisa (Chrome Android, Bluefy iPhone), lalu Gambar bila bisa Bagikan, terakhir Print.
@@ -105,13 +106,14 @@ function labelBlok(d,mm){if(!d||d.uji)return [];const w=KOLOM[mm]||32,cup=[];
 const teks=(d,mm)=>blok(d,mm).filter(b=>!b.logo).map(b=>b.qr?"[QR]":b.t);
 
 /* ---------- Cara 1: jendela cetak browser ---------- */
-// Bentuk QR lampion: kode.js. Struk ringkas memakai QR polos supaya hemat kertas.
-const qrUrl=b=>"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(g.KasirKode.qrSvg(b.qr,{hitam:true,polos:b.polos}));
+// QR sebagai PNG hitam-putih, titik yang sama dengan printer Bluetooth (8 titik = 1 mm).
+function qrImg(b){const q=qrGambar(b),c=document.createElement("canvas");c.width=q.w;c.height=q.h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,q.w,q.h);x.fillStyle="#000";
+  for(let r=0;r<q.h;r++)for(let k=0;k<q.w;k++)if(q.hitam(k,r))x.fillRect(k,r,1,1);return `<img class="kode-qr" style="width:${q.w/8}mm" src="${c.toDataURL()}" alt="">`}
 const html=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function cetakBrowser(d,mm){
   const lama=document.getElementById("struk-cetak");if(lama)lama.remove();
   const el=document.createElement("div");el.id="struk-cetak";el.className="mm"+mm;
-  el.innerHTML=blok(d,mm).map(b=>b.logo?(LOGO?`<img class="logo" src="${html(LOGO.src)}" alt="">`:""):b.qr?`<img class="kode-qr" src="${qrUrl(b)}" alt="">`:`<pre class="${b.tebal?"tebal":""}${b.lebar?" lebar":b.besar?" besar":""}">${html(b.t)||" "}</pre>`).join("");
+  el.innerHTML=blok(d,mm).map(b=>b.logo?(LOGO?`<img class="logo" src="${html(LOGO.src)}" alt="">`:""):b.qr?qrImg(b):`<pre class="${b.tebal?"tebal":""}${b.lebar?" lebar":b.besar?" besar":""}">${html(b.t)||" "}</pre>`).join("");
   const st=document.createElement("style");st.id="struk-gaya";
   // Area cetak 48 mm (58) / 72 mm (80); satu karakter = lebar/kolom, huruf mono ±0,6 em per karakter.
   st.textContent=`@page{size:${mm}mm auto;margin:0}#struk-cetak{display:none}
@@ -119,7 +121,7 @@ function cetakBrowser(d,mm){
 #struk-cetak{display:block;width:${mm===80?72:48}mm;margin:0 auto;padding:2mm 0 6mm;color:#000}
 #struk-cetak pre{margin:0;font:400 2.5mm/1.25 "Courier New",monospace;white-space:pre}#struk-cetak .tebal{font-weight:700}
 #struk-cetak .besar{transform:scaleY(2);transform-origin:top;margin-bottom:1.25em}#struk-cetak .lebar{font-size:5mm}
-#struk-cetak img{display:block;width:30mm;height:30mm;margin:1.5mm auto}#struk-cetak img.logo{width:26mm;height:26mm;margin:0 auto 1.5mm}#struk-cetak img.kode-qr{width:36mm;height:auto}}`;
+#struk-cetak img{display:block;width:30mm;height:30mm;margin:1.5mm auto}#struk-cetak img.logo{width:26mm;height:26mm;margin:0 auto 1.5mm}#struk-cetak img.kode-qr{height:auto;image-rendering:pixelated}}`;
   const gl=document.getElementById("struk-gaya");if(gl)gl.remove();document.head.appendChild(st);document.body.appendChild(el);
   const bersih=()=>{el.remove();st.remove();removeEventListener("afterprint",bersih)};addEventListener("afterprint",bersih);
   g.print();setTimeout(()=>{if(el.isConnected)bersih()},60000)}
@@ -132,7 +134,11 @@ const sambung=()=>B().sambung?B().sambung():Promise.reject(new Error("Modul prin
 const namaPrinter=()=>B().nama?B().nama():"";
 const log=(...a)=>{if(B().log)B().log(...a)};
 // 6 titik (0,75 mm) per kotak untuk tautan nota; tautan lebih panjang mengecil sampai muat.
-function qrGambar(b){let s=6,q;do q=g.KasirKode.qrTitik(b.qr,s,b.polos);while(q.w>288&&--s>1);return q}
+// Struk penuh: QR di jendela karavan. Struk ringkas: QR polos supaya hemat kertas.
+function qrGambar(b){let s=6,q;do q=g.KasirKode.qrTitik(b.qr,s);while(q.w>288&&--s>1);return b.polos?q:diKaravan(q,KARAVAN)}
+// Jendela bingkai: 246x246 titik mulai (49,114). QR yang lebih besar dari jendela dicetak polos.
+function diKaravan(q,K){if(!K||q.w>246)return q;const x0=49+((246-q.w)>>1),y0=114+((246-q.h)>>1);
+  return {w:K.w,h:K.h,kiri:x0,atas:y0,hitam:(x,y)=>x>=0&&y>=0&&x<K.w&&y<K.h&&(!!K.hitam[y*K.w+x]||q.hitam(x-x0,y-y0))}}
 function qrRaster(qr,lebarTitik){const q=qrGambar(qr),kiri=Math.floor((lebarTitik-q.w)/2),bw=lebarTitik/8,out=[0x1d,0x76,0x30,0,bw&255,bw>>8,q.h&255,q.h>>8];
   for(let y=0;y<q.h;y++)for(let bx=0;bx<bw;bx++){let b=0;for(let k=0;k<8;k++)if(q.hitam(bx*8+k-kiri,y))b|=0x80>>k;out.push(b)}
   return out}
@@ -190,7 +196,7 @@ async function cetak(d){const s=setelan();
     else if(s.cara==="gambar")await cetakGambar(d,s.mm);
     else cetakBrowser(d,s.mm);
     return {ok:true}}
-  catch(e){log("cetak nota gagal",e);return {ok:false,pesan:"Nota tidak tercetak: "+((e&&e.message)||"printer bermasalah")+". Transaksi tetap tersimpan."}}}
+  catch(e){log("cetak nota gagal",e);return {ok:false,pesan:"Nota tidak tercetak: "+String((e&&e.message)||"printer bermasalah").replace(/\.$/,"")+". Transaksi tetap tersimpan."}}}
 
 // Label gelas setelah nota (dipanggil kasir.js setelah cetak nota / Lunas). Tidak pernah melempar; label gagal tidak menahan transaksi.
 async function cetakLabel(d){const s=setelan();if(s.label==="mati"||!d||d.uji)return {ok:true,lewat:true};
@@ -200,9 +206,9 @@ async function cetakLabel(d){const s=setelan();if(s.label==="mati"||!d||d.uji)re
     else{const garisPotong=[{t:"- - - - potong - - - -"}],semua=L.flatMap((x,i)=>i?[...garisPotong,...x]:x),c=gambarDari(semua,s.mm);
       if(B().bagikan)await B().bagikan(c,`label-${String(d.no||"koi").replace(/[^A-Za-z0-9-]/g,"")}.png`);else throw new Error("Bagikan gambar tidak didukung browser ini")}
     return {ok:true}}
-  catch(e){log("cetak label gagal",e);return {ok:false,pesan:"Label tidak tercetak: "+((e&&e.message)||"printer bermasalah")+". Nota tetap tersimpan."}}}
+  catch(e){log("cetak label gagal",e);return {ok:false,pesan:"Label tidak tercetak: "+String((e&&e.message)||"printer bermasalah").replace(/\.$/,"")+". Nota tetap tersimpan."}}}
 
-const K={setelan,simpan,arsipkan,dariArsip,blok,teks,bungkus,cetak,sambung,btBisa,bisaBagi,namaPrinter,escpos,gambar,KOLOM,BAGIAN,labelBlok,escposLabel,cetakLabel,gambarDari};
+const K={setelan,simpan,arsipkan,dariArsip,blok,teks,bungkus,cetak,sambung,btBisa,bisaBagi,namaPrinter,escpos,gambar,KOLOM,BAGIAN,labelBlok,escposLabel,cetakLabel,gambarDari,diKaravan};
 g.KasirCetak=K;
 if(typeof module==="object"&&module.exports)module.exports=K;
 })(typeof globalThis!=="undefined"?globalThis:window);

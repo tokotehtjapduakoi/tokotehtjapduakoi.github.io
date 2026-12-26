@@ -238,7 +238,7 @@
       r.main++; if (w === 0) r.menang++; rek[G.level] = r; R.simpan(K_REKOR, rek);
     }
     R.umumkan(judul + ". " + a + " lawan " + b + ".");
-    if (G.mode === "komputer" && w === 1) R.Bunyi.kalah(); else R.rayakan(kotak); if (G.mode === "komputer" && w === 0) R.juara("congklak", G.level, kotak);
+    if (G.mode === "komputer" && w === 1) R.hibur(kotak); else R.rayakan(kotak); if (G.mode === "komputer" && w === 0) R.juara("congklak", G.level, kotak);
     lagi.focus({ preventScroll: true }); kotak.scrollIntoView({ block: "nearest", behavior: R.ringan() ? "auto" : "smooth" });
   }
 

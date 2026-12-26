@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=540">
+<meta name="robots" content="noindex">
+<title>QR Meja</title>
+<meta property="og:title" content="QR Meja · khusus kru">
+<meta property="og:site_name" content="Toko Teh Tjap Dua Koi">
+<meta property="og:description" content="Halaman kerja kru Toko Teh Tjap Dua Koi.">
+<meta property="og:image" content="https://koi.dkandco.id/assets/tautan/kru.jpg?v=2">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<!-- QR pesan untuk meja, dunia meja mahjong: satu kotak QR = satu ubin. 10,4 cm persegi, dua buah per lembar A4, potong mengikuti tepi marun. -->
+<link rel="stylesheet" href="../assets/huruf/huruf.css">
+<style>
+@page{size:A4 portrait;margin:15mm}
+*{box-sizing:border-box;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{background:#F6EFDF;color:#1d2a22;font:4mm/1.35 var(--huruf-isi)}
+.meja{width:104mm;height:104mm;margin:0 auto}.meja svg{width:100%;height:100%;display:block}.dua{display:none}
+.ket{text-align:center;margin:14px 20px}
+.alat{display:flex;gap:10px;justify-content:center;margin:16px}.alat>*{padding:12px 20px;min-height:44px;font:700 16px/1.25 system-ui;border:2px solid #7A1F2B;border-radius:10px;cursor:pointer;text-decoration:none}.alat button{background:#7A1F2B;color:#fff}.alat a{color:#7A1F2B}
+@media print{.alat,.ket{display:none}body{background:#fff}.dua{display:block;margin-top:12mm}}
+</style>
+</head>
+<body>
+<div class="alat"><button type="button" onclick="print()">Cetak QR meja (A4, isi 2)</button><a href="standing.html">Standing A5</a></div>
+<main>
+<div class="meja" role="img" aria-label="QR ke menu Tjap Dua Koi, disusun dari ubin mahjong. Scan mejanya, pesan di sini."></div>
+<div class="meja dua" aria-hidden="true"></div>
+</main>
+<p class="ket">Ukuran jadi 10,4 cm persegi. Cetak dengan skala 100%, lalu potong mengikuti tepi marun.</p>
+<script src="../kolam/vendor/qrcode-generator-1.4.4.js"></script>
+<script src="qr-benda.js"></script>
+<script>
+/* ---- MEJA: meja mahjong dari atas. Ubin tertutup = titik gelap, ubin polos = titik terang ---- */
+{const {n,D}=Q("https://koi.dkandco.id/menu/?dari=meja"),m=1.68,o=52-n*m/2;let u="";
+ for(let r=-4;r<n+4;r++)for(let c=-4;c<n+4;c++){const g=D(r,c);u+=g?`<rect x="${c}" y="${r}" width="1.01" height="1.01" fill="#0B4A31"/><rect x="${c+.07}" y="${r+.05}" width=".86" height=".8" rx=".15" fill="${acak(r,c)>.5?"#115C3D":"#0F5638"}"/><path d="M${c+.2} ${r+.17}h.5" stroke="#fff" stroke-opacity=".05" stroke-width=".07" stroke-linecap="round"/>`
+  :`<rect x="${c+.03}" y="${r+.03}" width=".94" height=".94" rx=".17" fill="#F5ECD6"/><rect x="${c+.06}" y="${r+.04}" width=".88" height=".83" rx=".15" fill="#FFFAEC"/>`}
+ const mata=([x,y])=>`<g transform="translate(${x} ${y})"><rect width="7" height="7" rx=".5" fill="#FFFAEC"/><path fill-rule="evenodd" d="M.7 0H6.3Q7 0 7 .7V6.3Q7 7 6.3 7H.7Q0 7 0 6.3V.7Q0 0 .7 0ZM1.35 1Q1 1 1 1.35V5.65Q1 6 1.35 6H5.65Q6 6 6 5.65V1.35Q6 1 5.65 1Z" fill="#0F5638"/><circle cx="3.5" cy="3.5" r="1.62" fill="#8E1420"/>${[...Array(8)].map((_,i)=>`<circle cx="3.5" cy="2.35" r=".2" fill="#A0282C" transform="rotate(${i*45} 3.5 3.5)"/>`).join("")}<circle cx="3.5" cy="3.5" r=".34" fill="#A0282C"/></g>`;
+ const M="#A31621",H="#12613F",T="#17405E";
+ const ubin=(x,y,isi,w=6.1,h=8)=>`<g transform="translate(${x} ${y})"><rect x=".5" y=".9" width="${w}" height="${h}" rx=".9" fill="#04231A" opacity=".5"/><rect width="${w}" height="${h}" rx=".9" fill="#0F5638"/><rect width="${w}" height="${h-.8}" rx=".9" fill="#E9DCBC"/><rect x=".15" y=".1" width="${w-.3}" height="${h-1.2}" rx=".8" fill="#FFFAEC"/>${isi}</g>`;
+ const huruf=(t,i)=>`<text x="3.05" y="5.45" text-anchor="middle" font-family="Oswald" font-weight="700" font-size="5.3" fill="${[M,H][i%2]}">${t}</text>`;
+ const bulat=(a)=>a.map(([x,y,w])=>`<circle cx="${x}" cy="${y}" r=".78" fill="${w}"/><circle cx="${x}" cy="${y}" r=".34" fill="#FFFAEC"/>`).join(""),bambu=(a)=>a.map(([x,y,w])=>`<rect x="${x-.36}" y="${y-1.05}" width=".72" height="2.1" rx=".34" fill="${w}"/><path d="M${x-.36} ${y}h.72" stroke="#FFFAEC" stroke-width=".18"/>`).join("");
+ const F=[bulat([[1.7,1.8,T],[4.4,1.8,H],[3.05,3.5,M],[1.7,5.2,H],[4.4,5.2,T]]),bambu([[3.05,1.9,M],[1.8,5,H],[4.3,5,H]]),bulat([[1.7,1.9,T],[3.05,3.5,M],[4.4,5.1,H]]),bambu([[1.8,1.9,H],[4.3,1.9,H],[1.8,5,H],[4.3,5,H]]),'<circle cx="3.05" cy="3.5" r="2.1" fill="none" stroke="#A31621" stroke-width=".6"/><circle cx="3.05" cy="3.5" r="1.1" fill="#12613F"/><circle cx="3.05" cy="3.5" r=".45" fill="#EBCF8E"/>',bulat([[1.7,1.9,H],[4.4,1.9,H],[1.7,5.1,M],[4.4,5.1,M]])];
+ const baris=(isi)=>{const l=6.35,x0=52-isi.length*l/2;return isi.map((t,i)=>t?ubin(x0+i*l+.12,5.6,t):"").join("")};
+ const kata=t=>{let k=0;return [...t].map(c=>c===" "?"":huruf(c,k++))};
+ const sisi=k=>baris([...Array(10)].map((_,i)=>F[(i*5+k)%6]));
+ const gambar=`<svg viewBox="0 0 104 104"><defs><radialGradient id="kain" gradientUnits="userSpaceOnUse" cx="52" cy="52" r="66"><stop offset="0" stop-color="#2B7F5C"/><stop offset="1" stop-color="#0D4430"/></radialGradient><linearGradient id="kayu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#93303C"/><stop offset=".5" stop-color="#6D1824"/><stop offset="1" stop-color="#4C0E18"/></linearGradient></defs>
+  <rect width="104" height="104" rx="6" fill="url(#kayu)"/><rect x="1" y="1" width="102" height="102" rx="5.2" fill="none" stroke="#C9A24B" stroke-width=".45"/><rect x="4" y="4" width="96" height="96" rx="3" fill="url(#kain)" stroke="#3A0A12" stroke-width=".5"/>
+  ${baris(kata("SCAN MEJANYA"))}<g transform="translate(0 84.6)">${baris(kata("PESAN DI SINI"))}</g><g transform="rotate(90 52 52)">${sisi(0)}</g><g transform="rotate(-90 52 52)">${sisi(3)}</g>
+  <rect x="${o-4*m-.2}" y="${o-4*m+.6}" width="${(n+8)*m+.8}" height="${(n+8)*m+.6}" rx="1" fill="#04231A" opacity=".5"/><rect x="${o-4*m}" y="${o-4*m}" width="${(n+8)*m}" height="${(n+8)*m}" rx=".6" fill="#F5ECD6"/>
+  <g transform="translate(${o} ${o}) scale(${m})">${u}${sudut(n).map(mata).join("")}${cap(n,5.8)}</g></svg>`;
+ for(const e of document.querySelectorAll(".meja"))e.innerHTML=gambar}
+</script>
+</body>
+</html>

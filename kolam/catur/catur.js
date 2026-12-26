@@ -575,7 +575,7 @@
       if (G.mode === "jauh") { lagi.textContent = "Kembali"; lagi.dataset.aksi = "lobi"; kotak.append(lagi); } else kotak.append(lagi, ganti);
       kotak.hidden = false; elStatus.hidden = true;
       R.umumkan(judul + ". " + kata + ". " + ket);
-      if (!w) R.Bunyi.tik(); else if (manusia) R.rayakan(kotak); else R.Bunyi.kalah(); if (w && manusia && G.mode === "komputer") R.juara("catur", G.level, kotak);
+      if (!w) R.hibur(kotak, true); else if (manusia) R.rayakan(kotak); else R.hibur(kotak); if (w && manusia && G.mode === "komputer") R.juara("catur", G.level, kotak);
       lagi.focus({ preventScroll: true }); kotak.scrollIntoView({ block: "nearest", behavior: R.ringan() ? "auto" : "smooth" });
     });
   }
@@ -638,7 +638,7 @@
   function kabarRuang(st, tanda) {
     if (tanda !== noRuang || !G) return;
     JM.status(st);
-    if (st === "tidak-bisa") return gagalRuang("Main jarak jauh belum bisa dibuka. Coba lagi nanti.");
+    if (st === "tidak-bisa") return gagalRuang(R.takBisa());
     if (st === "penuh") { R.hapus(K_SIMPAN); return gagalRuang("Ruang ini sudah berisi dua pemain."); }
     if (G.s.selesai) return;
     var dulu = halang(), el;
@@ -721,7 +721,7 @@
     if (a === "komputer") { if (LEVEL[b.dataset.level]) mulai("komputer", b.dataset.level); }
     else if (a === "berdua") mulai("berdua");
     else if (a === "jauh") pilihRuang();
-    else if (a === "buat") { if (GD) masukRuang(GD.kode(), true); else gagalRuang("Main jarak jauh belum bisa dibuka. Coba lagi nanti."); }
+    else if (a === "buat") { if (GD) masukRuang(GD.kode(), true); else gagalRuang(R.takBisa()); }
     else if (a === "bagikan") bagikan();
     else if (a === "salin") salin(b);
     else if (a === "batal-ruang") keluarRuang();
@@ -744,7 +744,7 @@
     if (e.target.id !== "ct-masuk") return;
     e.preventDefault();
     var k = GD ? GD.rapikan(e.target.kode.value) : "", ket = document.getElementById("ct-kode-ket");
-    if (!GD) gagalRuang("Main jarak jauh belum bisa dibuka. Coba lagi nanti.");
+    if (!GD) gagalRuang(R.takBisa());
     else if (k.length === 5) masukRuang(k, false);
     else { ket.textContent = "Kodenya harus 5 huruf atau angka. Cek lagi kiriman temanmu."; ket.classList.add("err"); e.target.kode.focus(); R.Bunyi.salah(); }
   });

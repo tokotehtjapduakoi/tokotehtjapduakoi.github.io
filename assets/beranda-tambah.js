@@ -198,11 +198,11 @@
     var kv = d.createElementNS(NS, "svg");
     kv.setAttribute("class", "karavan"); kv.setAttribute("viewBox", "0 0 120 60"); kv.setAttribute("aria-hidden", "true");
     kv.innerHTML =
-      '<path class="karavan__atap" d="M8 14 Q8 6 18 6 H98 Q110 6 112 16 V20 H8 Z"/>' +
-      '<rect class="karavan__badan" x="8" y="18" width="104" height="30" rx="4"/>' +
-      '<path class="karavan__tenda" d="M30 20 h52 l-4 9 h-44 z"/><path class="karavan__garis" d="M43 20 l-2 9 M56 20 v9 M69 20 l2 9"/>' +
-      '<rect class="karavan__jendela" x="34" y="29" width="44" height="12" rx="1.5"/>' +
-      '<text class="karavan__cap" x="20" y="38">茶</text>' +
+      '<path class="karavan__badan" d="M8 10 H112 V48 H8 Z"/><path class="karavan__atap" d="M8 6 H112 V12 H8 Z"/>' +
+      '<path class="karavan__garis" d="M11 14.5 H109 V45.5 H11 Z M20 34 H100"/>' +
+      '<path class="karavan__jendela" d="M26 18 H94 V32 H26 Z"/><path class="karavan__tenda" d="M26 18 H94 V21 H26 Z"/>' +
+      '<circle class="karavan__lampion" cx="18" cy="23" r="3.6"/><circle class="karavan__lampion" cx="102" cy="23" r="3.6"/>' +
+      '<text class="karavan__cap" x="60" y="42.5" text-anchor="middle">TOKO TEH</text>' +
       '<path class="karavan__tarik" d="M112 40 h6"/>' +
       '<circle class="karavan__roda" cx="30" cy="50" r="7"/><circle class="karavan__roda" cx="92" cy="50" r="7"/>' +
       '<circle class="karavan__as" cx="30" cy="50" r="2.2"/><circle class="karavan__as" cx="92" cy="50" r="2.2"/>';
