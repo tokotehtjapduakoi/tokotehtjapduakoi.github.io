@@ -52,11 +52,11 @@ with sync_playwright() as p:
             assert g.evaluate("()=>!!document.elementFromPoint(innerWidth/2,innerHeight-20).closest('[role=alertdialog]')"), "teks lama masih kelihatan"
             assert g.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), "melebar"
             if os.environ.get("POTRET"): g.screenshot(path=os.path.join(os.environ["POTRET"], u.strip("/").replace("/", "-").replace(".html", "") + ".png"))
-            tombol.click()  # masih putus: pesan yang sama lagi
-            g.wait_for_load_state("load"); pesan.wait_for(timeout=3000)
+            with g.expect_navigation(wait_until="load"): tombol.click()  # masih putus: pesan yang sama lagi
+            pesan.wait_for(timeout=3000)
             mati["ya"] = False
-            pesan.get_by_role("button", name="Coba lagi").click()
-            g.wait_for_function("()=>!!window.supabase&&!document.querySelector('[role=alertdialog]')&&document.readyState==='complete'", timeout=5000)
+            with g.expect_navigation(wait_until="load"): tombol.click()  # bukan wait_for_function: ditolak CSP halaman di Playwright 1.49
+            assert g.evaluate("!!window.supabase") and pesan.count() == 0, "belum pulih"
             print("ok", u)
         except Exception as e:
             gagal.append(u); print("GAGAL", u, str(e).split("\n")[0][:200])
