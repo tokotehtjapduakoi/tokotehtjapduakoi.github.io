@@ -21,6 +21,6 @@
 /* Kartu sambutan (semua ukuran): bonus mingguan jadi tiga label rata tengah, bukan satu kalimat rata kiri */
 .hero-perk{justify-self:stretch;margin-top:8px;font-size:15px}
 .hero-perk>b{color:#EBCF8E;font:600 16px var(--f-display);letter-spacing:.03em}
-.hero-perk ul{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
-.hero-perk li{display:grid;align-content:start;gap:2px;padding:8px 6px;border:1.5px solid rgba(235,207,142,.55);border-radius:12px;color:#F6EFDF;line-height:1.3;overflow-wrap:anywhere}
+.hero-perk ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.hero-perk li{flex:1 1 84px;display:grid;align-content:start;gap:2px;padding:8px 6px;border:1.5px solid rgba(235,207,142,.55);border-radius:12px;color:#F6EFDF;line-height:1.3;overflow-wrap:anywhere}
 .hero-perk li b{color:#EBCF8E;font-weight:700}

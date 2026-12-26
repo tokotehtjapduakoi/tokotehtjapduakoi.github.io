@@ -45,7 +45,7 @@
     radial-gradient(circle at 12% 18%, #F6EFDF 0 1.5px, #0000 2px), radial-gradient(circle at 88% 12%, #F6EFDF 0 1.5px, #0000 2px),
     radial-gradient(circle at 7% 52%, #F6EFDF 0 1px, #0000 1.5px), radial-gradient(circle at 94% 44%, #F6EFDF 0 1px, #0000 1.5px),
     radial-gradient(ellipse 80% 70% at 50% 62%, #1b6b46, #0A3323); }
-.gagal-piringan { position: absolute; z-index: -1; left: 50%; bottom: calc(min(82vw, 440px) * .34); width: min(74vw, 46dvh, 460px); aspect-ratio: 1; translate: -50% 0; border-radius: 50%; display: grid; place-items: center;
+.gagal-piringan { position: absolute; z-index: -1; left: 50%; bottom: calc(min(82vw, 440px) * .34); width: min(74vw, 38dvh, 460px); aspect-ratio: 1; translate: -50% 0; border-radius: 50%; display: grid; place-items: center;
   background: repeating-radial-gradient(circle, #17201c 0 3px, #0c1210 3px 6px); box-shadow: 0 0 0 3px #C9A24B, 0 14px 40px rgba(0,0,0,.45); animation: piringan-putar 24s linear infinite; }
 .gagal-piringan img { width: 36%; height: auto; border-radius: 50%; box-shadow: 0 0 0 4px #F6EFDF; }
 .gagal-karavan { position: absolute; z-index: 1; left: 50%; bottom: 14px; width: min(82vw, 440px); height: auto; translate: -50% 0; }
