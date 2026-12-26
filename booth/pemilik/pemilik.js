@@ -274,7 +274,8 @@ async function siap(){
   peranSaya=await rpc("booth_me");if(!["pemilik","admin"].includes(peranSaya)){S.galat="";S.screen="bukan";return render()}
   if(peranSaya==="admin"&&KHUSUS.includes(S.tab))S.tab="ringkas";
   const {data:a}=await S.sb.auth.mfa.getAuthenticatorAssuranceLevel();
-  if(!a||a.currentLevel!=="aal2"){S.mfa.faktor=await KoiMfa.faktor(S.sb);S.mfa.tahap=S.mfa.faktor?"kode":"belum";S.screen="mfa";return render()}
+  // sesi Google pemilik (kolam/admin-google.sql) tidak ber-aal2: tanya server
+  if((!a||a.currentLevel!=="aal2")&&!((await rpc("kk_peran_saya").catch(()=>null))||{}).mfa){S.mfa.faktor=await KoiMfa.faktor(S.sb);S.mfa.tahap=S.mfa.faktor?"kode":"belum";S.screen="mfa";return render()}
   try{S.ov=await rpc("booth_admin_overview",{p_days:S.hari})}
   catch(e){S.galat=errMsg(e);S.screen=/Khusus pemilik/.test(S.galat)?"bukan":"utama";if(S.screen==="bukan")S.galat="";return render()}
   S.screen="utama";render();
