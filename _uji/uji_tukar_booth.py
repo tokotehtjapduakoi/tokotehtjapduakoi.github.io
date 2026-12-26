@@ -21,7 +21,7 @@ try:
     with sync_playwright() as p:
         br = p.chromium.launch(channel="msedge")
         def buka(bank=60, produk=PRODUK, lebar=390, tema="light", huruf=None):
-            c = br.new_context(viewport={"width": lebar, "height": 844}, has_touch=True, reduced_motion="reduce", color_scheme=tema, service_workers="block", device_scale_factor=2 if POTRET else 1)
+            c = br.new_context(viewport={"width": lebar, "height": 1500 if POTRET else 844}, has_touch=True, reduced_motion="reduce", color_scheme=tema, service_workers="block", device_scale_factor=2 if POTRET else 1)
             c.route("**/*", lambda r: r.continue_() if "127.0.0.1" in r.request.url else r.abort()); c.add_init_script(JS % json.dumps(data(bank, produk)))
             g = c.new_page(); g.galat = []; g.on("pageerror", lambda e: g.galat.append(str(e)))
             g.goto(f"http://127.0.0.1:{port}/kolam/", wait_until="load"); g.wait_for_selector(".wallet")
