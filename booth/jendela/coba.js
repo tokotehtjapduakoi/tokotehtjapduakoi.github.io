@@ -1,6 +1,6 @@
 // Halaman coba Jendela Tangan: 3 foto -> struk Kopitiam 98. Tanpa akun, tanpa kirim data: semua gambar tetap di perangkat ini.
 const J=BoothJendela,K=BoothKamera,SB=StrukBingkai,app=document.getElementById("app"),$=i=>document.getElementById(i),tunda=ms=>new Promise(r=>setTimeout(r,ms));
-const FW=1280,FH=960,S={layar:"mulai",foto:[],hasil:[],ke:0,arah:"v",banyak:2,foto3:true,filter:"campur",jendela:[],isi:[],sibuk:false,sesi:0};
+const FW=1280,FH=960,S={layar:"mulai",foto:[],hasil:[],ke:0,arah:"v",banyak:2,foto3:true,filter:"campur",nyambung:false,jendela:[],isi:[],sibuk:false,sesi:0};
 const jumlah=()=>S.foto3?3:1;
 let pelacak=null,janji=null,cadangan=false,alat="",pernahTangan=false,siapSejak=0;
 const TANGAN={runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.4,minHandPresenceConfidence:.4,minTrackingConfidence:.4};
@@ -23,14 +23,14 @@ mulai(){K.tutup();app.innerHTML=jendelaUI("Jendela Tangan",`<ol class="tiga"><li
 <div class="tujuh">${pilihan("Mau berapa jendela?","banyak",[1,2,3,4,5,6,7].map(n=>[n,n,kotak(n)]),S.banyak)}</div><fieldset><legend>Mau berapa foto?</legend><div class="dua"><button type="button" data-foto="1" aria-pressed="${!S.foto3}">1 foto besar</button><button type="button" data-foto="3" aria-pressed="${S.foto3}">3 foto dalam 1 frame</button></div></fieldset><fieldset id="bentuk"><legend>Bentuk struknya</legend><div class="dua"><button type="button" data-arah="v" aria-pressed="${S.arah==="v"}">Memanjang ke bawah</button><button type="button" data-arah="h" aria-pressed="${S.arah==="h"}">Memanjang ke samping</button></div></fieldset><button type="button" class="utama" id="mulai">Buka kamera</button>`,"buka");
   document.querySelectorAll("[data-arah]").forEach(b=>b.onclick=()=>{S.arah=b.dataset.arah;document.querySelectorAll("[data-arah]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
   pasang("banyak",v=>S.banyak=+v);const ket=()=>$("bentuk").disabled=!S.foto3;ket();pasang("foto",v=>{S.foto3=v==="3";ket()});
-  $("mulai").onclick=()=>{S.hasil=[];S.ke=0;ke("kamera")}},
+  $("mulai").onclick=()=>{S.nyambung=false;S.hasil=[];S.ke=0;ke("kamera")}},
 async kamera(){const sesi=S.sesi;S.jendela=[];S.isi=[];S.sibuk=false;
-  app.innerHTML=`<section class="w kam"><h1><span id="jdl">Foto ${S.ke+1} dari ${jumlah()}</span></h1><div class="badan"><div class="layar"><video id="vid" playsinline muted></video><canvas id="cv" width="${FW}" height="${FH}" aria-label="Kamera. Tarik jari di sini untuk membuat jendela."></canvas><div id="hitung" aria-hidden="true"></div><div id="muat"><i></i><p>Teh sedang ditarik, sebentar ya</p></div></div><div class="samping"><p class="sudah" id="sudah"></p>${pilihan("Isi jendela berikutnya","filter",FILTER.map(([v,t])=>[v,t,`<canvas data-contoh="${v}" width="96" height="72" aria-hidden="true"></canvas>`]),S.filter)}</div></div>
+  app.innerHTML=`<section class="w kam"><h1><span id="jdl">Foto ${S.ke+1} dari ${jumlah()}</span></h1><div class="badan"><div class="layar"><video id="vid" playsinline muted></video><canvas id="cv" width="${FW}" height="${FH}" aria-label="Kamera. Tarik jari di sini untuk membuat jendela."></canvas><div id="hitung" aria-hidden="true"></div><div id="muat"><i></i><p>Teh sedang ditarik, sebentar ya</p></div></div><div class="samping"><p class="sudah" id="sudah"></p><fieldset class="isian"><legend>Isi jendela berikutnya</legend><div class="dua"><button type="button" data-isian="baru" aria-pressed="${!S.nyambung}">Foto baru</button><button type="button" data-isian="nyambung" aria-pressed="${S.nyambung}">Nyambung</button></div></fieldset>${pilihan("Filternya","filter",FILTER.map(([v,t])=>[v,t,`<canvas data-contoh="${v}" width="96" height="72" aria-hidden="true"></canvas>`]),S.filter)}</div></div>
 <p class="kata" id="kata" role="status" aria-live="polite"></p><div class="tombol"><button type="button" id="balik">Kembali</button><button type="button" id="hapus" disabled>Hapus jendela</button><button type="button" class="utama" id="jepret">Foto sekarang</button></div></section>`;
   const v=$("vid"),x=$("cv").getContext("2d"),tahan=J.penahan();let tarik=null,sentuh=null,terakhir=-1,mulai=0,hidup=null,tangan=[],lagi=0;
   const hidupkan=()=>sesi===S.sesi&&v.isConnected,kata=s=>{const k=$("kata");if(k&&k.textContent!==s)k.textContent=s};
   $("balik").onclick=()=>{if(!S.sibuk)ke(S.hasil.filter(Boolean).length===jumlah()?"jadi":"mulai")};$("hapus").onclick=()=>{S.jendela.pop();tahan.ulang();segar()};
-  const segar=()=>{$("hapus").disabled=!S.jendela.length||S.sibuk;$("jepret").disabled=S.sibuk;$("balik").disabled=S.sibuk;$("jepret").textContent=S.jendela.length?"Foto sekarang":"Foto tanpa jendela";$("sudah").textContent=`Jendela ${S.jendela.length} dari ${S.banyak}`;document.querySelectorAll("[data-filter]").forEach(b=>b.disabled=S.sibuk)};segar();pasang("filter",v=>S.filter=v);
+  const segar=()=>{$("hapus").disabled=!S.jendela.length||S.sibuk;$("jepret").disabled=S.sibuk;$("balik").disabled=S.sibuk;$("jepret").textContent=S.jendela.length?"Foto sekarang":"Foto tanpa jendela";$("sudah").textContent=`Jendela ${S.jendela.length} dari ${S.banyak}`;document.querySelectorAll("[data-filter],[data-isian]").forEach(b=>b.disabled=S.sibuk)};segar();pasang("filter",v=>S.filter=v);pasang("isian",v=>S.nyambung=v==="nyambung");
   try{await K.buka(v,"user");if(!hidupkan()){if(S.layar!=="kamera")K.tutup();return}await K.lebarkan(true)}catch(e){if(hidupkan())galat("Kamera belum bisa dibuka. Izinkan kamera di pengaturan browser, lalu coba lagi.");return}
   siapkanPelacak().then(()=>{if(hidupkan())$("muat").hidden=true});
   const bingkai=()=>{const w=v.videoWidth,h=v.videoHeight,r=Math.max(FW/w,FH/h),sw=FW/r,sh=FH/r;return{sx:(w-sw)/2,sy:(h-sh)/2,sw,sh,w,h}};
@@ -41,14 +41,17 @@ async kamera(){const sesi=S.sesi;S.jendela=[];S.isi=[];S.sibuk=false;
   const efekBaru=()=>S.filter==="campur"?J.EFEK[(S.ke*S.banyak+S.jendela.length)%J.EFEK.length]:S.filter;
   // Tombol filter memperlihatkan muka tamu sendiri; satu tombol per giliran supaya gambar kamera tetap lancar.
   let giliran=0,contohPada=0;const contoh=t=>{if(t-contohPada<350)return;contohPada=t;const L=document.querySelectorAll("[data-contoh]"),k=L[giliran++%L.length];if(!k)return;const b=bingkai(),a=J.kanvas(96,72),y=a.getContext("2d");y.translate(96,0);y.scale(-1,1);y.drawImage(v,b.sx,b.sy,b.sw,b.sh,0,0,96,72);const z=k.getContext("2d");if(k.dataset.contoh!=="campur")return z.drawImage(J.olah(a,k.dataset.contoh,96,72),0,0);J.EFEK.forEach((e,i)=>z.drawImage(J.olah(a,e,96,72),i*24,0,24,72,i*24,0,24,72))};
-  const tambah=q=>{if(S.jendela.length>=S.banyak||S.sibuk)return;S.jendela.push({q,efek:efekBaru()});segar();if(S.jendela.length===S.banyak)foto()};
+  const tambah=q=>{if(S.jendela.length>=S.banyak||S.sibuk)return;S.jendela.push({q,efek:efekBaru(),nyambung:S.nyambung});segar();if(S.jendela.length===S.banyak)foto()};
+  // Jendela nyambung: isinya foto belakang yang sama, jadi tidak perlu jepretan sendiri. Selagi membingkai, isinya kamera langsung; satu efek per giliran supaya ringan.
+  const langsung={};let langsungPada=0;const isiLangsung=(efek,t)=>{const k=langsung[efek];if(!k||(t-langsungPada>90&&t-k.t>90)){langsungPada=t;return(langsung[efek]={t,c:J.olah(potret(),efek,640,480)}).c}return k.c};
+  const bakal=(q,t)=>{const j={q,efek:efekBaru()};return[j,S.nyambung?isiLangsung(j.efek,t):null]};
   const titik=e=>{const r=$("cv").getBoundingClientRect();return{x:(e.clientX-r.x)/r.width,y:(e.clientY-r.y)/r.height}},c=$("cv");
   c.onpointerdown=e=>{if(S.sibuk||S.jendela.length>=S.banyak)return;tarik=titik(e);c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(tarik)sentuh=J.dariTarik(tarik,titik(e),S.jendela.length)};c.onpointerup=c.onpointercancel=()=>{const q=sentuh;tarik=sentuh=null;if(q)tambah(q)};
   async function hitung(n){for(let i=n;i>0;i--){if(!hidupkan())return false;$("hitung").textContent=i;$("hitung").classList.remove("anim");void $("hitung").offsetWidth;$("hitung").classList.add("anim");await tunda(1000)}if(!hidupkan())return false;$("hitung").textContent="";return true}
   async function kilat(){const k=$("cv").parentElement;k.classList.add("kilat");await tunda(160);k.classList.remove("kilat")}
   async function foto(){if(S.sibuk||!v.videoWidth)return;S.sibuk=true;S.aktif=-1;S.latar=null;S.isi=[];segar();
-    kata(S.jendela.length?"Foto pertama di luar jendela dulu ya.":"Siap ya!");if(!await hitung(S.jendela.length?4:3))return;S.latar=potret();await kilat();
-    for(let i=0;i<S.jendela.length;i++){S.aktif=i;kata(`Sekarang masuk ke jendela ${i+1}. Paskan muka kalian di dalamnya.`);if(!await hitung(S.banyak>3?3:4))return;S.isi[i]=J.olah(potret(),S.jendela[i].efek,FW,FH);await kilat()}
+    const baru=S.jendela.filter(j=>!j.nyambung);kata(baru.length?"Foto pertama di luar jendela dulu ya.":"Siap ya!");if(!await hitung(baru.length?4:3))return;S.latar=potret();S.jendela.forEach((j,i)=>{if(j.nyambung)S.isi[i]=J.olah(S.latar,j.efek,FW,FH)});await kilat();
+    for(let i=0;i<S.jendela.length;i++){if(S.jendela[i].nyambung)continue;S.aktif=i;kata(`Sekarang masuk ke jendela ${baru.indexOf(S.jendela[i])+1}. Paskan muka kalian di dalamnya.`);if(!await hitung(S.banyak>3?3:4))return;S.isi[i]=J.olah(potret(),S.jendela[i].efek,FW,FH);await kilat()}
     S.aktif=-1;const jadi=J.kanvas(FW,FH),y=jadi.getContext("2d");y.drawImage(S.latar,0,0);S.jendela.forEach((j,i)=>J.lukis(y,FW,FH,j,S.isi[i]));S.hasil[S.ke]=jadi;kata("Dapat!");hidup=jadi;await tunda(1500);if(!hidupkan())return;
     let n=0;while(S.hasil[n])n++;if(n<jumlah()){S.ke=n;ke("kamera")}else ke("jadi")}
   $("jepret").onclick=foto;mulai=performance.now();
@@ -56,16 +59,16 @@ async kamera(){const sesi=S.sesi;S.jendela=[];S.isi=[];S.sibuk=false;
     if(hidup){x.drawImage(hidup,0,0);return}
     const b=bingkai();if(S.latar&&S.sibuk)x.drawImage(S.latar,0,0);else{x.save();x.translate(FW,0);x.scale(-1,1);x.drawImage(v,b.sx,b.sy,b.sw,b.sh,0,0,FW,FH);x.restore()}
     // latar sudah difoto: gambar langsung hanya tampil di dalam jendela yang sedang diisi
-    S.jendela.forEach((j,i)=>{let isi=S.isi[i]||null;if(i===S.aktif&&!isi){if(!S.kini||t-S.kini.t>70||S.kini.i!==i)S.kini={i,t,c:J.olah(potret(),j.efek,640,480)};isi=S.kini.c}J.lukis(x,FW,FH,j,isi,{aktif:i===S.aktif})});
+    S.jendela.forEach((j,i)=>{let isi=S.isi[i]||null;if(i===S.aktif&&!isi){if(!S.kini||t-S.kini.t>70||S.kini.i!==i)S.kini={i,t,c:J.olah(potret(),j.efek,640,480)};isi=S.kini.c}else if(j.nyambung&&!isi)isi=isiLangsung(j.efek,t);J.lukis(x,FW,FH,j,isi,{aktif:i===S.aktif})});
     if(S.sibuk)return;contoh(t);if(S.jendela.length>=S.banyak)return;
-    if(sentuh){J.lukis(x,FW,FH,{q:sentuh,efek:efekBaru()},null,{sudut:1});return}
+    if(sentuh){J.lukis(x,FW,FH,...bakal(sentuh,t),{sudut:1});return}
     if(pelacak&&v.currentTime!==terakhir&&t>=lagi){terakhir=v.currentTime;const t0=performance.now();let H=[[],[]];try{H=pelacak.map((s,n)=>cari(s,n,b))}catch(e){console.warn(e);pelacak=null;cadangan=true}
       lagi=t+Math.min(120,(performance.now()-t0)*1.6); // perangkat lambat: beri jeda supaya gambar kamera tetap lancar
       tangan=J.satukan(...H);if(tangan.length)pernahTangan=true;
       S.lacak=tahan.langkah(J.dariTangan(tangan),t,J.bukaan(tangan));if(S.lacak.kunci){const q=S.lacak.q;S.lacak=null;tambah(q);return}}
     // GPU sebagian iPad/HP bisa jalan tanpa galat tapi tidak pernah menemukan tangan: sekali saja, pindah ke CPU.
     if(alat==="GPU"&&!pernahTangan&&t-Math.max(mulai,siapSejak)>8000){const L=pelacak;pelacak=null;alat="";janji=null;siapkanPelacak(["CPU"]).then(()=>{try{L&&L.forEach(s=>s.m.close())}catch(_){}})}
-    if(S.lacak&&S.lacak.q)J.lukis(x,FW,FH,{q:S.lacak.q,efek:efekBaru()},null,{sudut:1,maju:S.lacak.maju});
+    if(S.lacak&&S.lacak.q)J.lukis(x,FW,FH,...bakal(S.lacak.q,t),{sudut:1,maju:S.lacak.maju});
     for(const T of tangan)for(const i of[4,8]){x.beginPath();x.arc(T[i].x*FW,T[i].y*FH,15,0,7);x.fillStyle="#F2B632";x.fill();x.lineWidth=5;x.strokeStyle="#1B1410";x.stroke()} // tanda: ujung jari sudah terbaca
     kata(S.lacak&&S.lacak.q?"Pas? Cubit jempol dan telunjuk untuk mengunci":cadangan?"Tarik jari di layar untuk bikin jendela":tangan.length===1?"Satu tangan sudah kelihatan. Angkat satu lagi.":tangan.length>1&&!S.jendela.length?"Jauhkan kedua tangan sampai jadi kotak":S.jendela.length?"Bikin satu jendela lagi, atau tekan Foto sekarang":siapSejak&&t-Math.max(mulai,siapSejak)>12000&&!pernahTangan?"Tangannya belum kelihatan. Coba di tempat yang lebih terang, atau tarik jari di layar.":"Angkat dua tangan, bentuk kotak dengan jempol dan telunjuk")
   })(performance.now())},

@@ -27,3 +27,6 @@ fieldset{border:0;margin:0 0 18px;padding:0}legend{padding:0 0 8px}.dua{display:
 .tujuh .pilih{grid-template-columns:repeat(7,1fr);gap:8px}.tujuh .pilih button{font-size:28px;padding:7px 5px}fieldset:disabled{opacity:.45}.susun.satu .lihat canvas{width:auto;max-width:100%;max-height:calc(100dvh - 330px)}.susun.satu .mini{grid-template-columns:200px}
 @media(max-width:640px){.tujuh .pilih{grid-template-columns:repeat(4,1fr)}.susun.satu .lihat canvas{width:100%}}
 @media(orientation:landscape) and (min-width:900px){.buka .isi{padding-top:14px}.tiga{margin-bottom:12px}.tiga svg{max-width:120px;margin-bottom:4px}.buka fieldset{margin-bottom:12px}}
+.samping .isian{margin:0 0 8px}.samping .dua{grid-template-columns:1fr 1fr;gap:8px}.samping .dua button{font-size:22px;min-height:48px;padding:8px 4px}
+@media(orientation:landscape) and (min-width:900px){.samping .pilih{gap:8px}.samping .pilih button{padding:5px}}
+@media(orientation:portrait),(max-width:899px){.kam{width:min(100%,calc((100dvh - 430px)*4/3 + 22px))}}
