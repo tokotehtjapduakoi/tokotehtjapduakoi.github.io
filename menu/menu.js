@@ -37,8 +37,12 @@ async function adaGambar(u){for(let coba=0;coba<2;coba++){
 (async function cariQris(){let gagal=false;
   for(const u of ["qris.png","qris.jpg"]){const a=await adaGambar(u);if(a){QRIS=u;segar();tampilStatus();return}if(a===null)gagal=true}
   QRIS=null;QRIS_GAGAL=gagal;const t=$("tutup-online");
-  if(gagal)t.textContent="Gambar QRIS gagal dimuat (cek internet lalu muat ulang halaman). Atau pesan langsung di kasir.";
+  t.innerHTML=gagal?vSuasana("Gambar QRIS belum muncul","Cek internet lalu muat ulang halaman, atau pesan langsung di kasir.",'<div class="aksi"><button type="button" id="ulang-qris">Muat ulang</button></div>')
+    :vSuasana("Pesan di kasir dulu ya","Pesan online belum tersedia, silakan pesan langsung di kasir.");
+  if(gagal)$("ulang-qris").onclick=()=>location.reload();
   t.hidden=false;segar();tampilStatus()})();
+/* Keadaan yang jarang muncul (tutup, sinyal putus, menu kosong/habis): kucing karavan + sebab + langkah berikutnya */
+const vSuasana=(judul,ket,isi="")=>`<img src="../assets/adegan/kucing-duduk.svg" width="220" height="200" alt=""><div><b>${judul}</b><p>${ket}</p></div>${isi}`;
 const bisaPesan=()=>typeof QRIS==="string";
 
 /* ---------- Menu & keranjang ---------- */
@@ -92,28 +96,42 @@ const cup=n=>{const c=CUP.find(x=>x[0].test(n||""));return c?`<img class="cup" s
 const labelRasa=n=>BASE.test(n.trim())?"Original":"+ "+n.trim().match(RASA)[1].toLowerCase().replace(/^./,c=>c.toUpperCase());
 function vGrup(g){return `<div class="item grup"><b>Teh Tarik Tjap Dua Koi</b><small class="ket">Base racikan kami: teh susu / milk tea kental ala kopitiam, dikocok berbusa</small>
   ${g.map(i=>`<div class="rasa">${cup(i.name)}<div class="isi"><h3>${esc(labelRasa(i.name))}</h3>${BASE.test(i.name.trim())?"":ketDb(i)}${vIsi(i)}</div></div>`).join("")}</div>`}
-// Booth: enam ukuran dikelompokkan jadi tiga pilihan dengan gambar contoh. Nama di DB/nota tidak berubah; nama yang tidak dikenal = kartu biasa.
-const BOOTH=[[/^struk kenangan (58|80) ?mm$/i,"Struk Kenangan","Foto di booth, langsung dicetak 1 lembar di kertas struk.","kenangan"],
-  [/^struk hidup (58|80) ?mm$/i,"Struk Hidup","Dapat cetakan yang sama, plus video pendek fotomu yang bergerak. Buka lewat QR di struknya.","hidup"],
-  [/^tambah cetak (58|80) ?mm$/i,"Tambah cetak","Satu lembar lagi buat temanmu.","cetak"]];
-const ukKertas=v=>/58/.test(v.name)?`Kertas kecil<small class="ket">lebar 58 mm</small>`:`Kertas besar<small class="ket">lebar 80 mm</small>`;
+// Booth: varian dikelompokkan per produk dengan gambar contoh; Jendela Tangan jadi satu tombol tambahan per produk. Nama di DB/nota tidak berubah.
+// Varian yang belum dikenal tetap tampil di bawah kelompoknya, jadi varian baru dari Kasir tidak pernah hilang atau merusak kelompok.
+const BOOTH=[[/^struk kenangan (58|80) ?mm\b/i,"Struk Kenangan","Foto di booth, langsung dicetak di kertas struk.","kenangan"],
+  [/^struk hidup (58|80) ?mm\b/i,"Struk Hidup","Struk yang sama, plus video fotomu yang bergerak. Buka lewat QR di struknya.","hidup"],
+  [/^strip foto\b/i,"Strip Foto","Foto berderet di kertas foto, berwarna.","strip"],
+  [/^foto 4r\b/i,"Foto 4R","Satu lembar besar di kertas foto, berwarna.","4r"]];
+const JENDELA=/ \+ jendela tangan$/i,CETAK_LAGI=/^tambah cetak\b/i; // cetak lagi dibayar di layar booth sesudah foto keluar, bukan di sini
+const ukBooth=v=>{const n=v.name.replace(JENDELA,"").trim(),[a,b]=/58 ?mm$/i.test(n)?["Kertas kecil","lebar 58 mm"]:/80 ?mm$/i.test(n)?["Kertas besar","lebar 80 mm"]:/^strip foto$/i.test(n)?["1 strip",""]:/^strip foto kembar$/i.test(n)?["2 strip kembar","satu buatmu, satu buat temanmu"]:/^foto 4r$/i.test(n)?["1 lembar","10 × 15 cm"]:[esc(n),""];
+  return `${a}${b?`<small class="ket">${b}</small>`:""}${JENDELA.test(v.name)?`<small class="ket">+ Jendela Tangan</small>`:""}`};
 const jenisBooth=v=>BOOTH.findIndex(b=>b[0].test(v.name.trim()));
-function vBooth(i){return `<div class="item grup booth"><b>${esc(i.name)}</b><small class="ket">Foto bareng di booth kami, hasilnya keluar seperti struk.</small>
-  ${BOOTH.map((b,n)=>{const v=i.variants.filter(x=>jenisBooth(x)===n);return v.length?`<div class="rasa"><img class="cup" src="../assets/adegan/contoh-${b[3]}.svg" width="184" height="420" alt="" loading="lazy" decoding="async"><div class="isi"><h3>${b[1]}</h3><small class="ket">${b[2]}</small>${vIsi(i,v,ukKertas)}</div></div>`:""}).join("")}</div>`}
+const pakaiJendela=new Set();
+function vBooth(i){const lain=i.variants.filter(v=>jenisBooth(v)<0&&!CETAK_LAGI.test(v.name.trim()));
+  return `<div class="item grup booth"><b>${esc(i.name)}</b><small class="ket">Foto bareng di booth kami, hasilnya langsung dicetak. Mau cetak lagi? Tinggal pilih di layar booth sesudah foto.</small>${i.variants.some(v=>JENDELA.test(v.name))?`<small class="ket"><b>Jendela Tangan:</b> bikin bingkai pakai tanganmu, lalu foto lagi di dalamnya.</small>`:""}
+  ${BOOTH.map((b,n)=>{const v=i.variants.filter(x=>jenisBooth(x)===n);if(!v.length)return "";
+    const jt=v.filter(x=>JENDELA.test(x.name)),polos=v.filter(x=>!jt.includes(x)),nyala=jt.length>0&&(pakaiJendela.has(n)||!polos.length);
+    const dasar=jt.length&&polos.find(x=>x.name.trim().toLowerCase()===jt[0].name.replace(JENDELA,"").trim().toLowerCase()),beda=dasar?jt[0].price-dasar.price:0;
+    // yang sudah masuk keranjang selalu terlihat, apa pun posisi tombolnya
+    const tampil=v.filter(x=>jt.includes(x)===nyala||L.some(l=>l.vid===x.id));
+    return `<div class="rasa"><img class="cup" src="../assets/adegan/contoh-${b[3]}.svg" width="184" height="${n===3?276:420}"${n===3?` style="aspect-ratio:184/276"`:""} alt="" loading="lazy" decoding="async"><div class="isi"><h3>${b[1]}</h3><small class="ket">${b[2]}</small>${vIsi(i,tampil,ukBooth)}${jt.length&&polos.length?`<button type="button" class="jendela" data-jendela="${n}" aria-pressed="${nyala}" aria-label="Jendela Tangan untuk ${b[1]}"><span>Jendela Tangan${beda>0?` <b>+${rp(beda)}</b>`:""}</span><i aria-hidden="true"></i></button>`:""}</div></div>`}).join("")}${lain.length?`<div class="lain">${vIsi(i,lain)}</div>`:""}</div>`}
 function vMenu(items){const kats=[...new Set(items.map(i=>i.category||"Menu"))];
   return kats.map(k=>{const isi=items.filter(i=>(i.category||"Menu")===k);
     const g=isi.filter(i=>BASE.test(i.name.trim())||RASA.test(i.name.trim())).sort((a,b)=>BASE.test(b.name.trim())-BASE.test(a.name.trim()));
     const pakaiGrup=g.length>1&&g.some(i=>BASE.test(i.name.trim()));
     return `<h2><span>${esc(k)}</span></h2><div class="kat">`+(pakaiGrup?vGrup(g):"")
-      +isi.filter(i=>!pakaiGrup||!g.includes(i)).map(i=>(i.variants||[]).length&&i.variants.every(v=>jenisBooth(v)>=0)?vBooth(i):`<div class="item"><b>${esc(i.name)}</b>${ketDb(i)}${vIsi(i)}</div>`).join("")+`</div>`}).join("")}
-function segar(){if(ITEMS.length)el.innerHTML=vMenu(ITEMS);
+      +isi.filter(i=>!pakaiGrup||!g.includes(i)).map(i=>(i.variants||[]).some(v=>jenisBooth(v)>=0)?vBooth(i):`<div class="item"><b>${esc(i.name)}</b>${ketDb(i)}${vIsi(i)}</div>`).join("")+`</div>`}).join("")}
+const habisSemua=()=>bisaPesan()&&ITEMS.length>0&&ITEMS.every(i=>(i.variants||[]).every(v=>v.sold_out));
+function segar(){if(ITEMS.length)el.innerHTML=(habisSemua()?`<div class="item suasana">${vSuasana("Semua menu sedang habis","Tanya ke kasir kapan ada lagi ya.",'<div class="aksi"><button type="button" data-muat>Cek lagi</button></div>')}</div>`:"")+vMenu(ITEMS);
   const n=nItem(),sembunyi=n===0||!bisaPesan()||!ITEMS.length;
   // keranjang naik/turun halus (pegas); tanpa gerak.js langsung tampil/hilang
   if(!G.buka)bar.hidden=sembunyi;else if(sembunyi&&!bar.hidden&&!bar._gTutup)G.tutup(bar,{ke:"bawah"});else if(!sembunyi&&(bar.hidden||bar._gTutup))G.buka(bar,{dari:"bawah"});simpanDraf();
   $("keranjang").innerHTML=L.map((l,i)=>{const v=V[l.vid],o=labelOpsi(l);return `<div class="baris"><div><b>${esc(v?v.item+" "+v.name:"")}</b>${o?` · ${esc(o)}`:""}<div class="muted">${rp(hargaBaris(l))} × ${l.qty}</div></div>
     <span class="step"><button type="button" data-bk="${i}" aria-label="Kurangi baris ${i+1}">−</button><output>${l.qty}</output><button type="button" data-bt="${i}" aria-label="Tambah baris ${i+1}">+</button></span></div>`}).join("");
   $("kirim").textContent=`Kirim pesanan (${n} item · ${rp(total())})`;muatSaran()}
-el.onclick=e=>{const b=e.target.closest("button");if(!b||!bisaPesan())return;
+el.onclick=e=>{const b=e.target.closest("button");if(b&&b.hasAttribute("data-muat")){muatMenu();return}
+  if(b&&b.dataset.jendela){const n=Number(b.dataset.jendela);pakaiJendela.has(n)?pakaiJendela.delete(n):pakaiJendela.add(n);segar();const t=el.querySelector(`[data-jendela="${n}"]`);if(t)t.focus({preventScroll:true});return}
+  if(!b||!bisaPesan())return;
   if(b.dataset.p){if(tambahBaris(Number(b.dataset.p),[]))sorot(b.dataset.p);return}
   if(b.dataset.m){const id=Number(b.dataset.m),l=L.find(x=>x.vid===id&&!x.opts.length);if(l){l.qty--;if(!l.qty)L.splice(L.indexOf(l),1);ubah();G.bump($("kirim"))}return}
   if(b.dataset.pilih){panel={vid:Number(b.dataset.pilih),opts:[]};if(!(history.state&&history.state.panel))history.pushState({panel:1},"");segar();G.buka&&G.buka($("panel"),{dari:"atas"});return}
@@ -143,16 +161,18 @@ async function muatSaran(){const s=$("saran");if(!s)return;
     s.hidden=false}catch(e){s.hidden=true}}
 $("saran").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   if(b.hasAttribute("data-saranx")){saranTutup=true;$("saran").hidden=true;return}
-  if(b.dataset.saran){const it=ITEMS.find(i=>i.name===b.dataset.saran),v=it&&(it.variants||[])[0],t=v&&el.querySelector(`[data-p="${v.id}"],[data-pilih="${v.id}"]`);
+  if(b.dataset.saran){const it=ITEMS.find(i=>i.name===b.dataset.saran),t=it&&(it.variants||[]).map(v=>el.querySelector(`[data-p="${v.id}"],[data-pilih="${v.id}"]`)).find(Boolean);
     if(t){const vv=t.closest(".var");if(vv)G.pop(vv);t.scrollIntoView({behavior:"smooth",block:"center"})}}};
 $("nama").oninput=()=>{kirimId=null;simpanDraf()};
-function muatMenu(){el.innerHTML=G.pemuat?G.pemuat("Tehnya lagi ditarik, menu segera muncul…"):'<p class="muted">Memuat menu…</p>';
+let menuPutus=false; // menu gagal karena sinyal: dimuat sendiri begitu internet kembali
+function muatMenu(){menuPutus=false;el.innerHTML=G.pemuat?G.pemuat("Tehnya lagi ditarik, menu segera muncul…"):'<p class="muted">Memuat menu…</p>';
   rpc("pos_public_order_menu").then(items=>{ITEMS=Array.isArray(items)?items:[];V={};
     for(const i of ITEMS)for(const v of i.variants||[])V[v.id]={item:i.name,name:v.name,price:v.price,sold_out:!!v.sold_out,options:i.options||[]};
     L=L.filter(l=>V[l.vid]&&!V[l.vid].sold_out);
-    if(!ITEMS.length){el.innerHTML='<p class="muted">Menu belum tersedia.</p>';return}segar();G.layar(el)})
-  .catch(x=>{el.innerHTML=`<p class="muted">${esc(x.message===OFFLINE||x.message===LEMAH?x.message:"Menu belum bisa dimuat. Coba lagi sebentar.")}</p><div class="aksi"><button type="button" id="ulang-menu">Coba lagi</button></div>`;
-    $("ulang-menu").onclick=muatMenu})}
+    if(!ITEMS.length){el.innerHTML=`<div class="item suasana">${vSuasana("Menu belum tersedia","Tanya ke kasir dulu, atau cek lagi sebentar.",'<div class="aksi"><button type="button" data-muat>Cek lagi</button></div>')}</div>`;return}segar();G.layar(el)})
+  .catch(x=>{menuPutus=x.message===OFFLINE||x.message===LEMAH;
+    el.innerHTML=`<div class="item suasana">${vSuasana("Menunya belum sampai",(menuPutus?x.message:"Menu belum bisa dimuat. Coba lagi sebentar")+(L.length||daftarPesanan().length?". Pesananmu tetap tersimpan di HP ini.":"."),'<div class="aksi"><button type="button" class="utama" data-muat>Coba lagi</button></div>')}</div>`})}
+window.addEventListener("online",()=>{if(menuPutus)muatMenu()});
 
 /* ---------- Kirim ---------- */
 // Animasi koi "pesanan terkirim" (dilewati di mode ringan; kartu status + G.centang tetap jadi umpan balik).
@@ -188,10 +208,13 @@ async function kirimPesanan(e){const b=e.currentTarget,p=$("pesan"),nama=$("nama
   finally{b.disabled=false}}
 
 /* ---------- Status pesanan: menunggu bayar -> menunggu dicek kasir -> diterima / ditolak / kedaluwarsa ---------- */
-const TEKS={menunggu_bayar:"Menunggu bayar",menunggu_cek:"Sudah bayar · menunggu dicek kasir",diterima:"Diterima kasir. Tunggu namamu dipanggil ya.",
-  ditolak:"Pesanan ditolak",kedaluwarsa:"Pesanan kedaluwarsa (belum dibayar 15 menit). Silakan pesan lagi."};
-const ALASAN={tidak_dibayar:"pembayaran tidak ditemukan. Tunjukkan bukti bayar ke kasir.",habis_refund:"menu habis, uang dikembalikan. Temui kasir.",
-  habis:"menu habis.",iseng:"pesanan tidak valid.",lainnya:"silakan tanya ke kasir."};
+const TEKS={menunggu_bayar:"Menunggu bayar",menunggu_cek:"Sudah bayar · menunggu dicek kasir.",diterima:"Diterima kasir. Tunggu namamu dipanggil ya.",
+  ditolak:"Pesanan ditolak",kedaluwarsa:"Pesanan kedaluwarsa."};
+const ALASAN={tidak_dibayar:"pembayaran tidak ditemukan.",habis_refund:"menu habis.",
+  habis:"menu habis.",iseng:"pesanan tidak valid."};
+// Satu langkah berikutnya untuk tiap keadaan; kunci = alasan tolak atau status
+const LANJUT={menunggu_cek:"Halaman ini berubah sendiri setelah kasir selesai mengecek.",kedaluwarsa:"Belum dibayar dalam 15 menit. Kalau sudah terlanjur bayar, tunjukkan bukti ke kasir atau hubungi toko.",
+  tidak_dibayar:"Sudah bayar? Tunjukkan bukti bayar ke kasir atau hubungi toko.",habis_refund:"Uangmu dikembalikan. Temui kasir ya.",habis:"Masih ada menu lain yang bisa kamu pilih.",iseng:"Tanya ke kasir kalau ini keliru.",lainnya:"Silakan tanya ke kasir."};
 const AKHIR=new Set(["diterima","ditolak","kedaluwarsa"]);
 // "Diterima" dulu (kasir ambil pesanan), kode nota/kartu baru ada setelah Lunas: tetap cek sampai 3 jam.
 const perluNota=o=>o.status==="diterima"&&!o.claim&&!o.uji&&Date.now()-o.at<3*3600e3;
@@ -234,10 +257,10 @@ const TAHAP=["Pesan","Bayar","Dicek kasir","Diterima"],POS={menunggu_bayar:1,men
 const TAHAP2=["Diterima","Dibuat","Siap","Diambil"],POS2={menunggu_nota:0,dibuat:1,siap:2,diambil:3};
 const vTahap=(st,k)=>{const dua=k in POS2,T=dua?TAHAP2:TAHAP,p=dua?POS2[k]:POS[st],tuntas=dua?k==="diambil"||k==="menunggu_nota":st==="diterima";
   return p==null||SELESAI.has(k)&&k!=="diambil"?"":`<ol class="tahap" aria-label="Tahap pesanan">${T.map((t,i)=>`<li class="${i<p||(i===p&&tuntas)?"sudah":""}"${i===p?' aria-current="step"':""}>${t}</li>`).join("")}</ol>`};
-function vKartu(o){const st=TEKS[o.status]?o.status:"menunggu_bayar",bayar=st==="menunggu_bayar",sisa=sisaBayar(o),mepet=sisa<60e3,ka=kAntre(o),nota=st==="diterima"&&ka!=="batal";
-  return `<div class="item kartu-pesanan${AKHIR.has(st)&&st!=="diterima"?" samar":""}${st==="diterima"?" diterima":""}${ka?" antre":""}${ka==="diambil"||(ka==="dibuat"||ka==="siap")&&o.antre.no!=null?" bernomor":""}" data-kode="${esc(o.code)}"><p style="margin:0">Pesanan atas nama <b>${esc(o.nama)}</b></p>
+function vKartu(o){const st=TEKS[o.status]?o.status:"menunggu_bayar",bayar=st==="menunggu_bayar",sisa=sisaBayar(o),mepet=sisa<60e3,ka=kAntre(o),nota=st==="diterima"&&ka!=="batal",gagal=st==="ditolak"||st==="kedaluwarsa",lanjut=st==="ditolak"?LANJUT[o.reason]||LANJUT.lainnya:LANJUT[st];
+  return `<div class="item kartu-pesanan${AKHIR.has(st)&&st!=="diterima"?" samar":""}${st==="diterima"?" diterima":""}${ka?" antre":""}${ka==="diambil"||(ka==="dibuat"||ka==="siap")&&o.antre.no!=null?" bernomor":""}" data-kode="${esc(o.code)}" data-status="${st}"><p style="margin:0">Pesanan atas nama <b>${esc(o.nama)}</b></p>
     <p class="kode" aria-label="Kode pesanan">${esc(o.code)}</p><p style="margin:0">Total <b>${rp(o.total)}</b></p>
-    ${vTahap(st,ka)}${ka?vAntre(o):`<p class="status-teks" role="status"><b>${esc(TEKS[st])}${st==="ditolak"&&o.reason?": "+esc(ALASAN[o.reason]||"silakan tanya ke kasir."):""}</b></p>`}
+    ${vTahap(st,ka)}${ka?vAntre(o):`<p class="status-teks" role="status"><b>${esc(TEKS[st])}${st==="ditolak"?ALASAN[o.reason]?": "+esc(ALASAN[o.reason]):".":""}</b></p>${lanjut?`<p class="ket-lanjut">${esc(lanjut)}</p>`:""}`}
     ${bayar&&(QRIS||QRIS_GAGAL)?`<div class="qris">${mepet?`<p class="peringatan"><b>Waktu bayar hampir habis. Kalau belum bayar, pesan ulang saja.</b></p>`
         :QRIS?`<p class="sisa${sisa<MEPET?" mepet":""}">Sisa waktu bayar <b class="hitung" data-at="${Number(o.at)||0}">${mmss(sisa)}</b></p><img src="${esc(QRIS)}" alt="QRIS Tjap Dua Koi"><a class="simpan-qris" href="${esc(QRIS)}" download="QRIS-Tjap-Dua-Koi${QRIS.slice(QRIS.lastIndexOf("."))}">Simpan gambar QRIS</a><p class="tip-qris">Bayar pakai HP ini? Simpan gambarnya, lalu buka aplikasi bayar dan pilih scan dari galeri.</p><p class="small" style="margin:0;font-size:.85em">Nama penerima di aplikasi: <b>TOKO TEH TJAP DUA KOI - FOOD</b>.</p>`
         :`<p class="peringatan">Gambar QRIS gagal dimuat. Kalau sudah terlanjur bayar, ketuk tombol di bawah.</p>`}
@@ -246,11 +269,11 @@ function vKartu(o){const st=TEKS[o.status]?o.status:"menunggu_bayar",bayar=st===
       <p class="petunjuk-wa bubble"><b>Setelah WhatsApp terbuka, lampirkan screenshot bukti bayar lalu Kirim.</b></p>
       <div class="aksi"><button type="button" class="utama" data-sudah="${esc(o.code)}">Sudah bayar, kirim bukti ke WA</button></div></div>`:""}
     ${st==="menunggu_cek"?`<a class="wa" href="${esc(waBukti(o))}">Kirim ulang bukti ke WA</a>`:""}
-    ${st==="kedaluwarsa"||(st==="ditolak"&&o.reason==="tidak_dibayar")?`${st==="kedaluwarsa"?`<p>Kalau sudah terlanjur bayar, hubungi toko / tunjukkan bukti ke kasir.</p>`:""}<a class="wa" href="${esc(waHubungi(o))}">Hubungi toko lewat WA</a>`:""}
+    ${st==="kedaluwarsa"||(st==="ditolak"&&o.reason==="tidak_dibayar")?`<a class="wa" href="${esc(waHubungi(o))}">Hubungi toko lewat WA</a>`:""}
     ${nota&&o.claim?`<a class="nota-btn" href="${esc(urlNota(o.claim))}">Lihat nota</a><a class="klaim" href="${esc((C.kolamUrl||"../kolam/"))}?kode=${encodeURIComponent(o.claim)}">Tarik kartu koimu + main gacha</a>`:""}
     ${st==="diterima"&&o.uji?`<p class="muted nota-tunggu">Nota latihan (kasir sedang mode uji), tidak dapat kartu koi.</p>`:""}
     ${nota&&!o.claim&&!o.uji&&ka!=="lewat"?`<p class="muted nota-tunggu">Tombol nota &amp; kartu koi muncul di sini setelah kasir menekan Lunas. Tidak muncul? Minta QR di HP kasir.</p>`:""}
-    <p class="galat"></p>${(st==="ditolak"||st==="kedaluwarsa")?`<div class="aksi"><button type="button" data-tutup="${esc(o.code)}">Tutup</button></div>`:""}</div>`}
+    <p class="galat"></p>${gagal?`<div class="aksi">${st==="kedaluwarsa"||o.reason==="habis"||o.reason==="habis_refund"?`<button type="button" data-lagi>Pilih menu lagi</button>`:""}<button type="button" data-tutup="${esc(o.code)}">Tutup</button></div>`:""}</div>`}
 function tampilStatus(){clearTimeout(tCek);clearInterval(tDetik);const x=daftarPesanan().filter(o=>Date.now()-o.at<24*3600e3);
   stEl.innerHTML=x.map(vKartu).join("");
   {const kk=$("kartu-koi");if(kk)kk.hidden=x.some(o=>o.status==="diterima"&&o.claim)}
@@ -260,6 +283,7 @@ function tampilStatus(){clearTimeout(tCek);clearInterval(tDetik);const x=daftarP
     if(pindah){G.layar(k);if(kAntre(o)==="siap"){G.gembira(k.querySelector(".karcis")||k);G.getar("hore");G.bunyi&&G.bunyi("ting")}
       else if(o.status==="diterima"&&!lalu.startsWith("diterima")){if(G.stempel)G.stempel();G.gembira(k.querySelector(".status-teks")||k);G.getar("hore")}}}
   stEl.querySelectorAll("[data-tutup]").forEach(b=>b.onclick=()=>{tulis("menu.pesanan",daftarPesanan().filter(o=>o.code!==b.dataset.tutup));tampilStatus()});
+  stEl.querySelectorAll("[data-lagi]").forEach(b=>b.onclick=()=>el.scrollIntoView({block:"start",behavior:ringan()?"auto":"smooth"}));
   // "Sudah kuambil" hanya merapikan kartu di HP ini; antrean kasir tidak berubah.
   const antreHP=(kode,a)=>{tulis("menu.pesanan",daftarPesanan().map(o=>o.code===kode?{...o,antre:a}:o));tampilStatus()};
   stEl.querySelectorAll("[data-ambil]").forEach(b=>b.onclick=()=>antreHP(b.dataset.ambil,{k:"diambil",sendiri:true}));

@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0c2219" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light">
 <title>Menu Teh Tarik Tjap Dua Koi · Milk tea / teh susu Samarinda</title>
-<meta property="og:image" content="https://koi.dkandco.id/assets/tautan/menu.jpg?v=2">
+<meta property="og:image" content="https://koi.dkandco.id/assets/tautan/menu.jpg?v=3">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -33,11 +33,11 @@ h2{margin:22px 0 8px;font-size:13px;letter-spacing:1.5px;text-transform:uppercas
 .item b{font-size:17px}
 .var{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
 .var span b{color:var(--hijau)}
-.var.habis{opacity:.55}
+.var.habis{color:var(--muted)}.var.habis .badge-harga{filter:grayscale(1);opacity:.6}
 /* Poles 22 Des: baris yang sudah dipilih disorot emas, jumlahnya tebal hijau (pembeli langsung lihat isi pesanannya) */
 .var{border-radius:14px;transition:background-color .2s ease,box-shadow .2s ease}
 .var.dipilih{background:#F6E7BF;box-shadow:inset 0 0 0 2px var(--emas,#C9A24B);margin-inline:-8px;padding:4px 8px}
-.var.dipilih output{color:var(--hijau);font-weight:800}
+.var.dipilih output{color:var(--hijau);font-weight:800}.var .step{margin-left:auto}
 @media (prefers-reduced-motion:reduce){.var{transition:none}}
 .step{display:flex;align-items:center;gap:6px}
 .step button,.tambah{min-width:44px;min-height:44px;border-radius:10px;border:1.5px solid var(--garis);background:#fff;font:700 20px var(--huruf-isi);color:var(--hijau)}
@@ -64,7 +64,9 @@ input{font:16px var(--huruf-isi);padding:10px;border:1px solid var(--garis);bord
 .kirim:disabled{opacity:.45}
 .kode{font-size:44px;font-weight:800;letter-spacing:6px;color:var(--marun);margin:4px 0}
 .galat,.peringatan{color:var(--marun);margin:0}
-.samar{opacity:.6}
+/* Ditolak/kedaluwarsa: kode mengecil, alasan dan langkah berikutnya yang menonjol */
+.kartu-pesanan.samar .kode{font-size:20px;letter-spacing:3px;padding:6px 0;color:var(--muted)}
+.kartu-pesanan.samar .status-teks{font-size:19px;color:var(--marun);text-wrap:balance}
 .sisa{text-align:center;margin:4px 0 0}.petunjuk-wa{color:var(--hijau);margin:8px 0 0}
 .wa{display:block;text-align:center;padding:10px 0;color:var(--hijau);font-weight:600}
 .nota-btn{display:flex;align-items:center;justify-content:center;text-align:center;margin-top:10px;min-height:48px;border-radius:12px;border:1.5px solid var(--hijau);background:#fff;color:var(--hijau);font:700 16px var(--f-judul,sans-serif);text-decoration:none}
@@ -159,6 +161,14 @@ h2::after{content:"";flex:1;height:12px;background:var(--meander) repeat-x left 
 @media (max-width:767px){.kepala{min-height:142px;padding-top:12px}.kepala .karavan{width:min(39%,210px)}.kepala h1{font-size:clamp(24px,7.4vw,32px)}.alur{padding:8px 6px;margin-bottom:0}.alur li{gap:2px}.alur span{width:24px;height:24px}}
 @media (min-width:768px){.kepala .karavan{right:84px;width:300px}.kepala .sub{max-width:none}}
 .booth .rasa .cup{aspect-ratio:184/420;height:auto}
+/* Jendela Tangan: satu sakelar per produk booth, bukan baris harga terpisah */
+.jendela{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;margin-top:10px;padding:4px 10px 4px 12px;border:1.5px dashed var(--emas,#C9A24B);border-radius:12px;background:none;color:var(--tinta);font:600 15px/1.3 var(--huruf-isi);text-align:left;cursor:pointer}
+.jendela b{color:var(--marun);white-space:nowrap}.booth>.ket{display:block;margin-top:4px}
+.jendela i{flex:none;position:relative;width:46px;height:28px;border-radius:14px;background:#8a8f86;transition:background-color .18s ease}
+.jendela i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .18s ease}
+.jendela[aria-pressed="true"]{border-style:solid}.jendela[aria-pressed="true"] i{background:#1f7a4f}.jendela[aria-pressed="true"] i::after{transform:translateX(18px)}
+.booth .lain{border-top:1px dashed var(--garis);margin-top:12px;padding-top:2px}
+@media (prefers-reduced-motion:reduce){.jendela i,.jendela i::after{transition:none}}
 @media (max-width:359px){.kepala{gap:10px;padding-inline:12px}.kepala h1{font-size:24px}}
 @media (max-width:300px){.alur{grid-template-columns:1fr 1fr}.stempel{display:none}.kepala .logo{width:40px;height:40px}h1{font-size:22px}
   .ukuran{flex-wrap:wrap}.badge-harga{width:40px;height:40px;font-size:13px}h2{flex-wrap:wrap}h2::after{min-width:40px}#kartu-koi{padding-left:14px}.kartu-koi-logo{display:none}}
@@ -244,8 +254,10 @@ html.ringan .rasa .cup.loncat{animation:none}
   .step .plus-awal,.tambah{background:#1f7a4f;border-color:#1f7a4f;color:#fff}
   .badge-harga{box-shadow:0 0 0 2px #12352a,0 0 0 3px var(--emas)}
   .rasa .cup{filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
+  .var.dipilih{background:#1d4a3a}.var.dipilih output{color:#EBCF8E}
+  .jendela b{color:#EBCF8E}
   input[aria-invalid="true"]{border-color:#f2a49b}
-  h1,a:not(.klaim):not(.nota-btn):not(.simpan-qris){color:#a6dcb9}
+  h1,a:not(.klaim):not(.nota-btn):not(.simpan-qris):not(.wa){color:#a6dcb9}
   .kartu-pesanan a.wa{color:var(--hijau)}
   .g-bisu{color:#a6dcb9;border-color:#3d6250}
   .item.kartu-pesanan{--tinta:#1d2a22;--muted:#5f6b63;--garis:#e7dcc3;background:#F6EFDF;color:var(--tinta)}
@@ -255,6 +267,26 @@ html.ringan .rasa .cup.loncat{animation:none}
   .kartu-pesanan .peringatan,.kartu-pesanan .galat{color:var(--marun)}
   .kartu-pesanan .aksi button.utama{background:var(--marun);color:#fff}
 }
+/* ===== Hal kecil 27 Des: tutup, sinyal putus, menu kosong/habis, menunggu dicek, ditolak ===== */
+.suasana{display:grid;grid-template-columns:92px minmax(0,1fr);gap:4px 14px;align-items:center;margin-top:18px}
+.suasana[hidden]{display:none}
+.suasana>img{width:92px;height:auto;border-radius:12px;background:var(--krem)}
+.suasana b{display:block;font:700 20px/1.25 var(--f-judul,sans-serif);color:var(--hijau);text-wrap:balance}
+.suasana p{margin:4px 0 0;text-wrap:pretty}
+.suasana .aksi{grid-column:1/-1}
+#menu>.suasana{animation:suasana .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes suasana{from{transform:translateY(10px)}}
+.rasa:not(:has(.var:not(.habis))) .cup{filter:grayscale(1);opacity:.6}
+.kartu-pesanan .status-teks{margin-bottom:0}
+.ket-lanjut{margin:4px 0 0;text-wrap:pretty}
+.kartu-pesanan .status-teks~a.wa{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:12px;padding:0 12px;border:1.5px solid var(--hijau);border-radius:12px;font-weight:700;text-decoration:none}
+.aksi button{transition:transform .12s ease}.aksi button:active{transform:scale(.97)}
+/* Titik "Dicek kasir" bernapas selama kasir benar-benar masih mengecek */
+[data-status="menunggu_cek"] .tahap li[aria-current]::before{animation:napas 2.4s ease-in-out infinite}
+@keyframes napas{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--marun) 8%,transparent)}}
+@media (prefers-reduced-motion:reduce){#menu>.suasana,[data-status] .tahap li::before{animation:none!important}.aksi button{transition:none}}
+html.ringan #menu>.suasana,html.ringan [data-status] .tahap li::before{animation:none!important}
+@media (prefers-color-scheme:dark){.suasana b{color:#a6dcb9}.suasana>img{background:#F6EFDF}.suasana .aksi button.utama{background:#1f7a4f;border-color:#1f7a4f;color:#fff}}
 /* 26 Des: gelas lebih besar di tablet & laptop */
 @media (min-width:768px){.grup .rasa{grid-template-columns:88px minmax(0,1fr);column-gap:16px}.rasa .cup{width:88px}.booth .rasa .cup{width:76px}}
 </style>
@@ -262,15 +294,15 @@ html.ringan .rasa .cup.loncat{animation:none}
 <link rel="preload" href="../assets/huruf/oswald.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/huruf/huruf.css?v=1">
 <link rel="stylesheet" href="../assets/gerak.css?v=4">
-<link rel="stylesheet" href="../assets/karavan/karavan.css?v=1">
+<link rel="stylesheet" href="../assets/karavan/karavan.css?v=2">
 </head>
 <body>
 <main>
-<header class="kepala"><img class="karavan" src="../assets/adegan/karavan.svg" width="830" height="450" alt=""><a class="balik" href="../" aria-label="Kembali ke website toko"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><div><span class="tjap">TJAP DUA KOI</span><h1>Menu &amp; pesan</h1>
+<header class="kepala"><img class="karavan" src="../assets/adegan/karavan.svg?v=2" width="830" height="450" alt=""><a class="balik" href="../" aria-label="Kembali ke website toko"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><div><span class="tjap">TJAP DUA KOI</span><h1>Menu &amp; pesan</h1>
   <p class="sub">Mahakam Lampion Garden</p></div><button type="button" class="g-bisu" data-g-bisu aria-label="Bunyi"></button></header>
 <ol class="alur" aria-label="Cara pesan online">
   <li><span>1</span>Pilih menu</li><li><span>2</span>Kirim atas namamu</li><li><span>3</span>Bayar QRIS</li><li><span>4</span>Ambil di kasir</li></ol>
-<p class="item galat" id="tutup-online" hidden>Pesan online belum tersedia, silakan pesan langsung di kasir.</p>
+<div class="item suasana" id="tutup-online" role="status" hidden></div>
 <div id="status"></div>
 <div id="menu"><div data-g-pemuat="Tehnya lagi ditarik, menu segera muncul…"><p class="muted">Memuat menu…</p></div></div>
 <div class="item" id="kartu-koi"><img class="kartu-koi-logo" src="../assets/logo.png" alt="" width="44" height="44"><b>Jangan lupa kartu koimu</b>
@@ -291,6 +323,6 @@ html.ringan .rasa .cup.loncat{animation:none}
 <script src="../kasir/config.js"></script>
 <script src="../assets/sumber.js?v=1" defer></script>
 <script src="../assets/gerak.js?v=6"></script>
-<script src="menu.js?v=15"></script>
+<script src="menu.js?v=17"></script>
 </body>
 </html>
