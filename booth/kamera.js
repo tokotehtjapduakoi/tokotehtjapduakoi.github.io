@@ -68,7 +68,7 @@ function jepret(video){
 
 /* Foto penuh dari sensor (ImageCapture), bukan bingkai video. Dicek sekali otomatis di alat ini sebelum foto pertama (perluCek), atau lewat tombol kru "Cek ketajaman".
    Gambar video tetap diambil lebih dulu: foto penuh yang gagal, lambat, tidak lebih besar, atau bidangnya beda = pakai gambar video. */
-const KUNCI_PENUH="booth.fotoPenuh",sisiMaks=n=>n>2?2560:4032; // frame 1-2 foto memakai seluruh 12 MP; 3-4 foto cukup 2560 (terukur per desain), 12 MP x4 bisa menghabiskan memori iPad
+const KUNCI_PENUH="booth.fotoPenuh",sisiMaks=n=>n>3?2560:n>2?3200:4032; // frame 1-2 foto memakai seluruh 12 MP; 3 foto 3200 dan 4 foto 2560 (terukur per desain, total memori tidak lebih dari 2 foto penuh)
 const penuhAktif=()=>{try{return localStorage.getItem(KUNCI_PENUH)==="1"}catch(e){return false}};
 // Gagal bisa karena tamu bergerak, jadi dicoba sampai 3 kali ("-1".."-3"). Sesudah itu alat ini memakai gambar video sampai kru menekan "Cek ketajaman".
 const perluCek=()=>{try{return typeof ImageCapture!=="undefined"&&!penuhAktif()&&Number(localStorage.getItem(KUNCI_PENUH)||0)>-3}catch(e){return false}};

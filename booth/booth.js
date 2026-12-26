@@ -47,7 +47,7 @@ const S={jepret:null,ukuran:null,flash:null,tercetak:false,sisaCetak:0,tiketCeta
   layout:null,tema:null,overlay:null,sesi:null,shots:[],klip:[],motion:null,motionMime:null,
   atur:{filter:null,brightness:1,contrast:1,saturation:1},teks:"",tglFoto:false,setuju:false,izin:{tv:false,ig:false},produk:null,sesiUntuk:null,
   hasil:null,fotoUrl:null,videoUrl:null,tambah:false,jalan:false,hadap:"user",giliran:0,muka:[],cermin:[],motionCermin:false,
-  struk:"kop",arah:"v",strukMm:80,kertas:"struk"};
+  struk:"kop2",arah:"v",strukMm:80,kertas:"struk"};
 // Cermin hanya untuk kamera depan (seperti kaca); kamera belakang tidak pernah dibalik.
 const cerminAktif=()=>S.hadap==="user"&&st().mirror!==false;
 let logo=null,diamSejak=Date.now(),hasilSampai=0;
@@ -72,7 +72,7 @@ const ta=k=>(ALUR[S.lang]||ALUR.id)[k];
 // Struk Hidup = tambahan di atas struk biasa (pemilik 23 Des: "anggap kayak addon"). Hanya bila tepat satu paket biasa dan satu paket Struk Hidup dijual.
 const paketTambah=(mm=ukuranKini())=>{const p=produkStruk().filter(x=>!mm||mmPaket(x.layouts)===mm),h=p.filter(x=>jenisProduk(x)==="hidup"),d=p.filter(x=>jenisProduk(x)!=="hidup");return h.length===1&&d.length===1&&h[0].price>d[0].price?{dasar:d[0],hidup:h[0]}:null};
 const CONTOH={receipt:["kar","kop","kal"],hidup:["pes","luk","kon"]},KIPAS_ARAH=["kar","kon","kap"];
-const contohStruk=j=>`<span class="contoh" aria-hidden="true">${(CONTOH[j]||CONTOH.receipt).map(x=>`<img src="struk/${x}-v-kecil.webp" alt="">`).join("")}</span>`;
+const contohStruk=j=>`<span class="contoh" aria-hidden="true">${(CONTOH[j]||CONTOH.receipt).map(x=>`<img src="struk/${SB.contoh(x,"v",80,"kecil")}.webp" alt="">`).join("")}</span>`;
 const jenisProduk=p=>(p.layouts||[]).includes("hidup")?"hidup":"receipt";
 const awalFoto=()=>S.voucher&&pilihanVoucher().length>1?"voucher":st().pay_enabled?"tiket":"setuju";
 // Cetakan Hidup (22 Des 2026): QR kenangan ikut tercetak di semua cetakan; video gerak disimpan lebih lama dari foto.
@@ -103,7 +103,7 @@ function render(){const a=$("app");a.dataset.layar=S.screen;a.dataset.kertas=S.k
   const f=a.querySelector("[autofocus]");if(f)f.focus()}
 /* Gambar contoh "Mau foto apa?" dulu, sesudahnya frame yang tampil di kipas. Safari mengunduh semuanya bersamaan, jadi jangan minta frame yang belum tampil. Dipegang di sini supaya tidak dibuang peramban. */
 let stokKipas=null;
-const siapkanKipas=()=>{if(stokKipas)return;const ambil=u=>{const i=new Image();i.src=`struk/${u}.webp`;return i};stokKipas=[...CONTOH.receipt,...CONTOH.hidup].map(j=>ambil(j+"-v-kecil"));Promise.allSettled(stokKipas.map(i=>i.decode())).then(()=>stokKipas.push(...[...new Set([...KIPAS_ARAH,...SB.jumlah().flatMap(n=>SB.untuk(n).slice(0,3))])].flatMap(j=>["v","h"].map(a=>ambil(`${j}-${a}-besar`)))))};
+const siapkanKipas=()=>{if(stokKipas)return;const ambil=u=>{const i=new Image();i.src=`struk/${u}.webp`;return i};stokKipas=[...CONTOH.receipt,...CONTOH.hidup].map(j=>ambil(SB.contoh(j,"v",80,"kecil")));Promise.allSettled(stokKipas.map(i=>i.decode())).then(()=>stokKipas.push(...[...new Set([...KIPAS_ARAH,...SB.jumlah().flatMap(n=>SB.untuk(n).slice(0,3))])].flatMap(j=>["v","h"].map(a=>ambil(SB.contoh(j,a))))))};
 const brand=()=>`<div class="merek"><span class="merek-logo stempel-teh" id="logo-staf" aria-hidden="true">茶</span><span>iPadBooth<small>Tjap Dua Koi</small></span></div>`;
 /* Ikon garis sederhana (24x24, warna ikut teks). */
 const IKON={kiri:'<path d="M15 5l-7 7 7 7"/>',kanan:'<path d="M9 5l7 7-7 7"/>',
@@ -233,7 +233,7 @@ const V={
     return `<div class="layar langkah">${kepala("tiket")}<h1>${esc(t("produkJudul"))}</h1>${pilih}
     <p class="lead">${esc(ta("harga"))}</p>
     <div class="kisi-produk">${produkStruk().map(p=>{const j=jenisProduk(p);return `<button type="button" class="kartu-produk ${j}" data-produk="${esc(p.id)}">
-      <span class="contoh" aria-hidden="true">${(CONTOH[j]||CONTOH.receipt).map(x=>`<img src="struk/${x}-v-kecil.webp" alt="">`).join("")}</span>
+      <span class="contoh" aria-hidden="true">${(CONTOH[j]||CONTOH.receipt).map(x=>`<img src="struk/${SB.contoh(x,"v",80,"kecil")}.webp" alt="">`).join("")}</span>
       <span class="isi"><span>${esc(p.name)}</span><b>${esc(rupiah(p.price))}</b><small>${esc(ta(j))}</small></span></button>`}).join("")}</div>
     <div class="baris">${tombolKembali("setuju")}</div></div>`},
   qris:()=>{const q=S.qris||{};return `<div class="layar langkah">${kepala("tiket")}<h1>${esc(t("qrisJudul",{rp:rupiah(q.amount)}))}</h1><p class="lead">${esc(q.name||"")}</p>
@@ -325,8 +325,8 @@ const V={
 
 const SB=window.StrukBingkai;
 // Tempat gambar dipesan sebelum gambarnya tiba, supaya deretan tidak melompat saat digeser.
-const kertasFoto=()=>SB.FOTO.includes(S.kertas),gambarBesar=(j,a=S.arah,k=S.kertas)=>`struk/${j}-${a}${SB.FOTO.includes(k)?"-"+k:""}-besar.webp`;
-const rasioStruk=(j,a=S.arah,k=S.kertas)=>{const m=SB.tata(j,a,SB.FOTO.includes(k)?k:80);return m?`${m.w}/${m.h}`:k==="4r"?a==="h"?"3/2":"2/3":a==="h"?"3/1":"1/3"};
+const kertasFoto=()=>SB.FOTO.includes(S.kertas),gambarBesar=(j,a=S.arah,k=S.kertas)=>`struk/${SB.contoh(j,a,k)}.webp`;
+const rasioStruk=(j,a=S.arah,k=S.kertas)=>{const m=SB.tata(SB.kini(j),a,SB.FOTO.includes(k)?k:80);return m?`${m.w}/${m.h}`:k==="4r"?a==="h"?"3/2":"2/3":a==="h"?"25/6":"6/25"};
 const kipas=(jj,a,k=S.kertas)=>`<span class="kipas ${a}" aria-hidden="true">${jj.slice(0,3).reverse().map(j=>`<img src="${gambarBesar(j,a,k)}" style="aspect-ratio:${rasioStruk(j,a,k)}" alt="" decoding="async">`).join("")}</span>`; // tumpukan frame asli, yang pertama paling atas
 // Pemilik 23-24 Des 2026: "hapus aja semua frame kita yang lama" + klasik "Tetap hapus". Pilihan struk hanya SB.URUT; struk lama masih bisa digambar komposisi.js.
 const LK=window.BoothLukisan,lukisan=()=>!!S.struk&&!!LK&&LK.aktif(S.struk); // tamu bergantian: tiap foto menunggu ketukan sendiri
@@ -590,7 +590,7 @@ function mundurKamera(){if(S.jalan)return;if(!lengkap()&&S.shots.some(Boolean))r
 /* Frame dibuka besar dulu (pemilik 23 Des: "customer kan nda liat detailnya padahal bagus"). Struk tegak bergulir pelan sendiri sampai disentuh.
    Dialog ditaruh di dalam layarnya: layar berganti karena waktu habis = dialog ikut hilang. */
 function lihatFrame(j,layar){const d=document.createElement("dialog"),n=SB.DESAIN[j][2],mendatar=S.arah==="h";d.className="lihat-frame"+(mendatar?" mendatar":"");d.setAttribute("aria-labelledby","lf-nama");
-  d.innerHTML=`<div class="lf-gulir"${kertasFoto()?` style="--lf-rasio:${S.kertas==="4r"?1.5:3}"`:""} tabindex="0" role="group" aria-label="${esc(namaStruk(j))}"><img src="${gambarBesar(j)}" alt="" style="aspect-ratio:${rasioStruk(j)}"></div>
+  d.innerHTML=`<div class="lf-gulir"${kertasFoto()?` style="--lf-rasio:${{"4r":1.5,st:3}[S.kertas]||4.17}"`:""} tabindex="0" role="group" aria-label="${esc(namaStruk(j))}"><img src="${gambarBesar(j)}" alt="" style="aspect-ratio:${rasioStruk(j)}"></div>
     <div class="lf-sisi"><h2 id="lf-nama">${esc(namaStruk(j))}</h2><p>${n}${S.lang==="en"?n===1?" photo":" photos":" foto"}</p><p class="err" role="alert"></p>
       <button type="button" class="btn" data-pakai>${esc(ta("pakai"))}</button><button type="button" class="btn ghost" data-lain>${esc(ta("lain"))}</button></div>`;
   layar.appendChild(d);d.showModal();const gulir=d.querySelector(".lf-gulir"),pakai=d.querySelector("[data-pakai]"),salah=d.querySelector(".err");pakai.focus({preventScroll:true});
@@ -828,7 +828,7 @@ const lupaSesi=id=>{try{if(sessionStorage.getItem("booth.sesi")===id)sessionStor
 function bersihkan(){K.tutup();if(S.fotoUrl)URL.revokeObjectURL(S.fotoUrl);if(S.videoUrl)URL.revokeObjectURL(S.videoUrl);lepasKlip();if(S.hasil)lupaSesi(S.sesi);
   document.querySelectorAll("[data-booth-bagikan]").forEach(x=>x.querySelector("button").click()); // struk tamu sebelumnya tidak boleh tertinggal
   Object.assign(S,{layout:null,tema:null,overlay:null,sesi:null,shots:[],klip:[],motion:null,motionMime:null,motionTidak:false,
-    hadap:"user",lebar:null,giliran:0,muka:[],cermin:[],motionCermin:false,struk:"kop",arah:"v",strukMm:80,kertas:"struk",
+    hadap:"user",lebar:null,giliran:0,muka:[],cermin:[],motionCermin:false,struk:"kop2",arah:"v",strukMm:80,kertas:"struk",
     atur:{filter:null,brightness:1,contrast:1,saturation:1,lensa:null,gelap:0},teks:"",tglFoto:false,setuju:false,izin:{tv:false,ig:false},produk:null,jepret:null,ukuran:null,flash:null,tercetak:false,sisaCetak:0,tiketCetak:null,antre:null,sesiUntuk:null,hasil:null,fotoUrl:null,videoUrl:null,tambah:false,ulangi:null,galat:"",
     tiket:null,tiketGaya:null,voucher:false,tiketGalat:"",cv:null,qris:null,tokenSesi:null,kirim:null,kiriman:null,janjiKirim:null});
   window.BOOTH_MM_TIKET=null;S.lang="id";document.documentElement.lang="id"}

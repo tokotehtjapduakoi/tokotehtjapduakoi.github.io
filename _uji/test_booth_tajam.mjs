@@ -17,7 +17,7 @@ test("tiap struk: piksel foto minimal 90% dari kamera, atau mentok di batas kanv
   }
 });
 test("kamera kecil tidak dibesarkan percuma", async () => {
-  await S.muatDaftar(); assert.equal(S.skalaTajam(S.tata("kar", "v", 80), [{ width: 640, height: 480 }]), 2);
+  await S.muatDaftar(); assert.equal(S.skalaTajam(S.tata("kar1", "v", 80), [{ width: 640, height: 480 }]), 2);
 });
 test("frame lain (strip, 4R, kartu) juga memakai piksel kamera dan muat di kanvas iPad", () => {
   for (const n of w.BoothInti.LAYOUT_URUT) {
@@ -37,7 +37,8 @@ test("foto penuh dicek otomatis: berhenti setelah 3 kali gagal, tidak diulang se
   isi["booth.fotoPenuh"] = "1"; assert.equal(K.perluCek(), false);
 });
 test("batas ukuran foto penuh tidak mengurangi ketajaman desain mana pun", async () => {
-  const batas = n => Number(baca("kamera.js").match(/sisiMaks=n=>n>2\?(\d+):(\d+)/)[n > 2 ? 1 : 2]);
+  const batas = new Function("return " + baca("kamera.js").match(/sisiMaks=(n=>[^;]+);/)[1])();
+  for (const n of [1, 2, 3, 4]) assert.ok(n * batas(n) ** 2 <= 2 * 4032 ** 2, `memori isi ${n}`);
   await S.muatDaftar();
   const semua = S.jumlah().flatMap(n => S.untuk(n)).flatMap(j => ["v", "h"].flatMap(a => [58, 80].map(mm => [S.tata(j, a, mm), 2])));
   for (const n of w.BoothInti.LAYOUT_URUT) if (n !== "receipt") semua.push([w.BoothInti.tataLetak(n), 1]);

@@ -23,7 +23,7 @@ test("pratinjau besar: lukisan digambar walau belum ada foto; frame rebahan tida
   assert.match(s, /if\(n<0&&g\.BoothLukisan&&g\.BoothLukisan\.aktif\(st\.jenis\)\)g\.BoothLukisan\.gambar\(x,\{shots:\[\],cetak\}/);
   // --r milik :root = sudut 18px; dipakai sebagai perbandingan, seluruh width batal dan kanvas 2400 titik tampil selebar aslinya
   assert.match(css, /\.mendatar \.lf-gulir>\*\{width:min\(100%,\(100dvh - 200px\)\*var\(--lf-rasio,2\.5\),1500px\)/); assert.equal((css.match(/--lf-rasio:/g) || []).length, 0);
-  assert.match(fs.readFileSync(new URL("booth.js", B), "utf8"), /style="--lf-rasio:\$\{S\.kertas==="4r"\?1\.5:3\}"/);
+  assert.match(fs.readFileSync(new URL("booth.js", B), "utf8"), /style="--lf-rasio:\$\{\{"4r":1\.5,st:3\}\[S\.kertas\]\|\|4\.17\}"/);
 });
 
 test("lubang wajah selalu tertutup gambar kamera, digeser dan dibesarkan sejauh apa pun", () => {

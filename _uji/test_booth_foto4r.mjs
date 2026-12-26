@@ -39,10 +39,15 @@ test('foto cetak strip dan 4R memakai bingkainya, bukan lembar polos', () => {
   const k = baca('booth/komposisi.js'), f = k.slice(k.indexOf('function rangkai(o){')), i = f.indexOf('StrukBingkai.FOTO.includes(o.struk.mm))return g.StrukBingkai.rangkai(')
   assert.ok(i > 0 && i < f.indexOf('I.tataLetak(o.layout)'))
 })
-test('struk: tiap jumlah foto punya 19 desain; 11 konsep pertama tetap memakai gambar aslinya', () => {
+test('struk 30 cm: tiap jumlah foto punya 19 desain, lengkap berwarna dan cetak', () => {
   for (const n of [1, 2, 3, 4]) for (const mm of [58, 80]) { const J = SB.untuk(n, mm); assert.equal(J.length, 19, `${n} foto`); assert.equal(new Set(J.map(j => SB.DESAIN[j][0])).size, 19)
-    for (const j of J) for (const a of ['v', 'h']) for (const k of ['w', 'c']) assert.equal(D[`${j}-${a}-${mm}-${k}`]?.foto.length, n, `${j}-${a}-${mm}-${k}`) }
-  assert.ok(SB.untuk(1).includes('kar') && !SB.untuk(1).includes('kar1') && SB.untuk(1, '4r').includes('kar1'))
+    for (const j of J) for (const a of ['v', 'h']) for (const k of ['w', 'c']) assert.equal(D[`${j}-${a}-${mm}p-${k}`]?.foto.length, n, `${j}-${a}-${mm}p-${k}`) }
+  assert.ok(!SB.untuk(1).includes('kar') && SB.untuk(1).includes('kar1') && SB.untuk(1, '4r').includes('kar1'))
+})
+test('struk lama dimatikan, tidak dihapus (pemilik 26 Des 2026): berkasnya utuh dan bisa dinyalakan lewat PANJANG=""', () => {
+  const mod = { exports: {} }; new Function('module', 'globalThis', baca('booth/struk-bingkai.js').replace('PANJANG="p"', 'PANJANG=""').replace('typeof window!=="undefined"?window:globalThis', '{}'))(mod, {}); const L = mod.exports; assert.equal(L.PANJANG, ''); assert.equal(SB.PANJANG, 'p')
+  assert.ok(L.untuk(1).includes('kar') && !L.untuk(1).includes('kar1')); assert.equal(L.contoh('kar', 'v', 80), 'kar-v-besar')
+  for (const n of [1, 2, 3, 4]) { assert.equal(L.untuk(n).length, 19); for (const j of L.untuk(n)) for (const a of ['v', 'h']) for (const mm of [58, 80]) for (const k of ['w', 'c']) { const x = `${j}-${a}-${mm}-${k}`; assert.equal(D[x]?.foto.length, n, x); assert.ok(existsSync(new URL(`../booth/struk/${x}.webp`, import.meta.url)), x) } }
 })
 test('Kalender Sobek isi 2-4: hari ini, kemarin, dan besok ikut tanggal, juga saat ganti bulan', () => {
   const w = new Date('2027-03-01T04:00:00Z'), t = s => SB.isiTeks(s, w, '0001', 'id')

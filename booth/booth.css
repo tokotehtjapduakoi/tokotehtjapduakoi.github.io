@@ -588,6 +588,7 @@ h1,h2,.judul-besar{font-family:var(--f-judul);font-weight:600;text-transform:upp
 .cetak-bingkai{position:relative;display:inline-grid;place-items:center}
 .printer-mini{position:absolute;left:-22px;right:-22px;top:-20px;height:46px;border-radius:14px;background:linear-gradient(#2c2c30,#131316);
   box-shadow:0 12px 26px rgba(0,0,0,.5);z-index:2;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+@media (max-width:640px){.printer-mini{left:-10px;right:-10px}} /* struk mendatar hampir selebar HP: printernya jangan keluar layar */
 .printer-mini::after{content:"";position:absolute;left:22px;right:22px;bottom:9px;height:5px;border-radius:3px;background:#050506}
 .printer-mini .led{position:absolute;right:18px;top:11px;width:8px;height:8px;border-radius:50%;background:#7dffa6;box-shadow:0 0 10px #7dffa6}
 .mencetak .printer-mini .led{animation:led .7s steps(2) infinite} /* berkedip hanya saat mencetak */
