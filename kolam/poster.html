@@ -40,7 +40,7 @@ h1 span{display:block;margin-top:1mm;font-size:4.6mm;white-space:nowrap;color:va
 .sambut span{font-size:3.2mm;font-weight:600}
 /* QR mengisi sisa tinggi kertas (maks 48 mm), jadi teks yang lebih panjang tidak memotong poster */
 .qr{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:1.4mm;min-height:0;width:100%}
-.qr .bingkai{height:100%;max-height:48mm;aspect-ratio:1;min-height:0;background:#fff;border:.8mm solid var(--hitam);border-radius:3mm;box-shadow:1.2mm 1.2mm 0 var(--hijau);padding:2mm}
+.qr .bingkai{height:100%;max-height:48mm;aspect-ratio:1;min-height:0;background:#fff;border:.8mm solid var(--hitam);border-radius:3mm;box-shadow:1.2mm 1.2mm 0 var(--hijau)}
 .qr svg{display:block;width:100%;height:100%}
 .qr p{margin:0;font:700 3.6mm Oswald,sans-serif;letter-spacing:.06em;text-transform:uppercase}
 .perk{width:100%;margin:0;background:var(--hijau);color:var(--krem);border-radius:2mm;padding:1.6mm 2.5mm;font:600 3mm/1.3 "Atkinson Hyperlegible Next",sans-serif;text-align:center}
@@ -67,6 +67,7 @@ h1 span{display:block;margin-top:1mm;font-size:4.6mm;white-space:nowrap;color:va
 <script src="config.js?v=2"></script>
 <script src="vendor/supabase-2.45.4.js"></script>
 <script src="vendor/qrcode-generator-1.4.4.js"></script>
-<script src="poster.js?v=2"></script>
+<script src="../kasir/kode.js"></script>
+<script src="poster.js?v=3"></script>
 </body>
 </html>
