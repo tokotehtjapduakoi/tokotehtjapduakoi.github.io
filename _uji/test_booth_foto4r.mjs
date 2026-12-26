@@ -35,3 +35,7 @@ test('klip mentah tidak dikirim untuk 4R/strip: halaman QR akan menempelnya di k
   assert.match(b, /bingkai\|\|\(kertasFoto\(\)\?null:S\.motion\)/)
   assert.match(b, /shots:berbingkai\(\)&&S\.kertas!=="st"\?1:S\.shots\.length/) // server: strip2-4 wajib sebanyak fotonya, single = 1
 })
+test('foto cetak strip dan 4R memakai bingkainya, bukan lembar polos', () => {
+  const k = baca('booth/komposisi.js'), f = k.slice(k.indexOf('function rangkai(o){')), i = f.indexOf('StrukBingkai.FOTO.includes(o.struk.mm))return g.StrukBingkai.rangkai(')
+  assert.ok(i > 0 && i < f.indexOf('I.tataLetak(o.layout)'))
+})

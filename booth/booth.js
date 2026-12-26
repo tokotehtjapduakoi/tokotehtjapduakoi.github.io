@@ -93,7 +93,7 @@ function deviceId(){let id=null;try{id=localStorage.getItem("booth.device")}catc
 
 /* ---------- Render ---------- */
 function ke(layar){S.screen=layar;if(layar!=="sambut")BoothCermin.mati();diamSejak=Date.now();render()}
-function render(){const a=$("app");a.dataset.layar=S.screen;
+function render(){const a=$("app");a.dataset.layar=S.screen;a.dataset.kertas=S.kertas;
   const v=V[S.screen];a.innerHTML=v?v():"";const b=B[S.screen];if(b)b();
   a.querySelectorAll(".kipas img").forEach(i=>i.decode().catch(()=>{}).then(()=>i.classList.add("siap"))); // tanpa ini sempat tampil bayangan kosong
   const bb=$("bunyi");if(bb)bb.onclick=e=>{e.stopPropagation();Rasa.atur(!Rasa.bisu);const on=!Rasa.bisu;bb.setAttribute("aria-pressed",String(on));
@@ -132,7 +132,7 @@ const hargaMulai=()=>{if(!st().pay_enabled)return 0;const hs=(S.kiosk&&S.kiosk.p
 function jejak(kini,ringkas){const L=["setuju",...(st().pay_enabled?["tiket"]:[]),"tema","foto","qr"];
   const i=L.indexOf(kini);if(i<0)return "";const nama={setuju:"jejakSetuju",tiket:"jejakTiket",tema:"jejakStruk",foto:"jejakFoto",qr:"jejakQr"};
   return `<ol class="jejak${ringkas?" ringkas":""}" aria-label="${esc(t("jejakLabel",{i:i+1,n:L.length}))}">${L.map((k,j)=>`<li class="${j<i?"lewat":j===i?"kini":""}"${j===i?' aria-current="step"':""}>
-    <span class="titik">${j<i?"✓":j+1}</span><span class="nama">${esc(t(nama[k]))}</span></li>`).join("")}</ol>`}
+    <span class="titik">${j<i?"✓":j+1}</span><span class="nama">${esc(k==="tema"&&kertasFoto()?"Frame":t(nama[k]))}</span></li>`).join("")}</ol>`}
 // Harga singkat untuk badge bulat: 8000 → "8rb" (EN "8k"), 12500 → "12,5rb".
 const rb=n=>{n=Math.round(Number(n)||0);if(n<1000)return String(n);const k=Math.round(n/100)/10;return S.lang==="en"?k+"k":String(k).replace(".",",")+"rb"};
 const badgeHarga=(n,mulai)=>`<span class="badge-harga" aria-label="${esc(mulai?t("qrisAjakMulai",{rp:rupiah(n)}):rupiah(n))}">${mulai?`<small aria-hidden="true">${esc(t("hargaMulaiKecil"))}</small>`:""}<span aria-hidden="true">${esc(rb(n))}</span></span>`;
@@ -223,7 +223,7 @@ const V={
     const pilih=J.length>1?`<div class="pilih-ukuran pilih-kertas" role="radiogroup" aria-label="${esc(ta("jenisKertas"))}">${J.map(([k,p])=>`<button type="button" role="radio" aria-checked="${k===S.kertas}" data-kertas-jual="${k}"><i class="k-${k}" aria-hidden="true"></i><span><b>${esc(ta({struk:"kStruk",st:"kSt","4r":"k4r"}[k]))}</b>${k==="struk"?"":`<small>${esc(ta(k==="st"?"kStIsi":"k4rIsi"))}</small>`}</span><em>${esc((k==="struk"&&produkStruk().length>1?ta("mulai"):"")+rupiah(p.price))}</em></button>`).join("")}</div>`:"";
     if(kertasFoto()){const p=produkFoto(S.kertas),st2=S.kertas==="st";return `<div class="layar langkah">${kepala("tiket")}<h1>${esc(t("produkJudul"))}</h1>${pilih}
     <div class="kisi-produk berukuran"><div class="kartu-produk receipt dasar">${kipas(st2?["dek3","klh3","srt3"]:["pos2","dek4","tv1"],"v")}<span class="isi"><span>${esc(ta(st2?"judulSt":"judul4r"))}</span><b>${esc(rupiah(p.price))}</b><small>${esc(ta(st2?"isiSt":"isi4r"))}</small></span></div>
-      <div class="kartu-produk hidup dasar">${contoh("hidup")}<span class="isi"><span>${esc(ta("hidupFoto"))}</span><b>${esc(ta("hidupFotoIkut"))}</b><small>${esc(ta("hidupFotoIsi"))}</small></span></div></div>
+      <div class="kartu-produk hidup dasar">${kipas(st2?["tv3","kam3","kdk3"]:["kam2","kdk4","jen1"],"v")}<span class="isi"><span>${esc(ta("hidupFoto"))}</span><b>${esc(ta("hidupFotoIkut"))}</b><small>${esc(ta("hidupFotoIsi"))}</small></span></div></div>
     <div class="baris">${tombolKembali("setuju")}<button type="button" class="btn" id="lanjut-foto">${esc(ta("lanjutRp")(rupiah(p.price)))}</button></div></div>`}
     if(pt)return `<div class="layar langkah">${kepala("tiket")}<h1>${esc(t("produkJudul"))}</h1>${pilih}
     ${ukuranJual().length>1?`<div class="pilih-ukuran" role="radiogroup" aria-label="${esc(ta("ukuran"))}">${ukuranJual().map(m=>{const on=m===ukuranKini(),q=paketTambah(m);return `<button type="button" role="radio" aria-checked="${on}" data-ukuran="${m}"><i class="mm${m}" aria-hidden="true"></i><span><b>${esc(ta("uk"+m))}</b><small>${esc(ta("lebar")(S.lang==="en"?m/10:String(m/10).replace(".",",")))}</small></span>${q?`<em>${esc(ta("mulai")+rupiah(q.dasar.price))}</em>`:""}</button>`}).join("")}</div>`:""}
@@ -326,7 +326,7 @@ const V={
 const SB=window.StrukBingkai;
 // Tempat gambar dipesan sebelum gambarnya tiba, supaya deretan tidak melompat saat digeser.
 const kertasFoto=()=>SB.FOTO.includes(S.kertas),gambarBesar=(j,a=S.arah)=>`struk/${j}-${a}${kertasFoto()?"-"+S.kertas:""}-besar.webp`;
-const rasioStruk=(j,a=S.arah)=>{const m=SB.tata(j,a,kertasFoto()?S.kertas:80);return m?`${m.w}/${m.h}`:a==="h"?"3/1":"1/3"};
+const rasioStruk=(j,a=S.arah)=>{const m=SB.tata(j,a,kertasFoto()?S.kertas:80);return m?`${m.w}/${m.h}`:S.kertas==="4r"?a==="h"?"3/2":"2/3":a==="h"?"3/1":"1/3"};
 const kipas=(jj,a)=>`<span class="kipas ${a}" aria-hidden="true">${jj.slice(0,3).reverse().map(j=>`<img src="${gambarBesar(j,a)}" style="aspect-ratio:${rasioStruk(j,a)}" alt="" decoding="async">`).join("")}</span>`; // tumpukan frame asli, yang pertama paling atas
 // Pemilik 23-24 Des 2026: "hapus aja semua frame kita yang lama" + klasik "Tetap hapus". Pilihan struk hanya SB.URUT; struk lama masih bisa digambar komposisi.js.
 const LK=window.BoothLukisan,lukisan=()=>S.layout==="receipt"&&!!LK&&LK.aktif(S.struk); // tamu bergantian: tiap foto menunggu ketukan sendiri
@@ -587,7 +587,7 @@ function mundurKamera(){if(S.jalan)return;if(!lengkap()&&S.shots.some(Boolean))r
 /* Frame dibuka besar dulu (pemilik 23 Des: "customer kan nda liat detailnya padahal bagus"). Struk tegak bergulir pelan sendiri sampai disentuh.
    Dialog ditaruh di dalam layarnya: layar berganti karena waktu habis = dialog ikut hilang. */
 function lihatFrame(j,layar){const d=document.createElement("dialog"),n=SB.DESAIN[j][2],mendatar=S.arah==="h";d.className="lihat-frame"+(mendatar?" mendatar":"");d.setAttribute("aria-labelledby","lf-nama");
-  d.innerHTML=`<div class="lf-gulir" tabindex="0" role="group" aria-label="${esc(namaStruk(j))}"><img src="${gambarBesar(j)}" alt="" style="aspect-ratio:${rasioStruk(j)}"></div>
+  d.innerHTML=`<div class="lf-gulir"${kertasFoto()?` style="--r:${S.kertas==="4r"?1.5:3}"`:""} tabindex="0" role="group" aria-label="${esc(namaStruk(j))}"><img src="${gambarBesar(j)}" alt="" style="aspect-ratio:${rasioStruk(j)}"></div>
     <div class="lf-sisi"><h2 id="lf-nama">${esc(namaStruk(j))}</h2><p>${n}${S.lang==="en"?n===1?" photo":" photos":" foto"}</p><p class="err" role="alert"></p>
       <button type="button" class="btn" data-pakai>${esc(ta("pakai"))}</button><button type="button" class="btn ghost" data-lain>${esc(ta("lain"))}</button></div>`;
   layar.appendChild(d);d.showModal();const gulir=d.querySelector(".lf-gulir"),pakai=d.querySelector("[data-pakai]"),salah=d.querySelector(".err");pakai.focus({preventScroll:true});
