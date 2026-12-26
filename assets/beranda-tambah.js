@@ -144,7 +144,10 @@
     }
   }
   if (papan.classList.contains("papan-kapur--gantung")) papan.insertAdjacentHTML("afterbegin", '<span class="papan__tali" aria-hidden="true"></span>');
-  (d.querySelector(".ramadan-hitung") || jamHidup).after(papan);
+  // layar rebah lebar: papan di bawah tombol; HP & tablet tegak: tetap di bawah jam buka. Ikut pindah saat iPad diputar.
+  var lebar = matchMedia("(min-width: 1000px) and (min-height: 600px)"), tautan = d.getElementById("tautan");
+  function letakPapan() { (lebar.matches && tautan ? tautan : d.querySelector(".ramadan-hitung") || jamHidup).after(papan); }
+  letakPapan(); if (lebar.addEventListener) lebar.addEventListener("change", letakPapan);
   var SARAN = C.saranCuaca || {
     hujan: "Lagi hujan. Teh tarik sambil nunggu reda, pas.",
     terik: "Panas banget hari ini. Es teh tarik SIZE L, yuk.",
