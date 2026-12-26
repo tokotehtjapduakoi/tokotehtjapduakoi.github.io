@@ -14,24 +14,31 @@
 <meta name="twitter:card" content="summary_large_image">
 <!-- Standing A5 di dekat kasir: QR ke /menu/ (pesan teh + iPadBooth), langkah booth, ajakan Atelier Dua Kenari.
      Harga tiap produk booth (varian item Booth yang aktif) dibaca dari menu publik saat dibuka; cetak ulang bila harga berubah. -->
+<link rel="stylesheet" href="../assets/huruf/huruf.css">
 <style>
 @page{size:A5;margin:8mm}
-*{box-sizing:border-box}
-body{margin:0;background:#F6EFDF;color:#1d2a22;font:17px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}
-main{max-width:132mm;margin:0 auto;padding:8mm 7mm 6mm;border:3px solid #C9A24B;border-radius:6mm;min-height:190mm;
-  display:flex;flex-direction:column;gap:4mm;background:#FFFDF8}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;background:#F6EFDF;color:#1d2a22;font:17px/1.4 var(--huruf-isi);text-align:center}
+main{max-width:132mm;margin:0 auto;padding:6mm 6mm 5mm;border:3px solid #C9A24B;border-radius:6mm;min-height:190mm;
+  display:flex;flex-direction:column;gap:3mm;background:#FFFDF8}
 .toko{margin:0;color:#0E4D32;font-weight:700;letter-spacing:.2em;font-size:14px;text-transform:uppercase}
-h1{margin:0;color:#7A1F2B;font:700 40px/1.08 Georgia,"Times New Roman",serif}
-.harga{margin:0;font-size:22px;font-weight:700;color:#0E4D32}
-.qr{width:52mm;height:52mm;margin:0 auto}.qr svg{width:100%;height:100%;display:block}
-.qr-teks{margin:-2mm 0 0;font-size:14px;color:#5f6b63}
-ol{list-style:none;margin:0;padding:0;display:grid;gap:2.5mm;text-align:left}
+h1{margin:-2mm 0 0;color:#7A1F2B;font:700 36px/1.15 "Oswald","Cadangan Judul",sans-serif}
+.harga{margin:-2mm 0 0;font-size:18px;font-weight:700;color:#0E4D32}
+/* Papan pesan karavan: QR di dasar terang dengan ruang kosong 4 kotak, hiasan hanya di luar ruang itu */
+.papan{flex:none;position:relative;padding:8mm 0 3mm;border-radius:3mm;background:url(../assets/karavan/kunci.svg) 0 1.2mm/auto 4.6mm repeat-x,radial-gradient(circle at 50% 45%,#8E2A35,#5E1C26 75%);overflow:hidden}
+.papan h2{margin:0 0 2mm;color:#F6EFDF;font:600 25px/1.2 "Oswald","Cadangan Judul",sans-serif}
+.papan img{position:absolute;display:block}
+.lampu{top:6mm;width:13mm}.lampu.ki{left:8mm}.lampu.ka{right:8mm}
+.koi{top:44mm;width:29.5mm}.koi.ki{left:.5mm}.koi.ka{right:.5mm}
+.qr{position:relative;width:54mm;height:54mm;margin:0 auto;border-radius:3mm;background:#FFFDF8;box-shadow:0 0 0 .7mm #C9A24B}.qr svg{width:100%;height:100%;display:block}
+.qr-teks{margin:2.2mm 0 0;font-size:14px;color:#F6EFDF}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:1.8mm;text-align:left}
 li{display:grid;grid-template-columns:9mm 1fr;align-items:center;gap:3mm;font-size:16px}
 li b.n{display:grid;place-items:center;width:9mm;height:9mm;border-radius:50%;background:#0E4D32;color:#F6EFDF;font-size:16px}
-.ajak{margin-top:auto;background:#5E1C26;color:#F4F0E2;border-radius:4mm;padding:4mm 5mm;font-size:15px}
+.ajak{margin:auto 0 0;background:#5E1C26;color:#F4F0E2;border-radius:4mm;padding:3mm 5mm;font-size:15px}
 .ajak b{color:#E3C27A}
 .cetak{margin:16px;padding:12px 20px;font:700 16px system-ui;border:none;border-radius:10px;background:#7A1F2B;color:#fff;cursor:pointer}
-@media print{.cetak{display:none}body{background:#fff}main{min-height:0;height:190mm}}
+@media print{.cetak{display:none}body{background:#fff}main{min-height:0;height:193mm}}
 </style>
 </head>
 <body>
@@ -40,8 +47,13 @@ li b.n{display:grid;place-items:center;width:9mm;height:9mm;border-radius:50%;ba
 <p class="toko">Tjap Dua Koi</p>
 <h1>Foto kenangan di iPadBooth</h1>
 <p class="harga" id="harga">Foto + video gerak, langsung ke HP</p>
-<div class="qr" id="qr" role="img" aria-label="QR ke menu Tjap Dua Koi"></div>
-<p class="qr-teks">Scan untuk pesan · atau buka link di bio IG kami</p>
+<section class="papan">
+  <h2>Scan untuk pesan</h2>
+  <img class="lampu ki" src="../assets/karavan/lampion.svg" alt=""><img class="lampu ka" src="../assets/karavan/lampion.svg" alt="">
+  <img class="koi ki" src="../assets/karavan/koi-kiri.webp" alt=""><img class="koi ka" src="../assets/karavan/koi-kanan.webp" alt="">
+  <div class="qr" id="qr" role="img" aria-label="QR ke menu Tjap Dua Koi"></div>
+  <p class="qr-teks">atau buka link di bio IG kami</p>
+</section>
 <ol>
   <li><b class="n">1</b><span>Scan QR, pilih teh favoritmu dan foto <b>iPadBooth</b>. Atau bayar QRIS langsung di iPad.</span></li>
   <li><b class="n">2</b><span>Bayar di kasir, kamu dapat <b>kode tiket</b> 6 huruf.</span></li>
@@ -55,8 +67,18 @@ li b.n{display:grid;place-items:center;width:9mm;height:9mm;border-radius:50%;ba
 <script>
 (function(){
   // selalu alamat situs, juga saat dicetak dari file
-  var url="https://koi.dkandco.id/menu/?dari=standing",q=qrcode(0,"M");q.addData(url);q.make();
-  document.getElementById("qr").innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});
+  var url="https://koi.dkandco.id/menu/?dari=standing",q=qrcode(0,"Q");q.addData(url);q.make();
+  // Titik bersebelahan menyatu dan membulat, mata QR marun, cap teh di tengah (±4,5% kotak; koreksi Q menutup sampai 25%).
+  var n=q.getModuleCount(),R=.46,t=(n-7)/2,p="";
+  function cap(r,c){return r>=t&&r<t+7&&c>=t&&c<t+7}
+  function mata(r,c){return (r<7&&(c<7||c>=n-7))||(r>=n-7&&c<7)}
+  function D(r,c){return r>=0&&c>=0&&r<n&&c<n&&q.isDark(r,c)&&!mata(r,c)&&!cap(r,c)}
+  for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(D(r,c)){
+    var a=D(r-1,c),b=D(r,c+1),d=D(r+1,c),e=D(r,c-1),k=[a||e?0:R,a||b?0:R,d||b?0:R,d||e?0:R];
+    p+="M"+(c+k[0])+" "+r+"H"+(c+1-k[1])+"q"+k[1]+" 0 "+k[1]+" "+k[1]+"V"+(r+1-k[2])+"q0 "+k[2]+" "+-k[2]+" "+k[2]+"H"+(c+k[3])+"q"+-k[3]+" 0 "+-k[3]+" "+-k[3]+"V"+(r+k[0])+"q0 "+-k[0]+" "+k[0]+" "+-k[0]+"Z"}
+  var m=[[0,0],[n-7,0],[0,n-7]].map(function(o){return '<rect x="'+(o[0]+.5)+'" y="'+(o[1]+.5)+'" width="6" height="6" rx="1.8" fill="none" stroke="#7A1F2B"/><rect x="'+(o[0]+2)+'" y="'+(o[1]+2)+'" width="3" height="3" rx="1" fill="#7A1F2B"/>'}).join("");
+  document.getElementById("qr").innerHTML='<svg viewBox="-4 -4 '+(n+8)+" "+(n+8)+'"><path fill="#0E4D32" d="'+p+'"/>'+m+
+    '<rect x="'+(t+.6)+'" y="'+(t+.6)+'" width="5.8" height="5.8" rx="1.1" fill="#B3261E"/><text x="'+n/2+'" y="'+(n/2+1.62)+'" text-anchor="middle" font-family="Shippori Mincho" font-weight="700" font-size="4.6" fill="#FFFDF8">\u8336</text></svg>';
   // Harga iPadBooth dari menu publik (item kategori Booth yang aktif). Gagal/belum aktif = teks bawaan tetap.
   var C=window.KASIR_CONFIG||{};if(!C.supabaseUrl)return;
   fetch(C.supabaseUrl+"/rest/v1/rpc/pos_public_order_menu",{method:"POST",headers:{apikey:C.supabaseKey,Authorization:"Bearer "+C.supabaseKey,"Content-Type":"application/json"},body:"{}"})
