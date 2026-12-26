@@ -10,7 +10,7 @@ import { sapu } from "../kirim-kenangan/kotak.ts";
 // Tanpa R2_ACCOUNT_ID bagian R2 dilewati (hanya Storage yang dibersihkan).
 const R2 = { akun: Deno.env.get("R2_ACCOUNT_ID") ?? "", bucket: Deno.env.get("R2_BUCKET") || "dua-kenari-media" };
 const aws = new AwsClient({ accessKeyId: Deno.env.get("R2_ACCESS_KEY_ID") ?? "", secretAccessKey: Deno.env.get("R2_SECRET_ACCESS_KEY") ?? "", service: "s3", region: "auto" });
-async function bersihR2(hidup: Set<string>): Promise<number> {
+async function bersihR2(hidup: Set<string>, cabut: Set<string>): Promise<number> {
   if (!R2.akun) return 0;
   const dasar = `https://${R2.akun}.r2.cloudflarestorage.com/${R2.bucket}`;
   let lanjut = "", n = 0;
@@ -19,7 +19,7 @@ async function bersihR2(hidup: Set<string>): Promise<number> {
     if (lanjut) q.set("continuation-token", lanjut);
     const r = await aws.fetch(`${dasar}?${q}`);
     if (!r.ok) throw new Error("R2 daftar " + r.status);
-    const hal = pilihHapus(await r.text(), hidup, Date.now());
+    const hal = pilihHapus(await r.text(), hidup, Date.now(), cabut);
     for (const key of hal.hapus) {
       const d = await aws.fetch(`${dasar}/${key.split("/").map(encodeURIComponent).join("/")}`, { method: "DELETE" });
       if (!d.ok && d.status !== 404) throw new Error("R2 hapus " + d.status);
@@ -76,8 +76,13 @@ Deno.serve(async (req) => {
   // R2: daftar berkas yang masih dipakai diambil dulu; kalau gagal, tidak ada yang dihapus.
   const { data: hidup, error: eHidup } = await sb.rpc("booth__r2_hidup");
   if (eHidup || !Array.isArray(hidup)) return gagal("r2 hidup", eHidup);
+  // Dicabut 1 hari terakhir. Gagal dibaca = kembali ke aturan 3 jam, pembersihan tetap jalan.
+  const { data: dicabut, error: eCabut } = await sb.from("booth_memories").select("photo_path, motion_path")
+    .eq("photo_sig", "r2").gt("revoked_at", new Date(Date.now() - 864e5).toISOString());
+  if (eCabut) console.error("r2 cabut", eCabut);
+  const cabut = new Set<string>((dicabut ?? []).flatMap((m) => [m.photo_path, m.motion_path]).filter(Boolean));
   let r2 = 0;
-  try { r2 = await bersihR2(new Set(hidup)); } catch (e) { return gagal("r2", e); }
+  try { r2 = await bersihR2(new Set(hidup), cabut); } catch (e) { return gagal("r2", e); }
   const { data: r2Tanda, error: eR2 } = await sb.rpc("booth__r2_tandai");
   if (eR2) return gagal("r2 tandai", eR2);
   const gmail = await bersihGmail(); // terakhir: gagal di sini tidak menghentikan pembersihan foto

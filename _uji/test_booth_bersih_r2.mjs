@@ -18,6 +18,12 @@ test('hapus berkas koi-booth/ yang tidak dipakai kenangan aktif dan sudah lebih 
   assert.equal(r.lanjut, '')
 })
 
+test('foto yang dicabut tamu dihapus tanpa menunggu 3 jam, foto aktif dan berkas Kenari tetap aman', () => {
+  const baru = '2026-12-11T11:55:00.000Z'
+  const xml = daftar(isi('koi-booth/a/s5/photo.jpg', baru), isi('koi-booth/a/s6/photo.jpg', baru), isi('koi-booth/a/s7/photo.jpg', baru), isi('events/a/s5/photo.jpg', baru))
+  assert.deepEqual(pilihHapus(xml, new Set(['a/s6/photo.jpg']), SEKARANG, new Set(['a/s5/photo.jpg', 'a/s6/photo.jpg'])).hapus, ['koi-booth/a/s5/photo.jpg'])
+})
+
 test('tidak pernah menyentuh berkas di luar koi-booth/ (berkas Kenari di bucket yang sama)', () => {
   const xml = daftar(isi('events/laras/ipadbooth-acara/2026-12-01/x.jpg', '2026-01-01T00:00:00Z'), isi('koi-booth-palsu/x.jpg', '2026-01-01T00:00:00Z'))
   assert.deepEqual(pilihHapus(xml, new Set(), SEKARANG).hapus, [])
