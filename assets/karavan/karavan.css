@@ -10,7 +10,7 @@
 @media (max-width:480px){.brand .nama{border-width:12px;border-image-width:12px}}
 
 /* Menu: lantai kepala jadi pita kunci */
-header.kepala{background:url(kunci.svg) 0 100%/15px 18px repeat-x,linear-gradient(#0E4D32,#0E4D32) 0 100%/100% 18px no-repeat,radial-gradient(circle at 4% 66%,#F6EFDF 0 1.5px,#0000 2px),radial-gradient(circle at 62% 9%,#F6EFDF 0 1.5px,#0000 2px),radial-gradient(ellipse 60% 90% at 78% 70%,#1b6b46,#0A3323)}
+header.kepala{background:url(kunci.svg) 0 100%/15px 18px repeat-x,linear-gradient(#0E4D32,#0E4D32) 0 100%/100% 18px no-repeat,radial-gradient(circle at 4% 66%,#F6EFDF 0 1.5px,#0000 2px),radial-gradient(circle at 62% 9%,#F6EFDF 0 1.5px,#0000 2px),radial-gradient(ellipse 60% 90% at 78% 70%,#17603f,#0A3323)}
 header.kepala .karavan{bottom:6px}header.kepala .balik{color:#0E4D32}
 @media (max-width:767px){header.kepala .karavan{right:4px}}
 
@@ -25,6 +25,6 @@ header.kepala .karavan{bottom:6px}header.kepala .balik{color:#0E4D32}
 .gagal-karavan{bottom:12px}
 
 /* Kasir, layar masuk */
-.app>.head.masuk-atas:first-child{border-radius:0;border:12px solid #0E4D32;border-image:url(bingkai.svg) 40/12px round;padding:10px;background:radial-gradient(ellipse 60% 90% at 78% 70%,#1b6b46,#0A3323)}
+.app>.head.masuk-atas:first-child{border-radius:0;border:12px solid #0E4D32;border-image:url(bingkai.svg) 40/12px round;padding:10px;background:radial-gradient(ellipse 60% 90% at 78% 70%,#17603f,#0A3323)}
 .app>.head.masuk-atas:first-child .masuk-karavan{bottom:0}
-@media (min-width:600px){.app>.head.masuk-atas:first-child{background:url(lampion.svg) right 20px top/46px auto no-repeat,radial-gradient(ellipse 60% 90% at 50% 70%,#1b6b46,#0A3323)}}
+@media (min-width:600px){.app>.head.masuk-atas:first-child{background:url(lampion.svg) right 20px top/46px auto no-repeat,radial-gradient(ellipse 60% 90% at 50% 70%,#17603f,#0A3323)}}
