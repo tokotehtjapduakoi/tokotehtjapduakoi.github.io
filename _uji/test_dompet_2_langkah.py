@@ -11,7 +11,8 @@ def dompet(cluster):
     nama = "dompet_" + uuid.uuid4().hex[:8]
     Db._buat(nama)
     Db._psql(nama, "create publication supabase_realtime")
-    for f in ("_uji/supabase_tiruan.sql", "dompet/schema.sql", "dompet/migrasi-2.sql", "dompet/migrasi-3.sql", "dompet/migrasi-4.sql"):
+    for f in ("_uji/supabase_tiruan.sql", "dompet/schema.sql", "dompet/migrasi-2.sql", "dompet/migrasi-3.sql", "dompet/migrasi-4.sql",
+              "dompet/migrasi-5.sql"):
         Db._psql(nama, (AKAR / f).read_text(encoding="utf-8"))
     return Db(nama)
 
@@ -55,5 +56,23 @@ def test_pembatal(dompet):
     d, papa = dompet, dompet.user("papa@uji.id")
     d.sql("select create_household('Rumah', 'Papa')", sebagai=papa)
     d.sql(f"insert into auth.mfa_factors(user_id, status) values ('{papa['sub']}', 'verified')")
-    Db._psql(d.nama, (AKAR / "dompet/batal-migrasi-4.sql").read_text(encoding="utf-8"))
+    for f in ("dompet/batal-migrasi-5.sql", "dompet/batal-migrasi-4.sql"):
+        Db._psql(d.nama, (AKAR / f).read_text(encoding="utf-8"))
     assert int(d.sql("select count(*) from households", sebagai=papa)[0][0]) == 1
+
+
+def test_baris_anggota_sendiri(dompet):
+    """Sesi tanpa kode tidak bisa mengubah apa pun di barisnya; peran dan rumah tangga tidak pernah bisa diubah langsung."""
+    d, papa = dompet, dompet.user("papa@uji.id")
+    d.sql("select create_household('Rumah', 'Papa')", sebagai=papa)
+    nama = lambda: d.sql("select display_name from members")[0][0]
+    for ubah in ("role = 'lihat'", "household_id = gen_random_uuid()", "user_id = gen_random_uuid()"):
+        with pytest.raises(SqlError, match="permission denied"):
+            d.sql(f"update members set {ubah}", sebagai=papa)
+    d.sql(f"insert into auth.mfa_factors(user_id, status) values ('{papa['sub']}', 'verified')")
+    d.sql("update members set display_name = 'A' where user_id = auth.uid()", sebagai=papa)
+    assert nama() == "Papa", "dengan where"
+    d.sql("update members set display_name = 'B'", sebagai=papa)
+    assert nama() == "Papa", "tanpa where"
+    d.sql("update members set display_name = 'C' where user_id = auth.uid()", sebagai=aal2(papa))
+    assert nama() == "C"

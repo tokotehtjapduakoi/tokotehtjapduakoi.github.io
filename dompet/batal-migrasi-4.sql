@@ -1,3 +1,4 @@
+-- Kalau migrasi-5.sql terpasang, jalankan batal-migrasi-5.sql dulu.
 -- Membatalkan migrasi-4.sql: kode 2 langkah tidak lagi diwajibkan server. Data tidak tersentuh.
 -- Izin baca insights untuk cadangan sengaja dibiarkan: kalau dicabut, cadangan harian Dompet gagal.
 begin;
