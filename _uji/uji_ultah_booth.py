@@ -6,6 +6,8 @@ AKAR = pathlib.Path(__file__).parent.parent; mesin = sys.argv[1] if len(sys.argv
 s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
 srv = subprocess.Popen([sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1", "-d", str(AKAR)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 gagal = []
+KONTRAS = """() => { const L = c => { const v = c.match(/[\\d.]+/g).slice(0, 3).map(x => x / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2] };
+  const k = document.querySelector('.kode-booth'), a = L(getComputedStyle(k).color), b = L(getComputedStyle(k.parentElement).backgroundColor); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05) }"""
 def cek(ok, t):
     print("OK   " if ok else "GAGAL", t)
     if not ok: gagal.append(t)
@@ -32,6 +34,7 @@ try:
                 hasil.append(" ".join(g.locator("#app").inner_text().split()))
                 cek(g.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), f"{nama} {layar}: tidak melebar")
                 k = g.locator(".ultah-booth, .tanya-ultah, #ultah-box > .card").first
+                if g.locator(".kode-booth").count(): cek(g.evaluate(KONTRAS) >= 4.5, f"{nama} {layar}: kode terbaca {'gelap' if gelap else 'terang'}")
                 if GBR and k.count(): k.scroll_into_view_if_needed(); g.screenshot(path=GBR / f"{mesin}-{nama}-{layar}{'-gelap' if gelap else ''}-{lebar}.png")
             cek(not galat, f"{nama}: tanpa galat {galat}"); c.close(); return hasil
         for gelap, lebar in ((False, 390), (True, 390), (False, 280)):
