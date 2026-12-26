@@ -590,7 +590,7 @@ function mundurKamera(){if(S.jalan)return;if(!lengkap()&&S.shots.some(Boolean))r
 /* Frame dibuka besar dulu (pemilik 23 Des: "customer kan nda liat detailnya padahal bagus"). Struk tegak bergulir pelan sendiri sampai disentuh.
    Dialog ditaruh di dalam layarnya: layar berganti karena waktu habis = dialog ikut hilang. */
 function lihatFrame(j,layar){const d=document.createElement("dialog"),n=SB.DESAIN[j][2],mendatar=S.arah==="h";d.className="lihat-frame"+(mendatar?" mendatar":"");d.setAttribute("aria-labelledby","lf-nama");
-  d.innerHTML=`<div class="lf-gulir"${kertasFoto()?` style="--r:${S.kertas==="4r"?1.5:3}"`:""} tabindex="0" role="group" aria-label="${esc(namaStruk(j))}"><img src="${gambarBesar(j)}" alt="" style="aspect-ratio:${rasioStruk(j)}"></div>
+  d.innerHTML=`<div class="lf-gulir"${kertasFoto()?` style="--lf-rasio:${S.kertas==="4r"?1.5:3}"`:""} tabindex="0" role="group" aria-label="${esc(namaStruk(j))}"><img src="${gambarBesar(j)}" alt="" style="aspect-ratio:${rasioStruk(j)}"></div>
     <div class="lf-sisi"><h2 id="lf-nama">${esc(namaStruk(j))}</h2><p>${n}${S.lang==="en"?n===1?" photo":" photos":" foto"}</p><p class="err" role="alert"></p>
       <button type="button" class="btn" data-pakai>${esc(ta("pakai"))}</button><button type="button" class="btn ghost" data-lain>${esc(ta("lain"))}</button></div>`;
   layar.appendChild(d);d.showModal();const gulir=d.querySelector(".lf-gulir"),pakai=d.querySelector("[data-pakai]"),salah=d.querySelector(".err");pakai.focus({preventScroll:true});

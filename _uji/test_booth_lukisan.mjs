@@ -21,7 +21,9 @@ test("empat lukisan, berkas warna dan cetak lengkap, lubang di dalam gambar", ()
 test("pratinjau besar: lukisan digambar walau belum ada foto; frame rebahan tidak melebar keluar layar", () => {
   const s = fs.readFileSync(new URL("struk-bingkai.js", B), "utf8"), css = fs.readFileSync(new URL("booth.css", B), "utf8");
   assert.match(s, /if\(n<0&&g\.BoothLukisan&&g\.BoothLukisan\.aktif\(st\.jenis\)\)g\.BoothLukisan\.gambar\(x,\{shots:\[\],cetak\}/);
-  assert.match(css, /\.lf-gulir\{[^}]*grid-template-columns:minmax\(0,1fr\)/); // tanpa ini kanvas 2400 titik memakai lebar aslinya
+  // --r milik :root = sudut 18px; dipakai sebagai perbandingan, seluruh width batal dan kanvas 2400 titik tampil selebar aslinya
+  assert.match(css, /\.mendatar \.lf-gulir>\*\{width:min\(100%,\(100dvh - 200px\)\*var\(--lf-rasio,2\.5\),1500px\)/); assert.equal((css.match(/--lf-rasio:/g) || []).length, 0);
+  assert.match(fs.readFileSync(new URL("booth.js", B), "utf8"), /style="--lf-rasio:\$\{S\.kertas==="4r"\?1\.5:3\}"/);
 });
 
 test("lubang wajah selalu tertutup gambar kamera, digeser dan dibesarkan sejauh apa pun", () => {
