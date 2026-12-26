@@ -25,7 +25,7 @@ function ikat(layar,s,sesudah){const pilih=(data,ubah)=>layar.querySelectorAll(`
   pilih("jbanyak",n=>s.banyak=Number(n));pilih("jisi",n=>s.nyambung=n==="nyambung");pilih("jfilter",n=>s.filter=n)}
 
 /* Membingkai. o = {layar, video, kanvas, kataEl, rasio, cermin(), bahasa, pilihan, foto, hidup(), gerak(), penuh()}. penuh() dipanggil saat jendela terakhir terkunci. */
-function bingkai(o){const k=kata(o.bahasa),s=o.pilihan,v=o.video,cv=o.kanvas,D=[],x=cv.getContext("2d"),tahan=J.penahan(),W=o.rasio>1?1280:Math.round(1280*o.rasio),H=Math.round(W/o.rasio),mulai=performance.now(),langsung={};
+function bingkai(o){const k=kata(o.bahasa),s=o.pilihan,v=o.video,cv=o.kanvas,D=o.awal||[],x=cv.getContext("2d"),tahan=J.penahan(),W=o.rasio>1?1280:Math.round(1280*o.rasio),H=Math.round(W/o.rasio),mulai=performance.now(),langsung={};
   let jalan=true,siap=false,tarik=null,sentuh=null,lacak=null,tangan=[],giliran=0,contohPada=0,langsungPada=0;cv.width=W;cv.height=H;muat().then(()=>{siap=true});
   const kecilan=(maks=640)=>datar(v,o.rasio,o.cermin(),maks),bilang=t=>{if(o.kataEl.textContent!==t)o.kataEl.textContent=t},efekBaru=()=>s.filter==="campur"?J.EFEK[(o.foto*s.banyak+D.length)%J.EFEK.length]:s.filter;
   // Nyambung: selagi membingkai isinya kamera langsung; satu efek per giliran supaya ringan.
@@ -45,7 +45,7 @@ function bingkai(o){const k=kata(o.bahasa),s=o.pilihan,v=o.video,cv=o.kanvas,D=[
     for(const T of tangan)for(const i of[4,8]){x.beginPath();x.arc(T[i].x*W,T[i].y*H,15,0,7);x.fillStyle="#F2B632";x.fill();x.lineWidth=5;x.strokeStyle="#1B1410";x.stroke()} // ujung jari sudah terbaca
     const awas=P&&P.info;bilang(lacak&&lacak.q?k.cubit:awas&&awas.cadangan||siap&&!P?k.tarik:!siap?k.siap:tangan.length===1?k.satu:tangan.length>1&&!D.length?k.jauh:D.length?`${k.jumlah(D.length,s.banyak)}. ${k.lagi}`:!awas.pernah&&t-Math.max(mulai,awas.siapSejak)>12000?k.gelap:k.angkat)
   })(performance.now());
-  return{daftar:D,sesuaikan(){if(D.length>=s.banyak){D.length=Math.max(0,s.banyak-1);segar()}},berhenti(){jalan=false;cv.onpointerdown=cv.onpointermove=cv.onpointerup=cv.onpointercancel=null;return D},bersih(){x.clearRect(0,0,W,H)}}}
+  return{daftar:D,video:v,sesuaikan(){if(D.length>=s.banyak){D.length=Math.max(0,s.banyak-1);segar()}},berhenti(){jalan=false;cv.onpointerdown=cv.onpointermove=cv.onpointerup=cv.onpointercancel=null;return D},bersih(){x.clearRect(0,0,W,H)}}}
 
 /* Mengisi: foto belakang ditahan, kamera langsung hanya tampil di jendela yang sedang diisi. */
 function pengisi(o,latar,D){const cv=o.kanvas,W=cv.width,H=cv.height,x=cv.getContext("2d"),kecilLatar=kecil(latar,1280),L=D.map(j=>j.nyambung?J.olah(kecilLatar,j.efek,W,H):null);let aktif=-1,jalan=true,kini=null;
