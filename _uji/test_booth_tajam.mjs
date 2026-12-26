@@ -9,7 +9,7 @@ w.window = w; vm.createContext(w); for (const f of ["inti.js", "struk-bingkai.js
 const S = w.StrukBingkai;
 test("tiap struk: piksel foto minimal 90% dari kamera, atau mentok di batas kanvas iPad", async () => {
   await S.muatDaftar();
-  for (const j of S.URUT) for (const a of ["v", "h"]) for (const mm of [58, 80]) {
+  assert.equal(S.jumlah().flatMap(n => S.untuk(n)).length, 76); for (const j of S.jumlah().flatMap(n => S.untuk(n))) for (const a of ["v", "h"]) for (const mm of [58, 80]) {
     const L = S.tata(j, a, mm), sk = S.skalaTajam(L, [{ width: 1920, height: 1440 }]);
     assert.ok(sk >= 2 && sk <= 4 && L.w * sk * L.h * sk <= 16777216, `${j}-${a}-${mm}: ${sk}`);
     const s = L.slots[0], perlu = Math.min(1920 / s.w, 1440 / s.h);
@@ -39,7 +39,7 @@ test("foto penuh dicek otomatis: berhenti setelah 3 kali gagal, tidak diulang se
 test("batas ukuran foto penuh tidak mengurangi ketajaman desain mana pun", async () => {
   const batas = n => Number(baca("kamera.js").match(/sisiMaks=n=>n>2\?(\d+):(\d+)/)[n > 2 ? 1 : 2]);
   await S.muatDaftar();
-  const semua = S.URUT.flatMap(j => ["v", "h"].flatMap(a => [58, 80].map(mm => [S.tata(j, a, mm), 2])));
+  const semua = S.jumlah().flatMap(n => S.untuk(n)).flatMap(j => ["v", "h"].flatMap(a => [58, 80].map(mm => [S.tata(j, a, mm), 2])));
   for (const n of w.BoothInti.LAYOUT_URUT) if (n !== "receipt") semua.push([w.BoothInti.tataLetak(n), 1]);
   for (const [L, min] of semua) for (const tegak of [false, true]) {
     const px = m => { const f = tegak ? { width: m * .75, height: m } : { width: m, height: m * .75 }, s = L.slots[0]; return Math.min(S.skalaTajam(L, L.slots.map(() => f), min), f.width / s.w, f.height / s.h); };
