@@ -83,7 +83,7 @@ test('strip-kembar.sql: harga terpasang, diulang tidak menimpa, meja tahu 1 atau
   const db = new PGlite({ extensions: { pgcrypto } }); for (const f of ['_uji/supabase_tiruan.sql', 'kolam/setup.sql', 'kasir/setup.sql', 'booth/setup.sql', 'booth/paket-struk.sql', 'booth/tambah-cetak.sql', 'kasir/cabang-c1.sql', 'booth/antrean-cetak.sql', 'booth/antrean-printer.sql', 'booth/paket-foto.sql', 'booth/strip-kembar.sql']) await db.exec(baca(f))
   await db.exec('update pos_items set active = true where id = (select kasir_item_id from booth_settings where id = 1)')
   const P = async () => (await db.query('select booth__produk(false) p')).rows[0].p.filter(p => /Strip/.test(p.name)).map(p => [p.name, Number(p.price), p.points, p.layouts.includes('kembar')])
-  assert.deepEqual(await P(), [['Strip Foto', 25000, 30, false], ['Strip Foto Kembar', 38000, 45, true]])
+  assert.deepEqual(await P(), [['Strip Foto', 25000, 30, false], ['Strip Foto Kembar', 28000, 45, true]])
   await db.exec(`update pos_variants set price = 35000 where name = 'Strip Foto Kembar'`); await db.exec(baca('booth/strip-kembar.sql')); assert.equal((await P())[1][1], 35000)
   const U = '22222222-1111-4111-8111-111111111111', A = 'aa'.repeat(16), M = '11'.repeat(16)
   await db.exec(`insert into auth.users(id, email) values ('${U}', 'a@uji.id'); insert into kk_staff(user_id, role, name) values ('${U}', 'pemilik', 'p')`)
@@ -97,4 +97,18 @@ test('strip-kembar.sql: harga terpasang, diulang tidak menimpa, meja tahu 1 atau
     const j = (await db.query(`select booth_antre_ambil($1, null, 102) j`, [M])).rows[0].j; await db.query(`select booth_antre_tandai($1, $2, 'selesai', null)`, [M, j.id]); return j }
   assert.equal((await cetak('strip3', ['strip2', 'strip3', 'strip4'])).strip, 1); assert.equal((await cetak('strip4', ['strip2', 'strip3', 'strip4', 'kembar'])).strip, 2); assert.equal((await cetak('single', ['single'])).strip, null)
   await db.exec(baca('booth/strip-kembar-batal.sql')); assert.equal((await P()).length, 1); assert.ok(!('strip' in await cetak('strip3', ['strip3'])))
+})
+
+test('harga-booth-26des.sql: enam harga berubah + riwayat, diulang aman, harga ubahan pemilik tidak ditimpa, batal mengembalikan', async () => {
+  const db = new PGlite({ extensions: { pgcrypto } })
+  for (const f of ['_uji/supabase_tiruan.sql', 'kolam/setup.sql', 'kasir/setup.sql', 'booth/setup.sql', 'booth/paket-struk.sql', 'booth/paket-foto.sql']) await db.exec(baca(f))
+  const N = ['Struk Kenangan 58 mm', 'Struk Hidup 58 mm', 'Struk Kenangan 80 mm', 'Struk Hidup 80 mm', 'Strip Foto', 'Foto 4R'], lama = [10000, 13000, 12000, 15000, 25000, 38000], baru = [8000, 10000, 10000, 12000, 18000, 28000]
+  const item = (await db.query('select kasir_item_id i from booth_settings where id = 1')).rows[0].i
+  for (const [i, n] of N.entries()) { const u = await db.query('update pos_variants set price = $1 where item_id = $2 and name = $3', [lama[i], item, n]); if (!u.affectedRows) await db.query('insert into pos_variants(item_id, name, price) values ($1, $2, $3)', [item, n, lama[i]]) }
+  const H = async () => Promise.all(N.map(async n => (await db.query('select price from pos_variants where item_id = $1 and name = $2', [item, n])).rows[0].price)), R = async () => (await db.query('select count(*)::int n from pos_price_history')).rows[0].n
+  const r0 = await R(); await db.exec(baca('booth/harga-booth-26des.sql')); assert.deepEqual(await H(), baru); assert.equal(await R(), r0 + 6)
+  await db.exec(baca('booth/harga-booth-26des.sql')); assert.equal(await R(), r0 + 6)
+  await db.exec(baca('booth/harga-booth-26des-batal.sql')); assert.deepEqual(await H(), lama)
+  await db.query("update pos_variants set price = 30000 where item_id = $1 and name = 'Foto 4R'", [item])
+  await assert.rejects(db.exec(baca('booth/harga-booth-26des.sql')), /sudah diubah pemilik/); await db.exec('rollback'); const h = await H(); assert.equal(h[5], 30000); assert.equal(h[0], 10000)
 })

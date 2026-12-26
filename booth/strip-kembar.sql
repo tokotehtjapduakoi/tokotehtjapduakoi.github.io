@@ -1,5 +1,5 @@
 -- Strip foto punya dua harga (pemilik 26 Des 2026: "harga yang strip itu khusus yang 1 strip", "masukkin aja 1 kolom harga lagi", "keep yang 2 strip").
--- "Strip Foto" (Rp25.000) = 1 strip. "Strip Foto Kembar" (Rp38.000) = 2 strip, ditandai isi 'kembar'. Harganya diubah pemilik di Pemilik > Atur.
+-- "Strip Foto" (Rp18.000) = 1 strip. "Strip Foto Kembar" (Rp28.000) = 2 strip, ditandai isi 'kembar'. Harganya diubah pemilik di Pemilik > Atur.
 -- Meja cetak diberi tahu jumlah stripnya. Pasang SETELAH booth.js dan meja.js versi ini naik. Aman diulang (harga pemilik tidak ditimpa). Batal: strip-kembar-batal.sql
 begin;
 do $$
@@ -8,8 +8,8 @@ begin
   if v_item is null then raise exception 'Item kasir iPadBooth belum ada'; end if;
   select id into v from pos_variants where item_id = v_item and name = 'Strip Foto Kembar' order by id limit 1;
   if v is null then
-    insert into pos_variants(item_id, name, price, active) values (v_item, 'Strip Foto Kembar', 38000, true) returning id into v;
-    insert into pos_price_history(variant_id, price) values (v, 38000);
+    insert into pos_variants(item_id, name, price, active) values (v_item, 'Strip Foto Kembar', 28000, true) returning id into v;
+    insert into pos_price_history(variant_id, price) values (v, 28000);
   else update pos_variants set active = true where id = v; end if;
   update booth_settings set kasir_variants = kasir_variants || jsonb_build_object(v::text, v_isi),
     variant_points = jsonb_build_object(v::text, 45) || variant_points where id = 1;
