@@ -195,7 +195,7 @@ test('pratinjau pas untuk semua bingkai booth: tegak dan mendatar, 1 sampai 4 fo
   const daftar = JSON.parse(readFileSync(new URL('../booth/struk/daftar.json', import.meta.url))), W = Object.entries(daftar).filter(([k]) => k.endsWith('-w')); assert.ok(W.length >= 44)
   for (const [k, m] of W) {
     const slots = m.foto.map(f => ({ x: f.x - f.w / 2, y: f.y - f.h / 2, w: f.w, h: f.h, r: f.r })), { H, T } = BoothPratinjau.susun(m.w, m.h, { w: m.w, h: m.h, slots })
-    assert.equal(H % 92, 0, k); assert.equal(T.length, m.w > m.h ? 1 + slots.length : 1, k)
+    assert.equal(H % 92, 0, k); assert.equal(T.length, m.w > m.h * 1.55 ? 1 + slots.length : 1, k) // 4R mendatar (1,5:1) cukup besar sendiri
     for (const t of T) assert.ok(t.x - t.w / 2 > 50 && t.x + t.w / 2 < 950 && t.y - t.h / 2 > 20 && t.y + t.h / 2 < H - 20, k)
   }
   assert.equal(BoothPratinjau.susun(1200, 1800, null).T.length, 1)

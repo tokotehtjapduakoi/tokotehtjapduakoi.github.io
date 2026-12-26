@@ -1,0 +1,37 @@
+// Strip kembar dan foto 4R di booth (harga pemilik 26 Des 2026: Rp25.000 dan Rp38.000). Jalankan dari _uji/.
+import { PGlite } from '@electric-sql/pglite'
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
+import { readFileSync, existsSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+const baca = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), butuh = createRequire(import.meta.url)
+const SB = butuh('../booth/struk-bingkai.js'), D = JSON.parse(baca('booth/struk/daftar.json')), b = baca('booth/booth.js')
+test('tiap konsep baru lengkap di strip (2-4 foto) dan 4R (1-4 foto), berdiri dan rebahan', () => {
+  assert.deepEqual(SB.jumlah('4r'), [1, 2, 3, 4]); assert.deepEqual(SB.jumlah('st'), [2, 3, 4]); assert.deepEqual(SB.jumlah(), [1, 2, 3, 4])
+  for (const mm of SB.FOTO) for (const n of SB.jumlah(mm)) { const J = SB.untuk(n, mm); assert.equal(J.length, 8)
+    for (const j of J) for (const a of ['v', 'h']) { const k = `${j}-${a}-${mm}`, m = D[k + '-w']; assert.ok(m, k); assert.equal(m.foto.length, n, k)
+      const [w, h] = mm === '4r' ? [1200, 1800] : [600, 1800]; assert.deepEqual([m.w, m.h], a === 'v' ? [w, h] : [h, w], k)
+      for (const f of m.foto) { const r = f.w / f.h; assert.ok(Math.min(Math.abs(r - .75), Math.abs(r - 4 / 3)) < .02, `${k} rasio ${r}`) }
+      assert.ok(m.qr.s >= 100, `${k} QR ${m.qr.s}`)
+      for (const f of [`${k}-w`, `${k}-besar`]) assert.ok(existsSync(new URL(`../booth/struk/${f}.webp`, import.meta.url)), f) } }
+})
+test('isi paket menentukan kertas; paket campur lama tidak dijual', () => {
+  const f = new Function(b.match(/const kertasDari=[^\n]*/)[0] + ';return kertasDari')()
+  assert.equal(f(['receipt', 'hidup', 'mm80']), 'struk'); assert.equal(f(['strip2', 'strip3', 'strip4']), 'st'); assert.equal(f(['single']), '4r')
+  for (const l of [['single', 'strip2', 'strip3', 'strip4', 'grid4'], ['cetak', 'mm80'], ['card'], null]) assert.equal(f(l), null)
+})
+test('harga pemilik terpasang, diulang tidak menimpa, batal mematikan; server menerima layout-nya', async () => {
+  const db = new PGlite({ extensions: { pgcrypto } }); for (const f of ['_uji/supabase_tiruan.sql', 'kolam/setup.sql', 'kasir/setup.sql', 'booth/setup.sql']) await db.exec(baca(f))
+  await db.exec('update pos_items set active = true where id = (select kasir_item_id from booth_settings where id = 1)')
+  const P = async semua => (await db.query('select booth__produk($1) p', [semua])).rows[0].p.filter(p => /Foto/.test(p.name)).map(p => [p.name, Number(p.price), p.points, p.layouts.join('+')])
+  const mau = [['Strip Foto', 25000, 30, 'strip2+strip3+strip4'], ['Foto 4R', 38000, 45, 'single']]
+  await db.exec(baca('booth/paket-foto.sql')); assert.deepEqual(await P(false), mau)
+  await db.exec(`update pos_variants set price = 40000 where name = 'Foto 4R'`); await db.exec(baca('booth/paket-foto.sql')); assert.equal((await P(false))[1][1], 40000)
+  const s = (await db.query(`select booth__layout_shots('single') a, booth__layout_shots('strip2') b, booth__layout_shots('strip3') c, booth__layout_shots('strip4') d`)).rows[0]; assert.deepEqual(s, { a: 1, b: 2, c: 3, d: 4 })
+  await db.exec(baca('booth/paket-foto-batal.sql')); assert.deepEqual(await P(false), []); assert.equal((await P(true)).length, 2)
+})
+test('klip mentah tidak dikirim untuk 4R/strip: halaman QR akan menempelnya di kotak foto yang salah', () => {
+  assert.match(b, /bingkai\|\|\(kertasFoto\(\)\?null:S\.motion\)/)
+  assert.match(b, /shots:berbingkai\(\)&&S\.kertas!=="st"\?1:S\.shots\.length/) // server: strip2-4 wajib sebanyak fotonya, single = 1
+})

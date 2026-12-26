@@ -46,7 +46,7 @@ test("halaman QR: video hanya ditempel pada struk lama", () => {
   const H = w.BoothHidup;
   assert.equal(H.cocok("receipt", 600, 1800), true);
   assert.equal(H.cocok("strip2", 1200, 3600), true);
-  for (const k of Object.keys(D)) assert.equal(H.cocok("receipt", D[k].w * 2, D[k].h * 2), false, k);
+  for (const k of Object.keys(D).filter(k => !/-(4r|st)-w$/.test(k))) assert.equal(H.cocok("receipt", D[k].w * 2, D[k].h * 2), false, k);
 });
 
 test("kalender: tanggal, hari, bulan mengikuti WITA dan bahasa", () => {

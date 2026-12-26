@@ -958,3 +958,8 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 /* Bayar QRIS: kode lebih besar supaya mudah dipindai dari jarak berdiri, pita total selebar kartunya */
 .qris-total{justify-self:stretch}
 @media (min-width:761px) and (min-height:760px){.qris-kiosk .qris-gambar{width:min(372px,42dvh)}}
+/* Pilih kertas: struk, strip kembar, 4R (pemilik 26 Des 2026) */
+.pilih-kertas{grid-template-columns:repeat(3,1fr);margin-top:6px}
+.pilih-kertas .k-struk{width:20px}.pilih-kertas .k-4r{width:32px}.pilih-kertas .k-st{width:34px;background:linear-gradient(90deg,var(--krem) 15px,transparent 15px 19px,var(--krem) 19px)}
+.kartu-produk.dasar .kipas{--t:26dvh}
+@media (max-width:640px){.pilih-kertas{gap:8px}.pilih-kertas button{justify-content:center;text-align:center;padding:10px 6px}.pilih-kertas b{font-size:17px}.pilih-kertas i{height:36px}.pilih-kertas .k-struk{width:16px}.pilih-kertas .k-4r{width:25px}.pilih-kertas .k-st{width:27px;background:linear-gradient(90deg,var(--krem) 12px,transparent 12px 15px,var(--krem) 15px)}.kartu-produk.dasar .kipas{--t:16dvh}}
