@@ -1,6 +1,6 @@
 // Hadiah ulang tahun v2 (kolam/ultah.sql). Tangkapan layar pratinjau ke _uji/layar/.
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -101,5 +101,41 @@ test("Nanti saja: kartu ulang tahun hilang dan tidak muncul lagi di HP ini; teta
   assert.equal(await page.getByRole("heading", { name: "Kapan ulang tahunmu?" }).count(), 0);
   await page.locator('nav button[data-k="akun"]').click();
   await page.getByRole("button", { name: "Simpan ulang tahun" }).waitFor();
+  await context.close();
+}));
+
+test("hadiah ulang tahun booth (booth/ultah.sql asli): janji di Akun, kode di hari-H, sesudah kasir mengaktifkan, dimatikan", () => lingkungan(async ({ server, browser, sql }) => {
+  for (const f of ["voucher-jenis.sql", "ultah.sql"]) await sql.query(readFileSync(new URL("../../booth/" + f, import.meta.url), "utf8"));
+  await sql.query("update booth_ultah_atur set aktif = true, min_belanja = 27500; update kk_program set value = 0 where key = 'ultah_voucher'");
+  const { context, page } = await bukaHalaman(browser, server);
+  const galat = [];
+  page.on("pageerror", (e) => galat.push(e.message));
+  await page.setViewportSize(HP);
+  await page.goto(server.url + "/kolam/?daftar=1");
+  await pakaiNomor(page);
+  await page.getByLabel("Nama panggilan").fill("Sari");
+  await page.getByLabel("Nomor HP").fill("081234567892");
+  await page.getByRole("button", { name: "Buat akun" }).click();
+  await page.locator(".tanya-ultah").getByText(/Struk foto \+ Es teh SIZE M/).waitFor();
+  await sql.query("update kk_members set created_at = now() - interval '60 days', birthday = booth__ultah_kini(), birthday_tahun = false");
+  await page.reload();
+  await page.getByRole("heading", { name: "Masukkan kode" }).waitFor();
+  await page.locator('nav button[data-k="akun"]').click();
+  await page.getByText(/Kodenya datang di hari ulang tahunmu/).waitFor();
+  const { rows: [{ n }] } = await sql.query("select booth__ultah_harian() n");
+  assert.equal(n, 1);
+  const { rows: [{ code }] } = await sql.query("select t.code from booth_ultah u join booth_tickets t on t.id = u.ticket_id");
+  await page.reload();
+  const kartu = page.locator(".ultah-booth");
+  await kartu.getByText(code).waitFor();
+  await kartu.getByText(/Belanja minimal Rp\s?27\.500/).waitFor();
+  await sql.query("update booth_tickets set status = 'siap' where code = $1", [code]);
+  await page.reload();
+  await kartu.getByText("Ketik kodenya di iPad booth.").waitFor();
+  await sql.query("update booth_ultah_atur set aktif = false");
+  await page.reload();
+  await page.getByRole("heading", { name: "Masukkan kode" }).waitFor();
+  assert.equal(await kartu.count(), 0);
+  assert.deepEqual(galat, []);
   await context.close();
 }));
