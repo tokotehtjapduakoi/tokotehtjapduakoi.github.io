@@ -113,7 +113,7 @@ try:
         else: susun(tangan=[[14, 15], [16, 30], [2, 3], [17, 18]], tumpuk=[50, 4, 45], buang=[], meja=[], gambar=-1, awal=0, antre=[0, 1, 2, 3], giliran=0, lewat=[], selesai=[], tamat=False)
         a.wait_for_timeout(2600); samakan(hp, "sesudah melompat")
         if not GP:  # 0 memimpin hati, 1 ikut, 2 harus nyangkul
-            a.evaluate("document.querySelector('.ck-kartu[data-c=\"14\"]').click();document.querySelector('#ck-utama').click()"); b.wait_for_selector("#ck-utama.ck-belum, .ck-bisa", timeout=9000); b.wait_for_function("()=>!document.querySelector('[data-aksi=petunjuk]').disabled", timeout=9000); jalan(b)
+            a.evaluate("document.querySelector('.ck-kartu[data-c=\"14\"]').click();document.querySelector('#ck-utama').click()"); b.wait_for_selector("#ck-utama.ck-belum, .ck-bisa", timeout=9000); b.wait_for_selector("[data-aksi=petunjuk]:not([disabled])", timeout=9000); jalan(b)
             c.wait_for_selector("#ck-utama.ck-gali", timeout=9000); rapi(c, "5-cangkul-740"); c.click("#ck-utama"); a.wait_for_selector(".ck-tanda:has-text('Nyangkul')", timeout=9000); a.wait_for_timeout(500); rapi(a, "5-lawan-nyangkul"); a.wait_for_timeout(4500)
             s = keadaan()["s"]; cek(s["tumpuk"] == [] and 50 in s["tangan"][2] and 45 in s["tangan"][2], "kartu cangkulan masuk ke tangan yang benar")
             mainkan(hp, 6, lambda: False)
@@ -124,7 +124,7 @@ try:
             cek(a.locator("#mk-ronde").count() == 1 or keadaan()["s"]["tamat"], "antar ronde ada hitungan ke ronde berikutnya")
             if not keadaan()["s"]["tamat"]:
                 a.wait_for_selector("#gp-hasil[hidden]", state="attached", timeout=20000); a.wait_for_timeout(2300); cek(keadaan()["s"]["ronde"] == 3, "ronde berikutnya dibagi sendiri"); samakan(hp, "ronde baru")
-                susun(skor=[5, 49, 12, 9], tangan=[[8], [27, 26], [25], [24, 21]], rantai=[{"c": 1, "a": 0, "b": 1, "p": 1}], pertama=1, ujung=[0, 1], wajib=-1, giliran=0, keluar=[], kosong=[[], [], [], []], hasil=None, tamat=False)
+                susun(ronde=4, skor=[5, 49, 12, 9], tangan=[[8], [27, 26], [25], [24, 21]], rantai=[{"c": 1, "a": 0, "b": 1, "p": 1}], pertama=1, ujung=[0, 1], wajib=-1, giliran=0, keluar=[], kosong=[[], [], [], []], hasil=None, tamat=False)
                 a.wait_for_timeout(2600); mainkan(hp, 20); a.wait_for_timeout(2500); rapi(a, "7-tamat"); cek(keadaan()["s"]["tamat"], "permainan tamat sesudah melewati batas titik")
         cek(b.locator("[data-ruang=lagi]").is_disabled(), "bukan tuan rumah: menunggu dulu")
         a.click("[data-ruang=lagi]")

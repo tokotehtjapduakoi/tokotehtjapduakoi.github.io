@@ -203,3 +203,5 @@ html:not(.gm-ringan) .gm-ef-pendar .jd-set.jd-atas:not(.jd-sapu) .jd-muka{animat
 /* meja warung dilihat dari atas: nampan koi, kacang, teh, roti, dan cakar kucing. Hanya arena bawaan; kartu selalu di atasnya. */
 .jd-bingkai:not([data-dunia]) .jd-meja::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
   background:radial-gradient(circle at 50% 50%,rgb(12 62 42 / .5) 0 26%,transparent 27%) 50%/auto 100%,url(../../assets/koi/yinyang.webp) 50%/auto 46% no-repeat,url(../game-bersama/meja/jendral.svg) 50%/auto 100% no-repeat}
+/* tablet: mejanya lebih tinggi daripada lebar, jadi gambarnya mengikuti lebar */
+@media (min-width:700px) and (min-height:700px){.jd-bingkai:not([data-dunia]) .jd-meja::before{background-size:100% auto,37.600% auto,100% auto;background-repeat:no-repeat}}
