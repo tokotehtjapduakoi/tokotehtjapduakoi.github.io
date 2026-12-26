@@ -247,7 +247,8 @@ test("kesempatan nembak: yang lain tidak tahu siapa ditanya, juga setelah ada ya
 test("tidak ada pemegang empat sama pun, jendela tunggunya tetap sama persis", async () => {
   const a = luar(await lihat(M[0], (await siapNembak()).id)); await db.exec("delete from jr_rooms");
   const r = await siapNembak([k("4s 2k 9s 10s Qk"), k("5h 5s 5k 8w 7h 7s 7k 6h"), k("8h 8s 8k 5w 7w Kh")]), b = luar(await lihat(M[0], r.id));
-  for (const x of [a, b]) { delete x.ruang.id; delete x.ruang.kode; } assert.deepEqual(b, a);
+  for (const x of [a, b]) { delete x.ruang.id; delete x.ruang.kode; delete x.meja.kocok; } // kocok = jumlah kocok ulang acak (tanpa J, Q, K), boleh beda antarruang
+  assert.deepEqual(b, a);
   assert.equal((await lihat(M[1], r.id)).tembakku, null);
 });
 test("jendela nembak dilewati bila dari kartu yang terbuka pun sudah mustahil ada empat sama", async () => {
