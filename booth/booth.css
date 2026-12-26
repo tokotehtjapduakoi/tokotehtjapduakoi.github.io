@@ -980,3 +980,4 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 .kisi-jepret.enam{grid-template-columns:repeat(3,1fr);max-width:1000px;gap:12px}.kisi-jepret.enam .kipas,.kisi-jepret.enam .kipas.h{--t:15dvh}.kisi-jepret.enam .kartu-jepret{padding-bottom:10px}
 @media (orientation:portrait){.kisi-jepret.enam{grid-template-columns:1fr 1fr}.kisi-jepret.enam .kipas,.kisi-jepret.enam .kipas.h{--t:13dvh}}
 .pilih-ukuran .k-st{width:15px}.pilih-ukuran .k-st+.k-st{margin-left:-9px} /* 1 strip / 2 strip */
+@media (orientation:landscape){.app[data-kertas="st"] .kisi-produk.berukuran .kipas{--t:17dvh}} /* dua baris pilihan: tombol tidak menyentuh kartu */
