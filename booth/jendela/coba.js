@@ -1,6 +1,6 @@
 // Halaman coba Jendela Tangan: 3 foto -> struk Kopitiam 98. Tanpa akun, tanpa kirim data: semua gambar tetap di perangkat ini.
 const J=BoothJendela,K=BoothKamera,SB=StrukBingkai,app=document.getElementById("app"),$=i=>document.getElementById(i),tunda=ms=>new Promise(r=>setTimeout(r,ms));
-const FW=1280,FH=960,S={layar:"mulai",foto:[],hasil:[],ke:0,arah:"v",banyak:2,foto3:true,filter:"campur",nyambung:false,jendela:[],isi:[],sibuk:false,sesi:0};
+const HITUNG=7,FW=1280,FH=960,S={layar:"mulai",foto:[],hasil:[],ke:0,arah:"v",banyak:2,foto3:true,filter:"campur",nyambung:false,jendela:[],isi:[],sibuk:false,sesi:0};
 const jumlah=()=>S.foto3?3:1;
 let pelacak=null,janji=null,cadangan=false,alat="",pernahTangan=false,siapSejak=0;
 const TANGAN={runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.4,minHandPresenceConfidence:.4,minTrackingConfidence:.4};
@@ -50,8 +50,8 @@ async kamera(){const sesi=S.sesi;S.jendela=[];S.isi=[];S.sibuk=false;
   async function hitung(n){for(let i=n;i>0;i--){if(!hidupkan())return false;$("hitung").textContent=i;$("hitung").classList.remove("anim");void $("hitung").offsetWidth;$("hitung").classList.add("anim");await tunda(1000)}if(!hidupkan())return false;$("hitung").textContent="";return true}
   async function kilat(){const k=$("cv").parentElement;k.classList.add("kilat");await tunda(160);k.classList.remove("kilat")}
   async function foto(){if(S.sibuk||!v.videoWidth)return;S.sibuk=true;S.aktif=-1;S.latar=null;S.isi=[];segar();
-    const baru=S.jendela.filter(j=>!j.nyambung);kata(baru.length?"Foto pertama di luar jendela dulu ya.":"Siap ya!");if(!await hitung(baru.length?4:3))return;S.latar=potret();S.jendela.forEach((j,i)=>{if(j.nyambung)S.isi[i]=J.olah(S.latar,j.efek,FW,FH)});await kilat();
-    for(let i=0;i<S.jendela.length;i++){if(S.jendela[i].nyambung)continue;S.aktif=i;kata(`Sekarang masuk ke jendela ${baru.indexOf(S.jendela[i])+1}. Paskan muka kalian di dalamnya.`);if(!await hitung(S.banyak>3?3:4))return;S.isi[i]=J.olah(potret(),S.jendela[i].efek,FW,FH);await kilat()}
+    const baru=S.jendela.filter(j=>!j.nyambung);kata(baru.length?"Foto pertama di luar jendela dulu ya.":"Siap ya!");if(!await hitung(HITUNG))return;S.latar=potret();S.jendela.forEach((j,i)=>{if(j.nyambung)S.isi[i]=J.olah(S.latar,j.efek,FW,FH)});await kilat();
+    for(let i=0;i<S.jendela.length;i++){if(S.jendela[i].nyambung)continue;S.aktif=i;kata(`Sekarang masuk ke jendela ${baru.indexOf(S.jendela[i])+1}. Paskan muka kalian di dalamnya.`);if(!await hitung(HITUNG))return;S.isi[i]=J.olah(potret(),S.jendela[i].efek,FW,FH);await kilat()}
     S.aktif=-1;const jadi=J.kanvas(FW,FH),y=jadi.getContext("2d");y.drawImage(S.latar,0,0);S.jendela.forEach((j,i)=>J.lukis(y,FW,FH,j,S.isi[i]));S.hasil[S.ke]=jadi;kata("Dapat!");hidup=jadi;await tunda(1500);if(!hidupkan())return;
     let n=0;while(S.hasil[n])n++;if(n<jumlah()){S.ke=n;ke("kamera")}else ke("jadi")}
   $("jepret").onclick=foto;mulai=performance.now();
