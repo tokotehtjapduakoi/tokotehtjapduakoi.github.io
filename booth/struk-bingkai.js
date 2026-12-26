@@ -48,7 +48,8 @@ function rangkai(o,gambarSlot,kanvas){
   const cetak=!!o.cetak&&!!P.c,m=D[P.k+(cetak?"-c":"-w")],sk=(cetak||o.ringan?1:o.penuh?skalaTajam(tata(st.jenis,st.arah,st.mm),o.shots):2)*(o.skala||1),cv=kanvas(m.w*sk,m.h*sk),x=cv.getContext("2d");x.scale(sk,sk);
   if(!o.dasar){x.fillStyle="#fff";x.fillRect(0,0,m.w,m.h)}
   if(!o.dasar)m.foto.forEach((f,i)=>{const n=o.shots[i]?i:-1;x.save();x.translate(f.x,f.y);x.rotate(f.r);const s={x:-f.w/2-1,y:-f.h/2-1,w:f.w+2,h:f.h+2};
-    if(n<0){x.fillStyle=cetak?"#999":"#2F7A55";x.fillRect(s.x,s.y,s.w,s.h)}else gambarSlot(x,o,{filter:cetak?"mono":((o.atur&&o.atur.filter)||"none")},s,i,sk);if(i===slotLabel(m.foto))label(x,o,{x:-f.w/2,y:-f.h/2,w:f.w,h:f.h});x.restore()});
+    if(n<0&&g.BoothLukisan&&g.BoothLukisan.aktif(st.jenis))g.BoothLukisan.gambar(x,{shots:[],cetak},s,i,sk,kanvas); // belum difoto: lukisan berlubang hijau
+    else if(n<0){x.fillStyle=cetak?"#999":"#2F7A55";x.fillRect(s.x,s.y,s.w,s.h)}else gambarSlot(x,o,{filter:cetak?"mono":((o.atur&&o.atur.filter)||"none")},s,i,sk);if(i===slotLabel(m.foto))label(x,o,{x:-f.w/2,y:-f.h/2,w:f.w,h:f.h});x.restore()});
   x.imageSmoothingQuality="high";x.drawImage(cetak?P.c:o.dasar||P.w,0,0,m.w,m.h); // o.dasar = lapisan Struk Hidup: tanpa foto dan elemen bergerak
   let h=0;for(const c of String(st.benih||"contoh"))h=(h*31+c.charCodeAt(0))>>>0;const no=String(h%10000).padStart(4,"0"),w=o.waktu||new Date();x.textBaseline="alphabetic";x.textAlign="left";
   for(const t of m.teks){x.save();if(t.r){x.translate(t.px,t.py);x.rotate(t.r);x.translate(-t.px,-t.py)}x.font=t.f;x.fillStyle=t.c;x.textAlign=t.a||"left";const s=isiTeks(t.t,w,no,o.lang);

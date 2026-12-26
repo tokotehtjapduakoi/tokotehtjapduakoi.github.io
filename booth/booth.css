@@ -761,7 +761,7 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 .lihat-frame{box-sizing:border-box;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:rgba(4,24,15,.96);color:var(--krem)}
 .lihat-frame[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:36px;align-items:center;padding:0 40px 0 24px}
 .lihat-frame::backdrop{background:rgba(4,20,13,.8)}
-.lf-gulir{height:100dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;display:grid;justify-items:center;align-items:start;padding:24px 0;box-sizing:border-box}
+.lf-gulir{height:100dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-items:start;padding:24px 0;box-sizing:border-box}
 .lf-gulir::-webkit-scrollbar{display:none}.lf-gulir:focus-visible{outline:3px solid var(--emas);outline-offset:-3px}
 .lf-gulir>*{display:block;width:min(100%,560px);height:auto;border-radius:4px;box-shadow:0 14px 34px rgba(0,0,0,.5)}
 .lf-sisi{display:grid;gap:14px}.lf-sisi h2{font:700 clamp(30px,4vw,44px)/1.1 var(--f-judul);margin:0;text-wrap:balance}.lf-sisi p{margin:0;font-size:19px}.lf-sisi .err:empty{display:none}.lf-sisi .btn{width:100%;min-height:68px;font-size:21px}

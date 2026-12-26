@@ -18,6 +18,12 @@ test("empat lukisan, berkas warna dan cetak lengkap, lubang di dalam gambar", ()
   assert.ok(L.aktif("luk") && L.aktif("luk1") && L.aktif("luk4") && !L.aktif("kop") && !L.aktif("kop2") && !L.aktif(undefined));
 });
 
+test("pratinjau besar: lukisan digambar walau belum ada foto; frame rebahan tidak melebar keluar layar", () => {
+  const s = fs.readFileSync(new URL("struk-bingkai.js", B), "utf8"), css = fs.readFileSync(new URL("booth.css", B), "utf8");
+  assert.match(s, /if\(n<0&&g\.BoothLukisan&&g\.BoothLukisan\.aktif\(st\.jenis\)\)g\.BoothLukisan\.gambar\(x,\{shots:\[\],cetak\}/);
+  assert.match(css, /\.lf-gulir\{[^}]*grid-template-columns:minmax\(0,1fr\)/); // tanpa ini kanvas 2400 titik memakai lebar aslinya
+});
+
 test("lubang wajah selalu tertutup gambar kamera, digeser dan dibesarkan sejauh apa pun", () => {
   for (const [W, H] of [[1920, 1080], [1080, 1920], [1440, 1080], [640, 480]])
     for (let i = 0; i < 4; i++) for (const z of [undefined, 0, L.Z[0], 1, L.Z[1], 99])
