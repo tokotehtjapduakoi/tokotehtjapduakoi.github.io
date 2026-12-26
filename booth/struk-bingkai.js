@@ -17,7 +17,7 @@ for(const j of [...URUT_KONSEP,...ULTAH])for(const n of [5,6,7])DESAIN[j+n]=[DES
    berkas dan daftarnya masih ada di struk/. Ganti PANJANG jadi "" untuk menyalakannya lagi. */
 const PANJANG="p",kini=j=>PANJANG&&!/\d$/.test(j)?j+DESAIN[j][2]:j;
 const SEMUA=Object.keys(DESAIN),URUT=SEMUA.filter(j=>!ultah(j));let D=null,janji=null;const gambar={};
-const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json?v=16").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>D=d).catch(e=>{janji=null;throw e}));
+const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json?v=17").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>D=d).catch(e=>{janji=null;throw e}));
 const muatGambar=n=>gambar[n]||(gambar[n]=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>{delete gambar[n];no(new Error("Gambar struk gagal dimuat"))};i.src="struk/"+n+".webp"}));
 /* mm = kertas: 58/80 = struk; "4r" = lembar 10x15 utuh, "st" = strip 5x15 (dicetak kembar dua di satu lembar 10x15), "pt" = lembar 10x15 yang dipotong jadi 2-4 kartu. Kertas foto hanya punya gambar berwarna. */
 const FOTO=["4r","st","pt"],kunci=(j,arah,mm)=>`${j}-${arah==="h"?"h":"v"}-${FOTO.includes(mm)?mm:(mm===58?58:80)+PANJANG}`;
@@ -77,7 +77,7 @@ function rangkai(o,gambarSlot,kanvas){
   for(const t of m.teks){x.save();if(t.r){x.translate(t.px,t.py);x.rotate(t.r);x.translate(-t.px,-t.py)}x.font=t.f;x.fillStyle=t.c;x.textAlign=t.a||"left";const s=isiTeks(t.t,w,no,o.lang);
     if(!t.ls)t.m?x.fillText(s,t.x,t.y,t.m):x.fillText(s,t.x,t.y);else{let X=t.x;if(t.a==="center"){x.textAlign="left";X-=(x.measureText(s).width+t.ls*(s.length-1))/2}for(const c of s){x.fillText(c,X,t.y);X+=x.measureText(c).width+t.ls}}x.restore()}
   for(const n of m.nama||[])tulisNama(x,n,rapikanNama(o.ultah&&o.ultah.nama));
-  if(g.qrcode)for(const z of [].concat(m.qr)){const q=g.qrcode(0,"L");q.addData(o.kolamUrl||"https://koi.dkandco.id/kolam/");q.make();const n=q.getModuleCount(),u=Math.floor(z.s*sk/n)/sk,d=(z.s-u*n)/2,bulat=v=>Math.round(v*sk)/sk,qx=bulat(z.x+d),qy=bulat(z.y+d); /* titik utuh: posisi setengah titik membuat QR kabur di printer thermal */ x.fillStyle="#fff";x.fillRect(z.x,z.y,z.s,z.s);x.fillStyle="#000";
+  if(g.qrcode)for(const z of [].concat(m.qr)){const q=g.qrcode(0,"L");q.addData(o.kolamUrl||"https://koi.dkandco.id/kolam/");q.make();const n=q.getModuleCount(),u=Math.floor(z.s*sk/n)/sk,d=(z.s-u*n)/2,bulat=v=>Math.round(v*sk)/sk,qx=bulat(z.x+d),qy=bulat(z.y+d); /* titik utuh: posisi setengah titik membuat QR kabur di printer thermal */ x.fillStyle="#fff";x.fillRect(z.x,z.y,z.s,z.s);if(g.QrTema){g.QrTema.gambar(x,q,qx,qy,u,st.jenis,cetak);continue}x.fillStyle="#000";
     for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(qx+c*u,qy+r*u,u,u)}
   return cv}
 g.StrukBingkai={FOTO,PANJANG,kini,contoh,nomorMini,opsiMini,opsiKotak,nomorKotak,adaLabel,jepret,ULTAH,ultah,untuk,untukUltah,rapikanNama,jumlah,skalaTajam,DESAIN,URUT,ada,siap,muatDaftar,pakai,tata,rangkai,isiTeks,label,slotLabel};

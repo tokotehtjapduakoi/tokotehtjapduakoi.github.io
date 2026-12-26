@@ -422,7 +422,7 @@ const B={
     document.querySelectorAll("[data-izin]").forEach(c=>c.onchange=()=>{S.izin[c.dataset.izin]=c.checked});
     $("lanjut").onclick=()=>{if(!S.setuju)return;if(st().pay_enabled)ke(produkSini().length?"produk":"tiket");else mulaiFrame()};kembali()},
   tiket(){const q=window.qrcode(0,"M");q.addData(new URL("bayar/",location.href).href);q.make();
-    $("qrbeli").innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true});
+    $("qrbeli").innerHTML=QrTema.svg(q);
     const inp=$("kode");inp.oninput=()=>{inp.value=inp.value.toUpperCase().replace(/[^A-Z0-9]/g,"")};
     $("ftk").onsubmit=async e=>{e.preventDefault();if(S.sibuk)return;const kode=inp.value.trim().toUpperCase();
       if(kode.length!==6){S.tiketGalat=t("tiket_tidak_ada");$("tkerr").textContent=S.tiketGalat;G.goyang(inp);Rasa.bunyi("galat");return}
@@ -770,7 +770,7 @@ const buatQr=()=>{const q=window.qrcode(0,"L");q.addData(urlQr());q.make();retur
 function segarkanKirim(){const el=$("qr");if(!el||S.screen!=="hasil")return;const jadi=!!S.hasil,gagal=S.kirim==="gagal",layar=el.closest(".hasil-qr");
   layar.classList.toggle("menyusul",!jadi);$("selesai").disabled=S.kirim==="jalan";$("ke-email").disabled=!jadi;
   el.classList.toggle("tunggu",!jadi);
-  if(jadi){el.innerHTML=buatQr().createSvgTag({cellSize:6,margin:2,scalable:true});$("berlaku").textContent=t("berlaku",{tgl:I.tglWita(new Date(S.hasil.expires_at),S.lang)});$("qr-info").textContent=ta("qrJadi")}
+  if(jadi){el.innerHTML=QrTema.svg(buatQr(),berbingkai()?S.struk:"");$("berlaku").textContent=t("berlaku",{tgl:I.tglWita(new Date(S.hasil.expires_at),S.lang)});$("qr-info").textContent=ta("qrJadi")}
   else{el.innerHTML=`${gagal?"":'<span class="qr-koi" aria-hidden="true"><img src="../assets/logo.png" alt=""></span>'}<p>${esc(ta(gagal?"qrGagal":"qrJalan"))}</p>${gagal?`<button type="button" class="btn" id="kirim-lagi">${esc(ta("qrLagi"))}</button>`:""}`;$("qr-info").textContent=ta(gagal?"qrGagal":"qrJalan");
     if(gagal)$("kirim-lagi").onclick=kirimLagi}}
 const kirimLagi=()=>{if(S.kirim==="gagal"&&S.kiriman)kirimFoto(S.kiriman)};
