@@ -27,13 +27,14 @@ async function buka(video,hadap){
   hadap=hadap==="environment"?"environment":"user";
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)
     throw new GalatKamera("tidak-didukung","Browser ini tidak mendukung kamera (butuh HTTPS + Safari/Chrome terbaru)");
-  if(stream&&stream.active&&hadapAktif===hadap){video.srcObject=stream;await video.play().catch(()=>{});return stream}
+  if(stream&&stream.active&&hadapAktif===hadap&&await tidakBeku()){video.srcObject=stream;await video.play().catch(()=>{});return stream}
   tutup(); // iOS tidak bisa membuka dua kamera sekaligus
   try{
     stream=await bukaAliran(hadap);
     hadapAktif=hadap;
     // Kabel kamera lepas: "ended" datang dari alat, bukan dari tutup(). Aliran dibuang supaya buka() berikutnya mencari kamera lain.
-    const s=stream;for(const k of s.getVideoTracks())if(k.addEventListener)k.addEventListener("ended",()=>{if(stream===s){tutup();putus()}});
+    const s=stream;for(const k of s.getVideoTracks())if(k.addEventListener){k.addEventListener("ended",()=>{if(stream===s){tutup();putus()}});
+      k.addEventListener("mute",()=>setTimeout(()=>{if(stream===s&&k.muted)putus()},400))}
   }catch(e){
     const n=e&&e.name;
     throw new GalatKamera(n==="NotAllowedError"||n==="SecurityError"?"izin":n==="NotFoundError"||n==="OverconstrainedError"?"tidak-ada":"lain",
@@ -44,6 +45,8 @@ async function buka(video,hadap){
   if(!video.videoWidth)await new Promise(ok=>{video.onloadedmetadata=()=>ok();setTimeout(ok,2500)});
   return stream;
 }
+/* Kamera beku: iPadOS menahan gambarnya (telepon masuk, aplikasi lain, layar dikunci) tanpa menutup kamera. Ditunggu 3 detik selama halaman tampil; tetap beku = false, kamera dibuka ulang. */
+async function tidakBeku(){const s=stream,k=s.getVideoTracks()[0];for(let n=0;k.muted&&n<30;){await new Promise(ok=>setTimeout(ok,100));if(typeof document==="undefined"||!document.hidden)n++}return stream===s&&s.active&&!k.muted}
 function tutup(){if(stream){for(const t of stream.getTracks())t.stop();stream=null;hadapAktif=null}}
 // Lensa fisheye memakai bidang kamera selebar mungkin: sensor 4:3 utuh dan zoom terkecil. Kamera yang menolak tetap jalan seperti biasa.
 async function lebarkan(ya,standar){const k=stream&&stream.getVideoTracks()[0];if(!k||!k.applyConstraints)return;
