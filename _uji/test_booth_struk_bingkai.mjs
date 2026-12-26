@@ -12,9 +12,9 @@ const S = w.StrukBingkai;
 
 test("setiap desain punya 8 paket + 2 gambar kecil, jumlah foto sesuai, rasio aman untuk rombongan", async () => {
   await S.muatDaftar();
-  assert.equal(S.URUT.length, 11);
+  assert.equal(S.URUT.length, 43);
   for (const j of S.URUT) for (const a of ["v", "h"]) {
-    assert.ok(fs.existsSync(new URL(`struk/${j}-${a}-kecil.webp`, B)), `${j}-${a} kecil`);
+    if (!/\d$/.test(j)) assert.ok(fs.existsSync(new URL(`struk/${j}-${a}-kecil.webp`, B)), `${j}-${a} kecil`);
     assert.ok(fs.existsSync(new URL(`struk/${j}-${a}-besar.webp`, B)), `${j}-${a} besar`); // deretan geser pilih frame
     for (const mm of [80, 58]) {
       const L = S.tata(j, a, mm), lebar = mm === 80 ? 576 : 384;

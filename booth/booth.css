@@ -908,7 +908,7 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 @media (orientation:portrait){.lf-sisi h2{text-align:left}}
 /* HP: tombol Selesai tidak menutupi Cetak dan Email; kode kasir terlihat tanpa menggulir */
 @media (max-width:640px){.hasil-qr #selesai{position:static;box-shadow:none}.kisi-produk~.baris .btn{padding-inline:10px;font-size:17px;white-space:nowrap}
-  .app[data-layar=qris] .chip-info{display:none}.qris-kiosk{gap:14px}.qris-kiosk .qris-gambar{width:min(200px,28dvh)}.app[data-layar=qris] .lead{margin:0}}
+  .qris-kiosk{gap:14px}.qris-kiosk .qris-gambar{width:min(200px,28dvh)}.app[data-layar=qris] .lead{margin:0}}
 /* ---------- Poles layar terlemah (pemilik 26 Des: "always improve"; usul chat Undangan) ---------- */
 /* Cek hasil: fotonya yang besar, pengaturannya dilipat */
 @media (orientation:portrait){.dua.tinjau-pratinjau:not(.datar){--t:46dvh}.dua.tinjau-pratinjau:not(.datar) .hidup-bingkai canvas{height:min(var(--t),84vw)}
@@ -950,3 +950,11 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
   .setuju-kartu .setuju-video{font-size:17px;margin:14px 0}.setuju-kartu .cek-kotak{font-size:22px;min-height:76px;max-width:none}
   .izin-depan{margin-top:18px}.izin-depan legend{font-size:19px}.izin-depan .cek{font-size:19px;min-height:62px}
   .app[data-layar="setuju"] .baris .btn{min-width:220px;min-height:68px;font-size:22px}}
+/* Merangkai kenangan: lantai kolam yang sama dengan layar lain + dua koi asli yang samar, supaya sisi kiri dan bawah tidak kosong */
+.proses::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--tegel);background-size:48px 48px;pointer-events:none}
+.proses{isolation:isolate}
+@media (min-width:700px) and (min-height:700px){.proses::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.42;
+  background:url(aset/sambut-koi-bawah.webp) -3vw calc(100% + 1vh)/min(36vw,400px) no-repeat,url(aset/sambut-koi-atas.webp) calc(100% + 3vw) 8vh/min(32vw,360px) no-repeat}}
+/* Bayar QRIS: kode lebih besar supaya mudah dipindai dari jarak berdiri, pita total selebar kartunya */
+.qris-total{justify-self:stretch}
+@media (min-width:761px) and (min-height:760px){.qris-kiosk .qris-gambar{width:min(372px,42dvh)}}

@@ -3,6 +3,8 @@
    lubang foto transparan; tanggal, jam, nomor bon, dan QR digambar di sini. Berkas "-w" = berwarna untuk HP (2x), "-c" = cetak hitam murni. */
 "use strict";(function(g){
 const DESAIN={kar:["Kartu Langka","Rare Card",1],kop:["Papan Kopitiam","Kopitiam Board",2],kon:["Live at Karavan","Live at Karavan",3],pes:["Koi Airlines","Koi Airlines",4],kap:["Kapal Kenangan","Memory Ship",4],kor:["Kabar Kolam","Pond News",3],kas:["Mixtape Kolam","Pond Mixtape",2],res:["Apotek Koi","Koi Pharmacy",4],mus:["Museum Koi","Koi Museum",3],kal:["Kalender Sobek","Tear-off Calendar",1],luk:["Salah Masuk Lukisan","Wrong Painting",4]};
+/* Konsep 26 Des 2026: tiap konsep punya frame sendiri untuk 1, 2, 3, dan 4 foto (pos1..pos4), dipanggang dua-belas/panggang_booth.py. */
+for(const [j,id,en] of [["pos","Pos Kolam","Pond Post"],["jen","Kopitiam 98","Kopitiam 98"],["tv","Siaran Kolam","Pond TV"],["kam","Jendela Kampung","Village Windows"],["klh","Kalah Traktir","Loser Treats"],["kdk","Kartu Dua Koi","Two Koi Card"],["dek","Seberapa Deket?","How Close?"],["srt","Anti Wacana","No Empty Plans"]])for(const n of [1,2,3,4])DESAIN[j+n]=[id,en,n];
 const URUT=Object.keys(DESAIN);let D=null,janji=null;const gambar={};
 const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>D=d).catch(e=>{janji=null;throw e}));
 const muatGambar=n=>gambar[n]||(gambar[n]=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>{delete gambar[n];no(new Error("Gambar struk gagal dimuat"))};i.src="struk/"+n+".webp"}));

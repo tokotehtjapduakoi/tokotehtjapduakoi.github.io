@@ -230,8 +230,7 @@ const V={
       <span class="contoh" aria-hidden="true">${(j==="hidup"?["pes","luk","kon"]:["kar","kop","kal"]).map(x=>`<img src="struk/${x}-v-kecil.webp" alt="">`).join("")}</span>
       <span class="isi"><span>${esc(p.name)}</span><b>${esc(rupiah(p.price))}</b><small>${esc(ta(j))}</small></span></button>`}).join("")}</div>
     <div class="baris">${tombolKembali("setuju")}</div></div>`},
-  qris:()=>{const q=S.qris||{};return `<div class="layar langkah">${kepala("tiket")}<p class="chip-info">${esc(t("qrisLangkahIni"))}</p>
-    <h1>${esc(t("qrisJudul",{rp:rupiah(q.amount)}))}</h1><p class="lead">${esc(q.name||"")}</p>
+  qris:()=>{const q=S.qris||{};return `<div class="layar langkah">${kepala("tiket")}<h1>${esc(t("qrisJudul",{rp:rupiah(q.amount)}))}</h1><p class="lead">${esc(q.name||"")}</p>
     <div class="qris-kiosk"><div class="qris-bingkai"><img class="qris-gambar" src="aset/qris.png" alt="QRIS Toko Teh Tjap Dua Koi" width="784" height="785">
         <p class="qris-total"><small>${esc(t("qrisTotal"))}</small><b>${esc(rupiah(q.amount))}</b></p></div>
       <div class="kolom"><p>${esc(t("qrisIsi"))}</p>

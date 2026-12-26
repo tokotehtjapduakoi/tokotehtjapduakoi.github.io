@@ -15,11 +15,12 @@ const kunci=(j,a)=>`${j}-${a==="h"?"h":"v"}`;
 /* Dipanggil bersama paket struk, sebelum sesi foto. */
 async function siapkan(j,arah){
   const dunia=["aset/sambut-koi-atas.webp","aset/sambut-koi-bawah.webp","struk/hidup/kop-v-2.webp"];
-  const P={},T=P.tema=(g.StrukDunia||{})[j]||null;
+  const P={},T=P.tema=(g.StrukDunia||{})[j.replace(/\d$/,"")]||null;
   if(T){P.aset={};await Promise.all(T.aset.map(n=>muat(`struk/dunia/${n}.webp`).then(i=>{P.aset[n]=i})))}else P.dunia=await Promise.all(dunia.map(muat));
   if(ADA.includes(j)){await g.StrukBingkai.pakai(j,arah,80);
     const G=gerakJson[j]||(gerakJson[j]=await fetch(`struk/hidup/gerak-${j}.json`).then(r=>{if(!r.ok)throw new Error("gerak "+r.status);return r.json()})),k=kunci(j,arah);
     P.gerak=G[k];[P.dasar,...P.sprit]=await Promise.all([muat(`struk/hidup/${k}-dasar.webp`),...G[k].s.map((_,i)=>muat(`struk/hidup/${k}-${i}.webp`))])}
+  else if(g.StrukBingkai.ada(j)){P.dasar=(await g.StrukBingkai.pakai(j,arah,80)).w;P.gerak={s:[]};P.sprit=[]} // konsep baru: dunianya yang bergerak, cetakannya diam utuh
   return P}
 
 // ---------- koi: badan digambar per irisan dengan gelombang yang membesar ke ekor ----------
@@ -71,7 +72,7 @@ const LAMA=15,ULANG=LAMA/2;
 /* o.kecil = pratinjau di layar Cek Hasil (kanvas boleh lebih kecil dari 1080x1920). */
 /* o: {jenis, arah, opsi (opsi rangkai), klip:[[kanvas...]|kosong per foto], slot (tata letak), rangkai, gambarSlot} -> {lama, gambar(x,t), diam} */
 async function susun(o){
-  const berbingkai=ADA.includes(o.jenis),P=await siapkan(o.jenis,o.arah),SB=g.StrukBingkai,L=berbingkai?SB.tata(o.jenis,o.arah,80):o.slot,N=L.shots;
+  const berbingkai=g.StrukBingkai.ada(o.jenis),P=await siapkan(o.jenis,o.arah),SB=g.StrukBingkai,L=berbingkai?SB.tata(o.jenis,o.arah,80):o.slot,N=L.shots;
   const tiba=k=>1.75+k*1.15,D=LAMA,s=Math.min(1800/L.h,1010/L.w),bw=L.w*s,bh=L.h*s;
   let tubuh;const opsi=Object.assign({},o.opsi);
   if(berbingkai)tubuh=SB.rangkai(Object.assign(opsi,{struk:Object.assign({},opsi.struk,{jenis:o.jenis,arah:o.arah,mm:80}),dasar:P.dasar,skala:s/2,cetak:false}),null,kanvas);
