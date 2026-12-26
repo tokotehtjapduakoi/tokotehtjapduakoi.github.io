@@ -134,7 +134,7 @@
       url(meja/benda.svg) 50% calc(100% - 6px) / calc(330px*var(--k)) auto no-repeat,
       radial-gradient(circle,color-mix(in srgb,var(--emas) 17%,transparent) 0 2px,transparent 3px) 0 0 / 30px 30px,var(--paper)}
   body :is(.jd-mainan,.ck-mainan,.gp-mainan,.wk-mainan,.sd-meja)::before{--k:.72}
-  body .jd-mainan::before{--k:.44}body .wk-mainan::before{--k:.5}body .ck-mainan::before{--k:.66}
+  body .jd-mainan::before{--k:.4}body .jd-mainan:has(.jd-reaksi)::before{--k:0}body .jd-kabar{min-height:70px}body .wk-mainan::before{--k:.5}body .ck-mainan::before{--k:.62}
   body .jm-mainan::before{--k:0}body .jm-mainan>.jm-sisi{margin:16px 20px}
   body.gm-juragan .gm{zoom:1.35}body.gm-juragan .jm-bingkai{width:min(calc(66dvh - 122px),46vw)}
   /* papan menu: isinya diberi jarak dari bingkai dan dibesarkan */
