@@ -962,9 +962,9 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 @media (min-width:761px) and (min-height:760px){.qris-kiosk .qris-gambar{width:min(372px,42dvh)}}
 /* Pilih kertas: struk, strip kembar, 4R (pemilik 26 Des 2026) */
 .pilih-kertas{grid-template-columns:repeat(3,1fr);margin-top:6px}
-.pilih-kertas .k-struk{width:20px}.pilih-kertas .k-4r{width:32px}.pilih-kertas .k-st{width:34px;background:linear-gradient(90deg,var(--krem) 15px,transparent 15px 19px,var(--krem) 19px)}
+.pilih-kertas .k-struk{width:20px}.pilih-kertas .k-4r{width:32px}.pilih-kertas .k-st{width:15px}
 .kartu-produk.dasar .kipas{--t:26dvh}
-@media (max-width:640px){.pilih-kertas{gap:8px}.pilih-kertas button{justify-content:center;text-align:center;padding:10px 6px}.pilih-kertas b{font-size:17px}.pilih-kertas i{height:36px}.pilih-kertas .k-struk{width:16px}.pilih-kertas .k-4r{width:25px}.pilih-kertas .k-st{width:27px;background:linear-gradient(90deg,var(--krem) 12px,transparent 12px 15px,var(--krem) 15px)}.kartu-produk.dasar .kipas{--t:16dvh}}
+@media (max-width:640px){.pilih-kertas{gap:8px}.pilih-kertas button{justify-content:center;text-align:center;padding:10px 6px}.pilih-kertas b{font-size:17px}.pilih-kertas i{height:36px}.pilih-kertas .k-struk{width:16px}.pilih-kertas .k-4r{width:25px}.pilih-kertas .k-st{width:12px}.kartu-produk.dasar .kipas{--t:16dvh}}
 @media (min-width:641px){.pilih-kertas~.berukuran .contoh{height:min(20dvh,220px)}}
 .app[data-kertas="4r"] .kisi-frame.mendatar img{width:min(80vw,900px,78dvh)}
 .app[data-kertas="4r"] .kipas.h img{width:min(62%,27dvh)}.app[data-kertas="4r"] .kartu-arah .kipas.h img{width:min(80%,46dvh)}
@@ -979,3 +979,4 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 /* 4R dipotong: enam pilihan, 3 kolom di iPad rebahan, 2 kolom saat berdiri dan di HP */
 .kisi-jepret.enam{grid-template-columns:repeat(3,1fr);max-width:1000px;gap:12px}.kisi-jepret.enam .kipas,.kisi-jepret.enam .kipas.h{--t:15dvh}.kisi-jepret.enam .kartu-jepret{padding-bottom:10px}
 @media (orientation:portrait){.kisi-jepret.enam{grid-template-columns:1fr 1fr}.kisi-jepret.enam .kipas,.kisi-jepret.enam .kipas.h{--t:13dvh}}
+.pilih-ukuran .k-st{width:15px}.pilih-ukuran .k-st+.k-st{margin-left:-9px} /* 1 strip / 2 strip */

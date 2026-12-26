@@ -72,3 +72,29 @@ test('layar voucher hanya menampilkan isi vouchernya', () => {
   assert.deepEqual(f(['strip2', 'strip3', 'strip4']), ['st']); assert.deepEqual(f(['single']), ['4r']); assert.deepEqual(f(['strip2', 'single']), ['st', '4r'])
   assert.deepEqual(f(['receipt']), ['receipt', 'hidup']); assert.deepEqual(f(), ['receipt', 'hidup']); assert.deepEqual(f(['card']), [])
 })
+test('strip: harga dasar untuk 1 strip, paket kembar untuk 2 strip; pilihan kedua hanya muncul kalau dijual', () => {
+  const f = (produk, S) => new Function('S', 'mmPaket', b.match(/const kertasDari=[^\n]*/)[0] + '\n' + b.match(/const kembar=l=>[^\n]*\n[^\n]*/)[0].replace(/kertasJual=.*/, 'x=0') .replace(/,x=0$/, '') + ';return{produkFoto,produkPilih,jatahStrip}')({ kiosk: { produk }, ...S })
+  const satu = { id: 8, price: 25000, layouts: ['strip2', 'strip3', 'strip4'] }, dua = { id: 9, price: 38000, layouts: ['strip2', 'strip3', 'strip4', 'kembar'] }
+  assert.equal(f([dua, satu], { kertas: 'st' }).produkPilih(), satu); assert.equal(f([satu, dua], { kertas: 'st', kembar: true }).produkPilih(), dua); assert.equal(f([satu], { kertas: 'st', kembar: true }).produkPilih(), satu)
+  assert.equal(f([], { tiketGaya: dua.layouts }).jatahStrip(), 2); assert.equal(f([], { tiketGaya: satu.layouts }).jatahStrip(), 1); assert.equal(f([], { tiketGaya: null }).jatahStrip(), 1)
+  assert.ok(!/dapat 2 strip|you get 2 strips/.test(b))
+})
+test('strip-kembar.sql: harga terpasang, diulang tidak menimpa, meja tahu 1 atau 2 strip, batal mengembalikan', async () => {
+  const db = new PGlite({ extensions: { pgcrypto } }); for (const f of ['_uji/supabase_tiruan.sql', 'kolam/setup.sql', 'kasir/setup.sql', 'booth/setup.sql', 'booth/paket-struk.sql', 'booth/tambah-cetak.sql', 'kasir/cabang-c1.sql', 'booth/antrean-cetak.sql', 'booth/antrean-printer.sql', 'booth/paket-foto.sql', 'booth/strip-kembar.sql']) await db.exec(baca(f))
+  await db.exec('update pos_items set active = true where id = (select kasir_item_id from booth_settings where id = 1)')
+  const P = async () => (await db.query('select booth__produk(false) p')).rows[0].p.filter(p => /Strip/.test(p.name)).map(p => [p.name, Number(p.price), p.points, p.layouts.includes('kembar')])
+  assert.deepEqual(await P(), [['Strip Foto', 25000, 30, false], ['Strip Foto Kembar', 38000, 45, true]])
+  await db.exec(`update pos_variants set price = 35000 where name = 'Strip Foto Kembar'`); await db.exec(baca('booth/strip-kembar.sql')); assert.equal((await P())[1][1], 35000)
+  const U = '22222222-1111-4111-8111-111111111111', A = 'aa'.repeat(16), M = '11'.repeat(16)
+  await db.exec(`insert into auth.users(id, email) values ('${U}', 'a@uji.id'); insert into kk_staff(user_id, role, name) values ('${U}', 'pemilik', 'p')`)
+  await db.query(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: U, role: 'authenticated', aal: 'aal2' })])
+  await db.exec(`select booth_device_request('${A}', 'iPad'); select booth_device_decide('${A}', true)`)
+  const cetak = async (layout, isi) => {
+    const t = (await db.query(`insert into booth_tickets(code, method, status, layouts) values (booth__ticket_code(), 'voucher', 'dipakai', $1) returning id`, [isi])).rows[0].id
+    const s = (await db.query(`insert into booth_sessions(device, started_by, layout, status, finished_at, ticket_id) values ($1, $2, $3, 'done', now(), $4) returning id`, [A, U, layout, t])).rows[0].id
+    await db.query(`insert into booth_memories(session_id, token_hash, layout, photo_path, photo_sig, expires_at) values ($1, $2, $3, 'a/b/photo.jpg', 'r2', now() + interval '1 day')`, [s, s.replaceAll('-', '').repeat(2), layout])
+    await db.query(`select booth_antre_kirim($1, $2, null, 102, 0, null)`, [A, s]); await db.query(`select booth_antre_meja($1, null, 102, false)`, [M])
+    const j = (await db.query(`select booth_antre_ambil($1, null, 102) j`, [M])).rows[0].j; await db.query(`select booth_antre_tandai($1, $2, 'selesai', null)`, [M, j.id]); return j }
+  assert.equal((await cetak('strip3', ['strip2', 'strip3', 'strip4'])).strip, 1); assert.equal((await cetak('strip4', ['strip2', 'strip3', 'strip4', 'kembar'])).strip, 2); assert.equal((await cetak('single', ['single'])).strip, null)
+  await db.exec(baca('booth/strip-kembar-batal.sql')); assert.equal((await P()).length, 1); assert.ok(!('strip' in await cetak('strip3', ['strip3'])))
+})

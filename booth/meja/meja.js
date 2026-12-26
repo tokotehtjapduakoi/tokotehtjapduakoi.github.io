@@ -92,7 +92,7 @@ function lembarUji(){const c=document.createElement("canvas");c.width=1200;c.hei
 async function cetakFoto4(j){if(!j.foto)throw new Error("Fotonya sudah dihapus");
   const sesi=(await S.sb.auth.getSession()).data.session;let url;if(j.r2)url=await window.BoothR2.lihat(CFG,sesi.access_token,j.foto);
   else{const r=await S.sb.storage.from("booth").createSignedUrl(j.foto,900);if(r.error)throw r.error;url=r.data.signedUrl}
-  return C.cetakLembar(url,j.layout,j.lembar)}
+  return C.cetakLembar(url,j.layout,j.lembar,j.strip||2)}
 
 /* ---------- Denyut (lapor + daftar) dan putaran cetak ---------- */
 let berdenyut=false;
