@@ -121,8 +121,9 @@ select{font:500 16px var(--f-body);padding:12px;border:1px solid var(--line);bor
 .fotobox{display:grid;gap:8px;justify-items:start}
 .prat{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
 .lunas{min-height:56px;font-size:17px;background:var(--marun)}
-.qr{background:#fff;padding:8px;border-radius:12px;width:min(260px,100%);margin:0 auto}
+.qr{border-radius:20px;width:min(320px,100%);margin:0 auto}
 .qr svg{display:block;width:100%;height:auto}
+.qr img{display:block;margin:0 auto;background:#fff;padding:8px;border-radius:12px;box-sizing:content-box}
 .tengah-teks{text-align:center}
 .aksi{display:grid;gap:10px}
 a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
@@ -664,3 +665,14 @@ body.ada-tab:has(.kaki.lekat) .toast{bottom:calc(env(safe-area-inset-bottom,0px)
   .app>.head.masuk-atas:first-child{min-height:480px;padding:28px}.app>.head.masuk-atas:first-child>h1{font-size:44px}.masuk-karavan{right:50%;translate:50% 0;width:88%}.masuk-atas+.card{align-content:center;padding:24px}}
 @media (min-width:600px) and (min-height:900px) and (orientation:portrait){.app:has(>.masuk-atas){min-height:100dvh;align-content:center}
   .app>.head.masuk-atas:first-child{min-height:340px;padding:24px}.app>.head.masuk-atas:first-child>h1{font-size:40px}.masuk-karavan{right:50%;translate:50% 0;width:72%}}
+/* Kabar kecil: layar kosong, tanpa sinyal, gagal (kasir.js kabar()). Gambar mengikuti warna tulisan, jadi aman di mode gelap. */
+.kabar{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 14px;align-items:center;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--emas) 9%,var(--paper))}
+.kabar svg{width:52px;height:52px;fill:none;stroke:var(--marun);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transform-origin:50% 4px;animation:kabar-ayun .7s cubic-bezier(.2,.8,.3,1)}
+:root[data-theme="dark"] .kabar svg [fill="#F6EFDF"]{fill:transparent}
+.kabar-judul{font-weight:600;line-height:1.35;text-wrap:balance}
+.kabar .small{line-height:1.45;margin-top:2px}
+.kabar>.btn{grid-column:1/-1;justify-self:stretch;margin-top:8px;min-height:44px}
+.kabar.gagal{background:color-mix(in srgb,var(--marun) 9%,var(--paper))}
+.kabar.gagal .kabar-judul{color:var(--err,#b3261e)}
+@keyframes kabar-ayun{0%{transform:rotate(-7deg)}45%{transform:rotate(4deg)}75%{transform:rotate(-1.5deg)}100%{transform:none}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .kabar svg [fill="#F6EFDF"]{fill:transparent}}

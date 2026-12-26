@@ -50,12 +50,12 @@
       var t = noRuang; if (!V || jalan) return; jalan = true;
       rpc("mk_keadaan", { p_ruang: V.ruang.id, p_versi: V.ruang.versi }).then(function (v) { if (t !== noRuang) return; pulih(); if (!v.sama) terima(v); }, function (e) {
         if (t !== noRuang) return;
-        if (e.jenis === "putus") { if (++gagalKe === 2) putus(true); } else gagal(kalimat(e));
+        if (e.jenis === "putus") { if (++gagalKe === 2) putus(true); } else gagal(kalimat(e), e.jenis);
       }).then(function () { if (t === noRuang) { jalan = false; jadwal(); } });
     }
     function pulih() { if (gagalKe > 1) putus(false); gagalKe = 0; }
     function terima(v) {
-      if (v.ruang.status === "batal") return gagal("Ruangnya sudah ditutup, atau kursimu sudah dilepas.");
+      if (v.ruang.status === "batal") return gagal("Ruangnya sudah ditutup, atau kursimu sudah dilepas.", "batal");
       if (V && V.ruang.id === v.ruang.id && v.ruang.versi < V.ruang.versi) return; // jawaban lama yang datang terlambat
       if (!V || (V.ruang.versi !== v.ruang.versi && !(V.ruang.status === "selesai" && v.ruang.status === "selesai"))) ganti = Date.now(); // reaksi sesudah tamat tidak menunda "Main lagi"
       V = v; batas = v.meja && v.meja.sisa_ms != null ? Date.now() + v.meja.sisa_ms : 0;
@@ -85,10 +85,10 @@
       o.app.innerHTML = R.kepala(o.judul, { balik: "#", label: "Kembali ke pilihan main" }) + '<section class="gm-lobi mk-ruang">' + isi + "</section>";
       if (SMJ && id("mk-kursi")) SMJ.ajak(id("mk-kursi"), o.game, kode);
     }
-    function gagal(teks) {
+    function gagal(teks, jenis, kode) {
       tutup();
-      layar('<h2>Main online</h2><p id="mk-gagal" role="alert"></p><button type="button" class="btn gold" data-ruang="pilih">Buat ruang atau masuk kode lain</button><button type="button" class="btn ghost sm" data-aksi="lobi">Kembali</button>');
-      id("mk-gagal").textContent = teks;
+      layar(R.kendala("mk-gagal", jenis, kode));
+      id("mk-gagal").textContent = jenis === "putus" ? "Cek sinyal HP-mu, lalu coba lagi." : teks;
     }
     function layarTamu(kode) {
       if (kode) R.simpan(K_UNDANG, { kode: kode, t: Date.now() });
@@ -100,7 +100,7 @@
       return cek().then(function (h) {
         if (h.belum) return gagal(kalimat({ jenis: "belum" }));
         if (h.tamu) return layarTamu(kode);
-        if (h.pesan || h.putus) return gagal(h.pesan || kalimat({ jenis: "putus" }));
+        if (h.pesan || h.putus) return gagal(h.pesan || kalimat({ jenis: "putus" }), h.pesan ? "" : "putus", kode);
         layar('<h2>Main online</h2><p>Satu orang membuat ruang, lalu mengirim kodenya ke teman. Kursi yang kosong bisa diisi komputer.</p>' +
           (o.panjang ? '<h3 id="mk-a1">Main sampai kapan?</h3><div class="mk-dua" role="group" aria-labelledby="mk-a1">' + ["Beberapa ronde", "Satu ronde"].map(function (x, i) { return '<button type="button" class="btn ghost sm" data-ruang="panjang" data-n="' + i + '" aria-pressed="' + (+satu === i) + '">' + x + "</button>"; }).join("") + "</div>" : "") +
           '<h3 id="mk-a2">Buat ruang untuk</h3><div class="mk-tiga" role="group" aria-labelledby="mk-a2">' + ["2 orang", "3 orang", "4 orang"].map(function (x, i) { return '<button type="button" class="btn gold" data-ruang="buat" data-n="' + (i + 2) + '">' + x + "</button>"; }).join("") + "</div>" +
@@ -110,14 +110,14 @@
         if (salah) ketSalah(salah);
       });
     }
-    function ketSalah(teks) { var k = id("mk-kode-ket"); if (!k) return R.umumkan(teks); k.textContent = teks; k.classList.add("err"); R.Bunyi.salah(); }
+    function ketSalah(teks) { var k = id("mk-kode-ket"); if (!k) return R.umumkan(teks); k.textContent = teks; k.classList.add("err"); R.Bunyi.salah(); R.kodeSalah(id("mk-kode")); }
     function buka(fn, a) { return ubah(fn, a).then(function () { R.hapus(K_UNDANG); jagaLayar(); }); }
     function masuk(kode) {
       tutup();
       return masukAkun().then(function (ya) {
         if (!ya) return pilihRuang(kode);
         layar(g.Gerak ? g.Gerak.pemuat("Mencari ruang temanmu…", true) : "<p>Mencari ruang temanmu…</p>");
-        return buka("mk_ruang_masuk", { p_game: o.game, p_kode: kode }).catch(function (e) { return e.jenis === "pesan" ? pilihRuang(kode, e.message) : e.jenis === "tamu" ? layarTamu(kode) : gagal(kalimat(e)); });
+        return buka("mk_ruang_masuk", { p_game: o.game, p_kode: kode }).catch(function (e) { return e.jenis === "pesan" ? pilihRuang(kode, e.message) : e.jenis === "tamu" ? layarTamu(kode) : gagal(kalimat(e), e.jenis, kode); });
       });
     }
     function tulis(x, teks) { var e = id(x); if (e && e.textContent !== teks) e.textContent = teks; }
@@ -130,15 +130,9 @@
           '<div id="mk-tuan" class="mk-tuan" hidden><div class="gm-alat"><button type="button" class="btn ghost sm" data-ruang="tambah">Tambah komputer</button><button type="button" class="btn ghost sm" data-ruang="lepas">Lepas komputer</button></div><button type="button" class="btn gold" data-ruang="mulai">Mulai</button></div>' +
           '<div id="mk-tunggu" hidden>' + (g.Gerak ? g.Gerak.pemuat("Menunggu tuan rumah menekan Mulai…", true) : "Menunggu tuan rumah menekan Mulai…") + "</div>" +
           '<p class="small" id="mk-ruang-status" role="status"></p><button type="button" class="btn ghost sm" data-ruang="keluar">Keluar dari ruang</button>', V.ruang.kode);
-        ul = id("mk-kursi"); i = id("mk-kode-besar"); i.textContent = V.ruang.kode; i.setAttribute("aria-label", "Kode ruang " + V.ruang.kode.split("").join(" "));
+        ul = id("mk-kursi"); i = id("mk-kode-besar"); R.kodeBesar(i, V.ruang.kode);
       }
-      if (ul.dataset.n && V.kursi.length > +ul.dataset.n) R.Bunyi.bagus();
-      ul.dataset.n = V.kursi.length; ul.textContent = "";
-      for (i = 0; i < n; i++) {
-        var k = V.kursi.filter(function (x) { return x.kursi === i; })[0], li = R.el("li", k ? "" : "mk-kosong");
-        li.append(R.el("b", "", k ? k.nama : "Kursi kosong"), R.el("span", "", !k ? "Menunggu teman" : k.komputer ? "Komputer" : k.aku ? (k.tuan ? "Kamu, tuan rumah" : "Kamu") : k.tuan ? "Tuan rumah" : "Member"));
-        ul.append(li);
-      }
+      R.mejaTunggu(ul, V.kursi, n, "mk-kosong");
       tulis("mk-ruang-judul", tuan ? "Ruang kamu" : "Ruang " + (host ? host.nama : "teman"));
       id("mk-tuan").hidden = !tuan; id("mk-tunggu").hidden = tuan;
       tombol("tambah").disabled = penuh; tombol("lepas").disabled = !kom; tombol("mulai").disabled = !penuh;
@@ -150,7 +144,7 @@
       g.open("https://wa.me/?text=" + encodeURIComponent("Ayo main " + o.judul + " bareng aku. Kode ruangnya " + V.ruang.kode + ". " + u), "_blank", "noopener");
     }
     function salin(b) {
-      var k = V.ruang.kode, jadi = function (ok) { b.textContent = ok ? "Tersalin" : "Ketik saja kodenya"; R.umumkan(ok ? "Kode tersalin." : "Belum bisa menyalin. Kodenya " + k); };
+      var k = V.ruang.kode, jadi = function (ok) { R.tersalin(b, id("mk-kode-besar"), ok, k); };
       try { navigator.clipboard.writeText(k).then(function () { jadi(true); }, function () { jadi(false); }); } catch (e) { jadi(false); }
     }
     function keluar() { var r = V && V.ruang.id; tutup(); if (r) rpc("mk_ruang_keluar", { p_ruang: r }).catch(function () {}).then(o.lobi); else o.lobi(); }
@@ -235,7 +229,7 @@
       if (h) h.textContent = d > 0 ? "Ronde berikutnya dibagi " + d + " detik lagi." : "Sedang membagi balok.";
     }
     setInterval(hitungMundur, 500);
-    function putus(ya) { var e = id("mk-putus"); if (e) e.hidden = !ya; }
+    function putus(ya) { R.sinyal(id("mk-putus"), ya); }
     function gelembung(p, r) {
       var e = o.kursi(p), b, lama = e && e.querySelector(".mk-balon"); if (!e || !REAKSI[r]) return; if (lama) lama.remove();
       b = R.el("span", "mk-balon", REAKSI[r]); b.setAttribute("aria-hidden", "true"); e.append(b); R.Bunyi.taruh(6); if (p) R.umumkan(nama(p) + ": " + REAKSI[r]);
@@ -269,7 +263,7 @@
       // larik menurut kursi server -> menurut kursi papan
       geser: function (a) { return a.map(function (_, i) { return a[(i + V.aku) % a.length]; }); },
       PINTU: '<div class="gm-pilih" id="mk-online"><h2>Main online</h2><button type="button" class="btn" data-ruang="pilih"><b>Dari HP masing-masing</b><span>2 sampai 4 orang, boleh beda tempat. Ajak teman lewat WhatsApp.</span></button></div>',
-      KABAR: '<p class="mk-putus" id="mk-putus" role="status" hidden>Sinyalmu terputus. Sedang menyambung lagi.</p><button type="button" class="btn gold" id="mk-hadir" data-ruang="hadir" hidden>Aku kembali</button>',
+      KABAR: '<p class="mk-putus" id="mk-putus" role="status" hidden>Sinyalmu terputus. Sedang menyambung lagi.</p><button type="button" class="btn gold" id="mk-hadir" data-ruang="hadir" hidden><b>Aku kembali</b><span class="gm-ket">Komputer sedang menggantikanmu.</span></button>',
       REAKSI: '<div class="mk-reaksi" role="group" aria-label="Kirim reaksi">' + REAKSI.map(function (x, i) { return '<button type="button" class="btn ghost sm" data-ruang="reaksi" data-n="' + i + '">' + x + "</button>"; }).join("") + "</div>",
       KELUAR: '<button type="button" class="btn ghost sm" data-ruang="keluar">Keluar</button>',
       // ?ruang=KODE: tautan ajakan, atau muat ulang saat di ruang. Dipanggil sekali sesudah lobi pertama digambar.

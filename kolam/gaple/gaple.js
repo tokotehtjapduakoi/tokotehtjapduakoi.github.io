@@ -45,7 +45,7 @@
   /* ---------- bunyi balok dibanting (ketukan kayu) ---------- */
   var ac = null;
   function buk(keras) {
-    try { if (navigator.vibrate) navigator.vibrate(keras ? 34 : 16); } catch (e) {}
+    try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(keras ? 34 : 16); } catch (e) {}
     if (R.Bunyi.bisu) return;
     var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {
@@ -281,7 +281,7 @@
     // titik dihitung satu per satu
     var k = 0, puncak = Math.max.apply(null, h.titik), tulis = function () { hitung.forEach(function (x) { x[0].textContent = Math.min(k, x[1]); }); };
     if (baru && gerak()) hHitung = setInterval(function () { k++; tulis(); if (k % 2) R.Bunyi.taruh(k >> 1); if (k >= puncak) clearInterval(hHitung); }, Math.min(60, 2400 / Math.max(1, puncak))); else { k = puncak; tulis(); }
-    if (akhir && baru) { if (menang) { R.rayakan(kotak); hujan(); if (!on) R.juara("gaple", G.level, kotak); } else R.Bunyi.kalah(); } else if (baru && menang) R.Bunyi.bagus();
+    if (akhir && baru) { if (menang) { R.rayakan(kotak); hujan(); if (!on) R.juara("gaple", G.level, kotak); } else R.hibur(kotak); } else if (baru && menang) R.Bunyi.bagus();
     kotak.tabIndex = -1; (lagi || kotak).focus({ preventScroll: true }); kotak.scrollIntoView({ block: "start", behavior: gerak() ? "smooth" : "auto" });
     if (on) ON.lanjut();
   }

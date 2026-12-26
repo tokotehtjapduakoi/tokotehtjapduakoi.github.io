@@ -156,6 +156,7 @@ test("tidak ada tombol ubah setelah lunas", async () => {
   await page.evaluate(() => localStorage.setItem("kasir.cetak", JSON.stringify({ mm: 80, cara: "bt" })));
   await page.getByRole("button", { name: "Cetak nota" }).click();
   await page.getByText(/Nota tidak tercetak/).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Coba cetak lagi" }).isEnabled(), true, "bisa langsung dicoba lagi");
   await page.locator(".selesai").waitFor();
   // Nota baru: keranjang bersih, tidak ada sisa nota sebelumnya
   await page.getByRole("button", { name: "Nota baru" }).click();
