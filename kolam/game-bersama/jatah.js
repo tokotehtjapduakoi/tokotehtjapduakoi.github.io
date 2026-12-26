@@ -138,6 +138,11 @@
     d[game] = t; if (s) tulis(s, K_TANDA, d);
     return t;
   }
+  // Hitungan main untuk pemilik (kolam/main-hitung.sql): hanya nama game, tanpa data pemain. Dikirim lalu dilupakan; gagal atau SQL belum dipasang = tidak apa-apa.
+  function catat(game, o) {
+    var sb = klien(o); if (!sb || GAME.indexOf(game) < 0) return Promise.resolve();
+    return Promise.resolve().then(function () { return sb.rpc("kk_main_catat", { p_game: game }); }).then(function () {}, function () {});
+  }
   // Menang lawan komputer atau game sendiri. Promise<kalimat untuk kartu hasil | null (tidak ada yang perlu dikatakan)>.
   function juara(game, tingkat, o) {
     var s = gudang(o), d = tandaSemua(s), t = d[game];
@@ -163,6 +168,6 @@
     return h.sisa > 0 ? "Main gratis hari ini: sisa " + h.sisa + " dari " + GRATIS + "." : "Main gratis hari ini sudah habis. Besok terisi lagi.";
   }
 
-  var api = { GRATIS: GRATIS, cek: cek, pakai: pakai, kirim: kirim, kirimAntre: kirimAntre, tandai: tandai, juara: juara, teksSisa: teksSisa, bebasSampai: bebasSampai, bebas: bebas, ulang: ulang, jam: jam, pukul: pukul, hariWita: hariWita };
+  var api = { GRATIS: GRATIS, cek: cek, pakai: pakai, kirim: kirim, kirimAntre: kirimAntre, tandai: tandai, catat: catat, juara: juara, teksSisa: teksSisa, bebasSampai: bebasSampai, bebas: bebas, ulang: ulang, jam: jam, pukul: pukul, hariWita: hariWita };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else g.GameJatah = api;
 })(typeof window !== "undefined" ? window : globalThis);

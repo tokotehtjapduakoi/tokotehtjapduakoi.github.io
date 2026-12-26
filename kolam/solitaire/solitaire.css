@@ -111,3 +111,9 @@ html:not(.gm-ringan) .gm-ef-percik .sl-kartu.sl-angkat .sl-dalam{box-shadow:0 0 
 html:not(.gm-ringan) .gm-ef-percik .sl-mendarat::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid var(--sl-emas);pointer-events:none;animation:gm-ef-percik .6s ease-out .26s both}
 html:not(.gm-ringan) .gm-ef-pendar .sl-kartu.sl-sorot .sl-dalam{border-radius:5px;animation:gm-ef-pendar 1s ease-in-out infinite alternate}
 }
+
+/* HP: nampan koi, teh, dan kucing menunggu di bagian meja yang kosong; kartu yang memanjang menutupinya. Tablet sudah punya di panel. */
+@media (max-width:699px) and (orientation:portrait){
+  .sl-bingkai:not([data-dunia]) .sl-meja::before{--k:.56;content:"";position:absolute;inset:auto 0 0;height:calc(236px*var(--k));pointer-events:none;
+    background:url(../../assets/koi/yinyang.webp) calc(50% - 50px*var(--k)) calc(24px*var(--k)) / calc(164px*var(--k)) no-repeat,url(../game-bersama/meja/benda.svg) 50% 0 / calc(330px*var(--k)) auto no-repeat}
+}

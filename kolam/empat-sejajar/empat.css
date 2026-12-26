@@ -99,3 +99,12 @@
 html:not(.gm-ringan) .gm-ef-percik .es-akhir:not(.es-menang) svg{animation:gm-ef-lompat .45s var(--gm-keluar)}
 html:not(.gm-ringan) .gm-ef-pendar .es-akhir::before{animation:gm-ef-pendar 1s ease-in-out infinite alternate}
 }
+
+/* arena bawaan = etalase cup di jendela karavan: tenda garis, bingkai kayu, rak tiap baris. Di HP nampan koi menunggu di bawah tombol. */
+.es-bingkai:not([data-dunia]){position:relative;margin-top:16px;padding-top:20px;border:6px solid #8A4B25;outline:2.5px solid #1C120D;outline-offset:0;border-radius:12px;box-shadow:inset 0 0 0 2.5px #1C120D,var(--bayang)}
+.es-bingkai:not([data-dunia])::before{content:"";position:absolute;z-index:2;inset:-17px -13px auto;height:32px;background:url(../game-bersama/meja/tenda.svg) 0 0/100% 100% no-repeat;pointer-events:none;filter:drop-shadow(0 3px 0 rgb(0 0 0 / .3))}
+.es-bingkai:not([data-dunia]) .es-lubang{box-shadow:0 2px 0 #8A4B25,0 3.5px 0 rgb(0 0 0 / .35)}
+@media (max-width:699px) and (orientation:portrait) and (min-height:760px){
+  body.gm-empat .gm::after{--k:.6;margin-top:10px;padding-top:calc(242px*var(--k));
+    background:url(../../assets/koi/yinyang.webp) calc(50% - 50px*var(--k)) calc(24px*var(--k)) / calc(164px*var(--k)) no-repeat,url(../game-bersama/meja/benda.svg) 50% 0 / calc(330px*var(--k)) auto no-repeat}
+}
