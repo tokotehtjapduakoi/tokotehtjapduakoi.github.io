@@ -740,7 +740,24 @@ async function muatBooth(){if(boothMemuat)return;boothMemuat=true;
   try{booth=await rpc("booth_member")}catch(e){booth={galat:errMsg(e)}}finally{boothMemuat=false}
   if(tab==="tukar"&&S)render()}
 const boothProduk=()=>{const d=(booth&&booth.produk)||[];return d.find(p=>p.id===boothPil)||d[0]||null};
+const daftarId=id=>((booth&&booth.produk)||[]).find(p=>String(p.id)===id);
 const boothHarga=()=>{const p=boothProduk();return p&&p.points?p.points:booth.pay.price_points};
+/* Pilihan: jenis -> ukuran -> Jendela Tangan. Semua tombol menunjuk id produk dari server, jadi yang tidak dijual tidak bisa terpilih.
+   Istilah ukurannya sama dengan /menu (menu/menu.js, BOOTH & ukBooth). Produk yang belum dikenal masuk "Lainnya". */
+const B_JENIS=[[/^struk kenangan\b/i,"Struk Kenangan","kenangan"],[/^struk hidup\b/i,"Struk Hidup","hidup"],[/^strip foto\b/i,"Strip Foto","strip"],[/^foto 4r\b/i,"Foto 4R","4r"]];
+const B_JENDELA=/ \+ jendela tangan$/i,bJenis=x=>B_JENIS.findIndex(b=>b[0].test(x.name.trim())),bDasar=x=>x.name.replace(B_JENDELA,"").trim();
+const bUkuran=x=>{const n=bDasar(x);return /58 ?mm$/i.test(n)?["Kertas kecil","lebar 58 mm"]:/80 ?mm$/i.test(n)?["Kertas besar","lebar 80 mm"]:/^strip foto$/i.test(n)?["1 strip",""]:/^strip foto kembar$/i.test(n)?["2 strip kembar","satu buatmu, satu buat temanmu"]:/^foto 4r$/i.test(n)?["1 lembar","10 × 15 cm"]:[n,""]};
+const bPoin=x=>x.points||booth.pay.price_points;
+function vPilihBooth(daftar,p,pts){
+  const jenis=bJenis(p),jt=B_JENDELA.test(p.name),kel=daftar.filter(x=>bJenis(x)===jenis);
+  const cari=(l,dasar,nyala)=>l.find(x=>bDasar(x)===dasar&&B_JENDELA.test(x.name)===nyala);
+  const baris=[...new Set(kel.map(bDasar))].map(d=>cari(kel,d,jt)||cari(kel,d,!jt)),pasangan=cari(kel,bDasar(p),!jt),beda=pasangan?Math.abs(bPoin(p)-bPoin(pasangan)):0;
+  const semua=[...B_JENIS.keys(),-1].filter(n=>daftar.some(x=>bJenis(x)===n));
+  return `<div class="b-jenis" role="group" aria-label="Pilih jenis foto">${semua.map(n=>{const l=daftar.filter(x=>bJenis(x)===n),tuju=n===jenis?p:l.find(x=>B_JENDELA.test(x.name)===jt)||l[0];
+      return `<button type="button" data-booth-produk="${esc(String(tuju.id))}" data-b="j${n}" aria-pressed="${n===jenis}">${n<0?"":`<img src="../assets/adegan/contoh-${B_JENIS[n][2]}.svg" alt="" width="36" height="56">`}<span><b>${n<0?"Lainnya":B_JENIS[n][1]}</b><small>mulai ${Math.min(...l.map(bPoin))} poin</small></span></button>`}).join("")}</div>
+  <div class="b-ukuran" role="group" aria-label="Pilih ukuran">${baris.map((x,k)=>{const [a,b]=bUkuran(x),h=bPoin(x),kurang=h-pts;
+      return `<button type="button" data-booth-produk="${esc(String(x.id))}" data-b="u${k}" aria-pressed="${x.id===p.id}"><span class="b-nama"><b>${esc(a)}</b>${b?`<small>${esc(b)}</small>`:""}${B_JENDELA.test(x.name)&&!pasangan?`<small>+ Jendela Tangan</small>`:""}</span><span class="b-poin"><b>${h} poin</b><small class="${kurang>0?"":"ok"}">${kurang>0?`kurang ${kurang}`:"poin cukup"}</small></span></button>`}).join("")}</div>
+  ${pasangan?`<button type="button" class="b-jendela" role="switch" aria-checked="${jt}" data-booth-produk="${esc(String(pasangan.id))}" data-b="jt"><b>Jendela Tangan</b>${beda?`<b class="b-tambah">+${beda} poin</b>`:""}<i aria-hidden="true"></i><small>Bikin bingkai pakai tanganmu, lalu foto lagi di dalamnya.</small></button>`:""}`}
 function vBoothTukar(pts){
   const kepala=`<section class="card booth-tukar" id="booth-tukar"><div class="row"><h2>Tiket iPadBooth</h2>`;
   if(!booth)return kepala+`</div>${G.pemuat?G.pemuat("Membuka foto booth…",true):`<p class="small muted">Memuat…</p>`}</section>`;
@@ -753,7 +770,7 @@ function vBoothTukar(pts){
   return kepala+`<span class="badge-poin"><b>${harga}</b> poin</span></div>
   <p class="small muted">1 tiket = 1 sesi foto. Pakai kartu yang dipilih di atas${S.bank?` + saldo ${S.bank} poin`:""}.</p>
   ${daftarSiap}
-  ${daftar.length>1?`<div class="chips" role="radiogroup" aria-label="Pilih foto booth">${daftar.map(x=>`<button type="button" class="chip" role="radio" data-booth-produk="${esc(String(x.id))}" aria-checked="${!!(p&&p.id===x.id)}" aria-pressed="${!!(p&&p.id===x.id)}">${esc(x.name)} · ${x.points||booth.pay.price_points} poin</button>`).join("")}</div>`:p?`<p class="small"><b>${esc(p.name)}</b></p>`:""}
+  ${daftar.length>1?vPilihBooth(daftar,p,pts):p?`<p class="small"><b>${esc(p.name)}</b></p>`:""}
   <p class="small">${cukup?`Poin dipilih <b>${pts}</b>, cukup${pts-harga?` · sisa ${pts-harga} poin masuk saldo`:""}.`:`Poin dipilih <b>${pts}</b>. Kurang ${harga-pts} poin, pilih kartu di atas.`}</p>
   <button type="button" class="btn gold" id="booth-tukar-btn" ${cukup?"":"disabled"}>Tukar jadi tiket</button>
   ${booth.pay.qris?`<p class="small muted" style="margin:0">Mau bayar QRIS? <a href="../booth/bayar/">Buka halaman Tiket iPadBooth</a>.</p>`:""}</section>`}
@@ -778,7 +795,7 @@ function bindTukar(){document.querySelectorAll("[data-buy]").forEach(b=>b.onclic
   const ex=$("ex");if(ex)ex.onclick=()=>G.sibuk(ex,()=>doExchange(null,ex));
   if(!booth)muatBooth();
   const bu=$("booth-ulang");if(bu)bu.onclick=()=>{booth=null;render()};
-  document.querySelectorAll("[data-booth-produk]").forEach(b=>b.onclick=()=>{boothPil=Number(b.dataset.boothProduk);render()});
+  document.querySelectorAll("[data-booth-produk]").forEach(b=>b.onclick=()=>{const d=daftarId(b.dataset.boothProduk);if(d)boothPil=d.id;const k=b.dataset.b;render();const f=document.querySelector(`#booth-tukar [data-b="${k}"]`);if(f)f.focus({preventScroll:true})});
   const bt=$("booth-tukar-btn");if(bt)bt.onclick=()=>G.sibuk(bt,()=>doBooth(bt))}
 
 $("app").addEventListener("click",e=>{if(e.target.closest(".ke-tarik"))document.querySelector("#tabs .t-tarik").click()});
