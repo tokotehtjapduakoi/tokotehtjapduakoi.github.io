@@ -5,12 +5,14 @@
 const DESAIN={kar:["Kartu Langka","Rare Card",1],kop:["Papan Kopitiam","Kopitiam Board",2],kon:["Live at Karavan","Live at Karavan",3],pes:["Koi Airlines","Koi Airlines",4],kap:["Kapal Kenangan","Memory Ship",4],kor:["Kabar Kolam","Pond News",3],kas:["Mixtape Kolam","Pond Mixtape",2],res:["Apotek Koi","Koi Pharmacy",4],mus:["Museum Koi","Koi Museum",3],kal:["Kalender Sobek","Tear-off Calendar",1],luk:["Salah Masuk Lukisan","Wrong Painting",4]};
 /* Konsep 26 Des 2026: tiap konsep punya frame sendiri untuk 1, 2, 3, dan 4 foto (pos1..pos4), dipanggang dua-belas/panggang_booth.py. */
 for(const [j,id,en] of [["pos","Pos Kolam","Pond Post"],["jen","Kopitiam 98","Kopitiam 98"],["tv","Siaran Kolam","Pond TV"],["kam","Jendela Kampung","Village Windows"],["klh","Kalah Traktir","Loser Treats"],["kdk","Kartu Dua Koi","Two Koi Card"],["dek","Seberapa Deket?","How Close?"],["srt","Anti Wacana","No Empty Plans"]])for(const n of [1,2,3,4])DESAIN[j+n]=[id,en,n];
+/* 11 konsep pertama dilengkapi (pemilik 26 Des 2026): gambar aslinya tetap untuk jumlah fotonya sendiri; jumlah lain dan semua kertas foto memakai kar1..kar4 dst. Isian ke-4 = hanya kertas foto. */
+for(const j of ["kar","kop","kon","pes","kap","kor","kas","res","mus","kal","luk"])for(const n of [1,2,3,4])DESAIN[j+n]=[DESAIN[j][0],DESAIN[j][1],n,n===DESAIN[j][2]];
 const URUT=Object.keys(DESAIN);let D=null,janji=null;const gambar={};
 const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>D=d).catch(e=>{janji=null;throw e}));
 const muatGambar=n=>gambar[n]||(gambar[n]=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>{delete gambar[n];no(new Error("Gambar struk gagal dimuat"))};i.src="struk/"+n+".webp"}));
 /* mm = kertas: 58/80 = struk; "4r" = lembar 10x15 utuh, "st" = strip 5x15 (dicetak kembar dua di satu lembar 10x15). Kertas foto hanya punya gambar berwarna. */
 const FOTO=["4r","st"],kunci=(j,arah,mm)=>`${j}-${arah==="h"?"h":"v"}-${mm===58||FOTO.includes(mm)?mm:80}`;
-const ada=j=>!!DESAIN[j],untuk=(n,mm)=>URUT.filter(j=>DESAIN[j][2]===n&&(!FOTO.includes(mm)||/\d$/.test(j)&&(mm!=="st"||n>1))),jumlah=mm=>[...new Set(URUT.map(j=>DESAIN[j][2]))].filter(n=>untuk(n,mm).length).sort((a,b)=>a-b),siap=()=>!!D;
+const ada=j=>!!DESAIN[j],untuk=(n,mm)=>URUT.filter(j=>DESAIN[j][2]===n&&(FOTO.includes(mm)?/\d$/.test(j)&&(mm!=="st"||n>1):!DESAIN[j][3])),jumlah=mm=>[...new Set(URUT.map(j=>DESAIN[j][2]))].filter(n=>untuk(n,mm).length).sort((a,b)=>a-b),siap=()=>!!D;
 // Dipanggil sebelum sesi foto: sinyal putus setelah ini tidak mengganggu tamu.
 async function siapkan(j,arah,mm){await muatDaftar();if(g.BoothLukisan&&g.BoothLukisan.aktif(j))await g.BoothLukisan.muat();const k=kunci(j,arah,mm),[w,c]=await Promise.all([muatGambar(k+"-w"),FOTO.includes(mm)?null:muatGambar(k+"-c")]);
   const huruf=[...new Set([...D[k+"-w"].teks.map(t=>t.f),"700 20px Oswald","600 20px Oswald",'400 20px "Kaushan Script"'])];await Promise.all(huruf.map(f=>document.fonts.load(f,"0129").catch(()=>{})));return {k,w,c}}
@@ -25,6 +27,7 @@ const HARI={id:["MINGGU","SENIN","SELASA","RABU","KAMIS","JUMAT","SABTU"],en:["S
 function isiTeks(t,w,no,lang){const z={timeZone:"Asia/Makassar"},p=new Intl.DateTimeFormat("en-GB",{...z,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(w).reduce((a,x)=>(a[x.type]=x.value,a),{});
   const bl=(lang==="en"?["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"]:["JAN","FEB","MAR","APR","MEI","JUN","JUL","AGU","SEP","OKT","NOV","DES"])[p.month-1];
   const hr=new Date(Date.UTC(p.year,p.month-1,p.day)).getUTCDay(),L=lang==="en"?"en":"id";
+  t=t.replace(/\{(tgl|hari)([+-]1)\}/g,(_,k,n)=>{const d=new Date(Date.UTC(p.year,p.month-1,+p.day+ +n));return k==="tgl"?String(d.getUTCDate()):HARI[L][d.getUTCDay()]}).replace("{Bulan}",BULAN[L][p.month-1][0]+BULAN[L][p.month-1].slice(1).toLowerCase()); // Kalender Sobek isi 2-4: kemarin dan besok
   return t.replace("{tgl}",String(+p.day)).replace("{hari}",HARI[L][hr]).replace("{bulan}",BULAN[L][p.month-1]).replace("{thn}",p.year).replace("{nasib}",NASIB[hr]).replace(/\{([bh])([123])\}/,(_,k,n)=>SARAN[hr][(k==="h"?3:0)+ +n-1]).replace("{dmY}",`${p.day}.${p.month}.${p.year}`).replace("{dmy}",`${p.day}.${p.month}.${p.year.slice(2)}`).replace("{dMY}",`${p.day} ${bl} ${p.year}`).replace("{dm}",`${p.day}.${p.month}`).replace("{jam}",`${p.hour==="24"?"00":p.hour}:${p.minute}`).replace("{no}",no)}
 /* Tulisan & tanggal pilihan tamu: tulisan tangan putih di tepi bawah foto terbesar, tanpa kotak (pemilik 23 Des: kotaknya "kurang bagus").
    Dipakai cetakan dan Struk Hidup dengan rumus yang sama. Bayangan gelapnya lebih pekat di cetakan thermal supaya huruf putihnya terbaca. */
@@ -49,7 +52,7 @@ function rangkai(o,gambarSlot,kanvas){
   x.imageSmoothingQuality="high";x.drawImage(cetak?P.c:o.dasar||P.w,0,0,m.w,m.h); // o.dasar = lapisan Struk Hidup: tanpa foto dan elemen bergerak
   let h=0;for(const c of String(st.benih||"contoh"))h=(h*31+c.charCodeAt(0))>>>0;const no=String(h%10000).padStart(4,"0"),w=o.waktu||new Date();x.textBaseline="alphabetic";x.textAlign="left";
   for(const t of m.teks){x.save();if(t.r){x.translate(t.px,t.py);x.rotate(t.r);x.translate(-t.px,-t.py)}x.font=t.f;x.fillStyle=t.c;x.textAlign=t.a||"left";const s=isiTeks(t.t,w,no,o.lang);
-    if(!t.ls)x.fillText(s,t.x,t.y);else{let X=t.x;if(t.a==="center"){x.textAlign="left";X-=(x.measureText(s).width+t.ls*(s.length-1))/2}for(const c of s){x.fillText(c,X,t.y);X+=x.measureText(c).width+t.ls}}x.restore()}
+    if(!t.ls)t.m?x.fillText(s,t.x,t.y,t.m):x.fillText(s,t.x,t.y);else{let X=t.x;if(t.a==="center"){x.textAlign="left";X-=(x.measureText(s).width+t.ls*(s.length-1))/2}for(const c of s){x.fillText(c,X,t.y);X+=x.measureText(c).width+t.ls}}x.restore()}
   if(g.qrcode){const q=g.qrcode(0,"L");q.addData(o.kolamUrl||"https://koi.dkandco.id/kolam/");q.make();const n=q.getModuleCount(),u=Math.floor(m.qr.s*sk/n)/sk,d=(m.qr.s-u*n)/2,bulat=v=>Math.round(v*sk)/sk,qx=bulat(m.qr.x+d),qy=bulat(m.qr.y+d); /* titik utuh: posisi setengah titik membuat QR kabur di printer thermal */ x.fillStyle="#fff";x.fillRect(m.qr.x,m.qr.y,m.qr.s,m.qr.s);x.fillStyle="#000";
     for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(qx+c*u,qy+r*u,u,u)}
   return cv}

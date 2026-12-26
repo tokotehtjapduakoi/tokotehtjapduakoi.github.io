@@ -2,10 +2,10 @@
    Lukisan domain publik (Wikimedia Commons), dipanggang RANCANGAN/koi/booth-desain-cetak/salah-masuk-lukisan/panggang_lukisan.py.
    Angka lubang: pusat x,y dan jari-jari a,b dalam satuan LEBAR lukisan (3:4), r = miring; rata/sebar = warna kulit asli di lukisan. */
 "use strict";(function(g){
-const JENIS="luk",TINGGI=4/3,Z=[.65,1.8],LONGGAR=1.15; // LONGGAR: tepi lubang yang lembut juga harus tertutup kamera
+const TINGGI=4/3,Z=[.65,1.8],LONGGAR=1.15; // LONGGAR: tepi lubang yang lembut juga harus tertutup kamera
 const DAFTAR=[{n:"mona",x:.4944,y:.5222,a:.1741,b:.2556,r:0,rata:[183,140,67],sebar:[37,38,23]},{n:"mutiara",x:.3789,y:.7158,a:.1825,b:.2807,r:.1396,rata:[151,126,108],sebar:[52,49,44]},
   {n:"gogh",x:0.5362,y:0.5913,a:0.2638,b:0.4058,r:0.2094,rata:[158,122,85],sebar:[43,44,36]},{n:"leyster",x:.5033,y:.4417,a:.1967,b:.2583,r:-.1047,rata:[181,135,100],sebar:[38,31,26]}];
-const aktif=j=>j===JENIS,jepit=(v,a,b)=>Math.min(b,Math.max(a,v)),angka=(v,d)=>Number.isFinite(v)?v:d,berkas=(i,cetak)=>`struk/lukisan-${DAFTAR[i].n}-${cetak?"c":"w"}.webp`;
+const aktif=j=>/^luk\d?$/.test(j),jepit=(v,a,b)=>Math.min(b,Math.max(a,v)),angka=(v,d)=>Number.isFinite(v)?v:d,berkas=(i,cetak)=>`struk/lukisan-${DAFTAR[i].n}-${cetak?"c":"w"}.webp`;
 const gambarAda={};let janji=null;
 const muat=()=>janji||(janji=Promise.all(DAFTAR.flatMap((_,i)=>[0,1].map(c=>new Promise((ok,no)=>{const im=new Image(),u=berkas(i,c);im.onload=()=>{gambarAda[u]=im;ok()};im.onerror=()=>no(new Error("Lukisan gagal dimuat"));im.src=u})))).catch(e=>{janji=null;throw e}));
 /* Letak gambar kamera utuh (W x H) di atas lukisan ke-i. muka = geseran & besar dari tamu. Dipakai layar kamera DAN hasil jadi. */

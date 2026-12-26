@@ -15,7 +15,7 @@ test("empat lukisan, berkas warna dan cetak lengkap, lubang di dalam gambar", ()
     for (const k of ["w", "c"]) assert.ok(fs.existsSync(new URL(`struk/lukisan-${d.n}-${k}.webp`, B)), d.n + k);
     assert.ok(d.x - d.a > 0 && d.x + d.a < 1 && d.y - d.b > 0 && d.y + d.b < 4 / 3, d.n);
   }
-  assert.ok(L.aktif("luk") && !L.aktif("kop") && !L.aktif(undefined));
+  assert.ok(L.aktif("luk") && L.aktif("luk1") && L.aktif("luk4") && !L.aktif("kop") && !L.aktif("kop2") && !L.aktif(undefined));
 });
 
 test("lubang wajah selalu tertutup gambar kamera, digeser dan dibesarkan sejauh apa pun", () => {

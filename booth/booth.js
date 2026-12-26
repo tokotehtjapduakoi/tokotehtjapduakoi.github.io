@@ -329,7 +329,7 @@ const kertasFoto=()=>SB.FOTO.includes(S.kertas),gambarBesar=(j,a=S.arah,k=S.kert
 const rasioStruk=(j,a=S.arah,k=S.kertas)=>{const m=SB.tata(j,a,SB.FOTO.includes(k)?k:80);return m?`${m.w}/${m.h}`:k==="4r"?a==="h"?"3/2":"2/3":a==="h"?"3/1":"1/3"};
 const kipas=(jj,a,k=S.kertas)=>`<span class="kipas ${a}" aria-hidden="true">${jj.slice(0,3).reverse().map(j=>`<img src="${gambarBesar(j,a,k)}" style="aspect-ratio:${rasioStruk(j,a,k)}" alt="" decoding="async">`).join("")}</span>`; // tumpukan frame asli, yang pertama paling atas
 // Pemilik 23-24 Des 2026: "hapus aja semua frame kita yang lama" + klasik "Tetap hapus". Pilihan struk hanya SB.URUT; struk lama masih bisa digambar komposisi.js.
-const LK=window.BoothLukisan,lukisan=()=>S.layout==="receipt"&&!!LK&&LK.aktif(S.struk); // tamu bergantian: tiap foto menunggu ketukan sendiri
+const LK=window.BoothLukisan,lukisan=()=>!!S.struk&&!!LK&&LK.aktif(S.struk); // tamu bergantian: tiap foto menunggu ketukan sendiri
 const berbingkai=()=>(S.layout==="receipt"||kertasFoto())&&SB.ada(S.struk),mmStruk=()=>window.BoothCetak?BoothCetak.kertas():80;
 // Susunan foto sesi ini: struk berbingkai punya 1-4 foto sendiri, lainnya mengikuti layout.
 // Kertas dibaca dari isi paket/tiket: receipt = struk, single = lembar 4R utuh, strip2-4 = dua strip kembar. Paket lama yang isinya campur tidak dijual di sini.

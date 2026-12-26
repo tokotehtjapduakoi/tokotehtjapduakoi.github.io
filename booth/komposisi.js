@@ -103,7 +103,7 @@ function footer(x,c,L,o){
 /* Foto ke slot: cover-crop, cermin per foto, rapikan, filter piksel, lalu lensa fisheye + suasana gelap (fisheye.js).
    Lensa paling akhir: rapikan membaca terang rata-rata, pinggir hitam lingkaran akan membuatnya salah menerangkan. */
 function gambarSlot(x,o,c,s,i,sk){
-  if(o.struk&&g.BoothLukisan&&g.BoothLukisan.aktif(o.struk.jenis)&&o.layout==="receipt")return g.BoothLukisan.gambar(x,o,s,i,sk,kanvas); // Salah Masuk Lukisan (Koi)
+  if(o.struk&&g.BoothLukisan&&g.BoothLukisan.aktif(o.struk.jenis))return g.BoothLukisan.gambar(x,o,s,i,sk,kanvas); // Salah Masuk Lukisan (Koi)
   const src=o.shots[i],sw=Math.round(s.w*sk),sh=Math.round(s.h*sk),F=g.BoothFisheye,atur=Object.assign({filter:c.filter},o.atur||{});
   const lensa=src&&F&&F.aktif(atur)?atur.lensa:null,gelap=F?Math.min(atur.gelap||0,o.cetak?F.GELAP_CETAK:1):0;
   const W=src?src.videoWidth||src.width:0,H=src?src.videoHeight||src.height:0;let tw=sw,th=sh,p=src&&I.potongCover(W,H,sw,sh);
