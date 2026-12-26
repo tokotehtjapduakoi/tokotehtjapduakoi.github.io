@@ -49,12 +49,12 @@
       var t = noRuang; if (!V || jalan) return; jalan = true;
       rpc("wk_keadaan", { p_ruang: V.ruang.id, p_versi: V.ruang.versi }).then(function (v) { if (t !== noRuang) return; pulih(); if (!v.sama) terima(v); }, function (e) {
         if (t !== noRuang) return;
-        if (e.jenis === "putus") { if (++gagalKe === 2) o.putus(true); } else gagal(kalimat(e));
+        if (e.jenis === "putus") { if (++gagalKe === 2) o.putus(true); } else gagal(kalimat(e), e.jenis);
       }).then(function () { if (t === noRuang) { jalan = false; jadwal(); } });
     }
     function pulih() { if (gagalKe > 1) o.putus(false); gagalKe = 0; }
     function terima(v) {
-      if (v.ruang.status === "batal") return gagal("Ruangnya sudah ditutup, atau kursimu sudah dilepas.");
+      if (v.ruang.status === "batal") return gagal("Ruangnya sudah ditutup, atau kursimu sudah dilepas.", "batal");
       if (V && V.ruang.id === v.ruang.id && v.ruang.versi < V.ruang.versi) return; // jawaban lama yang datang terlambat
       if (!V || V.ruang.versi !== v.ruang.versi) ganti = Date.now();
       V = v; batas = v.meja && v.meja.sisa_ms != null ? Date.now() + v.meja.sisa_ms : 0;
@@ -75,9 +75,9 @@
     g.addEventListener("online", function () { if (V) { clearTimeout(jam); tanya(); } });
 
     /* ---------- layar ---------- */
-    function gagal(teks) {
+    function gagal(teks, jenis, kode) {
       tutup();
-      o.layar('<h2>Main online</h2><p id="wk-gagal" role="alert"></p><button type="button" class="btn gold" data-ruang="pilih">Buat ruang atau masuk kode lain</button><button type="button" class="btn ghost sm" data-aksi="lobi">Kembali</button>');
+      o.layar(R.kendala("wk-gagal", jenis, kode));
       id("wk-gagal").textContent = teks;
     }
     function layarTamu(kode) {
@@ -90,7 +90,7 @@
       return cek().then(function (h) {
         if (h.belum) return gagal(kalimat({ jenis: "belum" }));
         if (h.tamu) return layarTamu(kode);
-        if (h.pesan || h.putus) return gagal(h.pesan || kalimat({ jenis: "putus" }));
+        if (h.pesan || h.putus) return gagal(h.pesan || kalimat({ jenis: "putus" }), h.pesan ? "" : "putus", kode);
         modeRuang = h.mode.indexOf("santai") >= 0 ? o.mode() : "";
         o.layar('<h2>Main online</h2><p>Satu orang membuat ruang, lalu mengirim kodenya ke teman. Kursi yang kosong bisa diisi komputer.</p>' + (modeRuang ? o.tombolMode(modeRuang) : "") +
           '<div class="gm-pilih">' + [[2, "Buat ruang berdua", "Adu cepat, satu lawan satu."], [3, "Buat ruang bertiga", "Giliran memutar ke kanan."], [4, "Buat ruang berempat", "Paling ramai."]].map(function (x) { return '<button type="button" class="btn gold" data-ruang="buat" data-n="' + x[0] + '"><b>' + x[1] + "</b><span>" + x[2] + "</span></button>"; }).join("") + "</div>" +
@@ -100,14 +100,14 @@
         if (salah) ketSalah(salah);
       });
     }
-    function ketSalah(teks) { var k = id("wk-kode-ket"); if (!k) return R.umumkan(teks); k.textContent = teks; k.classList.add("err"); R.Bunyi.salah(); }
+    function ketSalah(teks) { var k = id("wk-kode-ket"); if (!k) return R.umumkan(teks); k.textContent = teks; k.classList.add("err"); R.Bunyi.salah(); R.kodeSalah(id("wk-kode")); }
     function buka(fn, a) { return ubah(fn, a).then(function () { R.hapus(K_UNDANG); jagaLayar(); }); }
     function masuk(kode) {
       tutup();
       return masukAkun().then(function (ya) {
         if (!ya) return pilihRuang(kode);
         o.layar(g.Gerak ? g.Gerak.pemuat("Mencari ruang temanmu…", true) : "<p>Mencari ruang temanmu…</p>");
-        return buka("wk_ruang_masuk", { p_kode: kode }).catch(function (e) { return e.jenis === "pesan" ? pilihRuang(kode, e.message) : e.jenis === "tamu" ? layarTamu(kode) : gagal(kalimat(e)); });
+        return buka("wk_ruang_masuk", { p_kode: kode }).catch(function (e) { return e.jenis === "pesan" ? pilihRuang(kode, e.message) : e.jenis === "tamu" ? layarTamu(kode) : gagal(kalimat(e), e.jenis, kode); });
       });
     }
     function tulis(x, teks) { var e = id(x); if (e && e.textContent !== teks) e.textContent = teks; }
@@ -120,15 +120,9 @@
           '<div id="wk-tuan" class="wk-tuan" hidden><div class="gm-alat"><button type="button" class="btn ghost sm" data-ruang="tambah">Tambah komputer</button><button type="button" class="btn ghost sm" data-ruang="lepas">Lepas komputer</button></div><button type="button" class="btn gold" data-ruang="mulai">Mulai</button></div>' +
           '<div id="wk-tunggu" hidden>' + (g.Gerak ? g.Gerak.pemuat("Menunggu tuan rumah menekan Mulai…", true) : "Menunggu tuan rumah menekan Mulai…") + "</div>" +
           '<p class="small" id="wk-ruang-status" role="status"></p><button type="button" class="btn ghost sm" data-ruang="keluar">Keluar dari ruang</button>', V.ruang.kode);
-        ul = id("wk-kursi"); i = id("wk-kode-besar"); i.textContent = V.ruang.kode; i.setAttribute("aria-label", "Kode ruang " + V.ruang.kode.split("").join(" "));
+        ul = id("wk-kursi"); i = id("wk-kode-besar"); R.kodeBesar(i, V.ruang.kode);
       }
-      if (ul.dataset.n && V.kursi.length > +ul.dataset.n) R.Bunyi.bagus();
-      ul.dataset.n = V.kursi.length; ul.textContent = "";
-      for (i = 0; i < n; i++) {
-        var k = V.kursi.filter(function (x) { return x.kursi === i; })[0], li = R.el("li", k ? "" : "wk-kosong");
-        li.append(R.el("b", "", k ? k.nama : "Kursi kosong"), R.el("span", "", !k ? "Menunggu teman" : k.komputer ? "Komputer" : k.aku ? (k.tuan ? "Kamu, tuan rumah" : "Kamu") : k.tuan ? "Tuan rumah" : "Member"));
-        ul.append(li);
-      }
+      R.mejaTunggu(ul, V.kursi, n, "wk-kosong");
       tulis("wk-ruang-judul", tuan ? "Ruang kamu" : "Ruang " + (host ? host.nama : "teman"));
       tulis("wk-ruang-mode", o.ketMode(V.ruang.mode));
       id("wk-tuan").hidden = !tuan; id("wk-tunggu").hidden = tuan;
@@ -141,7 +135,7 @@
       g.open("https://wa.me/?text=" + encodeURIComponent("Ayo main Warna Kedai bareng aku. Kode ruangnya " + V.ruang.kode + ". " + u), "_blank", "noopener");
     }
     function salin(b) {
-      var k = V.ruang.kode, jadi = function (ok) { b.textContent = ok ? "Tersalin" : "Ketik saja kodenya"; R.umumkan(ok ? "Kode tersalin." : "Belum bisa menyalin. Kodenya " + k); };
+      var k = V.ruang.kode, jadi = function (ok) { R.tersalin(b, id("wk-kode-besar"), ok, k); };
       try { navigator.clipboard.writeText(k).then(function () { jadi(true); }, function () { jadi(false); }); } catch (e) { jadi(false); }
     }
     function keluar() { var r = V && V.ruang.id; tutup(); if (r) rpc("wk_ruang_keluar", { p_ruang: r }).catch(function () {}).then(o.lobi); else o.lobi(); }

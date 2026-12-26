@@ -404,7 +404,7 @@
       if (jauh()) { ganti.textContent = "Keluar"; ganti.dataset.aksi = "keluar"; if (!D.lihat().tuan) { lagi.hidden = true; kotak.append(el("p", "small", "Mau main lagi? Tunggu di sini. Tuan rumah yang membuka permainan berikutnya.")); } }
       kotak.append(lagi, ganti);
       R.umumkan(h2.textContent + " " + ket.textContent); ulangKelas(ol, "jm-urut");
-      if (menang || aku() < 0) { R.rayakan(kotak); hujan(); if (menang && G.level) R.juara(ID, G.level, kotak); } else R.Bunyi.kalah(); // bergantian di satu HP tidak mengirim skor
+      if (menang || aku() < 0) { R.rayakan(kotak); hujan(); if (menang && G.level) R.juara(ID, G.level, kotak); } else R.hibur(kotak); // bergantian di satu HP tidak mengirim skor
       (lagi.hidden ? ganti : lagi).focus({ preventScroll: true });
     });
   }

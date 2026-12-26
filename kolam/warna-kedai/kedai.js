@@ -180,7 +180,7 @@
       '<div class="wk-bingkai" id="wk-bingkai"><div class="wk-meja' + (jauh() ? " wk-jauh" : "") + '" id="wk-meja">' + [0, 1, 2, 3].map(function (r) { return '<i class="wk-cahaya wk-r' + r + '" aria-hidden="true"></i>'; }).join("") + panah +
       '<ul class="wk-daftar" aria-label="Pemain, berlawanan jarum jam">' + orang + "</ul>" +
       '<div class="wk-tumpukan" id="wk-tumpukan" role="img"><i></i><i></i><i></i></div><div class="wk-buang" id="wk-buang" role="img"></div><span class="wk-rasa" id="wk-rasa" aria-hidden="true"></span><p class="wk-seru" id="wk-seru" aria-hidden="true"></p></div></div>' +
-      '<div class="wk-sisi" id="wk-sisi"><div class="wk-kabar"><p class="wk-cocok" id="wk-cocok"></p><p class="wk-pesan small" id="wk-pesan"></p></div>' + (jauh() ? '<p class="wk-putus" id="wk-putus" role="status" hidden>Sinyalmu terputus. Sedang menyambung lagi.</p><button type="button" class="btn gold" id="wk-hadir" data-aksi="hadir" hidden>Aku kembali</button>' : "") +
+      '<div class="wk-sisi" id="wk-sisi"><div class="wk-kabar"><p class="wk-cocok" id="wk-cocok"></p><p class="wk-pesan small" id="wk-pesan"></p></div>' + (jauh() ? '<p class="wk-putus" id="wk-putus" role="status" hidden>Sinyalmu terputus. Sedang menyambung lagi.</p><button type="button" class="btn gold" id="wk-hadir" data-aksi="hadir" hidden><b>Aku kembali</b><span class="gm-ket">Komputer sedang menggantikanmu.</span></button>' : "") +
       '<div class="wk-tangan" id="wk-tangan" role="group" aria-label="Kartumu"></div>' +
       '<div class="wk-utama"><button type="button" class="btn ghost" data-aksi="ambil">Ambil</button><button type="button" class="btn gold" data-aksi="keluarkan">Keluarkan</button><button type="button" class="btn ghost wk-bel" id="wk-bel" data-aksi="bel" aria-label="Bel Kedai">' + pakai("lonceng") + "<span>Bel</span></button></div>" + (jauh() ? '<div class="wk-reaksi" id="wk-reaksi" role="group" aria-label="Kirim reaksi">' + ON.REAKSI.map(function (t, n) { return '<button type="button" class="btn ghost sm" data-aksi="reaksi" data-n="' + n + '">' + t + "</button>"; }).join("") + "</div>" : "") +
       (G.belajar ? '<button type="button" class="btn ghost sm" data-aksi="lobi">Lewati, aku sudah bisa</button></div></div>' : '<div class="gm-alat"><button type="button" class="btn ghost sm" data-aksi="petunjuk">Petunjuk</button><button type="button" class="btn ghost sm" data-aksi="urutkan"></button>' +
@@ -468,7 +468,7 @@
     kotak.innerHTML = ""; kotak.append(R.el("h2", "", judul), R.el("p", "small muted", ket), ol, lagi, ganti); kotak.hidden = false;
     R.umumkan(judul + ". " + ket);
     if (jauh() && SMJ) SMJ.pesta(kotak);
-    if (menang) { R.rayakan(kotak); hujanKartu(); if (!jauh() && !G.belajar) R.juara(ID, santai ? 1 : G.level, kotak); } else R.Bunyi.kalah();
+    if (menang) { R.rayakan(kotak); hujanKartu(); if (!jauh() && !G.belajar) R.juara(ID, santai ? 1 : G.level, kotak); } else R.hibur(kotak);
     lagi.focus({ preventScroll: true }); kotak.scrollIntoView({ block: "start", behavior: gerak() ? "smooth" : "auto" });
   }
   // Momen menang: kartu keempat rasa melayang turun sekali. Mode ringan / kurangi gerakan: tidak ada.
@@ -641,7 +641,7 @@
       if (ya) e.dataset.dtk = d; else delete e.dataset.dtk; e.classList.toggle("wk-buru", ya && d <= 10);
     });
   }
-  function putus(ya) { var e = id("wk-putus"); if (e) e.hidden = !ya; }
+  function putus(ya) { R.sinyal(id("wk-putus"), ya); }
   function tungguTuan(b) {
     if (G.v.ruang.tuan) return; var t = sesi, tuan = G.v.kursi.filter(function (k) { return k.tuan; })[0]; b.disabled = true; b.textContent = "Menunggu " + (tuan ? tuan.nama : "tuan rumah") + " mengocok lagi";
     setTimeout(function buka() { if (t !== sesi || !G) return; if (!G.v.ruang.tuan && ON.umur() < 46000) return setTimeout(buka, 3000); b.disabled = false; b.textContent = "Main lagi"; }, 3000);

@@ -226,7 +226,7 @@
       lagi.type = ganti.type = "button"; lagi.dataset.aksi = "lagi"; ganti.dataset.aksi = "lobi"; kotak.append(lagi, ganti);
       kotak.hidden = false; elStatus.hidden = true;
       R.umumkan(letak + judul + ". " + ket);
-      if (!w) R.Bunyi.tik(); else if (manusia) R.rayakan(kotak); else R.Bunyi.kalah(); if (w && manusia && G.mode === "komputer") R.juara("empat-sejajar", G.level, kotak);
+      if (!w) R.hibur(kotak, true); else if (manusia) R.rayakan(kotak); else R.hibur(kotak); if (w && manusia && G.mode === "komputer") R.juara("empat-sejajar", G.level, kotak);
       lagi.focus({ preventScroll: true }); kotak.scrollIntoView({ block: "nearest", behavior: R.ringan() ? "auto" : "smooth" });
     });
   }

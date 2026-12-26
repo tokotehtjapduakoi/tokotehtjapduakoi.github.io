@@ -253,7 +253,52 @@
     doc.body.appendChild(k);
   }
 
+  /* ---------- hal kecil: kalah, seri, ruang tunggu, kode ruang, sinyal putus, layar gagal ----------
+     Kucing dan papan arah dari assets/adegan. Nama pemain selalu lewat textContent. */
+  var HIBUR = ["Kucingnya juga kalah terus. Santai saja.", "Kalah dulu, nanti ceritanya lebih seru.", "Minum dulu, balasnya nanti."], SERI = "Sama kuat. Kucingnya jadi bingung.", noHibur = 0;
+  function hibur(kotak, seri) {
+    if (seri) Bunyi.tik(); else Bunyi.kalah();
+    if (!kotak || kotak.querySelector(".gm-hibur")) return;
+    var b = el("div", "gm-hibur" + (seri ? " gm-seri" : "")), h = kotak.querySelector("h2");
+    b.append(el("i"), el("p", "", seri ? SERI : HIBUR[noHibur++ % HIBUR.length])); if (h && h.parentNode === kotak) h.after(b); else kotak.prepend(b);
+  }
+  function getarkan(e) { if (!e) return; e.classList.remove("gm-geleng"); void e.offsetWidth; e.classList.add("gm-geleng"); }
+  // Kode ruang yang keliru: isiannya bergeleng dan langsung terpilih, tinggal ketik ulang.
+  function kodeSalah(e) { if (!e) return; e.setAttribute("aria-invalid", "true"); getarkan(e); try { e.focus({ preventScroll: true }); e.select(); } catch (x) {} }
+  function kodeBesar(e, kode) {
+    e.textContent = ""; e.classList.add("gm-kode"); e.setAttribute("role", "img"); e.setAttribute("aria-label", "Kode ruang " + kode.split("").join(" "));
+    kode.split("").forEach(function (x, i) { var s = el("span", "", x); s.style.setProperty("--i", i); e.append(s); });
+  }
+  function tersalin(b, e, ok, kode) {
+    b.textContent = ok ? "Tersalin" : "Ketik saja kodenya"; b.classList.toggle("gm-beres", ok); umumkan(ok ? "Kode tersalin." : "Belum bisa menyalin. Kodenya " + kode);
+    if (ok && e) { e.classList.remove("gm-lompat"); void e.offsetWidth; e.classList.add("gm-lompat"); Bunyi.tik(); }
+    clearTimeout(b.gmJam); b.gmJam = setTimeout(function () { b.textContent = "Salin kode"; b.classList.remove("gm-beres"); }, 2600);
+  }
+  // Daftar kursi ruang tunggu menjadi satu meja. kursi: [{kursi, nama, komputer, aku, tuan}], kosong = kelas kursi kosong milik gamenya.
+  function mejaTunggu(ul, kursi, n, kosong) {
+    var dulu = ul.dataset.ada ? ul.dataset.ada.split(",") : null, i;
+    if (dulu && kursi.length > dulu.length) Bunyi.bagus();
+    ul.classList.add("gm-meja-tunggu"); ul.dataset.orang = n; ul.dataset.ada = kursi.map(function (k) { return k.kursi; }).join(","); ul.textContent = "";
+    for (i = 0; i < n; i++) {
+      var k = kursi.filter(function (x) { return x.kursi === i; })[0], li = el("li", k ? (k.komputer ? "gm-mesin" : "") + (dulu && dulu.indexOf(String(i)) < 0 ? " gm-datang" : "") : kosong), m = el("i", "", k && !k.komputer ? Array.from(k.nama)[0].toUpperCase() : "");
+      m.setAttribute("aria-hidden", "true");
+      li.append(m, el("b", "", k ? k.nama : "Kursi kosong"), el("span", "", !k ? "Menunggu teman" : k.komputer ? "Komputer" : k.aku ? (k.tuan ? "Kamu, tuan rumah" : "Kamu") : k.tuan ? "Tuan rumah" : "Member")); ul.append(li);
+    }
+  }
+  // Pita sinyal di atas meja: putus, lalu kabar tersambung sebentar.
+  function sinyal(e, putus) {
+    if (!e) return; clearTimeout(e.gmJam); e.classList.toggle("gm-nyambung", !putus);
+    e.textContent = putus ? "Sinyalmu terputus. Kursimu tetap ada, sedang menyambung lagi." : "Tersambung lagi."; if (putus) e.hidden = false; else if (!e.hidden) e.gmJam = setTimeout(function () { e.hidden = true; }, 1600);
+  }
+  // Layar gagal main online. jenis: "putus" | "batal" | lainnya. kode = ruang yang tadi dituju, supaya bisa dicoba lagi. idTeks diisi pemanggil lewat textContent.
+  function kendala(idTeks, jenis, kode) {
+    var putus = jenis === "putus", ulang = putus ? '<button type="button" class="btn gold" ' + (kode ? 'data-ruang="kembali" data-kode="' + String(kode).replace(/[^A-Z0-9]/g, "") + '"' : 'data-ruang="pilih"') + ">Coba lagi</button>" : "";
+    return '<div class="gm-nyasar" aria-hidden="true"></div><h2>' + (putus ? "Sinyalnya hilang sebentar" : jenis === "batal" ? "Ruangnya sudah tutup" : "Main online") + '</h2><p id="' + idTeks + '" role="alert"></p>' + ulang +
+      (putus && !kode ? "" : '<button type="button" class="btn ' + (putus ? "ghost sm" : "gold") + '" data-ruang="pilih">Buat ruang atau masuk kode lain</button>') + '<button type="button" class="btn ghost sm" data-aksi="lobi">Kembali</button>';
+  }
+
   tandaiRingan();
   g.GameRangka = { paskan: paskan, HADIAH: HADIAH, ringan: ringan, muat: muat, simpan: simpan, hapus: hapus, catat: catat, gerbang: gerbang, juara: juara, Bunyi: Bunyi, tombolBisu: tombolBisu, kepala: kepala,
-    umumkan: umumkan, tutorial: tutorial, tanya: tanya, rayakan: rayakan, el: el };
+    umumkan: umumkan, tutorial: tutorial, tanya: tanya, rayakan: rayakan, el: el,
+    hibur: hibur, kodeSalah: kodeSalah, kodeBesar: kodeBesar, tersalin: tersalin, mejaTunggu: mejaTunggu, sinyal: sinyal, kendala: kendala };
 })(window);
