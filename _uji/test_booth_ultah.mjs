@@ -61,6 +61,12 @@ test('tiga kali salah tanggal = terkunci sampai pemilik membuka', async () => {
   const t = await sebagai(KRU, "select booth_ticket_check('0123456789abcdef0123456789abcdef', $1)", [await kode(ANI)]); assert.deepEqual(t.ultah, { hari: '2027-03-10', nama: 'Ani', gaya: ['ulk', 'ulp', 'ull', 'uld'] }); assert.deepEqual(t.layouts, ['receipt'])
   assert.equal((await aktif(ANI, { tgl: 10, bln: 3, thn: 1999, foto: f })).why, 'siap')
 })
+test('hadiah dimatikan: kode yang sudah diaktifkan kasir tetap tampil dan berlaku, yang belum aktif hilang', async () => {
+  await db.exec('update booth_ultah_atur set aktif = false')
+  assert.equal((await sebagai(ANI, 'select booth_ultah_saya()')).aktif, true); assert.equal((await sebagai(BUDI, 'select booth_ultah_saya()')).aktif, false)
+  assert.equal((await sebagai(KRU, "select booth_ticket_check('0123456789abcdef0123456789abcdef', $1)", [await kode(ANI)])).ok, true)
+  await db.exec('update booth_ultah_atur set aktif = true')
+})
 test('kru tidak bisa mengaktifkan voucher miliknya sendiri; batas harian berlaku; tahun lahir boleh kosong', async () => {
   const f = await foto(); await assert.rejects(aktif(BUDI, { tgl: 10, bln: 3, foto: f }), /milik sendiri/)
   await db.exec("update booth_ultah_atur set batas_harian = 1; update booth_tickets set decided_at = '2027-03-10 12:00+08' where status = 'siap'")

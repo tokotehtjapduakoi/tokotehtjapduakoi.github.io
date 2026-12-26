@@ -134,6 +134,9 @@ test("hadiah ulang tahun booth (booth/ultah.sql asli): janji di Akun, kode di ha
   await kartu.getByText("Ketik kodenya di iPad booth.").waitFor();
   await sql.query("update booth_ultah_atur set aktif = false");
   await page.reload();
+  await kartu.getByText("Ketik kodenya di iPad booth.").waitFor(); // sudah diaktifkan kasir = tetap berlaku walau hadiah dimatikan
+  await sql.query("update booth_tickets set status = 'dipakai' where code = $1", [code]);
+  await page.reload();
   await page.getByRole("heading", { name: "Akunku" }).waitFor();
   assert.equal(await kartu.count(), 0);
   assert.deepEqual(galat, []);

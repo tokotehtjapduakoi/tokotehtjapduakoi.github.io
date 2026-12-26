@@ -121,7 +121,9 @@ end $$;
 -- Member: kartu di Kolam Koi.
 create or replace function public.booth_ultah_saya() returns jsonb
 language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('aktif', a.aktif, 'min', a.min_belanja, 'berlaku', a.berlaku_hari,
+  -- kode yang sudah diaktifkan kasir tetap berlaku di iPad, jadi kartunya tetap tampil walau hadiahnya baru dimatikan
+  select jsonb_build_object('aktif', a.aktif or exists (select 1 from booth_ultah u join booth_tickets t on t.id = u.ticket_id
+      where u.member_id = auth.uid() and t.status = 'siap' and u.sampai >= booth__ultah_kini()), 'min', a.min_belanja, 'berlaku', a.berlaku_hari,
     'hadiah', booth__ultah_hadiah((case when 'struk' = any(a.jenis) then array['receipt'] else '{}'::text[] end) || (case when 'strip' = any(a.jenis) then array['strip2'] else '{}'::text[] end)
       || (case when '4r' = any(a.jenis) then array['single'] else '{}'::text[] end), a.minuman),
     'voucher', (select jsonb_build_object('code', t.code, 'status', t.status, 'hari', u.hari, 'sampai', u.sampai, 'min', u.min_belanja, 'hadiah', booth__ultah_hadiah(t.layouts, u.minuman))
