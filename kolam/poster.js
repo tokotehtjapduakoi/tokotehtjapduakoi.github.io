@@ -5,8 +5,7 @@
 const $=id=>document.getElementById(id);
 const HARI=["","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"];
 const tujuan=new URL("./?daftar=1",location.href).href;
-const qr=qrcode(0,"M");qr.addData(tujuan);qr.make();
-$("qr").innerHTML=qr.createSvgTag({cellSize:4,margin:0,scalable:true});
+$("qr").innerHTML=qrKoi(tujuan,"Kode QR menuju halaman daftar Kolam Koi");
 $("alamat").textContent=tujuan.replace(/^https?:\/\//,"").replace(/\?daftar=1$/,"").replace(/\/$/,"");
 $("cetak").onclick=()=>print();
 const C=window.KOLAM_CONFIG||{};
