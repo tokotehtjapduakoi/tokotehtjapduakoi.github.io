@@ -32,6 +32,10 @@ const admin=()=>sum&&sum.role==="admin";
 const modul=m=>!!owner()||(!!admin()&&!!peran&&(peran.modules||[]).includes(m));
 const kolam=()=>modul("kolam");
 const mfaOk=()=>!!(sum&&sum.mfa);
+// Masuk lewat Google (kolam/admin-google.sql): mfa = pekerjaan harian terbuka, kode = kode Authenticator sudah diketik di sesi ini.
+// Database lama tidak mengirim "kode": di sana mfa memang berarti kode sudah diketik.
+const kodeOk=()=>mfaOk()&&sum.kode!==false;
+let mintaKode=false;const perluKode=()=>!!hub()&&(!mfaOk()||(!kodeOk()&&(mintaKode||tab==="staf")));
 // Tab Nota (daftar/hapus nota ESB): untuk semua staf selama "Nota manual oleh kasir" menyala (masa transisi ESB),
 // sesudahnya hanya pemilik dengan verifikasi 2 langkah (server menolak yang lain).
 const ownerMfa=()=>kolam()&&mfaOk();
@@ -60,7 +64,7 @@ const satuLayar=()=>owner()&&mfaOk()&&!!pagi&&!!window.KoiBeranda;
 const angkaKolam=()=>`<div class="stats"><div class="stat"><b>${sum.receipts_today}</b><span>nota hari ini</span></div><div class="stat"><b>${sum.claimed_today}</b><span>diklaim hari ini</span></div><div class="stat"><b>${sum.members}</b><span>member (+${sum.members_today})</span></div></div>${sum.ajak_today!=null?`<p class="small muted">Hari ini: ${sum.ajak_today} teman baru dari kode ajak · ${sum.posts_today} bonus posting</p>`:""}`;
 function head(){return `${lihat?`<div class="lihat-pita" role="status"><span>Kamu melihat sebagai <b>${esc(lihat.nama)}</b> · hanya pratinjau, tidak menyimpan</span><button type="button" class="btn sm" data-lihat-keluar>Kembali</button></div>`:""}<div class="head${tab==="beranda"?"":" ringkas"}"><h1>Admin Kolam Koi</h1><span class="row" style="gap:6px"><button type="button" class="btn sm ghost bisu" data-g-bisu></button><button type="button" class="btn sm ghost" id="out">Keluar dari admin</button></span></div>
   <p class="small muted"><span class="lencana-peran ${esc(sum.role)}">${esc(NAMA_PERAN[sum.role]||sum.role)}</span> ${esc(user.email)}${tab!=="beranda"&&hub()?` · <a href="#beranda" id="ke-beranda">Beranda</a>`:""}</p>
-  ${tab==="beranda"&&!satuLayar()?angkaKolam():""}${hub()&&(!mfaOk()||mf.tahap==="daftar")?vMfa():""}`}
+  ${tab==="beranda"&&!satuLayar()?angkaKolam():""}${perluKode()||(hub()&&mf.tahap==="daftar")?vMfa():""}`}
 
 /* ---------- Verifikasi 2 langkah (pemilik) ---------- */
 // Panggilan ke Supabase ada di ../mfa.js (dipakai bersama dengan Kasir); di sini hanya tampilan.
@@ -79,8 +83,9 @@ async function mulaiDaftar(){if(mf.sibuk)return;mf.sibuk=true;mf.pesan="";render
   mf.sibuk=false;render()}
 async function kirimKode(){if(mf.sibuk||mf.kode.length!==6)return;mf.sibuk=true;mf.pesan="";render();
   try{await KoiMfa.buktikan(sb,{daftar:mf.tahap==="daftar"?mf.enroll:null,faktorId:mf.faktor,kode:mf.kode});
-    await refresh();if(!mfaOk())throw new Error("Verifikasi belum diterima server. Coba lagi.");
-    mf=mf0();toast("Verifikasi 2 langkah berhasil.")}
+    await refresh();if(!kodeOk())throw new Error("Verifikasi belum diterima server. Coba lagi.");
+    mf=mf0();mintaKode=false;amankan=null;await rpc("kk_sesi_catat").catch(()=>{}); // sesi Google yang belum terkunci: dikunci dengan kode ini
+    toast("Verifikasi 2 langkah berhasil.")}
   catch(e){mf.pesan=KoiMfa.kodeSalah(e)?"Kode salah atau sudah kedaluwarsa. Coba kode yang baru.":errMsg(e);mf.kode=""}
   mf.sibuk=false;render()}
 function vMfa(){const pesan=`<p class="err small" role="alert">${esc(mf.pesan)}</p>`;
@@ -90,6 +95,7 @@ function vMfa(){const pesan=`<p class="err small" role="alert">${esc(mf.pesan)}<
   if(mf.tahap==="daftar"&&mf.enroll)return `<section class="card">${kepala}<p class="small muted">Pindai gambar ini dengan aplikasi autentikator (Google Authenticator, Authy, dan sejenisnya), lalu ketik kode 6 angkanya.</p>
     <div style="text-align:center"><img src="${esc(mf.enroll.qr)}" alt="QR verifikasi 2 langkah" width="200" height="200"></div>
     <p class="small muted">Tidak bisa memindai? Ketik kode rahasia ini di aplikasi: <span class="mono" id="mfa-rahasia">${esc(mf.enroll.secret)}</span></p>${kode}</section>`;
+  if(mf.tahap==="kode"&&mfaOk())return `<section class="card">${kepala}<p class="small muted">Untuk mengatur staf, mengunduh cadangan, mengubah pembayaran Booth, dan mengeluarkan perangkat. Cukup sekali sampai kamu keluar.</p>${kode}</section>`;
   if(mf.tahap==="kode")return `<section class="card">${kepala}<p class="small muted">Beranda dan semua modul (Kolam, Booth, Kasir, Cek Barang, Mahjong) butuh kode dari aplikasi autentikator. Satu kode berlaku untuk semuanya.</p>${kode}</section>`;
   if(mf.tahap==="belum")return `<section class="card">${kepala}<p class="small muted">Beranda dan semua modul wajib memakai verifikasi 2 langkah. Pasang sekali saja; berlaku untuk Kolam, Booth, Kasir, Cek Barang, dan Mahjong.</p>${pesan}
     <button type="button" class="btn" id="mfa-daftar"${mf.sibuk?" disabled":""}>Pasang verifikasi 2 langkah</button></section>`;
@@ -435,7 +441,7 @@ const JABATAN=[["kasir_karavan","Kasir karavan","App Kasir: jualan, nota, cek bu
   ["admin_booth","Admin booth","Admin Kolam Koi: modul Booth.",2],["supervisor","Supervisor","Booth + Cek Barang + setujui batal nota kecil.",3]];
 const hakOrang=s=>s.role==="admin"?1+(s.modules||[]).length:0;
 async function vStaf(){staff=staff||await q(sb.from("kk_staff").select("user_id,role,name,modules,jabatan")).catch(()=>q(sb.from("kk_staff").select("user_id,role,name,modules"))).catch(()=>q(sb.from("kk_staff").select("user_id,role,name")));
-  if(!mfaOk())return head()+`<section class="card"><h2>Staf</h2><p class="small muted">Mengatur staf butuh verifikasi 2 langkah (lihat bagian atas halaman).</p></section>`;
+  if(!kodeOk())return head()+`<section class="card"><h2>Staf</h2><p class="small muted">Mengatur staf butuh verifikasi 2 langkah (lihat bagian atas halaman).</p></section>`;
   return head()+`<section class="card"><h2>Tambah kasir</h2><p class="small muted">Minta kasir membuka halaman ini, pilih <b>Daftar akun staf</b> dengan emailnya sendiri. Setelah itu ketik emailnya di sini.</p>
   <form id="sf" style="display:grid;gap:12px"><label for="se">Email kasir<input id="se" class="txt" style="text-transform:none" type="email" autocomplete="off"></label><label for="sn">Nama<input id="sn" class="txt" style="text-transform:none" autocomplete="off"></label>
   <label for="sp">Nomor HP (WhatsApp)<input id="sp" class="txt" inputmode="tel" autocomplete="off" placeholder="0812..."></label>
@@ -460,7 +466,7 @@ function vOrang(s){const bisa=s.role!=="pemilik"&&s.user_id!==user.id&&Array.isA
 async function vPeranLog(){try{perLog=perLog||await rpc("kk_peran_log")}catch(e){if(KoiMfa.sesiHabis(e))throw e;return `<section class="card"><h2>Riwayat peran</h2><p class="small muted">Jalankan kolam/hub-admin.sql di Supabase untuk membuka peran admin.</p></section>`}
   const peranTeks=x=>x.jabatan?"jadi "+x.jabatan:x.ke==="admin"?"admin: "+((x.modules||[]).map(m=>MODUL_NAMA[m]||m).join(", ")):"kasir (admin dicabut)";
   return `<section class="card"><h2>Riwayat peran</h2>${perLog.length?`<div class="list">${perLog.slice(0,20).map(x=>`<div class="row"><div><b>${esc(x.siapa)}</b><div class="small muted">${esc(peranTeks(x))}</div></div><span class="small muted" style="text-align:right">${jam(x.at)}<br>oleh ${esc(x.oleh)}</span></div>`).join("")}</div>`:`<p class="small muted">Belum ada perubahan peran.</p>`}</section>`}
-function bindStaf(){if(!mfaOk())return;
+function bindStaf(){if(!kodeOk())return;
   // sama dengan kk__jabatan_peta (kolam/jabatan.sql)
   const PETA={kasir_karavan:["kasir",[]],kru_booth:["kasir",[]],admin_booth:["admin",["booth"]],supervisor:["admin",["booth","cek"]]};
   document.querySelectorAll("[data-lihat-j]").forEach(b=>b.onclick=()=>{const k=b.dataset.lihatJ,j=JABATAN.find(x=>x[0]===k),m=PETA[k];if(j&&m)lihatPasang({nama:j[1],role:m[0],modules:m[1]})});
@@ -480,13 +486,28 @@ function bindStaf(){if(!mfaOk())return;
   $("rmf").onsubmit=async e=>{e.preventDefault();try{await rpc("kk_set_staff",{p_email:$("re").value,p_role:null});toast("Akses dihapus.");staff=null;render()}catch(err){toast(errMsg(err))}}}
 
 /* ---------- Masuk ---------- */
+// Google (../masuk-google.js): sesudah kembali, server mencatat sesi ini sebagai sesi pemilik (kk_sesi_catat).
+// Gagal dicatat, bukan pemilik, atau database lama: tetap masuk seperti dengan sandi, lalu kode diminta seperti biasa.
+const MG=window.MasukGoogle||null,adaGoogle=()=>!!(MG&&CFG.googleClientId);
+function vGoogle(){if(!adaGoogle())return "";
+  if(MG.dalamAplikasi(navigator.userAgent)&&!navigator.standalone)return `<p class="small muted">Untuk masuk dengan Google, buka menu ⋯ lalu pilih <b>Buka di browser</b>.</p>`;
+  return `${MG.tombol("google","Lanjutkan dengan Google")}<p class="small muted ket-google">Untuk pemilik, di HP sendiri. Di iPad karavan pakai kata sandi.</p><p class="atau" aria-hidden="true"><span>atau</span></p>`}
+function bindGoogle(){const b=$("google");if(b)b.onclick=async()=>{b.disabled=true;b.lastChild.textContent="Membuka Google...";
+  try{await MG.mulai(CFG.googleClientId,"masuk")}catch(e){toast("Google belum bisa dibuka. Coba lagi, atau pakai kata sandi.");render()}}}
+async function dariGoogle(h){MG.hasil=null;
+  if(h.galat)return toast("Masuk dengan Google belum berhasil. Coba lagi, atau pakai kata sandi.");
+  const {error}=await sb.auth.signInWithIdToken({provider:"google",token:h.token,nonce:h.nonce});
+  if(error)return toast(errMsg(error));
+  const r=await rpc("kk_sesi_catat").catch(()=>"");
+  if(r==="ulang")toast("Akun Google ini belum cocok dengan yang dikunci. Ketik kode Authenticator untuk lanjut.");
+  else if(r==="kode")toast("Ketik kode Authenticator sekali untuk mengunci Google ini lagi.")}
 function vAuth(){const d=authMode==="daftar";return `<div class="head"><h1>Admin Kolam Koi</h1><a class="small muted" href="../">Halaman member</a></div>
   <section class="card"><div class="seg" role="group" aria-label="Pilih"><button type="button" data-m="masuk" aria-pressed="${!d}">Masuk</button><button type="button" data-m="daftar" aria-pressed="${d}">Daftar akun staf</button></div>
-  <form id="af" style="display:grid;gap:12px"><label for="em">Email<input id="em" class="txt" style="text-transform:none" type="email" autocomplete="username" required></label>
+  ${d?"":vGoogle()}<form id="af" style="display:grid;gap:12px"><label for="em">Email<input id="em" class="txt" style="text-transform:none" type="email" autocomplete="username" required></label>
   <label for="pw">Kata sandi${d?" (minimal 10 karakter)":""}<input id="pw" class="txt" style="text-transform:none" type="password" autocomplete="${d?"new-password":"current-password"}" required></label>
   <button type="submit" class="btn" id="ab">${d?"Daftar":"Masuk"}</button></form>
   ${d?`<p class="small muted">Setelah daftar, minta pemilik menambahkan emailmu di menu Staf.</p>`:""}</section>`}
-function bindAuth(){document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{authMode=b.dataset.m;render()});
+function bindAuth(){bindGoogle();document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{authMode=b.dataset.m;render()});
   $("af").onsubmit=G.bungkus($("ab"),async e=>{e.preventDefault();const em=$("em").value.trim(),pw=$("pw").value;if(authMode==="daftar"&&pw.length<10)return toast("Kata sandi minimal 10 karakter.");
     if(/@member\.tjapduakoi\.id$/i.test(em))return toast("Pakai email asli.");
     try{let r=authMode==="daftar"?await sb.auth.signUp({email:em,password:pw}):await sb.auth.signInWithPassword({email:em,password:pw});
@@ -508,14 +529,14 @@ async function start(){const {data}=await sb.auth.getSession();user=data.session
   if(sum){const h=location.hash.slice(1);tab=[...tabs(),...tabLain()].some(t=>t[0]===h)?h:tabs()[0][0]}render()}
 let habisJalan=false;
 async function sesiHabis(){if(!user||habisJalan)return;habisJalan=true;
-  try{await sb.auth.signOut({scope:"local"}).catch(()=>{});user=null;sum=null;peran=pagi=perLog=null;atur=null;recent=openV=staff=null;vc=mem=memPerk=prog=null;legacyOn=null;mf=mf0();
+  try{await sb.auth.signOut({scope:"local"}).catch(()=>{});user=null;sum=null;peran=pagi=perLog=null;atur=null;recent=openV=staff=null;vc=mem=memPerk=prog=null;legacyOn=null;mf=mf0();amankan=null;mintaKode=false;
     toast(KoiMfa.PESAN_HABIS);await render()}finally{habisJalan=false}}
 // Saat halaman dibuka lagi: sesi sudah hilang padahal layar masih menampilkan akun yang masuk.
 async function cekSesi(){if(!sb||!user||document.hidden)return;
   try{const {data,error}=await sb.auth.getSession();if(!data.session&&!(error&&/Failed to fetch|NetworkError|Load failed/i.test(error.message||"")))await sesiHabis()}catch(e){}}
 document.addEventListener("visibilitychange",cekSesi);addEventListener("focus",cekSesi);
-const tanyaKeluar=()=>{if(confirm(`Keluar dari Admin?\n\nUntuk membukanya lagi kamu perlu email dan kata sandi${mfaOk()?", lalu kode 2 langkah":""}.`))logout()};
-async function logout(){await sb.auth.signOut().catch(()=>{});if(window.KoiBilah)KoiBilah.izin(null);user=null;sum=null;peran=pagi=perLog=null;atur=null;recent=openV=staff=null;vc=mem=memPerk=prog=null;legacyOn=null;mf=mf0();render()}
+const tanyaKeluar=()=>{if(confirm(`Keluar dari Admin?\n\nUntuk membukanya lagi kamu perlu masuk ${adaGoogle()&&owner()?"lewat Google, atau kata sandi + kode 2 langkah":`dengan email dan kata sandi${mfaOk()?", lalu kode 2 langkah":""}`}.`))logout()};
+async function logout(){await sb.auth.signOut().catch(()=>{});if(window.KoiBilah)KoiBilah.izin(null);user=null;sum=null;peran=pagi=perLog=null;atur=null;recent=openV=staff=null;vc=mem=memPerk=prog=null;legacyOn=null;mf=mf0();amankan=null;mintaKode=false;render()}
 /* ---------- Mahjong Koi (pemilik + 2 langkah). Butuh mahjong/setup.sql. ---------- */
 let mj=null;
 const MJ_ANGKA=[["ranked_per_day","Main harian per member per hari"],["reward_min_score","Skor minimal untuk hadiah"],
@@ -631,12 +652,24 @@ function vBerandaIsi(){const P=pagi||{},ubin=[];
       :`<p class="small muted">${pagi?"Belum ada angka yang bisa ditampilkan untuk modulmu.":"Memuat..."}</p>`}</section>
     ${P.saran&&P.saran.saran&&P.saran.saran.length?`<section class="card"><h2>Saran hari ini</h2><ul class="keu-saran">${P.saran.saran.map(x=>`<li class="${x.tingkat==="awas"?"awas":""}"><b>${esc(x.teks)}</b><span class="small">${esc(x.saran)}</span></li>`).join("")}</ul><a class="small" href="#keuangan">Buka Keuangan</a></section>`:""}
     <section class="pintu-grid" aria-label="Modul">${pintu.join("")}${juaraSpv()?`<a class="card pintu" data-modul="juara" href="#juara"><h3>Hadiah Papan Juara</h3><p class="small muted">Atur hadiah untuk juara game</p></a>`:""}${ownerMfa()&&window.TiketAdmin?`<a class="card pintu" data-modul="tiket" href="#tiket"><h3>Tiket Main</h3><p class="small muted">Buat kode bebas main 24 jam</p></a>`:""}</section>
-    ${mfaOk()&&mf.tahap!=="daftar"?`<section class="card"><h2>Keamanan akun</h2><p class="small muted">Ganti HP atau kode di aplikasi autentikator kacau? Atur ulang: kode lama dihapus, lalu pindai QR baru. Satu kode berlaku untuk semua modul.</p>
+    ${vAman()}${kodeOk()&&mf.tahap!=="daftar"?`<section class="card"><h2>Aplikasi autentikator</h2><p class="small muted">Ganti HP atau kode di aplikasi autentikator kacau? Atur ulang: kode lama dihapus, lalu pindai QR baru. Satu kode berlaku untuk semua modul.</p>
       <button type="button" class="btn ghost" id="mfa-atur-ulang">Atur ulang authenticator</button></section>`:""}
     ${vBatalAdmin()}
     ${admin()&&!(peran&&(peran.modules||[]).length)?`<section class="card"><p class="small muted">Belum ada modul Booth/Cek Barang untukmu. Minta pemilik mencentang di Staf &amp; peran admin.</p></section>`:""}`}
-async function vBeranda(){if(mfaOk()&&(!pagi||Date.now()-pagi.at>5*60e3))pagi=await muatPagi();if(admin()&&mfaOk())await muatBatal();return head()+vBerandaIsi()}
-function bindBeranda(){if(window.KoiBeranda)KoiBeranda.bind();document.querySelectorAll("[data-vd]").forEach(b=>b.onclick=()=>G.sibuk(b,(async()=>{const ok=b.dataset.ok==="1";
+// Keamanan akun: siapa yang masuk sebagai pemilik, dan tombol darurat (HP hilang, Google dibobol).
+let amankan=null;
+const tglJam=t=>new Date(t).toLocaleString("id-ID",{timeZone:"Asia/Makassar",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+function vAman(){if(!owner()||!mfaOk()||!amankan)return "";
+  return `<section class="card" id="keamanan"><h2>Keamanan akun</h2><ul class="aman-daftar">${amankan.map(o=>`<li><div><b>${esc(o.nama||"Pemilik")}${o.saya?" (kamu)":""}</b><span class="small muted">${o.sesi?`${o.sesi} perangkat atau halaman masih masuk`:"Tidak ada yang masuk"}${o.terakhir?` · terakhir ${esc(tglJam(o.terakhir))}`:""} · Google ${o.google?"terkunci ke akun ini":"belum dikunci"}</span></div>
+    ${kodeOk()&&o.sesi?`<button type="button" class="btn sm ghost" data-keluarkan="${esc(o.user_id)}">Keluarkan semua</button>`:""}</li>`).join("")}</ul>
+    ${kodeOk()?`<p class="small muted">HP hilang atau Google dibobol? Ketuk <b>Keluarkan semua</b>. Untuk masuk lagi perlu kata sandi atau Google, ditambah kode Authenticator.</p>`
+      :`<p class="small muted">Mengeluarkan perangkat, mengatur staf, dan mengunduh cadangan butuh kode Authenticator.</p><button type="button" class="btn ghost" id="minta-kode">Ketik kode Authenticator</button>`}</section>`}
+function bindAman(){const m=$("minta-kode");if(m)m.onclick=async()=>{mintaKode=true;await render();scrollTo(0,0)};
+  document.querySelectorAll("[data-keluarkan]").forEach(b=>b.onclick=()=>{const o=amankan.find(x=>x.user_id===b.dataset.keluarkan);
+    if(!confirm(`Keluarkan ${o.saya?"akunmu":o.nama||"pemilik ini"} dari semua perangkat?\n\nKasir, Admin, dan Kolam yang memakai akun ini ikut keluar.`))return;
+    G.sibuk(b,(async()=>{try{await rpc("kk_pemilik_keluarkan",{p_user:o.user_id});if(o.saya)return await sesiHabis();toast("Semua perangkatnya sudah dikeluarkan.");amankan=null;await render()}catch(e){toast(errMsg(e))}})())})}
+async function vBeranda(){if(owner()&&mfaOk()&&!amankan&&!lihat)amankan=await rpc("kk_keamanan_pemilik").catch(()=>null);if(mfaOk()&&(!pagi||Date.now()-pagi.at>5*60e3))pagi=await muatPagi();if(admin()&&mfaOk())await muatBatal();return head()+vBerandaIsi()}
+function bindBeranda(){bindAman();if(window.KoiBeranda)KoiBeranda.bind();document.querySelectorAll("[data-vd]").forEach(b=>b.onclick=()=>G.sibuk(b,(async()=>{const ok=b.dataset.ok==="1";
     if(ok&&!confirm("Setujui batal nota ini? Nota keluar dari omzet."))return;
     try{await rpc("pos_void_decide",{p_req:Number(b.dataset.vd),p_approve:ok});toast(ok?"Batal disetujui.":"Pengajuan ditolak.");vd=null;await render()}catch(e){toast(errMsg(e))}})()));
   const au=$("mfa-atur-ulang");if(au)au.onclick=()=>aturUlangMfa(au);const b=$("pagi-ulang");if(b)b.onclick=e=>G.sibuk(e.currentTarget,(async()=>{pagi=null;await render()})());
@@ -671,7 +704,7 @@ function lompat(){if(!["pelanggan","member","mahjong"].includes(tab))return;
 async function render(){nav();bilah();if(!sb){$("app").innerHTML=`<section class="card"><h2>Belum disambungkan</h2><p class="muted">Isi <code>kolam/config.js</code> dengan Project URL dan kunci publishable Supabase.</p></section>`;return}
   if(!user||!sum){$("app").innerHTML=vAuth();bindAuth();return}
   try{const V={beranda:[vBeranda,bindBeranda],nota:[vNota,bindNota],voucher:[vVoucher,bindVoucher],posting:[vPosting,bindPosting],member:[vMember,bindMember],pelanggan:[vPelanggan,bindPelanggan],staf:[vStaf,bindStaf],mahjong:[async()=>await vMj()+await vJuara(),bindMj],juara:[async()=>head()+(await vJuara()||`<section class="card"><h2>Hadiah Papan Juara</h2><p class="small muted">Bagian ini untuk pemilik dan supervisor. Masukkan kode 2 langkah dulu, lalu buka lagi.</p></section>`),bindJuara],tiket:[async()=>head()+(await TiketAdmin.muat(rpc)),()=>TiketAdmin.ikat($("app"),rpc,toast,errMsg,render)],keuangan:[vKeu,bindKeu]}[tab]||[vVoucher,bindVoucher];
-    const perluMfa=hub()&&!mfaOk();if(perluMfa&&!mf.tahap)muatMfa();
+    const perluMfa=perluKode();if(perluMfa&&!mf.tahap)muatMfa();
     const t0=tab;const html=await V[0]();if(!user||!sum)return;
     if(tab!==t0)return;   // tab sudah diganti selagi memuat (mis. Beranda lambat): jangan timpa layar baru   // sesi habis selagi memuat: layar masuk sudah tampil, jangan ditimpa
     const kt=simpanKetikan();$("app").innerHTML=html;V[1]();pulihkanKetikan(kt);lompat();if(perluMfa||mf.tahap==="daftar")bindMfa();$("out").onclick=tanyaKeluar;const kb=$("ke-beranda");if(kb)kb.onclick=e=>{e.preventDefault();pindah("beranda")};const lk=document.querySelector("[data-lihat-keluar]");if(lk)lk.onclick=()=>lihatPasang(null);drafIsian()}
@@ -689,6 +722,7 @@ function drafIsian(){const o=bacaDraf();for(const id of DRAF_ID){const el=$(id);
 async function boot(){if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}
   sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-admin-auth"},...(window.Gerak?{global:{fetch:Gerak.fetchBatas(20000)}}:{})}); // batas waktu jaringan: "Sinyal lemah, coba lagi."
   try{const t=await q(sb.from("kk_tiers").select("*").order("min_total",{ascending:false}));if(t.length)tiers=t.map(x=>[x.min_total,x.pulls])}catch(e){}
+  if(MG&&MG.hasil)try{await dariGoogle(MG.hasil)}catch(e){toast(errMsg(e))}
   await start()}
 const {vJuara,bindJuara}=window.koiJuara({$,rpc,toast,errMsg,render,owner,mfaOk});
 const {vKeu,bindKeu,muatSaran}=window.koiKeuangan({$,G,esc,rp,rpc,toast,errMsg,head,render,owner,mfaOk,terkunci,tglWita});

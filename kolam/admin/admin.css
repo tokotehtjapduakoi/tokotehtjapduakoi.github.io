@@ -287,3 +287,8 @@ html.admin{--meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 .bsl-rinci{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;display:grid;gap:12px}
 .bsl-rinci h3{margin:0 0 4px;font-size:15px}.bsl-rinci ul{list-style:none;margin:0;padding:0}
 .bsl-rinci li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:15px}.bsl-rinci li b{white-space:nowrap;font-variant-numeric:tabular-nums}
+/* Masuk lewat Google + Keamanan akun (kolam/admin-google.sql) */
+.ket-google{margin:0;text-align:center}
+.aman-daftar{list-style:none;margin:0;padding:0;display:grid}
+.aman-daftar li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.aman-daftar li>div{flex:1 1 200px;display:grid;gap:2px}.aman-daftar .btn{min-height:44px;width:auto}
