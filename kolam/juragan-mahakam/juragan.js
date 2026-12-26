@@ -134,7 +134,7 @@
     var t = A.titik[T.pemain[p].pos], k = KURSI[p]; return [t[0] + k[0] * 74, t[1] + k[1] * 52];
   }
   function muatPapan2D() {
-    if (muatP2) return; var j = document.createElement("script"); muatP2 = j; j.src = "papan2d.js?v=1";
+    if (muatP2) return; var j = document.createElement("script"); muatP2 = j; j.src = "papan2d.js?v=2";
     j.onload = function () { if (view === "main" && G && elPapan && elPapan.isConnected) { tataPapan(true); segar(); } };
     j.onerror = function () { j.remove(); muatP2 = null; }; // sinyal putus: tetap papan sungai, dicoba lagi saat papan dibuka berikutnya
     document.head.append(j);

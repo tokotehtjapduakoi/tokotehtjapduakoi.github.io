@@ -165,7 +165,7 @@
     return garisP([[x0 + w, y - d / 2, 7], [x0 + w + 11, y - d / 2, 3]], tinta(3)) + S.kotak(x0, y - d, w, d, 5, 23, bd) +
       S.muka(x0, y, 28, '<path d="M0 17h58v6H0z" fill="' + G.w("#571520") + '"' + G.gk + '/><path d="M1.500 1.500h55v20h-55z" fill="none" stroke="#C9A24B" stroke-width="1.300"/><path d="M9 4h34v12H9z" fill="' + (m ? "#FFCF5C" : "#8FC7C2") + '"' + G.g + '/><path d="M4 4h5v12H4zM43 4h5v12h-5z" fill="' + G.w("#1F5B43") + '"' + G.gk + '/><path d="M11 10h30"' + G.gk + '/><path d="M14 10v-3.5h4V10M21 10v-3.5h4V10M31 10v-3.5h4V10" fill="#C1272D"' + G.gk + "/>") +
       S.kotak(x0 + 7, y, 38, 3.5, 16, 1.5, "#B7743A") + S.muka(x0 + 7, y + 3.5, 21.5, '<path d="M7 0l-1-4.500h5L10 0zM17 0l-1-4.500h5L20 0zM27 0l-1-4.500h5L30 0z" fill="#D98B4A"' + G.gk + "/>") +
-      roda(S, x0 + 15, y + .5, 5.5) + roda(S, x0 + w - 15, y + .5, 5.5) + S.kotak(x0 - 2, y - d - 1.5, w + 4, d + 3, 28, 4, "#0E4D32") +
+      roda(S, x0 + 15, y + .5, 5.5) + roda(S, x0 + w - 15, y + .5, 5.5) + S.kotak(x0 - 2, y - d - 1.5, w + 4, d + 3, 28, 4, ["#1E7A4C", "#0E4D32", "#0A3323"]) +
       garisP([[x0 + 12, y - d / 2, 33], [x0 + 12, y - d / 2, 36]], G.g) + garisP([[x0 + 38, y - d / 2, 33], [x0 + 38, y - d / 2, 36]], G.g) + S.kotak(x0 + 8, y - d / 2 - 1, 34, 2, 35, 17, "#174D38") +
       S.muka(x0 + 8, y - d / 2 + 1, 52, '<rect x="1.800" y="1.800" width="30.400" height="13.400" fill="none" stroke="#E5B954" stroke-width=".8"/><image href="../../assets/koi/dua-koi.webp" x="5" y="2.500" width="24" height="12" preserveAspectRatio="xMidYMid meet"/>') +
       bulat(x0 - 1, y + 3, 20, 3.6, "#E8433F", G.gk) + bulat(x0 + w + 1, y + 3, 20, 3.6, "#E8433F", G.gk) + '<g transform="translate(' + c[0] + " " + c[1] + ') scale(.62)">' + KUCING + "</g>";
