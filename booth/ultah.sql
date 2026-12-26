@@ -229,9 +229,10 @@ grant execute on function public.booth_ultah_email_ambil(int), public.booth_ulta
 do $$ begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') and exists (select 1 from pg_extension where extname = 'pg_net') and exists (select 1 from pg_extension where extname = 'supabase_vault') then
     execute $s$ select cron.schedule('booth-ultah', '5 * * * *', 'select public.booth__ultah_harian()') $s$;
+    -- apikey = kunci publik website: Verify JWT fungsi ini dibiarkan menyala, penjaga sebenarnya x-cron-secret
     execute $s$ select cron.schedule('kirim-ultah', '10,40 0-12 * * *', $c$
       select net.http_post(url := 'https://trqjrhgtvvfviwcdhccp.supabase.co/functions/v1/kirim-ultah',
-        headers := jsonb_build_object('content-type', 'application/json', 'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'wa_cron_secret')),
+        headers := jsonb_build_object('content-type', 'application/json', 'apikey', 'sb_publishable_u1ddXj_2pbs27cqPpJi9Zg_Q78So7lr', 'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'wa_cron_secret')),
         body := '{}'::jsonb, timeout_milliseconds := 60000) $c$) $s$; -- jam UTC = 08.10-20.40 WITA, supaya email tidak datang tengah malam
   end if;
 end $$;

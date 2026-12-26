@@ -1,5 +1,5 @@
 // Edge Function "kirim-ultah": dipanggil pg_cron (booth/ultah.sql). Logika di inti.ts (diuji di _uji/test_kirim_ultah.mjs).
-// Secrets sama dengan kirim-kenangan: GMAIL_USER, GMAIL_APP_PASSWORD. Pasang dengan verify_jwt = false (pintunya x-cron-secret).
+// Secrets sama dengan kirim-kenangan: GMAIL_USER, GMAIL_APP_PASSWORD. Verify JWT menyala: jadwalnya mengirim apikey publik; pintu sebenarnya x-cron-secret.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { handle } from "./inti.ts";
 import { kirimSmtp, type Sambungan } from "../kirim-kenangan/surat.ts";
