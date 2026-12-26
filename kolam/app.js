@@ -690,7 +690,7 @@ function bindTarik(){bindAjak();bindUltah();bindPel();pantauPesanan();const st=$
 
 function vKolam(){const all=[...CARDS,...(S.ever.includes("tjap")?[SECRET]:[])];
   const sec=t=>{const list=all.filter(c=>c.t===t);return `<h3 style="margin-top:4px">${t==="R"?"Rare":t==="SR"?"Super Rare":"Ultra Rare"} <span class="small muted">· ${RULE.pts[t]} poin</span></h3><div class="grid${t==="R"?"":" langka"}">${list.map(c=>{const n=S.inv[c.id]||0,ever=S.ever.includes(c.id);return cardHTML(c,n?"":ever?"past":"none",n)}).join("")}</div>`};
-  return header()+`<div class="pond-wrap"><svg class="pond" id="pond" viewBox="0 0 360 250" role="img" aria-label="Kolam berisi koi milikmu"></svg><span class="cap">${owned().length} koi · ketuk ikannya</span></div>
+  return header()+`<div class="pond-wrap"><svg class="pond" id="pond" viewBox="0 0 360 250" role="img" aria-label="Kolam berisi koi milikmu"></svg>${owned().length?`<span class="cap">${owned().length} koi · ketuk ikannya</span>`:`<div class="pond-sepi"><b>Kolammu masih sepi</b><span>Belanja minimal ${rp(RULE.pulls[RULE.pulls.length-1][0])}, tarik kartu, koi pertamamu langsung berenang di sini.</span><button type="button" id="sepi-kode">Masukkan kode nota</button></div>`}</div>
   <section class="card" style="gap:8px"><div class="row"><h2>Skin kolam</h2><span class="small muted">${S.trx} transaksi · ${rp(S.spent)}</span></div>
   <div class="skin-rak">${SKINS.map(k=>{const u=unlocked(k),aktif=S.skin===k.id,siap=u||k.photo;return `<button type="button" class="skin-k${siap?"":" kunci"}" data-skin="${k.id}" aria-pressed="${aktif}"><span class="skin-air s-${k.id}"${k.photo&&S.customBg?` style="background-image:url(&quot;${esc(S.customBg)}&quot;)"`:""} aria-hidden="true">${siap?k.photo&&!S.customBg?IK_FOTO:"":IK_KUNCI}</span><b>${k.nm.replace("Kolam ","")}</b><span class="small muted">${aktif?"Dipakai":u?"Pakai":k.photo?"Pilih foto":k.cost?k.cost+" poin":k.id==="lampion"?"Belanja Rp300rb":k.how.replace("Terbuka setelah ","")}</span></button>`}).join("")}</div>
   <div class="row" style="justify-content:flex-start;gap:8px"><button type="button" class="btn sm ghost" id="pbg">${S.customBg?"Ganti foto kolam":"Pakai foto galeri jadi kolam"}</button><button type="button" class="btn sm ghost" id="pav">${S.avatar?"Ganti ikon foto":"Tambah ikon foto"}</button>${S.avatar?`<button type="button" class="btn sm ghost" id="pdel" style="border-color:var(--muted);color:var(--muted)">Hapus ikon</button>`:""}</div>
@@ -781,6 +781,7 @@ function bindTukar(){document.querySelectorAll("[data-buy]").forEach(b=>b.onclic
   document.querySelectorAll("[data-booth-produk]").forEach(b=>b.onclick=()=>{boothPil=Number(b.dataset.boothProduk);render()});
   const bt=$("booth-tukar-btn");if(bt)bt.onclick=()=>G.sibuk(bt,()=>doBooth(bt))}
 
+$("app").addEventListener("click",e=>{if(e.target.id==="sepi-kode")document.querySelector("#tabs .t-tarik").click()});
 const DAY=864e5;
 async function loadBoard(){const now=new Date(),prev=new Date(now.getFullYear(),now.getMonth()-1,1);
   const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-01";
@@ -1223,7 +1224,7 @@ function gerakTab(){if(tab===tabTerakhir)return;const awal=tabTerakhir===null;ta
   const a=$("app");a.classList.remove("masuk");document.body.classList.remove("ganti-tab");void a.offsetWidth;a.classList.add("masuk");document.body.classList.add("ganti-tab");
   clearTimeout(tGerak);tGerak=setTimeout(()=>{a.classList.remove("masuk");document.body.classList.remove("ganti-tab")},700)}
 function render(){nav();if(!sb){$("app").innerHTML=vClosed();return}
-  if(!S&&gagalMuat){$("app").innerHTML=vGagalMuat();$("ulang-muat").onclick=e=>G.sibuk(e.currentTarget,async()=>{await masukAwal();render();await klaimTertunda()});return}
+  if(!S&&gagalMuat){$("app").innerHTML=vGagalMuat();$("ulang-muat").onclick=e=>G.sibuk(e.currentTarget,async()=>{await masukAwal(true);render();await klaimTertunda()});return}
   if(!S&&tab==="game"&&window.RakGame){$("app").innerHTML=vGameTamu();$("tamu-daftar").onclick=()=>{tab="tarik";authMode="daftar";render();scrollTo(0,0)};airHero();return}
   if(!S){$("app").innerHTML=vAuth();bindAuth();airHero();return}
   const v={game:vGame,foto:vFoto,tarik:vTarik,kolam:vKolam,tukar:vTukar,peringkat:vPeringkat,akun:vAkun}[tab]();$("app").innerHTML=v;gerakTab();
@@ -1231,12 +1232,13 @@ function render(){nav();if(!sb){$("app").innerHTML=vClosed();return}
 
 /* Sesi tersimpan -> muat data member. Gagal (sinyal lemah/putus): tampil kartu "Coba lagi", bukan layar masuk. */
 let gagalMuat=null;
-async function masukAwal(){gagalMuat=null;
+async function masukAwal(ulang){gagalMuat=null;
   try{const {data}=await sb.auth.getSession();const em=data.session&&data.session.user.email||"";
     if(em.endsWith("@member.tjapduakoi.id")){phone=em.split("@")[0];await loadMe()}
     else if(em){phone=em;if(!await loadMe()){draf.email=em;cara="email";langkah="nama";authMode="daftar"}}}
-  catch(e){gagalMuat=errMsg(e);toast(gagalMuat)}}
-function vGagalMuat(){return top()+`<section class="card"><h2>Kolam belum termuat</h2><p class="muted">${esc(gagalMuat)}</p><p class="small muted">Kartu dan poinmu aman di server.</p><button type="button" class="btn gold" id="ulang-muat">Muat ulang kolam</button></section>`}
+  catch(e){gagalMuat=errMsg(e);if(ulang)toast("Masih belum tersambung. Coba lagi sebentar.")}}
+addEventListener("online",()=>{const u=$("ulang-muat");if(u)u.click()}); // sinyal kembali: kolam dimuat sendiri
+function vGagalMuat(){return top()+`<section class="k-kecil k-putus"><div class="k-adegan" aria-hidden="true"></div><div class="k-isi" role="status"><h2>Kolam belum termuat</h2><p>${esc(gagalMuat)}</p><p><b>Kartu dan poinmu aman.</b></p><button type="button" id="ulang-muat">Muat ulang kolam</button></div></section>`}
 async function boot(){
   if(window.TiketMain&&TiketMain.dariTautan()){tab="game";authMode="daftar"}
   simpanKodeUrl();if(kodeTertunda()&&!URL_REF)authMode="daftar"; // scan struk: kemungkinan besar belum member
