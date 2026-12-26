@@ -12,9 +12,9 @@
   }
   function tapak(x,cx,cy,s,r){x.save();x.translate(cx,cy);x.rotate(r);x.scale(s,s);x.beginPath();x.ellipse(0,14,24,19,0,0,7);x.fill();
     for(const [a,b,c] of [[-31,-4,-.4],[-12,-22,-.14],[12,-22,.14],[31,-4,.4]]){x.beginPath();x.ellipse(a,b,8.5,12,c,0,7);x.fill()}x.restore()}
-  /* tata = {w,h,slots} dari booth. Struk mendatar (3:1) terlalu kecil di layar HP, jadi tiap fotonya ikut ditempel besar di bawahnya. */
+  /* tata = {w,h,slots} dari booth. Struk mendatar (1,6:1 sampai 3:1; 4R mendatar 1,5:1 tidak) terlalu kecil di layar HP, jadi tiap fotonya ikut ditempel besar di bawahnya. */
   function susun(cw,ch,tata){
-    const r=cw/ch,lebarStruk=r>2,w=Math.min(lebarStruk?860:660,1250*r),h=w/r,T=[{w,h,x:500,y:0,rot:lebarStruk?-.012:r>1?-.035:.022,sx:cw/2,sy:ch/2,sw:cw,sh:ch,sr:0}];let y=h;
+    const r=cw/ch,lebarStruk=r>1.55,w=Math.min(lebarStruk?860:660,1250*r),h=w/r,T=[{w,h,x:500,y:0,rot:lebarStruk?-.012:r>1?-.035:.022,sx:cw/2,sy:ch/2,sw:cw,sh:ch,sr:0}];let y=h;
     const S=lebarStruk&&tata&&tata.slots||[],n=Math.min(4,S.length);
     if(n){const k=cw/tata.w,baris=[[1],[2],[1,2],[2,2]][n-1];y+=62;let i=0;
       for(const per of baris){const [mw,mh]=per>1?[375,n>2?440:500]:[560,n>2?460:600],B=S.slice(i,i+per).map(s=>{const z=Math.min(mw/s.w,mh/s.h);return {s,w:s.w*z,h:s.h*z}}),L=B.reduce((a,b)=>a+b.w,0)+44*(B.length-1),t=Math.max(...B.map(b=>b.h));let x=500-L/2;

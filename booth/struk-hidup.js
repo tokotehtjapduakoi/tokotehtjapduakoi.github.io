@@ -13,13 +13,14 @@ const gerakJson={};
 const kunci=(j,a)=>`${j}-${a==="h"?"h":"v"}`;
 
 /* Dipanggil bersama paket struk, sebelum sesi foto. */
-async function siapkan(j,arah){
+async function siapkan(j,arah,mm=80){
   const dunia=["aset/sambut-koi-atas.webp","aset/sambut-koi-bawah.webp","struk/hidup/kop-v-2.webp"];
-  const P={},T=P.tema=(g.StrukDunia||{})[j]||null;
+  const P={},T=P.tema=(g.StrukDunia||{})[j.replace(/\d$/,"")]||null;
   if(T){P.aset={};await Promise.all(T.aset.map(n=>muat(`struk/dunia/${n}.webp`).then(i=>{P.aset[n]=i})))}else P.dunia=await Promise.all(dunia.map(muat));
   if(ADA.includes(j)){await g.StrukBingkai.pakai(j,arah,80);
     const G=gerakJson[j]||(gerakJson[j]=await fetch(`struk/hidup/gerak-${j}.json`).then(r=>{if(!r.ok)throw new Error("gerak "+r.status);return r.json()})),k=kunci(j,arah);
     P.gerak=G[k];[P.dasar,...P.sprit]=await Promise.all([muat(`struk/hidup/${k}-dasar.webp`),...G[k].s.map((_,i)=>muat(`struk/hidup/${k}-${i}.webp`))])}
+  else if(g.StrukBingkai.ada(j)){P.dasar=(await g.StrukBingkai.pakai(j,arah,mm)).w;P.gerak={s:[]};P.sprit=[]} // konsep baru: dunianya yang bergerak, cetakannya diam utuh
   return P}
 
 // ---------- koi: badan digambar per irisan dengan gelombang yang membesar ke ekor ----------
@@ -71,10 +72,10 @@ const LAMA=15,ULANG=LAMA/2;
 /* o.kecil = pratinjau di layar Cek Hasil (kanvas boleh lebih kecil dari 1080x1920). */
 /* o: {jenis, arah, opsi (opsi rangkai), klip:[[kanvas...]|kosong per foto], slot (tata letak), rangkai, gambarSlot} -> {lama, gambar(x,t), diam} */
 async function susun(o){
-  const berbingkai=ADA.includes(o.jenis),P=await siapkan(o.jenis,o.arah),SB=g.StrukBingkai,L=berbingkai?SB.tata(o.jenis,o.arah,80):o.slot,N=L.shots;
+  const berbingkai=g.StrukBingkai.ada(o.jenis),SB=g.StrukBingkai,mm=SB.FOTO.includes(o.opsi.struk&&o.opsi.struk.mm)?o.opsi.struk.mm:80,P=await siapkan(o.jenis,o.arah,mm),L=berbingkai?SB.tata(o.jenis,o.arah,mm):o.slot,N=L.shots;
   const tiba=k=>1.75+k*1.15,D=LAMA,s=Math.min(1800/L.h,1010/L.w),bw=L.w*s,bh=L.h*s;
   let tubuh;const opsi=Object.assign({},o.opsi);
-  if(berbingkai)tubuh=SB.rangkai(Object.assign(opsi,{struk:Object.assign({},opsi.struk,{jenis:o.jenis,arah:o.arah,mm:80}),dasar:P.dasar,skala:s/2,cetak:false}),null,kanvas);
+  if(berbingkai)tubuh=SB.rangkai(Object.assign(opsi,{struk:Object.assign({},opsi.struk,{jenis:o.jenis,arah:o.arah,mm}),dasar:P.dasar,skala:s/2,cetak:false}),null,kanvas);
   else{const c=o.rangkai(opsi);tubuh=kanvas(bw,bh);const tx=tubuh.getContext("2d");tx.imageSmoothingQuality="high";tx.drawImage(c,0,0,bw,bh)}
   // foto disiapkan sekali dalam ukuran besar (filter, cermin, dan rapikan sama dengan cetakan)
   const besar=L.slots.map(q=>{const r=q.w/q.h,w=r>1?900:Math.min(700,900*r);return{w,h:w/r}}),filter={filter:(opsi.atur&&opsi.atur.filter)||"none"};
@@ -85,7 +86,7 @@ async function susun(o){
   const diSlot=(i,t)=>gantung.length?foto[i]:isi(i,t); // cetakan mendatar: hanya foto gantung yang besar yang hidup, supaya tidak ada dua gerakan kembar
   const pasang=(x,im,cx,cy,w,h,rot,tepi)=>{x.save();x.translate(cx,cy);x.rotate(rot);if(tepi>.5){x.fillStyle="rgba(0,0,0,.28)";x.fillRect(-w/2-tepi+8,-h/2-tepi+18,w+2*tepi,h+2*tepi);x.fillStyle=T.tepi[0];x.fillRect(-w/2-tepi,-h/2-tepi,w+2*tepi,h+2*tepi);x.fillStyle=T.tepi[1];x.fillRect(-w/2-tepi*.7,-h/2-tepi*.7,w+1.4*tepi,h+1.4*tepi)}x.drawImage(im,-w/2,-h/2,w,h);x.restore()};
   // cetakan mendatar hanya setinggi ±350 px di layar tegak: foto tamu digantung lagi di atas dan bawahnya
-  const atas=Math.ceil(N/2)===1||N===3?1:2,gantung=L.w>L.h*1.3?L.slots.map((_,i)=>{const a=i<atas,n=a?atas:N-atas,k=a?i:i-atas,m=Math.min((n>1?455:800)/besar[i].w,520/besar[i].h);return{cx:n>1?W*(.27+.46*k):W/2,cy:a?455:1445,w:besar[i].w*m,h:besar[i].h*m}}):[];
+  const atas=Math.ceil(N/2)===1||N===3?1:2,ruang=(H-bh)/2,sempit=ruang<700,gantung=L.w>L.h*1.3?L.slots.map((_,i)=>{const a=i<atas,n=a?atas:N-atas,k=a?i:i-atas,m=Math.min((n>1?455:800)/besar[i].w,(sempit?ruang-110:520)/besar[i].h),cy=sempit?ruang/2+20:455;return{cx:n>1?W*(.27+.46*k):W/2,cy:a?cy:sempit?H-cy:1445,w:besar[i].w*m,h:besar[i].h*m}}):[];
   const rotBesar=i=>(i%2?1:-1)*.035;
   // Nama akun tidak lagi ditulis di tepi video (pemilik 25 Des: "agakterganggu"); ia ada sekali di baris nota tiap desain (struk/hidup/*-dasar.webp).
   // Berkas dibuka dan ditutup pada cetakan utuh: diputar sekali pun akhirnya rapi, dan sambungan ulangnya jatuh saat gambar tenang.

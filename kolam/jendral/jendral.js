@@ -186,25 +186,26 @@
     Object.keys(elK).forEach(function (c) { if (a.indexOf(+c) < 0) { elK[c].remove(); delete elK[c]; } });
     // Tinggi tangan tidak menyusut saat kartu berkurang, supaya tombol di bawahnya tidak bergeser di tengah permainan.
     if (lebarTangan !== L) { lebarTangan = L; tinggiTangan = 0; }
-    var isi = kt + (baris - 1) * kt * .66; tinggiTangan = Math.max(tinggiTangan, isi); elTangan.style.height = Math.ceil(18 + tinggiTangan) + "px";
+    var antar = Math.max(kt * .72, 66), isi = kt + (baris - 1) * antar; // 66 = sudut kartu 40 + kartu terpilih naik 22 + bingkai
+    tinggiTangan = Math.max(tinggiTangan, isi); elTangan.style.height = Math.ceil(30 + tinggiTangan) + "px";
     a.forEach(function (c, i) {
       var e = elK[c];
       if (!e) { e = elK[c] = R.el("button", "jd-kartu"); e.type = "button"; e.dataset.c = c; e.innerHTML = '<span class="jd-dalam">' + muka(c) + "</span>"; } // muka = HTML dari kode, bukan data
       if (elTangan.children[i] !== e) elTangan.insertBefore(e, elTangan.children[i] || null);
       var b = Math.floor(i / per), k = i % per, m = b ? n - per : per, langkah = Math.min(kw * .82, m > 1 ? (L - kw) / (m - 1) : 0), x = (L - kw - langkah * (m - 1)) / 2 + k * langkah;
-      e.style.transform = "translate(" + x.toFixed(1) + "px," + (14 + (tinggiTangan - isi) / 2 + b * kt * .66).toFixed(1) + "px) rotate(" + ((k - (m - 1) / 2) * .5).toFixed(2) + "deg)"; e.style.zIndex = i + 1;
+      e.style.transform = "translate(" + x.toFixed(1) + "px," + (26 + (tinggiTangan - isi) / 2 + b * antar).toFixed(1) + "px) rotate(" + ((k - (m - 1) / 2) * .5).toFixed(2) + "deg)"; e.style.zIndex = i + 1;
     });
     if (aktifEl && aktifEl !== document.activeElement && aktifEl.isConnected) aktifEl.focus({ preventScroll: true });
   }
   function segarTangan() {
     var giliranku = !G.s.tamat && G.s.giliran === 0 && !sibuk;
-    // Setelah memilih, yang tetap terang hanya kartu yang masih bisa menemani pilihan itu.
+    // Setelah memilih, yang tetap terangkat hanya kartu yang masih bisa menemani pilihan itu.
     var cocok = pilih.length ? sah.filter(function (x) { return pilih.every(function (c) { return x.indexOf(c) >= 0; }); }) : sah; if (!cocok.length) cocok = sah;
     var bisa = {}; cocok.forEach(function (x) { x.forEach(function (c) { bisa[c] = 1; }); });
     Object.keys(elK).forEach(function (c) {
-      var e = elK[c], naik = pilih.indexOf(+c) >= 0, redup = giliranku && !bisa[c] && !naik;
-      e.classList.toggle("jd-naik", naik); e.classList.toggle("jd-redup", redup);
-      e.setAttribute("aria-pressed", naik ? "true" : "false"); e.setAttribute("aria-label", namaKartu(+c) + (redup ? ", belum bisa dipakai" : ""));
+      var e = elK[c], naik = pilih.indexOf(+c) >= 0, belum = giliranku && !bisa[c] && !naik;
+      e.classList.toggle("jd-naik", naik); e.classList.toggle("jd-bisa", giliranku && !!bisa[c] && !naik);
+      e.setAttribute("aria-pressed", naik ? "true" : "false"); e.setAttribute("aria-label", namaKartu(+c) + (belum ? ", belum bisa dipakai" : ""));
     });
     var k = app.querySelector('[data-aksi="keluarkan"]'), l = app.querySelector('[data-aksi="lewat"]'), siap = giliranku && I.sah(G.s, 0, pilih).ok;
     k.classList.toggle("jd-siap", siap); k.classList.toggle("jd-belum", !siap); // tetap bisa ditekan: alasannya dijelaskan

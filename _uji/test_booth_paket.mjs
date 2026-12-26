@@ -38,7 +38,7 @@ test('ukuran dibayar terpisah: tiket mm menentukan kertas cetak, dan lepas setel
   assert.match(c, /function kertas\(\)\{if\(KERTAS\[g\.BOOTH_MM_TIKET\]\)return g\.BOOTH_MM_TIKET/)
   assert.equal((b.match(/isiTiket\(r\.layouts\|\|\["receipt"\]\)/g) || []).length, 2); assert.match(b, /BOOTH_MM_TIKET=null;S\.lang="id"/)
 })
-test('booth.js memakai kunci paket saat membuat video', () => { const s = baca('booth/booth.js'); assert.match(s, /function buatStory[\s\S]{0,60}if\(!bisaHidup\(\)\)return null[\s\S]*const bisaHidup=\(\)=>[^;\n]*I\.bolehHidup\(S\.tiketGaya,S\.layout\)|const bisaHidup=\(\)=>[^;\n]*I\.bolehHidup\(S\.tiketGaya,S\.layout\)[\s\S]*function buatStory[\s\S]{0,60}if\(!bisaHidup\(\)\)return null/); assert.match(s, /produkSini\(\)\.map/) })
+test('booth.js memakai kunci paket saat membuat video', () => { const s = baca('booth/booth.js'); assert.match(s, /function buatStory[\s\S]{0,60}if\(!bisaHidup\(\)\)return null[\s\S]*const bisaHidup=\(\)=>[^;\n]*I\.bolehHidup\(S\.tiketGaya,S\.layout\)|const bisaHidup=\(\)=>[^;\n]*I\.bolehHidup\(S\.tiketGaya,S\.layout\)[\s\S]*function buatStory[\s\S]{0,60}if\(!bisaHidup\(\)\)return null/); assert.match(s, /produkStruk\(\)\.map/) })
 test('voucher: struk biasa kecuali pemilik mencentang Struk Hidup; pemanggil lama tetap jalan', async () => {
   const s = baca('booth/voucher-hidup.sql'), isi = s.slice(s.indexOf('declare v_codes'), s.indexOf('end $$;'))
   assert.match(isi, /if not kk_owner_mfa\(\) then raise exception 'Khusus pemilik'/) // gerbang pemilik tidak hilang
