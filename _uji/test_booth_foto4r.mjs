@@ -9,7 +9,7 @@ const baca = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), but
 const SB = butuh('../booth/struk-bingkai.js'), D = JSON.parse(baca('booth/struk/daftar.json')), b = baca('booth/booth.js')
 test('tiap konsep baru lengkap di strip (2-4 foto) dan 4R (1-4 foto), berdiri dan rebahan', () => {
   assert.deepEqual(SB.jumlah('4r'), [1, 2, 3, 4]); assert.deepEqual(SB.jumlah('st'), [2, 3, 4]); assert.deepEqual(SB.jumlah(), [1, 2, 3, 4])
-  for (const mm of SB.FOTO) for (const n of SB.jumlah(mm)) { const J = SB.untuk(n, mm); assert.equal(J.length, 19)
+  for (const mm of ['4r', 'st']) for (const n of SB.jumlah(mm)) { const J = SB.untuk(n, mm); assert.equal(J.length, 19)
     for (const j of J) for (const a of ['v', 'h']) { const k = `${j}-${a}-${mm}`, m = D[k + '-w']; assert.ok(m, k); assert.equal(m.foto.length, n, k)
       const [w, h] = mm === '4r' ? [1200, 1800] : [600, 1800]; assert.deepEqual([m.w, m.h], a === 'v' ? [w, h] : [h, w], k)
       for (const f of m.foto) { const r = f.w / f.h; assert.ok(Math.min(Math.abs(r - .75), Math.abs(r - 4 / 3)) < .02, `${k} rasio ${r}`) }

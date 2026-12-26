@@ -54,4 +54,4 @@ test('voucher: struk biasa kecuali pemilik mencentang Struk Hidup; pemanggil lam
 })
 test('tiket tanpa isi paket tidak membuka Struk Hidup', () => { const b = baca('booth/booth.js'); assert.equal((b.match(/isiTiket\(r\.layouts\|\|\["receipt"\]\)/g) || []).length, 2); assert.doesNotMatch(b, /r\.layouts\|\|null/) })
 test('hanya voucher yang boleh memilih Struk Hidup gratis; tiket beli mengikuti isi paketnya', () => { const b = baca('booth/booth.js')
-  assert.match(b, /S\.voucher=r\.method==="voucher";if\(S\.voucher&&pilihanVoucher\(\)\.length===1\)\{pakaiVoucher\(pilihanVoucher\(\)\[0\]\);return ke\("arah"\)\}ke\(S\.voucher\?"voucher":"arah"\)/); assert.match(b, /S\.voucher=false;ke\("arah"\)/); assert.match(b, /tiketGaya:null,voucher:false,/) })
+  assert.match(b, /S\.voucher=r\.method==="voucher";if\(S\.voucher&&pilihanVoucher\(\)\.length===1\)\{pakaiVoucher\(pilihanVoucher\(\)\[0\]\);return mulaiFrame\(\)\}S\.voucher\?ke\("voucher"\):mulaiFrame\(\)/); assert.match(b, /S\.voucher=false;mulaiFrame\(\)/); assert.match(b, /tiketGaya:null,voucher:false,/) })

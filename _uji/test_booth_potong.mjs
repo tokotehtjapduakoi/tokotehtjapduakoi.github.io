@@ -1,0 +1,33 @@
+// Lembar 4R yang dipotong jadi kartu (pemilik 26 Des 2026: "bikinkan itu semua"). Jalankan dari _uji/.
+import { readFileSync, existsSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+const baca = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), SB = createRequire(import.meta.url)('../booth/struk-bingkai.js')
+const D = JSON.parse(baca('booth/struk/daftar.json')), b = baca('booth/booth.js'), JEPRET = { 2: 2, 3: 3, 4: 2, 6: 3 }, KARTU = { 2: 2, 3: 3, 4: 2, 6: 2 }
+test('19 konsep lengkap: 2, 3, 4, 6 kotak, kartu rebahan dan berdiri, berkasnya ada', () => {
+  assert.deepEqual(SB.jumlah('pt'), [2, 3, 4, 6])
+  for (const n of [2, 3, 4, 6]) { const J = SB.untuk(n, 'pt'); assert.equal(J.length, 19); assert.equal(new Set(J.map(j => SB.DESAIN[j][0])).size, 19)
+    for (const j of J) for (const a of ['v', 'h']) { const k = `${j}-${a}-pt`, m = D[k + '-w']; assert.ok(m, k)
+      assert.deepEqual([m.w, m.h], a === 'v' ? [1200, 1800] : [1800, 1200], k); assert.equal(m.foto.length, n, k); assert.equal(SB.jepret(j, 'pt'), JEPRET[n], k)
+      assert.deepEqual(m.foto.slice(0, JEPRET[n]).map(f => f.i), [0, 1, 2].slice(0, JEPRET[n]), `${k}: kotak pertama harus foto pertama`)
+      m.foto.forEach(f => { const r = f.w / f.h, x = m.foto[f.i]; assert.ok(Math.min(Math.abs(r - .75), Math.abs(r - 4 / 3)) < .02, `${k} rasio ${r}`); assert.equal(r > 1, x.w > x.h, `${k}: foto kembar beda bentuk`) })
+      assert.equal(m.qr.length, KARTU[n], `${k} QR`); assert.equal(m.label.length, KARTU[n], k); for (const q of m.qr) assert.ok(q.s >= 100, `${k} QR ${q.s}`)
+      for (const f of [`${k}-w`, `${k}-besar`]) assert.ok(existsSync(new URL(`../booth/struk/${f}.webp`, import.meta.url)), f) } }
+})
+test('kertas lain tidak ikut berubah: 6 kotak hanya ada di lembar potong', () => {
+  assert.deepEqual(SB.jumlah('4r'), [1, 2, 3, 4]); assert.deepEqual(SB.jumlah('st'), [2, 3, 4]); assert.deepEqual(SB.jumlah(), [1, 2, 3, 4]); assert.equal(SB.jepret('pos4'), 4); assert.equal(SB.jepret('kar1', '4r'), 1)
+})
+test('foto dipindah ke kotaknya tanpa mengubah aslinya', () => {
+  const o = { shots: ['A', 'B'], mirror: [true, false], muka: [{ z: 2 }, null] }, p = SB.opsiKotak(o, 0, 3)
+  assert.equal(p.shots[3], 'A'); assert.equal(p.mirror[3], true); assert.deepEqual(p.muka[3], { z: 2 }); assert.deepEqual(o.shots, ['A', 'B']); assert.equal(SB.opsiKotak(o, 1, 1), o)
+})
+test('booth: tamu 4R ditanya utuh atau dipotong, server tetap menerima paket yang sama', () => {
+  for (const x of ['bentuk:()=>', 'bentuk(){', 'S.kertas==="4r"||S.kertas==="pt"?"single"']) assert.ok(b.includes(x), x)
+  assert.ok(!/ke\([^()]*"arah"\)/.test(b.replace(/bentuk\(\)\{[^\n]*/, '').replace(/const mulaiFrame=[^\n]*/, '')), 'semua jalan ke arah lewat mulaiFrame')
+  const f = new Function('S', 'ke', b.match(/const mulaiFrame=[^\n]*/)[0] + ';mulaiFrame()'), ke = k => { let l; f({ kertas: k }, x => l = x); return l }
+  assert.equal(ke('4r'), 'bentuk'); assert.equal(ke('pt'), 'bentuk'); assert.equal(ke('st'), 'arah'); assert.equal(ke('struk'), 'arah')
+})
+test('daftar struk memakai nomor versi yang sama dengan mesinnya (peramban menyimpan berkas 10 menit; daftar lama + mesin baru = frame gagal dimuat)', () => {
+  const v = baca('booth/index.html').match(/struk-bingkai\.js\?v=(\d+)/)[1]; assert.ok(baca('booth/struk-bingkai.js').includes(`fetch("struk/daftar.json?v=${v}")`), `daftar.json?v=${v}`)
+})

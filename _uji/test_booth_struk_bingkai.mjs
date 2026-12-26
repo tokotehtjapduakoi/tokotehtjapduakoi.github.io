@@ -12,7 +12,7 @@ const S = w.StrukBingkai;
 
 test("setiap desain punya 8 paket + 2 gambar kecil, jumlah foto sesuai, rasio aman untuk rombongan", async () => {
   await S.muatDaftar();
-  assert.equal(S.URUT.length, 87);
+  assert.equal(S.URUT.length, 106); // 87 + 19 konsep isi 6 kotak (hanya lembar 4R potong)
   for (const j of ["kar", "kop", "kal", "pes", "luk", "kon"]) assert.ok(fs.existsSync(new URL(`struk/${S.contoh(j, "v", 80, "kecil")}.webp`, B)), `${j} kecil`); // contoh di "Mau foto apa?"
   const semua = S.jumlah().flatMap(n => S.untuk(n)); assert.equal(semua.length, 76);
   for (const j of semua) for (const a of ["v", "h"]) {
@@ -70,7 +70,7 @@ test("kalender: tanggal, hari, bulan mengikuti WITA dan bahasa", () => {
 test("struk lama tidak bisa dipilih lagi, tetapi 1, 2, 3, dan 4 foto selalu tersedia", () => {
   const b = fs.readFileSync(new URL("booth.js", B), "utf8");
   assert.doesNotMatch(b, /["']klasik["']/);
-  assert.deepEqual([...new Set(S.URUT.map(j => S.DESAIN[j][2]))].sort(), [1, 2, 3, 4]);
+  assert.deepEqual([...new Set(S.URUT.map(j => S.DESAIN[j][2]))].sort(), [1, 2, 3, 4, 6]); assert.deepEqual([...S.jumlah()], [1, 2, 3, 4]);
   assert.ok(S.ada(b.match(/struk:"(\w+)",arah:"v"/)[1]), "struk bawaan harus desain baru");
   assert.ok(w.BoothInti.STRUK.klasik, "gambar struk lama tetap bisa dirender");
 });

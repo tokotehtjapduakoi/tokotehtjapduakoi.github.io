@@ -72,7 +72,7 @@ const LAMA=15,ULANG=LAMA/2;
 /* o.kecil = pratinjau di layar Cek Hasil (kanvas boleh lebih kecil dari 1080x1920). */
 /* o: {jenis, arah, opsi (opsi rangkai), klip:[[kanvas...]|kosong per foto], slot (tata letak), rangkai, gambarSlot} -> {lama, gambar(x,t), diam} */
 async function susun(o){
-  const berbingkai=g.StrukBingkai.ada(o.jenis),SB=g.StrukBingkai,mm=SB.FOTO.includes(o.opsi.struk&&o.opsi.struk.mm)?o.opsi.struk.mm:80,P=await siapkan(o.jenis,o.arah,mm),L=berbingkai?SB.tata(o.jenis,o.arah,mm):o.slot,N=L.shots;
+  const berbingkai=g.StrukBingkai.ada(o.jenis),SB=g.StrukBingkai,mm=SB.FOTO.includes(o.opsi.struk&&o.opsi.struk.mm)?o.opsi.struk.mm:80,P=await siapkan(o.jenis,o.arah,mm),L=berbingkai?SB.tata(o.jenis,o.arah,mm):o.slot,N=L.shots,F=L.slots.map((q,k)=>q.i??k); // F = nomor foto tiap kotak; di kartu potong satu foto bisa punya dua kotak
   const tiba=k=>1.75+k*1.15,D=LAMA,s=Math.min(1800/L.h,1010/L.w),bw=L.w*s,bh=L.h*s;
   let tubuh;const opsi=Object.assign({},o.opsi);
   if(berbingkai)tubuh=SB.rangkai(Object.assign(opsi,{struk:Object.assign({},opsi.struk,{jenis:o.jenis,arah:o.arah,mm}),dasar:P.dasar,skala:s/2,cetak:false}),null,kanvas);
@@ -80,8 +80,8 @@ async function susun(o){
   // foto disiapkan sekali dalam ukuran besar (filter, cermin, dan rapikan sama dengan cetakan)
   const besar=L.slots.map(q=>{const r=q.w/q.h,w=r>1?900:Math.min(700,900*r);return{w,h:w/r}}),filter={filter:(opsi.atur&&opsi.atur.filter)||"none"};
   const mini=L.mini||[],besarMini=mini.map(q=>({w:360,h:360*q.h/q.w}));
-  const jadiFoto=(src,i,klip)=>{const b=besar[i],z=klip?(o.kecil?.34:N>2?.5:.67):1,c=kanvas(b.w*z,b.h*z),sh=[],mirror=[...(o.opsi.mirror||[])];sh[i]=src;if(klip)mirror[i]=!!(o.cerminKlip||[])[i];o.gambarSlot(c.getContext("2d"),Object.assign({},o.opsi,{shots:sh,mirror,ringan:klip}),filter,{x:0,y:0,w:c.width,h:c.height},i,1);if(berbingkai&&i===SB.slotLabel(L.slots))SB.label(c.getContext("2d"),o.opsi,{x:0,y:0,w:c.width,h:c.height});return c};
-  const foto=L.slots.map((_,i)=>jadiFoto(o.opsi.shots[i],i,false)),klip=L.slots.map((_,i)=>((o.klip||[])[i]||[]).map(k=>jadiFoto(k,i,true)));
+  const jadiFoto=(src,k,klip)=>{const i=berbingkai?SB.nomorKotak(L.slots[k],k):k,b=besar[k],z=klip?(o.kecil?.34:N>2?.5:.67):1,c=kanvas(b.w*z,b.h*z),sh=[],op=berbingkai?SB.opsiKotak(o.opsi,F[k],i):o.opsi,mirror=[...(op.mirror||[])];sh[i]=src;if(klip)mirror[i]=!!(o.cerminKlip||[])[F[k]];o.gambarSlot(c.getContext("2d"),Object.assign({},op,{shots:sh,mirror,ringan:klip}),filter,{x:0,y:0,w:c.width,h:c.height},i,1);if(berbingkai&&SB.adaLabel(L,k))SB.label(c.getContext("2d"),o.opsi,{x:0,y:0,w:c.width,h:c.height});return c};
+  const foto=L.slots.map((_,i)=>jadiFoto(o.opsi.shots[F[i]],i,false)),klip=L.slots.map((_,i)=>((o.klip||[])[F[i]]||[]).map(k=>jadiFoto(k,i,true)));
   // isi 1 foto: kotak mini memakai foto yang sama (diam; hanya foto utamanya yang bergerak)
   const fotoMini=mini.map((_,k)=>{const b=besarMini[k],c=kanvas(b.w,b.h);o.gambarSlot(c.getContext("2d"),SB.opsiMini(o.opsi,k),filter,{x:0,y:0,w:c.width,h:c.height},SB.nomorMini(k),1);return c});
   const T=P.tema||KOLAM,Dn=P.tema?P.tema.buat(P.aset,ULANG):duniaKolam(P,ULANG),nyala=cahaya(80,"rgba(255,180,90,.6)"),bayang=kanvas(bw/8+20,bh/8+20),bx=bayang.getContext("2d");for(let i=10;i>0;i--){bx.fillStyle="rgba(0,0,0,.07)";bx.fillRect(i,i,bayang.width-2*i,bayang.height-2*i)}
@@ -89,7 +89,7 @@ async function susun(o){
   const diSlot=(i,t)=>gantung.length?foto[i]:isi(i,t); // cetakan mendatar: hanya foto gantung yang besar yang hidup, supaya tidak ada dua gerakan kembar
   const pasang=(x,im,cx,cy,w,h,rot,tepi)=>{x.save();x.translate(cx,cy);x.rotate(rot);if(tepi>.5){x.fillStyle="rgba(0,0,0,.28)";x.fillRect(-w/2-tepi+8,-h/2-tepi+18,w+2*tepi,h+2*tepi);x.fillStyle=T.tepi[0];x.fillRect(-w/2-tepi,-h/2-tepi,w+2*tepi,h+2*tepi);x.fillStyle=T.tepi[1];x.fillRect(-w/2-tepi*.7,-h/2-tepi*.7,w+1.4*tepi,h+1.4*tepi)}x.drawImage(im,-w/2,-h/2,w,h);x.restore()};
   // cetakan mendatar hanya setinggi ±350 px di layar tegak: foto tamu digantung lagi di atas dan bawahnya
-  const atas=Math.ceil(N/2)===1||N===3?1:2,ruang=(H-bh)/2,sempit=ruang<700,gantung=L.w>L.h*1.3?L.slots.map((_,i)=>{const a=i<atas,n=a?atas:N-atas,k=a?i:i-atas,m=Math.min((n>1?455:800)/besar[i].w,(sempit?ruang-110:520)/besar[i].h),cy=sempit?ruang/2+20:455;return{cx:n>1?W*(.27+.46*k):W/2,cy:a?cy:sempit?H-cy:1445,w:besar[i].w*m,h:besar[i].h*m}}):[];
+  const atas=Math.ceil(N/2)===1||N===3?1:2,ruang=(H-bh)/2,sempit=ruang<700,gantung=L.w>L.h*1.3?L.slots.slice(0,N).map((_,i)=>{const a=i<atas,n=a?atas:N-atas,k=a?i:i-atas,m=Math.min((n>1?455:800)/besar[i].w,(sempit?ruang-110:520)/besar[i].h),cy=sempit?ruang/2+20:455;return{cx:n>1?W*(.27+.46*k):W/2,cy:a?cy:sempit?H-cy:1445,w:besar[i].w*m,h:besar[i].h*m}}):[];
   const rotBesar=i=>(i%2?1:-1)*.035;
   // Nama akun tidak lagi ditulis di tepi video (pemilik 25 Des: "agakterganggu"); ia ada sekali di baris nota tiap desain (struk/hidup/*-dasar.webp).
   // Berkas dibuka dan ditutup pada cetakan utuh: diputar sekali pun akhirnya rapi, dan sambungan ulangnya jatuh saat gambar tenang.
@@ -98,11 +98,11 @@ async function susun(o){
     // cetakan: masuk dengan cara temanya, diam utuh di tengah, lalu keluar sambil foto pertama masuk lagi
     const pergi=ruas(t,D-.85,D-.1),M=pergi>0?T.pergi(pergi):T.masuk(ruas(t,.55,1.6)),cx=W/2+(M.x||0),cy=H/2+(M.y||0),sk=M.s===undefined?1:M.s,rot=Math.sin(u*TAU*Math.round(D/4))*T.goyang+(M.r||0),cos=Math.cos(rot),sin=Math.sin(rot);
     if(t>=.55&&pergi<1){x.save();x.translate(cx,cy);x.rotate(rot);x.scale(sk*(M.sx===undefined?1:M.sx),sk);if(T.tali){x.strokeStyle=T.tali;x.lineWidth=6;x.beginPath();for(const k of [-1,1]){x.moveTo(k*bw*.36,-bh/2+4);x.lineTo(k*bw*.3,-bh/2-2*H)}x.stroke()}x.drawImage(bayang,-bw/2-60,-bh/2-40,bw+120,bh+120);x.translate(-bw/2,-bh/2);
-      if(berbingkai){L.slots.forEach((q,i)=>{const ada=t>=tiba(i)+.6;x.save();x.translate((q.x+q.w/2)*s,(q.y+q.h/2)*s);if(q.r)x.rotate(q.r);const w=q.w*s+2,h=q.h*s+2;if(ada)x.drawImage(diSlot(i,t),-w/2,-h/2,w,h);else{x.fillStyle="#0A3022";x.fillRect(-w/2,-h/2,w,h)}x.restore()});
+      if(berbingkai){L.slots.forEach((q,i)=>{const ada=t>=tiba(F[i])+.6;x.save();x.translate((q.x+q.w/2)*s,(q.y+q.h/2)*s);if(q.r)x.rotate(q.r);const w=q.w*s+2,h=q.h*s+2;if(ada)x.drawImage(diSlot(i,t),-w/2,-h/2,w,h);else{x.fillStyle="#0A3022";x.fillRect(-w/2,-h/2,w,h)}x.restore()});
         mini.forEach((q,k)=>{const X=(q.x-1)*s,Y=(q.y-1)*s,w=(q.w+2)*s,h=(q.h+2)*s;if(t>=tiba(0)+.6)x.drawImage(fotoMini[k],X,Y,w,h);else{x.fillStyle="#0A3022";x.fillRect(X,Y,w,h)}});
         x.drawImage(tubuh,0,0);P.gerak.s.forEach((m,i)=>elemen(x,m,P.sprit[i],s,t%ULANG/ULANG,ULANG,P.gerak.pusat,i,nyala))}
       else{x.drawImage(tubuh,0,0);L.slots.forEach((q,i)=>{const ada=t>=tiba(i)+.6;if(ada&&!(o.klipDiSlot&&klip[i].length))return;x.save();x.translate((q.x+q.w/2)*s,(q.y+q.h/2)*s);if(q.r)x.rotate(q.r);const w=q.w*s,h=q.h*s;if(ada)x.drawImage(diSlot(i,t),-w/2,-h/2,w,h);else{x.fillStyle="#0A3022";x.fillRect(-w/2,-h/2,w,h)}x.restore()})}
-      L.slots.forEach((q,i)=>{const p=ruas(t,tiba(i)+.58,tiba(i)+.95);if(p>0&&p<1){x.save();x.globalAlpha=(1-p)*.8;x.fillStyle="#fff";x.fillRect(q.x*s,q.y*s,q.w*s,q.h*s);x.restore()}}); // kilat jepret saat foto tiba
+      L.slots.forEach((q,i)=>{const p=ruas(t,tiba(F[i])+.58,tiba(F[i])+.95);if(p>0&&p<1){x.save();x.globalAlpha=(1-p)*.8;x.fillStyle="#fff";x.fillRect(q.x*s,q.y*s,q.w*s,q.h*s);x.restore()}}); // kilat jepret saat foto tiba
       x.restore()}
     gantung.forEach((q,i)=>{const m=tiba(N-1)+.65+i*.16,p=pantul(ruas(t,m,m+.5));if(t<m||pergi>=1)return;const j=q.cy<H/2?-1:1;pasang(x,isi(i,t),q.cx,q.cy+j*(1-p)*900+pergi*pergi*pergi*j*1100,q.w,q.h,rotBesar(i)+Math.sin(u*TAU*Math.round(D/2.6)+i*2)*.022,18)});
     // foto besar
@@ -112,7 +112,7 @@ async function susun(o){
       const dx=(q.x+q.w/2)*s-bw/2,dy=(q.y+q.h/2)*s-bh/2,tx=cx+dx*cos-dy*sin,ty=cy+dx*sin+dy*cos;
       pasang(x,isi(i,t),lin(ax,tx,pp),lin(ay,ty,pp)-Math.sin(pp*Math.PI)*90,lin(b.w,q.w*s,pp)*fs,lin(b.h,q.h*s,pp)*fs,lin(rotBesar(i)*(2-ke0)+(F.r||0),rot+(q.r||0),pp),26*(1-pp))}
     // percikan emas saat foto mendarat
-    L.slots.forEach((q,i)=>{const p=ruas(t,tiba(i)+.55,tiba(i)+1.25);if(p<=0||p>=1)return;x.fillStyle=T.percik;x.globalAlpha=1-p;for(let k=0;k<14;k++){const a=k/14*TAU+i,r=q.w*s*.35+keluar(p)*(170+(k*53)%130),z=9*(1-p)+3;x.beginPath();x.arc(W/2-bw/2+(q.x+q.w/2)*s+Math.cos(a)*r,H/2-bh/2+(q.y+q.h/2)*s+Math.sin(a)*r*.8,z,0,TAU);x.fill()}x.globalAlpha=1})}
+    L.slots.forEach((q,i)=>{const p=ruas(t,tiba(F[i])+.55,tiba(F[i])+1.25);if(p<=0||p>=1)return;x.fillStyle=T.percik;x.globalAlpha=1-p;for(let k=0;k<14;k++){const a=k/14*TAU+i,r=q.w*s*.35+keluar(p)*(170+(k*53)%130),z=9*(1-p)+3;x.beginPath();x.arc(W/2-bw/2+(q.x+q.w/2)*s+Math.cos(a)*r,H/2-bh/2+(q.y+q.h/2)*s+Math.sin(a)*r*.8,z,0,TAU);x.fill()}x.globalAlpha=1})}
   const lepas=()=>{for(const c of [...foto,...fotoMini,...klip.flat(),tubuh])c.width=c.height=0}; // memori kanvas iPad terbatas
   return {lama:D,gambar,lepas}}
 

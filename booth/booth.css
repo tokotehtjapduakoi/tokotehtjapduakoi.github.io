@@ -707,6 +707,7 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 .kartu-produk .isi{justify-items:center}.kartu-produk .isi>span{font-size:22px}.kartu-produk b{font-size:32px}.kartu-produk small{font-size:16px;line-height:1.4;color:rgba(246,239,223,.85)}
 .kisi-arah{display:grid;grid-template-columns:1fr 1fr;gap:20px;width:100%;max-width:900px}
 .kartu-arah{display:grid;gap:16px;justify-items:center;padding:24px 18px;border-radius:18px;border:1.5px solid var(--emas-redup);background:rgba(246,239,223,.05);color:var(--krem);font:600 22px var(--f-isi,system-ui);cursor:pointer;transition:transform .14s var(--mulus)}
+.kartu-arah small{margin-top:-10px;font-size:16px;font-weight:400;line-height:1.35;color:rgba(246,239,223,.88)}
 .kartu-arah:active{transform:scale(.98);border-color:var(--emas)}.kartu-arah:focus-visible{outline:3px solid var(--emas);outline-offset:3px}
 /* dua koi asli menemani layar pilihan (hanya di layar lega) */
 @media (min-width:900px) and (min-height:700px),(min-width:761px) and (min-height:1000px){
@@ -967,6 +968,7 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 @media (min-width:641px){.pilih-kertas~.berukuran .contoh{height:min(20dvh,220px)}}
 .app[data-kertas="4r"] .kisi-frame.mendatar img{width:min(80vw,900px,78dvh)}
 .app[data-kertas="4r"] .kipas.h img{width:min(62%,27dvh)}.app[data-kertas="4r"] .kartu-arah .kipas.h img{width:min(80%,46dvh)}
+@media (orientation:portrait){.app[data-kertas="4r"] .kartu-arah .kipas{--t:min(30dvh,37vw)}.app[data-kertas="4r"] .kartu-arah .kipas.h{height:min(36dvh,44.4vw)}}
 .app[data-kertas="st"] .kisi-jepret{grid-template-columns:repeat(3,1fr);max-width:940px}
 @media (orientation:portrait){.app[data-kertas="st"] .kisi-jepret.mendatar{grid-template-columns:1fr;max-width:560px}}
 @media (orientation:landscape){.app[data-kertas="4r"] .dua.datar .cetak-pv canvas{max-height:20vw}}
