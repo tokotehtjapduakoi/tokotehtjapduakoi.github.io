@@ -1,6 +1,6 @@
--- Bonus Semeja: meja online (Jendral, Warna Kedai) memakai arena dan pesta khusus kalau SEMUA orang di meja sudah mengklaim nota dalam 24 jam terakhir.
+-- Bonus Semeja: meja online (Jendral, Warna Kedai, Gaple, Cangkulan) memakai arena dan pesta khusus kalau SEMUA orang di meja sudah mengklaim nota dalam 24 jam terakhir.
 -- Satu fungsi baca. Tidak membuat tabel, tidak menulis apa pun, tidak mengubah fungsi lain. Boleh dijalankan ulang.
--- Perlu lebih dulu: kolam/cap.sql (kk_cap_log). Ruang tiap game: kolam/jendral/online.sql (jr_) dan kolam/warna-kedai/online.sql (wk_); yang belum
+-- Perlu lebih dulu: kolam/cap.sql (kk_cap_log). Ruang tiap game: kolam/jendral/online.sql (jr_) kolam/warna-kedai/online.sql (wk_), dan ruang-kartu.sql (mk_); yang belum
 -- dipasang tidak menghalangi, karena tabelnya baru dibaca saat game itu ditanyakan. Pembatal: kolam/game-bersama/batal-semeja.sql
 begin;
 set local lock_timeout = '5s';
@@ -23,6 +23,10 @@ begin
     select r.id, r.status into v_ruang, v_status from wk_rooms r join wk_seats s on s.room_id = r.id
       where r.kode = p_kode and s.member_id = me and r.updated_at > now() - interval '2 hours';
     select array_agg(member_id) into v_orang from wk_seats where room_id = v_ruang and member_id is not null;
+  elsif p_game in ('gaple', 'cangkulan') then
+    select r.id, r.status into v_ruang, v_status from mk_rooms r join mk_seats s on s.room_id = r.id
+      where r.kode = p_kode and r.game = p_game and s.member_id = me and r.updated_at > now() - interval '2 hours';
+    select array_agg(member_id) into v_orang from mk_seats where room_id = v_ruang and member_id is not null;
   end if;
   if v_ruang is null then raise exception 'Ruang tidak ditemukan'; end if;
   if v_status = 'lobi' or cardinality(v_orang) < 2 then return false; end if;

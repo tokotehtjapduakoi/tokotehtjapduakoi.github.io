@@ -64,3 +64,47 @@ jobs:
             done
             rm -f /tmp/pot-*
           done
+  # Game Kolam: aturan server main bareng di PGlite, dan layarnya lewat beberapa HP tiruan (Edge bawaan mesin uji).
+  game:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nama: gaple-1
+            jalan: BAGIAN=1/3 node --test --test-reporter=spec --test-name-pattern='^Gaple. uji silang' _uji/test_ruang_kartu.mjs
+          - nama: gaple-2
+            jalan: BAGIAN=2/3 node --test --test-reporter=spec --test-name-pattern='^Gaple. uji silang' _uji/test_ruang_kartu.mjs
+          - nama: gaple-3
+            jalan: BAGIAN=3/3 node --test --test-reporter=spec --test-name-pattern='^Gaple. uji silang' _uji/test_ruang_kartu.mjs
+          - nama: cangkulan
+            jalan: node --test --test-reporter=spec --test-name-pattern='^Cangkulan. uji silang' _uji/test_ruang_kartu.mjs
+          - nama: ruang
+            jalan: node --test --test-reporter=spec --test-skip-pattern='uji silang' _uji/test_ruang_kartu.mjs
+          - nama: lain
+            jalan: node --test --test-reporter=spec _uji/test_main_hitung.mjs _uji/test_game_semeja.mjs _uji/test_game_csp_online.mjs _uji/test_game_jatah.mjs _uji/test_tiket_main.mjs _uji/test_jendral_inti.mjs _uji/test_jendral_online.mjs
+          - nama: layar-gaple
+            jalan: python3 _uji/uji_ruang_kartu.py gaple _uji/layar
+          - nama: layar-cangkulan
+            jalan: python3 _uji/uji_ruang_kartu.py cangkulan _uji/layar
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none   # booth (344 MB) tidak dipakai uji game; tanpa ini delapan unduhan bersamaan pernah memakan 19 menit
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/booth/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: cd _uji && npm install --silent && pip install --quiet --break-system-packages playwright==1.49.1
+      - name: ${{ matrix.nama }}
+        run: ${{ matrix.jalan }}
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: game-${{ matrix.nama }}
+          path: _uji/layar/
+          if-no-files-found: ignore

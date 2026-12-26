@@ -25,7 +25,7 @@ async function ruang(orang, n = 3, mulai = true) {
 }
 before(async () => {
   db = new PGlite({ extensions: { pgcrypto } });
-  for (const f of ["_uji/supabase_tiruan.sql", "kolam/setup.sql", "kasir/setup.sql", "mahjong/setup.sql", "kolam/cap.sql", "kolam/jendral/online.sql"]) await db.exec(baca(f));
+  for (const f of ["_uji/supabase_tiruan.sql", "kolam/setup.sql", "kasir/setup.sql", "mahjong/setup.sql", "kolam/cap.sql", "kolam/jendral/online.sql", "kolam/game-bersama/ruang-kartu.sql"]) await db.exec(baca(f));
   await db.exec(baca(SEMEJA)); await db.exec(baca(SEMEJA)); // boleh diulang, dan jalan walau tabel Warna Kedai belum ada
   M = []; for (let i = 0; i < 5; i++) M.push(await member(i));
 });
@@ -84,4 +84,14 @@ test("pembatal: fungsi hilang, boleh diulang, tabel dan data tidak disentuh", as
   await nota(M[0]); for (let i = 0; i < 2; i++) await db.exec(baca("kolam/game-bersama/batal-semeja.sql"));
   assert.equal(await nilai("select count(*)::int from pg_proc where proname = 'kk_semeja'"), 0); assert.equal(await nilai("select count(*)::int from kk_cap_log"), 1);
   await db.exec(baca(SEMEJA));
+});
+test("Gaple dan Cangkulan: semua punya nota = ya, satu tidak = tidak, bukan pemain ruang itu = tidak", async () => {
+  for (const g of ["gaple", "cangkulan"]) {
+    await db.exec("delete from mk_rooms; delete from kk_cap_log");
+    const v = await sebagai("authenticated", M[0], "select mk_ruang_buat($1, 3, true)", g); await sebagai("authenticated", M[1], "select mk_ruang_masuk($1, $2)", g, v.ruang.kode);
+    await sebagai("authenticated", M[0], "select mk_ruang_komputer($1, true)", v.ruang.id); await sebagai("authenticated", M[0], "select mk_ruang_mulai($1)", v.ruang.id);
+    await nota(M[0]); assert.strictEqual(await semeja(M[0], v.ruang.kode, g), false); await nota(M[1]);
+    for (const i of [0, 1]) assert.strictEqual(await semeja(M[i], v.ruang.kode, g), true, g);
+    await assert.rejects(semeja(M[2], v.ruang.kode, g), /Ruang tidak ditemukan/);
+  }
 });
