@@ -31,3 +31,9 @@ test('booth: tamu 4R ditanya utuh atau dipotong, server tetap menerima paket yan
 test('daftar struk memakai nomor versi yang sama dengan mesinnya (peramban menyimpan berkas 10 menit; daftar lama + mesin baru = frame gagal dimuat)', () => {
   const v = baca('booth/index.html').match(/struk-bingkai\.js\?v=(\d+)/)[1]; assert.ok(baca('booth/struk-bingkai.js').includes(`fetch("struk/daftar.json?v=${v}")`), `daftar.json?v=${v}`)
 })
+test('laju kirim ke printer: bawaan tetap menunggu balasan; hanya halaman uji yang boleh tanpa balasan', async () => {
+  createRequire(import.meta.url)('../booth/cetak.js'); const C = globalThis.BoothCetak, D = Uint8Array.from({ length: 700 }, (_, i) => i & 255)
+  const P = () => { const o = { jalur: [], isi: [], properties: { write: true, writeWithoutResponse: true } }; o.writeValueWithResponse = async p => { o.jalur.push('w'); o.isi.push(...p) }; o.writeValueWithoutResponse = async p => { o.jalur.push('t'); o.isi.push(...p) }; return o }
+  const a = P(), b = P(); await C.kirimKe(a, D); await C.kirimKe(b, D, { tanpaBalas: true, jeda: 1 })
+  assert.deepEqual([...new Set(a.jalur)], ['w']); assert.deepEqual([...new Set(b.jalur)], ['t']); assert.deepEqual(a.isi, [...D]); assert.deepEqual(b.isi, [...D])
+})

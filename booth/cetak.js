@@ -135,7 +135,7 @@ try{const id=localStorage.getItem(KUNCI_ALAT);if(id&&didukung()&&navigator.bluet
    (dengan balasan), itu yang dipakai: tiap potongan ditunggu sampai diterima. */
 const KIRIM={potong:100,jeda:20,tiap:2048,jedaTiap:120};
 const tunggu=ms=>new Promise(ok=>setTimeout(ok,ms));
-async function kirimKe(k,data,atur){const {potong,jeda,tiap,jedaTiap}=Object.assign({},KIRIM,atur),balas=!!k.properties.write;
+async function kirimKe(k,data,atur){const {potong,jeda,tiap,jedaTiap}=Object.assign({},KIRIM,atur),balas=!!k.properties.write&&!(atur&&atur.tanpaBalas&&k.properties.writeWithoutResponse); // tanpaBalas: hanya halaman uji-cetak
   log("kirim",data.length,"byte",balas?"write":"wwr");
   for(let i=0;i<data.length;i+=potong){const p=data.slice(i,i+potong);
     if(balas)await (k.writeValueWithResponse||k.writeValue).call(k,p);
@@ -143,11 +143,11 @@ async function kirimKe(k,data,atur){const {potong,jeda,tiap,jedaTiap}=Object.ass
     if(Math.floor((i+potong)/tiap)>Math.floor(i/tiap))await tunggu(jedaTiap)}}
 // Satu antrean tulis: dua cetakan tidak pernah tercampur di printer yang sama.
 let antre=Promise.resolve();
-function kirim(data){const p=antre.then(()=>kirimSatu(data));antre=p.catch(()=>{});return p}
-async function kirimSatu(data){
+function kirim(data,atur){const p=antre.then(()=>kirimSatu(data,atur));antre=p.catch(()=>{});return p}
+async function kirimSatu(data,atur){
   if(!tulis)await mulai(); // bila belum dimulai di handler klik, Bluefy bisa menolak: pesan jelas tetap keluar
   if(!tulis)throw new Error(PESAN_BLE);
-  try{await kirimKe(tulis,data)}
+  try{await kirimKe(tulis,data,atur)}
   catch(e){log("tulis gagal",e);tulis=null;throw new Error("Printer terputus saat mencetak. Dekatkan HP ke printer lalu coba lagi.")}
   log("selesai kirim")}
 
@@ -194,7 +194,7 @@ async function bagikan(c,nama,tipe="image/png"){const b=await new Promise((ok,no
     <img alt="Gambar struk" style="max-width:100%;background:#fff" src="${u}"><a href="${u}" download="${nama}" style="color:#fff;font:600 16px system-ui;min-height:44px;display:flex;align-items:center">Unduh gambar</a>
     <button type="button" style="min-height:48px;padding:0 24px;font:700 16px system-ui;border-radius:12px;border:0">Tutup</button>`;
   el.querySelector("button").onclick=()=>{el.remove();URL.revokeObjectURL(u)};document.body.appendChild(el);return "tampil"}
-const tersambung=()=>!!tulis;
+const tersambung=()=>!!tulis,cara=()=>tulis?[tulis.properties.write&&"write",tulis.properties.writeWithoutResponse&&"wwr"].filter(Boolean).join("+")+" "+String(tulis.uuid).slice(4,8):"";
 const nama=()=>alat&&alat.name||(()=>{try{return localStorage.getItem(KUNCI_ALAT+".nama")||""}catch(e){return ""}})();
 
 /* ---------- Cetak foto (printer foto 4R / 4x6 inci, AirPrint) ----------
@@ -268,5 +268,5 @@ async function cetakUlang(url,layout,atur={}){
     return bagikan(await gambarStruk(cv,null,"",mm),"struk-tjapduakoi.png")}
   return cetakFoto(cv,layout,"foto-booth-"+layout)}
 
-g.BoothCetak={windows,halamanStruk,cetakDriver,MUTU,raster,escposBit,kepalaNomor,untukAntre,dariBase64,cetakAntre,lepas,tempatQr,KIRIM,kirimKe,cetakUlang,mulai,kirim,log,didukung,sambung,cetak,siapkan,escpos,dither,gambarStruk,bagikan,tersambung,nama,lebar,kertas,aturKertas,KERTAS,lembarFoto,cetakLembar,cetakFoto};
+g.BoothCetak={windows,halamanStruk,cetakDriver,MUTU,raster,escposBit,kepalaNomor,untukAntre,dariBase64,cetakAntre,lepas,tempatQr,KIRIM,kirimKe,cetakUlang,mulai,kirim,log,didukung,sambung,cetak,siapkan,escpos,dither,gambarStruk,bagikan,tersambung,cara,nama,lebar,kertas,aturKertas,KERTAS,lembarFoto,cetakLembar,cetakFoto};
 })(typeof window!=="undefined"?window:globalThis);
