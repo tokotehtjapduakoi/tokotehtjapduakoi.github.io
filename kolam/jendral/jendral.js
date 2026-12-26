@@ -139,7 +139,7 @@
       '<div class="jd-bingkai" id="jd-bingkai"><div class="jd-meja' + (jauh() ? " jd-jauh" : "") + '" id="jd-meja">' + panah + '<ul class="jd-daftar" aria-label="Pemain, berlawanan jarum jam">' + kursi + "</ul>" +
       (s.sisa.length && s.aturan.sisaBertiga === "tertutup" ? '<div class="jd-sisa jd-dibuang"><i aria-hidden="true"></i><span>1 kartu dibuang</span></div>' : s.sisa.length ? '<div class="jd-sisa"><span class="jd-kartu-mini" role="img" aria-label="Kartu sisa, tidak dipakai: ' + namaKartu(s.sisa[0]) + '">' + muka(s.sisa[0]) + "</span><span>Sisa</span></div>" : "") +
       '<div class="jd-tengah" id="jd-tengah" role="img"></div><p class="jd-seru" id="jd-seru" aria-hidden="true"></p></div></div>' +
-      '<div class="jd-sisi" id="jd-sisi"><div class="jd-kabar"><p class="jd-lawan" id="jd-lawan"></p><p class="jd-pesan small" id="jd-pesan"></p></div>' + (jauh() ? '<p class="jd-putus" id="jd-putus" role="status" hidden>Sinyalmu terputus. Sedang menyambung lagi.</p><button type="button" class="btn gold" id="jd-hadir" data-aksi="hadir" hidden>Aku kembali</button>' : "") +
+      '<div class="jd-sisi" id="jd-sisi"><div class="jd-kabar"><p class="jd-lawan" id="jd-lawan"></p><p class="jd-pesan small" id="jd-pesan"></p></div>' + (jauh() ? '<p class="jd-putus" id="jd-putus" role="status" hidden>Sinyalmu terputus. Sedang menyambung lagi.</p><button type="button" class="btn gold" id="jd-hadir" data-aksi="hadir" hidden><b>Aku kembali</b><span class="gm-ket">Komputer sedang menggantikanmu.</span></button>' : "") +
       '<div class="jd-tangan" id="jd-tangan" role="group" aria-label="Kartumu"></div>' +
       '<div class="jd-utama"><button type="button" class="btn ghost" data-aksi="lewat">Lewat</button><button type="button" class="btn gold" data-aksi="keluarkan">Keluarkan</button></div>' + (jauh() ? '<div class="jd-reaksi" id="jd-reaksi" role="group" aria-label="Kirim reaksi">' +
         ON.REAKSI.map(function (t, k) { return '<button type="button" class="btn ghost sm" data-aksi="reaksi" data-n="' + k + '">' + t + "</button>"; }).join("") + "</div>" : "") +
@@ -340,7 +340,7 @@
     kotak.innerHTML = ""; kotak.append(R.el("h2", "", judul), R.el("p", "small muted", ket), ol, lagi, ganti); kotak.hidden = false;
     R.umumkan(judul + ". " + ket);
     if (on && SMJ) SMJ.pesta(kotak);
-    if (menang) { R.rayakan(kotak); hujanKartu(); if (!on) R.juara("jendral", G.level, kotak); } else R.Bunyi.kalah();
+    if (menang) { R.rayakan(kotak); hujanKartu(); if (!on) R.juara("jendral", G.level, kotak); } else R.hibur(kotak);
     lagi.focus({ preventScroll: true }); kotak.scrollIntoView({ block: "center", behavior: gerak() ? "smooth" : "auto" });
   }
   // Momen menang: kartu melayang turun sekali. Mode ringan / kurangi gerakan: tidak ada.
@@ -458,7 +458,7 @@
     });
     if (tampil && s.tembak) id("jd-pesan").dataset.dtk = Math.min(7, d); else delete id("jd-pesan").dataset.dtk;
   }
-  function putus(ya) { var e = id("jd-putus"); if (e) e.hidden = !ya; }
+  function putus(ya) { R.sinyal(id("jd-putus"), ya); }
   function tungguTuan(b) {
     if (G.v.ruang.tuan) return; var t = sesi, tuan = G.v.kursi.filter(function (k) { return k.tuan; })[0]; b.disabled = true; b.textContent = "Menunggu " + (tuan ? tuan.nama : "tuan rumah") + " mengocok lagi";
     setTimeout(function buka() { if (t !== sesi || !G) return; if (!G.v.ruang.tuan && ON.umur() < 46000) return setTimeout(buka, 3000); b.disabled = false; b.textContent = "Main lagi"; }, 3000);

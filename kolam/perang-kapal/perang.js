@@ -455,7 +455,7 @@
       lagi.type = ganti.type = "button"; lagi.dataset.aksi = mode === "jauh" ? "lobi" : "lagi"; ganti.dataset.aksi = "lobi";
       kotak.textContent = ""; kotak.append(R.el("h2", "", judul), R.el("p", "small muted", ket), lagi); if (mode !== "jauh") kotak.append(ganti);
       kotak.hidden = false; elStatus.hidden = true; R.umumkan(judul + ". " + ket);
-      if (menang) { R.rayakan(kotak); kembangApi(); } else if (w) R.Bunyi.kalah();
+      if (menang) { R.rayakan(kotak); kembangApi(); } else if (w) R.hibur(kotak);
       if (menang && mode === "komputer") R.juara(ID, level, kotak);
       lagi.focus({ preventScroll: true }); kotak.scrollIntoView({ block: "nearest", behavior: sepi() ? "auto" : "smooth" });
     });

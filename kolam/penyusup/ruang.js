@@ -45,12 +45,12 @@
       var t = noRuang; if (!V || jalan) return; jalan = true;
       rpc("py_keadaan", { p_ruang: V.ruang.id, p_versi: V.ruang.versi }).then(function (v) { if (t !== noRuang) return; pulih(); if (!v.sama) terima(v); }, function (e) {
         if (t !== noRuang) return;
-        if (e.jenis === "putus") { if (++gagalKe === 2) o.putus(true); } else gagal(kalimat(e));
+        if (e.jenis === "putus") { if (++gagalKe === 2) o.putus(true); } else gagal(kalimat(e), e.jenis);
       }).then(function () { if (t === noRuang) { jalan = false; jadwal(); } });
     }
     function pulih() { if (gagalKe > 1) o.putus(false); gagalKe = 0; }
     function terima(v) {
-      if (v.ruang.status === "batal") return gagal("Ruangnya sudah ditutup, atau kursimu sudah dilepas tuan rumah.");
+      if (v.ruang.status === "batal") return gagal("Ruangnya sudah ditutup, atau kursimu sudah dilepas tuan rumah.", "batal");
       if (V && V.ruang.id === v.ruang.id && v.ruang.versi < V.ruang.versi) return; // jawaban lama yang datang terlambat
       if (!V || V.ruang.versi !== v.ruang.versi) ganti = Date.now();
       V = v; batas = v.main && v.main.sisa_ms != null ? Date.now() + v.main.sisa_ms : 0;
@@ -71,10 +71,10 @@
     g.addEventListener("online", function () { if (V) { clearTimeout(jam); tanya(); } });
 
     /* ---------- layar ruang ---------- */
-    function gagal(teks) {
+    function gagal(teks, jenis, kode) {
       tutup();
-      o.layar('<h2>Main bareng</h2><p id="py-gagal" role="alert"></p><button type="button" class="btn gold" data-ruang="pilih">Buat ruang atau masuk kode lain</button><button type="button" class="btn ghost sm" data-aksi="lobi">Kembali</button>');
-      id("py-gagal").textContent = teks;
+      o.layar(R.kendala("py-gagal", jenis, kode));
+      id("py-gagal").textContent = jenis === "putus" ? "Cek sinyal HP-mu, lalu coba lagi." : teks;
     }
     function layarTamu(kode) {
       if (kode) R.simpan(K_UNDANG, { kode: kode, t: Date.now() });
@@ -87,7 +87,7 @@
       return cek().then(function (h) {
         if (h.belum) return gagal(kalimat({ jenis: "belum" }));
         if (h.tamu) return layarTamu(kode);
-        if (h.pesan || h.putus) return gagal(h.pesan || kalimat({ jenis: "putus" }));
+        if (h.pesan || h.putus) return gagal(h.pesan || kalimat({ jenis: "putus" }), h.pesan ? "" : "putus", kode);
         o.layar('<h2>Main bareng</h2><p>Satu orang membuat ruang, yang lain masuk pakai kodenya. Butuh 5 sampai 15 orang, dan paling seru kalau duduk semeja.</p>' +
           '<button type="button" class="btn gold" data-ruang="buat">Buat ruang</button>' +
           '<form class="py-isian" id="py-masuk" novalidate><label for="py-kode">Kode dari teman</label><input id="py-kode" name="kode" class="txt py-kode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="py-kode-ket">' +
@@ -96,14 +96,14 @@
         if (salah) ketSalah(salah);
       });
     }
-    function ketSalah(teks) { var k = id("py-kode-ket"); if (!k) return R.umumkan(teks); k.textContent = teks; k.classList.add("err"); R.Bunyi.salah(); }
+    function ketSalah(teks) { var k = id("py-kode-ket"); if (!k) return R.umumkan(teks); k.textContent = teks; k.classList.add("err"); R.Bunyi.salah(); R.kodeSalah(id("py-kode")); }
     function buka(fn, a) { return ubah(fn, a).then(function () { R.hapus(K_UNDANG); jagaLayar(); }); }
     function masuk(kode) {
       tutup();
       return masukAkun().then(function (ya) {
         if (!ya) return pilihRuang(kode);
         o.layar(g.Gerak ? g.Gerak.pemuat("Mencari ruang temanmu…", true) : "<p>Mencari ruang temanmu…</p>");
-        return buka("py_ruang_masuk", { p_kode: kode }).catch(function (e) { return e.jenis === "pesan" ? pilihRuang(kode, e.message) : e.jenis === "tamu" ? layarTamu(kode) : gagal(kalimat(e)); });
+        return buka("py_ruang_masuk", { p_kode: kode }).catch(function (e) { return e.jenis === "pesan" ? pilihRuang(kode, e.message) : e.jenis === "tamu" ? layarTamu(kode) : gagal(kalimat(e), e.jenis, kode); });
       });
     }
     function tulis(x, teks) { var e = id(x); if (e && e.textContent !== teks) e.textContent = teks; }
@@ -116,7 +116,7 @@
           '<button type="button" class="btn gold" data-ruang="mulai" hidden>Mulai</button>' +
           '<div id="py-tunggu" hidden>' + (g.Gerak ? g.Gerak.pemuat("Menunggu tuan rumah menekan Mulai…", true) : "Menunggu tuan rumah menekan Mulai…") + "</div>" +
           '<div class="gm-alat"><button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button><button type="button" class="btn ghost sm" data-ruang="keluar">Keluar dari ruang</button></div>', V.ruang.kode);
-        ul = id("py-kursi"); per = id("py-peran"); var e = id("py-kode-besar"); e.textContent = V.ruang.kode; e.setAttribute("aria-label", "Kode ruang " + V.ruang.kode.split("").join(" "));
+        ul = id("py-kursi"); per = id("py-peran"); var e = id("py-kode-besar"); R.kodeBesar(e, V.ruang.kode);
       }
       if (ul.dataset.n && n > +ul.dataset.n) R.Bunyi.bagus();
       ul.dataset.n = n; ul.textContent = "";
@@ -137,7 +137,7 @@
       g.open("https://wa.me/?text=" + encodeURIComponent("Ada penyusup di kedai! Ayo cari bareng. Kode ruangnya " + V.ruang.kode + ". " + u), "_blank", "noopener");
     }
     function salin(b) {
-      var k = V.ruang.kode, jadi = function (ok) { b.textContent = ok ? "Tersalin" : "Ketik saja kodenya"; R.umumkan(ok ? "Kode tersalin." : "Belum bisa menyalin. Kodenya " + k); };
+      var k = V.ruang.kode, jadi = function (ok) { R.tersalin(b, id("py-kode-besar"), ok, k); };
       try { navigator.clipboard.writeText(k).then(function () { jadi(true); }, function () { jadi(false); }); } catch (e) { jadi(false); }
     }
     function keluar() { var r = V && V.ruang.id; tutup(); if (r) rpc("py_ruang_keluar", { p_ruang: r }).catch(function () {}).then(o.lobi); else o.lobi(); }

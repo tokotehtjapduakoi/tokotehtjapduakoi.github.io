@@ -100,6 +100,20 @@ test("menu: sinyal lemah = pesan jelas + Coba lagi (tidak memuat tanpa akhir); p
   await h.context.close();
 });
 
+test("menu: gagal karena sinyal lalu internet kembali = menu muncul sendiri", async () => {
+  const h = await bukaHalaman(browser, server);
+  await h.context.route(/\/menu\/qris\.png$/, (r) => r.fulfill({ contentType: "image/png", body: PNG }));
+  let putus = true;
+  await h.context.route(/\/rpc\/pos_public_order_menu$/, (r) => (putus ? r.abort() : r.continue()));
+  await h.page.goto(server.url + "/menu/");
+  await h.page.getByText("Tidak ada internet, coba lagi").waitFor();
+  putus = false;
+  await h.context.setOffline(true);
+  await h.context.setOffline(false);
+  await h.page.getByRole("button", { name: "Tambah Teh Tarik 14 oz" }).waitFor();
+  await h.context.close();
+});
+
 test("menu: nama menu sangat panjang & nama berisi skrip; huruf besar (layar sempit) & mendatar tetap rapi", async () => {
   await sql.query("insert into pos_items(name, category, sort) values ($1, 'Minuman', 9)", ["TehTarikSuperPanjangTanpaSpasiSamaSekaliUntukUjiTampilan" + "X".repeat(40)]);
   await sql.query("insert into pos_variants(item_id, name, price) select id, 'UkuranJumboRaksasaTanpaSpasi', 30000 from pos_items where sort = 9");

@@ -575,7 +575,7 @@
       if (G.mode === "jauh") { lagi.textContent = "Kembali"; lagi.dataset.aksi = "lobi"; kotak.append(lagi); } else kotak.append(lagi, ganti);
       kotak.hidden = false; elStatus.hidden = true;
       R.umumkan(judul + ". " + kata + ". " + ket);
-      if (!w) R.Bunyi.tik(); else if (manusia) R.rayakan(kotak); else R.Bunyi.kalah(); if (w && manusia && G.mode === "komputer") R.juara("catur", G.level, kotak);
+      if (!w) R.hibur(kotak, true); else if (manusia) R.rayakan(kotak); else R.hibur(kotak); if (w && manusia && G.mode === "komputer") R.juara("catur", G.level, kotak);
       lagi.focus({ preventScroll: true }); kotak.scrollIntoView({ block: "nearest", behavior: R.ringan() ? "auto" : "smooth" });
     });
   }
