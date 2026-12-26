@@ -14,7 +14,7 @@
   }
   function acak() { var b = new Uint8Array(32); crypto.getRandomValues(b); return Array.from(b, function (x) { return x.toString(16).padStart(2, "0"); }).join(""); }
   function sidik(t) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)).then(function (b) { return Array.from(new Uint8Array(b), function (x) { return x.toString(16).padStart(2, "0"); }).join(""); }); }
-  function alamatKembali() { return location.origin + "/kolam/"; } // harus persis sama dengan yang didaftarkan di Google Cloud
+  function alamatKembali() { return location.origin + (location.pathname.indexOf("/dompet/") === 0 ? "/dompet/" : "/kolam/"); } // harus persis sama dengan yang didaftarkan di Google Cloud
   // mode: "masuk" | "sambung"
   function mulai(clientId, mode) {
     var s = { state: acak(), nonce: acak(), mode: mode, cari: location.search, t: Date.now() };

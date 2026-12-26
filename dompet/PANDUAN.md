@@ -56,9 +56,9 @@ Langkah ini membuat tautan konfirmasi di email pendaftaran kembali ke website ka
 
 ## 5. Mulai pakai
 
-1. Kamu: buka website → **Daftar baru** → konfirmasi email → **Masuk** → isi nama panggilan → **Buat dompet**.
+1. Kamu: dompetnya sudah dibuat. Buka website → **Lanjutkan dengan Google**, pakai akun Google dengan email Dompet-mu.
 2. Buka **Atur** dan salin **kode undangan** (6 huruf). Kirim ke istri.
-3. Istri: buka website yang sama → **Daftar baru** dengan emailnya sendiri → **Masuk** → isi nama panggilan → masukkan kode → **Gabung**.
+3. Istri: buka website yang sama → **Lanjutkan dengan Google** pakai akun Google-nya sendiri → isi nama panggilan → masukkan kode → **Gabung**.
 4. Pasang di layar utama HP:
    - **Android (Chrome)**: menu ⋮ → **Tambahkan ke layar utama**.
    - **iPhone (Safari)**: tombol Bagikan → **Tambahkan ke Layar Utama**.

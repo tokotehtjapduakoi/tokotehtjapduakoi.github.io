@@ -195,6 +195,8 @@ nav.tabs button.add{box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--gold)}
 .lap-chart .ax{font:500 10.5px var(--f-mono);fill:var(--muted)}
 .lap-chart .ax.kuat{fill:var(--ink);font-weight:600}
 .lap-chart .grid{stroke:var(--line);stroke-width:1}
+.btn-google{width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;gap:10px;font:inherit;font-weight:600;color:#1f1f1f;background:#fff;border:1px solid #747775;border-radius:14px;cursor:pointer}
+.btn-google:disabled{opacity:.6}
 .lap-chart .garis{fill:none;stroke:var(--c-masuk);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .lap-chart .luas{fill:var(--c-masuk);opacity:.1}
 .lap-chart .impas{stroke:var(--ink);stroke-width:1;stroke-dasharray:5 4;opacity:.75}
@@ -249,6 +251,7 @@ nav.tabs button.add{box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--gold)}
 <script src="config.js"></script>
 <script src="../assets/gerak.js?v=6"></script>
 <script src="../kolam/mfa.js"></script>
+<script src="../kolam/masuk-google.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.0/dist/umd/supabase.js" integrity="sha384-xPW3QHswsICVC2mW6BFNwMbhpLkbZ133fKOhxNx3QGGgAOJfL3O9t8r2aWn1aez6" crossorigin="anonymous"></script>
 <script>
 (function(){
@@ -271,7 +274,7 @@ const isUsaha=(book,cat)=>book==="keluarga"&&/jual[- ]?beli/i.test(cat||"");
 const MODAL="Peralatan"; // dibeli sekali: dipisah dari biaya operasional toko
 const HPP=new Set(["Bahan baku","Cup & kemasan","Gas & es"]),HPP_MAKS=35; // patokan kasar biaya bahan minuman, % omzet // uang toko diambil pemilik: bukan biaya usaha, tidak mengurangi untung toko
 const LAIN=new Set(["Lain-lain","Lain-lain toko","Pemasukan lain"]); // kategori ini wajib ada catatan
-const VERSI="26 Des 2026";
+const VERSI="26 Des 2026 (Google)";
 const ICON={"Makan & dapur":"🍚","Belanja harian":"🛒","Listrik, air & gas":"💡","Pulsa & internet":"📶","Transport & bensin":"⛽","Anak & sekolah":"🎒","Kesehatan":"💊","Cicilan mama":"🏠","Langganan (Claude dll)":"📱","Pribadi":"👕","Sosial & keluarga":"🎁","Lain-lain":"📦","Ambil dari Toko Teh":"🫖","Pemasukan lain":"💰","Omzet harian":"🧾","GoFood / Grab":"🛵","Event & pesanan":"🎪","Bahan baku":"🥛","Cup & kemasan":"🥤","Gas & es":"🧊","Sewa & listrik lokasi":"🏮","Gaji":"👥","Marketing":"📣","Peralatan":"🪑","Lain-lain toko":"📦","Prive/gaji pemilik":"🫴"};
 const BULAN=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
 const HARI=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
@@ -350,13 +353,15 @@ function setPref(k,v){PREF[k]=v;try{localStorage.setItem("dk-pref",JSON.stringif
 applyPref();
 
 /* ---------- start ---------- */
+const CFG=window.DOMPET_CONFIG||{},MG=window.MasukGoogle,adaGoogle=()=>!!(MG&&CFG.GOOGLE_CLIENT_ID);
 async function start(){
-  const cfg=window.DOMPET_CONFIG||{};
+  const cfg=CFG;
   if(!cfg.SUPABASE_URL||!cfg.SUPABASE_ANON_KEY||!window.supabase){
     mount(h("div",{class:"card"},h("h1",{text:"Dompet Koi"}),h("p",{text:"Website ini belum disambungkan ke database. Isi SUPABASE_URL dan SUPABASE_ANON_KEY di file config.js, lalu buka lagi."}),h("p",{class:"muted small",text:"Langkah lengkapnya ada di PANDUAN.md."})));return}
   S.sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{...(window.Gerak?{global:{fetch:Gerak.fetchBatas(20000)}}:{}),auth:{persistSession:true,autoRefreshToken:true}}); // batas waktu jaringan: "Sinyal lemah, coba lagi."
   S.sb.auth.onAuthStateChange((ev,session)=>{if(ev==="SIGNED_OUT"){S.user=null;S.hh=null;stopRealtime();authView()}});
   const {data:{session}}=await S.sb.auth.getSession();
+  if(!session&&adaGoogle()&&MG.hasil)return hasilGoogle(MG.hasil);
   if(!session)return authView();
   S.user=session.user;if(PREF.pin)return lockView();await afterLogin();
 }
@@ -373,6 +378,8 @@ function lockView(){tabsEl.hidden=true;S.locked=true;const pin=h("input",{type:"
     h("button",{type:"button",class:"btn ghost",onclick(){clearPin();S.sb.auth.signOut()}},"Lupa PIN: keluar dan masuk lagi"));setTimeout(()=>pin.focus(),50)}
 async function afterLogin(){
   const {data:tk}=await S.sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if(CFG.HANYA_GOOGLE&&tk&&!(tk.currentAuthenticationMethods||[]).some(m=>(m.method||m)==="oauth")){ // sesi lama dari kata sandi: server sudah menutup datanya
+    await S.sb.auth.signOut({scope:"local"});return authView("Sekarang masuk Dompet lewat Google. Ketuk tombol di bawah, catatanmu tetap sama.")}
   if(tk&&tk.currentLevel==="aal1"&&tk.nextLevel==="aal2")return kodeView();
   const {data,error}=await S.sb.from("members").select("household_id,display_name,households(*)").eq("user_id",S.user.id).limit(1);
   if(error){mount(h("div",{class:"card"},h("p",{text:"Gagal memuat data: "+errMsg(error)}),h("button",{type:"button",class:"btn",onclick(){G.sibuk(this,afterLogin)}},"Coba lagi")));return}
@@ -421,7 +428,21 @@ async function fillDua(box){
       kartu(form)}},"Pasang verifikasi 2 langkah"))}
 
 /* ---------- auth ---------- */
-function authView(){
+// Kembali dari Google (kolam/masuk-google.js). Supabase menyambungkan ke akun lama kalau emailnya sama.
+async function hasilGoogle(h){
+  if(h.galat)return authView("Masuk dengan Google belum berhasil. Coba lagi, ya.");
+  const {data,error}=await S.sb.auth.signInWithIdToken({provider:"google",token:h.token,nonce:h.nonce});
+  if(error)return authView(/signup/i.test((error.code||"")+error.message)?"Akun Google ini tidak terdaftar di Dompet. Pilih akun Google yang biasa kamu pakai.":errMsg(error));
+  S.user=data.user;await afterLogin();if(S.hh)G.centang()}
+function tombolGoogle(teks){
+  // Aplikasi di layar utama iPhone tidak menulis "Safari" di identitasnya, tapi bukan browser di dalam aplikasi lain.
+  if(MG.dalamAplikasi(navigator.userAgent)&&!navigator.standalone)return h("p",{class:"small",text:"Kamu membuka ini di dalam aplikasi lain. Buka menu ⋯ lalu pilih Buka di browser untuk masuk dengan Google."});
+  const w=h("div");w.innerHTML=MG.tombol("google",teks);const b=w.firstChild;
+  b.onclick=async()=>{b.disabled=true;b.lastChild.textContent="Membuka Google…";
+    try{await MG.mulai(CFG.GOOGLE_CLIENT_ID,"masuk")}catch{toast("Google belum bisa dibuka. Coba lagi.");b.disabled=false;b.lastChild.textContent=teks}};
+  return b}
+addEventListener("pageshow",e=>{if(e.persisted&&!S.user&&S.sb)authView()}); // tombol Back dari Google: tombol hidup lagi
+function authView(pesan){
   tabsEl.hidden=true;let mode="masuk";
   const email=h("input",{id:"email",type:"email",autocomplete:"email",inputmode:"email",required:true});
   const pass=h("input",{id:"pass",type:"password",autocomplete:"current-password",minlength:"6",required:true});
@@ -434,7 +455,7 @@ function authView(){
       else{const {data,error}=await S.sb.auth.signUp({email:email.value.trim(),password:pass.value,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
         if(data.session){S.user=data.user;await afterLogin()}else info.textContent="Cek email kamu dan klik tautan konfirmasi dari Supabase, lalu kembali ke sini dan Masuk."}
     }catch(err){info.textContent=errMsg(err);G.goyang(form)}finally{btn.disabled=false}})},
-    h("div",{class:"seg",role:"group","aria-label":"Masuk atau daftar"},segBtns),
+    adaGoogle()?null:h("div",{class:"seg",role:"group","aria-label":"Masuk atau daftar"},segBtns),
     h("label",{for:"email"},"Email",email),h("label",{for:"pass"},"Kata sandi",pass),
     h("label",{class:"row small",style:"color:var(--muted);min-height:44px;cursor:pointer"},h("input",{type:"checkbox",style:"width:20px;height:20px;margin:0",onchange(){pass.type=this.checked?"text":"password"}}),"Lihat kata sandi"),
     btn,info,
@@ -442,7 +463,9 @@ function authView(){
       const {error}=await S.sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});
       info.textContent=error?errMsg(error):"Cek email. Klik tautannya, lalu buat kata sandi baru di menu Atur."}},"Lupa kata sandi"));
   mount(h("div",{class:"brand"},h("img",{src:"icon.svg",alt:""}),h("h1",{text:"Dompet Koi"}),h("button",{type:"button",class:"g-bisu","data-g-bisu":true,"aria-label":"Bunyi"})),
-    h("p",{class:"muted",text:"Catatan uang keluarga dan Toko Teh Tjap Dua Koi. Kamu dan pasangan melihat data yang sama dari HP masing-masing."}),form);
+    h("p",{class:"muted",text:"Catatan uang keluarga dan Toko Teh Tjap Dua Koi. Kamu dan pasangan melihat data yang sama dari HP masing-masing."}),
+    adaGoogle()?h("div",{class:"card"},pesan?h("p",{role:"status",text:pesan}):null,tombolGoogle("Lanjutkan dengan Google"),h("p",{class:"small muted",text:"Pakai akun Google yang biasa kamu pakai untuk Dompet."})):null,
+    !adaGoogle()?form:CFG.HANYA_GOOGLE?null:h("details",null,h("summary",{class:"small",style:"min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline",text:"Masuk pakai kata sandi"}),form));
 }
 
 /* ---------- onboarding ---------- */
@@ -455,6 +478,12 @@ function onboardView(){
   async function run(fn,args){info.textContent="";const {data,error}=await S.sb.rpc(fn,args);if(error){info.textContent=errMsg(error);return}
     if(fn==="join_household"&&!data){info.textContent="Kode undangan tidak ditemukan.";return} // migrasi-2: kode salah = null
     await afterLogin()}
+  if(adaGoogle())return mount(h("h1",{text:"Akun ini belum terhubung"}),
+    h("div",{class:"card"},h("p",null,"Kamu masuk sebagai ",h("b",{style:"overflow-wrap:anywhere",text:S.user.email}),". Akun ini belum punya Dompet."),
+      h("p",{class:"small muted",text:"Sudah pernah memakai Dompet? Berarti kamu memilih akun Google yang lain."}),
+      h("button",{class:"btn",type:"button",onclick:()=>S.sb.auth.signOut()},"Pilih akun Google lain")),
+    h("div",{class:"card"},h("h2",{text:"Baru diajak pasangan?"}),h("label",{for:"nick"},"Nama panggilanmu (terlihat di catatan)",nick),h("label",{for:"code"},"Kode undangan (ada di menu Atur pasanganmu)",code),
+      h("button",{class:"btn ghost",type:"button",onclick(){if(!nick.value.trim())return nick.focus();run("join_household",{p_code:code.value,p_display:nick.value})}},"Gabung")),info);
   mount(h("h1",{text:"Satu langkah lagi"}),
     h("div",{class:"card"},h("label",{for:"nick"},"Nama panggilanmu (terlihat di catatan)",nick)),
     h("div",{class:"card"},h("h2",{text:"Orang pertama: buat dompet keluarga"}),h("label",{for:"hname"},"Nama",hname),
@@ -1251,10 +1280,10 @@ function viewSettings(){
   const beIn="shop_breakeven_daily" in S.hh?h("input",{id:"be",name:"titik-impas",inputmode:"numeric",autocomplete:"off",placeholder:"mis. 347.000",value:S.hh.shop_breakeven_daily?Number(S.hh.shop_breakeven_daily).toLocaleString("id-ID"):"",oninput(){const n=digits(this.value);this.value=n?n.toLocaleString("id-ID"):""}}):null; // kolom baru di migrasi-3
   const fee="ojol_fee_pct" in S.hh?h("input",{id:"fee",inputmode:"decimal",value:String(S.hh.ojol_fee_pct).replace(".",",")}):null; // kolom baru di migrasi-2
   mount(h("h1",{text:"Atur"}),
-    h("div",{class:"card"},h("h2",{text:"Ajak pasangan"}),h("p",{class:"small muted",text:"Pasanganmu daftar di website ini dengan emailnya sendiri, lalu pilih Gabung dan masukkan kode ini."}),codeEl,
+    h("div",{class:"card"},h("h2",{text:"Ajak pasangan"}),h("p",{class:"small muted",text:adaGoogle()?"Pasanganmu buka website ini, ketuk Lanjutkan dengan Google, lalu masukkan kode ini.":"Pasanganmu daftar di website ini dengan emailnya sendiri, lalu pilih Gabung dan masukkan kode ini."}),codeEl,
       h("div",{class:"grid2"},h("button",{type:"button",class:"btn ghost",onclick(){navigator.clipboard?.writeText(S.hh.invite_code).then(()=>toast("Kode disalin.")).catch(()=>toast("Salin manual: "+S.hh.invite_code))}},"Salin kode"),
         h("a",{class:"btn ghost",style:"display:grid;place-items:center;text-decoration:none",target:"_blank",rel:"noopener",
-          href:"https://wa.me/?text="+encodeURIComponent(`Gabung Dompet Koi: buka ${location.origin+location.pathname}, daftar, pilih Gabung, lalu masukkan kode ${S.hh.invite_code}`)},"Kirim lewat WhatsApp")),
+          href:"https://wa.me/?text="+encodeURIComponent(`Gabung Dompet Koi: buka ${location.origin+location.pathname}, ${adaGoogle()?"ketuk Lanjutkan dengan Google":"daftar, pilih Gabung"}, lalu masukkan kode ${S.hh.invite_code}`)},"Kirim lewat WhatsApp")),
       S.role==="penuh"?h("button",{type:"button",class:"btn ghost",async onclick(){const n=prompt("Nama dompet:",S.hh.name||"");if(n==null||!n.trim())return;
         const {error}=await S.sb.from("households").update({name:n.trim()}).eq("id",S.hh.id);if(error)return toast(errMsg(error));await loadAll();toast("Nama dompet diganti.");viewSettings()}},"Ganti nama dompet: "+(S.hh.name||"")):null,
       S.hasRoles?h("div",{style:"display:grid;gap:8px"},h("p",{class:"small muted",text:"Peran: penuh = semua · catat = catat & ubah, tanpa hapus · lihat = baca saja."}),
@@ -1296,12 +1325,13 @@ function viewSettings(){
         for(const t of ["transactions","budgets","categories","accounts","transfers","goals","debts","recurring","insights"]){const {data,error}=await S.sb.from(t).select("*").eq("household_id",S.hh.id);if(!error)out[t]=data}
         const a=h("a",{href:URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:"application/json"})),download:`cadangan-dompet-koi-${today()}.json`});
         a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast(`Cadangan tersimpan: ${(out.transactions||[]).length} catatan.`)}},"Unduh cadangan semua data")),
-    logBox,duaBox,
+    logBox,
     h("div",{class:"card"},h("p",{class:"small muted",text:"Masuk sebagai "+S.user.email+" · Dompet Koi versi "+VERSI}),
-      h("button",{type:"button",class:"btn ghost",async onclick(){const p=prompt("Kata sandi baru (minimal 6 huruf):");if(p==null)return;if(p.length<6)return toast("Minimal 6 huruf.");
+      CFG.HANYA_GOOGLE?null:h("button",{type:"button",class:"btn ghost",async onclick(){const p=prompt("Kata sandi baru (minimal 6 huruf):");if(p==null)return;if(p.length<6)return toast("Minimal 6 huruf.");
         const {error}=await S.sb.auth.updateUser({password:p});toast(error?errMsg(error):"Kata sandi diganti.")}},"Ganti kata sandi"),
       h("button",{type:"button",class:"btn ghost",onclick(){if(this.dataset.ok)return S.sb.auth.signOut();this.dataset.ok=1;this.textContent="Tekan lagi untuk keluar"}},"Keluar"),
-      h("button",{type:"button",class:"btn danger",onclick(){if(this.dataset.ok)return S.sb.auth.signOut({scope:"global"});this.dataset.ok=1;this.textContent="Tekan lagi: keluar di semua HP"}},"Keluar dari semua HP")));
+      h("button",{type:"button",class:"btn danger",onclick(){if(this.dataset.ok)return S.sb.auth.signOut({scope:"global"});this.dataset.ok=1;this.textContent="Tekan lagi: keluar di semua HP"}},"Keluar dari semua HP")),
+    h("details",null,h("summary",{class:"small muted",style:"min-height:44px;display:flex;align-items:center;cursor:pointer",text:"Pilihan keamanan tambahan"}),duaBox));
   fillLog(logBox);fillDua(duaBox);
 }
 async function fillLog(box){
