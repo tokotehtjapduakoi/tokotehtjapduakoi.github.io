@@ -138,6 +138,7 @@ test("logout ditolak saat antrean ada", async () => {
   await internet(context, false);
   await jualQris(page);
   await page.getByText("Tersimpan di HP, akan terkirim otomatis").waitFor();
+  await page.locator("#alat summary").click();
   await page.getByRole("button", { name: "Keluar" }).click();
   await page.getByText("Masih ada 1 nota belum terkirim. Sambungkan internet dulu.").waitFor();
   assert.equal(await page.getByRole("button", { name: "Masuk" }).count(), 0);
@@ -179,6 +180,7 @@ test("nota ditolak tidak menahan antrean dan tidak menahan logout", async () => 
   await bilah(page).getByText(/ID nota tidak valid/).waitFor();
   assert.equal(await bilah(page).getByRole("link", { name: "Laporkan ke pemilik" }).count(), 2);
   assert.deepEqual(await page.evaluate(async () => [await Antrean.jumlah(), await Antrean.jumlahError()]), [0, 2]);
+  await page.locator("#alat summary").click();
   await page.getByRole("button", { name: "Keluar" }).click();
   await page.getByRole("button", { name: "Masuk" }).waitFor();
   assert.equal(await page.evaluate(() => Antrean.jumlahError()), 2, "nota error tetap tersimpan setelah logout");
@@ -198,6 +200,7 @@ test("nota kasir lain tidak dikirim dan tidak menahan logout", async () => {
   const sisa = await page.evaluate(() => Antrean.daftar().then((a) => a.map((it) => [it.uid, it.error || null])));
   assert.deepEqual(sisa, [[lain, null]], "nota kasir lain tidak dicoba");
   assert.equal(await bilah(page).getByText(/nota menunggu$/).count(), 0, "bukan nota kasir ini");
+  await page.locator("#alat summary").click();
   await page.getByRole("button", { name: "Keluar" }).click();
   await page.getByRole("button", { name: "Masuk" }).waitFor();
   await context.close();

@@ -8,10 +8,11 @@ for(const [j,id,en] of [["pos","Pos Kolam","Pond Post"],["jen","Kopitiam 98","Ko
 const URUT=Object.keys(DESAIN);let D=null,janji=null;const gambar={};
 const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>D=d).catch(e=>{janji=null;throw e}));
 const muatGambar=n=>gambar[n]||(gambar[n]=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>{delete gambar[n];no(new Error("Gambar struk gagal dimuat"))};i.src="struk/"+n+".webp"}));
-const kunci=(j,arah,mm)=>`${j}-${arah==="h"?"h":"v"}-${mm===58?58:80}`;
-const ada=j=>!!DESAIN[j],untuk=n=>URUT.filter(j=>DESAIN[j][2]===n),jumlah=()=>[...new Set(URUT.map(j=>DESAIN[j][2]))].sort((a,b)=>a-b),siap=()=>!!D;
+/* mm = kertas: 58/80 = struk; "4r" = lembar 10x15 utuh, "st" = strip 5x15 (dicetak kembar dua di satu lembar 10x15). Kertas foto hanya punya gambar berwarna. */
+const FOTO=["4r","st"],kunci=(j,arah,mm)=>`${j}-${arah==="h"?"h":"v"}-${mm===58||FOTO.includes(mm)?mm:80}`;
+const ada=j=>!!DESAIN[j],untuk=(n,mm)=>URUT.filter(j=>DESAIN[j][2]===n&&(!FOTO.includes(mm)||/\d$/.test(j)&&(mm!=="st"||n>1))),jumlah=mm=>[...new Set(URUT.map(j=>DESAIN[j][2]))].filter(n=>untuk(n,mm).length).sort((a,b)=>a-b),siap=()=>!!D;
 // Dipanggil sebelum sesi foto: sinyal putus setelah ini tidak mengganggu tamu.
-async function siapkan(j,arah,mm){await muatDaftar();if(g.BoothLukisan&&g.BoothLukisan.aktif(j))await g.BoothLukisan.muat();const k=kunci(j,arah,mm),[w,c]=await Promise.all([muatGambar(k+"-w"),muatGambar(k+"-c")]);
+async function siapkan(j,arah,mm){await muatDaftar();if(g.BoothLukisan&&g.BoothLukisan.aktif(j))await g.BoothLukisan.muat();const k=kunci(j,arah,mm),[w,c]=await Promise.all([muatGambar(k+"-w"),FOTO.includes(mm)?null:muatGambar(k+"-c")]);
   const huruf=[...new Set([...D[k+"-w"].teks.map(t=>t.f),"700 20px Oswald","600 20px Oswald",'400 20px "Kaushan Script"'])];await Promise.all(huruf.map(f=>document.fonts.load(f,"0129").catch(()=>{})));return {k,w,c}}
 const jadi={};const pakai=async(j,a,mm)=>jadi[kunci(j,a,mm)]=await siapkan(j,a,mm);
 function tata(j,arah,mm){const m=D&&D[kunci(j,arah,mm)+"-w"];if(!m)return null;return{w:m.w,h:m.h,shots:m.foto.length,margin:0,slots:m.foto.map(f=>({x:f.x-f.w/2,y:f.y-f.h/2,w:f.w,h:f.h,r:f.r}))}}
@@ -41,7 +42,7 @@ function skalaTajam(L,shots,min=2){const m=Math.max(0,...L.slots.map((s,i)=>{con
 /* o = opsi rangkai() + struk:{jenis,arah,mm,benih}. gambarSlot = pelukis foto milik komposisi.js (filter, cermin, rapikan). */
 function rangkai(o,gambarSlot,kanvas){
   const st=o.struk,P=jadi[kunci(st.jenis,st.arah,st.mm)];if(!P)throw new Error("Struk belum siap");
-  const cetak=!!o.cetak,m=D[P.k+(cetak?"-c":"-w")],sk=(cetak||o.ringan?1:o.penuh?skalaTajam(tata(st.jenis,st.arah,st.mm),o.shots):2)*(o.skala||1),cv=kanvas(m.w*sk,m.h*sk),x=cv.getContext("2d");x.scale(sk,sk);
+  const cetak=!!o.cetak&&!!P.c,m=D[P.k+(cetak?"-c":"-w")],sk=(cetak||o.ringan?1:o.penuh?skalaTajam(tata(st.jenis,st.arah,st.mm),o.shots):2)*(o.skala||1),cv=kanvas(m.w*sk,m.h*sk),x=cv.getContext("2d");x.scale(sk,sk);
   if(!o.dasar){x.fillStyle="#fff";x.fillRect(0,0,m.w,m.h)}
   if(!o.dasar)m.foto.forEach((f,i)=>{const n=o.shots[i]?i:-1;x.save();x.translate(f.x,f.y);x.rotate(f.r);const s={x:-f.w/2-1,y:-f.h/2-1,w:f.w+2,h:f.h+2};
     if(n<0){x.fillStyle=cetak?"#999":"#2F7A55";x.fillRect(s.x,s.y,s.w,s.h)}else gambarSlot(x,o,{filter:cetak?"mono":((o.atur&&o.atur.filter)||"none")},s,i,sk);if(i===slotLabel(m.foto))label(x,o,{x:-f.w/2,y:-f.h/2,w:f.w,h:f.h});x.restore()});
@@ -52,6 +53,6 @@ function rangkai(o,gambarSlot,kanvas){
   if(g.qrcode){const q=g.qrcode(0,"L");q.addData(o.kolamUrl||"https://koi.dkandco.id/kolam/");q.make();const n=q.getModuleCount(),u=Math.floor(m.qr.s*sk/n)/sk,d=(m.qr.s-u*n)/2,bulat=v=>Math.round(v*sk)/sk,qx=bulat(m.qr.x+d),qy=bulat(m.qr.y+d); /* titik utuh: posisi setengah titik membuat QR kabur di printer thermal */ x.fillStyle="#fff";x.fillRect(m.qr.x,m.qr.y,m.qr.s,m.qr.s);x.fillStyle="#000";
     for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(qx+c*u,qy+r*u,u,u)}
   return cv}
-g.StrukBingkai={untuk,jumlah,skalaTajam,DESAIN,URUT,ada,siap,muatDaftar,pakai,tata,rangkai,isiTeks,label,slotLabel};
+g.StrukBingkai={FOTO,untuk,jumlah,skalaTajam,DESAIN,URUT,ada,siap,muatDaftar,pakai,tata,rangkai,isiTeks,label,slotLabel};
 if(typeof module!=="undefined"&&module.exports)module.exports=g.StrukBingkai;
 })(typeof window!=="undefined"?window:globalThis);

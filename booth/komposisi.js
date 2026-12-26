@@ -402,6 +402,7 @@ function tiket(o){
 const strukApaPun=o=>{const B=g.StrukBingkai;return B&&o.struk&&B.ada(o.struk.jenis)?B.rangkai(o,gambarSlot,kanvas):struk(o)};
 function rangkai(o){
   if(I.MEREK!=="koi")return rangkaiAcara(o);
+  if(o.struk&&g.StrukBingkai&&g.StrukBingkai.FOTO.includes(o.struk.mm))return g.StrukBingkai.rangkai(o,gambarSlot,kanvas); // strip dan 4R berbingkai
   if(o.layout==="receipt")return strukApaPun(o);
   if(o.layout==="poster")return poster(o);
   if(o.layout==="tiket")return tiket(o);

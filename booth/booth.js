@@ -47,7 +47,7 @@ const S={jepret:null,ukuran:null,flash:null,tercetak:false,sisaCetak:0,tiketCeta
   layout:null,tema:null,overlay:null,sesi:null,shots:[],klip:[],motion:null,motionMime:null,
   atur:{filter:null,brightness:1,contrast:1,saturation:1},teks:"",tglFoto:false,setuju:false,izin:{tv:false,ig:false},produk:null,sesiUntuk:null,
   hasil:null,fotoUrl:null,videoUrl:null,tambah:false,jalan:false,hadap:"user",giliran:0,muka:[],cermin:[],motionCermin:false,
-  struk:"kop",arah:"v",strukMm:80};
+  struk:"kop",arah:"v",strukMm:80,kertas:"struk"};
 // Cermin hanya untuk kamera depan (seperti kaca); kamera belakang tidak pernah dibalik.
 const cerminAktif=()=>S.hadap==="user"&&st().mirror!==false;
 let logo=null,diamSejak=Date.now(),hasilSampai=0;
@@ -60,18 +60,19 @@ const IZIN={id:{tanya:"Kami minta izin share wajah kakak yang cantik dan ganteng
   en:{tanya:"May we share your lovely faces on our platforms?",tv:"Yes, on the caravan TV",ig:"Yes, on IG @tokoteh.tjapduakoi"}};
 const tz=k=>(IZIN[S.lang]||IZIN.id)[k];
 /* Alur baru (pemilik 23 Des): katalog + harga -> bayar -> bentuk struk -> frame -> foto -> ulang yang kurang suka -> tulisan & tanggal. */
-const ALUR={id:{arah:"Struknya mau bentuk apa?",arahIsi:"Ketuk salah satu.",v:"Memanjang ke bawah",h:"Memanjang ke samping",jepret:"Mau berapa kali jepret?",jepretIsi:"Semua jepretannya masuk ke frame kalian.",kali:n=>n+" kali",nFrame:n=>`${n} pilihan frame`,frame:"Pilih frame-nya",frameIsi:"Geser ke samping, lalu ketuk yang kalian suka.",frameKetuk:"Ketuk yang kalian suka.",kiri:"Geser ke kiri",kanan:"Geser ke kanan",
-    qrJalan:"Fotonya lagi dikirim. QR-nya sebentar lagi muncul di sini.",qrGagal:"Sinyalnya putus. Jangan ditutup dulu, fotonya belum terkirim.",qrLagi:"Kirim lagi",qrJadi:"QR sudah siap",antreFoto:"Fotonya dikirim dulu, habis itu langsung dicetak.",kameraIzinWin:"Kameranya belum diizinkan. Panggil kru ya.",cetakDriver:"Struknya lagi keluar dari printer. Belum keluar? Panggil kru ya.",puas:"Udah suka fotonya?",puasUlang:"Ulang",puasYa:"Udah puas",puasSisa:n=>`Lanjut sendiri dalam ${n} detik`,semua:"Foto ulang semua",tulis:"Tambah tulisan & tanggal",tulisan:"Tulisan di foto (boleh kosong)",contohTulis:"Ngeteh bareng Rani",tgl:"Pakai tanggal hari ini",pakai:"Pakai yang ini",lain:"Lihat yang lain",voucher:"Vouchernya mau jadi apa?",voucherIsi:"Dua-duanya gratis. Ketuk salah satu.",strukBiasa:"Struk biasa",flashOn:"Flash nyala",flashOff:"Flash mati",antreKirim:"Sebentar, struk kalian lagi masuk antrean…",antreTunggu:n=>n>0?`${n} lagi sebelum kalian.`:"Sebentar lagi giliran kalian.",antreNomor:"Nomor kalian",antrePrinter:n=>`Printer nomor ${n}.`,antreSiap:"Kru kami lagi menyiapkan printernya.",antreJalan:"Lagi dicetak sekarang.",antreJadi:"Sudah jadi. Ambil di meja cetak, ya.",antreBatal:"Cetakan ini dibatalkan. Tanya kru kami, ya.",antreGagal:"Struknya belum masuk antrean. Ketuk tombol cetak sekali lagi.",tc:"Tambah cetak",tcTanya:"Mau tambah cetak?",tcIsi:rp=>`${rp} per lembar, fotonya sama persis.`,tcSekali:rp=>`Sekali bayar ${rp}, bebas mau berapa lembar sampai 8. Pilih sekarang, ya.`,tcKurang:"Kurangi lembar",tcTambah:"Tambah lembar",tcNanti:"Nggak dulu",tcBayar:rp=>`Bayar ${rp}`,tcOk:"Sudah tercetak. Mau lagi buat teman?",tcCetak:n=>`Cetak ${n} lembar`,tcLunas:"Sudah lunas. Ketuk tombol cetak, ya.",tcTolak:"Pembayarannya belum bisa diterima. Tanya kasir, ya.",tcGagal:"Belum tersambung. Coba lagi, ya.",ukuran:"Ukuran struk",uk58:"Kecil",uk80:"Besar",lebar:n=>`lebar ${n} cm`,mulai:"mulai ",email:"Kirim ke email",emailJudul:"Kirim foto ke email",emailIsi:"Buat jaga-jaga kalau QR-nya hilang. Alamatnya cuma dipakai buat kirim foto ini.",emailLampir:"Sudah terkirim, berkas fotonya ikut terlampir. Cek kotak masuk, atau folder spam.",emailAlamat:"Alamat email",emailKirim:"Kirim",emailTutup:"Tutup",emailTebak:"Maksudnya",emailJalan:"Fotonya lagi dikirim, bisa sampai 1 menit",emailRagu:"Fotonya mungkin sudah terkirim. Cek kotak masuk atau folder spam 2 menit lagi. Belum ada? Pakai QR-nya, fotonya sama.",emailOk:"Sudah terkirim. Cek kotak masuk, atau folder spam.",emailSalah:"Alamat emailnya belum benar. Contoh: nama@gmail.com",emailBatas:"Foto ini sudah beberapa kali dikirim. Pakai QR-nya, atau panggil kru.",emailGagal:"Belum terkirim. Coba lagi, atau pakai QR-nya.",strukCetak:"Struk cetak",strukHidup:"Struk Hidup",hidupSiap:"Menyiapkan video kalian",tambah:"Tambah Struk Hidup",lanjutRp:rp=>"Lanjut, "+rp,
-    keluar:"Keluar",yakin:"Keluar tanpa menyimpan foto?",yakinIsi:"Foto kalian akan dihapus. Kode tiketnya masih bisa dipakai lagi.",tiketLama:"Tiket ini untuk cetak foto, dan mesinnya belum ada di sini. Tolong panggil kru, ya.",tetap:"Tidak jadi",ya:"Ya, keluar",
+const ALUR={id:{jenisKertas:"Mau dicetak di apa?",kStruk:"Struk",kSt:"Strip foto",kStIsi:"dapat 2 strip",k4r:"Foto 4R",k4rIsi:"10 x 15 cm",judulSt:"Dua strip kembar",isiSt:"Satu lembar kertas foto, dipotong jadi dua. Bisa dibagi berdua.",judul4r:"Satu lembar penuh",isi4r:"Kertas foto 10 x 15 cm, pas buat dipajang.",hidupFoto:"Foto Hidup",hidupFotoIkut:"Sudah termasuk",hidupFotoIsi:"Foto kalian jadi video bergerak 15 detik, pas buat Story.",fotoCetak:"Foto cetak",arahFoto:"Fotonya mau bentuk apa?",arah:"Struknya mau bentuk apa?",arahIsi:"Ketuk salah satu.",v:"Memanjang ke bawah",h:"Memanjang ke samping",jepret:"Mau berapa kali jepret?",jepretIsi:"Semua jepretannya masuk ke frame kalian.",kali:n=>n+" kali",nFrame:n=>`${n} pilihan frame`,frame:"Pilih frame-nya",frameIsi:"Geser ke samping, lalu ketuk yang kalian suka.",frameKetuk:"Ketuk yang kalian suka.",kiri:"Geser ke kiri",kanan:"Geser ke kanan",
+    qrJalan:"Fotonya lagi dikirim. QR-nya sebentar lagi muncul di sini.",qrGagal:"Sinyalnya putus. Jangan ditutup dulu, fotonya belum terkirim.",qrLagi:"Kirim lagi",qrJadi:"QR sudah siap",antreFoto:"Fotonya dikirim dulu, habis itu langsung dicetak.",kameraIzinWin:"Kameranya belum diizinkan. Panggil kru ya.",cetakDriver:"Struknya lagi keluar dari printer. Belum keluar? Panggil kru ya.",puas:"Udah suka fotonya?",puasUlang:"Ulang",puasYa:"Udah puas",puasSisa:n=>`Lanjut sendiri dalam ${n} detik`,semua:"Foto ulang semua",tulis:"Tambah tulisan & tanggal",tulisan:"Tulisan di foto (boleh kosong)",contohTulis:"Ngeteh bareng Rani",tgl:"Pakai tanggal hari ini",pakai:"Pakai yang ini",lain:"Lihat yang lain",voucher:"Vouchernya mau jadi apa?",voucherIsi:"Dua-duanya gratis. Ketuk salah satu.",strukBiasa:"Struk biasa",flashOn:"Flash nyala",flashOff:"Flash mati",antreKirim:"Sebentar, cetakan kalian lagi masuk antrean…",antreTunggu:n=>n>0?`${n} lagi sebelum kalian.`:"Sebentar lagi giliran kalian.",antreNomor:"Nomor kalian",antrePrinter:n=>`Printer nomor ${n}.`,antreSiap:"Kru kami lagi menyiapkan printernya.",antreJalan:"Lagi dicetak sekarang.",antreJadi:"Sudah jadi. Ambil di meja cetak, ya.",antreBatal:"Cetakan ini dibatalkan. Tanya kru kami, ya.",antreGagal:"Cetakannya belum masuk antrean. Ketuk tombol cetak sekali lagi.",tc:"Tambah cetak",tcTanya:"Mau tambah cetak?",tcIsi:rp=>`${rp} per lembar, fotonya sama persis.`,tcSekali:rp=>`Sekali bayar ${rp}, bebas mau berapa lembar sampai 8. Pilih sekarang, ya.`,tcKurang:"Kurangi lembar",tcTambah:"Tambah lembar",tcNanti:"Nggak dulu",tcBayar:rp=>`Bayar ${rp}`,tcOk:"Sudah tercetak. Mau lagi buat teman?",tcCetak:n=>`Cetak ${n} lembar`,tcLunas:"Sudah lunas. Ketuk tombol cetak, ya.",tcTolak:"Pembayarannya belum bisa diterima. Tanya kasir, ya.",tcGagal:"Belum tersambung. Coba lagi, ya.",ukuran:"Ukuran struk",uk58:"Kecil",uk80:"Besar",lebar:n=>`lebar ${n} cm`,mulai:"mulai ",email:"Kirim ke email",emailJudul:"Kirim foto ke email",emailIsi:"Buat jaga-jaga kalau QR-nya hilang. Alamatnya cuma dipakai buat kirim foto ini.",emailLampir:"Sudah terkirim, berkas fotonya ikut terlampir. Cek kotak masuk, atau folder spam.",emailAlamat:"Alamat email",emailKirim:"Kirim",emailTutup:"Tutup",emailTebak:"Maksudnya",emailJalan:"Fotonya lagi dikirim, bisa sampai 1 menit",emailRagu:"Fotonya mungkin sudah terkirim. Cek kotak masuk atau folder spam 2 menit lagi. Belum ada? Pakai QR-nya, fotonya sama.",emailOk:"Sudah terkirim. Cek kotak masuk, atau folder spam.",emailSalah:"Alamat emailnya belum benar. Contoh: nama@gmail.com",emailBatas:"Foto ini sudah beberapa kali dikirim. Pakai QR-nya, atau panggil kru.",emailGagal:"Belum terkirim. Coba lagi, atau pakai QR-nya.",strukCetak:"Struk cetak",strukHidup:"Struk Hidup",hidupSiap:"Menyiapkan video kalian",tambah:"Tambah Struk Hidup",lanjutRp:rp=>"Lanjut, "+rp,
+    keluar:"Keluar",yakin:"Keluar tanpa menyimpan foto?",yakinIsi:"Foto kalian akan dihapus. Kode tiketnya masih bisa dipakai lagi.",tiketLama:"Tiket ini belum bisa dipakai di sini. Tolong panggil kru, ya.",tetap:"Tidak jadi",ya:"Ya, keluar",
     harga:"Pilih dulu, bayarnya di langkah berikutnya.",bayar:rp=>"Bayar QRIS "+rp,receipt:"Foto kalian dicetak jadi struk. Versi berwarnanya masuk ke HP.",hidup:"Struk cetak, ditambah video bergerak buat Story.",tambahIsi:"Foto kalian jadi video bergerak 15 detik, pas buat Story."},
-  en:{arah:"What shape would you like?",arahIsi:"Tap one.",v:"Long and tall",h:"Long and wide",jepret:"How many shots?",jepretIsi:"Every shot goes into your frame.",kali:n=>n+(n===1?" shot":" shots"),nFrame:n=>`${n} frames to choose from`,frame:"Pick your frame",frameIsi:"Swipe sideways, then tap the one you like.",frameKetuk:"Tap the one you like.",kiri:"Scroll left",kanan:"Scroll right",
-    qrJalan:"Sending your photo. The QR will show up here soon.",qrGagal:"The signal dropped. Please don't close this yet, your photo hasn't been sent.",qrLagi:"Send again",qrJadi:"The QR is ready",antreFoto:"Sending your photo first, then it prints.",kameraIzinWin:"The camera is not allowed yet. Please call our crew.",cetakDriver:"Your receipt is coming out of the printer. Nothing yet? Please call our crew.",puas:"Happy with this one?",puasUlang:"Retake",puasYa:"Keep it",puasSisa:n=>`Continues by itself in ${n} seconds`,semua:"Retake all",tulis:"Add text & date",tulisan:"Text on the photo (optional)",contohTulis:"Tea with Rani",tgl:"Add today's date",pakai:"Use this one",lain:"See the others",voucher:"What would you like for your voucher?",voucherIsi:"Both are free. Tap one.",strukBiasa:"Regular receipt",flashOn:"Flash on",flashOff:"Flash off",antreKirim:"One moment, adding your receipt to the queue…",antreTunggu:n=>n>0?`${n} ahead of you.`:"You're up next.",antreNomor:"Your number",antrePrinter:n=>`Printer number ${n}.`,antreSiap:"Our crew is getting the printer ready.",antreJalan:"Printing now.",antreJadi:"It's ready. Pick it up at the print desk.",antreBatal:"This print was cancelled. Please ask our crew.",antreGagal:"Your receipt isn't in the queue yet. Tap print again.",tc:"Extra prints",tcTanya:"Want extra prints?",tcIsi:rp=>`${rp} each, exactly the same photo.`,tcSekali:rp=>`Pay ${rp} once and choose up to 8 copies. Pick the number now.`,tcKurang:"Fewer copies",tcTambah:"More copies",tcNanti:"Not now",tcBayar:rp=>`Pay ${rp}`,tcOk:"Printed. More for your friends?",tcCetak:n=>`Print ${n}`,tcLunas:"Paid. Tap the print button.",tcTolak:"The payment was not accepted. Please ask the cashier.",tcGagal:"No connection. Please try again.",ukuran:"Receipt size",uk58:"Small",uk80:"Large",lebar:n=>`${n} cm wide`,mulai:"from ",email:"Send to email",emailJudul:"Send the photos to email",emailIsi:"Handy if you lose the QR. We only use the address to send this photo.",emailLampir:"Sent, with the photo file attached. Check your inbox or spam folder.",emailAlamat:"Email address",emailKirim:"Send",emailTutup:"Close",emailTebak:"Did you mean",emailJalan:"Sending your photo, this can take up to a minute",emailRagu:"Your photo may already be on its way. Check your inbox or spam folder in 2 minutes. Nothing there? Use the QR, it is the same photo.",emailOk:"Sent. Check your inbox or spam folder.",emailSalah:"That address does not look right. Example: name@gmail.com",emailBatas:"These photos have been sent a few times already. Use the QR, or call our crew.",emailGagal:"Not sent yet. Try again, or use the QR.",strukCetak:"Printed receipt",strukHidup:"Living Receipt",hidupSiap:"Getting your video ready",tambah:"Add Living Receipt",lanjutRp:rp=>"Continue, "+rp,
-    keluar:"Leave",yakin:"Leave without saving?",yakinIsi:"Your photos will be deleted. Your ticket code can still be used.",tiketLama:"This ticket is for photo paper prints, which are not available here yet. Please call our crew.",tetap:"Stay",ya:"Yes, leave",
+  en:{jenisKertas:"What should we print on?",kStruk:"Receipt",kSt:"Photo strips",kStIsi:"you get 2 strips",k4r:"4R photo",k4rIsi:"10 x 15 cm",judulSt:"Two matching strips",isiSt:"One sheet of photo paper, cut in two. One for each of you.",judul4r:"One full sheet",isi4r:"10 x 15 cm photo paper, ready to display.",hidupFoto:"Living Photo",hidupFotoIkut:"Included",hidupFotoIsi:"Your photos become a 15-second moving video for your Story.",fotoCetak:"Printed photo",arahFoto:"What shape should your photo be?",arah:"What shape would you like?",arahIsi:"Tap one.",v:"Long and tall",h:"Long and wide",jepret:"How many shots?",jepretIsi:"Every shot goes into your frame.",kali:n=>n+(n===1?" shot":" shots"),nFrame:n=>`${n} frames to choose from`,frame:"Pick your frame",frameIsi:"Swipe sideways, then tap the one you like.",frameKetuk:"Tap the one you like.",kiri:"Scroll left",kanan:"Scroll right",
+    qrJalan:"Sending your photo. The QR will show up here soon.",qrGagal:"The signal dropped. Please don't close this yet, your photo hasn't been sent.",qrLagi:"Send again",qrJadi:"The QR is ready",antreFoto:"Sending your photo first, then it prints.",kameraIzinWin:"The camera is not allowed yet. Please call our crew.",cetakDriver:"Your receipt is coming out of the printer. Nothing yet? Please call our crew.",puas:"Happy with this one?",puasUlang:"Retake",puasYa:"Keep it",puasSisa:n=>`Continues by itself in ${n} seconds`,semua:"Retake all",tulis:"Add text & date",tulisan:"Text on the photo (optional)",contohTulis:"Tea with Rani",tgl:"Add today's date",pakai:"Use this one",lain:"See the others",voucher:"What would you like for your voucher?",voucherIsi:"Both are free. Tap one.",strukBiasa:"Regular receipt",flashOn:"Flash on",flashOff:"Flash off",antreKirim:"One moment, adding your print to the queue…",antreTunggu:n=>n>0?`${n} ahead of you.`:"You're up next.",antreNomor:"Your number",antrePrinter:n=>`Printer number ${n}.`,antreSiap:"Our crew is getting the printer ready.",antreJalan:"Printing now.",antreJadi:"It's ready. Pick it up at the print desk.",antreBatal:"This print was cancelled. Please ask our crew.",antreGagal:"Your print isn't in the queue yet. Tap print again.",tc:"Extra prints",tcTanya:"Want extra prints?",tcIsi:rp=>`${rp} each, exactly the same photo.`,tcSekali:rp=>`Pay ${rp} once and choose up to 8 copies. Pick the number now.`,tcKurang:"Fewer copies",tcTambah:"More copies",tcNanti:"Not now",tcBayar:rp=>`Pay ${rp}`,tcOk:"Printed. More for your friends?",tcCetak:n=>`Print ${n}`,tcLunas:"Paid. Tap the print button.",tcTolak:"The payment was not accepted. Please ask the cashier.",tcGagal:"No connection. Please try again.",ukuran:"Receipt size",uk58:"Small",uk80:"Large",lebar:n=>`${n} cm wide`,mulai:"from ",email:"Send to email",emailJudul:"Send the photos to email",emailIsi:"Handy if you lose the QR. We only use the address to send this photo.",emailLampir:"Sent, with the photo file attached. Check your inbox or spam folder.",emailAlamat:"Email address",emailKirim:"Send",emailTutup:"Close",emailTebak:"Did you mean",emailJalan:"Sending your photo, this can take up to a minute",emailRagu:"Your photo may already be on its way. Check your inbox or spam folder in 2 minutes. Nothing there? Use the QR, it is the same photo.",emailOk:"Sent. Check your inbox or spam folder.",emailSalah:"That address does not look right. Example: name@gmail.com",emailBatas:"These photos have been sent a few times already. Use the QR, or call our crew.",emailGagal:"Not sent yet. Try again, or use the QR.",strukCetak:"Printed receipt",strukHidup:"Living Receipt",hidupSiap:"Getting your video ready",tambah:"Add Living Receipt",lanjutRp:rp=>"Continue, "+rp,
+    keluar:"Leave",yakin:"Leave without saving?",yakinIsi:"Your photos will be deleted. Your ticket code can still be used.",tiketLama:"This ticket can't be used here yet. Please call our crew.",tetap:"Stay",ya:"Yes, leave",
     harga:"Pick one first. You pay on the next step.",bayar:rp=>"Pay QRIS "+rp,receipt:"Your photo printed as a receipt, with a colour copy on your phone.",hidup:"The printed receipt plus a moving video for your Story.",tambahIsi:"Your photos become a 15-second moving video for your Story."}};
 const ta=k=>(ALUR[S.lang]||ALUR.id)[k];
 // Struk Hidup = tambahan di atas struk biasa (pemilik 23 Des: "anggap kayak addon"). Hanya bila tepat satu paket biasa dan satu paket Struk Hidup dijual.
-const paketTambah=(mm=ukuranKini())=>{const p=produkSini().filter(x=>!mm||mmPaket(x.layouts)===mm),h=p.filter(x=>jenisProduk(x)==="hidup"),d=p.filter(x=>jenisProduk(x)!=="hidup");return h.length===1&&d.length===1&&h[0].price>d[0].price?{dasar:d[0],hidup:h[0]}:null};
-const contohStruk=j=>`<span class="contoh" aria-hidden="true">${(j==="hidup"?["pes","luk","kon"]:["kar","kop","kal"]).map(x=>`<img src="struk/${x}-v-kecil.webp" alt="">`).join("")}</span>`;
+const paketTambah=(mm=ukuranKini())=>{const p=produkStruk().filter(x=>!mm||mmPaket(x.layouts)===mm),h=p.filter(x=>jenisProduk(x)==="hidup"),d=p.filter(x=>jenisProduk(x)!=="hidup");return h.length===1&&d.length===1&&h[0].price>d[0].price?{dasar:d[0],hidup:h[0]}:null};
+const CONTOH={receipt:["kar","kop","kal"],hidup:["pes","luk","kon"]},KIPAS_ARAH=["kar","kon","kap"];
+const contohStruk=j=>`<span class="contoh" aria-hidden="true">${(CONTOH[j]||CONTOH.receipt).map(x=>`<img src="struk/${x}-v-kecil.webp" alt="">`).join("")}</span>`;
 const jenisProduk=p=>(p.layouts||[]).includes("hidup")?"hidup":"receipt";
 const awalFoto=()=>S.voucher?"voucher":st().pay_enabled?"tiket":"setuju";
 // Cetakan Hidup (22 Des 2026): QR kenangan ikut tercetak di semua cetakan; video gerak disimpan lebih lama dari foto.
@@ -92,17 +93,17 @@ function deviceId(){let id=null;try{id=localStorage.getItem("booth.device")}catc
 
 /* ---------- Render ---------- */
 function ke(layar){S.screen=layar;if(layar!=="sambut")BoothCermin.mati();diamSejak=Date.now();render()}
-function render(){const a=$("app");a.dataset.layar=S.screen;
+function render(){const a=$("app");a.dataset.layar=S.screen;a.dataset.kertas=S.kertas;
   const v=V[S.screen];a.innerHTML=v?v():"";const b=B[S.screen];if(b)b();
   a.querySelectorAll(".kipas img").forEach(i=>i.decode().catch(()=>{}).then(()=>i.classList.add("siap"))); // tanpa ini sempat tampil bayangan kosong
   const bb=$("bunyi");if(bb)bb.onclick=e=>{e.stopPropagation();Rasa.atur(!Rasa.bisu);const on=!Rasa.bisu;bb.setAttribute("aria-pressed",String(on));
     bb.innerHTML=ikon(on?"suara":"bisu");G.pop(bb);if(on)Rasa.bunyi("tik")};
-  if(S.screen==="setuju")siapkanKipas();
+  if(S.screen==="sambut"||S.screen==="setuju")siapkanKipas();
   if(S.screen==="galat")Rasa.rasa("galat");
   const f=a.querySelector("[autofocus]");if(f)f.focus()}
-/* Frame besar diambil saat tamu membaca persetujuan, jadi kipas di layar pilihan langsung terisi. Dipegang di sini supaya tidak dibuang peramban. */
+/* Gambar contoh "Mau foto apa?" dulu, sesudahnya frame yang tampil di kipas. Safari mengunduh semuanya bersamaan, jadi jangan minta frame yang belum tampil. Dipegang di sini supaya tidak dibuang peramban. */
 let stokKipas=null;
-const siapkanKipas=()=>{stokKipas=stokKipas||[...new Set(SB.jumlah().flatMap(n=>SB.untuk(n)))].flatMap(j=>["v","h"].map(a=>{const i=new Image();i.src=`struk/${j}-${a}-besar.webp`;return i}))};
+const siapkanKipas=()=>{if(stokKipas)return;const ambil=u=>{const i=new Image();i.src=`struk/${u}.webp`;return i};stokKipas=[...CONTOH.receipt,...CONTOH.hidup].map(j=>ambil(j+"-v-kecil"));Promise.allSettled(stokKipas.map(i=>i.decode())).then(()=>stokKipas.push(...[...new Set([...KIPAS_ARAH,...SB.jumlah().flatMap(n=>SB.untuk(n).slice(0,3))])].flatMap(j=>["v","h"].map(a=>ambil(`${j}-${a}-besar`)))))};
 const brand=()=>`<div class="merek"><span class="merek-logo stempel-teh" id="logo-staf" aria-hidden="true">茶</span><span>iPadBooth<small>Tjap Dua Koi</small></span></div>`;
 /* Ikon garis sederhana (24x24, warna ikut teks). */
 const IKON={kiri:'<path d="M15 5l-7 7 7 7"/>',kanan:'<path d="M9 5l7 7-7 7"/>',
@@ -131,7 +132,7 @@ const hargaMulai=()=>{if(!st().pay_enabled)return 0;const hs=(S.kiosk&&S.kiosk.p
 function jejak(kini,ringkas){const L=["setuju",...(st().pay_enabled?["tiket"]:[]),"tema","foto","qr"];
   const i=L.indexOf(kini);if(i<0)return "";const nama={setuju:"jejakSetuju",tiket:"jejakTiket",tema:"jejakStruk",foto:"jejakFoto",qr:"jejakQr"};
   return `<ol class="jejak${ringkas?" ringkas":""}" aria-label="${esc(t("jejakLabel",{i:i+1,n:L.length}))}">${L.map((k,j)=>`<li class="${j<i?"lewat":j===i?"kini":""}"${j===i?' aria-current="step"':""}>
-    <span class="titik">${j<i?"✓":j+1}</span><span class="nama">${esc(t(nama[k]))}</span></li>`).join("")}</ol>`}
+    <span class="titik">${j<i?"✓":j+1}</span><span class="nama">${esc(k==="tema"&&kertasFoto()?"Frame":t(nama[k]))}</span></li>`).join("")}</ol>`}
 // Harga singkat untuk badge bulat: 8000 → "8rb" (EN "8k"), 12500 → "12,5rb".
 const rb=n=>{n=Math.round(Number(n)||0);if(n<1000)return String(n);const k=Math.round(n/100)/10;return S.lang==="en"?k+"k":String(k).replace(".",",")+"rb"};
 const badgeHarga=(n,mulai)=>`<span class="badge-harga" aria-label="${esc(mulai?t("qrisAjakMulai",{rp:rupiah(n)}):rupiah(n))}">${mulai?`<small aria-hidden="true">${esc(t("hargaMulaiKecil"))}</small>`:""}<span aria-hidden="true">${esc(rb(n))}</span></span>`;
@@ -218,16 +219,21 @@ const V={
       <div class="opsi-member-isi"><div class="qr" id="qrbeli" aria-hidden="true"></div><p class="opsi-isi">${esc(t("tiketMemberIsi"))}</p></div></section>
     </div>
     <div class="baris">${tombolKembali(produkSini().length?"produk":"setuju")}</div></div>`},
-  produk:()=>{const pt=paketTambah(),contoh=contohStruk;
-    if(pt)return `<div class="layar langkah">${kepala("tiket")}<h1>${esc(t("produkJudul"))}</h1>
+  produk:()=>{const pt=paketTambah(),contoh=contohStruk,J=kertasJual();if(!J.some(x=>x[0]===S.kertas))S.kertas=J[0][0];
+    const pilih=J.length>1?`<div class="pilih-ukuran pilih-kertas" role="radiogroup" aria-label="${esc(ta("jenisKertas"))}">${J.map(([k,p])=>`<button type="button" role="radio" aria-checked="${k===S.kertas}" data-kertas-jual="${k}"><i class="k-${k}" aria-hidden="true"></i><span><b>${esc(ta({struk:"kStruk",st:"kSt","4r":"k4r"}[k]))}</b>${k==="struk"?"":`<small>${esc(ta(k==="st"?"kStIsi":"k4rIsi"))}</small>`}</span><em>${esc((k==="struk"&&produkStruk().length>1?ta("mulai"):"")+rupiah(p.price))}</em></button>`).join("")}</div>`:"";
+    if(kertasFoto()){const p=produkFoto(S.kertas),st2=S.kertas==="st";return `<div class="layar langkah">${kepala("tiket")}<h1>${esc(t("produkJudul"))}</h1>${pilih}
+    <div class="kisi-produk berukuran"><div class="kartu-produk receipt dasar">${kipas(st2?["dek3","klh3","srt3"]:["pos2","dek4","tv1"],"v")}<span class="isi"><span>${esc(ta(st2?"judulSt":"judul4r"))}</span><b>${esc(rupiah(p.price))}</b><small>${esc(ta(st2?"isiSt":"isi4r"))}</small></span></div>
+      <div class="kartu-produk hidup dasar">${kipas(st2?["tv3","kam3","kdk3"]:["kam2","kdk4","jen1"],"v")}<span class="isi"><span>${esc(ta("hidupFoto"))}</span><b>${esc(ta("hidupFotoIkut"))}</b><small>${esc(ta("hidupFotoIsi"))}</small></span></div></div>
+    <div class="baris">${tombolKembali("setuju")}<button type="button" class="btn" id="lanjut-foto">${esc(ta("lanjutRp")(rupiah(p.price)))}</button></div></div>`}
+    if(pt)return `<div class="layar langkah">${kepala("tiket")}<h1>${esc(t("produkJudul"))}</h1>${pilih}
     ${ukuranJual().length>1?`<div class="pilih-ukuran" role="radiogroup" aria-label="${esc(ta("ukuran"))}">${ukuranJual().map(m=>{const on=m===ukuranKini(),q=paketTambah(m);return `<button type="button" role="radio" aria-checked="${on}" data-ukuran="${m}"><i class="mm${m}" aria-hidden="true"></i><span><b>${esc(ta("uk"+m))}</b><small>${esc(ta("lebar")(S.lang==="en"?m/10:String(m/10).replace(".",",")))}</small></span>${q?`<em>${esc(ta("mulai")+rupiah(q.dasar.price))}</em>`:""}</button>`}).join("")}</div>`:""}
     <div class="kisi-produk${ukuranJual().length>1?" berukuran":""}"><div class="kartu-produk receipt dasar">${contoh("receipt")}<span class="isi"><span>${esc(ta("strukBiasa"))}</span><b id="harga-dasar">${esc(rupiah(pt.dasar.price))}</b><small>${esc(ta("receipt"))}</small></span></div>
       <button type="button" class="kartu-produk hidup tambahan" id="tambah" role="switch" aria-checked="${!!S.tambah}">${contoh("hidup")}<span class="isi"><span>${esc(ta("tambah"))}</span><b id="harga-tambah">+${esc(rupiah(pt.hidup.price-pt.dasar.price))}</b><small>${esc(ta("tambahIsi"))}</small></span><span class="saklar" aria-hidden="true"></span></button></div>
     <div class="baris">${tombolKembali("setuju")}<button type="button" class="btn" id="lanjut-paket">${esc(ta("lanjutRp")(rupiah((S.tambah?pt.hidup:pt.dasar).price)))}</button></div></div>`;
-    return `<div class="layar langkah">${kepala("tiket")}<h1>${esc(t("produkJudul"))}</h1>
+    return `<div class="layar langkah">${kepala("tiket")}<h1>${esc(t("produkJudul"))}</h1>${pilih}
     <p class="lead">${esc(ta("harga"))}</p>
-    <div class="kisi-produk">${produkSini().map(p=>{const j=jenisProduk(p);return `<button type="button" class="kartu-produk ${j}" data-produk="${esc(p.id)}">
-      <span class="contoh" aria-hidden="true">${(j==="hidup"?["pes","luk","kon"]:["kar","kop","kal"]).map(x=>`<img src="struk/${x}-v-kecil.webp" alt="">`).join("")}</span>
+    <div class="kisi-produk">${produkStruk().map(p=>{const j=jenisProduk(p);return `<button type="button" class="kartu-produk ${j}" data-produk="${esc(p.id)}">
+      <span class="contoh" aria-hidden="true">${(CONTOH[j]||CONTOH.receipt).map(x=>`<img src="struk/${x}-v-kecil.webp" alt="">`).join("")}</span>
       <span class="isi"><span>${esc(p.name)}</span><b>${esc(rupiah(p.price))}</b><small>${esc(ta(j))}</small></span></button>`}).join("")}</div>
     <div class="baris">${tombolKembali("setuju")}</div></div>`},
   qris:()=>{const q=S.qris||{};return `<div class="layar langkah">${kepala("tiket")}<h1>${esc(t("qrisJudul",{rp:rupiah(q.amount)}))}</h1><p class="lead">${esc(q.name||"")}</p>
@@ -243,18 +249,18 @@ const V={
   voucher:()=>`<div class="layar langkah">${kepala("tiket")}<h1>${esc(ta("voucher"))}</h1><p class="lead">${esc(ta("voucherIsi"))}</p>
     <div class="kisi-produk">${["receipt","hidup"].map(j=>`<button type="button" class="kartu-produk ${j}" data-voucher="${j}">${contohStruk(j)}<span class="isi"><span>${esc(ta(j==="hidup"?"strukHidup":"strukBiasa"))}</span><small>${esc(ta(j))}</small></span></button>`).join("")}</div>
     <div class="baris">${tombolKembali("tiket")}</div></div>`,
-  arah:()=>`<div class="layar langkah">${kepala("tema")}<h1>${esc(ta("arah"))}</h1><p class="lead">${esc(ta("arahIsi"))}</p>
-    <div class="kisi-arah">${["v","h"].map(a=>`<button type="button" class="kartu-arah ${a}" data-arah="${a}">${kipas(["kar","kon","kap"],a)}<span>${esc(ta(a))}</span></button>`).join("")}</div>
+  arah:()=>`<div class="layar langkah">${kepala("tema")}<h1>${esc(ta(kertasFoto()?"arahFoto":"arah"))}</h1><p class="lead">${esc(ta("arahIsi"))}</p>
+    <div class="kisi-arah">${["v","h"].map(a=>`<button type="button" class="kartu-arah ${a}" data-arah="${a}">${kipas(kertasFoto()?["pos2","dek2","tv2"]:KIPAS_ARAH,a)}<span>${esc(ta(a))}</span></button>`).join("")}</div>
     <div class="baris">${tombolKembali(awalFoto())}</div></div>`,
   // Berapa kali jepret = berapa foto di frame (pemilik 26 Des): layar berikutnya hanya menampilkan frame yang pas.
   jepret:()=>`<div class="layar langkah">${kepala("tema")}<h1>${esc(ta("jepret"))}</h1><p class="lead">${esc(ta("jepretIsi"))}</p>
-    <div class="kisi-jepret${S.arah==="h"?" mendatar":""}">${SB.jumlah().map(n=>`<button type="button" class="kartu-jepret" data-jepret="${n}">${kipas(SB.untuk(n),S.arah)}<b>${esc(ta("kali")(n))}</b><small>${esc(ta("nFrame")(SB.untuk(n).length))}</small></button>`).join("")}</div>
+    <div class="kisi-jepret${S.arah==="h"?" mendatar":""}">${SB.jumlah(S.kertas).map(n=>`<button type="button" class="kartu-jepret" data-jepret="${n}">${kipas(SB.untuk(n,S.kertas),S.arah)}<b>${esc(ta("kali")(n))}</b><small>${esc(ta("nFrame")(SB.untuk(n,S.kertas).length))}</small></button>`).join("")}</div>
     <div class="baris">${tombolKembali("arah")}</div></div>`,
   // Struk Kenangan: pelanggan cukup memilih jenis struk (tema warna tidak berpengaruh ke struk, jadi dilewati). Lapor pemilik 8 Des.
   struk:()=>`<div class="layar langkah">${kepala("tema")}<h1>${esc(ta("frame"))}</h1>
     <p class="lead">${esc(ta("frameIsi"))}</p>
-    <div class="kisi-tema kisi-struk kisi-frame${S.arah==="h"?" mendatar":""}" id="rel" tabindex="-1">${(SB.untuk(S.jepret).length?SB.untuk(S.jepret):SB.URUT).map(j=>{const n=SB.DESAIN[j][2];return `<button type="button" class="kartu-tema" data-struk-pilih="${j}">
-        <img style="aspect-ratio:${rasioStruk(j)}" src="struk/${j}-${S.arah}-besar.webp" alt="" loading="lazy" decoding="async"><span>${esc(namaStruk(j))}</span><small>${n}${S.lang==="en"?n===1?" photo":" photos":" foto"}</small></button>`}).join("")}</div>
+    <div class="kisi-tema kisi-struk kisi-frame${S.arah==="h"?" mendatar":""}" id="rel" tabindex="-1">${(SB.untuk(S.jepret,S.kertas).length?SB.untuk(S.jepret,S.kertas):SB.untuk(2,S.kertas)).map(j=>{const n=SB.DESAIN[j][2];return `<button type="button" class="kartu-tema" data-struk-pilih="${j}">
+        <img style="aspect-ratio:${rasioStruk(j)}" src="${gambarBesar(j)}" alt="" loading="lazy" decoding="async"><span>${esc(namaStruk(j))}</span><small>${n}${S.lang==="en"?n===1?" photo":" photos":" foto"}</small></button>`}).join("")}</div>
     <div class="baris baris-geser"><button type="button" class="btn ghost panah" data-geser="-1" aria-label="${esc(ta("kiri"))}">${ikon("kiri")}</button>${tombolKembali("jepret")}<button type="button" class="btn ghost panah" data-geser="1" aria-label="${esc(ta("kanan"))}">${ikon("kanan")}</button></div></div>`,
   kamera:()=>`<div class="layar-kamera"><canvas id="luas" aria-hidden="true"></canvas><div class="bidik${lukisan()?" lukisan":""}" id="bidik" style="--rasio:${rasioSlot(0)}"><video id="vid" playsinline muted autoplay class="${cerminAktif()?"cermin":""}"></video><canvas id="lensa" aria-hidden="true"></canvas>
       ${lukisan()?`<img id="lubang" alt="" src="${LK.berkas(S.giliran)}">`:`<div class="lebar-kam" id="lebar" role="radiogroup" aria-label="${esc(t("lebarKamera"))}" hidden></div>`}</div>
@@ -265,8 +271,8 @@ const V={
     <div class="kamera-bawah" id="kbawah"><button class="btn ghost" id="batal">${esc(t("kembali"))}</button>
       <button class="tombol-jepret" id="jepret" aria-label="${esc(t("ambil"))}"></button>
       <span class="ruang"><button class="btn ghost" id="ganti" hidden><span aria-hidden="true">⟲ </span>${esc(t("ganti"))}</button></span></div></div>`,
-  tinjau:()=>`<div class="layar tinjau"><div class="tinjau-pratinjau${kelasDua(bisaHidup())}"><figure class="cetak-pv"><canvas id="pv"></canvas>${bisaHidup()?`<figcaption>${esc(ta("strukCetak"))}</figcaption>`:""}</figure>
-      ${bisaHidup()?`<figure class="hidup-bingkai"><canvas id="pvh" width="540" height="960" aria-label="${esc(ta("strukHidup"))}" role="img"></canvas><span class="hidup-tunggu" role="status">${esc(ta("hidupSiap"))}</span><figcaption>${esc(ta("strukHidup"))}</figcaption></figure>`:""}</div>
+  tinjau:()=>`<div class="layar tinjau"><div class="tinjau-pratinjau${kelasDua(bisaHidup())}"><figure class="cetak-pv"><canvas id="pv"></canvas>${bisaHidup()?`<figcaption>${esc(ta(kertasFoto()?"fotoCetak":"strukCetak"))}</figcaption>`:""}</figure>
+      ${bisaHidup()?`<figure class="hidup-bingkai"><canvas id="pvh" width="540" height="960" aria-label="${esc(ta(kertasFoto()?"hidupFoto":"strukHidup"))}" role="img"></canvas><span class="hidup-tunggu" role="status">${esc(ta("hidupSiap"))}</span><figcaption>${esc(ta(kertasFoto()?"hidupFoto":"strukHidup"))}</figcaption></figure>`:""}</div>
     <div class="tinjau-atur"><div class="tinjau-gulir"><div class="tinjau-kepala">${jejak("foto",true)}<h1>${esc(t("tinjau"))}</h1></div>
       <details class="grup lipat"${S.teks||S.tglFoto?" open":""}><summary class="grup-judul">${ikon("pena")}${esc(ta("tulis"))}</summary>
       <label>${esc(ta("tulisan"))}<input id="teks" class="tulis-tangan" placeholder="${esc(ta("contohTulis"))}" maxlength="28" value="${esc(S.teks)}" autocomplete="off" enterkeyhint="done"></label>
@@ -282,18 +288,18 @@ const V={
       <div class="baris tinjau-aksi"><button class="btn ghost" id="batal">${esc(ta("keluar"))}</button><button class="btn" id="simpan">${ikon("bintang")}${esc(t("simpan"))}</button></div></div></div>`,
   proses:()=>`<div class="layar-penuh sambut proses"><div class="mesin" id="mesin" aria-hidden="true"><span class="celah"></span><div class="kertas-keluar"><span class="tinta"><img src="../assets/logo.png" alt=""></span></div></div><h1>${esc(t("proses"))}</h1>
     <p class="muted">${esc(t("prosesIsi"))}</p><p class="kode small" id="prog"></p></div>`,
-  hasil:()=>`<div class="layar hasil"><div class="hasil-foto${kelasDua(!!S.videoUrl)}" id="hfoto"><div class="cetak-bingkai"><div class="printer-mini" aria-hidden="true"><span class="led"></span></div><img id="hf" alt="" src="${esc(S.fotoUrl)}"></div>${S.videoUrl?`<figure class="hidup-bingkai siap"><video id="hv" src="${esc(S.videoUrl)}" autoplay muted loop playsinline aria-label="${esc(ta("strukHidup"))}"></video><figcaption>${esc(ta("strukHidup"))}</figcaption></figure>`:""}</div>
+  hasil:()=>`<div class="layar hasil"><div class="hasil-foto${kelasDua(!!S.videoUrl)}" id="hfoto"><div class="cetak-bingkai"><div class="printer-mini" aria-hidden="true"><span class="led"></span></div><img id="hf" alt="" src="${esc(S.fotoUrl)}"></div>${S.videoUrl?`<figure class="hidup-bingkai siap"><video id="hv" src="${esc(S.videoUrl)}" autoplay muted loop playsinline aria-label="${esc(ta(kertasFoto()?"hidupFoto":"strukHidup"))}"></video><figcaption>${esc(ta(kertasFoto()?"hidupFoto":"strukHidup"))}</figcaption></figure>`:""}</div>
     <div class="hasil-qr"><h1>${esc(t("hasil"))}</h1>
       <div class="qr-bingkai"><div class="qr" id="qr" aria-label="${esc(t("pindai"))}"></div></div><p class="visually-hidden" id="qr-info" role="status"></p>
       <ol class="langkah-bulat sebaris">${["hasilLangkah1","hasilLangkah2","hasilLangkah3"].map((k,i)=>`<li><span class="bulat">${i+1}</span><span>${esc(t(k))}</span></li>`).join("")}</ol>
       <p class="small muted qr-tgl">${ikon("jam")} <span id="berlaku"></span></p>
       ${S.motion&&!S.videoUrl?`<p class="small chip-gerak"><span aria-hidden="true">✦ </span>${esc(t("gerak"))}</p>`:""}
-      ${S.layout!=="receipt"&&S.cv&&cetakAtur().aktif&&cetakAtur().foto?`<div class="dua-tombol"><button class="btn ghost" id="${antreAktif()?"cetak":"cetak-foto"}">${esc(t("cetakFoto"))}</button><button class="btn ghost" id="ke-email">${esc(ta("email"))}</button></div><p class="small" id="cetak-info" role="status"></p>`:""}
+      ${S.layout!=="receipt"&&S.cv&&cetakAtur().aktif&&(kertasFoto()||cetakAtur().foto)?`<div class="dua-tombol"><button class="btn ghost" id="${antreAktif()?"cetak":"cetak-foto"}">${esc(t("cetakFoto"))}</button><button class="btn ghost" id="ke-email">${esc(ta("email"))}</button></div><p class="small" id="cetak-info" role="status"></p>`:""}
       ${S.layout==="receipt"&&S.cv&&cetakAtur().aktif?`<div class="dua-tombol"><button class="btn ghost" id="cetak">${esc(t(antreAktif()||lewatDriver()||window.BoothCetak&&BoothCetak.didukung()?"cetak":"cetakSimpan"))}</button><button class="btn ghost" id="ke-email">${esc(ta("email"))}</button></div>
       <p class="small muted kertas-ket">${esc(t("kertas"))}${mmPaket(S.tiketGaya)?" "+mmPaket(S.tiketGaya)+" mm":""} · ${esc(t("salinan",{n:cetakAtur().salinan}))}</p>
       ${mmPaket(S.tiketGaya)?"":`<div class="chips kertas" role="radiogroup" aria-label="${esc(t("kertas"))}">${[80,58].map(mm=>`<button type="button" class="chip${BoothCetak.kertas()===mm?" on":""}" role="radio" aria-checked="${BoothCetak.kertas()===mm}" data-kertas="${mm}">${mm} mm</button>`).join("")}</div>`}
       <p class="small" id="cetak-info" role="status"></p>`:""}
-      ${S.cv&&cetakAtur().aktif&&(S.layout==="receipt"||cetakAtur().foto)?"":`<div class="dua-tombol"><button class="btn ghost" id="ke-email">${esc(ta("email"))}</button></div>`}
+      ${S.cv&&cetakAtur().aktif&&(S.layout==="receipt"||kertasFoto()||cetakAtur().foto)?"":`<div class="dua-tombol"><button class="btn ghost" id="ke-email">${esc(ta("email"))}</button></div>`}
       <p class="small acara-ajak">${esc(t("acara"))}</p>
       <button class="btn" id="selesai">${esc(t("selesai"))} <span id="sisa"></span></button>
       <p class="small muted">${esc(t("hasilKembali"))}</p></div></div>`,
@@ -319,20 +325,24 @@ const V={
 
 const SB=window.StrukBingkai;
 // Tempat gambar dipesan sebelum gambarnya tiba, supaya deretan tidak melompat saat digeser.
-const rasioStruk=(j,a=S.arah)=>{const m=SB.tata(j,a,80);return m?`${m.w}/${m.h}`:a==="h"?"3/1":"1/3"};
-const kipas=(jj,a)=>`<span class="kipas ${a}" aria-hidden="true">${jj.slice(0,3).reverse().map(j=>`<img src="struk/${j}-${a}-besar.webp" style="aspect-ratio:${rasioStruk(j,a)}" alt="" decoding="async">`).join("")}</span>`; // tumpukan frame asli, yang pertama paling atas
+const kertasFoto=()=>SB.FOTO.includes(S.kertas),gambarBesar=(j,a=S.arah)=>`struk/${j}-${a}${kertasFoto()?"-"+S.kertas:""}-besar.webp`;
+const rasioStruk=(j,a=S.arah)=>{const m=SB.tata(j,a,kertasFoto()?S.kertas:80);return m?`${m.w}/${m.h}`:S.kertas==="4r"?a==="h"?"3/2":"2/3":a==="h"?"3/1":"1/3"};
+const kipas=(jj,a)=>`<span class="kipas ${a}" aria-hidden="true">${jj.slice(0,3).reverse().map(j=>`<img src="${gambarBesar(j,a)}" style="aspect-ratio:${rasioStruk(j,a)}" alt="" decoding="async">`).join("")}</span>`; // tumpukan frame asli, yang pertama paling atas
 // Pemilik 23-24 Des 2026: "hapus aja semua frame kita yang lama" + klasik "Tetap hapus". Pilihan struk hanya SB.URUT; struk lama masih bisa digambar komposisi.js.
 const LK=window.BoothLukisan,lukisan=()=>S.layout==="receipt"&&!!LK&&LK.aktif(S.struk); // tamu bergantian: tiap foto menunggu ketukan sendiri
-const berbingkai=()=>S.layout==="receipt"&&SB.ada(S.struk),mmStruk=()=>window.BoothCetak?BoothCetak.kertas():80;
+const berbingkai=()=>(S.layout==="receipt"||kertasFoto())&&SB.ada(S.struk),mmStruk=()=>window.BoothCetak?BoothCetak.kertas():80;
 // Susunan foto sesi ini: struk berbingkai punya 1-4 foto sendiri, lainnya mengikuti layout.
-const produkSini=()=>(S.kiosk.produk||[]).filter(p=>(p.layouts||[]).includes("receipt"));
+// Kertas dibaca dari isi paket/tiket: receipt = struk, single = lembar 4R utuh, strip2-4 = dua strip kembar. Paket lama yang isinya campur tidak dijual di sini.
+const kertasDari=l=>{const a=l||[],s=a.includes("strip2"),r=a.includes("single");return a.includes("receipt")?"struk":r===s?null:r?"4r":"st"};
+const produkFoto=k=>(S.kiosk.produk||[]).find(p=>kertasDari(p.layouts)===k)||null,kertasJual=()=>[["struk",produkStruk()[0]],["st",produkFoto("st")],["4r",produkFoto("4r")]].filter(x=>x[1]);
+const produkStruk=()=>(S.kiosk.produk||[]).filter(p=>kertasDari(p.layouts)==="struk"),produkSini=()=>(S.kiosk.produk||[]).filter(p=>kertasDari(p.layouts));
 // Ukuran yang dijual = paket aktif di dasbor (pemilik 23 Des: 58 dan 80 beda harga, jangan dicampur). Satu ukuran saja = pemilih tidak muncul.
-const mmPaket=l=>[58,80].find(m=>(l||[]).includes("mm"+m)),ukuranJual=()=>[58,80].filter(m=>produkSini().some(p=>mmPaket(p.layouts)===m));
+const mmPaket=l=>[58,80].find(m=>(l||[]).includes("mm"+m)),ukuranJual=()=>[58,80].filter(m=>produkStruk().some(p=>mmPaket(p.layouts)===m));
 const ukuranKini=()=>{const u=ukuranJual();return u.includes(S.ukuran)?S.ukuran:u.includes(mmStruk())?mmStruk():u[0]};
 // Tambah cetak berbayar (pemilik 23 Des): ditawarkan di layar hasil setelah cetakan pertama keluar, khusus struk. Harga dan nyala/matinya diatur pemilik.
 // Struk: sekali bayar, 1-8 lembar (pemilik 26 Des; server: cetak-sekali.sql). Lembar foto: dibayar per lembar.
 const sekaliBayar=p=>!!mmPaket(p.layouts),MAKS_CETAK=8,cetakSini=()=>{if(S.layout!=="receipt")return null;const mm=mmPaket(S.tiketGaya)||window.BoothCetak.kertas();return st().pay_enabled&&st().pay_qris&&(S.kiosk&&S.kiosk.produk||[]).find(p=>(p.layouts||[]).includes("cetak")&&mmPaket(p.layouts)===mm)||null};
-function isiTiket(l){S.tiketGaya=l;window.BOOTH_MM_TIKET=mmPaket(l)||null}
+function isiTiket(l){S.tiketGaya=l;S.kertas=kertasDari(l)||"struk";window.BOOTH_MM_TIKET=mmPaket(l)||null}
 const tataSesi=()=>(berbingkai()&&SB.tata(S.struk,S.arah,S.strukMm))||I.tataLetak(S.layout);
 const namaStruk=j=>SB.DESAIN[j][S.lang==="en"?1:0];
 function muatMenuStruk(items){const m=[];for(const i of Array.isArray(items)?items:[])for(const v of i.variants||[])
@@ -394,7 +404,7 @@ const B={
       if(kode.length!==6){S.tiketGalat=t("tiket_tidak_ada");$("tkerr").textContent=S.tiketGalat;G.goyang(inp);Rasa.bunyi("galat");return}
       S.sibuk=true;$("tkok").disabled=true;$("tkok").classList.add("g-sibuk");
       try{const r=await rpc("booth_ticket_check",{p_device:S.device,p_code:kode});
-        if(r.ok&&r.layouts&&!r.layouts.includes("receipt")){S.tiketGalat=ta("tiketLama");$("tkerr").textContent=S.tiketGalat;Rasa.bunyi("galat")}
+        if(r.ok&&r.layouts&&!kertasDari(r.layouts)){S.tiketGalat=ta("tiketLama");$("tkerr").textContent=S.tiketGalat;Rasa.bunyi("galat")}
         else if(r.ok){G.centang();Rasa.bunyi("sukses");S.tiket=kode;isiTiket(r.layouts||["receipt"]);S.tiketGalat="";S.voucher=r.method==="voucher";ke(S.voucher?"voucher":"arah")} // tiket tanpa isi paket (voucher lama) = struk biasa; Struk Hidup dibayar terpisah
         else{S.tiketGalat=t("tiket_"+r.why);$("tkerr").textContent=S.tiketGalat;G.goyang(inp);Rasa.bunyi("galat")}}
       catch(err){S.tiketGalat=pesanGalat(err);$("tkerr").textContent=S.tiketGalat;G.goyang(inp);Rasa.bunyi("galat")}
@@ -402,7 +412,10 @@ const B={
     const qs=$("qris-sini");if(qs)qs.onclick=()=>{
       if(!produkSini().length){S.tiketGalat=t("produkKosong");$("tkerr").textContent=S.tiketGalat;return}if(!S.produk)return ke("produk");qs.classList.add("g-sibuk");mulaiQris(Number(S.produk.id))};
     kembali()},
-  produk(){let pt=paketTambah();const tb=$("tambah"),harga=()=>{$("harga-dasar").textContent=rupiah(pt.dasar.price);$("harga-tambah").textContent="+"+rupiah(pt.hidup.price-pt.dasar.price);$("lanjut-paket").textContent=ta("lanjutRp")(rupiah((S.tambah?pt.hidup:pt.dasar).price))};
+  produk(){let pt=paketTambah();
+    document.querySelectorAll("[data-kertas-jual]").forEach(b=>b.onclick=()=>{if(b.dataset.kertasJual===S.kertas)return;S.kertas=b.dataset.kertasJual;S.produk=null;render();const f=document.querySelector(`[data-kertas-jual="${S.kertas}"]`);if(f)f.focus({preventScroll:true})});
+    if(kertasFoto()){$("lanjut-foto").onclick=()=>{S.produk=produkFoto(S.kertas);ke("tiket")};return kembali()}
+    const tb=$("tambah"),harga=()=>{$("harga-dasar").textContent=rupiah(pt.dasar.price);$("harga-tambah").textContent="+"+rupiah(pt.hidup.price-pt.dasar.price);$("lanjut-paket").textContent=ta("lanjutRp")(rupiah((S.tambah?pt.hidup:pt.dasar).price))};
     // paket ukuran itu tidak lengkap (mis. tambahannya dimatikan): layar digambar ulang sebagai daftar paket
     document.querySelectorAll("[data-ukuran]").forEach(b=>b.onclick=()=>{S.ukuran=Number(b.dataset.ukuran);pt=paketTambah();if(!pt||!tb)return ke("produk");harga();document.querySelectorAll("[data-ukuran]").forEach(x=>x.setAttribute("aria-checked",String(x===b)))});
     if(pt){tb.onclick=()=>{S.tambah=!S.tambah;tb.setAttribute("aria-checked",String(S.tambah));harga()};
@@ -436,7 +449,7 @@ const B={
       // Cetak otomatis hanya bila pemilik menyalakannya DAN printer Bluetooth sudah tersambung (tanpa dialog pilih printer).
       if(cetakAtur().otomatis&&(antreAktif()||lewatDriver()||BoothCetak.tersambung()))cetakStruk(q)}
     if($("cetak-foto"))$("cetak-foto").onclick=async()=>{const b=$("cetak-foto"),info=$("cetak-info");hasilSampai=Date.now()+HASIL_DETIK*1000;
-      b.disabled=true;try{const cara=await BoothCetak.cetakFoto(S.cv,S.layout,"tjapduakoi-"+S.layout,{url:urlQr(),teks:th("qr")});info.textContent=t("cetakFoto_"+cara)}
+      b.disabled=true;try{const cara=await BoothCetak.cetakFoto(S.cv,S.layout,"tjapduakoi-"+S.layout,berbingkai()?null:{url:urlQr(),teks:th("qr")});info.textContent=t("cetakFoto_"+cara)}
       catch(e){info.textContent=e&&e.name==="AbortError"?"":String(e.message||e)}finally{b.disabled=false}};
     document.querySelectorAll("[data-kertas]").forEach(b=>b.onclick=()=>{BoothCetak.aturKertas(Number(b.dataset.kertas));hasilSampai=Date.now()+HASIL_DETIK*1000;
       document.querySelectorAll("[data-kertas]").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-checked",String(on))})})},
@@ -574,20 +587,20 @@ function mundurKamera(){if(S.jalan)return;if(!lengkap()&&S.shots.some(Boolean))r
 /* Frame dibuka besar dulu (pemilik 23 Des: "customer kan nda liat detailnya padahal bagus"). Struk tegak bergulir pelan sendiri sampai disentuh.
    Dialog ditaruh di dalam layarnya: layar berganti karena waktu habis = dialog ikut hilang. */
 function lihatFrame(j,layar){const d=document.createElement("dialog"),n=SB.DESAIN[j][2],mendatar=S.arah==="h";d.className="lihat-frame"+(mendatar?" mendatar":"");d.setAttribute("aria-labelledby","lf-nama");
-  d.innerHTML=`<div class="lf-gulir" tabindex="0" role="group" aria-label="${esc(namaStruk(j))}"><img src="struk/${j}-${S.arah}-besar.webp" alt="" style="aspect-ratio:${rasioStruk(j)}"></div>
+  d.innerHTML=`<div class="lf-gulir"${kertasFoto()?` style="--r:${S.kertas==="4r"?1.5:3}"`:""} tabindex="0" role="group" aria-label="${esc(namaStruk(j))}"><img src="${gambarBesar(j)}" alt="" style="aspect-ratio:${rasioStruk(j)}"></div>
     <div class="lf-sisi"><h2 id="lf-nama">${esc(namaStruk(j))}</h2><p>${n}${S.lang==="en"?n===1?" photo":" photos":" foto"}</p><p class="err" role="alert"></p>
       <button type="button" class="btn" data-pakai>${esc(ta("pakai"))}</button><button type="button" class="btn ghost" data-lain>${esc(ta("lain"))}</button></div>`;
   layar.appendChild(d);d.showModal();const gulir=d.querySelector(".lf-gulir"),pakai=d.querySelector("[data-pakai]"),salah=d.querySelector(".err");pakai.focus({preventScroll:true});
   d.onclose=()=>d.remove();d.querySelector("[data-lain]").onclick=()=>d.close();
   // semua gambar dimuat SEBELUM foto: sinyal putus nanti tidak mengganggu. Begitu siap, gambarnya diganti versi tajam.
-  const muat=()=>{S.strukMm=mmStruk();return Promise.all([80,58].map(m=>SB.pakai(j,S.arah,m)))};let siap=muat();
-  siap.then(()=>{if(!d.isConnected)return;const c=SB.rangkai({shots:[],lang:S.lang,struk:{jenis:j,arah:S.arah,mm:80}},null,(w,h)=>{const k=document.createElement("canvas");k.width=Math.round(w);k.height=Math.round(h);return k});c.setAttribute("aria-hidden","true");gulir.firstElementChild.replaceWith(c)}).catch(e=>console.warn("Frame besar:",e));
+  const mmLihat=kertasFoto()?S.kertas:80,muat=()=>{S.strukMm=kertasFoto()?S.kertas:mmStruk();return Promise.all((kertasFoto()?[S.kertas]:[80,58]).map(m=>SB.pakai(j,S.arah,m)))};let siap=muat();
+  siap.then(()=>{if(!d.isConnected)return;const c=SB.rangkai({shots:[],lang:S.lang,struk:{jenis:j,arah:S.arah,mm:mmLihat}},null,(w,h)=>{const k=document.createElement("canvas");k.width=Math.round(w);k.height=Math.round(h);return k});c.setAttribute("aria-hidden","true");gulir.firstElementChild.replaceWith(c)}).catch(e=>console.warn("Frame besar:",e));
   if(!mendatar&&!matchMedia("(prefers-reduced-motion:reduce)").matches){let y=0,lalu=0,henti=false;["pointerdown","wheel","keydown"].forEach(ev=>gulir.addEventListener(ev,()=>{henti=true},{passive:true}));
     setTimeout(()=>requestAnimationFrame(function geser(w){if(henti||!d.isConnected||y>=gulir.scrollHeight-gulir.clientHeight)return;y+=lalu?Math.min(50,w-lalu)*.13:0;lalu=w;gulir.scrollTop=y;requestAnimationFrame(geser)}),900)}
   pakai.onclick=async()=>{if(S.siapkanStruk)return;S.siapkanStruk=true;pakai.classList.add("g-sibuk");salah.textContent="";
-    try{await siap;if(window.StrukHidup&&I.bolehHidup(S.tiketGaya,"receipt"))StrukHidup.siapkan(j,S.arah).catch(()=>{})}
+    try{await siap;if(window.StrukHidup&&I.bolehHidup(S.tiketGaya,"receipt"))StrukHidup.siapkan(j,S.arah,mmLihat).catch(()=>{})}
     catch(e){console.error(e);siap=muat();siap.catch(()=>{});pakai.classList.remove("g-sibuk");salah.textContent=S.lang==="en"?"Could not load. Tap again.":"Gagal dimuat. Ketuk lagi.";return}finally{S.siapkanStruk=false}
-    if(!d.isConnected)return;S.struk=j;S.layout="receipt";pilihTema((S.kiosk.themes||[])[0])}}
+    if(!d.isConnected)return;S.struk=j;S.layout=S.kertas==="4r"?"single":S.kertas==="st"?"strip"+n:"receipt";pilihTema((S.kiosk.themes||[])[0])}}
 /* Cadangan QR (pemilik 23 & 25 Des): berkas foto + tautan yang sama dikirim ke email lewat Edge Function kirim-kenangan. Alamat hanya hidup di kotak ini.
    Dialog di dalam layarnya: waktu habis = ikut hilang, tamu berikutnya tidak melihat alamat tamu sebelumnya. */
 function kirimEmail(){const d=document.createElement("dialog"),E=window.EmailCepat,sah=/^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}$/;d.className="tanya-keluar kirim-email";d.setAttribute("aria-labelledby","ke-judul");
@@ -640,7 +653,7 @@ function pratinjauHidup(){const c=$("pvh");if(!c)return;const no=++hidupNomor;cl
     (function putar(w){if(no!==hidupTampil||!c.isConnected)return v.lepas();requestAnimationFrame(putar);const b=Math.floor((w-mulai)*.03);if(b===lalu||tenang&&lalu!==-1)return;lalu=b;v.gambar(x,tenang?9:Math.max(0,w-mulai)/1000%v.lama)})(mulai)},500)}
 const opsiRangkai=sk=>({layout:S.layout,shots:S.shots,config:S.tema&&S.tema.config,overlay:S.overlay,logo,
   atur:Object.assign({},S.atur,{filter:filterAktif(),rapi:false}),mirror:S.shots.map((_,i)=>!!S.cermin[i]),muka:S.muka,teks:S.teks,tanggal:S.tglFoto,lang:S.lang,skala:sk,
-  struk:{jenis:S.struk,benih:S.sesi,arah:S.arah,mm:S.strukMm},kolamUrl:new URL("../kolam/",location.href).href});
+  struk:{jenis:S.struk,benih:S.sesi,arah:S.arah,mm:S.strukMm},kolamUrl:kertasFoto()&&S.tokenSesi?urlQr():new URL("../kolam/",location.href).href}); // kertas foto: "Fotonya di QR ini", jadi QR-nya membuka kenangan mereka
 
 // Foto & video baru ke R2 (booth/r2.js). Satu sesi selalu satu tempat: kalau foto gagal ke R2, sesi itu memakai
 // Supabase Storage seperti dulu; kalau foto sudah di R2, video wajib ikut R2 (gagal = video dilewati, foto tetap jadi).
@@ -666,6 +679,7 @@ async function buatStory(maju){
   catch(e){console.warn("Struk Hidup gagal, pakai klip mentah:",e);return null}
 }
 async function simpan(){
+  if(!S.tokenSesi)S.tokenSesi=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join(""); // alamat QR sudah pasti sebelum foto dirangkai
   const pBingkai=buatStory(p=>{const e=$("prog"),m=$("mesin");if(m){m.style.setProperty("--p",Math.max(18,Math.round(p*100)));m.classList.toggle("utuh",p>=1)}if(e)e.textContent=(S.lang==="en"?"Making your video ":"Membuat video kalian ")+Math.round(p*100)+"%"}); // mulai sebelum await pertama (gestur ketuk)
   const pv=$("pv");ke("proses");
   if(pv&&pv.width){pv.removeAttribute("id");$("mesin").classList.add("isi");$("mesin").lastElementChild.replaceChildren(pv)} // struk tamu sendiri yang keluar dari mesin
@@ -674,9 +688,8 @@ async function simpan(){
     const bingkai=await pBingkai; // selesai dulu sebelum foto dirangkai supaya frame video tidak tersendat
     const ops=Object.assign(opsiRangkai(berbingkai()?1:SB.skalaTajam(tataSesi(),S.shots,1)),{penuh:true}),cv=R.rangkai(ops);S.cv=cv;let foto=await R.keJpeg(cv,0.95);if(foto.size>10e6)foto=await R.keJpeg(cv,0.88); // batas server 10 MB
     foto=await BoothPratinjau.titip(foto,cv,tataSesi(),10e6,berbingkai()&&((x,s,i)=>R.gambarSlot(x,ops,{filter:(ops.atur&&ops.atur.filter)||"none"},s,i,1.5))); // gambar kecil untuk isi email
-    if(!S.tokenSesi)S.tokenSesi=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join(""); // alamat QR sudah pasti sebelum foto terkirim
     S.fotoUrl=URL.createObjectURL(foto);S.videoUrl=bingkai?URL.createObjectURL(bingkai):null;lepasKlip();
-    const klip=S.motion?bingkai||S.motion:null;
+    const klip=S.motion?bingkai||(kertasFoto()?null:S.motion):null;if(S.motion&&!klip){S.motion=null;S.motionTidak=true} // klip mentah tidak cocok dengan lubang foto bingkai 4R/strip di halaman kenangan
     kirimFoto({foto,klip,bingkai:!!bingkai,tipe:klip&&(bingkai?I.mimeDasar(bingkai.type):S.motionMime),cermin:!!S.motionCermin&&!bingkai}); // cermin sudah dibakar di bingkai
     ke("hasil");G.stempel();Rasa.rasa("sukses");
   }catch(e){S.galat=pesanGalat(e);S.ulangi=()=>simpan();ke("galat")}
@@ -695,7 +708,7 @@ async function kirimSekali(k,akhir){
     try{k.klipSig=await unggah(p,k.klip,k.tipe);k.klipPath=p}
     catch(e){if(!akhir||k.bingkai&&!k.ulang)throw e;k.klip=null;S.motion=null;S.motionTidak=true;S.videoUrl=null;const v=document.querySelector(".hidup-bingkai");if(v)v.remove()}} // Struk Hidup dibayar: videonya baru dilewati setelah "Kirim lagi" pun gagal
   const hasil=await rpc("booth_finish",{p:{token:S.tokenSesi,session:S.sesi,photo_path:dasar+"photo.jpg",photo_sig:k.sig,motion_path:k.klipPath||null,motion_sig:k.klipSig||null,
-    shots:berbingkai()?1:S.shots.length,mirror:!!(k.klipPath&&k.cermin),bytes:k.foto.size+(k.klipPath?k.klip.size:0)}}); // server menghitung struk sebagai 1 hasil walau berisi 2-4 foto; mirror = cara memutar video gerak; bytes dipakai bila R2
+    shots:berbingkai()&&S.kertas!=="st"?1:S.shots.length,mirror:!!(k.klipPath&&k.cermin),bytes:k.foto.size+(k.klipPath?k.klip.size:0)}}); // server menghitung struk sebagai 1 hasil walau berisi 2-4 foto; mirror = cara memutar video gerak; bytes dipakai bila R2
   // Izin TV/IG dipilih di layar persetujuan. Gagal tersimpan = dianggap tidak mengizinkan.
   if(S.izin.tv||S.izin.ig)try{await rpc("booth_izin",{p_session:S.sesi,p_tv:S.izin.tv,p_ig:S.izin.ig})}catch(e){console.error(e);S.izin={tv:false,ig:false}}
   return hasil}
@@ -812,7 +825,7 @@ const lupaSesi=id=>{try{if(sessionStorage.getItem("booth.sesi")===id)sessionStor
 function bersihkan(){K.tutup();if(S.fotoUrl)URL.revokeObjectURL(S.fotoUrl);if(S.videoUrl)URL.revokeObjectURL(S.videoUrl);lepasKlip();if(S.hasil)lupaSesi(S.sesi);
   document.querySelectorAll("[data-booth-bagikan]").forEach(x=>x.querySelector("button").click()); // struk tamu sebelumnya tidak boleh tertinggal
   Object.assign(S,{layout:null,tema:null,overlay:null,sesi:null,shots:[],klip:[],motion:null,motionMime:null,motionTidak:false,
-    hadap:"user",lebar:null,giliran:0,muka:[],cermin:[],motionCermin:false,struk:"kop",arah:"v",strukMm:80,
+    hadap:"user",lebar:null,giliran:0,muka:[],cermin:[],motionCermin:false,struk:"kop",arah:"v",strukMm:80,kertas:"struk",
     atur:{filter:null,brightness:1,contrast:1,saturation:1,lensa:null,gelap:0},teks:"",tglFoto:false,setuju:false,izin:{tv:false,ig:false},produk:null,jepret:null,ukuran:null,flash:null,tercetak:false,sisaCetak:0,tiketCetak:null,antre:null,sesiUntuk:null,hasil:null,fotoUrl:null,videoUrl:null,tambah:false,ulangi:null,galat:"",
     tiket:null,tiketGaya:null,voucher:false,tiketGalat:"",cv:null,qris:null,tokenSesi:null,kirim:null,kiriman:null,janjiKirim:null});
   window.BOOTH_MM_TIKET=null;S.lang="id";document.documentElement.lang="id"}

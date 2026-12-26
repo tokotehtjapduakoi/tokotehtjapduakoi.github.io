@@ -32,9 +32,9 @@ const lebarPas = (page) => page.evaluate(() => {
     .map((e) => e.tagName + "." + e.className + ":" + Math.round(e.getBoundingClientRect().right)).slice(0, 5);
   return { ok: d.scrollWidth <= d.clientWidth + 1 && !lebar.length, lebar, sw: d.scrollWidth, cw: d.clientWidth };
 });
-/** Tombol yang terlihat tidak saling menumpuk. */
+/** Tombol yang terlihat tidak saling menumpuk. Bilah Bayar yang menempel dikecualikan: isi memang lewat di belakangnya saat digulir (lihat terhalang). */
 const tumpuk = (page) => page.evaluate(() => {
-  const r = [...document.querySelectorAll("#app button, #app a.btn")].filter((b) => b.offsetParent)
+  const r = [...document.querySelectorAll("#app button, #app a.btn")].filter((b) => b.offsetParent && !b.closest(".kaki.lekat"))
     .map((b) => ({ t: b.textContent.trim().slice(0, 20), r: b.getBoundingClientRect() })).filter((x) => x.r.width && x.r.height);
   const hasil = [];
   for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) {
@@ -43,6 +43,12 @@ const tumpuk = (page) => page.evaluate(() => {
   }
   return hasil;
 });
+/** Menu yang tidak bisa digulir ke tempat bebas untuk diketuk (selalu tertutup bilah Bayar / tab bawah). */
+const terhalang = (page) => page.evaluate(() => [...document.querySelectorAll("[data-item]")].filter((e) => {
+  e.scrollIntoView({ block: "center" });
+  const r = e.getBoundingClientRect();
+  return !e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+}).map((e) => e.textContent.trim().slice(0, 20)));
 async function keBayar(page) {
   await isiKeranjang(page);
   await page.getByRole("button", { name: "Bayar", exact: true }).click();
@@ -78,6 +84,7 @@ test("2. teks besar (zoom 160%): tidak geser ke samping, tombol tidak menumpuk",
     const l = await lebarPas(page);
     assert.ok(l.ok, `${layar}: lebih lebar dari layar ${JSON.stringify(l)}`);
     assert.deepEqual(await tumpuk(page), [], `${layar}: tombol menumpuk`);
+    if (layar === "menu") assert.deepEqual(await terhalang(page), [], "menu tertutup bilah Bayar");
   }
   await context.close();
 });
