@@ -15,7 +15,7 @@
     // Promise data; gagal = Error dengan .jenis: "belum" (SQL belum dipasang), "tamu", "pesan" (kalimat dari server), "putus".
     function rpc(fn, a) {
       var sb = klien(), salah = function (jenis, teks) { var e = new Error(teks || jenis); e.jenis = jenis; return e; };
-      if (!sb) return Promise.reject(salah("belum"));
+      if (!sb) return Promise.reject(salah(g.supabase ? "belum" : "putus")); // pustaka gagal dimuat = sinyal, bukan fitur yang belum dibuka
       return Promise.resolve(sb.rpc(fn, a)).then(function (r) {
         if (!r.error) return r.data;
         var c = r.error.code, m = String(r.error.message || "");
@@ -25,7 +25,7 @@
     function masukAkun() { var sb = klien(); return sb ? sb.auth.getSession().then(function (r) { return !!(r.data && r.data.session); }, function () { return false; }) : Promise.resolve(false); }
     // Untuk lobi: { siap, tamu, belum, ruang }. Tamu tidak menghasilkan panggilan ke server.
     function cek() {
-      return masukAkun().then(function (ya) { if (!ya) return { tamu: true, belum: !klien() }; return rpc("jr_me").then(function (d) { return { siap: true, ruang: d.ruang }; }); })
+      return masukAkun().then(function (ya) { if (!ya) return klien() || g.supabase ? { tamu: true, belum: !klien() } : { putus: true }; return rpc("jr_me").then(function (d) { return { siap: true, ruang: d.ruang }; }); })
         .catch(function (e) { return { belum: e.jenis === "belum", tamu: e.jenis === "tamu", putus: e.jenis === "putus", pesan: e.jenis === "pesan" ? e.message : "" }; });
     }
 

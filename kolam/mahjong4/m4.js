@@ -157,8 +157,8 @@ function vSelesai(){const S=V.seats.slice().sort((a,b)=>b.score-a.score),baru=se
 
 function render(){const app=$("app");clearInterval(jam);tampil(app);const ef=nanti;nanti=[];setTimeout(()=>ef.forEach(f=>f()),0)}
 function tampil(app){const lyr=(V&&V.room&&V.room.status)||"lobi";if(app.dataset.v!==lyr){app.dataset.v=lyr;gerak("layar",app)}
-  if(!sb||belum){app.innerHTML=kepala("Mahjong 4 Pemain")+`<section class="card"><h2>Segera dibuka</h2><p class="small muted">Mahjong 4 Pemain belum disambungkan.</p></section>`;return}
-  if(!me&&putus){app.innerHTML=kepala("Mahjong 4 Pemain")+`<section class="card"><h2>Sinyal lemah</h2><p class="small">Akunmu belum termuat. Jatah main dan poinmu aman.</p><button type="button" class="btn gold" id="ulang-muat">Muat ulang meja</button></section>`;$("ulang-muat").onclick=()=>{putus=false;$("app").innerHTML=kepala("Mahjong 4 Pemain")+`<p class="small muted" style="text-align:center;padding:30px 0">Memuat…</p>`;boot()};return}
+  if((!sb&&!putus)||belum){app.innerHTML=kepala("Mahjong 4 Pemain")+`<section class="card"><h2>Segera dibuka</h2><p class="small muted">Mahjong 4 Pemain belum disambungkan.</p></section>`;return}
+  if(!me&&putus){app.innerHTML=kepala("Mahjong 4 Pemain")+`<section class="card"><h2>Sinyal lemah</h2><p class="small">Akunmu belum termuat. Jatah main dan poinmu aman.</p><button type="button" class="btn gold" id="ulang-muat">Muat ulang meja</button></section>`;$("ulang-muat").onclick=()=>{if(!window.supabase)return location.reload();putus=false;$("app").innerHTML=kepala("Mahjong 4 Pemain")+`<p class="small muted" style="text-align:center;padding:30px 0">Memuat…</p>`;boot()};return}
   if(!me){app.innerHTML=kepala("Mahjong 4 Pemain")+`<section class="card">${PintuKolam.isi({judul:"Masuk dulu",teks:"<p>Mahjong 4 Pemain memakai akun Kolam Koi. Masuk pakai email atau nomor HP, lalu kembali ke sini. Kursimu masih kosong.</p>",benda:PintuKolam.ubin(["w1","w2","x","w3","w4"])})}</section>`;return}
   const st=V&&V.room&&V.room.status;
   if(st==="lobi"){app.innerHTML=vRuang();ikat();return}
@@ -185,7 +185,8 @@ function ikat(){const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
   // klaim pung/kong/chow/menang: percikan + koi dari ubin di tengah meja (tampilan saja; keputusan tetap di server)
   document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const tg=document.querySelector(".tengah .ubin, .tengah [data-t], .tengah svg");if(window.MjEfek&&tg&&b.dataset.a!=="lewat")MjEfek.satu(tg.getBoundingClientRect(),(V.hand&&V.hand.discard)||b.dataset.t||"",true);bunyi("tik");aksi(b.dataset.a,b.dataset.t||null)})}
 
-async function boot(){if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}
+async function boot(){if(!CFG.supabaseUrl||!CFG.supabaseKey){render();return}
+  if(!window.supabase){putus=true;render();return} // pustaka gagal dimuat = sinyal, bukan "Segera dibuka"
   sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-auth"},...(window.Gerak?{global:{fetch:Gerak.fetchBatas(20000)}}:{})}); // batas waktu jaringan: "Sinyal lemah, coba lagi."
   try{const {data}=await sb.auth.getSession();if(data.session){uid=data.session.user.id;await muatMe();
       if(me.room&&(me.room.status==="lobi"||me.room.status==="main"))await bukaRoom(me.room.id)}}
