@@ -159,13 +159,13 @@
     S.bay(xa - 4, y - d, lw + 8, d, zt);
     return S.kotak(xa + lw * .24, y - d + 1, 8, d - 2, 0, 8, bt) + S.kotak(xb - lw * .24 - 8, y - d + 1, 8, d - 2, 0, 8, bt) + busur(y - d) + S.kotak(xa - 4, y - d, lw + 8, d, 8, 3, ["#7A665C", "#9A8478", "#4E3E36"]) + garisP([[xa, y - d / 2, zt], [xb, y - d / 2, zt]], ' stroke="#FFF6E0" stroke-width="1.2" stroke-dasharray="4 4"') + busur(y);
   }
-  function karavan(S, x0, y) { // badan krem, atap marun; 58 x 22, y = tepi depan
-    var G = S.G, w = 58, d = 15, m = G.malam, bd = m ? "#F6DFB0" : "#FFF3D6", c = pt(x0 + 47, y - 6, 32).split(" ");
+  function karavan(S, x0, y) { // badan marun, pita atap hijau, bingkai emas; 58 x 22, y = tepi depan
+    var G = S.G, w = 58, d = 15, m = G.malam, bd = "#6E1C26", c = pt(x0 + 47, y - 6, 32).split(" ");
     S.bay(x0 - 2, y - d - 2, w + 4, d + 4, 33); S.bay(x0 + 8, y - d / 2 - 1, 34, 2, 52);
     return garisP([[x0 + w, y - d / 2, 7], [x0 + w + 11, y - d / 2, 3]], tinta(3)) + S.kotak(x0, y - d, w, d, 5, 23, bd) +
-      S.muka(x0, y, 28, '<path d="M0 17h58v6H0z" fill="' + G.w("#E7CF9F") + '"' + G.gk + '/><path d="M9 4h34v12H9z" fill="' + (m ? "#FFCF5C" : "#8FC7C2") + '"' + G.g + '/><path d="M4 4h5v12H4zM43 4h5v12h-5z" fill="' + G.w("#1F5B43") + '"' + G.gk + '/><path d="M11 10h30"' + G.gk + '/><path d="M14 10v-3.5h4V10M21 10v-3.5h4V10M31 10v-3.5h4V10" fill="#C1272D"' + G.gk + "/>") +
+      S.muka(x0, y, 28, '<path d="M0 17h58v6H0z" fill="' + G.w("#571520") + '"' + G.gk + '/><path d="M1.500 1.500h55v20h-55z" fill="none" stroke="#C9A24B" stroke-width="1.300"/><path d="M9 4h34v12H9z" fill="' + (m ? "#FFCF5C" : "#8FC7C2") + '"' + G.g + '/><path d="M4 4h5v12H4zM43 4h5v12h-5z" fill="' + G.w("#1F5B43") + '"' + G.gk + '/><path d="M11 10h30"' + G.gk + '/><path d="M14 10v-3.5h4V10M21 10v-3.5h4V10M31 10v-3.5h4V10" fill="#C1272D"' + G.gk + "/>") +
       S.kotak(x0 + 7, y, 38, 3.5, 16, 1.5, "#B7743A") + S.muka(x0 + 7, y + 3.5, 21.5, '<path d="M7 0l-1-4.500h5L10 0zM17 0l-1-4.500h5L20 0zM27 0l-1-4.500h5L30 0z" fill="#D98B4A"' + G.gk + "/>") +
-      roda(S, x0 + 15, y + .5, 5.5) + roda(S, x0 + w - 15, y + .5, 5.5) + S.kotak(x0 - 2, y - d - 1.5, w + 4, d + 3, 28, 4, "#7A1F2B") +
+      roda(S, x0 + 15, y + .5, 5.5) + roda(S, x0 + w - 15, y + .5, 5.5) + S.kotak(x0 - 2, y - d - 1.5, w + 4, d + 3, 28, 4, "#0E4D32") +
       garisP([[x0 + 12, y - d / 2, 33], [x0 + 12, y - d / 2, 36]], G.g) + garisP([[x0 + 38, y - d / 2, 33], [x0 + 38, y - d / 2, 36]], G.g) + S.kotak(x0 + 8, y - d / 2 - 1, 34, 2, 35, 17, "#174D38") +
       S.muka(x0 + 8, y - d / 2 + 1, 52, '<rect x="1.800" y="1.800" width="30.400" height="13.400" fill="none" stroke="#E5B954" stroke-width=".8"/><image href="../../assets/koi/dua-koi.webp" x="5" y="2.500" width="24" height="12" preserveAspectRatio="xMidYMid meet"/>') +
       bulat(x0 - 1, y + 3, 20, 3.6, "#E8433F", G.gk) + bulat(x0 + w + 1, y + 3, 20, 3.6, "#E8433F", G.gk) + '<g transform="translate(' + c[0] + " " + c[1] + ') scale(.62)">' + KUCING + "</g>";
@@ -344,8 +344,8 @@
   function bkPohon(c) { return { s: "M-1 0h2v-9a8 8 0 1 0-2 0z", t: 3, h: '<path d="M0 0v-10" stroke="#A8703A" stroke-width="2.400"/>' + kertas("M-8.500 -16a8.500 8.500 0 1 0 17 0a8.500 8.500 0 1 0-17 0z", c) + '<circle cx="-2.500" cy="-19" r="3" fill="#fff" opacity=".28"/>' }; }
   function bkKaravan() {
     return { s: "M-31 0v-30q1-8 9-8h44q8 0 9 8v30zM-17 -38v-18h34v18z", t: 26, h: kertas("M-17 -37v-19h34v19z", "#174D38") + '<rect x="-15" y="-54" width="30" height="14" fill="none" stroke="#E5B954" stroke-width=".8"/><image href="../../assets/koi/dua-koi.webp" x="-12" y="-53" width="24" height="12" preserveAspectRatio="xMidYMid meet"/>' +
-      kertas("M-29 -6h58v-25h-58z", "#FFF3D6") + '<path d="M-29 -10h58v4h-58z" fill="#EAD5A8"/><path d="M-13 -27h24v9h-24z" fill="#8FC7C2"/><path d="M-17 -27h4v9h-4zM11 -27h4v9h-4z" fill="#1F5B43"/><path d="M-9 -18v-3.500h4v3.500zM-2 -18v-3.500h4v3.500zM5 -18v-3.500h4v3.500z" fill="#C1272D"/>' + lapis("M-19 -18h36v2.600h-36z", "#B7743A") +
-      rodaKertas(-14, -5, 5.5) + rodaKertas(14, -5, 5.5) + lapis("M-32 -29q1-8 9-8h46q8 0 9 8z", "#7A1F2B") + '<circle cx="-30" cy="-22" r="3.600" fill="#E8433F" stroke="' + PUTIH + '" stroke-width="1.600" paint-order="stroke"/><circle cx="30" cy="-22" r="3.600" fill="#E8433F" stroke="' + PUTIH + '" stroke-width="1.600" paint-order="stroke"/><g transform="translate(23 -37) scale(.62)">' + KUCING + "</g>" };
+      kertas("M-29 -6h58v-25h-58z", "#6E1C26") + '<path d="M-29 -10h58v4h-58z" fill="#571520"/><path d="M-27.500 -28h55v20.500h-55z" fill="none" stroke="#C9A24B" stroke-width="1.300"/><path d="M-13 -27h24v9h-24z" fill="#8FC7C2"/><path d="M-17 -27h4v9h-4zM11 -27h4v9h-4z" fill="#1F5B43"/><path d="M-9 -18v-3.500h4v3.500zM-2 -18v-3.500h4v3.500zM5 -18v-3.500h4v3.500z" fill="#C1272D"/>' + lapis("M-19 -18h36v2.600h-36z", "#B7743A") +
+      rodaKertas(-14, -5, 5.5) + rodaKertas(14, -5, 5.5) + lapis("M-32 -29q1-8 9-8h46q8 0 9 8z", "#0E4D32") + '<circle cx="-30" cy="-22" r="3.600" fill="#E8433F" stroke="' + PUTIH + '" stroke-width="1.600" paint-order="stroke"/><circle cx="30" cy="-22" r="3.600" fill="#E8433F" stroke="' + PUTIH + '" stroke-width="1.600" paint-order="stroke"/><g transform="translate(23 -37) scale(.62)">' + KUCING + "</g>" };
   }
   function bkBianglala(r) {
     var cy = -r - 7, h, i, a, w = ["#E8433F", "#F2B544", "#35B0B0", "#EC6A9E"];

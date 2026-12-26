@@ -140,14 +140,14 @@
     S.bay(xa - 4, y - d, lw + 8, d, zt);
     return S.kotak(xa + lw * .24, y - d + 1, 8, d - 2, 0, 8, bt) + S.kotak(xb - lw * .24 - 8, y - d + 1, 8, d - 2, 0, 8, bt) + busur(y - d) + S.kotak(xa - 4, y - d, lw + 8, d, 8, 3, ["#7A665C", "#9A8478", "#4E3E36"]) + garisP([[xa, y - d / 2, zt], [xb, y - d / 2, zt]], ' stroke="#FFF6E0" stroke-width="1.2" stroke-dasharray="4 4"') + busur(y);
   }
-  // karavan: badan krem, atap marun, papan nama hijau berlogo dua koi. 58 x 22, y = tepi depan.
+  // karavan: badan marun, pita atap hijau, bingkai emas (warna karavan asli), papan nama hijau berlogo dua koi. 58 x 22, y = tepi depan.
   function karavan(S, x0, y) {
-    var w = 58, d = 15, bd = "#FFF3D6", c = pt(x0 + 47, y - 6, 32).split(" ");
+    var w = 58, d = 15, bd = "#6E1C26", c = pt(x0 + 47, y - 6, 32).split(" ");
     S.bay(x0 - 2, y - d - 2, w + 4, d + 4, 33); S.bay(x0 + 8, y - d / 2 - 1, 34, 2, 52);
     return garisP([[x0 + w, y - d / 2, 7], [x0 + w + 11, y - d / 2, 3]], tinta(3)) + S.kotak(x0, y - d, w, d, 5, 23, bd) +
-      S.muka(x0, y, 28, '<path d="M0 17h58v6H0z" fill="#E7CF9F"' + GA.gk + '/><path d="M9 4h34v12H9z" fill="#8FC7C2"' + GA.g + '/><path d="M4 4h5v12H4zM43 4h5v12h-5z" fill="#1F5B43"' + GA.gk + '/><path d="M11 10h30"' + GA.gk + '/><path d="M14 10v-3.5h4V10M21 10v-3.5h4V10M31 10v-3.5h4V10" fill="#C1272D"' + GA.gk + "/>") +
+      S.muka(x0, y, 28, '<path d="M0 17h58v6H0z" fill="#571520"' + GA.gk + '/><path d="M1.500 1.500h55v20h-55z" fill="none" stroke="#C9A24B" stroke-width="1.300"/><path d="M9 4h34v12H9z" fill="#8FC7C2"' + GA.g + '/><path d="M4 4h5v12H4zM43 4h5v12h-5z" fill="#1F5B43"' + GA.gk + '/><path d="M11 10h30"' + GA.gk + '/><path d="M14 10v-3.5h4V10M21 10v-3.5h4V10M31 10v-3.5h4V10" fill="#C1272D"' + GA.gk + "/>") +
       S.kotak(x0 + 7, y, 38, 3.5, 16, 1.5, "#B7743A") + S.muka(x0 + 7, y + 3.5, 21.5, '<path d="M7 0l-1-4.500h5L10 0zM17 0l-1-4.500h5L20 0zM27 0l-1-4.500h5L30 0z" fill="#D98B4A"' + GA.gk + "/>") +
-      roda(x0 + 15, y + .5, 5.5) + roda(x0 + w - 15, y + .5, 5.5) + S.kotak(x0 - 2, y - d - 1.5, w + 4, d + 3, 28, 4, "#7A1F2B") +
+      roda(x0 + 15, y + .5, 5.5) + roda(x0 + w - 15, y + .5, 5.5) + S.kotak(x0 - 2, y - d - 1.5, w + 4, d + 3, 28, 4, "#0E4D32") +
       garisP([[x0 + 12, y - d / 2, 33], [x0 + 12, y - d / 2, 36]], GA.g) + garisP([[x0 + 38, y - d / 2, 33], [x0 + 38, y - d / 2, 36]], GA.g) + S.kotak(x0 + 8, y - d / 2 - 1, 34, 2, 35, 17, "#174D38") +
       S.muka(x0 + 8, y - d / 2 + 1, 52, '<rect x="1.800" y="1.800" width="30.400" height="13.400" fill="none" stroke="#E5B954" stroke-width=".8"/><image href="../../assets/koi/dua-koi.webp" x="5" y="2.500" width="24" height="12" preserveAspectRatio="xMidYMid meet"/>') +
       bulat(x0 - 1, y + 3, 20, 3.6, "#E8433F", GA.gk) + bulat(x0 + w + 1, y + 3, 20, 3.6, "#E8433F", GA.gk) + '<g transform="translate(' + c[0] + " " + c[1] + ') scale(.62)">' + KUCING + "</g>";

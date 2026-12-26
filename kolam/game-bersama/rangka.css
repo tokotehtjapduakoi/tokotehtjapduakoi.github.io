@@ -43,7 +43,7 @@
 
 /* adegan pembuka lobi: lapisan gambar seukuran (kotak pandang sama), yang bergerak hanya ekor dan kedipan supaya ringan */
 .gm-adegan{position:relative;overflow:hidden;height:clamp(128px,20dvh,168px);border:var(--garis);border-radius:18px;box-shadow:var(--bayang)}
-.gm-langit-h{background:#0E4D32}.gm-langit-m{background:#7A1F2B}.gm-langit-b{background:#12394A}
+.gm-langit-h{background:#0E4D32}.gm-langit-m{background:#36101A}.gm-langit-b{background:#12394A}
 .gm-adegan-isi{position:absolute;inset:auto 0 0;aspect-ratio:1200/570}
 .gm-adegan-isi img{position:absolute;inset:0;width:100%;height:100%;display:block}
 .gm-ad-ekor{transform-origin:87.33% 91.2%;animation:gm-ekor 3.4s ease-in-out infinite alternate}
@@ -245,7 +245,7 @@
 @keyframes gm-pita{from{opacity:0;transform:translateY(-10px)}}
 @keyframes gm-cari{from{opacity:.3}}
 .btn .gm-ket{display:block;font:500 15px/1.3 var(--f-body);letter-spacing:0;text-transform:none}
-.gm-nyasar{height:clamp(150px,30svh,230px);border:var(--garis);border-radius:var(--radius);background:#0A3323 url(../../assets/adegan/nyasar.svg) center bottom/cover no-repeat}
+.gm-nyasar{height:clamp(150px,30svh,230px);border:var(--garis);border-radius:var(--radius);background:#0A3323 url(../../assets/adegan/nyasar.svg?v=2) center bottom/cover no-repeat}
 .gm-ringan :is(.gm-hibur i,.gm-hibur p,.gm-kode span,.gm-meja-tunggu i,.gm-meja-tunggu li::after){animation:none}
 @media (prefers-reduced-motion:reduce){.gm-hibur :is(i,p),.gm-kode span,.gm-kode.gm-lompat span,.gm-geleng,.gm-meja-tunggu>li i,.gm-meja-tunggu>li::after,[class$="-putus"],[class$="-putus"]::before{animation:none!important}}
 @media (max-width:359px){.gm-hibur{grid-template-columns:68px minmax(0,1fr)}}

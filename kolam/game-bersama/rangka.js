@@ -220,7 +220,7 @@
   function pasangAdegan() {
     var a = ADEGAN[ID_GAME], lobi = doc.querySelector(".gm-lobi"); if (!a || !lobi || lobi.querySelector(".gm-adegan")) return;
     if (adegan) { lobi.insertBefore(adegan, lobi.firstChild); return; }
-    var gb = function (nama, kelas) { return '<img class="' + kelas + '" src="../game-bersama/lobi/' + nama + '.svg?v=1" alt="" width="1200" height="570">'; };
+    var gb = function (nama, kelas) { return '<img class="' + kelas + '" src="../game-bersama/lobi/' + nama + '.svg?v=2" alt="" width="1200" height="570">'; };
     var d = adegan = el("div", "gm-adegan gm-langit-" + a[0]);
     d.innerHTML = '<div class="gm-adegan-isi" aria-hidden="true">' + gb("latar-" + a[0], "gm-ad-latar") + gb("ekor", "gm-ad-ekor") + gb(ID_GAME, "gm-ad-benda") + (a[2] ? "" : '<i class="gm-ad-kedip"></i>') + '</div><p>' + a[1] + '</p>';
     lobi.insertBefore(d, lobi.firstChild);
