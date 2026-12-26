@@ -11,7 +11,7 @@
 
 /* Menu: lantai kepala jadi pita kunci */
 header.kepala{background:url(kunci.svg) 0 100%/15px 18px repeat-x,linear-gradient(#0E4D32,#0E4D32) 0 100%/100% 18px no-repeat,radial-gradient(circle at 4% 66%,#F6EFDF 0 1.5px,#0000 2px),radial-gradient(circle at 62% 9%,#F6EFDF 0 1.5px,#0000 2px),radial-gradient(ellipse 60% 90% at 78% 70%,#17603f,#0A3323)}
-header.kepala .karavan{bottom:6px}header.kepala .balik{color:#0E4D32}
+header.kepala .karavan{bottom:6px}header.kepala .balik svg{color:#0E4D32}
 @media (max-width:767px){header.kepala .karavan{right:4px}}
 
 /* Kolam sebelum masuk */
