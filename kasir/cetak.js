@@ -190,7 +190,7 @@ async function cetak(d){const s=setelan();
     else if(s.cara==="gambar")await cetakGambar(d,s.mm);
     else cetakBrowser(d,s.mm);
     return {ok:true}}
-  catch(e){log("cetak nota gagal",e);return {ok:false,pesan:"Nota tidak tercetak: "+((e&&e.message)||"printer bermasalah")+". Transaksi tetap tersimpan."}}}
+  catch(e){log("cetak nota gagal",e);return {ok:false,pesan:"Nota tidak tercetak: "+String((e&&e.message)||"printer bermasalah").replace(/\.$/,"")+". Transaksi tetap tersimpan."}}}
 
 // Label gelas setelah nota (dipanggil kasir.js setelah cetak nota / Lunas). Tidak pernah melempar; label gagal tidak menahan transaksi.
 async function cetakLabel(d){const s=setelan();if(s.label==="mati"||!d||d.uji)return {ok:true,lewat:true};
@@ -200,7 +200,7 @@ async function cetakLabel(d){const s=setelan();if(s.label==="mati"||!d||d.uji)re
     else{const garisPotong=[{t:"- - - - potong - - - -"}],semua=L.flatMap((x,i)=>i?[...garisPotong,...x]:x),c=gambarDari(semua,s.mm);
       if(B().bagikan)await B().bagikan(c,`label-${String(d.no||"koi").replace(/[^A-Za-z0-9-]/g,"")}.png`);else throw new Error("Bagikan gambar tidak didukung browser ini")}
     return {ok:true}}
-  catch(e){log("cetak label gagal",e);return {ok:false,pesan:"Label tidak tercetak: "+((e&&e.message)||"printer bermasalah")+". Nota tetap tersimpan."}}}
+  catch(e){log("cetak label gagal",e);return {ok:false,pesan:"Label tidak tercetak: "+String((e&&e.message)||"printer bermasalah").replace(/\.$/,"")+". Nota tetap tersimpan."}}}
 
 const K={setelan,simpan,arsipkan,dariArsip,blok,teks,bungkus,cetak,sambung,btBisa,bisaBagi,namaPrinter,escpos,gambar,KOLOM,BAGIAN,labelBlok,escposLabel,cetakLabel,gambarDari};
 g.KasirCetak=K;

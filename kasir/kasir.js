@@ -1339,6 +1339,7 @@ const tombolCetak=(label="Cetak nota")=>`<button type="button" class="btn ghost"
 // Selama mencetak: printer kecil mengeluarkan struk pelan (hanya tampil selama menunggu; diam bila kurangi gerak/Mode Cepat).
 const PRINTER=`<div class="cetak-anim" role="status" aria-live="polite"><div class="pr" aria-hidden="true"><span class="pr-struk"><i></i><i></i><i></i><b></b></span><span class="pr-badan"></span></div><p>Mencetak nota…</p></div>`;
 async function cetakStruk(d){const b=$("cetak-nota");let anim=null;
+  tombolKetuk=null; // tombol cetak diatur di sini; kalau ikut tandaSibuk, cetak yang langsung gagal membuatnya mati terus
   if(b){b.disabled=true;b.textContent="Mencetak…";b.insertAdjacentHTML("afterend",PRINTER);anim=b.nextElementSibling}
   KasirCetak.arsipkan(d);let r;try{r=await KasirCetak.cetak(d)}finally{if(anim)anim.remove()}
   // shortcut: cetak ulang saat offline tidak tercatat (tanpa antrean); tambah antrean bila celah ini dipakai
