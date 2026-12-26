@@ -827,13 +827,14 @@ html:not(.langit-malam) .sabit { display: none; }
 
 /* 7. karavan */
 .karavan { position: absolute; bottom: 0; left: 6%; height: 92%; width: auto; aspect-ratio: 2; z-index: 1; overflow: visible; }
-.karavan__atap { fill: var(--marun); stroke: var(--hijau-gelap); stroke-width: 2; }
-.karavan__badan { fill: var(--krem); stroke: var(--hijau-gelap); stroke-width: 2; }
-.karavan__tenda { fill: var(--merah); stroke: var(--hijau-gelap); stroke-width: 1.5; }
-.karavan__garis { stroke: var(--krem); stroke-width: 2.5; fill: none; }
+.karavan__atap { fill: var(--hijau); stroke: var(--hijau-gelap); stroke-width: 2; }
+.karavan__badan { fill: #6E1C26; stroke: var(--hijau-gelap); stroke-width: 2; }
+.karavan__tenda { fill: var(--hijau); }
+.karavan__lampion { fill: var(--merah); stroke: var(--emas); stroke-width: 1; }
+.karavan__garis { stroke: var(--emas); stroke-width: 1.2; fill: none; }
 .karavan__jendela { fill: #F2C46B; stroke: var(--hijau-gelap); stroke-width: 1.5; }
 .langit-malam .karavan__jendela { fill: #FFD27A; }
-.karavan__cap { font: 700 13px var(--f-tjap); fill: var(--merah); }
+.karavan__cap { font: 700 8px var(--f-tjap); letter-spacing: .6px; fill: var(--krem); }
 .karavan__tarik { stroke: var(--hijau-gelap); stroke-width: 2.5; }
 .karavan__roda { fill: var(--hijau-gelap); }
 .karavan__as { fill: var(--emas); }
@@ -946,8 +947,8 @@ html.kaya .papan-kapur--gantung { animation: papan-ayun 6s ease-in-out infinite;
 .gerobak-esteh { position: absolute; bottom: 0; height: 80%; width: auto; animation: lewat-balik 34s linear infinite; animation-delay: -20s; }
 .ge-payung { fill: #B3262E; stroke: #08301F; stroke-width: 1.5; }
 .ge-tiang, .ge-pegangan { stroke: #08301F; stroke-width: 2.5; fill: none; }
-.ge-badan { fill: #F6EFDF; stroke: #08301F; stroke-width: 2; }
-.gerobak-esteh text { font: 700 9px var(--f-judul); fill: #0E4D32; transform: scaleX(-1); transform-box: fill-box; transform-origin: center; }
+.ge-badan { fill: #0E4D32; stroke: #08301F; stroke-width: 2; }
+.gerobak-esteh text { font: 700 9px var(--f-judul); fill: #F6EFDF; transform: scaleX(-1); transform-box: fill-box; transform-origin: center; }
 .ge-roda { fill: #08301F; }
 .lampion-naik-kecil { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .lampion-kecil { position: absolute; bottom: 18%; width: 12px; height: 16px; border-radius: 45% 45% 40% 40%; background: radial-gradient(circle at 50% 40%, #ffd98a, #d8342b 60%, #8e1616); box-shadow: 0 0 10px #ff8a3d; opacity: 0;

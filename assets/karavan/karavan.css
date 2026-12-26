@@ -3,11 +3,13 @@
 :root{--marun:#6E1C26}
 
 /* Beranda: nama toko jadi papan berbingkai, diapit sepasang koi */
-.brand .nama{box-sizing:border-box;width:min(100%,480px);margin-inline:auto;padding:14px 8px 12px;border:14px solid #0E4D32;border-image:url(bingkai.svg) 40/14px round;
-  background:url(koi-kiri.webp) left 6px center/21% auto no-repeat,url(koi-kanan.webp) right 6px center/21% auto no-repeat,#0E4D32;box-shadow:4px 4px 0 #1F2A25}
+.brand .nama{box-sizing:border-box;width:min(100%,480px);margin-inline:auto;padding:14px 8px 12px;border:14px solid #6E1C26;border-image:url(bingkai.svg) 40/14px round;
+  background:url(koi-kiri.webp) left 6px center/21% auto no-repeat,url(koi-kanan.webp) right 6px center/21% auto no-repeat,#6E1C26;box-shadow:4px 4px 0 #1F2A25}
 .brand .nama__toko{color:#F6EFDF;text-shadow:none;-webkit-text-stroke:0}
 .brand .nama__tjap{color:#EBCF8E}
 @media (max-width:480px){.brand .nama{border-width:12px;border-image-width:12px}}
+
+.card--utama{background:#6E1C26}.card--utama .card__ikon{color:#6E1C26}
 
 /* Menu: lantai kepala jadi pita kunci */
 header.kepala{background:url(kunci.svg) 0 100%/15px 18px repeat-x,linear-gradient(#0E4D32,#0E4D32) 0 100%/100% 18px no-repeat,radial-gradient(circle at 4% 66%,#F6EFDF 0 1.5px,#0000 2px),radial-gradient(circle at 62% 9%,#F6EFDF 0 1.5px,#0000 2px),radial-gradient(ellipse 60% 90% at 78% 70%,#17603f,#0A3323)}
