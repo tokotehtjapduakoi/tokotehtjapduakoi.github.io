@@ -1,0 +1,30 @@
+/* Hiasan bersama: pita kunci emas, lampion, awan, dan koi.
+   Dipakai beranda, menu, kolam (sebelum masuk), musik (layar masuk), dan kasir (layar masuk). */
+:root{--marun:#6E1C26}
+
+/* Beranda: nama toko jadi papan berbingkai, diapit sepasang koi */
+.brand .nama{box-sizing:border-box;width:min(100%,480px);margin-inline:auto;padding:14px 8px 12px;border:14px solid #0E4D32;border-image:url(bingkai.svg) 40/14px round;
+  background:url(koi-kiri.webp) left 6px center/21% auto no-repeat,url(koi-kanan.webp) right 6px center/21% auto no-repeat,#0E4D32;box-shadow:4px 4px 0 #1F2A25}
+.brand .nama__toko{color:#F6EFDF;text-shadow:none;-webkit-text-stroke:0}
+.brand .nama__tjap{color:#EBCF8E}
+@media (max-width:480px){.brand .nama{border-width:12px;border-image-width:12px}}
+
+/* Menu: lantai kepala jadi pita kunci */
+header.kepala{background:url(kunci.svg) 0 100%/15px 18px repeat-x,linear-gradient(#0E4D32,#0E4D32) 0 100%/100% 18px no-repeat,radial-gradient(circle at 4% 66%,#F6EFDF 0 1.5px,#0000 2px),radial-gradient(circle at 62% 9%,#F6EFDF 0 1.5px,#0000 2px),radial-gradient(ellipse 60% 90% at 78% 70%,#1b6b46,#0A3323)}
+header.kepala .karavan{bottom:6px}header.kepala .balik{color:#0E4D32}
+@media (max-width:767px){header.kepala .karavan{right:4px}}
+
+/* Kolam sebelum masuk */
+.card.hero{border:14px solid #0E4D32;border-image:url(bingkai.svg) 40/14px round;border-radius:0;padding-inline:10px}
+.card.hero::before,.card.hero::after{content:"";position:absolute;pointer-events:none}
+.card.hero::before{z-index:0;inset:6px 6px auto;height:78px;background:url(lampion.svg) left top/38px auto no-repeat,url(lampion.svg) right top/38px auto no-repeat}
+.card.hero::after{z-index:-1;inset:0;background:url(awan.svg) left 4px top 330px/92px auto no-repeat,url(awan.svg) right 4px top 120px/92px auto no-repeat;opacity:.6}
+
+/* Musik, layar masuk */
+.gagal-adegan{background:url(kunci.svg) 0 100%/20px 24px repeat-x,linear-gradient(#0E4D32,#0E4D32) 0 100%/100% 24px no-repeat,url(lampion.svg) left 14px top/44px auto no-repeat,url(lampion.svg) right 14px top/44px auto no-repeat,url(awan.svg) left 3% top 38%/110px auto no-repeat,url(awan.svg) right 3% top 30%/110px auto no-repeat,radial-gradient(ellipse 70% 80% at 50% 60%,#17603f,#0A3323)}
+.gagal-karavan{bottom:12px}
+
+/* Kasir, layar masuk */
+.app>.head.masuk-atas:first-child{border-radius:0;border:12px solid #0E4D32;border-image:url(bingkai.svg) 40/12px round;padding:10px;background:radial-gradient(ellipse 60% 90% at 78% 70%,#1b6b46,#0A3323)}
+.app>.head.masuk-atas:first-child .masuk-karavan{bottom:0}
+@media (min-width:600px){.app>.head.masuk-atas:first-child{background:url(lampion.svg) right 20px top/46px auto no-repeat,radial-gradient(ellipse 60% 90% at 50% 70%,#1b6b46,#0A3323)}}
