@@ -121,7 +121,8 @@ function tombolBisu(){const b=!!(window.MjRasa&&MjRasa.bisu);
 function gambarPapan(){const el=$("papan");if(!el||!G)return;
   const ps=getComputedStyle(el.parentElement),lebar=Math.min(el.parentElement.clientWidth-parseFloat(ps.paddingLeft)-parseFloat(ps.paddingRight)-2*parseFloat(getComputedStyle(el).paddingLeft),560),lebarW=Math.floor((lebar-6)/6.5),
     // HP mendatar: papan dibatasi tinggi layar supaya muat tanpa banyak menggulir (ubin tetap >= 44px agar mudah diketuk).
-    W=innerWidth>innerHeight?Math.min(lebarW,Math.max(44,Math.floor((innerHeight-110)/10.6))):lebarW,H=Math.round(W*1.3),d=Math.max(4,Math.round(W*.14));
+    lega=innerWidth>699&&innerHeight>699, // tablet: papan pas satu layar di bawah kepala halaman
+    W=lega?Math.min(lebarW,Math.floor((innerHeight-(innerWidth>innerHeight?210:330))/10.6)):innerWidth>innerHeight?Math.min(lebarW,Math.max(44,Math.floor((innerHeight-110)/10.6))):lebarW,H=Math.round(W*1.3),d=Math.max(4,Math.round(W*.14));
   el.style.width=(6*W+2*d+4)+"px";el.style.height=(8*H+2*d+6)+"px";
   if(!el.childElementCount)el.innerHTML=G.board.map(([x,y,z,f],i)=>`<button type="button" class="ubin" data-i="${i}" style="left:${x*W-z*d+2*d}px;top:${y*H-z*d+2*d}px;width:${W-3}px;height:${H-4}px;z-index:${z*100+y*8+x}">${wajah(f)}</button>`).join("");
   el.querySelectorAll(".ubin").forEach(b=>{const i=+b.dataset.i,ada=G.alive[i],bebas=ada&&M.isFree(G.grid,G.alive,i);

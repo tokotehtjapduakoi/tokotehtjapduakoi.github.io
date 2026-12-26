@@ -1,0 +1,51 @@
+/* Mahjong di layar lega (tablet, laptop): meja kopitiam yang sama dengan game lain (game-bersama/rangka.css). Dipakai Mahjong Koi dan Mahjong 4 Pemain.
+   HP tidak berubah. Browser tanpa :has tetap memakai susunan satu kolom yang lama. */
+@media (min-width:700px) and (min-height:700px){
+  body{--kayu:url(../game-bersama/meja/kayu-siang.svg);--lampu:rgba(255,241,205,.55);--tepi:rgba(74,36,12,.5);--catat:#2B160A;background:#A8703F}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:radial-gradient(ellipse 62% 66% at 42% 44%,var(--lampu),transparent 72%),radial-gradient(ellipse 85% 85% at 50% 50%,transparent 55%,var(--tepi)),var(--kayu) 0 0 / 720px 480px}
+  html{background:#A8703F}body{background:none}
+  body .app{max-width:min(94vw,640px);padding-bottom:28px}
+  body .catatan{color:var(--catat);font-weight:600}
+  /* lobi, ruang, hasil: nampan koi asli, teh, dan kucing menemani */
+  body .app:not(:has(.meja-atas,.papan))::after{content:"";display:block;--k:.8;height:calc(250px*var(--k));
+    background:url(../../assets/koi/yinyang.webp) calc(50% - 50px*var(--k)) calc(24px*var(--k)) / calc(164px*var(--k)) no-repeat,url(../game-bersama/meja/benda.svg) 50% 0 / calc(330px*var(--k)) auto no-repeat}
+
+  /* Mahjong 4 Pemain: tiap orang duduk di sisinya. Urutan .lawan dari m4.js: kanan, depan, kiri */
+  body .app:has(.meja-atas){max-width:min(96vw,1180px);min-height:calc(100dvh - 40px);margin-block:20px;padding:16px;gap:12px;align-content:stretch;
+    grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"atas atas atas" "kiri depan kanan" "kiri tengah kanan" "aku aku aku";
+    background:radial-gradient(ellipse at 50% 42%,#17633F,#0B3D27);border:11px solid #8A4B25;border-radius:26px;outline:2.5px solid #1C120D;box-shadow:inset 0 0 0 2.5px #1C120D,6px 9px 0 rgba(0,0,0,.42)}
+  body .meja-atas{grid-area:atas;color:#F6EFDF;font-size:17px}body .meja-atas a{display:inline-grid;align-items:center;min-height:44px}
+  body .lawan:nth-of-type(1){grid-area:kanan}body .lawan:nth-of-type(2){grid-area:depan}body .lawan:nth-of-type(3){grid-area:kiri}
+  body .lawan{align-self:center;align-content:start;min-height:132px}body .lawan:nth-of-type(2){align-self:start}
+  body .lawan .row{flex-wrap:wrap;font-size:17px}
+  body .tengah,body .hasil-tangan{grid-area:tengah}
+  body .tengah{flex-direction:column;align-self:center;text-align:center;color:#F6EFDF;font-size:19px;gap:14px}
+  body .tengah .muted{color:#D9E6D5;font-size:16px}
+  body .tengah::before{content:"";width:150px;aspect-ratio:1;background:url(../../assets/koi/yinyang.webp) 50% / contain no-repeat;opacity:.9}
+  body .tengah:has(.u4)::before{display:none}
+  body .hasil-tangan{align-self:center;z-index:2}
+  body section.aku{grid-area:aku;padding:14px 16px;justify-items:center}body section.aku>.row{width:100%;font-size:18px}
+  body section.aku .tangan{--w:min(62px,calc((min(100vw,1180px) - 176px)/14));gap:3px}
+  body section.aku>.aksi{width:min(100%,640px)}body section.aku>#buang{max-width:420px}
+  body .app>#keluar{grid-column:1/-1;justify-self:center;width:min(100%,320px)}
+  body .u4.mini{--w:25px}body .u4.kecil{--w:30px}body .u4.besar{--w:84px}
+}
+@media (min-width:700px) and (min-height:700px) and (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) body{--kayu:url(../game-bersama/meja/kayu-malam.svg);--lampu:rgba(255,176,74,.26);--tepi:rgba(8,3,1,.72);--catat:#E9D3A6}
+  html:not([data-theme="light"]){background:#2A140B}
+}
+@media (orientation:portrait) and (min-width:700px) and (min-height:900px){body .app:not(:has(.meja-atas,.papan)){zoom:1.3}}
+@media (orientation:landscape) and (min-width:900px) and (min-height:700px){
+  body .lawan .u4.mini{--w:29px}
+  /* lobi: pilihan di kiri sebagai papan menu, nampan di kanan */
+  body .app:not(:has(.meja-atas,.papan)){max-width:min(94vw,1120px);grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:28px;align-items:start}
+  body .app:not(:has(.meja-atas,.papan))>*{grid-column:1}body .app:not(:has(.meja-atas,.papan))>.top{grid-column:1/-1}
+  body .app:not(:has(.meja-atas,.papan))::after{--k:1.3;grid-column:2;grid-row:2/span 9;position:sticky;top:20px;margin-top:5dvh}
+  /* Mahjong Koi: papan ubin di kiri, papan menu di kanan */
+  body .app:has(.papan){max-width:min(94vw,1040px)}
+  body .card.meja{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;column-gap:28px;padding:16px;border:9px solid #8A4B25;outline:2.5px solid #1C120D;--k:1;
+    background:url(../../assets/koi/yinyang.webp) calc(100% - 152px) calc(100% - 38px) / 164px no-repeat,url(../game-bersama/meja/benda.svg) calc(100% - 20px) calc(100% - 14px) / 330px auto no-repeat,var(--paper)}
+  body .card.meja>*{grid-column:2}body .card.meja>.papan{grid-column:1;grid-row:1/-1;margin:0}
+  body .card.meja .bar-main .info{font-size:19px}body .card.meja .alat{grid-template-columns:minmax(0,1fr);gap:12px}body .card.meja .alat .btn{min-height:54px;font-size:17px}
+}
