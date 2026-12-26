@@ -186,13 +186,14 @@
     Object.keys(elK).forEach(function (c) { if (a.indexOf(+c) < 0) { elK[c].remove(); delete elK[c]; } });
     // Tinggi tangan tidak menyusut saat kartu berkurang, supaya tombol di bawahnya tidak bergeser di tengah permainan.
     if (lebarTangan !== L) { lebarTangan = L; tinggiTangan = 0; }
-    var isi = kt + (baris - 1) * kt * .72; tinggiTangan = Math.max(tinggiTangan, isi); elTangan.style.height = Math.ceil(18 + tinggiTangan) + "px";
+    var antar = Math.max(kt * .72, 66), isi = kt + (baris - 1) * antar; // 66 = sudut kartu 40 + kartu terpilih naik 22 + bingkai
+    tinggiTangan = Math.max(tinggiTangan, isi); elTangan.style.height = Math.ceil(30 + tinggiTangan) + "px";
     a.forEach(function (c, i) {
       var e = elK[c];
       if (!e) { e = elK[c] = R.el("button", "jd-kartu"); e.type = "button"; e.dataset.c = c; e.innerHTML = '<span class="jd-dalam">' + muka(c) + "</span>"; } // muka = HTML dari kode, bukan data
       if (elTangan.children[i] !== e) elTangan.insertBefore(e, elTangan.children[i] || null);
       var b = Math.floor(i / per), k = i % per, m = b ? n - per : per, langkah = Math.min(kw * .82, m > 1 ? (L - kw) / (m - 1) : 0), x = (L - kw - langkah * (m - 1)) / 2 + k * langkah;
-      e.style.transform = "translate(" + x.toFixed(1) + "px," + (14 + (tinggiTangan - isi) / 2 + b * kt * .72).toFixed(1) + "px) rotate(" + ((k - (m - 1) / 2) * .5).toFixed(2) + "deg)"; e.style.zIndex = i + 1;
+      e.style.transform = "translate(" + x.toFixed(1) + "px," + (26 + (tinggiTangan - isi) / 2 + b * antar).toFixed(1) + "px) rotate(" + ((k - (m - 1) / 2) * .5).toFixed(2) + "deg)"; e.style.zIndex = i + 1;
     });
     if (aktifEl && aktifEl !== document.activeElement && aktifEl.isConnected) aktifEl.focus({ preventScroll: true });
   }
