@@ -150,7 +150,7 @@
   :is(.jd-sisi,.ck-sisi,.gp-sisi,.wk-sisi){margin:18px 22px 0}
   body .sd-meja::before{--k:.6}body .sd-meja>:not(.sd-bingkai){margin-inline:18px;translate:0 14px}
   body.gm-catur .gm-alat{grid-template-columns:repeat(2,minmax(0,1fr))}
-  body .dm-pemain{grid-template-columns:minmax(0,1fr)} /* "Komputer" terpotong jadi "Kom..." di dua kolom */
+  body :is(.dm-pemain,.bk-pemain,.es-pemain,.pk-pemain){grid-template-columns:minmax(0,1fr)} /* "Komputer" terpotong jadi "Kom..." di dua kolom */
   /* papan pas satu layar */
   body :is(.ct-bingkai,.dm-bingkai,.bk-bingkai,.ll-bingkai,.pk-bingkai,.ld-papan){width:calc(100dvh - 124px)}
   body .es-bingkai{width:min(calc((100dvh - 124px)*7/6),60vw)}

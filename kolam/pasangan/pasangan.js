@@ -127,6 +127,7 @@
     var tanda = sesi, intip = baru ? L.intip : 0;
     if (intip) { // tingkat Mudah: semua kartu terlihat sebentar sebelum mulai
       sibuk = true; els.forEach(function (e, j) { tampil(j, true); e.setAttribute("aria-disabled", "true"); });
+      var pt = app.querySelector('[data-aksi="petunjuk"]'); if (pt) pt.disabled = true;
       elStatus.textContent = "Hafalkan letaknya…"; elAngka.textContent = teksAngka(); R.umumkan("Hafalkan letak kartu.");
       tunggu(intip + (R.ringan() ? 0 : 500)).then(function () { if (tanda !== sesi) return; sibuk = false; segar(); status(); mulaiDetak(); });
     } else { segar(); status(); mulaiDetak(); if (G.mode === "komputer" && G.giliran === 1) giliranKomputer(); }
