@@ -11,7 +11,7 @@ const W = createRequire(import.meta.url)("../kolam/warna-kedai/inti.js"), SILANG
 const baca = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 // Versi live = commit terakhir sebelum ada mode. Dipatok supaya uji ini tetap berarti sesudah cabangnya masuk main.
 const LIVE = execFileSync("git", ["show", "23422dd:kolam/warna-kedai/online.sql"], { cwd: new URL("..", import.meta.url), encoding: "utf8", maxBuffer: 1e8 }).replace(/\r\n/g, "\n");
-const NAIK = baca("kolam/warna-kedai/naik-mode.sql"), PENUH = baca("kolam/warna-kedai/online.sql");
+const NAIK = baca("kolam/warna-kedai/naik-mode.sql") + baca("kolam/game-bersama/naik-kunci-ruang.sql"), PENUH = baca("kolam/warna-kedai/online.sql");
 
 async function siapkan(...sql) {
   const db = new PGlite({ extensions: { pgcrypto } }), M = [];

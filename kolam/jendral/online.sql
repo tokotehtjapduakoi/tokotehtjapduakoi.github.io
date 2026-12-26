@@ -477,7 +477,7 @@ create or replace function public.jr__pindah(p_me uuid) returns void
 language plpgsql set search_path = public as $$
 declare r jr_rooms;
 begin
-  perform 1 from kk_members where user_id = p_me for update;   -- satu orang tidak bisa duduk di dua ruang lewat dua ketukan bersamaan
+  perform 1 from kk_members where user_id = p_me for no key update;   -- satu orang tidak bisa duduk di dua ruang lewat dua ketukan bersamaan
   for r in select x.* from jr_rooms x join jr_seats s on s.room_id = x.id where s.member_id = p_me for update of x loop
     if r.status = 'main' and r.updated_at > now() - interval '2 hours' then raise exception 'Kamu masih main di ruang %. Kembali ke sana atau keluar dulu.', r.kode; end if;
     perform jr__lepas(r.id, p_me);
