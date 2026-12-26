@@ -628,7 +628,6 @@ body.ada-tab:has(.kaki.lekat) .toast{bottom:calc(env(safe-area-inset-bottom,0px)
 .btn.lunas:disabled{opacity:1;background:color-mix(in srgb,var(--marun) 14%,var(--paper));color:var(--marun);box-shadow:none}
 /* iPad dan layar lebar: menu di kiri, pesanan + total + Bayar menetap di kanan. HP yang diputar (pendek) tetap satu kolom. */
 .uk{display:inline-block;max-width:100%}
-.kaki .total b{white-space:nowrap}
 .pesanan{display:contents}
 .pesanan>*{margin-top:14px}
 @media (min-width:760px) and (min-height:500px){
@@ -643,6 +642,7 @@ body.ada-tab:has(.kaki.lekat) .toast{bottom:calc(env(safe-area-inset-bottom,0px)
   .pesanan>.card:first-child{flex:0 1 auto;min-height:0;overflow-y:auto;align-content:start}
   .pesanan>.kaki,.pesanan>.kaki.lekat{position:static;flex:none;box-shadow:none}
   .pesanan>.kaki.lekat{display:grid;gap:8px}
+  .pesanan>.kaki .total b{white-space:nowrap}
   .pesanan>.kaki.lekat .total{display:flex;justify-content:space-between}
   body.ada-tab:has(.kaki.lekat) .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 80px)}
 }
