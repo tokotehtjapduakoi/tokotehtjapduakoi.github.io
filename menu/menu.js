@@ -204,7 +204,7 @@ const perluCek=o=>!AKHIR.has(o.status)||perluNota(o)||perluAntre(o);
 const bulat=x=>Number.isInteger(x)&&x>=0?x:null;
 const antreDari=r=>!r||r.aktif!==true||!(HIDUP.has(r.keadaan)||SELESAI.has(r.keadaan))?{k:"mati"}
   :{k:r.keadaan,no:bulat(r.nomor),depan:bulat(r.depan),lama:r.lama===true};
-const kAntre=o=>o.status==="diterima"&&o.antre&&o.antre.k!=="mati"?o.antre.k:"";
+const kAntre=o=>o.status==="diterima"&&o.antre&&(HIDUP.has(o.antre.k)||SELESAI.has(o.antre.k))?o.antre.k:"";
 function teksAntre(a){const no=a.no!=null;
   return {menunggu_nota:["Diterima kasir. Nomor antreanmu muncul di sini sebentar lagi."],
     dibuat:[a.depan==null?"Sedang dibuat":a.depan?`Sedang dibuat, ${a.depan} pesanan di depanmu`:"Sedang dibuat, tidak ada antrean di depanmu",
@@ -213,9 +213,9 @@ function teksAntre(a){const no=a.no!=null;
     diambil:["Sudah diambil. Selamat menikmati!"],batal:["Pesanan ini dibatalkan kasir. Tanya ke kasir ya."],lewat:["Pesanan ini sudah selesai."]}[a.k]}
 // Barisan gelas: yang di depan pudar (maks 5 gelas, sisanya angka), punyamu utuh. Hiasan; jumlahnya sudah ada di teks.
 const GELAS='<img src="../assets/nota/teh-tarik.webp" width="400" height="587" alt="">';
-const vBaris=a=>a.k!=="dibuat"||!a.depan?"":`<div class="barisan" aria-hidden="true">${a.depan>5?`<span>+${a.depan-5}</span>`:""}${GELAS.repeat(Math.min(a.depan,5))}<i>${GELAS}</i></div>`;
+const vBaris=a=>a.k!=="dibuat"||!a.depan?"":`<div class="barisan" aria-hidden="true">${a.depan>5?`<span>+${a.depan-5}</span>`:""}${GELAS.repeat(Math.min(bulat(a.depan)||0,5))}<i>${GELAS}</i></div>`;
 function vAntre(o){const a=o.antre,[judul,ket]=teksAntre(a),karcis=a.no!=null&&(a.k==="dibuat"||a.k==="siap");
-  return `${karcis?`<div class="karcis${a.k==="siap"?" siap":""}"><span>Nomor antrean</span><b>${a.no}</b></div>`:""}${vBaris(a)}
+  return `${karcis?`<div class="karcis${a.k==="siap"?" siap":""}"><span>Nomor antrean</span><b>${esc(a.no)}</b></div>`:""}${vBaris(a)}
     <p class="status-teks" role="status"><b>${esc(judul)}</b></p>${ket?`<p class="ket-antre">${esc(ket)}</p>`:""}
     ${putus&&HIDUP.has(a.k)?`<p class="ket-antre putus">Sinyal putus. Status ini terakhir dicek pukul ${new Date(putus).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}.</p>`:""}
     ${a.k==="siap"?`<div class="aksi"><button type="button" data-ambil="${esc(o.code)}">Sudah kuambil</button></div>`:""}
