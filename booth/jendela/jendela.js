@@ -1,7 +1,7 @@
 /* Jendela Tangan · iPadBooth Koi (23 Des 2026). Tamu membentuk jendela dengan dua tangan (atau menarik jari di layar);
    tiap jendela difoto sendiri, jadi satu orang bisa muncul berkali-kali. Semua koordinat 0..1 dari gambar yang dilihat tamu. */
 "use strict";(function(g){
-const EFEK=["jendela","koran","uang","saset"],MAKS=2,TAHAN=1200,GOYANG=.05,HILANG=500,LUAS_MIN=.018;
+const EFEK=["jendela","koran","uang","saset"],MAKS=3,TAHAN=2500,GOYANG=.05,HILANG=500,LUAS_MIN=.018;
 const jarak=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const luas=q=>Math.abs(q.reduce((s,p,i)=>{const n=q[(i+1)%4];return s+p.x*n.y-n.x*p.y},0))/2;
 /* Empat titik acak -> kiri atas, kanan atas, kanan bawah, kiri bawah (tidak pernah bersilang). */
@@ -9,24 +9,28 @@ function urut(t){const cx=t.reduce((s,p)=>s+p.x,0)/4,cy=t.reduce((s,p)=>s+p.y,0)
   let k=0;a.forEach((p,i)=>{if(p.x+p.y<a[k].x+a[k].y)k=i});return a.slice(k).concat(a.slice(0,k)).map(p=>({x:p.x,y:p.y}))}
 /* Titik tangan MediaPipe (21 per tangan, 0..1 dari yang dilihat tamu): 4 ujung jempol, 8 ujung telunjuk. */
 function dariTangan(T){if(!T||T.length<2)return null;const pas=p=>({x:Math.min(1,Math.max(0,p.x)),y:Math.min(1,Math.max(0,p.y))}),[a,b]=T;
-  const jepit=t=>jarak(t[4],t[8])<jarak(t[0],t[9])*.45,tengah=t=>pas(lerp(t[4],t[8],.5));
-  if(jepit(a)&&jepit(b))return dariTarik(tengah(a),tengah(b),0); // jari dijepit: dua tangan memegang sudut yang berseberangan
   return urut([a[4],a[8],b[4],b[8]].map(pas))}
+/* Seberapa terbuka jempol dan telunjuk, dibanding besar telapak: [tangan yang lebih menutup, yang lebih terbuka]. Bentuk L sekitar 1, dicubit mendekati 0. */
+const bukaan=T=>T&&T.length>1?T.slice(0,2).map(t=>jarak(t[4],t[8])/(jarak(t[0],t[9])||1)).sort((a,b)=>a-b):null;
 /* Mesin mengecilkan gambar jadi 192 px sebelum mencari tangan, jadi tangan tamu yang agak jauh hilang di gambar utuh.
    Karena itu dicari per potongan: [lebar terhadap sisi pendek gambar, letak atas 0..1]. */
 const POTONG=[[.8,.6],[.67,1],[.8,0],[.67,.35],[1,.5]];
 function potong(i,kanan,w,h){const s=Math.min(w,h)*POTONG[i][0];return{x:kanan?w-s:0,y:(h-s)*POTONG[i][1],w:s,h:s}}
 /* Gabung hasil sisi kiri dan kanan; tangan yang sama (pangkal jarinya berdekatan) dihitung sekali. */
 function satukan(A,B){const r=[];for(const t of[A[0],B[0],...A.slice(1),...B.slice(1)])if(t&&r.length<2&&!r.some(q=>jarak(q[9],t[9])<.1))r.push(t);return r}
-/* Penentu kunci: tahan diam 1,2 detik. Tangan yang hilang sekejap (kabur, tertutup) tidak mengulang hitungan.
+/* Penentu kunci: cubit dua tangan (langsung), atau tahan diam 2,5 detik. Tangan yang hilang sekejap (kabur, tertutup) tidak mengulang hitungan.
    Sesudah terkunci, tangan harus berpindah dulu sebelum jendela berikutnya. */
-function penahan(){let h=null,jangkar=null,sejak=0,lama=null,lihat=0;return{
-  langkah(q,t){if(!q||luas(q)<LUAS_MIN){if(h&&t-lihat<HILANG)return{q:lama?null:urut(h),maju:lama?0:Math.min(.98,(t-sejak)/TAHAN),kunci:false};h=null;jangkar=null;lama=null;return{q:null,maju:0,kunci:false}}
+/* Cubit: jari yang menutup ikut menyeret sudut, jadi yang dikunci adalah bentuk terakhir selagi jari masih terbuka lebar. */
+function penahan(){let h=null,jangkar=null,sejak=0,lama=null,lihat=0,jejak=[],cubit=0;return{
+  langkah(q,t,buka){if(buka){jejak=jejak.filter(j=>t-j.t<1000);const lebar=Math.max(0,...jejak.map(j=>j.buka));
+      if(buka[1]<.38&&lebar>.6){if(++cubit>1){const j=jejak.filter(j=>j.buka>=lebar*.8).pop();jejak=[];cubit=0;h=lama=j.h;jangkar=null;return{q:urut(j.h),maju:1,kunci:true,cubit:true}}return{q:null,maju:0,kunci:false}}cubit=0}
+    const r=this.tahan(q,t);if(r.kunci)jejak=[];else if(r.q&&buka)jejak.push({t,buka:buka[0],h});return r},
+  tahan(q,t){if(!q||luas(q)<LUAS_MIN){if(h&&t-lihat<HILANG)return{q:lama?null:urut(h),maju:lama?0:Math.min(.98,(t-sejak)/TAHAN),kunci:false};h=null;jangkar=null;lama=null;return{q:null,maju:0,kunci:false}}
     lihat=t;if(h){let k=0,m=9;for(let r=0;r<4;r++){const d=h.reduce((s,p,i)=>s+jarak(p,q[(i+r)%4]),0);if(d<m){m=d;k=r}}h=h.map((p,i)=>lerp(p,q[(i+k)%4],.4))}else h=q; // k: sudut dicocokkan dengan yang terdekat, bukan urutannya
     if(lama){if(h.some((p,i)=>jarak(p,lama[i])>.12)){lama=null;jangkar=null}else return{q:null,maju:0,kunci:false}}
     if(!jangkar||h.some((p,i)=>jarak(p,jangkar[i])>GOYANG)){jangkar=h;sejak=t}
     const maju=Math.min(1,(t-sejak)/TAHAN);if(maju<1)return{q:urut(h),maju,kunci:false};lama=h;return{q:urut(h),maju:1,kunci:true}},
-  ulang(){h=jangkar=lama=null}}}
+  ulang(){h=jangkar=lama=null;jejak=[]}}}
 /* Jari/telunjuk di layar: dari sudut ke sudut, dimiringkan sedikit supaya terasa ditempel tangan. */
 function dariTarik(a,b,n){const x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=Math.min(a.y,b.y),y1=Math.max(a.y,b.y),m=(n%2?-1:1)*.035*(x1-x0);
   const q=[{x:x0,y:y0+m},{x:x1,y:y0-m},{x:x1,y:y1-m},{x:x0,y:y1+m}];return luas(q)<LUAS_MIN?null:q}
@@ -36,7 +40,8 @@ const kanvas=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height
 const NAMA={jendela:"kita_lagi.exe",koran:"KABAR SORE",uang:"SERIBU TAWA",saset:"TEH SASET"};
 /* Isi jendela sesuai efek. src = foto utuh; hasil kanvas seukuran W0xH0. */
 function olah(src,jenis,w,h){const c=kanvas(w,h),x=c.getContext("2d");
-  if(jenis==="jendela"||jenis==="saset"){x.filter=jenis==="saset"?"saturate(1.7) contrast(1.15)":"contrast(1.08) brightness(1.06)";x.drawImage(src,0,0,w,h);return c}
+  if(jenis==="jendela"){x.drawImage(src,0,0,w,h);return c} // tanpa filter: foto apa adanya
+  if(jenis==="saset"){x.drawImage(src,0,0,w,h);const D=x.getImageData(0,0,w,h),d=D.data;for(let i=0;i<d.length;i+=4){const l=.21*d[i]+.72*d[i+1]+.07*d[i+2];for(let k=0;k<3;k++)d[i+k]=((l+(d[i+k]-l)*1.7)-128)*1.15+128}x.putImageData(D,0,0);return c} // per piksel: Safari tidak mengenal ctx.filter
   const u=Math.max(4,Math.round(w/(jenis==="koran"?150:190))),nx=Math.ceil(w/u),ny=Math.ceil(h/u),k=kanvas(nx,ny),y=k.getContext("2d",{willReadFrequently:true});y.drawImage(src,0,0,nx,ny);
   const d=y.getImageData(0,0,nx,ny).data;let lo=255,hi=0;const L=new Float32Array(nx*ny);for(let i=0;i<L.length;i++){L[i]=.21*d[i*4]+.72*d[i*4+1]+.07*d[i*4+2];lo=Math.min(lo,L[i]);hi=Math.max(hi,L[i])}
   const g0=v=>1-Math.min(1,Math.max(0,(v-lo)/Math.max(30,hi-lo)));
@@ -67,6 +72,6 @@ function lukis(x,w,h,j,isi,o){o=o||{};const q=j.q.map(p=>({x:p.x*w,y:p.y*h})),u=
   x.restore()}
 /* Gambar jadi: latar + tiap jendela dengan fotonya sendiri. */
 function susun(latar,jendela,foto){const w=latar.width,h=latar.height,c=kanvas(w,h),x=c.getContext("2d");x.drawImage(latar,0,0);jendela.forEach((j,i)=>lukis(x,w,h,j,foto[i]?olah(foto[i],j.efek,w,h):null));return c}
-g.BoothJendela={EFEK,MAKS,TAHAN,luas,urut,dariTangan,satukan,POTONG,potong,dariTarik,penahan,olah,lukis,susun,kanvas};
+g.BoothJendela={EFEK,MAKS,TAHAN,luas,urut,dariTangan,bukaan,satukan,POTONG,potong,dariTarik,penahan,olah,lukis,susun,kanvas};
 if(typeof module!=="undefined"&&module.exports)module.exports=g.BoothJendela;
 })(typeof window!=="undefined"?window:globalThis);
