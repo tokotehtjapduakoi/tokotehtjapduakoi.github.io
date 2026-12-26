@@ -30,6 +30,10 @@ test('bawaan mati; pemilik menyalakan dan hadiah lama ikut mati', async () => {
   const r = await sebagai(PEMILIK, 'select booth_ultah_simpan($1)', ['{"aktif":true,"min_belanja":25000}'], 'aal2'); assert.equal(r.atur.min_belanja, 25000); assert.equal(r.atur.minuman, 'Es teh SIZE M')
   assert.equal(await satu("select value from kk_program where key = 'ultah_voucher'"), 0)
 })
+test('admin modul Booth pun tidak bisa: penjaganya pemilik murni', () => {
+  const q = baca('booth/ultah.sql'); for (const f of ['booth_ultah_admin', 'booth_ultah_simpan', 'booth_ultah_buka']) assert.match(q.slice(q.indexOf(`function public.${f}(`)).slice(0, 500), /if not kk__pemilik_mfa\(\) then/, f)
+  assert.doesNotMatch(q, /if not kk_owner_mfa/)
+})
 test('voucher dibuat tepat di hari ulang tahun, sekali, dan tidak untuk akun yang baru dibuat hari itu', async () => {
   assert.equal(await satu("select booth__ultah_harian('2027-03-09')"), 0); assert.equal(await satu("select booth__ultah_harian('2027-03-10')"), 2); assert.equal(await satu("select booth__ultah_harian('2027-03-10')"), 0)
   assert.equal(await satu('select count(*)::int from booth_ultah where member_id = $1', [BARU]), 0)
@@ -86,4 +90,21 @@ test('batal mengembalikan keadaan semula', async () => {
   await db.exec(baca('booth/ultah-batal.sql')); assert.equal(await satu("select value from kk_program where key = 'ultah_voucher'"), 1)
   assert.equal(await satu("select count(*)::int from pg_proc where proname like '%booth%ultah%'"), 0)
   assert.equal((await sebagai(KRU, "select booth_ticket_check('0123456789abcdef0123456789abcdef', 'ZZZZZZ')")).why, 'tidak_ada')
+})
+
+const potong = (b, a, z) => b.slice(b.indexOf(a), b.indexOf(z, b.indexOf(a)))
+test('bingkai ulang tahun tidak pernah muncul di pilihan biasa, dan voucher ulang tahun hanya melihat bingkainya sendiri', async () => {
+  const { createRequire } = await import('node:module'), SB = createRequire(import.meta.url)('../booth/struk-bingkai.js'), b = baca('booth/booth.js').replace(/\r/g, '')
+  for (const k of [undefined, '58', '80', 'st', '4r', 'pt']) for (const n of [1, 2, 3, 4, 5, 6, 7]) assert.ok(!SB.untuk(n, k).some(SB.ultah), `${n} ${k}`)
+  const layar = S => new Function('S', 'SB', potong(b, 'const frameSini=', '\nconst isiFrame=') + ';return{frameSini,jumlahSini}')(S, SB)
+  for (const [k, n] of [['struk', 4], ['4r', 4], ['st', 3], ['pt', 6]]) {
+    const biasa = layar({ kertas: k }), u = layar({ kertas: k, ultah: { gaya: ['ulk', 'uld'] } }); assert.deepEqual(biasa.jumlahSini(), SB.jumlah(k)); assert.equal(u.jumlahSini().length, n, k)
+    for (const i of u.jumlahSini()) assert.deepEqual(u.frameSini(i).map(j => j.slice(0, 3)), ['ulk', 'uld'])
+    assert.equal(layar({ kertas: k, ultah: { gaya: [] } }).frameSini(2).length, 4)
+  }
+})
+test('nama ulang tahun: bersih, muat, dan foto ulang tahun tidak ikut tampil di TV', async () => {
+  const { createRequire } = await import('node:module'), SB = createRequire(import.meta.url)('../booth/struk-bingkai.js'), b = baca('booth/booth.js')
+  assert.equal(SB.rapikanNama('  Maria\n <b>Bernadette Putri'), 'Maria bBernadette'); assert.equal(SB.rapikanNama('   '), 'Kamu'); assert.equal(SB.rapikanNama(null), 'Kamu')
+  assert.match(b, /if\(S\.ultah\)\{[^}]*S\.izin=\{tv:false,ig:false\}/); assert.match(b, /ultah:null,kembar|voucher:false,ultah:null/)
 })

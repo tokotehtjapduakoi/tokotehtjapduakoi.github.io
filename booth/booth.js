@@ -429,7 +429,7 @@ const B={
       S.sibuk=true;$("tkok").disabled=true;$("tkok").classList.add("g-sibuk");
       try{const r=await rpc("booth_ticket_check",{p_device:S.device,p_code:kode});
         if(r.ok&&r.layouts&&!(r.method==="voucher"?pilihanVoucher(r.layouts).length:kertasDari(r.layouts))){S.tiketGalat=ta("tiketLama");$("tkerr").textContent=S.tiketGalat;Rasa.bunyi("galat")}
-        else if(r.ok){G.centang();Rasa.bunyi("sukses");S.tiket=kode;isiTiket(r.layouts||["receipt"]);S.tiketGalat="";S.voucher=r.method==="voucher";S.ultah=r.ultah||null;if(S.ultah){S.ultah.nama=SB.rapikanNama(S.ultah.nama);S.izin={tv:false,ig:false}}if(S.voucher&&pilihanVoucher().length===1){pakaiVoucher(pilihanVoucher()[0]);return mulaiFrame()}S.voucher?ke("voucher"):mulaiFrame()} // tiket tanpa isi paket (voucher lama) = struk biasa; Struk Hidup dibayar terpisah
+        else if(r.ok){G.centang();Rasa.bunyi("sukses");S.tiket=kode;isiTiket(r.layouts||["receipt"]);S.tiketGalat="";S.ultah=r.ultah||null;if(S.ultah){S.ultah.nama=SB.rapikanNama(S.ultah.nama);S.izin={tv:false,ig:false}}S.voucher=r.method==="voucher";if(S.voucher&&pilihanVoucher().length===1){pakaiVoucher(pilihanVoucher()[0]);return mulaiFrame()}S.voucher?ke("voucher"):mulaiFrame()} // tiket tanpa isi paket (voucher lama) = struk biasa; Struk Hidup dibayar terpisah
         else{S.tiketGalat=t("tiket_"+r.why);$("tkerr").textContent=S.tiketGalat;G.goyang(inp);Rasa.bunyi("galat")}}
       catch(err){S.tiketGalat=pesanGalat(err);$("tkerr").textContent=S.tiketGalat;G.goyang(inp);Rasa.bunyi("galat")}
       finally{S.sibuk=false;const b=$("tkok");if(b){b.disabled=false;b.classList.remove("g-sibuk")}}};
@@ -867,7 +867,7 @@ function pantauQris(){clearTimeout(qrisDetak);
   qrisDetak=setTimeout(async()=>{const q=S.qris;if(!q||S.screen!=="qris")return;
     if(Date.now()-q.sejak>15*60e3)return batalQris();
     try{const r=await rpc("booth_kiosk_qris_status",{p_device:S.device,p_id:q.id});
-      if(r.status==="siap"){G.stempel();Rasa.rasa("sukses");S.qris=null;S.tiket=r.code;isiTiket(r.layouts||["receipt"]);S.tiketGalat="";S.voucher=false;S.ultah=null;mulaiFrame();return}
+      if(r.status==="siap"){G.stempel();Rasa.rasa("sukses");S.qris=null;S.tiket=r.code;isiTiket(r.layouts||["receipt"]);S.tiketGalat="";S.ultah=null;S.voucher=false;mulaiFrame();return}
       if(r.status==="ditolak"){S.qris=null;S.tiketGalat=t("qrisDitolak")+(r.note?" ("+r.note+")":"");ke("tiket");return}}
     catch(e){} // sinyal putus: coba lagi
     diamSejak=Date.now();pantauQris()},3000)}
