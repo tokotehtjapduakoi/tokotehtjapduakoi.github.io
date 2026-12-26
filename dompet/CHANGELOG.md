@@ -1,5 +1,10 @@
 # Catatan perubahan Dompet Koi
 
+## 26 Des 2026 (Google)
+
+Fitur baru
+- Tombol "Lanjutkan dengan Google" di layar masuk. Kata sandi masih bisa dipakai lewat "Masuk pakai kata sandi".
+
 ## 26 Des 2026
 
 Keamanan
