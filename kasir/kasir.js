@@ -46,6 +46,11 @@ document.addEventListener("submit",e=>{const b=e.submitter||(e.target.querySelec
 // boleh = syarat layar, diperiksa lagi saat benar-benar digambar. Dilepas juga saat pindah aplikasi, atau sesudah 5 detik bila pointerup tidak pernah datang.
 // jariH terisi = jari masih menekan atau kliknya belum selesai (klik datang sesudah pointerup, jadi ditunggu 100 ms).
 const jari=new Set();let latar=[],jariH=null;
+// Penjelasan: satu kalimat pendek di layar, sisanya di balik "?". Yang sedang dibuka tetap terbuka saat layar digambar ulang.
+const tanyaBuka=new Set();
+document.addEventListener("toggle",e=>{const t=e.target.dataset&&e.target.dataset.tanya;if(t)tanyaBuka[e.target.open?"add":"delete"](t)},true);
+const tanya=(ringkas,panjang)=>{const kunci=esc((ringkas+panjang).replace(/<[^>]*>/g,"").slice(0,60));
+  return `<details class="tanya${ringkas?"":" polos"}" data-tanya="${kunci}"${tanyaBuka.has((ringkas+panjang).replace(/<[^>]*>/g,"").slice(0,60))?" open":""}><summary><span${ringkas?"":' class="sr"'}>${ringkas||"Penjelasan"}</span><i aria-hidden="true">?</i></summary><div>${panjang}</div></details>`};
 function gambarLatar(boleh=()=>true){if(jariH)latar.push(boleh);else if(boleh())render()}
 function lepasJari(){jari.clear();clearTimeout(jariH);jariH=null;const l=latar;latar=[];if(l.some(f=>f()))render();else ukurPesanan()}
 const tundaLepas=ms=>{clearTimeout(jariH);jariH=setTimeout(lepasJari,ms)};
@@ -135,7 +140,7 @@ function vMasuk(){return `<div class="head masuk-atas"><img class="masuk-karavan
   <section class="card"><div class="metode" role="group" aria-label="Masuk atau karyawan baru"><button type="button" id="md-masuk" aria-pressed="${!modeBaru}">Sudah punya akun</button><button type="button" id="md-baru" aria-pressed="${modeBaru}">Karyawan baru</button></div>
   <h2>${modeBaru?"Karyawan baru":"Masuk"}</h2>
   ${perluMasuk&&!modeBaru?kabar("lampion","Kamu perlu masuk lagi.","Nota yang belum terkirim tetap aman di HP ini."):""}
-  ${modeBaru?`<p class="small muted">Minta kode undangan 8 angka ke pemilik. Pakai emailmu sendiri dan buat kata sandi baru (jangan dibagi ke siapa pun).</p>`:""}
+  ${modeBaru?`${tanya(`Minta kode 8 angka ke pemilik.`,`Pakai emailmu sendiri dan buat kata sandi baru. Jangan dibagi ke siapa pun.`)}`:""}
   <form id="af">${modeBaru?`<label for="kn">Nama kamu<input id="kn" maxlength="60" autocomplete="name" required></label><label for="kh">Nomor HP kamu<input id="kh" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0812 3456 7890" required></label>`:""}
   <label for="em">Email<input id="em" type="email" autocomplete="username" required value="${esc(emailTerakhir)}"></label>
   <label for="pw">Kata sandi${modeBaru?" (minimal 10 huruf)":""}<input id="pw" type="password" autocomplete="${modeBaru?"new-password":"current-password"}" required${modeBaru?' minlength="10"':""}></label>
@@ -251,11 +256,11 @@ function waSiap(){if(ujiAktif())return true;
   if(J.kirim==="wa")return !!waNorm(J.wa)||!!J.online&&!J.wa.trim();
   return !!emailNorm(J.email)||!!J.online&&!J.email.trim()}
 function vWaInfo(){const v=J.kirim==="wa"?J.wa:J.email;
-  if(!v.trim())return J.online?`<span class="muted">Kosong = nota dikirim ke kontak yang diisi pelanggan di pesanan online.</span>`
+  if(!v.trim())return J.online?`<span class="muted">Kosong = nota ke kontak di pesanan online.</span>`
     :J.kirim==="wa"?`<span class="muted">Tanya: "Kalau lewat WA, nomornya berapa, Kak?"</span>`:`<span class="muted">Tanya dulu: "Kak, notanya dikirim ke email ya, emailnya apa?"</span>`;
   if(J.kirim==="wa"){const h=waNorm(J.wa);return h?`<span class="muted">Nota dikirim ke WA ${esc(waSamar(h))} setelah Lunas.</span>`:`<span class="err">Nomor WA belum benar. Contoh: 0812 3456 7890.</span>`}
   const e=emailNorm(J.email),mb=e&&memberEmail.get(e);
-  return e?(mb?`<span class="member-cocok"><b>Member: ${esc(mb)}</b> · nota masuk kartunya saat diklaim</span>`:`<span class="muted">Nota dikirim ke email ini setelah Lunas. Cek ejaannya bersama pembeli.</span>`):`<span class="err">Email belum benar. Contoh: nama@gmail.com</span>`}
+  return e?(mb?`<span class="member-cocok"><b>Member: ${esc(mb)}</b> · nota masuk kartunya saat diklaim</span>`:`<span class="muted">Cek ejaannya bersama pembeli.</span>`):`<span class="err">Email belum benar. Contoh: nama@gmail.com</span>`}
 /* Tahap 36: email di Bayar milik member Kolam? Server hanya menjawab nama (tidak pernah email/nomor). Gagal/offline = diam. */
 const memberEmail=new Map();let memberEmailT=null;
 function cekMemberEmail(){clearTimeout(memberEmailT);const e=emailNorm(J.email);if(!e||memberEmail.has(e)||J.kirim==="wa"||ujiAktif())return;
@@ -269,7 +274,7 @@ function vWaWajib(){if(ujiAktif())return "";const k=J.kirim;
   const isi=k==="tolak"?`
     <div class="metode" role="group" aria-label="Alasan tanpa email dan WA">${Object.entries(ALASAN_WA).map(([x,n])=>`<button type="button" data-walewat="${x}" aria-pressed="${J.waLewat===x}">${esc(n)}</button>`).join("")}</div>
     ${J.waLewat==="lainnya"?`<label for="wa-catatan">Alasan singkat (wajib)<input id="wa-catatan" maxlength="80" autocomplete="off" value="${esc(J.waCat)}"></label>`:""}
-    <p class="small muted">Nota tanpa email/WA tercatat atas nama kamu dan dilihat pemilik. Minta pembeli scan QR nota setelah Lunas.</p>
+    <p class="small muted">Dicatat atas nama kamu. Minta pembeli scan QR nota.</p>
     <button type="button" class="btn sm ghost" data-kirim="email">← Isi email saja</button>`
   :k==="wa"?`<label for="wa-bayar">No. WhatsApp pelanggan<input id="wa-bayar" type="tel" inputmode="tel" autocomplete="off" maxlength="20" placeholder="0812 3456 7890" value="${esc(J.wa)}"></label>
     <p class="small" id="wa-info" aria-live="polite">${vWaInfo()}</p>
@@ -480,7 +485,7 @@ function vBayar(){const c=cat(),h=hitung();
   <div id="ringkas">${vRingkas(h)}</div>
   <label for="nama-gelas">Nama di gelas (untuk antrean)<input id="nama-gelas" maxlength="30" autocomplete="off" autocapitalize="words" value="${esc(J.nama)}" placeholder="mis. Budi"></label>
   ${vWaWajib()}
-  <div><div class="small muted">Cara bayar</div><div class="metode">${c.methods.map(m=>`<button type="button" data-metode="${esc(m.id)}" aria-pressed="${String(m.id)===String(J.metode)}"${J.online&&m.kind!=="qris"?" disabled":""}>${esc(m.name)}</button>`).join("")}</div>${J.online?`<p class="small">Pesanan online ${esc(J.online.code)}: dibayar QRIS oleh pelanggan. Pastikan uang sudah masuk di aplikasi merchant sebelum Lunas.</p>`:""}
+  <div><div class="small muted">Cara bayar</div><div class="metode">${c.methods.map(m=>`<button type="button" data-metode="${esc(m.id)}" aria-pressed="${String(m.id)===String(J.metode)}"${J.online&&m.kind!=="qris"?" disabled":""}>${esc(m.name)}</button>`).join("")}</div>${J.online?`<p class="small">Pesanan online ${esc(J.online.code)}: pastikan uang QRIS sudah masuk sebelum Lunas.</p>`:""}
   ${!J.online&&(metodeAktif()||{}).kind==="qris"?`<figure class="qris-tampil"><img id="qris-toko" src="../menu/qris.png" alt="QRIS Toko Teh Tjap Dua Koi" loading="lazy"><figcaption class="small muted">Hadapkan ke pembeli. Cocokkan uang masuk di aplikasi merchant sebelum Lunas.</figcaption></figure>`:""}</div>
   ${h.tunai?`<div class="tunai"><label for="uang">Uang diterima<input id="uang" inputmode="numeric" autocomplete="off" value="${esc(J.uang)}"></label>
   <div class="cepat"><button type="button" data-cepat="pas">Uang pas</button>${KasirKode.nominalCepat(h.total).map(n=>`<button type="button" data-cepat="${n}">${n/1000}rb</button>`).join("")}</div>
@@ -524,7 +529,7 @@ function segarBayar(){const h=hitung();simpanDraf();const vi=$("vc-info");if(vi)
 
 // Mode uji HP ini (dinyalakan pemilik, terbatas waktu): nota latihan, tidak dihitung di mana pun.
 const ujiAktif=()=>!!(S.me&&S.me.test_until&&new Date(S.me.test_until).getTime()>Date.now());
-const vBannerUji=()=>ujiAktif()?`<p class="uji-banner" role="status">MODE UJI sampai ${esc(waktuHP(S.me.test_until))}: nota tidak masuk omzet, kas, stok, atau kartu. Laporan bahan tidak perlu.</p>`:"";
+const vBannerUji=()=>ujiAktif()?`<p class="uji-banner" role="status">MODE UJI sampai ${esc(waktuHP(S.me.test_until))}: nota ini latihan, tidak dihitung. Laporan bahan tidak perlu.</p>`:"";
 // Centang sukses (SVG digambar) hanya pada tampilan pertama layar Lunas; render ulang (nomor, tiket) tidak mengulanginya.
 function vCentang(s){const main=!s.centang;s.centang=true;
   return `<div class="centang${main?" main":""}" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23"/><path d="M15 27l7 7 15-16"/></svg></div>`}
@@ -564,7 +569,7 @@ function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
   <a class="btn${perluWaManual(s,r)?"":" ghost"}" id="kirim-wa" target="_blank" rel="noopener" href="${esc(K.linkWaPelanggan(s.wa||"",{no:r.no,total:r.total,kode:s.kode}))}">Kirim nota ke WA</a>
   <div class="aksi2"><button type="button" class="btn ghost" id="bagi-nota" data-link="${esc(tautan)}">Bagikan tautan nota</button>
   <a class="btn ghost" id="email-nota" href="mailto:?subject=${encodeURIComponent("Nota Tjap Dua Koi "+(r.no||""))}&amp;body=${encodeURIComponent("Nota kamu: "+tautan)}">Kirim lewat email</a></div></div>`:""}
-  ${r.code_status==="ditahan"?`<p class="muted">Kode klaim ditahan sementara, kartu muncul setelah pemilik melepas tahanan.</p>`:""}
+  ${r.code_status==="ditahan"?`<p class="muted">Kartu muncul setelah pemilik melepas tahanan.</p>`:""}
   ${r.code_status==="tidak_ada"?`<p class="muted">Total Rp0: tidak ada kartu koi untuk nota ini.</p>`:""}
   <div class="aksi">${tombolCetak()}<button type="button" class="btn" id="baru">Nota baru</button></div></section>`}
 
@@ -887,7 +892,7 @@ function vKoreksi(){const k=AB.kor;if(!k)return "";
     <div class="metode" role="group" aria-label="Absen yang terlewat"><button type="button" data-kjenis="masuk" aria-pressed="${KR.jenis==="masuk"}">Lupa absen masuk</button><button type="button" data-kjenis="pulang" aria-pressed="${KR.jenis==="pulang"}">Lupa absen pulang</button></div>
     <label for="koreksi-jam">Jam sebenarnya<input id="koreksi-jam" type="datetime-local" max="${now}" value="${esc(KR.jam)}"></label>
     <label for="koreksi-alasan">Alasan<input id="koreksi-alasan" maxlength="200" autocomplete="off" placeholder="mis. HP mati" value="${esc(KR.alasan)}"></label>
-    <p class="small muted">Paling lama 7 hari ke belakang. Absen baru dihitung setelah pemilik menyetujui.</p>
+    <p class="small muted">Paling lama 7 hari ke belakang. Dihitung setelah disetujui.</p>
     <p class="err" role="alert">${esc(KR.pesan)}</p>
     <button type="button" class="btn" id="koreksi-kirim"${KR.sibuk||!KR.jam?" disabled":""}>${KR.sibuk?"Mengirim...":"Kirim ke pemilik"}</button>
     <button type="button" class="btn ghost" id="koreksi-batal">Tidak jadi</button></div>`}
@@ -960,7 +965,7 @@ function vBuka(){if(!perluBuka())return "";
   if(bkMemuat())return `<section class="card" id="timbang-buka"><h2>Laporan bahan</h2>${kerangka(0,"Membuka daftar bahan…")}</section>`;
   const [n,t]=bkHitung(),KJ=Object.keys(JENIS_BK),jn=b=>KJ.includes(b.jenis)?b.jenis:"bahan";
   return `<section class="card" id="timbang-buka"><h2>Laporan bahan</h2>
-  <p class="muted">Taruh di timbangan, ketik angka yang muncul. Kasir terbuka setelah semua terisi.</p>
+  <p class="muted">Timbang, ketik angkanya. Kasir terbuka setelah semua terisi.</p>
   <p class="bk-hitung" id="bk-hitung" aria-live="polite"><b>${esc(n)}</b> dari ${esc(t)} terisi</p>
   ${KJ.map(j=>[j,BK.list.items.filter(b=>jn(b)===j)]).filter(g=>g[1].length).map(([j,L])=>`<h3 class="bk-jenis">${esc(JENIS_BK[j])}</h3>`+L.map(bkBaris).join("")).join("")}
   <p class="err" role="alert">${esc(BK.pesan)}</p><button type="button" class="btn lunas" id="bk-kirim"${bisaBuka()?"":" disabled"}>${BK.sibuk?"Mengirim...":"Selesai, buka kasir"}</button></section>`}
@@ -1115,7 +1120,7 @@ const pesanAntre=n=>`Masih ada ${n} nota belum terkirim. Sambungkan internet dul
 function bisaTutup(){return !K.sibuk&&K.hitung!==""&&!!K.foto}
 function vKas(){const sh=S.me.shift,n=nPending(),kunci=n>0;
   const mulaiDari=sh.opened_at?waktuHP(sh.opened_at):"";
-  const kepala=`<section class="card"><h2>Kas</h2><p class="small muted bantu">Uang di laci shift ini. Selesai jaga: tekan Serah terima atau Tutup toko di bawah.</p><p class="small muted">Shift dibuka ${esc(mulaiDari)} · modal awal ${rp(sh.cash_start)}</p>
+  const kepala=`<section class="card"><h2>Kas</h2><p class="small muted">Shift dibuka ${esc(mulaiDari)} · modal awal ${rp(sh.cash_start)}</p>
     ${S.me.cash_moves_today?`<p class="small muted" id="kas-pemilik">Pemilik mencatat ambil/tambah kas hari ini.</p>`:""}
     ${kunci?kabar("lampion",pesanAntre(n),"Serah terima dan Tutup toko terbuka sendiri begitu nota terkirim.",tombolKirim(),true):""}
     <div class="aksi"><button type="button" class="btn${K.mode==="serah"?"":" ghost"}" id="m-serah"${kunci?" disabled":""}>Serah terima ke kasir berikutnya</button>
@@ -1138,7 +1143,7 @@ function vKas(){const sh=S.me.shift,n=nPending(),kunci=n>0;
 function vPengingatPulang(){if(!aturanKu().pengingat_pulang)return "";
   if(K.masih===undefined){K.masih=null;rpc("pos_absen_masih_masuk",{}).then(l=>{K.masih=l||[];render()},()=>{K.masih=[]})}
   const l=K.masih||[];if(!l.length)return "";
-  return `<p class="warn" id="pengingat-pulang" role="alert">Belum absen pulang: ${l.map(x=>x.saya?"<b>kamu</b>":esc(x.name||"kru")).join(", ")}. Jangan lupa absen pulang sebelum meninggalkan caravan, supaya jam kerja benar.</p>`}
+  return `<p class="warn" id="pengingat-pulang" role="alert">Belum absen pulang: ${l.map(x=>x.saya?"<b>kamu</b>":esc(x.name||"kru")).join(", ")}. Absen dulu sebelum pergi.</p>`}
 /* ---------- Pengeluaran kecil dari laci (kasir): foto wajib, menunggu persetujuan pemilik ---------- */
 const ALASAN_KELUAR=["Es batu","Gas","Plastik / cup","Air galon"];
 const STATUS_KELUAR={menunggu:"menunggu pemilik",ok:"disetujui",ditolak:"ditolak"};
@@ -1146,7 +1151,7 @@ function vPengeluaranSaya(){const x=S.me.my_expenses||[];if(!x.length)return "";
   return `<div id="keluar-saya"><div class="small muted">Pengeluaran shift ini</div>${x.map(e=>`<div class="rg"><span>${esc(e.reason)} · <span class="lencana ${e.status==="ditolak"?"merah":e.status==="menunggu"?"kuning":"abu"}">${esc(STATUS_KELUAR[e.status]||e.status)}</span></span><span>${rp(e.amount)}</span></div>`).join("")}</div>`}
 const bisaKeluar=()=>!K.sibuk&&angka(K.hitung)>0&&K.alasan.trim().length>=3&&!!K.foto;
 function vKeluar(){return `<section class="card" id="keluar-form"><h2>Pengeluaran kecil</h2>
-    <p class="muted">Uang diambil dari laci untuk keperluan toko. Foto nota atau barangnya. Pemilik akan menyetujui.</p>
+    ${tanya("Foto nota atau barangnya.","Untuk uang yang diambil dari laci bagi keperluan toko. Pemilik akan menyetujui.")}
     <label for="hitung">Jumlah (Rp, maks 200.000)<input id="hitung" inputmode="numeric" autocomplete="off" value="${esc(K.hitung)}"></label>
     <div class="metode" role="group" aria-label="Untuk apa">${ALASAN_KELUAR.map(a=>`<button type="button" data-keluar-alasan="${esc(a)}" aria-pressed="${K.alasan===a}">${esc(a)}</button>`).join("")}</div>
     <label for="keluar-alasan">Untuk apa (minimal 3 huruf)<input id="keluar-alasan" maxlength="200" autocomplete="off" value="${esc(K.alasan)}"></label>
@@ -1183,7 +1188,7 @@ function vWasteKasir(){const menu=K.wJenis==="menu",b=menu?null:(bahanWaste||[])
   const pilihan=menu?S.catalog.items.flatMap(i=>(i.variants||[]).map(v=>[v.id,`${i.name} ${v.name}`]))
     :(bahanWaste||[]).map(x=>[x.id,`${x.name} (${x.unit})`]);
   return `<section class="card" id="waste-form"><h2>Catat waste</h2>
-    <p class="muted">Bahan atau minuman yang dibuang. Foto barangnya sebelum dibuang. Stok ikut berkurang dan tidak dihitung sebagai selisih.</p>
+    ${tanya("Foto dulu sebelum dibuang.","Untuk bahan atau minuman yang dibuang. Stok ikut berkurang dan tidak dihitung sebagai selisih.")}
     <div class="metode" role="group" aria-label="Yang dibuang"><button type="button" data-wjenis="menu" aria-pressed="${menu}">Minuman (gelas)</button><button type="button" data-wjenis="bahan" aria-pressed="${!menu}">Bahan</button></div>
     <label for="w-id">${menu?"Menu":"Bahan"}<select id="w-id"><option value="">${menu?"Pilih menu":bahanWaste?"Pilih bahan":"Memuat bahan..."}</option>${pilihan.map(([id,n])=>`<option value="${esc(id)}"${String(id)===K.wId?" selected":""}>${esc(n)}</option>`).join("")}</select></label>
     <label for="hitung">${menu?"Jumlah gelas":`Jumlah${b?` (${esc(b.unit)})`:""}`}<input id="hitung" inputmode="decimal" autocomplete="off" value="${esc(K.hitung)}"></label>
@@ -1269,7 +1274,7 @@ const jamJendela=t=>String(t||"").slice(11,16);
 function vHitungStok(){const d=HS.daftar,w=HS.jendela||{};
   if(w.ada&&!w.buka&&!w.lewat)return `<section class="card" id="hitung-stok"><h2>Timbang semua bahan</h2><p class="muted" id="hs-jendela">Hitung stok dibuka pukul ${esc(jamJendela(w.mulai))}.</p></section>`;
   return `<section class="card" id="hitung-stok"><h2>${w.penuh?"Hitung penuh mingguan":"Timbang semua bahan"}</h2>
-    <p class="muted">Urutan: cadangan & kemasan dulu, bahan yang sedang dipakai terakhir. Taruh di timbangan, ketik angka yang muncul. Boleh pakai koma, mis. 1,5.</p>
+    ${tanya("Timbang, ketik angkanya. Boleh koma: 1,5.","Hitung cadangan dan kemasan dulu, bahan yang sedang dipakai terakhir.")}
     ${w.lewat?`<p class="small muted">Sudah lewat 30 menit dari jam tutup.</p>`:""}
     ${!d?`${HS.memuat?kerangka(0,"Membuka daftar bahan…"):"<p class=\"muted\"></p>"}${HS.memuat?"":`<button type="button" class="btn ghost" id="hs-muat">${HS.pesan?"Muat ulang daftar":"Muat daftar bahan"}</button>`}`
       :d.length?d.map(b=>`<label for="hs-${esc(b.id)}" class="hs-baris"><span>${esc(b.name)} <span class="small muted">(${esc(SATUAN[b.unit]||b.unit)})</span></span>
@@ -1373,10 +1378,10 @@ function vAturCetak(){const C=KasirCetak,bt=C.btBisa();if(!bt&&C.setelan().cara=
   <div><div class="small muted">Lebar kertas</div><div class="metode" role="group" aria-label="Lebar kertas">${[58,80].map(m=>`<button type="button" data-cetak-mm="${m}" aria-pressed="${s.mm===m}">${m} mm</button>`).join("")}</div></div>
   <div><div class="small muted">Cara cetak</div><div class="metode" role="group" aria-label="Cara cetak"><button type="button" data-cetak-cara="gambar" aria-pressed="${s.cara==="gambar"}"${C.bisaBagi()?"":" disabled"}>Gambar ke app printer</button><button type="button" data-cetak-cara="bt" aria-pressed="${s.cara==="bt"}"${bt?"":" disabled"}>Bluetooth langsung</button><button type="button" data-cetak-cara="browser" aria-pressed="${s.cara==="browser"}">Print</button></div></div>
   ${s.cara==="bt"?`<p class="small">Printer: <b>${nm?esc(nm):"belum disambungkan"}</b></p><button type="button" class="btn ghost" id="cetak-sambung">${nm?"Sambungkan ulang":"Sambungkan printer Bluetooth"}</button>`
-    :s.cara==="gambar"?`<p class="small muted">Tekan Cetak nota, lalu di menu Bagikan pilih app printer bawaan printer (mis. iPrint / Thermer). Nota sudah hitam-putih selebar kertas.</p>`
-    :`<p class="small muted">Memakai jendela cetak HP. Android: pasang RawBT lalu pilih RawBT sebagai printer. iPhone/iPad: printer AirPrint.</p>`}
-  <ul class="small panduan-cetak"><li><b>iPhone:</b> buka Kasir di browser Bluefy untuk "Bluetooth langsung", atau pakai "Gambar ke app printer" di Safari.</li>
-  <li><b>Android:</b> paling cepat "Bluetooth langsung" di Chrome; kalau printer tidak mau tersambung, pakai "Gambar ke app printer".</li></ul>
+    :s.cara==="gambar"?tanya("Tekan Cetak nota, lalu pilih app printernya.","App printer ada di menu Bagikan, misalnya iPrint atau Thermer. Nota sudah hitam-putih selebar kertas.")
+    :tanya("Memakai jendela cetak HP.","Android: pasang RawBT, lalu pilih RawBT sebagai printer. iPhone dan iPad: pakai printer AirPrint.")}
+  ${tanya("Bingung pilih cara cetak?",`<ul class="small panduan-cetak"><li><b>iPhone:</b> buka Kasir di browser Bluefy untuk "Bluetooth langsung", atau pakai "Gambar ke app printer" di Safari.</li>
+  <li><b>Android:</b> paling cepat "Bluetooth langsung" di Chrome; kalau printer tidak mau tersambung, pakai "Gambar ke app printer".</li></ul>`)}
   <label class="saklar" for="cetak-otomatis"><input type="checkbox" id="cetak-otomatis"${s.otomatis?" checked":""}> Cetak otomatis setelah Lunas</label>
   <fieldset class="cetak-struk"><legend class="small muted">Isi nota</legend>
   <label class="saklar" for="struk-ringkas"><input type="checkbox" id="struk-ringkas"${s.ringkas?" checked":""}> Nota ringkas (hemat kertas)</label>
@@ -1389,9 +1394,9 @@ function vAturCetak(){const C=KasirCetak,bt=C.btBisa();if(!bt&&C.setelan().cara=
   <button type="button" class="btn ghost" id="cetak-contoh">Cetak contoh</button>
   <button type="button" class="btn ghost" id="cetak-qris">Cetak QRIS toko (untuk meja)</button>
   ${(()=>{const L=window.KasirLayar?KasirLayar.setelan():{};return `<fieldset class="cetak-layar"><legend class="small muted">Layar tambahan (bawaan mati)</legend>
-  <label class="saklar" for="layar-pelanggan"><input type="checkbox" id="layar-pelanggan"${L.pelanggan?" checked":""}> Layar pelanggan (keranjang + QRIS di layar kedua)</label>
-  ${L.pelanggan?`<a class="btn ghost" href="layar-pelanggan.html" target="_blank" rel="noopener">Buka layar pelanggan</a><p class="small muted">Buka di jendela kedua perangkat yang sama, geser ke monitor yang menghadap pembeli.</p>`:""}
-  <label class="saklar" for="layar-dapur"><input type="checkbox" id="layar-dapur"${L.dapur?" checked":""}> Mode layar dapur (HP/tablet ini langsung membuka Antrean, huruf besar)</label></fieldset>`})()}</div>`}
+  <label class="saklar" for="layar-pelanggan"><input type="checkbox" id="layar-pelanggan"${L.pelanggan?" checked":""}> Layar pelanggan (di layar kedua)</label>
+  ${L.pelanggan?`<a class="btn ghost" href="layar-pelanggan.html" target="_blank" rel="noopener">Buka layar pelanggan</a><p class="small muted">Geser jendelanya ke monitor yang menghadap pembeli.</p>`:""}
+  <label class="saklar" for="layar-dapur"><input type="checkbox" id="layar-dapur"${L.dapur?" checked":""}> Layar dapur (langsung buka Antrean, huruf besar)</label></fieldset>`})()}</div>`}
 function bindAturCetak(){const C=KasirCetak,ul=()=>{N.printer=true;render()};
   document.querySelectorAll("[data-cetak-mm]").forEach(b=>b.onclick=()=>{C.simpan({mm:Number(b.dataset.cetakMm)});ul()});
   document.querySelectorAll("[data-cetak-cara]").forEach(b=>b.onclick=()=>{C.simpan({cara:b.dataset.cetakCara});ul()});
@@ -1546,20 +1551,20 @@ async function urlFotoBooth(p){
   if(!window.BoothR2)throw error;const {data:ss}=await S.sb.auth.getSession();return BoothR2.lihat(CFG,ss.session.access_token,p);
 }
 function vFotoBooth(){const d=BF.data;
-  return `<section class="card" id="foto-booth"><h2>Cetak ulang foto booth</h2><p class="small muted">Foto sejak kemarin di jam yang sama. Untuk pelanggan yang minta cetak lagi atau kalau printer tadi gagal.</p>
+  return `<section class="card" id="foto-booth"><h2>Cetak ulang foto booth</h2>${tanya(``,`Foto dari 24 jam terakhir. Dipakai saat pelanggan minta cetak lagi atau printer tadi gagal.`)}
   ${BF.galat?`<p class="small muted">${esc(BF.galat)}</p>`:!d?kerangka(0,"Membuka bukti booth…"):!d.length?`<p class="small muted">Belum ada foto hari ini.</p>`
    :d.map(x=>`<div class="baris"><div>${esc(waktuTgl(x.created_at))}<div class="small muted">${esc(x.theme_name||"")} · ${x.layout==="receipt"?"Struk":"Foto 4R ("+esc(x.layout)+")"}</div></div>
      <button type="button" class="btn sm ghost" data-cetak-foto="${esc(x.id)}"${BF.sibuk===x.id?" disabled":""}>${BF.sibuk===x.id?"Mencetak...":"Cetak ulang"}</button></div>`).join("")}</section>`}
-const vUltahBooth=()=>window.KasirUltah&&daring()?`<section class="card" id="ultah-booth"><div class="head"><div><h2>Voucher ulang tahun</h2><p class="small muted">Tamu menunjukkan kode ulang tahunnya? Aktifkan di sini.</p></div><button type="button" class="btn sm" id="ul-buka">Cek kode</button></div></section>`:"";
+const vUltahBooth=()=>window.KasirUltah&&daring()?`<section class="card" id="ultah-booth"><div class="head"><div><h2>Voucher ulang tahun</h2></div><button type="button" class="btn sm" id="ul-buka">Cek kode</button></div></section>`:"";
 function vBooth(){const d=BT.data,tunggu=btTunggu(),sudah=(d||[]).filter(x=>x.status!=="menunggu");
   const kepala=vUltahBooth()+`<section class="card" id="booth"><div class="head"><h2>Booth · menunggu (${d?tunggu.length:"…"})</h2><span><button type="button" class="btn sm ghost" id="bt-segar">Muat ulang</button> <button type="button" class="btn sm ghost" id="bt-kembali">← Kembali</button></span></div>
-    <p class="small muted">Bukti bayar QRIS tiket iPadBooth. Cocokkan nominal dan jam dengan uang masuk di aplikasi bank/QRIS toko. Foto bisa diedit orang, jadi jangan terima hanya dari foto.</p>
+    ${tanya(`Cek uangnya sudah masuk dulu, jangan percaya foto.`,`Cocokkan nominal dan jam dengan uang masuk di aplikasi bank atau QRIS toko, karena foto bukti bisa diedit orang. Bukti baru muncul sendiri dan berbunyi.`)}
     ${BT.galat?`<p class="err" role="alert">${esc(BT.galat)}</p>`:""}`;
   if(!d)return kepala+(BT.galat?"":daring()?kerangka(2):kabar("lampion","Cek bukti booth butuh internet.","Coba lagi saat sinyal kembali."))+`</section>`+vFotoBooth();
-  return kepala+(tunggu.length?`<ul class="bukti-list">${tunggu.map(vBukti).join("")}</ul>`:kabar("nota","Tidak ada bukti yang menunggu.","Bukti baru muncul sendiri dan berbunyi."))+`</section>
-    <section class="card"><h2>24 jam terakhir</h2>${sudah.length?sudah.map(x=>`<div class="baris"><div>${rp(x.amount)} · ${x.ipad?"iPad "+esc(x.code||""):esc(x.nickname||"Member")}
+  return kepala+(tunggu.length?`<ul class="bukti-list">${tunggu.map(vBukti).join("")}</ul>`:kabar("nota","Tidak ada bukti yang menunggu."))+`</section>
+    ${sudah.length?`<section class="card"><h2>24 jam terakhir</h2>${sudah.map(x=>`<div class="baris"><div>${rp(x.amount)} · ${x.ipad?"iPad "+esc(x.code||""):esc(x.nickname||"Member")}
       <div class="small muted">${esc(waktuTgl(x.decided_at))} oleh ${esc(x.by_name||"-")}${x.note?` · ${esc(x.note)}`:""}</div></div>
-      <span class="lencana ${x.status==="ditolak"?"merah":"hijau"}">${x.status==="ditolak"?"ditolak":"diterima"}</span></div>`).join(""):`<p class="muted small">Belum ada.</p>`}</section>`+vFotoBooth()}
+      <span class="lencana ${x.status==="ditolak"?"merah":"hijau"}">${x.status==="ditolak"?"ditolak":"diterima"}</span></div>`).join("")}</section>`:""}`+vFotoBooth()}
 function bindBooth(){
   $("bt-kembali").onclick=()=>pindahTab("jual");const ul=$("ul-buka");if(ul)ul.onclick=()=>KasirUltah.buka();
   document.querySelectorAll("[data-cetak-foto]").forEach(b=>b.onclick=async()=>{const x=(BF.data||[]).find(y=>y.id===b.dataset.cetakFoto);
@@ -1769,7 +1774,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)cekPaksa()
 if(window.KasirTampilan)KasirTampilan.pasang({boleh:()=>!!S.user&&S.screen==="jual",keluar:()=>keluar(false)});
 function vKunci(){const T=window.KasirTampilan;if(!T)return "";const k=T.kunci();
   return `<details class="card kunci-lipat"><summary>Kunci layar HP ini · ${k.aktif?`${k.menit} menit`:"mati"}</summary>
-  <p class="small muted">Layar terkunci sendiri bila HP ditinggal. Dibuka dengan PIN, tanpa keluar akun. Lupa PIN: keluar lalu masuk lagi.</p>
+  ${tanya(`Lupa PIN? Keluar, lalu masuk lagi.`,`Layar terkunci sendiri bila HP ditinggal. Dibuka dengan PIN, tanpa keluar akun.`)}
   <label for="kunci-baru">PIN baru (4 sampai 6 angka)<input id="kunci-baru" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6"></label>
   <div class="metode" role="group" aria-label="Kunci setelah">${[3,5,10].map(m=>`<button type="button" data-kunci-menit="${m}" aria-pressed="${k.menit===m}">${m} menit</button>`).join("")}</div>
   <div class="aksi"><button type="button" class="btn" id="kunci-simpan">${k.aktif?"Ganti PIN":"Nyalakan kunci layar"}</button>${k.aktif?`<button type="button" class="btn ghost" id="kunci-mati">Matikan</button>`:""}</div></details>`}
@@ -1850,6 +1855,6 @@ async function boot(){if("serviceWorker" in navigator){pasangPembaruan();navigat
     if(!S.user&&error&&putus(error))S.user=userTersimpan()}
   if(S.user)await mulai("");else render()}
 // Layar pemilik (pemilik.js, dimuat sesudah berkas ini) memakai bagian-bagian ini.
-window.KasirApp={S,rpc,esc,rp,toast,errMsg,putus,waktuHP,render,renderTab,pindahTab,muatMe,daring,kerangka,getar,goyang,vAturCetak,bindAturCetak};
+window.KasirApp={S,rpc,esc,rp,toast,errMsg,putus,waktuHP,render,renderTab,pindahTab,muatMe,daring,kerangka,tanya,getar,goyang,vAturCetak,bindAturCetak};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 })();

@@ -45,12 +45,12 @@ function vMfa(){const m=P.mfa;
     <button type="button" class="btn" id="mfa-kirim"${m.kode.length===6&&!m.sibuk?"":" disabled"}>Verifikasi</button>`;
   const kepala=`<h2>Verifikasi 2 langkah</h2>`;
   if(m.tahap==="daftar"&&m.enroll)return `<section class="card">${kepala}
-    <p class="muted">Pindai gambar ini dengan aplikasi autentikator (Google Authenticator, Authy, dan sejenisnya), lalu ketik kode 6 angkanya.</p>
+    ${A.tanya(`Pindai dengan Google Authenticator, lalu ketik 6 angkanya.`,`Aplikasi autentikator lain seperti Authy juga bisa.`)}
     <div class="qr"><img src="${esc(m.enroll.qr)}" alt="QR verifikasi 2 langkah" width="220" height="220"></div>
     <p class="small muted">Tidak bisa memindai? Ketik kode rahasia ini di aplikasi: <span class="kode" id="mfa-rahasia">${esc(m.enroll.secret)}</span></p>${kode}</section>`;
   if(m.tahap==="kode")return `<section class="card">${kepala}<p class="muted">Menu pemilik butuh kode dari aplikasi autentikator.</p>${kode}</section>`;
   if(m.tahap==="belum")return `<section class="card">${kepala}
-    <p class="muted">Menu pemilik (Setujui dan Atur) wajib memakai verifikasi 2 langkah. Pasang sekali saja di HP ini.</p>${pesan}
+    ${A.tanya(`Pasang sekali saja di HP ini.`,`Setujui dan Atur wajib memakai verifikasi 2 langkah, supaya hanya kamu yang bisa membukanya.`)}${pesan}
     <button type="button" class="btn" id="mfa-daftar"${m.sibuk?" disabled":""}>Pasang verifikasi 2 langkah</button></section>`;
   return `<section class="card">${kepala}<p class="muted">${m.tahap==="memuat"?"Memeriksa...":"Belum bisa memeriksa verifikasi."}</p>${m.tahap?"":pesan+`<button type="button" class="btn" id="mfa-ulang">Coba lagi</button>`}</section>`}
 function bindMfa(){const k=$("mfa-kode");
@@ -113,7 +113,7 @@ function vKlaimKasir(dari,sampai,id){if(!dari||!sampai)return "";const k=dari+"|
   // Tahap 36d (pemilik 22 Des): kasir mengklaim nota buatannya sendiri (hanya QRIS/transfer) disorot supaya buktinya dicek
   const sendiri=(d.staf_sendiri||[]).length?`<div class="sorot-staf" role="note"><b>Diklaim kasir pembuatnya sendiri (${esc(d.staf_sendiri.length)})</b> · cek bukti bayarnya di daftar nota${d.staf_sendiri.map(x=>baris(`${esc(x.no)} · ${esc(x.cashier||"-")} · ${esc(x.metode)}`,`${esc(rp(x.total))}`)).join("")}</div>`:"";
   return kepala+sendiri+(d.per_kasir.length?d.per_kasir.map(x=>baris(`${esc(x.cashier||"-")} · ${esc(x.issued)} nota`,`<b>${pctKlaim(x)}%</b> diklaim`)).join(""):`<p class="muted">Belum ada nota berkode.</p>`)+harian+
-    `<p class="small muted">SOP: tiap nota, kasir menunjukkan QR dan mengucapkan satu kalimat. Angka ini untuk melihat SOP jalan, bukan target.</p></section>`}
+    `${A.tanya(`Bukan target.`,`Tiap nota, kasir menunjukkan QR dan mengucapkan satu kalimat. Angka ini memperlihatkan apakah itu dilakukan.`)}</section>`}
 // Biaya promo (pemilik 10 Des: semua yang gratis dihitung): HPP voucher yang ditukar, tester, tiket booth gratis.
 const PR={kunci:"",data:null};
 const SUMBER_PROMO={tukar_poin:"Tukar poin / gacha",cap:"Kartu cap",ajak:"Ajak teman",posting:"Bonus posting",ultah:"Ulang tahun",mahjong:"Hadiah Mahjong",
@@ -129,13 +129,13 @@ function vPromo(dari,sampai,id){if(!dari||!sampai)return "";const k=dari+"|"+sam
   return kepala+baris("<b>Total</b>",`<b class="${st}">${rp(d.total)}</b>${d.pct_omzet!=null?` · ${esc(String(d.pct_omzet).replace(".",","))}% omzet`:""}`)+
     baris(`Anggaran ${esc(d.budget_pct)}% omzet`,`${rp(d.budget)}${d.status!=="ok"?` · <span class="${st}">${d.status==="merah"?"lewat":"hampir habis"}</span>`:""}`)+
     (d.sumber.length?d.sumber.map(x=>baris(`${esc(SUMBER_PROMO[x.sumber]||x.sumber)} · ${esc(x.n)}×`,rp(x.value))).join(""):`<p class="small muted">Belum ada yang gratis di rentang ini.</p>`)+
-    `${d.struk_perkiraan?`<p class="small muted">Biaya per struk booth ${rp(d.struk_hpp)} masih <b>perkiraan</b>. Isi angka sebenarnya dari harga ÷ panjang gulungan kertas.</p>`:""}
-    <details><summary class="small">Atur anggaran</summary><p class="small muted">Dasar: promo wajar untuk kedai minuman 3–5% omzet. Lebih dari itu, hadiah mulai memakan laba.</p>
+    `${d.struk_perkiraan?`${A.tanya(`Biaya struk booth ${rp(d.struk_hpp)} masih <b>perkiraan</b>.`,`Isi angka sebenarnya: harga gulungan kertas ÷ panjangnya.`)}`:""}
+    <details><summary class="small">Atur anggaran</summary>${A.tanya(`Wajarnya 3–5% omzet.`,`Lebih dari itu, hadiah mulai memakan laba.`)}
       <div class="aksi2"><label for="pr-pct">Anggaran (% omzet)<input id="pr-pct" inputmode="decimal" value="${esc(d.budget_pct)}"></label>
       <label for="pr-struk">Biaya per struk booth (Rp)<input id="pr-struk" inputmode="numeric" value="${esc(d.struk_hpp)}"></label>
       <label for="pr-tester">Tester per shift tanpa persetujuan<input id="pr-tester" inputmode="numeric" value="${esc(d.tester_max_shift??5)}"></label></div>
       <button type="button" class="btn sm ghost" id="pr-simpan">Simpan</button></details>
-    <p class="small muted">Biaya promo = HPP barang gratis. Terpisah dari penjualan dan dari waste biasa.</p></section>`}
+    ${A.tanya(`Biaya promo = HPP barang gratis.`,`Terpisah dari penjualan dan dari waste biasa.`)}</section>`}
 function bindPromo(){const b=$("pr-simpan");if(!b)return;b.onclick=async()=>{const p=Number(String($("pr-pct").value).replace(",",".")),st=Number(digit($("pr-struk").value)||0);
   if(!(p>=0&&p<=50)){A.toast("Anggaran 0 sampai 50%.");return}
   const tm=$("pr-tester")?Number(digit($("pr-tester").value)||0):null;
@@ -153,7 +153,7 @@ const BUKA={};
 const grup=(id,judul,ket,isi)=>isi.trim()?`<details class="grup" data-grup="${id}"${BUKA[id]?" open":""}><summary><span>${judul}<span class="small muted">${ket}</span></span></summary>${isi}</details>`:"";
 function vHarian(){const L=P.lap,d=L.data;
   const pilih=`<label for="lap-hari">Tanggal<input id="lap-hari" type="date" value="${esc(L.day||"")}"></label>`;
-  const kepala=`<section class="card"><div class="head"><h2>Laporan</h2><button type="button" class="btn sm ghost" id="lap-muat"${L.memuat?" disabled":""}>Muat ulang</button></div><p class="small muted bantu">Pilih tanggal. Paling atas: uang masuk dan hal yang perlu dicek. Bagian lain ada di Lihat lebih banyak. Satu hari = jam 06.00 sampai 06.00 besoknya.</p>${saklar()}${pilih}
+  const kepala=`<section class="card"><div class="head"><h2>Laporan</h2><button type="button" class="btn sm ghost" id="lap-muat"${L.memuat?" disabled":""}>Muat ulang</button></div><p class="small muted bantu">Satu hari = 06.00 sampai 06.00 besoknya.</p>${saklar()}${pilih}
     ${L.galat?`<p class="err" role="alert">${esc(L.galat)}</p>`:""}</section>`;
   if(!d)return kepala+(L.memuat?A.kerangka(4):"");
   const w=peringatan(d);
@@ -359,7 +359,7 @@ function vRekapLibur(){const L=KY.libur;if(!L)return "";const ini=hariIniWita().
   return `<section class="card" id="rekap-libur"><h3>Libur ${esc(bulanTeks(L.bulan))}</h3>
     <div class="aksi2"><button type="button" class="btn sm ghost" data-lb="-1">‹ Bulan lalu</button><button type="button" class="btn sm ghost" data-lb="1"${L.bulan>=geserBulan(ini,2)?" disabled":""}>Bulan depan ›</button></div>
     ${kru||`<p class="muted">Belum ada karyawan.</p>`}
-    <p class="small muted">Tanggal bertanda ? masih menunggu persetujuan dan sudah ikut dihitung. ${L.maks?`Jatah umum ${esc(L.maks)} libur per orang per bulan`:"Jatah umum tanpa batas"}; sakit/darurat ${L.sakit_dihitung?"ikut":"tidak"} dihitung; sisa ${L.bawa_sisa?"dibawa ke bulan berikutnya":"hangus di akhir bulan"}. Ubah di Karyawan, bagian Aturan lembur, telat, bonus, dan jatah libur.</p>
+    ${A.tanya(`Tanda ? = menunggu persetujuan.`,`Yang bertanda ? sudah ikut dihitung. ${L.maks?`Jatah umum ${esc(L.maks)} libur per orang per bulan`:"Jatah umum tanpa batas"}; sakit/darurat ${L.sakit_dihitung?"ikut":"tidak"} dihitung; sisa ${L.bawa_sisa?"dibawa ke bulan berikutnya":"hangus di akhir bulan"}. Ubah di Karyawan, bagian Aturan lembur, telat, bonus, dan jatah libur.`)}
     ${atur?`<details><summary>Jatah khusus per orang</summary><p class="small muted">Kosongkan untuk memakai jatah umum. Isi 0 untuk tanpa batas.</p>${atur}</details>`:""}</section>`}
 async function muatMinggu(){KY.mgSibuk=true;A.render();try{KY.minggu=await A.rpc("pos_schedule_week",{p_from:KY.mgDari})}catch(e){KY.galat=A.errMsg(e)}KY.mgSibuk=false;A.render()}
 const jamTeks=h=>`${Number(h||0).toLocaleString("id-ID",{maximumFractionDigits:2})} jam`;
@@ -381,14 +381,14 @@ function vJadwalMinggu(){const w=KY.minggu;if(!w)return "";const nama={};for(con
   return `<section class="card" id="kalender"><div class="head"><h3>Jadwal 7 hari</h3><div class="qty"><button type="button" class="btn sm ghost" data-mg="-7" aria-label="Minggu sebelumnya">‹</button>
     <button type="button" class="btn sm ghost" data-mg="7" aria-label="Minggu berikutnya">›</button></div></div>
     ${KY.mgSibuk?A.kerangka(2):hari}
-    <p class="small muted">Merah = kurang dari ${esc(st.min_kru)} kru atau ada jam buka tanpa kru. ✎ = diubah manual (pola tidak menimpanya).</p>
+    ${A.tanya(`Merah = kru kurang. ✎ = diubah manual.`,`Merah bila kurang dari ${esc(st.min_kru)} kru atau ada jam buka tanpa kru. Jadwal bertanda ✎ tidak ditimpa pola mingguan.`)}
     <div class="baris-atur at-khusus"><input id="hk-tgl" type="date" value="${esc(KY.mgDari)}" aria-label="Tanggal hari khusus"><input id="hk-nama" maxlength="60" autocomplete="off" placeholder="mis. Konser, tanggal merah" aria-label="Nama hari khusus">
       <label class="cek"><input type="checkbox" id="hk-larang"> Tidak boleh libur</label><button type="button" class="btn sm ghost" id="hk-simpan">Tandai hari khusus</button><button type="button" class="btn sm ghost" id="hk-hapus">Hapus tanda</button></div>
     ${(KY.larang||[]).length?`<p class="small" id="hk-larang-daftar">Tidak boleh libur: ${KY.larang.map(x=>`${esc(tglPendek(x.day))}${x.note?` (${esc(x.note)})`:""}`).join(", ")}</p>`:""}
     <p class="small muted">Hari khusus & Sabtu/Minggu: libur harus diajukan H-${esc(st.libur_h_ramai)}; hari biasa H-${esc(st.libur_h_biasa)}.</p></section>`}
 function vPola(s){const p={};for(const x of KY.pola&&KY.pola.u===s.user_id?KY.pola.rows:((KY.minggu&&KY.minggu.staff.find(z=>z.user_id===s.user_id)||{}).pattern||[]))p[x.dow]=x;
   return `<section class="card pola" data-pola-staf="${esc(s.user_id)}"><h3>Jadwal tiap minggu</h3>
-    <p class="small muted">Jam yang dikosongkan berarti libur rutin. Jadwal 4 minggu ke depan terisi sendiri.</p>
+    ${A.tanya(`Jam kosong = libur rutin.`,`Jadwal 4 minggu ke depan terisi sendiri dari pola ini.`)}
     ${HARI.map((h,i)=>`<div class="baris-atur"><span class="pola-hari">${h}</span><input type="time" id="pl-m-${esc(s.user_id)}-${i+1}" value="${esc((p[i+1]||{}).start||"")}" aria-label="Mulai ${h} ${esc(s.name)}">
       <input type="time" id="pl-s-${esc(s.user_id)}-${i+1}" value="${esc((p[i+1]||{}).end||"")}" aria-label="Selesai ${h} ${esc(s.name)}"></div>`).join("")}
     <button type="button" class="btn sm" data-pola="${esc(s.user_id)}">Simpan jadwal mingguan</button></section>`}
@@ -428,9 +428,9 @@ function ringPola(u){const p=(((KY.minggu&&KY.minggu.staff)||[]).find(x=>x.user_
   const hari=d.length===7?"Setiap hari":urut?`${NAMA_HARI[d[0]-1]} sampai ${NAMA_HARI[d[d.length-1]-1]}`:d.map(x=>NAMA_HARI[x-1]).join(", ");
   return sama?`${hari}, ${jamTitik(p[0].start)} sampai ${jamTitik(p[0].end)}`:`${hari}, jamnya beda-beda`}
 function vCaraGaji(d){const st=d.settings;return `<details class="card at-lipat"><summary><b>Cara hitung gaji</b></summary><div class="at-isi">
-    <p><b>Gaji bulanan:</b> dibayar penuh untuk sebulan penuh. Kalau tanggalnya cuma sebagian bulan, dibagi rata per hari.</p>
+    <p><b>Gaji bulanan:</b> sebulan penuh dibayar penuh, sebagian bulan dibagi per hari.</p>
     <p><b>Gaji per jam:</b> jam absen yang jatuh di dalam jadwal × upah per jam.</p>
-    <p><b>Lembur:</b> jam di luar jadwal dibayar kalau malam itu kamu perpanjang atau kamu setujui di Setujui. Sampai ${esc(st.lembur_jam_normal)} jam sehari pakai upah biasa, di atasnya ${rp(st.lembur_rate)} per jam.</p>
+    <p><b>Lembur:</b> dibayar bila kamu perpanjang atau setujui. Sampai ${esc(st.lembur_jam_normal)} jam sehari upah biasa, di atasnya ${rp(st.lembur_rate)} per jam.</p>
     <p><b>Bonus omzet:</b> dibagi menurut jam kerja hari itu.</p></div></details>`}
 function vKaryawan(){const G=P.atur,d=KY.data;if(!d&&!KY.sibuk&&!KY.galat)setTimeout(muatKaryawan,0);
   if(G.bag==="baru")return vBaru();
@@ -443,7 +443,7 @@ function vKaryawan(){const G=P.atur,d=KY.data;if(!d&&!KY.sibuk&&!KY.galat)setTim
   const atas=G.tuju?"":`<button type="button" class="btn at-utama" data-ke="karyawan||baru">${ik("tambah")}Daftarkan karyawan baru</button>
     ${tunggu.length?`<section class="card at-tg"><b>${tunggu.length} permintaan ${tunggu.every(l=>l.kind==="libur")?"libur":"izin"} menunggu</b><span>${tunggu.slice(0,2).map(l=>`${esc(l.name||"-")}, ${esc(tglPendek(l.day))}`).join("; ")}${tunggu.length>2?", dan lainnya":""}</span><button type="button" class="btn" id="ky-setujui">Putuskan</button></section>`:""}`;
   if(G.tuju)return galat+daftar;
-  const kosong=d&&!KRU.length?`<section class="card"><p>Belum ada karyawan. Ketuk tombol merah di atas untuk mendaftarkan yang pertama.</p></section>`:"";
+  const kosong=d&&!KRU.length?`<section class="card"><p>Belum ada karyawan. Ketuk tombol merah di atas.</p></section>`:"";
   return `<div class="at-dua"><div>${atas+galat+kosong+daftar+vKeamanan()}</div><div>${d?vBulan(d)+vSemuaKru()+vCaraGaji(d)+vAturanKerja(d)+vAturanAbsen():SF.lama?vAdminKolam():""}</div></div>`}
 function vBulan(d){const O=d.staff.filter(s=>s.role!=="pemilik"||s.hadir);if(!O.length)return "";
   const ini=KY.dari.slice(0,7)>=hariIniWita().slice(0,7);
@@ -451,7 +451,7 @@ function vBulan(d){const O=d.staff.filter(s=>s.role!=="pemilik"||s.hadir);if(!O.
     ${KY.ganti?`<div class="at-ganti"><div class="aksi2"><button type="button" class="btn ghost" data-ky-bln="-1">Bulan sebelumnya</button><button type="button" class="btn ghost" data-ky-bln="1"${ini?" disabled":""}>Bulan berikutnya</button></div>
       <div class="aksi2"><label for="ky-dari">Dari<input id="ky-dari" type="date" value="${esc(KY.dari)}"></label><label for="ky-sampai">Sampai<input id="ky-sampai" type="date" value="${esc(KY.sampai)}"></label></div></div>`:""}
     ${KY.sibuk&&!KY.latar?A.kerangka(2):O.map(s=>`<button type="button" class="at-rb" data-ke="karyawan|${esc(s.user_id)}|"><b>${esc(s.name||"-")}</b><span><i>${esc(s.hadir??0)}</i>hadir</span><span><i>${esc(s.late??0)}</i>telat</span><span><i>${esc(s.libur??0)}</i>libur</span></button>`).join("")}
-    <p class="small muted">Ketuk nama untuk melihat sakit, tidak masuk, dan kas kurang. Kru tidak bisa melihat halaman ini.</p></section>`}
+    ${A.tanya(`Ketuk nama untuk rinciannya.`,`Rinciannya: sakit, tidak masuk, dan kas kurang. Kru tidak bisa melihat halaman ini.`)}</section>`}
 function vSemuaKru(){const w=KY.minggu,c=KY.cat||{},n=x=>(c[x]||[]).length;
   const kurang=w?w.days.filter(x=>x.rows.filter(r=>!r.off).length<w.settings.min_kru).length:0;
   const absen=[n("belum_pulang")&&`${n("belum_pulang")} belum absen pulang`,n("telat")&&`${n("telat")} kali telat`].filter(Boolean).join(", ");
@@ -480,14 +480,14 @@ function vAturanKerja(d){const st=d.settings;
       <option value="kelebihan"${st.bonus_mode==="kelebihan"?" selected":""}>Tanpa lompatan: persen hanya dari kelebihan di atas batas</option></select></label>
     <div class="aksi2">${n("libur_h_biasa","Libur hari biasa: minimal H-")}${n("libur_h_ramai","Libur Sabtu/Minggu & hari khusus: H-")}${n("libur_maks","Maks kru libur per hari")}${n("libur_bulan","Jatah libur per orang per bulan (0 = tanpa batas)")}</div>
     ${n("libur_potong","Potongan gaji per hari libur lebih dari jatah (Rp)")}
-    <p class="small muted">Isi 0: libur lebih dari jatah tidak bisa diajukan. Isi angka: kru boleh mengajukan, dan bila disetujui gajinya dipotong sebesar itu per hari. Kru bergaji bulanan: potongannya otomatis gaji ÷ (hari bulan itu − jatah liburnya), dibulatkan ke ribuan. Kru melihat aturan ini di HP-nya sebelum mengajukan.</p>
+    ${A.tanya(`0 = tidak boleh libur melebihi jatah.`,`Diisi angka: kru boleh mengajukan, dan bila disetujui gajinya dipotong sebesar itu per hari. Kru bergaji bulanan: potongannya otomatis gaji ÷ (hari bulan itu − jatah liburnya), dibulatkan ke ribuan. Kru melihat aturan ini di HP-nya sebelum mengajukan.`)}
     <label class="cek"><input type="checkbox" id="sdm-libur_bulan_sakit"${st.libur_bulan_sakit?" checked":""}> Sakit/darurat ikut dihitung dalam jatah libur</label>
-    <label class="cek"><input type="checkbox" id="sdm-libur_bawa_sisa"${st.libur_bawa_sisa?" checked":""}> Sisa libur bulan lalu ditambahkan ke bulan ini (bila tidak dicentang, sisa hangus)</label>
+    <label class="cek"><input type="checkbox" id="sdm-libur_bawa_sisa"${st.libur_bawa_sisa?" checked":""}> Sisa libur dibawa ke bulan berikutnya (tidak dicentang = hangus)</label>
     <button type="button" class="btn sm" id="sdm-simpan">Simpan aturan</button></details></section>`;
   return atur}
 // Setelan absen dulu bercampur di Laci kas; sekarang di Karyawan bersama lokasinya.
 function vAturanAbsen(){return `<details class="card at-lipat" id="aturan-absen"><summary><b>Aturan dan lokasi absen</b></summary><div class="at-isi">${saklarAturan(["absen_hp_terdaftar","absen_offline","pengingat_pulang"])}
-    <div id="lokasi"><h3>Lokasi karavan</h3><p class="small muted">Tekan saat kamu berada di karavan. Absen lebih dari 200 m dari sini ditandai "jauh".</p>
+    <div id="lokasi"><h3>Lokasi karavan</h3>${A.tanya(`Tekan saat kamu di karavan.`,`Absen lebih dari 200 m dari sini ditandai "jauh".`)}
     <button type="button" class="btn ghost" id="lok-simpan">Simpan lokasi karavan (di sini)</button></div></div></details>`}
 // Satu orang: semua yang bisa diatur untuknya, satu baris satu urusan.
 const BAG={upah:"Upah",jadwal:"Jadwal",jatah:"Jatah libur",absen:"Absen",jabatan:"Jabatan dan nomor HP",keluar:"Keluarkan"};
@@ -500,7 +500,7 @@ function vSatuOrang(u,bag){const s=daftarOrang().find(x=>x.user_id===u),id=esc(u
       <button type="button" class="btn" data-upah="${id}">Simpan upah</button>
       <label for="gb-${id}">Gaji per bulan (Rp)<input id="gb-${id}" inputmode="numeric" autocomplete="off" value="${s.monthly==null?"":esc(s.monthly)}" placeholder="kosong = dibayar per jam" aria-label="Gaji per bulan ${nama}"></label>
       <button type="button" class="btn" data-gaji-bulan="${id}">Simpan gaji bulanan</button>
-      <p class="small muted">Kalau gaji per bulan diisi, itu yang dipakai. Kosongkan lalu simpan untuk kembali per jam.</p></section>
+      ${A.tanya(`Gaji per bulan yang dipakai bila diisi.`,`Untuk kembali per jam: kosongkan gaji per bulan, lalu simpan.`)}</section>
     <section class="card karyawan" data-staf="${id}"><h3>Hitungan ${esc(judulRentang())}</h3>
       ${s.monthly?baris("Gaji per bulan",`${rp(s.monthly)} · rentang ini ${rp(s.base)}`):""}${baris("Jam di jadwal",jamTeks(s.hours))}${s.worked_hours!==s.hours?baris("Jam absen seluruhnya",jamTeks(s.worked_hours)):""}
       ${s.ot_hours?baris("Lembur disetujui",`${jamTeks(s.ot_hours)}${s.ot_pay?` · tarif lembur ${rp(s.ot_pay)}`:""}`):""}${s.bonus?baris("Bonus omzet",rp(s.bonus)):""}
@@ -522,7 +522,7 @@ function vSatuOrang(u,bag){const s=daftarOrang().find(x=>x.user_id===u),id=esc(u
       <section class="card"><h3>Hasil kerja</h3>${baris("Kas kurang di shift-nya",s.kas_kurang?`-${rp(Math.abs(s.kas_kurang))}`:"tidak ada")}${baris("Waste dicatat",rp(s.waste))}${s.claims?baris("QR nota diklaim pembeli",`${pct(s.claims.claimed,s.claims.issued)} (${esc(s.claims.claimed)} dari ${esc(s.claims.issued)})`):""}</section>
       ${vCatatanAbsen(tl)}${vIsiAbsen({staff:[s]},true)}`}
   if(bag==="jabatan")return `<section class="card" data-kartu-orang="${id}">${baris("Jabatan",s.role==="pemilik"?"Pemilik":"Kasir")}${baris("Nomor HP",s.phone?esc(s.phone):`<span class="warn">belum diisi</span>`)}${baris("Terakhir masuk",s.last_seen?esc(A.waktuHP(s.last_seen)):"belum pernah")}${s.open_shift?baris("Shift","sedang terbuka"):""}${vCabangKru(s)}</section>`+vAdminKolam();
-  if(bag==="keluar")return s.role!=="kasir"?`<section class="card"><p>Pemilik tidak bisa dikeluarkan dari sini.</p></section>`:`<section class="card" data-kartu-orang="${id}"><p>Akses ${nama} ke Kasir langsung mati dan shift yang masih terbuka ditutup paksa. Nota, absen, dan laporannya tetap tersimpan.</p>
+  if(bag==="keluar")return s.role!=="kasir"?`<section class="card"><p>Pemilik tidak bisa dikeluarkan dari sini.</p></section>`:`<section class="card" data-kartu-orang="${id}"><p>Akses ${nama} ke Kasir langsung mati dan shift terbukanya ditutup. Nota dan absennya tetap tersimpan.</p>
       <label for="kel-alasan">Alasan<input id="kel-alasan" maxlength="150" autocomplete="off" placeholder="mis. berhenti kerja"></label>
       <label class="cek"><input type="checkbox" id="kel-hp" checked> Blokir juga HP yang dia daftarkan (HP pribadi)</label>
       ${SF.galat?`<p class="err" role="alert">${esc(SF.galat)}</p>`:""}
@@ -617,9 +617,9 @@ function vGaji(){const d=GJ.data;if(!d&&!GJ.sibuk&&!GJ.galat)setTimeout(muatGaji
     <div>${d.kru.map(k=>baris(`<b>${esc(k.nama)}</b>${k.dibayar_at?" · dibayar":""}`,`<b>${rp(k.bayar)}</b>`)).join("")}</div>
     <div>${baris("Total gaji semua kru",rp(jm(k=>k.total)))}${jm(k=>k.ambil)?baris("Sudah diambil",rp(jm(k=>k.ambil))):""}${blm.length<d.kru.length?baris("Sudah ditandai dibayar",`${d.kru.length-blm.length} dari ${d.kru.length} kru`):""}${baris("Bonus omzet",d.bonus_on?"menyala, ikut dihitung":"mati, tidak dihitung")}</div>
     <button type="button" class="btn sm ghost" id="gj-bonus">Atur bonus omzet</button>
-    <p class="small muted">${blm.length?"Angka sementara, dihitung sampai akhir bulan. ":""}Hanya pemilik yang bisa membuka ini. Tidak otomatis tercatat di Dompet Koi.</p>`:""}</section>`;
+    ${A.tanya(`${blm.length?"Angka sementara sampai akhir bulan.":"Tidak otomatis masuk Dompet Koi."}`,`Hanya pemilik yang bisa membuka ini. Gaji di sini tidak otomatis tercatat di Dompet Koi.`)}`:""}</section>`;
   if(!d)return kepala+(GJ.sibuk?A.kerangka(3):"");
-  return kepala+(d.kru.length?"":`<section class="card"><p>Belum ada kru untuk bulan ini. Tambahkan dulu di bawah. Kru tidak perlu punya akun Kasir.</p></section>`)+vGajiForm(d)+d.kru.map(k=>vGajiKartu(k,d)).join("")
+  return kepala+(d.kru.length?"":`<section class="card">${A.tanya(`Belum ada kru bulan ini. Tambahkan di bawah.`,`Kru tidak perlu punya akun Kasir.`)}</section>`)+vGajiForm(d)+d.kru.map(k=>vGajiKartu(k,d)).join("")
     +`<section class="card" id="gaji-tambah"><details data-gj-buka="baru"${GJ.buka.baru||!d.kru.length?" open":""}><summary>Tambah kru</summary><div class="gj-data">${vGajiOrang(null,d)}</div></details>
     ${d.berhenti.length?`<details data-gj-buka="henti"${GJ.buka.henti?" open":""}><summary>Sudah tidak bekerja (${d.berhenti.length})</summary>${d.berhenti.map(o=>`<div class="gj-cat"><span>${esc(o.nama)}</span></div>`).join("")}</details>`:""}</section>`}
 function bindGaji(){const f=GJ.f,d=GJ.data,semua=(q,fn)=>document.querySelectorAll(q).forEach(b=>b.onclick=()=>fn(b)),kru=id=>d.kru.find(k=>k.orang===id);
@@ -678,7 +678,7 @@ function vIsiAbsen(d,satu){if(KY.cat===undefined||!d.staff.length)return "";
     <div class="metode" role="group" aria-label="Jenis absen"><button type="button" data-iajenis="masuk" aria-pressed="${KY.iaJenis==="masuk"}">Masuk</button><button type="button" data-iajenis="pulang" aria-pressed="${KY.iaJenis!=="masuk"}">Pulang</button></div>
     <label for="ia-jam">Jam sebenarnya<input id="ia-jam" type="datetime-local" max="${now}"></label>
     <label for="ia-ket">Keterangan<input id="ia-ket" maxlength="200" autocomplete="off" placeholder="mis. lupa absen, HP mati"></label>
-    <p class="small muted">Paling lama 7 hari ke belakang. Tercatat sebagai "diisi pemilik", tanpa selfie.</p>
+    ${A.tanya(`Paling lama 7 hari ke belakang.`,`Tercatat sebagai "diisi pemilik", tanpa selfie.`)}
     <button type="button" class="btn sm" id="ia-simpan">Simpan absen</button></details></section>`}
 function vPengumumanPemilik(){const p=KY.pg;if(!KY.at&&!KY.sibuk&&!KY.galat)setTimeout(muatKaryawan,0);
   if(p===undefined)return KY.sibuk||!KY.at&&!KY.galat?A.kerangka(2):`<section class="card"><p class="err" role="alert">${esc(KY.galat||"Pengumuman belum bisa dibuka.")}</p><button type="button" class="btn ghost" data-ky-ulang>Coba lagi</button></section>`;
@@ -746,7 +746,7 @@ async function muatWa(){WA.sibuk=true;WA.galat="";A.render();
 async function simpanWa(p,pesan){WA.sibuk=true;WA.galat="";WA.hasil="";A.render();
   try{WA.data=await A.rpc("pos_wa_atur",{p});WA.hasil=pesan}catch(e){WA.galat=A.errMsg(e)}WA.sibuk=false;A.render()}
 function vWaNota(){const d=WA.data;if(!d&&!WA.sibuk&&!WA.galat)setTimeout(muatWa,0);
-  const kepala=`<section class="card" id="wa-nota"><h3>Nota otomatis ke WA</h3><p class="small muted">Setelah Lunas, nota dikirim dari nomor WA toko lewat layanan resmi Meta (bayar per pesan). Email pelanggan jadi jalur utama, WA cadangan. Selama mati, kasir diminta menekan tombol "Kirim nota ke WA" (dari HP kasir).</p>
+  const kepala=`<section class="card" id="wa-nota"><h3>Nota otomatis ke WA</h3>${A.tanya(`Cadangan bila tidak ada email. Bayar per pesan.`,`Setelah Lunas, nota dikirim dari nomor WA toko lewat layanan resmi Meta. Selama ini mati, kasir diminta menekan tombol "Kirim nota ke WA" dari HP kasir.`)}
     ${WA.galat?`<p class="err" role="alert">${esc(WA.galat)}</p>`:""}${WA.hasil?`<p class="hasil" role="status"><b>${esc(WA.hasil)}</b></p>`:""}`;
   if(!d)return kepala+(WA.sibuk?A.kerangka(2):"")+`</section>`;
   return kepala+`<div class="baris"><span>Kirim otomatis: <b>${d.aktif?"MENYALA":"MATI"}</b></span><button type="button" class="btn sm${d.aktif?" ghost":""}" id="wa-sakelar" data-aktif="${d.aktif?"0":"1"}"${WA.sibuk?" disabled":""}>${d.aktif?"Matikan":"Nyalakan"}</button></div>
@@ -755,10 +755,10 @@ function vWaNota(){const d=WA.data;if(!d&&!WA.sibuk&&!WA.galat)setTimeout(muatWa
   <button type="button" class="btn sm ghost" id="wa-simpan"${WA.sibuk?" disabled":""}>Simpan batas</button>
   <h3>Bulan ini</h3>${baris("Terkirim",esc(d.terkirim))}${baris("Sampai di HP pelanggan",esc(d.sampai))}${baris("Gagal",esc(d.gagal))}${baris("Menunggu dikirim",esc(d.antre))}
   ${baris("Perkiraan biaya",`${esc(rp(d.biaya))} dari batas ${esc(rp(d.batas_bulan))}`)}
-  <p class="small muted">Dihitung ${esc(rp(d.biaya_per_pesan))} per pesan. Tagihan asli ada di Meta Business. Batas tercapai = pengiriman berhenti sampai besok/bulan depan.</p>
+  ${A.tanya(`${esc(rp(d.biaya_per_pesan))} per pesan. Batas tercapai = berhenti.`,`Pengiriman lanjut lagi besok atau bulan depan. Tagihan asli ada di Meta Business.`)}
   ${d.gagal_terakhir?`<p class="small muted">Gagal terakhir: ${esc(d.gagal_terakhir)}</p>`:""}
   ${d.email?vEmailNota(d.email):""}
-  ${d.lewat!=null?`<h3>Nota tanpa email/WA bulan ini: ${esc(d.lewat)}</h3><p class="small muted">Email (atau WA cadangan) wajib di layar Bayar. Tanpa keduanya hanya dengan alasan, tercatat atas nama kasir.</p>
+  ${d.lewat!=null?`<h3>Nota tanpa email/WA bulan ini: ${esc(d.lewat)}</h3>${A.tanya(``,`Email atau WA wajib di layar Bayar. Tanpa keduanya kasir harus memilih alasan, dan tercatat atas namanya.`)}
     ${(d.lewat_kasir||[]).map(x=>baris(esc(x.name||"(tanpa nama)"),esc(x.n)+" nota")).join("")}
     ${(d.lewat_terakhir||[]).length?`<details><summary class="small">10 terakhir</summary>${d.lewat_terakhir.map(x=>`<p class="small">${esc(x.no)} · ${esc(x.name||"-")} · ${esc({menolak:"Tidak mau kasih email/WA",tidak_punya:"Tidak punya email & WA",lainnya:"Lainnya",kosong:"Tanpa alasan (aplikasi lama/offline)"}[x.alasan]||x.alasan)}${x.catatan?`: ${esc(x.catatan)}`:""}</p>`).join("")}</details>`:""}`:""}
   <button type="button" class="btn sm ghost" id="wa-muat"${WA.sibuk?" disabled":""}>Muat ulang</button></section>`}
@@ -768,7 +768,7 @@ function vEmailNota(e){return `<h3>Nota ke email (jalur utama)</h3>
   <label>Batas email per hari<input id="email-hari" type="number" inputmode="numeric" min="1" max="550" value="${esc(e.batas_harian)}"></label>
   <button type="button" class="btn sm ghost" id="email-simpan"${WA.sibuk?" disabled":""}>Simpan batas email</button>
   ${baris("Hari ini",esc(e.hari_ini))}${baris("Terkirim bulan ini",esc(e.terkirim))}${baris("Gagal",esc(e.gagal))}${baris("Menunggu dikirim",esc(e.antre))}
-  ${baris("Lewat Resend (cadangan)",esc(e.lewat_resend||0))}<p class="small muted">Dikirim dari Gmail khusus nota (gratis, ±500/hari). Gmail gagal = Resend (bila kuncinya diisi, 100/hari). Kuota penuh = layar kasir meminta kirim lewat WA. Isi lebih dari 450 hanya bila Resend sudah aktif.</p>
+  ${baris("Lewat Resend (cadangan)",esc(e.lewat_resend||0))}${A.tanya(`Gmail dulu, Resend bila Gmail gagal.`,`Gmail gratis, ±500 per hari. Resend 100 per hari bila kuncinya diisi. Kuota penuh: layar kasir meminta kirim lewat WA. Isi lebih dari 450 hanya bila Resend sudah aktif.`)}
   ${e.gagal_terakhir?`<p class="small muted">Gagal terakhir: ${esc(e.gagal_terakhir)}</p>`:""}`}
 function bindWaNota(){const t=(i,f)=>{const b=$(i);if(b)b.onclick=f};
   t("email-sakelar",()=>{const on=$("email-sakelar").dataset.aktif==="1";simpanWa({email_auto:on},on?"Email otomatis menyala.":"Email otomatis dimatikan.")});
@@ -785,11 +785,11 @@ function bindWaNota(){const t=(i,f)=>{const b=$(i);if(b)b.onclick=f};
 // Supabase gratis tidak punya pemulihan titik waktu: simpan file ini di Google Drive/WA ke diri sendiri tiap minggu.
 const BK={sibuk:false,hasil:"",galat:"",lama:null,yakin:false};
 function vBackup(){return `<section class="card" id="backup"><h3>Backup data</h3>
-  <p class="small muted">Mengunduh semua data kasir & Kolam Koi (nota, shift, stok, member) sebagai satu file. Foto tidak ikut. Simpan file ini di Google Drive atau kirim ke WA sendiri, minimal seminggu sekali.</p>
+  ${A.tanya(`Unduh seminggu sekali, simpan di Google Drive.`,`Satu file berisi nota, shift, stok, dan member Kolam Koi. Foto tidak ikut. Boleh juga dikirim ke WA sendiri.`)}
   ${BK.galat?`<p class="err" role="alert">${esc(BK.galat)}</p>`:""}${BK.hasil?`<p class="hasil" role="status"><b>${esc(BK.hasil)}</b></p>`:""}
   <button type="button" class="btn" id="bk-unduh"${BK.sibuk?" disabled":""}>${BK.sibuk?"Menyiapkan...":"Unduh backup sekarang"}</button></section>
   <section class="card" id="foto-lama"><h3>Hapus foto lama</h3>
-  <p class="small muted">Foto bukti lebih dari 3 bulan bisa dihapus supaya ruang Supabase gratis cukup. Data nota tetap ada, hanya fotonya hilang. <b>Tidak bisa dibatalkan</b>: unduh backup dulu.</p>
+  ${A.tanya(`<b>Tidak bisa dibatalkan.</b> Unduh backup dulu.`,`Yang dihapus foto bukti lebih dari 3 bulan, supaya ruang penyimpanan gratis cukup. Data notanya tetap ada.`)}
   ${BK.lama?`<p>${esc(BK.lama.count)} foto · ${esc(BK.lama.mb)} MB</p>`:""}
   ${!BK.lama?`<button type="button" class="btn ghost" id="fl-cek"${BK.sibuk?" disabled":""}>Cek foto lebih dari 3 bulan</button>`
     :BK.lama.count?`<button type="button" class="btn${BK.yakin?" lunas":" ghost"}" id="fl-hapus"${BK.sibuk?" disabled":""}>${BK.yakin?`Yakin hapus ${BK.lama.paths.length} foto selamanya? Ketuk lagi`:`Hapus ${BK.lama.paths.length} foto`}</button>`:`<p class="small muted">Tidak ada foto lama.</p>`}</section>`}
@@ -834,7 +834,7 @@ const vKirimRingkasan=d=>vBelanja(d)+`<section class="card" id="lap-wa"><a class
 const SPP={data:null,sibuk:false};
 async function muatSpot(){try{SPP.data=await A.rpc("pos_spot_list",{})}catch(e){A.toast(A.errMsg(e),"galat")}A.render()}
 function vSpotPemilik(){const L=SPP.data;
-  return `<section class="card" id="lap-spot"><h3>Hitung stok mendadak</h3><p class="small muted">HP kasir yang memegang shift diminta menghitung 3 bahan acak + foto rak dalam 5 menit (hitungan buta).</p>
+  return `<section class="card" id="lap-spot"><h3>Hitung stok mendadak</h3>${A.tanya(``,`HP kasir yang memegang shift diminta menghitung 3 bahan acak dan memfoto rak dalam 5 menit, tanpa melihat angka seharusnya.`)}
   <div class="aksi2"><button type="button" class="btn" id="spot-minta"${SPP.sibuk?" disabled":""}>Minta hitung sekarang</button><button type="button" class="btn ghost" id="foto-minta"${SPP.sibuk?" disabled":""}>Minta foto laci</button></div>
   <button type="button" class="btn ghost" id="spot-lihat">Lihat hasil</button>
   ${L?L.length?L.map(c=>`<div class="spot-hasil"><div class="small"><b>${esc(A.waktuHP(c.requested_at))}</b> · ${c.done_at?`${esc(c.by||"-")} ${esc(A.waktuHP(c.done_at).slice(-5))}`:"belum dijawab"}${c.late?` <span class="lencana merah">terlambat</span>`:""}</div>
@@ -884,7 +884,7 @@ function vUntung(){const d=UM.data;
   ${UM.galat?`<p class="err" role="alert">${esc(UM.galat)}</p>`:""}
   ${!d?`<button type="button" class="btn ghost" id="um-muat"${UM.sibuk?" disabled":""}>${UM.sibuk?"Memuat...":"Lihat HPP & untung per menu"}</button>`:
     d.length?d.map(x=>baris(`${esc(x.item)} ${esc(x.variant)}<div class="small muted">${x.has_recipe?`HPP ${rp(x.hpp)} · margin ${esc(x.margin_pct)}% · ${esc(x.sold)} terjual${x.saran_harga&&x.saran_harga>x.price?` · saran harga ${rp(x.saran_harga)}`:""}`:"Belum ada resep (HPP tidak diketahui)"}</div>`,
-      x.has_recipe?rp(x.untung):"–")).join("")+`<p class="small muted">Untung = (harga − HPP) × porsi terjual, tanpa biaya sewa/gaji. Saran harga = margin 65%.</p>`:`<p class="muted">Belum ada menu aktif.</p>`}</section>`}
+      x.has_recipe?rp(x.untung):"–")).join("")+`${A.tanya(`Belum dikurangi sewa dan gaji.`,`Untung = (harga − HPP) × porsi terjual. Saran harga memakai margin 65%.`)}`:`<p class="muted">Belum ada menu aktif.</p>`}</section>`}
 async function muatUntung(){UM.sibuk=true;UM.galat="";A.render();
   try{UM.data=await A.rpc("pos_menu_margin",{p_days:30})}catch(e){UM.galat=A.errMsg(e)}
   UM.sibuk=false;A.render()}
@@ -939,7 +939,7 @@ function vTester(q){const T=P.set,k="w"+q.id,yakin=T.yakin&&T.yakin.k===k?T.yaki
 const menitTeks=m=>m>=60?`${Math.floor(m/60)} jam ${m%60?`${m%60} menit`:""}`.trim():`${m} menit`;
 function vLembur(o){const T=P.set,k=`o${o.user_id}${o.day}`,yakin=T.yakin&&T.yakin.k===k?T.yakin.setuju:null;
   return `<section class="card kartu-lembur"><div class="head"><h3>${esc(o.name||"-")} · ${esc(tglPendek(o.day))}</h3><b>${esc(menitTeks(o.out_min))}</b></div>
-  <p class="small muted">Jadwal ${esc(menitTeks(o.sched_min))} · absen ${esc(menitTeks(o.worked_min))}. Setujui hanya kalau memang diminta (bukan closing molor atau datang sendiri lebih cepat).</p>
+  ${A.tanya(`Jadwal ${esc(menitTeks(o.sched_min))} · absen ${esc(menitTeks(o.worked_min))}`,`Setujui hanya kalau lemburnya kamu minta. Tutup toko yang molor atau datang lebih cepat atas kemauan sendiri tidak dihitung.`)}
   <div class="aksi2"><button type="button" class="btn${yakin===true?"":" ghost"}" data-lembur="${esc(o.user_id)}" data-hari="${esc(o.day)}" data-setuju="1">${yakin===true?"Yakin bayar? Ketuk lagi":"Setujui (dibayar)"}</button>
   <button type="button" class="btn${yakin===false?" lunas":" ghost"}" data-lembur="${esc(o.user_id)}" data-hari="${esc(o.day)}" data-setuju="0">${yakin===false?"Yakin tolak? Ketuk lagi":"Tolak (tidak dibayar)"}</button></div></section>`}
 // Koreksi absen (Tahap 28): kru lupa absen; setujui = absen ditambahkan pada jam itu (tanpa selfie).
@@ -977,7 +977,7 @@ function vTahan(n){const T=P.set,k="t"+n.id,f=(T.foto[n.id]||{}).url,yakin=T.yak
   return `<section class="card kartu-tahan" data-nota="${esc(n.no)}"><div class="head"><h3>Nota ${esc(n.no)}</h3><b>${rp(n.total)}</b></div>
   <p class="small muted">${esc(n.cashier||"Kasir")} · ${esc(n.device_label||"HP dicabut")} · ${esc(A.waktuHP(n.client_at))} · ${esc(n.method)}</p>
   ${(n.lines||[]).map(l=>baris(`${esc(l.qty)}× ${esc(l.item)} ${esc(l.variant)}${l.free?" (gratis)":""}`,rp(l.price*l.qty))).join("")}
-  <p class="small muted">Dijual saat offline di HP yang sudah dicabut. Kode klaimnya belum bisa dipakai pelanggan.</p>
+  ${A.tanya(`Dijual offline di HP yang sudah dicabut.`,`Kode klaimnya belum bisa dipakai pelanggan.`)}
   ${f?`<img class="foto-nota" src="${esc(f)}" alt="Foto bukti nota ${esc(n.no)}">`:n.photo_path?`<p class="small muted">${f===false?"Foto tidak bisa dimuat.":"Memuat foto..."}</p>`:""}
   <button type="button" class="btn${yakin?"":" ghost"}" data-lepas="${esc(n.id)}">${yakin?"Yakin lepas tahanan? Ketuk lagi":"Lepas tahanan"}</button></section>`}
 async function lepasTahan(id){const T=P.set,n=T.tahan.find(x=>x.id===id);if(!n)return;
@@ -1007,7 +1007,7 @@ function vMalam(){const M=P.mlm,d=M.data;if(!d||!d.orang||!d.orang.length)return
   const ya=malamCentang(),{tambah,pilihan}=KasirKode.pilihanMalam(ya,d.batas,Date.now()),mati=M.sibuk||!ya.length?" disabled":"";
   const kini=ya.length&&ya.every(o=>o.sampai===ya[0].sampai)?ya[0].sampai:null;
   return `<section class="card" id="malam"><div class="head"><h2>Perpanjang malam ini</h2></div>
-  <p class="small muted">Lembur dibayar menurut absen pulang, paling lama sampai jam yang kamu pilih. Jadwal asli tidak berubah.</p>
+  ${A.tanya(`Dibayar menurut absen pulang.`,`Paling lama sampai jam yang kamu pilih. Jadwal asli tidak berubah.`)}
   <div class="malam-kru">${d.orang.map(o=>`<label class="cek"><input type="checkbox" data-malam-kru="${esc(o.user_id)}"${ya.includes(o)?" checked":""}><span>${esc(o.name||"-")}</span>
     <span class="malam-jam">${o.sampai?`sampai <b>${JM(o.sampai)}</b>`:o.status==="pulang"?`pulang ${JM(o.pulang_at)}`:o.jadwal_sampai?`jadwal ${JM(o.jadwal_sampai)}`:"tanpa jadwal"}</span></label>`).join("")}</div>
   ${M.galat?`<p class="err" role="alert">${esc(M.galat)}</p>`:""}
@@ -1025,11 +1025,11 @@ function bindMalam(){document.querySelectorAll("[data-malam]").forEach(b=>b.oncl
     M.lepas=M.lepas||new Set(M.data.orang.filter(o=>o.status==="pulang").map(o=>o.user_id));
     M.lepas[c.checked?"delete":"add"](c.dataset.malamKru);M.kabar="";A.render()})}
 function vSetuju(){const T=P.set;
-  return `<section class="card"><div class="head"><h2>Setujui</h2><button type="button" class="btn sm ghost" id="set-muat"${T.memuat?" disabled":""}>Muat ulang</button></div><p class="small muted bantu">Hal yang menunggu keputusanmu: batal nota, pengeluaran kasir, lembur, libur, HP baru. Angka merah di tab = jumlah yang menunggu.</p>
+  return `<section class="card"><div class="head"><h2>Setujui</h2><button type="button" class="btn sm ghost" id="set-muat"${T.memuat?" disabled":""}>Muat ulang</button></div>
   ${T.galat?`<p class="err" role="alert">${esc(T.galat)}</p>`:""}</section>
   ${vMalam()}
   ${T.hasil.map(h=>`<section class="card hasil" role="status"><p><b>${esc(h.teks)}</b></p>${h.hilang&&h.hilang.length?`<p class="warn" id="kartu-hilang">Kartu sudah tidak ada di inventori member: ${esc(h.hilang.join(", "))}. Periksa manual.</p>`:""}</section>`).join("")}
-  <h3>Pengajuan batal (${T.void.length})</h3>${T.void.length?T.void.map(vVoid).join(""):(T.memuat?A.kerangka(2):`<p class="muted">Tidak ada pengajuan.</p>`)}
+  ${T.void.length||T.memuat?`<h3>Pengajuan batal (${T.void.length})</h3>${T.void.length?T.void.map(vVoid).join(""):A.kerangka(2)}`:""}
   ${T.tahan.length?`<h3>Nota ditahan (${T.tahan.length})</h3>${T.tahan.map(vTahan).join("")}`:""}
   ${(T.keluar||[]).length?`<h3>Pengeluaran kasir (${T.keluar.length})</h3>${T.keluar.map(vKeluarKasir).join("")}`:""}
   ${(T.lembur||[]).length?`<h3>Jam di luar jadwal (${T.lembur.length})</h3>${T.lembur.map(vLembur).join("")}`:""}
@@ -1124,7 +1124,7 @@ const toggle=(attr,id,aktif)=>`<button type="button" class="btn sm ghost" ${attr
 const lencanaOff=a=>a?"":` <span class="lencana abu">Nonaktif</span>`;
 // Pilihan pesanan (less sugar, extra shot, ...). Bahan untuk extra diatur lewat chat Claude (pos_option_save).
 function vOpsiAtur(c){const os=c.options||[];
-  return `<section class="card" id="opsi-atur"><h3>Pilihan pesanan</h3><p class="small muted">Muncul saat kasir memilih menu yang "Pakai pilihan". Grup bertanda "satu saja" hanya boleh dipilih satu (mis. Gula).</p>
+  return `<section class="card" id="opsi-atur"><h3>Pilihan pesanan</h3>${A.tanya(``,`Muncul saat kasir memilih menu yang "Pakai pilihan". Grup bertanda "satu saja" hanya boleh dipilih satu, misalnya Gula.`)}
   ${os.length?os.map(o=>`<div class="baris-atur"><span class="nama">${esc(o.grp)}: ${esc(o.name)}${o.single?"":` <span class="small muted">(boleh banyak)</span>`}${o.ingredient?` <span class="small muted">· ${esc(o.ingredient)} ${esc(o.ingredient_qty)}</span>`:""}${lencanaOff(o.active)}</span>
     <input id="oh-${esc(o.id)}" inputmode="numeric" autocomplete="off" value="${esc(o.price)}" aria-label="Harga tambahan ${esc(o.name)}">
     <button type="button" class="btn sm" data-opsi-harga="${esc(o.id)}" aria-label="Simpan harga ${esc(o.name)}">Simpan</button>
@@ -1176,7 +1176,7 @@ const statusDev={approved:"Disetujui",pending:"Menunggu",revoked:"Dicabut"};
 // Mode uji per HP: 2 jam latihan (nota UJI tidak masuk omzet/kas/stok/kartu), bisa dimatikan kapan saja.
 const ujiNyala=d=>d.test_until&&new Date(d.test_until).getTime()>Date.now();
 function vPerangkatAtur(){const G=P.atur;
-  return `<section class="card"><p class="small muted">Mode uji: HP itu membuat nota latihan (UJI) selama 2 jam. Nota UJI tidak masuk omzet, kas, stok, atau kartu.</p>${G.devs.length?hpDulu(G.devs).map(d=>{const yakin=G.yakin===d.id,nama=esc(d.label||devKode(d.id));
+  return `<section class="card">${A.tanya(`Mode uji = latihan 2 jam, tidak dihitung.`,`Notanya bertanda UJI dan tidak masuk omzet, kas, stok, atau kartu.`)}${G.devs.length?hpDulu(G.devs).map(d=>{const yakin=G.yakin===d.id,nama=esc(d.label||devKode(d.id));
     return vDev(d,`<div class="dev-aksi at-hp"><span class="lencana ${d.status==="approved"?"":"kuning"}">${esc(statusDev[d.status]||d.status)}</span>${d.status==="approved"
       ?`${ujiNyala(d)?`<button type="button" class="btn sm" data-uji="${esc(d.id)}" data-menit="0" aria-label="Matikan mode uji ${nama}">Uji s/d ${esc(A.waktuHP(d.test_until))} · Matikan</button>`
         :`<button type="button" class="btn sm ghost" data-uji="${esc(d.id)}" data-menit="120" aria-label="Nyalakan mode uji ${nama}">Mode uji</button>`}
@@ -1219,7 +1219,7 @@ function masalahKeamanan(d){const m=[];
   for(const k of d.missing||[])if(KURANG[k])m.push(KURANG[k]);
   return m}
 // Nama, nomor HP, dan pemilik lain diubah di Admin Kolam Koi (satu tempat untuk semua aplikasi).
-function vAdminKolam(){return `<section class="card"><h3>Ubah nama atau nomor HP</h3><p class="small muted">Dilakukan di Admin Kolam Koi, bagian Staf. Menambah pemilik lain juga di sana.</p>
+function vAdminKolam(){return `<section class="card"><h3>Ubah nama atau nomor HP</h3>${A.tanya(`Di Admin Kolam Koi, bagian Staf.`,`Menambah pemilik lain juga di sana.`)}
   ${CFG.kolamUrl?`<a class="btn ghost" id="staf-link" href="${esc(CFG.kolamUrl)}admin/" target="_blank" rel="noopener">Buka Admin Kolam Koi</a>`:`<p class="small muted">Alamat Kolam Koi belum diatur.</p>`}</section>`}
 function vKeamanan(){const d=SF.data;if(!d)return SF.galat?`<section class="card"><p class="err" role="alert">${esc(SF.galat)}</p></section>`:"";const m=masalahKeamanan(d);
   if(!m.length)return "";
@@ -1282,7 +1282,7 @@ function vFormCabang(c){const baru=!c;c=c||{};const k=baru?"cb-baru":"cb-"+c.id;
   <p class="small muted">${kodeKunci?"Kode cabang yang sedang buka dikunci, karena jadi awalan nomor nota.":"Kode jadi awalan nomor nota cabang ini. Setelah cabang mulai berjualan, jangan diganti lagi."}</p>
   <label for="${k}-cetak">Nama di cetakan booth dan nota <span class="muted">(boleh kosong)</span><input id="${k}-cetak" maxlength="80" autocomplete="off" value="${esc(c.nama_cetak||"")}" placeholder="mis. Caravan · Mahakam Lampion Garden"></label>
   <label for="${k}-alamat">Alamat <span class="muted">(tampil di beranda dan peta)</span><input id="${k}-alamat" maxlength="200" autocomplete="off" value="${esc(c.alamat||"")}"></label>
-  ${!c.alamat||c.jam_buka==null||c.jam_tutup==null?`<p class="small warn">Isi alamat dan jam buka. Kalau kosong, beranda hanya menampilkan nama cabang dan peta mencari dari nama saja.</p>`:""}
+  ${!c.alamat||c.jam_buka==null||c.jam_tutup==null?`<p class="small warn">Isi alamat dan jam buka, supaya tampil di beranda.</p>`:""}
   <div class="aksi2"><label for="${k}-buka">Jam buka<input id="${k}-buka" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(c.jam_buka??"")}" placeholder="mis. 15"></label>
   <label for="${k}-tutup">Jam tutup<input id="${k}-tutup" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(c.jam_tutup??"")}" placeholder="mis. 23"></label></div>
   <fieldset class="titik"><legend>Titik lokasi untuk absen kru <span class="muted">(boleh nanti)</span></legend>
@@ -1292,7 +1292,7 @@ function vFormCabang(c){const baru=!c;c=c||{};const k=baru?"cb-baru":"cb-"+c.id;
   <button type="button" class="btn sm ghost" data-cb-lokasi="${esc(k)}">Pakai lokasi HP ini</button></fieldset>
   <div class="aksi2"><button type="button" class="btn" data-cb-simpan="${baru?"":esc(c.id)}"${CB.sibuk?" disabled":""}>${baru?"Buat cabang (masih tutup)":"Simpan"}</button><button type="button" class="btn ghost" data-cb-batal="1">Batal</button></div></div>`}
 function vCabangAtur(){const G=P.atur,L=G.cab;
-  if(L==null)return `<section class="card"><h3>Cabang</h3>${G.memuat?A.kerangka(2):`<p class="muted">Pengaturan cabang belum bisa dibuka. Pastikan verifikasi 2 langkah sudah dimasukkan, lalu tekan Muat ulang.</p>`}</section>`;
+  if(L==null)return `<section class="card"><h3>Cabang</h3>${G.memuat?A.kerangka(2):`<p class="muted">Belum bisa dibuka. Masukkan kode 2 langkah, lalu Muat ulang.</p>`}</section>`;
   if(!SF.data&&!SF.sibuk&&!SF.lama)setTimeout(muatStaf,0);
   const aktif=L.filter(c=>c.aktif).length;
   const kartu=L.map(c=>{const y=CB.yakin===c.id,akhir=c.aktif&&aktif===1,hp=c.perangkat||[],kru=c.staf||[];
@@ -1306,9 +1306,9 @@ function vCabangAtur(){const G=P.atur,L=G.cab;
     <div class="aksi2"><button type="button" class="btn sm ghost" data-cb-ubah="${esc(c.id)}">Ubah</button>
     ${akhir?`<span class="small muted">Satu-satunya cabang yang buka, jadi tidak bisa ditutup.</span>`
       :`<button type="button" class="btn sm${y?"":" ghost"}" data-cb-aktif="${esc(c.id)}" data-nyala="${c.aktif?"0":"1"}"${CB.sibuk?" disabled":""}>${y?(c.aktif?"Yakin tutup? Ketuk lagi":"Yakin buka? Ketuk lagi"):(c.aktif?"Tutup cabang":"Buka cabang")}</button>`}</div>`}</section>`}).join("");
-  return `<section class="card"><h3>Cabang</h3><p class="small muted">Toko sekarang adalah cabang pertama. Selama hanya satu cabang yang buka, layar kasir dan halaman pelanggan tidak berubah. Cabang baru dibuat dalam keadaan tutup: siapkan HP dan kru dulu, baru buka. Cabang tidak bisa dihapus, hanya ditutup, supaya riwayatnya aman.</p>
+  return `<section class="card"><h3>Cabang</h3>${A.tanya(`Cabang tidak bisa dihapus, hanya ditutup.`,`Toko sekarang adalah cabang pertama. Cabang baru dibuat dalam keadaan tutup: siapkan HP dan krunya dulu, baru buka. Selama hanya satu cabang yang buka, layar kasir dan halaman pelanggan tidak berubah.`)}
     ${CB.galat?`<p class="err" role="alert">${esc(CB.galat)}</p>`:""}</section>${kartu}
-    <section class="card" id="cabang-baru"><h3>Cabang baru</h3>${CB.ubah==="baru"?vFormCabang(null):`<p class="small muted">Urutannya: buat cabang, pindahkan HP-nya di Perangkat, centang krunya di Karyawan, lalu buka.</p><button type="button" class="btn" data-cb-ubah="baru">Tambah cabang</button>`}</section>`}
+    <section class="card" id="cabang-baru"><h3>Cabang baru</h3>${CB.ubah==="baru"?vFormCabang(null):`<p class="small muted">Buat cabang, pindahkan HP, centang kru, lalu buka.</p><button type="button" class="btn" data-cb-ubah="baru">Tambah cabang</button>`}</section>`}
 function isiFormCabang(k){const v=s=>nilai(k+"-"+s),p={},angka=s=>s===""?null:Number(s.replace(",","."));
   p.nama=v("nama");p.kode=v("kode").toUpperCase();p.nama_cetak=v("cetak");p.alamat=v("alamat");
   for(const [kunci,s] of [["jam_buka","buka"],["jam_tutup","tutup"],["radius_m","rad"]]){const x=v(s);p[kunci]=x===""?null:/^\d+$/.test(x)?Number(x):x}
@@ -1474,7 +1474,7 @@ function vLaci(){const k=P.kas,st=k.st,t=st&&st.target;
   // Tutup paksa: kasir lupa tutup shift/keluar. Laci tidak dihitung di sini; kasir berikutnya menghitung buta.
   const paksa=!t||!t.open?"":`<section class="card" id="paksa">${!k.pk?`<button type="button" class="btn ghost" id="pk-buka">Tutup paksa shift ${esc(t.cashier||"kasir")}</button>`:
     `<h3>Tutup paksa shift ${esc(t.cashier||"kasir")}</h3>
-    <p class="small muted">Shift langsung ditutup dan HP kasir keluar sendiri (saat online). Uang laci belum dihitung: kasir berikutnya menghitungnya saat buka toko, selisihnya dicatat untuk shift ini. Hitung stok tutup toko dilewati.</p>
+    ${A.tanya(`Shift langsung ditutup. Uang laci belum dihitung.`,`HP kasir keluar sendiri saat online. Kasir berikutnya menghitung lacinya saat buka toko, dan selisihnya dicatat untuk shift ini. Hitung stok tutup toko dilewati.`)}
     <label for="pk-alasan">Alasan (minimal 3 huruf)<input id="pk-alasan" maxlength="200" autocomplete="off" value="${esc(k.pkAlasan)}" placeholder="mis. Kasir lupa tutup shift"></label>
     <p class="err" id="pk-pesan" role="alert">${esc(k.pkPesan)}</p>
     <button type="button" class="btn${k.pkYakin?" lunas":""}" id="pk-kirim"${k.pkSibuk||k.pkAlasan.trim().length<3?" disabled":""}>${k.pkYakin?"Yakin tutup paksa? Ketuk lagi":"Tutup paksa sekarang"}</button>
@@ -1486,9 +1486,9 @@ function vLaci(){const k=P.kas,st=k.st,t=st&&st.target;
     <label for="oto-jam">Tutup shift otomatis jam (WITA, 0-23)<input id="oto-jam" inputmode="numeric" maxlength="2" autocomplete="off" value="${nilaiAtur(st.auto_close_hour)}" placeholder="mati"></label>
     <label for="oto-target">Target omzet harian (Rp)<input id="oto-target" inputmode="numeric" autocomplete="off" value="${nilaiAtur(st.daily_target)}" placeholder="mati"></label>
     <label for="oto-batas">Batas uang di laci sebelum diingatkan setor (Rp)<input id="oto-batas" inputmode="numeric" autocomplete="off" value="${nilaiAtur(st.drawer_limit)}" placeholder="mati"></label>
-    <label for="oto-tm">Jendela tutup dan serah terima (menit sebelum dan sesudah akhir shift)<input id="oto-tm" inputmode="numeric" maxlength="3" autocomplete="off" value="${nilaiAtur(k.aturan&&k.aturan.tutup_menit)}" placeholder="30"></label>
-    <p class="small muted">Atur jam akhir shift terakhir di jadwal sudah termasuk waktu beres-beres (mis. toko tutup 24.00, shift sampai 24.30), supaya tidak jadi lembur.</p>
-    ${k.aturan&&"member_di_kasir" in k.aturan?`<label class="cek"><input type="checkbox" id="oto-member"${k.aturan.member_di_kasir?" checked":""}> Isian member & kode promo di layar bayar (promo Kolam Koi otomatis masuk nota)</label>`:""}
+    <label for="oto-tm">Boleh tutup berapa menit sebelum/sesudah akhir shift<input id="oto-tm" inputmode="numeric" maxlength="3" autocomplete="off" value="${nilaiAtur(k.aturan&&k.aturan.tutup_menit)}" placeholder="30"></label>
+    ${A.tanya(`Jam akhir shift sudah termasuk beres-beres.`,`Contoh: toko tutup 24.00, shift di jadwal sampai 24.30, supaya beres-beres tidak jadi lembur.`)}
+    ${k.aturan&&"member_di_kasir" in k.aturan?`<label class="cek"><input type="checkbox" id="oto-member"${k.aturan.member_di_kasir?" checked":""}> Isian member dan kode promo di layar Bayar</label>`:""}
     <button type="button" class="btn sm" id="oto-simpan">Simpan pengaturan</button></section>`;
   const gerak=st?`<section class="card" id="kas-hari-ini"><h3>Hari ini</h3>${daftarBaris(st.moves,barisGerak)}</section>`:"";
   return kepala+form+paksa+oto+gerak}

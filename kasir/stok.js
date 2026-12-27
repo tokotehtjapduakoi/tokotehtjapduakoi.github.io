@@ -64,25 +64,26 @@ async function ambilFoto(o){try{const x=await KasirFoto.ambil();const k=await Ka
   catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))A.toast(A.errMsg(e),"galat")}}
 
 /* ---------- Sisa stok + atur bahan ---------- */
-function kemasan(b,n){if(!b.buy_unit||Number(b.buy_qty)<=1)return "";
-  return ` · ≈ ${fmt(Number(n)/Number(b.buy_qty))} ${esc(b.buy_unit)}`}
+// Angka besar = hitungan yang dilihat di rak (bungkus, kaleng); gram kecil di bawahnya. "bungkus 80 g" cukup ditulis "bungkus".
+function besar(b){const isi=Number(b.buy_qty),dasar=`${esc(fmt(b.level))} ${esc(sat(b.unit))}`;if(!b.buy_unit||!(isi>1))return dasar;
+  return `${esc((Number(b.level)/isi).toLocaleString("id-ID",{maximumFractionDigits:1}))} ${esc(b.buy_unit.replace(/\s+\d.*$/,""))}<span class="small muted">${dasar}</span>`}
+function keterangan(b){const l=lok(b.id);return [b.processed?"Bahan olahan":"",l&&l.etalase?"Etalase":"",b.in_recipe?"Dipakai di resep":"Belum dipakai di resep",b.last_count_at?`Dihitung ${tglJam(b.last_count_at)}`:"Belum pernah dihitung"].filter(Boolean).join(" · ")}
 function vSisa(){const L=aktif(),tipis=L.filter(b=>b.low),mati=bahanList().filter(b=>!b.active);
   const baris=b=>`<button type="button" class="stok-baris nota-baris${b.low?" tipis":""}" data-edit="${esc(b.id)}" aria-label="Atur ${esc(b.name)}">
-    <span class="nama">${esc(b.name)}${b.processed?` <span class="lencana abu">olahan</span>`:""}${lok(b.id)&&lok(b.id).jenis!=="bahan"?` <span class="lencana abu">${esc(JENIS[lok(b.id).jenis]||"")}</span>`:""}${lok(b.id)&&lok(b.id).etalase?` <span class="lencana abu">etalase</span>`:""}${b.low?` <span class="lencana merah">menipis</span>`:""}
-    <span class="small muted">${b.in_recipe?"di resep":"belum di resep"}${b.last_count_at?` · hitung ${esc(tglJam(b.last_count_at))}`:""}</span></span>
-    <b>${esc(fmt(b.level))} ${esc(sat(b.unit))}<span class="small muted">${kemasan(b,b.level)}${lok(b.id)&&Number(lok(b.id).gudang)?` · gudang ${esc(fmt(lok(b.id).gudang))}`:""}</span></b></button>${String(T.edit)===String(b.id)?vEdit(b):""}`;
+    <span class="nama">${esc(b.name)}${b.low?` <span class="lencana merah">menipis</span>`:""}</span>
+    <b>${besar(b)}</b></button>${String(T.edit)===String(b.id)?vEdit(b):""}`;
   return `${tipis.length?`<section class="card peringatan" role="alert" id="stok-tipis"><h2>Stok menipis</h2>${tipis.map(b=>
       `<p class="warn">${esc(b.name)}: sisa ${esc(fmt(b.level))} ${esc(sat(b.unit))} (batas ${esc(fmt(b.min_qty))})</p>`).join("")}</section>`:""}
   ${(T.lewat||[]).length?`<section class="card peringatan" role="alert" id="stok-lewati"><h2>Dilewati kru saat buka (14 hari)</h2>${T.lewat.map(x=>
       `<p class="warn">${esc(x.bahan)}: ${esc(x.alasan)}${x.catatan?` (${esc(x.catatan)})`:""} · ${esc(x.oleh)}, ${esc(tglJam(x.at))}</p>`).join("")}</section>`:""}
-  ${T.st&&!T.st.required?`<section class="card"><p class="muted">Belum ada resep. Atur resep di bagian Resep supaya stok berkurang otomatis saat jual dan kasir wajib hitung stok saat tutup toko.</p></section>`:""}
+  ${T.st&&!T.st.required?`<section class="card">${A.tanya(`Belum ada resep. Stok belum berkurang sendiri.`,`Atur di bagian Resep. Sesudah itu stok berkurang tiap menu terjual, dan kasir wajib hitung stok saat tutup toko.`)}</section>`:""}
   <section class="card" id="stok-sisa"><h3>Sisa stok</h3>${L.length?L.map(baris).join(""):`<p class="muted">Belum ada bahan.</p>`}</section>
   ${mati.length?`<section class="card"><details><summary>${esc(mati.length)} bahan nonaktif</summary>${mati.map(baris).join("")}</details></section>`:""}
   <section class="card"><h3>Bahan baru</h3>
     <label for="bb-nama">Nama bahan<input id="bb-nama" autocomplete="off" value="${esc(T.baru.nama)}"></label>
     <label for="bb-unit">Satuan dasar<select id="bb-unit">${["g","ml","pcs","porsi"].map(u=>`<option value="${u}"${T.baru.unit===u?" selected":""}>${u}</option>`).join("")}</select></label>
     <button type="button" class="btn" id="bb-tambah">Tambah bahan</button></section>`}
-function vEdit(b){return `<div class="card" id="stok-edit"><h3>Atur ${esc(b.name)}</h3>
+function vEdit(b){return `<div class="card" id="stok-edit"><h3>Atur ${esc(b.name)}</h3><p class="small muted">${esc(keterangan(b))}</p>
   <label for="ed-min">Batas menipis (${esc(sat(b.unit))})<input id="ed-min" inputmode="decimal" autocomplete="off" value="${esc(fmt(b.min_qty).replace(/\./g,""))}"></label>
   <label for="ed-harga">Harga per ${esc(sat(b.unit))} (Rp, sudah termasuk buffer)<input id="ed-harga" inputmode="decimal" autocomplete="off" value="${esc(String(Number(b.cost_per_unit)).replace(".",","))}"></label>
   <div class="aksi2"><label for="ed-kemasan">Kemasan belanja<input id="ed-kemasan" autocomplete="off" placeholder="mis. kaleng" value="${esc(b.buy_unit)}"></label>
@@ -135,13 +136,13 @@ function vLaporan(){const L=T.lap;if(!L)return A.kerangka(4);const B=T.batch,U=T
     <div class="aksi2"><label for="bt-bahan">Bahan<select id="bt-bahan">${opsiBahan(B.bahan)}</select></label><label for="bt-qty">Jumlah<input id="bt-qty" inputmode="decimal" autocomplete="off" value="${esc(B.qty)}"></label></div>
     <div class="aksi2"><label for="bt-dibuat">Dibuat<input id="bt-dibuat" type="date" value="${esc(B.dibuat||hariIni())}"></label><label for="bt-exp">Kedaluwarsa<input id="bt-exp" type="date" value="${esc(B.exp)}"></label></div>
     <button type="button" class="btn sm" id="bt-simpan">Catat batch</button></section>`;
-  const uji=`<section class="card"><h3>Uji resep (R&amp;D)</h3><p class="small muted">Bahan untuk mencoba resep baru dicatat di sini supaya tidak terhitung selisih.</p>
+  const uji=`<section class="card"><h3>Uji resep (R&amp;D)</h3>${A.tanya(``,`Bahan untuk mencoba resep baru dicatat di sini, supaya tidak terhitung sebagai selisih.`)}
     <div class="aksi2"><label for="uj-bahan">Bahan<select id="uj-bahan">${opsiBahan(U.bahan)}</select></label><label for="uj-qty">Jumlah<input id="uj-qty" inputmode="decimal" autocomplete="off" value="${esc(U.qty)}"></label></div>
     <label for="uj-cat">Resep yang diuji<input id="uj-cat" maxlength="200" autocomplete="off" value="${esc(U.cat)}"></label><button type="button" class="btn sm" id="uj-simpan">Catat uji</button></section>`;
   const tren=L.tren&&L.tren.length?`<section class="card"><h3>Waste per bulan</h3>${L.tren.map(x=>`<div class="rg"><span>${esc(x.bulan)}</span><span>${rp(x.waste)}${x.persen!=null?` (${esc(fmt(x.persen))}%)`:""}${x.uji?` · uji ${rp(x.uji)}`:""}</span></div>`).join("")}</section>`:"";
   const rekap=L.rekap?`<section class="card"><h3>Belanja bulan ini · ${rp(L.rekap.total)}</h3>${Object.entries(L.rekap.per_toko).map(([k,v])=>`<div class="rg"><span>${esc(k)}</span><span>${rp(v)}</span></div>`).join("")}${daftarRp(L.rekap.per_jenis)}${L.rekap.retur?`<div class="rg"><span>Retur</span><span>${rp(-L.rekap.retur)}</span></div>`:""}</section>`:"";
   const csv=`<section class="card"><h3>Excel / CSV</h3><div class="aksi2"><button type="button" class="btn sm ghost" id="csv-stok">Unduh stok (CSV)</button><button type="button" class="btn sm ghost" id="csv-menu">Unduh menu (CSV)</button></div>
-    <label for="csv-isi">Impor stok masuk: tempel baris "nama bahan;jumlah;satuan;harga" (satu per baris). Hasilnya jadi draf di Belanja masuk.<textarea id="csv-isi" rows="4">${esc(T.csv)}</textarea></label>
+    <label for="csv-isi">Tempel daftar stok masuk<textarea id="csv-isi" rows="4" placeholder="nama bahan;jumlah;satuan;harga">${esc(T.csv)}</textarea></label>${A.tanya(`Satu baris satu bahan.`,`Urutannya: nama bahan;jumlah;satuan;harga. Hasilnya jadi draf di Belanja masuk.`)}
     <button type="button" class="btn sm" id="csv-impor">Jadikan draf</button></section>`;
   return harga+nilai+kira+batch+uji+tren+rekap+csv}
 const unduh=(nama,baris)=>{const t="\ufeff"+baris.map(r=>r.map(x=>{const v=String(x==null?"":x);return /[";\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v}).join(";")).join("\n");
@@ -173,8 +174,8 @@ function bindLaporan(){const L=T.lap;if(!L)return;const B=T.batch,U=T.uji;
 async function aksiLap(fn,args,teks){T.galat="";try{await A.rpc(fn,args);A.toast(teks);await Promise.all([muatLaporan(),muatDraf(),muatStatus()])}catch(e){T.galat=A.errMsg(e)}A.render()}
 /* ---------- Daftar belanja per toko (saran 1, 18, 20, 21) ---------- */
 function vDaftar(){const D=T.daftar;if(!D)return `<section class="card"><p class="muted">Daftar belanja belum tersedia.</p></section>`;
-  if(!D.length)return `<section class="card" id="stok-daftar"><h3>Daftar belanja</h3>${vFaktor()}<p class="muted">Semua stok aman. Belum ada yang perlu dibeli.</p></section>`;
-  return `<section class="card" id="stok-daftar"><h3>Daftar belanja</h3><p class="small muted">Stok di bawah batas menipis atau cukup kurang dari 2 hari. Jumlah beli sudah dikurangi yang sedang dipesan.</p>${vFaktor()}
+  if(!D.length)return `<section class="card" id="stok-daftar"><h3>Daftar belanja</h3>${vFaktor()}<p class="muted">Semua stok aman.</p></section>`;
+  return `<section class="card" id="stok-daftar"><h3>Daftar belanja</h3>${A.tanya(``,`Berisi bahan di bawah batas menipis atau yang cukup kurang dari 2 hari. Jumlah beli sudah dikurangi yang sedang dipesan.`)}${vFaktor()}
     ${D.map((g,i)=>`<div class="draf"><div class="head"><h4>${esc(g.toko)}</h4>${g.wa?`<a class="btn sm ghost" href="https://wa.me/${esc(String(g.wa).replace(/\D/g,"").replace(/^0/,"62"))}?text=${encodeURIComponent(teksPesan(g))}" target="_blank" rel="noopener">Pesan lewat WA</a>`:""}</div>
       <ul>${g.barang.map(x=>`<li><b>${esc(x.nama)}</b>: sisa ${esc(fmt(x.sisa))} ${esc(sat(x.satuan))}${x.hari!=null?` (±${esc(fmt(x.hari))} hari)`:""}
         ${x.beli?` → beli <b>${esc(fmt(x.beli))} ${esc(x.kemasan||"")}</b>`:" → cukup, sudah dipesan"}${Number(x.dipesan)?` · dipesan ${esc(fmt(x.dipesan))} ${esc(sat(x.satuan))}`:""}
@@ -234,7 +235,7 @@ function vDraf(){const D=T.draf;if(!D)return "";const L=(D.draf||[]).filter(d=>d
       ${x.bahan_id?"":`<label class="small">Sama dengan bahan yang sudah ada?<select data-dr-sama="${i}">${opsiBahan("",aktif().filter(b=>b.unit===x.satuan),"Tidak, buat bahan baru")}</select></label>`}</li>`).join("")}</ul>
     <div class="aksi">${d.status==="dipesan"?`<button type="button" class="btn ghost" data-dr-tiba${T.drSibuk?" disabled":""}>Barang tiba (cek jumlah dulu)</button>`:""}<button type="button" class="btn" data-dr-ok${T.drSibuk?" disabled":""}>Setujui, masukkan ke stok</button><button type="button" class="btn ghost" data-dr-tolak${T.drSibuk?" disabled":""}>Tolak</button></div></div>`;
   return `<section class="card" id="stok-draf"><h3>Draf terima barang</h3>
-    <p class="small muted">Kirim foto nota ke Claude di chat; Claude mengisi draf di sini. Stok baru berubah setelah Anda setujui. Harga per satuan diberi buffer 8%.</p>${cara}
+    ${A.tanya(`Stok berubah setelah kamu setujui.`,`Kirim foto nota ke Claude di chat, drafnya muncul di sini. Harga per satuan ditambah cadangan 8%.`)}${cara}
     ${L.length?L.map(kartu).join(""):`<p class="muted">Tidak ada draf menunggu.</p>`}
     ${vUtang()}${vRetur(selesai)}
     <p class="err" role="alert" id="dr-pesan">${esc(T.drPesan)}</p></section>`}
@@ -299,7 +300,7 @@ const bisaProduksi=()=>{const p=T.prod;return !p.sibuk&&!!bahan(p.hasil)&&angkaO
   p.inputs.length>0&&p.inputs.every(i=>bahan(i.bahan)&&angkaOk(i.qty)&&keAngka(i.qty)>0)};
 function vProduksi(){const p=T.prod,olah=aktif().filter(b=>b.processed),h=bahan(p.hasil);
   return `<section class="card" id="stok-produksi"><h3>Produksi bahan olahan</h3>
-    <p class="small muted">Contoh: teh daun + air menjadi konsentrat. Isi jumlah yang dipakai dan yang jadi. Stok bahan mentah berkurang, stok olahan bertambah.</p>
+    ${A.tanya(`Contoh: teh daun + air jadi konsentrat.`,`Isi jumlah yang dipakai dan yang jadi. Stok bahan mentah berkurang, stok olahan bertambah.`)}
     <div class="metode" role="group" aria-label="Contoh produksi"><button type="button" data-preset="konsentrat">Konsentrat teh</button><button type="button" data-preset="gula">Gula cair</button></div>
     <label for="pr-hasil">Hasil<select id="pr-hasil">${opsiBahan(p.hasil,olah.length?olah:aktif(),"Pilih bahan olahan")}</select></label>
     <label for="pr-jumlah">Jumlah hasil${h?` (${esc(sat(h.unit))})`:""}<input id="pr-jumlah" inputmode="decimal" autocomplete="off" value="${esc(p.jumlah)}"></label>
@@ -340,7 +341,7 @@ const tebakRasa=nama=>/milo/i.test(nama)?"milo":/matcha/i.test(nama)?"matcha":/h
 function vResep(){const R=T.resep,vs=varianList(),v=vs.find(x=>String(x.id)===String(R.vid));
   const pilih=`<label for="rs-varian">Menu dan ukuran<select id="rs-varian"><option value="">Pilih menu</option>${vs.map(x=>
     `<option value="${esc(x.id)}"${String(x.id)===String(R.vid)?" selected":""}>${esc(x.label)}${x.aktif?"":" (nonaktif)"}${resepServer(x.id).length?"":" · belum ada resep"}</option>`).join("")}</select></label>`;
-  if(!v)return `<section class="card" id="stok-resep"><h3>Resep</h3><p class="small muted">Resep = bahan untuk satu porsi. Stok berkurang otomatis setiap menu ini terjual.</p>${pilih}</section>`;
+  if(!v)return `<section class="card" id="stok-resep"><h3>Resep</h3>${A.tanya(`Bahan untuk satu porsi.`,`Stok bahannya berkurang sendiri setiap menu ini terjual.`)}${pilih}</section>`;
   const rows=R.rows||resepServer(v.id),ada=resepServer(v.id).length>0;
   const yakin=k=>R.yakin===k;
   return `<section class="card" id="stok-resep"><h3>Resep</h3>${pilih}
@@ -354,7 +355,7 @@ function vResep(){const R=T.resep,vs=varianList(),v=vs.find(x=>String(x.id)===St
     <p class="err" id="rs-pesan" role="alert">${esc(R.pesan)}</p>
     <button type="button" class="btn" id="rs-simpan"${R.rows&&!R.sibuk?"":" disabled"}>Simpan resep</button></section>
   <section class="card"><h3>Isi resep versi C</h3>
-    <p class="small muted">Takaran dasar teh tarik terisi sendiri dari database, lengkap dengan cup dan es. Cek angkanya di daftar bahan di atas.</p>
+    ${A.tanya(`Cek angkanya di daftar bahan di atas.`,`Takaran dasar teh tarik terisi sendiri, lengkap dengan cup dan es.`)}
     <label for="rs-rasa">Rasa tambahan<select id="rs-rasa">${[["","Tanpa (teh tarik biasa)"],["milo","Milo"],["matcha","Matcha"],["houjicha","Houjicha"]].map(([k,n])=>
       `<option value="${k}"${R.rasa===k?" selected":""}>${n}</option>`).join("")}</select></label>
     <div class="aksi2"><button type="button" class="btn${yakin("14")?" lunas":" ghost"}" data-templat="14"${R.sibuk?" disabled":""}>${yakin("14")?"Ganti resep? Ketuk lagi":"Isi resep versi C 14 oz"}</button>
@@ -419,7 +420,7 @@ function vWaste(d){if(!(d.waste_list||[]).length)return `<section class="card" i
       <span class="small muted">${x.items.map(i=>`${esc(i.name)} ${esc(fmt(i.qty))} ${esc(sat(i.unit))}`).join(", ")}</span></span><span>${rp(x.value)}</span></div>`).join("")}</details></section>`}
 function vSelisih(){const L=T.sel,d=L.data;
   const kepala=`<section class="card"><h3>Selisih hitung stok</h3>
-    <p class="small muted">Selisih = hitungan di rak dikurangi stok seharusnya (belanja + produksi − terjual + batal + koreksi). Minus berarti bahan hilang/terpakai tanpa nota.</p>
+    ${A.tanya(`Minus = bahan hilang atau terpakai tanpa nota.`,`Selisih = hitungan di rak dikurangi stok seharusnya. Stok seharusnya = belanja + produksi − terjual + batal + koreksi.`)}
     <div class="cepat" role="group" aria-label="Pilih cepat rentang stok">${CEPAT.map(c=>`<button type="button" data-sel-cepat="${c[0]}">${c[1]}</button>`).join("")}</div>
     <div class="aksi2"><label for="sel-dari">Dari<input id="sel-dari" type="date" value="${esc(L.dari)}"></label>
     <label for="sel-sampai">Sampai<input id="sel-sampai" type="date" value="${esc(L.sampai)}"></label></div>
@@ -452,7 +453,7 @@ function vSelisih(){const L=T.sel,d=L.data;
     <button type="button" class="btn sm ghost" id="sb-simpan">Simpan batas</button></details></section>`}
 function vPakai(){const P=T.pakai;if(!P||!P.length)return "";const d=T.sel.data||{},max=Number(d.selisih_max)||5,warn=Number(d.selisih_warn)||3;
   const kelas=p=>p==null?"":p>max?" merah":p>warn?" kuning":"";
-  return `<section class="card" id="sel-pakai"><h3>Pemakaian nyata vs resep (buka → tutup)</h3><p class="small muted">Nyata = timbang buka + tambahan − timbang tutup. Selisih = nyata − resep − waste.</p>
+  return `<section class="card" id="sel-pakai"><h3>Pemakaian nyata vs resep (buka → tutup)</h3>${A.tanya(``,`Nyata = timbang buka + tambahan − timbang tutup. Selisih = nyata − resep − waste.`)}
     ${P.map(x=>`<div class="stok-baris${kelas(x.persen)}"><span class="nama">${esc(x.nama)}<span class="small muted"> · ${esc(tglJam(x.buka_at))} ${esc(x.kasir)}${x.terlambat?" · hitung tutup terlambat":""} · resep ${esc(fmt(x.resep))}, nyata ${esc(fmt(x.nyata))} ${esc(sat(x.satuan))}</span></span>
       <b>${esc(fmtTanda(x.selisih))} ${esc(sat(x.satuan))}${x.persen!=null?` (${esc(fmt(x.persen))}%)`:""}<span class="small muted"> ${rp(x.nilai)}</span></b></div>`).join("")}</section>`}
 function bindSelisih(){const a=$("sel-dari"),b=$("sel-sampai");const ubah=()=>{if(a.value&&b.value)muatSelisih(a.value,b.value)};
@@ -468,13 +469,13 @@ const bisaHitung=()=>!T.hit.sibuk&&terisi().length>0&&terisi().every(([,v])=>ang
 const HARI=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
 function vSetelHitung(){const S2=T.setel;if(!S2)return "";
   return `<section class="card" id="stok-setel"><h3>Jadwal hitung kru</h3>
-    <p class="small muted">Buka: timbang bahan kunci. Tengah shift: 2 bahan acak di pertengahan shift. Tutup: semua bahan beresep, layar dibuka 30 menit sebelum jam tutup.</p>
+    ${A.tanya(``,`Buka: timbang bahan kunci. Tengah shift: 2 bahan acak. Tutup: semua bahan beresep, layarnya terbuka 30 menit sebelum jam tutup.`)}
     <div class="aksi2"><label for="st-jam">Lama shift (jam)<input id="st-jam" inputmode="decimal" autocomplete="off" value="${esc(fmt(S2.shift_jam))}"></label>
     <label for="st-penuh">Hitung semua bahan tiap<select id="st-penuh"><option value="">Tidak ada</option>${HARI.map((h,i)=>`<option value="${i}"${S2.hari_hitung_penuh===i?" selected":""}>${h}</option>`).join("")}</select></label></div>
     <button type="button" class="btn sm ghost" id="st-simpan">Simpan jadwal</button></section>`}
 function vHitung(){const H=T.hit,L=aktif();
   return vSetelHitung()+`<section class="card" id="stok-hitung"><h3>Hitung stok (pemilik)</h3>
-    <p class="small muted">Isi bahan yang kamu hitung saja. Kasir menghitung semua bahan resep setiap tutup toko tanpa melihat angka seharusnya.</p>
+    ${A.tanya(`Isi bahan yang kamu hitung saja.`,`Kasir menghitung semua bahan resep setiap tutup toko, tanpa melihat angka seharusnya.`)}
     ${L.map(b=>`<label for="hp-${esc(b.id)}" class="hs-baris"><span>${esc(b.name)} <span class="small muted">(${esc(sat(b.unit))})</span></span>
       <input id="hp-${esc(b.id)}" data-hp="${esc(b.id)}" inputmode="decimal" autocomplete="off" value="${esc(H.isi[b.id]||"")}"></label>`).join("")}
     <div class="fotobox"><button type="button" class="btn ghost" id="hp-foto"${H.sibuk?" disabled":""}>${H.foto?"Ganti foto rak":"Foto rak (opsional)"}</button>
@@ -501,7 +502,7 @@ function bindHitung(){const H=T.hit;
 /* ---------- Penghubung ke pemilik.js ---------- */
 function view(){
   const seksi=`<div class="metode" role="group" aria-label="Bagian stok">${SEKSI.map(s=>`<button type="button" data-stok-seksi="${s[0]}" aria-pressed="${T.sec===s[0]}">${s[1]}</button>`).join("")}</div>`;
-  const kepala=`<section class="card"><div class="head"><h2>Stok</h2><button type="button" class="btn sm ghost" id="stok-muat"${T.memuat?" disabled":""}>Muat ulang</button></div><p class="small muted bantu">Bahan baku: sisa, belanja masuk, resep, dan selisih hitung. Pilih bagian di bawah.</p>${seksi}
+  const kepala=`<section class="card"><div class="head"><h2>Stok</h2><button type="button" class="btn sm ghost" id="stok-muat"${T.memuat?" disabled":""}>Muat ulang</button></div>${seksi}
     ${T.galat?`<p class="err" role="alert">${esc(T.galat)}</p>`:""}
     ${T.hasil?`<p class="hasil" role="status" id="stok-hasil"><b>${esc(T.hasil)}</b></p>`:""}</section>`;
   if(T.sec==="selisih")return kepala+vSelisih()+vPakai();

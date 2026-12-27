@@ -735,3 +735,11 @@ details.at-lipat,#sdm-atur{display:block;padding:0 16px}#sdm-atur>details>summar
 .at-khusus{display:grid;grid-template-columns:1fr 1fr}.at-khusus input:not([type=checkbox]),.at-khusus .cek{grid-column:1/-1;width:100%}.at-khusus .cek{min-height:44px}.at-khusus .cek input{flex:none;width:20px;height:20px}
 @media (min-width:760px){body:has(.app>.at-mlm) .bilah{max-width:860px}}
 @media (min-width:900px){body:has(.app>.at-dua) .bilah{max-width:980px}}
+/* Penjelasan di balik "?": satu kalimat di layar, sisanya saat diketuk. Baris penuh bisa ditekan (44px). */
+details.tanya{min-width:0}details.tanya:not(.grup)>summary{min-height:44px;gap:12px;font-weight:400;font-size:14px;color:var(--muted)}details.tanya:not(.grup)>summary::after{display:none}
+.tanya>summary>span{min-width:0;overflow-wrap:anywhere}.tanya>summary>i{flex:none;display:grid;place-items:center;width:24px;height:24px;border:1.5px solid currentColor;border-radius:50%;font:600 14px/1 var(--f-body);color:var(--hijau)}
+.tanya[open]>summary>i{background:var(--aksi);border-color:var(--aksi);color:#fff}.tanya>div{padding:10px 12px;border-radius:10px;background:var(--bg);font-size:14px;line-height:1.5}
+.card>.tanya{margin:-8px 0}.card>.tanya[open]{margin-bottom:0}
+/* tanpa kalimat: "?" duduk di ujung kanan judulnya */
+.card>.tanya.polos{margin:-50px 0 -6px;pointer-events:none}details.tanya.polos:not(.grup)>summary{width:44px;margin-left:auto;justify-content:flex-end;pointer-events:auto}.card>:is(h2,h3):has(+.tanya.polos){padding-right:44px;min-height:32px;display:flex;align-items:center}.tanya.polos>div{pointer-events:auto}
+.stok-baris.nota-baris b{font-size:18px;line-height:1.25}.stok-baris.nota-baris b .small{display:block;font-weight:500}

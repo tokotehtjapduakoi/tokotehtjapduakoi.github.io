@@ -204,7 +204,7 @@ test("kasir: yang sudah bayar di atas + bunyi/badge, yang belum samar; Tolak; Te
   await page.getByRole("button", { name: "Bayar", exact: true }).click();
   assert.equal(await page.getByRole("button", { name: "Tunai" }).isDisabled(), false);
   assert.equal(await page.getByRole("button", { name: "QRIS" }).getAttribute("aria-pressed"), "false");
-  assert.equal(await page.getByText(/Pesanan online .*dibayar QRIS/).count(), 0);
+  assert.equal(await page.getByText(/Pesanan online .*pastikan uang QRIS sudah masuk/).count(), 0);
 
   // Dewi sudah diterima tapi belum lunas -> bagian "Diterima tapi belum lunas" -> Muat lagi (QRIS terkunci lagi) -> Lunas
   await page.getByRole("button", { name: "← Keranjang" }).click();
