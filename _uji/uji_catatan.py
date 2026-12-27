@@ -1,0 +1,119 @@
+# Uji halaman Catatan pemilik (kolam/admin/catatan.js) di Admin asli. Server dijawab tiruan yang mengingat perubahan; isi catatan karangan.
+# Dari akar repo: python _uji/uji_catatan.py [folder gambar]
+import functools, http.server, json, pathlib, re, sys, threading, time, base64
+from playwright.sync_api import sync_playwright
+AKAR = pathlib.Path(__file__).resolve().parent.parent
+GB = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
+class Diam(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+w = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Diam, directory=str(AKAR))); threading.Thread(target=w.serve_forever, daemon=True).start()
+b64 = lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip("=")
+UID = "00000000-0000-4000-8000-000000000009"; KINI = int(time.time())
+TOKEN = b64({"alg": "HS256", "typ": "JWT"}) + "." + b64({"sub": UID, "role": "authenticated", "aud": "authenticated", "aal": "aal2", "exp": KINI + 86400}) + ".tiruan"
+USER = {"id": UID, "aud": "authenticated", "role": "authenticated", "email": "pemilik@uji.id", "phone": "", "app_metadata": {}, "user_metadata": {}, "factors": []}
+SESI = {"access_token": TOKEN, "refresh_token": "r", "token_type": "bearer", "expires_in": 86400, "expires_at": KINI + 86400, "user": USER}
+JAHAT = '<img src=x onerror="window.jebol=1"> & "kutip"'
+def lalu(h): return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(KINI - h * 86400))
+def isi_awal():
+    L = [("giliran", "Pilih warna payung karavan: hijau tua atau marun", "dari chat", 1), ("giliran", "Lihat gambar menu hujan", "", 0), ("giliran", "Coba lagu baru di pengeras karavan", "", 2),
+         ("todo", "Cari kursi lipat yang kuat", "", 1), ("todo", "Foto ulang papan nama waktu senja", "", 1), ("todo", "Rapikan rak gelas belakang", "", 3),
+         ("ide", "Kartu pos kucing untuk tamu dari jauh", "", 4), ("ide", "Malam lampion, tamu menulis harapan", "", 5), ("ide", "Gantungan kunci bentuk ketel", "", 9)]
+    return [{"id": i + 1, "jenis": j, "teks": t, "asal": a, "dibuat": lalu(h), "selesai": None, "dibuang": None} for i, (j, t, a, h) in enumerate(L)] + \
+           [{"id": 20 + i, "jenis": "todo", "teks": t, "asal": "", "dibuat": lalu(9), "selesai": lalu(i + 1), "dibuang": None} for i, t in enumerate(["Ganti lampu depan", "Pilih stiker cup"])]
+class Toko:
+    def __init__(s, data=None, peran="pemilik"): s.d = isi_awal() if data is None else data; s.peran = peran; s.putus = False; s.pasang = True; s.log = []
+    def rpc(s, n, a):
+        if n == "kk_admin_summary": return {"role": s.peran, "mfa": True, "kode": True, "receipts_today": 0, "claimed_today": 0, "members": 0, "members_today": 0, "nota_manual": False}
+        if n == "kk_peran_saya": return {"role": s.peran, "modules": ["kolam", "booth", "kasir", "cek", "mahjong"]}
+        if not n.startswith("kk_todo_"): return None
+        s.log.append((n, a)); x = next((y for y in s.d if y["id"] == a.get("p_id")), None)
+        if n == "kk_todo_daftar": return [y for y in s.d if bool(y["dibuang"]) == a["p_dibuang"] and not y["selesai"]] + [y for y in s.d if bool(y["dibuang"]) == a["p_dibuang"] and y["selesai"]]
+        if n == "kk_todo_simpan":
+            if x: x["jenis"], x["teks"] = a["p_jenis"], a["p_teks"]; return x["id"]
+            k = next((y for y in s.d if y["jenis"] == a["p_jenis"] and y["teks"].lower() == a["p_teks"].lower() and not y["selesai"] and not y["dibuang"]), None)
+            if k: return k["id"]
+            s.d.append({"id": 100 + len(s.d), "jenis": a["p_jenis"], "teks": a["p_teks"], "asal": "", "dibuat": lalu(0), "selesai": None, "dibuang": None}); return s.d[-1]["id"]
+        if n == "kk_todo_tandai":
+            k = {"selesai": "selesai", "buka": "selesai", "buang": "dibuang", "kembalikan": "dibuang"}[a["p_aksi"]]; x[k] = lalu(0) if a["p_aksi"] in ("selesai", "buang") else None; return None
+        if n == "kk_todo_urut": s.d.sort(key=lambda y: a["p_id"].index(y["id"]) if y["id"] in a["p_id"] else -1); return None
+    def jawab(s, r):
+        u = r.request.url; h = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"}
+        if r.request.method == "OPTIONS": return r.fulfill(status=200, headers=h)
+        m = re.search(r"/rpc/(\w+)", u)
+        if m and m[1].startswith("kk_todo_"):
+            if s.putus: return r.abort()
+            if not s.pasang: return r.fulfill(status=404, headers=h, content_type="application/json", body='{"code":"PGRST202","message":"Could not find the function"}')
+        b = s.rpc(m[1], json.loads(r.request.post_data or "{}")) if m else USER if "/auth/v1/user" in u else SESI if "/auth/v1/token" in u else []
+        r.fulfill(status=200, headers=h, content_type="application/json", body=json.dumps(b))
+gagal = []
+def cek(ok, p):
+    print("ok   " if ok else "GAGAL", p, flush=True)
+    if not ok: gagal.append(p)
+def buka(br, t, lebar=390, tinggi=844, tema="light", hash="#catatan", gerak="reduce", tunggu="#ctt-isi", skala=None):
+    c = br.new_context(viewport={"width": lebar, "height": tinggi}, color_scheme=tema, reduced_motion=gerak, service_workers="block", device_scale_factor=2 if GB else 1)
+    c.add_init_script("localStorage.setItem('kolamkoi-admin-auth'," + json.dumps(json.dumps(SESI)) + ")"); c.route("**/*supabase.co/**", t.jawab)
+    g = c.new_page(); g.galat = []; g.on("pageerror", lambda e: g.galat.append(str(e)[:200])); g.goto(f"http://127.0.0.1:{w.server_port}/kolam/admin/{hash}")
+    if skala: g.add_style_tag(content=f".ctt{{font-size:{17*skala}px}}.ctt-teks,.besar .ctt-teks,.ctt-baris p{{font-size:{18*skala}px!important}}")
+    if tunggu: g.wait_for_selector(tunggu, timeout=15000)
+    g.wait_for_timeout(250); return c, g
+lebih = lambda g: g.evaluate("document.documentElement.scrollWidth-innerWidth")
+kabar = lambda g: g.locator("#ctt-kabar").inner_text()
+def foto(g, n):
+    if GB: GB.mkdir(parents=True, exist_ok=True); g.evaluate("document.fonts.ready"); g.wait_for_timeout(300); g.screenshot(path=str(GB / f"{n}.png"))
+def penuh(g, n):
+    if not GB: return
+    v = g.viewport_size; g.set_viewport_size({"width": v["width"], "height": max(v["height"], g.evaluate("document.documentElement.scrollHeight"))}); foto(g, n); g.set_viewport_size(v)
+with sync_playwright() as p:
+    br = p.chromium.launch(channel="msedge")
+    # 1. pemakaian biasa
+    t = Toko(); c, g = buka(br, t)
+    cek(g.locator(".ctt-bon").count() == 3 and "3 menunggu kamu" in g.inner_text("#ctt-jumlah") and not g.locator("#tabs").is_visible(), "tiga bon tergantung, bilah bawah admin tidak menutupi kotak tulis")
+    penuh(g, "terang-nanti")
+    kecil = g.evaluate("[...document.querySelectorAll('.ctt button:not(.ctt-tautan),.ctt a,.ctt-tulis button,.ctt-tulis input')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.height<44||r.width<44)}).map(e=>e.className+e.textContent)")
+    cek(not kecil, f"semua tombol minimal 44 px {kecil[:3]}")
+    g.locator("[data-ctt-beres='2']").dblclick(); g.wait_for_timeout(400)
+    cek(sum(n == "kk_todo_tandai" for n, _ in t.log) == 1 and t.d[1]["selesai"] and g.locator(".ctt-bon").count() == 2, "Beres diketuk dua kali: tersimpan sekali, bon turun")
+    foto(g, "kabar-urungkan")
+    g.locator("#ctt-kabar button").click(); g.wait_for_timeout(500); cek(not t.d[1]["selesai"] and g.locator(".ctt-bon").count() == 3, "Urungkan mengembalikan bon")
+    g.locator("[data-ctt-buku=ide]").click(); penuh(g, "terang-ide"); g.locator("[data-ctt-jadi='7']").click(); g.wait_for_timeout(300)
+    cek(t.d[6]["jenis"] == "todo" and "Nanti 4" in g.inner_text(".ctt-pembatas"), "ide jadi to-do satu ketukan"); g.locator("#ctt-kabar button").click(); g.wait_for_timeout(300); cek(t.d[6]["jenis"] == "ide", "pindah ide bisa diurungkan")
+    g.locator("[data-ctt-tulis=ide]").click(); g.fill("#ctt-teks", JAHAT); g.keyboard.press("Enter"); g.wait_for_timeout(500)
+    cek(t.d[-1]["teks"] == JAHAT and g.input_value("#ctt-teks") == "" and JAHAT in g.inner_text(".ctt-hal") and not g.evaluate("window.jebol"), "tulis cepat tersimpan; kode jahat tampil sebagai tulisan")
+    g.fill("#ctt-teks", "gantungan kunci bentuk ketel"); g.keyboard.press("Enter"); g.wait_for_timeout(500); cek("sudah ada" in kabar(g) and sum("ketel" in x["teks"] for x in t.d) == 1, "tulisan yang sama tidak jadi kembar")
+    g.locator("[data-ctt-buku=todo]").click(); g.locator("[data-ctt-ubah='6']").click(); foto(g, "lembar-ubah")
+    g.fill("#ctt-ubah", "  "); g.locator("[data-l=simpan]").click(); cek("masih kosong" in g.inner_text(".ctt-salah"), "catatan tidak bisa disimpan kosong")
+    g.fill("#ctt-ubah", "Rapikan rak gelas"); g.locator("[data-l=simpan]").click(); g.wait_for_timeout(300); cek(t.d[5]["teks"] == "Rapikan rak gelas", "ubah tulisan")
+    g.locator("[data-ctt-ubah='6']").click(); g.locator("[data-l=atas]").click(); g.wait_for_timeout(300); cek(g.locator(".ctt-baris li").first.get_attribute("data-ctt") == "6" and t.log[-1][1]["p_id"][0] == 6, "taruh paling atas")
+    g.locator("[data-ctt-ubah='6']").click(); g.locator("[data-l=giliran]").click(); g.wait_for_timeout(300); cek(g.locator(".ctt-bon").count() == 4, "catatan naik ke rel bon")
+    g.locator(".ctt-bon [data-ctt-ubah='6']").click(); g.locator("[data-l=buang]").click(); g.wait_for_timeout(300)
+    g.locator("[data-ctt-buku=beres]").click(); penuh(g, "terang-beres"); g.locator("[data-ctt-sampah]").click(); g.wait_for_timeout(300); cek("Rapikan rak gelas" in g.inner_text(".ctt-hal"), "yang dibuang bisa dilihat")
+    g.locator("[data-ctt-kembali]").click(); g.wait_for_timeout(500); cek(g.locator(".ctt-bon").count() == 4, "yang dibuang bisa dikembalikan")
+    g.locator("[data-ctt-buka='20']").click(); g.wait_for_timeout(400); cek(not next(x for x in t.d if x["id"] == 20)["selesai"], "yang beres bisa dibuka lagi")
+    # 2. sinyal putus, ketikan, kembali
+    t.putus = True; g.fill("#ctt-teks", "Beli lakban bening"); g.keyboard.press("Enter"); g.wait_for_timeout(500); cek(g.input_value("#ctt-teks") == "Beli lakban bening" and "masih di kotak" in kabar(g), "sinyal putus saat mencatat: tulisan tidak hilang")
+    n = g.locator(".ctt-bon").count(); g.locator("[data-ctt-beres='1']").click(); g.wait_for_timeout(500); cek(g.locator(".ctt-bon").count() == n and "Belum tersimpan" in kabar(g), "sinyal putus saat Beres: bon kembali tergantung"); foto(g, "sinyal-putus")
+    g.locator(".ctt-bon [data-ctt-ubah='6']").click(); g.locator("[data-l=buang]").click(); g.wait_for_timeout(500); cek(g.locator(".ctt-bon").count() == n, "sinyal putus saat Buang: catatan tidak hilang")
+    g.reload(); g.wait_for_selector("[data-ctt-ulang]"); cek(g.input_value("#ctt-teks") == "Beli lakban bening", "dimuat ulang tanpa sinyal: tulisan masih ada"); penuh(g, "belum-terbuka")
+    t.putus = False; g.locator("[data-ctt-ulang]").click(); g.wait_for_timeout(500); cek(g.locator(".ctt-bon").count() == n, "sinyal kembali: Buka lagi menampilkan catatan")
+    t.d.append({**t.d[1], "id": 77, "teks": "Titipan baru dari chat"}); g.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); g.wait_for_timeout(400); cek("Titipan baru" in g.inner_text(".ctt-rak"), "kembali dari chat: titipan baru langsung muncul")
+    g.locator("#ctt-pulang").click(); g.wait_for_selector(".ctt-kartu"); cek("Bon masuk: 5" in g.inner_text(".ctt-kartu") or "BON MASUK: 5" in g.inner_text(".ctt-kartu"), "kartu ringkas di Beranda sesuai"); cek(g.locator("#tabs").is_visible(), "bilah bawah admin kembali di Beranda"); foto(g, "beranda-kartu")
+    g.locator(".ctt-kartu").click(); g.wait_for_selector("#ctt-isi"); g.go_back(); g.wait_for_selector(".ctt-kartu"); cek(True, "tombol kembali HP: pulang ke Beranda"); cek(not g.galat, f"tanpa galat {g.galat[:2]}"); c.close()
+    # 3. siapa yang boleh, dan server belum dipasang
+    for peran in ("admin", "kasir"):
+        t = Toko(peran=peran); c, g = buka(br, t, tunggu="#out"); cek(not t.log and not g.locator(".ctt,.ctt-kartu").count(), f"{peran}: tidak ada halaman, kartu, atau permintaan catatan"); c.close()
+    t = Toko(); t.pasang = False; c, g = buka(br, t, hash="#beranda", tunggu="#out"); g.wait_for_timeout(500); cek(not g.locator(".ctt-kartu").count() and not g.galat, "database belum dipasang: Beranda tetap utuh tanpa kartu"); c.close()
+    # 4. bentuk layar
+    PANJANG = [{**x, "teks": ("Kalimat sangat panjang untuk menguji baris " * 12)[:500] if x["id"] in (1, 4, 7) else "Katayangsangatpanjangtanpaspasisamasekaliuntukmengujilebarlayar" if x["id"] in (2, 5) else x["teks"]} for x in isi_awal()] + [{**isi_awal()[0], "id": 40 + i, "teks": f"Bon tambahan {i}"} for i in range(6)]
+    for n, l, h, tm, d, sk in (("gelap-ide", 390, 844, "dark", None, None), ("kecil-320", 320, 568, "light", None, None), ("panjang", 390, 844, "light", PANJANG, None), ("panjang-320", 320, 568, "dark", PANJANG, None), ("huruf-besar", 390, 844, "light", None, 1.5), ("kosong", 390, 844, "light", [], None), ("rebah", 844, 390, "light", None, None), ("tablet", 820, 1180, "light", None, None), ("laptop", 1440, 900, "light", None, None), ("laptop-gelap", 1440, 900, "dark", None, None)):
+        t = Toko(d); c, g = buka(br, t, l, h, tm, skala=sk)
+        if n == "gelap-ide": g.locator("[data-ctt-buku=ide]").click()
+        lebar = [lebih(g)]
+        for b in ("todo", "ide", "beres"): g.locator(f"[data-ctt-buku={b}]").click(); lebar.append(lebih(g))
+        g.locator("[data-ctt-buku=ide]" if n == "gelap-ide" else "[data-ctt-buku=todo]").click(); g.evaluate("scrollTo(0,0)")
+        cek(max(lebar) <= 0 and not g.galat, f"{n} {l}x{h}: tidak melebar {lebar}")
+        if n == "panjang": cek(g.locator(".ctt-bon").count() == 5 and g.locator("[data-ctt-semua]").count() == 1, "bon banyak: lima dulu, sisanya satu ketukan")
+        (foto if l > 700 else penuh)(g, n); c.close()
+    # 5. dengan gerak
+    t = Toko(); c, g = buka(br, t, gerak="no-preference"); g.locator("[data-ctt-beres='1']").click(); g.wait_for_timeout(700); cek(t.d[0]["selesai"] and g.locator(".ctt-bon").count() == 2, "dengan animasi: bon jatuh lalu tersimpan"); c.close()
+    br.close()
+print("SEMUA LULUS" if not gagal else f"GAGAL {len(gagal)}"); raise SystemExit(bool(gagal))
