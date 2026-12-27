@@ -14,6 +14,27 @@
     const n = wita(kini) - wita(t);
     return n <= 0 ? "hari ini" : n === 1 ? "kemarin" : n < 7 ? n + " hari lalu" : new Date(t).toLocaleDateString("id-ID", { timeZone: "Asia/Makassar", day: "numeric", month: "short" });
   }
+  // Tanggal dan jam disimpan sebagai jam Samarinda (WITA, UTC+8 tanpa jam musim panas).
+  const awal = x => Date.parse(x.tanggal + "T" + (x.jam ? x.jam.slice(0, 5) : "00:00") + ":00+08:00");
+  function jadwal(x, kini) {
+    if (!x.tanggal) return null;
+    const n = wita(awal(x)) - wita(kini), jam = x.jam ? ", " + x.jam.slice(0, 5).replace(":", ".") : "";
+    const hari = n === 0 ? "Hari ini" : n === 1 ? "Besok" : new Date(awal(x)).toLocaleDateString("id-ID", { timeZone: "Asia/Makassar", weekday: "short", day: "numeric", month: "short", ...(Math.abs(n) > 300 ? { year: "numeric" } : {}) });
+    return { teks: (n < 0 ? "Lewat, " : "") + hari + jam, dekat: n <= 0 };
+  }
+  const cap = t => new Date(t).toISOString().replace(/[-:]|\.\d+/g, ""), polos = t => cap(t + 8 * 36e5).slice(0, 8);
+  // Satu jam bila ada jamnya, seharian bila tidak.
+  const rentang = x => { const a = awal(x); return x.jam ? [cap(a), cap(a + 36e5)] : [polos(a), polos(a + HARI)]; };
+  const google = x => "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(x.teks.replace(/\s+/g, " ")) + "&dates=" + rentang(x).join("/") + "&ctz=Asia/Makassar";
+  function ics(x, kini) {
+    const [a, b] = rentang(x), t = x.jam ? "" : ";VALUE=DATE", isi = x.teks.replace(/[\\;,]/g, "\\$&").replace(/\r?\n/g, "\\n");
+    // Baris panjang dilipat (RFC 5545: paling banyak 75 byte); 18 huruf aman untuk huruf 4 byte.
+    const lipat = ("SUMMARY:" + isi).match(/[\s\S]{1,18}/gu).join("\r\n ");
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Tjap Dua Koi//Bon Masuk//ID", "BEGIN:VEVENT", "UID:bon-" + x.id + "@koi.dkandco.id", "DTSTAMP:" + cap(kini), "DTSTART" + t + ":" + a, "DTEND" + t + ":" + b, lipat,
+      "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Bon Masuk", "TRIGGER:" + (x.jam ? "-PT30M" : "PT8H"), "END:VALARM", "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
+  }
+  const pil = (x, kini) => { const j = jadwal(x, kini); return j ? `<span class="ctt-tgl${j.dekat && !x.selesai ? " dekat" : ""}">${esc(j.teks)}</span>` : ""; };
+
   const sah = d => (Array.isArray(d) ? d : []).filter(x => x && Number.isInteger(x.id) && NAMA[x.jenis] && typeof x.teks === "string");
   const hidup = (d, j) => d.filter(x => x.jenis === j && !x.selesai);
   const beres = d => d.filter(x => x.selesai);
@@ -24,7 +45,7 @@
   function bon(x, i, kini) {
     const k = kapan(x.dibuat, kini), panjang = x.teks.length > 180;
     return `<li class="ctt-bon${i ? "" : " besar"}" data-ctt="${x.id}"><span class="ctt-jepit" aria-hidden="true"></span><div class="ctt-kertas"><div class="ctt-no"><span>No. ${String(i + 1).padStart(2, "0")}</span>${i ? "" : "<span>Paling atas</span>"}</div>
-      <p class="ctt-teks${panjang ? " potong" : ""}">${esc(x.teks)}</p>${panjang ? `<button type="button" class="ctt-tautan" data-ctt-ubah="${x.id}">Baca semua</button>` : ""}<p class="ctt-asal">${esc(x.asal ? x.asal + (k ? ", " + k : "") : k)}</p>
+      <p class="ctt-teks${panjang ? " potong" : ""}">${esc(x.teks)}</p>${panjang ? `<button type="button" class="ctt-tautan" data-ctt-ubah="${x.id}">Baca semua</button>` : ""}${pil(x, kini)}<p class="ctt-asal">${esc(x.asal ? x.asal + (k ? ", " + k : "") : k)}</p>
       <div class="ctt-kaki"><button type="button" class="ctt-tombol" data-ctt-beres="${x.id}" aria-label="Beres: ${esc(x.teks.slice(0, 60))}">Beres</button>${lagi(x)}</div></div></li>`;
   }
   function halaman(s, kini) {
@@ -37,7 +58,7 @@
     }
     const L = hidup(d, s.buku), ide = s.buku === "ide";
     if (!L.length) return `<p class="ctt-kosong">${ide ? "Belum ada ide di halaman ini. Yang iseng pun boleh ditulis." : "Halaman ini bersih. Tulis di kotak bawah kalau ada yang teringat."}</p>`;
-    return `<ul class="ctt-baris">${L.map(x => `<li data-ctt="${x.id}">${ide ? LAMPU : cek(x)}<p>${esc(x.teks)}${ide ? `<button type="button" class="ctt-tautan" data-ctt-jadi="${x.id}">Jadikan to-do</button>` : ""}</p>${lagi(x)}</li>`).join("")}</ul>`;
+    return `<ul class="ctt-baris">${L.map(x => `<li data-ctt="${x.id}">${ide ? LAMPU : cek(x)}<p>${esc(x.teks)}${pil(x, kini)}${ide ? `<button type="button" class="ctt-tautan" data-ctt-jadi="${x.id}">Jadikan to-do</button>` : ""}</p>${lagi(x)}</li>`).join("")}</ul>`;
   }
   // Isi yang digambar ulang tiap ada perubahan; kotak tulis di luar ini supaya ketikan tidak pernah hilang.
   function isi(s, kini) {
@@ -61,7 +82,7 @@
   function kartu(s) {
     if (!s.data) return s.galat ? `<a class="ctt-kartu" href="#catatan"><span class="ctt-kk"><b>Bon masuk</b><span>Buka ›</span></span><span class="ctt-kisi"><span>Belum terbuka. Ketuk untuk mencoba.</span></span></a>` : "";
     const G = hidup(s.data, "giliran");
-    return `<a class="ctt-kartu" href="#catatan"><span class="ctt-kk"><b>Bon masuk: ${G.length}</b><span>Buka ›</span></span><span class="ctt-kisi">${G.length ? G.slice(0, 2).map(x => `<span>${esc(x.teks)}</span>`).join("") : `<span>Tidak ada yang menunggu. ${hidup(s.data, "ide").length} ide tersimpan.</span>`}</span></a>`;
+    return `<a class="ctt-kartu" href="#catatan"><span class="ctt-kk"><b>Bon masuk: ${G.length}</b><span>Buka ›</span></span><span class="ctt-kisi">${G.length ? G.slice(0, 2).map(x => `<span>${esc(x.teks)}${pil(x, Date.now())}</span>`).join("") : `<span>Tidak ada yang menunggu. ${hidup(s.data, "ide").length} ide tersimpan.</span>`}</span></a>`;
   }
 
   const bacaDraf = () => { try { return String(g.localStorage.getItem(DRAF) || "").slice(0, MAKS); } catch (e) { return ""; } };
@@ -100,11 +121,11 @@
       } finally { S.sibuk.delete(id); }
     }
     const tandai = (id, aksi) => rpc("kk_todo_tandai", { p_id: id, p_aksi: aksi });
-    const simpan = (id, jenis, teks) => rpc("kk_todo_simpan", { p_id: id, p_jenis: jenis, p_teks: teks });
+    const simpan = (id, jenis, teks, tanggal, jam) => rpc("kk_todo_simpan", { p_id: id, p_jenis: jenis, p_teks: teks, p_tanggal: tanggal || null, p_jam: jam || null });
     const ulang = async () => { const d = S.data; await segarkan(rpc, galat); if (!S.data && d) { S.data = d; } gambar(); };
     const selesai = id => ubah(id, x => { x.selesai = new Date().toISOString(); S.data = [...S.data.filter(y => y !== x && !y.selesai), x, ...S.data.filter(y => y !== x && y.selesai)]; }, () => tandai(id, "selesai"), "Dicap beres.", () => buka(id));
     const buka = id => ubah(id, x => { x.selesai = null; }, () => tandai(id, "buka"), "Dibuka lagi.").then(ok => ok && ulang());
-    const ganti = (id, jenis, teks, pesan) => { const x = cari(id); if (!x) return; const j = x.jenis, t = x.teks; return ubah(id, y => { y.jenis = jenis; y.teks = teks; }, () => simpan(id, jenis, teks), pesan, () => ganti(id, j, t, "Dikembalikan seperti tadi.")); };
+    const ganti = (id, baru, pesan) => { const x = cari(id); if (!x) return; const { jenis, teks, tanggal, jam } = x, y = { jenis, teks, tanggal, jam, ...baru }; return ubah(id, z => Object.assign(z, y), () => simpan(id, y.jenis, y.teks, y.tanggal, y.jam), pesan, () => ganti(id, { jenis, teks, tanggal, jam }, "Dikembalikan seperti tadi.")); };
     const buang = id => { const x = cari(id); if (!x) return; return ubah(id, y => { S.data = S.data.filter(z => z !== y); }, () => tandai(id, "buang"), "Dibuang.", () => kembali(id)); };
     const kembali = async id => { if (S.sibuk.has(id)) return; S.sibuk.add(id); try { await tandai(id, "kembalikan"); S.sampah = null; kabar("Dikembalikan."); await ulang(); } catch (e) { kabar(galat(e)); } finally { S.sibuk.delete(id); } };
     const naik = id => { const x = cari(id); if (!x) return; const L = hidup(S.data, x.jenis).map(y => y.id), baru = [id, ...L.filter(y => y !== id)];
@@ -112,17 +133,24 @@
 
     function lembar(id) {
       const x = cari(id); if (!x) return; const L = hidup(S.data, x.jenis);
-      D.innerHTML = `<form method="dialog"><h2 id="ctt-judul">Ubah catatan</h2><label class="sr" for="ctt-ubah">Isi catatan</label><textarea id="ctt-ubah" maxlength="${MAKS}" rows="4">${esc(x.teks)}</textarea><p class="ctt-salah" role="alert"></p>
+      D.innerHTML = `<form method="dialog"><h2 id="ctt-judul" tabindex="-1" autofocus>Ubah catatan</h2><label class="sr" for="ctt-ubah">Isi catatan</label><textarea id="ctt-ubah" maxlength="${MAKS}" rows="4">${esc(x.teks)}</textarea><div class="ctt-waktu"><label>Tanggal<input type="date" min="2020-01-01" max="2099-12-31" id="ctt-tanggal" value="${esc(x.tanggal || "")}"></label><label>Jam (boleh kosong)<input type="time" id="ctt-jam" value="${esc((x.jam || "").slice(0, 5))}"></label></div>
+        <div class="ctt-kal" hidden><p>Simpan dan masukkan ke kalender</p><div class="ctt-pilih"><a data-kal="google" target="_blank" rel="noopener noreferrer">Google</a><a data-kal="hp" download="bon-masuk.ics">Kalender HP</a></div></div><p class="ctt-salah" role="alert"></p>
         <button type="button" class="ctt-catat" data-l="simpan">Simpan</button><p class="ctt-pindah">Pindahkan ke</p><div class="ctt-pilih">${Object.keys(NAMA).filter(j => j !== x.jenis).map(j => `<button type="button" data-l="${j}">${j === "giliran" ? "Rel bon" : NAMA[j]}</button>`).join("")}${L[0] !== x ? '<button type="button" data-l="atas">Paling atas</button>' : ""}</div>
         <div class="ctt-ujung"><button type="button" class="buang" data-l="buang">Buang</button><button type="submit">Tutup</button></div></form>`;
-      const A = D.querySelector("textarea"), salah = D.querySelector(".ctt-salah");
+      const A = D.querySelector("textarea"), salah = D.querySelector(".ctt-salah"), tg = D.querySelector("#ctt-tanggal"), jm = D.querySelector("#ctt-jam"), kal = D.querySelector(".ctt-kal"), [kg, kh] = kal.querySelectorAll("a");
+      const isian = () => ({ teks: A.value.trim(), tanggal: tg.value || null, jam: tg.value && jm.value || null });
+      // Tautan disiapkan selagi mengetik, supaya ketukannya langsung membuka kalender dan tidak dianggap jendela liar.
+      const siap = () => { const y = { ...x, ...isian() }; jm.disabled = !tg.value; kal.hidden = !y.tanggal || !y.teks; if (kal.hidden) return; kg.href = google(y); kh.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics(y, Date.now())); };
+      D.oninput = siap; siap();
+      const berubah = y => y.teks !== x.teks || y.tanggal !== (x.tanggal || null) || y.jam !== ((x.jam || "").slice(0, 5) || null);
       D.onclick = e => {
-        const b = e.target.closest("[data-l]"); if (!b) return; const k = b.dataset.l, t = A.value.trim();
+        if (e.target.closest("[data-kal]")) { const y = isian(); setTimeout(() => { D.close(); if (berubah(y)) ganti(id, y, "Tersimpan, kalender dibuka."); }, 0); return; }
+        const b = e.target.closest("[data-l]"); if (!b) return; const k = b.dataset.l, y = isian(), t = y.teks;
         if (k !== "buang" && k !== "atas" && !t) { salah.textContent = "Isinya masih kosong."; A.focus(); return; }
         D.close();
         if (k === "buang") buang(id); else if (k === "atas") naik(id);
-        else if (k === "simpan") { if (t !== x.teks) ganti(id, x.jenis, t, "Catatan diubah."); }
-        else ganti(id, k, t, "Pindah ke " + NAMA[k] + ".").then(ok => { if (ok && k !== "giliran") { S.buku = k; gambar(); } });
+        else if (k === "simpan") { if (berubah(y)) ganti(id, y, "Catatan diubah."); }
+        else ganti(id, { ...y, jenis: k }, "Pindah ke " + NAMA[k] + ".").then(ok => { if (ok && k !== "giliran") { S.buku = k; gambar(); } });
       };
       if (D.showModal) D.showModal(); else D.setAttribute("open", "");
     }
@@ -130,7 +158,7 @@
     I.onclick = async e => {
       const b = e.target.closest("button"); if (!b) return; const d = b.dataset, n = k => Number(d[k]);
       if (d.cttBeres) selesai(n("cttBeres")); else if (d.cttBuka) buka(n("cttBuka")); else if (d.cttUbah) lembar(n("cttUbah"));
-      else if (d.cttJadi) { const x = cari(d.cttJadi); if (x) ganti(x.id, "todo", x.teks, "Pindah ke Nanti."); }
+      else if (d.cttJadi) { const x = cari(d.cttJadi); if (x) ganti(x.id, { jenis: "todo" }, "Pindah ke Nanti."); }
       else if (d.cttKembali) kembali(n("cttKembali"));
       else if (d.cttBuku) { S.buku = d.cttBuku; S.sampah = null; gambar(); I.querySelector(`[data-ctt-buku="${S.buku}"]`).focus({ preventScroll: true }); }
       else if ("cttSemua" in d) { S.semua = true; gambar(); }
@@ -155,6 +183,6 @@
     const lihat = () => { if (!I.isConnected) { g.document.removeEventListener("visibilitychange", lihat); return; } if (!g.document.hidden && !D.open && !S.sibuk.size) ulang(); };
     g.document.addEventListener("visibilitychange", lihat);
   }
-  const api = { html, isi, kartu: s => kartu(s || S), kapan, segarkan, muat, ikat };
+  const api = { html, isi, jadwal, google, ics, kartu: s => kartu(s || S), kapan, segarkan, muat, ikat };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else g.CatatanAdmin = api;
 })(typeof window !== "undefined" ? window : globalThis);
