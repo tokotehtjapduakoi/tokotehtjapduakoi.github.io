@@ -1636,7 +1636,7 @@ function renderTab(){let n=$("tab");
     pasang(b,"aria-current",S.tab===t[0]||(t[3]||[]).includes(S.tab)?"page":null);
     b.classList.toggle("terkunci",kunci);pasang(b,"aria-disabled",kunci?"true":null);
     pasang(b,"aria-label",kunci?"Jual: terkunci, isi laporan bahan dulu":t[0]==="booth"?"Booth: cek bukti iPadBooth"+(btTunggu().length?`, ${btTunggu().length} menunggu`:""):null)})}
-async function pindahTab(t){if(t==="jual"&&S.me&&S.me.shift&&perluBuka()){toast("Isi laporan bahan dulu.","info");t="bahan"}if(S.tab===t)return;S.tab=t;N.sel=null;N.batal=null;N.hapusTap=null;
+async function pindahTab(t){if(t==="jual"&&S.me&&S.me.shift&&perluBuka()){toast("Isi laporan bahan dulu.","info");t="bahan"}if(S.tab===t){if(t==="atur"&&adaPemilik())window.KasirPemilik.pulang();return}S.tab=t;N.sel=null;N.batal=null;N.hapusTap=null;
   await segarBilah();
   render();if(t==="nota")muatNota();if(t==="jual")muatPesananMeja();if(t==="booth"){muatBooth();muatFotoBooth()}if(adaPemilik())window.KasirPemilik.masuk(t);
   // Kas: segarkan tanda "pemilik mencatat ambil/tambah kas" (tanpa jumlah) dari server.
@@ -1693,6 +1693,7 @@ addEventListener("popstate",()=>{jagaBack=false;if(S.screen!=="jual"||!S.me)retu
   else if(S.tab==="jual"&&J.tahap==="bayar"){if(J.sibuk){pasangJagaBack();return}J.tahap="menu"}
   else if(S.tab==="jual"&&J.tahap==="selesai")J=J0();
   else if(S.tab==="nota"&&N.sel){N.sel=null;N.batal=null;N.hapusTap=null}
+  else if(S.tab==="atur"&&adaPemilik()&&window.KasirPemilik.mundur()){pasangJagaBack();return}
   else if(S.tab!=="jual"){pasangJagaBack();pindahTab("jual");return}
   else if(J.cart.length&&Date.now()-backTerakhir>3000){backTerakhir=Date.now();toast("Keranjang tersimpan di HP. Tekan Kembali sekali lagi untuk keluar.","info")}
   else{history.back();return}

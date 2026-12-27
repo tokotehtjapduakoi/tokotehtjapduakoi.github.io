@@ -140,6 +140,41 @@ test("menu: jarak bawah mengikuti bilah pesanan (tidak kosong panjang, isi terba
   await h.context.close();
 });
 
+test("menu: pesan online tutup = kartu sebab, tanpa tombol pesan; pesanan lama tetap ada; buka lagi = keranjang kembali", async () => {
+  const h = await bukaHalaman(browser, server);
+  await h.context.route(/\/menu\/qris\.png$/, (r) => r.fulfill({ contentType: "image/png", body: PNG }));
+  let jawab = { buka: true, sebab: null, libur_sampai: null };
+  await h.context.route(/\/rpc\/pos_pesan_online$/, (r) => (jawab ? r.fulfill({ json: jawab }) : r.fulfill({ status: 404, json: { code: "PGRST202", message: "tidak ada" } })));
+  await h.context.route(/\/rpc\/pos_public_order_menu$/, (r) => r.fulfill({ json: [{ name: "Es Teh", category: "Minuman", options: [], variants: [{ id: 901, name: "SIZE M", price: 8000, sold_out: false }] }] }));
+  await h.page.goto(server.url + "/menu/");
+  const tambah = h.page.getByRole("button", { name: "Tambah Es Teh SIZE M", exact: true }), kartu = h.page.locator("#tutup-online");
+  const kembali = () => h.page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await tambah.first().click();
+  await h.page.getByRole("button", { name: /Kirim pesanan/ }).waitFor();
+  await h.page.evaluate(() => localStorage.setItem("menu.pesanan", JSON.stringify([{ code: "K7QP", nama: "Rina", total: 8000, at: Date.now(), status: "kedaluwarsa" }])));
+  jawab = { buka: false, sebab: "belum_buka", libur_sampai: null };
+  await kembali();
+  await kartu.getByText("Pesan online sedang tutup").waitFor();
+  await kartu.getByText("Pilihanmu tetap tersimpan").waitFor();
+  await h.page.locator("#bar").waitFor({ state: "hidden" });
+  assert.equal(await tambah.count(), 0);
+  assert.equal(await h.page.getByText("Es Teh").first().isVisible(), true);
+  await h.page.reload();
+  await h.page.getByText("K7QP").waitFor();
+  jawab = { buka: false, sebab: "libur", libur_sampai: "2027-01-03" };
+  await kembali();
+  await kartu.getByText("Kami libur sampai 3 Januari").waitFor();
+  jawab = { buka: true, sebab: null, libur_sampai: null };
+  await kembali();
+  await kartu.waitFor({ state: "hidden" });
+  await h.page.getByRole("button", { name: /Kirim pesanan/ }).waitFor();
+  jawab = null; // SQL belum dipasang: tetap bisa memesan
+  await h.page.reload();
+  await h.page.getByRole("button", { name: /Kirim pesanan/ }).waitFor();
+  assert.equal(await kartu.isVisible(), false);
+  await h.context.close();
+});
+
 test("menu: varian booth dikelompokkan, Jendela Tangan satu tombol, varian baru tidak merusak kelompok", async () => {
   const h = await bukaHalaman(browser, server);
   const v = [["Tambah cetak 58 mm", 3000], ["Struk Kenangan 58 mm", 8000], ["Struk Kenangan 80 mm", 10000], ["Struk Kenangan 58 mm + Jendela Tangan", 13000], ["Struk Kenangan 80 mm + Jendela Tangan", 15000],

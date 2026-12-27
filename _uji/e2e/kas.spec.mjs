@@ -56,7 +56,7 @@ test("pemilik ambil kas dengan foto: laci seharusnya turun, kasir tidak melihat 
   await buka();
   await masuk(page, "pemilik@uji.id");
   await tab(page, "Atur").click();
-  await page.getByRole("button", { name: "Laci kas", exact: true }).click();
+  await page.locator('[data-seksi="laci"]').click();
   await page.locator("#kas-seharusnya", { hasText: "Rp115.000" }).waitFor();
   await page.locator("#kas-keadaan", { hasText: "Shift Ocha sedang berjalan" }).waitFor();
   await page.getByRole("button", { name: "Ambil kas", exact: true }).click();
