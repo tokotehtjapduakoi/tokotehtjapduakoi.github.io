@@ -101,7 +101,7 @@ test("pelanggan A: tanpa meja & catatan, nama wajib, habis, offline, QRIS + tota
   kodeA = await kartu.locator(".kode").innerText();
   await kartu.getByAltText("QRIS Tjap Dua Koi").waitFor();
   assert.ok((await kartu.locator(".qris").innerText()).includes("tepat Rp18.000"));
-  await kartu.getByText("Kirim screenshot bukti ke WA toko").waitFor();
+  await kartu.getByText("Kirim ke WA toko").waitFor();
   await kartu.getByLabel("Penjelasan cara bayar").click(); // "?" = penjelasan panjang
   await kartu.getByText("Lampirkan screenshot bukti bayar, lalu Kirim.").waitFor();
   assert.match(await kartu.locator(".hitung").innerText(), /^1[45]:\d\d$/, "hitung mundur 15 menit");

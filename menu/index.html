@@ -135,10 +135,13 @@ h2::after{content:"";flex:1;height:12px;background:var(--meander) repeat-x left 
   -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,radial-gradient(circle 6px at 8px 100%,#0000 98%,#000) bottom/16px 10px repeat-x;
   mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,radial-gradient(circle 6px at 8px 100%,#0000 98%,#000) bottom/16px 10px repeat-x}
 .kartu-pesanan .kode{font-family:var(--f-judul);border-block:2px dashed var(--garis);padding:4px 0}
-.langkah-bayar{list-style:none;counter-reset:l;margin:10px 0 4px;padding:0;display:grid;gap:8px}
-.langkah-bayar li{counter-increment:l;position:relative;padding-left:38px;min-height:28px}
-.langkah-bayar li::before{content:counter(l);position:absolute;left:0;top:-1px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;
-  background:var(--marun);color:var(--krem);font:600 15px var(--f-judul);box-shadow:inset 0 0 0 1.5px var(--emas)}
+/* Tiga langkah bayar: gambar kejadiannya, lalu 2-3 kata tepat di bawah tiap HP */
+.qris img.adegan-bayar{max-width:none;height:auto;aspect-ratio:360/172;margin:14px 0 0;border:0;border-radius:14px;background:none}
+.langkah-bayar{list-style:none;counter-reset:l;margin:-14px 0 10px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;position:relative}
+.langkah-bayar li{counter-increment:l;display:grid;justify-items:center;align-content:start;gap:4px;text-align:center;font-size:15px;line-height:1.3;text-wrap:balance}
+.langkah-bayar b{font-size:inherit}
+.langkah-bayar li::before{content:counter(l);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;
+  background:var(--marun);color:var(--krem);font:600 15px var(--f-judul);box-shadow:inset 0 0 0 1.5px var(--emas),0 0 0 3px var(--krem)}
 .aksi button.utama{background:var(--marun);border-color:var(--marun)}
 .kirim{font:600 17px var(--f-judul);letter-spacing:.03em}
 @media (max-width:360px){.alur li{font-size:14px}h1{font-size:26px}}

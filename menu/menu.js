@@ -279,7 +279,7 @@ function vKartu(o){const st=TEKS[o.status]?o.status:"menunggu_bayar",bayar=st===
     ${bayar&&(QRIS||QRIS_GAGAL)?`<div class="qris">${mepet?`<p class="peringatan"><b>Waktu hampir habis. Belum bayar? Pesan ulang.</b></p>`
         :QRIS?`<p class="sisa${sisa<MEPET?" mepet":""}">Batal otomatis dalam <b class="hitung" data-at="${Number(o.at)||0}">${mmss(sisa)}</b></p><img src="${esc(QRIS)}" alt="QRIS Tjap Dua Koi"><a class="simpan-qris" href="${esc(QRIS)}" download="QRIS-Tjap-Dua-Koi${QRIS.slice(QRIS.lastIndexOf("."))}">Simpan gambar QRIS</a><p class="tip-qris">Bayar di HP ini? Simpan, lalu scan dari galeri.</p><p class="tip-qris penerima">Penerima: <b>TOKO TEH TJAP DUA KOI - FOOD</b></p>`
         :`<p class="peringatan">Gambar QRIS gagal dimuat.</p>`}
-      ${QRIS&&!mepet?`<ol class="langkah-bayar"><li>Scan dan bayar <b>tepat ${rp(o.total)}</b></li><li>Kirim <b>screenshot bukti</b> ke WA toko</li></ol>`:`<p class="ket-lanjut">Sudah bayar? Kirim screenshot buktinya.</p>`}
+      ${QRIS&&!mepet?`<img class="adegan-bayar" src="../assets/adegan/bayar-kirim.svg?v=1" width="360" height="172" alt=""><ol class="langkah-bayar"><li><span>Bayar <b>tepat ${rp(o.total)}</b></span></li><li>Screenshot buktinya</li><li>Kirim ke WA toko</li></ol>`:`<p class="ket-lanjut">Sudah bayar? Kirim screenshot buktinya.</p>`}
       ${vTanya("cara bayar",`Tombol di bawah membuka WhatsApp toko. Lampirkan screenshot bukti bayar, lalu Kirim. Saat ambil, sebutkan nama dan kode <b>${esc(o.code)}</b> ke kasir.`)}
       <div class="aksi"><button type="button" class="utama" data-sudah="${esc(o.code)}">Sudah bayar, kirim bukti ke WA</button></div></div>`:""}
     ${st==="menunggu_cek"?`<a class="wa" href="${esc(waBukti(o))}">Kirim ulang bukti ke WA</a>`:""}
