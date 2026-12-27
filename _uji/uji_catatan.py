@@ -129,8 +129,10 @@ with sync_playwright() as p:
         with c.expect_page() as baru: g.locator("[data-kal=google]").click()
         g.wait_for_timeout(500); cek(baru.value.url.startswith("https://calendar.google.com/") and t.d[0]["tanggal"] == "2027-01-05" and "10.30" in g.inner_text(".ctt-bon .ctt-tgl"), "Google terbuka, tanggalnya tersimpan dan tampil di bon")
         g.locator("[data-ctt-ubah='1']").click()
-        with g.expect_download() as d: g.locator("[data-kal=hp]").click()
-        cek(d.value.suggested_filename == "bon-masuk.ics" and pathlib.Path(d.value.path()).read_bytes().startswith(b"BEGIN:VCALENDAR\r\n"), "Kalender HP: berkasnya sah")
+        # Isinya diperiksa tanpa mengunduh: Playwright 1.49 di CI mati bila halaman ditutup sesudah ada unduhan, juga di halaman kosong.
+        g.evaluate("document.addEventListener('click',e=>{const a=e.target.closest('[data-kal=hp]');if(a){window.unduh=[a.download,a.href,e.defaultPrevented];e.preventDefault()}})")
+        g.locator("[data-kal=hp]").click(); nama, isi, dicegah = g.evaluate("window.unduh")
+        cek(nama == "bon-masuk.ics" and not dicegah and unquote(isi).startswith("data:text/calendar;charset=utf-8,BEGIN:VCALENDAR\r\n"), "Kalender HP: berkasnya sah")
         g.wait_for_timeout(200); g.locator("[data-ctt-ubah='1']").click(); g.locator("[data-l=todo]").click(); g.wait_for_timeout(500); cek(t.d[0]["jenis"] == "todo" and t.d[0]["tanggal"] == "2027-01-05", "pindah halaman tidak menghapus tanggal")
         g.locator("[data-ctt-ubah='1']").click(); g.fill("#ctt-tanggal", ""); g.locator("[data-l=simpan]").click(); g.wait_for_timeout(500); cek(t.d[0]["tanggal"] is None and t.d[0]["jam"] is None, "tanggal bisa dihapus"); g.locator("#ctt-kabar button").click(); g.wait_for_timeout(500); cek(t.d[0]["tanggal"] == "2027-01-05", "hapus tanggal bisa diurungkan"); cek(not g.galat, f"kalender tanpa galat {g.galat[:2]}"); c.close()
         for n, l, tm in (("tanggal", 390, "light"), ("tanggal-gelap", 390, "dark"), ("tanggal-320", 320, "light")):
