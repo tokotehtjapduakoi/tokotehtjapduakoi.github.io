@@ -517,7 +517,7 @@ function bindGaji(){const f=GJ.f,d=GJ.data,semua=(q,fn)=>document.querySelectorA
     try{await A.rpc(fn,p);A.toast(teks);if(sesudah)sesudah()}catch(e){A.toast(A.errMsg(e),"galat");GJ.sibuk=false;A.render();return}await muatGaji()};
   semua("[data-gj-bln]",b=>{GJ.bulan=geserBulan(GJ.bulan,Number(b.dataset.gjBln));GJ.data=null;GJ.f=gjForm(GJ.bulan);GJ.buka={};muatGaji()});
   const ul=$("gj-ulang");if(ul)ul.onclick=muatGaji;
-  document.querySelectorAll("[data-gj-buka]").forEach(e=>e.ontoggle=()=>{GJ.buka[e.dataset.gjBuka]=e.open});
+  semua("[data-gj-buka]>summary",b=>{const e=b.parentElement;GJ.buka[e.dataset.gjBuka]=!e.open}); // bukan ontoggle: itu juga menyala saat layar digambar ulang
   if(!d)return;
   for(const k of ["jam","jumlah","kali","dari","ket","day"]){const e=$("gj-"+k);if(e)e.oninput=()=>{f[k]=e.value}}
   document.querySelectorAll("[data-gj-kru]").forEach(c=>c.onchange=()=>{const u=c.dataset.gjKru;f.orang=c.checked?[...f.orang,u]:f.orang.filter(x=>x!==u)});
