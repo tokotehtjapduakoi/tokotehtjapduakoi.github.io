@@ -279,36 +279,36 @@ create index if not exists pos_stock_moves_bahan on public.pos_stock_moves(ingre
 create index if not exists pos_stock_moves_at on public.pos_stock_moves(at);
 create index if not exists pos_stock_moves_nota on public.pos_stock_moves(nota_id) where nota_id is not null;
 
--- Bahan awal dari sheet "Database Bahan & HPP" (harga per satuan dasar = harga kemasan / isi × 1,08).
+-- Bahan awal tanpa harga: harga diisi pemilik di Stok > Sisa stok (repo ini publik, jangan menulis harga asli).
 -- Hanya menambah bahan yang belum ada (nama sama tidak ditimpa). Resep tidak diisi di sini.
 insert into public.pos_ingredients(name, unit, buy_unit, buy_qty, cost_per_unit, processed)
-select v.name, v.unit, v.buy_unit, v.buy_qty, round(v.price::numeric / v.buy_qty * 1.08, 4), v.processed
+select v.name, v.unit, v.buy_unit, v.buy_qty, 0, v.processed
   from (values
-    ('Teh daun', 'g', 'kg', 1000, 0, false),
-    ('Air konsentrat', 'ml', 'liter', 1000, 0, false),
-    ('Konsentrat teh', 'ml', 'liter', 1000, 0, true),
-    ('SKM Tiga Sapi', 'g', 'kaleng', 490, 13700, false),
-    ('Evaporasi Tiga Sapi', 'g', 'kotak', 500, 14900, false),
-    ('Rich milk Diamond', 'ml', 'kotak 1 L', 1000, 25000, false),
-    ('Gula pasir', 'g', 'kg', 1000, 24000, false),
-    ('Gula cair', 'ml', 'liter', 1000, 0, true),
-    ('Milo', 'g', 'pouch', 990, 100700, false),
-    ('Matcha', 'g', 'kaleng', 100, 144045, false),
-    ('Houjicha', 'g', 'kaleng', 100, 92000, false),
-    ('Cup 14 oz set', 'pcs', 'pcs', 1, 1300, false),
-    ('Cup 22 oz set', 'pcs', 'pcs', 1, 1800, false),
-    ('Es batu 14 oz', 'porsi', 'porsi', 1, 300, false),
-    ('Es batu 22 oz', 'porsi', 'porsi', 1, 500, false),
-    -- bahan lain dari sheet, belum dipakai resep awal (harga diisi pemilik)
-    ('SKM Carnation', 'g', '', 1, 0, false),
-    ('SKM Omela', 'g', '', 1, 0, false),
-    ('Dairy Champ', 'g', '', 1, 0, false),
-    ('Dairy Crown', 'g', '', 1, 0, false),
-    ('Evaporasi Carnation', 'g', '', 1, 0, false),
-    ('Krimer', 'g', '', 1, 0, false),
-    ('Gula aren', 'g', '', 1, 0, false),
-    ('Saus / sirup', 'ml', '', 1, 0, false))
-    as v(name, unit, buy_unit, buy_qty, price, processed)
+    ('Teh daun', 'g', 'kg', 1000, false),
+    ('Air konsentrat', 'ml', 'liter', 1000, false),
+    ('Konsentrat teh', 'ml', 'liter', 1000, true),
+    ('SKM Tiga Sapi', 'g', 'kaleng', 490, false),
+    ('Evaporasi Tiga Sapi', 'g', 'kotak', 500, false),
+    ('Rich milk Diamond', 'ml', 'kotak 1 L', 1000, false),
+    ('Gula pasir', 'g', 'kg', 1000, false),
+    ('Gula cair', 'ml', 'liter', 1000, true),
+    ('Milo', 'g', 'pouch', 990, false),
+    ('Matcha', 'g', 'kaleng', 100, false),
+    ('Houjicha', 'g', 'kaleng', 100, false),
+    ('Cup 14 oz set', 'pcs', 'pcs', 1, false),
+    ('Cup 22 oz set', 'pcs', 'pcs', 1, false),
+    ('Es batu 14 oz', 'porsi', 'porsi', 1, false),
+    ('Es batu 22 oz', 'porsi', 'porsi', 1, false),
+    -- belum dipakai resep awal
+    ('SKM Carnation', 'g', '', 1, false),
+    ('SKM Omela', 'g', '', 1, false),
+    ('Dairy Champ', 'g', '', 1, false),
+    ('Dairy Crown', 'g', '', 1, false),
+    ('Evaporasi Carnation', 'g', '', 1, false),
+    ('Krimer', 'g', '', 1, false),
+    ('Gula aren', 'g', '', 1, false),
+    ('Saus / sirup', 'ml', '', 1, false))
+    as v(name, unit, buy_unit, buy_qty, processed)
 on conflict (name) do nothing;
 
 -- ---------- Pilihan pesanan (less sugar, less ice, extra shot, ...) ----------
@@ -492,14 +492,27 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function public.pos__stock_count_ok(bigint) from public, anon, authenticated;
 
--- Resep versi C (sheet "Database Bahan & HPP"): per 14 oz; 22 oz = bahan cair/bubuk × 1,6 + cup & es 22 oz.
+-- Resep dasar teh tarik: per 14 oz; 22 oz = bahan cair/bubuk × 1,6 + cup & es 22 oz.
 -- powder null = bahan dasar semua teh tarik; 'milo' / 'matcha' / 'houjicha' = tambahan rasa.
+-- Takarannya hanya di tabel ini (repo ini publik, jangan menulis takaran asli). Diubah lewat Supabase > Table Editor.
+create table if not exists public.pos_resep_dasar(
+  name text not null,
+  powder text check (powder in ('milo', 'matcha', 'houjicha')),
+  qty numeric not null check (qty > 0),
+  unique nulls not distinct (name, powder)
+);
+alter table public.pos_resep_dasar enable row level security;
+revoke all on public.pos_resep_dasar from public, anon, authenticated;
+-- Database lama: takaran disalin sekali dari fungsi versi sebelumnya.
+do $$ begin
+  if not exists (select 1 from public.pos_resep_dasar) and to_regprocedure('public.pos__resep_c()') is not null then
+    insert into public.pos_resep_dasar(name, powder, qty)
+    select name, powder, qty from public.pos__resep_c() where size = '14' and name not in ('Cup 14 oz set', 'Es batu 14 oz');
+  end if;
+end $$;
 create or replace function public.pos__resep_c() returns table(size text, powder text, name text, qty numeric)
-language sql immutable security definer set search_path = public as $$
-  with dasar(powder, name, qty) as (values
-    (null::text, 'Konsentrat teh', 110::numeric), (null, 'SKM Tiga Sapi', 30), (null, 'Evaporasi Tiga Sapi', 30),
-    (null, 'Rich milk Diamond', 24), (null, 'Gula cair', 10),
-    ('milo', 'Milo', 20), ('matcha', 'Matcha', 2), ('houjicha', 'Houjicha', 3))
+language sql stable security definer set search_path = public as $$
+  with dasar as (select powder, name, qty from pos_resep_dasar)
   select '14', powder, name, qty from dasar
   union all select '14', null, 'Cup 14 oz set', 1
   union all select '14', null, 'Es batu 14 oz', 1
@@ -2311,7 +2324,7 @@ begin
   return jsonb_build_object('id', v_id, 'level', pos__stock_level(p_ingredient));
 end $$;
 
--- Produksi bahan olahan: mis. 800 g teh daun + 19.000 ml air -> 16.000 ml konsentrat.
+-- Produksi bahan olahan: mis. teh daun + air -> konsentrat.
 -- p_inputs: [{ingredient_id, qty}] (qty positif, satuan dasar). Biaya hasil = jumlah harga bahan mentah.
 create or replace function public.pos_stock_produce(p_output bigint, p_output_qty numeric, p_inputs jsonb, p_note text)
 returns jsonb language plpgsql security definer set search_path = public as $$
@@ -4706,7 +4719,7 @@ do $$ declare v_item bigint; v_var bigint; begin
   end if;
   if not exists (select 1 from public.pos_recipes where variant_id = v_var) then
     insert into public.pos_recipes(variant_id, ingredient_id, qty)
-    select v_var, g.id, x.qty from (values ('Konsentrat teh', 150), ('Gula cair', 20), ('Es batu 14 oz', 1), ('Cup 14 oz sablon', 1),
+    select v_var, g.id, x.qty from (values ('Konsentrat teh', 100), ('Gula cair', 10), ('Es batu 14 oz', 1), ('Cup 14 oz sablon', 1),
                                            ('Cup 14 oz set', 1), ('Seal cup (press)', 1), ('Sedotan', 1)) x(nama, qty)
       join public.pos_ingredients g on g.name = x.nama
      -- hanya bahan yang sudah dipakai menu lain: tidak menambah daftar hitung stok tutup toko

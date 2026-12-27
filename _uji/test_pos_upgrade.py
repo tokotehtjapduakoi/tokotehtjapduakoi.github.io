@@ -20,3 +20,7 @@ def test_upgrade_dari_versi_lama(cluster):
     for f in (AKAR / "kolam" / "setup.sql", AKAR / "kasir" / "setup.sql", AKAR / "kasir" / "setup.sql"):
         Db._psql(nama, "begin;\n" + f.read_text() + "\ncommit;\n")
     assert Db(nama).sql("select count(*) from pos_settings") == [("1",)]
+    # takaran lama pindah ke tabel tertutup, sekali saja
+    assert Db(nama).sql("select count(*), sum(qty) from pos_resep_dasar") == [("8", "205")]
+    for peran in ("anon", "authenticated"):
+        assert Db(nama).sql(f"select has_table_privilege('{peran}', 'public.pos_resep_dasar', 'select')") == [("f",)]
