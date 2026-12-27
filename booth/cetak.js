@@ -217,7 +217,8 @@ function tempatQr(layout){const I=g.BoothInti,L=I.tataLetak(layout),k=I.MEREK===
 function gambarQr(x,url,q,teks){if(!g.qrcode||!url)return;const r=g.qrcode(0,"M");r.addData(url);r.make();
   const n=r.getModuleCount(),pad=Math.round(q.s*0.07),m=(q.s-2*pad)/n;
   x.save();x.fillStyle="#fff";x.beginPath();if(x.roundRect)x.roundRect(q.x,q.y,q.s,q.s+q.teks,q.s*0.08);else x.rect(q.x,q.y,q.s,q.s+q.teks);x.fill();x.fillStyle="#111";
-  for(let a=0;a<n;a++)for(let b=0;b<n;b++)if(r.isDark(a,b))x.fillRect(q.x+pad+b*m,q.y+pad+a*m,Math.ceil(m),Math.ceil(m));
+  if(g.QrTema)g.QrTema.gambar(x,r,q.x+pad,q.y+pad,m,"koi");
+  else for(let a=0;a<n;a++)for(let b=0;b<n;b++)if(r.isDark(a,b))x.fillRect(q.x+pad+b*m,q.y+pad+a*m,Math.ceil(m),Math.ceil(m));
   if(q.teks&&teks){x.font=`600 ${Math.round(q.teks*0.62)}px system-ui,sans-serif`;x.textAlign="center";x.textBaseline="middle";x.fillText(teks,q.x+q.s/2,q.y+q.s+q.teks*0.38,q.s-pad)}
   x.restore()}
 const lembarDatar=(cv,layout)=>LEMBAR_DATAR.includes(layout)||cv.width>cv.height&&layout!=="card";
