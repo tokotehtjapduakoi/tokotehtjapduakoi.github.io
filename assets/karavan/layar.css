@@ -13,12 +13,12 @@
 
 /* Admin Kolam: layar masuk */
 .admin .app:has(#af)>.head:first-child{box-sizing:border-box;display:flex;flex-flow:column;justify-content:flex-start;gap:4px;min-height:250px;padding:14px;align-items:flex-start;border:12px solid #0E4D32;border-image:url(bingkai.svg) 40/12px round;
-  background:url(../adegan/karavan.svg?v=3) 50% calc(100% - 5px)/auto 52% no-repeat,url(lampion.svg) right 16px top/36px auto no-repeat,url(bukit.svg) 0 100%/100% 34% no-repeat,radial-gradient(ellipse 62% 58% at 50% 66%,#C98B5266,#C98B5200),radial-gradient(circle at 14% 47%,#F6EFDF 0 1px,#0000 1.6px),radial-gradient(circle at 90% 40%,#F6EFDF 0 1.4px,#0000 2px),radial-gradient(ellipse 80% 90% at 50% 70%,#17603f,#0A3323)}
+  background:url(../adegan/karavan.svg?v=3) 50% 100%/auto 55% no-repeat,radial-gradient(ellipse 70% 90% at 50% 70%,#17603f,#0A3323)}
 .admin .app:has(#af)>.head:first-child h1{color:#F6EFDF}
 .admin .app:has(#af)>.head:first-child>a.small{display:flex;align-items:center;min-height:44px;margin-top:-4px;color:#EBCF8E;text-align:left}
 @media (min-width:600px) and (min-height:900px){.admin .app:has(#af){min-height:100dvh;align-content:center}.admin .app:has(#af)>.head:first-child{min-height:340px;padding:20px}}
 @media (min-width:900px) and (min-height:560px) and (orientation:landscape){.admin .app:has(#af){max-width:1040px;min-height:100dvh;align-content:center;grid-template-columns:1.1fr 1fr;gap:20px}
-  .admin .app:has(#af)>.head:first-child{min-height:480px;padding:20px;background-size:92% auto,54px auto,100% 34%,auto,auto,auto,auto}.admin .app:has(#af)>.card{align-content:center}}
+  .admin .app:has(#af)>.head:first-child{min-height:480px;padding:20px;background-size:92% auto,auto}.admin .app:has(#af)>.card{align-content:center}}
 
 /* Dompet: layar masuk */
 .app:has(#pass){max-width:520px;min-height:100dvh;grid-template-columns:minmax(0,1fr);padding-bottom:24px}
