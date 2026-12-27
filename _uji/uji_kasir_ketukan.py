@@ -1,6 +1,6 @@
 # Kasir: gambar ulang dari latar (pesanan online, antrean) tidak boleh menelan ketukan yang sedang berlangsung.
 # Jalankan: python _uji/uji_kasir_ketukan.py
-import functools, http.server, json, pathlib, threading
+import base64, functools, http.server, json, pathlib, threading
 from playwright.sync_api import sync_playwright
 
 AKAR = pathlib.Path(__file__).resolve().parent.parent
@@ -20,13 +20,15 @@ MENU = {"items": [{"id": 1, "name": "Teh Tarik", "category": "Minuman", "active"
 TIRUAN = """window.__po=[];window.__q=[];window.__n={};const sesi={user:{id:'u1',email:'kasir@uji.id'},access_token:'x'};
 const jawab={pos_me:()=>({role:'kasir',name:'Uji',device:'approved',shift:{id:1,opened_at:new Date().toISOString()}}),pos_catalog:()=>(%s),
 pos_preorder_list:()=>window.__po,pos_queue:()=>window.__q,pos_stok_buka_list:()=>({sudah:true,items:[]}),booth_qris_list:()=>[],booth_print_list:()=>[],pos_malam_ini:()=>({}),
+pos_checkout_kirim:()=>({no:'K271227-001',total:15000,change:0,code_status:'aktif'}),
 pos_stok_untuk_kasir:()=>({low_stock:[],recipes:{}})};
 window.supabase={createClient:()=>({auth:{onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}},getSession:async()=>({data:{session:sesi}}),
 getUser:async()=>({data:{user:sesi.user}}),mfa:{getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:'aal1',nextLevel:'aal1'}})}},
-rpc:async f=>{window.__n[f]=(window.__n[f]||0)+1;return {data:jawab[f]?structuredClone(jawab[f]()):null,error:null}},storage:{from:()=>({})},
+rpc:async f=>{window.__n[f]=(window.__n[f]||0)+1;return {data:jawab[f]?structuredClone(jawab[f]()):null,error:null}},storage:{from:()=>({upload:async()=>({data:{},error:null})})},
 channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}})};""" % json.dumps(MENU)
 PESANAN = "[{id:%d,code:'AB2%d',name:'Rina',lines:[{variant_id:11,qty:1,options:[]}],created_at:new Date().toISOString(),paid_at:%s}]"
 ANTRE = "[{id:'%s',no:'K-00%d',name:'Rina',at:new Date().toISOString(),state:'baru',lines:[]}]"
+PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 gagal = []
 
 
@@ -37,7 +39,7 @@ def cek(ok, teks):
 
 def tengah(pg, sel):
     k = pg.locator(sel).first
-    k.scroll_into_view_if_needed()
+    k.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})"); pg.wait_for_timeout(100)
     b = k.bounding_box()
     return b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
 
@@ -117,6 +119,13 @@ with sync_playwright() as p:
     ubah(pg, "pos_preorder_list", "window.__po=" + PESANAN % (5, 5, "null"))
     cek(tunggu(pg, "document.querySelector('#app').innerText.includes('AB25')", 12000), "pointerup tidak pernah datang: lepas sendiri")
 
+    # 5b. Sentuhan dibatalkan sistem (pointercancel, mis. jari berubah jadi gulir)
+    pg.evaluate("document.body.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:8}))")
+    ubah(pg, "pos_preorder_list", "window.__po=" + PESANAN % (6, 6, "null"))
+    cek(pg.locator(".po-kode", has_text="AB26").count() == 0, "sentuhan berjalan: layar diam")
+    pg.evaluate("document.body.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,pointerId:8}))")
+    cek(tunggu(pg, "document.querySelector('#app').innerText.includes('AB26')", 1500), "pointercancel: layar menyegar lagi")
+
     # 6. Antrean: tombol SIAP
     pg.evaluate("window.__q=" + ANTRE % ("a", 1))
     pg.locator("#tab [data-tab=antrean]").click(); pg.locator("[data-q-siap]").wait_for()
@@ -128,6 +137,25 @@ with sync_playwright() as p:
     pg.mouse.up(); pg.wait_for_timeout(400)
     sesudah = pg.evaluate("window.__n")
     cek(any("queue" in k and k != "pos_queue" or "order_state" in k for k in sesudah), "ketukan SIAP terkirim")
+
+    # 7. Lunas diketuk dua kali cepat selagi gambar ulang tertahan: nota hanya terkirim sekali
+    pg.locator("#tab [data-tab=jual]").click()
+    x, y = tengah(pg, bayar)
+    pg.mouse.move(x, y); pg.mouse.down()
+    ubah(pg, "pos_preorder_list", "window.__po=" + PESANAN % (7, 7, "null"))
+    pg.mouse.up(); pg.mouse.down(); pg.mouse.up(); pg.wait_for_timeout(300)
+    cek(pg.locator("#balik").count() == 1, "Bayar diketuk dua kali: tetap satu layar bayar")
+    pg.get_by_role("button", name="Tunai", exact=True).click()
+    pg.get_by_role("button", name="Uang pas").click()
+    with pg.expect_file_chooser() as fc: pg.get_by_role("button", name="Ambil foto bukti").click()
+    fc.value.set_files({"name": "uji.png", "mimeType": "image/png", "buffer": PNG})
+    pg.get_by_alt_text("Pratinjau foto bukti").wait_for()
+    if pg.locator("#email-bayar").count(): pg.locator("#email-bayar").fill("pembeli@uji.id")
+    cek(tunggu(pg, "!document.querySelector('#lunas').disabled", 5000), "Lunas bisa ditekan")
+    x, y = tengah(pg, "#lunas")
+    pg.mouse.dblclick(x, y); pg.wait_for_timeout(1500)
+    n = pg.evaluate("Object.entries(window.__n).filter(([k])=>k.startsWith('pos_checkout')).reduce((a,[,v])=>a+v,0)")
+    cek(n == 1, f"Lunas diketuk dua kali: nota terkirim {n} kali")
     if galat: print("galat halaman:", galat[:3])
     cek(not galat, "tanpa galat JavaScript")
     b.close()
