@@ -83,7 +83,7 @@ jobs:
           - nama: ruang
             jalan: node --test --test-reporter=spec --test-skip-pattern='uji silang' _uji/test_ruang_kartu.mjs
           - nama: lain
-            jalan: node --test --test-reporter=spec _uji/test_main_hitung.mjs _uji/test_game_semeja.mjs _uji/test_game_csp_online.mjs _uji/test_game_jatah.mjs _uji/test_juragan_kabar_lawan.mjs _uji/test_tiket_main.mjs _uji/test_jendral_inti.mjs _uji/test_jendral_online.mjs
+            jalan: node --test --test-reporter=spec _uji/test_main_hitung.mjs _uji/test_game_semeja.mjs _uji/test_game_csp_online.mjs _uji/test_game_jatah.mjs _uji/test_juragan_kabar_lawan.mjs _uji/test_kartu_terbaca.mjs _uji/test_tiket_main.mjs _uji/test_jendral_inti.mjs _uji/test_jendral_online.mjs
           - nama: layar-gaple
             jalan: python3 _uji/uji_ruang_kartu.py gaple _uji/layar
           - nama: layar-cangkulan
