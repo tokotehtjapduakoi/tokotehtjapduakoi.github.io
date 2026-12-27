@@ -448,8 +448,11 @@ const gjNama=Object.fromEntries(GJ_JENIS);
 const gjBulanAwal=()=>{const h=hariIniWita();return Number(h.slice(8))<=5?geserBulan(h.slice(0,7),-1):h.slice(0,7)};
 const gjAkhir=b=>geserTgl(geserBulan(b,1)+"-01",-1);
 const gjForm=b=>{const h=hariIniWita();return {id:null,orang:[],jenis:"lembur",day:h.slice(0,7)===b?h:gjAkhir(b),jam:"",jumlah:"",kali:"",dari:"",ket:""}};
-const GJ={bulan:gjBulanAwal(),data:null,sibuk:false,galat:"",f:null,buka:{}};
-async function muatGaji(){const b=GJ.bulan;GJ.sibuk=true;GJ.galat="";if(!GJ.f)GJ.f=gjForm(b);A.render();
+const GJ={bulan:gjBulanAwal(),data:null,sibuk:false,galat:"",f:null,buka:{},surat:{},slip:null}; // surat: hanya di layar ini, hilang bila halaman dimuat ulang
+const gjSlipTutup=()=>{if(GJ.slip&&GJ.slip.url)URL.revokeObjectURL(GJ.slip.url);GJ.slip=null};
+let slipMuat=null;
+const muatSlip=()=>slipMuat||(slipMuat=new Promise((ya,no)=>{const s=document.createElement("script");s.src="slip-gaji.js";s.onload=()=>ya(window.KasirSlipGaji);s.onerror=()=>{slipMuat=null;s.remove();no(new Error("Slip belum termuat. Cek sinyal lalu coba lagi."))};document.head.append(s)}));
+async function muatGaji(){const b=GJ.bulan;gjSlipTutup();GJ.sibuk=true;GJ.galat="";if(!GJ.f)GJ.f=gjForm(b);A.render();
   try{const d=await A.rpc("pos_gaji_rekap",{p_bulan:b+"-01"});if(b!==GJ.bulan)return;GJ.data=d}
   catch(e){if(b!==GJ.bulan)return;const m=A.errMsg(e);GJ.galat=/pos_gaji_rekap|schema cache/i.test(m+" "+(e&&e.message||""))?"Rekap gaji belum dipasang di database.":m}
   GJ.sibuk=false;A.render()}
@@ -463,7 +466,7 @@ function gjSlip(k){const c=j=>k.catatan.filter(x=>x.jenis===j&&!x.absen),tg=a=>a
     k.lembur>0&&`Lembur ${gjJam(k.lembur_jam)} jam: ${rp(k.lembur)}${c("lembur").length?` (${c("lembur").map(x=>`${tglPendek(x.day)}: ${gjJam(x.jam)} jam`).join(", ")})`:""}`,
     k.bonus>0&&`Bonus omzet: ${rp(k.bonus)}`,k.tambahan>0&&`Tambahan: ${rp(k.tambahan)}`,k.tip>0&&`Tip: ${rp(k.tip)}`,
     k.potong>0&&`Potongan ${k.libur_lebih} hari libur lebih dari jatah: -${rp(k.potong)}`,`Total: ${rp(k.total)}`,
-    k.ambil>0&&`Sudah diambil: -${rp(k.ambil)} (${tg(c("ambil"))})`,k.ambil>0&&`Sisa: ${rp(k.sisa)}`,`${k.dibayar_at?"Dibayar":"Akan dibayar"}: ${rp(k.bayar)}`,
+    k.ambil>0&&`Sudah diambil: -${rp(k.ambil)} (${tg(c("ambil"))})`,`${k.dibayar_at?"Dibayar":"Akan dibayar"}: ${rp(k.bayar)}`,
     `Libur: ${k.libur.length}${k.jatah?` dari ${k.jatah}`:""} hari${k.libur.length?` (${k.libur.map(tglPendek).join(", ")})`:""}`,
     !k.dibayar_at&&"\nMasih sementara, bisa berubah."].filter(x=>x!==false&&x!==undefined).join("\n").trim()}
 function vGajiForm(d){const f=GJ.f,kru=d.kru.filter(k=>!k.dibayar_at&&k.aktif),j=f.jenis;if(!kru.length)return "";
@@ -484,6 +487,14 @@ function vGajiOrang(k,d){const u=k?k.orang:"baru",v=k||{nama:"",gaji:null,jatah_
     <label for="go-masuk-${u}">Mulai kerja (isi untuk kru baru)<input id="go-masuk-${u}" type="date" value="${esc(v.masuk||"")}"></label>
     ${akun.length||v.user_id?`<label for="go-akun-${u}">Akun Kasir<select id="go-akun-${u}"><option value="">Belum disambungkan</option>${v.user_id?`<option value="${esc(v.user_id)}" selected>Tersambung</option>`:""}${akun.map(a=>`<option value="${esc(a.user_id)}">${esc(a.nama||"-")}</option>`).join("")}</select></label>`:""}
     <button type="button" class="btn sm" data-go-simpan="${u}">${k?"Simpan data kru":"Tambah kru"}</button>`}
+function vGajiSlip(k){const u=esc(k.orang),s=GJ.slip&&GJ.slip.orang===k.orang?GJ.slip:null;
+  return `<details data-gj-buka="s-${u}"${GJ.buka["s-"+k.orang]?" open":""}><summary>Slip bergambar</summary><div class="gj-data">
+    <label for="gj-surat-${u}">Pesan untuk ${esc(k.nama)}<textarea id="gj-surat-${u}" data-gj-surat="${u}" maxlength="200" rows="4" placeholder="${esc(gjSuratAwal(k))}">${esc(GJ.surat[GJ.bulan+k.orang]||"")}</textarea></label>
+    <button type="button" class="btn sm" data-gj-slip="${u}"${s&&s.sibuk?" disabled":""}>${s&&s.sibuk?"Menggambar slip…":s?"Gambar ulang":"Buat slip"}</button>
+    ${s&&s.url?`<img class="gj-slip" src="${esc(s.url)}" alt="Slip gaji ${esc(k.nama)}, dibayar ${esc(rp(k.bayar))}">
+      ${k.dibayar_at?"":`<p class="warn">Bertanda contoh karena gajinya belum ditandai dibayar.</p>`}
+      <div class="aksi2"><button type="button" class="btn" data-gj-bagi>Bagikan</button><a class="btn ghost gj-wa" href="${esc(s.url)}" download="${esc(s.nama)}">Simpan gambar</a></div>`:""}</div></details>`}
+const gjSuratAwal=k=>`Makasih sudah menjaga karavan bulan ini, ${k.nama}.`;
 function vGajiKartu(k,d){const u=esc(k.orang),bayar=!!k.dibayar_at,adaAbsen=k.catatan.some(c=>c.absen);
   return `<section class="card gj-orang" data-gj-orang="${u}"><div class="head"><h2>${esc(k.nama)}</h2><span class="lencana ${bayar?"hijau":"kuning"}">${bayar?`dibayar ${esc(tglPendek(new Date(new Date(k.dibayar_at).getTime()+288e5).toISOString().slice(0,10)))}`:"sementara"}</span></div>
     ${k.gaji==null&&!k.user_id?`<p class="warn">Gaji per bulan belum diisi. Buka "Data kru" di bawah.</p>`:""}
@@ -491,13 +502,14 @@ function vGajiKartu(k,d){const u=esc(k.orang),bayar=!!k.dibayar_at,adaAbsen=k.ca
     ${k.lembur>0?baris(`Lembur ${esc(gjJam(k.lembur_jam))} jam`,rp(k.lembur)):""}${k.bonus>0?baris("Bonus omzet",rp(k.bonus)):""}${k.tambahan>0?baris("Tambahan",rp(k.tambahan)):""}${k.tip>0?baris("Tip",rp(k.tip)):""}
     ${k.potong>0?baris(`Libur lebih ${esc(k.libur_lebih)} hari`,`-${rp(k.potong)}`):""}${k.ambil>0?baris("Total",rp(k.total))+baris("Sudah diambil",`-${rp(k.ambil)}`):""}</div>
     <div class="total"><span>${bayar?"Dibayar":"Sisa dibayar"}</span><b${k.sisa<0?` class="kurang"`:""}>${rp(k.bayar)}</b></div>
-    <p class="small muted">Libur ${esc(k.libur.length)}${k.jatah?` dari ${esc(k.jatah)}`:""} hari${k.libur.length?`: ${k.libur.map(x=>esc(tglPendek(x))).join(", ")}`:""}. Dibulatkan ke ribuan${k.bayar!==k.sisa?` dari ${rp(k.sisa)}`:""}.</p>
+    <p class="small muted">Libur ${esc(k.libur.length)}${k.jatah?` dari ${esc(k.jatah)}`:""} hari${k.libur.length?`: ${k.libur.map(x=>esc(tglPendek(x))).join(", ")}`:""}.</p>
     ${k.sisa<0?`<p class="warn">Uang yang diambil sudah melebihi gajinya bulan ini.</p>`:""}
     ${k.catatan.length?`<details data-gj-buka="c-${u}"${GJ.buka["c-"+k.orang]?" open":""}><summary>Catatan (${k.catatan.length})</summary>${k.catatan.map(c=>`<div class="gj-cat"><span><b>${esc(tglPendek(c.day))}</b> ${esc(gjNama[c.jenis])}${gjNilai(c)?` · ${esc(gjNilai(c))}`:""}${c.ket?`<br><span class="small muted">${esc(c.ket)}</span>`:""}${c.absen?`<br><span class="small warn">Tidak dihitung: tanggal ini sudah tercatat di absen.</span>`:""}</span>
       ${bayar?"":`<span class="gj-aksi"><button type="button" class="btn sm ghost" data-gj-ubah="${esc(c.id)}">Ubah</button><button type="button" class="btn sm ghost" data-gj-hapus="${esc(c.id)}" aria-label="Hapus ${esc(gjNama[c.jenis])} ${esc(tglPendek(c.day))} ${esc(k.nama)}">Hapus</button></span>`}</div>`).join("")}</details>`:""}
     ${bayar?"":`<details data-gj-buka="d-${u}"${GJ.buka["d-"+k.orang]?" open":""}><summary>Data kru</summary><div class="gj-data">${vGajiOrang(k,d)}
       <div class="baris-atur"><input id="gj-jt-${u}" inputmode="numeric" autocomplete="off" placeholder="sama seperti biasa" value="${k.jatah_bulan==null?"":esc(k.jatah_bulan)}" aria-label="Jatah libur khusus ${esc(bulanTeks(d.bulan))} untuk ${esc(k.nama)}"><button type="button" class="btn sm ghost" data-gj-jatah="${u}">Simpan jatah bulan ini saja</button></div>
       <button type="button" class="btn sm ghost" data-gj-berhenti="${u}">Sudah tidak bekerja</button></div></details>`}
+    ${vGajiSlip(k)}
     <div class="aksi2"><a class="btn ghost gj-wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(gjSlip(k))}">Kirim ke WA</a>
       ${bayar?`<button type="button" class="btn ghost" data-gj-buka-lagi="${u}">Batalkan tanda</button>`:`<button type="button" class="btn" data-gj-bayar="${u}"${GJ.sibuk?" disabled":""}>Sudah dibayar</button>`}</div></section>`}
 function vGaji(){const d=GJ.data;if(!d&&!GJ.sibuk&&!GJ.galat)setTimeout(muatGaji,0);
@@ -524,6 +536,14 @@ function bindGaji(){const f=GJ.f,d=GJ.data,semua=(q,fn)=>document.querySelectorA
   if(!d)return;
   for(const k of ["jam","jumlah","kali","dari","ket","day"]){const e=$("gj-"+k);if(e)e.oninput=()=>{f[k]=e.value}}
   document.querySelectorAll("[data-gj-kru]").forEach(c=>c.onchange=()=>{const u=c.dataset.gjKru;f.orang=c.checked?[...f.orang,u]:f.orang.filter(x=>x!==u)});
+  document.querySelectorAll("[data-gj-surat]").forEach(t=>t.oninput=()=>{GJ.surat[GJ.bulan+t.dataset.gjSurat]=t.value});
+  semua("[data-gj-slip]",async b=>{const k=kru(b.dataset.gjSlip),s={orang:k.orang,sibuk:true};gjSlipTutup();GJ.slip=s;A.render();
+    try{const blob=await (await muatSlip()).buat(k,d,(GJ.surat[GJ.bulan+k.orang]||"").trim()||gjSuratAwal(k),bulanTeks(d.bulan));if(GJ.slip!==s)return;
+      s.nama=`${k.dibayar_at?"":"CONTOH-"}Gaji-${bulanTeks(d.bulan)}-${k.nama}.png`.replace(/[^\p{L}\p{N}.-]+/gu,"-");s.file=new File([blob],s.nama,{type:"image/png"});s.url=URL.createObjectURL(blob);s.sibuk=false}
+    catch(e){if(GJ.slip!==s)return;GJ.slip=null;A.toast(e.message,"galat")}A.render()});
+  semua("[data-gj-bagi]",async()=>{const s=GJ.slip;if(!s||!s.file)return;
+    if(!(navigator.canShare&&navigator.canShare({files:[s.file]}))){A.toast("HP ini belum bisa membagikan gambar langsung. Tekan Simpan gambar, lalu kirim sendiri.");return}
+    try{await navigator.share({files:[s.file]})}catch(e){if(e&&e.name!=="AbortError")A.toast("Belum bisa dibagikan. Tekan Simpan gambar, lalu kirim sendiri.","galat")}});
   semua("[data-gj-jenis]",b=>{f.jenis=b.dataset.gjJenis;A.render()});
   const bt=$("gj-batal");if(bt)bt.onclick=()=>{GJ.f=gjForm(GJ.bulan);A.render()};
   const sp=$("gj-simpan");if(sp)sp.onclick=()=>{const uang=["tip","tambahan","ambil"].includes(f.jenis),jam=Number(String(f.jam).replace(",","."));
