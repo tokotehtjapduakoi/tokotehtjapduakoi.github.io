@@ -1551,7 +1551,7 @@ async function urlFotoBooth(p){
   if(!window.BoothR2)throw error;const {data:ss}=await S.sb.auth.getSession();return BoothR2.lihat(CFG,ss.session.access_token,p);
 }
 function vFotoBooth(){const d=BF.data;
-  return `<section class="card" id="foto-booth"><h2>Cetak ulang foto booth</h2>${tanya(``,`Foto dari 24 jam terakhir. Dipakai saat pelanggan minta cetak lagi atau printer tadi gagal.`)}
+  return `<section class="card" id="foto-booth"><h2>Cetak ulang foto booth</h2>${tanya(``,`Foto sejak kemarin di jam yang sama. Dipakai saat pelanggan minta cetak lagi atau printer tadi gagal.`)}
   ${BF.galat?`<p class="small muted">${esc(BF.galat)}</p>`:!d?kerangka(0,"Membuka bukti booth…"):!d.length?`<p class="small muted">Belum ada foto hari ini.</p>`
    :d.map(x=>`<div class="baris"><div>${esc(waktuTgl(x.created_at))}<div class="small muted">${esc(x.theme_name||"")} · ${x.layout==="receipt"?"Struk":"Foto 4R ("+esc(x.layout)+")"}</div></div>
      <button type="button" class="btn sm ghost" data-cetak-foto="${esc(x.id)}"${BF.sibuk===x.id?" disabled":""}>${BF.sibuk===x.id?"Mencetak...":"Cetak ulang"}</button></div>`).join("")}</section>`}
