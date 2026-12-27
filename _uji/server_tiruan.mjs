@@ -181,15 +181,16 @@ async function rpc(req, res, fn) {
   // seperti PostgREST: larik JSON untuk parameter larik Postgres (int[], text[]) dikirim sebagai larik, bukan jsonb
   const { rows: tipe } = await pool.query(
     "select a.n, t from pg_proc p, unnest(p.proargnames, p.proargtypes::oid[]::regtype[]::text[]) a(n, t) where p.proname = $1 and p.pronamespace = 'public'::regnamespace", [fn]);
-  const larik = new Set(tipe.filter((x) => x.t.endsWith("[]")).map((x) => x.n));
+  const larik = new Set(tipe.filter((x) => x.t?.endsWith("[]")).map((x) => x.n));
   const nilai = nama.map((n) => (args[n] === null ? null : larik.has(n) && Array.isArray(args[n]) ? args[n]
     : typeof args[n] === "object" ? JSON.stringify(args[n]) : String(args[n])));
   const panggil = `public.${fn}(${nama.map((n, i) => `${n} => $${i + 1}`).join(", ")})`;
   try {
     const isi = await sebagai(klaimDari(req), async (c) => {
       const { rows: [f] } = await c.query(
-        "select prorettype = 'void'::regtype as kosong from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace limit 1", [fn]);
+        "select prorettype = 'void'::regtype as kosong, proretset as banyak from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace limit 1", [fn]);
       if (f?.kosong) { await c.query(`select ${panggil}`, nilai); return null; }
+      if (f?.banyak) return (await c.query(`select coalesce(jsonb_agg(to_jsonb(t)), '[]') as v from (select * from ${panggil}) t`, nilai)).rows[0].v; // returns table = larik, seperti PostgREST
       return (await c.query(`select to_jsonb(${panggil}) as v`, nilai)).rows[0].v;
     }, `/rpc/${fn}`);
     if (putusRpc.get(fn) > 0) { // uji: perubahan sudah tersimpan tetapi jawaban tidak sampai ke HP

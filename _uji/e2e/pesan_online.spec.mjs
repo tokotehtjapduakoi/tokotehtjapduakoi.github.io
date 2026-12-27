@@ -233,6 +233,8 @@ test("pelanggan: Ditolak dengan alasan, Diterima, Kedaluwarsa 15 menit", async (
   await B.page.getByText("Diterima kasir").waitFor({ timeout: 20000 });
   await sql.query("update pos_preorders set created_at = now() - interval '16 minutes' where code = $1", [kodeA]);
   await A.page.getByText("Pesanan kedaluwarsa").waitFor({ timeout: 20000 });
+  await A.page.locator('.kabar img[src$="kucing-jam.svg"]').waitFor();
+  await C.page.locator('.kabar img[src$="kucing-nota.svg"]').waitFor();
   assert.equal(await A.page.getByRole("button", { name: /Sudah bayar, kirim bukti/ }).count(), 0);
   await A.page.getByText("Kalau sudah terlanjur bayar, tunjukkan bukti ke kasir atau hubungi toko.").waitFor();
   const waA = new URL(await A.page.getByRole("link", { name: "Hubungi toko lewat WA" }).getAttribute("href"));
