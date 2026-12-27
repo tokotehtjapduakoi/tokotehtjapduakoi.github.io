@@ -66,12 +66,12 @@
     var kel = KELOMPOK.filter(function (k) { return k === "Mahjong" ? mahjong : siap.some(function (x) { return x[4] === k; }); });
     h += '<div class="rak-pil" role="group" aria-label="Saring game">' + ["Semua"].concat(kel).map(function (k) {
       return '<button type="button" class="rak-p" data-rak-pil="' + k + '" aria-pressed="' + (k === pil) + '">' + k + "</button>";
-    }).join("") + "</div>" + '<p class="rak-arti small muted"><b>Satu HP</b> gantian pegang satu HP. <b>Beda HP</b> tiap orang main dari HP-nya sendiri.</p>';
+    }).join("") + "</div>" + '<ul class="rak-arti"><li><img src="../assets/adegan/main-satu-hp.svg?v=1" alt="Dua pemain bergantian memakai satu HP" width="240" height="130" loading="lazy"><span class="rak-c rak-ch">Satu HP</span></li><li><img src="../assets/adegan/main-beda-hp.svg?v=1" alt="Tiap pemain memakai HP sendiri, terhubung lewat internet" width="240" height="130" loading="lazy"><span class="rak-c rak-cb">Beda HP</span></li></ul>';
     kel.forEach(function (k) {
       if (pil !== "Semua" && pil !== k) return;
       h += '<section class="rak-kel"><h3>' + k + "</h3><div class=\"rak-kisi\">" + (k === "Mahjong" ? MAHJONG : siap.filter(function (x) { return x[4] === k; })).map(kartu).join("") + "</div></section>";
     });
-    return h;
+    return h + '<p class="rak-catatan small muted">Main gratis. Skor tidak bisa ditukar poin atau uang.</p>';
   }
   // Papan Juara tinggal di tab Juara; di tab Game cukup satu baris menuju ke sana, supaya daftar game langsung terlihat.
   function barisJuara() {

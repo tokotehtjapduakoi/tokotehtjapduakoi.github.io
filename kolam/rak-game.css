@@ -42,7 +42,7 @@
 .rak-cara{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;font-size:14px;line-height:1.2}
 .rak-c{padding:3px 8px;border-radius:999px;border:1.5px solid currentColor;font-weight:600;white-space:nowrap}
 .rak-ch{color:var(--t-foto)}.rak-cb{color:var(--t-kolam)}
-.rak-arti{margin:0}
+.rak-arti{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:520px}.rak-arti li{display:grid;gap:6px;justify-items:center}.rak-arti img{width:100%;height:auto;display:block}.rak-arti .rak-c{font-size:14px}.rak-catatan{margin:4px 0 0;text-align:center}
 .rak-besar{position:relative;display:block;padding:0;overflow:hidden}
 .rak-besar img{display:block;width:100%;height:auto;aspect-ratio:2/1;object-fit:cover}
 .rak-besar-isi{position:absolute;left:16px;top:14px;width:54%;display:grid;gap:3px;justify-items:start;color:#F6EFDF;text-shadow:0 2px 0 rgba(0,0,0,.45)}

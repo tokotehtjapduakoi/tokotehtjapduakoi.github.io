@@ -493,7 +493,7 @@ function vAjak(){const R=S.ref;if(!R.code)return "";/* database belum diperbarui
   <a class="btn" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink(`Halo Toko Teh Tjap Dua Koi! Aku sudah posting & tag @tokoteh.tjapduakoi.\nAkun Kolam Koi: ${kontakTeks()}\nNota belanja: \nLink postingan: \nAku pilih: es teh gratis / 1 tarikan kartu`)}">Kirim bukti lewat WhatsApp</a>${S.postToday?`<p class="small" style="color:var(--koi)">Bonus posting hari ini sudah kamu terima.</p>`:""}</section>`}
 function waitRows(){return S.wait.map((w,i)=>w.nota&&!legacy?"":`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b style="font-family:var(--f-mono)">${esc(w.kode||w.nota)}</b>${w.total?`<div class="small muted">${rp(w.total)}</div>`:""}</div><div class="row" style="gap:6px"><button type="button" class="btn sm" data-w="${i}">Cek lagi</button><button type="button" class="btn sm ghost" data-x="${i}" aria-label="Hapus ${esc(w.kode||w.nota)}">Hapus kode</button></div></div>`).join("")}
 // Tab Game: satu kartu Mahjong Koi, diketuk -> pilih main sendiri (mahjong/) atau ber-4 (mahjong4/). Tab Foto: iPadBooth (pemilik 17 Des).
-const vGame=()=>header()+(window.RakGame?RakGame.hari():"")+`<section class="card info"><h2>Game</h2><p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>`+(window.TiketMain?`<div id="wadah-tiket"></div>`:"")+(window.RakGame?RakGame.html(vMahjong(),sb):vMahjong());
+const vGame=()=>header()+(window.RakGame?RakGame.hari():"")+(window.TiketMain?`<div id="wadah-tiket"></div>`:"")+(window.RakGame?RakGame.html(vMahjong(),sb):vMahjong());
 const bindGame=()=>{if(window.TiketMain)TiketMain.pasang($("wadah-tiket"),rpc,toast,errMsg)};
 const tabAwal=()=>window.TiketMain&&TiketMain.tertunda()?"game":"tarik"; // tautan tiket dibuka sebelum masuk akun: sesudah masuk langsung ke kotak tukarnya
 /* Tamu belum daftar yang datang dari panah kembali sebuah game: tetap melihat rak game, bukan langsung formulir daftar. Mahjong butuh akun, jadi tidak ikut. */
@@ -502,19 +502,19 @@ const vMahjong=()=>`<details class="card mj-pilih"><summary class="kartu-aksi"><
   <div class="mj-mode"><a class="btn gold" href="mahjong/">Main sendiri</a><a class="btn ghost" href="mahjong4/">Main ber-4</a></div></details>`;
 const vFoto=()=>header()+vBooth();
 /* Jenis cetakan: sesudah daftar jualan dari server datang, hanya yang benar-benar dijual yang tampil, dengan harga dari server. Kalimatnya sama dengan /menu. */
-const CETAK={kenangan:"Foto di booth, langsung dicetak di kertas struk.",hidup:"Struk yang sama, plus video fotomu yang bergerak.",strip:"Foto berderet di kertas foto, berwarna.","4r":"Satu lembar besar di kertas foto, berwarna."};
+const CETAK={kenangan:"Kertas struk",hidup:"Struk + video pendek",strip:"Kertas foto, berwarna","4r":"Lembar besar, berwarna"};
 const BINGKAI=[["kdk2","Kartu Dua Koi"],["tv4","Siaran Kolam"],["mah3","Meja Mahjong"],["kar2","Kartu Langka"],["cat2","Klub Catur"],["klh3","Kalah Traktir"],["kam4","Jendela Kampung"],["omb2","Sedang Pasang"]];
 const vCetak=()=>{const d=(booth&&booth.produk)||[],pay=(booth&&booth.pay)||{},isi=B_JENIS.map(([,nama,k],n)=>{const l=d.filter(x=>bJenis(x)===n);if(d.length&&!l.length)return"";
     const rupiah=l.map(x=>x.price).filter(x=>x>0),harga=pay.enabled&&l.length?[pay.qris&&rupiah.length?rp(Math.min(...rupiah)):"",pay.points?Math.min(...l.map(bPoin))+" poin":""].filter(Boolean).join(" atau "):"";
     return `<li><img src="../assets/foto-contoh/cetak-${k}.webp?v=1" alt="" width="480" height="660" loading="lazy" decoding="async"><b>${nama}</b><span class="small muted">${CETAK[k]}</span>${harga?`<span class="small cetak-harga">Mulai ${harga}</span>`:""}</li>`}).join("");
   return isi?`<section class="card info"><h2>Pilihan cetaknya</h2><ul class="jenis-cetak">${isi}</ul></section>`:""};
 const vBooth=()=>`<section class="card foto-booth"><img class="foto-adegan" src="../assets/adegan/booth.svg" alt="" width="800" height="440">
-  <h2>Foto di iPadBooth</h2><p class="small">Bayar satu sesi foto pakai poin kartu, lalu bawa pulang cetakannya.</p>
-  <ol class="langkah-foto"><li>Pilih kartu yang mau ditukar.</li><li>Kode tiketmu muncul di tab Tukar.</li><li>Ketik kodenya di iPad booth, lalu bergaya.</li></ol>
+  <h2>Foto di iPadBooth</h2>
+  <ol class="langkah-foto">${["Pilih kartu","Dapat kode","Ketik di iPad"].map((t,i)=>`<li><img src="../assets/adegan/foto-${i+1}.svg?v=1" alt="" width="180" height="170"><b>${t}</b></li>`).join("")}</ol>
   <button type="button" class="btn gold" data-ke-booth>Tukar poin jadi tiket</button>
   <a class="btn ghost" href="../booth/bayar/">Bayar pakai QRIS</a></section>
   ${vCetak()}
-  <section class="card info rak-bingkai"><h2>Bingkai di booth</h2><p class="small muted">Dipilih di iPad sebelum bergaya. Kucing kami sudah coba duluan.</p>
+  <section class="card info rak-bingkai"><h2>Bingkai di booth</h2><p class="small muted">Pilih di iPad sebelum bergaya.</p>
   <ul class="geser-bingkai" tabindex="0" aria-label="Contoh bingkai, geser ke samping">${BINGKAI.map(([k,n])=>`<li><img src="../assets/foto-contoh/rak-${k}.webp?v=1" alt="" width="320" height="480" loading="lazy" decoding="async"><b>${n}</b></li>`).join("")}</ul></section>`;
 function bindFoto(){if(!booth)muatBooth();const b=document.querySelector("[data-ke-booth]");if(b)b.onclick=()=>{history.pushState({tab:"tukar"},"");tab="tukar";sel={};render();
   requestAnimationFrame(()=>{const s=$("booth-tukar");if(s)s.scrollIntoView({block:"start"})})}}

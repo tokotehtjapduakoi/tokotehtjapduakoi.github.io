@@ -10,7 +10,7 @@ class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 sv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(H, directory=str(AKAR))); threading.Thread(target=sv.serve_forever, daemon=True).start(); D = f"http://127.0.0.1:{sv.server_port}/kolam/"
 ME = {"phone": "081200000001", "nickname": "Rina", "show_on_board": True, "inv": {}, "ever": [], "pity_sr": 0, "pity_ur": 0, "bank": 2, "trx": 3, "spent": 90000, "exchanged": 40, "ex_month": 40, "skins": [], "vouchers": []}
-PRODUK = [{"id": i + 1, "name": n, "price": h, "points": p} for i, (n, h, p) in enumerate([("Struk Kenangan 58 mm", 8000, 8), ("Struk Kenangan 80 mm", 10000, 10), ("Struk Hidup 58 mm", 10000, 10), ("Strip Foto", 18000, 18), ("Foto 4R", 28000, 28)])]
+PRODUK = [{"id": i + 1, "name": n, "price": h, "points": p} for i, (n, h, p) in enumerate([("Struk Kenangan 58 mm", 8000, 10), ("Struk Kenangan 80 mm", 10000, 15), ("Struk Hidup 58 mm", 10000, 10), ("Strip Foto", 18000, 30), ("Foto 4R", 28000, 45)])]
 b64 = lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip("="); U = {"id": "00000000-0000-4000-8000-000000000001", "aud": "authenticated", "role": "authenticated", "email": "081200000001@member.tjapduakoi.id", "phone": "", "app_metadata": {}, "user_metadata": {}}
 SESI = {"access_token": b64({"alg": "HS256", "typ": "JWT"}) + "." + b64({"sub": U["id"], "role": "authenticated", "aud": "authenticated", "exp": int(time.time()) + 86400}) + ".tiruan", "refresh_token": "r", "token_type": "bearer", "expires_in": 86400, "expires_at": int(time.time()) + 86400, "user": U}
 gagal = 0
@@ -23,6 +23,7 @@ def buka(b, l, t, tema, tab, produk=PRODUK, masuk=True, booth=200):
     def jawab(r):
         u = r.request.url; x = "null"; st = 200
         if "/rpc/kk_me" in u: x = json.dumps(ME)
+        elif "/rpc/kk_tiket_saya" in u: x = "null"
         elif "/rpc/booth_member" in u: st = booth; x = json.dumps({"bank": 2, "tickets": [], "pay": {"enabled": True, "points": True, "qris": True, "price_points": 8, "price_rupiah": 8000}, "produk": produk}) if st == 200 else '{"message":"x"}'
         elif "/auth/v1/user" in u: x = json.dumps(U)
         r.fulfill(status=st, content_type="application/json", body=x, headers={"access-control-allow-origin": "*", "access-control-allow-headers": "*"})
@@ -41,11 +42,13 @@ with sync_playwright() as p:
             if POTRET: c.close(); continue
             u = g.evaluate(UKUR); cek(not rusak and u["luber"] <= 0 and not u["p"] and not g.galat, f"{k} {tab}: gambar rusak {rusak}, luber {u}, error {g.galat}")
             if tab == "game":
+                kt = g.evaluate("()=>{const q=s=>document.querySelector(s),b=q('.tiket-tanya'),a=q('#tiket-arti'),r=q('.tiket-main').getBoundingClientRect(),i=q('.rak-pil').getBoundingClientRect().top,awal=a.hidden,y=b.getBoundingClientRect(),z=q('#tiket-kode').getBoundingClientRect();b.click();const buka=!a.hidden&&b.getAttribute('aria-expanded')==='true';b.click();const ki=q('#tiket-kode');ki.value='MWHD-2846';const muat=ki.scrollWidth<=ki.clientWidth;ki.value='';return {muat,tinggi:Math.round(r.height),pil:Math.round(i),awal,buka,tutup:a.hidden,tombol:y.width,isian:Math.round(z.width)}}")
+                cek(kt["awal"] and kt["buka"] and kt["tutup"] and kt["tinggi"] < 110 and kt["tombol"] >= 44 and kt["muat"], f"{k} game: tiket satu baris, penjelasan di tanda tanya {kt}")
                 h = g.evaluate("()=>({kel:[...document.querySelectorAll('.rak-kel h3')].map(x=>x.textContent),ubin:document.querySelectorAll('.rak-ubin').length,besar:document.querySelectorAll('.rak-besar').length,tanpa:[...document.querySelectorAll('.rak-ubin')].filter(x=>!x.querySelector('.rak-cara').textContent.trim()).length,tinggi:Math.min(...[...document.querySelectorAll('#rak-game a,#rak-game button')].map(x=>x.getBoundingClientRect().height))})")
                 cek(h["kel"] == ["Papan", "Teka-teki", "Kartu", "Tebak peran", "Mahjong"] and h["ubin"] == 21 and h["besar"] == 1 and not h["tanpa"] and h["tinggi"] >= 44, f"{k} game: kelompok dan 21 game lengkap, urutan tetap {h}")
                 g.locator('[data-rak-pil="Mahjong"]').click(); cek(g.locator(".rak-ubin").evaluate_all("a=>a.map(x=>x.getAttribute('href'))") == ["mahjong/", "mahjong4/"], f"{k} game: saring Mahjong berisi dua pintu")
             else:
-                cek(g.locator(".jenis-cetak b").all_inner_texts() == ["Struk Kenangan", "Struk Hidup", "Strip Foto", "Foto 4R"] and "Mulai Rp8.000 atau 8 poin" in g.locator(".jenis-cetak li").first.inner_text(), f"{k} foto: empat jenis dengan harga dari server")
+                cek(g.locator(".jenis-cetak b").all_inner_texts() == ["Struk Kenangan", "Struk Hidup", "Strip Foto", "Foto 4R"] and "Mulai Rp8.000 atau 10 poin" in g.locator(".jenis-cetak li").first.inner_text(), f"{k} foto: empat jenis dengan harga dari server")
                 cek(g.locator(".geser-bingkai li").count() == 8 and g.locator("[data-ke-booth]").count() == 1 and g.locator('.foto-booth a[href="../booth/bayar/"]').count() == 1, f"{k} foto: rak bingkai ada, dua tombol lama tetap")
             c.close()
     if not POTRET and "gelap" in PILIH:
