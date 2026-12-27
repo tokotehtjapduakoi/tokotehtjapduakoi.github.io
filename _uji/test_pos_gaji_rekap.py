@@ -2,7 +2,7 @@
 import pytest
 
 from db import SqlError
-from test_pos_sdm import absen, jadwal, toko  # noqa: F401  (fixture)
+from test_pos_sdm import D, absen, jadwal, omzet_hari, toko  # noqa: F401  (fixture)
 from test_pos_stok import j
 
 B = "date '2026-05-01'"  # bulan lewat, 31 hari
@@ -133,12 +133,11 @@ def test_khusus_pemilik(db, toko):
 def test_bonus_menyala_ikut_dan_mati_tidak(db, toko):
     """Batas hari bonus (06.00) diuji di test_pos_perpanjang.py."""
     orang(db, toko, user=toko.kasir["sub"])
-    jadwal(db, toko, toko.kasir, "date '2026-05-12'", "16:00", "23:00")
-    absen(db, toko.kasir, "date '2026-05-12'", "16:00", "23:00")
-    toko.checkout(toko.payload())
-    db.sql("update pos_notas set total = 2100000, client_at = '2026-05-12 20:00+08'")
-    x = rekap(db, toko)["Contoh Satu"]
+    jadwal(db, toko, toko.kasir, D, "10:00", "18:00")
+    absen(db, toko.kasir, D, "10:00", "18:00")
+    omzet_hari(db, toko, 2100000)
+    x = rekap(db, toko, D)["Contoh Satu"]
     assert (x["bonus"], x["total"]) == (105000, 3205000)
     db.sql("select pos_sdm_set('{\"bonus_on\": false}')", sebagai=toko.pemilik)
-    r = j(db, f"select pos_gaji_rekap({B})", toko.pemilik)
+    r = j(db, f"select pos_gaji_rekap({D})", toko.pemilik)
     assert (r["bonus_on"], r["kru"][0]["bonus"], r["kru"][0]["total"]) == (False, 0, 3100000)
