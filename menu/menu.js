@@ -122,6 +122,8 @@ function vMenu(items){const kats=[...new Set(items.map(i=>i.category||"Menu"))];
     return `<h2><span>${esc(k)}</span></h2><div class="kat">`+(pakaiGrup?vGrup(g):"")
       +isi.filter(i=>!pakaiGrup||!g.includes(i)).map(i=>(i.variants||[]).some(v=>jenisBooth(v)>=0)?vBooth(i):`<div class="item"><b>${esc(i.name)}</b>${ketDb(i)}${vIsi(i)}</div>`).join("")+`</div>`}).join("")}
 const habisSemua=()=>bisaPesan()&&ITEMS.length>0&&ITEMS.every(i=>(i.variants||[]).every(v=>v.sold_out));
+// Jarak bawah halaman = tinggi bilah pesanan yang sebenarnya; bilah hilang = jarak biasa (bilah mengecil dulu saat keranjang kosong, jadi pengamat ini ikut terpanggil saat mulai menutup)
+if(window.ResizeObserver)new ResizeObserver(()=>document.querySelector("main").style.setProperty("--bilah",(bar.hidden||bar._gTutup?0:bar.offsetHeight)+"px")).observe(bar,{box:"border-box"});
 function segar(){if(ITEMS.length)el.innerHTML=(habisSemua()?`<div class="item suasana">${vSuasana("Semua menu sedang habis","Tanya ke kasir kapan ada lagi ya.",'<div class="aksi"><button type="button" data-muat>Cek lagi</button></div>')}</div>`:"")+vMenu(ITEMS);
   const n=nItem(),sembunyi=n===0||!bisaPesan()||!ITEMS.length;
   // keranjang naik/turun halus (pegas); tanpa gerak.js langsung tampil/hilang

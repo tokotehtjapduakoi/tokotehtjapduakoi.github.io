@@ -35,6 +35,8 @@ before(async () => {
       s = (s.slice(0, a) + s.slice(b, c)).replace(/create extension if not exists pg_(cron|net);/g, '')
     }
     await db.exec(s)
+    // server asli tidak memberi service_role hak otomatis atas fungsi baru: harus lewat grant tertulis
+    if (f.endsWith('supabase_tiruan.sql')) await db.exec('alter default privileges in schema public revoke all on functions from service_role')
   }
   for (const [id, peran] of [[PEMILIK, 'pemilik'], [KRU, 'kasir'], [KRU2, 'kasir'], [ORANG, null]]) {
     await db.query(`insert into auth.users(id, email) values ($1, $2)`, [id, id.slice(0, 4) + '@uji.id'])
@@ -117,4 +119,6 @@ test('TV: item R2 ditandai photo_sig r2 supaya TV minta URL ke r2-sign', async (
   const [tv] = await sebagai(null, 'select public.booth_tv(null) t')
   const x = tv.t.items.find((i) => i.photo_path === p)
   assert.equal(x?.photo_sig, 'r2')
+  const [srv] = await server('select public.booth_tv(null) t') // r2-sign memanggilnya dengan kunci server
+  assert.ok(srv.t.items.some((i) => i.photo_path === p))
 })
