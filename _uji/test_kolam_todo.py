@@ -6,7 +6,7 @@ import pytest
 from db import AKAR, SqlError, aal2
 
 SEMUA = ("select kk_todo_daftar()", "select kk_todo_daftar(true)", "select kk_todo_simpan(null, 'todo', 'coba')",
-         "select kk_todo_simpan(1, 'todo', 'diganti')", "select kk_todo_tandai(1, 'buang')", "select kk_todo_urut('{1}')")
+         "select kk_todo_simpan(1, 'todo', 'diganti', '2030-01-02', '10:00')", "select kk_todo_tandai(1, 'buang')", "select kk_todo_urut('{1}')")
 
 
 @pytest.fixture
@@ -126,6 +126,29 @@ def test_titipan_lewat_koneksi_database(db, bos):
     assert (x["jenis"], x["teks"], x["asal"]) == ("ide", "Payung bergambar koi", "chat contoh 1 Jan")
 
 
+def test_tanggal_dan_jam(db, bos):
+    def isi(q):
+        id_ = int(db.sql(f"select kk_todo_simpan({q})", sebagai=bos)[0][0])
+        return id_, next((x["tanggal"], x["jam"]) for x in daftar(db, bos) if x["id"] == id_)
+    a, t = isi("null, 'todo', 'Servis mesin es', '2030-01-02', '10:00'")
+    assert t == ("2030-01-02", "10:00:00")
+    # ditambah lagi: tanpa tanggal tidak menghapus, dengan tanggal memindahkan
+    assert isi("null, 'todo', 'servis mesin ES'") == (a, ("2030-01-02", "10:00:00"))
+    assert isi("null, 'todo', 'Servis mesin es', '2030-01-05'") == (a, ("2030-01-05", None))
+    # mengubah: yang dikirim menggantikan, kosong = dihapus
+    assert isi(f"{a}, 'todo', 'Servis mesin es', '2030-02-28', '23:59'")[1] == ("2030-02-28", "23:59:00")
+    tandai(db, bos, a, "selesai")
+    tandai(db, bos, a, "buka")
+    assert daftar(db, bos)[0]["tanggal"] == "2030-02-28"
+    for q, pesan in ((f"{a}, 'todo', 'x', null, '10:00'", "Pilih tanggal"), ("null, 'todo', 'x', null, '10:00'", "Pilih tanggal"), ("null, 'todo', 'x', 'infinity'", "tidak valid"),
+                     ("null, 'todo', 'x', '1999-01-01'", "tidak valid"), ("null, 'todo', 'x', '2030-01-01', '24:00'", "tidak valid"), ("null, 'todo', 'x', '2030-02-30'", "out of range")):
+        gagal(db, f"select kk_todo_simpan({q})", bos, pesan)
+    assert daftar(db, bos)[0]["jam"] == "23:59:00" and len(daftar(db, bos)) == 1
+    assert isi(f"{a}, 'todo', 'Servis mesin es'")[1] == (None, None)
+    db.sql("select kk__todo_titip('todo', 'Servis mesin es', 'chat contoh', '2030-03-01', '08:30')")
+    assert [(x["id"], x["tanggal"], x["jam"]) for x in daftar(db, bos)] == [(a, "2030-03-01", "08:30:00")]
+
+
 def test_ulang_dan_batal_tidak_menghapus_catatan(db, bos):
     simpan(db, bos, "todo", "Tetap ada")
     pasang, batal = ((AKAR / "kolam" / f).read_text(encoding="utf-8") for f in ("todo.sql", "batal-todo.sql"))
@@ -133,5 +156,7 @@ def test_ulang_dan_batal_tidak_menghapus_catatan(db, bos):
     db._psql(db.nama, batal)
     assert db.sql("select count(*) from pg_proc where proname like 'kk%todo%'") == [("0",)]
     assert db.sql("select teks from kk_todo") == [("Tetap ada",)]
+    db._psql(db.nama, "create function kk_todo_simpan(p_id bigint, p_jenis text, p_teks text) returns bigint language sql as 'select 1::bigint'")  # bentuk lama
     db._psql(db.nama, pasang)
+    assert db.sql("select count(*) from pg_proc where proname = 'kk_todo_simpan'") == [("1",)]
     assert [x["teks"] for x in daftar(db, bos)] == ["Tetap ada"]

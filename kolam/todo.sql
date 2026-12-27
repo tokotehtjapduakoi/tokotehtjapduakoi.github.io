@@ -9,9 +9,12 @@ create table if not exists public.kk_todo(
   teks text not null check (length(teks) between 1 and 500),
   asal text not null default '' check (length(asal) <= 120),
   urutan int not null default 0,
+  tanggal date check (tanggal between '2020-01-01' and '2099-12-31'), -- untuk kalender, waktu Samarinda (WITA)
+  jam time(0) check (jam < '24:00'),
   dibuat timestamptz not null default now(),
   selesai timestamptz,
-  dibuang timestamptz
+  dibuang timestamptz,
+  constraint kk_todo_jam_perlu_tanggal check (jam is null or tanggal is not null)
 );
 -- ketukan dobel atau titipan yang diulang tidak membuat baris kembar
 create unique index if not exists kk_todo_tidak_kembar on public.kk_todo(jenis, lower(teks)) where selesai is null and dibuang is null;
@@ -25,17 +28,24 @@ begin
   if not kk__pemilik_mfa() then raise exception 'Khusus pemilik'; end if;
 end $$;
 
+-- Bentuk lama tanpa tanggal: dihapus supaya tidak ada dua versi fungsi.
+drop function if exists public.kk_todo_simpan(bigint, text, text);
+drop function if exists public.kk__todo_titip(text, text, text);
+
 -- Menambah satu baris. Tidak bisa dipanggil dari website; dipakai kk_todo_simpan dan jalur titipan lewat koneksi database.
-create or replace function public.kk__todo_titip(p_jenis text, p_teks text, p_asal text default '') returns bigint
+create or replace function public.kk__todo_titip(p_jenis text, p_teks text, p_asal text default '', p_tanggal date default null, p_jam time default null) returns bigint
 language plpgsql security definer set search_path = public as $$
 declare v_id bigint; v_teks text := regexp_replace(coalesce(p_teks, ''), '^\s+|\s+$', '', 'g');
 begin
   if p_jenis is null or p_jenis not in ('giliran','todo','ide') then raise exception 'Pilih jenis catatan'; end if;
   if length(v_teks) not between 1 and 500 then raise exception 'Isi catatan 1 sampai 500 huruf'; end if;
-  insert into kk_todo(jenis, teks, asal, urutan)
-  values (p_jenis, v_teks, left(btrim(coalesce(p_asal, '')), 120), (select coalesce(max(urutan), 0) + 1 from kk_todo where jenis = p_jenis))
-  on conflict (jenis, lower(teks)) where selesai is null and dibuang is null do nothing returning id into v_id;
-  return coalesce(v_id, (select id from kk_todo where jenis = p_jenis and lower(teks) = lower(v_teks) and selesai is null and dibuang is null));
+  insert into kk_todo as k(jenis, teks, asal, urutan, tanggal, jam)
+  values (p_jenis, v_teks, left(btrim(coalesce(p_asal, '')), 120), (select coalesce(max(urutan), 0) + 1 from kk_todo where jenis = p_jenis), p_tanggal, p_jam)
+  -- catatan yang sama ditambah lagi: tanggal baru dipakai, tanpa tanggal = tanggal lama tetap
+  on conflict (jenis, lower(teks)) where selesai is null and dibuang is null do update set
+    tanggal = coalesce(excluded.tanggal, k.tanggal), jam = case when excluded.tanggal is null then k.jam else excluded.jam end
+  returning k.id into v_id;
+  return v_id;
 end $$;
 
 -- p_dibuang true = isi tempat sampah.
@@ -43,21 +53,23 @@ create or replace function public.kk_todo_daftar(p_dibuang boolean default false
 language plpgsql stable security definer set search_path = public as $$
 begin
   perform kk__todo_jaga();
-  return (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'jenis', jenis, 'teks', teks, 'asal', asal, 'dibuat', dibuat, 'selesai', selesai, 'dibuang', dibuang)
+  return (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'jenis', jenis, 'teks', teks, 'asal', asal, 'tanggal', tanggal, 'jam', jam, 'dibuat', dibuat, 'selesai', selesai, 'dibuang', dibuang)
     order by dibuang desc nulls last, selesai desc nulls first, urutan, id), '[]'::jsonb)
     from kk_todo where (dibuang is not null) = coalesce(p_dibuang, false));
 end $$;
 
--- p_id kosong = catatan baru.
-create or replace function public.kk_todo_simpan(p_id bigint, p_jenis text, p_teks text) returns bigint
+-- p_id kosong = catatan baru. Saat mengubah, tanggal dan jam yang dikirim menggantikan yang lama (null = dihapus).
+create or replace function public.kk_todo_simpan(p_id bigint, p_jenis text, p_teks text, p_tanggal date default null, p_jam time default null) returns bigint
 language plpgsql security definer set search_path = public as $$
 declare v_teks text := regexp_replace(coalesce(p_teks, ''), '^\s+|\s+$', '', 'g');
 begin
   perform kk__todo_jaga();
-  if p_id is null then return kk__todo_titip(p_jenis, p_teks); end if;
+  if p_jam is not null and p_tanggal is null then raise exception 'Pilih tanggal dulu, baru jam'; end if;
+  if p_tanggal not between '2020-01-01' and '2099-12-31' or p_jam >= '24:00' then raise exception 'Tanggal atau jam tidak valid'; end if;
+  if p_id is null then return kk__todo_titip(p_jenis, p_teks, '', p_tanggal, p_jam); end if;
   if p_jenis is null or p_jenis not in ('giliran','todo','ide') then raise exception 'Pilih jenis catatan'; end if;
   if length(v_teks) not between 1 and 500 then raise exception 'Isi catatan 1 sampai 500 huruf'; end if;
-  update kk_todo set jenis = p_jenis, teks = v_teks where id = p_id and dibuang is null;
+  update kk_todo set jenis = p_jenis, teks = v_teks, tanggal = p_tanggal, jam = p_jam where id = p_id and dibuang is null;
   if not found then raise exception 'Catatan tidak ada'; end if;
   return p_id;
 exception when unique_violation then raise exception 'Catatan yang sama sudah ada';
@@ -84,8 +96,8 @@ begin
   update kk_todo t set urutan = x.n from unnest(p_id) with ordinality x(id, n) where t.id = x.id;
 end $$;
 
-revoke execute on function public.kk__todo_jaga(), public.kk__todo_titip(text, text, text) from public, anon, authenticated, service_role;
-revoke execute on function public.kk_todo_daftar(boolean), public.kk_todo_simpan(bigint, text, text),
+revoke execute on function public.kk__todo_jaga(), public.kk__todo_titip(text, text, text, date, time) from public, anon, authenticated, service_role;
+revoke execute on function public.kk_todo_daftar(boolean), public.kk_todo_simpan(bigint, text, text, date, time),
   public.kk_todo_tandai(bigint, text), public.kk_todo_urut(bigint[]) from public, anon, service_role;
-grant execute on function public.kk_todo_daftar(boolean), public.kk_todo_simpan(bigint, text, text),
+grant execute on function public.kk_todo_daftar(boolean), public.kk_todo_simpan(bigint, text, text, date, time),
   public.kk_todo_tandai(bigint, text), public.kk_todo_urut(bigint[]) to authenticated;
