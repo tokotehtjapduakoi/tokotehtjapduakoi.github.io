@@ -684,3 +684,11 @@ body.ada-tab:has(.kaki.lekat) .toast{bottom:calc(env(safe-area-inset-bottom,0px)
 .gj-cat{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}.gj-cat>span:first-child{min-width:0;overflow-wrap:anywhere}.gj-aksi{display:flex;gap:8px;flex:none}
 .gj-orang summary,#gaji-tambah summary{min-height:44px;display:list-item;padding:11px 0;cursor:pointer;font-weight:600;font-size:14px}.gj-data{display:grid;gap:12px;padding-bottom:4px}
 .gj-orang .rg,#gaji-ringkas .rg{gap:12px;padding:3px 0}.gj-orang .rg span:first-child,#gaji-ringkas .rg span:first-child{flex:1 1 0;min-width:0;overflow-wrap:anywhere}.gj-wa{display:grid;place-items:center;text-align:center}.gj-orang .rg span:last-child,#gaji-ringkas .rg span:last-child{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}.total b.kurang{color:var(--marun)}
+/* Kata di tabel tetap utuh (kartu mengizinkan patah di mana saja); tabel yang kelebaran digeser di dalam kartunya */
+.selisih-tabel{overflow-wrap:normal}.selisih-tabel th,.selisih-tabel td{padding-inline:6px}.selisih-tabel td{white-space:nowrap}.selisih-tabel td:first-child{white-space:normal;min-width:6.5em}
+/* iPhone: kotak tanggal bawaan lebih lebar dari kartunya */
+input:is([type=date],[type=time],[type=month],[type=datetime-local]){-webkit-appearance:none;appearance:none;min-width:0;max-width:100%}
+input::-webkit-date-and-time-value{text-align:left}
+/* HP: alas di tepi atas, supaya isi yang digulir tidak menembus jam dan baterai */
+@media (hover:none) and (pointer:coarse){body::before{content:"";position:fixed;top:0;left:0;right:0;height:max(6px,env(safe-area-inset-top,0px));background:var(--bg);z-index:26;pointer-events:none}}
+@media print{body::before{display:none!important}}

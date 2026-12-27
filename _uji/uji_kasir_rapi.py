@@ -1,0 +1,34 @@
+"""Layar pemilik Kasir di HP: judul tabel tidak patah per huruf, kotak tanggal memakai ukuran kita (bukan bawaan iPhone),
+dan jam di atas layar punya alas. Hanya memuat CSS asli dengan isi contoh; tidak menyentuh database."""
+import pathlib, sys
+from playwright.sync_api import sync_playwright
+A = pathlib.Path(__file__).resolve().parent.parent
+def css(p): return (A / p).read_text(encoding="utf-8")
+JUDUL = ["Nama", "Hadir", "Telat", "Libur", "Sakit", "Tidak masuk", "Kas kurang"]
+ISI = [["Contoh Nama Yang Panjang Sekali", "26 hari", "12×", "4 (2 lebih)", "1", "3", "Rp1.250.000"], ["Ani", "0 hari", "0×", "0", "0", "-", "-"]]
+tabel = "<div class='tabel-wrap'><table class='selisih-tabel'><thead><tr>" + "".join(f"<th>{j}</th>" for j in JUDUL) + "</tr></thead><tbody>" + \
+    "".join("<tr>" + "".join(f"<td>{x}</td>" for x in r) + "</tr>" for r in ISI) + "</tbody></table></div>"
+tgl = "<div class='aksi2'><label>Dari<input type='date' value='2026-12-01'></label><label>Sampai<input type='date' value='2026-12-27'></label></div><label>Jam<input type='datetime-local'></label>"
+KASIR = f"<main class='app'><section class='card'><h3>Karyawan</h3>{tgl}</section><section class='card'><h3>Ringkasan</h3>{tabel}</section></main>"
+UKUR = """() => { const patah = [];
+  for (const c of document.querySelectorAll('th,td')) for (const n of c.childNodes) { const t = n.textContent; let i = 0;
+    for (const k of t.split(' ')) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + k.length); if (r.getClientRects().length > 1) patah.push(k); i += k.length + 1; } }
+  const w = innerWidth, luar = [...document.querySelectorAll('.card input')].filter(e => { const a = e.getBoundingClientRect(), b = e.closest('.card').getBoundingClientRect(); return a.left < b.left || a.right > b.right; }).length;
+  const s = getComputedStyle(document.body, '::before');
+  return { patah, luar, lebih: document.documentElement.scrollWidth - w, bawaan: [...document.querySelectorAll('input')].filter(e => getComputedStyle(e).appearance !== 'none').length,
+    alas: s.position === 'fixed' && s.top === '0px' && parseFloat(s.height) >= 4 && s.backgroundColor === getComputedStyle(document.body).backgroundColor }; }"""
+gagal = 0
+with sync_playwright() as p:
+    b = p.chromium.launch(**({"channel": "msedge"} if sys.platform == "win32" else {}))
+    for nama, gaya, isi, kelas in (("kasir", ["kasir/kasir.css", "assets/karavan/karavan.css"], KASIR, ""),
+                                   ("admin", ["kolam/kolam.css", "kolam/admin/admin.css"], f"<div class='app'><section class='card'>{tgl}</section></div>", "admin")):
+        for lebar in (320, 390):
+            for tema in ("dark", "light"):
+                g = b.new_page(viewport={"width": lebar, "height": 760}, color_scheme=tema, has_touch=True, is_mobile=True)
+                g.set_content(f"<!doctype html><html class='{kelas}'><meta name=viewport content='width=device-width,initial-scale=1'><style>{''.join(map(css, gaya))}</style><body class='{kelas}'>{isi}")
+                h = g.evaluate(UKUR); ok = not h["patah"] and not h["luar"] and h["lebih"] <= 0 and not h["bawaan"] and h["alas"]
+                gagal += not ok; print("OK   " if ok else "GAGAL", nama, lebar, tema, h)
+                if len(sys.argv) > 1: g.screenshot(path=f"{sys.argv[1]}/rapi-{nama}-{lebar}-{tema}.png")
+                g.close()
+    b.close()
+print("SEMUA LULUS" if not gagal else f"{gagal} GAGAL"); sys.exit(bool(gagal))
