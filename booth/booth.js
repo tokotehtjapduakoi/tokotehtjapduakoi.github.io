@@ -732,8 +732,18 @@ async function buatStory(maju){
     const b=await StrukHidup.rekam(v,maju);v.lepas();return b&&b.size>1000?b:null}
   catch(e){console.warn("Struk Hidup gagal, pakai klip mentah:",e);return null}
 }
+/* GIF di halaman QR (booth/gif.js): foto bergiliran pindah kotak; satu foto memakai klip geraknya, maju lalu mundur. */
+const gifAktif=()=>!!window.BoothGif&&st().gif_enabled!==false;
+async function titipGif(foto,ops,pKlip){
+  const n=Math.min(tataSesi().shots,S.shots.length),dasar=Object.assign({},ops,{penuh:false,ringan:true});
+  if(n>1){const putar=(v,k)=>Array.isArray(v)?Array.from({length:n},(_,i)=>v[(i+k)%n]):v;
+    return BoothGif.titip(foto,k=>R.rangkai(Object.assign({},dasar,{shots:putar(S.shots,k),mirror:putar(ops.mirror,k),muka:putar(ops.muka,k)})),n,BoothGif.JEDA_FOTO,10e6)}
+  const K=pKlip&&(await pKlip.catch(()=>[]))[0]||[],m=Math.min(8,K.length);if(m<4)return foto; // tanpa klip gerak: tidak ada yang bisa digerakkan
+  const jarak=K.length>=16?2:1,awal=K.length-1-(m-1)*jarak;
+  return BoothGif.titip(foto,k=>R.rangkai(Object.assign({},dasar,{shots:[K[awal+k*jarak]],mirror:[!!(S.klip[0]&&S.klip[0].cermin)&&!S.jendelaIsi[0]]})),m,BoothGif.JEDA_KLIP,10e6)}
 async function simpan(){
   if(!S.tokenSesi)S.tokenSesi=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join(""); // alamat QR sudah pasti sebelum foto dirangkai
+  const pKlipGif=gifAktif()&&S.motion&&window.StrukHidup&&tataSesi().shots===1?bacaKlip():null; // sama seperti buatStory: langsung dari ketukan
   const pBingkai=buatStory(p=>{const e=$("prog"),m=$("mesin");if(m){m.style.setProperty("--p",Math.max(18,Math.round(p*100)));m.classList.toggle("utuh",p>=1)}if(e)e.textContent=(S.lang==="en"?"Making your video ":"Membuat video kalian ")+Math.round(p*100)+"%"}); // mulai sebelum await pertama (gestur ketuk)
   const pv=$("pv");ke("proses");
   if(pv&&pv.width){pv.removeAttribute("id");$("mesin").classList.add("isi");$("mesin").lastElementChild.replaceChildren(pv)} // struk tamu sendiri yang keluar dari mesin
@@ -742,6 +752,7 @@ async function simpan(){
     const bingkai=await pBingkai; // selesai dulu sebelum foto dirangkai supaya frame video tidak tersendat
     const ops=Object.assign(opsiRangkai(berbingkai()?1:SB.skalaTajam(tataSesi(),S.shots,1)),{penuh:true}),cv=R.rangkai(ops);S.cv=cv;let foto=await R.keJpeg(cv,0.95);if(foto.size>10e6)foto=await R.keJpeg(cv,0.88); // batas server 10 MB
     foto=await BoothPratinjau.titip(foto,cv,tataSesi(),10e6,berbingkai()&&((x,s,i)=>R.gambarSlot(x,ops,{filter:(ops.atur&&ops.atur.filter)||"none"},s,i,1.5))); // gambar kecil untuk isi email
+    if(gifAktif())foto=await titipGif(foto,ops,pKlipGif);
     S.fotoUrl=URL.createObjectURL(foto);S.videoUrl=bingkai?URL.createObjectURL(bingkai):null;lepasKlip();
     const klip=S.motion?bingkai||(kertasFoto()||jendela()?null:S.motion):null;if(S.motion&&!klip){S.motion=null;S.motionTidak=true} // klip mentah tidak cocok dengan lubang foto bingkai 4R/strip di halaman kenangan
     kirimFoto({foto,klip,bingkai:!!bingkai,tipe:klip&&(bingkai?I.mimeDasar(bingkai.type):S.motionMime),cermin:!!S.motionCermin&&!bingkai}); // cermin sudah dibakar di bingkai

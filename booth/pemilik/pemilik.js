@@ -109,6 +109,7 @@ const T={
       <label>Kembali ke awal bila diam (detik)<input id="s-idle" type="number" min="30" max="600" value="${s.idle_seconds}"></label>
       <label>Batas sesi per iPad / 10 menit<input id="s-max" type="number" min="1" max="500" value="${s.max_sessions_10min}"></label>
       <label class="cek"><input type="checkbox" id="s-mot" ${s.motion_enabled?"checked":""}> Motion Memory (video gerak)</label>
+      ${"gif_enabled" in s?`<label class="cek"><input type="checkbox" id="s-gif" ${s.gif_enabled?"checked":""}> GIF di halaman QR tamu</label>`:""}
       <label class="cek"><input type="checkbox" id="s-cer" ${s.mirror?"checked":""}> Cerminkan foto (seperti kaca)</label>
       <label class="cek"><input type="checkbox" id="s-raw" ${s.maintenance?"checked":""}> Mode perawatan (booth berhenti menerima pelanggan)</label>
       <label class="penuh">Catatan perawatan<input id="s-cat" maxlength="200" value="${esc(s.maintenance_note)}"></label>
@@ -243,7 +244,7 @@ function bUltah(){const f=$("ful");if(!f)return;const pilih=n=>[...f.querySelect
 const diJual=p=>(p.layouts||[]).some(l=>l==="receipt"||l==="cetak"||l==="single"||l==="strip2");
 function bAtur(){const f=$("fs");if(!f)return;f.onsubmit=e=>{e.preventDefault();
   coba(async()=>{const s=await rpc("booth_settings_save",{p:{retention_days:Number($("s-ret").value),idle_seconds:Number($("s-idle").value),
-    max_sessions_10min:Number($("s-max").value),motion_enabled:$("s-mot").checked,mirror:$("s-cer").checked,maintenance:$("s-raw").checked,
+    max_sessions_10min:Number($("s-max").value),motion_enabled:$("s-mot").checked,...($("s-gif")?{gif_enabled:$("s-gif").checked}:{}),mirror:$("s-cer").checked,maintenance:$("s-raw").checked,
     maintenance_note:$("s-cat").value,
     card_rates:Object.fromEntries([...document.querySelectorAll("[data-rate]")].map(e=>[e.dataset.rate,Number(e.value||0)])),
     pay_enabled:$("s-bayar").checked,pay_points:$("s-poin").checked,pay_qris:$("s-qris").checked,
