@@ -16,5 +16,5 @@ test('tamu tidak membaca kata teknis, bentuk tak dikenal tidak menulis undefined
 })
 test('nama tampil di layar pilih booth dan di halaman Pemilik', () => {
   const b = baca('booth/booth.js'), p = baca('booth/pemilik/pemilik.js')
-  assert.equal(b.split('namaBentuk(').length - 1, 3); for (const f of ['booth/index.html', 'booth/pemilik/index.html']) assert.match(baca(f), /bentuk\.js\?v=/); assert.match(p, /\["bentuk","Bentuk"\]/)
+  assert.equal(b.split('namaBentuk(').length - 1, 3); for (const f of ['booth/index.html', 'booth/pemilik/index.html']) assert.match(baca(f), /bentuk\.js\?v=/); assert.match(p, /\["bentuk","Bentuk cetakan",/)
 })

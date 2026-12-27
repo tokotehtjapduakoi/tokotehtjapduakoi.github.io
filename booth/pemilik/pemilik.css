@@ -1,42 +1,25 @@
 /* Tambahan kecil di atas kasir/kasir.css (tampilan pemilik yang sudah dikenal). */
-.tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 14px;padding-bottom:2px}
-.tabs button{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:500 15px var(--f-body)}
-.tabs button.on{background:var(--hijau);border-color:var(--hijau);color:#fff}
-.angka-kisi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
-.angka-kisi div{background:var(--bg);border-radius:12px;padding:10px 12px}
-.angka-kisi b{display:block;font:700 24px var(--f-mono)}.angka-kisi span{font-size:13px;color:var(--muted)}
 .batang-list{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
 .batang-list li{display:grid;grid-template-columns:110px 1fr 44px;gap:8px;align-items:center;font-size:14px}
 .batang-list .isi{height:12px;border-radius:6px;background:var(--hijau);min-width:2px}
 .batang-list .n{text-align:right;font-family:var(--f-mono)}
 .form-tema{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .form-tema .penuh{grid-column:1/-1}
-.form-tema input[type=color]{width:100%;height:46px;padding:2px;border-radius:10px;border:1px solid var(--line);background:var(--paper)}
-.pratinjau-tema{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
-.pratinjau-tema canvas{width:120px;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
-.daftar{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.daftar li{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0;flex-wrap:wrap}
-.status{font:600 12px var(--f-mono);text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--bg)}
-.status.active,.status.approved{color:var(--hijau)}.status.revoked,.status.expired,.status.purged{color:var(--marun)}
-.v-jenis{grid-column:1/-1;border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.v-jenis legend{padding:0;margin-bottom:6px}
-.v-jenis label{display:flex;flex-direction:row;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--paper);cursor:pointer}.v-jenis input{width:20px;height:20px;margin:0;flex:none}
-@media (max-width:520px){.form-tema{grid-template-columns:1fr}}
+.pratinjau-tema{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start;margin-top:8px}
+.pratinjau-tema canvas{width:100%;height:auto;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
 /* Ringkasan (3 Des 2026): judul sebaris sendiri, rentang = segmented 1 baris, 3 angka utama besar, sisanya daftar ringkas */
 .ringkas h2{margin:0}
 .segmen{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
 .segmen button{min-height:44px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:600 15px var(--f-body);cursor:pointer;white-space:nowrap}
-.segmen button.on{background:var(--hijau);color:#fff}
+.segmen button.on{background:#0E4D32;color:#F6EFDF;box-shadow:inset 0 0 0 1.5px #C9A24B}
 .segmen button:focus-visible{outline:3px solid var(--hijau);outline-offset:2px}
-.angka-utama{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.angka-utama div{background:var(--bg);border-radius:14px;padding:14px 12px;display:grid;gap:2px}
+.angka-utama{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.angka-utama div{background:var(--bg);border-radius:14px;padding:14px 12px;display:grid;align-content:start;gap:2px}
 .angka-utama b{font:800 clamp(30px,9vw,44px)/1 var(--f-display);color:var(--hijau)}
 .angka-utama span{font-size:15px;color:var(--muted)}
 .angka-kecil{margin:0;display:grid}
 .angka-kecil div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
 .angka-kecil dt{color:var(--muted)}.angka-kecil dd{margin:0;font:600 15px var(--f-mono);color:var(--ink);text-align:right}
-/* Tab: HP = 2 baris x 3 (semua terlihat, tidak ada yang terpotong) */
-@media (max-width:560px){.tabs{display:grid;grid-template-columns:repeat(3,1fr);overflow:visible}.tabs button{padding:0 8px;font-size:15px}}
-.form-tema .saklar-baris{grid-column:1/-1;display:flex;flex-direction:row;align-items:center;gap:10px;min-height:44px}.saklar-baris input{width:22px;height:22px;flex:none}
 .foto-nota{max-width:100%;max-height:360px;border-radius:10px}
 /* Daftar bentuk cetakan (27 Des 2026) */
 .bentuk-grup h2{margin-bottom:0}.bentuk-harga{font:700 17px var(--f-mono);color:var(--hijau);margin:0;display:flex;flex-wrap:wrap;gap:2px 20px}.bentuk-harga span{white-space:nowrap}
@@ -47,3 +30,65 @@
 .bentuk-foto img{max-width:100%;max-height:170px;min-width:0;box-shadow:0 4px 12px rgba(0,0,0,.2)}
 .bentuk-grup summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
 @media (max-width:560px){.bentuk-kisi{grid-template-columns:1fr 1fr}}
+/* Kepala karavan malam + angka yang bercerita (27 Des 2026, pemilik: "Nih jelek terus ... nda mirip karavan ku") */
+.kepala-booth{position:relative;box-sizing:border-box;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;min-height:84px;padding:34px 14px 26px;border-radius:14px;overflow:hidden;color:#F6EFDF;
+  background:url(../../assets/karavan/kunci.svg) 0 100%/20px 24px repeat-x,linear-gradient(#0E4D32,#0E4D32) 0 100%/100% 24px no-repeat,url(../../assets/karavan/tali.svg) 0 -24px/260px auto repeat-x,linear-gradient(#0A3323,#17603f)}
+.kepala-booth h1{margin:0;color:#F6EFDF;font:700 26px/1.1 var(--f-display);text-transform:uppercase;letter-spacing:.02em}
+.kepala-booth .btn{min-height:44px;margin-top:-6px;background:rgba(7,40,27,.75);border:1.5px solid #C9A24B;color:#F6EFDF}
+.kepala-booth.penuh{min-height:284px;padding-top:66px;
+  background:url(../../assets/karavan/kunci.svg) 0 100%/20px 24px repeat-x,linear-gradient(#0E4D32,#0E4D32) 0 100%/100% 24px no-repeat,url(../../assets/karavan/tali.svg) 0 -4px/300px auto repeat-x,url(../../assets/adegan/karavan.svg?v=3) 50% calc(100% - 14px)/auto 156px no-repeat,url(../../assets/karavan/bukit.svg) 50% calc(100% - 24px)/100% 70px no-repeat,radial-gradient(ellipse 60% 70% at 50% 72%,#2a7a52,transparent),linear-gradient(#0A3323,#17603f)}
+.cerita{display:grid;gap:12px}.cerita p{margin:0;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.cerita b{font:800 clamp(64px,20vw,88px)/.9 var(--f-display);color:var(--hijau);font-variant-numeric:tabular-nums}.cerita span{font:600 20px/1.25 var(--f-body);color:var(--ink)}
+.ukur{height:14px;border-radius:7px;background:var(--bg);overflow:hidden;border:1px solid var(--line)}.ukur i{display:block;height:100%;background:#C9A24B}
+.angka-utama .awas b{color:var(--marun)}.angka-utama b{color:var(--ink)}
+.kosong-booth{margin:0;padding:22px 16px;border-radius:12px;background:var(--bg);font:600 18px/1.35 var(--f-body);text-align:center}
+.batang-list .isi{background:#C9A24B}
+@media (max-width:350px){.kepala-booth h1{font-size:22px}.kepala-booth.penuh{background-size:20px 24px,100% 24px,300px auto,auto 140px,100% 70px,auto,auto}}
+/* Menu berkelompok + kepala tiap bagian (27 Des 2026, satu keluarga dengan Atur di Kasir) */
+.kepala-booth.isi{justify-content:flex-start;align-items:center;gap:12px;min-height:120px;padding:42px 16px 36px 10px}
+.kepala-booth.isi>div{min-width:0}.kepala-booth.isi h1{font-size:23px;outline:0}.kepala-booth.isi p{margin-top:4px;font-size:15px;line-height:1.35;color:#F6EFDF}
+.kepala-booth.isi button{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1.5px solid #C9A24B;border-radius:12px;background:rgba(7,40,27,.75);color:#F6EFDF;cursor:pointer}
+.menu-pintu{display:grid;gap:0}.card.menu-pintu{padding-bottom:6px}.menu-pintu h2{margin-bottom:4px}
+.pintu{display:flex;align-items:center;gap:14px;width:100%;min-height:68px;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:left;text-decoration:none;font:400 15px/1.35 var(--f-body);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.menu-pintu h2+.pintu,.menu-pintu>.pintu:first-child{border-top:0}
+.pintu-ikon{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#7A1F2B;color:#EBCF8E}
+.pintu-teks{flex:1;min-width:0;display:grid;gap:1px}.pintu b{font-weight:600;font-size:17px}.pintu small{font-size:14px;color:var(--muted)}
+.pintu i{flex:none;display:grid;color:var(--muted)}.pintu i svg{width:20px;height:20px}
+.pintu-angka{flex:none;min-width:28px;padding:3px 8px;border-radius:999px;background:#7A1F2B;color:#F6EFDF;font:700 15px/1.4 var(--f-body);text-align:center}
+.pintu:active .pintu-ikon{background:#0E4D32}.pintu:focus-visible,.app summary:focus-visible,.kepala-booth button:focus-visible{outline:3px solid var(--emas);outline-offset:2px;border-radius:12px}
+.pengantar{padding:0 4px;font-size:15px;color:var(--ink)}.app .small{font-size:14px}
+.keadaan{display:flex;gap:10px;font-weight:600;font-size:16px;line-height:1.4}.keadaan::before{content:"";flex:none;width:12px;height:12px;margin-top:5px;border-radius:50%;border:2px solid var(--marun)}.keadaan.nyala::before{background:var(--hijau);border-color:var(--hijau)}
+.cerita.uang b{font-size:clamp(36px,11vw,48px);line-height:1;white-space:nowrap}.cerita.uang p{display:grid;gap:4px}.cerita.uang span{font-size:16px;font-weight:500;color:var(--muted)}
+.kosong-booth small{display:block;margin-top:6px;font-weight:400;font-size:15px;color:var(--muted)}
+#rinci>summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer;color:var(--hijau)}#rinci h3{margin:18px 0 8px}#rinci .small{padding-top:8px}
+.batang-list li{grid-template-columns:minmax(0,9.5em) 1fr 32px}
+.daftar{list-style:none;margin:0;padding:0;display:grid}.daftar li{display:grid;gap:10px;padding:14px 0;border-top:1px solid var(--line)}.card>.daftar:first-child>li:first-child{border-top:0;padding-top:0}
+.d-isi{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere;font-size:15px;line-height:1.4}.d-isi b{font-size:17px}.d-isi small{font-size:14px;color:var(--muted)}.d-isi .kode{justify-self:start}
+.d-aksi{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.d-aksi .status{margin-right:auto}
+.d-tema{display:flex;gap:12px}.contoh-warna{flex:none;display:grid;place-items:center;width:48px;height:60px;border:5px solid;border-radius:8px;font:700 18px var(--f-display)}
+.status{font:600 14px/1.3 var(--f-body);padding:5px 10px;border-radius:999px;background:var(--bg);color:var(--ink)}
+.status.active,.status.approved{color:var(--hijau)}.status.revoked,.status.expired,.status.purged{color:var(--marun)}
+/* Formulir: centang besar, kotak tanggal iPhone tidak melewati kartu */
+.app label{font-size:15px;min-width:0}.app input[type=checkbox]{flex:none;width:24px;height:24px;margin:0;accent-color:#0E4D32}
+.form-tema>label{align-content:end}.form-tema input:is([type=datetime-local],[type=date]){-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;min-height:50px}.form-tema input::-webkit-date-and-time-value{text-align:left}
+.form-tema .cek,.form-tema .saklar-baris{grid-column:1/-1;display:flex;flex-direction:row;align-items:center;gap:12px;min-height:44px;font-size:16px;color:var(--ink);cursor:pointer}.cek small{display:block;font-size:14px;line-height:1.35;color:var(--muted);font-weight:400}
+.tiga-warna{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.form-tema input[type=color]{width:100%;height:50px;padding:3px;background:var(--paper)}
+.app fieldset.v-jenis{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}.app fieldset.v-jenis.tiga{grid-template-columns:repeat(3,minmax(0,1fr))}
+.v-jenis label{display:grid;justify-items:center;align-content:center;gap:6px;min-height:76px;padding:10px 4px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);text-align:center;line-height:1.25;cursor:pointer}.v-jenis label:has(:checked){border-color:var(--emas)}
+.atur-form{gap:12px}.lipat>summary{display:flex;align-items:center;gap:12px;min-height:44px;list-style:none;cursor:pointer}.lipat>summary::-webkit-details-marker{display:none}.lipat summary span{flex:1;min-width:0}
+.lipat summary b{display:block;font:600 19px/1.2 var(--f-display);text-transform:uppercase;letter-spacing:.02em;color:var(--hijau)}
+.lipat summary small{font-size:14px;font-weight:400;color:var(--muted)}.lipat>.form-tema{padding-top:14px}
+.harga>div{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:10px;align-items:end}.harga .cek.cek{grid-column:3;flex-direction:column;justify-content:space-between;gap:4px;height:76px;padding-bottom:12px;font-size:14px;color:var(--muted)}.harga>div>p{align-self:center}
+.simpan-lekat{position:sticky;bottom:0;z-index:5;padding:10px 0 max(10px,env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 30%)}.simpan-lekat .btn{width:100%;min-height:52px;font-size:17px}
+@media (min-width:700px){.app{max-width:720px}}
+/* Huruf pilihan pemilik (27 Des 2026): judul Bevan, angka besar Chonburi. Harga, isian, dan tulisan kecil tetap Inter. Lisensi OFL, dipotong dari ASET FONT. */
+@font-face{font-family:Bevan;src:url(../../assets/huruf/bevan.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Chonburi Angka";src:url(../../assets/huruf/chonburi-angka.woff2) format("woff2");font-display:swap}
+:root{--f-display:Bevan,Georgia,serif;--f-angka:"Chonburi Angka",Georgia,serif}
+.app h1,.app h2,.lipat summary b,.bentuk-kisi b,.contoh-warna{font-family:var(--f-display);font-weight:400;font-synthesis:none;text-transform:none;letter-spacing:0}
+.app .kepala-booth h1{font-size:25px;line-height:1.2}.app .kepala-booth.isi h1{font-size:21px}.app h2,.lipat summary b{font-size:18px;line-height:1.3}.bentuk-kisi b{font-size:16px;line-height:1.3}
+.app h3,.app fieldset legend{font-family:var(--f-body)}
+.cerita b,.angka-utama b{font-family:var(--f-angka);font-weight:400;font-synthesis:none}
+.koi-bilah .kembali{font-family:var(--f-body)!important}
+.lipat,#rinci{display:block}
+@media (max-width:350px){.app .kepala-booth h1{font-size:21px}.app .kepala-booth.isi h1{font-size:19px}.cerita:not(.uang) b{font-size:52px}}
