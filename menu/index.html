@@ -67,7 +67,7 @@ input{font:16px var(--huruf-isi);padding:10px;border:1px solid var(--garis);bord
 /* Ditolak/kedaluwarsa: kode mengecil, alasan dan langkah berikutnya yang menonjol */
 .kartu-pesanan.samar .kode{font-size:20px;letter-spacing:3px;padding:6px 0;color:var(--muted)}
 .kartu-pesanan.samar .status-teks{font-size:19px;color:var(--marun);text-wrap:balance}
-.sisa{text-align:center;margin:4px 0 0}.petunjuk-wa{color:var(--hijau);margin:8px 0 0}
+.sisa{text-align:center;margin:4px 0 0}
 .wa{display:block;text-align:center;padding:10px 0;color:var(--hijau);font-weight:600}
 .nota-btn{display:flex;align-items:center;justify-content:center;text-align:center;margin-top:10px;min-height:48px;border-radius:12px;border:1.5px solid var(--hijau);background:#fff;color:var(--hijau);font:700 16px var(--f-judul,sans-serif);text-decoration:none}
 .nota-tunggu{margin:10px 0 0;font-size:.9em}
@@ -135,13 +135,13 @@ h2::after{content:"";flex:1;height:12px;background:var(--meander) repeat-x left 
   -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,radial-gradient(circle 6px at 8px 100%,#0000 98%,#000) bottom/16px 10px repeat-x;
   mask:linear-gradient(#000 0 0) top/100% calc(100% - 10px) no-repeat,radial-gradient(circle 6px at 8px 100%,#0000 98%,#000) bottom/16px 10px repeat-x}
 .kartu-pesanan .kode{font-family:var(--f-judul);border-block:2px dashed var(--garis);padding:4px 0}
-.langkah-bayar{list-style:none;counter-reset:l;margin:10px 0 4px;padding:0;display:grid;gap:8px}
-.langkah-bayar li{counter-increment:l;position:relative;padding-left:38px;min-height:28px}
-.langkah-bayar li::before{content:counter(l);position:absolute;left:0;top:-1px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;
-  background:var(--marun);color:var(--krem);font:600 15px var(--f-judul);box-shadow:inset 0 0 0 1.5px var(--emas)}
-.catatan-batas{font-size:15px;color:var(--muted);margin:4px 0}
-.bubble{position:relative;margin:12px 0 8px 10px;padding:10px 14px;border-radius:14px 14px 14px 4px;background:#DCF2D8;color:#123b23;font-size:16px;box-shadow:1px 1px 0 rgba(0,0,0,.08)}
-.bubble::before{content:"";position:absolute;left:-8px;bottom:0;border:8px solid transparent;border-right-color:#DCF2D8;border-bottom-color:#DCF2D8}
+/* Tiga langkah bayar: gambar kejadiannya, lalu 2-3 kata tepat di bawah tiap HP */
+.qris img.adegan-bayar{max-width:none;height:auto;aspect-ratio:360/172;margin:14px 0 0;border:0;border-radius:14px;background:none}
+.langkah-bayar{list-style:none;counter-reset:l;margin:-14px 0 10px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;position:relative}
+.langkah-bayar li{counter-increment:l;display:grid;justify-items:center;align-content:start;gap:4px;text-align:center;font-size:15px;line-height:1.3;text-wrap:balance}
+.langkah-bayar b{font-size:inherit}
+.langkah-bayar li::before{content:counter(l);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;
+  background:var(--marun);color:var(--krem);font:600 15px var(--f-judul);box-shadow:inset 0 0 0 1.5px var(--emas),0 0 0 3px var(--krem)}
 .aksi button.utama{background:var(--marun);border-color:var(--marun)}
 .kirim{font:600 17px var(--f-judul);letter-spacing:.03em}
 @media (max-width:360px){.alur li{font-size:14px}h1{font-size:26px}}
@@ -217,7 +217,7 @@ input{caret-color:var(--hijau)}
 .simpan-qris{display:flex;align-items:center;justify-content:center;max-width:320px;min-height:44px;margin:4px auto 0;border-radius:12px;border:1.5px solid var(--hijau);color:var(--hijau);font-weight:700;text-decoration:none}
 .simpan-qris{transition:background-color .15s ease}.simpan-qris:hover{background:color-mix(in srgb,var(--hijau) 8%,transparent)}
 button,a{touch-action:manipulation}
-.tip-qris{max-width:320px;margin:6px auto 0;font-size:14px;color:var(--muted);text-align:center}
+.tip-qris b{font-size:inherit}.tip-qris{max-width:320px;margin:6px auto 0;font-size:14px;color:var(--muted);text-align:center}.penerima{color:var(--tinta)}
 .promo-ok[hidden]{display:none}
 .galat-kolom{margin:-4px 2px 0;font-size:14px;color:var(--marun)}
 input[aria-invalid="true"]{border-color:var(--marun);box-shadow:0 0 0 2px color-mix(in srgb,var(--marun) 18%,transparent)}
@@ -280,6 +280,13 @@ html.ringan .rasa .cup.loncat{animation:none}
 .kabar{display:grid;grid-template-columns:92px minmax(0,1fr);gap:0 14px;align-items:center;margin-top:10px}.kabar img{width:92px;height:auto;border-radius:12px;background:var(--krem)}.kabar .status-teks{margin-top:0;text-align:left}
 .kartu-pesanan .status-teks{margin-bottom:0}
 .ket-lanjut{margin:4px 0 0;text-wrap:pretty}
+/* "?": penjelasan panjang; tombolnya di sudut kartu, isinya terbuka di tempatnya */
+.item:has(>.tanya),.item:has(.qris .tanya){position:relative}.item:has(>.tanya)>b:first-of-type{padding-right:40px}
+.tanya summary{position:absolute;top:4px;right:4px;width:44px;height:44px;display:grid;place-items:center;list-style:none;cursor:pointer;font-weight:700;font-size:16px;line-height:1;color:var(--hijau);-webkit-tap-highlight-color:transparent}
+.tanya summary::-webkit-details-marker{display:none}.tanya summary::before{content:"";position:absolute;inset:9px;border:1.5px solid currentColor;border-radius:50%}
+.tanya[open] summary::before{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tanya p{margin:8px 0 0;font-size:15px;color:var(--muted);text-wrap:pretty}.tanya p b{font-size:inherit}.grup>.tanya{grid-column:1/-1}.peringatan{text-wrap:balance}
+@media (prefers-color-scheme:dark){.tanya summary{color:#a6dcb9}.kartu-pesanan .tanya summary{color:var(--hijau)}}
 .kartu-pesanan .status-teks~a.wa,.kabar~a.wa{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:12px;padding:0 12px;border:1.5px solid var(--hijau);border-radius:12px;font-weight:700;text-decoration:none}
 .aksi button{transition:transform .12s ease}.aksi button:active{transform:scale(.97)}
 /* Titik "Dicek kasir" bernapas selama kasir benar-benar masih mengecek */
@@ -310,7 +317,8 @@ html.ringan #menu>.suasana,html.ringan [data-status] .tahap li::before{animation
 <div id="status"></div>
 <div id="menu"><div data-g-pemuat="Tehnya lagi ditarik, menu segera muncul…"><p class="muted">Memuat menu…</p></div></div>
 <div class="item" id="kartu-koi"><img class="kartu-koi-logo" src="../assets/logo.png" alt="" width="44" height="44"><b>Jangan lupa kartu koimu</b>
-  <p class="muted" style="margin:6px 0 0">Beli langsung di karavan? Minta QR nota di HP kasir<span id="lapor"></span>. Pesan lewat halaman ini? Tombol nota dan kartu koi muncul di kartu pesananmu setelah kasir menekan Lunas.</p></div>
+  <p class="muted" style="margin:6px 0 0">Minta QR nota di kasir tiap kali beli.</p>
+  <details class="tanya"><summary aria-label="Penjelasan kartu koi">?</summary><p>Pesan lewat halaman ini? Tombol nota dan kartu koi muncul di kartu pesananmu setelah kasir menekan Lunas.<span id="lapor"></span></p></details></div>
 <p class="kaki"><a href="https://instagram.com/tokoteh.tjapduakoi" target="_blank" rel="noopener">@tokoteh.tjapduakoi</a></p>
 </main>
 <div class="bar" id="bar" hidden><div class="in">
@@ -327,6 +335,6 @@ html.ringan #menu>.suasana,html.ringan [data-status] .tahap li::before{animation
 <script src="../kasir/config.js"></script>
 <script src="../assets/sumber.js?v=1" defer></script>
 <script src="../assets/gerak.js?v=6"></script>
-<script src="menu.js?v=20"></script>
+<script src="menu.js?v=21"></script>
 </body>
 </html>

@@ -133,3 +133,5 @@ img.qris{display:block;width:100%;max-width:280px;margin:4px auto 8px;border-rad
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hadiah-panel .lbl{color:var(--ur,#E2BE62)}} /* label terbaca di mode gelap */
 /* efek ubin cocok & menang (efek.js): satu kanvas di atas papan, tidak menghalangi ketukan */
 .mj-efek{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+/* alas polos di belakang jam iPhone (html, karena body::before sudah dipakai latar layar lebar) */
+@media (hover:none) and (pointer:coarse){html::before{content:"";position:fixed;top:0;left:0;right:0;height:max(6px,env(safe-area-inset-top,0px));background:var(--bg);z-index:26;pointer-events:none}}

@@ -254,6 +254,7 @@
   }
   function kartu(e) {
     var D = (e.tumpukan === "kabar" ? I.KABAR : I.TITIPAN)[e.no], k = id("jk-kartu"), milikku = manusia(e.p), tb = null, dalam = el("div", "jk-kartu-dalam jk-" + e.tumpukan);
+    if (!milikku) D = A.kabarLawan(D, nama(e.p));
     dalam.append(el("small", "", (e.tumpukan === "kabar" ? "Kabar Sungai" : "Titipan Pelanggan") + (e.p === aku() ? "" : " untuk " + nama(e.p))), el("b", "", D.judul), el("p", "", D.teks));
     if (milikku) { tb = el("button", "btn sm gold", "Lanjut"); tb.type = "button"; tb.dataset.kl = "kartu"; dalam.append(tb); }
     k.innerHTML = ""; k.append(dalam); k.setAttribute("aria-label", (e.tumpukan === "kabar" ? "Kabar Sungai: " : "Titipan Pelanggan: ") + D.judul); k.classList.add("jk-buka"); R.Bunyi.bagus(); R.umumkan(D.judul + ". " + D.teks); if (tb) tb.focus({ preventScroll: true });

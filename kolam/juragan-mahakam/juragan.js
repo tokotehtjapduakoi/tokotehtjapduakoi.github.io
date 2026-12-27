@@ -318,7 +318,8 @@
   }
   function kartuKabar(e) {
     var K = I.KABAR[e.no], k = el("div", "jm-kabar"), d = el("div", "jm-kabar-dalam"), depan = el("div", "jm-kabar-depan"), blk = el("div", "jm-kabar-balik"), tb = null; blk.innerHTML = ikon("kabar");
-    depan.innerHTML = '<span class="jm-kabar-gambar">' + ikon(IKON_KABAR[e.no]) + "</span>"; depan.append(el("b", "", K.judul), el("p", "", K.teks));
+    depan.innerHTML = '<span class="jm-kabar-gambar">' + ikon(IKON_KABAR[e.no]) + "</span>"; if (!manusia(e.p)) { depan.append(el("small", "jm-kabar-siapa", "Kabar untuk " + nama(e.p))); K = A.kabarLawan(K, nama(e.p)); }
+    depan.append(el("b", "", K.judul), el("p", "", K.teks));
     var milikku = manusia(e.p); if (milikku) { tb = el("button", "btn sm gold", "Lanjut"); tb.type = "button"; depan.append(tb); }
     d.append(blk, depan); k.append(d); k.setAttribute("role", "group"); k.setAttribute("aria-label", "Kabar Sungai: " + K.judul); elPapan.append(k); R.Bunyi.bagus(); if (tb) tb.focus({ preventScroll: true });
     return new Promise(function (selesai) {
