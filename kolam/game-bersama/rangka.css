@@ -140,6 +140,13 @@
   :root:not([data-theme="light"]) body[class*="gm-"]{--kayu:url(meja/kayu-malam.svg);--lampu:rgba(255,176,74,.26);--tepi:rgba(8,3,1,.72)}
   :root:not([data-theme="light"]) body .gm::after{color:#E9D3A6}
 }
+/* Penyusup: siang/malam ikut jalannya permainan, jadi mejanya juga, bukan tema HP */
+@media (min-width:700px) and (min-height:700px){
+  html.py-gelap:root body.gm-penyusup{--kayu:url(meja/kayu-malam.svg);--lampu:rgba(255,176,74,.26);--tepi:rgba(8,3,1,.72)}
+  html.py-terang:root body.gm-penyusup{--kayu:url(meja/kayu-siang.svg);--lampu:rgba(255,241,205,.55);--tepi:rgba(74,36,12,.5);--muted:#2B241C}
+  html.py-gelap:root body .gm::after{color:#E9D3A6}html.py-terang:root body .gm::after{color:#2B160A}
+  body .py-mainan details{background:var(--paper)}
+}
 @media (orientation:landscape) and (min-width:900px) and (min-height:700px){
   body .gm::after{display:none}
   body:is(.gm-congklak,.gm-pasangan) .gm::after{display:block;margin-top:0;color:transparent}

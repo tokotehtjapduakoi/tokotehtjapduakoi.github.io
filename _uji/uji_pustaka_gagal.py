@@ -5,6 +5,7 @@ from playwright.sync_api import sync_playwright
 
 AKAR = pathlib.Path(__file__).resolve().parent.parent
 HALAMAN = ["dompet/", "kasir/", "kasir/cek-barang/", "kasir/cek-barang/pemilik.html", "kolam/admin/", "kolam/", "siaran/"]
+JUDUL = set()
 TEKNIS = ("SUPABASE", "Supabase", "config.js", "PANDUAN", "database")
 
 
@@ -43,7 +44,9 @@ with sync_playwright() as p:
             pesan = g.get_by_role("alertdialog")
             pesan.wait_for(timeout=3000)
             teks = pesan.inner_text()
-            assert "belum termuat" in teks and not any(t in teks for t in TEKNIS), teks
+            assert teks not in JUDUL or u.endswith("pemilik.html"), f"kalimat sama dengan halaman lain: {teks}"  # dua halaman Cek Barang memang berbagi
+            JUDUL.add(teks)
+            assert pesan.locator("svg").count() == 1 and not any(t in teks for t in TEKNIS), teks
             tombol = pesan.get_by_role("button", name="Coba lagi")
             assert tombol.evaluate("e=>e===document.activeElement"), "tombol belum terpilih"
             k = tombol.bounding_box()

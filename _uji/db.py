@@ -84,7 +84,7 @@ class Db:
             nama = "templat_" + uuid.uuid4().hex[:8]
             cls._buat(nama)
             for f in (AKAR / "_uji" / "supabase_tiruan.sql", AKAR / "kolam" / "setup.sql",
-                      AKAR / "kasir" / "setup.sql", AKAR / "booth" / "setup.sql", AKAR / "mahjong" / "setup.sql",
+                      AKAR / "kasir" / "setup.sql", AKAR / "_uji" / "bahan_contoh.sql", AKAR / "booth" / "setup.sql", AKAR / "mahjong" / "setup.sql",
                       AKAR / "kasir" / "cek-barang" / "setup.sql", AKAR / "kasir" / "stok-gelombang-a.sql", AKAR / "kasir" / "stok-gelombang-a2.sql", AKAR / "kasir" / "stok-gelombang-b.sql", AKAR / "kasir" / "stok-gelombang-c.sql", AKAR / "kasir" / "stok-gelombang-e.sql", AKAR / "kasir" / "stok-gelombang-d.sql", AKAR / "kasir" / "stok-gelombang-f.sql", AKAR / "kasir" / "cabang-c1.sql",
                       AKAR / "kolam" / "sambutan.sql", AKAR / "kolam" / "ultah.sql", AKAR / "kolam" / "cap.sql", AKAR / "kolam" / "cap-putaran1.sql",
                       AKAR / "kolam" / "hub-admin.sql", AKAR / "kolam" / "jabatan.sql", AKAR / "kolam" / "keuangan.sql", AKAR / "kolam" / "keuangan-c.sql", AKAR / "kolam" / "keuangan-d.sql", AKAR / "kolam" / "keuangan-e.sql", AKAR / "kolam" / "keuangan-f.sql", AKAR / "kolam" / "keuangan-g.sql", AKAR / "kolam" / "keuangan-h.sql", AKAR / "_uji" / "kenari_tiruan.sql", AKAR / "kolam" / "pantauan-pemilik.sql", AKAR / "kolam" / "sumber.sql",

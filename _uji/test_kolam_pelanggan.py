@@ -166,6 +166,18 @@ def test_corong_dan_biaya_promo_khusus_pemilik(db):
         db.sql("select kk_biaya_promo()", sebagai=admin)
 
 
+def test_anggaran_hanya_lewat_fungsi_pemilik(db):
+    p, m = pemilik(db), db.member("6281400000001")
+    kru, admin = db.user("kasir@x.id", peran="kasir"), aal2(db.user("admin@x.id", peran="admin"))
+    db.sql("select kk_anggaran_promo_set(20000)", sebagai=p)
+    n = int(db.sql("select count(*) from kk_program")[0][0])
+    for siapa in ({"role": "anon"}, m, kru, admin):
+        baca = dict(db.sql("select key, value from kk_program", sebagai=siapa))
+        assert "promo_anggaran_bulan" not in baca
+        assert len(baca) == n - 1 and "gacha_ur_permil" in baca  # aturan lain tetap terbaca
+    assert json.loads(db.sql("select kk_biaya_promo()", sebagai=p)[0][0])["anggaran"] == 20000
+
+
 def test_pengaturan_hanya_kunci_yang_diizinkan(db):
     p = pemilik(db)
     db.sql("select kk_pelanggan_set('kritik_aktif', 1)", sebagai=p)

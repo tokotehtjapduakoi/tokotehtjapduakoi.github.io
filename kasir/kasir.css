@@ -233,6 +233,8 @@ html.besar body{zoom:1.15}
 .nama-antre{font-size:24px;font-weight:800;color:var(--marun);margin-left:8px}
 .spot{border:2px solid var(--marun)}
 .spot-hasil{border-top:1px solid var(--line);padding-top:6px;margin-top:6px}
+.spot-hasil>.cabang-kru{margin-block:8px 14px}
+p a:not(.btn){color:var(--hijau);text-underline-offset:3px}
 .resep-q{margin-top:2px}
 /* keranjang: 6 tombol 44px tidak muat satu baris di HP 360px, jadi boleh turun baris */
 .baris>.qty{flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end}

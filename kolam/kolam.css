@@ -232,6 +232,7 @@ nav.tabs button span,nav.tabs button{text-overflow:ellipsis}
   .reveal{place-items:center}
 }
 .btn{overflow-wrap:break-word}
+@media (max-width:350px){nav.tabs{padding-inline:2px;gap:1px}nav.tabs button{letter-spacing:0}}
 @media (max-width:300px){nav.tabs button{font-size:0;gap:0}.wallet{grid-template-columns:minmax(0,1fr)}.odds{grid-template-columns:minmax(0,1fr)}} /* huruf sangat besar: tab cukup ikon */
 .app{grid-template-columns:minmax(0,1fr)}.app>*,.card>*,.top>*{min-width:0}
 .top h1,.hero h1,.head h1{overflow-wrap:break-word}

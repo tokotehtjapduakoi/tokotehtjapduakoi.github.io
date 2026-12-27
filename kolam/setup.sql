@@ -213,10 +213,12 @@ do $$
 declare t text;
 begin
   -- aturan boleh dibaca siapa saja
-  foreach t in array array['kk_cards','kk_tiers','kk_rewards','kk_skins','kk_program'] loop
+  foreach t in array array['kk_cards','kk_tiers','kk_rewards','kk_skins'] loop
     execute format('drop policy if exists baca on public.%I', t);
     execute format('create policy baca on public.%I for select using (true)', t);
   end loop;
+  drop policy if exists baca on public.kk_program;
+  create policy baca on public.kk_program for select using (key not like '%anggaran%'); -- anggaran: hanya lewat fungsi pemilik
   -- data pribadi: pemilik baris atau staf
   foreach t in array array['kk_inventory','kk_collection','kk_pulls','kk_posts'] loop
     execute format('drop policy if exists baca on public.%I', t);

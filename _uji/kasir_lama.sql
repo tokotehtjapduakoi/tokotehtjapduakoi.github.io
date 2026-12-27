@@ -263,18 +263,18 @@ select v.name, v.unit, v.buy_unit, v.buy_qty, round(v.price::numeric / v.buy_qty
     ('Teh daun', 'g', 'kg', 1000, 0, false),
     ('Air konsentrat', 'ml', 'liter', 1000, 0, false),
     ('Konsentrat teh', 'ml', 'liter', 1000, 0, true),
-    ('SKM Tiga Sapi', 'g', 'kaleng', 490, 13700, false),
-    ('Evaporasi Tiga Sapi', 'g', 'kotak', 500, 14900, false),
-    ('Rich milk Diamond', 'ml', 'kotak 1 L', 1000, 25000, false),
-    ('Gula pasir', 'g', 'kg', 1000, 24000, false),
+    ('SKM Tiga Sapi', 'g', 'kaleng', 490, 14700, false),
+    ('Evaporasi Tiga Sapi', 'g', 'kotak', 500, 15000, false),
+    ('Rich milk Diamond', 'ml', 'kotak 1 L', 1000, 20000, false),
+    ('Gula pasir', 'g', 'kg', 1000, 20000, false),
     ('Gula cair', 'ml', 'liter', 1000, 0, true),
-    ('Milo', 'g', 'pouch', 990, 100700, false),
-    ('Matcha', 'g', 'kaleng', 100, 144045, false),
-    ('Houjicha', 'g', 'kaleng', 100, 92000, false),
-    ('Cup 14 oz set', 'pcs', 'pcs', 1, 1300, false),
-    ('Cup 22 oz set', 'pcs', 'pcs', 1, 1800, false),
-    ('Es batu 14 oz', 'porsi', 'porsi', 1, 300, false),
-    ('Es batu 22 oz', 'porsi', 'porsi', 1, 500, false),
+    ('Milo', 'g', 'pouch', 990, 99000, false),
+    ('Matcha', 'g', 'kaleng', 100, 100000, false),
+    ('Houjicha', 'g', 'kaleng', 100, 90000, false),
+    ('Cup 14 oz set', 'pcs', 'pcs', 1, 1000, false),
+    ('Cup 22 oz set', 'pcs', 'pcs', 1, 1500, false),
+    ('Es batu 14 oz', 'porsi', 'porsi', 1, 200, false),
+    ('Es batu 22 oz', 'porsi', 'porsi', 1, 400, false),
     -- bahan lain dari sheet, belum dipakai resep awal (harga diisi pemilik)
     ('SKM Carnation', 'g', '', 1, 0, false),
     ('SKM Omela', 'g', '', 1, 0, false),
@@ -416,9 +416,9 @@ revoke execute on function public.pos__stock_count_ok(bigint) from public, anon,
 create or replace function public.pos__resep_c() returns table(size text, powder text, name text, qty numeric)
 language sql immutable security definer set search_path = public as $$
   with dasar(powder, name, qty) as (values
-    (null::text, 'Konsentrat teh', 110::numeric), (null, 'SKM Tiga Sapi', 30), (null, 'Evaporasi Tiga Sapi', 30),
-    (null, 'Rich milk Diamond', 24), (null, 'Gula cair', 10),
-    ('milo', 'Milo', 20), ('matcha', 'Matcha', 2), ('houjicha', 'Houjicha', 3))
+    (null::text, 'Konsentrat teh', 100::numeric), (null, 'SKM Tiga Sapi', 30), (null, 'Evaporasi Tiga Sapi', 20),
+    (null, 'Rich milk Diamond', 21), (null, 'Gula cair', 15),
+    ('milo', 'Milo', 10), ('matcha', 'Matcha', 5), ('houjicha', 'Houjicha', 4))
   select '14', powder, name, qty from dasar
   union all select '14', null, 'Cup 14 oz set', 1
   union all select '14', null, 'Es batu 14 oz', 1
@@ -1812,7 +1812,7 @@ begin
   return jsonb_build_object('id', v_id, 'level', pos__stock_level(p_ingredient));
 end $$;
 
--- Produksi bahan olahan: mis. 800 g teh daun + 19.000 ml air -> 16.000 ml konsentrat.
+-- Produksi bahan olahan: mis. teh daun + air -> konsentrat.
 -- p_inputs: [{ingredient_id, qty}] (qty positif, satuan dasar). Biaya hasil = jumlah harga bahan mentah.
 create or replace function public.pos_stock_produce(p_output bigint, p_output_qty numeric, p_inputs jsonb, p_note text)
 returns jsonb language plpgsql security definer set search_path = public as $$
