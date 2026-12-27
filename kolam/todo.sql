@@ -18,13 +18,11 @@ create unique index if not exists kk_todo_tidak_kembar on public.kk_todo(jenis, 
 alter table public.kk_todo enable row level security;
 revoke all on table public.kk_todo from public, anon, authenticated, service_role;
 
--- Sengaja tidak memakai kk_owner_mfa(): fungsi itu juga meloloskan admin untuk modul yang dicentang.
+-- Sengaja tidak memakai kk_owner_mfa(): fungsi itu juga meloloskan admin untuk modul yang dicentang. kk__pemilik_mfa() hanya pemilik.
 create or replace function public.kk__todo_jaga() returns void
 language plpgsql stable security definer set search_path = public as $$
 begin
-  if not exists (select 1 from kk_staff where user_id = auth.uid() and role = 'pemilik') or not kk__kuat() then
-    raise exception 'Khusus pemilik';
-  end if;
+  if not kk__pemilik_mfa() then raise exception 'Khusus pemilik'; end if;
 end $$;
 
 -- Menambah satu baris. Tidak bisa dipanggil dari website; dipakai kk_todo_simpan dan jalur titipan lewat koneksi database.

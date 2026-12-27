@@ -69,6 +69,10 @@ def test_sesi_google_pemilik_yang_tercatat_boleh(db):
     gagal(db, "select kk_todo_daftar()", p, "Khusus pemilik")
     db.sql(f"insert into kk_sesi_pemilik(session_id, user_id) values ('{s}', '{p['sub']}')")
     assert daftar(db, p) == []
+    # Google admin dibatalkan: sesi Google tertutup, sandi + kode tetap membuka
+    db._psql(db.nama, (AKAR / "kolam" / "batal-admin-google.sql").read_text(encoding="utf-8"))
+    gagal(db, "select kk_todo_daftar()", p, "Khusus pemilik")
+    assert daftar(db, aal2(p)) == []
 
 
 def test_tambah_ubah_selesai_buang_kembalikan(db, bos):
