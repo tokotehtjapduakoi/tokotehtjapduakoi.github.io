@@ -21,6 +21,8 @@ const T=en?{tunggu:"Your photo is on its way",tungguIsi:"Just taken? The booth i
   disalin:"Tautan disalin",sampai:"Tersedia sampai",gerak:"Foto bergerak",judul:"Kenangan kalian",notaJudul:"Simpan foto kalian",notaVideo:"Simpan video kalian",brsFoto:"Foto",brsVideo:"Video",sampaiTgl:"sampai",ke:"Lihat website toko",hidup:"Foto kalian bergerak",fotonya:"Fotonya",rekam:"Rekam & bagikan",merekam:n=>`Merekam… ${n}`,rekamOk:"Tersimpan. Posting dan tag @tokoteh.tjapduakoi",rekamGagal:"HP ini belum bisa merekam. Unduh video geraknya saja.",
   emJudul:"Kirim ke email kalian",emIsi:"Jaga-jaga kalau halaman ini hilang. Alamatnya cuma dipakai buat kirim foto ini.",emLampir:"Terkirim, berkas fotonya ikut terlampir. Cek kotak masuk, kalau belum ada lihat folder spam.",emAlamat:"Alamat email",emKirim:"Kirim",emTebak:"Maksudnya",emSalah:"Alamat emailnya belum lengkap. Contoh: nama@gmail.com",emJalan:"Fotonya lagi dikirim, bisa sampai 1 menit. Halamannya jangan ditutup dulu ya.",emRagu:"Fotonya mungkin sudah terkirim, tapi kabarnya belum sampai ke HP ini. Cek kotak masuk dan folder spam 2 menit lagi. Kalau belum ada, baru kirim ulang.",emOk:"Terkirim. Cek kotak masuk, kalau belum ada lihat folder spam.",emBatas:"Foto ini sudah tidak bisa dikirim ke email. Unduh fotonya di sini saja.",emGagal:"Belum terkirim. Cek sinyal, lalu coba lagi.",
   judulRekam:"Kenangan di Tjap Dua Koi",fotoHabis:"Fotonya sudah dihapus otomatis. Video geraknya masih tersimpan sampai",privasi:"Lewat tanggal itu berkasnya dihapus. Siapa pun yang punya tautan ini bisa membukanya, jadi bagikan ke orang yang kalian percaya."};
+Object.assign(T,en?{gfJudul:"Your photos, taking turns",gfSatu:"Your pose, on repeat",gfTunggu:"Getting your GIF ready",gfSimpan:"Save GIF",gfVideo:"Save as video",gfMerekam:"Making the video",gfSiap:"Ready, tap once more",gfOk:"Saved. For Instagram Story, use the video.",gfGagal:"This phone couldn't make it. Your photo above is still safe."}
+ :{gfJudul:"Foto kalian gantian tampil",gfSatu:"Gaya kalian, diulang terus",gfTunggu:"GIF kalian lagi disiapkan",gfSimpan:"Simpan GIF",gfVideo:"Simpan jadi video",gfMerekam:"Videonya lagi dibuat",gfSiap:"Siap, ketuk sekali lagi",gfOk:"Tersimpan. Buat Story Instagram, pakai yang video.",gfGagal:"HP ini belum bisa membuatnya. Foto kalian di atas tetap aman."});
 if(en)document.documentElement.lang="en";
 
 const kosong=(judul,isi,ulang)=>{$("app").innerHTML=`<div class="kosong"><img class="adegan" src="../../assets/adegan/kenangan.svg" alt="" width="780" height="440"><h1>${esc(judul)}</h1>${isi?`<p>${esc(isi)}</p>`:""}
@@ -61,6 +63,24 @@ function formEmail(token,sb){
     catch(err){info.textContent=T.emGagal}
     finally{kirim.disabled=false}};
   return f}
+
+/* GIF dari cetakan kecil yang dititipkan booth di dalam fotonya (../gif.js). Foto lama atau GIF dimatikan pemilik: bagian ini tidak muncul. */
+let gif=null; // satu kali per kenangan; tampil() bisa menyusun ulang halaman
+function siapkanGif(alamat,nama){
+  if(!gif||gif.alamat!==alamat){gif={alamat,el:null};const ini=gif;
+    ini.janji=fetch(alamat,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("foto "+r.status);return r.arrayBuffer()}).then(async a=>{const isi=BoothGif.petik(new Uint8Array(a));if(!isi)return;
+      const satu=isi.jeda<40,bisa=!!window.StrukHidup&&(typeof VideoEncoder!=="undefined"||BoothHidup.bisaRekam()),s=document.createElement("section");s.className="gif";s.setAttribute("aria-labelledby","gif-judul");ini.el=s;
+      s.innerHTML=`<h2 id="gif-judul">${esc(satu?T.gfSatu:T.gfJudul)}</h2><figure class="foto"><img alt="${esc(satu?T.gfSatu:T.gfJudul)}"></figure>
+        <div class="aksi"><button class="btn lebar" disabled>${esc(T.gfTunggu)}</button>${bisa?`<button class="btn ghost lebar">${esc(T.gfVideo)}</button>`:""}</div><p class="catatan" role="status" aria-live="polite"></p>`;
+      const im=s.querySelector("img"),[bs,bv]=s.querySelectorAll("button"),info=s.querySelector(".catatan");im.src=URL.createObjectURL(isi.gambar[0]);pasangGif();
+      const simpan=async(b,blob,asal)=>{try{await BoothHidup.bagikan(blob,nama+(b===bs?"-gif":"-gerak"));b.textContent=asal;info.textContent=T.gfOk;G.centang()}
+        catch(e){if(e&&e.name==="NotAllowedError")b.textContent=T.gfSiap;else{b.textContent=asal;if(!(e&&e.name==="AbortError")){console.error(e);info.textContent=T.gfGagal}}}};
+      let vid=null;if(bv)bv.onclick=async()=>{G.getar("ketuk");if(!vid){bv.disabled=true;bv.textContent=T.gfMerekam;try{vid=await BoothGif.video(isi,p=>{bv.textContent=`${T.gfMerekam} ${Math.round(p*100)}%`})}catch(e){console.error(e);bv.remove();info.textContent=T.gfGagal;return}bv.disabled=false}await simpan(bv,vid,T.gfVideo)};
+      try{const b=await BoothGif.buat(isi);im.src=URL.createObjectURL(b);bs.textContent=T.gfSimpan;bs.disabled=false;bs.onclick=()=>{G.getar("ketuk");simpan(bs,b,T.gfSimpan)}}
+      catch(e){console.error(e);bs.remove();info.textContent=T.gfGagal}
+    }).catch(e=>{console.warn("GIF:",e);if(gif===ini)gif=null})}
+  pasangGif()}
+function pasangGif(){const n=document.querySelector(".nota");if(gif&&gif.el&&n&&gif.el.nextElementSibling!==n)n.before(gif.el)}
 
 function tampil(m,token,sb,macam){
   const story=macam==="story"; // undefined = bentuk video belum diketahui
@@ -104,6 +124,7 @@ function tampil(m,token,sb,macam){
   if(lamaVid&&$("vid")){const b=$("vid");lamaVid.className=b.className;lamaVid.style.cssText=b.style.cssText;b.replaceWith(lamaVid);lamaVid.play().catch(()=>{})} // dipindah = berhenti, jadi diputar lagi
   if(!macam&&$("img")){const im=$("img");let n=0;im.addEventListener("load",()=>{const d=document.querySelector("#foto-diam img");if(d&&d.complete&&!d.naturalWidth)d.src=foto});im.addEventListener("error",()=>{if(n<2)return setTimeout(()=>{im.src=foto},[1200,3500][n++]); // sinyal putus sebentar: coba lagi sendiri
     if($("foto-ulang")||!im.isConnected)return;const p=document.createElement("p");p.className="catatan";p.setAttribute("role","status");p.innerHTML=`${esc(T.fotoGagal)} <button type="button" class="btn ghost" id="foto-ulang">${esc(T.cobaLagi)}</button>`;im.closest("figure").before(p);$("foto-ulang").onclick=muat})}
+  if(fotoAda&&window.BoothGif)siapkanGif(foto,nama);
   G.layar($("app"));
   // Bentuk video dan foto baru diketahui setelah dimuat: susun ulang sekali sesuai macamnya.
   if(video&&H&&!macam){const v=$("vid"),im=$("img");let sudah=false;const cek=()=>{if(sudah||!v.videoWidth||(im&&!im.naturalWidth)||!v.isConnected)return;const x=H.macam(m.layout,v.videoWidth,v.videoHeight,im?im.naturalWidth:0,im?im.naturalHeight:0);sudah=true;if(x==="slot")v.style.opacity="";else tampil(m,token,sb,x)};

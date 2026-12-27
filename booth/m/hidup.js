@@ -60,13 +60,13 @@ async function rekam(o){
   (function loop(){if(!jalan)return;const t=performance.now()-mulai;gambar(t);if(o.kemajuan)o.kemajuan(Math.max(0,Math.ceil((lama-t)/1000)));
     if(t>=lama){jalan=false;rec.stop();return}requestAnimationFrame(loop)})();
   rec.start(500);await selesai;video.pause();s.getTracks().forEach(t=>t.stop());
-  return new Blob(potong,{type:mime.split(";")[0]});
+  const jadi=new Blob(potong,{type:mime.split(";")[0]});if(jadi.size<1000)/* rekaman pertama di Edge bisa 0 byte tanpa galat */throw new Error("video kosong");return jadi;
 }
 // Gambar diam 9:16 dari video Story, diambil saat cetakannya utuh (±1,6 detik sebelum akhir).
 async function gambarStory(blob){const u=URL.createObjectURL(blob);try{const v=await muatVideo(u);v.pause();await new Promise((ok,no)=>{v.onseeked=ok;v.onerror=no;v.currentTime=Math.max(0,v.duration-1.6)});
   const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error("gambar")),"image/jpeg",.92))}finally{URL.revokeObjectURL(u)}}
 // Bagikan berkas (lembar share HP: IG, TikTok, WA); tidak bisa = unduh.
-async function bagikan(blob,nama){const ext=blob.type.includes("jpeg")?"jpg":blob.type.includes("mp4")?"mp4":"webm",f=new File([blob],nama+"."+ext,{type:blob.type});
+async function bagikan(blob,nama){const ext=blob.type.includes("jpeg")?"jpg":blob.type.includes("gif")?"gif":blob.type.includes("mp4")?"mp4":"webm",f=new File([blob],nama+"."+ext,{type:blob.type});
   if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return "bagikan"}
   const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(u),60000);return "unduh"}
