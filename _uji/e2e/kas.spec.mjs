@@ -32,6 +32,7 @@ test("ketukan tab tidak hilang saat baris tab digambar ulang di tengah tekan", (
   await page.getByRole("heading", { name: "Kas", exact: true }).waitFor({ timeout: 5000 });
   assert.equal(await tombolLama.evaluate((b) => b.isConnected && b.getAttribute("aria-current")), "page", "tombol lama dipakai terus");
   await tab(page, "Jual").click();
+  await page.locator('#tab [data-tab="jual"][aria-current="page"]').waitFor(); // pindah tab menunggu bilah tersegarkan dulu
   assert.equal(await tombolLama.evaluate((b) => b.hasAttribute("aria-current")), false);
   await context.close();
 }));
