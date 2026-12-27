@@ -743,3 +743,7 @@ details.tanya{min-width:0}details.tanya:not(.grup)>summary{min-height:44px;gap:1
 /* tanpa kalimat: "?" duduk di ujung kanan judulnya */
 .card>.tanya.polos{margin:-50px 0 -6px;pointer-events:none}details.tanya.polos:not(.grup)>summary{width:44px;margin-left:auto;justify-content:flex-end;pointer-events:auto}.card>:is(h2,h3):has(+.tanya.polos){padding-right:44px;min-height:32px;display:flex;align-items:center}.tanya.polos>div{pointer-events:auto}
 .stok-baris.nota-baris b{font-size:18px;line-height:1.25}.stok-baris.nota-baris b .small{display:block;font-weight:500}
+/* Gambar penjelas: kecil di samping kalimat, besar saat "?" dibuka. */
+.tanya>summary>span:has(img){display:flex;align-items:center;gap:12px}.tanya>summary img{flex:none;width:96px;height:auto}.tanya[open]>summary img{display:none}
+.tanya .adegan{display:block;width:100%;height:auto;border-radius:10px}.langkah{list-style:none;margin:8px 0 6px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-weight:600;line-height:1.3}.tanya>div>p{margin:0;color:var(--muted)}
+.kosong-gambar{display:grid;justify-items:center;gap:6px;padding:6px 0 10px;text-align:center}.kosong-gambar img{width:min(252px,70%);height:auto}

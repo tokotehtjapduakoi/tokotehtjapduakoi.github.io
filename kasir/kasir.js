@@ -1558,10 +1558,10 @@ function vFotoBooth(){const d=BF.data;
 const vUltahBooth=()=>window.KasirUltah&&daring()?`<section class="card" id="ultah-booth"><div class="head"><div><h2>Voucher ulang tahun</h2></div><button type="button" class="btn sm" id="ul-buka">Cek kode</button></div></section>`:"";
 function vBooth(){const d=BT.data,tunggu=btTunggu(),sudah=(d||[]).filter(x=>x.status!=="menunggu");
   const kepala=vUltahBooth()+`<section class="card" id="booth"><div class="head"><h2>Booth · menunggu (${d?tunggu.length:"…"})</h2><span><button type="button" class="btn sm ghost" id="bt-segar">Muat ulang</button> <button type="button" class="btn sm ghost" id="bt-kembali">← Kembali</button></span></div>
-    ${tanya(`Cek uangnya sudah masuk dulu, jangan percaya foto.`,`Cocokkan nominal dan jam dengan uang masuk di aplikasi bank atau QRIS toko, karena foto bukti bisa diedit orang. Bukti baru muncul sendiri dan berbunyi.`)}
+    ${tunggu.length?tanya(`<img src="../assets/adegan/bukti-kecil.svg?v=1" width="96" height="80" alt="">Cek uangnya sudah masuk dulu, jangan percaya foto.`,`<img class="adegan" src="../assets/adegan/bukti.svg?v=1" width="780" height="400" alt=""><ol class="langkah"><li>Foto bisa diedit</li><li>Cek uang masuk</li><li>Sama? Terima</li></ol><p>Cocokkan nominal dan jam di aplikasi bank atau QRIS toko.</p>`):""}
     ${BT.galat?`<p class="err" role="alert">${esc(BT.galat)}</p>`:""}`;
   if(!d)return kepala+(BT.galat?"":daring()?kerangka(2):kabar("lampion","Cek bukti booth butuh internet.","Coba lagi saat sinyal kembali."))+`</section>`+vFotoBooth();
-  return kepala+(tunggu.length?`<ul class="bukti-list">${tunggu.map(vBukti).join("")}</ul>`:kabar("nota","Tidak ada bukti yang menunggu."))+`</section>
+  return kepala+(tunggu.length?`<ul class="bukti-list">${tunggu.map(vBukti).join("")}</ul>`:`<div class="kosong-gambar"><img src="../assets/adegan/bukti-kosong.svg?v=1" width="252" height="150" alt=""><p class="kabar-judul">Tidak ada bukti yang menunggu.</p></div>`)+`</section>
     ${sudah.length?`<section class="card"><h2>24 jam terakhir</h2>${sudah.map(x=>`<div class="baris"><div>${rp(x.amount)} · ${x.ipad?"iPad "+esc(x.code||""):esc(x.nickname||"Member")}
       <div class="small muted">${esc(waktuTgl(x.decided_at))} oleh ${esc(x.by_name||"-")}${x.note?` · ${esc(x.note)}`:""}</div></div>
       <span class="lencana ${x.status==="ditolak"?"merah":"hijau"}">${x.status==="ditolak"?"ditolak":"diterima"}</span></div>`).join("")}</section>`:""}`+vFotoBooth()}

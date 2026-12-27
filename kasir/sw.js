@@ -5,7 +5,7 @@
    - Lainnya (Supabase *.supabase.co, API di luar folder kasir/): tidak disentuh, selalu lewat jaringan.
    Ganti CACHE (kasir-v2, ...) bila daftar INTI berubah atau cache lama perlu dibuang. */
 const CACHE="kasir-v106";
-const INTI=["./","kasir.css","config.js","kode.js","cetak.js","foto.js","antrean.js","email-cepat.js","kasir.js","ultah.js","../kolam/mfa.js","stok.js","pemilik.js","printer2.js","layar.js","tampilan.js","layar-pelanggan.html","layar-pelanggan.js","manifest.webmanifest","ikon.svg","ikon-180.png","ikon-192.png","nota-logo.png","qr-karavan.png",
+const INTI=["./","kasir.css","config.js","kode.js","cetak.js","foto.js","antrean.js","email-cepat.js","kasir.js","ultah.js","../kolam/mfa.js","stok.js","pemilik.js","printer2.js","layar.js","tampilan.js","layar-pelanggan.html","layar-pelanggan.js","manifest.webmanifest","ikon.svg","ikon-180.png","ikon-192.png","nota-logo.png","../assets/adegan/bukti.svg?v=1","../assets/adegan/bukti-kecil.svg?v=1","../assets/adegan/bukti-kosong.svg?v=1","qr-karavan.png",
   "../kolam/vendor/supabase-2.45.4.js","../kolam/vendor/qrcode-generator-1.4.4.js","../favicon.ico","../anti-bingkai.js","../booth/cetak.js","../booth/r2.js"];
 const LINGKUP=new URL("./",self.registration.scope);
 const VENDOR=new URL("../kolam/vendor/",LINGKUP).pathname;
