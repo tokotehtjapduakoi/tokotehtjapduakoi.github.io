@@ -16,7 +16,7 @@ grant anon, authenticated, service_role to authenticator;
 -- default. Ditiru di sini supaya uji menangkap revoke/policy yang kurang.
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
-alter default privileges in schema public grant all on functions to anon, authenticated; -- seperti server asli: service_role hanya lewat grant tertulis
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
 grant usage on schema public to anon, authenticated, service_role;
 
 create schema if not exists extensions;
