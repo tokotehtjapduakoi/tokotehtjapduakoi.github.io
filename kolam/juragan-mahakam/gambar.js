@@ -90,5 +90,11 @@
   var MATA = { 1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [0, 2], [2, 0], [2, 2]], 5: [[0, 0], [0, 2], [1, 1], [2, 0], [2, 2]], 6: [[0, 0], [0, 2], [1, 0], [1, 2], [2, 0], [2, 2]] };
   function dadu(n) { return '<svg class="jm-dadu" viewBox="0 0 40 40" aria-hidden="true"><rect x="1.500" y="1.500" width="37" height="37" rx="9" fill="#FFFDF7" stroke="#1F2A25" stroke-width="2.500"/>' + (MATA[n] || []).map(function (c) { return '<circle cx="' + (10.500 + c[1] * 9.500) + '" cy="' + (10.500 + c[0] * 9.500) + '" r="3.700" fill="' + (n === 1 ? "#B3262E" : "#1F2A25") + '"/>'; }).join("") + "</svg>"; }
 
-  g.JuraganGambar = { ikon: ikon, di: di, titik: TITIK, letak: letak, papan: papan, lampionKawasan: lampionKawasan, lapak: lapak, perahu: perahu, dadu: dadu };
+  // Kabar ditulis untuk penerimanya ("Namamu keluar"). Di layar orang lain: "Nama Lampion keluar". Kata yang memang berakhiran -mu (tamu) dibiarkan.
+  function kabarLawan(K, siapa) {
+    var ubah = function (t) { return t.replace(/\b(?:(kamu)|(?!tamu\b|temu\b|ketemu\b|jamu\b|ilmu\b)([a-z]+)mu)\b/gi, function (_, kamu, kata) { return kamu ? siapa : kata + " " + siapa; }); };
+    return Object.assign({}, K, { judul: ubah(K.judul), teks: ubah(K.teks) });
+  }
+
+  g.JuraganGambar = { ikon: ikon, kabarLawan: kabarLawan, di: di, titik: TITIK, letak: letak, papan: papan, lampionKawasan: lampionKawasan, lapak: lapak, perahu: perahu, dadu: dadu };
 })(window);

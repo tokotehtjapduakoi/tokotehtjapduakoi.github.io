@@ -228,14 +228,14 @@ function showReveal(){if(!queue.length){render();scrollTo(0,0); // Kartu Tjap & 
   const c=queue.shift();const isNew=!S._seen||!S._seen.includes(c.id);S._seen=[...(S._seen||[]),c.id];
   const ov=document.createElement("div");ov.className="reveal r-"+c.t;ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Hasil tarikan");
   const terakhir=!queue.length,koiBaru=everLama&&c.id!=="tjap"&&!everLama.has(c.id);
-  ov.innerHTML=`<div class="sinar-rv el-${c.el||(c.id==="tjap"?"tjap":"biasa")}" aria-hidden="true"></div><div class="gelombang-rv" aria-hidden="true"></div><div class="rv"><p class="small" style="opacity:.8">Ketuk kartu untuk membuka · sisa ${queue.length}</p>${queue.length>=3?`<button type="button" class="btn ghost semua" style="color:#fff;border-color:#fff;background:transparent">Buka semua (${queue.length+1} kartu)</button>`:""}
+  ov.innerHTML=`<div class="sinar-rv el-${c.el||(c.id==="tjap"?"tjap":"biasa")}" aria-hidden="true"></div><div class="gelombang-rv" aria-hidden="true"></div><div class="gulir-rv"><div class="rv"><p class="small" style="opacity:.8">Ketuk kartu untuk membuka · sisa ${queue.length}</p>${queue.length>=3?`<button type="button" class="btn ghost semua" style="color:#fff;border-color:#fff;background:transparent">Buka semua (${queue.length+1} kartu)</button>`:""}
    <div class="flip" tabindex="0"><div class="riak-bocor rb-${c.t}" aria-hidden="true"><i></i><i></i><i></i></div><div class="in"><div class="face back"><svg viewBox="0 0 300 400" width="100%" height="100%"><rect width="300" height="400" fill="#0e4d32"/><circle cx="150" cy="200" r="90" fill="none" stroke="#b58a3c" stroke-width="6"/>${koi(150,175,120,0,{v:"tancho"},"bk1")}${koi(150,228,120,180,{v:"kohaku"},"bk2")}<text x="150" y="350" text-anchor="middle" font-family="Georgia,serif" font-size="20" letter-spacing="6" fill="#b58a3c">TJAP DUA KOI</text></svg></div>
    <div class="face front glow-${c.t}">${cardHTML(c)}${c.t!=="R"?'<span class="holo" aria-hidden="true"></span>':""}</div></div></div>
    <div class="rl ${c.t}" hidden>${c.t==="R"?"RARE":c.t==="SR"?"SUPER RARE":"ULTRA RARE"}</div>
    <p class="nmx" hidden><b>${c.nm}</b> · +${RULE.pts[c.t]} poin<br><span style="opacity:.75;font-size:13px">${koiBaru?"Koi BARU di koleksimu!":"Sudah masuk ke kolam"}</span></p>
    ${terakhir?`<div class="akhir-rv" hidden>${meterPoin()}${albumKoleksi()}</div>`:""}
    <button class="btn gold" hidden>${queue.length?"Tarik berikutnya":"Selesai"}</button>
-   <button type="button" class="btn ghost shr" style="color:#fff;border-color:#fff;background:transparent" hidden>Bagikan ke Story</button></div>`;
+   <button type="button" class="btn ghost shr" style="color:#fff;border-color:#fff;background:transparent" hidden>Bagikan ke Story</button></div></div>`;
   latarWaktu(ov);ov.insertAdjacentHTML("beforeend",tombolBisu());
   document.body.append(ov);ikatBisu(ov);holo(ov);const f=ov.querySelector(".flip"),b=ov.querySelector("button.gold"),sh=ov.querySelector(".shr");sh.onclick=()=>shareCard(c,sh);
   const sm=ov.querySelector(".semua");if(sm)sm.onclick=()=>{const semua=[c,...queue];queue=[];ov.remove();showRingkas(semua)};
@@ -243,7 +243,7 @@ function showReveal(){if(!queue.length){render();scrollTo(0,0); // Kartu Tjap & 
     BUNYI.main(c.t==="R"?"kring":"lonceng");latarElemen(ov,c);
     if(c.t!=="R"&&!PENTAS.ringan){f.insertAdjacentHTML("beforeend",'<span class="lampion-naik" aria-hidden="true"><i></i></span>');}   // 8. lampion membawa kartu langka lalu meletus
     if(c.t==="UR")setTimeout(()=>pentasUR(c),900);
-    setTimeout(()=>{ov.querySelector(".rl").hidden=false;ov.querySelector(".nmx").hidden=false;b.hidden=false;sh.hidden=false;const ak=ov.querySelector(".akhir-rv");if(ak)ak.hidden=false;b.focus();
+    setTimeout(()=>{ov.querySelector(".rl").hidden=false;ov.querySelector(".nmx").hidden=false;b.hidden=false;sh.hidden=false;const ak=ov.querySelector(".akhir-rv");if(ak)ak.hidden=false;b.focus({preventScroll:true});
       if(c.t!=="R")G.gembira(f,{bintang:true,n:c.t==="UR"?30:18,jarak:c.t==="UR"?150:90,warna:c.t==="UR"?["#ffd77a","#fff3c4","#C9A24B","#ffffff"]:["#ff9aa8","#ffd1d8","#ffffff"]})},650)};
   f.addEventListener("click",open);f.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}});
   // Kartu lama langsung tidak bisa disentuh & bukan dialog lagi (pudar di belakang); kartu berikutnya langsung tampil di atasnya.
