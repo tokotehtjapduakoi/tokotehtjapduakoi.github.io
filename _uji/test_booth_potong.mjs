@@ -34,7 +34,7 @@ test('booth: tamu 4R ditanya utuh atau dipotong, server tetap menerima paket yan
   assert.equal(ke('4r'), 'bentuk'); assert.equal(ke('pt'), 'bentuk'); assert.equal(ke('st'), 'arah'); assert.equal(ke('struk'), 'arah')
 })
 test('daftar struk memakai nomor versi yang sama dengan mesinnya (peramban menyimpan berkas 10 menit; daftar lama + mesin baru = frame gagal dimuat)', () => {
-  const v = baca('booth/index.html').match(/struk-bingkai\.js\?v=(\d+)/)[1]; assert.ok(baca('booth/struk-bingkai.js').includes(`fetch("struk/daftar.json?v=${v}")`), `daftar.json?v=${v}`)
+  const v = baca('booth/index.html').match(/struk-bingkai\.js\?v=(\d+)/)[1]; assert.ok(baca('booth/struk-bingkai.js').includes(`fetch("struk/daftar.json?v=${v}")`), `daftar.json?v=${v}`); assert.match(baca('booth/struk-bingkai.js'), /\.webp",\{cache:"no-cache"\}/, 'gambar bingkai selalu dicek ke server')
 })
 test('laju kirim ke printer: bawaan tetap menunggu balasan; hanya halaman uji yang boleh tanpa balasan', async () => {
   createRequire(import.meta.url)('../booth/cetak.js'); const C = globalThis.BoothCetak, D = Uint8Array.from({ length: 700 }, (_, i) => i & 255)

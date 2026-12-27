@@ -21,7 +21,8 @@ for(const j of ["cat","mah","oli","adm","omb","ter"])DESAIN[j+8]=[DESAIN[j+1][0]
 const PANJANG="p",kini=j=>PANJANG&&!/\d$/.test(j)?j+DESAIN[j][2]:j;
 const SEMUA=Object.keys(DESAIN),URUT=SEMUA.filter(j=>!ultah(j));let D=null,janji=null;const gambar={};
 const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json?v=19").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>D=d).catch(e=>{janji=null;throw e}));
-const muatGambar=n=>gambar[n]||(gambar[n]=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>{delete gambar[n];no(new Error("Gambar struk gagal dimuat"))};i.src="struk/"+n+".webp"}));
+// no-cache: gambar sisa 10 menit di peramban + letak QR baru = QR rusak. Jangan pakai ?v= di gambar: muatan pertama gagal di Edge.
+const muatGambar=n=>gambar[n]||(gambar[n]=fetch("struk/"+n+".webp",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(b);i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no(0)};i.src=u})).catch(()=>{delete gambar[n];throw new Error("Gambar struk gagal dimuat")}));
 /* mm = kertas: 58/80 = struk; "4r" = lembar 10x15 utuh, "st" = strip 5x15 (dicetak kembar dua di satu lembar 10x15), "pt" = lembar 10x15 yang dipotong jadi 2-4 kartu. Kertas foto hanya punya gambar berwarna. */
 const FOTO=["4r","st","pt"],kunci=(j,arah,mm)=>`${j}-${arah==="h"?"h":"v"}-${FOTO.includes(mm)?mm:(mm===58?58:80)+PANJANG}`;
 const contoh=(j,arah,mm,ukuran="besar")=>`${kini(j)}-${arah==="h"?"h":"v"}${FOTO.includes(mm)?"-"+mm:PANJANG&&"-30"}-${ukuran}`; // gambar kecil untuk layar pilih
