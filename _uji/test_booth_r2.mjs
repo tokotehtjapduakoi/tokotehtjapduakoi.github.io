@@ -117,4 +117,6 @@ test('TV: item R2 ditandai photo_sig r2 supaya TV minta URL ke r2-sign', async (
   const [tv] = await sebagai(null, 'select public.booth_tv(null) t')
   const x = tv.t.items.find((i) => i.photo_path === p)
   assert.equal(x?.photo_sig, 'r2')
+  const [srv] = await server('select public.booth_tv(null) t') // r2-sign memanggilnya dengan kunci server
+  assert.ok(srv.t.items.some((i) => i.photo_path === p))
 })

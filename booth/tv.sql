@@ -52,3 +52,4 @@ $$;
 revoke all on function public.booth_izin(uuid,boolean,boolean), public.booth_izin_tamu(text,boolean,boolean), public.booth_tv(timestamptz) from public, anon, authenticated;
 grant execute on function public.booth_izin(uuid,boolean,boolean) to authenticated;
 grant execute on function public.booth_izin_tamu(text,boolean,boolean), public.booth_tv(timestamptz) to anon, authenticated;
+grant execute on function public.booth_tv(timestamptz) to service_role; -- r2-sign mencari alamat foto R2 untuk TV
