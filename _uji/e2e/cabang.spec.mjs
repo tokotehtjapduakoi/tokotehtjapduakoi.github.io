@@ -11,7 +11,15 @@ import { bukaHalaman, chromium, jalankanServer, masuk, rpcSebagai, siapkanDb, tu
 const LAYAR = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "layar");
 mkdirSync(LAYAR, { recursive: true });
 const tab = (page, nama) => page.locator("#tab").getByRole("button", { name: nama, exact: true });
-const seksi = (page, nama) => page.getByRole("group", { name: "Bagian pengaturan" }).getByRole("button", { name: nama, exact: true });
+const SEKSI = { Cabang: "cabang", Perangkat: "perangkat", Karyawan: "karyawan" };
+// Ketuk tab Atur (pulang ke halaman depannya), lalu pilih bagian. orang = langsung ke Jabatan dan nomor HP satu orang.
+const seksi = (page, nama, orang) => ({ click: async () => {
+  await tab(page, "Atur").click();
+  await page.locator(`[data-seksi="${SEKSI[nama]}"]`).click();
+  if (!orang) return;
+  await page.locator("#staf-daftar [data-orang]", { hasText: orang }).click();
+  await page.getByRole("button", { name: /^Jabatan dan nomor HP/ }).click();
+} });
 const toast = (page, teks) => tungguHalaman(page, t => document.querySelector("#toast").textContent === t, teks);
 async function potret(page, nama) {
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -47,8 +55,8 @@ test("cabang: satu cabang tanpa perubahan, tambah cabang tutup, pindah HP, centa
     await seksi(page, "Perangkat").click();
     await page.getByRole("button", { name: /^Cabut perangkat HP Ocha/ }).waitFor();
     assert.equal(await page.locator("select[id^='hc-']").count(), 0);
-    await seksi(page, "Staf").click();
-    await page.locator("#staf-daftar", { hasText: "Ocha" }).waitFor();
+    await seksi(page, "Karyawan", "Ocha").click();
+    await page.locator("[data-kartu-orang]").waitFor();
     assert.equal(await page.locator(".cabang-kru").count(), 0);
     await tab(page, "Setujui").click();
     await page.getByRole("button", { name: "Setujui perangkat HP Budi" }).waitFor();
@@ -87,15 +95,15 @@ test("cabang: satu cabang tanpa perubahan, tambah cabang tutup, pindah HP, centa
 
     // centang cabang Ocha; Budi dibiarkan untuk peringatan
     await tab(page, "Atur").click();
-    await seksi(page, "Staf").click();
-    const ocha = page.locator("[data-orang]", { hasText: "Ocha" });
+    await seksi(page, "Karyawan", "Ocha").click();
+    const ocha = page.locator("[data-kartu-orang]");
     await ocha.getByText(/Belum dicentang/).waitFor();
     await ocha.getByLabel(/Caravan Taman Samarendah/).check();
     await ocha.getByRole("button", { name: "Simpan cabang" }).click();
     await toast(page, "Cabang kru disimpan.");
     const kc = (await sql.query("select c.cabang_id from kk_staff_cabang c join kk_staff s using (user_id) where s.name = 'Ocha'")).rows;
     assert.deepEqual(kc.map(r => r.cabang_id), [Number(id2)]);
-    await page.locator("[data-orang]", { hasText: "Ocha" }).getByText(/Belum dicentang/).waitFor({ state: "detached" });
+    await ocha.getByText(/Belum dicentang/).waitFor({ state: "detached" });
     await potret(page, "cabang-staf");
 
     // buka cabang 2: ketuk pertama memperingatkan (Budi belum dicentang), ketuk kedua membuka

@@ -74,6 +74,7 @@ test("pemilik mencatat gaji sebulan lalu menandai dibayar", { timeout: 120000 },
     await saklar.setChecked(nyala);
     await page.locator("#sdm-simpan").click();
     for (let i = 0; i < 60 && (await sql.query("select bonus_on from pos_settings where id = 1")).rows[0].bonus_on !== nyala; i++) await page.waitForTimeout(100);
+    await page.locator("#tab").getByRole("button", { name: "Atur", exact: true }).click();
     await page.locator('[data-seksi="gaji"]').click();
     await page.locator("#gaji-ringkas", { hasText: nyala ? "menyala, ikut dihitung" : "mati, tidak dihitung" }).waitFor();
     await context.close();

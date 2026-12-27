@@ -331,7 +331,8 @@ async function main() {
       let i = 5;
       for (const b of await page.locator("[data-stok-seksi]").all()) { const n = await b.getAttribute("data-stok-seksi"); await b.click(); await penuh(`p${String(i++).padStart(2, "0")}-stok-${n}.png`); }
       await tab("Atur").click();
-      for (const b of await page.locator("[data-seksi]").all()) { const n = await b.getAttribute("data-seksi"); await b.click(); await penuh(`p${String(i++).padStart(2, "0")}-atur-${n}.png`); }
+      const bagian = await page.locator("[data-seksi]").evaluateAll((a) => a.map((b) => b.dataset.seksi));
+      for (const n of bagian) { await page.locator(`[data-seksi="${n}"]`).click(); await penuh(`p${String(i++).padStart(2, "0")}-atur-${n}.png`); await page.locator("#atur-balik").click(); }
       await tab("Jual").click(); await penuh(`p${String(i++).padStart(2, "0")}-pemilik-jual.png`);
       // kasir Ocha: HP disetujui, shift dibuka
       const k = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: "id-ID" });
