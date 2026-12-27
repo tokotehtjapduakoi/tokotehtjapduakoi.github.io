@@ -10,6 +10,12 @@ window.CEK = {
   masukPemilik: '../../kolam/admin/',
   teksMasukPemilik: 'Masuk dengan kode 2 langkah, lalu buka lagi halaman ini.',
   tombolMasukPemilik: 'Buka Admin Kolam Koi',
-  gambarAtur: { src: 'gambar-atur.svg?v=1', langkah: ['Isi barangnya', 'Foto lengkap', 'Hilang? Ketahuan'] },
+  // Ilustrasi penjelas; pembuatnya ada di vault pemilik, RANCANGAN/ringkas-teks/pembuat-gambar.
+  gambar: {
+    atur: { src: 'gambar/atur.svg', langkah: ['Isi barangnya', 'Foto lengkap', 'Hilang? Ketahuan'] },
+    patokan: { src: 'gambar/patokan.svg', langkah: ['Foto lengkap', 'Pembanding foto kru'] },
+    jadwal: { src: 'gambar/jadwal.svg', langkah: ['Dicek', 'Terlewat', 'Muncul di Ringkasan'] },
+    foto: 'gambar/foto.svg', kosong: 'gambar/kosong.svg', sinyal: 'gambar/sinyal.svg', beres: 'gambar/beres.svg',
+  },
   sw: null, // halaman ini sudah dilayani service worker Kasir (lingkup kasir/)
 };
