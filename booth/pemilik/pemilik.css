@@ -81,3 +81,14 @@
 .harga>div{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:10px;align-items:end}.harga .cek.cek{grid-column:3;flex-direction:column;justify-content:space-between;gap:4px;height:76px;padding-bottom:12px;font-size:14px;color:var(--muted)}.harga>div>p{align-self:center}
 .simpan-lekat{position:sticky;bottom:0;z-index:5;padding:10px 0 max(10px,env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 30%)}.simpan-lekat .btn{width:100%;min-height:52px;font-size:17px}
 @media (min-width:700px){.app{max-width:720px}}
+/* Huruf pilihan pemilik (27 Des 2026): judul Bevan, angka besar Chonburi. Harga, isian, dan tulisan kecil tetap Inter. Lisensi OFL, dipotong dari ASET FONT. */
+@font-face{font-family:Bevan;src:url(../../assets/huruf/bevan.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Chonburi Angka";src:url(../../assets/huruf/chonburi-angka.woff2) format("woff2");font-display:swap}
+:root{--f-display:Bevan,Georgia,serif;--f-angka:"Chonburi Angka",Georgia,serif}
+.app h1,.app h2,.lipat summary b,.bentuk-kisi b,.contoh-warna{font-family:var(--f-display);font-weight:400;font-synthesis:none;text-transform:none;letter-spacing:0}
+.app .kepala-booth h1{font-size:25px;line-height:1.2}.app .kepala-booth.isi h1{font-size:21px}.app h2,.lipat summary b{font-size:18px;line-height:1.3}.bentuk-kisi b{font-size:16px;line-height:1.3}
+.app h3,.app fieldset legend{font-family:var(--f-body)}
+.cerita b,.angka-utama b{font-family:var(--f-angka);font-weight:400;font-synthesis:none}
+.koi-bilah .kembali{font-family:var(--f-body)!important}
+.lipat,#rinci{display:block}
+@media (max-width:350px){.app .kepala-booth h1{font-size:21px}.app .kepala-booth.isi h1{font-size:19px}.cerita:not(.uang) b{font-size:52px}}
