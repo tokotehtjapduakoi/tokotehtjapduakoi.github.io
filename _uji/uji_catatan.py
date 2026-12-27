@@ -21,12 +21,14 @@ def isi_awal():
     return [{"id": i + 1, "jenis": j, "teks": t, "asal": a, "dibuat": lalu(h), "selesai": None, "dibuang": None} for i, (j, t, a, h) in enumerate(L)] + \
            [{"id": 20 + i, "jenis": "todo", "teks": t, "asal": "", "dibuat": lalu(9), "selesai": lalu(i + 1), "dibuang": None} for i, t in enumerate(["Ganti lampu depan", "Pilih stiker cup"])]
 class Toko:
-    def __init__(s, data=None, peran="pemilik"): s.d = isi_awal() if data is None else data; s.peran = peran; s.putus = False; s.pasang = True; s.log = []
+    def __init__(s, data=None, peran="pemilik"): s.d = isi_awal() if data is None else data; s.peran = peran; s.putus = False; s.pasang = True; s.log = []; s.orang = None; s.lain = {}; s.tahan = False; s.tertahan = []
     def rpc(s, n, a):
         if n == "kk_admin_summary": return {"role": s.peran, "mfa": True, "kode": True, "receipts_today": 0, "claimed_today": 0, "members": 0, "members_today": 0, "nota_manual": False}
         if n == "kk_peran_saya": return {"role": s.peran, "modules": ["kolam", "booth", "kasir", "cek", "mahjong"]}
         if not n.startswith("kk_todo_"): return None
         s.log.append((n, a)); x = next((y for y in s.d if y["id"] == a.get("p_id")), None)
+        if n == "kk_todo_orang": return s.orang or {"orang": [], "pelihat": None}
+        if a.get("p_siapa"): return s.lain[a["p_siapa"]]
         if n == "kk_todo_daftar": return [y for y in s.d if bool(y["dibuang"]) == a["p_dibuang"] and not y["selesai"]] + [y for y in s.d if bool(y["dibuang"]) == a["p_dibuang"] and y["selesai"]]
         if n == "kk_todo_simpan":
             if x: x.update(jenis=a["p_jenis"], teks=a["p_teks"], tanggal=a["p_tanggal"], jam=a["p_jam"] and a["p_jam"] + ":00"); return x["id"]
@@ -36,17 +38,19 @@ class Toko:
         if n == "kk_todo_tandai":
             k = {"selesai": "selesai", "buka": "selesai", "buang": "dibuang", "kembalikan": "dibuang"}[a["p_aksi"]]; x[k] = lalu(0) if a["p_aksi"] in ("selesai", "buang") else None; return None
         if n == "kk_todo_urut": s.d.sort(key=lambda y: a["p_id"].index(y["id"]) if y["id"] in a["p_id"] else -1); return None
+    def lepas(s): s.tahan = False; L, s.tertahan = s.tertahan, []; [s.jawab(r) for r in L]; return len(L)
     def jawab(s, r):
         u = r.request.url; h = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"}
         if r.request.method == "OPTIONS": return r.fulfill(status=200, headers=h)
         m = re.search(r"/rpc/(\w+)", u)
         if m and m[1].startswith("kk_todo_"):
             if s.putus: return r.abort()
+            if s.tahan and "p_siapa" in (r.request.post_data or ""): s.tertahan.append(r); return   # sinyal lambat: dijawab belakangan lewat lepas()
             if not s.pasang: return r.fulfill(status=404, headers=h, content_type="application/json", body='{"code":"PGRST202","message":"Could not find the function"}')
         b = s.rpc(m[1], json.loads(r.request.post_data or "{}")) if m else USER if "/auth/v1/user" in u else SESI if "/auth/v1/token" in u else []
         r.fulfill(status=200, headers=h, content_type="application/json", body=json.dumps(b))
 gagal = []
-ke = lambda n: str(n) in os.environ.get("BAGIAN", "1,2,3,4,5,6").split(",")
+ke = lambda n: str(n) in os.environ.get("BAGIAN", "1,2,3,4,5,6,7").split(",")
 def cek(ok, p):
     print("ok   " if ok else "GAGAL", p, flush=True)
     if not ok: gagal.append(p)
@@ -139,6 +143,24 @@ with sync_playwright() as p:
             d = isi_awal(); [d[i].update(tanggal=wita(h), jam=j) for i, h, j in ((0, 0, "16:00:00"), (1, 1, None), (2, -2, None), (3, 5, "09:00:00"), (4, 0, None), (6, 40, None))]
             t = Toko(d); c, g = buka(br, t, l, 844, tm); s = g.inner_text(".ctt-rak"); cek("Hari ini, 16.00" in s and "Besok" in s and "Lewat, " in s and lebih(g) <= 0, f"{n}: hari ini, besok, lewat terbaca"); penuh(g, n)
             g.locator("[data-ctt-ubah='1']").click(); cek(g.evaluate("(d=>d.scrollWidth-d.clientWidth)(document.querySelector('.ctt-lembar'))") <= 0, f"{n}: lembar tidak melebar"); foto(g, n + "-lembar"); c.close()
+    # 7. daftar terpisah per orang
+    if ke(7):
+        LAIN = [{**x, "id": x["id"] + 500, "teks": "Lain: " + x["teks"], "selesai": x["selesai"]} for x in isi_awal() if x["id"] != 2]
+        def berdua(): t = Toko(); t.orang = {"orang": [{"id": "b", "nama": "Orang Kedua", "saya": False, "menunggu": 2}, {"id": "a", "nama": "Orang Pertama", "saya": True, "menunggu": 3}], "pelihat": None}; t.lain = {"b": LAIN}; return t
+        for n, l, h, tm in (("orang", 390, 844, "light"), ("orang-gelap", 390, 844, "dark"), ("orang-320", 320, 568, "light"), ("orang-laptop", 1440, 900, "light")):
+            t = berdua(); c, g = buka(br, t, l, h, tm); cek("Punyaku" in g.locator("[data-ctt-orang]").first.inner_text() and "Lain:" not in g.inner_text("#ctt"), f"{n}: punya sendiri terbuka lebih dulu"); (foto if l > 700 else penuh)(g, n + "-saya")
+            g.locator("[data-ctt-orang=b]").click(); g.wait_for_timeout(400); kosong = "#ctt-isi [data-ctt-beres],#ctt-isi [data-ctt-buka],#ctt-isi [data-ctt-ubah],#ctt-isi [data-ctt-jadi],#ctt-isi [data-ctt-sampah]"; sisa = 0
+            for b in ("ide", "beres", "todo"): g.locator(f"[data-ctt-buku={b}]").click(); sisa += g.locator(kosong).count()
+            cek("2 menunggu Orang" in g.inner_text("#ctt-jumlah") and "Lain: Pilih" in g.inner_text(".ctt-rak") and sisa == 0 and not g.locator("#ctt-form").is_visible() and lebih(g) <= 0, f"{n}: punya orang lain hanya bisa dibaca, tidak melebar"); (foto if l > 700 else penuh)(g, n + "-lain")
+            if n == "orang":
+                g.locator("#ctt-pulang").click(); g.wait_for_selector(".ctt-kartu"); cek("Lain:" not in g.inner_text(".ctt-kartu"), "kartu Beranda tetap punya sendiri sesudah melihat punya orang lain")
+                g.locator(".ctt-kartu").click(); g.wait_for_selector("#ctt-isi .ctt-bon"); cek("Lain:" not in g.inner_text("#ctt") and g.locator("#ctt-form").is_visible(), "dibuka lagi: kembali ke punya sendiri")
+                cek(not [x for x in t.log if x[0] in ("kk_todo_simpan", "kk_todo_tandai", "kk_todo_urut")], "melihat tidak pernah menulis apa pun")
+            cek(not g.galat, f"{n}: tanpa galat {g.galat[:1]}"); c.close()
+        t = berdua(); t.tahan = True; c, g = buka(br, t); g.locator("[data-ctt-orang=b]").click(); g.wait_for_timeout(150); cek("Mengambil buku Orang" in g.inner_text("#ctt-isi"), "sinyal lambat: ada tanda sedang mengambil")
+        g.locator("[data-ctt-orang=a]").click(); g.wait_for_timeout(200); n = t.lepas(); g.wait_for_timeout(500); cek(n == 1 and "Lain:" not in g.inner_text("#ctt") and g.locator(".ctt-bon").count() == 3, "pindah balik sebelum jawaban datang: daftar tidak tertukar"); c.close()
+        t = berdua(); c, g = buka(br, t); t.putus = True; g.locator("[data-ctt-orang=b]").click(); g.wait_for_timeout(500); cek("belum terbuka" in g.inner_text("#ctt-isi") and "Pilih warna" not in g.inner_text("#ctt-isi"), "sinyal putus: tidak memperlihatkan daftar yang salah"); t.putus = False; g.locator("[data-ctt-ulang]").click(); g.wait_for_timeout(400); cek("Lain: Pilih" in g.inner_text(".ctt-rak"), "Buka lagi menampilkan daftarnya"); c.close()
+        t = Toko(); t.orang = {"orang": [], "pelihat": "Orang Pertama"}; c, g = buka(br, t); cek("Orang juga bisa membaca daftar ini." in g.inner_text("#ctt-siapa") and not g.locator("[data-ctt-orang]").count(), "akun lain: tanpa pemilih, dan diberi tahu siapa yang bisa membaca"); penuh(g, "orang-istri"); c.close()
     # 6. dengan gerak
     if ke(6):
         t = Toko(); c, g = buka(br, t, gerak="no-preference"); g.locator("[data-ctt-beres='1']").click(); g.wait_for_timeout(700); cek(t.d[0]["selesai"] and g.locator(".ctt-bon").count() == 2, "dengan animasi: bon jatuh lalu tersimpan"); c.close()

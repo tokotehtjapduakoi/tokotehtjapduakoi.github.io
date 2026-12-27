@@ -7,7 +7,9 @@
   const NAMA = { giliran: "rel bon", todo: "Nanti", ide: "Ide" };
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
   const HARI = 864e5, wita = t => Math.floor((t + 8 * 36e5) / HARI);
-  const S = { data: null, galat: "", buku: "todo", tulis: "todo", semua: false, sampah: null, sibuk: new Set() };
+  const S = { data: null, galat: "", buku: "todo", tulis: "todo", semua: false, sampah: null, sibuk: new Set(), orang: [], pelihat: "", siapa: null, sendiri: null };
+  // siapa = id pemegang daftar yang sedang dilihat; null = punya sendiri. Punya orang lain hanya bisa dibaca (server juga menolak).
+  const depan = n => String(n || "").trim().split(/\s+/)[0] || "Tanpa nama", dilihat = s => s.siapa && s.orang.find(o => o.id === s.siapa);
 
   function kapan(s, kini) {
     const t = Date.parse(s); if (!t) return "";
@@ -42,44 +44,49 @@
   const cek = x => `<button type="button" class="ctt-cek${x.selesai ? " ya" : ""}" data-ctt-${x.selesai ? "buka" : "beres"}="${x.id}" aria-label="${x.selesai ? "Belum beres, buka lagi" : "Tandai beres"}: ${esc(x.teks.slice(0, 60))}"></button>`;
   const LAMPU = '<span class="ctt-lampu"><svg width="26" height="30" viewBox="-1 -1 28 31" aria-hidden="true" fill="#F2D98C" stroke="#1F2A25" stroke-width="2.4" stroke-linejoin="round"><path d="M8 21c0-4-5-5-5-11a10 10 0 0 1 20 0c0 6-5 7-5 11z"/><path d="M9 26h8" stroke-linecap="round"/></svg></span>';
 
-  function bon(x, i, kini) {
-    const k = kapan(x.dibuat, kini), panjang = x.teks.length > 180;
+  function bon(x, i, kini, baca) {
+    const k = kapan(x.dibuat, kini), panjang = !baca && x.teks.length > 180;
     return `<li class="ctt-bon${i ? "" : " besar"}" data-ctt="${x.id}"><span class="ctt-jepit" aria-hidden="true"></span><div class="ctt-kertas"><div class="ctt-no"><span>No. ${String(i + 1).padStart(2, "0")}</span>${i ? "" : "<span>Paling atas</span>"}</div>
       <p class="ctt-teks${panjang ? " potong" : ""}">${esc(x.teks)}</p>${panjang ? `<button type="button" class="ctt-tautan" data-ctt-ubah="${x.id}">Baca semua</button>` : ""}${pil(x, kini)}<p class="ctt-asal">${esc(x.asal ? x.asal + (k ? ", " + k : "") : k)}</p>
-      <div class="ctt-kaki"><button type="button" class="ctt-tombol" data-ctt-beres="${x.id}" aria-label="Beres: ${esc(x.teks.slice(0, 60))}">Beres</button>${lagi(x)}</div></div></li>`;
+      ${baca ? "" : `<div class="ctt-kaki"><button type="button" class="ctt-tombol" data-ctt-beres="${x.id}" aria-label="Beres: ${esc(x.teks.slice(0, 60))}">Beres</button>${lagi(x)}</div>`}</div></li>`;
   }
   function halaman(s, kini) {
-    const d = s.data;
+    const d = s.data, baca = !!s.siapa, TITIK = '<span class="ctt-lampu ctt-titik" aria-hidden="true"></span>';
     if (s.buku === "beres") {
       const L = beres(d);
-      return (L.length ? `<ul class="ctt-baris">${L.slice(0, BERES).map(x => `<li class="sudah" data-ctt="${x.id}">${cek(x)}<p><s>${esc(x.teks)}</s></p><span class="ctt-cap" aria-hidden="true">Beres</span></li>`).join("")}</ul>` : `<p class="ctt-kosong">Cap merahnya masih kering. Yang kamu bereskan dicap di sini.</p>`) +
+      return (L.length ? `<ul class="ctt-baris">${L.slice(0, BERES).map(x => `<li class="sudah" data-ctt="${x.id}">${baca ? TITIK : cek(x)}<p><s>${esc(x.teks)}</s></p><span class="ctt-cap" aria-hidden="true">Beres</span></li>`).join("")}</ul>` : `<p class="ctt-kosong">${baca ? "Belum ada yang dicap beres." : "Cap merahnya masih kering. Yang kamu bereskan dicap di sini."}</p>`) + (baca ? "" :
         (s.sampah ? `<h3>Yang dibuang</h3>${s.sampah.length ? `<ul class="ctt-baris">${s.sampah.map(x => `<li data-ctt="${x.id}"><span class="ctt-lampu"></span><p>${esc(x.teks)}<button type="button" class="ctt-tautan" data-ctt-kembali="${x.id}">Kembalikan</button></p></li>`).join("")}</ul>` : `<p class="ctt-kosong">Tidak ada yang dibuang.</p>`}`
-          : `<p class="ctt-bawah"><button type="button" class="ctt-tautan" data-ctt-sampah>Lihat yang dibuang</button></p>`);
+          : `<p class="ctt-bawah"><button type="button" class="ctt-tautan" data-ctt-sampah>Lihat yang dibuang</button></p>`));
     }
     const L = hidup(d, s.buku), ide = s.buku === "ide";
-    if (!L.length) return `<p class="ctt-kosong">${ide ? "Belum ada ide di halaman ini. Yang iseng pun boleh ditulis." : "Halaman ini bersih. Tulis di kotak bawah kalau ada yang teringat."}</p>`;
-    return `<ul class="ctt-baris">${L.map(x => `<li data-ctt="${x.id}">${ide ? LAMPU : cek(x)}<p>${esc(x.teks)}${pil(x, kini)}${ide ? `<button type="button" class="ctt-tautan" data-ctt-jadi="${x.id}">Jadikan to-do</button>` : ""}</p>${lagi(x)}</li>`).join("")}</ul>`;
+    if (!L.length) return `<p class="ctt-kosong">${baca ? "Halaman ini masih kosong." : ide ? "Belum ada ide di halaman ini. Yang iseng pun boleh ditulis." : "Halaman ini bersih. Tulis di kotak bawah kalau ada yang teringat."}</p>`;
+    return `<ul class="ctt-baris">${L.map(x => `<li data-ctt="${x.id}">${ide ? LAMPU : baca ? TITIK : cek(x)}<p>${esc(x.teks)}${pil(x, kini)}${ide && !baca ? `<button type="button" class="ctt-tautan" data-ctt-jadi="${x.id}">Jadikan to-do</button>` : ""}</p>${baca ? "" : lagi(x)}</li>`).join("")}</ul>`;
   }
   // Isi yang digambar ulang tiap ada perubahan; kotak tulis di luar ini supaya ketikan tidak pernah hilang.
   function isi(s, kini) {
-    if (!s.data) return `<div class="ctt-dinding"><ul class="ctt-rak"><li class="ctt-bon besar"><span class="ctt-jepit" aria-hidden="true"></span><div class="ctt-kertas"><p class="ctt-teks">Catatanmu belum terbuka</p><p class="ctt-asal">${esc(s.galat || "Belum ada jawaban dari server.")} Tidak ada yang hilang.</p><div class="ctt-kaki"><button type="button" class="ctt-tombol" data-ctt-ulang>Buka lagi</button></div></div></li></ul></div>`;
+    if (!s.data && s.siapa && s.galat === null) return `<div class="ctt-dinding"><p class="ctt-lega" role="status">Mengambil buku ${esc(depan((dilihat(s) || {}).nama))}…</p></div>`;
+    if (!s.data) return `<div class="ctt-dinding"><ul class="ctt-rak"><li class="ctt-bon besar"><span class="ctt-jepit" aria-hidden="true"></span><div class="ctt-kertas"><p class="ctt-teks">${dilihat(s) ? "Buku " + esc(depan(dilihat(s).nama)) + " belum terbuka" : "Catatanmu belum terbuka"}</p><p class="ctt-asal">${esc(s.galat || "Belum ada jawaban dari server.")} Tidak ada yang hilang.</p><div class="ctt-kaki"><button type="button" class="ctt-tombol" data-ctt-ulang>Buka lagi</button></div></div></li></ul></div>`;
     const G = hidup(s.data, "giliran"), L = s.semua ? G : G.slice(0, BON), sisa = G.length - L.length;
     const tab = [["todo", "Nanti", hidup(s.data, "todo").length], ["ide", "Ide", hidup(s.data, "ide").length], ["beres", "Beres", beres(s.data).length]];
-    return `<section class="ctt-dinding" aria-label="Menunggu kamu">${G.length ? `<ul class="ctt-rak">${L.map((x, i) => bon(x, i, kini)).join("")}</ul>${sisa > 0 ? `<button type="button" class="ctt-semua" data-ctt-semua>Lihat ${sisa} bon lagi</button>` : ""}`
-      : `<div class="ctt-rel"></div><p class="ctt-lega">Relnya kosong. Kucingnya boleh tidur.</p>`}</section>
-      <section class="ctt-meja" aria-labelledby="ctt-buku"><div class="ctt-sampul"><h2 id="ctt-buku">Buku catatan</h2><div class="ctt-pembatas">${tab.map(([k, n, j]) => `<button type="button" class="b-${k}" data-ctt-buku="${k}" aria-pressed="${s.buku === k}">${n} ${j}</button>`).join("")}</div>
+    return `<section class="ctt-dinding" aria-label="Menunggu kamu">${G.length ? `<ul class="ctt-rak">${L.map((x, i) => bon(x, i, kini, !!s.siapa)).join("")}</ul>${sisa > 0 ? `<button type="button" class="ctt-semua" data-ctt-semua>Lihat ${sisa} bon lagi</button>` : ""}`
+      : `<div class="ctt-rel"></div><p class="ctt-lega">${s.siapa ? "Relnya kosong. Tidak ada yang menunggu." : "Relnya kosong. Kucingnya boleh tidur."}</p>`}</section>
+      <section class="ctt-meja" aria-labelledby="ctt-buku"><div class="ctt-sampul"><h2 id="ctt-buku">${dilihat(s) ? "Buku " + esc(depan(dilihat(s).nama)) : "Buku catatan"}</h2><div class="ctt-pembatas">${tab.map(([k, n, j]) => `<button type="button" class="b-${k}" data-ctt-buku="${k}" aria-pressed="${s.buku === k}">${n} ${j}</button>`).join("")}</div>
       <div class="ctt-hal">${halaman(s, kini)}</div></div></section>`;
   }
-  const jumlah = s => { const n = s.data ? hidup(s.data, "giliran").length : 0; return !s.data ? "Belum terbuka" : n ? n + " menunggu kamu" : "Tidak ada yang menunggu"; };
+  const jumlah = s => { const n = s.data ? hidup(s.data, "giliran").length : 0; return !s.data ? "Belum terbuka" : n ? n + (s.siapa ? " menunggu " + depan((dilihat(s) || {}).nama) : " menunggu kamu") : "Tidak ada yang menunggu"; };
+  const label = s => s.siapa ? "Hanya melihat" : "Punyamu";
+  // Pemilih daftar hanya untuk yang boleh melihat semua; yang lain diberi tahu siapa yang bisa membaca daftarnya.
+  const pilihan = s => s.orang.length > 1 ? `<div class="ctt-orang" role="group" aria-label="Lihat daftar punya siapa">${s.orang.map(o => `<button type="button" data-ctt-orang="${esc(o.id)}" aria-pressed="${s.siapa ? s.siapa === o.id : !!o.saya}">${o.saya ? "Punyaku" : esc(depan(o.nama))}${o.menunggu ? ` <b>${Number(o.menunggu)}</b>` : ""}</button>`).join("")}</div>` : s.pelihat ? `<p class="ctt-pelihat">${esc(depan(s.pelihat))} juga bisa membaca daftar ini.</p>` : "";
   function html(s, kini, draf) {
-    return `<div class="ctt" id="ctt"><header class="ctt-kepala"><div class="ctt-atas"><a href="#beranda" id="ctt-pulang">‹ Admin</a><span>Khusus pemilik</span></div><h1>Bon masuk</h1><p id="ctt-jumlah">${esc(jumlah(s))}</p><img src="/assets/adegan/kucing-duduk.svg" alt="" width="118" height="107"></header>
-      <div id="ctt-isi">${isi(s, kini)}</div></div>
+    return `<div class="ctt" id="ctt"><header class="ctt-kepala"><div class="ctt-atas"><a href="#beranda" id="ctt-pulang">‹ Admin</a><span id="ctt-label">${label(s)}</span></div><h1>Bon masuk</h1><p id="ctt-jumlah">${esc(jumlah(s))}</p><img src="/assets/adegan/kucing-duduk.svg" alt="" width="118" height="107"></header>
+      <div id="ctt-siapa">${pilihan(s)}</div><div id="ctt-isi">${isi(s, kini)}</div></div>
       <form class="ctt-tulis" id="ctt-form"><div class="ctt-dalam"><div class="ctt-pil" role="group" aria-label="Tulis sebagai">${[["todo", "To-do"], ["ide", "Ide"]].map(([k, n]) => `<button type="button" data-ctt-tulis="${k}" aria-pressed="${s.tulis === k}">${n}</button>`).join("")}</div>
       <div class="ctt-ketik"><label class="sr" for="ctt-teks">Catatan baru</label><input id="ctt-teks" maxlength="${MAKS}" autocomplete="off" enterkeyhint="done" placeholder="Tulis yang terlintas" value="${esc(draf)}"><button type="submit" class="ctt-catat">Catat</button></div></div></form>
       <div class="ctt-kabar" id="ctt-kabar" role="status" hidden></div><dialog class="ctt-lembar" id="ctt-lembar" aria-labelledby="ctt-judul"></dialog>`;
   }
   // Kartu ringkas di Beranda Admin. Kosong bila databasenya belum dipasang.
-  function kartu(s) {
+  function kartu(s0) {
+    const s = s0.siapa ? { ...s0, data: s0.sendiri, siapa: null } : s0;
     if (!s.data) return s.galat ? `<a class="ctt-kartu" href="#catatan"><span class="ctt-kk"><b>Bon masuk</b><span>Buka ›</span></span><span class="ctt-kisi"><span>Belum terbuka. Ketuk untuk mencoba.</span></span></a>` : "";
     const G = hidup(s.data, "giliran");
     return `<a class="ctt-kartu" href="#catatan"><span class="ctt-kk"><b>Bon masuk: ${G.length}</b><span>Buka ›</span></span><span class="ctt-kisi">${G.length ? G.slice(0, 2).map(x => `<span>${esc(x.teks)}${pil(x, Date.now())}</span>`).join("") : `<span>Tidak ada yang menunggu. ${hidup(s.data, "ide").length} ide tersimpan.</span>`}</span></a>`;
@@ -89,15 +96,19 @@
   const tulisDraf = t => { try { t ? g.localStorage.setItem(DRAF, t) : g.localStorage.removeItem(DRAF); } catch (e) { } };
   const belumDipasang = e => !!e && (e.code === "PGRST202" || e.code === "42883");
   async function segarkan(rpc, galat) {
-    try { S.data = sah(await rpc("kk_todo_daftar", { p_dibuang: false })); S.galat = ""; }
-    catch (e) { S.data = null; S.galat = belumDipasang(e) ? "" : galat(e); }
+    const siapa = S.siapa;   // jawaban untuk orang yang sudah tidak dilihat dibuang, supaya daftar tidak tertukar
+    try { const d = sah(await rpc("kk_todo_daftar", { p_dibuang: false, ...(siapa ? { p_siapa: siapa } : {}) })); if (siapa !== S.siapa) return; S.data = d; S.galat = ""; }
+    catch (e) { if (siapa !== S.siapa) return; S.data = null; S.galat = belumDipasang(e) ? "" : galat(e); }
   }
-  async function muat(rpc, galat) { S.sampah = null; S.semua = false; await segarkan(rpc, galat); return html(S, Date.now(), bacaDraf()); }
+  async function muatOrang(rpc) { try { const o = await rpc("kk_todo_orang", {}) || {}; S.orang = (Array.isArray(o.orang) ? o.orang : []).filter(x => x && x.id).sort((a, b) => !!b.saya - !!a.saya); S.pelihat = o.pelihat || ""; } catch (e) { S.orang = []; S.pelihat = ""; } }
+  const punyaku = (rpc, galat) => { S.siapa = null; return segarkan(rpc, galat); };
+  async function muat(rpc, galat) { S.sampah = null; S.semua = false; await Promise.all([punyaku(rpc, galat), muatOrang(rpc)]); return html(S, Date.now(), bacaDraf()); }
 
   function ikat(app, rpc, galat, pindah) {
     const $ = q => app.querySelector(q), I = $("#ctt-isi"), F = $("#ctt-form"), K = $("#ctt-kabar"), D = $("#ctt-lembar"), T = $("#ctt-teks"); if (!I) return;
     const cari = id => (S.data || []).find(x => x.id === Number(id));
-    const gambar = () => { if (!I.isConnected) return; I.innerHTML = isi(S, Date.now()); $("#ctt-jumlah").textContent = jumlah(S); };
+    const gambar = () => { if (!I.isConnected) return; const saya = S.orang.find(o => o.saya); if (saya && !S.siapa && S.data) saya.menunggu = hidup(S.data, "giliran").length;
+      $("#ctt-siapa").innerHTML = pilihan(S); $("#ctt-label").textContent = label(S); F.hidden = !!S.siapa; I.innerHTML = isi(S, Date.now()); $("#ctt-jumlah").textContent = jumlah(S); };
     let jam = 0;
     function kabar(teks, urung) {
       clearTimeout(jam); K.hidden = false; K.innerHTML = `<span>${esc(teks)}</span>${urung ? '<button type="button">Urungkan</button>' : ""}`;
@@ -106,6 +117,7 @@
     }
     // Satu perubahan: tampil dulu, lalu simpan. Gagal = daftar dikembalikan seperti semula. Ketukan kedua pada catatan yang sama diabaikan.
     async function ubah(id, coba, simpan, pesan, urung) {
+      if (S.siapa) return false;
       if (S.sibuk.has(id) || !S.data) return false; S.sibuk.add(id);
       const x = cari(id), lama = x && { ...x }, semula = S.data.slice();
       try {
@@ -122,7 +134,13 @@
     }
     const tandai = (id, aksi) => rpc("kk_todo_tandai", { p_id: id, p_aksi: aksi });
     const simpan = (id, jenis, teks, tanggal, jam) => rpc("kk_todo_simpan", { p_id: id, p_jenis: jenis, p_teks: teks, p_tanggal: tanggal || null, p_jam: jam || null });
-    const ulang = async () => { const d = S.data; await segarkan(rpc, galat); if (!S.data && d) { S.data = d; } gambar(); };
+    const ulang = async () => { const d = S.data, siapa = S.siapa; await segarkan(rpc, galat); if (siapa !== S.siapa) return; if (!S.data && d) { S.data = d; } gambar(); };
+    $("#ctt-siapa").onclick = async e => {
+      const b = e.target.closest("[data-ctt-orang]"); if (!b || S.sibuk.size) return; const o = S.orang.find(x => x.id === b.dataset.cttOrang), siapa = o && !o.saya ? o.id : null; if (!o || siapa === S.siapa) return;
+      if (!S.siapa) S.sendiri = S.data;
+      S.siapa = siapa; S.sampah = null; S.semua = false; S.buku = "todo"; S.galat = siapa ? null : ""; S.data = siapa ? null : S.sendiri; K.hidden = true; gambar();
+      app.querySelector('#ctt-siapa [aria-pressed="true"]').focus({ preventScroll: true }); await segarkan(rpc, galat); if (siapa === S.siapa) gambar();
+    };
     const selesai = id => ubah(id, x => { x.selesai = new Date().toISOString(); S.data = [...S.data.filter(y => y !== x && !y.selesai), x, ...S.data.filter(y => y !== x && y.selesai)]; }, () => tandai(id, "selesai"), "Dicap beres.", () => buka(id));
     const buka = id => ubah(id, x => { x.selesai = null; }, () => tandai(id, "buka"), "Dibuka lagi.").then(ok => ok && ulang());
     const ganti = (id, baru, pesan) => { const x = cari(id); if (!x) return; const { jenis, teks, tanggal, jam } = x, y = { jenis, teks, tanggal, jam, ...baru }; return ubah(id, z => Object.assign(z, y), () => simpan(id, y.jenis, y.teks, y.tanggal, y.jam), pesan, () => ganti(id, { jenis, teks, tanggal, jam }, "Dikembalikan seperti tadi.")); };
@@ -183,6 +201,6 @@
     const lihat = () => { if (!I.isConnected) { g.document.removeEventListener("visibilitychange", lihat); return; } if (!g.document.hidden && !D.open && !S.sibuk.size) ulang(); };
     g.document.addEventListener("visibilitychange", lihat);
   }
-  const api = { html, isi, jadwal, google, ics, kartu: s => kartu(s || S), kapan, segarkan, muat, ikat };
+  const api = { html, isi, jadwal, google, ics, kartu: s => kartu(s ? { orang: [], ...s } : S), kapan, segarkan: punyaku, muat, ikat };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else g.CatatanAdmin = api;
 })(typeof window !== "undefined" ? window : globalThis);
