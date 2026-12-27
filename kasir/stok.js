@@ -406,7 +406,7 @@ function status(kurang,pk,d){const warn=Number(d.selisih_warn)||3,max=Number(d.s
   return pct!=null&&pct<=warn?{kelas:"ok",teks:"wajar",pct}:pct!=null&&pct<=max?{kelas:"kuning",teks:"perhatikan",pct}:{kelas:"merah",teks:"periksa",pct}}
 const statusBaris=(r,d)=>status(r.counts>0?-Number(r.selisih):0,pakai(r),d);
 const teksPct=p=>p==null?"tanpa pemakaian":`${fmt(Math.round(p*10)/10)}%`;
-const ALASAN_WASTE={tumpah:"Tumpah",basi:"Basi / kedaluwarsa",tester:"Tester / sampel",gagal:"Gelas gagal",lainnya:"Lainnya"};
+const ALASAN_WASTE={tumpah:"Tumpah",basi:"Basi",tester:"Tester / sampel",gagal:"Gelas gagal",lainnya:"Lainnya"};
 function peringatanSelisih(rows,d){return rows.filter(r=>statusBaris(r,d).kelas==="merah").sort((a,b)=>a.value-b.value||a.selisih-b.selisih).map(r=>
   `${esc(r.name)} kurang ${esc(fmt(-r.selisih))} ${esc(sat(r.unit))} tanpa catatan waste (${esc(teksPct(statusBaris(r,d).pct))} dari pemakaian)${r.cups!=null?`, ≈ ${esc(fmt(-r.cups))} cup 14 oz`:""}${r.value?`, senilai ${rp(-r.value)}`:""}.`)}
 // Waste tercatat: per alasan, per kasir, per hari, catatan terakhir.

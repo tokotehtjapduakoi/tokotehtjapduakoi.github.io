@@ -1178,7 +1178,7 @@ async function catatKeluar(){K.sibuk=true;K.pesan="";render();
   catch(e){K.pesan=errMsg(e);K.yakin=false}
   K.sibuk=false;render()}
 /* ---------- Catat waste (kasir): bahan/menu yang dibuang, foto wajib. Stok seharusnya ikut berkurang, tidak jadi selisih. ---------- */
-const ALASAN_WASTE=[["tumpah","Tumpah"],["basi","Basi / kedaluwarsa"],["tester","Tester / sampel"],["gagal","Gelas gagal"],["lainnya","Lainnya"]];
+const ALASAN_WASTE=[["tumpah","Tumpah"],["basi","Basi"],["tester","Tester / sampel"],["gagal","Gelas gagal"],["lainnya","Lainnya"]];
 let bahanWaste=null;
 async function muatBahanWaste(){if(bahanWaste)return;try{bahanWaste=await rpc("pos_stock_count_list")}catch(e){K.pesan=errMsg(e);render();return}
   if(!(K.mode==="waste"&&K.wJenis==="menu"))render()} // mode Minuman tidak memakai daftar bahan: jangan ganti formulir, daftar menu yang sedang dibuka kru ikut tertutup
