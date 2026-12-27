@@ -5,9 +5,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 const baca = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), SB = createRequire(import.meta.url)('../booth/struk-bingkai.js')
 const D = JSON.parse(baca('booth/struk/daftar.json')), b = baca('booth/booth.js'), JEPRET = { 2: 2, 3: 3, 4: 2, 5: 4, 6: 3, 7: 4 }, KARTU = { 2: 2, 3: 3, 4: 2, 5: 4, 6: 2, 7: 3 }, KOTAK = { 5: [4], 7: [6, 8] }
-test('19 konsep lengkap: enam cara potong (5 = 4 kartu kecil, 7 = 1 strip + 2 kartu), kartu rebahan dan berdiri, berkasnya ada', () => {
-  assert.deepEqual(SB.jumlah('pt'), [2, 3, 4, 5, 6, 7])
-  for (const n of [2, 3, 4, 5, 6, 7]) { const J = SB.untuk(n, 'pt'); assert.equal(J.length, 19); assert.equal(new Set(J.map(j => SB.DESAIN[j][0])).size, 19)
+test('25 konsep lengkap: enam cara potong (5 = 4 kartu kecil, 7 = 1 strip + 2 kartu), kartu rebahan dan berdiri, berkasnya ada', () => {
+  assert.deepEqual(SB.jumlah('pt'), [2, 3, 4, 5, 6, 7, 8])
+  for (const n of [2, 3, 4, 5, 6, 7]) { const J = SB.untuk(n, 'pt'); assert.equal(J.length, 25); assert.equal(new Set(J.map(j => SB.DESAIN[j][0])).size, 25)
     for (const j of J) for (const a of ['v', 'h']) { const k = `${j}-${a}-pt`, m = D[k + '-w']; assert.ok(m, k)
       assert.deepEqual([m.w, m.h], a === 'v' ? [1200, 1800] : [1800, 1200], k); assert.ok((KOTAK[n] || [n]).includes(m.foto.length), `${k} isi ${m.foto.length}`); assert.equal(SB.jepret(j, 'pt'), JEPRET[n], k)
       assert.deepEqual(m.foto.slice(0, JEPRET[n]).map(f => f.i), [0, 1, 2, 3].slice(0, JEPRET[n]), `${k}: kotak pertama harus foto pertama`)
@@ -34,11 +34,22 @@ test('booth: tamu 4R ditanya utuh atau dipotong, server tetap menerima paket yan
   assert.equal(ke('4r'), 'bentuk'); assert.equal(ke('pt'), 'bentuk'); assert.equal(ke('st'), 'arah'); assert.equal(ke('struk'), 'arah')
 })
 test('daftar struk memakai nomor versi yang sama dengan mesinnya (peramban menyimpan berkas 10 menit; daftar lama + mesin baru = frame gagal dimuat)', () => {
-  const v = baca('booth/index.html').match(/struk-bingkai\.js\?v=(\d+)/)[1]; assert.ok(baca('booth/struk-bingkai.js').includes(`fetch("struk/daftar.json?v=${v}")`), `daftar.json?v=${v}`)
+  const v = baca('booth/index.html').match(/struk-bingkai\.js\?v=(\d+)/)[1]; assert.ok(baca('booth/struk-bingkai.js').includes(`fetch("struk/daftar.json?v=${v}")`), `daftar.json?v=${v}`); assert.match(baca('booth/struk-bingkai.js'), /\.webp",\{cache:"no-cache"\}/, 'gambar bingkai selalu dicek ke server')
 })
 test('laju kirim ke printer: bawaan tetap menunggu balasan; hanya halaman uji yang boleh tanpa balasan', async () => {
   createRequire(import.meta.url)('../booth/cetak.js'); const C = globalThis.BoothCetak, D = Uint8Array.from({ length: 700 }, (_, i) => i & 255)
   const P = () => { const o = { jalur: [], isi: [], properties: { write: true, writeWithoutResponse: true } }; o.writeValueWithResponse = async p => { o.jalur.push('w'); o.isi.push(...p) }; o.writeValueWithoutResponse = async p => { o.jalur.push('t'); o.isi.push(...p) }; return o }
   const a = P(), b = P(); await C.kirimKe(a, D); await C.kirimKe(b, D, { tanpaBalas: true, jeda: 1 })
   assert.deepEqual([...new Set(a.jalur)], ['w']); assert.deepEqual([...new Set(b.jalur)], ['t']); assert.deepEqual(a.isi, [...D]); assert.deepEqual(b.isi, [...D])
+})
+test('2 kartu berpasangan (nomor 8): kartu atas terbalik, foto, tulisan, dan QR-nya ikut terbalik', () => {
+  const J = SB.untuk(8, 'pt'); assert.deepEqual(J.map(j => j.slice(0, 3)).sort(), ['adm', 'cat', 'mah', 'oli', 'omb', 'ter'])
+  for (const j of J) { assert.equal(SB.jepret(j, 'pt'), 2)
+    for (const a of ['v', 'h']) { const k = `${j}-${a}-pt`, m = D[k + '-w']; assert.ok(m, k); assert.deepEqual([m.w, m.h], a === 'v' ? [1200, 1800] : [1800, 1200], k)
+      assert.deepEqual(m.foto.map(f => f.i), [0, 1], k); assert.deepEqual(m.label, [0, 1], k); assert.equal(m.qr.length, 2, k); for (const q of m.qr) assert.ok(q.s >= 100, `${k} QR ${q.s}`)
+      if (a === 'v') for (const q of m.qr) assert.ok(Math.min(q.y, 1800 - q.y - q.s) > 40, `${k} QR mepet tepi: ${q.y}`)
+      const balik = a === 'v' ? [0, Math.PI] : [0, 0]; m.foto.forEach((f, i) => { assert.ok(Math.abs(f.r - balik[i]) < .01, `${k} foto ${i}`); assert.ok(Math.abs((m.qr[i].r || 0) - balik[i]) < .01, `${k} QR ${i}`); const r = f.w / f.h; assert.ok(Math.min(Math.abs(r - .75), Math.abs(r - 4 / 3)) < .02, `${k} rasio ${r}`) })
+      if (a === 'v') { assert.ok(m.foto[0].y > 900 && m.foto[1].y < 900, k); assert.ok(m.qr[0].y > 900 && m.qr[1].y < 900, k); assert.ok(m.teks.some(t => Math.abs((t.r || 0) - Math.PI) < .01), k + ' tulisan') }
+      for (const f of [`${k}-w`, `${k}-besar`]) assert.ok(existsSync(new URL(`../booth/struk/${f}.webp`, import.meta.url)), f) } }
+  for (const l of b.match(/pt:\{2:\[.*?\]\}/g)) assert.match(l, /8:\["/)
 })
