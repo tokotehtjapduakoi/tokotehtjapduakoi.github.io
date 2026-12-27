@@ -14,9 +14,9 @@ def nyalakan_sambutan(db, sampai="20991231"):
 
 def perk_hari_ini(db, jenis):
     """Perk aktif untuk hari ini (WITA), apa pun harinya."""
-    db.sql("delete from kk_perk")
-    db.sql(f"insert into kk_perk(hari, jenis, judul) values "
-           f"(extract(isodow from now() at time zone 'Asia/Makassar')::int, '{jenis}', 'Uji')")
+    db.sql("update kk_perk_daftar set dihapus = now()")
+    db.sql(f"insert into kk_perk_daftar(hari, jenis, judul) values "
+           f"(array[extract(isodow from now() at time zone 'Asia/Makassar')::int], '{'kasir' if jenis == 'upsize' else jenis}', 'Uji')")
 
 
 def nota(db, kasir, nama="POS-1", kode=KODE, total=45000):
@@ -116,6 +116,7 @@ def test_pengaturan_khusus_pemilik(db):
     kasir = aal2(db.user("kasir@x.id", peran="kasir"))
     db.sql("select kk_program_set('sambutan_poin', 8)", sebagai=bos)
     assert db.sql("select value from kk_program where key = 'sambutan_poin'") == [("8",)]
+    db.sql("update kk_perk_daftar set aktif = true")
     db.sql("select kk_perk_set(2, 'tarikan_ekstra', 'Selasa seru', '')", sebagai=bos)
     db.sql("select kk_perk_set(1, '')", sebagai=bos)
     assert db.sql("select hari, jenis from kk_perk order by hari") == [("2", "tarikan_ekstra"), ("3", "poin_ganda"), ("4", "tarikan_ekstra")]

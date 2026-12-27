@@ -23,10 +23,11 @@ async function lingkungan(isi) {
 // Nyalakan seperti di database asli (templat uji mematikannya); perk hari ini = jenis pilihan.
 async function nyalakan(sql, jenisHariIni = "tarikan_ekstra") {
   await sql.query("update kk_program set value = 20991231 where key = 'sambutan_sampai'");
-  await sql.query("update kk_perk set aktif = true");
-  await sql.query(`insert into kk_perk(hari, jenis, judul, detail) values
-    (extract(isodow from now() at time zone 'Asia/Makassar')::int, $1, 'Perk hari ini', 'Contoh perk hari ini')
-    on conflict (hari) do update set jenis = excluded.jenis, judul = excluded.judul, detail = excluded.detail, aktif = true`, [jenisHariIni]);
+  await sql.query("update kk_perk_daftar set aktif = true");
+  const kini = "extract(isodow from now() at time zone 'Asia/Makassar')::int";
+  await sql.query(`update kk_perk_daftar set dihapus = now() where ${kini} = any(hari)`);
+  await sql.query(`insert into kk_perk_daftar(hari, jenis, judul, detail) values (array[${kini}], $1, 'Perk hari ini', 'Contoh perk hari ini')`,
+    [jenisHariIni === "upsize" ? "kasir" : jenisHariIni]);
 }
 async function masukAdmin(page, email) {
   await page.getByLabel("Email").fill(email);
@@ -117,7 +118,7 @@ test("kasir menandai upsize; pemilik mengubah program; poster QR", () => lingkun
   await tandai.click();
   await k.page.getByRole("button", { name: "Yakin? Ketuk lagi" }).click();
   await k.page.getByText(/Sudah dipakai/).waitFor();
-  assert.equal((await sql.query("select count(*)::int n from kk_perk_log where jenis = 'upsize'")).rows[0].n, 1);
+  assert.equal((await sql.query("select count(*)::int n from kk_perk_log where jenis = 'kasir'")).rows[0].n, 1);
   await k.page.screenshot({ path: path.join(LAYAR, "s4-kasir-upsize.png"), fullPage: true });
   await k.context.close();
   // pemilik
