@@ -10,5 +10,6 @@ window.CEK = {
   masukPemilik: '../../kolam/admin/',
   teksMasukPemilik: 'Masuk dengan kode 2 langkah, lalu buka lagi halaman ini.',
   tombolMasukPemilik: 'Buka Admin Kolam Koi',
+  gambarAtur: { src: 'gambar-atur.svg?v=1', langkah: ['Isi barangnya', 'Foto lengkap', 'Hilang? Ketahuan'] },
   sw: null, // halaman ini sudah dilayani service worker Kasir (lingkup kasir/)
 };
