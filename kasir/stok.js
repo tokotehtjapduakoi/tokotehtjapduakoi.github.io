@@ -292,14 +292,14 @@ async function catatBelanja(){const m=T.masuk;if(!bisaMasuk())return;const b=bah
   A.render()}
 
 /* ---------- Produksi bahan olahan ---------- */
-const PRESET={konsentrat:{hasil:"Konsentrat teh",jumlah:"16000",inputs:[["Teh daun","800"],["Air konsentrat","19000"]]},
+const PRESET={konsentrat:{hasil:"Konsentrat teh",jumlah:"",inputs:[["Teh daun",""],["Air konsentrat",""]]},
   gula:{hasil:"Gula cair",jumlah:"",inputs:[["Gula pasir",""]]}};
 const idNama=n=>{const b=bahanList().find(x=>x.name===n);return b?String(b.id):""};
 const bisaProduksi=()=>{const p=T.prod;return !p.sibuk&&!!bahan(p.hasil)&&angkaOk(p.jumlah)&&keAngka(p.jumlah)>0&&
   p.inputs.length>0&&p.inputs.every(i=>bahan(i.bahan)&&angkaOk(i.qty)&&keAngka(i.qty)>0)};
 function vProduksi(){const p=T.prod,olah=aktif().filter(b=>b.processed),h=bahan(p.hasil);
   return `<section class="card" id="stok-produksi"><h3>Produksi bahan olahan</h3>
-    <p class="small muted">Contoh: 800 g teh daun + 19.000 ml air menjadi 16.000 ml konsentrat. Stok bahan mentah berkurang, stok olahan bertambah.</p>
+    <p class="small muted">Contoh: teh daun + air menjadi konsentrat. Isi jumlah yang dipakai dan yang jadi. Stok bahan mentah berkurang, stok olahan bertambah.</p>
     <div class="metode" role="group" aria-label="Contoh produksi"><button type="button" data-preset="konsentrat">Konsentrat teh</button><button type="button" data-preset="gula">Gula cair</button></div>
     <label for="pr-hasil">Hasil<select id="pr-hasil">${opsiBahan(p.hasil,olah.length?olah:aktif(),"Pilih bahan olahan")}</select></label>
     <label for="pr-jumlah">Jumlah hasil${h?` (${esc(sat(h.unit))})`:""}<input id="pr-jumlah" inputmode="decimal" autocomplete="off" value="${esc(p.jumlah)}"></label>
@@ -354,8 +354,8 @@ function vResep(){const R=T.resep,vs=varianList(),v=vs.find(x=>String(x.id)===St
     <p class="err" id="rs-pesan" role="alert">${esc(R.pesan)}</p>
     <button type="button" class="btn" id="rs-simpan"${R.rows&&!R.sibuk?"":" disabled"}>Simpan resep</button></section>
   <section class="card"><h3>Isi resep versi C</h3>
-    <p class="small muted">Teh tarik versi C: konsentrat 110 ml, SKM Tiga Sapi 30 g, evaporasi Tiga Sapi 30 g, rich milk 24 ml, gula cair 10 ml, cup dan es 14 oz. 22 oz = bahan cair/bubuk × 1,6 dengan cup dan es 22 oz.</p>
-    <label for="rs-rasa">Rasa tambahan<select id="rs-rasa">${[["","Tanpa (teh tarik biasa)"],["milo","Milo (+20 g)"],["matcha","Matcha (+2 g)"],["houjicha","Houjicha (+3 g)"]].map(([k,n])=>
+    <p class="small muted">Takaran dasar teh tarik terisi sendiri dari database, lengkap dengan cup dan es. Cek angkanya di daftar bahan di atas.</p>
+    <label for="rs-rasa">Rasa tambahan<select id="rs-rasa">${[["","Tanpa (teh tarik biasa)"],["milo","Milo"],["matcha","Matcha"],["houjicha","Houjicha"]].map(([k,n])=>
       `<option value="${k}"${R.rasa===k?" selected":""}>${n}</option>`).join("")}</select></label>
     <div class="aksi2"><button type="button" class="btn${yakin("14")?" lunas":" ghost"}" data-templat="14"${R.sibuk?" disabled":""}>${yakin("14")?"Ganti resep? Ketuk lagi":"Isi resep versi C 14 oz"}</button>
     <button type="button" class="btn${yakin("22")?" lunas":" ghost"}" data-templat="22"${R.sibuk?" disabled":""}>${yakin("22")?"Ganti resep? Ketuk lagi":"Isi resep versi C 22 oz"}</button></div>
