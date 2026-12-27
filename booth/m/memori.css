@@ -173,3 +173,4 @@ body{background:none}
   body{position:relative}.meta,.catatan,.kaki a{color:#C9C3B4}}
 @media (min-width:640px) and (prefers-color-scheme:dark){html{background:linear-gradient(#0B1C27,#13202A 22%,#26121C 62%,#340D17)}}
 @media (prefers-reduced-motion:reduce){.lain summary::after{transition:none}}
+.gif{margin-top:28px}.gif .btn:disabled{opacity:.7;cursor:wait}.gif .catatan{margin-top:10px;min-height:1.4em}
