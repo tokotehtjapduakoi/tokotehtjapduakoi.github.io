@@ -918,10 +918,6 @@ label.sakelar{min-height:44px}label.sakelar input{width:28px;height:28px;flex:no
 .langkah-foto li{counter-increment:l;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:center;font-size:16px}
 .langkah-foto li::before{content:counter(l);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:2px solid var(--emas);background:var(--marun);color:#F6EFDF;font:700 16px var(--f-display)}
 .foto-booth a.btn{display:grid;place-items:center;text-decoration:none}
-.contoh-struk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.contoh-struk figure{margin:0;display:grid;gap:8px;justify-items:center;text-align:center;align-content:start}
-.contoh-struk img{height:190px;width:auto;max-width:100%}
-.contoh-struk figcaption{display:grid;gap:2px}
 /* podium */
 .podium{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}
 .podium li{display:grid;justify-items:center;gap:3px;min-width:0;text-align:center}
@@ -956,3 +952,13 @@ label.sakelar{display:flex;flex-wrap:nowrap;align-items:center;color:var(--ink)}
 @media (max-height:600px) and (orientation:portrait){.gulir-rv>.rv{width:min(290px,72vw,calc((100svh - 300px)*.75));gap:6px}.gulir-rv .rl{font-size:28px;line-height:1.2}}
 /* alas polos di belakang jam iPhone, sama dengan Kasir dan Admin */
 @media (hover:none) and (pointer:coarse){body:has(>#tabs)::before{content:"";position:fixed;top:0;left:0;right:0;height:max(6px,env(safe-area-inset-top,0px));background:var(--bg);z-index:26;pointer-events:none}}
+/* Tab Foto: cetakan asli berisi kucing, lalu rak bingkai yang digeser */
+.jenis-cetak{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:18px 14px}
+.jenis-cetak li{display:grid;gap:3px;justify-items:center;text-align:center;align-content:start}
+.jenis-cetak img{width:100%;max-width:220px;height:auto;margin-bottom:6px}
+.jenis-cetak b,.geser-bingkai b{font:600 17px/1.2 var(--f-display);letter-spacing:.02em}
+.cetak-harga{font-weight:700;color:var(--emas-teks,var(--ink))}
+.rak-bingkai{overflow:hidden}
+.geser-bingkai{list-style:none;margin:0 -16px;padding:4px 16px 10px;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:16px;scrollbar-width:none}
+.geser-bingkai li{flex:0 0 min(46%,190px);display:grid;gap:8px;text-align:center;align-content:start;scroll-snap-align:start}
+.geser-bingkai img{width:100%;height:auto;border-radius:6px;box-shadow:0 0 0 2px var(--line),4px 5px 0 var(--line)}
