@@ -10,7 +10,7 @@ class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 sv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(H, directory=str(AKAR))); threading.Thread(target=sv.serve_forever, daemon=True).start(); D = f"http://127.0.0.1:{sv.server_port}/kolam/"
 ME = {"phone": "081200000001", "nickname": "Rina", "show_on_board": True, "inv": {}, "ever": [], "pity_sr": 0, "pity_ur": 0, "bank": 2, "trx": 3, "spent": 90000, "exchanged": 40, "ex_month": 40, "skins": [], "vouchers": []}
-PRODUK = [{"id": i + 1, "name": n, "price": h, "points": p} for i, (n, h, p) in enumerate([("Struk Kenangan 58 mm", 8000, 10), ("Struk Kenangan 80 mm", 10000, 15), ("Struk Hidup 58 mm", 10000, 10), ("Strip Foto", 18000, 30), ("Foto 4R", 28000, 45)])]
+PRODUK = [{"id": i, "name": n, "price": h, "points": p} for i, n, h, p in [(20, "Struk Kenangan 80 mm", 10000, 15), (7, "Struk Kenangan 58 mm", 8000, 10), (16, "Struk Hidup 80 mm", 12000, 20), (21, "Struk Hidup 58 mm", 10000, 15), (26, "Strip Foto Kembar", 28000, 45), (8, "Strip Foto", 18000, 30), (24, "Foto 4R", 28000, 45)]]  # yang termurah sengaja tidak di depan
 b64 = lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip("="); U = {"id": "00000000-0000-4000-8000-000000000001", "aud": "authenticated", "role": "authenticated", "email": "081200000001@member.tjapduakoi.id", "phone": "", "app_metadata": {}, "user_metadata": {}}
 SESI = {"access_token": b64({"alg": "HS256", "typ": "JWT"}) + "." + b64({"sub": U["id"], "role": "authenticated", "aud": "authenticated", "exp": int(time.time()) + 86400}) + ".tiruan", "refresh_token": "r", "token_type": "bearer", "expires_in": 86400, "expires_at": int(time.time()) + 86400, "user": U}
 gagal = 0
@@ -48,11 +48,12 @@ with sync_playwright() as p:
                 cek(h["kel"] == ["Papan", "Teka-teki", "Kartu", "Tebak peran", "Mahjong"] and h["ubin"] == 21 and h["besar"] == 1 and not h["tanpa"] and h["tinggi"] >= 44, f"{k} game: kelompok dan 21 game lengkap, urutan tetap {h}")
                 g.locator('[data-rak-pil="Mahjong"]').click(); cek(g.locator(".rak-ubin").evaluate_all("a=>a.map(x=>x.getAttribute('href'))") == ["mahjong/", "mahjong4/"], f"{k} game: saring Mahjong berisi dua pintu")
             else:
-                cek(g.locator(".jenis-cetak b").all_inner_texts() == ["Struk Kenangan", "Struk Hidup", "Strip Foto", "Foto 4R"] and "Mulai Rp8.000 atau 10 poin" in g.locator(".jenis-cetak li").first.inner_text(), f"{k} foto: empat jenis dengan harga dari server")
+                cek(g.locator(".jenis-cetak b").all_inner_texts() == ["Struk Kenangan", "Struk Hidup", "Strip Foto", "Foto 4R"] and [x.replace("Mulai ", "") for x in g.locator(".cetak-harga").all_inner_texts()] == ["Rp8.000 atau 10 poin", "Rp10.000 atau 15 poin", "Rp18.000 atau 30 poin", "Rp28.000 atau 45 poin"], f"{k} foto: empat jenis dengan harga dan poin terendah tiap kelompok")
                 cek(g.locator(".geser-bingkai li").count() == 8 and g.locator("[data-ke-booth]").count() == 1 and g.locator('.foto-booth a[href="../booth/bayar/"]').count() == 1, f"{k} foto: rak bingkai ada, dua tombol lama tetap")
             c.close()
     if not POTRET and "gelap" in PILIH:
-        c, g = buka(b, 393, 852, "dark", "foto", produk=PRODUK[:3]); cek(g.locator(".jenis-cetak b").all_inner_texts() == ["Struk Kenangan", "Struk Hidup"], "foto: yang tidak dijual tidak tampil"); c.close()
+        c, g = buka(b, 393, 852, "dark", "foto", produk=[dict(x, price=x["price"] + 1000, points=x["points"] + 2) for x in PRODUK]); cek(g.locator(".cetak-harga").all_inner_texts() == ["Mulai Rp9.000 atau 12 poin", "Mulai Rp11.000 atau 17 poin", "Mulai Rp19.000 atau 32 poin", "Mulai Rp29.000 atau 47 poin"], "foto: angka diubah di server, layar ikut berubah"); c.close()
+        c, g = buka(b, 393, 852, "dark", "foto", produk=PRODUK[:4]); cek(g.locator(".jenis-cetak b").all_inner_texts() == ["Struk Kenangan", "Struk Hidup"], "foto: yang tidak dijual tidak tampil"); c.close()
         c, g = buka(b, 393, 852, "dark", "foto", booth=500); cek(g.locator(".jenis-cetak li").count() == 4 and "Mulai" not in g.locator(".jenis-cetak").inner_text() and not g.galat, "foto: server gagal, jenis tetap tampil tanpa harga"); c.close()
         c, g = buka(b, 393, 852, "dark", "game", masuk=False); cek(g.locator(".rak-ubin").count() == 19 and "Mahjong" not in g.locator("#rak-game").inner_text(), "game: tamu melihat 19 game, tanpa judul Mahjong kosong"); c.close()
     b.close()
