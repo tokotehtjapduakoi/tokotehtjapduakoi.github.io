@@ -42,6 +42,16 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
   if(!b||b.closest("#tab"))return;tombolKetuk=b;setTimeout(()=>{if(tombolKetuk===b)tombolKetuk=null},0)},true);
 document.addEventListener("submit",e=>{const b=e.submitter||(e.target.querySelector&&e.target.querySelector("button:not([type=button])"));
   if(b){tombolKetuk=b;setTimeout(()=>{if(tombolKetuk===b)tombolKetuk=null},0)}},true);
+// Gambar ulang dari latar (pengecekan berkala) menunggu jari diangkat: tombol yang diganti saat sedang ditekan membuat ketukannya hilang.
+// boleh = syarat layar, diperiksa lagi saat benar-benar digambar. Dilepas juga saat pindah aplikasi, atau sesudah 5 detik bila pointerup tidak pernah datang.
+// jariH terisi = jari masih menekan atau kliknya belum selesai (klik datang sesudah pointerup, jadi ditunggu 100 ms).
+const jari=new Set();let latar=[],jariH=null;
+function gambarLatar(boleh=()=>true){if(jariH)latar.push(boleh);else if(boleh())render()}
+function lepasJari(){jari.clear();clearTimeout(jariH);jariH=null;const l=latar;latar=[];if(l.some(f=>f()))render()}
+const tundaLepas=ms=>{clearTimeout(jariH);jariH=setTimeout(lepasJari,ms)};
+document.addEventListener("pointerdown",e=>{jari.add(e.pointerId);tundaLepas(5000)},{capture:true,passive:true});
+["pointerup","pointercancel"].forEach(ev=>document.addEventListener(ev,e=>{jari.delete(e.pointerId);if(jariH&&!jari.size)tundaLepas(100)},{capture:true,passive:true}));
+addEventListener("blur",lepasJari);document.addEventListener("visibilitychange",()=>{if(document.hidden)lepasJari()});
 // Ketuk: kilau emas dari titik sentuh (CSS .kilap) + getar 10 ms. Hanya umpan balik: tidak menahan atau menunda klik.
 document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest("button,a.btn");if(!b||b.disabled||b.closest("#tab"))return;
   const r=b.getBoundingClientRect();b.style.setProperty("--rx",(e.clientX-r.left)+"px");b.style.setProperty("--ry",(e.clientY-r.top)+"px");
@@ -356,16 +366,17 @@ function beriTahu(judul,isi,n){try{navigator.vibrate&&navigator.vibrate([200,100
   bunyiNotif();kedipJudul(`(${n}) ${judul}`);notifSistem(judul,isi)}
 // Poll dengan batas waktu 15 detik supaya PO.jalan selalu kembali false walau jaringan menggantung.
 const batasWaktu=(p,ms)=>{let h;return Promise.race([p,new Promise((_,t)=>{h=setTimeout(()=>t(new Error(SINYAL)),ms)})]).finally(()=>clearTimeout(h))};
+const diMenuJual=()=>S.tab==="jual"&&J.tahap==="menu";
 async function muatPesananMeja(){if(!S.user||!S.me||!S.me.shift||!daring()||PO.jalan)return;PO.jalan=true;PO.ts=Date.now();
   try{const d=await batasWaktu(rpc("pos_preorder_list",{p_ver:PO_VER}),15000),t=JSON.stringify(d);if(t!==PO.teks){
     // hanya pesanan yang sudah ditandai bayar & belum pernah dilihat di HP ini yang berbunyi
     const baru=d.filter(x=>x.paid_at&&!x.taken_at&&!NT.dilihat.has(x.id));PO.data=d;PO.teks=t;if(PO.tolak!=null&&!d.some(x=>x.id===PO.tolak))PO.tolak=null;
-    const diMenu=S.tab==="jual"&&J.tahap==="menu";
+    const diMenu=diMenuJual();
     if(baru.length){for(const x of baru)NT.dilihat.add(x.id);tulisJson("kasir.po.dilihat",[...NT.dilihat].slice(-300));
       PO.baru=baru.map(x=>x.name+" ("+x.code+")").join(", ");clearTimeout(PO.h);
-      PO.h=setTimeout(()=>{PO.baru="";if(S.tab==="jual"&&J.tahap==="menu")render()},15000);
+      PO.h=setTimeout(()=>{PO.baru="";gambarLatar(diMenuJual)},15000);
       beriTahu("Pesanan sudah dibayar",PO.baru,baru.length);if(!diMenu)toast("Pesanan online sudah dibayar: "+PO.baru)}
-    renderTab();if(diMenu)render()}}catch(e){}finally{PO.jalan=false}}
+    renderTab();if(diMenu)gambarLatar(diMenuJual)}}catch(e){}finally{PO.jalan=false}}
 setInterval(()=>{if(S.tab==="jual"&&(!document.hidden||Date.now()-PO.ts>=20000))muatPesananMeja()},8000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.tab==="jual")muatPesananMeja()});
 function hargaBaris(l,m){const ids=(l.options||[]).filter(id=>opsiKatalog().some(o=>String(o.id)===String(id)));return m?(m.v.price+opsiHarga(ids))*(Number(l.qty)||0):0}
@@ -424,11 +435,11 @@ const vTahanan=()=>{const x=daftarTahan();if(!x.length)return "";
 // Stok tipis + resep gram untuk kru: RPC khusus staf pos_stok_untuk_kasir (chat Cek Barang), tanpa rupiah.
 // Belum ada / gagal = kosong: lencana stok tipis dan takaran tidak tampil, kasir tetap jalan. Diperbarui tiap 5 menit.
 const SK={low_stock:[],recipes:{}};
+const sedangKetik=()=>{const f=document.activeElement;return !!f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)};
 async function muatStokKasir(){if(!S.user||S.screen!=="jual")return;
   try{const r=await rpc("pos_stok_untuk_kasir"),lama={low_stock:SK.low_stock,recipes:SK.recipes};
     SK.low_stock=Array.isArray(r&&r.low_stock)?r.low_stock:[];SK.recipes=r&&typeof r.recipes==="object"&&r.recipes||{};
-    const f=document.activeElement,mengetik=!!f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName);
-    if(KasirKode.perluGambarStok(lama,SK,{adaMenu:S.tab==="jual"&&J.tahap==="menu"&&!!document.querySelector("#app [data-item]"),mengetik}))render()}catch(e){}}
+    gambarLatar(()=>KasirKode.perluGambarStok(lama,SK,{adaMenu:diMenuJual()&&!!document.querySelector("#app [data-item]"),mengetik:sedangKetik()}))}catch(e){}}
 setInterval(muatStokKasir,5*60*1000);
 const tombolMenu=i=>{const l=KasirKode.lencanaMenu(i,cat().sold_out,SK.low_stock);
   // Harga di ubin (hanya tampilan): satu harga, atau "dari" harga termurah bila ukurannya lebih dari satu harga.
@@ -440,7 +451,7 @@ let MLM=null;
 async function muatMalam(){if(!S.user||!S.me||S.me.role==="pemilik"||document.hidden||!daring())return;
   try{const t=(await rpc("pos_malam_ini",{})).sampai||null;if(t===MLM)return;MLM=t;
     S.aturan=await rpc("pos_aturan_tutup",{}); // jam tutup toko ikut bergeser
-    const f=document.activeElement;if(!(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)))render()}catch(e){}}
+    gambarLatar(()=>!sedangKetik())}catch(e){}}
 setInterval(muatMalam,60*1000);
 const vMalamKru=()=>MLM?`<p class="malam-kru-info" role="status">Malam ini sampai <b>${esc(KasirKode.jamMalam(MLM))}</b></p>`:"";
 function vPesanTerakhir(){const a=S.aturan;if(!a||!a.jam_tutup||!a.pesan_terakhir_menit)return "";const t=new Date(a.jam_tutup).getTime(),n=Date.now();
@@ -909,8 +920,8 @@ async function cekSpot(){if(!S.user||!S.me||!S.me.shift||!daring())return;cekBuk
     if(!d&&Date.now()-TG_T>=10*6e4){TG_T=Date.now();try{d=await rpc("pos_stok_tengah",{});if(d)d.tengah=true}catch(e){d=null}}
     if(d&&d.tengah&&tunda(d.id).until>Date.now())d=null;
     const baru=d&&(!SP.data||SP.data.id!==d.id);
-    if(!d&&SP.data){SP={data:null,n:{},foto:null,fotoUrl:null,sibuk:false,pesan:""};render();return}
-    if(baru){SP={data:d,n:{},foto:null,fotoUrl:null,sibuk:false,pesan:""};try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}render()}}
+    if(!d&&SP.data){SP={data:null,n:{},foto:null,fotoUrl:null,sibuk:false,pesan:""};gambarLatar();return}
+    if(baru){SP={data:d,n:{},foto:null,fotoUrl:null,sibuk:false,pesan:""};try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}gambarLatar()}}
   catch(e){}}
 setInterval(cekSpot,30*1000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)cekSpot()});
@@ -1017,8 +1028,8 @@ function panggil(o){try{const na=KasirKode.antrean(o.no),u=new SpeechSynthesisUt
   u.lang="id-ID";speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 async function muatAntrean(){if(!S.user||!daring()||AQ.jalan)return;AQ.jalan=true; // sinyal lambat: jangan menumpuk permintaan
   try{const d=await rpc("pos_queue",{}),t=JSON.stringify(d);AQ.galat="";AQ.ts=Date.now();
-    if(t!==AQ.teks){const lama=new Set((AQ.data||[]).map(o=>o.id));if(AQ.data&&d.some(o=>!lama.has(o.id)))bunyiBaru();AQ.teks=t;AQ.data=d;if(S.tab==="antrean")render()}}
-  catch(e){AQ.galat=errMsg(e);if(S.tab==="antrean")render()}finally{AQ.jalan=false}}
+    if(t!==AQ.teks){const lama=new Set((AQ.data||[]).map(o=>o.id));if(AQ.data&&d.some(o=>!lama.has(o.id)))bunyiBaru();AQ.teks=t;AQ.data=d;gambarLatar(()=>S.tab==="antrean")}}
+  catch(e){AQ.galat=errMsg(e);gambarLatar(()=>S.tab==="antrean")}finally{AQ.jalan=false}}
 setInterval(()=>{if(S.tab==="antrean"&&!document.hidden)muatAntrean()},5000);
 const menitLalu=t=>Math.max(0,Math.floor((Date.now()-new Date(t).getTime())/60000));
 function kartuAntrean(o){const m=menitLalu(o.at),na=KasirKode.antrean(o.no);
@@ -1507,7 +1518,7 @@ async function muatBooth(){if(!S.user||!S.me||S.screen!=="jual"||!daring()||BT.j
   finally{BT.jalan=false}
   // Di layar Booth: render ulang hanya bila isi/foto berubah (gambar tidak berkedip tiap 15 detik).
   const sidik=JSON.stringify([BT.data,BT.galat,Object.values(BT.url).map(u=>u.u)]);
-  if(S.screen==="jual"&&S.tab==="booth"){if(!BT.tolak&&!BT.sibuk&&sidik!==BT.sidik){BT.sidik=sidik;render()}}else BT.sidik="";renderTab()}
+  if(S.screen==="jual"&&S.tab==="booth"){if(!BT.tolak&&!BT.sibuk&&sidik!==BT.sidik)gambarLatar(()=>S.screen==="jual"&&S.tab==="booth"&&!BT.tolak&&!BT.sibuk&&(BT.sidik=sidik,true))}else BT.sidik="";renderTab()}
 setInterval(()=>{if(!document.hidden)muatBooth()},15000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)muatBooth()});
 function vBukti(x){const u=BT.url[x.proof_path],tolak=BT.tolak===x.id;
@@ -1526,7 +1537,7 @@ function vBukti(x){const u=BT.url[x.proof_path],tolak=BT.tolak===x.id;
 const BF={data:null,galat:"",sibuk:null};
 async function muatFotoBooth(){if(!daring())return;try{BF.data=await batasWaktu(rpc("booth_print_list"),15000);BF.galat=""}
   catch(e){BF.galat=/booth_print_list|Could not find/i.test(errMsg(e))?"Cetak ulang foto belum aktif di database (SQL booth/cetak-foto.sql).":errMsg(e)}
-  if(S.screen==="jual"&&S.tab==="booth"&&!BT.tolak)render()}
+  gambarLatar(()=>S.screen==="jual"&&S.tab==="booth"&&!BT.tolak)}
 // Foto booth untuk dicetak: berkas lama di Supabase Storage, berkas baru di Cloudflare R2 (../booth/r2.js).
 async function urlFotoBooth(p){
   const {data,error}=await S.sb.storage.from("booth").createSignedUrl(p,300);if(!error&&data)return data.signedUrl;
@@ -1627,7 +1638,7 @@ async function pindahTab(t){if(t==="jual"&&S.me&&S.me.shift&&perluBuka()){toast(
   await segarBilah();
   render();if(t==="nota")muatNota();if(t==="jual")muatPesananMeja();if(t==="booth"){muatBooth();muatFotoBooth()}if(adaPemilik())window.KasirPemilik.masuk(t);
   // Kas: segarkan tanda "pemilik mencatat ambil/tambah kas" (tanpa jumlah) dari server.
-  if(t==="kas"&&daring())muatMe().then(()=>{if(S.screen==="jual"&&S.tab==="kas"&&!K.mode)render()}).catch(()=>{})}
+  if(t==="kas"&&daring())muatMe().then(()=>gambarLatar(()=>S.screen==="jual"&&S.tab==="kas"&&!K.mode)).catch(()=>{})}
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[data-lapor]");
   if(a){catatLapor(a.dataset.lapor);setTimeout(()=>{if(S.screen==="jual"&&S.tab==="nota")render()},0)}},true);
 
@@ -1688,7 +1699,7 @@ addEventListener("popstate",()=>{jagaBack=false;if(S.screen!=="jual"||!S.me)retu
 addEventListener("beforeunload",e=>{if(J.sibuk||K.sibuk||HS.sibuk||AB.sibuk||SP.sibuk){e.preventDefault();e.returnValue=""}});
 
 /* ---------- Alur ---------- */
-async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});rpc("pos_aturan_tutup",{}).then(a=>{S.aturan=a;try{localStorage.setItem("kasir.aturan",JSON.stringify(a))}catch(e){}render()},()=>{});cekBuka();MLM=null;muatMalam(); // Tahap 26 & 41; DB lama: tanpa banner
+async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});rpc("pos_aturan_tutup",{}).then(a=>{S.aturan=a;try{localStorage.setItem("kasir.aturan",JSON.stringify(a))}catch(e){}gambarLatar()},()=>{});cekBuka();MLM=null;muatMalam(); // Tahap 26 & 41; DB lama: tanpa banner
   AB={data:null,sibuk:false,muat:false,pesan:"",gagal:false}; // absen dimuat ulang (bisa ganti akun)
   if(S.me.forced_close&&await tutupPaksa(S.me.forced_close))return;
   // Pemilik selalu masuk ke layar kerja: HP-nya sendiri disetujui dari tab Setujui.
@@ -1783,13 +1794,13 @@ async function kirimAntrean(){if(!S.user||J.sibuk)return;
   await segarBilah()}
 // Nota yang sedang tampil di layar Selesai sebagai "Tersimpan di HP" sudah sampai: tampilkan nomor dari server.
 function terapkanHasil(r){const s=J.selesai,ok=s&&s.antre&&r&&r.hasil[s.id];
-  if(!ok)return;Object.assign(s,{hasil:ok.hasil,kode:ok.kode,antre:false});KasirCetak.arsipkan(dataStruk(s));if(J.tahap==="selesai")render()}
+  if(!ok)return;Object.assign(s,{hasil:ok.hasil,kode:ok.kode,antre:false});KasirCetak.arsipkan(dataStruk(s));gambarLatar(()=>J.tahap==="selesai")}
 let sidikAntre="";
 async function segarBilah(){try{S.antre=await Antrean.daftar()}catch(e){S.antre=[]}renderBilah();
   // Isi antrean berubah (terkirim/ditolak): perbarui daftar Nota bila sedang terbuka.
   const sidik=S.antre.map(it=>it.id+(it.error?"!":"")).join();
   if(sidik!==sidikAntre){sidikAntre=sidik;if(S.screen==="jual"&&S.tab==="nota"&&!N.sel&&!N.memuat)muatNota();
-    if(S.screen==="jual"&&S.tab==="kas"&&!K.mode)render()}} // tombol Serah terima/Tutup toko terbuka begitu antrean kosong
+    gambarLatar(()=>S.screen==="jual"&&S.tab==="kas"&&!K.mode)}} // tombol Serah terima/Tutup toko terbuka begitu antrean kosong
 function linkLapor(it){const p=it.payload||{};
   const t=["Nota kasir gagal terkirim ke server.",`ID: ${it.id}`,`Waktu di HP: ${p.client_at||"-"}`,`Total: ${rp(p.total)}`,`Alasan: ${it.error}`].join("\n");
   return linkLaporWa(t)}
