@@ -232,6 +232,7 @@ nav.tabs button span,nav.tabs button{text-overflow:ellipsis}
   .reveal{place-items:center}
 }
 .btn{overflow-wrap:break-word}
+@media (max-width:350px){nav.tabs{padding-inline:2px;gap:1px}nav.tabs button{letter-spacing:0}}
 @media (max-width:300px){nav.tabs button{font-size:0;gap:0}.wallet{grid-template-columns:minmax(0,1fr)}.odds{grid-template-columns:minmax(0,1fr)}} /* huruf sangat besar: tab cukup ikon */
 .app{grid-template-columns:minmax(0,1fr)}.app>*,.card>*,.top>*{min-width:0}
 .top h1,.hero h1,.head h1{overflow-wrap:break-word}
@@ -293,6 +294,31 @@ nav.tabs button span,nav.tabs button{text-overflow:ellipsis}
 
 /* ===== Tiket iPadBooth di tab Tukar ===== */
 .booth-tukar .row{align-items:center}
+.b-jenis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr));gap:8px;margin:10px 0}
+.b-jenis button,.b-ukuran button,.b-jendela{font:inherit;color:inherit;text-align:left;cursor:pointer;border:var(--garis);background:var(--paper);border-radius:14px}
+.b-jenis button{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:9px;min-height:76px;padding:8px 9px}
+.b-jenis img{width:36px;height:56px;object-fit:contain}
+.b-jenis small{white-space:nowrap}
+.b-jenis b,.b-ukuran b,.b-jendela b{display:block;font-size:16px;line-height:1.25}
+.b-jenis small,.b-ukuran small,.b-jendela small{display:block;font-size:14px;line-height:1.35;color:var(--muted)}
+.b-jenis button[aria-pressed=true]{background:#0E4D32;color:#F6EFDF}
+.b-jenis button[aria-pressed=true] small{color:#EBCF8E}
+.b-ukuran{display:grid;gap:8px}
+.b-ukuran button{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:60px;padding:8px 14px}
+.b-ukuran button::before{content:"";width:18px;height:18px;border:2px solid currentColor;border-radius:50%}
+.b-ukuran button[aria-pressed=true]{background:color-mix(in srgb,var(--emas) 20%,var(--paper))}
+.b-ukuran button[aria-pressed=true]::before{background:radial-gradient(currentColor 0 45%,transparent 50%)}
+.b-poin{text-align:right;white-space:nowrap}
+.b-poin .ok{color:inherit;font-weight:700}
+.b-jendela{display:grid;grid-template-columns:minmax(min-content,1fr) auto 48px;align-items:center;gap:4px 10px;width:100%;margin-top:8px;padding:10px 14px}
+.b-jendela .b-tambah{white-space:nowrap}
+.b-jendela small{grid-column:1/-1}
+.b-jendela b{overflow-wrap:normal}
+.b-jendela i{grid-column:3;position:relative;width:48px;height:28px;border:2px solid currentColor;border-radius:99px;transition:background-color .18s}
+.b-jendela i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:currentColor;transition:transform .18s ease-out}
+.b-jendela[aria-checked=true] i{background:var(--emas);color:#1F2A25}
+.b-jendela[aria-checked=true] i::after{transform:translateX(20px)}
+@media (prefers-reduced-motion:reduce){.b-jendela i,.b-jendela i::after{transition:none}}
 .badge-poin{display:inline-flex;align-items:baseline;gap:4px;padding:4px 12px;border:var(--garis);border-radius:999px;background:var(--emas);color:var(--hitam);font:600 15px var(--f-display)}
 .badge-poin b{font-size:20px}
 .booth-tiket{list-style:none;margin:0;padding:0;display:grid;gap:10px}

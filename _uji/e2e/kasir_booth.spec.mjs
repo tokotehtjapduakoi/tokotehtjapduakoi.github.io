@@ -147,7 +147,7 @@ test("tiket booth dijual dari grid Jual (kategori Booth paling bawah), satu kera
   const judul = await menu.locator("h3").allTextContents();
   assert.equal(judul.at(-1).trim().toLowerCase(), "booth", "kategori Booth paling bawah: " + judul.join(","));
   await page.setViewportSize({ width: 390, height: 844 });
-  await menu.getByRole("heading", { name: /^booth$/i }).scrollIntoViewIfNeeded();
+  await menu.getByRole("heading", { name: /^booth$/i }).evaluate((e) => e.scrollIntoView({ block: "center" })); // sekali jalan: scrollIntoViewIfNeeded gagal bila layar digambar ulang di tengahnya
   await page.screenshot({ path: join(LAYAR, "booth-di-jual-1-grid.png") });
   await menu.getByRole("button", { name: /^iPadBooth/ }).click();
   await page.getByRole("dialog", { name: /Pilih produk iPadBooth/ }).waitFor();
@@ -158,7 +158,7 @@ test("tiket booth dijual dari grid Jual (kategori Booth paling bawah), satu kera
   const kj = page.locator("section.card", { has: page.getByRole("heading", { name: "Keranjang" }) });
   await kj.getByText(/Strip Foto/).first().waitFor();
   await kj.getByText(/Teh Tarik/).first().waitFor();
-  await kj.scrollIntoViewIfNeeded();
+  await kj.evaluate((e) => e.scrollIntoView({ block: "center" }));
   await page.screenshot({ path: join(LAYAR, "booth-di-jual-3-keranjang.png") });
   await page.locator("#tab").getByRole("button", { name: /^Booth/ }).click();
   assert.equal(await page.locator("#jual-booth").count(), 0, "tab Booth tidak lagi menjual tiket");

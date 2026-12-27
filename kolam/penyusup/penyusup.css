@@ -6,6 +6,7 @@ html.py-terang:root{--bg:#F6EFDF;--paper:#FFFDF7;--ink:#1F2A25;--muted:#55605A;-
 .gm-penyusup .app{gap:12px;overflow-x:clip}
 .py-simbol{position:absolute}
 html:is(.py-gelap,.py-terang) .gm-top{padding:7px 12px}html:is(.py-gelap,.py-terang) .gm-top .tjap{display:none}html:is(.py-gelap,.py-terang) .gm-top h1{font-size:clamp(17px,5.4vw,22px)}
+@media (min-width:768px){html:is(.py-gelap,.py-terang):root .gm-top h1{color:var(--koi)}}
 .py-mainan,.py-isi{display:grid;gap:12px;min-width:0;align-content:start}
 
 .gm-penyusup .card p{font-family:var(--f-body)}
