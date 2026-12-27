@@ -77,7 +77,7 @@ test("tutup toko: hitung stok buta dulu (foto rak wajib), lalu tutup; pemilik me
   await page.getByLabel(/^SKM Tiga Sapi/).pressSequentially("900.5");
   assert.equal(await page.getByLabel(/^SKM Tiga Sapi/).inputValue(), "900,5", "titik jadi koma");
   // bahan lain cocok dengan rak (1 cup terjual): tidak ada selisih
-  for (const [n, q] of [["Konsentrat teh", "890"], ["Evaporasi Tiga Sapi", "970"], ["Rich milk Diamond", "976"], ["Gula cair", "990"],
+  for (const [n, q] of [["Konsentrat teh", "900"], ["Evaporasi Tiga Sapi", "980"], ["Rich milk Diamond", "979"], ["Gula cair", "985"],
     ["Cup 14 oz set", "999"], ["Es batu 14 oz", "999"]]) await page.getByLabel(new RegExp("^" + n)).fill(q);
   const kirim = page.getByRole("button", { name: "Simpan, lanjut ke kas" });
   assert.equal(await kirim.isDisabled(), true, "foto rak wajib");
