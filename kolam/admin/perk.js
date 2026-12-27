@@ -37,6 +37,7 @@
       <p class="pkm-catat">Dikosongkan berarti tanpa batas, jadi biayanya ikut tanpa batas.</p>
       <div class="pkm-dua"><label>Mulai<input type="date" name="mulai" value="${esc(p.mulai || "")}"></label><label>Sampai<input type="date" name="sampai" value="${esc(p.sampai || "")}"></label></div>
       <label class="pkm-nyala"><input type="checkbox" name="aktif"${p.aktif ? " checked" : ""}><span>Perk ini menyala</span></label>
+      <p class="pkm-ingat" role="status" hidden></p>
       <div class="pkm-contoh" aria-live="polite"><small>Yang dilihat member</small><div>${contoh(p)}</div></div>
       <p class="pkm-galat" role="alert"></p>
       <div class="pkm-aksi"><button type="submit" class="btn">Simpan perk</button><button type="button" class="btn ghost" data-tutup>Batal</button>${p.id ? `<button type="button" class="pkm-hapus" data-hapus>Hapus perk ini</button>` : ""}</div></form>`;
@@ -48,10 +49,11 @@
   function periksa(p) {
     if (!p.judul) return ["judul", "Isi nama perknya dulu."];
     if (!p.hari.length) return ["hari", "Pilih minimal satu hari."];
-    if (Number.isNaN(p.kuota) || p.kuota === 0) return ["kuota", "Batas diisi angka mulai dari 1, atau dikosongkan."];
+    if (Number.isNaN(p.kuota) || p.kuota === 0 || p.kuota > 10000) return ["kuota", "Batas diisi angka mulai dari 1 sampai 10.000, atau dikosongkan."];
     if (p.mulai && p.sampai && p.sampai < p.mulai) return ["sampai", "Tanggal sampai lebih awal dari tanggal mulai."];
     return null;
   }
+  const bentrok = (x, id) => x.jenis !== "poin_ganda" || !x.aktif ? [] : daftar.filter(y => y.id !== id && y.aktif && y.jenis === "poin_ganda" && y.hari.some(h => x.hari.includes(h)));
   // true = daftar perk baru sudah ada di database
   async function muat(rpc) {
     try { const L = await rpc("kk_perk_semua", {}); daftar = Array.isArray(L) ? L.map(p => ({ ...p, hari: (p.hari || []).map(Number) })) : null; }
@@ -69,7 +71,8 @@
       d.addEventListener("close", beres);
       d.addEventListener("cancel", ev => { if (sibuk) ev.preventDefault(); });
       f.querySelector("[data-tutup]").onclick = () => { if (!sibuk) tutup(); };
-      f.oninput = () => { f.querySelector(".pkm-contoh>div").innerHTML = contoh(baca(f)); galat.textContent = ""; };
+      const ingat = () => { const x = baca(f), b = bentrok(x, p.id), e = f.querySelector(".pkm-ingat"); e.hidden = !b.length; e.textContent = b.length ? `Perk "${b[0].judul}" juga poin ganda di hari yang sama. Bonusnya akan diberikan dua-duanya.` : ""; }; ingat();
+      f.oninput = () => { ingat(); f.querySelector(".pkm-contoh>div").innerHTML = contoh(baca(f)); galat.textContent = ""; };
       const kirim = async (nama, isi, pesan) => {
         if (sibuk) return; sibuk = true; f.setAttribute("aria-busy", "true"); f.querySelectorAll("button").forEach(x => x.disabled = true);
         try { await alat.rpc(nama, isi); tutup(); alat.toast(pesan); await alat.segarkan(); }

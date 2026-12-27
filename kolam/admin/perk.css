@@ -35,3 +35,4 @@
 .smb-ringkas{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px;padding:0;list-style:none}.smb-ringkas li{padding:6px 12px;border-radius:99px;background:#6E1C26;color:#F6EFDF;font:600 15px/1.4 var(--f-body)}
 .admin .perk-satu{display:grid;gap:8px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;font-size:17px}.admin .perk-satu p{margin:0}.perk-satu .pill{justify-self:start}
 @media (max-width:359px){.pkm-kepala{background-image:url(../../assets/karavan/tali.svg)}.pkm-kepala p{max-width:none}.pkm-kupon{padding-inline:15px}}
+.pkm-ingat{margin:0;padding:12px 14px;border-radius:12px;background:#C9A24B;color:#1F2A25;font:600 16px/1.4 var(--f-body);overflow-wrap:anywhere}

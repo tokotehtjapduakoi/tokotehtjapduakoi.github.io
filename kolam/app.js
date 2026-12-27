@@ -160,7 +160,10 @@ async function loadRules(){try{
   try{const [g,pk]=await Promise.all([sb.from("kk_program").select("key,value").in("key",["sambutan_poin","sambutan_tarikan","sambutan_kartu","sambutan_sampai"]),
       sb.from("kk_perk").select("hari,jenis,judul,detail,aktif").order("hari")]);
     if(g.data&&g.data.length){const v=Object.fromEntries(g.data.map(x=>[x.key,x.value]));RULE.sambutan=sambutanBerlaku(v)?v:null}
-    if(pk.data)RULE.perk=pk.data.filter(x=>x.aktif)}catch(e){}}
+    if(pk.data)RULE.perk=gabungPerk(pk.data.filter(x=>x.aktif))}catch(e){}}
+// Satu perk bisa datang sebagai satu baris per hari: tampilkan sekali dengan nama harinya.
+const gabungPerk=L=>[...L.reduce((m,x)=>{const k=x.jenis+"|"+x.judul,y=m.get(k);if(y)y.h.push(x.hari);else m.set(k,{...x,h:[x.hari]});return m},new Map()).values()];
+const namaHari=h=>h.length===7?"Setiap hari":h.map(x=>HARI[x]).join(", ");
 const HARI=["","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"];
 const hariIni=()=>{const d=new Date(Date.now()+8*36e5).getUTCDay();return d===0?7:d}; // WITA
 const tglAngka=()=>Number(new Date(Date.now()+8*36e5).toISOString().slice(0,10).replace(/-/g,""));
@@ -912,7 +915,7 @@ function vHero(d){
   <div class="hero-aksi"><button type="button" class="btn gold" data-m="daftar">Daftar gratis</button><button type="button" class="btn ghost" data-m="masuk">Sudah punya akun? Masuk</button></div>
   ${kodeTertunda()?`<p class="small" id="info-kode">${d?`<b>Notamu menunggu.</b> Daftar sekali (1 menit), kodenya langsung dipakai: tarik kartu koi + 5 cap pertama di kartu kunjunganmu. Sudah punya akun? Pilih Masuk.`:`<b>Masuk dulu.</b> Kodemu sudah tersimpan dan langsung dipakai setelah itu. Belum punya akun? Pilih Daftar baru.`}</p>`:""}
   ${RULE.sambutan&&!d?`<p class="sambut-banner"><b>Daftar sebelum ${esc(tglTeks(RULE.sambutan.sambutan_sampai))}:</b> ${isiSambutan(RULE.sambutan)}.</p>`:""}
-  ${RULE.perk&&RULE.perk.length?`<div class="hero-perk"><b id="jdl-perk">Bonus tiap minggu</b><ul aria-labelledby="jdl-perk">${RULE.perk.map(x=>`<li><b>${HARI[x.hari]}</b>${esc(x.judul)}</li>`).join("")}</ul></div>`:""}
+  ${RULE.perk&&RULE.perk.length?`<div class="hero-perk"><b id="jdl-perk">Bonus tiap minggu</b><ul aria-labelledby="jdl-perk">${RULE.perk.map(x=>`<li><b>${namaHari(x.h)}</b>${esc(x.judul)}</li>`).join("")}</ul></div>`:""}
   ${URL_REF?`<p class="small" style="background:var(--gold);color:#1b1408;padding:10px 12px;border-radius:12px;border:2px solid var(--ink)">Kamu diajak teman! Daftar dengan kode <b>${esc(URL_REF)}</b>, lalu belanja minimal Rp20.000: dapat <b>es teh gratis</b> + 5 cap gratis.</p>`:""}</section>`}
 function vFormAuth(d){return cara==="email"?vFormEmail(d):vFormHp(d)}
 /* ===== Tahap 40: Google (masuk-google.js). Tombol hanya tampil kalau Client ID terisi; di browser Instagram/TikTok Google menolak masuk, jadi diganti petunjuk. ===== */
