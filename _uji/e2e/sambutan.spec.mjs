@@ -23,10 +23,11 @@ async function lingkungan(isi) {
 // Nyalakan seperti di database asli (templat uji mematikannya); perk hari ini = jenis pilihan.
 async function nyalakan(sql, jenisHariIni = "tarikan_ekstra") {
   await sql.query("update kk_program set value = 20991231 where key = 'sambutan_sampai'");
-  await sql.query("update kk_perk set aktif = true");
-  await sql.query(`insert into kk_perk(hari, jenis, judul, detail) values
-    (extract(isodow from now() at time zone 'Asia/Makassar')::int, $1, 'Perk hari ini', 'Contoh perk hari ini')
-    on conflict (hari) do update set jenis = excluded.jenis, judul = excluded.judul, detail = excluded.detail, aktif = true`, [jenisHariIni]);
+  await sql.query("update kk_perk_daftar set aktif = true");
+  const kini = "extract(isodow from now() at time zone 'Asia/Makassar')::int";
+  await sql.query(`update kk_perk_daftar set dihapus = now() where ${kini} = any(hari)`);
+  await sql.query(`insert into kk_perk_daftar(hari, jenis, judul, detail) values (array[${kini}], $1, 'Perk hari ini', 'Contoh perk hari ini')`,
+    [jenisHariIni === "upsize" ? "kasir" : jenisHariIni]);
 }
 async function masukAdmin(page, email) {
   await page.getByLabel("Email").fill(email);
@@ -113,11 +114,11 @@ test("kasir menandai upsize; pemilik mengubah program; poster QR", () => lingkun
   await k.page.locator("#tabs").getByRole("button", { name: "Member" }).click();
   await k.page.getByLabel("Nomor HP").fill("0812 3456 7890");
   await k.page.getByRole("button", { name: "Cari" }).click();
-  const tandai = k.page.getByRole("button", { name: "Tandai upsize gratis dipakai" });
+  const tandai = k.page.getByRole("button", { name: "Tandai sudah diberi" });
   await tandai.click();
   await k.page.getByRole("button", { name: "Yakin? Ketuk lagi" }).click();
   await k.page.getByText(/Sudah dipakai/).waitFor();
-  assert.equal((await sql.query("select count(*)::int n from kk_perk_log where jenis = 'upsize'")).rows[0].n, 1);
+  assert.equal((await sql.query("select count(*)::int n from kk_perk_log where jenis = 'kasir'")).rows[0].n, 1);
   await k.page.screenshot({ path: path.join(LAYAR, "s4-kasir-upsize.png"), fullPage: true });
   await k.context.close();
   // pemilik
@@ -132,6 +133,24 @@ test("kasir menandai upsize; pemilik mengubah program; poster QR", () => lingkun
   await p.page.getByRole("button", { name: "Simpan program" }).click();
   await p.page.locator("#toast").getByText("Program member tersimpan.").waitFor();
   assert.equal((await sql.query("select value from kk_program where key = 'sambutan_poin'")).rows[0].value, 8);
+  // perk sendiri lewat layar, sampai ke database
+  await p.page.getByRole("button", { name: "Tambah perk" }).click();
+  await p.page.getByLabel("Nama perk").fill("Gratis topping");
+  await p.page.getByLabel("Keterangan untuk member").fill("1 topping untuk 1 minuman");
+  for (const h of ["Selasa", "Jumat"]) await p.page.locator(".pkm-pilih label", { hasText: h }).click();
+  await p.page.getByLabel(/Batas per bulan/).fill("5");
+  await p.page.getByRole("button", { name: "Simpan perk" }).click();
+  await p.page.locator("#toast").getByText("Perk tersimpan.").waitFor();
+  const baru = p.page.locator(".pkm-kupon", { hasText: "Gratis topping" });
+  await baru.getByText("Dipakai 0 dari 5 bulan ini").waitFor();
+  const baris = async () => (await sql.query("select hari, jenis, kuota, aktif, dihapus is not null hapus from kk_perk_daftar where judul = 'Gratis topping'")).rows;
+  assert.deepEqual(await baris(), [{ hari: [2, 5], jenis: "kasir", kuota: 5, aktif: true, hapus: false }]);
+  await p.page.screenshot({ path: path.join(LAYAR, "s5b-perk-pemilik.png"), fullPage: true });
+  await baru.click();
+  await p.page.getByRole("button", { name: "Hapus perk ini" }).click();
+  await p.page.getByRole("button", { name: /Yakin\? Ketuk lagi untuk menghapus/ }).click();
+  await baru.waitFor({ state: "detached" });
+  assert.equal((await baris())[0].hapus, true);
   // poster
   await p.page.setViewportSize({ width: 500, height: 900 });
   await p.page.goto(server.url + "/kolam/poster.html");

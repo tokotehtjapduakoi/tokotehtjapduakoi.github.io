@@ -86,6 +86,7 @@ async function mulaiDaftar(){if(mf.sibuk)return;mf.sibuk=true;mf.pesan="";render
 async function kirimKode(){if(mf.sibuk||mf.kode.length!==6)return;mf.sibuk=true;mf.pesan="";render();
   try{await KoiMfa.buktikan(sb,{daftar:mf.tahap==="daftar"?mf.enroll:null,faktorId:mf.faktor,kode:mf.kode});
     await refresh();if(!kodeOk())throw new Error("Verifikasi belum diterima server. Coba lagi.");
+    const kk=$("mfa-kode");if(kk)kk.closest("section").innerHTML=`<h2>Kode benar</h2>${G.pemuat?G.pemuat("Membuka Admin..."):"<p>Membuka Admin...</p>"}`; // ringkasan bisa lama dimuat: jangan sampai kotak kode terlihat seperti menolak
     mf=mf0();mintaKode=false;amankan=null;await rpc("kk_sesi_catat").catch(()=>{}); // sesi Google yang belum terkunci: dikunci dengan kode ini
     toast("Verifikasi 2 langkah berhasil.")}
   catch(e){mf.pesan=KoiMfa.kodeSalah(e)?"Kode salah atau sudah kedaluwarsa. Coba kode yang baru.":errMsg(e);mf.kode=""}
@@ -384,14 +385,18 @@ async function vMember(){return head()+`<section class="card"><h2>Cari member</h
 function bindMember(){$("mf").onsubmit=async e=>{e.preventDefault();const p=kontakMember($("mp").value);if(!p)return toast("Nomor HP atau email belum benar.");try{const r=await rpc("kk_member_lookup",{p_phone:p});mem=r||false;memPerk=mem?await rpc("kk_perk_status",{p_phone:mem.kunci||p}).catch(()=>null):null}catch(err){toast(errMsg(err))}render()};
   const up=$("perk-pakai");if(up)up.onclick=()=>{if(!up.dataset.ok){up.dataset.ok=1;up.textContent="Yakin? Ketuk lagi";return}
     G.sibuk(up,(async()=>{try{await rpc("kk_perk_pakai",{p_phone:mem.kunci||mem.phone});G.getar("sukses");toast("Upsize gratis dicatat untuk "+mem.nickname+".");memPerk=await rpc("kk_perk_status",{p_phone:mem.kunci||mem.phone})}catch(err){toast(errMsg(err))}render()})())};
+  document.querySelectorAll("[data-perk-pakai]").forEach(b=>b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Yakin? Ketuk lagi";return}
+    const k=mem.kunci||mem.phone;G.sibuk(b,(async()=>{try{await rpc("kk_perk_pakai",{p_phone:k,p_nota:null,p_perk:Number(b.dataset.perkPakai)});G.getar("sukses");toast("Perk dicatat untuk "+mem.nickname+".");memPerk=await rpc("kk_perk_status",{p_phone:k})}catch(err){toast(errMsg(err))}render()})())});
+  if(window.PerkAdmin)PerkAdmin.ikat($("app"),{rpc,galat:errMsg,toast,segarkan:async()=>{G.getar("sukses");await render()}});
   const ps=$("prog-simpan");if(ps)ps.onclick=()=>G.sibuk(ps,simpanProgram());
   const pf=$("pf");if(pf)pf.onsubmit=async e=>{e.preventDefault();const pin=$("np").value.trim();if(!/^\d{6}$/.test(pin))return toast("PIN harus 6 angka.");try{await rpc("kk_reset_pin",{p_phone:mem.phone,p_pin:pin});toast("PIN direset. Kirim PIN baru ke pelanggan lewat WA.");$("np").value=""}catch(err){toast(errMsg(err))}}}
 
 /* ---------- Perk mingguan & Paket Sambutan (kolam/sambutan.sql) ---------- */
 const HARI=["","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"];
 const JENIS=[["","Tanpa perk"],["upsize","Upsize gratis (kasir menandai)"],["poin_ganda","Poin ganda (otomatis saat klaim nota)"],["tarikan_ekstra","Tarikan ekstra (otomatis saat klaim nota)"]];
-// Kasir: perk hari ini untuk member yang dicari. Upsize ditandai di sini; dua jenis lain otomatis.
+// Kasir: perk hari ini untuk member yang dicari. Yang diberi kasir ditandai di sini; yang lain otomatis.
 function vPerkMember(){const P=memPerk;if(!P)return "";
+  if(Array.isArray(P.perks))return P.perks.length?`<div class="perk-kasir"><p class="small"><b>Perk hari ini</b></p>${P.perks.map(x=>`<div class="perk-satu"><p><b>${esc(x.judul)}</b><br><span class="small muted">${esc(x.detail)}</span></p>${x.dipakai?`<p class="pill ok">Sudah dipakai${x.dipakai_at?" "+jam(x.dipakai_at):""}</p>`:x.habis?`<p class="pill">Habis bulan ini</p>`:x.otomatis?`<p class="small muted">Otomatis saat nota diklaim.</p>`:`<button type="button" class="btn gold" data-perk-pakai="${esc(x.id)}">Tandai sudah diberi</button>`}</div>`).join("")}</div>`:`<p class="small muted">Hari ini tidak ada perk member.</p>`;
   if(!P.perk)return `<p class="small muted">Hari ini tidak ada perk member.</p>`;
   const kepala=`<div class="perk-kasir"><p class="small"><b>Perk hari ini: ${esc(P.perk.judul)}</b><br><span class="muted">${esc(P.perk.detail)}</span></p>`;
   if(P.dipakai)return kepala+`<p class="pill ok" style="justify-self:start">Sudah dipakai ${jam(P.dipakai_at)}</p></div>`;
@@ -416,9 +421,11 @@ async function vProgram(){if(!owner()||!mfaOk())return "";
     prog={v:Object.fromEntries(g.map(x=>[x.key,x.value])),hadiah:st&&st.ultah_hadiah,perk:Object.fromEntries(pk.filter(x=>x.aktif).map(x=>[x.hari,x]))}}
   catch(e){if(KoiMfa.sesiHabis(e))throw e;return `<section class="card"><h2>Program member</h2><p class="small muted">Jalankan kolam/sambutan.sql di Supabase untuk membuka Paket Sambutan dan perk mingguan.</p></section>`}
   if(!("sambutan_poin" in prog.v))return `<section class="card"><h2>Program member</h2><p class="small muted">Jalankan kolam/sambutan.sql di Supabase untuk membuka Paket Sambutan dan perk mingguan.</p></section>`;
+  const perkBaru=!!window.PerkAdmin&&await PerkAdmin.muat(rpc);
   const v=prog.v,tgl=v.sambutan_sampai>0?String(v.sambutan_sampai).replace(/(\d{4})(\d\d)(\d\d)/,"$1-$2-$3"):"";
-  return `<section class="card" id="program"><h2>Program member</h2>
+  return `${perkBaru?PerkAdmin.html():""}<section class="card" id="program"><h2>Program member</h2>
   <h3>Paket Sambutan</h3><p class="small muted">Diberikan otomatis sekali saat member baru daftar.</p>
+  <ul class="smb-ringkas" aria-label="Yang didapat member baru sekarang">${v.sambutan_sampai>0?[v.sambutan_poin>0&&v.sambutan_poin+" poin",v.sambutan_tarikan>0&&v.sambutan_tarikan+" tarikan gratis",v.sambutan_kartu>0&&"Kartu Kohaku"].filter(Boolean).map(x=>`<li>${x}</li>`).join(""):"<li>Sedang mati</li>"}</ul>
   <div class="dua"><label for="pg-poin">Poin awal<input id="pg-poin" inputmode="numeric" autocomplete="off" value="${v.sambutan_poin}"></label>
   <label for="pg-tarik">Tarikan gratis<input id="pg-tarik" inputmode="numeric" autocomplete="off" value="${v.sambutan_tarikan}"></label></div>
   <label class="row" for="pg-kartu" style="justify-content:flex-start;gap:10px"><input id="pg-kartu" type="checkbox"${v.sambutan_kartu>0?" checked":""}><span>Kartu Kohaku pembuka masuk koleksi</span></label>
@@ -427,11 +434,11 @@ async function vProgram(){if(!owner()||!mfaOk())return "";
   <label for="pg-ul">Tarikan gratis saat ulang tahun (0 = tidak ada)<input id="pg-ul" inputmode="numeric" autocomplete="off" value="${v.ultah_tarikan||0}"></label>
   <label class="row" for="pg-ulup" style="justify-content:flex-start;gap:10px"><input id="pg-ulup" type="checkbox"${v.ultah_voucher>0?" checked":""}><span>Voucher hadiah di Hadiahku (dipakai di Kasir dengan kode TK-)</span></label>
   <label for="pg-ulnama">Nama hadiah (tampil di Hadiahku)<input id="pg-ulnama" class="txt" style="text-transform:none" maxlength="60" autocomplete="off" value="${esc(prog.hadiah||"")}"></label>`:""}
-  <h3>Perk mingguan</h3><p class="small muted">Tampil di halaman member sebagai "Perk minggu ini". Biaya upsize: cek di file HPP pribadimu.</p>
+  ${perkBaru?"":`<h3>Perk mingguan</h3><p class="small muted">Tampil di halaman member sebagai "Perk minggu ini". Biaya upsize: cek di file HPP pribadimu.</p>
   ${[1,2,3,4,5,6,7].map(h=>{const x=prog.perk[h]||{};return `<fieldset class="perk-hari-atur"><legend>${HARI[h]}</legend>
     <label for="pk-j-${h}">Jenis<select id="pk-j-${h}">${JENIS.map(([k,l])=>`<option value="${k}"${(x.jenis||"")===k?" selected":""}>${l}</option>`).join("")}</select></label>
     <label for="pk-t-${h}">Judul<input id="pk-t-${h}" class="txt" autocomplete="off" style="text-transform:none" maxlength="40" value="${esc(x.judul||"")}"></label>
-    <label for="pk-d-${h}">Keterangan untuk member<input id="pk-d-${h}" class="txt" autocomplete="off" style="text-transform:none" maxlength="160" value="${esc(x.detail||"")}"></label></fieldset>`}).join("")}
+    <label for="pk-d-${h}">Keterangan untuk member<input id="pk-d-${h}" class="txt" autocomplete="off" style="text-transform:none" maxlength="160" value="${esc(x.detail||"")}"></label></fieldset>`}).join("")}`}
   <button type="button" class="btn" id="prog-simpan">Simpan program</button>
   <a class="btn ghost" href="../poster.html" target="_blank" rel="noopener">Cetak poster QR daftar (A6)</a></section>`}
 async function simpanProgram(){const n=id=>{const t=$(id).value.trim();return /^\d+$/.test(t)?+t:NaN};
@@ -439,9 +446,10 @@ async function simpanProgram(){const n=id=>{const t=$(id).value.trim();return /^
   if($("pg-ul")){nilai.ultah_tarikan=n("pg-ul");nilai.ultah_voucher=$("pg-ulup").checked?1:0}
   const nmUl=$("pg-ulnama")?$("pg-ulnama").value.trim():null;if(nmUl!==null&&(nmUl.length<3||nmUl.length>60)){$("pg-ulnama").focus();return toast("Nama hadiah 3 sampai 60 huruf.")}
   if(Object.values(nilai).some(Number.isNaN)){G.goyang($("program"));return toast("Isi angka bulat untuk poin dan tarikan.")}
-  for(const h of [1,2,3,4,5,6,7])if($("pk-j-"+h).value&&!$("pk-t-"+h).value.trim()){$("pk-t-"+h).focus();return toast("Isi judul perk hari "+HARI[h]+".")}
+  const hariLama=$("pk-j-1")?[1,2,3,4,5,6,7]:[];
+  for(const h of hariLama)if($("pk-j-"+h).value&&!$("pk-t-"+h).value.trim()){$("pk-t-"+h).focus();return toast("Isi judul perk hari "+HARI[h]+".")}
   try{for(const [k,val] of Object.entries(nilai))if(prog.v[k]!==val)await rpc("kk_program_set",{p_key:k,p_value:val});
-    for(const h of [1,2,3,4,5,6,7]){const x=prog.perk[h]||{},j=$("pk-j-"+h).value,t=$("pk-t-"+h).value.trim(),d=$("pk-d-"+h).value.trim();
+    for(const h of hariLama){const x=prog.perk[h]||{},j=$("pk-j-"+h).value,t=$("pk-t-"+h).value.trim(),d=$("pk-d-"+h).value.trim();
       if(j!==(x.jenis||"")||(j&&(t!==x.judul||d!==(x.detail||""))))await rpc("kk_perk_set",{p_hari:h,p_jenis:j,p_judul:t,p_detail:d})}
     if(nmUl!==null&&nmUl!==prog.hadiah)await rpc("kk_ultah_hadiah_set",{p_nama:nmUl});
     G.getar("sukses");toast("Program member tersimpan.");render()}
