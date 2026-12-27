@@ -13,7 +13,7 @@ const errMsg=e=>/Failed to fetch|NetworkError|Load failed/i.test((e&&e.message)|
 const KATEGORI={originals:"Tjap Dua Koi Originals",music:"Music Universe",movie:"Movie & Series",anime:"Anime & Animation",gaming:"Gaming",
   retro:"Retro & Nostalgia",fantasy:"Fantasy",seasonal:"Seasonal Collection",event:"Special Event",custom:"Custom Customer"};
 const RARITY=["Common","Uncommon","Rare","Super Rare","Ultra Rare","Epic","Legendary","Secret Rare"];
-const TABS0=[["ringkas","Ringkasan"],["tiket","Tiket"],["ultah","Ulang tahun"],["tema","Tema"],["perangkat","Perangkat"],["memori","Memori"],["atur","Atur"]];
+const TABS0=[["ringkas","Ringkasan"],["tiket","Tiket"],["ultah","Ulang tahun"],["bentuk","Bentuk"],["tema","Tema"],["perangkat","Perangkat"],["memori","Memori"],["atur","Atur"]];
 // Admin (kolam/hub-admin.sql): Atur (harga, poin, cetak) dan Perangkat (setujui iPad) khusus pemilik; server juga menolak.
 const KHUSUS=["perangkat","atur","ultah"];let peranSaya="pemilik";
 const TABS_=()=>peranSaya==="admin"?TABS0.filter(t=>!KHUSUS.includes(t[0])):TABS0;
@@ -51,7 +51,23 @@ const V={
 const batang=(rows,label,nilai)=>{const maks=Math.max(1,...rows.map(nilai));
   return rows.length?`<ul class="batang-list">${rows.map(r=>`<li><span>${esc(label(r))}</span><span class="isi" style="width:${Math.round(nilai(r)/maks*100)}%"></span><span class="n">${angka(nilai(r))}</span></li>`).join("")}</ul>`
     :`<p class="muted small">Belum ada data di rentang ini.</p>`};
+/* Daftar semua bentuk cetakan + namanya (pemilik 27 Des: "Nanti di masukkin ke pemilik booth maybe biar enak aku enda lupa"). Harga dari paket yang dijual. */
+const KERTAS=[["struk","Struk","Panjang 30 cm. Kecil lebar 58 mm, besar lebar 80 mm."],["st","Strip foto","Kertas foto 5 x 15 cm."],["4r","Foto 4R utuh","Kertas foto 10 x 15 cm."],["pt","Foto 4R dipotong","Satu lembar 10 x 15 cm dipotong jadi kartu."]],
+  JADI={2:"2 kartu, isi 1 foto",3:"1 kartu besar, 2 kecil",4:"2 kartu, isi 2 foto",5:"4 kartu kecil",6:"2 kartu, isi 3 foto",7:"1 strip, 2 kartu",8:"2 kartu yang gambarnya bersambung"};
+function hargaBentuk(k){const J=(S.produk||[]).filter(p=>p.active&&!(p.layouts||[]).some(l=>l==="cetak"||l==="jendela"||l==="hidup")),ada=(p,...l)=>l.every(x=>p.layouts.includes(x)),h=(n,p)=>p?`${n} ${rp(p.price)}`:"";
+  if(k==="struk")return [h("Kecil",J.find(p=>ada(p,"receipt","mm58"))),h("Besar",J.find(p=>ada(p,"receipt","mm80")))].filter(Boolean).join(" · ");
+  if(k==="st")return [h("1 strip",J.find(p=>ada(p,"strip2")&&!ada(p,"single")&&!ada(p,"kembar"))),h("2 strip",J.find(p=>ada(p,"strip2","kembar")&&!ada(p,"single")))].filter(Boolean).join(" · ");
+  return h("Satu lembar",J.find(p=>ada(p,"single")&&!ada(p,"strip2")&&!ada(p,"receipt")))}
 const T={
+  bentuk(){const B=window.BoothBentuk,SB=window.StrukBingkai;if(!B||!SB)return `<p class="muted">Daftar bentuk gagal dimuat. Muat ulang halaman ini.</p>`;
+    const tema=(k,n)=>SB.untuk(n,k==="struk"?80:k),nm=j=>SB.DESAIN[j][0];
+    return `<section class="card"><h2>Bentuk cetakan</h2><p class="muted">${B.semua().length} cetakan, ${new Set(B.semua().map(x=>x.nama)).size} nama. Nama ini juga yang dibaca tamu di iPad.</p></section>
+    ${KERTAS.map(([k,judul,ket],i)=>{const isi=["v","h"].flatMap(a=>Object.keys(B.NAMA[k][a]).map(n=>({a,n:+n}))),harga=hargaBentuk(k),penuh=[...new Set(tema(k,2).map(nm))];
+      return `<section class="card bentuk-grup"><h2>${judul}</h2><p class="small muted">${ket}</p>${harga?`<p class="bentuk-harga">${harga.split(" · ").map(x=>`<span>${esc(x)}</span>`).join("")}</p>`:""}
+      <ul class="bentuk-kisi">${isi.map(({a,n},x)=>{const J=tema(k,n),j=J[(x*5+i*3)%J.length],sedikit=J.length<penuh.length;
+        return `<li class="${a}"><span class="bentuk-foto"><img src="../struk/${SB.contoh(j,a,k==="struk"?80:k)}.webp" alt="Contoh ${esc(B.nama(k,a,n))}, tema ${esc(nm(j))}" loading="lazy" decoding="async"></span>
+          <b>${esc(B.nama(k,a,n))}</b><span>${k==="pt"?esc(JADI[n])+"<br>":""}${k==="pt"?SB.jepret(j,"pt"):n} kali jepret</span>${sedikit?`<small>Baru di ${J.length} tema: ${esc(J.map(nm).join(", "))}</small>`:""}</li>`}).join("")}</ul>
+      <details><summary>Ada di ${penuh.length} tema</summary><p class="small">${esc(penuh.join(", "))}</p></details></section>`}).join("")}`},
   ringkas(){const o=S.ov;if(!o)return `<p class="muted">Memuat ringkasan...</p>`;const x=o.totals;
     // 3 angka utama besar; angka teknis jadi daftar ringkas (pemilik membaca sekilas di HP)
     return `<section class="card ringkas"><h2>Ringkasan</h2>
@@ -261,6 +277,7 @@ async function muatTab(){
   try{if(S.tab==="ringkas"||S.tab==="atur"){if(!S.ov||S.tab==="ringkas")S.ov=await rpc("booth_admin_overview",{p_days:S.hari});
       if(S.tab==="atur"&&!S.produk)S.produk=await rpc("booth_admin_produk").catch(()=>[])}
     else if(S.tab==="tiket"){S.tk=await rpc("booth_admin_tickets",{p_limit:100});if(!S.ov)S.ov=await rpc("booth_admin_overview",{p_days:S.hari})}
+    else if(S.tab==="bentuk"){if(!S.produk)S.produk=await rpc("booth_admin_produk").catch(()=>[])}
     else if(S.tab==="ultah")S.ul=await rpc("booth_ultah_admin");
     else if(S.tab==="tema")S.tema=await rpc("booth_admin_themes");
     else if(S.tab==="perangkat")S.dev=await rpc("booth_devices_list");
