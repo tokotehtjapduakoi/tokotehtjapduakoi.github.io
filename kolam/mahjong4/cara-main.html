@@ -17,47 +17,76 @@
 <link rel="preload" href="../../assets/huruf/atkinson.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/huruf/oswald.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../assets/huruf/huruf.css?v=1">
-<link rel="stylesheet" href="../mahjong/mahjong.css?v=2">
+<link rel="stylesheet" href="../mahjong/mahjong.css?v=6">
 <style>
-/* Halaman terang khusus agar hemat tinta saat dicetak. */
-:root{--kertas:#FFFDF7;--isi:#1F2A25;--redup:#55625C;--garis:#D8C9A2;--koi:#B3262E;--hijau:#0E4D32}
+/* Layar ikut mode HP; cetak selalu terang supaya hemat tinta. */
+:root{color-scheme:light dark;--kertas:#FFFDF7;--isi:#1F2A25;--redup:#4F5B55;--garis:#D8C9A2;--koi:#B3262E;--hijau:#0E4D32;--kartu:#fff;--aman:#EEF5EF}
+@media screen and (prefers-color-scheme:dark){:root{--kertas:#0C1F17;--isi:#F3ECDB;--redup:#B9C6BD;--garis:#3B5A4A;--koi:#E2BE62;--hijau:#E2BE62;--kartu:#132E22;--aman:#17402E}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--kertas);color:var(--isi);font:15px/1.55 "Atkinson Hyperlegible Next",system-ui,sans-serif}
-main{max-width:760px;margin:0 auto;padding:16px 16px 48px}
-h1,h2{font-family:Oswald,sans-serif;text-transform:uppercase;letter-spacing:.03em;margin:0}
-h1{font-size:30px;color:var(--hijau)}
-h2{font-size:19px;color:var(--hijau);border-bottom:2px solid var(--garis);padding-bottom:3px;margin:22px 0 8px}
-p,ol,ul{margin:6px 0}
+html{scroll-padding-top:12px}
+body{margin:0;background:var(--kertas);color:var(--isi);font:16px/1.6 "Atkinson Hyperlegible Next",system-ui,sans-serif}
+main{max-width:820px;margin:0 auto;padding:16px 16px 48px}
+h1,h2{font-family:Oswald,sans-serif;text-transform:uppercase;letter-spacing:.03em;line-height:1.25;margin:0;text-wrap:balance}
+h1{font-size:30px}
+h2{font-size:21px;color:var(--hijau);border-bottom:2px solid var(--garis);padding-bottom:5px;margin:32px 0 12px}
+p,ol,ul{margin:8px 0}
 ol,ul{padding-left:22px}
-li{margin:3px 0}
-.atas{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.tjap{font:600 11px Oswald,sans-serif;letter-spacing:.2em;color:var(--koi)}
-.tombol{display:flex;gap:8px}
-.tombol a,.tombol button{font:600 14px "Atkinson Hyperlegible Next",sans-serif;padding:9px 14px;border-radius:10px;border:2px solid var(--hijau);background:var(--hijau);color:#fff;text-decoration:none;cursor:pointer}
-.tombol a{background:transparent;color:var(--hijau)}
-.kotak{border:2px solid var(--garis);border-radius:12px;padding:10px 12px;margin:8px 0}
-.aman{border-color:var(--hijau);background:#EEF5EF}
-.u4{display:inline-block;width:26px;aspect-ratio:40/52;border:1.5px solid var(--tinta);border-radius:4px;background:var(--ubin);vertical-align:middle;margin:1px}
+li{margin:6px 0}
+.atas{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:#0E4D32;color:#FFFDF7;border:2px solid #C9A24B;border-radius:18px;padding:16px}
+.tjap{display:block;font:600 14px/1.4 Oswald,sans-serif;letter-spacing:.12em;color:#F0CF7A}
+.hias{display:flex;gap:2px}
+.hias .u4{width:38px}
+.hias .u4:first-child{transform:rotate(-7deg)}
+.hias .u4:last-child{transform:rotate(7deg)}
+.tombol{display:flex;gap:8px;flex-basis:100%}
+.tombol a,.tombol button{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:46px;font:700 16px "Atkinson Hyperlegible Next",sans-serif;padding:8px 14px;border-radius:12px;border:2px solid #F0CF7A;background:#F0CF7A;color:#14251C;text-decoration:none;cursor:pointer}
+.tombol button{background:transparent;color:#FFFDF7}
+.lompat{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.lompat a{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border:1.5px solid var(--garis);border-radius:999px;background:var(--kartu);color:var(--isi);text-decoration:none}
+a:focus-visible,button:focus-visible{outline:3px solid var(--koi);outline-offset:3px}
+.kotak{border:2px solid var(--garis);border-radius:14px;padding:12px 14px;margin:14px 0}
+.aman{border-color:var(--hijau);background:var(--aman)}
+.u4{display:inline-block;flex:none;width:32px;aspect-ratio:40/52;border:1.5px solid #1F2A25;border-radius:5px;background:var(--ubin);vertical-align:middle;margin:1px}
 .u4 svg{display:block;width:100%;height:100%}
-.set{display:inline-flex;margin-right:8px}
-.contoh{margin:4px 0 2px}
-table{width:100%;border-collapse:collapse;font-size:14px}
-td,th{border-bottom:1px solid var(--garis);padding:4px 6px;text-align:left;vertical-align:top}
-th{font-family:Oswald,sans-serif;font-weight:600;text-transform:uppercase;font-size:13px}
-td.n{text-align:right;white-space:nowrap;font-weight:700}
-.dua{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.kecil{font-size:13px;color:var(--redup)}
-.skor td,.skor th{padding:4px 1px;text-align:center}
-@media (max-width:620px){.dua{grid-template-columns:1fr}.skor{font-size:13px;display:block;overflow-x:auto}} /* HP: 13px + geser, bukan huruf kecil */
+.set{display:inline-flex;margin-right:10px}
+.contoh{margin:6px 0 2px}
+.jenis{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:8px}
+.jenis li{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:10px 12px;background:var(--kartu);border:1px solid var(--garis);border-radius:12px}
+.jenis b,.jenis small{display:block;line-height:1.35}
+.jenis small{font-size:14px;color:var(--redup)}
+.jenis [data-u]{display:flex;flex:none}
+table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.45}
+td,th{border-bottom:1px solid var(--garis);padding:9px 6px;text-align:left;vertical-align:top}
+th{font-family:Oswald,sans-serif;font-weight:600;text-transform:uppercase;font-size:15px;color:var(--hijau)}
+td.n,th.n{text-align:right;white-space:nowrap;font-weight:700}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.kecil{font-size:15px;color:var(--redup)}
+.skor{list-style:none;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.skor li{margin:0;padding:6px 2px;text-align:center;background:var(--kartu);border:1px solid var(--garis);border-radius:10px;font-size:14px;line-height:1.3;color:var(--redup)}
+.skor b{display:block;font:600 20px/1.3 Oswald,sans-serif;color:var(--isi)}
+@media (max-width:620px){.dua{grid-template-columns:1fr;gap:0}.skor{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}}
+@media (max-width:359px){.hias{display:none}h1{font-size:27px}}
 @media print{
   @page{size:A4;margin:12mm}
-  body{font-size:11.5px}
+  body{font-size:11.5px;line-height:1.5}
   main{max-width:none;padding:0}
-  .tombol{display:none}
+  .tombol,.lompat{display:none}
+  .atas{background:none;color:#0E4D32;border:0;padding:0}
+  .tjap{font-size:11px;color:#B3262E}
   h1{font-size:24px}
-  h2{font-size:15px;margin:12px 0 5px;break-after:avoid}
-  .kotak,table,.dua>div{break-inside:avoid}
-  .u4{width:20px}
+  h2{font-size:15px;margin:12px 0 5px;padding-bottom:3px;break-after:avoid}
+  li{margin:3px 0}
+  table{font-size:11.5px}
+  td,th{padding:3px 6px}
+  th,.kecil,.jenis small,.skor li{font-size:11px}
+  .jenis{grid-template-columns:repeat(3,1fr);gap:5px}
+  .jenis li{padding:4px 8px}
+  .dua{grid-template-columns:1fr 1fr;gap:16px}
+  .skor{grid-template-columns:repeat(14,1fr);gap:3px}
+  .skor b{font-size:13px}
+  .kotak,table,ol,ul,.dua>div{break-inside:avoid}
+  .kotak{padding:6px 10px;margin:8px 0}
+  .u4,.hias .u4{width:20px}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
@@ -66,24 +95,26 @@ td.n{text-align:right;white-space:nowrap;font-weight:700}
 <main>
 <div class="atas">
   <div><span class="tjap">TJAP DUA KOI · KOLAM KOI</span><h1>Cara Main Mahjong</h1></div>
+  <div class="hias" data-u="b1 n1 d1" aria-hidden="true"></div>
   <div class="tombol"><a href="./">Ke meja</a><button type="button" onclick="print()">Print</button></div>
 </div>
 
 <div class="kotak aman"><b>Tanpa taruhan.</b> Skor hanya angka di dalam game. Skor tidak bisa ditukar dengan poin, voucher, atau uang.</div>
 
+<nav class="lompat" aria-label="Lompat ke bagian"><a href="#set">Set</a><a href="#giliran">Giliran</a><a href="#ambil">Ambil buangan</a><a href="#faan">Nilai tangan</a><a href="#skor">Skor</a><a href="#mulai">Cara mulai</a></nav>
+
 <h2>1. Ubinnya</h2>
-<table>
-<tr><th>Jenis</th><th>Contoh</th><th>Jumlah</th></tr>
-<tr><td>Karakter 1–9</td><td data-u="k1 k5 k9"></td><td>4 ubin per angka</td></tr>
-<tr><td>Bambu 1–9</td><td data-u="b1 b5 b9"></td><td>4 ubin per angka</td></tr>
-<tr><td>Lingkaran 1–9</td><td data-u="d1 d5 d9"></td><td>4 ubin per angka</td></tr>
-<tr><td>Angin: Timur, Selatan, Barat, Utara</td><td data-u="w1 w2 w3 w4"></td><td>4 ubin per angin</td></tr>
-<tr><td>Naga: Merah, Hijau, Putih</td><td data-u="n1 n2 n3"></td><td>4 ubin per naga</td></tr>
-<tr><td>Bunga 1–4 dan Musim 1–4</td><td data-u="f1 f5"></td><td>1 ubin masing-masing</td></tr>
-</table>
+<ul class="jenis">
+<li><span><b>Karakter 1–9</b><small>4 ubin per angka</small></span><span data-u="k1 k5 k9"></span></li>
+<li><span><b>Bambu 1–9</b><small>4 ubin per angka</small></span><span data-u="b1 b5 b9"></span></li>
+<li><span><b>Lingkaran 1–9</b><small>4 ubin per angka</small></span><span data-u="d1 d5 d9"></span></li>
+<li><span><b>Angin: Timur, Selatan, Barat, Utara</b><small>4 ubin per angin</small></span><span data-u="w1 w2 w3 w4"></span></li>
+<li><span><b>Naga: Merah, Hijau, Putih</b><small>4 ubin per naga</small></span><span data-u="n1 n2 n3"></span></li>
+<li><span><b>Bunga 1–4 dan Musim 1–4</b><small>1 ubin masing-masing</small></span><span data-u="f1 f5"></span></li>
+</ul>
 <p class="kecil">Ubin "ujung" adalah angka 1 dan 9. Ubin "honor" adalah Angin dan Naga.</p>
 
-<h2>2. Tujuan: susun 4 set + 1 pasang</h2>
+<h2 id="set">2. Tujuan: susun 4 set + 1 pasang</h2>
 <div class="dua">
 <div>
 <ul>
@@ -101,7 +132,7 @@ td.n{text-align:right;white-space:nowrap;font-weight:700}
 </div>
 </div>
 
-<h2>3. Jalannya satu giliran</h2>
+<h2 id="giliran">3. Jalannya satu giliran</h2>
 <ol>
 <li>Setiap pemain mulai dengan 13 ubin. Bandar (Timur) mulai dengan 14 ubin dan langsung membuang.</li>
 <li>Pada giliranmu, kamu otomatis <b>mendapat 1 ubin</b>. Ubin baru diberi garis emas.</li>
@@ -110,7 +141,7 @@ td.n{text-align:right;white-space:nowrap;font-weight:700}
 <li>Kalau ubin yang baru kamu dapat membuat tanganmu lengkap, tekan <b>Menang</b>.</li>
 </ol>
 
-<h2>4. Mengambil buangan orang lain</h2>
+<h2 id="ambil">4. Mengambil buangan orang lain</h2>
 <p>Setelah seseorang membuang, pemain lain punya <b>12 detik</b> untuk memilih:</p>
 <table>
 <tr><th>Tombol</th><th>Kapan bisa</th></tr>
@@ -130,7 +161,7 @@ td.n{text-align:right;white-space:nowrap;font-weight:700}
 <li>Layar hasil: <b>20 detik</b>, lalu tangan berikutnya dimulai.</li>
 </ul>
 
-<h2>6. Nilai tangan (faan)</h2>
+<h2 id="faan">6. Nilai tangan (faan)</h2>
 <div class="dua">
 <div>
 <table>
@@ -165,11 +196,23 @@ td.n{text-align:right;white-space:nowrap;font-weight:700}
 </div>
 </div>
 
-<h2>7. Skor game</h2>
-<table class="skor">
-<tr><th>Faan</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td></tr>
-<tr><th>Nilai</th><td>1</td><td>2</td><td>4</td><td>8</td><td>16</td><td>24</td><td>32</td><td>48</td><td>64</td><td>96</td><td>128</td><td>192</td><td>256</td><td>384</td></tr>
-</table>
+<h2 id="skor">7. Skor game</h2>
+<ul class="skor">
+<li>0 faan<b>1</b></li>
+<li>1 faan<b>2</b></li>
+<li>2 faan<b>4</b></li>
+<li>3 faan<b>8</b></li>
+<li>4 faan<b>16</b></li>
+<li>5 faan<b>24</b></li>
+<li>6 faan<b>32</b></li>
+<li>7 faan<b>48</b></li>
+<li>8 faan<b>64</b></li>
+<li>9 faan<b>96</b></li>
+<li>10 faan<b>128</b></li>
+<li>11 faan<b>192</b></li>
+<li>12 faan<b>256</b></li>
+<li>13 faan<b>384</b></li>
+</ul>
 <ul>
 <li><b>Menang sendiri</b>: setiap pemain lain memberi nilai itu ke pemenang.</li>
 <li><b>Menang dari buangan</b>: hanya si pembuang yang memberi, sebanyak nilai × (jumlah pemain − 1).</li>
@@ -191,7 +234,7 @@ td.n{text-align:right;white-space:nowrap;font-weight:700}
 <li>Tidak ada Chow. Pung, Kong, dan Menang tetap bisa.</li>
 </ul>
 
-<h2>10. Cara mulai</h2>
+<h2 id="mulai">10. Cara mulai</h2>
 <ol>
 <li>Login Kolam Koi, buka tab <b>Game</b>, lalu pilih <b>Mahjong 4 Pemain</b>.</li>
 <li>Tuan rumah memilih jumlah tangan dan faan minimal, lalu menekan <b>Buat room</b>.</li>
