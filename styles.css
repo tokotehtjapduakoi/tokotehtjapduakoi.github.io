@@ -1322,6 +1322,7 @@ html.ringan .links .card.is-buka .card__panah { animation: none; }
   main.wrap { max-width: 1032px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; align-items: start; }
   main.wrap > * { grid-column: 1 / -1; min-width: 0; }
   main.wrap > .brand { grid-column: 1; grid-row: 1 / 4; }
+  @media (max-width: 1180px) { .karavan { left: calc(50% - 130px); } } /* di lebar ini logo menutupinya; di atasnya tempat lama sudah kelihatan */
   main.wrap > .links--bio { grid-column: 2; grid-row: 1; margin-top: 44px; gap: 16px; }
   main.wrap > .papan-kapur { grid-column: 2; grid-row: 2; width: min(330px, 100%); margin: 58px auto 0 0; }
   main.wrap > .sapa { grid-column: 2; grid-row: 3; font-size: 1.1rem; }

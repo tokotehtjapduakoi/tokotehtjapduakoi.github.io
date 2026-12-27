@@ -690,7 +690,7 @@ function bindTarik(){bindAjak();bindUltah();bindPel();pantauPesanan();const st=$
 
 function vKolam(){const all=[...CARDS,...(S.ever.includes("tjap")?[SECRET]:[])];
   const sec=t=>{const list=all.filter(c=>c.t===t);return `<h3 style="margin-top:4px">${t==="R"?"Rare":t==="SR"?"Super Rare":"Ultra Rare"} <span class="small muted">· ${RULE.pts[t]} poin</span></h3><div class="grid${t==="R"?"":" langka"}">${list.map(c=>{const n=S.inv[c.id]||0,ever=S.ever.includes(c.id);return cardHTML(c,n?"":ever?"past":"none",n)}).join("")}</div>`};
-  return header()+`<div class="pond-wrap"><svg class="pond" id="pond" viewBox="0 0 360 250" role="img" aria-label="Kolam berisi koi milikmu"></svg>${owned().length?`<span class="cap">${owned().length} koi · ketuk ikannya</span>`:`<div class="pond-sepi"><b>Kolammu masih sepi</b><span>Belanja minimal ${rp(RULE.pulls[RULE.pulls.length-1][0])}, tarik kartu, koi pertamamu langsung berenang di sini.</span><button type="button" id="sepi-kode">Masukkan kode nota</button></div>`}</div>
+  return header()+`<div class="pond-wrap"><svg class="pond" id="pond" viewBox="0 0 360 250" role="img" aria-label="Kolam berisi koi milikmu"></svg>${owned().length?`<span class="cap">${owned().length} koi · ketuk ikannya</span>`:`<div class="pond-sepi"><b>Kolammu masih sepi</b><span>Belanja minimal ${rp(RULE.pulls[RULE.pulls.length-1][0])}, tarik kartu, koi pertamamu langsung berenang di sini.</span><button type="button" class="ke-tarik" id="sepi-kode">Masukkan kode nota</button></div>`}</div>
   <section class="card" style="gap:8px"><div class="row"><h2>Skin kolam</h2><span class="small muted">${S.trx} transaksi · ${rp(S.spent)}</span></div>
   <div class="skin-rak">${SKINS.map(k=>{const u=unlocked(k),aktif=S.skin===k.id,siap=u||k.photo;return `<button type="button" class="skin-k${siap?"":" kunci"}" data-skin="${k.id}" aria-pressed="${aktif}"><span class="skin-air s-${k.id}"${k.photo&&S.customBg?` style="background-image:url(&quot;${esc(S.customBg)}&quot;)"`:""} aria-hidden="true">${siap?k.photo&&!S.customBg?IK_FOTO:"":IK_KUNCI}</span><b>${k.nm.replace("Kolam ","")}</b><span class="small muted">${aktif?"Dipakai":u?"Pakai":k.photo?"Pilih foto":k.cost?k.cost+" poin":k.id==="lampion"?"Belanja Rp300rb":k.how.replace("Terbuka setelah ","")}</span></button>`}).join("")}</div>
   <div class="row" style="justify-content:flex-start;gap:8px"><button type="button" class="btn sm ghost" id="pbg">${S.customBg?"Ganti foto kolam":"Pakai foto galeri jadi kolam"}</button><button type="button" class="btn sm ghost" id="pav">${S.avatar?"Ganti ikon foto":"Tambah ikon foto"}</button>${S.avatar?`<button type="button" class="btn sm ghost" id="pdel" style="border-color:var(--muted);color:var(--muted)">Hapus ikon</button>`:""}</div>
@@ -703,7 +703,7 @@ function vKolam(){const all=[...CARDS,...(S.ever.includes("tjap")?[SECRET]:[])];
 async function loadHist(){const box=$("hist");if(!box)return;box.innerHTML=(G.pemuat?G.pemuat("Membuka riwayat…"):`<p class="small muted">Memuat…</p>`);
   const {data,error}=await sb.from("kk_pulls").select("nota,card_id,tier,created_at").order("created_at",{ascending:false}).limit(50);
   if(!box.isConnected)return;if(error){box.innerHTML=`<p class="small muted">${esc(errMsg(error))}</p>`;return}
-  if(!data.length){box.innerHTML=`<p class="small muted">Belum ada tarikan. Belanja minimal ${rp(RULE.pulls[RULE.pulls.length-1][0])} untuk 1 tarikan.</p>`;return}
+  if(!data.length){box.innerHTML=`<div class="k-sunyi k-kartu"><p><b>Belum ada tarikan</b><span>Belanja minimal ${rp(RULE.pulls[RULE.pulls.length-1][0])} dapat 1 tarikan. Semua kartumu tercatat di sini.</span></p></div>`;return}
   const groups=[];data.forEach(p=>{const g=groups[groups.length-1];if(g&&g.nota===p.nota&&Math.abs(new Date(g.at)-new Date(p.created_at))<6e4)g.c.push(p);else groups.push({nota:p.nota,at:p.created_at,c:[p]})});
   box.innerHTML=groups.map(g=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row"><b class="small" style="font-family:var(--f-mono)">${({"BONUS-POSTING":"Bonus posting","SAMBUTAN":"Paket Sambutan","PERK-TARIKAN":"Perk tarikan ekstra","ULTAH":"Hadiah ulang tahun"})[g.nota]||esc(g.nota)}</b><span class="small muted">${new Date(g.at).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span></div>
    <div class="small">${g.c.map(p=>`<span style="white-space:nowrap">${esc((byId[p.card_id]||{nm:p.card_id}).nm)} <b>${esc(p.tier)}</b></span>`).join(" · ")}</div></div>`).join("")}
@@ -723,10 +723,10 @@ function vRakHadiah(rw){const punya=totalPts()+(S.bank||0),L=RULE.rewards.slice(
 function vTukar(){const list=owned().sort((a,b)=>RULE.pts[byId[b[0]].t]-RULE.pts[byId[a[0]].t]);
   const bank=S.bank||0,pts=selPts(),rw=RULE.rewards.find(([m])=>pts>=m),next=RULE.rewards.slice().reverse().find(([m])=>pts<m);
   const quick=t=>list.filter(([id])=>byId[id].t===t).reduce((s,[,k])=>s+k,0)>=12;
-  const ada=S.vouchers.some(v=>!v.used_at),HK=`<section class="card"><h2>Hadiahku</h2>${S.vouchers.length?S.vouchers.map(v=>`<div class="voucher" style="${v.used_at?"opacity:.55;border-style:solid;border-color:var(--line)":""}"><b>${esc(v.nm)}</b><code>${esc(v.code)}</code><span class="small muted">${v.used_at?"Sudah dipakai "+new Date(v.used_at).toLocaleDateString("id-ID",{day:"numeric",month:"short"}):"Tunjukkan kode ke kasir"}</span><span class="small muted">${new Date(v.at).toLocaleDateString("id-ID",{day:"numeric",month:"short"})}</span></div>`).join(""):`<p class="small muted">Belum ada hadiah.</p>`}</section>`;
+  const ada=S.vouchers.some(v=>!v.used_at),HK=`<section class="card"><h2>Hadiahku</h2>${S.vouchers.length?S.vouchers.map(v=>`<div class="voucher" style="${v.used_at?"opacity:.55;border-style:solid;border-color:var(--line)":""}"><b>${esc(v.nm)}</b><code>${esc(v.code)}</code><span class="small muted">${v.used_at?"Sudah dipakai "+new Date(v.used_at).toLocaleDateString("id-ID",{day:"numeric",month:"short"}):"Tunjukkan kode ke kasir"}</span><span class="small muted">${new Date(v.at).toLocaleDateString("id-ID",{day:"numeric",month:"short"})}</span></div>`).join(""):`<div class="k-sunyi k-hadiah"><p><b>Belum ada hadiah</b><span>Tukar poin kartumu. Kode hadiahnya muncul di sini, tinggal ditunjukkan ke kasir.</span></p></div>`}</section>`;
   return header()+(ada?HK:"")+vRakHadiah(rw)+`<section class="card utama"><h2>Tukar kartu</h2><p class="small muted">Pilih kartu, poinnya dijumlah. Sisa poin masuk saldo.</p>
-  <div class="chips">${["R","SR","UR"].map(t=>`<button type="button" class="chip" data-q="${t}" ${quick(t)?"":"disabled"}>Pilih 12 ${t}</button>`).join("")}<button type="button" class="chip" data-q="clear">Kosongkan</button></div>
-  <div>${list.length?list.map(([id,n])=>{const c=byId[id];return `<div class="pick">${cardHTML(c)}<div><b style="font-size:14px">${c.nm}</b><div class="small muted">${c.t} · ${RULE.pts[c.t]} poin · punya ${n}</div></div><div class="step"><button type="button" data-d="-1" data-id="${id}" aria-label="Kurangi ${c.nm}">−</button><b>${sel[id]||0}</b><button type="button" data-d="1" data-id="${id}" aria-label="Tambah ${c.nm}">+</button></div></div>`}).join(""):`<p class="muted small">Belum ada kartu. Tarik dulu di tab Tarik.</p>`}</div></section>
+  <div class="chips"${list.length?"":" hidden"}>${["R","SR","UR"].map(t=>`<button type="button" class="chip" data-q="${t}" ${quick(t)?"":"disabled"}>Pilih 12 ${t}</button>`).join("")}<button type="button" class="chip" data-q="clear">Kosongkan</button></div>
+  <div>${list.length?list.map(([id,n])=>{const c=byId[id];return `<div class="pick">${cardHTML(c)}<div><b style="font-size:14px">${c.nm}</b><div class="small muted">${c.t} · ${RULE.pts[c.t]} poin · punya ${n}</div></div><div class="step"><button type="button" data-d="-1" data-id="${id}" aria-label="Kurangi ${c.nm}">−</button><b>${sel[id]||0}</b><button type="button" data-d="1" data-id="${id}" aria-label="Tambah ${c.nm}">+</button></div></div>`}).join(""):`<div class="k-sunyi k-kartu"><p><b>Belum ada kartu</b><span>Masukkan kode nota dulu, lalu tarik kartu pertamamu.</span></p><button type="button" class="ke-tarik">Masukkan kode nota</button></div>`}</div></section>
   ${vBoothTukar(pts)}
   <section class="card"><h2>Tukar ke skin kolam</h2><p class="small muted">Pakai kartu yang dipilih di atas${bank?" dan saldo poinmu":""}.</p>
   ${SKINS.filter(k=>k.cost).map(k=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b>${k.nm}</b><div class="small muted">${k.cost} poin</div></div>${S.skinsBought.includes(k.id)?`<span class="pill ok">sudah dimiliki</span>`:`<button type="button" class="btn sm" data-buy="${k.id}" ${pts>=k.cost?"":"disabled"}>Tukar poin</button>`}</div>`).join("")}</section>
@@ -740,7 +740,24 @@ async function muatBooth(){if(boothMemuat)return;boothMemuat=true;
   try{booth=await rpc("booth_member")}catch(e){booth={galat:errMsg(e)}}finally{boothMemuat=false}
   if(tab==="tukar"&&S)render()}
 const boothProduk=()=>{const d=(booth&&booth.produk)||[];return d.find(p=>p.id===boothPil)||d[0]||null};
+const daftarId=id=>((booth&&booth.produk)||[]).find(p=>String(p.id)===id);
 const boothHarga=()=>{const p=boothProduk();return p&&p.points?p.points:booth.pay.price_points};
+/* Pilihan: jenis -> ukuran -> Jendela Tangan. Semua tombol menunjuk id produk dari server, jadi yang tidak dijual tidak bisa terpilih.
+   Istilah ukurannya sama dengan /menu (menu/menu.js, BOOTH & ukBooth). Produk yang belum dikenal masuk "Lainnya". */
+const B_JENIS=[[/^struk kenangan\b/i,"Struk Kenangan","kenangan"],[/^struk hidup\b/i,"Struk Hidup","hidup"],[/^strip foto\b/i,"Strip Foto","strip"],[/^foto 4r\b/i,"Foto 4R","4r"]];
+const B_JENDELA=/ \+ jendela tangan$/i,bJenis=x=>B_JENIS.findIndex(b=>b[0].test(x.name.trim())),bDasar=x=>x.name.replace(B_JENDELA,"").trim();
+const bUkuran=x=>{const n=bDasar(x);return /58 ?mm$/i.test(n)?["Kertas kecil","lebar 58 mm"]:/80 ?mm$/i.test(n)?["Kertas besar","lebar 80 mm"]:/^strip foto$/i.test(n)?["1 strip",""]:/^strip foto kembar$/i.test(n)?["2 strip kembar","satu buatmu, satu buat temanmu"]:/^foto 4r$/i.test(n)?["1 lembar","10 × 15 cm"]:[n,""]};
+const bPoin=x=>x.points||booth.pay.price_points;
+function vPilihBooth(daftar,p,pts){
+  const jenis=bJenis(p),jt=B_JENDELA.test(p.name),kel=daftar.filter(x=>bJenis(x)===jenis);
+  const cari=(l,dasar,nyala)=>l.find(x=>bDasar(x)===dasar&&B_JENDELA.test(x.name)===nyala);
+  const baris=[...new Set(kel.map(bDasar))].map(d=>cari(kel,d,jt)||cari(kel,d,!jt)),pasangan=cari(kel,bDasar(p),!jt),beda=pasangan?Math.abs(bPoin(p)-bPoin(pasangan)):0;
+  const semua=[...B_JENIS.keys(),-1].filter(n=>daftar.some(x=>bJenis(x)===n));
+  return `<div class="b-jenis" role="group" aria-label="Pilih jenis foto">${semua.map(n=>{const l=daftar.filter(x=>bJenis(x)===n),tuju=n===jenis?p:l.find(x=>B_JENDELA.test(x.name)===jt)||l[0];
+      return `<button type="button" data-booth-produk="${esc(String(tuju.id))}" data-b="j${n}" aria-pressed="${n===jenis}">${n<0?"":`<img src="../assets/adegan/contoh-${B_JENIS[n][2]}.svg" alt="" width="36" height="56">`}<span><b>${n<0?"Lainnya":B_JENIS[n][1]}</b><small>mulai ${Math.min(...l.map(bPoin))} poin</small></span></button>`}).join("")}</div>
+  <div class="b-ukuran" role="group" aria-label="Pilih ukuran">${baris.map((x,k)=>{const [a,b]=bUkuran(x),h=bPoin(x),kurang=h-pts;
+      return `<button type="button" data-booth-produk="${esc(String(x.id))}" data-b="u${k}" aria-pressed="${x.id===p.id}"><span class="b-nama"><b>${esc(a)}</b>${b?`<small>${esc(b)}</small>`:""}${B_JENDELA.test(x.name)&&!pasangan?`<small>+ Jendela Tangan</small>`:""}</span><span class="b-poin"><b>${h} poin</b><small class="${kurang>0?"":"ok"}">${kurang>0?`kurang ${kurang}`:"poin cukup"}</small></span></button>`}).join("")}</div>
+  ${pasangan?`<button type="button" class="b-jendela" role="switch" aria-checked="${jt}" data-booth-produk="${esc(String(pasangan.id))}" data-b="jt"><b>Jendela Tangan</b>${beda?`<b class="b-tambah">+${beda} poin</b>`:""}<i aria-hidden="true"></i><small>Bikin bingkai pakai tanganmu, lalu foto lagi di dalamnya.</small></button>`:""}`}
 function vBoothTukar(pts){
   const kepala=`<section class="card booth-tukar" id="booth-tukar"><div class="row"><h2>Tiket iPadBooth</h2>`;
   if(!booth)return kepala+`</div>${G.pemuat?G.pemuat("Membuka foto booth…",true):`<p class="small muted">Memuat…</p>`}</section>`;
@@ -753,7 +770,7 @@ function vBoothTukar(pts){
   return kepala+`<span class="badge-poin"><b>${harga}</b> poin</span></div>
   <p class="small muted">1 tiket = 1 sesi foto. Pakai kartu yang dipilih di atas${S.bank?` + saldo ${S.bank} poin`:""}.</p>
   ${daftarSiap}
-  ${daftar.length>1?`<div class="chips" role="radiogroup" aria-label="Pilih foto booth">${daftar.map(x=>`<button type="button" class="chip" role="radio" data-booth-produk="${esc(String(x.id))}" aria-checked="${!!(p&&p.id===x.id)}" aria-pressed="${!!(p&&p.id===x.id)}">${esc(x.name)} · ${x.points||booth.pay.price_points} poin</button>`).join("")}</div>`:p?`<p class="small"><b>${esc(p.name)}</b></p>`:""}
+  ${daftar.length>1?vPilihBooth(daftar,p,pts):p?`<p class="small"><b>${esc(p.name)}</b></p>`:""}
   <p class="small">${cukup?`Poin dipilih <b>${pts}</b>, cukup${pts-harga?` · sisa ${pts-harga} poin masuk saldo`:""}.`:`Poin dipilih <b>${pts}</b>. Kurang ${harga-pts} poin, pilih kartu di atas.`}</p>
   <button type="button" class="btn gold" id="booth-tukar-btn" ${cukup?"":"disabled"}>Tukar jadi tiket</button>
   ${booth.pay.qris?`<p class="small muted" style="margin:0">Mau bayar QRIS? <a href="../booth/bayar/">Buka halaman Tiket iPadBooth</a>.</p>`:""}</section>`}
@@ -778,10 +795,10 @@ function bindTukar(){document.querySelectorAll("[data-buy]").forEach(b=>b.onclic
   const ex=$("ex");if(ex)ex.onclick=()=>G.sibuk(ex,()=>doExchange(null,ex));
   if(!booth)muatBooth();
   const bu=$("booth-ulang");if(bu)bu.onclick=()=>{booth=null;render()};
-  document.querySelectorAll("[data-booth-produk]").forEach(b=>b.onclick=()=>{boothPil=Number(b.dataset.boothProduk);render()});
+  document.querySelectorAll("[data-booth-produk]").forEach(b=>b.onclick=()=>{const d=daftarId(b.dataset.boothProduk);if(d)boothPil=d.id;const k=b.dataset.b;render();const f=document.querySelector(`#booth-tukar [data-b="${k}"]`);if(f)f.focus({preventScroll:true})});
   const bt=$("booth-tukar-btn");if(bt)bt.onclick=()=>G.sibuk(bt,()=>doBooth(bt))}
 
-$("app").addEventListener("click",e=>{if(e.target.id==="sepi-kode")document.querySelector("#tabs .t-tarik").click()});
+$("app").addEventListener("click",e=>{if(e.target.closest(".ke-tarik"))document.querySelector("#tabs .t-tarik").click()});
 const DAY=864e5;
 async function loadBoard(){const now=new Date(),prev=new Date(now.getFullYear(),now.getMonth()-1,1);
   const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-01";
@@ -1217,7 +1234,7 @@ const W=360,H=250;
   $("pdel")&&($("pdel").onclick=()=>{delete S.avatar;delete S.avatarPos;save();render()});
   document.querySelectorAll("[data-skin]").forEach(b=>b.onclick=()=>{const k=SKINS.find(x=>x.id===b.dataset.skin);if(k.photo&&!S.customBg)return setBg();if(!unlocked(k))return toast(k.cost?`Tukar di tab Tukar (${k.cost} poin).`:k.how+" · "+k.prog());S.skin=k.id;save();render()})}
 
-function vClosed(){return top()+`<section class="card"><h2>Segera dibuka</h2><p class="muted">Kolam Koi sedang disiapkan. Pantau Instagram <b>@tokoteh.tjapduakoi</b> untuk tanggal mulainya.</p><a class="btn" style="display:grid;place-items:center;text-decoration:none" href="../">Kembali ke website</a></section>`}
+function vClosed(){return top()+`<section class="k-kecil"><div class="k-adegan" aria-hidden="true"></div><div class="k-isi"><h2>Segera dibuka</h2><p>Kolam Koi sedang disiapkan. Tanggal bukanya kami kabari di Instagram <b>@tokoteh.tjapduakoi</b>.</p><a href="../">Kembali ke halaman utama</a></div></section>`}
 /* Poles 22 Des: kartu masuk berurutan + ikon tab melompat, hanya saat tab benar-benar diganti (bukan saat data diperbarui). Mati di mode ringan & reduced-motion (CSS). */
 let tabTerakhir=null,tGerak=0;
 function gerakTab(){if(tab===tabTerakhir)return;const awal=tabTerakhir===null;tabTerakhir=tab;if(awal||RINGAN.aktif)return;
