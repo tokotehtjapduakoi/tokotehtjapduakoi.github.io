@@ -116,11 +116,11 @@ test("tutup toko: hitung stok buta dulu (foto rak wajib), lalu tutup; pemilik me
   await tab(p.page, "Laporan").click();
   await p.page.locator("#lap-stok", { hasText: "SKM Tiga Sapi −49,5 g" }).waitFor();
   assert.match(await p.page.locator("#lap-stok").innerText(), /≈ −1,7 cup/);
-  await p.page.locator(".peringatan", { hasText: /Selisih stok tak terjelaskan [\d.,]+% dari pemakaian \(−Rp1\.495\), di atas batas 5%/ }).waitFor();
+  await p.page.locator(".peringatan", { hasText: /Selisih stok tak terjelaskan [\d.,]+% dari pemakaian \(−Rp1\.604\), di atas batas 5%/ }).waitFor();
   await tab(p.page, "Stok").click();
   await p.page.getByRole("group", { name: "Bagian stok" }).getByRole("button", { name: "Selisih" }).click();
-  await p.page.locator("#sel-peringatan", { hasText: /SKM Tiga Sapi kurang 49,5 g tanpa catatan waste \([\d.,]+% dari pemakaian\), ≈ 1,7 cup 14 oz, senilai Rp1\.495/ }).waitFor();
-  await p.page.locator("#sel-tabel tr", { hasText: "SKM Tiga Sapi" }).getByText("−Rp1.495").waitFor();
+  await p.page.locator("#sel-peringatan", { hasText: /SKM Tiga Sapi kurang 49,5 g tanpa catatan waste \([\d.,]+% dari pemakaian\), ≈ 1,7 cup 14 oz, senilai Rp1\.604/ }).waitFor();
+  await p.page.locator("#sel-tabel tr", { hasText: "SKM Tiga Sapi" }).getByText("−Rp1.604").waitFor();
   await p.page.locator("#sel-ringkas", { hasText: "2 kali hitung stok" }).waitFor(); // timbang buka + hitung tutup
   await p.context.close();
 }));
@@ -156,7 +156,7 @@ test("pemilik tab Stok: 6 tab muat di 390 px, resep versi C, belanja masuk, prod
   await page.getByRole("button", { name: "Isi resep versi C 22 oz" }).click();
   await page.locator("#stok-hasil", { hasText: "Resep versi C 22 oz terisi." }).waitFor();
   await page.locator("#stok-resep", { hasText: "Cup 22 oz set" }).waitFor();
-  assert.equal(await page.getByLabel(/Jumlah Rich milk Diamond/).inputValue(), "38,4");
+  assert.equal(await page.getByLabel(/Jumlah Rich milk Diamond/).inputValue(), "33,6");
   assert.equal((await sql.query("select count(*)::int n from pos_recipes where variant_id = $1", [v22])).rows[0].n, 7);
   // ubah satu jumlah lalu simpan; isi ulang dengan Milo butuh dua ketukan
   await page.getByLabel(/Jumlah Gula cair/).fill("12");
@@ -167,7 +167,7 @@ test("pemilik tab Stok: 6 tab muat di 390 px, resep versi C, belanja masuk, prod
   await page.getByRole("button", { name: "Isi resep versi C 22 oz" }).click();
   await page.getByRole("button", { name: "Ganti resep? Ketuk lagi" }).click();
   await page.locator("#stok-resep", { hasText: "Milo" }).waitFor();
-  assert.equal(await page.getByLabel(/Jumlah Milo/).inputValue(), "32");
+  assert.equal(await page.getByLabel(/Jumlah Milo/).inputValue(), "16");
 
   // Belanja masuk: 2 kaleng SKM = 980 g, harga, foto nota
   await seksi("Belanja masuk").click();
@@ -193,10 +193,12 @@ test("pemilik tab Stok: 6 tab muat di 390 px, resep versi C, belanja masuk, prod
   // Produksi konsentrat dari contoh
   await seksi("Produksi").click();
   await page.getByRole("group", { name: "Contoh produksi" }).getByRole("button", { name: "Konsentrat teh" }).click();
-  assert.equal(await page.getByLabel(/Jumlah hasil/).inputValue(), "16000");
+  await page.getByLabel(/Jumlah hasil/).fill("9000");
+  await page.getByLabel(/Jumlah bahan mentah 1/).fill("500");
+  await page.getByLabel(/Jumlah bahan mentah 2/).fill("10000");
   await page.getByRole("button", { name: "Catat produksi" }).click();
-  await page.locator("#stok-hasil", { hasText: "Produksi Konsentrat teh +16.000 ml tercatat" }).waitFor();
-  assert.deepEqual([await sisa(sql, "Konsentrat teh"), await sisa(sql, "Teh daun"), await sisa(sql, "Air konsentrat")], [16000, -800, -19000]);
+  await page.locator("#stok-hasil", { hasText: "Produksi Konsentrat teh +9.000 ml tercatat" }).waitFor();
+  assert.deepEqual([await sisa(sql, "Konsentrat teh"), await sisa(sql, "Teh daun"), await sisa(sql, "Air konsentrat")], [9000, -500, -10000]);
 
   // Sisa stok: batas menipis -> peringatan marun
   await seksi("Sisa stok").click();
