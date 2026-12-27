@@ -3,9 +3,10 @@
    lubang foto transparan; tanggal, jam, nomor bon, dan QR digambar di sini. Berkas "-w" = berwarna untuk HP (2x), "-c" = cetak hitam murni. */
 "use strict";(function(g){
 const DESAIN={kar:["Kartu Langka","Rare Card",1],kop:["Papan Kopitiam","Kopitiam Board",2],kon:["Live at Karavan","Live at Karavan",3],pes:["Koi Airlines","Koi Airlines",4],kap:["Kapal Kenangan","Memory Ship",4],kor:["Kabar Kolam","Pond News",3],kas:["Mixtape Kolam","Pond Mixtape",2],res:["Apotek Koi","Koi Pharmacy",4],mus:["Museum Koi","Koi Museum",3],kal:["Kalender Sobek","Tear-off Calendar",1],luk:["Salah Masuk Lukisan","Wrong Painting",4]};
-const URUT_KONSEP=["pos","jen","tv","kam","klh","kdk","dek","srt","kar","kop","kon","pes","kap","kor","kas","res","mus","kal","luk"];
+const URUT_KONSEP=["pos","jen","tv","kam","klh","kdk","dek","srt","kar","kop","kon","pes","kap","kor","kas","res","mus","kal","luk","cat","mah","oli","adm","omb","ter"];
 /* Konsep 26 Des 2026: tiap konsep punya frame sendiri untuk 1, 2, 3, dan 4 foto (pos1..pos4), dipanggang dua-belas/panggang_booth.py. */
-for(const [j,id,en] of [["pos","Pos Kolam","Pond Post"],["jen","Kopitiam 98","Kopitiam 98"],["tv","Siaran Kolam","Pond TV"],["kam","Jendela Kampung","Village Windows"],["klh","Kalah Traktir","Loser Treats"],["kdk","Kartu Dua Koi","Two Koi Card"],["dek","Seberapa Deket?","How Close?"],["srt","Anti Wacana","No Empty Plans"]])for(const n of [1,2,3,4])DESAIN[j+n]=[id,en,n];
+for(const [j,id,en] of [["pos","Pos Kolam","Pond Post"],["jen","Kopitiam 98","Kopitiam 98"],["tv","Siaran Kolam","Pond TV"],["kam","Jendela Kampung","Village Windows"],["klh","Kalah Traktir","Loser Treats"],["kdk","Kartu Dua Koi","Two Koi Card"],["dek","Seberapa Deket?","How Close?"],["srt","Anti Wacana","No Empty Plans"],
+  /* 27 Des 2026 */["cat","Klub Catur","Chess Club"],["mah","Meja Mahjong","Mahjong Table"],["oli","Olimpus Kopitiam","Kopitiam Olympus"],["adm","Seujung Jari","A Fingertip Away"],["omb","Sedang Pasang","High Tide"],["ter","Teriak Dalam Diam","Silent Scream"]])for(const n of [1,2,3,4])DESAIN[j+n]=[id,en,n];
 /* 11 konsep pertama dilengkapi (pemilik 26 Des 2026): gambar aslinya tetap untuk jumlah fotonya sendiri; jumlah lain dan semua kertas foto memakai kar1..kar4 dst. Isian ke-4 = hanya kertas foto. */
 for(const j of ["kar","kop","kon","pes","kap","kor","kas","res","mus","kal","luk"])for(const n of [1,2,3,4])DESAIN[j+n]=[DESAIN[j][0],DESAIN[j][1],n,n===DESAIN[j][2]];
 /* Nomor 5-7 hanya ada di lembar 4R yang dipotong ("pt", pemilik 26 Des 2026): 2 = 2 kartu isi 1 foto, 3 = 1 besar + 2 kecil, 4 dan 6 = 2 kartu dengan foto yang sama, 5 = 4 kartu kecil, 7 = 1 strip isi 4 + 2 kartu kecil. */
@@ -17,7 +18,7 @@ for(const j of [...URUT_KONSEP,...ULTAH])for(const n of [5,6,7])DESAIN[j+n]=[DES
    berkas dan daftarnya masih ada di struk/. Ganti PANJANG jadi "" untuk menyalakannya lagi. */
 const PANJANG="p",kini=j=>PANJANG&&!/\d$/.test(j)?j+DESAIN[j][2]:j;
 const SEMUA=Object.keys(DESAIN),URUT=SEMUA.filter(j=>!ultah(j));let D=null,janji=null;const gambar={};
-const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json?v=18").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>D=d).catch(e=>{janji=null;throw e}));
+const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json?v=19").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>D=d).catch(e=>{janji=null;throw e}));
 const muatGambar=n=>gambar[n]||(gambar[n]=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>{delete gambar[n];no(new Error("Gambar struk gagal dimuat"))};i.src="struk/"+n+".webp"}));
 /* mm = kertas: 58/80 = struk; "4r" = lembar 10x15 utuh, "st" = strip 5x15 (dicetak kembar dua di satu lembar 10x15), "pt" = lembar 10x15 yang dipotong jadi 2-4 kartu. Kertas foto hanya punya gambar berwarna. */
 const FOTO=["4r","st","pt"],kunci=(j,arah,mm)=>`${j}-${arah==="h"?"h":"v"}-${FOTO.includes(mm)?mm:(mm===58?58:80)+PANJANG}`;

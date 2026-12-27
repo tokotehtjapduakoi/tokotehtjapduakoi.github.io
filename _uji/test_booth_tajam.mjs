@@ -9,7 +9,7 @@ w.window = w; vm.createContext(w); for (const f of ["inti.js", "struk-bingkai.js
 const S = w.StrukBingkai;
 test("tiap struk: piksel foto minimal 90% dari kamera, atau mentok di batas kanvas iPad", async () => {
   await S.muatDaftar();
-  assert.equal(S.jumlah().flatMap(n => S.untuk(n)).length, 76); for (const j of S.jumlah().flatMap(n => S.untuk(n))) for (const a of ["v", "h"]) for (const mm of [58, 80]) {
+  assert.equal(S.jumlah().flatMap(n => S.untuk(n)).length, 100); for (const j of S.jumlah().flatMap(n => S.untuk(n))) for (const a of ["v", "h"]) for (const mm of [58, 80]) {
     const L = S.tata(j, a, mm), sk = S.skalaTajam(L, [{ width: 1920, height: 1440 }]);
     assert.ok(sk >= 2 && sk <= 4 && L.w * sk * L.h * sk <= 16777216, `${j}-${a}-${mm}: ${sk}`);
     const s = L.slots[0], perlu = Math.min(1920 / s.w, 1440 / s.h);
