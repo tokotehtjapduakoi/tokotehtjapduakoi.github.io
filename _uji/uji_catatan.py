@@ -125,7 +125,7 @@ with sync_playwright() as p:
     # 5. tanggal dan kalender
     if ke(5):
         from urllib.parse import unquote
-        wita = lambda h: time.strftime("%Y-%m-%d", time.gmtime(KINI + 8 * 3600 + h * 86400))
+        wita = lambda h: time.strftime("%Y-%m-%d", time.gmtime(time.time() + 8 * 3600 + h * 86400))  # saat dipakai, bukan saat mulai: uji bisa melewati tengah malam
         t = Toko(); c, g = buka(br, t); g.locator("[data-ctt-ubah='1']").click(); cek(not g.locator(".ctt-kal").is_visible() and g.locator("#ctt-jam").is_disabled(), "tanpa tanggal: tombol kalender belum muncul")
         g.fill("#ctt-tanggal", "2027-01-05"); g.fill("#ctt-jam", "10:30"); u = unquote(g.get_attribute("[data-kal=google]", "href")); f = unquote(g.get_attribute("[data-kal=hp]", "href"))
         cek("dates=20270105T023000Z/20270105T033000Z" in u and "Pilih warna payung karavan" in u, "Google: jam Samarinda benar"); cek("DTSTART:20270105T023000Z" in f and "TRIGGER:-PT30M" in f and "UID:bon-1@" in f, "Kalender HP: jam dan pengingat benar"); foto(g, "lembar-kalender")
