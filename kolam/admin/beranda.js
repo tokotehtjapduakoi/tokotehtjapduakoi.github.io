@@ -65,24 +65,16 @@ function vRinci(lap){const L=(lap.top_items||[]).slice(0,3),B=lap.by_method||[];
 function vPutar(kosong,lap){return `<section class="card" aria-labelledby="bsl-putar"><h2 id="bsl-putar">Putar ulang hari ini</h2>
   <div class="bsl-panggung" aria-hidden="true"><svg viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice">
     <defs><linearGradient id="bsl-langit" x1="0" y1="0" x2="0" y2="1"><stop id="bsl-l1" offset="0" stop-color="#f6a85a"/><stop id="bsl-l2" offset="1" stop-color="#fbe2b0"/></linearGradient>
-      <radialGradient id="bsl-cahaya" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#ffd98a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs>
+      <pattern id="bsl-lantai" width="12" height="12" patternUnits="userSpaceOnUse" y="188"><path fill="#f6efdf" d="M0 0h12v12H0z"/><path fill="#0e4d32" d="M0 0h6v6H0zM6 6h6v6H6z"/></pattern><radialGradient id="bsl-cahaya"><stop offset="0" stop-color="#ffd98a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs>
     <rect width="360" height="200" fill="url(#bsl-langit)"/>
     <g id="bsl-bintang" opacity="0" fill="#fff8e1"><circle cx="24" cy="16" r="1.2"/><circle cx="70" cy="34" r="1"/><circle cx="120" cy="12" r="1.3"/><circle cx="300" cy="26" r="1"/><circle cx="338" cy="12" r="1.2"/><circle cx="200" cy="8" r="1"/></g>
-    <circle id="bsl-matahari" cx="310" cy="40" r="14" fill="#ffd27a"/><circle id="bsl-bulan" cx="40" cy="30" r="10" fill="#f4ecd2" opacity="0"/>
-    <rect y="190" width="360" height="10" fill="#3b6f73"/><path d="M10 194h70M150 197h90M280 194h60" stroke="#8fc0bf" stroke-width="1.5" stroke-linecap="round" opacity=".7"/>
-    <rect y="160" width="360" height="30" fill="#c9b48a"/><path d="M0 189h360" stroke="#8f7a55" stroke-width="2"/>
-    <path d="M44 150 L22 156" stroke="#2b2b2b" stroke-width="3"/>
-    <rect x="44" y="64" width="272" height="92" rx="4" fill="#7a1f2b"/><rect x="44" y="64" width="272" height="8" fill="#0e4d32"/>
-    <rect id="bsl-jendela" x="70" y="84" width="220" height="40" fill="#f0e3c6"/><rect id="bsl-sinar" x="70" y="84" width="220" height="40" fill="url(#bsl-cahaya)" opacity="0"/>
-    <g fill="#0e4d32"><rect x="96" y="96" width="10" height="16" rx="2"/><rect x="150" y="98" width="12" height="14" rx="2"/><rect x="230" y="96" width="10" height="16" rx="2"/></g>
-    <circle cx="200" cy="94" r="5" fill="#c79a4b"/><rect x="196" y="99" width="8" height="13" rx="3" fill="#0e4d32"/>
-    <path d="M66 84 L294 84 L300 62 L60 62 Z" fill="#0e4d32" stroke="#08331f" stroke-width="1"/><path d="M70 84 L62 70 M290 84 L298 70" stroke="#2b2b2b" stroke-width="1"/>
-    <rect x="66" y="124" width="228" height="5" fill="#c9c2b0"/>
-    <text x="180" y="136" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="600" font-size="11" fill="#fbf2df" letter-spacing="1">TOKO TEH</text>
-    <text x="180" y="143" text-anchor="middle" font-family="serif" font-size="5" fill="#d8b25a" letter-spacing="2">TJAP DUA KOI</text>
-    <g fill="#0e4d32"><rect x="48" y="136" width="14" height="18"/><rect x="298" y="136" width="14" height="18"/></g><g fill="#f0e3c6"><rect x="64" y="138" width="12" height="16"/><rect x="284" y="138" width="12" height="16"/></g>
-    <circle cx="180" cy="158" r="11" fill="#1f1f1f"/><circle cx="180" cy="158" r="4.5" fill="#9a958c"/>
-    <g id="bsl-lampion" opacity=".45"><path d="M50 74 Q180 66 310 74" stroke="#d8b25a" stroke-width="1" fill="none"/><g fill="#d0423c"><ellipse cx="58" cy="78" rx="3.5" ry="4.5"/><ellipse cx="302" cy="78" rx="3.5" ry="4.5"/></g></g>
+    <circle id="bsl-matahari" cx="310" cy="40" r="14" fill="#ffd27a"/><circle id="bsl-bulan" cx="332" cy="82" r="9" fill="#f4ecd2" opacity="0"/>
+    <image id="bsl-lampion" href="../../assets/karavan/tali.svg" x="0" y="0" width="360" height="76" opacity="0"/>
+    <path id="bsl-bukit" d="M-4 128Q70 106 150 122T260 116T364 124V200H-4Z" fill="#7fb08a"/>
+    <ellipse id="bsl-sinar" cx="180" cy="172" rx="150" ry="14" fill="url(#bsl-cahaya)" opacity="0"/>
+    <image href="../../assets/adegan/karavan.svg?v=3" x="40.8" y="30.7" width="256.6" height="139"/>
+    <image href="../../assets/adegan/kucing-duduk.svg" x="314" y="142" width="26" height="28"/>
+    <rect y="188" width="360" height="12" fill="url(#bsl-lantai)"/><path d="M0 188h360" stroke="#1f2a25" stroke-width="1.5"/>
     <g id="bsl-orang"></g><g id="bsl-struk"></g></svg></div>
   <div class="bsl-kontrol"><button type="button" class="bsl-play" id="bsl-play" aria-label="Putar ulang hari ini"${kosong?" disabled":""}><svg viewBox="0 0 20 20" aria-hidden="true"><path id="bsl-ikon" d="M5 3l12 7-12 7z" fill="currentColor"/></svg></button>
     <span class="bsl-jam" id="bsl-jam">16.00</span><span class="small muted" aria-live="polite"><b id="bsl-omzet">Rp0</b><span><b id="bsl-nota">0</b> nota</span></span>
@@ -119,14 +111,14 @@ function tampil(m){m=Math.min(m,S.batas);S.menit=m;const g=$("bsl-geser");if(!g)
     d.classList.toggle("jalan",i===jamIni&&m<S.batas);d.classList.toggle("puncak",S.maks>0&&S.perJam[i].n>0&&i===puncak&&(i<jamIni||m>=S.batas))});
   const uang=masuk.reduce((s,x)=>s+x.rp,0);$("bsl-omzet").textContent=rp(m>=S.batas?uang:Math.round(uang/500)*500);$("bsl-nota").textContent=masuk.length;
   const t=Math.max(0,Math.min(1,m/210));
-  $("bsl-l1").setAttribute("stop-color",campur("#f6a85a","#16223f",t));$("bsl-l2").setAttribute("stop-color",campur("#fbe2b0","#3a2f5b",t));
+  $("bsl-l1").setAttribute("stop-color",campur("#f6a85a","#071f17",t));$("bsl-l2").setAttribute("stop-color",campur("#fbe2b0","#17603f",t));
   $("bsl-matahari").setAttribute("cy",40+t*120);$("bsl-matahari").setAttribute("opacity",1-t);$("bsl-bulan").setAttribute("opacity",t);
-  $("bsl-bintang").setAttribute("opacity",Math.max(0,t*1.2-.2));$("bsl-lampion").setAttribute("opacity",.45+t*.55);$("bsl-sinar").setAttribute("opacity",t);
-  $("bsl-jendela").setAttribute("fill",campur("#f0e3c6","#ffe2a1",t));
+  $("bsl-bintang").setAttribute("opacity",Math.max(0,t*1.2-.2));$("bsl-lampion").setAttribute("opacity",t);$("bsl-sinar").setAttribute("opacity",t);
+  $("bsl-bukit").setAttribute("fill",campur("#7fb08a","#0b3a28",t));
   let h="",antre=0;const s=[];
   for(const o of S.nota){const d=m-o.m;if(d<-10||d>8)continue;
     if(d<-3){h+=sosok(-14+(d+10)/7*(164-antre*20),o,false);antre++}else if(d<=0){h+=sosok(150-antre*20,o,false);antre++}else h+=sosok(172+d/8*200,o,true);
-    if(d>=0&&d<2.5){const u=d/2.5;s.push(`<g transform="translate(${205+u*6} ${118-u*14})" opacity="${(1-u).toFixed(2)}"><rect width="9" height="12" fill="#fffdf7" stroke="#b8901c" stroke-width=".6"/><path d="M2 3h5M2 6h5M2 9h3" stroke="#5d665f" stroke-width=".7"/></g>`)}}
+    if(d>=0&&d<2.5){const u=d/2.5;s.push(`<g transform="translate(${205+u*6} ${96-u*14})" opacity="${(1-u).toFixed(2)}"><rect width="9" height="12" fill="#fffdf7" stroke="#b8901c" stroke-width=".6"/><path d="M2 3h5M2 6h5M2 9h3" stroke="#5d665f" stroke-width=".7"/></g>`)}}
   $("bsl-orang").innerHTML=h;$("bsl-struk").innerHTML=s.join("")}
 function ikon(){const i=$("bsl-ikon");if(!i)return;i.setAttribute("d",S.jalan?"M5 3h4v14H5zM11 3h4v14h-4z":"M5 3l12 7-12 7z");$("bsl-play").setAttribute("aria-label",S.jalan?"Jeda":"Putar ulang hari ini")}
 function langkah(t){if(!S.jalan||!$("bsl-geser")){S.jalan=false;return}const dt=S.akhir?t-S.akhir:0;S.akhir=t;let m=S.menit+dt/1000*6*S.laju;

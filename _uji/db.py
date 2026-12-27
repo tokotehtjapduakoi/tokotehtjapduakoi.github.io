@@ -88,7 +88,7 @@ class Db:
                       AKAR / "kasir" / "cek-barang" / "setup.sql", AKAR / "kasir" / "stok-gelombang-a.sql", AKAR / "kasir" / "stok-gelombang-a2.sql", AKAR / "kasir" / "stok-gelombang-b.sql", AKAR / "kasir" / "stok-gelombang-c.sql", AKAR / "kasir" / "stok-gelombang-e.sql", AKAR / "kasir" / "stok-gelombang-d.sql", AKAR / "kasir" / "stok-gelombang-f.sql", AKAR / "kasir" / "cabang-c1.sql",
                       AKAR / "kolam" / "sambutan.sql", AKAR / "kolam" / "ultah.sql", AKAR / "kolam" / "cap.sql", AKAR / "kolam" / "cap-putaran1.sql",
                       AKAR / "kolam" / "hub-admin.sql", AKAR / "kolam" / "jabatan.sql", AKAR / "kolam" / "keuangan.sql", AKAR / "kolam" / "keuangan-c.sql", AKAR / "kolam" / "keuangan-d.sql", AKAR / "kolam" / "keuangan-e.sql", AKAR / "kolam" / "keuangan-f.sql", AKAR / "kolam" / "keuangan-g.sql", AKAR / "kolam" / "keuangan-h.sql", AKAR / "_uji" / "kenari_tiruan.sql", AKAR / "kolam" / "pantauan-pemilik.sql", AKAR / "kolam" / "sumber.sql",
-                      AKAR / "kolam" / "gacha-per10rb.sql", AKAR / "kolam" / "pelanggan.sql", AKAR / "kolam" / "kabar.sql", AKAR / "kolam" / "promo.sql", AKAR / "kolam" / "nota-hidup.sql", AKAR / "kolam" / "saran-bareng.sql", AKAR / "kasir" / "cabang-c2.sql", AKAR / "kolam" / "cari-member.sql", AKAR / "kasir" / "perpanjang-shift.sql", AKAR / "kolam" / "tiket-main.sql", AKAR / "kolam" / "admin-google.sql", AKAR / "kolam" / "todo.sql", AKAR / "kasir" / "antrean-tv.sql", AKAR / "kasir" / "antrean-online.sql", AKAR / "kasir" / "pesan-online-jam.sql"):
+                      AKAR / "kolam" / "gacha-per10rb.sql", AKAR / "kolam" / "pelanggan.sql", AKAR / "kolam" / "kabar.sql", AKAR / "kolam" / "promo.sql", AKAR / "kolam" / "nota-hidup.sql", AKAR / "kolam" / "saran-bareng.sql", AKAR / "kasir" / "cabang-c2.sql", AKAR / "kolam" / "cari-member.sql", AKAR / "kasir" / "perpanjang-shift.sql", AKAR / "kolam" / "tiket-main.sql", AKAR / "kolam" / "admin-google.sql", AKAR / "kolam" / "perk.sql", AKAR / "kolam" / "todo.sql", AKAR / "kasir" / "antrean-tv.sql", AKAR / "kasir" / "antrean-online.sql", AKAR / "kasir" / "pesan-online-jam.sql"):
                 if f.exists():
                     cls._psql(nama, f.read_text())
             # ganti hari jam 06.00 dimatikan di uji lain (hasil tergantung jam CI jalan); diuji di test_pos_perpanjang.py
@@ -101,9 +101,9 @@ class Db:
             cls._psql(nama, "do $$ begin if to_regclass('public.pos_settings') is not null then "
                             "update public.pos_settings set auto_close_hour = null; end if; end $$;")
             # Paket Sambutan & perk mingguan dimatikan di uji (hasil tergantung tanggal/hari); diuji tersendiri
-            cls._psql(nama, "do $$ begin if to_regclass('public.kk_perk') is not null then "
+            cls._psql(nama, "do $$ begin if to_regclass('public.kk_perk_daftar') is not null then "
                             "update public.kk_program set value = 0 where key = 'sambutan_sampai'; "
-                            "update public.kk_perk set aktif = false; end if; "
+                            "update public.kk_perk_daftar set aktif = false; end if; "
                             "update public.kk_program set value = 0 where key = 'ultah_voucher'; end $$;")
             # Kartu Tjap putaran pertama dimatikan di uji lain (menambah voucher); diuji di test_kolam_cap_putaran1.py
             cls._psql(nama, "update public.kk_program set value = 0 where key = 'cap1_aktif';")
