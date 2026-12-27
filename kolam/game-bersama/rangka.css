@@ -256,3 +256,5 @@
 .gm-ringan :is(.gm-hibur i,.gm-hibur p,.gm-kode span,.gm-meja-tunggu i,.gm-meja-tunggu li::after){animation:none}
 @media (prefers-reduced-motion:reduce){.gm-hibur :is(i,p),.gm-kode span,.gm-kode.gm-lompat span,.gm-geleng,.gm-meja-tunggu>li i,.gm-meja-tunggu>li::after,[class$="-putus"],[class$="-putus"]::before{animation:none!important}}
 @media (max-width:359px){.gm-hibur{grid-template-columns:68px minmax(0,1fr)}}
+/* alas polos di belakang jam iPhone (html, karena body::before sudah dipakai latar layar lebar) */
+@media (hover:none) and (pointer:coarse){html::before{content:"";position:fixed;top:0;left:0;right:0;height:max(6px,env(safe-area-inset-top,0px));background:var(--bg);z-index:26;pointer-events:none}}
