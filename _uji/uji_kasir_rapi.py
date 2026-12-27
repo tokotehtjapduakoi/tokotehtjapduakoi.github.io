@@ -19,7 +19,7 @@ UKUR = """() => { const patah = [];
     alas: s.position === 'fixed' && s.top === '0px' && parseFloat(s.height) >= 4 && s.backgroundColor === getComputedStyle(document.body).backgroundColor }; }"""
 gagal = 0
 with sync_playwright() as p:
-    b = p.chromium.launch(**({"channel": "msedge"} if sys.platform == "win32" else {}))
+    b = p.chromium.launch(channel="msedge")
     for nama, gaya, isi, kelas in (("kasir", ["kasir/kasir.css", "assets/karavan/karavan.css"], KASIR, ""),
                                    ("admin", ["kolam/kolam.css", "kolam/admin/admin.css"], f"<div class='app'><section class='card'>{tgl}</section></div>", "admin")):
         for lebar in (320, 390):
