@@ -150,7 +150,7 @@ test("pemilik: ringkasan, tema, perangkat; kru biasa ditolak", { timeout: 60000 
   await page.getByRole("button", { name: "Keluar" }).click();
   await masuk(page, "pemilik@uji.id");
   await page.getByRole("heading", { name: "Ringkasan" }).waitFor();
-  await page.getByRole("tab", { name: "Tema" }).click();
+  await page.getByRole("button", { name: /^Tema bingkai/ }).click();
   await page.getByText("Koi Klasik").waitFor();
   await page.getByRole("button", { name: "+ Tema baru" }).click();
   await page.getByLabel("Kode (huruf kecil, minus)").fill("natal-uji");
@@ -161,9 +161,13 @@ test("pemilik: ringkasan, tema, perangkat; kru biasa ditolak", { timeout: 60000 
   await page.locator("#toast").getByText("Tema tersimpan").waitFor();
   const { rows: [t] } = await sql.query("select category, active from booth_themes where id = 'natal-uji'");
   assert.deepEqual(t, { category: "seasonal", active: true });
-  await page.getByRole("tab", { name: "Perangkat" }).click();
+  // Panah kembali: daftar tema → menu, tidak keluar dari halaman
+  while (await page.locator("#balik").count()) { const j = await page.locator("h1").innerText(); await page.locator("#balik").click(); await page.waitForTimeout(150); if (!/pemilik booth/i.test(await page.locator("h1").innerText())) assert.match(j, /tema/i); }
+  await page.getByRole("button", { name: /^Perangkat iPad/ }).click();
   await page.getByText(/iPadBooth/).first().waitFor();
-  await page.getByRole("tab", { name: "Atur" }).click();
+  await page.goBack();
+  await page.getByRole("button", { name: /^Harga dan pengaturan/ }).click();
+  await page.locator("[data-lipat=layar] > summary").click();
   await page.getByLabel("Simpan hasil (hari)").fill("7");
   await page.getByRole("button", { name: "Simpan pengaturan" }).click();
   await page.locator("#toast").getByText("Pengaturan tersimpan").waitFor();
