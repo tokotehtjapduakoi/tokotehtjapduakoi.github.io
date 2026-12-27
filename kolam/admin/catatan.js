@@ -72,7 +72,7 @@
   }
   const jumlah = s => { const n = s.data ? hidup(s.data, "giliran").length : 0; return !s.data ? "Belum terbuka" : n ? n + " menunggu kamu" : "Tidak ada yang menunggu"; };
   function html(s, kini, draf) {
-    return `<div class="ctt" id="ctt"><header class="ctt-kepala"><div class="ctt-atas"><a href="#beranda" id="ctt-pulang">‹ Admin</a><span>Hanya kamu</span></div><h1>Bon masuk</h1><p id="ctt-jumlah">${esc(jumlah(s))}</p><img src="/assets/adegan/kucing-duduk.svg" alt="" width="118" height="107"></header>
+    return `<div class="ctt" id="ctt"><header class="ctt-kepala"><div class="ctt-atas"><a href="#beranda" id="ctt-pulang">‹ Admin</a><span>Khusus pemilik</span></div><h1>Bon masuk</h1><p id="ctt-jumlah">${esc(jumlah(s))}</p><img src="/assets/adegan/kucing-duduk.svg" alt="" width="118" height="107"></header>
       <div id="ctt-isi">${isi(s, kini)}</div></div>
       <form class="ctt-tulis" id="ctt-form"><div class="ctt-dalam"><div class="ctt-pil" role="group" aria-label="Tulis sebagai">${[["todo", "To-do"], ["ide", "Ide"]].map(([k, n]) => `<button type="button" data-ctt-tulis="${k}" aria-pressed="${s.tulis === k}">${n}</button>`).join("")}</div>
       <div class="ctt-ketik"><label class="sr" for="ctt-teks">Catatan baru</label><input id="ctt-teks" maxlength="${MAKS}" autocomplete="off" enterkeyhint="done" placeholder="Tulis yang terlintas" value="${esc(draf)}"><button type="submit" class="ctt-catat">Catat</button></div></div></form>
