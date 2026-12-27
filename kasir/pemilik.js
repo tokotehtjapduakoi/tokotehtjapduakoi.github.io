@@ -466,7 +466,7 @@ function gjSlip(k){const c=j=>k.catatan.filter(x=>x.jenis===j&&!x.absen),tg=a=>a
     k.lembur>0&&`Lembur ${gjJam(k.lembur_jam)} jam: ${rp(k.lembur)}${c("lembur").length?` (${c("lembur").map(x=>`${tglPendek(x.day)}: ${gjJam(x.jam)} jam`).join(", ")})`:""}`,
     k.bonus>0&&`Bonus omzet: ${rp(k.bonus)}`,k.tambahan>0&&`Tambahan: ${rp(k.tambahan)}`,k.tip>0&&`Tip: ${rp(k.tip)}`,
     k.potong>0&&`Potongan ${k.libur_lebih} hari libur lebih dari jatah: -${rp(k.potong)}`,`Total: ${rp(k.total)}`,
-    k.ambil>0&&`Sudah diambil: -${rp(k.ambil)} (${tg(c("ambil"))})`,k.ambil>0&&`Sisa: ${rp(k.sisa)}`,`${k.dibayar_at?"Dibayar":"Akan dibayar"}: ${rp(k.bayar)}`,
+    k.ambil>0&&`Sudah diambil: -${rp(k.ambil)} (${tg(c("ambil"))})`,`${k.dibayar_at?"Dibayar":"Akan dibayar"}: ${rp(k.bayar)}`,
     `Libur: ${k.libur.length}${k.jatah?` dari ${k.jatah}`:""} hari${k.libur.length?` (${k.libur.map(tglPendek).join(", ")})`:""}`,
     !k.dibayar_at&&"\nMasih sementara, bisa berubah."].filter(x=>x!==false&&x!==undefined).join("\n").trim()}
 function vGajiForm(d){const f=GJ.f,kru=d.kru.filter(k=>!k.dibayar_at&&k.aktif),j=f.jenis;if(!kru.length)return "";
@@ -502,7 +502,7 @@ function vGajiKartu(k,d){const u=esc(k.orang),bayar=!!k.dibayar_at,adaAbsen=k.ca
     ${k.lembur>0?baris(`Lembur ${esc(gjJam(k.lembur_jam))} jam`,rp(k.lembur)):""}${k.bonus>0?baris("Bonus omzet",rp(k.bonus)):""}${k.tambahan>0?baris("Tambahan",rp(k.tambahan)):""}${k.tip>0?baris("Tip",rp(k.tip)):""}
     ${k.potong>0?baris(`Libur lebih ${esc(k.libur_lebih)} hari`,`-${rp(k.potong)}`):""}${k.ambil>0?baris("Total",rp(k.total))+baris("Sudah diambil",`-${rp(k.ambil)}`):""}</div>
     <div class="total"><span>${bayar?"Dibayar":"Sisa dibayar"}</span><b${k.sisa<0?` class="kurang"`:""}>${rp(k.bayar)}</b></div>
-    <p class="small muted">Libur ${esc(k.libur.length)}${k.jatah?` dari ${esc(k.jatah)}`:""} hari${k.libur.length?`: ${k.libur.map(x=>esc(tglPendek(x))).join(", ")}`:""}. Dibulatkan ke ribuan${k.bayar!==k.sisa?` dari ${rp(k.sisa)}`:""}.</p>
+    <p class="small muted">Libur ${esc(k.libur.length)}${k.jatah?` dari ${esc(k.jatah)}`:""} hari${k.libur.length?`: ${k.libur.map(x=>esc(tglPendek(x))).join(", ")}`:""}.</p>
     ${k.sisa<0?`<p class="warn">Uang yang diambil sudah melebihi gajinya bulan ini.</p>`:""}
     ${k.catatan.length?`<details data-gj-buka="c-${u}"${GJ.buka["c-"+k.orang]?" open":""}><summary>Catatan (${k.catatan.length})</summary>${k.catatan.map(c=>`<div class="gj-cat"><span><b>${esc(tglPendek(c.day))}</b> ${esc(gjNama[c.jenis])}${gjNilai(c)?` · ${esc(gjNilai(c))}`:""}${c.ket?`<br><span class="small muted">${esc(c.ket)}</span>`:""}${c.absen?`<br><span class="small warn">Tidak dihitung: tanggal ini sudah tercatat di absen.</span>`:""}</span>
       ${bayar?"":`<span class="gj-aksi"><button type="button" class="btn sm ghost" data-gj-ubah="${esc(c.id)}">Ubah</button><button type="button" class="btn sm ghost" data-gj-hapus="${esc(c.id)}" aria-label="Hapus ${esc(gjNama[c.jenis])} ${esc(tglPendek(c.day))} ${esc(k.nama)}">Hapus</button></span>`}</div>`).join("")}</details>`:""}

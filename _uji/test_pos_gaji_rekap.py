@@ -42,7 +42,7 @@ def test_hitungan_lengkap(db, toko):
     assert (x["pokok"], x["lembur_jam"], x["lembur"], x["tip"], x["ambil"]) == (3100000, 3.5, 17500, 700, 250000)
     assert (len(x["libur"]), x["jatah"], x["libur_lebih"], x["potong"]) == (5, 4, 1, potong)
     assert x["total"] == 3100000 + 17500 + 700 - potong and x["sisa"] == x["total"] - 250000
-    assert x["bayar"] == round(x["sisa"] / 1000) * 1000
+    assert x["bayar"] == x["sisa"] and x["bayar"] % 1000  # ditransfer persis, tanpa pembulatan
     assert (y["hari_kerja"], y["pokok"], y["tambahan"], y["total"]) == (21, 2100000, 20000, 2100000 + 10000 + 20000)
 
 

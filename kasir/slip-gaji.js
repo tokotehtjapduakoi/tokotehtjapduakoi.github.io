@@ -18,8 +18,7 @@ function isi(k,d){const N=x=>Number(x)||0,cat=j=>k.catatan.filter(c=>c.jenis===j
   if(N(k.potong))atas.push([`Libur lebih ${k.libur_lebih} hari`,-N(k.potong),`libur ${k.libur.length} hari, jatahnya ${k.jatah}`]);
   const bawah=cat("ambil").map(c=>["Sudah diambil",-N(c.nilai),[tgl(c.day),c.ket].filter(Boolean).join(", ")]);
   const jml=a=>a.reduce((t,b)=>t+b[1],0);
-  if(jml(atas)!==N(k.total)||jml(bawah)!==-N(k.ambil))throw new Error("Rincian slip tidak sama dengan totalnya. Muat ulang lalu coba lagi.");
-  if(N(k.bayar)!==N(k.sisa))bawah.push(["Dibulatkan ke ribuan",N(k.bayar)-N(k.sisa),""]);
+  if(jml(atas)!==N(k.total)||jml(bawah)!==-N(k.ambil)||N(k.bayar)!==N(k.total)-N(k.ambil))throw new Error("Rincian slip tidak sama dengan totalnya. Muat ulang lalu coba lagi.");
   return {atas,bawah}}
 
 function kalender(k,bulan){const [y,m]=bulan.split("-").map(Number),n=new Date(Date.UTC(y,m,0)).getUTCDate(),out=Array((new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7).fill(null);
@@ -70,7 +69,7 @@ async function buat(k,d,surat,judulBulan){
     g.fillStyle="#b9a677";for(let x=a;x<z;x+=9){g.beginPath();g.arc(x,y+33,2,0,7);g.fill()}
     (b.z||[]).forEach((t,i)=>tulis(t,X,y+74+i*35,`29px ${F.p}`,"#5b5140"));return y+58+(b.z||[]).length*35};
   let y=yGaris+22;for(const b of A1)y=barisUang(b,y,b.n<0?"#8d1f28":"#1F2A25");
-  garis(yTotal,3);barisUang({t:"Total gaji",n:Number(k.total)},yTotal+20,"#0E4D32",36,42);y=yTotal+92;for(const b of B1)y=barisUang(b,y,b.n<0&&b.t!=="Dibulatkan ke ribuan"?"#8d1f28":"#1F2A25");
+  garis(yTotal,3);barisUang({t:"Total gaji",n:Number(k.total)},yTotal+20,"#0E4D32",36,42);y=yTotal+92;for(const b of B1)y=barisUang(b,y,"#8d1f28");
   // kalender
   tulis(`${bulan}mu di karavan`,X,yJudul,`38px ${F.c}`,"#7A1F2B");
   const lb=(R-X-48)/7;["Sen","Sel","Rab","Kam","Jum","Sab","Min"].forEach((t,i)=>tulis(t,X+i*(lb+8)+lb/2,yKal-16,`27px ${F.p}`,"#5b5140","center"));

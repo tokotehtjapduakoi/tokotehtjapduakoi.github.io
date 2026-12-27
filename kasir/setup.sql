@@ -8861,7 +8861,7 @@ begin
     'hari_kerja', case when o.masuk > v_akhir then 0 else v_akhir - greatest(p_bulan, coalesce(o.masuk, p_bulan)) + 1 end, 'hari_bulan', v_hari,
     'pokok', v_pokok, 'lembur', v_ot + round(v_jam * st.lembur_rate), 'lembur_jam', v_jam + coalesce((p_abs->>'ot_hours')::numeric, 0), 'bonus', v_bonus,
     'tip', v_tip, 'tambahan', v_tambah, 'libur', to_jsonb(v_libur), 'jatah', v_jatah, 'libur_lebih', v_lebih, 'potong', v_lebih * v_potong1,
-    'total', v_total, 'ambil', v_ambil, 'sisa', v_total - v_ambil, 'bayar', round((v_total - v_ambil) / 1000) * 1000, 'catatan', v_cat);
+    'total', v_total, 'ambil', v_ambil, 'sisa', v_total - v_ambil, 'bayar', v_total - v_ambil, 'catatan', v_cat);
 end $$;
 revoke execute on function public.pos__gaji_hitung(uuid, date, jsonb) from public, anon, authenticated;
 
