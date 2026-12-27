@@ -823,8 +823,8 @@ function vPeringkat(){if(juaraSisi==="game"&&adaPapanGame())return header()+segJ
   return header()+segJuara()+`<section class="card"><div class="row"><h2>Kolam Kehormatan</h2><span class="pill wait">reset ${left} hari lagi</span></div>
   <div class="prize"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 9h20l-2.4 24a2 2 0 0 1-2 1.8H14.4a2 2 0 0 1-2-1.8z" fill="#F6EFDF" stroke="#1F2A25" stroke-width="2"/><path d="M9 9h22M22 9l3-6" stroke="#1F2A25" stroke-width="2" stroke-linecap="round"/><path d="M12 17h16" stroke="#C9A24B" stroke-width="3"/></svg><span>Juara 1 tiap kategori dapat <b>1 minuman gratis</b>. Papan kembali ke nol tiap tanggal 1.</span></div><p class="small muted">${bln}</p>
   <div class="seg" role="group" aria-label="Kategori">${[["tukar","Penukar"],["koleksi","Kolektor"]].map(([k,l])=>`<button type="button" data-c="${k}" aria-pressed="${k===lbCat}">${l}</button>`).join("")}</div>
-  <p class="small">${desc}</p>
-  ${podium(rows,med,lbCat==="koleksi"?r=>r.v+"/"+N:r=>r.v+" poin")}<div>${rows.map((r,i)=>i<3&&rows.length>3?"":`<div class="lb ${r.me?"me":""}"><div class="rk">${i<3?`<span class="medal" style="background:${med[i]}">${i+1}</span>`:i+1}</div><div>${r.me&&S.avatar?`<img src="${esc(S.avatar)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px;border:2px solid var(--gold)">`:""}<b>${esc(r.n)}${r.me?" (kamu)":""}</b>${i===0&&(r.v>0)?`<div class="small" style="color:var(--t-tarik)">Calon pemenang minuman gratis</div>`:""}</div><div class="v" style="text-align:right">${val(r)}</div></div>`).join("")}</div>
+  <p class="small">${desc}</p>${rows.some(r=>r.v)?"":`<p><b>Kursi juara masih kosong.</b> ${lbCat==="tukar"?"Yang pertama menukar kartu bulan ini langsung memimpin.":"Koi pertamamu bulan ini langsung membuka papan."}</p>`}
+  ${podium(rows,med,lbCat==="koleksi"?r=>r.v+"/"+N:r=>r.v+" poin")}<div>${rows.map((r,i)=>i<3&&rows.length>3?"":`<div class="lb ${r.me?"me":""}"><div class="rk">${!r.v?"–":i<3?`<span class="medal" style="background:${med[i]}">${i+1}</span>`:i+1}</div><div>${r.me&&S.avatar?`<img src="${esc(S.avatar)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px;border:2px solid var(--gold)">`:""}<b>${esc(r.n)}${r.me?" (kamu)":""}</b>${i===0&&(r.v>0)?`<div class="small" style="color:var(--t-tarik)">Calon pemenang minuman gratis</div>`:""}</div><div class="v" style="text-align:right">${val(r)}</div></div>`).join("")}</div>
   <p class="small muted">Sembunyikan namamu di tab Akun.</p></section>
   <section class="card info"><h2>Juara ${board.prevName}</h2><div class="small" style="display:grid;gap:4px"><div>Penukar terbanyak: <b>${top("tukar")}</b></div><div>Kolektor tercepat: <b>${top("koleksi")}</b></div></div><p class="small muted">Pemenang diumumkan di Story Instagram setiap tanggal 1.</p></section>`}
 function bindPeringkat(){document.querySelectorAll(".seg button[data-c]").forEach(b=>b.onclick=()=>{lbCat=b.dataset.c;render()});
@@ -834,10 +834,10 @@ function bindPeringkat(){document.querySelectorAll(".seg button[data-c]").forEac
 function vToko(){const C=((window.KOI_CONFIG||{}).cabang||[]).filter(c=>c.status==="buka");if(!C.length)return "";
   return `<section class="card info"><h2>Lokasi toko</h2>${C.map(c=>`<div><b>${esc(c.nama)}</b><div class="small muted">${esc(c.alamat)}${c.kota?", "+esc(c.kota):""}${c.jam?`<br>Buka ${esc(c.jam)}`:""}</div>${c.maps&&/^https:\/\//.test(c.maps)?`<a class="small tautan-ketuk" target="_blank" rel="noopener" href="${esc(c.maps)}">Buka di Google Maps</a>`:""}</div>`).join("")}</section>`}
 function waLink(t){return "https://wa.me/"+(CFG.waNomor||"6285609299888")+"?text="+encodeURIComponent(t)}
-const akunEmail=()=>!!(S&&S.kontak&&S.kontak.email&&!S.kontak.phone);
-const kontakTeks=()=>akunEmail()?S.kontak.email:"0"+String(S._phone||"").slice(2);
+const akunEmail=()=>!!(S&&S.kontak&&S.kontak.email&&!S.kontak.phone),nomorSah=()=>/^62\d+$/.test(S._phone||""); // kontak gagal dimuat: member email jangan ditulis sebagai nomor
+const kontakTeks=()=>akunEmail()?S.kontak.email:nomorSah()?"0"+S._phone.slice(2):S._phone||"";
 function vAkun(){return header()+vLevel()+`<section class="card"><h2>Akunku</h2>
-  <p class="small muted">${akunEmail()?"Email":"Nomor HP"}: <b style="font-family:var(--f-mono)">${esc(kontakTeks())}</b></p>
+  <p class="small muted">${akunEmail()||!nomorSah()?"Email":"Nomor HP"}: <b style="font-family:var(--f-mono)">${esc(kontakTeks())}</b></p>
   ${akunEmail()&&S.kontak.nama_lengkap?`<p class="small muted">Nama lengkap: <b>${esc(S.kontak.nama_lengkap)}</b></p>`:""}
   <label for="nn">Nama panggilan (tampil di peringkat)<input id="nn" class="txt" style="text-transform:none" maxlength="24" value="${esc(S.name)}"></label>
   <label class="sakelar" style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="show" ${S.show?"checked":""}> Tampilkan namaku di Kolam Kehormatan</label>
@@ -982,7 +982,7 @@ function vFormEmail(d){
   ${RULE.sambutan&&d?`<p class="sambut-banner"><b>Hadiah gabung (sampai ${esc(tglTeks(RULE.sambutan.sambutan_sampai))}):</b> ${isiSambutan(RULE.sambutan)}.</p>`:""}
   ${vGoogle()}
   <form id="ef" style="display:grid;gap:12px" novalidate>
-  <label for="em">Email kamu<input id="em" class="txt" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" style="text-transform:none" placeholder="mis. rina.putri@gmail.com" value="${esc(draf.email)}" required></label>
+  <label for="em">Email kamu<input id="em" class="txt" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" style="text-transform:none" placeholder="mis. rina@gmail.com" value="${esc(draf.email)}" required></label>
   <div id="em-bantu">${vEmBantu()}</div>
   ${d?vNamaIsi():""}
   <button class="btn gold" id="eb" type="submit">Kirim kode ke email</button>
