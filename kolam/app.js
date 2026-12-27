@@ -982,7 +982,7 @@ function vFormEmail(d){
   ${RULE.sambutan&&d?`<p class="sambut-banner"><b>Hadiah gabung (sampai ${esc(tglTeks(RULE.sambutan.sambutan_sampai))}):</b> ${isiSambutan(RULE.sambutan)}.</p>`:""}
   ${vGoogle()}
   <form id="ef" style="display:grid;gap:12px" novalidate>
-  <label for="em">Email kamu<input id="em" class="txt" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" style="text-transform:none" placeholder="mis. rina.putri@gmail.com" value="${esc(draf.email)}" required></label>
+  <label for="em">Email kamu<input id="em" class="txt" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" style="text-transform:none" placeholder="mis. rina@gmail.com" value="${esc(draf.email)}" required></label>
   <div id="em-bantu">${vEmBantu()}</div>
   ${d?vNamaIsi():""}
   <button class="btn gold" id="eb" type="submit">Kirim kode ke email</button>
