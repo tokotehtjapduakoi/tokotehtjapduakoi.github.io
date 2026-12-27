@@ -36,14 +36,24 @@ async function adaGambar(u){for(let coba=0;coba<2;coba++){
   return new Promise(ok=>{const im=new Image();im.onload=()=>ok(true);im.onerror=()=>ok(null);im.src=u+"?t="+Date.now()})}
 (async function cariQris(){let gagal=false;
   for(const u of ["qris.png","qris.jpg"]){const a=await adaGambar(u);if(a){QRIS=u;segar();tampilStatus();return}if(a===null)gagal=true}
-  QRIS=null;QRIS_GAGAL=gagal;const t=$("tutup-online");
-  t.innerHTML=gagal?vSuasana("Gambar QRIS belum muncul","Cek internet lalu muat ulang halaman, atau pesan langsung di kasir.",'<div class="aksi"><button type="button" id="ulang-qris">Muat ulang</button></div>')
+  QRIS=null;QRIS_GAGAL=gagal;tampilTutup();segar();tampilStatus()})();
+// Toko tidak menerima pesanan online (kasir/pesan-online-jam.sql): kartu tampil sebelum pelanggan memilih, menu & pesanan lama tetap ada.
+// Pesannya harus benar juga saat karavan buka tapi shift Kasir belum dibuka. Gagal dicek / SQL belum dipasang = anggap buka, server tetap menjaga.
+let TUTUP=null;
+const tglLibur=d=>/^\d{4}-\d\d-\d\d$/.test(d||"")?new Date(d+"T12:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long"}):"";
+function tampilTutup(){const t=$("tutup-online"),libur=TUTUP&&TUTUP.sebab==="libur"&&tglLibur(TUTUP.libur_sampai);t.hidden=!TUTUP&&QRIS!==null;if(t.hidden)return;
+  t.innerHTML=TUTUP?vSuasana(libur?`Kami libur sampai ${libur}`:TUTUP.sebab==="terakhir"?"Pesan online hari ini sudah ditutup":"Pesan online sedang tutup",
+      (libur?"Pesan online ikut libur dulu. Menunya tetap bisa kamu lihat di bawah.":"Kalau karavannya buka, langsung pesan di kasir ya. Menunya ada di bawah.")+(L.length?" Pilihanmu tetap tersimpan di HP ini.":""))
+    :QRIS_GAGAL?vSuasana("Gambar QRIS belum muncul","Cek internet lalu muat ulang halaman, atau pesan langsung di kasir.",'<div class="aksi"><button type="button" id="ulang-qris">Muat ulang</button></div>')
     :vSuasana("Pesan di kasir dulu ya","Pesan online belum tersedia, silakan pesan langsung di kasir.");
-  if(gagal)$("ulang-qris").onclick=()=>location.reload();
-  t.hidden=false;segar();tampilStatus()})();
+  if($("ulang-qris"))$("ulang-qris").onclick=()=>location.reload()}
+async function cekBuka(){let d;try{d=await rpc("pos_pesan_online")}catch(e){return}
+  const baru=d&&d.buka===false?d:null;if(JSON.stringify(baru)===JSON.stringify(TUTUP))return;
+  const mulai=baru&&!TUTUP;TUTUP=baru;if(baru)panel=null;tampilTutup();segar();
+  if(mulai&&L.length)window.scrollTo(0,0)} // bilah pesanan baru saja hilang: tunjukkan sebabnya
 /* Keadaan yang jarang muncul (tutup, sinyal putus, menu kosong/habis): kucing karavan + sebab + langkah berikutnya */
 const vSuasana=(judul,ket,isi="")=>`<img src="../assets/adegan/kucing-duduk.svg" width="220" height="200" alt=""><div><b>${judul}</b><p>${ket}</p></div>${isi}`;
-const bisaPesan=()=>typeof QRIS==="string";
+const bisaPesan=()=>typeof QRIS==="string"&&!TUTUP;
 
 /* ---------- Menu & keranjang ---------- */
 let V={},L=[],panel=null,kirimId=null,ITEMS=[]; // V: id ukuran -> info; L: baris {vid,opts,qty}; panel: pilihan yang sedang dibuka
@@ -206,7 +216,7 @@ async function kirimPesanan(e){const b=e.currentTarget,p=$("pesan"),nama=$("nama
     const x=daftarPesanan().filter(o=>o.code!==r.code);x.unshift({code:r.code,total:r.total,nama,at:Date.now(),status:"menunggu_bayar"});
     tulis("menu.pesanan",x.slice(0,MAKS_SIMPAN));L=[];kirimId=null;segar();tampilStatus();window.scrollTo(0,0);
     G.centang();G.pop(stEl.querySelector(".kartu-pesanan"));pesananTerkirim()}
-  catch(x){p.textContent=x.message;G.goyang(p);if(/habis|tidak valid/i.test(x.message))muatMenu()}
+  catch(x){p.textContent=x.message;G.goyang(p);if(/habis|tidak valid/i.test(x.message))muatMenu();else cekBuka()}
   finally{b.disabled=false}}
 
 /* ---------- Status pesanan: menunggu bayar -> menunggu dicek kasir -> diterima / ditolak / kedaluwarsa ---------- */
@@ -314,6 +324,6 @@ async function cekStatus(){clearTimeout(tCek);if(document.hidden){tCek=setTimeou
   // Status tidak berubah: jangan gambar ulang kartu (tombol yang sedang diketuk ikut terganti dan ketukannya hilang).
   if(jejak()===lalu){tCek=setTimeout(cekStatus,10000);return}
   tampilStatus()}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)cekStatus()});
-muatMenu();tampilStatus();if(daftarPesanan().length)cekStatus();if(!ringan())siapkanKoi();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){cekStatus();cekBuka()}});
+muatMenu();cekBuka();tampilStatus();if(daftarPesanan().length)cekStatus();if(!ringan())siapkanKoi();
 })();
