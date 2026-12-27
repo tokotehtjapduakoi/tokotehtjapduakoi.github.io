@@ -262,11 +262,11 @@ const V={
     <div class="baris">${tombolKembali(S.kertas==="4r"||S.kertas==="pt"?"bentuk":awalFoto())}</div></div>`,
   // Berapa kali jepret = berapa foto di frame (pemilik 26 Des): layar berikutnya hanya menampilkan frame yang pas.
   jepret:()=>`<div class="layar langkah">${kepala("tema")}<h1>${esc(ta(S.kertas==="pt"?"ptJudul":"jepret"))}</h1><p class="lead">${esc(ta(S.kertas==="pt"?"ptIsi":"jepretIsi"))}</p>
-    <div class="kisi-jepret${S.arah==="h"?" mendatar":""}${S.kertas==="pt"?" enam":""}">${jumlahSini().map(n=>`<button type="button" class="kartu-jepret" data-jepret="${n}">${kipas(frameSini(n),S.arah)}<b>${esc(S.kertas==="pt"?ta("pt")[n][0]:ta("kali")(n))}</b><small>${esc(S.kertas==="pt"?ta("pt")[n][1]:ta("nFrame")(frameSini(n).length))}</small></button>`).join("")}</div>
+    <div class="kisi-jepret${S.arah==="h"?" mendatar":""}${S.kertas==="pt"?" enam":""}">${jumlahSini().map(n=>`<button type="button" class="kartu-jepret" data-jepret="${n}">${kipas(frameSini(n),S.arah)}<em>${esc(namaBentuk(n))}</em><b>${esc(S.kertas==="pt"?ta("pt")[n][0]:ta("kali")(n))}</b><small>${esc(S.kertas==="pt"?ta("pt")[n][1]:ta("nFrame")(frameSini(n).length))}</small></button>`).join("")}</div>
     <div class="baris">${tombolKembali("arah")}</div></div>`,
   // Struk Kenangan: pelanggan cukup memilih jenis struk (tema warna tidak berpengaruh ke struk, jadi dilewati). Lapor pemilik 8 Des.
   struk:()=>`<div class="layar langkah">${kepala("tema")}<h1>${esc(ta("frame"))}</h1>
-    <p class="lead">${esc(ta("frameIsi"))}</p>
+    <p class="lead">${namaBentuk(S.jepret)?`<b class="nama-bentuk">${esc(namaBentuk(S.jepret))}</b> `:""}<span>${esc(ta("frameIsi"))}</span></p>
     <div class="kisi-tema kisi-struk kisi-frame${S.arah==="h"?" mendatar":""}" id="rel" tabindex="-1">${(frameSini(S.jepret).length?frameSini(S.jepret):frameSini(2)).map(j=>{const n=SB.DESAIN[j][2];return `<button type="button" class="kartu-tema" data-struk-pilih="${j}">
         <img style="aspect-ratio:${rasioStruk(j)}" src="${gambarBesar(j)}" alt="" loading="lazy" decoding="async"><span>${esc(namaStruk(j))}</span><small>${esc(isiFrame(n))}</small></button>`}).join("")}</div>
     <div class="baris baris-geser"><button type="button" class="btn ghost panah" data-geser="-1" aria-label="${esc(ta("kiri"))}">${ikon("kiri")}</button>${tombolKembali("jepret")}<button type="button" class="btn ghost panah" data-geser="1" aria-label="${esc(ta("kanan"))}">${ikon("kanan")}</button></div></div>`,
@@ -368,6 +368,7 @@ const pilihanVoucher=(l=S.isiVoucher||["receipt"])=>[...(l.includes("receipt")?[
 function pakaiVoucher(k){S.kertas=SB.FOTO.includes(k)?k:"struk";S.tiketGaya={hidup:["receipt","hidup"],st:["strip2","strip3","strip4"],"4r":["single"]}[k]||["receipt"]}
 function isiTiket(l){S.tiketGaya=S.isiVoucher=l;S.kertas=kertasDari(l)||"struk";window.BOOTH_MM_TIKET=mmPaket(l)||null;if(jendela())SJ.muat()} // pengenal tangan dimuat selagi tamu memilih frame
 const tataSesi=()=>(berbingkai()&&SB.tata(S.struk,S.arah,S.strukMm))||I.tataLetak(S.layout);
+const namaBentuk=(n,a=S.arah,k=S.kertas)=>window.BoothBentuk?BoothBentuk.nama(k,a,n,S.lang):"";
 const namaStruk=j=>SB.DESAIN[j][S.lang==="en"?1:0];
 function muatMenuStruk(items){const m=[];for(const i of Array.isArray(items)?items:[])for(const v of i.variants||[])
   if(!v.sold_out&&v.price>0)m.push([(String(i.name||"")+" "+String(v.name||"")).trim().slice(0,26),Number(v.price)]);
@@ -448,7 +449,7 @@ const B={
     document.querySelectorAll("[data-produk]").forEach(b=>b.onclick=()=>{S.produk=produkSini().find(p=>String(p.id)===b.dataset.produk)||null;b.classList.add("dipilih");ke("tiket")});kembali()},
   qris(){$("qris-batal").onclick=()=>batalQris()},
   struk(){
-    const rel=$("rel"),panah=[...document.querySelectorAll("[data-geser]")],tepi=()=>{const m=rel.scrollWidth-rel.clientWidth;panah[0].disabled=rel.scrollLeft<4;panah[1].disabled=rel.scrollLeft>m-4;panah.forEach(b=>b.hidden=m<4);const l=rel.parentElement.querySelector(".lead");if(l)l.textContent=ta(m<4?"frameKetuk":"frameIsi")};
+    const rel=$("rel"),panah=[...document.querySelectorAll("[data-geser]")],tepi=()=>{const m=rel.scrollWidth-rel.clientWidth;panah[0].disabled=rel.scrollLeft<4;panah[1].disabled=rel.scrollLeft>m-4;panah.forEach(b=>b.hidden=m<4);const l=rel.parentElement.querySelector(".lead span");if(l)l.textContent=ta(m<4?"frameKetuk":"frameIsi")};
     panah.forEach(b=>b.onclick=()=>rel.scrollBy({left:b.dataset.geser*rel.clientWidth*.75,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"}));
     rel.scrollLeft=S.geserFrame||0; // kembali dari kamera: tetap di frame tadi; tamu baru mulai dari yang pertama
     rel.onscroll=tepi;tepi();new ResizeObserver(tepi).observe(rel);rel.querySelectorAll("img").forEach(i=>i.addEventListener("load",tepi)); // lebar kartu baru diketahui sesudah gambarnya masuk

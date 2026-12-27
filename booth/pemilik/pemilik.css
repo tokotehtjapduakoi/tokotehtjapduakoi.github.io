@@ -38,3 +38,12 @@
 @media (max-width:560px){.tabs{display:grid;grid-template-columns:repeat(3,1fr);overflow:visible}.tabs button{padding:0 8px;font-size:15px}}
 .form-tema .saklar-baris{grid-column:1/-1;display:flex;flex-direction:row;align-items:center;gap:10px;min-height:44px}.saklar-baris input{width:22px;height:22px;flex:none}
 .foto-nota{max-width:100%;max-height:360px;border-radius:10px}
+/* Daftar bentuk cetakan (27 Des 2026) */
+.bentuk-grup h2{margin-bottom:0}.bentuk-harga{font:700 17px var(--f-mono);color:var(--hijau);margin:0;display:flex;flex-wrap:wrap;gap:2px 20px}.bentuk-harga span{white-space:nowrap}
+.bentuk-kisi{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 12px}
+.bentuk-kisi li{display:grid;align-content:start;gap:2px;font-size:15px;line-height:1.35}
+.bentuk-kisi b{font:800 18px/1.2 var(--f-display);color:var(--hijau);margin-top:6px}.bentuk-kisi small{color:var(--muted);font-size:13px}
+.bentuk-foto{display:grid;place-items:center;height:190px;padding:10px;border-radius:12px;background:var(--bg)}
+.bentuk-foto img{max-width:100%;max-height:170px;min-width:0;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.bentuk-grup summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+@media (max-width:560px){.bentuk-kisi{grid-template-columns:1fr 1fr}}

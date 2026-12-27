@@ -1016,3 +1016,7 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 @media (orientation:landscape) and (min-width:900px){.layar-kamera:has(.jendela-panel) .hitung{inset:0 0 0 auto;width:328px;padding:0;place-items:center;font-size:200px;transform-origin:50% 50%}}
 /* HP: panel dipendekkan supaya kalimat petunjuk di atasnya tidak tertimpa */
 @media (max-width:640px){.j-banyak b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.jendela-panel .j-filter{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%}.j-filter .chip{font-size:12px;line-height:1.15;align-content:start}.j-filter canvas{width:100%;height:auto;max-width:58px}}
+/* Nama bentuk cetakan (27 Des 2026) */
+.kartu-jepret em{font:400 24px/1.2 "Kaushan Script",cursive;color:#F6EFDF;margin-top:10px;text-align:center}.kartu-jepret em:empty{display:none}.kartu-jepret em+b{margin-top:0}.kisi-jepret.enam .kartu-jepret{align-content:start}.kisi-jepret.enam .kartu-jepret em{margin-top:4px}@media (orientation:landscape){.kisi-jepret.enam .kipas,.kisi-jepret.enam .kipas.h{--t:12.5dvh}}
+.nama-bentuk{font:400 1.3em/1.2 "Kaushan Script",cursive;color:var(--emas);margin-right:.35em}
+@media (max-width:760px){.kartu-jepret em{font-size:20px;margin-top:4px}}
