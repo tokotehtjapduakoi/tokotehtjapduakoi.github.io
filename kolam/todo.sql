@@ -96,7 +96,7 @@ begin
     return jsonb_build_object('orang', '[]'::jsonb, 'pelihat', (select coalesce(nullif(btrim(name), ''), 'Pemilik') from kk_staff where user_id = v_lihat));
   end if;
   return jsonb_build_object('pelihat', null, 'orang', (select jsonb_agg(jsonb_build_object('id', s.user_id, 'nama', coalesce(nullif(btrim(s.name), ''), 'Pemilik'), 'saya', s.user_id = v_lihat,
-    'menunggu', (select count(*) from kk_todo t where t.akun = s.user_id and t.selesai is null and t.dibuang is null)) order by s.user_id <> v_lihat, s.name, s.user_id)
+    'menunggu', (select count(*) from kk_todo t where t.akun = s.user_id and t.jenis = 'giliran' and t.selesai is null and t.dibuang is null)) order by s.user_id <> v_lihat, s.name, s.user_id)
     from kk_staff s where s.role = 'pemilik'));
 end $$;
 

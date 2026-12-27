@@ -90,8 +90,13 @@ def test_hanya_satu_akun_boleh_melihat_semua(db, bos, istri):
     gagal(db, ke(bos, istri, "true"), bos, "Khusus pemilik")  # tempat sampah orang lain tertutup
     for buang in ("false", "true"):
         gagal(db, ke(istri, bos, buang), istri, "Khusus pemilik")
-        assert len(json.loads(db.sql(ke(istri, istri, buang), sebagai=istri)[0][0])) == (1 if buang == "true" else 2)
+        assert len(json.loads(db.sql(ke(istri, istri, buang), sebagai=istri)[0][0])) == (1 if buang == "true" else 2)  # sebelum giliran ditambah
     gagal(db, ke(bos, istri), {**bos, "aal": "aal1"}, "Khusus pemilik")
+    # menunggu = hanya giliran yang belum selesai dan tidak dibuang; todo dan ide tidak dihitung
+    for teks, aksi in (("Menunggu", None), ("Beres", "selesai"), ("Batal", "buang")):
+        g = simpan(db, istri, "giliran", teks)
+        if aksi:
+            tandai(db, istri, g, aksi)
     assert orang(db, bos) == {"pelihat": None, "orang": [
         {"id": bos["sub"], "nama": "bos@x.id", "saya": True, "menunggu": 0}, {"id": istri["sub"], "nama": "kedua@x.id", "saya": False, "menunggu": 1}]}
     assert orang(db, istri) == {"pelihat": "bos@x.id", "orang": []}
