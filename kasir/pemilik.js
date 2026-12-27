@@ -506,7 +506,8 @@ function vGaji(){const d=GJ.data;if(!d&&!GJ.sibuk&&!GJ.galat)setTimeout(muatGaji
     ${GJ.galat?`<p class="err" role="alert">${esc(GJ.galat)}</p><button type="button" class="btn sm ghost" id="gj-ulang">Coba lagi</button>`:""}
     ${d&&d.kru.length?`<div class="total"><span>Masih harus dibayar</span><b>${rp(blm.reduce((a,k)=>a+Math.max(Number(k.bayar),0),0))}</b></div>
     <div>${d.kru.map(k=>baris(`<b>${esc(k.nama)}</b>${k.dibayar_at?" · dibayar":""}`,`<b>${rp(k.bayar)}</b>`)).join("")}</div>
-    <div>${baris("Total gaji semua kru",rp(jm(k=>k.total)))}${jm(k=>k.ambil)?baris("Sudah diambil",rp(jm(k=>k.ambil))):""}${blm.length<d.kru.length?baris("Sudah ditandai dibayar",`${d.kru.length-blm.length} dari ${d.kru.length} kru`):""}</div>
+    <div>${baris("Total gaji semua kru",rp(jm(k=>k.total)))}${jm(k=>k.ambil)?baris("Sudah diambil",rp(jm(k=>k.ambil))):""}${blm.length<d.kru.length?baris("Sudah ditandai dibayar",`${d.kru.length-blm.length} dari ${d.kru.length} kru`):""}${baris("Bonus omzet",d.bonus_on?"menyala, ikut dihitung":"mati, tidak dihitung")}</div>
+    <button type="button" class="btn sm ghost" id="gj-bonus">Atur bonus omzet</button>
     <p class="small muted">${blm.length?"Angka sementara, dihitung sampai akhir bulan. ":""}Hanya pemilik yang bisa membuka ini. Tidak otomatis tercatat di Dompet Koi.</p>`:""}</section>`;
   if(!d)return kepala+(GJ.sibuk?A.kerangka(3):"");
   return kepala+(d.kru.length?"":`<section class="card"><p>Belum ada kru untuk bulan ini. Tambahkan dulu di bawah. Kru tidak perlu punya akun Kasir.</p></section>`)+vGajiForm(d)+d.kru.map(k=>vGajiKartu(k,d)).join("")
@@ -516,6 +517,8 @@ function bindGaji(){const f=GJ.f,d=GJ.data,semua=(q,fn)=>document.querySelectorA
   const kerja=async(fn,p,teks,sesudah)=>{if(GJ.sibuk)return;GJ.sibuk=true;A.render();
     try{await A.rpc(fn,p);A.toast(teks);if(sesudah)sesudah()}catch(e){A.toast(A.errMsg(e),"galat");GJ.sibuk=false;A.render();return}await muatGaji()};
   semua("[data-gj-bln]",b=>{GJ.bulan=geserBulan(GJ.bulan,Number(b.dataset.gjBln));GJ.data=null;GJ.f=gjForm(GJ.bulan);GJ.buka={};muatGaji()});
+  const bo=$("gj-bonus");if(bo)bo.onclick=async()=>{P.atur.sec="karyawan";if(!KY.data)await muatKaryawan();else A.render();
+    const e=document.querySelector("#sdm-atur details");if(e){e.open=true;e.scrollIntoView({block:"start"})}};
   const ul=$("gj-ulang");if(ul)ul.onclick=muatGaji;
   semua("[data-gj-buka]>summary",b=>{const e=b.parentElement;GJ.buka[e.dataset.gjBuka]=!e.open}); // bukan ontoggle: itu juga menyala saat layar digambar ulang
   if(!d)return;
