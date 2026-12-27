@@ -19,6 +19,7 @@ Promise.all([sb.from("kk_program").select("key,value").in("key",["sambutan_poin"
     if(!v.sambutan_sampai||hariIni>v.sambutan_sampai||!isi.length)$("sambut").hidden=true;
     else{$("sambut").hidden=false;$("sambut-isi").textContent=isi.join(" + ")+" · daftar sebelum "+new Date(String(v.sambutan_sampai).replace(/(\d{4})(\d\d)(\d\d)/,"$1-$2-$3")+"T00:00:00")
       .toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})}}
-  if(p.data){const a=p.data.filter(x=>x.aktif);$("perk").hidden=!a.length;$("perk").textContent=a.map(x=>HARI[x.hari]+" "+x.judul.toLowerCase()).join(" · ")}
+  if(p.data){const a=p.data.filter(x=>x.aktif);$("perk").hidden=!a.length;const m=new Map();a.forEach(x=>m.set(x.judul,[...(m.get(x.judul)||[]),x.hari])); // satu perk bisa datang satu baris per hari
+    $("perk").textContent=[...m].map(([j,h])=>(h.length===7?"Setiap hari":h.map(x=>HARI[x]).join(", "))+" "+j.toLowerCase()).join(" · ")}
 }).catch(()=>{});
 })();
