@@ -130,20 +130,15 @@ def test_khusus_pemilik(db, toko):
     assert "gaji" not in str(j(db, "select pos_my_work()", toko.kasir)).lower()
 
 
-def test_bonus_ikut_malam_toko_dan_bisa_mati(db, toko):
-    """Penjualan 00.30 dan 05.59 milik malam sebelumnya, 06.00 milik hari baru; mati = tidak masuk gaji."""
-    u, h = toko.kasir["sub"], "date '2026-05-12'"
-    orang(db, toko, user=u)
-    jadwal(db, toko, toko.kasir, h, "16:00", "23:00")
-    absen(db, toko.kasir, h, "16:00", "23:00")
-    for tgl, jam in ((12, "20:00"), (13, "00:30"), (13, "05:59"), (13, "06:00")):
-        toko.checkout(toko.payload())
-        db.sql(f"""update pos_notas set total = 700000, client_at = '2026-05-{tgl} {jam}'::timestamp at time zone 'Asia/Makassar'
-                   where id = (select max(id::text) from pos_notas where total <> 700000)::{db.sql("select format_type(atttypid, atttypmod) from pg_attribute where attrelid = 'pos_notas'::regclass and attname = 'id'")[0][0]}""")
-    hari = {b["day"]: b["omzet"] for b in j(db, f"select pos_payroll({h}, {h} + 1)", toko.pemilik)["bonus_days"]}
-    assert (hari["2026-05-12"], hari["2026-05-13"]) == (2100000, 700000)
-    assert rekap(db, toko)["Contoh Satu"]["bonus"] > 0
-    db.sql("select pos_sdm_set('{\"bonus_on\": false}')", sebagai=toko.pemilik)
+def test_bonus_menyala_ikut_dan_mati_tidak(db, toko):
+    """Batas hari bonus (06.00) diuji di test_pos_perpanjang.py."""
+    orang(db, toko, user=toko.kasir["sub"])
+    jadwal(db, toko, toko.kasir, "date '2026-05-12'", "16:00", "23:00")
+    absen(db, toko.kasir, "date '2026-05-12'", "16:00", "23:00")
+    toko.checkout(toko.payload())
+    db.sql("update pos_notas set total = 2100000, client_at = '2026-05-12 20:00+08'")
     x = rekap(db, toko)["Contoh Satu"]
-    assert (x["bonus"], x["total"]) == (0, 3100000)
-    assert j(db, f"select pos_gaji_rekap({B})", toko.pemilik)["bonus_on"] is False
+    assert (x["bonus"], x["total"]) == (105000, 3205000)
+    db.sql("select pos_sdm_set('{\"bonus_on\": false}')", sebagai=toko.pemilik)
+    r = j(db, f"select pos_gaji_rekap({B})", toko.pemilik)
+    assert (r["bonus_on"], r["kru"][0]["bonus"], r["kru"][0]["total"]) == (False, 0, 3100000)

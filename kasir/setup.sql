@@ -9013,34 +9013,3 @@ do $$ declare f text; begin
     execute format('grant execute on function %s to authenticated', f);
   end loop;
 end $$;
-
--- Bonus omzet mengikuti hari toko 06.00 sampai 06.00: penjualan lewat tengah malam ikut malam itu, bukan tanggal berikutnya.
-create or replace function public.pos__bonus_day(p_day date) returns jsonb
-language plpgsql stable security definer set search_path = public as $$
-declare st pos_settings; v_from timestamptz := (p_day + time '06:00') at time zone 'Asia/Makassar';
-  v_to timestamptz := (p_day + 1 + time '06:00') at time zone 'Asia/Makassar'; v_omzet bigint; v_pool numeric := 0;
-  v_rows jsonb; v_minus numeric; v_pakai numeric; v_alasan text;
-begin
-  select * into st from pos_settings where id = 1;
-  select coalesce(sum(total), 0) into v_omzet from pos_notas where status = 'lunas' and client_at >= v_from and client_at < v_to;
-  if st.bonus_on and v_omzet >= st.bonus_t1 then
-    v_pool := case when st.bonus_mode = 'lompat'
-                   then v_omzet * (case when v_omzet >= st.bonus_t2 then st.bonus_p2 else st.bonus_p1 end) / 100
-                   else (least(v_omzet, st.bonus_t2) - st.bonus_t1) * st.bonus_p1 / 100
-                        + greatest(0, v_omzet - st.bonus_t2) * st.bonus_p2 / 100 end;
-  end if;
-  if v_pool > 0 then
-    if exists (select 1 from pos_shifts s where not s.practice and s.opened_at >= v_from and s.opened_at < v_to and s.closed_at is not null
-                  and coalesce(s.cash_counted, case when s.forced_at is not null then s.received_count end) - pos_shift_expected(s.id) < 0) then
-      v_alasan := 'kas kurang';
-    else
-      v_rows := pos__stock_rows(v_from, v_to);
-      select coalesce(sum((e->>'value')::numeric) filter (where (e->>'value')::numeric < 0), 0) into v_minus from jsonb_array_elements(v_rows) e;
-      v_pakai := (pos__waste_info(v_rows)->>'pakai_hitung_value')::numeric;
-      if v_minus < 0 and (v_pakai <= 0 or -v_minus * 100 / v_pakai > st.selisih_max) then v_alasan := 'selisih stok merah'; end if;
-    end if;
-  end if;
-  return jsonb_build_object('day', p_day, 'omzet', v_omzet, 'pool', round(v_pool)::bigint,
-    'gugur', v_alasan, 'paid', case when v_alasan is null then round(v_pool)::bigint else 0 end);
-end $$;
-revoke execute on function public.pos__bonus_day(date) from public, anon, authenticated;
