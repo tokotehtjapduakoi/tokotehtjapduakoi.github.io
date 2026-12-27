@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'">
 <script src="/anti-bingkai.js"></script>
+<meta name="theme-color" content="#F6EFDF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c2219" media="(prefers-color-scheme: dark)">
 <title>Kebijakan privasi · Toko Teh Tjap Dua Koi</title>
 <meta name="description" content="Data apa yang disimpan Toko Teh Tjap Dua Koi, untuk apa, berapa lama, dan cara menghapusnya.">
 <link rel="canonical" href="https://koi.dkandco.id/privasi/">
@@ -28,11 +30,21 @@ p{margin:0 0 12px}ul{margin:0 0 12px;padding-left:22px}li{margin-bottom:8px}
 .tgl{color:var(--muted)}
 a{color:var(--hijau);font-weight:600;text-underline-offset:3px}a:focus-visible{outline:3px solid #C9A24B;outline-offset:3px}
 .balik{display:inline-flex;align-items:center;min-height:44px}
+/* 27 Des: kepala bergambar, kucing menjaga gembok; mode gelap ikut HP */
+.jaga{position:relative;height:clamp(150px,34vw,210px);margin-top:8px;border:14px solid;border-image:url(../assets/karavan/bingkai.svg) 40 / 14px round;background:radial-gradient(circle at 50% 60%,#17714b,#0E4D32 70%);overflow:hidden}
+.jaga::after{content:"";position:absolute;inset:auto 0 0;height:14px;background:repeating-conic-gradient(#F6EFDF 0 25%,#0c2219 0 50%) 0 0/14px 14px}
+.jaga img,.jaga svg{position:absolute;display:block}
+.jaga .kucing{left:50%;bottom:12px;height:70%;width:auto;translate:-78% 0}.jaga .gembok{left:50%;bottom:12px;height:58%;width:auto;translate:34% 0}
+.jaga .lampu{top:-4px;height:44%;width:auto;transform-origin:50% 0;animation:ayun 4s ease-in-out infinite alternate}.jaga .l1{left:7%}.jaga .l2{right:7%;animation-delay:-2s}
+@keyframes ayun{from{rotate:-4deg}to{rotate:4deg}}
+@media (prefers-reduced-motion:reduce){.jaga .lampu{animation:none}}
+@media (prefers-color-scheme:dark){:root{--bg:#0c2219;--ink:#F1E9D8;--muted:#B9C6BD;--hijau:#A6DCB9;--marun:#E8C872;color-scheme:dark}}
 </style>
 </head>
 <body>
 <main>
 <a class="balik" href="../">Kembali ke website</a>
+<div class="jaga" aria-hidden="true"><img class="lampu l1" src="../assets/karavan/lampion.svg" alt=""><img class="lampu l2" src="../assets/karavan/lampion.svg" alt=""><img class="kucing" src="../assets/adegan/kucing-duduk.svg" alt=""><svg class="gembok" viewBox="0 0 96 112"><g stroke="#1F2A25" stroke-width="4" stroke-linejoin="round"><path d="M8 24h80v78a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="#A32A35"/><path d="M8 42h80M8 92h80" stroke="#C9A24B"/><rect x="4" y="8" width="88" height="18" rx="5" fill="#C9A24B"/></g><path d="M36 60V52a12 12 0 0 1 24 0v8" fill="none" stroke="#F6EFDF" stroke-width="6"/><rect x="28" y="58" width="40" height="30" rx="5" fill="#C9A24B" stroke="#1F2A25" stroke-width="4"/><path d="M48 68v10" stroke="#1F2A25" stroke-width="6" stroke-linecap="round"/></svg></div>
 <h1>Kebijakan privasi</h1>
 <p class="tgl">Berlaku sejak 25 Desember 2026</p>
 <p>Halaman ini menjelaskan data yang disimpan Toko Teh Tjap Dua Koi saat kamu memakai website, Kolam Koi, pemesanan online, dan iPadBooth kami. Datamu tidak kami jual.</p>
