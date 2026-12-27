@@ -25,11 +25,19 @@ const S={sb:null,user:null,screen:"muat",tab:"ringkas",galat:"",sibuk:false,hari
 async function rpc(fn,a){const {data,error}=await S.sb.rpc(fn,a||{});if(error)throw error;return data}
 
 function render(){$("app").innerHTML=(V[S.screen]||(()=>""))();(B[S.screen]||(()=>{}))()}
-const kepala=()=>`<div class="head"><h1>Pemilik Booth</h1><button type="button" class="btn sm ghost" id="out">Keluar</button></div><p class="small"><a href="../meja/">Buka Meja cetak</a>: antrean struk, jumlah cetak hari ini per iPad.</p>`;
+// Kepala = karavan malam (pemilik 27 Des: "nda mirip karavan ku"). Penuh di Ringkasan dan layar masuk, pendek di tab kerja.
+const G=d=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IKON={ringkas:G('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'),tiket:G('<path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM14 6v2M14 11v2M14 16v2"/>'),
+  ultah:G('<path d="M4 20h16v-7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2zM4 15c2 2 4 2 5.3 0 1.400 2 4 2 5.400 0 1.300 2 3.300 2 5.300 0M12 11V7M12 4v.5"/>'),bentuk:G('<rect x="4" y="3" width="6" height="18" rx="1"/><rect x="13" y="7" width="8" height="10" rx="1"/>'),
+  tema:G('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m4 17 5-5 4 4 3-3 4 4M15.500 8.500h.01"/>'),perangkat:G('<rect x="5" y="2.500" width="14" height="19" rx="2"/><path d="M10.500 18.500h3"/>'),
+  memori:G('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v6h-6v-2"/>'),atur:G('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>'),
+  meja:G('<path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 13h10v8H7z"/>')};
+const adegan=(penuh,kanan="")=>`<header class="kepala-booth${penuh?" penuh":""}"><h1>Pemilik Booth</h1>${kanan}</header>`;
+const kepala=()=>adegan(S.screen!=="utama"||S.tab==="ringkas",'<button type="button" class="btn sm" id="out">Keluar</button>')+`<a class="ke-meja" href="../meja/">${IKON.meja}<span><b>Meja cetak</b><small>Antrean struk, jumlah cetak hari ini</small></span><i aria-hidden="true">›</i></a>`;
 
 const V={
   muat:()=>`<p class="muted tengah">Memuat...</p>`,
-  masuk:()=>`<div class="head"><h1>Pemilik Booth</h1><span class="small muted">iPadBooth · Tjap Dua Koi</span></div>
+  masuk:()=>`${adegan(true)}
     <section class="card"><h2>Masuk</h2><form id="af"><label>Email<input id="em" type="email" autocomplete="username" required></label>
     <label>Kata sandi<input id="pw" type="password" autocomplete="current-password" required></label>
     ${S.galat?`<p class="err" role="alert">${esc(S.galat)}</p>`:""}<button class="btn" id="ab">Masuk</button></form></section>`,
@@ -42,7 +50,7 @@ const V={
       <button class="btn" id="md">Pasang verifikasi 2 langkah</button></section>`;
     return kepala()+`<section class="card"><h2>Verifikasi 2 langkah</h2>${kode}</section>`},
   bukan:()=>kepala()+`<section class="card"><h2>Khusus pemilik</h2><p class="muted">Akun ini bukan pemilik. Pengelolaan kru tetap di Kasir → Atur → Staf.</p>${S.galat?`<p class="err">${esc(S.galat)}</p>`:""}</section>`,
-  utama:()=>kepala()+`<nav class="tabs" role="tablist">${TABS_().map(([k,l])=>`<button type="button" role="tab" data-tab="${k}" class="${S.tab===k?"on":""}" aria-selected="${S.tab===k}">${l}</button>`).join("")}</nav>
+  utama:()=>kepala()+`<nav class="tabs" role="tablist" style="--n:${TABS_().length>5?4:TABS_().length}">${TABS_().map(([k,l])=>`<button type="button" role="tab" data-tab="${k}" class="${S.tab===k?"on":""}" aria-selected="${S.tab===k}">${IKON[k]}<span>${l}</span></button>`).join("")}</nav>
     ${peranSaya==="admin"?`<p class="small muted">🔒 Atur (harga, poin, cetak), Perangkat, tiket gratis &amp; batal tiket: khusus pemilik.</p>`:""}
     ${S.galat?`<p class="err" role="alert">${esc(S.galat)}</p>`:""}${(T[S.tab]||(()=>""))()}`
 };
@@ -69,15 +77,17 @@ const T={
           <b>${esc(B.nama(k,a,n))}</b><span>${k==="pt"?esc(JADI[n])+"<br>":""}${k==="pt"?SB.jepret(j,"pt"):n} kali jepret</span>${sedikit?`<small>Baru di ${J.length} tema: ${esc(J.map(nm).join(", "))}</small>`:""}</li>`}).join("")}</ul>
       <details><summary>Ada di ${penuh.length} tema</summary><p class="small">${esc(penuh.join(", "))}</p></details></section>`}).join("")}`},
   ringkas(){const o=S.ov;if(!o)return `<p class="muted">Memuat ringkasan...</p>`;const x=o.totals;
-    // 3 angka utama besar; angka teknis jadi daftar ringkas (pemilik membaca sekilas di HP)
+    // Angka utama jadi kalimat ("11 dari 14 sesi selesai"); angka teknis jadi daftar ringkas (pemilik membaca sekilas di HP)
+    const persen=x.sessions?Math.min(100,Math.round(x.done/x.sessions*100)):0;
     return `<section class="card ringkas"><h2>Ringkasan</h2>
       <div class="segmen" role="group" aria-label="Rentang waktu">${[1,7,30].map(d=>`<button type="button" class="${S.hari===d?"on":""}" aria-pressed="${S.hari===d}" data-hari="${d}">${d===1?"Hari ini":d+" hari"}</button>`).join("")}</div>
-      <div class="angka-utama">${[["Sesi",x.sessions],["Selesai",x.done],["Foto",x.photos]].map(([l,v])=>`<div><b>${angka(v)}</b><span>${l}</span></div>`).join("")}</div>
-      <dl class="angka-kecil">${[["Ditinggal di tengah jalan",x.abandoned],["Video gerak",x.motion],["Ulang foto",x.retakes],["Kamera gagal",x.capture_fails],
+      ${Number(x.sessions)?`<div class="cerita"><p><b>${angka(x.done)}</b><span>dari ${angka(x.sessions)} sesi selesai</span></p><div class="ukur" role="img" aria-label="${persen} persen sesi selesai"><i style="width:${persen}%"></i></div></div>
+      <div class="angka-utama"><div><b>${angka(x.photos)}</b><span>foto jadi</span></div><div${Number(x.abandoned)?' class="awas"':""}><b>${angka(x.abandoned)}</b><span>ditinggal di tengah jalan</span></div></div>`:`<p class="kosong-booth">${S.hari===1?"Belum ada yang foto hari ini.":`Belum ada yang foto dalam ${S.hari} hari terakhir.`}</p>`}
+      <dl class="angka-kecil">${[["Video gerak",x.motion],["Ulang foto",x.retakes],["Kamera gagal",x.capture_fails],
         ["Lama rata-rata",`${angka(x.avg_seconds)} detik`],["Kenangan masih bisa diunduh",o.memories.active],["Dibuka pelanggan lewat QR",o.memories.views]]
         .map(([l,v])=>`<div><dt>${l}</dt><dd>${typeof v==="string"?esc(v):angka(v)}</dd></div>`).join("")}</dl>
       <p class="small muted">Tamu ${angka(x.guest)} · Member ${angka(x.member)}. Ruang simpan foto terpakai ${mb(o.storage_bytes)} dari 1 GB gratis.</p></section>
-      <section class="card"><h2>Per hari</h2>${batang(o.daily,r=>r.day,r=>r.sessions)}</section>
+      <section class="card"><h2>Per hari</h2>${batang(o.daily,r=>/^\d{4}-\d\d-\d\d/.test(r.day)?new Intl.DateTimeFormat("id-ID",{timeZone:"UTC",weekday:"short",day:"numeric",month:"short"}).format(new Date(r.day.slice(0,10)+"T00:00:00Z")):r.day,r=>r.sessions)}</section>
       <section class="card"><h2>Tema terpopuler</h2>${batang(o.by_theme,r=>r.theme,r=>r.sessions)}</section>
       <section class="card"><h2>Gaya terpopuler</h2>${batang(o.by_layout,r=>I.t("id",r.layout),r=>r.sessions)}</section>`},
   tiket(){const d=S.tk,s=S.ov&&S.ov.settings;if(!d)return `<p class="muted">Memuat tiket...</p>`;const x=d.summary;
