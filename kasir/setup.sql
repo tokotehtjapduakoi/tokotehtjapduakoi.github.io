@@ -8765,3 +8765,251 @@ exception when unique_violation then
 end $$;
 revoke execute on function public.kk_sambung_selesai(text) from public, anon;
 grant execute on function public.kk_sambung_selesai(text) to authenticated;
+
+-- ===================== REKAP GAJI (khusus pemilik) =====================
+-- Kru boleh belum punya akun Kasir: diisi manual dulu, lalu disambungkan ke akunnya. Sesudah tersambung, absen/lembur/libur
+-- dari Kasir ikut terhitung lewat pos_payroll; catatan manual di tanggal yang sudah ada di absen TIDAK dihitung (tidak dobel).
+-- Menandai dibayar mengunci angka bulan itu. Tidak pernah menulis ke Dompet. Batalkan: kasir/batal-rekap-gaji.sql.
+create table if not exists public.pos_gaji_orang(
+  id uuid primary key default gen_random_uuid(),
+  nama text not null check (length(trim(nama)) between 2 and 60),
+  gaji int check (gaji between 1 and 100000000),
+  jatah int check (jatah between 0 and 31),
+  masuk date,
+  user_id uuid unique,
+  aktif boolean not null default true,
+  dibuat timestamptz not null default now()
+);
+create table if not exists public.pos_gaji_catatan(
+  id bigserial primary key,
+  orang uuid not null references public.pos_gaji_orang(id),
+  day date not null,
+  jenis text not null check (jenis in ('lembur','tip','tambahan','ambil','libur','libur_raya')),
+  jam numeric(4,2) check (jam > 0 and jam <= 16),
+  jumlah int check (jumlah between 1 and 100000000),
+  kali int, dari int,
+  ket text not null default '',
+  by_user uuid,
+  dibuat timestamptz not null default now(),
+  check ((jenis = 'lembur') = (jam is not null)),
+  check ((jenis in ('tip','tambahan','ambil')) = (jumlah is not null)),
+  check ((kali is null and dari is null) or (jenis = 'tambahan' and dari between 1 and 31 and kali between 0 and dari))
+);
+create index if not exists pos_gaji_catatan_hari on public.pos_gaji_catatan(orang, day);
+create unique index if not exists pos_gaji_catatan_satu on public.pos_gaji_catatan(orang, day, (case when jenis = 'lembur' then 'lembur' else 'libur' end))
+  where jenis in ('lembur','libur','libur_raya');
+create table if not exists public.pos_gaji_bulan(
+  orang uuid not null references public.pos_gaji_orang(id),
+  bulan date not null check (bulan = date_trunc('month', bulan)::date),
+  jatah int check (jatah between 0 and 31),
+  dibayar_at timestamptz,
+  rincian jsonb,
+  by_user uuid,
+  primary key (orang, bulan)
+);
+do $$ declare t text; begin
+  foreach t in array array['pos_gaji_orang','pos_gaji_catatan','pos_gaji_bulan'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on table public.%I from public, anon, authenticated', t);
+    execute format('grant select, insert, update, delete on table public.%I to service_role', t);
+  end loop;
+  revoke all on sequence public.pos_gaji_catatan_id_seq from public, anon, authenticated;
+  grant usage, select on sequence public.pos_gaji_catatan_id_seq to service_role;
+end $$;
+
+-- Hitungan satu kru satu bulan. p_abs = baris kru itu dari pos_payroll (null bila belum tersambung). Internal.
+create or replace function public.pos__gaji_hitung(p_orang uuid, p_bulan date, p_abs jsonb) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare o pos_gaji_orang; st pos_settings; v_akhir date := (p_bulan + interval '1 month - 1 day')::date;
+  v_hari int := extract(day from (p_bulan + interval '1 month - 1 day'))::int;
+  v_gaji int; v_pokok numeric; v_jatah int; v_potong1 int; v_libur date[]; v_lebih int; v_cat jsonb; v_jam numeric; v_tip bigint; v_tambah bigint; v_ambil bigint;
+  v_ot numeric; v_bonus numeric; v_total numeric;
+begin
+  select * into o from pos_gaji_orang where id = p_orang;
+  select * into st from pos_settings where id = 1;
+  v_gaji := case when o.user_id is not null then (select nullif(monthly, 0) from pos_pay_rates where user_id = o.user_id) else o.gaji end;
+  v_pokok := case when o.masuk > v_akhir then 0
+    when v_gaji is not null then round(v_gaji::numeric * (v_akhir - greatest(p_bulan, coalesce(o.masuk, p_bulan)) + 1) / v_hari)
+    else coalesce((p_abs->>'base')::numeric, 0) end;
+  select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'day', c.day, 'jenis', c.jenis, 'jam', c.jam, 'jumlah', c.jumlah, 'kali', c.kali, 'dari', c.dari,
+      'ket', c.ket, 'nilai', c.nilai, 'absen', c.absen) order by c.day, c.id), '[]'::jsonb),
+    coalesce(sum(c.jam) filter (where not c.absen), 0),
+    coalesce(sum(c.nilai) filter (where c.jenis = 'tip'), 0), coalesce(sum(c.nilai) filter (where c.jenis = 'tambahan'), 0),
+    coalesce(sum(c.nilai) filter (where c.jenis = 'ambil'), 0)
+    into v_cat, v_jam, v_tip, v_tambah, v_ambil
+    from (select k.*, case k.jenis when 'lembur' then round(k.jam * st.lembur_rate)
+                                   when 'tambahan' then round(k.jumlah::numeric * coalesce(k.kali, 1) / coalesce(k.dari, 1)) else k.jumlah end as nilai,
+            case when o.user_id is null then false
+                 when k.jenis = 'lembur' then exists (select 1 from pos_overtime x where x.user_id = o.user_id and x.day = k.day and x.status = 'ok')
+                 when k.jenis = 'libur' then exists (select 1 from pos_leave l where l.user_id = o.user_id and l.day = k.day and l.status = 'ok')
+                 else false end as absen
+            from pos_gaji_catatan k where k.orang = p_orang and k.day between p_bulan and v_akhir) c;
+  -- libur memotong jatah: catatan manual + pengajuan disetujui, satu tanggal dihitung sekali; libur hari raya di luar jatah
+  select coalesce(array_agg(distinct d order by d), '{}') into v_libur from (
+    select day as d from pos_gaji_catatan where orang = p_orang and jenis = 'libur' and day between p_bulan and v_akhir
+    union select day from pos_leave where user_id = o.user_id and status = 'ok' and (kind = 'libur' or st.libur_bulan_sakit) and day between p_bulan and v_akhir) x
+   where not exists (select 1 from pos_gaji_catatan r where r.orang = p_orang and r.jenis = 'libur_raya' and r.day = x.d);
+  v_jatah := case when o.user_id is not null then pos__libur_jatah(o.user_id, p_bulan) else coalesce(o.jatah, st.libur_bulan) end;
+  -- potongan per hari memakai jatah biasa kru itu, bukan jatah khusus satu bulan
+  v_potong1 := case when o.user_id is not null then pos__libur_potong(o.user_id, p_bulan)
+    when v_gaji is not null then round(v_gaji::numeric / greatest(v_hari - v_jatah, 1) / 1000) * 1000 else st.libur_potong end;
+  v_jatah := coalesce((select jatah from pos_gaji_bulan where orang = p_orang and bulan = p_bulan), v_jatah);
+  v_lebih := case when v_jatah > 0 then greatest(cardinality(v_libur) - v_jatah, 0) else 0 end;
+  v_ot := coalesce((p_abs->>'ot_pay')::numeric, 0); v_bonus := coalesce((p_abs->>'bonus')::numeric, 0);
+  v_total := v_pokok + v_ot + round(v_jam * st.lembur_rate) + v_bonus + v_tip + v_tambah - v_lebih * v_potong1;
+  return jsonb_build_object('orang', o.id, 'nama', o.nama, 'gaji', v_gaji, 'masuk', o.masuk, 'jatah_orang', o.jatah, 'user_id', o.user_id, 'aktif', o.aktif,
+    'hari_kerja', case when o.masuk > v_akhir then 0 else v_akhir - greatest(p_bulan, coalesce(o.masuk, p_bulan)) + 1 end, 'hari_bulan', v_hari,
+    'pokok', v_pokok, 'lembur', v_ot + round(v_jam * st.lembur_rate), 'lembur_jam', v_jam + coalesce((p_abs->>'ot_hours')::numeric, 0), 'bonus', v_bonus,
+    'tip', v_tip, 'tambahan', v_tambah, 'libur', to_jsonb(v_libur), 'jatah', v_jatah, 'libur_lebih', v_lebih, 'potong', v_lebih * v_potong1,
+    'total', v_total, 'ambil', v_ambil, 'sisa', v_total - v_ambil, 'bayar', v_total - v_ambil, 'catatan', v_cat);
+end $$;
+revoke execute on function public.pos__gaji_hitung(uuid, date, jsonb) from public, anon, authenticated;
+
+create or replace function public.pos_gaji_rekap(p_bulan date) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_b date := date_trunc('month', p_bulan)::date; v_akhir date; v_abs jsonb := '[]'::jsonb; v_kru jsonb;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if v_b is null or v_b < date '2025-01-01' or v_b > current_date + 62 then raise exception 'Bulan tidak valid'; end if;
+  v_akhir := (v_b + interval '1 month - 1 day')::date;
+  if exists (select 1 from pos_gaji_orang where user_id is not null) then v_abs := pos_payroll(v_b, v_akhir)->'staff'; end if;
+  select coalesce(jsonb_agg(x.r || jsonb_build_object('dibayar_at', x.dibayar_at, 'jatah_bulan', x.jatah_bulan) order by x.r->>'nama'), '[]'::jsonb) into v_kru from (
+    select b.dibayar_at, b.jatah as jatah_bulan, case when b.dibayar_at is not null then b.rincian
+        else pos__gaji_hitung(o.id, v_b, (select a from jsonb_array_elements(v_abs) a where a->>'user_id' = o.user_id::text)) end as r
+      from pos_gaji_orang o left join pos_gaji_bulan b on b.orang = o.id and b.bulan = v_b
+     where b.dibayar_at is not null or (o.aktif and coalesce(o.masuk, v_b) <= v_akhir)
+        or exists (select 1 from pos_gaji_catatan c where c.orang = o.id and c.day between v_b and v_akhir)) x;
+  return jsonb_build_object('bulan', to_char(v_b, 'YYYY-MM'), 'kru', v_kru,
+    'tarif_lembur', (select lembur_rate from pos_settings where id = 1),
+    'bonus_on', (select bonus_on from pos_settings where id = 1),
+    'akun', coalesce((select jsonb_agg(jsonb_build_object('user_id', s.user_id, 'nama', coalesce(s.name, '')) order by s.name) from kk_staff s
+      where s.role <> 'pemilik' and not exists (select 1 from pos_gaji_orang o where o.user_id = s.user_id)), '[]'::jsonb),
+    'berhenti', coalesce((select jsonb_agg(jsonb_build_object('orang', id, 'nama', nama) order by nama) from pos_gaji_orang where not aktif), '[]'::jsonb));
+end $$;
+
+-- Tambah/ubah kru. Bila disambungkan ke akun Kasir, gaji & jatah disimpan di setelan akun itu (satu sumber).
+create or replace function public.pos_gaji_orang_simpan(p_id uuid, p_nama text, p_gaji int, p_jatah int, p_masuk date, p_user uuid, p_aktif boolean) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v_id uuid := p_id; v_lama pos_gaji_orang;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if length(trim(coalesce(p_nama, ''))) not between 2 and 60 then raise exception 'Isi nama kru (2 sampai 60 huruf)'; end if;
+  if p_gaji is not null and p_gaji not between 1 and 100000000 then raise exception 'Gaji per bulan tidak valid'; end if;
+  if p_jatah is not null and p_jatah not between 0 and 31 then raise exception 'Jatah libur 0 sampai 31'; end if;
+  if p_user is not null and not exists (select 1 from kk_staff where user_id = p_user and role <> 'pemilik') then raise exception 'Akun kru tidak ada'; end if;
+  if p_user is not null and exists (select 1 from pos_gaji_orang where user_id = p_user and id is distinct from p_id) then raise exception 'Akun itu sudah disambungkan ke kru lain'; end if;
+  if v_id is null then
+    insert into pos_gaji_orang(nama, gaji, jatah, masuk, user_id) values (trim(p_nama), p_gaji, p_jatah, p_masuk, p_user) returning id into v_id;
+  else
+    select * into v_lama from pos_gaji_orang where id = v_id for update;
+    if not found then raise exception 'Kru tidak ada'; end if;
+    update pos_gaji_orang set nama = trim(p_nama), gaji = p_gaji, jatah = p_jatah, masuk = p_masuk, user_id = p_user, aktif = coalesce(p_aktif, true) where id = v_id;
+  end if;
+  if p_user is not null then
+    perform pos_pay_monthly_save(p_user, p_gaji);
+    perform pos_libur_jatah_set(p_user, p_jatah);
+  end if;
+  perform pos__audit('pos_gaji_orang', v_id::text, 'simpan', case when p_id is null then null else to_jsonb(v_lama) end,
+    jsonb_build_object('nama', trim(p_nama), 'gaji', p_gaji, 'jatah', p_jatah, 'masuk', p_masuk, 'user', p_user, 'aktif', p_aktif));
+  return v_id;
+end $$;
+
+create or replace function public.pos__gaji_terbuka(p_orang uuid, p_day date) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  -- kunci baris kru: mencatat dan menandai dibayar tidak bisa berselisipan
+  perform 1 from pos_gaji_orang where id = p_orang for update;
+  if not found then raise exception 'Kru tidak ada'; end if;
+  if exists (select 1 from pos_gaji_bulan where orang = p_orang and bulan = date_trunc('month', p_day)::date and dibayar_at is not null) then
+    raise exception 'Gaji % bulan itu sudah ditandai dibayar. Batalkan tandanya dulu', (select nama from pos_gaji_orang where id = p_orang);
+  end if;
+end $$;
+revoke execute on function public.pos__gaji_terbuka(uuid, date) from public, anon, authenticated;
+
+-- Jatah libur khusus satu bulan (null = kembali ke jatah biasa).
+create or replace function public.pos_gaji_jatah_bulan(p_orang uuid, p_bulan date, p_jatah int) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_b date := date_trunc('month', p_bulan)::date;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if v_b is null or (p_jatah is not null and p_jatah not between 0 and 31) then raise exception 'Jatah libur 0 sampai 31'; end if;
+  perform pos__gaji_terbuka(p_orang, v_b);
+  insert into pos_gaji_bulan(orang, bulan, jatah, by_user) values (p_orang, v_b, p_jatah, auth.uid())
+  on conflict (orang, bulan) do update set jatah = excluded.jatah, by_user = excluded.by_user;
+  perform pos__audit('pos_gaji_bulan', p_orang::text, 'jatah', null, jsonb_build_object('bulan', v_b, 'jatah', p_jatah));
+end $$;
+
+-- Catat satu hal untuk satu atau beberapa kru sekaligus (mis. lembur bertiga). p_id terisi = ubah catatan itu.
+create or replace function public.pos_gaji_catat(p_id bigint, p_orang uuid[], p_day date, p_jenis text, p_jam numeric, p_jumlah int, p_kali int, p_dari int, p_ket text) returns int
+language plpgsql security definer set search_path = public as $$
+declare v_o uuid; v_n int := 0; v_l pos_gaji_catatan; v_ket text := left(trim(coalesce(p_ket, '')), 120);
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if p_jenis is null or p_jenis not in ('lembur','tip','tambahan','ambil','libur','libur_raya') then raise exception 'Pilih jenis catatan'; end if;
+  if p_day is null or p_day < date '2025-01-01' or p_day > current_date + 62 then raise exception 'Tanggal tidak valid'; end if;
+  if p_jenis = 'lembur' and (p_jam is null or p_jam <= 0 or p_jam > 16) then raise exception 'Isi jam lembur (paling banyak 16)'; end if;
+  if p_jenis in ('tip','tambahan','ambil') and (p_jumlah is null or p_jumlah not between 1 and 100000000) then raise exception 'Isi jumlah rupiah'; end if;
+  if p_jenis = 'tambahan' and (p_kali is null) <> (p_dari is null) then raise exception 'Isi dua-duanya: berapa kali dan dari berapa'; end if;
+  if p_jenis = 'tambahan' and p_dari is not null and (p_dari not between 1 and 31 or p_kali not between 0 and p_dari) then raise exception 'Jumlah kali tidak boleh lebih dari targetnya'; end if;
+  if coalesce(cardinality(p_orang), 0) = 0 then raise exception 'Pilih kru'; end if;
+  if p_id is not null then
+    select * into v_l from pos_gaji_catatan where id = p_id for update;
+    if not found then raise exception 'Catatan tidak ada'; end if;
+    if cardinality(p_orang) <> 1 then raise exception 'Mengubah catatan hanya untuk satu kru'; end if;
+    perform pos__gaji_terbuka(v_l.orang, v_l.day);
+    delete from pos_gaji_catatan where id = p_id;
+  end if;
+  for v_o in select distinct unnest(p_orang) order by 1 loop
+    perform pos__gaji_terbuka(v_o, p_day);
+    insert into pos_gaji_catatan(orang, day, jenis, jam, jumlah, kali, dari, ket, by_user)
+    values (v_o, p_day, p_jenis, case when p_jenis = 'lembur' then p_jam end, case when p_jenis in ('tip','tambahan','ambil') then p_jumlah end,
+      case when p_jenis = 'tambahan' then p_kali end, case when p_jenis = 'tambahan' then p_dari end, v_ket, auth.uid());
+    v_n := v_n + 1;
+  end loop;
+  perform pos__audit('pos_gaji_catatan', coalesce(p_id::text, p_day::text), case when p_id is null then 'catat' else 'ubah' end, case when p_id is null then null else to_jsonb(v_l) end,
+    jsonb_build_object('orang', to_jsonb(p_orang), 'day', p_day, 'jenis', p_jenis, 'jam', p_jam, 'jumlah', p_jumlah, 'kali', p_kali, 'dari', p_dari, 'ket', v_ket));
+  return v_n;
+exception when unique_violation then
+  raise exception 'Tanggal itu sudah ada catatan % untuk salah satu kru. Ubah catatan yang sudah ada', case when p_jenis = 'lembur' then 'lembur' else 'libur' end;
+end $$;
+
+create or replace function public.pos_gaji_catat_hapus(p_id bigint) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_l pos_gaji_catatan;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  select * into v_l from pos_gaji_catatan where id = p_id;
+  if not found then raise exception 'Catatan tidak ada'; end if;
+  perform pos__gaji_terbuka(v_l.orang, v_l.day);
+  delete from pos_gaji_catatan where id = p_id;
+  perform pos__audit('pos_gaji_catatan', p_id::text, 'hapus', to_jsonb(v_l), null);
+end $$;
+
+-- Tandai dibayar: angka yang dilihat pemilik (p_sisa) harus masih sama, lalu rincian bulan itu dikunci. p_ya false = batalkan tanda.
+create or replace function public.pos_gaji_bayar(p_orang uuid, p_bulan date, p_ya boolean, p_sisa numeric) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_b date := date_trunc('month', p_bulan)::date; v_r jsonb; v_u uuid;
+begin
+  if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
+  if v_b is null or p_ya is null then raise exception 'Bulan tidak valid'; end if;
+  if not p_ya then
+    update pos_gaji_bulan set dibayar_at = null, rincian = null, by_user = auth.uid() where orang = p_orang and bulan = v_b and dibayar_at is not null;
+    if not found then raise exception 'Bulan itu belum ditandai dibayar'; end if;
+  else
+    perform pos__gaji_terbuka(p_orang, v_b);
+    select user_id into v_u from pos_gaji_orang where id = p_orang;
+    v_r := pos__gaji_hitung(p_orang, v_b, case when v_u is not null then
+      (select a from jsonb_array_elements(pos_payroll(v_b, (v_b + interval '1 month - 1 day')::date)->'staff') a where a->>'user_id' = v_u::text) end);
+    if (v_r->>'sisa')::numeric is distinct from p_sisa then raise exception 'Angkanya baru saja berubah. Muat ulang lalu cek lagi'; end if;
+    insert into pos_gaji_bulan(orang, bulan, dibayar_at, rincian, by_user) values (p_orang, v_b, now(), v_r, auth.uid())
+    on conflict (orang, bulan) do update set dibayar_at = excluded.dibayar_at, rincian = excluded.rincian, by_user = excluded.by_user;
+  end if;
+  perform pos__audit('pos_gaji_bulan', p_orang::text, case when p_ya then 'dibayar' else 'batal_dibayar' end, null, jsonb_build_object('bulan', v_b, 'sisa', p_sisa));
+end $$;
+do $$ declare f text; begin
+  foreach f in array array['public.pos_gaji_rekap(date)','public.pos_gaji_orang_simpan(uuid, text, int, int, date, uuid, boolean)','public.pos_gaji_jatah_bulan(uuid, date, int)',
+    'public.pos_gaji_catat(bigint, uuid[], date, text, numeric, int, int, int, text)','public.pos_gaji_catat_hapus(bigint)','public.pos_gaji_bayar(uuid, date, boolean, numeric)'] loop
+    execute format('revoke execute on function %s from public, anon', f);
+    execute format('grant execute on function %s to authenticated', f);
+  end loop;
+end $$;

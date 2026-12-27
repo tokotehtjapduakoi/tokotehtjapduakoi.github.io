@@ -25,7 +25,7 @@
 :root{color-scheme:light;--hijau:#0E4D32;--marun:#7A1F2B;--emas:#C9A24B;--krem:#F6EFDF;--tinta:#1d2a22;--muted:#4a554e;--garis:#e7dcc3}
 *{box-sizing:border-box}
 body{margin:0;background:var(--krem);color:var(--tinta);font:16px/1.45 var(--huruf-isi)}
-main{max-width:560px;margin:0 auto;padding:20px 16px 220px}
+main{max-width:560px;margin:0 auto;padding:20px 16px max(calc(32px + env(safe-area-inset-bottom,0px)),calc(var(--bilah,0px) + 20px));transition:padding-bottom .26s cubic-bezier(.2,.8,.2,1)} /* --bilah = tinggi bilah pesanan saat tampil (menu.js) */
 h1{margin:0;color:var(--hijau);font-size:26px;letter-spacing:.5px}
 .sub{margin:2px 0 18px;color:var(--muted);font-size:14px}
 h2{margin:22px 0 8px;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--marun)}
@@ -91,7 +91,7 @@ input{font:16px var(--huruf-isi);padding:10px;border:1px solid var(--garis);bord
 @keyframes g-denyut{50%{opacity:.55}}
 .kartu-pesanan.diterima{border-color:var(--hijau);box-shadow:0 0 0 2px color-mix(in srgb,var(--hijau) 25%,transparent)}
 .kartu-pesanan.diterima .status-teks{color:var(--hijau)}
-@media (prefers-reduced-motion:reduce){#bar,.sisa.mepet .hitung{animation:none}}
+@media (prefers-reduced-motion:reduce){#bar,.sisa.mepet .hitung{animation:none}main{transition:none}}
 /* tahan banting: nama panjang / satu kata tanpa spasi, huruf HP diperbesar, layar mendatar */
 .item b,.var>span:first-child,.baris>div,.kartu-pesanan b,.chips button,.catatan{overflow-wrap:anywhere;min-width:0}
 .var{flex-wrap:wrap}.var>span:first-child{flex:1 1 8em}
@@ -100,7 +100,7 @@ input{font:16px var(--huruf-isi);padding:10px;border:1px solid var(--garis);bord
 .aksi{flex-wrap:wrap}.aksi button{flex:1 1 8em;line-height:1.25;padding:6px 10px}
 .kirim{padding:8px 12px;line-height:1.25}
 .kode{overflow-wrap:anywhere;font-size:clamp(28px,11vw,44px)}
-@media (orientation:landscape) and (max-height:500px){.bar{max-height:62vh;max-height:62dvh}main{padding-bottom:160px}}
+@media (orientation:landscape) and (max-height:500px){.bar{max-height:62vh;max-height:62dvh}}
 /* ===== Tampilan hidup (brand kopitiam): Oswald kapital, Cinzel, badge harga bulat, struk bayar, stempel 茶 ===== */
 :root{--f-judul:"Oswald","Cadangan Judul","Arial Narrow",sans-serif;--f-merek:"Cinzel",Georgia,serif;--stempel:#B3261E;
   --meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'%3E%3Cpath d='M0 11h4V3h8v6H8V6M12 11h4V3h8' fill='none' stroke='%23C9A24B' stroke-width='1.6'/%3E%3C/svg%3E")}
@@ -158,7 +158,7 @@ h2::after{content:"";flex:1;height:12px;background:var(--meander) repeat-x left 
 .kepala .tjap{color:#EBCF8E}.kepala h1{margin-top:2px;color:#F6EFDF;font-size:clamp(28px,8.4vw,36px);overflow-wrap:normal}.kepala .sub{color:#F6EFDF;max-width:9.5em}
 .alur{margin-top:0;border:2.5px solid #1F2A25;border-radius:0 0 20px 20px;box-shadow:4px 4px 0 #1F2A25}
 /* HP: kepala dan langkah pesan lebih ringkas, minuman pertama naik */
-@media (max-width:767px){.kepala{min-height:142px;padding-top:12px}.kepala .karavan{width:min(39%,210px)}.kepala h1{font-size:clamp(24px,7.4vw,32px)}.alur{padding:8px 6px;margin-bottom:0}.alur li{gap:2px}.alur span{width:24px;height:24px}}
+@media (max-width:767px){.kepala{min-height:142px;padding-block:12px 26px}.kepala .sub{max-width:min(9.5em,calc(61vw - 98px))}.kepala .karavan{width:min(39%,210px)}.kepala h1{font-size:clamp(24px,7.4vw,32px)}.alur{padding:8px 6px;margin-bottom:0}.alur li{gap:2px}.alur span{width:24px;height:24px}}
 @media (min-width:768px){.kepala .karavan{right:84px;width:300px}.kepala .sub{max-width:none}}
 .booth .rasa .cup{aspect-ratio:184/420;height:auto}
 /* Jendela Tangan: satu sakelar per produk booth, bukan baris harga terpisah */
@@ -277,16 +277,17 @@ html.ringan .rasa .cup.loncat{animation:none}
 #menu>.suasana{animation:suasana .35s cubic-bezier(.2,.8,.2,1)}
 @keyframes suasana{from{transform:translateY(10px)}}
 .rasa:not(:has(.var:not(.habis))) .cup{filter:grayscale(1);opacity:.6}
+.kabar{display:grid;grid-template-columns:92px minmax(0,1fr);gap:0 14px;align-items:center;margin-top:10px}.kabar img{width:92px;height:auto;border-radius:12px;background:var(--krem)}.kabar .status-teks{margin-top:0;text-align:left}
 .kartu-pesanan .status-teks{margin-bottom:0}
 .ket-lanjut{margin:4px 0 0;text-wrap:pretty}
-.kartu-pesanan .status-teks~a.wa{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:12px;padding:0 12px;border:1.5px solid var(--hijau);border-radius:12px;font-weight:700;text-decoration:none}
+.kartu-pesanan .status-teks~a.wa,.kabar~a.wa{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:12px;padding:0 12px;border:1.5px solid var(--hijau);border-radius:12px;font-weight:700;text-decoration:none}
 .aksi button{transition:transform .12s ease}.aksi button:active{transform:scale(.97)}
 /* Titik "Dicek kasir" bernapas selama kasir benar-benar masih mengecek */
 [data-status="menunggu_cek"] .tahap li[aria-current]::before{animation:napas 2.4s ease-in-out infinite}
 @keyframes napas{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--marun) 8%,transparent)}}
 @media (prefers-reduced-motion:reduce){#menu>.suasana,[data-status] .tahap li::before{animation:none!important}.aksi button{transition:none}}
 html.ringan #menu>.suasana,html.ringan [data-status] .tahap li::before{animation:none!important}
-@media (prefers-color-scheme:dark){.suasana b{color:#a6dcb9}.suasana>img{background:#F6EFDF}.suasana .aksi button.utama{background:#1f7a4f;border-color:#1f7a4f;color:#fff}}
+@media (prefers-color-scheme:dark){.suasana b{color:#a6dcb9}.suasana>img,.kabar img{background:#F6EFDF}.suasana .aksi button.utama{background:#1f7a4f;border-color:#1f7a4f;color:#fff}}
 /* 27 Des: gelas minuman lebih besar di HP; 249px = tempat harga, ukuran, dan tombol − 1 + tetap sebaris saat dipilih (mulai 360 px) */
 @media (max-width:767px){.grup:not(.booth) .rasa{grid-template-columns:clamp(52px,100% - 249px,88px) minmax(0,1fr);column-gap:8px}.grup:not(.booth) .cup{width:100%}}
 .grup:not(.booth) .var{column-gap:4px}.grup:not(.booth) .dipilih{margin-inline:-4px;padding-inline:4px}.grup:not(.booth) .var>.ukuran{flex-basis:auto;gap:8px}.grup:not(.booth) .step{gap:2px}
@@ -326,6 +327,6 @@ html.ringan #menu>.suasana,html.ringan [data-status] .tahap li::before{animation
 <script src="../kasir/config.js"></script>
 <script src="../assets/sumber.js?v=1" defer></script>
 <script src="../assets/gerak.js?v=6"></script>
-<script src="menu.js?v=17"></script>
+<script src="menu.js?v=19"></script>
 </body>
 </html>

@@ -3,9 +3,10 @@
    lubang foto transparan; tanggal, jam, nomor bon, dan QR digambar di sini. Berkas "-w" = berwarna untuk HP (2x), "-c" = cetak hitam murni. */
 "use strict";(function(g){
 const DESAIN={kar:["Kartu Langka","Rare Card",1],kop:["Papan Kopitiam","Kopitiam Board",2],kon:["Live at Karavan","Live at Karavan",3],pes:["Koi Airlines","Koi Airlines",4],kap:["Kapal Kenangan","Memory Ship",4],kor:["Kabar Kolam","Pond News",3],kas:["Mixtape Kolam","Pond Mixtape",2],res:["Apotek Koi","Koi Pharmacy",4],mus:["Museum Koi","Koi Museum",3],kal:["Kalender Sobek","Tear-off Calendar",1],luk:["Salah Masuk Lukisan","Wrong Painting",4]};
-const URUT_KONSEP=["pos","jen","tv","kam","klh","kdk","dek","srt","kar","kop","kon","pes","kap","kor","kas","res","mus","kal","luk"];
+const URUT_KONSEP=["pos","jen","tv","kam","klh","kdk","dek","srt","kar","kop","kon","pes","kap","kor","kas","res","mus","kal","luk","cat","mah","oli","adm","omb","ter"];
 /* Konsep 26 Des 2026: tiap konsep punya frame sendiri untuk 1, 2, 3, dan 4 foto (pos1..pos4), dipanggang dua-belas/panggang_booth.py. */
-for(const [j,id,en] of [["pos","Pos Kolam","Pond Post"],["jen","Kopitiam 98","Kopitiam 98"],["tv","Siaran Kolam","Pond TV"],["kam","Jendela Kampung","Village Windows"],["klh","Kalah Traktir","Loser Treats"],["kdk","Kartu Dua Koi","Two Koi Card"],["dek","Seberapa Deket?","How Close?"],["srt","Anti Wacana","No Empty Plans"]])for(const n of [1,2,3,4])DESAIN[j+n]=[id,en,n];
+for(const [j,id,en] of [["pos","Pos Kolam","Pond Post"],["jen","Kopitiam 98","Kopitiam 98"],["tv","Siaran Kolam","Pond TV"],["kam","Jendela Kampung","Village Windows"],["klh","Kalah Traktir","Loser Treats"],["kdk","Kartu Dua Koi","Two Koi Card"],["dek","Seberapa Deket?","How Close?"],["srt","Anti Wacana","No Empty Plans"],
+  /* 27 Des 2026 */["cat","Klub Catur","Chess Club"],["mah","Meja Mahjong","Mahjong Table"],["oli","Olimpus Kopitiam","Kopitiam Olympus"],["adm","Seujung Jari","A Fingertip Away"],["omb","Sedang Pasang","High Tide"],["ter","Teriak Dalam Diam","Silent Scream"]])for(const n of [1,2,3,4])DESAIN[j+n]=[id,en,n];
 /* 11 konsep pertama dilengkapi (pemilik 26 Des 2026): gambar aslinya tetap untuk jumlah fotonya sendiri; jumlah lain dan semua kertas foto memakai kar1..kar4 dst. Isian ke-4 = hanya kertas foto. */
 for(const j of ["kar","kop","kon","pes","kap","kor","kas","res","mus","kal","luk"])for(const n of [1,2,3,4])DESAIN[j+n]=[DESAIN[j][0],DESAIN[j][1],n,n===DESAIN[j][2]];
 /* Nomor 5-7 hanya ada di lembar 4R yang dipotong ("pt", pemilik 26 Des 2026): 2 = 2 kartu isi 1 foto, 3 = 1 besar + 2 kecil, 4 dan 6 = 2 kartu dengan foto yang sama, 5 = 4 kartu kecil, 7 = 1 strip isi 4 + 2 kartu kecil. */
@@ -13,16 +14,19 @@ for(const j of ["kar","kop","kon","pes","kap","kor","kas","res","mus","kal","luk
 const ULTAH=["ulk","ulp","ull","uld"],ultah=j=>/^ul[kpld]\d$/.test(j);
 for(const [j,id,en] of [["ulk","Kue Bertingkat","Layer Cake"],["ulp","Eau de Kamu","Eau de You"],["ull","Naik Level","Level Up"],["uld","Kado Rapi","Neat Gift"]])for(const n of [1,2,3,4])DESAIN[j+n]=[id,en,n];
 for(const j of [...URUT_KONSEP,...ULTAH])for(const n of [5,6,7])DESAIN[j+n]=[DESAIN[j+1][0],DESAIN[j+1][1],n];
+/* 8 = 2 kartu berpasangan: gambarnya bersambung di garis potong, foto 2 di kartu yang terbalik ("v"). Baru ada di enam konsep 27 Des. */
+for(const j of ["cat","mah","oli","adm","omb","ter"])DESAIN[j+8]=[DESAIN[j+1][0],DESAIN[j+1][1],8];
 /* Semua struk panjangnya tetap 30 cm (pemilik 26 Des 2026: isi 1 foto jangan terasa rugi). Struk lama yang panjangnya beda-beda DIMATIKAN, tidak dihapus:
    berkas dan daftarnya masih ada di struk/. Ganti PANJANG jadi "" untuk menyalakannya lagi. */
 const PANJANG="p",kini=j=>PANJANG&&!/\d$/.test(j)?j+DESAIN[j][2]:j;
 const SEMUA=Object.keys(DESAIN),URUT=SEMUA.filter(j=>!ultah(j));let D=null,janji=null;const gambar={};
-const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json?v=18").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>D=d).catch(e=>{janji=null;throw e}));
-const muatGambar=n=>gambar[n]||(gambar[n]=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>{delete gambar[n];no(new Error("Gambar struk gagal dimuat"))};i.src="struk/"+n+".webp"}));
+const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json?v=19").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>D=d).catch(e=>{janji=null;throw e}));
+// no-cache: gambar sisa 10 menit di peramban + letak QR baru = QR rusak. Jangan pakai ?v= di gambar: muatan pertama gagal di Edge.
+const muatGambar=n=>gambar[n]||(gambar[n]=fetch("struk/"+n+".webp",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(b);i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no(0)};i.src=u})).catch(()=>{delete gambar[n];throw new Error("Gambar struk gagal dimuat")}));
 /* mm = kertas: 58/80 = struk; "4r" = lembar 10x15 utuh, "st" = strip 5x15 (dicetak kembar dua di satu lembar 10x15), "pt" = lembar 10x15 yang dipotong jadi 2-4 kartu. Kertas foto hanya punya gambar berwarna. */
 const FOTO=["4r","st","pt"],kunci=(j,arah,mm)=>`${j}-${arah==="h"?"h":"v"}-${FOTO.includes(mm)?mm:(mm===58?58:80)+PANJANG}`;
 const contoh=(j,arah,mm,ukuran="besar")=>`${kini(j)}-${arah==="h"?"h":"v"}${FOTO.includes(mm)?"-"+mm:PANJANG&&"-30"}-${ukuran}`; // gambar kecil untuk layar pilih
-const ada=j=>!!DESAIN[j],pilih=(daftar,n,mm)=>daftar.filter(j=>DESAIN[j][2]===n&&(mm==="pt"?/[2-7]$/.test(j):n<5&&(FOTO.includes(mm)||PANJANG?/\d$/.test(j)&&(mm!=="st"||n>1):!DESAIN[j][3]))),untuk=(n,mm)=>pilih(URUT,n,mm),untukUltah=(n,mm)=>pilih(SEMUA.filter(ultah),n,mm),jepret=(j,mm)=>mm==="pt"?{2:2,3:3,4:2,5:4,6:3,7:4}[DESAIN[j][2]]:DESAIN[j][2];
+const ada=j=>!!DESAIN[j],pilih=(daftar,n,mm)=>daftar.filter(j=>DESAIN[j][2]===n&&(mm==="pt"?/[2-8]$/.test(j):n<5&&(FOTO.includes(mm)||PANJANG?/\d$/.test(j)&&(mm!=="st"||n>1):!DESAIN[j][3]))),untuk=(n,mm)=>pilih(URUT,n,mm),untukUltah=(n,mm)=>pilih(SEMUA.filter(ultah),n,mm),jepret=(j,mm)=>mm==="pt"?{2:2,3:3,4:2,5:4,6:3,7:4,8:2}[DESAIN[j][2]]:DESAIN[j][2];
 const jumlah=mm=>[...new Set(URUT.map(j=>DESAIN[j][2]))].filter(n=>untuk(n,mm).length).sort((a,b)=>a-b),siap=()=>!!D;
 // Dipanggil sebelum sesi foto: sinyal putus setelah ini tidak mengganggu tamu.
 async function siapkan(j,arah,mm){await muatDaftar();if(g.BoothLukisan&&g.BoothLukisan.aktif(j))await g.BoothLukisan.muat();const k=kunci(j,arah,mm),[w,c]=await Promise.all([muatGambar(k+"-w"),FOTO.includes(mm)?null:muatGambar(k+"-c")]);
@@ -77,8 +81,8 @@ function rangkai(o,gambarSlot,kanvas){
   for(const t of m.teks){x.save();if(t.r){x.translate(t.px,t.py);x.rotate(t.r);x.translate(-t.px,-t.py)}x.font=t.f;x.fillStyle=t.c;x.textAlign=t.a||"left";const s=isiTeks(t.t,w,no,o.lang);
     if(!t.ls)t.m?x.fillText(s,t.x,t.y,t.m):x.fillText(s,t.x,t.y);else{let X=t.x;if(t.a==="center"){x.textAlign="left";X-=(x.measureText(s).width+t.ls*(s.length-1))/2}for(const c of s){x.fillText(c,X,t.y);X+=x.measureText(c).width+t.ls}}x.restore()}
   for(const n of m.nama||[])tulisNama(x,n,rapikanNama(o.ultah&&o.ultah.nama));
-  if(g.qrcode)for(const z of [].concat(m.qr)){const q=g.qrcode(0,"L");q.addData(o.kolamUrl||"https://koi.dkandco.id/kolam/");q.make();const n=q.getModuleCount(),u=z.k&&!cetak?z.s/(n+8):Math.floor(z.s*sk/(n+(z.k?7.5:0)))/sk,/* kertas foto dan HP: memenuhi kotaknya, tidak perlu titik utuh */d=(z.s-u*n)/2,bulat=v=>Math.round(v*sk)/sk,qx=bulat(z.x+d),qy=bulat(z.y+d); /* titik utuh: posisi setengah titik membuat QR kabur di printer thermal */ x.fillStyle=z.k&&!cetak&&g.QrTema?g.QrTema.gaya(st.jenis)[4]:"#fff";x.fillRect(z.x,z.y,z.s,z.s);if(g.QrTema){g.QrTema.gambar(x,q,qx,qy,u,st.jenis,cetak);continue}x.fillStyle="#000";
-    for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(qx+c*u,qy+r*u,u,u)}
+  if(g.qrcode)for(const z of [].concat(m.qr)){const q=g.qrcode(0,"L");q.addData(o.kolamUrl||"https://koi.dkandco.id/kolam/");q.make();const n=q.getModuleCount(),u=z.k&&!cetak?z.s/(n+8):Math.floor(z.s*sk/(n+(z.k?7.5:0)))/sk,/* kertas foto dan HP: memenuhi kotaknya, tidak perlu titik utuh */d=(z.s-u*n)/2,bulat=v=>Math.round(v*sk)/sk,qx=bulat(z.x+d),qy=bulat(z.y+d); /* titik utuh: posisi setengah titik membuat QR kabur di printer thermal */ x.save();if(z.r){x.translate(z.x+z.s/2,z.y+z.s/2);x.rotate(z.r);x.translate(-z.x-z.s/2,-z.y-z.s/2)}x.fillStyle=z.k&&!cetak&&g.QrTema?g.QrTema.gaya(st.jenis)[4]:"#fff";x.fillRect(z.x,z.y,z.s,z.s);if(g.QrTema){g.QrTema.gambar(x,q,qx,qy,u,st.jenis,cetak);x.restore();continue}x.fillStyle="#000";
+    for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(qx+c*u,qy+r*u,u,u);x.restore()}
   return cv}
 g.StrukBingkai={FOTO,PANJANG,kini,contoh,nomorMini,opsiMini,opsiKotak,nomorKotak,adaLabel,jepret,ULTAH,ultah,untuk,untukUltah,rapikanNama,jumlah,skalaTajam,DESAIN,URUT,ada,siap,muatDaftar,pakai,tata,rangkai,isiTeks,label,slotLabel};
 if(typeof module!=="undefined"&&module.exports)module.exports=g.StrukBingkai;

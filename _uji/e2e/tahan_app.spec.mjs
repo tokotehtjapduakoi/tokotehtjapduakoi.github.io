@@ -106,11 +106,37 @@ test("menu: gagal karena sinyal lalu internet kembali = menu muncul sendiri", as
   let putus = true;
   await h.context.route(/\/rpc\/pos_public_order_menu$/, (r) => (putus ? r.abort() : r.continue()));
   await h.page.goto(server.url + "/menu/");
-  await h.page.getByText("Tidak ada internet, coba lagi").waitFor();
+  await h.page.getByText("Belum tersambung ke toko, coba lagi sebentar").waitFor(); // internet HP menyala, server tidak terjangkau
   putus = false;
   await h.context.setOffline(true);
   await h.context.setOffline(false);
   await h.page.getByRole("button", { name: "Tambah Teh Tarik 14 oz" }).waitFor();
+  await h.context.close();
+});
+
+test("menu: jarak bawah mengikuti bilah pesanan (tidak kosong panjang, isi terbawah tidak tertutup)", async () => {
+  const h = await bukaHalaman(browser, server);
+  await h.context.route(/\/menu\/qris\.png$/, (r) => r.fulfill({ contentType: "image/png", body: PNG }));
+  await h.page.goto(server.url + "/menu/");
+  const tambah = h.page.getByRole("button", { name: "Tambah iPadBooth Struk Kenangan 58 mm", exact: true });
+  const v = [{ id: 901, name: "Struk Kenangan 58 mm", price: 8000, sold_out: false }];
+  await h.context.route(/\/rpc\/pos_public_order_menu$/, (r) => r.fulfill({ json: [{ name: "iPadBooth", category: "Booth", options: [], variants: v }] }));
+  await h.page.reload();
+  await tambah.waitFor();
+  // jarak antara tulisan terbawah dan tepi atas bilah (atau tepi layar) saat digulir sampai habis
+  const jarak = () => h.page.waitForFunction(() => {
+    scrollTo(0, 1e6);
+    const b = document.getElementById("bar"), k = document.querySelector(".kaki").getBoundingClientRect().bottom;
+    const s = (b.hidden ? innerHeight : b.getBoundingClientRect().top) - k;
+    return s >= 15 && s <= 60;
+  }, null, { timeout: 8000 });
+  await jarak();
+  await tambah.click();
+  await h.page.getByRole("button", { name: /Kirim pesanan/ }).waitFor();
+  await jarak();
+  await h.page.getByRole("button", { name: "Kurangi baris 1" }).click();
+  await h.page.locator("#bar").waitFor({ state: "hidden" });
+  await jarak();
   await h.context.close();
 });
 
