@@ -60,6 +60,11 @@ end $$;
 
 drop function if exists public.pos_perpanjang_set(uuid[], timestamptz);
 drop function if exists public.pos_malam_ini();
+-- pesan-online-jam.sql memakai fungsi di bawah: ikut dilepas supaya pesanan online tidak macet (isi = batal-pesan-online-jam.sql)
+drop trigger if exists pos_preorders_jam on public.pos_preorders;
+drop function if exists public.pos__pesan_jam_cek();
+drop function if exists public.pos_pesan_online();
+drop function if exists public.pos__shift_jalan();
 drop function if exists public.pos__pesan_ditutup();
 drop function if exists public.pos__lembur_min(uuid, date);
 drop function if exists public.pos__izin_min(uuid, date);
