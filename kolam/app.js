@@ -98,17 +98,34 @@ const FOCUS={bulan:150,matahari:135,tjap:60};
 const FRAME={R:["#1d6b47","#0E4D32","#C9A24B"],SR:["#b8c2cc","#5d6b78","#eef2f5"],UR:["#f3d27a","#9a6a1c","#fff4c8"],
  api:["#ff8a3d","#7a1a08","#ffd23f"],listrik:["#5fd8ff","#1a1550","#fff36b"],air:["#8fe3ff","#06405f","#e0f7ff"],batu:["#b9b2a6","#3a3632","#ece6da"],
  bulan:["#e2e8f6","#1b2450","#ffffff"],matahari:["#ffcf4d","#7a3a04","#fff2b0"],tjap:["#efe7d3","#1d1b18","#C9A24B"]};
-function art(c){const [a,b,hl]=FRAME[c.el||(c.id==="tjap"?"tjap":c.t)],g="fr"+c.id,no=[...CARDS,SECRET].indexOf(c)+1,pips=c.t==="R"?1:c.t==="SR"?3:5;
+/* Kartu bergambar: adegan jadi dari garis koi asli (pembuatnya di vault RANCANGAN/koi/kartu-ikan). R = jendela, SR = koinya menerobos bingkai, UR = adegan memenuhi kartu. */
+const ADEGAN={kohaku:1,api:1,bulan:1};
+function artAdegan(c){const [a,b,hl]=FRAME[c.el||c.t],g="fr"+c.id,no=[...CARDS,SECRET].indexOf(c)+1,pips=c.t==="R"?1:c.t==="SR"?3:5,UR=c.t==="UR",U="../assets/kartu/"+c.id,emas="#E3BE68";
+  const type=(c.el?"KOI "+ELN[c.el]:"KOI KOLAM")+" · "+(c.t==="R"?"RARE":c.t==="SR"?"SUPER RARE":"ULTRA RARE"),pelat=UR?"#0B1038":"#F6EFDF",teks=UR?"#FFF6DC":"#1F2A25",tepi=UR?emas:"#1F2A25",op=UR?".82":"1";
+  const gbr=`<image href="${U}.webp" width="300" height="400"/>`;
+  return `<svg viewBox="0 0 300 400" role="img" aria-label="${c.nm}, ${c.t}"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient><clipPath id="j${g}"><rect x="15" y="46" width="270" height="218" rx="7"/></clipPath></defs>
+  ${UR?gbr+`<rect x="6" y="6" width="288" height="388" rx="9" fill="none" stroke="${emas}" stroke-width="3"/><rect x="10.500" y="10.500" width="279" height="379" rx="6" fill="none" stroke="${emas}" stroke-width="1"/>`
+   :`<rect width="300" height="400" fill="url(#${g})"/><rect x="5" y="5" width="290" height="390" rx="8" fill="none" stroke="${hl}" stroke-width="2"/><g clip-path="url(#j${g})">${gbr}</g><rect x="15" y="46" width="270" height="218" rx="7" fill="none" stroke="#1F2A25" stroke-width="2.500"/>${c.t==="SR"?`<image href="${U}-ikan.webp" width="300" height="400"/>`:""}`}
+  <rect x="13" y="12" width="274" height="30" rx="5" fill="${pelat}" fill-opacity="${op}" stroke="${tepi}" stroke-width="2"/>
+  <text x="23" y="33.500" font-family="Cinzel,'Times New Roman',serif" font-weight="700" font-size="18" letter-spacing=".5" fill="${teks}">${esc(c.nm.toUpperCase())}</text>
+  <circle cx="270" cy="27" r="12.500" fill="${UR?emas:b}" stroke="${UR?"#FFF6DC":hl}" stroke-width="2"/><text x="270" y="32" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="700" font-size="${c.t==="R"?14:12.500}" fill="${UR?"#1F2A25":"#F6EFDF"}">${c.t}</text>
+  <g fill="${UR?emas:hl}" stroke="#1F2A25" stroke-width="1">${Array.from({length:pips},(_,i)=>`<path d="M${247-i*13} 21.500l5.500 5.500l-5.500 5.500l-5.500 -5.500z"/>`).join("")}</g>
+  <rect x="13" y="${UR?272:268}" width="274" height="20" rx="4" fill="${UR?pelat:b}" fill-opacity="${op}" stroke="${UR?emas:hl}" stroke-width="1.500"/><text x="150" y="${UR?286.500:282.500}" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="600" font-size="12.500" letter-spacing="1.300" fill="#F6EFDF">${type}</text>
+  <rect x="13" y="${UR?296:292}" width="274" height="70" rx="5" fill="${pelat}" fill-opacity="${op}" stroke="${tepi}" stroke-width="${UR?1.5:2}"/>
+  <text font-family="'Source Serif 4',Georgia,serif" font-style="italic" font-size="15" fill="${teks}">${(LORE[c.id]||[]).map((l,i)=>`<tspan x="23" y="${(UR?317:313)+i*20}">${esc(l)}</tspan>`).join("")}</text>
+  <text x="18" y="384" font-family="Oswald,sans-serif" font-weight="500" font-size="11.500" letter-spacing=".8" fill="${UR?"#FFF6DC":"#F6EFDF"}">TJAP DUA KOI · ${String(no).padStart(2,"0")}/13</text>
+  <rect x="198" y="369" width="89" height="21" rx="4" fill="${UR?emas:"#1F2A25"}" stroke="${UR?"#FFF6DC":hl}" stroke-width="1.500"/><text x="242.500" y="384.500" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="700" font-size="13.500" letter-spacing=".8" fill="${UR?"#1F2A25":"#F6EFDF"}">POIN ${RULE.pts[c.t]}</text></svg>`}
+function art(c){if(ADEGAN[c.id])return artAdegan(c);const [a,b,hl]=FRAME[c.el||(c.id==="tjap"?"tjap":c.t)],g="fr"+c.id,no=[...CARDS,SECRET].indexOf(c)+1,pips=c.t==="R"?1:c.t==="SR"?3:5;
   const type=(c.el?"KOI "+ELN[c.el]:c.id==="tjap"?"KOI RAHASIA":"KOI KOLAM")+" / "+(c.t==="R"?"RARE":c.t==="SR"?"SUPER RARE":"ULTRA RARE");
   return `<svg viewBox="0 0 300 400" role="img" aria-label="${c.nm}, ${c.t}"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs>
   <rect width="300" height="400" fill="url(#${g})"/><rect x="5" y="5" width="290" height="390" rx="8" fill="none" stroke="${hl}" stroke-width="2"/>
   <rect x="11" y="11" width="278" height="30" rx="4" fill="#F6EFDF" stroke="#1F2A25" stroke-width="2"/>
   <text x="20" y="33" font-family="Cinzel,'Times New Roman',serif" font-weight="700" font-size="17" letter-spacing=".5" fill="#1F2A25">${esc(c.nm.toUpperCase())}</text>
-  <circle cx="272" cy="26" r="12" fill="${b}" stroke="${hl}" stroke-width="2"/><text x="272" y="31" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="700" font-size="${c.t==="R"?13:11}" fill="${c.t==="UR"?"#1F2A25":"#F6EFDF"}">${c.t}</text>
+  <circle cx="272" cy="26" r="12" fill="${b}" stroke="${hl}" stroke-width="2"/><text x="272" y="31" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="700" font-size="${c.t==="R"?13:11}" fill="#F6EFDF">${c.t}</text>
   <g fill="${hl}" stroke="#1F2A25" stroke-width="1">${Array.from({length:pips},(_,i)=>`<path d="M${280-i*14} 45 l5 5 l-5 5 l-5 -5z"/>`).join("")}</g>
   <rect x="15" y="58" width="270" height="182" fill="#1F2A25"/><svg x="16" y="59" width="268" height="180" viewBox="0 ${FOCUS[c.id]??100} 300 202" preserveAspectRatio="xMidYMid slice">${scene(c)}</svg>
   <rect x="11" y="246" width="278" height="18" rx="3" fill="${b}" stroke="${hl}" stroke-width="1.5"/>
-  <text x="150" y="259" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="600" font-size="11" letter-spacing="1.5" fill="${c.t==="UR"?"#1F2A25":"#F6EFDF"}">[ ${type} ]</text>
+  <text x="150" y="259" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="600" font-size="11" letter-spacing="1.5" fill="#F6EFDF">[ ${type} ]</text>
   <rect x="11" y="268" width="278" height="94" rx="3" fill="#F6EFDF" stroke="#1F2A25" stroke-width="2"/>
   <text font-family="'Source Serif 4',Georgia,serif" font-style="italic" font-size="14.5" fill="#24302A">${(LORE[c.id]||[]).map((l,i)=>`<tspan x="22" y="${293+i*21}">${esc(l)}</tspan>`).join("")}</text>
   <text x="16" y="384" font-family="Oswald,sans-serif" font-size="10" letter-spacing="1" fill="${hl}">TJAP DUA KOI · ${String(no).padStart(2,"0")}/13</text>
@@ -1088,7 +1105,10 @@ const SKINS=[
 const unlocked=k=>k.cost?S.skinsBought.includes(k.id):k.ok();
 function pondBG(id,W,H){const g=(a,b,c)=>`<defs><radialGradient id="wt" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="${a}"/><stop offset=".7" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient></defs><rect width="${W}" height="${H}" fill="url(#wt)"/>`;
   const rip=col=>Array.from({length:5},(_,i)=>`<ellipse class="rip" style="animation-delay:${i*.8}s" cx="${40+i*70}" cy="${40+(i*67)%170}" rx="30" ry="10" fill="none" stroke="${col}" stroke-width="1.5"/>`).join("");
-  const pads=(col,fl)=>[[40,205,26],[318,48,22],[300,210,18],[70,40,16]].map(([x,y,r])=>`<g><circle cx="${x}" cy="${y}" r="${r}" fill="${col}"/><path d="M${x} ${y} L${x+r} ${y-r*.35} L${x+r} ${y+r*.1}Z" fill="rgba(0,0,0,.35)"/><circle cx="${x-r*.3}" cy="${y-r*.2}" r="${r*.18}" fill="${fl}"/></g>`).join("");
+  const daun=(x,y,r,a,col)=>{const p=t=>`${(r*Math.cos(t)).toFixed(1)} ${(r*Math.sin(t)).toFixed(1)}`,d=`M0 0L${p(.13)}A${r} ${r} 0 1 1 ${p(-.27)}Z`;return `<g transform="translate(${x} ${y})"><ellipse cx="4" cy="8" rx="${r}" ry="${r*.95}" fill="#02140d" opacity=".35"/><g transform="rotate(${a})"><path d="${d}" fill="${col}" stroke="#0b2c1f" stroke-width="1.600" stroke-linejoin="round"/><path d="${Array.from({length:12},(_,i)=>{const t=i*.524+.3;return `M0 0L${(r*.86*Math.cos(t)).toFixed(1)} ${(r*.86*Math.sin(t)).toFixed(1)}`}).join("")}" stroke="#d8f0c4" stroke-width="1" opacity=".4" fill="none" stroke-linecap="round"/><path d="M${p(.5)}A${r} ${r} 0 0 1 ${p(2.6)}" fill="none" stroke="#d8f0c4" stroke-width="1.500" opacity=".35" transform="scale(.93)"/></g></g>`};
+  const bunga=(x,y,r,fl)=>`<g transform="translate(${x} ${y})" stroke="#8d3a4a" stroke-width=".7">${[[1,9,.34,fl],[.72,8,.3,"#fff1ee"],[.45,6,.24,"#ffffff"]].map(([k,n,w,f],m)=>Array.from({length:n},(_,i)=>`<path transform="rotate(${i*360/n+m*17})" d="M0 0C${-r*w} ${-r*k*.35} ${-r*w*.8} ${-r*k*.8} 0 ${-r*k}C${r*w*.8} ${-r*k*.8} ${r*w} ${-r*k*.35} 0 0Z" fill="${f}"/>`).join("")).join("")}<circle r="${r*.17}" fill="#e3b23c"/></g>`;
+  const pads=(col,fl)=>daun(8,168,42,-35,col)+daun(50,200,17,150,col)+daun(338,30,40,140,col)+daun(292,14,17,60,col)+daun(350,226,24,-120,col)+bunga(24,160,18,fl)+bunga(330,24,14,fl);
+  const dasar=(a,c2)=>Array.from({length:52},(_,i)=>{const x=(i*.618%1*W).toFixed(0),y=(i*.755%1*H).toFixed(0),r=7+(i*7)%15;return `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.7}" transform="rotate(${(i*37)%180} ${x} ${y})" fill="${i%3?a:c2}" opacity="${.16+(i%4)*.05}"/>`}).join("");
   let b="",top="";
   if(id==="teh"){b=g("#d9a46a","#b9783f","#7a4a22")+rip("#fff1d6");top=`<circle cx="55" cy="200" r="34" fill="none" stroke="#f6efdf" stroke-width="8" opacity=".5"/><circle cx="310" cy="60" r="20" fill="#3a2414" opacity=".5"/><circle cx="290" cy="80" r="12" fill="#3a2414" opacity=".5"/>`}
   else if(id==="lampion"){b=g("#3a1c1c","#20100f","#0d0606")+rip("#ffcf6e");for(let i=0;i<5;i++){const x=30+i*75;top+=`<line x1="${x}" y1="0" x2="${x}" y2="${14+(i%2)*10}" stroke="#d9b25e"/><ellipse cx="${x}" cy="${30+(i%2)*10}" rx="13" ry="17" fill="#e23b2e"/><ellipse cx="${x}" cy="${30+(i%2)*10}" rx="13" ry="17" fill="#ffcf6e" opacity=".3"/>`;b+=`<ellipse cx="${x}" cy="${190+(i%3)*15}" rx="14" ry="5" fill="#ff8a3a" opacity=".25"/>`}}
@@ -1096,7 +1116,7 @@ function pondBG(id,W,H){const g=(a,b,c)=>`<defs><radialGradient id="wt" cx=".5" 
   else if(id==="bintang"){b=g("#1a2c52","#0f1d38","#060c1c");for(let i=0;i<45;i++)b+=`<circle cx="${(i*73)%W}" cy="${(i*131)%H}" r="${(i%3)*.6+.5}" fill="#fff" opacity="${.3+(i%4)*.15}"/>`;b+=`<circle cx="290" cy="60" r="26" fill="#f6efdf" opacity=".9"/><circle cx="300" cy="54" r="24" fill="#0f1d38"/>`+rip("#8fb0d8")}
   else if(id==="foto"&&S.customBg){b=`<image href="${esc(S.customBg)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/><rect width="${W}" height="${H}" fill="#06301f" opacity=".28"/>`+rip("#ffffff")}
   else if(id==="mahakam"){b=`<defs><linearGradient id="wt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f29b4b"/><stop offset=".45" stop-color="#b5523a"/><stop offset="1" stop-color="#3a1f3a"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#wt)"/><circle cx="180" cy="70" r="34" fill="#ffd27a" opacity=".85"/>`;for(let i=0;i<6;i++)b+=`<rect x="${120+i*4-i*i}" y="${110+i*18}" width="${120-i*8+2*i*i}" height="3" fill="#ffd27a" opacity="${.5-i*.07}"/>`;top=`<path d="M0 30 L60 22 L120 30 L200 18 L260 28 L360 20 V0 H0Z" fill="#2a1430" opacity=".7"/>`}
-  else{b=g("#1f6b55","#0f4536","#082a20")+rip("#9fd8c2");top=pads("#3f8a4c","#f2b7c6")}
+  else{b=g("#2a8268","#125140","#082a20")+dasar("#0a3527","#4f9a80")+rip("#9fd8c2");top=pads("#3f8a4c","#f2b7c6")}
   return [b,top]}
 const AURA={api:"#ff6a1f",listrik:"#7fe8ff",air:"#8fe3ff",batu:"#c9c2b4",bulan:"#e9eef8",matahari:"#ffc83d"};
 /* ===== kolam animasi ===== */
@@ -1108,7 +1128,7 @@ const W=360,H=250;
   const fishes=owned().map(([id])=>byId[id]).slice(0,13);
   /* koi kolam: 8 pose renang tiap jenis dibuat sekali (koi-jaring.js), lalu tiap bingkai cukup ditempel di <canvas> (ringan) */
   const DPR=Math.min(RINGAN.aktif?1:2,window.devicePixelRatio||1),POSE=RINGAN.aktif?4:8;
-  const ukuranKoi=c=>c.t==="UR"?40:c.t==="SR"?36:32;   // panjang badan (satuan kolam 360x250)
+  const ramai=fishes.length>8?1.1:fishes.length>4?1.45:1.7,ukuranKoi=c=>(c.t==="UR"?42:c.t==="SR"?38:34)*ramai;   // panjang badan (satuan kolam 360x250)
   const glowMemo={},glow=col=>glowMemo[col]||(glowMemo[col]=(()=>{const g=document.createElement("canvas");g.width=g.height=64;const x=g.getContext("2d"),r=x.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,col);r.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=r;x.fillRect(0,0,64,64);return g})());
   // pose: 8 fase renang x 3 lengkung badan (belok kiri / lurus / kanan); dibuat saat pertama dibutuhkan
   const poseMemo={},pose=(v,L,k,b)=>{const key=v+"|"+L+"|"+k+"|"+b;return poseMemo[key]||(poseMemo[key]=Array.from({length:POSE},(_,i)=>kjGambar(v,L*k*DPR,i/POSE*(2*Math.PI/6),true,b*.8)))};
