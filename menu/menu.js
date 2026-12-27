@@ -19,12 +19,12 @@ const uuid=()=>{if(crypto.randomUUID)return crypto.randomUUID();const b=new Uint
 let HP=baca("menu.hp");if(typeof HP!=="string"||!/^[A-Za-z0-9]{24}$/.test(HP)){HP=acak(24);tulis("menu.hp",HP)}
 // Pelanggan ikut menjaga: tiap pembelian harus ada nota/QR. Tautan lapor hanya bila nomor WA toko diatur.
 if(/^\d{8,15}$/.test(C.waNomor||""))$("lapor").innerHTML=`, atau <a href="https://wa.me/${C.waNomor}?text=${encodeURIComponent("Halo Tjap Dua Koi, saya beli tapi belum dapat QR nota/kartu koi.")}" target="_blank" rel="noopener">kabari kami lewat WhatsApp</a>`;
-const OFFLINE="Tidak ada internet, coba lagi";
+const OFFLINE="Tidak ada internet, coba lagi",PUTUS="Belum tersambung ke toko, coba lagi sebentar"; // PUTUS: HP merasa punya internet, tetapi server tidak terjangkau
 // Batas waktu 15 detik: sinyal lemah tidak membuat layar menunggu tanpa akhir (kirim ulang aman: id kirim sama).
 const LEMAH="Sinyal lemah, coba lagi",ambil=G.fetchBatas?G.fetchBatas(15000):fetch.bind(window);
 async function rpc(f,b){if(navigator.onLine===false)throw new Error(OFFLINE);let r;
   try{r=await ambil(C.supabaseUrl+"/rest/v1/rpc/"+f,{method:"POST",headers:{apikey:C.supabaseKey,"Content-Type":"application/json"},body:JSON.stringify(b||{})})}
-  catch(e){throw new Error(e&&e.name==="SinyalLemah"?LEMAH:OFFLINE)}
+  catch(e){throw new Error(e&&e.name==="SinyalLemah"?LEMAH:navigator.onLine===false?OFFLINE:PUTUS)}
   const j=await r.json().catch(()=>null);if(!r.ok){const e=new Error((j&&j.message)||("Ada gangguan ("+r.status+"), coba lagi"));e.code=j&&j.code;throw e}return j}
 
 // Pesan online WAJIB bayar QRIS dulu: tanpa gambar QRIS toko (menu/qris.png atau .jpg) pemesanan dimatikan, menu tetap tampil.
@@ -170,7 +170,7 @@ function muatMenu(){menuPutus=false;el.innerHTML=G.pemuat?G.pemuat("Tehnya lagi 
     for(const i of ITEMS)for(const v of i.variants||[])V[v.id]={item:i.name,name:v.name,price:v.price,sold_out:!!v.sold_out,options:i.options||[]};
     L=L.filter(l=>V[l.vid]&&!V[l.vid].sold_out);
     if(!ITEMS.length){el.innerHTML=`<div class="item suasana">${vSuasana("Menu belum tersedia","Tanya ke kasir dulu, atau cek lagi sebentar.",'<div class="aksi"><button type="button" data-muat>Cek lagi</button></div>')}</div>`;return}segar();G.layar(el)})
-  .catch(x=>{menuPutus=x.message===OFFLINE||x.message===LEMAH;
+  .catch(x=>{menuPutus=[OFFLINE,LEMAH,PUTUS].includes(x.message);
     el.innerHTML=`<div class="item suasana">${vSuasana("Menunya belum sampai",(menuPutus?x.message:"Menu belum bisa dimuat. Coba lagi sebentar")+(L.length||daftarPesanan().length?". Pesananmu tetap tersimpan di HP ini.":"."),'<div class="aksi"><button type="button" class="utama" data-muat>Coba lagi</button></div>')}</div>`})}
 window.addEventListener("online",()=>{if(menuPutus)muatMenu()});
 
@@ -260,7 +260,7 @@ const vTahap=(st,k)=>{const dua=k in POS2,T=dua?TAHAP2:TAHAP,p=dua?POS2[k]:POS[s
 function vKartu(o){const st=TEKS[o.status]?o.status:"menunggu_bayar",bayar=st==="menunggu_bayar",sisa=sisaBayar(o),mepet=sisa<60e3,ka=kAntre(o),nota=st==="diterima"&&ka!=="batal",gagal=st==="ditolak"||st==="kedaluwarsa",lanjut=st==="ditolak"?LANJUT[o.reason]||LANJUT.lainnya:LANJUT[st];
   return `<div class="item kartu-pesanan${AKHIR.has(st)&&st!=="diterima"?" samar":""}${st==="diterima"?" diterima":""}${ka?" antre":""}${ka==="diambil"||(ka==="dibuat"||ka==="siap")&&o.antre.no!=null?" bernomor":""}" data-kode="${esc(o.code)}" data-status="${st}"><p style="margin:0">Pesanan atas nama <b>${esc(o.nama)}</b></p>
     <p class="kode" aria-label="Kode pesanan">${esc(o.code)}</p><p style="margin:0">Total <b>${rp(o.total)}</b></p>
-    ${vTahap(st,ka)}${ka?vAntre(o):`<p class="status-teks" role="status"><b>${esc(TEKS[st])}${st==="ditolak"?ALASAN[o.reason]?": "+esc(ALASAN[o.reason]):".":""}</b></p>${lanjut?`<p class="ket-lanjut">${esc(lanjut)}</p>`:""}`}
+    ${vTahap(st,ka)}${gagal?`<div class="kabar"><img src="../assets/adegan/kucing-${st==="kedaluwarsa"?"jam":"nota"}.svg" width="220" height="200" alt=""><div>`:""}${ka?vAntre(o):`<p class="status-teks" role="status"><b>${esc(TEKS[st])}${st==="ditolak"?ALASAN[o.reason]?": "+esc(ALASAN[o.reason]):".":""}</b></p>${lanjut?`<p class="ket-lanjut">${esc(lanjut)}</p>`:""}`}${gagal?"</div></div>":""}
     ${bayar&&(QRIS||QRIS_GAGAL)?`<div class="qris">${mepet?`<p class="peringatan"><b>Waktu bayar hampir habis. Kalau belum bayar, pesan ulang saja.</b></p>`
         :QRIS?`<p class="sisa${sisa<MEPET?" mepet":""}">Sisa waktu bayar <b class="hitung" data-at="${Number(o.at)||0}">${mmss(sisa)}</b></p><img src="${esc(QRIS)}" alt="QRIS Tjap Dua Koi"><a class="simpan-qris" href="${esc(QRIS)}" download="QRIS-Tjap-Dua-Koi${QRIS.slice(QRIS.lastIndexOf("."))}">Simpan gambar QRIS</a><p class="tip-qris">Bayar pakai HP ini? Simpan gambarnya, lalu buka aplikasi bayar dan pilih scan dari galeri.</p><p class="small" style="margin:0;font-size:.85em">Nama penerima di aplikasi: <b>TOKO TEH TJAP DUA KOI - FOOD</b>.</p>`
         :`<p class="peringatan">Gambar QRIS gagal dimuat. Kalau sudah terlanjur bayar, ketuk tombol di bawah.</p>`}

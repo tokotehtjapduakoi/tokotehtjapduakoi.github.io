@@ -106,7 +106,7 @@ test("menu: gagal karena sinyal lalu internet kembali = menu muncul sendiri", as
   let putus = true;
   await h.context.route(/\/rpc\/pos_public_order_menu$/, (r) => (putus ? r.abort() : r.continue()));
   await h.page.goto(server.url + "/menu/");
-  await h.page.getByText("Tidak ada internet, coba lagi").waitFor();
+  await h.page.getByText("Belum tersambung ke toko, coba lagi sebentar").waitFor(); // internet HP menyala, server tidak terjangkau
   putus = false;
   await h.context.setOffline(true);
   await h.context.setOffline(false);
