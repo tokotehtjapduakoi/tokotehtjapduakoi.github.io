@@ -35,11 +35,12 @@ const judul=s=>{s=String(s||"");return s===s.toUpperCase()?s.toLowerCase().repla
 
 // Kolam pembuka: minuman di nota dituang ke cup-nya (warna ikut menu); pesanan campur = dua cup. Hanya hiasan.
 function kolam(d){const ada=[...new Set((d.lines||[]).map(l=>minum(l.item)).filter(Boolean))].slice(0,2),M=ada.length?ada:[MINUM[3]];
-  return `<header class="kolam${M.length>1?" dua":""}" id="kolam"><div class="riak" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  const batal=d.status!=="lunas"; // nota batal: kolam tenang, tanpa teh dituang dan tanpa ucapan terima kasih
+  return `<header class="kolam${batal?" tenang":M.length>1?" dua":""}" id="kolam"><div class="riak" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div class="tali" aria-hidden="true">${"<i></i>".repeat(5)}</div><div class="ombak" aria-hidden="true"></div>
   <div class="panggung"><img class="logo" src="../assets/logo.png" width="132" height="132" alt="Toko Teh Tjap Dua Koi">
-  <p class="makasih">Terima <span>kasih!</span></p>
-  ${M.map((m,i)=>`<div class="gelas g${i+1}"><img class="cup" src="../assets/nota/${m[1]}.webp" width="400" height="587" alt="">
+  <p class="makasih">${batal?"Nota ini <span>batal</span>":"Terima <span>kasih!</span>"}</p>
+  ${batal?"":M.map((m,i)=>`<div class="gelas g${i+1}"><img class="cup" src="../assets/nota/${m[1]}.webp" width="400" height="587" alt="">
   <svg class="tuang" viewBox="0 0 120 140" aria-hidden="true"><polygon fill="${m[2][0]}"/><polyline fill="none" stroke="${m[2][2]}" stroke-width="2.2" opacity=".55"/><polyline fill="none" stroke="${m[2][1]}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="26 18 9 22"/><g fill="${m[2][1]}"></g></svg>
   <svg class="penuang" viewBox="0 0 120 104" width="120" height="104" aria-hidden="true"><image href="../assets/nota/penuang.svg" width="120" height="104"/><ellipse cx="54" cy="15" rx="35" ry="6.2" fill="${m[2][0]}"/></svg></div>`).join("")}
   <img class="daun d1" src="../assets/nota/daun.webp" alt=""><img class="daun d2" src="../assets/nota/daun.webp" alt=""><img class="teratai" src="../assets/nota/teratai.webp" alt="">
@@ -87,20 +88,22 @@ function tampilkan(d){
   const teksWa=`Nota ${d.no} · Teh Tarik Tjap Dua Koi · Total ${rp(d.total)}\n${link}`;
   const lunas=d.status==="lunas",siap=d.klaim==="siap",ke="../kolam/?kode="+tampil(kode);
   app.classList.add("ada");
-  app.innerHTML=kolam(d)+`${lunas?"":`<p class="batal" role="status">Nota ini sudah dibatalkan kasir.</p>`}
+  const tanya=`Halo Koi, aku mau tanya soal nota ${d.no} yang dibatalkan.`;
+  app.innerHTML=kolam(d)+`
   <div class="cetak"><section class="struk" aria-label="Rincian nota"><h1>Nota ${esc(d.no)}</h1><span class="small muted">${esc(waktu(d.at))}</span><hr class="garis">
     ${baris}<hr class="garis">
     ${disk>0?`<div class="rg"><span>Subtotal</span><span>${rp(sub)}</span></div><div class="rg"><span>Diskon</span><span>${rp(-disk)}</span></div>`:""}
-    <div class="jumlah"><div><span>Total</span><b>${rp(d.total)}</b></div>${lunas?`<img class="cap" src="../assets/email/cap.png" width="132" height="72" alt="Lunas">`:""}</div>
+    <div class="jumlah${lunas?"":" coret"}"><div><span>Total</span><b>${rp(d.total)}</b></div>${lunas?`<img class="cap" src="../assets/email/cap.png" width="132" height="72" alt="Lunas">`:`<strong class="cap cap-batal">Batal</strong>`}</div>
     <div class="rg small"><span>Bayar</span><span>${esc(d.metode||"-")}</span></div>
     ${d.tunai?`<div class="rg small"><span>Diterima</span><span>${rp(d.tunai)}</span></div><div class="rg small"><span>Kembalian</span><span>${rp(d.kembali||0)}</span></div>`:""}
   </section></div>
-  <section class="klaim${siap?" siap":""}">${siap?`<a class="kartu siap" href="${esc(ke)}" tabindex="-1" aria-hidden="true"><img src="../assets/nota/kartu.webp" width="360" height="480" alt=""></a><h2>Koi mana yang kamu dapat?</h2>`:`<h2>Kartu Koi</h2>`}<p>${esc(KLAIM[d.klaim]||"")}</p>
+  ${!lunas?`<section class="klaim" role="status"><h2>Kasir sudah membatalkan nota ini</h2><p>Kartu koinya ikut batal. Kalau ada yang keliru atau uangmu belum kembali, kabari kami.</p>
+    <a class="btn" href="https://wa.me/${encodeURIComponent(C.waNomor||"6285609299888")}?text=${encodeURIComponent(tanya)}" target="_blank" rel="noopener">Tanya lewat WhatsApp</a></section>`:`<section class="klaim${siap?" siap":""}">${siap?`<a class="kartu siap" href="${esc(ke)}" tabindex="-1" aria-hidden="true"><img src="../assets/nota/kartu.webp" width="360" height="480" alt=""></a><h2>Koi mana yang kamu dapat?</h2>`:`<h2>Kartu Koi</h2>`}<p>${esc(KLAIM[d.klaim]||"")}</p>
     ${siap?`<a class="btn" href="${esc(ke)}">Tarik kartu koi</a><p class="small">Kode: <span class="kode">${esc(tampil(kode))}</span></p>`:""}
   </section>
   ${!["dipakai","kedaluwarsa","batal"].includes(d.klaim)?`<p class="small muted tengah-teks">Tarik kartu koi dulu. Setelah itu, nota ini aman dibagikan.</p>` // tautan diteruskan = kartu bisa diambil orang lain
     :`<a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(teksWa)}" target="_blank" rel="noopener">Bagikan nota ke WhatsApp</a>`}
-  <p class="pantun">${pantun(d.no).map(esc).join("<br>")}</p>
+  <p class="pantun">${pantun(d.no).map(esc).join("<br>")}</p>`}
   <p class="small muted tengah-teks">Mahakam Lampion Garden, Samarinda<br>@tokoteh.tjapduakoi</p>`;
   tuang();miring()}
 
