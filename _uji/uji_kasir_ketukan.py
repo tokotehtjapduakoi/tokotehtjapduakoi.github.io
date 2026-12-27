@@ -158,6 +158,40 @@ with sync_playwright() as p:
     cek(n == 1, f"Lunas diketuk dua kali: nota terkirim {n} kali")
     if galat: print("galat halaman:", galat[:3])
     cek(not galat, "tanpa galat JavaScript")
+
+    # 8. Layar lebar: tinggi panel keranjang diukur ulang sesudah halaman bergulir. Bila pengukuran itu datang di antara
+    # tekan dan lepas, Bayar tidak boleh pindah dari bawah jari (27 Des: tombol pindah 98 px dalam 12 ms, ketukan hilang).
+    banyak = json.dumps({**MENU, "items": [{**MENU["items"][0], "id": i, "name": f"Menu {i}", "variants": [{**MENU["items"][0]["variants"][0], "id": i * 10 + 1}]} for i in range(1, 31)]})
+    c2 = b.new_context(viewport={"width": 1280, "height": 720}, service_workers="block")
+    c2.route("**/*", lambda r: r.fulfill(content_type="text/javascript", headers={"access-control-allow-origin": "*"}, body=TIRUAN.replace(json.dumps(MENU), banyak))
+             if r.request.resource_type == "script" and "supabase" in r.request.url.rsplit("/", 1)[-1]
+             else r.continue_() if r.request.url.startswith(dasar) else r.abort())
+    c2.add_init_script("new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>n.tagName==='SCRIPT'&&n.removeAttribute('integrity')))).observe(document,{childList:true,subtree:true});"
+                       "addEventListener('scroll',e=>{if(window.__tahan)e.stopImmediatePropagation()},true)")
+    lb = c2.new_page(); lb.set_default_timeout(6000)
+    lb.goto(dasar + "kasir/", timeout=30000)
+    for i in (0, 1, 2):
+        lb.locator("[data-item]").nth(i).click(); lb.locator(".sheet button", has_text="SIZE M").first.click()
+    ubah(lb, "pos_preorder_list", "window.__po=[1,2,3,4].flatMap(i=>[{id:i,code:'AB2'+i,name:'Rina',lines:[{variant_id:11,qty:1,options:[]}],created_at:new Date().toISOString(),paid_at:null}])")
+    atas = "(()=>{const j=document.querySelector('.jual');return [parseInt(j.style.getPropertyValue('--atas')),Math.max(12,Math.round(j.getBoundingClientRect().top))]})()"
+    letak = "Math.round(document.querySelector('#bayar').getBoundingClientRect().top)"
+    lb.evaluate("scrollTo(0,0)"); lb.wait_for_timeout(200)
+
+    def gulir_saat_tekan(sel):  # halaman sudah bergulir, kabar gulirnya baru sampai saat jari menekan
+        lb.evaluate("window.__tahan=true;scrollTo(0,document.querySelector('.jual').getBoundingClientRect().top+scrollY-150)"); lb.wait_for_timeout(150)
+        k = lb.locator(sel).first.bounding_box(); awal = lb.evaluate(letak)
+        lb.mouse.move(k["x"] + k["width"] / 2, k["y"] + k["height"] / 2); lb.mouse.down()
+        lb.evaluate("window.__tahan=false;window.dispatchEvent(new Event('scroll'))")
+        return lb.evaluate(letak) - awal
+    geser = gulir_saat_tekan(".menu-atas h2")
+    cek(geser == 0, f"jari menekan: Bayar tidak bergeser ({geser} px)")
+    lb.mouse.up(); lb.wait_for_timeout(300)
+    ukur = lb.evaluate(atas)
+    cek(ukur[0] == ukur[1], f"jari diangkat: panel keranjang diukur ulang {ukur}")
+    lb.evaluate("scrollTo(0,0)"); lb.wait_for_timeout(200)
+    gulir_saat_tekan("#bayar")
+    lb.mouse.up(); lb.wait_for_timeout(400)
+    cek(lb.locator("#balik").count() == 1, "layar lebar: Bayar tetap terbuka walau halaman baru saja bergulir")
     b.close()
 print("SEMUA LOLOS" if not gagal else f"{len(gagal)} GAGAL")
 raise SystemExit(bool(gagal))

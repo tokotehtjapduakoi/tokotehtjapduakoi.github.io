@@ -47,7 +47,7 @@ document.addEventListener("submit",e=>{const b=e.submitter||(e.target.querySelec
 // jariH terisi = jari masih menekan atau kliknya belum selesai (klik datang sesudah pointerup, jadi ditunggu 100 ms).
 const jari=new Set();let latar=[],jariH=null;
 function gambarLatar(boleh=()=>true){if(jariH)latar.push(boleh);else if(boleh())render()}
-function lepasJari(){jari.clear();clearTimeout(jariH);jariH=null;const l=latar;latar=[];if(l.some(f=>f()))render()}
+function lepasJari(){jari.clear();clearTimeout(jariH);jariH=null;const l=latar;latar=[];if(l.some(f=>f()))render();else ukurPesanan()}
 const tundaLepas=ms=>{clearTimeout(jariH);jariH=setTimeout(lepasJari,ms)};
 document.addEventListener("pointerdown",e=>{jari.add(e.pointerId);tundaLepas(5000)},{capture:true,passive:true});
 ["pointerup","pointercancel"].forEach(ev=>document.addEventListener(ev,e=>{jari.delete(e.pointerId);if(jariH&&!jari.size)tundaLepas(100)},{capture:true,passive:true}));
@@ -576,7 +576,9 @@ document.addEventListener("pointerdown",e=>{if(!e.target.closest("#alat"))tutupA
 document.addEventListener("keydown",e=>{if(e.key==="Escape")tutupAlat()});
 // iPad: tinggi panel pesanan ikut posisi gulir, jadi total + Bayar selalu terlihat utuh.
 const ukurPesanan=()=>{const j=document.querySelector(".jual");if(j)j.style.setProperty("--atas",Math.max(12,Math.round(j.getBoundingClientRect().top))+"px")};
-addEventListener("scroll",ukurPesanan,{passive:true});addEventListener("resize",ukurPesanan);
+// Selama jari menekan tidak diukur ulang: panel yang memanjang memindahkan Bayar dari bawah jari. Disusul oleh lepasJari.
+const ukurGulir=()=>{if(!jariH)ukurPesanan()};
+addEventListener("scroll",ukurGulir,{passive:true});addEventListener("resize",ukurGulir);
 function vJual(){
   const de=document.documentElement.classList,T=window.KasirTampilan,al=(id,teks,on)=>`<button type="button" id="${id}"${on==null?"":` aria-pressed="${on}"`}>${teks}</button>`;
   const kepala=`<div class="head"><h1>Kasir</h1><span class="kru">${esc(S.me.name||S.user.email)}</span><details class="alat" id="alat"${alatBuka?" open":""}><summary>Lainnya</summary><div class="alat-isi">
