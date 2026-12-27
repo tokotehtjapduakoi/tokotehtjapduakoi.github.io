@@ -5,13 +5,24 @@ import pytest
 
 from db import AKAR, SqlError, aal2
 
-SEMUA = ("select kk_todo_daftar()", "select kk_todo_daftar(true)", "select kk_todo_simpan(null, 'todo', 'coba')",
+SEMUA = ("select kk_todo_daftar()", "select kk_todo_orang()", "select kk_todo_daftar(true)", "select kk_todo_simpan(null, 'todo', 'coba')",
          "select kk_todo_simpan(1, 'todo', 'diganti', '2030-01-02', '10:00')", "select kk_todo_tandai(1, 'buang')", "select kk_todo_urut('{1}')")
 
 
 @pytest.fixture
 def bos(db):
-    return aal2(db.user("bos@x.id", peran="pemilik"))
+    u = db.user("bos@x.id", peran="pemilik")
+    db.sql(f"insert into kk_todo_lihat(user_id) values ('{u['sub']}')")
+    return aal2(u)
+
+
+@pytest.fixture
+def istri(db):
+    return aal2(db.user("kedua@x.id", peran="pemilik"))
+
+
+def orang(db, siapa):
+    return json.loads(db.sql("select kk_todo_orang()", sebagai=siapa)[0][0])
 
 
 def daftar(db, bos, dibuang="false"):
@@ -54,11 +65,56 @@ def test_selain_pemilik_ditolak(db, bos):
     assert [x["teks"] for x in daftar(db, bos)] == ["Cat ulang papan menu"]
 
 
+def test_daftar_terpisah_per_akun(db, bos, istri):
+    a, b = simpan(db, bos, "todo", "Punya bos"), simpan(db, istri, "todo", "Punya istri")
+    assert simpan(db, istri, "todo", "Punya bos") not in (a, b)  # teks sama di akun lain bukan kembar
+    assert [x["teks"] for x in daftar(db, bos)] == ["Punya bos"]
+    assert [x["teks"] for x in daftar(db, istri)] == ["Punya istri", "Punya bos"]
+    # tidak seorang pun mengubah milik orang lain, termasuk akun yang boleh membaca semua
+    for siapa, punya in ((bos, b), (istri, a)):
+        gagal(db, f"select kk_todo_simpan({punya}, 'todo', 'x')", siapa, "Catatan tidak ada")
+        for aksi in ("selesai", "buka", "buang", "kembalikan"):
+            gagal(db, f"select kk_todo_tandai({punya}, '{aksi}')", siapa, "Catatan tidak ada")
+        sebelum = db.sql("select id, urutan from kk_todo order by id")
+        db.sql(f"select kk_todo_urut('{{999,{punya}}}')", sebagai=siapa)
+        assert db.sql("select id, urutan from kk_todo order by id") == sebelum
+
+
+def test_hanya_satu_akun_boleh_melihat_semua(db, bos, istri):
+    tandai(db, istri, simpan(db, istri, "ide", "Sudah dibuang"), "buang")
+    tandai(db, istri, simpan(db, istri, "ide", "Sudah selesai"), "selesai")
+    simpan(db, istri, "todo", "Punya istri")
+    ke = lambda siapa, punya, buang="false": f"select kk_todo_daftar({buang}, '{punya['sub']}')"
+    lihat = json.loads(db.sql(ke(bos, istri), sebagai=bos)[0][0])
+    assert {x["teks"] for x in lihat} == {"Punya istri", "Sudah selesai"}
+    gagal(db, ke(bos, istri, "true"), bos, "Khusus pemilik")  # tempat sampah orang lain tertutup
+    for buang in ("false", "true"):
+        gagal(db, ke(istri, bos, buang), istri, "Khusus pemilik")
+        assert len(json.loads(db.sql(ke(istri, istri, buang), sebagai=istri)[0][0])) == (1 if buang == "true" else 2)
+    gagal(db, ke(bos, istri), {**bos, "aal": "aal1"}, "Khusus pemilik")
+    assert orang(db, bos) == {"pelihat": None, "orang": [
+        {"id": bos["sub"], "nama": "bos@x.id", "saya": True, "menunggu": 0}, {"id": istri["sub"], "nama": "kedua@x.id", "saya": False, "menunggu": 1}]}
+    assert orang(db, istri) == {"pelihat": "bos@x.id", "orang": []}
+    for siapa in (bos, istri, {"role": "anon"}, {"role": "service_role"}):
+        for q in ("select * from kk_todo_lihat", f"insert into kk_todo_lihat(user_id) values ('{istri['sub']}')", f"update kk_todo_lihat set user_id = '{istri['sub']}'"):
+            gagal(db, q, siapa, "permission denied")
+    with pytest.raises(SqlError, match="duplicate key"):  # paling banyak satu akun
+        db.sql(f"insert into kk_todo_lihat(user_id) values ('{istri['sub']}')")
+    # hak dicabut: tidak ada yang melihat daftar orang lain, titipan berhenti, daftar sendiri tetap jalan
+    db.sql("delete from kk_todo_lihat")
+    gagal(db, ke(bos, istri), bos, "Khusus pemilik")
+    assert orang(db, bos) == orang(db, istri) == {"pelihat": None, "orang": []}
+    with pytest.raises(SqlError, match="belum diisi"):
+        db.sql("select kk__todo_titip('ide', 'x')")
+    assert daftar(db, bos) == []
+
+
 def test_tabel_dan_jalur_titipan_tertutup_dari_website(db, bos):
     for siapa in ({"role": "anon"}, {"role": "service_role"}, bos):
         gagal(db, "select * from kk_todo", siapa, "permission denied")
-        gagal(db, "insert into kk_todo(jenis, teks) values ('ide', 'x')", siapa, "permission denied")
+        gagal(db, "insert into kk_todo(akun, jenis, teks) values (gen_random_uuid(), 'ide', 'x')", siapa, "permission denied")
         gagal(db, "select kk__todo_titip('ide', 'x')", siapa, "permission denied")
+        gagal(db, "select kk__todo_tambah(gen_random_uuid(), 'ide', 'x', '', null, null)", siapa, "permission denied")
     assert db.sql("select relrowsecurity from pg_class where relname = 'kk_todo'") == [("t",)]
 
 
@@ -119,11 +175,12 @@ def test_urutan(db, bos):
     db.sql("select kk_todo_urut(null)", sebagai=bos)
 
 
-def test_titipan_lewat_koneksi_database(db, bos):
+def test_titipan_lewat_koneksi_database(db, bos, istri):
     a = db.sql("select kk__todo_titip('ide', 'Payung bergambar koi', 'chat contoh 1 Jan')")
     assert db.sql("select kk__todo_titip('ide', 'payung bergambar KOI', 'diulang')") == a
     (x,) = daftar(db, bos)
     assert (x["jenis"], x["teks"], x["asal"]) == ("ide", "Payung bergambar koi", "chat contoh 1 Jan")
+    assert daftar(db, istri) == []
 
 
 def test_tanggal_dan_jam(db, bos):
@@ -160,3 +217,19 @@ def test_ulang_dan_batal_tidak_menghapus_catatan(db, bos):
     db._psql(db.nama, pasang)
     assert db.sql("select count(*) from pg_proc where proname = 'kk_todo_simpan'") == [("1",)]
     assert [x["teks"] for x in daftar(db, bos)] == ["Tetap ada"]
+
+
+def test_naik_dari_satu_daftar_bersama(db, bos):
+    db.sql("alter table kk_todo drop column akun")  # indeks per akun ikut hilang
+    db.sql("create unique index kk_todo_tidak_kembar on kk_todo(jenis, lower(teks)) where selesai is null and dibuang is null")
+    db.sql("create function kk_todo_daftar(p_dibuang boolean default false) returns jsonb language sql as 'select null::jsonb'")
+    pasang = (AKAR / "kolam" / "todo.sql").read_text(encoding="utf-8")
+    db.sql("insert into kk_todo(jenis, teks) values ('todo', 'Tanpa pemegang')")
+    with pytest.raises(SqlError, match="null values"):  # tidak menebak pemegangnya
+        db._psql(db.nama, "begin;" + pasang + "commit;")
+    db.sql("delete from kk_todo")
+    db._psql(db.nama, pasang)
+    assert db.sql("select count(*) from pg_proc where proname = 'kk_todo_daftar'") == [("1",)]
+    assert db.sql("select count(*) from pg_indexes where indexname = 'kk_todo_tidak_kembar'") == [("0",)]
+    simpan(db, bos, "todo", "Baru")
+    assert [x["teks"] for x in daftar(db, bos)] == ["Baru"]
