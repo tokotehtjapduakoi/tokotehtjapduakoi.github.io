@@ -92,11 +92,11 @@ def stok(db):
 def test_bahan_awal_dari_sheet(db):
     rows = {r[0]: r[1:] for r in db.sql("select name, unit, buy_unit, buy_qty, cost_per_unit, processed from pos_ingredients")}
     assert len(rows) == 23
-    assert rows["SKM Tiga Sapi"] == ("g", "kaleng", "490", str(round(Decimal(13700) / 490 * Decimal("1.08"), 4)), "f")
-    assert Decimal(rows["SKM Tiga Sapi"][3]) == Decimal("30.1959")
-    assert Decimal(rows["Matcha"][3]) == Decimal("1555.6860")
-    assert rows["Es batu 14 oz"][:1] == ("porsi",) and Decimal(rows["Es batu 14 oz"][3]) == 324
-    assert Decimal(rows["Es batu 22 oz"][3]) == 540
+    assert rows["SKM Tiga Sapi"] == ("g", "kaleng", "490", "32.4000", "f")
+    assert Decimal(rows["SKM Tiga Sapi"][3]) == Decimal("32.4")
+    assert Decimal(rows["Matcha"][3]) == 1080
+    assert rows["Es batu 14 oz"][:1] == ("porsi",) and Decimal(rows["Es batu 14 oz"][3]) == 216
+    assert Decimal(rows["Es batu 22 oz"][3]) == 432
     assert {n for n, r in rows.items() if r[4] == "t"} == {"Konsentrat teh", "Gula cair"}
     # dijalankan ulang: tidak dobel, harga yang diubah pemilik tidak ditimpa
     db.sql("update pos_ingredients set cost_per_unit = 31 where name = 'SKM Tiga Sapi'")
@@ -109,19 +109,19 @@ def test_bahan_awal_dari_sheet(db):
 # ---------- resep versi C ----------
 def test_resep_versi_c_14_dan_22(db, stok):
     stok.template(stok.vid, "14")
-    assert stok.resep(stok.vid) == {"Konsentrat teh": 110, "SKM Tiga Sapi": 30, "Evaporasi Tiga Sapi": 30,
-                                    "Rich milk Diamond": 24, "Gula cair": 10, "Cup 14 oz set": 1, "Es batu 14 oz": 1}
+    assert stok.resep(stok.vid) == {"Konsentrat teh": 100, "SKM Tiga Sapi": 30, "Evaporasi Tiga Sapi": 20,
+                                    "Rich milk Diamond": 21, "Gula cair": 15, "Cup 14 oz set": 1, "Es batu 14 oz": 1}
     stok.template(stok.vid22, "22")
-    assert stok.resep(stok.vid22) == {"Konsentrat teh": Decimal("176.0"), "SKM Tiga Sapi": 48, "Evaporasi Tiga Sapi": 48,
-                                      "Rich milk Diamond": Decimal("38.4"), "Gula cair": 16, "Cup 22 oz set": 1,
+    assert stok.resep(stok.vid22) == {"Konsentrat teh": 160, "SKM Tiga Sapi": 48, "Evaporasi Tiga Sapi": 32,
+                                      "Rich milk Diamond": Decimal("33.6"), "Gula cair": 24, "Cup 22 oz set": 1,
                                       "Es batu 22 oz": 1}
     stok.template(stok.milo, "14", "milo")
-    assert stok.resep(stok.milo)["Milo"] == 20 and len(stok.resep(stok.milo)) == 8
+    assert stok.resep(stok.milo)["Milo"] == 10 and len(stok.resep(stok.milo)) == 8
     stok.template(stok.vid22, "22", "matcha")
-    assert stok.resep(stok.vid22)["Matcha"] == Decimal("3.2") and "Cup 14 oz set" not in stok.resep(stok.vid22)
+    assert stok.resep(stok.vid22)["Matcha"] == 8 and "Cup 14 oz set" not in stok.resep(stok.vid22)
     stok.template(stok.vid22, "22", "houjicha")
     r = stok.resep(stok.vid22)
-    assert r["Houjicha"] == Decimal("4.8") and "Matcha" not in r  # mengganti resep lama
+    assert r["Houjicha"] == Decimal("6.4") and "Matcha" not in r  # mengganti resep lama
     assert db.sql("select count(*) from pos_audit where tbl = 'pos_recipes'") == [("5",)]
 
 
@@ -159,13 +159,13 @@ def test_checkout_mengurangi_stok_sesuai_resep(db, stok):
     p = stok.payload(lines=[{"variant_id": stok.vid, "qty": 2}, {"variant_id": stok.milo, "qty": 1},
                             {"variant_id": stok.bagel, "qty": 1}], total=68000, cash_received=70000)
     r = stok.checkout(p)
-    assert stok.sisa("Konsentrat teh") == -330 and stok.sisa("Milo") == -20 and stok.sisa("Cup 14 oz set") == -3
+    assert stok.sisa("Konsentrat teh") == -300 and stok.sisa("Milo") == -10 and stok.sisa("Cup 14 oz set") == -3
     assert stok.sisa("Teh daun") == 0
     assert db.sql("select count(*), count(distinct ingredient_id), bool_and(kind = 'jual' and nota_id = "
                   f"'{r['id']}' and by_user = '{stok.kasir['sub']}') from pos_stock_moves") == [("8", "8", "t")]
     # kiriman ulang (idempoten) tidak mengurangi lagi
     assert stok.checkout(p)["id"] == r["id"]
-    assert stok.sisa("Konsentrat teh") == -330
+    assert stok.sisa("Konsentrat teh") == -300
 
 
 def test_porsi_gratis_voucher_ikut_mengurangi(db, stok):
@@ -181,7 +181,7 @@ def test_nota_offline_mengurangi_saat_diterima(db, stok):
     stok.template(stok.vid22, "22")
     jam = db.sql("select now() - interval '2 hours'")[0][0]
     stok.jual(stok.vid22, 2, 22000, offline=True, client_at=jam)
-    assert stok.sisa("Konsentrat teh") == -352 and stok.sisa("Cup 22 oz set") == -2
+    assert stok.sisa("Konsentrat teh") == -320 and stok.sisa("Cup 22 oz set") == -2
 
 
 def test_void_disetujui_mengembalikan_stok(db, stok):
@@ -353,8 +353,8 @@ def test_claude_lewat_kunci_service(db, stok):
     assert j(db, f"select pos_stock_report({H}, {H})", LAYANAN)["counts"] == 1
     # foto nota belanja dari Claude: berkas apa pun di bucket bukti (Claude tidak punya folder sendiri)
     db.sql("insert into storage.objects(bucket_id, name) values ('bukti', 'claude/nota-belanja-1.jpg')")
-    j(db, f"select pos_stock_in({skm}, 490, 13700, null, 'claude/nota-belanja-1.jpg')", LAYANAN)
-    j(db, f"select pos_stock_in({stok.bahan('Milo')}, 990, 100700, null, 'claude/nota-belanja-1.jpg')", LAYANAN)  # satu nota
+    j(db, f"select pos_stock_in({skm}, 490, 14700, null, 'claude/nota-belanja-1.jpg')", LAYANAN)
+    j(db, f"select pos_stock_in({stok.bahan('Milo')}, 990, 99000, null, 'claude/nota-belanja-1.jpg')", LAYANAN)  # satu nota
     with pytest.raises(SqlError, match="Foto bukti tidak ditemukan"):
         db.sql(f"select pos_stock_in({skm}, 1, null, null, 'claude/tidak-ada.jpg')", sebagai=LAYANAN)
     # kunci service tetap tidak bisa fungsi pemilik lain
@@ -367,19 +367,19 @@ def test_pemilik_belanja_produksi_koreksi_hitung(db, stok):
     db.sql(f"select pos_ingredient_save('{{\"id\":{teh},\"cost_per_unit\":0.2}}')", sebagai=stok.pemilik)
     f = stok.foto_baru(stok.pemilik, "belanja")
     j(db, f"select pos_stock_in({teh}, 1000, 200000, 'teh 1 kg', $f${f}$f$)", stok.pemilik)
-    j(db, f"select pos_stock_in({air}, 19000, null, null, null)", stok.pemilik)
-    r = j(db, f"select pos_stock_produce({kons}, 16000, {js([{'ingredient_id': teh, 'qty': '800'}, {'ingredient_id': air, 'qty': '19000'}])}, 'masak pagi')",
+    j(db, f"select pos_stock_in({air}, 10000, null, null, null)", stok.pemilik)
+    r = j(db, f"select pos_stock_produce({kons}, 10000, {js([{'ingredient_id': teh, 'qty': '500'}, {'ingredient_id': air, 'qty': '10000'}])}, 'masak pagi')",
           stok.pemilik)
-    assert r["cost"] == 160 and Decimal(str(r["level"])) == 16000
+    assert r["cost"] == 100 and Decimal(str(r["level"])) == 10000
     # harga per ml konsentrat = harga bahan mentah / hasil
     assert db.sql(f"select cost_per_unit from pos_ingredients where id = {kons}") == [("0.0100",)]
     gula, cair = stok.bahan("Gula pasir"), stok.bahan("Gula cair")
     j(db, f"select pos_stock_produce({cair}, 1500, {js([{'ingredient_id': gula, 'qty': '1000'}])}, null)", stok.pemilik)
-    assert db.sql(f"select cost_per_unit from pos_ingredients where id = {cair}") == [("17.2800",)]  # 25.920 / 1.500
+    assert db.sql(f"select cost_per_unit from pos_ingredients where id = {cair}") == [("14.4000",)]  # 21.600 / 1.500
     # bahan mentah tanpa harga: harga olahan tidak diubah
     j(db, f"select pos_stock_produce({cair}, 10, {js([{'ingredient_id': stok.bahan('Saus / sirup'), 'qty': '10'}])}, null)", stok.pemilik)
-    assert db.sql(f"select cost_per_unit from pos_ingredients where id = {cair}") == [("17.2800",)]
-    assert (stok.sisa("Teh daun"), stok.sisa("Air konsentrat"), stok.sisa("Konsentrat teh")) == (200, 0, 16000)
+    assert db.sql(f"select cost_per_unit from pos_ingredients where id = {cair}") == [("14.4000",)]
+    assert (stok.sisa("Teh daun"), stok.sisa("Air konsentrat"), stok.sisa("Konsentrat teh")) == (500, 0, 10000)
     for q, pesan in ((f"select pos_stock_produce({kons}, 1, {js([{'ingredient_id': kons, 'qty': '1'}])}, null)", "sendiri"),
                      (f"select pos_stock_produce({kons}, 0, {js([{'ingredient_id': teh, 'qty': '1'}])}, null)", "Jumlah hasil"),
                      (f"select pos_stock_in({teh}, 0, null, null, null)", "Jumlah belanja tidak valid"),
@@ -392,17 +392,17 @@ def test_pemilik_belanja_produksi_koreksi_hitung(db, stok):
         with pytest.raises(SqlError, match=pesan):
             db.sql(q, sebagai=stok.pemilik)
     j(db, f"select pos_stock_adjust({teh}, -21, 'tumpah')", stok.pemilik)
-    assert stok.sisa("Teh daun") == 180
-    c = j(db, f"select pos_stock_count_owner({js([{'ingredient_id': teh, 'counted': '170'}])}, null)", stok.pemilik)
+    assert stok.sisa("Teh daun") == 480
+    c = j(db, f"select pos_stock_count_owner({js([{'ingredient_id': teh, 'counted': '470'}])}, null)", stok.pemilik)
     assert c["items"][0]["selisih"] == -10
     assert db.sql("select kind, source, by_user is not null from pos_stock_counts") == [("pemilik", "app", "t")]
     # foto nota belanja tidak bisa jadi foto nota jual / hitung
     with pytest.raises(SqlError, match="Foto bukti sudah dipakai"):
-        db.sql(f"select pos_stock_count_owner({js([{'ingredient_id': teh, 'counted': '170'}])}, $f${f}$f$)", sebagai=stok.pemilik)
+        db.sql(f"select pos_stock_count_owner({js([{'ingredient_id': teh, 'counted': '470'}])}, $f${f}$f$)", sebagai=stok.pemilik)
     st = j(db, "select pos_stock_status()", stok.pemilik)
     t = next(i for i in st["ingredients"] if i["id"] == teh)
-    assert Decimal(str(t["level"])) == 170 and t["last_count_at"] and t["low"] is False
-    db.sql(f"select pos_ingredient_save('{{\"id\":{teh},\"min_qty\":200}}')", sebagai=stok.pemilik)
+    assert Decimal(str(t["level"])) == 470 and t["last_count_at"] and t["low"] is False
+    db.sql(f"select pos_ingredient_save('{{\"id\":{teh},\"min_qty\":500}}')", sebagai=stok.pemilik)
     assert next(i for i in j(db, "select pos_stock_status()", stok.pemilik)["ingredients"] if i["id"] == teh)["low"] is True
 
 
@@ -450,7 +450,7 @@ def test_void_setelah_hitung_tanpa_kurang_palsu(db, stok):
     putuskan(db, stok, ajukan(db, stok, n["id"]), True)
     assert stok.sisa("SKM Tiga Sapi") == 970  # tidak naik lagi: rak sudah dihitung tanpa porsi itu
     assert db.sql(f"select count(*), sum(qty), bool_and(note like 'penyeimbang void%' and count_id is not null) "
-                  f"from pos_stock_moves where kind = 'hitung' and nota_id = '{n['id']}'") == [("7", "-206", "t")]
+                  f"from pos_stock_moves where kind = 'hitung' and nota_id = '{n['id']}'") == [("7", "-188", "t")]
     stok.hitung(rak)  # besok, rak sama
     assert db.sql("select count(*) from pos_stock_moves where kind = 'hitung' and nota_id is null and qty <> 0") == [("0",)]
     r = j(db, f"select pos_stock_report({H}, {H})", stok.pemilik)
@@ -476,10 +476,10 @@ def test_selisih_minus_tidak_ditutupi_kelebihan(db, stok):
     j(db, f"select pos_stock_count_owner({js([{'ingredient_id': skm, 'counted': '980'}, {'ingredient_id': milk, 'counted': '1010'}])}, null)",
       stok.pemilik)
     r = j(db, f"select pos_stock_report({H}, {H})", stok.pemilik)
-    assert (r["selisih_value"], r["selisih_minus"]) == (-604 + 270, -604)
+    assert (r["selisih_value"], r["selisih_minus"]) == (-648 + 216, -648)
     for q in ("select pos_report()", f"select pos_report_range({H}, {H})"):
         st = j(db, q, stok.pemilik)["stock"]
-        assert (st["selisih_value"], st["selisih_minus"]) == (-334, -604)
+        assert (st["selisih_value"], st["selisih_minus"]) == (-432, -648)
 
 
 # ---------- laporan selisih ----------
@@ -494,23 +494,23 @@ def test_laporan_selisih_cup_dan_rupiah(db, stok):
     n = stok.jual(stok.vid, 3)
     stok.jual(stok.vid, 2)
     putuskan(db, stok, ajukan(db, stok, n["id"]), True)  # 3 dikembalikan: terjual 2 cup
-    # rak: SKM 900 (seharusnya 920 -> −20 g ≈ −0,7 cup), konsentrat 15000 (seharusnya 15780 -> −780 ml ≈ −7,1 cup)
+    # rak: SKM 900 (seharusnya 920 -> −20 g ≈ −0,7 cup), konsentrat 15000 (seharusnya 15800 -> −800 ml ≈ −8 cup)
     stok.hitung({"SKM Tiga Sapi": "900", "Konsentrat teh": "15000"})
     r = j(db, f"select pos_stock_report({H}, {H})", stok.pemilik)
     s = next(x for x in r["rows"] if x["ingredient_id"] == skm)
     assert (s["start"], s["masuk"], s["jual"], s["batal"], s["expected_end"], s["last_counted"], s["selisih"], s["end"]) \
         == (0, 980, -150, 90, 920, 900, -20, 900)
-    assert s["cups"] == -0.7 and s["value"] == round(-20 * 30.1959) == -604
+    assert s["cups"] == -0.7 and s["value"] == round(-20 * 32.4) == -648
     k = next(x for x in r["rows"] if x["ingredient_id"] == kons)
-    assert (k["selisih"], k["cups"], k["value"]) == (-780, -7.1, 0)
+    assert (k["selisih"], k["cups"], k["value"]) == (-800, -8.0, 0)
     assert next(x for x in r["rows"] if x["name"] == "Teh daun")["cups"] is None  # tidak di resep C / tidak dihitung
-    assert r["counts"] == 1 and r["selisih_value"] == -604
+    assert r["counts"] == 1 and r["selisih_value"] == -648
     # laporan harian + rentang memuat ringkasan stok
     for q in ("select pos_report()", f"select pos_report_range({H} - 1, {H})"):
         st = j(db, q, stok.pemilik)["stock"]
-        assert st["counts"] == 1 and st["selisih_value"] == -604
-        assert [(w["name"], w["selisih"], w["value"]) for w in st["worst"]][:2] == [("SKM Tiga Sapi", -20, -604),
-                                                                                  ("Konsentrat teh", -780, 0)]
+        assert st["counts"] == 1 and st["selisih_value"] == -648
+        assert [(w["name"], w["selisih"], w["value"]) for w in st["worst"]][:2] == [("SKM Tiga Sapi", -20, -648),
+                                                                                  ("Konsentrat teh", -800, 0)]
         assert len(st["worst"]) == 2
     # hari kemarin: belum ada apa pun; awal hari ini = 0, rentang besok mulai dari 900
     besok = j(db, f"select pos_stock_report({H} + 1, {H} + 1)", stok.pemilik)
