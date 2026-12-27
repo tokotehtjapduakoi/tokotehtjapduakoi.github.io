@@ -287,6 +287,9 @@ html.ringan .rasa .cup.loncat{animation:none}
 @media (prefers-reduced-motion:reduce){#menu>.suasana,[data-status] .tahap li::before{animation:none!important}.aksi button{transition:none}}
 html.ringan #menu>.suasana,html.ringan [data-status] .tahap li::before{animation:none!important}
 @media (prefers-color-scheme:dark){.suasana b{color:#a6dcb9}.suasana>img{background:#F6EFDF}.suasana .aksi button.utama{background:#1f7a4f;border-color:#1f7a4f;color:#fff}}
+/* 27 Des: gelas minuman lebih besar di HP; 249px = tempat harga, ukuran, dan tombol − 1 + tetap sebaris saat dipilih (mulai 360 px) */
+@media (max-width:767px){.grup:not(.booth) .rasa{grid-template-columns:clamp(52px,100% - 249px,88px) minmax(0,1fr);column-gap:8px}.grup:not(.booth) .cup{width:100%}}
+.grup:not(.booth) .var{column-gap:4px}.grup:not(.booth) .dipilih{margin-inline:-4px;padding-inline:4px}.grup:not(.booth) .var>.ukuran{flex-basis:auto;gap:8px}.grup:not(.booth) .step{gap:2px}
 /* 26 Des: gelas lebih besar di tablet & laptop */
 @media (min-width:768px){.grup .rasa{grid-template-columns:88px minmax(0,1fr);column-gap:16px}.rasa .cup{width:88px}.booth .rasa .cup{width:76px}}
 </style>
