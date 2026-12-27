@@ -143,3 +143,4 @@ html.gm-ringan .gm-pasangan .psg-papan .psg-kartu.psg-salah::after{animation:non
 
 /* cincin Percik di kartu paling pinggir melebar 4 px keluar layar saat semua kartu terbuka; dipotong di tepi */
 .gm-pasangan #app{overflow-x:clip}
+@media (min-width:700px) and (min-height:700px){.psg-angka,.psg-pesan{color:var(--ink)}} /* abu-abu di atas serat kayu tidak terbaca */
