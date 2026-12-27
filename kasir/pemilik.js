@@ -537,7 +537,7 @@ function bindGaji(){const f=GJ.f,d=GJ.data,semua=(q,fn)=>document.querySelectorA
   semua("[data-gj-hapus]",b=>{const [k,c]=cat(b.dataset.gjHapus);if(c&&confirm(`Hapus ${gjNama[c.jenis]} ${tglPendek(c.day)} milik ${k.nama}?`))kerja("pos_gaji_catat_hapus",{p_id:c.id},"Catatan dihapus.",()=>{if(GJ.f.id===c.id)GJ.f=gjForm(GJ.bulan)})});
   const simpanOrang=(u,aktif)=>{const v=k=>{const e=$(`go-${k}-${u}`);return e?e.value.trim():""},nama=v("nama");
     if(nama.length<2){A.toast("Isi nama kru.");return}
-    kerja("pos_gaji_orang_simpan",{p_id:u==="baru"?null:u,p_nama:nama,p_gaji:gjAngka(v("gaji")),p_jatah:gjAngka(v("jatah")),p_masuk:v("masuk")||null,p_user:v("akun")||null,p_aktif:aktif},u==="baru"?"Kru ditambahkan.":"Data kru disimpan.")};
+    kerja("pos_gaji_orang_simpan",{p_id:u==="baru"?null:u,p_nama:nama,p_gaji:gjAngka(v("gaji")),p_jatah:gjAngka(v("jatah")),p_masuk:v("masuk")||null,p_user:v("akun")||null,p_aktif:aktif},u==="baru"?"Kru ditambahkan.":"Data kru disimpan.",()=>{GJ.buka[u==="baru"?"baru":"d-"+u]=false})};
   semua("[data-go-simpan]",b=>simpanOrang(b.dataset.goSimpan,true));
   semua("[data-gj-berhenti]",b=>{const k=kru(b.dataset.gjBerhenti);if(confirm(`${k.nama} tidak muncul lagi di bulan yang belum ada catatannya. Bulan yang sudah ada tetap tersimpan. Lanjut?`))simpanOrang(k.orang,false)});
   semua("[data-gj-jatah]",b=>{const u=b.dataset.gjJatah;kerja("pos_gaji_jatah_bulan",{p_orang:u,p_bulan:GJ.bulan+"-01",p_jatah:gjAngka($("gj-jt-"+u).value)},"Jatah bulan ini disimpan.")});
