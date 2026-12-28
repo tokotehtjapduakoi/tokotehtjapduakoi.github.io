@@ -300,5 +300,5 @@ html.admin{--meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 .admin :is(input[type=date],input[type=time],input[type=month],input[type=datetime-local]){-webkit-appearance:none;appearance:none}
 .admin input[type=date]::-webkit-date-and-time-value{text-align:left}
 /* HP: alas di tepi atas, supaya isi yang digulir tidak menembus jam dan baterai */
-@media (hover:none) and (pointer:coarse){.admin body::before{content:"";position:fixed;top:0;left:0;right:0;height:max(6px,env(safe-area-inset-top,0px));background:var(--bg);z-index:26;pointer-events:none}}
+@media (hover:none) and (pointer:coarse){.admin body::before{content:"";position:fixed;top:-80px;left:0;right:0;height:calc(80px + max(6px,env(safe-area-inset-top,0px)));background:var(--bg);z-index:26;pointer-events:none}}
 @media print{.admin body::before{display:none!important}}
