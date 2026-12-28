@@ -919,7 +919,7 @@ const bukaFoto=async n=>{const f=P.set.foto,e=f[n.nota_id];if(!n.photo_path||(e&
 async function muatSetuju(){const T=P.set;T.memuat=true;T.galat="";
   try{[T.void,T.tahan,T.dev,T.keluar,T.lembur,T.libur]=await Promise.all([A.rpc("pos_void_pending"),A.rpc("pos_held_list"),A.rpc("pos_devices_list"),A.rpc("pos_cash_expense_pending"),
       A.rpc("pos_overtime_pending"),A.rpc("pos_leave_list")]);T.dev=T.dev.filter(d=>d.status==="pending");
-    T.tester=await A.rpc("pos_waste_request_list").catch(()=>[]);
+    T.tester=await A.rpc("pos_waste_request_list").catch(()=>[]);T.setoran=await A.rpc("pos_setoran").catch(()=>null);
     P.mlm.data=await A.rpc("pos_malam_ini").catch(()=>null);
     if(T.dev.length)await muatCabang();
     T.koreksi=((await A.rpc("pos_absen_koreksi_list").catch(()=>null))||{}).menunggu||[];
@@ -927,7 +927,20 @@ async function muatSetuju(){const T=P.set;T.memuat=true;T.galat="";
   catch(e){T.galat=A.errMsg(e)}
   T.memuat=false;segar("setujui");A.renderTab()}
 const liburMenunggu=()=>(P.set.libur||[]).filter(l=>l.status==="menunggu");
-function hitungBadge(){P.badge=P.set.void.length+P.set.tahan.length+P.set.dev.length+(P.set.keluar||[]).length+(P.set.lembur||[]).length+liburMenunggu().length+(P.set.tester||[]).length+(P.set.koreksi||[]).length}
+// Setoran tutup toko: kru menyerahkan uang di atas uang tinggal. DB lama: null, tidak ditampilkan.
+const setoranMenunggu=()=>((P.set.setoran||{}).menunggu)||[];
+function vSetoran(u){const T=P.set,k="u"+u.shift_id,isi=(T.setorIsi||{})[k]??String(u.jumlah),yakin=T.yakin&&T.yakin.k===k;
+  return `<section class="card kartu-setoran"><div class="head"><h3>Uang dari ${esc(u.kasir||"kasir")}</h3><b>${rp(u.jumlah)}</b></div>
+  <p class="small muted">Tutup toko ${esc(A.waktuHP(u.at))}</p>
+  <label for="st-${esc(u.shift_id)}">Yang kamu terima (Rp)<input id="st-${esc(u.shift_id)}" data-setor-isi="${k}" inputmode="numeric" autocomplete="off" value="${esc(ribuan(isi))}"></label>
+  <button type="button" class="btn${yakin?" lunas":""}" data-setor="${esc(u.shift_id)}"${isi===""?" disabled":""}>${yakin?`Yakin terima ${rp(Number(isi))}? Ketuk lagi`:"Sudah kuterima"}</button></section>`}
+async function terimaSetoran(id){const T=P.set,k="u"+id,u=setoranMenunggu().find(x=>String(x.shift_id)===String(id));if(!u)return;
+  const n=Number((T.setorIsi||{})[k]??u.jumlah);
+  try{const r=await A.rpc("pos_setoran_terima",{p_shift:Number(id),p_jumlah:n});
+    T.hasil.unshift({teks:`${rp(n)} dari ${u.kasir||"kasir"} sudah dicatat.${r.selisih<0?` Kurang ${rp(-r.selisih)} dari laporan kru.`:r.selisih>0?` Lebih ${rp(r.selisih)} dari laporan kru.`:""}`});
+    T.hasil=T.hasil.slice(0,5);T.yakin=null;P.lap.data=null;P.kas.st=null;await muatSetuju()}
+  catch(e){T.galat=A.errMsg(e);T.yakin=null;A.render()}}
+function hitungBadge(){P.badge=setoranMenunggu().length+P.set.void.length+P.set.tahan.length+P.set.dev.length+(P.set.keluar||[]).length+(P.set.lembur||[]).length+liburMenunggu().length+(P.set.tester||[]).length+(P.set.koreksi||[]).length}
 // Tester di atas batas per shift: stok baru dipotong kalau disetujui; ditolak = jadi selisih stok.
 function vTester(q){const T=P.set,k="w"+q.id,yakin=T.yakin&&T.yakin.k===k?T.yakin.setuju:null,f=(T.foto["w"+q.id]||{}).url;
   return `<section class="card kartu-tester"><div class="head"><h3>Tester · ${esc(q.name||"-")}</h3><b>${rp(q.value)}</b></div>
@@ -1029,6 +1042,8 @@ function vSetuju(){const T=P.set;
   ${T.galat?`<p class="err" role="alert">${esc(T.galat)}</p>`:""}</section>
   ${vMalam()}
   ${T.hasil.map(h=>`<section class="card hasil" role="status"><p><b>${esc(h.teks)}</b></p>${h.hilang&&h.hilang.length?`<p class="warn" id="kartu-hilang">Kartu sudah tidak ada di inventori member: ${esc(h.hilang.join(", "))}. Periksa manual.</p>`:""}</section>`).join("")}
+  ${setoranMenunggu().map(vSetoran).join("")}
+  ${(T.setoran||{}).kurang>0?`<section class="card" id="laci-kurang"><p class="warn">Laci kurang ${rp(T.setoran.kurang)} untuk kembalian besok.</p></section>`:""}
   ${T.void.length||T.memuat?`<h3>Pengajuan batal (${T.void.length})</h3>${T.void.length?T.void.map(vVoid).join(""):A.kerangka(2)}`:""}
   ${T.tahan.length?`<h3>Nota ditahan (${T.tahan.length})</h3>${T.tahan.map(vTahan).join("")}`:""}
   ${(T.keluar||[]).length?`<h3>Pengeluaran kasir (${T.keluar.length})</h3>${T.keluar.map(vKeluarKasir).join("")}`:""}
@@ -1052,7 +1067,12 @@ async function putusDev(id,setuju){const pil=$("sc-"+id),cab=pil?Number(pil.valu
 async function putusSdm(fn,args,teks){const T=P.set;
   try{await A.rpc(fn,args);T.hasil.unshift({teks});T.hasil=T.hasil.slice(0,5);T.yakin=null;KY.data=null;await muatSetuju()}
   catch(e){T.galat=A.errMsg(e);T.yakin=null;A.render()}}
-function bindSetuju(){const m=$("set-muat");if(m)m.onclick=()=>muatSetuju();bindCabangPilih();bindMalam();
+function bindSetuju(){
+  document.querySelectorAll("[data-setor-isi]").forEach(i=>i.oninput=()=>{const T=P.set,d=digit(i.value);(T.setorIsi=T.setorIsi||{})[i.dataset.setorIsi]=d;i.value=ribuan(d);
+    T.yakin=null;const b=document.querySelector(`[data-setor="${i.dataset.setorIsi.slice(1)}"]`);b.disabled=d==="";b.textContent="Sudah kuterima";b.classList.remove("lunas")});
+  document.querySelectorAll("[data-setor]").forEach(b=>b.onclick=()=>{const k="u"+b.dataset.setor;
+    if(P.set.yakin&&P.set.yakin.k===k){b.disabled=true;terimaSetoran(b.dataset.setor)}else{P.set.yakin={k};A.render()}});
+  const m=$("set-muat");if(m)m.onclick=()=>muatSetuju();bindCabangPilih();bindMalam();
   document.querySelectorAll("[data-lembur]").forEach(b=>b.onclick=()=>{const k=`o${b.dataset.lembur}${b.dataset.hari}`,setuju=b.dataset.setuju==="1",y=P.set.yakin;
     if(y&&y.k===k&&y.setuju===setuju){b.disabled=true;const o=P.set.lembur.find(x=>x.user_id===b.dataset.lembur&&x.day===b.dataset.hari)||{};
       putusSdm("pos_overtime_decide",{p_user:b.dataset.lembur,p_day:b.dataset.hari,p_ok:setuju},`Lembur ${o.name||""} ${tglPendek(b.dataset.hari)} ${setuju?"disetujui (dibayar)":"ditolak (tidak dibayar)"}.`)}
@@ -1445,6 +1465,7 @@ const acakHex=()=>{const b=new Uint8Array(8);crypto.getRandomValues(b);return Ar
 async function muatKas(){const k=P.kas;k.memuat=true;k.galat="";segar("atur");
   try{k.st=await A.rpc("pos_cash_status")}catch(e){k.galat=A.errMsg(e)}
   try{k.aturan=await A.rpc("pos_aturan_tutup",{})}catch(e){} // Tahap 26; DB lama: dilewati
+  try{k.setoran=await A.rpc("pos_setoran")}catch(e){k.setoran=null}
   k.memuat=false;segar("atur")}
 const jumlahKas=()=>parseInt(digit(P.kas.jumlah)||"0",10);
 const bisaKas=()=>{const k=P.kas;return !k.sibuk&&jumlahKas()>0&&k.alasan.trim().length>=3&&(k.mode!=="ambil"||!!k.foto)};
@@ -1490,8 +1511,13 @@ function vLaci(){const k=P.kas,st=k.st,t=st&&st.target;
     ${A.tanya(`Jam akhir shift sudah termasuk beres-beres.`,`Contoh: toko tutup 24.00, shift di jadwal sampai 24.30, supaya beres-beres tidak jadi lembur.`)}
     ${k.aturan&&"member_di_kasir" in k.aturan?`<label class="cek"><input type="checkbox" id="oto-member"${k.aturan.member_di_kasir?" checked":""}> Isian member dan kode promo di layar Bayar</label>`:""}
     <button type="button" class="btn sm" id="oto-simpan">Simpan pengaturan</button></section>`;
+  const tinggal=!k.setoran?"":`<section class="card" id="laci-tinggal"><h3>Uang yang ditinggal di laci</h3>
+    <p class="small muted">Untuk kembalian dan belanja kecil besok. Sisanya diserahkan kru ke kamu saat tutup toko.</p>
+    <label for="tinggal-isi">Jumlah (Rp)<input id="tinggal-isi" inputmode="numeric" autocomplete="off" value="${k.setoran.tinggal==null?"":ribuan(String(k.setoran.tinggal))}" placeholder="belum diatur"></label>
+    <button type="button" class="btn" id="tinggal-simpan">Simpan</button>
+    <p class="small muted">Kosongkan untuk mematikan.</p></section>`;
   const gerak=st?`<section class="card" id="kas-hari-ini"><h3>Hari ini</h3>${daftarBaris(st.moves,barisGerak)}</section>`:"";
-  return kepala+form+paksa+oto+gerak}
+  return kepala+form+tinggal+paksa+oto+gerak}
 function resetForm(){const k=P.kas;if(k.fotoUrl)URL.revokeObjectURL(k.fotoUrl);Object.assign(k,{mode:null,jumlah:"",alasan:"",foto:null,fotoUrl:null,fotoPath:null,yakin:false,pesan:""})}
 // Satu tombol simpan untuk isian oto-* yang sedang tampil (Laci kas, atau Jam buka dan libur). Yang tidak tampil tidak ikut dikirim.
 function bindOto(){const k=P.kas,os=$("oto-simpan");if(!os)return;
@@ -1525,7 +1551,11 @@ function vJam(){const k=P.kas,st=k.st,isi=v=>v==null?"":esc(v);if(!KD.data)setTi
   <section class="card"><h3>Libur sementara</h3>${L===null?KD.data?`<p class="err" role="alert">Tanggal libur belum bisa dibuka. Tekan tombol muat ulang di atas.</p>`:A.kerangka(1):`<p>${L?`Toko libur sampai <b>${esc(tglPendek(L))}</b>.`:"Toko buka seperti biasa."}</p>
     <label for="libur-tgl">Libur sampai tanggal<input id="libur-tgl" type="date" value="${esc(L)}"></label>
     <button type="button" class="btn" id="libur-simpan">Simpan libur</button><p class="small muted">Kosongkan tanggalnya lalu simpan untuk buka lagi.</p>`}</section>`}
-function bindLaci(){const k=P.kas;
+function bindLaci(){const k=P.kas,ti=$("tinggal-isi"),ts=$("tinggal-simpan");
+  if(ti)ti.oninput=()=>{ti.value=ribuan(digit(ti.value))};
+  if(ts)ts.onclick=async()=>{const d=digit(ti.value);ts.disabled=true;
+    try{k.setoran=await A.rpc("pos_setoran_atur",{p_tinggal:d===""?null:Number(d)});A.toast(d===""?"Dimatikan.":`Disimpan. Kru meninggalkan ${rp(Number(d))} di laci.`);segar("atur")}
+    catch(e){A.toast(A.errMsg(e),"galat");ts.disabled=false}};
   // Ubah isian: tombol kembali ke ketukan pertama (tanpa render ulang supaya ketikan tidak hilang).
   const segarTombol=()=>{k.yakin=false;const b=$("kas-kirim");if(b){b.disabled=!bisaKas();b.textContent=teksYakin();b.classList.remove("lunas")}};
   document.querySelectorAll("[data-kas-mode]").forEach(b=>b.onclick=()=>{const m=b.dataset.kasMode;
@@ -1595,7 +1625,8 @@ async function segarBadge(){if(!mfaOk()||!A.daring()||P.set.memuat)return;
       A.rpc("pos_overtime_pending"),A.rpc("pos_leave_list")]);
     const dev=d.filter(x=>x.status==="pending");P.set.lembur=o;P.set.libur=l;P.set.tester=await A.rpc("pos_waste_request_list").catch(()=>[]);
     P.set.koreksi=((await A.rpc("pos_absen_koreksi_list").catch(()=>null))||{}).menunggu||[];
-    const b=v.length+t.length+dev.length+k.length+o.length+liburMenunggu().length+P.set.tester.length+P.set.koreksi.length;
+    P.set.setoran=await A.rpc("pos_setoran").catch(()=>null);
+    const b=setoranMenunggu().length+v.length+t.length+dev.length+k.length+o.length+liburMenunggu().length+P.set.tester.length+P.set.koreksi.length;
     P.set.void=v;P.set.tahan=t;P.set.dev=dev;P.set.keluar=k;if(b!==P.badge){P.badge=b;A.renderTab()}if(S.tab==="setujui")fotoSemua()}catch(e){}}
 function sesudahMe(){if(S.me&&S.me.role==="pemilik"&&mfaOk()){segarBadge();
   if(!SF.data&&!SF.lama&&!SF.sibuk&&A.daring())A.rpc("pos_security_status",{}).then(d=>{SF.data=d;if(S.tab==="laporan")A.render()}).catch(()=>{SF.lama=true})}}

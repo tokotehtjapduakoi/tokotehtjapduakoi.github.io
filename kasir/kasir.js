@@ -1089,6 +1089,7 @@ function vTanpaShift(){const w=S.me.handover_waiting;
     return `<section class="card"><h2>Laci diterima</h2>
     <p role="status">Hitunganmu ${rp(B.hasil.n)} terkirim ke pemilik.</p>
     <button type="button" class="btn" id="mulai-jual">Mulai jual</button></section>`}
+  if(S.tutup&&S.tutup.setoran)return vSerahUang(S.tutup.setoran);
   if(S.tutup)return `<section class="card"><h2>${S.tutup.handover?"Laci diserahkan":"Toko ditutup"}</h2>
     <p class="muted">${S.tutup.handover?"Menunggu kasir berikutnya menerima laci. Kamu bisa keluar.":"Shift sudah ditutup. Terima kasih!"}</p>
     ${S.tutup.handover?"":`<button type="button" class="btn" id="buka-lagi">Buka toko lagi</button>`}</section>`;
@@ -1103,7 +1104,17 @@ function vTanpaShift(){const w=S.me.handover_waiting;
     <label for="modal">Modal awal di laci (Rp)<input id="modal" inputmode="numeric" autocomplete="off" value="${esc(B.modal)}"></label>${pesan}
     <button type="button" class="btn" id="buka"${B.sibuk||B.modal===""?" disabled":""}>Buka toko</button>
     <button type="button" class="btn ghost" id="cek-shift">Cek lagi</button></section>`}
-function bindTanpaShift(){bindPecahan();bindCeklis();bindAbsen();
+// Sesudah tutup toko: kru melihat berapa yang ditinggal dan berapa yang diserahkan (pos_setoran_saya; null = fitur mati).
+const vSerahUang=u=>`<section class="card lk" id="serah-uang">${gambarLangkah("ganti")}
+  <h2>${u.serah?"Serahkan uangnya ke pemilik":"Toko ditutup"}</h2>
+  <div class="total"><span>Tinggalkan di laci</span><b>${rp(u.tinggal)}</b></div>
+  ${u.serah?`<div class="total"><span>Kasih ke pemilik</span><b>${rp(u.serah)}</b></div>`:`<p class="lk-cara">Semua uang tetap di laci.</p>`}
+  <button type="button" class="btn ghost" id="buka-lagi">Buka toko lagi</button></section>`;
+// Aplikasi dibuka ulang sesudah tutup toko: jumlah serahnya muncul lagi. Sekali per akun.
+let setoranCek=null;
+async function pulihSetoran(){if(setoranCek===S.user.id||S.tutup||!daring())return;setoranCek=S.user.id;
+  const u=await rpc("pos_setoran_saya").catch(()=>null);if(u&&u.serah&&!S.me.shift&&!S.tutup){S.tutup={handover:false,setoran:u};render()}}
+function bindTanpaShift(){pulihSetoran();bindPecahan();bindCeklis();bindAbsen();
   const cs=$("cek-shift");if(cs)cs.onclick=async()=>{cs.disabled=true;try{await muatMe()}catch(e){toast(errMsg(e),"galat")}render()};
   const ml=$("mulai-jual");if(ml)ml.onclick=async()=>{B=B0();try{await muatMe()}catch(e){toast(errMsg(e),"galat")}render()};
   const bl=$("buka-lagi");if(bl)bl.onclick=()=>{S.tutup=null;render()};
@@ -1247,7 +1258,8 @@ async function tutupShift(){if(!bisaTutup())return;K.sibuk=true; // kunci dulu: 
       if(error)throw error;K.fotoPath=path}
     await rpc("pos_shift_close",{p_cash_counted:angka(K.hitung),p_photo_path:K.fotoPath,p_handover:serah});
     if(K.fotoUrl)URL.revokeObjectURL(K.fotoUrl);
-    K=K0();J=J0();N=N0();B=B0();HS=H0();BESOK=null;S.tab="jual";S.tutup={handover:serah,shift:sid};
+    K=K0();J=J0();N=N0();B=B0();HS=H0();BESOK=null;S.tab="jual";S.tutup={handover:serah,shift:sid};setoranCek=S.user.id;
+    if(!serah){const u=await rpc("pos_setoran_saya").catch(()=>null);if(u&&!u.diterima)S.tutup.setoran=u}
     await muatMe().catch(()=>{S.me={...S.me,shift:null}})}
   catch(e){K.pesan=errMsg(e);
     // Jawaban bisa hilang setelah server menutup shift: cocokkan ulang dengan server.
