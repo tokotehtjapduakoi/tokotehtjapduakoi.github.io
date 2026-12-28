@@ -487,7 +487,7 @@ function vAturanKerja(d){const st=d.settings;
   return atur}
 // Setelan absen dulu bercampur di Laci kas; sekarang di Karyawan bersama lokasinya.
 function vAturanAbsen(){return `<details class="card at-lipat" id="aturan-absen"><summary><b>Aturan dan lokasi absen</b></summary><div class="at-isi">${saklarAturan(["absen_hp_terdaftar","absen_offline","pengingat_pulang"])}
-    <div id="lokasi"><h3>Lokasi karavan</h3>${A.tanya(`Tekan saat kamu di karavan.`,`Absen lebih dari 200 m dari sini ditandai "jauh".`)}
+    <div id="lokasi"><h3>Lokasi karavan</h3>${A.tanya(`${A.gbr("lokasi")}Tekan saat kamu di karavan.`,`Absen lebih dari 200 m dari sini ditandai "jauh".`)}
     <button type="button" class="btn ghost" id="lok-simpan">Simpan lokasi karavan (di sini)</button></div></div></details>`}
 // Satu orang: semua yang bisa diatur untuknya, satu baris satu urusan.
 const BAG={upah:"Upah",jadwal:"Jadwal",jatah:"Jatah libur",absen:"Absen",jabatan:"Jabatan dan nomor HP",keluar:"Keluarkan"};
@@ -746,7 +746,7 @@ async function muatWa(){WA.sibuk=true;WA.galat="";A.render();
 async function simpanWa(p,pesan){WA.sibuk=true;WA.galat="";WA.hasil="";A.render();
   try{WA.data=await A.rpc("pos_wa_atur",{p});WA.hasil=pesan}catch(e){WA.galat=A.errMsg(e)}WA.sibuk=false;A.render()}
 function vWaNota(){const d=WA.data;if(!d&&!WA.sibuk&&!WA.galat)setTimeout(muatWa,0);
-  const kepala=`<section class="card" id="wa-nota"><h3>Nota otomatis ke WA</h3>${A.tanya(`Cadangan bila tidak ada email. Bayar per pesan.`,`Setelah Lunas, nota dikirim dari nomor WA toko lewat layanan resmi Meta. Selama ini mati, kasir diminta menekan tombol "Kirim nota ke WA" dari HP kasir.`)}
+  const kepala=`<section class="card" id="wa-nota"><h3>Nota otomatis ke WA</h3>${A.tanya(`${A.gbr("nota-wa")}Cadangan bila tidak ada email. Bayar per pesan.`,`Setelah Lunas, nota dikirim dari nomor WA toko lewat layanan resmi Meta. Selama ini mati, kasir diminta menekan tombol "Kirim nota ke WA" dari HP kasir.`)}
     ${WA.galat?`<p class="err" role="alert">${esc(WA.galat)}</p>`:""}${WA.hasil?`<p class="hasil" role="status"><b>${esc(WA.hasil)}</b></p>`:""}`;
   if(!d)return kepala+(WA.sibuk?A.kerangka(2):"")+`</section>`;
   return kepala+`<div class="baris"><span>Kirim otomatis: <b>${d.aktif?"MENYALA":"MATI"}</b></span><button type="button" class="btn sm${d.aktif?" ghost":""}" id="wa-sakelar" data-aktif="${d.aktif?"0":"1"}"${WA.sibuk?" disabled":""}>${d.aktif?"Matikan":"Nyalakan"}</button></div>
@@ -785,11 +785,11 @@ function bindWaNota(){const t=(i,f)=>{const b=$(i);if(b)b.onclick=f};
 // Supabase gratis tidak punya pemulihan titik waktu: simpan file ini di Google Drive/WA ke diri sendiri tiap minggu.
 const BK={sibuk:false,hasil:"",galat:"",lama:null,yakin:false};
 function vBackup(){return `<section class="card" id="backup"><h3>Backup data</h3>
-  ${A.tanya(`Unduh seminggu sekali, simpan di Google Drive.`,`Satu file berisi nota, shift, stok, dan member Kolam Koi. Foto tidak ikut. Boleh juga dikirim ke WA sendiri.`)}
+  ${A.tanya(`${A.gbr("cadangan")}Unduh seminggu sekali, simpan di Google Drive.`,`Satu file berisi nota, shift, stok, dan member Kolam Koi. Foto tidak ikut. Boleh juga dikirim ke WA sendiri.`)}
   ${BK.galat?`<p class="err" role="alert">${esc(BK.galat)}</p>`:""}${BK.hasil?`<p class="hasil" role="status"><b>${esc(BK.hasil)}</b></p>`:""}
   <button type="button" class="btn" id="bk-unduh"${BK.sibuk?" disabled":""}>${BK.sibuk?"Menyiapkan...":"Unduh backup sekarang"}</button></section>
   <section class="card" id="foto-lama"><h3>Hapus foto lama</h3>
-  ${A.tanya(`<b>Tidak bisa dibatalkan.</b> Unduh backup dulu.`,`Yang dihapus foto bukti lebih dari 3 bulan, supaya ruang penyimpanan gratis cukup. Data notanya tetap ada.`)}
+  ${A.tanya(`${A.gbr("hapus-foto")}<span><b>Tidak bisa dibatalkan.</b> Unduh backup dulu.</span>`,`Yang dihapus foto bukti lebih dari 3 bulan, supaya ruang penyimpanan gratis cukup. Data notanya tetap ada.`)}
   ${BK.lama?`<p>${esc(BK.lama.count)} foto · ${esc(BK.lama.mb)} MB</p>`:""}
   ${!BK.lama?`<button type="button" class="btn ghost" id="fl-cek"${BK.sibuk?" disabled":""}>Cek foto lebih dari 3 bulan</button>`
     :BK.lama.count?`<button type="button" class="btn${BK.yakin?" lunas":" ghost"}" id="fl-hapus"${BK.sibuk?" disabled":""}>${BK.yakin?`Yakin hapus ${BK.lama.paths.length} foto selamanya? Ketuk lagi`:`Hapus ${BK.lama.paths.length} foto`}</button>`:`<p class="small muted">Tidak ada foto lama.</p>`}</section>`}
@@ -1037,7 +1037,7 @@ function vSetuju(){const T=P.set;
   ${(T.koreksi||[]).length?`<h3>Koreksi absen (${T.koreksi.length})</h3>${T.koreksi.map(vKoreksi).join("")}`:""}
   ${liburMenunggu().length?`<h3>Pengajuan libur (${liburMenunggu().length})</h3>${liburMenunggu().map(vLibur).join("")}`:""}
   <h3>Perangkat menunggu (${T.dev.length})</h3>${T.dev.length?hpDulu(T.dev).map(d=>vDev(d,`<div class="dev-aksi"><button type="button" class="btn sm" data-dev="${esc(d.id)}" data-setuju="1" aria-label="Setujui perangkat ${esc(d.label||devKode(d.id))}">Setujui</button>
-    ${banyakCabang()?`<label class="small pilih-cabang">untuk cabang ${pilihCabang("sc-"+d.id,SC[d.id]||1,"Cabang untuk "+(d.label||devKode(d.id)))}</label>`:""}<button type="button" class="btn sm ghost" data-dev="${esc(d.id)}" data-setuju="0" aria-label="Tolak perangkat ${esc(d.label||devKode(d.id))}">Tolak</button></div>`)).join(""):(T.memuat?A.kerangka(1):`<p class="muted">Tidak ada perangkat menunggu.</p>`)}`}
+    ${banyakCabang()?`<label class="small pilih-cabang">untuk cabang ${pilihCabang("sc-"+d.id,SC[d.id]||1,"Cabang untuk "+(d.label||devKode(d.id)))}</label>`:""}<button type="button" class="btn sm ghost" data-dev="${esc(d.id)}" data-setuju="0" aria-label="Tolak perangkat ${esc(d.label||devKode(d.id))}">Tolak</button></div>`)).join(""):(T.memuat?A.kerangka(1):[T.void,T.tahan,T.keluar,T.lembur,T.tester,T.koreksi,liburMenunggu()].some(x=>(x||[]).length)?`<p class="muted">Tidak ada perangkat menunggu.</p>`:`<div class="kosong-gambar">${A.gbr("beres")}<p class="kabar-judul">Tidak ada perangkat menunggu.</p></div>`)}`}
 async function putusVoid(id,setuju){const T=P.set,n=T.void.find(x=>String(x.id)===String(id));if(!n)return;
   try{const r=await A.rpc("pos_void_decide",{p_req:Number(id),p_approve:setuju});
     T.hasil.unshift({teks:r.approved?`Nota ${n.no} dibatalkan.`:`Pengajuan batal nota ${n.no} ditolak.`,hilang:r.cards_missing||[]});

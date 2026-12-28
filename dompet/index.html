@@ -51,6 +51,7 @@ p{margin:0}
 .small{font-size:13px}
 .tanya>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;cursor:pointer;list-style:none;font-size:14px;color:var(--muted)}.tanya>summary::-webkit-details-marker{display:none}
 .tanya>summary>i{flex:none;display:grid;place-items:center;width:24px;height:24px;border:1.5px solid currentColor;border-radius:50%;font:600 14px/1 var(--f-body);color:var(--koi)}.tanya[open]>summary>i{background:var(--koi);border-color:var(--koi);color:var(--paper)}
+.tanya>summary>span{flex:1;min-width:0}.tanya>summary>img,.bergambar>img{flex:none;width:96px;height:auto}.bergambar{display:flex;align-items:center;gap:12px}
 .tanya>div{padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:14px;line-height:1.5}.card>.tanya{margin:-6px 0}.card>.tanya[open]{margin-bottom:0}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:10px}
 .row{display:flex;gap:10px;align-items:center}
@@ -322,7 +323,8 @@ function simpanDraf(){const f=S.form;if(!f||f.id)return;
 function lastForm(){try{const l=JSON.parse(localStorage.getItem("dk-last"));if(l&&CATS[l.book]&&CATS[l.book][l.kind])return{book:l.book,kind:l.kind}}catch{}return{book:"keluarga",kind:"keluar"}}
 function h(tag,attrs,...kids){const el=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];if(v==null||v===false)continue;if(k.startsWith("on"))el.addEventListener(k.slice(2),v);else if(k==="class")el.className=v;else if(k==="text")el.textContent=v;else el.setAttribute(k,v===true?"":v)}for(const c of kids.flat(Infinity)){if(c==null||c===false)continue;el.append(c.nodeType?c:document.createTextNode(String(c)))}return el}
 // Penjelasan: kalimat pendek di layar, sisanya di balik "?"
-function tanya(ringkas,panjang){return h("details",{class:"tanya"},h("summary",null,h("span",{text:ringkas}),h("i",{"aria-hidden":"true",text:"?"})),h("div",{text:panjang}))}
+const gbr=n=>h("img",{src:`../assets/adegan/k-${n}.svg?v=1`,width:"96",height:"78",alt:""});
+function tanya(ringkas,panjang,gambar){return h("details",{class:"tanya"},h("summary",null,gambar?gbr(gambar):null,h("span",{text:ringkas}),h("i",{"aria-hidden":"true",text:"?"})),h("div",{text:panjang}))}
 function toast(msg){toastEl.textContent=msg;toastEl.hidden=false;try{if(/^(Tersimpan|Diubah)/.test(msg)){G.getar("sukses");G.centang()}else if(/^(Gagal|Tidak|Isi |Kode|Email|Kata sandi|Ada masalah)/.test(msg))G.getar("galat")}catch{}clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.hidden=true,2600)}
 function errMsg(e){const j=window.Gerak&&Gerak.pesanJaringan(e);if(j)return j;const m=(e&&(e.message||e.error_description))||String(e);
   if(/Invalid login/i.test(m))return "Email atau kata sandi salah.";
@@ -936,8 +938,8 @@ function viewReport(){
       toko&&R.buka>1?h("div",{class:"card"},h("h2",{text:"Rata-rata omzet per hari"}),
         h("p",{class:"small muted",text:"Senin sampai Minggu, hari tutup dihitung 0."}),lapHariKol(R.mingguan),
         lapTabel("rata-rata per hari",["Hari","Rata-rata","Jumlah hari"],R.mingguan.map(x=>[x.hari,rp(x.avg),String(x.n)]))):null,
-      toko?tanya("Yang tidak dihitung di sini","Modal peralatan, uang yang diambil pemilik (prive), dan pindah uang antar-rekening sendiri.")
-        :tanya("Yang tidak dihitung di sini","Tabungan/emas, modal usaha sampingan (dihitung terpisah), dan pindah uang antar-rekening sendiri.")));
+      toko?tanya("Yang tidak dihitung di sini","Modal peralatan, uang yang diambil pemilik (prive), dan pindah uang antar-rekening sendiri.","pindah-uang")
+        :tanya("Yang tidak dihitung di sini","Tabungan/emas, modal usaha sampingan (dihitung terpisah), dan pindah uang antar-rekening sendiri.","pindah-uang")));
 }
 let lapUkur;addEventListener("resize",()=>{clearTimeout(lapUkur);lapUkur=setTimeout(()=>{if(S.tab==="laporan"&&S.lap&&S.lap.rows&&!S.locked)viewReport()},200)});
 
@@ -1151,7 +1153,7 @@ function viewImport(){
     if(head[0]==="tanggal"&&head.includes("kategori")&&head.includes("jumlah"))return importOwn(rows,head,out);
     matchBank(rows,out)});
   mount(h("h1",{text:"Impor & cocokkan"}),h("button",{type:"button",class:"btn ghost",onclick(){S.tab="riwayat";render()}},"‹ Kembali ke Riwayat"),
-    h("div",{class:"card"},tanya("File Excel Dompet Koi atau mutasi bank (CSV).","File dari tombol Simpan ke Excel: catatannya dimasukkan, yang sudah ada dilewati. Mutasi dari internet banking: tiap baris dicocokkan dengan catatan, dan yang belum tercatat bisa langsung dicatat."),
+    h("div",{class:"card"},tanya("File Excel Dompet Koi atau mutasi bank (CSV).","File dari tombol Simpan ke Excel: catatannya dimasukkan, yang sudah ada dilewati. Mutasi dari internet banking: tiap baris dicocokkan dengan catatan, dan yang belum tercatat bisa langsung dicatat.","impor"),
       file),out);
 }
 async function importOwn(rows,head,out){
@@ -1231,7 +1233,7 @@ function viewAccounts(){
   const cBook=h("select",{id:"cb"},h("option",{value:"keluarga"},"Keluarga"),h("option",{value:"toko"},"Toko")),cKind=h("select",{id:"ck"},h("option",{value:"keluar"},"Uang keluar"),h("option",{value:"masuk"},"Uang masuk"));
   const cName=h("input",{id:"cn",placeholder:"Nama kategori"}),cIcon=h("input",{id:"ci",placeholder:"emoji, mis. 🐟",maxlength:"4"});
   mount(h("h1",{text:"Rekening"}),bookSeg("rekening"),
-    tanya("Pilih rekening tiap kali mencatat.","Saldonya ikut berubah dari situ. Catatan tanpa rekening tidak dihitung di sini."),
+    tanya("Pilih rekening tiap kali mencatat.","Saldonya ikut berubah dari situ. Catatan tanpa rekening tidak dihitung di sini.","rekening"),
     h("div",{class:"card",style:"gap:0"},A.length?A.map(a=>h("div",{class:"tx"},h("span",{class:"cat",text:a.name}),h("span",{class:"num amt",text:rp(S.bal[a.id]||0)}),
       ro?null:h("div",{class:"meta"},confirmBtn("Hapus",()=>saveRow("accounts","delete",null,a.id,"Rekening dihapus."))))):h("p",{class:"empty",text:"Belum ada rekening."})),
     S.transfers.length?h("div",{class:"card",style:"gap:0"},h("h2",{style:"margin-bottom:6px",text:"Transfer terakhir"}),S.transfers.slice().sort((a,b)=>b.tx_date<a.tx_date?-1:1).slice(0,10).map(t=>
@@ -1325,7 +1327,7 @@ function viewSettings(){
         if(prompt("Ulangi PIN:")!==p)return toast("PIN tidak sama.");
         setPref("pinSalt",[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,"0")).join(""));setPref("pinTries",0);setPref("pin",await pinHash(p));toast("Kunci PIN nyala. Lupa PIN? Keluar, lalu masuk lagi.");viewSettings()}},
         PREF.pin?"Matikan kunci PIN":"Pasang kunci PIN di HP ini")),
-    h("div",{class:"card"},h("h2",{text:"Cadangan data"}),h("p",{class:"small muted",text:"Unduh sebulan sekali, simpan di Google Drive."}),
+    h("div",{class:"card"},h("h2",{text:"Cadangan data"}),h("div",{class:"bergambar"},gbr("cadangan"),h("p",{class:"small muted",text:"Unduh sebulan sekali, simpan di Google Drive."})),
       h("button",{type:"button",class:"btn ghost",async onclick(){const out={dibuat:new Date().toISOString(),dompet:S.hh.name};
         // shortcut: Supabase memberi maks 1000 baris per tabel, cukup untuk sekitar 2 tahun; tambah halaman (range) bila lebih
         for(const t of ["transactions","budgets","categories","accounts","transfers","goals","debts","recurring","insights"]){const {data,error}=await S.sb.from(t).select("*").eq("household_id",S.hh.id);if(!error)out[t]=data}

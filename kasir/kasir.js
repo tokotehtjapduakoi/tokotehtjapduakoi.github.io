@@ -51,6 +51,8 @@ const tanyaBuka=new Set();
 document.addEventListener("toggle",e=>{const t=e.target.dataset&&e.target.dataset.tanya;if(t)tanyaBuka[e.target.open?"add":"delete"](t)},true);
 const tanya=(ringkas,panjang)=>{const kunci=esc((ringkas+panjang).replace(/<[^>]*>/g,"").slice(0,60));
   return `<details class="tanya${ringkas?"":" polos"}" data-tanya="${kunci}"${tanyaBuka.has((ringkas+panjang).replace(/<[^>]*>/g,"").slice(0,60))?" open":""}><summary><span${ringkas?"":' class="sr"'}>${ringkas||"Penjelasan"}</span><i aria-hidden="true">?</i></summary><div>${panjang}</div></details>`};
+// Gambar penjelas kecil di samping kalimat (assets/adegan/k-*.svg).
+const gbr=n=>`<img src="../assets/adegan/k-${n}.svg?v=1" width="96" height="78" alt="">`;
 function gambarLatar(boleh=()=>true){if(jariH)latar.push(boleh);else if(boleh())render()}
 function lepasJari(){jari.clear();clearTimeout(jariH);jariH=null;const l=latar;latar=[];if(l.some(f=>f()))render();else ukurPesanan()}
 const tundaLepas=ms=>{clearTimeout(jariH);jariH=setTimeout(lepasJari,ms)};
@@ -1151,7 +1153,7 @@ function vPengeluaranSaya(){const x=S.me.my_expenses||[];if(!x.length)return "";
   return `<div id="keluar-saya"><div class="small muted">Pengeluaran shift ini</div>${x.map(e=>`<div class="rg"><span>${esc(e.reason)} · <span class="lencana ${e.status==="ditolak"?"merah":e.status==="menunggu"?"kuning":"abu"}">${esc(STATUS_KELUAR[e.status]||e.status)}</span></span><span>${rp(e.amount)}</span></div>`).join("")}</div>`}
 const bisaKeluar=()=>!K.sibuk&&angka(K.hitung)>0&&K.alasan.trim().length>=3&&!!K.foto;
 function vKeluar(){return `<section class="card" id="keluar-form"><h2>Pengeluaran kecil</h2>
-    ${tanya("Foto nota atau barangnya.","Untuk uang yang diambil dari laci bagi keperluan toko. Pemilik akan menyetujui.")}
+    ${tanya(gbr("keluar")+"Foto nota atau barangnya.","Untuk uang yang diambil dari laci bagi keperluan toko. Pemilik akan menyetujui.")}
     <label for="hitung">Jumlah (Rp, maks 200.000)<input id="hitung" inputmode="numeric" autocomplete="off" value="${esc(K.hitung)}"></label>
     <div class="metode" role="group" aria-label="Untuk apa">${ALASAN_KELUAR.map(a=>`<button type="button" data-keluar-alasan="${esc(a)}" aria-pressed="${K.alasan===a}">${esc(a)}</button>`).join("")}</div>
     <label for="keluar-alasan">Untuk apa (minimal 3 huruf)<input id="keluar-alasan" maxlength="200" autocomplete="off" value="${esc(K.alasan)}"></label>
@@ -1188,7 +1190,7 @@ function vWasteKasir(){const menu=K.wJenis==="menu",b=menu?null:(bahanWaste||[])
   const pilihan=menu?S.catalog.items.flatMap(i=>(i.variants||[]).map(v=>[v.id,`${i.name} ${v.name}`]))
     :(bahanWaste||[]).map(x=>[x.id,`${x.name} (${x.unit})`]);
   return `<section class="card" id="waste-form"><h2>Catat waste</h2>
-    ${tanya("Foto dulu sebelum dibuang.","Untuk bahan atau minuman yang dibuang. Stok ikut berkurang dan tidak dihitung sebagai selisih.")}
+    ${tanya(gbr("buang")+"Foto dulu sebelum dibuang.","Untuk bahan atau minuman yang dibuang. Stok ikut berkurang dan tidak dihitung sebagai selisih.")}
     <div class="metode" role="group" aria-label="Yang dibuang"><button type="button" data-wjenis="menu" aria-pressed="${menu}">Minuman (gelas)</button><button type="button" data-wjenis="bahan" aria-pressed="${!menu}">Bahan</button></div>
     <label for="w-id">${menu?"Menu":"Bahan"}<select id="w-id"><option value="">${menu?"Pilih menu":bahanWaste?"Pilih bahan":"Memuat bahan..."}</option>${pilihan.map(([id,n])=>`<option value="${esc(id)}"${String(id)===K.wId?" selected":""}>${esc(n)}</option>`).join("")}</select></label>
     <label for="hitung">${menu?"Jumlah gelas":`Jumlah${b?` (${esc(b.unit)})`:""}`}<input id="hitung" inputmode="decimal" autocomplete="off" value="${esc(K.hitung)}"></label>
@@ -1274,7 +1276,7 @@ const jamJendela=t=>String(t||"").slice(11,16);
 function vHitungStok(){const d=HS.daftar,w=HS.jendela||{};
   if(w.ada&&!w.buka&&!w.lewat)return `<section class="card" id="hitung-stok"><h2>Timbang semua bahan</h2><p class="muted" id="hs-jendela">Hitung stok dibuka pukul ${esc(jamJendela(w.mulai))}.</p></section>`;
   return `<section class="card" id="hitung-stok"><h2>${w.penuh?"Hitung penuh mingguan":"Timbang semua bahan"}</h2>
-    ${tanya("Timbang, ketik angkanya. Boleh koma: 1,5.","Hitung cadangan dan kemasan dulu, bahan yang sedang dipakai terakhir.")}
+    ${tanya(gbr("timbang")+"Timbang, ketik angkanya. Boleh koma: 1,5.","Hitung cadangan dan kemasan dulu, bahan yang sedang dipakai terakhir.")}
     ${w.lewat?`<p class="small muted">Sudah lewat 30 menit dari jam tutup.</p>`:""}
     ${!d?`${HS.memuat?kerangka(0,"Membuka daftar bahan…"):"<p class=\"muted\"></p>"}${HS.memuat?"":`<button type="button" class="btn ghost" id="hs-muat">${HS.pesan?"Muat ulang daftar":"Muat daftar bahan"}</button>`}`
       :d.length?d.map(b=>`<label for="hs-${esc(b.id)}" class="hs-baris"><span>${esc(b.name)} <span class="small muted">(${esc(SATUAN[b.unit]||b.unit)})</span></span>
@@ -1855,6 +1857,6 @@ async function boot(){if("serviceWorker" in navigator){pasangPembaruan();navigat
     if(!S.user&&error&&putus(error))S.user=userTersimpan()}
   if(S.user)await mulai("");else render()}
 // Layar pemilik (pemilik.js, dimuat sesudah berkas ini) memakai bagian-bagian ini.
-window.KasirApp={S,rpc,esc,rp,toast,errMsg,putus,waktuHP,render,renderTab,pindahTab,muatMe,daring,kerangka,tanya,getar,goyang,vAturCetak,bindAturCetak};
+window.KasirApp={S,rpc,esc,rp,toast,errMsg,putus,waktuHP,render,renderTab,pindahTab,muatMe,daring,kerangka,tanya,gbr,getar,goyang,vAturCetak,bindAturCetak};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 })();
