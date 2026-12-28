@@ -1513,7 +1513,7 @@ function vLaci(){const k=P.kas,st=k.st,t=st&&st.target;
     <button type="button" class="btn sm" id="oto-simpan">Simpan pengaturan</button></section>`;
   const tinggal=!k.setoran?"":`<section class="card" id="laci-tinggal"><h3>Uang yang ditinggal di laci</h3>
     <p class="small muted">Untuk kembalian dan belanja kecil besok. Sisanya diserahkan kru ke kamu saat tutup toko.</p>
-    <label for="tinggal-isi">Jumlah (Rp)<input id="tinggal-isi" inputmode="numeric" autocomplete="off" value="${k.setoran.tinggal==null?"":ribuan(String(k.setoran.tinggal))}" placeholder="belum diatur"></label>
+    <label for="tinggal-isi">Ditinggal (Rp)<input id="tinggal-isi" inputmode="numeric" autocomplete="off" value="${k.setoran.tinggal==null?"":ribuan(String(k.setoran.tinggal))}" placeholder="belum diatur"></label>
     <button type="button" class="btn" id="tinggal-simpan">Simpan</button>
     <p class="small muted">Kosongkan untuk mematikan.</p></section>`;
   const gerak=st?`<section class="card" id="kas-hari-ini"><h3>Hari ini</h3>${daftarBaris(st.moves,barisGerak)}</section>`:"";
