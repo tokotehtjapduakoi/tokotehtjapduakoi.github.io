@@ -104,11 +104,11 @@ function art(c){const [a,b,hl]=FRAME[c.el||(c.id==="tjap"?"tjap":c.t)],g="fr"+c.
   <rect width="300" height="400" fill="url(#${g})"/><rect x="5" y="5" width="290" height="390" rx="8" fill="none" stroke="${hl}" stroke-width="2"/>
   <rect x="11" y="11" width="278" height="30" rx="4" fill="#F6EFDF" stroke="#1F2A25" stroke-width="2"/>
   <text x="20" y="33" font-family="Cinzel,'Times New Roman',serif" font-weight="700" font-size="17" letter-spacing=".5" fill="#1F2A25">${esc(c.nm.toUpperCase())}</text>
-  <circle cx="272" cy="26" r="12" fill="${b}" stroke="${hl}" stroke-width="2"/><text x="272" y="31" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="700" font-size="${c.t==="R"?13:11}" fill="${c.t==="UR"?"#1F2A25":"#F6EFDF"}">${c.t}</text>
+  <circle cx="272" cy="26" r="12" fill="${b}" stroke="${hl}" stroke-width="2"/><text x="272" y="31" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="700" font-size="${c.t==="R"?13:11}" fill="#F6EFDF">${c.t}</text>
   <g fill="${hl}" stroke="#1F2A25" stroke-width="1">${Array.from({length:pips},(_,i)=>`<path d="M${280-i*14} 45 l5 5 l-5 5 l-5 -5z"/>`).join("")}</g>
   <rect x="15" y="58" width="270" height="182" fill="#1F2A25"/><svg x="16" y="59" width="268" height="180" viewBox="0 ${FOCUS[c.id]??100} 300 202" preserveAspectRatio="xMidYMid slice">${scene(c)}</svg>
   <rect x="11" y="246" width="278" height="18" rx="3" fill="${b}" stroke="${hl}" stroke-width="1.5"/>
-  <text x="150" y="259" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="600" font-size="11" letter-spacing="1.5" fill="${c.t==="UR"?"#1F2A25":"#F6EFDF"}">[ ${type} ]</text>
+  <text x="150" y="259" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="600" font-size="11" letter-spacing="1.5" fill="#F6EFDF">[ ${type} ]</text>
   <rect x="11" y="268" width="278" height="94" rx="3" fill="#F6EFDF" stroke="#1F2A25" stroke-width="2"/>
   <text font-family="'Source Serif 4',Georgia,serif" font-style="italic" font-size="14.5" fill="#24302A">${(LORE[c.id]||[]).map((l,i)=>`<tspan x="22" y="${293+i*21}">${esc(l)}</tspan>`).join("")}</text>
   <text x="16" y="384" font-family="Oswald,sans-serif" font-size="10" letter-spacing="1" fill="${hl}">TJAP DUA KOI · ${String(no).padStart(2,"0")}/13</text>
