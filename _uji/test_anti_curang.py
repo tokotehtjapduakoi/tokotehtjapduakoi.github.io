@@ -40,7 +40,7 @@ def test_pemilik_tanpa_2_langkah_tidak_bisa_terima_serah(db, laci):
     sh = laci.buka(laci.a, 50000)["id"]
     laci.tutup(laci.a, 50000, True)
     ditolak(db, "select pos_shift_receive('dev1', 50000)", "verifikasi 2 langkah", {**laci.pemilik, "aal": "aal1"})
-    assert laci.terima(laci.b, 50000)["cocok"] is True  # kasir biasa tidak berubah
+    assert laci.terima(laci.b, 50000)["shift"]["cash_start"] == 50000  # kasir biasa tidak berubah
 
 
 def test_kasir_biasa_tetap_bisa_buka_toko(db, laci):

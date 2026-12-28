@@ -77,7 +77,7 @@ test("buka-jual-serah terima-terima", () => lingkungan(async ({ server, browser,
   await a.page.getByRole("button", { name: "Masuk" }).waitFor();
   await a.context.close();
 
-  // Budi: HP sendiri disetujui, menghitung buta, melihat selisih
+  // Budi: HP sendiri disetujui, menghitung buta, tidak diberi tahu selisihnya
   const b = await bukaHalaman(browser, server);
   await masukSetuju(b.page, b.buka, server, "budi@uji.id");
   await b.page.getByRole("heading", { name: "Terima laci dari Ocha" }).waitFor();
@@ -85,7 +85,8 @@ test("buka-jual-serah terima-terima", () => lingkungan(async ({ server, browser,
   assert.equal(await b.page.getByRole("button", { name: "Teh Tarik" }).count(), 0);
   await b.page.getByLabel("Uang di laci (Rp)").fill("125000");
   await b.page.getByRole("button", { name: "Terima laci" }).click();
-  await b.page.getByText("Ada selisih").waitFor();
+  await b.page.getByText("Hitunganmu Rp125.000 terkirim ke pemilik.").waitFor();
+  assert.equal(await b.page.getByText(/selisih|cocok|tidak sama/i).count(), 0, "kru tidak diberi tahu selisih laci");
   await b.page.getByRole("button", { name: "Mulai jual" }).click();
   await b.page.getByRole("button", { name: "Teh Tarik" }).waitFor();
   const baru = await sql.query("select cash_start, received_from is not null as dari from pos_shifts where closed_at is null");
