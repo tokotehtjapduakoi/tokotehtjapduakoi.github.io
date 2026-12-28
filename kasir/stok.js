@@ -67,13 +67,10 @@ async function ambilFoto(o){try{const x=await KasirFoto.ambil();const k=await Ka
 // Angka besar = hitungan yang dilihat di rak (bungkus, kaleng); gram kecil di bawahnya. "bungkus 80 g" cukup ditulis "bungkus".
 function besar(b){const isi=Number(b.buy_qty),dasar=`${esc(fmt(b.level))} ${esc(sat(b.unit))}`;if(!b.buy_unit||!(isi>1))return dasar;
   return `${esc((Number(b.level)/isi).toLocaleString("id-ID",{maximumFractionDigits:1}))} ${esc(b.buy_unit.replace(/\s+\d.*$/,""))}<span class="small muted">${dasar}</span>`}
-// Gambar barang dari namanya; nama yang belum dikenal memakai kardus.
-const BARANG=[[/konsentrat/,"konsentrat"],[/matcha/,"matcha"],[/hou?jicha/,"houjicha"],[/milo|coklat|cokelat/,"milo"],[/gula|sirup/,"gula"],[/evapor|krimer/,"evaporasi"],[/skm|kental/,"skm"],[/susu|milk/,"kotak-susu"],[/sedotan/,"sedotan"],[/seal|segel/,"seal"],[/\bes\b/,"es"],[/\b(cup|gelas)\b/,"cup"],[/\b(teh|tea)\b/,"teh"]];
-const gambarBarang=nama=>{const n=String(nama).toLowerCase(),x=BARANG.find(([r])=>r.test(n));return `<svg class="barang" aria-hidden="true" focusable="false"><use href="../assets/barang/stok.svg#${x?x[1]:"lain"}"/></svg>`};
 function keterangan(b){const l=lok(b.id);return [b.processed?"Bahan olahan":"",l&&l.etalase?"Etalase":"",b.in_recipe?"Dipakai di resep":"Belum dipakai di resep",b.last_count_at?`Dihitung ${tglJam(b.last_count_at)}`:"Belum pernah dihitung"].filter(Boolean).join(" · ")}
 function vSisa(){const L=aktif(),tipis=L.filter(b=>b.low),mati=bahanList().filter(b=>!b.active);
   const baris=b=>`<button type="button" class="stok-baris nota-baris${b.low?" tipis":""}" data-edit="${esc(b.id)}" aria-label="Atur ${esc(b.name)}">
-    ${gambarBarang(b.name)}<span class="nama">${esc(b.name)}${b.low?` <span class="lencana merah">menipis</span>`:""}</span>
+    ${A.gambarBarang(b.name)}<span class="nama">${esc(b.name)}${b.low?` <span class="lencana merah">menipis</span>`:""}</span>
     <b>${besar(b)}</b></button>${String(T.edit)===String(b.id)?vEdit(b):""}`;
   return `${tipis.length?`<section class="card peringatan" role="alert" id="stok-tipis"><h2>Stok menipis</h2>${tipis.map(b=>
       `<p class="warn">${esc(b.name)}: sisa ${esc(fmt(b.level))} ${esc(sat(b.unit))} (batas ${esc(fmt(b.min_qty))})</p>`).join("")}</section>`:""}
