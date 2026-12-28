@@ -3,6 +3,7 @@ import json
 
 import pytest
 
+from db import AKAR, Db
 from test_pos_shift import Laci, ditolak
 
 
@@ -103,3 +104,17 @@ def test_izin(db, laci):
     ditolak(db, "select pos_setoran_terima(999, 1)", "tidak ada", laci.pemilik)
     ditolak(db, "select pos_setoran_saya()", "Khusus kasir", db.user("tamu@x.id"))
     assert atur(db, laci, "null")["tinggal"] is None
+
+
+def test_pasang_dua_kali_dan_batal_tidak_mengganggu_tambalan_lain(db):
+    isi = "select prosrc from pg_proc where proname = 'pos_shift_close'"
+    pasang = (AKAR / "kasir" / "setoran-laci.sql").read_text(encoding="utf-8")
+    awal = db.sql(isi)[0][0]
+    assert "pos__lanjut" in awal and "laci_tinggal" in awal
+    Db._psql(db.nama, pasang)
+    assert db.sql(isi)[0][0] == awal
+    Db._psql(db.nama, (AKAR / "kasir" / "batal-setoran-laci.sql").read_text(encoding="utf-8"))
+    batal = db.sql(isi)[0][0]
+    assert "pos__lanjut" in batal and "laci_tinggal" not in batal
+    Db._psql(db.nama, pasang)
+    assert db.sql(isi)[0][0] == awal

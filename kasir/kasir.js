@@ -1189,6 +1189,8 @@ function lanjutKas(){const p=LANGKAH[K.mode].isi[K.langkah||0].kurang();if(p){K.
 function bindLangkahKas(){const kb=$("lk-kembali"),lj=$("lk-lanjut");if(kb)kb.onclick=()=>{if(!K.sibuk)keLangkahKas((K.langkah||0)-1)};if(lj)lj.onclick=lanjutKas;
   document.querySelectorAll("[data-lk]").forEach(b=>b.onclick=()=>{if(!K.sibuk)keLangkahKas(Number(b.dataset.lk))});
   const a=document.querySelector(".lk .lk-angka");if(a)a.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();if(lj)lj.click()}}}
+// Begitu isian diketik, teguran merah langkah itu hilang.
+document.addEventListener("input",e=>{const k=e.target.closest(".lk"),p=k&&k.querySelector(".err");if(p){K.pesan=HS.pesan="";p.textContent=""}});
 /* Pengingat absen pulang (Tahap 29, sakelar pengingat_pulang): kru yang masih tercatat masuk saat serah terima/tutup. */
 function vPengingatPulang(){if(!aturanKu().pengingat_pulang)return "";
   if(K.masih===undefined){K.masih=null;rpc("pos_absen_masih_masuk",{}).then(l=>{K.masih=l||[];render()},()=>{K.masih=[]})}

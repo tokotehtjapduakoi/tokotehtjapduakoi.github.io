@@ -36,8 +36,9 @@ async function jualTunai(page, foto, qty = 2) {
 async function fotoLaci(page, foto) {
   const [fc] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: /foto laci/ }).click()]);
   await fc.setFiles(foto);
-  await page.getByAltText("Pratinjau foto laci").waitFor();
+  await page.getByAltText("Foto yang kamu ambil").waitFor();
 }
+const lanjut = (page) => page.getByRole("button", { name: "Lanjut", exact: true }).click();
 const tab = (page, nama) => page.locator("#tab").getByRole("button", { name: nama, exact: true });
 
 test("buka-jual-serah terima-terima", () => lingkungan(async ({ server, browser, sql, foto }) => {
@@ -55,10 +56,16 @@ test("buka-jual-serah terima-terima", () => lingkungan(async ({ server, browser,
 
   // Kas: hitungan + foto wajib
   await tab(a.page, "Kas").click();
-  await a.page.getByRole("button", { name: "Serah terima ke kasir berikutnya" }).click();
+  await a.page.locator("#m-serah").click();
+  await lanjut(a.page);
+  await a.page.locator("#pesan", { hasText: "Ketik dulu uangnya" }).waitFor();
   await a.page.getByLabel("Uang di laci (Rp)").fill("130000");
-  assert.equal(await a.page.getByRole("button", { name: "Serahkan laci" }).isDisabled(), true, "foto laci wajib");
+  assert.equal(await a.page.locator("#pesan").innerText(), "", "teguran hilang begitu diisi");
+  await lanjut(a.page);
+  await a.page.getByRole("heading", { name: "Foto lacinya" }).waitFor();
+  assert.equal(await a.page.getByRole("button", { name: "Lanjut", exact: true }).count(), 0, "foto laci wajib");
   await fotoLaci(a.page, foto);
+  await lanjut(a.page);
   await a.page.getByRole("button", { name: "Serahkan laci" }).click();
   await a.page.getByRole("heading", { name: "Laci diserahkan" }).waitFor();
   assert.equal(await a.page.locator("#tab").isHidden(), true, "tab bawah hilang tanpa shift");
@@ -97,13 +104,20 @@ test("buka-jual-serah terima-terima", () => lingkungan(async ({ server, browser,
 
 test("tutup toko tanpa serah terima, lalu buka lagi", () => lingkungan(async ({ server, browser, sql, foto }) => {
   const { context, page, buka } = await bukaHalaman(browser, server);
+  await sql.query("update pos_settings set laci_tinggal = 60000 where id = 1"); // setoran laci: sisanya diserahkan
   await siapJual(page, buka, server);
   await tab(page, "Kas").click();
-  await page.getByRole("button", { name: "Tutup toko" }).click();
+  await page.locator("#m-tutup").click();
+  await lanjut(page); // beres-beres
   await page.getByLabel("Uang di laci (Rp)").fill("100000");
+  await lanjut(page);
   await fotoLaci(page, foto);
+  await lanjut(page);
   await page.getByRole("button", { name: "Tutup toko sekarang" }).click();
-  await page.getByRole("heading", { name: "Toko ditutup" }).waitFor();
+  await page.getByRole("heading", { name: "Serahkan uangnya ke pemilik" }).waitFor();
+  assert.match(await page.locator("#serah-uang").innerText(), /Rp60\.000[\s\S]*Rp40\.000/);
+  await page.reload(); // aplikasi tertutup sebelum uangnya diserahkan: jumlahnya muncul lagi
+  await page.getByRole("heading", { name: "Serahkan uangnya ke pemilik" }).waitFor();
   assert.deepEqual((await sql.query("select handover from pos_shifts")).rows, [{ handover: false }]);
   await page.getByRole("button", { name: "Buka toko lagi" }).click();
   await page.getByRole("heading", { name: "Buka toko" }).waitFor();
@@ -190,8 +204,8 @@ test("serah terima dan tutup toko ditahan selama ada nota belum terkirim", () =>
   await simpanItem(page, { payload: { id: "bukan-uuid" } });
   await tab(page, "Kas").click();
   await page.getByText("Masih ada 1 nota belum terkirim. Sambungkan internet dulu.").waitFor();
-  assert.equal(await page.getByRole("button", { name: "Tutup toko" }).isDisabled(), true);
-  assert.equal(await page.getByRole("button", { name: "Serah terima ke kasir berikutnya" }).isDisabled(), true);
+  assert.equal(await page.locator("#m-tutup").isDisabled(), true);
+  assert.equal(await page.locator("#m-serah").isDisabled(), true);
   // Kirim sekarang: antrean kosong (di sini: ditolak server) = tombol terbuka sendiri
   await page.getByRole("button", { name: "Kirim sekarang" }).click();
   await tungguHalaman(page, () => !document.querySelector("#m-tutup").disabled);
