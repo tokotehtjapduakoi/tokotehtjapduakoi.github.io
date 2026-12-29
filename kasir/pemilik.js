@@ -21,7 +21,7 @@ let P=P0();
 function K0(){return {st:null,memuat:false,galat:"",mode:null,jumlah:"",alasan:"",foto:null,fotoUrl:null,fotoPath:null,yakin:false,sibuk:false,pesan:"",hasil:null,pk:false,pkAlasan:"",pkYakin:false,pkSibuk:false,pkPesan:""}}
 const mfaOk=()=>!!(S.me&&S.me.mfa);
 const ini=()=>S.tab; // tab yang sedang tampil
-const segar=tab=>{if(S.screen==="jual"&&S.tab===tab)A.render()};
+const segar=tab=>{if(S.screen==="jual"&&S.tab===tab)A.render(true)};
 
 /* ---------- Verifikasi 2 langkah (TOTP) ---------- */
 async function muatMfa(){const m=P.mfa;if(m.tahap)return;m.tahap="memuat";
@@ -346,7 +346,7 @@ async function muatKaryawan(latar){if(KY.sibuk)return;KY.sibuk=true;KY.latar=lat
   KY.sibuk=false;
   // Penyegaran di latar tidak menggambar ulang selama ada kolom yang sedang diketik.
   const a=document.activeElement;if(latar===true&&a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.id!=="cari-apa")return;segar("atur")}
-async function muatRekapLibur(){try{KY.libur=await A.rpc("pos_leave_rekap",{p_bulan:KY.lbBulan+"-01"})}catch(e){A.toast(A.errMsg(e),"galat")}A.render()}
+async function muatRekapLibur(){try{KY.libur=await A.rpc("pos_leave_rekap",{p_bulan:KY.lbBulan+"-01"})}catch(e){A.toast(A.errMsg(e),"galat")}A.render(true)}
 const bulanTeks=b=>new Date(b+"-01T00:00:00Z").toLocaleDateString("id-ID",{month:"long",year:"numeric",timeZone:"UTC"});
 const geserBulan=(b,n)=>{const d=new Date(b+"-01T00:00:00Z");d.setUTCMonth(d.getUTCMonth()+n);return d.toISOString().slice(0,7)};
 // Rekap libur per kru (Tahap 22): terpakai dari jatah bulan itu, tanggal-tanggalnya. Ditolak tidak dihitung.
@@ -361,7 +361,7 @@ function vRekapLibur(){const L=KY.libur;if(!L)return "";const ini=hariIniWita().
     ${kru||`<p class="muted">Belum ada karyawan.</p>`}
     ${A.tanya(`Tanda ? = menunggu persetujuan.`,`Yang bertanda ? sudah ikut dihitung. ${L.maks?`Jatah umum ${esc(L.maks)} libur per orang per bulan`:"Jatah umum tanpa batas"}; sakit/darurat ${L.sakit_dihitung?"ikut":"tidak"} dihitung; sisa ${L.bawa_sisa?"dibawa ke bulan berikutnya":"hangus di akhir bulan"}. Ubah di Karyawan, bagian Aturan lembur, telat, bonus, dan jatah libur.`)}
     ${atur?`<details><summary>Jatah khusus per orang</summary><p class="small muted">Kosongkan untuk memakai jatah umum. Isi 0 untuk tanpa batas.</p>${atur}</details>`:""}</section>`}
-async function muatMinggu(){KY.mgSibuk=true;A.render();try{KY.minggu=await A.rpc("pos_schedule_week",{p_from:KY.mgDari})}catch(e){KY.galat=A.errMsg(e)}KY.mgSibuk=false;A.render()}
+async function muatMinggu(){KY.mgSibuk=true;A.render(true);try{KY.minggu=await A.rpc("pos_schedule_week",{p_from:KY.mgDari})}catch(e){KY.galat=A.errMsg(e)}KY.mgSibuk=false;A.render(true)}
 const jamTeks=h=>`${Number(h||0).toLocaleString("id-ID",{maximumFractionDigits:2})} jam`;
 const pct=(c,i)=>i?Math.round(c*100/i)+"%":"-";
 // Menit (dari 00:00) yang tidak tertutup jadwal kru di antara jam buka; jadwal lewat tengah malam dipotong di 24:00.
@@ -741,8 +741,8 @@ function bindKaryawan(){const ul=()=>muatKaryawan();
 /* ---------- Atur → Nota WA (Tahap 32): nota otomatis dari nomor WA toko (WhatsApp Cloud API resmi, berbayar per pesan) ---------- */
 // Sakelar + batas di server (pos_wa_atur, pemilik 2 langkah). Angka bulan ini dari pos_wa_laporan (tanpa nomor pelanggan).
 const WA={data:null,sibuk:false,galat:"",hasil:""};
-async function muatWa(){WA.sibuk=true;WA.galat="";A.render();
-  try{WA.data=await A.rpc("pos_wa_laporan",{})}catch(e){WA.galat=A.errMsg(e)}WA.sibuk=false;A.render()}
+async function muatWa(){WA.sibuk=true;WA.galat="";A.render(true);
+  try{WA.data=await A.rpc("pos_wa_laporan",{})}catch(e){WA.galat=A.errMsg(e)}WA.sibuk=false;A.render(true)}
 async function simpanWa(p,pesan){WA.sibuk=true;WA.galat="";WA.hasil="";A.render();
   try{WA.data=await A.rpc("pos_wa_atur",{p});WA.hasil=pesan}catch(e){WA.galat=A.errMsg(e)}WA.sibuk=false;A.render()}
 function vWaNota(){const d=WA.data;if(!d&&!WA.sibuk&&!WA.galat)setTimeout(muatWa,0);
@@ -832,7 +832,7 @@ const vKirimRingkasan=d=>vBelanja(d)+`<section class="card" id="lap-wa"><a class
   ${(d.low_stock||[]).length?`<p class="small warn">Stok menipis: ${esc(d.low_stock.map(x=>x.name).join(", "))}</p>`:""}</section>`;
 // Hitung stok mendadak: minta 3 bahan acak, kasir wajib hitung buta + foto dalam 5 menit; hasil 7 hari.
 const SPP={data:null,sibuk:false};
-async function muatSpot(){try{SPP.data=await A.rpc("pos_spot_list",{})}catch(e){A.toast(A.errMsg(e),"galat")}A.render()}
+async function muatSpot(){try{SPP.data=await A.rpc("pos_spot_list",{})}catch(e){A.toast(A.errMsg(e),"galat")}A.render(true)}
 function vSpotPemilik(){const L=SPP.data;
   return `<section class="card" id="lap-spot"><h3>Hitung stok mendadak</h3>${A.tanya(``,`HP kasir yang memegang shift diminta menghitung 3 bahan acak dan memfoto rak dalam 5 menit, tanpa melihat angka seharusnya.`)}
   <div class="aksi2"><button type="button" class="btn" id="spot-minta"${SPP.sibuk?" disabled":""}>Minta hitung sekarang</button><button type="button" class="btn ghost" id="foto-minta"${SPP.sibuk?" disabled":""}>Minta foto laci</button></div>
@@ -841,7 +841,7 @@ function vSpotPemilik(){const L=SPP.data;
     ${(c.results||[]).length?"":`<div class="small">${(c.names||[]).length?"":"Foto laci & caravan"}${c.photo_path?" · foto terkirim":""}</div>`}${(c.results||[]).map(x=>baris(`${esc(x.name)} <span class="small muted">hitung ${esc(x.counted)} / seharusnya ${esc(x.expected)} ${esc(x.unit)}</span>`,`${Number(x.selisih)<0?"−":"+"}${esc(Math.abs(Number(x.selisih)))} ${esc(x.unit)}${x.value?` (${rp(x.value)})`:""}`)).join("")||`<div class="small muted">${esc((c.names||[]).join(", "))}</div>`}</div>`).join(""):`<p class="muted">Belum ada.</p>`:""}</section>`}
 // Kedaluwarsa bahan (<= 3 hari) + mode libur toko.
 const KD={data:null,muat:false};
-async function muatKd(){if(KD.muat)return;KD.muat=true;try{KD.data=await A.rpc("pos_expiry_status",{})}catch(e){KD.data={gagal:true}}KD.muat=false;A.render()}
+async function muatKd(){if(KD.muat)return;KD.muat=true;try{KD.data=await A.rpc("pos_expiry_status",{})}catch(e){KD.data={gagal:true}}KD.muat=false;A.render(true)}
 function bindLibur(){const lb=$("libur-simpan");if(lb)lb.onclick=async()=>{const t=$("libur-tgl").value;
     try{await A.rpc("pos_holiday_set",{p_until:t||null});A.toast(t?`Toko libur sampai ${t}.`:"Mode libur dimatikan.");KD.data=null;muatKd()}catch(e){A.toast(A.errMsg(e),"galat")}}}
 function vKedaluwarsa(){const k=KD.data;if(!k){setTimeout(muatKd,0);return ""}if(k.gagal)return "";
@@ -1214,7 +1214,7 @@ async function hapusUji(){HU.sibuk=true;A.render();
   HU.n=null;HU.sibuk=false;A.render()}
 // Riwayat masuk 14 hari (sekali per akun per HP per hari).
 const LG={data:null,galat:""};
-async function muatLogin(){try{LG.data=await A.rpc("pos_login_log",{})}catch(e){LG.galat=A.errMsg(e)}A.render()}
+async function muatLogin(){try{LG.data=await A.rpc("pos_login_log",{})}catch(e){LG.galat=A.errMsg(e)}A.render(true)}
 const vLogin=()=>`<section class="card" id="log-masuk"><h3>14 hari terakhir</h3>${LG.galat?`<p class="err">${esc(LG.galat)}</p>`:""}
   ${!LG.data?`<button type="button" class="btn sm ghost" id="lg-muat">Lihat</button>`:LG.data.length?LG.data.map(x=>baris(`${esc(x.name||"-")}<div class="small muted">${esc(x.device)}</div>`,esc(A.waktuHP(x.at)))).join(""):`<p class="muted">Belum ada.</p>`}</section>`;
 /* Staf (Tahap 14): yang perlu dibereskan, undang karyawan baru dengan kode 8 angka, keluarkan karyawan.

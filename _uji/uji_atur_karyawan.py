@@ -31,11 +31,11 @@ const jawab={pos_me:()=>({role:"pemilik",name:"Pemilik Uji",device:"approved",mf
  pos_staff_invite_create:p=>{undangan.push({name:p.p_name,expires_at:lalu(-1440)});return {code:"12345678",name:p.p_name,expires_at:lalu(-1440)}},pos_staff_remove:()=>({name:"Bima",shifts:0,devices:1}),
  pos_leave_list:()=>KOSONG?[]:[{id:1,name:"Bima",day:H(6),kind:"libur",status:"menunggu"}],pos_cash_status:()=>({target:{shift_id:1,open:true,cashier:"Sari",expected:350000},moves:[],auto_close_hour:null,daily_target:null,drawer_limit:null,open_from:15,open_to:23}),pos_aturan_tutup:p=>{if(p&&p.p)Object.assign(atur,p.p);return {...atur}},
  pos_wa_laporan:()=>({aktif:false,batas_harian:100,batas_bulan:50000,terkirim:0,sampai:0,gagal:0,antre:0,biaya:0,biaya_per_pesan:357}),pos_expiry_status:()=>({soon:[],ingredients:[],closed_until:null}),pos_login_log:()=>[{name:"Sari",device:"iPad karavan",at:lalu(60)}],pos_weekly_report:()=>[],
- pos_void_pending:()=>[],pos_held_list:()=>[],pos_cash_expense_pending:()=>[],pos_overtime_pending:()=>[],pos_waste_request_list:()=>[],pos_absen_koreksi_list:()=>({menunggu:[]}),pos_preorder_list:()=>[],pos_queue:()=>[],pos_stok_buka_list:()=>({sudah:true,items:[]}),booth_qris_list:()=>[],booth_print_list:()=>[],pos_malam_ini:()=>({}),pos_stok_untuk_kasir:()=>({low_stock:[],recipes:{}})};
+ pos_setoran:()=>({tinggal:null,kurang:0,menunggu:[]}),pos_void_pending:()=>[],pos_held_list:()=>[],pos_cash_expense_pending:()=>[],pos_overtime_pending:()=>[],pos_waste_request_list:()=>[],pos_absen_koreksi_list:()=>({menunggu:[]}),pos_preorder_list:()=>[],pos_queue:()=>[],pos_stok_buka_list:()=>({sudah:true,items:[]}),booth_qris_list:()=>[],booth_print_list:()=>[],pos_malam_ini:()=>({}),pos_stok_untuk_kasir:()=>({low_stock:[],recipes:{}})};
 const C={items:["Teh Tarik","Kopi Tarik","Sepasang","Milo","Lemon Tea","Matcha","Thai Tea"].map((n,i)=>({id:i+1,name:n,category:"Minuman",active:i!==3,has_options:false,variants:[{id:i*2+11,name:"SIZE M",price:15000,active:true},{id:i*2+12,name:"SIZE L",price:18000,active:true}]})),methods:[{id:1,name:"Tunai",kind:"tunai",active:true},{id:2,name:"QRIS",kind:"qris",active:true}],options:[],discounts:[],popular:[],sold_out:[]};
 const sesi={user:{id:"u1",email:"bos@uji.id"},access_token:"x"};
 window.supabase={createClient:()=>({auth:{onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}},getSession:async()=>({data:{session:sesi}}),getUser:async()=>({data:{user:sesi.user}}),mfa:{getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:"aal2",nextLevel:"aal2"}}),listFactors:async()=>({data:{totp:[]}})}},
-rpc:async(f,p)=>{window.__rpc.push([f,p]);if(!jawab[f]){(window.__tak=window.__tak||new Set()).add(f);return {data:null,error:null}}return {data:structuredClone(jawab[f](p||{})),error:null}},storage:{from:()=>({upload:async()=>({data:{},error:null}),createSignedUrl:async()=>({data:null,error:null})})},channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}})};
+rpc:async(f,p)=>{window.__rpc.push([f,p]);if((window.__tahan||{})[f])await new Promise(ok=>((window.__antre=window.__antre||{})[f]=window.__antre[f]||[]).push(ok));if(!jawab[f]){(window.__tak=window.__tak||new Set()).add(f);return {data:null,error:null}}return {data:structuredClone(jawab[f](p||{})),error:null}},storage:{from:()=>({upload:async()=>({data:{},error:null}),createSignedUrl:async()=>({data:null,error:null})})},channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}})};
 """
 def buka(b,lebar=390,tinggi=844,tema="dark",panjang=False,kosong=False,skala=1):
     cx=b.new_context(viewport={"width":lebar,"height":tinggi},device_scale_factor=skala,color_scheme=tema,service_workers="block",has_touch=lebar<760,locale="id-ID",timezone_id="Asia/Makassar")
@@ -111,6 +111,34 @@ def toko(b):
     seksi(g, "gaji"); g.locator("#gj-bonus").click(); g.wait_for_timeout(300); cek(g.locator("#sdm-bonus_on").is_visible(), "Atur bonus omzet membuka aturannya"); balik(g); cek(judul(g) == "gaji", "Kembali dari bonus: ke Gaji")
     cek(not g.galat, f"tanpa galat JavaScript {g.galat[:2]}"); g.context.close()
 
+def lambat(b):
+    # Muatan latar tiba SESUDAH pemilik mengetik: ketikan tidak boleh kembali ke angka lama.
+    g = buka(b, tema="light")
+    def tahan(*f): g.evaluate("f=>{window.__tahan=Object.fromEntries(f.map(x=>[x,true]))}", list(f))
+    def lepas(f):
+        tunggu(g, f"((window.__antre||{{}}).{f}||[]).length>0")
+        g.evaluate("f=>{delete window.__tahan[f];window.__antre[f].splice(0).forEach(x=>x())}", f); g.wait_for_timeout(250)
+    def uji(nama, sec, rpcs, isian, lepas2=None):
+        tahan(*rpcs); seksi(g, sec)
+        for i, v in isian.items(): g.locator("#" + i).wait_for(); g.fill("#" + i, v)
+        for f in rpcs: lepas(f)
+        dapat = {i: g.locator("#" + i).input_value() for i in isian}
+        cek(dapat == isian, f"{nama}: ketikan bertahan saat muatan latar tiba {dapat if dapat != isian else ''}")
+    uji("jam", "jam", ["pos_aturan_tutup"], {"oto-buka": "14", "oto-pt": "25"})
+    g.locator("#oto-simpan").click(); tunggu(g, "window.__rpc.some(x=>x[0]==='pos_settings_save')")
+    cek(rpc(g, "pos_settings_save")[0] == {"p": {"open_from": 14, "open_to": 23}}, "jam yang tersimpan = jam yang diketik"); g.wait_for_timeout(300)
+    cek(g.locator("#oto-buka").input_value() == "15", "sesudah disimpan, isian mengikuti jawaban server"); balik(g)
+    uji("laci", "laci", ["pos_cash_status"], {"oto-target": "900000", "oto-batas": "750000", "oto-tm": "45", "tinggal-isi": "300.000"})
+    g.locator("#tinggal-simpan").click(); tunggu(g, "window.__rpc.some(x=>x[0]==='pos_setoran_atur')"); g.wait_for_timeout(300)
+    cek(g.locator("#oto-batas").input_value() == "750000", "laci: menyimpan satu kartu tidak menghapus ketikan di kartu lain"); balik(g)
+    seksi(g, "menu"); g.locator("#hrg-11").wait_for(state="attached"); g.evaluate("document.querySelectorAll('#app details').forEach(d=>d.open=true)")
+    g.fill("#hrg-11", "17000"); g.fill("#im-nama", "Es Uji"); g.locator("#im-tambah").click(); tunggu(g, "window.__rpc.some(x=>x[0]==='pos_item_save')"); g.wait_for_timeout(400)
+    cek(g.locator("#im-nama").input_value() == "", "menu baru: isian kosong lagi sesudah tersimpan")
+    cek(g.locator("#hrg-11").input_value() == "17000", "harga yang sedang diketik tidak hilang saat menu lain disimpan"); balik(g)
+    g.fill("#cari-apa", "ubah upah"); g.locator("#atur-isi .at-br").first.click(); g.locator('[data-orang="u-bima"]').click()
+    g.fill("#up-u-bima", "12000"); g.evaluate("KasirApp.render(true)"); cek(g.locator("#up-u-bima").input_value() == "12000", "upah: ketikan bertahan saat digambar ulang")
+    cek(not g.galat, f"tanpa galat JavaScript {g.galat[:2]}"); g.context.close()
+
 def sempit(b):
     for l, tema, pj, ks in [(320, "light", True, False), (390, "dark", False, True), (1180, "light", False, False)]:
         g = buka(b, l, 800, tema, pj, ks); jelek = [] if lebar(g) else ["atur"]
@@ -129,7 +157,7 @@ ganda = {f.name: [k for k, v in collections.Counter(re.findall(r"^(?:async )?fun
 cek(not any(ganda.values()), f"tidak ada fungsi bernama sama di satu berkas {({k: v for k, v in ganda.items() if v})}")
 with sync_playwright() as p:
     b = p.chromium.launch(channel="msedge")
-    for f in (utama, toko, sempit):
+    for f in (utama, toko, lambat, sempit):
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f(b)
     b.close()
 sys.exit(1 if gagal else 0)
