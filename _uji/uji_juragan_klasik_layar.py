@@ -69,7 +69,7 @@ def main(br, lebar, tinggi, skema, tenang, lawan, level, nama):
             pg.click("#jk-ubin button >> nth=1"); pg.wait_for_selector("dialog[open]"); pg.wait_for_timeout(400); ukur(pg, f"{nama} keterangan petak"); tutup_dialog(pg)
             pg.click(".jk-kursi >> nth=1"); pg.wait_for_selector("dialog[open]"); tutup_dialog(pg)
             pg.click("#jk-peta"); pg.wait_for_timeout(200)
-            cek(pg.locator(".jk-papan.jk-dekat").count() == 0 and pg.locator("#jk-gambar text").count() == 0 and pg.locator("#jk-kunci li").count() == 8, f"{nama}: pindah ke seluruh papan, 40 petak tanpa tulisan + kunci 8 warna")
+            cek(pg.locator(".jk-papan.jk-dekat").count() == 0 and pg.locator("#jk-ubin button").count() == 40 and pg.locator("#jk-gambar .jk-ket-petak").count() == 1, f"{nama}: pindah ke seluruh papan, 40 petak bisa diketuk + kartu petak tujuan")
             ukur(pg, f"{nama} seluruh papan")
             if POTRET: pg.screenshot(path=str(POTRET / f"main-seluruh-{lebar}.png"))
             pg.click("#jk-tampil"); pg.wait_for_timeout(200); cek(pg.locator(".jk-papan.jk-dekat").count() == 1, f"{nama}: kembali ke tampilan mendekat")

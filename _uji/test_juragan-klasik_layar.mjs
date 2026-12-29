@@ -6,8 +6,8 @@ import vm from "node:vm";
 import { readFileSync } from "node:fs";
 const baca = (f) => readFileSync(new URL("../kolam/juragan-mahakam/" + f, import.meta.url), "utf8");
 const win = { document: { body: { insertAdjacentHTML() {} } } }; win.window = win; vm.createContext(win);
-for (const f of ["inti-klasik.js", "gambar.js", "gambar-klasik.js"]) vm.runInContext(baca(f), win, { filename: f });
-const K = win.JuraganKlasik, G = win.JuraganGambarKlasik;
+for (const f of ["inti.js", "inti-klasik.js", "gambar.js", "tempat.js", "gambar-klasik.js", "papan-kotak.js"]) vm.runInContext(baca(f), win, { filename: f });
+const K = win.JuraganKlasik, G = win.JuraganGambarKlasik, PK = win.JuraganPapanKotak, TP = win.JuraganTempat, I = win.JuraganInti;
 // keadaan contoh: permainan sungguhan yang dijalankan komputer beberapa puluh langkah
 function contoh(n, langkah) { let s = K.mulai(7, n, "putaran"); for (let i = 0; i < langkah && !s.tamat; i++) s = K.jalankan(s, K.pikir(s, "sedang")).s; return s; }
 const huruf = (svg) => [...svg.matchAll(/<text[^>]*font-size="([\d.]+)"/g)].map((m) => +m[1]);
@@ -31,24 +31,42 @@ test("pita bawah petak menyebut akibatnya: beli, sewa, milikmu, bayar, kartu", (
   assert.equal(G.ketPetak(s, punyaLawan, o), "Sewa " + K.sewa(s, punyaLawan, 7)); assert.equal(G.ketPetak(s, 4, o), "Bayar 20"); assert.equal(G.ketPetak(s, 2, o), "Kartu"); assert.equal(G.ketPetak(s, 0, o), "Upah 40");
 });
 
-test("seluruh papan tanpa tulisan; dermaga berjangkar, bukan barang; karavan krem beratap marun", () => {
-  const s = contoh(4, 200), semua = G.seluruh(s, { W: 299, tuju: { 5: 2 }, dadu: [1, 1], fokus: 1 });
-  assert.doesNotMatch(semua, /<text|NaN|undefined/);
-  const dekat = G.dekat(s, { W: 380, tinggi: 240, pos: 1, n: 6, tuju: {}, dadu: null, fokus: 0, aku: 0 });
-  assert.ok(dekat.includes("Dermaga") && dekat.includes('href="#jm-dermaga"')); assert.doesNotMatch(dekat + semua, /#jm-(teh|kain|gula)"/);
+test("tiap petak kedua papan punya gambar tempatnya sendiri", () => {
+  for (const p of [...K.PETAK, ...I.TEMPAT]) assert.ok(TP.gambar(p.nama, 0, 0, 40, 40).includes("<path"), p.nama + " bergambar");
+  const usaha = [...K.PETAK.filter((p) => p.jenis === "lapak"), ...I.TEMPAT.filter((p) => p.jenis === "usaha")].map((p) => p.nama), beda = new Set(usaha);
+  assert.equal(new Set([...beda].map((n) => TP.gambar(n, 0, 0, 40, 40))).size, beda.size, "tidak ada dua tempat bergambar sama");
+});
+
+test("seluruh papan Klasik: rumah berdiri begitu petak dibeli, kartu petak dan kartu rumah baru, huruf minimal 14", () => {
+  const s = contoh(4, 200), nama = (p) => ["Kamu", "Teko", "<b>", "Lampion"][p], milik = s.milik.filter(Boolean).length, rumah = (v) => (v.match(/class="jd-benda/g) || []).length;
+  for (const W of [299, 377, 700]) {
+    const v = PK.klasik(s, { W, tuju: {}, fokus: 1, nama }); assert.doesNotMatch(v, /NaN|undefined/); assert.equal(rumah(v), milik, "satu rumah tiap petak berpemilik");
+    const k = PK.klasik(s, { W, tuju: { 5: 2 }, fokus: 1, nama }); assert.ok(k.includes("jk-ket-petak") && k.includes("Dermaga Melak")); assert.ok(Math.min(...huruf(k)) >= 14);
+  }
+  const t = s.milik.findIndex((m) => m && m.p === 2), v = PK.klasik(s, { W: 377, baru: t, fokus: 2, nama });
+  assert.ok(v.includes("jk-baru") && v.includes(K.PETAK[t].nama)); assert.ok(!v.includes("<b>") && v.includes("&#60;b&#62;"), "nama pemain tidak menjadi HTML");
   const sumber = baca("gambar-klasik.js"), karavan = sumber.slice(sumber.indexOf("function karavan"), sumber.indexOf("function bianglala"));
-  assert.match(karavan, /bd = "#FFF3D6"/); assert.match(karavan, /"#7A1F2B"/);
+  assert.match(karavan, /bd = "#6E1C26"/, "karavan marun, sama dengan yang asli");
+});
+
+test("papan kotak Cepat: rumah, harga, dan bidak sepetak tidak bertumpuk di tiap ukuran", () => {
+  let s = I.mulai(7, 4, 6); for (let i = 0; i < 160 && !s.tamat; i++) s = I.jalankan(s, I.pikir(s, "sedang")).s;
+  for (const W of [280, 330, 377, 700]) {
+    PK.ukur(W); const v = PK.gambar("kotak", s, { tuju: { 3: 4 }, nama: String }); assert.doesNotMatch(v, /NaN|undefined/); assert.ok(Math.min(...huruf(v)) >= 14);
+    assert.equal((v.match(/class="jd-benda/g) || []).length, s.lapak.filter(Boolean).length); assert.equal((v.match(/class="jd-harga"/g) || []).length, 12);
+    for (let t = 0; t < 24; t++) { const a = [0, 1, 2, 3].map((p) => PK.tempatBidak([t, t, t, t], p)); for (let i = 1; i < 4; i++) assert.ok(Math.hypot(a[i][0] - a[i - 1][0], a[i][1] - a[i - 1][1]) > 8, `bidak terpisah di petak ${t}, lebar ${W}`); }
+  }
 });
 
 test("terpasang di halaman: Cepat tetap bawaan, simpanan Klasik di kunci sendiri, berkas baru bersih", () => {
   const h = baca("index.html"), cepat = baca("juragan.js"), klasik = baca("klasik.js");
-  const urut = ["inti.js", "gambar.js", "inti-klasik.js", "gambar-klasik.js", "klasik.js", "juragan.js"].map((f) => h.indexOf('src="' + f + "?v="));
+  const urut = ["inti.js", "gambar.js", "inti-klasik.js", "tempat.js", "gambar-klasik.js", "papan-kotak.js", "klasik.js", "juragan.js"].map((f) => h.indexOf('src="' + f + "?v="));
   assert.ok(urut.every((x, i) => x > 0 && (!i || x > urut[i - 1])), "urutan skrip"); assert.match(h, /klasik\.css\?v=\d/);
   assert.match(cepat, /versi: a\.versi === "klasik" \? "klasik" : "cepat"/);
   assert.match(klasik, /K_SIMPAN = "jm-klasik-simpan"/); assert.match(cepat, /K_SIMPAN = "jm-simpan"/);
   // satu permainan baru = satu jatah dengan id game yang sama; mode sampai bangkrut tidak ditawarkan
   assert.match(klasik, /R\.gerbang\(ID\)/); assert.match(klasik, /ID = "juragan-mahakam"/); assert.doesNotMatch(klasik, /I\.mulai\([^)]*"bangkrut"/);
-  for (const f of ["klasik.js", "klasik.css", "gambar-klasik.js"]) {
+  for (const f of ["klasik.js", "klasik.css", "gambar-klasik.js", "tempat.js", "papan-kotak.js"]) {
     const isi = baca(f);
     assert.doesNotMatch(isi, /monopol|penjara|dana umum|kesempatan|parkir bebas|hotel/i, f);
     assert.doesNotMatch(isi, /[\u2014\u2013]|\p{Extended_Pictographic}/u, f + ": tanpa tanda pisah panjang dan emoji");

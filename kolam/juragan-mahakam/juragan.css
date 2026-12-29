@@ -348,6 +348,23 @@ html:not(.gm-ringan) .gm-ef-pendar .jm-kursi.jm-aktif{animation:gm-ef-pendar 1s 
 .jm-2d .jm-perahu svg{transform-origin:50% 79%}
 .jm-2d .jm-perahu.jm-aktif svg{scale:1.1;animation-name:jm-angguk}
 @keyframes jm-angguk{from{transform:none}to{transform:translateY(-1.5px)}}
+/* papan kotak (papan-kotak.js): dermaga, kabar, dan sudut ikut bergambar; angka langkah di tepi dalam petak */
+.jm-papan.jm-2d-kotak{background:none;border-radius:8px;overflow:visible}
+.jm-2d-kotak .jm-henti::after{content:none}
+.jm-2d-kotak .jm-tuju{box-shadow:none}
+.jm-2d-kotak .jm-angka,.jm-2d-kotak .jm-sudut .jm-angka{inset:auto;left:50%;top:50%;margin:0;width:28px;height:28px;font-size:19px;border-width:2px;translate:-50% -50%}
+.jm-2d-kotak .jm-s0 .jm-angka{left:12px;top:-6px}
+.jm-2d-kotak .jm-s2 .jm-angka{left:12px;top:100%}
+.jm-2d-kotak .jm-s1 .jm-angka{left:calc(100% + 7px);top:10px}
+.jm-2d-kotak .jm-s3 .jm-angka{left:-7px;top:10px}
+.jm-2d-kotak .jm-sudut.jm-s1 .jm-angka{left:100%;top:-6px}
+.jm-2d-kotak .jm-sudut.jm-s3 .jm-angka{left:0;top:100%}
+.jm-2d-kotak .jm-perahu{transition:opacity .2s}
+.jm-2d-kotak:has(.jk-baru) .jm-perahu{opacity:0}
+.jk-baru{animation:jk-baru .3s var(--gm-keluar)}
+@keyframes jk-baru{0%{opacity:0;transform:translateY(8px)}}
+.gm-ringan .jk-baru{animation:none}
+@media (prefers-reduced-motion:reduce){.jk-baru{animation:none}}
 .jd-benda{transform-box:fill-box;transform-origin:50% 100%}
 .jd-berdiri{animation:jd-berdiri .55s var(--gm-keluar)}
 @keyframes jd-berdiri{0%{transform:scale(.2,.05)}45%{transform:scale(.9,1.25)}70%{transform:scale(1.1,.92)}100%{transform:none}}

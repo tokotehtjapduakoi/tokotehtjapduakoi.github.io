@@ -8,7 +8,7 @@
    Uji: node --test _uji/test_juragan-klasik_layar.mjs dan python _uji/uji_juragan_klasik_layar.py */
 (function () {
   "use strict";
-  var R = window.GameRangka, I = window.JuraganKlasik, A = window.JuraganGambar, GK = window.JuraganGambarKlasik, L = I.L, C = I.CONFIG, app = document.getElementById("app"), ikon = A.ikon, el = R.el;
+  var R = window.GameRangka, I = window.JuraganKlasik, A = window.JuraganGambar, GK = window.JuraganGambarKlasik, PK = window.JuraganPapanKotak, baru = null, L = I.L, C = I.CONFIG, app = document.getElementById("app"), ikon = A.ikon, el = R.el;
   var ID = "juragan-mahakam", JUDUL = 'Juragan Mahakam <span class="jk-cap">Klasik</span>', K_SIMPAN = "jm-klasik-simpan", K_REKOR = "jm-klasik-rekor", K_ATUR = "jm-klasik-atur", K_TUTOR = "jm-klasik-tutor", ID_RUANG = "juragan-klasik";
   var LEVEL = { mudah: "Mudah", sedang: "Sedang", sulit: "Sulit" }, NAMA = ["Daun", "Teko", "Cangkir", "Lampion"], KE = ["tanah", "gerobak", "kedai", "kedai besar"];
   var SERU_JALAN = { arus: "Hanyut!", angin: "Layar terkembang!", pulang: "Pulang ke hulu!", antar: "Antar pesanan!", mundur: "Salah antar!" };
@@ -71,7 +71,7 @@
       '<button type="button" class="btn ghost sm" data-kl="cara">Cara main</button><button type="button" class="btn ghost sm" data-kl="aturan">Aturan singkat</button>' +
       '<p class="small muted">Main gratis, tanpa taruhan. Keping hanya untuk bermain, tidak bisa ditukar apa pun.</p>';
   }
-  function tutup() { view = ""; sesi++; sibuk = false; G = T = null; D = J = null; tutupKartu = null; }
+  function tutup() { view = ""; baru = null; sesi++; sibuk = false; G = T = null; D = J = null; tutupKartu = null; }
   function keLobi() { tutup(); if (api.kembali) api.kembali(); }
   // 1 permainan baru = 1 jatah main (Lanjutkan tidak memakai jatah)
   function mainBaru(level, n, panjang) { R.gerbang(ID).then(function (boleh) { if (!boleh) return; G = { s: I.mulai(benihBaru(), n, "putaran", panjang), level: level }; simpan(); bukaMain(); }); }
@@ -93,7 +93,6 @@
       '<div class="jk-orang">' + s.pemain.map(function (_, p) { return '<button type="button" class="jk-kursi jm-p' + p + '" data-kl-p="' + p + '"><b>' + nama(p) + "</b>" + (jauh() ? '<span class="jm-sg"></span>' : "") + '<i class="jk-t">' + GK.tokoh(p) + '</i><strong></strong><small></small></button>'; }).join("") + "</div>" +
       '<div class="jk-papan" id="jk-papan"><div class="jk-gambar" id="jk-gambar"></div><div class="jk-ubin" id="jk-ubin"></div><button type="button" class="jk-peta" id="jk-peta" data-kl="tampil"><span>Seluruh papan</span></button>' +
       '<p class="jk-seru" id="jk-seru" aria-hidden="true"></p><div class="jk-kartu" id="jk-kartu" role="group" aria-label="Kartu"></div></div>' +
-      '<ul class="jk-kunci" id="jk-kunci" aria-label="Warna kelompok lapak">' + I.KELOMPOK.map(function (k, i) { return '<li><i style="background:' + GK.WARNA[i] + '"></i>' + k + "</li>"; }).join("") + "</ul>" +
       // kabar online (sinyal, tuan rumah, kursi dijalankan komputer) tepat di atas panel giliran, supaya terlihat tanpa menggulir
       (jauh() ? '<div class="jm-berita jk-berita" id="jk-berita" role="status" hidden><span></span><button type="button" class="btn sm" data-kl="sini" hidden>Aku kembali</button></div>' : "") +
       '<section class="jm-panel" id="jk-panel" tabindex="-1" aria-label="Giliran"></section><ol class="jm-riwayat jk-riwayat" id="jk-riwayat" aria-label="Tiga kejadian terakhir"></ol>' +
@@ -119,16 +118,16 @@
   function gambar() {
     if (!elGambar || !T) return;
     var w = elGambar.clientWidth, dekat = tampil === "dekat", tuju = tujuan(), n = w >= 366 ? 6 : 5, tinggi = Math.max(96, Math.min(240, window.innerHeight - 600)), pos = T.pemain[fokus].pos, peta = id("jk-peta"), ps = tinggi >= 190 ? .256 : .2;
-    elGambar.innerHTML = dekat ? GK.dekat(T, { W: w, tinggi: tinggi, pos: pos, n: n, tuju: tuju, dadu: daduTampak, fokus: fokus, aku: mata() }) : GK.seluruh(T, { W: w, tuju: tuju, dadu: daduTampak, fokus: fokus });
+    elGambar.innerHTML = dekat ? GK.dekat(T, { W: w, tinggi: tinggi, pos: pos, n: n, tuju: tuju, dadu: daduTampak, fokus: fokus, aku: mata(), baru: baru }) : PK.klasik(T, { W: w, tuju: tuju, fokus: fokus, baru: baru, nama: nama });
     // tulisan yang lebih lebar dari petaknya dirapatkan, bukan dikecilkan
     elGambar.querySelectorAll("text[data-muat]").forEach(function (t) { var m = +t.getAttribute("data-muat"); if (t.getComputedTextLength() > m) { t.setAttribute("textLength", m); t.setAttribute("lengthAdjust", "spacingAndGlyphs"); } });
     app.querySelector(".jk-papan").classList.toggle("jk-dekat", dekat);
     peta.style.width = Math.round(362 * ps + 12) + "px"; peta.style.height = Math.round(334 * ps + 12 + (tinggi >= 190 ? 22 : 0)) + "px"; peta.classList.toggle("jk-tanpa-teks", tinggi < 190);
     peta.setAttribute("aria-label", "Lihat seluruh papan"); peta.tabIndex = dekat ? 0 : -1;
-    id("jk-tampil").textContent = dekat ? "Seluruh papan" : "Lihat dekat"; id("jk-kunci").hidden = dekat;
+    id("jk-tampil").textContent = dekat ? "Seluruh papan" : "Lihat dekat";
     // tombol tembus pandang di atas tiap petak besar: ketuk untuk keterangan sewa
-    var urut = dekat ? GK.jendela(pos, n) : [], sidik = urut.join();
-    if (elUbin.dataset.sidik !== sidik) { elUbin.dataset.sidik = sidik; elUbin.innerHTML = urut.map(function (t) { return '<button type="button" data-kl-t="' + t + '"></button>'; }).join(""); }
+    var urut = dekat ? GK.jendela(pos, n) : I.PETAK.map(function (_, t) { return t; }), sidik = urut.join() + "-" + w;
+    if (elUbin.dataset.sidik !== sidik) { elUbin.dataset.sidik = sidik; elUbin.innerHTML = urut.map(function (t) { var k = dekat ? null : PK.kotakKlasik(w, t); return '<button type="button" data-kl-t="' + t + '"' + (k ? ' style="left:' + k[0].toFixed(2) + "%;top:" + k[1].toFixed(2) + "%;width:" + k[2].toFixed(2) + "%;height:" + k[3].toFixed(2) + '%"' : "") + "></button>"; }).join(""); }
     [].forEach.call(elUbin.children, function (b, k) { b.setAttribute("aria-label", tempat(urut[k]) + ", " + GK.ketPetak(T, urut[k], { aku: mata() }).toLowerCase() + ". Buka keterangan"); });
   }
   function segarOrang() {
@@ -265,6 +264,12 @@
     });
   }
 
+  // baru dibeli atau naik: rumahnya melompat berdiri. Di seluruh papan kartunya muncul di tengah, jadi tulisan seru tidak dipakai
+  function tunjukBaru(t, teks, besar) {
+    var tanda = sesi, dekat = tampil === "dekat"; baru = t; gambar(); if (dekat) seru(teks, besar); R.Bunyi.bagus();
+    return jeda(dekat ? 1000 : 1500).then(function () { if (tanda !== sesi) return; baru = null; gambar(); });
+  }
+
   /* ---------- memutar kejadian ---------- */
   function mainkan(e) {
     var p = e.p, tk = teksEv(e), m; if (tk) { catatRiwayat(p, tk); R.umumkan(tk); }
@@ -272,8 +277,8 @@
       case "dadu": return gulirDadu(e.dadu);
       case "jalan": if (SERU_JALAN[e.sebab]) seru(SERU_JALAN[e.sebab]); return melangkah(p, e.dari, e.ke, e.maju).then(function () { return jeda(160); });
       case "upah": geser(p, e.jml); seru("Upah " + e.jml + "!"); R.Bunyi.bagus(); return jeda(500);
-      case "beli": T.milik[e.t] = { p: p, t: 0, g: false }; geser(p, -e.jml); gambar(); seru("Lapak baru!"); R.Bunyi.bagus(); return jeda(1000);
-      case "naik": m = T.milik[e.t]; if (m) m.t = e.tingkat; if (!e.gratis) geser(p, -I.biayaBangun(e.t)); gambar(); seru(e.tingkat === 3 ? "Kedai besar!" : "Jadi " + KE[e.tingkat] + "!", e.tingkat === 3); R.Bunyi.bagus(); return jeda(1000);
+      case "beli": T.milik[e.t] = { p: p, t: 0, g: false }; geser(p, -e.jml); return tunjukBaru(e.t, "Rumah baru!");
+      case "naik": m = T.milik[e.t]; if (m) m.t = e.tingkat; if (!e.gratis) geser(p, -I.biayaBangun(e.t)); return tunjukBaru(e.t, e.tingkat === 3 ? "Kedai besar!" : "Jadi " + KE[e.tingkat] + "!", e.tingkat === 3);
       case "tebus": m = T.milik[e.t]; if (m) m.g = false; geser(p, -I.tebusan(e.t)); gambar(); R.Bunyi.bagus(); return jeda(800);
       case "gadai": m = T.milik[e.t]; if (m) m.g = true; geser(p, e.dapat); gambar(); return jeda(600);
       case "jual": m = T.milik[e.t]; if (m) m.t = e.tingkat; geser(p, e.dapat); gambar(); return jeda(600);
@@ -429,7 +434,7 @@
   }
   function bukaAturan() {
     dialog("Aturan singkat", "<h2>Aturan singkat</h2><ul class=\"jk-aturan\"><li>Lempar dua dadu, lalu pilih: satu dadu, dadu lainnya, atau jumlah keduanya.</li><li>Berhenti di lapak kosong: boleh beli. Berhenti di lapak sendiri: boleh naik jadi gerobak, kedai, lalu kedai besar.</li><li>Berhenti di lapak orang: bayar sewa. Satu warna lengkap membuat sewa tanahnya dua kali lipat.</li>" +
-      "<li>Lewat Berangkat dapat upah " + C.upah + " keping.</li><li>Kabut Tebal dan kartu Kabut turun menarik perahumu ke Air Surut. Keluar dengan bayar " + C.keluar + ", kartu Air pasang, atau dadu kembar.</li><li>Keping kurang: jual bangunan, gadaikan lapak, atau berutang sekali ke Kas Kampung.</li><li>Sesudah putaran terakhir, harta terbanyak menang. Keping hanya untuk bermain.</li></ul>");
+      "<li>Lewat Berangkat dapat upah " + C.upah + " keping.</li><li>Kabut Tebal dan kartu Kabut turun menarik perahumu ke Air Surut. Keluar dengan bayar " + C.keluar + ", kartu Air pasang, atau dadu kembar.</li><li>Keping kurang: jual bangunan, gadaikan lapak, atau berutang sekali ke Kas Kampung.</li><li>Sesudah putaran terakhir, harta terbanyak menang. Keping hanya untuk bermain.</li></ul>" + '<ul class="jk-kunci" aria-label="Warna kelompok lapak">' + I.KELOMPOK.map(function (k, i) { return '<li><i style="background:' + GK.WARNA[i] + '"></i>' + k + "</li>"; }).join("") + "</ul>");
   }
 
   /* ---------- peristiwa ---------- */

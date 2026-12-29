@@ -94,30 +94,6 @@
     return h;
   }
   function lapak(S, x, y, p, t, w) { return lapakWarna(S, x, y, P[p], t, w, LAMBANG[p]); }
-  // dermaga: papan namanya bergambar jangkar
-  function dermaga(S, x, y, w) {
-    var x0 = x - w / 2, h, i;
-    S.bay(x0, y - 10, w, 10, 5); S.bay(x0 + 2, y - 9, 9, 8, 12);
-    h = S.kotak(x0, y - 10, w, 10, 0, 4, "#C98A4B"); for (i = 6; i < w; i += 6) h += garisP([[x0 + i, y - 10, 4], [x0 + i, y, 4]], tinta(.8, "#7A4A26"));
-    return h + S.kotak(x0 + 2, y - 9, 9, 8, 4, 8, "#B7743A") + S.kotak(x0 + w - 5, y - 4, 3, 3, 4, 6, "#5B3A28") + garisP([[x + 6, y - 5, 4], [x + 6, y - 5, 14]], GA.g) +
-      S.muka(x - 1, y - 5, 27, '<rect width="14" height="13.5" rx="2" fill="' + KRIM + '"' + GA.gk + "/>" + ikonWarna("dermaga", 1.2, 1, 11.6, INK, INK, KRIM));
-  }
-  // papan berdiri bergambar: kabar, titipan, atau tanda tanah kosong
-  function papanTanda(S, x, y, nama, warna, bingkai) {
-    S.bay(x - 9, y - 2, 18, 2, 25);
-    return garisP([[x - 6, y - 1, 0], [x - 6, y - 1, 9]], GA.g) + garisP([[x + 6, y - 1, 0], [x + 6, y - 1, 9]], GA.g) + S.kotak(x - 9, y - 2, 18, 2, 8, 17, [KRIM, KRIM, "#D9C7A0"]) +
-      S.muka(x - 9, y, 25, (bingkai ? '<rect x="1.5" y="1.5" width="15" height="14" rx="2" fill="none" stroke="' + bingkai + '" stroke-width="1.1" stroke-dasharray="2.5 2"/>' : "") + ikonWarna(nama, 2, 1.5, 14, warna, INK, KRIM));
-  }
-  // tiang bendera pemilik tanah yang belum dibangun
-  function bendera(S, x, y, p) {
-    S.bayGaris(x, y, 24, 2);
-    return garisP([[x, y, 0], [x, y, 26]], GA.g) + poli([[x, y, 26], [x + 13, y, 22], [x, y, 18]], P[p], GA.gk) + bulat(x, y, 0, 2.2, "#8A4A1E", GA.gk);
-  }
-  // bungkusan titipan pelanggan
-  function bungkusan(S, x, y) {
-    S.bay(x - 9, y - 10, 18, 10, 12);
-    return S.kotak(x - 9, y - 10, 18, 10, 0, 11, "#D9A066") + garisP([[x, y - 10, 11], [x, y, 11], [x, y, 0]], tinta(2.2, "#C1272D")) + garisP([[x - 9, y - 5, 11], [x + 9, y - 5, 11]], tinta(2.2, "#C1272D")) + bulat(x, y - 5, 12.5, 2.6, "#C1272D", GA.gk);
-  }
   function pion(S, x, y, p, s, tepi) {
     S.bayGaris(x + 2, y, 26 * s, 17 * s);
     return '<ellipse cx="' + f(x) + '" cy="' + f(y + 2.5) + '" rx="' + f(12 * s) + '" ry="' + f(5.4 * s) + '" fill="' + campur(P[p], "#2B1A12", .45) + '"' + G0 + '/><ellipse cx="' + f(x) + '" cy="' + f(y) + '" rx="' + f(12 * s) + '" ry="' + f(5.4 * s) + '" fill="' + P[p] + '"' + G0 + '/><g transform="translate(' + f(x) + " " + f(y - 1) + ") scale(" + s + ')">' + tepiTokoh(p, tepi || KRIM, 5.5) + tokoh(p) + "</g>";
@@ -197,16 +173,6 @@
   // pemandangan tengah tidak berubah selama dadunya sama: digambar sekali, lalu dipakai ulang tiap bidak melangkah
   var ingatTengah = {};
   function tengahJadi(dadu) { var k = dadu ? dadu.join("") : "-", S; if (!ingatTengah[k]) { S = Adegan(); ingatTengah[k] = tengah(S, dadu) + S.jadi(); } return ingatTengah[k]; }
-  function mejaKayu(W, H) {
-    var r = acak(11), h = "", y, i, x;
-    for (y = 0, i = 0; y < H; y += 56, i++) {
-      h += '<path d="M0 ' + y + "h" + W + 'v56H0z" fill="' + ["#B9783E", "#AD6D36", "#B27238"][i % 3] + '"/>'; x = 40 + r() * (W - 80); h += '<path d="M' + f(x) + " " + y + 'v56" stroke="#6B3D1E" stroke-width="1.500" opacity=".7"/>';
-      for (x = 0; x < 5; x++) h += '<path d="M' + f(r() * W) + " " + f(y + 8 + r() * 40) + "q" + f(20 + r() * 30) + " " + f(r() * 5 - 2.5) + " " + f(50 + r() * 60) + ' 0" fill="none" stroke="#8A5328" stroke-width="1.200" stroke-linecap="round" opacity=".55"/>';
-      h += '<path d="M0 ' + y + "h" + W + '" stroke="#6B3D1E" stroke-width="2"/><path d="M0 ' + (y + 2) + "h" + W + '" stroke="#D29A5C" stroke-width="1" opacity=".5"/>';
-    }
-    return h;
-  }
-  // cahaya sore di atas seluruh gambar; id dibedakan supaya dua gambar di satu halaman tidak bertabrakan
   function sore(id, W, H) { return '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2=".6"><stop offset="0" stop-color="#FFD98A" stop-opacity=".42"/><stop offset=".55" stop-color="#FFB45A" stop-opacity=".06"/><stop offset="1" stop-color="#3A1410" stop-opacity=".4"/></linearGradient></defs><path d="M0 0h' + W + "v" + H + 'H0z" fill="url(#' + id + ')" style="mix-blend-mode:soft-light" pointer-events="none"/>'; }
 
   /* ---------- letak 40 petak: sudut 40, petak 30, tinggi dikali 0,92 ---------- */
@@ -219,44 +185,6 @@
   function sorot(x, y, w, h, tebal) { var r = '<rect x="' + f(x) + '" y="' + f(y) + '" width="' + f(w) + '" height="' + f(h) + '" rx="4" fill="none" stroke="'; return r + INK + '" stroke-width="' + (tebal + 3) + '"/>' + r + '#FFE845" stroke-width="' + tebal + '"/>'; }
   // letak bidak di jalan lingkar: petak -> daftar pemain yang berdiri di situ
   function perPetak(v) { var per = {}; v.pemain.forEach(function (m, p) { if (!m.keluar) (per[m.pos] = per[m.pos] || []).push(p); }); return per; }
-  // sisi tebal + bidang atas marun
-  function bingkai(isi, R, Tb) {
-    return '<path d="M' + [-R + 6, BH + R + Tb + 3, BW + R + 4, BH + R + Tb + 3, BW + R + 24, BH + R - 4, BW + R + 24, -R - 2, BW + R, -R].map(f).join(" ") + 'z" fill="#2A120C" opacity=".38"/>' + poli([[BW + R, -R, 0], [BW + R, BH + R, 0], [BW + R, BH + R, -Tb], [BW + R, -R, -Tb]], "#4E1019", GA.g) + poli([[-R, BH + R, 0], [BW + R, BH + R, 0], [BW + R, BH + R, -Tb], [-R, BH + R, -Tb]], "#6A1622", GA.g) +
-      '<rect x="' + -R + '" y="' + -R + '" width="' + (BW + 2 * R) + '" height="' + f(BH + 2 * R) + '" rx="4" fill="#8E2331"' + GA.gb + "/>" + isi;
-  }
-
-  /* ---------- seluruh papan: 40 petak, hanya warna kelompok + gambar kecil, tanpa tulisan ---------- */
-  function papanSeluruh(v, o) {
-    var S = Adegan(), d = "", per = perPetak(v);
-    K.PETAK.forEach(function (p, i) {
-      var a = letak(i), m = v.milik[i], c = warnaPetak(p), cx = a.x + a.w / 2, cy = a.y + a.h / 2, bx, by, b = 9, pita;
-      if (a.sisi === "sudut") { d += kot(a.x, a.y, a.w, a.h, "#174D38", GA.g) + '<rect x="' + (a.x + 3) + '" y="' + f(a.y + 3) + '" width="' + (a.w - 6) + '" height="' + f(a.h - 6) + '" rx="3" fill="none" stroke="#E5B954" stroke-width="1"/>' + (i ? ikon(IKON_J[p.jenis], cx, cy, 22, "#FFEBC2") : '<path transform="translate(' + cx + " " + f(cy) + ') rotate(180) scale(.85)" d="M-14-4.500h13v-6.500l14 11-14 11v-6.500h-13z" fill="#F5BE3B"' + tinta(2) + "/>"); return; }
-      d += kot(a.x, a.y, a.w, a.h, p.jenis === "lapak" ? campur(c, KRIM, .72) : campur(c, KRIM, .35));
-      if (m) d += kot(a.x + 2, a.y + 2, a.w - 4, a.h - 4, campur(KRIM, P[m.p], m.g ? .08 : .2), ' stroke="' + P[m.p] + '" stroke-width="2.600"' + (m.g ? ' stroke-dasharray="4 3"' : ""));
-      pita = a.sisi === "bawah" ? [a.x, a.y, a.w, b] : a.sisi === "atas" ? [a.x, a.y + a.h - b, a.w, b] : a.sisi === "kiri" ? [a.x + a.w - b, a.y, b, a.h] : [a.x, a.y, b, a.h];
-      if (p.jenis === "lapak") d += kot(pita[0], pita[1], pita[2], pita[3], c, GA.gk);
-      bx = a.sisi === "kiri" ? a.x + 15 : a.sisi === "kanan" ? a.x + a.w - 15 : cx; by = a.sisi === "bawah" ? a.y + a.h - 5 : a.sisi === "atas" ? a.y + a.h - 13 : a.y + a.h - 3;
-      if (p.jenis === "lapak") { if (m && m.t) S.taruh(by, '<g opacity="' + (m.g ? .5 : 1) + '">' + kecil(S, bx, by, .6, function () { return lapak(S, bx, by, m.p, m.t, 30); }) + "</g>"); }
-      else d += ikon(ikonPetak(p), bx, by - 9, 16, p.jenis === "kabar" ? "#C1272D" : INK);
-      d += kot(a.x, a.y, a.w, a.h, "none", GA.g);
-    });
-    d += Object.keys(o.tuju || {}).map(function (i) { var a = letak(+i); return sorot(a.x + .5, a.y + .5, a.w - 1, a.h - 1, 2.8); }).join("");
-    Object.keys(per).forEach(function (t) {
-      var a = letak(+t), n = per[t].length;
-      per[t].forEach(function (p, j) {
-        var e = (j - (n - 1) / 2) * 13, tegak = a.sisi === "kiri" || a.sisi === "kanan", x = (a.sisi === "kiri" ? a.x + a.w + 9 : a.sisi === "kanan" ? a.x - 9 : a.x + a.w / 2) + (tegak ? 0 : e), y = (a.sisi === "bawah" ? a.y - 4 : a.sisi === "atas" ? a.y + a.h + 18 : a.y + a.h - 3) + (tegak ? e : 0);
-        S.taruh(y + .5 + (p === o.fokus ? .2 : 0), pion(S, x, y, p, .66, p === o.fokus ? "#FFE845" : KRIM));
-      });
-    });
-    var sk = 270 / 250, isi = '<g transform="translate(' + f(40 - 50 * sk) + " " + f(40 * VS - 46 * sk) + ") scale(" + sk + ')">' + tengahJadi(o.dadu) + "</g>";
-    return bingkai('<rect x="-5" y="-5" width="' + (BW + 10) + '" height="' + f(BH + 10) + '" rx="2" fill="none" stroke="#F2B544" stroke-width="1.300"/>' + d + isi + kot(40, 40 * VS, 270, 270 * VS, "none", GA.gb) + kot(0, 0, BW, BH, "none", GA.gb) + S.jadi(), 8, 11);
-  }
-  // o = { W (lebar wadah dalam px), dadu, tuju[], fokus }
-  function seluruh(v, o) {
-    var W = o.W, sk = Math.min(1.25, (W - 46) / BW), H = Math.round((BH + 46) * sk);
-    return '<svg class="jk-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '" aria-hidden="true">' + mejaKayu(W, H) + '<g transform="translate(' + f((W - (BW + 14) * sk) / 2) + " " + f(16 * sk) + ") scale(" + f(sk * 100) / 100 + ')">' + papanSeluruh(v, o) + "</g>" + sore("jk-sore-s", W, H) + "</svg>";
-  }
-
   /* ---------- peta kecil: warna petak + titik bidak + petak yang sedang dilihat ---------- */
   function petaKecil(v, x, y, s, lihat) {
     var h = '<g transform="translate(' + x + " " + y + ") scale(" + s + ')">' + kot(-6, -6, BW + 12, BH + 12, "#8E2331", tinta(5)) + kot(40, 40 * VS, 270, 270 * VS, "#8FCB74") + '<path d="M150 ' + f(40 * VS) + "q-14 60 6 110t-14 " + f(270 * VS - 110) + "h70q4-70 14-120t-22-" + f(270 * VS - 120) + 'z" fill="#37A0C6"/>';
@@ -294,18 +222,12 @@
     urut.forEach(function (i, k) {
       var p = K.PETAK[i], m = v.milik[i], c = warnaPetak(p), x = k * LW, cx = x + LW / 2, sudut = i % 10 === 0, brs = baris(p.nama, Math.floor((LW - 4) / 6.6)), terang = sudut || (p.jenis === "lapak" && GELAP[p.k]), yd = DALAM - KAKI - 5, ket = ketPetak(v, i, o), punya = m && !m.g;
       d += kot(x, 0, LW, DALAM, sudut ? "#1F6248" : campur(c, KRIM, p.jenis === "lapak" ? .78 : .5));
-      if (m) d += kot(x + 3, KEPALA + 3, LW - 6, DALAM - KAKI - KEPALA - 6, campur(KRIM, P[m.p], .18), ' stroke="' + P[m.p] + '" stroke-width="3"' + (m.g ? ' stroke-dasharray="5 4"' : ""));
+      d += g.JuraganTempat.gambar(p.nama, x, KEPALA, LW, DALAM - KAKI - KEPALA);
+      if (m) d += kot(x + 3, KEPALA + 3, LW - 6, DALAM - KAKI - KEPALA - 6, "none", ' stroke="' + P[m.p] + '" stroke-width="3"' + (m.g ? ' stroke-dasharray="5 4"' : ""));
       d += kot(x, 0, LW, KEPALA, c, GA.g);
       brs.forEach(function (b, j) { d += teks(cx, KEPALA / 2 + 5 - (brs.length - 1) * 7.5 + j * 15, 14, b, terang ? "#FFF6E0" : INK, ' data-muat="' + f(LW - 6) + '"'); });
       d += kot(x, DALAM - KAKI, LW, KAKI, punya ? P[m.p] : sudut ? "#E5B954" : KRIM, GA.gk) + teks(cx, DALAM - 5.5, 14, ket, punya ? "#FFFFFF" : INK, ' data-muat="' + f(LW - 6) + '"');
-      if (p.jenis === "lapak") S.taruh(yd, '<g opacity="' + (m && m.g ? .5 : 1) + '">' + (m && m.t ? lapak(S, cx, yd, m.p, m.t, Math.min(40, LW - 20)) : (m ? bendera(S, cx + 16, yd - 2, m.p) : "") + papanTanda(S, cx - (m ? 5 : 0), yd - 4, IKON_K[p.k], c)) + "</g>");
-      else if (p.jenis === "dermaga") { d += '<path d="M' + f(x) + " " + (KEPALA + 8) + "q" + f(LW / 8) + "-5 " + f(LW / 4) + " 0t" + f(LW / 4) + " 0 " + f(LW / 4) + " 0 " + f(LW / 4) + " 0v" + (DALAM - KAKI - KEPALA - 8) + "h-" + f(LW) + 'z" fill="#6FC0D8"/>'; S.taruh(yd - 2, dermaga(S, cx, yd - 2, Math.min(40, LW - 20)) + (m ? bendera(S, cx - LW / 2 + 9, yd, m.p) : "")); }
-      else if (p.nama === "Karavan Teh") S.taruh(yd, kecil(S, cx, yd, .8, function () { return karavan(S, cx - 29, yd); }) + (m ? bendera(S, cx - LW / 2 + 8, yd + 2, m.p) : ""));
-      else if (p.jenis === "usaha") { d += '<path d="M' + f(x) + " " + (KEPALA + 8) + "q" + f(LW / 8) + "-5 " + f(LW / 4) + " 0t" + f(LW / 4) + " 0 " + f(LW / 4) + " 0 " + f(LW / 4) + " 0v" + (DALAM - KAKI - KEPALA - 8) + "h-" + f(LW) + 'z" fill="#6FC0D8"/>' + perahu(f(cx), yd - 12, 1.15, m ? P[m.p] : "#8A5A30"); }
-      else if (p.jenis === "iuran") d += '<ellipse cx="' + f(cx) + '" cy="' + (yd - 16) + '" rx="21" ry="15" fill="#FFF6E0" opacity=".7"/>' + ikon("keping", cx, yd - 18, 28, INK);
-      else if (p.jenis === "kabar") S.taruh(yd, papanTanda(S, cx, yd - 3, "kabar", "#F2B544", "#C1272D"));
-      else if (p.jenis === "titipan") S.taruh(yd, bungkusan(S, cx, yd - 3));
-      else d += '<circle cx="' + f(cx) + '" cy="' + (yd - 20) + '" r="21" fill="#174D38" stroke="#E5B954" stroke-width="1.5"/>' + (i ? ikon(IKON_J[p.jenis], cx, yd - 20, 28, "#FFEBC2") : '<path transform="translate(' + f(cx) + " " + (yd - 20) + ') rotate(180)" d="M-14-4.500h13v-6.500l14 11-14 11v-6.500h-13z" fill="#F5BE3B"' + tinta(2) + "/>");
+      if (m) S.taruh(yd, '<g class="jd-benda' + (o.baru === i ? " jd-berdiri" : "") + '"' + (m.g ? ' opacity=".5"' : "") + ">" + g.JuraganPapanKotak.bangunan(S, cx + LW * .23, yd + 2, m.p, m.t || 0, Math.min(30, LW * .42)) + "</g>");
       d += kot(x, 0, LW, DALAM, "none", GA.g);
       if (tuju[i]) d += sorot(x + 2, 2, LW - 4, DALAM - 4, 4);
       // jalan di atas petak: panah arah jalan sudah ada di pemandangan; di sudut ditambah tanda belok
@@ -321,6 +243,7 @@
       '<rect x="6" y="6" width="' + f((BW + 12) * ps + 12) + '" height="' + f((BH + 12) * ps + 12 + (Hb >= 190 ? 22 : 0)) + '" rx="10" fill="#FFFBF0"' + GA.gk + "/>" + petaKecil(v, f(12 + 6 * ps), f(12 + 6 * ps), ps, urut) + sore("jk-sore-d", f(W), H) + "</svg>";
   }
 
-  g.JuraganGambarKlasik = { WARNA: WARNA, P: P, LAMBANG: LAMBANG, DALAM: DALAM, seluruh: seluruh, dekat: dekat, jendela: jendela, ketPetak: ketPetak, warnaPetak: warnaPetak, ikonPetak: ikonPetak,
+  g.JuraganGambarKlasik = { WARNA: WARNA, P: P, LAMBANG: LAMBANG, DALAM: DALAM, dekat: dekat, jendela: jendela, ketPetak: ketPetak, warnaPetak: warnaPetak, ikonPetak: ikonPetak,
+    alat: { f: f, kot: kot, teks: teks, ikon: ikon, campur: campur, Adegan: Adegan, kecil: kecil, rumah: rumah, lapak: lapak, pion: pion, tokoh: tokoh, tepiTokoh: tepiTokoh, sorot: sorot, sore: sore, perPetak: perPetak, tengahJadi: tengahJadi, GA: GA },
     tokoh: function (p) { return '<svg viewBox="-19 -34 40 38" aria-hidden="true">' + tokoh(p) + "</svg>"; } };
 })(window);

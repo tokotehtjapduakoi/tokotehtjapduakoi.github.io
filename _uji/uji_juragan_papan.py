@@ -1,8 +1,8 @@
-# Uji layar kelompok tampilan "Papan" Juragan Mahakam (sungai, maket, pasar malam, buku pop-up) di Edge. Halaman asli.
+# Uji layar kelompok tampilan "Papan" Juragan Mahakam (kotak, sungai, maket, pasar malam, buku pop-up) di Edge. Halaman asli.
 # Supabase ditiru di sini (config.js ditimpa, semua panggilan dijawab kosong, main online lewat saluran tiruan di server lokal): tidak menyentuh database asli.
 # Waktu dipercepat dengan jam tiruan Playwright. Dari akar repo, satu bagian sekali jalan (tiap bagian sekitar 1 menit):
 #   python _uji/uji_juragan_papan.py kunci                      terkunci bagi tamu, coba sekali, terbuka dengan ?capuji
-#   python _uji/uji_juragan_papan.py main <maket|pasar|buku>    satu permainan lawan komputer sampai tamat di 390x844 gelap dan 320x568 terang
+#   python _uji/uji_juragan_papan.py main <kotak|maket|pasar|buku>    satu permainan lawan komputer sampai tamat di 390x844 gelap dan 320x568 terang
 #   python _uji/uji_juragan_papan.py online                     dua HP main online, masing-masing dengan papannya sendiri
 #   python _uji/uji_juragan_papan.py potret <folder> [papan,..] [lebar tinggi tema]   gambar saat main + layar pilih tampilan
 #   python _uji/uji_juragan_papan.py rekam <folder> <papan>     video pendek permainan sungguhan (jam asli)
@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 
 AKAR = pathlib.Path(__file__).resolve().parent.parent
 BAGIAN = sys.argv[1] if len(sys.argv) > 1 else "kunci"
-PAPAN = {"sungai": "Sungai", "maket": "Maket", "pasar": "Pasar malam", "buku": "Buku pop-up"}
+PAPAN = {"kotak": "Kotak", "sungai": "Sungai", "maket": "Maket", "pasar": "Pasar malam", "buku": "Buku pop-up"}
 UKURAN = ((390, 844, "dark"), (320, 568, "light"))
 BUS = []; KUNCI = threading.Lock(); gagal = []; lolos = 0
 
@@ -82,7 +82,7 @@ def mulai(pg, jalan=True):  # dari lobi ke papan, lawan komputer Mudah
     pg.click("[data-aksi=mulai][data-level=mudah]"); tunggu(pg, "()=>!!document.querySelector('#jm-papan')", jalan=jalan)
 
 
-def papan_kini(pg): return pg.evaluate("()=>{const e=document.querySelector('#jm-papan');return !e?null:(['maket','pasar','buku'].find(x=>e.classList.contains('jm-2d-'+x)&&e.querySelector('.jm-lapis2d svg.jd-'+x))||'sungai')}")
+def papan_kini(pg): return pg.evaluate("()=>{const e=document.querySelector('#jm-papan');return !e?null:(['maket','pasar','buku','kotak'].find(x=>e.classList.contains('jm-2d-'+x)&&e.querySelector('.jm-lapis2d svg'+(x==='kotak'?'.jk-kotak':'.jd-'+x)))||'sungai')}")
 
 
 # Ukuran tinta sungguhan: angka diukur dari hurufnya (bukan kotak baris), bidak dari bentuk yang tergambar.
@@ -90,7 +90,7 @@ UKUR = """async () => {
   const dua = document.querySelector('.jm-lapis2d'), svg = dua && dua.querySelector('svg'), h = { ada: !!svg, tumpang: [], lencana: [], tertutup: [], luar: [], kecil: [], terkecil: 99, angka: 0, bidak: 0 }; if (!svg) return h;
   const P = document.querySelector('#jm-papan'); P.scrollIntoView({ block: 'center' }); // kartu hasil menggulir layar: titik di luar layar tidak bisa diperiksa
   await Promise.race([Promise.all(svg.getAnimations({ subtree: true }).map(a => a.finished.catch(() => 0))), new Promise(r => (window.__asli || setTimeout)(r, 1500))]); // benda yang sedang muncul diukur sesudah diam
-  const pr = P.getBoundingClientRect(), petak = t => { const k = JuraganPapan2D.kotak(+t); return { l: pr.left + pr.width * k[0] / 100, t: pr.top + pr.height * k[1] / 100, r: pr.left + pr.width * (k[0] + k[2]) / 100, b: pr.top + pr.height * (k[1] + k[3]) / 100 }; };
+  const pr = P.getBoundingClientRect(), petak = t => { const k = (P.classList.contains('jm-2d-kotak') ? JuraganPapanKotak : JuraganPapan2D).kotak(+t); return { l: pr.left + pr.width * k[0] / 100, t: pr.top + pr.height * k[1] / 100, r: pr.left + pr.width * (k[0] + k[2]) / 100, b: pr.top + pr.height * (k[1] + k[3]) / 100 }; };
   const cv = document.createElement('canvas').getContext('2d'), kena = (a, b) => a.l < b.r - .5 && b.l < a.r - .5 && a.t < b.b - .5 && b.t < a.b - .5;
   const tinta = t => { const m = t.getScreenCTM(), x0 = +t.getAttribute('x'), y0 = +t.getAttribute('y'), px = parseFloat(t.getAttribute('font-size')) * Math.hypot(m.a, m.b), x = m.a * x0 + m.c * y0 + m.e, y = m.b * x0 + m.d * y0 + m.f;
     cv.font = (t.getAttribute('font-weight') || 400) + ' ' + px + 'px ' + (t.getAttribute('font-family') || 'Oswald'); const u = cv.measureText(t.textContent), w = t.hasAttribute('textLength') ? Math.min(u.width, +t.getAttribute('textLength') * m.a) : u.width;
@@ -151,10 +151,10 @@ def bagian_kunci(br):
         d = pg.evaluate("""()=>{const D=document.querySelector('dialog.gm-kos'),h3=[...D.querySelectorAll('h3')].map(x=>x.textContent),l=D.querySelector('.gm-kos-daftar');
           return {h3,butir:[...l.querySelectorAll('[data-kos]')].map(b=>[b.dataset.kos,b.querySelector('b').textContent,b.getAttribute('aria-pressed'),b.getAttribute('aria-disabled'),!!b.querySelector('.gm-kos-gembok'),b.querySelector('.gm-kos-ket').textContent,!!b.querySelector('.gm-kos-contoh svg')]),
             coba:[...l.querySelectorAll('.gm-kos-coba')].map(b=>b.getAttribute('aria-label')),lebar:D.scrollWidth-D.clientWidth,kecil:[...l.querySelectorAll('*')].filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())&&!e.closest('svg')&&parseFloat(getComputedStyle(e).fontSize)<14).map(e=>e.textContent)}}""")
-        cek(d["h3"][0] == "Papan" and [b[1] for b in d["butir"]] == list(PAPAN.values()), f"{nm}: kelompok Papan berisi Sungai, Maket, Pasar malam, Buku pop-up {d['h3']} {[b[1] for b in d['butir']]}")
+        cek(d["h3"][0] == "Papan" and [b[1] for b in d["butir"]] == list(PAPAN.values()), f"{nm}: kelompok Papan berisi Kotak, Sungai, Maket, Pasar malam, Buku pop-up {d['h3']} {[b[1] for b in d['butir']]}")
         cek(not any("papan" in b[1].lower() for b in d["butir"]), f"{nm}: nama butir tanpa kata Papan")
-        cek(d["butir"][0][2] == "true" and "Gratis" not in d["butir"][0][5] and all(b[3] == "true" and b[4] for b in d["butir"][1:]), f"{nm}: tamu = Sungai dipakai, tiga lainnya terkunci dan bergembok")
-        cek([b[5].split(".")[0] for b in d["butir"][1:]] == ["Butuh 2 cap belanja", "Butuh 10 cap belanja", "Butuh 25 cap belanja"], f"{nm}: syarat 2, 10, 25 cap {[b[5] for b in d['butir'][1:]]}")
+        cek(d["butir"][0][2] == "true" and "Gratis" not in d["butir"][0][5] and all(b[3] == "true" and b[4] for b in d["butir"][2:]) and d["butir"][1][3] != "true", f"{nm}: tamu = Kotak dipakai, Sungai gratis, tiga lainnya terkunci dan bergembok")
+        cek([b[5].split(".")[0] for b in d["butir"][2:]] == ["Butuh 2 cap belanja", "Butuh 10 cap belanja", "Butuh 25 cap belanja"], f"{nm}: syarat 2, 10, 25 cap {[b[5] for b in d['butir'][1:]]}")
         cek(len(d["coba"]) == 3 and all(c.startswith("Coba Papan ") for c in d["coba"]), f"{nm}: tiga tombol coba {d['coba']}")
         cek(d["lebar"] <= 0 and not d["kecil"] and all(b[6] for b in d["butir"]), f"{nm}: dialog tidak melebar, teks >= 14, tiap butir bergambar {d['kecil']}")
         pg.evaluate("document.querySelector('dialog.gm-kos [data-kos=pasar]').click()"); cek(pg.evaluate("document.body.classList.contains('jm-pp-pasar')") is False, f"{nm}: mengetuk yang terkunci tidak memasangnya")
@@ -167,7 +167,7 @@ def bagian_kunci(br):
             pg.evaluate("history.back()"); tunggu(pg, "()=>!!document.querySelector('.gm-lobi')"); pg.click("[data-aksi=tampilan]")
             t = pg.inner_text(f"dialog.gm-kos [data-kos={pid}]"); n = pg.locator(f"dialog.gm-kos [aria-label='Coba Papan {PAPAN[pid]} untuk 1 permainan']").count(); pg.click("dialog.gm-kos .gm-dialog-aksi .btn")
             pg.click("[data-aksi=mulai][data-level=mudah]"); pg.click("dialog[open] .btn.gold, dialog[open] .btn:not(.ghost)"); tunggu(pg, "()=>!!document.querySelector('#jm-papan')")  # permainan kedua: percobaan sudah habis
-            maju(1, pg); cek(papan_kini(pg) == "sungai", f"{nm} {pid}: permainan berikutnya kembali ke Sungai ({papan_kini(pg)})")
+            maju(1, pg); cek(papan_kini(pg) == "kotak", f"{nm} {pid}: permainan berikutnya kembali ke Kotak ({papan_kini(pg)})")
             pg.evaluate("history.back()"); tunggu(pg, "()=>!!document.querySelector('.gm-lobi')"); pg.click("[data-aksi=tampilan]")
             t2 = pg.inner_text(f"dialog.gm-kos [data-kos={pid}]"); n2 = pg.locator(f"dialog.gm-kos [aria-label='Coba Papan {PAPAN[pid]} untuk 1 permainan']").count()
             cek(n == 0 and n2 == 0 and "Sudah pernah dicoba" in t2, f"{nm} {pid}: tidak bisa dicoba dua kali ('{t2.splitlines()[-1]}')"); cek(not pg.galat, f"{nm} {pid}: tanpa galat konsol {pg.galat[:2]}"); pg.context.close()
@@ -177,8 +177,8 @@ def bagian_kunci(br):
             cek(all(not s[x] for x in buka_) and all(s[x] for x in kunci_), f"{nm}: capuji={cap} membuka {buka_}, mengunci {kunci_}")
             pid = buka_[-1]; pg.click(f"dialog.gm-kos [data-kos={pid}]"); cek(pg.get_attribute(f"dialog.gm-kos [data-kos={pid}]", "aria-pressed") == "true", f"{nm}: capuji={cap} {pid} bisa dipakai"); pg.click("dialog.gm-kos .gm-dialog-aksi .btn")
             mulai(pg); tunggu(pg, "()=>!!document.querySelector('.jm-lapis2d svg')"); cek(papan_kini(pg) == pid, f"{nm}: capuji={cap} papan {pid} tampil saat main"); cek(not pg.galat, f"{nm}: capuji={cap} tanpa galat {pg.galat[:2]}"); pg.context.close()
-    # pilihan tersimpan tanpa hak (cap turun, atau ?capuji di host bukan lokal tidak berlaku) = kembali ke Sungai
-    pg = buka(br, simpan={"jm-papan": "buku"}); mulai(pg); maju(1, pg); cek(papan_kini(pg) == "sungai", "pilihan tersimpan tanpa cap: tetap Sungai"); pg.context.close()
+    # pilihan tersimpan tanpa hak (cap turun, atau ?capuji di host bukan lokal tidak berlaku) = kembali ke Kotak
+    pg = buka(br, simpan={"jm-papan": "buku"}); mulai(pg); maju(1, pg); cek(papan_kini(pg) == "kotak", "pilihan tersimpan tanpa cap: tetap Kotak"); pg.context.close()
 
 
 def bagian_main(br, pid):

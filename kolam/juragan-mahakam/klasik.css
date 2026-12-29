@@ -39,6 +39,8 @@
 /* tombol tembus pandang di atas tiap petak besar (132 = tinggi petak, 15 = tebal sisi papan di gambar-klasik.js) */
 .jk-ubin{position:absolute;left:0;right:0;bottom:15px;height:132px;display:flex;visibility:hidden}
 .jk-dekat .jk-ubin{visibility:visible}
+.jk-papan:not(.jk-dekat) .jk-ubin{inset:0;height:auto;display:block;visibility:visible}
+.jk-papan:not(.jk-dekat) .jk-ubin button{position:absolute}
 .jk-ubin button{flex:1;min-width:0;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .jk-ubin button:focus-visible{outline-offset:-4px}
 /* peta kecil = tombol ke seluruh papan; tanpa latar supaya gambar di bawahnya tetap terlihat */
