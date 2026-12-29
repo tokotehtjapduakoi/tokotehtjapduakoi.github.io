@@ -3,12 +3,13 @@
 (function (g) {
   "use strict";
   // [kunci, nama, tujuan]. "#tab:id" = di Admin, langsung ke tombolnya; selain itu halaman lain.
-  var ATUR = "../../kasir/?dari=admin#atur", BOOTH = "../../booth/pemilik/", HARGA = "Harga dan pengaturan, ";
+  var ATUR = "../../kasir/?dari=admin#atur", BOOTH = "../../booth/pemilik/", HARGA = "Harga dan pengaturan, ",
+    BSKL = BOOTH + "#sakelar", DI_BOOTH = "Booth, Sakelar", STOK = "../../kasir/?dari=admin#stok", HITUNG = "Kasir, Stok, Hitung";
   var GRUP = [
     ["Darurat", "", [
       ["toko_buka", "Toko buka seperti biasa", ATUR, "Jam buka dan libur", "Libur"],
       ["web:online", "Terima pesanan online", ATUR, "Jam buka dan libur", "Ditutup"],
-      ["booth_buka", "Booth terima tamu", BOOTH, HARGA + "Tutup booth", "Ditutup"],
+      ["booth_buka", "Booth terima tamu", BSKL, DI_BOOTH, "Ditutup"],
       ["web:game", "Semua game di Kolam", "#isi:isw-ke-game", "", "Ada yang tutup"]]],
     ["Dilihat pelanggan", "", [
       ["web:pengumuman", "Pengumuman di website", "#isi:isw-ke-pengumuman"],
@@ -29,16 +30,36 @@
       ["mahjong", "Mahjong", "#mahjong:mj-on"],
       ["mahjong_hadiah", "Hadiah Mahjong", "#mahjong:mj-rw"]]],
     ["Booth foto", "", [
+      ["web:b_foto", "Halaman foto tamu", BSKL, DI_BOOTH],
+      ["web:b_email", "Kirim foto lewat email", BSKL, DI_BOOTH],
+      ["web:b_tv", "TV karavan", BSKL, DI_BOOTH],
+      ["web:b_kartu", "Kartu cetak", BSKL, DI_BOOTH],
+      ["web:b_bingkai", "Semua bingkai", BSKL, DI_BOOTH, "Ada yang mati", "Menyala"],
       ["booth_tiket", "Tamu wajib punya tiket", BOOTH, HARGA + "Cara bayar"],
       ["booth_qris", "Bayar QRIS di booth", BOOTH, HARGA + "Cara bayar"],
       ["booth_poin", "Bayar pakai poin", BOOTH, HARGA + "Cara bayar"],
       ["web:antrean_cetak", "Antrean cetak foto", ATUR, "Antrean"],
-      ["booth_video", "Video gerak", BOOTH, HARGA + "Kamera dan hasil foto"],
-      ["booth_gif", "GIF", BOOTH, HARGA + "Kamera dan hasil foto"],
-      ["booth_terang", "Terang otomatis", BOOTH, HARGA + "Kamera dan hasil foto"],
       ["booth_ultah", "Hadiah ulang tahun booth", BOOTH, "Booth, Hadiah ulang tahun"]]],
+    ["Booth: alur dan kamera", "", [
+      ["web:b_timer", "Hitungan waktu memilih", BSKL, DI_BOOTH],
+      ["web:b_tambah", "Tombol tambah waktu", BSKL, DI_BOOTH],
+      ["web:b_lebih", "Jepret lebih, lalu pilih", BSKL, DI_BOOTH],
+      ["web:b_filter", "Filter warna", BSKL, DI_BOOTH],
+      ["web:b_stiker", "Stiker", BSKL, DI_BOOTH],
+      ["booth_terang", "Terangkan foto gelap", BSKL, DI_BOOTH],
+      ["web:b_flash", "Flash layar", BSKL, DI_BOOTH],
+      ["web:b_lensa", "Lensa dan suasana", BSKL, DI_BOOTH],
+      ["web:b_mirror", "Foto dicerminkan", BSKL, DI_BOOTH],
+      ["booth_video", "Video gerak", BSKL, DI_BOOTH],
+      ["booth_gif", "GIF", BSKL, DI_BOOTH],
+      ["web:b_tulisan", "Tulisan dan tanggal", BSKL, DI_BOOTH],
+      ["web:b_inggris", "Pilihan bahasa Inggris", BSKL, DI_BOOTH]]],
     ["Dilihat karyawan", "", [
       ["esb_kasir", "Kasir mencatat nota ESB", "#nota:nm"],
+      ["web:cek_barang", "Cek Barang", "../../kasir/cek-barang/pemilik.html#jadwal", "Cek Barang, Jadwal"],
+      ["web:laporan_buka", "Wajib laporan bahan saat buka", STOK, HITUNG],
+      ["web:laporan_tengah", "Hitung 2 bahan di tengah shift", STOK, HITUNG],
+      ["web:laporan_tutup", "Wajib hitung stok saat tutup", STOK, HITUNG],
       ["pengumuman", "Pengumuman saat buka toko", ATUR, "Pengumuman"],
       ["member_kasir", "Isian member di layar Bayar", ATUR, "Laci kas"],
       ["bonus", "Bonus omzet", ATUR, "Karyawan"],
@@ -60,7 +81,7 @@
   function keadaan(b, v) {
     if (typeof v === "number") return [v > 0, v ? v + " menyala" : "Mati"];
     if (typeof v !== "boolean") return [null, "Belum terbaca"];
-    return [v, v ? (b[4] ? "Buka" : "Menyala") : b[4] || "Mati"];
+    return [v, v ? b[5] || (b[4] ? "Buka" : "Menyala") : b[4] || "Mati"];
   }
   function html(d) {
     var semua = 0, nyala = 0;
@@ -73,14 +94,21 @@
     return '<section class="skl-atas"><div><h2>Semua sakelar</h2><p><b>' + nyala + "</b> dari " + semua + ' menyala</p><p class="kecil">Ketuk satu baris untuk mengubahnya.</p></div><img src="../../assets/adegan/karavan.svg" alt="" width="390" height="230"></section>' + isi +
       '<details class="card skl-belum"><summary>Belum punya tombol (' + BELUM.length + ")</summary><ul>" + BELUM.map(function (b) { return "<li>" + esc(b) + "</li>"; }).join("") + "</ul></details>";
   }
-  // "web:" dibaca dari fungsi yang juga dipakai website (isi/*.sql, kasir/menu-mandiri.sql). Belum dipasang = "Belum terbaca", baris lain tetap tampil.
-  function muat(rpc) {
+  // "web:" dibaca dari fungsi yang sudah dipakai layar masing-masing (setelan = sakelar Cek Barang). Belum dipasang = "Belum terbaca", baris lain tetap tampil.
+  function muat(rpc, setelan) {
     var coba = function (f, a) { return rpc(f, a).catch(function () { return null; }); };
-    return Promise.all([rpc("kk_sakelar_semua"), coba("game_tutup_baca", {}), coba("isi_baca", { p_situs: "koi" }), coba("pos_sakelar", {})]).then(function (h) {
+    return Promise.all([rpc("kk_sakelar_semua"), coba("game_tutup_baca", {}), coba("isi_baca", { p_situs: "koi" }), coba("pos_sakelar", {}),
+      coba("booth_admin_overview", { p_days: 1 }), coba("pos_stok_setelan_hitung", { p: {} }), setelan().catch(function () { return null; })]).then(function (h) {
       var d = Object.assign({}, h[0]), p = h[2] && ((h[2].isi || {}).pengumuman || {});
       var s = h[3] || {}, a = s.antrean || {};
       if (s.online) d["web:online"] = !s.online.ditutup;
       d["web:antrean_minuman"] = a.antrean_minuman; d["web:antrean_cetak"] = a.antrean_cetak;
+      var b = (h[4] || {}).settings || {}, k = b.saklar, l = h[5] || {};
+      // Sama dengan server (booth__saklar): kunci yang tidak ada = menyala.
+      if (k) GRUP.forEach(function (G) { G[2].forEach(function (r) { if (!r[0].indexOf("web:b_")) d[r[0]] = k[r[0].slice(6)] !== false; }); });
+      if (k) d["web:b_bingkai"] = !(k.bingkai || []).length;
+      d["web:b_mirror"] = b.mirror; d["web:cek_barang"] = (h[6] || {}).nyala;
+      ["laporan_buka", "laporan_tengah", "laporan_tutup"].forEach(function (x) { d["web:" + x] = l[x]; });
       if (Array.isArray(h[1])) d["web:game"] = !h[1].length;
       if (p) d["web:pengumuman"] = !!(p.nyala && p.judul && Date.parse(p.sampai) > Date.now());
       return html(d);
