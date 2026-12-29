@@ -1,0 +1,67 @@
+"""Alur booth lengkap (29 Des 2026): timer memilih, jepret lebih lalu pilih, filter standar, stiker. Database tiruan. POTRET=folder menyimpan gambar. BAGIAN=nama menjalankan satu bagian."""
+import asyncio, os, pathlib, sys
+s = (pathlib.Path(__file__).resolve().parent / "uji_sakelar_booth.py").read_text(encoding="utf-8"); exec(s[:s.index("async def pemilik")])  # server, database tiruan, dan buka() yang sama
+CEPAT = "(()=>{const a=window.setTimeout;window.setTimeout=(f,d,...x)=>a(f,d===1000?60:d,...x)})()"  # hitungan 7 detik jadi sebentar
+async def ke_frame(b, saklar=None, w=820, h=1180, jepret=2, **lain):
+    p = await buka(b, "/booth/", saklar, w=w, h=h, motion_enabled=False, **{"gif_enabled": False, **lain}); await p.evaluate(CEPAT)
+    await p.get_by_role("button", name="Sentuh untuk mulai").click(); await p.locator("#ok").check(); await p.get_by_role("button", name="Lanjut").click(); await p.locator("[data-arah=v]").click(); await p.locator(f"[data-jepret='{jepret}']").click(); await p.locator("[data-struk-pilih]").first.wait_for(); return p
+async def pakai(p, j): await p.locator(f"[data-struk-pilih='{j}']").click(); await p.get_by_role("button", name="Pakai yang ini").click(); await p.get_by_role("button", name="Ambil foto").wait_for()
+async def jepret(p, n):
+    await p.get_by_role("button", name="Ambil foto").click()
+    for i in range(n): await p.locator("[data-puas=ya]").click(); await p.wait_for_timeout(150)
+S = "BoothApp.S"; lewat = lambda p, k: p.evaluate(f"{S}.batas['{k}']=Date.now()-1")
+async def potret(p, n):
+    if POTRET: await p.wait_for_timeout(900); await p.screenshot(path=f"{POTRET}/{n}.png")
+async def penuh(b):
+    p = await ke_frame(b, gif_enabled=True); t = p.locator(".waktu").first; cek(await t.is_visible() and (await t.inner_text()).strip()[:2] in ("2:",), "hitungan terlihat sejak awal memilih bingkai: " + (await t.inner_text()).strip())
+    await potret(p, "1-bingkai"); semua = await p.locator("[data-struk-pilih]:visible").count(); await p.locator("[data-kelompok=lukisan]").click(); sedikit = await p.locator("[data-struk-pilih]:visible").count(); cek(0 < sedikit < semua, f"kelompok Lukisan menyaring {semua} jadi {sedikit}"); await p.locator("[data-kelompok='']").click()
+    await p.locator("#pilihkan").click(); await p.locator(".lihat-frame .waktu").wait_for(); await potret(p, "2-pilihkan"); await p.locator("[data-lain]").click()
+    await pakai(p, "kas2"); await jepret(p, 4); await p.locator("[data-calon]").nth(3).wait_for(); cek(await p.locator("[data-calon]").count() == 4, "isi 2: empat jepretan untuk dipilih"); cek(await p.locator("#pilih-lanjut").is_disabled(), "belum memilih: belum bisa lanjut")
+    await p.evaluate(f"window.ASAL={S}.shots.slice()"); await p.locator("[data-calon='3']").click(); await p.locator("[data-calon='1']").click(); await potret(p, "3-pilih-foto"); await p.locator("#pilih-lanjut").click(); await p.locator("#simpan").wait_for()
+    cek(await p.evaluate(f"{S}.shots.length===2&&{S}.shots[0]===ASAL[3]&&{S}.shots[1]===ASAL[1]&&ASAL[0].width===0&&ASAL[2].width===0"), "urutan sesuai ketukan, yang tidak dipilih dihapus"); await potret(p, "4-cek")
+    await p.locator("#simpan").click(); await p.locator("[data-stiker]").first.wait_for(); cek(await p.locator("[data-filter]").evaluate_all("a=>a.map(x=>x.dataset.filter).join()") == "asli,mono,hangat,sejuk,film", "lima filter standar"); cek(await p.locator("[data-filter][aria-checked=true]").get_attribute("data-filter") == "asli", "bawaan Asli")
+    asli = await p.evaluate(f"{S}.shots[0].toDataURL()"); await p.locator("[data-filter=hangat]").click()
+    await p.locator("[data-stiker]").nth(0).click(); await p.locator("[data-stiker=mahkota]").click(); await p.locator("[data-stiker=hadeh]").click(); cek(await p.locator(".tempel").count() == 3, "tiga stiker menempel")
+    k = await p.locator(".tempel.on").bounding_box(); s0 = await p.evaluate(f"({{...{S}.stiker[2]}})"); await p.mouse.move(k["x"] + k["width"] / 2, k["y"] + k["height"] / 2); await p.mouse.down(); await p.mouse.move(k["x"] + k["width"] / 2 - 90, k["y"] + k["height"] / 2 - 120, steps=5); await p.mouse.up(); s1 = await p.evaluate(f"({{...{S}.stiker[2]}})"); cek(s1["x"] < s0["x"] and s1["y"] < s0["y"], "digeser dengan jari")
+    g = await p.locator(".tempel.on .gagang").bounding_box(); await p.mouse.move(g["x"] + 10, g["y"] + 10); await p.mouse.down(); await p.mouse.move(g["x"] + 50, g["y"] + 30, steps=5); await p.mouse.up(); s2 = await p.evaluate(f"({{...{S}.stiker[2]}})"); cek(s2["z"] > s1["z"] and s2["r"] != s1["r"], "gagang membesarkan dan memutar"); await potret(p, "5-hias")
+    await p.evaluate(f"(()=>{{const L=BoothApp.tata(),q=[].concat(L.qr)[0],s={S}.stiker[1];s.x=(q.x+q.s/2)/L.w;s.y=(q.y+q.s/2)/L.h}})()")  # paksa satu stiker tepat di QR: gambar akhir harus tetap terbaca
+    for i in range(9): await p.locator("[data-stiker=hati]").click(force=True)
+    cek(await p.locator(".tempel").count() == 8, "paling banyak 8 stiker"); await p.locator(".tempel.on .buang").click(); cek(await p.locator(".tempel").count() == 7, "tombol silang membuang")
+    await p.locator("#simpan").click(); await p.locator("#selesai").wait_for(timeout=40000)
+    cek(await p.evaluate(f"{S}.shots[0].toDataURL()") == asli, "foto asli tidak ditimpa filter atau stiker")
+    d = await p.evaluate(f"""(async()=>{{const o=BoothApp.opsi(1),R=BoothKomposisi,rata=c=>{{const k=document.createElement('canvas');x=k.getContext('2d'),N=60,m=new Float32Array(N*N*4);k.width=k.height=480;x.drawImage(c,0,0,480,480);const d=x.getImageData(0,0,480,480).data;for(let i=0;i<d.length;i++){{const q=i>>2,X=(q%480)>>3,Y=(q/480|0)>>3;m[(Y*N+X)*4+(i&3)]+=d[i]/64}}return m}},beda=(a,b)=>{{let n=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>60)n++;return n}};
+      const tanpa=x=>({{...x,stiker:[]}}),cetak={{...o,cetak:true}};const im=new Image();im.src={S}.fotoUrl;await im.decode();const jpg=rata(im),w=rata(R.rangkai({{...o,ringan:true}}));
+      return{{unduh:beda(jpg,rata(R.rangkai(tanpa(o)))),sama:beda(jpg,w),cetak:beda(rata(R.rangkai(cetak)),rata(R.rangkai(tanpa(cetak)))),url:{S}.fotoUrl}}}})()""")
+    cek(d["unduh"] > 30 and d["sama"] < 60 and d["cetak"] > 30, f"stiker ada di unduhan, GIF, dan cetakan struk {d}")
+    if POTRET:
+        import base64
+        for n, x in (("6-unduhan", f"BoothApp.S.cv.toDataURL('image/png')"), ("7-struk", "BoothKomposisi.rangkai({...BoothApp.opsi(1),cetak:true}).toDataURL('image/png')")): pathlib.Path(f"{POTRET}/{n}.png").write_bytes(base64.b64decode((await p.evaluate(x)).split(",")[1]))
+    try: import zxingcpp, numpy as np, io, base64 as b64; from PIL import Image
+    except ImportError: zxingcpp = None  # di CI tidak dipasang; letak stiker terhadap QR dijaga test_booth_stiker.mjs
+    if zxingcpp:
+        for n, x in (("unduhan", "BoothApp.S.cv"), ("struk", "BoothKomposisi.rangkai({...BoothApp.opsi(1),cetak:true})")): cek(len(zxingcpp.read_barcodes(np.array(Image.open(io.BytesIO(b64.b64decode((await p.evaluate(x + ".toDataURL('image/png')")).split(",")[1]))).convert("RGB")))) > 0, f"QR {n} tetap terbaca walau stiker ditaruh tepat di atasnya")
+    cek(not p.galat, f"alur penuh: tanpa galat {p.galat}")
+async def habis(b):
+    p = await ke_frame(b, w=1180, h=820); await lewat(p, "bingkai"); await p.get_by_role("button", name="Ambil foto").wait_for(); cek(await p.evaluate(f"{S}.sesi!==null&&!RPC.some(x=>x[0]==='booth_session_abandon')"), "waktu bingkai habis: dipilihkan dan lanjut ke kamera, tidak batal")
+    await jepret(p, 4); await p.locator("[data-calon='2']").click(); await lewat(p, "pilih"); await p.locator("#simpan").wait_for(); cek(await p.evaluate(f"{S}.shots.length") == 2, "waktu pilih foto habis: sisanya diisikan"); await potret(p, "8-cek-rebahan")
+    await lewat(p, "cek"); await p.locator("[data-stiker]").first.click(); k = await p.locator(".tempel").bounding_box(); await potret(p, "9-hias-rebahan"); await p.mouse.move(k["x"] + k["width"] / 2, k["y"] + k["height"] / 2); await p.mouse.down(); await p.mouse.move(k["x"] + k["width"] / 2 + 20, k["y"] + k["height"] / 2 + 20); await lewat(p, "hias"); await p.locator("#selesai").wait_for(timeout=40000); await p.mouse.up(); cek(await p.evaluate(f"{S}.stiker.length") == 1, "waktu hias habis saat menggeser: langsung jadi, stiker ikut"); cek(not p.galat, f"waktu habis: tanpa galat {p.galat}")
+async def dialog(b):
+    p = await ke_frame(b, w=390, h=844); await potret(p, "10-hp-bingkai"); cek(await p.evaluate("document.documentElement.scrollWidth<=innerWidth"), "HP 390: tidak melebar"); await p.locator("[data-struk-pilih='pos2']").click(); await lewat(p, "bingkai"); await p.get_by_role("button", name="Ambil foto").wait_for(); cek(await p.evaluate(f"{S}.struk") == "pos2", "waktu habis saat satu bingkai terbuka: bingkai itu yang dipakai")
+    await jepret(p, 4); await potret(p, "11-hp-pilih"); await lewat(p, "pilih"); await p.locator("#simpan").click(); await p.locator("[data-stiker]").nth(1).click(); await potret(p, "12-hp-hias"); cek(await p.locator("#simpan").is_visible() and await p.evaluate("document.documentElement.scrollWidth<=innerWidth"), "HP: tombol utama tetap terlihat")
+async def mati(b):
+    p = await ke_frame(b, {"timer": False, "stiker": False, "filter": False, "lebih": False}); cek(await p.locator(".waktu").count() == 0, "timer mati: tidak ada hitungan"); await pakai(p, "pos2"); await jepret(p, 2); await p.locator("#simpan").wait_for(); await p.locator("#simpan").click(); await p.locator("#selesai").wait_for(timeout=40000); cek(await p.locator("[data-stiker]").count() == 0 and not p.galat, f"semua sakelar mati: alur lama utuh {p.galat}")
+async def angka(b):
+    p = await ke_frame(b, {"detik_bingkai": 60, "jepret_lebih": 1, "stiker_maks": 2}); t = (await p.locator(".waktu").first.inner_text()).strip(); cek(t in ("1:00", "0:59", "0:58", "0:57"), "angka pemilik dipakai: " + t); await pakai(p, "tv2"); await jepret(p, 3); cek(await p.locator("[data-calon]").count() == 3, "lebih 1 jepretan sesuai setelan pemilik")
+async def main():
+    async with async_playwright() as pw:
+        b = await pw.chromium.launch(channel=KANAL, args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] + ([f"--use-file-for-fake-video-capture={os.environ['KAMERA']}"] if os.environ.get("KAMERA") else []))
+        for f in (penuh, habis, dialog, mati, angka):
+            if os.environ.get("BAGIAN") and f.__name__ not in os.environ["BAGIAN"]: continue
+            try: await f(b)
+            except Exception as e:
+                cek(False, f.__name__ + ": " + str(e)[:300])
+                for c in b.contexts:
+                    for p in c.pages: print("  layar:", (await p.locator("body").inner_text())[:160].replace("\n", " "), p.galat, p.catatan[:4])
+            for c in b.contexts: await c.close()
+        await b.close()
+asyncio.run(main()); print("SEMUA LULUS" if not gagal else f"{len(gagal)} GAGAL"); sys.exit(1 if gagal else 0)

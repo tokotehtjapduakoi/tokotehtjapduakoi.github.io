@@ -20,7 +20,7 @@ for(const j of ["cat","mah","oli","adm","omb","ter"])DESAIN[j+8]=[DESAIN[j+1][0]
    berkas dan daftarnya masih ada di struk/. Ganti PANJANG jadi "" untuk menyalakannya lagi. */
 const PANJANG="p",kini=j=>PANJANG&&!/\d$/.test(j)?j+DESAIN[j][2]:j;
 const SEMUA=Object.keys(DESAIN),URUT=SEMUA.filter(j=>!ultah(j));let D=null,janji=null;const gambar={};
-const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json?v=20").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>D=d).catch(e=>{janji=null;throw e}));
+const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json?v=21").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>D=d).catch(e=>{janji=null;throw e}));
 // no-cache: gambar sisa 10 menit di peramban + letak QR baru = QR rusak. Jangan pakai ?v= di gambar: muatan pertama gagal di Edge.
 const muatGambar=n=>gambar[n]||(gambar[n]=fetch("struk/"+n+".webp",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(b);i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no(0)};i.src=u})).catch(()=>{delete gambar[n];throw new Error("Gambar struk gagal dimuat")}));
 /* mm = kertas: 58/80 = struk; "4r" = lembar 10x15 utuh, "st" = strip 5x15 (dicetak kembar dua di satu lembar 10x15), "pt" = lembar 10x15 yang dipotong jadi 2-4 kartu. Kertas foto hanya punya gambar berwarna. */
@@ -34,7 +34,7 @@ const jumlah=mm=>[...new Set(URUT.map(j=>DESAIN[j][2]))].filter(n=>untuk(n,mm).l
 async function siapkan(j,arah,mm){await muatDaftar();if(g.BoothLukisan&&g.BoothLukisan.aktif(j))await g.BoothLukisan.muat();const k=kunci(j,arah,mm),[w,c]=await Promise.all([muatGambar(k+"-w"),FOTO.includes(mm)?null:muatGambar(k+"-c")]);
   const huruf=[...new Set([...D[k+"-w"].teks.map(t=>t.f),...(D[k+"-w"].nama||[]).map(n=>`400 40px "${n.t}"`),"700 20px Oswald","600 20px Oswald",'400 20px "Kaushan Script"'])];await Promise.all(huruf.map(f=>document.fonts.load(f,"0129").catch(()=>{})));return {k,w,c}}
 const jadi={};const pakai=async(j,a,mm)=>jadi[kunci(j,a,mm)]=await siapkan(j,a,mm);
-function tata(j,arah,mm){const m=D&&D[kunci(j,arah,mm)+"-w"];if(!m)return null;const kotak=f=>({x:f.x-f.w/2,y:f.y-f.h/2,w:f.w,h:f.h,r:f.r,...(f.i===undefined?{}:{i:f.i,l:f.l})});return{w:m.w,h:m.h,shots:new Set(m.foto.map((f,k)=>f.i??k)).size,label:m.label,margin:0,slots:m.foto.map(kotak),mini:(m.mini||[]).map(kotak)}}
+function tata(j,arah,mm){const m=D&&D[kunci(j,arah,mm)+"-w"];if(!m)return null;const kotak=f=>({x:f.x-f.w/2,y:f.y-f.h/2,w:f.w,h:f.h,r:f.r,...(f.i===undefined?{}:{i:f.i,l:f.l})});return{w:m.w,h:m.h,qr:m.qr,shots:new Set(m.foto.map((f,k)=>f.i??k)).size,label:m.label,margin:0,slots:m.foto.map(kotak),mini:(m.mini||[]).map(kotak)}}
 /* Kalender Sobek: hari & bulan penuh, peruntungan berganti tiap hari (Minggu..Sabtu). */
 const HARI={id:["MINGGU","SENIN","SELASA","RABU","KAMIS","JUMAT","SABTU"],en:["SUNDAY","MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY"]},
   BULAN={id:["JANUARI","FEBRUARI","MARET","APRIL","MEI","JUNI","JULI","AGUSTUS","SEPTEMBER","OKTOBER","NOVEMBER","DESEMBER"],en:["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"]},
@@ -74,6 +74,7 @@ const nomorMini=k=>(k+1)%4,opsiMini=(o,k)=>opsiKotak(o,0,nomorMini(k)),nomorKota
 function rangkai(o,gambarSlot,kanvas){
   const st=o.struk,P=jadi[kunci(st.jenis,st.arah,st.mm)];if(!P)throw new Error("Struk belum siap");
   const cetak=!!o.cetak&&!!P.c,m=D[P.k+(cetak?"-c":"-w")],sk=(cetak||o.ringan?1:o.penuh?skalaTajam(tata(st.jenis,st.arah,st.mm),o.shots):2)*(o.skala||1),cv=kanvas(m.w*sk,m.h*sk),x=cv.getContext("2d");x.scale(sk,sk);
+  if(cetak&&o.atur&&!/^(asli|mono)$/.test(o.atur.filter||"asli"))o=Object.assign({},o,{atur:Object.assign({},o.atur,{filter:"asli"})}); // warna pilihan tamu hanya di unduhan: di struk hitam putih hanya membuat fotonya pudar
   if(!o.dasar){x.fillStyle="#fff";x.fillRect(0,0,m.w,m.h)}
   if(!o.dasar)[...m.foto,...(m.mini||[])].forEach((f,k)=>{const mini=k-m.foto.length,i=mini<0?nomorKotak(f,k):nomorMini(mini),oo=mini<0?opsiKotak(o,f.i??k,i):opsiMini(o,mini),n=oo.shots[i]?i:-1;x.save();x.translate(f.x,f.y);x.rotate(f.r);const s={x:-f.w/2-1,y:-f.h/2-1,w:f.w+2,h:f.h+2};
     if(n<0&&!o.jendela&&g.BoothLukisan&&g.BoothLukisan.aktif(st.jenis))g.BoothLukisan.gambar(x,{shots:[],cetak},s,i,sk,kanvas); // belum difoto: lukisan berlubang hijau
@@ -83,6 +84,7 @@ function rangkai(o,gambarSlot,kanvas){
   for(const t of m.teks){x.save();if(t.r){x.translate(t.px,t.py);x.rotate(t.r);x.translate(-t.px,-t.py)}x.font=t.f;x.fillStyle=t.c;x.textAlign=t.a||"left";const s=isiTeks(t.t,w,no,o.lang);
     if(!t.ls)t.m?x.fillText(s,t.x,t.y,t.m):x.fillText(s,t.x,t.y);else{let X=t.x;if(t.a==="center"){x.textAlign="left";X-=(x.measureText(s).width+t.ls*(s.length-1))/2}for(const c of s){x.fillText(c,X,t.y);X+=x.measureText(c).width+t.ls}}x.restore()}
   for(const n of m.nama||[])tulisNama(x,n,rapikanNama(o.ultah&&o.ultah.nama));
+  if(!o.dasar&&o.stiker&&g.BoothStiker)g.BoothStiker.gambar(x,m,o.stiker,cetak); // stiker tamu di atas segalanya kecuali QR; di Struk Hidup dilukis struk-hidup.js di atas fotonya
   if(g.qrcode)for(const z of [].concat(m.qr)){const q=g.qrcode(0,"L");q.addData(o.kolamUrl||"https://koi.dkandco.id/kolam/");q.make();const n=q.getModuleCount(),u=z.k&&!cetak?z.s/(n+8):Math.floor(z.s*sk/(n+(z.k?7.5:0)))/sk,/* kertas foto dan HP: memenuhi kotaknya, tidak perlu titik utuh */d=(z.s-u*n)/2,bulat=v=>Math.round(v*sk)/sk,qx=bulat(z.x+d),qy=bulat(z.y+d); /* titik utuh: posisi setengah titik membuat QR kabur di printer thermal */ x.save();if(z.r){x.translate(z.x+z.s/2,z.y+z.s/2);x.rotate(z.r);x.translate(-z.x-z.s/2,-z.y-z.s/2)}x.fillStyle=z.k&&!cetak&&g.QrTema?g.QrTema.gaya(st.jenis)[4]:"#fff";x.fillRect(z.x,z.y,z.s,z.s);if(g.QrTema){g.QrTema.gambar(x,q,qx,qy,u,st.jenis,cetak);x.restore();continue}x.fillStyle="#000";
     for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))x.fillRect(qx+c*u,qy+r*u,u,u);x.restore()}
   return cv}

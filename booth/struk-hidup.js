@@ -100,7 +100,8 @@ async function susun(o){
     if(t>=.55&&pergi<1){x.save();x.translate(cx,cy);x.rotate(rot);x.scale(sk*(M.sx===undefined?1:M.sx),sk);if(T.tali){x.strokeStyle=T.tali;x.lineWidth=6;x.beginPath();for(const k of [-1,1]){x.moveTo(k*bw*.36,-bh/2+4);x.lineTo(k*bw*.3,-bh/2-2*H)}x.stroke()}x.drawImage(bayang,-bw/2-60,-bh/2-40,bw+120,bh+120);x.translate(-bw/2,-bh/2);
       if(berbingkai){L.slots.forEach((q,i)=>{const ada=t>=tiba(F[i])+.6;x.save();x.translate((q.x+q.w/2)*s,(q.y+q.h/2)*s);if(q.r)x.rotate(q.r);const w=q.w*s+2,h=q.h*s+2;if(ada)x.drawImage(diSlot(i,t),-w/2,-h/2,w,h);else{x.fillStyle="#0A3022";x.fillRect(-w/2,-h/2,w,h)}x.restore()});
         mini.forEach((q,k)=>{const X=(q.x-1)*s,Y=(q.y-1)*s,w=(q.w+2)*s,h=(q.h+2)*s;if(t>=tiba(0)+.6)x.drawImage(fotoMini[k],X,Y,w,h);else{x.fillStyle="#0A3022";x.fillRect(X,Y,w,h)}});
-        x.drawImage(tubuh,0,0);P.gerak.s.forEach((m,i)=>elemen(x,m,P.sprit[i],s,t%ULANG/ULANG,ULANG,P.gerak.pusat,i,nyala))}
+        x.drawImage(tubuh,0,0);P.gerak.s.forEach((m,i)=>elemen(x,m,P.sprit[i],s,t%ULANG/ULANG,ULANG,P.gerak.pusat,i,nyala));
+        const tempel=o.opsi.stiker,ts=tiba(N-1)+.75;if(tempel&&tempel.length&&g.BoothStiker&&t>=ts){const p=pantul(ruas(t,ts,ts+.35));x.save();x.scale(s,s);g.BoothStiker.gambar(x,L,tempel.map(q=>Object.assign({},q,{z:q.z*p})));x.restore()}}
       else{x.drawImage(tubuh,0,0);L.slots.forEach((q,i)=>{const ada=t>=tiba(i)+.6;if(ada&&!(o.klipDiSlot&&klip[i].length))return;x.save();x.translate((q.x+q.w/2)*s,(q.y+q.h/2)*s);if(q.r)x.rotate(q.r);const w=q.w*s,h=q.h*s;if(ada)x.drawImage(diSlot(i,t),-w/2,-h/2,w,h);else{x.fillStyle="#0A3022";x.fillRect(-w/2,-h/2,w,h)}x.restore()})}
       L.slots.forEach((q,i)=>{const p=ruas(t,tiba(F[i])+.58,tiba(F[i])+.95);if(p>0&&p<1){x.save();x.globalAlpha=(1-p)*.8;x.fillStyle="#fff";x.fillRect(q.x*s,q.y*s,q.w*s,q.h*s);x.restore()}}); // kilat jepret saat foto tiba
       x.restore()}

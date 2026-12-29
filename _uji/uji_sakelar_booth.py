@@ -44,6 +44,9 @@ async def pemilik(b):
     if POTRET: await p.wait_for_timeout(4500); await p.evaluate("scrollTo(0,0)"); await p.screenshot(path=f"{POTRET}/sakelar-atas.png"); await p.locator(".kisi-konsep").evaluate("e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-190)"); await p.wait_for_timeout(1200); await p.screenshot(path=f"{POTRET}/sakelar-bingkai.png")
     await p.locator("#nyala-semua").click(); await p.locator('[data-sakelar="foto"][aria-checked="true"]').wait_for(); akhir = (await p.evaluate(simpanan))[-1]
     cek(akhir["saklar"] == {"email": True, "foto": True, "bingkai": []} and akhir["gif_enabled"] is True and await p.locator("#nyala-semua").count() == 0, f"Nyalakan semua lagi: hanya yang mati {akhir}")
+    await s("timer").wait_for(); k = p.locator('[data-angka="detik_bingkai"]'); cek((await k.locator("b").inner_text()).strip() == "2:30", "waktu memilih bingkai bawaan 2:30"); await k.locator("[data-tambah]").click(); await p.wait_for_function("RPC.at(-1)[1].p.saklar&&RPC.at(-1)[1].p.saklar.detik_bingkai"); cek((await p.evaluate(simpanan))[-1] == {"saklar": {"detik_bingkai": 180}} and (await k.locator("b").inner_text()).strip() == "3:00", "tambah: 3:00 dan langsung tersimpan")
+    await s("timer").click(); await p.locator('[data-sakelar="timer"][aria-checked="false"]').wait_for(); cek(await k.count() == 0, "timer mati: angkanya ikut disembunyikan")
+    if POTRET: await p.locator("[data-sakelar=timer]").evaluate("e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-150)"); await s("timer").click(); await k.wait_for(); await p.wait_for_timeout(2500); await p.screenshot(path=f"{POTRET}/sakelar-alur.png")
     cek(not p.galat, f"pemilik: tanpa galat {p.galat}")
 async def terakhir(b):
     p = await buka(b, "/booth/pemilik/", {"bingkai": []}); await p.locator("[data-tab=sakelar]").click(); ids = await p.locator("[data-konsep]").evaluate_all("a=>a.map(x=>x.dataset.konsep)")
@@ -51,8 +54,8 @@ async def terakhir(b):
     cek(len(await p.evaluate(simpanan)) == n and await p.locator('[data-konsep="mah"]').get_attribute("aria-checked") == "true", "bingkai terakhir tidak bisa dimatikan"); cek(await p.evaluate("document.documentElement.scrollWidth<=innerWidth"), "320 px: tidak melebar")
     if POTRET: await p.wait_for_timeout(1500); await p.screenshot(path=f"{POTRET}/sakelar-gelap.png")
 async def ipad(b, mati):
-    s = {k: False for k in ("email", "lensa", "tulisan", "flash", "inggris")} | {"bingkai": ["mus", "kar"]} if mati else {}
-    p = await buka(b, "/booth/", s, w=820, h=1180, motion_enabled=False, gif_enabled=False); await p.get_by_role("button", name="Sentuh untuk mulai").wait_for(); bahasa = await p.locator("[data-lang]").count()
+    s = {k: False for k in ("email", "lensa", "tulisan", "flash", "inggris", "stiker", "filter", "lebih", "timer")} | {"bingkai": ["mus", "kar"]} if mati else {}
+    s = s or {k: False for k in ("stiker", "filter", "lebih")}; p = await buka(b, "/booth/", s, w=820, h=1180, motion_enabled=False, gif_enabled=False); await p.get_by_role("button", name="Sentuh untuk mulai").wait_for(); bahasa = await p.locator("[data-lang]").count()
     await p.get_by_role("button", name="Sentuh untuk mulai").click(); await p.locator("#ok").check(); await p.get_by_role("button", name="Lanjut").click(); await p.locator("[data-arah=v]").click(); await p.locator("[data-jepret='1']").click(); await p.locator("[data-struk-pilih]").first.wait_for()
     ids = await p.locator("[data-struk-pilih]").evaluate_all("a=>a.map(x=>x.dataset.strukPilih)"); await p.locator("[data-struk-pilih]").first.click(); await p.get_by_role("button", name="Pakai yang ini").click(); await p.get_by_role("button", name="Ambil foto").wait_for()
     flash = await p.locator("#flash").is_visible(); lensa = await p.locator("[data-lensa]").count(); await p.get_by_role("button", name="Ambil foto").click(); await p.locator("[data-puas=ya]").click(); await p.locator("#simpan").wait_for(); tulis = await p.locator("#teks").count(); lensa += await p.locator("[data-lensa]").count()
