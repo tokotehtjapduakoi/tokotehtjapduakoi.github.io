@@ -7,6 +7,8 @@ import pytest
 from db import AKAR
 from test_pos_shift import Laci, ditolak
 
+BOOTH = ["gif.sql", "terang.sql", "ultah.sql"]  # dipasang terpisah di database asli
+
 
 @pytest.fixture
 def laci(db):
@@ -37,6 +39,7 @@ def test_semua_baris_di_layar_punya_keadaan(db, laci):
     js = (AKAR / "kolam" / "admin" / "sakelar.js").read_text(encoding="utf-8")
     kunci = re.findall(r'^\s*\["([a-z_]+)",', js, re.M)
     assert baca(db, laci.pemilik)["booth_ultah"] is None  # fitur belum dipasang: halaman tetap terbuka
-    db._psql(db.nama, (AKAR / "booth" / "ultah.sql").read_text(encoding="utf-8"))
+    for f in BOOTH:
+        db._psql(db.nama, (AKAR / "booth" / f).read_text(encoding="utf-8"))
     d = baca(db, laci.pemilik)
     assert len(kunci) > 25 and [k for k in kunci if not isinstance(d.get(k), (bool, int))] == []
