@@ -119,3 +119,27 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f-body);
 .tenang .riak{left:50%;bottom:calc(120px*var(--k))}
 .coret b{text-decoration:line-through;text-decoration-thickness:2px;color:var(--muted)}
 .cap-batal{width:auto;padding:6px 14px;border:3px double var(--marun);border-radius:8px;rotate:-6deg;color:var(--marun);font:700 24px/1.1 var(--f-display);letter-spacing:.12em;text-transform:uppercase}
+/* ===== Nota hidup 30 Des: karcis nomor (bentuk sama dengan /menu), satu ajakan utama, kartu Story ===== */
+#nh-atas,#nh-bawah{display:grid;gap:14px}#nh-atas:not(:empty)+.cetak{margin-top:4px}#nh-atas:empty,#nh-bawah:empty{display:none}
+.tautan{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;border:0;background:none;color:var(--hijau);font:600 16px var(--f-body);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.tautan:focus-visible{outline:3px solid var(--emas);outline-offset:2px;border-radius:8px}
+.antre{display:grid;justify-items:center;gap:8px;text-align:center}
+.karcis{justify-self:stretch;display:grid;justify-items:center;gap:0;padding:10px 16px 14px;border-radius:14px;border:2px solid #7A1F2B;background:#FFFDF8;color:#7A1F2B;
+  -webkit-mask:radial-gradient(circle 10px at 0 50%,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 10px at 100% 50%,#0000 98%,#000) 100% 0/51% 100% no-repeat;
+  mask:radial-gradient(circle 10px at 0 50%,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 10px at 100% 50%,#0000 98%,#000) 100% 0/51% 100% no-repeat}
+.karcis span{font-size:16px;font-weight:700}.karcis b{font:700 84px/1 var(--f-display);font-variant-numeric:tabular-nums}
+.antre.siap .karcis{background:#0E4D32;border-color:#C9A24B;color:#FFF4DC}
+.antre-teks{margin:0;font:700 23px/1.25 var(--f-display);letter-spacing:.01em;text-wrap:balance}
+.antre.siap .antre-teks{color:var(--hijau);font-size:27px}
+.antre-putus{margin:0;color:var(--marun);font-weight:700}
+.barisan{display:flex;align-items:flex-end;justify-content:center;gap:6px}.barisan img{display:block;width:26px;height:auto;opacity:.4}.barisan i{margin-left:6px}.barisan i img{width:42px;opacity:1}.barisan span{align-self:center;font-weight:700;color:var(--muted)}
+.booth-baris{justify-self:stretch;display:flex;align-items:center;gap:12px;margin:2px 0 0;text-align:left;font-size:16px;line-height:1.35}.booth-baris img{flex:none;width:112px;height:auto;border-radius:8px}
+/* kolam sesudah teh jadi: berhenti menuang */
+.jadi .tuang,.jadi .penuang{opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
+.hidup .klaim h2{font-size:23px;line-height:1.2;text-wrap:balance}.hidup .klaim p{margin:0;text-wrap:balance}
+.ulasan{justify-items:center;padding-top:14px}.ulasan img{width:112px;height:auto}
+.story{grid-template-columns:128px minmax(0,1fr);align-items:center;text-align:left;gap:14px;padding:12px}.story canvas{width:128px;height:auto;border-radius:8px;background:#0C4029}
+.story div{display:grid;gap:8px}.story p{font-size:16px;line-height:1.4}.story .btn{min-height:48px}.story .tautan{justify-self:start;padding:0}
+@media (max-width:350px){.story{grid-template-columns:1fr;justify-items:center}.story div{justify-self:stretch}}
+@media (prefers-reduced-motion:no-preference){.antre.siap .karcis{animation:nh-siap .5s cubic-bezier(.2,.8,.2,1)}}
+@keyframes nh-siap{from{transform:scale(.94);opacity:.4}to{transform:none;opacity:1}}
