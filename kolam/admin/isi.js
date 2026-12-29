@@ -101,14 +101,17 @@
 
   function ikat(akar, o) {
     alat = o; const gambarUlang = o.gambar, q = s => akar.querySelector(s), semua = (s, f) => akar.querySelectorAll(s).forEach(b => b.onclick = () => f(b));
+    // Sakelar dan pilihan pengumuman digambar ulang di tempat, tanpa menunggu internet: kolom yang baru diketuk tidak ikut hilang.
+    const setempat = () => { const a = document.activeElement, k = a && ["id", "data-jenis", "data-sampai", "data-tempat"].find(n => a.hasAttribute(n)), s = k && `[${k}="${a.getAttribute(k)}"]`;
+      q("section.isw").outerHTML = html(); ikat(akar, o); const b = s && q(s); if (b) b.focus({ preventScroll: true }); };
     const kerja = async f => { try { await f(); } catch (e) { o.toast(o.galat(e)); } };
     semua("[data-isw]", b => kerja(async () => { if (b.dataset.isw === "riwayat") { const ambil = (fn, a) => o.rpc(fn, a).catch(() => []); const [x, y] = await Promise.all([D ? ambil("isi_riwayat", { p_situs: "koi" }) : [], tutup ? ambil("game_tutup_riwayat") : []]);
       riwayat = [...x, ...y.map(r => ({ ...r, game: true }))].sort((a, c) => Date.parse(c.pada) - Date.parse(a.pada)); } if (buka === "pengumuman") simpan(); buka = b.dataset.isw; await gambarUlang(); scrollTo(0, 0); }));
     const segar = () => { const p = P(), w = q("#isw-pita"), n = beda(terbitP(), p).length, t = q("#isw-terbit"); if (!w) return; w.innerHTML = pita(p); w.className = p.nyala ? "" : "redup"; q("#isw-hitung").textContent = p.isi.length > 110 ? `Sisa ${160 - p.isi.length} huruf` : ""; t.disabled = !n || !!tabrak; t.textContent = n ? "Terbitkan" : "Sudah terbit"; };
     if (q("#isw-judul")) { q("#isw-judul").oninput = e => { ubah("judul", e.target.value); segar(); }; q("#isw-isi").oninput = e => { ubah("isi", e.target.value.replace(/\s*\n\s*/g, " ")); segar(); }; segar(); }
-    const nyala = q("#isw-nyala"); if (nyala) nyala.onclick = () => { const v = !P().nyala; if (v && lewat(P())) ubah("sampai", sampaiHari(3)); ubah("nyala", v); gambarUlang(); };
-    semua("[data-jenis]", b => { ubah("jenis", b.dataset.jenis); gambarUlang(); }); semua("[data-sampai]", b => { ubah("sampai", sampaiHari(+b.dataset.sampai)); gambarUlang(); });
-    semua("[data-tempat]", b => { const k = b.dataset.tempat, L = P().tempat; ubah("tempat", TEMPAT.map(x => x[0]).filter(x => x === k ? !L.includes(k) : L.includes(x))); gambarUlang(); });
+    const nyala = q("#isw-nyala"); if (nyala) nyala.onclick = () => { const v = !P().nyala; if (v && lewat(P())) ubah("sampai", sampaiHari(3)); ubah("nyala", v); setempat(); };
+    semua("[data-jenis]", b => { ubah("jenis", b.dataset.jenis); setempat(); }); semua("[data-sampai]", b => { ubah("sampai", sampaiHari(+b.dataset.sampai)); setempat(); });
+    semua("[data-tempat]", b => { const k = b.dataset.tempat, L = P().tempat; ubah("tempat", TEMPAT.map(x => x[0]).filter(x => x === k ? !L.includes(k) : L.includes(x))); setempat(); });
     const ulang = q("#isw-ulang"); if (ulang) ulang.onclick = () => kerja(async () => { D = null; try { localStorage.removeItem(CADANG); } catch (e) {} await gambarUlang(); });
     const terbit = q("#isw-terbit"); if (terbit) terbit.onclick = () => kerja(async () => {
       const k = kurang(P()); if (k) { gagalSimpan = k; tulisGalat(); return; }

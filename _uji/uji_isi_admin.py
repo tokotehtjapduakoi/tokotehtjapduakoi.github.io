@@ -39,7 +39,8 @@ def ukur(g, apa, n=None):
 def main(br, lebar, mode):
     w = f"{lebar} {mode}"; c, g = buka(br, lebar, mode); ukur(g, f"{w} depan", f"{lebar}-1-depan")
     g.click("[data-isw=pengumuman]"); g.wait_for_selector("#isw-judul"); cek(g.locator("#isw-terbit").is_disabled(), f"{w}: belum ada perubahan = tidak bisa terbit")
-    g.click("#isw-nyala"); g.wait_for_timeout(150); g.click("#isw-terbit"); g.wait_for_timeout(200); cek("judul" in g.inner_text("#isw-galat") and not g.locator("dialog[open]").count(), f"{w}: judul kosong ditolak dengan kalimat jelas")
+    g.click("#isw-nyala"); g.focus("#isw-judul"); g.wait_for_timeout(400); cek(g.evaluate("document.activeElement.id") == "isw-judul", f"{w}: mengetuk Judul tepat sesudah sakelar tidak kehilangan kolomnya")
+    g.click("[data-jenis=libur]"); cek(g.evaluate("document.activeElement.dataset.jenis") == "libur", f"{w}: fokus tetap di pilihan yang diketuk"); g.click("[data-jenis=gangguan]"); g.click("#isw-terbit"); g.wait_for_timeout(200); cek("judul" in g.inner_text("#isw-galat") and not g.locator("dialog[open]").count(), f"{w}: judul kosong ditolak dengan kalimat jelas")
     g.fill("#isw-judul", "Hari ini kami tutup"); g.fill("#isw-isi", "Hujan deras di Lampion Garden.\nBesok buka lagi jam 16.00."); g.click("[data-jenis=libur]"); g.click('[data-sampai="1"]'); g.click("[data-tempat=menu]"); g.wait_for_timeout(1300)
     cek(g.evaluate("S.isi.pengumuman.judul") == "Hari ini kami tutup" and "\n" not in g.evaluate("S.isi.pengumuman.isi") and g.evaluate("S.isi.pengumuman.tempat.join()") == "beranda,kolam" and g.evaluate("!S.terbit.pengumuman"), f"{w}: draf tersimpan sendiri, pengunjung belum melihatnya")
     cek("Hari ini kami tutup" in g.inner_text("#isw-pita"), f"{w}: contoh tampilan ikut berubah"); ukur(g, f"{w} isian", f"{lebar}-2-isian")
