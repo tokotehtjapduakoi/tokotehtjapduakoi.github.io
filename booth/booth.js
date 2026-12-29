@@ -382,7 +382,7 @@ const SB=window.StrukBingkai;
 const kertasFoto=()=>SB.FOTO.includes(S.kertas),gambarBesar=(j,a=S.arah,k=S.kertas)=>`struk/${SB.contoh(j,a,k)}.webp`;
 // Voucher ulang tahun membuka bingkai ulang tahun saja; gayanya dipilih pemilik. Semua dimatikan = tetap tampil keempatnya supaya tamu tidak buntu.
 const frameSini=(n,k=S.kertas)=>{if(!S.ultah)return SB.untuk(n,k);const a=SB.untukUltah(n,k),b=a.filter(j=>(S.ultah.gaya||[]).includes(j.replace(/\d$/,"")));return b.length?b:a},
-  jumlahSini=(k=S.kertas)=>S.ultah?[1,2,3,4,5,6,7].filter(n=>frameSini(n,k).length):SB.jumlah(k),contohSini=(j,k=S.kertas)=>S.ultah?frameSini(2,k).slice(0,3):j;
+  jumlahSini=(k=S.kertas)=>S.ultah?[1,2,3,4,5,6,7,8].filter(n=>frameSini(n,k).length):SB.jumlah(k),contohSini=(j,k=S.kertas)=>S.ultah?frameSini(2,k).slice(0,3):j;
 const isiFrame=n=>S.kertas==="pt"?ta("pt")[n].join(", "):n+(S.lang==="en"?n===1?" photo":" photos":" foto");
 const mulaiFrame=()=>ke(S.kertas==="4r"||S.kertas==="pt"?"bentuk":"arah");
 const rasioStruk=(j,a=S.arah,k=S.kertas)=>{const m=SB.tata(SB.kini(j),a,SB.FOTO.includes(k)?k:80);return m?`${m.w}/${m.h}`:k==="4r"||k==="pt"?a==="h"?"3/2":"2/3":a==="h"?"25/6":"6/25"};

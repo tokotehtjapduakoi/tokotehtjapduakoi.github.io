@@ -346,9 +346,10 @@ async function siap(){
   if((!a||a.currentLevel!=="aal2")&&!((await rpc("kk_peran_saya").catch(()=>null))||{}).mfa){S.mfa.faktor=await KoiMfa.faktor(S.sb);S.mfa.tahap=S.mfa.faktor?"kode":"belum";S.screen="mfa";return render()}
   try{S.ov=await rpc("booth_admin_overview",{p_days:S.hari})}
   catch(e){S.galat=errMsg(e);S.screen=/Khusus pemilik/.test(S.galat)?"bukan":"utama";if(S.screen==="bukan")S.galat="";return render()}
-  S.screen="utama";render();
+  S.screen="utama";render();if(S.tab!=="ringkas")await muatTab();
 }
 async function mulai(){
+  const h=location.hash.slice(1);if(MENU.some(([,b])=>b.some(([k])=>k===h)))S.tab=h; // dari Admin > Semua sakelar; dibaca sebelum masuk supaya tidak hilang di layar login
   S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-admin-auth"},...(window.Gerak&&Gerak.fetchBatas?{global:{fetch:Gerak.fetchBatas(20000)}}:{})}); // login Admin Kolam Koi: satu login + satu kode 2 langkah
   logo=await R.muatGambar("../../assets/logo.png").catch(()=>null);
   const {data}=await S.sb.auth.getSession();

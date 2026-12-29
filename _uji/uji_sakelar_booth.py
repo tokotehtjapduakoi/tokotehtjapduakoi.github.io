@@ -15,7 +15,7 @@ SB = """(()=>{const D=JSON.parse(%s);window.supabase={createClient:()=>({auth:{g
 functions:{invoke:async(n,o)=>{(window.EMAIL=window.EMAIL||[]).push(n);return{data:{ok:true}}}},
 storage:{from:()=>({upload:async()=>({error:null}),createSignedUrl:async()=>({data:{signedUrl:'https://uji.invalid/a?token=eyJ.a.b'},error:null})})},
 rpc:async(f,a)=>{(window.RPC=window.RPC||[]).push([f,a]);if(f==='booth_settings_save'){if(window.TOLAK)return{data:null,error:{message:'Failed to fetch'}};const p=a.p;for(const k in p)D.st[k]=k==='saklar'?{...D.st.saklar,...p.saklar}:p[k];return{data:structuredClone(D.st),error:null}}
-if(f==='booth_antre_kirim')return{data:null,error:{message:'Antrean cetak sedang dimatikan pemilik'}};const J={booth_me:'pemilik',kk_peran_saya:'pemilik',booth_admin_overview:{settings:structuredClone(D.st),totals:{sessions:0},memories:{active:0,views:0},storage_bytes:0,daily:[],by_theme:[],by_layout:[]},booth_admin_produk:D.st.produk||[],booth_ticket_check:D.st.tiket||null,booth_kiosk_qris:{id:'t1',code:'AB12CD',amount:10000*((a&&a.p_cetak)||1),name:'x'},booth_kiosk_qris_status:{status:'dipakai'},booth_cetak_gratis:{ulang:3,gagal:4,kartu:2,terpakai:1},booth_admin_tickets:{summary:{},tickets:[],daftar:[],items:[]},booth_kiosk:{device:'approved',settings:D.st,produk:D.st.produk||[],themes:[{id:'koi-klasik',name:'Koi Klasik',config:{}}]},booth_session_start:'22222222-2222-4222-8222-222222222222',booth_finish:{token:a&&a.p&&a.p.token,expires_at:new Date(Date.now()+6e8).toISOString()},booth_memory:D.memori};return{data:f in J?J[f]:null,error:null}}})}})()"""
+if(f==='booth_antre_kirim')return{data:null,error:{message:'Antrean cetak sedang dimatikan pemilik'}};const J={booth_me:D.st.peran||'pemilik',kk_peran_saya:'pemilik',booth_admin_overview:{settings:structuredClone(D.st),totals:{sessions:0},memories:{active:0,views:0},storage_bytes:0,daily:[],by_theme:[],by_layout:[]},booth_admin_produk:D.st.produk||[],booth_ticket_check:D.st.tiket||null,booth_kiosk_qris:{id:'t1',code:'AB12CD',amount:10000*((a&&a.p_cetak)||1),name:'x'},booth_kiosk_qris_status:{status:'dipakai'},booth_cetak_gratis:{ulang:3,gagal:4,kartu:2,terpakai:1},booth_admin_tickets:{summary:{},tickets:[],daftar:[],items:[]},booth_kiosk:{device:'approved',settings:D.st,produk:D.st.produk||[],themes:[{id:'koi-klasik',name:'Koi Klasik',config:{}}]},booth_session_start:'22222222-2222-4222-8222-222222222222',booth_finish:{token:a&&a.p&&a.p.token,expires_at:new Date(Date.now()+6e8).toISOString()},booth_memory:D.memori};return{data:f in J?J[f]:null,error:null}}})}})()"""
 CFG = "window.BOOTH_CONFIG=window.KOLAM_CONFIG={supabaseUrl:'https://uji.invalid',supabaseKey:'uji',memoriUrl:'https://uji.invalid/m/',kertasMm:80}"
 async def buka(b, jalan, saklar=None, memori=None, w=390, h=844, gelap=False, **lain):
     c = await b.new_context(viewport={"width": w, "height": h}, permissions=["camera"], service_workers="block", reduced_motion="reduce", color_scheme="dark" if gelap else "light")
@@ -50,6 +50,10 @@ async def pemilik(b):
     await s("timer").click(); await p.locator('[data-sakelar="timer"][aria-checked="false"]').wait_for(); cek(await k.count() == 0, "timer mati: angkanya ikut disembunyikan")
     if POTRET: await p.locator("[data-sakelar=timer]").evaluate("e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-150)"); await s("timer").click(); await k.wait_for(); await p.wait_for_timeout(2500); await p.screenshot(path=f"{POTRET}/sakelar-alur.png")
     cek(not p.galat, f"pemilik: tanpa galat {p.galat}")
+async def tautan(b): # dibuka dari Admin > Semua sakelar
+    p = await buka(b, "/booth/pemilik/#sakelar"); await p.locator('[data-sakelar="email"]').wait_for(); await p.locator("#gratis").wait_for(); cek(await p.locator("[data-konsep]").count() == 25 and not p.galat, f"#sakelar membuka Sakelar beserta isinya {p.galat}")
+    for hash, lain in (("#entah", {}), ("#constructor", {}), ("#sakelar", {"peran": "admin"})):
+        p = await buka(b, "/booth/pemilik/" + hash, **lain); await p.get_by_role("heading", name="Ringkasan").first.wait_for(); await p.wait_for_timeout(300); cek(await p.locator("[data-sakelar]").count() == 0 and not p.galat, f"{hash} {lain}: tetap Ringkasan {p.galat}")
 async def terakhir(b):
     p = await buka(b, "/booth/pemilik/", {"bingkai": []}); await p.locator("[data-tab=sakelar]").click(); ids = await p.locator("[data-konsep]").evaluate_all("a=>a.map(x=>x.dataset.konsep)")
     await p.context.close(); p = await buka(b, "/booth/pemilik/", {"bingkai": [i for i in ids if i not in ("cat", "mah")]}, gelap=True, w=320); await p.locator("[data-tab=sakelar]").click(); await p.locator('[data-konsep="cat"]').click(); await p.locator('[data-konsep="cat"][aria-checked="false"]').wait_for(); n = len(await p.evaluate(simpanan)); await p.locator('[data-konsep="mah"]').click(); await p.wait_for_timeout(300)
@@ -74,7 +78,7 @@ async def tamu(b):
 async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(channel=KANAL, args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"])
-        for kelompok in ((lambda: pemilik(b), lambda: ipad(b, True)), (lambda: tamu(b), lambda: terakhir(b), lambda: ipad(b, False))): # bergiliran: laptop yang sibuk pernah membuat lima halaman sekaligus kehabisan waktu
+        for kelompok in ((lambda: pemilik(b), lambda: ipad(b, True)), (lambda: tautan(b),), (lambda: tamu(b), lambda: terakhir(b), lambda: ipad(b, False))): # bergiliran: laptop yang sibuk pernah membuat lima halaman sekaligus kehabisan waktu
             for r in await asyncio.gather(*(k() for k in kelompok), return_exceptions=True):
                 if r:
                     cek(False, str(r)[:300])
