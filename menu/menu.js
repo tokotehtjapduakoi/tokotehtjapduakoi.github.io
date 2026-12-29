@@ -46,7 +46,7 @@ const jamLagi=t=>{const d=new Date(t||NaN),f=x=>x.toLocaleDateString("id-ID",{ti
 function tampilTutup(){const t=$("tutup-online"),libur=TUTUP&&TUTUP.sebab==="libur"&&tglLibur(TUTUP.libur_sampai);t.hidden=!TUTUP&&QRIS!==null;if(t.hidden)return;
   const lagi=TUTUP&&TUTUP.sebab==="ditutup"&&jamLagi(TUTUP.buka_lagi);
   t.innerHTML=TUTUP?vSuasana(libur?`Kami libur sampai ${libur}`:TUTUP.sebab==="terakhir"?"Pesan online hari ini sudah ditutup":"Pesan online sedang tutup",
-      (libur?"Menunya tetap bisa kamu lihat.":(TUTUP.pesan?esc(TUTUP.pesan)+"<br>":"")+(lagi?`Buka lagi ${lagi}. Mau sekarang? Pesan di kasir ya.`:"Karavannya buka? Pesan di kasir ya."))+(L.length?" Pilihanmu tetap tersimpan.":""))
+      (libur?"Menunya tetap bisa kamu lihat.":(TUTUP.pesan?esc(TUTUP.pesan)+(/[.!?…]$/.test(TUTUP.pesan)?"":".")+"<br>":"")+(lagi?`Buka lagi ${lagi}. Mau sekarang? Pesan di kasir ya.`:"Karavannya buka? Pesan di kasir ya."))+(L.length?" Pilihanmu tetap tersimpan.":""))
     :QRIS_GAGAL?vSuasana("Gambar QRIS belum muncul","Muat ulang, atau pesan di kasir.",'<div class="aksi"><button type="button" id="ulang-qris">Muat ulang</button></div>')
     :vSuasana("Pesan di kasir dulu ya","Pesan online belum tersedia.");
   if($("ulang-qris"))$("ulang-qris").onclick=()=>location.reload()}
