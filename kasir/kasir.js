@@ -85,7 +85,7 @@ const kunciIsian=()=>"kasir.isian."+(S.user?S.user.id:"");
 function bacaIsian(){const x=bacaJson(kunciIsian())||{},t=Date.now();for(const k in x)if(!x[k]||t-x[k].t>ISIAN_UMUR)delete x[k];return x}
 const bolehIsian=el=>!!(S.user&&el&&el.id&&el.closest&&el.closest("#app")&&(el.tagName==="TEXTAREA"||(el.tagName==="INPUT"&&!/^(password|file|checkbox|radio|search|hidden|date)$/.test(el.type)))&&!ISIAN_LEWAT.has(el.id));
 function kunciKolom(el){const c=el.closest("section,.card,form"),j=c&&c.querySelector("h2,h3");
-  return (j?j.textContent.replace(/[\d(),.·…]+/g,"").trim().slice(0,40):"")+"|"+el.id}
+  return (j?j.textContent.replace(/[\d(),.·…]+/g,"").trim().slice(0,40):"")+(c&&c.dataset.draf||"")+"|"+el.id} // data-draf: kartu yang judulnya hanya beda angka
 document.addEventListener("input",e=>{const el=e.target;if(pulihJalan||!bolehIsian(el))return;const x=bacaIsian(),k=kunciKolom(el);
   if(el.value==="")delete x[k];else x[k]={v:el.value.slice(0,2000),t:Date.now()};tulisJson(kunciIsian(),x)},true);
 let pulihJalan=false,kartuKlik=[],kartuKlikT=0;

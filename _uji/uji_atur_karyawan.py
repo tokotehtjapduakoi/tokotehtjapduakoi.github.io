@@ -20,7 +20,7 @@ const staf=[{user_id:"u1",name:"Pemilik Uji",role:"pemilik",me:true,phone:"0811"
 const sdm={lembur_rate:5000,lembur_jam_normal:8,telat_menit:10,min_kru:2,bonus_on:false,bonus_mode:"lompat",bonus_t1:1000000,bonus_p1:1,bonus_t2:2000000,bonus_p2:2,libur_h_biasa:3,libur_h_ramai:7,libur_maks:1,libur_bulan:4,libur_potong:0,libur_bulan_sakit:false,libur_bawa_sisa:false,open_from:15,open_to:23};
 const gk=(orang,nama,user_id)=>({orang,nama,user_id,gaji:1000000,pokok:1000000,hari_kerja:31,hari_bulan:31,lembur:0,lembur_jam:0,bonus:0,tambahan:0,tip:0,potong:0,ambil:0,total:1000000,bayar:1000000,sisa:1000000,libur:[],libur_lebih:0,jatah:4,catatan:[],dibayar_at:null,jatah_bulan:null});
 let undangan=[];const atur={tutup_menit:30,pesan_terakhir_menit:15,member_di_kasir:true,absen_hp_terdaftar:true,absen_offline:true,pengingat_pulang:false,pengumuman_on:false};
-const jawab={pos_stock_status:()=>({ingredients:[{id:1,name:'SKM Uji',unit:'g',active:true,stock:0,min_qty:0,cost_per_unit:10,buy_unit:'kaleng',buy_qty:490}],recipes:[]}),pos_me:()=>({role:"pemilik",name:"Pemilik Uji",device:"approved",mfa:true,shift:null}),pos_catalog:()=>(C),pos_catalog_all:()=>(C),pos_devices_list:()=>[{id:"hp1abcdef",label:"iPad karavan",status:"approved"},{id:"hp2abcdef",label:"HP Rafi",status:"pending"}],
+const jawab={pos_stock_status:()=>({ingredients:[{id:1,name:'SKM Uji',unit:'g',active:true,stock:0,min_qty:0,cost_per_unit:10,buy_unit:'kaleng',buy_qty:490},...[14,22].map(n=>({id:n,name:`Cup ${n} uji`,unit:'pcs',active:true,level:0,min_qty:n,cost_per_unit:n,buy_unit:'dus',buy_qty:n*10}))],recipes:[]}),pos_stok_lokasi:()=>[14,22].map(id=>({id,jenis:'kemasan',etalase:false,karavan:0,gudang:0,kunci:false,urut:id})),pos_stok_setelan_hitung:()=>({shift_jam:8}),pos_me:()=>({role:"pemilik",name:"Pemilik Uji",device:"approved",mfa:true,shift:null}),pos_catalog:()=>(C),pos_catalog_all:()=>(C),pos_devices_list:()=>[{id:"hp1abcdef",label:"iPad karavan",status:"approved"},{id:"hp2abcdef",label:"HP Rafi",status:"pending"}],
  pos_cabang_list:()=>[{id:1,nama:"Karavan Samarinda",kode:"K",aktif:true,jam_buka:15,jam_tutup:23,perangkat:[],staf:[]}],
  pos_payroll:()=>({from:H(-20),to:H(0),settings:sdm,bonus_days:[],staff:[bos,...kru]}),pos_schedule_week:p=>({from:p.p_from,settings:sdm,staff:kru.map(k=>({user_id:k.user_id,name:k.name,pattern:k.user_id==="u-dewi"?[]:[2,3,4,5,6,7].map(d=>({dow:d,start:"16:00",end:"23:00"}))})),
   days:[0,1,2,3,4,5,6].map(i=>({day:H(i),ramai:i>4,special:i===3?"Malam tahun baru":null,rows:kru.map((k,n)=>({user_id:k.user_id,start:"16:00",end:"23:00",off:n===i%3,auto:true,note:""})),leave:[]}))}),
@@ -166,6 +166,14 @@ def jari(b):
     g.locator("#ed-simpan").click(); tunggu(g, "window.__rpc.some(x=>x[0]==='pos_ingredient_save')"); g.wait_for_timeout(300)
     cek(rpc(g, "pos_ingredient_save")[0]["p"]["name"] == "SKM Uji 490 g" and g.locator("#ed-nama").input_value() == "SKM Uji", "stok: yang tersimpan = yang diketik, lalu isian mengikuti server")
     cek(not g.galat, f"stok: tanpa galat JavaScript {g.galat[:2]}"); g.context.close()
+    # Stok: isian bahan pertama tidak boleh terbawa ke bahan lain, walau namanya hanya beda angka (hitungan gudang bisa tersimpan di bahan yang salah).
+    g = buka(b); g.locator('#tab [data-tab="stok"]').click(); g.locator('[data-edit="22"]').wait_for(); g.wait_for_timeout(300)
+    isian = lambda: {i: g.locator("#" + i).input_value() for i in ("ed-nama", "ed-min", "ed-harga", "ed-kemasan", "ed-isi", "ed-urut", "pin-qty", "gud-hitung")}
+    g.locator('[data-edit="22"]').click(); asli = isian(); g.locator('[data-edit="14"]').click()
+    for i in asli: g.fill("#" + i, "7")
+    g.locator('[data-edit="22"]').click(); g.wait_for_timeout(150); g.evaluate("KasirApp.render(true)"); d = isian()
+    cek(d == asli, f"stok: ketikan bahan pertama tidak terbawa ke bahan kedua { {k: v for k, v in d.items() if v != asli[k]} }")
+    g.locator('[data-edit="14"]').click(); cek(g.locator("#gud-hitung").input_value() == "7", "stok: kembali ke bahan pertama, hitungan gudangnya masih ada"); g.context.close()
     # Gambar ulang yang ditahan harus tetap jalan walau ketukannya tidak jadi: layar tidak boleh beku dengan data lama.
     for nama, akhir in {"digeser keluar tombol": None, "sentuhan dibatalkan": "document.body.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,pointerId:1}))",
                         "pindah aplikasi": "window.dispatchEvent(new Event('blur'))"}.items():
