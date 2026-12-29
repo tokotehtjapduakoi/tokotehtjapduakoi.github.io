@@ -73,7 +73,7 @@ def tekan(g, nama):
 
 T1, T2 = f"{TEH} SIZE M Rp1.500 × 2 =2", f"{MILO} SIZE M Rp1.800 × 1 =1"
 with sync_playwright() as p:
-    br = p.chromium.launch(**({"channel": "msedge"} if sys.platform == "win32" else {}))
+    br = p.chromium.launch(channel="msedge")
 
     g = buka(br, [brs(TEH, qty=2), brs("milo  teh tarik", "size m")])
     cek("pesanan nota masuk keranjang dengan harga hari ini", isi(g) == [T1, T2], isi(g))
