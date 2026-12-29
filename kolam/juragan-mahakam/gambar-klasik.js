@@ -6,6 +6,7 @@
    Uji: python _uji/uji_juragan_klasik_layar.py */
 (function (g) {
   "use strict";
+  if (!g.JuraganKlasik || !g.JuraganGambar || !g.JuraganTempat) return;
   var K = g.JuraganKlasik, A = g.JuraganGambar, INK = "#2B1A12", KRIM = "#FFF6E0";
   // HX: condong tinggi. SX, SY: arah bayangan sore per satuan tinggi.
   var HX = -.14, SX = .95, SY = -.3;

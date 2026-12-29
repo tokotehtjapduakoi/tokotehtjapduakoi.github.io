@@ -1,7 +1,7 @@
 # Uji layar Juragan Mahakam Klasik: satu permainan lawan komputer dari lobi sampai layar akhir, di dua ukuran HP.
 # Dari akar repo: python _uji/uji_juragan_klasik_layar.py [folder potret]     (perlu playwright + Edge; Supabase dijawab tiruan)
 # Lewat antrean laptop: python "C:/1.SEMUA YANG DIBUKA/ALAT/antri.py" python _uji/uji_juragan_klasik_layar.py
-# Yang dicek: Cepat tetap bawaan dan masih bisa dimulai, jatah terpakai satu, tamat, muat ulang di tengah lalu lanjut,
+# Yang dicek: Klasik bawaan, Cepat masih bisa dimulai, satu berkas Klasik hilang jatuh ke Cepat, jatah terpakai satu, tamat, muat ulang di tengah lalu lanjut,
 # 0 galat konsol, tidak melebar, teks >= 14 px (juga teks di dalam SVG sesudah skala), tombol >= 44 px, dua tampilan papan.
 import functools, http.server, json, pathlib, subprocess, sys, threading, time
 from playwright.sync_api import sync_playwright
@@ -42,7 +42,7 @@ def main(br, lebar, tinggi, skema, tenang, lawan, level, nama):
     pg = ctx.new_page(); galat = []
     pg.on("pageerror", lambda e: galat.append(str(e))); pg.on("console", lambda m: m.type == "error" and "vibrate" not in m.text and galat.append(m.text))
     pg.goto(f"http://127.0.0.1:{web.server_port}/kolam/juragan-mahakam/"); pg.wait_for_selector(".gm-lobi"); pg.wait_for_timeout(400); tutup_dialog(pg)
-    cek(pg.get_attribute('[data-aksi="versi"][data-v="cepat"]', "aria-pressed") == "true" and pg.locator('[data-aksi="mulai"][data-level]').count() == 3, f"{nama}: lobi terbuka di versi Cepat")
+    cek(pg.get_attribute('[data-aksi="versi"][data-v="klasik"]', "aria-pressed") == "true" and pg.locator('[data-kl="mulai"][data-level]').count() == 3, f"{nama}: lobi terbuka di versi Klasik")
     pg.click('[data-aksi="versi"][data-v="klasik"]'); pg.wait_for_selector('[data-kl="mulai"]'); pg.wait_for_timeout(250); tutup_dialog(pg)
     cek(pg.locator('[data-aksi="tampilan"]').count() == 0 and "bangkrut" not in pg.inner_text(".gm-lobi").lower(), f"{nama}: lobi Klasik tanpa tombol Tampilan dan tanpa mode sampai bangkrut")
     ukur(pg, f"{nama} lobi Klasik")
@@ -91,7 +91,7 @@ def main(br, lebar, tinggi, skema, tenang, lawan, level, nama):
     ukur(pg, f"{nama} layar akhir")
     if POTRET: pg.screenshot(path=str(POTRET / f"akhir-{lebar}.png"))
     # versi Cepat masih bisa dimulai dari lobi yang sama
-    pg.click("#jk-hasil [data-kl=lobi]"); pg.wait_for_selector(".gm-lobi"); pg.click('[data-aksi="versi"][data-v="cepat"]'); pg.wait_for_selector('[data-aksi="mulai"][data-level="mudah"]'); pg.click('[data-aksi="mulai"][data-level="mudah"]')
+    pg.click("#jk-hasil [data-kl=lobi]"); pg.wait_for_selector(".gm-lobi"); pg.click('[data-aksi="versi"][data-v="cepat"]'); pg.wait_for_selector('[data-aksi="mulai"][data-level="mudah"]'); pg.wait_for_timeout(300); tutup_dialog(pg); pg.click('[data-aksi="mulai"][data-level="mudah"]')
     pg.wait_for_selector("#jm-panel [data-l]", timeout=15000)
     cek(pg.locator(".jm-papan .jm-henti").count() == 24 and pg.locator(".jk-papan").count() == 0 and pg.evaluate("!!localStorage.getItem('jm-simpan')"), f"{nama}: versi Cepat masih bisa dimulai (24 perhentian)")
     pg.wait_for_timeout(500); cek(not galat, f"{nama}: 0 galat konsol {galat[:4] if galat else ''}"); print("     kalimat panel yang muncul:", sorted(fase), flush=True); ctx.close()
@@ -132,8 +132,20 @@ def khusus(br, simpanan):
     pg.wait_for_timeout(500)
     cek(status(pg) == "tamat" and kurang and pg.inner_text(".jk-kursi >> nth=0 >> small") == "Bangkrut" and "Bangkrut" in pg.inner_text("#jk-hasil .jk-peringkat"), f"bangkrut: pemain keluar, layar akhir menulisnya ({pg.inner_text('#jk-hasil').replace(chr(10), ' ') if status(pg) == 'tamat' else pg.inner_text('#jk-panel')})")
     cek(not pg.galat, f"bangkrut: 0 galat konsol {pg.galat[:3] if pg.galat else ''}"); ctx.close()
+def berkas_hilang(br):
+    # sinyal buruk: satu berkas Klasik tidak sampai. Lobi harus jatuh ke Cepat dan papannya tetap tampil.
+    for blok in ("klasik.js", "inti-klasik.js", "gambar-klasik.js", "papan-kotak.js", "tempat.js"):
+        ctx = br.new_context(viewport={"width": 390, "height": 844}, service_workers="block"); galat = []
+        ctx.route("**/*supabase.co/**", lambda r: r.fulfill(status=200, content_type="application/json", body="[]", headers={"access-control-allow-origin": "*"}))
+        ctx.route(f"**/juragan-mahakam/{blok}*", lambda r: r.abort()); ctx.add_init_script("localStorage.setItem('jm-tutor','1')")
+        pg = ctx.new_page(); pg.on("pageerror", lambda e: galat.append(str(e)))
+        pg.goto(f"http://127.0.0.1:{web.server_port}/kolam/juragan-mahakam/"); pg.wait_for_selector(".gm-lobi")
+        cek(pg.locator('[data-aksi="versi"]').count() == 0, f"{blok} gagal: Klasik tidak ditawarkan")
+        pg.click('[data-aksi="mulai"][data-level="mudah"]'); pg.wait_for_selector("#jm-papan"); pg.wait_for_timeout(900)
+        cek(pg.locator("#jm-papan svg.jm-sungai:visible, #jm-papan svg.jk-kotak:visible").count() == 1 and not galat, f"{blok} gagal: versi Cepat tetap bisa dimainkan {galat[:2] if galat else ''}"); ctx.close()
 with sync_playwright() as p:
     br = p.chromium.launch(channel="msedge")
+    berkas_hilang(br)
     khusus(br, json.loads(subprocess.run(["node", str(AKAR / "_uji" / "simpanan_juragan_klasik.mjs")], capture_output=True, text=True, check=True).stdout))
     main(br, 390, 844, "dark", False, 1, "sedang", "390x844 gelap")
     main(br, 320, 568, "light", True, 3, "mudah", "320x568 terang")
