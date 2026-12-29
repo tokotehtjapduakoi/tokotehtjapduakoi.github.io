@@ -106,4 +106,4 @@
 @media (prefers-reduced-motion:reduce){.sakelar i,.sakelar i::after,.konsep i,.konsep i::after,.konsep-foto img{transition:none}}
 .angka-alur{display:grid;gap:2px;margin:0 0 12px;padding:4px 14px;border-radius:12px;background:var(--bg)}
 .angka-alur>div{display:grid;grid-template-columns:1fr 48px 84px 48px;align-items:center;min-height:56px;font-size:16px}.angka-alur>div+div{border-top:1px solid var(--line)}
-.angka-alur b{text-align:center;font-size:18px;font-variant-numeric:tabular-nums}.angka-alur button{width:48px;height:48px;border:1px solid var(--line);border-radius:50%;background:none;color:var(--ink);font:600 24px/1 inherit;font-family:inherit;cursor:pointer}.angka-alur button:disabled{opacity:.35}.angka-alur button:focus-visible{outline:3px solid var(--emas)}
+.angka-alur b{text-align:center;font-size:18px;font-variant-numeric:tabular-nums}.angka-alur button{width:48px;height:48px;border:1px solid var(--line);border-radius:50%;background:none;color:var(--ink);font:inherit;font-size:26px;font-weight:600;line-height:1;cursor:pointer}.angka-alur button:disabled{opacity:.35}.angka-alur button:focus-visible{outline:3px solid var(--emas)}
