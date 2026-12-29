@@ -315,3 +315,22 @@ html.admin{--meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 .bsl-surat{margin-top:4px}.bsl-surat summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer}.bsl-surat summary::after{content:"›";margin-left:auto;font-size:22px}.bsl-surat[open] summary::after{transform:rotate(90deg)}
 .bsl-surat p{margin:0 0 8px}.bsl-surat label{color:var(--ink);min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);cursor:pointer}
 @media (max-width:340px){.bsl-kon li{grid-template-columns:40px minmax(0,1fr);}.bsl-kon .nilai{grid-column:2;text-align:left}.bsl-kon .nilai small{display:inline;margin-left:8px}}
+/* Pengaturan Kontrol uang (beranda.js) */
+.bsl-surat label .isian{display:flex;align-items:center;gap:6px;flex:none}.bsl-surat label .isian small{color:var(--muted);font-size:14px}.bsl-surat .isian .txt{width:104px;min-height:44px;margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.bsl-surat select{width:auto;min-height:44px;padding:0 10px;border:2px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:600 16px/1.2 inherit}
+.bsl-surat input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--hijau)}
+.bsl-isi{display:grid;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.bsl-surat .bsl-isi label{display:grid;gap:6px;border:0;justify-content:stretch}.bsl-isi .txt{text-transform:none;width:100%}
+.bsl-tombol{display:grid;gap:8px;padding:12px 0 4px}#bsl-batas[hidden],.bsl-seg[hidden]{display:none}
+/* Semua sakelar (sakelar.js): satu fitur = satu lampion */
+.skl-atas{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 46%;align-items:end;gap:8px;margin-bottom:14px;padding:16px 0 0 16px;border-radius:18px;background:#1d2344;color:#fff8e8}
+.skl-atas>div{padding-bottom:16px}.skl-atas h2{margin:0 0 8px;color:#fff8e8;font-size:24px}.skl-atas p{margin:0;font-size:16px}.skl-atas p b{font:700 34px/1 var(--f-display);color:#ffd98a}.skl-atas .kecil{margin-top:8px;font-size:14px;color:#dfe1ee}.skl-atas img{display:block;width:100%;height:auto}
+.skl{--nyala:var(--hijau);--awas:var(--merah);margin-bottom:14px}.skl h2{margin:0 0 4px}.skl ul,.skl-belum ul{list-style:none;margin:0;padding:0}.skl li+li{border-top:1px solid color-mix(in srgb,var(--line) 26%,transparent)}
+.skl a{display:grid;grid-template-columns:28px minmax(0,1fr) auto 10px;gap:12px;align-items:center;min-height:60px;padding:8px 0;color:var(--ink);text-decoration:none}.skl a:active{background:var(--soft)}
+.skl a b{display:block;font-size:16px;line-height:1.25}.skl a small{display:block;margin-top:2px;font-size:14px;color:var(--muted)}.skl a em{font-style:normal;font-weight:600;font-size:15px;color:var(--muted)}.skl a i{font-style:normal;font-size:20px;color:var(--muted)}
+.skl .nyala em{color:var(--nyala)}.skl .awas em{color:var(--awas)}
+.skl svg{width:28px;height:35px}.skl svg path,.skl svg ellipse{fill:none;stroke:var(--muted);stroke-width:1.4;stroke-linecap:round}.skl .kertas{stroke-dasharray:none}
+.skl .nyala .kertas{fill:#c62f2f;stroke:#8e1c22}.skl .nyala .rusuk{stroke:#ffd27a}.skl .nyala .tali{stroke:#c9a24b}.skl .nyala .tutup{fill:#c9a24b;stroke:#8a6a1e}
+.skl-belum summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer}.skl-belum li{padding:10px 0;border-top:1px solid color-mix(in srgb,var(--line) 26%,transparent)}
+.skl-sorot{outline:3px solid var(--emas);outline-offset:3px;border-radius:10px}
+@media (prefers-color-scheme:dark){.skl{--nyala:#9be0bd;--awas:#ff9d92}.skl li+li,.skl-belum li{border-color:#2a4437}}
+@media (max-width:340px){.skl-atas{grid-template-columns:1fr;padding-right:16px}.skl-atas img{display:none}.skl a{grid-template-columns:28px minmax(0,1fr) auto}.skl a i{display:none}}

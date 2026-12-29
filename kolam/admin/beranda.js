@@ -51,7 +51,7 @@ function html(P){const lap=P.hari,lalu=P.minggu;siapkan(lap);S.belanja=barang(P)
     :`<p class="small muted">Angka uang belum termuat.</p>`}
     ${tindak.length?`<ul class="bsl-tindak" aria-label="Perlu tindakanmu">${tindak.map(([n,j,k,h])=>`<li><a href="${h}"><span class="n">${esc(n)}</span><span class="t">${esc(j)} <small>· ${esc(k)}</small></span><span aria-hidden="true">›</span></a></li>`).join("")}</ul>`
       :`<p class="small muted bsl-tenang">Tidak ada yang menunggu keputusanmu.</p>`}</section>
-  ${P.kontrol?vKontrol(P):""}
+  ${P.kontrol||P.batas?vKontrol(P):""}
   ${lap?vPutar(kosong,lap):""}
   ${lap&&P.stok?vBelanja():""}
   ${shift.length?`<section class="card"><h2>Langkah kru hari ini</h2><div class="bsl-langkah">
@@ -70,12 +70,25 @@ function vKonIsi(K){const siapa=h=>(h.per||[]).map(p=>`${p.nama||"tanpa nama"} $
   return `<div class="bsl-sapa"><img src="../../assets/adegan/${n?"kucing-nota":"kucing-duduk"}.svg" alt="" width="84" height="84"><div><b>${n?`${n} hal di luar kebiasaan`:"Semua wajar"}</b><small>${n?(n<5?"Lainnya wajar.":""):"Tidak ada yang perlu dicek."}</small></div></div>
     <ul class="bsl-kon">${baris("batal","Nota dibatalkan",gab(siapa(K.batal),K.batal.n?rp(K.batal.rp):""),`${K.batal.n} nota`,angka)}${baris("laci","Laci kurang",gab(siapa(K.laci),K.laci.n?`total ${rp(K.laci.rp)}`:""),`${K.laci.n} shift`,angka)}
     ${baris("ulang","Struk dicetak ulang",siapa(K.ulang),`${K.ulang.n} kali`,angka)}${baris("gratis","Hadiah dan gratis",K.gratis.n?`${angka(K.gratis.n)} porsi`:"",rp(K.gratis.rp),rp)}${baris("diskon","Diskon",K.diskon.n?`${K.diskon.n} nota`:"",rp(K.diskon.rp),rp)}</ul>`}
-const SURAT=[["tutup","Begitu toko tutup"],["harian","Tiap pagi jam 7"],["bulanan","Tanggal 1, rekap bulan"]];
-function vKontrol(P){return `<section class="card" aria-labelledby="bsl-kon-j"><div class="bsl-atas"><h2 id="bsl-kon-j">Kontrol uang</h2><div class="bsl-seg" role="group" aria-label="Rentang kontrol uang">${[["hari","Hari ini"],["minggu","7 hari"],["bulan","Bulan ini"]]
+const jamT=j=>`${String(j).padStart(2,"0")}.00`;
+const SURAT=[["tutup","Begitu toko tutup"],["harian","Tiap pagi"],["bulanan","Tanggal 1, rekap bulan"]];
+// Pengaturan pemilik: penerima, jam (keu_laporan_atur, keu_laporan_tujuan) dan batas "di luar kebiasaan" (keu_kontrol_atur).
+function vSurat(M){return `<p class="small">Ke <b>${esc(M.email)}</b></p>${SURAT.map(([k,j])=>`<label for="bsl-s-${k}"><span>${j}</span><input id="bsl-s-${k}" type="checkbox" data-bsl-surat="${k}"${M[k]?" checked":""}></label>`).join("")}
+    ${M.jam?`<label for="bsl-jam"><span>Jam kirim pagi</span><select id="bsl-jam">${Array.from({length:16},(_,i)=>i+5).map(j=>`<option value="${j}"${j===M.jam?" selected":""}>${jamT(j)}</option>`).join("")}</select></label>`:""}
+    ${M.calon?`<form id="bsl-sah" class="bsl-isi"><label for="bsl-kode">Kode 6 angka yang masuk ke ${esc(M.calon)}<input id="bsl-kode" class="txt" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label><button type="submit" class="btn">Pakai alamat ini</button><button type="button" class="btn ghost" data-bsl-akun>Batal</button></form>`
+      :M.jam?`<form id="bsl-ganti" class="bsl-isi"><label for="bsl-tujuan">Ganti penerima<input id="bsl-tujuan" class="txt" type="email" inputmode="email" autocapitalize="off" autocomplete="email" placeholder="nama@contoh.com" required></label><button type="submit" class="btn ghost">Kirim kode ke alamat itu</button>${M.lain?`<button type="button" class="btn ghost" data-bsl-akun>Pakai email akunku lagi</button>`:""}</form>`:""}
+    <p class="small" id="bsl-surat-pesan" role="status"></p>`}
+const BATAS=[["batal_n","Nota dibatalkan","nota"],["laci_n","Laci kurang","shift"],["laci_rp","Laci kurang, paling sedikit","Rp"],["ulang_n","Struk dicetak ulang","kali"],["gratis_rp","Hadiah dan gratis","Rp"],["diskon_rp","Diskon","Rp"],["kali","Lebih dari biasanya","kali lipat"]];
+function vBatas(B){const I=B.isi;return `<label for="bsl-b-nyala"><span>Kontrol uang menyala</span><input id="bsl-b-nyala" type="checkbox"${I.nyala?" checked":""}></label>
+    <form id="bsl-batas"${I.nyala?"":" hidden"}><p class="small muted">Ditandai kalau sudah sampai angka ini.</p>${BATAS.map(([k,j,u])=>`<label for="bsl-b-${k}"><span>${j}</span><span class="isian">${u==="Rp"?"<small>Rp</small>":""}<input id="bsl-b-${k}" class="txt" inputmode="numeric" autocomplete="off" data-bsl-batas="${k}" value="${angka(I[k])}">${u==="Rp"?"":`<small>${u}</small>`}</span></label>`).join("")}
+    <div class="bsl-tombol"><button type="submit" class="btn">Simpan batas</button>${B.bisa_kembali?`<button type="button" class="btn ghost" data-bsl-pakai="kembali">Kembalikan yang tadi</button>`:""}${JSON.stringify(I)===JSON.stringify(B.bawaan)?"":`<button type="button" class="btn ghost" data-bsl-pakai="bawaan">Pakai angka awal</button>`}</div></form>
+    <p class="small" id="bsl-batas-pesan" role="status"></p>`}
+const MATI=`<p class="small muted">Dimatikan. Nyalakan lagi di bawah.</p>`;
+function vKontrol(P){return `<section class="card" aria-labelledby="bsl-kon-j"><div class="bsl-atas"><h2 id="bsl-kon-j">Kontrol uang</h2><div class="bsl-seg" role="group" aria-label="Rentang kontrol uang"${P.kontrol?"":" hidden"}>${[["hari","Hari ini"],["minggu","7 hari"],["bulan","Bulan ini"]]
     .map(([k,j])=>`<button type="button" data-bsl-kon="${k}" aria-pressed="${k==="minggu"}">${j}</button>`).join("")}</div></div>
-  <div id="bsl-kon" aria-live="polite">${vKonIsi(P.kontrol)}</div>
-  ${P.surat?`<details class="bsl-surat"><summary>Kirim laporan ke emailku</summary><p class="small muted">Ke ${esc(P.surat.email)}</p>${SURAT.map(([k,j])=>`<label for="bsl-s-${k}"><span>${j}</span><input id="bsl-s-${k}" type="checkbox" data-bsl-surat="${k}"${P.surat[k]?" checked":""}></label>`).join("")}
-    <p class="small" id="bsl-surat-pesan" role="status"></p></details>`:""}</section>`}
+  <div id="bsl-kon" aria-live="polite">${P.kontrol?vKonIsi(P.kontrol):MATI}</div>
+  ${P.surat?`<details class="bsl-surat"><summary>Kirim laporan ke emailku</summary><div id="bsl-surat">${vSurat(P.surat)}</div></details>`:""}
+  ${P.batas?`<details class="bsl-surat"><summary>Atur batas dan sakelar</summary><div id="bsl-atur">${vBatas(P.batas)}</div></details>`:""}</section>`}
 
 // Tiga menu paling laku dan cara bayar hari ini (pos_report.top_items, by_method). Rincian lengkap tetap di Kasir › Laporan.
 function vRinci(lap){const L=(lap.top_items||[]).slice(0,3),B=lap.by_method||[];if(!L.length&&!B.length)return "";
@@ -154,9 +167,27 @@ function bind(rpc,errMsg,P){if(!document.querySelector(".bsl"))return;cancelAnim
   let urut=0;document.querySelectorAll("[data-bsl-kon]").forEach(b=>b.onclick=async()=>{const u=++urut,isi=$("bsl-kon");document.querySelectorAll("[data-bsl-kon]").forEach(x=>x.setAttribute("aria-pressed",x===b));isi.setAttribute("aria-busy","true");
     let h;try{h=vKonIsi(await rpc("keu_kontrol",{p_rentang:b.dataset.bslKon}))}catch(e){h=`<p class="small bsl-galat">${esc(errMsg(e))}</p>`}
     if(u===urut&&isi.isConnected){isi.innerHTML=h;isi.removeAttribute("aria-busy")}});
-  document.querySelectorAll("[data-bsl-surat]").forEach(c=>c.onchange=async()=>{const p=$("bsl-surat-pesan");c.disabled=true;p.textContent="Menyimpan…";
-    try{P.surat=await rpc("keu_laporan_atur",{p:{[c.dataset.bslSurat]:c.checked}});p.textContent=c.checked?"Menyala.":"Dimatikan."}catch(e){c.checked=!c.checked;p.textContent=errMsg(e)}c.disabled=false});
+  ikatSurat(rpc,errMsg,P);ikatBatas(rpc,errMsg,P);
   const sl=$("bsl-salin");if(sl)sl.onclick=async()=>{const isi=`Belanja Koi (cukup ${S.hari} hari)\n`+perluBeli().map(b=>`- ${b.nama}: ${angka(hitungBeli(b))} ${b.kemasan}`).join("\n");
     try{await navigator.clipboard.writeText(isi);const t=$("toast");if(t){t.textContent="Daftar tersalin. Tempel di WA.";t.hidden=false;setTimeout(()=>t.hidden=true,3200)}}catch(e){prompt("Salin daftar ini:",isi)}}}
+function ikatSurat(rpc,errMsg,P){const kotak=$("bsl-surat");if(!kotak)return;
+  // Berhasil: gambar ulang bagian ini. Gagal: isian tetap, hanya pesannya yang muncul.
+  const kirim=async(el,fn,a,pesan)=>{el.disabled=true;$("bsl-surat-pesan").textContent="Menyimpan…";let t;
+    try{P.surat=await rpc(fn,a);t=pesan(P.surat)}catch(e){if(el.type==="checkbox")el.checked=!el.checked;else if(el.id==="bsl-jam")el.value=P.surat.jam;el.disabled=false;$("bsl-surat-pesan").textContent=errMsg(e);return}
+    if(!kotak.isConnected)return;const f=el.id;kotak.innerHTML=vSurat(P.surat);ikatSurat(rpc,errMsg,P);$("bsl-surat-pesan").textContent=t;if(f&&$(f))$(f).focus({preventScroll:true})};
+  kotak.querySelectorAll("[data-bsl-surat]").forEach(c=>c.onchange=()=>kirim(c,"keu_laporan_atur",{p:{[c.dataset.bslSurat]:c.checked}},()=>c.checked?"Menyala.":"Dimatikan."));
+  const j=$("bsl-jam");if(j)j.onchange=()=>kirim(j,"keu_laporan_atur",{p:{jam:+j.value}},M=>`Dikirim jam ${jamT(M.jam)}.`);
+  const ga=$("bsl-ganti");if(ga)ga.onsubmit=e=>{e.preventDefault();kirim(e.submitter||ga.querySelector("button"),"keu_laporan_tujuan",{p_email:$("bsl-tujuan").value},M=>M.calon?"Kode dikirim, paling lama 5 menit.":"Kembali ke email akunmu.")};
+  const sa=$("bsl-sah");if(sa)sa.onsubmit=e=>{e.preventDefault();kirim(e.submitter||sa.querySelector("button"),"keu_laporan_tujuan_sah",{p_kode:$("bsl-kode").value.trim()},M=>!M.salah?"Penerima diganti.":M.calon?"Kodenya belum cocok.":"Kodenya habis. Minta kode baru.")};
+  const ak=kotak.querySelector("[data-bsl-akun]");if(ak)ak.onclick=()=>kirim(ak,"keu_laporan_tujuan",{p_email:null},()=>"Kembali ke email akunmu.")}
+function ikatBatas(rpc,errMsg,P){const kotak=$("bsl-atur");if(!kotak)return;
+  const kirim=async(el,p,pesan)=>{el.disabled=true;$("bsl-batas-pesan").textContent="Menyimpan…";
+    try{P.batas=await rpc("keu_kontrol_atur",{p})}catch(e){if(el.type==="checkbox")el.checked=!el.checked;el.disabled=false;$("bsl-batas-pesan").textContent=errMsg(e);return}
+    if(!kotak.isConnected)return;kotak.innerHTML=vBatas(P.batas);ikatBatas(rpc,errMsg,P);$("bsl-batas-pesan").textContent=pesan;
+    const seg=document.querySelector(".bsl-seg[aria-label='Rentang kontrol uang']");seg.hidden=!P.batas.isi.nyala;if(P.batas.isi.nyala)seg.querySelector("[aria-pressed='true']").click();else $("bsl-kon").innerHTML=MATI};
+  const n=$("bsl-b-nyala");n.onchange=()=>kirim(n,{nyala:n.checked},n.checked?"Menyala.":"Dimatikan.");
+  $("bsl-batas").onsubmit=e=>{e.preventDefault();const p={};for(const i of kotak.querySelectorAll("[data-bsl-batas]")){const v=i.value.replace(/[.\s]/g,"");if(!/^\d{1,8}$/.test(v)){$("bsl-batas-pesan").textContent="Isi dengan angka saja.";i.focus();return}p[i.dataset.bslBatas]=+v}
+    kirim(e.submitter||kotak.querySelector("[type=submit]"),p,"Batas disimpan.")};
+  kotak.querySelectorAll("[data-bsl-pakai]").forEach(b=>b.onclick=()=>kirim(b,b.dataset.bslPakai==="kembali"?{kembali:true}:P.batas.bawaan,"Angkanya dikembalikan."))}
 window.KoiBeranda={html,bind};
 })();

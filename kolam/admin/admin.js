@@ -48,7 +48,7 @@ const keuHak=()=>!!(hakKeu&&hakKeu.tingkat>0);
 const juaraSpv=()=>!!admin()&&modul("booth")&&modul("cek");
 // Catatan pemilik (catatan.js): hanya pemilik. Server (kolam/todo.sql) menolak yang lain.
 const catatanBoleh=()=>!!owner()&&mfaOk()&&!!window.CatatanAdmin;
-const tabLain=()=>[...(catatanBoleh()?[["catatan","Catatan"]]:[]),...(ownerMfa()&&window.TiketAdmin?[["tiket","Tiket Main"]]:[]),...(ownerMfa()&&window.MainAdmin?[["main","Game ramai"]]:[]),...(juaraSpv()?[["juara","Hadiah Juara"]]:[]),...(owner()?[["staf","Karyawan"]]:[]),...(owner()||keuHak()?[["keuangan","Keuangan"]]:[]),...(modul("mahjong")?[["mahjong","Mahjong"]]:[])];
+const tabLain=()=>[...(catatanBoleh()?[["catatan","Catatan"]]:[]),...(ownerMfa()&&owner()&&window.SakelarAdmin?[["sakelar","Semua sakelar"]]:[]),...(ownerMfa()&&window.TiketAdmin?[["tiket","Tiket Main"]]:[]),...(ownerMfa()&&window.MainAdmin?[["main","Game ramai"]]:[]),...(juaraSpv()?[["juara","Hadiah Juara"]]:[]),...(owner()?[["staf","Karyawan"]]:[]),...(owner()||keuHak()?[["keuangan","Keuangan"]]:[]),...(modul("mahjong")?[["mahjong","Mahjong"]]:[])];
 
 function nav(){const n=$("tabs");document.body.classList.toggle("di-catatan",tab==="catatan"&&catatanBoleh());if(!sum){n.hidden=true;return}n.hidden=false;
   const T=tabs();if(![...T,...tabLain()].some(t=>t[0]===tab))tab=T[0][0];n.style.setProperty("--n",T.length);n.dataset.n=T.length;
@@ -626,7 +626,7 @@ function bindMj(){bindJuara();if(!mj)return;
 // Modul yang BISA dicentang untuk admin. Kasir, Laporan keuangan, dan Staf selalu khusus pemilik.
 const MODUL=[["kolam","Kolam Koi","Member, voucher, bonus posting"],["booth","Booth foto","Ringkasan, tema, memori foto, cek bukti QRIS"],
   ["cek","Cek Barang","Tas & barang karavan, jadwal cek"],["mahjong","Mahjong","Statistik, permainan ditandai, hentikan akses member"]];
-const PEMILIK=[["kasir","Kasir","Setujui, stok & HPP, harga menu, diskon, metode bayar, kas"],["musik","Musik","Lagu karavan & website: album, antrean, siaran"],["keuangan","Keuangan","Laba rugi, kas di tangan, biaya bulanan"],
+const PEMILIK=[["kasir","Kasir","Setujui, stok & HPP, harga menu, diskon, metode bayar, kas"],["musik","Musik","Lagu karavan & website: album, antrean, siaran"],["keuangan","Keuangan","Laba rugi, kas di tangan, biaya bulanan"],["sakelar","Semua sakelar","Lihat yang menyala dan yang mati"],
   ["staf","Karyawan & peran admin","Tambah kasir, beri peran admin, riwayat perubahan"]];
 const MODUL_NAMA=Object.fromEntries([...MODUL,...PEMILIK].map(([k,n])=>[k,n]));
 // Pemilik 10 Des: admin hanya boleh Booth & Cek Barang (Kolam & Mahjong = hadiah/poin/kuota, khusus pemilik).
@@ -649,10 +649,10 @@ async function muatPagi(){const coba=async(m,fn,a)=>{if(!modul(m))return null;tr
     coba("keuangan","pos_promo_report",{p_from:tglWita().slice(0,8)+"01",p_to:tglWita()})]);
   const saran=await muatSaran();
   // Beranda satu layar (beranda.js): hari ini, 7 hari lalu, yang menunggu, belanja. Fungsi lama, khusus pemilik di server.
-  const [hari,minggu,batal,hp,draf,spot,,kontrol,surat]=owner()?await Promise.all([coba("keuangan","pos_report",{p_day:tglWita()}),coba("keuangan","pos_report",{p_day:tglWita(-7)}),
+  const [hari,minggu,batal,hp,draf,spot,,kontrol,surat,batas]=owner()?await Promise.all([coba("keuangan","pos_report",{p_day:tglWita()}),coba("keuangan","pos_report",{p_day:tglWita(-7)}),
     coba("kasir","pos_void_pending"),coba("kasir","pos_devices_list"),coba("kasir","pos_stok_draf_list"),coba("kasir","pos_spot_list"),catatanBoleh()?CatatanAdmin.segarkan(rpc,errMsg):null,
-    coba("keuangan","keu_kontrol",{p_rentang:"minggu"}),coba("keuangan","keu_laporan_atur_baca")]):[];
-  return {at:Date.now(),lap,stok,cek,booth,game,promo,saran,hari,minggu,batal,hp,draf,spot,kontrol,surat}}
+    coba("keuangan","keu_kontrol",{p_rentang:"minggu"}),coba("keuangan","keu_laporan_atur_baca"),coba("keuangan","keu_kontrol_atur_baca")]):[];
+  return {at:Date.now(),lap,stok,cek,booth,game,promo,saran,hari,minggu,batal,hp,draf,spot,kontrol,surat,batas}}
 function vBerandaIsi(){const P=pagi||{},ubin=[];
   const u=(nilai,ket,href,cls="")=>ubin.push(`<a class="stat pagi${cls}" href="${href}"><b>${nilai}</b><span>${ket}</span></a>`);
   if(P.lap)u(rp(P.lap.omzet||0),`omzet kemarin · ${P.lap.notas||0} nota`,"../../kasir/?dari=admin#laporan");
@@ -664,9 +664,9 @@ function vBerandaIsi(){const P=pagi||{},ubin=[];
   // biaya promo bulan ini (pemilik 10 Des): kuning >= 80% anggaran, merah lewat anggaran
   if(P.promo&&P.promo.total)u(rp(P.promo.total),`biaya promo bulan ini${P.promo.budget?` · ${Math.round(P.promo.total*100/P.promo.budget)}% anggaran`:""}`,"../../kasir/?dari=admin#laporan",P.promo.status==="ok"?"":" awas")
   const HREF={kolam:"#member",booth:"../../booth/pemilik/",kasir:"../../kasir/?dari=admin#setujui",keuangan:"#keuangan",
-    cek:"../../kasir/cek-barang/pemilik.html",mahjong:"#mahjong",staf:"#staf",musik:"../../siaran/"};
+    cek:"../../kasir/cek-barang/pemilik.html",mahjong:"#mahjong",staf:"#staf",musik:"../../siaran/",sakelar:"#sakelar"};
   // pemilik: yang dibuka tiap hari di depan (AUDIT-TATA-LETAK-ADMIN-24DES usul 4)
-  const depan=k=>owner()?["kasir","keuangan"].indexOf(k)+1||9:0;
+  const depan=k=>owner()?["kasir","keuangan","sakelar"].indexOf(k)+1||9:0;
   const pintu=[...MODUL.filter(([k])=>modul(k)),...PEMILIK].sort((a,b)=>depan(a[0])-depan(b[0])).map(([k,n,ket])=>owner()||MODUL.some(m=>m[0]===k)||(k==="keuangan"&&keuHak())?`<a class="card pintu" data-modul="${k}" href="${HREF[k]}"><h3>${esc(n)}</h3><p class="small muted">${esc(ket)}</p></a>`
     :`<div class="card pintu terkunci" data-modul="${k}" aria-disabled="true"><h3>${KUNCI} ${esc(n)}</h3><p class="small muted">${esc(ket)} · khusus pemilik</p></div>`);
   return `${catatanBoleh()?CatatanAdmin.kartu():""}${satuLayar()?KoiBeranda.html(P)+angkaKolam():""}<section class="card"><div class="row"><h2>Ringkasan pagi</h2><button type="button" class="btn sm ghost" id="pagi-ulang">Muat ulang ringkasan</button></div>
@@ -725,7 +725,7 @@ function lompat(){if(!["pelanggan","member","mahjong"].includes(tab))return;
     h.closest("section.card").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});h.focus({preventScroll:true})}}
 async function render(){nav();bilah();if(!sb){$("app").innerHTML=`<section class="card"><h2>Belum disambungkan</h2><p class="muted">Isi <code>kolam/config.js</code> dengan Project URL dan kunci publishable Supabase.</p></section>`;return}
   if(!user||!sum){$("app").innerHTML=vAuth();bindAuth();return}
-  try{const V={beranda:[vBeranda,bindBeranda],nota:[vNota,bindNota],voucher:[vVoucher,bindVoucher],posting:[vPosting,bindPosting],member:[vMember,bindMember],pelanggan:[vPelanggan,bindPelanggan],staf:[vStaf,bindStaf],mahjong:[async()=>await vMj()+await vJuara(),bindMj],juara:[async()=>head()+(await vJuara()||`<section class="card"><h2>Hadiah Papan Juara</h2><p class="small muted">Bagian ini untuk pemilik dan supervisor. Masukkan kode 2 langkah dulu, lalu buka lagi.</p></section>`),bindJuara],catatan:[async()=>head()+(await CatatanAdmin.muat(rpc,errMsg)),()=>CatatanAdmin.ikat($("app"),rpc,errMsg,pindah)],tiket:[async()=>head()+(await TiketAdmin.muat(rpc)),()=>TiketAdmin.ikat($("app"),rpc,toast,errMsg,render)],main:[async()=>head()+(await MainAdmin.muat(rpc)),()=>{}],keuangan:[vKeu,bindKeu]}[tab]||[vVoucher,bindVoucher];
+  try{const V={beranda:[vBeranda,bindBeranda],nota:[vNota,bindNota],voucher:[vVoucher,bindVoucher],posting:[vPosting,bindPosting],member:[vMember,bindMember],pelanggan:[vPelanggan,bindPelanggan],staf:[vStaf,bindStaf],mahjong:[async()=>await vMj()+await vJuara(),bindMj],juara:[async()=>head()+(await vJuara()||`<section class="card"><h2>Hadiah Papan Juara</h2><p class="small muted">Bagian ini untuk pemilik dan supervisor. Masukkan kode 2 langkah dulu, lalu buka lagi.</p></section>`),bindJuara],catatan:[async()=>head()+(await CatatanAdmin.muat(rpc,errMsg)),()=>CatatanAdmin.ikat($("app"),rpc,errMsg,pindah)],tiket:[async()=>head()+(await TiketAdmin.muat(rpc)),()=>TiketAdmin.ikat($("app"),rpc,toast,errMsg,render)],main:[async()=>head()+(await MainAdmin.muat(rpc)),()=>{}],sakelar:[async()=>head()+(await SakelarAdmin.muat(rpc)),()=>SakelarAdmin.ikat($("app"),pindah)],keuangan:[vKeu,bindKeu]}[tab]||[vVoucher,bindVoucher];
     const perluMfa=perluKode();if(perluMfa&&!mf.tahap)muatMfa();
     const t0=tab;const html=await V[0]();if(!user||!sum)return;
     if(tab!==t0)return;   // tab sudah diganti selagi memuat (mis. Beranda lambat): jangan timpa layar baru   // sesi habis selagi memuat: layar masuk sudah tampil, jangan ditimpa
