@@ -65,7 +65,7 @@ const IK={batal:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 9l6 6M15 9l-6 6"/>',lac
   gratis:'<path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7C9 7 7 3 9.500 3S12 7 12 7s0-4 2.500-4S15 7 12 7"/>',diskon:'<path d="M5 19L19 5"/><circle cx="7.500" cy="7.500" r="2.500"/><circle cx="16.500" cy="16.500" r="2.500"/>'};
 function vKonIsi(K){const siapa=h=>(h.per||[]).map(p=>`${p.nama||"tanpa nama"} ${p.n}`).join(", ");
   const baris=(k,j,ket,nilai,biasa)=>{const h=K[k];return `<li class="${h.tanda?"cek":""}"><span class="ik" aria-hidden="true"><svg viewBox="0 0 24 24">${IK[k]}</svg></span><span class="kiri"><b>${j}</b>${ket?`<small>${esc(ket)}</small>`:""}</span>
-    <span class="nilai">${esc(nilai)}<small>${h.tanda?(h.biasa==null?"perlu dicek":`biasanya ${esc(biasa(h.biasa))}`):h.biasa==null&&Number(h.n)?"belum ada banding":"wajar"}</small></span></li>`};
+    <span class="nilai">${esc(nilai)}<small>${h.tanda?(h.biasa==null?"perlu dicek":`biasanya ${esc(biasa(h.biasa))}`):h.biasa==null&&Number(h.n)?"":"wajar"}</small></span></li>`};
   const gab=(...a)=>a.filter(Boolean).join(" · "),n=K.tanda;
   return `<div class="bsl-sapa"><img src="../../assets/adegan/${n?"kucing-nota":"kucing-duduk"}.svg" alt="" width="84" height="84"><div><b>${n?`${n} hal di luar kebiasaan`:"Semua wajar"}</b><small>${n?(n<5?"Lainnya wajar.":""):"Tidak ada yang perlu dicek."}</small></div></div>
     <ul class="bsl-kon">${baris("batal","Nota dibatalkan",gab(siapa(K.batal),K.batal.n?rp(K.batal.rp):""),`${K.batal.n} nota`,angka)}${baris("laci","Laci kurang",gab(siapa(K.laci),K.laci.n?`total ${rp(K.laci.rp)}`:""),`${K.laci.n} shift`,angka)}
