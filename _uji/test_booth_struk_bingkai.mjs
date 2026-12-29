@@ -12,7 +12,7 @@ const S = w.StrukBingkai;
 
 test("setiap desain punya 8 paket + 2 gambar kecil, jumlah foto sesuai, rasio aman untuk rombongan", async () => {
   await S.muatDaftar();
-  assert.equal(S.URUT.length, 192); // 11 lama + 25 konsep isi 6 kotak (hanya lembar 4R potong)
+  assert.equal(S.URUT.length, 211); // 11 lama + 25 konsep x 8 nomor (hanya lembar 4R potong)
   for (const j of ["kar", "kop", "kal", "pes", "luk", "kon"]) assert.ok(fs.existsSync(new URL(`struk/${S.contoh(j, "v", 80, "kecil")}.webp`, B)), `${j} kecil`); // contoh di "Mau foto apa?"
   const semua = S.jumlah().flatMap(n => S.untuk(n)); assert.equal(semua.length, 100);
   for (const j of semua) for (const a of ["v", "h"]) {

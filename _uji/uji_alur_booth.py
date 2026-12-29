@@ -62,6 +62,28 @@ async def bilah(b):
     p = await buka(b, "/booth/", w=390, h=700, motion_enabled=True, pay_enabled=True, produk=PRODUK); await p.get_by_role("button", name="Sentuh untuk mulai").click(); await p.locator("#ok").check(); await p.get_by_role("button", name="Lanjut").click(); await p.locator(".kisi-produk").wait_for(); await p.get_by_role("button", name="Foto 4R").or_(p.get_by_role("radio", name="Foto 4R")).first.click(); await p.locator(".kipas img.siap").first.wait_for(); await p.wait_for_timeout(900)
     r = await p.evaluate('''()=>{const B=document.querySelector('.layar>.baris'),s=document.scrollingElement;let uji=0,bocor=0;for(let y=0;y<=s.scrollHeight;y+=20){scrollTo(0,y);const b=B.getBoundingClientRect();for(const i of document.querySelectorAll('.kipas img,.contoh img')){i.style.pointerEvents='auto';const r=i.getBoundingClientRect(),t=Math.max(r.top,b.top)+4,u=Math.min(r.bottom,b.bottom);if(u-t<8)continue;uji++;const e=document.elementFromPoint(r.left+r.width/2,t+2);if(!B.contains(e))bocor++}}return{uji,bocor}}''')
     cek(r["uji"] > 0 and r["bocor"] == 0, f"HP: gambar contoh lewat di belakang bilah tombol {r}"); await p.evaluate("scrollTo(0,170)"); await potret(p, "14-hp-bilah")
+async def khusus(b):
+    async def tiket(isi, **lain):
+        p = await buka(b, "/booth/", w=820, h=1180, motion_enabled=False, gif_enabled=False, pay_enabled=True, produk=PRODUK, tiket={"ok": True, "method": "voucher", "layouts": isi, **lain}); await p.evaluate(CEPAT)
+        await p.get_by_role("button", name="Sentuh untuk mulai").click(); await p.locator("#ok").check(); await p.get_by_role("button", name="Lanjut").click(); await p.locator(".kisi-produk").wait_for(); await p.locator("#lanjut-paket,#lanjut-foto,[data-produk]").first.click(); await p.locator("#kode").fill("ABCD23"); await p.locator("#tkok").click()
+        await p.locator("[data-voucher],[data-arah],[data-bentuk]").first.wait_for()
+        if await p.locator("[data-voucher]").count(): await p.locator("[data-voucher]").first.click()
+        await p.locator("[data-arah],[data-bentuk]").first.wait_for()
+        if await p.locator("[data-bentuk]").count(): await p.locator("[data-bentuk]").first.click()
+        await p.locator("[data-arah=v]").click(); await p.locator("[data-jepret='2']").click(); await p.locator("[data-struk-pilih]").first.wait_for(); return p
+    async def tutup(p, n, nama):
+        await p.locator("#simpan").wait_for(); await p.locator("#simpan").click(); await p.locator("[data-stiker]").first.wait_for(); await p.locator("[data-stiker]").first.click(); await potret(p, f"15-{nama}-hias"); await p.locator("#simpan").click(); await p.locator("#selesai").wait_for(timeout=40000); await potret(p, f"16-{nama}-hasil")
+        cek(await p.evaluate(f"{S}.shots.length") == n and not p.galat, f"{nama}: sampai hasil dengan stiker, {n} foto, tanpa galat {p.galat}")
+    p = await tiket(["strip2", "strip3", "strip4", "single"], ultah=dict(nama="Rara", gaya=["ulk"])); semua = await p.locator("[data-struk-pilih]").evaluate_all("a=>a.map(x=>x.dataset.strukPilih)"); cek(semua and all(x.startswith("ul") for x in semua), f"ulang tahun: hanya bingkai ulang tahun {semua}")
+    await pakai(p, semua[0]); await jepret(p, 4); await p.locator("[data-calon='0']").click(); await p.locator("[data-calon='2']").click(); await p.locator("#pilih-lanjut").click(); cek(await p.locator("#nama-ultah").input_value() == "Rara", "ulang tahun: nama tetap tertulis sesudah memilih foto"); await tutup(p, 2, "ultah")
+    p = await tiket(["single", "jendela"], method="kasir"); j = await p.locator("[data-struk-pilih]").first.get_attribute("data-struk-pilih"); await pakai(p, j); await p.locator("#ke").filter(has_text="Foto 1").wait_for(); cek("dari 2" in await p.locator("#ke").inner_text(), "Jendela Tangan: tanpa jepret lebih, hitungannya jujur");
+    for i in range(2):
+        await p.locator("#ke").filter(has_text=f"Foto {i+1}").wait_for(); await p.locator("#jcv").wait_for(); await p.wait_for_timeout(700); k = await p.locator("#jcv").bounding_box(); x, y = k["x"] + k["width"] * .3, k["y"] + k["height"] * .3
+        await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 180, y + 200, steps=8); await p.mouse.up(); await p.wait_for_timeout(400)
+        if i == 0: await potret(p, "17-jendela-kamera")
+        if await p.locator("#jepret:visible").count(): await p.locator("#jepret").click()
+        await p.locator("[data-puas=ya]").click(timeout=25000)
+    cek(await p.locator("[data-calon]").count() == 0, "Jendela Tangan: tidak ada layar pilih foto"); await tutup(p, 2, "jendela")
 async def dijual(b):
     async def kode(jual, isi):
         p = await buka(b, "/booth/", w=820, h=1180, motion_enabled=False, pay_enabled=True, produk=jual, tiket=dict(ok=True, method="voucher", layouts=isi)); await p.get_by_role("button", name="Sentuh untuk mulai").click(); await p.locator("#ok").check(); await p.get_by_role("button", name="Lanjut").click(); await p.locator(".kisi-produk").wait_for(); return p
@@ -85,7 +107,7 @@ async def angka(b):
 async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(channel=KANAL, args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] + ([f"--use-file-for-fake-video-capture={os.environ['KAMERA']}"] if os.environ.get("KAMERA") else []))
-        for f in (penuh, habis, dialog, mati, angka, tambah, dijual, bilah, lembar, antre):
+        for f in (penuh, habis, dialog, mati, angka, tambah, khusus, dijual, bilah, lembar, antre):
             if os.environ.get("BAGIAN") and f.__name__ not in os.environ["BAGIAN"]: continue
             try: await f(b)
             except Exception as e:

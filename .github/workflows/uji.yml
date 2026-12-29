@@ -128,11 +128,15 @@ jobs:
             /favicon.ico
             /_uji/uji_terang_booth.py
             /_uji/uji_sakelar_booth.py
+            /_uji/uji_sakelar_admin.py
+            /kolam/kolam.css
+            /kolam/admin/
             /_uji/uji_alur_booth.py
             /_uji/uji_kartu_booth.py
             /_uji/uji_kasir_ketukan.py
       - run: pip install --quiet --break-system-packages playwright==1.49.1
       - run: python3 _uji/uji_terang_booth.py
       - run: python3 _uji/uji_sakelar_booth.py
+      - run: python3 _uji/uji_sakelar_admin.py
       - run: python3 _uji/uji_alur_booth.py
       - run: python3 _uji/uji_kartu_booth.py
