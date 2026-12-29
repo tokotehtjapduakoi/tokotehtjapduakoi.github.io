@@ -39,7 +39,14 @@ jobs:
           git config user.name tombol-kembali && git config user.email tombol@invalid
           gh api graphql -F owner="${GITHUB_REPOSITORY%/*}" -F repo="${GITHUB_REPOSITORY#*/}" -f query='query($owner:String!,$repo:String!){repository(owner:$owner,name:$repo){deployments(first:100,environments:["github-pages"],orderBy:{field:CREATED_AT,direction:DESC}){nodes{commitOid createdAt state}}}}' > /tmp/terbit.json
           python3 .github/kembali.py /tmp/terbit.json 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
-      # Kiriman dari tombol tidak menayangkan website dengan sendirinya, jadi diminta di sini.
-      - name: Tayangkan
-        if: inputs.langkah == 'Kembalikan sekarang'
-        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+  # Kiriman dari tombol tidak menayangkan website dengan sendirinya, jadi diminta di sini.
+  # Pekerjaan terpisah: bila gagal, "Re-run failed jobs" mengulang penayangannya saja.
+  tayangkan:
+    needs: kembali
+    if: inputs.langkah == 'Kembalikan sekarang'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
