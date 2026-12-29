@@ -91,7 +91,7 @@ def main(br, lebar, tinggi, skema, tenang, lawan, level, nama):
     ukur(pg, f"{nama} layar akhir")
     if POTRET: pg.screenshot(path=str(POTRET / f"akhir-{lebar}.png"))
     # versi Cepat masih bisa dimulai dari lobi yang sama
-    pg.click("#jk-hasil [data-kl=lobi]"); pg.wait_for_selector(".gm-lobi"); pg.click('[data-aksi="versi"][data-v="cepat"]'); pg.wait_for_selector('[data-aksi="mulai"][data-level="mudah"]'); pg.click('[data-aksi="mulai"][data-level="mudah"]')
+    pg.click("#jk-hasil [data-kl=lobi]"); pg.wait_for_selector(".gm-lobi"); pg.click('[data-aksi="versi"][data-v="cepat"]'); pg.wait_for_selector('[data-aksi="mulai"][data-level="mudah"]'); pg.wait_for_timeout(300); tutup_dialog(pg); pg.click('[data-aksi="mulai"][data-level="mudah"]')
     pg.wait_for_selector("#jm-panel [data-l]", timeout=15000)
     cek(pg.locator(".jm-papan .jm-henti").count() == 24 and pg.locator(".jk-papan").count() == 0 and pg.evaluate("!!localStorage.getItem('jm-simpan')"), f"{nama}: versi Cepat masih bisa dimulai (24 perhentian)")
     pg.wait_for_timeout(500); cek(not galat, f"{nama}: 0 galat konsol {galat[:4] if galat else ''}"); print("     kalimat panel yang muncul:", sorted(fase), flush=True); ctx.close()
