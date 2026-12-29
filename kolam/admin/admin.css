@@ -302,3 +302,16 @@ html.admin{--meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 /* HP: alas di tepi atas, supaya isi yang digulir tidak menembus jam dan baterai */
 @media (hover:none) and (pointer:coarse){.admin body::before{content:"";position:fixed;top:-80px;left:0;right:0;height:calc(80px + max(6px,env(safe-area-inset-top,0px)));background:var(--bg);z-index:26;pointer-events:none}}
 @media print{.admin body::before{display:none!important}}
+/* Kontrol uang di Beranda */
+.bsl-sapa{display:grid;grid-template-columns:84px 1fr;gap:12px;align-items:center;margin-top:10px}.bsl-sapa img{width:84px;height:84px;object-fit:contain}
+.bsl-sapa b{display:block;font-size:18px}.bsl-sapa small{color:var(--muted);font-size:14px}
+.bsl-kon{list-style:none;margin:4px 0 0;padding:0}#bsl-kon[aria-busy]{opacity:.5}
+.bsl-kon li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.bsl-kon .ik{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--angka) 14%,transparent);color:var(--angka)}
+.bsl-kon .ik svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bsl-kon b{display:block;font-size:16px}.bsl-kon small{display:block;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.bsl-kon .nilai{text-align:right;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}.bsl-kon .nilai small{font-weight:600;color:var(--b2)}
+.bsl-kon .cek .ik{background:color-mix(in srgb,var(--awas) 16%,transparent);color:var(--awas)}.bsl-kon .cek .nilai small,.bsl-galat{color:var(--awas)}
+.bsl-surat{margin-top:4px}.bsl-surat summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer}.bsl-surat summary::after{content:"›";margin-left:auto;font-size:22px}.bsl-surat[open] summary::after{transform:rotate(90deg)}
+.bsl-surat p{margin:0 0 8px}.bsl-surat label{color:var(--ink);min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);cursor:pointer}
+@media (max-width:340px){.bsl-kon li{grid-template-columns:40px minmax(0,1fr);}.bsl-kon .nilai{grid-column:2;text-align:left}.bsl-kon .nilai small{display:inline;margin-left:8px}}

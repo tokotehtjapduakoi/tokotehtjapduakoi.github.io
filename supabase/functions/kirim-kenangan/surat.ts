@@ -15,7 +15,7 @@ const POTONG = 57 * 8192; // kelipatan 57 bita = baris base64 76 huruf pas
 export function* susun(m: Surat, kini = new Date(), acak = crypto.randomUUID()) {
   if (/[\r\n]/.test(m.dari + m.ke + m.subjek)) throw new Error("kepala surat tidak sah");
   const A = "campur-" + acak, B = "isi-" + acak, C = "gambar-" + acak;
-  yield `From: ${m.dari}\r\nTo: ${m.ke}\r\nSubject: ${judul(m.subjek)}\r\nDate: ${kini.toUTCString().replace("GMT", "+0000")}\r\nMessage-ID: <${acak}@koi.dkandco.id>\r\n${KEPALA}: ${TANDA}\r\nMIME-Version: 1.0\r\n` +
+  yield `From: ${m.dari}\r\nTo: ${m.ke}\r\nSubject: ${judul(m.subjek)}\r\nDate: ${kini.toUTCString().replace("GMT", "+0000")}\r\nMessage-ID: <${acak}@koi.dkandco.id>\r\n${m.simpan ? "" : `${KEPALA}: ${TANDA}\r\n`}MIME-Version: 1.0\r\n` +
     `Content-Type: multipart/mixed; boundary="${A}"\r\n\r\n--${A}\r\n${m.gambar ? `Content-Type: multipart/related; type="multipart/alternative"; boundary="${C}"\r\n\r\n--${C}\r\n` : ""}Content-Type: multipart/alternative; boundary="${B}"\r\n\r\n` +
     `--${B}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${teks(m.text)}\r\n` +
     `--${B}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${teks(m.html)}\r\n--${B}--\r\n`;

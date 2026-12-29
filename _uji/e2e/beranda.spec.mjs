@@ -46,6 +46,11 @@ test("pemilik: Beranda satu layar dari data Kasir", { timeout: 120000 }, async (
     await sql.query(`insert into pos_spot_checks(requested_at, ingredient_ids, due_at, done_at, done_by, results)
       select s.opened_at + interval '1 second', '{}', now() + interval '1 hour', now(), s.cashier, '[]' from pos_shifts s limit 1`);
 
+    // kontrol uang: tiga nota batal, dua struk dicetak ulang
+    await sql.query(`insert into pos_notas(id, no, cashier, device, shift_id, client_at, subtotal, total, server_total, method_id, photo_path, status, voided_at)
+      select gen_random_uuid(), 'BTL' || g, n.cashier, n.device, n.shift_id, n.client_at, 20000, 20000, 20000, n.method_id, 'btl' || g, 'batal', now() from generate_series(1, 3) g, (select * from pos_notas limit 1) n`);
+    await sql.query(`insert into pos_cetak_ulang(nota_id, by_user) select n.id, n.cashier from generate_series(1, 2), (select * from pos_notas where status = 'lunas' limit 1) n`);
+
     const { page } = await bukaHalaman(browser, server);
     await page.setViewportSize({ width: 393, height: 852 });
     const galat = [];
@@ -65,12 +70,26 @@ test("pemilik: Beranda satu layar dari data Kasir", { timeout: 120000 }, async (
     const teh = bsl.locator("#bsl-daftar li", { hasText: "Teh hitam uji" });
     assert.match(await teh.locator(".beli").innerText(), /^2\s*bungkus$/); // 240×4−420 = 540 g
     assert.match(await bsl.locator("#bsl-daftar li", { hasText: "Evaporasi uji" }).innerText(), /habis/); // stok nol tetap dihitung
-    await bsl.getByRole("button", { name: "7 hari" }).click();
+    await bsl.locator("[data-bsl-hari='7']").click();
     assert.match(await teh.locator(".beli").innerText(), /^3\s*bungkus$/); // 1.260 g
+    const kon = bsl.locator("#bsl-kon");
+    assert.match(await kon.innerText(), /1 hal di luar kebiasaan[\s\S]*Nota dibatalkan[\s\S]*Ocha 3 · Rp60\.000[\s\S]*3 nota[\s\S]*perlu dicek[\s\S]*Struk dicetak ulang[\s\S]*Ocha 2/);
+    await bsl.getByRole("button", { name: "Hari ini", exact: true }).click();
+    await page.locator("#bsl-kon:not([aria-busy])").waitFor();
+    assert.match(await kon.innerText(), /3 nota/);
+    // laporan email: bawaannya mati, tersimpan untuk akun ini saja
+    await bsl.getByText("Kirim laporan ke emailku").click();
+    assert.equal(await page.locator("[data-bsl-surat]:checked").count(), 0);
+    await page.getByLabel("Begitu toko tutup").check();
+    await bsl.getByText("Menyala.").waitFor();
+    assert.deepEqual((await sql.query("select tutup, harian, bulanan from keu_laporan_email")).rows, [{ tutup: true, harian: false, bulanan: false }]);
     // putar ulang: geser ke 19.30 → hanya nota jam 19
     await page.locator("#bsl-geser").evaluate((g) => { g.value = 210; g.dispatchEvent(new Event("input")); });
     assert.equal(await page.locator("#bsl-nota").innerText(), "1");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "muat di 393 px");
+    await page.setViewportSize({ width: 280, height: 700 });
+    assert.ok(await page.evaluate(() => document.querySelector(".bsl").scrollWidth <= document.querySelector(".bsl").clientWidth + 1), "kartu muat di 280 px");
+    await page.setViewportSize({ width: 393, height: 852 });
     assert.deepEqual(galat, []);
     await page.locator("#bsl-geser").evaluate((g) => { g.value = 480; g.dispatchEvent(new Event("input")); });
     await page.screenshot({ path: path.join(LAYAR, "beranda-satu-layar.png"), fullPage: true });
