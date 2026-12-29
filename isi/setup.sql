@@ -1,6 +1,7 @@
 -- =====================================================================
 -- Isi Website: teks dan sakelar halaman yang diubah pemilik sendiri dari HP. Pratinjau 29 Des 2026.
--- Satu dokumen per situs. Draf terpisah dari terbitan; terbitan hanya bertambah; mengembalikan = terbitan baru.
+-- Satu dokumen per situs. Draf terpisah dari terbitan; terbitan hanya bertambah.
+-- Riwayat mengikuti pola Kenari (staf.sql): tiap baris = satu perubahan (siapa, kapan, dari apa ke apa), dan "Kembalikan" membatalkan perubahan baris itu saja.
 -- Hak ubah: hanya akun pemilik dengan langkah kedua (kk__pemilik_mfa). Pengunjung hanya membaca yang sudah terbit.
 -- Jalankan sesudah kolam/admin-google.sql. Aman diulang. Batal: isi/batal.sql
 -- =====================================================================
@@ -17,14 +18,13 @@ create table if not exists public.isi_kolom(
 create table if not exists public.isi_situs(
   situs text primary key,
   draf jsonb not null default '{}', draf_no int not null default 0,
-  draf_lama jsonb, -- draf belum terbit yang tergantikan saat "kembalikan", supaya tidak hilang
   versi_terbit int not null default 0, -- 0 = belum pernah terbit, halaman memakai bawaan di kode
   diubah_oleh uuid, diubah_pada timestamptz
 );
 create table if not exists public.isi_versi(
   situs text not null references public.isi_situs(situs), versi int not null check (versi > 0),
   isi jsonb not null, oleh uuid, pada timestamptz not null default now(),
-  kunci_berubah text[] not null default '{}', dari_versi int, -- terisi bila hasil "kembalikan"
+  kunci_berubah text[] not null default '{}', dikembalikan_dari int, -- terisi bila hasil "Kembalikan"
   primary key (situs, versi)
 );
 alter table public.isi_kolom enable row level security;
@@ -136,7 +136,7 @@ create or replace function public.isi__versi_baru(p_situs text, p_isi jsonb, p_d
 language plpgsql security definer set search_path = public as $$
 declare v_no int := (select coalesce(max(versi), 0) + 1 from isi_versi where situs = p_situs);
 begin
-  insert into isi_versi(situs, versi, isi, oleh, kunci_berubah, dari_versi)
+  insert into isi_versi(situs, versi, isi, oleh, kunci_berubah, dikembalikan_dari)
   values (p_situs, v_no, p_isi, auth.uid(), isi__beda(isi__terbit(p_situs), p_isi), p_dari);
   update isi_situs set versi_terbit = v_no where situs = p_situs;
   return v_no;
@@ -153,7 +153,7 @@ language plpgsql security definer set search_path = public as $$
 declare s isi_situs := isi__buka(p_situs, false);
 begin
   return jsonb_build_object('isi', s.draf, 'no', s.draf_no, 'versi_terbit', s.versi_terbit, 'terbit', isi__terbit(p_situs),
-    'belum_terbit', isi__beda(isi__terbit(p_situs), s.draf), 'draf_lama', s.draf_lama,
+    'belum_terbit', isi__beda(isi__terbit(p_situs), s.draf),
     'oleh', (select name from kk_staff where user_id = s.diubah_oleh), 'pada', s.diubah_pada,
     'kolom', (select coalesce(jsonb_agg(jsonb_build_object('bagian', bagian, 'kolom', kolom, 'nama', nama, 'jenis', jenis, 'aturan', aturan)
                 order by bagian, urut), '[]') from isi_kolom where situs = p_situs));
@@ -165,7 +165,7 @@ language plpgsql security definer set search_path = public as $$
 declare s isi_situs := isi__buka(p_situs, true);
 begin
   perform isi__periksa(p_situs, p_isi, false);
-  if p_isi = s.draf then return jsonb_build_object('no', s.draf_no); end if;
+  if isi__beda(p_isi, s.draf) = '{}' then return jsonb_build_object('no', s.draf_no); end if;
   if p_dari is distinct from s.draf_no then
     raise exception 'Baru saja diubah di HP lain. Muat ulang dulu.' using errcode = 'PT409'; end if;
   update isi_situs set draf = p_isi, draf_no = draf_no + 1, diubah_oleh = auth.uid(), diubah_pada = now() where situs = p_situs;
@@ -179,48 +179,63 @@ declare s isi_situs := isi__buka(p_situs, true); v_no int;
 begin
   if p_draf is distinct from s.draf_no then
     raise exception 'Draf sudah berubah sejak kamu lihat. Muat ulang dulu.' using errcode = 'PT409'; end if;
-  if s.draf = isi__terbit(p_situs) then return jsonb_build_object('versi', s.versi_terbit, 'baru', false); end if;
+  if isi__beda(s.draf, isi__terbit(p_situs)) = '{}' then return jsonb_build_object('versi', s.versi_terbit, 'baru', false); end if;
   perform isi__periksa(p_situs, s.draf, true);
   v_no := isi__versi_baru(p_situs, s.draf, null);
   return jsonb_build_object('versi', v_no, 'baru', true);
 end $$;
 
+-- Memasang nilai kunci-kunci tertentu dari dokumen lain; tidak ada di sana = dihapus (kembali ke bawaan).
+create or replace function public.isi__pasang(p_isi jsonb, p_kunci text[], p_dari jsonb) returns jsonb
+language plpgsql immutable set search_path = public as $$
+declare k text; j text[]; v jsonb := p_isi;
+begin
+  foreach k in array p_kunci loop
+    j := string_to_array(k, '.');
+    if p_dari #> j is null then v := v #- j;
+    else v := jsonb_set(case when v ? j[1] then v else v || jsonb_build_object(j[1], '{}'::jsonb) end, j, p_dari #> j); end if;
+    if v->j[1] = '{}' then v := v - j[1]; end if;
+  end loop;
+  return v;
+end $$;
+
+-- sebelum/sesudah null = bawaan di kode.
 create or replace function public.isi_riwayat(p_situs text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare s isi_situs := isi__buka(p_situs, false);
 begin
-  return coalesce((select jsonb_agg(jsonb_build_object('versi', v.versi, 'pada', v.pada, 'oleh', st.name, 'berubah', v.kunci_berubah,
-      'dari_versi', v.dari_versi, 'tayang', v.versi = s.versi_terbit) order by v.versi desc)
-    from (select * from isi_versi where situs = p_situs order by versi desc limit 200) v left join kk_staff st on st.user_id = v.oleh), '[]');
+  return coalesce((select jsonb_agg(jsonb_build_object('id', v.versi, 'pada', v.pada, 'oleh', st.name, 'dikembalikan_dari', v.dikembalikan_dari,
+      'perubahan', (select coalesce(jsonb_agg(jsonb_build_object('kunci', k, 'nama', coalesce(c.nama, k),
+          'sebelum', l.isi #> string_to_array(k, '.'), 'sesudah', v.isi #> string_to_array(k, '.')) order by c.bagian, c.urut), '[]')
+        from unnest(v.kunci_berubah) k left join isi_kolom c on c.situs = v.situs and c.bagian || '.' || c.kolom = k)) order by v.versi desc)
+    from (select * from isi_versi where situs = s.situs order by versi desc limit 200) v
+    left join isi_versi l on l.situs = v.situs and l.versi = v.versi - 1
+    left join kk_staff st on st.user_id = v.oleh), '[]');
 end $$;
 
--- Lihat satu versi lama sebelum mengembalikannya. 0 = bawaan di kode.
-create or replace function public.isi_lihat(p_situs text, p_versi int) returns jsonb
+-- Membatalkan satu baris riwayat: isian yang berubah di baris itu kembali ke isi sebelumnya dan langsung tayang. Isian lain tidak tersentuh.
+-- Ikut tercatat sebagai baris baru, jadi bisa dikembalikan lagi. Tidak memakai pemeriksaan penuh: di keadaan darurat harus selalu bisa.
+create or replace function public.isi_kembalikan(p_situs text, p_id int) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare s isi_situs := isi__buka(p_situs, false); v_isi jsonb;
+declare s isi_situs := isi__buka(p_situs, true); r isi_versi; v_lama jsonb; v_terbit jsonb := isi__terbit(p_situs); v_isi jsonb; v_draf jsonb; v_no int := s.versi_terbit;
 begin
-  if p_versi = 0 then return '{}'; end if;
-  select isi into v_isi from isi_versi where situs = s.situs and versi = p_versi;
-  if v_isi is null then raise exception 'Versi tidak ada'; end if;
-  return v_isi;
-end $$;
-
--- Darurat: satu ketukan. Draf ikut disamakan supaya isi yang rusak tidak terbit lagi; draf yang belum terbit disimpan di draf_lama.
-create or replace function public.isi_kembalikan(p_situs text, p_versi int) returns jsonb
-language plpgsql security definer set search_path = public as $$
-declare s isi_situs := isi__buka(p_situs, true); v_isi jsonb := isi_lihat(p_situs, p_versi); v_terbit jsonb := isi__terbit(p_situs); v_no int := s.versi_terbit;
-begin
-  if v_isi <> v_terbit then v_no := isi__versi_baru(p_situs, v_isi, p_versi); end if;
-  if s.draf <> v_isi then
-    update isi_situs set draf_lama = case when s.draf <> v_terbit then s.draf else draf_lama end,
-      draf = v_isi, draf_no = draf_no + 1, diubah_oleh = auth.uid(), diubah_pada = now() where situs = p_situs;
+  select * into r from isi_versi where situs = s.situs and versi = p_id;
+  if r.versi is null then raise exception 'Riwayat itu tidak ada'; end if;
+  v_lama := coalesce((select isi from isi_versi where situs = s.situs and versi = p_id - 1), '{}');
+  v_isi := isi__pasang(v_terbit, r.kunci_berubah, v_lama);
+  if isi__beda(v_isi, v_terbit) = '{}' then return jsonb_build_object('versi', v_no, 'baru', false); end if;
+  -- Draf ikut kembali, kecuali isian yang sedang ditulis pemilik dan belum terbit.
+  v_draf := isi__pasang(s.draf, array(select unnest(r.kunci_berubah) except select unnest(isi__beda(s.draf, v_terbit))), v_lama);
+  v_no := isi__versi_baru(p_situs, v_isi, p_id);
+  if v_draf <> s.draf then
+    update isi_situs set draf = v_draf, draf_no = draf_no + 1, diubah_oleh = auth.uid(), diubah_pada = now() where situs = p_situs;
   end if;
-  return jsonb_build_object('versi', v_no, 'baru', v_isi <> v_terbit);
+  return jsonb_build_object('versi', v_no, 'baru', true);
 end $$;
 
 revoke all on function public.isi__periksa(text, jsonb, boolean), public.isi__buka(text, boolean), public.isi__terbit(text), public.isi__beda(jsonb, jsonb),
   public.isi__versi_baru(text, jsonb, int), public.isi_baca(text), public.isi_draf(text), public.isi_draf_simpan(text, jsonb, int), public.isi_terbitkan(text, int),
-  public.isi_riwayat(text), public.isi_lihat(text, int), public.isi_kembalikan(text, int) from public, anon, authenticated, service_role;
+  public.isi__pasang(jsonb, text[], jsonb), public.isi_riwayat(text), public.isi_kembalikan(text, int) from public, anon, authenticated, service_role;
 grant execute on function public.isi_baca(text) to anon, authenticated;
 grant execute on function public.isi_draf(text), public.isi_draf_simpan(text, jsonb, int), public.isi_terbitkan(text, int), public.isi_riwayat(text),
-  public.isi_lihat(text, int), public.isi_kembalikan(text, int) to authenticated;
+  public.isi_kembalikan(text, int) to authenticated;

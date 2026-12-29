@@ -9,7 +9,7 @@ from db import AKAR, SqlError, aal2
 
 WA = {"kontak": {"wa": "6281234567890"}}
 PEMILIK = ("select isi_draf('koi')", "select isi_draf_simpan('koi', '{}', 0)", "select isi_terbitkan('koi', 0)", "select isi_riwayat('koi')",
-           "select isi_lihat('koi', 0)", "select isi_kembalikan('koi', 0)")
+           "select isi_kembalikan('koi', 1)")
 
 
 @pytest.fixture
@@ -94,22 +94,46 @@ def test_dua_hp_bersamaan(db, bos):
         assert sum(x is not None for x in ex.map(coba, ["a.uji", "b.uji", "c.uji", "d.uji"])) == 1
 
 
-def test_kembalikan(db, bos):
-    v1, v2 = terbit(db, bos, WA), terbit(db, bos, {"kontak": {"wa": "6289999999999"}})
-    simpan(db, bos, {"kontak": {"wa": "6287777777777"}})  # sedang dikerjakan, belum terbit
-    assert p(db, bos, f"isi_lihat('koi', {v1})") == WA
-    assert p(db, bos, f"isi_kembalikan('koi', {v1})") == {"versi": 3, "baru": True}
-    assert baca(db) == {"versi": 3, "isi": WA}
-    d = p(db, bos, "isi_draf('koi')")
-    assert d["isi"] == WA and d["belum_terbit"] == [] and d["draf_lama"] == {"kontak": {"wa": "6287777777777"}}
-    assert p(db, bos, f"isi_kembalikan('koi', {v1})") == {"versi": 3, "baru": False}
+def test_riwayat_menyebut_siapa_dan_dari_apa_ke_apa(db, bos):
+    terbit(db, bos, WA)
+    terbit(db, bos, {"kontak": {"wa": "6289999999999", "tiktok": "koi_uji"}})
     r = p(db, bos, "isi_riwayat('koi')")
-    assert [x["versi"] for x in r] == [3, 2, 1] and r[0]["dari_versi"] == v1 and r[0]["tayang"] and r[0]["berubah"] == ["kontak.wa"] and not r[1]["tayang"]
-    assert p(db, bos, f"isi_lihat('koi', {v2})") == {"kontak": {"wa": "6289999999999"}}
-    p(db, bos, "isi_kembalikan('koi', 0)")
-    assert baca(db) == {"versi": 4, "isi": {}}
-    with pytest.raises(SqlError, match="Versi tidak ada"):
+    assert [x["id"] for x in r] == [2, 1] and r[0]["oleh"] and r[0]["pada"] and r[0]["dikembalikan_dari"] is None
+    assert r[0]["perubahan"] == [
+        {"kunci": "kontak.wa", "nama": "Nomor WhatsApp", "sebelum": "6281234567890", "sesudah": "6289999999999"},
+        {"kunci": "kontak.tiktok", "nama": "Akun TikTok", "sebelum": None, "sesudah": "koi_uji"}]
+
+
+def test_kembalikan_membatalkan_baris_itu_saja(db, bos):
+    terbit(db, bos, WA)
+    salah = terbit(db, bos, {"kontak": {"wa": "6289999999999"}})
+    terbit(db, bos, {"kontak": {"wa": "6289999999999", "instagram": "koi.uji"}})  # perubahan lain sesudahnya
+    assert p(db, bos, f"isi_kembalikan('koi', {salah})") == {"versi": 4, "baru": True}
+    benar = {"kontak": {"wa": "6281234567890", "instagram": "koi.uji"}}
+    assert baca(db) == {"versi": 4, "isi": benar}
+    d = p(db, bos, "isi_draf('koi')")
+    assert d["isi"] == benar and d["belum_terbit"] == []  # nomor yang salah tidak ikut terbit lagi lewat draf
+    assert p(db, bos, f"isi_kembalikan('koi', {salah})") == {"versi": 4, "baru": False}  # ketukan kedua
+    assert p(db, bos, "isi_riwayat('koi')")[0]["dikembalikan_dari"] == salah
+    p(db, bos, "isi_kembalikan('koi', 4)")  # pengembalian pun bisa dikembalikan
+    assert baca(db)["isi"]["kontak"] == {"wa": "6289999999999", "instagram": "koi.uji"}
+    with pytest.raises(SqlError, match="Riwayat itu tidak ada"):
         db.sql("select isi_kembalikan('koi', 99)", sebagai=bos)
+
+
+def test_kembalikan_baris_pertama_ke_bawaan(db, bos):
+    v = terbit(db, bos, WA)
+    p(db, bos, f"isi_kembalikan('koi', {v})")
+    assert baca(db) == {"versi": 2, "isi": {}}
+
+
+def test_kembalikan_tidak_membuang_draf_yang_sedang_ditulis(db, bos):
+    terbit(db, bos, WA)
+    v = terbit(db, bos, {"kontak": {"wa": "6289999999999"}})
+    simpan(db, bos, {"kontak": {"wa": "6287777777777", "tiktok": "koi_uji"}})
+    p(db, bos, f"isi_kembalikan('koi', {v})")
+    assert baca(db)["isi"] == WA
+    assert p(db, bos, "isi_draf('koi')")["isi"] == {"kontak": {"wa": "6287777777777", "tiktok": "koi_uji"}}
 
 
 @pytest.mark.parametrize("isi, pesan", [
@@ -146,9 +170,9 @@ def test_isi_yang_benar_terbit(db, bos):
 
 
 def test_kembalikan_tetap_bisa_walau_pengumumannya_sudah_lewat(db, bos):
-    v = terbit(db, bos, kabar())
+    terbit(db, bos, kabar())
     db.sql("update isi_versi set isi = jsonb_set(isi, '{pengumuman,sampai}', '\"2026-01-01T00:00Z\"')")
-    terbit(db, bos, WA)
+    v = terbit(db, bos, WA)
     p(db, bos, f"isi_kembalikan('koi', {v})")
     assert baca(db)["isi"]["pengumuman"]["judul"] == "Libur dulu"
 
