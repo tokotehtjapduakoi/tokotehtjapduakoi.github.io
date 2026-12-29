@@ -199,14 +199,14 @@ begin
   return v;
 end $$;
 
--- sebelum/sesudah null = bawaan di kode.
+-- sebelum/sesudah/sekarang null = bawaan di kode. sekarang = yang tayang saat ini, untuk "sekarang X, jadi Y".
 create or replace function public.isi_riwayat(p_situs text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare s isi_situs := isi__buka(p_situs, false);
+declare s isi_situs := isi__buka(p_situs, false); v_kini jsonb := isi__terbit(p_situs);
 begin
   return coalesce((select jsonb_agg(jsonb_build_object('id', v.versi, 'pada', v.pada, 'oleh', st.name, 'dikembalikan_dari', v.dikembalikan_dari,
       'perubahan', (select coalesce(jsonb_agg(jsonb_build_object('kunci', k, 'nama', coalesce(c.nama, k),
-          'sebelum', l.isi #> string_to_array(k, '.'), 'sesudah', v.isi #> string_to_array(k, '.')) order by c.bagian, c.urut), '[]')
+          'sebelum', l.isi #> string_to_array(k, '.'), 'sesudah', v.isi #> string_to_array(k, '.'), 'sekarang', v_kini #> string_to_array(k, '.')) order by c.bagian, c.urut), '[]')
         from unnest(v.kunci_berubah) k left join isi_kolom c on c.situs = v.situs and c.bagian || '.' || c.kolom = k)) order by v.versi desc)
     from (select * from isi_versi where situs = s.situs order by versi desc limit 200) v
     left join isi_versi l on l.situs = v.situs and l.versi = v.versi - 1

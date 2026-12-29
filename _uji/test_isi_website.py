@@ -100,8 +100,9 @@ def test_riwayat_menyebut_siapa_dan_dari_apa_ke_apa(db, bos):
     r = p(db, bos, "isi_riwayat('koi')")
     assert [x["id"] for x in r] == [2, 1] and r[0]["oleh"] and r[0]["pada"] and r[0]["dikembalikan_dari"] is None
     assert r[0]["perubahan"] == [
-        {"kunci": "kontak.wa", "nama": "Nomor WhatsApp", "sebelum": "6281234567890", "sesudah": "6289999999999"},
-        {"kunci": "kontak.tiktok", "nama": "Akun TikTok", "sebelum": None, "sesudah": "koi_uji"}]
+        {"kunci": "kontak.wa", "nama": "Nomor WhatsApp", "sebelum": "6281234567890", "sesudah": "6289999999999", "sekarang": "6289999999999"},
+        {"kunci": "kontak.tiktok", "nama": "Akun TikTok", "sebelum": None, "sesudah": "koi_uji", "sekarang": "koi_uji"}]
+    assert r[1]["perubahan"][0]["sekarang"] == "6289999999999"  # baris lama menyebut isi yang tayang saat ini
 
 
 def test_kembalikan_membatalkan_baris_itu_saja(db, bos):

@@ -51,7 +51,8 @@ language plpgsql stable security definer set search_path = public as $$
 begin
   if not kk__pemilik_mfa() then raise exception 'Khusus pemilik'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('id', l.no, 'pada', l.pada, 'oleh', s.name, 'dikembalikan_dari', null,
-      'perubahan', jsonb_build_array(jsonb_build_object('kunci', l.id, 'nama', g.nama, 'sebelum', l.sebelum, 'sesudah', l.sesudah))) order by l.no desc)
+      'perubahan', jsonb_build_array(jsonb_build_object('kunci', l.id, 'nama', g.nama, 'sebelum', l.sebelum, 'sesudah', l.sesudah,
+        'sekarang', jsonb_build_object('tutup', g.tutup, 'pesan', g.pesan)))) order by l.no desc)
     from (select * from game_tutup_log order by no desc limit 200) l join game_tutup g on g.id = l.id left join kk_staff s on s.user_id = l.oleh), '[]');
 end $$;
 

@@ -43,7 +43,8 @@ def test_tutup_satu_game_lalu_buka(db, bos):
     assert baca(db) == []
     r = p(db, bos, "game_tutup_riwayat()")
     assert len(r) == 2 and r[0]["oleh"] and r[0]["perubahan"] == [
-        {"kunci": "ludo", "nama": "Ludo Karavan", "sebelum": {"tutup": True, "pesan": "Dadunya macet, sebentar ya."}, "sesudah": {"tutup": False, "pesan": ""}}]
+        {"kunci": "ludo", "nama": "Ludo Karavan", "sebelum": {"tutup": True, "pesan": "Dadunya macet, sebentar ya."}, "sesudah": {"tutup": False, "pesan": ""},
+         "sekarang": {"tutup": False, "pesan": ""}}]
 
 
 @pytest.mark.parametrize("arg, pesan", [("'poker', true", "tidak dikenal"), ("null, true", "tidak dikenal"), ("'ludo', null", "Pilih buka"),
