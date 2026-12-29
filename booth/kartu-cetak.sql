@@ -6,7 +6,7 @@ create table if not exists public.booth_cetak_ulang (
   memory_id uuid primary key references public.booth_memories(id) on delete cascade, at timestamptz default now(), by uuid, gagal int not null default 0); -- at kosong = belum berhasil; gagal = berapa kali printer gagal
 create table if not exists public.booth_kartu_cetak (
   memory_id uuid primary key references public.booth_memories(id) on delete cascade, code text not null unique,
-  created_at timestamptz not null default now(), created_by uuid, expires_at timestamptz not null, used_at timestamptz, used_by uuid);
+  created_at timestamptz not null default now(), created_by uuid, expires_at timestamptz not null, used_at timestamptz, used_by uuid, gagal int not null default 0);
 alter table public.booth_cetak_ulang enable row level security; alter table public.booth_kartu_cetak enable row level security;
 revoke all on public.booth_cetak_ulang, public.booth_kartu_cetak from public, anon, authenticated; -- hanya lewat fungsi di bawah
 
@@ -73,6 +73,7 @@ begin
   select * into k from booth_kartu_cetak where code = upper(trim(coalesce(p_code, ''))) for update; -- dua kasir bersamaan: yang kedua menunggu, lalu ditolak
   if k.memory_id is null then raise exception 'Kode kartu tidak ada'; end if;
   if k.used_at is not null then raise exception 'Kartu ini sudah dipakai'; end if;
+  if k.gagal >= 3 then raise exception 'Kartu ini sudah gagal dicetak 3 kali. Panggil pemilik, fotonya bisa dicetak dari Pemilik Booth.'; end if;
   if k.expires_at <= now() then raise exception 'Kartu ini sudah lewat masanya'; end if;
   select * into m from booth_memories where id = k.memory_id and revoked_at is null and purged_at is null;
   if m.id is null then raise exception 'Foto untuk kartu ini sudah dihapus'; end if;
@@ -85,7 +86,7 @@ create or replace function public.booth_kartu_batal(p_code text) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   if not kk_is_staff() then raise exception 'Khusus staf'; end if;
-  update booth_kartu_cetak set used_at = null, used_by = null where code = upper(trim(coalesce(p_code, ''))) and used_by = auth.uid() and used_at > now() - interval '10 minutes';
+  update booth_kartu_cetak set used_at = null, used_by = null, gagal = gagal + 1 where code = upper(trim(coalesce(p_code, ''))) and used_by = auth.uid() and used_at > now() - interval '10 minutes';
   if found then perform pos__audit('booth_kartu_cetak', p_code, 'batal pakai', null, null); end if;
 end $$;
 
@@ -95,7 +96,8 @@ language plpgsql stable security definer set search_path = public as $$
 begin
   if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
   return jsonb_build_object('ulang', (select count(*) from booth_cetak_ulang where at > now() - interval '30 days'),
-    'gagal', (select coalesce(sum(u.gagal), 0) from booth_cetak_ulang u join booth_memories m on m.id = u.memory_id where m.created_at > now() - interval '30 days'),
+    'gagal', (select coalesce(sum(u.gagal), 0) from booth_cetak_ulang u join booth_memories m on m.id = u.memory_id where m.created_at > now() - interval '30 days')
+      + (select coalesce(sum(gagal), 0) from booth_kartu_cetak where created_at > now() - interval '30 days'),
     'kartu', (select count(*) from booth_kartu_cetak where created_at > now() - interval '30 days'), 'terpakai', (select count(*) from booth_kartu_cetak where used_at > now() - interval '30 days'));
 end $$;
 
