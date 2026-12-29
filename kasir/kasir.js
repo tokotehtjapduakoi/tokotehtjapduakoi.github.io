@@ -56,8 +56,8 @@ const gbr=n=>`<img src="../assets/adegan/k-${n}.svg?v=1" width="96" height="78" 
 // Gambar barang dari namanya; nama yang belum dikenal memakai kardus.
 const BARANG=[[/konsentrat/,"konsentrat"],[/matcha/,"matcha"],[/hou?jicha/,"houjicha"],[/milo|coklat|cokelat/,"milo"],[/gula|sirup/,"gula"],[/evapor|krimer/,"evaporasi"],[/skm|kental/,"skm"],[/susu|milk/,"kotak-susu"],[/sedotan/,"sedotan"],[/seal|segel/,"seal"],[/\bes\b/,"es"],[/\b(cup|gelas)\b/,"cup"],[/\b(teh|tea)\b/,"teh"]];
 const gambarBarang=nama=>{const n=String(nama).toLowerCase(),x=BARANG.find(([r])=>r.test(n));return `<svg class="barang" aria-hidden="true" focusable="false"><use href="../assets/barang/stok.svg#${x?x[1]:"lain"}"/></svg>`};
-function gambarLatar(boleh=()=>true){if(jariH)latar.push(boleh);else if(boleh())render()}
-function lepasJari(){jari.clear();clearTimeout(jariH);jariH=null;const l=latar;latar=[];if(l.some(f=>f()))render();else ukurPesanan()}
+function gambarLatar(boleh=()=>true){if(jariH)latar.push(boleh);else if(boleh())render(true)}
+function lepasJari(){jari.clear();clearTimeout(jariH);jariH=null;const l=latar;latar=[];if(l.some(f=>f()))render(true);else ukurPesanan()}
 const tundaLepas=ms=>{clearTimeout(jariH);jariH=setTimeout(lepasJari,ms)};
 document.addEventListener("pointerdown",e=>{jari.add(e.pointerId);tundaLepas(5000)},{capture:true,passive:true});
 ["pointerup","pointercancel"].forEach(ev=>document.addEventListener(ev,e=>{jari.delete(e.pointerId);if(jariH&&!jari.size)tundaLepas(100)},{capture:true,passive:true}));
@@ -95,22 +95,33 @@ function pulihkanIsian(){if(pulihJalan||!S.user)return;const x=bacaIsian();if(!O
   finally{pulihJalan=false}}
 const kolomKartu=b=>{const c=b&&b.closest("section,.card,form");return c?[...c.querySelectorAll("input[id],textarea[id]")].filter(bolehIsian).map(kunciKolom):[]};
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button");if(!b||!S.user)return;
-  kartuKlik=kolomKartu(b);kartuKlikT=Date.now();
+  kartuKlik=kolomKartu(b);kartuKlikT=Date.now();catatIsiKartu(b);
   if(/^(Batal|Tidak jadi)/i.test(b.textContent.trim())){hapusIsianKartu()}},true);
 function hapusIsianKartu(){if(!kartuKlik.length||Date.now()-kartuKlikT>60000)return;const x=bacaIsian();
   for(const k of kartuKlik)delete x[k];tulisJson(kunciIsian(),x);kartuKlik=[]}
+// Kolom yang sudah berisi angka lama (jam buka, batas laci, upah): bila gambar ulang di latar tiba saat pemilik mengetik di Atur,
+// yang sudah diubah tetap. Tersimpan ke server = dianggap bersih, jadi sesudahnya kolom mengikuti jawaban server.
+const kolomAtur=el=>!!el.id&&!/^(file|password|search|radio)$/.test(el.type);
+const nilaiKolom=el=>el.type==="checkbox"?el.checked:el.value;
+const nilaiAwal=el=>el.type==="checkbox"?el.defaultChecked:el.tagName==="SELECT"?([...el.options].find(o=>o.defaultSelected)||el.options[0]||{value:""}).value:el.defaultValue;
+const ambilKetikan=app=>[...app.querySelectorAll("input[id],textarea[id],select[id]")].filter(el=>kolomAtur(el)&&nilaiKolom(el)!==nilaiAwal(el)).map(el=>[el.id,el.tagName,nilaiKolom(el)]);
+function pasangKetikan(l){for(const [id,tag,v] of l){const el=$(id);if(!el||el.tagName!==tag)continue;if(el.type==="checkbox")el.checked=v;else if(el.value!==v)el.value=v}}
+let isiKartu=[];
+function catatIsiKartu(b){const c=S.tab==="atur"&&b.closest("section,.card,form");isiKartu=c?[...c.querySelectorAll("input[id],textarea[id],select[id]")].filter(kolomAtur).map(el=>[el.id,nilaiKolom(el)]):[]}
+function bersihkanKartu(){for(const [id,v] of isiKartu){const el=$(id);if(!el||nilaiKolom(el)!==v)continue; // diketik lagi sesudah Simpan ditekan: tetap dijaga
+    if(el.type==="checkbox")el.defaultChecked=v;else if(el.tagName==="SELECT")for(const o of el.options)o.defaultSelected=o.value===v;else el.defaultValue=v}isiKartu=[]}
 const DIAM_MAKS=30*60*1000; // logout otomatis setelah 30 menit tanpa sentuhan/ketikan
 
 const S={sb:null,user:null,me:null,catalog:null,device:null,screen:"masuk",antre:[],tab:"jual",tutup:null};
 let galat="",sibuk=false,emailTerakhir="";
 // RPC baca saja (poll, daftar): berhasil tidak menghapus draf isian. Selain itu = menyimpan sesuatu.
-const RPC_BACA=/(_list|_status|_me|_queue|_catalog|_catalog_all|_pending|_report|_report_range|_report_extra|_notas|_work|_extra|_summary|_history|_tickets|_backup|_export_notas|_old_photos|_margin|_payroll|_log)$/;
+const RPC_BACA=/(_list|_status|_me|_queue|_catalog|_catalog_all|_pending|_report|_report_range|_report_extra|_notas|_work|_extra|_summary|_history|_tickets|_backup|_export_notas|_old_photos|_margin|_payroll|_log|_rekap|_week|_setoran|_setoran_saya|_malam_ini|_untuk_kasir|_pengumuman|_larang|_absen_catatan|_pulang_cepat|_masih_masuk)$/;
 // Laporan/backup besar boleh lebih lama.
 const BATAS_BESAR=/backup|export|report_range|old_photos|margin|payroll/;
 async function rpc(fn,a){const selesai=tandaSibuk(),ac=new AbortController(),h=setTimeout(()=>ac.abort(),BATAS_BESAR.test(fn)?90000:BATAS_RPC);
   try{const q=S.sb.rpc(fn,a||{}),{data,error}=await(q.abortSignal?q.abortSignal(ac.signal):q);
     if(ac.signal.aborted)throw new Error(SINYAL);if(error)throw error;
-    if(!RPC_BACA.test(fn))hapusIsianKartu();return data}
+    if(!RPC_BACA.test(fn)&&!(fn==="pos_aturan_tutup"&&!(a&&a.p))){hapusIsianKartu();bersihkanKartu()}return data}
   catch(e){if(ac.signal.aborted)throw new Error(SINYAL);throw e}
   finally{clearTimeout(h);selesai()}}
 // Nota kasir ini yang masih menunggu dikirim (yang ditolak server tidak dihitung: tetap tersimpan untuk pemilik).
@@ -1698,7 +1709,7 @@ function bindPutus(){$("ulang").onclick=()=>mulai("")}
 function dataLayar(){const sl=J.tahap==="selesai"&&J.selesai,r=sl&&sl.hasil||{};
   return {tahap:J.tahap,baris:sl?[]:barisNota(),total:sl?r.total:hitung().total,qris:!sl&&!J.online&&(metodeAktif()||{}).kind==="qris"&&J.tahap==="bayar",
     antre:sl?KasirKode.antrean(r.no):null}}
-function render(){const app=$("app");
+function render(latar){const app=$("app");
   if(!S.sb){app.innerHTML=`<section class="card"><h2>Belum disambungkan</h2><p class="muted">Isi <code>kasir/config.js</code> dengan Project URL dan kunci publishable Supabase.</p></section>`;return}
   const V={masuk:[vMasuk,bindMasuk],tunggu:[vTunggu,bindTunggu],jual:[vJual,bindJual],putus:[vPutus,bindPutus]}[S.screen];
   const L=window.KasirLayar&&KasirLayar.setelan(); // layar tambahan (bawaan mati): mode dapur membuka Antrean, layar pelanggan ikut keranjang
@@ -1708,7 +1719,8 @@ function render(){const app=$("app");
   const fa=document.activeElement,fid=fa&&fa.id&&app.contains(fa)&&/^(INPUT|TEXTAREA|SELECT)$/.test(fa.tagName)?fa.id:null;
   let fs=null;try{if(fid&&fa.selectionStart!=null)fs=[fa.selectionStart,fa.selectionEnd]}catch(e){}
   const kj=()=>app.querySelector(".pesanan>.card"),kt=kj()?kj().scrollTop:0;
-  app.innerHTML=V[0]();V[1]();
+  const ketikan=latar===true&&S.screen==="jual"&&S.tab==="atur"?ambilKetikan(app):[];
+  app.innerHTML=V[0]();V[1]();pasangKetikan(ketikan);
   ukurPesanan();const kb=kj();if(kb&&kb.scrollHeight>kb.clientHeight){kb.scrollTop=kt;const p=kb.querySelector(".baris.pop"); // baris baru selalu terlihat
     if(p){const a=p.getBoundingClientRect(),z=kb.getBoundingClientRect();if(a.bottom>z.bottom||a.top<z.top)kb.scrollTop+=a.top-z.top-60}}
   if(fid){const e=$(fid);if(e&&e!==document.activeElement&&app.contains(e)){e.focus({preventScroll:true});try{if(fs)e.setSelectionRange(fs[0],fs[1])}catch(x){}}}
