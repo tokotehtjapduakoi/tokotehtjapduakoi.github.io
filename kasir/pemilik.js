@@ -1593,7 +1593,7 @@ async function segarBadge(){if(!mfaOk()||!A.daring()||P.set.memuat)return;
     const b=setoranMenunggu().length+v.length+t.length+dev.length+k.length+o.length+liburMenunggu().length+P.set.tester.length+P.set.koreksi.length;
     P.set.void=v;P.set.tahan=t;P.set.dev=dev;P.set.keluar=k;if(b!==P.badge){P.badge=b;A.renderTab()}if(S.tab==="setujui")fotoSemua()}catch(e){}}
 function sesudahMe(){if(S.me&&S.me.role==="pemilik"&&mfaOk()){segarBadge();
-  if(!SF.data&&!SF.lama&&!SF.sibuk&&A.daring())A.rpc("pos_security_status",{}).then(d=>{SF.data=d;if(S.tab==="laporan")A.render()}).catch(()=>{SF.lama=true})}}
+  if(!SF.data&&!SF.lama&&!SF.sibuk&&A.daring())A.rpc("pos_security_status",{}).then(d=>{SF.data=d;segar("laporan")}).catch(()=>{SF.lama=true})}}
 setInterval(()=>{if(S.me&&S.me.role==="pemilik"&&S.tab!=="setujui")segarBadge()},60*1000);
 function tabs(){return [["jual","Jual",null,["antrean"]],["laporan","Laporan"],["setujui","Setujui",P.badge>0?String(P.badge):"" ],["stok","Stok"],["atur","Atur",null,["nota","kas"]]]}
 simpanan();

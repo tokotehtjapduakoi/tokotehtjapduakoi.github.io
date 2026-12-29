@@ -20,7 +20,7 @@ const staf=[{user_id:"u1",name:"Pemilik Uji",role:"pemilik",me:true,phone:"0811"
 const sdm={lembur_rate:5000,lembur_jam_normal:8,telat_menit:10,min_kru:2,bonus_on:false,bonus_mode:"lompat",bonus_t1:1000000,bonus_p1:1,bonus_t2:2000000,bonus_p2:2,libur_h_biasa:3,libur_h_ramai:7,libur_maks:1,libur_bulan:4,libur_potong:0,libur_bulan_sakit:false,libur_bawa_sisa:false,open_from:15,open_to:23};
 const gk=(orang,nama,user_id)=>({orang,nama,user_id,gaji:1000000,pokok:1000000,hari_kerja:31,hari_bulan:31,lembur:0,lembur_jam:0,bonus:0,tambahan:0,tip:0,potong:0,ambil:0,total:1000000,bayar:1000000,sisa:1000000,libur:[],libur_lebih:0,jatah:4,catatan:[],dibayar_at:null,jatah_bulan:null});
 let undangan=[];const atur={tutup_menit:30,pesan_terakhir_menit:15,member_di_kasir:true,absen_hp_terdaftar:true,absen_offline:true,pengingat_pulang:false,pengumuman_on:false};
-const jawab={pos_me:()=>({role:"pemilik",name:"Pemilik Uji",device:"approved",mfa:true,shift:null}),pos_catalog:()=>(C),pos_catalog_all:()=>(C),pos_devices_list:()=>[{id:"hp1abcdef",label:"iPad karavan",status:"approved"},{id:"hp2abcdef",label:"HP Rafi",status:"pending"}],
+const jawab={pos_stock_status:()=>({ingredients:[{id:1,name:'SKM Uji',unit:'g',active:true,stock:0,min_qty:0,cost_per_unit:10,buy_unit:'kaleng',buy_qty:490},...[14,22].map(n=>({id:n,name:`Cup ${n} uji`,unit:'pcs',active:true,level:0,min_qty:n,cost_per_unit:n,buy_unit:'dus',buy_qty:n*10}))],recipes:[]}),pos_stok_lokasi:()=>[14,22].map(id=>({id,jenis:'kemasan',etalase:false,karavan:0,gudang:0,kunci:false,urut:id})),pos_stok_setelan_hitung:()=>({shift_jam:8}),pos_me:()=>({role:"pemilik",name:"Pemilik Uji",device:"approved",mfa:true,shift:null}),pos_catalog:()=>(C),pos_catalog_all:()=>(C),pos_devices_list:()=>[{id:"hp1abcdef",label:"iPad karavan",status:"approved"},{id:"hp2abcdef",label:"HP Rafi",status:"pending"}],
  pos_cabang_list:()=>[{id:1,nama:"Karavan Samarinda",kode:"K",aktif:true,jam_buka:15,jam_tutup:23,perangkat:[],staf:[]}],
  pos_payroll:()=>({from:H(-20),to:H(0),settings:sdm,bonus_days:[],staff:[bos,...kru]}),pos_schedule_week:p=>({from:p.p_from,settings:sdm,staff:kru.map(k=>({user_id:k.user_id,name:k.name,pattern:k.user_id==="u-dewi"?[]:[2,3,4,5,6,7].map(d=>({dow:d,start:"16:00",end:"23:00"}))})),
   days:[0,1,2,3,4,5,6].map(i=>({day:H(i),ramai:i>4,special:i===3?"Malam tahun baru":null,rows:kru.map((k,n)=>({user_id:k.user_id,start:"16:00",end:"23:00",off:n===i%3,auto:true,note:""})),leave:[]}))}),
@@ -142,6 +142,50 @@ def lambat(b):
     g.locator('[data-mg="7"]').click(); g.wait_for_timeout(300); cek(g.locator("#hk-tgl").input_value() not in ("2030-01-05", awal), "pindah minggu: tanggal pilihan lama tidak terbawa")
     cek(not g.galat, f"tanpa galat JavaScript {g.galat[:2]}"); g.context.close()
 
+def jari(b):
+    # Muatan latar tiba TEPAT saat tombol sedang ditekan: tombolnya tidak boleh diganti, ketukannya harus sampai.
+    def tekan(tab, tombol, f, sampai):
+        g = buka(b); g.evaluate("f=>{window.__tahan={[f]:true}}", f)
+        g.evaluate("t=>{KasirPemilik.reset();KasirApp.S.tab=t;KasirPemilik.masuk(t);KasirApp.render()}", tab)
+        tunggu(g, f"((window.__antre||{{}}).{f}||[]).length>0")
+        t = g.locator(tombol).first; t.scroll_into_view_if_needed(); k = t.bounding_box()
+        g.mouse.move(k["x"] + k["width"] / 2, k["y"] + k["height"] / 2); g.mouse.down()
+        g.evaluate("f=>{delete window.__tahan[f];window.__antre[f].splice(0).forEach(x=>x())}", f); g.wait_for_timeout(300)
+        g.mouse.up(); g.wait_for_timeout(400)
+        cek(sampai(g), f"{tab}: ketukan sampai walau {f} tiba saat tombol ditekan"); return g
+    for f in ("pos_payroll", "pos_catalog_all"):
+        g = tekan("atur", '[data-seksi="menu"]', f, lambda g: judul(g) == "menu")
+        cek(g.locator('[data-nama-menu="Teh Tarik"]').count() == 1, f"{f}: daftar menu terisi sesudah jari diangkat"); g.context.close()
+    g = tekan("stok", '[data-stok-seksi="belanja"]', "pos_stock_status", lambda g: g.evaluate("document.querySelector('[data-stok-seksi=\"belanja\"]').getAttribute('aria-pressed')") == "true"); g.context.close()
+    # Stok: muatan yang selesai belakangan tidak boleh mengembalikan nama lama yang sedang diganti.
+    g = buka(b); g.locator('#tab [data-tab="stok"]').click(); g.locator('[data-edit="1"]').wait_for(); g.wait_for_timeout(300)
+    g.evaluate("window.__tahan={pos_stok_faktor:true}"); g.locator("#stok-muat").click(); tunggu(g, "((window.__antre||{}).pos_stok_faktor||[]).length>0")
+    g.locator('[data-edit="1"]').click(); g.fill("#ed-nama", "SKM Uji 490 g")
+    g.evaluate("()=>{window.__tahan={};window.__antre.pos_stok_faktor.splice(0).forEach(x=>x())}"); g.wait_for_timeout(400)
+    cek(g.locator("#ed-nama").input_value() == "SKM Uji 490 g", "stok: nama yang sedang diketik bertahan saat muatan selesai")
+    g.locator("#ed-simpan").click(); tunggu(g, "window.__rpc.some(x=>x[0]==='pos_ingredient_save')"); g.wait_for_timeout(300)
+    cek(rpc(g, "pos_ingredient_save")[0]["p"]["name"] == "SKM Uji 490 g" and g.locator("#ed-nama").input_value() == "SKM Uji", "stok: yang tersimpan = yang diketik, lalu isian mengikuti server")
+    cek(not g.galat, f"stok: tanpa galat JavaScript {g.galat[:2]}"); g.context.close()
+    # Stok: isian bahan pertama tidak boleh terbawa ke bahan lain, walau namanya hanya beda angka (hitungan gudang bisa tersimpan di bahan yang salah).
+    g = buka(b); g.locator('#tab [data-tab="stok"]').click(); g.locator('[data-edit="22"]').wait_for(); g.wait_for_timeout(300)
+    isian = lambda: {i: g.locator("#" + i).input_value() for i in ("ed-nama", "ed-min", "ed-harga", "ed-kemasan", "ed-isi", "ed-urut", "pin-qty", "gud-hitung")}
+    g.locator('[data-edit="22"]').click(); asli = isian(); g.locator('[data-edit="14"]').click()
+    for i in asli: g.fill("#" + i, "7")
+    g.locator('[data-edit="22"]').click(); g.wait_for_timeout(150); g.evaluate("KasirApp.render(true)"); d = isian()
+    cek(d == asli, f"stok: ketikan bahan pertama tidak terbawa ke bahan kedua { {k: v for k, v in d.items() if v != asli[k]} }")
+    g.locator('[data-edit="14"]').click(); cek(g.locator("#gud-hitung").input_value() == "7", "stok: kembali ke bahan pertama, hitungan gudangnya masih ada"); g.context.close()
+    # Gambar ulang yang ditahan harus tetap jalan walau ketukannya tidak jadi: layar tidak boleh beku dengan data lama.
+    for nama, akhir in {"digeser keluar tombol": None, "sentuhan dibatalkan": "document.body.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,pointerId:1}))",
+                        "pindah aplikasi": "window.dispatchEvent(new Event('blur'))"}.items():
+        g = buka(b); g.evaluate("window.__tahan={pos_payroll:true}")
+        g.evaluate("()=>{KasirPemilik.reset();KasirPemilik.masuk('atur');KasirApp.render()}"); tunggu(g, "((window.__antre||{}).pos_payroll||[]).length>0")
+        k = g.locator('[data-seksi="menu"]').bounding_box(); g.mouse.move(k["x"] + 20, k["y"] + 20); g.mouse.down()
+        g.evaluate("()=>{window.__tahan={};window.__antre.pos_payroll.splice(0).forEach(x=>x())}"); g.wait_for_timeout(300)
+        diam = "sedang masuk" not in g.locator(".at-mlm").inner_text()
+        if akhir: g.evaluate(akhir)
+        else: g.mouse.move(2, 2); g.mouse.up()
+        g.wait_for_timeout(400); cek(diam and "1 orang sedang masuk" in g.locator(".at-mlm").inner_text(), f"{nama}: layar menyusul dengan data baru"); g.context.close()
+
 def sempit(b):
     for l, tema, pj, ks in [(320, "light", True, False), (390, "dark", False, True), (1180, "light", False, False)]:
         g = buka(b, l, 800, tema, pj, ks); jelek = [] if lebar(g) else ["atur"]
@@ -160,7 +204,7 @@ ganda = {f.name: [k for k, v in collections.Counter(re.findall(r"^(?:async )?fun
 cek(not any(ganda.values()), f"tidak ada fungsi bernama sama di satu berkas {({k: v for k, v in ganda.items() if v})}")
 with sync_playwright() as p:
     b = p.chromium.launch(channel="msedge")
-    for f in (utama, toko, lambat, sempit):
+    for f in (utama, toko, lambat, jari, sempit):
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f(b)
     b.close()
 sys.exit(1 if gagal else 0)
