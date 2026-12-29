@@ -79,19 +79,19 @@ test("admin: kartu verifikasi 2 langkah, Auth menolak sesi (401) -> tidak ada ga
   await context.close();
 });
 
-test("admin: sinyal putus saat masuk -> bisa coba lagi, bukan \"Belum jadi staf\"; yang memang bukan staf tetap diberi tahu", async () => {
+test("admin: sinyal putus saat masuk -> bisa coba lagi, bukan \"Akunmu belum terdaftar\"; yang memang bukan staf tetap diberi tahu", async () => {
   const { context, page } = await bukaHalaman(browser, server);
   const ringkasan = "**/rest/v1/rpc/kk_admin_summary";
   await context.route(ringkasan, (r) => r.abort());
   await page.goto(server.url + "/kolam/admin/");
   await masukAdmin(page, "ocha@uji.id");
   await page.getByRole("heading", { name: "Belum bisa dibuka" }).waitFor();
-  assert.equal(await page.getByText("Belum jadi staf").count(), 0);
+  assert.equal(await page.getByText("Akunmu belum terdaftar").count(), 0);
   await context.unroute(ringkasan);
   await page.getByRole("button", { name: "Coba lagi" }).click();
   await page.locator("#tabs").waitFor();
   await context.route(ringkasan, (r) => json(r, 400, { code: "P0001", message: "Khusus kasir" }));
   await page.reload();
-  await page.getByRole("heading", { name: "Belum jadi staf" }).waitFor();
+  await page.getByRole("heading", { name: "Akunmu belum terdaftar" }).waitFor();
   await context.close();
 });
