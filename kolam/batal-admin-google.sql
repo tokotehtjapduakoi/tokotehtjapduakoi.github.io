@@ -1,5 +1,5 @@
 -- Batalkan admin-google.sql: kembali ke sandi + kode saja.
--- Jalankan kolam/batal-kontrol-uang.sql dulu bila kontrol uang terpasang (memakai kk__kode).
+-- Jalankan kolam/batal-kontrol-uang.sql dan kasir/batal-qris.sql dulu bila terpasang (memakai kk__kode).
 begin;
 set local lock_timeout = '5s';
 do $$
