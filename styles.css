@@ -365,7 +365,7 @@ a.card--sekunder:active { box-shadow: 1px 1px 0 var(--hijau); }
 }
 body.di-kaki { background-color: #082C1E; } /* sama dengan air paling gelap di assets/karavan/air.svg */
 /* penutup: karavan dan kucing di dermaga, sepasang koi asli di air bawahnya */
-.kaki__kolam { --air: 150px; position: relative; height: calc(var(--air) + 132px + env(safe-area-inset-bottom)); margin-top: 14px; isolation: isolate; pointer-events: none;
+.kaki__kolam { --air: 172px; position: relative; height: calc(var(--air) + 132px + env(safe-area-inset-bottom)); margin-top: 14px; isolation: isolate; pointer-events: none;
   background: radial-gradient(150px 82px at calc(50% + 116px) 84px, rgba(255, 210, 122, .42), transparent), url(assets/karavan/bukit.svg) 50% 22px / max(100%, 420px) 118px no-repeat; }
 .kaki__kolam::before, .kaki__kolam::after { content: ""; position: absolute; inset: auto 0 0; }
 .kaki__kolam::before { z-index: -1; height: calc(var(--air) + env(safe-area-inset-bottom)); background: url(assets/karavan/air.svg) 50% 0 / 360px 100% repeat-x; }
@@ -376,6 +376,7 @@ body.di-kaki { background-color: #082C1E; } /* sama dengan air paling gelap di a
 @media (max-width: 359px) { .kaki__karavan { top: 20px; width: 190px; margin-left: -158px; } .kaki__kucing { margin-left: 48px; } }
 .kaki__koi { top: 162px; width: 168px; margin-left: -172px; }
 .kaki__koi.kaki__koi--kanan { margin-left: 4px; }
+@media (max-width: 359px) { .kaki__koi { width: 150px; margin-left: -153px; } .kaki__koi.kaki__koi--kanan { margin-left: 3px; } } /* ekor utuh di HP sempit */
 html.kaya .kaki__koi { animation: koi-kaki 5s ease-in-out infinite alternate; }
 html.kaya .kaki__koi--kanan { animation-delay: -2.4s; }
 @keyframes koi-kaki { from { transform: translateY(-3px) rotate(-1.5deg); } to { transform: translateY(5px) rotate(1.5deg); } }
