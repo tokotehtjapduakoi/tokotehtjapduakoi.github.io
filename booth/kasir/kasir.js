@@ -15,7 +15,7 @@ async function rpc(fn,a){const {data,error}=await S.sb.rpc(fn,a||{});if(error)th
 const kepala=()=>`<div class="head"><h1>Cek bukti booth</h1>${S.user?`<button type="button" class="btn sm ghost" id="out">Keluar</button>`:""}</div>`;
 
 function render(){const a=$("app");
-  if(S.screen==="masuk"){a.innerHTML=kepala()+`<section class="card"><h2>Masuk staf</h2><form id="af">
+  if(S.screen==="masuk"){a.innerHTML=kepala()+`<section class="card"><h2>Masuk karyawan</h2><form id="af">
     <label>Email<input id="em" type="email" autocomplete="username" required></label>
     <label>Kata sandi<input id="pw" type="password" autocomplete="current-password" required></label>
     ${S.galat?`<p class="err" role="alert">${esc(S.galat)}</p>`:""}<button class="btn" id="ab">Masuk</button></form></section>`;
@@ -56,7 +56,7 @@ async function muat(){
     const perlu=S.daftar.filter(x=>x.status==="menunggu"&&x.proof_path&&!S.url[x.proof_path]).map(x=>x.proof_path);
     if(perlu.length){const {data}=await S.sb.storage.from("booth-bukti").createSignedUrls(perlu,900);
       for(const r of data||[])if(r.signedUrl)S.url[r.path]=r.signedUrl}}
-  catch(e){S.galat=errMsg(e);if(/Khusus staf/.test(S.galat))S.galat="Akun ini bukan staf toko."}
+  catch(e){S.galat=errMsg(e);if(/Khusus staf/.test(S.galat))S.galat="Ini bukan akun karyawan toko."}
   S.screen="utama";render()}
 
 async function masuk(e){e.preventDefault();if(S.sibuk)return;S.sibuk=true;$("ab").disabled=true;S.galat="";

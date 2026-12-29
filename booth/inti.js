@@ -160,6 +160,22 @@ function rapikan(ctx,w,h,buatKanvas,kekuatan){
   ctx.putImageData(d,0,0);
 }
 
+/* Terang otomatis (malam, semua kamera). Yang diukur bagian terang di tengah foto (wajah dan baju), bukan rata-rata: wajah yang sudah kena lampu
+   tidak ikut diterangkan walau latarnya hitam. Hanya terangnya yang naik, rona kulit tetap; foto yang cukup terang tidak disentuh sama sekali. */
+const CUKUP_TERANG=130,SANGAT_GELAP=20;
+function cahaya(src){if(src.cahaya===undefined){const k=document.createElement("canvas"),W=src.videoWidth||src.width,H=src.videoHeight||src.height;k.width=48;k.height=48;
+  const x=k.getContext("2d");x.drawImage(src,W*.2,H*.2,W*.6,H*.75,0,0,48,48);const p=x.getImageData(0,0,48,48).data,v=[];for(let i=0;i<p.length;i+=4)v.push((p[i]*77+p[i+1]*150+p[i+2]*29)>>8);
+  v.sort((a,b)=>a-b);const n=v[Math.floor(v.length*.9)];if(src.videoWidth)return n;src.cahaya=n}return src.cahaya}
+const terlaluGelap=src=>cahaya(src)<SANGAT_GELAP;
+// Klip: satu nilai (tengah) untuk semua bingkai, supaya geraknya tidak berkedip.
+function samakanTerang(K){const n=K.map(cahaya).sort((a,b)=>a-b)[K.length>>1];for(const k of K)k.cahaya=n;return K}
+function terangkan(p,n,kuat){if(!(kuat>0)||n>=CUKUP_TERANG)return p;
+  const m=Math.max(8,n),gam=1-(1-Math.max(.5,Math.log(CUKUP_TERANG/255)/Math.log(m/255)))*Math.min(1,kuat),lut=new Float32Array(256);
+  for(let v=0;v<256;v++)lut[v]=v+(255*Math.pow(v/255,gam)-v)*Math.min(1,v/(m*.5)); // yang hitam tetap hitam; warna di bawah 28 kebanyakan bintik kamera, jadi dipudarkan
+  for(let i=0;i<p.length;i+=4){const r=p[i],gg=p[i+1],b=p[i+2],y=(r*77+gg*150+b*29)>>8,t=lut[y],k=t/Math.max(1,y)*Math.min(1,y/28);let R=t+(r-y)*k,G=t+(gg-y)*k,B=t+(b-y)*k;const mx=Math.max(R,G,B);
+    if(mx>255){const q=(255-t)/(mx-t);R=t+(R-t)*q;G=t+(G-t)*q;B=t+(B-t)*q}p[i]=R;p[i+1]=G;p[i+2]=B}
+  return p}
+
 /* Efek setelah warna, di kanvas ukuran w x h: glow (cahaya lembut menyebar dari bagian terang), vinyet, grain film.
    Tanpa ctx.filter (Safari): blur dibuat dengan mengecilkan lalu membesarkan gambar. acak = fungsi 0..1 (tes bisa memberi seed). */
 function efekKanvas(ctx,w,h,nama,buatKanvas,acak){
@@ -436,7 +452,7 @@ const gayaWakil=ls=>{const a=Array.isArray(ls)&&ls.length?ls:["strip3"];return a
 const gayaPaket=ls=>(ls||[]).filter(l=>LAYOUT_URUT.includes(l));
 const bolehHidup=(ls,layout)=>!Array.isArray(ls)||layout!=="receipt"||ls.includes("hidup");
 const cocokKertas=(ls,mm)=>{const m=(ls||[]).filter(l=>/^mm\d+$/.test(l));return !m.length||m.includes("mm"+mm)};
-const BoothInti={MEREK,ikonLayout,gayaWakil,gayaPaket,bolehHidup,cocokKertas,LAYOUT,LAYOUT_URUT,LAYOUT_PENUH,tataLetak,potongCover,FILTER,FILTER_URUT,FILTER_GALERI,filterPiksel,efekKanvas,rapikan,TEMA_DASAR,temaCfg,FONT,
+const BoothInti={MEREK,ikonLayout,gayaWakil,gayaPaket,bolehHidup,cocokKertas,LAYOUT,LAYOUT_URUT,LAYOUT_PENUH,tataLetak,potongCover,FILTER,FILTER_URUT,FILTER_GALERI,filterPiksel,efekKanvas,rapikan,cahaya,terlaluGelap,samakanTerang,terangkan,CUKUP_TERANG,TEMA_DASAR,temaCfg,FONT,
   STRUK,STRUK_URUT,STRUK_ACAK,STRUK_DATA,acak,ELEMEN,ELEMEN_URUT,RARITY_WARNA,
   TEKS,t,tglWita,pilihMime,mimeDasar,ekstensi,jalur,tandaTangan,urlBerkas,tokenSah,urlMemori};
 if(typeof module!=="undefined"&&module.exports)module.exports=BoothInti;else g.BoothInti=BoothInti;

@@ -60,7 +60,7 @@ const V={
     if(m.tahap==="belum")return kepala()+`<section class="card"><h2>Verifikasi 2 langkah</h2><p class="muted">Menu pemilik wajib verifikasi 2 langkah (sama seperti Kasir).</p>${pesan}
       <button class="btn" id="md">Pasang verifikasi 2 langkah</button></section>`;
     return kepala()+`<section class="card"><h2>Verifikasi 2 langkah</h2>${kode}</section>`},
-  bukan:()=>kepala()+`<section class="card"><h2>Khusus pemilik</h2><p class="muted">Akun ini bukan pemilik. Pengelolaan kru tetap di Kasir → Atur → Staf.</p>${S.galat?`<p class="err">${esc(S.galat)}</p>`:""}</section>`,
+  bukan:()=>kepala()+`<section class="card"><h2>Khusus pemilik</h2><p class="muted">Akun ini bukan pemilik. Pengelolaan kru tetap di Kasir → Atur → Karyawan.</p>${S.galat?`<p class="err">${esc(S.galat)}</p>`:""}</section>`,
   utama:()=>kepala()+(S.galat?`<p class="err" role="alert">${esc(S.galat)}</p>`:"")+(T[S.tab]||(()=>""))()
 };
 
@@ -154,7 +154,7 @@ const T={
         `<label>Lebar kertas struk<select id="c-mm">${[58,80].map(m=>`<option value="${m}"${c.struk_mm===m?" selected":""}>${m} mm</option>`).join("")}</select></label>
       <label>Salinan struk<select id="c-sal">${[1,2].map(n=>`<option value="${n}"${c.salinan===n?" selected":""}>${n} lembar</option>`).join("")}</select></label>
       <label class="penuh">Mutu foto di struk<select id="c-mutu">${[["tajam","Tajam, wajah paling jelas"],["halus","Halus, kulit lebih lembut"],["kontras","Kontras, untuk foto gelap"]].map(([v,n])=>`<option value="${v}"${c.mutu===v?" selected":""}>${n}</option>`).join("")}</select></label>`)}
-      ${lipat("layar","Kamera dan hasil foto","Cermin, video, GIF, lama simpan",cek("s-cer",s.mirror,"Foto dicerminkan","Tamu melihat dirinya seperti di kaca.")+cek("s-mot",s.motion_enabled,"Video gerak","Rekaman singkat di antara jepretan.")+("gif_enabled" in s?cek("s-gif",s.gif_enabled,"GIF di halaman foto tamu"):"")+
+      ${lipat("layar","Kamera dan hasil foto","Cermin, video, GIF, terang, lama simpan",cek("s-cer",s.mirror,"Foto dicerminkan","Tamu melihat dirinya seperti di kaca.")+cek("s-mot",s.motion_enabled,"Video gerak","Rekaman singkat di antara jepretan.")+("gif_enabled" in s?cek("s-gif",s.gif_enabled,"GIF di halaman foto tamu"):"")+("auto_bright" in s?cek("s-terang",s.auto_bright,"Terangkan foto gelap","Tamu bisa mematikannya untuk fotonya sendiri."):"")+
         `<label class="penuh">Simpan hasil (hari)<input id="s-ret" type="number" inputmode="numeric" min="1" max="90" value="${s.retention_days}"></label><p class="penuh small muted">Berlaku untuk foto berikutnya. Foto yang lewat masanya terhapus sendiri tiap jam.</p>
       <label class="penuh">Kembali ke awal kalau iPad didiamkan (detik)<input id="s-idle" type="number" inputmode="numeric" min="30" max="600" value="${s.idle_seconds}"></label>
       <label class="penuh">Paling banyak sesi per iPad dalam 10 menit<input id="s-max" type="number" inputmode="numeric" min="1" max="500" value="${s.max_sessions_10min}"></label>`)}
@@ -277,7 +277,7 @@ function bAtur(){const f=$("fs");if(!f)return;
   f.addEventListener("invalid",e=>{const d=e.target.closest("details");if(d)d.open=true},true); // isian salah di bagian terlipat harus kelihatan, bukan tombol Simpan yang diam
   f.onsubmit=e=>{e.preventDefault();
   coba(async()=>{const s=await rpc("booth_settings_save",{p:{retention_days:Number($("s-ret").value),idle_seconds:Number($("s-idle").value),
-    max_sessions_10min:Number($("s-max").value),motion_enabled:$("s-mot").checked,...($("s-gif")?{gif_enabled:$("s-gif").checked}:{}),mirror:$("s-cer").checked,maintenance:$("s-raw").checked,
+    max_sessions_10min:Number($("s-max").value),motion_enabled:$("s-mot").checked,...($("s-gif")?{gif_enabled:$("s-gif").checked}:{}),...($("s-terang")?{auto_bright:$("s-terang").checked}:{}),mirror:$("s-cer").checked,maintenance:$("s-raw").checked,
     maintenance_note:$("s-cat").value,
     card_rates:Object.fromEntries([...document.querySelectorAll("[data-rate]")].map(e=>[e.dataset.rate,Number(e.value||0)])),
     pay_enabled:$("s-bayar").checked,pay_points:$("s-poin").checked,pay_qris:$("s-qris").checked,
