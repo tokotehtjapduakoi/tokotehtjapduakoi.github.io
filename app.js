@@ -174,6 +174,9 @@
 // Hiasan hero (lampion, orang lewat) berhenti saat hero tidak terlihat: HP murah tidak tersendat (audit 8 Des: 9 fps -> lancar).
 (function(){var h=document.querySelector(".hero");if(!h||!("IntersectionObserver" in window))return;
   new IntersectionObserver(function(e){h.classList.toggle("diam",!e[0].isIntersecting);document.body.classList.toggle("lewat-hero",!e[0].isIntersecting)}).observe(h)})();
+/* Air kolam di kaki terlihat: ruang di belakang bilah bawah Safari ikut sewarna air (lihat body.di-kaki). */
+(function(){var k=document.querySelector(".kaki__kolam");if(!k||!("IntersectionObserver" in window))return;
+  new IntersectionObserver(function(e){document.body.classList.toggle("di-kaki",e[0].isIntersecting)}).observe(k)})();
 
 /* Pita nama menu: jeda selama jari menahan pita. */
 (function () {
