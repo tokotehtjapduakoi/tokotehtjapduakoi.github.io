@@ -361,7 +361,8 @@ function vRekapLibur(){const L=KY.libur;if(!L)return "";const ini=hariIniWita().
     ${kru||`<p class="muted">Belum ada karyawan.</p>`}
     ${A.tanya(`Tanda ? = menunggu persetujuan.`,`Yang bertanda ? sudah ikut dihitung. ${L.maks?`Jatah umum ${esc(L.maks)} libur per orang per bulan`:"Jatah umum tanpa batas"}; sakit/darurat ${L.sakit_dihitung?"ikut":"tidak"} dihitung; sisa ${L.bawa_sisa?"dibawa ke bulan berikutnya":"hangus di akhir bulan"}. Ubah di Karyawan, bagian Aturan lembur, telat, bonus, dan jatah libur.`)}
     ${atur?`<details><summary>Jatah khusus per orang</summary><p class="small muted">Kosongkan untuk memakai jatah umum. Isi 0 untuk tanpa batas.</p>${atur}</details>`:""}</section>`}
-async function muatMinggu(){KY.mgSibuk=true;A.render(true);try{KY.minggu=await A.rpc("pos_schedule_week",{p_from:KY.mgDari})}catch(e){KY.galat=A.errMsg(e)}KY.mgSibuk=false;A.render(true)}
+async function muatMinggu(){KY.mgSibuk=true;A.render(); // pindah minggu: tanggal hari khusus ikut minggu yang baru
+  try{KY.minggu=await A.rpc("pos_schedule_week",{p_from:KY.mgDari})}catch(e){KY.galat=A.errMsg(e)}KY.mgSibuk=false;A.render(true)}
 const jamTeks=h=>`${Number(h||0).toLocaleString("id-ID",{maximumFractionDigits:2})} jam`;
 const pct=(c,i)=>i?Math.round(c*100/i)+"%":"-";
 // Menit (dari 00:00) yang tidak tertutup jadwal kru di antara jam buka; jadwal lewat tengah malam dipotong di 24:00.
