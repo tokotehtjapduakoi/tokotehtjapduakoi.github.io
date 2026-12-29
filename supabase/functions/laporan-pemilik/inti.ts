@@ -56,6 +56,8 @@ ${bulan && laris.length ? kotak("Paling laku", baris(laris)) : ""}${beli.length 
 <tr><td class="k" align="center" style="padding:0 20px 26px;font-size:13px;line-height:1.5;color:#56615B">Hanya untuk pemilik. Mematikannya: Admin, Beranda, Kontrol uang.</td></tr>
 </table></td></tr></table></body></html>` };
 }
+// Salinan di "Terkirim" Gmail toko disapu booth-bersih (omzet tidak tertinggal di sana). Pemilik yang akunnya Gmail toko itu sendiri: jangan ditandai, nanti laporannya ikut terhapus.
+const kotakSurat = (e: string) => { const [n, d] = e.trim().toLowerCase().split("@"); return /^(gmail|googlemail)\.com$/.test(d ?? "") ? n.split("+")[0].replace(/\./g, "") : `${n}@${d}`; };
 const sama = (a: string, b: string) => { if (a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; };
 
 export async function handle(req: Request, d: Deps): Promise<Response> {
@@ -71,7 +73,7 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
   let terkirim = 0, gagal = 0;
   for (const b of (data ?? []) as Baris[]) {
     let ok = false; const ke = String(b.email ?? "").trim().toLowerCase();
-    try { if (!EMAIL.test(ke)) throw new Error("alamat"); await d.kirim({ dari: `"${NAMA}" <${d.env("GMAIL_USER")}>`, ke, ...surat(b) }); ok = true; terkirim++; }
+    try { if (!EMAIL.test(ke)) throw new Error("alamat"); await d.kirim({ dari: `"${NAMA}" <${d.env("GMAIL_USER")}>`, ke, simpan: kotakSurat(ke) === kotakSurat(d.env("GMAIL_USER")), ...surat(b) }); ok = true; terkirim++; }
     catch (e) { gagal++; d.log?.("laporan-pemilik: gagal, " + String((e as Error)?.message ?? e).replace(/\S+@\S+/g, "***").slice(0, 100)); }
     await db.rpc("keu_laporan_hasil", { p_id: b.id, p_ok: ok });
   }
