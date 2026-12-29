@@ -137,7 +137,7 @@ def lambat(b):
     cek(g.locator("#hrg-11").input_value() == "17000", "harga yang sedang diketik tidak hilang saat menu lain disimpan"); balik(g)
     g.fill("#cari-apa", "ubah upah"); g.locator("#atur-isi .at-br").first.click(); g.locator('[data-orang="u-bima"]').click()
     g.fill("#up-u-bima", "12000"); g.evaluate("KasirApp.render(true)"); cek(g.locator("#up-u-bima").input_value() == "12000", "upah: ketikan bertahan saat digambar ulang"); balik(g); balik(g)
-    ke(g, "karyawan||minggu") if g.locator('[data-ke="karyawan||minggu"]').count() else (seksi(g, "karyawan"), ke(g, "karyawan||minggu"))
+    g.fill("#cari-apa", ""); seksi(g, "karyawan"); ke(g, "karyawan||minggu")
     awal = g.locator("#hk-tgl").input_value(); g.fill("#hk-tgl", "2030-01-05"); g.evaluate("KasirApp.render(true)")
     cek(g.locator("#hk-tgl").input_value() == "2030-01-05", "hari khusus: tanggal pilihan bertahan di minggu yang sama")
     g.locator('[data-mg="7"]').click(); g.wait_for_timeout(300); cek(g.locator("#hk-tgl").input_value() not in ("2030-01-05", awal), "pindah minggu: tanggal pilihan lama tidak terbawa")
