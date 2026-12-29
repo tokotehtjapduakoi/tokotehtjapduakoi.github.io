@@ -21,7 +21,7 @@ for (const f of ["inti.js", "fisheye.js", "komposisi.js"]) vm.runInContext(baca(
 const I = w.BoothInti, R = w.BoothKomposisi, N = 60;
 // Orang (kulit) di tengah, latar di sekelilingnya.
 const foto = (kulit, latar) => { const c = new Kanvas(N, N); for (let i = 0; i < N * N; i++) { const x = i % N, y = i / N | 0, o = x > 17 && x < 42 && y > 14; c.d.set([...(o ? kulit : latar), 255], i * 4); } return c; };
-const hasil = (src, o = {}) => { const c = new Kanvas(N, N); R.gambarSlot(c.getContext("2d"), { shots: [src], mirror: [false], cerah: 1, atur: { filter: "asli", rapi: false }, ...o }, { filter: "none" }, { x: 0, y: 0, w: N, h: N }, 0, 1); return c; };
+const hasil = (src, o = {}) => { const c = new Kanvas(N, N); R.gambarSlot(c.getContext("2d"), { shots: [src], mirror: [false], cerah: true, atur: { filter: "asli", rapi: false }, ...o }, { filter: "none" }, { x: 0, y: 0, w: N, h: N }, 0, 1); return c; };
 const titik = (c, x, y) => [...c.d.slice((y * N + x) * 4, (y * N + x) * 4 + 3)], muka = c => titik(c, 30, 30), latar = c => titik(c, 3, 3);
 const lum = ([r, g, b]) => .299 * r + .587 * g + .114 * b;
 
@@ -35,11 +35,9 @@ test("foto malam jadi terang dan wajahnya tidak berubah warna", () => {
 test("foto siang keluar persis seperti dari kamera", () => assert.deepEqual([...hasil(SIANG).d], [...SIANG.d]));
 test("wajah yang sudah kena lampu tidak ikut diterangkan walau latarnya gelap", () => assert.deepEqual([...hasil(PANGGUNG).d], [...PANGGUNG.d]));
 test("malam tetap malam: latar hitam tidak jadi abu-abu", () => assert.ok(lum(latar(hasil(MALAM))) < 40, String(latar(hasil(MALAM)))));
-test("dimatikan pemilik = foto asli; halus lebih lemah dari penuh", () => {
-  assert.deepEqual([...hasil(MALAM, { cerah: 0 }).d], [...MALAM.d]);
-  const a = lum(muka(MALAM)), b = lum(muka(hasil(MALAM, { cerah: .5 }))), c = lum(muka(hasil(MALAM)));
-  assert.ok(a < b && b < c, `${a} ${b} ${c}`);
-});
+test("sakelar mati = foto asli", () => assert.deepEqual([...hasil(MALAM, { cerah: false }).d], [...MALAM.d]));
+test("foto asli dari kamera tidak pernah ditimpa, jadi sakelar bisa dibolak-balik", () => { const s = foto([52, 38, 30], [10, 12, 16]), awal = [...s.d]; hasil(s, { cerah: true }); assert.deepEqual([...s.d], awal); });
+test("kamera tidak disetel: berkas kamera tidak mengenal terang otomatis", () => assert.doesNotMatch(baca("kamera.js"), /exposure|\biso\b|cerah|terangkan/i));
 test("suasana gelap pilihan tamu tetap bekerja sesudah diterangkan", () => {
   let dapat; w.BoothFisheye = { ...w.BoothFisheye, terapkan: (c, a, b, o) => { dapat = { muka: lum(muka(c)), gelap: o.gelap }; return c; } };
   hasil(MALAM, { atur: { filter: "asli", rapi: false, gelap: .5 } });

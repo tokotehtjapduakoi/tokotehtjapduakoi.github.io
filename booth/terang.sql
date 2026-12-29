@@ -1,8 +1,7 @@
--- Terang otomatis untuk foto gelap, diatur di Pemilik Booth (100 penuh, 50 halus, 0 mati). Bawaan penuh. Isi fungsi = gif.sql + auto_bright.
+-- Terang otomatis untuk foto gelap, sakelar di Pemilik Booth. Bawaan nyala. Isi fungsi = gif.sql + auto_bright.
 -- Cocokkan dulu dengan fungsi live. Jalankan sekali; aman diulang. Pembatal: terang-batal.sql
 begin;
-alter table public.booth_settings add column if not exists auto_bright smallint not null default 100
-  constraint booth_settings_auto_bright_check check (auto_bright in (0, 50, 100));
+alter table public.booth_settings add column if not exists auto_bright boolean not null default true;
 
 create or replace function public.booth__settings_out() returns jsonb
 language sql stable security definer set search_path = public as $$
@@ -26,7 +25,7 @@ begin
     idle_seconds = coalesce((p->>'idle_seconds')::int, idle_seconds),
     motion_enabled = coalesce((p->>'motion_enabled')::boolean, motion_enabled),
     gif_enabled = coalesce((p->>'gif_enabled')::boolean, gif_enabled),
-    auto_bright = coalesce((p->>'auto_bright')::smallint, auto_bright),
+    auto_bright = coalesce((p->>'auto_bright')::boolean, auto_bright),
     mirror = coalesce((p->>'mirror')::boolean, mirror),
     maintenance = coalesce((p->>'maintenance')::boolean, maintenance),
     maintenance_note = coalesce(trim(p->>'maintenance_note'), maintenance_note),

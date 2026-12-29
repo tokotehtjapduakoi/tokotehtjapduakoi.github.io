@@ -1,4 +1,4 @@
-// booth/terang.sql: kuatnya terang otomatis di Pemilik Booth. Bawaan penuh, hanya pemilik, nilai aneh ditolak, setelan lain utuh, bisa dibatalkan.
+// booth/terang.sql: sakelar terang otomatis di Pemilik Booth. Bawaan nyala, hanya pemilik, setelan lain utuh, bisa dibatalkan.
 import { test, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -17,18 +17,16 @@ before(async () => {
   await sbg(IPAD, 'select booth_device_request($1, $2)', [DEV, 'iPad']); await sbg(PEMILIK, 'select booth_device_decide($1, true)', [DEV])
   await db.exec(baca('booth/terang.sql')); await db.exec(baca('booth/terang.sql'))
 })
-test('bawaan penuh; pemilik mengubah dan iPad melihatnya; setelan lain utuh', async () => {
-  const awal = await ipad(); assert.equal(awal.auto_bright, 100); assert.equal(awal.gif_enabled, true)
-  await simpan(PEMILIK, { auto_bright: 50 }); assert.deepEqual(await ipad(), { ...awal, auto_bright: 50 })
-  await simpan(PEMILIK, { mirror: awal.mirror }); assert.equal((await ipad()).auto_bright, 50)
-  await simpan(PEMILIK, { auto_bright: 0 }); assert.equal((await ipad()).auto_bright, 0)
-  await simpan(PEMILIK, { auto_bright: 100 }); assert.deepEqual(await ipad(), awal)
+test('bawaan nyala; pemilik mematikan dan iPad melihatnya; setelan lain utuh', async () => {
+  const awal = await ipad(); assert.equal(awal.auto_bright, true); assert.equal(awal.gif_enabled, true)
+  await simpan(PEMILIK, { auto_bright: false }); assert.deepEqual(await ipad(), { ...awal, auto_bright: false })
+  await simpan(PEMILIK, { mirror: awal.mirror }); assert.equal((await ipad()).auto_bright, false)
+  await simpan(PEMILIK, { auto_bright: true }); assert.deepEqual(await ipad(), awal)
 })
-test('kru tidak bisa mengubah; nilai di luar pilihan ditolak', async () => {
-  await assert.rejects(simpan(IPAD, { auto_bright: 0 }), /Khusus pemilik/)
-  for (const n of [-1, 30, 500]) await assert.rejects(simpan(PEMILIK, { auto_bright: n }), /booth_settings_auto_bright_check/)
+test('kru dan anon tidak bisa mengubah', async () => {
+  await assert.rejects(simpan(IPAD, { auto_bright: false }), /Khusus pemilik/)
   assert.equal((await db.query(`select has_function_privilege('anon', 'booth_settings_save(jsonb)', 'execute') a`)).rows[0].a, false)
 })
 test('batal: setelan hilang, GIF dan menyimpan tetap jalan', async () => {
-  await db.exec(baca('booth/terang-batal.sql')); const s = await ipad(); assert.equal('auto_bright' in s, false); assert.equal(s.gif_enabled, true); await simpan(PEMILIK, { auto_bright: 0, mirror: true })
+  await db.exec(baca('booth/terang-batal.sql')); const s = await ipad(); assert.equal('auto_bright' in s, false); assert.equal(s.gif_enabled, true); await simpan(PEMILIK, { auto_bright: false, mirror: true })
 })
