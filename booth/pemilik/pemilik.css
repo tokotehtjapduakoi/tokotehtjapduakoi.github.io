@@ -92,3 +92,18 @@
 .koi-bilah .kembali{font-family:var(--f-body)!important}
 .lipat,#rinci{display:block}
 @media (max-width:350px){.app .kepala-booth h1{font-size:21px}.app .kepala-booth.isi h1{font-size:19px}.cerita:not(.uang) b{font-size:52px}}
+/* Sakelar (29 Des 2026) */
+.sakelar{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}h2+.sakelar{border-top:0}
+.sakelar span{flex:1;min-width:0;display:grid;gap:1px}.sakelar b{font-weight:600;font-size:17px}.sakelar small{font-size:14px;line-height:1.35;color:var(--muted)}
+.sakelar i,.konsep i{flex:none;position:relative;width:52px;height:32px;border-radius:16px;background:var(--muted);transition:background .18s}
+.sakelar i::after,.konsep i::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#FFFDF6;transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+[aria-checked=true]>i{background:#0E7A4B}[aria-checked=true]>i::after{transform:translateX(20px)}[aria-busy=true]{opacity:.55;pointer-events:none}
+.kisi-konsep{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:18px 12px;margin:14px 0}
+.konsep{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;align-content:start;gap:8px;padding:0;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}.konsep b{font-weight:600;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.konsep-foto{grid-column:1/-1;display:grid;place-items:center;height:142px;padding:8px;border-radius:12px;background:var(--bg)}.konsep-foto img{max-width:100%;max-height:126px;min-width:0;transition:opacity .18s}.konsep[aria-checked=false] img{opacity:.3}
+.konsep i{width:44px;height:28px}.konsep i::after{width:20px;height:20px}.konsep[aria-checked=true]>i::after{transform:translateX(16px)}
+.sakelar:focus-visible,.konsep:focus-visible{outline:3px solid var(--emas);outline-offset:3px;border-radius:12px}
+@media (prefers-reduced-motion:reduce){.sakelar i,.sakelar i::after,.konsep i,.konsep i::after,.konsep-foto img{transition:none}}
+.angka-alur{display:grid;gap:2px;margin:0 0 12px;padding:4px 14px;border-radius:12px;background:var(--bg)}
+.angka-alur>div{display:grid;grid-template-columns:1fr 48px 84px 48px;align-items:center;min-height:56px;font-size:16px}.angka-alur>div+div{border-top:1px solid var(--line)}
+.angka-alur b{text-align:center;font-size:18px;font-variant-numeric:tabular-nums}.angka-alur button{width:48px;height:48px;border:1px solid var(--line);border-radius:50%;background:none;color:var(--ink);font:inherit;font-size:26px;font-weight:600;line-height:1;cursor:pointer}.angka-alur button:disabled{opacity:.35}.angka-alur button:focus-visible{outline:3px solid var(--emas)}

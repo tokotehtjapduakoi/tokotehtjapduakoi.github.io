@@ -70,7 +70,9 @@ test("kiosk: kru masuk, iPad disetujui, pelanggan foto struk, QR membuka kenanga
     // Sesudah tiap jepretan: Ulang / Udah puas (pemilik 23 Des). Foto 1 diulang sekali dulu.
     await page.getByRole("button", { name: "Ulang", exact: true }).click({ timeout: 20000 });
     await page.getByRole("button", { name: "Ulang", exact: true }).waitFor({ state: "detached" });
-    for (let i = 0; i < 2; i++) { await page.getByRole("button", { name: "Udah puas" }).click({ timeout: 20000 }); }
+    for (let i = 0; i < 4; i++) { await page.getByRole("button", { name: "Udah puas" }).click({ timeout: 20000 }); } // isi 2 = jepret 4, lalu pilih
+    await page.locator('[data-calon="0"]').click({ timeout: 20000 }); await page.locator('[data-calon="2"]').click();
+    await page.getByRole("button", { name: "Lanjut" }).click();
     await page.getByRole("heading", { name: "Cek hasilnya" }).waitFor({ timeout: 30000 });
   });
   await langkah(page, "kembali saat mengulang: foto lama tetap ada", async () => {
@@ -83,13 +85,12 @@ test("kiosk: kru masuk, iPad disetujui, pelanggan foto struk, QR membuka kenanga
     await page.getByRole("button", { name: "Tidak jadi" }).click();
   });
   await langkah(page, "simpan", async () => {
-    assert.equal(await page.locator("[data-filter]").count(), 2); // hanya Asli + hitam putih (pemilik 6 Des)
-    // Pengaturan dilipat (pemilik 26 Des: "Oke naik"); tamu membukanya dulu, dan lipatan tetap terbuka sesudah memilih.
-    await page.getByText("Warna & cahaya").click();
-    await page.getByRole("button", { name: "Monokrom" }).click();
-    assert.equal(await page.getByRole("button", { name: "Monokrom" }).isVisible(), true);
     await page.getByText("Tambah tulisan & tanggal").click();
     await page.getByLabel("Tulisan di foto (boleh kosong)").fill("Uji Booth");
+    await page.getByRole("button", { name: "Lanjut menghias" }).click();
+    assert.equal(await page.locator("[data-filter]").count(), 5); // Asli, Hitam putih, Hangat, Dingin, Film (pemilik 29 Des)
+    await page.getByRole("radio", { name: "Hitam putih" }).click();
+    await page.locator("[data-stiker]").first().click();
     await page.getByRole("button", { name: "Jadikan kenangan" }).click();
     await page.getByRole("heading", { name: "Kenangan kalian siap" }).waitFor({ timeout: 100000 });
   });

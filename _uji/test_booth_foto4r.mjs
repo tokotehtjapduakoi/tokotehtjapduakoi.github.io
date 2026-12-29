@@ -68,7 +68,8 @@ test('voucher: pemilik memilih apakah boleh untuk strip dan 4R; halaman lama tet
   await db.exec(baca('booth/voucher-jenis-batal.sql')); assert.deepEqual((await F()).map(x => x.a), ['p_count integer, p_note text, p_hidup boolean'])
 })
 test('layar voucher hanya menampilkan isi vouchernya', () => {
-  const f = new Function('S', b.match(/const pilihanVoucher=[^\n]*/)[0] + ';return pilihanVoucher')({})
+  const isi = jual => new Function('S', 'tersedia', b.match(/const pilihanVoucher=[^\n]*/)[0] + ';return pilihanVoucher')({}, k => jual.includes(k)), f = isi(['struk', 'st', '4r'])
+  assert.deepEqual(isi(['struk'])(['receipt', 'strip2', 'single']), ['receipt', 'hidup'])
   assert.deepEqual(f(['strip2', 'strip3', 'strip4']), ['st']); assert.deepEqual(f(['single']), ['4r']); assert.deepEqual(f(['strip2', 'single']), ['st', '4r'])
   assert.deepEqual(f(['receipt']), ['receipt', 'hidup']); assert.deepEqual(f(), ['receipt', 'hidup']); assert.deepEqual(f(['card']), [])
 })
