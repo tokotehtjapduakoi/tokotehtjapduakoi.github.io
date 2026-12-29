@@ -609,7 +609,7 @@ async function bukaUntuk(v){const pergi=()=>{if(v&&v.isConnected)return false;if
     K.jumlahKamera().then(n=>{const g=$("ganti");if(g)g.hidden=n<2});segarkanFlash();
     if(S.flash==null)setTimeout(()=>{if(S.flash==null&&$("vid")===v&&v.videoWidth){S.flash=K.terang(v)<0.3;segarkanFlash()}},1200)}
   catch(e){if(pergi())return false;catat("fail");S.galat=e.kode==="izin"?(WINDOWS?ta("kameraIzinWin"):t("kameraIzin")):t("kameraGagal")+" ("+(e.message||e)+")";S.ulangi=()=>{ke("kamera");bukaKamera()};ke("galat");return false}
-  const mulaiDari=bergilir()?S.giliran:S.sisaFoto?S.sisaFoto[0]:0;$("ke").textContent=t("fotoKe",{i:mulaiDari+1,n:tataSesi().shots});aturBidik(mulaiDari);if(lukisan())pasangGiliran(S.giliran);else if(jendela()&&!S.jalan)mulaiBingkai(S.giliran);return true;
+  const mulaiDari=bergilir()?S.giliran:S.sisaFoto?S.sisaFoto[0]:0;$("ke").textContent=t("fotoKe",{i:mulaiDari+1,n:jumlahJepret()});aturBidik(mulaiDari);if(lukisan())pasangGiliran(S.giliran);else if(jendela()&&!S.jalan)mulaiBingkai(S.giliran);return true;
 }
 /* Lebar / standar (0,5x / 1x). Belum dipilih = seperti biasanya. Fisheye selalu memakai yang terlebar, jadi tombolnya disembunyikan. */
 async function segarkanLebar(){const k=$("lebar"),p=K.pilihanLebar(),fish=!!S.atur.lensa,standar=p&&(S.lebar||(p.angka?"standar":"lebar"))==="standar";

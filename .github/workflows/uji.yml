@@ -124,6 +124,7 @@ jobs:
             /assets/
             /kasir/
             /kolam/vendor/
+            /kolam/mfa.js
             /favicon.ico
             /_uji/uji_terang_booth.py
             /_uji/uji_sakelar_booth.py
