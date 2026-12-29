@@ -8,7 +8,8 @@ begin
   if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
   select to_jsonb(x) into p from pos_settings x limit 1;  select to_jsonb(x) into k from kk_settings x limit 1;
   select to_jsonb(x) into m from mj_settings x limit 1;   select to_jsonb(x) into b from booth_settings x limit 1;
-  select to_jsonb(x) into u from booth_ultah_atur x limit 1; select to_jsonb(x) into f from keu_settings x limit 1;
+  if to_regclass('public.booth_ultah_atur') is not null then execute 'select to_jsonb(x) from public.booth_ultah_atur x limit 1' into u; end if; -- booth/ultah.sql dipasang terpisah
+  select to_jsonb(x) into f from keu_settings x limit 1;
   select to_jsonb(x) into e from keu_laporan_email x where user_id = auth.uid();
   return g || jsonb_build_object(
     'booth_buka', not (b->>'maintenance')::boolean, 'booth_tiket', b->'pay_enabled', 'booth_qris', b->'pay_qris', 'booth_poin', b->'pay_points',

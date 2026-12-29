@@ -36,5 +36,7 @@ def test_semua_baris_di_layar_punya_keadaan(db, laci):
     """Baris tanpa keadaan akan tampil "belum terbaca": jangan sampai ada kunci yang salah tulis."""
     js = (AKAR / "kolam" / "admin" / "sakelar.js").read_text(encoding="utf-8")
     kunci = re.findall(r'^\s*\["([a-z_]+)",', js, re.M)
+    assert baca(db, laci.pemilik)["booth_ultah"] is None  # fitur belum dipasang: halaman tetap terbuka
+    db._psql(db.nama, (AKAR / "booth" / "ultah.sql").read_text(encoding="utf-8"))
     d = baca(db, laci.pemilik)
     assert len(kunci) > 25 and [k for k in kunci if not isinstance(d.get(k), (bool, int))] == []

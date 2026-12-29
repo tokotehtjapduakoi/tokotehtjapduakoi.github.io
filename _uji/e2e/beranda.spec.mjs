@@ -105,10 +105,10 @@ test("pemilik: Beranda satu layar dari data Kasir", { timeout: 180000 }, async (
     await kon.getByText("Dimatikan. Nyalakan lagi di bawah.").waitFor();
     // Semua sakelar: keadaan cocok, sekali ketuk sampai ke tombolnya
     await page.locator('[data-modul="sakelar"]').click();
-    await page.getByRole("heading", { name: "Semua sakelar" }).waitFor();
+    await page.locator(".skl").first().waitFor();
     assert.match(await page.locator('[data-skl="kontrol"]').innerText(), /Mati/);
     assert.match(await page.locator('[data-skl="lap_tutup"]').innerText(), /Menyala/);
-    assert.equal(await page.locator(".skl .ragu").count(), 0, "semua keadaan terbaca");
+    assert.deepEqual(await page.locator(".skl .ragu").evaluateAll((l) => l.map((x) => x.dataset.skl)), ["booth_ultah"], "hanya fitur yang tidak dipasang di DB uji yang belum terbaca");
     const luar = await page.locator('.skl a:not([href^="#"])').evaluateAll((l) => [...new Set(l.map((x) => new URL(x.href).pathname))]);
     assert.deepEqual(luar.sort(), ["/booth/pemilik/", "/kasir/"]);
     const dalam = await page.locator('.skl a[href*=":"][href^="#"]').evaluateAll((l) => l.map((x) => x.dataset.skl));

@@ -50,7 +50,7 @@
   var BELUM = ["Kartu Tjap (cap kunjungan)", "Tiap game satu per satu", "Musik di website", "Tutup pesanan online kapan saja", "Saran pesan bareng di menu"];
   var TAB = { nota: "Nota", pelanggan: "Pelanggan", member: "Member", mahjong: "Mahjong", beranda: "Beranda", keuangan: "Keuangan" };
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
-  function tempat(b) { return b[2][0] === "#" ? TAB[b[2].slice(1).split(":")[0]] : (b[2] === ATUR ? "Kasir, Atur" : "Booth, Harga dan pengaturan") + (b[3] ? ", " + b[3] : ""); }
+  function tempat(b) { return b[2][0] === "#" ? TAB[b[2].slice(1).split(":")[0]] : (b[2] === ATUR ? "Kasir, Atur" : "Harga dan pengaturan") + (b[3] ? ", " + b[3] : ""); }
   var LAMPION = '<svg viewBox="0 0 24 30" aria-hidden="true"><path class="tali" d="M12 0v5M12 24v6"/><ellipse class="kertas" cx="12" cy="14.500" rx="9.500" ry="8.500"/><path class="rusuk" d="M12 6v17M7 7.300c-2 4.500-2 10 0 14.400M17 7.300c2 4.500 2 10 0 14.400"/><path class="tutup" d="M8 5h8v2H8zM8 22h8v2H8z"/></svg>';
   function keadaan(b, v) {
     if (typeof v === "number") return [v > 0, v ? v + " menyala" : "Mati"];

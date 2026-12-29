@@ -253,6 +253,7 @@ def test_kode_penerima_lima_kali_salah_atau_basi(db, laci):
 
 def test_pasang_di_atas_versi_live(db, laci):
     """Versi 29 Des pagi sudah terpasang: kolom baru ditambahkan, sakelar yang sudah menyala tetap."""
+    konfirmasi(db)
     atur(db, laci, tutup=True)
     db.sql("alter table keu_laporan_email drop column jam, drop column tujuan, drop column calon, drop column kode, drop column kode_at, drop column kode_salah; drop table keu_kontrol_batas; "
            "alter table keu_laporan_antre drop constraint keu_laporan_antre_jenis_check; alter table keu_laporan_antre add constraint keu_laporan_antre_jenis_check check (jenis in ('tutup','harian','bulanan'))")
