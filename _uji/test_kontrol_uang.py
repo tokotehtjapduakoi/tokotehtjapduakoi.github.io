@@ -30,6 +30,11 @@ def ambil(db):
     return baca(db, "select keu_laporan_ambil(5)", LAYAN)
 
 
+def geser(db, q):
+    """Nota terkunci oleh trigger; hanya di DB uji trigger dilewati untuk menggeser jam."""
+    db.sql("set session_replication_role = replica; " + q)
+
+
 def konfirmasi(db):
     db.sql("update auth.users set email_confirmed_at = now()")
 
@@ -67,12 +72,12 @@ def test_kebiasaan_lama_membuat_angka_wajar(db, laci):
     for i in range(40):
         laci.jual(laci.a, sh, 10000)
     # 10 hari jualan sebelum minggu ini, tiap hari 1 batal; minggu ini 2 batal dalam 2 hari jualan = kebiasaannya
-    db.sql("update pos_notas set client_at = now() - make_interval(days => 8 + (substr(no, 2)::int % 10)), "
+    geser(db, "update pos_notas set client_at = now() - make_interval(days => 8 + (substr(no, 2)::int % 10)), "
            "status = case when substr(no, 2)::int <= 10 then 'batal' else 'lunas' end, "
            "voided_at = case when substr(no, 2)::int <= 10 then now() - make_interval(days => 8 + (substr(no, 2)::int % 10)) end")
     for _ in range(4):
         laci.jual(laci.a, sh, 10000)
-    db.sql("update pos_notas set client_at = now() - interval '1 day' where no = 'T41'")
+    geser(db, "update pos_notas set client_at = now() - interval '1 day' where no = 'T41'")
     db.sql("update pos_notas set status='batal', voided_at=now() where no in ('T42','T43')")
     k = kontrol(db, laci)["batal"]
     assert (k["n"], k["biasa"], k["tanda"]) == (2, 2, False)
@@ -96,12 +101,12 @@ def test_laporan_tutup_sekali_saja(db, laci):
     assert atur(db, laci, tutup=True)["tutup"] is True
     sh = laci.buka(laci.a, 0)["id"]
     laci.jual(laci.a, sh, 20000)
-    db.sql("update pos_notas set client_at = (select opened_at from pos_shifts)")
+    geser(db, "update pos_notas set client_at = (select opened_at from pos_shifts)")
     assert ambil(db) == []  # masih buka
     laci.tutup(laci.a, 20000, False)
     assert ambil(db) == []  # baru saja tutup: tunggu 3 menit
     db.sql("update pos_shifts set closed_at = now() - interval '5 minutes', opened_at = now() - interval '6 minutes'")
-    db.sql("update pos_notas set client_at = now() - interval '6 minutes'")
+    geser(db, "update pos_notas set client_at = now() - interval '6 minutes'")
     (s,) = ambil(db)
     assert s["email"] == "pemilik@x.id" and s["jenis"] == "tutup"
     assert (s["isi"]["omzet"], s["isi"]["notas"]) == (20000, 1) and s["isi"]["tutup"]["at"]
@@ -131,7 +136,7 @@ def test_bukan_pemilik_lagi_tidak_dikirimi(db, laci):
     laci.jual(laci.a, sh, 20000)
     laci.tutup(laci.a, 20000, False)
     db.sql("update pos_shifts set closed_at = now() - interval '5 minutes', opened_at = now() - interval '6 minutes'")
-    db.sql("update pos_notas set client_at = now() - interval '6 minutes'")
+    geser(db, "update pos_notas set client_at = now() - interval '6 minutes'")
     db.sql(f"update kk_staff set role = 'kasir' where user_id = '{laci.pemilik['sub']}'")
     assert ambil(db) == []
 
