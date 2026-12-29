@@ -142,6 +142,22 @@ def lambat(b):
     g.locator('[data-mg="7"]').click(); g.wait_for_timeout(300); cek(g.locator("#hk-tgl").input_value() not in ("2030-01-05", awal), "pindah minggu: tanggal pilihan lama tidak terbawa")
     cek(not g.galat, f"tanpa galat JavaScript {g.galat[:2]}"); g.context.close()
 
+def jari(b):
+    # Muatan latar tiba TEPAT saat tombol sedang ditekan: tombolnya tidak boleh diganti, ketukannya harus sampai.
+    def tekan(tab, tombol, f, sampai):
+        g = buka(b); g.evaluate("f=>{window.__tahan={[f]:true}}", f)
+        g.evaluate("t=>{KasirPemilik.reset();KasirApp.S.tab=t;KasirPemilik.masuk(t);KasirApp.render()}", tab)
+        tunggu(g, f"((window.__antre||{{}}).{f}||[]).length>0")
+        t = g.locator(tombol).first; t.scroll_into_view_if_needed(); k = t.bounding_box()
+        g.mouse.move(k["x"] + k["width"] / 2, k["y"] + k["height"] / 2); g.mouse.down()
+        g.evaluate("f=>{delete window.__tahan[f];window.__antre[f].splice(0).forEach(x=>x())}", f); g.wait_for_timeout(300)
+        g.mouse.up(); g.wait_for_timeout(400)
+        cek(sampai(g), f"{tab}: ketukan sampai walau {f} tiba saat tombol ditekan"); return g
+    for f in ("pos_payroll", "pos_catalog_all"):
+        g = tekan("atur", '[data-seksi="menu"]', f, lambda g: judul(g) == "menu")
+        cek(g.locator('[data-nama-menu="Teh Tarik"]').count() == 1, f"{f}: daftar menu terisi sesudah jari diangkat"); g.context.close()
+    g = tekan("stok", '[data-stok-seksi="belanja"]', "pos_stock_status", lambda g: g.evaluate("document.querySelector('[data-stok-seksi=\"belanja\"]').getAttribute('aria-pressed')") == "true"); g.context.close()
+
 def sempit(b):
     for l, tema, pj, ks in [(320, "light", True, False), (390, "dark", False, True), (1180, "light", False, False)]:
         g = buka(b, l, 800, tema, pj, ks); jelek = [] if lebar(g) else ["atur"]
@@ -160,7 +176,7 @@ ganda = {f.name: [k for k, v in collections.Counter(re.findall(r"^(?:async )?fun
 cek(not any(ganda.values()), f"tidak ada fungsi bernama sama di satu berkas {({k: v for k, v in ganda.items() if v})}")
 with sync_playwright() as p:
     b = p.chromium.launch(channel="msedge")
-    for f in (utama, toko, lambat, sempit):
+    for f in (utama, toko, lambat, jari, sempit):
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f(b)
     b.close()
 sys.exit(1 if gagal else 0)

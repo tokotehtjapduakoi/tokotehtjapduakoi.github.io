@@ -34,7 +34,7 @@ const T0=()=>({sec:"sisa",st:null,cat:null,memuat:false,galat:"",hasil:"",edit:n
   hit:{isi:{},foto:null,fotoUrl:null,fotoPath:null,sibuk:false,pesan:"",hasil:null},
   draf:null,utang:null,retur:null,drSibuk:false,drPesan:"",lok:null,daftar:null,promo:null,pin:{qty:"",dari:"gudang"},gud:"",setel:null,riw:{},pakai:null,lap:null,batch:{bahan:"",qty:"",dibuat:"",exp:""},uji:{bahan:"",qty:"",cat:""},csv:""});
 let T=T0();
-const segar=()=>{if(S.screen==="jual"&&S.tab==="stok")A.render()};
+const segar=()=>{if(S.screen==="jual"&&S.tab==="stok")A.render(true)};
 const bahanList=()=>(T.st&&T.st.ingredients)||[];
 const bahan=id=>bahanList().find(b=>String(b.id)===String(id));
 const aktif=()=>bahanList().filter(b=>b.active);

@@ -1732,6 +1732,7 @@ function dataLayar(){const sl=J.tahap==="selesai"&&J.selesai,r=sl&&sl.hasil||{};
   return {tahap:J.tahap,baris:sl?[]:barisNota(),total:sl?r.total:hitung().total,qris:!sl&&!J.online&&(metodeAktif()||{}).kind==="qris"&&J.tahap==="bayar",
     antre:sl?KasirKode.antrean(r.no):null}}
 function render(latar){const app=$("app");
+  if(latar===true&&jariH){gambarLatar();return} // jari masih menekan: tombolnya jangan diganti dulu
   if(!S.sb){app.innerHTML=`<section class="card"><h2>Belum disambungkan</h2><p class="muted">Isi <code>kasir/config.js</code> dengan Project URL dan kunci publishable Supabase.</p></section>`;return}
   const V={masuk:[vMasuk,bindMasuk],tunggu:[vTunggu,bindTunggu],jual:[vJual,bindJual],putus:[vPutus,bindPutus]}[S.screen];
   const L=window.KasirLayar&&KasirLayar.setelan(); // layar tambahan (bawaan mati): mode dapur membuka Antrean, layar pelanggan ikut keranjang
