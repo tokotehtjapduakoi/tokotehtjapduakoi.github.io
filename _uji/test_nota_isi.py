@@ -12,6 +12,7 @@ K2, K3 = "BCDEF23456", "CDEFG23456"
 
 
 def nyala(db, *k):
+    db.sql("alter table pos_notas disable trigger pos_nota_lock")  # uji memundurkan jam nota; aslinya nota terkunci
     db.sql(f"update kk_program set value = 1 where key = any(array{[f'nota_{x}_aktif' for x in k]})")
 
 
