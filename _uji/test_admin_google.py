@@ -139,6 +139,7 @@ def test_jalan_lama_dan_batal(g):
     db._psql(db.nama, sql)   # aman diulang
     s = sesi(db, p, "oauth")
     assert catat(db, s) == "ok"
+    db._psql(db.nama, (AKAR / "kolam" / "batal-kontrol-uang.sql").read_text(encoding="utf-8"))   # memakai fungsi fitur ini: dibatalkan lebih dulu
     db._psql(db.nama, (AKAR / "kolam/batal-admin-google.sql").read_text(encoding="utf-8"))
     tolak(db, "select kk_promo_daftar()", s)
     for q in HARIAN + PEKA[1:]:

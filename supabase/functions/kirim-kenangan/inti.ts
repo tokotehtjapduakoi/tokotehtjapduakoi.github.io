@@ -1,6 +1,6 @@
 // Inti "kirim-kenangan", tanpa Deno/npm supaya bisa diuji di Node. Alamat email hanya lewat: tidak disimpan, tidak masuk log.
 export type Db = { rpc: (fn: string, a?: Record<string, unknown>) => PromiseLike<{ data: any; error: any }> };
-export type Surat = { dari: string; ke: string; subjek: string; html: string; text: string; lampiran?: Lampiran[]; gambar?: Uint8Array };
+export type Surat = { dari: string; ke: string; subjek: string; html: string; text: string; lampiran?: Lampiran[]; gambar?: Uint8Array; simpan?: boolean };
 export type Lampiran = { nama: string; tipe: string; isi: Uint8Array };
 export const CID = "foto-kalian@koi.dkandco.id"; // pratinjau foto di isi surat
 type Ikut = { foto: boolean; tampil?: boolean; video: "" | "lampir" | "tautan" }; // apa yang benar-benar terlampir; teks email mengikuti ini

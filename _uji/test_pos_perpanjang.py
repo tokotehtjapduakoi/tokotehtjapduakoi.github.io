@@ -323,6 +323,7 @@ def test_pasang_dua_kali_lalu_batal_kembali_persis(db):
     Db._psql(db.nama, SQL.read_text(encoding="utf-8"))
     db.sql("create or replace function public.pos__jam_ganti() returns interval language sql immutable as $$ select interval '0 hours' $$")
     assert db.sql(isi) == awal
+    Db._psql(db.nama, (AKAR / "kolam" / "batal-kontrol-uang.sql").read_text(encoding="utf-8"))   # memakai fungsi fitur ini: dibatalkan lebih dulu
     Db._psql(db.nama, (AKAR / "kasir" / "batal-perpanjang-shift.sql").read_text(encoding="utf-8"))
     assert db.sql("select count(*) from pg_proc where pronamespace = 'public'::regnamespace and prokind = 'f' "
                   "and prosrc ~ '(pos__hari|pos__awal_hari|pos__izin_min|pos__lembur_min|pos__lanjut|pos__malam_jalan|pos__akhir_kru|pos__pesan_ditutup)[(]'")[0][0] == "0"

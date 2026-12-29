@@ -1,6 +1,7 @@
 /* Beranda satu layar (pemilik, 2 langkah): uang hari ini, perlu tindakan, putar ulang hari, belanja besok, langkah kru.
    Rancangan: RANCANGAN/koi/admin/BERANDA-SATU-LAYAR.md. Data dari fungsi yang sudah ada (dimuat admin.js muatPagi):
-   pos_report (hari ini + 7 hari lalu), pos_void_pending, pos_devices_list, pos_stock_status, pos_stok_draf_list, pos_spot_list. Tanpa SQL baru.
+   pos_report (hari ini + 7 hari lalu), pos_void_pending, pos_devices_list, pos_stock_status, pos_stok_draf_list, pos_spot_list;
+   kartu Kontrol uang + sakelar email: keu_kontrol, keu_laporan_atur (kolam/kontrol-uang.sql), tidak tampil sebelum SQL itu terpasang.
    Saringan sebenarnya di database (kk_owner_mfa / pos__stock_actor); layar ini hanya menampilkan. */
 (function(){
 "use strict";
@@ -50,6 +51,7 @@ function html(P){const lap=P.hari,lalu=P.minggu;siapkan(lap);S.belanja=barang(P)
     :`<p class="small muted">Angka uang belum termuat.</p>`}
     ${tindak.length?`<ul class="bsl-tindak" aria-label="Perlu tindakanmu">${tindak.map(([n,j,k,h])=>`<li><a href="${h}"><span class="n">${esc(n)}</span><span class="t">${esc(j)} <small>· ${esc(k)}</small></span><span aria-hidden="true">›</span></a></li>`).join("")}</ul>`
       :`<p class="small muted bsl-tenang">Tidak ada yang menunggu keputusanmu.</p>`}</section>
+  ${P.kontrol?vKontrol(P):""}
   ${lap?vPutar(kosong,lap):""}
   ${lap&&P.stok?vBelanja():""}
   ${shift.length?`<section class="card"><h2>Langkah kru hari ini</h2><div class="bsl-langkah">
@@ -57,6 +59,23 @@ function html(P){const lap=P.hari,lalu=P.minggu;siapkan(lap);S.belanja=barang(P)
     ${cek&&cek.done_at?`<span class="ok">Tengah shift ${esc(jamWita(cek.done_at))}${cek.by?" · "+esc(cek.by):""}</span>`:`<span class="belum">Tengah shift ${cek&&cek.late?"terlewat":"belum"}</span>`}
     ${tutup?`<span class="ok">Tutup ${esc(jamWita(tutup.closed_at))}</span>`:`<span class="belum">Tutup belum</span>`}</div></section>`:""}
   </div>`}
+
+// Kontrol uang (kolam/kontrol-uang.sql): yang di luar kebiasaan dan oleh siapa. "tanda" dan "biasa" dihitung di server.
+const IK={batal:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 9l6 6M15 9l-6 6"/>',laci:'<rect x="3" y="7" width="18" height="12" rx="2"/><path d="M3 12h18M10 15.5h4"/>',ulang:'<path d="M7 8V3h10v5M5 8h14v8H5zM8 13h8v8H8z"/>',
+  gratis:'<path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7C9 7 7 3 9.500 3S12 7 12 7s0-4 2.500-4S15 7 12 7"/>',diskon:'<path d="M5 19L19 5"/><circle cx="7.500" cy="7.500" r="2.500"/><circle cx="16.500" cy="16.500" r="2.500"/>'};
+function vKonIsi(K){const siapa=h=>(h.per||[]).map(p=>`${p.nama||"tanpa nama"} ${p.n}`).join(", ");
+  const baris=(k,j,ket,nilai,biasa)=>{const h=K[k];return `<li class="${h.tanda?"cek":""}"><span class="ik" aria-hidden="true"><svg viewBox="0 0 24 24">${IK[k]}</svg></span><span class="kiri"><b>${j}</b>${ket?`<small>${esc(ket)}</small>`:""}</span>
+    <span class="nilai">${esc(nilai)}<small>${h.tanda?(h.biasa==null?"perlu dicek":`biasanya ${esc(biasa(h.biasa))}`):h.biasa==null&&Number(h.n)?"":"wajar"}</small></span></li>`};
+  const gab=(...a)=>a.filter(Boolean).join(" · "),n=K.tanda;
+  return `<div class="bsl-sapa"><img src="../../assets/adegan/${n?"kucing-nota":"kucing-duduk"}.svg" alt="" width="84" height="84"><div><b>${n?`${n} hal di luar kebiasaan`:"Semua wajar"}</b><small>${n?(n<5?"Lainnya wajar.":""):"Tidak ada yang perlu dicek."}</small></div></div>
+    <ul class="bsl-kon">${baris("batal","Nota dibatalkan",gab(siapa(K.batal),K.batal.n?rp(K.batal.rp):""),`${K.batal.n} nota`,angka)}${baris("laci","Laci kurang",gab(siapa(K.laci),K.laci.n?`total ${rp(K.laci.rp)}`:""),`${K.laci.n} shift`,angka)}
+    ${baris("ulang","Struk dicetak ulang",siapa(K.ulang),`${K.ulang.n} kali`,angka)}${baris("gratis","Hadiah dan gratis",K.gratis.n?`${angka(K.gratis.n)} porsi`:"",rp(K.gratis.rp),rp)}${baris("diskon","Diskon",K.diskon.n?`${K.diskon.n} nota`:"",rp(K.diskon.rp),rp)}</ul>`}
+const SURAT=[["tutup","Begitu toko tutup"],["harian","Tiap pagi jam 7"],["bulanan","Tanggal 1, rekap bulan"]];
+function vKontrol(P){return `<section class="card" aria-labelledby="bsl-kon-j"><div class="bsl-atas"><h2 id="bsl-kon-j">Kontrol uang</h2><div class="bsl-seg" role="group" aria-label="Rentang kontrol uang">${[["hari","Hari ini"],["minggu","7 hari"],["bulan","Bulan ini"]]
+    .map(([k,j])=>`<button type="button" data-bsl-kon="${k}" aria-pressed="${k==="minggu"}">${j}</button>`).join("")}</div></div>
+  <div id="bsl-kon" aria-live="polite">${vKonIsi(P.kontrol)}</div>
+  ${P.surat?`<details class="bsl-surat"><summary>Kirim laporan ke emailku</summary><p class="small muted">Ke ${esc(P.surat.email)}</p>${SURAT.map(([k,j])=>`<label for="bsl-s-${k}"><span>${j}</span><input id="bsl-s-${k}" type="checkbox" data-bsl-surat="${k}"${P.surat[k]?" checked":""}></label>`).join("")}
+    <p class="small" id="bsl-surat-pesan" role="status"></p></details>`:""}</section>`}
 
 // Tiga menu paling laku dan cara bayar hari ini (pos_report.top_items, by_method). Rincian lengkap tetap di Kasir › Laporan.
 function vRinci(lap){const L=(lap.top_items||[]).slice(0,3),B=lap.by_method||[];if(!L.length&&!B.length)return "";
@@ -123,7 +142,7 @@ function tampil(m){m=Math.min(m,S.batas);S.menit=m;const g=$("bsl-geser");if(!g)
 function ikon(){const i=$("bsl-ikon");if(!i)return;i.setAttribute("d",S.jalan?"M5 3h4v14H5zM11 3h4v14h-4z":"M5 3l12 7-12 7z");$("bsl-play").setAttribute("aria-label",S.jalan?"Jeda":"Putar ulang hari ini")}
 function langkah(t){if(!S.jalan||!$("bsl-geser")){S.jalan=false;return}const dt=S.akhir?t-S.akhir:0;S.akhir=t;let m=S.menit+dt/1000*6*S.laju;
   if(m>=S.batas){m=S.batas;S.jalan=false;ikon()}tampil(m);if(S.jalan)S.raf=requestAnimationFrame(langkah)}
-function bind(){if(!document.querySelector(".bsl"))return;cancelAnimationFrame(S.raf);S.jalan=false;
+function bind(rpc,errMsg,P){if(!document.querySelector(".bsl"))return;cancelAnimationFrame(S.raf);S.jalan=false;
   const kurang=matchMedia("(prefers-reduced-motion: reduce)").matches;
   if($("bsl-geser")){tampil(S.batas);
     $("bsl-play").onclick=()=>{if(kurang){tampil(S.menit>=S.batas?0:Math.min(S.batas,Math.floor(S.menit/60)*60+60));return}
@@ -132,6 +151,11 @@ function bind(){if(!document.querySelector(".bsl"))return;cancelAnimationFrame(S
     document.querySelectorAll("[data-bsl-laju]").forEach(b=>b.onclick=()=>{S.laju=+b.dataset.bslLaju;document.querySelectorAll("[data-bsl-laju]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
     document.querySelectorAll("[data-bsl-jam]").forEach(d=>d.onclick=d.onfocus=()=>{const i=+d.dataset.bslJam,p=S.perJam[i];$("bsl-tip").textContent=`Jam ${JAM0+i}.00–${JAM0+i+1}.00: ${p.n} nota · ${rp(p.rp)}`})}
   document.querySelectorAll("[data-bsl-hari]").forEach(b=>b.onclick=()=>{S.hari=+b.dataset.bslHari;document.querySelectorAll("[data-bsl-hari]").forEach(x=>x.setAttribute("aria-pressed",x===b));$("bsl-daftar").innerHTML=vBaris()});
+  let urut=0;document.querySelectorAll("[data-bsl-kon]").forEach(b=>b.onclick=async()=>{const u=++urut,isi=$("bsl-kon");document.querySelectorAll("[data-bsl-kon]").forEach(x=>x.setAttribute("aria-pressed",x===b));isi.setAttribute("aria-busy","true");
+    let h;try{h=vKonIsi(await rpc("keu_kontrol",{p_rentang:b.dataset.bslKon}))}catch(e){h=`<p class="small bsl-galat">${esc(errMsg(e))}</p>`}
+    if(u===urut&&isi.isConnected){isi.innerHTML=h;isi.removeAttribute("aria-busy")}});
+  document.querySelectorAll("[data-bsl-surat]").forEach(c=>c.onchange=async()=>{const p=$("bsl-surat-pesan");c.disabled=true;p.textContent="Menyimpan…";
+    try{P.surat=await rpc("keu_laporan_atur",{p:{[c.dataset.bslSurat]:c.checked}});p.textContent=c.checked?"Menyala.":"Dimatikan."}catch(e){c.checked=!c.checked;p.textContent=errMsg(e)}c.disabled=false});
   const sl=$("bsl-salin");if(sl)sl.onclick=async()=>{const isi=`Belanja Koi (cukup ${S.hari} hari)\n`+perluBeli().map(b=>`- ${b.nama}: ${angka(hitungBeli(b))} ${b.kemasan}`).join("\n");
     try{await navigator.clipboard.writeText(isi);const t=$("toast");if(t){t.textContent="Daftar tersalin. Tempel di WA.";t.hidden=false;setTimeout(()=>t.hidden=true,3200)}}catch(e){prompt("Salin daftar ini:",isi)}}}
 window.KoiBeranda={html,bind};

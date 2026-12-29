@@ -649,9 +649,10 @@ async function muatPagi(){const coba=async(m,fn,a)=>{if(!modul(m))return null;tr
     coba("keuangan","pos_promo_report",{p_from:tglWita().slice(0,8)+"01",p_to:tglWita()})]);
   const saran=await muatSaran();
   // Beranda satu layar (beranda.js): hari ini, 7 hari lalu, yang menunggu, belanja. Fungsi lama, khusus pemilik di server.
-  const [hari,minggu,batal,hp,draf,spot]=owner()?await Promise.all([coba("keuangan","pos_report",{p_day:tglWita()}),coba("keuangan","pos_report",{p_day:tglWita(-7)}),
-    coba("kasir","pos_void_pending"),coba("kasir","pos_devices_list"),coba("kasir","pos_stok_draf_list"),coba("kasir","pos_spot_list"),catatanBoleh()?CatatanAdmin.segarkan(rpc,errMsg):null]):[];
-  return {at:Date.now(),lap,stok,cek,booth,game,promo,saran,hari,minggu,batal,hp,draf,spot}}
+  const [hari,minggu,batal,hp,draf,spot,,kontrol,surat]=owner()?await Promise.all([coba("keuangan","pos_report",{p_day:tglWita()}),coba("keuangan","pos_report",{p_day:tglWita(-7)}),
+    coba("kasir","pos_void_pending"),coba("kasir","pos_devices_list"),coba("kasir","pos_stok_draf_list"),coba("kasir","pos_spot_list"),catatanBoleh()?CatatanAdmin.segarkan(rpc,errMsg):null,
+    coba("keuangan","keu_kontrol",{p_rentang:"minggu"}),coba("keuangan","keu_laporan_atur_baca")]):[];
+  return {at:Date.now(),lap,stok,cek,booth,game,promo,saran,hari,minggu,batal,hp,draf,spot,kontrol,surat}}
 function vBerandaIsi(){const P=pagi||{},ubin=[];
   const u=(nilai,ket,href,cls="")=>ubin.push(`<a class="stat pagi${cls}" href="${href}"><b>${nilai}</b><span>${ket}</span></a>`);
   if(P.lap)u(rp(P.lap.omzet||0),`omzet kemarin · ${P.lap.notas||0} nota`,"../../kasir/?dari=admin#laporan");
@@ -690,7 +691,7 @@ function bindAman(){const m=$("minta-kode");if(m)m.onclick=async()=>{mintaKode=t
     if(!confirm(`Keluarkan ${o.saya?"akunmu":o.nama||"pemilik ini"} dari semua perangkat?\n\nKasir, Admin, dan Kolam yang memakai akun ini ikut keluar.`))return;
     G.sibuk(b,(async()=>{try{await rpc("kk_pemilik_keluarkan",{p_user:o.user_id});if(o.saya)return await sesiHabis();toast("Semua perangkatnya sudah dikeluarkan.");amankan=null;await render()}catch(e){toast(errMsg(e))}})())})}
 async function vBeranda(){if(owner()&&mfaOk()&&!amankan&&!lihat)amankan=await rpc("kk_keamanan_pemilik").catch(()=>null);if(mfaOk()&&(!pagi||Date.now()-pagi.at>5*60e3))pagi=await muatPagi();if(admin()&&mfaOk())await muatBatal();return head()+vBerandaIsi()}
-function bindBeranda(){bindAman();if(window.KoiBeranda)KoiBeranda.bind();document.querySelectorAll("[data-vd]").forEach(b=>b.onclick=()=>G.sibuk(b,(async()=>{const ok=b.dataset.ok==="1";
+function bindBeranda(){bindAman();if(window.KoiBeranda)KoiBeranda.bind(rpc,errMsg,pagi);document.querySelectorAll("[data-vd]").forEach(b=>b.onclick=()=>G.sibuk(b,(async()=>{const ok=b.dataset.ok==="1";
     if(ok&&!confirm("Setujui batal nota ini? Nota keluar dari omzet."))return;
     try{await rpc("pos_void_decide",{p_req:Number(b.dataset.vd),p_approve:ok});toast(ok?"Batal disetujui.":"Pengajuan ditolak.");vd=null;await render()}catch(e){toast(errMsg(e))}})()));
   const au=$("mfa-atur-ulang");if(au)au.onclick=()=>aturUlangMfa(au);const b=$("pagi-ulang");if(b)b.onclick=e=>G.sibuk(e.currentTarget,(async()=>{pagi=null;await render()})());
