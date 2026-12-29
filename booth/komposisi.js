@@ -114,7 +114,8 @@ function gambarSlot(x,o,c,s,i,sk){
     tx.drawImage(src,p.sx,p.sy,p.sw,p.sh,0,0,tw,th);tx.setTransform(1,0,0,1,0,0);
     if(!o.ringan&&(o.cetak||atur.rapi!==false))I.rapikan(tx,tw,th,kanvas); // rapi:false = warna asli kamera; cetakan thermal tetap diterangkan supaya wajah terbaca
     // rapikan otomatis: terang bila gelap, kulit halus, tajam (video dilewati)
-    const d=tx.getImageData(0,0,tw,th);I.filterPiksel(d.data,atur);tx.putImageData(d,0,0);I.efekKanvas(tx,tw,th,atur.filter,kanvas);
+    const d=tx.getImageData(0,0,tw,th);if(o.cerah&&!o.cetak)I.terangkan(d.data,I.cahaya(src),o.cerah); // kertas thermal sudah diterangkan rapikan
+    I.filterPiksel(d.data,atur);tx.putImageData(d,0,0);I.efekKanvas(tx,tw,th,atur.filter,kanvas);
     if(lensa||gelap>0){const k=F.terapkan(tmp,sw,sh,{gaya:lensa||"datar",gelap,luar:o.cetak?[1,1,1]:[0,0,0]}); // kertas thermal: luar lingkaran putih, bukan blok hitam
       if(k)return void x.drawImage(k,s.x,s.y,s.w,s.h);
       if(lensa)return gambarSlot(x,Object.assign({},o,{atur:Object.assign({},atur,{lensa:null,gelap:0})}),c,s,i,sk)} // iPad tidak bisa: foto biasa

@@ -748,6 +748,8 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 .layar-kamera .bidik.lukisan #beku{inset:auto;max-width:none}.layar-kamera #beku.cermin{transform:scaleX(-1)}.bidik.lukisan #lubang{z-index:2}
 .puas{position:absolute;left:0;right:0;bottom:0;z-index:3;display:grid;justify-items:center;gap:14px;padding:18px 24px calc(22px + env(safe-area-inset-bottom));text-align:center;color:var(--krem);animation:puas-naik .35s cubic-bezier(.2,.8,.2,1) both}
 .puas h2{margin:0;font-size:30px}.puas p{margin:0;font-size:17px;color:var(--krem);opacity:.85;font-variant-numeric:tabular-nums}
+.puas .redup{max-width:34ch;opacity:1;font-weight:700;text-wrap:balance}
+#cahaya-hasil{display:flex;gap:10px}#cahaya-hasil:empty{display:none}#cahaya-hasil figure{flex:1;margin:0 0 10px}#cahaya-hasil canvas{display:block;width:100%;height:auto;border-radius:10px}#cahaya-hasil figcaption{margin-top:6px;font-size:15px}
 .puas .baris{margin:0;width:min(100%,560px);flex-wrap:nowrap}.puas .btn{flex:1;min-height:72px;font-size:22px}
 @keyframes puas-naik{from{transform:translateY(24px);opacity:0}}
 @media (max-width:600px){.puas h2{font-size:24px}.puas .btn{min-height:60px;font-size:18px;padding:0 12px}}
