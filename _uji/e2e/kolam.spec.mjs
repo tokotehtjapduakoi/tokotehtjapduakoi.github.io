@@ -365,8 +365,8 @@ test("mahjong 4: kode akses + pilihan room tidak hilang saat tombol ditekan", ()
   await buka(h, server, "/kolam/");
   await daftarMember(h.page, "081234567891");
   await h.page.locator('nav button[data-k="game"]').click();
-  await h.page.getByText("Mahjong Koi", { exact: true }).click(); // satu kartu, dua pilihan mode (tombol "Main Mahjong Koi" juga memuat teks ini)
-  await h.page.getByRole("link", { name: "Main ber-4" }).waitFor();
+  assert.equal(await h.page.getByRole("link", { name: /^Mahjong Koi/ }).getAttribute("href"), "mahjong/"); // dua kartu: main sendiri dan berempat
+  assert.equal(await h.page.getByRole("link", { name: /^Mahjong 4 Pemain/ }).getAttribute("href"), "mahjong4/");
   await h.page.locator('nav button[data-k="foto"]').click();
   await h.page.getByRole("heading", { name: "Foto di iPadBooth" }).waitFor(); // booth di tab Foto
   await buka(h, server, "/kolam/mahjong4/");

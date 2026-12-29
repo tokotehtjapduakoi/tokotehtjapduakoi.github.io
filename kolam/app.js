@@ -444,23 +444,30 @@ function vAjak(){const R=S.ref;if(!R.code)return "";/* database belum diperbarui
   <a class="btn" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink(`Halo Toko Teh Tjap Dua Koi! Aku sudah posting & tag @tokoteh.tjapduakoi.\nAkun Kolam Koi: ${kontakTeks()}\nNota belanja: \nLink postingan: \nAku pilih: es teh gratis / 1 tarikan kartu`)}">Kirim bukti lewat WhatsApp</a>${S.postToday?`<p class="small" style="color:var(--koi)">Bonus posting hari ini sudah kamu terima.</p>`:""}</section>`}
 function waitRows(){return S.wait.map((w,i)=>w.nota&&!legacy?"":`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b style="font-family:var(--f-mono)">${esc(w.kode||w.nota)}</b>${w.total?`<div class="small muted">${rp(w.total)}</div>`:""}</div><div class="row" style="gap:6px"><button type="button" class="btn sm" data-w="${i}">Cek lagi</button><button type="button" class="btn sm ghost" data-x="${i}" aria-label="Hapus ${esc(w.kode||w.nota)}">Hapus kode</button></div></div>`).join("")}
 // Tab Game: satu kartu Mahjong Koi, diketuk -> pilih main sendiri (mahjong/) atau ber-4 (mahjong4/). Tab Foto: iPadBooth (pemilik 17 Des).
-const vGame=()=>header()+`<section class="card info"><h2>Game</h2><p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>`+(window.TiketMain?`<div id="wadah-tiket"></div>`:"")+(window.RakGame?RakGame.html(vMahjong(),sb):vMahjong());
+const vGame=()=>header()+(window.RakGame?RakGame.hari():"")+(window.TiketMain?`<div id="wadah-tiket"></div>`:"")+(window.RakGame?RakGame.html(vMahjong(),sb):vMahjong());
 const bindGame=()=>{if(window.TiketMain)TiketMain.pasang($("wadah-tiket"),rpc,toast,errMsg)};
 const tabAwal=()=>window.TiketMain&&TiketMain.tertunda()?"game":"tarik"; // tautan tiket dibuka sebelum masuk akun: sesudah masuk langsung ke kotak tukarnya
 /* Tamu belum daftar yang datang dari panah kembali sebuah game: tetap melihat rak game, bukan langsung formulir daftar. Mahjong butuh akun, jadi tidak ikut. */
-const vGameTamu=()=>top(`<p class="hi">Main dulu, daftar belakangan.</p>`)+`<section class="card info"><h2>Game</h2><p class="small muted">Main gratis, tanpa taruhan. ${window.TiketMain&&TiketMain.tertunda()?"<b>Tiket Main-mu sudah tersimpan.</b> Daftar atau masuk dulu, lalu tukar di sini.":"Daftar kalau mau kumpul poin dan kartu koi dari notamu."}</p><button type="button" class="btn" id="tamu-daftar">Daftar gratis</button></section>`+RakGame.html("",sb);
+const vGameTamu=()=>top(`<p class="hi">Main dulu, daftar belakangan.</p>`)+`<section class="card info"><h2>Game</h2><p class="small muted">Main gratis, tanpa taruhan. ${window.TiketMain&&TiketMain.tertunda()?"<b>Tiket Main-mu sudah tersimpan.</b> Daftar atau masuk dulu, lalu tukar di sini.":"Daftar kalau mau kumpul poin dan kartu koi dari notamu."}</p><button type="button" class="btn" id="tamu-daftar">Daftar gratis</button></section>`+RakGame.hari()+RakGame.html("",sb);
 const vMahjong=()=>`<details class="card mj-pilih"><summary class="kartu-aksi"><div><h3>Mahjong Koi</h3><p class="small muted">Cocokkan ubin sendirian, atau main bareng teman member.</p></div><span class="btn" aria-hidden="true">Main Mahjong Koi</span></summary>
   <div class="mj-mode"><a class="btn gold" href="mahjong/">Main sendiri</a><a class="btn ghost" href="mahjong4/">Main ber-4</a></div></details>`;
 const vFoto=()=>header()+vBooth();
+/* Jenis cetakan: sesudah daftar jualan dari server datang, hanya yang benar-benar dijual yang tampil, dengan harga dari server. Kalimatnya sama dengan /menu. */
+const CETAK={kenangan:"Kertas struk",hidup:"Struk + video pendek",strip:"Kertas foto, berwarna","4r":"Lembar besar, berwarna"};
+const BINGKAI=[["kdk2","Kartu Dua Koi"],["tv4","Siaran Kolam"],["mah3","Meja Mahjong"],["kar2","Kartu Langka"],["cat2","Klub Catur"],["klh3","Kalah Traktir"],["kam4","Jendela Kampung"],["omb2","Sedang Pasang"]];
+const vCetak=()=>{const d=(booth&&booth.produk)||[],pay=(booth&&booth.pay)||{},isi=B_JENIS.map(([,nama,k],n)=>{const l=d.filter(x=>bJenis(x)===n);if(d.length&&!l.length)return"";
+    const rupiah=l.map(x=>x.price).filter(x=>x>0),harga=pay.enabled&&l.length?[pay.qris&&rupiah.length?rp(Math.min(...rupiah)):"",pay.points?Math.min(...l.map(bPoin))+" poin":""].filter(Boolean).join(" atau "):"";
+    return `<li><img src="../assets/foto-contoh/cetak-${k}.webp?v=1" alt="" width="480" height="660" loading="lazy" decoding="async"><b>${nama}</b><span class="small muted">${CETAK[k]}</span>${harga?`<span class="small cetak-harga">Mulai ${harga}</span>`:""}</li>`}).join("");
+  return isi?`<section class="card info"><h2>Pilihan cetaknya</h2><ul class="jenis-cetak">${isi}</ul></section>`:""};
 const vBooth=()=>`<section class="card foto-booth"><img class="foto-adegan" src="../assets/adegan/booth.svg" alt="" width="800" height="440">
-  <h2>Foto di iPadBooth</h2><p class="small">Bayar satu sesi foto pakai poin kartu, lalu bawa pulang struknya.</p>
-  <ol class="langkah-foto"><li>Pilih kartu yang mau ditukar.</li><li>Kode tiketmu muncul di tab Tukar.</li><li>Ketik kodenya di iPad booth, lalu bergaya.</li></ol>
+  <h2>Foto di iPadBooth</h2>
+  <ol class="langkah-foto">${["Pilih kartu","Dapat kode","Ketik di iPad"].map((t,i)=>`<li><img src="../assets/adegan/foto-${i+1}.svg?v=1" alt="" width="180" height="170"><b>${t}</b></li>`).join("")}</ol>
   <button type="button" class="btn gold" data-ke-booth>Tukar poin jadi tiket</button>
   <a class="btn ghost" href="../booth/bayar/">Bayar pakai QRIS</a></section>
-  <section class="card info"><h2>Pilihan cetaknya</h2><div class="contoh-struk">
-  <figure><img src="../assets/adegan/contoh-kenangan.svg" alt="" loading="lazy"><figcaption><b>Struk Kenangan</b><span class="small muted">Fotomu dicetak di kertas struk.</span></figcaption></figure>
-  <figure><img src="../assets/adegan/contoh-hidup.svg" alt="" loading="lazy"><figcaption><b>Struk Hidup</b><span class="small muted">Cetakan plus video pendek lewat QR.</span></figcaption></figure></div></section>`;
-function bindFoto(){const b=document.querySelector("[data-ke-booth]");if(b)b.onclick=()=>{history.pushState({tab:"tukar"},"");tab="tukar";sel={};render();
+  ${vCetak()}
+  <section class="card info rak-bingkai"><h2>Bingkai di booth</h2><p class="small muted">Pilih di iPad sebelum bergaya.</p>
+  <ul class="geser-bingkai" tabindex="0" aria-label="Contoh bingkai, geser ke samping">${BINGKAI.map(([k,n])=>`<li><img src="../assets/foto-contoh/rak-${k}.webp?v=1" alt="" width="320" height="480" loading="lazy" decoding="async"><b>${n}</b></li>`).join("")}</ul></section>`;
+function bindFoto(){if(!booth)muatBooth();const b=document.querySelector("[data-ke-booth]");if(b)b.onclick=()=>{history.pushState({tab:"tukar"},"");tab="tukar";sel={};render();
   requestAnimationFrame(()=>{const s=$("booth-tukar");if(s)s.scrollIntoView({block:"start"})})}}
 /* ===== pelanggan (kolam/pelanggan.sql): tahu dari mana, kritik, ulasan, misi, Sahabat Kolam. Semua dinyalakan pemilik. ===== */
 const TAHU=[["karavan","Lewat karavan"],["teman","Teman"],["ig","Instagram"],["tiktok","TikTok"],["maps","Google Maps"],["lain","Lainnya"]];
@@ -692,7 +699,7 @@ function vTukar(){const list=owned().sort((a,b)=>RULE.pts[byId[b[0]].t]-RULE.pts
 let booth=null,boothPil=null,boothBaru=null,boothMemuat=false;
 async function muatBooth(){if(boothMemuat)return;boothMemuat=true;
   try{booth=await rpc("booth_member")}catch(e){booth={galat:errMsg(e)}}finally{boothMemuat=false}
-  if(tab==="tukar"&&S)render()}
+  if((tab==="tukar"||tab==="foto")&&S)render()}
 const boothProduk=()=>{const d=(booth&&booth.produk)||[];return d.find(p=>p.id===boothPil)||d[0]||null};
 const daftarId=id=>((booth&&booth.produk)||[]).find(p=>String(p.id)===id);
 const boothHarga=()=>{const p=boothProduk();return p&&p.points?p.points:booth.pay.price_points};
