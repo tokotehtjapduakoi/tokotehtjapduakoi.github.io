@@ -15,6 +15,8 @@
 .jm-pil.jm-dua{grid-template-columns:1fr 1fr}
 .jm-pil.jm-dua .btn{padding-block:9px;align-content:center;text-wrap:balance}
 .jm-pil.jm-dua small{margin-top:2px}
+.jm-pil.jm-versi .btn{display:flex;flex-direction:column;justify-content:flex-start;align-items:center;padding:8px 8px 11px}
+.jm-versi img{display:block;width:100%;height:auto;border-radius:9px;margin-bottom:8px}
 
 /* ---------- bingkai + daftar harga ---------- */
 .jm-bingkai{justify-self:center;width:min(calc(100% + 16px),max(284px,min(56dvh,430px)));margin-inline:-8px;padding:4px;background:var(--ar-bingkai,#5B3A24);border:var(--garis);border-radius:18px;box-shadow:var(--bayang)}
