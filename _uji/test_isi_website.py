@@ -140,7 +140,7 @@ def test_terbit_ditolak_tapi_draf_tersimpan(db, bos, isi, pesan):
 
 def test_isi_yang_benar_terbit(db, bos):
     isi = kabar(isi="Buka lagi Sabtu, ya. \"Teh\" & roti menunggu.", jenis="libur", mulai="", tempat=["beranda", "menu", "kolam"])
-    isi["kontak"] = {**WA["kontak"], "gofood": "https://gofood.co.id/samarinda".replace("//gofood", "//www.gofood"), "grabfood": "", "tiktok": "koi_uji", "wa_pesan_umum": ""}
+    isi["kontak"] = {**WA["kontak"], "gofood": "https://www.gofood.co.id/samarinda", "grabfood": "", "tiktok": "koi_uji", "wa_pesan_umum": ""}
     terbit(db, bos, isi)
     assert baca(db)["isi"] == isi
 

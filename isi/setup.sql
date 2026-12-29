@@ -41,7 +41,7 @@ insert into public.isi_kolom(situs, bagian, kolom, urut, nama, jenis, aturan) va
   ('koi','pengumuman','mulai',5,'Mulai tampil','waktu','{"kosong":true}'),
   ('koi','pengumuman','sampai',6,'Berhenti tampil','waktu','{"kosong":true}'),
   ('koi','pengumuman','tempat',7,'Tempat tampil','pilih_banyak','{"daftar":["beranda","menu","kolam"]}'),
-  ('koi','kontak','wa',1,'Nomor WhatsApp','teks','{"maks":13,"pola":"^628[0-9]{8,10}$"}'),
+  ('koi','kontak','wa',1,'Nomor WhatsApp','teks','{"maks":14,"pola":"^628[0-9]{8,11}$"}'),
   ('koi','kontak','wa_pesan_umum',2,'Pesan WA umum','teks','{"maks":120,"kosong":true}'),
   ('koi','kontak','wa_pesan_event',3,'Pesan WA acara','teks','{"maks":120,"kosong":true}'),
   ('koi','kontak','instagram',4,'Akun Instagram','teks','{"maks":30,"pola":"^[A-Za-z0-9._]{1,30}$"}'),
