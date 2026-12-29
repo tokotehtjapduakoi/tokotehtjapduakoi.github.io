@@ -108,7 +108,7 @@
       if (k) GRUP.forEach(function (G) { G[2].forEach(function (r) { if (!r[0].indexOf("web:b_")) d[r[0]] = k[r[0].slice(6)] !== false; }); });
       if (k) d["web:b_bingkai"] = !(k.bingkai || []).length;
       d["web:b_mirror"] = b.mirror; d["web:cek_barang"] = (h[6] || {}).nyala;
-      ["laporan_buka", "laporan_tengah", "laporan_tutup"].forEach(function (x) { d["web:" + x] = l[x]; });
+      d["web:laporan_buka"] = l.laporan_buka; d["web:laporan_tengah"] = l.laporan_tengah; d["web:laporan_tutup"] = l.laporan_tutup;
       if (Array.isArray(h[1])) d["web:game"] = !h[1].length;
       if (p) d["web:pengumuman"] = !!(p.nyala && p.judul && Date.parse(p.sampai) > Date.now());
       return html(d);
