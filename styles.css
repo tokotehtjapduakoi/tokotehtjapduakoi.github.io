@@ -1181,7 +1181,6 @@ html.ringan .links .card.is-buka .card__panah { animation: none; }
 @media (max-width: 560px) {
   .nama { margin-top: calc(var(--logo) * .16 + 4px); }
   .kenalan { margin-top: 4px; }
-  .lokasi-atas { margin-top: 8px; }
   .jam-buka { padding: 4px 11px; gap: 6px; font-size: .9rem; vertical-align: middle; }
   .jam-buka svg { width: 16px; height: 16px; }
   .brand .jam-hidup { display: inline-block; vertical-align: middle; margin: 6px 0 0 8px; font-size: .88rem; }
@@ -1350,3 +1349,7 @@ html.ringan .links .card.is-buka .card__panah { animation: none; }
   .links--bio .card__sub { font-size: 1.05rem; }
   .links--bio .card--sosial .card__judul { font-size: 1.1rem; }
 }
+
+/* 29 Des: lokasi di bawah tombol Menu & pesan, efek miring di bawah sapaan */
+.links--bio .lokasi-atas { justify-self: center; align-self: center; margin: 0; }
+.sapa + .tombol-miring { margin-top: 14px; }

@@ -144,12 +144,8 @@
     }
   }
   if (papan.classList.contains("papan-kapur--gantung")) papan.insertAdjacentHTML("afterbegin", '<span class="papan__tali" aria-hidden="true"></span>');
-  // layar rebah lebar: papan di bawah tombol; HP & tablet tegak: tetap di bawah jam buka. Ikut pindah saat iPad diputar.
-  var lebar = matchMedia("(min-width: 1000px) and (min-height: 600px)"), tautan = d.getElementById("tautan");
-  // HP yang jendelanya pendek: papan juga di bawah tombol, supaya Menu & pesan terlihat tanpa menggulir. Dihitung sekali; bilah alamat yang naik-turun tidak memindahkannya.
-  var pendek = innerWidth <= 560 && innerHeight < 780;
-  function letakPapan() { ((lebar.matches || pendek) && tautan ? tautan : d.querySelector(".ramadan-hitung") || jamHidup).after(papan); }
-  letakPapan(); if (lebar.addEventListener) lebar.addEventListener("change", letakPapan);
+  // papan selalu di bawah tombol, di semua layar: Menu & pesan terlihat lebih dulu (iPad tegak dulu terdorong ke bawah)
+  var tautan = d.getElementById("tautan"); (tautan || jamHidup).after(papan);
   var SARAN = C.saranCuaca || {
     hujan: "Lagi hujan. Teh tarik sambil nunggu reda, pas.",
     terik: "Panas banget hari ini. Es teh tarik SIZE L, yuk.",
@@ -176,6 +172,20 @@
     (nama || []).slice(0, 3).forEach(function (n) { if (n) ol.appendChild(el("li", "", String(n).slice(0, 40))); });
     tampilPapan();
   }
+  // Tombol Menu menjanjikan pesan online hanya bila server bilang buka; sama dengan halaman menu. Gagal dicek: teks bawaan "Lihat menu dan harga" tetap benar.
+  (function pesanOnline() {
+    var sub = d.getElementById("menu-sub"), url = C.supabaseUrl || "https://trqjrhgtvvfviwcdhccp.supabase.co", kunci = C.supabaseKey || "sb_publishable_u1ddXj_2pbs27cqPpJi9Zg_Q78So7lr";
+    if (!sub || !window.fetch) return;
+    fetch(url + "/rest/v1/rpc/pos_pesan_online", { method: "POST", headers: { apikey: kunci, "Content-Type": "application/json" }, body: "{}" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (s) {
+        if (!s || typeof s.buka !== "boolean") return;
+        if (s.buka) { sub.textContent = "Pesan & bayar QRIS dari HP"; return; }
+        if (s.sebab !== "libur") { sub.textContent = "Lihat menu, pesan di karavan"; return; }
+        var t = /^\d{4}-\d\d-\d\d$/.test(s.libur_sampai || "") ? new Date(s.libur_sampai + "T12:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "long" }) : "";
+        html.dataset.libur = t ? "Libur sampai " + t : "Sedang libur"; d.dispatchEvent(new Event("koi-libur"));
+      }).catch(function () {});
+  })();
   (function favorit() {
     try { var f = JSON.parse(sessionStorage.getItem("koi-favorit") || "null"); if (f && Date.now() - f.t < 60 * 60e3) return isiFavorit(f.n); } catch (e) {}
     var cadangan = function () { if (C.favorit) isiFavorit(C.favorit); };
