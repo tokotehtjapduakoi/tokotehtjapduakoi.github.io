@@ -104,10 +104,15 @@ test("pemilik: Beranda satu layar dari data Kasir", { timeout: 180000 }, async (
     await page.getByLabel("Kontrol uang menyala").uncheck();
     await kon.getByText("Dimatikan. Nyalakan lagi di bawah.").waitFor();
     // Semua sakelar: keadaan cocok, sekali ketuk sampai ke tombolnya
+    await sql.query("update pos_settings set online_tutup = true; update kk_program set value = 0 where key = 'antrean_cetak'");
     await page.locator('[data-modul="sakelar"]').click();
     await page.locator(".skl").first().waitFor();
     assert.match(await page.locator('[data-skl="kontrol"]').innerText(), /Mati/);
     assert.match(await page.locator('[data-skl="lap_tutup"]').innerText(), /Menyala/);
+    assert.match(await page.locator('[data-skl="web:online"]').innerText(), /Kasir, Atur, Jam buka dan libur[\s\S]*Ditutup/);
+    assert.match(await page.locator('[data-skl="web:antrean_minuman"]').innerText(), /Kasir, Atur, Antrean[\s\S]*Menyala/);
+    assert.match(await page.locator('[data-skl="web:antrean_cetak"]').innerText(), /Mati/);
+    assert.match(await page.locator('[data-skl="booth_ultah"]').innerText(), /Booth, Hadiah ulang tahun/);
     assert.deepEqual(await page.locator(".skl .ragu").evaluateAll((l) => l.map((x) => x.dataset.skl)), ["booth_gif", "booth_terang", "booth_ultah"], "hanya fitur yang tidak dipasang di DB uji yang belum terbaca");
     const luar = await page.locator('.skl a:not([href^="#"])').evaluateAll((l) => [...new Set(l.map((x) => new URL(x.href).pathname))]);
     assert.deepEqual(luar.sort(), ["/booth/pemilik/", "/kasir/"]);
