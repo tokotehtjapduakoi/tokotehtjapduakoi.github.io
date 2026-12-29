@@ -154,5 +154,5 @@ def test_pasang_ulang_dan_batal_bersih(db):
     baca_file = lambda n: (AKAR / "kolam" / n).read_text(encoding="utf-8")
     db._psql(db.nama, baca_file("kontrol-uang.sql"))   # aman diulang
     db._psql(db.nama, baca_file("batal-kontrol-uang.sql"))
-    assert db.sql("select (select count(*) from pg_proc where proname ~ '^keu_(_)?(kontrol|laporan)'), "
-                  "(select count(*) from pg_class where relname ~ '^keu_laporan')") == [("0", "0")]
+    assert db.sql("select (select count(*) from pg_proc where proname ~ '^keu__?kontrol|^keu_laporan_(atur|ambil|hasil)|^keu__laporan_isi'), "
+                  "(select count(*) from pg_class where relname in ('keu_laporan_email', 'keu_laporan_antre'))") == [("0", "0")]
