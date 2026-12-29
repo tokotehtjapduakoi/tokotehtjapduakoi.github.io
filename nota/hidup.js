@@ -13,7 +13,7 @@ const urlUlasan=u=>{try{const x=new URL(u);return x.protocol==="https:"&&/(^|\.)
 function rapikan(r){if(!r||r.aktif!==true||!KEADAAN.includes(r.keadaan))return null;
   const k=r.kartu&&/^[a-z]{2,20}$/.test(r.kartu.id)?{id:r.kartu.id,nama:String(r.kartu.nama||"").slice(0,30)}:null;
   return {k:r.keadaan,no:angka(r.nomor),depan:angka(r.depan),lama:r.lama===true,booth:r.booth===true,ulasan:urlUlasan(r.ulasan),
-    story:r.story===true,min:Number(r.story_min)||0,kartu:k,lagi:r.lagi===true,ramai:r.ramai===true,salah:r.salah!==false}}
+    story:r.story===true,min:Number(r.story_min)||0,kartu:k,lagi:r.lagi===true,ramai:r.ramai===true}}
 /* Tahap halaman: menunggu | siap | selesai | besok. ingat = {ambil: nota yang ditandai sendiri, ulasan: nota yang pernah diajak} di HP ini.
    Ganti hari baru dihitung sesudah minuman beres: pesanan 23.55 yang diambil 00.05 tetap melihat nomornya. */
 function tahap(h,d,ingat,kini){const lain=tgl(new Date(d.at))!==tgl(new Date(kini)),jam=(kini-new Date(d.at))/3600e3;

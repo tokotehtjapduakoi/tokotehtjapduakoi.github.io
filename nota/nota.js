@@ -69,9 +69,13 @@ const H=window.NotaHidup,KUNCI="nota.ingat",JEDA=15e3;
 const ingat=()=>{try{return JSON.parse(localStorage.getItem(KUNCI))||{}}catch(e){return {}}};
 const catat=o=>{try{localStorage.setItem(KUNCI,JSON.stringify({...ingat(),...o}))}catch(e){}};
 const wa=t=>`https://wa.me/${encodeURIComponent(C.waNomor||"6285609299888")}?text=${encodeURIComponent(t)}`;
-const rpc=(f,signal)=>fetch(`${C.supabaseUrl}/rest/v1/rpc/${f}`,{method:"POST",signal,headers:{"content-type":"application/json",apikey:C.supabaseKey,authorization:"Bearer "+C.supabaseKey},body:JSON.stringify({p_kode:kode})});
+const rpc=(f,signal,lain)=>fetch(`${C.supabaseUrl}/rest/v1/rpc/${f}`,{method:"POST",signal,headers:{"content-type":"application/json",apikey:C.supabaseKey,authorization:"Bearer "+C.supabaseKey},body:JSON.stringify({p_kode:kode,...lain})});
 async function cekHidup(){const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
-  try{const r=await rpc("pos_nota_hidup",c.signal);if(r.status===404)return null;if(!r.ok)throw new Error("server "+r.status);return H.rapikan(await r.json())}finally{clearTimeout(t)}}
+  try{const r=await rpc("pos_nota_hidup",c.signal);if(r.status===404)return null;if(!r.ok)throw new Error("server "+r.status);const j=await r.json();if(j&&j.salah===true)salah();return H.rapikan(j)}finally{clearTimeout(t)}}
+// "Pesanan salah?" hanya tampil bila sakelar pemilik menyala.
+let notaIni=null;
+function salah(){const p=$("nh-salah");if(p&&p.hidden){p.innerHTML=`<a class="tautan" href="${esc(wa(`Halo Koi, pesanan di nota ${notaIni.no} ada yang salah: `))}" target="_blank" rel="noopener">Pesanan salah? Chat kami</a>`;p.hidden=false}}
+const tandaiUlasan=buka=>rpc("pos_nota_ulasan",undefined,{p_buka:buka}).catch(()=>{});
 let jadwal=0,cekOke=0,tanda="";
 // Dicek ulang hanya selama halaman terbuka dan minuman belum diambil.
 function pantau(d,h){clearTimeout(jadwal);document.onvisibilitychange=null;if(!h||!["menunggu","siap"].includes(H.tahap(h,d,ingat(),Date.now())))return;
@@ -89,7 +93,7 @@ function pasangHidup(d,h){const now=Date.now(),{t,a}=H.ajakan(h,d,ingat(),now),b
   const k=$("kolam"),m=k.querySelector(".makasih");k.classList.toggle("jadi",t!=="menunggu");m.innerHTML=t==="siap"?"Sudah <span>siap!</span>":t==="besok"?"Ketemu <span>lagi!</span>":"Terima <span>kasih!</span>";
   miring();
   const am=$("nh-ambil");if(am)am.onclick=()=>{catat({ambil:d.no});clearTimeout(jadwal);pasangHidup(d,h);scrollTo({top:0,behavior:diam.matches?"auto":"smooth"})};
-  const ul=$("nh-ulasan");if(ul){catat({ulasan:d.no});ul.onclick=()=>{catat({ditulis:true});setTimeout(()=>pasangHidup(d,h),800)}}
+  const ul=$("nh-ulasan");if(ul){if(ingat().ulasan!==d.no)tandaiUlasan(false);catat({ulasan:d.no});ul.onclick=()=>{catat({ditulis:true});tandaiUlasan(true);setTimeout(()=>pasangHidup(d,h),800)}}
   const lg=$("nh-lagi");if(lg)lg.onclick=()=>{try{sessionStorage.setItem("menu.lagi",JSON.stringify(H.barisLagi(d)))}catch(e){}};
   const kv=$("nh-story");if(kv)story(d,h,kv)}
 async function story(d,h,kv){const b=$("nh-simpan"),ada=[...new Set((d.lines||[]).map(l=>minum(l.item)).filter(Boolean))].slice(0,2);b.disabled=true;
@@ -104,7 +108,7 @@ async function muat(){
   if(kode.length!==10){app.innerHTML=kepala+`<section class="klaim galat-nota" aria-labelledby="gn-j"><img class="adegan" src="/assets/adegan/nota.svg" alt="" width="780" height="440"><h2 id="gn-j">Notanya belum terbaca</h2><p>Kode di tautan ini terpotong, jadi notamu belum bisa dibuka.</p><ol><li>Scan lagi QR di nota kertas atau di layar kasir.</li><li>Pastikan seluruh kotak QR masuk ke kamera.</li></ol><a class="btn" href="/kolam/">Buka Kolam Koi</a><a class="btn ghost" href="https://wa.me/${encodeURIComponent(C.waNomor||"6285609299888")}?text=${encodeURIComponent("Halo Koi, QR notaku tidak terbaca.")}" target="_blank" rel="noopener">Tanya lewat WhatsApp</a></section>`;return}
   app.innerHTML=kepala+`<div class="pemuat-teh" role="status"><span class="pt-gelas" aria-hidden="true"><i class="pt-tuang"></i><i class="pt-isi"></i></span><p class="muted">Menarik notamu…</p></div>`;
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),12000);
-  let d;const hidup=H?cekHidup().catch(()=>null):null;
+  let d;const hidup=H?rpc("pos_nota_hidup",ctl.signal).then(r=>r.ok?r.json():null).catch(()=>null):null;
   try{const r=await rpc("pos_nota_publik",ctl.signal);
     // Fungsi nota online belum ada di database (SQL belum dijalankan): langsung ke klaim kartu koi supaya pelanggan tidak buntu.
     if(r.status===404){location.replace("../kolam/?kode="+tampil(kode));return}
@@ -114,7 +118,7 @@ async function muat(){
   finally{clearTimeout(t)}
   if(!d){app.innerHTML=kepala+`<section class="klaim galat-nota" aria-labelledby="gn-j"><img class="adegan" src="/assets/adegan/nota.svg" alt="" width="780" height="440"><h2 id="gn-j">Notanya tidak ketemu</h2><p>Periksa lagi kodenya: <b>${esc(tampil(kode))}</b>. Kalau sudah benar, tunjukkan notamu ke kasir.</p><a class="btn" href="/kolam/">Buka Kolam Koi</a><a class="btn ghost" href="https://wa.me/${encodeURIComponent(C.waNomor||"6285609299888")}?text=${encodeURIComponent("Halo Koi, notaku tidak ketemu. Kodenya "+tampil(kode)+".")}" target="_blank" rel="noopener">Tanya lewat WhatsApp</a></section>`;return}
   tampilkan(d);
-  const h=d.status==="lunas"&&await hidup;if(h){cekOke=Date.now();app.classList.add("hidup");pasangHidup(d,h);pantau(d,h);if(!h.salah&&$("nh-salah"))$("nh-salah").remove()}}
+  const j=d.status==="lunas"&&await hidup,h=j&&H.rapikan(j);notaIni=d;if(j&&j.salah===true)salah();if(h){cekOke=Date.now();app.classList.add("hidup");pasangHidup(d,h);pantau(d,h)}}
 
 function vKartu(d){const siap=d.klaim==="siap",ke="../kolam/?kode="+tampil(kode);return `<section class="klaim${siap?" siap":""}">${siap?`<a class="kartu siap" href="${esc(ke)}" tabindex="-1" aria-hidden="true"><img src="../assets/nota/kartu.webp" width="360" height="480" alt=""></a><h2>Koi mana yang kamu dapat?</h2>`:`<h2>Kartu Koi</h2>`}<p>${esc(KLAIM[d.klaim]||"")}</p>
     ${siap?`<a class="btn" href="${esc(ke)}">Tarik kartu koi</a><p class="small">Kode: <span class="kode">${esc(tampil(kode))}</span></p>`:""}
@@ -141,7 +145,7 @@ function tampilkan(d){
     <a class="btn" href="https://wa.me/${encodeURIComponent(C.waNomor||"6285609299888")}?text=${encodeURIComponent(tanya)}" target="_blank" rel="noopener">Tanya lewat WhatsApp</a></section>`:`<div id="nh-bawah">${vKartu(d)}</div>
   ${!["dipakai","kedaluwarsa","batal"].includes(d.klaim)?`<p class="small muted tengah-teks">Tarik kartu koi dulu. Setelah itu, nota ini aman dibagikan.</p>` // tautan diteruskan = kartu bisa diambil orang lain
     :`<a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(teksWa)}" target="_blank" rel="noopener">Bagikan nota ke WhatsApp</a>`}
-  <p class="tengah-teks" id="nh-salah"><a class="tautan" href="${esc(wa(`Halo Koi, pesanan di nota ${d.no} ada yang salah: `))}" target="_blank" rel="noopener">Pesanan salah? Chat kami</a></p>
+  <p class="tengah-teks" id="nh-salah" hidden></p>
   <p class="pantun">${pantun(d.no).map(esc).join("<br>")}</p>`}
   <p class="small muted tengah-teks">Mahakam Lampion Garden, Samarinda<br>@tokoteh.tjapduakoi</p>`;
   tuang();miring()}

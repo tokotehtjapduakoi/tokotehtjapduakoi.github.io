@@ -27,6 +27,7 @@ try:
             c.isi = {"n": n, "h": h, "putus": False, "kali": 0}
             def r(x):
                 a = x.request.url
+                if "pos_nota_ulasan" in a: c.isi.setdefault("ulasan", []).append(x.request.post_data_json); return x.fulfill(status=204, headers=H)
                 if "pos_nota_hidup" in a:
                     c.isi["kali"] += 1
                     if c.isi["putus"]: return x.abort()
@@ -46,8 +47,8 @@ try:
             if GBR: GBR.mkdir(exist_ok=True); g.screenshot(path=str(GBR / (nama + ".png")), full_page=True)
         tutup = lambda g: g.context.close()
 
-        g = buka(nota(), 404); cek(utama(g) == ["Tarik kartu koi"] and g.locator(".karcis").count() == 0, "fungsi belum dipasang: halaman tetap seperti sekarang"); foto(g, "0-sebelum"); tutup(g)
-        g = buka(nota(), {"aktif": False}); cek(g.locator(".karcis").count() == 0 and utama(g) == ["Tarik kartu koi"], "sakelar mati: halaman tetap seperti sekarang"); tutup(g)
+        g = buka(nota(), 404); cek(utama(g) == ["Tarik kartu koi"] and g.locator(".karcis,#nh-salah a").count() == 0, "fungsi belum dipasang: halaman tetap seperti sekarang"); foto(g, "0-sebelum"); tutup(g)
+        g = buka(nota(), {"aktif": False, "salah": False}); cek(g.locator(".karcis,#nh-salah a").count() == 0 and utama(g) == ["Tarik kartu koi"], "sakelar mati: halaman tetap seperti sekarang"); tutup(g)
 
         g = buka(nota(), hidup()); cek(g.locator(".karcis b").inner_text() == "12" and ada(g, "Sedang dibuat, 2"), "menunggu: nomor 12 dan 2 pesanan lagi")
         cek(utama(g) == ["Tarik kartu koi"] and g.locator(".booth-baris").count() == 1, "menunggu: satu tombol utama + satu baris booth"); foto(g, "1-menunggu")
@@ -66,7 +67,8 @@ try:
         cek(g.locator("#nh-simpan").count() == 1 and ada(g, "es teh gratis atau 1 tarikan"), "kartu Story di bawahnya, bonus disebut karena belanja cukup"); foto(g, "4-ulasan")
         if GBR: import base64; (GBR / "story.png").write_bytes(base64.b64decode(g.evaluate("document.getElementById('nh-story').toDataURL('image/png').split(',')[1]")))
         with g.expect_popup(): g.click("#nh-ulasan")
-        g.clock.run_for(1000); g.wait_for_timeout(200); cek(utama(g) == ["Bagikan"], "ulasan sudah dibuka: tidak ditanya lagi, Story jadi utama"); tutup(g)
+        g.clock.run_for(1000); g.wait_for_timeout(200); cek([x["p_buka"] for x in g.context.isi["ulasan"]] == [False, True], "server diberi tahu: ajakan tampil, lalu dibuka")
+        cek(utama(g) == ["Bagikan"], "ulasan sudah dibuka: tidak ditanya lagi, Story jadi utama"); tutup(g)
         g = buka(nota("dipakai", 25), hidup("diambil"), {"ulasan": "K270101-003"}); cek(not ada(g, "Gimana minumannya?"), "pernah diajak di nota lain: tidak diajak lagi"); tutup(g)
         for u in (None, "javascript:alert(1)", "https://google.com.jahat.id/x", "http://g.page/r/x"):
             g = buka(nota("dipakai", 25), hidup("diambil", ulasan=u)); cek(not ada(g, "Gimana minumannya?"), f"tautan ulasan {u}: tanpa tombol"); tutup(g)
@@ -79,10 +81,11 @@ try:
         cek([x["item"] for x in L] == ["TEH TARIK TJAP DUA KOI", "MATCHA TEH TARIK"] and all("price" not in x for x in L), "titipan ke Menu: tanpa barang gratis dan tanpa harga lama"); tutup(g)
         g = buka(nota(menit=60 * 30, no="K270105-012"), hidup("lewat")); cek(utama(g) == ["Tarik kartu koi"], "hari lain, kartu belum ditarik: kartu tetap utama"); tutup(g)
         g = buka(nota(), hidup("tanpa_minum", nomor=None)); cek(g.locator(".antre").count() == 0 and utama(g) == ["Tarik kartu koi"], "nota tanpa minuman: tidak ada antrean"); tutup(g)
-        g = buka(nota("batal", status="batal"), hidup()); cek(g.locator(".karcis,#nh-salah").count() == 0, "nota batal: tidak ada antrean dan ajakan"); tutup(g)
+        g = buka(nota("batal", status="batal"), hidup()); cek(g.locator(".karcis,#nh-salah a").count() == 0, "nota batal: tidak ada antrean dan ajakan"); tutup(g)
 
         g = buka(nota(), hidup()); wa = g.locator("#nh-salah a").get_attribute("href"); cek("wa.me/" in wa and "K270106-012" in wa, "Pesanan salah: WA terisi nomor nota"); tutup(g)
-        g = buka(nota(), hidup(salah=False)); cek(g.locator("#nh-salah").count() == 0, "sakelar Pesanan salah mati"); tutup(g)
+        g = buka(nota(), {"aktif": False, "salah": True}); cek(g.locator("#nh-salah a").count() == 1, "Pesanan salah berdiri sendiri"); tutup(g)
+        g = buka(nota(), hidup(salah=False)); cek(g.locator("#nh-salah a").count() == 0, "sakelar Pesanan salah mati"); tutup(g)
         for l, gl, nm, a in ((320, False, "kecil-menunggu", (nota(), hidup(depan=9))), (320, False, "kecil-ulasan", (nota("dipakai", 25), hidup("diambil"))), (390, True, "gelap-menunggu", (nota(), hidup())), (390, True, "gelap-ulasan", (nota("dipakai", 25), hidup("diambil")))):
             g = buka(*a, lebar=l, gelap=gl); foto(g, nm); tutup(g)
         br.close()
