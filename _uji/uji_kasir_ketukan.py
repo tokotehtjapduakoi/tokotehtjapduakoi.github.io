@@ -19,12 +19,12 @@ MENU = {"items": [{"id": 1, "name": "Teh Tarik", "category": "Minuman", "active"
         "options": [], "discounts": [], "popular": [], "sold_out": []}
 TIRUAN = """window.__po=[];window.__q=[];window.__n={};const sesi={user:{id:'u1',email:'kasir@uji.id'},access_token:'x'};
 const jawab={pos_me:()=>({role:'kasir',name:'Uji',device:'approved',shift:{id:1,opened_at:new Date().toISOString()}}),pos_catalog:()=>(%s),
-pos_preorder_list:()=>window.__po,pos_queue:()=>window.__q,pos_stok_buka_list:()=>({sudah:true,items:[]}),booth_qris_list:()=>[],booth_print_list:()=>[],pos_malam_ini:()=>({}),
+pos_preorder_list:()=>window.__po,pos_queue:()=>window.__q,pos_stok_buka_list:()=>({sudah:true,items:[]}),booth_qris_list:()=>[],booth_print_list:()=>[],pos_malam_ini:()=>({}),booth_tiket_nota:()=>[{code:'UJI123'}],
 pos_checkout_kirim:()=>({no:'K271227-001',total:15000,change:0,code_status:'aktif'}),
 pos_stok_untuk_kasir:()=>({low_stock:[],recipes:{}})};
 window.supabase={createClient:()=>({auth:{onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}},getSession:async()=>({data:{session:sesi}}),
 getUser:async()=>({data:{user:sesi.user}}),mfa:{getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:'aal1',nextLevel:'aal1'}})}},
-rpc:async f=>{window.__n[f]=(window.__n[f]||0)+1;return {data:jawab[f]?structuredClone(jawab[f]()):null,error:null}},storage:{from:()=>({upload:async()=>({data:{},error:null})})},
+rpc:async f=>{window.__n[f]=(window.__n[f]||0)+1;if((window.__tunda||{})[f])await new Promise(ok=>window.__tunda[f]=ok);return {data:jawab[f]?structuredClone(jawab[f]()):null,error:null}},storage:{from:()=>({upload:async()=>({data:{},error:null})})},
 channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}})};""" % json.dumps(MENU)
 PESANAN = "[{id:%d,code:'AB2%d',name:'Rina',lines:[{variant_id:11,qty:1,options:[]}],created_at:new Date().toISOString(),paid_at:%s}]"
 ANTRE = "[{id:'%s',no:'K-00%d',name:'Rina',at:new Date().toISOString(),state:'baru',lines:[]}]"
@@ -145,17 +145,30 @@ with sync_playwright() as p:
     ubah(pg, "pos_preorder_list", "window.__po=" + PESANAN % (7, 7, "null"))
     pg.mouse.up(); pg.mouse.down(); pg.mouse.up(); pg.wait_for_timeout(300)
     cek(pg.locator("#balik").count() == 1, "Bayar diketuk dua kali: tetap satu layar bayar")
+    # 7a. Layar Bayar: status shift dan aturan toko tiba saat metode atau tombol foto sedang ditekan
+    def tekan(sel, saat):
+        x, y = tengah(pg, sel); pg.mouse.move(x, y); pg.mouse.down()
+        pg.evaluate(saat); pg.wait_for_timeout(300); pg.mouse.up(); pg.wait_for_timeout(300)
+    segar = "async()=>{const e=document.querySelector('#app').firstElementChild;await KasirApp.muatMe();window.__utuh=e.isConnected}"
+    tekan("#app button:text-is('QRIS')", segar)
+    cek(pg.evaluate("window.__utuh") and pg.locator("#app button:text-is('QRIS')").get_attribute("aria-pressed") == "true", "Bayar: ketukan QRIS sampai saat data tiba")
+    with pg.expect_file_chooser() as fc: tekan("#foto", segar)
+    fc.value.set_files({"name": "uji.png", "mimeType": "image/png", "buffer": PNG}); pg.get_by_alt_text("Pratinjau foto bukti").wait_for()
+    cek(True, "QRIS: ketukan foto bukti sampai saat data tiba")
     pg.get_by_role("button", name="Tunai", exact=True).click()
     pg.get_by_role("button", name="Uang pas").click()
-    with pg.expect_file_chooser() as fc: pg.get_by_role("button", name="Ambil foto bukti").click()
-    fc.value.set_files({"name": "uji.png", "mimeType": "image/png", "buffer": PNG})
     pg.get_by_alt_text("Pratinjau foto bukti").wait_for()
     if pg.locator("#email-bayar").count(): pg.locator("#email-bayar").fill("pembeli@uji.id")
     cek(tunggu(pg, "!document.querySelector('#lunas').disabled", 5000), "Lunas bisa ditekan")
+    pg.evaluate("window.__tunda={booth_tiket_nota:1,pos_queue:1}")
     x, y = tengah(pg, "#lunas")
     pg.mouse.dblclick(x, y); pg.wait_for_timeout(1500)
     n = pg.evaluate("Object.entries(window.__n).filter(([k])=>k.startsWith('pos_checkout')).reduce((a,[,v])=>a+v,0)")
     cek(n == 1, f"Lunas diketuk dua kali: nota terkirim {n} kali")
+    # 7b. Lunas: tiket booth dan sisa antrean tiba saat "Nota baru" sedang ditekan
+    pg.locator("#baru").wait_for()
+    tekan("#baru", "()=>{const t=window.__tunda;window.__tunda={};t.booth_tiket_nota();t.pos_queue()}")
+    cek(pg.locator("#baru").count() == 0 and pg.locator("[data-item]").count() > 0, "Lunas: ketukan Nota baru sampai saat tiket dan antrean tiba")
     if galat: print("galat halaman:", galat[:3])
     cek(not galat, "tanpa galat JavaScript")
 

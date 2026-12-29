@@ -34,7 +34,7 @@ const T0=()=>({sec:"sisa",st:null,cat:null,memuat:false,galat:"",hasil:"",edit:n
   hit:{isi:{},foto:null,fotoUrl:null,fotoPath:null,sibuk:false,pesan:"",hasil:null},
   draf:null,utang:null,retur:null,drSibuk:false,drPesan:"",lok:null,daftar:null,promo:null,pin:{qty:"",dari:"gudang"},gud:"",setel:null,riw:{},pakai:null,lap:null,batch:{bahan:"",qty:"",dibuat:"",exp:""},uji:{bahan:"",qty:"",cat:""},csv:""});
 let T=T0();
-const segar=()=>{if(S.screen==="jual"&&S.tab==="stok")A.render()};
+const segar=()=>{if(S.screen==="jual"&&S.tab==="stok")A.render(true)};
 const bahanList=()=>(T.st&&T.st.ingredients)||[];
 const bahan=id=>bahanList().find(b=>String(b.id)===String(id));
 const aktif=()=>bahanList().filter(b=>b.active);
@@ -83,7 +83,7 @@ function vSisa(){const L=aktif(),tipis=L.filter(b=>b.low),mati=bahanList().filte
     <label for="bb-nama">Nama bahan<input id="bb-nama" autocomplete="off" value="${esc(T.baru.nama)}"></label>
     <label for="bb-unit">Satuan dasar<select id="bb-unit">${["g","ml","pcs","porsi"].map(u=>`<option value="${u}"${T.baru.unit===u?" selected":""}>${u}</option>`).join("")}</select></label>
     <button type="button" class="btn" id="bb-tambah">Tambah bahan</button></section>`}
-function vEdit(b){return `<div class="card" id="stok-edit"><h3>Atur ${esc(b.name)}</h3><p class="small muted">${esc(keterangan(b))}</p>
+function vEdit(b){return `<div class="card" id="stok-edit" data-draf="${esc(b.id)}"><h3>Atur ${esc(b.name)}</h3><p class="small muted">${esc(keterangan(b))}</p>
   <label for="ed-nama">Nama bahan<input id="ed-nama" maxlength="80" autocomplete="off" value="${esc(b.name)}"></label>
   <label for="ed-min">Batas menipis (${esc(sat(b.unit))})<input id="ed-min" inputmode="decimal" autocomplete="off" value="${esc(fmt(b.min_qty).replace(/\./g,""))}"></label>
   <label for="ed-harga">Harga per ${esc(sat(b.unit))} (Rp, sudah termasuk buffer)<input id="ed-harga" inputmode="decimal" autocomplete="off" value="${esc(String(Number(b.cost_per_unit)).replace(".",","))}"></label>
@@ -192,7 +192,7 @@ async function simpanBahan(p,teks){T.galat="";
   catch(e){T.galat=A.errMsg(e)}
   A.render()}
 function bindSisa(){
-  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{T.edit=String(T.edit)===b.dataset.edit?null:b.dataset.edit;A.render()});
+  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{T.edit=String(T.edit)===b.dataset.edit?null:b.dataset.edit;T.pin.qty="";T.gud="";A.render()});
   const n=$("bb-nama");if(n)n.oninput=()=>{T.baru.nama=n.value};
   const u=$("bb-unit");if(u)u.onchange=()=>{T.baru.unit=u.value};
   const t=$("bb-tambah");if(t)t.onclick=()=>{if(!T.baru.nama.trim()){T.galat="Isi nama bahan.";A.render();return}
