@@ -89,7 +89,7 @@
       '<button type="button" class="btn ghost" data-aksi="mulai" data-mode="berdua"><b>Berdua di satu HP</b><span>Gantian. Yang cocok boleh buka lagi.</span></button></div>' +
       '<button type="button" class="btn ghost sm" data-aksi="bidak">Tampilan</button><button type="button" class="btn ghost sm" data-aksi="cara">Cara main</button>' +
       '<p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>';
-    if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial("Pasangan Koi", TUTOR); }    siapkanGambar(sesi);
+    if (!R.muat(K_TUTOR)) { R.simpan(K_TUTOR, 1); R.tutorial("Pasangan Koi", caraMain()); }    siapkanGambar(sesi);
   }
   // gambar koi disiapkan satu per satu selagi pemain masih di lobi, supaya kartu langsung tampil saat dibagikan
   function siapkanGambar(tanda) {
@@ -259,20 +259,18 @@
 
   /* ---------- tutorial 3 langkah (gambar tetap dari kode) ---------- */
   function mini(isi) { return '<svg viewBox="0 0 320 180" role="img" aria-hidden="true">' + isi + '</svg>'; }
-  var kt = function (x, kelas, isi) { return '<g transform="translate(' + x + ' 32)"><rect class="' + kelas + '" width="78" height="116" rx="12"/>' + (isi || "") + '</g>'; };
-  var ikan = function (w) { return '<path class="ti" style="fill:' + w + '" d="M39 26c13 9 15 36 5 56l9 16-14-6-14 6 9-16c-10-20-8-47 5-56z"/>'; };
-  var cap = '<circle class="tc" cx="39" cy="58" r="20"/>';
+  var kartuT = function (x, id, pilih) { return '<g transform="translate(' + x + ' 12)"><rect class="tk' + (pilih ? " tke" : "") + '" width="94" height="156" rx="12" style="fill:' + (id ? ALAS[id] : "var(--hijau-gelap)") + '"/>' + (id ? '<image href="' + gambar(id) + '" x="5" y="6" width="84" height="144"/>' : '<rect class="tc" x="6" y="6" width="82" height="144" rx="8"/><image href="../../assets/koi/dua-koi.webp" x="14" y="45" width="66" height="66"/>') + "</g>"; };
   // jejak kaki kucing = langkah, naik turun bergantian seperti orang berjalan
   var jejak = function (n, y) { var h = ""; for (var i = 0; i < n; i++) h += '<g class="tj" transform="translate(' + (24 + i * 17) + " " + (y + (i % 2 ? 9 : -9)) + ') rotate(90)"><ellipse cy="3" rx="5" ry="4"/><circle cx="-5" cy="-3" r="2"/><circle cy="-5" r="2"/><circle cx="5" cy="-3" r="2"/></g>'; return h; };
   var bintang = function (n, y) { var h = ""; for (var i = 0; i < 3; i++) h += '<path class="tb' + (i < n ? "" : " tb0") + '" transform="translate(' + (198 + i * 37) + " " + (y - 18) + ') scale(1.5)" d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/>'; return h; };
-  var TUTOR = [
+  function caraMain() { return [
     { judul: "Buka dua kartu", teks: "Ketuk dua kartu, ingat koi di baliknya.",
-      gambar: mini(kt(30, "tk tkb", ikan("#C8302A")) + kt(121, "tk tkt", cap) + kt(212, "tk tkb", ikan("#EBC45C"))) },
+      gambar: mini(kartuT(9, "kohaku") + kartuT(113) + kartuT(217, "asagi")) },
     { judul: "Sama? Pasangan itu milikmu", teks: "Koi yang sama diambil, yang beda ditutup lagi.",
-      gambar: mini(kt(30, "tk tkb tke", ikan("#C8302A")) + kt(121, "tk tkb tke", ikan("#C8302A")) + kt(212, "tk tkt", cap)) },
+      gambar: mini(kartuT(9, "kohaku", true) + kartuT(113, "kohaku", true) + kartuT(217)) },
     { judul: "Sedikit langkah, banyak bintang", teks: "Makin sedikit langkah, makin banyak bintang.", rinci: ["Lawan komputer atau teman, yang paling banyak pasangannya menang."],
       gambar: mini(jejak(4, 52) + bintang(3, 52) + jejak(10, 130) + bintang(1, 130)) }
-  ];
+  ]; }
 
   /* ---------- peristiwa ---------- */
   app.addEventListener("click", function (e) {
@@ -282,7 +280,7 @@
     if (a === "level") { pilih.level = b.dataset.level; R.simpan(K_PILIH, pilih); R.Bunyi.tik(); lobi(); var f = app.querySelector('.psg-level[aria-checked="true"]'); if (f) f.focus(); }
     else if (a === "mulai") mulai(b.dataset.mode);
     else if (a === "lanjut") { var s = muatSimpan(); if (s) { G = s; pesan = ""; bukaMain(false); } else lobi(); }
-    else if (a === "cara") R.tutorial("Pasangan Koi", TUTOR);
+    else if (a === "cara") R.tutorial("Pasangan Koi", caraMain());
     else if (a === "bidak") Kos.buka();
     else if (a === "petunjuk") petunjuk();
     else if (a === "ulang") R.tanya("Mulai ulang dari awal? Kartu dikocok lagi.", "Mulai ulang", "Batal").then(function (ya) { if (ya) R.gerbang("pasangan").then(function (boleh) { if (!boleh) return; lagi(); }); });

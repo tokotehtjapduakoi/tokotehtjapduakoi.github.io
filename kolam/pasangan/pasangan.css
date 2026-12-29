@@ -76,11 +76,8 @@
 
 /* gambar tutorial */
 .gm-tutor-gambar .tk{stroke:var(--line);stroke-width:3}
-.gm-tutor-gambar .tkt{fill:var(--hijau)}
-.gm-tutor-gambar .tkb{fill:var(--paper)}
 .gm-tutor-gambar .tke{stroke:var(--emas);stroke-width:5}
 .gm-tutor-gambar .tc{fill:none;stroke:var(--emas);stroke-width:3}
-.gm-tutor-gambar .ti{stroke:var(--line);stroke-width:2;stroke-linejoin:round}
 .gm-tutor-gambar .tb{fill:var(--emas);stroke:var(--line);stroke-width:.9;stroke-linejoin:round}
 .gm-tutor-gambar .tb0{fill:none;stroke:var(--ink);opacity:.45}
 .gm-tutor-gambar .tj{fill:var(--ink)}

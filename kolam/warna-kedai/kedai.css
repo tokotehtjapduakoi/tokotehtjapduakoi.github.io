@@ -262,9 +262,11 @@
 @keyframes wk-hujan{0%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0;transform:translateY(calc(100vh + 120px)) rotate(var(--p))}}
 
 /* contoh kartu di Cara main */
-.wk-contoh{display:flex;justify-content:center;align-items:end;gap:10px;padding:14px 4px}
-.wk-contoh span:has(>i){display:grid;justify-items:center;gap:8px;width:68px;text-align:center}
-.wk-contoh i{position:relative;display:grid;place-items:center;width:58px;height:81px;font-style:normal}
+.wk-contoh{display:flex;justify-content:center;align-items:end;gap:8px;width:100%;padding:2px 6px}
+.wk-contoh span:has(>i){display:grid;justify-items:center;gap:8px;flex:0 1 76px;min-width:0;text-align:center}
+.wk-contoh i{position:relative;display:grid;place-items:center;width:min(100%,64px);aspect-ratio:58/81;font-style:normal}
+.wk-contoh svg.wk-isi,.wk-contoh .wk-plus svg{height:auto}
+.wk-contoh svg.wk-j{width:17px;height:17px}
 .wk-contoh>span>b{font:600 14px/1.15 var(--f-body);color:var(--ink);min-height:32px}
 .wk-tutupan{position:absolute;inset:0}
 .wk-loncengbesar{width:58px;height:58px;fill:currentColor;color:var(--emas-tua)}

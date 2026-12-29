@@ -218,12 +218,12 @@
   }
 
   /* ---------- tutorial (gambar tetap dari kode) ---------- */
-  // sebaris 5 petak; isi = warna tiap petak (0 kosong), sorot = petak yang ditandai
+  // 3 baris x 5 petak, kejadiannya di baris tengah; isi = warna tiap petak (0 kosong), sorot = petak yang ditandai
   function mini(isi, sorot) {
-    var s = '<rect class="tu-air" x="18" y="58" width="284" height="64" rx="8"/>';
+    var s = '<rect class="tu-air" x="18" y="2" width="284" height="176" rx="8"/>';
     isi.forEach(function (w, c) {
       var x = 24 + c * 56;
-      s += '<rect class="tu-petak' + (c === sorot ? " tu-sorot" : "") + '" x="' + x + '" y="64" width="48" height="52" rx="5"/>';
+      s += '<rect class="tu-petak" x="' + x + '" y="8" width="48" height="52" rx="5"/><rect class="tu-petak" x="' + x + '" y="120" width="48" height="52" rx="5"/><rect class="tu-petak' + (c === sorot ? " tu-sorot" : "") + '" x="' + x + '" y="64" width="48" height="52" rx="5"/>';
       if (w) s += '<g transform="translate(' + (x + 2) + ' 69) scale(1.1)">' + ISI[w] + '</g>';
     });
     return '<svg viewBox="0 0 320 180" aria-hidden="true">' + s + '</svg>';
