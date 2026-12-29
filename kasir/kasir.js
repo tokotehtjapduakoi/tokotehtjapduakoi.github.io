@@ -327,6 +327,12 @@ function vMember(h){if(!promoAktif())return "";if(J.hp.trim()&&hpNorm(J.hp)===nu
 
 // Tanda stok habis dari server (bahan tercatat kurang); tetap bisa dijual.
 const habis=id=>(cat().sold_out||[]).some(x=>String(x)===String(id));
+// Ditandai kru lewat "Habis hari ini" (kasir/menu-mandiri.sql): hilang sendiri saat ganti hari toko. Server lama = tombolnya tidak ada.
+let HB=null;const ditandai=id=>!!HB&&(HB.habis||[]).some(x=>String(x)===String(id));
+async function muatHabis(){if(!S.user||S.screen!=="jual")return;
+  try{const r=await rpc("pos_habis_kini"),b=r&&Array.isArray(r.habis)?r:null;if(JSON.stringify(b)===JSON.stringify(HB))return;HB=b;await muatUlangMenu().catch(()=>{});gambarLatar(()=>diMenuJual()&&!sedangKetik())}catch(e){}}
+setInterval(muatHabis,60*1000);
+async function setHabis(id){const n=!ditandai(id);try{HB=await rpc("pos_habis_set",{p_variant:Number(id),p_habis:n});await muatUlangMenu().catch(()=>{});toast(n?"Ditandai habis. Besok ada lagi sendiri.":"Ada lagi.")}catch(e){toast(errMsg(e),"galat")}render()}
 // Pilihan pesanan (less sugar, extra shot, ...): hanya untuk menu yang memakainya. single = satu per grup.
 const opsiKatalog=()=>cat().options||[];
 const opsiMenu=it=>it&&it.has_options?opsiKatalog():[];
@@ -342,8 +348,8 @@ function vOpsi(it){const os=opsiMenu(it);if(!os.length)return "";const grp=[...n
     .map(o=>`<button type="button" data-opsi="${esc(o.id)}" aria-pressed="${J.opsi.some(x=>String(x)===String(o.id))}">${esc(o.name)}${o.price?" +"+rp(o.price):""}</button>`).join("")}</div>`).join("")}
 function vSheet(){const it=cat().items.find(i=>String(i.id)===String(J.sheet));if(!it)return "";
   return `<div class="tirai${J.sheetMasuk&&!(J.sheetMasuk=false)?" masuk":""}"><div class="sheet" role="dialog" aria-label="${itemBooth(it)?"Pilih produk":"Pilih ukuran"} ${esc(it.name)}"><h2>${esc(it.name)}</h2>
-  ${vOpsi(it)}${(it.variants||[]).length?`<p class="varian-ket">Ketuk ${itemBooth(it)?"satu":"ukuran"}, langsung masuk keranjang</p>`:""}<div class="varian">${(it.variants||[]).map(v=>`<button type="button" data-var="${esc(v.id)}"><b>${esc(v.name)}</b> <span>${rp(v.price+opsiHarga(J.opsi))}</span>${habis(v.id)?` <span class="lencana merah">stok habis?</span>`:""}</button>`).join("")||`<p class="muted">Belum ada ukuran.</p>`}</div>
-  <button type="button" class="sheet-batal" id="sheet-x">Batal</button></div></div>`}
+  ${J.tandai?`<p class="varian-ket">Ketuk yang habis hari ini</p><div class="varian tandai">${(it.variants||[]).map(v=>`<button type="button" data-tandai="${esc(v.id)}" aria-pressed="${ditandai(v.id)}"><b>${esc(v.name)}</b> <span>${ditandai(v.id)?"Habis hari ini":"Ada"}</span></button>`).join("")}</div><button type="button" class="sheet-batal" id="tandai-x">Selesai</button></div></div>`:`${vOpsi(it)}${(it.variants||[]).length?`<p class="varian-ket">Ketuk ${itemBooth(it)?"satu":"ukuran"}, langsung masuk keranjang</p>`:""}<div class="varian">${(it.variants||[]).map(v=>`<button type="button" data-var="${esc(v.id)}"><b>${esc(v.name)}</b> <span>${rp(v.price+opsiHarga(J.opsi))}</span>${ditandai(v.id)?` <span class="lencana merah">habis hari ini</span>`:habis(v.id)?` <span class="lencana merah">stok habis?</span>`:""}</button>`).join("")||`<p class="muted">Belum ada ukuran.</p>`}</div>
+  <div class="sheet-kaki">${HB&&(it.variants||[]).length&&!itemBooth(it)?`<button type="button" class="sheet-batal" id="tandai">Tandai habis</button>`:""}<button type="button" class="sheet-batal" id="sheet-x">Batal</button></div></div></div>`}`}
 function vKeranjang(){if(!J.cart.length)return `<p class="muted">Keranjang kosong. Pilih menu dulu.</p>`;
   const pop=J.pop;J.pop=null; // baris yang baru ditambah "pop" sekali
   return J.cart.map((l,i)=>`<div class="baris${i===pop?" pop":""}"><div><b>${esc(l.item)}</b> <span class="uk">${esc(l.variant)}</span>${l.opsiLabel?`<div class="small">${esc(l.opsiLabel)}</div>`:""}${l.note?`<div class="small catatan">“${esc(l.note)}”</div>`:""}<div class="small muted">${rp(l.price)} × ${l.qty} = ${rp(l.price*l.qty)}</div></div>
@@ -465,7 +471,7 @@ setInterval(muatStokKasir,5*60*1000);
 const tombolMenu=i=>{const l=KasirKode.lencanaMenu(i,cat().sold_out,SK.low_stock);
   // Harga di ubin (hanya tampilan): satu harga, atau "dari" harga termurah bila ukurannya lebih dari satu harga.
   const hs=(i.variants||[]).map(v=>v.price).filter(x=>x!=null),hm=hs.length?Math.min(...hs):null,hg=hm==null?"":`<span class="harga">${hs.some(x=>x!==hm)?"dari ":""}${rp(hm)}</span>`;
-  return `<button type="button" data-item="${esc(i.id)}"><span class="nm">${esc(i.name)}</span>${hg}${l==="habis"?` <span class="lencana merah">habis?</span>`:l==="tipis"?` <span class="lencana kuning">stok tipis</span>`:""}</button>`};
+  return `<button type="button" data-item="${esc(i.id)}"><span class="nm">${esc(i.name)}</span>${hg}${l==="habis"?` <span class="lencana merah">${i.variants.every(v=>ditandai(v.id))?"habis hari ini":"habis?"}</span>`:l==="tipis"?` <span class="lencana kuning">stok tipis</span>`:""}</button>`};
 // Pesanan terakhir (Tahap 26): N menit sebelum jam tutup, pesanan online ditutup server; kasir diberi tahu.
 // Jam izin kru malam ini (pemilik menekan Perpanjang malam ini). Dicek tiap menit; server hanya mengirim jamnya sendiri.
 let MLM=null;
@@ -486,7 +492,7 @@ function vMenu(){const q=J.cari.trim().toLowerCase(),semua=cat().items, // tiket
   const tk=J.takaran?`<section class="card takaran" role="status" aria-live="polite"><div class="head"><h2>Takaran: ${esc(J.takaran.nama)}</h2><button type="button" class="btn sm ghost" id="tutup-takaran" aria-label="Tutup takaran">Tutup</button></div><p class="takaran-isi">${esc(KasirKode.teksResep(J.takaran.resep))}</p></section>`:"";
   const n=J.cart.reduce((a,l)=>a+l.qty,0);
   // total + Bayar = satu blok yang menempel di atas tab bawah selama ada isi keranjang (kasir.css .kaki)
-  return tk+vPesananMeja()+vMalamKru()+vPesanTerakhir()+`<div class="jual"><section class="card"><div class="menu-atas"><h2>Menu</h2>${semua.length>6?`<input id="cari-menu" type="search" autocomplete="off" placeholder="Cari menu..." aria-label="Cari menu" value="${esc(J.cari)}">`:""}</div>${tg!=null?`<div class="target" aria-label="Target hari ini ${tg} persen"><span class="small">Target hari ini ${esc(tg)}%</span><span class="batang-luar"><span class="batang" style="width:${Math.min(100,tg)}%"></span></span></div>`:""}
+  return tk+(HB&&HB.online_ditutup?`<p class="warn" role="status" id="online-ditutup">Pesanan online sedang ditutup pemilik.</p>`:"")+vPesananMeja()+vMalamKru()+vPesanTerakhir()+`<div class="jual"><section class="card"><div class="menu-atas"><h2>Menu</h2>${semua.length>6?`<input id="cari-menu" type="search" autocomplete="off" placeholder="Cari menu..." aria-label="Cari menu" value="${esc(J.cari)}">`:""}</div>${tg!=null?`<div class="target" aria-label="Target hari ini ${tg} persen"><span class="small">Target hari ini ${esc(tg)}%</span><span class="batang-luar"><span class="batang" style="width:${Math.min(100,tg)}%"></span></span></div>`:""}
   ${laris.length?`<h3>Terlaris</h3><div class="menu">${laris.map(tombolMenu).join("")}</div>`:""}
   ${items.length?kats.map(k=>`<h3>${esc(k)}</h3><div class="menu">${items.filter(i=>(i.category||"Lainnya")===k)
     .map(tombolMenu).join("")}</div>`).join(""):q?kabar("cari","Menu tidak ditemukan.","Coba satu kata saja, misalnya “milo”.",`<button type="button" class="btn sm ghost" id="hapus-cari">Hapus pencarian</button>`)
@@ -705,7 +711,9 @@ function bindJual(){
     return}
   if(J.tahap==="bayar"){bindBayar();return}
   if(J.online&&!J.cart.length)lepasOnline();
-  document.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>{J.sheet=b.dataset.item;J.opsi=[];J.sheetMasuk=true;render()});
+  document.querySelectorAll("[data-item]").forEach(b=>b.onclick=()=>{J.sheet=b.dataset.item;J.opsi=[];J.tandai=false;J.sheetMasuk=true;render()});
+  const tn=$("tandai");if(tn)tn.onclick=()=>{J.tandai=true;render()};const tx=$("tandai-x");if(tx)tx.onclick=()=>{J.tandai=false;J.sheet=null;render()};
+  document.querySelectorAll("[data-tandai]").forEach(b=>b.onclick=()=>setHabis(b.dataset.tandai));
   document.querySelectorAll("[data-opsi]").forEach(b=>b.onclick=()=>{pilihOpsi(b.dataset.opsi);render()});
   document.querySelectorAll("[data-po]").forEach(b=>b.onclick=async()=>{b.disabled=true;
     try{const qr=cat().methods.find(m=>m.kind==="qris");if(!qr)throw new Error("Metode QRIS belum aktif. Minta pemilik menyalakannya di Atur.");
@@ -1764,7 +1772,7 @@ async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});rpc("pos_at
   AB={data:null,sibuk:false,muat:false,pesan:"",gagal:false}; // absen dimuat ulang (bisa ganti akun)
   if(S.me.forced_close&&await tutupPaksa(S.me.forced_close))return;
   // Pemilik selalu masuk ke layar kerja: HP-nya sendiri disetujui dari tab Setujui.
-  if(S.me.device==="approved"||S.me.role==="pemilik"){S.catalog=await rpc("pos_catalog");S.screen="jual";muatStokKasir()}else S.screen="tunggu";
+  if(S.me.device==="approved"||S.me.role==="pemilik"){S.catalog=await rpc("pos_catalog");S.screen="jual";muatStokKasir();muatHabis()}else S.screen="tunggu";
   simpanSiap();if(adaPemilik())window.KasirPemilik.sesudahMe();
   // Dibuka dari ubin Admin Kolam Koi (…/kasir/?dari=admin#laporan): langsung ke tab itu, sekali saja.
   if(DARI_ADMIN&&!muatMe.hash){muatMe.hash=1;const h=location.hash.slice(1);if(S.screen==="jual"&&h&&daftarTab().some(t=>t[0]===h))setTimeout(()=>pindahTab(h),0)}}
@@ -1785,14 +1793,14 @@ async function keluar(otomatis){const n=await antrean();
   const r=await S.sb.auth.signOut().catch(e=>({error:e}));
   if(r&&r.error)await S.sb.auth.signOut({scope:"local"}).catch(()=>{});
   localStorage.removeItem("kasir.me");
-  Object.assign(S,{user:null,me:null,catalog:null,screen:"masuk",antre:[],tab:"jual",tutup:null});J=J0();K=K0();N=N0();B=B0();HS=H0();BT=BT0();galat="";if(window.KasirPemilik)window.KasirPemilik.reset();render()}
+  Object.assign(S,{user:null,me:null,catalog:null,screen:"masuk",antre:[],tab:"jual",tutup:null});J=J0();K=K0();N=N0();B=B0();HS=H0();BT=BT0();HB=null;galat="";if(window.KasirPemilik)window.KasirPemilik.reset();render()}
 
 // Sesi login habis (HP lama didiamkan): keluar lokal dan tampilkan layar masuk. Antrean offline (IndexedDB) tidak disentuh;
 // nota menunggu terkirim setelah kasir masuk lagi. Jangan pernah menampilkan galat Inggris mentah.
 let habisJalan=false,perluMasuk=false; // perluMasuk: layar masuk menjelaskan kenapa kasir keluar sendiri
 async function sesiHabis(){if(!S.user||habisJalan)return;habisJalan=true;
   try{await S.sb.auth.signOut({scope:"local"}).catch(()=>{});localStorage.removeItem("kasir.me");
-    Object.assign(S,{user:null,me:null,catalog:null,screen:"masuk",tab:"jual",tutup:null});J=J0();K=K0();N=N0();B=B0();HS=H0();BT=BT0();galat="";perluMasuk=true;
+    Object.assign(S,{user:null,me:null,catalog:null,screen:"masuk",tab:"jual",tutup:null});J=J0();K=K0();N=N0();B=B0();HS=H0();BT=BT0();HB=null;galat="";perluMasuk=true;
     if(window.KasirPemilik)window.KasirPemilik.reset();await segarBilah();toast(KoiMfa.PESAN_HABIS);render()}
   finally{habisJalan=false}}
 // Halaman dibuka lagi: sesi sudah hilang padahal layar masih menampilkan kasir yang masuk (hanya dicek saat online).

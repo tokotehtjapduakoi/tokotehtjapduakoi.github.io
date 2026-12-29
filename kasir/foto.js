@@ -2,8 +2,8 @@
 (function(g){
 "use strict";
 const SISI=960,TARGET=40*1024;
-function ambil(){return new Promise((ok,gagal)=>{
-  const i=document.createElement("input");i.type="file";i.accept="image/*";i.setAttribute("capture","environment");
+function ambil(galeri){return new Promise((ok,gagal)=>{
+  const i=document.createElement("input");i.type="file";i.accept="image/*";if(!galeri)i.setAttribute("capture","environment");
   i.style.display="none";document.body.appendChild(i);
   const bersih=()=>setTimeout(()=>i.remove(),0);
   i.addEventListener("change",()=>{bersih();i.files&&i.files[0]?ok(i.files[0]):gagal(new Error("Tidak ada foto"))});
