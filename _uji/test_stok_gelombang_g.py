@@ -1,4 +1,4 @@
-"""Stok gelombang (g): satu sakelar pemilik untuk laporan bahan saat buka. Mati = daftar kru kosong, jadi Jual langsung terbuka."""
+"""Stok gelombang (g): tiga sakelar pemilik untuk laporan bahan kru: buka, tengah shift, tutup."""
 import pytest
 
 from db import SqlError
@@ -34,3 +34,22 @@ def test_sakelar_hanya_pemilik_dan_isian_sah(t):
     with pytest.raises(SqlError, match="nyala atau mati"):
         setel(t, {"laporan_buka": None})
     assert setel(t, {})["laporan_buka"] is True
+
+
+def test_sakelar_tengah_shift(t):
+    t.db.sql("delete from pos_spot_checks")
+    t.db.sql(f"update pos_shifts set opened_at = now() - interval '5 hours' where id = {t.shift}")
+    setel(t, {"laporan_tengah": False})
+    assert t.db.sql("select pos_stok_tengah()", sebagai=t.kasir)[0][0] in (None, "")
+    assert t.db.sql("select count(*) from pos_spot_checks") == [("0",)]
+    setel(t, {"laporan_tengah": True})
+    assert t.j("select pos_stok_tengah()", t.kasir)["items"]
+
+
+def test_sakelar_tutup_toko(t):
+    wajib = lambda: t.db.sql("select pos__stock_required()")[0][0]
+    awal = wajib()
+    assert setel(t, {"laporan_tutup": False})["laporan_buka"] is True  # sakelar lain tidak ikut berubah
+    assert wajib() != awal
+    setel(t, {"laporan_tutup": True})
+    assert wajib() == awal

@@ -469,14 +469,17 @@ function bindSelisih(){const a=$("sel-dari"),b=$("sel-sampai");const ubah=()=>{i
 const terisi=()=>Object.entries(T.hit.isi).filter(([,v])=>v!=="");
 const bisaHitung=()=>!T.hit.sibuk&&terisi().length>0&&terisi().every(([,v])=>angkaOk(v));
 const HARI=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+const LAPORAN=[["laporan_buka","Wajib laporan bahan saat buka","Kru mengisi laporan bahan dulu, baru bisa jualan.","Mati. Kru langsung bisa jualan. HP kru yang sudah terbuka perlu dimuat ulang."],
+  ["laporan_tengah","Hitung 2 bahan di tengah shift","Diminta otomatis sekali tiap shift.","Mati. Kamu tetap bisa meminta hitung sendiri."],
+  ["laporan_tutup","Wajib hitung stok saat tutup toko","Laci baru bisa ditutup sesudah stok dihitung.","Mati. Selisih stok shift itu tidak terhitung."]];
 function vSetelHitung(){const S2=T.setel;if(!S2)return "";
   return `<section class="card" id="stok-setel"><h3>Jadwal hitung kru</h3>
     ${A.tanya(``,`Buka: timbang bahan kunci. Tengah shift: 2 bahan acak. Tutup: semua bahan beresep, layarnya terbuka 30 menit sebelum jam tutup.`)}
     <div class="aksi2"><label for="st-jam">Lama shift (jam)<input id="st-jam" inputmode="decimal" autocomplete="off" value="${esc(fmt(S2.shift_jam))}"></label>
     <label for="st-penuh">Hitung semua bahan tiap<select id="st-penuh"><option value="">Tidak ada</option>${HARI.map((h,i)=>`<option value="${i}"${S2.hari_hitung_penuh===i?" selected":""}>${h}</option>`).join("")}</select></label></div>
     <button type="button" class="btn sm ghost" id="st-simpan">Simpan jadwal</button>
-    ${typeof S2.laporan_buka==="boolean"?`<label class="cek"><input type="checkbox" id="st-buka"${S2.laporan_buka?" checked":""}> Wajib laporan bahan saat buka</label>
-    <p class="small muted">${S2.laporan_buka?"Kru mengisi laporan bahan dulu, baru bisa jualan.":"Mati. Kru langsung bisa jualan. HP kru yang sudah terbuka perlu dimuat ulang."}</p>`:""}</section>`}
+    ${typeof S2.laporan_buka==="boolean"?LAPORAN.map(([k,label,nyala,mati])=>`<label class="cek"><input type="checkbox" data-lapor="${k}"${S2[k]?" checked":""}> ${label}</label>
+    <p class="small muted">${S2[k]?nyala:mati}</p>`).join(""):""}</section>`}
 function vHitung(){const H=T.hit,L=aktif();
   return vSetelHitung()+`<section class="card" id="stok-hitung"><h3>Hitung stok (pemilik)</h3>
     ${A.tanya(`${A.gbr("timbang")}Isi bahan yang kamu hitung saja.`,`Kasir menghitung semua bahan resep setiap tutup toko, tanpa melihat angka seharusnya.`)}
@@ -489,8 +492,8 @@ function vHitung(){const H=T.hit,L=aktif();
   ${H.hasil?`<section class="card hasil" id="hp-hasil"><h3>Hasil hitung</h3>${H.hasil.map(x=>{const b=bahan(x.ingredient_id)||{name:"Bahan",unit:""};
     return `<div class="stok-baris${Number(x.selisih)<0?" tipis":""}"><span class="nama">${esc(b.name)}<span class="small muted"> · seharusnya ${esc(fmt(x.expected))}, hitung ${esc(fmt(x.counted))}</span></span><b>${esc(fmtTanda(x.selisih))} ${esc(sat(b.unit))}</b></div>`}).join("")}</section>`:""}`}
 function bindHitung(){const H=T.hit;
-  const sb=$("st-buka");if(sb)sb.onchange=async()=>{sb.disabled=true;T.galat="";
-    try{T.setel=await A.rpc("pos_stok_setelan_hitung",{p:{laporan_buka:sb.checked}});A.toast(T.setel.laporan_buka?"Laporan bahan wajib lagi.":"Laporan bahan dimatikan.")}catch(e){T.galat=A.errMsg(e)}A.render()};
+  document.querySelectorAll("[data-lapor]").forEach(c=>c.onchange=async()=>{c.disabled=true;T.galat="";
+    try{T.setel=await A.rpc("pos_stok_setelan_hitung",{p:{[c.dataset.lapor]:c.checked}});A.toast("Tersimpan.")}catch(e){T.galat=A.errMsg(e)}A.render()});
   const ss=$("st-simpan");if(ss)ss.onclick=()=>{const jam=desimal($("st-jam").value),h=$("st-penuh").value;
     if(!angkaOk(jam)){T.galat="Isi lama shift.";A.render();return}
     aksiStok("pos_stok_setelan_hitung",{p:{shift_jam:keTeks(jam),hari_hitung_penuh:h===""?null:Number(h)}},"Jadwal hitung tersimpan.")};

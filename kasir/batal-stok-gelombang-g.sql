@@ -1,4 +1,4 @@
--- Batal stok gelombang (g): laporan bahan saat buka wajib lagi untuk semua bahan yang dicentang. Kolom laporan_buka dibiarkan.
+-- Batal stok gelombang (g): laporan bahan buka, tengah shift, dan tutup wajib lagi seperti semula. Kolom laporan_* dibiarkan.
 create or replace function public.pos_stok_buka_list() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare v_shift bigint;
@@ -38,3 +38,32 @@ end $$;
 revoke execute on function public.pos_stok_buka_list(), public.pos_stok_setelan_hitung(jsonb) from public, anon;
 grant execute on function public.pos_stok_buka_list() to authenticated;
 grant execute on function public.pos_stok_setelan_hitung(jsonb) to authenticated, service_role;
+
+create or replace function public.pos_stok_tengah() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_shift pos_shifts; v_jam numeric := (select shift_jam from pos_settings where id = 1); v_ids bigint[];
+begin
+  if not kk_is_staff() then raise exception 'Khusus kasir'; end if;
+  select * into v_shift from pos_shifts where cashier = auth.uid() and closed_at is null order by opened_at desc, id desc limit 1;
+  if v_shift.id is not null and now() >= v_shift.opened_at + make_interval(secs => v_jam * 1800) then
+    perform pg_advisory_xact_lock(hashtextextended('pos_stok_tengah', v_shift.id));
+    if not exists (select 1 from pos_spot_checks where requested_at >= v_shift.opened_at) then
+      select array_agg(id) into v_ids from (select id from (select i.id from pos_ingredients i
+          where i.active and exists (select 1 from pos_recipes r where r.ingredient_id = i.id)
+          order by greatest(pos__stock_level_lokasi(i.id, 'karavan'), 0) * i.cost_per_unit desc, i.id limit 6) top
+        order by random() limit 2) pilih;
+      if cardinality(v_ids) > 0 then
+        insert into pos_spot_checks(ingredient_ids, due_at) values (v_ids, now() + interval '60 minutes');
+      end if;
+    end if;
+  end if;
+  return pos_spot_pending();
+end $$;
+
+create or replace function public.pos__stock_required() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from pos_recipes r join pos_ingredients i on i.id = r.ingredient_id where i.active)
+$$;
+revoke execute on function public.pos_stok_tengah() from public, anon;
+grant execute on function public.pos_stok_tengah() to authenticated;
+revoke execute on function public.pos__stock_required() from public, anon, authenticated;
