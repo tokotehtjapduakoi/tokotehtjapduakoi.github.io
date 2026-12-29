@@ -20,10 +20,10 @@ begin
     if k = 'bingkai' then
       if jsonb_typeof(v) <> 'array' then raise exception 'Sakelar tidak sah'; end if;
       if jsonb_array_length(v) > 80 or exists (select 1 from jsonb_array_elements(v) x where jsonb_typeof(x) <> 'string' or x #>> '{}' !~ '^[a-z0-9]{2,8}$') then raise exception 'Sakelar tidak sah'; end if;
-    elsif k in ('detik_bingkai', 'detik_pilih', 'detik_cek', 'detik_hias', 'stiker_maks', 'jepret_lebih') then -- angka alur tamu
+    elsif k in ('detik_bingkai', 'detik_pilih', 'detik_cek', 'detik_hias', 'detik_tambah', 'stiker_maks', 'jepret_lebih') then -- angka alur tamu
       if jsonb_typeof(v) <> 'number' or v #>> '{}' !~ '^[0-9]{1,3}$' then raise exception 'Sakelar tidak sah'; end if;
       if not (case k when 'stiker_maks' then (v #>> '{}')::int between 1 and 20 when 'jepret_lebih' then (v #>> '{}')::int between 1 and 4 else (v #>> '{}')::int between 20 and 600 end) then raise exception 'Sakelar tidak sah'; end if;
-    elsif k not in ('email', 'foto', 'tv', 'lensa', 'tulisan', 'flash', 'inggris', 'timer', 'stiker', 'filter', 'lebih') or jsonb_typeof(v) <> 'boolean' then raise exception 'Sakelar tidak sah';
+    elsif k not in ('email', 'foto', 'tv', 'lensa', 'tulisan', 'flash', 'inggris', 'timer', 'stiker', 'filter', 'lebih', 'tambah') or jsonb_typeof(v) <> 'boolean' then raise exception 'Sakelar tidak sah';
     end if;
   end loop;
   return p;

@@ -13,7 +13,7 @@ S = "BoothApp.S"; lewat = lambda p, k: p.evaluate(f"{S}.batas['{k}']=Date.now()-
 async def potret(p, n):
     if POTRET: await p.wait_for_timeout(900); await p.screenshot(path=f"{POTRET}/{n}.png")
 async def penuh(b):
-    p = await ke_frame(b, gif_enabled=True); t = p.locator(".waktu").first; cek(await t.is_visible() and (await t.inner_text()).strip()[:2] in ("2:",), "hitungan terlihat sejak awal memilih bingkai: " + (await t.inner_text()).strip())
+    p = await ke_frame(b, gif_enabled=True); t = p.locator(".waktu").first; cek(await t.is_visible() and (await t.locator("b").inner_text()).strip() in ("2:00", "1:59", "1:58", "1:57"), "hitungan terlihat sejak awal memilih bingkai: " + (await t.inner_text()).strip())
     await potret(p, "1-bingkai"); semua = await p.locator("[data-struk-pilih]:visible").count(); await p.locator("[data-kelompok=lukisan]").click(); sedikit = await p.locator("[data-struk-pilih]:visible").count(); cek(0 < sedikit < semua, f"kelompok Lukisan menyaring {semua} jadi {sedikit}"); await p.locator("[data-kelompok='']").click()
     await p.locator("#pilihkan").click(); await p.locator(".lihat-frame .waktu").wait_for(); await potret(p, "2-pilihkan"); await p.locator("[data-lain]").click()
     await pakai(p, "kas2"); await jepret(p, 4); await p.locator("[data-calon]").nth(3).wait_for(); cek(await p.locator("[data-calon]").count() == 4, "isi 2: empat jepretan untuk dipilih"); cek(await p.locator("#pilih-lanjut").is_disabled(), "belum memilih: belum bisa lanjut")
@@ -50,12 +50,20 @@ async def dialog(b):
     await jepret(p, 4); await potret(p, "11-hp-pilih"); await lewat(p, "pilih"); await p.locator("#simpan").click(); await p.locator("[data-stiker]").nth(1).click(); await potret(p, "12-hp-hias"); cek(await p.locator("#simpan").is_visible() and await p.evaluate("document.documentElement.scrollWidth<=innerWidth"), "HP: tombol utama tetap terlihat")
 async def mati(b):
     p = await ke_frame(b, {"timer": False, "stiker": False, "filter": False, "lebih": False}); cek(await p.locator(".waktu").count() == 0, "timer mati: tidak ada hitungan"); await pakai(p, "pos2"); await jepret(p, 2); await p.locator("#simpan").wait_for(); await p.locator("#simpan").click(); await p.locator("#selesai").wait_for(timeout=40000); cek(await p.locator("[data-stiker]").count() == 0 and not p.galat, f"semua sakelar mati: alur lama utuh {p.galat}")
+async def tambah(b):
+    sisa = lambda k: p.evaluate(f"({S}.batas['{k}']-Date.now())/1000")
+    p = await ke_frame(b); a = await sisa("bingkai"); await p.locator("[data-tambah-waktu]:visible").click(); z = await sisa("bingkai"); cek(28 < z - a <= 30, f"tambah 30 detik: {a:.0f} jadi {z:.0f}"); cek(await p.locator("[data-tambah-waktu]:visible").count() == 0, "sekali per layar: tombolnya hilang"); await potret(p, "13-sesudah-tambah")
+    await p.locator("[data-struk-pilih='pos2']").click(); await p.locator(".lihat-frame .waktu").wait_for(); cek(await p.locator("[data-tambah-waktu]").count() == 0, "membuka bingkai tidak memberi tambahan lagi"); await p.locator("[data-pakai]").click()
+    await p.get_by_role("button", name="Ambil foto").click(); await p.locator("[data-puas=ulang]").click(); cek(await p.evaluate("RPC.some(x=>x[0]==='booth_session_event'&&x[1].p_kind==='retake')"), "jepret lebih: tiap foto tetap bisa diulang")
+    for i in range(4): await p.locator("[data-puas=ya]").click(); await p.wait_for_timeout(150)
+    cek(await p.locator("[data-calon]").count() == 4, "sesudah mengulang: tetap empat jepretan"); a = await sisa("pilih"); await p.locator("[data-calon='0']").click(); await p.locator("[data-tambah-waktu]").click(); cek(await sisa("pilih") - a > 25 and await p.locator("[data-calon][aria-pressed=true]").count() == 1, "layar pilih foto: tambahan sendiri, pilihan tidak hilang"); await p.locator("[data-calon='1']").click(); await p.locator("#pilih-lanjut").click(); await p.locator("#simpan").click(); await p.locator("[data-stiker]").first.click(); a = await sisa("hias"); cek(85 < a <= 90, f"menghias 90 detik: {a:.0f}"); await p.locator("[data-tambah-waktu]").click(); cek(await sisa("hias") > a + 20 and await p.locator(".tempel").count() == 1, "layar hias: waktu bertambah, stiker tetap"); cek(not p.galat, f"tambah waktu: tanpa galat {p.galat}")
+    p = await ke_frame(b, {"tambah": False}, w=390, h=844); cek(await p.locator(".waktu").count() == 1 and await p.locator("[data-tambah-waktu]").count() == 0, "sakelar tambah waktu mati: hitungan tetap, tombol hilang")
 async def angka(b):
-    p = await ke_frame(b, {"detik_bingkai": 60, "jepret_lebih": 1, "stiker_maks": 2}); t = (await p.locator(".waktu").first.inner_text()).strip(); cek(t in ("1:00", "0:59", "0:58", "0:57"), "angka pemilik dipakai: " + t); await pakai(p, "tv2"); await jepret(p, 3); cek(await p.locator("[data-calon]").count() == 3, "lebih 1 jepretan sesuai setelan pemilik")
+    p = await ke_frame(b, {"detik_bingkai": 60, "jepret_lebih": 1, "stiker_maks": 2}); t = (await p.locator(".waktu b").first.inner_text()).strip(); cek(t in ("1:00", "0:59", "0:58", "0:57"), "angka pemilik dipakai: " + t); await pakai(p, "tv2"); await jepret(p, 3); cek(await p.locator("[data-calon]").count() == 3, "lebih 1 jepretan sesuai setelan pemilik")
 async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(channel=KANAL, args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] + ([f"--use-file-for-fake-video-capture={os.environ['KAMERA']}"] if os.environ.get("KAMERA") else []))
-        for f in (penuh, habis, dialog, mati, angka):
+        for f in (penuh, habis, dialog, mati, angka, tambah):
             if os.environ.get("BAGIAN") and f.__name__ not in os.environ["BAGIAN"]: continue
             try: await f(b)
             except Exception as e:
