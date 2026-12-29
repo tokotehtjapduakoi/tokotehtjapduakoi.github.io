@@ -157,6 +157,17 @@ def jari(b):
         g = tekan("atur", '[data-seksi="menu"]', f, lambda g: judul(g) == "menu")
         cek(g.locator('[data-nama-menu="Teh Tarik"]').count() == 1, f"{f}: daftar menu terisi sesudah jari diangkat"); g.context.close()
     g = tekan("stok", '[data-stok-seksi="belanja"]', "pos_stock_status", lambda g: g.evaluate("document.querySelector('[data-stok-seksi=\"belanja\"]').getAttribute('aria-pressed')") == "true"); g.context.close()
+    # Gambar ulang yang ditahan harus tetap jalan walau ketukannya tidak jadi: layar tidak boleh beku dengan data lama.
+    for nama, akhir in {"digeser keluar tombol": None, "sentuhan dibatalkan": "document.body.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,pointerId:1}))",
+                        "pindah aplikasi": "window.dispatchEvent(new Event('blur'))"}.items():
+        g = buka(b); g.evaluate("window.__tahan={pos_payroll:true}")
+        g.evaluate("()=>{KasirPemilik.reset();KasirPemilik.masuk('atur');KasirApp.render()}"); tunggu(g, "((window.__antre||{}).pos_payroll||[]).length>0")
+        k = g.locator('[data-seksi="menu"]').bounding_box(); g.mouse.move(k["x"] + 20, k["y"] + 20); g.mouse.down()
+        g.evaluate("()=>{window.__tahan={};window.__antre.pos_payroll.splice(0).forEach(x=>x())}"); g.wait_for_timeout(300)
+        diam = "sedang masuk" not in g.locator(".at-mlm").inner_text()
+        if akhir: g.evaluate(akhir)
+        else: g.mouse.move(2, 2); g.mouse.up()
+        g.wait_for_timeout(400); cek(diam and "1 orang sedang masuk" in g.locator(".at-mlm").inner_text(), f"{nama}: layar menyusul dengan data baru"); g.context.close()
 
 def sempit(b):
     for l, tema, pj, ks in [(320, "light", True, False), (390, "dark", False, True), (1180, "light", False, False)]:

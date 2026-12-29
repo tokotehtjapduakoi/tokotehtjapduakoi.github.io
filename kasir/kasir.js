@@ -676,7 +676,7 @@ async function lunas(){if(!bisaLunas())return;J.sibuk=true;J.pesan="";segarBayar
     if(ok)Object.assign(s,{hasil:ok.hasil,kode:ok.kode,antre:false});
     // pesanan online: nomor WA yang diisi pelanggan di /menu/ (khusus staf, hanya setelah Lunas terkirim), tidak disimpan di HP
     if(J.online&&!s.uji&&!s.antre)rpc("pos_preorder_phone",{p_id:J.online.id}).then(hp=>{
-      if(J.selesai===s&&typeof hp==="string"&&hp&&!s.wa){s.wa=hp;render()}}).catch(()=>{});
+      if(J.selesai===s&&typeof hp==="string"&&hp&&!s.wa){s.wa=hp;render(true)}}).catch(()=>{});
     else{const it=await Antrean.ambil(p.id).catch(()=>null);if(it)s.kode=it.payload.code}
     J.selesai=s;J.tahap="selesai";getar(15);ting(true);KasirCetak.arsipkan(dataStruk(s));
     {const c=KasirCetak.setelan();
@@ -686,9 +686,9 @@ async function lunas(){if(!bisaLunas())return;J.sibuk=true;J.pesan="";segarBayar
     // perkiraan tunggu: pesanan yang belum siap di antrean × ±3 menit (rata-rata kasar)
     // tiket iPadBooth dibuat server saat nota lunas memuat item booth (booth/setup.sql)
     if(!s.uji&&!s.antre&&daring())rpc("booth_tiket_nota",{p_nota:s.id}).then(t=>{
-      if(J.selesai===s&&Array.isArray(t)&&t.length){s.tiket=t.map(x=>x.code);render()}}).catch(()=>{});
+      if(J.selesai===s&&Array.isArray(t)&&t.length){s.tiket=t.map(x=>x.code);render(true)}}).catch(()=>{});
     if(!s.uji&&daring())rpc("pos_queue",{}).then(q=>{const depan=q.filter(o=>o.state!=="siap"&&o.id!==s.id).length;
-      if(J.selesai===s){s.depan=depan;s.tunggu=Math.max(2,(depan+1)*3);render()}}).catch(()=>{});
+      if(J.selesai===s){s.depan=depan;s.tunggu=Math.max(2,(depan+1)*3);render(true)}}).catch(()=>{});
     if(J.fotoUrl)URL.revokeObjectURL(J.fotoUrl);J.fotoUrl=null;J.foto=null}
   J.sibuk=false;await segarBilah();render()}
 
@@ -801,7 +801,7 @@ let AB={data:null,sibuk:false,muat:false,pesan:"",gagal:false};
 async function muatAbsen(){if(AB.muat||AB.gagal||!daring())return;AB.muat=true;await kirimAntreAbsen();const a=S.aturan||{};
   try{const[d,l,k,pg]=await Promise.all([rpc("pos_my_work",{}),rpc("pos_libur_larang",{}).catch(()=>[]),rpc("pos_absen_koreksi_list",{}).catch(()=>null),
       a.pengumuman_on?rpc("pos_pengumuman",{}).catch(()=>null):null]);
-    AB.larang=l||[];AB.kor=k;AB.pg=pg;AB.data=d;if(d.last)try{localStorage.setItem("kasir.absenAkhir."+S.user.id,d.last.kind)}catch(e){}}catch(e){AB.gagal=true}AB.muat=false;if(AB.data)render()}
+    AB.larang=l||[];AB.kor=k;AB.pg=pg;AB.data=d;if(d.last)try{localStorage.setItem("kasir.absenAkhir."+S.user.id,d.last.kind)}catch(e){}}catch(e){AB.gagal=true}AB.muat=false;if(AB.data)render(true)}
 /* Absen tanpa sinyal (Tahap 29, sakelar absen_offline): absen + foto disimpan di HP, terkirim sendiri saat ada sinyal.
    Server mengoreksi jam HP yang salah (selisih > 5 menit ditandai untuk pemilik). shortcut: foto di localStorage (maks 6 absen); IndexedDB bila perlu lebih. */
 const AQ_KEY=()=>"kasir.absenAntre."+(S.user&&S.user.id);
@@ -1132,7 +1132,7 @@ const vSerahUang=u=>`<section class="card lk" id="serah-uang">${gambarLangkah("g
 // Aplikasi dibuka ulang sesudah tutup toko: jumlah serahnya muncul lagi. Sekali per akun.
 let setoranCek=null;
 async function pulihSetoran(){if(setoranCek===S.user.id||S.tutup||!daring())return;setoranCek=S.user.id;
-  const u=await rpc("pos_setoran_saya").catch(()=>null);if(u&&u.serah&&!S.me.shift&&!S.tutup){S.tutup={handover:false,setoran:u};render()}}
+  const u=await rpc("pos_setoran_saya").catch(()=>null);if(u&&u.serah&&!S.me.shift&&!S.tutup){S.tutup={handover:false,setoran:u};render(true)}}
 function bindTanpaShift(){pulihSetoran();bindPecahan();bindCeklis();bindAbsen();
   const cs=$("cek-shift");if(cs)cs.onclick=async()=>{cs.disabled=true;try{await muatMe()}catch(e){toast(errMsg(e),"galat")}render()};
   const ml=$("mulai-jual");if(ml)ml.onclick=async()=>{B=B0();try{await muatMe()}catch(e){toast(errMsg(e),"galat")}render()};
@@ -1212,7 +1212,7 @@ function bindLangkahKas(){const kb=$("lk-kembali"),lj=$("lk-lanjut");if(kb)kb.on
 document.addEventListener("input",e=>{const k=e.target.closest(".lk"),p=k&&k.querySelector(".err");if(p){K.pesan=HS.pesan="";p.textContent=""}});
 /* Pengingat absen pulang (Tahap 29, sakelar pengingat_pulang): kru yang masih tercatat masuk saat serah terima/tutup. */
 function vPengingatPulang(){if(!aturanKu().pengingat_pulang)return "";
-  if(K.masih===undefined){K.masih=null;rpc("pos_absen_masih_masuk",{}).then(l=>{K.masih=l||[];render()},()=>{K.masih=[]})}
+  if(K.masih===undefined){K.masih=null;rpc("pos_absen_masih_masuk",{}).then(l=>{K.masih=l||[];render(true)},()=>{K.masih=[]})}
   const l=K.masih||[];if(!l.length)return "";
   return `<p class="warn" id="pengingat-pulang" role="alert">Belum absen pulang: ${l.map(x=>x.saya?"<b>kamu</b>":esc(x.name||"kru")).join(", ")}. Absen dulu sebelum pergi.</p>`}
 /* ---------- Pengeluaran kecil dari laci (kasir): foto wajib, menunggu persetujuan pemilik ---------- */
