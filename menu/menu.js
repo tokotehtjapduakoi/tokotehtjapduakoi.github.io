@@ -43,7 +43,7 @@ let TUTUP=null;
 const tglLibur=d=>/^\d{4}-\d\d-\d\d$/.test(d||"")?new Date(d+"T12:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long"}):"";
 // "Buka lagi pukul 19.30" hanya untuk hari yang sama; besok dan seterusnya mengikuti jam buka, jadi tidak dijanjikan.
 const jamLagi=t=>{const d=new Date(t||NaN),f=x=>x.toLocaleDateString("id-ID",{timeZone:"Asia/Makassar"});return isNaN(d)||f(d)!==f(new Date())?"":"pukul "+d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Makassar"})};
-function tampilTutup(){const t=$("tutup-online"),libur=TUTUP&&TUTUP.sebab==="libur"&&tglLibur(TUTUP.libur_sampai);t.hidden=!TUTUP&&QRIS!==null;if(t.hidden)return;
+function tampilTutup(){const t=$("tutup-online"),libur=TUTUP&&TUTUP.sebab==="libur"&&tglLibur(TUTUP.libur_sampai);t.hidden=!TUTUP&&QRIS!==null;document.querySelector(".alur").hidden=!t.hidden;if(t.hidden)return;
   const lagi=TUTUP&&TUTUP.sebab==="ditutup"&&jamLagi(TUTUP.buka_lagi);
   t.innerHTML=TUTUP?vSuasana(libur?`Kami libur sampai ${libur}`:TUTUP.sebab==="terakhir"?"Pesan online hari ini sudah ditutup":"Pesan online sedang tutup",
       (libur?"Menunya tetap bisa kamu lihat.":(TUTUP.pesan?esc(TUTUP.pesan)+(/[.!?…]$/.test(TUTUP.pesan)?"":".")+"<br>":"")+(lagi?`Buka lagi ${lagi}. Mau sekarang? Pesan di kasir ya.`:"Karavannya buka? Pesan di kasir ya."))+(L.length?" Pilihanmu tetap tersimpan.":""))

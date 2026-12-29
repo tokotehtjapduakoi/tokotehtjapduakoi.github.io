@@ -270,10 +270,13 @@ html.ringan .rasa .cup.loncat{animation:none}
 /* ===== Hal kecil 27 Des: tutup, sinyal putus, menu kosong/habis, menunggu dicek, ditolak ===== */
 .suasana{display:grid;grid-template-columns:92px minmax(0,1fr);gap:4px 14px;align-items:center;margin-top:18px}
 .suasana[hidden]{display:none}
+.alur[hidden]{display:none}.kepala:has(+.alur[hidden]){border-bottom:2.5px solid #1F2A25;border-radius:20px;box-shadow:4px 4px 0 #1F2A25}
 .suasana>img{width:92px;height:auto;border-radius:12px;background:var(--krem)}
 .suasana b{display:block;font:700 20px/1.25 var(--f-judul,sans-serif);color:var(--hijau);text-wrap:balance}
 .suasana p{margin:4px 0 0;text-wrap:pretty}
 .suasana .aksi{grid-column:1/-1}
+/* selama memuat, tempat menu sepanjang layar: kartu koi dan kaki halaman tidak terlempar saat menu datang */
+#menu>.g-pemuat,#menu>[data-g-pemuat]{min-height:100vh}
 #menu>.suasana{animation:suasana .35s cubic-bezier(.2,.8,.2,1)}
 @keyframes suasana{from{transform:translateY(10px)}}
 .rasa:not(:has(.var:not(.habis))) .cup{filter:grayscale(1);opacity:.6}
@@ -335,7 +338,7 @@ html.ringan #menu>.suasana,html.ringan [data-status] .tahap li::before{animation
 <script src="../kasir/config.js"></script>
 <script src="../assets/sumber.js?v=1" defer></script>
 <script src="../assets/gerak.js?v=6"></script>
-<script src="menu.js?v=22"></script>
+<script src="menu.js?v=23"></script>
 <script src="/assets/isi.js?v=1" defer></script>
 </body>
 </html>
