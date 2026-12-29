@@ -179,12 +179,12 @@ test("pemilik (aal2): tab Nota, sakelar klaim lama, staf dengan nomor HP", () =>
   await h.page.locator("#tabs").getByRole("button", { name: "Beranda" }).click();
   await h.page.getByRole("link", { name: /Booth foto/ }).waitFor();
   assert.equal(await h.page.getByRole("link", { name: /Booth foto/ }).getAttribute("href"), "../../booth/pemilik/");
-  await h.page.getByRole("link", { name: /Staf & peran admin/ }).click();
+  await h.page.getByRole("link", { name: /Karyawan & peran admin/ }).click();
   await h.page.getByLabel("Email kasir").fill("budi@uji.id");
   await h.page.getByLabel("Nama", { exact: true }).fill("Budi");
   await h.page.getByLabel(/Nomor HP/).fill("0812 5550 1234");
-  await h.page.getByRole("button", { name: "Simpan staf" }).click();
-  await h.page.getByText("Staf disimpan.").waitFor();
+  await h.page.getByRole("button", { name: "Simpan karyawan" }).click();
+  await h.page.getByText("Karyawan disimpan.").waitFor();
   assert.equal((await sql.query("select phone from kk_staff where name = 'Budi'")).rows[0].phone, "6281255501234");
   await h.context.close();
 }));

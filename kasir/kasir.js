@@ -1516,7 +1516,7 @@ async function muatBooth(){if(!S.user||!S.me||S.screen!=="jual"||!daring()||BT.j
   catch(e){const m=(e&&e.message)||"";
     // Database tanpa fungsi booth (SQL iPadBooth belum dijalankan): berhenti mengecek sampai aplikasi dibuka lagi.
     if(/Could not find the function|function [^ ]*booth_qris_list[^ ]* does not exist/i.test(m)){BT.mati=true;btAda=false}
-    BT.galat=/Khusus staf/.test(m)?"Akun ini bukan staf toko.":BT.mati?"Fitur Booth belum aktif di database. Minta pemilik menjalankan SQL iPadBooth.":errMsg(e)}
+    BT.galat=/Khusus staf/.test(m)?"Akun ini bukan akun karyawan.":BT.mati?"Fitur Booth belum aktif di database. Minta pemilik menjalankan SQL iPadBooth.":errMsg(e)}
   finally{BT.jalan=false}
   // Di layar Booth: render ulang hanya bila isi/foto berubah (gambar tidak berkedip tiap 15 detik).
   const sidik=JSON.stringify([BT.data,BT.galat,Object.values(BT.url).map(u=>u.u)]);
@@ -1717,7 +1717,7 @@ async function mulai(nama){S.device=deviceId();
       if(o){Object.assign(S,o,{screen:"jual"});aktif=Date.now();await pulihkanDraf();render();kirimAntrean();return}
       S.screen="putus";render();return}
     if(KoiMfa.sesiHabis(err)){await sesiHabis();return}
-    const m=errMsg(err);await keluar(true);galat=m==="Khusus kasir"?"Akun ini bukan staf toko. Minta pemilik menambahkan emailmu.":m;render();return}
+    const m=errMsg(err);await keluar(true);galat=m==="Khusus kasir"?"Akun ini bukan akun karyawan. Minta pemilik menambahkan emailmu.":m;render();return}
   aktif=Date.now();perluMasuk=false;if(S.screen==="jual")await pulihkanDraf();render();kirimAntrean();muatBooth()}
 // otomatis=true: dipanggil sistem (diam/gagal masuk). Keluar manual ditolak selama antrean belum kosong.
 async function keluar(otomatis){const n=await antrean();

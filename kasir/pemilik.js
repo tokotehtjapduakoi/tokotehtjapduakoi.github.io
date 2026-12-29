@@ -1213,13 +1213,13 @@ function masalahKeamanan(d){const m=[];
   if(!d.kasir_count)m.push("Belum ada akun kasir. Karyawan jangan memakai akun pemilik: ketuk Daftarkan karyawan baru, satu kode untuk satu orang.");
   if(d.owner_open_shift)m.push("Ada shift terbuka atas nama pemilik. Kalau yang berjualan karyawan, tutup shift itu dan minta dia masuk dengan akunnya sendiri.");
   if(d.owner_notas_7d>0)m.push(`${d.owner_notas_7d} nota dalam 7 hari terakhir dijual dengan akun pemilik, jadi tidak ketahuan siapa kasirnya.`);
-  for(const x of d.staff||[])if(x.role==="kasir"&&!x.phone)m.push(`${x.name||"Kasir"} belum punya nomor HP. Isi di Admin Kolam Koi → Staf, supaya dia tidak bisa mengambil kartu koi dari nota buatannya sendiri.`);
+  for(const x of d.staff||[])if(x.role==="kasir"&&!x.phone)m.push(`${x.name||"Kasir"} belum punya nomor HP. Isi di Admin Kolam Koi → Karyawan, supaya dia tidak bisa mengambil kartu koi dari nota buatannya sendiri.`);
   if(d.old_open_shift)m.push("Ada shift yang terbuka lebih dari 18 jam. Tutup dari Atur → Laci kas → Tutup paksa.");
   for(const s of d.staff||[])if(s.role==="pemilik"&&!s.mfa)m.push(`${s.name||"Pemilik"} belum memasang verifikasi 2 langkah.`);
   for(const k of d.missing||[])if(KURANG[k])m.push(KURANG[k]);
   return m}
 // Nama, nomor HP, dan pemilik lain diubah di Admin Kolam Koi (satu tempat untuk semua aplikasi).
-function vAdminKolam(){return `<section class="card"><h3>Ubah nama atau nomor HP</h3><p class="small muted">Dilakukan di Admin Kolam Koi, bagian Staf. Menambah pemilik lain juga di sana.</p>
+function vAdminKolam(){return `<section class="card"><h3>Ubah nama atau nomor HP</h3><p class="small muted">Dilakukan di Admin Kolam Koi, bagian Karyawan. Menambah pemilik lain juga di sana.</p>
   ${CFG.kolamUrl?`<a class="btn ghost" id="staf-link" href="${esc(CFG.kolamUrl)}admin/" target="_blank" rel="noopener">Buka Admin Kolam Koi</a>`:`<p class="small muted">Alamat Kolam Koi belum diatur.</p>`}</section>`}
 function vKeamanan(){const d=SF.data;if(!d)return SF.galat?`<section class="card"><p class="err" role="alert">${esc(SF.galat)}</p></section>`:"";const m=masalahKeamanan(d);
   if(!m.length)return "";
