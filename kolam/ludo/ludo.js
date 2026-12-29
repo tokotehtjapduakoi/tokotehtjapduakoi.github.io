@@ -569,15 +569,15 @@
   }
   var PANAH = '<defs><marker id="tu-pk" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="tu-pk"/></marker></defs>';
   var TUTOR = [
-    { judul: "Angka 6 membuka kandang", teks: "Tiap pemain punya 4 bidak di kandang. Bidak baru boleh keluar kalau dadu menunjukkan 6. Dapat 6, kamu melempar sekali lagi. Angka 6 yang ketiga berturut-turut hangus.",
+    { judul: "Angka 6 membuka kandang", teks: "Bidak keluar kandang kalau dadu menunjukkan 6.", rinci: ["Tiap pemain punya 4 bidak.", "Dapat 6, kamu melempar sekali lagi.", "Angka 6 yang ketiga berturut-turut hangus."],
       gambar: mini(PANAH + '<rect class="tu-kd" x="24" y="38" width="104" height="104" rx="14"/><rect class="tu-k" x="42" y="56" width="68" height="68" rx="10"/>' + koin(0, 60, 74) + koin(0, 92, 74) + koin(0, 60, 106) +
         kotak(150, 110, "tu-w0") + kotak(190, 110) + kotak(230, 110) + '<path class="tu-bt" d="' + bintang(170, 131, 12) + '"/>' + koin(0, 170, 128) + dadu6(214, 24) +
         '<path class="tu-p" d="M98 100C120 76 150 80 164 100" marker-end="url(#tu-pk)"/>') },
-    { judul: "Mendarat di lawan, lawan pulang", teks: "Kalau bidakmu berhenti di petak yang ada bidak lawan, bidak lawan pulang ke kandang. Di petak mulai dan petak berbintang, semua bidak aman.",
+    { judul: "Mendarat di lawan, lawan pulang", teks: "Berhenti di petak lawan, bidaknya pulang ke kandang.", rinci: ["Di petak mulai dan petak berbintang, semua bidak aman."],
       gambar: mini(PANAH + kotak(40, 100) + kotak(80, 100) + kotak(120, 100) + kotak(160, 100) + kotak(200, 100, "tu-aman") + kotak(240, 100) + '<path class="tu-bt" d="' + bintang(220, 121, 12) + '"/>' +
         koin(0, 60, 118) + koin(1, 180, 118) + koin(2, 220, 118) +
         '<path class="tu-p" d="M62 90C90 56 150 56 176 88" marker-end="url(#tu-pk)"/><path class="tu-p tu-p2" d="M186 92C210 60 250 40 290 30" marker-end="url(#tu-pk)"/>') },
-    { judul: "Bawa empat bidak ke rumah", teks: "Bidak berjalan satu putaran, lalu masuk lorong warnanya sendiri. Masuk rumah harus dengan angka yang pas. Yang pertama memasukkan 4 bidak, menang.",
+    { judul: "Bawa empat bidak ke rumah", teks: "Yang pertama memasukkan 4 bidak, menang.", rinci: ["Bidak berjalan satu putaran, lalu masuk lorong warnanya sendiri.", "Masuk rumah harus dengan angka yang pas."],
       gambar: mini(PANAH + kotak(30, 70) + kotak(70, 70, "tu-w0") + kotak(110, 70, "tu-w0") + kotak(150, 70, "tu-w0") + kotak(190, 70, "tu-w0") +
         '<path class="tu-k tu-w0" d="M230 50v80l50-40z"/>' + koin(0, 130, 88) +
         '<path class="tu-p" d="M134 62C170 28 230 34 248 74" marker-end="url(#tu-pk)"/><text class="tu-t" x="190" y="150" text-anchor="middle">Perlu angka 3</text>') }

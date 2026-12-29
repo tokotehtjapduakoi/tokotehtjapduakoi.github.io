@@ -262,13 +262,16 @@
   var kt = function (x, kelas, isi) { return '<g transform="translate(' + x + ' 32)"><rect class="' + kelas + '" width="78" height="116" rx="12"/>' + (isi || "") + '</g>'; };
   var ikan = function (w) { return '<path class="ti" style="fill:' + w + '" d="M39 26c13 9 15 36 5 56l9 16-14-6-14 6 9-16c-10-20-8-47 5-56z"/>'; };
   var cap = '<circle class="tc" cx="39" cy="58" r="20"/>';
+  // jejak kaki kucing = langkah, naik turun bergantian seperti orang berjalan
+  var jejak = function (n, y) { var h = ""; for (var i = 0; i < n; i++) h += '<g class="tj" transform="translate(' + (24 + i * 17) + " " + (y + (i % 2 ? 9 : -9)) + ') rotate(90)"><ellipse cy="3" rx="5" ry="4"/><circle cx="-5" cy="-3" r="2"/><circle cy="-5" r="2"/><circle cx="5" cy="-3" r="2"/></g>'; return h; };
+  var bintang = function (n, y) { var h = ""; for (var i = 0; i < 3; i++) h += '<path class="tb' + (i < n ? "" : " tb0") + '" transform="translate(' + (198 + i * 37) + " " + (y - 18) + ') scale(1.5)" d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/>'; return h; };
   var TUTOR = [
-    { judul: "Buka dua kartu", teks: "Ketuk satu kartu, lalu satu lagi. Ingat koi apa yang ada di baliknya.",
+    { judul: "Buka dua kartu", teks: "Ketuk dua kartu, ingat koi di baliknya.",
       gambar: mini(kt(30, "tk tkb", ikan("#C8302A")) + kt(121, "tk tkt", cap) + kt(212, "tk tkb", ikan("#EBC45C"))) },
-    { judul: "Sama? Pasangan itu milikmu", teks: "Dua koi yang sama langsung diambil. Kalau beda, dua-duanya ditutup lagi. Hafalkan letaknya.",
+    { judul: "Sama? Pasangan itu milikmu", teks: "Koi yang sama diambil, yang beda ditutup lagi.",
       gambar: mini(kt(30, "tk tkb tke", ikan("#C8302A")) + kt(121, "tk tkb tke", ikan("#C8302A")) + kt(212, "tk tkt", cap)) },
-    { judul: "Sedikit langkah, banyak bintang", teks: "Main sendiri dinilai dari jumlah langkah. Lawan komputer atau teman, yang paling banyak pasangannya menang.",
-      gambar: mini('<g transform="translate(64 44) scale(3.6)" class="tb">' + '<path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/>' + '</g><g transform="translate(160 44) scale(3.6)" class="tb"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/></g>') }
+    { judul: "Sedikit langkah, banyak bintang", teks: "Makin sedikit langkah, makin banyak bintang.", rinci: ["Lawan komputer atau teman, yang paling banyak pasangannya menang."],
+      gambar: mini(jejak(4, 52) + bintang(3, 52) + jejak(10, 130) + bintang(1, 130)) }
   ];
 
   /* ---------- peristiwa ---------- */

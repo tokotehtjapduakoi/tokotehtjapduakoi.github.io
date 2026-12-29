@@ -228,11 +228,11 @@
     return '<svg viewBox="0 0 320 180" aria-hidden="true">' + s + (tambahan || "") + '</svg>';
   }
   var TUTOR = [
-    { judul: "Ketuk dua kali untuk menaruh", teks: "Ketukan pertama memilih titik. Ketukan kedua di titik yang sama menaruh lampionmu. Merah jalan duluan, lalu bergantian satu-satu.",
+    { judul: "Ketuk dua kali untuk menaruh", teks: "Ketuk satu titik, lalu ketuk lagi untuk menaruh.", rinci: ["Merah jalan duluan, lalu bergantian satu-satu."],
       gambar: mini([[1, 1, 1], [2, 2, 2], [3, 1, 1, 1]], '<circle class="tu-pilih" cx="183" cy="67" r="21"/>') },
-    { judul: "Lima sejajar, menang", teks: "Susun lima lampion berurutan tanpa terputus: mendatar, tegak, atau miring. Lebih dari lima juga menang.",
+    { judul: "Lima sejajar, menang", teks: "Susun lima lampion tanpa terputus.", rinci: ["Boleh mendatar, tegak, atau miring.", "Lebih dari lima juga menang."],
       gambar: mini([[0, 1, 1], [1, 1, 1], [2, 1, 1], [3, 1, 1], [4, 1, 1], [1, 2, 2], [3, 2, 2], [2, 0, 2], [4, 3, 2]], '<path class="tu-garis" d="M30 67h214"/>') },
-    { judul: "Potong barisan lawan", teks: "Kalau lawan sudah punya tiga atau empat sejajar, taruh lampionmu di ujungnya. Papan penuh tanpa lima sejajar berarti seri.",
+    { judul: "Potong barisan lawan", teks: "Lawan sudah tiga atau empat sejajar? Tutup ujungnya.", rinci: ["Papan penuh tanpa lima sejajar berarti seri."],
       gambar: mini([[1, 1, 2], [2, 1, 2], [3, 1, 2], [4, 1, 1], [2, 2, 1], [0, 1, 1, 1]], '<circle class="tu-pilih" cx="45" cy="67" r="21"/>') }
   ];
 

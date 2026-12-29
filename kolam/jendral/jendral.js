@@ -482,15 +482,15 @@
   var gbr = function (isi) { return '<svg viewBox="0 0 320 180" aria-hidden="true">' + isi + "</svg>"; }, panahT = function (x, y) { return '<path class="tu-panah" d="M' + x + " " + y + 'h26m-9-8l9 8-9 8"/>'; };
   var DAUN = I.GAMBAR.indexOf(I.CONFIG.daun);
   var TUTOR = [
-    { judul: "Adu tinggi, gambar sama", teks: "Pemegang 3 daun (kartu pertama di gambar) membuka. Giliran memutar ke kanan, dan tiap orang mengeluarkan satu kartu bergambar sama yang lebih tinggi. 3 paling kecil, 2 paling besar.",
+    { judul: "Adu tinggi, gambar sama", teks: "Keluarkan kartu bergambar sama yang lebih tinggi.", rinci: ["Pemegang 3 daun membuka, lalu giliran memutar ke kanan.", "3 paling kecil, 2 paling besar."],
       gambar: gbr(mini(34, 57, DAUN, 0) + panahT(86, 90) + mini(136, 57, DAUN, 2) + panahT(188, 90) + mini(238, 57, DAUN, 7)) },
-    { judul: "Tidak punya? Lewat", teks: "Sekali lewat, kamu menunggu sampai putaran itu habis. Kalau semua yang lain lewat, pemilik kartu tertinggi menang putaran dan bebas memulai yang baru.",
+    { judul: "Tidak punya? Lewat", teks: "Sekali lewat, tunggu sampai putaran itu habis.", rinci: ["Kalau semua yang lain lewat, pemilik kartu tertinggi menang putaran dan bebas memulai yang baru."],
       gambar: gbr(mini(137, 57, DAUN, 10) + '<text class="tu-kata" x="68" y="96">Lewat</text><text class="tu-kata" x="252" y="96">Lewat</text><text class="tu-kata" x="160" y="36">Lewat</text><circle class="tu-pilih" cx="160" cy="90" r="46"/>') },
-    { judul: "Tiga sama dan gandeng", teks: "Pemenang putaran boleh memulai dengan tiga kartu sama, atau gandeng: tiga sama membawa sepasang yang lebih kecil. Khusus 333 boleh membawa pasangan apa saja. Yang dibandingkan tiga samanya.",
+    { judul: "Tiga sama dan gandeng", teks: "Pemenang putaran boleh memulai dengan tiga kartu sama.", rinci: ["Gandeng: tiga sama membawa sepasang yang lebih kecil.", "Khusus 333 boleh membawa pasangan apa saja.", "Yang dibandingkan tiga samanya."],
       gambar: gbr(deret(88, 14, [[0, 4], [1, 4], [2, 4]]) + deret(48, 98, [[0, 5], [1, 5], [2, 5]]) + deret(180, 98, [[1, 1], [3, 1]])) },
-    { judul: "Urut", teks: I.CONFIG.urutSamaGambar ? "Minimal 3 angka berurutan dan gambarnya sama semua. Lawannya urut yang lebih tinggi, sama panjang, dan gambarnya sama." : "Minimal 3 angka berurutan dan gambarnya sama semua. Lawannya urut yang lebih tinggi, jumlah kartunya sama atau lebih. Gambarnya boleh lain.",
+    { judul: "Urut", teks: "Minimal 3 angka berurutan, gambarnya sama semua.", rinci: I.CONFIG.urutSamaGambar ? ["Lawannya urut yang lebih tinggi, sama panjang, dan gambarnya sama."] : ["Lawannya urut yang lebih tinggi, jumlah kartunya sama atau lebih.", "Gambarnya boleh lain."],
       gambar: gbr(deret(62, 57, [[1, 3], [1, 4], [1, 5], [1, 6], [1, 7]], 38)) },
-    { judul: "Nembak 2, lalu jadi Jendral", teks: "Kartu 2 bisa ditinggikan 2 lain: daun, wajik, hati, lalu sekop. Kalau sudah tidak ada yang meninggikan, pemegang empat kartu sama boleh nembak: permainan langsung selesai, dia yang menang, dan pemilik 2 terakhir paling bawah.",
+    { judul: "Nembak 2, lalu jadi Jendral", teks: "Empat kartu sama menembak kartu 2, langsung menang.", rinci: ["Kartu 2 bisa ditinggikan 2 lain: daun, wajik, hati, lalu sekop.", "Menembak hanya boleh kalau sudah tidak ada yang meninggikan.", "Permainan langsung selesai, dan pemilik 2 terakhir paling bawah."],
       gambar: gbr(mini(238, 57, 1, 12) + deret(26, 57, [[0, 2], [1, 2], [2, 2], [3, 2]], 32) + panahT(190, 90)) }
   ];
 

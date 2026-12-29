@@ -394,24 +394,24 @@
 
   /* ---------- tutorial (gambar tetap dari kode) ---------- */
   // potongan papan 5 x 3 petak; bidak = [baris, kolom, pemain, raja], panah = [baris, kolom, baris, kolom]
-  function mini(bidak, panah) {
+  function mini(bidak, panah, hiasan) {
     var s = "", X = function (c) { return 10 + c * 60; }, Y = function (r) { return r * 60; }, r, c;
     for (r = 0; r < 3; r++) for (c = 0; c < 5; c++) s += '<rect class="' + ((r + c) & 1 ? "tu-gelap" : "tu-terang") + '" x="' + X(c) + '" y="' + Y(r) + '" width="60" height="60"/>';
     panah.forEach(function (p) {
       s += '<path class="tu-panah" d="M' + (X(p[1]) + 30) + " " + (Y(p[0]) + 30) + "L" + (X(p[3]) + 30) + " " + (Y(p[2]) + 30) + '"/><circle class="tu-tuju" cx="' + (X(p[3]) + 30) + '" cy="' + (Y(p[2]) + 30) + '" r="9"/>';
     });
     bidak.forEach(function (b) { s += '<g class="dm-w' + b[2] + (b[3] ? " dm-raja" : "") + '" transform="translate(' + (X(b[1]) + 4) + " " + (Y(b[0]) + 3) + ') scale(1.3)">' + BIDAK_ISI + '</g>'; });
-    return '<svg viewBox="0 0 320 180" aria-hidden="true">' + s + '</svg>';
+    return '<svg viewBox="0 0 320 180" aria-hidden="true">' + s + (hiasan || "") + '</svg>';
   }
   var TUTOR = [
-    { judul: "Jalan serong, maju satu petak", teks: "Tiap pemain punya 12 bidak di petak gelap. Bergantian, ketuk satu bidakmu lalu ketuk petak tujuan yang bertitik. Bidak hanya boleh maju serong satu petak.",
+    { judul: "Jalan serong, maju satu petak", teks: "Ketuk satu bidakmu, lalu ketuk petak bertitik.", rinci: ["Tiap pemain punya 12 bidak di petak gelap, jalannya bergantian.", "Bidak hanya boleh maju serong satu petak."],
       gambar: mini([[2, 1, 1], [0, 3, 2]], [[2, 1, 1, 0], [2, 1, 1, 2]]) },
-    { judul: "Makan itu wajib", teks: "Lompati bidak lawan yang ada tepat di depanmu ke petak kosong di belakangnya, bidak itu keluar dari papan. Kalau bisa makan, kamu harus makan. Kalau sesudahnya bidak yang sama masih bisa makan, lanjutkan dengan bidak itu.",
+    { judul: "Makan itu wajib", teks: "Lompati bidak lawan ke petak kosong di belakangnya.", rinci: ["Kalau bisa makan, kamu harus makan.", "Kalau bidak yang sama masih bisa makan, lanjutkan dengan bidak itu.", "Bidak yang dilompati keluar dari papan."],
       gambar: mini([[2, 1, 1], [1, 2, 2]], [[2, 1, 0, 3]]) },
-    { judul: "Sampai ujung jadi Raja", teks: "Bidak yang sampai di baris paling ujung menjadi Raja dan diberi mahkota. Raja boleh jalan dan makan ke depan maupun mundur, tetap satu petak.",
+    { judul: "Sampai ujung jadi Raja", teks: "Raja boleh jalan dan makan maju maupun mundur.", rinci: ["Bidak yang sampai di baris paling ujung diberi mahkota.", "Raja tetap jalan satu petak."],
       gambar: mini([[1, 2, 1, 1], [0, 1, 2]], [[1, 2, 2, 1], [1, 2, 2, 3], [1, 2, 0, 3]]) },
-    { judul: "Menang, kalah, seri", teks: "Kamu menang kalau bidak lawan habis atau tidak ada lagi yang bisa jalan. Permainan seri kalau 40 langkah berturut-turut tidak ada yang makan dan tidak ada bidak biasa yang maju.",
-      gambar: mini([[1, 2, 1, 1], [2, 1, 1], [1, 4, 1]], []) }
+    { judul: "Menang, kalah, seri", teks: "Kamu menang kalau bidak lawan habis atau macet.", rinci: ["Macet berarti tidak ada bidaknya yang bisa jalan.", "Seri kalau 40 langkah berturut-turut tidak ada yang makan dan tidak ada bidak biasa yang maju."],
+      gambar: mini([[0, 1, 1, 1], [1, 0, 1], [2, 1, 1]], [], [[138, 124], [142, 108], [137, 92]].map(function (p) { return '<g class="dm-w2" transform="translate(' + p + ') scale(1.3)">' + BIDAK_ISI + "</g>"; }).join("") + '<image href="../../assets/adegan/kucing-duduk.svg" x="186" y="34" width="132" height="146"/>') }
   ];
 
   /* ---------- peristiwa ---------- */

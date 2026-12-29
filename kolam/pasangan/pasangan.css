@@ -82,6 +82,8 @@
 .gm-tutor-gambar .tc{fill:none;stroke:var(--emas);stroke-width:3}
 .gm-tutor-gambar .ti{stroke:var(--line);stroke-width:2;stroke-linejoin:round}
 .gm-tutor-gambar .tb{fill:var(--emas);stroke:var(--line);stroke-width:.9;stroke-linejoin:round}
+.gm-tutor-gambar .tb0{fill:none;stroke:var(--ink);opacity:.45}
+.gm-tutor-gambar .tj{fill:var(--ink)}
 
 /* HP diputar: papan 24 kartu jadi 6 kolom, kepala dan papan muat tanpa banyak gulir */
 @media (orientation:landscape) and (max-height:520px),(orientation:landscape) and (min-width:900px) and (min-height:521px){
