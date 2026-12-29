@@ -85,6 +85,7 @@ Kasir otomatis keluar kalau 30 menit tidak dipakai. Keluar ditolak selama masih 
 4. Ketuk **Catat**, lalu ketuk sekali lagi untuk yakin. Layar menampilkan uang yang seharusnya ada di laci sesudahnya. Ambil kas tidak bisa lebih besar dari uang yang seharusnya ada.
 - Bisa dicatat saat toko buka (shift kasir siapa pun) atau **setelah tutup toko** sebelum toko dibuka lagi. Kalau dicatat setelah tutup, modal awal besok = hitungan tutup toko − ambil + tambah, jadi tidak muncul peringatan modal awal yang salah.
 - Tidak bisa dicatat saat laci sedang diserahterimakan antar kasir (tunggu sampai diterima).
+- **Uang yang ditinggal di laci:** isi jumlahnya di **Atur → Laci kas**. Sesudah tutup toko, layar kru menulis berapa yang ditinggal dan berapa yang diserahkan ke kamu. Buka tab **Setujui**, cocokkan uangnya, ketuk **Sudah kuterima** dua kali. Itu langsung tercatat sebagai ambil kas, tanpa foto lagi. Yang diterima kurang: ketik jumlah aslinya, bedanya hanya kamu yang lihat. Kosongkan isiannya untuk mematikan.
 - Kasir tidak melihat jumlahnya; di tab **Kas** kasir hanya melihat tulisan "Pemilik mencatat ambil/tambah kas hari ini". Hitungan laci kasir tetap tanpa contekan.
 - Semua catatan muncul di **Laporan** (Harian: bagian **Ambil / tambah kas** dan baris shift; Rentang: bagian **Catatan**).
 

@@ -13,7 +13,7 @@ test("pemilik mencatat gaji sebulan lalu menandai dibayar", { timeout: 120000 },
     await buka(); await masuk(page, "pemilik@uji.id");
     await page.locator("#tab").getByRole("button", { name: "Atur", exact: true }).click();
     await page.locator('[data-seksi="gaji"]').click();
-    await page.getByText("Belum ada kru untuk bulan ini").waitFor();
+    await page.getByText("Belum ada kru bulan ini").waitFor();
     for (const [n, nama] of ["Contoh Andi", "Contoh Bela"].entries()) {
       if (n) await page.locator("#gaji-tambah summary").first().click();
       await page.locator("#go-nama-baru").fill(nama);

@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from db import SqlError
+from db import AKAR, SqlError
 from test_pos_shift import Laci, ditolak
 
 LAYAN = {"role": "service_role"}
@@ -148,3 +148,11 @@ def test_isi_harian_dan_bulanan(db, laci):
     assert x["omzet"] == 20000 and x["kontrol"]["tanda"] == 0 and isinstance(x["belanja"], list)
     y = json.loads(db.sql("select keu__laporan_isi('bulanan', date_trunc('month', pos__hari(now()))::date)")[0][0])
     assert y["omzet"] == 20000 and y["tutup"] is None and y["belanja"] == []
+
+
+def test_pasang_ulang_dan_batal_bersih(db):
+    baca_file = lambda n: (AKAR / "kolam" / n).read_text(encoding="utf-8")
+    db._psql(db.nama, baca_file("kontrol-uang.sql"))   # aman diulang
+    db._psql(db.nama, baca_file("batal-kontrol-uang.sql"))
+    assert db.sql("select (select count(*) from pg_proc where proname ~ '^keu_(_)?(kontrol|laporan)'), "
+                  "(select count(*) from pg_class where relname ~ '^keu_laporan')") == [("0", "0")]
