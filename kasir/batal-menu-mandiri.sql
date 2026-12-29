@@ -101,7 +101,7 @@ language sql stable security definer set search_path = public as $$
    where i.active and i.category is distinct from 'Hadiah' and exists (select 1 from pos_variants x where x.item_id = i.id and x.active)
 $$;
 drop function if exists public.pos_online_tutup_set(boolean, timestamptz, text), public.pos_habis_set(bigint, boolean), public.pos_habis_kini(), public.pos_sakelar_set(text, boolean), public.pos_sakelar(),
-  public.pos_menu_tambah(jsonb), public.pos_menu_ukuran(jsonb), public.pos_menu_urut(bigint[]), public.pos_menu_riwayat(bigint), public.pos_menu_kembalikan(bigint),
+  public.pos_menu_tambah(jsonb), public.pos_menu_ukuran(jsonb), public.pos_menu_urut(bigint[]), public.pos_menu_riwayat(bigint), public.pos_menu_kembalikan(bigint), public.pos__menu_ubahan(pos_audit),
   public.pos__online_ditutup(), public.pos__habis_kini(), public.pos__antrean_cetak_cek(), public.pos__kategori_rapi(text), public.pos__menu_cek_lama(jsonb, jsonb);
 delete from public.kk_program where key in ('antrean_minuman', 'antrean_cetak');
 drop policy if exists menu_foto_unggah on storage.objects;

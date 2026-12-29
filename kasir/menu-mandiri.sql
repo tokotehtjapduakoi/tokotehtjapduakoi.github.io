@@ -285,36 +285,51 @@ begin
 end $$;
 
 -- Riwayat satu menu (nama, kategori, deskripsi, foto, harga, tampil) dan kembalikan ke isi sebelum perubahan itu.
+-- Bentuk sama dengan riwayat Isi Website dan Cek Barang: [{id, pada, oleh, dikembalikan_dari, perubahan:[{kunci, nama, sebelum, sesudah, sekarang}]}].
+-- Baris "tambah" dibatalkan dengan menyembunyikan, jadi yang ditampilkan hanya kolom active.
+create or replace function public.pos__menu_ubahan(a pos_audit) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_agg(jsonb_build_object('kunci', d.k, 'nama', d.nama || case when a.tbl = 'pos_variants' then ' ' || (a.new->>'name') else '' end,
+      'sebelum', case when a.action = 'tambah' then 'false'::jsonb else a.old->d.k end, 'sesudah', a.new->d.k, 'sekarang', n.kini->d.k) order by d.urut)
+    from (select case when a.tbl = 'pos_items' then (select to_jsonb(x) from pos_items x where x.id::text = a.row_id)
+                      else (select to_jsonb(x) from pos_variants x where x.id::text = a.row_id) end as kini) n,
+      (values (1, 'pos_items', 'name', 'Nama'), (2, 'pos_items', 'category', 'Kategori'), (3, 'pos_items', 'description', 'Keterangan'), (4, 'pos_items', 'foto', 'Foto'),
+        (5, 'pos_items', 'has_options', 'Pilihan pesanan'), (6, 'pos_items', 'active', 'Tampil di menu'),
+        (7, 'pos_variants', 'name', 'Nama ukuran'), (8, 'pos_variants', 'price', 'Harga'), (9, 'pos_variants', 'active', 'Dijual')) d(urut, tbl, k, nama)
+   where d.tbl = a.tbl and n.kini is not null
+     and case when a.action = 'tambah' then d.k = 'active' and (a.new->>'active')::boolean else a.action = 'ubah' and a.old ? d.k and a.old->d.k is distinct from a.new->d.k end
+$$;
 create or replace function public.pos_menu_riwayat(p_item bigint) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 begin
-  if not coalesce(kk_owner_mfa(), false) then raise exception 'Khusus pemilik'; end if;
-  return coalesce((select jsonb_agg(jsonb_build_object('id', y.id, 'at', y.at, 'ukuran', y.ukuran, 'ubah', y.ubah) order by y.id desc) from (
-    select a.id, a.at, case when a.tbl = 'pos_variants' then a.new->>'name' end as ukuran, d.ubah
-      from pos_audit a cross join lateral (
-        select jsonb_agg(jsonb_build_object('kolom', k, 'lama', a.old->k, 'baru', a.new->k)) as ubah
-          from unnest(case when a.tbl = 'pos_items' then array['name','category','description','foto','has_options','active'] else array['name','price','active'] end) k
-         where a.old ? k and a.old->k is distinct from a.new->k) d
-     where a.action = 'ubah' and d.ubah is not null
-       and ((a.tbl = 'pos_items' and a.row_id = p_item::text)
-         or (a.tbl = 'pos_variants' and a.row_id in (select id::text from pos_variants where item_id = p_item)))
-     order by a.id desc limit 15) y), '[]'::jsonb);
+  if not coalesce(kk__pemilik_mfa(), false) then raise exception 'Khusus pemilik'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', y.id, 'pada', y.at, 'oleh', st.name, 'tambah', y.action = 'tambah',
+      'dikembalikan_dari', (y.new->>'dikembalikan_dari')::bigint, 'perubahan', y.ubahan) order by y.id desc)
+    from (select a.*, u.ubahan from pos_audit a cross join lateral (select pos__menu_ubahan(a) as ubahan) u
+       where u.ubahan is not null
+         and ((a.tbl = 'pos_items' and a.row_id = p_item::text)
+           or (a.tbl = 'pos_variants' and a.row_id in (select id::text from pos_variants where item_id = p_item)
+             -- ukuran yang lahir bersama menunya sudah terwakili baris "menu ditambahkan"
+             and not (a.action = 'tambah' and exists (select 1 from pos_audit i where i.tbl = 'pos_items' and i.row_id = p_item::text and i.action = 'tambah' and i.at = a.at))))
+       order by a.id desc limit 15) y
+    left join kk_staff st on st.user_id = y.by_user), '[]'::jsonb);
 end $$;
-
-create or replace function public.pos_menu_kembalikan(p_audit bigint) returns void
+create or replace function public.pos_menu_kembalikan(p_audit bigint) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare a pos_audit; v jsonb;
+declare a pos_audit; v jsonb; v_baru bigint;
 begin
-  if not coalesce(kk_owner_mfa(), false) then raise exception 'Khusus pemilik'; end if;
-  select * into a from pos_audit where id = p_audit and action = 'ubah' and tbl in ('pos_items', 'pos_variants');
+  if not coalesce(kk__pemilik_mfa(), false) then raise exception 'Khusus pemilik'; end if;
+  perform pg_advisory_xact_lock(hashtext('pos_menu_kembalikan')); -- dua ketukan bersamaan: yang kedua melihat hasil yang pertama
+  select * into a from pos_audit where id = p_audit and action in ('ubah', 'tambah') and tbl in ('pos_items', 'pos_variants');
   if a.id is null then raise exception 'Riwayat itu tidak ada'; end if;
   -- hanya kolom yang berubah saat itu yang dikembalikan; perubahan lain sesudahnya tidak ikut hilang
-  select jsonb_object_agg(k, a.old->k) into v
-    from unnest(case when a.tbl = 'pos_items' then array['name','category','description','foto','has_options','active'] else array['name','price','active'] end) k
-   where a.old ? k and a.old->k is distinct from a.new->k;
-  if v is null then raise exception 'Tidak ada yang perlu dikembalikan'; end if;
+  select jsonb_object_agg(u->>'kunci', u->'sebelum') into v from jsonb_array_elements(pos__menu_ubahan(a)) u where u->'sebelum' is distinct from u->'sekarang';
+  if v is null then return jsonb_build_object('baru', false); end if;
   v := v || jsonb_build_object('id', a.row_id);
   if a.tbl = 'pos_items' then perform pos_item_save(v); else perform pos_variant_save(v); end if;
+  select max(id) into v_baru from pos_audit where tbl = a.tbl and row_id = a.row_id and action = 'ubah' and id > a.id;
+  update pos_audit set new = new || jsonb_build_object('dikembalikan_dari', a.id) where id = v_baru;
+  return jsonb_build_object('baru', true, 'id', v_baru);
 end $$;
 
 create or replace function public.pos_catalog_all() returns jsonb
@@ -355,6 +370,7 @@ revoke execute on function public.pos__online_ditutup(), public.pos__habis_kini(
   public.pos__sold_out(), public.pos__pesan_jam_cek() from public, anon, authenticated;
 revoke execute on function public.pos_online_tutup_set(boolean, timestamptz, text), public.pos_habis_kini(), public.pos_habis_set(bigint, boolean), public.pos_sakelar(),
   public.pos_sakelar_set(text, boolean), public.pos_menu_tambah(jsonb), public.pos_menu_ukuran(jsonb), public.pos_menu_urut(bigint[]), public.pos_menu_riwayat(bigint), public.pos_menu_kembalikan(bigint) from public, anon;
+revoke execute on function public.pos__menu_ubahan(pos_audit) from public, anon, authenticated;
 grant execute on function public.pos_online_tutup_set(boolean, timestamptz, text), public.pos_habis_kini(), public.pos_habis_set(bigint, boolean), public.pos_sakelar(),
   public.pos_sakelar_set(text, boolean), public.pos_menu_tambah(jsonb), public.pos_menu_ukuran(jsonb), public.pos_menu_urut(bigint[]), public.pos_menu_riwayat(bigint), public.pos_menu_kembalikan(bigint) to authenticated;
 commit;

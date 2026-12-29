@@ -110,9 +110,15 @@ test("riwayat dan kembalikan: hanya kolom yang dipilih, perubahan sesudahnya tet
   const a = Number(await tambah({ foto: FOTO }));
   await simpan({ id: a, foto: FOTO2 }); await simpan({ id: a, name: "Kopi Baru" });
   const v = Number(await isi("select id from pos_variants order by id")); await jadi(P, "select pos_variant_save($1) x", [JSON.stringify({ id: v, price: 9000 })]);
-  const r = await jadi(P, "select pos_menu_riwayat($1) x", [a]); assert.deepEqual(r.map((x) => x.ubah[0].kolom), ["price", "name", "foto"]); assert.equal(r[0].ukuran, "SIZE M");
-  await jadi(P, "select pos_menu_kembalikan($1) x", [r[2].id]); let m = (await menu())[0]; assert.deepEqual([m.name, m.foto], ["Kopi Baru", FOTO]);
-  await jadi(P, "select pos_menu_kembalikan($1) x", [r[0].id]); m = (await menu())[0]; assert.equal(m.variants[0].price, 1000);
+  const riwayat = () => jadi(P, "select pos_menu_riwayat($1) x", [a]), kembali = (id) => jadi(P, "select pos_menu_kembalikan($1) x", [id]);
+  const r = await riwayat(); assert.deepEqual(r.map((x) => x.perubahan[0].nama), ["Harga SIZE M", "Nama", "Foto", "Tampil di menu"]);
+  assert.deepEqual(r[0].perubahan, [{ kunci: "price", nama: "Harga SIZE M", sebelum: 1000, sesudah: 9000, sekarang: 9000 }]); assert.equal(r[0].oleh, "pemilik@uji.id"); assert.equal(r[3].tambah, true);
+  assert.equal((await kembali(r[2].id)).baru, true); let m = (await menu())[0]; assert.deepEqual([m.name, m.foto], ["Kopi Baru", FOTO]);
+  await kembali(r[0].id); m = (await menu())[0]; assert.equal(m.variants[0].price, 1000);
+  // ketukan kedua tidak membuat baris; baris baru menunjuk asalnya
+  assert.deepEqual(await kembali(r[0].id), { baru: false }); const r2 = await riwayat(); assert.equal(r2.length, 6); assert.equal(r2[0].dikembalikan_dari, r[0].id); assert.equal(r2.find((x) => x.id === r[0].id).perubahan[0].sekarang, 1000);
+  // batal tambah menu = sembunyi, bukan hapus
+  await kembali(r[3].id); assert.equal(await isi("select active from pos_items where id = $1", [a]), false); assert.equal(Number(await isi("select count(*) from pos_items where id = $1", [a])), 1); await simpan({ id: a, active: true });
   await tolak(jadi(P, "select pos_menu_kembalikan(999999) x"), /tidak ada/);
   await simpan({ id: a, foto: null }); assert.equal((await menu())[0].foto, null); // hapus foto = gambar bawaan
 });

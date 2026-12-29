@@ -46,7 +46,6 @@ function saring(){let ada=false;document.querySelectorAll("[data-kat]").forEach(
 // Harga berubah lebih dari 30% ditanya dulu: 28000 salah ketik jadi 2800 tidak langsung dipakai jualan.
 const hargaJauh=(lama,baru)=>lama>0&&Math.abs(baru-lama)>lama*.3;
 const tanyaHarga=v=>{const y=G().yakin;return y&&y.harga===String(v.id)?y:null};
-const NAMA_KOLOM={name:"Nama",category:"Kategori",description:"Keterangan",foto:"Foto",has_options:"Pilihan pesanan",active:"Dijual",price:"Harga"};
 const teksNilai=(k,v)=>k==="price"?rp(v):k==="foto"?v?"foto":"gambar bawaan":typeof v==="boolean"?v?"ya":"tidak":v||"kosong";
 function vUkuran(i,v){const y=tanyaHarga(v),n=`${esc(i.name)} ${esc(v.name)}`,kunci=sistem(i);
   return `<section class="mn-uk"><div class="mn-dua"><label for="un-${esc(v.id)}">Ukuran<input id="un-${esc(v.id)}" maxlength="40" autocomplete="off" value="${esc(v.name)}"${kunci?" disabled":""}></label>
@@ -54,8 +53,13 @@ function vUkuran(i,v){const y=tanyaHarga(v),n=`${esc(i.name)} ${esc(v.name)}`,ku
     ${y?`<div class="tebak" id="tanya-harga" role="alert"><p>${n}: ganti dari <b>${rp(v.price)}</b> jadi <b>${rp(y.baru)}</b>?</p><div class="cepat"><button type="button" data-ganti-harga="ya">Ya, ganti</button><button type="button" data-ganti-harga="tidak">Tidak jadi</button></div></div>`
       :`<button type="button" class="btn sm" data-harga="${esc(v.id)}" aria-label="Simpan harga ${n}">Simpan ${esc(v.name)}</button>`}
     ${v.active?saklar(`data-habis="${esc(v.id)}" aria-label="Habis hari ini ${n}"`,v.habis,"Habis hari ini","Besok ada lagi sendiri"):""}${saklar(`data-var="${esc(v.id)}" aria-label="Dijual ${n}"`,v.active,"Dijual")}</section>`}
+// Sama dengan riwayat di Isi Website dan Cek Barang: satu baris = satu perubahan, hanya baris itu yang dibatalkan.
+function vBaris(r){const beda=r.perubahan.filter(u=>JSON.stringify(u.sekarang)!==JSON.stringify(u.sebelum)),t=u=>[u.sebelum,u.sesudah,u.sekarang].map(v=>esc(teksNilai(u.kunci,v)));
+  return `<div class="mn-rw"><span><small>${[esc(A.waktuHP(r.pada)),r.oleh?esc(r.oleh):"",r.dikembalikan_dari?"dikembalikan":""].filter(Boolean).join(" · ")}</small>${r.tambah?`<b>${r.perubahan[0].nama==="Tampil di menu"?"Menu ditambahkan":"Ukuran ditambahkan"}</b>`:r.perubahan.map(u=>`<b>${esc(u.nama)}</b> ${t(u)[0]} → ${t(u)[1]}`).join("<br>")}
+    ${r.tambah?"":beda.filter(u=>JSON.stringify(u.sekarang)!==JSON.stringify(u.sesudah)).map(u=>`<small>${esc(u.nama)} sekarang ${t(u)[2]}, jadi ${t(u)[0]}</small>`).join("")}</span>
+    ${beda.length?`<button type="button" class="btn sm ghost" data-kembali="${esc(r.id)}">${r.tambah?"Sembunyikan":"Kembalikan"}</button>`:`<small>${r.tambah?"Sudah disembunyikan":"Isinya sudah kembali"}</small>`}</div>`}
 function vRiwayat(i){const d=RW.id===i.id?RW.data:null;
-  return `<section class="card" id="mn-riwayat"><h3>Kembalikan yang lama</h3>${!d?`<button type="button" class="btn ghost" id="rw-muat">Lihat perubahan terakhir</button>`:d.length?d.map(r=>`<div class="mn-rw"><span><small>${esc(A.waktuHP(r.at))}${r.ukuran?` · ${esc(r.ukuran)}`:""}</small>${r.ubah.map(u=>`<b>${esc(NAMA_KOLOM[u.kolom]||u.kolom)}</b> ${esc(teksNilai(u.kolom,u.lama))} → ${esc(teksNilai(u.kolom,u.baru))}`).join("<br>")}</span><button type="button" class="btn sm ghost" data-kembali="${esc(r.id)}">Kembalikan</button></div>`).join(""):`<p class="muted">Belum pernah diubah.</p>`}</section>`}
+  return `<section class="card" id="mn-riwayat"><h3>Kembalikan yang lama</h3>${!d?`<button type="button" class="btn ghost" id="rw-muat">Lihat perubahan terakhir</button>`:d.length?d.map(vBaris).join(""):`<p class="muted">Belum pernah diubah.</p>`}</section>`}
 function vSatu(){const i=item();if(!i)return `<section class="card"><p>Menu ini sudah tidak ada.</p></section>`;const kunci=sistem(i);
   return `<section class="card mn-atas">${gambar(i)}<div><button type="button" class="btn" id="ft-ganti">${i.foto?"Ganti foto":"Pasang foto"}</button>${i.foto?`<button type="button" class="btn ghost" id="ft-lepas">Pakai gambar bawaan</button>`:""}</div></section>
   <section class="card">${saklar(`data-item="${esc(i.id)}" aria-label="Tampilkan ${esc(i.name)}"`,i.active,"Tampil di menu","Mati = disembunyikan, tidak dihapus")}
@@ -125,7 +129,7 @@ const vQr=()=>{const u=new URL("../menu/",location.href).href;return `<section c
 /* ---------- Sakelar antrean dan tutup pesanan online ---------- */
 let SK=null,skMuat=false,skGalat="",TITIK=null;
 async function muatSakelar(){if(skMuat)return;skMuat=true;skGalat="";
-  try{SK=await A.rpc("pos_sakelar",{})}catch(e){skGalat=A.errMsg(e)}
+  try{const r=await A.rpc("pos_sakelar",{});if(!r||!r.antrean||!r.online)throw new Error("Status sakelar belum terbaca.");SK=r}catch(e){skGalat=A.errMsg(e)}
   if(G().sec==="antrean")try{TITIK=await A.rpc("antre_daftar",{})}catch(e){TITIK=null} // antre foto belum terpasang = barisnya tidak tampil
   skMuat=false;A.render(true)}
 const belum=()=>{if(!SK&&!skGalat)setTimeout(muatSakelar,0);return skGalat?`<section class="card"><p class="err" role="alert">${esc(skGalat)}</p><button type="button" class="btn ghost" id="sk-ulang">Coba lagi</button></section>`:SK?"":A.kerangka(2)};
