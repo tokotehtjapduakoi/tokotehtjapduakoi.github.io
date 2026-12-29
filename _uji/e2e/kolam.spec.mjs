@@ -50,6 +50,13 @@ test("klaim dari link WA", () => lingkungan(async ({ server, browser, sql }) => 
   assert.equal((await sql.query("select count(*)::int n from kk_pulls")).rows[0].n, 2);
   assert.doesNotMatch(h.page.url(), /kode/);
   assert.equal(await h.page.evaluate(() => localStorage.getItem("kolamkoi-kode")), null);
+  // sesudah semua kartu dibuka: jalan kembali ke nota yang sama (ulasan dan kartu Story ada di sana)
+  for (let i = 0; i < 2; i++) {
+    const kartu = h.page.getByRole("dialog", { name: "Hasil tarikan" });
+    await kartu.locator(".flip").click();
+    await kartu.getByRole("button", { name: i ? "Selesai" : "Tarik berikutnya", exact: true }).click();
+  }
+  assert.equal(await h.page.getByRole("link", { name: "Kembali ke notamu" }).getAttribute("href"), `../nota/?kode=${KODE}`);
   await h.context.close();
 }));
 
