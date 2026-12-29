@@ -60,7 +60,7 @@ const V={
     if(m.tahap==="belum")return kepala()+`<section class="card"><h2>Verifikasi 2 langkah</h2><p class="muted">Menu pemilik wajib verifikasi 2 langkah (sama seperti Kasir).</p>${pesan}
       <button class="btn" id="md">Pasang verifikasi 2 langkah</button></section>`;
     return kepala()+`<section class="card"><h2>Verifikasi 2 langkah</h2>${kode}</section>`},
-  bukan:()=>kepala()+`<section class="card"><h2>Khusus pemilik</h2><p class="muted">Akun ini bukan pemilik. Pengelolaan kru tetap di Kasir → Atur → Staf.</p>${S.galat?`<p class="err">${esc(S.galat)}</p>`:""}</section>`,
+  bukan:()=>kepala()+`<section class="card"><h2>Khusus pemilik</h2><p class="muted">Akun ini bukan pemilik. Pengelolaan kru tetap di Kasir → Atur → Karyawan.</p>${S.galat?`<p class="err">${esc(S.galat)}</p>`:""}</section>`,
   utama:()=>kepala()+(S.galat?`<p class="err" role="alert">${esc(S.galat)}</p>`:"")+(T[S.tab]||(()=>""))()
 };
 

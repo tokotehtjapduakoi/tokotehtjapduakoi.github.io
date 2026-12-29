@@ -154,13 +154,13 @@ const tombolKembali=k=>`<button type="button" class="btn ghost" id="kembali" dat
 const V={
   muat:()=>`<div class="layar-penuh pemuat" role="status"><div class="tinta" aria-hidden="true"><img src="../assets/logo.png" alt=""></div><p class="muted">Membuka iPadBooth…</p></div>`,
   masuk:()=>`<div class="panel-staf">${brand()}<h1>Masuk kru</h1>
-    <p class="muted">Login sekali dengan akun staf. Setelah itu ${ALAT} siap dipakai pelanggan.</p>
+    <p class="muted">Login sekali dengan akun karyawan. Setelah itu ${ALAT} siap dipakai pelanggan.</p>
     <form id="fm"><label>Email<input id="em" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
     <label>Kata sandi<input id="pw" name="password" type="password" autocomplete="current-password" required></label>
     <label>Nama perangkat (opsional)<input id="nm" name="perangkat" maxlength="40" autocomplete="off" placeholder="mis. iPad Lampion / HP kru…"></label>
     ${S.galat?`<p class="err" role="alert">${esc(S.galat)}</p>`:""}
     <button class="btn" id="fb">Masuk</button>
-    <p class="small muted minta-akun">Butuh akun? Minta ke pemilik (Kasir Koi → Atur → Staf).</p></form></div>`,
+    <p class="small muted minta-akun">Butuh akun? Minta ke pemilik (Kasir Koi → Atur → Karyawan).</p></form></div>`,
   tunggu:()=>{const cabut=S.kiosk&&S.kiosk.device==="revoked";
     return `<div class="panel-staf">${brand()}<h1>${cabut?ALAT+" ini diblokir":"Menunggu persetujuan pemilik"}</h1>
     <p class="muted">${cabut?"Minta pemilik membuka blokir di Pemilik Booth → Perangkat.":`Minta pemilik menyetujui ${ALAT} ini di Pemilik Booth → Perangkat, lalu tekan Cek lagi.`}</p>
