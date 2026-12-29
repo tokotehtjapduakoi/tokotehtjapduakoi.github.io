@@ -394,7 +394,7 @@ const berbingkai=()=>(S.layout==="receipt"||kertasFoto())&&SB.ada(S.struk),mmStr
 // Kertas dibaca dari isi paket/tiket: receipt = struk, single = lembar 4R utuh, strip2-4 = strip, 1 lembar; ditambah "kembar" = 2 strip (pemilik 26 Des 2026). Paket lama yang isinya campur tidak dijual di sini.
 const kertasDari=l=>{const a=l||[],s=a.includes("strip2"),r=a.includes("single");return a.includes("receipt")?"struk":r===s?null:r?"4r":"st"};
 const kembar=l=>(l||[]).includes("kembar"),jatahStrip=()=>kembar(S.tiketGaya)?2:1,
-  berjendela=l=>(l||[]).includes("jendela"),dijual=()=>(S.kiosk.produk||[]).filter(p=>!berjendela(p.layouts)),
+  berjendela=l=>(l||[]).includes("jendela"),dijual=()=>(S.kiosk.produk||[]).filter(p=>!berjendela(p.layouts)&&!(p.layouts||[]).includes("cetak")),
   produkFoto=(k,dua=false)=>dijual().find(p=>kertasDari(p.layouts)===k&&kembar(p.layouts)===dua)||null,produkPilih=()=>S.kertas==="st"&&S.kembar&&produkFoto("st",true)||produkFoto(S.kertas),kertasJual=()=>[["struk",produkStruk()[0]],["st",produkFoto("st")],["4r",produkFoto("4r")]].filter(x=>x[1]);
 const produkStruk=()=>dijual().filter(p=>kertasDari(p.layouts)==="struk"),produkSini=()=>dijual().filter(p=>kertasDari(p.layouts));
 /* Jendela Tangan = add-on untuk semua frame (pemilik 26 Des). Di kasir ia paket sendiri dengan isi yang sama + penanda "jendela"; paket itu tidak dijual = tombolnya tidak muncul. */
@@ -405,9 +405,10 @@ const tombolJendela=p=>{const q=denganJendela(p);return q?`<button type="button"
 // Ukuran yang dijual = paket aktif di dasbor (pemilik 23 Des: 58 dan 80 beda harga, jangan dicampur). Satu ukuran saja = pemilih tidak muncul.
 const mmPaket=l=>[58,80].find(m=>(l||[]).includes("mm"+m)),ukuranJual=()=>[58,80].filter(m=>produkStruk().some(p=>mmPaket(p.layouts)===m));
 const ukuranKini=()=>{const u=ukuranJual();return u.includes(S.ukuran)?S.ukuran:u.includes(mmStruk())?mmStruk():u[0]};
-// Tambah cetak berbayar (pemilik 23 Des): ditawarkan di layar hasil setelah cetakan pertama keluar, khusus struk. Harga dan nyala/matinya diatur pemilik.
+// Tambah cetak berbayar (pemilik 23 Des; strip dan 4R 29 Des, cetak-foto-lagi.sql): ditawarkan di layar hasil setelah cetakan pertama keluar. Harga dan nyala/matinya diatur pemilik.
 // Struk: sekali bayar, 1-8 lembar (pemilik 26 Des; server: cetak-sekali.sql). Lembar foto: dibayar per lembar.
-const sekaliBayar=p=>!!mmPaket(p.layouts),MAKS_CETAK=8,cetakSini=()=>{if(S.layout!=="receipt")return null;const mm=mmPaket(S.tiketGaya)||window.BoothCetak.kertas();return st().pay_enabled&&st().pay_qris&&(S.kiosk&&S.kiosk.produk||[]).find(p=>(p.layouts||[]).includes("cetak")&&mmPaket(p.layouts)===mm)||null};
+const sekaliBayar=p=>!!mmPaket(p.layouts),MAKS_CETAK=8,cetakSini=()=>{const struk=S.layout==="receipt",mm=mmPaket(S.tiketGaya)||window.BoothCetak.kertas();if(!struk&&!kertasFoto())return null;
+  return st().pay_enabled&&st().pay_qris&&(S.kiosk&&S.kiosk.produk||[]).find(p=>(p.layouts||[]).includes("cetak")&&(struk?mmPaket(p.layouts)===mm:kertasDari(p.layouts)===S.kertas))||null};
 // Isi voucher dipilih pemilik saat membuatnya: struk, strip, 4R, atau campuran (voucher-jenis.sql). Server menolak kertas di luar isinya.
 // Kertas yang "Dijual"-nya dimatikan pemilik juga hilang dari pilihan voucher; kodenya tidak hangus. Daftar kosong = harga belum terbuka, jangan disaring.
 const tersedia=k=>!produkSini().length||produkSini().some(p=>kertasDari(p.layouts)===k);
@@ -538,8 +539,8 @@ const B={
     if($("cetak")){$("cetak").onclick=()=>S.tercetak&&!S.sisaCetak&&cetakSini()?tambahCetak(q):cetakStruk(q);
       // Cetak otomatis hanya bila pemilik menyalakannya DAN printer Bluetooth sudah tersambung (tanpa dialog pilih printer).
       if(cetakAtur().otomatis&&(antreAktif()||lewatDriver()||BoothCetak.tersambung()))cetakStruk(q)}
-    if($("cetak-foto"))$("cetak-foto").onclick=async()=>{const b=$("cetak-foto"),info=$("cetak-info");hasilSampai=Date.now()+HASIL_DETIK*1000;
-      b.disabled=true;try{const cara=await BoothCetak.cetakFoto(S.cv,S.layout,"tjapduakoi-"+S.layout,berbingkai()?null:{url:urlQr(),teks:th("qr")},S.kertas==="st"?jatahStrip():2);info.textContent=t("cetakFoto_"+cara)}
+    if($("cetak-foto"))$("cetak-foto").onclick=async()=>{const b=$("cetak-foto"),info=$("cetak-info");hasilSampai=Date.now()+HASIL_DETIK*1000;if(S.tercetak&&!S.sisaCetak&&cetakSini())return tambahCetak(q);
+      b.disabled=true;try{const cara=await BoothCetak.cetakFoto(S.cv,S.layout,"tjapduakoi-"+S.layout,berbingkai()?null:{url:urlQr(),teks:th("qr")},S.kertas==="st"?jatahStrip():2);info.textContent=t("cetakFoto_"+cara);S.tercetak=true;S.sisaCetak=Math.max(0,S.sisaCetak-1);if(cetakSini())b.textContent=S.sisaCetak?ta("tcCetak")(S.sisaCetak):ta("tc")}
       catch(e){info.textContent=e&&e.name==="AbortError"?"":String(e.message||e)}finally{b.disabled=false}};
     document.querySelectorAll("[data-kertas]").forEach(b=>b.onclick=()=>{BoothCetak.aturKertas(Number(b.dataset.kertas));hasilSampai=Date.now()+HASIL_DETIK*1000;
       document.querySelectorAll("[data-kertas]").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-checked",String(on))})})},
@@ -921,7 +922,7 @@ async function cetakStruk(q){
     hasilSampai=Date.now()+HASIL_DETIK*1000}
 }
 /* Dialog di layar hasil: pilih jumlah, lalu QRIS. Kasir menerima di tab Booth seperti tiket biasa; begitu diterima iPad langsung mencetak. */
-function tambahCetak(q){const p=cetakSini(),b=$("cetak"),info=$("cetak-info");if(!p||document.querySelector(".tambah-cetak"))return;
+function tambahCetak(q){const p=cetakSini(),b=$("cetak")||$("cetak-foto"),info=$("cetak-info");if(!p||document.querySelector(".tambah-cetak"))return;
   const d=document.createElement("dialog");d.className="tanya-keluar tambah-cetak";d.setAttribute("aria-labelledby","tc-judul");const sekali=sekaliBayar(p);let n=1,tiket=null,jam=null,sibuk=false;
   const sabar=()=>{hasilSampai=Date.now()+HASIL_DETIK*1000};sabar();
   d.innerHTML=`<h2 id="tc-judul">${esc(ta("tcTanya"))}</h2><p>${esc(ta(sekali?"tcSekali":"tcIsi")(rupiah(p.price)))}</p>
@@ -932,7 +933,7 @@ function tambahCetak(q){const p=cetakSini(),b=$("cetak"),info=$("cetak-info");if
   d.onclose=()=>{clearTimeout(jam);if(tiket)rpc("booth_kiosk_qris_cancel",{p_device:S.device,p_id:tiket.id}).catch(()=>{});tiket=null;d.remove()};
   const pantau=sejak=>{jam=setTimeout(async()=>{if(!tiket)return;if(Date.now()-sejak>5*60e3)return d.close(); // tamu pergi: layar kembali ke hitungan biasa
     try{const r=await rpc("booth_kiosk_qris_status",{p_device:S.device,p_id:tiket.id});if(!tiket)return;
-      if(r.status==="dipakai"){S.sisaCetak=n;S.tiketCetak=tiket.id;tiket=null;d.close();Rasa.rasa("sukses");b.textContent=ta("tcCetak")(n);info.textContent=ta("tcLunas");sabar();if(antreAktif()||lewatDriver()||BoothCetak.tersambung())cetakStruk(q);return}
+      if(r.status==="dipakai"){S.sisaCetak=n;S.tiketCetak=tiket.id;tiket=null;d.close();Rasa.rasa("sukses");b.textContent=ta("tcCetak")(n);info.textContent=ta("tcLunas");sabar();if(b.id==="cetak"&&(antreAktif()||lewatDriver()||BoothCetak.tersambung()))cetakStruk(q);return}
       if(r.status==="ditolak"){tiket=null;d.close();info.textContent=ta("tcTolak");return}}catch(e){} // sinyal putus: coba lagi
     sabar();pantau(sejak)},3000)};
   d.querySelector("#tc-bayar").onclick=async()=>{if(sibuk)return;sibuk=true;d.querySelector("#tc-bayar").disabled=true;sabar();

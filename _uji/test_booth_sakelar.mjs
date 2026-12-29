@@ -57,7 +57,7 @@ test('kru, tamu, dan pemilik tanpa langkah kedua tidak bisa mengubah', async () 
   assert.equal(await hak('booth_settings_save(jsonb)'), false); assert.equal(await hak('booth__saklar(text)'), false); assert.equal(await hak('booth__saklar_bersih(jsonb)'), false); assert.equal(await hak('booth__r2_kenangan(text)'), false); assert.equal(await hak('booth_memory(text)'), true); assert.equal(await hak('booth_tv(timestamptz)'), true)
 })
 test('alur tamu: sakelar dan angkanya tersimpan; angka di luar batas atau bukan angka bulat ditolak', async () => {
-  await simpan(PEMILIK, { saklar: { timer: false, stiker: false, filter: false, lebih: false, tambah: false, detik_tambah: 30, detik_bingkai: 150, detik_pilih: 45, detik_cek: 60, detik_hias: 60, stiker_maks: 8, jepret_lebih: 2 } })
+  await simpan(PEMILIK, { saklar: { timer: false, stiker: false, filter: false, lebih: false, tambah: false, kartu: false, kartu_hari: 14, detik_tambah: 30, detik_bingkai: 150, detik_pilih: 45, detik_cek: 60, detik_hias: 60, stiker_maks: 8, jepret_lebih: 2 } })
   const s = (await ipad()).saklar; assert.equal(s.detik_bingkai, 150); assert.equal(s.timer, false); assert.equal(s.stiker_maks, 8)
   for (const p of [{ detik_bingkai: 5 }, { detik_bingkai: 9999 }, { detik_hias: '60' }, { stiker_maks: 0 }, { stiker_maks: 2.5 }, { jepret_lebih: 9 }, { timer: 1 }, { detik_lain: 60 }]) await assert.rejects(simpan(PEMILIK, { saklar: p }), /Sakelar tidak sah/, JSON.stringify(p))
   await assert.rejects(simpan(IPAD, { saklar: { detik_bingkai: 60 } }), /Khusus pemilik/)
