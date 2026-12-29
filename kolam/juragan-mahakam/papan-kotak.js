@@ -4,6 +4,8 @@
    JuraganPapanKotak.klasik(v, o) = SVG papan Klasik. Untuk Cepat isinya sama dengan papan2d.js: ukur, gambar, bidak, kotak, sisi, tengah, jalan, tempatBidak. */
 (function (g) {
   "use strict";
+  // satu berkas tidak sampai (sinyal buruk): papan ini tidak dipasang, juragan.js memakai papan Sungai
+  if (!g.JuraganGambarKlasik || !g.JuraganKlasik || !g.JuraganInti || !g.JuraganTempat) return;
   var A = g.JuraganGambarKlasik.alat, GK = g.JuraganGambarKlasik, K = g.JuraganKlasik, I = g.JuraganInti, TP = g.JuraganTempat, P = GK.P, f = A.f, kot = A.kot, INK = "#2B1A12", KRIM = "#FFF6E0";
   var OSW = ' font-family="Oswald, sans-serif"', ISI = ' font-family="Atkinson Hyperlegible Next, sans-serif"', GELAP = { 0: 1, 4: 1, 7: 1 }, R = 5, TEBAL = 9, PITA = 9;
   function aman(s) { return String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
