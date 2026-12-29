@@ -14,11 +14,11 @@ const KATEGORI={originals:"Tjap Dua Koi Originals",music:"Music Universe",movie:
   retro:"Retro & Nostalgia",fantasy:"Fantasy",seasonal:"Seasonal Collection",event:"Special Event",custom:"Custom Customer"};
 const RARITY=["Common","Uncommon","Rare","Super Rare","Ultra Rare","Epic","Legendary","Secret Rare"];
 // Menu berkelompok, satu keluarga dengan Atur di Kasir (pemilik 27 Des: "jangan yang nda jelas begini aku bingung"): nama + satu kalimat isi.
-const MENU=[["Jualan",[["atur","Harga dan pengaturan","Harga cetakan, cara bayar, printer, layar iPad"],["tiket","Tiket dan voucher","Siapa yang sudah bayar, kode foto gratis"],["ultah","Hadiah ulang tahun","Foto gratis untuk member yang berulang tahun"]]],
+const MENU=[["Jualan",[["sakelar","Sakelar","Nyalakan atau matikan fitur dan bingkai"],["atur","Harga dan pengaturan","Harga cetakan, cara bayar, printer, layar iPad"],["tiket","Tiket dan voucher","Siapa yang sudah bayar, kode foto gratis"],["ultah","Hadiah ulang tahun","Foto gratis untuk member yang berulang tahun"]]],
   ["Cetakan",[["bentuk","Bentuk cetakan","Semua ukuran struk, strip, dan 4R beserta namanya"],["tema","Tema bingkai","Warna, judul, dan jadwal tayang"]]],
   ["iPad dan foto",[["memori","Foto tamu","Cetak ulang, tutup QR, bersihkan foto lama"],["perangkat","Perangkat iPad","Izinkan iPad baru, blokir iPad yang hilang"]]]];
 // Admin (kolam/hub-admin.sql): Atur (harga, poin, cetak) dan Perangkat (setujui iPad) khusus pemilik; server juga menolak.
-const KHUSUS=["perangkat","atur","ultah"];let peranSaya="pemilik";
+const KHUSUS=["sakelar","perangkat","atur","ultah"];let peranSaya="pemilik";
 const menuSaya=()=>MENU.map(([j,b])=>[j,b.filter(([k])=>peranSaya!=="admin"||!KHUSUS.includes(k))]).filter(([,b])=>b.length);
 const rp=n=>"Rp "+angka(n);
 const STATUS={siap:"belum dipakai",dipakai:"sudah dipakai",menunggu:"bukti belum dicek",ditolak:"batal",pending:"menunggu izin",approved:"boleh dipakai",blocked:"diblokir",active:"bisa dibuka",expired:"lewat masanya",revoked:"ditutup",purged:"sudah dihapus"};
@@ -33,7 +33,7 @@ async function rpc(fn,a){const {data,error}=await S.sb.rpc(fn,a||{});if(error)th
 function render(){$("app").innerHTML=(V[S.screen]||(()=>""))();(B[S.screen]||(()=>{}))()}
 // Kepala = karavan malam (pemilik 27 Des: "nda mirip karavan ku"). Penuh di Ringkasan dan layar masuk, pendek di tab kerja.
 const G=d=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const IKON={ringkas:G('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'),tiket:G('<path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM14 6v2M14 11v2M14 16v2"/>'),
+const IKON={sakelar:G('<rect x="2.500" y="4" width="19" height="7" rx="3.500"/><circle cx="18" cy="7.500" r="1.500"/><rect x="2.500" y="14" width="19" height="7" rx="3.500"/><circle cx="6" cy="17.500" r="1.500"/>'),ringkas:G('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'),tiket:G('<path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM14 6v2M14 11v2M14 16v2"/>'),
   ultah:G('<path d="M4 20h16v-7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2zM4 15c2 2 4 2 5.3 0 1.400 2 4 2 5.400 0 1.300 2 3.300 2 5.300 0M12 11V7M12 4v.5"/>'),bentuk:G('<rect x="4" y="3" width="6" height="18" rx="1"/><rect x="13" y="7" width="8" height="10" rx="1"/>'),
   tema:G('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m4 17 5-5 4 4 3-3 4 4M15.500 8.500h.01"/>'),perangkat:G('<rect x="5" y="2.500" width="14" height="19" rx="2"/><path d="M10.500 18.500h3"/>'),
   memori:G('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v6h-6v-2"/>'),atur:G('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>'),
@@ -75,7 +75,21 @@ function hargaBentuk(k){const J=(S.produk||[]).filter(p=>p.active&&!(p.layouts||
   if(k==="struk")return [h("Kecil",J.find(p=>ada(p,"receipt","mm58"))),h("Besar",J.find(p=>ada(p,"receipt","mm80")))].filter(Boolean).join(" · ");
   if(k==="st")return [h("1 strip",J.find(p=>ada(p,"strip2")&&!ada(p,"single")&&!ada(p,"kembar"))),h("2 strip",J.find(p=>ada(p,"strip2","kembar")&&!ada(p,"single")))].filter(Boolean).join(" · ");
   return h("Satu lembar",J.find(p=>ada(p,"single")&&!ada(p,"strip2")&&!ada(p,"receipt")))}
+// Sakelar (pemilik 29 Des 2026: "semua harus ada sakelar"). Tiap ketukan langsung tersimpan. Kolom lama (GIF, video, terang, cermin, tutup booth) tetap di kolomnya sendiri; sisanya di `saklar` (booth/sakelar.sql).
+const SAKELAR=[["Darurat",[["maintenance","Booth buka","iPad menerima tamu","iPad menampilkan pesan tutup","Tutup booth? Tamu di iPad tidak bisa mulai foto sampai dinyalakan lagi."],["foto","Halaman foto tamu","QR di struk bisa dibuka","Semua QR ditutup, foto tetap tersimpan","Tutup semua halaman foto tamu? Fotonya tidak dihapus dan bisa dibuka lagi kapan saja."],["email","Kirim foto lewat email","Tamu bisa minta fotonya dikirim","Tidak ada email foto yang dikirim"],["tv","TV karavan","Menampilkan foto yang diizinkan tamu","TV tidak menampilkan foto tamu"]]],
+  ["Kamera dan hasil",[["auto_bright","Terangkan foto gelap","Foto malam dibuat lebih terang","Foto apa adanya"],["flash","Flash layar","Layar jadi putih sebelum foto","Layar tidak ikut menerangi"],["lensa","Lensa dan suasana","Tamu bisa memilih lensa bulat","Lensa biasa saja"],["mirror","Foto dicerminkan","Seperti melihat kaca","Seperti dilihat orang lain"],["motion_enabled","Video gerak","Rekaman singkat di antara foto","Foto diam saja"],["gif_enabled","GIF","Ada di halaman foto tamu","Tidak ada di halaman foto tamu"],["tulisan","Tulisan dan tanggal","Tamu bisa menulis di foto","Tidak ada tulisan tambahan"],["inggris","Pilihan bahasa Inggris","Tombol ID dan EN tampil","Bahasa Indonesia saja"]]]];
+const DI_SAKLAR=["foto","email","tv","flash","lensa","tulisan","inggris"],BALIK=["maintenance"];
+const nyala=(s,k)=>DI_SAKLAR.includes(k)?(s.saklar||{})[k]!==false:BALIK.includes(k)?!s[k]:!!s[k],kirimSakelar=(k,v)=>DI_SAKLAR.includes(k)?{saklar:{[k]:v}}:{[k]:BALIK.includes(k)?!v:v};
+const konsepBingkai=()=>{const SB=window.StrukBingkai;return SB?[...new Set(SB.URUT.map(SB.konsep))].map(k=>[k,SB.DESAIN[k+"1"][0]]):[]},bingkaiMati=s=>(s.saklar||{}).bingkai||[];
 const T={
+  sakelar(){const s=(S.ov||{}).settings;if(!s)return tunggu("Membuka sakelar");if(!("saklar" in s))return `<section class="card"><p>Sakelarnya belum dipasang di database.</p></section>`;
+    const mati=bingkaiMati(s),B=konsepBingkai(),adaMati=mati.length||SAKELAR.some(([,b])=>b.some(([k])=>k in s||DI_SAKLAR.includes(k)?!nyala(s,k):false));
+    const satu=([k,n,on,off])=>{const y=nyala(s,k);return `<button type="button" class="sakelar" role="switch" aria-checked="${y}" data-sakelar="${k}"><span><b>${n}</b><small>${y?on:off}</small></span><i aria-hidden="true"></i></button>`};
+    return `${SAKELAR.map(([j,b])=>`<section class="card"><h2>${j}</h2>${b.filter(([k])=>DI_SAKLAR.includes(k)||k in s).map(satu).join("")}</section>`).join("")}
+      <section class="card"><h2>Bingkai</h2><p class="small muted">${angka(B.length-mati.filter(m=>B.some(([k])=>k===m)).length)} dari ${angka(B.length)} dipakai. Yang mati hilang dari iPad untuk tamu berikutnya.</p>
+      <div class="kisi-konsep">${B.map(([k,n])=>`<button type="button" class="konsep" role="switch" aria-checked="${!mati.includes(k)}" data-konsep="${k}"><span class="konsep-foto"><img src="../struk/${StrukBingkai.contoh(k+"2","v",80)}.webp" alt="" loading="lazy" decoding="async"></span><b>${esc(n)}</b><i aria-hidden="true"></i></button>`).join("")}</div>
+      <p class="small muted">Bingkai ulang tahun diatur di Hadiah ulang tahun. Cetakan yang dijual diatur di Harga dan pengaturan.</p></section>
+      ${adaMati?`<div class="simpan-lekat"><button type="button" class="btn" id="nyala-semua">Nyalakan semua lagi</button></div>`:""}`},
   bentuk(){const B=window.BoothBentuk,SB=window.StrukBingkai;if(!B||!SB)return `<p class="muted">Daftar bentuk gagal dimuat. Muat ulang halaman ini.</p>`;
     const tema=(k,n)=>SB.untuk(n,k==="struk"?80:k),nm=j=>SB.DESAIN[j][0];
     return `<p class="pengantar">Ada ${B.semua().length} cetakan dengan ${new Set(B.semua().map(x=>x.nama)).size} nama. Tamu membaca nama yang sama di iPad.</p>
@@ -212,7 +226,7 @@ const B={
   utama(){keluarBtn();document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{history.pushState({tab:b.dataset.tab},"");buka(b.dataset.tab)});
     const k=$("balik");if(k)k.onclick=()=>history.back();
     const l=$("lagi");if(l)l.onclick=()=>{S.galat="";render();muatTab()};
-    ({ringkas:bRingkas,tiket:bTiket,ultah:bUltah,tema:bTema,perangkat:bDev,memori:bMem,atur:bAtur}[S.tab]||(()=>{}))()}
+    ({sakelar:bSakelar,ringkas:bRingkas,tiket:bTiket,ultah:bUltah,tema:bTema,perangkat:bDev,memori:bMem,atur:bAtur}[S.tab]||(()=>{}))()}
 };
 // Tombol kembali HP dan panah di kepala: form tema → daftar tema → menu, tidak keluar dari halaman.
 function buka(tab){S.tab=tab;S.edit=null;S.galat="";S.vbaru=null;render();scrollTo(0,0);const h=document.querySelector("h1[tabindex]");if(h)h.focus({preventScroll:true});muatTab()}
@@ -290,8 +304,18 @@ function bAtur(){const f=$("fs");if(!f)return;
       if(h!==Number(p.price)||j!==p.active)await rpc("pos_variant_save",{p:{id:p.id,price:h,active:j}})}
     S.produk=await rpc("booth_admin_produk")},"Pengaturan tersimpan")}}
 
+function bSakelar(){const s=(S.ov||{}).settings;if(!s)return;
+  const simpan=async(b,p,pesan)=>{if(S.sibuk)return;S.sibuk=true;const pilih=b.dataset.sakelar?`[data-sakelar="${b.dataset.sakelar}"]`:b.dataset.konsep?`[data-konsep="${b.dataset.konsep}"]`:"";b.setAttribute("aria-busy","true");
+    try{S.ov.settings=await rpc("booth_settings_save",{p});toast(pesan)}catch(e){toast("Belum tersimpan. "+errMsg(e))}
+    S.sibuk=false;if(S.tab!=="sakelar")return;const y=scrollY;render();scrollTo(0,y);const f=pilih&&document.querySelector(pilih);if(f)f.focus({preventScroll:true})};
+  document.querySelectorAll("[data-sakelar]").forEach(b=>b.onclick=()=>{const k=b.dataset.sakelar,v=!nyala(s,k),d=SAKELAR.flatMap(x=>x[1]).find(x=>x[0]===k);if(!v&&d[4]&&!confirm(d[4]))return;simpan(b,kirimSakelar(k,v),`${d[1]}: ${v?"nyala":"mati"}`)});
+  document.querySelectorAll("[data-konsep]").forEach(b=>b.onclick=()=>{const k=b.dataset.konsep,m=bingkaiMati(s),v=m.includes(k),baru=v?m.filter(x=>x!==k):[...m,k];
+    if(!v&&konsepBingkai().every(([x])=>baru.includes(x)))return toast("Sisakan minimal satu bingkai.");simpan(b,{saklar:{bingkai:baru}},`${b.querySelector("b").textContent}: ${v?"nyala":"mati"}`)});
+  const n=$("nyala-semua");if(n)n.onclick=()=>{const p={},q={};for(const [,b] of SAKELAR)for(const [k] of b)if((DI_SAKLAR.includes(k)||k in s)&&!nyala(s,k)){if(DI_SAKLAR.includes(k))q[k]=true;else p[k]=BALIK.includes(k)?false:true}
+    if(bingkaiMati(s).length)q.bingkai=[];if(Object.keys(q).length)p.saklar=q;simpan(n,p,"Semua menyala lagi")}}
+
 async function muatTab(){
-  try{if(S.tab==="ringkas"||S.tab==="atur"){if(!S.ov||S.tab==="ringkas")S.ov=await rpc("booth_admin_overview",{p_days:S.hari});
+  try{if(S.tab==="ringkas"||S.tab==="atur"||S.tab==="sakelar"){if(!S.ov||S.tab!=="atur")S.ov=await rpc("booth_admin_overview",{p_days:S.hari});
       if(S.tab==="atur"&&!S.produk)S.produk=await rpc("booth_admin_produk").catch(()=>[])}
     else if(S.tab==="tiket"){S.tk=await rpc("booth_admin_tickets",{p_limit:100});if(!S.ov)S.ov=await rpc("booth_admin_overview",{p_days:S.hari})}
     else if(S.tab==="bentuk"){if(!S.produk)S.produk=await rpc("booth_admin_produk").catch(()=>[])}

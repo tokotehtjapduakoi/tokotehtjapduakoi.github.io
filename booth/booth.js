@@ -146,7 +146,9 @@ const tombolBunyi=()=>{const en=S.lang==="en",on=!Rasa.bisu;
 const WINDOWS=!!window.BoothCetak&&BoothCetak.windows(),ALAT=WINDOWS?"laptop":"iPad"; // laptop Windows: kata di layar kru dan jalur cetaknya beda
 const izinKamera=WINDOWS?"Kamera belum diizinkan. Klik ikon di kiri alamat situs, izinkan kamera,":"Kamera belum diizinkan. Buka Pengaturan iPad, izinkan kamera untuk browser ini,";
 const flashLuar=()=>{try{return localStorage.getItem("booth.flash")==="luar"}catch(e){return false}}; // lampu luar menyala terus: layar tidak perlu ikut
-const flashBisa=()=>S.hadap==="user"&&!flashLuar();
+const nyala=n=>(st().saklar||{})[n]!==false; // sakelar fitur dari Pemilik Booth; tidak ada = menyala
+const flashBisa=()=>nyala("flash")&&S.hadap==="user"&&!flashLuar();
+const tombolEmail=()=>nyala("email")?`<button class="btn ghost" id="ke-email">${esc(ta("email"))}</button>`:"";
 const tombolFlash=()=>`<button type="button" class="chip flash${S.flash?" on":""}" id="flash" role="switch" aria-checked="${!!S.flash}"${flashBisa()?"":" hidden"}>${ikon("petir")}<span>${esc(ta(S.flash?"flashOn":"flashOff"))}</span></button>`;
 function segarkanFlash(){const b=$("flash");if(!b)return;b.hidden=!flashBisa();b.classList.toggle("on",!!S.flash);b.setAttribute("aria-checked",String(!!S.flash));b.querySelector("span").textContent=ta(S.flash?"flashOn":"flashOff")}
 const tombolKembali=k=>`<button type="button" class="btn ghost" id="kembali" data-ke="${k}">${esc(t("kembali"))}</button>`;
@@ -174,7 +176,7 @@ const V={
     <div class="cermin-hias" aria-hidden="true"><img class="ch-awan a" src="aset/sambut-awan.webp" alt=""><img class="ch-awan b" src="aset/sambut-awan.webp" alt="">
       <img class="ch-koi atas" src="aset/sambut-koi-atas.webp" alt=""><img class="ch-koi bawah" src="aset/sambut-koi-bawah.webp" alt=""></div>
     <div class="sambut-atas">${brand()}<div class="bahasa" role="group" aria-label="Bahasa">
-      ${["id","en"].map(l=>`<button type="button" class="chip${S.lang===l?" on":""}" data-lang="${l}">${l.toUpperCase()}</button>`).join("")}${tombolBunyi()}</div></div>
+      ${(nyala("inggris")?["id","en"]:[]).map(l=>`<button type="button" class="chip${S.lang===l?" on":""}" data-lang="${l}">${l.toUpperCase()}</button>`).join("")}${tombolBunyi()}</div></div>
     ${sepasangKoi()}
     <div class="sambut-isi"><p class="slogan">${esc(t("slogan"))}</p><h1 class="judul-besar">${esc(t("sambut"))}</h1>
     <p class="sambut-moto">${esc(t("sambutSlogan"))}</p>
@@ -276,21 +278,21 @@ const V={
     <div class="hitung" id="hitung" aria-live="assertive"></div><div class="kilat" id="kilat"></div>
     ${jendela()?`<p class="j-kata" id="jkata" role="status" aria-live="polite"></p>`:""}
     <p class="kamera-petunjuk" id="kpetunjuk">${ikon("kamera")}<span>${esc(t(lukisan()?"lukisanPetunjuk":"kameraPetunjuk",{d:HITUNG_DETIK}))}</span></p>
-    ${lukisan()?`<div class="kamera-gaya" id="kgaya"><label class="besar-wajah"><span>${esc(t("besarWajah"))}</span><input type="range" id="besar" min="${LK.Z[0]}" max="${LK.Z[1]}" step="0.05" value="1"></label></div>`:jendela()?SJ.panel(S.jendelaPilih,S.lang):window.BoothFisheye?`<div class="kamera-gaya" id="kgaya">${chipLensa()}${chipSuasana()}</div>`:""}
+    ${lukisan()?`<div class="kamera-gaya" id="kgaya"><label class="besar-wajah"><span>${esc(t("besarWajah"))}</span><input type="range" id="besar" min="${LK.Z[0]}" max="${LK.Z[1]}" step="0.05" value="1"></label></div>`:jendela()?SJ.panel(S.jendelaPilih,S.lang):window.BoothFisheye&&nyala("lensa")?`<div class="kamera-gaya" id="kgaya">${chipLensa()}${chipSuasana()}</div>`:""}
     <div class="kamera-bawah" id="kbawah"><button class="btn ghost" id="batal">${esc(t("kembali"))}</button>
       <button class="tombol-jepret" id="jepret" aria-label="${esc(t("ambil"))}"></button>
       <span class="ruang"><button class="btn ghost" id="ganti" hidden><span aria-hidden="true">⟲ </span>${esc(t("ganti"))}</button></span></div></div>`,
   tinjau:()=>`<div class="layar tinjau"><div class="tinjau-pratinjau${kelasDua(bisaHidup())}"><figure class="cetak-pv"><canvas id="pv"></canvas>${bisaHidup()?`<figcaption>${esc(ta(kertasFoto()?"fotoCetak":"strukCetak"))}</figcaption>`:""}</figure>
       ${bisaHidup()?`<figure class="hidup-bingkai"><canvas id="pvh" width="540" height="960" aria-label="${esc(ta(kertasFoto()?"hidupFoto":"strukHidup"))}" role="img"></canvas><span class="hidup-tunggu" role="status">${esc(ta("hidupSiap"))}</span><figcaption>${esc(ta(kertasFoto()?"hidupFoto":"strukHidup"))}</figcaption></figure>`:""}</div>
     <div class="tinjau-atur"><div class="tinjau-gulir"><div class="tinjau-kepala">${jejak("foto",true)}<h1>${esc(t("tinjau"))}</h1></div>
-      ${S.ultah?`<section class="grup"><h2 class="grup-judul">${ikon("pena")}${esc(ta("namaUltah"))}</h2><label>${esc(ta("namaIsi"))}<input id="nama-ultah" class="tulis-tangan" maxlength="18" value="${esc(S.ultah.nama)}" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label></section>`:`<details class="grup lipat"${S.teks||S.tglFoto?" open":""}><summary class="grup-judul">${ikon("pena")}${esc(ta("tulis"))}</summary>
+      ${S.ultah?`<section class="grup"><h2 class="grup-judul">${ikon("pena")}${esc(ta("namaUltah"))}</h2><label>${esc(ta("namaIsi"))}<input id="nama-ultah" class="tulis-tangan" maxlength="18" value="${esc(S.ultah.nama)}" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label></section>`:!nyala("tulisan")?"":`<details class="grup lipat"${S.teks||S.tglFoto?" open":""}><summary class="grup-judul">${ikon("pena")}${esc(ta("tulis"))}</summary>
       <label>${esc(ta("tulisan"))}<input id="teks" class="tulis-tangan" placeholder="${esc(ta("contohTulis"))}" maxlength="28" value="${esc(S.teks)}" autocomplete="off" enterkeyhint="done"></label>
       <label class="cek tgl-chip"><input type="checkbox" id="tgl" ${S.tglFoto?"checked":""}><span>${esc(ta("tgl"))}</span></label></details>`}
       <section class="grup"><h2 class="grup-judul">${ikon("kamera")}${esc(t("grpJepretan"))}</h2>
       <div class="jepretan">${S.shots.map((s,i)=>`<button type="button" class="mini" data-ulang="${i}" aria-label="${esc(t("ulang"))} ${i+1}"><canvas data-mini="${i}"></canvas><span><span aria-hidden="true">⟲ </span>${esc(t("ulang"))}</span></button>`).join("")}</div>
       ${S.shots.length>1&&!bergilir()?`<button type="button" class="btn ghost kecil" id="ulang-semua">${esc(ta("semua"))}</button>`:""}</section>
       ${lukisan()?"":`<details class="grup lipat"><summary class="grup-judul">${ikon("palet")}${esc(t("grpWarna"))}</summary>
-      ${window.BoothFisheye&&!jendela()?`<p class="lbl">${esc(t("lensa"))}</p>${chipLensa()}<p class="lbl">${esc(t("suasana"))}</p>${chipSuasana()}
+      ${window.BoothFisheye&&nyala("lensa")&&!jendela()?`<p class="lbl">${esc(t("lensa"))}</p>${chipLensa()}<p class="lbl">${esc(t("suasana"))}</p>${chipSuasana()}
         <label class="geser"><span>${esc(t("gelap"))}</span><input type="range" min="0" max="1" step="0.05" value="${S.atur.gelap||0}" data-atur="gelap"></label>`:""}
       <p class="lbl">${esc(t("filter"))}</p><div class="chips">${FILTER_BOOTH.map(f=>`<button type="button" class="chip${filterAktif()===f?" on":""}" data-filter="${f}">${esc(t(f))}</button>`).join("")}</div></details>`}
       ${S.motion?`<p class="small chip-gerak"><span aria-hidden="true">✦ </span>${esc(t("gerak"))}</p>`:(S.motionTidak?`<p class="small muted">${esc(t("tanpaGerak"))}</p>`:"")}</div>
@@ -303,12 +305,12 @@ const V={
       <ol class="langkah-bulat sebaris">${["hasilLangkah1","hasilLangkah2","hasilLangkah3"].map((k,i)=>`<li><span class="bulat">${i+1}</span><span>${esc(t(k))}</span></li>`).join("")}</ol>
       <p class="small muted qr-tgl">${ikon("jam")} <span id="berlaku"></span></p>
       ${S.motion&&!S.videoUrl?`<p class="small chip-gerak"><span aria-hidden="true">✦ </span>${esc(t("gerak"))}</p>`:""}
-      ${S.layout!=="receipt"&&S.cv&&cetakAtur().aktif&&(kertasFoto()||cetakAtur().foto)?`<div class="dua-tombol"><button class="btn ghost" id="${antreAktif()?"cetak":"cetak-foto"}">${esc(t("cetakFoto"))}</button><button class="btn ghost" id="ke-email">${esc(ta("email"))}</button></div>${S.kertas==="st"?`<p class="small">${esc(ta("jatah")(jatahStrip()))}</p>`:""}<p class="small" id="cetak-info" role="status"></p>`:""}
-      ${S.layout==="receipt"&&S.cv&&cetakAtur().aktif?`<div class="dua-tombol"><button class="btn ghost" id="cetak">${esc(t(antreAktif()||lewatDriver()||window.BoothCetak&&BoothCetak.didukung()?"cetak":"cetakSimpan"))}</button><button class="btn ghost" id="ke-email">${esc(ta("email"))}</button></div>
+      ${S.layout!=="receipt"&&S.cv&&cetakAtur().aktif&&(kertasFoto()||cetakAtur().foto)?`<div class="dua-tombol"><button class="btn ghost" id="${antreAktif()?"cetak":"cetak-foto"}">${esc(t("cetakFoto"))}</button>${tombolEmail()}</div>${S.kertas==="st"?`<p class="small">${esc(ta("jatah")(jatahStrip()))}</p>`:""}<p class="small" id="cetak-info" role="status"></p>`:""}
+      ${S.layout==="receipt"&&S.cv&&cetakAtur().aktif?`<div class="dua-tombol"><button class="btn ghost" id="cetak">${esc(t(antreAktif()||lewatDriver()||window.BoothCetak&&BoothCetak.didukung()?"cetak":"cetakSimpan"))}</button>${tombolEmail()}</div>
       <p class="small muted kertas-ket">${esc(t("kertas"))}${mmPaket(S.tiketGaya)?" "+mmPaket(S.tiketGaya)+" mm":""} · ${esc(t("salinan",{n:cetakAtur().salinan}))}</p>
       ${mmPaket(S.tiketGaya)?"":`<div class="chips kertas" role="radiogroup" aria-label="${esc(t("kertas"))}">${[80,58].map(mm=>`<button type="button" class="chip${BoothCetak.kertas()===mm?" on":""}" role="radio" aria-checked="${BoothCetak.kertas()===mm}" data-kertas="${mm}">${mm} mm</button>`).join("")}</div>`}
       <p class="small" id="cetak-info" role="status"></p>`:""}
-      ${S.cv&&cetakAtur().aktif&&(S.layout==="receipt"||kertasFoto()||cetakAtur().foto)?"":`<div class="dua-tombol"><button class="btn ghost" id="ke-email">${esc(ta("email"))}</button></div>`}
+      ${S.cv&&cetakAtur().aktif&&(S.layout==="receipt"||kertasFoto()||cetakAtur().foto)||!nyala("email")?"":`<div class="dua-tombol">${tombolEmail()}</div>`}
       <p class="small acara-ajak">${esc(t("acara"))}</p>
       <button class="btn" id="selesai">${esc(t("selesai"))} <span id="sisa"></span></button>
       <p class="small muted">${esc(t("hasilKembali"))}</p></div></div>`,
@@ -473,7 +475,7 @@ const B={
     if($("teks")){$("teks").oninput=e=>{S.teks=e.target.value;pratinjau()};$("tgl").onchange=e=>{S.tglFoto=e.target.checked;pratinjau()}}
     if($("ulang-semua"))$("ulang-semua").onclick=()=>ulangSemua();$("batal").onclick=()=>tanyaKeluar();$("simpan").onclick=()=>simpan()},
   hasil(){const q=buatQr();segarkanKirim();
-    $("selesai").onclick=()=>selesaikan();$("ke-email").onclick=()=>kirimEmail();hasilSampai=Date.now()+HASIL_DETIK*1000;
+    $("selesai").onclick=()=>selesaikan();if($("ke-email"))$("ke-email").onclick=()=>kirimEmail();hasilSampai=Date.now()+HASIL_DETIK*1000;
     if($("cetak")){$("cetak").onclick=()=>S.tercetak&&!S.sisaCetak&&cetakSini()?tambahCetak(q):cetakStruk(q);
       // Cetak otomatis hanya bila pemilik menyalakannya DAN printer Bluetooth sudah tersambung (tanpa dialog pilih printer).
       if(cetakAtur().otomatis&&(antreAktif()||lewatDriver()||BoothCetak.tersambung()))cetakStruk(q)}
@@ -513,7 +515,7 @@ function labelUA(){const u=navigator.userAgent;return /iPad|Macintosh/.test(u)&&
 
 /* ---------- Alur ---------- */
 async function segarkan(){
-  S.kiosk=await rpc("booth_kiosk",{p_device:S.device});S.galat="";
+  S.kiosk=await rpc("booth_kiosk",{p_device:S.device});S.galat="";SB.matikan((st().saklar||{}).bingkai);
   rpc("pos_public_order_menu").then(muatMenuStruk).catch(()=>{}); // gagal/sinyal buruk = Struk Makanan disembunyikan saja
   if(S.kiosk.device!=="approved")return ke("tunggu");
   if(st().maintenance)return ke("rawat");
@@ -793,7 +795,7 @@ async function kirimSekali(k,akhir){
   return hasil}
 const buatQr=()=>{const q=window.qrcode(0,"L");q.addData(urlQr());q.make();return q};
 function segarkanKirim(){const el=$("qr");if(!el||S.screen!=="hasil")return;const jadi=!!S.hasil,gagal=S.kirim==="gagal",layar=el.closest(".hasil-qr");
-  layar.classList.toggle("menyusul",!jadi);$("selesai").disabled=S.kirim==="jalan";$("ke-email").disabled=!jadi;
+  layar.classList.toggle("menyusul",!jadi);$("selesai").disabled=S.kirim==="jalan";if($("ke-email"))$("ke-email").disabled=!jadi;
   el.classList.toggle("tunggu",!jadi);
   if(jadi){el.innerHTML=QrTema.svg(buatQr(),berbingkai()?S.struk:"");$("berlaku").textContent=t("berlaku",{tgl:I.tglWita(new Date(S.hasil.expires_at),S.lang)});$("qr-info").textContent=ta("qrJadi")}
   else{el.innerHTML=`${gagal?"":'<span class="qr-koi" aria-hidden="true"><img src="../assets/logo.png" alt=""></span>'}<p>${esc(ta(gagal?"qrGagal":"qrJalan"))}</p>${gagal?`<button type="button" class="btn" id="kirim-lagi">${esc(ta("qrLagi"))}</button>`:""}`;$("qr-info").textContent=ta(gagal?"qrGagal":"qrJalan");

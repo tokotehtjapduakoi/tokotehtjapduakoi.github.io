@@ -6,6 +6,7 @@ AKAR = pathlib.Path(__file__).resolve().parent.parent; POTRET = os.environ.get("
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 http.server.ThreadingHTTPServer.request_queue_size = 256
+http.server.ThreadingHTTPServer.request_queue_size = 128  # antrean bawaan 5 menolak gambar bingkai yang diminta serentak
 sv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(H, directory=str(AKAR))); threading.Thread(target=sv.serve_forever, daemon=True).start(); O = f"http://127.0.0.1:{sv.server_port}"
 def cek(ok, t):
     print("ok   " if ok else "GAGAL", t)

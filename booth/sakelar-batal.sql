@@ -1,0 +1,106 @@
+-- Membatalkan sakelar.sql: enam fungsi kembali ke versi sebelumnya. Bingkai dan fitur yang dimatikan menyala lagi.
+begin;
+create or replace function public.booth__settings_out() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('retention_days', s.retention_days, 'idle_seconds', s.idle_seconds,
+    'motion_enabled', s.motion_enabled, 'gif_enabled', s.gif_enabled, 'auto_bright', s.auto_bright, 'mirror', s.mirror, 'maintenance', s.maintenance,
+    'maintenance_note', s.maintenance_note, 'max_sessions_10min', s.max_sessions_10min, 'card_rates', s.card_rates,
+    'pay_enabled', s.pay_enabled, 'pay_points', s.pay_points, 'pay_qris', s.pay_qris,
+    'price_points', s.price_points, 'price_rupiah', s.price_rupiah, 'proof_days', s.proof_days, 'print', s.print)
+  from booth_settings s where s.id = 1
+$$;
+
+create or replace function public.booth_settings_save(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_old jsonb;
+begin
+  if not kk__kode() then raise exception 'Khusus pemilik'; end if;
+  if p is null or jsonb_typeof(p) <> 'object' then raise exception 'Data tidak sah'; end if;
+  v_old := booth__settings_out();
+  update booth_settings set
+    retention_days = coalesce((p->>'retention_days')::int, retention_days),
+    idle_seconds = coalesce((p->>'idle_seconds')::int, idle_seconds),
+    motion_enabled = coalesce((p->>'motion_enabled')::boolean, motion_enabled),
+    gif_enabled = coalesce((p->>'gif_enabled')::boolean, gif_enabled),
+    auto_bright = coalesce((p->>'auto_bright')::boolean, auto_bright),
+    mirror = coalesce((p->>'mirror')::boolean, mirror),
+    maintenance = coalesce((p->>'maintenance')::boolean, maintenance),
+    maintenance_note = coalesce(trim(p->>'maintenance_note'), maintenance_note),
+    max_sessions_10min = coalesce((p->>'max_sessions_10min')::int, max_sessions_10min),
+    card_rates = case when p ? 'card_rates' then booth__card_rates(p->'card_rates') else card_rates end,
+    pay_enabled = coalesce((p->>'pay_enabled')::boolean, pay_enabled),
+    pay_points = coalesce((p->>'pay_points')::boolean, pay_points),
+    pay_qris = coalesce((p->>'pay_qris')::boolean, pay_qris),
+    price_points = coalesce((p->>'price_points')::int, price_points),
+    variant_points = case when jsonb_typeof(p->'variant_points') = 'object' then booth__poin_bersih(p->'variant_points') else variant_points end,
+    price_rupiah = coalesce((p->>'price_rupiah')::int, price_rupiah),
+    proof_days = coalesce((p->>'proof_days')::int, proof_days),
+    print = case when p ? 'print' then booth__print_bersih(case when jsonb_typeof(p->'print') = 'object' then print || (p->'print') else null end) else print end,
+    updated_at = now()
+  where id = 1;
+  perform pos__audit('booth_settings', '1', 'ubah', v_old, booth__settings_out());
+  return booth__settings_out();
+end $$;
+
+create or replace function public.booth_memory(p_token text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m booth_memories;
+begin
+  if coalesce(p_token, '') !~ '^[0-9a-f]{32}$' then return jsonb_build_object('status', 'not_found'); end if;
+  select * into m from booth_memories where token_hash = encode(extensions.digest(p_token, 'sha256'), 'hex');
+  if m.id is null then return jsonb_build_object('status', 'not_found'); end if;
+  if m.revoked_at is not null or m.purged_at is not null then return jsonb_build_object('status', 'revoked'); end if;
+  if booth__akhir(m) <= now() then return jsonb_build_object('status', 'expired'); end if;
+  update booth_memories set views = least(views + 1, 2000000000), last_view_at = now() where id = m.id;
+  -- Tidak ada data pribadi: hanya berkas, tema, layout, waktu.
+  return jsonb_build_object('status', 'ok', 'photo_path', m.photo_path, 'photo_sig', m.photo_sig,
+    'motion_path', m.motion_path, 'motion_sig', m.motion_sig, 'mirror', m.mirror, 'theme_name', m.theme_name, 'layout', m.layout,
+    'created_at', m.created_at, 'expires_at', m.expires_at,
+    'photo_expired', m.expires_at <= now(), 'motion_expires_at', m.motion_expires_at,
+    -- verifikasi kartu asli (data undian server, tanpa data pribadi)
+    'card', (select s.extra->'card' from booth_sessions s where s.id = m.session_id));
+end $$;
+
+create or replace function public.booth_tv(p_since timestamptz default null) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'now', now(),
+    'items', coalesce((select jsonb_agg(x order by x.at) from (
+        select m.id, m.photo_path, m.photo_sig, m.layout, m.created_at as at from booth_memories m
+         where m.tv_ok and m.revoked_at is null and m.purged_at is null and m.expires_at > now()
+           and m.created_at > now() - interval '3 days' and m.izin_at > coalesce(p_since, '-infinity')
+         order by m.created_at desc limit 60) x), '[]'),
+    'hidden', coalesce((select jsonb_agg(m.id) from booth_memories m
+         where m.created_at > now() - interval '3 days'
+           and (not m.tv_ok or m.revoked_at is not null or m.purged_at is not null)), '[]'));
+$$;
+
+create or replace function public.booth_email_mulai(p_token text, p_sidik text, p_tamu boolean) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare k booth_email_kiriman; m uuid; r jsonb;
+begin
+  if coalesce(p_token, '') !~ '^[0-9a-f]{32}$' or coalesce(p_sidik, '') !~ '^[0-9a-f]{64}$' then raise exception 'Foto tidak ditemukan'; end if;
+  select id into m from booth_memories where token_hash = encode(extensions.digest(p_token, 'sha256'), 'hex') for update; -- dua ketukan bersamaan antre di sini
+  if m is null then raise exception 'Foto tidak ditemukan'; end if;
+  delete from booth_email_kiriman where mulai < now() - interval '1 day';
+  select * into k from booth_email_kiriman where memory_id = m and sidik = p_sidik;
+  if k.status = 'jalan' and k.mulai > now() - interval '5 minutes' then return jsonb_build_object('aksi', 'jalan'); end if;
+  if k.status = 'terkirim' and k.selesai > now() - interval '10 minutes' then return jsonb_build_object('aksi', 'sudah', 'terlampir', k.terlampir); end if;
+  r := case when p_tamu then booth_email_tamu(p_token) else booth_email_catat(p_token) end; -- izin, masa berlaku, dan batas tetap di satu tempat
+  if not (r->>'boleh')::boolean then return r || '{"aksi":"batas"}'; end if;
+  insert into booth_email_kiriman(memory_id, sidik) values (m, p_sidik)
+    on conflict (memory_id, sidik) do update set status = 'jalan', terlampir = false, mulai = now(), selesai = null;
+  return r || '{"aksi":"kirim"}';
+end $$;
+
+create or replace function public.booth__r2_kenangan(p_token text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('photo_path', m.photo_path, 'motion_path', m.motion_path)
+    from booth_memories m
+   where coalesce(p_token, '') ~ '^[0-9a-f]{32}$'
+     and m.token_hash = encode(extensions.digest(p_token, 'sha256'), 'hex')
+     and m.photo_sig = 'r2' and m.revoked_at is null and m.purged_at is null and booth__akhir(m) > now()
+$$;
+drop function if exists public.booth__saklar(text), public.booth__saklar_bersih(jsonb);
+alter table public.booth_settings drop column if exists saklar;
+commit;
