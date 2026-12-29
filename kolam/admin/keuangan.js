@@ -227,7 +227,7 @@ function vKeuUsaha(){const U=keu.usaha;if(!U)return "";const {g,a,m,t,n,h}=U;
     ${h?`<section class="card"><h2>Hak keuangan untuk admin</h2><p class="small muted">Admin hanya bisa MEMBACA laporan bulan yang sudah ditutup, sesuai tingkat. Tingkat 1: omzet sampai untung bersih. Tingkat 2: + bagian pemilik & kas di tangan. Tingkat 3: + modal & utang. Buku pribadi tidak pernah terbuka.</p>
       ${h.admin.length?h.admin.map(x=>`<div class="keu-baris"><span>${esc(x.nama||"Admin")}<br><span class="small muted">${x.aktif?`tingkat ${x.tingkat} sampai ${esc(keuTgl(String(x.sampai).slice(0,10)))}`:"tidak punya hak"}</span></span>
         <span class="row" style="gap:6px">${[1,2,3].map(t2=>`<button type="button" class="btn sm${x.aktif&&x.tingkat===t2?"":" ghost"}" data-keu-hak="${x.user_id}" data-t="${t2}">T${t2}</button>`).join("")}${x.aktif?`<button type="button" class="btn sm ghost" data-keu-hak="${x.user_id}" data-t="0">Cabut</button>`:""}</span></div>`).join("")
-        :`<p class="small muted">Belum ada admin. Tambahkan di Staf &amp; peran admin.</p>`}
+        :`<p class="small muted">Belum ada admin. Tambahkan di Karyawan &amp; peran admin.</p>`}
       <p class="small muted">Hak tertutup sendiri setelah 30 hari.</p>
       <h3>Siapa membaca laporan</h3>${h.log.length?h.log.map(x=>keuBaris(`${esc(x.nama||"Admin")} · ${esc(x.apa)}`,esc(new Date(x.at).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})))).join(""):`<p class="small muted">Belum ada.</p>`}</section>`:""}`}
 // Pemegang hak keuangan (admin): hanya laporan bulan yang sudah ditutup.

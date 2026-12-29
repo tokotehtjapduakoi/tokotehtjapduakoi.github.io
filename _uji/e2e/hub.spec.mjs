@@ -45,7 +45,7 @@ test("pemilik: Beranda, modul Booth dengan bilah, beri peran admin; admin hanya 
   await page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
   await page.getByText("omzet kemarin").waitFor();
   await page.getByText(/stok (aman|kritis)/).waitFor();
-  for (const n of ["Kolam Koi", "Booth foto", "Kasir", "Keuangan", "Musik", "Cek Barang", "Mahjong", "Staf & peran admin"])
+  for (const n of ["Kolam Koi", "Booth foto", "Kasir", "Keuangan", "Musik", "Cek Barang", "Mahjong", "Karyawan & peran admin"])
     await page.getByRole("link", { name: new RegExp("^" + n) }).first().waitFor();
   assert.equal(await page.locator(".pintu-grid").getByRole("link", { name: /^Kasir/ }).getAttribute("href"), "../../kasir/?dari=admin#setujui");
   assert.equal(await page.locator(".lencana-peran").textContent(), "Pemilik");
@@ -70,7 +70,7 @@ test("pemilik: Beranda, modul Booth dengan bilah, beri peran admin; admin hanya 
   await page.setViewportSize(HP);
 
   // Staf & peran admin: Ocha jadi admin Booth + Cek Barang (tanpa laporan keuangan)
-  await page.getByRole("link", { name: /Staf & peran admin/ }).click();
+  await page.getByRole("link", { name: /Karyawan & peran admin/ }).click();
   const baris = page.locator(".orang", { hasText: "Ocha" });
   await baris.getByRole("button", { name: "Atur peran" }).click();
   await baris.getByRole("button", { name: /^Supervisor/ }).waitFor();          // jabatan siap pakai (kolam/jabatan.sql)
@@ -134,7 +134,7 @@ test("pemilik: Beranda, modul Booth dengan bilah, beri peran admin; admin hanya 
   await a.page.locator(".pintu-grid").getByRole("link", { name: /^Cek Barang/ }).waitFor();
   // bilah admin: hanya modul yang dicentang pemilik (tanpa Kasir/Keuangan), juga di halaman Booth
   assert.deepEqual(await a.page.getByRole("navigation", { name: "Modul pemilik" }).getByRole("link").allTextContents(), ["Admin", "Booth", "Cek Barang"]);
-  for (const n of [/^Kasir/, /^Keuangan/, /^Mahjong/, /^Staf/, /^Kolam Koi/])
+  for (const n of [/^Kasir/, /^Keuangan/, /^Mahjong/, /^Karyawan/, /^Kolam Koi/])
     assert.equal(await a.page.getByRole("link", { name: n }).count(), 0, String(n));
   assert.equal(await a.page.getByText("omzet kemarin").count(), 0, "angka keuangan tidak tampil");
   // fitur khusus pemilik tampil terkunci (gembok), bukan tautan; label peran di kepala
