@@ -357,6 +357,8 @@ html:not(.gm-ringan) .gm-ef-pendar .jm-kursi.jm-aktif{animation:gm-ef-pendar 1s 
 .jm-2d-kotak .jm-s2 .jm-angka{left:12px;top:100%}
 .jm-2d-kotak .jm-s1 .jm-angka{left:calc(100% + 7px);top:10px}
 .jm-2d-kotak .jm-s3 .jm-angka{left:-7px;top:10px}
+.jm-2d-kotak .jm-sudut.jm-s0 .jm-angka{left:0}
+.jm-2d-kotak .jm-sudut.jm-s2 .jm-angka{left:100%}
 .jm-2d-kotak .jm-sudut.jm-s1 .jm-angka{left:100%;top:-6px}
 .jm-2d-kotak .jm-sudut.jm-s3 .jm-angka{left:0;top:100%}
 .jm-2d-kotak .jm-perahu{transition:opacity .2s}

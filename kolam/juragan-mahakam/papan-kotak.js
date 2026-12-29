@@ -135,12 +135,12 @@
     var S = A.Adegan(), d = "", atas = "", tuju = o.tuju || {}, daftar = Object.keys(tuju), nama = o.nama || String, lihat, T, l;
     I.TEMPAT.forEach(function (T, i) {
       var a = G.letak(i), b = bidang(a), s = pita(a), l = v.lapak[i], c = KW[T.kawasan], usaha = T.jenis === "usaha", br = ((V < 350 && !(a.sisi % 2) && !a.sudut && SEMPIT[T.nama]) || PENDEK[T.nama] || T.nama).split(" "), hn = br.length * 15 + 3, cx = b[0] + b[2] / 2, yn = b[1] + b[3] - hn, n, lp;
-      n = usaha ? String(l ? I.jajan(v, i) : I.harga(i, 1)) : ""; lp = n.length * 8 + 8;
+      n = usaha ? String(l ? I.jajan(v, i) : I.harga(i, 1)) : ""; lp = Math.min(n.length * 8 + 8, b[2] - 3);
       d += TP.gambar(T.nama, b[0], b[1], b[2], b[3] - hn, usaha && a.sisi % 2 ? lp : 0) + kot(b[0], yn, b[2], hn, l ? P[l.p] : KRIM, A.GA.gk) + kot(s[0], s[1], s[2], s[3], c, A.GA.gk);
       br.forEach(function (w, j) { d += tulis(cx, yn + 13.5 + j * 15, 14, w, l ? "#FFF" : INK, b[2] - 8); });
       // harga buka lapak, atau yang dibayar tamu kalau sudah ada pemiliknya
       if (usaha) {
-        d += '<rect x="' + f(b[0] + b[2] - lp - 1.5) + '" y="' + f(b[1] + 1.5) + '" width="' + lp + '" height="17" rx="4" fill="' + (l ? P[l.p] : KRIM) + '" stroke="' + INK + '" stroke-width="1.200"/>' + tulis(b[0] + b[2] - lp / 2 - 1.5, b[1] + 15, 14, n, l ? "#FFF" : "#8E2331", 0, ' class="jd-harga" data-t="' + i + '"');
+        d += '<rect x="' + f(b[0] + b[2] - lp - 1.5) + '" y="' + f(b[1] + 1.5) + '" width="' + lp + '" height="17" rx="4" fill="' + (l ? P[l.p] : KRIM) + '" stroke="' + INK + '" stroke-width="1.200"/>' + tulis(b[0] + b[2] - lp / 2 - 1.5, b[1] + 15, 14, n, l ? "#FFF" : "#8E2331", lp - 5, ' class="jd-harga" data-t="' + i + '"');
       } else if (T.jenis === "dermaga") d += '<circle cx="' + f(b[0] + 12) + '" cy="' + f(b[1] + 12) + '" r="10" fill="' + KRIM + '" stroke="' + INK + '" stroke-width="1.200"/>' + A.ikon(BARANG[I.KAWASAN[T.kawasan].hasil], b[0] + 12, b[1] + 12, 14, "#8E2331");
       d += kot(a.x, a.y, a.w, a.h, "none", A.GA.g);
       if (l) taruhRumah(S, a, i, l.p, l.t, a.sisi % 2 ? 33 : 35, l.g, false);
