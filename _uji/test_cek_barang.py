@@ -69,22 +69,26 @@ def test_riwayat_dan_kembalikan(db):
     gelas = db.sql(f"insert into cb_barang(tas_id, nama, jumlah) values ('{tas}','Gelas',3) returning id", sebagai=pem)[0][0]
     db.sql(f"update cb_barang set nama = 'Geals', satuan = 'pcs' where id = '{gelas}'", sebagai=pem)
     r = j(db, "select cb_riwayat_daftar()", pem)[0]
-    assert (r["jenis"], r["tas"], r["sebelum"]) == ("barang", "Kotak gelas", {"nama": "Gelas", "satuan": ""})
+    assert (r["jenis"], r["tas"], r["judul"]) == ("barang", "Kotak gelas", "Geals")
+    assert r["perubahan"] == [{"kunci": "nama", "nama": "Nama", "sebelum": "Gelas", "sesudah": "Geals", "sekarang": "Geals"},
+                              {"kunci": "satuan", "nama": "Satuan", "sebelum": "", "sesudah": "pcs", "sekarang": "pcs"}]
+    assert r["oleh"] == "pemilik@x.id"  # nama dari kk_staff (di uji namanya = email)
+    admin = aal2(db.user("admin@x.id", peran="admin"))  # admin pun ditolak: hanya pemilik
     q = f"select cb_riwayat_kembalikan({r['id']})"
-    for siapa in (kasir, {**pem, "aal": "aal1"}):
+    for siapa in (kasir, admin, {**pem, "aal": "aal1"}):
         ditolak(db, q, "Khusus pemilik", siapa)
         ditolak(db, "select cb_riwayat_daftar()", "Khusus pemilik", siapa)
         ditolak(db, f"select cb_urutkan('tas', array['{tas}']::uuid[])", "Khusus pemilik", siapa)
     ditolak(db, "select * from cb_riwayat", "permission denied", pem)
     db.sql(q, sebagai=pem)
     assert db.sql(f"select nama, satuan from cb_barang where id = '{gelas}'") == [("Gelas", "")]
-    assert j(db, "select cb_riwayat_daftar()", pem)[0]["dari"] == r["id"]  # ikut tercatat, bisa dibatalkan
+    assert j(db, "select cb_riwayat_daftar()", pem)[0]["dikembalikan_dari"] == r["id"]  # ikut tercatat, bisa dibatalkan
     db.sql(f"update cb_barang set satuan = 'pcs' where id = '{gelas}'", sebagai=pem)
     d = j(db, "select cb_data()", kasir)
     assert next(t for t in d["tas"] if t["id"] == tas)["barang"][0]["satuan"] == "pcs"
     # sakelar Cek Barang: kasir tidak bisa mengubahnya, pemilik bisa
     assert d["tutup"] is None
-    db.sql("update cb_setelan set nyala = false", sebagai=kasir)
-    assert j(db, "select cb_data()", kasir)["tutup"] is None
-    db.sql("update cb_setelan set nyala = false, pesan = 'Libur dulu'", sebagai=pem)
+    for siapa in (kasir, admin):
+        ditolak(db, "select cb_setelan_simpan(false, 'x')", "Khusus pemilik", siapa)
+    db.sql("select cb_setelan_simpan(false, 'Libur dulu')", sebagai=pem)
     assert j(db, "select cb_data()", kasir)["tutup"] == "Libur dulu"

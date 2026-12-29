@@ -35,6 +35,7 @@ begin
     update pos_settings set hari_hitung_penuh = (p->>'hari_hitung_penuh')::int where id = 1;
   end if;
   if p ?| array['laporan_buka', 'laporan_tengah', 'laporan_tutup'] then
+    if not kk__pemilik_mfa() then raise exception 'Khusus pemilik'; end if;  -- sakelar: admin pun tidak
     if exists (select 1 from jsonb_each(p) x where x.key like 'laporan\_%' and jsonb_typeof(x.value) <> 'boolean') then
       raise exception 'Laporan bahan: pilih nyala atau mati';
     end if;

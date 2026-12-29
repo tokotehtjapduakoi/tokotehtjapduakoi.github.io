@@ -31,6 +31,9 @@ def test_sakelar_hanya_pemilik_dan_isian_sah(t):
     for siapa in (t.kasir, {**t.pemilik, "aal": "aal1"}):
         with pytest.raises(SqlError, match="Khusus pemilik"):
             setel(t, {"laporan_buka": False}, siapa)
+    admin = {**t.db.user("admin-g@x.id", peran="admin"), "aal": "aal2"}
+    with pytest.raises(SqlError, match="Khusus pemilik"):
+        setel(t, {"laporan_buka": False}, admin)
     with pytest.raises(SqlError, match="nyala atau mati"):
         setel(t, {"laporan_buka": None})
     assert setel(t, {})["laporan_buka"] is True
