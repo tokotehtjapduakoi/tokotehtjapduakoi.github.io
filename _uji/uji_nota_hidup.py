@@ -16,6 +16,9 @@ def nota(klaim="siap", menit=6, no="K270106-012", **k):
     return {"no": no, "at": (KINI - dt.timedelta(minutes=menit)).isoformat(), "subtotal": 37000, "diskon": 0, "total": 37000, "metode": "QRIS", "tunai": None, "kembali": None, "status": "lunas", "klaim": klaim,
             "lines": [{"item": "TEH TARIK TJAP DUA KOI", "variant": "SIZE M", "qty": 1, "price": 15000, "free": False, "options": ""}, {"item": "MATCHA TEH TARIK", "variant": "SIZE L", "qty": 1, "price": 22000, "free": False, "options": ""},
                       {"item": "ES TEH", "variant": "SIZE M", "qty": 1, "price": 0, "free": True, "options": ""}], **k}
+uk = lambda i, n, p, h=False: {"id": i, "name": n, "price": p, "sold_out": h}
+MENU = [{"id": i, "name": n, "category": k, "description": None, "photo_url": None, "options": [], "variants": v} for i, n, k, v in (
+    (1, "TEH TARIK TJAP DUA KOI", "Minuman", [uk(10, "SIZE M", 16000)]), (2, "MATCHA TEH TARIK", "Minuman", [uk(20, "SIZE L", 22000, True)]), (3, "iPadBooth", "Booth", [uk(30, "Strip foto", 25000), uk(31, "Tambah cetak strip", 5000)]))]
 def hidup(keadaan="dibuat", **k):
     return {"aktif": True, "keadaan": keadaan, "nomor": 12, "depan": 2, "lama": False, "booth": True, "ulasan": "https://g.page/r/contoh/review", "story": True, "story_min": 30000,
             "kartu": {"id": "sanke", "nama": "Koi Sanke"}, "lagi": True, "ramai": True, "salah": True, **k}
@@ -27,6 +30,8 @@ try:
             c.isi = {"n": n, "h": h, "putus": False, "kali": 0}
             def r(x):
                 a = x.request.url
+                if "pos_public_order_menu" in a: return x.fulfill(status=200, content_type="application/json", headers=H, body=json.dumps(MENU))
+                if "pos_pesan_online" in a: return x.fulfill(status=200, content_type="application/json", headers=H, body='{"buka":true,"sebab":null}')
                 if "pos_nota_ulasan" in a: c.isi.setdefault("ulasan", []).append(x.request.post_data_json); return x.fulfill(status=204, headers=H)
                 if "pos_nota_hidup" in a:
                     c.isi["kali"] += 1
@@ -79,6 +84,11 @@ try:
         cek("ES TEH" not in g.locator(".lagi").inner_text().upper().replace("TEH TARIK", ""), "barang gratis tidak ikut dipesan lagi"); foto(g, "5-hari-lain")
         g.evaluate("document.getElementById('nh-lagi').addEventListener('click',e=>e.preventDefault())"); g.click("#nh-lagi"); L = json.loads(g.evaluate("sessionStorage.getItem('menu.lagi')"))
         cek([x["item"] for x in L] == ["TEH TARIK TJAP DUA KOI", "MATCHA TEH TARIK"] and all("price" not in x for x in L), "titipan ke Menu: tanpa barang gratis dan tanpa harga lama"); tutup(g)
+        n = nota("dipakai", 60 * 30, "K270105-012"); n["lines"].append({"item": "iPadBooth", "variant": "Tambah cetak strip", "qty": 1, "price": 5000, "free": False, "options": ""})
+        g = buka(n, hidup("lewat")); cek("cetak" not in g.locator(".lagi").inner_text().lower(), "tambah cetak tidak ditawarkan lagi")
+        g.click("#nh-lagi"); g.wait_for_url("**/menu/?lagi=1"); g.locator("#menu .item").first.wait_for(); g.clock.run_for(1500); g.wait_for_timeout(500); t = " ".join(g.locator("#keranjang").inner_text().split())
+        cek("Rp16.000" in t and "MATCHA" not in t and "cetak" not in t.lower(), f"nota sampai Menu: harga hari ini, yang habis dan tambah cetak tidak masuk [{t[:90]}]"); cek("Habis: MATCHA TEH TARIK SIZE L" in g.locator("#lagi").inner_text(), "Menu menyebut yang habis"); foto(g, "8-menu-lagi"); tutup(g)
+        n["lines"] = n["lines"][-1:]; g = buka(n, hidup("lewat")); cek(g.locator("#nh-lagi").count() == 0, "nota berisi tambah cetak saja: tidak ada pesan lagi"); tutup(g)
         g = buka(nota(menit=60 * 30, no="K270105-012"), hidup("lewat")); cek(utama(g) == ["Tarik kartu koi"], "hari lain, kartu belum ditarik: kartu tetap utama"); tutup(g)
         g = buka(nota(), hidup("tanpa_minum", nomor=None)); cek(g.locator(".antre").count() == 0 and utama(g) == ["Tarik kartu koi"], "nota tanpa minuman: tidak ada antrean"); tutup(g)
         g = buka(nota("batal", status="batal"), hidup()); cek(g.locator(".karcis,#nh-salah a").count() == 0, "nota batal: tidak ada antrean dan ajakan"); tutup(g)

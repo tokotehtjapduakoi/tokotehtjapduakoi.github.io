@@ -26,7 +26,8 @@ function ajakan(h,d,ingat,kini){const t=tahap(h,d,ingat,kini),a=[];
   if(t==="besok"){if(h.lagi&&barisLagi(d).length)a.push("lagi");if(h.ramai)a.push("ramai")}
   return {t,a}}
 // Pesan lagi: hanya barang yang dibayar; harga, stok, dan jam buka dicek halaman Menu hari itu.
-const barisLagi=d=>(d.lines||[]).filter(l=>!l.free&&l.price>0).map(l=>({item:l.item,variant:l.variant||"",options:l.options||"",qty:l.qty}));
+// Tambah cetak hanya dibayar di layar booth sesudah foto, jadi tidak dipesan lagi (sama dengan CETAK_LAGI di menu/menu.js).
+const barisLagi=d=>(d.lines||[]).filter(l=>!l.free&&l.price>0&&!/^tambah cetak\b/i.test(String(l.variant||"").trim())).map(l=>({item:l.item,variant:l.variant||"",options:l.options||"",qty:l.qty}));
 const GELAS='<img src="../assets/nota/teh-tarik.webp" width="400" height="587" alt="">';
 function vAntre(h,t){const siap=t==="siap",no=h.no;
   const judul=siap?"Sudah siap, ambil ya!":h.lama?`Tanya kasir ya${no!=null?`, sebut nomor\u00a0${no}`:""}`
