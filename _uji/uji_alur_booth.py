@@ -58,6 +58,10 @@ async def tambah(b):
     for i in range(4): await p.locator("[data-puas=ya]").click(); await p.wait_for_timeout(150)
     cek(await p.locator("[data-calon]").count() == 4, "sesudah mengulang: tetap empat jepretan"); a = await sisa("pilih"); await p.locator("[data-calon='0']").click(); await p.locator("[data-tambah-waktu]").click(); cek(await sisa("pilih") - a > 25 and await p.locator("[data-calon][aria-pressed=true]").count() == 1, "layar pilih foto: tambahan sendiri, pilihan tidak hilang"); await p.locator("[data-calon='1']").click(); await p.locator("#pilih-lanjut").click(); await p.locator("#simpan").click(); await p.locator("[data-stiker]").first.click(); a = await sisa("hias"); cek(85 < a <= 90, f"menghias 90 detik: {a:.0f}"); await p.locator("[data-tambah-waktu]").click(); cek(await sisa("hias") > a + 20 and await p.locator(".tempel").count() == 1, "layar hias: waktu bertambah, stiker tetap"); cek(not p.galat, f"tambah waktu: tanpa galat {p.galat}")
     p = await ke_frame(b, {"tambah": False}, w=390, h=844); cek(await p.locator(".waktu").count() == 1 and await p.locator("[data-tambah-waktu]").count() == 0, "sakelar tambah waktu mati: hitungan tetap, tombol hilang")
+async def bilah(b):
+    p = await buka(b, "/booth/", w=390, h=700, motion_enabled=True, pay_enabled=True, produk=PRODUK); await p.get_by_role("button", name="Sentuh untuk mulai").click(); await p.locator("#ok").check(); await p.get_by_role("button", name="Lanjut").click(); await p.locator(".kisi-produk").wait_for(); await p.get_by_role("button", name="Foto 4R").or_(p.get_by_role("radio", name="Foto 4R")).first.click(); await p.locator(".kipas img.siap").first.wait_for(); await p.wait_for_timeout(900)
+    r = await p.evaluate('''()=>{const B=document.querySelector('.layar>.baris'),s=document.scrollingElement;let uji=0,bocor=0;for(let y=0;y<=s.scrollHeight;y+=20){scrollTo(0,y);const b=B.getBoundingClientRect();for(const i of document.querySelectorAll('.kipas img,.contoh img')){i.style.pointerEvents='auto';const r=i.getBoundingClientRect(),t=Math.max(r.top,b.top)+4,u=Math.min(r.bottom,b.bottom);if(u-t<8)continue;uji++;const e=document.elementFromPoint(r.left+r.width/2,t+2);if(!B.contains(e))bocor++}}return{uji,bocor}}''')
+    cek(r["uji"] > 0 and r["bocor"] == 0, f"HP: gambar contoh lewat di belakang bilah tombol {r}"); await p.evaluate("scrollTo(0,170)"); await potret(p, "14-hp-bilah")
 async def dijual(b):
     async def kode(jual, isi):
         p = await buka(b, "/booth/", w=820, h=1180, motion_enabled=False, pay_enabled=True, produk=jual, tiket=dict(ok=True, method="voucher", layouts=isi)); await p.get_by_role("button", name="Sentuh untuk mulai").click(); await p.locator("#ok").check(); await p.get_by_role("button", name="Lanjut").click(); await p.locator(".kisi-produk").wait_for(); return p
@@ -81,7 +85,7 @@ async def angka(b):
 async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(channel=KANAL, args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] + ([f"--use-file-for-fake-video-capture={os.environ['KAMERA']}"] if os.environ.get("KAMERA") else []))
-        for f in (penuh, habis, dialog, mati, angka, tambah, dijual, lembar, antre):
+        for f in (penuh, habis, dialog, mati, angka, tambah, dijual, bilah, lembar, antre):
             if os.environ.get("BAGIAN") and f.__name__ not in os.environ["BAGIAN"]: continue
             try: await f(b)
             except Exception as e:
