@@ -49,7 +49,7 @@ def cek(ok, pesan):
 # simpan = isi localStorage awal. cap = None (tamu, tanpa ?capuji) atau angka. jam = jam tiruan. online = supabase-js diganti saluran tiruan.
 def buka(br, lebar=390, tinggi=844, tema="dark", simpan=None, cap=None, alamat="", jam=True, online=False, **lain):
     ctx = br.new_context(viewport={"width": lebar, "height": tinggi}, color_scheme=tema, has_touch=True, **lain)
-    awal = {"jm-tutor": 1, "kk-game-bisu": 1, **(simpan or {})}
+    awal = {"jm-tutor": 1, "jm-atur": {"versi": "cepat"}, "kk-game-bisu": 1, **(simpan or {})}
     ctx.add_init_script("window.__asli=window.__asli||window.setTimeout.bind(window);if(!sessionStorage.uji){sessionStorage.uji=1;const d=" + json.dumps(awal) + ";for(const k in d)localStorage.setItem(k,JSON.stringify(d[k]))}")
     ctx.route("**/kolam/config.js*", lambda r: r.fulfill(content_type="text/javascript", body="window.KOLAM_CONFIG={supabaseUrl:'https://uji.supabase.co',supabaseKey:'uji'};"))
     if online: ctx.route("**/*supabase.co/**", lambda r: r.abort()); ctx.route("**/vendor/supabase-*.js", lambda r: r.fulfill(content_type="text/javascript", body=TIRUAN))

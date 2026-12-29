@@ -42,7 +42,7 @@ def main(br, lebar, tinggi, skema, tenang, lawan, level, nama):
     pg = ctx.new_page(); galat = []
     pg.on("pageerror", lambda e: galat.append(str(e))); pg.on("console", lambda m: m.type == "error" and "vibrate" not in m.text and galat.append(m.text))
     pg.goto(f"http://127.0.0.1:{web.server_port}/kolam/juragan-mahakam/"); pg.wait_for_selector(".gm-lobi"); pg.wait_for_timeout(400); tutup_dialog(pg)
-    cek(pg.get_attribute('[data-aksi="versi"][data-v="cepat"]', "aria-pressed") == "true" and pg.locator('[data-aksi="mulai"][data-level]').count() == 3, f"{nama}: lobi terbuka di versi Cepat")
+    cek(pg.get_attribute('[data-aksi="versi"][data-v="klasik"]', "aria-pressed") == "true" and pg.locator('[data-kl="mulai"][data-level]').count() == 3, f"{nama}: lobi terbuka di versi Klasik")
     pg.click('[data-aksi="versi"][data-v="klasik"]'); pg.wait_for_selector('[data-kl="mulai"]'); pg.wait_for_timeout(250); tutup_dialog(pg)
     cek(pg.locator('[data-aksi="tampilan"]').count() == 0 and "bangkrut" not in pg.inner_text(".gm-lobi").lower(), f"{nama}: lobi Klasik tanpa tombol Tampilan dan tanpa mode sampai bangkrut")
     ukur(pg, f"{nama} lobi Klasik")
