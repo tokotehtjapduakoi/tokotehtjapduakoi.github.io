@@ -40,46 +40,15 @@ const SECRET={id:"tjap",t:"UR",nm:"Koi Yin-Yang",scene:"tjap",bg:"#0E4D32",p:{b:
 const byId=Object.fromEntries([...CARDS,SECRET].map(c=>[c.id,c]));
 [...CARDS,SECRET].forEach(c=>c.p.v=c.id);
 
-/* ilustrasi koi: gambar tangan koi brand (stiker caravan), diwarnai ulang per jenis di assets/koi/ (skrip pembuatnya di catatan sesi).
-   Kepala gambar menghadap 144 derajat; diputar supaya kepala ke +x (arah renang). Ekor gambar terpisah dan berayun di pangkalnya. */
-const KOI_DIR="../assets/koi/";
-/* koi = koi Struk Hidup pilihan pemilik (kolam/koi-jaring.js): lurus, simetris, tampak atas, jaring sisik, ekor menjuntai. Palet per jenis. */
-const KJ={kohaku:{},showa:{krem:"#2A2622",jaring:"#EFE7D3",bercak:"#C8302A"},sanke:{pola:"sanke"},
- asagi:{krem:"#A9BFCF",jaring:"#3E5568",bercak:"#E2672F",emas:"#E2672F",emas2:"#F4B08A"},ogon:{krem:"#EBC45C",jaring:"#8A5B12",pola:"polos",emas:"#FFF1B8",emas2:"#ffffff"},tancho:{pola:"tancho"},
- api:{krem:"#FFB872",jaring:"#8A1C06",bercak:"#FF3D0F",emas:"#FFE066",emas2:"#FFF6C9"},listrik:{krem:"#D9F4FF",jaring:"#123E7A",bercak:"#22A8F0",emas:"#F2D84B",emas2:"#FFF6A0"},
- air:{krem:"#E4F7FF",jaring:"#155A86",bercak:"#2E92D6",emas:"#9BE3FF",emas2:"#ffffff"},batu:{krem:"#CFC9BD",jaring:"#35312C",bercak:"#6B655C",emas:"#8F887C",emas2:"#C9C2B4"},
- bulan:{krem:"#F2F5FC",jaring:"#4E5D80",bercak:"#9FAFD2",emas:"#DCE4F4",emas2:"#ffffff"},
- yang:{krem:"#F8F4EA",jaring:"#1F2A25",bercak:"#C8302A"},yin:{krem:"#1D1B18",jaring:"#EFE7D3",bercak:"#C8302A"},matahari:{krem:"#FFE08A",jaring:"#9A4A06",bercak:"#FF7A1A",emas:"#FFF6C9",emas2:"#ffffff"}};
-// kanvas koi: kepala di atas (W/2, 0.06L), pusat badan di (W/2, 0.56L)
-function kjGambar(v,L,t,kasar,belok){const W=Math.ceil(L*(belok?1.25:.95)),H=Math.ceil(L*1.62),c=document.createElement("canvas");c.width=W;c.height=H;
-  if(window.gambarKoiJaring){const x=c.getContext("2d");x.translate(W/2,L*.06);window.gambarKoiJaring(x,{L,t,warna:KJ[v]||{},kasar,belok:belok||0})}return c}
-const kjMemo={};const kjURL=v=>kjMemo[v]||(kjMemo[v]=kjGambar(v,300,.4,false).toDataURL());
-function koi(cx,cy,L,rot,p,id){const v=p.v||"kohaku",w=L*.95,h=L*1.62;
-  return `<g transform="translate(${cx} ${cy}) rotate(${rot}) rotate(90)"><g class="kb"><image href="${kjURL(v)}" x="${(-w/2).toFixed(1)}" y="${(-L*.56).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/></g></g>`}
-const YINYANG=(x,y,w,cls)=>`<image class="${cls||"yy"}" href="${KOI_DIR}yinyang.webp" x="${x}" y="${y}" width="${w}" height="${w}" style="transform-box:fill-box;transform-origin:center"/>`;
-function scene(c){const W=300,H=400;let bg=`<rect width="${W}" height="${H}" fill="${c.bg}"/>`,extra="",body="";
-  const ripple=(n,col)=>Array.from({length:n},(_,i)=>`<ellipse cx="${150+Math.sin(i*2.1)*90}" cy="${70+i*60}" rx="${40+i*6}" ry="${8+i}" fill="none" stroke="${col}" stroke-width="2" opacity=".35"/>`).join("");
-  if(c.t==="R"){/* gaya lukisan tinta di kertas krem: sapuan riak, daun teratai tinta, stempel merah */
-    bg=`<rect width="${W}" height="${H}" fill="#F1E8D2"/>`+Array.from({length:14},(_,i)=>`<path d="M${(i*53)%300} ${(i*97)%400} l${18+i%5*6} ${(i%3)-1}" stroke="#c9b896" stroke-width="1" opacity=".6"/>`).join("")
-     +[[150,150,120,.16],[95,250,80,.12],[220,265,95,.1]].map(([x,y,r,o],i)=>`<path d="M${x-r} ${y} A${r} ${r*.28} 0 0 1 ${x+r*.7} ${y-r*.12}" fill="none" stroke="#0E4D32" stroke-width="${7-i*2}" stroke-linecap="round" opacity="${o}"/><path d="M${x-r*.6} ${y+r*.12} A${r*.7} ${r*.2} 0 0 0 ${x+r} ${y+r*.04}" fill="none" stroke="#0E4D32" stroke-width="${4-i}" stroke-linecap="round" opacity="${o*.8}"/>`).join("")
-     +`<g opacity=".55"><circle cx="248" cy="128" r="24" fill="#2f6a4b"/><path d="M248 128 L272 120 L270 136Z" fill="#F1E8D2"/><circle cx="58" cy="282" r="17" fill="#2f6a4b"/><path d="M58 282 L75 290 L71 298Z" fill="#F1E8D2"/></g>`
-     +`<g transform="rotate(-6 46 132)"><rect x="28" y="114" width="36" height="36" rx="3" fill="#B3261E" opacity=".9"/><rect x="31.5" y="117.5" width="29" height="29" fill="none" stroke="#F1E8D2" stroke-width="1.5"/><text x="46" y="130" text-anchor="middle" font-family="Cinzel,serif" font-weight="700" font-size="9" fill="#F1E8D2">TJAP</text><text x="46" y="142" text-anchor="middle" font-family="Cinzel,serif" font-weight="700" font-size="8" fill="#F1E8D2">2 KOI</text></g>`;
-    body=koi(170,205,162,-8,c.p,c.id)}
-  else if(c.scene==="api"){for(let i=0;i<9;i++){const x=20+i*33,h=90+(i*53)%90;bg+=`<path d="M${x} 400 Q ${x-18} ${400-h*.6} ${x} ${400-h} Q ${x+18} ${400-h*.6} ${x} 400Z" fill="${i%2?"#ff5a1f":"#ffb23f"}" opacity=".75"/>`}
-    for(let i=0;i<16;i++)bg+=`<circle cx="${(i*67)%300}" cy="${(i*41)%300}" r="${1+i%3}" fill="#ffd23f" opacity=".7"/>`;body=koi(170,200,162,-8,c.p,c.id)}
-  else if(c.scene==="listrik"){bg+=`<path d="M60 0 L40 120 L80 120 L50 260" stroke="#fff36b" stroke-width="5" fill="none" opacity=".85"/><path d="M250 30 L230 140 L265 140 L235 290" stroke="#7fe8ff" stroke-width="4" fill="none" opacity=".8"/>`;
-    for(let i=0;i<5;i++)bg+=`<circle cx="150" cy="200" r="${60+i*28}" fill="none" stroke="#3fd0ff" stroke-width="1.5" stroke-dasharray="6 10" opacity="${.5-i*.08}"/>`;body=koi(170,205,162,-8,c.p,c.id)}
-  else if(c.scene==="air"){for(let i=0;i<22;i++)bg+=`<circle cx="${(i*71)%300}" cy="${(i*97)%400}" r="${3+(i%4)*3}" fill="none" stroke="#bff0ff" stroke-width="1.5" opacity=".55"/>`;
-    bg+=`<path d="M0 320 Q 75 300 150 320 T 300 320 V400 H0Z" fill="#0b5a7d" opacity=".7"/>`;body=koi(170,190,162,-8,c.p,c.id)}
-  else if(c.scene==="batu"){for(let i=0;i<7;i++){const x=(i*61)%300,y=260+(i*37)%120;bg+=`<ellipse cx="${x}" cy="${y}" rx="${40+i*5}" ry="${22+i*3}" fill="${i%2?"#57524b":"#6b665d"}"/>`}
-    bg+=`<path d="M40 60 l30 20 l-10 30 M230 90 l-20 25 l15 30" stroke="#8a847a" stroke-width="3" fill="none"/>`;body=koi(170,180,162,-8,c.p,c.id)+`<path d="M120 170 l15 10 l-6 12 M175 185 l10 -8" stroke="#3a3632" stroke-width="3" fill="none" transform="rotate(-18 150 180)"/>`}
-  else if(c.scene==="bulan"){for(let i=0;i<40;i++)bg+=`<circle cx="${(i*73)%300}" cy="${(i*131)%400}" r="${(i%3)+.6}" fill="#fff" opacity="${.3+(i%4)*.15}"/>`;
-    bg+=`<circle cx="150" cy="150" r="95" fill="#f3f1e6"/><circle cx="120" cy="125" r="14" fill="#dcd8c6"/><circle cx="180" cy="175" r="20" fill="#dcd8c6"/><circle cx="165" cy="110" r="8" fill="#dcd8c6"/>`;body=koi(170,290,150,-8,c.p,c.id)}
-  else if(c.scene==="matahari"){for(let i=0;i<16;i++){const a=i*Math.PI/8;bg+=`<path d="M150 170 L${150+Math.cos(a-.09)*260} ${170+Math.sin(a-.09)*260} L${150+Math.cos(a+.09)*260} ${170+Math.sin(a+.09)*260}Z" fill="#ffb23f" opacity=".28"/>`}
-    bg+=`<circle cx="150" cy="170" r="80" fill="#ffd45c"/><circle cx="150" cy="170" r="62" fill="#ffe89a"/>`;body=koi(170,250,158,-8,c.p,c.id)}
-  else if(c.scene==="tjap"){/* Yin-Yang: sepasang koi terang & gelap saling mengejar dalam cincin emas */bg+=`<circle cx="150" cy="161" r="118" fill="#0a3a26"/>`;body=YINYANG(40,51,220)}
-  return extra+bg+body}
-/* Bingkai kartu gaya TCG (desain sendiri): papan nama, jendela gambar, baris jenis, kotak cerita, nilai POIN. */
+/* Koi kolam: garis koi asli yang diwarnai, kiri = kanan, kepala di atas (assets/koi/kolam). Kartu: adegan jadi (assets/kartu). Pembuatnya di vault RANCANGAN/koi/kartu-ikan. */
+const KOI_URL=v=>"../assets/koi/kolam/"+v+".webp",KOI_IMG={};
+const koiImg=v=>KOI_IMG[v]||(KOI_IMG[v]=Object.assign(new Image(),{src:KOI_URL(v)}));
+// satu pose renang: gambar dipotong baris demi baris, makin ke ekor makin berayun. fase 0..1; belok -1..1 (+ = ke kanan). Kepala di (W/2, 0.06L), pusat badan (W/2, 0.56L)
+const kecilkan=(im,t)=>{let c=im,h=im.naturalHeight,l=im.naturalWidth;do{const h2=Math.max(Math.ceil(t),Math.round(h/2)),l2=Math.round(l*h2/h),k=document.createElement("canvas");k.width=l2;k.height=h2;const x=k.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(c,0,0,l2,h2);c=k;h=h2;l=l2}while(h>t*1.01);return c};   // dikecilkan bertahap supaya garisnya tidak bergerigi
+function koiPose(im,L,fase,belok){const W=Math.ceil(L*1.25),H=Math.ceil(L*1.62),c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d"),P=L*1.5,w=P*im.width/im.height,q=im.height/P;
+  for(let y=0;y<P;y++){const s=y/P,ayun=Math.sin(fase*2*Math.PI-s*3.4)*L*(.015+.1*s*s)+belok*s*s*L*.16;x.drawImage(im,0,y*q,im.width,Math.min(q*1.6,im.height-y*q),W/2-w/2+ayun,L*.06+y,w,Math.min(1.6,P-y))}return c}
+function koi(cx,cy,L,rot,p){const h=L*1.5;return `<g transform="translate(${cx} ${cy}) rotate(${rot}) rotate(90)"><g class="kb"><image href="${KOI_URL(p.v||"kohaku")}" x="${-h/2}" y="${-h/2}" width="${h}" height="${h}"/></g></g>`}
+/* Cerita di kartu, dibacakan pembaca layar. Tulisan dan nilai POIN di gambar mengikuti RULE.pts dan LORE: kalau berubah, gambar dibuat ulang (dijaga _uji/test_kartu_cerita.mjs). */
 const LORE={kohaku:["Koi pertama di kolam Tjap.","Merah-putihnya setia menemani","teh tarik sore pertamamu."],
  showa:["Hitam pekat bertabur merah.","Kalem di luar, kental di dalam,","seperti teh tarik kesukaannya."],
  sanke:["Tiga warna, satu hati.","Paling ramai kalau kolam","sedang penuh teman."],
@@ -93,27 +62,8 @@ const LORE={kohaku:["Koi pertama di kolam Tjap.","Merah-putihnya setia menemani"
  bulan:["Muncul saat lampion menyala.","Cahayanya menuntun pulang","pelanggan yang lupa waktu."],
  matahari:["Raja kolam di siang hari.","Sinarnya cukup untuk","menghangatkan satu kota."],
  tjap:["Terang dan gelap, saling mengejar","tanpa akhir. Hanya muncul bagi","yang mengenal ke-12 koi lainnya."]};
-const FOCUS={bulan:150,matahari:135,tjap:60};
-/* bingkai per elemen (Rare tetap hijau Tjap): [terang, gelap, garis] */
-const FRAME={R:["#1d6b47","#0E4D32","#C9A24B"],SR:["#b8c2cc","#5d6b78","#eef2f5"],UR:["#f3d27a","#9a6a1c","#fff4c8"],
- api:["#ff8a3d","#7a1a08","#ffd23f"],listrik:["#5fd8ff","#1a1550","#fff36b"],air:["#8fe3ff","#06405f","#e0f7ff"],batu:["#b9b2a6","#3a3632","#ece6da"],
- bulan:["#e2e8f6","#1b2450","#ffffff"],matahari:["#ffcf4d","#7a3a04","#fff2b0"],tjap:["#efe7d3","#1d1b18","#C9A24B"]};
-function art(c){const [a,b,hl]=FRAME[c.el||(c.id==="tjap"?"tjap":c.t)],g="fr"+c.id,no=[...CARDS,SECRET].indexOf(c)+1,pips=c.t==="R"?1:c.t==="SR"?3:5;
-  const type=(c.el?"KOI "+ELN[c.el]:c.id==="tjap"?"KOI RAHASIA":"KOI KOLAM")+" / "+(c.t==="R"?"RARE":c.t==="SR"?"SUPER RARE":"ULTRA RARE");
-  return `<svg viewBox="0 0 300 400" role="img" aria-label="${c.nm}, ${c.t}"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs>
-  <rect width="300" height="400" fill="url(#${g})"/><rect x="5" y="5" width="290" height="390" rx="8" fill="none" stroke="${hl}" stroke-width="2"/>
-  <rect x="11" y="11" width="278" height="30" rx="4" fill="#F6EFDF" stroke="#1F2A25" stroke-width="2"/>
-  <text x="20" y="33" font-family="Cinzel,'Times New Roman',serif" font-weight="700" font-size="17" letter-spacing=".5" fill="#1F2A25">${esc(c.nm.toUpperCase())}</text>
-  <circle cx="272" cy="26" r="12" fill="${b}" stroke="${hl}" stroke-width="2"/><text x="272" y="31" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="700" font-size="${c.t==="R"?13:11}" fill="${c.t==="UR"?"#1F2A25":"#F6EFDF"}">${c.t}</text>
-  <g fill="${hl}" stroke="#1F2A25" stroke-width="1">${Array.from({length:pips},(_,i)=>`<path d="M${280-i*14} 45 l5 5 l-5 5 l-5 -5z"/>`).join("")}</g>
-  <rect x="15" y="58" width="270" height="182" fill="#1F2A25"/><svg x="16" y="59" width="268" height="180" viewBox="0 ${FOCUS[c.id]??100} 300 202" preserveAspectRatio="xMidYMid slice">${scene(c)}</svg>
-  <rect x="11" y="246" width="278" height="18" rx="3" fill="${b}" stroke="${hl}" stroke-width="1.5"/>
-  <text x="150" y="259" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="600" font-size="11" letter-spacing="1.5" fill="${c.t==="UR"?"#1F2A25":"#F6EFDF"}">[ ${type} ]</text>
-  <rect x="11" y="268" width="278" height="94" rx="3" fill="#F6EFDF" stroke="#1F2A25" stroke-width="2"/>
-  <text font-family="'Source Serif 4',Georgia,serif" font-style="italic" font-size="14.5" fill="#24302A">${(LORE[c.id]||[]).map((l,i)=>`<tspan x="22" y="${293+i*21}">${esc(l)}</tspan>`).join("")}</text>
-  <text x="16" y="384" font-family="Oswald,sans-serif" font-size="10" letter-spacing="1" fill="${hl}">TJAP DUA KOI · ${String(no).padStart(2,"0")}/13</text>
-  <rect x="200" y="368" width="89" height="22" rx="3" fill="#1F2A25" stroke="${hl}" stroke-width="1.5"/><text x="244" y="384" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="700" font-size="13" letter-spacing="1" fill="#F6EFDF">POIN ${RULE.pts[c.t]}</text></svg>`}
-const ELN={api:"API",listrik:"LISTRIK",air:"AIR",batu:"BATU",bulan:"BULAN",matahari:"MATAHARI"};
+const KARTU_URL=c=>"../assets/kartu/"+c.id+".webp",kartuImg=c=>Object.assign(new Image(),{src:KARTU_URL(c)});
+const art=c=>`<img src="${KARTU_URL(c)}" width="600" height="800" alt="${esc(`${c.nm}, ${TIERNM[c.t]}, ${RULE.pts[c.t]} poin. ${(LORE[c.id]||[]).join(" ").replace("bertahun- ","bertahun-")}`)}">`;
 /* kartu SR/UR miring & berkilau mengikuti jari/kursor */
 if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
   document.addEventListener("pointermove",e=>{const k=e.target.closest&&e.target.closest(".kc.SR,.kc.UR");if(!k||k.closest(".pick"))return;const r=k.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
@@ -130,6 +80,7 @@ if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
   if(typeof DeviceOrientationEvent.requestPermission==="function"){addEventListener("pointerup",function minta(e){if(!e.target.closest||!e.target.closest(".kc,.flip"))return;removeEventListener("pointerup",minta);
     DeviceOrientationEvent.requestPermission().then(r=>{if(r==="granted")dengar()}).catch(()=>{})})}
   else dengar()})();
+const TIERNM={R:"RARE",SR:"SUPER RARE",UR:"ULTRA RARE"};
 const cardHTML=(c,cls,count)=>`<div class="kc ${c.t} ${cls||""}">${art(c)}${count>1?`<span class="cnt">×${count}</span>`:""}</div>`;
 
 /* ===== state: dari server + pilihan tampilan di HP ini ===== */
@@ -223,19 +174,19 @@ function ledakanKartu(ov,f,c){if(matchMedia("(prefers-reduced-motion: reduce)").
     for(let i=ps.length-1;i>=0;i--)if(ps[i].hidup<=0)ps.splice(i,1);
     if(lama<umur||ps.length)requestAnimationFrame(langkah);else cv.remove()};
   requestAnimationFrame(langkah)}
-function showReveal(){if(!queue.length){render();scrollTo(0,0); // Kartu Tjap & cap barunya ada di atas
+function showReveal(){queue.slice(0,3).forEach(kartuImg);if(!queue.length){render();scrollTo(0,0); // Kartu Tjap & cap barunya ada di atas
     if(toast.pending){const m=toast.pending;toast.pending=null;toast(m)}return}
   const c=queue.shift();const isNew=!S._seen||!S._seen.includes(c.id);S._seen=[...(S._seen||[]),c.id];
   const ov=document.createElement("div");ov.className="reveal r-"+c.t;ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Hasil tarikan");
   const terakhir=!queue.length,koiBaru=everLama&&c.id!=="tjap"&&!everLama.has(c.id);
-  ov.innerHTML=`<div class="sinar-rv el-${c.el||(c.id==="tjap"?"tjap":"biasa")}" aria-hidden="true"></div><div class="gelombang-rv" aria-hidden="true"></div><div class="rv"><p class="small" style="opacity:.8">Ketuk kartu untuk membuka · sisa ${queue.length}</p>${queue.length>=3?`<button type="button" class="btn ghost semua" style="color:#fff;border-color:#fff;background:transparent">Buka semua (${queue.length+1} kartu)</button>`:""}
+  ov.innerHTML=`<div class="sinar-rv el-${c.el||(c.id==="tjap"?"tjap":"biasa")}" aria-hidden="true"></div><div class="gelombang-rv" aria-hidden="true"></div><div class="gulir-rv"><div class="rv"><p class="small" style="opacity:.8">Ketuk kartu untuk membuka · sisa ${queue.length}</p>${queue.length>=3?`<button type="button" class="btn ghost semua" style="color:#fff;border-color:#fff;background:transparent">Buka semua (${queue.length+1} kartu)</button>`:""}
    <div class="flip" tabindex="0"><div class="riak-bocor rb-${c.t}" aria-hidden="true"><i></i><i></i><i></i></div><div class="in"><div class="face back"><svg viewBox="0 0 300 400" width="100%" height="100%"><rect width="300" height="400" fill="#0e4d32"/><circle cx="150" cy="200" r="90" fill="none" stroke="#b58a3c" stroke-width="6"/>${koi(150,175,120,0,{v:"tancho"},"bk1")}${koi(150,228,120,180,{v:"kohaku"},"bk2")}<text x="150" y="350" text-anchor="middle" font-family="Georgia,serif" font-size="20" letter-spacing="6" fill="#b58a3c">TJAP DUA KOI</text></svg></div>
    <div class="face front glow-${c.t}">${cardHTML(c)}${c.t!=="R"?'<span class="holo" aria-hidden="true"></span>':""}</div></div></div>
    <div class="rl ${c.t}" hidden>${c.t==="R"?"RARE":c.t==="SR"?"SUPER RARE":"ULTRA RARE"}</div>
    <p class="nmx" hidden><b>${c.nm}</b> · +${RULE.pts[c.t]} poin<br><span style="opacity:.75;font-size:13px">${koiBaru?"Koi BARU di koleksimu!":"Sudah masuk ke kolam"}</span></p>
    ${terakhir?`<div class="akhir-rv" hidden>${meterPoin()}${albumKoleksi()}</div>`:""}
    <button class="btn gold" hidden>${queue.length?"Tarik berikutnya":"Selesai"}</button>
-   <button type="button" class="btn ghost shr" style="color:#fff;border-color:#fff;background:transparent" hidden>Bagikan ke Story</button></div>`;
+   <button type="button" class="btn ghost shr" style="color:#fff;border-color:#fff;background:transparent" hidden>Bagikan ke Story</button></div></div>`;
   latarWaktu(ov);ov.insertAdjacentHTML("beforeend",tombolBisu());
   document.body.append(ov);ikatBisu(ov);holo(ov);const f=ov.querySelector(".flip"),b=ov.querySelector("button.gold"),sh=ov.querySelector(".shr");sh.onclick=()=>shareCard(c,sh);
   const sm=ov.querySelector(".semua");if(sm)sm.onclick=()=>{const semua=[c,...queue];queue=[];ov.remove();showRingkas(semua)};
@@ -243,7 +194,7 @@ function showReveal(){if(!queue.length){render();scrollTo(0,0); // Kartu Tjap & 
     BUNYI.main(c.t==="R"?"kring":"lonceng");latarElemen(ov,c);
     if(c.t!=="R"&&!PENTAS.ringan){f.insertAdjacentHTML("beforeend",'<span class="lampion-naik" aria-hidden="true"><i></i></span>');}   // 8. lampion membawa kartu langka lalu meletus
     if(c.t==="UR")setTimeout(()=>pentasUR(c),900);
-    setTimeout(()=>{ov.querySelector(".rl").hidden=false;ov.querySelector(".nmx").hidden=false;b.hidden=false;sh.hidden=false;const ak=ov.querySelector(".akhir-rv");if(ak)ak.hidden=false;b.focus();
+    setTimeout(()=>{ov.querySelector(".rl").hidden=false;ov.querySelector(".nmx").hidden=false;b.hidden=false;sh.hidden=false;const ak=ov.querySelector(".akhir-rv");if(ak)ak.hidden=false;b.focus({preventScroll:true});
       if(c.t!=="R")G.gembira(f,{bintang:true,n:c.t==="UR"?30:18,jarak:c.t==="UR"?150:90,warna:c.t==="UR"?["#ffd77a","#fff3c4","#C9A24B","#ffffff"]:["#ff9aa8","#ffd1d8","#ffffff"]})},650)};
   f.addEventListener("click",open);f.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}});
   // Kartu lama langsung tidak bisa disentuh & bukan dialog lagi (pudar di belakang); kartu berikutnya langsung tampil di atasnya.
@@ -326,7 +277,7 @@ function showRingkas(list){const urut={UR:0,SR:1,R:2},L=list.slice().sort((x,y)=
    <button type="button" class="btn gold">Selesai</button></div>
    <button type="button" class="btn ghost lewati"${PENTAS.ringan?" hidden":""}>Buka semua sekarang</button></div>`);
   document.body.append(ov);ikatBisu(ov);holo(ov);latarElemen(ov,L[0]);const b=ov.querySelector("button.gold"),ak=ov.querySelector(".ringkas-akhir"),lw=ov.querySelector(".lewati");
-  b.onclick=()=>{ov.remove();showReveal()};ov.querySelector(".story-rv").onclick=e=>shareSVG(storyHasilSVG(L),"kolam-koi-hasil-"+L.length,"Hasil "+L.length+" tarikan di Kolam Koi @tokoteh.tjapduakoi",e.currentTarget);
+  b.onclick=()=>{ov.remove();showReveal()};ov.querySelector(".story-rv").onclick=e=>shareSVG(storyHasilSVG(L),"kolam-koi-hasil-"+L.length,"Hasil "+L.length+" tarikan di Kolam Koi @tokoteh.tjapduakoi",e.currentTarget,kartuUnik(L));
   // tanpa fade masuk: layar ringkas langsung menutup halaman (tidak ada kilasan halaman di belakang)
   const akhir=()=>{if(!ak.hidden)return;lw.hidden=true;ak.hidden=false;G.getar(n.UR?"hore":n.SR?"sukses":"ketuk");b.focus({preventScroll:true});
     ak.scrollIntoView({behavior:PENTAS.ringan?"auto":"smooth",block:"end"})};
@@ -341,32 +292,32 @@ function showRingkas(list){const urut={UR:0,SR:1,R:2},L=list.slice().sort((x,y)=
   lw.onclick=()=>{jalan=false;li.forEach(e=>e.classList.add("buka"));ov.classList.remove("redup");akhir()};
   setTimeout(buka1,500)}
 
-/* Gambar Story 1080×1920 dari kartu, lalu bagikan (HP) atau unduh (komputer). */
-const TIERNM={R:"RARE",SR:"SUPER RARE",UR:"ULTRA RARE"};
-function storySVG(c){const col={R:"#0E4D32",SR:"#C9A24B",UR:"#7A1F2B"}[c.t],inner=art(c).replace(/^<svg /,'<svg x="190" y="420" width="700" height="933" ');
+/* Gambar Story 1080×1920 dari kartu, lalu bagikan (HP) atau unduh (komputer). Kartunya ditempel di kanvas, bukan di dalam SVG (Safari sering melewatkan gambar di dalam SVG). */
+function storySVG(c){const col={R:"#0E4D32",SR:"#C9A24B",UR:"#7A1F2B"}[c.t];
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><rect width="1080" height="1920" fill="#F6EFDF"/>
   <rect x="40" y="40" width="1000" height="1840" fill="none" stroke="#1F2A25" stroke-width="8"/>
   <text x="540" y="200" text-anchor="middle" font-family="Georgia,serif" font-size="44" letter-spacing="14" fill="${col}">TJAP DUA KOI</text>
   <text x="540" y="320" text-anchor="middle" font-family="Impact,'Arial Narrow',sans-serif" font-size="84" fill="#1F2A25">AKU DAPAT ${TIERNM[c.t]}!</text>
-  <rect x="176" y="406" width="728" height="961" fill="${col}"/>${inner}
+  <rect x="176" y="406" width="728" height="961" rx="40" fill="${col}"/>
   <text x="540" y="1500" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="88" fill="#1F2A25">${esc(c.nm)}</text>
   <text x="540" y="1600" text-anchor="middle" font-family="Arial,sans-serif" font-size="44" fill="#1F2A25">Belanja, tarik kartu koi, tukar minuman gratis</text>
   <text x="540" y="1760" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="52" fill="${col}">@tokoteh.tjapduakoi</text></svg>`}
-function shareCard(c,btn){shareSVG(storySVG(c),"kolam-koi-"+c.id,"Aku dapat "+c.nm+" di Kolam Koi @tokoteh.tjapduakoi",btn)}
+function shareCard(c,btn){shareSVG(storySVG(c),"kolam-koi-"+c.id,"Aku dapat "+c.nm+" di Kolam Koi @tokoteh.tjapduakoi",btn,[{c,x:190,y:420,w:700}])}
 // 10. Story hasil banyak tarikan: kisi kartu + jumlah + kode ajak teman
-function storyHasilSVG(L){const unik=[...new Map(L.map(c=>[c.id,c])).values()].slice(0,9),n={R:0,SR:0,UR:0};L.forEach(c=>n[c.t]++);
-  const sel=unik.map((c,i)=>{const x=95+(i%3)*310,y=420+Math.floor(i/3)*400,k=L.filter(z=>z.id===c.id).length;
-    return art(c).replace(/^<svg /,`<svg x="${x}" y="${y}" width="270" height="360" `)+(k>1?`<rect x="${x+180}" y="${y+12}" width="80" height="46" rx="23" fill="#1F2A25"/><text x="${x+220}" y="${y+45}" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="28" fill="#F6EFDF">×${k}</text>`:"")}).join("");
+const kartuUnik=L=>[...new Map(L.map(c=>[c.id,c])).values()].slice(0,9).map((c,i)=>({c,x:95+(i%3)*310,y:420+Math.floor(i/3)*400,w:270,k:L.filter(z=>z.id===c.id).length}));
+function storyHasilSVG(L){const n={R:0,SR:0,UR:0};L.forEach(c=>n[c.t]++);
   const kode=S.ref&&S.ref.code?`<text x="540" y="1770" text-anchor="middle" font-family="Georgia,serif" font-size="40" fill="#7A1F2B">Pakai kode ajak ${esc(S.ref.code)}, dapat es teh gratis</text>`:"";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><rect width="1080" height="1920" fill="#F6EFDF"/><rect x="40" y="40" width="1000" height="1840" fill="none" stroke="#1F2A25" stroke-width="8"/>
   <text x="540" y="190" text-anchor="middle" font-family="Georgia,serif" font-size="44" letter-spacing="14" fill="#0E4D32">TJAP DUA KOI</text>
   <text x="540" y="290" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="76" fill="#1F2A25">${L.length} TARIKAN</text>
   <text x="540" y="360" text-anchor="middle" font-family="Georgia,serif" font-size="38" fill="#7A1F2B">${[n.UR?n.UR+" Ultra Rare":"",n.SR?n.SR+" Super Rare":"",n.R+" Rare"].filter(Boolean).join(" · ")}</text>
-  ${sel}<text x="540" y="1700" text-anchor="middle" font-family="Georgia,serif" font-size="40" fill="#1F2A25">Kolam Koi · koi.dkandco.id</text>${kode}</svg>`}
-function shareSVG(svg,nama,teks,btn){btn.disabled=true;const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"})),im=new Image();
+  <text x="540" y="1700" text-anchor="middle" font-family="Georgia,serif" font-size="40" fill="#1F2A25">Kolam Koi · koi.dkandco.id</text>${kode}</svg>`}
+function shareSVG(svg,nama,teks,btn,kartu=[]){btn.disabled=true;const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"})),im=new Image();
   const done=()=>{URL.revokeObjectURL(url);btn.disabled=false};
   im.onerror=()=>{done();toast("Gambar belum bisa dibuat di HP ini.")};
-  im.onload=()=>{const cv=document.createElement("canvas");cv.width=1080;cv.height=1920;cv.getContext("2d").drawImage(im,0,0);
+  im.onload=async()=>{const cv=document.createElement("canvas");cv.width=1080;cv.height=1920;const x=cv.getContext("2d");x.drawImage(im,0,0);
+    try{for(const g of kartu){const k=kartuImg(g.c);await k.decode();x.drawImage(k,g.x,g.y,g.w,g.w*4/3);
+      if(g.k>1){x.fillStyle="#1F2A25";x.beginPath();x.arc(g.x+g.w-43,g.y+75,23,Math.PI*1.5,Math.PI*.5);x.arc(g.x+g.w-77,g.y+75,23,Math.PI*.5,Math.PI*1.5);x.fill();x.fillStyle="#F6EFDF";x.font="700 28px Georgia,serif";x.textAlign="center";x.fillText("×"+g.k,g.x+g.w-60,g.y+85)}}}catch(e){return im.onerror()}
     cv.toBlob(async blob=>{done();if(!blob)return toast("Gambar belum bisa dibuat di HP ini.");
       const file=new File([blob],nama+".png",{type:"image/png"});
       if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:teks})}catch(e){}return}
@@ -493,23 +444,30 @@ function vAjak(){const R=S.ref;if(!R.code)return "";/* database belum diperbarui
   <a class="btn" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink(`Halo Toko Teh Tjap Dua Koi! Aku sudah posting & tag @tokoteh.tjapduakoi.\nAkun Kolam Koi: ${kontakTeks()}\nNota belanja: \nLink postingan: \nAku pilih: es teh gratis / 1 tarikan kartu`)}">Kirim bukti lewat WhatsApp</a>${S.postToday?`<p class="small" style="color:var(--koi)">Bonus posting hari ini sudah kamu terima.</p>`:""}</section>`}
 function waitRows(){return S.wait.map((w,i)=>w.nota&&!legacy?"":`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b style="font-family:var(--f-mono)">${esc(w.kode||w.nota)}</b>${w.total?`<div class="small muted">${rp(w.total)}</div>`:""}</div><div class="row" style="gap:6px"><button type="button" class="btn sm" data-w="${i}">Cek lagi</button><button type="button" class="btn sm ghost" data-x="${i}" aria-label="Hapus ${esc(w.kode||w.nota)}">Hapus kode</button></div></div>`).join("")}
 // Tab Game: satu kartu Mahjong Koi, diketuk -> pilih main sendiri (mahjong/) atau ber-4 (mahjong4/). Tab Foto: iPadBooth (pemilik 17 Des).
-const vGame=()=>header()+`<section class="card info"><h2>Game</h2><p class="small muted">Main gratis, tanpa taruhan. Skor tidak bisa ditukar poin atau uang.</p></section>`+(window.TiketMain?`<div id="wadah-tiket"></div>`:"")+(window.RakGame?RakGame.html(vMahjong(),sb):vMahjong());
+const vGame=()=>header()+(window.RakGame?RakGame.hari():"")+(window.TiketMain?`<div id="wadah-tiket"></div>`:"")+(window.RakGame?RakGame.html(vMahjong(),sb):vMahjong());
 const bindGame=()=>{if(window.TiketMain)TiketMain.pasang($("wadah-tiket"),rpc,toast,errMsg)};
 const tabAwal=()=>window.TiketMain&&TiketMain.tertunda()?"game":"tarik"; // tautan tiket dibuka sebelum masuk akun: sesudah masuk langsung ke kotak tukarnya
 /* Tamu belum daftar yang datang dari panah kembali sebuah game: tetap melihat rak game, bukan langsung formulir daftar. Mahjong butuh akun, jadi tidak ikut. */
-const vGameTamu=()=>top(`<p class="hi">Main dulu, daftar belakangan.</p>`)+`<section class="card info"><h2>Game</h2><p class="small muted">Main gratis, tanpa taruhan. ${window.TiketMain&&TiketMain.tertunda()?"<b>Tiket Main-mu sudah tersimpan.</b> Daftar atau masuk dulu, lalu tukar di sini.":"Daftar kalau mau kumpul poin dan kartu koi dari notamu."}</p><button type="button" class="btn" id="tamu-daftar">Daftar gratis</button></section>`+RakGame.html("",sb);
+const vGameTamu=()=>top(`<p class="hi">Main dulu, daftar belakangan.</p>`)+`<section class="card info"><h2>Game</h2><p class="small muted">Main gratis, tanpa taruhan. ${window.TiketMain&&TiketMain.tertunda()?"<b>Tiket Main-mu sudah tersimpan.</b> Daftar atau masuk dulu, lalu tukar di sini.":"Daftar kalau mau kumpul poin dan kartu koi dari notamu."}</p><button type="button" class="btn" id="tamu-daftar">Daftar gratis</button></section>`+RakGame.hari()+RakGame.html("",sb);
 const vMahjong=()=>`<details class="card mj-pilih"><summary class="kartu-aksi"><div><h3>Mahjong Koi</h3><p class="small muted">Cocokkan ubin sendirian, atau main bareng teman member.</p></div><span class="btn" aria-hidden="true">Main Mahjong Koi</span></summary>
   <div class="mj-mode"><a class="btn gold" href="mahjong/">Main sendiri</a><a class="btn ghost" href="mahjong4/">Main ber-4</a></div></details>`;
 const vFoto=()=>header()+vBooth();
+/* Jenis cetakan: sesudah daftar jualan dari server datang, hanya yang benar-benar dijual yang tampil, dengan harga dari server. Kalimatnya sama dengan /menu. */
+const CETAK={kenangan:"Kertas struk",hidup:"Struk + video pendek",strip:"Kertas foto, berwarna","4r":"Lembar besar, berwarna"};
+const BINGKAI=[["kdk2","Kartu Dua Koi"],["tv4","Siaran Kolam"],["mah3","Meja Mahjong"],["kar2","Kartu Langka"],["cat2","Klub Catur"],["klh3","Kalah Traktir"],["kam4","Jendela Kampung"],["omb2","Sedang Pasang"]];
+const vCetak=()=>{const d=(booth&&booth.produk)||[],pay=(booth&&booth.pay)||{},isi=B_JENIS.map(([,nama,k],n)=>{const l=d.filter(x=>bJenis(x)===n);if(d.length&&!l.length)return"";
+    const rupiah=l.map(x=>x.price).filter(x=>x>0),harga=pay.enabled&&l.length?[pay.qris&&rupiah.length?rp(Math.min(...rupiah)):"",pay.points?Math.min(...l.map(bPoin))+" poin":""].filter(Boolean).join(" atau "):"";
+    return `<li><img src="../assets/foto-contoh/cetak-${k}.webp?v=1" alt="" width="480" height="660" loading="lazy" decoding="async"><b>${nama}</b><span class="small muted">${CETAK[k]}</span>${harga?`<span class="small cetak-harga">Mulai ${harga}</span>`:""}</li>`}).join("");
+  return isi?`<section class="card info"><h2>Pilihan cetaknya</h2><ul class="jenis-cetak">${isi}</ul></section>`:""};
 const vBooth=()=>`<section class="card foto-booth"><img class="foto-adegan" src="../assets/adegan/booth.svg" alt="" width="800" height="440">
-  <h2>Foto di iPadBooth</h2><p class="small">Bayar satu sesi foto pakai poin kartu, lalu bawa pulang struknya.</p>
-  <ol class="langkah-foto"><li>Pilih kartu yang mau ditukar.</li><li>Kode tiketmu muncul di tab Tukar.</li><li>Ketik kodenya di iPad booth, lalu bergaya.</li></ol>
+  <h2>Foto di iPadBooth</h2>
+  <ol class="langkah-foto">${["Pilih kartu","Dapat kode","Ketik di iPad"].map((t,i)=>`<li><img src="../assets/adegan/foto-${i+1}.svg?v=1" alt="" width="180" height="170"><b>${t}</b></li>`).join("")}</ol>
   <button type="button" class="btn gold" data-ke-booth>Tukar poin jadi tiket</button>
   <a class="btn ghost" href="../booth/bayar/">Bayar pakai QRIS</a></section>
-  <section class="card info"><h2>Pilihan cetaknya</h2><div class="contoh-struk">
-  <figure><img src="../assets/adegan/contoh-kenangan.svg" alt="" loading="lazy"><figcaption><b>Struk Kenangan</b><span class="small muted">Fotomu dicetak di kertas struk.</span></figcaption></figure>
-  <figure><img src="../assets/adegan/contoh-hidup.svg" alt="" loading="lazy"><figcaption><b>Struk Hidup</b><span class="small muted">Cetakan plus video pendek lewat QR.</span></figcaption></figure></div></section>`;
-function bindFoto(){const b=document.querySelector("[data-ke-booth]");if(b)b.onclick=()=>{history.pushState({tab:"tukar"},"");tab="tukar";sel={};render();
+  ${vCetak()}
+  <section class="card info rak-bingkai"><h2>Bingkai di booth</h2><p class="small muted">Pilih di iPad sebelum bergaya.</p>
+  <ul class="geser-bingkai" tabindex="0" aria-label="Contoh bingkai, geser ke samping">${BINGKAI.map(([k,n])=>`<li><img src="../assets/foto-contoh/rak-${k}.webp?v=1" alt="" width="320" height="480" loading="lazy" decoding="async"><b>${n}</b></li>`).join("")}</ul></section>`;
+function bindFoto(){if(!booth)muatBooth();const b=document.querySelector("[data-ke-booth]");if(b)b.onclick=()=>{history.pushState({tab:"tukar"},"");tab="tukar";sel={};render();
   requestAnimationFrame(()=>{const s=$("booth-tukar");if(s)s.scrollIntoView({block:"start"})})}}
 /* ===== pelanggan (kolam/pelanggan.sql): tahu dari mana, kritik, ulasan, misi, Sahabat Kolam. Semua dinyalakan pemilik. ===== */
 const TAHU=[["karavan","Lewat karavan"],["teman","Teman"],["ig","Instagram"],["tiktok","TikTok"],["maps","Google Maps"],["lain","Lainnya"]];
@@ -741,7 +699,7 @@ function vTukar(){const list=owned().sort((a,b)=>RULE.pts[byId[b[0]].t]-RULE.pts
 let booth=null,boothPil=null,boothBaru=null,boothMemuat=false;
 async function muatBooth(){if(boothMemuat)return;boothMemuat=true;
   try{booth=await rpc("booth_member")}catch(e){booth={galat:errMsg(e)}}finally{boothMemuat=false}
-  if(tab==="tukar"&&S)render()}
+  if((tab==="tukar"||tab==="foto")&&S)render()}
 const boothProduk=()=>{const d=(booth&&booth.produk)||[];return d.find(p=>p.id===boothPil)||d[0]||null};
 const daftarId=id=>((booth&&booth.produk)||[]).find(p=>String(p.id)===id);
 const boothHarga=()=>{const p=boothProduk();return p&&p.points?p.points:booth.pay.price_points};
@@ -896,7 +854,7 @@ const weakPin=p=>/^(\d)\1{5}$|^123456$|^654321$/.test(p);
 const DARI_POSTER=new URLSearchParams(location.search).has("daftar");
 function vAuth(){const d=authMode==="daftar",h=vHero(d),f=vFormAuth(d);return (d&&DARI_POSTER?f+h:h+f)+vCaraMain()}
 /* latar hero bergerak: cahaya air, riak, tiga koi brand berenang di belakang (hanya transform & opacity; diam saat tak terlihat / reduced-motion) */
-const heroIkan=()=>["kohaku","showa","ogon"].map((v,i)=>`<div class="ikan i${i+1}"><div class="badan"><img src="${kjURL(v)}" alt=""></div></div>`).join("");
+const heroIkan=()=>["kohaku","showa","ogon"].map((v,i)=>`<div class="ikan i${i+1}"><div class="badan"><img src="${KOI_URL(v)}" alt=""></div></div>`).join("");
 /* logo hidup: logo bulat asli (dasar tanpa koi) + pasangan koi stiker caravan (terang & hitam, aksen merah) di tempat koi logo.
    Ekor tiap koi berkibas di pangkalnya, badan bergoyang pelan dari kepala. Posisi & engsel dalam persen (catatan sesi 9 Des). */
 // logo yin-yang (pemilik 17 Des): dasar logo + dua koi dari gambar garis asli pemilik (teh-tjap-2-koi/logo/koi-asli), diwarnai yin-yang, terus berenang pelan; ekor dipotong lewat clip-path dan dikibas terpisah supaya gerak luwes
@@ -1089,7 +1047,7 @@ function pondBG(id,W,H){const g=(a,b,c)=>`<defs><radialGradient id="wt" cx=".5" 
   else if(id==="bintang"){b=g("#1a2c52","#0f1d38","#060c1c");for(let i=0;i<45;i++)b+=`<circle cx="${(i*73)%W}" cy="${(i*131)%H}" r="${(i%3)*.6+.5}" fill="#fff" opacity="${.3+(i%4)*.15}"/>`;b+=`<circle cx="290" cy="60" r="26" fill="#f6efdf" opacity=".9"/><circle cx="300" cy="54" r="24" fill="#0f1d38"/>`+rip("#8fb0d8")}
   else if(id==="foto"&&S.customBg){b=`<image href="${esc(S.customBg)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/><rect width="${W}" height="${H}" fill="#06301f" opacity=".28"/>`+rip("#ffffff")}
   else if(id==="mahakam"){b=`<defs><linearGradient id="wt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f29b4b"/><stop offset=".45" stop-color="#b5523a"/><stop offset="1" stop-color="#3a1f3a"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#wt)"/><circle cx="180" cy="70" r="34" fill="#ffd27a" opacity=".85"/>`;for(let i=0;i<6;i++)b+=`<rect x="${120+i*4-i*i}" y="${110+i*18}" width="${120-i*8+2*i*i}" height="3" fill="#ffd27a" opacity="${.5-i*.07}"/>`;top=`<path d="M0 30 L60 22 L120 30 L200 18 L260 28 L360 20 V0 H0Z" fill="#2a1430" opacity=".7"/>`}
-  else{b=g("#1f6b55","#0f4536","#082a20")+rip("#9fd8c2");top=pads("#3f8a4c","#f2b7c6")}
+  else{b=g("#339871","#16704F","#063627")+rip("#D9F7E2");top=`<image href="../assets/koi/kolam/teratai.svg" width="${W}" height="${H}"/>`}
   return [b,top]}
 const AURA={api:"#ff6a1f",listrik:"#7fe8ff",air:"#8fe3ff",batu:"#c9c2b4",bulan:"#e9eef8",matahari:"#ffc83d"};
 /* ===== kolam animasi ===== */
@@ -1099,12 +1057,12 @@ function startPond(){cancelAnimationFrame(pondRAF);const svg=$("pond");if(!svg)r
 const W=360,H=250;
   const [bg,top]=pondBG(S.skin,W,H);
   const fishes=owned().map(([id])=>byId[id]).slice(0,13);
-  /* koi kolam: 8 pose renang tiap jenis dibuat sekali (koi-jaring.js), lalu tiap bingkai cukup ditempel di <canvas> (ringan) */
-  const DPR=Math.min(RINGAN.aktif?1:2,window.devicePixelRatio||1),POSE=RINGAN.aktif?4:8;
-  const ukuranKoi=c=>c.t==="UR"?40:c.t==="SR"?36:32;   // panjang badan (satuan kolam 360x250)
+  /* koi kolam: pose renang tiap jenis dibuat sekali (koiPose), lalu tiap bingkai cukup ditempel di <canvas> (ringan) */
+  const DPR=Math.min(RINGAN.aktif?1.5:2,window.devicePixelRatio||1),POSE=RINGAN.aktif?6:12;
+  const ramai=fishes.length>8?1.35:fishes.length>4?1.7:2.2,ukuranKoi=c=>(c.t==="UR"?40:c.t==="SR"?36:32)*ramai;   // panjang badan (satuan kolam 360x250)
   const glowMemo={},glow=col=>glowMemo[col]||(glowMemo[col]=(()=>{const g=document.createElement("canvas");g.width=g.height=64;const x=g.getContext("2d"),r=x.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,col);r.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=r;x.fillRect(0,0,64,64);return g})());
-  // pose: 8 fase renang x 3 lengkung badan (belok kiri / lurus / kanan); dibuat saat pertama dibutuhkan
-  const poseMemo={},pose=(v,L,k,b)=>{const key=v+"|"+L+"|"+k+"|"+b;return poseMemo[key]||(poseMemo[key]=Array.from({length:POSE},(_,i)=>kjGambar(v,L*k*DPR,i/POSE*(2*Math.PI/6),true,b*.8)))};
+  // pose: fase renang x 3 lengkung badan (belok kiri / lurus / kanan); dibuat saat pertama dibutuhkan, sesudah gambarnya sampai
+  const poseMemo={},pose=(v,L,k,b)=>{const im=koiImg(v);if(!im.complete||!im.naturalWidth)return null;const key=v+"|"+L+"|"+k+"|"+b;return poseMemo[key]||(poseMemo[key]=(kc=>Array.from({length:POSE},(_,i)=>koiPose(kc,L*k*DPR,i/POSE,b*.8)))(kecilkan(im,L*k*DPR*1.5)))};
   const bayang=glow("rgba(0,10,5,.9)");
   const AV=S.avatar?`<g id="ava" style="cursor:grab"><defs><clipPath id="avc"><circle r="22"/></clipPath></defs><circle r="26" fill="#f6efdf"/><circle r="24.5" fill="none" stroke="#b58a3c" stroke-width="2"/><image href="${esc(S.avatar)}" x="-22" y="-22" width="44" height="44" clip-path="url(#avc)" preserveAspectRatio="xMidYMid slice"/></g>`:"";
   /* ringan: latar & hiasan atas di SVG diam terpisah (digambar sekali); SVG #pond hanya berisi koi & efek yang bergerak */
@@ -1182,7 +1140,7 @@ const W=360,H=250;
   const ketukKoi=f=>{getar();ledak(f.x,f.y,f.c);
     f.boost=2.6;const lari=f.a+(Math.random()<.5?1:-1)*(1+Math.random());f.a=lari;f.tx=Math.max(30,Math.min(330,f.x+Math.cos(lari)*160));f.ty=Math.max(30,Math.min(220,f.y+Math.sin(lari)*160));f.t=0};
   wrap.addEventListener("pointerdown",e=>{if(e.target.closest&&e.target.closest("#ava"))return;const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
-    let dekat=null,jd=24;st.forEach(f=>{const d=Math.hypot(f.x-x,f.y-y);if(d<jd){jd=d;dekat=f}});if(dekat)return ketukKoi(dekat);
+    let dekat=null,jd=24*ramai;st.forEach(f=>{const d=Math.hypot(f.x-x,f.y-y);if(d<jd){jd=d;dekat=f}});if(dekat)return ketukKoi(dekat);
     spawn(x,y,"rgba(255,255,255,.85)","cincin");for(let k=0;k<5;k++)spawn(x+(Math.random()-.5)*10,y+(Math.random()-.5)*10,"#c99a52","pelet");
     st.forEach(f=>{if(Math.hypot(f.x-x,f.y-y)<150){f.tx=x+(Math.random()-.5)*16;f.ty=y+(Math.random()-.5)*16;f.t=0;f.boost=Math.max(f.boost,1)}})});
   const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;let tick=0;
@@ -1213,11 +1171,11 @@ const W=360,H=250;
       cx2.setTransform(D*sc,0,0,D*sc,f.x*D,(f.y+oy)*D);
       if(f.c.el&&!RINGAN.aktif){const g=glow(AURA[f.c.el]),gw=ukuranKoi(f.c)*1.3;cx2.globalAlpha=.55;cx2.drawImage(g,-gw,-gw*.7,gw*2,gw*1.4);cx2.globalAlpha=1}
       const b=f.lengkung>.006?1:f.lengkung<-.006?-1:0;
-      const gambar=(v,L,arah,ph,bb)=>{const pp=pose(v,L,kk,bb),im=pp[Math.floor(ph*POSE)%POSE],w=L*(bb?1.25:.95);cx2.save();cx2.rotate(arah);
+      const gambar=(v,L,arah,ph,bb)=>{const pp=pose(v,L,kk,bb);if(!pp)return;const im=pp[Math.floor(ph*POSE)%POSE],w=L*1.25;cx2.save();cx2.rotate(arah);
         if(!RINGAN.aktif){cx2.globalAlpha=.28;cx2.drawImage(bayang,-L*.42+3,-L*.1+5,L*.84,L*1.2);cx2.globalAlpha=1}   // bayangan di dasar kolam
         cx2.drawImage(im,-w/2,-L*.56,w,L*1.62);cx2.restore()};
       if(f.c.id==="tjap"){   // Yin-Yang = dua koi (putih & hitam) saling mengejar melingkar
-        const th=reduce?0:tick*.035;for(const [v,b] of [["yang",0],["yin",Math.PI]]){const a=th+b;cx2.save();cx2.translate(Math.cos(a)*15,Math.sin(a)*15);gambar(v,33,a+Math.PI,(f.ph+b/6.283)%1,-1);cx2.restore()}}
+        const th=reduce?0:tick*.035;for(const [v,b] of [["yang",0],["yin",Math.PI]]){const a=th+b;cx2.save();cx2.translate(Math.cos(a)*17*ramai,Math.sin(a)*17*ramai);gambar(v,32*ramai,a+Math.PI,(f.ph+b/6.283)%1,1);cx2.restore()}}
       else gambar(f.c.id,ukuranKoi(f.c),rot*Math.PI/180+Math.PI/2,f.ph,b)});
     if(av){let oy=Math.sin(tick/40)*3,sc=1;if(bounce>0){bounce--;oy-=Math.sin((40-bounce)/40*Math.PI)*16;sc=1+Math.sin((40-bounce)/40*Math.PI)*.15}av.setAttribute("transform",`translate(${ap.x.toFixed(1)} ${(ap.y+oy).toFixed(1)}) scale(${sc.toFixed(2)})`)}
     parts=parts.filter(q=>{q.life--;if(q.kind==="b"){q.vy+=q.g;q.x+=q.vx;q.y+=q.vy;q.rot+=q.putar;const p=1-q.life/q.max;

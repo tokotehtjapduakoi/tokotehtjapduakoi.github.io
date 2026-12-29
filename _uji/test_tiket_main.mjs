@@ -19,7 +19,8 @@ test("batas waktu disebut dengan hari WITA", () => {
 test("kotak: status bebas main hanya saat masih berlaku; isian tidak bisa disisipi kode", () => {
   assert.match(T.html(KINI + 3600e3, KINI, ""), /Bebas main sampai/);
   assert.doesNotMatch(T.html(KINI - 1, KINI, ""), /Bebas main sampai/);
-  assert.ok(!T.html(0, KINI, '"><img src=x>').includes("<img"));
+  const sisip = T.html(0, KINI, '"><img src=x>');
+  assert.ok(!sisip.includes("src=x") && (sisip.match(/<img/g) || []).length === 1, "hanya gambar penjelas milik kita");
 });
 test("Admin: jawaban rusak tidak digambar, catatan dan nama jadi teks biasa", () => {
   for (const d of [null, "x", {}, { daftar: 1 }]) assert.equal(A.html(d, [], KINI), "");

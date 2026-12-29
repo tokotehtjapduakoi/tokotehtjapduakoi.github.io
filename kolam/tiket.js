@@ -30,11 +30,11 @@
     masuk: "Masuk akun Kolam dulu, lalu tukar tiketnya."
   };
   function html(sampai, kini, kode) {
-    return '<section class="card tiket-main" id="tiket-main"><h2>Tiket Main</h2>' +
+    return '<section class="card tiket-main" id="tiket-main" aria-label="Tiket Main">' +
       (sampai > kini ? '<p class="ok tiket-aktif" role="status">Bebas main sampai ' + kapan(sampai, kini) + ".</p>" : "") +
-      '<p class="small muted">Satu tiket membuka semua game dan semua pilihan di tombol Tampilan selama 24 jam. Punya nota juga? Klaim notanya dulu, baru tukar tiket, supaya waktunya disambung.</p>' +
-      '<form id="tiket-form" class="tiket-form"><label for="tiket-kode">Kode tiket</label><div class="tiket-baris"><input id="tiket-kode" class="txt" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="ABCD-2345" value="' + tulisKode(kode) + '">' +
-      '<button type="submit" class="btn">Tukar</button></div><p class="small bad" id="tiket-pesan" role="alert"></p></form></section>';
+      '<form id="tiket-form" class="tiket-form"><div class="tiket-baris"><span class="tiket-isian"><label for="tiket-kode">Kode tiket</label><input id="tiket-kode" class="txt" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="ABCD-2345" value="' + tulisKode(kode) + '"></span>' +
+      '<button type="submit" class="btn">Tukar</button><button type="button" class="tiket-tanya" aria-expanded="false" aria-controls="tiket-arti" aria-label="Apa itu tiket main?">?</button></div><p class="small bad" id="tiket-pesan" role="alert"></p></form>' +
+      '<div id="tiket-arti" class="tiket-arti" hidden><img src="../assets/adegan/tiket-main.svg?v=1" alt="Satu tiket, 24 jam, semua game" width="300" height="110"><p class="small">Satu tiket membuka semua game dan pilihan Tampilan selama 24 jam. Punya nota juga? Klaim notanya dulu supaya waktunya disambung.</p></div></section>';
   }
   /* wadah = elemen kosong di tab Game; rpc(nama, isi) = pemanggil server milik app.js; kabar(teks) = toast. SQL belum dipasang = tidak tampil apa-apa. */
   function pasang(wadah, rpc, kabar, pesanGalat) {
@@ -44,7 +44,8 @@
       var sampai = s ? Date.parse(s) : 0;
       function gambar(kode) {
         wadah.innerHTML = html(sampai, Date.now(), kode);
-        var f = wadah.querySelector("form"), i = wadah.querySelector("input"), p = wadah.querySelector("#tiket-pesan"), b = wadah.querySelector("button");
+        var f = wadah.querySelector("form"), i = wadah.querySelector("input"), p = wadah.querySelector("#tiket-pesan"), b = wadah.querySelector("[type=submit]"), t = wadah.querySelector(".tiket-tanya");
+        t.onclick = function () { var a = wadah.querySelector("#tiket-arti"); a.hidden = !a.hidden; t.setAttribute("aria-expanded", String(!a.hidden)); };
         i.oninput = function () { p.textContent = ""; };
         i.onblur = function () { i.value = tulisKode(i.value); };
         f.onsubmit = function (e) {

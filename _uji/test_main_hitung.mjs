@@ -49,7 +49,7 @@ test("Admin: game sepi tetap terlihat, isi asing tidak digambar", () => {
   const h = A.html({ sejak: "2026-12-27", game: { gaple: { hari_ini: 1, minggu: 2, bulan: 9, online: 3 }, "<img>": { bulan: 99 }, sudoku: { bulan: "<b>7" } } });
   assert.ok(h.indexOf("Gaple") < h.indexOf("Sudoku Teh") && h.includes("3 main online") && h.includes("27/12/2026") && !h.includes("<img") && !h.includes("<b>7"));
   for (const d of [null, "x", {}, { game: 1 }]) assert.equal(A.html(d), "");
-  const rak = [...baca("kolam/rak-game.js").matchAll(/^ {4}\["([a-z-]+)", "([^"]+)"/gm)].map((m) => [m[1], m[2]]); assert.deepEqual(Object.fromEntries(rak), A.NAMA, "daftar game di Admin harus sama dengan rak");
+  const rak = [...baca("kolam/rak-game.js").split("var MAHJONG")[0].matchAll(/^ {4}\["([a-z-]+)", "([^"]+)"/gm)].map((m) => [m[1], m[2]]); assert.deepEqual(Object.fromEntries(rak), A.NAMA, "daftar game di Admin harus sama dengan rak");
 });
 test("jatah.js mengirim nama game saja, dan gagal kirim tidak mengganggu", async () => {
   const k = []; await J.catat("gaple", { klien: { rpc: (n, i) => { k.push([n, i]); return Promise.resolve({}); } } }); await J.catat("asal", { klien: { rpc: () => k.push(1) } });
