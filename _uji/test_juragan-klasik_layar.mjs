@@ -58,11 +58,11 @@ test("papan kotak Cepat: rumah, harga, dan bidak sepetak tidak bertumpuk di tiap
   }
 });
 
-test("terpasang di halaman: Cepat tetap bawaan, simpanan Klasik di kunci sendiri, berkas baru bersih", () => {
+test("terpasang di halaman: Klasik bawaan, pilihan Cepat diingat, simpanan Klasik di kunci sendiri, berkas baru bersih", () => {
   const h = baca("index.html"), cepat = baca("juragan.js"), klasik = baca("klasik.js");
   const urut = ["inti.js", "gambar.js", "inti-klasik.js", "tempat.js", "gambar-klasik.js", "papan-kotak.js", "klasik.js", "juragan.js"].map((f) => h.indexOf('src="' + f + "?v="));
   assert.ok(urut.every((x, i) => x > 0 && (!i || x > urut[i - 1])), "urutan skrip"); assert.match(h, /klasik\.css\?v=\d/);
-  assert.match(cepat, /versi: a\.versi === "klasik" \? "klasik" : "cepat"/);
+  assert.match(cepat, /versi: a\.versi === "cepat" \|\| \(a\.versi !== "klasik" && R\.muat\(K_SIMPAN\)\) \? "cepat" : "klasik"/);
   assert.match(klasik, /K_SIMPAN = "jm-klasik-simpan"/); assert.match(cepat, /K_SIMPAN = "jm-simpan"/);
   // satu permainan baru = satu jatah dengan id game yang sama; mode sampai bangkrut tidak ditawarkan
   assert.match(klasik, /R\.gerbang\(ID\)/); assert.match(klasik, /ID = "juragan-mahakam"/); assert.doesNotMatch(klasik, /I\.mulai\([^)]*"bangkrut"/);

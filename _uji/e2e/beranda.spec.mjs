@@ -10,7 +10,7 @@ import { ambilFoto, bukaHalaman, buatFoto, chromium, isiKeranjang, jalankanServe
 const LAYAR = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "layar");
 mkdirSync(LAYAR, { recursive: true });
 
-test("pemilik: Beranda satu layar dari data Kasir", { timeout: 120000 }, async () => {
+test("pemilik: Beranda satu layar dari data Kasir", { timeout: 180000 }, async () => {
   const db = await siapkanDb();
   const server = await jalankanServer(db.conninfo);
   const browser = await chromium.launch();
@@ -83,6 +83,48 @@ test("pemilik: Beranda satu layar dari data Kasir", { timeout: 120000 }, async (
     await page.getByLabel("Begitu toko tutup").check();
     await bsl.getByText("Menyala.").waitFor();
     assert.deepEqual((await sql.query("select tutup, harian, bulanan from keu_laporan_email")).rows, [{ tutup: true, harian: false, bulanan: false }]);
+    // jam dan penerima: alamat lain baru dipakai sesudah kodenya diketik
+    await page.getByLabel("Jam kirim pagi").selectOption("9");
+    await bsl.getByText("Dikirim jam 09.00.").waitFor();
+    await page.getByLabel("Ganti penerima").fill("istri@contoh.id");
+    await page.getByRole("button", { name: "Kirim kode ke alamat itu" }).click();
+    await bsl.getByText("Kode dikirim, paling lama 5 menit.").waitFor();
+    await page.getByLabel(/Kode 6 angka/).fill((await sql.query("select kode from keu_laporan_email")).rows[0].kode);
+    await page.getByRole("button", { name: "Pakai alamat ini" }).click();
+    await bsl.getByText("Penerima diganti.").waitFor();
+    assert.deepEqual((await sql.query("select jam, tujuan, calon, tutup from keu_laporan_email")).rows, [{ jam: 9, tujuan: "istri@contoh.id", calon: null, tutup: true }]);
+    // batas: 3 nota batal tidak lagi ditandai sesudah batasnya 5, lalu dikembalikan
+    await bsl.getByText("Atur batas dan sakelar").click();
+    await page.locator("#bsl-b-batal_n").fill("5");
+    await page.getByRole("button", { name: "Simpan batas" }).click();
+    await bsl.getByText("Batas disimpan.").waitFor();
+    await kon.getByText("Semua wajar").waitFor();
+    await page.getByRole("button", { name: "Kembalikan yang tadi" }).click();
+    await kon.getByText("1 hal di luar kebiasaan").waitFor();
+    await page.getByLabel("Kontrol uang menyala").uncheck();
+    await kon.getByText("Dimatikan. Nyalakan lagi di bawah.").waitFor();
+    // Semua sakelar: keadaan cocok, sekali ketuk sampai ke tombolnya
+    await page.locator('[data-modul="sakelar"]').click();
+    await page.locator(".skl").first().waitFor();
+    assert.match(await page.locator('[data-skl="kontrol"]').innerText(), /Mati/);
+    assert.match(await page.locator('[data-skl="lap_tutup"]').innerText(), /Menyala/);
+    assert.deepEqual(await page.locator(".skl .ragu").evaluateAll((l) => l.map((x) => x.dataset.skl)), ["booth_gif", "booth_terang", "booth_ultah"], "hanya fitur yang tidak dipasang di DB uji yang belum terbaca");
+    const luar = await page.locator('.skl a:not([href^="#"])').evaluateAll((l) => [...new Set(l.map((x) => new URL(x.href).pathname))]);
+    assert.deepEqual(luar.sort(), ["/booth/pemilik/", "/kasir/"]);
+    const dalam = await page.locator('.skl a[href*=":"][href^="#"]').evaluateAll((l) => l.map((x) => x.dataset.skl));
+    for (const k of dalam) { // tiap baris Admin harus sampai ke tombol yang benar-benar ada
+      if (!(await page.locator(".skl").count())) { await page.evaluate(() => { location.hash = "#sakelar"; }); await page.locator(".skl").first().waitFor(); }
+      const id = (await page.locator(`[data-skl="${k}"]`).getAttribute("href")).split(":")[1];
+      await page.locator(`[data-skl="${k}"]`).click();
+      await page.locator(`#${id}`).waitFor({ timeout: 15000 }).catch(() => assert.fail(`${k}: tombol #${id} tidak ada`));
+      assert.ok(await page.locator(`#${id}`).isVisible(), k);
+    }
+    await page.evaluate(() => { location.hash = "#sakelar"; });
+    await page.locator(".skl").first().waitFor();
+    await page.screenshot({ path: path.join(LAYAR, "semua-sakelar.png"), fullPage: true });
+    await page.locator('[data-skl="kontrol"]').click();
+    await page.getByLabel("Kontrol uang menyala").check();
+    await kon.getByText("1 hal di luar kebiasaan").waitFor();
     // putar ulang: geser ke 19.30 → hanya nota jam 19
     await page.locator("#bsl-geser").evaluate((g) => { g.value = 210; g.dispatchEvent(new Event("input")); });
     assert.equal(await page.locator("#bsl-nota").innerText(), "1");
