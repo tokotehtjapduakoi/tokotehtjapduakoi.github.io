@@ -87,7 +87,7 @@ jobs:
           - nama: layar-gaple
             jalan: python3 _uji/uji_ruang_kartu.py gaple _uji/layar
           - nama: layar-cangkulan
-            jalan: python3 _uji/uji_ruang_kartu.py cangkulan _uji/layar && python3 _uji/uji_pustaka_gagal.py && python3 _uji/uji_tukar_booth.py && python3 _uji/uji_terang_booth.py
+            jalan: python3 _uji/uji_ruang_kartu.py cangkulan _uji/layar && python3 _uji/uji_pustaka_gagal.py && python3 _uji/uji_tukar_booth.py
           - nama: game-pustaka-gagal
             jalan: python3 _uji/uji_game_pustaka_gagal.py && python3 _uji/uji_kasir_ketukan.py && python3 _uji/uji_catatan.py && python3 _uji/uji_perk_admin.py && python3 _uji/uji_kasir_rapi.py && python3 _uji/uji_atur_karyawan.py && python3 _uji/uji_kartu_gulir.py && python3 _uji/uji_foto_game.py
     steps:
@@ -110,3 +110,21 @@ jobs:
           name: game-${{ matrix.nama }}
           path: _uji/layar/
           if-no-files-found: ignore
+
+  # Tugas game tidak mengunduh folder booth, jadi uji layar booth punya tugas sendiri.
+  booth-layar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /booth/
+            /assets/
+            /kasir/
+            /kolam/vendor/
+            /favicon.ico
+            /_uji/uji_terang_booth.py
+      - run: pip install --quiet --break-system-packages playwright==1.49.1
+      - run: python3 _uji/uji_terang_booth.py
