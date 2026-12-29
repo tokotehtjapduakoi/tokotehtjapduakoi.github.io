@@ -14,7 +14,7 @@ begin
     from (select * from booth_memories where created_at > now() - interval '24 hours' and revoked_at is null and purged_at is null
            order by created_at desc limit 30) m), '[]'::jsonb);
 end $$;
-drop function if exists public.booth_cetak_ulang_mulai(uuid), public.booth_cetak_ulang_batal(uuid), public.booth_kartu_buat(uuid), public.booth_kartu_pakai(text), public.booth_kartu_batal(text), public.booth__foto_kemarin(uuid);
+drop function if exists public.booth_cetak_ulang_mulai(uuid), public.booth_cetak_ulang_batal(uuid), public.booth_kartu_buat(uuid), public.booth_kartu_pakai(text), public.booth_kartu_batal(text), public.booth__foto_kemarin(uuid), public.booth_cetak_gratis();
 drop table if exists public.booth_kartu_cetak, public.booth_cetak_ulang;
 notify pgrst, 'reload schema';
 commit;

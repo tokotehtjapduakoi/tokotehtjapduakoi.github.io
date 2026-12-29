@@ -37,6 +37,15 @@ test('kartu: satu kode per foto, foto disimpan sampai kartunya habis, dipakai se
   await sbg(KRU, 'select booth_kartu_batal($1)', [k.code]); await pakai(k.code)
   await q(`update booth_kartu_cetak set used_at = now() - interval '16 minutes'`); assert.equal(await boleh('a/1.jpg'), false); await sbg(KRU, 'select booth_kartu_batal($1)', [k.code]); await assert.rejects(pakai(k.code), /sudah dipakai/)
 })
+test('gratisnya satu saja: sudah dicetak ulang = tanpa kartu, sudah punya kartu = tanpa cetak ulang', async () => {
+  await assert.rejects(buat(foto[0]), /sudah dicetak ulang/); const s = (await q(`insert into booth_sessions(theme_id, layout, started_by, device, status) select theme_id, layout, started_by, device, status from booth_sessions limit 1 returning id`))[0].id
+  const b = (await q(`insert into booth_memories(session_id, token_hash, photo_path, photo_sig, mirror, bytes, theme_name, layout, expires_at) values ($1, 'hx', 'a/x.jpg', 'r2', false, 1, 'x', 'receipt', now() + interval '2 days') returning id`, [s]))[0].id
+  await buat(b); await assert.rejects(ulang(b), /sudah punya kartu/)
+})
+test('pemilik melihat jumlah cetak gratis; kru dan tamu tidak', async () => {
+  const r = await sbg(PEMILIK, 'select booth_cetak_gratis()'); assert.deepEqual(r, { ulang: 1, kartu: 2, terpakai: 1 })
+  for (const u of [KRU, TAMU, null]) await assert.rejects(sbg(u, 'select booth_cetak_gratis()'), /Khusus pemilik|permission/)
+})
 test('masa berlaku diatur pemilik; kartu lewat masa dan kode asal ditolak', async () => {
   const atur = h => sbg(PEMILIK, 'select booth_settings_save($1)', [JSON.stringify({ saklar: { kartu_hari: h } })]); await atur(14)
   const k = await buat(foto[2]); assert.equal((await q(`select round(extract(epoch from expires_at - now()) / 86400)::int d from booth_kartu_cetak where code = $1`, [k.code]))[0].d, 14)

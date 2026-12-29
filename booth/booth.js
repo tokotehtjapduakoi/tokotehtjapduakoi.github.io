@@ -536,12 +536,13 @@ const B={
     $("simpan").onclick=()=>simpan();kembali()},
   hasil(){const q=buatQr();segarkanKirim();
     $("selesai").onclick=()=>selesaikan();if($("ke-email"))$("ke-email").onclick=()=>kirimEmail();hasilSampai=Date.now()+HASIL_DETIK*1000;
-    if($("cetak")){$("cetak").onclick=()=>S.tercetak&&!S.sisaCetak&&cetakSini()?tambahCetak(q):cetakStruk(q);
+    if($("cetak")){$("cetak").onclick=()=>S.tercetak&&!S.sisaCetak&&cetakSini()?tambahCetak(q):S.layout!=="receipt"&&!antreAktif()?cetakLembar($("cetak"),q):cetakStruk(q);
       // Cetak otomatis hanya bila pemilik menyalakannya DAN printer Bluetooth sudah tersambung (tanpa dialog pilih printer).
       if(cetakAtur().otomatis&&(antreAktif()||lewatDriver()||BoothCetak.tersambung()))cetakStruk(q)}
-    if($("cetak-foto"))$("cetak-foto").onclick=async()=>{const b=$("cetak-foto"),info=$("cetak-info");hasilSampai=Date.now()+HASIL_DETIK*1000;if(S.tercetak&&!S.sisaCetak&&cetakSini())return tambahCetak(q);
+    const cetakLembar=async(b,q)=>{const info=$("cetak-info");hasilSampai=Date.now()+HASIL_DETIK*1000;if(S.tercetak&&!S.sisaCetak&&cetakSini())return tambahCetak(q);
       b.disabled=true;try{const cara=await BoothCetak.cetakFoto(S.cv,S.layout,"tjapduakoi-"+S.layout,berbingkai()?null:{url:urlQr(),teks:th("qr")},S.kertas==="st"?jatahStrip():2);info.textContent=t("cetakFoto_"+cara);S.tercetak=true;S.sisaCetak=Math.max(0,S.sisaCetak-1);if(cetakSini())b.textContent=S.sisaCetak?ta("tcCetak")(S.sisaCetak):ta("tc")}
       catch(e){info.textContent=e&&e.name==="AbortError"?"":String(e.message||e)}finally{b.disabled=false}};
+    if($("cetak-foto"))$("cetak-foto").onclick=()=>cetakLembar($("cetak-foto"),q);
     document.querySelectorAll("[data-kertas]").forEach(b=>b.onclick=()=>{BoothCetak.aturKertas(Number(b.dataset.kertas));hasilSampai=Date.now()+HASIL_DETIK*1000;
       document.querySelectorAll("[data-kertas]").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-checked",String(on))})})},
   galat(){$("awal").onclick=()=>batalkan();if($("ulangi"))$("ulangi").onclick=()=>{const f=S.ulangi;S.ulangi=null;f()}},
@@ -868,7 +869,8 @@ const urlQr=()=>{const u=new URL(CFG.memoriUrl||new URL("m/",location.href).href
 /* Struk ke printer thermal Bluetooth (cetak.js), QR kenangan ikut tercetak di bawahnya.
    Tanpa Bluetooth di browser: gambar struk diunduh untuk dicetak lewat aplikasi printer. */
 // Satu printer untuk beberapa iPad (pemilik 25 Des 2026): kru memilih "Lewat Meja cetak" di Menu kru, iPad mengirim ke antrean, /booth/meja/ yang mencetak.
-const cetakLewat=()=>{try{return localStorage.getItem("booth.cetakLewat")||""}catch(e){return ""}},antreAktif=()=>cetakLewat()==="antre";
+const cetakLewat=()=>{try{return localStorage.getItem("booth.cetakLewat")||""}catch(e){return ""}},antreAktif=()=>cetakLewat()==="antre"&&Date.now()>antreMati;
+let antreMati=0; // pemilik mematikan antrean ("Cetak foto booth"): 10 menit mencetak langsung dari iPad, lalu antrean dicoba lagi
 // Printer yang terpasang di Windows (USB atau driver). Browser tanpa Bluetooth di Windows otomatis memakai jalur ini.
 const lewatDriver=()=>WINDOWS&&!antreAktif()&&(cetakLewat()==="driver"||!BoothCetak.didukung()),lewatKini=()=>antreAktif()?"antre":lewatDriver()?"driver":"";
 async function cetakAntrean(q){const b=$("cetak"),info=$("cetak-info"),C=window.BoothCetak,sesi=S.sesi,tiket=S.tiketCetak;hasilSampai=Date.now()+HASIL_DETIK*1000;
@@ -879,7 +881,7 @@ async function cetakAntrean(q){const b=$("cetak"),info=$("cetak-info"),C=window.
       g=await C.untukAntre(kanvasCetak(),qr,th("struk"))}
     // Kirim ulang aman: server mengenali sesi/tiket yang sama dan tidak membuat tugas kedua.
     for(let i=0;!r;i++)try{r=await rpc("booth_antre_kirim",{p_device:S.device,p_sesi:sesi,p_tiket:tiket,p_mm:g.mm,p_tinggi:g.tinggi,p_bit:g.bit})}catch(e){if(i>1||!/fetch|network|load failed|abort|timeout/i.test(String(e&&e.message)))throw e;await new Promise(ok=>setTimeout(ok,1500))}
-  }catch(e){C.log("antrean gagal",e);if(info.isConnected)info.textContent=ta("antreGagal")}
+  }catch(e){C.log("antrean gagal",e);if(/Antrean cetak sedang dimatikan/.test(String(e&&e.message)))antreMati=Date.now()+6e5;if(info.isConnected)info.textContent=ta("antreGagal")}
   S.mencetak=false;if(!b.isConnected||S.sesi!==sesi)return;b.disabled=false;hasilSampai=Date.now()+HASIL_DETIK*1000;
   if(!r)return;
   S.tercetak=true;S.sisaCetak=0;S.tiketCetak=null;S.antre=r.id;if(cetakSini())b.textContent=ta("tc");else b.hidden=true; // tanpa tambahan berbayar tidak ada yang bisa dicetak lagi

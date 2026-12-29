@@ -72,12 +72,16 @@ async def lembar(b):
     await p.locator("[data-arah=v]").click(); await p.locator("[data-jepret='2']").click(); await p.locator("[data-struk-pilih]").first.wait_for(); await pakai(p, "pos2"); await jepret(p, 2); await p.locator("#simpan").click(); await p.locator("#selesai").wait_for(timeout=40000)
     await p.evaluate("window.CETAK=0;BoothCetak.cetakFoto=async()=>{CETAK++;return 'bagikan'};0"); c = p.locator("#cetak-foto"); await c.click(); await p.locator("#cetak-foto").filter(has_text="Tambah").wait_for(); await c.click(); await p.locator(".tambah-cetak").wait_for(); cek("10.000" in await p.locator(".tambah-cetak").inner_text() and await p.evaluate("CETAK") == 1, "cetakan pertama ikut paket, berikutnya Rp10.000")
     await p.locator("#tc-tambah").click(); cek("20.000" in await p.locator("#tc-bayar").inner_text(), "dua kali cetak: Rp20.000"); await p.locator("#tc-bayar").click(); await p.locator(".tambah-cetak").wait_for(state="detached"); await c.click(); await p.wait_for_timeout(300); await c.click(); await p.wait_for_timeout(300); cek(await p.evaluate("CETAK") == 3, "dua lembar yang dibayar tercetak"); await c.click(); await p.locator(".tambah-cetak").wait_for(); cek(await p.evaluate("CETAK") == 3 and not p.galat, f"lembar berikutnya bayar lagi {p.galat}")
+async def antre(b):
+    p = await ke_frame(b, {"stiker": False, "filter": False, "lebih": False, "timer": False}); await p.evaluate("localStorage.setItem('booth.cetakLewat','antre')"); await pakai(p, "pos2"); await jepret(p, 2); await p.locator("#simpan").click(); await p.locator("#selesai").wait_for(timeout=40000)
+    await p.evaluate("window.CETAK=0;BoothCetak.didukung=()=>true;BoothCetak.mulai=()=>{};BoothCetak.cetak=async()=>{CETAK++};0"); await p.locator("#cetak").click(); await p.locator("#cetak-info").filter(has_text="sekali lagi").wait_for(); cek(await p.evaluate("CETAK") == 0, "antrean dimatikan pemilik: tamu diminta mengetuk sekali lagi")
+    await p.locator("#cetak").click(); await p.wait_for_timeout(1500); cek(await p.evaluate("CETAK") == 1 and not p.galat, f"ketukan berikutnya mencetak langsung dari iPad {p.galat}")
 async def angka(b):
     p = await ke_frame(b, {"detik_bingkai": 60, "jepret_lebih": 1, "stiker_maks": 2}); t = (await p.locator(".waktu b").first.inner_text()).strip(); cek(t in ("1:00", "0:59", "0:58", "0:57"), "angka pemilik dipakai: " + t); await pakai(p, "tv2"); await jepret(p, 3); cek(await p.locator("[data-calon]").count() == 3, "lebih 1 jepretan sesuai setelan pemilik")
 async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(channel=KANAL, args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] + ([f"--use-file-for-fake-video-capture={os.environ['KAMERA']}"] if os.environ.get("KAMERA") else []))
-        for f in (penuh, habis, dialog, mati, angka, tambah, dijual, lembar):
+        for f in (penuh, habis, dialog, mati, angka, tambah, dijual, lembar, antre):
             if os.environ.get("BAGIAN") and f.__name__ not in os.environ["BAGIAN"]: continue
             try: await f(b)
             except Exception as e:
