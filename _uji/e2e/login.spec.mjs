@@ -116,7 +116,7 @@ test("bukan staf ditolak", async () => {
   const { context, page, buka } = await bukaHalaman(browser, server);
   await buka();
   await masuk(page, "tamu@uji.id");
-  await page.getByText("Akun ini bukan staf toko").waitFor();
+  await page.getByText("Akun ini bukan akun karyawan").waitFor();
   await formLogin(page).waitFor();
   await context.close();
 });

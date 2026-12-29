@@ -90,7 +90,7 @@ def utama(b):
     cek(rpc(g, "pos_schedule_save") == [{"p_day": "2027-01-05", "p_user": "u-sari", "p_start": "17:00", "p_end": "22:00", "p_note": ""}], "jadwal satu hari tersimpan untuk tanggal yang dipilih")
     balik(g); ke(g, "karyawan|u-sari|jatah"); g.fill("#jt-u-sari", "5"); g.locator('[data-jatah="u-sari"]').click(); tunggu(g, "window.__rpc.some(x=>x[0]==='pos_libur_jatah_set')")
     cek(rpc(g, "pos_libur_jatah_set") == [{"p_user": "u-sari", "p_jatah": 5}], "jatah libur tersimpan")
-    balik(g); ke(g, "karyawan|u-sari|absen"); g.locator("#isi-absen summary").click(); g.fill("#ia-jam", g.locator("#ia-jam").get_attribute("max")); g.locator("#ia-simpan").click(); tunggu(g, "window.__rpc.some(x=>x[0]==='pos_absen_isi')")
+    balik(g); ke(g, "karyawan|u-sari|absen"); g.locator("#isi-absen summary").first.click(); g.fill("#ia-jam", g.locator("#ia-jam").get_attribute("max")); g.locator("#ia-simpan").click(); tunggu(g, "window.__rpc.some(x=>x[0]==='pos_absen_isi')")
     cek(rpc(g, "pos_absen_isi")[0]["p_user"] == "u-sari", "betulkan absen untuk orang yang benar")
     # belum terdaftar: nama sudah terisi
     g.locator('#tab [data-tab="atur"]').click(); seksi(g, "karyawan"); g.locator('[data-belum="g4"]').click(); cek(g.locator("#staf-nama").input_value() == "Rafi", "Daftarkan Rafi: namanya sudah terisi"); balik(g)
@@ -107,7 +107,7 @@ def toko(b):
     seksi(g, "laci"); g.locator("#oto-target").wait_for(); g.fill("#oto-target", "900000"); g.locator("#oto-simpan").click(); tunggu(g, "window.__rpc.filter(x=>x[0]==='pos_settings_save').length===2")
     cek(rpc(g, "pos_settings_save")[1] == {"p": {"auto_close_hour": None, "daily_target": 900000, "drawer_limit": None}}, "simpan laci tidak menyentuh jam buka"); balik(g)
     seksi(g, "umum"); g.locator("#pg-nyala").click(); g.locator("#pg-mati").wait_for(); cek({"p": {"pengumuman_on": True}} in rpc(g, "pos_aturan_tutup"), "pengumuman bisa dinyalakan di tempatnya"); balik(g)
-    seksi(g, "karyawan"); g.locator("#aturan-absen summary").click(); g.locator('[data-aturan="pengingat_pulang"]').check(); tunggu(g, "window.__rpc.some(x=>x[0]==='pos_aturan_tutup'&&x[1].p&&x[1].p.pengingat_pulang)"); cek(True, "aturan absen tersimpan saat diketuk"); balik(g)
+    seksi(g, "karyawan"); g.locator("#aturan-absen summary").first.click(); g.locator('[data-aturan="pengingat_pulang"]').check(); tunggu(g, "window.__rpc.some(x=>x[0]==='pos_aturan_tutup'&&x[1].p&&x[1].p.pengingat_pulang)"); cek(True, "aturan absen tersimpan saat diketuk"); balik(g)
     seksi(g, "gaji"); g.locator("#gj-bonus").click(); g.wait_for_timeout(300); cek(g.locator("#sdm-bonus_on").is_visible(), "Atur bonus omzet membuka aturannya"); balik(g); cek(judul(g) == "gaji", "Kembali dari bonus: ke Gaji")
     cek(not g.galat, f"tanpa galat JavaScript {g.galat[:2]}"); g.context.close()
 

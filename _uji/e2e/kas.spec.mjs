@@ -29,7 +29,7 @@ test("ketukan tab tidak hilang saat baris tab digambar ulang di tengah tekan", (
   await page.mouse.down();
   await page.locator("#cepat").evaluate((b) => { b.click(); b.click(); }); // dua kali render() penuh, setelan kembali semula
   await page.mouse.up();
-  await page.getByRole("heading", { name: "Kas", exact: true }).waitFor({ timeout: 5000 });
+  await page.getByRole("heading", { name: "Mau lapor apa?" }).waitFor({ timeout: 5000 });
   assert.equal(await tombolLama.evaluate((b) => b.isConnected && b.getAttribute("aria-current")), "page", "tombol lama dipakai terus");
   await tab(page, "Jual").click();
   await page.locator('#tab [data-tab="jual"][aria-current="page"]').waitFor(); // pindah tab menunggu bilah tersegarkan dulu
@@ -49,7 +49,7 @@ test("pemilik ambil kas dengan foto: laci seharusnya turun, kasir tidak melihat 
   await k.page.getByRole("button", { name: "Lunas" }).click();
   await k.page.locator(".selesai .kode").first().waitFor();
   await tab(k.page, "Kas").click();
-  await k.page.getByRole("heading", { name: "Kas", exact: true }).waitFor(); // "Kasir" (judul layar) juga cocok tanpa exact
+  await k.page.getByRole("heading", { name: "Mau lapor apa?" }).waitFor();
   assert.equal(await k.page.locator("#kas-pemilik").count(), 0);
 
   const { context, page, buka } = await bukaHalaman(browser, server);

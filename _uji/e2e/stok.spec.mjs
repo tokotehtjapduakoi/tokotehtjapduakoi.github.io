@@ -24,6 +24,8 @@ async function pilihFoto(page, tombol, foto, alt) {
   await fc.setFiles(foto);
   await page.getByAltText(alt).waitFor();
 }
+const lanjut = (page) => page.getByRole("button", { name: "Lanjut", exact: true }).click();
+const FOTO_LANGKAH = "Foto yang kamu ambil";
 async function jualTunai(page, foto) {
   await isiKeranjang(page, 1);
   await page.getByRole("button", { name: "Bayar", exact: true }).click();
@@ -63,9 +65,11 @@ test("tutup toko: hitung stok buta dulu (foto rak wajib), lalu tutup; pemilik me
   await page.getByRole("button", { name: "Nota baru" }).click();
   await tab(page, "Kas").click();
   // serah terima tidak wajib hitung stok
-  await page.getByRole("button", { name: "Serah terima ke kasir berikutnya" }).click();
+  await page.locator("#m-serah").click();
   await page.getByLabel("Uang di laci (Rp)").waitFor();
-  await page.getByRole("button", { name: "Tutup toko", exact: true }).click();
+  await page.getByRole("button", { name: "Tidak jadi" }).click();
+  await page.locator("#m-tutup").click();
+  await page.getByRole("button", { name: "Isi semua sekaligus" }).click();
   await page.getByRole("heading", { name: "Timbang semua bahan" }).waitFor();
   const isian = page.locator("#hitung-stok input[inputmode=decimal]");
   await isian.first().waitFor();
@@ -87,6 +91,7 @@ test("tutup toko: hitung stok buta dulu (foto rak wajib), lalu tutup; pemilik me
   await page.screenshot({ path: process.env.STOK_SHOT_KASIR || "/dev/null", fullPage: true }).catch(() => {});
   const kirimReq = page.waitForRequest((r) => r.url().includes("/rpc/pos_stock_count_submit"));
   await kirim.click();
+  await lanjut(page); // beres-beres
   const isiKirim = JSON.parse((await kirimReq).postData());
   assert.ok(isiKirim.p_items.every((x) => typeof x.at === "string" && !Number.isNaN(Date.parse(x.at))), "jam hitung per bahan ikut dikirim");
   await page.getByLabel("Uang di laci (Rp)").waitFor();
@@ -101,9 +106,11 @@ test("tutup toko: hitung stok buta dulu (foto rak wajib), lalu tutup; pemilik me
   await page.locator("#pecahan").waitFor();
   await page.keyboard.insertText("115000");
   assert.equal(await page.getByLabel("Uang di laci (Rp)").inputValue(), "115000", "ketikan tidak hilang setelah render ulang");
+  await lanjut(page);
   const [fc] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Ambil foto laci" }).click()]);
   await fc.setFiles(foto);
-  await page.getByAltText("Pratinjau foto laci").waitFor();
+  await page.getByAltText(FOTO_LANGKAH).waitFor();
+  await lanjut(page);
   await page.getByRole("button", { name: "Tutup toko sekarang" }).click();
   await page.getByRole("heading", { name: "Toko ditutup" }).waitFor();
   assert.deepEqual((await sql.query("select handover from pos_shifts")).rows, [{ handover: false }]);
@@ -229,23 +236,28 @@ test("hitung stok: daftar bahan berubah saat mengisi -> daftar dimuat ulang, isi
   const { context, page, buka } = await bukaHalaman(browser, server);
   await siapJual(page, buka, server);
   await tab(page, "Kas").click();
-  await page.getByRole("button", { name: "Tutup toko", exact: true }).click();
+  await page.locator("#m-tutup").click();
   const isian = page.locator("#hitung-stok input[inputmode=decimal]");
-  await isian.first().waitFor();
-  assert.equal(await isian.count(), 7);
-  for (let i = 0; i < 7; i++) await isian.nth(i).fill("5");
-  await pilihFoto(page, "Ambil foto rak", foto, "Pratinjau foto rak");
+  await page.getByText("1 dari 8").waitFor(); // satu bahan per layar + foto rak
+  for (let i = 0; i < 7; i++) {
+    await page.getByText(`${i + 1} dari 8`).waitFor();
+    assert.equal(await isian.count(), 1);
+    await isian.fill("5");
+    await lanjut(page);
+  }
+  await pilihFoto(page, "Ambil foto rak", foto, FOTO_LANGKAH);
   // pemilik menambah resep 22 oz: cup & es 22 oz ikut dihitung
   await rpcSebagai(server, "pemilik@uji.id", "pos_recipe_template_c", { p_variant: await varian(sql, "Teh Tarik", "22 oz"), p_size: "22", p_powder: null });
   await page.getByRole("button", { name: "Simpan, lanjut ke kas" }).click();
   await page.locator("#hs-pesan", { hasText: "Daftar bahan berubah" }).waitFor();
+  await page.getByRole("button", { name: "Isi semua sekaligus" }).click();
   assert.equal(await isian.count(), 9);
   assert.equal(await page.getByLabel(/^SKM Tiga Sapi/).inputValue(), "5");
   assert.equal(await page.getByRole("button", { name: "Simpan, lanjut ke kas" }).isDisabled(), true);
   await page.getByLabel(/^Cup 22 oz set/).fill("3");
   await page.getByLabel(/^Es batu 22 oz/).fill("3");
   await page.getByRole("button", { name: "Simpan, lanjut ke kas" }).click();
-  await page.getByLabel("Uang di laci (Rp)").waitFor();
+  await page.getByRole("heading", { name: "Sudah beres semua?" }).waitFor();
   assert.equal((await sql.query("select count(*)::int n from pos_stock_moves where kind = 'hitung'")).rows[0].n, 9);
   await context.close();
 }));
@@ -259,30 +271,38 @@ test("kasir catat waste: menu (resep × gelas) dan bahan, foto wajib, stok ikut 
   await siapJual(page, buka, server);
   await tab(page, "Kas").click();
   // tunggu daftar bahan selesai dimuat (render async) sebelum mengisi form
-  await Promise.all([page.waitForResponse(r => r.url().includes("pos_stock_count_list")), page.getByRole("button", { name: /Catat waste/ }).click()]);
+  await Promise.all([page.waitForResponse(r => r.url().includes("pos_stock_count_list")), page.locator("#m-waste").click()]);
   await page.locator("#w-id").selectOption({ label: "Teh Tarik 14 oz" });
   assert.notEqual(await page.locator("#w-id").inputValue(), "");
-  await page.getByLabel("Jumlah gelas").fill("2");
+  await lanjut(page);
+  await page.getByLabel("Jumlah (gelas)").fill("2");
+  await lanjut(page);
   await page.getByRole("button", { name: "Tumpah", exact: true }).click();
-  const simpan = page.getByRole("button", { name: "Simpan waste" });
-  assert.equal(await simpan.isDisabled(), true, "foto wajib");
-  await pilihFoto(page, "Foto barang yang dibuang", foto, "Pratinjau foto waste");
+  await page.getByRole("heading", { name: "Foto dulu, baru buang" }).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Lanjut", exact: true }).count(), 0, "foto wajib");
+  await pilihFoto(page, "Ambil foto", foto, FOTO_LANGKAH);
+  await lanjut(page);
+  const simpan = page.getByRole("button", { name: "Kirim ke pemilik" });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
-  assert.equal(await simpan.isEnabled(), true, await page.evaluate(() => JSON.stringify({ id: document.querySelector("#w-id")?.value, n: document.querySelector("#hitung")?.value, alasan: document.querySelector("[data-walasan][aria-pressed=true]")?.dataset.walasan, foto: !!document.querySelector("img.prat"), pesan: document.querySelector("#pesan")?.textContent })));
   await simpan.click();
-  await page.locator("#waste-form").waitFor({ state: "detached" });
+  await page.locator("#kas-langkah").waitFor({ state: "detached" });
   assert.equal(await sisa(sql, "SKM Tiga Sapi"), 920); // 2 gelas × 30 g
   // bahan, alasan Lainnya: catatan wajib
-  await page.getByRole("button", { name: /Catat waste/ }).click();
+  await page.locator("#m-waste").click();
   await page.getByRole("button", { name: "Bahan", exact: true }).click();
-  await page.locator("#w-id").selectOption({ label: "SKM Tiga Sapi (g)" });
+  await page.locator("#w-id").selectOption({ label: "SKM Tiga Sapi" });
+  await lanjut(page);
   await page.getByLabel(/^Jumlah/).fill("1.000");
+  await lanjut(page);
   await page.getByRole("button", { name: "Lainnya", exact: true }).click();
-  await pilihFoto(page, "Foto barang yang dibuang", foto, "Pratinjau foto waste");
-  assert.equal(await page.getByRole("button", { name: "Simpan waste" }).isDisabled(), true, "Lainnya butuh catatan");
-  await page.getByLabel(/^Catatan/).fill("Kaleng penyok");
-  await page.getByRole("button", { name: "Simpan waste" }).click();
-  await page.locator("#waste-form").waitFor({ state: "detached" });
+  await lanjut(page);
+  await page.locator("#pesan", { hasText: "Tulis dulu alasannya." }).waitFor(); // Lainnya butuh catatan
+  await page.getByLabel("Ceritakan sedikit").fill("Kaleng penyok");
+  await lanjut(page);
+  await pilihFoto(page, "Ambil foto", foto, FOTO_LANGKAH);
+  await lanjut(page);
+  await simpan.click();
+  await page.locator("#kas-langkah").waitFor({ state: "detached" });
   assert.equal(await sisa(sql, "SKM Tiga Sapi"), -80); // "1.000" = seribu gram (titik ribuan)
   const { rows } = await sql.query("select reason, count(distinct photo_path)::int as foto from pos_stock_moves where kind = 'waste' group by reason order by reason");
   assert.deepEqual(rows, [{ reason: "lainnya", foto: 1 }, { reason: "tumpah", foto: 1 }]);
@@ -298,7 +318,7 @@ test("catat waste sinyal lambat: formulir Minuman tidak diganti saat daftar baha
   let lepas;
   const tahan = new Promise((r) => { lepas = r; });
   await context.route(/pos_stock_count_list/, async (r) => { await tahan; await r.continue(); });
-  await page.getByRole("button", { name: /Catat waste/ }).click();
+  await page.locator("#m-waste").click();
   await page.locator("#w-id").selectOption({ label: "Teh Tarik 14 oz" });
   await page.waitForTimeout(800); // render latar lain (menu, stok) selesai dulu
   await page.evaluate(() => { window.pilihanTerbuka = document.querySelector("#w-id"); });
@@ -307,7 +327,7 @@ test("catat waste sinyal lambat: formulir Minuman tidak diganti saat daftar baha
   assert.equal(await page.evaluate(() => window.pilihanTerbuka.isConnected), true, "daftar menu yang sedang dibuka tidak boleh diganti");
   assert.notEqual(await page.locator("#w-id").inputValue(), "");
   await page.getByRole("button", { name: "Bahan", exact: true }).click();
-  await page.locator("#w-id").selectOption({ label: "SKM Tiga Sapi (g)" });
+  await page.locator("#w-id").selectOption({ label: "SKM Tiga Sapi" });
   await context.close();
 }));
 

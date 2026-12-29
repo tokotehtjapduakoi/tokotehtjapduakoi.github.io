@@ -59,6 +59,8 @@
 .gagal-isi .tautan:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #1F2A25; }
 @media (min-width: 900px) and (orientation: landscape) { .gagal { grid-template: 1fr / 3fr 2fr; } .gagal-isi { align-content: center; padding: 40px; border-top: 0; border-left: 2.5px solid #1F2A25; } .gagal-isi h1 { font-size: 46px; } .gagal-piringan { width: min(48vw, 62dvh); bottom: calc(min(48vw, 600px) * .34); } .gagal-karavan { width: min(48vw, 600px); } .gagal-kucing { left: 5%; width: 68px; } }
 @media (max-height: 480px) and (orientation: landscape) { .gagal { grid-template: 1fr / 1fr 1fr; } .gagal-isi { align-content: center; border-top: 0; } }
+/* HP gelap: bagian bawah ikut hijau malam, sama dengan Admin Kolam */
+@media (prefers-color-scheme: dark) { .gagal { background: #0F1F18; color: #F6EFDF; } .gagal-isi { border-color: #000; } .gagal-isi h1 { color: #F6EFDF; } .gagal-isi .tautan { background: #C9A24B; color: #1F2A25; border-color: #000; box-shadow: 4px 4px 0 #000; } .gagal-isi .tautan:focus-visible { outline-color: #F6EFDF; } .gagal-isi .tautan:active { box-shadow: 2px 2px 0 #000; } }
 @media (prefers-reduced-motion: reduce) { .gagal-piringan { animation: none; } }
 .tautan { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 24px; text-decoration: none; font-weight: 600; }
 
