@@ -48,6 +48,7 @@
     var aturJamHidup = function () {
       var j = String((window.KOI_CONFIG && KOI_CONFIG.jamBuka) || "16.00–24.00").match(/(\d{1,2})[.:](\d{2})\D+(\d{1,2})[.:](\d{2})/);
       if (!j) { jh.textContent = ""; return; }
+      if (html.dataset.libur) { jh.textContent = html.dataset.libur; jh.classList.remove("segera"); return; }   // karavan libur: jangan menulis "Sedang buka"
       var buka = +j[1] * 60 + +j[2], tutup = +j[3] * 60 + +j[4], h = jamWITA() * 60, t;
       if (tutup <= buka) tutup += 1440;
       var m = h < buka && h + 1440 >= tutup ? h + 1440 : h;   // lewat tengah malam tapi masih buka
@@ -56,7 +57,7 @@
         t = tunggu > 360 ? "Buka lagi pukul " + j[1] + "." + j[2] : "Buka " + (jamN ? jamN + " jam " : "") + (mnt ? mnt + " menit " : "") + "lagi"; jh.classList.remove("segera"); }
       if (jh.textContent !== t) jh.textContent = t;
     };
-    aturJamHidup(); setInterval(aturJamHidup, 30e3);
+    aturJamHidup(); setInterval(aturJamHidup, 30e3); d.addEventListener("koi-libur", aturJamHidup);
   }
 
   if (!html.classList.contains("kaya")) return;
@@ -82,7 +83,7 @@
     b.addEventListener("click", function () {
       DeviceOrientationEvent.requestPermission().then(function (s) { if (s === "granted") dengarMiring(); }).catch(function () {}).then(function () { b.remove(); });
     });
-    var pil = d.querySelector(".jam-buka"); if (pil) pil.after(b);
+    var sapa = d.querySelector("main.wrap > .sapa"); if (sapa) sapa.after(b);   // hiasan: di bawah tombol utama, bukan sebelum menu
   } else if (window.DeviceOrientationEvent) dengarMiring();
 
 

@@ -7,8 +7,10 @@
   var GRUP = [
     ["Darurat", "", [
       ["toko_buka", "Toko buka seperti biasa", ATUR, "Jam buka", "Libur"],
-      ["booth_buka", "Booth terima tamu", BOOTH, "Tutup booth", "Ditutup"]]],
+      ["booth_buka", "Booth terima tamu", BOOTH, "Tutup booth", "Ditutup"],
+      ["web:game", "Semua game di Kolam", "#isi:isw-ke-game", "", "Ada yang tutup"]]],
     ["Dilihat pelanggan", "", [
+      ["web:pengumuman", "Pengumuman di website", "#isi:isw-ke-pengumuman"],
       ["esb_klaim", "Klaim nota ESB", "#nota:lg"],
       ["antrean_online", "Status antrean pesanan online", "#pelanggan:ao-aktif"],
       ["nota_email", "Nota lewat email", ATUR, "Nota WA dan email"],
@@ -47,8 +49,8 @@
       ["lap_bulanan", "Email rekap bulan", "#beranda:bsl-s-bulanan"],
       ["keu_tambahan", "Fitur tambahan Keuangan", "#keuangan"]]]];
   // Yang masih harus lewat Claude. Hapus barisnya begitu tombolnya ada.
-  var BELUM = ["Kartu Tjap (cap kunjungan)", "Tiap game satu per satu", "Musik di website", "Tutup pesanan online kapan saja", "Saran pesan bareng di menu"];
-  var TAB = { nota: "Nota", pelanggan: "Pelanggan", member: "Member", mahjong: "Mahjong", beranda: "Beranda", keuangan: "Keuangan" };
+  var BELUM = ["Kartu Tjap (cap kunjungan)", "Musik di website", "Tutup pesanan online kapan saja", "Saran pesan bareng di menu"];
+  var TAB = { nota: "Nota", pelanggan: "Pelanggan", member: "Member", mahjong: "Mahjong", beranda: "Beranda", keuangan: "Keuangan", isi: "Isi Website" };
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
   function tempat(b) { return b[2][0] === "#" ? TAB[b[2].slice(1).split(":")[0]] : (b[2] === ATUR ? "Kasir, Atur" : "Harga dan pengaturan") + (b[3] ? ", " + b[3] : ""); }
   var LAMPION = '<svg viewBox="0 0 24 30" aria-hidden="true"><path class="tali" d="M12 0v5M12 24v6"/><ellipse class="kertas" cx="12" cy="14.500" rx="9.500" ry="8.500"/><path class="rusuk" d="M12 6v17M7 7.300c-2 4.500-2 10 0 14.400M17 7.300c2 4.500 2 10 0 14.400"/><path class="tutup" d="M8 5h8v2H8zM8 22h8v2H8z"/></svg>';
@@ -68,12 +70,21 @@
     return '<section class="skl-atas"><div><h2>Semua sakelar</h2><p><b>' + nyala + "</b> dari " + semua + ' menyala</p><p class="kecil">Ketuk satu baris untuk mengubahnya.</p></div><img src="../../assets/adegan/karavan.svg" alt="" width="390" height="230"></section>' + isi +
       '<details class="card skl-belum"><summary>Belum punya tombol (' + BELUM.length + ")</summary><ul>" + BELUM.map(function (b) { return "<li>" + esc(b) + "</li>"; }).join("") + "</ul></details>";
   }
-  function muat(rpc) { return rpc("kk_sakelar_semua").then(html); }
+  // "web:" dibaca dari fungsi yang juga dipakai website (isi/*.sql). Belum dipasang = "Belum terbaca", baris lain tetap tampil.
+  function muat(rpc) {
+    var coba = function (f, a) { return rpc(f, a).catch(function () { return null; }); };
+    return Promise.all([rpc("kk_sakelar_semua"), coba("game_tutup_baca", {}), coba("isi_baca", { p_situs: "koi" })]).then(function (h) {
+      var d = Object.assign({}, h[0]), p = h[2] && ((h[2].isi || {}).pengumuman || {});
+      if (Array.isArray(h[1])) d["web:game"] = !h[1].length;
+      if (p) d["web:pengumuman"] = !!(p.nyala && p.judul && Date.parse(p.sampai) > Date.now());
+      return html(d);
+    });
+  }
   // Ketuk baris Admin: pindah tab, buka lipatannya, sorot tombolnya.
   function ikat(akar, pindah) {
     akar.querySelectorAll('a[data-skl][href^="#"]').forEach(function (a) {
       a.onclick = async function (e) {
-        e.preventDefault(); var t = a.getAttribute("href").slice(1).split(":"); await pindah(t[0]);
+        e.preventDefault(); var t = a.getAttribute("href").slice(1).split(":"); if (t[0] === "isi" && g.IsiAdmin) g.IsiAdmin.keDepan(); await pindah(t[0]);
         var el = t[1] && document.getElementById(t[1]); if (!el) return;
         for (var p = el.closest("details"); p; p = p.parentElement.closest("details")) p.open = true;
         var baris = el.closest("label") || el; baris.classList.add("skl-sorot"); baris.scrollIntoView({ block: "center" }); el.focus({ preventScroll: true });
@@ -81,5 +92,5 @@
       };
     });
   }
-  g.SakelarAdmin = { html: html, muat: muat, ikat: ikat };
+  g.SakelarAdmin = { LAMPION: LAMPION, html: html, muat: muat, ikat: ikat };
 })(window);

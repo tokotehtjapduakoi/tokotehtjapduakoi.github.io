@@ -200,7 +200,7 @@ html.ringan #g-kirim{display:none}  /* mode ringan bersama (Gerak) menandai <htm
 input{caret-color:var(--hijau)}
 .grup .rasa{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:12px;align-items:start}
 .rasa .cup{width:52px;height:auto;aspect-ratio:400/587;margin-top:4px;filter:drop-shadow(0 4px 5px rgba(14,77,50,.18));transform-origin:50% 90%}
-.rasa .isi{min-width:0}
+.rasa .isi{min-width:0}.rasa .cup.foto{aspect-ratio:1;object-fit:cover;border-radius:12px;margin-top:2px}.grup .rasa.polos{border-top:0;margin-top:0;padding-top:0}
 .rasa .cup.loncat{animation:g-loncat .5s cubic-bezier(.3,1.6,.5,1)}
 @keyframes g-loncat{30%{transform:translateY(-8px) rotate(-6deg) scale(1.06)}60%{transform:translateY(0) rotate(3deg)}}
 .step .plus-awal{border-radius:50%;background:var(--hijau);border-color:var(--hijau);color:#fff;font-size:24px;line-height:1}
@@ -335,6 +335,7 @@ html.ringan #menu>.suasana,html.ringan [data-status] .tahap li::before{animation
 <script src="../kasir/config.js"></script>
 <script src="../assets/sumber.js?v=1" defer></script>
 <script src="../assets/gerak.js?v=6"></script>
-<script src="menu.js?v=21"></script>
+<script src="menu.js?v=22"></script>
+<script src="/assets/isi.js?v=1" defer></script>
 </body>
 </html>

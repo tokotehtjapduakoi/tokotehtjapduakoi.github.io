@@ -89,7 +89,7 @@
   var mini = null;
   if (tempat === "beranda") {
     var papan = document.querySelector(".papan-kapur"), jam = document.querySelector(".jam-hidup") || document.querySelector(".jam-buka");
-    var utama = document.querySelector(".card--utama");   // 25 Des: di bawah tombol Menu & pesan supaya tombol itu utuh di layar pertama HP
+    var utama = document.querySelector(".links .lokasi-atas") || document.querySelector(".card--utama");   // 25 Des: di bawah tombol Menu & pesan supaya tombol itu utuh di layar pertama HP
     if (utama) utama.after(el); else if (papan) papan.before(el); else if (jam) jam.after(el); else document.body.appendChild(el);
     mini = document.createElement("button");
     mini.type = "button"; mini.className = "ch-mini"; mini.setAttribute("aria-pressed", "false"); mini.setAttribute("aria-label", "Bisukan channel Koi");

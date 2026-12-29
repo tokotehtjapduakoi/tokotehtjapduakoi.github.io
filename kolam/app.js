@@ -473,7 +473,7 @@ function bindFoto(){if(!booth)muatBooth();const b=document.querySelector("[data-
 const TAHU=[["karavan","Lewat karavan"],["teman","Teman"],["ig","Instagram"],["tiktok","TikTok"],["maps","Google Maps"],["lain","Lainnya"]];
 const KKRIT=n=>"kolamkoi-kritik-nanti-"+n;
 let bintangPilih=0;
-function vPelAtas(){const P=S.pel||{},K=S.kabar;let h=vPesanan();
+function vPelAtas(){const P=S.pel||{},K=S.kabar;let h="";
   if(K&&K.aktif&&K.izin==null&&S.trx>0)h+=`<section class="card pel"><h2>Mau dikabari lewat WA?</h2><p class="small muted">Misalnya kartu capmu tinggal sedikit atau hadiahmu belum diambil. Paling banyak 2 pesan seminggu, bisa berhenti kapan saja di tab Akun.</p>
     <div class="row" style="gap:8px"><button type="button" class="btn gold" data-kabar="1">Boleh</button><button type="button" class="btn ghost" data-kabar="0">Tidak usah</button></div></section>`;
   if(P.tanya_tahu)h+=`<section class="card pel"><h2>Tahu Koi dari mana?</h2><p class="small muted">Satu ketuk saja, boleh dilewati.</p>
@@ -559,7 +559,8 @@ function bindPel(){
   const ub=$("ul-buka");if(ub)ub.onclick=()=>{tutupUl();setTimeout(render,300)};
   const ut=$("ul-tutup");if(ut)ut.onclick=()=>{tutupUl();render()}}
 function vTarik(){const tiers=RULE.pulls.slice().reverse();
-  return header()+vCap()+vPelAtas()+vSambutanMasuk()+vUltahBooth()+vUltahKlaim()+vBonus()+`<section class="card utama"><h2>Masukkan kode</h2><p class="small muted">Kode 10 huruf/angka di struk atau WhatsApp kasir.</p>
+  /* 29 Des: pesanan berjalan, tarikan yang sudah siap, lalu kode; kartu lain menyusul supaya kotak kode ada di layar pertama */
+  return header()+vPesanan()+vBonus()+`<section class="card utama"><h2>Masukkan kode</h2><p class="small muted">Ada di struk atau WhatsApp kasir.</p>
   <label for="kode">Kode<input id="kode" class="txt" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="11" placeholder="XXXXX-XXXXX"></label>
   <button class="btn gold" id="go">Cek kode & tarik</button>
   ${legacy?`<p class="small muted" style="margin:0"><a href="#" id="lama">Punya nota lama? Masukkan nomor &amp; total</a></p>
@@ -569,7 +570,7 @@ function vTarik(){const tiers=RULE.pulls.slice().reverse();
   ${RULE.gacha?`<p class="aturan-tarik"><b>Tiap ${rb(RULE.gacha.per)} = 1 tarikan.</b>${RULE.gacha.bonus?` Tiap kelipatan ${rb(RULE.gacha.bmin)} dapat bonus +${RULE.gacha.bonus} tarikan.`:""} Maksimal ${RULE.gacha.maks} tarikan per nota.</p>
   <div class="tarikan" role="list" aria-label="Contoh jumlah tarikan menurut total belanja">${[1,5,10,30].map(x=>x*RULE.gacha.per).map(m=>`<div role="listitem"><b>${pullsFor(m)}×</b><span>${rb(m)}</span></div>`).join("")}</div>`
   :`<p class="small muted">Total belanja mulai dari:</p>
-  <div class="tarikan" role="list" aria-label="Jumlah tarikan menurut total belanja, mulai dari">${tiers.map(([m,n])=>`<div role="listitem"><b>${n}×</b><span>${rb(m).replace("Rp","")}</span></div>`).join("")}</div>`}</section>${vTanyaUltah()}${vPerk()}${vPromo()}${vMisi()}
+  <div class="tarikan" role="list" aria-label="Jumlah tarikan menurut total belanja, mulai dari">${tiers.map(([m,n])=>`<div role="listitem"><b>${n}×</b><span>${rb(m).replace("Rp","")}</span></div>`).join("")}</div>`}</section>${vCap()}${vPelAtas()}${vSambutanMasuk()}${vUltahBooth()}${vUltahKlaim()}${vTanyaUltah()}${vPerk()}${vPromo()}${vMisi()}
   ${S.wait.some(w=>w.kode||legacy)?`<section class="card"><h2>Belum bisa dipakai</h2><p class="small muted">Toko belum mendaftarkan nota ini, atau notanya sedang diperiksa. Biasanya tercatat beberapa menit setelah bayar. Tarikanmu tidak hilang.</p>${waitRows()}</section>`:""}
   <section class="card info"><h2>Peluang</h2><div class="odds">${[["R","Rare"],["SR","Super Rare"],["UR","Ultra Rare"]].map(([k,n])=>`<div class="${k}"><b>${persen(RULE.rate[k])}</b><span>${n}</span></div>`).join("")}</div>
   <div class="pity"><div>Super Rare dijamin dalam <b>${Math.max(1,RULE.pitySR-S.pity.sr)}</b> tarikan lagi</div><div class="bar"><i style="width:${S.pity.sr/RULE.pitySR*100}%"></i></div>
