@@ -48,7 +48,7 @@ const S={jepret:null,ukuran:null,flash:null,tercetak:false,sisaCetak:0,tiketCeta
   layout:null,tema:null,overlay:null,sesi:null,shots:[],klip:[],motion:null,motionMime:null,
   atur:{filter:null,brightness:1,contrast:1,saturation:1},teks:"",tglFoto:false,setuju:false,izin:{tv:false,ig:false},produk:null,sesiUntuk:null,
   hasil:null,fotoUrl:null,videoUrl:null,tambah:false,mauJendela:false,jendelaPilih:SJAWAL(),jendelaIsi:[],jalan:false,hadap:"user",giliran:0,muka:[],cermin:[],motionCermin:false,
-  struk:"kop2",arah:"v",strukMm:80,kertas:"struk"};
+  struk:"kop2",arah:"v",strukMm:80,kertas:"struk",stiker:[],batas:{},terpilih:false,lihat:null,kelompok:"",calon:[]};
 // Cermin hanya untuk kamera depan (seperti kaca); kamera belakang tidak pernah dibalik.
 const cerminAktif=()=>S.hadap==="user"&&st().mirror!==false;
 let logo=null,diamSejak=Date.now(),hasilSampai=0;
@@ -63,11 +63,11 @@ const tz=k=>(IZIN[S.lang]||IZIN.id)[k];
 /* Alur baru (pemilik 23 Des): katalog + harga -> bayar -> bentuk struk -> frame -> foto -> ulang yang kurang suka -> tulisan & tanggal. */
 const ALUR={id:{bentuk:"Mau utuh atau dipotong?",utuh:"Utuh",utuhIsi:"Satu foto besar 10 x 15 cm",potong:"Dipotong",potongIsi:"Jadi 2 sampai 4 kartu, bisa dibagi",ptJudul:"Mau dipotong jadi apa?",ptIsi:"Semuanya dari satu lembar. Tiap kartu ada QR-nya.",ptV:"Kartu rebahan",ptH:"Kartu berdiri",pt:{2:["2 kartu","1 foto tiap kartu, 2 kali jepret"],3:["3 kartu","1 besar, 2 kecil, 3 kali jepret"],4:["2 kartu","2 foto tiap kartu, 2 kali jepret"],5:["4 kartu kecil","1 foto tiap kartu, 4 kali jepret"],6:["2 kartu","3 foto tiap kartu, 3 kali jepret"],7:["1 strip dan 2 kartu","4 kali jepret"],8:["Sepasang kartu","gambarnya bersambung, 2 kali jepret"]},jenisKertas:"Mau dicetak di apa?",kStruk:"Struk",kSt:"Strip foto",kStIsi:"5 x 15 cm",k4r:"Foto 4R",k4rIsi:"10 x 15 cm",judulSt:"1 strip foto",isiSt:"Isi 2, 3, atau 4 foto. Kalian yang pilih.",judulSt2:"2 strip kembar",isiSt2:"Dua strip yang sama, satu buat temanmu.",strip:"Mau berapa strip?",strip1:"1 strip",strip2:"2 strip",jatah:n=>`Ambil ${n} strip kalian di printer.`,judul4r:"Satu lembar penuh",isi4r:"Kertas foto 10 x 15 cm, pas buat dipajang.",hidupFoto:"Foto Hidup",hidupFotoIkut:"Sudah termasuk",hidupFotoIsi:"Foto kalian jadi video bergerak 15 detik, pas buat Story.",fotoCetak:"Foto cetak",arahFoto:"Fotonya mau bentuk apa?",arah:"Struknya mau bentuk apa?",arahIsi:"Ketuk salah satu.",v:"Memanjang ke bawah",h:"Memanjang ke samping",jepret:"Mau berapa kali jepret?",jepretIsi:"Semua jepretannya masuk ke frame kalian.",kali:n=>n+" kali",nFrame:n=>`${n} pilihan frame`,frame:"Pilih frame-nya",frameIsi:"Geser ke samping, lalu ketuk yang kalian suka.",frameKetuk:"Ketuk yang kalian suka.",kiri:"Geser ke kiri",kanan:"Geser ke kanan",
     namaUltah:"Nama di bingkai",namaIsi:"Yang ulang tahun",qrJalan:"Fotonya lagi dikirim. QR-nya sebentar lagi muncul di sini.",qrGagal:"Sinyalnya putus. Jangan ditutup dulu, fotonya belum terkirim.",qrLagi:"Kirim lagi",qrJadi:"QR sudah siap",antreFoto:"Fotonya dikirim dulu, habis itu langsung dicetak.",kameraIzinWin:"Kameranya belum diizinkan. Panggil kru ya.",cetakDriver:"Struknya lagi keluar dari printer. Belum keluar? Panggil kru ya.",puas:"Udah suka fotonya?",terang:"Terangkan foto",redup:"Terlalu gelap. Panggil kru buat nyalain lampu, terus foto ulang ya.",puasUlang:"Ulang",puasYa:"Udah puas",puasSisa:n=>`Lanjut sendiri dalam ${n} detik`,semua:"Foto ulang semua",tulis:"Tambah tulisan & tanggal",tulisan:"Tulisan di foto (boleh kosong)",contohTulis:"Ngeteh bareng Rani",tgl:"Pakai tanggal hari ini",pakai:"Pakai yang ini",lain:"Lihat yang lain",voucher:"Vouchernya mau jadi apa?",voucherIsi:"Dua-duanya gratis. Ketuk salah satu.",voucherSemua:"Semuanya gratis. Ketuk salah satu.",strukBiasa:"Struk biasa",flashOn:"Flash nyala",flashOff:"Flash mati",antreKirim:"Sebentar, cetakan kalian lagi masuk antrean…",antreTunggu:n=>n>0?`${n} lagi sebelum kalian.`:"Sebentar lagi giliran kalian.",antreNomor:"Nomor kalian",antrePrinter:n=>`Printer nomor ${n}.`,antreSiap:"Kru kami lagi menyiapkan printernya.",antreJalan:"Lagi dicetak sekarang.",antreJadi:"Sudah jadi. Ambil di meja cetak, ya.",antreBatal:"Cetakan ini dibatalkan. Tanya kru kami, ya.",antreGagal:"Cetakannya belum masuk antrean. Ketuk tombol cetak sekali lagi.",tc:"Tambah cetak",tcTanya:"Mau tambah cetak?",tcIsi:rp=>`${rp} per lembar, fotonya sama persis.`,tcSekali:rp=>`Sekali bayar ${rp}, bebas mau berapa lembar sampai 8. Pilih sekarang, ya.`,tcKurang:"Kurangi lembar",tcTambah:"Tambah lembar",tcNanti:"Nggak dulu",tcBayar:rp=>`Bayar ${rp}`,tcOk:"Sudah tercetak. Mau lagi buat teman?",tcCetak:n=>`Cetak ${n} lembar`,tcLunas:"Sudah lunas. Ketuk tombol cetak, ya.",tcTolak:"Pembayarannya belum bisa diterima. Tanya kasir, ya.",tcGagal:"Belum tersambung. Coba lagi, ya.",ukuran:"Ukuran struk",uk58:"Kecil",uk80:"Besar",lebar:n=>`lebar ${n} cm`,mulai:"mulai ",email:"Kirim ke email",emailJudul:"Kirim foto ke email",emailIsi:"Buat jaga-jaga kalau QR-nya hilang. Alamatnya cuma dipakai buat kirim foto ini.",emailLampir:"Sudah terkirim, berkas fotonya ikut terlampir. Cek kotak masuk, atau folder spam.",emailAlamat:"Alamat email",emailKirim:"Kirim",emailTutup:"Tutup",emailTebak:"Maksudnya",emailJalan:"Fotonya lagi dikirim, bisa sampai 1 menit",emailRagu:"Fotonya mungkin sudah terkirim. Cek kotak masuk atau folder spam 2 menit lagi. Belum ada? Pakai QR-nya, fotonya sama.",emailOk:"Sudah terkirim. Cek kotak masuk, atau folder spam.",emailSalah:"Alamat emailnya belum benar. Contoh: nama@gmail.com",emailBatas:"Foto ini sudah beberapa kali dikirim. Pakai QR-nya, atau panggil kru.",emailGagal:"Belum terkirim. Coba lagi, atau pakai QR-nya.",strukCetak:"Struk cetak",strukHidup:"Struk Hidup",hidupSiap:"Menyiapkan video kalian",tambah:"Tambah Struk Hidup",lanjutRp:rp=>"Lanjut, "+rp,
-    keluar:"Keluar",yakin:"Keluar tanpa menyimpan foto?",yakinIsi:"Foto kalian akan dihapus. Kode tiketnya masih bisa dipakai lagi.",tiketLama:"Tiket ini belum bisa dipakai di sini. Tolong panggil kru, ya.",tetap:"Tidak jadi",ya:"Ya, keluar",
+    keluar:"Keluar",yakin:"Keluar tanpa menyimpan foto?",yakinIsi:"Foto kalian akan dihapus. Kode tiketnya masih bisa dipakai lagi.",voucherTutup:"Cetakan untuk voucher ini lagi tutup. Kode kalian masih berlaku, simpan dulu ya.",tiketLama:"Tiket ini belum bisa dipakai di sini. Tolong panggil kru, ya.",tetap:"Tidak jadi",ya:"Ya, keluar",
     harga:"Pilih dulu, bayarnya di langkah berikutnya.",bayar:rp=>"Bayar QRIS "+rp,receipt:"Foto kalian dicetak jadi struk. Versi berwarnanya masuk ke HP.",hidup:"Struk cetak, ditambah video bergerak buat Story.",tambahIsi:"Foto kalian jadi video bergerak 15 detik, pas buat Story.",tj:"Tambah Jendela Tangan",tjIsi:"Bikin jendela pakai tangan, lalu foto lagi di dalamnya. Bisa sampai 7 jendela tiap foto."},
   en:{bentuk:"One big photo or cut into cards?",utuh:"One big photo",utuhIsi:"A single 10 x 15 cm print",potong:"Cut into cards",potongIsi:"2 to 4 cards to share",ptJudul:"How should we cut it?",ptIsi:"All from one sheet. Every card has its own QR.",ptV:"Wide cards",ptH:"Tall cards",pt:{2:["2 cards","1 photo on each, 2 shots"],3:["3 cards","1 big, 2 small, 3 shots"],4:["2 cards","2 photos on each, 2 shots"],5:["4 small cards","1 photo on each, 4 shots"],6:["2 cards","3 photos on each, 3 shots"],7:["1 strip and 2 cards","4 shots"],8:["A pair of cards","one picture across both, 2 shots"]},jenisKertas:"What should we print on?",kStruk:"Receipt",kSt:"Photo strips",kStIsi:"5 x 15 cm",k4r:"4R photo",k4rIsi:"10 x 15 cm",judulSt:"1 photo strip",isiSt:"With 2, 3, or 4 photos. You choose.",judulSt2:"2 matching strips",isiSt2:"Two of the same strip, one for a friend.",strip:"How many strips?",strip1:"1 strip",strip2:"2 strips",jatah:n=>`Pick up your ${n} strip${n>1?"s":""} at the printer.`,judul4r:"One full sheet",isi4r:"10 x 15 cm photo paper, ready to display.",hidupFoto:"Living Photo",hidupFotoIkut:"Included",hidupFotoIsi:"Your photos become a 15-second moving video for your Story.",fotoCetak:"Printed photo",arahFoto:"What shape should your photo be?",arah:"What shape would you like?",arahIsi:"Tap one.",v:"Long and tall",h:"Long and wide",jepret:"How many shots?",jepretIsi:"Every shot goes into your frame.",kali:n=>n+(n===1?" shot":" shots"),nFrame:n=>`${n} frames to choose from`,frame:"Pick your frame",frameIsi:"Swipe sideways, then tap the one you like.",frameKetuk:"Tap the one you like.",kiri:"Scroll left",kanan:"Scroll right",
     namaUltah:"Name on the frame",namaIsi:"Birthday person",qrJalan:"Sending your photo. The QR will show up here soon.",qrGagal:"The signal dropped. Please don't close this yet, your photo hasn't been sent.",qrLagi:"Send again",qrJadi:"The QR is ready",antreFoto:"Sending your photo first, then it prints.",kameraIzinWin:"The camera is not allowed yet. Please call our crew.",cetakDriver:"Your receipt is coming out of the printer. Nothing yet? Please call our crew.",puas:"Happy with this one?",terang:"Brighten photo",redup:"It's too dark. Ask our crew to turn on the light, then retake it.",puasUlang:"Retake",puasYa:"Keep it",puasSisa:n=>`Continues by itself in ${n} seconds`,semua:"Retake all",tulis:"Add text & date",tulisan:"Text on the photo (optional)",contohTulis:"Tea with Rani",tgl:"Add today's date",pakai:"Use this one",lain:"See the others",voucher:"What would you like for your voucher?",voucherIsi:"Both are free. Tap one.",voucherSemua:"All of them are free. Tap one.",strukBiasa:"Regular receipt",flashOn:"Flash on",flashOff:"Flash off",antreKirim:"One moment, adding your print to the queue…",antreTunggu:n=>n>0?`${n} ahead of you.`:"You're up next.",antreNomor:"Your number",antrePrinter:n=>`Printer number ${n}.`,antreSiap:"Our crew is getting the printer ready.",antreJalan:"Printing now.",antreJadi:"It's ready. Pick it up at the print desk.",antreBatal:"This print was cancelled. Please ask our crew.",antreGagal:"Your print isn't in the queue yet. Tap print again.",tc:"Extra prints",tcTanya:"Want extra prints?",tcIsi:rp=>`${rp} each, exactly the same photo.`,tcSekali:rp=>`Pay ${rp} once and choose up to 8 copies. Pick the number now.`,tcKurang:"Fewer copies",tcTambah:"More copies",tcNanti:"Not now",tcBayar:rp=>`Pay ${rp}`,tcOk:"Printed. More for your friends?",tcCetak:n=>`Print ${n}`,tcLunas:"Paid. Tap the print button.",tcTolak:"The payment was not accepted. Please ask the cashier.",tcGagal:"No connection. Please try again.",ukuran:"Receipt size",uk58:"Small",uk80:"Large",lebar:n=>`${n} cm wide`,mulai:"from ",email:"Send to email",emailJudul:"Send the photos to email",emailIsi:"Handy if you lose the QR. We only use the address to send this photo.",emailLampir:"Sent, with the photo file attached. Check your inbox or spam folder.",emailAlamat:"Email address",emailKirim:"Send",emailTutup:"Close",emailTebak:"Did you mean",emailJalan:"Sending your photo, this can take up to a minute",emailRagu:"Your photo may already be on its way. Check your inbox or spam folder in 2 minutes. Nothing there? Use the QR, it is the same photo.",emailOk:"Sent. Check your inbox or spam folder.",emailSalah:"That address does not look right. Example: name@gmail.com",emailBatas:"These photos have been sent a few times already. Use the QR, or call our crew.",emailGagal:"Not sent yet. Try again, or use the QR.",strukCetak:"Printed receipt",strukHidup:"Living Receipt",hidupSiap:"Getting your video ready",tambah:"Add Living Receipt",lanjutRp:rp=>"Continue, "+rp,
-    keluar:"Leave",yakin:"Leave without saving?",yakinIsi:"Your photos will be deleted. Your ticket code can still be used.",tiketLama:"This ticket can't be used here yet. Please call our crew.",tetap:"Stay",ya:"Yes, leave",
+    keluar:"Leave",yakin:"Leave without saving?",yakinIsi:"Your photos will be deleted. Your ticket code can still be used.",voucherTutup:"Prints for this voucher are paused. Your code is still valid, please keep it.",tiketLama:"This ticket can't be used here yet. Please call our crew.",tetap:"Stay",ya:"Yes, leave",
     harga:"Pick one first. You pay on the next step.",bayar:rp=>"Pay QRIS "+rp,receipt:"Your photo printed as a receipt, with a colour copy on your phone.",hidup:"The printed receipt plus a moving video for your Story.",tambahIsi:"Your photos become a 15-second moving video for your Story.",tj:"Add Hand Windows",tjIsi:"Make a window with your hands, then take another photo inside it. Up to 7 windows per photo."}};
 const ta=k=>(ALUR[S.lang]||ALUR.id)[k];
 // Struk Hidup = tambahan di atas struk biasa (pemilik 23 Des: "anggap kayak addon"). Hanya bila tepat satu paket biasa dan satu paket Struk Hidup dijual.
@@ -95,7 +95,7 @@ function deviceId(){let id=null;try{id=localStorage.getItem("booth.device")}catc
 /* ---------- Render ---------- */
 function ke(layar){S.screen=layar;if(layar!=="sambut")BoothCermin.mati();diamSejak=Date.now();render()}
 function render(){const a=$("app");a.dataset.layar=S.screen;a.dataset.kertas=S.kertas==="pt"?"4r":S.kertas;
-  const v=V[S.screen];a.innerHTML=v?v():"";const b=B[S.screen];if(b)b();
+  mulaiWaktu();const v=V[S.screen];a.innerHTML=(v?v():"")+(berwaktu()?`<p class="visually-hidden" id="sisa-suara" role="status"></p>`:"");const b=B[S.screen];if(b)b();detakWaktu();
   a.querySelectorAll(".kipas img").forEach(i=>i.decode().catch(()=>{}).then(()=>i.classList.add("siap"))); // tanpa ini sempat tampil bayangan kosong
   const bb=$("bunyi");if(bb)bb.onclick=e=>{e.stopPropagation();Rasa.atur(!Rasa.bisu);const on=!Rasa.bisu;bb.setAttribute("aria-pressed",String(on));
     bb.innerHTML=ikon(on?"suara":"bisu");G.pop(bb);if(on)Rasa.bunyi("tik")};
@@ -137,7 +137,7 @@ function jejak(kini,ringkas){const L=["setuju",...(st().pay_enabled?["tiket"]:[]
 // Harga singkat untuk badge bulat: 8000 → "8rb" (EN "8k"), 12500 → "12,5rb".
 const rb=n=>{n=Math.round(Number(n)||0);if(n<1000)return String(n);const k=Math.round(n/100)/10;return S.lang==="en"?k+"k":String(k).replace(".",",")+"rb"};
 const badgeHarga=(n,mulai)=>`<span class="badge-harga" aria-label="${esc(mulai?t("qrisAjakMulai",{rp:rupiah(n)}):rupiah(n))}">${mulai?`<small aria-hidden="true">${esc(t("hargaMulaiKecil"))}</small>`:""}<span aria-hidden="true">${esc(rb(n))}</span></span>`;
-const kepala=kini=>`<div class="atas">${brand()}${jejak(kini)}<button type="button" class="g-bisu" data-g-bisu aria-label="Bunyi"></button></div>`;
+const kepala=kini=>`<div class="atas">${brand()}${jejak(kini)}${waktu()}<button type="button" class="g-bisu" data-g-bisu aria-label="Bunyi"></button></div>`;
 const sisaQris=()=>{const q=S.qris;if(!q||!q.sejak)return "15:00";const d=Math.max(0,Math.ceil((15*60e3-(Date.now()-q.sejak))/1000));
   return Math.floor(d/60)+":"+String(d%60).padStart(2,"0")};
 const tombolBunyi=()=>{const en=S.lang==="en",on=!Rasa.bisu;
@@ -146,7 +146,42 @@ const tombolBunyi=()=>{const en=S.lang==="en",on=!Rasa.bisu;
 const WINDOWS=!!window.BoothCetak&&BoothCetak.windows(),ALAT=WINDOWS?"laptop":"iPad"; // laptop Windows: kata di layar kru dan jalur cetaknya beda
 const izinKamera=WINDOWS?"Kamera belum diizinkan. Klik ikon di kiri alamat situs, izinkan kamera,":"Kamera belum diizinkan. Buka Pengaturan iPad, izinkan kamera untuk browser ini,";
 const flashLuar=()=>{try{return localStorage.getItem("booth.flash")==="luar"}catch(e){return false}}; // lampu luar menyala terus: layar tidak perlu ikut
-const flashBisa=()=>S.hadap==="user"&&!flashLuar();
+const nyala=n=>(st().saklar||{})[n]!==false; // sakelar fitur dari Pemilik Booth; tidak ada = menyala
+const flashBisa=()=>nyala("flash")&&S.hadap==="user"&&!flashLuar();
+const tombolEmail=()=>nyala("email")?`<button class="btn ghost" id="ke-email">${esc(ta("email"))}</button>`:"";
+/* ---------- Alur lengkap (pemilik 29 Des 2026): timer memilih, jepret lebih lalu pilih, filter standar, stiker. Sakelar dan angkanya di Pemilik Booth, Sakelar. ---------- */
+const ANGKA={detik_bingkai:120,detik_pilih:45,detik_cek:60,detik_hias:90,detik_tambah:30,stiker_maks:8,jepret_lebih:2},angka=k=>(st().saklar||{})[k]||ANGKA[k];
+const HIAS={id:{pilihkan:"Pilihkan buat kami",semua:"Semua",lukisan:"Lukisan",main:"Permainan",jalan:"Jalan-jalan",dulu:"Nostalgia",canda:"Candaan",pilih:n=>`Pilih ${n} foto`,pilihIsi:"Ketuk yang paling kalian suka. Sisanya kami hapus.",lanjut:"Lanjut",keHias:"Lanjut menghias",hias:"Hias fotonya",filter:"Warna",stiker:"Stiker",isi:(n,m)=>`${n} dari ${m}`,buang:"Buang stiker",kosong:"Ketuk stikernya, lalu geser.",sisa:n=>`Sisa ${n} detik`,plus:n=>`+${n} detik`,tambah:n=>`Tambah ${n} detik`,foto:n=>n+" foto",dari:(n,m)=>`Jepret ${m}, pilih ${n}`,lebih:"Jepretnya dilebihkan, nanti kalian pilih yang paling bagus.",asli:"Asli",mono:"Hitam putih",hangat:"Hangat",sejuk:"Dingin",film:"Film"},
+  en:{pilihkan:"Pick one for us",semua:"All",lukisan:"Paintings",main:"Games",jalan:"Travel",dulu:"Nostalgia",canda:"Jokes",pilih:n=>`Pick ${n} photo${n>1?"s":""}`,pilihIsi:"Tap the ones you love. We delete the rest.",lanjut:"Next",keHias:"Decorate",hias:"Decorate your photos",filter:"Colour",stiker:"Stickers",isi:(n,m)=>`${n} of ${m}`,buang:"Remove sticker",kosong:"Tap a sticker, then drag it.",sisa:n=>`${n} seconds left`,plus:n=>`+${n} sec`,tambah:n=>`Add ${n} seconds`,foto:n=>n+(n>1?" photos":" photo"),dari:(n,m)=>`Take ${m}, pick ${n}`,lebih:"We take a few extra, then you pick the best.",asli:"Original",mono:"Black & white",hangat:"Warm",sejuk:"Cool",film:"Film"}};
+const tl=k=>(HIAS[S.lang]||HIAS.id)[k];
+const KELOMPOK={lukisan:["luk","mus","oli","adm","omb","ter"],main:["kar","kdk","cat","mah"],jalan:["pos","pes","kap","kam"],dulu:["tv","kon","kas","jen","kop","res"],canda:["dek","srt","klh","kal","kor"]};
+const BATAS={bentuk:"bingkai",arah:"bingkai",jepret:"bingkai",struk:"bingkai",pilih:"pilih",tinjau:"cek",hias:"hias"},berwaktu=()=>nyala("timer")&&!!BATAS[S.screen];
+const menit=ms=>{const d=Math.max(0,Math.ceil(ms/1000));return Math.floor(d/60)+":"+String(d%60).padStart(2,"0")};
+// Lampion yang minyaknya turun: isinya = sisa waktu. Tidak ada saat timer dimatikan pemilik.
+const waktu=()=>berwaktu()?`<span class="waktu-baris"><span class="waktu" role="timer" aria-live="off"><svg viewBox="0 0 24 28" aria-hidden="true"><path class="tali" d="M12 0v4M12 24v4"/><path class="badan" d="M12 4c6 0 9 4 9 10s-3 10-9 10-9-4-9-10 3-10 9-10Z"/><g clip-path="inset(var(--habis,0%) 0 0 0)"><path class="isi" d="M12 4c6 0 9 4 9 10s-3 10-9 10-9-4-9-10 3-10 9-10Z"/></g><path class="tali" d="M8 4h8M8 24h8"/></svg><b>${menit((S.batas[BATAS[S.screen]]||Date.now()+angka("detik_"+BATAS[S.screen])*1000)-Date.now())}</b></span>${nyala("tambah")&&!S.batas["+"+BATAS[S.screen]]?`<button type="button" data-tambah-waktu aria-label="${esc(tl("tambah")(angka("detik_tambah")))}">${esc(tl("plus")(angka("detik_tambah")))}</button>`:""}</span>`:"";
+// Tambahan waktu: sekali per kelompok layar (memilih bingkai, foto, cek, hias), supaya antrean tetap jalan.
+document.addEventListener("click",e=>{const b=e.target.closest("[data-tambah-waktu]"),k=BATAS[S.screen];if(!b||!S.batas[k]||S.batas["+"+k])return;S.batas["+"+k]=1;S.batas[k]+=angka("detik_tambah")*1000;document.querySelectorAll("[data-tambah-waktu]").forEach(x=>{x.disabled=true;x.style.visibility="hidden"});detakWaktu()});
+function mulaiWaktu(){const k=BATAS[S.screen];if(!berwaktu())return;const kini=Date.now();S.batas[k]=S.batas[k]?Math.max(S.batas[k],kini+30000):kini+angka("detik_"+k)*1000} // kembali ke layar yang sama: sisanya diteruskan, paling sedikit 30 detik
+let detikLalu=0;
+function detakWaktu(){const k=BATAS[S.screen];if(!berwaktu()||!S.batas[k])return;const sisa=S.batas[k]-Date.now(),d=Math.max(0,Math.ceil(sisa/1000)),penuh=angka("detik_"+k)*1000;
+  document.querySelectorAll(".waktu").forEach(e=>{e.querySelector("b").textContent=menit(sisa);e.style.setProperty("--habis",Math.min(100,Math.max(0,100-sisa/penuh*100)).toFixed(1)+"%");e.classList.toggle("mepet",d<=10)});
+  if(d!==detikLalu){detikLalu=d;if(d===30||d===10){const s=$("sisa-suara");if(s)s.textContent=tl("sisa")(d)}if(d>0&&d<=5)Rasa.bunyi("tik")}
+  if(sisa<=0&&!S.sibuk&&!S.siapkanStruk){S.batas[k]=Date.now()+6000;waktuHabis(k)}} // belum pindah layar (gambar masih dimuat): dicoba lagi 6 detik kemudian
+/* Waktu habis = lanjut dengan pilihan terakhir. Tidak pernah membatalkan sesi atau tiketnya. */
+function waktuHabis(k){if(k==="cek")return lanjutCek();if(k==="hias")return simpan();if(k==="pilih"){for(const i of semuaIndeks())if(S.calon.length<tataSesi().shots&&!S.calon.includes(i))S.calon.push(i);return pakaiPilihan()}
+  let d=document.querySelector(".lihat-frame");
+  if(!d){if(S.screen==="bentuk")S.kertas="4r";const n=jumlahSini();if(!n.includes(S.jepret))S.jepret=n.includes(2)?2:n[0];if(S.screen!=="struk")ke("struk");const a=frameSini(S.jepret);lihatFrame(a.includes(S.lihat)?S.lihat:acak(a),document.querySelector(".layar"));d=document.querySelector(".lihat-frame")}
+  const b=d&&d.querySelector("[data-pakai]");if(b)b.click()}
+const janjiLebih=()=>nyala("lebih")&&!jendela();
+const acak=a=>a[Math.floor(Math.random()*a.length)];
+// Jepret lebih: tidak untuk lukisan dan Jendela Tangan, yang tiap fotonya sudah punya tempat sendiri.
+const lebihAktif=()=>nyala("lebih")&&!S.terpilih&&berbingkai()&&!bergilir(),jumlahJepret=()=>tataSesi().shots+(lebihAktif()?angka("jepret_lebih"):0);
+const bisaStiker=()=>nyala("stiker")&&!!window.BoothStiker&&berbingkai(),bisaWarna=()=>nyala("filter")&&!lukisan(),adaHias=()=>bisaStiker()||bisaWarna();
+function pakaiPilihan(){const a=S.calon,buang=S.shots.filter((_,i)=>!a.includes(i)),ada=S.klip.some(Boolean);for(const k of ["shots","cermin","klip"])S[k]=a.map(i=>S[k][i]);
+  buang.forEach(c=>{if(c)c.width=c.height=0});S.calon=[];S.terpilih=true; // yang tidak dipilih langsung dihapus dari memori
+  const k=S.klip.filter(Boolean).pop();S.motion=k?k.b:null;S.motionCermin=!!(k&&k.cermin);S.motionTidak=ada&&!k;ke("tinjau")}
+const lanjutCek=()=>adaHias()?ke("hias"):simpan();
+function lukisHias(){const pv=$("pv");if(!pv||S.screen!=="hias")return;const L=tataSesi(),w=pv.parentElement.clientWidth||400,c=R.rangkai(Object.assign(opsiRangkai(Math.min(1,w*Math.min(2,window.devicePixelRatio||1)/(L.w*2))),{stiker:[]}));pv.width=c.width;pv.height=c.height;pv.getContext("2d").drawImage(c,0,0)}
 const tombolFlash=()=>`<button type="button" class="chip flash${S.flash?" on":""}" id="flash" role="switch" aria-checked="${!!S.flash}"${flashBisa()?"":" hidden"}>${ikon("petir")}<span>${esc(ta(S.flash?"flashOn":"flashOff"))}</span></button>`;
 function segarkanFlash(){const b=$("flash");if(!b)return;b.hidden=!flashBisa();b.classList.toggle("on",!!S.flash);b.setAttribute("aria-checked",String(!!S.flash));b.querySelector("span").textContent=ta(S.flash?"flashOn":"flashOff")}
 const tombolKembali=k=>`<button type="button" class="btn ghost" id="kembali" data-ke="${k}">${esc(t("kembali"))}</button>`;
@@ -174,7 +209,7 @@ const V={
     <div class="cermin-hias" aria-hidden="true"><img class="ch-awan a" src="aset/sambut-awan.webp" alt=""><img class="ch-awan b" src="aset/sambut-awan.webp" alt="">
       <img class="ch-koi atas" src="aset/sambut-koi-atas.webp" alt=""><img class="ch-koi bawah" src="aset/sambut-koi-bawah.webp" alt=""></div>
     <div class="sambut-atas">${brand()}<div class="bahasa" role="group" aria-label="Bahasa">
-      ${["id","en"].map(l=>`<button type="button" class="chip${S.lang===l?" on":""}" data-lang="${l}">${l.toUpperCase()}</button>`).join("")}${tombolBunyi()}</div></div>
+      ${(nyala("inggris")?["id","en"]:[]).map(l=>`<button type="button" class="chip${S.lang===l?" on":""}" data-lang="${l}">${l.toUpperCase()}</button>`).join("")}${tombolBunyi()}</div></div>
     ${sepasangKoi()}
     <div class="sambut-isi"><p class="slogan">${esc(t("slogan"))}</p><h1 class="judul-besar">${esc(t("sambut"))}</h1>
     <p class="sambut-moto">${esc(t("sambutSlogan"))}</p>
@@ -261,40 +296,49 @@ const V={
     <div class="kisi-arah">${["v","h"].map(a=>`<button type="button" class="kartu-arah ${a}" data-arah="${a}">${kipas(contohSini(kertasFoto()?["pos2","dek2","tv2"]:KIPAS_ARAH),a)}<span>${esc(ta(S.kertas==="pt"?a==="v"?"ptV":"ptH":a))}</span></button>`).join("")}</div>
     <div class="baris">${tombolKembali(S.kertas==="4r"||S.kertas==="pt"?"bentuk":awalFoto())}</div></div>`,
   // Berapa kali jepret = berapa foto di frame (pemilik 26 Des): layar berikutnya hanya menampilkan frame yang pas.
-  jepret:()=>`<div class="layar langkah">${kepala("tema")}<h1>${esc(ta(S.kertas==="pt"?"ptJudul":"jepret"))}</h1><p class="lead">${esc(ta(S.kertas==="pt"?"ptIsi":"jepretIsi"))}</p>
-    <div class="kisi-jepret${S.arah==="h"?" mendatar":""}${S.kertas==="pt"?" enam":""}">${jumlahSini().map(n=>`<button type="button" class="kartu-jepret" data-jepret="${n}">${kipas(frameSini(n),S.arah)}<em>${esc(namaBentuk(n))}</em><b>${esc(S.kertas==="pt"?ta("pt")[n][0]:ta("kali")(n))}</b><small>${esc(S.kertas==="pt"?ta("pt")[n][1]:ta("nFrame")(frameSini(n).length))}</small></button>`).join("")}</div>
+  jepret:()=>`<div class="layar langkah">${kepala("tema")}<h1>${esc(ta(S.kertas==="pt"?"ptJudul":"jepret"))}</h1><p class="lead">${esc(S.kertas==="pt"?ta("ptIsi"):janjiLebih()?tl("lebih"):ta("jepretIsi"))}</p>
+    <div class="kisi-jepret${S.arah==="h"?" mendatar":""}${S.kertas==="pt"?" enam":""}">${jumlahSini().map(n=>`<button type="button" class="kartu-jepret" data-jepret="${n}">${kipas(frameSini(n),S.arah)}<em>${esc(namaBentuk(n))}</em><b>${esc(S.kertas==="pt"?ta("pt")[n][0]:janjiLebih()?tl("foto")(n):ta("kali")(n))}</b><small>${esc(S.kertas==="pt"?ta("pt")[n][1]:janjiLebih()?tl("dari")(n,n+angka("jepret_lebih")):ta("nFrame")(frameSini(n).length))}</small></button>`).join("")}</div>
     <div class="baris">${tombolKembali("arah")}</div></div>`,
   // Struk Kenangan: pelanggan cukup memilih jenis struk (tema warna tidak berpengaruh ke struk, jadi dilewati). Lapor pemilik 8 Des.
   struk:()=>`<div class="layar langkah">${kepala("tema")}<h1>${esc(ta("frame"))}</h1>
     <p class="lead">${namaBentuk(S.jepret)?`<b class="nama-bentuk">${esc(namaBentuk(S.jepret))}</b> `:""}<span>${esc(ta("frameIsi"))}</span></p>
+    ${frameSini(S.jepret).length>7?`<div class="chips kelompok" role="group">${["",...Object.keys(KELOMPOK).filter(k=>frameSini(S.jepret).some(j=>KELOMPOK[k].includes(SB.konsep(j))))].map(k=>`<button type="button" class="chip${S.kelompok===k?" on":""}" aria-pressed="${S.kelompok===k}" data-kelompok="${k}">${esc(tl(k||"semua"))}</button>`).join("")}</div>`:""}
     <div class="kisi-tema kisi-struk kisi-frame${S.arah==="h"?" mendatar":""}" id="rel" tabindex="-1">${(frameSini(S.jepret).length?frameSini(S.jepret):frameSini(2)).map(j=>{const n=SB.DESAIN[j][2];return `<button type="button" class="kartu-tema" data-struk-pilih="${j}">
         <img style="aspect-ratio:${rasioStruk(j)}" src="${gambarBesar(j)}" alt="" loading="lazy" decoding="async"><span>${esc(namaStruk(j))}</span><small>${esc(isiFrame(n))}</small></button>`}).join("")}</div>
-    <div class="baris baris-geser"><button type="button" class="btn ghost panah" data-geser="-1" aria-label="${esc(ta("kiri"))}">${ikon("kiri")}</button>${tombolKembali("jepret")}<button type="button" class="btn ghost panah" data-geser="1" aria-label="${esc(ta("kanan"))}">${ikon("kanan")}</button></div></div>`,
+    <div class="baris baris-geser"><button type="button" class="btn ghost panah" data-geser="-1" aria-label="${esc(ta("kiri"))}">${ikon("kiri")}</button>${tombolKembali("jepret")}<button type="button" class="btn" id="pilihkan">${esc(tl("pilihkan"))}</button><button type="button" class="btn ghost panah" data-geser="1" aria-label="${esc(ta("kanan"))}">${ikon("kanan")}</button></div></div>`,
   kamera:()=>`<div class="layar-kamera"><canvas id="luas" aria-hidden="true"></canvas><div class="bidik${lukisan()?" lukisan":""}" id="bidik" style="--rasio:${rasioSlot(0)}"><video id="vid" playsinline muted autoplay class="${cerminAktif()?"cermin":""}"></video><canvas id="lensa" aria-hidden="true"></canvas>${jendela()?`<canvas id="jcv" aria-label="${esc(SJ.kata(S.lang).tarik)}"></canvas>`:""}
       ${lukisan()?`<img id="lubang" alt="" src="${LK.berkas(S.giliran)}">`:`<div class="lebar-kam" id="lebar" role="radiogroup" aria-label="${esc(t("lebarKamera"))}" hidden></div>`}</div>
     <div class="kamera-atas"><span class="label" id="ke"></span><span class="kamera-kanan"><span class="label" id="rek" hidden><span aria-hidden="true">● </span>MOTION</span>${tombolFlash()}${tombolBunyi()}</span></div>
     <div class="hitung" id="hitung" aria-live="assertive"></div><div class="kilat" id="kilat"></div>
     ${jendela()?`<p class="j-kata" id="jkata" role="status" aria-live="polite"></p>`:""}
     <p class="kamera-petunjuk" id="kpetunjuk">${ikon("kamera")}<span>${esc(t(lukisan()?"lukisanPetunjuk":"kameraPetunjuk",{d:HITUNG_DETIK}))}</span></p>
-    ${lukisan()?`<div class="kamera-gaya" id="kgaya"><label class="besar-wajah"><span>${esc(t("besarWajah"))}</span><input type="range" id="besar" min="${LK.Z[0]}" max="${LK.Z[1]}" step="0.05" value="1"></label></div>`:jendela()?SJ.panel(S.jendelaPilih,S.lang):window.BoothFisheye?`<div class="kamera-gaya" id="kgaya">${chipLensa()}${chipSuasana()}</div>`:""}
+    ${lukisan()?`<div class="kamera-gaya" id="kgaya"><label class="besar-wajah"><span>${esc(t("besarWajah"))}</span><input type="range" id="besar" min="${LK.Z[0]}" max="${LK.Z[1]}" step="0.05" value="1"></label></div>`:jendela()?SJ.panel(S.jendelaPilih,S.lang):window.BoothFisheye&&nyala("lensa")?`<div class="kamera-gaya" id="kgaya">${chipLensa()}${chipSuasana()}</div>`:""}
     <div class="kamera-bawah" id="kbawah"><button class="btn ghost" id="batal">${esc(t("kembali"))}</button>
       <button class="tombol-jepret" id="jepret" aria-label="${esc(t("ambil"))}"></button>
       <span class="ruang"><button class="btn ghost" id="ganti" hidden><span aria-hidden="true">⟲ </span>${esc(t("ganti"))}</button></span></div></div>`,
   tinjau:()=>`<div class="layar tinjau"><div class="tinjau-pratinjau${kelasDua(bisaHidup())}"><figure class="cetak-pv"><canvas id="pv"></canvas>${bisaHidup()?`<figcaption>${esc(ta(kertasFoto()?"fotoCetak":"strukCetak"))}</figcaption>`:""}</figure>
       ${bisaHidup()?`<figure class="hidup-bingkai"><canvas id="pvh" width="540" height="960" aria-label="${esc(ta(kertasFoto()?"hidupFoto":"strukHidup"))}" role="img"></canvas><span class="hidup-tunggu" role="status">${esc(ta("hidupSiap"))}</span><figcaption>${esc(ta(kertasFoto()?"hidupFoto":"strukHidup"))}</figcaption></figure>`:""}</div>
-    <div class="tinjau-atur"><div class="tinjau-gulir"><div class="tinjau-kepala">${jejak("foto",true)}<h1>${esc(t("tinjau"))}</h1></div>
-      ${S.ultah?`<section class="grup"><h2 class="grup-judul">${ikon("pena")}${esc(ta("namaUltah"))}</h2><label>${esc(ta("namaIsi"))}<input id="nama-ultah" class="tulis-tangan" maxlength="18" value="${esc(S.ultah.nama)}" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label></section>`:`<details class="grup lipat"${S.teks||S.tglFoto?" open":""}><summary class="grup-judul">${ikon("pena")}${esc(ta("tulis"))}</summary>
+    <div class="tinjau-atur"><div class="tinjau-gulir"><div class="tinjau-kepala">${waktu()}${jejak("foto",true)}<h1>${esc(t("tinjau"))}</h1></div>
+      ${S.ultah?`<section class="grup"><h2 class="grup-judul">${ikon("pena")}${esc(ta("namaUltah"))}</h2><label>${esc(ta("namaIsi"))}<input id="nama-ultah" class="tulis-tangan" maxlength="18" value="${esc(S.ultah.nama)}" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label></section>`:!nyala("tulisan")?"":`<details class="grup lipat"${S.teks||S.tglFoto?" open":""}><summary class="grup-judul">${ikon("pena")}${esc(ta("tulis"))}</summary>
       <label>${esc(ta("tulisan"))}<input id="teks" class="tulis-tangan" placeholder="${esc(ta("contohTulis"))}" maxlength="28" value="${esc(S.teks)}" autocomplete="off" enterkeyhint="done"></label>
       <label class="cek tgl-chip"><input type="checkbox" id="tgl" ${S.tglFoto?"checked":""}><span>${esc(ta("tgl"))}</span></label></details>`}
       <section class="grup"><h2 class="grup-judul">${ikon("kamera")}${esc(t("grpJepretan"))}</h2>
       <div class="jepretan">${S.shots.map((s,i)=>`<button type="button" class="mini" data-ulang="${i}" aria-label="${esc(t("ulang"))} ${i+1}"><canvas data-mini="${i}"></canvas><span><span aria-hidden="true">⟲ </span>${esc(t("ulang"))}</span></button>`).join("")}</div>
       ${S.shots.length>1&&!bergilir()?`<button type="button" class="btn ghost kecil" id="ulang-semua">${esc(ta("semua"))}</button>`:""}</section>
-      ${lukisan()?"":`<details class="grup lipat"><summary class="grup-judul">${ikon("palet")}${esc(t("grpWarna"))}</summary>
-      ${window.BoothFisheye&&!jendela()?`<p class="lbl">${esc(t("lensa"))}</p>${chipLensa()}<p class="lbl">${esc(t("suasana"))}</p>${chipSuasana()}
+      ${lukisan()||bisaWarna()&&!(window.BoothFisheye&&nyala("lensa")&&!jendela())?"":`<details class="grup lipat"><summary class="grup-judul">${ikon("palet")}${esc(t("grpWarna"))}</summary>
+      ${window.BoothFisheye&&nyala("lensa")&&!jendela()?`<p class="lbl">${esc(t("lensa"))}</p>${chipLensa()}<p class="lbl">${esc(t("suasana"))}</p>${chipSuasana()}
         <label class="geser"><span>${esc(t("gelap"))}</span><input type="range" min="0" max="1" step="0.05" value="${S.atur.gelap||0}" data-atur="gelap"></label>`:""}
-      <p class="lbl">${esc(t("filter"))}</p><div class="chips">${FILTER_BOOTH.map(f=>`<button type="button" class="chip${filterAktif()===f?" on":""}" data-filter="${f}">${esc(t(f))}</button>`).join("")}</div></details>`}
+      ${bisaWarna()?"":`<p class="lbl">${esc(t("filter"))}</p><div class="chips">${FILTER_BOOTH.map(f=>`<button type="button" class="chip${filterAktif()===f?" on":""}" data-filter="${f}">${esc(t(f))}</button>`).join("")}</div>`}</details>`}
       ${S.motion?`<p class="small chip-gerak"><span aria-hidden="true">✦ </span>${esc(t("gerak"))}</p>`:(S.motionTidak?`<p class="small muted">${esc(t("tanpaGerak"))}</p>`:"")}</div>
-      <div class="baris tinjau-aksi"><button class="btn ghost" id="batal">${esc(ta("keluar"))}</button><button class="btn" id="simpan">${ikon("bintang")}${esc(t("simpan"))}</button></div></div></div>`,
+      <div class="baris tinjau-aksi"><button class="btn ghost" id="batal">${esc(ta("keluar"))}</button><button class="btn" id="simpan">${ikon("bintang")}${esc(adaHias()?tl("keHias"):t("simpan"))}</button></div></div></div>`,
+  pilih:()=>`<div class="layar langkah">${kepala("foto")}<h1>${esc(tl("pilih")(tataSesi().shots))}</h1><p class="lead">${esc(tl("pilihIsi"))}</p>
+    <div class="kisi-calon" style="--n:${S.shots.length};--k:${S.shots.length===4||S.shots.length<3?2:3};--rasio:${rasioSlot(0)}">${S.shots.map((_,i)=>`<button type="button" class="calon" data-calon="${i}" aria-pressed="false" aria-label="${esc(t("fotoKe",{i:i+1,n:S.shots.length}))}"><canvas></canvas><i aria-hidden="true"></i></button>`).join("")}</div>
+    <div class="baris"><button type="button" class="btn" id="pilih-lanjut" disabled>${esc(tl("lanjut"))}</button></div></div>`,
+  hias:()=>`<div class="layar hias"><div class="hias-meja" id="meja"><div class="hias-kertas${S.arah==="h"?" mendatar":""}" style="--rasio:${tataSesi().w/tataSesi().h}"><canvas id="pv"></canvas><div class="hias-lapis" id="lapis"></div></div></div>
+    <div class="hias-alat"><div class="hias-kepala"><h1>${esc(tl("hias"))}</h1>${waktu()}</div>
+      ${bisaWarna()?`<section><h2>${esc(tl("filter"))}</h2><div class="warna-pilih" role="radiogroup" aria-label="${esc(tl("filter"))}">${daftarFilter().map(f=>`<button type="button" role="radio" aria-checked="${filterAktif()===f}" data-filter="${f}"><canvas></canvas><span>${esc(tl(f))}</span></button>`).join("")}</div></section>`:""}
+      ${bisaStiker()?`<section class="bagian-stiker" id="bagian-stiker"><h2>${esc(tl("stiker"))} <small id="stiker-isi" role="status"></small></h2><div class="laci-stiker">${BoothStiker.untuk(S.struk).map(k=>`<button type="button" data-stiker="${k}" aria-label="${esc(BoothStiker.NAMA[k][S.lang==="en"?1:0])}"><span class="gbr" style="${BoothStiker.petak(k)}"></span></button>`).join("")}</div></section>`:""}
+      <div class="baris tinjau-aksi"><button type="button" class="btn ghost" id="kembali" data-ke="tinjau">${esc(t("kembali"))}</button><button type="button" class="btn" id="simpan">${ikon("bintang")}${esc(t("simpan"))}</button></div></div></div>`,
   proses:()=>`<div class="layar-penuh sambut proses"><div class="mesin" id="mesin" aria-hidden="true"><span class="celah"></span><div class="kertas-keluar"><span class="tinta"><img src="../assets/logo.png" alt=""></span></div></div><h1>${esc(t("proses"))}</h1>
     <p class="muted">${esc(t("prosesIsi"))}</p><p class="kode small" id="prog"></p></div>`,
   hasil:()=>`<div class="layar hasil"><div class="hasil-foto${kelasDua(!!S.videoUrl)}" id="hfoto"><div class="cetak-bingkai"><div class="printer-mini" aria-hidden="true"><span class="led"></span></div><img id="hf" alt="" src="${esc(S.fotoUrl)}"></div>${S.videoUrl?`<figure class="hidup-bingkai siap"><video id="hv" src="${esc(S.videoUrl)}" autoplay muted loop playsinline aria-label="${esc(ta(kertasFoto()?"hidupFoto":"strukHidup"))}"></video><figcaption>${esc(ta(kertasFoto()?"hidupFoto":"strukHidup"))}</figcaption></figure>`:""}</div>
@@ -303,12 +347,12 @@ const V={
       <ol class="langkah-bulat sebaris">${["hasilLangkah1","hasilLangkah2","hasilLangkah3"].map((k,i)=>`<li><span class="bulat">${i+1}</span><span>${esc(t(k))}</span></li>`).join("")}</ol>
       <p class="small muted qr-tgl">${ikon("jam")} <span id="berlaku"></span></p>
       ${S.motion&&!S.videoUrl?`<p class="small chip-gerak"><span aria-hidden="true">✦ </span>${esc(t("gerak"))}</p>`:""}
-      ${S.layout!=="receipt"&&S.cv&&cetakAtur().aktif&&(kertasFoto()||cetakAtur().foto)?`<div class="dua-tombol"><button class="btn ghost" id="${antreAktif()?"cetak":"cetak-foto"}">${esc(t("cetakFoto"))}</button><button class="btn ghost" id="ke-email">${esc(ta("email"))}</button></div>${S.kertas==="st"?`<p class="small">${esc(ta("jatah")(jatahStrip()))}</p>`:""}<p class="small" id="cetak-info" role="status"></p>`:""}
-      ${S.layout==="receipt"&&S.cv&&cetakAtur().aktif?`<div class="dua-tombol"><button class="btn ghost" id="cetak">${esc(t(antreAktif()||lewatDriver()||window.BoothCetak&&BoothCetak.didukung()?"cetak":"cetakSimpan"))}</button><button class="btn ghost" id="ke-email">${esc(ta("email"))}</button></div>
+      ${S.layout!=="receipt"&&S.cv&&cetakAtur().aktif&&(kertasFoto()||cetakAtur().foto)?`<div class="dua-tombol"><button class="btn ghost" id="${antreAktif()?"cetak":"cetak-foto"}">${esc(t("cetakFoto"))}</button>${tombolEmail()}</div>${S.kertas==="st"?`<p class="small">${esc(ta("jatah")(jatahStrip()))}</p>`:""}<p class="small" id="cetak-info" role="status"></p>`:""}
+      ${S.layout==="receipt"&&S.cv&&cetakAtur().aktif?`<div class="dua-tombol"><button class="btn ghost" id="cetak">${esc(t(antreAktif()||lewatDriver()||window.BoothCetak&&BoothCetak.didukung()?"cetak":"cetakSimpan"))}</button>${tombolEmail()}</div>
       <p class="small muted kertas-ket">${esc(t("kertas"))}${mmPaket(S.tiketGaya)?" "+mmPaket(S.tiketGaya)+" mm":""} · ${esc(t("salinan",{n:cetakAtur().salinan}))}</p>
       ${mmPaket(S.tiketGaya)?"":`<div class="chips kertas" role="radiogroup" aria-label="${esc(t("kertas"))}">${[80,58].map(mm=>`<button type="button" class="chip${BoothCetak.kertas()===mm?" on":""}" role="radio" aria-checked="${BoothCetak.kertas()===mm}" data-kertas="${mm}">${mm} mm</button>`).join("")}</div>`}
       <p class="small" id="cetak-info" role="status"></p>`:""}
-      ${S.cv&&cetakAtur().aktif&&(S.layout==="receipt"||kertasFoto()||cetakAtur().foto)?"":`<div class="dua-tombol"><button class="btn ghost" id="ke-email">${esc(ta("email"))}</button></div>`}
+      ${S.cv&&cetakAtur().aktif&&(S.layout==="receipt"||kertasFoto()||cetakAtur().foto)||!nyala("email")?"":`<div class="dua-tombol">${tombolEmail()}</div>`}
       <p class="small acara-ajak">${esc(t("acara"))}</p>
       <button class="btn" id="selesai">${esc(t("selesai"))} <span id="sisa"></span></button>
       <p class="small muted">${esc(t("hasilKembali"))}</p></div></div>`,
@@ -350,7 +394,7 @@ const berbingkai=()=>(S.layout==="receipt"||kertasFoto())&&SB.ada(S.struk),mmStr
 // Kertas dibaca dari isi paket/tiket: receipt = struk, single = lembar 4R utuh, strip2-4 = strip, 1 lembar; ditambah "kembar" = 2 strip (pemilik 26 Des 2026). Paket lama yang isinya campur tidak dijual di sini.
 const kertasDari=l=>{const a=l||[],s=a.includes("strip2"),r=a.includes("single");return a.includes("receipt")?"struk":r===s?null:r?"4r":"st"};
 const kembar=l=>(l||[]).includes("kembar"),jatahStrip=()=>kembar(S.tiketGaya)?2:1,
-  berjendela=l=>(l||[]).includes("jendela"),dijual=()=>(S.kiosk.produk||[]).filter(p=>!berjendela(p.layouts)),
+  berjendela=l=>(l||[]).includes("jendela"),dijual=()=>(S.kiosk.produk||[]).filter(p=>!berjendela(p.layouts)&&!(p.layouts||[]).includes("cetak")),
   produkFoto=(k,dua=false)=>dijual().find(p=>kertasDari(p.layouts)===k&&kembar(p.layouts)===dua)||null,produkPilih=()=>S.kertas==="st"&&S.kembar&&produkFoto("st",true)||produkFoto(S.kertas),kertasJual=()=>[["struk",produkStruk()[0]],["st",produkFoto("st")],["4r",produkFoto("4r")]].filter(x=>x[1]);
 const produkStruk=()=>dijual().filter(p=>kertasDari(p.layouts)==="struk"),produkSini=()=>dijual().filter(p=>kertasDari(p.layouts));
 /* Jendela Tangan = add-on untuk semua frame (pemilik 26 Des). Di kasir ia paket sendiri dengan isi yang sama + penanda "jendela"; paket itu tidak dijual = tombolnya tidak muncul. */
@@ -361,11 +405,14 @@ const tombolJendela=p=>{const q=denganJendela(p);return q?`<button type="button"
 // Ukuran yang dijual = paket aktif di dasbor (pemilik 23 Des: 58 dan 80 beda harga, jangan dicampur). Satu ukuran saja = pemilih tidak muncul.
 const mmPaket=l=>[58,80].find(m=>(l||[]).includes("mm"+m)),ukuranJual=()=>[58,80].filter(m=>produkStruk().some(p=>mmPaket(p.layouts)===m));
 const ukuranKini=()=>{const u=ukuranJual();return u.includes(S.ukuran)?S.ukuran:u.includes(mmStruk())?mmStruk():u[0]};
-// Tambah cetak berbayar (pemilik 23 Des): ditawarkan di layar hasil setelah cetakan pertama keluar, khusus struk. Harga dan nyala/matinya diatur pemilik.
+// Tambah cetak berbayar (pemilik 23 Des; strip dan 4R 29 Des, cetak-foto-lagi.sql): ditawarkan di layar hasil setelah cetakan pertama keluar. Harga dan nyala/matinya diatur pemilik.
 // Struk: sekali bayar, 1-8 lembar (pemilik 26 Des; server: cetak-sekali.sql). Lembar foto: dibayar per lembar.
-const sekaliBayar=p=>!!mmPaket(p.layouts),MAKS_CETAK=8,cetakSini=()=>{if(S.layout!=="receipt")return null;const mm=mmPaket(S.tiketGaya)||window.BoothCetak.kertas();return st().pay_enabled&&st().pay_qris&&(S.kiosk&&S.kiosk.produk||[]).find(p=>(p.layouts||[]).includes("cetak")&&mmPaket(p.layouts)===mm)||null};
+const sekaliBayar=p=>!!mmPaket(p.layouts),MAKS_CETAK=8,cetakSini=()=>{const struk=S.layout==="receipt",mm=mmPaket(S.tiketGaya)||window.BoothCetak.kertas();if(!struk&&!kertasFoto())return null;
+  return st().pay_enabled&&st().pay_qris&&(S.kiosk&&S.kiosk.produk||[]).find(p=>(p.layouts||[]).includes("cetak")&&(struk?mmPaket(p.layouts)===mm:kertasDari(p.layouts)===S.kertas))||null};
 // Isi voucher dipilih pemilik saat membuatnya: struk, strip, 4R, atau campuran (voucher-jenis.sql). Server menolak kertas di luar isinya.
-const pilihanVoucher=(l=S.isiVoucher||["receipt"])=>[...(l.includes("receipt")?["receipt","hidup"]:[]),...(l.includes("strip2")?["st"]:[]),...(l.includes("single")?["4r"]:[])];
+// Kertas yang "Dijual"-nya dimatikan pemilik juga hilang dari pilihan voucher; kodenya tidak hangus. Daftar kosong = harga belum terbuka, jangan disaring.
+const tersedia=k=>!produkSini().length||produkSini().some(p=>kertasDari(p.layouts)===k);
+const pilihanVoucher=(l=S.isiVoucher||["receipt"])=>[...(l.includes("receipt")&&tersedia("struk")?["receipt","hidup"]:[]),...(l.includes("strip2")&&tersedia("st")?["st"]:[]),...(l.includes("single")&&tersedia("4r")?["4r"]:[])];
 function pakaiVoucher(k){S.kertas=SB.FOTO.includes(k)?k:"struk";S.tiketGaya={hidup:["receipt","hidup"],st:["strip2","strip3","strip4"],"4r":["single"]}[k]||["receipt"]}
 function isiTiket(l){S.tiketGaya=S.isiVoucher=l;S.kertas=kertasDari(l)||"struk";window.BOOTH_MM_TIKET=mmPaket(l)||null;if(jendela())SJ.muat()} // pengenal tangan dimuat selagi tamu memilih frame
 const tataSesi=()=>(berbingkai()&&SB.tata(S.struk,S.arah,S.strukMm))||I.tataLetak(S.layout);
@@ -401,8 +448,8 @@ function putarLuas(){const cv=$("luas"),v=$("vid"),b=$("bidik"),x=cv&&cv.getCont
     if(!lukisan()&&!S.atur.lensa){const r=b.getBoundingClientRect(),o=cv.getBoundingClientRect(),z=Math.max(r.width/w,r.height/h),cx=r.left-o.left+r.width/2,cy=r.top-o.top+r.height/2;
       x.drawImage(v,(cermin?W-cx:cx)-w*z/2,cy-h*z/2,w*z,h*z)}
     x.restore();x.fillStyle=`rgba(0,0,0,${Math.min(.75,GELAP_LUAR+.45*(S.atur.gelap||0))})`;x.fillRect(0,0,W,H)})()}
-const FILTER_BOOTH=["asli","mono"];
-const filterAktif=()=>{const f=S.atur.filter||I.temaCfg(S.tema&&S.tema.config).filter;return FILTER_BOOTH.includes(f)?f:FILTER_BOOTH[0]};
+const FILTER_BOOTH=["asli","mono"],FILTER_HIAS=["asli","mono","hangat","sejuk","film"],daftarFilter=()=>nyala("filter")?FILTER_HIAS:FILTER_BOOTH;
+const filterAktif=()=>{const f=S.atur.filter||I.temaCfg(S.tema&&S.tema.config).filter;return daftarFilter().includes(f)?f:FILTER_BOOTH[0]};
 // Versi printer thermal: struk digambar ulang hitam murni + foto hitam-putih (isi acak sama karena benih sama).
 const kanvasCetak=()=>S.layout==="receipt"?R.rangkai((o=>Object.assign(o,{cetak:true,struk:Object.assign({},o.struk,{mm:mmStruk()})}))(opsiRangkai(1))):S.cv;
 
@@ -430,7 +477,7 @@ const B={
       if(kode.length!==6){S.tiketGalat=t("tiket_tidak_ada");$("tkerr").textContent=S.tiketGalat;G.goyang(inp);Rasa.bunyi("galat");return}
       S.sibuk=true;$("tkok").disabled=true;$("tkok").classList.add("g-sibuk");
       try{const r=await rpc("booth_ticket_check",{p_device:S.device,p_code:kode});
-        if(r.ok&&r.layouts&&!(r.method==="voucher"?pilihanVoucher(r.layouts).length:kertasDari(r.layouts))){S.tiketGalat=ta("tiketLama");$("tkerr").textContent=S.tiketGalat;Rasa.bunyi("galat")}
+        if(r.ok&&r.layouts&&!(r.method==="voucher"?pilihanVoucher(r.layouts).length:kertasDari(r.layouts))){S.tiketGalat=ta(r.method==="voucher"?"voucherTutup":"tiketLama");$("tkerr").textContent=S.tiketGalat;Rasa.bunyi("galat")}
         else if(r.ok){G.centang();Rasa.bunyi("sukses");S.tiket=kode;isiTiket(r.layouts||["receipt"]);S.tiketGalat="";S.ultah=r.ultah||null;if(S.ultah){S.ultah.nama=SB.rapikanNama(S.ultah.nama);S.izin={tv:false,ig:false}}S.voucher=r.method==="voucher";if(S.voucher&&pilihanVoucher().length===1){pakaiVoucher(pilihanVoucher()[0]);return mulaiFrame()}S.voucher?ke("voucher"):mulaiFrame()} // tiket tanpa isi paket (voucher lama) = struk biasa; Struk Hidup dibayar terpisah
         else{S.tiketGalat=t("tiket_"+r.why);$("tkerr").textContent=S.tiketGalat;G.goyang(inp);Rasa.bunyi("galat")}}
       catch(err){S.tiketGalat=pesanGalat(err);$("tkerr").textContent=S.tiketGalat;G.goyang(inp);Rasa.bunyi("galat")}
@@ -454,6 +501,9 @@ const B={
     panah.forEach(b=>b.onclick=()=>rel.scrollBy({left:b.dataset.geser*rel.clientWidth*.75,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"}));
     rel.scrollLeft=S.geserFrame||0; // kembali dari kamera: tetap di frame tadi; tamu baru mulai dari yang pertama
     rel.onscroll=tepi;tepi();new ResizeObserver(tepi).observe(rel);rel.querySelectorAll("img").forEach(i=>i.addEventListener("load",tepi)); // lebar kartu baru diketahui sesudah gambarnya masuk
+    const saring=()=>{document.querySelectorAll("[data-kelompok]").forEach(b=>{const on=b.dataset.kelompok===S.kelompok;b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))});rel.querySelectorAll("[data-struk-pilih]").forEach(b=>b.hidden=!!S.kelompok&&!KELOMPOK[S.kelompok].includes(SB.konsep(b.dataset.strukPilih)));tepi()};
+    if(!document.querySelector(`[data-kelompok="${S.kelompok}"]`))S.kelompok="";saring();document.querySelectorAll("[data-kelompok]").forEach(b=>b.onclick=()=>{S.kelompok=b.dataset.kelompok;rel.scrollLeft=0;saring()});
+    $("pilihkan").onclick=()=>{const a=[...rel.querySelectorAll("[data-struk-pilih]:not([hidden])")].map(b=>b.dataset.strukPilih),lain=a.filter(j=>j!==S.lihat);S.geserFrame=rel.scrollLeft;lihatFrame(acak(lain.length?lain:a),rel.parentElement)};
     document.querySelectorAll("[data-struk-pilih]").forEach(b=>b.onclick=()=>{S.geserFrame=rel.scrollLeft;lihatFrame(b.dataset.strukPilih,rel.parentElement)});
     kembali()},
   voucher(){document.querySelectorAll("[data-voucher]").forEach(b=>b.onclick=()=>{pakaiVoucher(b.dataset.voucher);b.classList.add("dipilih");mulaiFrame()});kembali()},
@@ -471,15 +521,28 @@ const B={
     document.querySelectorAll("[data-atur]").forEach(r=>r.oninput=()=>{S.atur[r.dataset.atur]=Number(r.value);tandai();pratinjau()});
     if($("nama-ultah"))$("nama-ultah").oninput=e=>{S.ultah.nama=e.target.value;pratinjau()};
     if($("teks")){$("teks").oninput=e=>{S.teks=e.target.value;pratinjau()};$("tgl").onchange=e=>{S.tglFoto=e.target.checked;pratinjau()}}
-    if($("ulang-semua"))$("ulang-semua").onclick=()=>ulangSemua();$("batal").onclick=()=>tanyaKeluar();$("simpan").onclick=()=>simpan()},
+    if($("ulang-semua"))$("ulang-semua").onclick=()=>ulangSemua();$("batal").onclick=()=>tanyaKeluar();$("simpan").onclick=()=>lanjutCek()},
+  pilih(){const n=tataSesi().shots,kartu=[...document.querySelectorAll("[data-calon]")],tandai=()=>{kartu.forEach((b,i)=>{const k=S.calon.indexOf(i);b.setAttribute("aria-pressed",String(k>=0));b.lastElementChild.textContent=k<0?"":k+1});$("pilih-lanjut").disabled=S.calon.length!==n};
+    kartu.forEach((b,i)=>{const c=b.firstElementChild,r=Number(rasioSlot(i));c.width=Math.round(r>1?520:520*r);c.height=Math.round(c.width/r);R.gambarSlot(c.getContext("2d"),opsiRangkai(1),{filter:"none"},{x:0,y:0,w:c.width,h:c.height},i,1);
+      b.onclick=()=>{const k=S.calon.indexOf(i);if(k>=0)S.calon.splice(k,1);else{if(S.calon.length>=n)S.calon.pop();S.calon.push(i)}Rasa.bunyi("tik");tandai()}}); // sudah cukup: ketukan baru mengganti yang terakhir
+    tandai();$("pilih-lanjut").onclick=()=>{if(S.calon.length===n)pakaiPilihan()}},
+  hias(){lukisHias();const kecil=[...document.querySelectorAll("[data-filter]")],L=tataSesi();
+    kecil.forEach(b=>{const c=b.firstElementChild;c.width=132;c.height=132;R.gambarSlot(c.getContext("2d"),Object.assign(opsiRangkai(1),{ringan:true,atur:Object.assign({},S.atur,{filter:b.dataset.filter,rapi:false})}),{filter:b.dataset.filter},{x:0,y:0,w:132,h:132},0,1);
+      b.onclick=()=>{S.atur.filter=b.dataset.filter;kecil.forEach(x=>x.setAttribute("aria-checked",String(x===b)));lukisHias()}});
+    if(bisaStiker()){const maks=angka("stiker_maks"),isi=()=>{$("stiker-isi").textContent=S.stiker.length?tl("isi")(S.stiker.length,maks):tl("kosong");document.querySelectorAll("[data-stiker]").forEach(b=>b.setAttribute("aria-disabled",String(S.stiker.length>=maks)))};
+      BoothStiker.muat().then(()=>{if(!$("lapis"))return;const E=BoothStiker.sunting({lapis:$("lapis"),m:L,daftar:S.stiker,maks,kata:{buang:tl("buang"),en:S.lang==="en"},ubah:isi});isi();
+        document.querySelectorAll("[data-stiker]").forEach(b=>b.onclick=()=>{const m=$("meja").getBoundingClientRect(),k=$("lapis").getBoundingClientRect(),n=S.stiker.length,y=(Math.max(m.top,k.top)+Math.min(m.bottom,k.bottom))/2-k.top; // ditaruh di tengah bagian yang sedang terlihat
+          if(E.tambah(b.dataset.stiker,.5+((n%3)-1)*.16,y/k.height+((n%2)?.02:-.02)))Rasa.bunyi("tik");else G.goyang($("stiker-isi"))})}).catch(()=>{const b=$("bagian-stiker");if(b)b.remove()})} // gambar stiker gagal dimuat: tamu tetap bisa lanjut
+    $("simpan").onclick=()=>simpan();kembali()},
   hasil(){const q=buatQr();segarkanKirim();
-    $("selesai").onclick=()=>selesaikan();$("ke-email").onclick=()=>kirimEmail();hasilSampai=Date.now()+HASIL_DETIK*1000;
-    if($("cetak")){$("cetak").onclick=()=>S.tercetak&&!S.sisaCetak&&cetakSini()?tambahCetak(q):cetakStruk(q);
+    $("selesai").onclick=()=>selesaikan();if($("ke-email"))$("ke-email").onclick=()=>kirimEmail();hasilSampai=Date.now()+HASIL_DETIK*1000;
+    if($("cetak")){$("cetak").onclick=()=>S.tercetak&&!S.sisaCetak&&cetakSini()?tambahCetak(q):S.layout!=="receipt"&&!antreAktif()?cetakLembar($("cetak"),q):cetakStruk(q);
       // Cetak otomatis hanya bila pemilik menyalakannya DAN printer Bluetooth sudah tersambung (tanpa dialog pilih printer).
       if(cetakAtur().otomatis&&(antreAktif()||lewatDriver()||BoothCetak.tersambung()))cetakStruk(q)}
-    if($("cetak-foto"))$("cetak-foto").onclick=async()=>{const b=$("cetak-foto"),info=$("cetak-info");hasilSampai=Date.now()+HASIL_DETIK*1000;
-      b.disabled=true;try{const cara=await BoothCetak.cetakFoto(S.cv,S.layout,"tjapduakoi-"+S.layout,berbingkai()?null:{url:urlQr(),teks:th("qr")},S.kertas==="st"?jatahStrip():2);info.textContent=t("cetakFoto_"+cara)}
+    const cetakLembar=async(b,q)=>{const info=$("cetak-info");hasilSampai=Date.now()+HASIL_DETIK*1000;if(S.tercetak&&!S.sisaCetak&&cetakSini())return tambahCetak(q);
+      b.disabled=true;try{const cara=await BoothCetak.cetakFoto(S.cv,S.layout,"tjapduakoi-"+S.layout,berbingkai()?null:{url:urlQr(),teks:th("qr")},S.kertas==="st"?jatahStrip():2);info.textContent=t("cetakFoto_"+cara);S.tercetak=true;S.sisaCetak=Math.max(0,S.sisaCetak-1);if(cetakSini())b.textContent=S.sisaCetak?ta("tcCetak")(S.sisaCetak):ta("tc")}
       catch(e){info.textContent=e&&e.name==="AbortError"?"":String(e.message||e)}finally{b.disabled=false}};
+    if($("cetak-foto"))$("cetak-foto").onclick=()=>cetakLembar($("cetak-foto"),q);
     document.querySelectorAll("[data-kertas]").forEach(b=>b.onclick=()=>{BoothCetak.aturKertas(Number(b.dataset.kertas));hasilSampai=Date.now()+HASIL_DETIK*1000;
       document.querySelectorAll("[data-kertas]").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-checked",String(on))})})},
   galat(){$("awal").onclick=()=>batalkan();if($("ulangi"))$("ulangi").onclick=()=>{const f=S.ulangi;S.ulangi=null;f()}},
@@ -513,7 +576,7 @@ function labelUA(){const u=navigator.userAgent;return /iPad|Macintosh/.test(u)&&
 
 /* ---------- Alur ---------- */
 async function segarkan(){
-  S.kiosk=await rpc("booth_kiosk",{p_device:S.device});S.galat="";
+  S.kiosk=await rpc("booth_kiosk",{p_device:S.device});S.galat="";SB.matikan((st().saklar||{}).bingkai);
   rpc("pos_public_order_menu").then(muatMenuStruk).catch(()=>{}); // gagal/sinyal buruk = Struk Makanan disembunyikan saja
   if(S.kiosk.device!=="approved")return ke("tunggu");
   if(st().maintenance)return ke("rawat");
@@ -529,6 +592,7 @@ async function pilihTema(x){if(!x)return;S.tema=x;S.atur={filter:null,brightness
   const untuk=S.layout+"|"+x.id; // ganti frame setelah kembali dari kamera: sesi (dan tiketnya) yang sama dipakai terus
   if(!S.sesi||S.sesiUntuk!==untuk)try{if(S.sesi)await rpc("booth_session_abandon",{p_session:S.sesi});S.sesi=null;S.sesiUntuk=untuk;S.sesi=await rpc("booth_session_start",a);try{sessionStorage.setItem("booth.sesi",S.sesi)}catch(e){}}
   catch(e){S.galat=pesanGalat(e);S.ulangi=putus(e)?()=>pilihTema(x):null;return ke("galat")}
+  S.terpilih=false;S.stiker=[];S.calon=[];delete S.batas.pilih;delete S.batas.cek;delete S.batas.hias;if(window.BoothStiker&&nyala("stiker"))BoothStiker.muat().catch(()=>{});
   S.sisaFoto=null;S.shots=[];S.klip=[];S.motion=null;S.motionTidak=false;S.giliran=0;S.muka=[];
   ke("kamera");await bukaKamera();
 }
@@ -546,7 +610,7 @@ async function bukaUntuk(v){const pergi=()=>{if(v&&v.isConnected)return false;if
     K.jumlahKamera().then(n=>{const g=$("ganti");if(g)g.hidden=n<2});segarkanFlash();
     if(S.flash==null)setTimeout(()=>{if(S.flash==null&&$("vid")===v&&v.videoWidth){S.flash=K.terang(v)<0.3;segarkanFlash()}},1200)}
   catch(e){if(pergi())return false;catat("fail");S.galat=e.kode==="izin"?(WINDOWS?ta("kameraIzinWin"):t("kameraIzin")):t("kameraGagal")+" ("+(e.message||e)+")";S.ulangi=()=>{ke("kamera");bukaKamera()};ke("galat");return false}
-  const mulaiDari=bergilir()?S.giliran:S.sisaFoto?S.sisaFoto[0]:0;$("ke").textContent=t("fotoKe",{i:mulaiDari+1,n:tataSesi().shots});aturBidik(mulaiDari);if(lukisan())pasangGiliran(S.giliran);else if(jendela()&&!S.jalan)mulaiBingkai(S.giliran);return true;
+  const mulaiDari=bergilir()?S.giliran:S.sisaFoto?S.sisaFoto[0]:0;$("ke").textContent=t("fotoKe",{i:mulaiDari+1,n:jumlahJepret()});aturBidik(mulaiDari);if(lukisan())pasangGiliran(S.giliran);else if(jendela()&&!S.jalan)mulaiBingkai(S.giliran);return true;
 }
 /* Lebar / standar (0,5x / 1x). Belum dipilih = seperti biasanya. Fisheye selalu memakai yang terlebar, jadi tombolnya disembunyikan. */
 async function segarkanLebar(){const k=$("lebar"),p=K.pilihanLebar(),fish=!!S.atur.lensa,standar=p&&(S.lebar||(p.angka?"standar":"lebar"))==="standar";
@@ -586,12 +650,12 @@ async function isiJendela(i,n,D){if(!D.length)return true;const r=Number(rasioSl
       J.lukis(x,w,h,j,isi);isi.width=isi.height=0;await tunda(0)}
     S.shots[i].width=S.shots[i].height=0;S.shots[i]=jadi;S.cermin[i]=false;S.jendelaIsi[i]={D,isi:tv.isi.map((c,a)=>D[a].nyambung?null:SJ.kecil(c,640)),rasio:r};await tunda(500);return true}
   finally{tv.berhenti();latar.width=latar.height=0}}
-const semuaIndeks=()=>Array.from({length:tataSesi().shots},(_,i)=>i);
+const semuaIndeks=()=>Array.from({length:jumlahJepret()},(_,i)=>i);
 function catat(jenis){if(S.sesi)rpc("booth_session_event",{p_session:S.sesi,p_kind:jenis}).catch(()=>{})}
 
 /* Sesudah tiap jepretan (pemilik 23 Des): fotonya ditahan di layar, tamu memilih Ulang atau Udah puas.
    30 detik tanpa jawaban = lanjut, supaya antrean jalan. true = lanjut, false = ulang. */
-const PUAS_DETIK=30;
+const PUAS_DETIK=30,PUAS_LEBIH=8; // jepretannya dilebihkan: tamu masih memilih lagi sesudahnya
 function tanyaPuas(i){return new Promise(ok=>{const layar=$("bidik").parentElement,beku=document.createElement("canvas"),s=S.shots[i],p=document.createElement("div");beku.id="beku";
   if(lukisan()){const v=$("vid");beku.width=s.width;beku.height=s.height;beku.getContext("2d").drawImage(s,0,0);beku.className=v.className;beku.style.cssText=v.style.cssText;v.after(beku)}
   const lukis=()=>{const r=Number(rasioSlot(i));beku.width=Math.round(r>1?1100:1100*r);beku.height=Math.round(beku.width/r);R.gambarSlot(beku.getContext("2d"),opsiRangkai(1),{filter:filterAktif()||"none"},{x:0,y:0,w:beku.width,h:beku.height},i,1)};
@@ -601,12 +665,12 @@ function tanyaPuas(i){return new Promise(ok=>{const layar=$("bidik").parentEleme
   if(I.terlaluGelap(s))p.querySelector("h2").insertAdjacentHTML("afterend",`<p class="redup" role="status">${esc(ta("redup"))}</p>`);
   if(!lukisan()&&bolehTerang()&&I.cahaya(s)<I.CUKUP_TERANG){p.querySelector(".baris").insertAdjacentHTML("beforebegin",`<button type="button" class="sakelar-terang" id="terang" role="switch" aria-checked="${terangNyala()}"><span>${esc(ta("terang"))}</span><span class="saklar" aria-hidden="true"></span></button>`);
     p.querySelector("#terang").onclick=e=>{S.terang=!terangNyala();e.currentTarget.setAttribute("aria-checked",String(S.terang));lukis()}}
-  layar.appendChild(p);const kata=p.querySelector("p.small"),akhir=Date.now()+PUAS_DETIK*1000;
+  layar.appendChild(p);const kata=p.querySelector("p.small"),akhir=Date.now()+(lebihAktif()?PUAS_LEBIH:PUAS_DETIK)*1000;
   const selesai=ya=>{clearInterval(detak);p.remove();beku.remove();ok(ya)},lihat=()=>{if(!p.isConnected)return selesai(true);const n=Math.ceil((akhir-Date.now())/1000);if(n<=0)return selesai(true);kata.textContent=ta("puasSisa")(n)},detak=setInterval(lihat,250);lihat();
   p.querySelector("[data-puas=ulang]").onclick=()=>selesai(false);p.querySelector("[data-puas=ya]").onclick=()=>selesai(true);p.querySelector("[data-puas=ya]").focus({preventScroll:true})})}
 
 async function jalankanFoto(daftar){
-  if(S.jalan)return;S.jalan=true;const n=tataSesi().shots,akhir=n-1;
+  if(S.jalan)return;S.jalan=true;const n=jumlahJepret(),akhir=n-1,lebih=lebihAktif();
   const Dj=jendela()&&bingkaiKini?bingkaiKini.berhenti():null;if(Dj){bingkaiKini.bersih();bingkaiKini=null;S.jendelaIsi[daftar[0]]=null;$("jkata").textContent=SJ.kata(S.lang)[Dj.some(j=>!j.nyambung)?"luar":"polos"]}
   const bawah=$("kbawah");if(bawah)bawah.hidden=true;const pt=$("kpetunjuk");if(pt)pt.hidden=true;const kg=$("kgaya");if(kg)kg.hidden=true;
   try{
@@ -614,7 +678,7 @@ async function jalankanFoto(daftar){
     const semuaGerak=!!window.StrukHidup&&I.bolehHidup(S.tiketGaya,S.layout); // Struk Hidup: tiap foto punya geraknya sendiri
     for(let urut=0;urut<daftar.length;urut++){const i=daftar[urut];S.sisaFoto=bergilir()?null:daftar.slice(urut); // kamera gagal di tengah jalan: foto yang sudah jadi tidak diulang
       $("ke").textContent=t("fotoKe",{i:i+1,n});aturBidik(i);
-      const motion=(semuaGerak||i===akhir)&&st().motion_enabled!==false;let rek=null;
+      const motion=(semuaGerak||lebih||i===akhir)&&st().motion_enabled!==false;let rek=null;
       await antreKamera;S.kameraPutus=false;
       for(let d=HITUNG_DETIK;d>=1;d--){
         if(S.screen!=="kamera")return;if(S.kameraPutus)break;
@@ -642,7 +706,7 @@ async function jalankanFoto(daftar){
     S.sisaFoto=null;const lanjut=bergilir()?LK.berikut(S.shots,n):-1; // orang berikutnya: kamera tetap menyala, menunggu ketukan
     if(lanjut>=0){if(S.screen!=="kamera")return;if(jendela())return mulaiBingkai(lanjut);pasangGiliran(lanjut);for(const id of ["kbawah","kpetunjuk","kgaya"]){const e=$(id);if(e)e.hidden=false}$("kpetunjuk").lastElementChild.textContent=t("lukisanGanti",{i:lanjut+1});Rasa.rasa("tik");return}
     K.tutup();if(jendela())SJ.lepas(); // memori iPad dipakai untuk merangkai foto dan video
-    ke("tinjau");
+    S.calon=[];ke(lebih?"pilih":"tinjau");
   }catch(e){K.tutup();S.galat=t("kameraGagal");S.ulangi=()=>{ke("kamera");bukaKamera()};ke("galat")}
   finally{S.jalan=false}
 }
@@ -652,11 +716,11 @@ function mundurKamera(){if(S.jalan)return;if(!lengkap()&&S.shots.some(Boolean))r
   K.tutup();ke(lengkap()?"tinjau":"struk")}
 /* Frame dibuka besar dulu (pemilik 23 Des: "customer kan nda liat detailnya padahal bagus"). Struk tegak bergulir pelan sendiri sampai disentuh.
    Dialog ditaruh di dalam layarnya: layar berganti karena waktu habis = dialog ikut hilang. */
-function lihatFrame(j,layar){const d=document.createElement("dialog"),n=SB.DESAIN[j][2],mendatar=S.arah==="h";d.className="lihat-frame"+(mendatar?" mendatar":"");d.setAttribute("aria-labelledby","lf-nama");
+function lihatFrame(j,layar){const d=document.createElement("dialog"),n=SB.DESAIN[j][2],mendatar=S.arah==="h";S.lihat=j;d.className="lihat-frame"+(mendatar?" mendatar":"");d.setAttribute("aria-labelledby","lf-nama");
   d.innerHTML=`<div class="lf-gulir"${kertasFoto()?` style="--lf-rasio:${{"4r":1.5,pt:1.5,st:3}[S.kertas]||4.17}"`:""} tabindex="0" role="group" aria-label="${esc(namaStruk(j))}"><img src="${gambarBesar(j)}" alt="" style="aspect-ratio:${rasioStruk(j)}"></div>
-    <div class="lf-sisi"><h2 id="lf-nama">${esc(namaStruk(j))}</h2><p>${esc(isiFrame(n))}</p><p class="err" role="alert"></p>
+    ${waktu()}<div class="lf-sisi"><h2 id="lf-nama">${esc(namaStruk(j))}</h2><p>${esc(isiFrame(n))}</p><p class="err" role="alert"></p>
       <button type="button" class="btn" data-pakai>${esc(ta("pakai"))}</button><button type="button" class="btn ghost" data-lain>${esc(ta("lain"))}</button></div>`;
-  layar.appendChild(d);d.showModal();const gulir=d.querySelector(".lf-gulir"),pakai=d.querySelector("[data-pakai]"),salah=d.querySelector(".err");pakai.focus({preventScroll:true});
+  layar.appendChild(d);d.showModal();detakWaktu();const gulir=d.querySelector(".lf-gulir"),pakai=d.querySelector("[data-pakai]"),salah=d.querySelector(".err");pakai.focus({preventScroll:true});
   d.onclose=()=>d.remove();d.querySelector("[data-lain]").onclick=()=>d.close();
   // semua gambar dimuat SEBELUM foto: sinyal putus nanti tidak mengganggu. Begitu siap, gambarnya diganti versi tajam.
   const mmLihat=kertasFoto()?S.kertas:80,muat=()=>{S.strukMm=kertasFoto()?S.kertas:mmStruk();return Promise.all((kertasFoto()?[S.kertas]:[80,58]).map(m=>SB.pakai(j,S.arah,m)))};let siap=muat();
@@ -720,7 +784,7 @@ function pratinjauHidup(){const c=$("pvh");if(!c)return;const no=++hidupNomor;cl
 // Terang otomatis: sakelar pemilik (Pemilik Booth), lalu sakelar tamu di layar foto (S.terang). Foto asli di S.shots tidak pernah ditimpa.
 const bolehTerang=()=>st().auto_bright!==false,terangNyala=()=>bolehTerang()&&S.terang!==false;
 const opsiRangkai=sk=>({layout:S.layout,shots:S.shots,cerah:terangNyala(),config:S.tema&&S.tema.config,overlay:S.overlay,logo,
-  atur:Object.assign({},S.atur,{filter:filterAktif(),rapi:false}),mirror:S.shots.map((_,i)=>!!S.cermin[i]),muka:S.muka,jendela:jendela(),teks:S.teks,tanggal:S.tglFoto,ultah:S.ultah,lang:S.lang,skala:sk,
+  atur:Object.assign({},S.atur,{filter:filterAktif(),rapi:false}),mirror:S.shots.map((_,i)=>!!S.cermin[i]),muka:S.muka,jendela:jendela(),teks:S.teks,tanggal:S.tglFoto,stiker:bisaStiker()?S.stiker:[],ultah:S.ultah,lang:S.lang,skala:sk,
   struk:{jenis:S.struk,benih:S.sesi,arah:S.arah,mm:S.strukMm},kolamUrl:kertasFoto()&&S.tokenSesi?urlQr():new URL("../kolam/",location.href).href}); // kertas foto: "Fotonya di QR ini", jadi QR-nya membuka kenangan mereka
 
 // Foto & video baru ke R2 (booth/r2.js). Satu sesi selalu satu tempat: kalau foto gagal ke R2, sesi itu memakai
@@ -759,7 +823,7 @@ async function simpan(){
   if(!S.tokenSesi)S.tokenSesi=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join(""); // alamat QR sudah pasti sebelum foto dirangkai
   const pKlipGif=gifAktif()&&S.motion&&window.StrukHidup&&tataSesi().shots===1?bacaKlip():null; // sama seperti buatStory: langsung dari ketukan
   const pBingkai=buatStory(p=>{const e=$("prog"),m=$("mesin");if(m){m.style.setProperty("--p",Math.max(18,Math.round(p*100)));m.classList.toggle("utuh",p>=1)}if(e)e.textContent=(S.lang==="en"?"Making your video ":"Membuat video kalian ")+Math.round(p*100)+"%"}); // mulai sebelum await pertama (gestur ketuk)
-  const pv=$("pv");ke("proses");
+  const pv=$("pv");if(pv&&S.screen==="hias"&&S.stiker.length&&pv.width){const L=tataSesi(),x=pv.getContext("2d");x.setTransform(pv.width/L.w,0,0,pv.height/L.h,0,0);BoothStiker.gambar(x,L,S.stiker)}ke("proses");
   if(pv&&pv.width){pv.removeAttribute("id");$("mesin").classList.add("isi");$("mesin").lastElementChild.replaceChildren(pv)} // struk tamu sendiri yang keluar dari mesin
   try{
     await document.fonts.ready.catch(()=>{});
@@ -793,7 +857,7 @@ async function kirimSekali(k,akhir){
   return hasil}
 const buatQr=()=>{const q=window.qrcode(0,"L");q.addData(urlQr());q.make();return q};
 function segarkanKirim(){const el=$("qr");if(!el||S.screen!=="hasil")return;const jadi=!!S.hasil,gagal=S.kirim==="gagal",layar=el.closest(".hasil-qr");
-  layar.classList.toggle("menyusul",!jadi);$("selesai").disabled=S.kirim==="jalan";$("ke-email").disabled=!jadi;
+  layar.classList.toggle("menyusul",!jadi);$("selesai").disabled=S.kirim==="jalan";if($("ke-email"))$("ke-email").disabled=!jadi;
   el.classList.toggle("tunggu",!jadi);
   if(jadi){el.innerHTML=QrTema.svg(buatQr(),berbingkai()?S.struk:"");$("berlaku").textContent=t("berlaku",{tgl:I.tglWita(new Date(S.hasil.expires_at),S.lang)});$("qr-info").textContent=ta("qrJadi")}
   else{el.innerHTML=`${gagal?"":'<span class="qr-koi" aria-hidden="true"><img src="../assets/logo.png" alt=""></span>'}<p>${esc(ta(gagal?"qrGagal":"qrJalan"))}</p>${gagal?`<button type="button" class="btn" id="kirim-lagi">${esc(ta("qrLagi"))}</button>`:""}`;$("qr-info").textContent=ta(gagal?"qrGagal":"qrJalan");
@@ -805,7 +869,8 @@ const urlQr=()=>{const u=new URL(CFG.memoriUrl||new URL("m/",location.href).href
 /* Struk ke printer thermal Bluetooth (cetak.js), QR kenangan ikut tercetak di bawahnya.
    Tanpa Bluetooth di browser: gambar struk diunduh untuk dicetak lewat aplikasi printer. */
 // Satu printer untuk beberapa iPad (pemilik 25 Des 2026): kru memilih "Lewat Meja cetak" di Menu kru, iPad mengirim ke antrean, /booth/meja/ yang mencetak.
-const cetakLewat=()=>{try{return localStorage.getItem("booth.cetakLewat")||""}catch(e){return ""}},antreAktif=()=>cetakLewat()==="antre";
+const cetakLewat=()=>{try{return localStorage.getItem("booth.cetakLewat")||""}catch(e){return ""}},antreAktif=()=>cetakLewat()==="antre"&&Date.now()>antreMati;
+let antreMati=0; // pemilik mematikan antrean ("Cetak foto booth"): 10 menit mencetak langsung dari iPad, lalu antrean dicoba lagi
 // Printer yang terpasang di Windows (USB atau driver). Browser tanpa Bluetooth di Windows otomatis memakai jalur ini.
 const lewatDriver=()=>WINDOWS&&!antreAktif()&&(cetakLewat()==="driver"||!BoothCetak.didukung()),lewatKini=()=>antreAktif()?"antre":lewatDriver()?"driver":"";
 async function cetakAntrean(q){const b=$("cetak"),info=$("cetak-info"),C=window.BoothCetak,sesi=S.sesi,tiket=S.tiketCetak;hasilSampai=Date.now()+HASIL_DETIK*1000;
@@ -816,7 +881,7 @@ async function cetakAntrean(q){const b=$("cetak"),info=$("cetak-info"),C=window.
       g=await C.untukAntre(kanvasCetak(),qr,th("struk"))}
     // Kirim ulang aman: server mengenali sesi/tiket yang sama dan tidak membuat tugas kedua.
     for(let i=0;!r;i++)try{r=await rpc("booth_antre_kirim",{p_device:S.device,p_sesi:sesi,p_tiket:tiket,p_mm:g.mm,p_tinggi:g.tinggi,p_bit:g.bit})}catch(e){if(i>1||!/fetch|network|load failed|abort|timeout/i.test(String(e&&e.message)))throw e;await new Promise(ok=>setTimeout(ok,1500))}
-  }catch(e){C.log("antrean gagal",e);if(info.isConnected)info.textContent=ta("antreGagal")}
+  }catch(e){C.log("antrean gagal",e);if(/Antrean cetak sedang dimatikan/.test(String(e&&e.message)))antreMati=Date.now()+6e5;if(info.isConnected)info.textContent=ta("antreGagal")}
   S.mencetak=false;if(!b.isConnected||S.sesi!==sesi)return;b.disabled=false;hasilSampai=Date.now()+HASIL_DETIK*1000;
   if(!r)return;
   S.tercetak=true;S.sisaCetak=0;S.tiketCetak=null;S.antre=r.id;if(cetakSini())b.textContent=ta("tc");else b.hidden=true; // tanpa tambahan berbayar tidak ada yang bisa dicetak lagi
@@ -859,7 +924,7 @@ async function cetakStruk(q){
     hasilSampai=Date.now()+HASIL_DETIK*1000}
 }
 /* Dialog di layar hasil: pilih jumlah, lalu QRIS. Kasir menerima di tab Booth seperti tiket biasa; begitu diterima iPad langsung mencetak. */
-function tambahCetak(q){const p=cetakSini(),b=$("cetak"),info=$("cetak-info");if(!p||document.querySelector(".tambah-cetak"))return;
+function tambahCetak(q){const p=cetakSini(),b=$("cetak")||$("cetak-foto"),info=$("cetak-info");if(!p||document.querySelector(".tambah-cetak"))return;
   const d=document.createElement("dialog");d.className="tanya-keluar tambah-cetak";d.setAttribute("aria-labelledby","tc-judul");const sekali=sekaliBayar(p);let n=1,tiket=null,jam=null,sibuk=false;
   const sabar=()=>{hasilSampai=Date.now()+HASIL_DETIK*1000};sabar();
   d.innerHTML=`<h2 id="tc-judul">${esc(ta("tcTanya"))}</h2><p>${esc(ta(sekali?"tcSekali":"tcIsi")(rupiah(p.price)))}</p>
@@ -870,7 +935,7 @@ function tambahCetak(q){const p=cetakSini(),b=$("cetak"),info=$("cetak-info");if
   d.onclose=()=>{clearTimeout(jam);if(tiket)rpc("booth_kiosk_qris_cancel",{p_device:S.device,p_id:tiket.id}).catch(()=>{});tiket=null;d.remove()};
   const pantau=sejak=>{jam=setTimeout(async()=>{if(!tiket)return;if(Date.now()-sejak>5*60e3)return d.close(); // tamu pergi: layar kembali ke hitungan biasa
     try{const r=await rpc("booth_kiosk_qris_status",{p_device:S.device,p_id:tiket.id});if(!tiket)return;
-      if(r.status==="dipakai"){S.sisaCetak=n;S.tiketCetak=tiket.id;tiket=null;d.close();Rasa.rasa("sukses");b.textContent=ta("tcCetak")(n);info.textContent=ta("tcLunas");sabar();if(antreAktif()||lewatDriver()||BoothCetak.tersambung())cetakStruk(q);return}
+      if(r.status==="dipakai"){S.sisaCetak=n;S.tiketCetak=tiket.id;tiket=null;d.close();Rasa.rasa("sukses");b.textContent=ta("tcCetak")(n);info.textContent=ta("tcLunas");sabar();if(b.id==="cetak"&&(antreAktif()||lewatDriver()||BoothCetak.tersambung()))cetakStruk(q);return}
       if(r.status==="ditolak"){tiket=null;d.close();info.textContent=ta("tcTolak");return}}catch(e){} // sinyal putus: coba lagi
     sabar();pantau(sejak)},3000)};
   d.querySelector("#tc-bayar").onclick=async()=>{if(sibuk)return;sibuk=true;d.querySelector("#tc-bayar").disabled=true;sabar();
@@ -904,7 +969,7 @@ const lupaSesi=id=>{try{if(sessionStorage.getItem("booth.sesi")===id)sessionStor
 function bersihkan(){K.tutup();if(bingkaiKini){bingkaiKini.berhenti();bingkaiKini=null}if(SJ)SJ.lepas();if(S.fotoUrl)URL.revokeObjectURL(S.fotoUrl);if(S.videoUrl)URL.revokeObjectURL(S.videoUrl);lepasKlip();if(S.hasil)lupaSesi(S.sesi);
   document.querySelectorAll("[data-booth-bagikan]").forEach(x=>x.querySelector("button").click()); // struk tamu sebelumnya tidak boleh tertinggal
   Object.assign(S,{layout:null,tema:null,overlay:null,sesi:null,terang:null,shots:[],klip:[],motion:null,motionMime:null,motionTidak:false,
-    hadap:"user",lebar:null,giliran:0,muka:[],cermin:[],motionCermin:false,sisaFoto:null,struk:"kop2",arah:"v",strukMm:80,kertas:"struk",
+    hadap:"user",lebar:null,giliran:0,muka:[],cermin:[],motionCermin:false,sisaFoto:null,struk:"kop2",arah:"v",strukMm:80,kertas:"struk",stiker:[],batas:{},terpilih:false,lihat:null,kelompok:"",calon:[],
     atur:{filter:null,brightness:1,contrast:1,saturation:1,lensa:null,gelap:0},teks:"",tglFoto:false,setuju:false,izin:{tv:false,ig:false},produk:null,jepret:null,ukuran:null,flash:null,tercetak:false,sisaCetak:0,tiketCetak:null,antre:null,sesiUntuk:null,hasil:null,fotoUrl:null,videoUrl:null,tambah:false,mauJendela:false,jendelaPilih:SJAWAL(),jendelaIsi:[],ulangi:null,galat:"",
     tiket:null,tiketGaya:null,voucher:false,ultah:null,kembar:false,tiketGalat:"",cv:null,qris:null,tokenSesi:null,kirim:null,kiriman:null,janjiKirim:null});
   window.BOOTH_MM_TIKET=null;S.lang="id";document.documentElement.lang="id"}
@@ -915,15 +980,15 @@ function selesaikan(){if(S.kirim==="jalan")return;
   bersihkan();ke("sambut")}
 
 /* ---------- Batas waktu diam ---------- */
-const LAYAR_DIAM=new Set(["setuju","tiket","voucher","produk","bentuk","arah","jepret","struk","kamera","tinjau","galat"]);
+const LAYAR_DIAM=new Set(["setuju","tiket","voucher","produk","bentuk","arah","jepret","struk","kamera","pilih","tinjau","hias","galat"]);
 ["pointerdown","keydown","input"].forEach(ev=>document.addEventListener(ev,()=>{diamSejak=Date.now()},{passive:true,capture:true}));
 setInterval(()=>{
   if(S.screen==="hasil"&&(S.mencetak||S.kirim==="jalan"))hasilSampai=Math.max(hasilSampai,Date.now()+HASIL_DETIK*1000); // jangan tutup saat printer masih jalan
   if(S.screen==="hasil"){const sisa=Math.max(0,Math.round((hasilSampai-Date.now())/1000));const e=$("sisa");if(e)e.textContent=S.kirim==="jalan"?"":"("+sisa+")";
     if(sisa<=0)selesaikan();return}
   if(S.screen==="qris"){const e=$("qris-sisa");if(e)e.textContent=t("qrisSisa",{w:sisaQris()})}
-  if(!LAYAR_DIAM.has(S.screen)||S.jalan)return;
-  if(Date.now()-diamSejak>Math.max(st().idle_seconds||90,S.screen==="tinjau"?240:0)*1000)batalkan(); // cek hasil: lebih sabar, fotonya sudah jadi
+  detakWaktu();if(!LAYAR_DIAM.has(S.screen)||S.jalan||berwaktu())return; // layar berwaktu: habis = lanjut, bukan batal
+  if(Date.now()-diamSejak>Math.max(st().idle_seconds||90,["pilih","tinjau","hias"].includes(S.screen)?240:0)*1000)batalkan(); // cek hasil: lebih sabar, fotonya sudah jadi
 },1000);
 /* iPad booth jarang ditutup, jadi bisa berhari-hari memakai halaman lama. Saat sepi, versi booth.js di server dibandingkan;
    berbeda = muat ulang. Sekali per versi supaya tidak berputar kalau cache server belum segar. */
@@ -962,7 +1027,7 @@ async function mulai(){
   if(lama)rpc("booth_session_abandon",{p_session:lama}).catch(()=>{}); // sesi yang sudah selesai tidak berubah
   try{await segarkan()}catch(e){S.galat=pesanGalat(e);if(/JWT|session|Auth/i.test(S.galat)){ke("masuk")}else{S.ulangi=()=>segarkan();ke("galat")}}
 }
-window.BoothApp={S,buatStory};// untuk uji
+window.BoothApp={S,buatStory,tata:tataSesi,opsi:opsiRangkai};// untuk uji
 mulai();
 })();
 

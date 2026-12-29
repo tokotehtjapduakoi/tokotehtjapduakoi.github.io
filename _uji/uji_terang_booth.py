@@ -6,6 +6,7 @@ AKAR = pathlib.Path(__file__).resolve().parent.parent; POTRET = os.environ.get("
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 http.server.ThreadingHTTPServer.request_queue_size = 256
+http.server.ThreadingHTTPServer.request_queue_size = 128  # antrean bawaan 5 menolak gambar bingkai yang diminta serentak
 sv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(H, directory=str(AKAR))); threading.Thread(target=sv.serve_forever, daemon=True).start(); O = f"http://127.0.0.1:{sv.server_port}"
 def cek(ok, t):
     print("ok   " if ok else "GAGAL", t)
@@ -20,7 +21,7 @@ def kamera(f, orang, latar):
         for _ in range(10): o.write(b"FRAME\n" + b)
 SB = """window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:'x',user:{id:'11111111-1111-4111-8111-111111111111'}}}}),signOut:async()=>({})},
 storage:{from:()=>({upload:async(n,f)=>{(window.UNGGAH=window.UNGGAH||{})[n.split('/').pop()]=f;return{error:null}},createSignedUrl:async()=>({data:{signedUrl:'https://uji.invalid/a?token=eyJ.a.b'},error:null})})},
-rpc:async(f,a)=>{const D={booth_kiosk:{device:'approved',settings:{retention_days:7,idle_seconds:90,motion_enabled:false,gif_enabled:false,mirror:true,maintenance:false,pay_enabled:false,print:{}%s},produk:[],themes:[{id:'koi-klasik',name:'Koi Klasik',config:{}}]},booth_session_start:'22222222-2222-4222-8222-222222222222',booth_finish:{token:a&&a.p&&a.p.token,expires_at:new Date(Date.now()+6e8).toISOString()}};return{data:f in D?D[f]:null,error:null}}})}"""
+rpc:async(f,a)=>{const D={booth_kiosk:{device:'approved',settings:{saklar:{timer:false,lebih:false,stiker:false,filter:false},retention_days:7,idle_seconds:90,motion_enabled:false,gif_enabled:false,mirror:true,maintenance:false,pay_enabled:false,print:{}%s},produk:[],themes:[{id:'koi-klasik',name:'Koi Klasik',config:{}}]},booth_session_start:'22222222-2222-4222-8222-222222222222',booth_finish:{token:a&&a.p&&a.p.token,expires_at:new Date(Date.now()+6e8).toISOString()}};return{data:f in D?D[f]:null,error:null}}})}"""
 CFG = "window.BOOTH_CONFIG={supabaseUrl:'https://uji.invalid',supabaseKey:'uji',memoriUrl:'https://uji.invalid/m/',kertasMm:80}"
 TENGAH = "c=>{const k=document.createElement('canvas');k.width=k.height=9;const x=k.getContext('2d');x.drawImage(c,c.width*.45,c.height*.5,c.width*.1,c.height*.1,0,0,9,9);const d=x.getImageData(4,4,1,1).data;return Math.round(d[0]*.299+d[1]*.587+d[2]*.114)}"
 async def halaman(b, setelan=""):
