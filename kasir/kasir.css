@@ -764,3 +764,5 @@ details.tanya{min-width:0}details.tanya:not(.grup)>summary{min-height:44px;gap:1
 @media (prefers-reduced-motion:reduce){.lk-jalur i{transition:none}.ubin button:active{transform:none}}
 .lk .lk-cara{text-align:center;font-size:17px;line-height:1.4;color:var(--muted);margin-top:-6px;text-wrap:balance}
 .lk .lk-utama{position:sticky;bottom:calc(74px + env(safe-area-inset-bottom));z-index:2}.lk-gambar{width:min(168px,46%)}
+.aksi-foto{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center;flex:none;max-width:60%}
+.kartu-cetak{display:grid;justify-items:center;gap:6px;padding:16px 14px;border-radius:14px;background:#6E1723;color:#F6EFDF;text-align:center;outline:2px dashed #C9A24B;outline-offset:-8px}.kartu-cetak h2,.kartu-cetak p{margin:0;color:inherit}.kartu-cetak .kode-ul{font-size:38px;margin:4px 0;padding:6px 6px 6px 14px;border-radius:10px;background:#F6EFDF;color:#3A0B12}.kartu-cetak img{width:200px;height:auto;max-height:130px}

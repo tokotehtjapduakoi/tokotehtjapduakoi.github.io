@@ -125,7 +125,7 @@ const T={
       <div class="menu-pintu">${baris("a",'href="../kasir/"',"tiket","Cek bukti QRIS","Cocokkan bukti bayar dengan mutasi",Number(x.qris_waiting)?angka(x.qris_waiting):"")}${baris("a",'href="../bayar/"',"perangkat","Halaman beli tiket","Yang dibuka member di HP mereka")}</div></section>
       ${bos?`<section class="card"><h2>Buat voucher</h2><p class="small muted">Satu kode untuk satu kali foto gratis. Tamu mengetiknya di iPad. Kalau kamu centang lebih dari satu, tamu yang memilih. Struk sudah termasuk Struk Hidup.</p>
       <form id="fv" class="form-tema"><label>Jumlah (1-50)<input id="v-n" type="number" min="1" max="50" value="1" required></label>
-        <label>Catatan<input id="v-cat" maxlength="200" placeholder="Boleh kosong"></label><fieldset class="v-jenis tiga"><legend>Voucher ini untuk</legend>${[["struk","Struk"],["strip","Strip foto"],["4r","Foto 4R"]].map(([k,n],i)=>`<label><input type="checkbox" name="v-jenis" value="${k}"${i?"":" checked"}> ${n}</label>`).join("")}</fieldset><button class="btn penuh">Buat voucher</button></form>
+        <label>Catatan<input id="v-cat" maxlength="200" placeholder="Boleh kosong"></label><fieldset class="v-jenis tiga"><legend>Voucher ini untuk</legend>${[["struk","Struk"],["strip","Strip foto"],["4r","Foto 4R"]].map(([k,n],i)=>`<label><input type="checkbox" name="v-jenis" value="${k}"${dijualVoucher(k)?i?"":" checked":" disabled"}> ${n}${dijualVoucher(k)?"":" (tidak dijual)"}</label>`).join("")}</fieldset><button class="btn penuh">Buat voucher</button></form>
       ${S.vbaru?`<p class="small">Kode baru (salin sekarang):</p><p class="kode">${S.vbaru.map(esc).join(" · ")}</p>`:""}</section>`:""}
       <section class="card"><h2>Tiket terbaru</h2>${d.tickets.length?`<ul class="daftar">${d.tickets.map(t=>`<li><div class="d-isi"><b class="kode">${esc(t.code)}</b><span>${CARA[t.method]||esc(t.method)}${t.method==="qris"?" "+rp(t.amount):t.method==="poin"?" "+angka(t.points)+" poin":""}${t.nickname?" · "+esc(t.nickname):""}</span>
         <small>Dibuat ${waktu(t.created_at)}${t.used_at?", dipakai "+waktu(t.used_at):""}${t.note?"<br>"+esc(t.note):""}</small></div>
@@ -279,6 +279,8 @@ function bMem(){
       for(let i=0;i<isi.length;i+=100){const {error}=await S.sb.storage.from(bucket).remove(isi.slice(i,i+100));if(error)throw error}
     const n=await rpc("booth_cleanup_done");await rpc("booth_proof_cleanup_done");S.mem=await rpc("booth_admin_memories",{p_limit:100});
     toast(`${daftar.length+bukti.length} berkas dihapus dari ${n} sesi`)})}
+// Kertas yang tidak dijual tidak bisa dijadikan voucher baru. Daftar harga belum terbuka = semua boleh.
+const dijualVoucher=k=>{const J=(S.produk||[]).filter(p=>!(p.layouts||[]).includes("cetak"));return !J.length||J.some(p=>p.active&&p.layouts.includes({struk:"receipt",strip:"strip2","4r":"single"}[k]))};
 function bTiket(){const f=$("fv");if(f)f.onsubmit=e=>{e.preventDefault();const jenis=[...f.querySelectorAll("[name=v-jenis]:checked")].map(x=>x.value);if(!jenis.length)return toast("Pilih dulu voucher ini untuk apa.");
     coba(async()=>{S.vbaru=await rpc("booth_voucher_create",{p_count:Number($("v-n").value),p_note:$("v-cat").value,p_jenis:jenis});S.tk=await rpc("booth_admin_tickets",{p_limit:100})},"Voucher dibuat")};
   document.querySelectorAll("[data-batal]").forEach(b=>b.onclick=()=>{const alasan=prompt("Alasan membatalkan tiket ini? (min. 3 huruf)");if(!alasan)return;
@@ -323,7 +325,7 @@ function bSakelar(){const s=(S.ov||{}).settings;if(!s)return;
 async function muatTab(){
   try{if(S.tab==="ringkas"||S.tab==="atur"||S.tab==="sakelar"){if(!S.ov||S.tab!=="atur")S.ov=await rpc("booth_admin_overview",{p_days:S.hari});
       if(S.tab==="atur"&&!S.produk)S.produk=await rpc("booth_admin_produk").catch(()=>[])}
-    else if(S.tab==="tiket"){S.tk=await rpc("booth_admin_tickets",{p_limit:100});if(!S.ov)S.ov=await rpc("booth_admin_overview",{p_days:S.hari})}
+    else if(S.tab==="tiket"){if(!S.produk)S.produk=await rpc("booth_admin_produk").catch(()=>[]);S.tk=await rpc("booth_admin_tickets",{p_limit:100});if(!S.ov)S.ov=await rpc("booth_admin_overview",{p_days:S.hari})}
     else if(S.tab==="bentuk"){if(!S.produk)S.produk=await rpc("booth_admin_produk").catch(()=>[])}
     else if(S.tab==="ultah")S.ul=await rpc("booth_ultah_admin");
     else if(S.tab==="tema")S.tema=await rpc("booth_admin_themes");

@@ -23,7 +23,9 @@ begin
     elsif k in ('detik_bingkai', 'detik_pilih', 'detik_cek', 'detik_hias', 'detik_tambah', 'stiker_maks', 'jepret_lebih') then -- angka alur tamu
       if jsonb_typeof(v) <> 'number' or v #>> '{}' !~ '^[0-9]{1,3}$' then raise exception 'Sakelar tidak sah'; end if;
       if not (case k when 'stiker_maks' then (v #>> '{}')::int between 1 and 20 when 'jepret_lebih' then (v #>> '{}')::int between 1 and 4 else (v #>> '{}')::int between 20 and 600 end) then raise exception 'Sakelar tidak sah'; end if;
-    elsif k not in ('email', 'foto', 'tv', 'lensa', 'tulisan', 'flash', 'inggris', 'timer', 'stiker', 'filter', 'lebih', 'tambah') or jsonb_typeof(v) <> 'boolean' then raise exception 'Sakelar tidak sah';
+    elsif k = 'kartu_hari' then -- masa berlaku kartu cetak (kartu-cetak.sql)
+      if jsonb_typeof(v) <> 'number' or v #>> '{}' !~ '^[0-9]{1,2}$' or (v #>> '{}')::int not between 1 and 30 then raise exception 'Sakelar tidak sah'; end if;
+    elsif k not in ('email', 'foto', 'tv', 'lensa', 'tulisan', 'flash', 'inggris', 'timer', 'stiker', 'filter', 'lebih', 'tambah', 'kartu') or jsonb_typeof(v) <> 'boolean' then raise exception 'Sakelar tidak sah';
     end if;
   end loop;
   return p;

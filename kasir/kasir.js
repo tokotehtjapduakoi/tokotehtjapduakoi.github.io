@@ -1603,10 +1603,25 @@ async function urlFotoBooth(p){
   if(!window.BoothR2)throw error;const {data:ss}=await S.sb.auth.getSession();return BoothR2.lihat(CFG,ss.session.access_token,p);
 }
 function vFotoBooth(){const d=BF.data;
-  return `<section class="card" id="foto-booth"><h2>Cetak ulang foto booth</h2>${tanya(``,`Foto sejak kemarin di jam yang sama. Dipakai saat pelanggan minta cetak lagi atau printer tadi gagal.`)}
+  return `<section class="card" id="foto-booth"><div class="head"><h2>Cetak ulang foto booth</h2>${d&&d.some(x=>"ulang" in x)?`<button type="button" class="btn sm ghost" id="kartu-pakai">Pakai kartu</button>`:""}</div>${tanya(``,`Foto sejak kemarin di jam yang sama. Cetak ulang gratis satu kali per foto. Printer mati? Buatkan kartu, tamu mencetaknya di lain hari.`)}
   ${BF.galat?`<p class="small muted">${esc(BF.galat)}</p>`:!d?kerangka(0,"Membuka bukti booth…"):!d.length?`<p class="small muted">Belum ada foto hari ini.</p>`
    :d.map(x=>`<div class="baris"><div>${esc(waktuTgl(x.created_at))}<div class="small muted">${esc(x.theme_name||"")} · ${x.layout==="receipt"?"Struk":"Foto 4R ("+esc(x.layout)+")"}</div></div>
-     <button type="button" class="btn sm ghost" data-cetak-foto="${esc(x.id)}"${BF.sibuk===x.id?" disabled":""}>${BF.sibuk===x.id?"Mencetak...":"Cetak ulang"}</button></div>`).join("")}</section>`}
+     <span class="aksi-foto">${x.ulang?`<span class="small muted">Sudah dicetak ulang</span>`:`<button type="button" class="btn sm ghost" data-cetak-foto="${esc(x.id)}"${BF.sibuk===x.id?" disabled":""}>${BF.sibuk===x.id?"Mencetak...":"Cetak ulang"}</button>`}${"ulang" in x?x.kartu_dipakai?`<span class="small muted">Kartu terpakai</span>`:`<button type="button" class="btn sm ghost" data-kartu="${esc(x.id)}">${x.kartu?"Lihat kartu":"Buat kartu"}</button>`:""}</span></div>`).join("")}</section>`}
+async function cetakFotoBooth(x){const fotoUrl=await urlFotoBooth(x.photo_path),c=KasirCetak.setelan(),cara=await BoothCetak.cetakUlang(fotoUrl,x.layout,{struk_mm:c.mm,salinan:1,bt:c.cara==="bt"});
+  if(cara==="unduh")toast("Gambar disimpan; cetak lewat app printer.")}
+const izinPrinter=x=>{if(x.layout==="receipt"&&KasirCetak.setelan().cara==="bt"&&BoothCetak.didukung())BoothCetak.mulai()}; // sebelum await: izin ketukan
+// Kartu cetak (booth/kartu-cetak.sql): kode sekali pakai saat printer mati. Kodenya dipotret tamu, lalu diketik kru di lain hari.
+function dialogKartu(isi){const d=document.createElement("dialog");d.className="ultah-dialog";d.setAttribute("aria-labelledby","kc-judul");d.innerHTML=isi;document.body.appendChild(d);d.onclose=()=>d.remove();d.querySelector("[data-tutup]").onclick=()=>d.close();d.showModal();return d}
+async function buatKartu(x){try{const r=await rpc("booth_kartu_buat",{p_id:x.id});x.kartu=r.code;render();
+    dialogKartu(`<div class="ul-jadi"><div class="kartu-cetak"><img src="../assets/adegan/karavan.svg" alt="" width="240" height="150"><h2 id="kc-judul">Kartu cetak foto</h2><p class="kode-ul">${esc(r.code)}</p><p>Toko Teh Tjap Dua Koi, berlaku sampai <b>${esc(new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",day:"numeric",month:"long"}).format(new Date(r.expires_at)))}</b></p></div><p>Minta tamu memotret kartu ini. Satu kartu untuk satu kali cetak.</p><button type="button" class="btn" data-tutup>Selesai</button></div>`)}
+  catch(e){toast(errMsg(e),"galat")}}
+function pakaiKartu(){const d=dialogKartu(`<form novalidate><h2 id="kc-judul">Pakai kartu cetak</h2><label>Kode di kartu tamu<input id="kc-kode" class="kode-ul" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false"></label><p class="err" role="alert"></p><button class="btn">Cetak fotonya</button><button type="button" class="btn ghost" data-tutup>Tutup</button></form>`),
+    i=d.querySelector("#kc-kode"),b=d.querySelector("button.btn"),pesan=t=>{d.querySelector(".err").textContent=t};i.focus();i.oninput=()=>{i.value=i.value.toUpperCase().replace(/[^A-Z0-9]/g,"")};
+  d.querySelector("form").onsubmit=async e=>{e.preventDefault();if(b.disabled)return;const p_code=i.value;if(p_code.length!==6)return pesan("Kodenya 6 huruf atau angka.");
+    izinPrinter({layout:"receipt"});b.disabled=true;pesan("");let r=null;
+    try{r=await rpc("booth_kartu_pakai",{p_code});await cetakFotoBooth(r);toast("Foto dari kartu sudah dicetak.");return d.close()}
+    catch(x){if(r){await rpc("booth_kartu_batal",{p_code}).catch(()=>{});pesan("Belum tercetak: "+errMsg(x)+". Kartunya belum terpakai, coba lagi.")}else pesan(errMsg(x))}
+    b.disabled=false}}
 const vUltahBooth=()=>window.KasirUltah&&daring()?`<section class="card" id="ultah-booth"><div class="head"><div><h2>Voucher ulang tahun</h2></div><button type="button" class="btn sm" id="ul-buka">Cek kode</button></div></section>`:"";
 function vBooth(){const d=BT.data,tunggu=btTunggu(),sudah=(d||[]).filter(x=>x.status!=="menunggu");
   const kepala=vUltahBooth()+`<section class="card" id="booth"><div class="head"><h2>Booth · menunggu (${d?tunggu.length:"…"})</h2><span><button type="button" class="btn sm ghost" id="bt-segar">Muat ulang</button> <button type="button" class="btn sm ghost" id="bt-kembali">← Kembali</button></span></div>
@@ -1621,13 +1636,12 @@ function bindBooth(){
   $("bt-kembali").onclick=()=>pindahTab("jual");const ul=$("ul-buka");if(ul)ul.onclick=()=>KasirUltah.buka();
   document.querySelectorAll("[data-cetak-foto]").forEach(b=>b.onclick=async()=>{const x=(BF.data||[]).find(y=>y.id===b.dataset.cetakFoto);
     if(!x||BF.sibuk||!window.BoothCetak)return;
-    if(x.layout==="receipt"&&KasirCetak.setelan().cara==="bt"&&BoothCetak.didukung())BoothCetak.mulai(); // sebelum await: izin ketukan
+    izinPrinter(x);const jatah="ulang" in x;let mulai=false;
     BF.sibuk=x.id;render();
-    try{const fotoUrl=await urlFotoBooth(x.photo_path);
-      const c=KasirCetak.setelan(),cara=await BoothCetak.cetakUlang(fotoUrl,x.layout,{struk_mm:c.mm,salinan:1,bt:c.cara==="bt"});
-      if(cara==="unduh")toast("Gambar disimpan; cetak lewat app printer.")}
-    catch(e){if(!e||e.name!=="NotFoundError")toast("Foto belum tercetak: "+errMsg(e)+". Foto tetap tersimpan.","galat")}
+    try{if(jatah){await rpc("booth_cetak_ulang_mulai",{p_id:x.id});mulai=true}await cetakFotoBooth(x);if(jatah)x.ulang=true}
+    catch(e){if(mulai)await rpc("booth_cetak_ulang_batal",{p_id:x.id}).catch(()=>{});if(!e||e.name!=="NotFoundError")toast("Foto belum tercetak: "+errMsg(e)+". Foto tetap tersimpan.","galat")}
     BF.sibuk=null;render()});
+  document.querySelectorAll("[data-kartu]").forEach(b=>b.onclick=()=>{const x=(BF.data||[]).find(y=>y.id===b.dataset.kartu);if(x)buatKartu(x)});if($("kartu-pakai"))$("kartu-pakai").onclick=pakaiKartu;
   $("bt-segar").onclick=()=>{BT.mati=false;muatBooth()};
   document.querySelectorAll("[data-bt-ok]").forEach(b=>b.onclick=()=>{const x=(BT.data||[]).find(y=>y.id===b.dataset.btOk);
     if(x&&x.nota){terimaBooth(x);return}
