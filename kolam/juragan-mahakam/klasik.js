@@ -8,6 +8,8 @@
    Uji: node --test _uji/test_juragan-klasik_layar.mjs dan python _uji/uji_juragan_klasik_layar.py */
 (function () {
   "use strict";
+  // satu berkas tidak sampai (sinyal buruk): versi Klasik tidak ditawarkan, lobi jatuh ke versi Cepat
+  if (!window.JuraganKlasik || !window.JuraganGambarKlasik || !window.JuraganPapanKotak) return;
   var R = window.GameRangka, I = window.JuraganKlasik, A = window.JuraganGambar, GK = window.JuraganGambarKlasik, PK = window.JuraganPapanKotak, baru = null, L = I.L, C = I.CONFIG, app = document.getElementById("app"), ikon = A.ikon, el = R.el;
   var ID = "juragan-mahakam", JUDUL = 'Juragan Mahakam <span class="jk-cap">Klasik</span>', K_SIMPAN = "jm-klasik-simpan", K_REKOR = "jm-klasik-rekor", K_ATUR = "jm-klasik-atur", K_TUTOR = "jm-klasik-tutor", ID_RUANG = "juragan-klasik";
   var LEVEL = { mudah: "Mudah", sedang: "Sedang", sulit: "Sulit" }, NAMA = ["Daun", "Teko", "Cangkir", "Lampion"], KE = ["tanah", "gerobak", "kedai", "kedai besar"];
@@ -62,7 +64,7 @@
     // kode dari catatan ruang: 5 huruf atau angka, sudah dirapikan. Tombolnya ditangani juragan.js (data-aksi)
     if (rt) h += '<div class="gm-pilih"><button type="button" class="btn' + (d ? "" : " gold") + '" data-aksi="balik-ruang" data-klasik data-kode="' + rt.kode + '"><b>Kembali ke ruang ' + rt.kode + "</b><span>Main online Klasik yang terakhir kamu ikuti.</span></button></div>";
     var KET = { mudah: "Lawan kadang asal pilih.", sedang: "Lawan rajin membeli dan membangun.", sulit: "Lawan menghitung langkah berikutnya." };
-    return h + '<p class="jk-ket">Papan panjang 40 petak. Beli lapak, bangun kedai, tarik sewa. Sesudah putaran terakhir, juragan dengan harta terbanyak menang.</p>' +
+    return h + '<p class="jk-ket">Beli lapak, lalu singgah lagi di sana untuk membangun gerobak. Harta terbanyak menang.</p>' +
       '<h2 id="jk-a0">Lama main</h2><div class="gm-alat jm-pil" role="group" aria-labelledby="jk-a0">' + [[0, "15 putaran"], [1, "30 putaran"]].map(function (x) { return '<button type="button" class="btn ghost sm" data-kl="panjang" data-v="' + x[0] + '" aria-pressed="' + (x[0] === a.panjang) + '">' + x[1] + "</button>"; }).join("") + '</div><p class="small muted">Kalau hanya berdua: 20 atau 40 putaran. Main online selalu yang pendek.</p>' +
       '<h2 id="jk-a1">Lawan komputer</h2><div class="gm-alat jm-pil" role="group" aria-labelledby="jk-a1">' + [1, 2, 3].map(function (n) { return '<button type="button" class="btn ghost sm" data-kl="lawan" data-v="' + n + '" aria-pressed="' + (n === a.lawan) + '">' + n + " lawan</button>"; }).join("") + "</div>" +
       '<div class="gm-pilih">' + Object.keys(LEVEL).map(function (k) { var r = rek[k]; return '<button type="button" class="btn" data-kl="mulai" data-level="' + k + '"><b>' + LEVEL[k] + "</b><span>" + KET[k] + (r && r.main > 0 ? " Menang " + (+r.menang || 0) + " dari " + (+r.main) + "." : "") + "</span></button>"; }).join("") + "</div>" +

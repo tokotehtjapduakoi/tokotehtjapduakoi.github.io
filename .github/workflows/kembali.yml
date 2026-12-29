@@ -1,0 +1,45 @@
+# Tombol darurat pemilik: website kembali ke versi yang pernah tayang, tanpa programmer.
+# Hanya orang yang boleh menulis di repo ini yang bisa menekannya. Data di database tidak berubah.
+name: Kembali ke versi kemarin
+on:
+  workflow_dispatch:
+    inputs:
+      versi:
+        description: Mau kembali ke versi mana?
+        type: choice
+        default: kemarin
+        options: [kemarin, sebelum pembaruan terakhir, tiga hari lalu, batalkan pengembalian]
+      langkah:
+        description: Lihat dulu, baru kembalikan
+        type: choice
+        default: Lihat dulu
+        options: [Lihat dulu, Kembalikan sekarang]
+permissions:
+  contents: write
+  deployments: read
+  pages: write
+concurrency: kembali
+jobs:
+  kembali:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Cari versinya
+        env:
+          VERSI: ${{ inputs.versi }}
+          LANGKAH: ${{ inputs.langkah }}
+        run: |
+          set -o pipefail
+          git config user.name tombol-kembali && git config user.email tombol@invalid
+          gh api graphql -F owner="${GITHUB_REPOSITORY%/*}" -F repo="${GITHUB_REPOSITORY#*/}" -f query='query($owner:String!,$repo:String!){repository(owner:$owner,name:$repo){deployments(first:100,environments:["github-pages"],orderBy:{field:CREATED_AT,direction:DESC}){nodes{commitOid createdAt state}}}}' > /tmp/terbit.json
+          python3 .github/kembali.py /tmp/terbit.json 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+      # Kiriman dari tombol tidak menayangkan website dengan sendirinya, jadi diminta di sini.
+      - name: Tayangkan
+        if: inputs.langkah == 'Kembalikan sekarang'
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
