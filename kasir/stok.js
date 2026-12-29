@@ -84,6 +84,7 @@ function vSisa(){const L=aktif(),tipis=L.filter(b=>b.low),mati=bahanList().filte
     <label for="bb-unit">Satuan dasar<select id="bb-unit">${["g","ml","pcs","porsi"].map(u=>`<option value="${u}"${T.baru.unit===u?" selected":""}>${u}</option>`).join("")}</select></label>
     <button type="button" class="btn" id="bb-tambah">Tambah bahan</button></section>`}
 function vEdit(b){return `<div class="card" id="stok-edit"><h3>Atur ${esc(b.name)}</h3><p class="small muted">${esc(keterangan(b))}</p>
+  <label for="ed-nama">Nama bahan<input id="ed-nama" maxlength="80" autocomplete="off" value="${esc(b.name)}"></label>
   <label for="ed-min">Batas menipis (${esc(sat(b.unit))})<input id="ed-min" inputmode="decimal" autocomplete="off" value="${esc(fmt(b.min_qty).replace(/\./g,""))}"></label>
   <label for="ed-harga">Harga per ${esc(sat(b.unit))} (Rp, sudah termasuk buffer)<input id="ed-harga" inputmode="decimal" autocomplete="off" value="${esc(String(Number(b.cost_per_unit)).replace(".",","))}"></label>
   <div class="aksi2"><label for="ed-kemasan">Kemasan belanja<input id="ed-kemasan" autocomplete="off" placeholder="mis. kaleng" value="${esc(b.buy_unit)}"></label>
@@ -199,7 +200,8 @@ function bindSisa(){
   const s=$("ed-simpan");if(s)s.onclick=()=>{const v=id=>desimal($(id).value);
     const min=v("ed-min"),hrg=v("ed-harga"),isi=v("ed-isi");
     if(![min,hrg,isi].every(angkaOk)||keAngka(isi)<=0){T.galat="Isi angka yang benar (isi kemasan lebih dari 0).";A.render();return}
-    simpanBahan({id:Number(T.edit),min_qty:keTeks(min),cost_per_unit:keTeks(hrg),buy_qty:keTeks(isi),buy_unit:$("ed-kemasan").value.trim()},"Bahan tersimpan.")};
+    const nama=$("ed-nama").value.trim();if(!nama){T.galat="Isi nama bahan.";A.render();return}
+    simpanBahan({id:Number(T.edit),name:nama,min_qty:keTeks(min),cost_per_unit:keTeks(hrg),buy_qty:keTeks(isi),buy_unit:$("ed-kemasan").value.trim()},"Bahan tersimpan.")};
   const a=$("ed-aktif");if(a)a.onclick=()=>simpanBahan({id:Number(T.edit),active:a.dataset.aktif==="1"});
   if(T.edit)bindLokasi()}
 
@@ -472,7 +474,9 @@ function vSetelHitung(){const S2=T.setel;if(!S2)return "";
     ${A.tanya(``,`Buka: timbang bahan kunci. Tengah shift: 2 bahan acak. Tutup: semua bahan beresep, layarnya terbuka 30 menit sebelum jam tutup.`)}
     <div class="aksi2"><label for="st-jam">Lama shift (jam)<input id="st-jam" inputmode="decimal" autocomplete="off" value="${esc(fmt(S2.shift_jam))}"></label>
     <label for="st-penuh">Hitung semua bahan tiap<select id="st-penuh"><option value="">Tidak ada</option>${HARI.map((h,i)=>`<option value="${i}"${S2.hari_hitung_penuh===i?" selected":""}>${h}</option>`).join("")}</select></label></div>
-    <button type="button" class="btn sm ghost" id="st-simpan">Simpan jadwal</button></section>`}
+    <button type="button" class="btn sm ghost" id="st-simpan">Simpan jadwal</button>
+    ${typeof S2.laporan_buka==="boolean"?`<label class="cek"><input type="checkbox" id="st-buka"${S2.laporan_buka?" checked":""}> Wajib laporan bahan saat buka</label>
+    <p class="small muted">${S2.laporan_buka?"Kru mengisi laporan bahan dulu, baru bisa jualan.":"Mati. Kru langsung bisa jualan. HP kru yang sudah terbuka perlu dimuat ulang."}</p>`:""}</section>`}
 function vHitung(){const H=T.hit,L=aktif();
   return vSetelHitung()+`<section class="card" id="stok-hitung"><h3>Hitung stok (pemilik)</h3>
     ${A.tanya(`${A.gbr("timbang")}Isi bahan yang kamu hitung saja.`,`Kasir menghitung semua bahan resep setiap tutup toko, tanpa melihat angka seharusnya.`)}
@@ -485,6 +489,8 @@ function vHitung(){const H=T.hit,L=aktif();
   ${H.hasil?`<section class="card hasil" id="hp-hasil"><h3>Hasil hitung</h3>${H.hasil.map(x=>{const b=bahan(x.ingredient_id)||{name:"Bahan",unit:""};
     return `<div class="stok-baris${Number(x.selisih)<0?" tipis":""}"><span class="nama">${esc(b.name)}<span class="small muted"> · seharusnya ${esc(fmt(x.expected))}, hitung ${esc(fmt(x.counted))}</span></span><b>${esc(fmtTanda(x.selisih))} ${esc(sat(b.unit))}</b></div>`}).join("")}</section>`:""}`}
 function bindHitung(){const H=T.hit;
+  const sb=$("st-buka");if(sb)sb.onchange=async()=>{sb.disabled=true;T.galat="";
+    try{T.setel=await A.rpc("pos_stok_setelan_hitung",{p:{laporan_buka:sb.checked}});A.toast(T.setel.laporan_buka?"Laporan bahan wajib lagi.":"Laporan bahan dimatikan.")}catch(e){T.galat=A.errMsg(e)}A.render()};
   const ss=$("st-simpan");if(ss)ss.onclick=()=>{const jam=desimal($("st-jam").value),h=$("st-penuh").value;
     if(!angkaOk(jam)){T.galat="Isi lama shift.";A.render();return}
     aksiStok("pos_stok_setelan_hitung",{p:{shift_jam:keTeks(jam),hari_hitung_penuh:h===""?null:Number(h)}},"Jadwal hitung tersimpan.")};
