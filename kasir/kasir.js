@@ -1742,7 +1742,7 @@ function render(latar){const app=$("app");
   const fa=document.activeElement,fid=fa&&fa.id&&app.contains(fa)&&/^(INPUT|TEXTAREA|SELECT)$/.test(fa.tagName)?fa.id:null;
   let fs=null;try{if(fid&&fa.selectionStart!=null)fs=[fa.selectionStart,fa.selectionEnd]}catch(e){}
   const kj=()=>app.querySelector(".pesanan>.card"),kt=kj()?kj().scrollTop:0;
-  const ketikan=latar===true&&S.screen==="jual"&&S.tab==="atur"?ambilKetikan(app):[];
+  const ketikan=latar===true&&S.screen==="jual"&&(S.tab==="atur"||S.tab==="stok")?ambilKetikan(app):[];
   app.innerHTML=V[0]();V[1]();pasangKetikan(ketikan);
   ukurPesanan();const kb=kj();if(kb&&kb.scrollHeight>kb.clientHeight){kb.scrollTop=kt;const p=kb.querySelector(".baris.pop"); // baris baru selalu terlihat
     if(p){const a=p.getBoundingClientRect(),z=kb.getBoundingClientRect();if(a.bottom>z.bottom||a.top<z.top)kb.scrollTop+=a.top-z.top-60}}
