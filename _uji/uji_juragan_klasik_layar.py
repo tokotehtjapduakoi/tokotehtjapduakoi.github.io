@@ -141,8 +141,8 @@ def berkas_hilang(br):
         pg = ctx.new_page(); pg.on("pageerror", lambda e: galat.append(str(e)))
         pg.goto(f"http://127.0.0.1:{web.server_port}/kolam/juragan-mahakam/"); pg.wait_for_selector(".gm-lobi")
         cek(pg.locator('[data-aksi="versi"]').count() == 0, f"{blok} gagal: Klasik tidak ditawarkan")
-        pg.click('[data-aksi="mulai"][data-level="mudah"]'); pg.wait_for_selector("#jm-papan svg"); pg.wait_for_timeout(600)
-        cek(pg.locator("#jm-papan svg").first.is_visible() and not galat, f"{blok} gagal: versi Cepat tetap bisa dimainkan {galat[:2] if galat else ''}"); ctx.close()
+        pg.click('[data-aksi="mulai"][data-level="mudah"]'); pg.wait_for_selector("#jm-papan"); pg.wait_for_timeout(900)
+        cek(pg.locator("#jm-papan svg.jm-sungai:visible, #jm-papan svg.jk-kotak:visible").count() == 1 and not galat, f"{blok} gagal: versi Cepat tetap bisa dimainkan {galat[:2] if galat else ''}"); ctx.close()
 with sync_playwright() as p:
     br = p.chromium.launch(channel="msedge")
     berkas_hilang(br)
