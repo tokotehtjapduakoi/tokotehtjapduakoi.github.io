@@ -249,7 +249,9 @@ def test_nota_terkunci(db, toko):
                      "pos_cabang_saya", "pos_cabang_publik", "pos_cabang_list", "pos_cabang_save", "pos_device_cabang_set", "pos_staff_cabang_set", "pos_cabang_boleh", "pos_cetak_ulang_catat", "pos_cetak_ulang_laporan",
                      # antrean TV + pesanan online: baca saja, setelan hanya pemilik 2 langkah; dicek di test_antrean_tv.mjs, test_antrean_online.mjs
                      "pos_antrean_tv", "pos_preorder_antrean", "pos_antrean_online_set",
-                     "pos_pesan_online"}  # nota online: baca saja, butuh kode klaim acak
+                     "pos_pesan_online",
+                     # QRIS toko: baca untuk semua, mengganti hanya pemilik dengan kode; dicek di test_pos_qris.py
+                     "pos_qris_toko", "pos_qris_riwayat", "pos_qris_periksa", "pos_qris_ganti", "pos_qris_kembali"}  # nota online: baca saja, butuh kode klaim acak
 
 
 def voucher(db, kode="TK-ABCDE"):
