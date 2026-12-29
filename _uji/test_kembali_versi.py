@@ -89,6 +89,17 @@ def test_pembaruan_gagal_tayang(k, repo):
     assert k.pilih(terbit((baik, "2026-12-29T05:00:00")), "sebelum pembaruan terakhir", KINI) == baik
 
 
+def test_pembaruan_yang_tidak_mengubah_halaman_dilewati(k, repo):
+    lama = simpan(html="lama")
+    baru = simpan(html="baru")
+    alur = simpan(alur="tombol diperbaiki")
+    Path("_uji").mkdir()
+    Path("_uji/test_x.py").write_text("uji baru")
+    kepala = simpan(html="baru")
+    t = terbit((kepala, "2026-12-29T06:00:00"), (alur, "2026-12-29T05:30:00"), (baru, "2026-12-29T05:00:00"), (lama, "2026-12-29T04:00:00"))
+    assert k.pilih(t, "sebelum pembaruan terakhir", KINI) == lama
+
+
 def test_tidak_ada_yang_bisa_dikembalikan(k, repo):
     a = simpan(html="a")
     with pytest.raises(SystemExit, match="sudah sama"):

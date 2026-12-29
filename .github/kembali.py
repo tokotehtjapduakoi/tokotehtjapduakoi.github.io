@@ -11,8 +11,8 @@ import tempfile
 from datetime import datetime, timedelta, timezone
 
 WITA = timezone(timedelta(hours=8))
-# Tetap memakai yang sekarang: tombol ini sendiri, dan QRIS (gambar lama bisa menuju rekening lama).
-TETAP = (".github", "menu/qris.png", "booth/aset/qris.png")
+# Tetap memakai yang sekarang: tombol ini sendiri, berkas uji, dan QRIS (gambar lama bisa menuju rekening lama).
+TETAP = (".github", "_uji", "menu/qris.png", "booth/aset/qris.png")
 TANDA = "Kembali ke versi lama: "
 BATAL = "batalkan pengembalian"
 HARI = {"kemarin": 0, "tiga hari lalu": 2}
@@ -26,9 +26,25 @@ def di_main(sha):
     return subprocess.run(["git", "merge-base", "--is-ancestor", sha, "HEAD"], capture_output=True).returncode == 0
 
 
+def pohon(sha):
+    """Isi website versi sha, tanpa menyentuh berkas yang sedang ada."""
+    with tempfile.TemporaryDirectory() as d:
+        env = {**os.environ, "GIT_INDEX_FILE": os.path.join(d, "index")}
+        git("read-tree", sha, env=env)
+        git("rm", "-r", "-q", "-f", "--cached", "--ignore-unmatch", "--", *TETAP, env=env)
+        tetap = git("ls-tree", "-r", "HEAD", "--", *TETAP)
+        if tetap:
+            git("update-index", "--index-info", env=env, input=(tetap + "\n").encode())
+        return git("write-tree", env=env)
+
+
+def sama(sha):
+    return pohon(sha) == git("rev-parse", "HEAD^{tree}")
+
+
 def pilih(terbit, versi, kini):
     """terbit = [(commit, waktu)] yang benar-benar pernah tayang, terbaru dulu."""
-    kepala, kembali = git("rev-parse", "HEAD"), git("log", "-1", "--format=%s").startswith(TANDA)
+    kembali = git("log", "-1", "--format=%s").startswith(TANDA)
     if versi == BATAL:
         if not kembali:
             sys.exit("Tidak ada pengembalian yang bisa dibatalkan.")
@@ -42,25 +58,18 @@ def pilih(terbit, versi, kini):
     else:
         sys.exit("Pilihan tidak dikenal.")
     for sha, waktu in terbit:
-        if waktu < batas and (sha != kepala or versi in HARI) and di_main(sha):
+        # pembaruan yang tidak mengubah halaman (uji, tombol ini) dilewati
+        if waktu < batas and di_main(sha) and (versi in HARI or not sama(sha)):
             return sha
     sys.exit("Tidak ada versi yang cocok. Coba pilihan lain.")
 
 
 def buat(sha, batal=False):
     """Commit baru berisi website versi sha. Belum mengubah apa pun sebelum dikirim."""
-    with tempfile.TemporaryDirectory() as d:
-        env = {**os.environ, "GIT_INDEX_FILE": os.path.join(d, "index")}
-        git("read-tree", sha, env=env)
-        git("rm", "-r", "-q", "-f", "--cached", "--ignore-unmatch", "--", *TETAP, env=env)
-        tetap = git("ls-tree", "-r", "HEAD", "--", *TETAP)
-        if tetap:
-            git("update-index", "--index-info", env=env, input=(tetap + "\n").encode())
-        pohon = git("write-tree", env=env)
-    if pohon == git("rev-parse", "HEAD^{tree}"):
+    if sama(sha):
         sys.exit("Website sekarang sudah sama dengan versi itu. Tidak ada yang diubah.")
     pesan = "Batal kembali: memakai versi terbaru lagi" if batal else TANDA + sha[:8]
-    return git("commit-tree", pohon, "-p", "HEAD", "-m", pesan)
+    return git("commit-tree", pohon(sha), "-p", "HEAD", "-m", pesan)
 
 
 def utama():
