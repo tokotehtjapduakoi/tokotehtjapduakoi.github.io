@@ -249,11 +249,11 @@
     return '<svg viewBox="0 0 320 180" aria-hidden="true">' + s + '<rect class="tu-bingkai" x="85" y="15" width="150" height="150"/></svg>';
   }
   var TUTOR = [
-    { judul: "Ketuk kotak, lalu ketuk angka", teks: "Pilih satu kotak kosong di papan, lalu ketuk angkanya di papan angka di bawah.",
+    { judul: "Ketuk kotak, lalu ketuk angka", teks: "Pilih kotak kosong, lalu angkanya di bawah.",
       gambar: mini([5, "", 9, "", 3, 7, 1, "", ""], 3) },
-    { judul: "Tidak boleh kembar", teks: "Tiap baris, tiap kolom, dan tiap kotak besar berisi 1 sampai 9, masing-masing satu kali. Angka kembar diberi garis putus merah.",
+    { judul: "Tidak boleh kembar", teks: "Angka 1 sampai 9, masing-masing satu kali.", rinci: ["Berlaku di tiap baris, tiap kolom, dan tiap kotak besar.", "Angka kembar diberi garis putus merah."],
       gambar: mini([5, 3, 9, "", 3, 7, 1, "", ""], -1, [1, 4]) },
-    { judul: "Ragu? Catat dulu", teks: "Nyalakan Catatan untuk menulis angka kecil. Kalau buntu, Petunjuk mengisi satu kotak. Lebih suka gambar? Nyalakan Ikon teh.",
+    { judul: "Ragu? Catat dulu", teks: "Nyalakan Catatan untuk menulis angka kecil.", rinci: ["Kalau buntu, Petunjuk mengisi satu kotak.", "Lebih suka gambar? Nyalakan Ikon teh."],
       gambar: mini([5, "2 8", 9, "2 6", 3, 7, 1, "", ""], 1) }
   ];
 

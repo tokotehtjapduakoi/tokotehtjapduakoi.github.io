@@ -314,14 +314,14 @@
   function koin(x, y) { return '<g class="ut-p0" transform="translate(' + (x - 15) + ' ' + (y - 16) + ') scale(.76)">' + lampIsi(0) + '</g>'; }
   var PANAH = '<defs><marker id="tu-pk" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="tu-pk"/></marker></defs>';
   var TUTOR = [
-    { judul: "Lempar dadu, maju sesuai angkanya", teks: "Semua bidak mulai dari luar papan. Ketuk dadu, lalu bidakmu maju sebanyak angka dadu. Dapat 6, kamu melempar sekali lagi. Angka 6 yang ketiga berturut-turut hangus.",
+    { judul: "Lempar dadu, maju sesuai angkanya", teks: "Ketuk dadu, bidakmu maju sebanyak angkanya.", rinci: ["Semua bidak mulai dari luar papan.", "Dapat 6, kamu melempar sekali lagi.", "Angka 6 yang ketiga berturut-turut hangus."],
       gambar: mini(PANAH + petak(28, 96, 1) + petak(72, 96, 2) + petak(116, 96, 3) + petak(160, 96, 4) + koin(182, 124) +
         '<rect class="tu-d" x="224" y="30" width="56" height="56" rx="12"/><circle class="tu-dt" cx="240" cy="46" r="5"/><circle class="tu-dt" cx="264" cy="46" r="5"/><circle class="tu-dt" cx="240" cy="70" r="5"/><circle class="tu-dt" cx="264" cy="70" r="5"/>' +
         '<path class="tu-p" d="M50 84C80 54 140 54 176 86" marker-end="url(#tu-pk)"/>') },
-    { judul: "Jembatan naik, arus turun", teks: "Berhenti di kaki jembatan, bidak naik sampai ujungnya. Berhenti di pusaran air, bidak terseret arus ke bawah.",
+    { judul: "Jembatan naik, arus turun", teks: "Kaki jembatan membawamu naik, pusaran air menyeretmu turun.",
       gambar: mini(PANAH + petak(30, 116, 21, "tu-kj") + petak(96, 20, 42) + '<path class="tu-jb" d="M46 132L112 48M62 144L128 60M56 120l16 12M68 104l16 12M80 88l16 12M92 72l16 12"/>' +
         '<rect class="tu-k tu-ka" x="190" y="20" width="44" height="44"/><rect class="tu-k" x="246" y="116" width="44" height="44"/><path class="tu-ar" d="M212 48C250 60 196 96 268 134"/>' + '<text class="tu-t" x="196" y="37">87</text><text class="tu-t" x="252" y="133">24</text><path class="tu-p" d="M236 64C252 84 244 100 262 122" marker-end="url(#tu-pk)"/>') },
-    { judul: "Harus pas di kotak 100", teks: "Yang pertama sampai di lampion kotak 100, menang. Kalau angka dadu berlebih, bidak mundur sebanyak sisanya.",
+    { judul: "Harus pas di kotak 100", teks: "Yang pertama sampai di lampion kotak 100, menang.", rinci: ["Kalau angka dadu berlebih, bidak mundur sebanyak sisanya."],
       gambar: mini(PANAH + petak(50, 80, 100, "tu-k100") + petak(94, 80, 99) + petak(138, 80, 98) + petak(182, 80, 97) + petak(226, 80, 96) + koin(160, 108) +
         '<path class="tu-p" d="M248 70C200 30 110 30 74 70"/><path class="tu-p" d="M74 136C100 156 140 156 158 132" marker-end="url(#tu-pk)"/>') }
   ];

@@ -403,13 +403,13 @@
   var panah = function (x, y) { return '<path class="tu-panah" d="M' + x + " " + y + 'h22m-8-7l8 7-8 7"/>'; }, orang = function (x, y, k, p) { return taruh(x, y, k, isiSvg(GK.tokoh(p))); }, dd = function (x, y, n) { return taruh(x, y, 1.1, isiSvg(A.dadu(n))); };
   var petakT = function (x, w, warna, t) { return '<rect x="' + x + '" y="84" width="' + w + '" height="48" rx="7" fill="' + warna + '" stroke="#2B1A12" stroke-width="2.5"/><text class="tu-kata jk-tu" x="' + (x + w / 2) + '" y="116" style="fill:#2B1A12">' + t + "</text>"; };
   var TUTOR = [
-    { judul: "Lempar, lalu pilih langkah", teks: "Lempar dua dadu. Kamu boleh memakai satu dadu saja atau jumlah keduanya, jadi kamu sendiri yang memilih perahumu berhenti di petak mana.",
+    { judul: "Lempar, lalu pilih langkah", teks: "Pakai satu dadu, atau jumlah keduanya.", rinci: ["Kamu sendiri yang memilih perahumu berhenti di petak mana."],
       gambar: gbr(dd(116, 14, 2) + dd(166, 14, 5) + orang(40, 128, 1.5, 0) + petakT(84, 64, GK.WARNA[3], "2") + petakT(160, 64, GK.WARNA[1], "5") + petakT(236, 64, GK.WARNA[5], "7") + kata(160, 164, "Maju 2, 5, atau 7 petak")) },
-    { judul: "Beli lapak, lalu bangun", teks: "Berhenti di lapak kosong, kamu boleh membelinya. Kalau nanti berhenti lagi di lapakmu sendiri, bangun gerobak, lalu kedai, lalu kedai besar.",
+    { judul: "Beli lapak, lalu bangun", teks: "Berhenti di lapak kosong, kamu boleh membelinya.", rinci: ["Berhenti lagi di lapakmu sendiri: bangun gerobak, lalu kedai, lalu kedai besar."],
       gambar: gbr(taruh(14, 56, 1.5, isiSvg(A.lapak(1, "daun")), 0) + panah(92, 96) + taruh(122, 46, 1.7, isiSvg(A.lapak(2, "daun")), 0) + panah(208, 96) + taruh(236, 44, 1.6, isiSvg(A.lapak(3, "daun")), 0) + kata(50, 158, "Gerobak") + kata(160, 158, "Kedai") + kata(262, 158, "Kedai besar")) },
-    { judul: "Lawan singgah, bayar sewa", teks: "Lawan yang berhenti di lapakmu membayar sewa. Makin besar bangunannya, makin mahal. Kalau semua lapak satu warna milikmu, sewa tanahnya dua kali lipat.",
+    { judul: "Lawan singgah, bayar sewa", teks: "Lawan yang berhenti di lapakmu membayar sewa.", rinci: ["Makin besar bangunannya, makin mahal.", "Semua lapak satu warna milikmu: sewa tanahnya dua kali lipat."],
       gambar: gbr(orang(58, 118, 2.2, 1) + A.di("keping", 112, 70, 26) + A.di("keping", 140, 54, 26) + A.di("keping", 168, 70, 26) + taruh(204, 36, 1.9, isiSvg(A.lapak(2, "daun")), 0) + kata(160, 160, "Teko membayar sewa ke kamu")) },
-    { judul: "Awas Air Surut", teks: "Petak Kabut Tebal menarik perahumu ke Air Surut. Keluar dengan membayar " + C.keluar + " keping, kartu Air pasang, atau dadu kembar. Sesudah putaran terakhir, juragan yang hartanya paling banyak menang. Keping hanya untuk bermain.",
+    { judul: "Awas Air Surut", teks: "Tertahan? Bayar, pakai kartu, atau lempar dadu kembar.", rinci: ["Petak Kabut Tebal menarik perahumu ke Air Surut.", "Keluar dengan membayar " + C.keluar + " keping, kartu Air pasang, atau dadu kembar.", "Sesudah putaran terakhir, juragan yang hartanya paling banyak menang.", "Keping hanya untuk bermain."],
       gambar: gbr('<path class="tu-air" d="M-10 160C60 136 110 178 170 158S280 136 330 160"/>' + orang(48, 130, 2, 0) + A.di("keping", 96, 44, 40) + kata(118, 108, "Bayar " + C.keluar) + '<rect class="tu-kertas" x="172" y="30" width="44" height="58" rx="8"/>' + A.di("ombak", 180, 44, 28, "tu-tinta") + kata(194, 108, "Kartu") + dd(228, 40, 4) + dd(272, 40, 4) + kata(272, 108, "Kembar")) }
   ];
   function tutor() { return R.tutorial("Juragan Mahakam Klasik", TUTOR); }

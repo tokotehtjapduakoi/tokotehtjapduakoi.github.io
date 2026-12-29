@@ -251,12 +251,12 @@
   var panah = function (d) { return '<path class="tp" d="' + d + '" marker-end="url(#tpk)"/>'; };
   var DEFS = '<defs><marker id="tpk" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="tpk"/></marker></defs>';
   var TUTOR = [
-    { judul: "Ambil satu lubang, tabur satu-satu", teks: "Pilih lubang di sisimu. Semua bijinya ditabur satu per satu ke lubang berikutnya, memutar ke arah lumbungmu. Lumbung lawan dilewati.",
+    { judul: "Ambil satu lubang, tabur satu-satu", teks: "Pilih lubang di sisimu, bijinya ditabur memutar.", rinci: ["Satu biji untuk tiap lubang, ke arah lumbungmu.", "Lumbung lawan dilewati."],
       gambar: mini(DEFS + kolam(30, 30, 110, 34, "tk tka") + kolam(30, 74, 110, 34) + kolam(30, 118, 110, 34) + kolam(180, 30, 110, 34) + kolam(180, 74, 110, 34) + kolam(180, 118, 110, 34) +
         biji(62, 42, 4) + biji(62, 91, 1) + biji(62, 135, 1) + panah("M150 47C168 60 168 78 150 91") + panah("M150 95C168 108 168 122 150 135")) },
-    { judul: "Biji terakhir masuk lumbung: main lagi", teks: "Kalau biji terakhir jatuh di lumbungmu, kamu jalan sekali lagi. Kalau jatuh di lubang yang ada isinya, isinya diambil dan ditabur terus.",
+    { judul: "Biji terakhir masuk lumbung: main lagi", teks: "Biji terakhir di lumbungmu berarti kamu jalan lagi.", rinci: ["Kalau jatuh di lubang yang ada isinya, isinya diambil dan ditabur terus."],
       gambar: mini(DEFS + kolam(40, 24, 240, 34) + kolam(40, 68, 110, 34) + kolam(170, 68, 110, 34) + kolam(40, 122, 240, 40, "tk tka") + biji(70, 80, 2) + biji(120, 137, 5) + panah("M95 104C95 114 110 118 130 124")) },
-    { judul: "Jatuh di lubangmu yang kosong: tembak", teks: "Biji terakhir di lubang kosong milikmu mengambil semua biji di lubang seberangnya. Semuanya masuk lumbungmu. Lumbung paling penuh di akhir, menang.",
+    { judul: "Jatuh di lubangmu yang kosong: tembak", teks: "Semua biji di lubang seberangnya jadi milikmu.", rinci: ["Berlaku kalau biji terakhir jatuh di lubang kosong milikmu.", "Lumbung paling penuh di akhir, menang."],
       gambar: mini(DEFS + kolam(30, 40, 110, 40, "tk tka") + kolam(180, 40, 110, 40, "tk tkm") + kolam(60, 112, 200, 44) + biji(78, 60, 1) + biji(205, 54, 7) + panah("M235 84C235 104 215 116 190 124") + panah("M85 84C85 104 105 116 130 124")) }
   ];
 

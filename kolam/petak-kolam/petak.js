@@ -234,11 +234,11 @@
     return '<svg viewBox="0 0 320 180" aria-hidden="true">' + s + '</svg>';
   }
   var TUTOR = [
-    { judul: "Tarik satu garis", teks: "Bergantian, tiap pemain menarik satu garis di antara dua titik yang bersebelahan. Ketuk garisnya, atau ketuk di dalam petak dekat sisi yang kamu mau.",
+    { judul: "Tarik satu garis", teks: "Ketuk satu garis di antara dua titik.", rinci: ["Pemain bergantian.", "Boleh juga mengetuk di dalam petak, dekat sisi yang kamu mau."],
       gambar: mini(["h 0 0", "v 0 2", "h 2 1"], [], ["v 1 1"]) },
-    { judul: "Tutup sisi keempat, petak jadi milikmu", teks: "Yang menarik garis keempat sebuah petak mendapat petak itu, lalu wajib jalan sekali lagi.",
+    { judul: "Tutup sisi keempat, petak jadi milikmu", teks: "Dapat petak, kamu wajib jalan sekali lagi.", rinci: ["Petak menjadi milik orang yang menarik garis keempatnya."],
       gambar: mini(["h 0 1", "v 0 1", "h 1 1", "h 2 0", "v 1 3"], [[0, 1, 1]], ["v 0 2"]) },
-    { judul: "Jangan beri sisi ketiga", teks: "Petak yang sudah punya tiga sisi tinggal ditutup lawan. Petak terbanyak saat semua garis terisi, menang.",
+    { judul: "Jangan beri sisi ketiga", teks: "Petak bersisi tiga tinggal ditutup lawan.", rinci: ["Petak terbanyak saat semua garis terisi, menang."],
       gambar: mini(["h 0 0", "v 0 0", "h 1 0", "h 0 2", "v 0 3", "h 2 1", "h 2 2"], [[0, 0, 2]], ["h 1 2"]) }
   ];
 

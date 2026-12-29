@@ -151,17 +151,17 @@
     return d;
   }
   function el(tag, kelas, teks) { var e = doc.createElement(tag); if (kelas) e.className = kelas; if (teks != null) e.textContent = teks; return e; }
-  // langkah: [{judul, teks, gambar}] ; gambar = SVG tetap dari kode game. Mengembalikan Promise saat ditutup.
+  // langkah: [{judul, teks, gambar, rinci?}] ; rinci = kalimat aturan khusus, tersembunyi di balik "Aturan khusus" ; gambar = SVG tetap dari kode game. Mengembalikan Promise saat ditutup.
   function tutorial(nama, langkah) {
     return new Promise(function (selesai) {
       var d = dialog("gm-tutor"), i = 0;
       var gambar = el("div", "gm-tutor-gambar"), no = el("p", "gm-tutor-no"), h = el("h2"), p = el("p", "gm-tutor-teks");
       var bar = el("div", "gm-dialog-aksi"), lewati = el("button", "btn ghost sm", "Lewati"), lanjut = el("button", "btn sm");
-      lewati.type = lanjut.type = "button"; bar.append(lewati, lanjut); d.append(gambar, no, h, p, bar);
+      lewati.type = lanjut.type = "button"; bar.append(lewati, lanjut); var rinci = el("details", "gm-tutor-rinci"), daftar = el("ul"); rinci.append(el("summary", "", "Aturan khusus"), daftar); d.append(gambar, no, h, p, rinci, bar);
       d.setAttribute("aria-label", "Cara main " + nama);
       function isi() {
         var s = langkah[i]; gambar.innerHTML = s.gambar || ""; no.textContent = "Langkah " + (i + 1) + " dari " + langkah.length;
-        h.textContent = s.judul; p.textContent = s.teks; lanjut.textContent = i === langkah.length - 1 ? "Mulai main" : "Lanjut";
+        h.textContent = s.judul; p.textContent = s.teks; rinci.open = false; rinci.hidden = !s.rinci; daftar.replaceChildren.apply(daftar, (s.rinci || []).map(function (t) { return el("li", "", t); })); lanjut.textContent = i === langkah.length - 1 ? "Mulai main" : "Lanjut";
         lewati.hidden = i === langkah.length - 1;
       }
       lanjut.onclick = function () { Bunyi.tik(); if (i < langkah.length - 1) { i++; isi(); } else d.close(); };

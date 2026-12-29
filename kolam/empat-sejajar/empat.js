@@ -242,11 +242,11 @@
     return '<svg viewBox="0 0 320 180" aria-hidden="true">' + s + '</svg>';
   }
   var TUTOR = [
-    { judul: "Jatuhkan cup ke satu kolom", teks: "Ketuk kolom mana saja. Cupmu turun ke tempat kosong paling bawah di kolom itu, lalu gantian dengan lawan.",
+    { judul: "Jatuhkan cup ke satu kolom", teks: "Ketuk kolom mana saja, cupmu turun ke bawah.", rinci: ["Cup berhenti di tempat kosong paling bawah, lalu gantian dengan lawan."],
       gambar: mini([[5, 3, 1], [5, 2, 2]], [[4, 3]]) },
     { judul: "Empat sejajar, menang", teks: "Susun empat cup warnamu berurutan. Boleh mendatar, tegak, atau miring.",
       gambar: mini([[5, 0, 2], [5, 1, 1], [4, 1, 2], [5, 2, 2], [4, 2, 1], [5, 3, 2], [4, 3, 1], [3, 3, 1], [5, 4, 2], [4, 4, 1], [3, 4, 2], [2, 4, 1]], [[5, 1], [4, 2], [3, 3], [2, 4]]) },
-    { judul: "Tutup jalan lawan", teks: "Lawan sudah punya tiga sejajar? Taruh cupmu di ujungnya. Kalau nampan penuh tanpa empat sejajar, hasilnya seri.",
+    { judul: "Tutup jalan lawan", teks: "Lawan sudah tiga sejajar? Taruh cupmu di ujungnya.", rinci: ["Kalau nampan penuh tanpa empat sejajar, hasilnya seri."],
       gambar: mini([[5, 1, 1], [5, 2, 2], [5, 3, 2], [5, 4, 2], [4, 2, 1], [4, 3, 1]], [[5, 5]]) }
   ];
 

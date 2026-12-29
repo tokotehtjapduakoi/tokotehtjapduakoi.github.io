@@ -394,13 +394,13 @@
   function tutup(x, y) { return '<rect class="tu-tutup" x="' + x + '" y="' + y + '" width="46" height="66" rx="6"/>'; }
   var gbr = function (isi) { return '<svg viewBox="0 0 320 180" aria-hidden="true">' + isi + "</svg>"; }, panahT = function (x, y) { return '<path class="tu-panah" d="M' + x + " " + y + 'h26m-9-8l9 8-9 8"/>'; };
   var A = I.CONFIG, TUTOR = [
-    { judul: "Ikuti gambarnya", teks: (A.pembuka === "tumpukan" ? "Satu kartu dibuka di meja. " : "") + "Kalau yang keluar hati, semua wajib mengeluarkan hati. Kartumu yang cocok terangkat.",
+    { judul: "Ikuti gambarnya", teks: "Yang keluar hati? Semua wajib mengeluarkan hati.", rinci: (A.pembuka === "tumpukan" ? ["Permainan dibuka dengan satu kartu dari tumpukan."] : []).concat("Kartumu yang cocok terangkat sendiri."),
       gambar: gbr(mini(48, 57, 1, 5) + panahT(108, 90) + mini(152, 41, 1, 8, "tu-naik") + mini(202, 57, 3, 3) + mini(252, 57, 0, 9)) },
-    { judul: "Tidak punya? Nyangkul", teks: "Tekan Cangkul! Kartu diambil dari tumpukan satu per satu sampai dapat gambar yang diminta. Yang terambil semua masuk ke tanganmu.",
+    { judul: "Tidak punya? Nyangkul", teks: "Tekan Cangkul! sampai dapat gambar yang diminta.", rinci: ["Kartu diambil dari tumpukan satu per satu, dan semuanya masuk ke tanganmu."],
       gambar: gbr(tutup(44, 60) + tutup(40, 56) + tutup(36, 52) + '<use href="#ck-pacul" x="60" y="18" width="76" height="76"/>' + panahT(134, 100) + mini(176, 57, 0, 3) + mini(206, 57, 3, 6) + mini(236, 57, 1, 2)) },
-    { judul: "Tertinggi memimpin", teks: "Kartu tertinggi pada gambar itu menang putaran, dan pemiliknya bebas memilih gambar berikutnya. " + (A.asTinggi ? "As paling tinggi, 2 paling rendah." : "Raja paling tinggi, As paling rendah."),
+    { judul: "Tertinggi memimpin", teks: "Kartu tertinggi menang, pemiliknya bebas memilih gambar berikutnya.", rinci: ["Yang dihitung hanya kartu bergambar sama dengan yang diminta.", A.asTinggi ? "As paling tinggi, 2 paling rendah." : "Raja paling tinggi, As paling rendah."],
       gambar: gbr(mini(60, 60, 1, 5) + mini(137, 52, 1, A.asTinggi ? 0 : 12) + mini(214, 60, 1, 10) + '<rect class="tu-pilih" x="131" y="46" width="58" height="78" rx="10"/>') },
-    { judul: "Habis duluan menang", teks: "Yang terakhir memegang kartu kalah. " + (A.habisTumpukan === "ambil" ? "Hati-hati kalau tumpukan sudah habis: yang tidak punya gambarnya memungut kartu di meja." : "Kalau tumpukan sudah habis, yang tidak punya gambarnya dilewati."),
+    { judul: "Habis duluan menang", teks: "Yang terakhir memegang kartu kalah.", rinci: [A.habisTumpukan === "ambil" ? "Kalau tumpukan sudah habis, yang tidak punya gambarnya memungut kartu di meja." : "Kalau tumpukan sudah habis, yang tidak punya gambarnya dilewati."],
       gambar: gbr('<text class="tu-kata" x="84" y="98">Habis!</text>' + mini(176, 48, 2, 3) + mini(200, 54, 3, 7) + mini(224, 60, 0, 11) + '<use href="#ck-pacul" x="254" y="30" width="56" height="56"/>') }
   ];
 

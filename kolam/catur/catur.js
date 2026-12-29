@@ -691,26 +691,46 @@
   }
 
   /* ---------- tutorial (gambar tetap dari kode) ---------- */
-  // potongan papan 8 x 5 petak; bidak = [baris, kolom, warna, jenis]; titik = [baris, kolom] petak tujuan; cincin = [baris, kolom] bidak yang bisa dimakan
-  function mini(bidak, titik, cincin) {
-    var s = "", X = function (c) { return 16 + c * 36; }, Y = function (r) { return r * 36; }, r, c;
-    for (r = 0; r < 5; r++) for (c = 0; c < 8; c++) s += '<rect class="' + ((r + c) & 1 ? "tu-gelap" : "tu-terang") + '" x="' + X(c) + '" y="' + Y(r) + '" width="36" height="36"/>';
-    (titik || []).forEach(function (p) { s += '<circle class="tu-titik" cx="' + (X(p[1]) + 18) + '" cy="' + (Y(p[0]) + 18) + '" r="6"/>'; });
-    bidak.forEach(function (b) { s += '<g class="ct-w' + b[2] + '" transform="translate(' + X(b[1]) + " " + (Y(b[0]) - 1) + ') scale(.9)">' + isiBidak(b[3]) + '</g>'; });
-    (cincin || []).forEach(function (p) { s += '<circle class="tu-cincin" cx="' + (X(p[1]) + 18) + '" cy="' + (Y(p[0]) + 18) + '" r="15"/>'; });
-    return '<svg viewBox="0 0 320 180" aria-hidden="true">' + s + '</svg>';
+  // potongan papan; bidak = [baris, kolom, warna, jenis, geser?]; titik = petak tujuan; cincin = bidak yang bisa dimakan; geser = [baris, kolom] tujuan yang diperagakan
+  function petak(u, kolom, baris, bidak, titik, cincin) {
+    var s = "", r, c, P = function (p, k, j) { return '<circle class="' + k + '" cx="' + (p[1] + .5) * u + '" cy="' + (p[0] + .5) * u + '" r="' + u * j + '"/>'; };
+    for (r = 0; r < baris; r++) for (c = 0; c < kolom; c++) s += '<rect class="' + ((r + c) & 1 ? "tu-gelap" : "tu-terang") + '" x="' + c * u + '" y="' + r * u + '" width="' + u + '" height="' + u + '"/>';
+    (titik || []).forEach(function (p) { s += P(p, "tu-titik", .16); });
+    bidak.forEach(function (b) {
+      var g = b[4], gaya = g ? ' class="tu-jalan" style="--x:' + (g[1] - b[1]) * u + "px;--y:" + (g[0] - b[0]) * u + 'px"' : b[5] ? ' class="' + b[5] + '"' : "";
+      s += '<g transform="translate(' + b[1] * u + " " + b[0] * u + ')"><g' + gaya + '><g class="ct-w' + b[2] + '" transform="scale(' + u / 40 + ')">' + isiBidak(b[3]) + "</g></g></g>"; });
+    (cincin || []).forEach(function (p) { s += P(p, "tu-cincin", .43); });
+    return s;
+  }
+  function kanvas(isi) { return '<svg class="ct-tu" viewBox="0 0 320 240" aria-hidden="true">' + isi + "</svg>"; }
+  // kucing hitam duduk di kanan papan; tangannya berporos di bahu (258,176): menunjuk pion, lalu petak tujuan
+  function kucing() {
+    return '<g transform="translate(258 176)"><g class="tu-tangan"><path d="M8-11H-84C-104-13-107 13-84 11H8Z"/><path class="tu-jari" d="M-98-4h9M-98 4h9"/></g></g><image href="../../assets/adegan/kucing-duduk.svg" x="222" y="112" width="96" height="124"/>';
+  }
+  function jalur(n, dari, arah, jauh) { var h = [], i; arah.forEach(function (d) { for (i = 1; i <= jauh; i++) { var r = dari[0] + d[0] * i, c = dari[1] + d[1] * i; if (r >= 0 && c >= 0 && r < n && c < n) h.push([r, c]); } }); return h; }
+  function enamBidak() {
+    var L = [[1, 0], [-1, 0], [0, 1], [0, -1]], S = [[1, 1], [1, -1], [-1, 1], [-1, -1]], T = [2, 2];
+    return [["Raja", 6, jalur(5, T, L.concat(S), 1)], ["Menteri", 5, jalur(5, T, L.concat(S), 2)], ["Benteng", 4, jalur(5, T, L, 2)],
+      ["Gajah", 3, jalur(5, T, S, 2)], ["Kuda", 2, jalur(5, T, [[1, 2], [1, -2], [-1, 2], [-1, -2], [2, 1], [2, -1], [-2, 1], [-2, -1]], 1)], ["Pion", 1, [[2, 2], [1, 2]]]]
+      .map(function (b, i) {
+        return '<g transform="translate(' + (10 + i % 3 * 105) + " " + (i < 3 ? 4 : 124) + ')"><text class="tu-nama" x="45" y="16">' + b[0] + '</text><g transform="translate(0 22)">' + petak(18, 5, 5, [[b[1] === 1 ? 3 : 2, 2, 1, b[1]]], b[2]) + "</g></g>";
+      }).join("");
   }
   var TUTOR = [
-    { judul: "Kurung Raja lawan", teks: "Putih jalan dulu, lalu bergantian. Ketuk satu bidakmu, lalu ketuk petak bertitik yang mau dituju. Raja jalan satu petak ke arah mana saja. Kamu menang kalau Raja lawan diserang dan tidak bisa lolos.",
-      gambar: mini([[2, 3, 1, 6]], [[1, 2], [1, 3], [1, 4], [2, 2], [2, 4], [3, 2], [3, 3], [3, 4]]) },
-    { judul: "Pion", teks: "Pion maju lurus satu petak, dan dari tempat awalnya boleh dua petak. Pion memakan serong ke depan (bidak yang bercincin). Pion yang sampai di ujung papan naik pangkat, biasanya jadi Menteri.",
-      gambar: mini([[4, 1, 1, 1], [3, 5, 1, 1], [2, 6, 2, 2], [2, 5, 2, 1]], [[3, 1], [2, 1]], [[2, 6]]) },
-    { judul: "Benteng dan Gajah", teks: "Benteng jalan lurus: maju, mundur, atau ke samping. Gajah jalan serong. Keduanya boleh sejauh apa pun selama tidak ada bidak yang menghalangi.",
-      gambar: mini([[2, 1, 1, 4], [2, 5, 1, 3]], [[0, 1], [1, 1], [3, 1], [4, 1], [2, 0], [2, 2], [2, 3], [1, 4], [0, 3], [1, 6], [0, 7], [3, 4], [4, 3], [3, 6], [4, 7]]) },
-    { judul: "Menteri dan Kuda", teks: "Menteri paling kuat: jalan lurus atau serong sejauh apa pun. Kuda jalan seperti huruf L, dua petak lurus lalu satu petak ke samping, dan hanya Kuda yang boleh melompati bidak lain.",
-      gambar: mini([[2, 2, 1, 5], [2, 6, 1, 2]], [[0, 2], [1, 2], [3, 2], [4, 2], [2, 0], [2, 1], [2, 3], [1, 1], [0, 0], [1, 3], [0, 4], [3, 1], [4, 0], [3, 3], [4, 4], [0, 5], [0, 7], [1, 4], [3, 4], [4, 5], [4, 7]]) },
-    { judul: "Skak, skakmat, remis", teks: "Raja yang diserang disebut skak dan harus langsung diselamatkan. Kalau tidak ada jalan keluar, itu skakmat dan permainan selesai. Kalau pemain tidak punya langkah padahal Rajanya tidak diserang, hasilnya remis atau seri. Ada juga rokade: Raja geser dua petak ke arah Benteng, selama keduanya belum pernah bergerak.",
-      gambar: mini([[0, 6, 2, 6], [1, 5, 2, 1], [1, 6, 2, 1], [1, 7, 2, 1], [0, 1, 1, 4], [4, 3, 1, 6]], [[0, 2], [0, 3], [0, 4], [0, 5]], [[0, 6]]) }
+    { judul: "Ketuk bidak, lalu titiknya", teks: "Putih jalan dulu, lalu bergantian.",
+      gambar: kanvas(petak(40, 8, 6, [[4, 3, 1, 1, [2, 3]], [4, 1, 1, 1], [4, 2, 1, 1], [5, 2, 1, 6], [0, 2, 2, 1], [0, 3, 2, 1], [0, 4, 2, 1]], [[3, 3], [2, 3]]) + kucing()) },
+    { judul: "Tiap bidak punya jalan sendiri", teks: "Titik menunjukkan ke mana bidak itu boleh jalan.",
+      gambar: kanvas(enamBidak()),
+      rinci: ["Benteng, Gajah, dan Menteri boleh sejauh apa pun selama jalannya kosong.", "Hanya Kuda yang boleh melompati bidak lain.", "Dari tempat awalnya, Pion boleh maju dua petak.", "Pion yang sampai di ujung papan naik pangkat, biasanya jadi Menteri."] },
+    { judul: "Makan bidak lawan", teks: "Ketuk bidak bercincin untuk memakannya.",
+      gambar: kanvas(petak(40, 8, 6, [[4, 1, 1, 4, [4, 5]], [4, 5, 2, 2, null, "tu-hilang"], [1, 4, 2, 1], [1, 6, 2, 1], [5, 1, 1, 1]], [[4, 0], [3, 1], [2, 1], [1, 1], [0, 1], [4, 2], [4, 3], [4, 4]], [[4, 5]])),
+      rinci: ["Pion maju lurus, tetapi memakan serong ke depan."] },
+    { judul: "Skak: selamatkan Raja", teks: "Raja yang diserang harus langsung diselamatkan.",
+      gambar: kanvas(petak(40, 8, 6, [[0, 3, 2, 4], [4, 3, 1, 6]], [[4, 2], [4, 4], [3, 2], [3, 4], [5, 2], [5, 4]], [[4, 3]]) + '<path class="tu-serang" d="M140 42V138m-9-11 9 13 9-13"/>'),
+      rinci: ["Pindahkan Raja, halangi serangannya, atau makan penyerangnya."] },
+    { judul: "Kurung Raja lawan, menang", teks: "Skakmat: Raja diserang dan tidak bisa lolos.",
+      gambar: kanvas(petak(40, 8, 6, [[0, 6, 2, 6], [1, 5, 2, 1], [1, 6, 2, 1], [1, 7, 2, 1], [0, 1, 1, 4], [5, 4, 1, 6]], [], [[0, 6]]) + '<path class="tu-serang" d="M82 20H214m-11-9 13 9-13 9"/>'),
+      rinci: ["Remis atau seri: tidak punya langkah padahal Raja tidak diserang.", "Rokade: Raja geser dua petak ke arah Benteng, selama keduanya belum pernah bergerak."] }
   ];
 
   /* ---------- peristiwa ---------- */

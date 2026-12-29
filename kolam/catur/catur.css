@@ -346,3 +346,17 @@ body.ct-a-riak .ct-dasar{animation:ct-muncul .7s ease-out .75s backwards}
 .gm-ringan :is(.ct-g1,.ct-g2,.ct-g3,.ct-g4,.ct-g5,.ct-g6) .bd-bayang,.gm-ringan .ct-rebah svg{animation:none}
 .gm-ringan.gm-ringan .ct-skak::after{animation:none}
 @media (prefers-reduced-motion:reduce){.ct-bingkai *,.ct-bingkai *::before,.ct-bingkai *::after,.gm-catur .gm-alat .btn{animation:none!important;transition:none!important}}
+
+/* cara main: gambar 4:3, peragaan diputar tiga kali lalu diam di posisi awal */
+.gm-tutor-gambar:has(.ct-tu){aspect-ratio:4/3}
+.tu-nama{font:600 17px var(--f-display);text-anchor:middle;fill:var(--ink)}
+.tu-serang{fill:none;stroke:#D4322A;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.tu-tangan{transform:rotate(-9deg)}.tu-tangan path{fill:#14110F;stroke:#E8C36A;stroke-width:2;stroke-linejoin:round}.tu-tangan .tu-jari{fill:none;stroke-linecap:round}
+@media (prefers-reduced-motion:no-preference){
+  .tu-jalan{animation:tu-jalan 3.4s ease-in-out .5s 3}
+  .tu-tangan{animation:tu-tangan 3.4s ease-in-out .5s 3}
+  .tu-hilang{animation:tu-hilang 3.4s linear .5s 3}
+}
+@keyframes tu-jalan{0%,46%{transform:none}62%,92%{transform:translate(var(--x),var(--y))}100%{transform:none}}
+@keyframes tu-tangan{0%,22%,100%{transform:rotate(-9deg)}8%{transform:rotate(-9deg) scaleX(.88)}14%{transform:rotate(-9deg) scaleX(1.06)}38%{transform:rotate(33deg) scaleX(1.05)}44%{transform:rotate(33deg) scaleX(1.2)}50%,92%{transform:rotate(33deg) scaleX(1.08)}}
+@keyframes tu-hilang{0%,58%{opacity:1}62%,94%{opacity:0}100%{opacity:1}}

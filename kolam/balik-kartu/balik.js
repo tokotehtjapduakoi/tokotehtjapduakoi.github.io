@@ -218,23 +218,32 @@
   }
 
   /* ---------- tutorial (gambar tetap dari kode) ---------- */
-  // sebaris 5 petak; isi = warna tiap petak (0 kosong), sorot = petak yang ditandai
+  // 3 baris x 5 petak, kejadiannya di baris tengah; isi = warna tiap petak (0 kosong), sorot = petak yang ditandai
   function mini(isi, sorot) {
-    var s = '<rect class="tu-air" x="18" y="58" width="284" height="64" rx="8"/>';
+    var s = '<rect class="tu-air" x="18" y="2" width="284" height="176" rx="8"/>';
     isi.forEach(function (w, c) {
       var x = 24 + c * 56;
-      s += '<rect class="tu-petak' + (c === sorot ? " tu-sorot" : "") + '" x="' + x + '" y="64" width="48" height="52" rx="5"/>';
+      s += '<rect class="tu-petak" x="' + x + '" y="8" width="48" height="52" rx="5"/><rect class="tu-petak" x="' + x + '" y="120" width="48" height="52" rx="5"/><rect class="tu-petak' + (c === sorot ? " tu-sorot" : "") + '" x="' + x + '" y="64" width="48" height="52" rx="5"/>';
       if (w) s += '<g transform="translate(' + (x + 2) + ' 69) scale(1.1)">' + ISI[w] + '</g>';
     });
     return '<svg viewBox="0 0 320 180" aria-hidden="true">' + s + '</svg>';
   }
+  // pojok kanan bawah papan: kartu di sudut dijaga kucing
+  function sudut() {
+    var s = '<rect class="tu-air" x="-10" y="-10" width="204" height="184" rx="8"/>';
+    [2, 1, 2, 1, 2, 2, 2, 1, 1].forEach(function (w, i) {
+      var x = 20 + i % 3 * 56, y = 2 + (i / 3 | 0) * 56;
+      s += '<rect class="tu-petak' + (i === 8 ? " tu-sorot" : "") + '" x="' + x + '" y="' + y + '" width="50" height="50" rx="5"/><g transform="translate(' + (x + 3) + " " + (y + 4) + ') scale(1.1)">' + ISI[w] + "</g>";
+    });
+    return '<svg viewBox="0 0 320 180" aria-hidden="true">' + s + '<image href="../../assets/adegan/kucing-duduk.svg" x="186" y="34" width="132" height="146"/></svg>';
+  }
   var TUTOR = [
-    { judul: "Jepit kartu lawan", teks: "Taruh kartumu supaya kartu lawan terjepit di antara dua kartumu. Boleh mendatar, tegak, atau serong. Petak yang bisa diisi diberi titik.",
+    { judul: "Jepit kartu lawan", teks: "Taruh kartumu di petak bertitik supaya lawan terjepit.", rinci: ["Boleh mendatar, tegak, atau serong.", "Petak yang bisa diisi diberi titik."],
       gambar: mini([1, 2, 2, 0, 0], 3) },
-    { judul: "Yang terjepit dibalik", teks: "Semua kartu yang terjepit berbalik jadi warnamu. Sekali taruh bisa membalik ke beberapa arah.",
+    { judul: "Yang terjepit dibalik", teks: "Kartu yang terjepit berbalik jadi warnamu.", rinci: ["Sekali taruh bisa membalik ke beberapa arah."],
       gambar: mini([1, 1, 1, 1, 0], 3) },
-    { judul: "Kartu terbanyak menang", teks: "Kalau tidak ada langkah, giliran dilewati. Permainan selesai saat papan penuh atau tidak ada yang bisa jalan. Kartu di sudut tidak bisa dibalik lagi, jadi rebut lebih dulu.",
-      gambar: mini([1, 1, 2, 1, 1], -1) }
+    { judul: "Kartu terbanyak menang", teks: "Rebut sudut dulu, kartu di sana tidak bisa dibalik.", rinci: ["Kalau tidak ada langkah, giliran dilewati.", "Permainan selesai saat papan penuh atau tidak ada yang bisa jalan."],
+      gambar: sudut() }
   ];
 
   /* ---------- peristiwa ---------- */

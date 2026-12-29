@@ -293,11 +293,11 @@
   }
   var gambar = function (isi) { return '<svg viewBox="0 0 320 180" aria-hidden="true">' + isi + "</svg>"; };
   var TUTOR = [
-    { judul: "Susun turun, warna berselang", teks: "Di tujuh lajur, kartu disusun turun satu angka dengan warna bergantian: merah di atas hitam, hitam di atas merah. Lajur kosong hanya boleh diisi Raja (K).",
+    { judul: "Susun turun, warna berselang", teks: "Merah di atas hitam, hitam di atas merah.", rinci: ["Di tujuh lajur, angkanya turun satu-satu.", "Lajur kosong hanya boleh diisi Raja (K)."],
       gambar: gambar(mini(40, 22, -1) + mini(40, 32, 8 + 26) + mini(40, 56, 7 + 13) + mini(40, 80, 6) + mini(135, 22, null) + mini(230, 22, 12 + 39) + '<path class="tu-panah" d="M224 57h-30m10-9l-10 9 10 9"/>') },
-    { judul: "Naikkan dari As sampai Raja", teks: "Empat tempat di kanan atas diisi per lambang, mulai dari As (A), lalu 2, 3, terus sampai Raja (K). Semua kartu naik, kamu menang.",
+    { judul: "Naikkan dari As sampai Raja", teks: "Semua kartu naik ke kanan atas, kamu menang.", rinci: ["Empat tempat itu diisi per lambang: As (A), 2, 3, terus sampai Raja (K)."],
       gambar: gambar(mini(30, 55, 0) + mini(98, 55, 14) + mini(166, 55, null) + mini(234, 55, null) + '<use class="tu-samar" href="#sl-j2" x="179" y="78" width="24" height="24"/><use class="tu-samar" href="#sl-j3" x="247" y="78" width="24" height="24"/>') },
-    { judul: "Ketuk saja, kartu pindah sendiri", teks: "Ketuk kartu, ia meluncur ke tempat yang pas. Kalau ada dua lajur yang cocok, keduanya menyala dan kamu pilih satu. Tidak ada langkah? Ketuk tumpukan di kiri atas untuk membuka kartu baru.",
+    { judul: "Ketuk saja, kartu pindah sendiri", teks: "Ketuk kartu, ia meluncur ke tempat yang pas.", rinci: ["Kalau ada dua lajur yang cocok, keduanya menyala dan kamu pilih satu.", "Tidak ada langkah? Ketuk tumpukan di kiri atas untuk membuka kartu baru."],
       gambar: gambar(mini(60, 55, -1) + mini(64, 51, -1) + mini(135, 55, 10 + 13) + '<path class="tu-panah" d="M196 90h40m-10-9l10 9-10 9"/>' + mini(245, 55, 11)) }
   ];
 

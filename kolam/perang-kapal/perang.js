@@ -626,11 +626,11 @@
     return '<svg viewBox="0 0 320 180" aria-hidden="true">' + s + (tambahan || "") + '</svg>';
   }
   var TUTOR = [
-    { judul: "Sembunyikan kapalmu", teks: "Tekan Acak supaya langsung jadi, atau pilih kapal lalu ketuk petaknya. Putar mengubah arahnya. Kapal boleh bersebelahan, tapi tidak boleh saling menumpuk.", gambar: mini([[1, 0, 0], [2, 2, 2], [4, 6, 1, 1]]) },
-    { judul: "Bidik, lalu tembak", teks: "Kapal lawan tidak kelihatan. Ketuk satu petak untuk membidik, lalu tekan Tembak. Sesudah itu gantian lawan yang menembak, kena ataupun tidak.",
+    { judul: "Sembunyikan kapalmu", teks: "Tekan Acak, atau pilih kapal lalu ketuk petaknya.", rinci: ["Putar mengubah arahnya.", "Kapal boleh bersebelahan, tapi tidak boleh saling menumpuk."], gambar: mini([[1, 0, 0], [2, 2, 2], [4, 6, 1, 1]]) },
+    { judul: "Bidik, lalu tembak", teks: "Ketuk satu petak, lalu tekan Tembak.", rinci: ["Kapal lawan tidak kelihatan.", "Sesudah itu gantian lawan yang menembak, kena ataupun tidak."],
       gambar: mini([], [[1, 1, 1], [5, 0, 1]], '<circle class="tu-bidik" cx="179" cy="109" r="15"/><path class="tu-bidik" d="M179 84v50M154 109h50"/>') },
-    { judul: "Baca tandanya", teks: "Lingkaran berarti meleset. Letupan berarti ada kapal di situ, jadi coba petak sebelahnya. Tanda silang berarti seluruh kapal itu sudah karam.", gambar: mini([[3, 4, 2]], [[1, 0, 1], [2, 1, 2], [3, 1, 2], [4, 2, 3], [5, 2, 3], [6, 2, 3]]) },
-    { judul: "Karamkan semuanya", teks: "Yang lebih dulu mengaramkan semua kapal lawan, dia menang. Papan kecil di bawah menunjukkan tembakan lawan ke perairanmu.", gambar: mini([[1, 0, 0], [2, 4, 1], [4, 1, 3]], [[0, 0, 3], [1, 0, 3], [2, 0, 3], [3, 0, 3], [4, 1, 3], [5, 1, 3], [6, 1, 3], [1, 3, 3], [2, 3, 3]]) }
+    { judul: "Baca tandanya", teks: "Lingkaran meleset, letupan kena, silang karam.", rinci: ["Kalau kena, coba petak sebelahnya.", "Tanda silang berarti seluruh kapal itu sudah karam."], gambar: mini([[3, 4, 2]], [[1, 0, 1], [2, 1, 2], [3, 1, 2], [4, 2, 3], [5, 2, 3], [6, 2, 3]]) },
+    { judul: "Karamkan semuanya", teks: "Yang duluan mengaramkan semua kapal lawan, menang.", rinci: ["Papan kecil di bawah menunjukkan tembakan lawan ke perairanmu."], gambar: mini([[1, 0, 0], [2, 4, 1], [4, 1, 3]], [[0, 0, 3], [1, 0, 3], [2, 0, 3], [3, 0, 3], [4, 1, 3], [5, 1, 3], [6, 1, 3], [1, 3, 3], [2, 3, 3]]) }
   ];
 
   /* ---------- peristiwa ---------- */
