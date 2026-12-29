@@ -1,0 +1,13 @@
+/* Pengumuman pemilik dan layar game yang sedang ditutup (assets/isi.js) */
+.isi-pita{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;margin:0;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));background:#C9A24B;color:#1B1510;font:500 16px/1.4 "Atkinson Hyperlegible Next",system-ui,sans-serif;text-align:left;position:relative;z-index:5}
+.isi-pita img{flex:none;width:52px;height:52px;object-fit:contain}
+.isi-pita b{display:block;font:600 19px/1.2 Oswald,sans-serif;overflow-wrap:anywhere}
+.isi-pita p{margin:2px 0 0;font:inherit;color:inherit;overflow-wrap:anywhere}
+.isi-libur{background:#0F4A33;color:#F6EFDF}
+.isi-gangguan{background:#6E1C26;color:#FFF6E0}
+.isi-tutup{position:fixed;inset:0;z-index:2147483000;display:grid;justify-items:center;align-content:center;gap:12px;padding:24px;background:#0F1F18;color:#F6EFDF;text-align:center;font:500 17px/1.5 "Atkinson Hyperlegible Next",system-ui,sans-serif;overflow:auto}
+.isi-tutup img{width:min(312px,80vw);height:auto}
+.isi-tutup h1{margin:0;font:600 28px/1.15 Oswald,sans-serif;color:#F6EFDF;text-wrap:balance}
+.isi-tutup p{margin:0;max-width:32ch;color:inherit;overflow-wrap:anywhere}
+.isi-tombol{display:inline-grid;place-items:center;min-height:48px;padding:0 24px;margin-top:6px;border-radius:12px;background:#C9A24B;color:#1B1510;font:600 17px/1 Oswald,sans-serif;text-decoration:none}
+.isi-tombol:focus-visible{outline:3px solid #F6EFDF;outline-offset:3px}

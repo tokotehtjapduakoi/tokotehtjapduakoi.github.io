@@ -462,3 +462,22 @@ test("atur bahan: riwayat datang terlambat, isian Batas menipis yang sedang dike
   assert.equal(await page.locator("#ed-min").inputValue(), "1234");
   assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), "ed-min");
 }));
+
+test("pemilik mandiri: ganti nama bahan dan matikan laporan bahan buka", () => lingkungan(async ({ server, browser, sql }) => {
+  const { page, buka } = await bukaHalaman(browser, server);
+  await buka();
+  await masuk(page, "pemilik@uji.id");
+  await tab(page, "Stok").click();
+  await page.getByRole("button", { name: "Atur SKM Tiga Sapi" }).click();
+  await page.getByText("Riwayat gerak").waitFor();
+  await page.locator("#ed-nama").fill("SKM Tiga Sapi 490 g");
+  await page.locator("#ed-simpan").click();
+  await page.getByRole("button", { name: "Atur SKM Tiga Sapi 490 g" }).waitFor();
+  await page.getByRole("group", { name: "Bagian stok" }).getByRole("button", { name: "Hitung", exact: true }).click();
+  const s = page.getByLabel("Wajib laporan bahan saat buka");
+  assert.equal(await s.isChecked(), true);
+  await s.click();
+  await page.getByText("Kru langsung bisa jualan.").waitFor();
+  assert.equal(await s.isChecked(), false);
+  assert.equal((await sql.query("select laporan_buka from pos_settings")).rows[0].laporan_buka, false);
+}));

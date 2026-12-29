@@ -18,7 +18,7 @@
   var dalamApp = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|BytedanceWebview|Line\//i.test(ua);
   var promptAsli = null;
 
-  var CSS = "position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:9999;max-width:520px;margin:0 auto;" +
+  var CSS = "box-sizing:border-box;width:calc(100% - 32px);max-width:488px;margin:0 auto calc(max(104px,var(--ch-ruang,0px)) + env(safe-area-inset-bottom,0px));" +
     "display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 12px;background:#F6EFDF;color:#1F2A25;border:3px solid #1F2A25;" +
     "border-radius:16px;box-shadow:4px 4px 0 #1F2A25;font:500 14px/1.35 Inter,system-ui,sans-serif";
   var BTN = "min-height:44px;padding:8px 14px;border:2.5px solid #1F2A25;border-radius:12px;font:700 14px Inter,system-ui,sans-serif;cursor:pointer";
@@ -38,7 +38,10 @@
     el.style.cssText = CSS;
     el.innerHTML = ikon() + '<div style="flex:1 1 140px;min-width:0">' + isi + "</div>" + (tombol || "") +
       '<button type="button" data-nanti aria-label="Tutup" style="' + BTN + ';background:transparent;color:#1F2A25;border-color:transparent;padding:8px;font-size:20px;line-height:1;margin-left:auto">&times;</button>';
-    document.body.appendChild(el);
+    // Di bawah isi halaman, bukan melayang: judul dan tombol utama tidak pernah tertutup, dan layar tidak bergeser saat ajakan muncul.
+    var app = document.getElementById("app"), gaya = document.createElement("style");
+    gaya.textContent = "body:has(#pasang-app) #app{padding-bottom:18px!important}"; document.head.appendChild(gaya);
+    if (app) app.after(el); else document.body.appendChild(el);
     el.querySelector("[data-nanti]").onclick = function () { tutup(el, true); };
     var p = el.querySelector("[data-pasang]");
     if (p) p.onclick = function () {

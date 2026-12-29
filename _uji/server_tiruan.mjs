@@ -269,6 +269,10 @@ function bagianBerkas(body, tipeHeader) {
 async function storage(req, res, url) {
   const rute = decodeURIComponent(url.pathname.slice("/storage/v1/object/".length));
   const klaim = klaimDari(req);
+  if (rute.startsWith("public/") && req.method === "GET") { // bucket publik: siapa pun boleh membaca
+    const { rows: [k] } = await pool.query("select public from storage.buckets where id = $1", [rute.split("/")[1]]), f = berkas.get(rute.slice(7));
+    return k && k.public && f ? kirim(res, 200, f.bytes, f.tipe) : kirim(res, 400, { message: "Object not found" });
+  }
   if (rute.startsWith("sign/")) {
     const [bucket, ...p] = rute.slice(5).split("/");
     const nama = p.join("/");

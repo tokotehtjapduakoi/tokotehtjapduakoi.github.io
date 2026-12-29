@@ -1,5 +1,5 @@
 -- Membatalkan kasir/perpanjang-shift.sql: laporan kembali per tanggal kalender, izin perpanjangan tidak berlaku lagi.
--- Jalankan kolam/batal-kontrol-uang.sql dulu bila kontrol uang terpasang (memakai pos__hari).
+-- Jalankan kasir/batal-menu-mandiri.sql dan kolam/batal-kontrol-uang.sql dulu bila terpasang (memakai pos__hari).
 -- Tabel pos_perpanjang sengaja dibiarkan (bukti izin lembur); hapus sendiri bila memang tidak diperlukan.
 -- Lembur yang sudah dibayar lewat izin tidak ikut tersimpan di pos_overtime: selesaikan gaji periode berjalan dulu.
 do $tambal$

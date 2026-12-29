@@ -89,6 +89,7 @@ test("harga berubah jauh ditanya dulu, baru tersimpan setelah Ya", () => lingkun
   const { context, page } = await pemilikMasuk(browser, server);
   await tab(page, "Atur").click();
   await page.locator('[data-seksi="menu"]').click();
+  await page.locator('[data-nama-menu="Teh Tarik"]').click();
   const isi = page.getByLabel("Harga Teh Tarik 14 oz", { exact: true }), simpan = page.getByRole("button", { name: "Simpan harga Teh Tarik 14 oz" });
   const harga = async () => (await sql.query("select v.price from pos_variants v join pos_items i on i.id = v.item_id where i.name = 'Teh Tarik' and v.name = '14 oz'")).rows[0].price;
   await isi.fill("1500");
@@ -115,9 +116,11 @@ test("Atur > Menu: kotak cari menyaring kartu dan tetap setelah harga disimpan",
   const cari = page.getByLabel("Cari menu untuk diubah"), milo = page.locator('[data-nama-menu="Milo Tarik"]'), harga = page.getByLabel("Harga Teh Tarik 14 oz", { exact: true });
   await cari.fill("teh tarik");
   await milo.waitFor({ state: "hidden" });
+  await page.locator('[data-nama-menu="Teh Tarik"]').click();
   await harga.fill("16000");
   await page.getByRole("button", { name: "Simpan harga Teh Tarik 14 oz" }).click();
   await tungguHalaman(page, () => document.querySelector("#toast").textContent === "Harga tersimpan.");
+  await page.locator("#atur-balik").click();
   assert.equal(await cari.inputValue(), "teh tarik");
   assert.equal(await milo.isVisible(), false);
   await cari.fill("zzz");
@@ -131,20 +134,28 @@ test("ubah harga tercatat", () => lingkungan(async ({ server, browser, sql }) =>
   const { context, page } = await pemilikMasuk(browser, server);
   await tab(page, "Atur").click();
   await page.locator('[data-seksi="menu"]').click();
+  await page.locator('[data-nama-menu="Teh Tarik"]').click();
   await page.getByLabel("Harga Teh Tarik 14 oz", { exact: true }).fill("16.000");
   await page.getByRole("button", { name: "Simpan harga Teh Tarik 14 oz" }).click();
   await tungguHalaman(page, () => document.querySelector("#toast").textContent === "Harga tersimpan.");
   const a = await sql.query("select old->>'price' as lama, new->>'price' as baru from pos_audit where tbl = 'pos_variants' and action = 'ubah'");
   assert.deepEqual(a.rows, [{ lama: "15000", baru: "16000" }]);
   assert.equal(await page.getByLabel("Harga Teh Tarik 14 oz", { exact: true }).inputValue(), "16000");
-  // nonaktifkan menu: tetap terlihat di Atur sebagai Nonaktif
-  await page.locator(".card", { hasText: "Milo Tarik" }).getByRole("button", { name: "Nonaktifkan" }).first().click();
-  await page.locator(".card", { hasText: "Milo Tarik" }).locator(".lencana", { hasText: "Nonaktif" }).first().waitFor();
+  // sembunyikan menu: tetap terlihat di Atur
+  await page.locator("#atur-balik").click();
+  await page.locator('[data-nama-menu="Milo Tarik"]').click();
+  await page.getByRole("switch", { name: "Tampilkan Milo Tarik" }).click();
+  await page.locator('[role="switch"][aria-label="Tampilkan Milo Tarik"][aria-checked="false"]').waitFor();
   assert.deepEqual((await sql.query("select active from pos_items where name = 'Milo Tarik'")).rows, [{ active: false }]);
+  await page.locator("#atur-balik").click();
+  await page.locator('[data-nama-menu="Milo Tarik"]', { hasText: "Disembunyikan" }).waitFor();
   // menu, metode, diskon baru
-  await page.getByLabel("Nama menu").fill("Es Teh");
   await page.getByRole("button", { name: "Tambah menu" }).click();
-  await page.locator(".card", { hasText: "Es Teh" }).first().waitFor();
+  await page.getByLabel("Nama menu").fill("Es Teh");
+  await page.locator("#im-kat").selectOption("Minuman");
+  await page.locator("#bh-0").fill("8000");
+  await page.locator("#im-tambah").click();
+  await page.locator('[data-nama-menu="Es Teh"]').waitFor();
   const pindah = async (n) => { await page.locator("#atur-balik").click(); await page.locator(`[data-seksi="${n}"]`).click(); };
   await pindah("metode");
   await page.getByLabel("Nama", { exact: true }).fill("Dana");
@@ -233,6 +244,7 @@ test("pemilik tanpa 2 langkah: layar verifikasi, daftar TOTP, lalu terbuka", () 
   await kirim.click();
   await page.getByRole("heading", { name: "Mau mengatur apa?" }).waitFor();
   await page.locator('[data-seksi="menu"]').click();
+  await page.locator('[data-nama-menu="Teh Tarik"]').click();
   await page.getByLabel("Harga Teh Tarik 14 oz", { exact: true }).waitFor();
   await context.close();
 }));

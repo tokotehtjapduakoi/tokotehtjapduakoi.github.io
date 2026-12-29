@@ -249,6 +249,8 @@ def test_nota_terkunci(db, toko):
                      "pos_cabang_saya", "pos_cabang_publik", "pos_cabang_list", "pos_cabang_save", "pos_device_cabang_set", "pos_staff_cabang_set", "pos_cabang_boleh", "pos_cetak_ulang_catat", "pos_cetak_ulang_laporan",
                      # antrean TV + pesanan online: baca saja, setelan hanya pemilik 2 langkah; dicek di test_antrean_tv.mjs, test_antrean_online.mjs
                      "pos_antrean_tv", "pos_preorder_antrean", "pos_antrean_online_set",
+                     # menu mandiri: khusus pemilik 2 langkah, kecuali habis (kru); dicek di test_menu_mandiri.mjs
+                     "pos_sakelar", "pos_sakelar_set", "pos_online_tutup_set", "pos_habis_kini", "pos_habis_set", "pos_menu_tambah", "pos_menu_ukuran", "pos_menu_urut", "pos_menu_riwayat", "pos_menu_kembalikan",
                      "pos_pesan_online"}  # nota online: baca saja, butuh kode klaim acak
 
 

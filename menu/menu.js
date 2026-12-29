@@ -41,9 +41,12 @@ async function adaGambar(u){for(let coba=0;coba<2;coba++){
 // Pesannya harus benar juga saat karavan buka tapi shift Kasir belum dibuka. Gagal dicek / SQL belum dipasang = anggap buka, server tetap menjaga.
 let TUTUP=null;
 const tglLibur=d=>/^\d{4}-\d\d-\d\d$/.test(d||"")?new Date(d+"T12:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long"}):"";
+// "Buka lagi pukul 19.30" hanya untuk hari yang sama; besok dan seterusnya mengikuti jam buka, jadi tidak dijanjikan.
+const jamLagi=t=>{const d=new Date(t||NaN),f=x=>x.toLocaleDateString("id-ID",{timeZone:"Asia/Makassar"});return isNaN(d)||f(d)!==f(new Date())?"":"pukul "+d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Makassar"})};
 function tampilTutup(){const t=$("tutup-online"),libur=TUTUP&&TUTUP.sebab==="libur"&&tglLibur(TUTUP.libur_sampai);t.hidden=!TUTUP&&QRIS!==null;if(t.hidden)return;
+  const lagi=TUTUP&&TUTUP.sebab==="ditutup"&&jamLagi(TUTUP.buka_lagi);
   t.innerHTML=TUTUP?vSuasana(libur?`Kami libur sampai ${libur}`:TUTUP.sebab==="terakhir"?"Pesan online hari ini sudah ditutup":"Pesan online sedang tutup",
-      (libur?"Menunya tetap bisa kamu lihat.":"Karavannya buka? Pesan di kasir ya.")+(L.length?" Pilihanmu tetap tersimpan.":""))
+      (libur?"Menunya tetap bisa kamu lihat.":(TUTUP.pesan?esc(TUTUP.pesan)+(/[.!?…]$/.test(TUTUP.pesan)?"":".")+"<br>":"")+(lagi?`Buka lagi ${lagi}. Mau sekarang? Pesan di kasir ya.`:"Karavannya buka? Pesan di kasir ya."))+(L.length?" Pilihanmu tetap tersimpan.":""))
     :QRIS_GAGAL?vSuasana("Gambar QRIS belum muncul","Muat ulang, atau pesan di kasir.",'<div class="aksi"><button type="button" id="ulang-qris">Muat ulang</button></div>')
     :vSuasana("Pesan di kasir dulu ya","Pesan online belum tersedia.");
   if($("ulang-qris"))$("ulang-qris").onclick=()=>location.reload()}
@@ -104,10 +107,14 @@ const ketDb=i=>i.description?`<small class="ket">${esc(i.description)}</small>`:
 const BASE=/^teh tarik tjap dua koi$/i,RASA=/^(\S+) teh tarik$/i;
 // Gambar cup per rasa, sama dengan halaman /nota (assets/nota/*.webp). Hanya hiasan.
 const CUP=[[/milo/i,"milo-teh-tarik"],[/matcha/i,"matcha-teh-tarik"],[/houjicha|hojicha/i,"houjicha-teh-tarik"],[/teh tarik/i,"teh-tarik"]];
-const cup=n=>{const c=CUP.find(x=>x[0].test(n||""));return c?`<img class="cup" src="../assets/nota/${c[1]}.webp" width="400" height="587" alt="" loading="lazy" decoding="async">`:""};
+// Foto dari pemilik (Kasir, Atur, Menu) menggantikan gambar cup; foto yang gagal dimuat kembali ke gambar cup.
+const gagalFoto=new Set(),adaFoto=i=>/^[0-9a-f]{32}\.jpg$/.test(i.foto||"")&&!gagalFoto.has(i.foto);
+el.addEventListener("error",e=>{const f=e.target.dataset&&e.target.dataset.foto;if(f){gagalFoto.add(f);segar()}},true);
+const cup=i=>{if(adaFoto(i))return `<img class="cup foto" data-foto="${i.foto}" src="${C.supabaseUrl}/storage/v1/object/public/menu-foto/${i.foto}" width="400" height="400" alt="" loading="lazy" decoding="async">`;
+  const c=CUP.find(x=>x[0].test(i.name||""));return c?`<img class="cup" src="../assets/nota/${c[1]}.webp" width="400" height="587" alt="" loading="lazy" decoding="async">`:""};
 const labelRasa=n=>BASE.test(n.trim())?"Original":"+ "+n.trim().match(RASA)[1].toLowerCase().replace(/^./,c=>c.toUpperCase());
-function vGrup(g){return `<div class="item grup"><b>Teh Tarik Tjap Dua Koi</b><small class="ket">Teh susu kental ala kopitiam, dikocok berbusa</small>
-  ${g.map(i=>`<div class="rasa">${cup(i.name)}<div class="isi"><h3>${esc(labelRasa(i.name))}</h3>${BASE.test(i.name.trim())?"":ketDb(i)}${vIsi(i)}</div></div>`).join("")}</div>`}
+function vGrup(g){const d=g.find(i=>BASE.test(i.name.trim()));return `<div class="item grup"><b>Teh Tarik Tjap Dua Koi</b><small class="ket">${esc(d&&d.description||"Teh susu kental ala kopitiam, dikocok berbusa")}</small>
+  ${g.map(i=>`<div class="rasa">${cup(i)}<div class="isi"><h3>${esc(labelRasa(i.name))}</h3>${BASE.test(i.name.trim())?"":ketDb(i)}${vIsi(i)}</div></div>`).join("")}</div>`}
 // Booth: varian dikelompokkan per produk dengan gambar contoh; Jendela Tangan jadi satu tombol tambahan per produk. Nama di DB/nota tidak berubah.
 // Varian yang belum dikenal tetap tampil di bawah kelompoknya, jadi varian baru dari Kasir tidak pernah hilang atau merusak kelompok.
 const BOOTH=[[/^struk kenangan (58|80) ?mm\b/i,"Struk Kenangan","Dicetak di kertas struk.","kenangan"],
@@ -120,7 +127,7 @@ const ukBooth=v=>{const n=v.name.replace(JENDELA,"").trim(),[a,b]=/58 ?mm$/i.tes
 const jenisBooth=v=>BOOTH.findIndex(b=>b[0].test(v.name.trim()));
 const pakaiJendela=new Set();
 function vBooth(i){const lain=i.variants.filter(v=>jenisBooth(v)<0&&!CETAK_LAGI.test(v.name.trim()));
-  return `<div class="item grup booth"><b>${esc(i.name)}</b><small class="ket">Foto bareng, hasilnya langsung dicetak.</small>${vTanya("iPadBooth",`${i.variants.some(v=>JENDELA.test(v.name))?"<b>Jendela Tangan:</b> bikin bingkai pakai tanganmu, lalu foto lagi di dalamnya.<br>":""}<b>Mau cetak lagi?</b> Pilih di layar booth sesudah foto.`)}
+  return `<div class="item grup booth"><b>${esc(i.name)}</b><small class="ket">${esc(i.description||"Foto bareng, hasilnya langsung dicetak.")}</small>${vTanya("iPadBooth",`${i.variants.some(v=>JENDELA.test(v.name))?"<b>Jendela Tangan:</b> bikin bingkai pakai tanganmu, lalu foto lagi di dalamnya.<br>":""}<b>Mau cetak lagi?</b> Pilih di layar booth sesudah foto.`)}
   ${BOOTH.map((b,n)=>{const v=i.variants.filter(x=>jenisBooth(x)===n);if(!v.length)return "";
     const jt=v.filter(x=>JENDELA.test(x.name)),polos=v.filter(x=>!jt.includes(x)),nyala=jt.length>0&&(pakaiJendela.has(n)||!polos.length);
     const dasar=jt.length&&polos.find(x=>x.name.trim().toLowerCase()===jt[0].name.replace(JENDELA,"").trim().toLowerCase()),beda=dasar?jt[0].price-dasar.price:0;
@@ -132,7 +139,7 @@ function vMenu(items){const kats=[...new Set(items.map(i=>i.category||"Menu"))];
     const g=isi.filter(i=>BASE.test(i.name.trim())||RASA.test(i.name.trim())).sort((a,b)=>BASE.test(b.name.trim())-BASE.test(a.name.trim()));
     const pakaiGrup=g.length>1&&g.some(i=>BASE.test(i.name.trim()));
     return `<h2><span>${esc(k)}</span></h2><div class="kat">`+(pakaiGrup?vGrup(g):"")
-      +isi.filter(i=>!pakaiGrup||!g.includes(i)).map(i=>(i.variants||[]).some(v=>jenisBooth(v)>=0)?vBooth(i):`<div class="item"><b>${esc(i.name)}</b>${ketDb(i)}${vIsi(i)}</div>`).join("")+`</div>`}).join("")}
+      +isi.filter(i=>!pakaiGrup||!g.includes(i)).map(i=>(i.variants||[]).some(v=>jenisBooth(v)>=0)?vBooth(i):adaFoto(i)?`<div class="item grup"><div class="rasa polos">${cup(i)}<div class="isi"><h3>${esc(i.name)}</h3>${ketDb(i)}${vIsi(i)}</div></div></div>`:`<div class="item"><b>${esc(i.name)}</b>${ketDb(i)}${vIsi(i)}</div>`).join("")+`</div>`}).join("")}
 const habisSemua=()=>bisaPesan()&&ITEMS.length>0&&ITEMS.every(i=>(i.variants||[]).every(v=>v.sold_out));
 // Jarak bawah halaman = tinggi bilah pesanan yang sebenarnya; bilah hilang = jarak biasa (bilah mengecil dulu saat keranjang kosong, jadi pengamat ini ikut terpanggil saat mulai menutup)
 if(window.ResizeObserver)new ResizeObserver(()=>document.querySelector("main").style.setProperty("--bilah",(bar.hidden||bar._gTutup?0:bar.offsetHeight)+"px")).observe(bar,{box:"border-box"});

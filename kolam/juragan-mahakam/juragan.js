@@ -55,7 +55,8 @@
   var jeda = function (ms) { return tunggu(ms * laju()); };
 
   /* ---------- simpan ---------- */
-  function atur() { var a = R.muat(K_ATUR) || {}; return { lawan: [1, 2, 3].indexOf(a.lawan) >= 0 ? a.lawan : 2, maks: a.maks === 10 ? 10 : 6, cepat: a.cepat === 1 ? 1 : 0, versi: a.versi === "klasik" ? "klasik" : "cepat" }; }
+  // Belum pernah memilih versi = Klasik, kecuali permainan Cepat masih tersimpan: tombol Lanjutkan harus langsung terlihat.
+  function atur() { var a = R.muat(K_ATUR) || {}; return { lawan: [1, 2, 3].indexOf(a.lawan) >= 0 ? a.lawan : 2, maks: a.maks === 10 ? 10 : 6, cepat: a.cepat === 1 ? 1 : 0, versi: a.versi === "cepat" || (a.versi !== "klasik" && R.muat(K_SIMPAN)) ? "cepat" : "klasik" }; }
   function ubahAtur(k, v) { var a = atur(); a[k] = v; R.simpan(K_ATUR, a); }
   function simpan() { if (G && !G.jauh && !G.s.tamat) { var d = I.keSimpanan(G.s); d.level = G.level; R.simpan(K_SIMPAN, d); } }
   function muatSimpan() {
@@ -69,8 +70,8 @@
   function lobi() {
     view = "lobi"; sesi++; sibuk = false; tutupRuang(); G = T = null; tutupKabar = null; tandaiGiliran(false);
     var d = muatSimpan(), rek = R.muat(K_REKOR) || {}, a = atur(), lanjut = "";
-    // dua versi: Cepat (berkas ini, bawaan) dan Klasik 40 petak (klasik.js). Lobi Klasik digambar di sini, isinya dari klasik.js.
-    var pilihVersi = !KL ? "" : '<div class="gm-alat jm-pil jm-dua" role="group" aria-label="Versi permainan">' + [["cepat", "Cepat<small>24 petak, sekitar 10 menit</small>"], ["klasik", "Klasik<small>40 petak, beli lapak dan tarik sewa</small>"]].map(function (x) { return '<button type="button" class="btn ghost sm" data-aksi="versi" data-v="' + x[0] + '" aria-pressed="' + (x[0] === a.versi) + '">' + x[1] + "</button>"; }).join("") + "</div>";
+    // dua versi: Klasik 40 petak (klasik.js, bawaan) dan Cepat (berkas ini). Lobi Klasik digambar di sini, isinya dari klasik.js.
+    var pilihVersi = !KL ? "" : '<div class="gm-alat jm-pil jm-dua jm-versi" role="group" aria-label="Versi permainan">' + [["klasik", "Klasik<small>40 petak, beli lapak dan tarik sewa</small>"], ["cepat", "Cepat<small>24 petak, sekitar 10 menit</small>"]].map(function (x) { return '<button type="button" class="btn ghost sm" data-aksi="versi" data-v="' + x[0] + '" aria-pressed="' + (x[0] === a.versi) + '"><img src="papan-' + x[0] + '.webp" alt="" width="320" height="360">' + x[1] + "</button>"; }).join("") + "</div>";
     if (KL && a.versi === "klasik") { app.innerHTML = R.kepala(JUDUL) + '<section class="gm-lobi">' + pilihVersi + KL.lobi() + "</section>"; return; }
     if (d) lanjut = '<div class="gm-pilih"><button type="button" class="btn gold" data-aksi="lanjut"><b>Lanjutkan</b><span>' + (d.level ? LEVEL[d.level] + ", lawan " + (d.s.n - 1) : d.s.n + " orang bergantian") + " · putaran " + d.s.putaran + " dari " + d.s.maks + "</span></button></div>";
     var rt = RM && RM.terakhir(ID); // kode dari catatan ruang: 5 huruf atau angka, sudah dirapikan
@@ -146,6 +147,7 @@
   // Memasang papan yang berlaku ke layar main. Berkas papan 2D belum sampai = sungai dulu, berganti sendiri begitu sampai.
   function tataPapan(awal) {
     var mau = papanPilihan(); if (berkas2D(mau) && !window.JuraganPapan2D) { muatPapan2D(); mau = "kotak"; }
+    if (mau === "kotak" && !window.JuraganPapanKotak) mau = "sungai";
     P2 = mau === "kotak" ? window.JuraganPapanKotak : window.JuraganPapan2D || null; papan = mau; if (mau === "kotak") P2.ukur(elPapan.clientWidth);
     elPapan.style.aspectRatio = mau === "kotak" ? "400 / " + P2.tinggi().toFixed(2) : ""; sidikDua = ""; elDua.textContent = ""; elDua.dataset.awal = awal ? "1" : "";
     PAPAN.forEach(function (a) { elPapan.classList.toggle("jm-2d-" + a.id, a.id === papan && dua()); }); elPapan.classList.toggle("jm-2d", dua());
