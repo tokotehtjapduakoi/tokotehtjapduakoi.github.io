@@ -3,8 +3,8 @@
 import { EMAIL, type Db, type Surat } from "../kirim-kenangan/inti.ts";
 type Hal = { n: number; rp: number; biasa: number | null; tanda: boolean; per: { nama: string; n: number }[] };
 export type Isi = { omzet: number; notas: number; lalu: number; bayar: { name: string; count: number; total: number }[]; laris: { item: string; variant: string; qty: number }[];
-  kontrol: { tanda: number; batal: Hal; laci: Hal; ulang: Hal; gratis: Hal; diskon: Hal }; tutup: { at: string; oleh: string } | null; belanja: { nama: string; hari: number | null; beli: number; kemasan: string }[] };
-export type Baris = { id: string; email: string; jenis: "tutup" | "harian" | "bulanan"; tanggal: string; isi: Isi };
+  kode?: string; kontrol: null | { tanda: number; batal: Hal; laci: Hal; ulang: Hal; gratis: Hal; diskon: Hal }; tutup: { at: string; oleh: string } | null; belanja: { nama: string; hari: number | null; beli: number; kemasan: string }[] };
+export type Baris = { id: string; email: string; jenis: "tutup" | "harian" | "bulanan" | "kode"; tanggal: string; isi: Isi };
 export type Deps = { env: (k: string) => string; db: () => Db; kirim: (m: Surat) => Promise<void>; log?: (s: string) => void };
 const NAMA = "Toko Teh Tjap Dua Koi", BUKA = "https://koi.dkandco.id/kolam/admin/#beranda", G = "https://koi.dkandco.id/assets/email/";
 const polos = (s: unknown) => String(s ?? "").replace(/[\p{C}]/gu, "").replace(/\s+/g, " ").trim().slice(0, 60);
@@ -16,6 +16,7 @@ const siapa = (h: Hal) => h.per.slice(0, 3).map((p) => `${polos(p.nama) || "tanp
 
 /** Yang di luar kebiasaan saja: [judul, keterangan, nilai]. */
 export function perluDicek(k: Isi["kontrol"]): [string, string, string][] {
+  if (!k) return [];
   const L: [string, string, string][] = [];
   if (k.batal.tanda) L.push(["Nota dibatalkan", `${siapa(k.batal)} · ${rp(k.batal.rp)}`, `${k.batal.n} nota`]);
   if (k.laci.tanda) L.push(["Laci kurang", siapa(k.laci), rp(k.laci.rp)]);
@@ -26,10 +27,14 @@ export function perluDicek(k: Isi["kontrol"]): [string, string, string][] {
 }
 
 export function surat(b: Baris): { subjek: string; text: string; html: string } {
+  if (b.jenis === "kode") { // surat bukti alamat: tanpa angka uang apa pun
+    const k = polos(b.isi.kode), t = "Ketik kode ini di Admin Koi, Beranda, Kontrol uang. Berlaku 30 menit. Kalau kamu tidak merasa memintanya, abaikan saja email ini.";
+    return { subjek: "Kode penerima laporan Koi", text: `${k}\n\n${t}`, html: `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0;padding:32px 20px;background:#F6EFDF;font-family:Arial,Helvetica,sans-serif;color:#1F2A25;text-align:center"><p style="margin:0 0 14px;font-size:36px;font-weight:bold;letter-spacing:6px">${esc(k)}</p><p style="margin:0 auto;max-width:360px;font-size:16px;line-height:1.5">${t}</p></body></html>` };
+  }
   const x = b.isi, C = perluDicek(x.kontrol), bulan = b.jenis === "bulanan";
   const hari = tgl(b.tanggal, { weekday: "long" }), kapan = bulan ? tgl(b.tanggal, { month: "long", year: "numeric" }) : tgl(b.tanggal, { weekday: "long", day: "numeric", month: "long" });
-  const cek = C.length ? `${C.length} hal perlu dicek` : "semua wajar";
-  const subjek = b.jenis === "tutup" ? `Koi sudah tutup, ${cek}` : `Laporan Koi ${kapan}, ${cek}`;
+  const cek = C.length ? `${C.length} hal perlu dicek` : x.kontrol ? "semua wajar" : "";
+  const subjek = b.jenis === "tutup" ? `Koi sudah tutup${cek && ", " + cek}` : `Laporan Koi ${kapan}${cek && ", " + cek}`;
   const judul = b.jenis === "tutup" ? "Selamat istirahat" : bulan ? `Bulan ${kapan}` : "Selamat pagi";
   const sub = bulan ? "Rekap satu bulan" : kapan + (x.tutup ? ` · tutup ${jam(x.tutup.at)}${polos(x.tutup.oleh) ? " oleh " + polos(x.tutup.oleh) : ""}` : "");
   const banding = Number(x.lalu) > 0 ? ` · ${bulan ? "bulan sebelumnya" : hari + " lalu"} ${rp(x.lalu)}` : "";
@@ -41,7 +46,7 @@ export function surat(b: Baris): { subjek: string; text: string; html: string } 
   const baris = (L: [string, string, string][], merah = false) => L.map(([a, k, n], i) => `<tr><td class="g" style="padding:11px 0;${i ? "border-top:1px solid #DCCFB4;" : ""}"><b class="t" style="font-size:16px;color:${merah ? "#B3262E" : "#1F2A25"}">${esc(a)}</b>${k ? `<br><span class="k" style="font-size:14px;color:#56615B">${esc(k)}</span>` : ""}</td><td class="t g" align="right" valign="top" style="padding:11px 0 11px 10px;${i ? "border-top:1px solid #DCCFB4;" : ""}white-space:nowrap;font-size:16px;font-weight:bold;color:#1F2A25">${esc(n)}</td></tr>`).join("");
   const kotak = (j: string, dalam: string) => `<tr><td style="padding:0 16px 14px"><table role="presentation" class="p" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFDF7;border:2px solid #1F2A25;border-radius:14px"><tr><td style="padding:16px"><h2 class="t" style="margin:0 0 6px;font:bold 18px/1.25 Georgia,serif;color:#1F2A25;border-left:7px solid #7A1F2B;padding-left:9px">${j}</h2><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${dalam}</table></td></tr></table></td></tr>`;
   return { subjek,
-    text: `${judul}\n${sub}\n\n${uang}: ${rp(x.omzet)} (${x.notas} nota${banding})\n${teks("Cara bayar", bayar)}${C.length ? teks("Perlu dicek", C) : "\nTidak ada yang di luar kebiasaan.\n"}${teks("Paling laku", bulan ? laris : [])}${teks("Beli besok", beli)}\nBuka Beranda: ${BUKA}\n\nLaporan ini hanya untuk pemilik. Mematikannya: Admin, Beranda, Kontrol uang.`,
+    text: `${judul}\n${sub}\n\n${uang}: ${rp(x.omzet)} (${x.notas} nota${banding})\n${teks("Cara bayar", bayar)}${C.length ? teks("Perlu dicek", C) : !x.kontrol ? "" : "\nTidak ada yang di luar kebiasaan.\n"}${teks("Paling laku", bulan ? laris : [])}${teks("Beli besok", beli)}\nBuka Beranda: ${BUKA}\n\nLaporan ini hanya untuk pemilik. Mematikannya: Admin, Beranda, Kontrol uang.`,
     html: `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
 <style>@media (prefers-color-scheme:dark){.b{background:#0B1F16!important}.p{background:#132B20!important;border-color:#000!important}.t{color:#F3ECDB!important}.k{color:#B5C2B9!important}.u{color:#E2C15A!important}.g{border-color:#2A4437!important}}</style></head>
 <body class="b" style="margin:0;padding:0;background:#F6EFDF;font-family:Arial,Helvetica,sans-serif">
@@ -50,7 +55,7 @@ export function surat(b: Baris): { subjek: string; text: string; html: string } 
 <tr><td align="center" style="background:#1D2344;padding:20px 16px 0"><h1 style="margin:0 0 4px;font:bold 24px/1.2 Georgia,serif;color:#FFF8E8">${esc(judul)}</h1><p style="margin:0 0 8px;font-size:15px;line-height:1.4;color:#F0E6CF">${esc(sub)}</p><img src="${G}laporan-karavan.png" alt="" width="260" style="display:block;width:260px;max-width:80%;height:auto;border:0"></td></tr>
 <tr><td style="height:16px;font-size:0;line-height:0">&nbsp;</td></tr>
 ${kotak(uang, `<tr><td colspan="2" style="padding:6px 0 10px"><span class="u" style="font-size:34px;line-height:1.1;font-weight:bold;color:#0E4D32">${rp(x.omzet)}</span><br><span class="k" style="font-size:15px;color:#56615B">${angka(x.notas)} nota${banding}</span></td></tr>${baris(bayar)}`)}
-${C.length ? kotak("Perlu dicek", baris(C, true)) : `<tr><td class="k" align="center" style="padding:0 16px 16px;font-size:15px;color:#56615B">Tidak ada yang di luar kebiasaan.</td></tr>`}
+${C.length ? kotak("Perlu dicek", baris(C, true)) : !x.kontrol ? "" : `<tr><td class="k" align="center" style="padding:0 16px 16px;font-size:15px;color:#56615B">Tidak ada yang di luar kebiasaan.</td></tr>`}
 ${bulan && laris.length ? kotak("Paling laku", baris(laris)) : ""}${beli.length ? kotak("Beli besok", baris(beli)) : ""}
 <tr><td align="center" style="padding:4px 16px 18px"><a href="${BUKA}" style="display:block;background:#0E4D32;color:#FFFDF7;border:2px solid #1F2A25;border-radius:12px;padding:14px;font-size:17px;font-weight:bold;text-decoration:none">Buka Beranda</a></td></tr>
 <tr><td class="k" align="center" style="padding:0 20px 26px;font-size:13px;line-height:1.5;color:#56615B">Hanya untuk pemilik. Mematikannya: Admin, Beranda, Kontrol uang.</td></tr>
