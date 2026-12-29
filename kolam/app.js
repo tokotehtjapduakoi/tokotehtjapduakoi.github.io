@@ -84,7 +84,7 @@ const TIERNM={R:"RARE",SR:"SUPER RARE",UR:"ULTRA RARE"};
 const cardHTML=(c,cls,count)=>`<div class="kc ${c.t} ${cls||""}">${art(c)}${count>1?`<span class="cnt">×${count}</span>`:""}</div>`;
 
 /* ===== state: dari server + pilihan tampilan di HP ini ===== */
-let sb=null,S=null,phone="",legacy=false,legacyOpen=false,tab=(()=>{try{const h=history.state&&history.state.tab;if(["tarik","kolam","tukar","game","foto","peringkat","akun"].includes(h))return h;const t=new URLSearchParams(location.search).get("tab");return ["game","foto"].includes(t)?t:"tarik"}catch(e){return "tarik"}})(),sel={},lbCat="tukar",queue=[],board=null,busy=false;
+let sb=null,S=null,phone="",legacy=false,legacyOpen=false,tab=(()=>{try{const h=history.state&&history.state.tab;if(["tarik","kolam","tukar","game","foto","peringkat","akun"].includes(h))return h;const t=new URLSearchParams(location.search).get("tab");return ["game","foto"].includes(t)?t:"tarik"}catch(e){return "tarik"}})(),sel={},lbCat="tukar",queue=[],board=null,busy=false,notaAsal="";
 const LKEY=()=>"kolamkoi-v1-"+phone;
 const LOCAL=["skin","customBg","avatar","avatarPos","wait"];
 function save(){if(!S)return;const o={};LOCAL.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});try{localStorage.setItem(LKEY(),JSON.stringify(o))}catch(e){toast("Penyimpanan HP penuh. Foto kolam tidak tersimpan.")}}
@@ -560,7 +560,7 @@ function bindPel(){
   const ut=$("ul-tutup");if(ut)ut.onclick=()=>{tutupUl();render()}}
 function vTarik(){const tiers=RULE.pulls.slice().reverse();
   /* 29 Des: pesanan berjalan, tarikan yang sudah siap, lalu kode; kartu lain menyusul supaya kotak kode ada di layar pertama */
-  return header()+vPesanan()+vBonus()+`<section class="card utama"><h2>Masukkan kode</h2><p class="small muted">Ada di struk atau WhatsApp kasir.</p>
+  return header()+(notaAsal?`<a class="tautan tautan-ketuk" href="../nota/?kode=${esc(notaAsal)}">Kembali ke notamu</a>`:"")+vPesanan()+vBonus()+`<section class="card utama"><h2>Masukkan kode</h2><p class="small muted">Ada di struk atau WhatsApp kasir.</p>
   <label for="kode">Kode<input id="kode" class="txt" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="11" placeholder="XXXXX-XXXXX"></label>
   <button class="btn gold" id="go">Cek kode & tarik</button>
   ${legacy?`<p class="small muted" style="margin:0"><a href="#" id="lama">Punya nota lama? Masukkan nomor &amp; total</a></p>
@@ -607,13 +607,13 @@ const fmtKode=v=>{const k=String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"").s
 const MSG_KODE={expired:"Kode sudah kedaluwarsa (kode struk berlaku 24 jam). Tunjukkan struknya ke kasir kalau perlu bantuan.",wrong_phone:"Kode ini untuk akun member lain. Masuk dengan email atau nomor HP yang kamu sebut ke kasir, atau tunjukkan struknya ke kasir.",
   pending:"Nota sedang diperiksa toko. Coba lagi nanti.",void:"Nota ini dibatalkan.",staff_own:"Kode dari nota yang kamu buat sendiri tidak bisa diklaim.",
   blocked:"Terlalu banyak percobaan salah hari ini. Coba lagi besok, atau tanyakan ke kasir."};
-async function claimCode(kode){kode=fmtKode(kode);
+async function claimCode(kode,dariNota){kode=fmtKode(kode);
   if(kode.length!==11){toast("Kode terdiri dari 10 huruf dan angka, contoh ABCDE-23456.");G.goyang($("kode"));return true}if(busy)return true;busy=true;
   const go=$("go");if(go){go.disabled=true;go.textContent="Mengecek kode…"}
   try{const r=await rpc("kk_claim_code",{p_code:kode});drafKode("");
     const drop=()=>{S.wait=S.wait.filter(w=>w.kode!==kode)};
     const tunggu=()=>{if(!S.wait.some(w=>w.kode===kode))S.wait.push({kode,t:Date.now()});save()};
-    if(r.status==="ok"){drop();await claimOk(r,`Belanja ${rp(r.total)} → ${r.pulls} tarikan`)}
+    if(r.status==="ok"){drop();notaAsal=dariNota?kode:"";await claimOk(r,`Belanja ${rp(r.total)} → ${r.pulls} tarikan`)}
     else if(r.status==="not_found"){tunggu();render();G.goyang($("kode"));toast(r.left!=null&&r.left<=3?`Kode belum dikenali. Periksa lagi hurufnya. Sisa ${r.left} percobaan hari ini.`:"Kode belum dikenali. Periksa lagi hurufnya, atau coba lagi beberapa menit lagi.")}
     else if(r.status==="pending"){tunggu();render();toast(MSG_KODE.pending)}
     else if(r.status==="used"){if(r.mine)await loadMe().catch(()=>{});drop();save();render();toast(r.mine?"Kode ini sudah kamu pakai.":"Kode ini sudah dipakai akun lain. Tanyakan ke kasir.")}
@@ -636,7 +636,7 @@ function lupakanKode(){try{localStorage.removeItem(KKEY);sessionStorage.removeIt
 /* Kode tertunda dihapus hanya setelah server menjawab (status apa pun). Gagal jaringan atau sibuk: masuk daftar tunggu supaya bisa "Cek lagi". */
 async function klaimTertunda(){const k=kodeTertunda();if(!k||!S)return;tab="tarik";
   if(busy){tunggu(k);return}
-  lupakanKode();render();if(!(await claimCode(k)))tunggu(k)}
+  lupakanKode();render();if(!(await claimCode(k,true)))tunggu(k)}
 function tunggu(k){if(!S.wait.some(w=>w.kode===k))S.wait.push({kode:k,t:Date.now()});save();render()}
 // Draf isian kode di HP ini: tidak hilang saat app ditutup/di-refresh. Dibuang begitu server menjawab.
 const DKODE="kolamkoi-draf-kode",drafKode=v=>{try{v?localStorage.setItem(DKODE,v):localStorage.removeItem(DKODE)}catch(e){}};
@@ -843,7 +843,7 @@ function bindAkun(){ikatGoogle("google-sambung","sambung");bindPel();cekNotif();
       const {error}=await sb.auth.updateUser({password:np});if(error)throw error;
       ["op","np","np2"].forEach(i=>$(i).value="");toast("PIN berhasil diganti. Pakai PIN baru saat masuk berikutnya.")}
     catch(e){toast(errMsg(e))}finally{busy=false;if(b.isConnected){b.disabled=false;b.textContent="Ganti PIN"}}});
-  $("out").onclick=async()=>{await sb.auth.signOut().catch(()=>{});S=null;board=null;booth=null;boothBaru=null;tab="tarik";authMode="masuk";langkah="isi";render()}}
+  $("out").onclick=async()=>{await sb.auth.signOut().catch(()=>{});S=null;notaAsal="";board=null;booth=null;boothBaru=null;tab="tarik";authMode="masuk";langkah="isi";render()}}
 
 /* ===== masuk / daftar ===== */
 const URL_REF=(()=>{try{return (new URLSearchParams(location.search).get("ref")||"").trim().toUpperCase().slice(0,16)}catch(e){return ""}})();
