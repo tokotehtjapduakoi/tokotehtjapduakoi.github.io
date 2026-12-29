@@ -33,6 +33,11 @@ with sync_playwright() as p:
     m = g.evaluate(KOTAK, ".card--utama"); g.locator(".tombol-miring").scroll_into_view_if_needed(); g.clock.run_for(2000); g.wait_for_timeout(1200)  # sapaan selesai muncul dulu
     q = [g.evaluate(KOTAK, x) for x in (".sapa", ".tombol-miring")]; cek(q[1] and q[1]["atas"] >= q[0]["bawah"] and q[1]["bawah"] - q[1]["atas"] >= 44, f"beranda iPhone: tombol efek miring ada, di bawah sapaan {q}")
     cek(m["bawah"] <= m["layar"], f"beranda iPhone, efek penuh: Menu & pesan utuh {m}"); c.close()
+    # Kaki: warna body (dipakai Safari iPhone di belakang bilah bawah) krem di atas halaman, sewarna air saat kolam kaki terlihat.
+    c, g = layar(393, 760, {"buka": True}); g.goto(B); g.clock.run_for(3000); g.wait_for_timeout(700); W = "getComputedStyle(document.body).backgroundColor"; w = [g.evaluate(W)]
+    for y in (1e6, 1e6, 0): g.evaluate("y=>scrollTo({top:y,behavior:'instant'})", y); g.wait_for_timeout(600); w.append(g.evaluate(W))
+    cek(w[0] == w[3] == "rgb(246, 239, 223)" and w[2] == "rgb(8, 44, 30)", f"beranda: ruang di belakang bilah bawah menyatu dengan air kaki {w}")
+    cek(g.evaluate("[...document.querySelectorAll('.kaki a,.kaki button')].every(x=>{const r=x.getBoundingClientRect();return r.width>=44&&r.height>=44})"), "beranda: tautan dan tombol di kaki minimal 44 px"); c.close()
     for (l, t), masuk in (((320, 568), False), ((320, 568), True), ((393, 760), True), ((820, 1180), True)):
         c, g = layar(l, t, None, masuk); g.goto(D); g.wait_for_selector("#go" if masuk else "#app .hero, #app h1", timeout=15000); g.clock.run_for(4000); g.wait_for_timeout(500)
         g.wait_for_selector("#pasang-app", state="attached", timeout=5000)

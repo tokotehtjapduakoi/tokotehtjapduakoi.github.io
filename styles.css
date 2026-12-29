@@ -30,7 +30,8 @@ body {
   font-size: 16px;
   line-height: 1.55;
   color: var(--hitam);
-  background-color: var(--krem);
+  /* krem jadi gambar, warnanya terpisah: Safari iPhone mengecat ruang di belakang bilah bawah dengan background-color body */
+  background: linear-gradient(var(--krem), var(--krem)) var(--krem);
   /* pola doodle tipis ada di .latar__pola (bergerak pelan) */
   -webkit-font-smoothing: antialiased;
 }
@@ -359,19 +360,31 @@ a.card--sekunder:active { box-shadow: 1px 1px 0 var(--hijau); }
   background: var(--hijau);
   color: var(--krem);
   border-top: var(--garis);
-  /* ruang bawah ekstra supaya tombol musik (melayang di kanan bawah) tidak menutupi teks terakhir */
-  padding: 30px 16px calc(150px + env(safe-area-inset-bottom));
-  text-align: center; position: relative; isolation: isolate; overflow: hidden;
-  background: url(assets/karavan/tali.svg) 50% 0 / 360px auto repeat-x, var(--hijau); padding-top: 84px;
+  padding: 84px 0 0; text-align: center; overflow: hidden;
+  background: url(assets/karavan/tali.svg) 50% 0 / 360px auto repeat-x, var(--hijau);
 }
-/* penutup: sepasang koi asli berenang di kolam, di bawah tulisan terakhir */
-.kaki::before, .kaki::after { content: ""; position: absolute; z-index: -1; pointer-events: none; }
-.kaki::before { inset: auto 0 0; height: calc(128px + env(safe-area-inset-bottom)); background: url(assets/karavan/air.svg) 50% 0 / 360px 100% repeat-x; }
-.kaki::after { left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); width: 216px; height: 66px; translate: -50% 0; background: url(assets/karavan/koi-kiri.webp) 0 50% / 100px auto no-repeat, url(assets/karavan/koi-kanan.webp) 100% 50% / 100px auto no-repeat; }
-@media (max-width: 359px) { .kaki::after { left: 41%; } } /* tombol musik di kanan tidak menutupi ekor koi */
-.kaki__bunyi { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 18px 0 0; font-size: .9rem; color: var(--krem); }
+body.di-kaki { background-color: #082C1E; } /* sama dengan air paling gelap di assets/karavan/air.svg */
+/* penutup: karavan dan kucing di dermaga, sepasang koi asli di air bawahnya */
+.kaki__kolam { --air: 172px; position: relative; height: calc(var(--air) + 132px + env(safe-area-inset-bottom)); margin-top: 14px; isolation: isolate; pointer-events: none;
+  background: radial-gradient(150px 82px at calc(50% + 116px) 84px, rgba(255, 210, 122, .42), transparent), url(assets/karavan/bukit.svg) 50% 22px / max(100%, 420px) 118px no-repeat; }
+.kaki__kolam::before, .kaki__kolam::after { content: ""; position: absolute; inset: auto 0 0; }
+.kaki__kolam::before { z-index: -1; height: calc(var(--air) + env(safe-area-inset-bottom)); background: url(assets/karavan/air.svg) 50% 0 / 360px 100% repeat-x; }
+.kaki__kolam::after { top: 122px; bottom: auto; height: 15px; background: repeating-linear-gradient(90deg, transparent 0 58px, #1F2A25 58px 60px), linear-gradient(#A46A3C 0 4px, #7A4A28 4px); border: solid #1F2A25; border-width: 2px 0; }
+.kaki__kolam img { position: absolute; left: 50%; height: auto; }
+.kaki__karavan { top: 12px; width: 206px; margin-left: -176px; }
+.kaki__kucing { top: 27px; width: 98px; margin-left: 66px; }
+@media (max-width: 359px) { .kaki__karavan { top: 20px; width: 190px; margin-left: -158px; } .kaki__kucing { margin-left: 48px; } }
+.kaki__koi { top: 162px; width: 168px; margin-left: -172px; }
+.kaki__koi.kaki__koi--kanan { margin-left: 4px; }
+@media (max-width: 359px) { .kaki__koi { width: 150px; margin-left: -153px; } .kaki__koi.kaki__koi--kanan { margin-left: 3px; } } /* ekor utuh di HP sempit */
+html.kaya .kaki__koi { animation: koi-kaki 5s ease-in-out infinite alternate; }
+html.kaya .kaki__koi--kanan { animation-delay: -2.4s; }
+@keyframes koi-kaki { from { transform: translateY(-3px) rotate(-1.5deg); } to { transform: translateY(5px) rotate(1.5deg); } }
+.kaki__baris { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 22px; margin-top: 8px; font-size: .9rem; }
+.kaki__baris a { display: inline-flex; align-items: center; min-height: 44px; }
+.kaki__bunyi { display: flex; align-items: center; gap: 10px; }
 .kaki__bunyi .g-bisu { color: var(--emas); }
-.kaki__isi { max-width: 520px; margin: 0 auto; }
+.kaki__isi { max-width: 520px; margin: 0 auto; padding: 0 16px; }
 .kaki__nama {
   font-family: var(--f-judul); font-weight: 700; font-size: 1.6rem;
   text-transform: uppercase; letter-spacing: .03em; line-height: 1.2;
@@ -379,15 +392,13 @@ a.card--sekunder:active { box-shadow: 1px 1px 0 var(--hijau); }
 .kaki__nama span:first-child { color: #F2C9C0; }
 .kaki__tjap { font-family: var(--f-tjap); font-size: 1.1rem; letter-spacing: .12em; display: block; color: var(--krem); }
 .kaki__slogan { font-family: var(--f-skrip); font-size: 1.25rem; color: var(--emas); margin-top: 6px; }
-.kaki__link { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 8px; justify-content: center; justify-items: start; }
-.kaki__link a {
-  display: inline-flex; align-items: center; gap: 10px;
-  min-height: 44px; padding: 6px 10px;
-  text-decoration: none; font-size: .95rem;
-}
+.kaki__link { list-style: none; margin: 16px auto 0; padding: 0; max-width: 360px; display: grid; grid-template-columns: repeat(3, 1fr); border: 2px solid var(--emas); border-radius: 14px; }
+.kaki__link li + li { border-left: 2px solid var(--emas); }
+.kaki__link a { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 68px; padding: 8px 4px; text-decoration: none; font-size: .95rem; line-height: 1.2; }
 .kaki__link a:hover span { text-decoration: underline; }
 .kaki__link svg { flex: none; color: var(--emas); }
-.kaki__kecil { margin-top: 18px; font-size: .875rem; opacity: .85; }
+.kaki__akun { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; margin-top: 10px; font-size: .95rem; }
+.kaki__kecil { margin-top: 4px; font-size: .875rem; opacity: .85; }
 
 /* ============ LAYAR LEBAR ============ */
 @media (min-width: 720px) {
@@ -411,7 +422,7 @@ a.card--sekunder:active { box-shadow: 1px 1px 0 var(--hijau); }
 }
 
 /* ============ PEMUTAR MUSIK ============ */
-/* ruang untuk tombol musik ada di padding bawah footer (.kaki), jadi hijau footer sampai ujung layar */
+/* di ujung halaman tombol musik hanya menutupi air kolam (.kaki__kolam), bukan tulisan */
 .musik {
   position: fixed;
   right: max(16px, env(safe-area-inset-right));
