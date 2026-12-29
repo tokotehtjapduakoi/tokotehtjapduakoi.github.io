@@ -14,13 +14,13 @@ for(const j of ["kar","kop","kon","pes","kap","kor","kas","res","mus","kal","luk
 const ULTAH=["ulk","ulp","ull","uld"],ultah=j=>/^ul[kpld]\d$/.test(j);
 for(const [j,id,en] of [["ulk","Kue Bertingkat","Layer Cake"],["ulp","Eau de Kamu","Eau de You"],["ull","Naik Level","Level Up"],["uld","Kado Rapi","Neat Gift"]])for(const n of [1,2,3,4])DESAIN[j+n]=[id,en,n];
 for(const j of [...URUT_KONSEP,...ULTAH])for(const n of [5,6,7])DESAIN[j+n]=[DESAIN[j+1][0],DESAIN[j+1][1],n];
-/* 8 = 2 kartu berpasangan: gambarnya bersambung di garis potong, foto 2 di kartu yang terbalik ("v"). Baru ada di enam konsep 27 Des. */
-for(const j of ["cat","mah","oli","adm","omb","ter"])DESAIN[j+8]=[DESAIN[j+1][0],DESAIN[j+1][1],8];
+/* 8 = 2 kartu berpasangan: gambarnya bersambung di garis potong, foto 2 di kartu yang terbalik ("v"). Semua konsep punya sejak 29 Des 2026. */
+for(const j of [...URUT_KONSEP,...ULTAH])DESAIN[j+8]=[DESAIN[j+1][0],DESAIN[j+1][1],8];
 /* Semua struk panjangnya tetap 30 cm (pemilik 26 Des 2026: isi 1 foto jangan terasa rugi). Struk lama yang panjangnya beda-beda DIMATIKAN, tidak dihapus:
    berkas dan daftarnya masih ada di struk/. Ganti PANJANG jadi "" untuk menyalakannya lagi. */
 const PANJANG="p",kini=j=>PANJANG&&!/\d$/.test(j)?j+DESAIN[j][2]:j;
 const SEMUA=Object.keys(DESAIN),URUT=SEMUA.filter(j=>!ultah(j));let D=null,janji=null;const gambar={};
-const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json?v=21").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>D=d).catch(e=>{janji=null;throw e}));
+const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json?v=22").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>D=d).catch(e=>{janji=null;throw e}));
 // no-cache: gambar sisa 10 menit di peramban + letak QR baru = QR rusak. Jangan pakai ?v= di gambar: muatan pertama gagal di Edge.
 const muatGambar=n=>gambar[n]||(gambar[n]=fetch("struk/"+n+".webp",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(b);i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no(0)};i.src=u})).catch(()=>{delete gambar[n];throw new Error("Gambar struk gagal dimuat")}));
 /* mm = kertas: 58/80 = struk; "4r" = lembar 10x15 utuh, "st" = strip 5x15 (dicetak kembar dua di satu lembar 10x15), "pt" = lembar 10x15 yang dipotong jadi 2-4 kartu. Kertas foto hanya punya gambar berwarna. */
