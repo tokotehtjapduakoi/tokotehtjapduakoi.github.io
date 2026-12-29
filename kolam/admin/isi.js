@@ -50,18 +50,20 @@
   function vGame() {
     const peta = Object.fromEntries((tutup || []).map(x => [x.id, x]));
     return `<section class="card isw">${kembali}<h2>Matikan game</h2><p>Kalau satu game rusak, matikan di sini. Game lain tetap jalan.</p>
-      <ul class="isw-game">${Object.keys(GAME).sort((a, b) => !!peta[b] - !!peta[a]).map(k => `<li class="${peta[k] ? "mati" : ""}"><img src="../../assets/game/${k}.webp?v=1" alt="" width="80" height="48" loading="lazy"><div><b>${GAME[k]}</b>${peta[k] ? `<span>${esc(peta[k].pesan || "Ditutup")}</span>` : ""}</div>
+      <ul class="isw-game">${Object.keys(GAME).sort((a, b) => !!peta[b] - !!peta[a]).map(k => `<li class="${peta[k] ? "mati" : ""}"><img src="../../assets/game/${k}.webp?v=1" alt="" width="80" height="48"><div><b>${GAME[k]}</b>${peta[k] ? `<span>${esc(peta[k].pesan || "Ditutup")}</span>` : ""}</div>
         <button type="button" role="switch" aria-checked="${!peta[k]}" aria-label="${GAME[k]} terbuka" data-game="${k}"><i aria-hidden="true"></i></button></li>`).join("")}</ul></section>`;
   }
   const nilaiGame = x => x && x.tutup ? "ditutup" : "terbuka";
   function barisRiwayat(r) {
-    const u = (r.perubahan || []).map(x => { const m = /^pengumuman\.(\w+)$/.exec(x.kunci || ""); return r.game ? { nama: GAME[x.kunci] || x.nama, dari: nilaiGame(x.sebelum), jadi: nilaiGame(x.sesudah) } : { nama: x.nama, dari: m ? baca(m[1], x.sebelum) : String(x.sebelum ?? "bawaan"), jadi: m ? baca(m[1], x.sesudah) : String(x.sesudah ?? "bawaan") }; });
+    const u = (r.perubahan || []).map(x => { const m = /^pengumuman\.(\w+)$/.exec(x.kunci || ""); return r.game ? { nama: GAME[x.kunci] || x.nama, dari: nilaiGame(x.sebelum), jadi: nilaiGame(x.sesudah), kini: nilaiGame(x.sekarang), balik: nilaiGame(x.sebelum) } : { nama: x.nama, dari: m ? baca(m[1], x.sebelum) : String(x.sebelum ?? "bawaan"), jadi: m ? baca(m[1], x.sesudah) : String(x.sesudah ?? "bawaan"), kini: m ? baca(m[1], x.sekarang) : String(x.sekarang ?? "bawaan"), balik: m ? baca(m[1], x.sebelum) : String(x.sebelum ?? "bawaan") }; });
     return { r, u };
   }
+  // Hanya yang masih berbeda dari sebelum perubahan itu: "sekarang X, jadi Y".
+  const sisa = r => barisRiwayat(r).u.filter(x => x.kini !== x.balik);
   function vRiwayat() {
     const L = riwayat || [];
     return `<section class="card isw">${kembali}<h2>Riwayat</h2>${L.length ? `<ol class="isw-riwayat">${L.map((r, i) => `<li><b>${esc(tgl(r.pada))}</b><span class="isw-kecil">${esc(r.oleh || "Pemilik")}${r.dikembalikan_dari ? " mengembalikan" : ""}</span><ul>${barisRiwayat(r).u.map(x => `<li>${esc(x.nama)}: ${esc(x.dari)} <span aria-label="menjadi">→</span> <b>${esc(x.jadi)}</b></li>`).join("")}</ul>
-      <button type="button" class="btn sm ghost" data-kembalikan="${i}">Kembalikan</button></li>`).join("")}</ol>` : "<p>Belum ada perubahan.</p>"}</section>`;
+      ${sisa(r).length ? `<button type="button" class="btn sm ghost" data-kembalikan="${i}">Kembalikan</button>` : '<span class="isw-kecil">Isinya sudah kembali</span>'}</li>`).join("")}</ol>` : "<p>Belum ada perubahan.</p>"}</section>`;
   }
   function html() { return D || tutup ? (buka === "pengumuman" && D ? vPengumuman() : buka === "game" && tutup ? vGame() : buka === "riwayat" ? vRiwayat() : vDepan()) : `<section class="card"><h2>Isi Website</h2><p>Belum dipasang di database.</p></section>`; }
 
@@ -90,7 +92,10 @@
       d.querySelector("form").onsubmit = e => { e.preventDefault(); const i = d.querySelector("input"); hasil = i ? i.value.trim() : true; d.close(); }; d.querySelector("[data-batal]").onclick = () => d.close();
       d.onclose = () => { d.remove(); jawab(hasil); }; document.body.appendChild(d); d.showModal(); });
   }
-  const daftarBeda = L => `<ul class="isw-beda">${L.map(x => `<li><b>${esc(x.nama)}</b><span>${esc(x.dari)}</span><span aria-label="menjadi">↓</span><strong>${esc(x.jadi)}</strong></li>`).join("")}</ul>`;
+  const daftarBeda = L => `<ul class="isw-beda">${L.map(x => `<li><b>${esc(x.nama)}</b><span>${esc(x.dari)} <span aria-label="menjadi">→</span> <strong>${esc(x.jadi)}</strong></span></li>`).join("")}</ul>`;
+
+  // Dari mati ke menyala: yang lama tidak sedang dilihat siapa pun, jadi cukup tulis yang akan tampil.
+  function ringkasTerbit() { const p = P(); return p.nyala && !terbitP().nyala ? pita(p) + `<p><b>Sekarang mati, jadi menyala</b> di ${esc(baca("tempat", p.tempat))}.</p><p>${p.mulai ? "Mulai " + esc(tgl(p.mulai)) + ". " : ""}Hilang sendiri ${esc(tgl(p.sampai))}.</p>` : daftarBeda(beda(terbitP(), p)); }
 
   function ikat(akar, o) {
     alat = o; const gambarUlang = o.gambar, q = s => akar.querySelector(s), semua = (s, f) => akar.querySelectorAll(s).forEach(b => b.onclick = () => f(b));
@@ -105,15 +110,15 @@
     const ulang = q("#isw-ulang"); if (ulang) ulang.onclick = () => kerja(async () => { D = null; try { localStorage.removeItem(CADANG); } catch (e) {} await gambarUlang(); });
     const terbit = q("#isw-terbit"); if (terbit) terbit.onclick = () => kerja(async () => {
       const k = kurang(P()); if (k) { gagalSimpan = k; tulisGalat(); return; }
-      if (!await tanya("Terbitkan sekarang?", daftarBeda(beda(terbitP(), P())), "Terbitkan")) return;
+      if (!await tanya("Terbitkan sekarang?", ringkasTerbit(), "Terbitkan")) return;
       terbit.disabled = true; await simpan(); if (tabrak || gagalSimpan) return gambarUlang();
       try { await o.rpc("isi_terbitkan", { p_situs: "koi", p_draf: D.no }); } catch (e) { if (e && (e.code === "PT409" || e.status === 409)) tabrak = "Baru saja diubah di HP lain. Isianmu masih ada di layar ini."; else gagalSimpan = o.galat(e); return gambarUlang(); }
       D.terbit = JSON.parse(JSON.stringify(isi)); o.toast(P().nyala ? "Sudah tampil di website." : "Pengumuman sudah dimatikan."); await gambarUlang(); });
     semua("[data-game]", b => kerja(async () => { const k = b.dataset.game, mati = b.getAttribute("aria-checked") === "true";
       const pesan = mati ? await tanya(`Matikan ${GAME[k]}?`, '<img src="../../assets/adegan/nyasar.svg" alt="" width="234" height="132"><p>Pemain langsung melihat layar istirahat. Permainan yang tersimpan tidak hilang.</p><label for="isw-pesan">Pesan untuk pemain (boleh kosong)<input id="isw-pesan" class="txt" maxlength="80" autocomplete="off" placeholder="Besok main lagi, ya."></label>', "Matikan") : "";
       if (pesan === null) return; b.disabled = true; try { await o.rpc("game_tutup_atur", { p_game: k, p_tutup: mati, p_pesan: pesan }); o.toast(`${GAME[k]} ${mati ? "dimatikan" : "terbuka lagi"}.`); } finally { await gambarUlang(); } }));
-    semua("[data-kembalikan]", b => kerja(async () => { const r = riwayat[+b.dataset.kembalikan], x = barisRiwayat(r).u;
-      if (!await tanya("Kembalikan perubahan ini?", daftarBeda(x.map(y => ({ nama: y.nama, dari: y.jadi, jadi: y.dari }))) + "<p>Langsung berlaku di website.</p>", "Kembalikan")) return;
+    semua("[data-kembalikan]", b => kerja(async () => { const r = riwayat[+b.dataset.kembalikan];
+      if (!await tanya("Kembalikan perubahan ini?", daftarBeda(sisa(r).map(y => ({ nama: y.nama, dari: "Sekarang " + y.kini, jadi: "jadi " + y.balik }))) + "<p>Langsung berlaku di website.</p>", "Kembalikan")) return;
       if (r.game) { const u = r.perubahan[0], s = u.sebelum || {}; await o.rpc("game_tutup_atur", { p_game: u.kunci, p_tutup: !!s.tutup, p_pesan: s.pesan || "" }); } else { await o.rpc("isi_kembalikan", { p_situs: "koi", p_id: r.id }); D = null; }
       o.toast("Sudah dikembalikan."); buka = ""; await gambarUlang(); }));
   }

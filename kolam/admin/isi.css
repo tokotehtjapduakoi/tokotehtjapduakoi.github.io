@@ -29,3 +29,6 @@
 .isw-dialog form,.isw-dialog label{display:grid;gap:12px}.isw-dialog label{gap:6px;font:600 16px/1.3 var(--f-body)}.isw-dialog h2,.isw-dialog p{margin:0}.isw-dialog img{justify-self:center}
 .isw-dua{display:grid;grid-template-columns:1fr 1fr;gap:10px}.isw-dua .btn{min-height:50px}
 .isw-beda{display:grid;gap:10px}.isw-beda li{display:grid;gap:2px;overflow-wrap:anywhere}.isw-beda strong{font:700 17px/1.35 var(--f-body)}
+.isw input.txt,.isw-dialog input.txt{text-transform:none;letter-spacing:0;font:500 17px/1.4 var(--f-body)}
+.isw p,.isw-dialog p{font-family:var(--f-body)}.isw-dialog .isi-pita{border-radius:12px}
+.isw-pil[aria-label="sampai"]{grid-template-columns:1fr 1fr}
