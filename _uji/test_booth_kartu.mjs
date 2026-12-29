@@ -42,8 +42,14 @@ test('gratisnya satu saja: sudah dicetak ulang = tanpa kartu, sudah punya kartu 
   const b = (await q(`insert into booth_memories(session_id, token_hash, photo_path, photo_sig, mirror, bytes, theme_name, layout, expires_at) values ($1, 'hx', 'a/x.jpg', 'r2', false, 1, 'x', 'receipt', now() + interval '2 days') returning id`, [s]))[0].id
   await buat(b); await assert.rejects(ulang(b), /sudah punya kartu/)
 })
+test('cetak ulang gagal dihitung dan dibatasi tiga kali per foto; sesudah itu kartu tetap bisa dibuat', async () => {
+  const s = (await q(`insert into booth_sessions(theme_id, layout, started_by, device, status) select theme_id, layout, started_by, device, status from booth_sessions limit 1 returning id`))[0].id
+  const b = (await q(`insert into booth_memories(session_id, token_hash, photo_path, photo_sig, mirror, bytes, theme_name, layout, expires_at) values ($1, 'hy', 'a/y.jpg', 'r2', false, 1, 'x', 'receipt', now() + interval '2 days') returning id`, [s]))[0].id
+  for (let i = 0; i < 3; i++) { await ulang(b); await sbg(KRU, 'select booth_cetak_ulang_batal($1)', [b]); await sbg(KRU, 'select booth_cetak_ulang_batal($1)', [b]) }
+  await assert.rejects(ulang(b), /gagal 3 kali/); await assert.rejects(ulang(b, KRU2), /gagal 3 kali/); assert.equal((await sbg(KRU, 'select booth_print_list()')).find(x => x.id === b).ulang, false); assert.ok((await buat(b)).code)
+})
 test('pemilik melihat jumlah cetak gratis; kru dan tamu tidak', async () => {
-  const r = await sbg(PEMILIK, 'select booth_cetak_gratis()'); assert.deepEqual(r, { ulang: 1, kartu: 2, terpakai: 1 })
+  const r = await sbg(PEMILIK, 'select booth_cetak_gratis()'); assert.deepEqual(r, { ulang: 1, gagal: 4, kartu: 3, terpakai: 1 })
   for (const u of [KRU, TAMU, null]) await assert.rejects(sbg(u, 'select booth_cetak_gratis()'), /Khusus pemilik|permission/)
 })
 test('masa berlaku diatur pemilik; kartu lewat masa dan kode asal ditolak', async () => {

@@ -3,7 +3,7 @@
 -- Pasang SETELAH sakelar.sql, SEBELUM kasir.js versi barunya naik. Aman diulang. Batal: kartu-cetak-batal.sql
 begin;
 create table if not exists public.booth_cetak_ulang (
-  memory_id uuid primary key references public.booth_memories(id) on delete cascade, at timestamptz not null default now(), by uuid);
+  memory_id uuid primary key references public.booth_memories(id) on delete cascade, at timestamptz default now(), by uuid, gagal int not null default 0); -- at kosong = belum berhasil; gagal = berapa kali printer gagal
 create table if not exists public.booth_kartu_cetak (
   memory_id uuid primary key references public.booth_memories(id) on delete cascade, code text not null unique,
   created_at timestamptz not null default now(), created_by uuid, expires_at timestamptz not null, used_at timestamptz, used_by uuid);
@@ -33,7 +33,8 @@ language plpgsql security definer set search_path = public as $$
 begin
   perform booth__foto_kemarin(p_id); perform 1 from booth_memories where id = p_id for update; -- cetak ulang dan kartu bersamaan: satu yang menang
   if exists (select 1 from booth_kartu_cetak where memory_id = p_id) then raise exception 'Foto ini sudah punya kartu cetak. Pakai kartunya.'; end if;
-  insert into booth_cetak_ulang(memory_id, by) values (p_id, auth.uid()) on conflict do nothing;
+  if exists (select 1 from booth_cetak_ulang where memory_id = p_id and at is null and gagal >= 3) then raise exception 'Cetak ulang foto ini sudah gagal 3 kali. Cek printernya, lalu buatkan kartu.'; end if;
+  insert into booth_cetak_ulang as u (memory_id, by) values (p_id, auth.uid()) on conflict (memory_id) do update set at = now(), by = auth.uid() where u.at is null;
   if not found then raise exception 'Foto ini sudah dicetak ulang gratis. Untuk cetak lagi, panggil pemilik.'; end if;
   perform pos__audit('booth_memories', p_id::text, 'cetak ulang', null, null);
 end $$;
@@ -43,7 +44,7 @@ create or replace function public.booth_cetak_ulang_batal(p_id uuid) returns voi
 language plpgsql security definer set search_path = public as $$
 begin
   if not kk_is_staff() then raise exception 'Khusus staf'; end if;
-  delete from booth_cetak_ulang where memory_id = p_id and by = auth.uid() and at > now() - interval '10 minutes';
+  update booth_cetak_ulang set at = null, gagal = gagal + 1 where memory_id = p_id and by = auth.uid() and at > now() - interval '10 minutes';
   if found then perform pos__audit('booth_memories', p_id::text, 'cetak ulang gagal', null, null); end if;
 end $$;
 
@@ -52,7 +53,7 @@ language plpgsql security definer set search_path = public as $$
 declare k booth_kartu_cetak; v_hari int := coalesce((select (saklar->>'kartu_hari')::int from booth_settings where id = 1), 7);
 begin
   perform booth__foto_kemarin(p_id); perform 1 from booth_memories where id = p_id for update;
-  if exists (select 1 from booth_cetak_ulang where memory_id = p_id) then raise exception 'Foto ini sudah dicetak ulang gratis. Untuk cetak lagi, panggil pemilik.'; end if;
+  if exists (select 1 from booth_cetak_ulang where memory_id = p_id and at is not null) then raise exception 'Foto ini sudah dicetak ulang gratis. Untuk cetak lagi, panggil pemilik.'; end if;
   if not booth__saklar('kartu') then raise exception 'Kartu cetak sedang dimatikan pemilik'; end if;
   insert into booth_kartu_cetak(memory_id, code, created_by, expires_at) values (p_id, booth__ticket_code(), auth.uid(), now() + make_interval(days => v_hari))
     on conflict (memory_id) do nothing returning * into k;
@@ -94,6 +95,7 @@ language plpgsql stable security definer set search_path = public as $$
 begin
   if not kk_owner_mfa() then raise exception 'Khusus pemilik'; end if;
   return jsonb_build_object('ulang', (select count(*) from booth_cetak_ulang where at > now() - interval '30 days'),
+    'gagal', (select coalesce(sum(u.gagal), 0) from booth_cetak_ulang u join booth_memories m on m.id = u.memory_id where m.created_at > now() - interval '30 days'),
     'kartu', (select count(*) from booth_kartu_cetak where created_at > now() - interval '30 days'), 'terpakai', (select count(*) from booth_kartu_cetak where used_at > now() - interval '30 days'));
 end $$;
 
@@ -102,7 +104,7 @@ language plpgsql stable security definer set search_path = public as $$
 begin
   if not kk_is_staff() then raise exception 'Khusus staf'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'created_at', m.created_at, 'layout', m.layout,
-      'theme_name', m.theme_name, 'photo_path', m.photo_path, 'ulang', u.memory_id is not null, 'kartu', k.code, 'kartu_dipakai', k.used_at is not null) order by m.created_at desc)
+      'theme_name', m.theme_name, 'photo_path', m.photo_path, 'ulang', u.at is not null, 'kartu', k.code, 'kartu_dipakai', k.used_at is not null) order by m.created_at desc)
     from (select * from booth_memories where created_at > now() - interval '24 hours' and revoked_at is null and purged_at is null
            order by created_at desc limit 30) m left join booth_cetak_ulang u on u.memory_id = m.id left join booth_kartu_cetak k on k.memory_id = m.id), '[]'::jsonb);
 end $$;
