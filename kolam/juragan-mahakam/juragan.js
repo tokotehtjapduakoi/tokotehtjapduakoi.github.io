@@ -146,6 +146,7 @@
   // Memasang papan yang berlaku ke layar main. Berkas papan 2D belum sampai = sungai dulu, berganti sendiri begitu sampai.
   function tataPapan(awal) {
     var mau = papanPilihan(); if (berkas2D(mau) && !window.JuraganPapan2D) { muatPapan2D(); mau = "kotak"; }
+    if (mau === "kotak" && !window.JuraganPapanKotak) mau = "sungai";
     P2 = mau === "kotak" ? window.JuraganPapanKotak : window.JuraganPapan2D || null; papan = mau; if (mau === "kotak") P2.ukur(elPapan.clientWidth);
     elPapan.style.aspectRatio = mau === "kotak" ? "400 / " + P2.tinggi().toFixed(2) : ""; sidikDua = ""; elDua.textContent = ""; elDua.dataset.awal = awal ? "1" : "";
     PAPAN.forEach(function (a) { elPapan.classList.toggle("jm-2d-" + a.id, a.id === papan && dua()); }); elPapan.classList.toggle("jm-2d", dua());

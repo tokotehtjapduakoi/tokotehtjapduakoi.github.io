@@ -8,6 +8,8 @@
    Uji: node --test _uji/test_juragan-klasik_layar.mjs dan python _uji/uji_juragan_klasik_layar.py */
 (function () {
   "use strict";
+  // satu berkas tidak sampai (sinyal buruk): versi Klasik tidak ditawarkan, lobi jatuh ke versi Cepat
+  if (!window.JuraganKlasik || !window.JuraganGambarKlasik || !window.JuraganPapanKotak) return;
   var R = window.GameRangka, I = window.JuraganKlasik, A = window.JuraganGambar, GK = window.JuraganGambarKlasik, PK = window.JuraganPapanKotak, baru = null, L = I.L, C = I.CONFIG, app = document.getElementById("app"), ikon = A.ikon, el = R.el;
   var ID = "juragan-mahakam", JUDUL = 'Juragan Mahakam <span class="jk-cap">Klasik</span>', K_SIMPAN = "jm-klasik-simpan", K_REKOR = "jm-klasik-rekor", K_ATUR = "jm-klasik-atur", K_TUTOR = "jm-klasik-tutor", ID_RUANG = "juragan-klasik";
   var LEVEL = { mudah: "Mudah", sedang: "Sedang", sulit: "Sulit" }, NAMA = ["Daun", "Teko", "Cangkir", "Lampion"], KE = ["tanah", "gerobak", "kedai", "kedai besar"];
