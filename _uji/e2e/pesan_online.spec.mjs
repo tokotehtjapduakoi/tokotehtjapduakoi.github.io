@@ -185,7 +185,7 @@ test("kasir: yang sudah bayar di atas + bunyi/badge, yang belum samar; Tolak; Te
   await page.getByRole("button", { name: "Bayar", exact: true }).click();
   assert.equal(await page.getByRole("button", { name: "QRIS" }).getAttribute("aria-pressed"), "true");
   assert.equal(await page.getByRole("button", { name: "Tunai" }).isDisabled(), true);
-  await page.getByText(`Pesanan online ${kodeB}: dibayar QRIS oleh pelanggan`).waitFor();
+  await page.getByText(`Pesanan online ${kodeB}: pastikan uang QRIS sudah masuk sebelum Lunas`).waitFor();
   assert.equal(await page.locator("#nama-gelas").inputValue(), "Rina");
   assert.equal(await page.getByRole("button", { name: "Lunas" }).isDisabled(), true, "foto bukti tetap wajib");
   await ambilFoto(page, foto);
@@ -206,7 +206,7 @@ test("kasir: yang sudah bayar di atas + bunyi/badge, yang belum samar; Tolak; Te
   await page.getByRole("button", { name: "Bayar", exact: true }).click();
   assert.equal(await page.getByRole("button", { name: "Tunai" }).isDisabled(), false);
   assert.equal(await page.getByRole("button", { name: "QRIS" }).getAttribute("aria-pressed"), "false");
-  assert.equal(await page.getByText(/Pesanan online .*dibayar QRIS/).count(), 0);
+  assert.equal(await page.getByText(/Pesanan online .*pastikan uang QRIS sudah masuk/).count(), 0);
 
   // Dewi sudah diterima tapi belum lunas -> bagian "Diterima tapi belum lunas" -> Muat lagi (QRIS terkunci lagi) -> Lunas
   await page.getByRole("button", { name: "← Keranjang" }).click();
@@ -219,7 +219,7 @@ test("kasir: yang sudah bayar di atas + bunyi/badge, yang belum samar; Tolak; Te
   await page.getByRole("button", { name: "Bayar", exact: true }).click();
   assert.equal(await page.getByRole("button", { name: "QRIS" }).getAttribute("aria-pressed"), "true");
   assert.equal(await page.getByRole("button", { name: "Tunai" }).isDisabled(), true);
-  await page.getByText(`Pesanan online ${d.code}: dibayar QRIS oleh pelanggan`).waitFor();
+  await page.getByText(`Pesanan online ${d.code}: pastikan uang QRIS sudah masuk sebelum Lunas`).waitFor();
   await ambilFoto(page, foto);
   await page.getByRole("button", { name: "Lunas" }).click();
   await page.locator(".selesai").waitFor();

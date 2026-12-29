@@ -99,7 +99,7 @@ test("Kasir: email member di Bayar menampilkan Member: nama lengkap (tanpa email
     await page.locator("#wa-wajib").scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(LAYAR, `me3-kasir-member-${tema}.png`) });
     await page.getByLabel("Email pelanggan").fill("orang@gmail.com");
-    await page.getByText("Nota dikirim ke email ini setelah Lunas").waitFor();
+    await page.getByText("Cek ejaannya bersama pembeli").waitFor();
     await context.close();
   }
 }));

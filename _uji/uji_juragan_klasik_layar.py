@@ -20,7 +20,8 @@ TEKS_KECIL = """() => {
   const svg = [...document.querySelectorAll('#app svg text')].filter(e => tampak(e) && parseFloat(getComputedStyle(e).fontSize) * e.getCTM().a < 13.95).map(e => e.textContent + ':' + (parseFloat(getComputedStyle(e).fontSize) * e.getCTM().a).toFixed(1));
   return html.concat(svg);
 }"""
-TOMBOL_KECIL = """() => [...document.querySelectorAll('#app button, #app a.back, dialog[open] button')].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[hidden]')).filter(e => { const r = e.getBoundingClientRect(); return r.width < 43.5 || r.height < 43.5; }).map(e => (e.textContent.trim() || e.className || e.id).slice(0, 24) + ':' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height))"""
+# 40 petak di seluruh papan memang kecil: keterangan yang sama ada di tampilan dekat dengan petak besar
+TOMBOL_KECIL = """() => [...document.querySelectorAll('#app button, #app a.back, dialog[open] button')].filter(e => !e.closest('.jk-papan:not(.jk-dekat) .jk-ubin')).filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[hidden]')).filter(e => { const r = e.getBoundingClientRect(); return r.width < 43.5 || r.height < 43.5; }).map(e => (e.textContent.trim() || e.className || e.id).slice(0, 24) + ':' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height))"""
 MELEBAR = "() => document.documentElement.scrollWidth - innerWidth"
 KELUAR = """() => [...document.querySelectorAll('#app .jk-kursi, #app .jk-papan, #app .jm-panel, #app .jm-panel .btn, #app .jk-alat .btn, #app .gm-pilih .btn')].filter(e => e.getClientRects().length).filter(e => { const r = e.getBoundingClientRect(); return r.left < -9 || r.right > innerWidth + 9 || e.scrollWidth > e.clientWidth + 1; }).map(e => (e.className + ':' + e.textContent.trim().slice(0, 20)))"""
 def ukur(pg, apa):

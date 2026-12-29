@@ -78,7 +78,7 @@ test("2. teks besar (zoom 160%): tidak geser ke samping, tombol tidak menumpuk",
   await isiKeranjang(page);
   for (const layar of ["menu", "bayar", "kas", "booth"]) {
     if (layar === "bayar") await page.getByRole("button", { name: "Bayar", exact: true }).click();
-    if (layar === "kas") { await page.locator("#tab").getByRole("button", { name: "Kas" }).click(); await page.getByRole("button", { name: /Pengeluaran kecil/ }).click(); }
+    if (layar === "kas") { await page.locator("#tab").getByRole("button", { name: "Kas" }).click(); await page.locator("#m-keluar").click(); }
     if (layar === "booth") await page.getByRole("button", { name: /^Booth/ }).click();
     await page.waitForTimeout(250);
     const l = await lebarPas(page);
@@ -102,17 +102,20 @@ test("3. isian tidak hilang: keranjang + Bayar dan form pengeluaran kembali sete
   await page.getByText("Rp15.000 × 2 = Rp30.000").waitFor();
   // form pengeluaran kecil (Kas)
   await page.locator("#tab").getByRole("button", { name: "Kas" }).click();
-  await page.getByRole("button", { name: /Pengeluaran kecil/ }).click();
+  await page.locator("#m-keluar").click();
   await page.getByLabel(/Jumlah \(Rp/).fill("15000");
-  await page.getByLabel("Untuk apa (minimal 3 huruf)").fill("Es batu 2 kantong");
+  await page.getByRole("button", { name: "Lanjut", exact: true }).click();
+  await page.getByLabel("Lainnya").fill("Es batu 2 kantong");
   await page.reload();
   await page.locator("#tab").getByRole("button", { name: "Kas" }).click();
-  await page.getByRole("button", { name: /Pengeluaran kecil/ }).click();
+  await page.locator("#m-keluar").click();
   assert.equal(await page.getByLabel(/Jumlah \(Rp/).inputValue(), "15000");
-  assert.equal(await page.getByLabel("Untuk apa (minimal 3 huruf)").inputValue(), "Es batu 2 kantong");
+  await page.getByRole("button", { name: "Lanjut", exact: true }).click();
+  assert.equal(await page.getByLabel("Lainnya").inputValue(), "Es batu 2 kantong");
   // Tidak jadi = draf dibuang
+  await page.getByRole("button", { name: "Kembali", exact: true }).click();
   await page.getByRole("button", { name: "Tidak jadi" }).click();
-  await page.getByRole("button", { name: /Pengeluaran kecil/ }).click();
+  await page.locator("#m-keluar").click();
   assert.equal(await page.getByLabel(/Jumlah \(Rp/).inputValue(), "");
   await context.close();
 });
