@@ -2,7 +2,7 @@
 Jalankan: python uji_terang_booth.py   (POTRET=folder untuk menyimpan gambar)"""
 import asyncio, functools, http.server, os, pathlib, sys, tempfile, threading
 from playwright.async_api import async_playwright
-AKAR = pathlib.Path(__file__).parent.parent; POTRET = os.environ.get("POTRET"); gagal = []
+AKAR = pathlib.Path(__file__).resolve().parent.parent; POTRET = os.environ.get("POTRET"); gagal = []
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 http.server.ThreadingHTTPServer.request_queue_size = 256
