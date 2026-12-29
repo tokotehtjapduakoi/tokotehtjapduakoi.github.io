@@ -135,13 +135,17 @@ def mainkan(pg, acak, henti=None, tiap=None, batas=6000, lompat=700, nyata=False
 def bagian_lobi(br):
     # Bug 25 Des 2026: kelas lapisan papan bernama sama dengan pilihan putaran di lobi, dua tombol jadi setinggi layar dan tidak bisa diketuk.
     js = """()=>{const l=document.querySelector('.gm-lobi'),H=innerHeight,W=innerWidth,h={tombol:0,tinggi:[],mati:[],tutup:[]};
-      l.querySelectorAll('button').forEach(b=>{const r=b.getBoundingClientRect();if(!r.width)return;h.tombol++;if(r.height>H*.3)h.tinggi.push(b.textContent.trim().slice(0,20)+' '+Math.round(r.height));if(getComputedStyle(b).pointerEvents==='none')h.mati.push(b.textContent.trim().slice(0,20))});
+      l.querySelectorAll('button').forEach(b=>{const r=b.getBoundingClientRect();if(!r.width)return;h.tombol++;if(r.height>H*(b.closest('.jm-versi')?.5:.3))h.tinggi.push(b.textContent.trim().slice(0,20)+' '+Math.round(r.height));if(getComputedStyle(b).pointerEvents==='none')h.mati.push(b.textContent.trim().slice(0,20))});
       l.querySelectorAll('*').forEach(e=>{const c=getComputedStyle(e),r=e.getBoundingClientRect();if((c.position==='absolute'||c.position==='fixed')&&r.width*r.height>W*H*.4)h.tutup.push(e.className)});return h}"""
     for lebar, tinggi, tema in UKURAN:
         pg = buka(br, lebar, tinggi, tema); pg.wait_for_selector(".gm-lobi", state="attached"); h = pg.evaluate(js); nm = f"lobi {lebar}"
         cek(h["tombol"] >= 6, f"{nm}: tombol lobi ada ({h['tombol']})"); cek(not h["tinggi"], f"{nm}: tidak ada tombol setinggi layar {h['tinggi']}")
         cek(not h["mati"], f"{nm}: semua tombol bisa diketuk {h['mati']}"); cek(not h["tutup"], f"{nm}: tidak ada lapisan menutup lobi {h['tutup']}")
         pg.close()
+    # belum pernah memilih versi: Klasik, kecuali permainan Cepat masih tersimpan (tombol Lanjutkan-nya ada di lobi Cepat)
+    for simpan, mau in (({}, "klasik"), ({"jm-simpan": {"x": 1}}, "cepat"), ({"jm-simpan": {"x": 1}, "jm-atur": {"versi": "klasik"}}, "klasik")):
+        pg = buka(br, simpan={"jm-klasik-tutor": 1, "jm-atur": {"lawan": 2}, **simpan}); pg.wait_for_selector(".gm-lobi", state="attached")
+        cek(pg.get_attribute('[data-aksi="versi"][aria-pressed="true"]', "data-v") == mau, f"lobi dengan {sorted(simpan)}: terbuka di {mau}"); pg.close()
 
 
 def bagian_kunci(br):
@@ -184,7 +188,7 @@ def bagian_kunci(br):
 def bagian_main(br, pid):
     for (lebar, tinggi, tema), lawan, lain in zip(UKURAN, (3, 1), ({}, {"reduced_motion": "reduce"})):
         nm = f"{pid} {lebar} {tema}"; acak = random.Random(lebar + len(pid)); catat = {"cek": 0, "tumpang": [], "lencana": [], "tertutup": [], "luar": [], "kecil": [], "terkecil": 99, "tuju": 0, "angka": 0}
-        pg = buka(br, lebar, tinggi, tema, cap=25, simpan={"jm-papan": pid, "jm-atur": {"lawan": lawan, "maks": 6, "cepat": 1}}, **lain); mulai(pg); tunggu(pg, "()=>!!document.querySelector('.jm-lapis2d svg')")
+        pg = buka(br, lebar, tinggi, tema, cap=25, simpan={"jm-papan": pid, "jm-atur": {"versi": "cepat", "lawan": lawan, "maks": 6, "cepat": 1}}, **lain); mulai(pg); tunggu(pg, "()=>!!document.querySelector('.jm-lapis2d svg')")
         cek(papan_kini(pg) == pid, f"{nm}: papan terpasang"); u = pg.evaluate(RAPI); cek(u["lebar"] <= 0 and not u["luber"], f"{nm}: layar tidak melebar, 24 petak di dalam papan {u}")
 
         def ukur(k):
@@ -201,7 +205,7 @@ def bagian_main(br, pid):
         cek(pg.evaluate("localStorage.getItem('jm-simpan')") is None and "juragan" in pg.inner_text("#jm-hasil").lower(), f"{nm}: kartu hasil tampil, simpanan dibersihkan")
         cek(not pg.galat, f"{nm}: 0 galat konsol {pg.galat[:3]}"); pg.context.close()
     # simpan lalu lanjut: papan dan letak bidak sama sesudah halaman dimuat ulang
-    pg = buka(br, cap=25, simpan={"jm-papan": pid, "jm-atur": {"lawan": 2, "maks": 6, "cepat": 1}}); mulai(pg); mainkan(pg, random.Random(3), henti=lambda k: k["putaran"] >= 2 and k["tombol"])
+    pg = buka(br, cap=25, simpan={"jm-papan": pid, "jm-atur": {"versi": "cepat", "lawan": 2, "maks": 6, "cepat": 1}}); mulai(pg); mainkan(pg, random.Random(3), henti=lambda k: k["putaran"] >= 2 and k["tombol"])
     pos = "()=>[...document.querySelectorAll('.jm-perahu')].map(e=>e.style.transform).join('|')+'#'+document.querySelectorAll('.jd-benda').length"
     a = pg.evaluate(pos); pg.reload(); pg.wait_for_selector(".gm-lobi", state="attached"); pg.click("[data-aksi=lanjut]"); tunggu(pg, "()=>!!document.querySelector('.jm-lapis2d svg')"); maju(1, pg)
     cek(pg.evaluate(pos) == a and papan_kini(pg) == pid, f"{pid}: simpan lalu lanjut, papan dan letak bidak sama"); cek(not pg.galat, f"{pid}: lanjut tanpa galat {pg.galat[:2]}"); pg.context.close()
@@ -238,7 +242,7 @@ def bagian_potret(br, folder, daftar, ukuran):
     f = pathlib.Path(folder); f.mkdir(parents=True, exist_ok=True)
     for lebar, tinggi, tema in ukuran:
         for pid in daftar:
-            pg = buka(br, lebar, tinggi, tema, cap=25, simpan={"jm-papan": pid, "jm-atur": {"lawan": 2, "maks": 6, "cepat": 1}}, device_scale_factor=3); mulai(pg)
+            pg = buka(br, lebar, tinggi, tema, cap=25, simpan={"jm-papan": pid, "jm-atur": {"versi": "cepat", "lawan": 2, "maks": 6, "cepat": 1}}, device_scale_factor=3); mulai(pg)
             mainkan(pg, random.Random(11), henti=lambda k: k["putaran"] >= 4 and k["tuju"] >= 2 and k["tombol"]); maju(2, pg); pg.wait_for_timeout(2600); pg.evaluate("document.fonts.ready"); pg.screenshot(path=str(f / f"{pid}-{lebar}.png"))
             b = pg.locator("#jm-bingkai").bounding_box(); pg.screenshot(path=str(f / f"{pid}-{lebar}-papan.png"), clip={"x": max(0, b["x"]), "y": b["y"], "width": min(lebar, b["width"]), "height": b["height"]})
             print(pid, lebar, tema, "galat", pg.galat[:2], pg.evaluate(UKUR) if pid != "sungai" else "", flush=True); pg.context.close()
@@ -247,9 +251,9 @@ def bagian_potret(br, folder, daftar, ukuran):
 
 def bagian_rekam(br, folder, pid):  # jam asli: gerak sungguhan terekam
     f = pathlib.Path(folder); f.mkdir(parents=True, exist_ok=True)
-    pg = buka(br, 390, 844, "dark", cap=25, simpan={"jm-papan": pid, "jm-atur": {"lawan": 2, "maks": 6, "cepat": 1}}); mulai(pg); mainkan(pg, random.Random(5), henti=lambda k: k["putaran"] >= 2 and k["tombol"])
+    pg = buka(br, 390, 844, "dark", cap=25, simpan={"jm-papan": pid, "jm-atur": {"versi": "cepat", "lawan": 2, "maks": 6, "cepat": 1}}); mulai(pg); mainkan(pg, random.Random(5), henti=lambda k: k["putaran"] >= 2 and k["tombol"])
     simpan = json.loads(pg.evaluate("localStorage.getItem('jm-simpan')")); pg.context.close()
-    pg = buka(br, 390, 844, "dark", cap=25, jam=False, simpan={"jm-papan": pid, "jm-simpan": simpan, "jm-atur": {"lawan": 2, "maks": 6, "cepat": 1}}, record_video_dir=str(f / ("mentah-" + pid)), record_video_size={"width": 390, "height": 844})
+    pg = buka(br, 390, 844, "dark", cap=25, jam=False, simpan={"jm-papan": pid, "jm-simpan": simpan, "jm-atur": {"versi": "cepat", "lawan": 2, "maks": 6, "cepat": 1}}, record_video_dir=str(f / ("mentah-" + pid)), record_video_size={"width": 390, "height": 844})
     pg.click("[data-aksi=lanjut]"); pg.wait_for_selector(".jm-lapis2d svg"); t = time.time()
     try: mainkan(pg, random.Random(5), henti=lambda k: time.time() - t > 13, nyata=True, batas=400)
     except AssertionError: pass

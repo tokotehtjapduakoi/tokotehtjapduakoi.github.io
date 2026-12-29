@@ -55,7 +55,8 @@
   var jeda = function (ms) { return tunggu(ms * laju()); };
 
   /* ---------- simpan ---------- */
-  function atur() { var a = R.muat(K_ATUR) || {}; return { lawan: [1, 2, 3].indexOf(a.lawan) >= 0 ? a.lawan : 2, maks: a.maks === 10 ? 10 : 6, cepat: a.cepat === 1 ? 1 : 0, versi: a.versi === "cepat" ? "cepat" : "klasik" }; }
+  // Belum pernah memilih versi = Klasik, kecuali permainan Cepat masih tersimpan: tombol Lanjutkan harus langsung terlihat.
+  function atur() { var a = R.muat(K_ATUR) || {}; return { lawan: [1, 2, 3].indexOf(a.lawan) >= 0 ? a.lawan : 2, maks: a.maks === 10 ? 10 : 6, cepat: a.cepat === 1 ? 1 : 0, versi: a.versi === "cepat" || (a.versi !== "klasik" && R.muat(K_SIMPAN)) ? "cepat" : "klasik" }; }
   function ubahAtur(k, v) { var a = atur(); a[k] = v; R.simpan(K_ATUR, a); }
   function simpan() { if (G && !G.jauh && !G.s.tamat) { var d = I.keSimpanan(G.s); d.level = G.level; R.simpan(K_SIMPAN, d); } }
   function muatSimpan() {
