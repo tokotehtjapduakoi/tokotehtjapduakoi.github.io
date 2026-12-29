@@ -119,6 +119,32 @@ test("pemilik: Beranda satu layar dari data Kasir", { timeout: 180000 }, async (
       await page.locator(`#${id}`).waitFor({ timeout: 15000 }).catch(() => assert.fail(`${k}: tombol #${id} tidak ada`));
       assert.ok(await page.locator(`#${id}`).isVisible(), k);
     }
+    // Isi Website dengan SQL aslinya: tutup satu game, kembalikan lewat Riwayat, terbitkan pengumuman
+    const publik = async (q) => (await sql.query(`select ${q} as v`)).rows[0].v;
+    await page.locator('[data-skl="web:game"]').count() || await page.evaluate(() => { location.hash = "#sakelar"; });
+    await page.locator('[data-skl="web:game"]').click();
+    await page.locator("#isw-ke-game").click();
+    await page.locator('[data-game="ludo"]').click();
+    await page.locator("#isw-pesan").fill("Dadunya hilang.");
+    await page.getByRole("button", { name: "Matikan", exact: true }).click();
+    await page.locator('[data-game="ludo"][aria-checked="false"]').waitFor();
+    assert.deepEqual((await publik("game_tutup_baca()")).map((x) => [x.id, x.pesan]), [["ludo", "Dadunya hilang."]]);
+    await page.locator(".isw-balik").click();
+    await page.locator("#isw-ke-riwayat").click();
+    await page.locator("[data-kembalikan]").first().click();
+    await page.locator("dialog button[type=submit]").click();
+    await page.locator("#isw-ke-pengumuman").waitFor();
+    assert.deepEqual(await publik("game_tutup_baca()"), []);
+    await page.locator("#isw-ke-pengumuman").click();
+    await page.locator("#isw-nyala").click();
+    await page.locator("#isw-judul").fill("Hari ini kami tutup");
+    await page.locator("#isw-terbit").click();
+    await page.locator("dialog button[type=submit]").click();
+    await page.locator("#isw-terbit", { hasText: "Sudah terbit" }).waitFor();
+    const terbit = (await publik("isi_baca('koi')")).isi.pengumuman;
+    assert.deepEqual([terbit.nyala, terbit.judul], [true, "Hari ini kami tutup"]);
+    await page.evaluate(() => { location.hash = "#sakelar"; });
+    await page.locator('[data-skl="web:pengumuman"].nyala').waitFor();
     await page.evaluate(() => { location.hash = "#sakelar"; });
     await page.locator(".skl").first().waitFor();
     await page.screenshot({ path: path.join(LAYAR, "semua-sakelar.png"), fullPage: true });
