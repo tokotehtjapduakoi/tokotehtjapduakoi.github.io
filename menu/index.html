@@ -274,6 +274,8 @@ html.ringan .rasa .cup.loncat{animation:none}
 .suasana b{display:block;font:700 20px/1.25 var(--f-judul,sans-serif);color:var(--hijau);text-wrap:balance}
 .suasana p{margin:4px 0 0;text-wrap:pretty}
 .suasana .aksi{grid-column:1/-1}
+/* selama memuat, tempat menu sepanjang layar: kartu koi dan kaki halaman tidak terlempar saat menu datang */
+#menu>.g-pemuat,#menu>[data-g-pemuat]{min-height:100vh}
 #menu>.suasana{animation:suasana .35s cubic-bezier(.2,.8,.2,1)}
 @keyframes suasana{from{transform:translateY(10px)}}
 .rasa:not(:has(.var:not(.habis))) .cup{filter:grayscale(1);opacity:.6}
