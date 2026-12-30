@@ -111,7 +111,7 @@ with sync_playwright() as p:
             g.evaluate("window.__qr='KOI:'+'a'.repeat(32)"); g.clock.run_for(1500); g.wait_for_timeout(400); cek(len(panggil(g, "pos_member_scan")) == 1 and g.locator("dialog").count() == 0, "QR kartu terbaca sekali"); cek(g.evaluate("window.__henti") == 1, "kamera dimatikan"); g.context.close()
         # iPhone: tanpa pembaca bawaan, jsQR membaca QR kartu Koi yang asli (agak miring, latar gelap)
         TOKEN = "KOI:" + "9f3a71c2d85e4b06" * 2
-        g = bayar(b, awal=KAMERA + "delete window.BarcodeDetector;"); cek(not g.evaluate("!!window.jsQR"), "pembaca belum dimuat sebelum perlu"); g.locator("#mc-scan").click(); g.locator("dialog video").wait_for(); g.wait_for_function("!!window.jsQR"); g.add_script_tag(url=dasar + "assets/qr-koi.js")
+        g = bayar(b, awal=KAMERA + "delete window.BarcodeDetector;"); cek(not g.evaluate("!!window.jsQR"), "pembaca belum dimuat sebelum perlu"); g.locator("#mc-scan").click(); g.locator("dialog video").wait_for(); [g.wait_for_timeout(100) for _ in range(80) if not g.evaluate("!!window.jsQR")]; g.add_script_tag(url=dasar + "assets/qr-koi.js")
         g.evaluate("""async t=>{const i=new Image();i.src='data:image/svg+xml,'+encodeURIComponent(qrKoi(t).replace('<svg ','<svg width="300" height="300" '));await i.decode();kx.translate(320,240);kx.rotate(.12);kx.drawImage(i,-150,-150,300,300)}""", TOKEN)
         for _ in range(12):
             g.evaluate("kx.fillRect(400,400,1,1)"); g.clock.run_for(300); g.wait_for_timeout(120)
