@@ -1012,7 +1012,7 @@ function vVoid(n){const T=P.set,k="v"+n.id,f=(T.foto[n.nota_id]||{}).url;
   return `<section class="card kartu-void" data-nota="${esc(n.no)}"><div class="head"><h3>Nota ${esc(n.no)}</h3><b>${rp(n.total)}</b></div>
   <p class="small muted">${esc(n.cashier||"Kasir")} · ${esc(A.waktuHP(n.client_at))} · ${esc(n.method)}</p>
   ${(n.lines||[]).map(l=>baris(`${esc(l.qty)}× ${esc(l.item)} ${esc(l.variant)}${l.free?" (gratis)":""}`,rp(l.price*l.qty))).join("")}
-  <p><b>Alasan:</b> ${esc(n.reason)}${n.dibuat==null?"":`<br><b>Minuman:</b> ${n.dibuat?"Sudah dibuat, bahannya dicatat terbuang":"Belum dibuat, stok kembali"}`}</p>
+  ${n.dibuat==null?`<p><b>Alasan:</b> ${esc(n.reason)}</p>`:`<div class="bt-fakta"><div>${A.gambarAlasan(n.reason)}<b>${esc(n.reason)}</b><span class="small muted">alasannya</span></div><div>${A.gbBatal(n.dibuat?"sudah":"belum")}<b>${n.dibuat?"Sudah dibuat":"Belum dibuat"}</b><span class="small muted">${n.dibuat?"bahannya dicatat terbuang":"stok kembali"}</span></div></div>`}
   ${n.claimed?`<p class="warn">Kode klaim sudah dipakai member${n.pulls?` (${esc(n.pulls)} kartu ditarik)`:""}. Menyetujui akan menarik kartunya kembali.</p>`:""}
   ${f?`<img class="foto-nota" src="${esc(f)}" alt="Foto bukti nota ${esc(n.no)}">`:n.photo_path?`<p class="small muted">${f===false?"Foto tidak bisa dimuat.":"Memuat foto..."}</p>`:""}
   ${n.boleh===false?`<p class="warn">Minta pemilik yang memutuskan. ${n.sendiri?"Ini nota atau pengajuanmu sendiri.":"Jumlahnya di atas batasmu."}</p></section>`:`<div class="aksi2"><button type="button" class="btn${yakin===true?"":" ghost"}" data-void="${esc(n.id)}" data-setuju="1">${yakin===true?"Yakin setujui batal? Ketuk lagi":"Setujui"}</button>
@@ -1383,7 +1383,7 @@ async function muatBatal(){BN.galat="";try{BN.data=await A.rpc("pos_batal_setela
 async function kerjaBatal(fn,p,teks){if(BN.sibuk)return;BN.sibuk=true;BN.galat="";try{await A.rpc(fn,p);A.toast(teks);await muatBatal()}catch(e){BN.galat=A.errMsg(e)}BN.sibuk=false;A.render()}
 function vBatalAtur(){const d=BN.data,galat=BN.galat?`<p class="err" role="alert">${esc(BN.galat)}</p>`:"";if(!d)return `<section class="card">${galat||A.kerangka(2)}</section>`;
   const x=BN.isi||{aktif:d.aktif,batas:d.batas==null?"":String(d.batas),teks:d.teks},jam=t=>`${tglPendek(String(t).slice(0,10))} ${esc(A.waktuHP(t))}`;
-  return `<section class="card" id="batal-atur">${galat}<label class="cek"><input type="checkbox" id="bt-aktif"${x.aktif?" checked":""}> Catat uang kembali</label>
+  return `<section class="card" id="batal-atur">${galat}<div class="uk-atas"><label class="cek"><input type="checkbox" id="bt-aktif"${x.aktif?" checked":""}> Catat uang kembali</label>${A.gbBatal("kembali")}</div>
     ${A.tanya("Kasir diingatkan terus sampai uangnya diserahkan.","Uangnya selalu tunai dari laci, juga untuk nota QRIS. Laci berkurang satu kali. Kalau minumannya sudah dibuat, bahannya dicatat terbuang. Mati: batal nota berjalan seperti dulu.")}
     <label for="bt-batas">Batas manajer per nota (Rp)<input id="bt-batas" inputmode="numeric" autocomplete="off" value="${esc(x.batas===""?"":ribuan(x.batas))}" placeholder="tanpa batas"></label>
     <label for="bt-teks">Kalimat di nota pembatalan<input id="bt-teks" maxlength="200" autocomplete="off" value="${esc(x.teks)}" placeholder="Maaf ya, nota ini dibatalkan."></label>

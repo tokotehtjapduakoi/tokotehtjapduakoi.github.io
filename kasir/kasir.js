@@ -1387,7 +1387,10 @@ async function kirimHitungStok(){if(!bisaKirimStok()){if(!HS.semua&&!HS.sibuk){H
 const N0=()=>({server:null,galat:"",memuat:false,sel:null,foto:null,fotoMuat:null,batal:null,hapusTap:null});
 let N=N0();
 // Sesudah bayar, batal hanya karena kesalahan kita (pemilik 30 Des 2026: "Kalu udah bayar tidak boleh").
-const ALASAN=["Salah input","Salah buat","Bahan habis","Bayar dua kali","Lainnya"];
+const ALASAN=[["Salah input","input"],["Salah buat","buat"],["Bahan habis","habis"],["Bayar dua kali","dobel"],["Lainnya","lain"]];
+const gbBatal=g=>`<img src="../assets/adegan/b-${g}.svg?v=1" width="138" height="112" alt="">`;
+// Alasan yang diketik sendiri (Lainnya) dan alasan lama memakai gambar kertas dan pensil.
+const gambarAlasan=a=>gbBatal((ALASAN.find(x=>x[0]===a)||["","lain"])[1]);
 /* ---------- Batal nota: uang kembali (kasir/uang-kembali.sql; sakelar di Atur > Batal nota) ---------- */
 // S.batal = {aktif, manajer, teks, daftar}. null = SQL belum dipasang: alur batal lama.
 let UK={yakin:null,galat:"",beres:null};
@@ -1407,10 +1410,10 @@ async function cetakBatal(u,b){b.disabled=true;const r=await KasirCetak.cetak(da
 // Tampil di Jual, Nota, Kas, dan layar tanpa shift. Di langkah tutup toko: hanya langkah pertama dan terakhir, supaya isiannya tidak terdorong.
 function vUang(){const L=K.mode&&S.tab==="kas"&&LANGKAH[K.mode];if(L&&K.langkah>0&&K.langkah<L.isi.length)return "";
   const beres=((S.batal||{}).daftar||[]).find(x=>x.id===UK.beres&&x.selesai);
-  return (beres?`<section class="card uk uk-beres" role="status"><h2>${rp(beres.jumlah)} sudah dikembalikan</h2><p class="small muted">Nota ${esc(beres.no)}. Kasih nota pembatalannya ke pembeli.</p>
+  return (beres?`<section class="card uk uk-beres" role="status"><div class="uk-atas"><div><h2>${rp(beres.jumlah)} sudah dikembalikan</h2><p class="small muted">Nota ${esc(beres.no)}. Kasih nota pembatalannya ke pembeli.</p></div>${gbBatal("beres")}</div>
     <button type="button" class="btn" data-uk-cetak="${esc(beres.id)}">Cetak nota pembatalan</button><button type="button" class="btn ghost" id="uk-tutup">Selesai</button></section>`:"")
-  +uangTunggu().map(u=>{const y=UK.yakin===u.id;return `<section class="card uk"><h2>Kembalikan ${rp(u.jumlah)} tunai</h2>
-    <p>${(u.lines||[]).map(l=>`${esc(l.qty)}× ${esc(l.item)} ${esc(l.variant)}`).join(", ")}</p><p class="small muted">Nota ${esc(u.no)} batal · ${esc(u.metode)} · ${esc(waktuHP(u.at))}</p>
+  +uangTunggu().map(u=>{const y=UK.yakin===u.id;return `<section class="card uk"><div class="uk-atas"><div><h2>Kembalikan ${rp(u.jumlah)} tunai</h2>
+    <p>${(u.lines||[]).map(l=>`${esc(l.qty)}× ${esc(l.item)} ${esc(l.variant)}`).join(", ")}</p><p class="small muted">Nota ${esc(u.no)} batal · ${esc(u.metode)} · ${esc(waktuHP(u.at))}</p></div>${gbBatal("kembali")}</div>
     ${UK.galat&&UK.galatId===u.id?`<p class="err" role="alert">${esc(UK.galat)}</p>`:""}
     ${S.me.shift?`<button type="button" class="btn${y?" lunas":""}" data-uk="${esc(u.id)}">${y?`${rp(u.jumlah)} sudah di tangan pembeli? Ketuk lagi`:"Uang sudah dikembalikan"}</button>`:`<p class="small"><b>Buka toko dulu.</b> Uangnya diambil dari laci.</p>`}</section>`}).join("")}
 function bindUang(){const cari=id=>S.batal.daftar.find(x=>String(x.id)===id);
@@ -1550,9 +1553,9 @@ function vDetailServer(){const n=(N.server||[]).find(x=>x.id===N.sel.id);if(!n)r
   ${n.status==="lunas"&&!n.has_void_request?(N.batal?vBatal():`<button type="button" class="btn ghost" id="ajukan">Ajukan batal</button>`):""}</section>`}
 const siapBatal=()=>alasanBatal().length>=5&&(!batalAktif()||N.batal.dibuat!=null);
 function vBatal(){const b=N.batal,ok=siapBatal(),baru=batalAktif();
-  return `<div class="batal"><h3>Apa yang salah dari kita?</h3><p class="small muted">Pembeli berubah pikiran sesudah bayar: tidak bisa batal.</p><div class="metode">${ALASAN.map(a=>`<button type="button" data-alasan="${esc(a)}" aria-pressed="${b.alasan===a}">${esc(a)}</button>`).join("")}</div>
+  return `<div class="batal"><h3>Apa yang salah dari kita?</h3><p class="small muted">Pembeli berubah pikiran sesudah bayar: tidak bisa batal.</p><div class="ubin ubin-pilih" role="group" aria-label="Alasan batal">${ALASAN.map(([a,g])=>`<button type="button" data-alasan="${esc(a)}" aria-pressed="${b.alasan===a}">${gbBatal(g)}<b>${esc(a)}</b></button>`).join("")}</div>
   ${b.alasan==="Lainnya"?`<label for="alasan-teks">Tulis alasan (minimal 5 huruf)<textarea id="alasan-teks" rows="3" maxlength="300">${esc(b.teks)}</textarea></label>`:""}
-  ${baru?`<h3>Minumannya sudah dibuat?</h3><div class="metode">${[["1","Sudah dibuat"],["0","Belum dibuat"]].map(([k,t])=>`<button type="button" data-dibuat="${k}" aria-pressed="${b.dibuat===(k==="1")}">${t}</button>`).join("")}</div>`:""}
+  ${baru?`<h3>Minumannya sudah dibuat?</h3><div class="ubin ubin-pilih" role="group" aria-label="Minumannya sudah dibuat?">${[["1","Sudah dibuat","sudah"],["0","Belum dibuat","belum"]].map(([k,t,g])=>`<button type="button" data-dibuat="${k}" aria-pressed="${b.dibuat===(k==="1")}">${gbBatal(g)}<b>${t}</b></button>`).join("")}</div>`:""}
   <p class="err" id="pesan" role="alert">${esc(b.pesan)}</p>
   <button type="button" class="btn lunas" id="kirim-batal"${ok&&!b.sibuk?"":" disabled"}>Kirim pengajuan</button>
   <button type="button" class="btn ghost" id="batal-x">Tidak jadi</button></div>`}
@@ -1986,6 +1989,6 @@ async function boot(){if("serviceWorker" in navigator){pasangPembaruan();navigat
     if(!S.user&&error&&putus(error))S.user=userTersimpan()}
   if(S.user)await mulai("");else render()}
 // Layar pemilik (pemilik.js, dimuat sesudah berkas ini) memakai bagian-bagian ini.
-window.KasirApp={S,rpc,esc,rp,toast,errMsg,putus,waktuHP,render,renderTab,pindahTab,muatMe,daring,kerangka,tanya,gbr,gambarBarang,getar,goyang,vAturCetak,bindAturCetak};
+window.KasirApp={S,rpc,esc,rp,toast,errMsg,putus,waktuHP,render,renderTab,pindahTab,muatMe,daring,kerangka,tanya,gbr,gbBatal,gambarAlasan,gambarBarang,getar,goyang,vAturCetak,bindAturCetak};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 })();

@@ -75,6 +75,11 @@ def foto(g, nama):
 def teks(l): return l.inner_text().replace("\u00a0", " ").replace("Rp ", "Rp")
 
 
+# Gambar hiasan (alt kosong) yang benar-benar termuat di dalam l
+def gambar(g, l, n, nama):
+    g.wait_for_timeout(150); cek(l.locator("img").evaluate_all("a=>a.filter(i=>i.complete&&i.naturalWidth&&i.alt==='').length") == n, f"{nama}: {n} gambar termuat")
+
+
 tab = lambda g, n: g.locator(f'#tab [data-tab="{n}"]').click()
 panggil = lambda g, n: g.evaluate("n=>window.__log.filter(x=>x[0]===n).map(x=>x[1])", n)
 UTAMA = "Uang sudah dikembalikan"
@@ -83,6 +88,7 @@ with sync_playwright() as p:
     # 1. ajukan
     g = buka(b); tab(g, "nota"); g.locator('[data-n="n1"]').click(); g.locator("#ajukan").click()
     pilihan = g.locator("[data-alasan]").all_inner_texts(); cek(pilihan == ["Salah input", "Salah buat", "Bahan habis", "Bayar dua kali", "Lainnya"] and g.get_by_text("Pembeli berubah pikiran").count() == 1, f"alasan hanya kesalahan kita {pilihan}")
+    gambar(g, g.locator(".batal"), 7, "alasan dan minuman"); foto(g, "1-pilih")
     g.get_by_role("button", name="Salah buat").click(); cek(g.locator("#kirim-batal").is_disabled(), "belum menjawab sudah dibuat atau belum: tidak bisa dikirim")
     g.get_by_role("button", name="Sudah dibuat").click(); foto(g, "1-ajukan"); g.locator("#kirim-batal").click(); g.locator("#status-nota", has_text="Menunggu").wait_for()
     cek(panggil(g, "pos_batal_ajukan") == [{"p_nota": "n1", "p_reason": "Salah buat", "p_dibuat": True}] and not panggil(g, "pos_void_request"), "pengajuan membawa alasan dan sudah dibuat"); g.context.close()
@@ -97,9 +103,10 @@ with sync_playwright() as p:
         cek(kartu.count() == 1 and "Rp30.000" in teks(kartu) and "K270106-001" in teks(kartu), f"tab {t}: pengingat tampil dengan jumlah dan nomor nota"); foto(g, "2-" + t)
     for m in ("tutup", "serah"):
         g.locator("#m-" + m).click(); cek(kartu.count() == 1, f"{m}: pengingat tetap tampil"); foto(g, "2-" + m); g.locator("#lk-kembali").click()
+    gambar(g, kartu, 1, "pengingat")
     t = kartu.get_by_role("button", name=UTAMA); cek(t.bounding_box()["height"] >= 44, "tombol minimal 44 px"); t.click()
     cek(not panggil(g, "pos_uang_kembali"), "ketukan pertama belum mencatat"); kartu.get_by_role("button", name="Ketuk lagi").click(); g.locator(".uk-beres").wait_for()
-    cek(panggil(g, "pos_uang_kembali") == [{"p_req": 7}] and g.locator(".uk:not(.uk-beres)").count() == 0, "tercatat sekali, pengingat hilang"); foto(g, "3-selesai")
+    cek(panggil(g, "pos_uang_kembali") == [{"p_req": 7}] and g.locator(".uk:not(.uk-beres)").count() == 0, "tercatat sekali, pengingat hilang"); gambar(g, g.locator(".uk-beres"), 1, "selesai"); foto(g, "3-selesai")
     g.get_by_role("button", name="Cetak nota pembatalan").click(); g.wait_for_timeout(200); s = g.evaluate("window.__cetak") or ""
     cek("BATAL" in s and "Uang kembali tunai" in s and "Rp30.000" in s and "Terima kasih" not in s and "kartu koi" not in s, "nota pembatalan tercetak tanpa ajakan"); g.context.close()
     # 3. sinyal putus sesudah server mencatat: pengingat tetap, dicoba lagi berhasil
@@ -112,7 +119,7 @@ with sync_playwright() as p:
     # 5. manajer
     g = buka(b, manajer=True, shift=False); tab(g, "setujui"); g.locator("#mfa-kode").wait_for(); cek(g.locator(".kartu-void").count() == 0, "manajer tanpa kode: belum melihat pengajuan"); foto(g, "6-kode"); g.context.close()
     g = buka(b, manajer=True, mfa=True, shift=False); nama = ["".join(x.split()) for x in g.locator("#tab button").all_inner_texts()]; cek("Setujui1" in nama and "Laporan" not in nama and "Atur" not in nama, f"manajer: tab Setujui dengan angka {nama}"); tab(g, "setujui"); g.locator(".kartu-void").wait_for()
-    isi = teks(g.locator("#app")); cek("Sudah dibuat" in isi and "Perangkat" not in isi and "Perpanjang malam" not in isi, "manajer hanya melihat pengajuan batal"); foto(g, "6-manajer")
+    isi = teks(g.locator("#app")); cek("Sudah dibuat" in isi and "Perangkat" not in isi and "Perpanjang malam" not in isi, "manajer hanya melihat pengajuan batal"); gambar(g, g.locator(".kartu-void"), 2, "kartu manajer"); foto(g, "6-manajer")
     dilarang = {"pos_held_list", "pos_devices_list", "pos_cash_expense_pending", "pos_report", "pos_setoran", "pos_security_status"}
     cek(not dilarang & set(g.evaluate("window.__log.map(x=>x[0])")), "manajer tidak memanggil fungsi pemilik")
     for n in ("Setujui", "Yakin setujui"): g.locator(".kartu-void").get_by_role("button", name=n).click()
@@ -121,7 +128,7 @@ with sync_playwright() as p:
     cek(g.locator(".kartu-void button").count() == 0 and "pemilik" in g.locator(".kartu-void").inner_text(), "pengajuan sendiri atau di atas batas: tanpa tombol, tertulis minta pemilik"); foto(g, "6-bukan-hak"); g.context.close()
     g = buka(b); cek(g.locator('#tab [data-tab="setujui"]').count() == 0, "kru biasa tidak punya tab Setujui"); g.context.close()
     # 6. Atur pemilik
-    g = buka(b, peran="pemilik", mfa=True); tab(g, "atur"); g.locator('[data-seksi="batal"]').click(); g.locator("#bt-aktif").wait_for(); foto(g, "7-atur"); cek(all(x.bounding_box()["height"] >= 44 for x in g.locator("#app label.cek").all()), "Atur: baris centang minimal 44 px")
+    g = buka(b, peran="pemilik", mfa=True); tab(g, "atur"); g.locator('[data-seksi="batal"]').click(); g.locator("#bt-aktif").wait_for(); gambar(g, g.locator("#batal-atur"), 1, "Atur"); foto(g, "7-atur"); cek(all(x.bounding_box()["height"] >= 44 for x in g.locator("#app label.cek").all()), "Atur: baris centang minimal 44 px")
     g.locator("#bt-aktif").check(); g.locator("#bt-batas").fill("50000"); g.locator("#bt-teks").fill("Maaf ya, kami salah input."); g.locator("#bt-simpan").click(); g.get_by_text("Disimpan").first.wait_for()
     cek(panggil(g, "pos_batal_atur") == [{"p_aktif": True, "p_batas": 50000, "p_teks": "Maaf ya, kami salah input."}], "setelan tersimpan")
     g.locator("#bt-balik").click(); g.wait_for_timeout(200); cek(len(panggil(g, "pos_batal_kembalikan")) == 1 and not g.locator("#bt-aktif").is_checked(), "kembali ke setelan sebelumnya")
