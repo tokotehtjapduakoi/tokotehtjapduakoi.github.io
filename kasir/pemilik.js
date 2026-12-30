@@ -1139,7 +1139,7 @@ const br=b=>`<button type="button" class="at-br" ${b.s?`data-seksi="${b.s}"`:b.k
 const GRUP=[["Karyawan",[{s:"karyawan",i:"orang",j:"Daftar karyawan",t:"Upah, jadwal, absen, jabatan, HP",k:"pegawai staf kru orang nama anak buah",m:1},{s:"gaji",i:"gaji",j:"Gaji",t:"Lembur, tip, uang muka, slip",k:"bayar upah kasbon pinjam gajian",m:1},{s:"umum",i:"umum",j:"Pengumuman",t:"Pesan yang dibaca kru saat buka toko",k:"info kabar beritahu pesan kru",m:1},{s:"panduan",i:"buku",j:"Panduan karyawan",t:"Nyala atau mati, siapa membaca, ubah isi",k:"sop buku lemari cara kerja belajar",m:1}]],
   ["Jualan",[{s:"menu",i:"gelas",j:"Menu",t:"Tambah, foto, harga, urutan, habis",k:"minuman makanan produk teh habis deskripsi topping gambar ukuran pilihan dijual qr"},{s:"metode",i:"bayar",j:"Metode bayar",t:"Tunai, QRIS, dan lainnya",k:"qris transfer cash pembayaran bank dana"},{s:"diskon",i:"diskon",j:"Diskon",t:"Potongan harga dan jam berlakunya",k:"promo murah happy hour potongan"}]],
   ["Toko",[{s:"jam",i:"jam",j:"Jam buka dan libur",t:"Jam toko, libur, tutup pesanan online",k:"tutup operasional tanggal merah pesanan online stop berhenti"},{s:"antrean",i:"antre",j:"Antrean",t:"Nyala atau mati: minuman, online, cetak",k:"antre nomor tv sakelar saklar foto booth"},{s:"laci",i:"laci",j:"Laci kas",t:"Uang di laci, batas, target omzet",k:"kas duit ambil setor tutup paksa shift target"},{s:"batal",i:"ulang",j:"Batal nota",t:"Uang kembali, manajer, teks nota",k:"refund pengembalian void setujui salah pesanan"},{s:"cabang",i:"cabang",j:"Cabang",t:"Tempat jualan dan krunya",k:"lokasi alamat karavan buka baru"}]],
-  ["Alat",[{s:"masuk",i:"tambah",j:"Persetujuan masuk",t:"Karyawan menunggu disetujui dulu",k:"login izin acc setujui tolak keluarkan karyawan kru jam kerja sakelar"},{s:"printer",i:"cetak",j:"Printer",t:"Sambungkan dan coba cetak",k:"struk nota kertas bluetooth label"},{s:"notalama",i:"cari",j:"Nota lama dan layar",t:"Kru mencari nota kemarin, layar tetap nyala",k:"struk nomor cetak ulang tidur mati hp redup"},{s:"perangkat",i:"hp",j:"Perangkat",t:"HP yang boleh dipakai jualan",k:"hp ipad cabut blokir mode uji latihan hapus nota"},{s:"wa",i:"nota",j:"Nota WA dan email",t:"Nota yang dikirim ke pembeli",k:"struk whatsapp kirim pelanggan"},{s:"backup",i:"simpan",j:"Backup",t:"Simpan salinan data ke HP kamu",k:"cadangan unduh data hilang foto lama"}]]];
+  ["Alat",[{s:"masuk",i:"tambah",j:"Persetujuan masuk",t:"Karyawan menunggu disetujui dulu",k:"login izin acc setujui tolak keluarkan karyawan kru jam kerja sakelar"},{s:"printer",i:"cetak",j:"Printer",t:"Sambungkan dan coba cetak",k:"struk nota kertas bluetooth label"},{s:"notalama",i:"cari",j:"Nota lama dan layar",t:"Kru mencari nota kemarin, layar tetap nyala",k:"struk nomor cetak ulang tidur mati hp redup"},{s:"member",i:"nota",j:"Nota member",t:"Member datang lagi, email tidak dieja",k:"scan kartu cari email pelanggan kolam sakelar sebut"},{s:"perangkat",i:"hp",j:"Perangkat",t:"HP yang boleh dipakai jualan",k:"hp ipad cabut blokir mode uji latihan hapus nota"},{s:"wa",i:"nota",j:"Nota WA dan email",t:"Nota yang dikirim ke pembeli",k:"struk whatsapp kirim pelanggan"},{s:"backup",i:"simpan",j:"Backup",t:"Simpan salinan data ke HP kamu",k:"cadangan unduh data hilang foto lama"}]]];
 const LAIN=[{s:"menu",i:"plus",j:"Tambah menu",t:"Foto, nama, ukuran, dan harga",k:"menu baru minuman makanan"},{s:"jam",i:"jam",j:"Tutup pesanan online",t:"Satu tombol, bisa buka sendiri",k:"stop matikan qr meja scan"},
   {ke:"karyawan||baru",i:"tambah",j:"Daftarkan karyawan baru",t:"Buat kode undangan, kirim lewat WhatsApp",k:"daftar tambah undang pegawai staf kru orang akun",m:1},
   {ke:"karyawan||",tuju:"upah",i:"gaji",j:"Ubah upah",t:"Per jam atau per bulan, pilih orangnya",k:"gaji naik bayaran",m:1},{ke:"karyawan||",tuju:"jadwal",i:"jadwal",j:"Ubah jadwal satu orang",t:"Jam kerja mingguan atau satu hari",k:"shift jam kerja masuk tukar",m:1},
@@ -1152,7 +1152,7 @@ const cariAtur=q=>{const kata=q.toLowerCase().split(/\s+/).filter(Boolean);retur
 // Pindah halaman di dalam Atur. Jejaknya disimpan supaya Kembali (tombol layar maupun tombol HP) pulang ke tempat dan gulungan semula.
 function pergi(sec,org=null,bag=null,lain={}){const G=P.atur;G.jejak.push({sec:G.sec,org:G.org,bag:G.bag,tuju:G.tuju,y:scrollY});
   Object.assign(G,{sec,org:org||null,bag:bag||null,tuju:lain.tuju||null,yakin:null,galat:""});SF.galat="";
-  if(sec==="gaji")GJ.data=null;if(sec==="batal")muatBatal();if(sec==="panduan")muatPanduan();if(sec==="notalama")muatNL();if(sec==="masuk"){MK.isi=null;muatSetelMasuk()}if(sec==="laci"||sec==="jam")muatKas();if(sec==="jam"||sec==="antrean")MA.muat();if((sec==="karyawan"||sec==="umum")&&!G.org)segarKaryawan();
+  if(sec==="gaji")GJ.data=null;if(sec==="batal")muatBatal();if(sec==="panduan")muatPanduan();if(sec==="notalama")muatNL();if(sec==="member"){MB.isi=null;muatMB()}if(sec==="masuk"){MK.isi=null;muatSetelMasuk()}if(sec==="laci"||sec==="jam")muatKas();if(sec==="jam"||sec==="antrean")MA.muat();if((sec==="karyawan"||sec==="umum")&&!G.org)segarKaryawan();
   tampilAtas()}
 function tampilAtas(){A.render();scrollTo(0,0);const h=document.querySelector(".at-bl h2");if(h)h.focus({preventScroll:true})}
 function mundur(){const G=P.atur;if(!G.sec)return false;const j=G.jejak.pop()||{sec:null,org:null,bag:null,y:0};Object.assign(G,{sec:j.sec,org:j.org,bag:j.bag,tuju:j.tuju||null,yakin:null,galat:""});
@@ -1455,6 +1455,24 @@ function bindNL(){if(!$("nl-simpan"))return;const c=$("nl-aktif"),l=$("nl-layar"
   c.onchange=l.onchange=catat;h.oninput=()=>{h.value=digit(h.value).slice(0,2);catat()};
   $("nl-simpan").onclick=()=>{catat();const x=NL.isi,n=Number(x.hari);if(n<1||n>31){NL.galat="Isi angka 1 sampai 31.";A.render();return}kerjaNL("pos_nota_lama_atur",{p_cari:x.cari,p_layar:x.layar,p_hari:n},"Disimpan.")};
   const k=$("nl-balik");if(k)k.onclick=()=>kerjaNL("pos_nota_lama_kembalikan",{},"Kembali ke setelan sebelumnya.")}
+// Nota member: dua sakelar, batas cari per jam, siapa mencari berapa kali hari ini.
+let MB={data:null,isi:null,galat:"",sibuk:false};
+async function kerjaMB(fn,p,teks){if(MB.sibuk)return;MB.sibuk=true;MB.galat="";try{MB.data=await A.rpc(fn,p);MB.isi=null;if(teks){A.muatMember();A.toast(teks)}}catch(e){MB.galat=/function|schema cache|PGRST202/i.test(e.message||"")?"Fitur ini belum dipasang di database.":A.errMsg(e)}MB.sibuk=false;segar("atur")}
+const muatMB=()=>kerjaMB("pos_member_atur",{});
+function vMB(){const d=MB.data,galat=MB.galat?`<p class="err" role="alert">${esc(MB.galat)}</p>`:"";if(!d)return `<section class="card">${galat||A.kerangka(2)}</section>`;const x=MB.isi||d;
+  return `<section class="card nl-atur">${galat}<div class="mc-kabar"><img src="../assets/adegan/kucing-nota.svg" alt="" width="64" height="64"><div><b>Member yang datang lagi</b><p>Email tidak perlu dieja dari awal.</p></div></div>
+    <label class="cek"><input type="checkbox" id="mb-sebut"${x.sebut?" checked":""}> Sebut 4 huruf email</label>
+    ${A.tanya("Nama muncul, kasir tinggal memilih.","Kasir hanya melihat nama depan, inisial, dan email yang disamarkan. Nota dikirim ke emailnya, lalu member membukanya sendiri.")}
+    <label class="cek"><input type="checkbox" id="mb-scan"${x.scan?" checked":""}> Scan kartu member</label>
+    ${A.tanya("Pembeli menunjukkan kartunya di Kolam.","QR dan kodenya ganti tiap 2 menit dan hanya bisa dipakai sekali. Nota juga menunggu di Kolam miliknya. Di iPhone kasir mengetik kode 6 huruf dulu, karena kameranya belum bisa membaca QR dari web.")}
+    <label for="mb-maks">Paling banyak cari per jam, tiap karyawan<input id="mb-maks" inputmode="numeric" autocomplete="off" maxlength="3" value="${esc(x.maks_jam)}"></label><p class="small muted">Antara 10 dan 300. Supaya daftar member tidak bisa ditebak-tebak.</p>
+    <button type="button" class="btn" id="mb-simpan"${MB.sibuk?" disabled":""}>Simpan</button>
+    ${d.lama?`<button type="button" class="btn ghost" id="mb-balik"${MB.sibuk?" disabled":""}>Kembalikan setelan sebelumnya</button>`:""}</section>
+  <section class="card"><h3>Mencari member hari ini</h3>${d.hari_ini.length?d.hari_ini.map(o=>baris(esc(o.nama),`${esc(o.cari)} kali`)).join(""):`<p class="muted">Belum ada yang mencari.</p>`}</section>`}
+function bindMB(){if(!$("mb-simpan"))return;const a=$("mb-sebut"),b=$("mb-scan"),h=$("mb-maks"),catat=()=>{MB.isi={sebut:a.checked,scan:b.checked,maks_jam:digit(h.value).slice(0,3)}};
+  a.onchange=b.onchange=catat;h.oninput=()=>{h.value=digit(h.value).slice(0,3);catat()};
+  $("mb-simpan").onclick=()=>{catat();const x=MB.isi,n=Number(x.maks_jam);if(n<10||n>300){MB.galat="Isi 10 sampai 300.";A.render();return}kerjaMB("pos_member_atur",{p_sebut:x.sebut,p_scan:x.scan,p_maks:n},"Disimpan.")};
+  const k=$("mb-balik");if(k)k.onclick=()=>kerjaMB("pos_member_kembalikan",{},"Kembali ke setelan sebelumnya.")}
 // Persetujuan masuk: sakelar, batas jam, waktu beres-beres sesudah tutup.
 async function kerjaSetelMasuk(fn,p,teks){if(MK.sibuk)return;MK.sibuk=true;MK.galat="";try{MK.setel=await A.rpc(fn,p);MK.isi=null;await muatMasuk();if(teks)A.toast(teks)}catch(e){MK.galat=/function|schema cache|PGRST202/i.test(e.message||"")?"Fitur ini belum dipasang di database.":A.errMsg(e)}MK.sibuk=false;segar("atur")}
 const muatSetelMasuk=()=>kerjaSetelMasuk("pos_masuk_atur",{});
@@ -1477,14 +1495,14 @@ function vAtur(){const G=P.atur,c=G.cat;if(!G.sec)return vRumah();
   const [j,n]=judulAtur(),sibuk=G.memuat||KY.sibuk&&!KY.latar||P.kas.memuat||SF.sibuk;
   const kepala=`<div class="at-bl"><button type="button" id="atur-balik" aria-label="Kembali">${ik("balik")}</button><h2 tabindex="-1">${esc(j)}${n?`<small>${esc(n)}</small>`:""}</h2><button type="button" id="atur-muat" aria-label="Muat ulang"${sibuk?" disabled":""}>${ik("ulang")}</button></div>
     ${G.galat?`<section class="card"><p class="err" role="alert">${esc(G.galat)}</p></section>`:""}`;
-  const L={laci:vLaci,jam:vJam,antrean:MA.vAntrean,backup:vBackup,wa:vWaNota,karyawan:vKaryawan,umum:vPengumumanPemilik,gaji:vGaji,cabang:vCabangAtur,batal:vBatalAtur,panduan:vPanduanAtur,notalama:vNL,masuk:vMasukAtur,printer:()=>`<section class="card">${A.vAturCetak()}</section>`}[G.sec];
+  const L={laci:vLaci,jam:vJam,antrean:MA.vAntrean,backup:vBackup,wa:vWaNota,karyawan:vKaryawan,umum:vPengumumanPemilik,gaji:vGaji,cabang:vCabangAtur,batal:vBatalAtur,panduan:vPanduanAtur,notalama:vNL,member:vMB,masuk:vMasukAtur,printer:()=>`<section class="card">${A.vAturCetak()}</section>`}[G.sec];
   if(L)return kepala+L();
   if(!c)return kepala+(G.memuat?A.kerangka(4):`<section class="card"><p>Belum termuat. Cek sinyal, lalu ketuk tombol muat ulang di kanan atas.</p></section>`);
   return kepala+({menu:MA.vMenu,metode:vMetodeAtur,diskon:vDiskonAtur,perangkat:vPerangkatAtur}[G.sec])(c)}
 function bindAtur(){const G=P.atur;
   const klik=(sel,fn)=>document.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
   const id=$;const tekan=(i,fn)=>{const b=id(i);if(b)b.onclick=fn};
-  tekan("atur-muat",()=>{if(G.sec==="laci"||G.sec==="jam"){KD.data=null;muatKas();if(G.sec==="jam")MA.muat()}else if(G.sec==="antrean")MA.muat();else if(G.sec==="karyawan"||G.sec==="umum"){muatKaryawan();muatCabang()}else if(G.sec==="gaji")muatGaji();else if(G.sec==="batal")muatBatal();else if(G.sec==="panduan")muatPanduan();else if(G.sec==="notalama")muatNL();else if(G.sec==="masuk"){MK.isi=null;muatSetelMasuk()}else muatAtur()});
+  tekan("atur-muat",()=>{if(G.sec==="laci"||G.sec==="jam"){KD.data=null;muatKas();if(G.sec==="jam")MA.muat()}else if(G.sec==="antrean")MA.muat();else if(G.sec==="karyawan"||G.sec==="umum"){muatKaryawan();muatCabang()}else if(G.sec==="gaji")muatGaji();else if(G.sec==="batal")muatBatal();else if(G.sec==="panduan")muatPanduan();else if(G.sec==="notalama")muatNL();else if(G.sec==="member"){MB.isi=null;muatMB()}else if(G.sec==="masuk"){MK.isi=null;muatSetelMasuk()}else muatAtur()});
   tekan("atur-balik",mundur);
   const tujuan=()=>{klik("[data-ke]",b=>{const [a,o,u]=b.dataset.ke.split("|");if(u==="baru"){SF.kode=null;SF.nama=""}pergi(a,o,u,{tuju:b.dataset.tuju});if(b.dataset.lipat){const l=b.dataset.lipat;if(KY.data)bukaLipat(l);else muatTunggu().then(()=>bukaLipat(l))}});
     klik("[data-seksi]",b=>pergi(b.dataset.seksi));tekan("ke-kas",()=>A.pindahTab("kas"));tekan("ke-nota",()=>A.pindahTab("nota"))};tujuan();
@@ -1497,7 +1515,7 @@ function bindAtur(){const G=P.atur;
   if(G.sec==="gaji")bindGaji();
   if(G.sec==="batal")bindBatalAtur();
   if(G.sec==="panduan")bindPanduanAtur();
-  if(G.sec==="notalama")bindNL();
+  if(G.sec==="notalama")bindNL();if(G.sec==="member")bindMB();
   if(G.sec==="masuk")bindMasukAtur();
   if(G.sec==="cabang")bindCabang();
   bindCabangPilih();

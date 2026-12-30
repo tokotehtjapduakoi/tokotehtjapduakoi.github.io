@@ -79,7 +79,7 @@ const errMsg=e=>{if(KoiMfa.sesiHabis(e)){sesiHabis();return KoiMfa.PESAN_HABIS}
 // Isian form (hitung stok, belanja, resep, catatan, alasan, jumlah kas, ...) disimpan per HP & akun saat diketik dan
 // dipulihkan bila kolom yang sama tampil kosong lagi. Dihapus bila dikosongkan sendiri, bila tombol di kartu yang sama
 // berhasil menyimpan ke server, bila Batal/Tidak jadi diketuk, atau setelah 12 jam. Keranjang punya draf sendiri (drafKeranjang).
-const ISIAN_LEWAT=new Set(["em","pw","kd","kn","kh","nm","cari-menu","uang","campur","vc","nama-gelas","mfa-kode","hp-member","kode-promo"]);
+const ISIAN_LEWAT=new Set(["em","pw","kd","kn","kh","nm","cari-menu","uang","campur","vc","nama-gelas","mfa-kode","hp-member","kode-promo","email-bayar","wa-bayar","mc-kode"]);
 const ISIAN_UMUR=12*36e5;
 const kunciIsian=()=>"kasir.isian."+(S.user?S.user.id:"");
 function bacaIsian(){const x=bacaJson(kunciIsian())||{},t=Date.now();for(const k in x)if(!x[k]||t-x[k].t>ISIAN_UMUR)delete x[k];return x}
@@ -115,7 +115,7 @@ const DIAM_MAKS=30*60*1000; // logout otomatis setelah 30 menit tanpa sentuhan/k
 const S={sb:null,user:null,me:null,catalog:null,device:null,screen:"masuk",antre:[],tab:"jual",tutup:null};
 let galat="",sibuk=false,emailTerakhir="";
 // RPC baca saja (poll, daftar): berhasil tidak menghapus draf isian. Selain itu = menyimpan sesuatu.
-const RPC_BACA=/(_list|_status|_me|_queue|_catalog|_catalog_all|_pending|_report|_report_range|_report_extra|_notas|_work|_extra|_summary|_history|_tickets|_backup|_export_notas|_old_photos|_margin|_payroll|_log|_rekap|_week|_setoran|_setoran_saya|_malam_ini|_untuk_kasir|_pengumuman|_larang|_absen_catatan|_pulang_cepat|_masih_masuk|_lama_data|_lama_cari|pos_masuk|_masuk_daftar)$/;
+const RPC_BACA=/(_list|_status|_me|_queue|_catalog|_catalog_all|_pending|_report|_report_range|_report_extra|_notas|_work|_extra|_summary|_history|_tickets|_backup|_export_notas|_old_photos|_margin|_payroll|_log|_rekap|_week|_setoran|_setoran_saya|_malam_ini|_untuk_kasir|_pengumuman|_larang|_absen_catatan|_pulang_cepat|_masih_masuk|_lama_data|_lama_cari|_member_cari|_member_scan|_member_sakelar|pos_masuk|_masuk_daftar)$/;
 // Laporan/backup besar boleh lebih lama.
 const BATAS_BESAR=/backup|export|report_range|old_photos|margin|payroll/;
 async function rpc(fn,a){const selesai=tandaSibuk(),ac=new AbortController(),h=setTimeout(()=>ac.abort(),BATAS_BESAR.test(fn)?90000:BATAS_RPC);
@@ -243,7 +243,7 @@ function bindTunggu(){
 
 /* ---------- Jual: menu -> keranjang -> bayar -> foto -> lunas -> QR/WA ---------- */
 const rp=n=>KasirKode.rp(n);
-const J0=()=>({tahap:"menu",cart:[],sheet:null,opsi:[],online:null,cari:"",nama:"",notaId:null,metode:null,uang:"",campur:"",disc:"",voucher:"",hp:"",pkode:"",email:"",wa:"",kirim:"email",waLewat:"",waCat:"",
+const J0=()=>({tahap:"menu",cart:[],sheet:null,opsi:[],online:null,cari:"",nama:"",notaId:null,metode:null,uang:"",campur:"",disc:"",voucher:"",hp:"",pkode:"",email:"",mt:null,wa:"",kirim:"email",waLewat:"",waCat:"",
   foto:null,fotoUrl:null,fotoKunci:false,kode:null,pesan:"",sibuk:false,selesai:null});
 let J=J0();
 // Draf keranjang (per HP & akun): keranjang/Bayar yang belum Lunas kembali setelah aplikasi ditutup atau di-refresh.
@@ -309,12 +309,12 @@ function waSiap(){if(ujiAktif())return true;
   if(J.kirim==="scan")return true;
   if(J.kirim==="tolak")return !!ALASAN_WA[J.waLewat]&&(J.waLewat!=="lainnya"||J.waCat.trim().length>=3);
   if(J.kirim==="wa")return !!waNorm(J.wa)||!!J.online&&!J.wa.trim();
-  return !!emailNorm(J.email)||!!J.online&&!J.email.trim()}
+  return !!J.mt||!!emailNorm(J.email)||!!J.online&&!J.email.trim()}
 function vWaInfo(){const v=J.kirim==="wa"?J.wa:J.email;
   if(!v.trim())return J.online?`<span class="muted">Kosong = nota ke kontak di pesanan online.</span>`
     :"";
   if(J.kirim==="wa"){const h=waNorm(J.wa);return h?`<span class="muted">Nota dikirim ke WA ${esc(waSamar(h))} setelah Lunas.</span>`:`<span class="err">Nomor WA belum benar. Contoh: 0812 3456 7890.</span>`}
-  const e=emailNorm(J.email),mb=e&&memberEmail.get(e);
+  const e=emailNorm(J.email),mb=e&&memberEmail.get(e);if(!e&&mcOn("sebut")&&!J.email.includes("@"))return "";
   return e?(mb?`<span class="member-cocok"><b>Member: ${esc(mb)}</b> · nota masuk kartunya saat diklaim</span>`:`<span class="muted">Cek ejaannya bersama pembeli.</span>`):`<span class="err">Email belum benar. Contoh: nama@gmail.com</span>`}
 /* Tahap 36: email di Bayar milik member Kolam? Server hanya menjawab nama (tidak pernah email/nomor). Gagal/offline = diam. */
 const memberEmail=new Map();let memberEmailT=null;
@@ -325,6 +325,51 @@ function cekMemberEmail(){clearTimeout(memberEmailT);const e=emailNorm(J.email);
 function vEmailBantu(){const E=window.EmailCepat;if(!E)return "";const a=E.akhiran(J.email),t=E.tebak(J.email);
   return (a.length?`<div class="cepat akhir" role="group" aria-label="Lengkapi akhiran email">${a.map(d=>`<button type="button" data-akhir="${esc(d)}">@${esc(d)}</button>`).join("")}</div>`:"")
     +(t&&J.tebakTolak!==J.email.trim().toLowerCase()?`<div class="tebak" role="status"><p>Maksudnya <b>${esc(t)}</b>?</p><div class="cepat"><button type="button" data-tebak="ya">Ya, ganti</button><button type="button" data-tebak="tidak">Sudah benar</button></div></div>`:"")}
+/* ---------- Nota member (kasir/nota-member.sql): sebut 4 huruf email atau scan kartu Kolam. Yang disimpan di HP ini hanya
+   tiket acak, nama pendek, dan email tersamar. Dua sakelar pemilik; mati atau belum dipasang = layar seperti biasa. ---------- */
+const mcOn=x=>!!(S.member&&S.member[x])&&!J.online;
+const MC0=()=>({awal:"",hasil:null,banyak:false,galat:""});let MC=MC0(),mcT=null;
+async function muatMember(){try{S.member=await rpc("pos_member_sakelar")}catch(e){if(!putus(e))S.member=null}}
+const IK_SCAN='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9h3v3H8zM14 14h2M14 9h2"/></svg>';
+const mcKabar=(g,j,t)=>`<div class="mc-kabar"><img src="../assets/adegan/${g}.svg" alt="" width="64" height="64"><div><b>${j}</b><p>${t}</p></div></div>`;
+const mcKoi=i=>`<img src="../assets/koi/kolam/${["kohaku","tancho","ogon"][i]}.webp" alt="" width="28" height="50">`;
+function mcCari(){clearTimeout(mcT);const t=J.email.trim().toLowerCase(),lain=()=>{MC=MC0();mcGambar()};
+  if(!mcOn("sebut")||t.split("@")[0].length<4||emailNorm(t))return lain();
+  if(MC.awal&&t.startsWith(MC.awal)&&!MC.banyak)return; // sudah ketemu, atau pasti tidak ada: tidak menghabiskan jatah cari
+  lain();mcT=setTimeout(async()=>{let r;try{r={...await rpc("pos_member_cari",{p_awal:t}),galat:""}}
+    catch(e){r={hasil:null,banyak:false,galat:putus(e)?"Tidak ada sinyal. Ketik email lengkap, nota terkirim sendiri nanti.":errMsg(e)}}
+    if(J.mt||J.kirim!=="email"||!J.email.trim().toLowerCase().startsWith(t)||emailNorm(J.email))return;MC={awal:t,...r};mcGambar()},500)}
+function vMcHasil(){const h=MC.hasil;if(MC.galat)return `<p class="err small">${esc(MC.galat)}</p>`;if(MC.banyak)return `<p class="small">Banyak yang mirip. Ketik satu huruf lagi.</p>`;
+  if(!h)return "";if(!h.length)return `<p class="small muted">Belum ada member "${esc(MC.awal)}". Lanjut ketik emailnya.</p>`;
+  return `<ul class="mc-daftar">${h.map((x,i)=>`<li><button type="button" data-mc="${i}">${mcKoi(i)}<span><b>${esc(x.nama)}</b>${esc(x.samar)}</span><i>Pilih</i></button></li>`).join("")}</ul>
+    ${new Set(h.map(x=>x.nama)).size<h.length?mcKabar("kucing-duduk","Namanya mirip",'Tanya: "Huruf atau angka terakhir sebelum @ apa, Kak?"'):""}<p class="small muted">Belum member? Lanjut ketik emailnya.</p>`}
+function mcGambar(){const x=$("mc-hasil");if(x)x.innerHTML=vMcHasil()}
+function mcPilih(x,cara){J.mt={tiket:x.tiket,nama:x.nama,samar:x.samar||"",cara};J.kirim="email";J.email="";MC=MC0();render();const g=$("mc-ganti");if(g)g.focus()}
+const vMcPilih=()=>`<div class="mc-pilih">${mcKoi(0)}<div><b>${esc(J.mt.nama)}</b>${J.mt.samar?`<span>${esc(J.mt.samar)}</span>`:""}</div><button type="button" id="mc-ganti" aria-label="Ganti, bukan ${esc(J.mt.nama)}">Ganti</button></div>
+  <p class="small muted" role="status">${J.mt.cara==="scan"?`${J.mt.samar?"Nota ke emailnya, dan tarikannya":"Notanya"} menunggu di Kolamnya sesudah Lunas.`:"Nota dikirim ke emailnya sesudah Lunas."}</p>`;
+function bindMember(){const h=$("mc-hasil"),g=$("mc-ganti"),s=$("mc-scan");
+  if(h)h.onclick=e=>{const b=e.target.closest("[data-mc]");if(b)mcPilih(MC.hasil[b.dataset.mc],"sebut")};
+  if(g)g.onclick=()=>{J.mt=null;J.email="";MC=MC0();render();const x=$("email-bayar");if(x)x.focus()};
+  if(s)s.onclick=scanKartu}
+// shortcut: kamera hanya di browser yang punya pembaca QR sendiri (Chrome Android); iPhone mengetik kode sampai pustaka pembaca disetujui pemilik.
+async function scanKartu(){const kamera="BarcodeDetector" in window&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia;
+  const d=document.createElement("dialog");let arus=null,sibuk=false;d.className="mc-lembar";d.setAttribute("aria-labelledby","mc-judul");
+  d.innerHTML=`<form class="sheet" method="dialog"><h2 id="mc-judul" tabindex="-1"${kamera?" autofocus":""}>Scan kartu member</h2><p class="small">Minta pembeli buka Kolam, tab Akun, lalu "Tunjukkan ke kasir".</p>
+    <div id="mc-kamera">${kamera?`<div class="mc-lensa"><img class="kc" src="../assets/adegan/kucing-duduk.svg" alt="" width="112" height="112"><video muted playsinline aria-label="Kamera pemindai"></video><u></u><u></u><u></u><u></u></div>`:""}</div>
+    <label class="mc-kode" for="mc-kode">${kamera?"Atau ketik":"Ketik"} kode di bawah QR<input id="mc-kode" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="7KQ 4MD"></label>
+    <p class="err" role="alert"></p><button type="submit" class="btn">Pakai kode ini</button><button type="button" class="sheet-batal">Batal, ketik email saja</button></form>`;
+  document.body.append(d);const v=d.querySelector("video"),kode=d.querySelector("#mc-kode"),err=d.querySelector(".err"),tutup=()=>{if(d.open)d.close()};
+  const pakai=async k=>{if(sibuk||!k.trim())return;sibuk=true;err.textContent="";
+    try{const r=await rpc("pos_member_scan",{p_kode:k});if(!d.open)return;if(r&&r.ok){tutup();getar(15);mcPilih(r,"scan");return}err.textContent="Kode tidak cocok atau sudah ganti. Minta pembeli tunjukkan kode yang baru."}
+    catch(e){err.textContent=putus(e)?"Tidak ada sinyal. Batal, lalu ketik emailnya.":errMsg(e)}finally{sibuk=false}};
+  d.addEventListener("close",()=>{if(arus)arus.getTracks().forEach(t=>t.stop());arus=null;d.remove();const s=$("mc-scan");if(s)s.focus()});
+  d.querySelector("form").onsubmit=e=>{e.preventDefault();pakai(kode.value)};d.querySelector(".sheet-batal").onclick=tutup;d.onclick=e=>{if(e.target===d)tutup()};
+  d.showModal();if(!kamera){kode.focus();return}
+  try{const a=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"environment"}});if(!d.open){a.getTracks().forEach(t=>t.stop());return}arus=a;v.srcObject=a;v.play().catch(()=>{})}
+  catch(e){if(d.open){d.querySelector("#mc-kamera").innerHTML=mcKabar("kucing-nota","Kamera belum diizinkan","Ketik saja kode di HP pembeli.");kode.focus()}return}
+  const mata=new BarcodeDetector({formats:["qr_code"]});let gagal="";
+  while(d.open){try{const q=(await mata.detect(v)).map(x=>x.rawValue).find(x=>/^KOI:[0-9a-f]{32}$/.test(x)&&x!==gagal);if(q){await pakai(q);gagal=q}}catch(e){}
+    await new Promise(ok=>setTimeout(ok,250))}}
 function vWaWajib(){if(ujiAktif())return "";const k=J.kirim;
   const isi=k==="scan"?`<p class="small muted">QR nota muncul sesudah Lunas.</p>`:k==="tolak"?`
     <div class="metode" role="group" aria-label="Alasan tanpa email dan WA">${Object.entries(ALASAN_WA).map(([x,n])=>`<button type="button" data-walewat="${x}" aria-pressed="${J.waLewat===x}">${esc(n)}</button>`).join("")}</div>
@@ -334,11 +379,12 @@ function vWaWajib(){if(ujiAktif())return "";const k=J.kirim;
   :k==="wa"?`<label for="wa-bayar">No. WhatsApp pelanggan<input id="wa-bayar" type="tel" inputmode="tel" autocomplete="off" maxlength="20" placeholder="0812 3456 7890" value="${esc(J.wa)}"></label>
     <p class="small" id="wa-info" aria-live="polite">${vWaInfo()}</p>
     ${J.online?`<button type="button" class="btn sm ghost" data-kirim="email">← Pakai email</button>`:`<button type="button" class="btn sm ghost" data-kirim="tolak">Tidak bisa semuanya</button>`}`
-  :`<label for="email-bayar">Email pelanggan<input id="email-bayar" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="254" placeholder="nama@gmail.com" value="${esc(J.email)}"></label>
+  :J.mt?vMcPilih():`${mcOn("scan")?`<div class="mc-baris">`:""}<label for="email-bayar">Email pelanggan<input id="email-bayar" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="254" placeholder="${mcOn("sebut")?"mis. rina":"nama@gmail.com"}" value="${esc(J.email)}"></label>${mcOn("scan")?`<button type="button" class="mc-scan" id="mc-scan"${daring()?"":" disabled"}>${IK_SCAN}Scan kartu</button></div>`:""}
+    ${mcOn("sebut")?`<div id="mc-hasil" aria-live="polite">${vMcHasil()}</div>`:""}
     <div id="email-bantu">${vEmailBantu()}</div>
     <p class="small" id="wa-info" aria-live="polite">${vWaInfo()}</p>
     ${J.online?`<button type="button" class="btn sm ghost" data-kirim="wa">Tidak punya / tidak mau email → kirim ke WA</button>`:""}`;
-  const pilih=J.online?"":`<p class="small">Tanya: "Notanya dikirim ke email ya, Kak?" Tidak mau? Tawarkan scan.</p><div class="metode kirim-pilih" role="group" aria-label="Cara kirim nota">${[["email","Email"],["scan","Scan saja"],["wa","WA"]].map(([x,t])=>`<button type="button" data-kirim="${x}" aria-pressed="${k===x}">${t}</button>`).join("")}</div>`;
+  const pilih=J.online?"":`<p class="small">${mcOn("sebut")?`Tanya: "Notanya ke email ya, Kak? Emailnya apa?"`:`Tanya: "Notanya dikirim ke email ya, Kak?" Tidak mau? Tawarkan scan.`}</p><div class="metode kirim-pilih" role="group" aria-label="Cara kirim nota">${[["email","Email"],["scan",mcOn("scan")?"Scan nota":"Scan saja"],["wa","WA"]].map(([x,t])=>`<button type="button" data-kirim="${x}" aria-pressed="${k===x}">${t}</button>`).join("")}</div>`;
   return `<fieldset class="member wa-wajib" id="wa-wajib"><legend>Nota ke pelanggan${J.online?"":" (wajib)"}</legend>${pilih}${isi}</fieldset>`}
 /* ---------- Tahap 27: member (opsional) + promo Kolam di layar bayar. Hanya bila pemilik menyalakan member_di_kasir. ---------- */
 const promoAktif=()=>!!(S.aturan&&S.aturan.member_di_kasir);
@@ -602,13 +648,17 @@ const perluWaManual=(s,r)=>!!waNorm(s.wa||"")&&!s.antre&&!kirimOk(r)&&r.kirim!==
 function vWaStatus(s,r){const t=x=>`<p class="small wa-status" id="wa-status" role="status">${x}</p>`;
   if(s.scan)return t("Minta pembeli scan QR di atas.");
   if(s.waLewat)return t(`Tanpa email/WA (${esc(ALASAN_WA[s.waLewat]||"")}), sudah tercatat. Minta pembeli scan QR di atas.`);
+  if(s.mt){const n=esc(s.mt.nama);if(s.antre)return t("Nota dikirim setelah nota tersimpan di server.");
+    if(r.kirim==="member_habis")return t(`<b>Pilihan member sudah kedaluwarsa.</b> Notanya tetap jadi. Minta pembeli scan QR di atas.`);
+    if(r.kirim==="kartu")return t(`<b>Nota menunggu di Kolam ${n}.</b>`);
+    if(r.kirim==="email:antre"||r.kirim==="email:sudah")return t(`<b>Nota dikirim otomatis ke email ${n}</b> (±1 menit).${s.mt.cara==="scan"?" Tarikannya menunggu di Kolam.":""}`)}
   if(r.kirim==="email:besok")return t(`<b>Nota masuk antrean email.</b> Kuota email hari ini habis, jadi nota terkirim besok pagi. Pembeli juga bisa scan QR di atas.`);
   if(kirimOk(r))return t(`<b>Nota dikirim otomatis ke ${r.kirim.startsWith("email")?"email":"WA"} pelanggan</b> (±1 menit).`);
   if(r.kirim==="online")return t(`Nota dikirim ke kontak yang diisi pelanggan di pesanan online.`);
   if(r.kirim==="email:penuh")return t(`<b>Kuota email hari ini penuh.</b> Minta nomor WA, isi di bawah, lalu tekan "Kirim nota ke WA". Atau minta pembeli scan QR.`);
   if(s.antre&&(s.email||waNorm(s.wa||"")))return t(`Nota dikirim setelah nota tersimpan di server.`);
   if(perluWaManual(s,r))return t(`<b>Tekan "Kirim nota ke WA"</b> sekarang. Kirim otomatis toko sedang tidak jalan.`);
-  if(s.email)return t(`<b>Email otomatis sedang tidak jalan.</b> Minta pembeli scan QR di atas.`);
+  if(s.email||s.mt)return t(`<b>Email otomatis sedang tidak jalan.</b> Minta pembeli scan QR di atas.`);
   return ""}
 function vSelesai(){const s=J.selesai,r=s.hasil,K=KasirKode;
   if(s.uji)return `<section class="card selesai">${vCentang(s)}<h2>Nota UJI</h2><p class="small muted">${r.no?`Nota <b class="kode">${esc(r.no)}</b>`:"Tersimpan di HP, akan terkirim otomatis"}</p>
@@ -684,7 +734,7 @@ function bangunPayload(){const h=hitung(),m=metodeAktif();
     photo_path:`${S.user.id}/${J.notaId}.jpg`,customer_phone:promoAktif()&&hpNorm(J.hp)||null,code:J.kode,test:ujiAktif(),customer_name:J.nama.trim().slice(0,30),
     ...(J.online?{preorder_id:J.online.id}:{}),
     ...(ujiAktif()?{}:J.kirim==="scan"?{kirim_lewat:"lainnya",kirim_catatan:SCAN}:J.kirim==="tolak"?{kirim_lewat:J.waLewat,kirim_catatan:J.waLewat==="lainnya"?J.waCat.trim().slice(0,80):""}
-      :J.kirim==="wa"?{wa_phone:waNorm(J.wa)||null}:{email:emailNorm(J.email)||null}),
+      :J.kirim==="wa"?{wa_phone:waNorm(J.wa)||null}:J.mt?{member_tiket:J.mt.tiket}:{email:emailNorm(J.email)||null}),
     ...(promoAktif()&&PR.kunci===kunciPromo(h.dasar)&&PR.data?{promo:true,promo_kode:kodePromo()||null}:{})}}
 // Baris untuk teks nota ke WA toko: seperti nota di server (voucher = 1 porsi baris pertama gratis).
 function barisNota(){const l=J.cart.map(x=>({qty:x.qty,item:x.item,variant:x.variant+(x.opsiLabel?" ("+x.opsiLabel+")":"")+(x.note?" “"+x.note+"”":""),price:x.price}));
@@ -696,7 +746,7 @@ function barisNota(){const l=J.cart.map(x=>({qty:x.qty,item:x.item,variant:x.var
 // Gagal jaringan: layar Selesai tetap tampil dari data HP. Ditolak server: nota dibuang dari antrean, kasir memperbaiki.
 async function lunas(){if(!bisaLunas())return;J.sibuk=true;J.pesan="";segarBayar();$("lunas").textContent="Menyimpan...";$("lunas").setAttribute("aria-busy","true");
   const p=bangunPayload(),h=hitung(),m=metodeAktif();
-  const s={id:p.id,tunai:h.tunai,baris:barisNota(),metode:m.name,kode:p.code,antre:true,uji:p.test,nama:p.customer_name,wa:p.wa_phone||"",email:p.email||"",waLewat:p.kirim_lewat||"",scan:p.kirim_catatan===SCAN,
+  const s={id:p.id,tunai:h.tunai,baris:barisNota(),metode:m.name,kode:p.code,antre:true,uji:p.test,nama:p.customer_name,wa:p.wa_phone||"",email:p.email||"",mt:p.member_tiket?J.mt:null,waLewat:p.kirim_lewat||"",scan:p.kirim_catatan===SCAN,
     at:new Date().toISOString(),sub:h.sub-h.vc,diskon:h.pot+h.pdisk,promo:h.pu?h.pu.nama:null,hadiah:h.hadiah.map(x=>x.jenis==="produk"?x.produk:x.nama),uang:h.tunai?h.uang:null,
     hasil:{no:null,total:h.total,change:h.tunai?h.uang-h.total:null,code_status:h.total>0&&!p.test?"aktif":"tidak_ada"}};
   try{await Antrean.simpan({id:p.id,uid:S.user.id,payload:p,foto:J.foto,fotoPath:p.photo_path,dibuat:Date.now()})}
@@ -815,12 +865,12 @@ function bindBayar(){
     if(dk)dk.value=J.disc;segarBayar();tandaiDiskon()});
   const hm=$("hp-member");if(hm)hm.oninput=()=>{J.hp=hm.value.slice(0,20);segarBayar()};
   const wb=$("wa-bayar");if(wb)wb.oninput=()=>{J.wa=wb.value.slice(0,20);segarBayar()};
-  const eb=$("email-bayar");if(eb)eb.oninput=()=>{J.email=eb.value.slice(0,254);segarBayar()};
+  bindMember();const eb=$("email-bayar");if(eb)eb.oninput=()=>{J.email=eb.value.slice(0,254);segarBayar();mcCari()};
   const ebt=$("email-bantu");if(ebt)ebt.onclick=e=>{const b=e.target.closest("button");if(!b||!window.EmailCepat)return;
     if(b.dataset.akhir)J.email=EmailCepat.lengkapi(J.email,b.dataset.akhir);
     else if(b.dataset.tebak==="ya")J.email=EmailCepat.tebak(J.email)||J.email;
     else J.tebakTolak=J.email.trim().toLowerCase();
-    const x=$("email-bayar");if(x){x.value=J.email;x.focus()}segarBayar()};
+    const x=$("email-bayar");if(x){x.value=J.email;x.focus()}segarBayar();mcCari()};
   document.querySelectorAll("[data-kirim]").forEach(b=>b.onclick=()=>{J.kirim=b.dataset.kirim;if(J.kirim!=="tolak"){J.waLewat="";J.waCat=""}render();
     const x=$(J.kirim==="wa"?"wa-bayar":"email-bayar");if(x)x.focus()});
   document.querySelectorAll("[data-walewat]").forEach(b=>b.onclick=()=>{J.waLewat=b.dataset.walewat;render();const c=$("wa-catatan");if(c)c.focus()});
@@ -1910,7 +1960,7 @@ addEventListener("popstate",()=>{jagaBack=false;if(S.screen!=="jual"||!S.me)retu
 addEventListener("beforeunload",e=>{if(J.sibuk||K.sibuk||HS.sibuk||AB.sibuk||SP.sibuk){e.preventDefault();e.returnValue=""}});
 
 /* ---------- Alur ---------- */
-async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});rpc("pos_aturan_tutup",{}).then(a=>{S.aturan=a;try{localStorage.setItem("kasir.aturan",JSON.stringify(a))}catch(e){}gambarLatar()},()=>{});cekBuka();MLM=null;muatMalam();muatUang();muatSetelanLama(); // Tahap 26 & 41; DB lama: tanpa banner
+async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});rpc("pos_aturan_tutup",{}).then(a=>{S.aturan=a;try{localStorage.setItem("kasir.aturan",JSON.stringify(a))}catch(e){}gambarLatar()},()=>{});cekBuka();MLM=null;muatMalam();muatUang();muatSetelanLama();muatMember(); // Tahap 26 & 41; DB lama: tanpa banner
   AB={data:null,sibuk:false,muat:false,pesan:"",gagal:false}; // absen dimuat ulang (bisa ganti akun)
   if(S.me.forced_close&&await tutupPaksa(S.me.forced_close))return;
   // Pemilik selalu masuk ke layar kerja: HP-nya sendiri disetujui dari tab Setujui.
@@ -2059,6 +2109,6 @@ async function boot(){if("serviceWorker" in navigator){pasangPembaruan();navigat
     if(!S.user&&error&&putus(error))S.user=userTersimpan()}
   if(S.user)await mulai("");else render()}
 // Layar pemilik (pemilik.js, dimuat sesudah berkas ini) memakai bagian-bagian ini.
-window.KasirApp={S,rpc,esc,rp,toast,errMsg,putus,waktuHP,render,renderTab,pindahTab,muatMe,daring,kerangka,tanya,gbr,gbBatal,gambarAlasan,gambarBarang,getar,goyang,vAturCetak,bindAturCetak,pakaiSetelanLama};
+window.KasirApp={S,rpc,esc,rp,toast,errMsg,putus,waktuHP,render,renderTab,pindahTab,muatMe,daring,kerangka,tanya,gbr,gbBatal,gambarAlasan,gambarBarang,getar,goyang,vAturCetak,bindAturCetak,pakaiSetelanLama,muatMember};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 })();
