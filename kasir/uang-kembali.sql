@@ -30,10 +30,10 @@ language sql immutable set search_path = public as $$
     when 'supervisor'    then '{"role":"admin","modules":["booth","cek"],"nama":"Supervisor"}'::jsonb
   end $$;
 
--- Manajer wajib kode 2 langkah, sama seperti pemilik.
+-- Manajer wajib kode 2 langkah. Tidak memakai kk__kuat, supaya membatalkan admin-google.sql tidak merusak fungsi ini.
 create or replace function public.pos__batal_manajer() returns boolean
 language sql stable security definer set search_path = public as $$
-  select kk__kuat() and exists (select 1 from kk_staff where user_id = auth.uid() and role = 'kasir' and jabatan = 'manajer')
+  select coalesce(auth.jwt()->>'aal', '') = 'aal2' and exists (select 1 from kk_staff where user_id = auth.uid() and role = 'kasir' and jabatan = 'manajer')
      and (select batal_aktif from pos_settings where id = 1)
 $$;
 -- Nota batal yang uang kembalinya dicatat (disetujui saat sakelar menyala).
