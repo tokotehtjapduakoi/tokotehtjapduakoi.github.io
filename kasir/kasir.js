@@ -115,14 +115,14 @@ const DIAM_MAKS=30*60*1000; // logout otomatis setelah 30 menit tanpa sentuhan/k
 const S={sb:null,user:null,me:null,catalog:null,device:null,screen:"masuk",antre:[],tab:"jual",tutup:null};
 let galat="",sibuk=false,emailTerakhir="";
 // RPC baca saja (poll, daftar): berhasil tidak menghapus draf isian. Selain itu = menyimpan sesuatu.
-const RPC_BACA=/(_list|_status|_me|_queue|_catalog|_catalog_all|_pending|_report|_report_range|_report_extra|_notas|_work|_extra|_summary|_history|_tickets|_backup|_export_notas|_old_photos|_margin|_payroll|_log|_rekap|_week|_setoran|_setoran_saya|_malam_ini|_untuk_kasir|_pengumuman|_larang|_absen_catatan|_pulang_cepat|_masih_masuk|_lama_data|_lama_cari)$/;
+const RPC_BACA=/(_list|_status|_me|_queue|_catalog|_catalog_all|_pending|_report|_report_range|_report_extra|_notas|_work|_extra|_summary|_history|_tickets|_backup|_export_notas|_old_photos|_margin|_payroll|_log|_rekap|_week|_setoran|_setoran_saya|_malam_ini|_untuk_kasir|_pengumuman|_larang|_absen_catatan|_pulang_cepat|_masih_masuk|_lama_data|_lama_cari|pos_masuk|_masuk_daftar)$/;
 // Laporan/backup besar boleh lebih lama.
 const BATAS_BESAR=/backup|export|report_range|old_photos|margin|payroll/;
 async function rpc(fn,a){const selesai=tandaSibuk(),ac=new AbortController(),h=setTimeout(()=>ac.abort(),BATAS_BESAR.test(fn)?90000:BATAS_RPC);
   try{const q=S.sb.rpc(fn,a||{}),{data,error}=await(q.abortSignal?q.abortSignal(ac.signal):q);
     if(ac.signal.aborted)throw new Error(SINYAL);if(error)throw error;
     if(!RPC_BACA.test(fn)&&!(fn==="pos_aturan_tutup"&&!(a&&a.p))){hapusIsianKartu();bersihkanKartu()}return data}
-  catch(e){if(ac.signal.aborted)throw new Error(SINYAL);throw e}
+  catch(e){if(ac.signal.aborted)throw new Error(SINYAL);if(S.me&&S.me.role!=="pemilik"&&fn!=="pos_masuk"&&/^Khusus (kasir|kru|karyawan|staf)/.test(e.message||""))setTimeout(cekIzin,0);throw e}
   finally{clearTimeout(h);selesai()}}
 // Nota kasir ini yang masih menunggu dikirim (yang ditolak server tidak dihitung: tetap tersimpan untuk pemilik).
 const antrean=async()=>{try{return await window.Antrean.jumlah(S.user&&S.user.id)}catch(e){return 0}};
@@ -132,10 +132,12 @@ const daring=()=>navigator.onLine!==false;
 /* ---------- Simpanan untuk buka tanpa internet ---------- */
 const bacaJson=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}};
 const tulisJson=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-function simpanSiap(){tulisJson("kasir.me",{uid:S.user.id,me:S.me});if(S.catalog)tulisJson("kasir.catalog",S.catalog)}
+function simpanSiap(){tulisJson("kasir.me",{uid:S.user.id,me:S.me,habis:IZ.r&&IZ.r.habis||null});if(S.catalog)tulisJson("kasir.catalog",S.catalog)}
 // Kasir yang sama, HP sudah disetujui, katalog ada: boleh berjualan offline dengan data terakhir.
-function siapOffline(){const m=bacaJson("kasir.me"),c=bacaJson("kasir.catalog");
-  return m&&S.user&&m.uid===S.user.id&&m.me&&m.me.device==="approved"&&c?{me:m.me,catalog:c}:null}
+// Persetujuan masuk (kasir/masuk-acc.sql): izin yang sudah habis tidak membuka Kasir, kecuali tokonya masih buka.
+function siapOffline(){const m=bacaJson("kasir.me"),c=bacaJson("kasir.catalog");if(!(m&&S.user&&m.uid===S.user.id&&m.me&&m.me.device==="approved"&&c))return null;
+  if(m.habis&&!m.me.shift&&Date.now()>new Date(m.habis))return null;
+  return {me:m.me,catalog:c}}
 
 /* ---------- Perangkat ---------- */
 function deviceId(){let id=localStorage.getItem("kasir.device");
@@ -189,6 +191,41 @@ function bindMasuk(){const ganti=b=>()=>{modeBaru=b;galat="";render()};$("md-mas
     baruMasuk=true;try{await mulai(nama)}finally{baruMasuk=false}}
   catch(err){galat=/invalid login|credentials/i.test(err.message)?"Email atau kata sandi salah.":errMsg(err);render()}
   finally{sibuk=false;const b=$("ab");if(b)b.disabled=false}}}
+
+/* ---------- Persetujuan masuk: karyawan menunggu pemilik (kasir/masuk-acc.sql) ---------- */
+// IZ.r = jawaban server; null = fitur belum dipasang, dimatikan, atau akun pemilik. Penjaganya di database, layar ini hanya memberi tahu.
+const IZ={r:null,galat:"",sibuk:false,cek:false};
+const LAYAR_IZIN={tunggu:["tunggu","Tunggu pemilik menyetujui","Layar ini terbuka sendiri begitu disetujui."],
+  ditolak:["tolak","Belum boleh masuk","Tanya pemilik dulu, baru minta lagi."],
+  dikeluarkan:["kunci","Kamu dikeluarkan pemilik","Hubungi pemilik kalau ini keliru."],
+  blokir:["kunci","HP ini diblokir pemilik","Minta pemilik membukanya di Atur, Perangkat."],
+  pulang:["selesai","Sudah absen pulang","Hati-hati di jalan!"],
+  tutup:["selesai","Toko sudah tutup","Terima kasih untuk hari ini."],
+  habis:["selesai","Izin hari ini sudah habis","Masih kerja? Minta izin lagi."]};
+async function mintaIzin(lagi=false,nama=""){try{const r=await rpc("pos_masuk",{p_device:S.device,p_label:((nama?nama+" · ":"")+labelUA()).slice(0,80),p_lagi:lagi});
+    IZ.r=r&&r.nyala?r:null;return !r||r.status==="boleh"}
+  catch(e){if(/PGRST202|schema cache|could not find the function/i.test((e.code||"")+(e.message||""))){IZ.r=null;return true}throw e}}
+function layarIzin(){S.me={name:IZ.r.nama,role:"kasir",device:"pending"};S.screen="izin";try{localStorage.removeItem("kasir.me")}catch(e){}render();kirimAntrean()}
+// Tiap menit, saat aplikasi dibuka lagi, dan begitu server menolak: izin dicabut = kembali ke layar tunggu. Keranjang tersimpan sebagai draf.
+async function cekIzin(){if(IZ.cek||!S.user||document.hidden||!daring()||J.sibuk)return;IZ.cek=true;const dulu=S.screen;
+  try{const boleh=await mintaIzin();if(!S.user)return;
+    if(!boleh){if(dulu!=="izin")simpanDraf();const baru=JSON.stringify(IZ.r);if(dulu!=="izin"||baru!==cekIzin.sidik)layarIzin();cekIzin.sidik=baru}
+    else if(dulu==="izin"){J=J0();await mulai("");if(S.screen==="jual"){getar([30,50,30]);toast("Sudah disetujui. Selamat kerja!","ok")}}}
+  catch(e){}finally{IZ.cek=false}}
+setInterval(()=>{if(S.screen==="izin"&&IZ.r&&IZ.r.status==="tunggu")cekIzin()},8000);setInterval(()=>{if(IZ.r)cekIzin()},60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&IZ.r)cekIzin()});
+function vIzin(){const r=IZ.r,[g,judul,teks]=LAYAR_IZIN[r.status]||LAYAR_IZIN.tunggu,tunggu=r.status==="tunggu",n=S.antre.filter(it=>!it.error&&Antrean.milik(it)===S.user.id).length,
+    kode=S.device.slice(0,4).toUpperCase()+"-"+S.device.slice(4,8).toUpperCase(),wa=["tunggu","ditolak","blokir"].includes(r.status)&&linkLaporWa(`Halo, saya ${r.nama||"karyawan"} mau masuk Kasir. Tolong disetujui ya. Kode HP ${kode}.`);
+  return `<div class="head"><h1>Kasir</h1><button type="button" class="btn sm ghost" id="out">Keluar</button></div>
+  <section class="card izin" data-izin="${esc(r.status)}"><img src="../assets/adegan/masuk-${g}.svg?v=1" width="780" height="440" alt=""><h2 role="status">${esc(judul)}</h2><p>${esc(teks)}</p>
+  ${tunggu?`<p class="izin-jam"><b>${esc(waktuHP(r.diminta))}</b><span>${esc(r.nama||"")}, permintaanmu sudah sampai</span></p>${tanya("Menunggu tidak dihitung telat.","Jam permintaanmu yang dipakai untuk absen masuk. Absennya paling lambat 15 menit sesudah disetujui.")}`:""}
+  ${n?`<p class="warn" role="status">${n} nota masih dikirim. Jangan hapus aplikasi ini.</p>`:""}${IZ.galat?`<p class="err" role="alert">${esc(IZ.galat)}</p>`:""}
+  ${wa?`<a class="btn${tunggu?"":" ghost"}" id="izin-wa" target="_blank" rel="noopener" href="${esc(wa)}">Ingatkan lewat WhatsApp</a>`:""}
+  ${tunggu||r.status==="blokir"?`<button type="button" class="btn ghost" id="izin-cek"${IZ.sibuk?" disabled":""}>Cek lagi</button>`:`<button type="button" class="btn${r.status==="habis"?"":" ghost"}" id="izin-lagi"${IZ.sibuk?" disabled":""}>Minta izin lagi</button>`}
+  <p class="small muted">Kode HP <span class="kode">${esc(kode)}</span></p></section>`}
+function bindIzin(){const kerja=async lagi=>{if(IZ.sibuk)return;IZ.sibuk=true;IZ.galat="";render();
+    try{if(await mintaIzin(lagi))await mulai("");else{layarIzin();if(!lagi&&IZ.r.status==="tunggu")toast("Belum disetujui. Tunggu sebentar.","info")}}catch(e){IZ.galat=errMsg(e)}finally{IZ.sibuk=false;render()}};
+  const c=$("izin-cek"),l=$("izin-lagi");if(c)c.onclick=()=>kerja(false);if(l)l.onclick=()=>kerja(true)}
 
 function vTunggu(){const dicabut=S.me.device==="revoked";
   return `<div class="head"><h1>Kasir</h1><button type="button" class="btn sm ghost" id="out">Keluar</button></div>
@@ -1823,7 +1860,7 @@ function dataLayar(){const sl=J.tahap==="selesai"&&J.selesai,r=sl&&sl.hasil||{};
 function render(latar){const app=$("app");jagaLayar();
   if(latar===true&&jariH){gambarLatar();return} // jari masih menekan: tombolnya jangan diganti dulu
   if(!S.sb){app.innerHTML=`<section class="card"><h2>Belum disambungkan</h2><p class="muted">Isi <code>kasir/config.js</code> dengan Project URL dan kunci publishable Supabase.</p></section>`;return}
-  const V={masuk:[vMasuk,bindMasuk],tunggu:[vTunggu,bindTunggu],jual:[vJual,bindJual],putus:[vPutus,bindPutus]}[S.screen];
+  const V={masuk:[vMasuk,bindMasuk],tunggu:[vTunggu,bindTunggu],jual:[vJual,bindJual],putus:[vPutus,bindPutus],izin:[vIzin,bindIzin]}[S.screen];
   const L=window.KasirLayar&&KasirLayar.setelan(); // layar tambahan (bawaan mati): mode dapur membuka Antrean, layar pelanggan ikut keranjang
   if(L&&L.dapur&&S.screen==="jual"&&!render.dapur){render.dapur=1;S.tab="antrean"}
   document.body.classList.toggle("dapur",!!(L&&L.dapur&&S.tab==="antrean"));
@@ -1881,7 +1918,8 @@ async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});rpc("pos_at
   // Dibuka dari ubin Admin Kolam Koi (…/kasir/?dari=admin#laporan): langsung ke tab itu, sekali saja.
   if(DARI_ADMIN&&!muatMe.hash){muatMe.hash=1;const h=location.hash.slice(1);if(S.screen==="jual"&&h&&daftarTab().some(t=>t[0]===h))setTimeout(()=>pindahTab(h),0)}}
 async function mulai(nama){S.device=deviceId();
-  try{await rpc("pos_device_request",{p_device:S.device,p_label:((nama?nama+" · ":"")+labelUA()).slice(0,80)});
+  try{if(!await mintaIzin(false,nama)){aktif=Date.now();perluMasuk=false;layarIzin();return}
+    await rpc("pos_device_request",{p_device:S.device,p_label:((nama?nama+" · ":"")+labelUA()).slice(0,80)});
     localStorage.setItem("kasir.device.diminta","1");await muatMe()}
   catch(err){if(putus(err)){const o=siapOffline();  // jangan keluarkan kasir hanya karena sinyal
       if(o){Object.assign(S,o,{screen:"jual"});aktif=Date.now();await pulihkanDraf();render();kirimAntrean();return}
@@ -1897,7 +1935,7 @@ async function keluar(otomatis){const n=await antrean();
   const r=await S.sb.auth.signOut().catch(e=>({error:e}));
   if(r&&r.error)await S.sb.auth.signOut({scope:"local"}).catch(()=>{});
   localStorage.removeItem("kasir.me");
-  S.batal=null;UK={yakin:null,galat:"",beres:null};Object.assign(S,{user:null,me:null,catalog:null,screen:"masuk",antre:[],tab:"jual",tutup:null});J=J0();K=K0();N=N0();B=B0();HS=H0();BT=BT0();HB=null;galat="";if(window.KasirPemilik)window.KasirPemilik.reset();render()}
+  IZ.r=null;IZ.galat="";S.batal=null;UK={yakin:null,galat:"",beres:null};Object.assign(S,{user:null,me:null,catalog:null,screen:"masuk",antre:[],tab:"jual",tutup:null});J=J0();K=K0();N=N0();B=B0();HS=H0();BT=BT0();HB=null;galat="";if(window.KasirPemilik)window.KasirPemilik.reset();render()}
 
 // Sesi login habis (HP lama didiamkan): keluar lokal dan tampilkan layar masuk. Antrean offline (IndexedDB) tidak disentuh;
 // nota menunggu terkirim setelah kasir masuk lagi. Jangan pernah menampilkan galat Inggris mentah.

@@ -175,6 +175,14 @@ test("admin dan manajer juga menunggu persetujuan", async () => {
   await putus(true); const b = await sidik(k); assert.ok([...b].some(([s, v]) => s.startsWith("kk_juara_hadiah_baca(") && v !== t.get(s)), "supervisor yang disetujui bisa lagi");
 });
 
+test("penjaga dinyalakan saat toko buka: kasir yang bertugas tidak terputus, yang lain menunggu", async () => {
+  await bersih(); const k = klaim(ani, 1), l = klaim(budi, 2), atur = (v) => satu(klaim(bos, 9, "aal2"), "select pos_masuk_atur($1)", v);
+  await atur(false); await buka(k); await atur(true);
+  assert.equal((await masuk(k)).status, "boleh"); assert.equal(await boleh(k), true); assert.equal((await masuk(l)).status, "tunggu");
+  // yang sudah dikeluarkan tidak hidup lagi karena sakelar dimatikan lalu dinyalakan
+  await satu(klaim(bos, 9, "aal2"), "select pos_masuk_keluarkan($1)", (await daftar()).aktif[0].id); await atur(false); await atur(true); assert.equal((await masuk(k)).status, "dikeluarkan");
+});
+
 test("sakelar mati = seperti dulu; kembalikan; setelan hilang = tertutup", async () => {
   await bersih(); const k = klaim(ani, 1), atur = (q) => satu(klaim(bos, 9, "aal2"), q);
   assert.equal((await atur("select pos_masuk_atur(false, 12, 30)")).nyala, false); assert.equal(await boleh(k), true); assert.equal((await masuk(k)).status, "boleh");

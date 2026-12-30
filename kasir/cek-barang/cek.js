@@ -172,7 +172,7 @@
         c.waktu = r.waktu;
         document.dispatchEvent(new CustomEvent('cb-terkirim', { detail: c }));
       } catch (e) {
-        if (e instanceof GagalServer && !/belum terunggah/.test(e.message)) { c.gagal = e.message; await idb.simpan(c); }
+        if (e instanceof GagalServer && !/belum terunggah|^Khusus/.test(e.message)) { c.gagal = e.message; await idb.simpan(c); }
         else break; // sinyal: coba lagi nanti
       }
     }
@@ -217,7 +217,7 @@
     } catch (e) {
       if (e instanceof GagalServer && (e.kode === '28000' || /Kode kru|Khusus/.test(e.message))) {
         if (KENARI) { lokal.hapus('cb-kode'); return formKode(e.message); }
-        return ganti(isi, kosong('Akun ini bukan karyawan', e.message, el('a', { class: 'tombol', href: C.masuk }, 'Buka Kasir')));
+        lokal.hapus('cb-data'); return ganti(isi, kosong('Tunggu disetujui dulu', 'Buka Kasir. Sesudah pemilik menyetujui, kembali ke sini.', el('a', { class: 'tombol utama', href: C.masuk }, 'Buka Kasir')));
       }
       data = lokal.baca('cb-data', null);
       if (!data) return ganti(isi, kosongGambar(/Sinyal lemah/.test(e.message) ? 'sinyal' : '', 'Belum bisa memuat daftar tas', e.message, el('button', { type: 'button', class: 'tombol utama', on: { click: muatData } }, 'Coba lagi')));

@@ -4,7 +4,8 @@ import { EMAIL, type Db, type Surat } from "../kirim-kenangan/inti.ts";
 type Hal = { n: number; rp: number; biasa: number | null; tanda: boolean; per: { nama: string; n: number }[] };
 export type Isi = { omzet: number; notas: number; lalu: number; bayar: { name: string; count: number; total: number }[]; laris: { item: string; variant: string; qty: number }[];
   kode?: string; kontrol: null | { tanda: number; batal: Hal; laci: Hal; ulang: Hal; gratis: Hal; diskon: Hal }; tutup: { at: string; oleh: string } | null; belanja: { nama: string; hari: number | null; beli: number; kemasan: string }[] };
-export type Baris = { id: string; email: string; jenis: "tutup" | "harian" | "bulanan" | "kode"; tanggal: string; isi: Isi };
+export type Baris = { id: string; email: string; jenis: "tutup" | "harian" | "bulanan" | "kode" | "masuk"; tanggal: string; isi: Isi & Partial<Masuk> };
+export type Masuk = { nama: string; hp: string; hp_baru: boolean; jam: string; luar: boolean };
 export type Deps = { env: (k: string) => string; db: () => Db; kirim: (m: Surat) => Promise<void>; log?: (s: string) => void };
 const NAMA = "Toko Teh Tjap Dua Koi", BUKA = "https://koi.dkandco.id/kolam/admin/#beranda", G = "https://koi.dkandco.id/assets/email/";
 const polos = (s: unknown) => String(s ?? "").replace(/[\p{C}]/gu, "").replace(/\s+/g, " ").trim().slice(0, 60);
@@ -30,6 +31,11 @@ export function surat(b: Baris): { subjek: string; text: string; html: string } 
   if (b.jenis === "kode") { // surat bukti alamat: tanpa angka uang apa pun
     const k = polos(b.isi.kode), t = "Ketik kode ini di Admin Koi, Beranda, Kontrol uang. Berlaku 30 menit. Kalau kamu tidak merasa memintanya, abaikan saja email ini.";
     return { subjek: "Kode penerima laporan Koi", text: `${k}\n\n${t}`, html: `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0;padding:32px 20px;background:#F6EFDF;font-family:Arial,Helvetica,sans-serif;color:#1F2A25;text-align:center"><p style="margin:0 0 14px;font-size:36px;font-weight:bold;letter-spacing:6px">${esc(k)}</p><p style="margin:0 auto;max-width:360px;font-size:16px;line-height:1.5">${t}</p></body></html>` };
+  }
+  if (b.jenis === "masuk") { // karyawan minta masuk Kasir: jam WITA, tombol ke tab Setujui
+    const m = b.isi, nama = polos(m.nama) || "Karyawan", tanda = [m.luar ? "di luar jadwal" : "", m.hp_baru ? "HP baru" : ""].filter(Boolean).join(", "), url = "https://koi.dkandco.id/kasir/?dari=admin#setujui";
+    return { subjek: `${nama} mau masuk Kasir${tanda && ", " + tanda}`, text: `${nama} minta masuk Kasir jam ${jam(m.jam ?? "")}${tanda && ` (${tanda})`}.\nHP: ${polos(m.hp)}\n\nSetujui atau tolak: ${url}`,
+      html: `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0;padding:28px 20px;background:#F6EFDF;font-family:Arial,Helvetica,sans-serif;color:#1F2A25;text-align:center"><img src="${G}laporan-karavan.png" alt="" width="220" style="width:220px;max-width:70%;height:auto;background:#1D2344;border-radius:14px;padding:12px 12px 0"><h1 style="margin:16px 0 4px;font:bold 24px/1.25 Georgia,serif">${esc(nama)} mau masuk</h1><p style="margin:0;font-size:32px;font-weight:bold">${esc(jam(m.jam ?? ""))}</p>${tanda ? `<p style="margin:6px 0 0;font-size:16px;font-weight:bold;color:#B3262E">${esc(tanda)}</p>` : ""}<p style="margin:6px 0 18px;font-size:15px;color:#56615B">${esc(m.hp)}</p><a href="${url}" style="display:block;max-width:320px;margin:0 auto;background:#0E4D32;color:#FFFDF7;border-radius:12px;padding:15px;font-size:17px;font-weight:bold;text-decoration:none">Buka Setujui</a></body></html>` };
   }
   const x = b.isi, C = perluDicek(x.kontrol), bulan = b.jenis === "bulanan";
   const hari = tgl(b.tanggal, { weekday: "long" }), kapan = bulan ? tgl(b.tanggal, { month: "long", year: "numeric" }) : tgl(b.tanggal, { weekday: "long", day: "numeric", month: "long" });
@@ -76,11 +82,12 @@ export async function handle(req: Request, d: Deps): Promise<Response> {
   const { data, error } = await db.rpc("keu_laporan_ambil", { p_max: 5 });
   if (error) { d.log?.("laporan-pemilik: antrean tidak terbaca"); return jawab({ ok: false }, 503); }
   let terkirim = 0, gagal = 0;
-  for (const b of (data ?? []) as Baris[]) {
+  const m = await db.rpc("pos_masuk_kabar_ambil", { p_max: 5 }); // belum dipasang di database: dilewati
+  for (const b of [...(m.error ? [] : m.data ?? []), ...(data ?? [])] as Baris[]) {
     let ok = false; const ke = String(b.email ?? "").trim().toLowerCase();
     try { if (!EMAIL.test(ke)) throw new Error("alamat"); await d.kirim({ dari: `"${NAMA}" <${d.env("GMAIL_USER")}>`, ke, simpan: kotakSurat(ke) === kotakSurat(d.env("GMAIL_USER")), ...surat(b) }); ok = true; terkirim++; }
     catch (e) { gagal++; d.log?.("laporan-pemilik: gagal, " + String((e as Error)?.message ?? e).replace(/\S+@\S+/g, "***").slice(0, 100)); }
-    await db.rpc("keu_laporan_hasil", { p_id: b.id, p_ok: ok });
+    await db.rpc(b.jenis === "masuk" ? "pos_masuk_kabar_hasil" : "keu_laporan_hasil", { p_id: b.id, p_ok: ok });
   }
   return jawab({ ok: true, terkirim, gagal });
 }

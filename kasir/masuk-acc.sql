@@ -161,6 +161,7 @@ begin
   if (coalesce(p_nyala, a.nyala), coalesce(p_jam, a.jam_maks), coalesce(p_beres, a.beres_menit)) is distinct from (a.nyala, a.jam_maks, a.beres_menit) then
     update pos_masuk_setelan set nyala = coalesce(p_nyala, nyala), jam_maks = coalesce(p_jam, jam_maks), beres_menit = coalesce(p_beres, beres_menit),
       lama = to_jsonb(a) - 'id' - 'lama' where id = 1;
+    if p_nyala and not a.nyala then perform pos__masuk_lanjut(); end if;
     perform pos__audit('pos_masuk_setelan', '1', 'atur', to_jsonb(a) - 'lama', (select to_jsonb(s) - 'lama' from pos_masuk_setelan s where id = 1));
   end if;
   return (select to_jsonb(s) - 'id' from pos_masuk_setelan s where id = 1);
@@ -172,6 +173,15 @@ begin
   if not coalesce(kk_owner_mfa(), false) then raise exception 'Khusus pemilik'; end if;
   return pos_masuk_atur((l->>'nyala')::boolean, (l->>'jam_maks')::int, (l->>'beres_menit')::int);
 end $$;
+
+-- Toko yang sedang buka saat penjaga dinyalakan tidak terputus: kasirnya langsung punya izin hari ini (sesinya tersambung sendiri).
+create or replace function public.pos__masuk_lanjut() returns void
+language sql security definer set search_path = public as $$
+  insert into pos_masuk(user_id, device, hari, diputus, setuju, habis)
+    select distinct on (s.cashier) s.cashier, s.device, pos__hari(now()), now(), true, now() + make_interval(hours => (select jam_maks from pos_masuk_setelan where id = 1))
+      from pos_shifts s join kk_staff k on k.user_id = s.cashier and k.role <> 'pemilik'
+     where s.closed_at is null and pos__device_status(s.device) = 'approved' and not exists (select 1 from pos_masuk m where m.user_id = s.cashier and m.hari >= pos__hari(now()) - 1)
+$$;
 
 -- ---------- Izin berakhir sendiri ----------
 create or replace function public.pos__masuk_tutup() returns trigger
@@ -278,11 +288,12 @@ create policy pos_bukti_unggah on storage.objects for insert to authenticated
   with check (bucket_id = 'bukti' and (public.kk_is_staff() or public.pos_masuk_sisa()) and (storage.foldername(name))[1] = auth.uid()::text);
 
 revoke execute on function public.pos__masuk_nyala(), public.pos__masuk_berlaku(public.pos_masuk), public.pos__masuk_sah(), public.pos__masuk_kiriman(text, timestamptz),
-  public.pos__masuk_jadwal(public.pos_masuk), public.pos__masuk_tutup(), public.pos__masuk_absen(), public.pos__masuk_kirim(),
+  public.pos__masuk_jadwal(public.pos_masuk), public.pos__masuk_tutup(), public.pos__masuk_absen(), public.pos__masuk_kirim(), public.pos__masuk_lanjut(),
   public.pos_masuk_kabar_ambil(int), public.pos_masuk_kabar_hasil(uuid, boolean) from public, anon, authenticated;
 revoke execute on function public.pos_masuk_sisa(), public.pos_masuk(text, text, boolean), public.pos_masuk_daftar(), public.pos_masuk_putus(uuid, boolean),
   public.pos_masuk_keluarkan(uuid), public.pos_masuk_atur(boolean, int, int), public.pos_masuk_kembalikan() from public, anon;
 grant execute on function public.pos_masuk_sisa(), public.pos_masuk(text, text, boolean), public.pos_masuk_daftar(), public.pos_masuk_putus(uuid, boolean),
   public.pos_masuk_keluarkan(uuid), public.pos_masuk_atur(boolean, int, int), public.pos_masuk_kembalikan() to authenticated;
 grant execute on function public.pos_masuk_kabar_ambil(int), public.pos_masuk_kabar_hasil(uuid, boolean) to service_role;
+select public.pos__masuk_lanjut() where public.pos__masuk_nyala();
 commit;

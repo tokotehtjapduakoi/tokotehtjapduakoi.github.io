@@ -2,7 +2,7 @@
 // Isi hanya ada di layar selama dibaca: tidak disimpan di HP, dan langkah lain tidak ikut terkirim.
 export function pembaca(wadah,ambil,{detik=20,buat}={}){
   let jam,urut=0,sunting=false,pakai={nama:"",jam:""};
-  const pesan={"Absen masuk":["Absen masuk dulu","Panduan terbuka selama kamu bekerja."],"sedang ditutup":["Panduan sedang ditutup","Tanya pemilik."],"Terlalu banyak":["Istirahat sebentar","Terlalu banyak langkah dibuka. Coba lagi nanti."],"Khusus karyawan":["Khusus karyawan","Masuk dengan akun Kasir kamu."],"schema cache":["Panduan belum dipasang","Tanya pemilik."],"Halaman tidak ada":["Panduan belum diisi","Tanya pemilik."]};
+  const pesan={"Absen masuk":["Absen masuk dulu","Panduan terbuka selama kamu bekerja."],"sedang ditutup":["Panduan sedang ditutup","Tanya pemilik."],"Terlalu banyak":["Istirahat sebentar","Terlalu banyak langkah dibuka. Coba lagi nanti."],"Khusus karyawan":["Khusus karyawan","Masuk di Kasir dulu. Panduan terbuka sesudah pemilik menyetujui."],"schema cache":["Panduan belum dipasang","Tanya pemilik."],"Halaman tidak ada":["Panduan belum diisi","Tanya pemilik."]};
   const cap=document.createElement("div");cap.className="cap";cap.setAttribute("aria-hidden","true");
   const tandai=r=>{if(r.nama===pakai.nama&&r.jam===pakai.jam)return;pakai=r;
     const s=document.createElementNS("http://www.w3.org/2000/svg","svg"),el=(n,a,t)=>{const e=document.createElementNS(s.namespaceURI,n);for(const k in a)e.setAttribute(k,a[k]);if(t)e.textContent=t;return e};  // textContent: nama tidak bisa menjadi kode

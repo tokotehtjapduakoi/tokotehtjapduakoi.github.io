@@ -38,7 +38,7 @@ drop trigger if exists pos_masuk_tutup on public.pos_shifts;
 drop trigger if exists pos_masuk_absen on public.pos_attendance;
 drop function if exists public.pos__masuk_tutup(), public.pos__masuk_absen(), public.pos_masuk_kabar_ambil(int), public.pos_masuk_kabar_hasil(uuid, boolean),
   public.pos_masuk_kembalikan(), public.pos_masuk_atur(boolean, int, int), public.pos_masuk_keluarkan(uuid), public.pos_masuk_putus(uuid, boolean), public.pos_masuk_daftar(),
-  public.pos_masuk(text, text, boolean), public.pos__masuk_kirim(), public.pos__masuk_jadwal(public.pos_masuk), public.pos__masuk_kiriman(text, timestamptz), public.pos_masuk_sisa(),
+  public.pos_masuk(text, text, boolean), public.pos__masuk_kirim(), public.pos__masuk_lanjut(), public.pos__masuk_jadwal(public.pos_masuk), public.pos__masuk_kiriman(text, timestamptz), public.pos_masuk_sisa(),
   public.pos__masuk_sah(), public.pos__masuk_berlaku(public.pos_masuk), public.pos__masuk_nyala();
 drop table if exists public.pos_masuk_kabar, public.pos_masuk_sesi, public.pos_masuk, public.pos_masuk_setelan;
 commit;
