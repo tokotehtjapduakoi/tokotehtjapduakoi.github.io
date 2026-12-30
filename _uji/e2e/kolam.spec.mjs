@@ -129,7 +129,7 @@ test("kasir: tab Nota selama masa transisi ESB, hilang setelah nota manual dimat
   assert.deepEqual(await h.page.locator("#tabs button").allTextContents(), ["Nota", "Voucher", "Member"]);
   assert.equal(await h.page.getByRole("heading", { name: "Verifikasi 2 langkah" }).count(), 0);
   // sakelar hanya untuk pemilik
-  assert.equal(await h.page.getByLabel("Klaim nomor nota lama (ESB)").count(), 0);
+  assert.equal(await h.page.getByLabel("Klaim nota ESB").count(), 0);
   assert.equal(await h.page.getByLabel("Nota manual oleh kasir").count(), 0);
   await h.page.getByLabel("Nomor nota").fill("esb-0001");
   await h.page.getByLabel("Total belanja (Rp)").fill("45000");
@@ -163,7 +163,7 @@ test("pemilik (aal2): tab Nota, sakelar klaim lama, staf dengan nomor HP", () =>
   assert.deepEqual(await h.page.locator("#tabs button").allTextContents(), ["Beranda", "Nota", "Voucher", "Posting", "Member", "Pelanggan"]);
   await h.page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
   await h.page.locator("#tabs").getByRole("button", { name: "Nota" }).click();
-  const lg = h.page.getByLabel("Klaim nomor nota lama (ESB)");
+  const lg = h.page.getByLabel("Klaim nota ESB");
   await lg.waitFor();
   assert.equal(await lg.isChecked(), true);
   await lg.uncheck();
@@ -294,7 +294,7 @@ test("admin: baris kk_settings tidak ada = sakelar klaim lama mati", () => lingk
   await buka(h, server, "/kolam/admin/");
   await masuk(h.page, "pemilik@uji.id");
   await h.page.locator("#tabs").getByRole("button", { name: "Nota" }).click();
-  const lg = h.page.getByLabel("Klaim nomor nota lama (ESB)");
+  const lg = h.page.getByLabel("Klaim nota ESB");
   await lg.waitFor();
   assert.equal(await lg.isChecked(), false);
   await h.context.close();
