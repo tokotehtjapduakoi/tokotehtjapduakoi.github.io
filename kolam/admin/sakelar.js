@@ -69,6 +69,8 @@
       ["web:laporan_tutup", "Wajib hitung stok saat tutup", STOK, HITUNG],
       ["pengumuman", "Pengumuman saat buka toko", ATUR, "Pengumuman"],
       ["web:masuk_acc", "Karyawan harus disetujui dulu", ATUR, "Persetujuan masuk"],
+      ["web:member_sebut", "Kasir mencari member dari 4 huruf email", ATUR, "Nota member"],
+      ["web:member_scan", "Scan kartu member", ATUR, "Nota member"],
       ["web:nota_lama", "Cari nota lama di Kasir", ATUR, "Nota lama dan layar"],
       ["web:layar_nyala", "Layar Kasir tidak tidur", ATUR, "Nota lama dan layar"],
       ["member_kasir", "Isian member di layar Bayar", ATUR, "Laci kas"],
@@ -108,7 +110,7 @@
   function muat(rpc, setelan) {
     var coba = function (f, a) { return rpc(f, a).catch(function () { return null; }); };
     return Promise.all([rpc("kk_sakelar_semua"), coba("game_tutup_baca", {}), coba("isi_baca", { p_situs: "koi" }), coba("pos_sakelar", {}),
-      coba("booth_admin_overview", { p_days: 1 }), coba("pos_stok_setelan_hitung", { p: {} }), setelan().catch(function () { return null; }), coba("pos_nota_lama_atur", {}), coba("pos_masuk_atur", {})]).then(function (h) {
+      coba("booth_admin_overview", { p_days: 1 }), coba("pos_stok_setelan_hitung", { p: {} }), setelan().catch(function () { return null; }), coba("pos_nota_lama_atur", {}), coba("pos_masuk_atur", {}), coba("pos_member_atur", {})]).then(function (h) {
       var d = Object.assign({}, h[0]), p = h[2] && ((h[2].isi || {}).pengumuman || {});
       var s = h[3] || {}, a = s.antrean || {};
       if (s.online) d["web:online"] = !s.online.ditutup;
@@ -119,7 +121,7 @@
       if (k) d["web:b_bingkai"] = !(k.bingkai || []).length;
       d["web:b_mirror"] = b.mirror; d["web:cek_barang"] = (h[6] || {}).nyala;
       d["web:laporan_buka"] = l.laporan_buka; d["web:laporan_tengah"] = l.laporan_tengah; d["web:laporan_tutup"] = l.laporan_tutup;
-      var n = h[7] || {}; d["web:nota_lama"] = n.cari; d["web:layar_nyala"] = n.layar; d["web:masuk_acc"] = (h[8] || {}).nyala;
+      var n = h[7] || {}; d["web:nota_lama"] = n.cari; d["web:layar_nyala"] = n.layar; d["web:masuk_acc"] = (h[8] || {}).nyala; d["web:member_sebut"] = (h[9] || {}).sebut; d["web:member_scan"] = (h[9] || {}).scan;
       if (Array.isArray(h[1])) d["web:game"] = !h[1].length;
       if (p) d["web:pengumuman"] = !!(p.nyala && p.judul && Date.parse(p.sampai) > Date.now());
       return html(d);
