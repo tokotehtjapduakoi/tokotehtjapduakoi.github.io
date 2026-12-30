@@ -338,7 +338,7 @@ function vWaWajib(){if(ujiAktif())return "";const k=J.kirim;
     <div id="email-bantu">${vEmailBantu()}</div>
     <p class="small" id="wa-info" aria-live="polite">${vWaInfo()}</p>
     ${J.online?`<button type="button" class="btn sm ghost" data-kirim="wa">Tidak punya / tidak mau email → kirim ke WA</button>`:""}`;
-  const pilih=J.online?"":`<p class="small">Tanya: "Notanya mau scan, email, atau WA, Kak?"</p><div class="metode kirim-pilih" role="group" aria-label="Cara kirim nota">${[["scan","Scan saja"],["email","Email"],["wa","WA"]].map(([x,t])=>`<button type="button" data-kirim="${x}" aria-pressed="${k===x}">${t}</button>`).join("")}</div>`;
+  const pilih=J.online?"":`<p class="small">Tanya: "Notanya dikirim ke email ya, Kak?" Tidak mau? Tawarkan scan.</p><div class="metode kirim-pilih" role="group" aria-label="Cara kirim nota">${[["email","Email"],["scan","Scan saja"],["wa","WA"]].map(([x,t])=>`<button type="button" data-kirim="${x}" aria-pressed="${k===x}">${t}</button>`).join("")}</div>`;
   return `<fieldset class="member wa-wajib" id="wa-wajib"><legend>Nota ke pelanggan${J.online?"":" (wajib)"}</legend>${pilih}${isi}</fieldset>`}
 /* ---------- Tahap 27: member (opsional) + promo Kolam di layar bayar. Hanya bila pemilik menyalakan member_di_kasir. ---------- */
 const promoAktif=()=>!!(S.aturan&&S.aturan.member_di_kasir);
