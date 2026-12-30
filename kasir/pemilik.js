@@ -1237,12 +1237,12 @@ function vBaru(){const d=SF.data,K=SF.kode,alamat=location.origin+location.pathn
   return `<section class="card" id="staf-undang">${SF.galat?`<p class="err" role="alert">${esc(SF.galat)}</p>`:""}
     ${K?`<h3>Kode untuk ${esc(K.name||"karyawan baru")}</h3><p class="kode at-kode" id="staf-kode">${esc(K.code.slice(0,4))} ${esc(K.code.slice(4))}</p>
       <a class="btn at-utama" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Kode undangan Kasir Tjap Dua Koi${K.name?" untuk "+K.name:""}: ${K.code}\nBuka ${alamat} lalu pilih "Karyawan baru". Isi nama, nomor HP, email, kata sandi, dan kode ini. Berlaku 24 jam.
-SOP kasir: ${new URL("sop.html",location.href).href}`)}">Kirim kode lewat WhatsApp</a>
+Sesudah masuk, buka panduannya: ${new URL("panduan/",location.href).href}`)}">Kirim kode lewat WhatsApp</a>
       <p class="small muted">Berlaku 24 jam, untuk satu orang. Kodenya hanya tampil sekarang.</p><button type="button" class="btn ghost" id="staf-lagi">Daftarkan orang lain</button>`
     :`<label for="staf-nama">Nama karyawan<input id="staf-nama" maxlength="60" autocomplete="off" value="${esc(SF.nama||"")}" placeholder="mis. Sari" aria-label="Nama karyawan baru"></label>
       <button type="button" class="btn at-utama" id="staf-buat"${SF.sibuk?" disabled":""}>Buat kode undangan</button>`}</section>
     <section class="card"><h3>Cara kerjanya</h3><ol class="at-langkah">${langkah(1,"Buat kode","Tulis namanya, lalu kirim kodenya lewat WhatsApp.")}${langkah(2,"Dia mendaftar sendiri",'Di HP-nya: buka Kasir, pilih "Karyawan baru", isi nama, nomor HP, email, kata sandi, dan kode.')}${langkah(3,"Atur upah dan jadwalnya","Namanya muncul di daftar karyawan. Kalau HP-nya baru, setujui dulu di Setujui.")}</ol>
-    <a class="btn ghost" href="sop.html" target="_blank" rel="noopener">Buka SOP kasir untuk dicetak</a></section>
+    <a class="btn ghost" href="panduan/">Buka panduan karyawan</a></section>
     ${d&&(d.invites||[]).length?`<section class="card"><h3>Kode yang belum dipakai</h3>${d.invites.map(i=>baris(esc(i.name||"tanpa nama"),`sampai ${esc(A.waktuHP(i.expires_at))}`)).join("")}</section>`:""}`}
 function bindStaf(){const t=(i,fn)=>{const b=$(i);if(b)b.onclick=fn};
   t("staf-lagi",()=>{SF.kode=null;SF.nama="";A.render()});
