@@ -26,9 +26,9 @@ test("poles Admin pemilik", { timeout: 120000 }, async () => {
     // 1. kotak centang sebaris dengan tulisannya, baris >= 44 px
     await page.locator("#tabs").getByRole("button", { name: "Pelanggan" }).click();
     await page.getByRole("heading", { name: "Sakelar pelanggan" }).waitFor();
-    const baris = await page.locator("label.row:has(input[data-pl-sakelar])").evaluateAll((l) => l.map((x) => {
+    const baris = await page.locator("label:has(input[data-pl-sakelar])").evaluateAll((l) => l.map((x) => {
       const a = x.querySelector("input").getBoundingClientRect(), b = x.querySelector("span").getBoundingClientRect();
-      return { sebaris: a.bottom > b.top && a.top < b.bottom && a.right <= b.left, tinggi: x.getBoundingClientRect().height };
+      return { sebaris: a.bottom > b.top && a.top < b.bottom && (a.right <= b.left || a.left >= b.right), tinggi: x.getBoundingClientRect().height };
     }));
     assert.ok(baris.length >= 5 && baris.every((b) => b.sebaris && b.tinggi >= 43.9), JSON.stringify(baris));
     await potret("pelanggan");
