@@ -154,16 +154,16 @@ function bindNota(){const rn=$("rn"),rt=$("rt"),ri=$("ri");rn.focus();
 /* ---------- Voucher ---------- */
 let vc=null,openV=null;
 async function vVoucher(){openV=openV||(!kolam()?[]:await q(sb.from("kk_exchanges").select("code,item,created_at,kk_members(nickname,phone)").in("kind",["hadiah","bonus"]).is("used_at",null).order("created_at",{ascending:false}).limit(50)));
-  return head()+`<section class="card"><h2>Cek kode hadiah</h2><form id="vf" style="display:grid;gap:12px"><label for="vcode">Kode dari HP pelanggan<input id="vcode" class="txt" autocomplete="off" autocapitalize="characters" placeholder="TK-XXXXX" value="${esc(vc&&vc.code||"")}"></label><button type="submit" class="btn">Cek kode hadiah</button></form>
+  return head()+`<section class="card"><h2>Cek kode hadiah</h2>${tanya("Ketik kode dari HP pelanggan, hadiahnya langsung terlihat.","Kode berawalan TK-. Voucher yang sudah dipakai tampil bersama jam dan nomor notanya.","voucher-cek")}<form id="vf" style="display:grid;gap:12px"><label for="vcode">Kode dari HP pelanggan<input id="vcode" class="txt" autocomplete="off" autocapitalize="characters" placeholder="TK-XXXXX" value="${esc(vc&&vc.code||"")}"></label><button type="submit" class="btn">Cek kode hadiah</button></form>
   ${vc===false?`<p class="err small">Kode tidak ditemukan. Periksa lagi hurufnya.</p>`:vc?`<div class="voucher"><b>${esc(vc.item)}</b><code>${esc(vc.code)}</code><span class="small muted">${esc(vc.nickname)} · ${hp(vc.phone)}</span><span class="small muted">${jam(vc.created_at)}</span></div>
-   ${vc.used_at?`<p class="pill bad" style="justify-self:start">Sudah dipakai ${jam(vc.used_at)}${vc.used_nota?` · nota POS ${esc(vc.used_nota)}`:""}${vc.used_by_name?` · oleh ${esc(vc.used_by_name)}`:""}</p>`:`<p class="small">Di <b>Kasir Koi</b>: ketik kode ini di kolom voucher saat bayar. Voucher langsung hangus dan tercatat dengan nomor nota Kasir Koi.</p>
-   ${ownerMfa()||sum.nota_manual?`<p class="small muted" style="margin:0">Transaksi di POS ESB (masa transisi):</p><ol class="small" style="margin:0;padding-left:18px;display:grid;gap:4px"><li>Catat minumannya di POS ESB sebagai transaksi <b>Voucher Kolam Koi</b> (diskon 100% / Rp0).</li><li>Ketik nomor nota ESB transaksi itu di bawah.</li><li>Berikan minumannya. Voucher langsung hangus.</li></ol>
-   <label for="vn">Nomor nota POS transaksi voucher<input id="vn" class="txt" autocomplete="off" autocapitalize="characters" placeholder="POS-1123-0311"></label>
-   <button type="button" class="btn gold" id="use">Pakai voucher</button>`:""}`}`:""}</section>
+   ${vc.used_at?`<p class="pill bad" style="justify-self:start">Sudah dipakai ${jam(vc.used_at)}${vc.used_nota?` · nota POS ${esc(vc.used_nota)}`:""}${vc.used_by_name?` · oleh ${esc(vc.used_by_name)}`:""}</p>`:`${tanya("Di Kasir Koi, ketik kode ini di kolom voucher.","Lakukan saat bayar. Voucher langsung hangus dan tercatat dengan nomor nota Kasir Koi.")}
+   ${ownerMfa()||sum.nota_manual?`${tanya("Bayar di ESB? Catat dulu Rp0, lalu isi notanya.",`<ol style="margin:0;padding-left:18px;display:grid;gap:4px"><li>Catat minumannya di ESB sebagai transaksi <b>Voucher Kolam Koi</b> (diskon 100% / Rp0).</li><li>Ketik nomor nota ESB transaksi itu di bawah.</li><li>Berikan minumannya.</li></ol>`)}
+   <label for="vn">Nomor nota ESB<input id="vn" class="txt" autocomplete="off" autocapitalize="characters" placeholder="POS-1123-0311"></label>
+   <button type="button" class="btn gold" id="use">Pakai voucher</button><p class="small" style="margin:0">Sesudah ditekan, voucher langsung hangus.</p>`:""}`}`:""}</section>
   ${await vQris()}
   ${ownerMfa()?await vLaporan():""}
   ${ownerMfa()?await vSumber():""}
-  <section class="card"${kolam()?"":" hidden"}><h2>Hadiah belum diambil (${openV.length})</h2><div class="list">${openV.length?openV.map(v=>`<div class="row"><div><b>${esc(v.item)}</b><div class="small muted">${esc(v.kk_members&&v.kk_members.nickname)} · ${hp(v.kk_members&&v.kk_members.phone)} · ${jam(v.created_at)}</div></div><code class="mono small">${esc(v.code)}</code></div>`).join(""):`<p class="small muted">Tidak ada.</p>`}</div></section>`}
+  <section class="card"${kolam()?"":" hidden"}><h2>Hadiah belum diambil (${openV.length})</h2><div class="list">${openV.length?openV.map(v=>`<div class="row"><div><b>${esc(v.item)}</b><div class="small muted">${esc(v.kk_members&&v.kk_members.nickname)} · ${hp(v.kk_members&&v.kk_members.phone)} · ${jam(v.created_at)}</div></div><code class="mono small">${esc(v.code)}</code></div>`).join(""):`<p class="small muted">Semua hadiah sudah diambil.</p>`}</div></section>`}
 function bindVoucher(){bindQris();$("vf").onsubmit=async e=>{e.preventDefault();const c=$("vcode").value.trim().toUpperCase();if(!c)return;try{vc=(await rpc("kk_check_voucher",{p_code:c}))||false}catch(err){toast(errMsg(err))}render()};
   const lh=$("lh");if(lh)lh.onchange=()=>{lapDay=lh.value;lap=null;render()};
   const sr=$("sr");if(sr)sr.onclick=()=>{sumberData=null;render()};
@@ -176,8 +176,7 @@ async function vQris(){try{qr=await rpc("mj_pass_list")}catch(e){qr=null;if(KoiM
   if(P.length){try{const {data}=await sb.storage.from("bukti-game").createSignedUrls(P.map(x=>x.proof),600);(data||[]).forEach(d=>{if(d.signedUrl)url[d.path]=d.signedUrl})}catch(e){}}
   const hasil=x=>x.via==="poin"?`${x.points} poin`:`${rp(x.amount_rp)} QRIS`;
   return `<section class="card"><h2>Bukti bayar game (${P.length})</h2>
-   <p class="small muted">Cocokkan dengan uang masuk di aplikasi QRIS toko: nominal dan jamnya harus sama. Setujui hanya kalau uangnya sudah masuk.</p>
-   ${P.length?`<div class="list">${P.map(x=>`<div style="display:grid;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)">
+   ${P.length?`${tanya("Setujui hanya kalau uangnya sudah masuk.","Buka aplikasi QRIS toko. Nominal dan jamnya harus sama dengan foto bukti.","bukti-kecil")}<div class="list">${P.map(x=>`<div style="display:grid;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)">
      <div class="row"><span><b>${esc(x.nickname)}</b> <span class="small muted">${hp(x.phone)} · ${jam(x.at)}</span></span><b>${rp(x.amount_rp)}</b></div>
      <span class="small">${esc(x.game)}</span>
      ${url[x.proof]?`<a href="${esc(url[x.proof])}" target="_blank" rel="noopener"><img src="${esc(url[x.proof])}" alt="Bukti bayar ${esc(x.nickname)}" style="max-width:100%;max-height:320px;border-radius:10px;border:1px solid var(--line)"></a>`:`<p class="small err">Foto bukti tidak bisa dimuat.</p>`}
@@ -358,16 +357,15 @@ let sumberData=null;
 async function vSumber(){try{sumberData=sumberData||await rpc("kk_sumber_ringkas")}catch(e){return `<section class="card"><h2>Scan per sumber</h2><p class="small muted">Jalankan kolam/sumber.sql di Supabase untuk membuka hitungan ini.</p></section>`}
   const L=(sumberData||[]).filter(x=>x.h30||x.kode!=="lain"),tot=k=>L.reduce((a,x)=>a+x[k],0),max=Math.max(1,...L.map(x=>x.h30));
   return `<section class="card"><div class="row"><h2>Scan per sumber</h2><button type="button" class="btn sm ghost" id="sr">Muat ulang angka scan</button></div>
-  <p class="small muted">HP yang membuka website lewat QR atau link bertanda (?dari=…). Satu HP dihitung sekali per hari per sumber. Tanpa data pribadi.</p>
+  ${tanya("Dari mana orang membuka website kita.",`Satu HP dihitung sekali sehari untuk tiap sumber, tanpa data pribadi. Link untuk dicetak: koi.dkandco.id/?dari=<i>kode</i>. Kode yang dikenal: ${(sumberData||[]).map(x=>`<code>${esc(x.kode)}</code>`).join(" ")}.`,"voucher-scan")}
   <div class="stats"><div class="stat"><b>${tot("hari_ini")}</b><span>hari ini</span></div><div class="stat"><b>${tot("h7")}</b><span>7 hari</span></div><div class="stat"><b>${tot("h30")}</b><span>30 hari</span></div></div>
   <table class="tiers sumber"><thead><tr><th scope="col">Sumber</th><th scope="col">Hari ini</th><th scope="col">7 hari</th><th scope="col">30 hari</th></tr></thead><tbody>
-  ${L.map(x=>`<tr><td><b>${esc(x.nama)}</b><span class="batang" style="--p:${Math.round(x.h30/max*100)}%" aria-hidden="true"></span></td><td>${x.hari_ini}</td><td>${x.h7}</td><td><b>${x.h30}</b></td></tr>`).join("")}</tbody></table>
-  <p class="small muted">Link untuk dicetak: koi.dkandco.id/?dari=<i>kode</i>. Kode yang dikenal: ${(sumberData||[]).map(x=>`<code>${esc(x.kode)}</code>`).join(" ")}.</p></section>`}
+  ${L.map(x=>`<tr><td><b>${esc(x.nama)}</b><span class="batang" style="--p:${Math.round(x.h30/max*100)}%" aria-hidden="true"></span></td><td>${x.hari_ini}</td><td>${x.h7}</td><td><b>${x.h30}</b></td></tr>`).join("")}</tbody></table></section>`}
 let lap=null,lapDay=new Date(Date.now()+8*36e5).toISOString().slice(0,10);
 async function vLaporan(){try{lap=lap||await rpc("kk_voucher_report",{p_day:lapDay})}catch(e){return `<section class="card"><h2>Laporan voucher</h2><p class="small muted">Jalankan SQL terbaru di Supabase untuk membuka laporan ini.</p></section>`}
   const L=lap.dipakai||[];
-  return `<section class="card"><div class="row"><h2>Laporan voucher</h2><input type="date" id="lh" value="${esc(lapDay)}" style="font:600 14px var(--f-body);padding:6px;border-radius:8px;border:1px solid var(--line)"></div>
-  <p class="small muted">Minuman gratis yang keluar lewat voucher. Cocokkan dengan stok gelas & teh: gelas terpakai = penjualan POS + voucher di sini.</p>
+  return `<section class="card"><div class="row"><h2>Laporan voucher</h2><input type="date" id="lh" value="${esc(lapDay)}" aria-label="Tanggal laporan" style="font:600 16px var(--f-body);min-height:44px;padding:6px 10px;border-radius:8px;border:1px solid var(--line)"></div>
+  ${tanya("Gelas terpakai = yang dijual + voucher di sini.","Ini minuman gratis yang keluar lewat voucher. Cocokkan jumlahnya dengan stok gelas dan teh.","voucher-stok")}
   <div class="stats"><div class="stat"><b>${L.length}</b><span>voucher dipakai</span></div><div class="stat"><b>${lap.terbit}</b><span>voucher terbit</span></div><div class="stat"><b>${(lap.per_kasir||[]).length}</b><span>kasir</span></div></div>
   ${(lap.per_kasir||[]).map(k=>`<div class="row"><span>${esc(k.kasir)}</span><b>${k.jumlah}</b></div>`).join("")}
   <div class="list">${L.length?L.map(v=>`<div class="row"><div><b>${esc(v.item)}</b><div class="small muted">${jam(v.at)} · ${esc(v.kasir||"-")} · ${esc(v.member)}</div></div><div style="text-align:right"><code class="mono small">${esc(v.nota||"(tanpa nota)")}</code><div class="small muted mono">${esc(v.code)}</div></div></div>`).join(""):`<p class="small muted">Belum ada voucher dipakai di tanggal ini.</p>`}</div></section>`}

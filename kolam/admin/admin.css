@@ -344,3 +344,5 @@ html.admin{--meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 .lampu svg{width:28px;height:35px}.lampu svg path,.lampu svg ellipse{fill:none;stroke:var(--muted);stroke-width:1.4;stroke-linecap:round}
 .lampu:has(:checked) .kertas{fill:#c62f2f;stroke:#8e1c22}.lampu:has(:checked) .rusuk{stroke:#ffd27a}.lampu:has(:checked) .tali{stroke:#c9a24b}.lampu:has(:checked) .tutup{fill:#c9a24b;stroke:#8a6a1e}
 @media (prefers-color-scheme:dark){.lampu+.lampu{border-color:#2a4437}}
+.admin p.small{font-family:var(--f-body)}
+@media (prefers-color-scheme:dark){.admin .err{color:#ff9d92}}
