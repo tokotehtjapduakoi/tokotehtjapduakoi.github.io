@@ -77,7 +77,7 @@ function sesi(u, req, ekstra = {}) {
   const exp = Math.floor(Date.now() / 1000) + 3600;
   const refresh_token = crypto.randomBytes(16).toString("hex");
   refreshTokens.set(refresh_token, u.id);
-  return { access_token: jwt({ sub: u.id, role: "authenticated", aal: aal2 ? "aal2" : "aal1", email: u.email, exp, ...ekstra }),
+  return { access_token: jwt({ sub: u.id, role: "authenticated", aal: aal2 ? "aal2" : "aal1", email: u.email, exp, session_id: crypto.randomUUID(), ...ekstra }),
     token_type: "bearer", expires_in: 3600, expires_at: exp, refresh_token, user: pengguna(u) };
 }
 const ambilUser = async (where, nilai) =>

@@ -176,3 +176,24 @@ test("pemilik: ringkasan, tema, perangkat; kru biasa ditolak", { timeout: 60000 
   assert.deepEqual(galat, []);
   await context.close();
 });
+
+// Persetujuan masuk (kasir/masuk-acc.sql) memakai pos_masuk yang asli, bukan tiruan.
+test("booth: karyawan menunggu disetujui, terbuka sendiri, tertutup lagi saat dikeluarkan", { timeout: 90000 }, async () => {
+  await sql.query("update pos_masuk_setelan set nyala = true");
+  const { context, page, galat } = await konteks();
+  const daftar = async () => (await sql.query("select id, setuju, akhir from pos_masuk order by diminta desc limit 1")).rows[0];
+  try {
+    await page.goto(server.url + "/booth/");
+    await langkah(page, "tunggu", async () => { await masuk(page, "ocha@uji.id"); await page.getByText("Tunggu pemilik menyetujui").waitFor({ timeout: 15000 }); });
+    const device = await page.evaluate(() => localStorage.getItem("booth.device"));
+    await rpcSebagai(server, "pemilik@uji.id", "pos_masuk_putus", { p_id: (await daftar()).id, p_ok: true });
+    await langkah(page, "terbuka sendiri", () => page.getByText("Menunggu persetujuan pemilik").waitFor({ timeout: 20000 })); // iPad baru: izin orang dan izin alat terpisah
+    await rpcSebagai(server, "pemilik@uji.id", "booth_device_decide", { p_device: device, p_approve: true });
+    await page.getByRole("button", { name: "Cek lagi" }).click();
+    await langkah(page, "sambut", () => page.getByRole("button", { name: "Sentuh untuk mulai" }).waitFor({ timeout: 10000 }));
+    await rpcSebagai(server, "pemilik@uji.id", "pos_masuk_keluarkan", { p_id: (await daftar()).id });
+    await page.reload();
+    await langkah(page, "tertutup lagi", () => page.locator("#izin-lagi, #izin-cek").first().waitFor({ timeout: 15000 }));
+    assert.deepEqual(galat, []);
+  } finally { await sql.query("update pos_masuk_setelan set nyala = false; delete from pos_masuk"); await context.close(); }
+});
