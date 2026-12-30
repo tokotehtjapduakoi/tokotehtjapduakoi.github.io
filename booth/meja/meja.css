@@ -5,6 +5,11 @@
 .kini.diam .nomor{color:var(--muted)}
 .kini canvas,.kecil-foto{display:block;background:#fff;border:1px solid var(--line);object-fit:cover;object-position:top}
 .kini canvas{grid-column:2;grid-row:1/4;width:88px;height:150px}
+.meja-gambar{display:block;width:100%;height:auto;border-radius:12px}
+.kini .meja-gambar{grid-column:1/-1;margin-top:8px}
+.ganti-kertas{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;font-weight:600}
+.ganti-kertas img{display:block;width:100%;height:auto;margin-bottom:6px;border-radius:12px}
+.small,.lencana{font-size:14px}
 .kecil-foto{width:44px;height:64px;flex:none}
 .aksi{display:flex;flex-wrap:wrap;gap:10px}
 .aksi .btn{flex:1 1 130px}
@@ -17,6 +22,6 @@
 .card .kertas.nomor-printer{grid-template-columns:repeat(4,minmax(0,1fr))}
 .kertas .btn{width:auto;padding:4px}
 .nomor-printer .btn{min-height:60px;padding:4px 0;font-size:22px;line-height:1.1}
-.nomor-printer small{display:block;font-size:12px;font-weight:600}
+.nomor-printer small{display:block;font-size:14px;font-weight:600}
 h1,h2{text-wrap:balance}
 @media(min-width:900px){.app.dua{max-width:1040px;grid-template-columns:1fr 1fr;align-items:start}.app.dua>.head,.app.dua>.penuh{grid-column:1/-1}}

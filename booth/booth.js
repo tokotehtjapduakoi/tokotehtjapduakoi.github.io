@@ -94,7 +94,9 @@ function deviceId(){let id=null;try{id=localStorage.getItem("booth.device")}catc
 
 /* ---------- Render ---------- */
 function ke(layar){S.screen=layar;if(layar!=="sambut")BoothCermin.mati();diamSejak=Date.now();render()}
-function render(){const a=$("app");a.dataset.layar=S.screen;a.dataset.kertas=S.kertas==="pt"?"4r":S.kertas;
+// Cubit-perbesar hanya di layar kru. Di layar tamu dikunci: kalau tidak, tamu berikutnya mendapat layar yang masih membesar.
+function kunciUkuran(){const m=document.querySelector("meta[name=viewport]"),isi="width=device-width,initial-scale=1,viewport-fit=cover"+(["masuk","tunggu","staf"].includes(S.screen)?"":",maximum-scale=1,user-scalable=no");if(m.content!==isi)m.content=isi}
+function render(){kunciUkuran();const a=$("app");a.dataset.layar=S.screen;a.dataset.kertas=S.kertas==="pt"?"4r":S.kertas;
   mulaiWaktu();const v=V[S.screen];a.innerHTML=(v?v():"")+(berwaktu()?`<p class="visually-hidden" id="sisa-suara" role="status"></p>`:"");const b=B[S.screen];if(b)b();detakWaktu();
   a.querySelectorAll(".kipas img").forEach(i=>i.decode().catch(()=>{}).then(()=>i.classList.add("siap"))); // tanpa ini sempat tampil bayangan kosong
   const bb=$("bunyi");if(bb)bb.onclick=e=>{e.stopPropagation();Rasa.atur(!Rasa.bisu);const on=!Rasa.bisu;bb.setAttribute("aria-pressed",String(on));
@@ -188,8 +190,8 @@ const tombolKembali=k=>`<button type="button" class="btn ghost" id="kembali" dat
 
 const V={
   muat:()=>`<div class="layar-penuh pemuat" role="status"><div class="tinta" aria-hidden="true"><img src="../assets/logo.png" alt=""></div><p class="muted">Membuka iPadBooth…</p></div>`,
-  masuk:()=>`<div class="panel-staf">${brand()}<h1>Masuk kru</h1>
-    <p class="muted">Login sekali dengan akun karyawan. Setelah itu ${ALAT} siap dipakai pelanggan.</p>
+  masuk:()=>`<div class="panel-staf">${brand()}<img class="kru-gambar" src="../assets/adegan/booth.svg" alt="" width="780" height="440"><h1>Masuk kru</h1>
+    <p class="muted">Cukup sekali. Setelah itu ${ALAT} siap dipakai pelanggan.</p>
     <form id="fm"><label>Email<input id="em" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
     <label>Kata sandi<input id="pw" name="password" type="password" autocomplete="current-password" required></label>
     <label>Nama perangkat (opsional)<input id="nm" name="perangkat" maxlength="40" autocomplete="off" placeholder="mis. iPad Lampion / HP kru…"></label>
