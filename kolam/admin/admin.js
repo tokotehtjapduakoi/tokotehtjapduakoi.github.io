@@ -344,7 +344,7 @@ function bindPelanggan(){{const s=$("ao-simpan");if(s)s.onclick=e=>G.sibuk(e.cur
     catch(e){c.checked=!c.checked;toast(errMsg(e))}finally{c.disabled=false}});
   bindKabar();bindMesinPromo();bindHadiahAtur();const ulang=async()=>{pelAtur=pelCorong=pelKritik=pelBiaya=null;await render()};
   const angka=v=>{const t=String(v).replace(/\D/g,"");return t===""?NaN:+t};
-  document.querySelectorAll("[data-pl-sakelar]").forEach(c=>c.onchange=async()=>{try{await rpc("kk_pelanggan_set",{p_key:c.dataset.plSakelar,p_value:c.checked?1:0});toast(c.checked?"Dinyalakan.":"Dimatikan.");pelAtur=null}catch(e){c.checked=!c.checked;toast(errMsg(e))}});
+  document.querySelectorAll("[data-pl-sakelar]").forEach(c=>c.onchange=async()=>{try{await rpc("kk_pelanggan_set",{p_key:c.dataset.plSakelar,p_value:c.checked?1:0});(pelAtur.program=pelAtur.program||{})[c.dataset.plSakelar]=c.checked?1:0;toast(c.checked?"Dinyalakan.":"Dimatikan.")}catch(e){c.checked=!c.checked;toast(errMsg(e))}});
   const s=$("pl-simpan");if(s)s.onclick=e=>G.sibuk(e.currentTarget,async()=>{try{for(const i of document.querySelectorAll("[data-pl-angka]")){const v=angka(i.value);if(isNaN(v))throw new Error("Isi angka saja.");
       if(v!==Number((pelAtur.program||{})[i.dataset.plAngka]))await rpc("kk_pelanggan_set",{p_key:i.dataset.plAngka,p_value:v})}toast("Tersimpan.");await ulang()}catch(x){toast(errMsg(x))}});
   const u=$("pl-url-simpan");if(u)u.onclick=e=>G.sibuk(e.currentTarget,async()=>{try{await rpc("kk_ulasan_url_set",{p_url:$("pl-url").value});toast("Link ulasan tersimpan.");await ulang()}catch(x){toast(errMsg(x))}});
