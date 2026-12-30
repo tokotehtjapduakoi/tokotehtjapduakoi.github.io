@@ -109,25 +109,29 @@ function bindMfa(){const k=$("mfa-kode");
   const d=$("mfa-daftar");if(d)d.onclick=mulaiDaftar;
   const u=$("mfa-ulang");if(u)u.onclick=()=>{mf.tahap=null;mf.pesan="";muatMfa()}}
 
+/* Penjelasan ringkas: gambar + satu kalimat, sisanya di balik "?". Lampu = sakelar dengan lampion yang menyala bersama centangnya. */
+const tanya=(k,isi,gbr)=>`<details class="tanya${gbr?" jelas":""}"><summary>${gbr?`<img src="../../assets/adegan/${gbr}.svg" alt="" width="150" height="88">`:""}<span>${k}</span><i aria-hidden="true">?</i></summary><div>${isi}</div></details>`;
+const lampu=(id,n,ket,on)=>`<label class="lampu" for="${id}">${window.SakelarAdmin?SakelarAdmin.LAMPION:""}<span><b>${n}</b><small>${ket}</small></span><input id="${id}" type="checkbox"${on?" checked":""}></label>`;
+
 /* ---------- Nota ---------- */
 let recent=null,legacyOn=null;
 async function vNota(){if(legacyOn===null)legacyOn=((await q(sb.from("kk_settings").select("legacy_nota_claim").eq("id",1).maybeSingle()))||{}).legacy_nota_claim===true;
   recent=recent||await q(sb.from("kk_receipts").select("nota,total,created_at,claimed_at").order("created_at",{ascending:false}).limit(60));
   // sakelar hanya untuk pemilik dengan 2 langkah (fungsinya di server juga begitu)
   return head()+(admin()?terkunci("Masa transisi ESB","Klaim nota lama, nota manual, hapus nota, unggah CSV"):"")+(owner()&&mfaOk()?`<section class="card"><h2>Masa transisi ESB</h2>
-  <p class="small muted">Klaim nomor nota lama: bila menyala, pelanggan masih bisa memasukkan nomor nota ESB + total di Kolam Koi.</p>
-  <label class="row" for="lg" style="justify-content:flex-start;gap:10px"><input id="lg" type="checkbox"${legacyOn?" checked":""}><span>Klaim nomor nota lama (ESB)</span></label>
-  <p class="small muted">Nota manual oleh kasir: bila menyala, kasir boleh mendaftarkan dan menghapus nota ESB di tab ini. Bila mati, hanya pemilik.</p>
-  <label class="row" for="nm" style="justify-content:flex-start;gap:10px"><input id="nm" type="checkbox"${sum.nota_manual?" checked":""}><span>Nota manual oleh kasir</span></label>
-  <p class="small muted">Saat ESB sudah berhenti dipakai, matikan keduanya.</p></section>`:"")+`
-  <section class="card"><h2>Daftarkan nota</h2><p class="small muted">Setelah pelanggan bayar di ESB, ketik nomor nota dan total persis seperti di struk. Pelanggan memasukkan nomor & total yang sama di HP-nya.</p>
+  ${lampu("lg","Klaim nota ESB","Pelanggan mengetik nomor notanya sendiri di Kolam.",legacyOn)}
+  ${lampu("nm","Nota manual oleh kasir","Kasir boleh mendaftarkan dan menghapus nota di sini.",sum.nota_manual)}
+  ${tanya("ESB sudah berhenti dipakai? Matikan keduanya.","Kalau \"Nota manual oleh kasir\" mati, hanya pemilik yang bisa mendaftarkan dan menghapus nota.")}</section>`:"")+`
+  <section class="card"><h2>Daftarkan nota</h2>
+  ${tanya("Ketik nomor dan total persis seperti di struk.","Lakukan sesudah pelanggan bayar di ESB. Pelanggan lalu memasukkan nomor dan total yang sama di HP-nya.","nota-daftar")}
   <form id="rf" style="display:grid;gap:12px"><label for="rn">Nomor nota<input id="rn" class="txt" autocomplete="off" autocapitalize="characters" placeholder="POS-1123-0310"></label>
   <label for="rt">Total belanja (Rp)<input id="rt" inputmode="numeric" autocomplete="off" placeholder="0"></label>
   <p class="small muted" id="ri">&nbsp;</p><button type="submit" class="btn" id="rb">Daftarkan</button></form></section>
   <section class="card"><div class="row"><h2>Nota terbaru</h2><button type="button" class="btn sm ghost" id="rr">Muat ulang nota</button></div>
   <div class="list">${recent.length?recent.map(r=>`<div class="row"><div><b class="mono" style="font-size:13.5px">${esc(r.nota)}</b><div class="small muted">${rp(r.total)} · ${pullsFor(r.total)} tarikan · ${jam(r.created_at)}</div></div>${r.claimed_at?`<span class="pill ok">diklaim</span>`:`<span class="row" style="gap:6px"><span class="pill wait">belum</span><button type="button" class="btn sm ghost" data-del="${esc(r.nota)}" aria-label="Hapus nota ${esc(r.nota)}">Hapus nota</button></span>`}</div>`).join(""):`<p class="small muted">Belum ada nota.</p>`}</div></section>
-  <section class="card"><h2>Daftarkan banyak sekaligus</h2><p class="small muted">Opsional: export laporan per transaksi dari backoffice ESB (CSV), lalu upload. Butuh kolom nomor nota dan total. Nota yang sudah terdaftar dilewati.</p>
-  <label for="csvf">Upload file CSV<input id="csvf" type="file" accept=".csv,text/csv" style="font:500 14px var(--f-body);text-align:left"></label><p class="small muted" id="ci"></p></section>`}
+  <section class="card"><h2>Daftarkan banyak sekaligus</h2>
+  ${tanya("Unggah laporan ESB, semua notanya langsung terdaftar.","Ambil laporan per transaksi (CSV) dari backoffice ESB. Harus ada kolom nomor nota dan total. Nota yang sudah terdaftar dilewati.","k-impor")}
+  <label for="csvf">File CSV dari ESB<input id="csvf" type="file" accept=".csv,text/csv" style="font:500 14px var(--f-body);text-align:left"></label><p class="small muted" id="ci"></p></section>`}
 function parseCSV(txt){const lines=txt.trim().split(/\r?\n/).filter(Boolean);if(lines.length<2)return {err:"File kosong."};const sep=lines[0].includes(";")?";":",";
   const h=lines[0].split(sep).map(x=>x.trim().replace(/^"|"$/g,"").toLowerCase());const iN=h.findIndex(x=>/nota|receipt|bill|invoice|no\.? ?trans|kode/.test(x)),iT=h.findIndex(x=>/grand|total|jumlah|amount/.test(x));
   if(iN<0||iT<0)return {err:"Kolom nomor nota atau total tidak ditemukan. Kolom yang terbaca: "+h.join(", ")};
