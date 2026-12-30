@@ -23,15 +23,15 @@ begin
     ('pos_member_email', 'if not exists (select 1 from kk_staff where user_id = auth.uid()) then', 'if not kk_is_staff() then'),
     ('pos_cabang_boleh', 'select auth.uid() is not null and', 'select auth.uid() is not null and (public.kk_is_staff() or not exists (select 1 from public.kk_staff where user_id = auth.uid())) and'),
     ('pos_checkout', 'v_held boolean := false;', 'v_held boolean := false; v_sisa text;'),
-    ('booth_card_draw', 'if not kk_is_staff() then', 'if not kk_is_staff() and not pos_masuk_booth() then'),
-    ('booth_finish', 'if not kk_is_staff() then', 'if not kk_is_staff() and not pos_masuk_booth() then'),
-    ('booth_izin', 'if not kk_is_staff() then', 'if not kk_is_staff() and not pos_masuk_booth() then'),
-    ('booth_session_event', 'if not kk_is_staff() then', 'if not kk_is_staff() and not pos_masuk_booth() then'),
-    ('booth_session_abandon', 'if not kk_is_staff() then', 'if not kk_is_staff() and not pos_masuk_booth() then'),
-    ('booth_antre_kirim', 'if not kk_is_staff() then', 'if not kk_is_staff() and not pos_masuk_booth() then'),
-    ('booth_antre_status', 'if not kk_is_staff() then', 'if not kk_is_staff() and not pos_masuk_booth() then'),
-    ('booth_email_catat', 'if not kk_is_staff() then', 'if not kk_is_staff() and not pos_masuk_booth() then'),
-    ('booth__r2_unggah_ok', 'public.kk_is_staff() and', '(public.kk_is_staff() or public.pos_masuk_booth()) and'),
+    ('booth_card_draw', 'if not kk_is_staff() then', 'if not kk_is_staff() and not kk_masuk_booth() then'),
+    ('booth_finish', 'if not kk_is_staff() then', 'if not kk_is_staff() and not kk_masuk_booth() then'),
+    ('booth_izin', 'if not kk_is_staff() then', 'if not kk_is_staff() and not kk_masuk_booth() then'),
+    ('booth_session_event', 'if not kk_is_staff() then', 'if not kk_is_staff() and not kk_masuk_booth() then'),
+    ('booth_session_abandon', 'if not kk_is_staff() then', 'if not kk_is_staff() and not kk_masuk_booth() then'),
+    ('booth_antre_kirim', 'if not kk_is_staff() then', 'if not kk_is_staff() and not kk_masuk_booth() then'),
+    ('booth_antre_status', 'if not kk_is_staff() then', 'if not kk_is_staff() and not kk_masuk_booth() then'),
+    ('booth_email_catat', 'if not kk_is_staff() then', 'if not kk_is_staff() and not kk_masuk_booth() then'),
+    ('booth__r2_unggah_ok', 'public.kk_is_staff() and', '(public.kk_is_staff() or public.kk_masuk_booth()) and'),
     ('pos_attend_offline', 'if not kk_is_staff() then', 'if not kk_is_staff() and pos__masuk_kiriman(p_device, now() - (p_hp_now - p_at_hp)) is distinct from ''biasa'' then')) v(nama, dari, ke)
   loop
     -- papan juara dan bagian booth yang belum dipasang: dilewati
@@ -51,7 +51,7 @@ drop trigger if exists pos_masuk_tutup on public.pos_shifts;
 drop trigger if exists pos_masuk_absen on public.pos_attendance;
 drop function if exists public.pos__masuk_tutup(), public.pos__masuk_absen(), public.pos_masuk_kabar_ambil(int), public.pos_masuk_kabar_hasil(uuid, boolean),
   public.pos_masuk_kembalikan(), public.pos_masuk_atur(boolean, int, int), public.pos_masuk_keluarkan(uuid), public.pos_masuk_putus(uuid, boolean), public.pos_masuk_daftar(),
-  public.pos_masuk(text, text, boolean), public.pos__masuk_kirim(), public.pos__masuk_lanjut(), public.pos__masuk_jadwal(public.pos_masuk), public.pos__masuk_kiriman(text, timestamptz), public.pos_masuk_sisa(), public.pos_masuk_booth(),
+  public.pos_masuk(text, text, boolean), public.pos__masuk_kirim(), public.pos__masuk_lanjut(), public.pos__masuk_jadwal(public.pos_masuk), public.pos__masuk_kiriman(text, timestamptz), public.pos_masuk_sisa(), public.kk_masuk_booth(),
   public.pos__masuk_sah(), public.pos__masuk_berlaku(public.pos_masuk), public.pos__masuk_nyala();
 drop table if exists public.pos_masuk_kabar, public.pos_masuk_sesi, public.pos_masuk, public.pos_masuk_setelan;
 commit;

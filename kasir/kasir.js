@@ -210,7 +210,7 @@ function layarIzin(){S.me={name:IZ.r.nama,role:"kasir",device:"pending"};S.scree
 async function cekIzin(){if(IZ.cek||!S.user||document.hidden||!daring()||J.sibuk)return;IZ.cek=true;const dulu=S.screen;
   try{const boleh=await mintaIzin();if(!S.user)return;
     if(!boleh){if(dulu!=="izin")simpanDraf();const baru=JSON.stringify(IZ.r);if(dulu!=="izin"||baru!==cekIzin.sidik)layarIzin();cekIzin.sidik=baru}
-    else if(dulu==="izin"){J=J0();await mulai("");if(S.screen==="jual"){getar([30,50,30]);toast("Sudah disetujui. Belum absen? Absen masuk sekarang.","ok")}}}
+    else if(dulu==="izin"){J=J0();await mulai("");if(S.screen!=="izin"){getar([30,50,30]);toast("Sudah disetujui. Selamat kerja!","ok")}}}
   catch(e){}finally{IZ.cek=false}}
 setInterval(()=>{if(S.screen==="izin"&&IZ.r&&IZ.r.status==="tunggu")cekIzin()},8000);setInterval(()=>{if(IZ.r)cekIzin()},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&IZ.r)cekIzin()});
@@ -890,6 +890,7 @@ function vAbsen(){const d=AB.data;
   const masuk=jenisAbsen()==="pulang",hari=["Min","Sen","Sel","Rab","Kam","Jum","Sab"];
   return `${vPengumuman()}<section class="card" id="absen"><div class="head"><h3>Absen</h3><span class="small muted">${d.last?`${masuk?"Masuk":"Pulang"} ${esc(waktuHP(d.last.at))}`:"Belum pernah absen"}</span></div>
   ${AB.pesan?`<p class="err">${esc(AB.pesan)}</p>`:""}
+  ${IZ.r&&!masuk?`<p class="warn">Absen dalam 15 menit sesudah disetujui, supaya tidak dihitung telat.</p>`:""}
   <button type="button" class="btn${masuk?" ghost":""}" id="absen-btn"${AB.sibuk?" disabled":""}>${AB.sibuk?"Menyimpan...":masuk?"Absen pulang (selfie)":"Absen masuk (selfie)"}</button>
   ${vAntreAbsen()}
   ${vMalamKru()}

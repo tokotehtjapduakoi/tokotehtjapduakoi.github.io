@@ -115,6 +115,7 @@ def test_batal_perpanjang_ikut_melepas_penjaga(db):
     t = Toko(db)
     pasang(db)
     db._psql(db.nama, (KASIR / "batal-menu-mandiri.sql").read_text(encoding="utf-8"))
+    db._psql(db.nama, (KASIR / "batal-masuk-acc.sql").read_text(encoding="utf-8"))
     db._psql(db.nama, (KASIR / "batal-perpanjang-shift.sql").read_text(encoding="utf-8"))
     db.sql("update pos_shifts set closed_at = now()")
     assert pesan_bayar(db, [{"variant_id": t.vid, "qty": 1}])

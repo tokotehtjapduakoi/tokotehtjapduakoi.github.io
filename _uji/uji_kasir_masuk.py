@@ -75,7 +75,8 @@ with sync_playwright() as p:
     cek(set(g.evaluate("window.__log.map(x=>x[0])")) == {"pos_masuk"}, "hanya pos_masuk yang dipanggil")
     wa = g.locator("#izin-wa").count(); cek(wa == 0 or "wa.me" in g.locator("#izin-wa").get_attribute("href"), "tombol WhatsApp menuju nomor toko")
     g.locator("#izin-cek").click(); g.get_by_text("Belum disetujui").wait_for(); cek(g.locator("#izin-cek").is_enabled(), "Cek lagi: masih menunggu")
-    izin(g, "boleh", habis="2027-01-06T22:00:00Z"); g.clock.run_for(8500); g.locator("#tab button").first.wait_for(); cek("Absen masuk sekarang" in g.locator("body").inner_text(), "disetujui: Kasir terbuka sendiri")
+    izin(g, "boleh", habis="2027-01-06T22:00:00Z"); g.clock.run_for(8500); g.locator("#tab button").first.wait_for(); cek(True, "disetujui: Kasir terbuka sendiri")
+    g.context.close(); g = buka(b); izin(g, "boleh", habis="2027-01-06T22:00:00Z"); g.clock.run_for(8500); g.locator("#absen-btn").wait_for(); foto(g, "1-absen"); cek("dalam 15 menit" in g.locator("#absen").inner_text(), "disetujui sebelum toko buka: aturan absen 15 menit terlihat di kartu Absen")
     # 2. dikeluarkan saat bekerja: ketahuan dari penolakan server, tanpa menunggu semenit
     izin(g, "dikeluarkan"); g.evaluate("KasirApp.rpc('pos_my_notas').catch(()=>{})"); g.locator(".izin").wait_for(); foto(g, "2-dikeluarkan"); cek("dikeluarkan" in teks(g) and g.locator("#tab button").count() == 0, "dikeluarkan: langsung ke layar tunggu")
     cek(g.evaluate("localStorage.getItem('kasir.me')") is None, "data buka tanpa sinyal ikut dihapus")
@@ -98,7 +99,7 @@ with sync_playwright() as p:
     g = buka(b, daftar=D, **P); tab(g, "setujui"); g.locator(".minta").wait_for(); foto(g, "4-pemilik"); t = teks(g)
     cek(all(x in t for x in ("Kru Satu mau masuk", "15:58", "HP baru", "Di luar jadwal", "18.00 sampai 23.00", "ABCD-1234")), "nama, jam, HP, dan tanda luar jadwal"); cek("PERANGKAT MENUNGGU (0)" in t.upper(), "HP-nya tidak muncul dua kali")
     cek(g.locator('#tab [data-tab="setujui"]').inner_text().strip().endswith("1"), "angka di tab Setujui")
-    g.locator('[data-usir="m2"]').click(); cek("YAKIN" in g.locator('[data-usir="m2"]').inner_text().upper() and not panggil(g, "pos_masuk_keluarkan") and g.locator('[data-usir="m2"]').bounding_box()["height"] <= 50, "keluarkan: ditanya dulu, tulisannya satu baris"); foto(g, "5-keluarkan")
+    g.locator('[data-usir="m2"]').click(); cek("YAKIN" in g.locator('[data-usir="m2"]').inner_text().upper() and not panggil(g, "pos_masuk_keluarkan") and g.evaluate("document.querySelector('[data-usir=m2]').getBoundingClientRect().height") <= 50, "keluarkan: ditanya dulu, tulisannya satu baris"); foto(g, "5-keluarkan")
     g.locator('[data-usir="m2"]').click(); g.get_by_text("Kru Dua sudah dikeluarkan").wait_for(); cek(panggil(g, "pos_masuk_keluarkan") == [{"p_id": "m2"}], "keluarkan: terkirim sekali")
     g.locator('[data-masuk][data-ok="1"]').click(); g.get_by_text("Kru Satu boleh masuk hari ini").wait_for(); cek(panggil(g, "pos_masuk_putus") == [{"p_id": "m1", "p_ok": True}] and g.locator(".minta").count() == 0, "setujui: terkirim, kartunya hilang")
     g.evaluate("x=>{window.__daftar.menunggu=[x]}", MINTA); g.clock.run_for(31000); g.locator(".minta").wait_for(); cek(True, "permintaan baru muncul sendiri"); g.locator('[data-masuk][data-ok="0"]').click(); g.get_by_text("Kru Satu ditolak").wait_for(); g.context.close()

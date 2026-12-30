@@ -258,7 +258,7 @@ def test_nota_terkunci(db, toko):
                      # panduan karyawan: baca khusus akun Kasir, atur dan ubah khusus pemilik 2 langkah; dicek di test_pos_panduan.py
                      "pos_nota_lama_data", "pos_nota_lama_cari", "pos_nota_lama_atur", "pos_nota_lama_kembalikan", "pos_panduan_buka", "pos_panduan_atur", "pos_panduan_kembalikan", "pos_panduan_ubah", "pos_panduan_balik",
                      # persetujuan masuk: karyawan meminta, pemilik 2 langkah memutuskan; dicek di test_kasir_masuk.mjs
-                     "pos_masuk", "pos_masuk_sisa", "pos_masuk_booth", "pos_masuk_daftar", "pos_masuk_putus", "pos_masuk_keluarkan", "pos_masuk_atur", "pos_masuk_kembalikan",
+                     "pos_masuk", "pos_masuk_sisa", "pos_masuk_daftar", "pos_masuk_putus", "pos_masuk_keluarkan", "pos_masuk_atur", "pos_masuk_kembalikan",
                      "pos_pesan_online"}  # nota online: baca saja, butuh kode klaim acak
 
 
