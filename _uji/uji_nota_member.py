@@ -80,7 +80,7 @@ def panel(g): return g.locator("#wa-wajib").inner_text()
 
 
 KAMERA = """window.BarcodeDetector=class{static async getSupportedFormats(){return ['qr_code']}async detect(){return window.__qr?[{rawValue:window.__qr}]:[]}};
-const kv=document.createElement('canvas');kv.width=640;kv.height=480;const kx=kv.getContext('2d');kx.fillStyle='#543';kx.fillRect(0,0,640,480);window.__henti=0;
+const kv=document.createElement('canvas');kv.width=640;kv.height=480;const kx=kv.getContext('2d');kx.fillStyle='#543';kx.fillRect(0,0,640,480);window.kx=kx;window.__henti=0;
 Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{if(window.__tolak)throw new DOMException('x','NotAllowedError');const s=kv.captureStream(5);s.getTracks().forEach(t=>{const h=t.stop.bind(t);t.stop=()=>{window.__henti++;h()}});return s}}});"""
 with sync_playwright() as p:
     b = p.chromium.launch(channel="msedge")
@@ -109,6 +109,15 @@ with sync_playwright() as p:
         for lebar in (390, 360):
             g = bayar(b, awal=KAMERA, lebar=lebar); g.locator("#mc-scan").click(); g.locator("dialog video").wait_for(); g.wait_for_timeout(300); foto(g, f"kamera-{lebar}"); cek(g.evaluate("document.activeElement.tagName") == "H2", "papan ketik tidak menutupi kamera"); g.evaluate("window.__qr='https://contoh.id'"); g.clock.run_for(1500); g.wait_for_timeout(200); cek(not panggil(g, "pos_member_scan"), "QR lain diabaikan")
             g.evaluate("window.__qr='KOI:'+'a'.repeat(32)"); g.clock.run_for(1500); g.wait_for_timeout(400); cek(len(panggil(g, "pos_member_scan")) == 1 and g.locator("dialog").count() == 0, "QR kartu terbaca sekali"); cek(g.evaluate("window.__henti") == 1, "kamera dimatikan"); g.context.close()
+        # iPhone: tanpa pembaca bawaan, jsQR membaca QR kartu Koi yang asli (agak miring, latar gelap)
+        TOKEN = "KOI:" + "9f3a71c2d85e4b06" * 2
+        g = bayar(b, awal=KAMERA + "delete window.BarcodeDetector;"); cek(not g.evaluate("!!window.jsQR"), "pembaca belum dimuat sebelum perlu"); g.locator("#mc-scan").click(); g.locator("dialog video").wait_for(); g.wait_for_function("!!window.jsQR"); g.add_script_tag(url=dasar + "assets/qr-koi.js")
+        g.evaluate("""async t=>{const i=new Image();i.src='data:image/svg+xml,'+encodeURIComponent(qrKoi(t).replace('<svg ','<svg width="300" height="300" '));await i.decode();kx.translate(320,240);kx.rotate(.12);kx.drawImage(i,-150,-150,300,300)}""", TOKEN)
+        for _ in range(12):
+            g.evaluate("kx.fillRect(400,400,1,1)"); g.clock.run_for(300); g.wait_for_timeout(120)
+            if panggil(g, "pos_member_scan"): break
+        cek([x["p_kode"] for x in panggil(g, "pos_member_scan")] == [TOKEN] and g.locator("dialog").count() == 0, "iPhone: QR kartu Koi terbaca"); cek(g.evaluate("window.__henti") == 1, "iPhone: kamera dimatikan"); g.context.close()
+        g = bayar(b, awal=KAMERA + "delete window.BarcodeDetector;"); g.route("**/jsqr-*", lambda r: r.abort()); g.locator("#mc-scan").click(); g.locator("dialog .mc-kabar").wait_for(); cek("Ketik saja kode" in g.locator("dialog").inner_text() and g.evaluate("window.__henti") == 1, "pembaca gagal dimuat: ketik kode, kamera mati"); g.context.close()
         g = bayar(b, awal=KAMERA + "window.__tolak=1;"); g.locator("#mc-scan").click(); g.wait_for_timeout(400); cek("Kamera belum diizinkan" in g.locator("dialog").inner_text() and g.locator("dialog video").count() == 0, "kamera ditolak"); foto(g, "ditolak"); g.context.close()
     if "3" in BAG:
         import base64; JPG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")

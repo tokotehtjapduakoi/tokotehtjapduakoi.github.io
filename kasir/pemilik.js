@@ -1464,7 +1464,7 @@ function vMB(){const d=MB.data,galat=MB.galat?`<p class="err" role="alert">${esc
     <label class="cek"><input type="checkbox" id="mb-sebut"${x.sebut?" checked":""}> Sebut 4 huruf email</label>
     ${A.tanya("Nama muncul, kasir tinggal memilih.","Kasir hanya melihat nama depan, inisial, dan email yang disamarkan. Nota dikirim ke emailnya, lalu member membukanya sendiri.")}
     <label class="cek"><input type="checkbox" id="mb-scan"${x.scan?" checked":""}> Scan kartu member</label>
-    ${A.tanya("Pembeli menunjukkan kartunya di Kolam.","QR dan kodenya ganti tiap 2 menit dan hanya bisa dipakai sekali. Nota juga menunggu di Kolam miliknya. Di iPhone kasir mengetik kode 6 huruf dulu, karena kameranya belum bisa membaca QR dari web.")}
+    ${A.tanya("Pembeli menunjukkan kartunya di Kolam.","QR dan kodenya ganti tiap 2 menit dan hanya bisa dipakai sekali. Nota juga menunggu di Kolam miliknya. Kamera tidak mau? Ketik 6 huruf di bawah QR-nya.")}
     <label for="mb-maks">Paling banyak cari per jam, tiap karyawan<input id="mb-maks" inputmode="numeric" autocomplete="off" maxlength="3" value="${esc(x.maks_jam)}"></label><p class="small muted">Antara 10 dan 300. Supaya daftar member tidak bisa ditebak-tebak.</p>
     <button type="button" class="btn" id="mb-simpan"${MB.sibuk?" disabled":""}>Simpan</button>
     ${d.lama?`<button type="button" class="btn ghost" id="mb-balik"${MB.sibuk?" disabled":""}>Kembalikan setelan sebelumnya</button>`:""}</section>

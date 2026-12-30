@@ -351,8 +351,12 @@ function bindMember(){const h=$("mc-hasil"),g=$("mc-ganti"),s=$("mc-scan");
   if(h)h.onclick=e=>{const b=e.target.closest("[data-mc]");if(b)mcPilih(MC.hasil[b.dataset.mc],"sebut")};
   if(g)g.onclick=()=>{J.mt=null;J.email="";MC=MC0();render();const x=$("email-bayar");if(x)x.focus()};
   if(s)s.onclick=scanKartu}
-// shortcut: kamera hanya di browser yang punya pembaca QR sendiri (Chrome Android); iPhone mengetik kode sampai pustaka pembaca disetujui pemilik.
-async function scanKartu(){const kamera="BarcodeDetector" in window&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia;
+// Pembaca QR: bawaan browser (Chrome Android), atau jsQR (iPhone, Bluefy) yang baru dimuat saat Scan ditekan.
+async function pembacaQr(){if("BarcodeDetector" in window){const m=new BarcodeDetector({formats:["qr_code"]});return async v=>(await m.detect(v)).map(x=>x.rawValue)}
+  if(!window.jsQR)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="../kolam/vendor/jsqr-1.4.0.js";s.onload=ok;s.onerror=()=>{s.remove();no(new Error("Failed to fetch"))};document.head.append(s)});
+  const L=480,c=document.createElement("canvas");c.width=c.height=L;const x=c.getContext("2d",{willReadFrequently:true});
+  return v=>{const w=v.videoWidth,h=v.videoHeight,s=Math.min(w,h);if(!s)return [];x.drawImage(v,(w-s)/2,(h-s)/2,s,s,0,0,L,L);const r=jsQR(x.getImageData(0,0,L,L).data,L,L,{inversionAttempts:"dontInvert"});return r?[r.data]:[]}}
+async function scanKartu(){const kamera=navigator.mediaDevices&&navigator.mediaDevices.getUserMedia;
   const d=document.createElement("dialog");let arus=null,sibuk=false;d.className="mc-lembar";d.setAttribute("aria-labelledby","mc-judul");
   d.innerHTML=`<form class="sheet" method="dialog"><h2 id="mc-judul" tabindex="-1"${kamera?" autofocus":""}>Scan kartu member</h2><p class="small">Minta pembeli buka Kolam, tab Akun, lalu "Tunjukkan ke kasir".</p>
     <div id="mc-kamera">${kamera?`<div class="mc-lensa"><img class="kc" src="../assets/adegan/kucing-duduk.svg" alt="" width="112" height="112"><video muted playsinline aria-label="Kamera pemindai"></video><u></u><u></u><u></u><u></u></div>`:""}</div>
@@ -367,8 +371,8 @@ async function scanKartu(){const kamera="BarcodeDetector" in window&&navigator.m
   d.showModal();if(!kamera){kode.focus();return}
   try{const a=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"environment"}});if(!d.open){a.getTracks().forEach(t=>t.stop());return}arus=a;v.srcObject=a;v.play().catch(()=>{})}
   catch(e){if(d.open){d.querySelector("#mc-kamera").innerHTML=mcKabar("kucing-nota","Kamera belum diizinkan","Ketik saja kode di HP pembeli.");kode.focus()}return}
-  const mata=new BarcodeDetector({formats:["qr_code"]});let gagal="";
-  while(d.open){try{const q=(await mata.detect(v)).map(x=>x.rawValue).find(x=>/^KOI:[0-9a-f]{32}$/.test(x)&&x!==gagal);if(q){await pakai(q);gagal=q}}catch(e){}
+  let baca,gagal="";try{baca=await pembacaQr()}catch(e){if(arus)arus.getTracks().forEach(t=>t.stop());arus=null;if(d.open){d.querySelector("#mc-kamera").innerHTML=mcKabar("kucing-nota","Pembaca QR belum termuat","Ketik saja kode di HP pembeli.");kode.focus()}return}
+  while(d.open){try{const q=(await baca(v)).find(x=>/^KOI:[0-9a-f]{32}$/.test(x)&&x!==gagal);if(q){await pakai(q);gagal=q}}catch(e){}
     await new Promise(ok=>setTimeout(ok,250))}}
 function vWaWajib(){if(ujiAktif())return "";const k=J.kirim;
   const isi=k==="scan"?`<p class="small muted">QR nota muncul sesudah Lunas.</p>`:k==="tolak"?`
