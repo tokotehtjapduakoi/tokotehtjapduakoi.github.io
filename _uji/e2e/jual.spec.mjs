@@ -303,11 +303,11 @@ test("Tahap 34: email wajib, WA cadangan, tanpa keduanya hanya dengan alasan yan
   await page.getByLabel("Email pelanggan").fill("rina@gmail");
   await page.getByText("Email belum benar").waitFor();
   assert.ok(await lunas.isDisabled());
-  await page.getByRole("button", { name: /Tidak punya \/ tidak mau email/ }).click();
+  await page.getByRole("button", { name: "WA", exact: true }).click();
   assert.ok(await lunas.isDisabled(), "jalur WA tanpa nomor: Lunas mati");
   await page.getByLabel("No. WhatsApp pelanggan").fill("0812");
   await page.getByText("Nomor WA belum benar").waitFor();
-  await page.getByRole("button", { name: "Tidak mau WA juga" }).click();
+  await page.getByRole("button", { name: "Tidak bisa semuanya" }).click();
   assert.ok(await lunas.isDisabled(), "belum pilih alasan: Lunas mati");
   await page.getByRole("button", { name: "Lainnya" }).click();
   assert.ok(await lunas.isDisabled(), "Lainnya tanpa alasan singkat: Lunas mati");
@@ -327,6 +327,14 @@ test("Tahap 34: email wajib, WA cadangan, tanpa keduanya hanya dengan alasan yan
   const q = await sql.query("select email, email_samar, status from pos_email_queue order by id desc limit 1");
   assert.deepEqual(q.rows, [{ email: "rina@gmail.com", email_samar: "r***@gmail.com", status: "antre" }]);
   await sql.query("update pos_settings set email_auto = false where id = 1");
+  // Scan saja: satu ketukan, Lunas langsung bisa, tercatat sebagai pilihan pembeli (bukan "menolak")
+  await page.getByRole("button", { name: "Nota baru" }).click();
+  await keBayar();
+  await page.getByRole("button", { name: "Scan saja" }).click();
+  await lunas.click();
+  await page.locator("#wa-status", { hasText: "Minta pembeli scan QR di atas" }).waitFor();
+  const sc = await sql.query("select alasan, catatan from pos_nota_lewat order by at desc limit 1");
+  assert.deepEqual(sc.rows, [{ alasan: "lainnya", catatan: "Scan QR sendiri" }]);
   await context.close();
 });
 
