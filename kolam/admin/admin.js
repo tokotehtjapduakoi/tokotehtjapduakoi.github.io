@@ -763,6 +763,6 @@ async function boot(){if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){r
   if(MG&&MG.hasil)try{await dariGoogle(MG.hasil)}catch(e){toast(errMsg(e))}
   await start()}
 const {vJuara,bindJuara}=window.koiJuara({$,rpc,toast,errMsg,render,owner,mfaOk});
-const {vKeu,bindKeu,muatSaran}=window.koiKeuangan({$,G,esc,rp,rpc,toast,errMsg,head,render,owner,mfaOk,terkunci,tglWita});
+const {vKeu,bindKeu,muatSaran}=window.koiKeuangan({$,G,esc,rp,rpc,toast,errMsg,head,render,owner,mfaOk,terkunci,tglWita,tanya,lampu});
 boot();
 })();

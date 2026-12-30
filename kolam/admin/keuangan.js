@@ -1,6 +1,6 @@
 /* Keuangan pemilik (kolam/keuangan.sql) · tab "Keuangan" di Admin Kolam Koi, KHUSUS PEMILIK + 2 langkah (server menolak yang lain).
    Dimuat sebelum admin.js. admin.js terbungkus fungsi, jadi alatnya diserahkan lewat koiKeuangan({...}) dan dikembalikan {vKeu,bindKeu}. */
-window.koiKeuangan=function({$,G,esc,rp,rpc,toast,errMsg,head,render,owner,mfaOk,terkunci,tglWita}){
+window.koiKeuangan=function({$,G,esc,rp,rpc,toast,errMsg,head,render,owner,mfaOk,terkunci,tglWita,tanya,lampu}){
 let keu={sub:"dua",dua:null,duaBulan:"ini",usaha:null,hakSaya:null,lap:null,lapBulan:null,draf:null,pinjam:null,ren:null,ana:null,cocok:null,menu:null,sim:null,simVar:"",cocokTgl:null,skor:null,dok:null,awas:null,janji:null,papan:null,selisih:null,cepat:null,cepatTeks:"",samar:null,bulan:null,lr:null,kas:null,minggu:null,set:null,jenis:null,ket:"",galat:null};
 const KEU_JENIS={setor:"Setor ke rekening",belanja_usaha:"Belanja usaha",balik_laci:"Balik ke laci",ambil_pribadi:"Ambil pribadi",
   belanja_kecil:"Belanja kecil",hitung:"Hasil hitung",ambil_laci:"Ambil dari laci",keluar_lain:"Untuk Kenari / rumah"};
@@ -49,12 +49,12 @@ function vKeuLaba(){const r=keu.lr,m=keu.minggu;if(!r)return "";
       ${r.hpp_pct>35?`<p class="keu-awas">Bahan ${r.hpp_pct}% dari omzet, di atas patokan 35%.</p>`:""}</section>
     <section class="card"><h2>Biaya di luar Kasir</h2>
       ${(r.biaya_rinci||[]).map(b=>`<div class="keu-baris"><span>${esc(KEU_POS[b.pos]||b.pos)}${b.ket?` · <span class="small muted">${esc(b.ket)}</span>`:""}</span>
-        <span class="row" style="gap:8px"><b>${rp(b.jumlah)}</b>${r.ditutup?"":`<button type="button" class="btn sm ghost" data-keu-biaya-hapus="${b.id}" aria-label="Hapus ${esc(KEU_POS[b.pos]||b.pos)} ${rp(b.jumlah)}">Hapus</button>`}</span></div>`).join("")||`<p class="small muted">Belum ada. Sewa, listrik, internet, dan gaji tunai di luar Kasir dicatat di sini.</p>`}
+        <span class="row" style="gap:8px"><b>${rp(b.jumlah)}</b>${r.ditutup?"":`<button type="button" class="btn sm ghost" data-keu-biaya-hapus="${b.id}" aria-label="Hapus ${esc(KEU_POS[b.pos]||b.pos)} ${rp(b.jumlah)}">Hapus</button>`}</span></div>`).join("")||`<p class="small muted">Belum ada. Contoh: sewa, listrik, internet.</p>`}
       ${r.ditutup?"":`<form id="keu-biaya" class="keu-form"><label>Pos<select id="kb-pos" class="txt">${Object.entries(KEU_POS).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></label>
         <label>Jumlah (Rp)<input id="kb-jml" class="txt" inputmode="numeric" autocomplete="off" required></label>
         <label>Keterangan (boleh kosong)<input id="kb-ket" class="txt" maxlength="120" autocomplete="off"></label>
         <button type="submit" class="btn">Tambah biaya</button></form>`}</section>
-    ${lewat&&!r.ditutup?`<section class="card"><h2>Tutup buku ${esc(keuBln(r.bulan))}</h2><p class="small muted">Angka bulan ini dibekukan. Sesudahnya catatan bulan ini tidak bisa ditambah atau dihapus.</p>
+    ${lewat&&!r.ditutup?`<section class="card"><h2>Tutup buku ${esc(keuBln(r.bulan))}</h2><p class="small muted">Angkanya dibekukan. Catatan bulan ini tidak bisa ditambah atau dihapus lagi.</p>
       <button type="button" class="btn ghost" id="keu-tutup">Tutup buku bulan ini</button></section>`:""}`}
 function vKeuKas(){const k=keu.kas;if(!k)return "";const j=keu.jenis;
   const tunaiPct=k.minggu_omzet?Math.round(k.minggu_tunai*100/k.minggu_omzet):null;
@@ -64,7 +64,7 @@ function vKeuKas(){const k=keu.kas;if(!k)return "";const j=keu.jenis;
         <span class="row" style="gap:6px"><b>${rp(d.jumlah)}</b><button type="button" class="btn sm" data-keu-draf="${d.id}" data-ok="1">Setujui</button><button type="button" class="btn sm ghost" data-keu-draf="${d.id}" data-ok="0">Tolak</button></span></div>`).join("")}</section>`:""}
     ${k.lewat_batas?`<p class="keu-awas">Kas di tangan lewat batas ${rp(k.batas)}. Sebaiknya sebagian disetor, demi keamanan.</p>`:""}
     ${vKeuCepat()}${vKeuPisah()}
-    <section class="card"><h2>Uangnya ke mana?</h2><p class="small muted">Cukup catat saat uang keluar. Pecahannya tidak perlu dihitung satu-satu.</p>
+    <section class="card"><h2>Uangnya ke mana?</h2>${tanya("Catat saat uang keluar, langsung selesai.","Pilih ke mana uangnya, isi jumlahnya. Pecahannya tidak perlu dihitung satu-satu.","keu-kas")}
       <div class="keu-empat">${["setor","belanja_usaha","balik_laci","ambil_pribadi"].map(x=>`<button type="button" class="btn${x===j?"":" ghost"}" data-keu-jenis="${x}" aria-pressed="${x===j}">${KEU_JENIS[x]}</button>`).join("")}</div>
       <h3>Belanja kecil, sekali ketuk</h3>
       <div class="keu-cepat">${["Es batu","Gas","Parkir","Plastik","Lainnya"].map(x=>`<button type="button" class="btn sm${j==="belanja_kecil"&&keu.ket===x?"":" ghost"}" data-keu-kecil="${x}">${x}</button>`).join("")}</div>
@@ -73,7 +73,7 @@ function vKeuKas(){const k=keu.kas;if(!k)return "";const j=keu.jenis;
         ${j==="belanja_kecil"?"":`<label>Keterangan (boleh kosong)<input id="kk-ket" class="txt" maxlength="120" autocomplete="off" value="${j==="balik_laci"?"modal kembalian":""}"></label>`}
         <div class="row"><button type="submit" class="btn">Catat</button><button type="button" class="btn ghost" id="kk-batal">Batal</button></div></form>`:""}</section>
     <section class="card"><h2>Modal kembalian</h2>${keuBaris("Jumlah tetap di laci tiap buka",rp(k.modal_kembalian))}
-      <p class="small muted">Kalau laci kurang dari ini saat buka, isi dari kas di tangan lalu catat "Balik ke laci".</p></section>
+      ${tanya("Laci kurang saat buka? Isi dari kas di tangan.","Sesudah mengisi, catat \"Balik ke laci\" di atas.")}</section>
     <section class="card"><h2>Sesekali hitung</h2>
       ${k.hitung_terakhir?keuBaris(`Terakhir dihitung ${esc(keuTgl(k.hitung_terakhir.tanggal))}`,`selisih ${k.hitung_terakhir.selisih<0?"−":"+"}${rp(Math.abs(k.hitung_terakhir.selisih))}`):`<p class="small muted">Belum pernah dihitung.</p>`}
       <form id="keu-hitung" class="keu-form"><label>Uang yang kamu pegang sekarang (Rp)<input id="kh-jml" class="txt" inputmode="numeric" autocomplete="off" required></label>
@@ -91,28 +91,28 @@ function vKeuKas(){const k=keu.kas;if(!k)return "";const j=keu.jenis;
         <button type="submit" class="btn ghost">Catat pinjaman</button></form></section>`:""}
     ${vKeuJanji()}
     <section class="card"><h2>Riwayat</h2>${(k.riwayat||[]).length?k.riwayat.map(x=>`<div class="keu-baris"><span>${esc(KEU_JENIS[x.jenis]||x.jenis)}${x.ket?` · <span class="small muted">${esc(x.ket)}</span>`:""}<br><span class="small muted">${esc(keuTgl(x.tanggal))}</span></span>
-      <span class="row" style="gap:8px"><b>${x.jenis==="ambil_laci"?"+":x.jenis==="hitung"?(x.jumlah<0?"−":"+"):"−"}${rp(Math.abs(x.jumlah))}</b>${x.id?`<button type="button" class="btn sm ghost" data-keu-kas-hapus="${x.id}" aria-label="Hapus catatan ${esc(KEU_JENIS[x.jenis]||x.jenis)}">Hapus</button>`:""}</span></div>`).join(""):`<p class="small muted">Belum ada. Uang yang kamu ambil dari laci di Kasir otomatis masuk ke sini.</p>`}</section>`}
+      <span class="row" style="gap:8px"><b>${x.jenis==="ambil_laci"?"+":x.jenis==="hitung"?(x.jumlah<0?"−":"+"):"−"}${rp(Math.abs(x.jumlah))}</b>${x.id?`<button type="button" class="btn sm ghost" data-keu-kas-hapus="${x.id}" aria-label="Hapus catatan ${esc(KEU_JENIS[x.jenis]||x.jenis)}">Hapus</button>`:""}</span></div>`).join(""):`<p class="small muted">Belum ada. Uang yang diambil dari laci masuk sendiri ke sini.</p>`}</section>`}
 function vKeuAtur(){const s=keu.set;if(!s)return "";
   return `<section class="card"><h2>Atur keuangan</h2><form id="keu-atur" class="keu-form">
     ${KEU_ATUR.map(([k,l,ket])=>`<label>${l}<input data-keu-atur="${k}" class="txt" inputmode="decimal" autocomplete="off" value="${esc(String(s[k]))}">${ket?`<span class="small muted">${ket}</span>`:""}</label>`).join("")}
     <button type="submit" class="btn">Simpan pengaturan</button></form></section>
-    <section class="card"><h2>Mulai hitung kas di tangan</h2><p class="small muted">Isi uang tunai yang kamu pegang sekarang. Ambil dari laci sebelum ini tidak dihitung lagi (catatan lama tetap tersimpan).</p>
+    <section class="card"><h2>Mulai hitung kas di tangan</h2>${tanya("Uang laci sebelum ini tidak dihitung lagi.","Isi uang tunai yang kamu pegang sekarang. Catatan lama tetap tersimpan.")}
       <form id="keu-mulai" class="keu-form"><label>Uang di tangan sekarang (Rp)<input id="km-jml" class="txt" inputmode="numeric" autocomplete="off" required></label>
       <button type="submit" class="btn ghost">Mulai dari jumlah ini</button></form></section>
-    <section class="card"><h2>Fitur tambahan</h2><label class="cek"><input type="checkbox" id="keu-perkiraan" ${s.perkiraan_nyala!==false?"checked":""}><span><b>Perkiraan penjualan 7 hari</b><span class="small muted">Muncul sendiri setelah ada 28 hari data Kasir.</span></span></label>
-      ${[["neraca","Neraca sederhana + bagan akun","Untuk dilihat akuntan/bank nanti."],["aset","Penyusutan aset","Nilai buku peralatan turun tiap bulan."],["api","Pintu sambungan untuk aplikasi lain","Belum ada kunci yang dibagikan; nyalakan nanti kalau perlu."],
-        ["skor","Kartu kesehatan keuangan","Di Rencana: hijau/kuning/merah + berapa hari karavan bertahan tanpa penjualan."],["samar","Samarkan angka","Angka dikaburkan saat Keuangan dibuka; ketuk Tampilkan angka kalau aman."],
-        ["cepat","Catat cepat satu baris","Di Kas: tulis \"es batu 20, gas 22\" sekaligus, dengan tanda kalau mungkin dobel."],["dokumen","Dokumen penting","Di Usaha: surat sewa, izin, kontrak + tanggal habisnya."],
-        ["papan","Papan tagihan pemasok","Di Usaha: utang dikelompokkan Lewat tempo / Minggu ini / Nanti / Lunas."],["pisah","Pisah belanja","Di Kas: satu nota dibagi ke Koi, Kenari, dan rumah."],
-        ["janji","Janji uang masuk","Di Kas: catat \"Bu X janji transfer Jumat\"; lewat tanggal muncul pengingat + teks WA siap salin."],["selisih","Penjelas selisih","Di Kas: selisih hitung sampai Rp20.000 bisa diberi alasan."]].map(([k,l,ket])=>`<label class="cek"><input type="checkbox" data-keu-sakelar="${k}" ${s[k+"_nyala"]?"checked":""}><span><b>${l}</b><span class="small muted">${ket}</span></span></label>`).join("")}</section>
-    <p class="small muted">Halaman Keuangan hanya untuk akun pemilik dengan kode 2 langkah. Admin, manajer, dan kasir tidak bisa membukanya.</p>`}
+    <section class="card"><h2>Fitur tambahan</h2>${lampu("keu-perkiraan","Perkiraan penjualan 7 hari","Muncul setelah ada 28 hari data Kasir.",s.perkiraan_nyala!==false)}
+      ${[["neraca","Neraca sederhana + bagan akun","Untuk dilihat akuntan/bank nanti."],["aset","Penyusutan aset","Nilai buku peralatan turun tiap bulan."],["api","Pintu sambungan untuk aplikasi lain","Belum ada kunci yang dibagikan."],
+        ["skor","Kartu kesehatan keuangan","Di Rencana: hijau, kuning, atau merah."],["samar","Samarkan angka","Angka dikaburkan tiap Keuangan dibuka."],
+        ["cepat","Catat cepat satu baris","Di Kas: tulis beberapa belanja sekaligus."],["dokumen","Dokumen penting","Di Usaha: surat sewa, izin, kontrak."],
+        ["papan","Papan tagihan pemasok","Di Usaha: utang dikelompokkan menurut jatuh tempo."],["pisah","Pisah belanja","Di Kas: satu nota dibagi beberapa keperluan."],
+        ["janji","Janji uang masuk","Di Kas: diingatkan kalau lewat tanggal janji."],["selisih","Penjelas selisih","Di Kas: selisih kecil bisa diberi alasan."]].map(([k,l,ket])=>lampu("keu-s-"+k,l,ket,s[k+"_nyala"],`data-keu-sakelar="${k}"`)).join("")}</section>
+    <p class="small muted">Hanya akun pemilik dengan kode 2 langkah yang bisa membuka halaman ini.</p>`}
 const KEU_AGG={bahan:"Bahan",gaji:"Gaji",...KEU_POS};
 const keuStatus={aman:"aman",dekat:"hampir habis",lewat:"lewat batas"};
 function vKeuRencana(){const r=keu.ren;if(!r)return "";const c=r.cadangan,a=r.arus_kas;
   const cadPct=c.target>0?Math.min(100,Math.round(c.saldo*100/c.target)):0;
   return `<section class="card"><h2>Titik impas</h2>${keuBaris("Omzet minimal per hari",r.impas_harian?rp(r.impas_harian):"—")}
       ${keuBaris("Rata-rata omzet 14 hari terakhir",rp(r.omzet_hari))}${keuBaris("Biaya tetap sebulan",rp(r.biaya_tetap))}
-      <p class="small muted">Dihitung dari tagihan rutin + gaji kru + bagian pemilik, dibagi sisa omzet setelah bahan (${esc(String(r.bahan_pct))}%) dan pajak.</p></section>
+      ${tanya("Omzet sehari di bawah angka ini berarti rugi.",`Tagihan rutin + gaji kru + bagian pemilik, dibagi sisa omzet setelah bahan (${esc(String(r.bahan_pct))}%) dan pajak.`,"keu-impas")}</section>
     <section class="card"><h2>Tagihan rutin</h2>
       ${r.tagihan.length?r.tagihan.map(t=>`<div class="keu-baris"><span>${esc(t.nama)}<br><span class="small muted">tiap tgl ${t.hari} · ${t.dibayar?"sudah dibayar bulan ini":t.sisa_hari<0?"lewat jatuh tempo":t.sisa_hari===0?"jatuh tempo hari ini":`${t.sisa_hari} hari lagi`}</span></span>
         <span class="row" style="gap:6px"><b>${rp(t.jumlah)}</b>${t.dibayar?"":`<button type="button" class="btn sm" data-keu-bayar="${t.id}">Dibayar</button>`}<button type="button" class="btn sm ghost" data-keu-rutin-hapus="${t.id}" aria-label="Hapus tagihan ${esc(t.nama)}">Hapus</button></span></div>`).join("")
@@ -130,31 +130,31 @@ function vKeuRencana(){const r=keu.ren;if(!r)return "";const c=r.cadangan,a=r.ar
       <form id="keu-agg" class="keu-form"><label>Pos<select id="ka-pos" class="txt">${Object.entries(KEU_AGG).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></label>
         <div class="dua"><label>Batas % omzet<input id="ka-pct" class="txt" inputmode="decimal" autocomplete="off"></label>
         <label>atau batas Rp<input id="ka-rp" class="txt" inputmode="numeric" autocomplete="off"></label></div>
-        <p class="small muted">Isi salah satu. Kosongkan dua-duanya untuk menghapus anggaran pos itu.</p>
+        <p class="small muted">Isi salah satu. Kosongkan dua-duanya untuk menghapus.</p>
         <button type="submit" class="btn ghost">Simpan anggaran</button></form></section>
     <section class="card"><h2>Dana cadangan usaha</h2>${keuBaris("Terkumpul",rp(c.saldo))}${keuBaris(`Target (${c.target_bulan} bulan biaya tetap)`,rp(c.target))}
       <div class="keu-bilah" role="img" aria-label="Dana cadangan ${cadPct} persen dari target"><i class="aman" style="width:${cadPct}%"></i></div>
-      ${c.saran_sisih>0?`<p class="small muted">Saran sisih bulan ini: ${rp(c.saran_sisih)} (dari untung bersih).</p>`:""}
+      ${c.saran_sisih>0?`<p class="small muted keu-angka">Saran sisih bulan ini: ${rp(c.saran_sisih)} dari untung bersih.</p>`:""}
       <form id="keu-cad" class="keu-form"><label>Jumlah (Rp)<input id="kc-jml" class="txt" inputmode="numeric" autocomplete="off" required></label>
         <label>Keterangan (boleh kosong)<input id="kc-ket" class="txt" maxlength="120" autocomplete="off"></label>
         <div class="keu-empat"><button type="submit" class="btn" data-keu-cad="sisih">Sisihkan</button><button type="submit" class="btn ghost" data-keu-cad="pakai">Pakai</button></div></form>
       ${(c.riwayat||[]).map(x=>keuBaris(`${x.jenis==="sisih"?"Disisihkan":"Dipakai"}${x.ket?` · <span class="small muted">${esc(x.ket)}</span>`:""} <span class="small muted">${esc(keuTgl(x.tanggal))}</span>`,(x.jenis==="sisih"?"+":"−")+rp(x.jumlah))).join("")}</section>
-    <section class="card"><h2>Arus kas 30 hari</h2>
+    <section class="card"><h2>Arus kas 30 hari</h2>${tanya("Perkiraan kasar sisa uang 30 hari ke depan.","Rata-rata omzet 14 hari dikali sisa setelah bahan dan pajak, dikurangi tagihan rutin pada tanggalnya.","keu-arus")}
       ${a?`${keuBaris(`Saldo usaha (dicatat ${esc(keuTgl((a.per||"").slice(0,10)))})`,rp(a.saldo_awal))}${keuBaris("Perkiraan masuk bersih per hari",rp(a.masuk_hari))}
         ${keuBaris(`Saldo terendah (${esc(keuTgl(a.terendah_tgl))})`,(a.terendah<0?"−":"")+rp(Math.abs(a.terendah)),a.kurang?" kurang":"")}
         ${a.kurang?`<p class="keu-awas">Saldo usaha diperkirakan minus. Siapkan dana cadangan atau tunda tagihan yang bisa ditunda.</p>`:""}
         ${(a.seri||[]).map(x=>keuBaris(`${esc(keuTgl(x.tanggal))}${x.keluar?` · <span class="small muted">tagihan ${rp(x.keluar)}</span>`:""}`,(x.saldo<0?"−":"")+rp(Math.abs(x.saldo)))).join("")}`
-        :`<p class="small muted">Isi saldo rekening usaha sekarang untuk melihat perkiraan 30 hari.</p>`}
+        :`<p class="small muted">Isi saldo rekening dulu untuk melihatnya.</p>`}
       <form id="keu-saldo" class="keu-form"><label>Saldo rekening usaha sekarang (Rp)<input id="ks-jml" class="txt" inputmode="numeric" autocomplete="off" required></label>
         <label>Target cadangan (bulan biaya tetap)<input id="ks-bln" class="txt" inputmode="numeric" autocomplete="off" value="${c.target_bulan}"></label>
         <button type="submit" class="btn ghost">Simpan saldo</button></form>
-      <p class="small muted">Perkiraan kasar: rata-rata omzet 14 hari × sisa setelah bahan & pajak, dikurangi tagihan rutin pada tanggalnya.</p></section>`}
+      </section>`}
 const KEU_MET={tunai:"Tunai",qris:"QRIS",transfer:"Transfer",lain:"Lain"};
 function vKeuAnalisa(){const a=keu.ana,c=keu.cocok;if(!a)return "";const P=a.promo,K=a.perkiraan;
   const maxJam=Math.max(1,...a.per_jam.map(x=>x.untung));
   const menu=keu.menu&&(keu.menu.items||keu.menu.menu||keu.menu.rows||(Array.isArray(keu.menu)?keu.menu:null));
   return `<section class="card"><h2>Cocokkan uang masuk</h2><label class="keu-bulan">Tanggal<input type="date" id="keu-cocok-tgl" class="txt" value="${esc(c.tanggal)}" max="${tglWita()}"></label>
-      <p class="small muted">Isi uang yang benar-benar diterima (tunai di tangan/laci, QRIS yang cair, transfer). Selisih dengan catatan Kasir langsung terlihat.</p>
+      ${tanya("Isi uang yang benar-benar diterima, lalu lihat selisihnya.","Tunai di tangan atau laci, QRIS yang sudah cair, dan transfer. Angkanya dibandingkan dengan catatan Kasir.","keu-cocok")}
       ${c.baris.length?c.baris.map(b=>`<div class="keu-baris"><span>${KEU_MET[b.metode]}<br><span class="small muted">Kasir ${rp(b.kasir)}${b.masuk!=null?` · diterima ${rp(b.masuk)}`:""}</span></span>
         <b class="${b.selisih?"keu-merah":""}">${b.selisih==null?"—":b.selisih===0?"cocok":(b.selisih<0?"−":"+")+rp(Math.abs(b.selisih))}</b></div>`).join(""):`<p class="small muted">Tidak ada penjualan tercatat di tanggal ini.</p>`}
       <form id="keu-cocok" class="keu-form"><div class="dua"><label>Metode<select id="kco-met" class="txt">${Object.entries(KEU_MET).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></label>
@@ -169,7 +169,7 @@ function vKeuAnalisa(){const a=keu.ana,c=keu.cocok;if(!a)return "";const P=a.pro
       ${a.per_jam.length?a.per_jam.map(x=>`<div class="keu-pos"><div class="keu-baris"><span>${String(x.jam).padStart(2,"0")}.00 · <span class="small muted">${x.nota} nota</span></span><b>${rp(x.untung)}</b></div>
         <div class="keu-bilah" aria-hidden="true"><i class="aman" style="width:${Math.max(2,Math.round(Math.max(0,x.untung)*100/maxJam))}%"></i></div></div>`).join(""):`<p class="small muted">Belum ada penjualan 30 hari terakhir.</p>`}</section>
     ${menu&&menu.length?`<section class="card"><h2>Untung per menu (30 hari)</h2>${menu.slice(0,12).map(m=>keuBaris(`${esc(m.item||"")}${m.variant?` · ${esc(m.variant)}`:""} <span class="small muted">${m.sold||0} terjual${m.margin_pct!=null?` · margin ${m.margin_pct}%`:""}</span>`,rp(m.untung||0))).join("")}</section>`:""}
-    <section class="card"><h2>Simulasi harga</h2><p class="small muted">Kalau harga jual atau harga bahan berubah, untung sebulan jadi berapa (pakai jumlah terjual 30 hari terakhir).</p>
+    <section class="card"><h2>Simulasi harga</h2>${tanya("Harga berubah, untung sebulan jadi berapa?","Isi harga jual baru atau persen bahan naik. Hitungannya memakai jumlah terjual 30 hari terakhir.")}
       <form id="keu-sim" class="keu-form"><label>Menu<select id="ksi-var" class="txt"><option value="">Semua menu (hanya bahan naik)</option>${(keu.simAll||keu.sim||[]).map(x=>`<option value="${x.variant_id}"${String(x.variant_id)===keu.simVar?" selected":""}>${esc(x.menu)}</option>`).join("")}</select></label>
         <div class="dua"><label>Harga jual baru (Rp)<input id="ksi-harga" class="txt" inputmode="numeric" autocomplete="off"></label>
         <label>Bahan naik (%)<input id="ksi-naik" class="txt" inputmode="decimal" autocomplete="off" value="0"></label></div>
@@ -178,7 +178,7 @@ function vKeuAnalisa(){const a=keu.ana,c=keu.cocok;if(!a)return "";const P=a.pro
         `${rp(x.untung_bulan)} → ${(x.untung_bulan_baru<0?"−":"")+rp(Math.abs(x.untung_bulan_baru))}`,x.untung_bulan_baru<x.untung_bulan?" kurang":"")).join("")}
       ${(keu.sim||[]).length?keuBaris("Total untung sebulan",`${rp(keu.sim.reduce((t,x)=>t+x.untung_bulan,0))} → ${rp(keu.sim.reduce((t,x)=>t+x.untung_bulan_baru,0))}`," total"):""}</section>
     <section class="card"><h2>Perkiraan 7 hari ke depan</h2>
-      ${K==null?`<p class="small muted">Perkiraan dimatikan. Nyalakan di tab Atur.</p>`:K.kurang_data?`<p class="small muted">Butuh minimal 28 hari penjualan tercatat di Kasir (sekarang ${K.hari_data} hari). Perkiraan muncul sendiri setelah itu.</p>`
+      ${K==null?`<p class="small muted">Perkiraan dimatikan. Nyalakan di tab Atur.</p>`:K.kurang_data?`<p class="small muted">Butuh minimal 28 hari penjualan di Kasir. Sekarang ${K.hari_data} hari.</p>`
         :`${K.hari.map(x=>keuBaris(esc(new Date(x.tanggal+"T00:00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"short"})),rp(x.omzet))).join("")}
         ${K.hari_sepi?`<p class="keu-awas">Hari paling sepi: ${esc(K.hari_sepi)}${K.jam_sepi!=null?`, jam paling sepi ${String(K.jam_sepi).padStart(2,"0")}.00`:""}. Saran: pasang promo atau story khusus di waktu itu.</p>`:""}`}</section>`}
 const KEU_USAHA={koi:"Koi",kenari:"Kenari",printing:"Printing",dk:"DK & Co"};
@@ -190,7 +190,7 @@ function vKeuUsaha(){const U=keu.usaha;if(!U)return "";const {g,a,m,t,n,h}=U;
       ${keuBaris(`Kenari · ${g.kenari.acara} acara<br><span class="small muted">omzet dari Pesanan &amp; Uang Kenari${g.kenari.omzet_kosong?" · belum diisi":""}</span>`,`${g.kenari.omzet_kosong?"—":rp(g.kenari.omzet)} / ${keuMinus(g.kenari.untung)}`,g.kenari.omzet_kosong?" kurang":"")}
       ${keuBaris("Total untung",keuMinus(g.total_untung),g.total_untung<0?" total kurang":" total")}</section>`:""}
     ${a?`<section class="card"><h2>Kenari · ${a.tahun}</h2>
-      <h3>Omzet per bulan</h3><p class="small muted">Pemasukan Kenari diambil dari Pesanan &amp; Uang Kenari. Saat tutup bulan, salin total bulan itu ke sini.</p>
+      <h3>Omzet per bulan</h3><p class="small muted">Saat tutup bulan, salin totalnya dari Pesanan &amp; Uang Kenari.</p>
       ${(a.omzet||[]).map(x=>keuBaris(esc(keuBln(x.bulan)),rp(x.jumlah))).join("")||`<p class="small muted">Belum ada omzet yang diisi.</p>`}
       <form id="keu-kenari" class="keu-form"><div class="dua"><label>Bulan<input id="kn-bln" type="month" class="txt" required value="${esc(keuBulanIni())}" max="${esc(keuBulanIni())}"></label>
         <label>Omzet (Rp)<input id="kn-jml" class="txt" inputmode="numeric" autocomplete="off" required></label></div>
@@ -218,17 +218,17 @@ function vKeuUsaha(){const U=keu.usaha;if(!U)return "";const {g,a,m,t,n,h}=U;
         <label>Jumlah (Rp)<input id="ku-jml" class="txt" inputmode="numeric" autocomplete="off" required></label>
         <label>Jatuh tempo<input id="ku-tgl" type="date" class="txt"></label></div>
         <button type="submit" class="btn ghost">Tambah utang</button></form>
-      <p class="small muted">Cicilan bulanan tambahkan juga di Rencana → Tagihan rutin supaya masuk arus kas.</p></section>`:""}
+      <p class="small muted">Cicilan bulanan: tambahkan juga di Rencana, bagian Tagihan rutin.</p></section>`:""}
     ${t?`<section class="card"><h2>Ringkasan pajak ${t.tahun}</h2>${keuBaris("Omzet setahun",rp(t.omzet_setahun))}
       ${t.bulan.map(x=>keuBaris(esc(keuBln(x.bulan)),`PBJT ${rp(x.pbjt)} · PPh ${rp(x.pph_05)}`)).join("")}<p class="small muted">${esc(t.catatan)}</p></section>`:""}
     ${n&&n.nyala?`<section class="card"><h2>Neraca sederhana</h2>${Object.entries(n.aset).map(([k,v])=>keuBaris(esc(k.replace(/_/g," ")),rp(v))).join("")}
       ${keuBaris("Total aset",rp(n.total_aset)," total")}${keuBaris("Utang usaha",keuKurang(n.kewajiban.utang_usaha))}${keuBaris("Ekuitas (milikmu)",keuMinus(n.ekuitas))}
       <p class="small muted">${esc(n.catatan)}</p></section>`:""}
-    ${h?`<section class="card"><h2>Hak keuangan untuk admin</h2><p class="small muted">Admin hanya bisa MEMBACA laporan bulan yang sudah ditutup, sesuai tingkat. Tingkat 1: omzet sampai untung bersih. Tingkat 2: + bagian pemilik & kas di tangan. Tingkat 3: + modal & utang. Buku pribadi tidak pernah terbuka.</p>
+    ${h?`<section class="card"><h2>Hak keuangan untuk admin</h2>${tanya("Admin hanya membaca bulan yang sudah ditutup.","Buku pribadi tidak pernah terbuka. Hak tertutup sendiri setelah 30 hari.")}<ul class="keu-tingkat small"><li><b>T1</b> omzet sampai untung bersih</li><li><b>T2</b> ditambah bagian pemilik dan kas di tangan</li><li><b>T3</b> ditambah modal dan utang</li></ul>
       ${h.admin.length?h.admin.map(x=>`<div class="keu-baris"><span>${esc(x.nama||"Admin")}<br><span class="small muted">${x.aktif?`tingkat ${x.tingkat} sampai ${esc(keuTgl(String(x.sampai).slice(0,10)))}`:"tidak punya hak"}</span></span>
         <span class="row" style="gap:6px">${[1,2,3].map(t2=>`<button type="button" class="btn sm${x.aktif&&x.tingkat===t2?"":" ghost"}" data-keu-hak="${x.user_id}" data-t="${t2}">T${t2}</button>`).join("")}${x.aktif?`<button type="button" class="btn sm ghost" data-keu-hak="${x.user_id}" data-t="0">Cabut</button>`:""}</span></div>`).join("")
         :`<p class="small muted">Belum ada admin. Tambahkan di Karyawan &amp; peran admin.</p>`}
-      <p class="small muted">Hak tertutup sendiri setelah 30 hari.</p>
+      
       <h3>Siapa membaca laporan</h3>${h.log.length?h.log.map(x=>keuBaris(`${esc(x.nama||"Admin")} · ${esc(x.apa)}`,esc(new Date(x.at).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})))).join(""):`<p class="small muted">Belum ada.</p>`}</section>`:""}`}
 // Pemegang hak keuangan (admin): hanya laporan bulan yang sudah ditutup.
 async function vKeuBaca(){let r;try{r=await rpc("keu_laporan_baca",{p_bulan:keu.lapBulan?keu.lapBulan+"-01":null})}catch(e){if(KoiMfa.sesiHabis(e))throw e;return head()+`<section class="card"><h2>Keuangan</h2><p class="muted">${esc(errMsg(e))}</p></section>`}
@@ -275,7 +275,7 @@ function vKeuDua(){const d=keu.dua;if(!d)return "";const K=d.koi,N=d.kenari,T=d.
         ${angka("Omzet",rp(K.omzet),keuBanding(K.omzet,K.omzet_lalu,lalu))}
         ${angka("Untung bersih",keuMinus(K.untung),keuBanding(K.untung,K.untung_lalu,lalu),K.untung<0?" kurang":"")}
         <div class="keu-3"><div><small>Nota kasir</small><b>${K.nota}</b></div><div><small>Rata-rata nota</small><b>${K.nota?rp(Math.round(K.omzet/K.nota)):"—"}</b></div><div><small>Member baru</small><b>${K.member_baru}</b></div></div>
-        ${sepi?`<p class="small muted keu-dua-cat">Penjualan karavan masih tercatat di ESB, jadi omzet di sini baru terisi setelah pindah ke Kasir Koi. Nota member terdaftar: ${K.nota_member}.</p>`:""}
+        ${sepi?`<div class="keu-dua-cat">${tanya("Omzet karavan masih di ESB, belum masuk ke sini.",`Terisi sendiri setelah pindah ke Kasir Koi. Nota member terdaftar: ${K.nota_member}.`)}</div>`:""}
         <button type="button" class="btn ghost keu-dua-buka" data-keu-buka="laba">Rincian Koi</button></section>
       <section class="card"><h2>Atelier Dua Kenari</h2>
         ${angka("Uang masuk",N.omzet_kosong?"belum ada":rp(N.omzet),(N.omzet_kosong?"":keuBanding(N.omzet,N.omzet_lalu,lalu))+`<span class="small muted">${N.sumber==="diketik"?`diketik pemilik (dari pesanan ${rp(N.masuk)})`:"dari Pesanan &amp; Uang Kenari"}${N.nilai_pesanan?` · nilai pesanan acara bulan ini ${rp(N.nilai_pesanan)}`:""}</span>`,N.omzet_kosong?" kurang":"")}
@@ -290,7 +290,7 @@ function vKeuPapan(){const b=keu.papan;
   return KEU_PAPAN.map(([k,l])=>`<h3>${l} (${b[k].length})</h3>${b[k].map(x=>`<div class="keu-baris${k==="lewat"?" kurang":""}"><span>${esc(x.pihak)}<br><span class="small muted">${x.jatuh_tempo?`jatuh tempo ${esc(keuTgl(x.jatuh_tempo))} · `:""}dibayar ${rp(x.dibayar)} dari ${rp(x.jumlah)}</span></span>
     <span class="row" style="gap:6px"><b>${rp(x.sisa)}</b>${k==="lunas"?"":`<button type="button" class="btn sm ghost" data-keu-papan-bayar="${x.id}">Bayar sebagian</button><button type="button" class="btn sm ghost" data-keu-lunas="${x.id}" aria-label="Tandai lunas ${esc(x.pihak)}">Lunas</button>`}</span></div>`).join("")||`<p class="small muted">Kosong.</p>`}`).join("")}
 function vKeuPisah(){if(!keu.set||!keu.set.pisah_nyala)return "";
-  return `<section class="card"><h2>Pisah belanja</h2><p class="small muted">Satu nota dibayar dari kas di tangan, isinya untuk beberapa keperluan. Bagian Koi jadi belanja usaha, Kenari jadi biaya Kenari, rumah jadi pinjaman usaha → pribadi.</p>
+  return `<section class="card"><h2>Pisah belanja</h2>${tanya("Satu nota untuk beberapa keperluan? Bagi di sini.","Dibayar dari kas di tangan. Bagian Koi jadi belanja usaha, Kenari jadi biaya Kenari, rumah jadi pinjaman usaha ke pribadi.","keu-pisah")}
     <form id="keu-pisah" class="keu-form"><div class="dua"><label>Belanja apa<input id="kps-ket" class="txt" maxlength="80" autocomplete="off" required placeholder="Pasar pagi"></label>
       <label>Total nota (Rp)<input id="kps-total" class="txt" inputmode="numeric" autocomplete="off" required></label></div>
       ${[0,1,2].map(i=>`<div class="dua"><label>Untuk${i===2?" (boleh kosong)":""}<select class="txt" data-kps-ke>${Object.entries(KEU_PISAH).map(([k,l],j)=>`<option value="${k}"${j===i?" selected":""}>${l}</option>`).join("")}</select></label>
@@ -298,7 +298,7 @@ function vKeuPisah(){if(!keu.set||!keu.set.pisah_nyala)return "";
       <p class="small muted" id="kps-sisa" aria-live="polite"></p>
       <button type="submit" class="btn">Simpan pisah belanja</button></form></section>`}
 function vKeuJanji(){const d=keu.janji;if(!d)return "";
-  return `<section class="card"><h2>Janji uang masuk</h2><p class="small muted">Cukup nama, jumlah, dan tanggal janji. Jangan tulis nomor HP atau rekening di sini.</p>
+  return `<section class="card"><h2>Janji uang masuk</h2><p class="small muted">Jangan tulis nomor HP atau rekening di sini.</p>
     ${d.map(x=>`<div class="keu-baris${x.lewat?" kurang":""}" style="flex-wrap:wrap"><span>${esc(x.nama)}${x.ket?` · <span class="small muted">${esc(x.ket)}</span>`:""}<br><span class="small${x.lewat?"":" muted"}">${x.lewat?"Lewat janji":"Janji"} ${esc(keuTgl(x.tanggal))}</span></span>
       <span class="row" style="gap:6px;flex-basis:100%;flex-wrap:wrap;justify-content:flex-end"><b>${rp(x.jumlah)}</b>${x.wa?`<button type="button" class="btn sm ghost" data-keu-wa="${x.id}">Salin teks WA</button>`:""}<button type="button" class="btn sm ghost" data-keu-janji="${x.id}" data-cara="masuk">Sudah masuk</button><button type="button" class="btn sm ghost" data-keu-janji="${x.id}" data-cara="batal">Batal</button></span></div>`).join("")||`<p class="small muted">Belum ada janji.</p>`}
     <form id="keu-janji" class="keu-form"><div class="dua"><label>Siapa<input id="kj-nama" class="txt" maxlength="60" autocomplete="off" required placeholder="Bu Sari"></label>
@@ -310,7 +310,7 @@ function vKeuSkor(){const s=keu.skor;if(!s)return "";
   return `<section class="card"><h2>Kesehatan keuangan</h2><ul class="keu-skor">${s.indikator.map(x=>`<li class="keu-skor-${esc(x.warna)}"><span class="keu-titik" aria-hidden="true"></span>
     <span><span class="keu-skor-judul">${esc(x.judul)}</span><span class="small">${esc(KEU_WARNA[x.warna]||x.warna)} · ${esc(x.teks)}</span></span></li>`).join("")}</ul></section>`}
 function vKeuCepat(){if(!keu.set||!keu.set.cepat_nyala)return "";const c=keu.cepat,dobel=c?c.baris.filter(x=>x.dobel).length:0;
-  return `<section class="card"><h2>Catat cepat</h2><p class="small muted">Tulis beberapa belanja sekaligus, pisahkan dengan koma. Angka di bawah 1.000 dibaca ribuan: "es batu 20" berarti Rp20.000.</p>
+  return `<section class="card"><h2>Catat cepat</h2>${tanya("Tulis \"es batu 20\", dibaca Rp20.000.","Beberapa belanja sekaligus dipisah koma. Angka di bawah 1.000 dibaca ribuan.")}
     <form id="keu-cepat" class="keu-form"><label>Belanja yang dibayar dari kas di tangan<input id="kc-teks" class="txt" maxlength="600" autocomplete="off" placeholder="es batu 20, gas 22, parkir 2" value="${esc(keu.cepatTeks)}"></label>
       <button type="submit" class="btn ghost">Periksa dulu</button></form>
     ${c?`<div aria-live="polite">${c.baris.map(x=>x.galat?`<p class="keu-awas">"${esc(x.teks)}": ${esc(x.galat)}</p>`:keuBaris(`${esc(x.ket)}${x.dobel?` <span class="keu-tanda">mungkin sudah dicatat</span>`:""}`,rp(x.jumlah))).join("")}
@@ -318,7 +318,7 @@ function vKeuCepat(){if(!keu.set||!keu.set.cepat_nyala)return "";const c=keu.cep
       ${dobel?`<p class="keu-awas">${dobel} belanja sama persis sudah ada hari ini/kemarin. Hapus dari tulisan kalau memang sudah dicatat.</p>`:""}
       ${c.galat?"":`<button type="button" class="btn" id="keu-cepat-simpan">Catat ${c.baris.length} belanja kecil</button>`}</div>`:""}</section>`}
 function vKeuDok(){const d=keu.dok;if(!d)return "";
-  return `<section class="card"><h2>Dokumen penting</h2><p class="small muted">Cukup nama, tanggal habis, dan tempat simpannya. Jangan tulis nomor identitas, rekening, PIN, sandi, atau letak kunci di sini.</p>
+  return `<section class="card"><h2>Dokumen penting</h2><p class="small muted">Jangan tulis nomor identitas, rekening, PIN, sandi, atau letak kunci.</p>
     ${d.length?d.map(x=>`<div class="keu-baris${x.sisa_hari!=null&&x.sisa_hari<0?" kurang":""}"><span>${esc(x.nama)} · <span class="small muted">${esc(KEU_DOK[x.jenis]||x.jenis)}${x.disimpan_di?` · ${esc(x.disimpan_di)}`:""}</span><br>
       <span class="small${x.sisa_hari!=null&&x.sisa_hari<=30?"":" muted"}">${x.berlaku_sampai?`${x.sisa_hari<0?"Sudah habis":"Berlaku sampai"} ${esc(keuTglThn(x.berlaku_sampai))}${x.sisa_hari>=0&&x.sisa_hari<=30?` · ${x.sisa_hari} hari lagi`:""}`:"Tanpa tanggal habis"}</span></span>
       <button type="button" class="btn sm ghost" data-keu-dok-hapus="${x.id}" aria-label="Hapus dokumen ${esc(x.nama)}">Hapus</button></div>`).join(""):`<p class="small muted">Belum ada dokumen.</p>`}

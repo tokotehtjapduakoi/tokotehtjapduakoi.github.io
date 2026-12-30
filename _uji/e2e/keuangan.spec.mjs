@@ -193,6 +193,8 @@ test("pemilik: gelombang g (samarkan angka, catat cepat + tanda dobel, kartu sko
     const tombol = page.getByRole("button", { name: "Tampilkan angka" });
     await tombol.waitFor();
     assert.equal(await page.locator(".keu-isi.keu-samar").count(), 1);
+    // angka terbesar di "Dua usaha" ikut disamarkan (30 Des 2026: dulu untung dan omzet tetap terbaca)
+    assert.deepEqual(await page.locator(".keu-dua-angka b").evaluateAll((l) => [l.length > 0, l.filter((x) => !getComputedStyle(x).filter.includes("blur")).map((x) => x.textContent)]), [true, []]);
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(LAYAR, "keu-g-samar.png"), fullPage: true });
     await tombol.click();
