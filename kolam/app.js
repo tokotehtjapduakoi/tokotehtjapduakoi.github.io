@@ -359,7 +359,7 @@ const tglPendek=d=>new Date(d+"T00:00:00").toLocaleDateString("id-ID",{day:"nume
 // Pilihan tanggal + bulan (tahun opsional). idp = awalan id supaya bisa dipakai di form Gabung dan di Akun.
 const pilihUltah=(idp,tahun)=>`<div class="ultah-pilih"><label for="${idp}-t">Tanggal<select id="${idp}-t"><option value="">-</option>${Array.from({length:31},(_,i)=>`<option>${i+1}</option>`).join("")}</select></label>
   <label for="${idp}-b">Bulan<select id="${idp}-b"><option value="">-</option>${BULAN.slice(1).map((b,i)=>`<option value="${i+1}">${b}</option>`).join("")}</select></label>
-  ${tahun?`<label for="${idp}-y">Tahun<input id="${idp}-y" class="txt" inputmode="numeric" maxlength="4" autocomplete="bday-year" placeholder="mis. 1998"></label>`:""}</div>`;
+  ${tahun?`<label for="${idp}-y">Tahun<input id="${idp}-y" class="txt" inputmode="numeric" maxlength="4" autocomplete="bday-year" placeholder="1998"></label>`:""}</div>`;
 const hadiahUltah=u=>[u.voucher?esc(u.voucher):"",u.bonus>0?`${u.bonus} tarikan kartu gratis`:""].filter(Boolean).join(" + ");
 // Sesudah daftar: tanya ulang tahun di tab Tarik (1 langkah, boleh "Nanti saja"; diingat di HP ini).
 const KULT=()=>"kolamkoi-ultah-nanti-"+phone;
