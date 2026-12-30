@@ -51,7 +51,6 @@ test("daftar pakai email: akhiran, nama lengkap, kode 6 angka, member tanpa nomo
     const { rows } = await sql.query("select phone, nama_lengkap, nickname from kk_members where email = $1", [email]);
     assert.deepEqual(rows, [{ phone: null, nama_lengkap: tema === "light" ? "Rina Putri Lestari" : "Budi", nickname: tema === "light" ? "Rina" : "Budi" }]);
     await page.locator('nav button[data-k="akun"]').click();
-    await page.getByText("Ubah nama dan akun").click(); // email member ada di balik lipatan ini
     await page.getByText(email).waitFor();
     assert.equal(await page.getByRole("heading", { name: /PIN/ }).count(), 0, "member email tanpa PIN");
     if (tema === "light") { // masuk lagi dari HP lain = minta kode lagi

@@ -805,8 +805,8 @@ function waLink(t){return "https://wa.me/"+(CFG.waNomor||"6285609299888")+"?text
 const akunEmail=()=>!!(S&&S.kontak&&S.kontak.email&&!S.kontak.phone),nomorSah=()=>/^62\d+$/.test(S._phone||""); // kontak gagal dimuat: member email jangan ditulis sebagai nomor
 const kontakTeks=()=>akunEmail()?S.kontak.email:nomorSah()?"0"+S._phone.slice(2):S._phone||"";
 function vAkun(){return header()+`<section class="card"><div class="row"><h2>Akunku</h2><span class="small muted">${S.trx} transaksi</span></div>${vKartuMember()}
-  <details class="lipat"><summary>Ubah nama dan akun</summary><div class="akun-isi">
   <p class="small muted">${akunEmail()||!nomorSah()?"Email":"Nomor HP"}: <b style="font-family:var(--f-mono)">${esc(kontakTeks())}</b></p>
+  <details class="lipat"><summary>Ubah nama dan akun</summary><div class="akun-isi">
   ${akunEmail()&&S.kontak.nama_lengkap?`<p class="small muted">Nama lengkap: <b>${esc(S.kontak.nama_lengkap)}</b></p>`:""}
   <label for="nn">Nama panggilan (tampil di peringkat)<input id="nn" class="txt" style="text-transform:none" maxlength="24" value="${esc(S.name)}"></label>
   <label class="sakelar" style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="show" ${S.show?"checked":""}> Tampilkan namaku di Kolam Kehormatan</label>
