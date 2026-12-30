@@ -9,6 +9,7 @@ if (!window.supabase) {
     ["/booth/", "Kameranya masih tidur", "Bangunkan lagi setelah internetnya kembali."],
     ["/dompet/", "Dompetnya susah dibuka", "Internet lagi lemah. Catatanmu tidak hilang."],
     ["/kasir/cek-barang/", "Lampu gudang mati sebentar", "Barangnya aman, hanya sinyalnya yang hilang."],
+    ["/kasir/panduan/", "Lemarinya masih terkunci", "Panduan terbuka lagi setelah internet kembali."],
     ["/kasir/", "Laci kasir masih terkunci", "Pindah ke tempat yang sinyalnya lebih kuat, ya."],
     ["/kolam/admin/", "Kantor Kolam belum buka", "Internet di perangkat ini terputus."],
     ["/kolam/", "Ikannya masih ngumpet", "Air kolamnya butuh sinyal. Kartu dan poinmu aman."],

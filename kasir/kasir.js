@@ -613,7 +613,7 @@ addEventListener("scroll",ukurGulir,{passive:true});addEventListener("resize",uk
 function vJual(){
   const de=document.documentElement.classList,T=window.KasirTampilan,al=(id,teks,on)=>`<button type="button" id="${id}"${on==null?"":` aria-pressed="${on}"`}>${teks}</button>`;
   const kepala=`<div class="head"><h1>Kasir</h1><span class="kru">${esc(S.me.name||S.user.email)}</span><details class="alat" id="alat"${alatBuka?" open":""}><summary>Lainnya</summary><div class="alat-isi">
-    ${al("huruf","Huruf besar",de.contains("besar"))}${al("cepat","Tanpa animasi",de.contains("cepat"))}${al("bunyi","Bunyi",!NT.bisu)}${T?al("tema",`Tema: ${T.NAMA_TEMA[T.tema()]}`):""}${al("out","Keluar")}</div></details></div>${vSkema()}${vBannerUji()}`;
+    <a href="panduan/">Panduan</a>${al("huruf","Huruf besar",de.contains("besar"))}${al("cepat","Tanpa animasi",de.contains("cepat"))}${al("bunyi","Bunyi",!NT.bisu)}${T?al("tema",`Tema: ${T.NAMA_TEMA[T.tema()]}`):""}${al("out","Keluar")}</div></details></div>${vSkema()}${vBannerUji()}`;
   // Laporan bahan buka: Jual terkunci sampai selesai (tab "bahan" hanya ada selama perlu).
   if(S.me.shift&&S.tab==="jual"&&perluBuka())S.tab="bahan";else if(S.tab==="bahan"&&!perluBuka())S.tab="jual";
   const P=window.KasirPemilik,h=P&&P.view(S.tab);if(h!=null)return kepala+h; // layar pemilik (pemilik.js)

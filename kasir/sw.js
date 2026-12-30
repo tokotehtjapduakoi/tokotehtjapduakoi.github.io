@@ -4,7 +4,7 @@
    - Font: dari cache dulu (nama berkas sudah berversi), jaringan hanya bila belum ada.
    - Lainnya (Supabase *.supabase.co, API di luar folder kasir/): tidak disentuh, selalu lewat jaringan.
    Ganti CACHE (kasir-v2, ...) bila daftar INTI berubah atau cache lama perlu dibuang. */
-const CACHE="kasir-v110";
+const CACHE="kasir-v111";
 const INTI=["./","kasir.css","config.js","kode.js","cetak.js","foto.js","antrean.js","email-cepat.js","kasir.js","ultah.js","../kolam/mfa.js","stok.js","menu-atur.js","pemilik.js","printer2.js","layar.js","tampilan.js","layar-pelanggan.html","layar-pelanggan.js","manifest.webmanifest","ikon.svg","ikon-180.png","ikon-192.png","nota-logo.png","../assets/adegan/bukti.svg?v=1","../assets/adegan/bukti-kecil.svg?v=1","../assets/adegan/bukti-kosong.svg?v=1","../assets/barang/stok.svg","../assets/adegan/k-laci.svg?v=1","../assets/adegan/k-foto-laci.svg?v=1","../assets/adegan/k-foto-rak.svg?v=1","../assets/adegan/k-ganti.svg?v=1","../assets/adegan/k-tutup.svg?v=1","../assets/adegan/k-keluar.svg?v=1","../assets/adegan/k-buang.svg?v=1","../assets/adegan/k-timbang.svg?v=1","../assets/adegan/k-beres.svg?v=1","../assets/adegan/k-masuk.svg?v=1","../assets/adegan/k-produksi.svg?v=1","../assets/adegan/k-resep.svg?v=1","../assets/adegan/k-selisih.svg?v=1","qr-karavan.png",
   "../kolam/vendor/supabase-2.45.4.js","../kolam/vendor/qrcode-generator-1.4.4.js","../favicon.ico","../anti-bingkai.js","../booth/cetak.js","../booth/r2.js"];
 const LINGKUP=new URL("./",self.registration.scope);

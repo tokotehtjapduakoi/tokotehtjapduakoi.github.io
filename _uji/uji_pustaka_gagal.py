@@ -4,7 +4,7 @@ import functools, http.server, os, pathlib, threading
 from playwright.sync_api import sync_playwright
 
 AKAR = pathlib.Path(__file__).resolve().parent.parent
-HALAMAN = ["dompet/", "kasir/", "kasir/cek-barang/", "kasir/cek-barang/pemilik.html", "kolam/admin/", "kolam/", "siaran/"]
+HALAMAN = ["dompet/", "kasir/", "kasir/cek-barang/", "kasir/cek-barang/pemilik.html", "kasir/panduan/", "kolam/admin/", "kolam/", "siaran/"]
 JUDUL = set()
 TEKNIS = ("SUPABASE", "Supabase", "config.js", "PANDUAN", "database")
 

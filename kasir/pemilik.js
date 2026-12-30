@@ -1111,13 +1111,13 @@ const IKON={orang:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.4-4 3-6 6.5-
   bayar:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',diskon:'<path d="M4 4h8l8.500 8.500-8 8L4 12zM8.500 8.500v0"/>',laci:'<path d="M4 4h16v7H4zM3 11h18v9H3zM9.500 15.500h5"/>',cabang:'<path d="M4 10l1.500-5h13L20 10M4 10h16M5.500 10v10h13V10M10 20v-5h4v5"/>',
   jam:'<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>',cetak:'<path d="M7 9V3h10v6M5 9h14a2 2 0 0 1 2 2v6h-4M7 17H3v-6a2 2 0 0 1 2-2M7 14h10v7H7z"/>',hp:'<rect x="7" y="2.500" width="10" height="19" rx="2"/><path d="M11 18.500h2"/>',nota:'<path d="M4 5h16v11H9l-5 4zM8 9h8M8 12.500h5"/>',
   simpan:'<path d="M12 3v11M8 10.500l4 4 4-4M4 16v4h16v-4"/>',cari:'<circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/>',balik:'<path d="M14.500 5l-7 7 7 7"/>',ulang:'<path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300M19.500 3.500v4.700h-4.700"/>',jadwal:'<rect x="3.500" y="5" width="17" height="15" rx="2"/><path d="M3.500 10h17M8 3v4M16 3v4"/>',
-  absen:'<path d="M4 12.500l5 5L20 6.500"/>',keluar:'<path d="M14 4H5v16h9M10 12h11M17.500 8.500L21 12l-3.500 3.500"/>',plus:'<circle cx="12" cy="12" r="8.500"/><path d="M12 8v8M8 12h8"/>',naik:'<path d="M5 15l7-7 7 7"/>',turun:'<path d="M5 9l7 7 7-7"/>',antre:'<circle cx="5" cy="8" r="2.5"/><circle cx="12" cy="8" r="2.5"/><circle cx="19" cy="8" r="2.5"/><path d="M2.500 18v-4h5v4M9.500 18v-4h5v4M16.500 18v-4h5v4"/>',topi:'<path d="M5 14a7 7 0 0 1 14 0zM3 14h18M12 7V5"/>'};
+  buku:'<path d="M12 6.500C9.500 4.500 6 4.500 3.500 5.500v13c2.500-1 6-1 8.500 1 2.500-2 6-2 8.500-1v-13c-2.500-1-6-1-8.500 1zM12 6.500v13"/>',absen:'<path d="M4 12.500l5 5L20 6.500"/>',keluar:'<path d="M14 4H5v16h9M10 12h11M17.500 8.500L21 12l-3.500 3.500"/>',plus:'<circle cx="12" cy="12" r="8.500"/><path d="M12 8v8M8 12h8"/>',naik:'<path d="M5 15l7-7 7 7"/>',turun:'<path d="M5 9l7 7 7-7"/>',antre:'<circle cx="5" cy="8" r="2.5"/><circle cx="12" cy="8" r="2.5"/><circle cx="19" cy="8" r="2.5"/><path d="M2.500 18v-4h5v4M9.500 18v-4h5v4M16.500 18v-4h5v4"/>',topi:'<path d="M5 14a7 7 0 0 1 14 0zM3 14h18M12 7V5"/>'};
 // Layar Menu, Antrean, dan Tutup pesanan online ada di menu-atur.js.
 const ik=(n,k="")=>`<span class="at-ik ${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IKON[n]}</svg></span>`;
 // Satu baris tujuan: s = bagian Atur, ke = "bagian|orang|urusan", m = 1 marun (karyawan), 2 garis merah (mengeluarkan)
 const br=b=>`<button type="button" class="at-br" ${b.s?`data-seksi="${b.s}"`:b.ke?`data-ke="${esc(b.ke)}"${b.tuju?` data-tuju="${b.tuju}"`:""}${b.lipat?` data-lipat="${b.lipat}"`:""}`:`id="${b.id}"`}>${ik(b.i,["","mr","hp2"][b.m||0])}<span class="at-tx"><b>${esc(b.j)}</b><small>${esc(b.t)}</small></span>${b.n?`<em>${esc(b.n)}</em>`:""}<i class="at-pn"></i></button>`;
 // Isi Atur: empat kelompok. k = kata sehari-hari untuk kotak cari.
-const GRUP=[["Karyawan",[{s:"karyawan",i:"orang",j:"Daftar karyawan",t:"Upah, jadwal, absen, jabatan, HP",k:"pegawai staf kru orang nama anak buah",m:1},{s:"gaji",i:"gaji",j:"Gaji",t:"Lembur, tip, uang muka, slip",k:"bayar upah kasbon pinjam gajian",m:1},{s:"umum",i:"umum",j:"Pengumuman",t:"Pesan yang dibaca kru saat buka toko",k:"info kabar beritahu pesan kru",m:1}]],
+const GRUP=[["Karyawan",[{s:"karyawan",i:"orang",j:"Daftar karyawan",t:"Upah, jadwal, absen, jabatan, HP",k:"pegawai staf kru orang nama anak buah",m:1},{s:"gaji",i:"gaji",j:"Gaji",t:"Lembur, tip, uang muka, slip",k:"bayar upah kasbon pinjam gajian",m:1},{s:"umum",i:"umum",j:"Pengumuman",t:"Pesan yang dibaca kru saat buka toko",k:"info kabar beritahu pesan kru",m:1},{s:"panduan",i:"buku",j:"Panduan karyawan",t:"Nyala atau mati, siapa membaca, ubah isi",k:"sop buku lemari cara kerja belajar",m:1}]],
   ["Jualan",[{s:"menu",i:"gelas",j:"Menu",t:"Tambah, foto, harga, urutan, habis",k:"minuman makanan produk teh habis deskripsi topping gambar ukuran pilihan dijual qr"},{s:"metode",i:"bayar",j:"Metode bayar",t:"Tunai, QRIS, dan lainnya",k:"qris transfer cash pembayaran bank dana"},{s:"diskon",i:"diskon",j:"Diskon",t:"Potongan harga dan jam berlakunya",k:"promo murah happy hour potongan"}]],
   ["Toko",[{s:"jam",i:"jam",j:"Jam buka dan libur",t:"Jam toko, libur, tutup pesanan online",k:"tutup operasional tanggal merah pesanan online stop berhenti"},{s:"antrean",i:"antre",j:"Antrean",t:"Nyala atau mati: minuman, online, cetak",k:"antre nomor tv sakelar saklar foto booth"},{s:"laci",i:"laci",j:"Laci kas",t:"Uang di laci, batas, target omzet",k:"kas duit ambil setor tutup paksa shift target"},{s:"batal",i:"ulang",j:"Batal nota",t:"Uang kembali, manajer, teks nota",k:"refund pengembalian void setujui salah pesanan"},{s:"cabang",i:"cabang",j:"Cabang",t:"Tempat jualan dan krunya",k:"lokasi alamat karavan buka baru"}]],
   ["Alat",[{s:"printer",i:"cetak",j:"Printer",t:"Sambungkan dan coba cetak",k:"struk nota kertas bluetooth label"},{s:"perangkat",i:"hp",j:"Perangkat",t:"HP yang boleh dipakai jualan",k:"hp ipad cabut blokir mode uji latihan hapus nota"},{s:"wa",i:"nota",j:"Nota WA dan email",t:"Nota yang dikirim ke pembeli",k:"struk whatsapp kirim pelanggan"},{s:"backup",i:"simpan",j:"Backup",t:"Simpan salinan data ke HP kamu",k:"cadangan unduh data hilang foto lama"}]]];
@@ -1133,7 +1133,7 @@ const cariAtur=q=>{const kata=q.toLowerCase().split(/\s+/).filter(Boolean);retur
 // Pindah halaman di dalam Atur. Jejaknya disimpan supaya Kembali (tombol layar maupun tombol HP) pulang ke tempat dan gulungan semula.
 function pergi(sec,org=null,bag=null,lain={}){const G=P.atur;G.jejak.push({sec:G.sec,org:G.org,bag:G.bag,tuju:G.tuju,y:scrollY});
   Object.assign(G,{sec,org:org||null,bag:bag||null,tuju:lain.tuju||null,yakin:null,galat:""});SF.galat="";
-  if(sec==="gaji")GJ.data=null;if(sec==="batal")muatBatal();if(sec==="laci"||sec==="jam")muatKas();if(sec==="jam"||sec==="antrean")MA.muat();if((sec==="karyawan"||sec==="umum")&&!G.org)segarKaryawan();
+  if(sec==="gaji")GJ.data=null;if(sec==="batal")muatBatal();if(sec==="panduan")muatPanduan();if(sec==="laci"||sec==="jam")muatKas();if(sec==="jam"||sec==="antrean")MA.muat();if((sec==="karyawan"||sec==="umum")&&!G.org)segarKaryawan();
   tampilAtas()}
 function tampilAtas(){A.render();scrollTo(0,0);const h=document.querySelector(".at-bl h2");if(h)h.focus({preventScroll:true})}
 function mundur(){const G=P.atur;if(!G.sec)return false;const j=G.jejak.pop()||{sec:null,org:null,bag:null,y:0};Object.assign(G,{sec:j.sec,org:j.org,bag:j.bag,tuju:j.tuju||null,yakin:null,galat:""});
@@ -1400,20 +1400,38 @@ function bindBatalAtur(){if(!$("bt-simpan"))return;const a=$("bt-aktif"),b=$("bt
   $("bt-simpan").onclick=()=>{catat();const x=BN.isi;kerjaBatal("pos_batal_atur",{p_aktif:x.aktif,p_batas:x.batas===""?null:Number(x.batas),p_teks:x.teks.trim()},"Disimpan.")};
   const k=$("bt-balik");if(k)k.onclick=()=>kerjaBatal("pos_batal_kembalikan",{},"Kembali ke setelan sebelumnya.");
   document.querySelectorAll("[data-manajer]").forEach(c=>c.onchange=()=>kerjaBatal("kk_set_jabatan",{p_user:c.dataset.manajer,p_jabatan:c.checked?"manajer":"kasir_karavan"},c.checked?"Sekarang manajer.":"Bukan manajer lagi."))}
+// Panduan karyawan (kasir/panduan.sql): sakelar, hanya saat masuk, batas per jam, siapa membaca. Isi diubah di halaman panduan/.
+let PD={data:null,galat:"",isi:null,sibuk:false};
+async function kerjaPanduan(fn,p,teks){if(PD.sibuk)return;PD.sibuk=true;PD.galat="";try{PD.data=await A.rpc(fn,p);PD.isi=null;if(teks)A.toast(teks)}catch(e){PD.galat=/function|schema cache|PGRST202/i.test(e.message||"")?"Fitur ini belum dipasang di database.":A.errMsg(e)}PD.sibuk=false;segar("atur")}
+const muatPanduan=()=>kerjaPanduan("pos_panduan_atur",{});
+function vPanduanAtur(){const d=PD.data,galat=PD.galat?`<p class="err" role="alert">${esc(PD.galat)}</p>`:"";if(!d)return `<section class="card">${galat||A.kerangka(2)}</section>`;
+  const x=PD.isi||d;
+  return `<section class="card">${galat}<label class="cek"><input type="checkbox" id="pd-nyala"${x.nyala?" checked":""}> Panduan bisa dibaca karyawan</label>
+    ${A.tanya("Semua yang punya akun Kasir bisa membaca.","Karyawan yang dikeluarkan langsung tidak bisa membuka. Nama dan jam pembaca tertulis di layar. Tangkapan layar tidak bisa dicegah, tapi namanya ikut terfoto.")}
+    <label class="cek"><input type="checkbox" id="pd-masuk"${x.saat_masuk?" checked":""}> Hanya saat sedang absen masuk</label>
+    <label for="pd-batas">Paling banyak langkah per jam<input id="pd-batas" inputmode="numeric" autocomplete="off" maxlength="3" value="${esc(x.batas_jam)}"></label><p class="small muted">Antara 10 dan 300.</p>
+    <button type="button" class="btn" id="pd-simpan"${PD.sibuk?" disabled":""}>Simpan</button>
+    ${d.lama?`<button type="button" class="btn ghost" id="pd-balik"${PD.sibuk?" disabled":""}>Kembalikan setelan sebelumnya</button>`:""}</section>
+  <section class="card"><h3>Isi panduan</h3>${d.ada_isi?`<p>Buka satu langkah, lalu ketuk "Ubah langkah ini".</p><a class="btn ghost" href="panduan/">Buka panduan</a>`:`<p class="muted">Isinya belum dimuat.</p>`}</section>
+  <section class="card"><h3>Dibaca 7 hari ini</h3>${d.baca.length?d.baca.map(o=>baris(`${esc(o.nama||"-")} · ${esc(o.langkah)} langkah`,`${tglPendek(String(o.terakhir).slice(0,10))} ${esc(A.waktuHP(o.terakhir))}`)).join(""):`<p class="muted">Belum ada yang membaca.</p>`}</section>`}
+function bindPanduanAtur(){if(!$("pd-simpan"))return;const n=$("pd-nyala"),m=$("pd-masuk"),b=$("pd-batas"),catat=()=>{PD.isi={nyala:n.checked,saat_masuk:m.checked,batas_jam:digit(b.value).slice(0,3)}};
+  n.onchange=m.onchange=catat;b.oninput=()=>{b.value=digit(b.value).slice(0,3);catat()};
+  $("pd-simpan").onclick=()=>{catat();const x=PD.isi,j=Number(x.batas_jam);if(j<10||j>300){PD.galat="Isi angka 10 sampai 300.";A.render();return}kerjaPanduan("pos_panduan_atur",{p_nyala:x.nyala,p_saat_masuk:x.saat_masuk,p_batas_jam:j},"Disimpan.")};
+  const k=$("pd-balik");if(k)k.onclick=()=>kerjaPanduan("pos_panduan_kembalikan",{},"Kembali ke setelan sebelumnya.")}
 const BAG2={baru:"Daftarkan karyawan",minggu:"Jadwal minggu ini",libur:"Libur karyawan",catatan:"Catatan absen",rapor:"Bonus dan rapor",login:"Riwayat masuk"};
 function judulAtur(){const G=P.atur;if(G.org){const s=daftarOrang().find(x=>x.user_id===G.org),n=s&&s.name||"Karyawan";return G.bag&&BAG[G.bag]?[BAG[G.bag],n]:[n]}return [G.sec==="menu"?MA.judul():G.bag&&BAG2[G.bag]||NAMA_SEKSI[G.sec]]}
 function vAtur(){const G=P.atur,c=G.cat;if(!G.sec)return vRumah();
   const [j,n]=judulAtur(),sibuk=G.memuat||KY.sibuk&&!KY.latar||P.kas.memuat||SF.sibuk;
   const kepala=`<div class="at-bl"><button type="button" id="atur-balik" aria-label="Kembali">${ik("balik")}</button><h2 tabindex="-1">${esc(j)}${n?`<small>${esc(n)}</small>`:""}</h2><button type="button" id="atur-muat" aria-label="Muat ulang"${sibuk?" disabled":""}>${ik("ulang")}</button></div>
     ${G.galat?`<section class="card"><p class="err" role="alert">${esc(G.galat)}</p></section>`:""}`;
-  const L={laci:vLaci,jam:vJam,antrean:MA.vAntrean,backup:vBackup,wa:vWaNota,karyawan:vKaryawan,umum:vPengumumanPemilik,gaji:vGaji,cabang:vCabangAtur,batal:vBatalAtur,printer:()=>`<section class="card">${A.vAturCetak()}</section>`}[G.sec];
+  const L={laci:vLaci,jam:vJam,antrean:MA.vAntrean,backup:vBackup,wa:vWaNota,karyawan:vKaryawan,umum:vPengumumanPemilik,gaji:vGaji,cabang:vCabangAtur,batal:vBatalAtur,panduan:vPanduanAtur,printer:()=>`<section class="card">${A.vAturCetak()}</section>`}[G.sec];
   if(L)return kepala+L();
   if(!c)return kepala+(G.memuat?A.kerangka(4):`<section class="card"><p>Belum termuat. Cek sinyal, lalu ketuk tombol muat ulang di kanan atas.</p></section>`);
   return kepala+({menu:MA.vMenu,metode:vMetodeAtur,diskon:vDiskonAtur,perangkat:vPerangkatAtur}[G.sec])(c)}
 function bindAtur(){const G=P.atur;
   const klik=(sel,fn)=>document.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
   const id=$;const tekan=(i,fn)=>{const b=id(i);if(b)b.onclick=fn};
-  tekan("atur-muat",()=>{if(G.sec==="laci"||G.sec==="jam"){KD.data=null;muatKas();if(G.sec==="jam")MA.muat()}else if(G.sec==="antrean")MA.muat();else if(G.sec==="karyawan"||G.sec==="umum"){muatKaryawan();muatCabang()}else if(G.sec==="gaji")muatGaji();else if(G.sec==="batal")muatBatal();else muatAtur()});
+  tekan("atur-muat",()=>{if(G.sec==="laci"||G.sec==="jam"){KD.data=null;muatKas();if(G.sec==="jam")MA.muat()}else if(G.sec==="antrean")MA.muat();else if(G.sec==="karyawan"||G.sec==="umum"){muatKaryawan();muatCabang()}else if(G.sec==="gaji")muatGaji();else if(G.sec==="batal")muatBatal();else if(G.sec==="panduan")muatPanduan();else muatAtur()});
   tekan("atur-balik",mundur);
   const tujuan=()=>{klik("[data-ke]",b=>{const [a,o,u]=b.dataset.ke.split("|");if(u==="baru"){SF.kode=null;SF.nama=""}pergi(a,o,u,{tuju:b.dataset.tuju});if(b.dataset.lipat){const l=b.dataset.lipat;if(KY.data)bukaLipat(l);else muatTunggu().then(()=>bukaLipat(l))}});
     klik("[data-seksi]",b=>pergi(b.dataset.seksi));tekan("ke-kas",()=>A.pindahTab("kas"));tekan("ke-nota",()=>A.pindahTab("nota"))};tujuan();
@@ -1425,6 +1443,7 @@ function bindAtur(){const G=P.atur;
   if(G.sec==="jam"){bindOto();bindLibur()}
   if(G.sec==="gaji")bindGaji();
   if(G.sec==="batal")bindBatalAtur();
+  if(G.sec==="panduan")bindPanduanAtur();
   if(G.sec==="cabang")bindCabang();
   bindCabangPilih();
   if(G.sec==="wa")bindWaNota();
