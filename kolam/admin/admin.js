@@ -188,7 +188,7 @@ function bindQris(){const putus=async(id,ok)=>{if(busy)return;let note="";
 
 /* ---------- Laporan voucher (pemilik) ---------- */
 /* ---------- Pelanggan (kolam/pelanggan.sql): sakelar, corong, kritik, biaya promo. Pemilik + login 2 langkah. ---------- */
-let pelAtur=null,pelCorong=null,pelKritik=null,pelBiaya=null,kabarR=null,kabarK="lama",kabarL=null,promoD=null,promoEdit=null,hadiahD=null,hadiahEdit=null,antreD=null;
+let pelAtur=null,pelCorong=null,pelKritik=null,pelBiaya=null,kabarR=null,kabarK="lama",kabarL=null,promoD=null,promoEdit=null,hadiahD=null,hadiahEdit=null,antreD=null,notaD=null;
 const SAKELAR=[["tahu_dari_aktif","Tanya \"Tahu Koi dari mana?\" sesudah daftar"],["kritik_aktif","Kritik & saran sesudah klaim nota"],
   ["ulasan_aktif","Ajakan ulasan Google di kunjungan kedua (tanpa hadiah)"],["sahabat_aktif","Tingkat Sahabat Kolam"],["misi_aktif","Misi mingguan"]];
 const ANGKA=[["sahabat_kunjungan","Kunjungan untuk jadi Sahabat"],["sahabat_hari","Dihitung dalam (hari)"],["sahabat_tenggang","Masa tenggang (hari)"],
@@ -201,6 +201,7 @@ async function vPelanggan(){if(!ownerMfa())return head()+terkunci("Pelanggan","b
   if(owner())try{pelBiaya=pelBiaya||await rpc("kk_biaya_promo")}catch(e){pelBiaya=null}
   if(owner())try{promoD=promoD||await rpc("kk_promo_daftar")}catch(e){promoD=null}
   if(owner())try{antreD=antreD||Object.fromEntries((await q(sb.from("kk_program").select("key,value").in("key",["antrean_online","antrean_online_menit"]))).map(x=>[x.key,x.value]))}catch(e){antreD=null}
+  if(owner())try{notaD=notaD||Object.fromEntries((await q(sb.from("kk_program").select("key,value").in("key",NOTA_ISI.map(x=>x[0])))).map(x=>[x.key,x.value]))}catch(e){notaD=null}
   if(owner())try{hadiahD=hadiahD||await q(sb.from("kk_rewards").select("points,name,detail").order("points"))}catch(e){hadiahD=null}
   try{kabarR=kabarR||await rpc("kk_kabar_ringkas");kabarL=kabarL||await rpc("kk_kabar_kelompok",{p_kelompok:kabarK})}catch(e){kabarR=null;kabarL=null}
   const P=pelAtur.program||{},W=pelCorong.minggu||[],mx=Math.max(1,...W.map(w=>w.nota));
@@ -212,7 +213,7 @@ async function vPelanggan(){if(!ownerMfa())return head()+terkunci("Pelanggan","b
   <label for="pl-url">Link ulasan Google Maps<input id="pl-url" class="txt" style="text-transform:none" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://g.page/r/.../review" value="${esc(pelAtur.ulasan_url||"")}"></label>
   <p class="small muted" style="margin:0">Ambil dari Google Business Profile &gt; "Minta ulasan". Ajakan muncul sekali per member mulai kunjungan kedua. Tanpa link, ajakan tidak tampil.</p>
   <button type="button" class="btn ghost" id="pl-url-simpan">Simpan link ulasan</button></section>
-  ${vAntreOnline()}
+  ${vAntreOnline()}${vNotaIsi()}
   <section class="card"><h2>Corong mingguan</h2><p class="small muted">Nota diklaim → member baru → datang lagi dalam 14 hari → kartu cap selesai. Minggu mulai Senin.</p>
   <table class="tiers"><thead><tr><th scope="col">Minggu</th><th scope="col">Nota</th><th scope="col">Daftar</th><th scope="col">Balik ≤14 hr</th><th scope="col">Kartu</th></tr></thead><tbody>
   ${W.map(w=>`<tr><td><b>${esc(tglId(w.senin))}</b><span class="batang" style="--p:${Math.round(w.nota/mx*100)}%" aria-hidden="true"></span></td><td>${w.nota}</td><td>${w.daftar}</td><td>${w.balik}</td><td>${w.kartu}</td></tr>`).join("")}</tbody></table>
@@ -318,6 +319,14 @@ function vBiayaPromo(){const B=pelBiaya;if(!B)return `<section class="card"><h2>
   <label for="pl-anggaran">Anggaran promo per bulan (Rp)<input id="pl-anggaran" class="txt" inputmode="numeric" value="${B.anggaran||""}"></label>
   <button type="button" class="btn" id="pl-biaya-simpan">Simpan biaya &amp; anggaran</button></section>`}
 // Status antrean di kartu pesanan /menu (kasir/antrean-online.sql). Belum dipasang = bagian ini tidak tampil.
+/* Isi halaman nota (kasir/nota-isi.sql). Belum terpasang = kartunya tidak tampil. */
+const NOTA_ISI=[["nota_antrean_aktif","Nomor antrean dan ajakan","Sakelar induk. Mati = ajakan di bawahnya ikut hilang."],["nota_booth_aktif","Ajakan iPadBooth","Selama menunggu, hilang kalau booth ditutup."],
+  ["nota_ulasan_aktif","Ulasan Google","Sesudah kartu ditarik, sekali per orang. Butuh link ulasan."],["nota_story_aktif","Kartu Story","Syarat dan hadiah ikut Bonus posting."],
+  ["nota_lagi_aktif","Pesan ini lagi","Tampil di hari lain."],["nota_ramai_aktif","Pesan untuk ramai-ramai","Tampil di hari lain, menuju WA toko."],["nota_salah_aktif","Pesanan salah? Chat kami","Tidak ikut sakelar induk."]];
+function vNotaIsi(){if(!owner()||!notaD||!("nota_antrean_aktif" in notaD))return "";
+  return `<section class="card" id="nota-isi"><h2>Isi nota</h2><p class="small muted">Yang dilihat pembeli saat membuka notanya. Ketuk untuk menyalakan, langsung berlaku.</p>
+  ${NOTA_ISI.map(([k,n,t])=>`<label class="row" for="ni-${k}" style="justify-content:flex-start;gap:10px"><input id="ni-${k}" type="checkbox" data-nota-isi="${k}"${notaD[k]?" checked":""}><span>${esc(n)}<br><small class="muted">${esc(t)}</small></span></label>`).join("")}
+  <p class="small" id="ni-link"${notaD.nota_ulasan_aktif&&!pelAtur.ulasan_url?"":" hidden"}>Link ulasan masih kosong. Isi di kotak paling atas, baru ajakannya tampil.</p></section>`}
 function vAntreOnline(){if(!owner()||!antreD||!("antrean_online" in antreD))return "";
   return `<section class="card" id="antre-online"><h2>Antrean pesanan online</h2><p class="small muted">Pemesan lewat koi.dkandco.id/menu melihat nomor antrean, jumlah pesanan di depannya, lalu "Siap diambil". Mengikuti tombol SIAP dan DIAMBIL di Kasir. Nyalakan kalau kru sudah rutin memakai tombol itu.</p>
   <label class="row" for="ao-aktif" style="justify-content:flex-start;gap:10px"><input id="ao-aktif" type="checkbox"${antreD.antrean_online?" checked":""}><span>Tampilkan status antrean ke pemesan online</span></label>
@@ -326,6 +335,9 @@ function vAntreOnline(){if(!owner()||!antreD||!("antrean_online" in antreD))retu
 function bindPelanggan(){{const s=$("ao-simpan");if(s)s.onclick=e=>G.sibuk(e.currentTarget,async()=>{const m=$("ao-menit").value.trim();
     if(!/^\d+$/.test(m)||+m<5||+m>120){$("ao-menit").focus();return toast("Isi 5 sampai 120 menit.")}
     try{const a=$("ao-aktif").checked;await rpc("pos_antrean_online_set",{p_aktif:a,p_menit:+m});antreD={antrean_online:a?1:0,antrean_online_menit:+m};toast(a?"Tersimpan. Status antrean tampil.":"Tersimpan. Status antrean mati.")}catch(x){toast(errMsg(x))}})}
+  document.querySelectorAll("[data-nota-isi]").forEach(c=>c.onchange=async()=>{const k=c.dataset.notaIsi;c.disabled=true;
+    try{await rpc("pos_nota_isi_set",{p_kunci:k,p_nyala:c.checked});notaD[k]=c.checked?1:0;$("ni-link").hidden=!(notaD.nota_ulasan_aktif&&!pelAtur.ulasan_url);toast(c.checked?"Dinyalakan.":"Dimatikan.")}
+    catch(e){c.checked=!c.checked;toast(errMsg(e))}finally{c.disabled=false}});
   bindKabar();bindMesinPromo();bindHadiahAtur();const ulang=async()=>{pelAtur=pelCorong=pelKritik=pelBiaya=null;await render()};
   const angka=v=>{const t=String(v).replace(/\D/g,"");return t===""?NaN:+t};
   document.querySelectorAll("[data-pl-sakelar]").forEach(c=>c.onchange=async()=>{try{await rpc("kk_pelanggan_set",{p_key:c.dataset.plSakelar,p_value:c.checked?1:0});toast(c.checked?"Dinyalakan.":"Dimatikan.");pelAtur=null}catch(e){c.checked=!c.checked;toast(errMsg(e))}});

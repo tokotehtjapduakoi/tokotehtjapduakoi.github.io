@@ -108,7 +108,7 @@ def toko(b):
     cek(rpc(g, "pos_settings_save")[1] == {"p": {"auto_close_hour": None, "daily_target": 900000, "drawer_limit": None}}, "simpan laci tidak menyentuh jam buka"); balik(g)
     seksi(g, "umum"); g.locator("#pg-nyala").click(); g.locator("#pg-mati").wait_for(); cek({"p": {"pengumuman_on": True}} in rpc(g, "pos_aturan_tutup"), "pengumuman bisa dinyalakan di tempatnya"); balik(g)
     seksi(g, "karyawan"); g.locator("#aturan-absen summary").first.click(); g.locator('[data-aturan="pengingat_pulang"]').check(); tunggu(g, "window.__rpc.some(x=>x[0]==='pos_aturan_tutup'&&x[1].p&&x[1].p.pengingat_pulang)"); cek(True, "aturan absen tersimpan saat diketuk"); balik(g)
-    seksi(g, "gaji"); g.locator("#gj-bonus").click(); g.wait_for_timeout(300); cek(g.locator("#sdm-bonus_on").is_visible(), "Atur bonus omzet membuka aturannya"); balik(g); cek(judul(g) == "gaji", "Kembali dari bonus: ke Gaji")
+    seksi(g, "gaji"); g.locator("#gj-bonus").click(); g.locator("#sdm-bonus_on").wait_for(); cek(True, "Atur bonus omzet membuka aturannya"); balik(g); cek(judul(g) == "gaji", "Kembali dari bonus: ke Gaji")
     cek(not g.galat, f"tanpa galat JavaScript {g.galat[:2]}"); g.context.close()
 
 def lambat(b):
