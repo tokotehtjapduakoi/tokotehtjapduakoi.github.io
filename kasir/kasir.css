@@ -790,3 +790,5 @@ details.tanya{min-width:0}details.tanya:not(.grup)>summary{min-height:44px;gap:1
 .ubin-pilih button:last-child:nth-child(odd){grid-column:1/-1;grid-template-columns:72px auto;justify-content:center;align-items:center;gap:10px;padding:4px 10px}.ubin-pilih button:last-child:nth-child(odd) img{width:72px}
 .uk-beres{border-color:var(--hijau)}.uk-beres h2{color:var(--hijau)}
 .bt-r{padding:12px 0;border-top:1px solid var(--line);display:grid;gap:4px}.bt-r p{margin:0}#batal-atur,#batal-atur+.card{display:grid;gap:12px}#batal-atur .cek,#batal-atur+.card .cek{min-height:44px;font-size:16px;color:var(--ink)}#batal-atur .cek input,#batal-atur+.card .cek input{width:22px;height:22px;flex:none}
+/* Cari nota lama dan layar tidak tidur */
+.nl form,.nl-atur{display:grid;gap:12px}.nl form{padding-top:8px}.nl p{margin:0}.nl .uk-atas{grid-template-columns:1fr minmax(84px,28%)}.nl input{min-height:52px;font-size:18px;letter-spacing:.02em}.nl .btn{min-height:52px}.nl .err:empty{display:none}.nl-atur .cek{min-height:44px;font-size:16px;color:var(--ink)}.nl-atur .cek input{width:22px;height:22px;flex:none}

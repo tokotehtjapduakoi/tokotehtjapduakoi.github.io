@@ -115,7 +115,7 @@ const DIAM_MAKS=30*60*1000; // logout otomatis setelah 30 menit tanpa sentuhan/k
 const S={sb:null,user:null,me:null,catalog:null,device:null,screen:"masuk",antre:[],tab:"jual",tutup:null};
 let galat="",sibuk=false,emailTerakhir="";
 // RPC baca saja (poll, daftar): berhasil tidak menghapus draf isian. Selain itu = menyimpan sesuatu.
-const RPC_BACA=/(_list|_status|_me|_queue|_catalog|_catalog_all|_pending|_report|_report_range|_report_extra|_notas|_work|_extra|_summary|_history|_tickets|_backup|_export_notas|_old_photos|_margin|_payroll|_log|_rekap|_week|_setoran|_setoran_saya|_malam_ini|_untuk_kasir|_pengumuman|_larang|_absen_catatan|_pulang_cepat|_masih_masuk)$/;
+const RPC_BACA=/(_list|_status|_me|_queue|_catalog|_catalog_all|_pending|_report|_report_range|_report_extra|_notas|_work|_extra|_summary|_history|_tickets|_backup|_export_notas|_old_photos|_margin|_payroll|_log|_rekap|_week|_setoran|_setoran_saya|_malam_ini|_untuk_kasir|_pengumuman|_larang|_absen_catatan|_pulang_cepat|_masih_masuk|_lama_data|_lama_cari)$/;
 // Laporan/backup besar boleh lebih lama.
 const BATAS_BESAR=/backup|export|report_range|old_photos|margin|payroll/;
 async function rpc(fn,a){const selesai=tandaSibuk(),ac=new AbortController(),h=setTimeout(()=>ac.abort(),BATAS_BESAR.test(fn)?90000:BATAS_RPC);
@@ -1384,8 +1384,31 @@ async function kirimHitungStok(){if(!bisaKirimStok()){if(!HS.semua&&!HS.sibuk){H
   HS.sibuk=false;render()}
 
 /* ---------- Nota: nota shift ini + antrean, ajukan batal ---------- */
-const N0=()=>({server:null,galat:"",memuat:false,sel:null,foto:null,fotoMuat:null,batal:null,hapusTap:null});
+const N0=()=>({server:null,galat:"",memuat:false,sel:null,foto:null,fotoMuat:null,batal:null,hapusTap:null,lama:null,no:"",pesanCari:"",mencari:false,buka:false});
 let N=N0();
+/* ---------- Nota lama dan layar tidak tidur (kasir/nota-lama.sql; sakelar di Atur > Nota lama dan layar) ---------- */
+// Setelan terakhir disimpan di HP supaya layar tetap dijaga saat dibuka tanpa sinyal. Kosong = SQL belum dipasang: seperti dulu.
+const setelanLama=()=>S.notaLama||bacaJson("kasir.notalama")||{};
+function pakaiSetelanLama(d){S.notaLama=d;try{if(d)localStorage.setItem("kasir.notalama",JSON.stringify(d));else localStorage.removeItem("kasir.notalama")}catch(e){}jagaLayar()}
+async function muatSetelanLama(){try{const d=await rpc("pos_nota_lama_data");pakaiSetelanLama(d);if(S.tab==="nota")gambarLatar()}catch(e){if(!putus(e))pakaiSetelanLama(null)}}
+let kunciLayar=null,mintaLayar=false;
+async function jagaLayar(){if(!(S.user&&S.me&&S.me.shift&&setelanLama().layar&&!document.hidden)){const k=kunciLayar;kunciLayar=null;if(k)k.release().catch(()=>{});return}
+  if(kunciLayar||mintaLayar||!navigator.wakeLock)return;mintaLayar=true;let k=null;
+  try{k=await navigator.wakeLock.request("screen");kunciLayar=k;k.addEventListener("release",()=>{if(kunciLayar===k)kunciLayar=null})}catch(e){}
+  mintaLayar=false;if(k)jagaLayar()} // shift bisa tertutup selagi menunggu
+document.addEventListener("visibilitychange",jagaLayar);
+const cariNotaServer=id=>(N.server||[]).find(x=>x.id===id)||(N.lama&&N.lama.id===id?N.lama:null);
+// "k261230 014" atau "261230014" = K261230-014. Selain itu dikirim apa adanya.
+const rapiNo=t=>{const s=t.trim().toUpperCase(),m=/^K?[\s-]*(\d{6})[\s-]*(\d{3,})$/.exec(s);return m?`K${m[1]}-${m[2]}`:s};
+function vCariLama(){const c=setelanLama();if(!c.cari||!S.me||!S.me.shift&&S.me.role!=="pemilik")return "";
+  return `<details class="card cetak-lipat nl"${N.buka?" open":""}><summary>Cari nota lama</summary><form id="nl-form"><div class="uk-atas"><p>Ketik nomor di nota pembeli, sampai ${esc(c.hari)} hari ke belakang.</p><img src="../assets/adegan/kucing-nota.svg" alt="" width="220" height="200"></div>
+  <label for="nl-no">Nomor nota<input id="nl-no" type="text" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" placeholder="K261230-014" aria-describedby="nl-pesan" value="${esc(N.no)}"></label>
+  <p class="err" id="nl-pesan" role="alert">${esc(N.pesanCari)}</p><button type="submit" class="btn" id="nl-cari"${N.mencari?" disabled":""}>${N.mencari?"Mencari...":"Cari nota"}</button></form></details>`}
+async function cariLama(){const n=N,no=rapiNo(n.no);if(n.mencari)return;if(!no){n.pesanCari="Isi nomor notanya dulu.";render();return}
+  n.mencari=true;n.pesanCari="";render();
+  try{const d=await rpc("pos_nota_lama_cari",{p_no:no});if(d){n.lama=d;n.no="";n.sel={tipe:"server",id:d.id}}else n.pesanCari=`Tidak ketemu dalam ${setelanLama().hari} hari terakhir. Cek lagi nomornya.`}
+  catch(e){n.pesanCari=errMsg(e)}
+  n.mencari=false;if(N===n&&S.tab==="nota")render()}
 // Sesudah bayar, batal hanya karena kesalahan kita (pemilik 30 Des 2026: "Kalu udah bayar tidak boleh").
 const ALASAN=[["Salah input","input"],["Salah buat","buat"],["Bahan habis","habis"],["Bayar dua kali","dobel"],["Lainnya","lain"]];
 const gbBatal=g=>`<img src="../assets/adegan/b-${g}.svg?v=1" width="138" height="112" alt="">`;
@@ -1459,8 +1482,8 @@ function dataStruk(s){const r=s.hasil||{},K=KasirKode,ada=!s.uji&&(r.code_status
 // Cetak ulang: isi lengkap dari arsip HP ini (kode klaim, uang diterima); tanpa arsip = isi dari server, tanpa QR.
 function dataUlang(sel){const a=KasirCetak.dariArsip(sel.id)||{};
   if(sel.tipe!=="server")return {...a,ulang:true};
-  const n=(N.server||[]).find(x=>x.id===sel.id)||{};
-  return {...a,id:n.id,no:n.no||a.no,at:a.at||n.client_at,kasir:a.kasir||S.me.name||"",metode:n.method||a.metode,total:n.total,uji:n.status==="uji",ulang:true,
+  const n=cariNotaServer(sel.id)||{};
+  return {...a,id:n.id,no:n.no||a.no,at:a.at||n.client_at,kasir:a.kasir||n.kasir||S.me.name||"",metode:n.method||a.metode,total:n.total,uji:n.status==="uji",ulang:true,
     baris:a.baris||(n.lines||[]).map(l=>({qty:l.qty,item:l.item,variant:[l.variant,l.options?"("+l.options+")":"",l.note?"“"+l.note+"”":""].filter(Boolean).join(" "),price:l.free?0:l.price}))}}
 const NAMA_CARA={gambar:"Gambar ke app printer",bt:"Bluetooth",browser:"Print"};
 const ringkasCetak=()=>{const c=KasirCetak.setelan();return `${c.mm} mm · ${NAMA_CARA[c.cara]}${c.otomatis?" · otomatis":""}`};
@@ -1524,7 +1547,7 @@ function bindAturCetak(){const C=KasirCetak,ul=()=>{N.printer=true;render()};
   const cq=$("cetak-qris");if(cq)cq.onclick=async()=>{const c=C.setelan(); // QRIS toko dicetak untuk ditempel di meja (gambar menu/qris.png)
     try{const cara=await BoothCetak.cetakUlang(new URL("../menu/qris.png",location.href).href,"receipt",{struk_mm:c.mm,salinan:1,bt:c.cara==="bt"});
       if(cara==="unduh")toast("Gambar QRIS disimpan; cetak lewat app printer.","ok")}catch(e){if(!e||e.name!=="NotFoundError")toast("QRIS belum tercetak: "+errMsg(e),"galat")}};
-  const lp=document.querySelector(".cetak-lipat");if(lp)lp.ontoggle=()=>{N.printer=lp.open};
+  const lp=document.querySelector(".cetak-lipat:not(.nl)");if(lp)lp.ontoggle=()=>{N.printer=lp.open};
   const sb=$("cetak-sambung");if(sb)sb.onclick=async()=>{sb.disabled=true;
     try{toast("Tersambung: "+await C.sambung(),"ok")}catch(e){toast(errMsg(e),"galat")}ul()};
   const ct=$("cetak-contoh");if(ct)ct.onclick=async()=>{const r=await C.cetak({no:"CONTOH",at:new Date().toISOString(),kasir:S.me&&S.me.name||"",
@@ -1532,7 +1555,7 @@ function bindAturCetak(){const C=KasirCetak,ul=()=>{N.printer=true;render()};
     if(!r.ok)toast(r.pesan,"galat")}}
 function vNota(){
   if(N.sel){const d=N.sel.tipe==="server"?vDetailServer():vDetailAntre();if(d)return d;N.sel=null}
-  return `<section class="card"><div class="head"><h2>Nota shift ini</h2><button type="button" class="btn sm ghost" id="muat-nota"${N.memuat?" disabled":""}>Muat ulang</button></div><p class="small muted bantu">Ketuk nota untuk lihat isinya, tampilkan QR lagi, atau ajukan batal.</p>
+  return `${vCariLama()}<section class="card"><div class="head"><h2>Nota shift ini</h2><button type="button" class="btn sm ghost" id="muat-nota"${N.memuat?" disabled":""}>Muat ulang</button></div><p class="small muted bantu">Ketuk nota untuk lihat isinya, tampilkan QR lagi, atau ajukan batal.</p>
   ${N.galat?`<p class="err small" role="alert">${esc(N.galat)}</p>`:""}${vBaris()}</section>
   <details class="card cetak-lipat"${N.printer?" open":""}><summary>Printer nota · ${esc(ringkasCetak())}</summary>${vAturCetak()}</details>${vKunci()}${vLatihan()}`}
 // Mode latihan takaran: tebak dulu, lalu ketuk untuk melihat gram yang benar (hanya bila katalog membawa resep).
@@ -1541,16 +1564,16 @@ function vLatihan(){const daftar=KasirKode.daftarLatihan(cat().items,SK.recipes)
   return `<details class="card latihan-lipat"><summary>Latihan takaran (${daftar.length} ukuran)</summary><p class="small muted">Sebutkan takarannya dulu, lalu ketuk menu untuk mencocokkan.</p>
   ${daftar.map(x=>`<details class="latihan"><summary>${esc(x.nama)}</summary><p class="takaran-isi">${esc(x.teks)}</p></details>`).join("")}</details>`}
 const uangNota=n=>((S.batal||{}).daftar||[]).find(x=>x.nota_id===n.id);
-function vDetailServer(){const n=(N.server||[]).find(x=>x.id===N.sel.id);if(!n)return "";
+function vDetailServer(){const n=cariNotaServer(N.sel.id);if(!n)return "";
   const lines=(n.lines||[]).map(l=>`<div class="rg"><span>${esc(l.qty)}× ${esc(l.item)} ${esc(l.variant)}${l.options?" ("+esc(l.options)+")":""}${l.note?" “"+esc(l.note)+"”":""}${l.free?" (gratis)":""}</span><span>${rp(l.price*l.qty)}</span></div>`).join("");
   const status=n.status==="uji"?"UJI (latihan)":n.status==="batal"?"Batal":n.has_void_request?"Menunggu persetujuan":"Lunas";
   return `<section class="card"><div class="head"><h2>Nota ${esc(n.no)}</h2><button type="button" class="btn sm ghost" id="balik-nota">← Daftar</button></div>
-  <p class="small muted">${esc(waktuHP(n.client_at))} · ${esc(n.method)}${n.offline?" · dibuat offline":""}</p>
+  <p class="small muted">${n===N.lama?new Date(n.client_at).toLocaleDateString("id-ID",{day:"numeric",month:"short",timeZone:"Asia/Makassar"})+", ":""}${esc(waktuHP(n.client_at))} · ${esc(n.method)}${n.kasir?` · ${esc(n.kasir)}`:""}${n.offline?" · dibuat offline":""}</p>
   ${lines}<div class="total"><span>Total</span><b>${rp(n.total)}</b></div>
   <p>Status: <b id="status-nota">${esc(status)}</b></p>
   ${n.status!=="batal"?`<div class="aksi">${tombolCetak("Cetak ulang")}</div>`:uangNota(n)?`<div class="aksi"><button type="button" class="btn ghost" data-uk-cetak="${esc(uangNota(n).id)}">Cetak nota pembatalan</button></div>`:""}
   ${n.photo_path?(N.foto&&N.foto.id===n.id?(N.foto.url?`<img class="foto-nota" src="${esc(N.foto.url)}" alt="Foto bukti nota">`:`<p class="small muted">Foto tidak bisa dimuat.</p>`):`<p class="small muted">Memuat foto...</p>`):""}
-  ${n.status==="lunas"&&!n.has_void_request?(N.batal?vBatal():`<button type="button" class="btn ghost" id="ajukan">Ajukan batal</button>`):""}</section>`}
+  ${n===N.lama?`<p class="small muted">Nota lama hanya bisa dilihat dan dicetak ulang. Ada yang salah? Hubungi pemilik.</p>`:n.status==="lunas"&&!n.has_void_request?(N.batal?vBatal():`<button type="button" class="btn ghost" id="ajukan">Ajukan batal</button>`):""}</section>`}
 const siapBatal=()=>alasanBatal().length>=5&&(!batalAktif()||N.batal.dibuat!=null);
 function vBatal(){const b=N.batal,ok=siapBatal(),baru=batalAktif();
   return `<div class="batal"><h3>Apa yang salah dari kita?</h3><p class="small muted">Pembeli berubah pikiran sesudah bayar: tidak bisa batal.</p><div class="ubin ubin-pilih" role="group" aria-label="Alasan batal">${ALASAN.map(([a,g])=>`<button type="button" data-alasan="${esc(a)}" aria-pressed="${b.alasan===a}">${gbBatal(g)}<b>${esc(a)}</b></button>`).join("")}</div>
@@ -1582,12 +1605,13 @@ async function muatFoto(n){if(N.fotoMuat===n.id)return;N.fotoMuat=n.id;let url=n
   try{const r=await S.sb.storage.from("bukti").createSignedUrl(n.photo_path,300);if(!r.error&&r.data)url=r.data.signedUrl}catch(e){}
   if(N.sel&&N.sel.id===n.id){N.foto={id:n.id,url};if(S.tab==="nota")render()}}
 function bindNota(){
+  const nl=$("nl-form");if(nl){nl.parentElement.ontoggle=()=>{N.buka=nl.parentElement.open};$("nl-no").oninput=e=>{N.no=e.target.value};nl.onsubmit=e=>{e.preventDefault();cariLama()}}
   bindKirim();const mn=$("muat-nota");if(mn)mn.onclick=()=>muatNota();
   document.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>ketukBaris("server",b.dataset.n));
   document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>ketukBaris("antre",b.dataset.q));
   const bk=$("balik-nota");if(bk)bk.onclick=()=>{N.sel=null;N.batal=null;N.hapusTap=null;render()};
   if(N.sel)bindCetak(()=>dataUlang(N.sel));else{bindAturCetak();bindKunci()}
-  if(N.sel&&N.sel.tipe==="server"){const n=(N.server||[]).find(x=>x.id===N.sel.id);if(n&&n.photo_path)muatFoto(n)}
+  if(N.sel&&N.sel.tipe==="server"){const n=cariNotaServer(N.sel.id);if(n&&n.photo_path)muatFoto(n)}
   const aj=$("ajukan");if(aj)aj.onclick=()=>{N.batal={alasan:"",teks:"",pesan:"",sibuk:false};render()};
   document.querySelectorAll("[data-alasan]").forEach(b=>b.onclick=()=>{N.batal.alasan=b.dataset.alasan;N.batal.pesan="";render()});
   const at=$("alasan-teks");if(at)at.oninput=()=>{N.batal.teks=at.value;$("kirim-batal").disabled=!siapBatal()};
@@ -1789,7 +1813,7 @@ function bindPutus(){$("ulang").onclick=()=>mulai("")}
 function dataLayar(){const sl=J.tahap==="selesai"&&J.selesai,r=sl&&sl.hasil||{};
   return {tahap:J.tahap,baris:sl?[]:barisNota(),total:sl?r.total:hitung().total,qris:!sl&&!J.online&&(metodeAktif()||{}).kind==="qris"&&J.tahap==="bayar",
     antre:sl?KasirKode.antrean(r.no):null}}
-function render(latar){const app=$("app");
+function render(latar){const app=$("app");jagaLayar();
   if(latar===true&&jariH){gambarLatar();return} // jari masih menekan: tombolnya jangan diganti dulu
   if(!S.sb){app.innerHTML=`<section class="card"><h2>Belum disambungkan</h2><p class="muted">Isi <code>kasir/config.js</code> dengan Project URL dan kunci publishable Supabase.</p></section>`;return}
   const V={masuk:[vMasuk,bindMasuk],tunggu:[vTunggu,bindTunggu],jual:[vJual,bindJual],putus:[vPutus,bindPutus]}[S.screen];
@@ -1841,7 +1865,7 @@ addEventListener("popstate",()=>{jagaBack=false;if(S.screen!=="jual"||!S.me)retu
 addEventListener("beforeunload",e=>{if(J.sibuk||K.sibuk||HS.sibuk||AB.sibuk||SP.sibuk){e.preventDefault();e.returnValue=""}});
 
 /* ---------- Alur ---------- */
-async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});rpc("pos_aturan_tutup",{}).then(a=>{S.aturan=a;try{localStorage.setItem("kasir.aturan",JSON.stringify(a))}catch(e){}gambarLatar()},()=>{});cekBuka();MLM=null;muatMalam();muatUang(); // Tahap 26 & 41; DB lama: tanpa banner
+async function muatMe(){S.me=await rpc("pos_me",{p_device:S.device});rpc("pos_aturan_tutup",{}).then(a=>{S.aturan=a;try{localStorage.setItem("kasir.aturan",JSON.stringify(a))}catch(e){}gambarLatar()},()=>{});cekBuka();MLM=null;muatMalam();muatUang();muatSetelanLama(); // Tahap 26 & 41; DB lama: tanpa banner
   AB={data:null,sibuk:false,muat:false,pesan:"",gagal:false}; // absen dimuat ulang (bisa ganti akun)
   if(S.me.forced_close&&await tutupPaksa(S.me.forced_close))return;
   // Pemilik selalu masuk ke layar kerja: HP-nya sendiri disetujui dari tab Setujui.
@@ -1989,6 +2013,6 @@ async function boot(){if("serviceWorker" in navigator){pasangPembaruan();navigat
     if(!S.user&&error&&putus(error))S.user=userTersimpan()}
   if(S.user)await mulai("");else render()}
 // Layar pemilik (pemilik.js, dimuat sesudah berkas ini) memakai bagian-bagian ini.
-window.KasirApp={S,rpc,esc,rp,toast,errMsg,putus,waktuHP,render,renderTab,pindahTab,muatMe,daring,kerangka,tanya,gbr,gbBatal,gambarAlasan,gambarBarang,getar,goyang,vAturCetak,bindAturCetak};
+window.KasirApp={S,rpc,esc,rp,toast,errMsg,putus,waktuHP,render,renderTab,pindahTab,muatMe,daring,kerangka,tanya,gbr,gbBatal,gambarAlasan,gambarBarang,getar,goyang,vAturCetak,bindAturCetak,pakaiSetelanLama};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 })();
