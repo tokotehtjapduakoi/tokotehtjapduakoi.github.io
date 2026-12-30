@@ -359,7 +359,7 @@ const tglPendek=d=>new Date(d+"T00:00:00").toLocaleDateString("id-ID",{day:"nume
 // Pilihan tanggal + bulan (tahun opsional). idp = awalan id supaya bisa dipakai di form Gabung dan di Akun.
 const pilihUltah=(idp,tahun)=>`<div class="ultah-pilih"><label for="${idp}-t">Tanggal<select id="${idp}-t"><option value="">-</option>${Array.from({length:31},(_,i)=>`<option>${i+1}</option>`).join("")}</select></label>
   <label for="${idp}-b">Bulan<select id="${idp}-b"><option value="">-</option>${BULAN.slice(1).map((b,i)=>`<option value="${i+1}">${b}</option>`).join("")}</select></label>
-  ${tahun?`<label for="${idp}-y">Tahun (opsional)<input id="${idp}-y" class="txt" inputmode="numeric" maxlength="4" autocomplete="bday-year" placeholder="mis. 1998"></label>`:""}</div>`;
+  ${tahun?`<label for="${idp}-y">Tahun<input id="${idp}-y" class="txt" inputmode="numeric" maxlength="4" autocomplete="bday-year" placeholder="mis. 1998"></label>`:""}</div>`;
 const hadiahUltah=u=>[u.voucher?esc(u.voucher):"",u.bonus>0?`${u.bonus} tarikan kartu gratis`:""].filter(Boolean).join(" + ");
 // Sesudah daftar: tanya ulang tahun di tab Tarik (1 langkah, boleh "Nanti saja"; diingat di HP ini).
 const KULT=()=>"kolamkoi-ultah-nanti-"+phone;
@@ -503,8 +503,8 @@ function vPromo(){const L=S.promo;if(!L||!L.length)return "";
 const CATATAN_TAMPIL=false;
 let kodeHasil=null;
 function vKodePromo(){if(!S.promo)return "";const K=kodeHasil;
-  return `<section class="card pel"><h2>Punya kode promo?</h2><label for="kp-kode">Kode<input id="kp-kode" class="txt" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="mis. KOIIG"></label>
-  <button type="button" class="btn ghost" id="kp-cek">Cek kode</button>
+  return `<section class="card pel"><h2>Punya kode promo?</h2><div class="satu-baris"><label for="kp-kode"><input aria-label="Kode promo" id="kp-kode" class="txt" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="mis. KOIIG"></label>
+  <button type="button" class="btn ghost" id="kp-cek">Cek kode</button></div>
   ${K?K.ok?`<p class="small" role="status"><b>${esc(K.nama)}</b>: ${hadiahP(K)}${K.min?` (min ${rb(K.min)})`:""}. Sebutkan kode <b>${esc(K.kode)}</b> ke kasir waktu bayar.</p>`:`<p class="small err" role="status">Kode tidak berlaku atau sudah habis.</p>`:""}
   ${CATATAN_TAMPIL?`<label for="catatan-b">Catatan untuk barista (muncul di kasir)<input id="catatan-b" class="txt" maxlength="80" placeholder="mis. gula setengah, es sedikit" value="${esc(S.catatan||"")}"></label>
   <button type="button" class="btn ghost" id="catatan-simpan">Simpan catatan</button>`:""}</section>`}
@@ -523,7 +523,7 @@ const pushBisa=()=>!!(CFG.vapidPublicKey&&"serviceWorker" in navigator&&"PushMan
 const iosBukanLayar=()=>/iPhone|iPad/.test(navigator.userAgent)&&!(navigator.standalone||matchMedia("(display-mode: standalone)").matches);
 let notifNyala=null;
 function vNotifHp(){if(!CFG.vapidPublicKey||!S.kabar)return "";
-  if(iosBukanLayar())return `<section class="card pel"><h2>Notif pesanan siap</h2><p class="small muted">Di iPhone, notif hanya bisa setelah Kolam Koi ditambahkan ke Layar Utama (tombol Bagikan › Tambah ke Layar Utama). Tanpa itu, status pesanan tetap muncul sendiri di tab Tarik.</p></section>`;
+  if(iosBukanLayar())return `<section class="card pel"><h2>Notif pesanan siap</h2><p class="small muted">Di iPhone: ketuk Bagikan, lalu Tambah ke Layar Utama. Statusnya juga selalu tampil di tab Tarik.</p></section>`;
   if(!pushBisa())return "";
   return `<section class="card pel"><h2>Notif pesanan siap</h2><p class="small muted">HP ini bergetar waktu pesananmu siap diambil. Bisa dimatikan kapan saja.</p>
   <button type="button" class="btn ${notifNyala?"ghost":"gold"}" id="notif-hp">${notifNyala?"Matikan notif di HP ini":"Nyalakan notif di HP ini"}</button></section>`}
@@ -537,10 +537,12 @@ async function aturNotif(){if(notifNyala){const r=await navigator.serviceWorker.
   await rpc("kk_push_simpan",{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});notifNyala=true;toast("Notif menyala di HP ini.","ok");render()}
 function vKabarAkun(){const K=S.kabar;if(!K||(!K.aktif&&K.izin==null))return "";
   return `<section class="card pel"><h2>Kabar dari Koi</h2><label class="row sakelar" for="kabar-izin" style="justify-content:flex-start;gap:10px"><input id="kabar-izin" type="checkbox"${K.izin?" checked":""}><span>Boleh kirim kabar lewat WA (maks 2 pesan seminggu)</span></label></section>`}
-function vSahabat(){const H=S.pel&&S.pel.sahabat;if(!H)return "";
+/* satu lampion menyala = satu kunjungan; syarat di atas 10 kembali ke batang supaya lampionnya tidak mengecil */
+const LAMPION_K=`<svg viewBox="0 0 24 32" aria-hidden="true"><path class="tali" d="M12 0v5M12 26v6"/><ellipse class="kertas" cx="12" cy="16" rx="9.500" ry="9.500"/><path class="rusuk" d="M12 6.500v19M7.500 8.500c-3 4.500-3 10.500 0 15M16.500 8.500c3 4.500 3 10.500 0 15"/><path class="tutup" d="M8 4h8v3H8zM8 25h8v2.600H8z"/></svg>`;
+function vSahabat(){const H=S.pel&&S.pel.sahabat;if(!H)return "";const n=Math.min(H.kunjungan,H.syarat);
   return H.ya?`<section class="card pel"><h2>Sahabat Kolam</h2><p class="small muted">${H.kunjungan} kunjungan dalam ${H.hari} hari terakhir. Terima kasih sudah sering mampir.</p></section>`
-    :`<section class="card pel"><h2>Teman Kolam</h2><div class="bar"><i style="width:${Math.min(100,H.kunjungan/H.syarat*100)}%"></i></div>
-      <p class="small muted">${H.kunjungan} dari ${H.syarat} kunjungan dalam ${H.hari} hari terakhir untuk jadi <b>Sahabat Kolam</b>. Satu hari dihitung satu kunjungan.</p></section>`}
+    :`<section class="card pel"><div class="row"><h2>Sahabat Kolam</h2><span class="small muted"><b>${n}</b>/${H.syarat} kunjungan</span></div>${H.syarat<=10?`<div class="lampion-datang" style="--n:${H.syarat}" aria-hidden="true">${Array.from({length:H.syarat},(_,i)=>`<span class="${i<n?"nyala":""}">${LAMPION_K}</span>`).join("")}</div>`:`<div class="bar"><i style="width:${n/H.syarat*100}%"></i></div>`}
+      <p class="small">Mampir <b>${H.syarat-n} kali lagi</b> untuk jadi Sahabat Kolam.</p><p class="small muted">Sehari satu lampion, dalam ${H.hari} hari terakhir.</p></section>`}
 function bindPel(){
   const kabar=async v=>{try{await rpc("kk_kabar_set",{p_izin:v});S.kabar.izin=v;toast(v?"Oke, nanti kami kabari.":"Oke, tidak akan dikabari.","ok");render()}catch(x){toast(errMsg(x))}};
   document.querySelectorAll("[data-kabar]").forEach(b=>b.onclick=e=>G.sibuk(e.currentTarget,()=>kabar(b.dataset.kabar==="1")));
@@ -794,7 +796,7 @@ function bindPeringkat(){document.querySelectorAll(".seg button[data-c]").forEac
 
 /* lokasi & jam dari config situs utama (../config.js), kosong kalau belum diisi */
 function vToko(){const C=((window.KOI_CONFIG||{}).cabang||[]).filter(c=>c.status==="buka");if(!C.length)return "";
-  return `<section class="card info"><h2>Lokasi toko</h2>${C.map(c=>`<div><b>${esc(c.nama)}</b><div class="small muted">${esc(c.alamat)}${c.kota?", "+esc(c.kota):""}${c.jam?`<br>Buka ${esc(c.jam)}`:""}</div>${c.maps&&/^https:\/\//.test(c.maps)?`<a class="small tautan-ketuk" target="_blank" rel="noopener" href="${esc(c.maps)}">Buka di Google Maps</a>`:""}</div>`).join("")}</section>`}
+  return `<section class="card info bergambar"><img src="../assets/adegan/k-lokasi.svg" alt="" width="276" height="224" loading="lazy"><div><h2>Lokasi toko</h2>${C.map(c=>`<div><b>${esc(c.nama)}</b><div class="small muted">${esc(c.alamat)}${c.kota?", "+esc(c.kota):""}${c.jam?`<br>Buka ${esc(c.jam)}`:""}</div>${c.maps&&/^https:\/\//.test(c.maps)?`<a class="small tautan-ketuk" target="_blank" rel="noopener" href="${esc(c.maps)}">Buka di Google Maps</a>`:""}</div>`).join("")}</div></section>`}
 function waLink(t){return "https://wa.me/"+(CFG.waNomor||"6285609299888")+"?text="+encodeURIComponent(t)}
 const akunEmail=()=>!!(S&&S.kontak&&S.kontak.email&&!S.kontak.phone),nomorSah=()=>/^62\d+$/.test(S._phone||""); // kontak gagal dimuat: member email jangan ditulis sebagai nomor
 const kontakTeks=()=>akunEmail()?S.kontak.email:nomorSah()?"0"+S._phone.slice(2):S._phone||"";
@@ -804,7 +806,7 @@ function vAkun(){return header()+vLevel()+`<section class="card"><h2>Akunku</h2>
   <label for="nn">Nama panggilan (tampil di peringkat)<input id="nn" class="txt" style="text-transform:none" maxlength="24" value="${esc(S.name)}"></label>
   <label class="sakelar" style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="show" ${S.show?"checked":""}> Tampilkan namaku di Kolam Kehormatan</label>
   <button type="button" class="btn" id="sv">Simpan perubahan</button></section>`+vSahabat()+vKodePromo()+vKabarAkun()+vNotifHp()+`<div id="ultah-box">${vUltah()}</div>`+`
-  ${akunEmail()?`<section class="card info"><h2>Masuk dari HP lain</h2><p class="small muted">Kamu tidak perlu sandi atau PIN. Buka Kolam Koi, pilih Masuk, isi emailmu, lalu ketik kode yang masuk ke email.</p></section>`:tanpaPin()?`<section class="card"><h2>Buat PIN (opsional)</h2><p class="small muted">Akunmu sekarang hanya tersimpan di HP ini. Buat PIN 6 angka supaya bisa masuk dari HP lain. Jangan beri tahu siapa pun, termasuk kasir.</p>
+  ${akunEmail()?`<section class="card info bergambar"><img src="../assets/adegan/masuk-hp-lain.svg" alt="" width="240" height="150" loading="lazy"><div><h2>Masuk dari HP lain</h2><p class="small muted">Pilih Masuk, isi emailmu, lalu ketik kode dari email itu. Tanpa PIN.</p></div></section>`:tanpaPin()?`<section class="card"><h2>Buat PIN (opsional)</h2><p class="small muted">Supaya akunmu bisa dibuka dari HP lain. Jangan beri tahu siapa pun, termasuk kasir.</p>
   <label for="np">PIN baru (6 angka)<input id="np" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
   <label for="np2">Ulangi PIN baru<input id="np2" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
   <button type="button" class="btn" id="bp-pin">Simpan PIN</button></section>`:`<section class="card"><h2>Ganti PIN</h2>
@@ -813,7 +815,7 @@ function vAkun(){return header()+vLevel()+`<section class="card"><h2>Akunku</h2>
   <label for="np2">Ulangi PIN baru<input id="np2" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
   <button type="button" class="btn" id="cp">Ganti PIN</button></section>`}
   ${akunEmail()||!adaGoogle()?"":S.kontak&&S.kontak.email?`<section class="card info"><h2>Google tersambung</h2><p class="small muted">Masuk dari HP mana pun dengan <b>${esc(S.kontak.email)}</b>. Nomor HP + PIN tetap bisa dipakai.</p></section>`
-    :MG.dalamAplikasi(navigator.userAgent)?"":`<section class="card"><h2>Sambungkan Google</h2><p class="small muted">Supaya lain kali masuk tanpa PIN. Kartu, poin, dan voucher tetap di akun ini. Yang kami terima hanya nama dan email.</p>${MG.tombol("google-sambung","Sambungkan dengan Google")}</section>`}
+    :MG.dalamAplikasi(navigator.userAgent)?"":`<section class="card"><h2>Sambungkan Google</h2><p class="small muted">Masuk tanpa PIN, kartu dan poinmu tetap. Kami hanya menerima nama dan email.</p>${MG.tombol("google-sambung","Sambungkan dengan Google")}</section>`}
   ${akunEmail()?"":`<section class="card info"><h2>Lupa PIN?</h2><p class="small muted">Chat toko dari nomor yang terdaftar, PIN direset pemilik.</p>
   <a class="btn ghost" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink("Halo Toko Teh Tjap Dua Koi! Aku mau reset PIN Kolam Koi untuk nomor 0"+S._phone.slice(2))}">Chat WhatsApp toko</a></section>`}
   ${vToko()}
@@ -821,7 +823,7 @@ function vAkun(){return header()+vLevel()+`<section class="card"><h2>Akunku</h2>
   <details class="lipat"><summary>Apa saja yang disimpan</summary><p class="small muted">${akunEmail()?"Email, nama lengkap, nama panggilan, nomor WhatsApp (kalau diisi)":"Nomor HP, nama panggilan, PIN (terenkripsi, toko pun tidak bisa melihatnya)"}, kartu, poin, voucher, dan nomor nota yang kamu klaim.</p></details>
   <a class="btn ghost" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink("Halo Toko Teh Tjap Dua Koi! Aku mau HAPUS akun Kolam Koi "+kontakTeks()+". Aku paham kartu, poin, dan voucher ikut hilang.")}">Minta hapus akun lewat WhatsApp</a></section>
   <section class="card info"><h2>Aturan</h2><details class="lipat"><summary>Baca 9 aturan</summary><ul class="small syarat">
-  <li>Satu nota hanya bisa dipakai satu kali oleh satu akun.</li><li>Jumlah tarikan mengikuti total belanja di nota.</li><li>Kode hadiah ditunjukkan ke kasir dan berlaku sekali.</li><li>Kartu, poin, dan hadiah tidak bisa diuangkan.</li><li>Kode ajak hanya untuk member baru, dipakai sebelum belanja pertama. Satu nomor HP satu akun.</li><li>Es teh ajak teman berlaku setelah teman belanja minimal ${rp(S.ref.min)}. Pengajak maksimal ${S.ref.max} es teh per bulan.</li><li>Bonus posting: kirim bukti lewat WhatsApp, diterbitkan toko setelah dicek. 1 nota belanja minimal ${rp(S.postMin)} untuk 1 bonus, maksimal 3 hari setelah belanja.</li><li>Voucher hangus setelah dipakai di kasir.</li><li>Toko berhak membatalkan kartu dari nota yang tidak sah.</li></ul></details></section>
+  <li>Satu nota hanya bisa dipakai satu kali oleh satu akun.</li><li>Jumlah tarikan mengikuti total belanja di nota.</li><li>Kode hadiah ditunjukkan ke kasir dan berlaku sekali.</li><li>Kartu, poin, dan hadiah tidak bisa diuangkan.</li><li>Kode ajak hanya untuk member baru, dipakai sebelum belanja pertama. Satu nomor HP satu akun.</li><li>Hadiah ajak teman keluar setelah teman belanja minimal ${rp(S.ref.min)}: teman dapat es teh, pengajak dapat Struk Kenangan (maksimal ${S.ref.max} per bulan).</li><li>Bonus posting: kirim bukti lewat WhatsApp, diterbitkan toko setelah dicek. 1 nota belanja minimal ${rp(S.postMin)} untuk 1 bonus, maksimal 3 hari setelah belanja.</li><li>Voucher hangus setelah dipakai di kasir.</li><li>Toko berhak membatalkan kartu dari nota yang tidak sah.</li></ul></details></section>
   <button type="button" class="btn ghost" id="out">Keluar dari akun</button>`}
 function bindUltah(){const nt=$("ul-nanti");if(nt)nt.onclick=()=>{try{localStorage.setItem(KULT(),"1")}catch(e){}toast("Bisa diisi kapan saja di tab Akun.");render()};const us=$("uls");if(us)us.onclick=async()=>{const v=isiUltah("ul");if(!v.t||!v.b){G.goyang(us.closest(".card"));return toast("Pilih tanggal dan bulan ulang tahunmu.")}
     if(v.y!==null&&!/^\d{4}$/.test(String(v.y)))return toast("Tahun 4 angka, atau kosongkan.");us.disabled=true;
