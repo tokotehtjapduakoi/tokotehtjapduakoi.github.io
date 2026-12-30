@@ -111,7 +111,7 @@ function bindMfa(){const k=$("mfa-kode");
 
 /* Penjelasan ringkas: gambar + satu kalimat, sisanya di balik "?". Lampu = sakelar dengan lampion yang menyala bersama centangnya. */
 const tanya=(k,isi,gbr)=>`<details class="tanya${gbr?" jelas":""}"><summary>${gbr?`<img src="../../assets/adegan/${gbr}.svg" alt="" width="150" height="88">`:""}<span>${k}</span><i aria-hidden="true">?</i></summary><div>${isi}</div></details>`;
-const lampu=(id,n,ket,on)=>`<label class="lampu" for="${id}">${window.SakelarAdmin?SakelarAdmin.LAMPION:""}<span><b>${n}</b><small>${ket}</small></span><input id="${id}" type="checkbox"${on?" checked":""}></label>`;
+const lampu=(id,n,ket,on,atr="")=>`<label class="lampu" for="${id}">${window.SakelarAdmin?SakelarAdmin.LAMPION:""}<span><b>${n}</b>${ket?`<small>${ket}</small>`:""}</span><input id="${id}" type="checkbox" ${atr}${on?" checked":""}></label>`;
 
 /* ---------- Nota ---------- */
 let recent=null,legacyOn=null;
@@ -192,8 +192,8 @@ function bindQris(){const putus=async(id,ok)=>{if(busy)return;let note="";
 /* ---------- Laporan voucher (pemilik) ---------- */
 /* ---------- Pelanggan (kolam/pelanggan.sql): sakelar, corong, kritik, biaya promo. Pemilik + login 2 langkah. ---------- */
 let pelAtur=null,pelCorong=null,pelKritik=null,pelBiaya=null,kabarR=null,kabarK="lama",kabarL=null,promoD=null,promoEdit=null,hadiahD=null,hadiahEdit=null,antreD=null,notaD=null;
-const SAKELAR=[["tahu_dari_aktif","Tanya \"Tahu Koi dari mana?\" sesudah daftar"],["kritik_aktif","Kritik & saran sesudah klaim nota"],
-  ["ulasan_aktif","Ajakan ulasan Google di kunjungan kedua (tanpa hadiah)"],["sahabat_aktif","Tingkat Sahabat Kolam"],["misi_aktif","Misi mingguan"]];
+const SAKELAR=[["tahu_dari_aktif","Tanya asal member","Sesudah daftar: tahu Koi dari mana?"],["kritik_aktif","Kritik dan saran","Muncul sesudah klaim nota."],
+  ["ulasan_aktif","Ajakan ulasan Google","Mulai kunjungan kedua, sekali per orang, tanpa hadiah."],["sahabat_aktif","Sahabat Kolam","Tingkat untuk yang sering mampir."],["misi_aktif","Misi mingguan","Tarikan bonus kalau datang lagi."]];
 const ANGKA=[["sahabat_kunjungan","Kunjungan untuk jadi Sahabat"],["sahabat_hari","Dihitung dalam (hari)"],["sahabat_tenggang","Masa tenggang (hari)"],
   ["sahabat_tarikan","Hadiah naik Sahabat (tarikan, 0 = tanpa)"],["misi_dua_kali_tarikan","Misi datang 2x (tarikan)"],["misi_menu_baru_tarikan","Misi menu baru (tarikan)"]];
 const TAHU_N={karavan:"Lewat karavan",teman:"Teman",ig:"Instagram",tiktok:"TikTok",maps:"Google Maps",lain:"Lainnya",lewati:"Dilewati",belum:"Belum menjawab",tanpa_qr:"Tanpa QR"};
@@ -209,15 +209,15 @@ async function vPelanggan(){if(!ownerMfa())return head()+terkunci("Pelanggan","b
   try{kabarR=kabarR||await rpc("kk_kabar_ringkas");kabarL=kabarL||await rpc("kk_kabar_kelompok",{p_kelompok:kabarK})}catch(e){kabarR=null;kabarL=null}
   const P=pelAtur.program||{},W=pelCorong.minggu||[],mx=Math.max(1,...W.map(w=>w.nota));
   const daftarAsal=(o)=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="row"><span>${esc(TAHU_N[k]||k)}</span><b>${n}</b></div>`).join("")||`<p class="small muted">Belum ada member baru 30 hari ini.</p>`;
-  return head()+`<section class="card"><h2>Sakelar pelanggan</h2><p class="small muted">Semua mati sampai dinyalakan di sini. Berlaku langsung di HP member.</p>
-  ${SAKELAR.map(([k,n])=>`<label class="row" for="pl-${k}" style="justify-content:flex-start;gap:10px"><input id="pl-${k}" type="checkbox" data-pl-sakelar="${k}"${P[k]?" checked":""}><span>${esc(n)}</span></label>`).join("")}
-  <div class="grid2">${ANGKA.map(([k,n])=>`<label for="pl-${k}">${esc(n)}<input id="pl-${k}" class="txt" inputmode="numeric" data-pl-angka="${k}" value="${esc(P[k]??"")}"></label>`).join("")}</div>
-  <button type="button" class="btn" id="pl-simpan">Simpan angka</button>
+  return head()+`<section class="card"><h2>Sakelar pelanggan</h2>
+  ${SAKELAR.map(([k,n,s])=>lampu("pl-"+k,n,s,P[k],`data-pl-sakelar="${k}"`)).join("")}
+  <details class="lipat"><summary>Atur angka Sahabat dan misi</summary><div style="display:grid;gap:12px;margin-top:10px"><div class="grid2">${ANGKA.map(([k,n])=>`<label for="pl-${k}">${esc(n)}<input id="pl-${k}" class="txt" inputmode="numeric" data-pl-angka="${k}" value="${esc(P[k]??"")}"></label>`).join("")}</div>
+  <button type="button" class="btn" id="pl-simpan">Simpan angka</button></div></details>
   <label for="pl-url">Link ulasan Google Maps<input id="pl-url" class="txt" style="text-transform:none" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://g.page/r/.../review" value="${esc(pelAtur.ulasan_url||"")}"></label>
-  <p class="small muted" style="margin:0">Ambil dari Google Business Profile &gt; "Minta ulasan". Ajakan muncul sekali per member mulai kunjungan kedua. Tanpa link, ajakan tidak tampil.</p>
+  ${tanya("Tanpa link ini, ajakan ulasan tidak tampil.","Ambil dari Google Business Profile, tombol \"Minta ulasan\", lalu tempel di sini.")}
   <button type="button" class="btn ghost" id="pl-url-simpan">Simpan link ulasan</button></section>
   ${vAntreOnline()}${vNotaIsi()}
-  <section class="card"><h2>Corong mingguan</h2><p class="small muted">Nota diklaim → member baru → datang lagi dalam 14 hari → kartu cap selesai. Minggu mulai Senin.</p>
+  <section class="card"><h2>Corong mingguan</h2>${tanya("Berapa orang yang klaim, daftar, lalu balik lagi.","Nota = nota diklaim. Daftar = member baru. Balik = datang lagi dalam 14 hari. Kartu = kartu cap selesai. Minggu mulai Senin.","pelanggan-corong")}
   <table class="tiers"><thead><tr><th scope="col">Minggu</th><th scope="col">Nota</th><th scope="col">Daftar</th><th scope="col">Balik ≤14 hr</th><th scope="col">Kartu</th></tr></thead><tbody>
   ${W.map(w=>`<tr><td><b>${esc(tglId(w.senin))}</b><span class="batang" style="--p:${Math.round(w.nota/mx*100)}%" aria-hidden="true"></span></td><td>${w.nota}</td><td>${w.daftar}</td><td>${w.balik}</td><td>${w.kartu}</td></tr>`).join("")}</tbody></table>
   <div class="grid2"><div><h3>QR asal daftar (30 hari)</h3>${daftarAsal(pelCorong.daftar_dari)}</div><div><h3>Tahu dari mana (30 hari)</h3>${daftarAsal(pelCorong.tahu_dari)}</div></div></section>
@@ -234,8 +234,9 @@ function ringkasPromo(p){return [p.hari&&p.hari.length?p.hari.map(h=>HARI_A[h-1]
 function vMesinPromo(){const D=promoD;if(!D)return `<section class="card"><h2>Mesin promo</h2><p class="small muted">Jalankan kolam/promo.sql di Supabase untuk membuka bagian ini.</p></section>`;
   const e=promoEdit||{},v=k=>esc(e[k]??"");
   return `<section class="card"><h2>Mesin promo</h2>
-  <label class="row" for="promo-mesin" style="justify-content:flex-start;gap:10px"><input id="promo-mesin" type="checkbox"${D.mesin?" checked":""}><span>Mesin promo menyala (tiap promo tetap punya sakelar sendiri)</span></label>
-  <p class="small muted">Promo terpasang otomatis di Kasir setelah chat Kasir menyambungkannya. Berhenti sendiri kalau kuota bulan habis atau biaya promo bulan ini (${rp(D.biaya_bulan)}) sudah mencapai anggaran (${D.anggaran?rp(D.anggaran):"belum diisi"}).</p>
+  ${lampu("promo-mesin","Mesin promo","Tiap promo tetap punya sakelar sendiri.",D.mesin)}
+  ${tanya("Berhenti sendiri kalau kuota atau anggaran habis.","Promo yang menyala terpasang otomatis di Kasir.")}
+  <div class="row"><span class="small muted">Biaya promo bulan ini</span><b>${rp(D.biaya_bulan)} dari ${D.anggaran?rp(D.anggaran):"anggaran belum diisi"}</b></div>
   ${(D.promo||[]).map(p=>`<div class="row kabar-baris"><span><b>${esc(p.nama)}</b> · ${esc(JENIS_P[p.hadiah_jenis])} ${p.hadiah_jenis==="produk"?esc(p.hadiah_produk):p.hadiah_nilai}<br><span class="small muted">${esc(ringkasPromo(p))} · terpakai ${p.terpakai}/${p.kuota_bulan} bulan ini${p.biaya_per_pakai?` · biaya ${rp(p.biaya_per_pakai)}/pakai`:""}</span></span>
     <span class="row" style="gap:6px"><label class="row" style="gap:6px"><input type="checkbox" data-promo-aktif="${p.id}"${p.aktif?" checked":""}><span class="small">Nyala</span></label><button type="button" class="btn sm ghost" data-promo-ubah="${p.id}">Ubah</button></span></div>`).join("")||`<p class="small muted">Belum ada promo.</p>`}
   <details${promoEdit?" open":""}><summary class="btn ghost" style="display:grid;place-items:center">${e.id?"Ubah promo":"Tambah promo"}</summary>
@@ -277,7 +278,7 @@ function vHadiahAtur(){const D=hadiahD;if(!D)return "";const e=hadiahEdit;
   <label for="hd-poin">Harga dalam poin<input id="hd-poin" class="txt" inputmode="numeric" value="${esc(e&&e.points||"")}"></label>
   <div class="row" style="gap:8px"><button type="button" class="btn" id="hd-simpan">${e&&e.points?"Simpan perubahan":"Tambah hadiah"}</button>${e&&e.points?`<button type="button" class="btn ghost" id="hd-batal">Batal ubah</button>`:""}</div></div>`;
   return `<section class="card"><h2>Hadiah tukar poin</h2>
-  <p class="small muted">Daftar ini yang tampil di tab Tukar Kolam Koi. Voucher yang sudah ditukar tidak ikut berubah. Tiap hadiah = biaya promo: hitung HPP dan kuotanya dulu.</p>
+  ${tanya("Tiap hadiah itu biaya. Hitung HPP dan kuotanya dulu.","Daftar ini tampil di tab Tukar Kolam Koi. Voucher yang sudah ditukar tidak ikut berubah.","pelanggan-tukar")}
   <div class="list">${D.map(r=>`<div class="row kabar-baris"><span><b>${esc(r.name)}</b> · ${r.points} poin<br><span class="small muted">${esc(r.detail)}</span></span>
     <span class="row" style="gap:6px"><button type="button" class="btn sm ghost" data-hd-ubah="${r.points}">Ubah</button><button type="button" class="btn sm ghost" data-hd-hapus="${r.points}" aria-label="Hapus hadiah ${esc(r.name)}">Hapus</button></span></div>`).join("")||`<p class="small muted">Belum ada hadiah.</p>`}</div>
   <details${e?" open":""}><summary class="btn ghost" style="display:grid;place-items:center">${e&&e.points?"Ubah hadiah":"Tambah hadiah"}</summary>${form}</details></section>`}
@@ -298,15 +299,15 @@ const KABAR_PESAN={lama:n=>`Halo ${n}, sudah lama nggak mampir ke karavan Tjap D
 const KABAR_KAKI="\n\nBalas STOP kalau tidak mau dikabari lagi.";
 function vKabar(){const R=kabarR;if(!R)return `<section class="card"><h2>Kirim kabar</h2><p class="small muted">Jalankan kolam/kabar.sql di Supabase untuk membuka bagian ini.</p></section>`;
   return `<section class="card"><h2>Kirim kabar lewat WA</h2>
-  <label class="row" for="kabar-aktif" style="justify-content:flex-start;gap:10px"><input id="kabar-aktif" type="checkbox"${R.aktif?" checked":""}><span>Tanya izin kabar ke member (sesudah klaim pertama)</span></label>
-  <p class="small muted">Setuju ${R.setuju} · menolak ${R.menolak} · belum ditanya ${R.belum}. Hanya member yang setuju yang muncul di bawah, maks 2 kabar per 7 hari.</p>
+  ${lampu("kabar-aktif","Tanya izin kabar","Muncul sesudah klaim nota pertama.",R.aktif)}
+  <div class="stats"><div class="stat"><b>${R.setuju}</b><span>setuju</span></div><div class="stat"><b>${R.menolak}</b><span>menolak</span></div><div class="stat"><b>${R.belum}</b><span>belum ditanya</span></div></div>
+  ${tanya("Hanya yang setuju, paling banyak 2 kabar per 7 hari.","Pesannya sudah terisi di WA dan boleh diubah sebelum dikirim. Kalau member membalas STOP, tekan \"Balas STOP\" supaya tidak muncul lagi.","pelanggan-kabar")}
   <div class="seg" role="group" aria-label="Kelompok">${Object.entries(KABAR_K).map(([k,n])=>`<button type="button" data-kabar-k="${k}" aria-pressed="${k===kabarK}">${esc(n)} (${(R.kelompok||{})[k]||0})</button>`).join("")}</div>
   ${(kabarL||[]).length?(kabarL||[]).map(x=>{const t=encodeURIComponent(KABAR_PESAN[kabarK](x.nama,x.sisa)+KABAR_KAKI);
     return `<div class="row kabar-baris"><span><b>${esc(x.nama)}</b> <span class="small muted">${esc(hp(x.phone))}</span></span><span class="row" style="gap:6px">
       <a class="btn sm" href="https://wa.me/${esc(x.phone)}?text=${t}" target="_blank" rel="noopener noreferrer" data-kabar-kirim="${esc(x.id)}">Kirim WA</a>
       <button type="button" class="btn sm ghost" data-kabar-stop="${esc(x.id)}">Balas STOP</button></span></div>`}).join("")
-    :`<p class="small muted">Tidak ada member di kelompok ini yang bisa dikabari sekarang.</p>`}
-  <p class="small muted">Pesan sudah terisi di WA; boleh diubah sebelum dikirim. Kalau member membalas STOP, tekan "Balas STOP" supaya tidak muncul lagi.</p></section>`}
+    :`<p class="small muted">Belum ada yang bisa dikabari di kelompok ini.</p>`}</section>`}
 function bindKabar(){const ulang=async()=>{kabarR=null;kabarL=null;await render()};
   const a=$("kabar-aktif");if(a)a.onchange=async()=>{try{await rpc("kk_kabar_aktif_set",{p_value:a.checked?1:0});toast(a.checked?"Dinyalakan.":"Dimatikan.");kabarR=null}catch(e){a.checked=!a.checked;toast(errMsg(e))}};
   document.querySelectorAll("[data-kabar-k]").forEach(b=>b.onclick=()=>{kabarK=b.dataset.kabarK;kabarL=null;render()});
@@ -314,7 +315,7 @@ function bindKabar(){const ulang=async()=>{kabarR=null;kabarL=null;await render(
   document.querySelectorAll("[data-kabar-stop]").forEach(b=>b.onclick=e=>G.sibuk(e.currentTarget,async()=>{if(!confirm("Cabut izin kabar member ini?"))return;try{await rpc("kk_kabar_cabut",{p_member:b.dataset.kabarStop});toast("Izin dicabut.");await ulang()}catch(x){toast(errMsg(x))}}))}
 function vBiayaPromo(){const B=pelBiaya;if(!B)return `<section class="card"><h2>Biaya promo bulan ini</h2><p class="small muted">Belum termuat.</p></section>`;
   const pc=B.persen==null?null:Number(B.persen);
-  return `<section class="card"><h2>Biaya promo bulan ini</h2><p class="small muted">Voucher yang dipakai bulan ini × biaya per voucher (isi biayanya sendiri). Hanya terlihat pemilik.</p>
+  return `<section class="card"><h2>Biaya promo bulan ini</h2>${tanya("Voucher terpakai dikali biaya yang kamu isi.","Hanya kamu yang melihat angka di kartu ini.")}
   <div class="stats"><div class="stat"><b>${rp(B.total)}</b><span>terpakai</span></div><div class="stat"><b>${B.anggaran?rp(B.anggaran):"-"}</b><span>anggaran</span></div><div class="stat"><b>${pc==null?"-":pc+"%"}</b><span>dari anggaran</span></div></div>
   ${pc!=null&&pc>=80?`<p class="err small" role="alert">${pc>=100?"Anggaran bulan ini sudah habis.":"Sudah lewat 80% anggaran."} Pertimbangkan mematikan sebagian promo.</p>`:""}
   <table class="tiers"><thead><tr><th scope="col">Hadiah</th><th scope="col">Dipakai</th><th scope="col">Biaya/voucher (Rp)</th></tr></thead><tbody>
@@ -327,13 +328,13 @@ const NOTA_ISI=[["nota_antrean_aktif","Nomor antrean dan ajakan","Sakelar induk.
   ["nota_ulasan_aktif","Ulasan Google","Sesudah kartu ditarik, sekali per orang. Butuh link ulasan."],["nota_story_aktif","Kartu Story","Syarat dan hadiah ikut Bonus posting."],
   ["nota_lagi_aktif","Pesan ini lagi","Tampil di hari lain."],["nota_ramai_aktif","Pesan untuk ramai-ramai","Tampil di hari lain, menuju WA toko."],["nota_salah_aktif","Pesanan salah? Chat kami","Tidak ikut sakelar induk."]];
 function vNotaIsi(){if(!owner()||!notaD||!("nota_antrean_aktif" in notaD))return "";
-  return `<section class="card" id="nota-isi"><h2>Isi nota</h2><p class="small muted">Yang dilihat pembeli saat membuka notanya. Ketuk untuk menyalakan, langsung berlaku.</p>
-  ${NOTA_ISI.map(([k,n,t])=>`<label class="row" for="ni-${k}" style="justify-content:flex-start;gap:10px"><input id="ni-${k}" type="checkbox" data-nota-isi="${k}"${notaD[k]?" checked":""}><span>${esc(n)}<br><small class="muted">${esc(t)}</small></span></label>`).join("")}
+  return `<section class="card" id="nota-isi"><h2>Isi nota</h2><p class="small muted">Yang dilihat pembeli saat membuka notanya.</p>
+  ${NOTA_ISI.map(([k,n,s])=>lampu("ni-"+k,esc(n),esc(s),notaD[k],`data-nota-isi="${k}"`)).join("")}
   <p class="small" id="ni-link"${notaD.nota_ulasan_aktif&&!pelAtur.ulasan_url?"":" hidden"}>Link ulasan masih kosong. Isi di kotak paling atas, baru ajakannya tampil.</p></section>`}
 function vAntreOnline(){if(!owner()||!antreD||!("antrean_online" in antreD))return "";
-  return `<section class="card" id="antre-online"><h2>Antrean pesanan online</h2><p class="small muted">Pemesan lewat koi.dkandco.id/menu melihat nomor antrean, jumlah pesanan di depannya, lalu "Siap diambil". Mengikuti tombol SIAP dan DIAMBIL di Kasir. Nyalakan kalau kru sudah rutin memakai tombol itu.</p>
+  return `<section class="card" id="antre-online"><h2>Antrean pesanan online</h2>${tanya("Nyalakan kalau kru rutin menekan SIAP dan DIAMBIL.","Pemesan lewat koi.dkandco.id/menu melihat nomor antrean, jumlah pesanan di depannya, lalu \"Siap diambil\", mengikuti dua tombol itu di Kasir.","pelanggan-antre")}
   <label class="row" for="ao-aktif" style="justify-content:flex-start;gap:10px"><input id="ao-aktif" type="checkbox"${antreD.antrean_online?" checked":""}><span>Tampilkan status antrean ke pemesan online</span></label>
-  <label for="ao-menit">Pesanan dianggap lupa ditandai sesudah (menit)<input id="ao-menit" class="txt" inputmode="numeric" value="${esc(antreD.antrean_online_menit)}"></label>
+  <label for="ao-menit">Dianggap lupa ditandai sesudah (menit)<input id="ao-menit" class="txt" inputmode="numeric" value="${esc(antreD.antrean_online_menit)}"></label>
   <button type="button" class="btn" id="ao-simpan">Simpan antrean</button></section>`}
 function bindPelanggan(){{const s=$("ao-simpan");if(s)s.onclick=e=>G.sibuk(e.currentTarget,async()=>{const m=$("ao-menit").value.trim();
     if(!/^\d+$/.test(m)||+m<5||+m>120){$("ao-menit").focus();return toast("Isi 5 sampai 120 menit.")}
