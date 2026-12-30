@@ -83,7 +83,7 @@ KAMERA = """window.BarcodeDetector=class{static async getSupportedFormats(){retu
 const kv=document.createElement('canvas');kv.width=640;kv.height=480;const kx=kv.getContext('2d');kx.fillStyle='#543';kx.fillRect(0,0,640,480);window.__henti=0;
 Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{if(window.__tolak)throw new DOMException('x','NotAllowedError');const s=kv.captureStream(5);s.getTracks().forEach(t=>{const h=t.stop.bind(t);t.stop=()=>{window.__henti++;h()}});return s}}});"""
 with sync_playwright() as p:
-    b = p.chromium.launch(channel="msedge") if sys.platform == "win32" else p.chromium.launch()
+    b = p.chromium.launch(channel="msedge")
     if "1" in BAG:
         # sakelar mati atau belum dipasang = layar persis seperti sekarang
         for sak in ("window.__sak={sebut:false,scan:false};", "window.__sak='takada';"):

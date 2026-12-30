@@ -15,7 +15,7 @@ KODE = "ABCDE23456"; TOKEN = "KOI:" + "9f3a71c2d85e4b06" * 2
 SISIP = "window.__L=[];window.__J={};(()=>{const c=window.supabase.createClient;window.supabase.createClient=(...a)=>{const k=c(...a),r=k.rpc;k.rpc=async(n,p)=>{window.__L.push([n,p]);if(n in window.__J){const v=window.__J[n];return v&&v.galat?{data:null,error:{message:v.galat}}:{data:v,error:null}}return r(n,p)};return k}})();"
 try:
     with sync_playwright() as p:
-        b = p.chromium.launch(channel="msedge") if sys.platform == "win32" else p.chromium.launch()
+        b = p.chromium.launch(channel="msedge")
         def buka(menunggu, lebar=390, tinggi=844):
             d = ns["data"](nickname="Rina"); d["kk_nota_menunggu"] = menunggu; d["kk_kartu_buat"] = {"token": TOKEN, "kode": "7KQ4MD", "detik": 120}
             c = b.new_context(viewport={"width": lebar, "height": tinggi}, device_scale_factor=2, has_touch=True, reduced_motion="reduce"); c.route("**/*", lambda r: r.continue_() if "127.0.0.1" in r.request.url else r.abort()); c.add_init_script(ns["JS"] % json.dumps(d) + ";" + SISIP)
