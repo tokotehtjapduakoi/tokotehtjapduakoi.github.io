@@ -75,7 +75,7 @@ test("nota pembatalan: pas lebar kertas, jumlah dan waktu ada, tanpa ajakan", ()
     const t = C.teks(b, mm), isi = t.join(" ").replace(/\s+/g, " ");
     assert.deepEqual(t.filter((s) => s.length > C.KOLOM[mm]), []);
     for (const x of ["BATAL", "K261204-007", "Uang kembali tunai", "Rp40.000", "Diserahkan", "14:20", "salah input"]) assert.ok(isi.includes(x), `${mm}: ${x}`);
-    assert.doesNotMatch(isi, /QR|kartu|Terima kasih|Ocha|@|LUNAS/i);
+    assert.doesNotMatch(isi, /\[QR\]|Scan|kartu|Terima kasih|Ocha|@|LUNAS/i);
     assert.match(C.teks({ ...b, batal: { jumlah: 40000, selesai: null, teks: "" } }, mm).join(" "), /Maaf ya, nota ini/);
   }
 });
