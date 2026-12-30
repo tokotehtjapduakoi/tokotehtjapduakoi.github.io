@@ -855,6 +855,14 @@ function vAbsen(){const d=AB.data;
   <p class="small muted">Jam kerja bulan ini ${esc(d.hours_month)} jam</p>
   ${(d.schedule||[]).length?`<div class="small">Jadwal: ${d.schedule.map(s=>`${hari[new Date(s.day+"T00:00:00").getDay()]} ${esc(s.day.slice(8))} ${s.off?"<b>libur</b>":`${esc(s.start)}-${esc(s.end)}`}`).join(" · ")}</div>`:""}
   ${vLiburSaya(d)}${vKoreksi()}</section>`}
+/* Layar sesudah tutup toko atau serah laci: yang masih tercatat masuk absen pulang di sini, tanpa membuka toko lagi. */
+function vPulang(){const d=AB.data,q=vAntreAbsen();if(!d&&!AB.muat&&!AB.gagal&&daring())setTimeout(muatAbsen,0);
+  if(jenisAbsen()!=="pulang"){const l=d&&d.last;
+    return l&&l.kind==="pulang"&&Date.now()-new Date(l.at)<12*36e5?`<section class="card" id="absen"><p role="status"><b>Sudah absen pulang ${esc(jamPulang(l.at))}.</b> Hati-hati di jalan!</p></section>`:q&&`<section class="card" id="absen">${q}</section>`}
+  return `<section class="card" id="absen"><h2>Absen pulang dulu</h2>${AB.pesan?`<p class="err" role="alert">${esc(AB.pesan)}</p>`:""}
+    <button type="button" class="btn" id="absen-btn"${AB.sibuk?" disabled":""}>${AB.sibuk?"Menyimpan...":"Absen pulang (selfie)"}</button>${q}</section>`}
+const jamPulang=t=>new Date(t).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
+const bolehKeluar=()=>jenisAbsen()==="pulang"?"":" Kamu bisa keluar.";
 /* ---------- Ajukan libur (kru): hari biasa H-3, Sabtu/Minggu & hari khusus H-7 (angka dari setelan pemilik).
    Terlambat atau bentrok tetap terkirim dengan tanda; sakit/darurat boleh mendadak dengan foto atau keterangan. ---------- */
 const LB0=()=>({buka:false,hari:"",jenis:"libur",alasan:"",foto:null,fotoUrl:null,sibuk:false,pesan:""});
@@ -938,6 +946,7 @@ function bindAbsen(){bindLibur();bindKoreksi();
   try{const c=await lokasi(),path=`${S.user.id}/absen-${acak()}.jpg`;
     const {error}=await S.sb.storage.from("bukti").upload(path,foto,{contentType:"image/jpeg",upsert:false});if(error)throw error;
     await rpc("pos_attend",{p_kind:kind,p_photo_path:path,p_lat:c?Math.round(c.latitude*1e5)/1e5:null,p_lng:c?Math.round(c.longitude*1e5)/1e5:null,p_device:S.device});
+    try{localStorage.setItem("kasir.absenAkhir."+S.user.id,kind)}catch(e){}
     toast(kind==="masuk"?"Absen masuk tercatat.":"Absen pulang tercatat.");AB.data=null}
   catch(e){if(aturanKu().absen_offline&&putusJaringan(e)){try{await simpanAbsenHP(kind,foto)}catch(x){AB.pesan=errMsg(x)}}else AB.pesan=errMsg(e)}AB.sibuk=false;render()}}
 /* ---------- Hitung stok mendadak (diminta pemilik): hitung buta + foto rak sebelum batas waktu ---------- */
@@ -1108,12 +1117,11 @@ function vTanpaShift(){const w=S.me.handover_waiting;
     return `<section class="card"><h2>Laci diterima</h2>
     <p role="status">Hitunganmu ${rp(B.hasil.n)} terkirim ke pemilik.</p>
     <button type="button" class="btn" id="mulai-jual">Mulai jual</button></section>`}
-  if(S.tutup&&S.tutup.setoran)return vSerahUang(S.tutup.setoran);
-  if(S.tutup)return `<section class="card"><h2>${S.tutup.handover?"Laci diserahkan":"Toko ditutup"}</h2>
-    <p class="muted">${S.tutup.handover?"Menunggu kasir berikutnya menerima laci. Kamu bisa keluar.":"Shift sudah ditutup. Terima kasih!"}</p>
-    ${S.tutup.handover?"":`<button type="button" class="btn" id="buka-lagi">Buka toko lagi</button>`}</section>`;
+  if(S.tutup&&S.tutup.setoran)return vSerahUang(S.tutup.setoran)+vPulang()+BUKA_LAGI;
+  if(S.tutup)return `<section class="card lk">${gambarLangkah(S.tutup.handover?"ganti":"tutup")}<h2>${S.tutup.handover?"Laci diserahkan":"Toko ditutup"}</h2>
+    <p class="lk-cara">${S.tutup.handover?"Menunggu kasir berikutnya menerima laci."+bolehKeluar():"Shift sudah ditutup. Terima kasih!"}</p></section>`+vPulang()+(S.tutup.handover?"":BUKA_LAGI);
   const pesan=`<p class="err" id="pesan" role="alert">${esc(B.pesan)}</p>`;
-  if(w&&w.is_mine&&!w.forced)return `<section class="card"><h2>Laci sudah diserahkan</h2><p class="muted">Menunggu kasir berikutnya menerima laci. Kamu bisa keluar.</p></section>`;
+  if(w&&w.is_mine&&!w.forced)return `<section class="card"><h2>Laci sudah diserahkan</h2><p class="muted">Menunggu kasir berikutnya menerima laci.${bolehKeluar()}</p></section>`+vPulang();
   if(w)return `<section class="card"><h2>${w.forced?`Laci ditutup paksa oleh pemilik`:`Terima laci dari ${esc(w.cashier_name||"kasir sebelumnya")}`}</h2>
     <p class="muted">${w.forced?`Shift ${esc(w.cashier_name||"kasir")} ditutup pemilik sebelum laci dihitung. `:""}Hitung uang di laci sekarang, lalu ketik jumlahnya.</p>
     <label for="hitung">Uang di laci (Rp)<input id="hitung" inputmode="numeric" autocomplete="off" value="${esc(B.hitung)}"></label>${vPecahan()}${pesan}
@@ -1127,8 +1135,9 @@ function vTanpaShift(){const w=S.me.handover_waiting;
 const vSerahUang=u=>`<section class="card lk" id="serah-uang">${gambarLangkah("ganti")}
   <h2>${u.serah?"Serahkan uangnya ke pemilik":"Toko ditutup"}</h2>
   <div class="total"><span>Tinggalkan di laci</span><b>${rp(u.tinggal)}</b></div>
-  ${u.serah?`<div class="total"><span>Kasih ke pemilik</span><b>${rp(u.serah)}</b></div>`:`<p class="lk-cara">Semua uang tetap di laci.</p>`}
-  <button type="button" class="btn ghost" id="buka-lagi">Buka toko lagi</button></section>`;
+  ${u.serah?`<div class="total"><span>Kasih ke pemilik</span><b>${rp(u.serah)}</b></div>`:`<p class="lk-cara">Semua uang tetap di laci.</p>`}</section>`;
+// Paling bawah dan tidak mencolok: kru yang mau pulang tidak salah membuka toko lagi.
+const BUKA_LAGI=`<button type="button" class="btn ghost" id="buka-lagi">Buka toko lagi</button>`;
 // Aplikasi dibuka ulang sesudah tutup toko: jumlah serahnya muncul lagi. Sekali per akun.
 let setoranCek=null;
 async function pulihSetoran(){if(setoranCek===S.user.id||S.tutup||!daring())return;setoranCek=S.user.id;
