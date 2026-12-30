@@ -218,7 +218,7 @@ async function vPelanggan(){if(!ownerMfa())return head()+terkunci("Pelanggan","b
   <button type="button" class="btn ghost" id="pl-url-simpan">Simpan link ulasan</button></section>
   ${vAntreOnline()}${vNotaIsi()}
   <section class="card"><h2>Corong mingguan</h2>${tanya("Berapa orang yang klaim, daftar, lalu balik lagi.","Nota = nota diklaim. Daftar = member baru. Balik = datang lagi dalam 14 hari. Kartu = kartu cap selesai. Minggu mulai Senin.","pelanggan-corong")}
-  <table class="tiers"><thead><tr><th scope="col">Minggu</th><th scope="col">Nota</th><th scope="col">Daftar</th><th scope="col">Balik ≤14 hr</th><th scope="col">Kartu</th></tr></thead><tbody>
+  <table class="tiers sumber"><thead><tr><th scope="col">Minggu</th><th scope="col">Nota</th><th scope="col">Daftar</th><th scope="col">Balik</th><th scope="col">Kartu</th></tr></thead><tbody>
   ${W.map(w=>`<tr><td><b>${esc(tglId(w.senin))}</b><span class="batang" style="--p:${Math.round(w.nota/mx*100)}%" aria-hidden="true"></span></td><td>${w.nota}</td><td>${w.daftar}</td><td>${w.balik}</td><td>${w.kartu}</td></tr>`).join("")}</tbody></table>
   <div class="grid2"><div><h3>QR asal daftar (30 hari)</h3>${daftarAsal(pelCorong.daftar_dari)}</div><div><h3>Tahu dari mana (30 hari)</h3>${daftarAsal(pelCorong.tahu_dari)}</div></div></section>
   <section class="card"><div class="row"><h2>Kritik & saran</h2><span class="small muted">${pelKritik.length} belum selesai</span></div>
@@ -302,7 +302,7 @@ function vKabar(){const R=kabarR;if(!R)return `<section class="card"><h2>Kirim k
   ${lampu("kabar-aktif","Tanya izin kabar","Muncul sesudah klaim nota pertama.",R.aktif)}
   <div class="stats"><div class="stat"><b>${R.setuju}</b><span>setuju</span></div><div class="stat"><b>${R.menolak}</b><span>menolak</span></div><div class="stat"><b>${R.belum}</b><span>belum ditanya</span></div></div>
   ${tanya("Hanya yang setuju, paling banyak 2 kabar per 7 hari.","Pesannya sudah terisi di WA dan boleh diubah sebelum dikirim. Kalau member membalas STOP, tekan \"Balas STOP\" supaya tidak muncul lagi.","pelanggan-kabar")}
-  <div class="seg" role="group" aria-label="Kelompok">${Object.entries(KABAR_K).map(([k,n])=>`<button type="button" data-kabar-k="${k}" aria-pressed="${k===kabarK}">${esc(n)} (${(R.kelompok||{})[k]||0})</button>`).join("")}</div>
+  <div class="seg kelompok" role="group" aria-label="Kelompok">${Object.entries(KABAR_K).map(([k,n])=>`<button type="button" data-kabar-k="${k}" aria-pressed="${k===kabarK}">${esc(n)} (${(R.kelompok||{})[k]||0})</button>`).join("")}</div>
   ${(kabarL||[]).length?(kabarL||[]).map(x=>{const t=encodeURIComponent(KABAR_PESAN[kabarK](x.nama,x.sisa)+KABAR_KAKI);
     return `<div class="row kabar-baris"><span><b>${esc(x.nama)}</b> <span class="small muted">${esc(hp(x.phone))}</span></span><span class="row" style="gap:6px">
       <a class="btn sm" href="https://wa.me/${esc(x.phone)}?text=${t}" target="_blank" rel="noopener noreferrer" data-kabar-kirim="${esc(x.id)}">Kirim WA</a>
@@ -316,9 +316,9 @@ function bindKabar(){const ulang=async()=>{kabarR=null;kabarL=null;await render(
 function vBiayaPromo(){const B=pelBiaya;if(!B)return `<section class="card"><h2>Biaya promo bulan ini</h2><p class="small muted">Belum termuat.</p></section>`;
   const pc=B.persen==null?null:Number(B.persen);
   return `<section class="card"><h2>Biaya promo bulan ini</h2>${tanya("Voucher terpakai dikali biaya yang kamu isi.","Hanya kamu yang melihat angka di kartu ini.")}
-  <div class="stats"><div class="stat"><b>${rp(B.total)}</b><span>terpakai</span></div><div class="stat"><b>${B.anggaran?rp(B.anggaran):"-"}</b><span>anggaran</span></div><div class="stat"><b>${pc==null?"-":pc+"%"}</b><span>dari anggaran</span></div></div>
+  <div class="stats uang"><div class="stat"><b>${rp(B.total)}</b><span>terpakai</span></div><div class="stat"><b>${B.anggaran?rp(B.anggaran):"-"}</b><span>anggaran</span></div><div class="stat"><b>${pc==null?"-":pc+"%"}</b><span>dari anggaran</span></div></div>
   ${pc!=null&&pc>=80?`<p class="err small" role="alert">${pc>=100?"Anggaran bulan ini sudah habis.":"Sudah lewat 80% anggaran."} Pertimbangkan mematikan sebagian promo.</p>`:""}
-  <table class="tiers"><thead><tr><th scope="col">Hadiah</th><th scope="col">Dipakai</th><th scope="col">Biaya/voucher (Rp)</th></tr></thead><tbody>
+  <table class="tiers sumber"><thead><tr><th scope="col">Hadiah</th><th scope="col">Dipakai</th><th scope="col">Biaya per voucher (Rp)</th></tr></thead><tbody>
   ${(B.baris||[]).map((r,i)=>`<tr><td>${esc(r.item)}</td><td>${r.dipakai}</td><td><input class="txt" style="max-width:110px" inputmode="numeric" aria-label="Biaya ${esc(r.item)}" data-biaya-item="${esc(r.item)}" value="${r.biaya??""}"></td></tr>`).join("")}</tbody></table>
   <label for="pl-anggaran">Anggaran promo per bulan (Rp)<input id="pl-anggaran" class="txt" inputmode="numeric" value="${B.anggaran||""}"></label>
   <button type="button" class="btn" id="pl-biaya-simpan">Simpan biaya &amp; anggaran</button></section>`}

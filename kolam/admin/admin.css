@@ -346,3 +346,6 @@ html.admin{--meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 @media (prefers-color-scheme:dark){.lampu+.lampu{border-color:#2a4437}}
 .admin p.small{font-family:var(--f-body)}
 @media (prefers-color-scheme:dark){.admin .err{color:#ff9d92}}
+.admin .stats.uang{grid-template-columns:1fr 1fr}.admin .stats.uang .stat:last-child{grid-column:1/-1}.admin .stats.uang .stat b{font-size:clamp(16px,5.4vw,26px);white-space:nowrap}
+.admin .seg.kelompok{grid-auto-flow:row;grid-template-columns:1fr 1fr}.admin .seg.kelompok button{min-height:52px;font:600 15px/1.25 var(--f-body);letter-spacing:0;text-transform:none}
+@media (prefers-color-scheme:dark){.admin .kritik.buruk b{color:#ff9d92}}
