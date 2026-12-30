@@ -330,6 +330,7 @@ test("Tahap 34: email wajib, WA cadangan, tanpa keduanya hanya dengan alasan yan
   // Scan saja: satu ketukan, Lunas langsung bisa, tercatat sebagai pilihan pembeli (bukan "menolak")
   await page.getByRole("button", { name: "Nota baru" }).click();
   await keBayar();
+  assert.deepEqual(await page.getByRole("group", { name: "Cara kirim nota" }).getByRole("button").allTextContents(), ["Email", "Scan saja", "WA"]); // email ditawarkan lebih dulu (pemilik 31 Des 2026)
   await page.getByRole("button", { name: "Scan saja" }).click();
   await lunas.click();
   await page.locator("#wa-status", { hasText: "Minta pembeli scan QR di atas" }).waitFor();
