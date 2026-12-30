@@ -256,7 +256,7 @@ def test_nota_terkunci(db, toko):
                      # batal nota: kru mencatat, manajer/pemilik memutuskan, nota lewat kode acak; dicek di test_pos_uang_kembali.py
                      "pos_batal_ajukan", "pos_batal_data", "pos_uang_kembali", "pos_nota_batal", "pos_batal_setelan", "pos_batal_atur", "pos_batal_kembalikan",
                      # panduan karyawan: baca khusus akun Kasir, atur dan ubah khusus pemilik 2 langkah; dicek di test_pos_panduan.py
-                     "pos_panduan_buka", "pos_panduan_atur", "pos_panduan_kembalikan", "pos_panduan_ubah", "pos_panduan_balik",
+                     "pos_nota_lama_data", "pos_nota_lama_cari", "pos_nota_lama_atur", "pos_nota_lama_kembalikan", "pos_panduan_buka", "pos_panduan_atur", "pos_panduan_kembalikan", "pos_panduan_ubah", "pos_panduan_balik",
                      "pos_pesan_online"}  # nota online: baca saja, butuh kode klaim acak
 
 
