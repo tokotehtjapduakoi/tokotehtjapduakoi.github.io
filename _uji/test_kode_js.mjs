@@ -69,6 +69,16 @@ const NOTA = { no: "K261204-007", at: "2026-12-04T06:05:00Z", kasir: "Ocha", nam
   baris: [{ qty: 2, item: "Teh Tarik Tjap Dua Koi", variant: "Besar (Less sugar, Es batu sedikit) “tanpa sedotan”", price: 22000 },
     { qty: 1, item: "Superkalifragilistikekspialidosiusmenunggu", variant: "Mozarella", price: 0 }],
   sub: 44000, diskon: 4000, total: 40000, metode: "Tunai", uang: 50000, kembali: 10000, kode: "AB12-CD34-EF", urlKlaim: "https://x.id/kolam/?k=AB12CD34EF" };
+test("nota pembatalan: pas lebar kertas, jumlah dan waktu ada, tanpa ajakan", () => {
+  for (const mm of [58, 80]) {
+    const b = { ...NOTA, metode: "QRIS", batal: { jumlah: 40000, selesai: "2026-12-04T06:20:00Z", teks: "Maaf ya, kami salah input pesananmu. Lain kali kami baca ulang dulu." } };
+    const t = C.teks(b, mm), isi = t.join(" ").replace(/\s+/g, " ");
+    assert.deepEqual(t.filter((s) => s.length > C.KOLOM[mm]), []);
+    for (const x of ["BATAL", "K261204-007", "Uang kembali tunai", "Rp40.000", "Diserahkan", "14:20", "salah input"]) assert.ok(isi.includes(x), `${mm}: ${x}`);
+    assert.doesNotMatch(isi, /QR|kartu|Terima kasih|Ocha|@|LUNAS/i);
+    assert.match(C.teks({ ...b, batal: { jumlah: 40000, selesai: null, teks: "" } }, mm).join(" "), /Maaf ya, nota ini/);
+  }
+});
 test("nota thermal pas lebar kertas dan lengkap", () => {
   for (const mm of [58, 80]) {
     const t = C.teks(NOTA, mm), w = C.KOLOM[mm];

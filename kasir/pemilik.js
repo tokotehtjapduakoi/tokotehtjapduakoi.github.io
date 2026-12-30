@@ -48,9 +48,9 @@ function vMfa(){const m=P.mfa;
     ${A.tanya(`Pindai dengan Google Authenticator, lalu ketik 6 angkanya.`,`Aplikasi autentikator lain seperti Authy juga bisa.`)}
     <div class="qr"><img src="${esc(m.enroll.qr)}" alt="QR verifikasi 2 langkah" width="220" height="220"></div>
     <p class="small muted">Tidak bisa memindai? Ketik kode rahasia ini di aplikasi: <span class="kode" id="mfa-rahasia">${esc(m.enroll.secret)}</span></p>${kode}</section>`;
-  if(m.tahap==="kode")return `<section class="card">${kepala}<p class="muted">Menu pemilik butuh kode dari aplikasi autentikator.</p>${kode}</section>`;
+  if(m.tahap==="kode")return `<section class="card">${kepala}<p class="muted">${manajer()?"Menyetujui batal":"Menu pemilik"} butuh kode dari aplikasi autentikator.</p>${kode}</section>`;
   if(m.tahap==="belum")return `<section class="card">${kepala}
-    ${A.tanya(`Pasang sekali saja di HP ini.`,`Setujui dan Atur wajib memakai verifikasi 2 langkah, supaya hanya kamu yang bisa membukanya.`)}${pesan}
+    ${A.tanya(`Pasang sekali saja di HP ini.`,`${manajer()?"Menyetujui batal":"Setujui dan Atur"} wajib memakai verifikasi 2 langkah, supaya hanya kamu yang bisa membukanya.`)}${pesan}
     <button type="button" class="btn" id="mfa-daftar"${m.sibuk?" disabled":""}>Pasang verifikasi 2 langkah</button></section>`;
   return `<section class="card">${kepala}<p class="muted">${m.tahap==="memuat"?"Memeriksa...":"Belum bisa memeriksa verifikasi."}</p>${m.tahap?"":pesan+`<button type="button" class="btn" id="mfa-ulang">Coba lagi</button>`}</section>`}
 function bindMfa(){const k=$("mfa-kode");
@@ -917,7 +917,9 @@ const FOTO_UMUR=4*60*1000; // tautan foto berlaku 300 detik; muat ulang bila leb
 const bukaFoto=async n=>{const f=P.set.foto,e=f[n.nota_id];if(!n.photo_path||(e&&Date.now()-e.at<FOTO_UMUR))return;f[n.nota_id]={at:Date.now(),url:null};let url=false;
   try{const r=await S.sb.storage.from("bukti").createSignedUrl(n.photo_path,300);if(!r.error&&r.data)url=r.data.signedUrl}catch(x){}
   f[n.nota_id]={at:Date.now(),url};segar("setujui")};
+const manajer=()=>!!(S.me&&S.me.role==="kasir"&&S.batal&&S.batal.manajer);
 async function muatSetuju(){const T=P.set;T.memuat=true;T.galat="";
+  if(manajer()){await segarManajer();T.memuat=false;segar("setujui");A.renderTab();return}
   try{[T.void,T.tahan,T.dev,T.keluar,T.lembur,T.libur]=await Promise.all([A.rpc("pos_void_pending"),A.rpc("pos_held_list"),A.rpc("pos_devices_list"),A.rpc("pos_cash_expense_pending"),
       A.rpc("pos_overtime_pending"),A.rpc("pos_leave_list")]);T.dev=T.dev.filter(d=>d.status==="pending");
     T.tester=await A.rpc("pos_waste_request_list").catch(()=>[]);T.setoran=await A.rpc("pos_setoran").catch(()=>null);
@@ -999,16 +1001,22 @@ async function lepasTahan(id){const T=P.set,n=T.tahan.find(x=>x.id===id);if(!n)r
     T.hasil.unshift({teks:`Tahanan nota ${n.no} dilepas. Kode klaimnya sudah bisa dipakai.`});
     T.hasil=T.hasil.slice(0,5);T.yakin=null;P.lap.data=null;await muatSetuju()}
   catch(e){T.galat=A.errMsg(e);T.yakin=null;A.render()}}
+// Manajer (Atur > Batal nota): hanya pengajuan batal. Haknya dijaga server (pos_void_decide).
+async function segarManajer(){const T=P.set;if(!mfaOk())return;try{T.void=await A.rpc("pos_void_pending");T.galat="";fotoSemua()}catch(e){T.galat=A.errMsg(e)}
+  const n=T.void.filter(x=>x.boleh).length;if(n!==P.badge){P.badge=n;A.renderTab()}}
+function vManajer(){const T=P.set;return `<section class="card"><div class="head"><h2>Setujui batal</h2><button type="button" class="btn sm ghost" id="set-muat"${T.memuat?" disabled":""}>Muat ulang</button></div>
+  ${T.galat?`<p class="err" role="alert">${esc(T.galat)}</p>`:""}${T.void.length?"":T.memuat?A.kerangka(1):`<div class="kosong-gambar">${A.gbr("beres")}<p class="kabar-judul">Tidak ada yang menunggu.</p></div>`}</section>
+  ${T.hasil.map(h=>`<section class="card hasil" role="status"><p><b>${esc(h.teks)}</b></p></section>`).join("")}${T.void.map(vVoid).join("")}`}
 function vVoid(n){const T=P.set,k="v"+n.id,f=(T.foto[n.nota_id]||{}).url;
   const yakin=T.yakin&&T.yakin.k===k?T.yakin.setuju:null;
   return `<section class="card kartu-void" data-nota="${esc(n.no)}"><div class="head"><h3>Nota ${esc(n.no)}</h3><b>${rp(n.total)}</b></div>
   <p class="small muted">${esc(n.cashier||"Kasir")} · ${esc(A.waktuHP(n.client_at))} · ${esc(n.method)}</p>
   ${(n.lines||[]).map(l=>baris(`${esc(l.qty)}× ${esc(l.item)} ${esc(l.variant)}${l.free?" (gratis)":""}`,rp(l.price*l.qty))).join("")}
-  <p><b>Alasan:</b> ${esc(n.reason)}</p>
+  <p><b>Alasan:</b> ${esc(n.reason)}${n.dibuat==null?"":`<br><b>Minuman:</b> ${n.dibuat?"Sudah dibuat, bahannya dicatat terbuang":"Belum dibuat, stok kembali"}`}</p>
   ${n.claimed?`<p class="warn">Kode klaim sudah dipakai member${n.pulls?` (${esc(n.pulls)} kartu ditarik)`:""}. Menyetujui akan menarik kartunya kembali.</p>`:""}
   ${f?`<img class="foto-nota" src="${esc(f)}" alt="Foto bukti nota ${esc(n.no)}">`:n.photo_path?`<p class="small muted">${f===false?"Foto tidak bisa dimuat.":"Memuat foto..."}</p>`:""}
-  <div class="aksi2"><button type="button" class="btn${yakin===true?"":" ghost"}" data-void="${esc(n.id)}" data-setuju="1">${yakin===true?"Yakin setujui batal? Ketuk lagi":"Setujui"}</button>
-  <button type="button" class="btn${yakin===false?" lunas":" ghost"}" data-void="${esc(n.id)}" data-setuju="0">${yakin===false?"Yakin tolak? Ketuk lagi":"Tolak"}</button></div></section>`}
+  ${n.boleh===false?`<p class="warn">Minta pemilik yang memutuskan. ${n.sendiri?"Ini nota atau pengajuanmu sendiri.":"Jumlahnya di atas batasmu."}</p></section>`:`<div class="aksi2"><button type="button" class="btn${yakin===true?"":" ghost"}" data-void="${esc(n.id)}" data-setuju="1">${yakin===true?"Yakin setujui batal? Ketuk lagi":"Setujui"}</button>
+  <button type="button" class="btn${yakin===false?" lunas":" ghost"}" data-void="${esc(n.id)}" data-setuju="0">${yakin===false?"Yakin tolak? Ketuk lagi":"Tolak"}</button></div></section>`}`}
 const devKode=id=>id.slice(0,4).toUpperCase()+"-"+id.slice(4,8).toUpperCase();
 function vDev(d,tolak){return `<div class="baris${d.id===S.device?" hp-ini":""}"><div>${d.id===S.device?`<span class="lencana hijau">HP yang kamu pegang</span> `:""}<b>${esc(d.label||"Perangkat")}</b>
   <div class="small muted kode">${esc(devKode(d.id))}${d.requested_at?` · didaftarkan ${esc(A.waktuHP(d.requested_at))}`:""}</div></div>${tolak}</div>`}
@@ -1056,7 +1064,7 @@ function vSetuju(){const T=P.set;
     ${banyakCabang()?`<label class="small pilih-cabang">untuk cabang ${pilihCabang("sc-"+d.id,SC[d.id]||1,"Cabang untuk "+(d.label||devKode(d.id)))}</label>`:""}<button type="button" class="btn sm ghost" data-dev="${esc(d.id)}" data-setuju="0" aria-label="Tolak perangkat ${esc(d.label||devKode(d.id))}">Tolak</button></div>`)).join(""):(T.memuat?A.kerangka(1):[T.void,T.tahan,T.keluar,T.lembur,T.tester,T.koreksi,liburMenunggu()].some(x=>(x||[]).length)?`<p class="muted">Tidak ada perangkat menunggu.</p>`:`<div class="kosong-gambar">${A.gbr("beres")}<p class="kabar-judul">Tidak ada perangkat menunggu.</p></div>`)}`}
 async function putusVoid(id,setuju){const T=P.set,n=T.void.find(x=>String(x.id)===String(id));if(!n)return;
   try{const r=await A.rpc("pos_void_decide",{p_req:Number(id),p_approve:setuju});
-    T.hasil.unshift({teks:r.approved?`Nota ${n.no} dibatalkan.`:`Pengajuan batal nota ${n.no} ditolak.`,hilang:r.cards_missing||[]});
+    T.hasil.unshift({teks:r.approved?`Nota ${n.no} dibatalkan.${S.batal&&S.batal.aktif&&n.total?` Kasir diminta mengembalikan ${rp(n.total)}.`:""}`:`Pengajuan batal nota ${n.no} ditolak.`,hilang:r.cards_missing||[]});
     T.hasil=T.hasil.slice(0,5);T.yakin=null;P.lap.data=null;await muatSetuju()}
   catch(e){T.galat=A.errMsg(e);T.yakin=null;A.render()}}
 async function putusDev(id,setuju){const pil=$("sc-"+id),cab=pil?Number(pil.value):1;
@@ -1111,7 +1119,7 @@ const br=b=>`<button type="button" class="at-br" ${b.s?`data-seksi="${b.s}"`:b.k
 // Isi Atur: empat kelompok. k = kata sehari-hari untuk kotak cari.
 const GRUP=[["Karyawan",[{s:"karyawan",i:"orang",j:"Daftar karyawan",t:"Upah, jadwal, absen, jabatan, HP",k:"pegawai staf kru orang nama anak buah",m:1},{s:"gaji",i:"gaji",j:"Gaji",t:"Lembur, tip, uang muka, slip",k:"bayar upah kasbon pinjam gajian",m:1},{s:"umum",i:"umum",j:"Pengumuman",t:"Pesan yang dibaca kru saat buka toko",k:"info kabar beritahu pesan kru",m:1}]],
   ["Jualan",[{s:"menu",i:"gelas",j:"Menu",t:"Tambah, foto, harga, urutan, habis",k:"minuman makanan produk teh habis deskripsi topping gambar ukuran pilihan dijual qr"},{s:"metode",i:"bayar",j:"Metode bayar",t:"Tunai, QRIS, dan lainnya",k:"qris transfer cash pembayaran bank dana"},{s:"diskon",i:"diskon",j:"Diskon",t:"Potongan harga dan jam berlakunya",k:"promo murah happy hour potongan"}]],
-  ["Toko",[{s:"jam",i:"jam",j:"Jam buka dan libur",t:"Jam toko, libur, tutup pesanan online",k:"tutup operasional tanggal merah pesanan online stop berhenti"},{s:"antrean",i:"antre",j:"Antrean",t:"Nyala atau mati: minuman, online, cetak",k:"antre nomor tv sakelar saklar foto booth"},{s:"laci",i:"laci",j:"Laci kas",t:"Uang di laci, batas, target omzet",k:"kas duit ambil setor tutup paksa shift target"},{s:"cabang",i:"cabang",j:"Cabang",t:"Tempat jualan dan krunya",k:"lokasi alamat karavan buka baru"}]],
+  ["Toko",[{s:"jam",i:"jam",j:"Jam buka dan libur",t:"Jam toko, libur, tutup pesanan online",k:"tutup operasional tanggal merah pesanan online stop berhenti"},{s:"antrean",i:"antre",j:"Antrean",t:"Nyala atau mati: minuman, online, cetak",k:"antre nomor tv sakelar saklar foto booth"},{s:"laci",i:"laci",j:"Laci kas",t:"Uang di laci, batas, target omzet",k:"kas duit ambil setor tutup paksa shift target"},{s:"batal",i:"ulang",j:"Batal nota",t:"Uang kembali, manajer, teks nota",k:"refund pengembalian void setujui salah pesanan"},{s:"cabang",i:"cabang",j:"Cabang",t:"Tempat jualan dan krunya",k:"lokasi alamat karavan buka baru"}]],
   ["Alat",[{s:"printer",i:"cetak",j:"Printer",t:"Sambungkan dan coba cetak",k:"struk nota kertas bluetooth label"},{s:"perangkat",i:"hp",j:"Perangkat",t:"HP yang boleh dipakai jualan",k:"hp ipad cabut blokir mode uji latihan hapus nota"},{s:"wa",i:"nota",j:"Nota WA dan email",t:"Nota yang dikirim ke pembeli",k:"struk whatsapp kirim pelanggan"},{s:"backup",i:"simpan",j:"Backup",t:"Simpan salinan data ke HP kamu",k:"cadangan unduh data hilang foto lama"}]]];
 const LAIN=[{s:"menu",i:"plus",j:"Tambah menu",t:"Foto, nama, ukuran, dan harga",k:"menu baru minuman makanan"},{s:"jam",i:"jam",j:"Tutup pesanan online",t:"Satu tombol, bisa buka sendiri",k:"stop matikan qr meja scan"},
   {ke:"karyawan||baru",i:"tambah",j:"Daftarkan karyawan baru",t:"Buat kode undangan, kirim lewat WhatsApp",k:"daftar tambah undang pegawai staf kru orang akun",m:1},
@@ -1125,7 +1133,7 @@ const cariAtur=q=>{const kata=q.toLowerCase().split(/\s+/).filter(Boolean);retur
 // Pindah halaman di dalam Atur. Jejaknya disimpan supaya Kembali (tombol layar maupun tombol HP) pulang ke tempat dan gulungan semula.
 function pergi(sec,org=null,bag=null,lain={}){const G=P.atur;G.jejak.push({sec:G.sec,org:G.org,bag:G.bag,tuju:G.tuju,y:scrollY});
   Object.assign(G,{sec,org:org||null,bag:bag||null,tuju:lain.tuju||null,yakin:null,galat:""});SF.galat="";
-  if(sec==="gaji")GJ.data=null;if(sec==="laci"||sec==="jam")muatKas();if(sec==="jam"||sec==="antrean")MA.muat();if((sec==="karyawan"||sec==="umum")&&!G.org)segarKaryawan();
+  if(sec==="gaji")GJ.data=null;if(sec==="batal")muatBatal();if(sec==="laci"||sec==="jam")muatKas();if(sec==="jam"||sec==="antrean")MA.muat();if((sec==="karyawan"||sec==="umum")&&!G.org)segarKaryawan();
   tampilAtas()}
 function tampilAtas(){A.render();scrollTo(0,0);const h=document.querySelector(".at-bl h2");if(h)h.focus({preventScroll:true})}
 function mundur(){const G=P.atur;if(!G.sec)return false;const j=G.jejak.pop()||{sec:null,org:null,bag:null,y:0};Object.assign(G,{sec:j.sec,org:j.org,bag:j.bag,tuju:j.tuju||null,yakin:null,galat:""});
@@ -1369,20 +1377,43 @@ function vRumah(){const G=P.atur,w=KY.minggu&&KY.minggu.settings,ada=(KY.data?KY
   return `<section class="at-mlm"><div><h2>Mau mengatur apa?</h2><p>${jam?`${jam}<br>`:""}${KY.data?ada?`${ada} orang sedang masuk`:"Belum ada yang masuk":jam?"":"Pilih bagiannya di bawah"}</p></div><img src="../assets/adegan/karavan.svg" alt="" width="390" height="230"></section>
     ${G.galat?`<section class="card"><p class="err" role="alert">${esc(G.galat)}</p><button type="button" class="btn ghost" id="atur-muat"${G.memuat?" disabled":""}>Muat ulang</button></section>`:""}
     <label class="at-cr">${ik("cari")}<input id="cari-apa" type="search" autocomplete="off" enterkeyhint="search" placeholder="Cari: gaji, libur, struk..." aria-label="Cari pengaturan" value="${esc(G.q)}"></label><div id="atur-isi" class="at-daftar" aria-live="polite">${G.q.trim()?isiCari(G.q.trim()):isiGrup()}</div>`}
+// Batal nota (kasir/uang-kembali.sql): sakelar, batas manajer, teks nota pembatalan, siapa manajer, riwayat.
+const BN0=()=>({data:null,galat:"",isi:null,sibuk:false});let BN=BN0();
+async function muatBatal(){BN.galat="";try{BN.data=await A.rpc("pos_batal_setelan");BN.isi=null}catch(e){BN.galat=/function|schema cache|PGRST202/i.test(e.message||"")?"Fitur ini belum dipasang di database.":A.errMsg(e)}segar("atur")}
+async function kerjaBatal(fn,p,teks){if(BN.sibuk)return;BN.sibuk=true;BN.galat="";try{await A.rpc(fn,p);A.toast(teks);await muatBatal()}catch(e){BN.galat=A.errMsg(e)}BN.sibuk=false;A.render()}
+function vBatalAtur(){const d=BN.data,galat=BN.galat?`<p class="err" role="alert">${esc(BN.galat)}</p>`:"";if(!d)return `<section class="card">${galat||A.kerangka(2)}</section>`;
+  const x=BN.isi||{aktif:d.aktif,batas:d.batas==null?"":String(d.batas),teks:d.teks},jam=t=>`${tglPendek(String(t).slice(0,10))} ${esc(A.waktuHP(t))}`;
+  return `<section class="card" id="batal-atur">${galat}<label class="cek"><input type="checkbox" id="bt-aktif"${x.aktif?" checked":""}> Catat uang kembali</label>
+    ${A.tanya("Kasir diingatkan terus sampai uangnya diserahkan.","Uangnya selalu tunai dari laci, juga untuk nota QRIS. Laci berkurang satu kali. Kalau minumannya sudah dibuat, bahannya dicatat terbuang. Mati: batal nota berjalan seperti dulu.")}
+    <label for="bt-batas">Batas manajer per nota (Rp)<input id="bt-batas" inputmode="numeric" autocomplete="off" value="${esc(x.batas===""?"":ribuan(x.batas))}" placeholder="tanpa batas"></label>
+    <label for="bt-teks">Kalimat di nota pembatalan<input id="bt-teks" maxlength="200" autocomplete="off" value="${esc(x.teks)}" placeholder="Maaf ya, nota ini dibatalkan."></label>
+    <button type="button" class="btn" id="bt-simpan">Simpan</button>
+    ${d.lama?`<button type="button" class="btn ghost" id="bt-balik">Kembalikan setelan sebelumnya</button>`:""}</section>
+  <section class="card"><h3>Siapa manajer?</h3>${A.tanya("Boleh menyetujui batal, kecuali notanya sendiri.","Manajer masuk dengan akunnya sendiri dan wajib memasang kode 2 langkah. Laporan, omzet, dan Atur tetap hanya untukmu.")}
+    ${d.staf.length?d.staf.map(o=>`<label class="cek"><input type="checkbox" data-manajer="${esc(o.id)}"${o.manajer?" checked":""}> ${esc(o.nama||"(tanpa nama)")}</label>`).join(""):`<p class="muted">Belum ada karyawan kasir.</p>`}</section>
+  ${d.per_orang.length?`<section class="card"><h3>Batal per kasir, 30 hari</h3>${d.per_orang.map(o=>baris(`${esc(o.nama||"-")} · ${esc(o.n)} nota`,rp(o.total))).join("")}</section>`:""}
+  <section class="card"><h3>Riwayat batal</h3>${d.riwayat.length?d.riwayat.map(r=>`<div class="bt-r"><div class="rg"><b>${esc(r.no)}</b><b>${rp(r.total)}</b></div>
+    <p class="small">${esc(r.alasan)}${r.dibuat==null?"":r.dibuat?" · sudah dibuat":" · belum dibuat"} · ${esc(r.metode)}</p>
+    <p class="small muted">Diajukan ${esc(r.mengajukan||"-")}, ${jam(r.diajukan)}${r.diputuskan?`<br>${r.setuju?"Disetujui":"Ditolak"} ${esc(r.memutuskan||"-")}, ${jam(r.diputuskan)}`:"<br>Belum diputuskan"}${r.jumlah?r.diserahkan?`<br>Uang diserahkan ${esc(r.menyerahkan||"-")}, ${jam(r.diserahkan)}`:`<br><b class="warn">Uang belum dikembalikan</b>`:""}</p></div>`).join(""):`<p class="muted">Belum ada nota yang dibatalkan.</p>`}</section>`}
+function bindBatalAtur(){if(!$("bt-simpan"))return;const a=$("bt-aktif"),b=$("bt-batas"),t=$("bt-teks"),catat=()=>{BN.isi={aktif:a.checked,batas:digit(b.value),teks:t.value}};
+  a.onchange=t.oninput=catat;b.oninput=()=>{const n=digit(b.value).slice(0,9);b.value=n===""?"":ribuan(n);catat()};
+  $("bt-simpan").onclick=()=>{catat();const x=BN.isi;kerjaBatal("pos_batal_atur",{p_aktif:x.aktif,p_batas:x.batas===""?null:Number(x.batas),p_teks:x.teks.trim()},"Disimpan.")};
+  const k=$("bt-balik");if(k)k.onclick=()=>kerjaBatal("pos_batal_kembalikan",{},"Kembali ke setelan sebelumnya.");
+  document.querySelectorAll("[data-manajer]").forEach(c=>c.onchange=()=>kerjaBatal("kk_set_jabatan",{p_user:c.dataset.manajer,p_jabatan:c.checked?"manajer":"kasir_karavan"},c.checked?"Sekarang manajer.":"Bukan manajer lagi."))}
 const BAG2={baru:"Daftarkan karyawan",minggu:"Jadwal minggu ini",libur:"Libur karyawan",catatan:"Catatan absen",rapor:"Bonus dan rapor",login:"Riwayat masuk"};
 function judulAtur(){const G=P.atur;if(G.org){const s=daftarOrang().find(x=>x.user_id===G.org),n=s&&s.name||"Karyawan";return G.bag&&BAG[G.bag]?[BAG[G.bag],n]:[n]}return [G.sec==="menu"?MA.judul():G.bag&&BAG2[G.bag]||NAMA_SEKSI[G.sec]]}
 function vAtur(){const G=P.atur,c=G.cat;if(!G.sec)return vRumah();
   const [j,n]=judulAtur(),sibuk=G.memuat||KY.sibuk&&!KY.latar||P.kas.memuat||SF.sibuk;
   const kepala=`<div class="at-bl"><button type="button" id="atur-balik" aria-label="Kembali">${ik("balik")}</button><h2 tabindex="-1">${esc(j)}${n?`<small>${esc(n)}</small>`:""}</h2><button type="button" id="atur-muat" aria-label="Muat ulang"${sibuk?" disabled":""}>${ik("ulang")}</button></div>
     ${G.galat?`<section class="card"><p class="err" role="alert">${esc(G.galat)}</p></section>`:""}`;
-  const L={laci:vLaci,jam:vJam,antrean:MA.vAntrean,backup:vBackup,wa:vWaNota,karyawan:vKaryawan,umum:vPengumumanPemilik,gaji:vGaji,cabang:vCabangAtur,printer:()=>`<section class="card">${A.vAturCetak()}</section>`}[G.sec];
+  const L={laci:vLaci,jam:vJam,antrean:MA.vAntrean,backup:vBackup,wa:vWaNota,karyawan:vKaryawan,umum:vPengumumanPemilik,gaji:vGaji,cabang:vCabangAtur,batal:vBatalAtur,printer:()=>`<section class="card">${A.vAturCetak()}</section>`}[G.sec];
   if(L)return kepala+L();
   if(!c)return kepala+(G.memuat?A.kerangka(4):`<section class="card"><p>Belum termuat. Cek sinyal, lalu ketuk tombol muat ulang di kanan atas.</p></section>`);
   return kepala+({menu:MA.vMenu,metode:vMetodeAtur,diskon:vDiskonAtur,perangkat:vPerangkatAtur}[G.sec])(c)}
 function bindAtur(){const G=P.atur;
   const klik=(sel,fn)=>document.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
   const id=$;const tekan=(i,fn)=>{const b=id(i);if(b)b.onclick=fn};
-  tekan("atur-muat",()=>{if(G.sec==="laci"||G.sec==="jam"){KD.data=null;muatKas();if(G.sec==="jam")MA.muat()}else if(G.sec==="antrean")MA.muat();else if(G.sec==="karyawan"||G.sec==="umum"){muatKaryawan();muatCabang()}else if(G.sec==="gaji")muatGaji();else muatAtur()});
+  tekan("atur-muat",()=>{if(G.sec==="laci"||G.sec==="jam"){KD.data=null;muatKas();if(G.sec==="jam")MA.muat()}else if(G.sec==="antrean")MA.muat();else if(G.sec==="karyawan"||G.sec==="umum"){muatKaryawan();muatCabang()}else if(G.sec==="gaji")muatGaji();else if(G.sec==="batal")muatBatal();else muatAtur()});
   tekan("atur-balik",mundur);
   const tujuan=()=>{klik("[data-ke]",b=>{const [a,o,u]=b.dataset.ke.split("|");if(u==="baru"){SF.kode=null;SF.nama=""}pergi(a,o,u,{tuju:b.dataset.tuju});if(b.dataset.lipat){const l=b.dataset.lipat;if(KY.data)bukaLipat(l);else muatTunggu().then(()=>bukaLipat(l))}});
     klik("[data-seksi]",b=>pergi(b.dataset.seksi));tekan("ke-kas",()=>A.pindahTab("kas"));tekan("ke-nota",()=>A.pindahTab("nota"))};tujuan();
@@ -1393,6 +1424,7 @@ function bindAtur(){const G=P.atur;
   if(G.sec==="karyawan"||G.sec==="umum"){bindKaryawan();bindStaf()}
   if(G.sec==="jam"){bindOto();bindLibur()}
   if(G.sec==="gaji")bindGaji();
+  if(G.sec==="batal")bindBatalAtur();
   if(G.sec==="cabang")bindCabang();
   bindCabangPilih();
   if(G.sec==="wa")bindWaNota();
@@ -1560,6 +1592,7 @@ async function catatKas(){const k=P.kas;k.sibuk=true;k.pesan="";A.render();
 /* ---------- Penghubung ke kasir.js ---------- */
 const tahanHp=()=>S.me&&S.me.role==="pemilik"&&S.me.device!=="approved"&&["jual","nota","kas"].includes(S.tab);
 function view(tab){
+  if(manajer()&&tab==="setujui")return mfaOk()?vManajer():vMfa();
   if(!S.me||S.me.role!=="pemilik")return null;
   if(OWNER_TABS.includes(tab)){if(!mfaOk())return vMfa();
     // Pengingat keamanan di atas Laporan (dimuat diam-diam oleh sesudahMe); detailnya di Atur -> Karyawan.
@@ -1574,11 +1607,12 @@ function view(tab){
     <button type="button" class="btn ghost" id="cek-hp">Cek lagi</button></section>`;
   return null}
 function bind(tab){
+  if(manajer()&&tab==="setujui"){if(mfaOk())bindSetuju();else bindMfa();return true}
   if(!S.me||S.me.role!=="pemilik")return false;
   if(OWNER_TABS.includes(tab)){if(!mfaOk())bindMfa();else if(tab==="laporan")bindLaporan();else if(tab==="setujui")bindSetuju();else if(tab==="stok")ST().bind();else bindAtur();return true}
   if(tahanHp()){$("ke-setujui").onclick=e=>{if(!mfaOk())return A.pindahTab("setujui");e.target.disabled=true;P.set.galat="";putusDev(S.device,true).then(()=>A.render())};$("cek-hp").onclick=async()=>{try{await A.muatMe()}catch(e){A.toast(A.errMsg(e),"galat")}A.render()};return true}
   return false}
-function masuk(tab){if(!OWNER_TABS.includes(tab))return;
+function masuk(tab){if(!OWNER_TABS.includes(tab)||manajer()&&tab!=="setujui")return;
   if(!mfaOk()){muatMfa();return}
   if(tab==="laporan"){muatMode();return}
   if(tab==="stok"){ST().masuk();return}
@@ -1597,5 +1631,5 @@ function sesudahMe(){if(S.me&&S.me.role==="pemilik"&&mfaOk()){segarBadge();
 setInterval(()=>{if(S.me&&S.me.role==="pemilik"&&S.tab!=="setujui")segarBadge()},60*1000);
 function tabs(){return [["jual","Jual",null,["antrean"]],["laporan","Laporan"],["setujui","Setujui",P.badge>0?String(P.badge):"" ],["stok","Stok"],["atur","Atur",null,["nota","kas"]]]}
 simpanan();
-window.KasirPemilik={tabs,view,bind,masuk,sesudahMe,mundur,pulang,reset(){P=P0();SF=SF0();MA.reset();Object.assign(KY,{data:null,minggu:null,libur:null,gj:null,cat:undefined,pg:undefined,at:0,galat:""});simpanan();if(ST())ST().reset()}};
+window.KasirPemilik={segarManajer,tabManajer:()=>["setujui","Setujui",P.badge>0?String(P.badge):""],tabs,view,bind,masuk,sesudahMe,mundur,pulang,reset(){P=P0();BN=BN0();SF=SF0();MA.reset();Object.assign(KY,{data:null,minggu:null,libur:null,gj:null,cat:undefined,pg:undefined,at:0,galat:""});simpanan();if(ST())ST().reset()}};
 })();

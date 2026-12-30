@@ -143,3 +143,4 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f-body);
 @media (max-width:350px){.story{grid-template-columns:1fr;justify-items:center}.story div{justify-self:stretch}}
 @media (prefers-reduced-motion:no-preference){.antre.siap .karcis{animation:nh-siap .5s cubic-bezier(.2,.8,.2,1)}}
 @keyframes nh-siap{from{transform:scale(.94);opacity:.4}to{transform:none;opacity:1}}
+.nb-uang{display:grid;justify-items:center;gap:2px;margin:4px 0 12px;padding:14px;border-radius:12px;background:color-mix(in srgb,var(--emas) 14%,transparent)}.nb-uang b{font:700 34px/1.1 var(--f-display)}

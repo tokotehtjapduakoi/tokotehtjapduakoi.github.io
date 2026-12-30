@@ -474,7 +474,7 @@ async function simpanProgram(){const n=id=>{const t=$(id).value.trim();return /^
 let staff=null,perLog=null,atur=null; // atur = user_id karyawan yang sedang dibuka centang modulnya
 // Jabatan siap pakai (kolam/jabatan.sql); peta peran+modul dikunci di server, ini hanya label + urutan hak.
 const JABATAN=[["kasir_karavan","Kasir karavan","App Kasir: jualan, nota, cek bukti booth.",0],["kru_booth","Kru booth","Sama dengan kasir; tugasnya di booth.",0],
-  ["admin_booth","Admin booth","Admin Kolam Koi: modul Booth.",2],["supervisor","Supervisor","Booth + Cek Barang + setujui batal nota kecil.",3]];
+  ["manajer","Manajer","Kasir yang boleh menyetujui batal nota.",0],["admin_booth","Admin booth","Admin Kolam Koi: modul Booth.",2],["supervisor","Supervisor","Booth + Cek Barang + setujui batal nota kecil.",3]];
 const hakOrang=s=>s.role==="admin"?1+(s.modules||[]).length:0;
 async function vStaf(){staff=staff||await q(sb.from("kk_staff").select("user_id,role,name,modules,jabatan")).catch(()=>q(sb.from("kk_staff").select("user_id,role,name,modules"))).catch(()=>q(sb.from("kk_staff").select("user_id,role,name")));
   if(!kodeOk())return head()+`<section class="card"><h2>Karyawan</h2><p class="small muted">Mengatur karyawan butuh verifikasi 2 langkah (lihat bagian atas halaman).</p></section>`;
@@ -504,7 +504,7 @@ async function vPeranLog(){try{perLog=perLog||await rpc("kk_peran_log")}catch(e)
   return `<section class="card"><h2>Riwayat peran</h2>${perLog.length?`<div class="list">${perLog.slice(0,20).map(x=>`<div class="row"><div><b>${esc(x.siapa)}</b><div class="small muted">${esc(peranTeks(x))}</div></div><span class="small muted" style="text-align:right">${jam(x.at)}<br>oleh ${esc(x.oleh)}</span></div>`).join("")}</div>`:`<p class="small muted">Belum ada perubahan peran.</p>`}</section>`}
 function bindStaf(){if(!kodeOk())return;
   // sama dengan kk__jabatan_peta (kolam/jabatan.sql)
-  const PETA={kasir_karavan:["kasir",[]],kru_booth:["kasir",[]],admin_booth:["admin",["booth"]],supervisor:["admin",["booth","cek"]]};
+  const PETA={kasir_karavan:["kasir",[]],kru_booth:["kasir",[]],manajer:["kasir",[]],admin_booth:["admin",["booth"]],supervisor:["admin",["booth","cek"]]};
   document.querySelectorAll("[data-lihat-j]").forEach(b=>b.onclick=()=>{const k=b.dataset.lihatJ,j=JABATAN.find(x=>x[0]===k),m=PETA[k];if(j&&m)lihatPasang({nama:j[1],role:m[0],modules:m[1]})});
   document.querySelectorAll("[data-lihat-u]").forEach(b=>b.onclick=()=>{const x=(staff||[]).find(y=>y.user_id===b.dataset.lihatU);if(x&&x.role!=="pemilik")lihatPasang({nama:x.name||"Karyawan",role:x.role==="admin"?"admin":"kasir",modules:x.role==="admin"?(x.modules||[]):[]})});
   document.querySelectorAll("[data-atur]").forEach(b=>b.onclick=()=>{atur=atur===b.dataset.atur?null:b.dataset.atur;render()});

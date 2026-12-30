@@ -783,3 +783,6 @@ details.tanya{min-width:0}details.tanya:not(.grup)>summary{min-height:44px;gap:1
 .sheet-kaki{display:flex;justify-content:center;flex-wrap:wrap}.varian.tandai button{background:var(--paper);color:var(--ink);box-shadow:none;border:1.5px solid var(--line)}.varian.tandai button[aria-pressed="true"]{background:#8e2a37;border-color:#8e2a37;color:#fff}
 @media (prefers-reduced-motion:reduce){.mn-sk i,.mn-sk i::after{transition:none}}
 .kirim-pilih{display:grid;grid-template-columns:repeat(3,1fr)}.kirim-pilih button{padding-inline:6px}
+/* Batal nota: uang yang harus dikembalikan */
+.uk{border:2px solid var(--marun);display:grid;gap:8px}.uk h2,.uk p{margin:0}.uk h2{color:var(--marun);text-transform:none;text-wrap:balance}.uk .btn{min-height:52px}.uk-beres{border-color:var(--hijau)}.uk-beres h2{color:var(--hijau)}
+.bt-r{padding:12px 0;border-top:1px solid var(--line);display:grid;gap:4px}.bt-r p{margin:0}#batal-atur,#batal-atur+.card{display:grid;gap:12px}#batal-atur .cek,#batal-atur+.card .cek{min-height:44px;font-size:16px;color:var(--ink)}#batal-atur .cek input,#batal-atur+.card .cek input{width:22px;height:22px;flex:none}

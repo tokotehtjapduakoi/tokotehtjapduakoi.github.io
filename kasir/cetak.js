@@ -59,7 +59,18 @@ const tgl=iso=>{const d=new Date(iso||Date.now());if(isNaN(d))return "";
 
 /* d: {no, at, kasir, nama, antre, baris:[{qty,item,variant,price}], sub, diskon, total, metode, uang, kembali, kode, urlKlaim, ulang, uji}
    Hasil: blok [{t, tebal?, besar?} | {qr:url}] — sama untuk tampilan cetak browser dan ESC/POS. */
-function blok(d,mm,o){o=o||opsiStruk();const sem=new Set(o.sembunyi||[]),r=!!o.ringkas;
+// Nota pembatalan: tanpa ajakan, kartu koi, QR, atau ucapan terima kasih. d.batal = {jumlah, selesai, teks}
+function blokBatal(d,mm){const w=KOLOM[mm]||32,B=[],T=(t,x)=>B.push({t,...x}),garis="-".repeat(w),ganda="=".repeat(w),b=d.batal;
+  tengah(TOKO[0],w).forEach(t=>T(t,{tebal:true}));T(ganda);
+  tengah("BATAL",Math.floor(w/2)).forEach(t=>T(t,{tebal:true,besar:true,lebar:true}));T(ganda);
+  for(const [k,v] of [["No",d.no],["Tanggal",tgl(d.at)],["Bayar",d.metode]])if(v)bungkus(v,w-9).forEach((t,i)=>T((i?"":k.padEnd(7)+": ").padStart(i?9:0)+t));
+  T(garis);for(const l of d.baris||[])kiriKanan(`${l.qty}x ${[l.item,l.variant].filter(Boolean).join(" ")}`,l.price?rp(l.qty*l.price):"gratis",w).forEach(t=>T(t));T(garis);
+  const sub=(d.baris||[]).reduce((a,l)=>a+l.qty*l.price,0);if(sub>d.total)kiriKanan("Diskon",rp(d.total-sub),w).forEach(t=>T(t));
+  kiriKanan("Total nota",rp(d.total),w).forEach(t=>T(t));
+  kiriKanan("Uang kembali tunai",rp(b.jumlah),w).forEach(t=>T(t,{tebal:true,besar:true}));
+  if(b.selesai)kiriKanan("Diserahkan",tgl(b.selesai),w).forEach(t=>T(t));T(ganda);
+  tengah(b.teks||"Maaf ya, nota ini dibatalkan.",w).forEach(t=>T(t));return B}
+function blok(d,mm,o){if(d.batal)return blokBatal(d,mm);o=o||opsiStruk();const sem=new Set(o.sembunyi||[]),r=!!o.ringkas;
   const w=KOLOM[mm]||32,B=[],garis={t:"-".repeat(w)},ganda={t:(r?"-":"=").repeat(w)},T=(t,x)=>B.push({t,...x});
   if(!d.uji&&!sem.has("logo"))B.push({logo:true});
   if(d.uji)tengah("*** NOTA UJI - BUKAN TRANSAKSI ***",w).forEach(t=>T(t,{tebal:true}));

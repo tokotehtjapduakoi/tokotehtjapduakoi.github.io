@@ -32,6 +32,7 @@ try:
                 a = x.request.url
                 if "pos_public_order_menu" in a: return x.fulfill(status=200, content_type="application/json", headers=H, body=json.dumps(MENU))
                 if "pos_pesan_online" in a: return x.fulfill(status=200, content_type="application/json", headers=H, body='{"buka":true,"sebab":null}')
+                if "pos_nota_batal" in a: return x.fulfill(status=200 if c.isi["n"].get("uang") else 404, content_type="application/json", headers=H, body=json.dumps(c.isi["n"].get("uang") or {}))
                 if "pos_nota_ulasan" in a: c.isi.setdefault("ulasan", []).append(x.request.post_data_json); return x.fulfill(status=204, headers=H)
                 if "pos_nota_hidup" in a:
                     c.isi["kali"] += 1
@@ -54,6 +55,13 @@ try:
 
         g = buka(nota(), 404); cek(utama(g) == ["Tarik kartu koi"] and g.locator(".karcis,#nh-salah a").count() == 0, "fungsi belum dipasang: halaman tetap seperti sekarang"); foto(g, "0-sebelum"); tutup(g)
         g = buka(nota(), {"aktif": False, "salah": False}); cek(g.locator(".karcis,#nh-salah a").count() == 0 and utama(g) == ["Tarik kartu koi"], "sakelar mati: halaman tetap seperti sekarang"); tutup(g)
+
+        uang = {"at": KINI.isoformat(), "jumlah": 37000, "diserahkan": None, "teks": "Maaf ya, <b>kami</b> salah input."}
+        for nm, u, isi in (("b1-batal-lama", None, None), ("b2-batal-belum-diserahkan", uang, "Ambil di kasir"), ("b3-batal-diserahkan", {**uang, "diserahkan": KINI.isoformat()}, "Diserahkan")):
+            g = buka(nota("batal", status="batal", **({"uang": u} if u else {})), 404); g.wait_for_timeout(300)
+            cek(ada(g, "kabari kami") and utama(g) == ["Tanya lewat WhatsApp"] and g.locator(".nb-uang").count() == bool(u), nm + ": satu tombol, uang kembali tampil bila dicatat")
+            if u: cek("Rp37.000" in g.locator(".nb-uang").inner_text() and isi in g.locator(".nb-uang").inner_text() and g.locator("#nb-uang p b").count() == 0, nm + ": jumlah, keadaan, teks tidak menjadi HTML")
+            foto(g, nm); tutup(g)
 
         g = buka(nota(), hidup()); cek(g.locator(".karcis b").inner_text() == "12" and ada(g, "Sedang dibuat, 2"), "menunggu: nomor 12 dan 2 pesanan lagi")
         cek(utama(g) == ["Tarik kartu koi"] and g.locator(".booth-baris").count() == 1, "menunggu: satu tombol utama + satu baris booth"); foto(g, "1-menunggu")

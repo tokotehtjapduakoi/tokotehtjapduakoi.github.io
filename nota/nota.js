@@ -117,9 +117,12 @@ async function muat(){
     const lagi=()=>{removeEventListener("online",lagi);muat()};$("ulang").onclick=lagi;addEventListener("online",lagi);return}
   finally{clearTimeout(t)}
   if(!d){app.innerHTML=kepala+`<section class="klaim galat-nota" aria-labelledby="gn-j"><img class="adegan" src="/assets/adegan/nota.svg" alt="" width="780" height="440"><h2 id="gn-j">Notanya tidak ketemu</h2><p>Periksa lagi kodenya: <b>${esc(tampil(kode))}</b>. Kalau sudah benar, tunjukkan notamu ke kasir.</p><a class="btn" href="/kolam/">Buka Kolam Koi</a><a class="btn ghost" href="https://wa.me/${encodeURIComponent(C.waNomor||"6285609299888")}?text=${encodeURIComponent("Halo Koi, notaku tidak ketemu. Kodenya "+tampil(kode)+".")}" target="_blank" rel="noopener">Tanya lewat WhatsApp</a></section>`;return}
-  tampilkan(d);
+  tampilkan(d);if(d.status==="batal")uangKembali();
   const j=d.status==="lunas"&&await hidup,h=j&&H.rapikan(j);notaIni=d;if(j&&j.salah===true)salah();if(h){cekOke=Date.now();app.classList.add("hidup");pasangHidup(d,h);pantau(d,h)}}
 
+// Uang kembali dari kasir (pos_nota_batal). Belum dipasang, dimatikan, atau nota lama: halaman tetap seperti biasa.
+async function uangKembali(){try{const r=await rpc("pos_nota_batal"),b=r.ok?await r.json():null,e=$("nb-uang");if(!b||!e)return;
+  e.innerHTML=`<div class="nb-uang"><span>Uang kembali tunai</span><b>${rp(b.jumlah)}</b><span>${b.diserahkan?`Diserahkan ${esc(waktu(b.diserahkan))}`:"Ambil di kasir, tunjukkan nota ini"}</span></div>${b.teks?`<p>${esc(b.teks)}</p>`:""}`}catch(x){}}
 function vKartu(d){const siap=d.klaim==="siap",ke="../kolam/?kode="+tampil(kode);return `<section class="klaim${siap?" siap":""}">${siap?`<a class="kartu siap" href="${esc(ke)}" tabindex="-1" aria-hidden="true"><img src="../assets/nota/kartu.webp" width="360" height="480" alt=""></a><h2>Koi mana yang kamu dapat?</h2>`:`<h2>Kartu Koi</h2>`}<p>${esc(KLAIM[d.klaim]||"")}</p>
     ${siap?`<a class="btn" href="${esc(ke)}">Tarik kartu koi</a><p class="small">Kode: <span class="kode">${esc(tampil(kode))}</span></p>`:""}
   </section>`}
@@ -141,7 +144,7 @@ function tampilkan(d){
     <div class="rg small"><span>Bayar</span><span>${esc(d.metode||"-")}</span></div>
     ${d.tunai?`<div class="rg small"><span>Diterima</span><span>${rp(d.tunai)}</span></div><div class="rg small"><span>Kembalian</span><span>${rp(d.kembali||0)}</span></div>`:""}
   </section></div>
-  ${!lunas?`<section class="klaim" role="status"><h2>Kasir sudah membatalkan nota ini</h2><p>Kartu koinya ikut batal. Kalau ada yang keliru atau uangmu belum kembali, kabari kami.</p>
+  ${!lunas?`<section class="klaim" role="status"><h2>Kasir sudah membatalkan nota ini</h2><div id="nb-uang"></div><p>Kartu koinya ikut batal. Kalau ada yang keliru atau uangmu belum kembali, kabari kami.</p>
     <a class="btn" href="https://wa.me/${encodeURIComponent(C.waNomor||"6285609299888")}?text=${encodeURIComponent(tanya)}" target="_blank" rel="noopener">Tanya lewat WhatsApp</a></section>`:`<div id="nh-bawah">${vKartu(d)}</div>
   ${!["dipakai","kedaluwarsa","batal"].includes(d.klaim)?`<p class="small muted tengah-teks">Tarik kartu koi dulu. Setelah itu, nota ini aman dibagikan.</p>` // tautan diteruskan = kartu bisa diambil orang lain
     :`<a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(teksWa)}" target="_blank" rel="noopener">Bagikan nota ke WhatsApp</a>`}
