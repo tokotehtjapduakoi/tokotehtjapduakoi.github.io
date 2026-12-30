@@ -30,6 +30,7 @@ const simpan = (x) => jadi(P, "select pos_item_save($1) x", [JSON.stringify(x)])
 before(async () => {
   db = new PGlite({ extensions: { pgcrypto } });
   for (const f of [...DASAR, BARU, BARU]) await db.exec(baca(f)); // dua kali = aman diulang
+  await db.exec("update pos_masuk_setelan set nyala = false"); // persetujuan masuk diuji di test_kasir_masuk.mjs
   await db.exec("create or replace function public.pos__shift_jalan() returns boolean language sql stable as $$ select true $$; create or replace function public.pos__pesan_ditutup() returns boolean language sql stable as $$ select false $$");
   P = await orang("pemilik@uji.id", "pemilik", "aal2"); K = await orang("kru@uji.id", "kasir"); T = await orang("tamu@uji.id");
 });
