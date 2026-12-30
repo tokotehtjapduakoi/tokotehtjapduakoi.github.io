@@ -1386,7 +1386,8 @@ async function kirimHitungStok(){if(!bisaKirimStok()){if(!HS.semua&&!HS.sibuk){H
 /* ---------- Nota: nota shift ini + antrean, ajukan batal ---------- */
 const N0=()=>({server:null,galat:"",memuat:false,sel:null,foto:null,fotoMuat:null,batal:null,hapusTap:null});
 let N=N0();
-const ALASAN=["Salah input","Pelanggan batal","Lainnya"];
+// Sesudah bayar, batal hanya karena kesalahan kita (pemilik 30 Des 2026: "Kalu udah bayar tidak boleh").
+const ALASAN=["Salah input","Salah buat","Bahan habis","Bayar dua kali","Lainnya"];
 /* ---------- Batal nota: uang kembali (kasir/uang-kembali.sql; sakelar di Atur > Batal nota) ---------- */
 // S.batal = {aktif, manajer, teks, daftar}. null = SQL belum dipasang: alur batal lama.
 let UK={yakin:null,galat:"",beres:null};
@@ -1548,9 +1549,8 @@ function vDetailServer(){const n=(N.server||[]).find(x=>x.id===N.sel.id);if(!n)r
   ${n.photo_path?(N.foto&&N.foto.id===n.id?(N.foto.url?`<img class="foto-nota" src="${esc(N.foto.url)}" alt="Foto bukti nota">`:`<p class="small muted">Foto tidak bisa dimuat.</p>`):`<p class="small muted">Memuat foto...</p>`):""}
   ${n.status==="lunas"&&!n.has_void_request?(N.batal?vBatal():`<button type="button" class="btn ghost" id="ajukan">Ajukan batal</button>`):""}</section>`}
 const siapBatal=()=>alasanBatal().length>=5&&(!batalAktif()||N.batal.dibuat!=null);
-function vBatal(){const b=N.batal,ok=siapBatal(),baru=batalAktif(),
-  tombol=l=>`<div class="metode">${l.map(a=>`<button type="button" data-alasan="${esc(a)}" aria-pressed="${b.alasan===a}">${esc(a)}</button>`).join("")}</div>`;
-  return `<div class="batal"><h3>${baru?"Kenapa dibatalkan?":"Alasan batal"}</h3>${baru?`<p class="small muted">Salah kita</p>${tombol(["Salah input","Salah buat","Bahan habis"])}<p class="small muted">Pembeli atau lainnya</p>${tombol(["Pelanggan batal","Lainnya"])}`:tombol(ALASAN)}
+function vBatal(){const b=N.batal,ok=siapBatal(),baru=batalAktif();
+  return `<div class="batal"><h3>Apa yang salah dari kita?</h3><p class="small muted">Pembeli berubah pikiran sesudah bayar: tidak bisa batal.</p><div class="metode">${ALASAN.map(a=>`<button type="button" data-alasan="${esc(a)}" aria-pressed="${b.alasan===a}">${esc(a)}</button>`).join("")}</div>
   ${b.alasan==="Lainnya"?`<label for="alasan-teks">Tulis alasan (minimal 5 huruf)<textarea id="alasan-teks" rows="3" maxlength="300">${esc(b.teks)}</textarea></label>`:""}
   ${baru?`<h3>Minumannya sudah dibuat?</h3><div class="metode">${[["1","Sudah dibuat"],["0","Belum dibuat"]].map(([k,t])=>`<button type="button" data-dibuat="${k}" aria-pressed="${b.dibuat===(k==="1")}">${t}</button>`).join("")}</div>`:""}
   <p class="err" id="pesan" role="alert">${esc(b.pesan)}</p>

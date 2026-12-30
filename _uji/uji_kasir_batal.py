@@ -63,7 +63,7 @@ def buka(b, daftar=(), aktif=True, shift=True, peran="kasir", manajer=False, mfa
             if r.request.resource_type == "script" and "supabase" in r.request.url.rsplit("/", 1)[-1]
             else r.continue_() if r.request.url.startswith(dasar) else r.abort())
     c.add_init_script("new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>n.tagName==='SCRIPT'&&n.removeAttribute('integrity')))).observe(document,{childList:true,subtree:true});window.print=()=>{window.__cetak=(document.getElementById('struk-cetak')||{}).innerText};localStorage.setItem('kasir.cetak',JSON.stringify({cara:'browser',mm:58}))" + (";localStorage.setItem('kasir.huruf','besar')" if besar else ""))
-    g = c.new_page(); g.set_default_timeout(8000); g.galat = []; g.on("pageerror", lambda e: g.galat.append(str(e)))
+    g = c.new_page(); g.set_default_timeout(8000); g.set_default_navigation_timeout(30000); g.galat = []; g.on("pageerror", lambda e: g.galat.append(str(e)))
     g.goto(dasar + "kasir/"); g.locator(".kru").wait_for(); g.wait_for_timeout(500); return g
 
 
@@ -82,12 +82,13 @@ with sync_playwright() as p:
     b = p.chromium.launch(channel="msedge")
     # 1. ajukan
     g = buka(b); tab(g, "nota"); g.locator('[data-n="n1"]').click(); g.locator("#ajukan").click()
+    pilihan = g.locator("[data-alasan]").all_inner_texts(); cek(pilihan == ["Salah input", "Salah buat", "Bahan habis", "Bayar dua kali", "Lainnya"] and g.get_by_text("Pembeli berubah pikiran").count() == 1, f"alasan hanya kesalahan kita {pilihan}")
     g.get_by_role("button", name="Salah buat").click(); cek(g.locator("#kirim-batal").is_disabled(), "belum menjawab sudah dibuat atau belum: tidak bisa dikirim")
     g.get_by_role("button", name="Sudah dibuat").click(); foto(g, "1-ajukan"); g.locator("#kirim-batal").click(); g.locator("#status-nota", has_text="Menunggu").wait_for()
     cek(panggil(g, "pos_batal_ajukan") == [{"p_nota": "n1", "p_reason": "Salah buat", "p_dibuat": True}] and not panggil(g, "pos_void_request"), "pengajuan membawa alasan dan sudah dibuat"); g.context.close()
     for n, k in (("sakelar mati", {"aktif": False}), ("database belum dipasang", {"ada": False})):
         g = buka(b, **k); tab(g, "nota"); g.locator('[data-n="n1"]').click(); g.locator("#ajukan").click(); g.get_by_role("button", name="Salah input").click()
-        cek(g.get_by_text("Minumannya sudah dibuat").count() == 0, n + ": formulir lama"); g.locator("#kirim-batal").click(); g.locator("#status-nota", has_text="Menunggu").wait_for()
+        cek(g.get_by_text("Minumannya sudah dibuat").count() == 0, n + ": formulir lama"); cek(g.get_by_role("button", name="Pelanggan batal").count() == 0, n + ": tanpa Pelanggan batal"); g.locator("#kirim-batal").click(); g.locator("#status-nota", has_text="Menunggu").wait_for()
         cek(len(panggil(g, "pos_void_request")) == 1 and not panggil(g, "pos_batal_ajukan") and not g.galat, n + ": jalan lama dipakai"); g.context.close()
     # 2. pengingat di semua layar
     g = buka(b, [UK]); kartu = g.locator(".uk")
