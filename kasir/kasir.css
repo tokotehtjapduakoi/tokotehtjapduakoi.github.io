@@ -782,3 +782,4 @@ details.tanya{min-width:0}details.tanya:not(.grup)>summary{min-height:44px;gap:1
 #online-kartu .cepat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#online-kartu .cepat [aria-pressed="true"]{border-color:var(--hijau);color:var(--hijau)}
 .sheet-kaki{display:flex;justify-content:center;flex-wrap:wrap}.varian.tandai button{background:var(--paper);color:var(--ink);box-shadow:none;border:1.5px solid var(--line)}.varian.tandai button[aria-pressed="true"]{background:#8e2a37;border-color:#8e2a37;color:#fff}
 @media (prefers-reduced-motion:reduce){.mn-sk i,.mn-sk i::after{transition:none}}
+.kirim-pilih{display:grid;grid-template-columns:repeat(3,1fr)}.kirim-pilih button{padding-inline:6px}

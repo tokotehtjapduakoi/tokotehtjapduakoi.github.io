@@ -343,7 +343,7 @@ details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 
 /* ---------- Ulang tahun (kolam/ultah.sql): tanggal + bulan, tahun opsional ---------- */
 #ultah-box{display:grid;gap:18px}
-.ultah-pilih{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:10px;margin-top:8px}
+.ultah-pilih{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr));gap:10px;margin-top:8px;align-items:end}
 .ultah-pilih select{width:100%;min-height:48px;font:600 16px var(--f-body);padding:8px 10px;border:var(--garis);border-radius:12px;background:var(--bg);color:var(--ink)}
 
 /* ---------- Rapi (8 Des 2026): ikon tab berwarna, kartu utama vs info, lipatan syarat ---------- */
@@ -967,3 +967,44 @@ label.sakelar{display:flex;flex-wrap:nowrap;align-items:center;color:var(--ink)}
 .kc,.front .kc,.pick .kc{border:0;border-radius:4.4%/3.3%;background:#1B1712}
 .kc>img{display:block;width:100%;height:100%}
 .ikan .badan,.ikan.i2 .badan{aspect-ratio:9/16;transform:rotate(80deg)} .ikan.i2 .badan{transform:rotate(-100deg)} .hero-air .ikan{width:66px}
+
+/* ---------- Tab Akun ringkas (30 Des 2026): lampion kunjungan, kartu info bergambar, kode promo satu baris ---------- */
+.lampion-datang{display:grid;grid-template-columns:repeat(var(--n),minmax(0,40px));justify-content:space-between;gap:4px;padding-top:6px;border-top:3px solid color-mix(in srgb,var(--emas) 70%,transparent)}
+.lampion-datang svg{display:block;width:100%;margin-top:-6px;overflow:visible}
+.lampion-datang .tali,.lampion-datang .rusuk{fill:none;stroke:var(--muted);stroke-width:1.2}
+.lampion-datang .kertas{fill:var(--soft);stroke:var(--muted);stroke-width:1.4}
+.lampion-datang .tutup{fill:var(--muted)}
+.lampion-datang .nyala .kertas{fill:#D8342B;stroke:#7A1F2B}
+.lampion-datang .nyala .rusuk{stroke:#FFCF6A}
+.lampion-datang .nyala .tutup,.lampion-datang .nyala .tali{fill:#C9A24B;stroke:#C9A24B}
+.lampion-datang .nyala svg{filter:drop-shadow(0 0 7px rgba(255,150,60,.75))}
+.card.info.bergambar{grid-template-columns:minmax(108px,38%) minmax(0,1fr);gap:14px;align-items:center}
+.card.info.bergambar>img{width:100%;height:auto;border-radius:12px}
+.card.info.bergambar>div{display:grid;gap:6px}
+.card.info.bergambar h2{font-size:18px}
+.card.info.bergambar h2::before{display:none}
+.satu-baris{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.satu-baris .txt,.ultah-pilih .txt{padding-inline:10px}
+.ultah-pilih .txt{min-height:48px;height:48px}
+
+/* ---------- Kartu member (30 Des 2026) ---------- */
+.km{--a:#8E2B38;--b:#4A1019;--tepi:#D9A066;position:relative;isolation:isolate;overflow:hidden;border-radius:18px;border:2px solid var(--tepi);padding:16px 16px 14px;display:grid;gap:2px;color:#FFF8E9;
+  background:repeating-radial-gradient(circle at 80% 38%,transparent 0 21px,rgba(255,255,255,.07) 21px 23px),linear-gradient(135deg,var(--a),var(--b));box-shadow:0 8px 18px rgba(0,0,0,.28)}
+.km.lv1{--a:#4C6470;--b:#1F2F38;--tepi:#DCE5E8}
+.km.lv2{--a:#14623F;--b:#08301F;--tepi:#E3B64F}
+.km.lv3{--a:#3A0F18;--b:#0E0B08;--tepi:#F2C24E}
+.km-koi{position:absolute;z-index:-1;right:9%;top:6px;width:80px;height:auto;transform:rotate(24deg);filter:drop-shadow(0 9px 7px rgba(0,0,0,.4))}
+.km-tjap{font:700 14px var(--f-tjap);letter-spacing:.12em;color:#F2D592}
+.km-nama{font:700 32px/1.1 var(--f-display);max-width:62%;overflow-wrap:anywhere;margin-top:10px}
+.km-nama.panjang{font-size:23px}
+.km-level{font:600 18px var(--f-display);letter-spacing:.03em;color:#F2D592}
+.km-sungai{position:relative;height:30px;margin-top:20px}
+.km-sungai::before,.km-sungai i{content:"";position:absolute;left:0;top:11px;height:8px;border-radius:99px;background:rgba(0,0,0,.42)}
+.km-sungai::before{right:0}
+.km-sungai i{width:calc(var(--p)*1%);background:#F2C24E}
+.km-sungai img{position:absolute;top:50%;left:clamp(22px,calc(var(--p)*1%),calc(100% - 22px));width:25px;height:auto;transform:translate(-50%,-50%) rotate(90deg);filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+.card .km-lagi{margin:2px 0 0;font-size:16px;color:#FFF8E9}
+.akun-isi{display:grid;gap:12px;padding-bottom:6px}
+@media (min-width:600px){.km{padding:22px 24px 18px}.km-nama{font-size:40px}.km-koi{width:92px;right:8%}}
+@media (prefers-reduced-motion:no-preference){.km-koi{animation:km-renang 7s ease-in-out infinite alternate}}
+@keyframes km-renang{from{transform:rotate(24deg)}to{transform:translate(-5px,7px) rotate(20deg)}}

@@ -150,7 +150,7 @@ function segar(){const tanya=!!el.querySelector(".tanya[open]");if(ITEMS.length)
   if(!G.buka)bar.hidden=sembunyi;else if(sembunyi&&!bar.hidden&&!bar._gTutup)G.tutup(bar,{ke:"bawah"});else if(!sembunyi&&(bar.hidden||bar._gTutup))G.buka(bar,{dari:"bawah"});simpanDraf();
   $("keranjang").innerHTML=L.map((l,i)=>{const v=V[l.vid],o=labelOpsi(l);return `<div class="baris"><div><b>${esc(v?v.item+" "+v.name:"")}</b>${o?` · ${esc(o)}`:""}<div class="muted">${rp(hargaBaris(l))} × ${l.qty}</div></div>
     <span class="step"><button type="button" data-bk="${i}" aria-label="Kurangi baris ${i+1}">−</button><output>${l.qty}</output><button type="button" data-bt="${i}" aria-label="Tambah baris ${i+1}">+</button></span></div>`}).join("");
-  $("kirim").textContent=`Kirim pesanan (${n} item · ${rp(total())})`;muatSaran()}
+  $("kirim").textContent=`Kirim pesanan (${n} item · ${rp(total())})`;muatSaran();pakaiTitip()}
 el.onclick=e=>{const b=e.target.closest("button");if(b&&b.hasAttribute("data-muat")){muatMenu();return}
   if(b&&b.dataset.jendela){const n=Number(b.dataset.jendela);pakaiJendela.has(n)?pakaiJendela.delete(n):pakaiJendela.add(n);segar();const t=el.querySelector(`[data-jendela="${n}"]`);if(t)t.focus({preventScroll:true});return}
   if(!b||!bisaPesan())return;
@@ -170,6 +170,41 @@ addEventListener("popstate",()=>{if(panel)lipatPanel()});
 $("keranjang").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.bt){const l=L[Number(b.dataset.bt)];if(l){if(nItem()>=MAKS_ITEM){$("pesan").textContent=`Maksimal ${MAKS_ITEM} item per pesanan.`;G.goyang($("pesan"));return}l.qty++;ubah();G.bump($("kirim"));G.getar(12);G.bunyi&&G.bunyi("ting")}}
   if(b.dataset.bk){const i=Number(b.dataset.bk),l=L[i];if(l){l.qty--;if(!l.qty)L.splice(i,1);ubah();G.bump($("kirim"))}}};
+/* Titipan "Pesan ini lagi" dari nota: sessionStorage menu.lagi = [{item,variant,options,qty}], dibuka lewat ?lagi=1.
+   Dicocokkan ke menu hari ini lewat nama; harga dan stok selalu dari menu. Menunggu sampai toko benar-benar bisa dipesan, lalu dihapus. */
+let TITIP=null,LAGI=null,bukaDicek=false;
+function buangTitip(){TITIP=null;try{sessionStorage.removeItem("menu.lagi")}catch(e){}}
+(function(){let t=null;try{t=JSON.parse(sessionStorage.getItem("menu.lagi")||"null")}catch(e){}
+  if(!Array.isArray(t)||new URLSearchParams(location.search).get("lagi")!=="1"){buangTitip();return}
+  TITIP=t.filter(b=>b&&typeof b.item==="string"&&Number.isInteger(b.qty)&&b.qty>0).slice(0,30)
+    .map(b=>({item:b.item.slice(0,80),variant:String(b.variant||"").slice(0,80),options:String(b.options||"").slice(0,300),qty:Math.min(b.qty,MAKS_ITEM)}));
+  if(!TITIP.length)buangTitip()})();
+const samakan=t=>t.trim().replace(/\s+/g," ").toLowerCase();
+function cocokkan(titip){const r={ada:[],habis:[],hilang:[],tanpa:[]};
+  for(const b of titip){const nama=(b.item+" "+b.variant).trim(),i=ITEMS.find(x=>samakan(x.name)===samakan(b.item)),v=i&&(i.variants||[]).find(x=>samakan(x.name)===samakan(b.variant));
+    if(!v){r.hilang.push(nama);continue}
+    if(v.sold_out){r.habis.push(nama);continue}
+    const opts=[];for(const o of b.options.split(",").map(x=>x.trim()).filter(Boolean)){const y=(i.options||[]).find(x=>samakan(x.name)===samakan(o));y?opts.push(y.id):r.tanpa.push(o)}
+    r.ada.push({vid:v.id,opts:[...new Set(opts)].sort((a,c)=>a-c),qty:b.qty})}
+  return r}
+// Isi keranjang dari titipan; mengembalikan true bila ada yang tidak muat.
+function masukkanLagi(ada){let lebih=false;
+  for(const b of ada){const n=Math.min(b.qty,MAKS_ITEM-nItem()),l=L.find(x=>kunci(x)===kunci(b));if(n<b.qty)lebih=true;
+    if(n<1)continue;if(l)l.qty+=n;else if(L.length<MAKS_BARIS)L.push({...b,qty:n});else lebih=true}
+  return lebih}
+const vKurang=(r,lebih)=>[["Habis",r.habis],["Tidak ada di menu",r.hilang]].filter(x=>x[1].length).map(x=>`${x[0]}: ${esc([...new Set(x[1])].join(", "))}.`)
+  .concat(r.tanpa.length?`Tanpa ${esc([...new Set(r.tanpa)].join(", "))}, pilihannya sudah tidak ada.`:[],lebih?`Maksimal ${MAKS_ITEM} item dan ${MAKS_BARIS} jenis, sisanya tidak masuk.`:[]).join("<br>");
+const tombolLagi=(k,t,utama)=>`<button type="button"${utama?' class="utama"':""} data-lagi="${k}">${t}</button>`;
+function tampilLagi(html){LAGI=html||null;$("lagi").innerHTML=html||"";$("lagi").hidden=!html||!bisaPesan()}
+function terapkanLagi(titip,kosongkan){const r=cocokkan(titip);if(kosongkan&&r.ada.length)L=[];
+  const k=vKurang(r,masukkanLagi(r.ada));tampilLagi(k&&vSuasana(r.ada.length?"Sebagian tidak bisa masuk":"Yang itu sedang tidak ada",k,`<div class="aksi">${tombolLagi("tutup","Oke",1)}</div>`));ubah()}
+function pakaiTitip(){$("lagi").hidden=!LAGI||!bisaPesan();if(!TITIP||!bukaDicek||!ITEMS.length||!bisaPesan())return;
+  const titip=TITIP,r=cocokkan(titip);buangTitip();
+  if(!L.length||!r.ada.length){terapkanLagi(titip);return}
+  tampilLagi(vSuasana("Tambahkan pesanan dari nota?",r.ada.map(b=>`${b.qty}× ${esc(V[b.vid].item+" "+V[b.vid].name)}`).join("<br>")+"<br>Keranjangmu sudah ada isinya.",
+    `<div class="aksi">${tombolLagi("tambah","Tambahkan",1)}${tombolLagi("ganti","Ganti isinya")}${tombolLagi("tutup","Tidak jadi")}</div>`));
+  $("lagi").onclick=e=>{const b=e.target.closest("[data-lagi]");if(!b)return;if(b.dataset.lagi==="tutup")tampilLagi();else terapkanLagi(titip,b.dataset.lagi==="ganti")}}
+$("lagi").onclick=e=>{if(e.target.closest("[data-lagi]"))tampilLagi()};
 /* #27 saran "Biasanya dipesan bareng": satu sakelar di server (kk_program saran_bareng_aktif, Admin Kolam > Pelanggan); mati = balasan kosong = kartu tersembunyi */
 let saranTutup=false,saranUntuk="";
 async function muatSaran(){const s=$("saran");if(!s)return;
@@ -224,7 +259,7 @@ async function kirimPesanan(e){const b=e.currentTarget,p=$("pesan"),nama=$("nama
       .catch(x=>{if(hp&&x.code==="PGRST202")return rpc("pos_preorder_create",dasar);throw x});
     // simpan sampai 3 pesanan terakhir (terbaru di atas)
     const x=daftarPesanan().filter(o=>o.code!==r.code);x.unshift({code:r.code,total:r.total,nama,at:Date.now(),status:"menunggu_bayar"});
-    tulis("menu.pesanan",x.slice(0,MAKS_SIMPAN));L=[];kirimId=null;segar();tampilStatus();window.scrollTo(0,0);
+    tulis("menu.pesanan",x.slice(0,MAKS_SIMPAN));L=[];kirimId=null;tampilLagi();segar();tampilStatus();window.scrollTo(0,0);
     G.centang();G.pop(stEl.querySelector(".kartu-pesanan"));pesananTerkirim()}
   catch(x){p.textContent=x.message;G.goyang(p);if(/habis|tidak valid/i.test(x.message))muatMenu();else cekBuka()}
   finally{b.disabled=false}}
@@ -334,5 +369,5 @@ async function cekStatus(){clearTimeout(tCek);if(document.hidden){tCek=setTimeou
   if(jejak()===lalu){tCek=setTimeout(cekStatus,10000);return}
   tampilStatus()}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){cekStatus();cekBuka()}});
-muatMenu();cekBuka();tampilStatus();if(daftarPesanan().length)cekStatus();if(!ringan())siapkanKoi();
+muatMenu();cekBuka().then(()=>{bukaDicek=true;pakaiTitip()});tampilStatus();if(daftarPesanan().length)cekStatus();if(!ringan())siapkanKoi();
 })();

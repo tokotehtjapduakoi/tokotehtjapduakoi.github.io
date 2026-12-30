@@ -64,13 +64,52 @@ function miring(){const k=document.querySelector(".kartu.siap");if(!k||diam.matc
   k.addEventListener("pointermove",e=>{const r=k.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;k.classList.add("pegang");k.style.setProperty("--ry",(x*26).toFixed(1)+"deg");k.style.setProperty("--rx",(-y*20).toFixed(1)+"deg");k.style.setProperty("--kx",(x*100+50).toFixed(0)+"%")});
   k.addEventListener("pointerleave",()=>{k.classList.remove("pegang");k.style.removeProperty("--rx");k.style.removeProperty("--ry")})}
 
+/* ---------- Nota hidup (nota/hidup.js): status antrean + satu ajakan utama ---------- */
+const H=window.NotaHidup,KUNCI="nota.ingat",JEDA=15e3;
+const ingat=()=>{try{return JSON.parse(localStorage.getItem(KUNCI))||{}}catch(e){return {}}};
+const catat=o=>{try{localStorage.setItem(KUNCI,JSON.stringify({...ingat(),...o}))}catch(e){}};
+const wa=t=>`https://wa.me/${encodeURIComponent(C.waNomor||"6285609299888")}?text=${encodeURIComponent(t)}`;
+const rpc=(f,signal,lain)=>fetch(`${C.supabaseUrl}/rest/v1/rpc/${f}`,{method:"POST",signal,headers:{"content-type":"application/json",apikey:C.supabaseKey,authorization:"Bearer "+C.supabaseKey},body:JSON.stringify({p_kode:kode,...lain})});
+async function cekHidup(){const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
+  try{const r=await rpc("pos_nota_hidup",c.signal);if(r.status===404)return null;if(!r.ok)throw new Error("server "+r.status);const j=await r.json();if(j&&j.salah===true)salah();return H.rapikan(j)}finally{clearTimeout(t)}}
+// "Pesanan salah?" hanya tampil bila sakelar pemilik menyala.
+let notaIni=null;
+function salah(){const p=$("nh-salah");if(p&&p.hidden){p.innerHTML=`<a class="tautan" href="${esc(wa(`Halo Koi, pesanan di nota ${notaIni.no} ada yang salah: `))}" target="_blank" rel="noopener">Pesanan salah? Chat kami</a>`;p.hidden=false}}
+const tandaiUlasan=buka=>rpc("pos_nota_ulasan",undefined,{p_buka:buka}).catch(()=>{});
+let jadwal=0,cekOke=0,tanda="";
+// Dicek ulang hanya selama halaman terbuka dan minuman belum diambil.
+function pantau(d,h){clearTimeout(jadwal);document.onvisibilitychange=null;if(!h||!["menunggu","siap"].includes(H.tahap(h,d,ingat(),Date.now())))return;
+  jadwal=setTimeout(()=>{if(document.hidden)return;perbarui(d,h)},JEDA);
+  document.onvisibilitychange=()=>{if(!document.hidden)perbarui(d,h)}}
+let sedang=false;
+async function perbarui(d,h){if(sedang)return;sedang=true;clearTimeout(jadwal);
+  try{const b=await cekHidup();cekOke=Date.now();const p=$("nh-putus");if(p)p.hidden=true;if(b)h=b;pasangHidup(d,h)}
+  catch(e){const p=$("nh-putus");if(p){p.hidden=false;p.textContent=`Sinyal putus, terakhir dicek ${new Date(cekOke).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}.`}}
+  finally{sedang=false;pantau(d,h)}}
+function pasangHidup(d,h){const now=Date.now(),{t,a}=H.ajakan(h,d,ingat(),now),baru=JSON.stringify([t,a,h]);
+  if(baru===tanda)return;tanda=baru;d.judul=judul;
+  const antre=t==="menunggu"||t==="siap",isi=a.map((k,i)=>k==="kartu"?vKartu(d):H.V[k](h,d,i===0,wa)).join("");
+  $("nh-atas").innerHTML=antre?H.vAntre(h,t):isi;$("nh-bawah").innerHTML=antre?isi:"";
+  const k=$("kolam"),m=k.querySelector(".makasih");k.classList.toggle("jadi",t!=="menunggu");m.innerHTML=t==="siap"?"Sudah <span>siap!</span>":t==="besok"?"Ketemu <span>lagi!</span>":"Terima <span>kasih!</span>";
+  miring();
+  const am=$("nh-ambil");if(am)am.onclick=()=>{catat({ambil:d.no});clearTimeout(jadwal);pasangHidup(d,h);scrollTo({top:0,behavior:diam.matches?"auto":"smooth"})};
+  const ul=$("nh-ulasan");if(ul){if(ingat().ulasan!==d.no)tandaiUlasan(false);catat({ulasan:d.no});ul.onclick=()=>{catat({ditulis:true});tandaiUlasan(true);setTimeout(()=>pasangHidup(d,h),800)}}
+  const lg=$("nh-lagi");if(lg)lg.onclick=()=>{try{sessionStorage.setItem("menu.lagi",JSON.stringify(H.barisLagi(d)))}catch(e){}};
+  const kv=$("nh-story");if(kv)story(d,h,kv)}
+async function story(d,h,kv){const b=$("nh-simpan"),ada=[...new Set((d.lines||[]).map(l=>minum(l.item)).filter(Boolean))].slice(0,2);b.disabled=true;
+  const NAMA={"milo-teh-tarik":"Milo","matcha-teh-tarik":"Matcha","houjicha-teh-tarik":"Houjicha","teh-tarik":"Teh Tarik"},nm=ada.map(m=>NAMA[m[1]]);
+  try{if(!window.NotaStory)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="story.js?v=1";s.onload=ok;s.onerror=no;document.head.append(s)});
+    await NotaStory.gambar(kv,{kartu:h.kartu,cups:ada.map(m=>m[1]),minum:nm.length===1&&nm[0]!=="Teh Tarik"?nm[0]+" Teh Tarik":nm.join(" & ")});kv.dataset.jadi="1";b.disabled=false;b.onclick=()=>NotaStory.bagikan(kv).catch(()=>{b.textContent="Belum bisa, coba lagi"})}
+  catch(e){kv.closest("section").remove()}}
+// Kembali dari Kolam sesudah menarik kartu: baca ulang supaya ajakannya berganti.
+addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
+
 async function muat(){
   if(kode.length!==10){app.innerHTML=kepala+`<section class="klaim galat-nota" aria-labelledby="gn-j"><img class="adegan" src="/assets/adegan/nota.svg" alt="" width="780" height="440"><h2 id="gn-j">Notanya belum terbaca</h2><p>Kode di tautan ini terpotong, jadi notamu belum bisa dibuka.</p><ol><li>Scan lagi QR di nota kertas atau di layar kasir.</li><li>Pastikan seluruh kotak QR masuk ke kamera.</li></ol><a class="btn" href="/kolam/">Buka Kolam Koi</a><a class="btn ghost" href="https://wa.me/${encodeURIComponent(C.waNomor||"6285609299888")}?text=${encodeURIComponent("Halo Koi, QR notaku tidak terbaca.")}" target="_blank" rel="noopener">Tanya lewat WhatsApp</a></section>`;return}
   app.innerHTML=kepala+`<div class="pemuat-teh" role="status"><span class="pt-gelas" aria-hidden="true"><i class="pt-tuang"></i><i class="pt-isi"></i></span><p class="muted">Menarik notamu…</p></div>`;
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),12000);
-  let d;
-  try{const r=await fetch(`${C.supabaseUrl}/rest/v1/rpc/pos_nota_publik`,{method:"POST",signal:ctl.signal,
-      headers:{"content-type":"application/json",apikey:C.supabaseKey,authorization:"Bearer "+C.supabaseKey},body:JSON.stringify({p_kode:kode})});
+  let d;const hidup=H?rpc("pos_nota_hidup",ctl.signal).then(r=>r.ok?r.json():null).catch(()=>null):null;
+  try{const r=await rpc("pos_nota_publik",ctl.signal);
     // Fungsi nota online belum ada di database (SQL belum dijalankan): langsung ke klaim kartu koi supaya pelanggan tidak buntu.
     if(r.status===404){location.replace("../kolam/?kode="+tampil(kode));return}
     if(!r.ok)throw new Error("server "+r.status);d=await r.json()}
@@ -78,18 +117,23 @@ async function muat(){
     const lagi=()=>{removeEventListener("online",lagi);muat()};$("ulang").onclick=lagi;addEventListener("online",lagi);return}
   finally{clearTimeout(t)}
   if(!d){app.innerHTML=kepala+`<section class="klaim galat-nota" aria-labelledby="gn-j"><img class="adegan" src="/assets/adegan/nota.svg" alt="" width="780" height="440"><h2 id="gn-j">Notanya tidak ketemu</h2><p>Periksa lagi kodenya: <b>${esc(tampil(kode))}</b>. Kalau sudah benar, tunjukkan notamu ke kasir.</p><a class="btn" href="/kolam/">Buka Kolam Koi</a><a class="btn ghost" href="https://wa.me/${encodeURIComponent(C.waNomor||"6285609299888")}?text=${encodeURIComponent("Halo Koi, notaku tidak ketemu. Kodenya "+tampil(kode)+".")}" target="_blank" rel="noopener">Tanya lewat WhatsApp</a></section>`;return}
-  tampilkan(d)}
+  tampilkan(d);
+  const j=d.status==="lunas"&&await hidup,h=j&&H.rapikan(j);notaIni=d;if(j&&j.salah===true)salah();if(h){cekOke=Date.now();app.classList.add("hidup");pasangHidup(d,h);pantau(d,h)}}
 
+function vKartu(d){const siap=d.klaim==="siap",ke="../kolam/?kode="+tampil(kode);return `<section class="klaim${siap?" siap":""}">${siap?`<a class="kartu siap" href="${esc(ke)}" tabindex="-1" aria-hidden="true"><img src="../assets/nota/kartu.webp" width="360" height="480" alt=""></a><h2>Koi mana yang kamu dapat?</h2>`:`<h2>Kartu Koi</h2>`}<p>${esc(KLAIM[d.klaim]||"")}</p>
+    ${siap?`<a class="btn" href="${esc(ke)}">Tarik kartu koi</a><p class="small">Kode: <span class="kode">${esc(tampil(kode))}</span></p>`:""}
+  </section>`}
 function tampilkan(d){
   const baris=(d.lines||[]).map(l=>{const nama=[judul(l.item),String(l.variant||"").replace(/SIZE ([ML])\b/,"SIZE\u00a0$1"),l.options?`(${l.options})`:""].filter(Boolean).join(" "),m=minum(l.item);
     return `<div class="rg item">${m?`<img src="../assets/nota/${m[1]}.webp" width="40" height="59" alt="">`:""}<span>${esc(l.qty)}× ${esc(nama)}</span><span>${l.free||!l.price?"gratis":rp(l.qty*l.price)}</span></div>`}).join("");
   const sub=d.subtotal!=null?d.subtotal:d.total,disk=d.diskon||0;
   const link=location.origin+location.pathname+"?kode="+tampil(kode);
   const teksWa=`Nota ${d.no} · Teh Tarik Tjap Dua Koi · Total ${rp(d.total)}\n${link}`;
-  const lunas=d.status==="lunas",siap=d.klaim==="siap",ke="../kolam/?kode="+tampil(kode);
+  const lunas=d.status==="lunas";
   app.classList.add("ada");
   const tanya=`Halo Koi, aku mau tanya soal nota ${d.no} yang dibatalkan.`;
   app.innerHTML=kolam(d)+`
+  <div id="nh-atas"></div>
   <div class="cetak"><section class="struk" aria-label="Rincian nota"><h1>Nota ${esc(d.no)}</h1><span class="small muted">${esc(waktu(d.at))}</span><hr class="garis">
     ${baris}<hr class="garis">
     ${disk>0?`<div class="rg"><span>Subtotal</span><span>${rp(sub)}</span></div><div class="rg"><span>Diskon</span><span>${rp(-disk)}</span></div>`:""}
@@ -98,11 +142,10 @@ function tampilkan(d){
     ${d.tunai?`<div class="rg small"><span>Diterima</span><span>${rp(d.tunai)}</span></div><div class="rg small"><span>Kembalian</span><span>${rp(d.kembali||0)}</span></div>`:""}
   </section></div>
   ${!lunas?`<section class="klaim" role="status"><h2>Kasir sudah membatalkan nota ini</h2><p>Kartu koinya ikut batal. Kalau ada yang keliru atau uangmu belum kembali, kabari kami.</p>
-    <a class="btn" href="https://wa.me/${encodeURIComponent(C.waNomor||"6285609299888")}?text=${encodeURIComponent(tanya)}" target="_blank" rel="noopener">Tanya lewat WhatsApp</a></section>`:`<section class="klaim${siap?" siap":""}">${siap?`<a class="kartu siap" href="${esc(ke)}" tabindex="-1" aria-hidden="true"><img src="../assets/nota/kartu.webp" width="360" height="480" alt=""></a><h2>Koi mana yang kamu dapat?</h2>`:`<h2>Kartu Koi</h2>`}<p>${esc(KLAIM[d.klaim]||"")}</p>
-    ${siap?`<a class="btn" href="${esc(ke)}">Tarik kartu koi</a><p class="small">Kode: <span class="kode">${esc(tampil(kode))}</span></p>`:""}
-  </section>
+    <a class="btn" href="https://wa.me/${encodeURIComponent(C.waNomor||"6285609299888")}?text=${encodeURIComponent(tanya)}" target="_blank" rel="noopener">Tanya lewat WhatsApp</a></section>`:`<div id="nh-bawah">${vKartu(d)}</div>
   ${!["dipakai","kedaluwarsa","batal"].includes(d.klaim)?`<p class="small muted tengah-teks">Tarik kartu koi dulu. Setelah itu, nota ini aman dibagikan.</p>` // tautan diteruskan = kartu bisa diambil orang lain
     :`<a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(teksWa)}" target="_blank" rel="noopener">Bagikan nota ke WhatsApp</a>`}
+  <p class="tengah-teks" id="nh-salah" hidden></p>
   <p class="pantun">${pantun(d.no).map(esc).join("<br>")}</p>`}
   <p class="small muted tengah-teks">Mahakam Lampion Garden, Samarinda<br>@tokoteh.tjapduakoi</p>`;
   tuang();miring()}

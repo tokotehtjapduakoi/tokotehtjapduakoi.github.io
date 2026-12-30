@@ -334,3 +334,13 @@ html.admin{--meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 .skl-sorot{outline:3px solid var(--emas);outline-offset:3px;border-radius:10px}
 @media (prefers-color-scheme:dark){.skl{--nyala:#9be0bd;--awas:#ff9d92}.skl li+li,.skl-belum li{border-color:#2a4437}}
 @media (max-width:340px){#bsl-batas label{display:grid;gap:4px;padding:8px 0;justify-content:start}.skl-atas{grid-template-columns:1fr;padding-right:16px}.skl-atas img{display:none}.skl a{grid-template-columns:28px minmax(0,1fr) auto}.skl a i{display:none}}
+/* Penjelasan ringkas (tanya, jelas, lampu di admin.js) */
+.tanya>summary{display:flex;align-items:center;gap:12px;min-height:44px;font-size:16px;line-height:1.35;cursor:pointer;list-style:none}.tanya>summary::-webkit-details-marker{display:none}
+.tanya>summary>span{flex:1;min-width:0}.tanya>summary>i{flex:none;display:grid;place-items:center;width:26px;height:26px;border:1.5px solid currentColor;border-radius:50%;font:600 15px/1 var(--f-body)}
+.tanya[open]>summary>i{background:var(--ink);border-color:var(--ink);color:var(--bg)}.tanya>div{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:15px;line-height:1.5}
+.jelas img{flex:none;width:clamp(110px,42%,190px);height:auto;aspect-ratio:150/88;object-fit:contain;padding:4px;border-radius:12px;background:#f3ead2}
+.lampu{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:60px;padding:10px 0;cursor:pointer}.lampu+.lampu{border-top:1px solid color-mix(in srgb,var(--line) 26%,transparent)}
+.lampu b{display:block;color:var(--ink);font-size:16px;line-height:1.25}.lampu small{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--muted)}
+.lampu svg{width:28px;height:35px}.lampu svg path,.lampu svg ellipse{fill:none;stroke:var(--muted);stroke-width:1.4;stroke-linecap:round}
+.lampu:has(:checked) .kertas{fill:#c62f2f;stroke:#8e1c22}.lampu:has(:checked) .rusuk{stroke:#ffd27a}.lampu:has(:checked) .tali{stroke:#c9a24b}.lampu:has(:checked) .tutup{fill:#c9a24b;stroke:#8a6a1e}
+@media (prefers-color-scheme:dark){.lampu+.lampu{border-color:#2a4437}}

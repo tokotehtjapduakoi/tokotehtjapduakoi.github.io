@@ -109,25 +109,29 @@ function bindMfa(){const k=$("mfa-kode");
   const d=$("mfa-daftar");if(d)d.onclick=mulaiDaftar;
   const u=$("mfa-ulang");if(u)u.onclick=()=>{mf.tahap=null;mf.pesan="";muatMfa()}}
 
+/* Penjelasan ringkas: gambar + satu kalimat, sisanya di balik "?". Lampu = sakelar dengan lampion yang menyala bersama centangnya. */
+const tanya=(k,isi,gbr)=>`<details class="tanya${gbr?" jelas":""}"><summary>${gbr?`<img src="../../assets/adegan/${gbr}.svg" alt="" width="150" height="88">`:""}<span>${k}</span><i aria-hidden="true">?</i></summary><div>${isi}</div></details>`;
+const lampu=(id,n,ket,on)=>`<label class="lampu" for="${id}">${window.SakelarAdmin?SakelarAdmin.LAMPION:""}<span><b>${n}</b><small>${ket}</small></span><input id="${id}" type="checkbox"${on?" checked":""}></label>`;
+
 /* ---------- Nota ---------- */
 let recent=null,legacyOn=null;
 async function vNota(){if(legacyOn===null)legacyOn=((await q(sb.from("kk_settings").select("legacy_nota_claim").eq("id",1).maybeSingle()))||{}).legacy_nota_claim===true;
   recent=recent||await q(sb.from("kk_receipts").select("nota,total,created_at,claimed_at").order("created_at",{ascending:false}).limit(60));
   // sakelar hanya untuk pemilik dengan 2 langkah (fungsinya di server juga begitu)
   return head()+(admin()?terkunci("Masa transisi ESB","Klaim nota lama, nota manual, hapus nota, unggah CSV"):"")+(owner()&&mfaOk()?`<section class="card"><h2>Masa transisi ESB</h2>
-  <p class="small muted">Klaim nomor nota lama: bila menyala, pelanggan masih bisa memasukkan nomor nota ESB + total di Kolam Koi.</p>
-  <label class="row" for="lg" style="justify-content:flex-start;gap:10px"><input id="lg" type="checkbox"${legacyOn?" checked":""}><span>Klaim nomor nota lama (ESB)</span></label>
-  <p class="small muted">Nota manual oleh kasir: bila menyala, kasir boleh mendaftarkan dan menghapus nota ESB di tab ini. Bila mati, hanya pemilik.</p>
-  <label class="row" for="nm" style="justify-content:flex-start;gap:10px"><input id="nm" type="checkbox"${sum.nota_manual?" checked":""}><span>Nota manual oleh kasir</span></label>
-  <p class="small muted">Saat ESB sudah berhenti dipakai, matikan keduanya.</p></section>`:"")+`
-  <section class="card"><h2>Daftarkan nota</h2><p class="small muted">Setelah pelanggan bayar di ESB, ketik nomor nota dan total persis seperti di struk. Pelanggan memasukkan nomor & total yang sama di HP-nya.</p>
+  ${lampu("lg","Klaim nota ESB","Pelanggan mengetik nomor notanya sendiri di Kolam.",legacyOn)}
+  ${lampu("nm","Nota manual oleh kasir","Kasir boleh mendaftarkan dan menghapus nota di sini.",sum.nota_manual)}
+  ${tanya("ESB sudah berhenti dipakai? Matikan keduanya.","Kalau \"Nota manual oleh kasir\" mati, hanya pemilik yang bisa mendaftarkan dan menghapus nota.")}</section>`:"")+`
+  <section class="card"><h2>Daftarkan nota</h2>
+  ${tanya("Ketik nomor dan total persis seperti di struk.","Lakukan sesudah pelanggan bayar di ESB. Pelanggan lalu memasukkan nomor dan total yang sama di HP-nya.","nota-daftar")}
   <form id="rf" style="display:grid;gap:12px"><label for="rn">Nomor nota<input id="rn" class="txt" autocomplete="off" autocapitalize="characters" placeholder="POS-1123-0310"></label>
   <label for="rt">Total belanja (Rp)<input id="rt" inputmode="numeric" autocomplete="off" placeholder="0"></label>
   <p class="small muted" id="ri">&nbsp;</p><button type="submit" class="btn" id="rb">Daftarkan</button></form></section>
   <section class="card"><div class="row"><h2>Nota terbaru</h2><button type="button" class="btn sm ghost" id="rr">Muat ulang nota</button></div>
   <div class="list">${recent.length?recent.map(r=>`<div class="row"><div><b class="mono" style="font-size:13.5px">${esc(r.nota)}</b><div class="small muted">${rp(r.total)} · ${pullsFor(r.total)} tarikan · ${jam(r.created_at)}</div></div>${r.claimed_at?`<span class="pill ok">diklaim</span>`:`<span class="row" style="gap:6px"><span class="pill wait">belum</span><button type="button" class="btn sm ghost" data-del="${esc(r.nota)}" aria-label="Hapus nota ${esc(r.nota)}">Hapus nota</button></span>`}</div>`).join(""):`<p class="small muted">Belum ada nota.</p>`}</div></section>
-  <section class="card"><h2>Daftarkan banyak sekaligus</h2><p class="small muted">Opsional: export laporan per transaksi dari backoffice ESB (CSV), lalu upload. Butuh kolom nomor nota dan total. Nota yang sudah terdaftar dilewati.</p>
-  <label for="csvf">Upload file CSV<input id="csvf" type="file" accept=".csv,text/csv" style="font:500 14px var(--f-body);text-align:left"></label><p class="small muted" id="ci"></p></section>`}
+  <section class="card"><h2>Daftarkan banyak sekaligus</h2>
+  ${tanya("Unggah laporan ESB, semua notanya langsung terdaftar.","Ambil laporan per transaksi (CSV) dari backoffice ESB. Harus ada kolom nomor nota dan total. Nota yang sudah terdaftar dilewati.","k-impor")}
+  <label for="csvf">File CSV dari ESB<input id="csvf" type="file" accept=".csv,text/csv" style="font:500 14px var(--f-body);text-align:left"></label><p class="small muted" id="ci"></p></section>`}
 function parseCSV(txt){const lines=txt.trim().split(/\r?\n/).filter(Boolean);if(lines.length<2)return {err:"File kosong."};const sep=lines[0].includes(";")?";":",";
   const h=lines[0].split(sep).map(x=>x.trim().replace(/^"|"$/g,"").toLowerCase());const iN=h.findIndex(x=>/nota|receipt|bill|invoice|no\.? ?trans|kode/.test(x)),iT=h.findIndex(x=>/grand|total|jumlah|amount/.test(x));
   if(iN<0||iT<0)return {err:"Kolom nomor nota atau total tidak ditemukan. Kolom yang terbaca: "+h.join(", ")};
@@ -188,7 +192,7 @@ function bindQris(){const putus=async(id,ok)=>{if(busy)return;let note="";
 
 /* ---------- Laporan voucher (pemilik) ---------- */
 /* ---------- Pelanggan (kolam/pelanggan.sql): sakelar, corong, kritik, biaya promo. Pemilik + login 2 langkah. ---------- */
-let pelAtur=null,pelCorong=null,pelKritik=null,pelBiaya=null,kabarR=null,kabarK="lama",kabarL=null,promoD=null,promoEdit=null,hadiahD=null,hadiahEdit=null,antreD=null;
+let pelAtur=null,pelCorong=null,pelKritik=null,pelBiaya=null,kabarR=null,kabarK="lama",kabarL=null,promoD=null,promoEdit=null,hadiahD=null,hadiahEdit=null,antreD=null,notaD=null;
 const SAKELAR=[["tahu_dari_aktif","Tanya \"Tahu Koi dari mana?\" sesudah daftar"],["kritik_aktif","Kritik & saran sesudah klaim nota"],
   ["ulasan_aktif","Ajakan ulasan Google di kunjungan kedua (tanpa hadiah)"],["sahabat_aktif","Tingkat Sahabat Kolam"],["misi_aktif","Misi mingguan"]];
 const ANGKA=[["sahabat_kunjungan","Kunjungan untuk jadi Sahabat"],["sahabat_hari","Dihitung dalam (hari)"],["sahabat_tenggang","Masa tenggang (hari)"],
@@ -201,6 +205,7 @@ async function vPelanggan(){if(!ownerMfa())return head()+terkunci("Pelanggan","b
   if(owner())try{pelBiaya=pelBiaya||await rpc("kk_biaya_promo")}catch(e){pelBiaya=null}
   if(owner())try{promoD=promoD||await rpc("kk_promo_daftar")}catch(e){promoD=null}
   if(owner())try{antreD=antreD||Object.fromEntries((await q(sb.from("kk_program").select("key,value").in("key",["antrean_online","antrean_online_menit"]))).map(x=>[x.key,x.value]))}catch(e){antreD=null}
+  if(owner())try{notaD=notaD||Object.fromEntries((await q(sb.from("kk_program").select("key,value").in("key",NOTA_ISI.map(x=>x[0])))).map(x=>[x.key,x.value]))}catch(e){notaD=null}
   if(owner())try{hadiahD=hadiahD||await q(sb.from("kk_rewards").select("points,name,detail").order("points"))}catch(e){hadiahD=null}
   try{kabarR=kabarR||await rpc("kk_kabar_ringkas");kabarL=kabarL||await rpc("kk_kabar_kelompok",{p_kelompok:kabarK})}catch(e){kabarR=null;kabarL=null}
   const P=pelAtur.program||{},W=pelCorong.minggu||[],mx=Math.max(1,...W.map(w=>w.nota));
@@ -212,7 +217,7 @@ async function vPelanggan(){if(!ownerMfa())return head()+terkunci("Pelanggan","b
   <label for="pl-url">Link ulasan Google Maps<input id="pl-url" class="txt" style="text-transform:none" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://g.page/r/.../review" value="${esc(pelAtur.ulasan_url||"")}"></label>
   <p class="small muted" style="margin:0">Ambil dari Google Business Profile &gt; "Minta ulasan". Ajakan muncul sekali per member mulai kunjungan kedua. Tanpa link, ajakan tidak tampil.</p>
   <button type="button" class="btn ghost" id="pl-url-simpan">Simpan link ulasan</button></section>
-  ${vAntreOnline()}
+  ${vAntreOnline()}${vNotaIsi()}
   <section class="card"><h2>Corong mingguan</h2><p class="small muted">Nota diklaim → member baru → datang lagi dalam 14 hari → kartu cap selesai. Minggu mulai Senin.</p>
   <table class="tiers"><thead><tr><th scope="col">Minggu</th><th scope="col">Nota</th><th scope="col">Daftar</th><th scope="col">Balik ≤14 hr</th><th scope="col">Kartu</th></tr></thead><tbody>
   ${W.map(w=>`<tr><td><b>${esc(tglId(w.senin))}</b><span class="batang" style="--p:${Math.round(w.nota/mx*100)}%" aria-hidden="true"></span></td><td>${w.nota}</td><td>${w.daftar}</td><td>${w.balik}</td><td>${w.kartu}</td></tr>`).join("")}</tbody></table>
@@ -318,6 +323,14 @@ function vBiayaPromo(){const B=pelBiaya;if(!B)return `<section class="card"><h2>
   <label for="pl-anggaran">Anggaran promo per bulan (Rp)<input id="pl-anggaran" class="txt" inputmode="numeric" value="${B.anggaran||""}"></label>
   <button type="button" class="btn" id="pl-biaya-simpan">Simpan biaya &amp; anggaran</button></section>`}
 // Status antrean di kartu pesanan /menu (kasir/antrean-online.sql). Belum dipasang = bagian ini tidak tampil.
+/* Isi halaman nota (kasir/nota-isi.sql). Belum terpasang = kartunya tidak tampil. */
+const NOTA_ISI=[["nota_antrean_aktif","Nomor antrean dan ajakan","Sakelar induk. Mati = ajakan di bawahnya ikut hilang."],["nota_booth_aktif","Ajakan iPadBooth","Selama menunggu, hilang kalau booth ditutup."],
+  ["nota_ulasan_aktif","Ulasan Google","Sesudah kartu ditarik, sekali per orang. Butuh link ulasan."],["nota_story_aktif","Kartu Story","Syarat dan hadiah ikut Bonus posting."],
+  ["nota_lagi_aktif","Pesan ini lagi","Tampil di hari lain."],["nota_ramai_aktif","Pesan untuk ramai-ramai","Tampil di hari lain, menuju WA toko."],["nota_salah_aktif","Pesanan salah? Chat kami","Tidak ikut sakelar induk."]];
+function vNotaIsi(){if(!owner()||!notaD||!("nota_antrean_aktif" in notaD))return "";
+  return `<section class="card" id="nota-isi"><h2>Isi nota</h2><p class="small muted">Yang dilihat pembeli saat membuka notanya. Ketuk untuk menyalakan, langsung berlaku.</p>
+  ${NOTA_ISI.map(([k,n,t])=>`<label class="row" for="ni-${k}" style="justify-content:flex-start;gap:10px"><input id="ni-${k}" type="checkbox" data-nota-isi="${k}"${notaD[k]?" checked":""}><span>${esc(n)}<br><small class="muted">${esc(t)}</small></span></label>`).join("")}
+  <p class="small" id="ni-link"${notaD.nota_ulasan_aktif&&!pelAtur.ulasan_url?"":" hidden"}>Link ulasan masih kosong. Isi di kotak paling atas, baru ajakannya tampil.</p></section>`}
 function vAntreOnline(){if(!owner()||!antreD||!("antrean_online" in antreD))return "";
   return `<section class="card" id="antre-online"><h2>Antrean pesanan online</h2><p class="small muted">Pemesan lewat koi.dkandco.id/menu melihat nomor antrean, jumlah pesanan di depannya, lalu "Siap diambil". Mengikuti tombol SIAP dan DIAMBIL di Kasir. Nyalakan kalau kru sudah rutin memakai tombol itu.</p>
   <label class="row" for="ao-aktif" style="justify-content:flex-start;gap:10px"><input id="ao-aktif" type="checkbox"${antreD.antrean_online?" checked":""}><span>Tampilkan status antrean ke pemesan online</span></label>
@@ -326,6 +339,9 @@ function vAntreOnline(){if(!owner()||!antreD||!("antrean_online" in antreD))retu
 function bindPelanggan(){{const s=$("ao-simpan");if(s)s.onclick=e=>G.sibuk(e.currentTarget,async()=>{const m=$("ao-menit").value.trim();
     if(!/^\d+$/.test(m)||+m<5||+m>120){$("ao-menit").focus();return toast("Isi 5 sampai 120 menit.")}
     try{const a=$("ao-aktif").checked;await rpc("pos_antrean_online_set",{p_aktif:a,p_menit:+m});antreD={antrean_online:a?1:0,antrean_online_menit:+m};toast(a?"Tersimpan. Status antrean tampil.":"Tersimpan. Status antrean mati.")}catch(x){toast(errMsg(x))}})}
+  document.querySelectorAll("[data-nota-isi]").forEach(c=>c.onchange=async()=>{const k=c.dataset.notaIsi;c.disabled=true;
+    try{await rpc("pos_nota_isi_set",{p_kunci:k,p_nyala:c.checked});notaD[k]=c.checked?1:0;$("ni-link").hidden=!(notaD.nota_ulasan_aktif&&!pelAtur.ulasan_url);toast(c.checked?"Dinyalakan.":"Dimatikan.")}
+    catch(e){c.checked=!c.checked;toast(errMsg(e))}finally{c.disabled=false}});
   bindKabar();bindMesinPromo();bindHadiahAtur();const ulang=async()=>{pelAtur=pelCorong=pelKritik=pelBiaya=null;await render()};
   const angka=v=>{const t=String(v).replace(/\D/g,"");return t===""?NaN:+t};
   document.querySelectorAll("[data-pl-sakelar]").forEach(c=>c.onchange=async()=>{try{await rpc("kk_pelanggan_set",{p_key:c.dataset.plSakelar,p_value:c.checked?1:0});toast(c.checked?"Dinyalakan.":"Dimatikan.");pelAtur=null}catch(e){c.checked=!c.checked;toast(errMsg(e))}});
