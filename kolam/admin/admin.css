@@ -355,7 +355,7 @@ html.admin{--meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 .admin .keu-isi .txt{text-transform:none}.admin .keu-isi .dua{align-items:end}.admin .keu-isi .keu-awas{font-family:var(--f-body)}
 @media (max-width:360px){.admin .keu-isi .keu-baris>*{min-width:0}.admin .keu-isi .keu-baris b{white-space:normal;text-align:right}}
 /* Karyawan minta masuk (masuk.js) */
-.ma{--awas:var(--merah);margin-bottom:14px}.ma-tanda,.ma-kabar{font-family:var(--f-body)}.ma.ada{border:3px solid var(--marun)}.ma h2,.ma h3,.ma p{margin:0}.ma .awas{color:var(--awas)}
+.ma{--awas:var(--merah);margin-bottom:14px}.ma .ma-tanda,.admin .card.ma p.ma-kabar{font-family:var(--f-body);font-size:17px}.ma .ma-tanda{font-size:14px}.ma.ada{border:3px solid var(--marun)}.ma h2,.ma h3,.ma p{margin:0}.ma .awas{color:var(--awas)}
 .ma-minta{display:grid;gap:10px}.ma-minta+.ma-minta{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
 .ma-atas{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,40%);gap:12px;align-items:center}.ma-atas img{width:100%;height:auto;border-radius:10px;display:block}
 .ma-atas h2{font-size:22px;line-height:1.2;overflow-wrap:anywhere}.ma-jam{font:700 34px/1.1 var(--f-body,inherit);font-variant-numeric:tabular-nums}
