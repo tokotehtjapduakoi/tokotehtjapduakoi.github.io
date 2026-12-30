@@ -121,6 +121,7 @@ test("izin habis: toko yang buka tidak terputus, sesudah tutup ada waktu beres-b
   await bersih(); await setuju(k); await setuju(klaim(budi, 2), HP2); await buka(k);
   await db.query("update pos_masuk set habis = now() where user_id = $1", [ani]); await db.exec("update pos_masuk set diputus = now() - interval '2 hours'; update pos_shifts set opened_at = now() - interval '1 hour'");
   assert.equal(await boleh(k), true, "shift terbuka"); assert.equal((await masuk(klaim(ani, 3))).status, "boleh");
+  await db.query("update pos_masuk set habis = $1 where user_id = $2", [kala(5), budi]); // jam 05-06 pagi sisa izin Budi kurang dari 60 menit karena ganti hari
   await tutupLangsung(ani); assert.equal(await boleh(k), true, "beres-beres");
   const sisa = (await db.query("select extract(epoch from habis - now())::int s from pos_masuk")).rows.map((r) => r.s); assert.ok(sisa.length === 2 && sisa.every((s) => s > 3500 && s <= 3600), "semua kru 60 menit " + sisa);
   await db.query("update pos_masuk set habis = $1", [kala(-0.1)]); assert.equal(await boleh(k), false); assert.equal((await masuk(k)).status, "tutup");

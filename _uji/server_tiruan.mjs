@@ -77,7 +77,7 @@ function sesi(u, req, ekstra = {}) {
   const exp = Math.floor(Date.now() / 1000) + 3600;
   const refresh_token = crypto.randomBytes(16).toString("hex");
   refreshTokens.set(refresh_token, u.id);
-  return { access_token: jwt({ sub: u.id, role: "authenticated", aal: aal2 ? "aal2" : "aal1", email: u.email, exp, ...ekstra }),
+  return { access_token: jwt({ sub: u.id, role: "authenticated", aal: aal2 ? "aal2" : "aal1", email: u.email, exp, session_id: crypto.randomUUID(), ...ekstra }),
     token_type: "bearer", expires_in: 3600, expires_at: exp, refresh_token, user: pengguna(u) };
 }
 const ambilUser = async (where, nilai) =>
@@ -181,6 +181,9 @@ async function rpc(req, res, fn) {
   // seperti PostgREST: larik JSON untuk parameter larik Postgres (int[], text[]) dikirim sebagai larik, bukan jsonb
   const { rows: tipe } = await pool.query(
     "select a.n, t from pg_proc p, unnest(p.proargnames, p.proargtypes::oid[]::regtype[]::text[]) a(n, t) where p.proname = $1 and p.pronamespace = 'public'::regnamespace", [fn]);
+  // seperti PostgREST: fungsi yang belum dipasang dijawab 404 PGRST202, bukan galat Postgres 42883
+  if (!(await pool.query("select 1 from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace limit 1", [fn])).rowCount)
+    return kirim(res, 404, { code: "PGRST202", message: `Could not find the function public.${fn} in the schema cache`, details: null, hint: null });
   const larik = new Set(tipe.filter((x) => x.t?.endsWith("[]")).map((x) => x.n));
   const nilai = nama.map((n) => (args[n] === null ? null : larik.has(n) && Array.isArray(args[n]) ? args[n]
     : typeof args[n] === "object" ? JSON.stringify(args[n]) : String(args[n])));

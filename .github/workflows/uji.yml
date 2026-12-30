@@ -134,6 +134,7 @@ jobs:
             /kolam/kolam.css
             /kolam/admin/
             /_uji/uji_alur_booth.py
+            /_uji/uji_izin_booth.py
             /_uji/uji_kartu_booth.py
             /_uji/uji_layar_kru.py
             /_uji/uji_kasir_ketukan.py
@@ -142,5 +143,6 @@ jobs:
       - run: python3 _uji/uji_sakelar_booth.py
       - run: python3 _uji/uji_sakelar_admin.py
       - run: python3 _uji/uji_alur_booth.py
+      - run: python3 _uji/uji_izin_booth.py
       - run: python3 _uji/uji_kartu_booth.py
       - run: python3 _uji/uji_layar_kru.py
