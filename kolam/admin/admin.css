@@ -354,3 +354,14 @@ html.admin{--meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 .admin .keu-tingkat{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
 .admin .keu-isi .txt{text-transform:none}.admin .keu-isi .dua{align-items:end}.admin .keu-isi .keu-awas{font-family:var(--f-body)}
 @media (max-width:360px){.admin .keu-isi .keu-baris>*{min-width:0}.admin .keu-isi .keu-baris b{white-space:normal;text-align:right}}
+/* Karyawan minta masuk (masuk.js) */
+.ma{--awas:var(--merah);margin-bottom:14px}.ma-tanda,.ma-kabar{font-family:var(--f-body)}.ma.ada{border:3px solid var(--marun)}.ma h2,.ma h3,.ma p{margin:0}.ma .awas{color:var(--awas)}
+.ma-minta{display:grid;gap:10px}.ma-minta+.ma-minta{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+.ma-atas{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,40%);gap:12px;align-items:center}.ma-atas img{width:100%;height:auto;border-radius:10px;display:block}
+.ma-atas h2{font-size:22px;line-height:1.2;overflow-wrap:anywhere}.ma-jam{font:700 34px/1.1 var(--f-body,inherit);font-variant-numeric:tabular-nums}
+.ma-tanda{display:inline-block;font-size:14px;font-weight:700;padding:4px 10px;border-radius:999px;border:2px solid currentColor}
+.ma-aksi{display:grid;grid-template-columns:2fr 1fr;gap:10px}.ma-aksi .btn{min-height:52px;width:100%}
+.ma-tenang{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center}.ma-tenang img{width:72px;height:72px;object-fit:contain}.ma-tenang h2{font-size:18px}.ma-tenang .btn{margin-top:8px;min-height:44px}
+.ma-kabar{font-weight:700;margin-bottom:12px!important}.ma-aktif{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}.ma-aktif h3{font-size:15px}
+.ma-aktif ul{list-style:none;margin:0;padding:0}.ma-aktif li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}.ma-aktif small{display:block;font-size:14px;color:var(--muted)}.ma-aktif .btn{min-height:44px}
+@media (prefers-color-scheme:dark){.ma{--awas:#ff9d92}.ma.ada{border-color:var(--emas)}}

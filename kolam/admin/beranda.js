@@ -38,7 +38,7 @@ function html(P){const lap=P.hari,lalu=P.minggu;siapkan(lap);S.belanja=barang(P)
   const now=new Date(Date.now()+8*36e5),hari=HARI[now.getUTCDay()];
   const tindak=[];
   const vd=Array.isArray(P.batal)?P.batal:[];if(vd.length)tindak.push([vd.length,"Batal nota menunggu",vd.slice(0,2).map(n=>n.no).join(", "),"../../kasir/?dari=admin#setujui"]);
-  const hp=Array.isArray(P.hp)?P.hp.filter(d=>d.status==="pending"):[];if(hp.length)tindak.push([hp.length,"HP baru minta izin",hp.slice(0,2).map(d=>d.label||"tanpa nama").join(", "),"../../kasir/?dari=admin#setujui"]);
+  const hp=Array.isArray(P.hp)?P.hp.filter(d=>d.status==="pending"&&!(window.MasukAdmin&&MasukAdmin.minta(String(d.id)))):[] /* HP-nya ikut disetujui bersama orangnya */;if(hp.length)tindak.push([hp.length,"HP baru minta izin",hp.slice(0,2).map(d=>d.label||"tanpa nama").join(", "),"../../kasir/?dari=admin#setujui"]);
   if(P.cek&&(P.cek.belum||[]).length)tindak.push(["!","Cek barang belum dilakukan",`${P.cek.belum.length} jadwal hari ini`,"../../kasir/cek-barang/pemilik.html"]);
   const kosong=!lap||!Number(lap.notas);
   const shift=((lap&&lap.shifts)||[]).filter(s=>!s.practice);
@@ -50,7 +50,7 @@ function html(P){const lap=P.hari,lalu=P.minggu;siapkan(lap);S.belanja=barang(P)
     <p class="small muted">${esc(banding(lap,lalu,hari))}${kosong?" Belum ada nota di Kasir Koi hari ini; selama jualan masih di ESB, angka ini kosong.":""}</p>`
     :`<p class="small muted">Angka uang belum termuat.</p>`}
     ${tindak.length?`<ul class="bsl-tindak" aria-label="Perlu tindakanmu">${tindak.map(([n,j,k,h])=>`<li><a href="${h}"><span class="n">${esc(n)}</span><span class="t">${esc(j)} <small>· ${esc(k)}</small></span><span aria-hidden="true">›</span></a></li>`).join("")}</ul>`
-      :`<p class="small muted bsl-tenang">Tidak ada yang menunggu keputusanmu.</p>`}</section>
+      :`<p class="small muted bsl-tenang">Tidak ada nota atau cek barang yang menunggu.</p>`}</section>
   ${P.kontrol||P.batas?vKontrol(P):""}
   ${lap?vPutar(kosong,lap):""}
   ${lap&&P.stok?vBelanja():""}
