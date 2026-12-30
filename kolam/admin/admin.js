@@ -425,7 +425,7 @@ async function vUltahMinggu(){if(!owner()||!mfaOk())return "";let L;
   return `<section class="card"><h2>Ulang tahun minggu ini (${L.length})</h2>${L.length?`<div class="list">${L.map(x=>`<div class="row"><div><b>${esc(x.nickname)}</b>
     <div class="small muted">${tg(x.hari)} · ${x.diambil?"hadiah sudah diambil":x.syarat?"hadiah belum diambil":"belum memenuhi syarat (belanja / 30 hari)"}</div></div>
     ${x.diambil||!x.syarat||!x.phone?"":`<a class="btn sm ghost" href="https://wa.me/${esc(x.phone)}?text=${encodeURIComponent(teks(x))}" target="_blank" rel="noopener" aria-label="Kirim ucapan WhatsApp ke ${esc(x.nickname)}">WhatsApp</a>`}</div>`).join("")}</div>`
-    :`<p class="small muted">Tidak ada member yang ulang tahun dalam 7 hari ke depan.</p>`}</section>`}
+    :`<p class="small muted">Tidak ada dalam 7 hari ke depan.</p>`}</section>`}
 // Pemilik + 2 langkah: angka Paket Sambutan dan perk tiap hari. Semua angka di sini draf sampai pemilik menyimpan.
 async function vProgram(){if(!owner()||!mfaOk())return "";
   try{const [g,pk]=await Promise.all([q(sb.from("kk_program").select("key,value").in("key",["sambutan_poin","sambutan_tarikan","sambutan_kartu","sambutan_sampai","ultah_tarikan","ultah_voucher"])),
@@ -438,16 +438,16 @@ async function vProgram(){if(!owner()||!mfaOk())return "";
   const perkBaru=!!window.PerkAdmin&&await PerkAdmin.muat(rpc);
   const v=prog.v,tgl=v.sambutan_sampai>0?String(v.sambutan_sampai).replace(/(\d{4})(\d\d)(\d\d)/,"$1-$2-$3"):"";
   return `${perkBaru?PerkAdmin.html():""}<section class="card" id="program"><h2>Program member</h2>
-  <h3>Paket Sambutan</h3><p class="small muted">Diberikan otomatis sekali saat member baru daftar.</p>
+  <h3>Paket Sambutan</h3>${tanya("Member baru langsung dapat ini, sekali saja.","Masuk otomatis begitu selesai daftar. Untuk mematikannya, kosongkan tanggal di bawah lalu simpan.","member-sambutan")}
   <ul class="smb-ringkas" aria-label="Yang didapat member baru sekarang">${v.sambutan_sampai>0?[v.sambutan_poin>0&&v.sambutan_poin+" poin",v.sambutan_tarikan>0&&v.sambutan_tarikan+" tarikan gratis",v.sambutan_kartu>0&&"Kartu Kohaku"].filter(Boolean).map(x=>`<li>${x}</li>`).join(""):"<li>Sedang mati</li>"}</ul>
   <div class="dua"><label for="pg-poin">Poin awal<input id="pg-poin" inputmode="numeric" autocomplete="off" value="${v.sambutan_poin}"></label>
   <label for="pg-tarik">Tarikan gratis<input id="pg-tarik" inputmode="numeric" autocomplete="off" value="${v.sambutan_tarikan}"></label></div>
-  <label class="row" for="pg-kartu" style="justify-content:flex-start;gap:10px"><input id="pg-kartu" type="checkbox"${v.sambutan_kartu>0?" checked":""}><span>Kartu Kohaku pembuka masuk koleksi</span></label>
-  <label for="pg-sampai">Berlaku untuk yang daftar sampai (kosongkan = matikan)<input id="pg-sampai" type="date" value="${tgl}"></label>
-  ${"ultah_voucher" in v?`<h3>Hadiah ulang tahun</h3><p class="small muted">Terbuka 7 hari sebelum ulang tahun, berlaku 14 hari, sekali setahun. Untuk member yang sudah pernah belanja dan terdaftar minimal 30 hari.</p>
-  <label for="pg-ul">Tarikan gratis saat ulang tahun (0 = tidak ada)<input id="pg-ul" inputmode="numeric" autocomplete="off" value="${v.ultah_tarikan||0}"></label>
-  <label class="row" for="pg-ulup" style="justify-content:flex-start;gap:10px"><input id="pg-ulup" type="checkbox"${v.ultah_voucher>0?" checked":""}><span>Voucher hadiah di Hadiahku (dipakai di Kasir dengan kode TK-)</span></label>
-  <label for="pg-ulnama">Nama hadiah (tampil di Hadiahku)<input id="pg-ulnama" class="txt" style="text-transform:none" maxlength="60" autocomplete="off" value="${esc(prog.hadiah||"")}"></label>`:""}
+  <label class="row" for="pg-kartu" style="justify-content:flex-start;gap:10px"><input id="pg-kartu" type="checkbox"${v.sambutan_kartu>0?" checked":""}><span>Beri kartu Kohaku</span></label>
+  <label for="pg-sampai">Daftar paling lambat (kosong = mati)<input id="pg-sampai" type="date" value="${tgl}"></label>
+  ${"ultah_voucher" in v?`<h3>Hadiah ulang tahun</h3>${tanya("Bisa diambil mulai 7 hari sebelum ulang tahun.","Berlaku 14 hari, sekali setahun. Untuk member yang sudah pernah belanja dan terdaftar minimal 30 hari.","member-ultah")}
+  <label for="pg-ul">Tarikan gratis (0 = tidak ada)<input id="pg-ul" inputmode="numeric" autocomplete="off" value="${v.ultah_tarikan||0}"></label>
+  <label class="row" for="pg-ulup" style="justify-content:flex-start;gap:10px"><input id="pg-ulup" type="checkbox"${v.ultah_voucher>0?" checked":""}><span>Beri voucher hadiah (kode TK-)</span></label>
+  <label for="pg-ulnama">Nama hadiah yang dibaca member<input id="pg-ulnama" class="txt" style="text-transform:none" maxlength="60" autocomplete="off" value="${esc(prog.hadiah||"")}"></label>`:""}
   ${perkBaru?"":`<h3>Perk mingguan</h3><p class="small muted">Tampil di halaman member sebagai "Perk minggu ini". Biaya upsize: cek di file HPP pribadimu.</p>
   ${[1,2,3,4,5,6,7].map(h=>{const x=prog.perk[h]||{};return `<fieldset class="perk-hari-atur"><legend>${HARI[h]}</legend>
     <label for="pk-j-${h}">Jenis<select id="pk-j-${h}">${JENIS.map(([k,l])=>`<option value="${k}"${(x.jenis||"")===k?" selected":""}>${l}</option>`).join("")}</select></label>
