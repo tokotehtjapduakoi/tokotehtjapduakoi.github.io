@@ -30,7 +30,7 @@ end $$;
 create or replace function public.pos_nota_lama_cari(p_no text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare u uuid := auth.uid(); bos boolean := coalesce(kk_owner_mfa(), false); a pos_nota_lama_setelan; v_cab int; r jsonb;
-        v_no text := upper(left(trim(coalesce(p_no, '')), 24));
+        v_no text := upper(left(trim(coalesce(p_no, '')), 24)); v_awal timestamptz;
 begin
   if not coalesce(kk_is_staff(), false) then raise exception 'Khusus kasir'; end if;
   select * into a from pos_nota_lama_setelan where id = 1;
@@ -42,6 +42,9 @@ begin
     if (select count(*) from pos_nota_lama_catatan where user_id = u and at > now() - interval '1 hour') >= 20 then
       raise exception 'Terlalu banyak mencari, coba sebentar lagi'; end if;
   end if;
+  -- tanpa kode cabang ("261230-014"): pakai cabang shift ini; pemilik tanpa shift = cabang pertama
+  if v_no ~ '^[0-9]{6}-[0-9]+$' then v_no := coalesce((select kode from pos_cabang where id = coalesce(v_cab, 1)), 'K') || v_no; end if;
+  v_awal := ((now() at time zone 'Asia/Makassar')::date - a.hari)::timestamp at time zone 'Asia/Makassar';  -- sejak awal hari itu, bukan jam sekarang
   select jsonb_build_object('id', n.id, 'no', n.no, 'client_at', n.client_at, 'total', n.total, 'method', m.name, 'status', n.status,
            'offline', n.offline, 'kasir', coalesce((select nullif(trim(k.name), '') from kk_staff k where k.user_id = n.cashier), 'Sudah keluar'),
            'lines', coalesce((select jsonb_agg(jsonb_build_object('item', l.item_name, 'variant', l.variant_name, 'qty', l.qty, 'price', l.price,
@@ -49,7 +52,7 @@ begin
                                 from pos_nota_lines l where l.nota_id = n.id), '[]'::jsonb))
     into r
     from pos_notas n join pos_shifts s on s.id = n.shift_id join pos_pay_methods m on m.id = n.method_id
-   where n.no = v_no and n.client_at > now() - make_interval(days => a.hari) and (bos or s.cabang_id = v_cab);
+   where n.no = v_no and n.client_at >= v_awal and (bos or s.cabang_id = v_cab);
   insert into pos_nota_lama_catatan(user_id, no, ketemu) values (u, v_no, r is not null);
   return r;
 end $$;

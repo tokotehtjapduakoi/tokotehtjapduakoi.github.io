@@ -1384,7 +1384,7 @@ async function kirimHitungStok(){if(!bisaKirimStok()){if(!HS.semua&&!HS.sibuk){H
   HS.sibuk=false;render()}
 
 /* ---------- Nota: nota shift ini + antrean, ajukan batal ---------- */
-const N0=()=>({server:null,galat:"",memuat:false,sel:null,foto:null,fotoMuat:null,batal:null,hapusTap:null,lama:null,no:"",pesanCari:"",mencari:false,buka:false});
+const N0=()=>({server:null,galat:"",memuat:false,sel:null,foto:null,fotoMuat:null,batal:null,hapusTap:null,lama:null,no:"",hari:null,pesanCari:"",mencari:false,buka:false});
 let N=N0();
 /* ---------- Nota lama dan layar tidak tidur (kasir/nota-lama.sql; sakelar di Atur > Nota lama dan layar) ---------- */
 // Setelan terakhir disimpan di HP supaya layar tetap dijaga saat dibuka tanpa sinyal. Kosong = SQL belum dipasang: seperti dulu.
@@ -1398,15 +1398,22 @@ async function jagaLayar(){if(!(S.user&&S.me&&S.me.shift&&setelanLama().layar&&!
   mintaLayar=false;if(k)jagaLayar()} // shift bisa tertutup selagi menunggu
 document.addEventListener("visibilitychange",jagaLayar);
 const cariNotaServer=id=>(N.server||[]).find(x=>x.id===id)||(N.lama&&N.lama.id===id?N.lama:null);
-// "k261230 014" atau "261230014" = K261230-014. Selain itu dikirim apa adanya.
-const rapiNo=t=>{const s=t.trim().toUpperCase(),m=/^K?[\s-]*(\d{6})[\s-]*(\d{3,})$/.exec(s);return m?`K${m[1]}-${m[2]}`:s};
+// Hari di nomor nota memakai jam WITA. i = berapa hari ke belakang.
+const hariNota=i=>{const d=new Date(Date.now()-i*864e5),f=o=>d.toLocaleDateString("id-ID",{timeZone:"Asia/Makassar",...o}),nama=f({weekday:"short",day:"numeric",month:"short"});
+  return {no:d.toLocaleDateString("en-CA",{timeZone:"Asia/Makassar"}).slice(2).replace(/-/g,""),nama:i===0?`Hari ini, ${nama}`:i===1?`Kemarin, ${nama}`:nama}};
+const daftarHari=()=>Array.from({length:setelanLama().hari+1},(_,i)=>hariNota(i));
+const hariPilih=()=>{const h=daftarHari();return h.find(x=>x.no===N.hari)||h[1]};
+// "14" + hari pilihan = 261230-014; nomor lengkap juga boleh. Tanpa kode cabang, server memakai cabang shift ini.
+const rapiNo=t=>{const s=t.trim().toUpperCase();if(/^\d{1,4}$/.test(s))return `${hariPilih().no}-${s.padStart(3,"0")}`;
+  const m=/^(\d{6})[\s-]*(\d{3,})$/.exec(s);return m?`${m[1]}-${m[2]}`:s};
 function vCariLama(){const c=setelanLama();if(!c.cari||!S.me||!S.me.shift&&S.me.role!=="pemilik")return "";
-  return `<details class="card cetak-lipat nl"${N.buka?" open":""}><summary>Cari nota lama</summary><form id="nl-form"><div class="uk-atas"><p>Ketik nomor di nota pembeli, sampai ${esc(c.hari)} hari ke belakang.</p><img src="../assets/adegan/kucing-nota.svg" alt="" width="220" height="200"></div>
-  <label for="nl-no">Nomor nota<input id="nl-no" type="text" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" placeholder="K261230-014" aria-describedby="nl-pesan" value="${esc(N.no)}"></label>
+  return `<details class="card cetak-lipat nl"${N.buka?" open":""}><summary>Cari nota lama</summary><form id="nl-form"><div class="uk-atas"><p>Pilih harinya, lalu ketik angka paling belakang di nomor nota.</p><img src="../assets/adegan/kucing-nota.svg" alt="" width="220" height="200"></div>
+  <div class="nl-isi"><label for="nl-hari-nota">Hari<select id="nl-hari-nota">${daftarHari().map(h=>`<option value="${h.no}"${h.no===hariPilih().no?" selected":""}>${esc(h.nama)}</option>`).join("")}</select></label>
+  <label for="nl-no">Angka belakang<input id="nl-no" type="text" inputmode="numeric" maxlength="24" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="014" aria-describedby="nl-pesan" value="${esc(N.no)}"></label></div>
   <p class="err" id="nl-pesan" role="alert">${esc(N.pesanCari)}</p><button type="submit" class="btn" id="nl-cari"${N.mencari?" disabled":""}>${N.mencari?"Mencari...":"Cari nota"}</button></form></details>`}
-async function cariLama(){const n=N,no=rapiNo(n.no);if(n.mencari)return;if(!no){n.pesanCari="Isi nomor notanya dulu.";render();return}
+async function cariLama(){const n=N,no=rapiNo(n.no),hari=hariPilih().nama;if(n.mencari)return;if(!no){n.pesanCari="Isi angka nomor notanya dulu.";render();return}
   n.mencari=true;n.pesanCari="";render();
-  try{const d=await rpc("pos_nota_lama_cari",{p_no:no});if(d){n.lama=d;n.no="";n.sel={tipe:"server",id:d.id}}else n.pesanCari=`Tidak ketemu dalam ${setelanLama().hari} hari terakhir. Cek lagi nomornya.`}
+  try{const d=await rpc("pos_nota_lama_cari",{p_no:no});if(d){n.lama=d;n.no="";n.sel={tipe:"server",id:d.id}}else n.pesanCari=/^\d{1,4}$/.test(n.no.trim())?`Nota ${n.no.trim()} tidak ketemu di ${hari}. Coba hari lain atau cek angkanya.`:`Nota ${no} tidak ketemu. Cek lagi nomornya.`}
   catch(e){n.pesanCari=errMsg(e)}
   n.mencari=false;if(N===n&&S.tab==="nota")render()}
 // Sesudah bayar, batal hanya karena kesalahan kita (pemilik 30 Des 2026: "Kalu udah bayar tidak boleh").
@@ -1605,7 +1612,7 @@ async function muatFoto(n){if(N.fotoMuat===n.id)return;N.fotoMuat=n.id;let url=n
   try{const r=await S.sb.storage.from("bukti").createSignedUrl(n.photo_path,300);if(!r.error&&r.data)url=r.data.signedUrl}catch(e){}
   if(N.sel&&N.sel.id===n.id){N.foto={id:n.id,url};if(S.tab==="nota")render()}}
 function bindNota(){
-  const nl=$("nl-form");if(nl){nl.parentElement.ontoggle=()=>{N.buka=nl.parentElement.open};$("nl-no").oninput=e=>{N.no=e.target.value};nl.onsubmit=e=>{e.preventDefault();cariLama()}}
+  const nl=$("nl-form");if(nl){nl.parentElement.ontoggle=()=>{N.buka=nl.parentElement.open};$("nl-no").oninput=e=>{N.no=e.target.value};$("nl-hari-nota").onchange=e=>{N.hari=e.target.value};nl.onsubmit=e=>{e.preventDefault();cariLama()}}
   bindKirim();const mn=$("muat-nota");if(mn)mn.onclick=()=>muatNota();
   document.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>ketukBaris("server",b.dataset.n));
   document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>ketukBaris("antre",b.dataset.q));

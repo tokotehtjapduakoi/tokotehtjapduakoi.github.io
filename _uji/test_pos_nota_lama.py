@@ -78,6 +78,21 @@ def test_cabang_lain_tidak_ketemu(db, toko):
     assert cari(db, n["no"], toko.kasir) is None
 
 
+def test_tanpa_kode_cabang_memakai_cabang_shift(db, toko):
+    n = nota_lama(db, toko)
+    assert cari(db, n["no"][1:], toko.kasir)["id"] == n["id"]           # "261230-014" -> K261230-014
+    assert cari(db, n["no"][1:], toko.pemilik)["id"] == n["id"]
+
+
+def test_hari_dihitung_sampai_awal_harinya(db, toko):
+    """Pilihan "7 hari lalu" di layar harus mencakup seluruh hari itu, bukan hanya jam sesudah sekarang."""
+    n = nota_lama(db, toko)
+    batas = "((now() at time zone 'Asia/Makassar')::date - 7)::timestamp at time zone 'Asia/Makassar'"
+    for geser, ada in (("interval '1 minute'", True), ("interval '-1 minute'", False)):
+        db.sql(f"alter table pos_notas disable trigger user; update pos_notas set client_at = {batas} + {geser} where id = '{n['id']}'; alter table pos_notas enable trigger user")
+        assert (cari(db, n["no"], toko.kasir) is not None) is ada
+
+
 def test_batas_per_jam_termasuk_yang_tidak_ketemu(db, toko):
     n = nota_lama(db, toko)
     for i in range(20):
