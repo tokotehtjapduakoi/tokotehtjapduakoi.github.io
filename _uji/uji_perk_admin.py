@@ -20,6 +20,8 @@ class Toko:
         if n == "kk_admin_summary": return {"role": "pemilik", "mfa": s.mfa, "kode": s.mfa, "receipts_today": 0, "claimed_today": 0, "members": 0, "members_today": 0, "nota_manual": False}
         if n == "kk_peran_saya": return {"role": "pemilik", "modules": ["kolam", "booth", "kasir", "cek", "mahjong"]}
         if n == "kk_todo_daftar" or n == "kk_ultah_minggu": return []
+        if n == "kk_posting_status": return {"nickname": "Uji", "phone": "6281200000000", "min": 20000, "hari": 3, "booth_min": 0, "today": False, "nota": [{"nota": "K-0001", "total": 25000, "at": "2026-12-30T10:00:00Z"}]}
+        if n == "kk_posting_bonus": return {"nickname": "Uji", "choice": a["p_choice"], "code": "TEH-UJI1", "booth_code": None} if a["p_choice"] == "esteh" else {"nickname": "Uji", "choice": "tarik", "code": None, "booth_code": None, "kuota_habis": True, "pesan": "Kuota habis."}
         if n == "kk_member_lookup": return {"nickname": "Uji", "phone": "6281200000000", "kunci": "6281200000000", "balance": 0, "total_pulls": 0, "claims": 0, "vouchers": []}
         if n == "kk_perk_status": return {"nickname": "Uji", "perk": None, "perks": [{"id": 1, "judul": "Gratis topping", "detail": "1 topping", "otomatis": False, "dipakai": any(x[0] == "kk_perk_pakai" for x in s.log), "dipakai_at": None, "habis": False}, {"id": 3, "judul": "Kopi", "detail": "", "otomatis": False, "dipakai": False, "habis": True}]}
         if n == "kk_perk_semua": return s.p if s.baru else "TIDAK ADA"
@@ -50,13 +52,13 @@ def buka(br, t, l=390, h=844, tema="light", tab="member"):
     c = br.new_context(viewport={"width": l, "height": h}, device_scale_factor=2, color_scheme=tema, reduced_motion="reduce", service_workers="block"); g = c.new_page(); g.galat = []; g.on("pageerror", lambda e: g.galat.append(str(e)))
     c.route("**/*", lambda r: r.continue_() if r.request.url.startswith((U, "data:", "blob:")) or "fonts.g" in r.request.url else t.jawab(r) if ".supabase.co" in r.request.url else r.abort())
     c.add_init_script("localStorage.setItem('kolamkoi-admin-auth'," + json.dumps(json.dumps(SESI)) + ")"); g.goto(f"{U}/kolam/admin/#{tab}")
-    g.wait_for_selector("#program" if tab == "member" else "#bsl-putar" if t.mfa else "#mfa-kode", timeout=15000)
+    g.wait_for_selector("#program" if tab == "member" else "#pf2" if tab == "posting" else "#bsl-putar" if t.mfa else "#mfa-kode", timeout=15000)
     g.wait_for_timeout(300); return c, g
 lebih = lambda g: g.evaluate("document.documentElement.scrollWidth-innerWidth")
 def foto(g, n, s=None):
     if GB: GB.mkdir(parents=True, exist_ok=True); (g.locator(s).first if s else g).screenshot(path=str(GB / f"{n}.png"))
 with sync_playwright() as p:
-    br = p.chromium.launch(channel="msedge"); ke = lambda n: str(n) in os.environ.get("BAGIAN", "1,2,3,4").split(",")
+    br = p.chromium.launch(channel="msedge"); ke = lambda n: str(n) in os.environ.get("BAGIAN", "1,2,3,4,5").split(",")
     for n, l, h, tm in (("hp", 390, 844, "light"), ("hp-gelap", 390, 844, "dark"), ("hp-320", 320, 640, "dark"), ("laptop", 1280, 900, "light")) if ke(1) else ():
         t = Toko(); c, g = buka(br, t, l, h, tm); K = g.locator(".pkm-kupon")
         cek(K.count() == 3 and "Dipakai 12 dari 30" in g.inner_text("#perk-papan") and "Dimatikan" in g.inner_text("#perk-papan") and not g.locator("#pk-j-1").count() and lebih(g) <= 0, f"{n}: tiga perk tampil dengan keadaannya, isian lama hilang, tidak melebar"); foto(g, n + "-papan", "#perk-papan"); foto(g, n + "-program", "#program")
@@ -88,5 +90,10 @@ with sync_playwright() as p:
             g.wait_for_timeout(100)
         g.wait_for_timeout(300); cek(bool(t.tahan) and not g.locator("#mfa-kode").count() and "kode benar" in g.inner_text("#app").lower(), "kode benar, sinyal lambat: kotak kode langsung diganti kabar"); foto(g, "kode-benar")
         lepas(t); g.wait_for_selector("#bsl-putar", timeout=15000); cek("kode benar" not in g.inner_text("#app").lower() and not g.galat, f"ringkasan datang: Beranda terbuka {g.galat[:1]}"); c.close()
+    # Bonus posting: hasilnya terbaca (dulu nama satu huruf per baris) dan kuota habis tidak mengaku memberi hadiah
+    if ke(5):
+        t = Toko(); c, g = buka(br, t, tab="posting"); g.locator("#pp").fill("081200000000"); g.locator("#pf2 [type=submit]").click(); g.wait_for_selector("[data-pc]")
+        g.locator("#pl").fill("https://instagram.com/p/uji"); g.locator("[data-pc=esteh]").click(); g.wait_for_selector(".voucher.hasil code"); k = g.locator(".voucher.hasil b").first.bounding_box(); cek(k["width"] > 150 and k["height"] < 60, f"bonus terbit: nama terbaca {k}")
+        g.locator("#pl").fill("https://instagram.com/p/uji2"); g.locator("[data-pc=tarik]").click(); g.locator(".voucher.hasil", has_text="tanpa hadiah").wait_for(); cek("muncul di tab Tarik" not in g.inner_text("#app") and not g.galat, "kuota habis: tidak mengaku memberi tarikan"); c.close()
     br.close()
 print("SEMUA LULUS" if not gagal else f"GAGAL {gagal}"); sys.exit(bool(gagal))
