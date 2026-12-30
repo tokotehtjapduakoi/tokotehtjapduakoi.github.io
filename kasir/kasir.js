@@ -210,7 +210,7 @@ function layarIzin(){S.me={name:IZ.r.nama,role:"kasir",device:"pending"};S.scree
 async function cekIzin(){if(IZ.cek||!S.user||document.hidden||!daring()||J.sibuk)return;IZ.cek=true;const dulu=S.screen;
   try{const boleh=await mintaIzin();if(!S.user)return;
     if(!boleh){if(dulu!=="izin")simpanDraf();const baru=JSON.stringify(IZ.r);if(dulu!=="izin"||baru!==cekIzin.sidik)layarIzin();cekIzin.sidik=baru}
-    else if(dulu==="izin"){J=J0();await mulai("");if(S.screen==="jual"){getar([30,50,30]);toast("Sudah disetujui. Selamat kerja!","ok")}}}
+    else if(dulu==="izin"){J=J0();await mulai("");if(S.screen==="jual"){getar([30,50,30]);toast("Sudah disetujui. Belum absen? Absen masuk sekarang.","ok")}}}
   catch(e){}finally{IZ.cek=false}}
 setInterval(()=>{if(S.screen==="izin"&&IZ.r&&IZ.r.status==="tunggu")cekIzin()},8000);setInterval(()=>{if(IZ.r)cekIzin()},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&IZ.r)cekIzin()});
@@ -218,7 +218,7 @@ function vIzin(){const r=IZ.r,[g,judul,teks]=LAYAR_IZIN[r.status]||LAYAR_IZIN.tu
     kode=S.device.slice(0,4).toUpperCase()+"-"+S.device.slice(4,8).toUpperCase(),wa=["tunggu","ditolak","blokir"].includes(r.status)&&linkLaporWa(`Halo, saya ${r.nama||"karyawan"} mau masuk Kasir. Tolong disetujui ya. Kode HP ${kode}.`);
   return `<div class="head"><h1>Kasir</h1><button type="button" class="btn sm ghost" id="out">Keluar</button></div>
   <section class="card izin" data-izin="${esc(r.status)}"><img src="../assets/adegan/masuk-${g}.svg?v=1" width="780" height="440" alt=""><h2 role="status">${esc(judul)}</h2><p>${esc(teks)}</p>
-  ${tunggu?`<p class="izin-jam"><b>${esc(waktuHP(r.diminta))}</b><span>${esc(r.nama||"")}, permintaanmu sudah sampai</span></p>${tanya("Menunggu tidak dihitung telat.","Jam permintaanmu yang dipakai untuk absen masuk. Absennya paling lambat 15 menit sesudah disetujui.")}`:""}
+  ${tunggu?`<p class="izin-jam"><b>${esc(waktuHP(r.diminta))}</b><span>${esc(r.nama||"")}, permintaanmu sudah sampai</span></p>${tanya("Tidak dihitung telat kalau langsung absen begitu disetujui.","Jam permintaanmu yang dipakai untuk absen masuk, asal absennya paling lambat 15 menit sesudah disetujui.")}`:""}
   ${n?`<p class="warn" role="status">${n} nota masih dikirim. Jangan hapus aplikasi ini.</p>`:""}${IZ.galat?`<p class="err" role="alert">${esc(IZ.galat)}</p>`:""}
   ${wa?`<a class="btn${tunggu?"":" ghost"}" id="izin-wa" target="_blank" rel="noopener" href="${esc(wa)}">Ingatkan lewat WhatsApp</a>`:""}
   ${tunggu||r.status==="blokir"?`<button type="button" class="btn ghost" id="izin-cek"${IZ.sibuk?" disabled":""}>Cek lagi</button>`:`<button type="button" class="btn${r.status==="habis"?"":" ghost"}" id="izin-lagi"${IZ.sibuk?" disabled":""}>Minta izin lagi</button>`}

@@ -75,7 +75,7 @@ with sync_playwright() as p:
     cek(set(g.evaluate("window.__log.map(x=>x[0])")) == {"pos_masuk"}, "hanya pos_masuk yang dipanggil")
     wa = g.locator("#izin-wa").count(); cek(wa == 0 or "wa.me" in g.locator("#izin-wa").get_attribute("href"), "tombol WhatsApp menuju nomor toko")
     g.locator("#izin-cek").click(); g.get_by_text("Belum disetujui").wait_for(); cek(g.locator("#izin-cek").is_enabled(), "Cek lagi: masih menunggu")
-    izin(g, "boleh", habis="2027-01-06T22:00:00Z"); g.clock.run_for(8500); g.locator("#tab button").first.wait_for(); cek("Selamat kerja" in g.locator("body").inner_text(), "disetujui: Kasir terbuka sendiri")
+    izin(g, "boleh", habis="2027-01-06T22:00:00Z"); g.clock.run_for(8500); g.locator("#tab button").first.wait_for(); cek("Absen masuk sekarang" in g.locator("body").inner_text(), "disetujui: Kasir terbuka sendiri")
     # 2. dikeluarkan saat bekerja: ketahuan dari penolakan server, tanpa menunggu semenit
     izin(g, "dikeluarkan"); g.evaluate("KasirApp.rpc('pos_my_notas').catch(()=>{})"); g.locator(".izin").wait_for(); foto(g, "2-dikeluarkan"); cek("dikeluarkan" in teks(g) and g.locator("#tab button").count() == 0, "dikeluarkan: langsung ke layar tunggu")
     cek(g.evaluate("localStorage.getItem('kasir.me')") is None, "data buka tanpa sinyal ikut dihapus")
