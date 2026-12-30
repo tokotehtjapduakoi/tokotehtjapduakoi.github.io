@@ -251,6 +251,8 @@ def test_nota_terkunci(db, toko):
                      "pos_antrean_tv", "pos_preorder_antrean", "pos_antrean_online_set",
                      # menu mandiri: khusus pemilik 2 langkah, kecuali habis (kru); dicek di test_menu_mandiri.mjs
                      "pos_sakelar", "pos_sakelar_set", "pos_online_tutup_set", "pos_habis_kini", "pos_habis_set", "pos_menu_tambah", "pos_menu_ukuran", "pos_menu_urut", "pos_menu_riwayat", "pos_menu_kembalikan",
+                     # isi nota: baca lewat kode acak, tandai ulasan, sakelar pemilik; dicek di test_nota_isi.py
+                     "pos_nota_hidup", "pos_nota_ulasan", "pos_nota_isi_set",
                      "pos_pesan_online"}  # nota online: baca saja, butuh kode klaim acak
 
 

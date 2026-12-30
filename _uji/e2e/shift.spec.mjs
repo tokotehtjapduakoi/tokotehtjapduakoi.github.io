@@ -119,6 +119,14 @@ test("tutup toko tanpa serah terima, lalu buka lagi", () => lingkungan(async ({ 
   await page.reload(); // aplikasi tertutup sebelum uangnya diserahkan: jumlahnya muncul lagi
   await page.getByRole("heading", { name: "Serahkan uangnya ke pemilik" }).waitFor();
   assert.deepEqual((await sql.query("select handover from pos_shifts")).rows, [{ handover: false }]);
+  // Kru yang masih tercatat masuk absen pulang di layar ini juga, tanpa membuka shift baru
+  await sql.query("insert into pos_attendance(user_id, kind, photo_path, at) select cashier, 'masuk', 'uji/masuk.jpg', now() - interval '5 hours' from pos_shifts");
+  await page.reload();
+  const [pilih] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Absen pulang (selfie)" }).click()]);
+  await pilih.setFiles(foto);
+  await page.getByText("Sudah absen pulang").waitFor();
+  assert.deepEqual((await sql.query("select kind from pos_attendance order by at")).rows.map(r => r.kind), ["masuk", "pulang"]);
+  assert.equal((await sql.query("select count(*)::int as n from pos_shifts")).rows[0].n, 1, "absen pulang tidak membuka shift baru");
   await page.getByRole("button", { name: "Buka toko lagi" }).click();
   await page.getByRole("heading", { name: "Buka toko" }).waitFor();
   await context.close();

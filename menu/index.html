@@ -181,7 +181,7 @@ a{color:var(--hijau)}
 @media (min-width:768px){.kat .grup{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;column-gap:24px}.grup>b,.grup>.ket{grid-column:1/-1}}
 .kaki a{display:inline-flex;align-items:center;min-height:44px}
 .tjap{font-size:14px}
-@media (min-width:768px){main{max-width:960px}.kat{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}#status,#kartu-koi,.alur,#tutup-online{max-width:none}}
+@media (min-width:768px){main{max-width:960px}.kat{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}#status,#kartu-koi,.alur,#tutup-online,#lagi{max-width:none}}
 /* ===== Animasi "pesanan terkirim" bertema koi (dibuat di JS, dilewati di mode ringan) ===== */
 #g-kirim{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;pointer-events:none;
   background:radial-gradient(circle at 50% 44%,rgba(246,239,223,.94),rgba(14,77,50,.86));animation:g-kirim-bg 1.5s ease forwards}
@@ -317,6 +317,7 @@ html.ringan #menu>.suasana,html.ringan [data-status] .tahap li::before{animation
 <ol class="alur" aria-label="Cara pesan online">
   <li><span>1</span>Pilih menu</li><li><span>2</span>Kirim atas namamu</li><li><span>3</span>Bayar QRIS</li><li><span>4</span>Ambil di kasir</li></ol>
 <div class="item suasana" id="tutup-online" role="status" hidden></div>
+<div class="item suasana" id="lagi" role="status" hidden></div>
 <div id="status"></div>
 <div id="menu"><div data-g-pemuat="Tehnya lagi ditarik, menu segera muncul…"><p class="muted">Memuat menu…</p></div></div>
 <div class="item" id="kartu-koi"><img class="kartu-koi-logo" src="../assets/logo.png" alt="" width="44" height="44"><b>Jangan lupa kartu koimu</b>
@@ -338,7 +339,7 @@ html.ringan #menu>.suasana,html.ringan [data-status] .tahap li::before{animation
 <script src="../kasir/config.js"></script>
 <script src="../assets/sumber.js?v=1" defer></script>
 <script src="../assets/gerak.js?v=6"></script>
-<script src="menu.js?v=23"></script>
+<script src="menu.js?v=24"></script>
 <script src="/assets/isi.js?v=1" defer></script>
 </body>
 </html>
