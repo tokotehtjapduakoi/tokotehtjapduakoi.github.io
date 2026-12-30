@@ -7,7 +7,7 @@ TOLAK = "['booth_kiosk','booth_device_request','booth_session_start','booth_tick
 TIRUAN = """(()=>{window.RPC=window.RPC||[];window.IZIN={status:%s,alat:%s};const a=supabase.createClient;supabase.createClient=(...x)=>{const c=a(...x),r=c.rpc;c.auth.signOut=async o=>{window.KELUAR=o||{};return{}};
 c.auth.signInWithPassword=async()=>({data:{user:{id:'33333333-3333-4333-8333-333333333333',email:'rina@uji.id'}},error:null});if(%s)c.auth.getSession=async()=>({data:{session:null}});
 c.rpc=async(f,p)=>{const I=window.IZIN,no=m=>({data:null,error:{message:m}});
-if(f==='pos_masuk'){window.RPC.push([f,p]);if(I.status===null)return{data:null,error:{code:'PGRST202',message:'Could not find the function public.pos_masuk in the schema cache'}};if(I.sinyal)return no('Failed to fetch');if(p.p_lagi)I.status='tunggu';
+if(f==='pos_masuk'){window.RPC.push([f,p]);if(I.status===null)return{data:null,error:{code:'PGRST202',message:'Could not find the function public.pos_masuk in the schema cache'}};if(I.sinyal)return no('Failed to fetch');if(I.galat||I.status==='bukan')return no(I.galat||'Khusus kasir');if(p.p_lagi)I.status='tunggu';
 return{data:I.status==='mati'?{status:'boleh',nyala:false}:{status:I.status,nyala:true,nama:'Rina',diminta:'2026-12-31T07:05:00Z',habis:null},error:null}}
 if(![null,'boleh','mati'].includes(I.status)&&%s.includes(f)){window.RPC.push([f,p]);return no('Khusus staf')}
 if(f==='booth_kiosk_qris_cancel'&&I.status!=='boleh'){window.RPC.push([f,p]);return no('Khusus staf')}if(f==='booth_kiosk_qris_status'&&I.qris)return{data:{status:I.qris,code:'QR2345',layouts:['receipt']},error:null};if(f==='booth_kiosk'&&I.alat!=='approved'){window.RPC.push([f,p]);return{data:{device:I.alat},error:null}}if(f==='booth_device_request')I.alat='pending';return r(f,p)};return c}})();"""
@@ -38,6 +38,15 @@ async def masuk_baru(b):
     p = await halaman(b, "tunggu", masuk=True, alat="unknown"); await layar(p, "masuk"); await p.locator("#em").fill("rina@uji.id"); await p.locator("#pw").fill("contoh-uji"); await p.locator("#nm").fill("iPad Lampion"); await p.locator("#fb").click(); await layar(p, "izin")
     cek(await p.evaluate("RPC.find(x=>x[0]==='pos_masuk')[1].p_label") == "iPadBooth · iPad Lampion", "pemilik melihat nama alatnya"); cek("Khusus staf" not in await teks(p), "masuk pertama: langsung ke layar izin")
     await p.evaluate("IZIN.status='boleh';0"); await p.locator("#izin-cek").click(); await layar(p, "tunggu"); cek(await p.evaluate("RPC.find(x=>x[0]==='booth_device_request')[1].p_label") == "iPadBooth · iPad Lampion", "sesudah diizinkan: alat baru didaftarkan dengan namanya")
+async def bukan_kru(b):
+    p = await halaman(b, "tunggu", masuk=True); await layar(p, "masuk"); await p.evaluate("IZIN.galat='Khusus kasir';0"); await p.locator("#em").fill("x@uji.id"); await p.locator("#pw").fill("contoh-uji"); await p.locator("#fb").click(); await p.locator(".err").wait_for(); t = await teks(p); cek("Akun ini bukan akun kru" in t and "Khusus staf" not in t and await p.evaluate(f"{S}.screen") == "masuk", "akun yang bukan karyawan: dijelaskan di layar Masuk kru")
+    p = await halaman(b, "bukan"); await layar(p, "masuk"); cek("Akun ini bukan akun kru" in await teks(p), "iPad dibuka dengan akun yang sudah bukan karyawan: ke layar Masuk kru, bukan layar galat")
+async def meja(b):
+    global SB; asli = SB; SB = asli.replace("const J={", "if(f==='booth_antre_meja'&&!window.MASUK)return{data:null,error:{message:'Khusus staf'}};const J={booth_antre_meja:{jaga:true,cabang:1,cabang_nama:'Lampion',tugas:[],lain:0,lain_foto:0,printer:[],hari_ini:[]},")
+    try: p = await buka(b, "/booth/meja/")
+    finally: SB = asli
+    await p.locator(".err.penuh").wait_for(); t = await p.locator(".err.penuh").text_content(); cek("Tunggu disetujui dulu" in t and "bukan akun kru" not in t, "Meja Cetak, belum disetujui: " + t.strip()[:90]); cek(await p.locator(".err.penuh a").evaluate("a=>new URL(a.href).pathname") == "/kasir/", "Meja Cetak: tautan ke Kasir"); await potret(p, "6-meja")
+    cek((await p.locator(".err.penuh a").bounding_box())["height"] >= 44, "Meja Cetak: tautan mudah ditekan"); await p.evaluate("window.MASUK=1;0"); await p.locator(".err.penuh").wait_for(state="detached", timeout=30000); cek(not p.galat, f"Meja Cetak: sesudah disetujui pesannya hilang sendiri {p.galat}")
 async def ke_tiket(b, **lain):
     p = await halaman(b, "boleh", pay_enabled=True, produk=PRODUK, tiket=dict(ok=True, method="kasir", layouts=["receipt"]), **lain); await layar(p, "sambut"); await p.get_by_role("button", name="Sentuh untuk mulai").click(); await p.locator("#ok").check(); await p.get_by_role("button", name="Lanjut").click(); await p.locator(".kisi-produk").wait_for(); await p.locator("#lanjut-paket,#lanjut-foto,[data-produk]").first.click(); await p.locator("#kode").wait_for(); return p
 async def ke_bingkai(p):
@@ -67,7 +76,7 @@ async def kecil(b):
 async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(channel=KANAL if KANAL != "chromium" else None, args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"])
-        for f in (lama, tunggu, keadaan, masuk_baru, tamu, qris, qris_jalan, sudah_boleh, pasif, kecil):
+        for f in (lama, tunggu, keadaan, masuk_baru, bukan_kru, meja, tamu, qris, qris_jalan, sudah_boleh, pasif, kecil):
             if os.environ.get("BAGIAN") not in (None, f.__name__): continue
             try: await f(b)
             except Exception as e:

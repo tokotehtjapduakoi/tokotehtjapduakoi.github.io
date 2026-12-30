@@ -616,7 +616,7 @@ async function cekIzin(){const dulu=S.screen;if(IZ.cek||IZ.sibuk||S.sibuk||!S.us
 setInterval(()=>{const j=Date.now()-IZ.terakhir;if(S.screen==="izin"?j>(IZ.r&&IZ.r.status==="tunggu"?8e3:6e4):j>(IZ.r?6e4:6e5))cekIzin()},2000);
 async function segarkan(){
   if(!await mintaIzin())return ke("izin");
-  S.kiosk=await rpc("booth_kiosk",{p_device:S.device});S.galat="";
+  S.kiosk=await rpc("booth_kiosk",{p_device:S.device}).catch(e=>{throw tertahan(e)?Error("Akun ini bukan akun kru. Minta pemilik menambahkannya di Kasir → Atur → Karyawan."):e});S.galat="";
   if(S.kiosk.device==="unknown"){await rpc("booth_device_request",{p_device:S.device,p_label:labelAlat()});S.kiosk=await rpc("booth_kiosk",{p_device:S.device})}SB.matikan((st().saklar||{}).bingkai);
   rpc("pos_public_order_menu").then(muatMenuStruk).catch(()=>{}); // gagal/sinyal buruk = Struk Makanan disembunyikan saja
   if(S.kiosk.device!=="approved")return ke("tunggu");
@@ -1068,7 +1068,7 @@ async function mulai(){
   // Halaman dimuat ulang di tengah sesi: lepas tiketnya sekarang, tidak menunggu 30 menit.
   let lama=null;try{lama=sessionStorage.getItem("booth.sesi");sessionStorage.removeItem("booth.sesi")}catch(e){}
   if(lama)rpc("booth_session_abandon",{p_session:lama}).catch(()=>{}); // sesi yang sudah selesai tidak berubah
-  try{await segarkan()}catch(e){S.galat=pesanGalat(e);if(/JWT|session|Auth/i.test(S.galat)){ke("masuk")}else{S.ulangi=()=>segarkan();ke("galat")}}
+  try{await segarkan()}catch(e){S.galat=pesanGalat(e);if(/JWT|session|Auth|bukan akun kru/i.test(S.galat)){ke("masuk")}else{S.ulangi=()=>segarkan();ke("galat")}}
 }
 window.BoothApp={S,buatStory,tata:tataSesi,opsi:opsiRangkai};// untuk uji
 mulai();

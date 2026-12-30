@@ -6,7 +6,9 @@ const CFG=window.BOOTH_CONFIG||{},C=window.BoothCetak,$=id=>document.getElementB
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const simpan=(k,v)=>{try{v==null?localStorage.removeItem("meja."+k):localStorage.setItem("meja."+k,v)}catch(e){}},ambil=k=>{try{return localStorage.getItem("meja."+k)}catch(e){return null}};
 const jam=s=>new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",hour:"2-digit",minute:"2-digit"}).format(new Date(s));
-const pesan=e=>/decoded|r2-sign/i.test((e&&e.message)||"")?"Fotonya belum bisa diambil. Cek internet, lalu ketuk Lanjut cetak.":/Failed to fetch|NetworkError|Load failed|abort/i.test((e&&e.message)||"")?"Internet terputus. Antrean tetap aman, alat ini mencoba lagi sendiri.":((e&&e.message)||String(e));
+// "Khusus staf" = belum disetujui, izinnya habis, atau dikeluarkan (persetujuan masuk). Sesi Meja sama dengan Kasir, jadi mintanya di sana.
+const IZIN="Tunggu disetujui dulu. Buka Kasir, sesudah disetujui kembali ke sini.";
+const pesan=e=>/Khusus staf/.test((e&&e.message)||"")?IZIN:/decoded|r2-sign/i.test((e&&e.message)||"")?"Fotonya belum bisa diambil. Cek internet, lalu ketuk Lanjut cetak.":/Failed to fetch|NetworkError|Load failed|abort/i.test((e&&e.message)||"")?"Internet terputus. Antrean tetap aman, alat ini mencoba lagi sendiri.":((e&&e.message)||String(e));
 function toast(m,k){const t=$("toast");t.textContent=m;t.className="toast "+(k||"");t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,4000)}
 const ALAT=ambil("alat")||(()=>{const a=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join("");simpan("alat",a);return a})();
 const S={sb:null,layar:"muat",data:null,galat:"",net:"",jeda:false,kini:null,foto:new Map(),mm:[58,102].includes(Number(ambil("mm")))?Number(ambil("mm")):80,detik:Number(ambil("detik"))||40,siapFoto:ambil("siapfoto")==="1",no:Number(ambil("no"))||1,cabang:Number(ambil("cabang"))||null,sibuk:false};
@@ -41,7 +43,7 @@ const V={
   pilih:()=>`<div class="head"><h1>Meja cetak</h1></div><section class="card"><h2>Printer ini di cabang mana?</h2><div class="aksi">${S.pilih.map(c=>`<button type="button" class="btn ghost" data-cabang="${c.id}">${esc(c.nama)}</button>`).join("")}</div></section>`,
   meja(){const d=S.data,[ket,no,kls]=kini(),cek=daftar(["cek"]),tunggu=daftar(["menunggu"]).filter(x=>!S.kini||x.id!==S.kini.id),sudah=daftar(["selesai","batal"]),sb=siap();
     return `<div class="head"><h1>Meja cetak · printer ${S.no}</h1><span class="lencana ${sb?"hijau":"merah"}">${foto4()?sb?"Printer foto siap":"Printer foto belum siap":sb?"Printer tersambung":"Printer belum tersambung"}</span></div>
-    ${S.galat||S.net?`<p class="err penuh" role="alert">${esc(S.net||S.galat)}</p>`:""}
+    ${S.galat||S.net?`<p class="err penuh" role="alert">${esc(S.net||S.galat)}${S.net===IZIN?` <a class="btn sm" href="/kasir/">Buka Kasir</a>`:""}</p>`:""}
     <section class="card"><div class="kini ${kls}" role="status"><p class="ket">${esc(ket)}</p>${no?`<p class="nomor">${esc(no)}</p>`:d&&d.jaga&&!S.kini?gambar(sb||foto4()?"siap":"sambung"):""}${S.kini?`<canvas id="fk" width="176" height="300" aria-hidden="true"></canvas>`:""}</div>
       <div class="aksi">${d&&!d.jaga?`${kosong()?`<button type="button" class="btn" id="tambah" data-no="${kosong()}">Jadikan printer ${kosong()}</button>`:""}<button type="button" class="btn ghost" id="rebut">Ambil alih printer ${S.no}</button>`
         :foto4()&&!sb?`<button type="button" class="btn ghost" id="uji">Cetak uji 4R</button><button type="button" class="btn" id="siap-foto">Hasilnya pas, mulai cetak</button>`
@@ -101,7 +103,7 @@ let berdenyut=false;
 async function denyut(rebut=false){if(S.layar!=="meja"||berdenyut&&!rebut)return;berdenyut=true;
   try{const d=await rpc("booth_antre_meja",{p_alat:ALAT,p_cabang:S.cabang,p_mm:S.mm,p_rebut:rebut,p_no:S.no});
     if(d.pilih){S.pilih=d.pilih;S.layar="pilih"}else S.data=d;S.net=""}
-  catch(e){if(/tidak bertugas/i.test(e.message||"")&&S.cabang){S.cabang=null;simpan("cabang",null)}S.net=/Khusus staf/.test(e.message||"")?"Akun ini bukan akun kru. Minta pemilik menambahkannya di Kasir.":pesan(e)}
+  catch(e){if(/tidak bertugas/i.test(e.message||"")&&S.cabang){S.cabang=null;simpan("cabang",null)}S.net=pesan(e)}
   berdenyut=false;render();jalan()}
 // Laporan "selesai" yang gagal terkirim disimpan dulu: sebelum terkirim, tugas berikutnya tidak diambil.
 async function laporTunda(){const id=ambil("lapor");if(!id)return true;try{await rpc("booth_antre_tandai",{p_alat:ALAT,p_id:id,p_hasil:"selesai",p_lembar:null});simpan("lapor",null);return true}catch(e){if(/tidak ada/.test(e.message||"")){simpan("lapor",null);return true}S.net=pesan(e);return false}}
