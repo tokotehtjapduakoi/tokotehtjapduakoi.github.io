@@ -32,7 +32,8 @@ before(async () => {
   db = new PGlite({ extensions: { pgcrypto } });
   assert.ok(BERKAS.includes("kasir/masuk-acc.sql"), "masuk-acc.sql terdaftar di db.py");
   for (const f of BERKAS) if (existsSync(new URL(f, akar))) try { await db.exec(baca(f)); } catch (e) { throw new Error(f + ": " + e.message); }
-  await db.exec(baca("kolam/juara.sql")); await db.exec(baca("kasir/masuk-acc.sql")); // aman diulang
+  for (const f of ["kolam/juara.sql", "booth/tv.sql", "booth/r2.sql", "booth/antrean-cetak.sql", "booth/antrean-printer.sql", "booth/email-kenangan.sql"]) try { await db.exec(baca(f)); } catch (e) { throw new Error(f + ": " + e.message); }
+  await db.exec(baca("kasir/masuk-acc.sql")); // aman diulang
   await db.exec("create or replace function pos__shift_jalan() returns boolean language sql stable as 'select true'; update pos_settings set auto_close_hour = null");
   bos = await orang("Bos", "pemilik"); bos2 = await orang("Bosdua", "pemilik"); ani = await orang("Ani", "kasir"); budi = await orang("Budi", "kasir"); tamu = await orang("Tamu");
   // data supaya kebocoran terlihat, bukan kebetulan kosong
@@ -173,6 +174,20 @@ test("admin dan manajer juga menunggu persetujuan", async () => {
   await bersih(); await masuk(k); const a = await sidik(k), t = await sidik(klaim(tamu, 2, "aal2"));
   assert.deepEqual([...a].filter(([s, v]) => v !== t.get(s) && !BEDA_WAJAR.test(s)), []);
   await putus(true); const b = await sidik(k); assert.ok([...b].some(([s, v]) => s.startsWith("kk_juara_hadiah_baca(") && v !== t.get(s)), "supervisor yang disetujui bisa lagi");
+});
+
+test("booth: sesi foto yang sudah mulai boleh selesai sesudah izin berakhir, sesi baru dan data lain tetap tertutup", async () => {
+  await bersih(); const k = klaim(ani, 1), id = crypto.randomUUID(), lain = crypto.randomUUID(), pesan = (s, q, ...p) => sbg(s, q, ...p).then(() => "ok", (e) => e.message);
+  await setuju(k); const buat = (i, u, umur) => db.query("insert into booth_sessions(id, device, started_by, layout, lang, status, created_at) values ($1, $2, $3, 'strip2', 'id', 'open', now() - $4::interval)", [i, HP, u, umur]);
+  await buat(id, ani, "5 minutes"); await buat(lain, budi, "5 minutes");
+  const sandi = (u, i) => `${u}/${i}/photo.jpg`, unggah = (s, n) => pesan(s, "insert into storage.objects(bucket_id, name) values ('booth', $1)", n), selesai = (s, i) => pesan(s, "select booth_finish($1)", JSON.stringify({ session: i, photo_path: sandi(s.sub, i), photo_sig: "r2" }));
+  await db.exec("update pos_masuk set akhir = 'dikeluarkan', habis = now(), berhenti = now()"); assert.equal(await boleh(k), false);
+  assert.equal(await satu(k, "select booth__r2_unggah_ok($1)", sandi(ani, id)), true); assert.equal(await unggah(k, sandi(ani, id)), "ok"); assert.equal(await pesan(k, "select booth_session_event($1, 'retake')", id), "ok");
+  assert.notEqual(await unggah(k, sandi(budi, lain)), "ok", "folder orang lain"); assert.notEqual(await pesan(k, "select booth_session_event($1, 'retake')", lain), "ok", "sesi orang lain");
+  for (const q of ["select booth_session_start('x', 'strip', 'x', 'id', null)", "select booth_kiosk('x')", "select booth_qris_list()", "select booth_print_list()", "select booth_ticket_check('x', 'y')"]) assert.equal(await pesan(k, q), "Khusus staf", q);
+  assert.notEqual(await selesai(k, id), "Khusus staf"); assert.equal(await pesan(klaim(budi, 2), "select booth_izin($1, true, true)", id), "ok"); // budi punya sesi sendiri: lolos pintu, tidak menyentuh foto orang lain
+  await db.exec("update booth_sessions set status = 'abandoned', created_at = now() - interval '3 hours', finished_at = now() - interval '2 hours'");
+  assert.equal(await pesan(k, "select booth_session_event($1, 'retake')", id), "Khusus staf", "sudah lama selesai"); assert.equal(await selesai(k, id), "Khusus staf"); await db.exec("delete from booth_sessions");
 });
 
 test("penjaga dinyalakan saat toko buka: kasir yang bertugas tidak terputus, yang lain menunggu", async () => {

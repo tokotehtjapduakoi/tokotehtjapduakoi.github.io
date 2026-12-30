@@ -59,6 +59,13 @@ create or replace function public.pos_masuk_sisa() returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from kk_staff where user_id = auth.uid()) and exists (select 1 from pos_masuk where user_id = auth.uid() and setuju and diputus > now() - interval '4 days')
 $$;
+-- Booth: sesi foto yang dimulai akun ini selagi diizinkan boleh diselesaikan (foto, unggah, simpan, cetak, email). Sesi baru tetap ditolak.
+-- Tiap fungsinya masih mencocokkan sesi dengan pemilik sesinya (started_by).
+create or replace function public.pos_masuk_booth() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from kk_staff where user_id = auth.uid()) and exists (select 1 from booth_sessions
+    where started_by = auth.uid() and (status = 'open' and created_at > now() - interval '2 hours' or status = 'done' and finished_at > now() - interval '1 hour'))
+$$;
 -- 'biasa' | 'tahan' (orangnya dikeluarkan: diterima, tetapi diperiksa pemilik dulu) | null (tidak boleh)
 create or replace function public.pos__masuk_kiriman(p_device text, p_at timestamptz) returns text
 language sql stable security definer set search_path = public as $$
@@ -272,9 +279,19 @@ begin
     if v_sisa is null then raise exception ''Khusus kasir''; end if;
     v_held := v_sisa = ''tahan'';
   end if;'),
+    ('booth_card_draw', 'if not kk_is_staff() then', 'if not kk_is_staff() and not pos_masuk_booth() then'),
+    ('booth_finish', 'if not kk_is_staff() then', 'if not kk_is_staff() and not pos_masuk_booth() then'),
+    ('booth_izin', 'if not kk_is_staff() then', 'if not kk_is_staff() and not pos_masuk_booth() then'),
+    ('booth_session_event', 'if not kk_is_staff() then', 'if not kk_is_staff() and not pos_masuk_booth() then'),
+    ('booth_session_abandon', 'if not kk_is_staff() then', 'if not kk_is_staff() and not pos_masuk_booth() then'),
+    ('booth_antre_kirim', 'if not kk_is_staff() then', 'if not kk_is_staff() and not pos_masuk_booth() then'),
+    ('booth_antre_status', 'if not kk_is_staff() then', 'if not kk_is_staff() and not pos_masuk_booth() then'),
+    ('booth_email_catat', 'if not kk_is_staff() then', 'if not kk_is_staff() and not pos_masuk_booth() then'),
+    ('booth__r2_unggah_ok', 'public.kk_is_staff() and', '(public.kk_is_staff() or public.pos_masuk_booth()) and'),
     ('pos_attend_offline', 'if not kk_is_staff() then', 'if not kk_is_staff() and pos__masuk_kiriman(p_device, now() - (p_hp_now - p_at_hp)) is distinct from ''biasa'' then')) v(nama, dari, ke)
   loop
-    if r.nama = 'kk__juara_atur' and to_regprocedure('public.kk__juara_atur()') is null then continue; end if;  -- Kolam tanpa papan juara
+    -- papan juara dan bagian booth yang belum dipasang: dilewati
+    if (r.nama = 'kk__juara_atur' or r.nama like 'booth%') and not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.nama) then continue; end if;
     select p.oid::regprocedure into strict f from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = r.nama;
     d := pg_get_functiondef(f);
     if position(r.ke in d) > 0 then continue; end if;  -- sudah ditambal
@@ -286,13 +303,16 @@ end $$;
 drop policy if exists pos_bukti_unggah on storage.objects;
 create policy pos_bukti_unggah on storage.objects for insert to authenticated
   with check (bucket_id = 'bukti' and (public.kk_is_staff() or public.pos_masuk_sisa()) and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists booth_unggah on storage.objects;
+create policy booth_unggah on storage.objects for insert to authenticated
+  with check (bucket_id = 'booth' and (public.kk_is_staff() or public.pos_masuk_booth()) and public.booth__upload_ok(name));
 
 revoke execute on function public.pos__masuk_nyala(), public.pos__masuk_berlaku(public.pos_masuk), public.pos__masuk_sah(), public.pos__masuk_kiriman(text, timestamptz),
   public.pos__masuk_jadwal(public.pos_masuk), public.pos__masuk_tutup(), public.pos__masuk_absen(), public.pos__masuk_kirim(), public.pos__masuk_lanjut(),
   public.pos_masuk_kabar_ambil(int), public.pos_masuk_kabar_hasil(uuid, boolean) from public, anon, authenticated;
-revoke execute on function public.pos_masuk_sisa(), public.pos_masuk(text, text, boolean), public.pos_masuk_daftar(), public.pos_masuk_putus(uuid, boolean),
+revoke execute on function public.pos_masuk_sisa(), public.pos_masuk_booth(), public.pos_masuk(text, text, boolean), public.pos_masuk_daftar(), public.pos_masuk_putus(uuid, boolean),
   public.pos_masuk_keluarkan(uuid), public.pos_masuk_atur(boolean, int, int), public.pos_masuk_kembalikan() from public, anon;
-grant execute on function public.pos_masuk_sisa(), public.pos_masuk(text, text, boolean), public.pos_masuk_daftar(), public.pos_masuk_putus(uuid, boolean),
+grant execute on function public.pos_masuk_sisa(), public.pos_masuk_booth(), public.pos_masuk(text, text, boolean), public.pos_masuk_daftar(), public.pos_masuk_putus(uuid, boolean),
   public.pos_masuk_keluarkan(uuid), public.pos_masuk_atur(boolean, int, int), public.pos_masuk_kembalikan() to authenticated;
 grant execute on function public.pos_masuk_kabar_ambil(int), public.pos_masuk_kabar_hasil(uuid, boolean) to service_role;
 select public.pos__masuk_lanjut() where public.pos__masuk_nyala();
