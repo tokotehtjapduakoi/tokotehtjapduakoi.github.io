@@ -349,10 +349,12 @@ function ikatDompet(){document.querySelectorAll("[data-wflip]").forEach(b=>b.onc
   if(!dompetDihitung&&document.querySelector(".wallet")){dompetDihitung=true;if(G.hitungSemua)G.hitungSemua(document.querySelector(".wallet"),".wmuka b")}}
 // Level member dari total belanja (tampilan & penyemangat; tidak memberi diskon). Batas bisa diubah pemilik.
 const LEVEL=[[0,"Perunggu"],[300000,"Perak"],[1000000,"Emas"],[3000000,"Koi Raja"]];
-function vLevel(){const sp=S.spent||0,i=LEVEL.filter(([m])=>sp>=m).length-1,[,nm]=LEVEL[i],nx=LEVEL[i+1];
-  return `<section class="card" style="gap:8px"><div class="row"><h2>Level ${esc(nm)}</h2><span class="small muted">${S.trx} transaksi</span></div>`+
-    (nx?`<div class="bar u"><i style="width:${Math.min(100,(sp-LEVEL[i][0])/(nx[0]-LEVEL[i][0])*100)}%"></i></div><p class="small muted">Belanja ${rp(nx[0]-sp)} lagi untuk naik ke <b>${esc(nx[1])}</b>.</p>`
-       :`<p class="small muted">Level tertinggi. Terima kasih sudah setia di Tjap Dua Koi.</p>`)+`</section>`}
+/* Kartu member: tiap level punya koi dan bahan sendiri; koi kecil di sungai = jarak ke level berikutnya. */
+const KOI_LEVEL=["kohaku","tancho","ogon","yin"];
+function vKartuMember(){const sp=S.spent||0,i=LEVEL.filter(([m])=>sp>=m).length-1,[m0,nm]=LEVEL[i],nx=LEVEL[i+1],p=nx?Math.min(100,(sp-m0)/(nx[0]-m0)*100):100,koi=KOI_URL(KOI_LEVEL[i]);
+  return `<div class="km lv${i}"><img class="km-koi" src="${koi}" alt="" width="288" height="520"><span class="km-tjap">Tjap Dua Koi</span><b class="km-nama${S.name.length>12?" panjang":""}">${esc(S.name)}</b><span class="km-level">Member ${esc(nm)}</span>
+    <div class="km-sungai" style="--p:${p.toFixed(1)}" aria-hidden="true"><i></i><img src="${koi}" alt="" width="288" height="520"></div>
+    <p class="km-lagi">${nx?`Belanja <b>${rp(nx[0]-sp)}</b> lagi, naik ke ${esc(nx[1])}.`:"Level tertinggi. Terima kasih sudah setia!"}</p></div>`}
 let ultah=null; // {birthday, bonus, can_claim, claimed_this_year}; null = belum dimuat / database lama
 const BULAN=["","Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
 const tglPendek=d=>new Date(d+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long"});
@@ -800,12 +802,13 @@ function vToko(){const C=((window.KOI_CONFIG||{}).cabang||[]).filter(c=>c.status
 function waLink(t){return "https://wa.me/"+(CFG.waNomor||"6285609299888")+"?text="+encodeURIComponent(t)}
 const akunEmail=()=>!!(S&&S.kontak&&S.kontak.email&&!S.kontak.phone),nomorSah=()=>/^62\d+$/.test(S._phone||""); // kontak gagal dimuat: member email jangan ditulis sebagai nomor
 const kontakTeks=()=>akunEmail()?S.kontak.email:nomorSah()?"0"+S._phone.slice(2):S._phone||"";
-function vAkun(){return header()+vLevel()+`<section class="card"><h2>Akunku</h2>
+function vAkun(){return header()+`<section class="card"><div class="row"><h2>Akunku</h2><span class="small muted">${S.trx} transaksi</span></div>${vKartuMember()}
+  <details class="lipat"><summary>Ubah nama dan akun</summary><div class="akun-isi">
   <p class="small muted">${akunEmail()||!nomorSah()?"Email":"Nomor HP"}: <b style="font-family:var(--f-mono)">${esc(kontakTeks())}</b></p>
   ${akunEmail()&&S.kontak.nama_lengkap?`<p class="small muted">Nama lengkap: <b>${esc(S.kontak.nama_lengkap)}</b></p>`:""}
   <label for="nn">Nama panggilan (tampil di peringkat)<input id="nn" class="txt" style="text-transform:none" maxlength="24" value="${esc(S.name)}"></label>
   <label class="sakelar" style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="show" ${S.show?"checked":""}> Tampilkan namaku di Kolam Kehormatan</label>
-  <button type="button" class="btn" id="sv">Simpan perubahan</button></section>`+vSahabat()+vKodePromo()+vKabarAkun()+vNotifHp()+`<div id="ultah-box">${vUltah()}</div>`+`
+  <button type="button" class="btn" id="sv">Simpan perubahan</button></div></details></section>`+vSahabat()+vKodePromo()+vKabarAkun()+vNotifHp()+`<div id="ultah-box">${vUltah()}</div>`+`
   ${akunEmail()?`<section class="card info bergambar"><img src="../assets/adegan/masuk-hp-lain.svg" alt="" width="240" height="150" loading="lazy"><div><h2>Masuk dari HP lain</h2><p class="small muted">Pilih Masuk, isi emailmu, lalu ketik kode dari email itu. Tanpa PIN.</p></div></section>`:tanpaPin()?`<section class="card"><h2>Buat PIN (opsional)</h2><p class="small muted">Supaya akunmu bisa dibuka dari HP lain. Jangan beri tahu siapa pun, termasuk kasir.</p>
   <label for="np">PIN baru (6 angka)<input id="np" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
   <label for="np2">Ulangi PIN baru<input id="np2" class="txt" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
