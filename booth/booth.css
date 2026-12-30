@@ -1064,3 +1064,8 @@ input:not([type=checkbox]):not([type=range]):focus-visible{border-color:var(--em
 @media (prefers-reduced-motion:reduce){.tempel{animation:none}}
 
 @media (max-width:640px){.hias .tinjau-aksi .btn,.hias .tinjau-aksi #simpan{padding:0 12px;font-size:17px;line-height:1.15;white-space:normal}}
+
+/* Izin masuk karyawan + tamu yang tertahan (31 Des 2026) */
+.izin .baris{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 14px}.izin .baris .btn{flex:1 1 180px}
+.izin-jam{display:flex;align-items:center;gap:14px;margin:16px 0 0;padding:12px 16px;border:1px solid rgba(201,162,75,.4);border-radius:14px}.izin-jam b{font:500 30px var(--f-mono);color:var(--emas)}
+.panggil-layar .kru-gambar{width:min(520px,100%);height:clamp(150px,26vh,280px)}.panggil-layar .kode-qris{margin:14px 0 6px}.panggil-layar .galat-bantu{display:block;max-width:34ch;margin-inline:auto;text-align:center;text-wrap:balance}
