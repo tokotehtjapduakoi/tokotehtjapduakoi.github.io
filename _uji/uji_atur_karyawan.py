@@ -80,6 +80,7 @@ def utama(b):
     g.locator("#staf-buat").click(); g.wait_for_timeout(200); cek(not rpc(g, "pos_staff_invite_create"), "nama kosong tidak membuat kode")
     g.fill("#staf-nama", "Contoh Nia"); g.locator("#staf-buat").click(); g.locator("#staf-kode").wait_for()
     cek(rpc(g, "pos_staff_invite_create") == [{"p_name": "Contoh Nia"}] and "12345678" in g.locator("#staf-undang a").get_attribute("href"), "kode dibuat dan siap dikirim lewat WA")
+    cek("panduan%2F" in g.locator("#staf-undang a").get_attribute("href") and g.locator('a[href*="sop.html"]').count() == 0, "undangan menuju panduan terkunci, bukan SOP lama")
     g.locator('#tab [data-tab="atur"]').click(); g.wait_for_timeout(200); cek(judul(g) == "atur", "ketuk tab Atur lagi: pulang ke depan")
     seksi(g, "karyawan"); g.locator('[data-orang="u-sari"]').click()
     r = g.locator(".at-br b").all_inner_texts(); cek({"Upah", "Jadwal", "Jatah libur", "Absen", "Slip gaji", "Keluarkan dari Kasir"} <= set(r), "ketuk nama: upah, jadwal, libur terlihat")
