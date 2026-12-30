@@ -190,6 +190,24 @@ test("booth: sesi foto yang sudah mulai boleh selesai sesudah izin berakhir, ses
   assert.equal(await pesan(k, "select booth_session_event($1, 'retake')", id), "Khusus staf", "sudah lama selesai"); assert.equal(await selesai(k, id), "Khusus staf"); await db.exec("delete from booth_sessions");
 });
 
+test("booth: QRIS yang dibuat sebelum izin berakhir boleh dipantau dan dipakai sekali, tiket lain tetap ditolak", async () => {
+  await bersih(); const k = klaim(ani, 1), pesan = (s, q, ...p) => sbg(s, q, ...p).then((r) => Object.values(r[0])[0], (e) => e.message);
+  await db.query("insert into booth_devices(id, approved_at) values ($1, now()), ($2, now()) on conflict (id) do update set approved_at = now(), revoked_at = null", [HP, HP2]);
+  await db.exec("update booth_settings set pay_enabled = true, pay_qris = true, maintenance = false where id = 1"); const tema = (await db.query("select id from booth_themes where active order by sort limit 1")).rows[0].id;
+  const tiket = async (kode, oleh, alat, status = "menunggu", umur = "5 minutes") => (await db.query("insert into booth_tickets(code, method, status, amount, kiosk_device, created_by, created_at) values ($1, 'qris', $2, 35000, $3, $4, now() - $5::interval) returning id", [kode, status, alat, oleh, umur])).rows[0].id;
+  const status = (s, id, alat = HP) => pesan(s, "select booth_kiosk_qris_status($1, $2)", alat, id), cek = (s, kode, alat = HP) => pesan(s, "select booth_ticket_check($1, $2)", alat, kode), mulai = (s, kode, alat = HP) => pesan(s, "select booth_session_start($1, 'strip2', $2, 'id', $3)", alat, tema, kode);
+  await setuju(k); const milik = await tiket("AAAAA2", ani, HP), orang = await tiket("BBBBB2", budi, HP), lama = await tiket("CCCCC2", ani, HP, "siap", "3 hours"); await tiket("DDDDD2", null, null, "siap");
+  await db.exec("update pos_masuk set akhir = 'dikeluarkan', habis = now(), berhenti = now()"); assert.equal(await boleh(k), false);
+  assert.equal((await status(k, milik)).status, "menunggu", "pembayaran berjalan tetap terpantau"); assert.equal(await mulai(k, "AAAAA2"), "Khusus staf", "belum lunas");
+  await db.query("update booth_tickets set status = 'siap' where id = $1", [milik]); assert.equal((await status(k, milik)).status, "siap"); assert.equal((await cek(k, "aaaaa2")).ok, true);
+  for (const [nama, hasil] of [["status orang lain", await status(k, orang)], ["status tiket lama", await status(k, lama)], ["status di alat lain", await status(k, milik, HP2)], ["cek tiket orang", await cek(k, "BBBBB2")], ["cek tiket kasir", await cek(k, "DDDDD2")], ["mulai tiket lama", await mulai(k, "CCCCC2")], ["mulai di alat lain", await mulai(k, "AAAAA2", HP2)],
+    ["mulai tiket kasir", await mulai(k, "DDDDD2")], ["mulai tanpa tiket", await mulai(k, null)], ["QRIS baru", await pesan(k, "select booth_kiosk_qris($1, 1)", HP)]]) assert.equal(hasil, "Khusus staf", nama);
+  await db.exec("update booth_settings set pay_enabled = false where id = 1"); assert.equal(await mulai(k, "AAAAA2"), "Khusus staf", "bayar dimatikan: tiket tidak terpakai, jadi pintunya tutup"); await db.exec("update booth_settings set pay_enabled = true where id = 1");
+  const sesi = await mulai(k, "AAAAA2"); assert.match(sesi, /^[0-9a-f-]{36}$/); assert.equal(await pesan(k, "select booth_session_event($1, 'retake')", sesi), "", "sesinya bisa diteruskan");
+  assert.equal(await mulai(k, "AAAAA2"), "Khusus staf", "hanya sekali"); assert.equal((await status(k, milik)).status, "dipakai");
+  await db.exec("delete from booth_sessions; delete from booth_tickets; update booth_settings set pay_enabled = false where id = 1");
+});
+
 test("penjaga dinyalakan saat toko buka: kasir yang bertugas tidak terputus, yang lain menunggu", async () => {
   await bersih(); const k = klaim(ani, 1), l = klaim(budi, 2), atur = (v) => satu(klaim(bos, 9, "aal2"), "select pos_masuk_atur($1)", v);
   await atur(false); await buka(k); await atur(true);

@@ -67,6 +67,15 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from kk_staff where user_id = auth.uid()) and exists (select 1 from booth_sessions
     where started_by = auth.uid() and (status = 'open' and created_at > now() - interval '2 hours' or status = 'done' and finished_at > now() - interval '1 hour'))
 $$;
+-- Booth: QRIS yang dibuat akun ini di iPad ini selagi diizinkan. Uangnya mungkin sudah masuk, jadi statusnya tetap terbaca dan
+-- tiketnya (sudah lunas, belum dipakai) boleh memulai satu sesi. Bayar dimatikan = tiket tidak ikut terpakai, jadi tidak berlaku di sini.
+create or replace function public.kk_masuk_tiket(p_device text, p_id uuid, p_code text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from kk_staff where user_id = auth.uid()) and exists (select 1 from booth_tickets t
+    where t.created_by = auth.uid() and t.method = 'qris' and t.kiosk_device = p_device and t.created_at > now() - interval '2 hours'
+      and (t.id = p_id or t.code = upper(trim(p_code)) and t.status = 'siap' and (select pay_enabled from booth_settings where id = 1)))
+$$;
+revoke execute on function public.kk_masuk_tiket(text, uuid, text) from public, anon, authenticated;
 -- 'biasa' | 'tahan' (orangnya dikeluarkan: diterima, tetapi diperiksa pemilik dulu) | null (tidak boleh)
 create or replace function public.pos__masuk_kiriman(p_device text, p_at timestamptz) returns text
 language sql stable security definer set search_path = public as $$
@@ -288,6 +297,9 @@ begin
     ('booth_antre_kirim', 'if not kk_is_staff() then', 'if not kk_is_staff() and not kk_masuk_booth() then'),
     ('booth_antre_status', 'if not kk_is_staff() then', 'if not kk_is_staff() and not kk_masuk_booth() then'),
     ('booth_email_catat', 'if not kk_is_staff() then', 'if not kk_is_staff() and not kk_masuk_booth() then'),
+    ('booth_kiosk_qris_status', 'if not kk_is_staff() then', 'if not kk_is_staff() and not kk_masuk_tiket(p_device, p_id, null) then'),
+    ('booth_ticket_check', 'if not kk_is_staff() then', 'if not kk_is_staff() and not kk_masuk_tiket(p_device, null, p_code) then'),
+    ('booth_session_start', 'if not kk_is_staff() then', 'if not kk_is_staff() and not kk_masuk_tiket(p_device, null, p_ticket) then'),
     ('booth__r2_unggah_ok', 'public.kk_is_staff() and', '(public.kk_is_staff() or public.kk_masuk_booth()) and'),
     ('pos_attend_offline', 'if not kk_is_staff() then', 'if not kk_is_staff() and pos__masuk_kiriman(p_device, now() - (p_hp_now - p_at_hp)) is distinct from ''biasa'' then')) v(nama, dari, ke)
   loop
