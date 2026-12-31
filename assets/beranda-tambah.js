@@ -150,7 +150,7 @@
     hujan: "Lagi hujan. Teh tarik sambil nunggu reda, pas.",
     terik: "Panas banget hari ini. Es teh tarik SIZE L, yuk.",
     malam: "Malam teduh, enak ngeteh sambil ngobrol.",
-    biasa: "Cuaca enak buat mampir ngeteh."
+    biasa: "Cuaca enak buat ngeteh."
   };
   // belum ada data favorit: papan menulis kalimat hari ini + coretan gelas, bukan judul kosong
   var KATA_HARI = C.kataPapan || ["Teh dulu, urusan belakangan.", "Es batunya boleh cair, obrolannya jangan.", "Capek? Duduk sebentar, tehnya kami buatkan.",
@@ -173,19 +173,20 @@
     tampilPapan();
   }
   // Tombol Menu menjanjikan pesan online hanya bila server bilang buka; sama dengan halaman menu. Gagal dicek: teks bawaan "Lihat menu dan harga" tetap benar.
-  (function pesanOnline() {
+  function pesanOnline() {
     var sub = d.getElementById("menu-sub"), url = C.supabaseUrl || "https://trqjrhgtvvfviwcdhccp.supabase.co", kunci = C.supabaseKey || "sb_publishable_u1ddXj_2pbs27cqPpJi9Zg_Q78So7lr";
     if (!sub || !window.fetch) return;
     fetch(url + "/rest/v1/rpc/pos_pesan_online", { method: "POST", headers: { apikey: kunci, "Content-Type": "application/json" }, body: "{}" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (s) {
-        if (!s || typeof s.buka !== "boolean") return;
+        if (!s || typeof s.buka !== "boolean" || (C.segera && s.sebab !== "libur")) return;   // belum resmi buka: jangan mengajak pesan, tetapi libur tetap ditulis
         if (s.buka) { sub.textContent = "Pesan & bayar QRIS dari HP"; return; }
         if (s.sebab !== "libur") { sub.textContent = "Lihat menu, pesan di karavan"; return; }
         var t = /^\d{4}-\d\d-\d\d$/.test(s.libur_sampai || "") ? new Date(s.libur_sampai + "T12:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "long" }) : "";
         html.dataset.libur = t ? "Libur sampai " + t : "Sedang libur"; d.dispatchEvent(new Event("koi-libur"));
       }).catch(function () {});
-  })();
+  }
+  pesanOnline(); d.addEventListener("koi-segera", pesanOnline);
   (function favorit() {
     try { var f = JSON.parse(sessionStorage.getItem("koi-favorit") || "null"); if (f && Date.now() - f.t < 60 * 60e3) return isiFavorit(f.n); } catch (e) {}
     var cadangan = function () { if (C.favorit) isiFavorit(C.favorit); };

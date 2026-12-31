@@ -16,7 +16,7 @@
   function jamWITA() { var t = new Date(Date.now() + 8 * 3600e3); return t.getUTCHours() + t.getUTCMinutes() / 60; }
   function bukaSekarang() {
     var j = String((window.KOI_CONFIG && KOI_CONFIG.jamBuka) || "16.00–24.00").match(/(\d{1,2})[.:](\d{2})\D+(\d{1,2})[.:](\d{2})/);
-    if (!j) return true;
+    if (!j || KOI_CONFIG.segera) return true;   // belum resmi buka: lampion tetap menyala
     var a = +j[1] + j[2] / 60, b = +j[3] + j[4] / 60, h = jamWITA();
     return b > a ? (h >= a && h < b) : (h >= a || h < b);   // jam tutup lewat tengah malam
   }
@@ -33,7 +33,7 @@
     svg.insertBefore(g, tegel || null);
     svg.querySelectorAll(".lampu .lt").forEach(function (l, n) { l.style.setProperty("--i", n); });
     var cekJam = function () { var b = bukaSekarang(); hero.classList.toggle("toko-buka", b); hero.classList.toggle("toko-tutup", !b); };
-    cekJam(); setInterval(cekJam, 60e3);
+    cekJam(); setInterval(cekJam, 60e3); d.addEventListener("koi-segera", cekJam);
   }
 
   if (ringan()) return;
