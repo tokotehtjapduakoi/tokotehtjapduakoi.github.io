@@ -38,5 +38,5 @@ def test_happy_hour(db, toko):
     did = int(db.sql(f"select pos_discount_save('{{\"name\":\"Happy\",\"kind\":\"persen\",\"value\":10,"
                      f"\"hour_from\":{luar[0]},\"hour_to\":{luar[1]}}}')", sebagai=toko.pemilik)[0][0])
     toko.ditolak(toko.payload(discount_id=did, total=27000), "hanya berlaku jam")
-    db.sql(f"update pos_discounts set hour_from = {jam}, hour_to = {(jam + 1) % 24} where id = {did}")
+    db.sql(f"update pos_discounts set hour_from = {jam}, hour_to = {(jam + 2) % 24} where id = {did}")  # dua jam: uji tetap benar bila jam berganti di tengahnya
     assert toko.checkout(toko.payload(discount_id=did, total=27000))["total"] == 27000
