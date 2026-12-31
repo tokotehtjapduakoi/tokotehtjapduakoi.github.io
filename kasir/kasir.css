@@ -305,6 +305,8 @@ p a:not(.btn){color:var(--hijau);text-underline-offset:3px}
 .menu button{overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;line-height:1.3}
 .nama-antre{overflow-wrap:anywhere}
 .lencana{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Kartu pesanan online: lencana panjang turun baris, supaya Terima dan Tolak tidak terdorong keluar layar HP */
+.po .lencana{display:inline-block;white-space:normal;border-radius:14px}
 /* Teks besar (setelan HP): kepala dan deretan tombol boleh turun baris, tombol tumbuh ke bawah, tidak terpotong */
 .head{flex-wrap:wrap}
 .head>span{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
