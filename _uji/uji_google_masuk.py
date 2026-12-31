@@ -9,6 +9,7 @@ class Diam(http.server.SimpleHTTPRequestHandler):
     def copyfile(self, a, b):
         try: super().copyfile(a, b)
         except ConnectionError: pass  # halaman berpindah sebelum berkasnya selesai
+http.server.ThreadingHTTPServer.request_queue_size = 128  # antrean bawaan 5 menolak skrip booth yang diminta serentak
 w = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Diam, directory=str(AKAR))); threading.Thread(target=w.serve_forever, daemon=True).start(); U = f"http://127.0.0.1:{w.server_port}"
 b64 = lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip("=")
 UID = "00000000-0000-4000-8000-000000000009"; KINI = int(time.time())
@@ -41,7 +42,10 @@ def buka(br, alamat, l=390, tema="dark", google="ok", gabung="ok", staf=True, pe
         if n in ("booth_kiosk", "booth_antre_meja") and not staf: return kirim({"code": "P0001", "message": "Khusus staf"}, 400)
         return kirim(None)
     c.route("**/*", lambda r: r.continue_() if r.request.url.startswith((U, "data:", "blob:")) or "fonts.g" in r.request.url else ke_google(r) if r.request.url.startswith("https://accounts.google.com/o/") else jawab(r) if ".supabase.co" in r.request.url else r.abort())
-    g.goto(U + alamat); g.locator("#google").wait_for(timeout=15000); return c, g
+    putus = []; g.on("requestfailed", lambda r: putus.append(r.url[-60:] + " " + str(r.failure))); g.goto(U + alamat)
+    try: g.locator("#google").wait_for(timeout=15000)
+    except Exception: print("GAGAL", alamat, "tombol tidak muncul:", g.locator("body").inner_text()[:160], g.galat, putus[:8], flush=True); raise
+    return c, g
 lebih = lambda g: g.evaluate("document.documentElement.scrollWidth-innerWidth")
 nama = lambda g: [n for n, _ in g.log]
 def foto(g, n):
