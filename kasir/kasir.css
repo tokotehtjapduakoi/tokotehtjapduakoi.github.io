@@ -811,3 +811,4 @@ details.tanya{min-width:0}details.tanya:not(.grup)>summary{min-height:44px;gap:1
 .mc-lensa u{position:absolute;width:34px;height:34px;border:0 solid #F2C24E;text-decoration:none;--x:calc(50% - 100px);--y:calc(50% - 100px)}.mc-lensa u:nth-of-type(1){left:var(--x);top:var(--y);border-width:5px 0 0 5px;border-radius:10px 0 0}.mc-lensa u:nth-of-type(2){right:var(--x);top:var(--y);border-width:5px 5px 0 0;border-radius:0 10px 0 0}.mc-lensa u:nth-of-type(3){left:var(--x);bottom:var(--y);border-width:0 0 5px 5px;border-radius:0 0 0 10px}.mc-lensa u:nth-of-type(4){right:var(--x);bottom:var(--y);border-width:0 5px 5px 0;border-radius:0 0 10px}
 .mc-kode input{letter-spacing:.2em;text-transform:uppercase;font-weight:700}
 @media (prefers-reduced-motion:reduce){.mc-lembar[open]{animation:none}}
+.ke-admin{display:grid;place-items:center;min-height:48px;margin-top:6px;color:inherit;font:600 15px/1.3 var(--f-body);text-underline-offset:3px;touch-action:manipulation}

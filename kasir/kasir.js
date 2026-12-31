@@ -165,7 +165,8 @@ function vMasuk(){return `<div class="head masuk-atas"><img class="masuk-karavan
   ${modeBaru?`<label for="kd">Kode undangan<input id="kd" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="8 angka" required></label>`:""}
   ${sudahDiminta()?"":`<label for="nm">Nama HP ini (opsional)<input id="nm" maxlength="40" autocomplete="off" placeholder="mis. HP kasir depan"></label>`}
   ${galat?`<p class="err" role="alert">${esc(galat)}</p>`:""}
-  <button type="submit" class="btn" id="ab">${modeBaru?"Daftar & masuk":"Masuk"}</button></form></section>`}
+  <button type="submit" class="btn" id="ab">${modeBaru?"Daftar & masuk":"Masuk"}</button></form>
+  ${modeBaru?"":`<a class="ke-admin" href="../kolam/admin/">Pemilik? Masuk lewat Admin</a>`}</section>`}
 async function daftarBaru(email,sandi){
   // Akun baru; kalau emailnya sudah pernah daftar (atau konfirmasi email menyala), coba masuk biasa.
   const d=await S.sb.auth.signUp({email,password:sandi});

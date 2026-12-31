@@ -365,3 +365,8 @@ html.admin{--meander:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 .ma-kabar{font-weight:700;margin-bottom:12px!important}.ma-aktif{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}.ma-aktif h3{font-size:15px}
 .ma-aktif ul{list-style:none;margin:0;padding:0}.ma-aktif li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}.ma-aktif small{display:block;font-size:14px;color:var(--muted)}.ma-aktif .btn{min-height:44px}
 @media (prefers-color-scheme:dark){.ma{--awas:#ff9d92}.ma.ada{border-color:var(--emas)}}
+/* Tab Game: pilihan Ramai, Buka tutup, Mahjong */
+.pil-game{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.pil-game a{display:grid;place-items:center;min-height:48px;padding:4px;border:2px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:600 16px/1.2 var(--f-body);text-align:center;text-decoration:none;touch-action:manipulation}
+.pil-game a[aria-current]{background:#C9A24B;border-color:#C9A24B;color:#1B1510}.pil-game a:focus-visible{outline:3px solid var(--emas);outline-offset:2px}
+.tiers.sumber.ramai th{font-size:14px;line-height:1.2;vertical-align:bottom}.tiers.sumber.ramai :is(th,td)+:is(th,td){padding-left:10px}.tiers.sumber.ramai td img{display:block;width:60px;height:36px;object-fit:cover;border-radius:6px;margin-bottom:4px}

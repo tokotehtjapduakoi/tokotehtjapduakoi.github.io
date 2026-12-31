@@ -7,7 +7,7 @@
 "use strict";
 const MODUL=[["beranda","Beranda","/kolam/admin/#beranda"],["kolam","Kolam Koi","/kolam/admin/#member"],["booth","Booth","/booth/pemilik/"],
   ["kasir","Kasir","/kasir/?dari=admin"],["cek","Cek Barang","/kasir/cek-barang/pemilik.html"],["musik","Musik","/siaran/"],
-  ["keuangan","Keuangan","/kolam/admin/#keuangan"],["mahjong","Mahjong","/kolam/admin/#mahjong"]];
+  ["keuangan","Keuangan","/kolam/admin/#keuangan"],["mahjong","Game","/kolam/admin/#game"]];
 const CSS=`.koi-bilah{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;
   padding:6px max(10px,env(safe-area-inset-right,0px)) 6px max(10px,env(safe-area-inset-left,0px));padding-top:max(6px,env(safe-area-inset-top,0px));
   background:#7A1F2B;color:#F6EFDF;font:600 14px/1.2 Inter,system-ui,sans-serif;border-bottom:2px solid #1F2A25}
@@ -24,7 +24,7 @@ function izin(daftar){try{daftar?localStorage.setItem(KUNCI,JSON.stringify(dafta
 function isi(n,aktif){const boleh=bacaIzin();
   n.innerHTML=MODUL.filter(([k],i)=>i===0||k===aktif||(boleh&&boleh.includes(k)))
     .map(([k,l,h],i)=>`<a href="${h}" data-k="${k}"${i===0?' class="kembali"':""}${k===aktif?' aria-current="page"':""}>${i===0?"Admin":l}</a>`).join("")
-  // tab aktif di ujung kanan (Keuangan, Mahjong) digeser seperlunya supaya terlihat; "Admin" tetap di kiri bila semuanya muat
+  // tab aktif di ujung kanan (Keuangan, Game) digeser seperlunya supaya terlihat; "Admin" tetap di kiri bila semuanya muat
   const c=n.querySelector("[aria-current]");if(c&&n.isConnected)n.scrollLeft=Math.max(0,c.offsetLeft+c.offsetWidth-n.clientWidth+12)}
 function pasang(aktif){const ada=document.querySelector(".koi-bilah");if(ada){isi(ada,aktif);return ada}
   const gaya=document.createElement("style");gaya.textContent=CSS;document.head.appendChild(gaya);

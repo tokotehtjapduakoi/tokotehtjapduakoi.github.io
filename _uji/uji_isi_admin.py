@@ -57,9 +57,9 @@ def main(br, lebar, mode):
     # "Semua sakelar" membaca keadaan yang sama; bagian yang belum dipasang tidak mematikan halamannya
     js = """async pasang => { const d = document.createElement('div'); d.innerHTML = await SakelarAdmin.muat(async f => { if (f === 'kk_sakelar_semua') return {}; if (!pasang) throw 0; return f === 'game_tutup_baca' ? [{ id: 'ludo' }] : { isi: { pengumuman: { nyala: true, judul: 'x', sampai: '2999-01-01' } } }; }, async () => null);
       return ['web:game', 'web:pengumuman'].map(k => { const a = d.querySelector(`[data-skl="${k}"]`); return a.querySelector('em').textContent + ' ' + a.getAttribute('href'); }).join('|'); }"""
-    cek(g.evaluate(js, True) == "Ada yang tutup #isi:isw-ke-game|Menyala #isi:isw-ke-pengumuman" and g.evaluate(js, False).count("Belum terbaca") == 2, f"{w}: Semua sakelar tersambung ke dua tombol ini")
-    g.evaluate("""() => { const d = document.createElement('div'); d.id = 'dari'; d.innerHTML = '<a data-skl="x" href="#isi:isw-ke-game">x</a>'; document.body.append(d); SakelarAdmin.ikat(d, gambar); d.firstChild.click(); }"""); g.wait_for_timeout(300)
-    cek(g.evaluate("document.activeElement.id") == "isw-ke-game", f"{w}: dari Semua sakelar langsung ke tombolnya, walau terakhir membuka Riwayat"); g.evaluate("document.getElementById('dari').remove()")
+    cek(g.evaluate(js, True) == "Ada yang tutup #game-tutup|Menyala #isi:isw-ke-pengumuman" and g.evaluate(js, False).count("Belum terbaca") == 2, f"{w}: Semua sakelar tersambung ke dua tombol ini")
+    g.evaluate("""() => { const d = document.createElement('div'); d.id = 'dari'; d.innerHTML = '<a data-skl="x" href="#isi:isw-ke-pengumuman">x</a>'; document.body.append(d); SakelarAdmin.ikat(d, gambar); d.firstChild.click(); }"""); g.wait_for_timeout(300)
+    cek(g.evaluate("document.activeElement.id") == "isw-ke-pengumuman", f"{w}: dari Semua sakelar langsung ke tombolnya, walau terakhir membuka Riwayat"); g.evaluate("document.getElementById('dari').remove()")
     cek(g.locator("#isw-ke-game").count() + g.locator("#isw-ke-pengumuman").count() == 2, f"{w}: tujuan sorotannya ada")
     cek(not g.galat, f"{w}: tanpa error {g.galat}"); c.close()
 with sync_playwright() as p:
