@@ -587,7 +587,7 @@ async function cekSesi(){if(!sb||!user||document.hidden)return;
   try{const {data,error}=await sb.auth.getSession();if(!data.session&&!(error&&/Failed to fetch|NetworkError|Load failed/i.test(error.message||"")))await sesiHabis()}catch(e){}}
 document.addEventListener("visibilitychange",cekSesi);addEventListener("focus",cekSesi);
 const tanyaKeluar=()=>{if(confirm(`Keluar dari Admin?\n\nUntuk membukanya lagi kamu perlu masuk ${adaGoogle()&&owner()?"lewat Google, atau kata sandi + kode 2 langkah":`dengan email dan kata sandi${mfaOk()?", lalu kode 2 langkah":""}`}.`))logout()};
-async function logout(){await sb.auth.signOut().catch(()=>{});if(window.KoiBilah)KoiBilah.izin(null);user=null;sum=null;peran=pagi=perLog=null;atur=null;recent=openV=staff=null;vc=mem=memPerk=prog=null;legacyOn=null;mf=mf0();amankan=null;if(window.MasukAdmin)MasukAdmin.lupa();mintaKode=false;render()}
+async function logout(){await sb.auth.signOut().catch(()=>{});user=null;sum=null;peran=pagi=perLog=null;atur=null;recent=openV=staff=null;vc=mem=memPerk=prog=null;legacyOn=null;mf=mf0();amankan=null;if(window.MasukAdmin)MasukAdmin.lupa();mintaKode=false;render()}
 /* ---------- Mahjong Koi (pemilik + 2 langkah). Butuh mahjong/setup.sql. ---------- */
 let mj=null;
 const MJ_ANGKA=[["reward_min_score","Skor minimal untuk hadiah"],
@@ -740,11 +740,6 @@ function bindBeranda(){bindAman();const mk=$("masuk-adm");if(mk)MasukAdmin.pasan
     try{await rpc("pos_void_decide",{p_req:Number(b.dataset.vd),p_approve:ok});toast(ok?"Batal disetujui.":"Pengajuan ditolak.");vd=null;await render()}catch(e){toast(errMsg(e))}})()));
   const au=$("mfa-atur-ulang");if(au)au.onclick=()=>aturUlangMfa(au);const b=$("pagi-ulang");if(b)b.onclick=e=>G.sibuk(e.currentTarget,(async()=>{pagi=null;await render()})());
   document.querySelectorAll('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();pindah(a.getAttribute("href").slice(1))})}
-/* Bilah pindah modul (bilah.js), sama dengan di Kasir/Booth/Cek Barang. Hanya untuk pemilik & admin; tabnya sesuai hak
-   (admin tanpa hak keuangan tidak melihat Keuangan/Kasir). Izin disimpan di HP ini supaya modul lain menampilkan tab yang sama. */
-function bilah(){if(!window.KoiBilah)return;if(!user||!sum||!hub()){KoiBilah.lepas();return}
-  KoiBilah.izin([modul("kolam")&&"kolam",modul("booth")&&"booth",owner()&&"kasir",modul("cek")&&"cek",owner()&&"musik",(owner()||keuHak())&&"keuangan",modul("mahjong")&&"mahjong"].filter(Boolean));
-  KoiBilah.lepas()}
 async function pindah(k){if(tab!==k)history.pushState({tab:k},"","#"+k);tab=k;await render();G.layar($("app"));scrollTo(0,0)}
 /* Isian yang diketik SELAGI layar memuat ulang (sinyal lambat) dibawa ke layar baru, bukan terhapus. Yang dihitung hanya
    ketikan sesudah tombol/aksi terakhir, jadi isian form yang baru dikirim tetap kosong seperti biasa. Bukan sandi/berkas. */
@@ -766,7 +761,7 @@ function lompat(){if(!["pelanggan","member","mahjong"].includes(bagian()))return
   H[0].closest("section.card").before(w);
   w.querySelector("select").onchange=e=>{const h=H[e.target.value];e.target.value="";if(!h)return;h.tabIndex=-1;
     h.closest("section.card").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});h.focus({preventScroll:true})}}
-async function render(){nav();bilah();if(!sb){$("app").innerHTML=`<section class="card"><h2>Belum disambungkan</h2><p class="muted">Isi <code>kolam/config.js</code> dengan Project URL dan kunci publishable Supabase.</p></section>`;return}
+async function render(){nav();if(!sb){$("app").innerHTML=`<section class="card"><h2>Belum disambungkan</h2><p class="muted">Isi <code>kolam/config.js</code> dengan Project URL dan kunci publishable Supabase.</p></section>`;return}
   if(!user||!sum){$("app").innerHTML=vAuth();bindAuth();return}
   try{const V={isi:[async()=>{await IsiAdmin.muat(rpc);return head()+IsiAdmin.html()},()=>IsiAdmin.ikat($("app"),{rpc,galat:errMsg,toast,gambar:render})],beranda:[vBeranda,bindBeranda],menu:[async()=>vMenu(),bindBeranda],akun:[async()=>{await muatAman();return vAkun()},bindBeranda],nota:[vNota,bindNota],voucher:[vVoucher,bindVoucher],posting:[vPosting,bindPosting],member:[vMember,bindMember],pelanggan:[vPelanggan,bindPelanggan],staf:[vStaf,bindStaf],mahjong:[async()=>await vMj()+await vJuara(),bindMj],juara:[async()=>head()+(await vJuara()||`<section class="card"><h2>Hadiah Papan Juara</h2><p class="small muted">Bagian ini untuk pemilik dan supervisor. Masukkan kode 2 langkah dulu, lalu buka lagi.</p></section>`),bindJuara],catatan:[async()=>head()+(await CatatanAdmin.muat(rpc,errMsg)),()=>CatatanAdmin.ikat($("app"),rpc,errMsg,pindah)],tiket:[async()=>head()+(await TiketAdmin.muat(rpc)),()=>TiketAdmin.ikat($("app"),rpc,toast,errMsg,render)],main:[async()=>head()+pilGame()+(await MainAdmin.muat(rpc)),()=>{}],"game-tutup":[async()=>{await IsiAdmin.muat(rpc);return head()+pilGame()+IsiAdmin.html(true)},()=>IsiAdmin.ikat($("app"),{rpc,galat:errMsg,toast,gambar:render})],sakelar:[async()=>head()+(await SakelarAdmin.muat(rpc,()=>q(sb.from("cb_setelan").select("nyala").maybeSingle()))),()=>SakelarAdmin.ikat($("app"),pindah)],keuangan:[vKeu,bindKeu]}[bagian()]||[vVoucher,bindVoucher];
     const perluMfa=perluKode();if(perluMfa&&!mf.tahap)muatMfa();
