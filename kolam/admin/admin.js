@@ -492,15 +492,16 @@ const JABATAN=[["kasir_karavan","Kasir karavan","App Kasir: jualan, nota, cek bu
 const hakOrang=s=>s.role==="admin"?1+(s.modules||[]).length:0;
 async function vStaf(){staff=staff||await q(sb.from("kk_staff").select("user_id,role,name,modules,jabatan")).catch(()=>q(sb.from("kk_staff").select("user_id,role,name,modules"))).catch(()=>q(sb.from("kk_staff").select("user_id,role,name")));
   if(!kodeOk())return head()+`<section class="card"><h2>Karyawan</h2><p class="small muted">Mengatur karyawan butuh verifikasi 2 langkah (lihat bagian atas halaman).</p></section>`;
-  return head()+`<section class="card"><h2>Tambah kasir</h2><p class="small muted">Minta kasir membuka halaman ini, pilih <b>Karyawan baru</b> dengan emailnya sendiri. Setelah itu ketik emailnya di sini.</p>
+  return head()+`<section class="card"><h2>Karyawan (${staff.length})</h2>${tanya("Kamu yang menentukan siapa boleh membuka apa.","<b>Admin</b> = karyawan kepercayaan yang boleh membuka modul pilihanmu di Admin Kolam Koi. Admin wajib memasang kode 2 langkah sendiri.<br><br><b>Selalu khusus pemilik</b> (tidak bisa diberikan): Kasir (laporan keuangan & omzet, HPP, ekspor & cadangan, harga menu, diskon, metode bayar, void & batal nota, kas), setelan hadiah/poin/harga/program, kode akses gratis, karyawan & peran, keamanan.","karyawan-hak")}
+  <p class="small muted">Uang, harga, dan hadiah selalu khusus pemilik.</p>
+  <div class="list">${staff.map(vOrang).join("")}</div></section>
+  <details class="sepi"><summary><b>Tambah karyawan</b><span>Akun baru</span></summary><section class="card">${tanya("Karyawan mendaftar dulu, lalu kamu simpan di sini.","Minta karyawan membuka halaman ini di HP-nya, pilih <b>Karyawan baru</b>, dan memakai emailnya sendiri. Setelah itu ketik email yang sama di bawah.","karyawan-daftar")}
   <form id="sf" style="display:grid;gap:12px"><label for="se">Email kasir<input id="se" class="txt" style="text-transform:none" type="email" autocomplete="off"></label><label for="sn">Nama<input id="sn" class="txt" style="text-transform:none" autocomplete="off"></label>
   <label for="sp">Nomor HP (WhatsApp)<input id="sp" class="txt" inputmode="tel" autocomplete="off" placeholder="0812..."></label>
-  <label for="sr">Peran<select id="sr"><option value="kasir">Kasir (daftar nota, voucher)</option><option value="pemilik">Pemilik (semua, termasuk reset PIN)</option></select></label><button type="submit" class="btn">Simpan karyawan</button></form></section>
-  <section class="card"><h2>Karyawan (${staff.length})</h2><p class="small muted">Admin = karyawan kepercayaan yang boleh membuka modul pilihanmu di Admin Kolam Koi. Admin wajib memasang kode 2 langkah sendiri.</p>
-  <p class="small"><b>Selalu khusus pemilik</b> (tidak bisa diberikan): Kasir (laporan keuangan & omzet, HPP, ekspor & cadangan, harga menu, diskon, metode bayar, void & batal nota, kas), setelan hadiah/poin/harga/program, kode akses gratis, karyawan & peran, keamanan.</p>
-  <div class="list">${staff.map(vOrang).join("")}</div>
-  <form id="rmf" style="display:grid;gap:10px;margin-top:6px"><label for="re">Hapus akses karyawan (email)<input id="re" class="txt" style="text-transform:none" type="email" autocomplete="off"></label><button type="submit" class="btn ghost">Hapus akses</button></form></section>
-  <section class="card"><h2>Lihat sebagai</h2><p class="small muted">Lihat Admin Kolam persis seperti yang dilihat jabatan atau orang ini: menu yang sama, tanpa bisa menyimpan. Angka tetap memakai akunmu.</p>
+  <label for="sr">Peran<select id="sr"><option value="kasir">Kasir (daftar nota, voucher)</option><option value="pemilik">Pemilik (semua, termasuk reset PIN)</option></select></label><button type="submit" class="btn">Simpan karyawan</button></form></section></details>
+  <details class="sepi"><summary><b>Hapus akses</b><span>Karyawan keluar</span></summary><section class="card"><p class="small muted">Akunnya langsung tidak bisa membuka Kasir dan Admin.</p>
+  <form id="rmf" style="display:grid;gap:10px"><label for="re">Email karyawan<input id="re" class="txt" style="text-transform:none" type="email" autocomplete="off"></label><button type="submit" class="btn ghost">Hapus akses</button></form></section></details>
+  <section class="card"><h2>Lihat sebagai</h2>${tanya("Intip layar mereka, tanpa bisa menyimpan.","Kamu melihat Admin Kolam persis seperti yang dilihat jabatan atau orang ini, dengan menu yang sama. Angkanya tetap memakai akunmu.","karyawan-lihat")}
   <div class="lihat-pilih"><h3>Jabatan</h3>${JABATAN.map(([k,n])=>`<button type="button" class="btn ghost sm" data-lihat-j="${k}">${esc(n)}</button>`).join("")}${staff.some(x=>x.role!=="pemilik")?"<h3>Orang</h3>":""}${staff.filter(x=>x.role!=="pemilik").map(x=>`<button type="button" class="btn ghost sm" data-lihat-u="${esc(x.user_id)}">${esc(x.name||"Karyawan")}</button>`).join("")}</div></section>${await vPeranLog()}`}
 // Satu baris staf + (bila dibuka) centang modul admin. Pemilik dan diri sendiri tidak bisa diubah di sini.
 function vOrang(s){const bisa=s.role!=="pemilik"&&s.user_id!==user.id&&Array.isArray(s.modules),buka=atur===s.user_id,mod=s.modules||[];
@@ -589,9 +590,11 @@ const tanyaKeluar=()=>{if(confirm(`Keluar dari Admin?\n\nUntuk membukanya lagi k
 async function logout(){await sb.auth.signOut().catch(()=>{});if(window.KoiBilah)KoiBilah.izin(null);user=null;sum=null;peran=pagi=perLog=null;atur=null;recent=openV=staff=null;vc=mem=memPerk=prog=null;legacyOn=null;mf=mf0();amankan=null;if(window.MasukAdmin)MasukAdmin.lupa();mintaKode=false;render()}
 /* ---------- Mahjong Koi (pemilik + 2 langkah). Butuh mahjong/setup.sql. ---------- */
 let mj=null;
-const MJ_ANGKA=[["ranked_per_day","Main harian per member per hari"],["reward_min_score","Skor minimal untuk hadiah"],
-  ["reward_quota_month","Kuota hadiah per bulan (semua member). 0 = tidak ada hadiah"],["reward_per_member_month","Hadiah maksimal per member per bulan"],
-  ["min_seconds","Tandai untuk diperiksa bila papan selesai lebih cepat dari (detik)"],["max_seconds","Batas waktu satu permainan (detik)"]];
+const MJ_ANGKA=[["reward_min_score","Skor minimal untuk hadiah"],
+  ["reward_quota_month","Kuota hadiah sebulan, semua member (0 = tidak ada)"],["reward_per_member_month","Paling banyak per member sebulan"],
+  ["ranked_per_day","Main harian per member per hari"],
+  ["min_seconds","Periksa kalau selesai lebih cepat dari (detik)"],["max_seconds","Batas waktu satu permainan (detik)"]];
+const mjIsian=(s,a)=>a.map(([k,l])=>`<label for="mj-${k}">${l}<input id="mj-${k}" inputmode="numeric" value="${s[k]}"></label>`).join("");
 async function vMj(){const kartu=isi=>head()+pilGame()+`<section class="card"><h2>Mahjong Koi</h2>${isi}</section>`;
   if(!mfaOk())return kartu(`<p class="small muted">Pengaturan Mahjong Koi butuh verifikasi 2 langkah (lihat bagian atas halaman).</p>`);
   try{mj=await rpc("mj_admin")}catch(e){mj=null;return kartu(`<p class="small muted">Mahjong Koi belum dipasang. Salin SQL di <a href="sql.html?f=mahjong">Salin SQL → 3. Mahjong Koi</a> lalu jalankan di Supabase (setelah Kolam Koi).</p><p class="small err">${esc(errMsg(e))}</p>`)}
@@ -603,32 +606,36 @@ async function vMj(){const kartu=isi=>head()+pilGame()+`<section class="card"><h
    <p class="small muted">Hadiah bulan ini: <b>${m.rewards}</b> dari kuota ${s.reward_quota_month}. Waktu habis: ${m.expired}.</p></section>
   ${admin()?terkunci("Pengaturan, harga & kode akses","Hadiah, kuota, harga kunci game, kode gratis"):`<section class="card"><h2>Pengaturan</h2>
    <label class="row" for="mj-on" style="justify-content:flex-start;gap:10px"><input id="mj-on" type="checkbox"${s.enabled?" checked":""}><span>Mahjong dibuka untuk member</span></label>
-   <label class="row" for="mj-rw" style="justify-content:flex-start;gap:10px"><input id="mj-rw" type="checkbox"${s.reward_on?" checked":""}><span>Hadiah menyala (tetap butuh kuota &gt; 0)</span></label>
-   <label for="mj-item">Nama hadiah (voucher di Hadiahku)<input id="mj-item" style="font-size:16px" maxlength="80" value="${esc(s.reward_item)}"></label>
-   ${MJ_ANGKA.map(([k,l])=>`<label for="mj-${k}">${l}<input id="mj-${k}" inputmode="numeric" value="${s[k]}"></label>`).join("")}
-   <p class="small muted">Hadiah hanya untuk main harian yang selesai tanpa tanda, skor cukup, dan member yang pernah memasukkan nota belanja. Hadiah pasti, bukan undian.</p>
+   <label class="row" for="mj-rw" style="justify-content:flex-start;gap:10px"><input id="mj-rw" type="checkbox"${s.reward_on?" checked":""}><span>Hadiah menyala</span></label>
+   ${tanya("Papan harian selesai dan skornya cukup, member dapat hadiah.","Hadiah hanya untuk main harian yang selesai tanpa tanda, skor cukup, dan member yang pernah memasukkan nota belanja. Hadiah pasti, bukan undian. Hadiah baru keluar kalau kuota sebulan di atas 0.","mahjong-hadiah")}
+   <label for="mj-item">Nama hadiah yang dibaca member<input id="mj-item" style="font-size:16px" maxlength="80" value="${esc(s.reward_item)}"></label>
+   ${mjIsian(s,MJ_ANGKA.slice(0,3))}
+   <p class="small muted">Hanya untuk member yang pernah memasukkan nota belanja.</p>
+   <details class="baris-lipat"><summary><b>Aturan main</b><span>${s.ranked_per_day}x sehari</span></summary><div>${mjIsian(s,MJ_ANGKA.slice(3))}</div></details>
    <button type="button" class="btn" id="mj-simpan">Simpan pengaturan</button></section>
   ${vKunciAdmin()}`}
   <section class="card"><h2>Perlu diperiksa</h2>${daftar(mj.flagged,f=>`<div class="row"><span><b>${esc(f.nickname)}</b> <span class="small muted">${hp(f.phone)} · ${jam(f.at)}</span></span><span class="small">${esc(f.flag)} · ${f.score} · ${f.seconds} dtk</span></div>`,"Belum ada permainan yang ditandai.")}</section>
   <section class="card"><h2>Hadiah bulan ini</h2>${daftar(mj.rewards,r=>`<div class="row"><span><b>${esc(r.nickname)}</b> <span class="small muted">${hp(r.phone)} · ${jam(r.at)}</span></span><span class="small"><span class="mono">${esc(r.code)}</span> ${r.used?`<span class="pill ok">dipakai</span>`:`<span class="pill wait">belum</span>`}</span></div>`,"Belum ada hadiah Mahjong bulan ini.")}</section>
-  <section class="card"><h2>Hentikan akses member</h2><p class="small muted">Hanya menghentikan Mahjong Koi. Kartu, poin, dan voucher member tidak disentuh.</p>
+  <section class="card"><h2>Hentikan akses member</h2><p class="small muted">Kartu, poin, dan vouchernya tetap aman.</p>
    <label for="mj-hp">Nomor HP member<input id="mj-hp" class="txt" inputmode="tel" placeholder="0812..."></label>
    <label for="mj-al">Alasan (catatan pemilik)<input id="mj-al" style="font-size:16px" maxlength="200"></label>
    <div class="row" style="gap:8px"><button type="button" class="btn" style="flex:1" id="mj-blok">Hentikan</button><button type="button" class="btn ghost" style="flex:1" id="mj-buka">Buka lagi</button></div>
    ${daftar(mj.blocked,b=>`<div class="row"><span><b>${esc(b.nickname)}</b> <span class="small muted">${hp(b.phone)}</span></span><span class="small">${esc(b.reason)}</span></div>`,"Tidak ada member yang dihentikan.")}</section>`}
 function vKunciAdmin(){const ps=mj.passes||{},G=mj.gates||[];if(!G.length)return "";
-  const kartu=g=>{const id=g.game;return `<section class="card"><h2>Kunci · ${esc(g.name)}</h2>
-   <p class="small muted">${g.per_room?"Tiap room berbayar: tuan rumah membeli 1 kredit (poin, QRIS, atau kode), teman yang diundang gratis.":"Kalau dikunci, member harus membuka dulu: tukar poin (langsung terbuka) atau bayar QRIS toko lalu kirim screenshot bukti."} Bukti QRIS dicek kasir atau pemilik di tab Voucher.</p>
+  const harga=g=>!g.locked?"Gratis":[g.price_points!=null&&g.price_points+" poin",g.price_rp!=null&&rp(g.price_rp)].filter(Boolean).join(" atau ")||"Hanya dengan kode";
+  const kartu=g=>{const id=g.game;return `<details class="baris-lipat"><summary><b>${esc(g.name)}</b><span>${harga(g)}</span></summary><div>
+   ${g.per_room?`<p class="small muted">Tuan rumah membeli 1 kredit per room, temannya gratis.</p>`:""}
    <label class="row" for="gk-on-${id}" style="justify-content:flex-start;gap:10px"><input id="gk-on-${id}" type="checkbox"${g.locked?" checked":""}><span>${g.per_room?"Berbayar per room":"Dikunci"}</span></label>
-   <label for="gk-poin-${id}">Harga poin (kosongkan = tidak bisa pakai poin)<input id="gk-poin-${id}" inputmode="numeric" value="${g.price_points??""}"></label>
-   <label for="gk-rp-${id}">Harga QRIS dalam rupiah (kosongkan = tidak bisa pakai QRIS)<input id="gk-rp-${id}" inputmode="numeric" value="${g.price_rp??""}"></label>
-   ${g.per_room?"":`<label for="gk-hari-${id}">Terbuka berapa hari (kosongkan = selamanya)<input id="gk-hari-${id}" inputmode="numeric" value="${g.days??""}"></label>`}
-   <button type="button" class="btn" data-gk="${id}">Simpan aturan kunci</button></section>`};
-  return G.map(kartu).join("")+`<section class="card"><p class="small muted">Bulan ini: ${ps.poin_month||0} dibuka dengan poin (${ps.points_month||0} poin), ${ps.qris_month||0} dengan QRIS (${rp(ps.rp_month||0)}). Menunggu dicek: ${ps.pending||0}.</p></section>
-  <section class="card"><h2>Kode akses</h2>
-   <p class="small muted">Kode membuka game tanpa poin dan tanpa QRIS. Untuk tes pemilik (masuk Kolam Koi dengan nomor HP-mu sendiri, lalu pakai kode di layar kunci), hadiah, atau tamu. Untuk Mahjong 4 Pemain, 1 kode = 1 room.</p>
+   <label for="gk-poin-${id}">Harga poin (kosong = tidak bisa pakai poin)<input id="gk-poin-${id}" inputmode="numeric" value="${g.price_points??""}"></label>
+   <label for="gk-rp-${id}">Harga QRIS, rupiah (kosong = tidak bisa pakai QRIS)<input id="gk-rp-${id}" inputmode="numeric" value="${g.price_rp??""}"></label>
+   ${g.per_room?"":`<label for="gk-hari-${id}">Terbuka berapa hari (kosong = selamanya)<input id="gk-hari-${id}" inputmode="numeric" value="${g.days??""}"></label>`}
+   <button type="button" class="btn" data-gk="${id}">Simpan aturan kunci</button></div></details>`};
+  return `<section class="card"><h2>Kunci game</h2>${tanya("Member membuka game dengan poin atau bayar QRIS.","Tukar poin langsung terbuka. Kalau bayar QRIS toko, member mengirim screenshot bukti, lalu kasir atau pemilik mengeceknya di tab Voucher. Untuk game per room, tuan rumah membeli 1 kredit (poin, QRIS, atau kode) dan teman yang diundang gratis.","mahjong-kunci")}
+   ${G.map(kartu).join("")}
+   <p class="small muted">Bulan ini: ${ps.poin_month||0} dibuka dengan poin (${ps.points_month||0} poin), ${ps.qris_month||0} dengan QRIS (${rp(ps.rp_month||0)}). Menunggu dicek: ${ps.pending||0}.</p></section>
+  <section class="card"><h2>Kode akses</h2>${tanya("Satu kode membuka game gratis.","Untuk hadiah, tamu, atau tes pemilik (masuk Kolam Koi dengan nomor HP-mu sendiri, lalu pakai kode di layar kunci). Untuk Mahjong 4 Pemain, 1 kode = 1 room.","mahjong-kode")}
    <label for="kd-game">Untuk game<select id="kd-game">${G.map(g=>`<option value="${esc(g.game)}">${esc(g.name)}</option>`).join("")}</select></label>
-   <label for="kd-hari">Terbuka berapa hari setelah dipakai (kosongkan = selamanya)<input id="kd-hari" inputmode="numeric" value="7"></label>
+   <label for="kd-hari">Terbuka berapa hari sesudah dipakai (kosong = selamanya)<input id="kd-hari" inputmode="numeric" value="7"></label>
    <label for="kd-max">Bisa dipakai berapa orang<input id="kd-max" inputmode="numeric" value="1"></label>
    <label for="kd-cat">Catatan (untuk siapa)<input id="kd-cat" style="font-size:16px" maxlength="80" placeholder="tes pemilik"></label>
    <button type="button" class="btn gold" id="kd-buat">Buat kode</button>
@@ -643,7 +650,7 @@ function bindMj(){bindJuara();if(!mj)return;
     for(const [k,el] of [["price_points","gk-poin-"],["price_rp","gk-rp-"],["days","gk-hari-"]]){const x=$(el+id);if(!x)continue;const v=x.value.replace(/\D/g,"");p[k]=v?+v:null}
     busy=true;try{await rpc("mj_gate_set",{p_game:id,p});toast("Pengaturan kunci tersimpan.");await render()}catch(e){toast(errMsg(e))}finally{busy=false}});
   const ms=$("mj-simpan");if(ms)ms.onclick=async()=>{if(busy)return;const p={enabled:$("mj-on").checked,reward_on:$("mj-rw").checked,reward_item:$("mj-item").value.trim()};
-    for(const [k] of MJ_ANGKA){const v=$("mj-"+k).value.trim();if(!/^\d+$/.test(v))return toast("Isi angka bulat untuk semua kolom.");p[k]=+v}
+    for(const [k] of MJ_ANGKA){const v=$("mj-"+k).value.trim();if(!/^\d+$/.test(v)){const d=$("mj-"+k).closest("details");if(d)d.open=true;$("mj-"+k).focus();return toast("Isi angka bulat untuk semua kolom.")}p[k]=+v}
     busy=true;try{await rpc("mj_admin_set",{p});toast("Pengaturan Mahjong tersimpan.");await render()}catch(e){toast(errMsg(e))}finally{busy=false}};
   const blok=on=>async()=>{if(busy)return;const ph=kontakMember($("mj-hp").value);if(!ph)return toast("Nomor HP atau email belum benar.");
     busy=true;try{await rpc("mj_block",{p_phone:ph,p_on:on,p_reason:$("mj-al").value.trim()});toast(on?"Akses Mahjong dihentikan.":"Akses Mahjong dibuka lagi.");await render()}catch(e){toast(errMsg(e))}finally{busy=false}};
@@ -712,7 +719,7 @@ const KELOMPOK=[["Jualan",["kasir","keuangan","cek"]],["Pelanggan",["kolam","boo
 const GAMBAR_PINTU={kasir:"nota",keuangan:"keu-kas",cek:"k-timbang",staf:"masuk-tunggu",kolam:"member-sambutan",booth:"booth",mahjong:"main-satu-hp",juara:"posting-cek",tiket:"tiket-main",musik:"pelanggan-corong",isi:"karavan",sakelar:"k-tutup",catatan:"nota-daftar"};
 const gambarPintu=k=>`<img src="../../assets/adegan/${GAMBAR_PINTU[k]}.svg" alt="" width="150" height="88">`;
 function vAkun(){return head()+`<section class="card"><h2>${esc(NAMA_PERAN[sum.role]||sum.role)}</h2><p>${esc(user.email)}</p><div class="akun-aksi"><button type="button" class="btn ghost bisu" data-g-bisu></button><button type="button" class="btn ghost" id="out">Keluar dari Admin</button></div></section>
-    ${vAman()}${kodeOk()&&mf.tahap!=="daftar"?`<section class="card"><h2>Aplikasi autentikator</h2><p class="small muted">Ganti HP atau kode di aplikasi autentikator kacau? Atur ulang: kode lama dihapus, lalu pindai QR baru. Satu kode berlaku untuk semua modul.</p>
+    ${vAman()}${kodeOk()&&mf.tahap!=="daftar"?`<section class="card"><h2>Aplikasi autentikator</h2>${tanya("Ganti HP? Pindahkan kodenya ke HP baru.","Dipakai juga kalau kode di aplikasi autentikator kacau. Kode lama dihapus, lalu kamu memindai QR baru. Satu kode berlaku untuk semua modul.","akun-ganti-hp")}
       <button type="button" class="btn ghost" id="mfa-atur-ulang">Atur ulang authenticator</button></section>`:""}`}
 // Keamanan akun: siapa yang masuk sebagai pemilik, dan tombol darurat (HP hilang, Google dibobol).
 let amankan=null;
@@ -721,7 +728,7 @@ const tglJam=t=>new Date(t).toLocaleString("id-ID",{timeZone:"Asia/Makassar",day
 function vAman(){if(!owner()||!mfaOk()||!amankan)return "";
   return `<section class="card" id="keamanan"><h2>Keamanan akun</h2><ul class="aman-daftar">${amankan.map(o=>`<li><div><b>${esc(o.nama||"Pemilik")}${o.saya?" (kamu)":""}</b><span class="small muted">${o.sesi?`${o.sesi} perangkat atau halaman masih masuk`:"Tidak ada yang masuk"}${o.terakhir?` · terakhir ${esc(tglJam(o.terakhir))}`:""} · Google ${o.google?"terkunci ke akun ini":"belum dikunci"}</span></div>
     ${kodeOk()&&o.sesi?`<button type="button" class="btn sm ghost" data-keluarkan="${esc(o.user_id)}">Keluarkan semua</button>`:""}</li>`).join("")}</ul>
-    ${kodeOk()?`<p class="small muted">HP hilang atau Google dibobol? Ketuk <b>Keluarkan semua</b>. Untuk masuk lagi perlu kata sandi atau Google, ditambah kode Authenticator.</p>`
+    ${kodeOk()?`${tanya("HP hilang? Ketuk Keluarkan semua.","Pakai juga kalau akun Google dibobol. Semua perangkat langsung keluar. Untuk masuk lagi perlu kata sandi atau Google, ditambah kode Authenticator.","akun-hilang")}`
       :`<p class="small muted">Mengeluarkan perangkat, mengatur karyawan, dan mengunduh cadangan butuh kode Authenticator.</p><button type="button" class="btn ghost" id="minta-kode">Ketik kode Authenticator</button>`}</section>`}
 function bindAman(){const m=$("minta-kode");if(m)m.onclick=async()=>{mintaKode=true;await render();scrollTo(0,0)};
   document.querySelectorAll("[data-keluarkan]").forEach(b=>b.onclick=()=>{const o=amankan.find(x=>x.user_id===b.dataset.keluarkan);

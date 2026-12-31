@@ -189,6 +189,7 @@ test("pemilik (aal2): tab Nota, sakelar klaim lama, staf dengan nomor HP", () =>
   await h.page.getByRole("link", { name: /Booth foto/ }).waitFor();
   assert.equal(await h.page.getByRole("link", { name: /Booth foto/ }).getAttribute("href"), "../../booth/pemilik/");
   await h.page.getByRole("link", { name: /^Karyawan/ }).click();
+  await h.page.getByText("Tambah karyawan", { exact: true }).click();   // isiannya dilipat, daftar karyawan tampil dulu
   await h.page.getByLabel("Email kasir").fill("budi@uji.id");
   await h.page.getByLabel("Nama", { exact: true }).fill("Budi");
   await h.page.getByLabel(/Nomor HP/).fill("0812 5550 1234");

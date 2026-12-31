@@ -73,3 +73,9 @@ html.admin{--i-kolam:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 .admin label.row:has(>input[type=checkbox]:not([data-pm-hari])){justify-content:space-between!important}.admin label.row>input[type=checkbox]:not([data-pm-hari]){order:2}
 @media (forced-colors:active){.admin :is(.lampu,label.row,.bsl-surat label)>input[type=checkbox]{-webkit-appearance:auto;appearance:auto}}
 @media (prefers-reduced-motion:reduce){.admin input[type=checkbox],.admin input[type=checkbox]::after{transition:none!important}}
+/* satu baris yang bisa dibuka di dalam kartu: nama kiri, keadaan kanan */
+.baris-lipat{border-top:1px solid color-mix(in srgb,var(--line) 26%,transparent)}
+.baris-lipat>summary{display:flex;align-items:center;gap:12px;min-height:52px;cursor:pointer;list-style:none}.baris-lipat>summary::-webkit-details-marker{display:none}
+.baris-lipat>summary>b{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}.baris-lipat>summary>span{color:var(--muted);font-size:15px;text-align:right}
+.baris-lipat>summary::after{content:"";flex:none;width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}.baris-lipat[open]>summary::after{transform:rotate(225deg)}
+.baris-lipat>div{display:grid;gap:12px;padding:4px 0 16px}
