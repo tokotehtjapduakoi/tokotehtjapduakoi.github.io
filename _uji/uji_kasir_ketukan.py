@@ -207,6 +207,7 @@ with sync_playwright() as p:
     cek(lb.locator("#balik").count() == 1, "layar lebar: Bayar tetap terbuka walau halaman baru saja bergulir")
 
     # 9. Kartu pesanan online di HP dan iPad: tombol, nama panjang, dan lencana utuh (30 Des: Terima mulai di x=387 pada layar 390)
+    lb.locator("#balik").click(); lb.locator("[data-item]").first.wait_for()
     dua = """window.__po=[['Rina','AB31',1],['Rina Ayu Kusumawardhani Prameswari Dewantari','WXYZ',1],['Namatanpaspasiyangpanjangsekalitigapuluh','AB33',0]].map(([name,code,lunas],i)=>({id:31+i,code,name,
       lines:[{variant_id:i==2?99:11,qty:12,options:[]}],created_at:new Date().toISOString(),paid_at:lunas?new Date().toISOString():null}))"""
     for w, h in ((360, 740), (390, 844), (430, 932), (820, 1180), (1180, 820)):
