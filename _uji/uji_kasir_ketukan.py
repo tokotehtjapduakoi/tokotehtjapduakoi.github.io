@@ -205,6 +205,17 @@ with sync_playwright() as p:
     gulir_saat_tekan("#bayar")
     lb.mouse.up(); lb.wait_for_timeout(400)
     cek(lb.locator("#balik").count() == 1, "layar lebar: Bayar tetap terbuka walau halaman baru saja bergulir")
+
+    # 9. Kartu pesanan online di HP dan iPad: tombol, nama panjang, dan lencana utuh (30 Des: Terima mulai di x=387 pada layar 390)
+    dua = """window.__po=[['Rina','AB31',1],['Rina Ayu Kusumawardhani Prameswari Dewantari','WXYZ',1],['Namatanpaspasiyangpanjangsekalitigapuluh','AB33',0]].map(([name,code,lunas],i)=>({id:31+i,code,name,
+      lines:[{variant_id:i==2?99:11,qty:12,options:[]}],created_at:new Date().toISOString(),paid_at:lunas?new Date().toISOString():null}))"""
+    for w, h in ((360, 740), (390, 844), (430, 932), (820, 1180), (1180, 820)):
+        lb.set_viewport_size({"width": w, "height": h}); ubah(lb, "pos_preorder_list", dua)
+        lb.locator(".po-kode", has_text="WXYZ").wait_for(); lb.wait_for_timeout(200)
+        x = lb.evaluate("""()=>({lebar:document.documentElement.scrollWidth-innerWidth,tombol:document.querySelectorAll('.po-aksi button').length,
+          keluar:[...document.querySelectorAll('.po .btn,.po .lencana,.po-nama,.po-kode,.po .small')].filter(e=>{const r=e.getBoundingClientRect(),k=e.closest('.card').getBoundingClientRect();return r.left<k.left||r.right>k.right-8||r.right>innerWidth||e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline'}).map(e=>e.textContent.slice(0,16)),
+          tindih:[...document.querySelectorAll('.po')].filter(k=>k.querySelector('.baris>div').getBoundingClientRect().right>k.querySelector('.po-aksi').getBoundingClientRect().left||[...k.querySelectorAll('.lencana')].some(l=>l.getBoundingClientRect().right>k.querySelector('.po-aksi').getBoundingClientRect().left)).length})""")
+        cek(x["lebar"] <= 0 and x["tombol"] == 5 and not x["keluar"] and not x["tindih"], f"pesanan online {w} px: Terima, Tolak, nama, dan lencana utuh {x}")
     b.close()
 print("SEMUA LOLOS" if not gagal else f"{len(gagal)} GAGAL")
 raise SystemExit(bool(gagal))
