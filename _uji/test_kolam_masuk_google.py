@@ -81,6 +81,14 @@ def test_member_nomor_menyambungkan_google(db):
     tolak(db, "select kk_sambung_mulai()", "sudah tersambung", lama)
 
 
+def test_satu_akun_satu_google(db):
+    lama = db.member("6281234567890")
+    t = db.sql("select kk_sambung_mulai()", sebagai=lama)[0][0]
+    google(db, "rina@gmail.com", uid=lama["sub"], sub="g-1")
+    tolak(db, f"select kk_sambung_selesai('{t}')", "sudah tersambung", google(db, "lain@gmail.com", sub="g-2"))
+    assert db.sql(f"select provider_id from auth.identities where user_id = '{lama['sub']}'") == [("g-1",)]
+
+
 def test_tiket_sekali_pakai_kedaluwarsa_dan_tebakan(db):
     lama, g = db.member("6281234567890"), google(db, "rina@gmail.com")
     tolak(db, "select kk_sambung_selesai('abc')", "Waktunya habis", g)
