@@ -179,7 +179,7 @@
     fetch(url + "/rest/v1/rpc/pos_pesan_online", { method: "POST", headers: { apikey: kunci, "Content-Type": "application/json" }, body: "{}" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (s) {
-        if (!s || typeof s.buka !== "boolean" || C.segera) return;   // belum resmi buka: jangan mengajak pesan
+        if (!s || typeof s.buka !== "boolean" || (C.segera && s.sebab !== "libur")) return;   // belum resmi buka: jangan mengajak pesan, tetapi libur tetap ditulis
         if (s.buka) { sub.textContent = "Pesan & bayar QRIS dari HP"; return; }
         if (s.sebab !== "libur") { sub.textContent = "Lihat menu, pesan di karavan"; return; }
         var t = /^\d{4}-\d\d-\d\d$/.test(s.libur_sampai || "") ? new Date(s.libur_sampai + "T12:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "long" }) : "";

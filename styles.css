@@ -1194,7 +1194,7 @@ html.ringan .links .card.is-buka .card__panah { animation: none; }
   .kenalan { margin-top: 4px; }
   .jam-buka { padding: 4px 11px; gap: 6px; font-size: .9rem; vertical-align: middle; }
   .jam-buka svg { width: 16px; height: 16px; }
-  .brand .jam-hidup { display: inline-block; vertical-align: middle; margin: 6px 0 0 8px; font-size: .88rem; }
+  .brand .jam-hidup { display: inline-block; vertical-align: middle; margin: 6px 4px 0; font-size: .88rem; }
   .brand .papan-kapur { margin-top: 50px; }
   .brand .papan__gantung { top: -40px; height: 30px; }
   .links--bio { margin-top: 10px; }

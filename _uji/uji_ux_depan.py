@@ -16,14 +16,14 @@ with sync_playwright() as p:
         def jawab(r):
             u = r.request.url; x = None; st = 200
             if "/rpc/pos_pesan_online" in u: x = online; st = 500 if online == "gagal" else 200
-            elif "/rpc/isi_baca" in u: x = {"isi": {"toko": {"segera": False}}}  # toko sudah buka: ajakan pesan dan libur berlaku lagi
+            elif "/rpc/isi_baca" in u: x = {"isi": {"toko": {"segera": isinstance(online, dict) and online.get("segera", False)}}}  # toko sudah buka: ajakan pesan dan libur berlaku lagi
             elif masuk and "/rpc/kk_me" in u: x = ME
             elif masuk and "/rpc/kk_cap_saya" in u: x = CAP
             elif "/auth/v1/user" in u: x = U
             r.fulfill(status=st, content_type="application/json", body=json.dumps(x), headers={"access-control-allow-origin": "*", "access-control-allow-headers": "*"})
         c.route("**/*", lambda r: r.continue_() if r.request.url.startswith((B, "data:", "blob:")) else r.abort()); c.route("**/*supabase.co/**", jawab)
         g = c.new_page(); g.galat = []; g.on("pageerror", lambda e: g.galat.append(str(e)[:160])); g.clock.install(time="2026-12-29T19:30:00+08:00"); return c, g
-    for (l, t), online, teks in (((320, 568), {"buka": True}, "Pesan & bayar QRIS dari HP"), ((393, 660), {"buka": False, "sebab": "ditutup"}, "Lihat menu, pesan di karavan"), ((820, 1180), {"buka": False, "sebab": "libur", "libur_sampai": "2027-01-02"}, "Lihat menu dan harga"), ((1180, 820), "gagal", "Lihat menu dan harga")):
+    for (l, t), online, teks in (((320, 568), {"buka": True}, "Pesan & bayar QRIS dari HP"), ((393, 660), {"buka": False, "sebab": "ditutup"}, "Lihat menu, pesan di karavan"), ((820, 1180), {"buka": False, "sebab": "libur", "libur_sampai": "2027-01-02"}, "Lihat menu dan harga"), ((393, 760), {"buka": False, "sebab": "libur", "libur_sampai": "2027-01-02", "segera": True}, "Lihat menu dan harga"), ((393, 760), {"buka": True, "segera": True}, "Lihat menu dan harga"), ((1180, 820), "gagal", "Lihat menu dan harga")):
         c, g = layar(l, t, online); g.goto(B); g.clock.run_for(3000); g.wait_for_timeout(700)
         m = g.evaluate(KOTAK, ".card--utama"); sub = g.locator(".card--utama .card__sub").inner_text(); jam = g.locator(".jam-hidup").inner_text()
         urut = g.evaluate("()=>{const y=s=>{const e=document.querySelector(s);return e?e.getBoundingClientRect().top:1e6};return y('.card--utama')<Math.min(y('.lokasi-atas'),y('.tombol-miring'),y('.papan-kapur'))||innerWidth>=1000}")

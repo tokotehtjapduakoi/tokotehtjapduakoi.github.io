@@ -121,7 +121,7 @@
   function aturSegera() {
     document.querySelectorAll('[data-teks="jamBuka"]').forEach(function (el) { el.textContent = C.segera ? "Segera buka" : "Buka " + C.jamBuka; });
     if (jb) jb.hidden = !C.jamBuka && !C.segera;
-    var yuk = document.querySelector(".sapa__yuk"); if (yuk) yuk.textContent = C.segera ? "Sebentar lagi buka." : "Mampir dulu, yuk!";
+    var yuk = document.querySelector(".sapa__yuk"); if (yuk) yuk.textContent = C.segera ? "Tanggal bukanya kami kabari di Instagram." : "Mampir dulu, yuk!";
     if (!daftar || !cabang.length) return;
     daftar.innerHTML = cabang.map(function (c) {
       var segera = !!C.segera || String(c.status || "").toLowerCase() === "segera";
