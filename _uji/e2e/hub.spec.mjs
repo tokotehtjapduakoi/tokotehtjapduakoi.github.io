@@ -128,8 +128,8 @@ test("pemilik: Beranda, modul Booth dengan bilah, beri peran admin; admin hanya 
   await a.page.getByText(/cek barang/).first().waitFor();
   assert.equal(await a.page.getByText("omzet kemarin").count(), 0, "angka keuangan tidak tampil");
   await a.page.screenshot({ path: path.join(LAYAR, "4-beranda-admin.png"), fullPage: true });
-  // bilah bawah dan Menu: hanya modul yang dicentang pemilik (tanpa Kolam, Kasir, Keuangan)
-  assert.deepEqual(await a.page.locator("#tabs > *").allTextContents(), ["Beranda", "Menu"]);
+  // bilah bawah dan Menu: hanya modul yang dicentang pemilik; Nota terbuka untuk semua selama nota manual menyala
+  assert.deepEqual(await a.page.locator("#tabs > *").allTextContents(), ["Beranda", "Nota", "Menu"]);
   await a.page.locator("#tabs").getByRole("button", { name: "Menu" }).click();
   await a.page.locator(".pintu-grid").getByRole("link", { name: /^Booth foto/ }).waitFor();
   await a.page.locator(".pintu-grid").getByRole("link", { name: /^Cek Barang/ }).waitFor();
@@ -196,6 +196,7 @@ test("Atur ulang authenticator (sesi aal2): semua faktor lama dihapus, lalu QR b
   page.on("dialog", (d) => d.accept());
   await page.goto(server.url + "/kolam/admin/");
   await masuk(page, "pemilik@uji.id");
+  await page.locator(".kepala-akun").click();
   await page.getByRole("button", { name: "Atur ulang authenticator" }).click();
   await page.getByAltText("QR verifikasi 2 langkah").waitFor();
   assert.equal(hapus, 2, "dua faktor lama dihapus");

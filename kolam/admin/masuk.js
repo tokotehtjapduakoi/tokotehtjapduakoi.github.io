@@ -29,7 +29,7 @@
       : `<section class="card ma" aria-busy="true"><div class="ma-tenang">${gbr("kucing-duduk", 72, 72)}<h2>Melihat siapa yang minta masuk...</h2></div></section>`;
     if (!d.nyala) return `<section class="card ma"><p><b class="awas">Persetujuan masuk mati.</b> Semua akun karyawan bisa masuk. <a href="../../kasir/?dari=admin#atur">Nyalakan di Kasir, Atur</a></p></section>`;
     const L = d.menunggu || [], K = kabar && `<p class="ma-kabar${kabar[1] ? " awas" : ""}">${esc(kabar[0])}</p>`;
-    const A = d.aktif || [], baris = A.length ? `<details class="sepi"${yakin || sibuk || buka ? " open" : ""}><summary><b>Karyawan masuk</b><span>${A.length} orang</span></summary>${vAktif(A)}</details>` : `<p class="sepi"><b>Karyawan masuk</b><span>belum ada</span></p>`;
+    const A = d.aktif || [], baris = A.length ? `<details class="sepi"${buka ? " open" : ""}><summary><b>Karyawan masuk</b><span>${A.length} orang</span></summary>${vAktif(A)}</details>` : `<p class="sepi"><b>Karyawan masuk</b><span>belum ada</span></p>`;
     if (!L.length && !K) return baris;
     return `<section class="card ma${L.length ? " ada" : ""}">${K || ""}${L.map(vMinta).join("")}</section>${baris}`;
   }
@@ -49,6 +49,7 @@
     kunci = Date.now() + 800; gambar(); X.kata.textContent = kabar[0]; // kartu berikutnya naik ke tempat jari: ketukan kedua diabaikan sebentar
   }
   function klik(ev) {
+    const r = ev.target.closest("summary"); if (r) { buka = !r.parentNode.open; return; }
     const b = ev.target.closest("button"); if (!b || sibuk || Date.now() < kunci) return;
     if (b.id === "ma-ulang") { b.disabled = true; muat(X.rpc).then(() => { X.lama = null; gambar(); }); return; }
     const s = b.dataset, id = s.maOk || s.maTolak || s.maUsir, m = id && ada(id); if (!m) return;
@@ -62,7 +63,7 @@
     if (baru.length) { kabar = null; kunci = Date.now() + 800; X.toast(`${baru[baru.length - 1].nama} mau masuk.`); }
     gambar();
   }
-  function pasang(el, o) { el.innerHTML = `<div class="sr" role="status"></div><div></div>`; X = { ...o, el, kata: el.firstChild, isi: el.lastChild, lama: null }; el.onclick = klik; el.onpointerdown = () => { jari = true; }; buka = false; el.addEventListener("toggle", e => { buka = e.target.open; }, true); gambar(); if (!d && !putus && !belumAda) muat(o.rpc).then(gambar); }
+  function pasang(el, o) { el.innerHTML = `<div class="sr" role="status"></div><div></div>`; X = { ...o, el, kata: el.firstChild, isi: el.lastChild, lama: null }; el.onclick = klik; el.onpointerdown = () => { jari = true; }; buka = false; gambar(); if (!d && !putus && !belumAda) muat(o.rpc).then(gambar); }
   if (typeof document !== "undefined") {
     for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => setTimeout(() => { jari = false; }, 0));
     document.addEventListener("visibilitychange", segarkan); setInterval(segarkan, 20000);

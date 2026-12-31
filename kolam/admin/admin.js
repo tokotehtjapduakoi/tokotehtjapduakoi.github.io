@@ -56,7 +56,7 @@ const pilGame=()=>ownerMfa()&&window.MainAdmin&&window.IsiAdmin?`<nav class="pil
 // Bilah bawah pemilik dan admin: Beranda, Kolam (Nota, Voucher, Posting, Member, Pelanggan), Kasir, Keuangan, Menu (semua pintu).
 let kolamAkhir="";
 const pecahan=()=>tabs().filter(t=>t[0]!=="beranda");
-const bawah=()=>[["beranda","Beranda"],...(pecahan().length?[["kolam","Kolam"]]:[]),...(owner()?[["kasir","Kasir","../../kasir/?dari=admin"]]:[]),...(owner()||keuHak()?[["keuangan","Keuangan"]]:[]),["menu","Menu"]];
+const bawah=()=>[["beranda","Beranda"],...(pecahan().length?[["kolam",pecahan().length>1?"Kolam":pecahan()[0][1]]]:[]),...(owner()?[["kasir","Kasir","../../kasir/?dari=admin"]]:[]),...(owner()||keuHak()?[["keuangan","Keuangan"]]:[]),["menu","Menu"]];
 const pilKolam=()=>hub()&&pecahan().length>1&&pecahan().some(t=>t[0]===tab)?`<nav class="pil-game pil-kolam" style="--n:${pecahan().length}" aria-label="Bagian Kolam">${pecahan().map(([k,l])=>`<a href="#${k}" data-pil${k===tab?' aria-current="page"':""}>${l}</a>`).join("")}</nav>`:"";
 function nav(){const n=$("tabs");document.body.classList.toggle("di-catatan",tab==="catatan"&&catatanBoleh());if(!sum){n.hidden=true;return}n.hidden=false;
   const T=tabs();if(![...T,...tabLain()].some(t=>t[0]===tab))tab=T[0][0];
@@ -690,8 +690,8 @@ function vBerandaIsi(){const P=pagi||{},ubin=[];
   if(P.game){const n=(P.game.pending||[]).length;if(n)u(n,"bukti bayar game menunggu","#voucher"," awas")}
   // biaya promo bulan ini (pemilik 10 Des): kuning >= 80% anggaran, merah lewat anggaran
   if(P.promo&&P.promo.total)u(rp(P.promo.total),`biaya promo bulan ini${P.promo.budget?` · ${Math.round(P.promo.total*100/P.promo.budget)}% anggaran`:""}`,"../../kasir/?dari=admin#laporan",P.promo.status==="ok"?"":" awas")
-  return `${bon()>0&&!satuLayar()?CatatanAdmin.kartu():""}${satuLayar()?KoiBeranda.html(P,ubin,catatanBoleh()&&bon()<=0?CatatanAdmin.kartu():"",Math.max(0,bon())):""}${satuLayar()&&!ubin.length?"":`<section class="card"><div class="row"><h2>${satuLayar()?"Yang lain":"Ringkasan pagi"}</h2><button type="button" class="btn sm ghost" id="pagi-ulang">Muat ulang</button></div>
-    ${!mfaOk()?`<p class="small muted">Masukkan kode 2 langkah di atas untuk melihat ringkasan.</p>`:`${ubin.length?`<div class="stats pagi-grid">${ubin.join("")}</div>`:`<p class="small muted">${pagi?"Belum ada angka yang bisa ditampilkan untuk modulmu.":"Memuat..."}</p>`}${satuLayar()?angkaKolam():""}`}</section>`}
+  return `${bon()>0&&!satuLayar()?CatatanAdmin.kartu():""}${satuLayar()?KoiBeranda.html(P,ubin,catatanBoleh()&&bon()<=0?CatatanAdmin.kartu():"",Math.max(0,bon())):""}<section class="card"><div class="row"><h2>${satuLayar()?"Yang lain":"Ringkasan pagi"}</h2><button type="button" class="btn sm ghost" id="pagi-ulang">Muat ulang</button></div>
+    ${!mfaOk()?`<p class="small muted">Masukkan kode 2 langkah di atas untuk melihat ringkasan.</p>`:`${ubin.length?`<div class="stats pagi-grid">${ubin.join("")}</div>`:satuLayar()?"":`<p class="small muted">${pagi?"Belum ada angka yang bisa ditampilkan untuk modulmu.":"Memuat..."}</p>`}${satuLayar()?angkaKolam():""}`}</section>
     ${P.saran&&P.saran.saran&&P.saran.saran.length?`<section class="card"><h2>Saran hari ini</h2><ul class="keu-saran">${P.saran.saran.map(x=>`<li class="${x.tingkat==="awas"?"awas":""}"><b>${esc(x.teks)}</b><span class="small">${esc(x.saran)}</span></li>`).join("")}</ul><a class="small" href="#keuangan">Buka Keuangan</a></section>`:""}
     ${vBatalAdmin()}
     ${admin()&&!(peran&&(peran.modules||[]).length)?`<section class="card"><p class="small muted">Belum ada modul Booth/Cek Barang untukmu. Minta pemilik mencentang di Karyawan &amp; peran admin.</p></section>`:""}`}

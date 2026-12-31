@@ -22,6 +22,7 @@ html.admin{--tipis:color-mix(in srgb,var(--line) 24%,transparent)}
 /* Pecahan satu bagian (Kolam, Game): satu baris di bawah kepala */
 .admin .pil-game{margin:0;gap:0;padding:4px;border-radius:14px;background:color-mix(in srgb,var(--ink) 9%,transparent);grid-template-columns:repeat(var(--n,3),auto)}
 .admin .pil-game a{min-height:44px;padding:0 4px;border:0;border-radius:11px;background:none;font-size:15px}
+@media (max-width:350px){.admin .pil-game a{font-size:14px;padding:0 2px}}
 .admin .pil-game a[aria-current]{background:#C9A24B;color:#1B1510}
 /* Menu bawah */
 .admin nav.tabs{border-top:1px solid var(--tipis);padding-top:4px}
