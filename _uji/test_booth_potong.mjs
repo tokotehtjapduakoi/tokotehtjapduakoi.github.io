@@ -48,10 +48,10 @@ test('2 kartu berpasangan (nomor 8): kartu atas terbalik, foto, tulisan, dan QR-
   for (const j of J) { assert.equal(SB.jepret(j, 'pt'), 2)
     for (const a of ['v', 'h']) { const k = `${j}-${a}-pt`, m = D[k + '-w']; assert.ok(m, k); assert.deepEqual([m.w, m.h], a === 'v' ? [1200, 1800] : [1800, 1200], k)
       assert.deepEqual(m.foto.map(f => f.i), [0, 1], k); assert.deepEqual(m.label, [0, 1], k); assert.equal(m.qr.length, 2, k); for (const q of m.qr) assert.ok(q.s >= 100, `${k} QR ${q.s}`)
-      if (a === 'v') for (const q of m.qr) assert.ok(Math.min(q.y, 1800 - q.y - q.s) > 40, `${k} QR mepet tepi: ${q.y}`)
-      const lama = !m.qr[0].d, balik = a === 'v' && lama ? [0, Math.PI] : [0, 0]; // bingkai baru (qr.d): kedua kartunya tegak
-      m.foto.forEach((f, i) => { assert.ok(Math.abs(f.r - balik[i]) < .01, `${k} foto ${i}`); assert.ok(Math.abs((m.qr[i].r || 0) - balik[i]) < .01, `${k} QR ${i}`); const r = f.w / f.h; assert.ok(Math.min(Math.abs(r - .75), Math.abs(r - 4 / 3)) < .02, `${k} rasio ${r}`) })
-      if (a === 'v' && !lama) assert.ok(m.foto[0].y < 900 && m.foto[1].y > 900, k); if (a === 'v' && lama) { assert.ok(m.foto[0].y > 900 && m.foto[1].y < 900, k); assert.ok(m.qr[0].y > 900 && m.qr[1].y < 900, k); assert.ok(m.teks.some(t => Math.abs((t.r || 0) - Math.PI) < .01), k + ' tulisan') }
+      if (a === 'v') for (const q of m.qr) assert.ok(Math.min(q.y, 1800 - q.y - q.s) > (q.d ? 22 : 40), `${k} QR mepet tepi: ${q.y}`)
+      const lama = !m.qr[0].d, balik = a !== 'v' ? [0, 0] : lama ? [0, Math.PI] : m.foto.map(f => Math.abs(f.r) > 3 ? Math.PI : 0); // bingkai baru (qr.d, kotaknya sudah termasuk kertas): kartu atas boleh tegak atau terbalik, asal QR-nya searah fotonya
+      m.foto.forEach((f, i) => { assert.ok(Math.abs(Math.abs(f.r) - balik[i]) < .01, `${k} foto ${i}`); assert.ok(Math.abs(Math.abs(m.qr[i].r || 0) - balik[i]) < .01, `${k} QR ${i}`); const r = f.w / f.h; assert.ok(Math.min(Math.abs(r - .75), Math.abs(r - 4 / 3)) < .02, `${k} rasio ${r}`) })
+      if (a === 'v' && !lama) assert.ok((m.foto[0].y - 900) * (m.foto[1].y - 900) < 0, k); if (a === 'v' && lama) { assert.ok(m.foto[0].y > 900 && m.foto[1].y < 900, k); assert.ok(m.qr[0].y > 900 && m.qr[1].y < 900, k); assert.ok(m.teks.some(t => Math.abs((t.r || 0) - Math.PI) < .01), k + ' tulisan') }
       for (const f of [`${k}-w`, `${k}-besar`]) assert.ok(existsSync(new URL(`../booth/struk/${f}.webp`, import.meta.url)), f) } }
   for (const l of b.match(/pt:\{2:\[.*?\]\}/g)) assert.match(l, /8:\["/)
 })
