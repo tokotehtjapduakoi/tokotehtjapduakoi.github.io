@@ -18,6 +18,7 @@ def kini(db):
 
 @pytest.fixture
 def pemilik(db):
+    db.sql("update kk_settings set ajak_hadiah_teman = 'Es teh gratis', ajak_hadiah_pengajak = 'Struk Kenangan (photo receipt) gratis' where id = 1")
     return aal2(db.user("pemilik@x.id", peran="pemilik"))
 
 
@@ -39,6 +40,7 @@ def test_hanya_pemilik_dua_langkah(db):
 
 
 def test_memasang_tidak_mengubah_hadiah(db, pemilik):
+    db.sql((AKAR / "kolam/ajak-hadiah.sql").read_text(encoding="utf-8"))
     assert kini(db) == ("Es teh gratis", "Struk Kenangan (photo receipt) gratis")
     d = j(db, "select kk_ajak_hadiah_baca()", pemilik)
     assert (d["jenis_teman"], d["jenis_pengajak"], d["lama"], d["min"], d["maks"]) == ("minuman", "booth", None, 20000, 15)
