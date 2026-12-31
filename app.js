@@ -29,7 +29,7 @@
     igUser: C.instagram && C.instagram.username ? "@" + C.instagram.username : "",
     ttUser: C.tiktok && C.tiktok.username ? "@" + C.tiktok.username : "",
     waTampil: W.tampil || "",
-    jamBuka: C.jamBuka ? "Buka " + C.jamBuka : "",
+    jamBuka: C.segera ? "Segera buka" : C.jamBuka ? "Buka " + C.jamBuka : "",
     makanan: C.makanan || ""
   };
 
@@ -78,7 +78,7 @@
 
   /* ---------- Jam buka & foto cup ---------- */
   var jb = document.getElementById("jam-buka");
-  if (jb && !C.jamBuka) jb.hidden = true;
+  if (jb && !C.jamBuka && !C.segera) jb.hidden = true;
   var fh = document.getElementById("foto-hero"), fsrc = String(C.fotoHero || "").trim();
   if (fh && fsrc && (/^https:\/\//i.test(fsrc) || /^[\w./-]+$/.test(fsrc))) {
     var fi = fh.querySelector("img");
@@ -117,13 +117,13 @@
   var cabang = Array.isArray(C.cabang) ? C.cabang : [];
   if (daftar && cabang.length) {
     daftar.innerHTML = cabang.map(function (c) {
-      var segera = String(c.status || "").toLowerCase() === "segera";
+      var segera = !!C.segera || String(c.status || "").toLowerCase() === "segera";
       var lokasi = [c.alamat, c.kota].filter(Boolean).join(", ");
       var maps = amanUrl(c.maps);
       return '<li class="cabang__item">' +
-        '<div class="cabang__atas"><h3>' + esc(c.nama) + '</h3><span class="status ' + (segera ? "status--segera\">Segera hadir" : "status--buka\">Buka") + "</span></div>" +
+        '<div class="cabang__atas"><h3>' + esc(c.nama) + '</h3><span class="status ' + (segera ? "status--segera\">Segera" : "status--buka\">Buka") + "</span></div>" +
         (lokasi ? '<p class="cabang__baris">' + ikonPin + "<span>" + esc(lokasi) + "</span></p>" : "") +
-        (c.jam ? '<p class="cabang__baris">' + ikonJam + "<span>" + esc(c.jam) + "</span></p>" : "") +
+        (c.jam && !segera ? '<p class="cabang__baris">' + ikonJam + "<span>" + esc(c.jam) + "</span></p>" : "") +
         (maps ? '<a class="cabang__maps" href="' + esc(maps) + '" target="_blank" rel="noopener">' + ikonPeta + "Buka di Google Maps</a>" : "") +
         "</li>";
     }).join("");

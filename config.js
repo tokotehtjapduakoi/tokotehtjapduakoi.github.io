@@ -26,6 +26,8 @@ window.KOI_CONFIG = {
   /* ---------- Jam buka (tampil di bawah slogan) ----------
      Kosongkan ("") untuk menyembunyikan. */
   jamBuka: "16.00–24.00",
+  /* true = belum resmi buka: semua tulisan jam di halaman depan menjadi "Segera buka". Saat buka, ganti jadi false. */
+  segera: true,
 
   /* Makanan yang dijual (kalimat perkenalan beranda). Pemilik 22 Des: "sementara kita chinese meat bread". */
   makanan: "", // pemilik 24 Des: beef ditunda, ayam belum dijual; isi lagi saat sudah dijual

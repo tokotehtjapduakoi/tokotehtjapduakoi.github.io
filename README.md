@@ -51,7 +51,7 @@ cabang: [
 ]
 ```
 
-`status: "segera"` menampilkan label **Segera hadir**; ganti ke `"buka"` saat cabang sudah beroperasi.
+`status: "segera"` menampilkan label **Segera**; ganti ke `"buka"` saat cabang sudah beroperasi.
 
 **Kalau website tiba-tiba kosong/tombol hilang** setelah mengedit, biasanya ada koma atau tanda kutip yang terhapus. Buka `config.js` lagi, ketuk tab **History**, dan bandingkan dengan versi sebelumnya — atau minta Claude memperbaikinya.
 
