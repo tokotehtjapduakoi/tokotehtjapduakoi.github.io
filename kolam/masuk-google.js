@@ -67,10 +67,23 @@
   function asal() { try { var p = jalurAman(sessionStorage.getItem(KEMBALI)); sessionStorage.removeItem(KEMBALI); return p; } catch (e) { return ""; } }
   var LOGO = '<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
   function tombol(id, teks) { return '<button type="button" class="btn-google" id="' + id + '">' + LOGO + "<span>" + teks + "</span></button>"; }
+  // Sakelar pemilik di Admin, Isi Website (isi/google-kerja.sql). Hanya menyembunyikan tombol; siapa yang boleh masuk tetap urusan database.
+  // Belum pernah terbaca = tombol tampil. Dibaca sekali tiap layar kerja dibuka; tanpa sinyal, keadaan terakhir di alat ini yang dipakai.
+  function dimatikan() { try { return JSON.parse(localStorage.getItem("koi-isi")).masuk.google === false; } catch (e) { return false; } }
+  function periksa() {
+    var K = g.KASIR_CONFIG || g.BOOTH_CONFIG; if (BALIK.indexOf(sini()) < 0 || !K) return;
+    fetch(K.supabaseUrl + "/rest/v1/rpc/isi_baca", { method: "POST", headers: { apikey: K.supabaseKey, "content-type": "application/json" }, body: '{"p_situs":"koi"}' })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (x) {
+        if (!x || !x.isi || typeof x.isi !== "object") return;
+        localStorage.setItem("koi-isi", JSON.stringify(x.isi)); var b = document.getElementById("google");
+        if (dimatikan() && b && !b.disabled) b.parentNode.querySelectorAll("#google,.google-catatan,.atau").forEach(function (e) { e.remove(); });
+      }).catch(function () {});
+  }
   /* Dipakai Kasir, iPad booth, meja cetak, dan Booth pemilik. Google hanya membuktikan siapa orangnya; hak karyawan, kode undangan,
      izin HP, dan persetujuan pemilik tetap diputuskan database. */
   function blok(clientId, teks, catatan) {
-    if (!clientId) return "";
+    if (!clientId || dimatikan()) return "";
     if (dalamAplikasi(navigator.userAgent) && !navigator.standalone) return '<p class="small muted">Untuk masuk dengan Google, buka menu \u22ef lalu pilih <b>Buka di browser</b>.</p>';
     return (catatan ? '<p class="google-catatan">' + catatan + "</p>" : "") + tombol("google", teks || "Lanjutkan dengan Google") + '<p class="atau" aria-hidden="true"><span>atau</span></p>';
   }
@@ -117,5 +130,5 @@
     });
   }
   g.MasukGoogle = { masukkanBersama: masukkanBersama, amankan: amankan, blok: blok, lepas: lepas, ikat: ikat, masukkan: masukkan, jalurAman: jalurAman, dalamAplikasi: dalamAplikasi, mulai: mulai, tombol: tombol, asal: asal, hasil: null };
-  if (g.location) { g.MasukGoogle.hasil = ambil(); catatAsal(); }
+  if (g.location) { g.MasukGoogle.hasil = ambil(); catatAsal(); periksa(); }
 })(typeof window === "undefined" ? globalThis : window);

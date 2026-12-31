@@ -20,7 +20,7 @@ gagal = 0
 def cek(b, t):
     global gagal; gagal += not b; print(("ok    " if b else "GAGAL ") + t, flush=True)
 TUNGGU = {"nyala": True, "status": "tunggu", "nama": "Sari", "diminta": "2027-01-06T07:58:00Z", "habis": None}
-def buka(br, alamat, l=390, tema="dark", google="ok", gabung="ok", staf=True, peran="kasir", ident=None):
+def buka(br, alamat, l=390, tema="dark", google="ok", gabung="ok", staf=True, peran="kasir", ident=None, isi=None):
     saya = SESI["user"]["email"]; pemakai = {**SESI["user"], "identities": [{"provider": q, "identity_data": {"email": e or saya}} for q, e in (ident or [("google", None)])]}
     c = br.new_context(viewport={"width": l, "height": 844}, device_scale_factor=2, color_scheme=tema, reduced_motion="reduce", service_workers="block"); g = c.new_page(); g.galat = []; g.log = []; g.minta = []; g.tukar = []; g.jalan = []; g.on("framenavigated", lambda f: g.jalan.append(f.url)); g.on("pageerror", lambda e: g.galat.append(str(e)))
     h = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"}
@@ -35,6 +35,7 @@ def buka(br, alamat, l=390, tema="dark", google="ok", gabung="ok", staf=True, pe
         if "/auth/v1/" in x: g.log.append(("logout-lain" if "scope=others" in x else "logout" if "logout" in x else "sandi" if r.request.method == "PUT" else "auth", json.loads(r.request.post_data or "{}"))); return kirim(pemakai)
         if "/rpc/" not in x: return kirim([])
         n = x.split("/rpc/")[1].split("?")[0]; g.log.append((n, tubuh))
+        if n == "isi_baca": return kirim({"versi": 1, "isi": isi or {}})
         if n == "pos_masuk": return kirim(TUNGGU) if staf else kirim({"code": "P0001", "message": "Khusus kasir"}, 400)
         if n == "pos_staff_join": return kirim(gabung)
         if n == "booth_me": return kirim(("pemilik" if "/booth/pemilik/" in r.request.frame.url else peran) if staf else None)
@@ -43,6 +44,7 @@ def buka(br, alamat, l=390, tema="dark", google="ok", gabung="ok", staf=True, pe
         return kirim(None)
     c.route("**/*", lambda r: r.continue_() if r.request.url.startswith((U, "data:", "blob:")) or "fonts.g" in r.request.url else ke_google(r) if r.request.url.startswith("https://accounts.google.com/o/") else jawab(r) if ".supabase.co" in r.request.url else r.abort())
     putus = []; g.on("requestfailed", lambda r: putus.append(r.url[-60:] + " " + str(r.failure))); g.goto(U + alamat)
+    if isi is not None: return c, g
     try: g.locator("#google").wait_for(timeout=15000)
     except Exception: print("GAGAL", alamat, "tombol tidak muncul:", g.locator("body").inner_text()[:160], g.galat, putus[:8], flush=True); raise
     return c, g
@@ -92,5 +94,10 @@ with sync_playwright() as p:
         if hasil == "ok": cek("pos_masuk" in nama(g), "karyawan baru: lanjut menunggu persetujuan")
         else: cek("pos_masuk" not in nama(g) and "logout" in nama(g) and g.locator("#kn").input_value() == "Sari" and "Kode undangan salah" in g.locator(".err").inner_text(), "karyawan baru, kode salah: tidak masuk, isian tetap ada")
         c.close()
+    # Sakelar pemilik: mati = tombol hilang di empat layar, kata sandi tetap ada; dibuka lagi langsung tanpa tombol; dinyalakan = kembali
+    for a, sandi in (("/kasir/", "#em"), ("/booth/", "#em"), ("/booth/meja/", "#em"), ("/booth/pemilik/", "#em")):
+        c, g = buka(br, a, isi={"masuk": {"google": False}}); g.locator(sandi).wait_for(timeout=15000); g.wait_for_function("(localStorage.getItem('koi-isi')||'').includes('google')", timeout=15000); g.wait_for_timeout(200)
+        cek(not g.locator("#google, .atau, .google-catatan").count() and g.locator(sandi).is_visible() and lebih(g) <= 0 and not g.galat, f"{a}: Google dimatikan pemilik, tinggal email dan kata sandi {g.galat[:1]}"); foto(g, "mati" + a.replace("/", "-"))
+        c.route("**/rpc/isi_baca", lambda r: r.abort()); g.reload(); g.locator(sandi).wait_for(timeout=15000); cek(not g.locator("#google").count(), f"{a}: tanpa sinyal, keadaan terakhir tetap dipakai"); c.close()
     br.close()
 print("SEMUA LULUS" if not gagal else f"{gagal} GAGAL"); sys.exit(bool(gagal))

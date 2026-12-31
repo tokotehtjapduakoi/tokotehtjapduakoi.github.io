@@ -43,4 +43,5 @@
 .isw-pil{grid-template-columns:repeat(3,minmax(0,1fr))}.isw-pil[aria-label="sampai"]{grid-template-columns:repeat(2,minmax(0,1fr))}.isw textarea{min-height:76px}.isw-riwayat>li:last-child{padding-bottom:0;border:0}
 @media (max-width:340px){.isw-pil button{padding:4px 2px;font-size:15px}.isw-pintu{grid-template-columns:88px minmax(0,1fr);gap:10px}.isw-pintu img{width:88px;height:60px}.isw-game li{grid-template-columns:64px minmax(0,1fr) auto;gap:8px}.isw-game img{width:64px;height:38px}}
 @media (max-width:340px){.isw-dua .btn{font-size:17px;letter-spacing:0}.isw textarea{min-height:100px}.isw-pil button{font-size:14px}}
+.isw-google{min-height:236px;align-content:center;gap:12px;padding:0 16px 16px;pointer-events:none}.isw-google>.btn-google{max-width:300px;justify-self:center}.isw .isw-google>p{justify-self:center;padding:12px 18px;border-radius:12px;background:#F6EFDF;color:#0E4D32;font:600 16px/1.3 var(--f-body)}
 .isw .isw-toko{justify-self:center;margin-top:14px;padding:6px 16px;border-radius:99px;background:#F6EFDF;color:#0E4D32;font:700 18px/1.3 var(--f-body)}
