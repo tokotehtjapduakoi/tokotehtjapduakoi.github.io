@@ -14,7 +14,7 @@ test('tiap konsep baru lengkap di strip (2-4 foto) dan 4R (1-4 foto), berdiri da
     for (const j of J) for (const a of ['v', 'h']) { const k = `${j}-${a}-${mm}`, m = D[k + '-w']; assert.ok(m, k); assert.equal(m.foto.length, n, k)
       const [w, h] = mm === '4r' ? [1200, 1800] : [600, 1800]; assert.deepEqual([m.w, m.h], a === 'v' ? [w, h] : [h, w], k)
       for (const f of m.foto) { const r = f.w / f.h; assert.ok(Math.min(Math.abs(r - .75), Math.abs(r - 4 / 3)) < .02, `${k} rasio ${r}`) }
-      assert.ok(m.qr.s >= 100, `${k} QR ${m.qr.s}`)
+      for (const q of [].concat(m.qr)) assert.ok(q.s >= 100, `${k} QR ${q.s}`) // kartu dua arah punya dua QR
       for (const f of [`${k}-w`, `${k}-besar`]) assert.ok(existsSync(new URL(`../booth/struk/${f}.webp`, import.meta.url)), f) } }
 })
 test('isi paket menentukan kertas; paket campur lama tidak dijual', () => {

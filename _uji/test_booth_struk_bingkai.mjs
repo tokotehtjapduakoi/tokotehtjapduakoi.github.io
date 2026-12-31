@@ -32,7 +32,7 @@ test("setiap desain punya 8 paket + 2 gambar kecil, jumlah foto sesuai, rasio am
       for (const k of ["w", "c"]) {
         const m = D[`${j}-${a}-${mm}p-${k}`];
         assert.ok(fs.existsSync(new URL(`struk/${j}-${a}-${mm}p-${k}.webp`, B)), `${j}-${a}-${mm}p-${k}`);
-        assert.ok(m.qr.s >= 100, `${j} ${a} ${mm}: QR ${m.qr.s} titik, terlalu kecil untuk thermal`);
+        for (const q of [].concat(m.qr)) assert.ok(q.s >= 100, `${j} ${a} ${mm}: QR ${q.s} titik, terlalu kecil untuk thermal`);
         for (const t of m.teks) { assert.equal(t.baris, 1, `${j} ${a} ${mm}: "${t.t}" patah baris`); assert.match(t.t, /\{(dmY|dmy|dMY|dm|jam|no|(?:tgl|hari)(?:[+-]1)?|\w+@\w[+-]?\d*|[bB]ulan|thn|nasib|[bh][123])\}/); }
       }
     }
