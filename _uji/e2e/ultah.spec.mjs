@@ -71,12 +71,14 @@ test("ulang tahun: isi saat Gabung (tanpa tahun), hadiah H-7 di tab Tarik, sekal
   await p.page.getByLabel("Email").fill("pemilik@uji.id");
   await p.page.getByLabel("Kata sandi").fill(SANDI);
   await p.page.locator("#ab").click();
-  await p.page.locator("#tabs").getByRole("button", { name: "Member" }).click();
+  await p.page.locator("#tabs").getByRole("button", { name: "Kolam" }).click();
+  await p.page.locator(".pil-kolam").getByRole("link", { name: "Member" }).click();
   await p.page.getByRole("heading", { name: "Ulang tahun minggu ini (1)" }).waitFor();
   await p.page.getByText(/hadiah sudah diambil/).waitFor();
   await sql.query("update kk_members set ultah_year = null");
-  await p.page.locator("#tabs").getByRole("button", { name: "Voucher" }).click();
-  await p.page.locator("#tabs").getByRole("button", { name: "Member" }).click();
+  await p.page.locator(".pil-kolam").getByRole("link", { name: "Voucher" }).click();
+  await p.page.locator('.pil-kolam [aria-current="page"]', { hasText: "Voucher" }).waitFor();
+  await p.page.locator(".pil-kolam").getByRole("link", { name: "Member" }).click();
   const wa = await p.page.getByRole("link", { name: "Kirim ucapan WhatsApp ke Rina" }).getAttribute("href");
   assert.match(wa, /^https:\/\/wa\.me\/6281234567890\?text=Halo%20Rina/);
   await p.page.getByRole("heading", { name: "Hadiah ulang tahun" }).waitFor();

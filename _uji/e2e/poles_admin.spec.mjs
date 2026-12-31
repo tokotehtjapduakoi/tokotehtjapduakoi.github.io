@@ -21,10 +21,10 @@ test("poles Admin pemilik", { timeout: 120000 }, async () => {
     await page.getByLabel("Email").fill("pemilik@uji.id");
     await page.getByLabel("Kata sandi").fill(SANDI);
     await page.locator("#ab").click();
-    await page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
+    await page.locator("#tabs").getByRole("button", { name: "Kolam" }).click();
 
     // 1. kotak centang sebaris dengan tulisannya, baris >= 44 px
-    await page.locator("#tabs").getByRole("button", { name: "Pelanggan" }).click();
+    await page.locator(".pil-kolam").getByRole("link", { name: "Pelanggan" }).click();
     await page.getByRole("heading", { name: "Sakelar pelanggan" }).waitFor();
     const baris = await page.locator("label:has(input[data-pl-sakelar])").evaluateAll((l) => l.map((x) => {
       const a = x.querySelector("input").getBoundingClientRect(), b = x.querySelector("span").getBoundingClientRect();
@@ -53,11 +53,11 @@ test("poles Admin pemilik", { timeout: 120000 }, async () => {
     await page.locator("#ao-aktif").waitFor();
     assert.deepEqual([await page.locator("#ao-aktif").isChecked(), await page.locator("#ao-menit").inputValue()], [true, "45"]);
 
-    // 4 + 5. Keuangan: bilah bawah tidak menandai Beranda; muat ulang tetap di Keuangan; Back kembali ke Pelanggan
-    await page.locator(".koi-bilah").getByRole("link", { name: "Keuangan" }).click();
+    // 4 + 5. Keuangan: bilah bawah menandai Keuangan saja; muat ulang tetap di Keuangan; Back kembali ke Pelanggan
+    await page.locator("#tabs").getByRole("button", { name: "Keuangan" }).click();
     await page.getByRole("heading", { name: /^DK & Co/ }).waitFor();
-    assert.equal(await page.locator("#tabs [aria-current]").count(), 0);
-    assert.equal(await page.locator(".koi-bilah [aria-current]").innerText(), "Keuangan");
+    assert.deepEqual(await page.locator("#tabs [aria-current]").allTextContents(), ["Keuangan"]);
+    assert.equal(await page.locator(".koi-bilah").count(), 0, "hanya satu menu");
     await potret("keuangan");
     await page.reload();
     await page.getByRole("heading", { name: /^DK & Co/ }).waitFor();
@@ -66,10 +66,12 @@ test("poles Admin pemilik", { timeout: 120000 }, async () => {
 
     // 3. Keluar bertanya dulu: batal = tetap masuk, ya = keluar
     const tanya = [];
+    await page.locator(".kepala-akun").click();
+    await page.locator("#out").waitFor();
     page.once("dialog", (d) => { tanya.push(d.message()); d.dismiss(); });
     await page.locator("#out").click();
     assert.match(tanya[0], /Keluar dari Admin\?/);
-    await page.getByRole("heading", { name: "Sakelar pelanggan" }).waitFor();
+    assert.ok(await page.locator("#out").isVisible());
     page.once("dialog", (d) => d.accept());
     await page.locator("#out").click();
     await page.getByLabel("Kata sandi").waitFor();

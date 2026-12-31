@@ -3,10 +3,10 @@
 (function () {
   "use strict";
   var C = window.KOI_CONFIG;
+  if (!C) return;
   // Sakelar "Toko buka" dari Admin: catatan terakhir di HP ini dulu, lalu assets/isi.js memeriksa yang terbaru dan memberi kabar "koi-segera".
   C.segeraBawaan = C.segera === true;
   try { var catatan = JSON.parse(localStorage.getItem("koi-isi")).toko.segera; if (typeof catatan === "boolean") C.segera = catatan; } catch (e) {}
-  if (!C) return;
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
