@@ -81,6 +81,7 @@
     var b = document.getElementById("google");
     if (b) b.onclick = function () {
       var x = isian ? isian() : {}; if (!x) return;
+      try { localStorage.setItem(DIPAKAI, "1"); } catch (e) {} // sebelum pergi: akunnya bisa tertinggal walau masuknya batal atau sinyal putus
       b.disabled = true; b.lastChild.textContent = "Membuka Google...";
       mulai(clientId, "masuk", x).catch(function () { gagal("Google belum bisa dibuka. Coba lagi, atau pakai kata sandi."); });
     };
@@ -91,7 +92,6 @@
     if (!h || !h.token) return Promise.reject(new Error("Masuk dengan Google belum berhasil. Coba lagi, atau pakai kata sandi."));
     return sb.auth.signInWithIdToken({ provider: "google", token: h.token, nonce: h.nonce }).then(function (r) {
       if (r.error) throw r.error;
-      try { localStorage.setItem(DIPAKAI, "1"); } catch (e) {}
       return r.data.user;
     });
   }
@@ -106,15 +106,16 @@
       }).catch(function (e) { return sb.auth.signOut({ scope: "local" }).catch(function () {}).then(function () { throw e; }); });
     });
   }
-  // Email yang sudah pernah didaftarkan dengan sandi (mungkin oleh orang lain): sandi lamanya diganti acak dan sesi lain ditutup.
-  function amankan(sb, u) {
-    return (u.identities ? Promise.resolve(u.identities) : sb.auth.getUser().then(function (r) { if (r.error) throw r.error; return r.data.user.identities || []; })).then(function (id) {
-      var e = String(u.email || "").toLowerCase();
-      if (!id.some(function (i) { return i.provider === "email" && String((i.identity_data || {}).email || "").toLowerCase() === e; })) return;
+  // Sebelum kode undangan dipakai: akun ini hanya boleh punya satu Google, yaitu email akunnya sendiri. Kalau pernah punya sandi,
+  // sandinya diganti acak dan sesi lain ditutup.
+  function amankan(sb) {
+    return sb.auth.getUser().then(function (r) { if (r.error) throw r.error; return r.data.user; }).then(function (u) {
+      var id = u.identities || [], G = id.filter(function (i) { return i.provider === "google"; });
+      if (!u.email || G.length !== 1 || String((G[0].identity_data || {}).email || "").toLowerCase() !== u.email.toLowerCase()) throw new Error("Akun ini perlu diperiksa pemilik.");
+      if (id.length === 1) return;
       return sb.auth.updateUser({ password: acak() }).then(function (r) { if (r.error) throw r.error; return sb.auth.signOut({ scope: "others" }); }).then(function (r) { if (r && r.error) throw r.error; });
     });
   }
-  if (g.document && document.addEventListener) document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("#lepas-google")) try { localStorage.removeItem(DIPAKAI); } catch (x) {} });
   g.MasukGoogle = { masukkanBersama: masukkanBersama, amankan: amankan, blok: blok, lepas: lepas, ikat: ikat, masukkan: masukkan, jalurAman: jalurAman, dalamAplikasi: dalamAplikasi, mulai: mulai, tombol: tombol, asal: asal, hasil: null };
   if (g.location) { g.MasukGoogle.hasil = ambil(); catatAsal(); }
 })(typeof window === "undefined" ? globalThis : window);

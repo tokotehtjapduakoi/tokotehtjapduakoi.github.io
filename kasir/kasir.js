@@ -185,7 +185,7 @@ async function gabung(kode,nama,hp){let h;try{h=await rpc("pos_staff_join",{p_co
 // Kembali dari Google. Di Kasir biasa sesi ini TIDAK dicatat sebagai sesi pemilik (alat dipakai bersama), jadi pemilik tetap diminta kode.
 async function dariGoogle(){const b=MG.hasil.bawa||{};let masuk=false;if(b.baru){modeBaru=true;isiBaru=b}
   try{S.user=await MG.masukkan(S.sb);masuk=true;if(DARI_ADMIN)await rpc("kk_sesi_catat").catch(()=>{});
-    if(b.baru&&!await rpc("booth_me"))await MG.amankan(S.sb,S.user); // yang sudah karyawan: sandinya miliknya sendiri, tetap
+    if(b.baru&&!await rpc("booth_me"))await MG.amankan(S.sb); // yang sudah karyawan: sandinya miliknya sendiri, tetap
     if(b.baru)await gabung(b.kode,b.nama,b.hp);
     baruMasuk=true;try{await mulai(b.alat||"")}finally{baruMasuk=false}}
   catch(e){if(masuk||!S.user){await S.sb.auth.signOut({scope:"local"}).catch(()=>{});S.user=null;galat=errMsg(e);render()}
