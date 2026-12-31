@@ -10,7 +10,7 @@
       ["toko_buka", "Toko buka seperti biasa", ATUR, "Jam buka dan libur", "Libur"],
       ["web:online", "Terima pesanan online", ATUR, "Jam buka dan libur", "Ditutup"],
       ["booth_buka", "Booth terima tamu", BSKL, DI_BOOTH, "Ditutup"],
-      ["web:game", "Semua game di Kolam", "#isi:isw-ke-game", "", "Ada yang tutup"]]],
+      ["web:game", "Semua game di Kolam", "#game-tutup", "", "Ada yang tutup"]]],
     ["Dilihat pelanggan", "", [
       ["web:pengumuman", "Pengumuman di website", "#isi:isw-ke-pengumuman"],
       ["esb_klaim", "Klaim nota ESB", "#nota:lg"],
@@ -86,7 +86,7 @@
       ["keu_tambahan", "Fitur tambahan Keuangan", "#keuangan"]]]];
   // Yang masih harus lewat Claude. Hapus barisnya begitu tombolnya ada.
   var BELUM = ["Kartu Tjap (cap kunjungan)", "Musik di website", "Saran pesan bareng di menu"];
-  var TAB = { nota: "Nota", pelanggan: "Pelanggan", member: "Member", mahjong: "Mahjong", beranda: "Beranda", keuangan: "Keuangan", isi: "Isi Website" };
+  var TAB = { nota: "Nota", pelanggan: "Pelanggan", member: "Member", mahjong: "Game, Mahjong", "game-tutup": "Game, Buka tutup", beranda: "Beranda", keuangan: "Keuangan", isi: "Isi Website" };
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
   function tempat(b) { return b[2][0] === "#" ? TAB[b[2].slice(1).split(":")[0]] : (b[2] === ATUR ? "Kasir, Atur, " : "") + b[3]; }
   var LAMPION = '<svg viewBox="0 0 24 30" aria-hidden="true"><path class="tali" d="M12 0v5M12 24v6"/><ellipse class="kertas" cx="12" cy="14.500" rx="9.500" ry="8.500"/><path class="rusuk" d="M12 6v17M7 7.300c-2 4.500-2 10 0 14.400M17 7.300c2 4.500 2 10 0 14.400"/><path class="tutup" d="M8 5h8v2H8zM8 22h8v2H8z"/></svg>';

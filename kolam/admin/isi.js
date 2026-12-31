@@ -49,9 +49,10 @@
       <p class="isw-galat" id="isw-galat" role="alert">${esc(tabrak || gagalSimpan)}</p>${tabrak ? '<button type="button" class="btn ghost" id="isw-ulang">Muat ulang isian terbaru</button>' : ""}
       <button type="button" class="btn gold isw-terbit" id="isw-terbit"${n && !tabrak ? "" : " disabled"}>${n ? "Terbitkan" : "Sudah terbit"}</button></section>`;
   }
-  function vGame() {
+  // diGame: dibuka dari tab Game, jadi tanpa tombol kembali ke Isi Website
+  function vGame(diGame) {
     const peta = Object.fromEntries((tutup || []).map(x => [x.id, x]));
-    return `<section class="card isw">${kembali}<h2>Matikan game</h2><div class="isw-tali"><p><b>${Object.keys(GAME).length - (tutup || []).length}</b> dari ${Object.keys(GAME).length} game terbuka</p><div>${Object.keys(GAME).map(k => lampion(!peta[k])).join("")}</div></div><p>Satu game rusak? Matikan yang itu saja.</p>
+    return `<section class="card isw">${diGame ? "" : kembali}<h2>Matikan game</h2><div class="isw-tali"><p><b>${Object.keys(GAME).length - (tutup || []).length}</b> dari ${Object.keys(GAME).length} game terbuka</p><div>${Object.keys(GAME).map(k => lampion(!peta[k])).join("")}</div></div><p>Satu game rusak? Matikan yang itu saja.</p>
       <ul class="isw-game">${Object.keys(GAME).sort((a, b) => !!peta[b] - !!peta[a]).map(k => `<li class="${peta[k] ? "mati" : ""}"><img src="../../assets/game/${k}.webp?v=1" alt="" width="80" height="48"><div><b>${GAME[k]}</b>${peta[k] ? `<span>${esc(peta[k].pesan || "Ditutup")}</span>` : ""}</div>
         <button type="button" role="switch" aria-checked="${!peta[k]}" aria-label="${GAME[k]} terbuka" data-game="${k}"><i aria-hidden="true"></i></button></li>`).join("")}</ul></section>`;
   }
@@ -67,7 +68,7 @@
     return `<section class="card isw">${kembali}<h2>Riwayat</h2>${L.length ? `<ol class="isw-riwayat">${L.map((r, i) => `<li>${r.game ? lampion(barisRiwayat(r).u[0].jadi === "terbuka") : '<img src="../../assets/adegan/kucing-duduk.svg" alt="" width="34" height="34">'}<div><ul>${barisRiwayat(r).u.map(x => `<li>${esc(x.nama)}: ${esc(x.dari)} <span aria-label="menjadi">→</span> <b>${esc(x.jadi)}</b></li>`).join("")}</ul><p class="isw-kecil">${esc(tgl(r.pada))}, ${esc(r.oleh || "Pemilik")}${r.dikembalikan_dari ? " mengembalikan" : ""}</p>
       ${sisa(r).length ? `<button type="button" class="btn sm ghost" data-kembalikan="${i}">Kembalikan</button>` : '<span class="isw-kecil">Isinya sudah kembali</span>'}</div></li>`).join("")}</ol>` : '<div class="isw-kosong"><img src="../../assets/adegan/kucing-jam.svg" alt="" width="200" height="120"><p>Belum ada perubahan.</p></div>'}</section>`;
   }
-  function html() { return D || tutup ? (buka === "pengumuman" && D ? vPengumuman() : buka === "game" && tutup ? vGame() : buka === "riwayat" ? vRiwayat() : vDepan()) : `<section class="card"><h2>Isi Website</h2><p>Belum dipasang di database.</p></section>`; }
+  function html(diGame) { if (diGame) return tutup ? vGame(true) : `<section class="card"><h2>Matikan game</h2><p>Daftarnya belum bisa dibuka. Coba lagi sebentar.</p></section>`; return D || tutup ? (buka === "pengumuman" && D ? vPengumuman() : buka === "game" && tutup ? vGame() : buka === "riwayat" ? vRiwayat() : vDepan()) : `<section class="card"><h2>Isi Website</h2><p>Belum dipasang di database.</p></section>`; }
 
   async function muat(rpc) {
     const coba = async fn => { try { return await rpc(fn, fn === "isi_draf" ? { p_situs: "koi" } : {}); } catch (e) { if (g.KoiMfa && g.KoiMfa.sesiHabis(e)) throw e; return null; } };
