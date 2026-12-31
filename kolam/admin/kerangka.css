@@ -24,7 +24,9 @@ html.admin{--tipis:color-mix(in srgb,var(--line) 24%,transparent)}
 .admin .pil-game a{min-height:44px;padding:0 4px;border:0;border-radius:11px;background:none;font-size:15px}
 @media (max-width:350px){.admin .pil-game a{font-size:14px;padding:0 2px}}
 .admin .pil-game a[aria-current]{background:#C9A24B;color:#1B1510}
+.admin .pil-game{overflow-x:auto;scrollbar-width:none}.admin .pil-game::-webkit-scrollbar{display:none}
 /* Menu bawah */
+.admin nav.tabs :is(a,button){overflow:visible;white-space:nowrap}
 .admin nav.tabs{border-top:1px solid var(--tipis);padding-top:4px}
 .admin nav.tabs :is(a,button){display:grid;place-items:center;align-content:center;gap:3px;min-height:54px;padding:2px 0;border:0;border-radius:12px;background:none;box-shadow:none;color:var(--muted);font:600 14px/1.1 var(--f-body);letter-spacing:0;text-transform:none;text-decoration:none;transform:none;touch-action:manipulation}
 .admin nav.tabs a::before{content:"";display:block;width:22px;height:22px;background:currentColor;-webkit-mask:no-repeat center/contain;mask:no-repeat center/contain}

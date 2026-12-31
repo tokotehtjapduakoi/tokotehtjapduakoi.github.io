@@ -56,11 +56,13 @@ const pilGame=()=>ownerMfa()&&window.MainAdmin&&window.IsiAdmin?`<nav class="pil
 // Bilah bawah pemilik dan admin: Beranda, Kolam (Nota, Voucher, Posting, Member, Pelanggan), Kasir, Keuangan, Menu (semua pintu).
 let kolamAkhir="";
 const pecahan=()=>tabs().filter(t=>t[0]!=="beranda");
-const bawah=()=>[["beranda","Beranda"],...(pecahan().length?[["kolam",pecahan().length>1?"Kolam":pecahan()[0][1]]]:[]),...(owner()?[["kasir","Kasir","../../kasir/?dari=admin"]]:[]),...(owner()||keuHak()?[["keuangan","Keuangan"]]:[]),["menu","Menu"]];
+// Admin tanpa modul Kolam hanya punya Nota: tabnya bernama dan bergambar Nota.
+const kunciKolam=()=>pecahan().length===1?pecahan()[0][0]:"kolam";
+const bawah=()=>[["beranda","Beranda"],...(pecahan().length?[[kunciKolam(),pecahan().length>1?"Kolam":pecahan()[0][1]]]:[]),...(owner()?[["kasir","Kasir","../../kasir/?dari=admin"]]:[]),...(owner()||keuHak()?[["keuangan","Keuangan"]]:[]),["menu","Menu"]];
 const pilKolam=()=>hub()&&pecahan().length>1&&pecahan().some(t=>t[0]===tab)?`<nav class="pil-game pil-kolam" style="--n:${pecahan().length}" aria-label="Bagian Kolam">${pecahan().map(([k,l])=>`<a href="#${k}" data-pil${k===tab?' aria-current="page"':""}>${l}</a>`).join("")}</nav>`:"";
 function nav(){const n=$("tabs");document.body.classList.toggle("di-catatan",tab==="catatan"&&catatanBoleh());if(!sum){n.hidden=true;return}n.hidden=false;
   const T=tabs();if(![...T,...tabLain()].some(t=>t[0]===tab))tab=T[0][0];
-  const B=hub()?bawah():T,aktif=!hub()?tab:pecahan().some(t=>t[0]===tab)?"kolam":B.some(t=>t[0]===tab)?tab:"menu";
+  const B=hub()?bawah():T,aktif=!hub()?tab:pecahan().some(t=>t[0]===tab)?kunciKolam():B.some(t=>t[0]===tab)?tab:"menu";
   if(aktif==="kolam")kolamAkhir=tab;n.style.setProperty("--n",B.length);n.dataset.n=B.length;
   n.innerHTML=B.map(([k,l,h])=>h?`<a data-k="${k}" href="${h}">${l}</a>`:`<button type="button" data-k="${k}" ${k===aktif?'aria-current="page"':""}>${l}</button>`).join("");
   n.querySelectorAll("button").forEach(b=>b.onclick=()=>pindah(b.dataset.k==="kolam"?kolamAkhir||pecahan()[0][0]:b.dataset.k))}
