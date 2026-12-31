@@ -3,6 +3,9 @@
 (function () {
   "use strict";
   var C = window.KOI_CONFIG;
+  // Sakelar "Toko buka" dari Admin: catatan terakhir di HP ini dulu, lalu assets/isi.js memeriksa yang terbaru dan memberi kabar "koi-segera".
+  C.segeraBawaan = C.segera === true;
+  try { var catatan = JSON.parse(localStorage.getItem("koi-isi")).toko.segera; if (typeof catatan === "boolean") C.segera = catatan; } catch (e) {}
   if (!C) return;
 
   function esc(s) {
@@ -115,7 +118,11 @@
   var ikonPeta = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></svg>';
   var daftar = document.getElementById("daftar-cabang");
   var cabang = Array.isArray(C.cabang) ? C.cabang : [];
-  if (daftar && cabang.length) {
+  function aturSegera() {
+    document.querySelectorAll('[data-teks="jamBuka"]').forEach(function (el) { el.textContent = C.segera ? "Segera buka" : "Buka " + C.jamBuka; });
+    if (jb) jb.hidden = !C.jamBuka && !C.segera;
+    var yuk = document.querySelector(".sapa__yuk"); if (yuk) yuk.textContent = C.segera ? "Sebentar lagi buka." : "Mampir dulu, yuk!";
+    if (!daftar || !cabang.length) return;
     daftar.innerHTML = cabang.map(function (c) {
       var segera = !!C.segera || String(c.status || "").toLowerCase() === "segera";
       var lokasi = [c.alamat, c.kota].filter(Boolean).join(", ");
@@ -128,6 +135,7 @@
         "</li>";
     }).join("");
   }
+  aturSegera(); document.addEventListener("koi-segera", aturSegera);
 
   /* ---------- Tahun di footer ---------- */
   var th = document.getElementById("tahun");

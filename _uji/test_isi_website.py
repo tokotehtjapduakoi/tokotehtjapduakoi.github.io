@@ -188,3 +188,19 @@ def test_pasang_ulang_dan_batal(db, bos):
     assert db.sql("select count(*) from pg_proc where proname like 'isi\\_%' and pronamespace = 'public'::regnamespace") == [("0",)]
     db.sql(setup)
     assert baca(db) == {"versi": 1, "isi": WA}
+
+
+def test_toko_buka(db, bos):
+    """isi/toko-buka.sql: satu sakelar baru, hak ubah tetap hanya pemilik dengan langkah kedua."""
+    with pytest.raises(SqlError, match="tidak dikenal"):
+        simpan(db, bos, {"toko": {"segera": False}})
+    for _ in range(2):
+        db._psql(db.nama, (AKAR / "isi" / "toko-buka.sql").read_text(encoding="utf-8"))
+    for siapa in ({"role": "anon"}, db.user("kasir2@x.id", peran="kasir"), aal2(db.user("admin2@x.id", peran="admin")), {**bos, "aal": "aal1"}):
+        with pytest.raises(SqlError):
+            simpan(db, siapa, {"toko": {"segera": False}}, 0)
+    for salah in ("false", 0, None):
+        with pytest.raises(SqlError):
+            simpan(db, bos, {"toko": {"segera": salah}})
+    terbit(db, bos, {"toko": {"segera": False}})
+    assert baca(db)["isi"] == {"toko": {"segera": False}}

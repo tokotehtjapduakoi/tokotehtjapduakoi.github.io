@@ -33,7 +33,7 @@
     svg.insertBefore(g, tegel || null);
     svg.querySelectorAll(".lampu .lt").forEach(function (l, n) { l.style.setProperty("--i", n); });
     var cekJam = function () { var b = bukaSekarang(); hero.classList.toggle("toko-buka", b); hero.classList.toggle("toko-tutup", !b); };
-    cekJam(); setInterval(cekJam, 60e3);
+    cekJam(); setInterval(cekJam, 60e3); d.addEventListener("koi-segera", cekJam);
   }
 
   if (ringan()) return;

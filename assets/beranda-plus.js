@@ -58,7 +58,7 @@
         t = tunggu > 360 ? "Buka lagi pukul " + j[1] + "." + j[2] : "Buka " + (jamN ? jamN + " jam " : "") + (mnt ? mnt + " menit " : "") + "lagi"; jh.classList.remove("segera"); }
       if (jh.textContent !== t) jh.textContent = t;
     };
-    aturJamHidup(); setInterval(aturJamHidup, 30e3); d.addEventListener("koi-libur", aturJamHidup);
+    aturJamHidup(); setInterval(aturJamHidup, 30e3); d.addEventListener("koi-libur", aturJamHidup); d.addEventListener("koi-segera", aturJamHidup);
   }
 
   if (!html.classList.contains("kaya")) return;

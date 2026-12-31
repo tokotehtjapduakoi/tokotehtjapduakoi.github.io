@@ -14,9 +14,9 @@ def cek(ok, teks):
     if not ok: gagal.append(teks)
 with sync_playwright() as p:
     br = p.chromium.launch(channel="msedge") if sys.platform == "win32" else p.chromium.launch()
-    def buka(jam="2026-12-25T11:42:00Z", lebar=393, menu=MENU, **kw):  # 11.42 UTC = 19.42 WITA
+    def buka(jam="2026-12-25T11:42:00Z", lebar=393, menu=MENU, segera=False, **kw):  # 11.42 UTC = 19.42 WITA
         c = br.new_context(viewport={"width": lebar, "height": 852}, device_scale_factor=2, has_touch=True, is_mobile=lebar < 700, **kw)
-        c.route("**/*supabase.co/**", lambda r: r.fulfill(status=200 if menu is not None or "order_menu" not in r.request.url else 500, content_type="application/json", body=json.dumps(menu) if "order_menu" in r.request.url else "[]", headers={"access-control-allow-origin": "*", "access-control-allow-headers": "*"}))
+        c.route("**/*supabase.co/**", lambda r: r.fulfill(status=200 if menu is not None or "order_menu" not in r.request.url else 500, content_type="application/json", body=json.dumps(menu) if "order_menu" in r.request.url else json.dumps({"isi": {"toko": {"segera": segera}}}) if "isi_baca" in r.request.url and segera is not None else "{}" if "isi_baca" in r.request.url else "[]", headers={"access-control-allow-origin": "*", "access-control-allow-headers": "*"}))
         pg = c.new_page(); pg.galat = []; pg.on("pageerror", lambda e: pg.galat.append(str(e))); pg.on("console", lambda m: pg.galat.append(m.text) if "Content Security" in m.text else None)
         pg.clock.set_fixed_time(jam); pg.goto(f"http://127.0.0.1:{srv.server_address[1]}/", wait_until="load"); pg.wait_for_selector("#papan-karavan .pk-toko", state="attached"); pg.wait_for_timeout(500)
         pg.evaluate("document.querySelector('#papan-karavan').scrollIntoView({block:'start',behavior:'instant'})"); pg.wait_for_timeout(1600); return pg
@@ -38,6 +38,12 @@ with sync_playwright() as p:
             cek(a.locator(".pk [aria-pressed=true]").count() == 2, "pilihan terbaca pembaca layar"); a.wait_for_timeout(700); foto(a, "matcha-L")
         a.context.close()
     a = buka("2026-12-25T03:00:00Z"); a.wait_for_timeout(1000); cek(teks(a, ".pk-status") == "Buka lagi jam 16.00" and a.evaluate("getComputedStyle(document.querySelector('.pk-siang')).opacity") == "1", "saat tutup: siang"); foto(a, "tutup"); a.context.close()
+    baca = lambda a: a.evaluate("['#jam-buka','.jam-hidup','.pk-status','.status','.sapa__yuk'].map(s => document.querySelector(s).textContent.trim())")
+    for sg in (True, None):   # diterbitkan pemilik, atau sakelarnya belum dipasang di database
+        a = buka(segera=sg); cek(baca(a) == ["Segera buka", "Tanggalnya kami kabari di Instagram", "Segera buka", "Segera", "Sebentar lagi buka."] and "16.00" not in a.inner_text("body") and not a.galat, f"segera={sg}: tidak ada jam di mana pun {baca(a)}")
+        cek(a.evaluate("getComputedStyle(document.querySelector('.pk-status i')).backgroundColor") == "rgb(201, 162, 75)", "segera: titik kuning, bukan hijau"); foto(a, f"segera-{sg}"); a.context.close()
+    a = buka(); cek(baca(a)[:1] + baca(a)[2:] == ["Buka 16.00\u201324.00", "Buka sampai 24.00", "Buka", "Mampir dulu, yuk!"] and "Sedang buka" in baca(a)[1] and a.evaluate("getComputedStyle(document.querySelector('.pk-status i')).backgroundColor") == "rgb(30, 154, 90)", f"pemilik menyalakan Toko buka: semua tulisan jam kembali {baca(a)}")
+    a.reload(); a.wait_for_timeout(300); cek(a.inner_text("#jam-buka").startswith("Buka 16"), "kunjungan berikutnya langsung benar"); a.context.close()
     a = buka(menu=None); cek(not a.is_visible(".pk-gelas") and not a.is_visible(".pk-struk") and a.is_visible(".pk-cap") and not a.galat, "menu gagal dimuat: tanpa harga tebakan"); a.context.close()
     a = buka(reduced_motion="reduce"); cek(a.evaluate("getComputedStyle(document.querySelector('.pk-ayun')).animationName") == "none", "kurangi gerakan: diam"); br.close()
 print("LULUS" if not gagal else f"{len(gagal)} GAGAL"); sys.exit(bool(gagal))
