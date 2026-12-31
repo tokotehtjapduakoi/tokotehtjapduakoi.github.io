@@ -16,6 +16,7 @@ with sync_playwright() as p:
         def jawab(r):
             u = r.request.url; x = None; st = 200
             if "/rpc/pos_pesan_online" in u: x = online; st = 500 if online == "gagal" else 200
+            elif "/rpc/isi_baca" in u: x = {"isi": {"toko": {"segera": False}}}  # toko sudah buka: ajakan pesan dan libur berlaku lagi
             elif masuk and "/rpc/kk_me" in u: x = ME
             elif masuk and "/rpc/kk_cap_saya" in u: x = CAP
             elif "/auth/v1/user" in u: x = U
