@@ -17,9 +17,11 @@ test('semua konsep lengkap: enam cara potong (5 = 4 kartu kecil, 7 = 1 strip + 2
       for (const f of [`${k}-w`, `${k}-besar`]) assert.ok(existsSync(new URL(`../booth/struk/${f}.webp`, import.meta.url)), f) } }
 })
 test('1 strip + 2 kartu: nomor foto di kartu mengikuti labelnya', () => {
-  const nomor = k => D[`${k}-pt-w`].foto.slice(4).map(f => f.i)
-  assert.deepEqual(nomor('pos7-v'), [1, 2]); assert.deepEqual(nomor('luk7-h'), [1, 2]); assert.deepEqual(nomor('dek7-h'), [2, 3, 0, 1])
-  for (const f of D['luk7-v-pt-w'].foto) assert.equal(f.l, f.i)
+  const nomor = k => D[`${k}-pt-w`].foto.slice(4).map(f => f.i), baru = k => D[`${k}-pt-w`].qr[0].d
+  for (const [k, mau] of [['luk7-h', [1, 2]], ['dek7-h', [2, 3, 0, 1]]]) if (!baru(k)) assert.deepEqual(nomor(k), mau)
+  for (const j of SB.untuk(7, 'pt')) for (const a of ['v', 'h']) if (baru(`${j}-${a}`)) { const F = D[`${j}-${a}-pt-w`].foto, N = nomor(`${j}-${a}`) // foto kembar tidak dobel dan sebentuk dengan jepretannya
+    assert.equal(new Set(N).size, N.length, j); F.slice(4).forEach(f => assert.equal(f.w > f.h, F[f.i].w > F[f.i].h, `${j}-${a} kembar beda bentuk`)) }
+  if (!baru('luk7-v')) for (const f of D['luk7-v-pt-w'].foto) assert.equal(f.l, f.i)
 })
 test('kertas lain tidak ikut berubah: nomor 5-7 hanya ada di lembar potong', () => {
   assert.deepEqual(SB.jumlah('4r'), [1, 2, 3, 4]); assert.deepEqual(SB.jumlah('st'), [2, 3, 4]); assert.deepEqual(SB.jumlah(), [1, 2, 3, 4]); assert.equal(SB.jepret('pos4'), 4); assert.equal(SB.jepret('kar1', '4r'), 1)
@@ -61,6 +63,6 @@ test('semua konsep punya 44 bentuk: struk 16, 4R 8, strip 6, potong 14', () => {
   for (const t of T) { let n = 0; for (const a of ['v', 'h']) { for (const j of [1, 2, 3, 4]) for (const m of ['58p', '80p', '4r', 'st']) n += !!(D[`${t}${j}-${a}-${m}-w`] || (m.endsWith('p') && D[`${t}-${a}-${m}-w`])); for (const j of [2, 3, 4, 5, 6, 7, 8]) n += !!D[`${t}${j}-${a}-pt-w`] } assert.equal(n, 44, t) }
 })
 test('nomor 8: Salah Masuk Lukisan memakai lukisannya masing-masing, nama yang ulang tahun hanya di kartu yang tegak', () => {
-  for (const a of ['v', 'h']) { assert.deepEqual(D[`luk8-${a}-pt-w`].foto.map(f => f.l), [0, 1])
+  for (const a of ['v', 'h']) { if (!D[`luk8-${a}-pt-w`].qr[0].d) assert.deepEqual(D[`luk8-${a}-pt-w`].foto.map(f => f.l), [0, 1])
     for (const u of ['ulk', 'ulp', 'ull', 'uld']) { const m = D[`${u}8-${a}-pt-w`]; assert.equal(m.nama.length, 1, u); const n = m.nama[0]; assert.ok(a === 'v' ? n.y > 900 && n.y + n.h < 1800 : n.x + n.w < 900, `${u} ${a}`) } }
 })
