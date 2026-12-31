@@ -3,7 +3,7 @@
    dan tidak ada Client Secret. Supabase memeriksa tanda tangan, tujuan (Client ID), dan nonce. */
 (function (g) {
   "use strict";
-  var KUNCI = "kolam.google", KEMBALI = "kolam.kembali", UMUR = 10 * 60 * 1000;
+  var KUNCI = "kolam.google", KEMBALI = "kolam.kembali", UMUR = 10 * 60 * 1000, TITIP = 2 * 60 * 1000;
   var RUTE = /^\/(kolam\/[a-z0-9-]+|booth\/bayar)\/(\?[A-Za-z0-9_=&.-]*)?$/;
   // Hanya halaman kita sendiri yang memang butuh masuk. Alamat luar, //situs, dan bentuk aneh ditolak.
   function jalurAman(p) { return typeof p === "string" && p.length < 300 && RUTE.test(p) ? p : ""; }
@@ -33,16 +33,27 @@
   // Jawaban Google di #hash: dibaca sekali, langsung dibersihkan dari alamat. state wajib cocok dengan yang dibuat tab ini.
   function ambil() {
     var h = new URLSearchParams(location.hash.slice(1));
-    if (!h.has("state") || !(h.has("id_token") || h.has("error"))) return null;
     var s = null;
     try { s = JSON.parse(sessionStorage.getItem(KUNCI) || "null"); } catch (e) { s = null; }
+    if (s && s.titip && s.balik === sini()) { // tiba di halaman asal: bukti dititipkan di tab ini, bukan di alamat; sekali pakai
+      try { sessionStorage.removeItem(KUNCI); } catch (e) {}
+      return hasil(s, Date.now() - s.titip.t < TITIP ? s.titip : {});
+    }
+    if (!h.has("state") || !(h.has("id_token") || h.has("error"))) return null;
     var cocok = !!s && s.state === h.get("state") && Date.now() - s.t < UMUR;
-    if (cocok && s.balik !== sini() && BALIK.indexOf(s.balik) >= 0) { location.replace(s.balik + (s.cari || "") + location.hash); return null; }
+    if (cocok && s.balik !== sini() && BALIK.indexOf(s.balik) >= 0) {
+      s.titip = { token: h.get("id_token"), error: h.get("error"), t: Date.now() };
+      history.replaceState(null, "", location.pathname);
+      sessionStorage.setItem(KUNCI, JSON.stringify(s)); location.replace(s.balik + (s.cari || "")); return null;
+    }
     try { sessionStorage.removeItem(KUNCI); } catch (e) {}
     history.replaceState(null, "", location.pathname + (cocok ? s.cari || "" : ""));
     if (!cocok) return { galat: "Masuk dengan Google belum berhasil. Coba lagi, atau pakai kode email." };
-    if (h.has("error")) return { mode: s.mode, bawa: s.bawa || null, galat: h.get("error") === "access_denied" ? "Masuk dengan Google dibatalkan. Coba lagi, atau pakai kode email." : "Google sedang tidak bisa dipakai. Pakai kode email dulu, ya." };
-    return { mode: s.mode, bawa: s.bawa || null, token: h.get("id_token"), nonce: s.nonce };
+    return hasil(s, { token: h.get("id_token"), error: h.get("error") });
+  }
+  function hasil(s, j) {
+    if (j.error || !j.token) return { mode: s.mode, bawa: s.bawa || null, galat: j.error === "access_denied" ? "Masuk dengan Google dibatalkan. Coba lagi, atau pakai kode email." : "Google sedang tidak bisa dipakai. Pakai kode email dulu, ya." };
+    return { mode: s.mode, bawa: s.bawa || null, token: j.token, nonce: s.nonce };
   }
   // Halaman asal (game, booth): disimpan di tab ini sampai member berhasil masuk, dipakai sekali.
   function catatAsal() {
@@ -58,17 +69,16 @@
   function tombol(id, teks) { return '<button type="button" class="btn-google" id="' + id + '">' + LOGO + "<span>" + teks + "</span></button>"; }
   /* Dipakai Kasir, iPad booth, meja cetak, dan Booth pemilik. Google hanya membuktikan siapa orangnya; hak karyawan, kode undangan,
      izin HP, dan persetujuan pemilik tetap diputuskan database. */
-  function blok(clientId, teks) {
+  function blok(clientId, teks, catatan) {
     if (!clientId) return "";
     if (dalamAplikasi(navigator.userAgent) && !navigator.standalone) return '<p class="small muted">Untuk masuk dengan Google, buka menu \u22ef lalu pilih <b>Buka di browser</b>.</p>';
-    return tombol("google", teks || "Lanjutkan dengan Google") + '<p class="atau" aria-hidden="true"><span>atau</span></p>';
+    return (catatan ? '<p class="google-catatan">' + catatan + "</p>" : "") + tombol("google", teks || "Lanjutkan dengan Google") + '<p class="atau" aria-hidden="true"><span>atau</span></p>';
   }
   // Alat dipakai bersama: akun Google yang tertinggal di browser bisa dipakai orang berikutnya.
   function lepas() { var a = false; try { a = localStorage.getItem(DIPAKAI) === "1"; } catch (e) {} return a ? '<a class="lepas-google" id="lepas-google" href="https://accounts.google.com/Logout" target="_blank" rel="noopener">HP atau iPad bersama? Keluarkan akun Google</a>' : ""; }
   // isian(): data yang dibawa, atau null bila belum lengkap. gagal(pesan): tampilkan di layar itu.
   function ikat(clientId, isian, gagal) {
-    var b = document.getElementById("google"), l = document.getElementById("lepas-google");
-    if (l) l.onclick = function () { try { localStorage.removeItem(DIPAKAI); } catch (e) {} };
+    var b = document.getElementById("google");
     if (b) b.onclick = function () {
       var x = isian ? isian() : {}; if (!x) return;
       b.disabled = true; b.lastChild.textContent = "Membuka Google...";
@@ -85,6 +95,26 @@
       return r.data.user;
     });
   }
-  g.MasukGoogle = { blok: blok, lepas: lepas, ikat: ikat, masukkan: masukkan, jalurAman: jalurAman, dalamAplikasi: dalamAplikasi, mulai: mulai, tombol: tombol, asal: asal, hasil: null };
+  // iPad booth dan meja cetak dipakai bersama: akun pemilik dan akun bukan karyawan langsung dikeluarkan lagi. Gagal memeriksa = keluar juga.
+  function masukkanBersama(sb) {
+    return masukkan(sb).then(function (u) {
+      return sb.rpc("booth_me").then(function (r) {
+        if (r.error) throw r.error;
+        if (r.data === "pemilik") throw new Error("Akun pemilik tidak dipakai di alat bersama. Pakai HP sendiri, lalu keluarkan akun Google dari alat ini.");
+        if (!r.data) throw new Error("Akun ini bukan akun kru. Minta pemilik menambahkannya di Kasir → Atur → Karyawan.");
+        return u;
+      }).catch(function (e) { return sb.auth.signOut({ scope: "local" }).catch(function () {}).then(function () { throw e; }); });
+    });
+  }
+  // Email yang sudah pernah didaftarkan dengan sandi (mungkin oleh orang lain): sandi lamanya diganti acak dan sesi lain ditutup.
+  function amankan(sb, u) {
+    return (u.identities ? Promise.resolve(u.identities) : sb.auth.getUser().then(function (r) { if (r.error) throw r.error; return r.data.user.identities || []; })).then(function (id) {
+      var e = String(u.email || "").toLowerCase();
+      if (!id.some(function (i) { return i.provider === "email" && String((i.identity_data || {}).email || "").toLowerCase() === e; })) return;
+      return sb.auth.updateUser({ password: acak() }).then(function (r) { if (r.error) throw r.error; return sb.auth.signOut({ scope: "others" }); }).then(function (r) { if (r && r.error) throw r.error; });
+    });
+  }
+  if (g.document && document.addEventListener) document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("#lepas-google")) try { localStorage.removeItem(DIPAKAI); } catch (x) {} });
+  g.MasukGoogle = { masukkanBersama: masukkanBersama, amankan: amankan, blok: blok, lepas: lepas, ikat: ikat, masukkan: masukkan, jalurAman: jalurAman, dalamAplikasi: dalamAplikasi, mulai: mulai, tombol: tombol, asal: asal, hasil: null };
   if (g.location) { g.MasukGoogle.hasil = ambil(); catatAsal(); }
 })(typeof window === "undefined" ? globalThis : window);

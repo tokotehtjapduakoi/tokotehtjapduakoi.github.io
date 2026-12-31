@@ -817,3 +817,4 @@ details.tanya{min-width:0}details.tanya:not(.grup)>summary{min-height:44px;gap:1
 .btn-google:active{background:#f2f2f2}.btn-google:focus-visible{outline:3px solid #C9A24B;outline-offset:2px}.btn-google:disabled{opacity:.65;cursor:default}.btn-google svg{flex:none}
 p.atau{display:flex;align-items:center;gap:12px;margin:0;font-size:15px;opacity:.8}p.atau::before,p.atau::after{content:"";flex:1;height:1px;background:currentColor;opacity:.3}
 .lepas-google{display:grid;place-items:center;min-height:48px;color:inherit;font:500 15px/1.3 Inter,system-ui,sans-serif;text-align:center;text-underline-offset:3px}
+.google-catatan{margin:0;font-size:15px;line-height:1.4}

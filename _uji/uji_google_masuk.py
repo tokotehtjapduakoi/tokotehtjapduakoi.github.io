@@ -19,8 +19,8 @@ gagal = 0
 def cek(b, t):
     global gagal; gagal += not b; print(("ok    " if b else "GAGAL ") + t, flush=True)
 TUNGGU = {"nyala": True, "status": "tunggu", "nama": "Sari", "diminta": "2027-01-06T07:58:00Z", "habis": None}
-def buka(br, alamat, l=390, tema="dark", google="ok", gabung="ok", staf=True):
-    c = br.new_context(viewport={"width": l, "height": 844}, device_scale_factor=2, color_scheme=tema, reduced_motion="reduce", service_workers="block"); g = c.new_page(); g.galat = []; g.log = []; g.minta = []; g.tukar = []; g.on("pageerror", lambda e: g.galat.append(str(e)))
+def buka(br, alamat, l=390, tema="dark", google="ok", gabung="ok", staf=True, peran="kasir", lama=False):
+    c = br.new_context(viewport={"width": l, "height": 844}, device_scale_factor=2, color_scheme=tema, reduced_motion="reduce", service_workers="block"); g = c.new_page(); g.galat = []; g.log = []; g.minta = []; g.tukar = []; g.jalan = []; g.on("framenavigated", lambda f: g.jalan.append(f.url)); g.on("pageerror", lambda e: g.galat.append(str(e)))
     h = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"}
     def ke_google(r):
         q = parse_qs(urlparse(r.request.url).query); g.minta.append(q); jawab = "error=access_denied" if google == "batal" else "id_token=BUKTI"
@@ -29,13 +29,13 @@ def buka(br, alamat, l=390, tema="dark", google="ok", gabung="ok", staf=True):
         x = r.request.url; tubuh = json.loads(r.request.post_data or "{}") if r.request.method == "POST" else {}
         if r.request.method == "OPTIONS": return r.fulfill(status=200, headers=h, body="")
         kirim = lambda o, s=200: r.fulfill(status=s, headers=h, content_type="application/json", body=json.dumps(o))
-        if "/auth/v1/token" in x: g.tukar.append(tubuh); return kirim(SESI)
-        if "/auth/v1/" in x: g.log.append(("logout" if "logout" in x else "auth", {})); return kirim(SESI["user"])
+        if "/auth/v1/token" in x: g.tukar.append(tubuh); return kirim({**SESI, "user": {**SESI["user"], "identities": [{"provider": "google", "identity_data": {"email": SESI["user"]["email"]}}] + ([{"provider": "email", "identity_data": {"email": SESI["user"]["email"]}}] if lama else [])}})
+        if "/auth/v1/" in x: g.log.append(("logout-lain" if "scope=others" in x else "logout" if "logout" in x else "sandi" if r.request.method == "PUT" else "auth", json.loads(r.request.post_data or "{}"))); return kirim(SESI["user"])
         if "/rpc/" not in x: return kirim([])
         n = x.split("/rpc/")[1].split("?")[0]; g.log.append((n, tubuh))
         if n == "pos_masuk": return kirim(TUNGGU) if staf else kirim({"code": "P0001", "message": "Khusus kasir"}, 400)
         if n == "pos_staff_join": return kirim(gabung)
-        if n == "booth_me": return kirim("pemilik")
+        if n == "booth_me": return kirim(("pemilik" if "/booth/pemilik/" in r.request.frame.url else peran) if staf else None)
         if n == "kk_sesi_catat": return kirim("ok")
         if n in ("booth_kiosk", "booth_antre_meja") and not staf: return kirim({"code": "P0001", "message": "Khusus staf"}, 400)
         return kirim(None)
@@ -59,7 +59,7 @@ with sync_playwright() as p:
             c.close()
     for a, rpc, catat in (("/kasir/", "pos_masuk", False), ("/booth/", "pos_masuk", False), ("/booth/meja/", "booth_antre_meja", False), ("/booth/pemilik/", "kk_sesi_catat", True), ("/kasir/?dari=admin", "kk_sesi_catat", True)):
         c, g = buka(br, a); g.locator("#google").click(); ok = tiba(g, urlparse(a).path, rpc); q, t = g.minta[0], g.tukar
-        cek(ok and q["redirect_uri"] == [U + "/kolam/"] and q["response_type"] == ["id_token"] and len(t) == 1 and t[0]["id_token"] == "BUKTI" and t[0]["nonce"] and ("kk_sesi_catat" in nama(g)) == catat and (not urlparse(a).query or "dari=admin" in g.url), f"{a}: masuk lewat Google sampai kembali ke halamannya, sesi pemilik {'dicatat' if catat else 'tidak dicatat'} {g.url[-40:]} {nama(g)[:6]}"); cek(not g.galat, f"{a}: tanpa galat {g.galat[:1]}")
+        cek(ok and q["redirect_uri"] == [U + "/kolam/"] and q["response_type"] == ["id_token"] and len(t) == 1 and t[0]["id_token"] == "BUKTI" and t[0]["nonce"] and ("kk_sesi_catat" in nama(g)) == catat and (not urlparse(a).query or "dari=admin" in g.url), f"{a}: masuk lewat Google sampai kembali ke halamannya, sesi pemilik {'dicatat' if catat else 'tidak dicatat'} {g.url[-40:]} {nama(g)[:6]}"); bocor = [x[:60] for x in g.jalan if x.startswith(U) and "id_token" in x and "/kolam/" not in x]; sisa = g.evaluate("[localStorage.getItem('kolamkoi-auth'),sessionStorage.getItem('kolam.google')].filter(Boolean)"); cek(not bocor and not sisa and any(x.startswith(U + "/kolam/") for x in g.jalan), f"{a}: bukti Google tidak ada di alamat halaman tujuan, tidak ada sesi member tertinggal {bocor} {sisa}"); cek(not g.galat, f"{a}: tanpa galat {g.galat[:1]}")
         if a == "/kasir/":
             cek("Tunggu pemilik menyetujui" in g.locator("#app").inner_text(), "Kasir: tetap menunggu persetujuan pemilik"); foto(g, "kasir-tunggu"); g.locator("#out").click(); g.locator("#lepas-google").wait_for(); cek(g.locator("#lepas-google").get_attribute("href") == "https://accounts.google.com/Logout" and lebih(g) <= 0, "Kasir: sesudah keluar ada tautan mengeluarkan akun Google"); foto(g, "kasir-lepas")
         c.close()
@@ -67,6 +67,13 @@ with sync_playwright() as p:
         c, g = buka(br, a, google="batal"); g.locator("#google").click(); g.locator(".err").first.wait_for(timeout=15000); cek(urlparse(g.url).path == a and not g.tukar and "Google" in g.locator(".err").first.inner_text(), f"{a}: batal di Google, kembali dengan pesan"); c.close()
     c, g = buka(br, "/kasir/", staf=False); g.locator("#google").click(); g.locator(".err").first.wait_for(timeout=15000); cek("bukan akun karyawan" in g.locator(".err").first.inner_text() and "logout" in nama(g) and "pos_me" not in nama(g), "Kasir: akun Google yang bukan karyawan ditolak dan dikeluarkan"); c.close()
     c, g = buka(br, "/booth/", staf=False); g.locator("#google").click(); g.locator(".err").first.wait_for(timeout=15000); cek("bukan akun kru" in g.locator(".err").first.inner_text() and "logout" in nama(g), "iPad booth: akun Google yang bukan karyawan ditolak dan dikeluarkan"); c.close()
+    for a in ("/booth/", "/booth/meja/"):
+        c, g = buka(br, a, peran="pemilik"); cek("jangan akun pemilik" in g.locator(".google-catatan").inner_text(), f"{a}: peringatan alat bersama tampil"); g.locator("#google").click(); g.locator(".err").first.wait_for(timeout=15000); g.wait_for_timeout(400)
+        cek("Akun pemilik tidak dipakai" in g.locator(".err").first.inner_text() and "logout" in nama(g) and "pos_masuk" not in nama(g) and g.locator("#lepas-google").count() == 1 and not g.evaluate("localStorage.getItem('booth.auth')||localStorage.getItem('kasir-auth')"), f"{a}: akun pemilik dikeluarkan, sesinya tidak tertinggal {nama(g)}"); foto(g, "pemilik-ditolak" + a.replace("/", "-")); c.close()
+    c, g = buka(br, "/booth/meja/", staf=False); g.locator("#google").click(); g.locator(".err").first.wait_for(timeout=15000); cek("bukan akun kru" in g.locator(".err").first.inner_text() and "logout" in nama(g), "meja cetak: akun Google yang bukan karyawan dikeluarkan"); c.close()
+    for lama, staf in ((True, False), (False, False), (True, True)):
+        c, g = buka(br, "/kasir/", staf=staf, lama=lama); g.locator("#md-baru").click(); g.locator("#kn").fill("Sari"); g.locator("#kh").fill("0812 3456 7890"); g.locator("#kd").fill("12345678"); g.locator("#google").click(); tiba(g, "/kasir/", "pos_staff_join"); n = nama(g); ganti = "sandi" in n
+        cek(ganti == (lama and not staf) and (not ganti or n.index("sandi") < n.index("logout-lain") < n.index("pos_staff_join") and len([x for q, x in g.log if q == "sandi"][0]["password"]) >= 32), f"karyawan baru, email pernah didaftarkan={lama}, sudah karyawan={staf}: sandi lama {'dimatikan sebelum kode dipakai' if lama and not staf else 'dibiarkan'} {n[:6]}"); c.close()
     for hasil in ("ok", "salah"):
         c, g = buka(br, "/kasir/", gabung=hasil); g.locator("#md-baru").click(); g.locator("#google").click(); g.wait_for_timeout(300); cek(not g.minta, f"karyawan baru {hasil}: isian kosong belum dikirim ke Google")
         g.locator("#kn").fill("Sari"); g.locator("#kh").fill("0812 3456 7890"); g.locator("#kd").fill("12345678"); g.locator("#google").click(); ok = tiba(g, "/kasir/", "pos_staff_join"); j = [x for n, x in g.log if n == "pos_staff_join"]

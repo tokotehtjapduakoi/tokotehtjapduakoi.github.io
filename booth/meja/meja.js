@@ -38,7 +38,7 @@ const gambar=n=>`<img class="meja-gambar" src="../aset/kru-meja-${n}.svg" alt=""
 const langkahKertas=()=>`<h2>Kertas habis?</h2><ol class="ganti-kertas">${["Jeda","Ganti kertas","Lanjut cetak"].map((x,i)=>`<li><img src="../aset/kru-kertas-${i+1}.svg" alt="" width="160" height="120">${x}</li>`).join("")}</ol>`;
 const V={
   muat:()=>`<p class="muted">Membuka Meja cetak…</p>`,
-  masuk:()=>`<div class="head"><h1>Meja cetak</h1></div><section class="card">${gambar("siap")}<div><h2>Masuk</h2><p class="muted">Cetakan semua iPad keluar di sini. Pakai akun kasir kamu.</p></div><form id="fm">${MG?MG.blok(CFG.googleClientId):""}<label>Email<input id="em" type="email" autocomplete="username" required></label>
+  masuk:()=>`<div class="head"><h1>Meja cetak</h1></div><section class="card">${gambar("siap")}<div><h2>Masuk</h2><p class="muted">Cetakan semua iPad keluar di sini. Pakai akun kasir kamu.</p></div><form id="fm">${MG?MG.blok(CFG.googleClientId,"","Alat ini dipakai bersama. Pakai akun karyawan, jangan akun pemilik."):""}<label>Email<input id="em" type="email" autocomplete="username" required></label>
     <label>Kata sandi<input id="pw" type="password" autocomplete="current-password" required></label>${S.galat?`<p class="err" role="alert">${esc(S.galat)}</p>`:""}<button class="btn" id="fb">Masuk</button></form>${MG?MG.lepas():""}</section>`,
   pilih:()=>`<div class="head"><h1>Meja cetak</h1></div><section class="card"><h2>Printer ini di cabang mana?</h2><div class="aksi">${S.pilih.map(c=>`<button type="button" class="btn ghost" data-cabang="${c.id}">${esc(c.nama)}</button>`).join("")}</div></section>`,
   meja(){const d=S.data,[ket,no,kls]=kini(),cek=daftar(["cek"]),tunggu=daftar(["menunggu"]).filter(x=>!S.kini||x.id!==S.kini.id),sudah=daftar(["selesai","batal"]),sb=siap();
@@ -61,7 +61,7 @@ const V={
       <p class="small muted">Ada printer kedua? Buka halaman ini di alat lain, lalu pilih nomor lain. Antreannya terbagi sendiri.</p>
       <fieldset class="kertas"><legend>Kertas di printer ini</legend>${[80,58,102].map(m=>`<button type="button" class="btn sm${S.mm===m?"":" ghost"}" data-mm="${m}" aria-pressed="${S.mm===m}"${S.kini?" disabled":""}>${KERTAS[m].replace(" mm","\u00a0mm")}</button>`).join("")}</fieldset>
       ${foto4()?`<label>Lama satu foto keluar (detik)<input id="detik" type="number" inputmode="numeric" min="10" max="180" value="${S.detik}"></label><p class="small muted">Ukur dari cetak uji. Foto berikutnya baru diambil sesudah waktu ini, supaya printer lain kebagian.</p>`:""}
-      ${d?`<p class="small muted">Cabang: ${esc(d.cabang_nama)}${S.cabang?` <button type="button" class="btn sm ghost" id="ganti-cabang">Ganti</button>`:""}</p>`:""}</section>`}
+      ${d?`<p class="small muted">Cabang: ${esc(d.cabang_nama)}${S.cabang?` <button type="button" class="btn sm ghost" id="ganti-cabang">Ganti</button>`:""}</p>`:""}${MG?MG.lepas():""}</section>`}
 };
 let lama="";
 function render(paksa){const h=V[S.layar]();if(h===lama&&!paksa)return;lama=h; // tombol tidak hilang dari bawah jari saat tidak ada yang berubah
@@ -130,9 +130,9 @@ async function segar(){try{const d=await rpc("booth_antre_meja",{p_alat:ALAT,p_c
 
 let kunci=null;const jagaLayar=async()=>{try{if(navigator.wakeLock&&document.visibilityState==="visible"&&!kunci){kunci=await navigator.wakeLock.request("screen");kunci.addEventListener("release",()=>{kunci=null})}}catch(e){}};
 document.addEventListener("visibilitychange",()=>{jagaLayar();if(document.visibilityState==="visible")denyut()});document.addEventListener("click",jagaLayar);
-(async()=>{S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kasir-auth"}});
+(async()=>{S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kasir-auth",detectSessionInUrl:false}});
   const {data}=await S.sb.auth.getSession();S.layar=data&&data.session?"meja":"masuk";
-  if(MG&&MG.hasil)try{await MG.masukkan(S.sb);S.layar="meja"}catch(e){S.galat=pesan(e)}
+  if(MG&&MG.hasil)try{await MG.masukkanBersama(S.sb);S.layar="meja"}catch(e){S.galat=pesan(e);S.layar=(await S.sb.auth.getSession()).data.session?"meja":"masuk"}
   S.sb.auth.onAuthStateChange((e,s)=>{if(!s&&S.layar!=="masuk"){S.layar="masuk";render(true)}});
   render(true);jagaLayar();denyut();setInterval(denyut,4000)})();
 if(uji())window.MEJA=S;

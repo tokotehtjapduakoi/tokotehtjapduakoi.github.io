@@ -85,11 +85,13 @@ test("layar karyawan: Google kembali ke /kolam/, lalu diteruskan ke halaman asal
     assert.ok(!pergi[0].includes("12345678"), "kode undangan tidak ikut ke Google");
     const hash = "#state=" + JSON.parse(simpan["kolam.google"]).state + "&id_token=T", asal = dari.replace("index.html", "");
     const lewat = muat(D + hash, simpan);
-    assert.deepEqual(lewat.pergi, [asal + "?dari=admin" + hash]);
+    assert.deepEqual(lewat.pergi, [asal + "?dari=admin"], "bukti tidak ikut di alamat");
     assert.equal(lewat.M.hasil, null, "Kolam tidak memakai bukti milik karyawan");
     const tiba = muat(A + lewat.pergi[0], simpan);
     assert.equal(tiba.M.hasil.token, "T"); assert.equal(tiba.M.hasil.bawa.kode, "12345678");
     assert.equal(tiba.L.search + tiba.L.hash, "?dari=admin"); assert.equal(tiba.simpan["kolam.google"], undefined);
+    const basi = { "kolam.google": JSON.stringify({ state: "s", nonce: "n", mode: "masuk", balik: asal, t: Date.now(), titip: { token: "T", t: Date.now() - 3 * 60e3 } }) };
+    const telat = muat(A + asal, basi); assert.ok(telat.M.hasil.galat && !telat.M.hasil.token); assert.equal(telat.simpan["kolam.google"], undefined);
   }
 });
 

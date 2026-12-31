@@ -161,7 +161,7 @@ function vMasuk(){return `<div class="head masuk-atas"><img class="masuk-karavan
   ${perluMasuk&&!modeBaru?kabar("lampion","Kamu perlu masuk lagi.","Nota yang belum terkirim tetap aman di HP ini."):""}
   ${modeBaru?`${tanya(`Minta kode 8 angka ke pemilik.`,`Pakai emailmu sendiri dan buat kata sandi baru. Jangan dibagi ke siapa pun.`)}`:""}
   <form id="af">${modeBaru?`<label for="kn">Nama kamu<input id="kn" maxlength="60" autocomplete="name" required value="${esc(isiBaru.nama||"")}"></label><label for="kh">Nomor HP kamu<input id="kh" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0812 3456 7890" required value="${esc(isiBaru.hp||"")}"></label><label for="kd">Kode undangan<input id="kd" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="8 angka" required value="${esc(isiBaru.kode||"")}"></label>`:""}
-  ${MG?MG.blok(CFG.googleClientId,modeBaru?"Daftar dengan Google":""):""}<label for="em">Email<input id="em" type="email" autocomplete="username" required value="${esc(emailTerakhir)}"></label>
+  ${MG?MG.blok(CFG.googleClientId,modeBaru?"Daftar dengan Google":"",modeBaru?"":"HP atau iPad bersama? Jangan pakai akun pemilik."):""}<label for="em">Email<input id="em" type="email" autocomplete="username" required value="${esc(emailTerakhir)}"></label>
   <label for="pw">Kata sandi${modeBaru?" (minimal 10 huruf)":""}<input id="pw" type="password" autocomplete="${modeBaru?"new-password":"current-password"}" required${modeBaru?' minlength="10"':""}></label>
   ${sudahDiminta()?"":`<label for="nm">Nama HP ini (opsional)<input id="nm" maxlength="40" autocomplete="off" placeholder="mis. HP kasir depan"></label>`}
   ${galat?`<p class="err" role="alert">${esc(galat)}</p>`:""}
@@ -185,6 +185,7 @@ async function gabung(kode,nama,hp){let h;try{h=await rpc("pos_staff_join",{p_co
 // Kembali dari Google. Di Kasir biasa sesi ini TIDAK dicatat sebagai sesi pemilik (alat dipakai bersama), jadi pemilik tetap diminta kode.
 async function dariGoogle(){const b=MG.hasil.bawa||{};let masuk=false;if(b.baru){modeBaru=true;isiBaru=b}
   try{S.user=await MG.masukkan(S.sb);masuk=true;if(DARI_ADMIN)await rpc("kk_sesi_catat").catch(()=>{});
+    if(b.baru&&!await rpc("booth_me"))await MG.amankan(S.sb,S.user); // yang sudah karyawan: sandinya miliknya sendiri, tetap
     if(b.baru)await gabung(b.kode,b.nama,b.hp);
     baruMasuk=true;try{await mulai(b.alat||"")}finally{baruMasuk=false}}
   catch(e){if(masuk||!S.user){await S.sb.auth.signOut({scope:"local"}).catch(()=>{});S.user=null;galat=errMsg(e);render()}
@@ -232,7 +233,7 @@ function vIzin(){const r=IZ.r,[g,judul,teks]=LAYAR_IZIN[r.status]||LAYAR_IZIN.tu
   ${n?`<p class="warn" role="status">${n} nota masih dikirim. Jangan hapus aplikasi ini.</p>`:""}${IZ.galat?`<p class="err" role="alert">${esc(IZ.galat)}</p>`:""}
   ${wa?`<a class="btn${tunggu?"":" ghost"}" id="izin-wa" target="_blank" rel="noopener" href="${esc(wa)}">Ingatkan lewat WhatsApp</a>`:""}
   ${tunggu||r.status==="blokir"?`<button type="button" class="btn ghost" id="izin-cek"${IZ.sibuk?" disabled":""}>Cek lagi</button>`:`<button type="button" class="btn${r.status==="habis"?"":" ghost"}" id="izin-lagi"${IZ.sibuk?" disabled":""}>Minta izin lagi</button>`}
-  <p class="small muted">Kode HP <span class="kode">${esc(kode)}</span></p></section>`}
+  <p class="small muted">Kode HP <span class="kode">${esc(kode)}</span></p>${MG?MG.lepas():""}</section>`}
 function bindIzin(){const kerja=async lagi=>{if(IZ.sibuk)return;IZ.sibuk=true;IZ.galat="";render();
     try{if(await mintaIzin(lagi))await mulai("");else{layarIzin();if(!lagi&&IZ.r.status==="tunggu")toast("Belum disetujui. Tunggu sebentar.","info")}}catch(e){IZ.galat=errMsg(e)}finally{IZ.sibuk=false;render()}};
   const c=$("izin-cek"),l=$("izin-lagi");if(c)c.onclick=()=>kerja(false);if(l)l.onclick=()=>kerja(true)}
@@ -2116,7 +2117,7 @@ async function boot(){if("serviceWorker" in navigator){pasangPembaruan();navigat
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}
   // Dari Admin Kolam Koi: login Admin dipakai (satu login + satu kode 2 langkah untuk pemilik/admin). Kasir karyawan tetap "kasir-auth".
-  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:DARI_ADMIN?"kolamkoi-admin-auth":"kasir-auth"}});
+  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:DARI_ADMIN?"kolamkoi-admin-auth":"kasir-auth",detectSessionInUrl:false}});
   if(DARI_ADMIN&&window.KoiBilah)KoiBilah.pasang("kasir");
   if(!daring()&&userTersimpan())S.user=userTersimpan();
   else{const {data,error}=await S.sb.auth.getSession();S.user=data.session&&data.session.user;
