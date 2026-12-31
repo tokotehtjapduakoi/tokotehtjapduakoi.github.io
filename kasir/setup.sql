@@ -8748,6 +8748,7 @@ begin
   delete from kk_sambung where token_hash = encode(extensions.digest(coalesce(p_tiket, ''), 'sha256'), 'hex')
      and dibuat > now() - interval '5 minutes' returning user_id into v_lama;
   if v_lama is null then raise exception 'Waktunya habis. Ulangi dari tab Akun'; end if;
+  if exists (select 1 from auth.identities where user_id = v_lama and provider = 'google') then raise exception 'Google sudah tersambung'; end if;
   select * into g from auth.users where id = auth.uid() for update;
   -- hanya akun kosong yang lahir dari Google: akun yang sudah punya isi, sandi, atau peran tidak pernah dilebur
   if g.id = v_lama or exists (select 1 from kk_members where user_id = g.id) or exists (select 1 from kk_staff where user_id = g.id)
