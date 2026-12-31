@@ -63,7 +63,7 @@ with sync_playwright() as p:
     c, g = buka(br, "pemilik", "/kolam/admin/#game", mfa=False); g.locator(".kepala").wait_for(timeout=15000); g.wait_for_timeout(500); cek(not {"kk_main_laporan", "game_tutup_baca", "mj_admin"} & set(g.log) and not g.locator(".pil-game").count(), "pemilik tanpa kode 2 langkah: belum melihat apa pun"); c.close()
     for l, tm in ((390, "dark"), (390, "light"), (320, "light")):
         c, g = buka(br, "pemilik", "/kasir/", l, tm); t = g.locator(".ke-admin"); t.wait_for(timeout=15000); foto(g, f"kasir-{l}-{tm}")
-        cek(t.evaluate("a=>a.pathname") == "/kolam/admin/" and t.bounding_box()["height"] >= 44 and lebih(g) <= 0 and "google" not in g.locator("body").inner_text().lower(), f"Kasir {l} {tm}: tautan pemilik ke Admin, tanpa tombol Google")
+        cek(t.evaluate("a=>a.pathname") == "/kolam/admin/" and t.bounding_box()["height"] >= 44 and lebih(g) <= 0 and g.locator("#google").count() == 1, f"Kasir {l} {tm}: tautan pemilik ke Admin, dan tombol Google")
         g.locator("#md-baru").click(); cek(not g.locator(".ke-admin").count() and not g.galat, f"Kasir {l} {tm}: tidak ada di Karyawan baru {g.galat[:1]}"); c.close()
     br.close()
 print("SEMUA LULUS" if not gagal else f"{gagal} GAGAL"); sys.exit(bool(gagal))

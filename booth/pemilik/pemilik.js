@@ -2,7 +2,7 @@
    Wajib pemilik + verifikasi 2 langkah (aal2); server memeriksa ulang di setiap fungsi booth_* (kk_owner_mfa). */
 (function(){
 "use strict";
-const CFG=window.BOOTH_CONFIG||{},I=window.BoothInti,R=window.BoothKomposisi;
+const MG=window.MasukGoogle||null,CFG=window.BOOTH_CONFIG||{},I=window.BoothInti,R=window.BoothKomposisi;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const angka=n=>Number(n||0).toLocaleString("id-ID");
@@ -49,7 +49,7 @@ const menu=()=>menuSaya().map(([j,b],i,a)=>`<nav class="card menu-pintu" aria-la
 const V={
   muat:()=>`${pemuat("Membuka Pemilik Booth")}`,
   masuk:()=>`${adegan(true)}
-    <section class="card"><h2>Masuk</h2><form id="af"><label>Email<input id="em" type="email" autocomplete="username" required></label>
+    <section class="card"><h2>Masuk</h2><form id="af">${MG?MG.blok(CFG.googleClientId):""}<label>Email<input id="em" type="email" autocomplete="username" required></label>
     <label>Kata sandi<input id="pw" type="password" autocomplete="current-password" required></label>
     ${S.galat?`<p class="err" role="alert">${esc(S.galat)}</p>`:""}<button class="btn" id="ab">Masuk</button></form></section>`,
   mfa:()=>{const m=S.mfa,pesan=m.pesan?`<p class="err" role="alert">${esc(m.pesan)}</p>`:"";
@@ -219,7 +219,7 @@ function pratinjauTema(){const pv=$("pv");if(!pv)return;const f=bacaForm();pv.in
 
 /* ---------- Pengikat ---------- */
 const B={
-  masuk(){$("af").onsubmit=async e=>{e.preventDefault();if(S.sibuk)return;S.sibuk=true;$("ab").disabled=true;S.galat="";
+  masuk(){if(MG)MG.ikat(CFG.googleClientId,null,m=>{S.galat=m;render()});$("af").onsubmit=async e=>{e.preventDefault();if(S.sibuk)return;S.sibuk=true;$("ab").disabled=true;S.galat="";
     try{const r=await S.sb.auth.signInWithPassword({email:$("em").value.trim(),password:$("pw").value});if(r.error)throw r.error;S.user=r.data.user;await siap()}
     catch(err){S.galat=/invalid login|credentials/i.test(err.message)?"Email atau kata sandi salah.":errMsg(err);render()}finally{S.sibuk=false;const b=$("ab");if(b)b.disabled=false}}},
   mfa(){keluarBtn();const k=$("mk");
@@ -350,9 +350,11 @@ async function siap(){
 }
 async function mulai(){
   const h=location.hash.slice(1);if(MENU.some(([,b])=>b.some(([k])=>k===h)))S.tab=h; // dari Admin > Semua sakelar; dibaca sebelum masuk supaya tidak hilang di layar login
-  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-admin-auth"},...(window.Gerak&&Gerak.fetchBatas?{global:{fetch:Gerak.fetchBatas(20000)}}:{})}); // login Admin Kolam Koi: satu login + satu kode 2 langkah
+  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-admin-auth",detectSessionInUrl:false},...(window.Gerak&&Gerak.fetchBatas?{global:{fetch:Gerak.fetchBatas(20000)}}:{})}); // login Admin Kolam Koi: satu login + satu kode 2 langkah
   logo=await R.muatGambar("../../assets/logo.png").catch(()=>null);
   const {data}=await S.sb.auth.getSession();
+  if(MG&&MG.hasil){ // sama dengan Admin Kolam Koi: server yang memutuskan apakah sesi Google ini sesi pemilik
+    try{S.user=await MG.masukkan(S.sb);await rpc("kk_sesi_catat").catch(()=>{});await siap()}catch(e){S.galat=errMsg(e);S.screen="masuk";render()}return}
   if(!data||!data.session){S.screen="masuk";return render()}
   S.user=data.session.user;
   try{await siap()}catch(e){S.galat=errMsg(e);S.screen="masuk";render()}

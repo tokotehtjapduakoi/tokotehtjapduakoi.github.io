@@ -2,7 +2,7 @@
    Aturan urutan, cetak dobel, cabang, dan siapa pemegang printer ada di server: booth/antrean-cetak.sql + antrean-printer.sql. */
 (function(){
 "use strict";
-const CFG=window.BOOTH_CONFIG||{},C=window.BoothCetak,$=id=>document.getElementById(id);
+const MG=window.MasukGoogle||null,CFG=window.BOOTH_CONFIG||{},C=window.BoothCetak,$=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const simpan=(k,v)=>{try{v==null?localStorage.removeItem("meja."+k):localStorage.setItem("meja."+k,v)}catch(e){}},ambil=k=>{try{return localStorage.getItem("meja."+k)}catch(e){return null}};
 const jam=s=>new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",hour:"2-digit",minute:"2-digit"}).format(new Date(s));
@@ -38,8 +38,8 @@ const gambar=n=>`<img class="meja-gambar" src="../aset/kru-meja-${n}.svg" alt=""
 const langkahKertas=()=>`<h2>Kertas habis?</h2><ol class="ganti-kertas">${["Jeda","Ganti kertas","Lanjut cetak"].map((x,i)=>`<li><img src="../aset/kru-kertas-${i+1}.svg" alt="" width="160" height="120">${x}</li>`).join("")}</ol>`;
 const V={
   muat:()=>`<p class="muted">Membuka Meja cetak…</p>`,
-  masuk:()=>`<div class="head"><h1>Meja cetak</h1></div><section class="card">${gambar("siap")}<div><h2>Masuk</h2><p class="muted">Cetakan semua iPad keluar di sini. Pakai akun kasir kamu.</p></div><form id="fm"><label>Email<input id="em" type="email" autocomplete="username" required></label>
-    <label>Kata sandi<input id="pw" type="password" autocomplete="current-password" required></label>${S.galat?`<p class="err" role="alert">${esc(S.galat)}</p>`:""}<button class="btn" id="fb">Masuk</button></form></section>`,
+  masuk:()=>`<div class="head"><h1>Meja cetak</h1></div><section class="card">${gambar("siap")}<div><h2>Masuk</h2><p class="muted">Cetakan semua iPad keluar di sini. Pakai akun kasir kamu.</p></div><form id="fm">${MG?MG.blok(CFG.googleClientId,"","Alat ini dipakai bersama. Pakai akun karyawan, jangan akun pemilik."):""}<label>Email<input id="em" type="email" autocomplete="username" required></label>
+    <label>Kata sandi<input id="pw" type="password" autocomplete="current-password" required></label>${S.galat?`<p class="err" role="alert">${esc(S.galat)}</p>`:""}<button class="btn" id="fb">Masuk</button></form>${MG?MG.lepas():""}</section>`,
   pilih:()=>`<div class="head"><h1>Meja cetak</h1></div><section class="card"><h2>Printer ini di cabang mana?</h2><div class="aksi">${S.pilih.map(c=>`<button type="button" class="btn ghost" data-cabang="${c.id}">${esc(c.nama)}</button>`).join("")}</div></section>`,
   meja(){const d=S.data,[ket,no,kls]=kini(),cek=daftar(["cek"]),tunggu=daftar(["menunggu"]).filter(x=>!S.kini||x.id!==S.kini.id),sudah=daftar(["selesai","batal"]),sb=siap();
     return `<div class="head"><h1>Meja cetak · printer ${S.no}</h1><span class="lencana ${sb?"hijau":"merah"}">${foto4()?sb?"Printer foto siap":"Printer foto belum siap":sb?"Printer tersambung":"Printer belum tersambung"}</span></div>
@@ -61,7 +61,7 @@ const V={
       <p class="small muted">Ada printer kedua? Buka halaman ini di alat lain, lalu pilih nomor lain. Antreannya terbagi sendiri.</p>
       <fieldset class="kertas"><legend>Kertas di printer ini</legend>${[80,58,102].map(m=>`<button type="button" class="btn sm${S.mm===m?"":" ghost"}" data-mm="${m}" aria-pressed="${S.mm===m}"${S.kini?" disabled":""}>${KERTAS[m].replace(" mm","\u00a0mm")}</button>`).join("")}</fieldset>
       ${foto4()?`<label>Lama satu foto keluar (detik)<input id="detik" type="number" inputmode="numeric" min="10" max="180" value="${S.detik}"></label><p class="small muted">Ukur dari cetak uji. Foto berikutnya baru diambil sesudah waktu ini, supaya printer lain kebagian.</p>`:""}
-      ${d?`<p class="small muted">Cabang: ${esc(d.cabang_nama)}${S.cabang?` <button type="button" class="btn sm ghost" id="ganti-cabang">Ganti</button>`:""}</p>`:""}</section>`}
+      ${d?`<p class="small muted">Cabang: ${esc(d.cabang_nama)}${S.cabang?` <button type="button" class="btn sm ghost" id="ganti-cabang">Ganti</button>`:""}</p>`:""}${MG?MG.lepas():""}</section>`}
 };
 let lama="";
 function render(paksa){const h=V[S.layar]();if(h===lama&&!paksa)return;lama=h; // tombol tidak hilang dari bawah jari saat tidak ada yang berubah
@@ -70,6 +70,7 @@ function render(paksa){const h=V[S.layar]();if(h===lama&&!paksa)return;lama=h; /
   if(S.kini&&$("fk")){const k=S.kini.kecil;$("fk").height=k.height;$("fk").getContext("2d").drawImage(k,0,0)}
   if(f&&$(f))$(f).focus();ikat()}
 function ikat(){const klik=(id,f)=>{if($(id))$(id).onclick=f},semua=(d,f)=>document.querySelectorAll(`[data-${d}]`).forEach(b=>b.onclick=()=>f(b.dataset[d],b));
+  if($("fm")&&MG)MG.ikat(CFG.googleClientId,null,m=>{S.galat=m;render(true)});
   if($("fm"))$("fm").onsubmit=async e=>{e.preventDefault();$("fb").disabled=true;S.galat="";try{const r=await S.sb.auth.signInWithPassword({email:$("em").value.trim(),password:$("pw").value});if(r.error)throw r.error;S.layar="meja"}
     catch(x){S.galat=/Invalid login/i.test(x.message)?"Email atau kata sandi salah.":pesan(x)}render(true);denyut()};
   klik("sambung",async()=>{const p=C.mulai();try{await p;S.galat="";toast("Printer tersambung.","ok")}catch(e){S.galat=pesan(e).replace("ke HP","ke alat ini").replace(/ Kalau tetap gagal.*/," Pastikan printernya tidak sedang dipakai alat lain.")}render(true);jalan()});
@@ -129,8 +130,9 @@ async function segar(){try{const d=await rpc("booth_antre_meja",{p_alat:ALAT,p_c
 
 let kunci=null;const jagaLayar=async()=>{try{if(navigator.wakeLock&&document.visibilityState==="visible"&&!kunci){kunci=await navigator.wakeLock.request("screen");kunci.addEventListener("release",()=>{kunci=null})}}catch(e){}};
 document.addEventListener("visibilitychange",()=>{jagaLayar();if(document.visibilityState==="visible")denyut()});document.addEventListener("click",jagaLayar);
-(async()=>{S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kasir-auth"}});
+(async()=>{S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kasir-auth",detectSessionInUrl:false}});
   const {data}=await S.sb.auth.getSession();S.layar=data&&data.session?"meja":"masuk";
+  if(MG&&MG.hasil)try{await MG.masukkanBersama(S.sb);S.layar="meja"}catch(e){S.galat=pesan(e);S.layar=(await S.sb.auth.getSession()).data.session?"meja":"masuk"}
   S.sb.auth.onAuthStateChange((e,s)=>{if(!s&&S.layar!=="masuk"){S.layar="masuk";render(true)}});
   render(true);jagaLayar();denyut();setInterval(denyut,4000)})();
 if(uji())window.MEJA=S;

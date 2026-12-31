@@ -126,7 +126,9 @@ jobs:
             /assets/
             /kasir/
             /kolam/vendor/
-            /kolam/mfa.js
+            /config.js
+            /kolam/index.html
+            /kolam/*.js
             /favicon.ico
             /_uji/uji_terang_booth.py
             /_uji/uji_sakelar_booth.py
@@ -135,6 +137,7 @@ jobs:
             /kolam/admin/
             /_uji/uji_alur_booth.py
             /_uji/uji_izin_booth.py
+            /_uji/uji_google_masuk.py
             /_uji/uji_kartu_booth.py
             /_uji/uji_layar_kru.py
             /_uji/uji_kasir_ketukan.py
@@ -144,5 +147,6 @@ jobs:
       - run: python3 _uji/uji_sakelar_admin.py
       - run: python3 _uji/uji_alur_booth.py
       - run: python3 _uji/uji_izin_booth.py
+      - run: python3 _uji/uji_google_masuk.py
       - run: python3 _uji/uji_kartu_booth.py
       - run: python3 _uji/uji_layar_kru.py
