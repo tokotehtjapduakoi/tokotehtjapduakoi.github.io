@@ -15,9 +15,13 @@
   function acak() { var b = new Uint8Array(32); crypto.getRandomValues(b); return Array.from(b, function (x) { return x.toString(16).padStart(2, "0"); }).join(""); }
   function sidik(t) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)).then(function (b) { return Array.from(new Uint8Array(b), function (x) { return x.toString(16).padStart(2, "0"); }).join(""); }); }
   function alamatKembali() { return location.origin + ((["/dompet/", "/kolam/admin/"].find(function (p) { return location.pathname.indexOf(p) === 0; }) || "/kolam/")); } // harus persis sama dengan yang didaftarkan di Google Cloud
-  // mode: "masuk" | "sambung"
-  function mulai(clientId, mode) {
-    var s = { state: acak(), nonce: acak(), mode: mode, cari: location.search, t: Date.now() };
+  // Layar masuk karyawan dan booth: Google mengembalikan ke /kolam/ (alamat yang terdaftar), lalu bukti masuknya diteruskan
+  // ke halaman asal di tab yang sama. Hanya alamat di daftar ini, jadi tidak bisa dibelokkan ke tempat lain.
+  var BALIK = ["/kasir/", "/booth/", "/booth/meja/", "/booth/pemilik/"], DIPAKAI = "google.dipakai";
+  function sini() { return location.pathname.replace(/index\.html$/, ""); }
+  // mode: "masuk" | "sambung"; bawa: isian yang diperlukan sesudah kembali (tersimpan di tab ini saja)
+  function mulai(clientId, mode, bawa) {
+    var s = { state: acak(), nonce: acak(), mode: mode, cari: location.search, balik: BALIK.indexOf(sini()) >= 0 ? sini() : "", bawa: bawa || null, t: Date.now() };
     return sidik(s.nonce).then(function (n) {
       sessionStorage.setItem(KUNCI, JSON.stringify(s));
       location.assign("https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({
@@ -31,12 +35,14 @@
     var h = new URLSearchParams(location.hash.slice(1));
     if (!h.has("state") || !(h.has("id_token") || h.has("error"))) return null;
     var s = null;
-    try { s = JSON.parse(sessionStorage.getItem(KUNCI) || "null"); sessionStorage.removeItem(KUNCI); } catch (e) { s = null; }
+    try { s = JSON.parse(sessionStorage.getItem(KUNCI) || "null"); } catch (e) { s = null; }
     var cocok = !!s && s.state === h.get("state") && Date.now() - s.t < UMUR;
+    if (cocok && s.balik !== sini() && BALIK.indexOf(s.balik) >= 0) { location.replace(s.balik + (s.cari || "") + location.hash); return null; }
+    try { sessionStorage.removeItem(KUNCI); } catch (e) {}
     history.replaceState(null, "", location.pathname + (cocok ? s.cari || "" : ""));
     if (!cocok) return { galat: "Masuk dengan Google belum berhasil. Coba lagi, atau pakai kode email." };
-    if (h.has("error")) return { mode: s.mode, galat: h.get("error") === "access_denied" ? "Masuk dengan Google dibatalkan. Coba lagi, atau pakai kode email." : "Google sedang tidak bisa dipakai. Pakai kode email dulu, ya." };
-    return { mode: s.mode, token: h.get("id_token"), nonce: s.nonce };
+    if (h.has("error")) return { mode: s.mode, bawa: s.bawa || null, galat: h.get("error") === "access_denied" ? "Masuk dengan Google dibatalkan. Coba lagi, atau pakai kode email." : "Google sedang tidak bisa dipakai. Pakai kode email dulu, ya." };
+    return { mode: s.mode, bawa: s.bawa || null, token: h.get("id_token"), nonce: s.nonce };
   }
   // Halaman asal (game, booth): disimpan di tab ini sampai member berhasil masuk, dipakai sekali.
   function catatAsal() {
@@ -50,6 +56,35 @@
   function asal() { try { var p = jalurAman(sessionStorage.getItem(KEMBALI)); sessionStorage.removeItem(KEMBALI); return p; } catch (e) { return ""; } }
   var LOGO = '<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
   function tombol(id, teks) { return '<button type="button" class="btn-google" id="' + id + '">' + LOGO + "<span>" + teks + "</span></button>"; }
-  g.MasukGoogle = { jalurAman: jalurAman, dalamAplikasi: dalamAplikasi, mulai: mulai, tombol: tombol, asal: asal, hasil: null };
+  /* Dipakai Kasir, iPad booth, meja cetak, dan Booth pemilik. Google hanya membuktikan siapa orangnya; hak karyawan, kode undangan,
+     izin HP, dan persetujuan pemilik tetap diputuskan database. */
+  function blok(clientId, teks) {
+    if (!clientId) return "";
+    if (dalamAplikasi(navigator.userAgent) && !navigator.standalone) return '<p class="small muted">Untuk masuk dengan Google, buka menu \u22ef lalu pilih <b>Buka di browser</b>.</p>';
+    return tombol("google", teks || "Lanjutkan dengan Google") + '<p class="atau" aria-hidden="true"><span>atau</span></p>';
+  }
+  // Alat dipakai bersama: akun Google yang tertinggal di browser bisa dipakai orang berikutnya.
+  function lepas() { var a = false; try { a = localStorage.getItem(DIPAKAI) === "1"; } catch (e) {} return a ? '<a class="lepas-google" id="lepas-google" href="https://accounts.google.com/Logout" target="_blank" rel="noopener">HP atau iPad bersama? Keluarkan akun Google</a>' : ""; }
+  // isian(): data yang dibawa, atau null bila belum lengkap. gagal(pesan): tampilkan di layar itu.
+  function ikat(clientId, isian, gagal) {
+    var b = document.getElementById("google"), l = document.getElementById("lepas-google");
+    if (l) l.onclick = function () { try { localStorage.removeItem(DIPAKAI); } catch (e) {} };
+    if (b) b.onclick = function () {
+      var x = isian ? isian() : {}; if (!x) return;
+      b.disabled = true; b.lastChild.textContent = "Membuka Google...";
+      mulai(clientId, "masuk", x).catch(function () { gagal("Google belum bisa dibuka. Coba lagi, atau pakai kata sandi."); });
+    };
+  }
+  // Sesudah kembali: tukar bukti Google jadi sesi. Dipakai sekali; galat dilempar dengan kalimat untuk layar masuk.
+  function masukkan(sb) {
+    var h = g.MasukGoogle.hasil; g.MasukGoogle.hasil = null;
+    if (!h || !h.token) return Promise.reject(new Error("Masuk dengan Google belum berhasil. Coba lagi, atau pakai kata sandi."));
+    return sb.auth.signInWithIdToken({ provider: "google", token: h.token, nonce: h.nonce }).then(function (r) {
+      if (r.error) throw r.error;
+      try { localStorage.setItem(DIPAKAI, "1"); } catch (e) {}
+      return r.data.user;
+    });
+  }
+  g.MasukGoogle = { blok: blok, lepas: lepas, ikat: ikat, masukkan: masukkan, jalurAman: jalurAman, dalamAplikasi: dalamAplikasi, mulai: mulai, tombol: tombol, asal: asal, hasil: null };
   if (g.location) { g.MasukGoogle.hasil = ambil(); catatAsal(); }
 })(typeof window === "undefined" ? globalThis : window);
