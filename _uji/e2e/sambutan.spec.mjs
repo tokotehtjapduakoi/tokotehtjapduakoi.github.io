@@ -126,7 +126,8 @@ test("kasir menandai upsize; pemilik mengubah program; poster QR", () => lingkun
   await p.page.setViewportSize(HP);
   await p.page.goto(server.url + "/kolam/admin/");
   await masukAdmin(p.page, "pemilik@uji.id");
-  await p.page.locator("#tabs").getByRole("button", { name: "Member" }).click();
+  await p.page.locator("#tabs").getByRole("button", { name: "Kolam" }).click();
+  await p.page.locator(".pil-kolam").getByRole("link", { name: "Member" }).click();
   await p.page.getByRole("heading", { name: "Program member" }).waitFor();
   await p.page.getByLabel("Poin awal").fill("8");
   await p.page.screenshot({ path: path.join(LAYAR, "s5-program-pemilik.png"), fullPage: true });

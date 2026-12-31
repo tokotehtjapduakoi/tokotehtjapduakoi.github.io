@@ -109,6 +109,7 @@ test("pemilik: Beranda satu layar dari data Kasir", { timeout: 180000 }, async (
     for (const f of ["perbaikan-keamanan", "cetak-foto", "tv", "hapus-otomatis", "r2", "cetakan-hidup", "email-kenangan", "email-tamu", "email-status", "gif", "terang", "ultah", "sakelar"])
       try { await sql.query(readFileSync(new URL(`../../booth/${f}.sql`, import.meta.url), "utf8")); } catch (e) { await sql.query("rollback"); if (!/cron|pg_net|vault/.test(e.message)) throw new Error(`${f}: ${e.message}`); }
     await sql.query(`update booth_settings set saklar = '{"tv": false, "bingkai": ["ab"]}', mirror = false; update cb_setelan set nyala = false`);
+    await page.locator("#tabs").getByRole("button", { name: "Menu" }).click();
     await page.locator('[data-modul="sakelar"]').click();
     await page.locator(".skl").first().waitFor();
     assert.match(await page.locator('[data-skl="kontrol"]').innerText(), /Mati/);
