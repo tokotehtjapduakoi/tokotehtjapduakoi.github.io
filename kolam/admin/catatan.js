@@ -89,7 +89,8 @@
     const s = s0.siapa ? { ...s0, data: s0.sendiri, siapa: null } : s0;
     if (!s.data) return s.galat ? `<a class="ctt-kartu" href="#catatan"><span class="ctt-kk"><b>Bon masuk</b><span>Buka ›</span></span><span class="ctt-kisi"><span>Belum terbuka. Ketuk untuk mencoba.</span></span></a>` : "";
     const G = hidup(s.data, "giliran");
-    return `<a class="ctt-kartu" href="#catatan"><span class="ctt-kk"><b>Bon masuk: ${G.length}</b><span>Buka ›</span></span><span class="ctt-kisi">${G.length ? G.slice(0, 2).map(x => `<span>${esc(x.teks)}${pil(x, Date.now())}</span>`).join("") : `<span>Tidak ada yang menunggu. ${hidup(s.data, "ide").length} ide tersimpan.</span>`}</span></a>`;
+    if (!G.length) return `<a class="sepi" href="#catatan"><b>Bon masuk</b><span>kosong</span></a>`;
+    return `<a class="ctt-kartu" href="#catatan"><span class="ctt-kk"><b>Bon masuk: ${G.length}</b><span>Buka ›</span></span><span class="ctt-kisi">${G.length ? G.slice(0, 2).map(x => `<span>${esc(x.teks)}${pil(x, Date.now())}</span>`).join("") : ""}</span></a>`;
   }
 
   const bacaDraf = () => { try { return String(g.localStorage.getItem(DRAF) || "").slice(0, MAKS); } catch (e) { return ""; } };
@@ -201,6 +202,6 @@
     const lihat = () => { if (!I.isConnected) { g.document.removeEventListener("visibilitychange", lihat); return; } if (!g.document.hidden && !D.open && !S.sibuk.size) ulang(); };
     g.document.addEventListener("visibilitychange", lihat);
   }
-  const api = { html, isi, jadwal, google, ics, kartu: s => kartu(s ? { orang: [], ...s } : S), kapan, segarkan: punyaku, muat, ikat };
+  const api = { html, isi, jadwal, google, ics, kartu: s => kartu(s ? { orang: [], ...s } : S), menunggu: () => { const d = S.siapa ? S.sendiri : S.data; return d ? hidup(d, "giliran").length : -1; }, kapan, segarkan: punyaku, muat, ikat };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else g.CatatanAdmin = api;
 })(typeof window !== "undefined" ? window : globalThis);

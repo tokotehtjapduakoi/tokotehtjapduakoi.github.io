@@ -6,7 +6,7 @@
   const jam = t => new Date(t).toLocaleTimeString("id-ID", { timeZone: "Asia/Makassar", hour: "2-digit", minute: "2-digit" }).replace(":", ".");
   const kode = k => `${String(k).slice(0, 4)}-${String(k).slice(4, 8)}`.toUpperCase();
   const gbr = (n, w = 156, h = 88) => `<img src="../../assets/adegan/${n}.svg" width="${w}" height="${h}" alt="">`;
-  let d = null, belumAda = false, putus = false, sibuk = "", yakin = "", kabar = null, kunci = 0, jari = false, seri = 0, X = null;
+  let d = null, belumAda = false, putus = false, sibuk = "", yakin = "", kabar = null, kunci = 0, jari = false, buka = false, seri = 0, X = null;
 
   async function muat(rpc) {
     const s = ++seri;
@@ -29,7 +29,9 @@
       : `<section class="card ma" aria-busy="true"><div class="ma-tenang">${gbr("kucing-duduk", 72, 72)}<h2>Melihat siapa yang minta masuk...</h2></div></section>`;
     if (!d.nyala) return `<section class="card ma"><p><b class="awas">Persetujuan masuk mati.</b> Semua akun karyawan bisa masuk. <a href="../../kasir/?dari=admin#atur">Nyalakan di Kasir, Atur</a></p></section>`;
     const L = d.menunggu || [], K = kabar && `<p class="ma-kabar${kabar[1] ? " awas" : ""}">${esc(kabar[0])}</p>`;
-    return `<section class="card ma${L.length ? " ada" : ""}">${K || ""}${L.length ? L.map(vMinta).join("") : `<div class="ma-tenang">${gbr("kucing-duduk", 72, 72)}<h2>Belum ada yang minta masuk</h2></div>`}${vAktif(d.aktif || [])}</section>`;
+    const A = d.aktif || [], baris = A.length ? `<details class="sepi"${yakin || sibuk || buka ? " open" : ""}><summary><b>Karyawan masuk</b><span>${A.length} orang</span></summary>${vAktif(A)}</details>` : `<p class="sepi"><b>Karyawan masuk</b><span>belum ada</span></p>`;
+    if (!L.length && !K) return baris;
+    return `<section class="card ma${L.length ? " ada" : ""}">${K || ""}${L.map(vMinta).join("")}</section>${baris}`;
   }
   function gambar() {
     if (!X || !X.el.isConnected) return;
@@ -60,7 +62,7 @@
     if (baru.length) { kabar = null; kunci = Date.now() + 800; X.toast(`${baru[baru.length - 1].nama} mau masuk.`); }
     gambar();
   }
-  function pasang(el, o) { el.innerHTML = `<div class="sr" role="status"></div><div></div>`; X = { ...o, el, kata: el.firstChild, isi: el.lastChild, lama: null }; el.onclick = klik; el.onpointerdown = () => { jari = true; }; gambar(); if (!d && !putus && !belumAda) muat(o.rpc).then(gambar); }
+  function pasang(el, o) { el.innerHTML = `<div class="sr" role="status"></div><div></div>`; X = { ...o, el, kata: el.firstChild, isi: el.lastChild, lama: null }; el.onclick = klik; el.onpointerdown = () => { jari = true; }; buka = false; el.addEventListener("toggle", e => { buka = e.target.open; }, true); gambar(); if (!d && !putus && !belumAda) muat(o.rpc).then(gambar); }
   if (typeof document !== "undefined") {
     for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => setTimeout(() => { jari = false; }, 0));
     document.addEventListener("visibilitychange", segarkan); setInterval(segarkan, 20000);
