@@ -86,6 +86,9 @@ with sync_playwright() as p:
         g = buka(b, {**IZIN, "status": s}); foto(g, "3-" + s); cek(kata in teks(g) and g.locator("#tab button").count() == 0, s + ": pesannya jelas"); g.context.close()
     # 4. izin habis semenit kemudian lewat pengecekan berkala; keranjang tidak hilang
     g = buka(b, BOLEH, shift=True); g.evaluate("KasirApp.S.tab='jual'"); izin(g, "habis"); g.clock.run_for(61000); g.locator(".izin").wait_for(); cek("habis" in teks(g), "pengecekan tiap menit"); g.context.close()
+    # 4b. tab Booth ditolak server: karyawan yang belum disetujui tidak disebut "bukan karyawan"
+    g = buka(b, BOLEH, shift=True); g.evaluate("()=>{jawab.booth_qris_list=()=>{throw 'Khusus staf'}}"); tab(g, "booth"); g.locator("#bt-segar").click(); g.locator("#booth .err").wait_for(); t = g.locator("#booth .err").inner_text()
+    cek("disetujui" in t and "bukan akun karyawan" not in t, "tab Booth: pesan izin benar (" + t + ")"); g.context.close()
     # 5. tanpa sinyal: izin berlaku = jualan jalan; izin lewat dan toko tutup = tidak; toko masih buka = tidak terputus
     simpan = lambda habis, shift: "localStorage.setItem('kasir.me',JSON.stringify({uid:'u1',habis:%s,me:{role:'kasir',name:'Kru Satu',device:'approved',shift:%s}}));localStorage.setItem('kasir.catalog',JSON.stringify(%s));window.__putus=1;" % (json.dumps(habis), json.dumps(shift), json.dumps(MENU))
     for nama, habis, shift, jalan in (("izin berlaku", "2027-01-06T22:00:00Z", None, True), ("izin sudah lewat", "2027-01-06T07:00:00Z", None, False), ("izin lewat tapi toko masih buka", "2027-01-06T07:00:00Z", {"id": 5, "opened_at": "2027-01-06T01:00:00Z"}, True)):
