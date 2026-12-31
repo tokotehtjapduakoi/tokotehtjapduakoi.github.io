@@ -123,6 +123,7 @@ const tglTeks=n=>new Date(String(n).replace(/(\d{4})(\d\d)(\d\d)/,"$1-$2-$3")+"T
 const isiSambutan=v=>[v.sambutan_poin>0?`<b>${v.sambutan_poin} poin</b>`:"",v.sambutan_tarikan>0?`<b>${v.sambutan_tarikan} tarikan gacha gratis</b>`:"",v.sambutan_kartu>0?`<b>kartu Kohaku</b> pembuka koleksi`:""].filter(Boolean).join(", ");
 
 /* Klaim lama (nomor nota + total) bisa dimatikan pemilik di Admin. Gagal dibaca = dianggap mati. */
+let ajakPublik=null; // halaman daftar lewat tautan ajakan (kk_ajak_publik); null = belum dipasang, kalimat lama dipakai
 let hadiahAjak={ajak_hadiah_teman:"Es teh gratis",ajak_hadiah_pengajak:"Struk Kenangan (photo receipt) gratis"}; // nama hadiah ajak teman mengikuti kk_settings
 async function loadLegacy(){legacy=false;try{const {data,error}=await sb.from("kk_settings").select("legacy_nota_claim").eq("id",1).maybeSingle();legacy=!error&&!!data&&data.legacy_nota_claim===true}catch(e){}
   try{const {data}=await sb.from("kk_settings").select("ajak_hadiah_teman,ajak_hadiah_pengajak").eq("id",1).maybeSingle();if(data)hadiahAjak=data}catch(e){}}
@@ -904,7 +905,7 @@ function vHero(d){
   ${kodeTertunda()?`<p class="small" id="info-kode">${d?`<b>Notamu menunggu.</b> Daftar sekali (1 menit), kodenya langsung dipakai: tarik kartu koi + 5 cap pertama di kartu kunjunganmu. Sudah punya akun? Pilih Masuk.`:`<b>Masuk dulu.</b> Kodemu sudah tersimpan dan langsung dipakai setelah itu. Belum punya akun? Pilih Daftar baru.`}</p>`:""}
   ${RULE.sambutan&&!d?`<p class="sambut-banner"><b>Daftar sebelum ${esc(tglTeks(RULE.sambutan.sambutan_sampai))}:</b> ${isiSambutan(RULE.sambutan)}.</p>`:""}
   ${RULE.perk&&RULE.perk.length?`<div class="hero-perk"><b id="jdl-perk">Bonus tiap minggu</b><ul aria-labelledby="jdl-perk">${RULE.perk.map(x=>`<li><b>${namaHari(x.h)}</b>${esc(x.judul)}</li>`).join("")}</ul></div>`:""}
-  ${URL_REF?`<p class="small" style="background:var(--gold);color:#1b1408;padding:10px 12px;border-radius:12px;border:2px solid var(--ink)">Kamu diajak teman! Daftar dengan kode <b>${esc(URL_REF)}</b>, lalu belanja minimal Rp20.000: dapat <b>es teh gratis</b> + 5 cap gratis.</p>`:""}</section>`}
+  ${URL_REF?`<p class="small" style="background:var(--gold);color:#1b1408;padding:10px 12px;border-radius:12px;border:2px solid var(--ink)">Kamu diajak teman! Daftar dengan kode <b>${esc(URL_REF)}</b>, lalu belanja minimal ${rp(ajakPublik?ajakPublik.min:20000)}: dapat ${!ajakPublik?"<b>es teh gratis</b> + ":ajakPublik.teman?`<b>${esc(ajakPublik.teman)}</b> + `:""}5 cap gratis.</p>`:""}</section>`}
 function vFormAuth(d){return cara==="email"?vFormEmail(d):vFormHp(d)}
 /* ===== Tahap 40: Google (masuk-google.js). Tombol hanya tampil kalau Client ID terisi; di browser Instagram/TikTok Google menolak masuk, jadi diganti petunjuk. ===== */
 const MG=window.MasukGoogle||null,adaGoogle=()=>!!(MG&&CFG.googleClientId);
@@ -1253,7 +1254,7 @@ async function boot(){
   if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}
   sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"kolamkoi-auth",detectSessionInUrl:false},...(window.Gerak?{global:{fetch:Gerak.fetchBatas(20000)}}:{})}); // batas waktu jaringan: "Sinyal lemah, coba lagi."
   $("app").innerHTML=G.pemuat?G.pemuat("Membuka kolam…"):`<p class="muted" style="text-align:center;padding:40px 0">Membuka kolam…</p>`;
-  await loadRules();
+  await Promise.all([loadRules(),URL_REF&&rpc("kk_ajak_publik").then(x=>{ajakPublik=x&&x.min!=null?x:null}).catch(()=>{})]);
   await masukAwal();const hg=MG&&MG.hasil;
   if(hg){MG.hasil=null;try{await hasilGoogle(hg)}catch(e){toast(errMsg(e))}}else if(S&&MG)MG.asal(); // sudah masuk: tidak perlu diantar ke mana pun
   render();await klaimTertunda();

@@ -14,7 +14,7 @@ SESI = {"access_token": TOKEN, "refresh_token": "r", "token_type": "bearer", "ex
 JAHAT = '<img src=x onerror="window.jebol=1">'; SEMUA = [1, 2, 3, 4, 5, 6, 7]
 def perk(i, judul, detail, jenis, hari, kuota=None, terpakai=0, aktif=True): return {"id": i, "judul": judul, "detail": detail, "jenis": jenis, "hari": hari, "mulai": None, "sampai": None, "kuota": kuota, "terpakai": terpakai, "aktif": aktif}
 class Toko:
-    def __init__(s, baru=True): s.baru = baru; s.putus = False; s.mfa = True; s.lambat = False; s.tahan = []; s.log = []; s.p = [perk(1, "Gratis topping", "1 topping untuk 1 minuman. Tunjukkan Kolam Koi ke kasir.", "kasir", SEMUA, 30, 12), perk(2, "Poin ganda", "Nota pertama hari itu dapat poin dua kali.", "poin_ganda", [3]), perk(3, "Kopi untuk yang begadang", "Khusus malam Minggu.", "kasir", [6], 10, 10, False)]
+    def __init__(s, baru=True): s.baru = baru; s.aj = {"teman": "Es teh gratis", "pengajak": "Struk Kenangan (photo receipt) gratis", "jenis_teman": "minuman", "jenis_pengajak": "booth", "lama": None, "min": 20000, "maks": 15}; s.putus = False; s.mfa = True; s.lambat = False; s.tahan = []; s.log = []; s.p = [perk(1, "Gratis topping", "1 topping untuk 1 minuman. Tunjukkan Kolam Koi ke kasir.", "kasir", SEMUA, 30, 12), perk(2, "Poin ganda", "Nota pertama hari itu dapat poin dua kali.", "poin_ganda", [3]), perk(3, "Kopi untuk yang begadang", "Khusus malam Minggu.", "kasir", [6], 10, 10, False)]
     def rpc(s, n, a):
         s.log.append((n, a))
         if n == "kk_admin_summary": return {"role": "pemilik", "mfa": s.mfa, "kode": s.mfa, "receipts_today": 0, "claimed_today": 0, "members": 0, "members_today": 0, "nota_manual": False}
@@ -24,6 +24,14 @@ class Toko:
         if n == "kk_posting_bonus": return {"nickname": "Uji", "choice": a["p_choice"], "code": "TEH-UJI1", "booth_code": None} if a["p_choice"] == "esteh" else {"nickname": "Uji", "choice": "tarik", "code": None, "booth_code": None, "kuota_habis": True, "pesan": "Kuota habis."}
         if n == "kk_member_lookup": return {"nickname": "Uji", "phone": "6281200000000", "kunci": "6281200000000", "balance": 0, "total_pulls": 0, "claims": 0, "vouchers": []}
         if n == "kk_perk_status": return {"nickname": "Uji", "perk": None, "perks": [{"id": 1, "judul": "Gratis topping", "detail": "1 topping", "otomatis": False, "dipakai": any(x[0] == "kk_perk_pakai" for x in s.log), "dipakai_at": None, "habis": False}, {"id": 3, "judul": "Kopi", "detail": "", "otomatis": False, "dipakai": False, "habis": True}]}
+        if n == "kk_ajak_publik": return {"teman": s.aj["teman"], "min": 25000} if s.baru else "TIDAK ADA"
+        if n.startswith("kk_ajak_hadiah_"):
+            if not s.baru: return "TIDAK ADA"
+            if n.endswith("simpan"):
+                t, p = a["p_teman"], a["p_pengajak"]
+                if "gratis" not in t and t and not a["p_yakin"]: return {"tanya": [t]}
+                s.aj = {**s.aj, "teman": t, "pengajak": p, "jenis_teman": "minuman" if "teh" in t else "bebas", "lama": {"teman": s.aj["teman"], "pengajak": s.aj["pengajak"]}}
+            return s.aj
         if n == "kk_perk_semua": return s.p if s.baru else "TIDAK ADA"
         if n == "kk_perk_simpan":
             x = perk(a["p_id"] or 50 + len(s.p), a["p_judul"], a["p_detail"], a["p_jenis"], a["p_hari"], a["p_kuota"], 0, a["p_aktif"]); s.p = [x if y["id"] == x["id"] else y for y in s.p] if a["p_id"] else s.p + [x]; return x["id"]
@@ -58,7 +66,7 @@ lebih = lambda g: g.evaluate("document.documentElement.scrollWidth-innerWidth")
 def foto(g, n, s=None):
     if GB: GB.mkdir(parents=True, exist_ok=True); (g.locator(s).first if s else g).screenshot(path=str(GB / f"{n}.png"))
 with sync_playwright() as p:
-    br = p.chromium.launch(channel="msedge"); ke = lambda n: str(n) in os.environ.get("BAGIAN", "1,2,3,4,5").split(",")
+    br = p.chromium.launch(channel="msedge"); ke = lambda n: str(n) in os.environ.get("BAGIAN", "1,2,3,4,5,6").split(",")
     for n, l, h, tm in (("hp", 390, 844, "light"), ("hp-gelap", 390, 844, "dark"), ("hp-320", 320, 640, "dark"), ("laptop", 1280, 900, "light")) if ke(1) else ():
         t = Toko(); c, g = buka(br, t, l, h, tm); K = g.locator(".pkm-kupon")
         cek(K.count() == 3 and "Dipakai 12 dari 30" in g.inner_text("#perk-papan") and "Dimatikan" in g.inner_text("#perk-papan") and not g.locator("#pk-j-1").count() and lebih(g) <= 0, f"{n}: tiga perk tampil dengan keadaannya, isian lama hilang, tidak melebar"); foto(g, n + "-papan", "#perk-papan"); foto(g, n + "-program", "#program")
@@ -95,5 +103,19 @@ with sync_playwright() as p:
         t = Toko(); c, g = buka(br, t, tab="posting"); g.locator("#pp").fill("081200000000"); g.locator("#pf2 [type=submit]").click(); g.wait_for_selector("[data-pc]")
         g.locator("#pl").fill("https://instagram.com/p/uji"); g.locator("[data-pc=esteh]").click(); g.wait_for_selector(".voucher.hasil code"); k = g.locator(".voucher.hasil b").first.bounding_box(); cek(k["width"] > 150 and k["height"] < 60, f"bonus terbit: nama terbaca {k}")
         g.locator("#pl").fill("https://instagram.com/p/uji2"); g.locator("[data-pc=tarik]").click(); g.locator(".voucher.hasil", has_text="tanpa hadiah").wait_for(); cek("muncul di tab Tarik" not in g.inner_text("#app") and not g.galat, "kuota habis: tidak mengaku memberi tarikan"); c.close()
+    # Hadiah Ajak Teman: diisi pemilik, nama asing diperingatkan, bisa dikembalikan; halaman daftar teman memakai nama yang sama
+    if ke(6):
+        for n, l, h, tm in (("hp-gelap", 390, 844, "dark"), ("hp-320", 320, 640, "light")):
+            t = Toko(); c, g = buka(br, t, l, h, tm); K = g.locator("#ajak-atur"); simpan = lambda: [a for x, a in t.log if x == "kk_ajak_hadiah_simpan"]
+            cek("1 minuman SIZE M" in K.inner_text() and not g.locator("#aj-lama").count() and lebih(g) <= 0, f"{n}: hadiah yang berlaku dan cara Kasir membacanya tampil"); foto(g, n + "-ajak", "#ajak-atur")
+            g.locator("#aj-pengajak").fill("ab"); g.locator("#aj-simpan").click(); g.wait_for_timeout(200); cek(not simpan(), f"{n}: nama terlalu pendek tidak terkirim"); g.locator("#aj-pengajak").fill("Es teh gratis")
+            g.locator("#aj-teman").fill("Gantungan kunci"); pesan = []; g.once("dialog", lambda d: (pesan.append(d.message), d.dismiss())); g.locator("#aj-simpan").click(); g.wait_for_timeout(500)
+            cek(len(pesan) == 1 and "apa pun" in pesan[0] and len(simpan()) == 1 and t.aj["teman"] == "Es teh gratis" and g.locator("#aj-teman").input_value() == "Gantungan kunci", f"{n}: nama asing diperingatkan, batal = tidak tersimpan, isian tetap ada")
+            g.once("dialog", lambda d: d.accept()); g.locator("#aj-simpan").click(); g.locator("#aj-lama").wait_for(); cek(t.aj["teman"] == "Gantungan kunci" and simpan()[-1]["p_yakin"] is True and "barang pertama" in K.inner_text() and lebih(g) <= 0, f"{n}: tersimpan sesudah yakin"); foto(g, n + "-ajak-sesudah", "#ajak-atur")
+            g.locator("#aj-lama").click(); g.wait_for_timeout(700); cek((t.aj["teman"], t.aj["pengajak"]) == ("Es teh gratis", "Struk Kenangan (photo receipt) gratis") and not g.galat, f"{n}: kembali ke yang sebelumnya {g.galat[:1]}"); c.close()
+        t = Toko(False); c, g = buka(br, t); cek(not g.locator("#ajak-atur").count() and not g.galat, "database belum dipasang: kartunya tidak tampil"); c.close()
+        for baru, teman, mau, jangan in ((True, "Mochi <b>hijau</b>", ["Mochi <b>hijau</b>", "Rp25.000"], "es teh"), (True, "", ["5 cap gratis", "Rp25.000"], "es teh"), (False, "", ["es teh gratis", "Rp20.000"], "Rp25.000")):
+            t = Toko(baru); t.aj["teman"] = teman; c = br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, reduced_motion="reduce", service_workers="block"); g = c.new_page(); c.route("**/*", lambda r: r.continue_() if r.request.url.startswith((U, "data:", "blob:")) else t.jawab(r) if ".supabase.co" in r.request.url else r.abort())
+            g.goto(f"{U}/kolam/?ref=RINA-7KQ"); p2 = g.locator("p", has_text="Kamu diajak teman"); p2.wait_for(timeout=15000); x = p2.inner_text(); cek(all(m in x for m in mau) and jangan not in x and lebih(g) <= 0, f"halaman daftar teman: {x!r}"); foto(g, "daftar-" + (teman[:5].strip() or ("kosong" if baru else "lama"))); c.close()
     br.close()
 print("SEMUA LULUS" if not gagal else f"GAGAL {gagal}"); sys.exit(bool(gagal))

@@ -404,6 +404,7 @@ function bindMember(){$("mf").onsubmit=async e=>{e.preventDefault();const p=kont
   document.querySelectorAll("[data-perk-pakai]").forEach(b=>b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Yakin? Ketuk lagi";return}
     const k=mem.kunci||mem.phone;G.sibuk(b,(async()=>{try{await rpc("kk_perk_pakai",{p_phone:k,p_nota:null,p_perk:Number(b.dataset.perkPakai)});G.getar("sukses");toast("Perk dicatat untuk "+mem.nickname+".");memPerk=await rpc("kk_perk_status",{p_phone:k})}catch(err){toast(errMsg(err))}render()})())});
   if(window.PerkAdmin)PerkAdmin.ikat($("app"),{rpc,galat:errMsg,toast,segarkan:async()=>{G.getar("sukses");await render()}});
+  if(window.AjakAdmin)AjakAdmin.ikat({rpc,galat:errMsg,toast,sibuk:G.sibuk,segarkan:async()=>{G.getar("sukses");await render()}});
   const ps=$("prog-simpan");if(ps)ps.onclick=()=>G.sibuk(ps,simpanProgram());
   const pf=$("pf");if(pf)pf.onsubmit=async e=>{e.preventDefault();const pin=$("np").value.trim();if(!/^\d{6}$/.test(pin))return toast("PIN harus 6 angka.");try{await rpc("kk_reset_pin",{p_phone:mem.phone,p_pin:pin});toast("PIN direset. Kirim PIN baru ke pelanggan lewat WA.");$("np").value=""}catch(err){toast(errMsg(err))}}}
 
@@ -437,9 +438,9 @@ async function vProgram(){if(!owner()||!mfaOk())return "";
     prog={v:Object.fromEntries(g.map(x=>[x.key,x.value])),hadiah:st&&st.ultah_hadiah,perk:Object.fromEntries(pk.filter(x=>x.aktif).map(x=>[x.hari,x]))}}
   catch(e){if(KoiMfa.sesiHabis(e))throw e;return `<section class="card"><h2>Program member</h2><p class="small muted">Jalankan kolam/sambutan.sql di Supabase untuk membuka Paket Sambutan dan perk mingguan.</p></section>`}
   if(!("sambutan_poin" in prog.v))return `<section class="card"><h2>Program member</h2><p class="small muted">Jalankan kolam/sambutan.sql di Supabase untuk membuka Paket Sambutan dan perk mingguan.</p></section>`;
-  const perkBaru=!!window.PerkAdmin&&await PerkAdmin.muat(rpc);
+  const [perkBaru,ajakAda]=await Promise.all([!!window.PerkAdmin&&PerkAdmin.muat(rpc),!!window.AjakAdmin&&AjakAdmin.muat(rpc)]);
   const v=prog.v,tgl=v.sambutan_sampai>0?String(v.sambutan_sampai).replace(/(\d{4})(\d\d)(\d\d)/,"$1-$2-$3"):"";
-  return `${perkBaru?PerkAdmin.html():""}<section class="card" id="program"><h2>Program member</h2>
+  return `${perkBaru?PerkAdmin.html():""}${ajakAda?AjakAdmin.html(tanya):""}<section class="card" id="program"><h2>Program member</h2>
   <h3>Paket Sambutan</h3>${tanya("Member baru langsung dapat ini, sekali saja.","Masuk otomatis begitu selesai daftar. Untuk mematikannya, kosongkan tanggal di bawah lalu simpan.","member-sambutan")}
   <ul class="smb-ringkas" aria-label="Yang didapat member baru sekarang">${v.sambutan_sampai>0?[v.sambutan_poin>0&&v.sambutan_poin+" poin",v.sambutan_tarikan>0&&v.sambutan_tarikan+" tarikan gratis",v.sambutan_kartu>0&&"Kartu Kohaku"].filter(Boolean).map(x=>`<li>${x}</li>`).join(""):"<li>Sedang mati</li>"}</ul>
   <div class="dua"><label for="pg-poin">Poin awal<input id="pg-poin" inputmode="numeric" autocomplete="off" value="${v.sambutan_poin}"></label>

@@ -47,12 +47,13 @@ def test_hak_fungsi_teman_tarik(db):
         assert not boleh(db, "public", sig), sig
 
 
-def test_anon_hanya_dua_fungsi_kk(db):
+def test_anon_hanya_fungsi_kk_yang_disengaja(db):
     hasil = db.sql("select string_agg(p.proname, ',' order by p.proname) from pg_proc p "
                    "where p.pronamespace = 'public'::regnamespace and p.proname like 'kk%' "
                    "and has_function_privilege('anon', p.oid, 'execute')")
     # kk_catat_sumber (kolam/sumber.sql): sengaja terbuka untuk pengunjung QR (?dari=cup); hanya mencatat, tanpa data pribadi, dibatasi
-    assert hasil == [("kk_board,kk_catat_sumber,kk_ref_check",)]
+    # kk_ajak_publik (kolam/ajak-hadiah.sql): nama hadiah teman + minimal belanja untuk halaman daftar, tanpa data pribadi
+    assert hasil == [("kk_ajak_publik,kk_board,kk_catat_sumber,kk_ref_check",)]
 
 
 def test_fungsi_pemilik_baru_wajib_2_langkah(db):
