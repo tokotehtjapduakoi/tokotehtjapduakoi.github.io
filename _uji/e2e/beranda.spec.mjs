@@ -134,13 +134,12 @@ test("pemilik: Beranda satu layar dari data Kasir", { timeout: 180000 }, async (
     const publik = async (q) => (await sql.query(`select ${q} as v`)).rows[0].v;
     await page.locator('[data-skl="web:game"]').count() || await page.evaluate(() => { location.hash = "#sakelar"; });
     await page.locator('[data-skl="web:game"]').click();
-    await page.locator("#isw-ke-game").click();
     await page.locator('[data-game="ludo"]').click();
     await page.locator("#isw-pesan").fill("Dadunya hilang.");
     await page.getByRole("button", { name: "Matikan", exact: true }).click();
     await page.locator('[data-game="ludo"][aria-checked="false"]').waitFor();
     assert.deepEqual((await publik("game_tutup_baca()")).map((x) => [x.id, x.pesan]), [["ludo", "Dadunya hilang."]]);
-    await page.locator(".isw-balik").click();
+    await page.evaluate(() => { location.hash = "#isi"; });
     await page.locator("#isw-ke-riwayat").click();
     await page.locator("[data-kembalikan]").first().click();
     await page.locator("dialog button[type=submit]").click();
