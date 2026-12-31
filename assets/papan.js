@@ -16,8 +16,8 @@
     '</div>';
   wadah.hidden = false;
   var $ = function (s) { return wadah.querySelector(s); }, hero = d.querySelector(".hero"), jam = String(C.jamBuka || "16.00–24.00").match(/(\d{1,2}[.:]\d{2})\D+(\d{1,2}[.:]\d{2})/) || ["", "16.00", "24.00"];
-  function atur() { var b = !hero || !hero.classList.contains("toko-tutup"); wadah.classList.toggle("tutup", !b); $(".pk-status span").textContent = b ? "Buka sampai " + jam[2] : "Buka lagi jam " + jam[1]; }
-  atur(); if (hero) new MutationObserver(atur).observe(hero, { attributes: true, attributeFilter: ["class"] });
+  function atur() { var b = !hero || !hero.classList.contains("toko-tutup"); wadah.classList.toggle("tutup", !b); wadah.classList.toggle("segera", C.segera === true); $(".pk-status span").textContent = C.segera ? "Segera buka" : b ? "Buka sampai " + jam[2] : "Buka lagi jam " + jam[1]; }
+  atur(); d.addEventListener("koi-segera", atur); if (hero) new MutationObserver(atur).observe(hero, { attributes: true, attributeFilter: ["class"] });
   if ("IntersectionObserver" in window) new IntersectionObserver(function (e) { wadah.classList.toggle("diam", !e[e.length - 1].isIntersecting); }).observe(wadah);
 
   /* ---------- gelas + struk: satu pilihan, dua kotak ikut ---------- */

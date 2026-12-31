@@ -13,6 +13,10 @@ test("isian rusak atau kurang = tidak tampil", () => {
   for (const x of [null, undefined, {}, [], { pengumuman: 1 }]) assert.equal(I.pengumuman(x, "beranda", KINI), null);
   assert.equal(lihat({ jenis: "constructor" }).jenis, "kabar"); assert.equal(lihat({ judul: "x".repeat(99) }).judul.length, 40);
 });
+test("Segera buka: sakelar pemilik menang, rusak atau kosong = bawaan", () => {
+  assert.equal(I.segera({ toko: { segera: false } }, true), false); assert.equal(I.segera({ toko: { segera: true } }, false), true);
+  for (const x of [null, {}, [], { toko: null }, { toko: { segera: "false" } }, { toko: { segera: 0 } }]) { assert.equal(I.segera(x, true), true); assert.equal(I.segera(x, undefined), false); }
+});
 test("menutup satu game tidak menyentuh game lain", () => {
   const D = [{ id: "juragan-mahakam", pesan: "Sebentar ya." }, null, { id: "dam" }];
   assert.deepEqual(I.tutup(D, "juragan-mahakam"), { pesan: "Sebentar ya." }); assert.deepEqual(I.tutup(D, "dam"), { pesan: "" });

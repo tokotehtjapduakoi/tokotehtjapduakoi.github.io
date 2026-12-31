@@ -12,6 +12,8 @@
     if (!judul || !(sampai > kini) || !(mulai <= kini)) return null;
     return { judul: judul, isi: teks(p.isi, 160), jenis: JENIS[p.jenis] === 1 ? p.jenis : "kabar" };
   }
+  // Toko belum resmi buka? Sakelar pemilik (toko.segera); belum pernah diterbitkan atau rusak = nilai bawaan config.js.
+  function segera(isi, bawaan) { var t = isi && isi.toko; return t && typeof t.segera === "boolean" ? t.segera : bawaan === true; }
   function tutup(daftar, id) {
     var x = Array.isArray(daftar) ? daftar.filter(function (y) { return y && y.id === id; })[0] : null;
     return x ? { pesan: teks(x.pesan, 80) } : null;
@@ -22,7 +24,7 @@
     if (m) return m[1] === "admin" ? {} : { game: m[1] };
     return /^\/kolam\//.test(jalan) ? { tempat: "kolam" } : /^\/menu\//.test(jalan) ? { tempat: "menu" } : /^\/(index\.html)?$/.test(jalan) ? { tempat: "beranda" } : {};
   }
-  var api = { pengumuman: pengumuman, tutup: tutup, letak: letak, TEMPAT: TEMPAT };
+  var api = { pengumuman: pengumuman, segera: segera, tutup: tutup, letak: letak, TEMPAT: TEMPAT };
   if (typeof module === "object" && module.exports) { module.exports = api; return; }
 
   var d = g.document, L = letak(g.location.pathname), C = g.KOLAM_CONFIG || g.KASIR_CONFIG || {}, URL_SB = C.supabaseUrl || "https://trqjrhgtvvfviwcdhccp.supabase.co", KUNCI = C.supabaseKey || "sb_publishable_u1ddXj_2pbs27cqPpJi9Zg_Q78So7lr";
@@ -50,6 +52,7 @@
   }
   function baca() { try { return JSON.parse(g.localStorage.getItem(SIMPAN)) || {}; } catch (e) { return {}; } }
   function simpan(x) { try { g.localStorage.setItem(SIMPAN, JSON.stringify(x)); } catch (e) {} }
+  function pasangToko(isi) { var K = g.KOI_CONFIG, s = K && segera(isi, K.segeraBawaan); if (!K || s === K.segera) return; K.segera = s; d.dispatchEvent(new Event("koi-segera")); }
   function jalan() {
     if (L.game) {
       // Catatan lama tidak dipakai untuk menutup game: game yang sudah dibuka lagi tidak boleh tetap tertutup di HP yang sinyalnya buruk.
@@ -58,7 +61,7 @@
     }
     if (!L.tempat) return;
     pasangPengumuman(pengumuman(baca(), L.tempat, Date.now()));
-    ambil("isi_baca", { p_situs: "koi" }).then(function (x) { var isi = x && x.isi && typeof x.isi === "object" ? x.isi : {}; simpan(isi); pasangPengumuman(pengumuman(isi, L.tempat, Date.now())); }, function () {});
+    ambil("isi_baca", { p_situs: "koi" }).then(function (x) { var isi = x && x.isi && typeof x.isi === "object" ? x.isi : {}; simpan(isi); pasangToko(isi); pasangPengumuman(pengumuman(isi, L.tempat, Date.now())); }, function () {});
   }
   jalan();
 })(typeof window === "object" ? window : globalThis);

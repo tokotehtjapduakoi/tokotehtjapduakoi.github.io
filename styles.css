@@ -1194,7 +1194,7 @@ html.ringan .links .card.is-buka .card__panah { animation: none; }
   .kenalan { margin-top: 4px; }
   .jam-buka { padding: 4px 11px; gap: 6px; font-size: .9rem; vertical-align: middle; }
   .jam-buka svg { width: 16px; height: 16px; }
-  .brand .jam-hidup { display: inline-block; vertical-align: middle; margin: 6px 0 0 8px; font-size: .88rem; }
+  .brand .jam-hidup { display: inline-block; vertical-align: middle; margin: 6px 4px 0; font-size: .88rem; }
   .brand .papan-kapur { margin-top: 50px; }
   .brand .papan__gantung { top: -40px; height: 30px; }
   .links--bio { margin-top: 10px; }
@@ -1289,7 +1289,7 @@ html.ringan .links .card.is-buka .card__panah { animation: none; }
 .pk-malam, .pk-siang { transition: opacity .9s ease; } .pk-siang { opacity: 0; }
 .pk.tutup .pk-malam { opacity: 0; } .pk.tutup .pk-siang { opacity: 1; }
 .pk .pk-status { position: absolute; left: 10px; top: 10px; margin: 0; display: flex; align-items: center; gap: 7px; padding: 5px 12px; border: 2.5px solid var(--hitam); border-radius: 99px; background: var(--krem); font: 700 .95rem/1.3 var(--f-teks); }
-.pk-status i { width: 10px; height: 10px; border-radius: 50%; background: #1E9A5A; } .pk.tutup .pk-status i { background: var(--emas); }
+.pk-status i { width: 10px; height: 10px; border-radius: 50%; background: #1E9A5A; } :is(.pk.tutup,.pk.segera) .pk-status i { background: var(--emas); }
 .pk-ayun { transform-box: fill-box; transform-origin: 50% 0; animation: pk-ayun 4s ease-in-out infinite alternate; }
 @keyframes pk-ayun { from { rotate: -3deg; } to { rotate: 3deg; } }
 .pk-gelas { background: #F4DFB2; padding: 12px 10px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; }

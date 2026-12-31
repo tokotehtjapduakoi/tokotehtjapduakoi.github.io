@@ -22,6 +22,10 @@
     return v ? "\u201c" + v + "\u201d" : "kosong";
   }
   function beda(dari, jadi) { return Object.keys(NAMA).filter(k => JSON.stringify(dari[k] ?? "") !== JSON.stringify(jadi[k] ?? "")).map(k => ({ nama: NAMA[k], dari: baca(k, dari[k]), jadi: baca(k, jadi[k]) })); }
+  // Toko buka (isi/toko-buka.sql). Bawaan sama dengan segera di config.js beranda. Pintunya muncul sesudah isiannya ada di database.
+  const SEGERA = true, adaToko = () => !!(D && (D.kolom || []).some(k => k.bagian === "toko" && k.kolom === "segera"));
+  const segera = x => { const t = x && x.toko; return t && typeof t.segera === "boolean" ? t.segera : SEGERA; }, namaToko = v => v ? "\u201cSegera buka\u201d" : "sudah buka";
+  const bedaSemua = () => [...beda(terbitP(), P()), ...(segera(D && D.terbit) !== segera(isi) ? [{ nama: "Halaman depan", dari: namaToko(segera(D && D.terbit)), jadi: namaToko(segera(isi)) }] : [])];
   function kurang(p) { if (!p.nyala) return ""; if (!String(p.judul).trim()) return "Tulis judulnya dulu."; if (!p.tempat.length) return "Pilih tempat tampilnya."; if (lewat(p)) return "Pilih sampai kapan pengumumannya tampil."; return ""; }
 
   // Lampion yang sama dengan "Semua sakelar": merah = terbuka, garis kelabu = ditutup.
@@ -30,14 +34,14 @@
   const pilih = (nama, daftar, ya) => `<div class="isw-pil" role="group" aria-label="${nama}">${daftar.map(([k, t]) => `<button type="button" data-${nama}="${k}" aria-pressed="${ya(k)}">${t}</button>`).join("")}</div>`;
   const pita = p => `<aside class="isi-pita isi-${esc(p.jenis)}"><img src="../../assets/adegan/kucing-duduk.svg" alt="" width="52" height="52"><div><b>${esc(p.judul || "Judul pengumuman")}</b>${p.isi ? `<p>${esc(p.isi)}</p>` : ""}</div></aside>`;
   function vDepan() {
-    const n = beda(terbitP(), P()).length, p = terbitP(), jalan = p.nyala && !lewat(p) && p.judul, t = tutup || [];
+    const n = beda(terbitP(), P()).length, nT = bedaSemua().length, p = terbitP(), jalan = p.nyala && !lewat(p) && p.judul, t = tutup || [];
     const pintu = (k, gbr, judul, ket, awas) => `<button type="button" class="isw-pintu${awas ? " awas" : ""}" id="isw-ke-${k}" data-isw="${k}"><img src="../../assets/adegan/${gbr}.svg" alt="" width="160" height="96"><span><b>${judul}</b><i>${ket}</i></span></button>`;
-    return `<section class="card isw"><div class="isw-kepala"><h2>Isi Website</h2><p>${n ? "Ada perubahan yang belum terbit." : "Semua sudah terbit."}</p></div>
+    return `<section class="card isw"><div class="isw-kepala"><h2>Isi Website</h2><p>${nT ? "Ada perubahan yang belum terbit." : "Semua sudah terbit."}</p></div>
       <div class="isw-daftar">${D ? pintu("pengumuman", "kucing-duduk", "Pengumuman", jalan ? `Tampil sampai ${esc(tgl(p.sampai))}` : n ? "Belum diterbitkan" : "Tidak ada yang tampil", jalan) : ""}
-      ${tutup ? pintu("game", "nyasar", "Matikan game", t.length ? `${t.length} game sedang ditutup` : "Semua game terbuka", t.length) : ""}${pintu("riwayat", "kucing-jam", "Riwayat", "Lihat atau batalkan perubahan")}</div></section>`;
+      ${adaToko() ? pintu("toko", "karavan", "Toko buka", segera(D.terbit) ? "Tertulis \u201cSegera buka\u201d" : "Tertulis jam buka") : ""}${tutup ? pintu("game", "nyasar", "Matikan game", t.length ? `${t.length} game sedang ditutup` : "Semua game terbuka", t.length) : ""}${pintu("riwayat", "kucing-jam", "Riwayat", "Lihat atau batalkan perubahan")}</div></section>`;
   }
   function vPengumuman() {
-    const p = P(), n = beda(terbitP(), p).length, s = [["0", "Malam ini"], ["1", "Besok malam"], ["3", "3 hari"], ["7", "Seminggu"]];
+    const p = P(), n = bedaSemua().length, s = [["0", "Malam ini"], ["1", "Besok malam"], ["3", "3 hari"], ["7", "Seminggu"]];
     return `<section class="card isw">${kembali}<h2>Pengumuman</h2><div class="isw-layar"><div id="isw-pita"${p.nyala ? "" : ' class="redup"'}>${pita(p)}</div><img src="../../assets/adegan/karavan.svg" alt="" width="390" height="230"></div>
       <button type="button" class="isw-sakelar" id="isw-nyala" role="switch" aria-checked="${p.nyala}"><span>Tampilkan pengumuman</span><i aria-hidden="true"></i></button>
       <h3>Jenis</h3>${pilih("jenis", JENIS, k => p.jenis === k)}
@@ -46,6 +50,14 @@
       <h3>Berhenti tampil</h3>${pilih("sampai", s, k => p.sampai === sampaiHari(+k))}<p class="isw-kecil" id="isw-sampai">${p.sampai ? (lewat(p) ? "Tanggalnya sudah lewat: " : "Hilang sendiri ") + esc(tgl(p.sampai)) : "Belum dipilih"}</p>
       <h3>Tampil di</h3>${pilih("tempat", TEMPAT, k => p.tempat.includes(k))}
       <p class="isw-kecil">Pesan online tidak ikut tertutup. Menutupnya lewat Kasir.</p>
+      <p class="isw-galat" id="isw-galat" role="alert">${esc(tabrak || gagalSimpan)}</p>${tabrak ? '<button type="button" class="btn ghost" id="isw-ulang">Muat ulang isian terbaru</button>' : ""}
+      <button type="button" class="btn gold isw-terbit" id="isw-terbit"${n && !tabrak ? "" : " disabled"}>${n ? "Terbitkan" : "Sudah terbit"}</button></section>`;
+  }
+  function vToko() {
+    const s = segera(isi), n = bedaSemua().length;
+    return `<section class="card isw">${kembali}<h2>Toko buka</h2><div class="isw-layar"><p class="isw-toko">${s ? "Segera buka" : "Buka 16.00\u201324.00"}</p><img src="../../assets/adegan/karavan.svg" alt="" width="390" height="230"></div>
+      <button type="button" class="isw-sakelar" id="isw-toko" role="switch" aria-checked="${!s}"><span>Toko sudah resmi buka</span><i aria-hidden="true"></i></button>
+      <p>${s ? "Halaman depan menulis \u201cSegera buka\u201d, tanpa jam." : "Halaman depan menulis jam buka dan \u201cSedang buka\u201d."}</p><p class="isw-kecil">Kasir dan pesan online tidak ikut berubah.</p>
       <p class="isw-galat" id="isw-galat" role="alert">${esc(tabrak || gagalSimpan)}</p>${tabrak ? '<button type="button" class="btn ghost" id="isw-ulang">Muat ulang isian terbaru</button>' : ""}
       <button type="button" class="btn gold isw-terbit" id="isw-terbit"${n && !tabrak ? "" : " disabled"}>${n ? "Terbitkan" : "Sudah terbit"}</button></section>`;
   }
@@ -58,7 +70,8 @@
   }
   const nilaiGame = x => x && x.tutup ? "ditutup" : "terbuka";
   function barisRiwayat(r) {
-    const u = (r.perubahan || []).map(x => { const m = /^pengumuman\.(\w+)$/.exec(x.kunci || ""); return r.game ? { nama: GAME[x.kunci] || x.nama, dari: nilaiGame(x.sebelum), jadi: nilaiGame(x.sesudah), kini: nilaiGame(x.sekarang), balik: nilaiGame(x.sebelum) } : { nama: x.nama, dari: m ? baca(m[1], x.sebelum) : String(x.sebelum ?? "bawaan"), jadi: m ? baca(m[1], x.sesudah) : String(x.sesudah ?? "bawaan"), kini: m ? baca(m[1], x.sekarang) : String(x.sekarang ?? "bawaan"), balik: m ? baca(m[1], x.sebelum) : String(x.sebelum ?? "bawaan") }; });
+    const toko = (k, v) => k === "toko.segera" ? namaToko(v ?? SEGERA) : String(v ?? "bawaan");
+    const u = (r.perubahan || []).map(x => { const m = /^pengumuman\.(\w+)$/.exec(x.kunci || ""); return r.game ? { nama: GAME[x.kunci] || x.nama, dari: nilaiGame(x.sebelum), jadi: nilaiGame(x.sesudah), kini: nilaiGame(x.sekarang), balik: nilaiGame(x.sebelum) } : { nama: x.nama, dari: m ? baca(m[1], x.sebelum) : toko(x.kunci, x.sebelum), jadi: m ? baca(m[1], x.sesudah) : toko(x.kunci, x.sesudah), kini: m ? baca(m[1], x.sekarang) : toko(x.kunci, x.sekarang), balik: m ? baca(m[1], x.sebelum) : toko(x.kunci, x.sebelum) }; });
     return { r, u };
   }
   // Hanya yang masih berbeda dari sebelum perubahan itu: "sekarang X, jadi Y".
@@ -68,7 +81,7 @@
     return `<section class="card isw">${kembali}<h2>Riwayat</h2>${L.length ? `<ol class="isw-riwayat">${L.map((r, i) => `<li>${r.game ? lampion(barisRiwayat(r).u[0].jadi === "terbuka") : '<img src="../../assets/adegan/kucing-duduk.svg" alt="" width="34" height="34">'}<div><ul>${barisRiwayat(r).u.map(x => `<li>${esc(x.nama)}: ${esc(x.dari)} <span aria-label="menjadi">→</span> <b>${esc(x.jadi)}</b></li>`).join("")}</ul><p class="isw-kecil">${esc(tgl(r.pada))}, ${esc(r.oleh || "Pemilik")}${r.dikembalikan_dari ? " mengembalikan" : ""}</p>
       ${sisa(r).length ? `<button type="button" class="btn sm ghost" data-kembalikan="${i}">Kembalikan</button>` : '<span class="isw-kecil">Isinya sudah kembali</span>'}</div></li>`).join("")}</ol>` : '<div class="isw-kosong"><img src="../../assets/adegan/kucing-jam.svg" alt="" width="200" height="120"><p>Belum ada perubahan.</p></div>'}</section>`;
   }
-  function html(diGame) { if (diGame) return tutup ? vGame(true) : `<section class="card"><h2>Matikan game</h2><p>Daftarnya belum bisa dibuka. Coba lagi sebentar.</p></section>`; return D || tutup ? (buka === "pengumuman" && D ? vPengumuman() : buka === "game" && tutup ? vGame() : buka === "riwayat" ? vRiwayat() : vDepan()) : `<section class="card"><h2>Isi Website</h2><p>Belum dipasang di database.</p></section>`; }
+  function html(diGame) { if (diGame) return tutup ? vGame(true) : `<section class="card"><h2>Matikan game</h2><p>Daftarnya belum bisa dibuka. Coba lagi sebentar.</p></section>`; return D || tutup ? (buka === "pengumuman" && D ? vPengumuman() : buka === "toko" && adaToko() ? vToko() : buka === "game" && tutup ? vGame() : buka === "riwayat" ? vRiwayat() : vDepan()) : `<section class="card"><h2>Isi Website</h2><p>Belum dipasang di database.</p></section>`; }
 
   async function muat(rpc) {
     const coba = async fn => { try { return await rpc(fn, fn === "isi_draf" ? { p_situs: "koi" } : {}); } catch (e) { if (g.KoiMfa && g.KoiMfa.sesiHabis(e)) throw e; return null; } };
@@ -98,7 +111,7 @@
   const daftarBeda = L => `<ul class="isw-beda">${L.map(x => `<li><b>${esc(x.nama)}</b><span>${esc(x.dari)} <span aria-label="menjadi">→</span> <strong>${esc(x.jadi)}</strong></span></li>`).join("")}</ul>`;
 
   // Dari mati ke menyala: yang lama tidak sedang dilihat siapa pun, jadi cukup tulis yang akan tampil.
-  function ringkasTerbit() { const p = P(); return p.nyala && !terbitP().nyala ? pita(p) + `<p><b>Sekarang mati, jadi menyala</b> di ${esc(baca("tempat", p.tempat))}.</p><p>${p.mulai ? "Mulai " + esc(tgl(p.mulai)) + ". " : ""}Hilang sendiri ${esc(tgl(p.sampai))}.</p>` : daftarBeda(beda(terbitP(), p)); }
+  function ringkasTerbit() { const p = P(), t = bedaSemua().filter(x => x.nama === "Halaman depan"); return (t.length ? daftarBeda(t) : "") + (!beda(terbitP(), p).length ? "" : p.nyala && !terbitP().nyala ? pita(p) + `<p><b>Sekarang mati, jadi menyala</b> di ${esc(baca("tempat", p.tempat))}.</p><p>${p.mulai ? "Mulai " + esc(tgl(p.mulai)) + ". " : ""}Hilang sendiri ${esc(tgl(p.sampai))}.</p>` : daftarBeda(beda(terbitP(), p))); }
 
   function ikat(akar, o) {
     alat = o; const gambarUlang = o.gambar, q = s => akar.querySelector(s), semua = (s, f) => akar.querySelectorAll(s).forEach(b => b.onclick = () => f(b));
@@ -107,9 +120,10 @@
       q("section.isw").outerHTML = html(); ikat(akar, o); const b = s && q(s); if (b) b.focus({ preventScroll: true }); };
     const kerja = async f => { try { await f(); } catch (e) { o.toast(o.galat(e)); } };
     semua("[data-isw]", b => kerja(async () => { if (b.dataset.isw === "riwayat") { const ambil = (fn, a) => o.rpc(fn, a).catch(() => []); const [x, y] = await Promise.all([D ? ambil("isi_riwayat", { p_situs: "koi" }) : [], tutup ? ambil("game_tutup_riwayat") : []]);
-      riwayat = [...x, ...y.map(r => ({ ...r, game: true }))].sort((a, c) => Date.parse(c.pada) - Date.parse(a.pada)); } if (buka === "pengumuman") simpan(); buka = b.dataset.isw; await gambarUlang(); scrollTo(0, 0); }));
-    const segar = () => { const p = P(), w = q("#isw-pita"), n = beda(terbitP(), p).length, t = q("#isw-terbit"); if (!w) return; w.innerHTML = pita(p); w.className = p.nyala ? "" : "redup"; q("#isw-hitung").textContent = p.isi.length > 110 ? `Sisa ${160 - p.isi.length} huruf` : ""; t.disabled = !n || !!tabrak; t.textContent = n ? "Terbitkan" : "Sudah terbit"; };
+      riwayat = [...x, ...y.map(r => ({ ...r, game: true }))].sort((a, c) => Date.parse(c.pada) - Date.parse(a.pada)); } if (buka === "pengumuman" || buka === "toko") simpan(); buka = b.dataset.isw; await gambarUlang(); scrollTo(0, 0); }));
+    const segar = () => { const p = P(), w = q("#isw-pita"), n = bedaSemua().length, t = q("#isw-terbit"); if (!w) return; w.innerHTML = pita(p); w.className = p.nyala ? "" : "redup"; q("#isw-hitung").textContent = p.isi.length > 110 ? `Sisa ${160 - p.isi.length} huruf` : ""; t.disabled = !n || !!tabrak; t.textContent = n ? "Terbitkan" : "Sudah terbit"; };
     if (q("#isw-judul")) { q("#isw-judul").oninput = e => { ubah("judul", e.target.value); segar(); }; q("#isw-isi").oninput = e => { ubah("isi", e.target.value.replace(/\s*\n\s*/g, " ")); segar(); }; segar(); }
+    const toko = q("#isw-toko"); if (toko) toko.onclick = () => { isi.toko = { segera: !segera(isi) }; cadangkan(); clearTimeout(tunda); tunda = setTimeout(simpan, 900); setempat(); };
     const nyala = q("#isw-nyala"); if (nyala) nyala.onclick = () => { const v = !P().nyala; if (v && lewat(P())) ubah("sampai", sampaiHari(3)); ubah("nyala", v); setempat(); };
     semua("[data-jenis]", b => { ubah("jenis", b.dataset.jenis); setempat(); }); semua("[data-sampai]", b => { ubah("sampai", sampaiHari(+b.dataset.sampai)); setempat(); });
     semua("[data-tempat]", b => { const k = b.dataset.tempat, L = P().tempat; ubah("tempat", TEMPAT.map(x => x[0]).filter(x => x === k ? !L.includes(k) : L.includes(x))); setempat(); });
@@ -119,7 +133,7 @@
       if (!await tanya("Terbitkan sekarang?", ringkasTerbit(), "Terbitkan")) return;
       terbit.disabled = true; await simpan(); if (tabrak || gagalSimpan) return gambarUlang();
       try { await o.rpc("isi_terbitkan", { p_situs: "koi", p_draf: D.no }); } catch (e) { if (e && (e.code === "PT409" || e.status === 409)) tabrak = "Baru saja diubah di HP lain. Isianmu masih ada di layar ini."; else gagalSimpan = o.galat(e); return gambarUlang(); }
-      D.terbit = JSON.parse(JSON.stringify(isi)); o.toast(P().nyala ? "Sudah tampil di website." : "Pengumuman sudah dimatikan."); await gambarUlang(); });
+      D.terbit = JSON.parse(JSON.stringify(isi)); o.toast(P().nyala || buka === "toko" ? "Sudah tampil di website." : "Pengumuman sudah dimatikan."); await gambarUlang(); });
     semua("[data-game]", b => kerja(async () => { const k = b.dataset.game, mati = b.getAttribute("aria-checked") === "true";
       const pesan = mati ? await tanya(`Matikan ${GAME[k]}?`, '<img src="../../assets/adegan/nyasar.svg" alt="" width="234" height="132"><p>Pemain langsung melihat layar istirahat. Permainan yang tersimpan tidak hilang.</p><label for="isw-pesan">Pesan untuk pemain (boleh kosong)<input id="isw-pesan" class="txt" maxlength="80" autocomplete="off" placeholder="Besok main lagi, ya."></label>', "Matikan") : "";
       if (pesan === null) return; b.disabled = true; try { await o.rpc("game_tutup_atur", { p_game: k, p_tutup: mati, p_pesan: pesan }); o.toast(`${GAME[k]} ${mati ? "dimatikan" : "terbuka lagi"}.`); } finally { await gambarUlang(); } }));

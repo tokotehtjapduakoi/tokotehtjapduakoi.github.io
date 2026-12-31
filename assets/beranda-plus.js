@@ -49,6 +49,7 @@
       var j = String((window.KOI_CONFIG && KOI_CONFIG.jamBuka) || "16.00–24.00").match(/(\d{1,2})[.:](\d{2})\D+(\d{1,2})[.:](\d{2})/);
       if (!j) { jh.textContent = ""; return; }
       if (html.dataset.libur) { jh.textContent = html.dataset.libur; jh.classList.remove("segera"); return; }   // karavan libur: jangan menulis "Sedang buka"
+      if (window.KOI_CONFIG && KOI_CONFIG.segera) { jh.textContent = "Sementara ini Tea.in tetap jualan di Lampion Garden"; jh.classList.remove("segera"); return; }
       var buka = +j[1] * 60 + +j[2], tutup = +j[3] * 60 + +j[4], h = jamWITA() * 60, t;
       if (tutup <= buka) tutup += 1440;
       var m = h < buka && h + 1440 >= tutup ? h + 1440 : h;   // lewat tengah malam tapi masih buka
@@ -57,7 +58,7 @@
         t = tunggu > 360 ? "Buka lagi pukul " + j[1] + "." + j[2] : "Buka " + (jamN ? jamN + " jam " : "") + (mnt ? mnt + " menit " : "") + "lagi"; jh.classList.remove("segera"); }
       if (jh.textContent !== t) jh.textContent = t;
     };
-    aturJamHidup(); setInterval(aturJamHidup, 30e3); d.addEventListener("koi-libur", aturJamHidup);
+    aturJamHidup(); setInterval(aturJamHidup, 30e3); d.addEventListener("koi-libur", aturJamHidup); d.addEventListener("koi-segera", aturJamHidup);
   }
 
   if (!html.classList.contains("kaya")) return;
