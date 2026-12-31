@@ -13,7 +13,7 @@
       ${isian("aj-teman", "Teman baru dapat (kosong = tidak ada)", d.teman, d.jenis_teman)}
       ${isian("aj-pengajak", "Yang mengajak dapat", d.pengajak, d.jenis_pengajak)}
       <button type="button" class="btn" id="aj-simpan">Simpan hadiah</button>
-      ${beda() ? `<button type="button" class="btn ghost" id="aj-lama">Kembalikan: ${esc(d.lama.teman || "tanpa hadiah")} dan ${esc(d.lama.pengajak)}</button>` : ""}</section>`;
+      ${beda() ? `<p class="small muted">Sebelumnya: ${esc(d.lama.teman || "tanpa hadiah")} dan ${esc(d.lama.pengajak)}.</p><button type="button" class="btn ghost" id="aj-lama">Kembalikan yang sebelumnya</button>` : ""}</section>`;
   }
   function ikat({ rpc, galat, toast, sibuk, segarkan }) {
     const $ = id => document.getElementById(id), b = $("aj-simpan"); if (!b) return;

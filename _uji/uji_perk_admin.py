@@ -30,7 +30,7 @@ class Toko:
             if n.endswith("simpan"):
                 t, p = a["p_teman"], a["p_pengajak"]
                 if "gratis" not in t and t and not a["p_yakin"]: return {"tanya": [t]}
-                s.aj = {**s.aj, "teman": t, "pengajak": p, "jenis_teman": "minuman" if "teh" in t else "bebas", "lama": {"teman": s.aj["teman"], "pengajak": s.aj["pengajak"]}}
+                s.aj = {**s.aj, "teman": t, "pengajak": p, "jenis_teman": "minuman" if "teh" in t else "bebas", "jenis_pengajak": "minuman" if "teh" in p else "booth", "lama": {"teman": s.aj["teman"], "pengajak": s.aj["pengajak"]}}
             return s.aj
         if n == "kk_perk_semua": return s.p if s.baru else "TIDAK ADA"
         if n == "kk_perk_simpan":
@@ -111,10 +111,10 @@ with sync_playwright() as p:
             g.locator("#aj-pengajak").fill("ab"); g.locator("#aj-simpan").click(); g.wait_for_timeout(200); cek(not simpan(), f"{n}: nama terlalu pendek tidak terkirim"); g.locator("#aj-pengajak").fill("Es teh gratis")
             g.locator("#aj-teman").fill("Gantungan kunci"); pesan = []; g.once("dialog", lambda d: (pesan.append(d.message), d.dismiss())); g.locator("#aj-simpan").click(); g.wait_for_timeout(500)
             cek(len(pesan) == 1 and "apa pun" in pesan[0] and len(simpan()) == 1 and t.aj["teman"] == "Es teh gratis" and g.locator("#aj-teman").input_value() == "Gantungan kunci", f"{n}: nama asing diperingatkan, batal = tidak tersimpan, isian tetap ada")
-            g.once("dialog", lambda d: d.accept()); g.locator("#aj-simpan").click(); g.locator("#aj-lama").wait_for(); cek(t.aj["teman"] == "Gantungan kunci" and simpan()[-1]["p_yakin"] is True and "barang pertama" in K.inner_text() and lebih(g) <= 0, f"{n}: tersimpan sesudah yakin"); foto(g, n + "-ajak-sesudah", "#ajak-atur")
+            g.once("dialog", lambda d: d.accept()); g.locator("#aj-simpan").click(); g.locator("#aj-lama").wait_for(); cek(t.aj["teman"] == "Gantungan kunci" and simpan()[-1]["p_yakin"] is True and "barang pertama" in K.inner_text() and lebih(g) <= 0, f"{n}: tersimpan sesudah yakin"); g.wait_for_timeout(4500); foto(g, n + "-ajak-sesudah", "#ajak-atur")
             g.locator("#aj-lama").click(); g.wait_for_timeout(700); cek((t.aj["teman"], t.aj["pengajak"]) == ("Es teh gratis", "Struk Kenangan (photo receipt) gratis") and not g.galat, f"{n}: kembali ke yang sebelumnya {g.galat[:1]}"); c.close()
         t = Toko(False); c, g = buka(br, t); cek(not g.locator("#ajak-atur").count() and not g.galat, "database belum dipasang: kartunya tidak tampil"); c.close()
-        for baru, teman, mau, jangan in ((True, "Mochi <b>hijau</b>", ["Mochi <b>hijau</b>", "Rp25.000"], "es teh"), (True, "", ["5 cap gratis", "Rp25.000"], "es teh"), (False, "", ["es teh gratis", "Rp20.000"], "Rp25.000")):
+        for baru, teman, mau, jangan in ((True, "Roti beef gratis", ["Roti beef gratis", "5 cap gratis"], "es teh"), (True, "Mochi <b>hijau</b>", ["Mochi <b>hijau</b>", "Rp25.000"], "es teh"), (True, "", ["5 cap gratis", "Rp25.000"], "es teh"), (False, "", ["es teh gratis", "Rp20.000"], "Rp25.000")):
             t = Toko(baru); t.aj["teman"] = teman; c = br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, reduced_motion="reduce", service_workers="block"); g = c.new_page(); c.route("**/*", lambda r: r.continue_() if r.request.url.startswith((U, "data:", "blob:")) else t.jawab(r) if ".supabase.co" in r.request.url else r.abort())
             g.goto(f"{U}/kolam/?ref=RINA-7KQ"); p2 = g.locator("p", has_text="Kamu diajak teman"); p2.wait_for(timeout=15000); x = p2.inner_text(); cek(all(m in x for m in mau) and jangan not in x and lebih(g) <= 0, f"halaman daftar teman: {x!r}"); foto(g, "daftar-" + (teman[:5].strip() or ("kosong" if baru else "lama"))); c.close()
     br.close()
