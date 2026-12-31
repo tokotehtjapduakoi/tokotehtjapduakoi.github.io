@@ -5,9 +5,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 const baca = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), SB = createRequire(import.meta.url)('../booth/struk-bingkai.js')
 const D = JSON.parse(baca('booth/struk/daftar.json')), b = baca('booth/booth.js'), JEPRET = { 2: 2, 3: 3, 4: 2, 5: 4, 6: 3, 7: 4 }, KARTU = { 2: 2, 3: 3, 4: 2, 5: 4, 6: 2, 7: 3 }, KOTAK = { 5: [4], 7: [6, 8] }
-test('25 konsep lengkap: enam cara potong (5 = 4 kartu kecil, 7 = 1 strip + 2 kartu), kartu rebahan dan berdiri, berkasnya ada', () => {
+const KONSEP = new Set(SB.URUT.map(SB.konsep)).size // 25 lama + konsep baru yang sudah dipasang
+test('semua konsep lengkap: enam cara potong (5 = 4 kartu kecil, 7 = 1 strip + 2 kartu), kartu rebahan dan berdiri, berkasnya ada', () => {
   assert.deepEqual(SB.jumlah('pt'), [2, 3, 4, 5, 6, 7, 8])
-  for (const n of [2, 3, 4, 5, 6, 7]) { const J = SB.untuk(n, 'pt'); assert.equal(J.length, 25); assert.equal(new Set(J.map(j => SB.DESAIN[j][0])).size, 25)
+  for (const n of [2, 3, 4, 5, 6, 7]) { const J = SB.untuk(n, 'pt'); assert.equal(J.length, KONSEP); assert.equal(new Set(J.map(j => SB.DESAIN[j][0])).size, KONSEP)
     for (const j of J) for (const a of ['v', 'h']) { const k = `${j}-${a}-pt`, m = D[k + '-w']; assert.ok(m, k)
       assert.deepEqual([m.w, m.h], a === 'v' ? [1200, 1800] : [1800, 1200], k); assert.ok((KOTAK[n] || [n]).includes(m.foto.length), `${k} isi ${m.foto.length}`); assert.equal(SB.jepret(j, 'pt'), JEPRET[n], k)
       assert.deepEqual(m.foto.slice(0, JEPRET[n]).map(f => f.i), [0, 1, 2, 3].slice(0, JEPRET[n]), `${k}: kotak pertama harus foto pertama`)
@@ -43,18 +44,19 @@ test('laju kirim ke printer: bawaan tetap menunggu balasan; hanya halaman uji ya
   assert.deepEqual([...new Set(a.jalur)], ['w']); assert.deepEqual([...new Set(b.jalur)], ['t']); assert.deepEqual(a.isi, [...D]); assert.deepEqual(b.isi, [...D])
 })
 test('2 kartu berpasangan (nomor 8): kartu atas terbalik, foto, tulisan, dan QR-nya ikut terbalik', () => {
-  const J = [...SB.untuk(8, 'pt'), ...SB.untukUltah(8, 'pt')]; assert.equal(J.length, 29)
+  const J = [...SB.untuk(8, 'pt'), ...SB.untukUltah(8, 'pt')]; assert.equal(J.length, KONSEP + 4)
   for (const j of J) { assert.equal(SB.jepret(j, 'pt'), 2)
     for (const a of ['v', 'h']) { const k = `${j}-${a}-pt`, m = D[k + '-w']; assert.ok(m, k); assert.deepEqual([m.w, m.h], a === 'v' ? [1200, 1800] : [1800, 1200], k)
       assert.deepEqual(m.foto.map(f => f.i), [0, 1], k); assert.deepEqual(m.label, [0, 1], k); assert.equal(m.qr.length, 2, k); for (const q of m.qr) assert.ok(q.s >= 100, `${k} QR ${q.s}`)
       if (a === 'v') for (const q of m.qr) assert.ok(Math.min(q.y, 1800 - q.y - q.s) > 40, `${k} QR mepet tepi: ${q.y}`)
-      const balik = a === 'v' ? [0, Math.PI] : [0, 0]; m.foto.forEach((f, i) => { assert.ok(Math.abs(f.r - balik[i]) < .01, `${k} foto ${i}`); assert.ok(Math.abs((m.qr[i].r || 0) - balik[i]) < .01, `${k} QR ${i}`); const r = f.w / f.h; assert.ok(Math.min(Math.abs(r - .75), Math.abs(r - 4 / 3)) < .02, `${k} rasio ${r}`) })
-      if (a === 'v') { assert.ok(m.foto[0].y > 900 && m.foto[1].y < 900, k); assert.ok(m.qr[0].y > 900 && m.qr[1].y < 900, k); assert.ok(m.teks.some(t => Math.abs((t.r || 0) - Math.PI) < .01), k + ' tulisan') }
+      const lama = !m.qr[0].d, balik = a === 'v' && lama ? [0, Math.PI] : [0, 0]; // bingkai baru (qr.d): kedua kartunya tegak
+      m.foto.forEach((f, i) => { assert.ok(Math.abs(f.r - balik[i]) < .01, `${k} foto ${i}`); assert.ok(Math.abs((m.qr[i].r || 0) - balik[i]) < .01, `${k} QR ${i}`); const r = f.w / f.h; assert.ok(Math.min(Math.abs(r - .75), Math.abs(r - 4 / 3)) < .02, `${k} rasio ${r}`) })
+      if (a === 'v' && !lama) assert.ok(m.foto[0].y < 900 && m.foto[1].y > 900, k); if (a === 'v' && lama) { assert.ok(m.foto[0].y > 900 && m.foto[1].y < 900, k); assert.ok(m.qr[0].y > 900 && m.qr[1].y < 900, k); assert.ok(m.teks.some(t => Math.abs((t.r || 0) - Math.PI) < .01), k + ' tulisan') }
       for (const f of [`${k}-w`, `${k}-besar`]) assert.ok(existsSync(new URL(`../booth/struk/${f}.webp`, import.meta.url)), f) } }
   for (const l of b.match(/pt:\{2:\[.*?\]\}/g)) assert.match(l, /8:\["/)
 })
 test('semua konsep punya 44 bentuk: struk 16, 4R 8, strip 6, potong 14', () => {
-  const T = [...new Set([...SB.URUT, ...Object.keys(SB.DESAIN).filter(SB.ultah)].filter(j => /\d$/.test(j)).map(j => j.slice(0, -1)))]; assert.equal(T.length, 29)
+  const T = [...new Set([...SB.URUT, ...Object.keys(SB.DESAIN).filter(SB.ultah)].filter(j => /\d$/.test(j)).map(j => j.slice(0, -1)))]; assert.equal(T.length, KONSEP + 4)
   for (const t of T) { let n = 0; for (const a of ['v', 'h']) { for (const j of [1, 2, 3, 4]) for (const m of ['58p', '80p', '4r', 'st']) n += !!(D[`${t}${j}-${a}-${m}-w`] || (m.endsWith('p') && D[`${t}-${a}-${m}-w`])); for (const j of [2, 3, 4, 5, 6, 7, 8]) n += !!D[`${t}${j}-${a}-pt-w`] } assert.equal(n, 44, t) }
 })
 test('nomor 8: Salah Masuk Lukisan memakai lukisannya masing-masing, nama yang ulang tahun hanya di kartu yang tegak', () => {

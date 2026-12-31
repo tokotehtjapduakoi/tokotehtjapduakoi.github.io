@@ -9,6 +9,8 @@ const GAYA={koi:["#0E4D32","#7A1F2B","bulat","cincin","#FFFFFF"],
   kap:["#173A6E","#8A5A08","bulat","cincin","#FFFDF5"],kor:["#141210","#8E1F14","kotak","kotak","#FBF4E0"],kas:["#2E150C","#B0420E","bulat","cincin","#FFF6E0"],res:["#0C5140","#C0262E","mendatar","salib","#FFFFFF"],
   mus:["#4A0F18","#8A5A08","bulat","kelopak","#FFFBEF"],kal:["#1F1410","#B3262E","kotak","daun","#FFFDF6"],luk:["#1E3F8A","#A8321E","bulat","kelopak","#FFFCF2"],
   cat:["#16110D","#A3222B","kotak","kotak","#FFF8E6"],mah:["#0B3B2C","#B3222A","bulat","kelopak","#FFFDF2"],oli:["#1C1410","#7A1F12","tegak","segi8","#FFFBF0"],adm:["#1D1826","#7A1D1A","bulat","cincin","#FFF8E6"],omb:["#10264A","#A92B18","mendatar","cincin","#FBF3DF"],ter:["#17223F","#A63512","titik","cincin","#FBF0D8"],
+  ins:["#14204F","#B52A1C","bulat","cincin","#FFFDF6"],rap:["#0A3329","#A02A1B","mendatar","kotak","#FFFDF6"],ber:["#14211D","#B12A18","bulat","bintang","#FFFDF4"],ban:["#16173A","#A93418","tegak","kelopak","#FFFDF4"],
+  gru:["#24120D","#A83A1A","titik","dadu","#FFFAF2"],pas:["#2A160C","#8E140E","wajik","kotak","#FFFAF0"],mej:["#2B1A12","#97301F","tegak","rumah","#FFFEF8"],kep:["#1D0D07","#7A1D18","bulat","berlian","#FFFAF0"],
   ulk:["#6A1238","#C2185B","titik","hati","#FFFFFF"],ulp:["#3A0F1C","#8A5A08","bulat","berlian","#FFFBF2"],ull:["#231266","#C22A22","piksel","kotak","#FFFFFF"],uld:["#1F3A6B","#B3262E","bulat","dadu","#FFFFFF"]};
 const gaya=j=>GAYA[String(j||"").replace(/\d+$/,"")]||GAYA.koi;
 const kot=(x,y,w,h,r)=>r?`M${x+r} ${y}H${x+w-r}Q${x+w} ${y} ${x+w} ${y+r}V${y+h-r}Q${x+w} ${y+h} ${x+w-r} ${y+h}H${x+r}Q${x} ${y+h} ${x} ${y+h-r}V${y+r}Q${x} ${y} ${x+r} ${y}Z`:`M${x} ${y}h${w}v${h}h${-w}Z`;

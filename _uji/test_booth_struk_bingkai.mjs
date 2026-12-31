@@ -12,9 +12,9 @@ const S = w.StrukBingkai;
 
 test("setiap desain punya 8 paket + 2 gambar kecil, jumlah foto sesuai, rasio aman untuk rombongan", async () => {
   await S.muatDaftar();
-  assert.equal(S.URUT.length, 211); // 11 lama + 25 konsep x 8 nomor (hanya lembar 4R potong)
+  const konsep = new Set(S.URUT.map(S.konsep)).size; assert.ok(konsep >= 25); assert.equal(S.URUT.length, 11 + konsep * 8); // 11 lama + tiap konsep x 8 nomor (hanya lembar 4R potong)
   for (const j of ["kar", "kop", "kal", "pes", "luk", "kon"]) assert.ok(fs.existsSync(new URL(`struk/${S.contoh(j, "v", 80, "kecil")}.webp`, B)), `${j} kecil`); // contoh di "Mau foto apa?"
-  const semua = S.jumlah().flatMap(n => S.untuk(n)); assert.equal(semua.length, 100);
+  const semua = S.jumlah().flatMap(n => S.untuk(n)); assert.equal(semua.length, konsep * 4);
   for (const j of semua) for (const a of ["v", "h"]) {
     assert.ok(fs.existsSync(new URL(`struk/${S.contoh(j, a)}.webp`, B)), `${j}-${a} besar`); // deretan geser pilih frame
     for (const mm of [80, 58]) {
@@ -22,7 +22,7 @@ test("setiap desain punya 8 paket + 2 gambar kecil, jumlah foto sesuai, rasio am
       assert.equal(L.shots, S.DESAIN[j][2], `${j} ${a} ${mm}: jumlah foto`);
       assert.equal(a === "v" ? L.w : L.h, lebar, `${j} ${a} ${mm}: lebar kertas`);
       assert.equal(a === "v" ? L.h : L.w, 2400, `${j} ${a} ${mm}: panjang 30 cm`);
-      assert.equal(L.mini.length, L.shots === 1 ? 4 : 0, `${j} ${a} ${mm}: isi 1 foto punya 4 kotak mini`);
+      assert.equal(L.mini.length, L.shots === 1 && !L.qr.d ? 4 : 0, `${j} ${a} ${mm}: isi 1 foto punya 4 kotak mini`); // bingkai baru (qr.d): satu foto besar saja
       for (const s of L.mini) assert.ok(s.w * s.h < L.slots[0].w * L.slots[0].h, `${j} ${a} ${mm}: kotak mini lebih kecil dari foto utama`);
       for (const s of [...L.slots, ...L.mini]) {
         const r = s.w / s.h;
@@ -33,7 +33,7 @@ test("setiap desain punya 8 paket + 2 gambar kecil, jumlah foto sesuai, rasio am
         const m = D[`${j}-${a}-${mm}p-${k}`];
         assert.ok(fs.existsSync(new URL(`struk/${j}-${a}-${mm}p-${k}.webp`, B)), `${j}-${a}-${mm}p-${k}`);
         assert.ok(m.qr.s >= 100, `${j} ${a} ${mm}: QR ${m.qr.s} titik, terlalu kecil untuk thermal`);
-        for (const t of m.teks) { assert.equal(t.baris, 1, `${j} ${a} ${mm}: "${t.t}" patah baris`); assert.match(t.t, /\{(dmY|dmy|dMY|dm|jam|no|(?:tgl|hari)(?:[+-]1)?|[bB]ulan|thn|nasib|[bh][123])\}/); }
+        for (const t of m.teks) { assert.equal(t.baris, 1, `${j} ${a} ${mm}: "${t.t}" patah baris`); assert.match(t.t, /\{(dmY|dmy|dMY|dm|jam|no|(?:tgl|hari)(?:[+-]1)?|\w+@\w[+-]?\d*|[bB]ulan|thn|nasib|[bh][123])\}/); }
       }
     }
   }
