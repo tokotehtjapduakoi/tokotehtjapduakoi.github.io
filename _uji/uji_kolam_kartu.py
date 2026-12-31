@@ -16,9 +16,9 @@ SISIP = "window.__L=[];window.__J={};(()=>{const c=window.supabase.createClient;
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(channel="msedge")
-        def buka(menunggu, lebar=390, tinggi=844):
-            d = ns["data"](nickname="Rina"); d["kk_nota_menunggu"] = menunggu; d["kk_kartu_buat"] = {"token": TOKEN, "kode": "7KQ4MD", "detik": 120}
-            c = b.new_context(viewport={"width": lebar, "height": tinggi}, device_scale_factor=2, has_touch=True, reduced_motion="reduce"); c.route("**/*", lambda r: r.continue_() if "127.0.0.1" in r.request.url else r.abort()); c.add_init_script(ns["JS"] % json.dumps(d) + ";" + SISIP)
+        def buka(menunggu, lebar=390, tinggi=844, hadiah=None):
+            d = ns["data"](nickname="Rina", ref_code="RINA-7KQ", can_use_ref=True) if hadiah else ns["data"](nickname="Rina"); d["kk_nota_menunggu"] = menunggu; d["kk_kartu_buat"] = {"token": TOKEN, "kode": "7KQ4MD", "detik": 120}
+            c = b.new_context(viewport={"width": lebar, "height": tinggi}, device_scale_factor=2, has_touch=True, reduced_motion="reduce"); c.route("**/*", lambda r: r.continue_() if "127.0.0.1" in r.request.url else r.abort()); c.add_init_script((ns["JS"] % json.dumps(d)).replace("from:()=>", "from:tb=>").replace("data:[]", "data:tb==='kk_settings'?" + json.dumps(hadiah) + ":[]") + ";" + SISIP)
             g = c.new_page(); g.clock.install(); g.set_default_timeout(9000); g.galat = []; g.on("pageerror", lambda e: g.galat.append(str(e))); g.goto(f"http://127.0.0.1:{port}/kolam/?channel=palsu", wait_until="load"); g.wait_for_selector(".wallet"); return g
         def akun(g): g.locator("nav.tabs button").nth(6).click(); g.wait_for_timeout(400)
         def foto(g, n):
@@ -37,6 +37,13 @@ try:
             g.keyboard.press("Escape"); g.wait_for_timeout(200); cek(g.locator("dialog").count() == 0 and g.evaluate("document.activeElement.id") == "mk-buka", "Escape menutup, fokus kembali"); k = n(g, "kk_kartu_buat"); g.clock.run_for(5000); cek(n(g, "kk_kartu_buat") == k, "sesudah ditutup berhenti membuat kartu")
             g.evaluate("k=>window.__J.kk_nota_menunggu={nyala:true,nota:[{kode:k,total:35000}]}", KODE); g.clock.run_for(11000); g.wait_for_timeout(300); cek("35.000" in g.locator(".nota-scan").inner_text(), "nota masuk: pindah ke Tarik"); g.evaluate("scrollTo(0,0)"); foto(g, f"nota-{lebar}")
             g.evaluate("window.__J.kk_claim_code={status:'used',mine:true};window.__J.kk_nota_menunggu={nyala:true,nota:[]}"); g.locator("[data-ns]").click(); g.wait_for_timeout(500); cek(g.evaluate("window.__L.filter(x=>x[0]==='kk_claim_code').map(x=>x[1].p_code)") == ["ABCDE-23456"], "Tarik memakai pintu klaim yang sama"); cek(g.locator(".nota-scan").count() == 0, "sesudah ditarik kartunya hilang"); cek(not g.galat, f"tanpa galat {g.galat[:1]}"); g.context.close()
+        # Ajak Teman: nama hadiah mengikuti kk_settings (dulu "es teh" dan "Struk Kenangan" tertulis tetap di kartu dan pesan WhatsApp)
+        from urllib.parse import unquote
+        for teman in ("Mochi hijau", ""):
+            g = buka(None, hadiah={"ajak_hadiah_teman": teman, "ajak_hadiah_pengajak": "Gantungan <koi>"})
+            L = g.locator(".dapat").all_inner_texts(); W = unquote(g.locator("#rwa").get_attribute("href"))
+            cek(len(L) == 2 and all("Gantungan <koi>" in x and ("Mochi hijau" in x) == bool(teman) for x in L) and ("Mochi hijau" in W) == bool(teman) and "es teh" not in W.lower(), f"hadiah ajak ikut pengaturan (teman: {teman or 'kosong'})")
+            g.context.close()
         b.close()
 finally: srv.kill()
 print("SEMUA LULUS" if not gagal else f"{len(gagal)} GAGAL: {gagal}"); sys.exit(bool(gagal))

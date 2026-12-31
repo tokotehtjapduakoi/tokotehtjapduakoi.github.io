@@ -89,7 +89,7 @@ jobs:
           - nama: layar-cangkulan
             jalan: python3 _uji/uji_ruang_kartu.py cangkulan _uji/layar && python3 _uji/uji_pustaka_gagal.py && python3 _uji/uji_tukar_booth.py
           - nama: game-pustaka-gagal
-            jalan: python3 _uji/uji_game_pustaka_gagal.py && python3 _uji/uji_nota_member.py && python3 _uji/uji_kolam_kartu.py && python3 _uji/uji_kasir_ketukan.py && python3 _uji/uji_catatan.py && python3 _uji/uji_perk_admin.py && python3 _uji/uji_admin_game.py && python3 _uji/uji_google_masuk.py && python3 _uji/uji_kasir_rapi.py && python3 _uji/uji_atur_karyawan.py && python3 _uji/uji_kasir_absen_tutup.py && python3 _uji/uji_kasir_batal.py && python3 _uji/uji_kasir_nota_lama.py && python3 _uji/uji_kasir_masuk.py && python3 _uji/uji_kartu_gulir.py && python3 _uji/uji_foto_game.py && python3 _uji/uji_menu_lagi.py
+            jalan: python3 _uji/uji_game_pustaka_gagal.py && python3 _uji/uji_nota_member.py && python3 _uji/uji_kolam_kartu.py && python3 _uji/uji_kasir_ketukan.py && python3 _uji/uji_catatan.py && python3 _uji/uji_perk_admin.py && python3 _uji/uji_admin_game.py && python3 _uji/uji_google_masuk.py && python3 _uji/uji_setujui_admin.py && python3 _uji/uji_kasir_rapi.py && python3 _uji/uji_atur_karyawan.py && python3 _uji/uji_kasir_absen_tutup.py && python3 _uji/uji_kasir_batal.py && python3 _uji/uji_kasir_nota_lama.py && python3 _uji/uji_kasir_masuk.py && python3 _uji/uji_kartu_gulir.py && python3 _uji/uji_foto_game.py && python3 _uji/uji_menu_lagi.py
           - nama: nota-isi
             jalan: python3 _uji/uji_nota_hidup.py && python3 _uji/uji_nota_isi_admin.py
     steps:

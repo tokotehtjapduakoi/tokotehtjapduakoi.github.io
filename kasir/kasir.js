@@ -1771,7 +1771,7 @@ async function muatBooth(){if(!S.user||!S.me||S.screen!=="jual"||!daring()||BT.j
   catch(e){const m=(e&&e.message)||"";
     // Database tanpa fungsi booth (SQL iPadBooth belum dijalankan): berhenti mengecek sampai aplikasi dibuka lagi.
     if(/Could not find the function|function [^ ]*booth_qris_list[^ ]* does not exist/i.test(m)){BT.mati=true;btAda=false}
-    BT.galat=/Khusus staf/.test(m)?"Akun ini bukan akun karyawan.":BT.mati?"Fitur Booth belum aktif di database. Minta pemilik menjalankan SQL iPadBooth.":errMsg(e)}
+    BT.galat=/Khusus staf/.test(m)?"Belum ada izin masuk. Tunggu disetujui pemilik.":BT.mati?"Fitur Booth belum aktif di database. Minta pemilik menjalankan SQL iPadBooth.":errMsg(e)}
   finally{BT.jalan=false}
   // Di layar Booth: render ulang hanya bila isi/foto berubah (gambar tidak berkedip tiap 15 detik).
   const sidik=JSON.stringify([BT.data,BT.galat,Object.values(BT.url).map(u=>u.u)]);

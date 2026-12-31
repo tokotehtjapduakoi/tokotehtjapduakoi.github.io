@@ -65,6 +65,8 @@ const KUNCI=`<svg class="gembok" viewBox="0 0 24 24" width="16" height="16" aria
 // Fitur yang dikunci untuk admin: tampil abu-abu dengan gembok. Server tetap menolak (kolam/hub-admin.sql: kk__khusus_pemilik).
 const terkunci=(judul,ket="")=>`<section class="card terkunci" aria-disabled="true"><h3>${KUNCI} ${esc(judul)}</h3><p class="small muted">${ket?esc(ket)+" · ":""}khusus pemilik</p></section>`;
 // Beranda satu layar (beranda.js): khusus pemilik yang sudah memasukkan kode 2 langkah.
+// Karyawan yang minta masuk (masuk.js): hanya pemilik + 2 langkah, tidak ikut pratinjau "lihat sebagai".
+const masukBoleh=()=>owner()&&mfaOk()&&!lihat&&!!window.MasukAdmin;
 const satuLayar=()=>owner()&&mfaOk()&&!!pagi&&!!window.KoiBeranda;
 const angkaKolam=()=>`<div class="stats"><div class="stat"><b>${sum.receipts_today}</b><span>nota hari ini</span></div><div class="stat"><b>${sum.claimed_today}</b><span>diklaim hari ini</span></div><div class="stat"><b>${sum.members}</b><span>member (+${sum.members_today})</span></div></div>${sum.ajak_today!=null?`<p class="small muted">Hari ini: ${sum.ajak_today} teman baru dari kode ajak · ${sum.posts_today} bonus posting</p>`:""}`;
 function head(){return `${lihat?`<div class="lihat-pita" role="status"><span>Kamu melihat sebagai <b>${esc(lihat.nama)}</b> · hanya pratinjau, tidak menyimpan</span><button type="button" class="btn sm" data-lihat-keluar>Kembali</button></div>`:""}<div class="head${tab==="beranda"?"":" ringkas"}"><h1>Admin Kolam Koi</h1><span class="row" style="gap:6px"><button type="button" class="btn sm ghost bisu" data-g-bisu></button><button type="button" class="btn sm ghost" id="out">Keluar dari admin</button></span></div>
@@ -569,14 +571,14 @@ async function start(){const {data}=await sb.auth.getSession();user=data.session
   if(sum){const h=location.hash.slice(1);tab=[...tabs(),...tabLain()].some(t=>t[0]===h)?h:tabs()[0][0]}render()}
 let habisJalan=false;
 async function sesiHabis(){if(!user||habisJalan)return;habisJalan=true;
-  try{await sb.auth.signOut({scope:"local"}).catch(()=>{});user=null;sum=null;peran=pagi=perLog=null;atur=null;recent=openV=staff=null;vc=mem=memPerk=prog=null;legacyOn=null;mf=mf0();amankan=null;mintaKode=false;
+  try{await sb.auth.signOut({scope:"local"}).catch(()=>{});user=null;sum=null;peran=pagi=perLog=null;atur=null;recent=openV=staff=null;vc=mem=memPerk=prog=null;legacyOn=null;mf=mf0();amankan=null;if(window.MasukAdmin)MasukAdmin.lupa();mintaKode=false;
     toast(KoiMfa.PESAN_HABIS);await render()}finally{habisJalan=false}}
 // Saat halaman dibuka lagi: sesi sudah hilang padahal layar masih menampilkan akun yang masuk.
 async function cekSesi(){if(!sb||!user||document.hidden)return;
   try{const {data,error}=await sb.auth.getSession();if(!data.session&&!(error&&/Failed to fetch|NetworkError|Load failed/i.test(error.message||"")))await sesiHabis()}catch(e){}}
 document.addEventListener("visibilitychange",cekSesi);addEventListener("focus",cekSesi);
 const tanyaKeluar=()=>{if(confirm(`Keluar dari Admin?\n\nUntuk membukanya lagi kamu perlu masuk ${adaGoogle()&&owner()?"lewat Google, atau kata sandi + kode 2 langkah":`dengan email dan kata sandi${mfaOk()?", lalu kode 2 langkah":""}`}.`))logout()};
-async function logout(){await sb.auth.signOut().catch(()=>{});if(window.KoiBilah)KoiBilah.izin(null);user=null;sum=null;peran=pagi=perLog=null;atur=null;recent=openV=staff=null;vc=mem=memPerk=prog=null;legacyOn=null;mf=mf0();amankan=null;mintaKode=false;render()}
+async function logout(){await sb.auth.signOut().catch(()=>{});if(window.KoiBilah)KoiBilah.izin(null);user=null;sum=null;peran=pagi=perLog=null;atur=null;recent=openV=staff=null;vc=mem=memPerk=prog=null;legacyOn=null;mf=mf0();amankan=null;if(window.MasukAdmin)MasukAdmin.lupa();mintaKode=false;render()}
 /* ---------- Mahjong Koi (pemilik + 2 langkah). Butuh mahjong/setup.sql. ---------- */
 let mj=null;
 const MJ_ANGKA=[["ranked_per_day","Main harian per member per hari"],["reward_min_score","Skor minimal untuk hadiah"],
@@ -709,8 +711,8 @@ function bindAman(){const m=$("minta-kode");if(m)m.onclick=async()=>{mintaKode=t
   document.querySelectorAll("[data-keluarkan]").forEach(b=>b.onclick=()=>{const o=amankan.find(x=>x.user_id===b.dataset.keluarkan);
     if(!confirm(`Keluarkan ${o.saya?"akunmu":o.nama||"pemilik ini"} dari semua perangkat?\n\nKasir, Admin, dan Kolam yang memakai akun ini ikut keluar.`))return;
     G.sibuk(b,(async()=>{try{await rpc("kk_pemilik_keluarkan",{p_user:o.user_id});if(o.saya)return await sesiHabis();toast("Semua perangkatnya sudah dikeluarkan.");amankan=null;await render()}catch(e){toast(errMsg(e))}})())})}
-async function vBeranda(){if(owner()&&mfaOk()&&!amankan&&!lihat)amankan=await rpc("kk_keamanan_pemilik").catch(()=>null);if(mfaOk()&&(!pagi||Date.now()-pagi.at>5*60e3))pagi=await muatPagi();if(admin()&&mfaOk())await muatBatal();return head()+vBerandaIsi()}
-function bindBeranda(){bindAman();if(window.KoiBeranda)KoiBeranda.bind(rpc,errMsg,pagi);document.querySelectorAll("[data-vd]").forEach(b=>b.onclick=()=>G.sibuk(b,(async()=>{const ok=b.dataset.ok==="1";
+async function vBeranda(){if(masukBoleh())MasukAdmin.muat(rpc);if(owner()&&mfaOk()&&!amankan&&!lihat)amankan=await rpc("kk_keamanan_pemilik").catch(()=>null);if(mfaOk()&&(!pagi||Date.now()-pagi.at>5*60e3))pagi=await muatPagi();if(admin()&&mfaOk())await muatBatal();return head()+(masukBoleh()?`<div id="masuk-adm"></div>`:"")+vBerandaIsi()}
+function bindBeranda(){bindAman();const mk=$("masuk-adm");if(mk)MasukAdmin.pasang(mk,{rpc,galat:errMsg,toast});if(window.KoiBeranda)KoiBeranda.bind(rpc,errMsg,pagi);document.querySelectorAll("[data-vd]").forEach(b=>b.onclick=()=>G.sibuk(b,(async()=>{const ok=b.dataset.ok==="1";
     if(ok&&!confirm("Setujui batal nota ini? Nota keluar dari omzet."))return;
     try{await rpc("pos_void_decide",{p_req:Number(b.dataset.vd),p_approve:ok});toast(ok?"Batal disetujui.":"Pengajuan ditolak.");vd=null;await render()}catch(e){toast(errMsg(e))}})()));
   const au=$("mfa-atur-ulang");if(au)au.onclick=()=>aturUlangMfa(au);const b=$("pagi-ulang");if(b)b.onclick=e=>G.sibuk(e.currentTarget,(async()=>{pagi=null;await render()})());
