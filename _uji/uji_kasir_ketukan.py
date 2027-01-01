@@ -217,6 +217,15 @@ with sync_playwright() as p:
           keluar:[...document.querySelectorAll('.po .btn,.po .lencana,.po-nama,.po-kode,.po .small')].filter(e=>{const r=e.getBoundingClientRect(),k=e.closest('.card').getBoundingClientRect();return r.left<k.left||r.right>k.right-8||r.right>innerWidth||e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline'}).map(e=>e.textContent.slice(0,16)),
           tindih:[...document.querySelectorAll('.po')].filter(k=>k.querySelector('.baris>div').getBoundingClientRect().right>k.querySelector('.po-aksi').getBoundingClientRect().left||[...k.querySelectorAll('.lencana')].some(l=>l.getBoundingClientRect().right>k.querySelector('.po-aksi').getBoundingClientRect().left)).length})""")
         cek(x["lebar"] <= 0 and x["tombol"] == 5 and not x["keluar"] and not x["tindih"], f"pesanan online {w} px: Terima, Tolak, nama, dan lencana utuh {x}")
+
+    # 10. Dimiringkan: menu di kiri, isi tidak tertutup menu, total dan Bayar langsung terlihat. Berdiri: menu tetap di bawah.
+    lb.evaluate("window.__po=[]"); ubah(lb, "pos_preorder_list", "window.__po=[]")
+    for w, h, miring in ((844, 340, True), (667, 320, True), (1180, 820, True), (390, 844, False), (820, 1180, False)):
+        lb.set_viewport_size({"width": w, "height": h}); lb.evaluate("scrollTo(0,0)"); lb.wait_for_timeout(250)
+        x = lb.evaluate("""()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),t=r('#tab'),m=r('.jual'),b=r('#bayar'),kena=e=>{const q=e.getBoundingClientRect();return e.contains(document.elementFromPoint(q.left+q.width/2,q.top+q.height/2))};
+          return {kiri:t.left===0&&t.width<innerWidth/3&&t.height===innerHeight,bawah:t.bottom===innerHeight&&t.width===innerWidth,isi:m.left>=(t.width<innerWidth?t.right:0),bayar:b.bottom<=innerHeight&&kena(document.querySelector('#bayar')),
+            tab:[...document.querySelectorAll('#tab button')].every(e=>kena(e)&&e.offsetHeight>=44),lebih:document.documentElement.scrollWidth-innerWidth}}""")
+        cek(x["kiri" if miring else "bawah"] and x["isi"] and x["tab"] and x["lebih"] <= 0 and x["bayar"], f"{'miring' if miring else 'berdiri'} {w}x{h}: menu {'kiri' if miring else 'bawah'}, Bayar terlihat {x}")
     b.close()
 print("SEMUA LOLOS" if not gagal else f"{len(gagal)} GAGAL")
 raise SystemExit(bool(gagal))
