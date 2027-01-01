@@ -31,6 +31,10 @@ with sync_playwright() as p:
         c, g = buka(br, "/", jawab=j); cek(g.locator("#isi-pita").count() == 0 and g.locator("main").is_visible() and not g.galat, f"beranda biasa: {apa} {g.galat}"); c.close()
     c, g = buka(br, "/", jawab={"isi_baca": "putus"}, simpan=isi("kabar", "Dari simpanan", "")["isi"]); cek("Dari simpanan" in g.inner_text("#isi-pita"), "internet putus: pengumuman terakhir di HP tetap tampil"); c.close()
     c, g = buka(br, "/", jawab={"isi_baca": isi("kabar", "<img src=x onerror=alert(1)>", "")}); cek(g.locator("#isi-pita img").count() == 1, "kode di judul tampil sebagai tulisan"); c.close()
+    for lebar in (360, 390):
+        c, g = buka(br, "/", lebar, jawab={"isi_baca": isi("libur", "Pesan online berhenti sebentar hari ini", "Silakan pesan langsung di karavan. " * 4)}); ATAS = "['.hero','.wrap'].map(s => document.querySelector(s).getBoundingClientRect().top)"; ada = g.evaluate(ATAS)
+        b = g.locator(".isi-buka"); b.click(); penuh = g.locator("#isi-pita").bounding_box()["height"]; buka2 = g.evaluate(ATAS); b.click(); g.evaluate("document.getElementById('isi-pita').remove()")
+        cek(ada == buka2 == g.evaluate(ATAS) and ada[0] == 0 and penuh > 76 and not g.galat, f"beranda {lebar}: isi tidak terdorong saat pita muncul, dibuka, dan hilang {ada} {g.galat}"); c.close()
     J = {"game_tutup_baca": [{"id": "juragan-mahakam", "pesan": ""}, {"id": "mahjong", "pesan": "Ubinnya lagi dicuci. Besok main lagi, ya."}]}
     for id in ("juragan-mahakam", "mahjong"):
         c, g = buka(br, f"/kolam/{id}/", 320 if id == "mahjong" else 390, jawab=J); t = g.locator("#isi-tutup"); g.keyboard.press("Tab")

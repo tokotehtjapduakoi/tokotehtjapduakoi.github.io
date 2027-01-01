@@ -30,11 +30,20 @@
   var d = g.document, L = letak(g.location.pathname), C = g.KOLAM_CONFIG || g.KASIR_CONFIG || {}, URL_SB = C.supabaseUrl || "https://trqjrhgtvvfviwcdhccp.supabase.co", KUNCI = C.supabaseKey || "sb_publishable_u1ddXj_2pbs27cqPpJi9Zg_Q78So7lr";
   function el(t, k, isi) { var e = d.createElement(t); if (k) e.className = k; if (isi) e.textContent = isi; return e; }
   function gambar(src, l, t) { var i = el("img"); i.src = src; i.alt = ""; i.width = l; i.height = t; return i; }
-  function gaya() { if (d.getElementById("isi-gaya")) return; var s = el("link"); s.id = "isi-gaya"; s.rel = "stylesheet"; s.href = "/assets/isi.css?v=1"; d.head.appendChild(s); }
+  function gaya() { if (d.getElementById("isi-gaya")) return; var s = el("link"); s.id = "isi-gaya"; s.rel = "stylesheet"; s.href = "/assets/isi.css?v=2"; d.head.appendChild(s); }
   function pasangPengumuman(p) {
     var lama = d.getElementById("isi-pita"); if (lama) lama.remove(); if (!p) return; gaya();
     var b = el("aside", "isi-pita isi-" + p.jenis); b.id = "isi-pita"; b.setAttribute("role", p.jenis === "gangguan" ? "alert" : "status"); b.appendChild(gambar("/assets/adegan/kucing-duduk.svg", 52, 52));
     var k = el("div"); k.appendChild(el("b", "", p.judul)); if (p.isi) k.appendChild(el("p", "", p.isi)); b.appendChild(k); d.body.insertBefore(b, d.body.firstChild);
+    if (L.tempat === "beranda") lipat(b, k);
+  }
+  // Beranda: pita menempati langit gambar ruko, jadi isi halaman tidak terdorong saat data datang terlambat. Teks yang tidak muat dibuka dengan satu ketukan.
+  function lipat(b, k) {
+    var t = el("button", "isi-buka"); t.type = "button"; t.hidden = true; b.classList.add("isi-atas");
+    function pasang(buka) { b.classList.toggle("isi-penuh", buka); t.setAttribute("aria-expanded", String(buka)); t.setAttribute("aria-label", buka ? "Ringkas pengumuman" : "Baca semua pengumuman"); }
+    function ukur() { if (b.classList.contains("isi-penuh")) return; t.hidden = true; t.hidden = !Array.prototype.some.call(k.children, function (x) { return x.scrollHeight > x.clientHeight + 1; }); }
+    pasang(false); t.addEventListener("click", function () { pasang(!b.classList.contains("isi-penuh")); ukur(); }); b.appendChild(t); ukur();
+    g.addEventListener("resize", ukur); if (d.fonts && d.fonts.ready) d.fonts.ready.then(ukur);
   }
   // Menutupi game, bukan menghapusnya: permainan yang tersimpan tetap ada saat game dibuka lagi.
   function pasangTutup(x) {
