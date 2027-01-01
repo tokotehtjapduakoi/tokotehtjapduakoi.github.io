@@ -28,5 +28,5 @@ test("letak halaman", () => {
 });
 test("berkasnya terpasang di beranda, menu, Kolam, dan semua game", () => {
   const h = ["index.html", "menu/index.html", "kolam/index.html", ...readdirSync("kolam").filter((x) => x !== "admin" && existsSync(`kolam/${x}/index.html`)).map((x) => `kolam/${x}/index.html`)];
-  assert.ok(h.length >= 24); for (const f of h) assert.match(readFileSync(f, "utf8"), /src="\/assets\/isi\.js\?v=\d+" defer/, f);
+  assert.ok(h.length >= 24); for (const f of h) assert.match(readFileSync(f, "utf8"), f === "index.html" ? /<body>\s*<script src="\/assets\/isi\.js\?v=\d+"><\/script>/ : /src="\/assets\/isi\.js\?v=\d+" defer/, f);
 });

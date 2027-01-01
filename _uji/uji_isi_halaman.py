@@ -14,12 +14,16 @@ def isi(jenis, judul, teks): return {"versi": 3, "isi": {"pengumuman": {"nyala":
 KEPALA = {"access-control-allow-origin": "*", "access-control-allow-headers": "*"}
 def buka(br, jalan, lebar=390, mode="dark", jawab=None, simpan=None):
     c = br.new_context(viewport={"width": lebar, "height": 760}, color_scheme=mode, service_workers="block", device_scale_factor=2); jawab = {} if jawab is None else jawab; galat = []
+    tahan = []
     def sb(r):
         n = r.request.url.split("?")[0].rsplit("/", 1)[-1]
+        if jawab.get(n) == "tahan": return tahan.append(r)
         if n in jawab: return r.abort() if jawab[n] == "putus" else r.fulfill(status=200, content_type="application/json", headers=KEPALA, body=json.dumps(jawab[n]))
         r.fulfill(status=404 if n in ("isi_baca", "game_tutup_baca") else 200, content_type="application/json", headers=KEPALA, body="[]")
-    c.route("**/*supabase.co/**", sb); c.add_init_script("localStorage.setItem('jm-tutor','1');localStorage.setItem('jm-klasik-tutor','1');" + (f"localStorage.setItem('koi-isi',{json.dumps(json.dumps(simpan))})" if simpan else ""))
-    g = c.new_page(); g.on("pageerror", lambda e: galat.append(str(e)[:160])); g.goto(U + jalan, wait_until="load"); g.wait_for_timeout(1300); g.galat = galat; return c, g
+    c.route("**/*supabase.co/**", sb); c.add_init_script("window.__lompat=[];new PerformanceObserver(l=>{for(const e of l.getEntries())if(e.sources.some(s=>s.node&&s.node.closest&&s.node.closest('.hero')))window.__lompat.push(e.value)}).observe({type:'layout-shift',buffered:true});" + "localStorage.setItem('jm-tutor','1');localStorage.setItem('jm-klasik-tutor','1');" + (f"localStorage.setItem('koi-isi',{json.dumps(json.dumps(simpan))})" if simpan else ""))
+    g = c.new_page(); g.on("pageerror", lambda e: galat.append(str(e)[:160])); g.goto(U + jalan, wait_until="load"); g.wait_for_timeout(1300); g.galat = galat
+    def lepas(x): [r.fulfill(status=200, content_type="application/json", headers=KEPALA, body=json.dumps(x)) for r in tahan]; g.wait_for_timeout(500)
+    g.jawab = lepas; return c, g
 def potret(g, n): POTRET and (POTRET.mkdir(parents=True, exist_ok=True), g.screenshot(path=str(POTRET / f"{n}.png")))
 LEBIH = "document.documentElement.scrollWidth - innerWidth"
 with sync_playwright() as p:
@@ -31,10 +35,14 @@ with sync_playwright() as p:
         c, g = buka(br, "/", jawab=j); cek(g.locator("#isi-pita").count() == 0 and g.locator("main").is_visible() and not g.galat, f"beranda biasa: {apa} {g.galat}"); c.close()
     c, g = buka(br, "/", jawab={"isi_baca": "putus"}, simpan=isi("kabar", "Dari simpanan", "")["isi"]); cek("Dari simpanan" in g.inner_text("#isi-pita"), "internet putus: pengumuman terakhir di HP tetap tampil"); c.close()
     c, g = buka(br, "/", jawab={"isi_baca": isi("kabar", "<img src=x onerror=alert(1)>", "")}); cek(g.locator("#isi-pita img").count() == 1, "kode di judul tampil sebagai tulisan"); c.close()
+    ATAS = "Math.round(document.querySelector('.hero').getBoundingClientRect().top)"; LOMPAT = "window.__lompat.reduce((a, b) => a + b, 0)"; panjang = isi("libur", "Pesan online berhenti sebentar hari ini", "Silakan pesan langsung di karavan. " * 4)
     for lebar in (360, 390):
-        c, g = buka(br, "/", lebar, jawab={"isi_baca": isi("libur", "Pesan online berhenti sebentar hari ini", "Silakan pesan langsung di karavan. " * 4)}); ATAS = "['.hero','.wrap'].map(s => document.querySelector(s).getBoundingClientRect().top)"; ada = g.evaluate(ATAS)
-        b = g.locator(".isi-buka"); b.click(); penuh = g.locator("#isi-pita").bounding_box()["height"]; buka2 = g.evaluate(ATAS); b.click(); g.evaluate("document.getElementById('isi-pita').remove()")
-        cek(ada == buka2 == g.evaluate(ATAS) and ada[0] == 0 and penuh > 76 and not g.galat, f"beranda {lebar}: isi tidak terdorong saat pita muncul, dibuka, dan hilang {ada} {g.galat}"); c.close()
+        c, g = buka(br, "/", lebar, jawab={"isi_baca": "tahan"}, simpan=panjang["isi"]); ada = g.evaluate(ATAS); g.jawab(panjang); lompat = g.evaluate(LOMPAT); b = g.locator(".isi-buka"); b.click(); penuh = g.evaluate(ATAS); b.click()
+        cek(ada == 76 == g.evaluate(ATAS) and penuh > 76 and lompat < .01 and not g.galat, f"beranda {lebar}, pernah dibuka: pita sudah ada sejak halaman tampil, isi di bawahnya {ada} {penuh} {lompat:.3f} {g.galat}"); c.close()
+        c, g = buka(br, "/", lebar, jawab={"isi_baca": "tahan"}, simpan=panjang["isi"]); g.jawab({"versi": 4, "isi": {}})
+        cek("berhenti" not in g.inner_text("body") and g.evaluate(ATAS) == 76 and g.evaluate(LOMPAT) < .01 and not g.galat, f"beranda {lebar}, pengumuman baru dimatikan: teks hilang, isi tidak melompat {g.galat}"); c.close()
+        c, g = buka(br, "/", lebar, jawab={"isi_baca": "tahan"}); g.jawab(panjang); b = g.locator(".isi-buka"); b.click(); penuh = g.locator("#isi-pita").bounding_box()["height"]
+        cek(g.evaluate(ATAS) == 0 and penuh > 76 and g.evaluate(LOMPAT) < .01 and not g.galat, f"beranda {lebar}, data telat: pita muncul tanpa mendorong isi {g.galat}"); c.close()
     J = {"game_tutup_baca": [{"id": "juragan-mahakam", "pesan": ""}, {"id": "mahjong", "pesan": "Ubinnya lagi dicuci. Besok main lagi, ya."}]}
     for id in ("juragan-mahakam", "mahjong"):
         c, g = buka(br, f"/kolam/{id}/", 320 if id == "mahjong" else 390, jawab=J); t = g.locator("#isi-tutup"); g.keyboard.press("Tab")
