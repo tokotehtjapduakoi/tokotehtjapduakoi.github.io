@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Foto bukti hanya untuk QRIS dan transfer (pemilik, 19 Des 2026: "qris aja"). Tunai lunas tanpa foto.
 -- Jalankan SETELAH kasir/setup.sql. Aman diulang. Batal: kasir/batal-foto-tunai.sql
--- Sakelar pemilik: Kasir > Atur > Cara bayar > Foto bukti (foto_tunai, bawaan mati).
+-- Sakelar pemilik: Kasir > Atur > Metode bayar > Foto bukti (foto_tunai, bawaan mati).
 -- =====================================================================
 begin;
 alter table public.pos_settings add column if not exists foto_tunai boolean not null default false;
