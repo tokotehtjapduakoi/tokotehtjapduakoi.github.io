@@ -347,6 +347,8 @@ test("laporan rentang: saklar Harian | Rentang, tombol cepat, rentang sendiri, d
   assert.equal(await page.getByLabel("Dari").inputValue(), hariWita().slice(0, 8) + "01");
   assert.equal(await page.getByLabel("Sampai").inputValue(), hariWita());
   await page.getByRole("button", { name: "7 hari" }).click();
+  // tanggal 2 sampai 6, omzet "Bulan ini" sama dengan "7 hari": tunggu tanggalnya, bukan angkanya
+  for (let i = 0; i < 100 && (await page.getByLabel("Dari").inputValue()) !== hariWita(-6); i++) await page.waitForTimeout(100);
   await page.locator("#rg-omzet", { hasText: "Rp52.000" }).waitFor();
   assert.equal(await page.getByLabel("Dari").inputValue(), hariWita(-6));
   assert.equal(await page.locator("#rg-nota").innerText(), "2");
