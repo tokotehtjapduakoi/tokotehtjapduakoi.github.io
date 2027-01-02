@@ -1186,6 +1186,7 @@ function vOpsiAtur(c){const os=c.options||[];
   <button type="button" class="btn" id="op-tambah">Tambah pilihan</button></section>`}
 const jenisMetode=k=>({tunai:"Tunai",qris:"QRIS",transfer:"Transfer"}[k]||k);
 function vMetodeAtur(c){return `<section class="card"><h3>Yang bisa dipakai pembeli</h3>${c.methods.map(m=>`<div class="baris"><span>${esc(m.name)} <span class="small muted">(${esc(jenisMetode(m.kind))})</span>${lencanaOff(m.active)}</span>${toggle("data-metode",m.id,m.active)}</div>`).join("")}</section>
+  ${"foto_tunai" in aturanKini()?`<section class="card"><h3>Foto bukti</h3><p class="small muted">QRIS dan transfer selalu difoto.</p>${saklarAturan(["foto_tunai"])}</section>`:""}
   <section class="card"><h3>Metode baru</h3><label for="mt-nama">Nama<input id="mt-nama" autocomplete="off"></label>
   <label for="mt-jenis">Jenis<select id="mt-jenis"><option value="tunai">Tunai</option><option value="qris">QRIS</option><option value="transfer">Transfer</option></select></label>
   <button type="button" class="btn" id="mt-tambah">Tambah metode</button></section>`}
@@ -1529,6 +1530,7 @@ function bindAtur(){const G=P.atur;
   tekan("op-tambah",()=>{const g=nilai("op-grp"),n=nilai("op-nama"),v=digit(nilai("op-harga"))||"0";
     if(!g||!n){G.galat="Isi grup dan nama pilihan.";A.render();return}
     simpan("pos_option_save",{grp:g,name:n,price:Number(v),single:!!($("op-satu")&&$("op-satu").checked)},"Pilihan ditambah.")});
+  document.querySelectorAll("[data-aturan]").forEach(c=>c.onchange=()=>setAturan(c.dataset.aturan,c.checked,c));
   klik("[data-metode]",b=>simpan("pos_method_save",{id:Number(b.dataset.metode),active:b.dataset.aktif==="1"}));
   klik("[data-diskon]",b=>simpan("pos_discount_save",{id:Number(b.dataset.diskon),active:b.dataset.aktif==="1"}));
   tekan("mt-tambah",()=>{const n=nilai("mt-nama");if(!n){G.galat="Isi nama metode.";A.render();return}
@@ -1622,10 +1624,11 @@ function bindOto(){const k=P.kas,os=$("oto-simpan");if(!os)return;
 // Saklar aturan yang langsung tersimpan begitu diketuk.
 const aturanKini=()=>P.kas.aturan||S.aturan||{};
 const NAMA_ATURAN={absen_hp_terdaftar:"Absen hanya dari HP kasir yang sudah disetujui (HP pribadi kru ditolak)",absen_offline:"Absen tetap bisa tanpa sinyal (terkirim saat ada sinyal, jam HP yang beda ditandai)",
-  pengingat_pulang:"Ingatkan kru yang belum absen pulang saat serah terima dan tutup toko"};
+  pengingat_pulang:"Ingatkan kru yang belum absen pulang saat serah terima dan tutup toko",
+  foto_tunai:"Bayar tunai juga difoto"};
 const saklarAturan=ks=>ks.filter(x=>x in aturanKini()).map(x=>`<label class="cek"><input type="checkbox" data-aturan="${x}"${aturanKini()[x]?" checked":""}> ${NAMA_ATURAN[x]}</label>`).join("");
 async function setAturan(kunci,nilaiBaru,el){el.disabled=true;
-  try{P.kas.aturan=await A.rpc("pos_aturan_tutup",{p:{[kunci]:nilaiBaru}});A.toast(nilaiBaru?"Dinyalakan.":"Dimatikan.");if(el.type!=="checkbox")A.render()}
+  try{P.kas.aturan=S.aturan=await A.rpc("pos_aturan_tutup",{p:{[kunci]:nilaiBaru}});A.toast(nilaiBaru?"Dinyalakan.":"Dimatikan.");if(el.type!=="checkbox")A.render()}
   catch(e){if(el.type==="checkbox")el.checked=!nilaiBaru;A.toast(A.errMsg(e),"galat")}el.disabled=false}
 // Jam buka dan libur: dulu tersebar di Laci kas dan Laporan.
 function vJam(){const k=P.kas,st=k.st,isi=v=>v==null?"":esc(v);if(!KD.data)setTimeout(muatKd,0);

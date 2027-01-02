@@ -304,8 +304,10 @@ function hitung(){const sub=J.cart.reduce((a,l)=>a+l.qty*l.price,0);
   const total=dasar-pot-pdisk,tunai=!!metodeAktif()&&metodeAktif().kind==="tunai",uang=parseInt(digit(J.uang)||"0",10);
   const campur=tunai?0:parseInt(digit(J.campur)||"0",10);
   return {sub,vc,pot,total,tunai,uang,kembali:uang-total,d:pu?null:d,campur,dasar,pu,pdisk,hadiah:pr?pr.hadiah||[]:[]}}
+// Tunai tanpa foto bila pemilik mengaturnya (kasir/foto-tunai.sql). Database yang belum punya setelan ini tetap meminta foto.
+const perluFoto=()=>(metodeAktif()||{}).kind!=="tunai"||aturanKu().foto_tunai!==false;
 function bisaLunas(){const h=hitung();
-  return !J.sibuk&&J.cart.length>0&&!!metodeAktif()&&!!J.foto&&(!h.tunai||h.uang>=h.total)&&(h.campur===0||h.campur<h.total)&&promoSiap(h)&&waSiap()}
+  return !J.sibuk&&J.cart.length>0&&!!metodeAktif()&&(!!J.foto||!perluFoto())&&(!h.tunai||h.uang>=h.total)&&(h.campur===0||h.campur<h.total)&&promoSiap(h)&&waSiap()}
 /* ---------- Tahap 34: nota ke pelanggan wajib (pemilik 19 Des: "email aja utama ... Wa cadangan").
    Urutan: email -> (tidak punya/tidak mau) WA -> (tidak mau juga) alasan, tercatat atas nama kasir. ---------- */
 const SCAN="Scan QR sendiri";
@@ -623,10 +625,10 @@ function vBayar(){const c=cat(),h=hitung();
   <label for="vc">Voucher TK- (opsional)<input id="vc" autocomplete="off" autocapitalize="characters" placeholder="TK-..." value="${esc(J.voucher)}"${daring()?"":" disabled"}></label>
   <p class="small" id="vc-info" aria-live="polite">${vInfoVoucher()}</p>
   ${daring()?"":`<span class="small muted">Voucher TK- tidak bisa dipakai saat offline.</span>`}
-  <div class="fotobox"><button type="button" class="btn ghost" id="foto"${J.fotoKunci?" disabled":""}>${J.fotoKunci?"Foto terkunci":J.foto?"Ganti foto bukti":"Ambil foto bukti"}</button>
+  ${perluFoto()?`<div class="fotobox"><button type="button" class="btn ghost" id="foto"${J.fotoKunci?" disabled":""}>${J.fotoKunci?"Foto terkunci":J.foto?"Ganti foto bukti":"Ambil foto bukti"}</button>
   ${J.fotoKunci?`<span class="small muted">Foto sudah terunggah sebagai bukti nota ini, tidak bisa diganti.</span>`:""}
   ${petunjukFoto()?`<p class="small petunjuk" id="foto-petunjuk">${esc(petunjukFoto())}</p>`:""}
-  ${J.fotoUrl?`<img class="prat" src="${esc(J.fotoUrl)}" alt="Pratinjau foto bukti">`:`<span class="small muted">Foto bukti wajib sebelum Lunas.</span>`}</div>
+  ${J.fotoUrl?`<img class="prat" src="${esc(J.fotoUrl)}" alt="Pratinjau foto bukti">`:`<span class="small muted">Foto bukti wajib sebelum Lunas.</span>`}</div>`:""}
   <p class="err" id="pesan" role="alert">${esc(J.pesan)}</p>
   <button type="button" class="btn lunas" id="lunas">Lunas</button></section>`}
 // Happy hour: diskon berjam tampil hanya di jamnya (WITA). Server memeriksa lagi.
@@ -746,7 +748,7 @@ function bangunPayload(){const h=hitung(),m=metodeAktif();
   return {id:J.notaId,device:S.device,client_at:new Date().toISOString(),offline:false,
     lines:J.cart.map(l=>({variant_id:l.vid,qty:l.qty,options:l.opsi&&l.opsi.length?l.opsi:undefined,note:l.note||undefined})),discount_id:J.disc&&!h.pu?Number(J.disc):null,
     voucher_code:voucherDipakai()||null,method_id:m.id,total:h.total,cash_received:h.tunai?h.uang:null,cash_part:h.campur||0,
-    photo_path:`${S.user.id}/${J.notaId}.jpg`,customer_phone:promoAktif()&&hpNorm(J.hp)||null,code:J.kode,test:ujiAktif(),customer_name:J.nama.trim().slice(0,30),
+    photo_path:perluFoto()?`${S.user.id}/${J.notaId}.jpg`:null,customer_phone:promoAktif()&&hpNorm(J.hp)||null,code:J.kode,test:ujiAktif(),customer_name:J.nama.trim().slice(0,30),
     ...(J.online?{preorder_id:J.online.id}:{}),
     ...(ujiAktif()?{}:J.kirim==="scan"?{kirim_lewat:"lainnya",kirim_catatan:SCAN}:J.kirim==="tolak"?{kirim_lewat:J.waLewat,kirim_catatan:J.waLewat==="lainnya"?J.waCat.trim().slice(0,80):""}
       :J.kirim==="wa"?{wa_phone:waNorm(J.wa)||null}:J.mt?{member_tiket:J.mt.tiket}:{email:emailNorm(J.email)||null}),
@@ -764,9 +766,9 @@ async function lunas(){if(!bisaLunas())return;J.sibuk=true;J.pesan="";segarBayar
   const s={id:p.id,tunai:h.tunai,baris:barisNota(),metode:m.name,kode:p.code,antre:true,uji:p.test,nama:p.customer_name,wa:p.wa_phone||"",email:p.email||"",mt:p.member_tiket?J.mt:null,waLewat:p.kirim_lewat||"",scan:p.kirim_catatan===SCAN,
     at:new Date().toISOString(),sub:h.sub-h.vc,diskon:h.pot+h.pdisk,promo:h.pu?h.pu.nama:null,hadiah:h.hadiah.map(x=>x.jenis==="produk"?x.produk:x.nama),uang:h.tunai?h.uang:null,
     hasil:{no:null,total:h.total,change:h.tunai?h.uang-h.total:null,code_status:h.total>0&&!p.test?"aktif":"tidak_ada"}};
-  try{await Antrean.simpan({id:p.id,uid:S.user.id,payload:p,foto:J.foto,fotoPath:p.photo_path,dibuat:Date.now()})}
+  try{await Antrean.simpan({id:p.id,uid:S.user.id,payload:p,foto:p.photo_path?J.foto:null,fotoPath:p.photo_path,dibuat:Date.now()})}
   catch(err){J.sibuk=false;J.pesan="Nota gagal disimpan di HP: "+errMsg(err);render();return}
-  J.fotoKunci=true; // sejak masuk antrean, foto ini bukti nota ini
+  J.fotoKunci=!!p.photo_path; // sejak masuk antrean, foto ini bukti nota ini
   // Nota baru dikirim lebih dulu dari sisa antrean. Bila lama (sinyal lemah), jangan tahan kasir:
   // layar Selesai tampil dari data HP, kiriman tetap jalan dan memperbarui layar setelah selesai.
   let setelahDulu;const dulu=new Promise(ok=>{setelahDulu=ok});
@@ -893,7 +895,7 @@ function bindBayar(){
   const kp=$("kode-promo");if(kp)kp.oninput=()=>{J.pkode=kp.value.slice(0,20);segarBayar()};
   const mi=$("member-info");if(mi)mi.onclick=e=>{const b=e.target.closest("[data-fav]");if(!b)return;J.cari=b.dataset.fav;J.tahap="menu";render()};
   $("vc").oninput=e=>{J.voucher=e.target.value;cekVoucher();segarBayar()};
-  $("foto").onclick=async()=>{try{const f=await KasirFoto.ambil();const k=await KasirFoto.kecilkan(f);
+  if($("foto"))$("foto").onclick=async()=>{try{const f=await KasirFoto.ambil();const k=await KasirFoto.kecilkan(f);
       if(J.fotoUrl)URL.revokeObjectURL(J.fotoUrl);J.foto=k;J.fotoUrl=URL.createObjectURL(k);J.pesan="";render()}
     catch(e){if(!/dibatalkan|Tidak ada foto/.test(e.message))toast(errMsg(e),"galat")}};
   $("lunas").onclick=lunas;segarBayar()}

@@ -32,6 +32,7 @@ function jenisGagal(e,status){const st=Number(status||(e&&e.status)||0),m=String
 class Gagal extends Error{constructor(e,status){super((e&&e.message)||String(e));this.jenis=jenisGagal(e,status)}}
 
 async function unggahFoto(sb,it){
+  if(!it.fotoPath)return; // tunai tanpa foto
   const {error:e}=await sb.storage.from("bukti").upload(it.fotoPath,it.foto,{contentType:"image/jpeg",upsert:false});
   // Sudah terunggah pada percobaan sebelumnya = berhasil.
   // Status: error API storage membawa statusCode (dari isi jawaban) dan/atau status; error jaringan tidak punya keduanya.

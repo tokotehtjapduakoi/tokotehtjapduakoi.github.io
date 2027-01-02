@@ -20,11 +20,12 @@ MENU = {"items": [{"id": 1, "name": "Teh Tarik", "category": "Minuman", "active"
 TIRUAN = """window.__po=[];window.__q=[];window.__n={};const sesi={user:{id:'u1',email:'kasir@uji.id'},access_token:'x'};
 const jawab={pos_me:()=>({role:'kasir',name:'Uji',device:'approved',shift:{id:1,opened_at:new Date().toISOString()}}),pos_catalog:()=>(%s),
 pos_preorder_list:()=>window.__po,pos_queue:()=>window.__q,pos_stok_buka_list:()=>({sudah:true,items:[]}),booth_qris_list:()=>[],booth_print_list:()=>[],pos_malam_ini:()=>({}),booth_tiket_nota:()=>[{code:'UJI123'}],
+pos_aturan_tutup:()=>window.__atur||null,
 pos_checkout_kirim:()=>({no:'K271227-001',total:15000,change:0,code_status:'aktif'}),
 pos_stok_untuk_kasir:()=>({low_stock:[],recipes:{}})};
 window.supabase={createClient:()=>({auth:{onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}},getSession:async()=>({data:{session:sesi}}),
 getUser:async()=>({data:{user:sesi.user}}),mfa:{getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:'aal1',nextLevel:'aal1'}})}},
-rpc:async f=>{window.__n[f]=(window.__n[f]||0)+1;if((window.__tunda||{})[f])await new Promise(ok=>window.__tunda[f]=ok);return {data:jawab[f]?structuredClone(jawab[f]()):null,error:null}},storage:{from:()=>({upload:async()=>({data:{},error:null})})},
+rpc:async(f,a)=>{window.__n[f]=(window.__n[f]||0)+1;(window.__isi=window.__isi||{})[f]=a;if((window.__tunda||{})[f])await new Promise(ok=>window.__tunda[f]=ok);return {data:jawab[f]?structuredClone(jawab[f]()):null,error:null}},storage:{from:()=>({upload:async()=>{window.__unggah=(window.__unggah||0)+1;return {data:{},error:null}}})},
 channel:()=>({on(){return this},subscribe(){return this}}),removeChannel(){}})};""" % json.dumps(MENU)
 PESANAN = "[{id:%d,code:'AB2%d',name:'Rina',lines:[{variant_id:11,qty:1,options:[]}],created_at:new Date().toISOString(),paid_at:%s}]"
 ANTRE = "[{id:'%s',no:'K-00%d',name:'Rina',at:new Date().toISOString(),state:'baru',lines:[]}]"
@@ -226,6 +227,32 @@ with sync_playwright() as p:
           return {kiri:t.left===0&&t.width<innerWidth/3&&t.height===innerHeight,bawah:t.bottom===innerHeight&&t.width===innerWidth,isi:m.left>=(t.width<innerWidth?t.right:0),bayar:b.bottom<=innerHeight&&kena(document.querySelector('#bayar')),
             tab:[...document.querySelectorAll('#tab button')].every(e=>kena(e)&&e.offsetHeight>=44),lebih:document.documentElement.scrollWidth-innerWidth}}""")
         cek(x["kiri" if miring else "bawah"] and x["isi"] and x["tab"] and x["lebih"] <= 0 and x["bayar"], f"{'miring' if miring else 'berdiri'} {w}x{h}: menu {'kiri' if miring else 'bawah'}, Bayar terlihat {x}")
+
+    # 11. Foto bukti menurut aturan pemilik (kasir/foto-tunai.sql): tunai tanpa foto, QRIS dan campur tetap wajib foto
+    def bayar(atur):
+        c3 = b.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
+        c3.route("**/*", lambda r: r.fulfill(content_type="text/javascript", headers={"access-control-allow-origin": "*"}, body=TIRUAN)
+                 if r.request.resource_type == "script" and "supabase" in r.request.url.rsplit("/", 1)[-1] else r.continue_() if r.request.url.startswith(dasar) else r.abort())
+        c3.add_init_script("new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>n.tagName==='SCRIPT'&&n.removeAttribute('integrity')))).observe(document,{childList:true,subtree:true})")
+        g = c3.new_page(); g.set_default_timeout(6000); g.add_init_script(f"window.__atur={json.dumps(atur)}")
+        g.goto(dasar + "kasir/", timeout=30000); g.locator("[data-item]").first.click(); g.locator(".sheet button", has_text="SIZE M").first.click()
+        g.wait_for_timeout(300); g.locator("#bayar").click(); g.locator("#balik").wait_for()
+        if g.locator("#email-bayar").count(): g.locator("#email-bayar").fill("pembeli@uji.id")
+        return g
+    siap = lambda g: (g.wait_for_timeout(300), g.locator("#lunas").is_enabled())[1]
+    for atur, nama in ((None, "aturan belum ada di database"), ({"foto_tunai": True}, "sakelar foto tunai menyala")):
+        g = bayar(atur); g.get_by_role("button", name="Tunai", exact=True).click(); g.get_by_role("button", name="Uang pas").click()
+        cek(g.locator("#foto").count() == 1 and not siap(g), f"{nama}: tunai tetap minta foto"); g.close()
+    g = bayar({"foto_tunai": False})
+    g.get_by_role("button", name="QRIS", exact=True).click()
+    cek(g.locator("#foto").count() == 1 and not siap(g), "QRIS tanpa foto: Lunas tertahan")
+    g.locator("#campur").fill("5000"); cek(not siap(g), "campur tunai dan QRIS tanpa foto: Lunas tertahan")
+    g.get_by_role("button", name="Tunai", exact=True).click(); g.get_by_role("button", name="Uang pas").click()
+    cek(g.locator("#foto").count() == 0 and siap(g), "tunai: tanpa tombol foto, Lunas bisa ditekan")
+    if g.locator("#lunas").is_enabled():
+        g.locator("#lunas").click(); g.locator("#baru").wait_for()
+        x = g.evaluate("({isi:window.__isi.pos_checkout_kirim.p.photo_path,unggah:window.__unggah||0,n:window.__n.pos_checkout_kirim})")
+        cek(x == {"isi": None, "unggah": 0, "n": 1}, f"tunai: nota terkirim sekali tanpa foto, antrean tidak macet {x}")
     b.close()
 print("SEMUA LOLOS" if not gagal else f"{len(gagal)} GAGAL")
 raise SystemExit(bool(gagal))
