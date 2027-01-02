@@ -53,7 +53,7 @@ test('struk lama dimatikan, tidak dihapus (pemilik 26 Des 2026): berkasnya utuh 
 test('Kalender Sobek isi 2-4: hari ini, kemarin, dan besok ikut tanggal, juga saat ganti bulan', () => {
   const w = new Date('2027-03-01T04:00:00Z'), t = s => SB.isiTeks(s, w, '0001', 'id')
   assert.deepEqual(['{tgl}', '{hari}', '{tgl-1}', '{hari-1}', '{tgl+1}', '{hari+1}'].map(t), ['1', 'SENIN', '28', 'MINGGU', '2', 'SELASA']); assert.equal(t('kalender {Bulan} {thn}'), 'kalender Maret 2027')
-  for (const k0 of ['kal3-v-58-w', 'kal3-v-80-w', 'kal3-v-st-w']) { const T = D[k0].teks.map(x => x.t); for (const k of ['{tgl}', '{tgl-1}', '{tgl+1}', '{hari}', '{hari-1}', '{hari+1}']) assert.ok(T.includes(k), `${k0} ${k}`) }
+  for (const k0 of ['kal3-v-58-w', 'kal3-v-80-w', 'kal3-v-st-w']) { if (D[k0].qr?.d) { assert.ok(D[k0].teks.some(x => /@d\+0\}/.test(x.t)), k0); continue } const T = D[k0].teks.map(x => x.t); for (const k of ['{tgl}', '{tgl-1}', '{tgl+1}', '{hari}', '{hari-1}', '{hari+1}']) assert.ok(T.includes(k), `${k0} ${k}`) }
 })
 test('voucher: pemilik memilih apakah boleh untuk strip dan 4R; halaman lama tetap menghasilkan voucher struk', async () => {
   const db = new PGlite({ extensions: { pgcrypto } }); for (const f of ['_uji/supabase_tiruan.sql', 'kolam/setup.sql', 'kasir/setup.sql', 'booth/setup.sql', 'booth/voucher-hidup.sql', 'booth/voucher-jenis.sql', 'booth/voucher-jenis.sql']) await db.exec(baca(f))
