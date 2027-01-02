@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 const baca = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), b = baca('booth/booth.js').replace(/\r/g, '')
 const potong = (a, z) => b.slice(b.indexOf(a), b.indexOf(z, b.indexOf(a)))
-const paket = (produk, S = {}) => new Function('S', 'window', 'esc', 'ta', 'rupiah', `const BoothJendelaSesi=1;let st;const SB={FOTO:["4r","st","pt"]},mmStruk=()=>80,kertasFoto=()=>false;${potong('const kertasDari=', '\n// Ukuran yang dijual')};return{dijual,produkFoto,produkStruk,denganJendela,pilihAkhir,tombolJendela,jendela}`)({ kiosk: { produk }, kertas: 'st', ...S }, { BoothJendelaSesi: {} }, x => x, k => k, n => 'Rp' + n)
+const paket = (produk, S = {}) => new Function('S', 'window', 'esc', 'ta', 'rupiah', `const BoothJendelaSesi=1;let st;const SB={FOTO:["4r","st","pt"]},mmStruk=()=>80,kertasFoto=()=>false,hidupNyala=()=>S.hidup!==false;${potong('const jenisProduk=', '\n')}${potong('const kertasDari=', '\n// Ukuran yang dijual')};return{dijual,produkFoto,produkStruk,denganJendela,pilihAkhir,tombolJendela,jendela}`)({ kiosk: { produk }, kertas: 'st', ...S }, { BoothJendelaSesi: {} }, x => x, k => k, n => 'Rp' + n)
 const P = (id, price, ...layouts) => ({ id, price, name: 'p' + id, layouts })
 const dasar = [P(1, 8000, 'receipt', 'mm58'), P(2, 10000, 'receipt', 'hidup', 'mm58'), P(3, 18000, 'strip2', 'strip3', 'strip4'), P(4, 28000, 'strip2', 'strip3', 'strip4', 'kembar'), P(5, 28000, 'single'), P(6, 3000, 'cetak', 'mm58')]
 const tambahan = dasar.slice(0, 5).map(p => P(p.id + 10, p.price + 5000, 'jendela', ...p.layouts))
@@ -14,7 +14,7 @@ test('tiap paket menemukan add-on miliknya sendiri; paket add-on tidak ikut tamp
   const f = paket([...tambahan, ...dasar])
   for (const p of dasar.slice(0, 5)) assert.equal(f.denganJendela(p).id, p.id + 10)
   assert.equal(f.denganJendela(dasar[5]), null)
-  assert.equal(f.produkFoto('st').id, 3); assert.equal(f.produkFoto('st', true).id, 4); assert.equal(f.produkFoto('4r').id, 5); assert.deepEqual(f.produkStruk().map(p => p.id), [1, 2])
+  assert.equal(f.produkFoto('st').id, 3); assert.equal(f.produkFoto('st', true).id, 4); assert.equal(f.produkFoto('4r').id, 5); assert.deepEqual(f.produkStruk().map(p => p.id), [1, 2]); assert.deepEqual(paket(dasar, { hidup: false }).produkStruk().map(p => p.id), [1])
 })
 test('add-on tidak pernah gratis: hanya terpakai kalau tamu menyalakannya, dan harganya harus lebih mahal', () => {
   assert.equal(paket([...dasar, ...tambahan]).pilihAkhir(dasar[4]).price, 28000)

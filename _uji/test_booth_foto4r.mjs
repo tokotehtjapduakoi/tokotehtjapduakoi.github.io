@@ -68,13 +68,13 @@ test('voucher: pemilik memilih apakah boleh untuk strip dan 4R; halaman lama tet
   await db.exec(baca('booth/voucher-jenis-batal.sql')); assert.deepEqual((await F()).map(x => x.a), ['p_count integer, p_note text, p_hidup boolean'])
 })
 test('layar voucher hanya menampilkan isi vouchernya', () => {
-  const isi = jual => new Function('S', 'tersedia', b.match(/const pilihanVoucher=[^\n]*/)[0] + ';return pilihanVoucher')({}, k => jual.includes(k)), f = isi(['struk', 'st', '4r'])
+  const isi = (jual, hidup = true) => new Function('S', 'tersedia', 'hidupNyala', b.match(/const pilihanVoucher=[^\n]*/)[0] + ';return pilihanVoucher')({}, k => jual.includes(k), () => hidup), f = isi(['struk', 'st', '4r'])
   assert.deepEqual(isi(['struk'])(['receipt', 'strip2', 'single']), ['receipt', 'hidup'])
   assert.deepEqual(f(['strip2', 'strip3', 'strip4']), ['st']); assert.deepEqual(f(['single']), ['4r']); assert.deepEqual(f(['strip2', 'single']), ['st', '4r'])
-  assert.deepEqual(f(['receipt']), ['receipt', 'hidup']); assert.deepEqual(f(), ['receipt', 'hidup']); assert.deepEqual(f(['card']), [])
+  assert.deepEqual(f(['receipt']), ['receipt', 'hidup']); assert.deepEqual(f(), ['receipt', 'hidup']); assert.deepEqual(f(['card']), []); assert.deepEqual(isi(['struk'], false)(['receipt', 'hidup']), ['receipt'])
 })
 test('strip: harga dasar untuk 1 strip, paket kembar untuk 2 strip; pilihan kedua hanya muncul kalau dijual', () => {
-  const f = (produk, S) => new Function('S', 'mmPaket', b.match(/const kertasDari=[^\n]*/)[0] + '\n' + b.match(/const kembar=l=>[^\n]*\n[^\n]*\n[^\n]*/)[0].replace(/kertasJual=.*/, 'x=0') .replace(/,x=0$/, '') + ';return{produkFoto,produkPilih,jatahStrip}')({ kiosk: { produk }, ...S })
+  const f = (produk, S) => new Function('S', 'mmPaket', 'hidupNyala', b.match(/const kertasDari=[^\n]*/)[0] + '\n' + b.match(/const kembar=l=>[^\n]*\n[^\n]*\n[^\n]*/)[0].replace(/kertasJual=.*/, 'x=0') .replace(/,x=0$/, '') + ';return{produkFoto,produkPilih,jatahStrip}')({ kiosk: { produk }, ...S }, 0, () => true)
   const satu = { id: 8, price: 25000, layouts: ['strip2', 'strip3', 'strip4'] }, dua = { id: 9, price: 38000, layouts: ['strip2', 'strip3', 'strip4', 'kembar'] }
   assert.equal(f([dua, satu], { kertas: 'st' }).produkPilih(), satu); assert.equal(f([satu, dua], { kertas: 'st', kembar: true }).produkPilih(), dua); assert.equal(f([satu], { kertas: 'st', kembar: true }).produkPilih(), satu)
   assert.equal(f([], { tiketGaya: dua.layouts }).jatahStrip(), 2); assert.equal(f([], { tiketGaya: satu.layouts }).jatahStrip(), 1); assert.equal(f([], { tiketGaya: null }).jatahStrip(), 1)

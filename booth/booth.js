@@ -71,7 +71,7 @@ const ALUR={id:{bentuk:"Mau utuh atau dipotong?",utuh:"Utuh",utuhIsi:"Satu foto 
     harga:"Pick one first. You pay on the next step.",bayar:rp=>"Pay QRIS "+rp,receipt:"Your photo printed as a receipt, with a colour copy on your phone.",hidup:"The printed receipt plus a moving video for your Story.",tambahIsi:"Your photos become a 15-second moving video for your Story.",tj:"Add Hand Windows",tjIsi:"Make a window with your hands, then take another photo inside it. Up to 7 windows per photo."}};
 const ta=k=>(ALUR[S.lang]||ALUR.id)[k];
 // Struk Hidup = tambahan di atas struk biasa (pemilik 23 Des: "anggap kayak addon"). Hanya bila tepat satu paket biasa dan satu paket Struk Hidup dijual.
-const paketTambah=(mm=ukuranKini())=>{const p=produkStruk().filter(x=>!mm||mmPaket(x.layouts)===mm),h=p.filter(x=>jenisProduk(x)==="hidup"),d=p.filter(x=>jenisProduk(x)!=="hidup");return h.length===1&&d.length===1&&h[0].price>d[0].price?{dasar:d[0],hidup:h[0]}:null};
+const paketTambah=(mm=ukuranKini())=>{const p=produkStruk().filter(x=>!mm||mmPaket(x.layouts)===mm),h=p.filter(x=>jenisProduk(x)==="hidup"),d=p.filter(x=>jenisProduk(x)!=="hidup");return d.length===1&&(!h.length||h.length===1&&h[0].price>d[0].price)?{dasar:d[0],hidup:h[0]}:null};
 const CONTOH={receipt:["kar","kop","kal"],hidup:["pes","luk","kon"]},KIPAS_ARAH=["kar","kon","kap"];
 const contohStruk=j=>`<span class="contoh" aria-hidden="true">${(CONTOH[j]||CONTOH.receipt).map(x=>`<img src="struk/${SB.contoh(x,"v",80,"kecil")}.webp" alt="">`).join("")}</span>`;
 const jenisProduk=p=>(p.layouts||[]).includes("hidup")?"hidup":"receipt";
@@ -149,6 +149,8 @@ const WINDOWS=!!window.BoothCetak&&BoothCetak.windows(),ALAT=WINDOWS?"laptop":"i
 const izinKamera=WINDOWS?"Kamera belum diizinkan. Klik ikon di kiri alamat situs, izinkan kamera,":"Kamera belum diizinkan. Buka Pengaturan iPad, izinkan kamera untuk browser ini,";
 const flashLuar=()=>{try{return localStorage.getItem("booth.flash")==="luar"}catch(e){return false}}; // lampu luar menyala terus: layar tidak perlu ikut
 const nyala=n=>(st().saklar||{})[n]!==false; // sakelar fitur dari Pemilik Booth; tidak ada = menyala
+// Cetakan hidup MATI sampai versi barunya jadi (pemilik 2 Jan 2027: "Takedown aja semua nda usah pakai hidup dulu"): kebalikan nyala(), tidak ada = mati. Yang sudah membayarnya tetap dapat.
+const hidupNyala=()=>(st().saklar||{}).hidup===true,bolehHidup=(l=S.layout)=>!!window.StrukHidup&&(hidupNyala()||(S.tiketGaya||[]).includes("hidup"))&&I.bolehHidup(S.tiketGaya,l);
 const flashBisa=()=>nyala("flash")&&S.hadap==="user"&&!flashLuar();
 const tombolEmail=()=>nyala("email")?`<button class="btn ghost" id="ke-email">${esc(ta("email"))}</button>`:"";
 /* ---------- Alur lengkap (pemilik 29 Des 2026): timer memilih, jepret lebih lalu pilih, filter standar, stiker. Sakelar dan angkanya di Pemilik Booth, Sakelar. ---------- */
@@ -271,15 +273,15 @@ const V={
     if(kertasFoto()){const p=produkPilih(),st2=S.kertas==="st",dua=st2&&p===produkFoto("st",true);return `<div class="layar langkah">${kepala("tiket")}<h1>${esc(t("produkJudul"))}</h1>${pilih}
     ${st2&&produkFoto("st",true)?`<div class="pilih-ukuran" role="radiogroup" aria-label="${esc(ta("strip"))}">${[false,true].map(k=>`<button type="button" role="radio" aria-checked="${k===dua}" data-kembar="${k?1:""}"><i class="k-st" aria-hidden="true"></i>${k?`<i class="k-st" aria-hidden="true"></i>`:""}<span><b>${esc(ta(k?"strip2":"strip1"))}</b></span><em>${esc(rupiah(produkFoto("st",k).price))}</em></button>`).join("")}</div>`:""}
     <div class="kisi-produk berukuran"><div class="kartu-produk receipt dasar">${kipas(st2?["dek3","klh3","srt3"]:["pos2","dek4","tv1"],"v")}<span class="isi"><span>${esc(ta(dua?"judulSt2":st2?"judulSt":"judul4r"))}</span><b>${esc(rupiah(p.price))}</b><small>${esc(ta(dua?"isiSt2":st2?"isiSt":"isi4r"))}</small></span></div>
-      <div class="kartu-produk hidup dasar">${kipas(st2?["tv3","kam3","kdk3"]:["kam2","kdk4","jen1"],"v")}<span class="isi"><span>${esc(ta("hidupFoto"))}</span><b>${esc(ta("hidupFotoIkut"))}</b><small>${esc(ta("hidupFotoIsi"))}</small></span></div></div>
+      ${hidupNyala()?`<div class="kartu-produk hidup dasar">${kipas(st2?["tv3","kam3","kdk3"]:["kam2","kdk4","jen1"],"v")}<span class="isi"><span>${esc(ta("hidupFoto"))}</span><b>${esc(ta("hidupFotoIkut"))}</b><small>${esc(ta("hidupFotoIsi"))}</small></span></div>`:""}</div>
     ${tombolJendela(p)}
     <div class="baris">${tombolKembali("setuju")}<button type="button" class="btn" id="lanjut-foto">${esc(ta("lanjutRp")(rupiah(pilihAkhir(p).price)))}</button></div></div>`}
     if(pt)return `<div class="layar langkah">${kepala("tiket")}<h1>${esc(t("produkJudul"))}</h1>${pilih}
     ${ukuranJual().length>1?`<div class="pilih-ukuran" role="radiogroup" aria-label="${esc(ta("ukuran"))}">${ukuranJual().map(m=>{const on=m===ukuranKini(),q=paketTambah(m);return `<button type="button" role="radio" aria-checked="${on}" data-ukuran="${m}"><i class="mm${m}" aria-hidden="true"></i><span><b>${esc(ta("uk"+m))}</b><small>${esc(ta("lebar")(S.lang==="en"?m/10:String(m/10).replace(".",",")))}</small></span>${q?`<em>${esc(ta("mulai")+rupiah(q.dasar.price))}</em>`:""}</button>`}).join("")}</div>`:""}
     <div class="kisi-produk${ukuranJual().length>1?" berukuran":""}"><div class="kartu-produk receipt dasar">${contoh("receipt")}<span class="isi"><span>${esc(ta("strukBiasa"))}</span><b id="harga-dasar">${esc(rupiah(pt.dasar.price))}</b><small>${esc(ta("receipt"))}</small></span></div>
-      <button type="button" class="kartu-produk hidup tambahan" id="tambah" role="switch" aria-checked="${!!S.tambah}">${contoh("hidup")}<span class="isi"><span>${esc(ta("tambah"))}</span><b id="harga-tambah">+${esc(rupiah(pt.hidup.price-pt.dasar.price))}</b><small>${esc(ta("tambahIsi"))}</small></span><span class="saklar" aria-hidden="true"></span></button></div>
+      ${pt.hidup?`<button type="button" class="kartu-produk hidup tambahan" id="tambah" role="switch" aria-checked="${!!S.tambah}">${contoh("hidup")}<span class="isi"><span>${esc(ta("tambah"))}</span><b id="harga-tambah">+${esc(rupiah(pt.hidup.price-pt.dasar.price))}</b><small>${esc(ta("tambahIsi"))}</small></span><span class="saklar" aria-hidden="true"></span></button>`:""}</div>
     ${tombolJendela(pt.dasar)}
-    <div class="baris">${tombolKembali("setuju")}<button type="button" class="btn" id="lanjut-paket">${esc(ta("lanjutRp")(rupiah(pilihAkhir(S.tambah?pt.hidup:pt.dasar).price)))}</button></div></div>`;
+    <div class="baris">${tombolKembali("setuju")}<button type="button" class="btn" id="lanjut-paket">${esc(ta("lanjutRp")(rupiah(pilihAkhir(S.tambah&&pt.hidup||pt.dasar).price)))}</button></div></div>`;
     return `<div class="layar langkah">${kepala("tiket")}<h1>${esc(t("produkJudul"))}</h1>${pilih}
     <p class="lead">${esc(ta("harga"))}</p>
     <div class="kisi-produk">${produkStruk().map(p=>{const j=jenisProduk(p);return `<button type="button" class="kartu-produk ${j}" data-produk="${esc(p.id)}">
@@ -404,7 +406,7 @@ const berbingkai=()=>(S.layout==="receipt"||kertasFoto())&&SB.ada(S.struk),mmStr
 // Kertas dibaca dari isi paket/tiket: receipt = struk, single = lembar 4R utuh, strip2-4 = strip, 1 lembar; ditambah "kembar" = 2 strip (pemilik 26 Des 2026). Paket lama yang isinya campur tidak dijual di sini.
 const kertasDari=l=>{const a=l||[],s=a.includes("strip2"),r=a.includes("single");return a.includes("receipt")?"struk":r===s?null:r?"4r":"st"};
 const kembar=l=>(l||[]).includes("kembar"),jatahStrip=()=>kembar(S.tiketGaya)?2:1,
-  berjendela=l=>(l||[]).includes("jendela"),dijual=()=>(S.kiosk.produk||[]).filter(p=>!berjendela(p.layouts)&&!(p.layouts||[]).includes("cetak")),
+  berjendela=l=>(l||[]).includes("jendela"),dijual=()=>(S.kiosk.produk||[]).filter(p=>!berjendela(p.layouts)&&!(p.layouts||[]).includes("cetak")&&(hidupNyala()||jenisProduk(p)!=="hidup")),
   produkFoto=(k,dua=false)=>dijual().find(p=>kertasDari(p.layouts)===k&&kembar(p.layouts)===dua)||null,produkPilih=()=>S.kertas==="st"&&S.kembar&&produkFoto("st",true)||produkFoto(S.kertas),kertasJual=()=>[["struk",produkStruk()[0]],["st",produkFoto("st")],["4r",produkFoto("4r")]].filter(x=>x[1]);
 const produkStruk=()=>dijual().filter(p=>kertasDari(p.layouts)==="struk"),produkSini=()=>dijual().filter(p=>kertasDari(p.layouts));
 /* Jendela Tangan = add-on untuk semua frame (pemilik 26 Des). Di kasir ia paket sendiri dengan isi yang sama + penanda "jendela"; paket itu tidak dijual = tombolnya tidak muncul. */
@@ -422,7 +424,7 @@ const sekaliBayar=p=>!!mmPaket(p.layouts),MAKS_CETAK=8,cetakSini=()=>{const stru
 // Isi voucher dipilih pemilik saat membuatnya: struk, strip, 4R, atau campuran (voucher-jenis.sql). Server menolak kertas di luar isinya.
 // Kertas yang "Dijual"-nya dimatikan pemilik juga hilang dari pilihan voucher; kodenya tidak hangus. Daftar kosong = harga belum terbuka, jangan disaring.
 const tersedia=k=>!produkSini().length||produkSini().some(p=>kertasDari(p.layouts)===k);
-const pilihanVoucher=(l=S.isiVoucher||["receipt"])=>[...(l.includes("receipt")&&tersedia("struk")?["receipt","hidup"]:[]),...(l.includes("strip2")&&tersedia("st")?["st"]:[]),...(l.includes("single")&&tersedia("4r")?["4r"]:[])];
+const pilihanVoucher=(l=S.isiVoucher||["receipt"])=>[...(l.includes("receipt")&&tersedia("struk")?hidupNyala()?["receipt","hidup"]:["receipt"]:[]),...(l.includes("strip2")&&tersedia("st")?["st"]:[]),...(l.includes("single")&&tersedia("4r")?["4r"]:[])];
 function pakaiVoucher(k){S.kertas=SB.FOTO.includes(k)?k:"struk";S.tiketGaya={hidup:["receipt","hidup"],st:["strip2","strip3","strip4"],"4r":["single"]}[k]||["receipt"]}
 function isiTiket(l){S.tiketGaya=S.isiVoucher=l;S.kertas=kertasDari(l)||"struk";window.BOOTH_MM_TIKET=mmPaket(l)||null;if(jendela())SJ.muat()} // pengenal tangan dimuat selagi tamu memilih frame
 const tataSesi=()=>(berbingkai()&&SB.tata(S.struk,S.arah,S.strukMm))||I.tataLetak(S.layout);
@@ -502,12 +504,12 @@ const B={
   produk(){let pt=paketTambah();
     document.querySelectorAll("[data-kertas-jual]").forEach(b=>b.onclick=()=>{if(b.dataset.kertasJual===S.kertas)return;S.kertas=b.dataset.kertasJual;S.produk=null;render();const f=document.querySelector(`[data-kertas-jual="${S.kertas}"]`);if(f)f.focus({preventScroll:true})});
     if(kertasFoto()){document.querySelectorAll("[data-kembar]").forEach(b=>b.onclick=()=>{S.kembar=!!b.dataset.kembar;render();const f=document.querySelector(`[data-kembar][aria-checked=true]`);if(f)f.focus({preventScroll:true})});$("lanjut-foto").onclick=()=>{S.produk=pilihAkhir(produkPilih());ke("tiket")};if($("tambah-jendela"))$("tambah-jendela").onclick=()=>{S.mauJendela=!S.mauJendela;$("tambah-jendela").setAttribute("aria-checked",String(S.mauJendela));$("lanjut-foto").textContent=ta("lanjutRp")(rupiah(pilihAkhir(produkPilih()).price))};return kembali()}
-    const tb=$("tambah"),harga=()=>{$("harga-dasar").textContent=rupiah(pt.dasar.price);$("harga-tambah").textContent="+"+rupiah(pt.hidup.price-pt.dasar.price);$("lanjut-paket").textContent=ta("lanjutRp")(rupiah(pilihAkhir(S.tambah?pt.hidup:pt.dasar).price))};
+    const tb=$("tambah"),harga=()=>{$("harga-dasar").textContent=rupiah(pt.dasar.price);if(tb)$("harga-tambah").textContent="+"+rupiah(pt.hidup.price-pt.dasar.price);$("lanjut-paket").textContent=ta("lanjutRp")(rupiah(pilihAkhir(S.tambah&&pt.hidup||pt.dasar).price))};
     if($("tambah-jendela"))$("tambah-jendela").onclick=()=>{S.mauJendela=!S.mauJendela;$("tambah-jendela").setAttribute("aria-checked",String(S.mauJendela));harga()};
     // paket ukuran itu tidak lengkap (mis. tambahannya dimatikan): layar digambar ulang sebagai daftar paket
-    document.querySelectorAll("[data-ukuran]").forEach(b=>b.onclick=()=>{S.ukuran=Number(b.dataset.ukuran);const ada=!!$("tambah-jendela");pt=paketTambah();if(!pt||!tb||ada!==!!denganJendela(pt.dasar))return ke("produk");harga();document.querySelectorAll("[data-ukuran]").forEach(x=>x.setAttribute("aria-checked",String(x===b)))});
-    if(pt){tb.onclick=()=>{S.tambah=!S.tambah;tb.setAttribute("aria-checked",String(S.tambah));harga()};
-      $("lanjut-paket").onclick=()=>{S.produk=pilihAkhir(S.tambah?pt.hidup:pt.dasar);ke("tiket")}}
+    document.querySelectorAll("[data-ukuran]").forEach(b=>b.onclick=()=>{S.ukuran=Number(b.dataset.ukuran);const ada=!!$("tambah-jendela");pt=paketTambah();if(!pt||!!tb!==!!pt.hidup||ada!==!!denganJendela(pt.dasar))return ke("produk");harga();document.querySelectorAll("[data-ukuran]").forEach(x=>x.setAttribute("aria-checked",String(x===b)))});
+    if(pt){if(tb)tb.onclick=()=>{S.tambah=!S.tambah;tb.setAttribute("aria-checked",String(S.tambah));harga()};
+      $("lanjut-paket").onclick=()=>{S.produk=pilihAkhir(S.tambah&&pt.hidup||pt.dasar);ke("tiket")}}
     document.querySelectorAll("[data-produk]").forEach(b=>b.onclick=()=>{S.produk=produkSini().find(p=>String(p.id)===b.dataset.produk)||null;b.classList.add("dipilih");ke("tiket")});kembali()},
   qris(){$("qris-batal").onclick=()=>batalQris()},
   struk(){
@@ -708,7 +710,7 @@ async function jalankanFoto(daftar){
   const bawah=$("kbawah");if(bawah)bawah.hidden=true;const pt=$("kpetunjuk");if(pt)pt.hidden=true;const kg=$("kgaya");if(kg)kg.hidden=true;
   try{
     const gelap=K.terang($("vid"))<0.3; // dari booth acara: ruang gelap (karavan malam) -> layar jadi lampu saat selfie
-    const semuaGerak=!!window.StrukHidup&&I.bolehHidup(S.tiketGaya,S.layout); // Struk Hidup: tiap foto punya geraknya sendiri
+    const semuaGerak=bolehHidup(); // Struk Hidup: tiap foto punya geraknya sendiri
     for(let urut=0;urut<daftar.length;urut++){const i=daftar[urut];S.sisaFoto=jendela()?null:daftar.slice(urut); // kamera gagal di tengah jalan: foto yang sudah jadi tidak diulang
       $("ke").textContent=t("fotoKe",{i:i+1,n});aturBidik(i);
       const motion=(semuaGerak||lebih||i===akhir)&&st().motion_enabled!==false;let rek=null;
@@ -760,7 +762,7 @@ function lihatFrame(j,layar){const d=document.createElement("dialog"),n=SB.DESAI
   if(!mendatar&&!matchMedia("(prefers-reduced-motion:reduce)").matches){let y=0,lalu=0,henti=false;["pointerdown","wheel","keydown"].forEach(ev=>gulir.addEventListener(ev,()=>{henti=true},{passive:true}));
     setTimeout(()=>requestAnimationFrame(function geser(w){if(henti||!d.isConnected||y>=gulir.scrollHeight-gulir.clientHeight)return;y+=lalu?Math.min(50,w-lalu)*.13:0;lalu=w;gulir.scrollTop=y;requestAnimationFrame(geser)}),900)}
   pakai.onclick=async()=>{if(S.siapkanStruk)return;S.siapkanStruk=true;pakai.classList.add("g-sibuk");salah.textContent="";
-    try{await siap;if(window.StrukHidup&&I.bolehHidup(S.tiketGaya,"receipt"))StrukHidup.siapkan(j,S.arah,mmLihat).catch(()=>{})}
+    try{await siap;if(bolehHidup("receipt"))StrukHidup.siapkan(j,S.arah,mmLihat).catch(()=>{})}
     catch(e){console.error(e);siap=muat();siap.catch(()=>{});pakai.classList.remove("g-sibuk");salah.textContent=S.lang==="en"?"Could not load. Tap again.":"Gagal dimuat. Ketuk lagi.";return}finally{S.siapkanStruk=false}
     if(!d.isConnected)return;S.struk=j;S.layout=S.kertas==="4r"||S.kertas==="pt"?"single":S.kertas==="st"?"strip"+n:"receipt";pilihTema((S.kiosk.themes||[])[0])}}
 /* Cadangan QR (pemilik 23 & 25 Des): berkas foto + tautan yang sama dikirim ke email lewat Edge Function kirim-kenangan. Alamat hanya hidup di kotak ini.
@@ -801,7 +803,7 @@ function gambarMini(){document.querySelectorAll("[data-mini]").forEach(cv=>{cons
   const w=160,h=Math.round(160*s.height/s.width);cv.width=w;cv.height=h;const x=cv.getContext("2d");
   if(S.cermin[Number(cv.dataset.mini)]){x.translate(w,0);x.scale(-1,1)}x.drawImage(s,0,0,w,h)})}
 /* Struk Hidup diputar langsung di Cek Hasil (pemilik 23 Des: "yang livenya mana"). Gerak tiap foto dibaca sekali, dipakai lagi untuk video akhirnya. */
-const bisaHidup=()=>!!S.motion&&!!window.StrukHidup&&I.bolehHidup(S.tiketGaya,S.layout),kelasDua=ada=>ada?" dua"+(S.arah==="h"?" datar":""):"";
+const bisaHidup=()=>!!S.motion&&bolehHidup(),kelasDua=ada=>ada?" dua"+(S.arah==="h"?" datar":""):"";
 const bacaKlip=()=>{const n=tataSesi().shots;return Promise.all(Array.from({length:n},async(_,i)=>{const k=S.klip[i];if(!k)return[];if(!k.K){const h=S.jendelaIsi[i];k.K=StrukHidup.ambilKlip(k.b,StrukHidup.jatah(n)).then(K=>h?SJ.tempelKlip(K,h,k.cermin):K)}const K=await k.K;if(!K.length)k.K=null;return I.samakanTerang(K)}))};
 const lepasKlip=()=>S.klip.forEach(k=>{if(k&&k.K){k.K.then(K=>K.forEach(c=>{c.width=c.height=0}));k.K=null}});
 const susunHidup=async(pKlip,kecil)=>{const klip=await pKlip;await document.fonts.ready.catch(()=>{});
@@ -1061,7 +1063,7 @@ async function mulai(){
   if(lama)rpc("booth_session_abandon",{p_session:lama}).catch(()=>{}); // sesi yang sudah selesai tidak berubah
   try{await segarkan()}catch(e){S.galat=pesanGalat(e);if(/JWT|session|Auth|bukan akun kru/i.test(S.galat)){ke("masuk")}else{S.ulangi=()=>segarkan();ke("galat")}}
 }
-window.BoothApp={S,buatStory,tata:tataSesi,opsi:opsiRangkai};// untuk uji
+window.BoothApp={S,buatStory,bolehHidup,tata:tataSesi,opsi:opsiRangkai};// untuk uji
 mulai();
 })();
 
