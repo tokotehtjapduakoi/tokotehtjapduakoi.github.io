@@ -36,10 +36,6 @@ test('dasar QR memakai warna kertas bendanya; bingkai lama tetap memakai warna t
     await g.StrukBingkai.pakai('ter1', 'v', '4r'); g.StrukBingkai.rangkai({ struk: { jenis: 'ter1', arah: 'v', mm: '4r' }, shots: [], ringan: true }, () => {}, kanvas(c))
     assert.equal(c.find(x => x[0] === 'fillRect' && x[1] === 10 && x[2] === 100)[5], mau) }
 })
-test('Salah Masuk Lukisan versi baru: lubangnya sudah oval di bingkai, jadi lukisan lama tidak dilukis lagi', async () => {
-  for (const [o, mau] of [[[10, 14], false], [undefined, true]]) { const w = {}; new Function('window', baca('booth/lukisan.js'))(w)
-    await mesin({ 'luk1-v-4r-w': { ...LEMBAR, foto: [{ ...LEMBAR.foto[0], o }] } }, { BoothLukisan: w.BoothLukisan }); assert.equal(w.BoothLukisan.aktif('luk1'), mau); assert.equal(w.BoothLukisan.aktif('ter1'), false) }
-})
 test('konsep yang belum dipasang tidak pernah tampil, tetapi tempatnya sudah ada', () => {
   const tampil = new Set(SB.URUT.map(SB.konsep)), punya = new Set(Object.keys(D).map(k => k.split('-')[0].replace(/\d$/, '')))
   for (const k of tampil) assert.ok(punya.has(k), `${k} tampil tanpa gambar`)

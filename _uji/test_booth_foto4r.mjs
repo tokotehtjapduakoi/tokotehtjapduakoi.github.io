@@ -46,7 +46,7 @@ test('struk 30 cm: tiap jumlah foto punya 19 desain, lengkap berwarna dan cetak'
   assert.ok(!SB.untuk(1).includes('kar') && SB.untuk(1).includes('kar1') && SB.untuk(1, '4r').includes('kar1'))
 })
 test('gambar lama dan bingkai ulang tahun sudah keluar dari booth, tidak ada baris tanpa gambar atau gambar tanpa baris', () => {
-  const ada = readdirSync(new URL('../booth/struk/', import.meta.url)).filter(f => /-(w|c)\.webp$/.test(f) && !/^lukisan-/.test(f)).map(f => f.slice(0, -5)).sort()
+  const ada = readdirSync(new URL('../booth/struk/', import.meta.url)).filter(f => /-(w|c)\.webp$/.test(f)).map(f => f.slice(0, -5)).sort()
   assert.deepEqual(ada, Object.keys(D).sort()); assert.ok(!ada.some(k => /^ul[kpld]|-(58|80)-/.test(k)))
 })
 test('Kalender Sobek isi 2-4: hari ini, kemarin, dan besok ikut tanggal, juga saat ganti bulan', () => {

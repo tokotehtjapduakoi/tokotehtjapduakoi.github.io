@@ -1,26 +1,23 @@
 /* Struk Hidup (24 Des 2026): video Story 9:16 dari cetakan tamu. Cetakan SELALU utuh, tidak pernah terpotong.
-   Alur: foto tampil besar satu per satu -> terbang masuk ke tempatnya di cetakan -> cetakan utuh, elemennya bergerak -> berulang mulus.
+   Alur: foto tampil besar satu per satu -> terbang masuk ke tempatnya di cetakan -> cetakan utuh, dunianya bergerak -> berulang mulus.
    Digambar bingkai demi bingkai (gambar(x,t)) lalu disandikan WebCodecs: hasilnya mulus walau perangkat lambat.
    Tanpa WebCodecs: direkam langsung lewat MediaRecorder. Tanpa suara (tamu menambah musik di IG).
-   Elemen bergerak: struk/hidup/* (dipanggang panggang_hidup.py). Dunia tiap tema: struk-dunia.js; kop, 4R, dan strip memakai dunia kolam di sini. */
+   Dunia tiap tema: struk-dunia.js; konsep tanpa dunia sendiri memakai dunia kolam di sini. */
 "use strict";(function(g){
-const W=1080,H=1920,FPS=30,TAU=Math.PI*2,ADA=["kop","kon","pes","kap","kor","kas","res","mus","kal","luk","kar"];
+const W=1080,H=1920,FPS=30,TAU=Math.PI*2;
 const jepit=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lin=(a,b,p)=>a+(b-a)*p,ruas=(t,a,b)=>jepit((t-a)/(b-a));
 const keluar=p=>1-Math.pow(1-p,3),masukKeluar=p=>p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2,pantul=p=>{const c=1.4;return 1+(c+1)*Math.pow(p-1,3)+c*Math.pow(p-1,2)};
 const kanvas=(w,h)=>{const c=document.createElement("canvas");c.width=Math.round(w);c.height=Math.round(h);return c};
 const cache={};const muat=u=>cache[u]||(cache[u]=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>{delete cache[u];no(new Error("Gambar gagal: "+u))};i.src=u}));
-const gerakJson={};
-const kunci=(j,a)=>`${j}-${a==="h"?"h":"v"}`;
+
+
 
 /* Dipanggil bersama paket struk, sebelum sesi foto. */
 async function siapkan(j,arah,mm=80){
-  const dunia=["aset/sambut-koi-atas.webp","aset/sambut-koi-bawah.webp","struk/hidup/kop-v-2.webp"];
+  const dunia=["aset/sambut-koi-atas.webp","aset/sambut-koi-bawah.webp","aset/hidup-bunga.webp"];
   const P={},T=P.tema=(g.StrukDunia||{})[j.replace(/\d$/,"")]||null;
   if(T){P.aset={};await Promise.all(T.aset.map(n=>muat(`struk/dunia/${n}.webp`).then(i=>{P.aset[n]=i})))}else P.dunia=await Promise.all(dunia.map(muat));
-  if(ADA.includes(j)){await g.StrukBingkai.pakai(j,arah,80);
-    const G=gerakJson[j]||(gerakJson[j]=await fetch(`struk/hidup/gerak-${j}.json`).then(r=>{if(!r.ok)throw new Error("gerak "+r.status);return r.json()})),k=kunci(j,arah);
-    P.gerak=G[k];[P.dasar,...P.sprit]=await Promise.all([muat(`struk/hidup/${k}-dasar.webp`),...G[k].s.map((_,i)=>muat(`struk/hidup/${k}-${i}.webp`))])}
-  else if(g.StrukBingkai.ada(j)){P.dasar=(await g.StrukBingkai.pakai(j,arah,mm)).w;P.gerak={s:[]};P.sprit=[]} // konsep baru: dunianya yang bergerak, cetakannya diam utuh
+  if(g.StrukBingkai.ada(j))P.dasar=(await g.StrukBingkai.pakai(j,arah,mm)).w; // dunianya yang bergerak, cetakannya diam utuh
   return P}
 
 // ---------- koi: badan digambar per irisan dengan gelombang yang membesar ke ekor ----------
@@ -55,15 +52,6 @@ function duniaKolam(P,D){
       x.drawImage(lantai,-108*((u*k3(4))%1),H-150)},
     depan(x,t){const u=t/D;for(let i=0;i<9;i++){const p=(u*(1+i%2)+i*.137)%1,s=30+(i*17)%34,X=(i%2?W-150:20)+((i*67)%130)+Math.sin(p*TAU+i)*34;x.save();x.globalAlpha=jepit(Math.min(p,1-p)*9)*.95;x.translate(X,lin(-60,H+60,p));x.rotate(p*TAU*(i%3?1:-1)+i);x.drawImage(bunga,-s/2,-s/2,s,s);x.restore()}}}}
 
-// ---------- elemen di dalam cetakan ----------
-function elemen(x,m,im,s,u,D,pusat,nomor,nyala){const w=m.w*s,h=m.h*s,X=m.x*s,Y=m.y*s,put=n=>Math.max(1,Math.round(D/n));x.save();
-  if(m.j==="ayun"){x.translate(X+w/2,Y);x.rotate(Math.sin(u*TAU*put(2.2)+nomor*2)*.2);const r=w*(1.5+.12*Math.sin(u*TAU*put(1.1)+nomor));x.drawImage(nyala,-r,h*.62-r,r*2,r*2);x.drawImage(im,-w/2,0,w,h)}
-  else if(m.j==="putar"){x.translate(X+w/2,Y+h/2);x.rotate(u*TAU*put(4)*(nomor%2?1:-1));x.drawImage(im,-w/2,-h/2,w,h)}
-  else if(m.j==="koi"){const a=Math.sin(u*TAU*put(3.6))*.2;x.translate(pusat.x*s,pusat.y*s);x.rotate(a);const cx=X+w/2-pusat.x*s,cy=Y+h/2-pusat.y*s;x.translate(cx*(1+.05*Math.sin(u*TAU*put(1.8))),cy);koiMeliuk(x,im,w,h,u*TAU*put(.95)+nomor,cx>0,.17)}
-  else if(m.j==="goyang"){const f=u*TAU*put(1.2)+nomor*1.9;x.translate(X+w/2,Y+h/2-Math.abs(Math.sin(f))*h*.06);x.rotate(Math.sin(f)*.1);x.drawImage(im,-w/2,-h/2,w,h)}
-  else if(m.j==="uap"){for(const z of [0,.5]){const p=(u*put(1.7)+z)%1;x.globalAlpha=Math.sin(p*Math.PI);x.drawImage(im,X+Math.sin(p*TAU)*3,Y+h*.45-p*h*.95,w,h)}}
-  x.restore()}
-
 const KOLAM={tepi:["#C9A24B","#F6EFDF"],percik:"#FFD98A",goyang:.008,masuk:p=>({x:0,y:H*(1-pantul(p))}),pergi:q=>({y:-H*1.06*q*q*q}),foto:(i,q)=>({x:(i===0?0:i%2?1:-1)*(1-q)*W*1.05,y:i===0?(1-q)*H*.9:0})};
 
 /* LAMA 15 detik (pemilik 23 Des): foto datang satu per satu, sisanya cetakan utuh yang tetap bergerak supaya sempat dilihat.
@@ -84,14 +72,14 @@ async function susun(o){
   const foto=L.slots.map((_,i)=>jadiFoto(o.opsi.shots[F[i]],i,false)),klip=L.slots.map((_,i)=>((o.klip||[])[F[i]]||[]).map(k=>jadiFoto(k,i,true)));
   // isi 1 foto: kotak mini memakai foto yang sama (diam; hanya foto utamanya yang bergerak)
   const fotoMini=mini.map((_,k)=>{const b=besarMini[k],c=kanvas(b.w,b.h);o.gambarSlot(c.getContext("2d"),SB.opsiMini(o.opsi,k),filter,{x:0,y:0,w:c.width,h:c.height},SB.nomorMini(k),1);return c});
-  const T=P.tema||KOLAM,Dn=P.tema?P.tema.buat(P.aset,ULANG):duniaKolam(P,ULANG),nyala=cahaya(80,"rgba(255,180,90,.6)"),bayang=kanvas(bw/8+20,bh/8+20),bx=bayang.getContext("2d");for(let i=10;i>0;i--){bx.fillStyle="rgba(0,0,0,.07)";bx.fillRect(i,i,bayang.width-2*i,bayang.height-2*i)}
+  const T=P.tema||KOLAM,Dn=P.tema?P.tema.buat(P.aset,ULANG):duniaKolam(P,ULANG),bayang=kanvas(bw/8+20,bh/8+20),bx=bayang.getContext("2d");for(let i=10;i>0;i--){bx.fillStyle="rgba(0,0,0,.07)";bx.fillRect(i,i,bayang.width-2*i,bayang.height-2*i)}
   const isi=(i,t)=>{const K=klip[i];if(!K.length)return foto[i];const n=K.length,L2=2*n-2||1,p=Math.floor(t/D*L2*Math.max(1,Math.round(D*FPS/2/L2)))%L2;return K[p<n?p:2*n-2-p]}; // klip maju-mundur: tanpa sambungan
   const diSlot=(i,t)=>gantung.length?foto[i]:isi(i,t); // cetakan mendatar: hanya foto gantung yang besar yang hidup, supaya tidak ada dua gerakan kembar
   const pasang=(x,im,cx,cy,w,h,rot,tepi)=>{x.save();x.translate(cx,cy);x.rotate(rot);if(tepi>.5){x.fillStyle="rgba(0,0,0,.28)";x.fillRect(-w/2-tepi+8,-h/2-tepi+18,w+2*tepi,h+2*tepi);x.fillStyle=T.tepi[0];x.fillRect(-w/2-tepi,-h/2-tepi,w+2*tepi,h+2*tepi);x.fillStyle=T.tepi[1];x.fillRect(-w/2-tepi*.7,-h/2-tepi*.7,w+1.4*tepi,h+1.4*tepi)}x.drawImage(im,-w/2,-h/2,w,h);x.restore()};
   // cetakan mendatar hanya setinggi ±350 px di layar tegak: foto tamu digantung lagi di atas dan bawahnya
   const atas=Math.ceil(N/2)===1||N===3?1:2,ruang=(H-bh)/2,sempit=ruang<700,gantung=L.w>L.h*1.3?L.slots.slice(0,N).map((_,i)=>{const a=i<atas,n=a?atas:N-atas,k=a?i:i-atas,m=Math.min((n>1?455:800)/besar[i].w,(sempit?ruang-110:520)/besar[i].h),cy=sempit?ruang/2+20:455;return{cx:n>1?W*(.27+.46*k):W/2,cy:a?cy:sempit?H-cy:1445,w:besar[i].w*m,h:besar[i].h*m}}):[];
   const rotBesar=i=>(i%2?1:-1)*.035;
-  // Nama akun tidak lagi ditulis di tepi video (pemilik 25 Des: "agakterganggu"); ia ada sekali di baris nota tiap desain (struk/hidup/*-dasar.webp).
+  // Nama akun tidak lagi ditulis di tepi video (pemilik 25 Des: "agakterganggu"); ia ada sekali di baris nota tiap desain.
   // Berkas dibuka dan ditutup pada cetakan utuh: diputar sekali pun akhirnya rapi, dan sambungan ulangnya jatuh saat gambar tenang.
   function gambar(x,waktu){const t=(waktu+D-1.1)%D,u=t/D;const kk=x.canvas.width/W;x.setTransform(kk,0,0,kk,0,0);x.globalAlpha=1;Dn.belakang(x,t%ULANG);Dn.depan(x,t%ULANG);// semua hiasan di BELAKANG cetakan: tidak pernah melewati wajah
 
@@ -100,7 +88,7 @@ async function susun(o){
     if(t>=.55&&pergi<1){x.save();x.translate(cx,cy);x.rotate(rot);x.scale(sk*(M.sx===undefined?1:M.sx),sk);if(T.tali){x.strokeStyle=T.tali;x.lineWidth=6;x.beginPath();for(const k of [-1,1]){x.moveTo(k*bw*.36,-bh/2+4);x.lineTo(k*bw*.3,-bh/2-2*H)}x.stroke()}x.drawImage(bayang,-bw/2-60,-bh/2-40,bw+120,bh+120);x.translate(-bw/2,-bh/2);
       if(berbingkai){L.slots.forEach((q,i)=>{const ada=t>=tiba(F[i])+.6;x.save();x.translate((q.x+q.w/2)*s,(q.y+q.h/2)*s);if(q.r)x.rotate(q.r);const w=q.w*s+2,h=q.h*s+2;if(ada)x.drawImage(diSlot(i,t),-w/2,-h/2,w,h);else{x.fillStyle="#0A3022";x.fillRect(-w/2,-h/2,w,h)}x.restore()});
         mini.forEach((q,k)=>{const X=(q.x-1)*s,Y=(q.y-1)*s,w=(q.w+2)*s,h=(q.h+2)*s;if(t>=tiba(0)+.6)x.drawImage(fotoMini[k],X,Y,w,h);else{x.fillStyle="#0A3022";x.fillRect(X,Y,w,h)}});
-        x.drawImage(tubuh,0,0);P.gerak.s.forEach((m,i)=>elemen(x,m,P.sprit[i],s,t%ULANG/ULANG,ULANG,P.gerak.pusat,i,nyala));
+        x.drawImage(tubuh,0,0);
         const tempel=o.opsi.stiker,ts=tiba(N-1)+.75;if(tempel&&tempel.length&&g.BoothStiker&&t>=ts){const p=pantul(ruas(t,ts,ts+.35));x.save();x.scale(s,s);g.BoothStiker.gambar(x,L,tempel.map(q=>Object.assign({},q,{z:q.z*p})));x.restore()}}
       else{x.drawImage(tubuh,0,0);L.slots.forEach((q,i)=>{const ada=t>=tiba(i)+.6;if(ada&&!(o.klipDiSlot&&klip[i].length))return;x.save();x.translate((q.x+q.w/2)*s,(q.y+q.h/2)*s);if(q.r)x.rotate(q.r);const w=q.w*s,h=q.h*s;if(ada)x.drawImage(diSlot(i,t),-w/2,-h/2,w,h);else{x.fillStyle="#0A3022";x.fillRect(-w/2,-h/2,w,h)}x.restore()})}
       L.slots.forEach((q,i)=>{const p=ruas(t,tiba(F[i])+.58,tiba(F[i])+.95);if(p>0&&p<1){x.save();x.globalAlpha=(1-p)*.8;x.fillStyle="#fff";x.fillRect(q.x*s,q.y*s,q.w*s,q.h*s);x.restore()}}); // kilat jepret saat foto tiba
@@ -148,5 +136,5 @@ const jatah=n=>n>1?{maks:Math.max(24,Math.round(80/n)),sisi:480}:{maks:60,sisi:6
 async function ambilKlip(blob,{maks,sisi}=jatah(1)){const v=document.createElement("video"),url=URL.createObjectURL(blob),K=[];v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.src=url;v.style.cssText="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none";document.body.appendChild(v);
   try{await v.play();await new Promise(ok=>{let akhir=-1;const batas=setTimeout(ok,6000);v.onended=()=>{clearTimeout(batas);ok()};(function l(){if(v.ended){clearTimeout(batas);return ok()}if(v.videoWidth&&v.currentTime!==akhir){akhir=v.currentTime;const k=Math.min(1,sisi/Math.max(v.videoWidth,v.videoHeight)),c=K.length>=maks?K.shift():kanvas(v.videoWidth*k,v.videoHeight*k);c.getContext("2d").drawImage(v,0,0,c.width,c.height);K.push(c)}setTimeout(l,66)})()});return K}
   catch(e){console.warn("Klip tidak terbaca:",e);return K}finally{v.remove();URL.revokeObjectURL(url)}}
-g.StrukHidup={W,H,FPS,ADA,LAMA,jatah,siapkan,susun,rekam,ambilKlip,pilihKodek};
+g.StrukHidup={W,H,FPS,LAMA,jatah,siapkan,susun,rekam,ambilKlip,pilihKodek};
 })(window);

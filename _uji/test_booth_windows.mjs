@@ -47,7 +47,7 @@ test("kamera tetap beku: dibuka ulang; kedip di bawah 0,4 detik diabaikan", asyn
 });
 test("gangguan di tengah sesi: foto yang sudah jadi tidak diulang, sinyal putus selalu bisa dicoba lagi", () => {
   const b = baca("booth.js");
-  assert.match(b, /jalankanFoto\(bergilir\(\)\?\[S\.giliran\]:S\.sisaFoto\|\|semuaIndeks\(\)\)/);
+  assert.match(b, /jalankanFoto\(jendela\(\)\?\[S\.giliran\]:S\.sisaFoto\|\|semuaIndeks\(\)\)/);
   assert.match(b, /S\.ulangi=putus\(e\)\?\(\)=>pilihTema\(x\):null/);
   assert.match(b, /cermin:\[\],motionCermin:false,sisaFoto:null/); // tamu berikutnya mulai dari foto pertama
 });

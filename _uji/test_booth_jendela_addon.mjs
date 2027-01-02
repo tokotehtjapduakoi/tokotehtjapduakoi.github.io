@@ -36,8 +36,8 @@ test('kasir: 7 paket mendapat add-on +Rp5.000, diulang tidak menimpa harga pemil
   assert.equal((await db.query(`select count(*)::int n from pos_price_history where variant_id = ${baru[0].id}`)).rows[0].n, 1)
   await db.exec(baca('booth/jendela-tangan-batal.sql')); assert.deepEqual(await A(), lama)
 })
-test('Salah Masuk Lukisan memakai foto biasa saat ada jendela; klip mentah tanpa jendela tidak ikut terkirim', () => {
-  assert.match(baca('booth/komposisi.js'), /o\.struk&&!o\.jendela&&g\.BoothLukisan/); assert.match(b, /LK\.aktif\(S\.struk\)&&!jendela\(\)/); assert.match(b, /jendela:jendela\(\)/)
+test('klip mentah tanpa jendela tidak ikut terkirim', () => {
+  assert.match(b, /jendela:jendela\(\)/)
   assert.match(b, /bingkai\|\|\(kertasFoto\(\)\|\|jendela\(\)\?null:S\.motion\)/)
 })
 test('halaman booth memuat semua berkas jendela dan mengizinkan mesinnya', () => {

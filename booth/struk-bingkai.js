@@ -24,7 +24,7 @@ for(const j of [...URUT_KONSEP,...ULTAH])DESAIN[j+8]=[DESAIN[j+1][0],DESAIN[j+1]
    Menyalakannya lagi: kembalikan berkas dan barisnya di daftar.json, lalu ganti PANJANG jadi "". */
 const PANJANG="p",kini=j=>PANJANG&&!/\d$/.test(j)?j+DESAIN[j][2]:j;
 const SEMUA=Object.keys(DESAIN),URUT=SEMUA.filter(j=>!ultah(j));let D=null,janji=null;const gambar={};
-const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json?v=58").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>{D=d;if(g.BoothLukisan)g.BoothLukisan.lubangi(Object.keys(d).some(k=>/^luk\d-/.test(k)&&d[k].foto.some(f=>f.o)));return d}).catch(e=>{janji=null;throw e}));
+const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json?v=59").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>{D=d;return d}).catch(e=>{janji=null;throw e}));
 // no-cache: gambar sisa 10 menit di peramban + letak QR baru = QR rusak. Jangan pakai ?v= di gambar: muatan pertama gagal di Edge.
 const muatGambar=n=>gambar[n]||(gambar[n]=fetch("struk/"+n+".webp",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(b);i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no(0)};i.src=u})).catch(()=>{delete gambar[n];throw new Error("Gambar struk gagal dimuat")}));
 /* mm = kertas: 58/80 = struk; "4r" = lembar 10x15 utuh, "st" = strip 5x15 (dicetak kembar dua di satu lembar 10x15), "pt" = lembar 10x15 yang dipotong jadi 2-4 kartu. Kertas foto hanya punya gambar berwarna. */
@@ -35,7 +35,7 @@ let mati=new Set();const konsep=j=>j.replace(/\d$/,""),matikan=a=>{mati=new Set(
 const ada=j=>!!DESAIN[j],pilih=(daftar,n,mm)=>daftar.filter(j=>DESAIN[j][2]===n&&(mm==="pt"?/[2-8]$/.test(j):n<5&&(FOTO.includes(mm)||PANJANG?/\d$/.test(j)&&(mm!=="st"||n>1):!DESAIN[j][3]))),untuk=(n,mm)=>{const a=pilih(URUT,n,mm),b=a.filter(j=>!mati.has(konsep(j)));return b.length?b:a},untukUltah=(n,mm)=>{const a=pilih(SEMUA.filter(ultah),n,mm);return a.length?a:untuk(n,mm)},jepret=(j,mm)=>mm==="pt"?{2:2,3:3,4:2,5:4,6:3,7:4,8:2}[DESAIN[j][2]]:DESAIN[j][2];
 const jumlah=mm=>[...new Set(URUT.map(j=>DESAIN[j][2]))].filter(n=>untuk(n,mm).length).sort((a,b)=>a-b),siap=()=>!!D;
 // Dipanggil sebelum sesi foto: sinyal putus setelah ini tidak mengganggu tamu.
-async function siapkan(j,arah,mm){await muatDaftar();if(g.BoothLukisan&&g.BoothLukisan.aktif(j))await g.BoothLukisan.muat();const k=kunci(j,arah,mm),[w,c]=await Promise.all([muatGambar(k+"-w"),FOTO.includes(mm)?null:muatGambar(k+"-c")]);
+async function siapkan(j,arah,mm){await muatDaftar();const k=kunci(j,arah,mm),[w,c]=await Promise.all([muatGambar(k+"-w"),FOTO.includes(mm)?null:muatGambar(k+"-c")]);
   const huruf=[...new Set([...D[k+"-w"].teks.map(t=>t.f),...(D[k+"-w"].nama||[]).map(n=>`400 40px "${n.t}"`),"700 20px Oswald","600 20px Oswald",'400 20px "Kaushan Script"'])];await Promise.all(huruf.map(f=>document.fonts.load(f,"0129").catch(()=>{})));return {k,w,c}}
 const jadi={};const pakai=async(j,a,mm)=>jadi[kunci(j,a,mm)]=await siapkan(j,a,mm);
 function tata(j,arah,mm){const m=D&&D[kunci(j,arah,mm)+"-w"];if(!m)return null;const kotak=f=>({x:f.x-f.w/2,y:f.y-f.h/2,w:f.w,h:f.h,r:f.r,...(f.i===undefined?{}:{i:f.i,l:f.l})});return{w:m.w,h:m.h,qr:m.qr,shots:new Set(m.foto.map((f,k)=>f.i??k)).size,label:m.label,margin:0,slots:m.foto.map(kotak),mini:(m.mini||[]).map(kotak)}}
@@ -75,9 +75,9 @@ function label(x,o,s){const teks=String(o.teks||"").trim(),tgl=o.tanggal?isiTeks
    Batas 4x dan 16,7 juta titik = batas kanvas iPad. */
 function skalaTajam(L,shots,min=2){const m=Math.max(0,...L.slots.map((s,i)=>{const f=shots[i]||shots[0];return f&&f.width?Math.min(f.width/s.w,f.height/s.h):0}));
   return Math.max(min,Math.min(4,m,Math.sqrt(16.7e6/(L.w*L.h))))}
-/* Struk isi 1 foto: 4 kotak mini memakai foto yang sama. Di Salah Masuk Lukisan tiap kotak mini lukisan yang lain, jadi nomor fotonya ikut lukisannya. */
-/* opsiKotak: foto ke-dari dilukis sebagai nomor ke. Dipakai kotak mini dan kartu potong, yang satu fotonya bisa muncul di dua kartu (dan di dua lukisan). */
-const opsiKotak=(o,dari,ke)=>{if(dari===ke)return o;const pindah=v=>{if(!Array.isArray(v))return v;const a=[];a[ke]=v[dari];return a};return Object.assign({},o,{shots:pindah(o.shots),mirror:pindah(o.mirror),muka:pindah(o.muka)})};
+/* Struk isi 1 foto: 4 kotak mini memakai foto yang sama. */
+/* opsiKotak: foto ke-dari dilukis sebagai nomor ke. Dipakai kotak mini dan kartu potong, yang satu fotonya bisa muncul di dua kartu. */
+const opsiKotak=(o,dari,ke)=>{if(dari===ke)return o;const pindah=v=>{if(!Array.isArray(v))return v;const a=[];a[ke]=v[dari];return a};return Object.assign({},o,{shots:pindah(o.shots),mirror:pindah(o.mirror)})};
 const nomorMini=k=>(k+1)%4,opsiMini=(o,k)=>opsiKotak(o,0,nomorMini(k)),nomorKotak=(f,k)=>f.l??f.i??k,adaLabel=(L,k)=>L.label?L.label.includes(k):k===slotLabel(L.slots||L.foto);
 /* o = opsi rangkai() + struk:{jenis,arah,mm,benih}. gambarSlot = pelukis foto milik komposisi.js (filter, cermin, rapikan). */
 function rangkai(o,gambarSlot,kanvas){
@@ -86,8 +86,7 @@ function rangkai(o,gambarSlot,kanvas){
   if(cetak&&o.atur&&!/^(asli|mono)$/.test(o.atur.filter||"asli"))o=Object.assign({},o,{atur:Object.assign({},o.atur,{filter:"asli"})}); // warna pilihan tamu hanya di unduhan: di struk hitam putih hanya membuat fotonya pudar
   if(!o.dasar){x.fillStyle="#fff";x.fillRect(0,0,m.w,m.h)}
   if(!o.dasar)[...m.foto,...(m.mini||[])].forEach((f,k)=>{const mini=k-m.foto.length,i=mini<0?nomorKotak(f,k):nomorMini(mini),oo=mini<0?opsiKotak(o,f.i??k,i):opsiMini(o,mini),n=oo.shots[i]?i:-1;x.save();x.translate(f.x,f.y);x.rotate(f.r);const s={x:-f.w/2-1,y:-f.h/2-1,w:f.w+2,h:f.h+2};
-    if(n<0&&!o.jendela&&g.BoothLukisan&&g.BoothLukisan.aktif(st.jenis))g.BoothLukisan.gambar(x,{shots:[],cetak},s,i,sk,kanvas); // belum difoto: lukisan berlubang hijau
-    else if(n<0){x.fillStyle=cetak?"#999":"#2F7A55";x.fillRect(s.x,s.y,s.w,s.h)}else gambarSlot(x,oo,{filter:cetak?"mono":((o.atur&&o.atur.filter)||"none")},s,i,sk);if(mini<0&&adaLabel(m,k))label(x,o,{x:-f.w/2,y:-f.h/2,w:f.w,h:f.h});x.restore()});
+    if(n<0){x.fillStyle=cetak?"#999":"#2F7A55";x.fillRect(s.x,s.y,s.w,s.h)}else gambarSlot(x,oo,{filter:cetak?"mono":((o.atur&&o.atur.filter)||"none")},s,i,sk);if(mini<0&&adaLabel(m,k))label(x,o,{x:-f.w/2,y:-f.h/2,w:f.w,h:f.h});x.restore()});
   x.imageSmoothingQuality="high";x.drawImage(cetak?P.c:o.dasar||P.w,0,0,m.w,m.h); // o.dasar = lapisan Struk Hidup: tanpa foto dan elemen bergerak
   let h=0;for(const c of String(st.benih||"contoh"))h=(h*31+c.charCodeAt(0))>>>0;const no=String(h%10000).padStart(4,"0"),w=m.nama&&o.ultah&&o.ultah.hari?new Date(o.ultah.hari+"T12:00:00+08:00"):o.waktu||new Date();x.textBaseline="alphabetic";x.textAlign="left";
   for(const t of m.teks){x.save();if(t.r){x.translate(t.px,t.py);x.rotate(t.r);x.translate(-t.px,-t.py)}x.font=t.f;x.fillStyle=t.c;x.textAlign=t.a||"left";const s=isiTeks(t.t,w,no,o.lang);

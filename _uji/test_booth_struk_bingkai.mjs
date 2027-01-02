@@ -39,10 +39,10 @@ test("setiap desain punya 8 paket + 2 gambar kecil, jumlah foto sesuai, rasio am
   }
 });
 
-test("isi 1 foto: kotak mini memakai foto, cermin, dan geseran wajah yang sama dengan foto utama", () => {
-  const f = {}, o = { shots: [f], mirror: [true], muka: [{ z: 1.2 }], lang: "id" };
-  for (let k = 0; k < 4; k++) { const n = S.nomorMini(k), m = S.opsiMini(o, k); assert.equal(m.shots[n], f); assert.equal(m.mirror[n], true); assert.equal(m.muka[n].z, 1.2); assert.equal(m.lang, "id"); }
-  assert.equal(new Set([0, 1, 2, 3].map(S.nomorMini)).size, 4); // empat lukisan berbeda
+test("isi 1 foto: kotak mini memakai foto dan cermin yang sama dengan foto utama", () => {
+  const f = {}, o = { shots: [f], mirror: [true], lang: "id" };
+  for (let k = 0; k < 4; k++) { const n = S.nomorMini(k), m = S.opsiMini(o, k); assert.equal(m.shots[n], f); assert.equal(m.mirror[n], true); assert.equal(m.lang, "id"); }
+  assert.equal(new Set([0, 1, 2, 3].map(S.nomorMini)).size, 4);
   assert.equal(S.opsiMini({ shots: [], mirror: true }, 0).mirror, true);
 });
 

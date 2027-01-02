@@ -27,8 +27,8 @@ test('kertas lain tidak ikut berubah: nomor 5-7 hanya ada di lembar potong', () 
   assert.deepEqual(SB.jumlah('4r'), [1, 2, 3, 4]); assert.deepEqual(SB.jumlah('st'), [2, 3, 4]); assert.deepEqual(SB.jumlah(), [1, 2, 3, 4]); assert.equal(SB.jepret('pos4'), 4); assert.equal(SB.jepret('kar1', '4r'), 1)
 })
 test('foto dipindah ke kotaknya tanpa mengubah aslinya', () => {
-  const o = { shots: ['A', 'B'], mirror: [true, false], muka: [{ z: 2 }, null] }, p = SB.opsiKotak(o, 0, 3)
-  assert.equal(p.shots[3], 'A'); assert.equal(p.mirror[3], true); assert.deepEqual(p.muka[3], { z: 2 }); assert.deepEqual(o.shots, ['A', 'B']); assert.equal(SB.opsiKotak(o, 1, 1), o)
+  const o = { shots: ['A', 'B'], mirror: [true, false] }, p = SB.opsiKotak(o, 0, 3)
+  assert.equal(p.shots[3], 'A'); assert.equal(p.mirror[3], true); assert.deepEqual(o.shots, ['A', 'B']); assert.equal(SB.opsiKotak(o, 1, 1), o)
 })
 test('booth: tamu 4R ditanya utuh atau dipotong, server tetap menerima paket yang sama', () => {
   for (const x of ['bentuk:()=>', 'bentuk(){', 'S.kertas==="4r"||S.kertas==="pt"?"single"']) assert.ok(b.includes(x), x)
