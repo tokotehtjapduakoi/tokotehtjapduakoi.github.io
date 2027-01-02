@@ -165,11 +165,13 @@ test("pemilik (aal2): tab Nota, sakelar klaim lama, staf dengan nomor HP", () =>
   const h = await bukaHalaman(browser, server);
   await buka(h, server, "/kolam/admin/");
   await masuk(h.page, "pemilik@uji.id");
-  await h.page.locator("#tabs").getByRole("button", { name: "Nota" }).waitFor();
-  // pintu pemilik: Beranda dulu; Staf, Mahjong, Booth dibuka dari ubin di Beranda
-  assert.deepEqual(await h.page.locator("#tabs button").allTextContents(), ["Beranda", "Nota", "Voucher", "Posting", "Member", "Pelanggan"]);
-  await h.page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
-  await h.page.locator("#tabs").getByRole("button", { name: "Nota" }).click();
+  await h.page.locator("#tabs").getByRole("button", { name: "Kolam" }).waitFor();
+  // pintu pemilik: Beranda dulu; Karyawan, Game, Booth dibuka dari Menu
+  assert.deepEqual(await h.page.locator("#tabs > *").allTextContents(), ["Beranda", "Kolam", "Kasir", "Keuangan", "Menu"]);
+  await h.page.locator(".bsl-utama").waitFor();
+  await h.page.locator("#tabs").getByRole("button", { name: "Kolam" }).click();
+  await h.page.locator(".pil-kolam").waitFor();
+  assert.deepEqual(await h.page.locator(".pil-kolam a").allTextContents(), ["Nota", "Voucher", "Posting", "Member", "Pelanggan"]);
   const lg = h.page.getByLabel("Klaim nota ESB");
   await lg.waitFor();
   assert.equal(await lg.isChecked(), true);
@@ -182,11 +184,12 @@ test("pemilik (aal2): tab Nota, sakelar klaim lama, staf dengan nomor HP", () =>
   await h.page.getByText("Nota manual oleh kasir dimatikan").waitFor();
   assert.equal((await sql.query("select kasir_nota_manual from kk_settings")).rows[0].kasir_nota_manual, false);
   // pemilik 2 langkah tetap melihat tab Nota
-  assert.deepEqual(await h.page.locator("#tabs button").allTextContents(), ["Beranda", "Nota", "Voucher", "Posting", "Member", "Pelanggan"]);
-  await h.page.locator("#tabs").getByRole("button", { name: "Beranda" }).click();
+  assert.deepEqual(await h.page.locator(".pil-kolam a").allTextContents(), ["Nota", "Voucher", "Posting", "Member", "Pelanggan"]);
+  await h.page.locator("#tabs").getByRole("button", { name: "Menu" }).click();
   await h.page.getByRole("link", { name: /Booth foto/ }).waitFor();
   assert.equal(await h.page.getByRole("link", { name: /Booth foto/ }).getAttribute("href"), "../../booth/pemilik/");
-  await h.page.getByRole("link", { name: /Karyawan & peran admin/ }).click();
+  await h.page.getByRole("link", { name: /^Karyawan/ }).click();
+  await h.page.getByText("Tambah karyawan", { exact: true }).click();   // isiannya dilipat, daftar karyawan tampil dulu
   await h.page.getByLabel("Email kasir").fill("budi@uji.id");
   await h.page.getByLabel("Nama", { exact: true }).fill("Budi");
   await h.page.getByLabel(/Nomor HP/).fill("0812 5550 1234");
@@ -219,7 +222,12 @@ test("pemilik tanpa 2 langkah di admin: daftar TOTP lewat KoiMfa, lalu tab Nota 
   await buka(h, server, "/kolam/admin/");
   await masuk(page, "bos@uji.id");
   await page.getByRole("heading", { name: "Verifikasi 2 langkah" }).waitFor();
-  assert.deepEqual(await page.locator("#tabs button").allTextContents(), ["Beranda", "Voucher", "Posting", "Member"]);
+  // tanpa kode 2 langkah: di dalam Kolam belum ada Nota dan Pelanggan
+  assert.deepEqual(await page.locator("#tabs > *").allTextContents(), ["Beranda", "Kolam", "Kasir", "Keuangan", "Menu"]);
+  await page.locator("#tabs").getByRole("button", { name: "Kolam" }).click();
+  await page.locator(".pil-kolam").waitFor();
+  assert.deepEqual(await page.locator(".pil-kolam a").allTextContents(), ["Voucher", "Posting", "Member"]);
+  await page.locator("#tabs").getByRole("button", { name: "Beranda" }).click();
   await page.getByRole("button", { name: "Pasang verifikasi 2 langkah" }).click();
   await page.getByAltText("QR verifikasi 2 langkah").waitFor();
   assert.equal(await page.locator("#mfa-rahasia").innerText(), "JBSWY3DPEHPK3PXP");
@@ -228,9 +236,11 @@ test("pemilik tanpa 2 langkah di admin: daftar TOTP lewat KoiMfa, lalu tab Nota 
   await page.getByText(/Kode salah/).waitFor();
   await page.getByLabel(/Kode 6 angka/).fill("123456");
   await page.getByRole("button", { name: "Verifikasi", exact: true }).click();
-  await page.locator("#tabs").getByRole("button", { name: "Nota" }).waitFor();
-  // Tab Nota bisa muncul sedikit sebelum layar verifikasi digambar ulang: tunggu judulnya hilang.
+  await page.locator(".bsl-utama").waitFor();
+  // Beranda bisa muncul sedikit sebelum layar verifikasi digambar ulang: tunggu judulnya hilang.
   await page.getByRole("heading", { name: "Verifikasi 2 langkah" }).waitFor({ state: "detached", timeout: 5000 });
+  await page.locator("#tabs").getByRole("button", { name: "Kolam" }).click();
+  await page.locator(".pil-kolam").getByRole("link", { name: "Nota" }).waitFor();
   await context.close();
 }));
 
@@ -300,7 +310,7 @@ test("admin: baris kk_settings tidak ada = sakelar klaim lama mati", () => lingk
   const h = await bukaHalaman(browser, server);
   await buka(h, server, "/kolam/admin/");
   await masuk(h.page, "pemilik@uji.id");
-  await h.page.locator("#tabs").getByRole("button", { name: "Nota" }).click();
+  await h.page.locator("#tabs").getByRole("button", { name: "Kolam" }).click();
   const lg = h.page.getByLabel("Klaim nota ESB");
   await lg.waitFor();
   assert.equal(await lg.isChecked(), false);

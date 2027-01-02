@@ -89,7 +89,6 @@
 .app .kepala-booth h1{font-size:25px;line-height:1.2}.app .kepala-booth.isi h1{font-size:21px}.app h2,.lipat summary b{font-size:18px;line-height:1.3}.bentuk-kisi b{font-size:16px;line-height:1.3}
 .app h3,.app fieldset legend{font-family:var(--f-body)}
 .cerita b,.angka-utama b{font-family:var(--f-angka);font-weight:400;font-synthesis:none}
-.koi-bilah .kembali{font-family:var(--f-body)!important}
 .lipat,#rinci{display:block}
 @media (max-width:350px){.app .kepala-booth h1{font-size:21px}.app .kepala-booth.isi h1{font-size:19px}.cerita:not(.uang) b{font-size:52px}}
 /* Sakelar (29 Des 2026) */

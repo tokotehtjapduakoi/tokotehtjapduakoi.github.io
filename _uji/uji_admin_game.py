@@ -42,28 +42,28 @@ def foto(g, n, penuh=False):
     if GB: GB.mkdir(parents=True, exist_ok=True); g.evaluate("document.querySelectorAll('img').forEach(i=>i.loading='eager')"); g.wait_for_timeout(500); g.screenshot(path=str(GB / f"{n}.png"), full_page=penuh)
 with sync_playwright() as p:
     br = p.chromium.launch(channel="msedge")
-    aktif = lambda g: (g.locator(".koi-bilah [aria-current]").inner_text(), g.locator(".pil-game [aria-current]").inner_text())
+    aktif = lambda g: (g.locator("#tabs [aria-current]").inner_text(), g.locator(".pil-game [aria-current]").inner_text())
     for l, tm in ((390, "dark"), (390, "light"), (320, "dark")):
         n = f"{l}-{tm}"; c, g = buka(br, "pemilik", "/kolam/admin/#game", l, tm); g.get_by_role("heading", name="Game ramai").wait_for(timeout=15000)
-        cek(aktif(g) == ("Game", "Ramai") and "Catur Kopitiam" in g.locator("tbody tr").first.inner_text() and lebih(g) <= 0, f"{n}: tab Game membuka angka semua game"); foto(g, f"ramai-{n}")
-        g.locator(".pil-game").get_by_text("Buka tutup").click(); g.locator('[data-game="catur"]').wait_for(); cek(aktif(g) == ("Game", "Buka tutup") and g.locator("[data-game]").count() == 21 and not g.locator(".isw-balik").count() and lebih(g) <= 0, f"{n}: buka tutup 21 game"); foto(g, f"tutup-{n}")
+        cek(aktif(g) == ("Menu", "Ramai") and "Catur Kopitiam" in g.locator("tbody tr").first.inner_text() and lebih(g) <= 0, f"{n}: tab Game membuka angka semua game"); foto(g, f"ramai-{n}")
+        g.locator(".pil-game").get_by_text("Buka tutup").click(); g.locator('[data-game="catur"]').wait_for(); cek(aktif(g) == ("Menu", "Buka tutup") and g.locator("[data-game]").count() == 21 and not g.locator(".isw-balik").count() and lebih(g) <= 0, f"{n}: buka tutup 21 game"); foto(g, f"tutup-{n}")
         g.locator('[data-game="catur"]').click(); g.locator("dialog").get_by_role("button", name="Matikan").click(); g.locator('[data-game="catur"][aria-checked="false"]').wait_for(); cek(aktif(g)[1] == "Buka tutup" and g.tutup[0]["id"] == "catur", f"{n}: mematikan game tetap di tab Game")
-        g.locator(".pil-game").get_by_text("Mahjong").click(); g.locator("#mj-on").wait_for(); cek(aktif(g) == ("Game", "Mahjong") and g.locator(".lompat").count() == 1 and lebih(g) <= 0, f"{n}: pengaturan Mahjong lama utuh"); foto(g, f"mahjong-{n}")
+        g.locator(".pil-game").get_by_text("Mahjong").click(); g.locator("#mj-on").wait_for(); cek(aktif(g) == ("Menu", "Mahjong") and g.locator(".lompat").count() == 1 and lebih(g) <= 0, f"{n}: pengaturan Mahjong lama utuh"); foto(g, f"mahjong-{n}")
         g.go_back(); g.locator('[data-game="catur"]').wait_for(); cek(aktif(g)[1] == "Buka tutup", f"{n}: tombol kembali HP")
         cek(all(b["height"] >= 44 for b in (x.bounding_box() for x in g.locator(".pil-game a").all())) and not g.galat, f"{n}: tombol cukup besar, tanpa galat {g.galat[:1]}"); c.close()
     for a, h in (("mahjong", "#mj-on"), ("main", "tbody tr"), ("isi", "#isw-ke-game"), ("game-tutup", "[data-game]")):
         c, g = buka(br, "pemilik", "/kolam/admin/#" + a); g.locator(h).first.wait_for(timeout=15000); cek(not g.galat, f"alamat #{a} tetap bekerja"); c.close()
-    c, g = buka(br, "pemilik", "/kolam/admin/#beranda"); d = g.locator('.pintu[data-modul="mahjong"]'); d.wait_for(timeout=15000); cek(d.locator("h3").inner_text().lower() == "game" and not g.locator('.pintu[data-modul="main"]').count(), "Beranda: satu pintu Game"); d.click(); g.locator("tbody tr").first.wait_for(); cek(aktif(g) == ("Game", "Ramai"), "pintu Game membuka tab Game"); c.close()
+    c, g = buka(br, "pemilik", "/kolam/admin/#menu"); d = g.locator('.pintu[data-modul="mahjong"]'); d.wait_for(timeout=15000); cek(d.locator("b").inner_text().lower() == "game" and not g.locator('.pintu[data-modul="main"]').count(), "Menu: satu pintu Game"); d.click(); g.locator("tbody tr").first.wait_for(); cek(aktif(g) == ("Menu", "Ramai"), "pintu Game membuka tab Game"); c.close()
     for tm in ("dark", "light"):
         for a in ("game", "main", "game-tutup", "isi"):
-            c, g = buka(br, "admin", "/kolam/admin/#" + a, 390, tm); g.locator("#out").wait_for(timeout=15000); g.wait_for_timeout(500); x = g.log
+            c, g = buka(br, "admin", "/kolam/admin/#" + a, 390, tm); g.locator(".kepala").wait_for(timeout=15000); g.wait_for_timeout(500); x = g.log
             cek(not {"kk_main_laporan", "game_tutup_baca", "isi_draf"} & set(x) and not g.locator(".pil-game, [data-game], .isw").count(), f"admin modul Mahjong {tm} #{a}: tidak melihat angka game atau buka tutup")
             if a == "game": cek("Main hari ini".lower() in g.locator("#app").inner_text().lower() and not g.locator("#mj-on").count(), f"admin modul Mahjong {tm}: hanya statistik Mahjong"); foto(g, f"admin-{tm}")
             c.close()
-    c, g = buka(br, "pemilik", "/kolam/admin/#game", mfa=False); g.locator("#out").wait_for(timeout=15000); g.wait_for_timeout(500); cek(not {"kk_main_laporan", "game_tutup_baca", "mj_admin"} & set(g.log) and not g.locator(".pil-game").count(), "pemilik tanpa kode 2 langkah: belum melihat apa pun"); c.close()
+    c, g = buka(br, "pemilik", "/kolam/admin/#game", mfa=False); g.locator(".kepala").wait_for(timeout=15000); g.wait_for_timeout(500); cek(not {"kk_main_laporan", "game_tutup_baca", "mj_admin"} & set(g.log) and not g.locator(".pil-game").count(), "pemilik tanpa kode 2 langkah: belum melihat apa pun"); c.close()
     for l, tm in ((390, "dark"), (390, "light"), (320, "light")):
         c, g = buka(br, "pemilik", "/kasir/", l, tm); t = g.locator(".ke-admin"); t.wait_for(timeout=15000); foto(g, f"kasir-{l}-{tm}")
-        cek(t.evaluate("a=>a.pathname") == "/kolam/admin/" and t.bounding_box()["height"] >= 44 and lebih(g) <= 0 and "google" not in g.locator("body").inner_text().lower(), f"Kasir {l} {tm}: tautan pemilik ke Admin, tanpa tombol Google")
+        cek(t.evaluate("a=>a.pathname") == "/kolam/admin/" and t.bounding_box()["height"] >= 44 and lebih(g) <= 0 and g.locator("#google").count() == 1, f"Kasir {l} {tm}: tautan pemilik ke Admin, dan tombol Google")
         g.locator("#md-baru").click(); cek(not g.locator(".ke-admin").count() and not g.galat, f"Kasir {l} {tm}: tidak ada di Karyawan baru {g.galat[:1]}"); c.close()
     br.close()
 print("SEMUA LULUS" if not gagal else f"{gagal} GAGAL"); sys.exit(bool(gagal))

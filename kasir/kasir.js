@@ -153,20 +153,20 @@ const sudahDiminta=()=>localStorage.getItem("kasir.device.diminta")==="1";
 
 /* ---------- Layar ---------- */
 // Karyawan baru (Tahap 14): daftar akun sendiri + kode undangan 8 angka dari pemilik, langsung jadi kasir.
-let modeBaru=false;
+let modeBaru=false,isiBaru={};
+const MG=window.MasukGoogle||null;
 function vMasuk(){return `<div class="head masuk-atas"><img class="masuk-karavan" src="../assets/adegan/karavan.svg" alt="" width="830" height="450"><h1 class="merek"><img src="../assets/logo.png" alt="" width="40" height="40">Kasir</h1><span class="small muted">Tjap Dua Koi</span></div>
   <section class="card"><div class="metode" role="group" aria-label="Masuk atau karyawan baru"><button type="button" id="md-masuk" aria-pressed="${!modeBaru}">Sudah punya akun</button><button type="button" id="md-baru" aria-pressed="${modeBaru}">Karyawan baru</button></div>
   <h2>${modeBaru?"Karyawan baru":"Masuk"}</h2>
   ${perluMasuk&&!modeBaru?kabar("lampion","Kamu perlu masuk lagi.","Nota yang belum terkirim tetap aman di HP ini."):""}
   ${modeBaru?`${tanya(`Minta kode 8 angka ke pemilik.`,`Pakai emailmu sendiri dan buat kata sandi baru. Jangan dibagi ke siapa pun.`)}`:""}
-  <form id="af">${modeBaru?`<label for="kn">Nama kamu<input id="kn" maxlength="60" autocomplete="name" required></label><label for="kh">Nomor HP kamu<input id="kh" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0812 3456 7890" required></label>`:""}
-  <label for="em">Email<input id="em" type="email" autocomplete="username" required value="${esc(emailTerakhir)}"></label>
+  <form id="af">${modeBaru?`<label for="kn">Nama kamu<input id="kn" maxlength="60" autocomplete="name" required value="${esc(isiBaru.nama||"")}"></label><label for="kh">Nomor HP kamu<input id="kh" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0812 3456 7890" required value="${esc(isiBaru.hp||"")}"></label><label for="kd">Kode undangan<input id="kd" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="8 angka" required value="${esc(isiBaru.kode||"")}"></label>`:""}
+  ${MG?MG.blok(CFG.googleClientId,modeBaru?"Daftar dengan Google":"",modeBaru?"":"HP atau iPad bersama? Jangan pakai akun pemilik."):""}<label for="em">Email<input id="em" type="email" autocomplete="username" required value="${esc(emailTerakhir)}"></label>
   <label for="pw">Kata sandi${modeBaru?" (minimal 10 huruf)":""}<input id="pw" type="password" autocomplete="${modeBaru?"new-password":"current-password"}" required${modeBaru?' minlength="10"':""}></label>
-  ${modeBaru?`<label for="kd">Kode undangan<input id="kd" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="8 angka" required></label>`:""}
   ${sudahDiminta()?"":`<label for="nm">Nama HP ini (opsional)<input id="nm" maxlength="40" autocomplete="off" placeholder="mis. HP kasir depan"></label>`}
   ${galat?`<p class="err" role="alert">${esc(galat)}</p>`:""}
   <button type="submit" class="btn" id="ab">${modeBaru?"Daftar & masuk":"Masuk"}</button></form>
-  ${modeBaru?"":`<a class="ke-admin" href="../kolam/admin/">Pemilik? Masuk lewat Admin</a>`}</section>`}
+  ${modeBaru?"":`<a class="ke-admin" href="../kolam/admin/">Pemilik? Masuk lewat Admin</a>`}${MG?MG.lepas():""}</section>`}
 async function daftarBaru(email,sandi){
   // Akun baru; kalau emailnya sudah pernah daftar (atau konfirmasi email menyala), coba masuk biasa.
   const d=await S.sb.auth.signUp({email,password:sandi});
@@ -176,17 +176,27 @@ async function daftarBaru(email,sandi){
   if(d.error&&!/registered|exists/i.test(d.error.message))throw d.error;
   throw new Error(/not confirmed/i.test(m.error.message)?"Buka email kamu dan klik tautan konfirmasi dulu. Setelah itu kembali ke sini dan isi lagi dengan kode yang sama."
     :"Email ini sudah terdaftar dengan kata sandi lain. Pakai tab Masuk, atau pakai email lain.")}
-function bindMasuk(){const ganti=b=>()=>{modeBaru=b;galat="";render()};$("md-masuk").onclick=ganti(false);$("md-baru").onclick=ganti(true);
+async function gabung(kode,nama,hp){let h;try{h=await rpc("pos_staff_join",{p_code:kode,p_name:nama,p_phone:hp})}
+  catch(x){if(putus(x))throw x;await S.sb.auth.signOut({scope:"local"}).catch(()=>{});S.user=null; // database belum punya fungsi Tahap 14
+    throw new Error("Pendaftaran karyawan baru belum aktif. Minta pemilik menjalankan SQL Kasir Koi terbaru.")}
+  if(h!=="ok"&&h!=="sudah"){await S.sb.auth.signOut({scope:"local"}).catch(()=>{});S.user=null;
+    throw new Error(h==="hp"?"Nomor HP belum benar. Contoh: 0812 3456 7890.":h==="tunggu"?"Terlalu banyak percobaan. Coba lagi 1 jam lagi.":"Kode undangan salah atau sudah kedaluwarsa. Minta kode baru ke pemilik.")}
+  modeBaru=false;isiBaru={};toast("Selamat bergabung. Minta pemilik menyetujui HP ini.")}
+// Kembali dari Google. Di Kasir biasa sesi ini TIDAK dicatat sebagai sesi pemilik (alat dipakai bersama), jadi pemilik tetap diminta kode.
+async function dariGoogle(){const b=MG.hasil.bawa||{};let masuk=false;if(b.baru){modeBaru=true;isiBaru=b}
+  try{S.user=await MG.masukkan(S.sb);masuk=true;if(DARI_ADMIN)await rpc("kk_sesi_catat").catch(()=>{});
+    if(b.baru&&!await rpc("booth_me"))await MG.amankan(S.sb); // yang sudah karyawan: sandinya miliknya sendiri, tetap
+    if(b.baru)await gabung(b.kode,b.nama,b.hp);
+    baruMasuk=true;try{await mulai(b.alat||"")}finally{baruMasuk=false}}
+  catch(e){if(masuk||!S.user){await S.sb.auth.signOut({scope:"local"}).catch(()=>{});S.user=null;galat=errMsg(e);render()}
+    else{toast(errMsg(e),"galat");await mulai("")}}} // batal di Google padahal masih ada yang masuk: tetap di akun itu
+function bindMasuk(){if(MG)MG.ikat(CFG.googleClientId,()=>{if(!modeBaru)return {alat:$("nm")?$("nm").value.trim():""};
+    for(const id of ["kn","kh","kd"])if(!$(id).reportValidity())return null;return {baru:true,nama:$("kn").value.trim(),hp:$("kh").value,kode:$("kd").value}},m=>{galat=m;render()});
+  const ganti=b=>()=>{modeBaru=b;galat="";render()};$("md-masuk").onclick=ganti(false);$("md-baru").onclick=ganti(true);
   $("af").onsubmit=async e=>{e.preventDefault();if(sibuk)return;sibuk=true;$("ab").disabled=true;galat="";
   const nama=$("nm")?$("nm").value.trim():"";emailTerakhir=$("em").value.trim();
-  try{if(modeBaru){const kode=$("kd").value,nk=$("kn").value.trim();
-      S.user=await daftarBaru(emailTerakhir,$("pw").value);
-      let h;try{h=await rpc("pos_staff_join",{p_code:kode,p_name:nk,p_phone:$("kh").value})}
-      catch(x){if(putus(x))throw x;await S.sb.auth.signOut({scope:"local"}).catch(()=>{});S.user=null; // database belum punya fungsi Tahap 14
-        throw new Error("Pendaftaran karyawan baru belum aktif. Minta pemilik menjalankan SQL Kasir Koi terbaru.")}
-      if(h!=="ok"&&h!=="sudah"){await S.sb.auth.signOut({scope:"local"}).catch(()=>{});S.user=null;
-        throw new Error(h==="hp"?"Nomor HP belum benar. Contoh: 0812 3456 7890.":h==="tunggu"?"Terlalu banyak percobaan. Coba lagi 1 jam lagi.":"Kode undangan salah atau sudah kedaluwarsa. Minta kode baru ke pemilik.")}
-      modeBaru=false;toast("Selamat bergabung. Minta pemilik menyetujui HP ini.")}
+  try{if(modeBaru){isiBaru={nama:$("kn").value.trim(),hp:$("kh").value,kode:$("kd").value};
+      S.user=await daftarBaru(emailTerakhir,$("pw").value);await gabung(isiBaru.kode,isiBaru.nama,isiBaru.hp)}
     else{const r=await S.sb.auth.signInWithPassword({email:emailTerakhir,password:$("pw").value});
       if(r.error)throw r.error;S.user=r.data.user}
     baruMasuk=true;try{await mulai(nama)}finally{baruMasuk=false}}
@@ -223,7 +233,7 @@ function vIzin(){const r=IZ.r,[g,judul,teks]=LAYAR_IZIN[r.status]||LAYAR_IZIN.tu
   ${n?`<p class="warn" role="status">${n} nota masih dikirim. Jangan hapus aplikasi ini.</p>`:""}${IZ.galat?`<p class="err" role="alert">${esc(IZ.galat)}</p>`:""}
   ${wa?`<a class="btn${tunggu?"":" ghost"}" id="izin-wa" target="_blank" rel="noopener" href="${esc(wa)}">Ingatkan lewat WhatsApp</a>`:""}
   ${tunggu||r.status==="blokir"?`<button type="button" class="btn ghost" id="izin-cek"${IZ.sibuk?" disabled":""}>Cek lagi</button>`:`<button type="button" class="btn${r.status==="habis"?"":" ghost"}" id="izin-lagi"${IZ.sibuk?" disabled":""}>Minta izin lagi</button>`}
-  <p class="small muted">Kode HP <span class="kode">${esc(kode)}</span></p></section>`}
+  <p class="small muted">Kode HP <span class="kode">${esc(kode)}</span></p>${MG?MG.lepas():""}</section>`}
 function bindIzin(){const kerja=async lagi=>{if(IZ.sibuk)return;IZ.sibuk=true;IZ.galat="";render();
     try{if(await mintaIzin(lagi))await mulai("");else{layarIzin();if(!lagi&&IZ.r.status==="tunggu")toast("Belum disetujui. Tunggu sebentar.","info")}}catch(e){IZ.galat=errMsg(e)}finally{IZ.sibuk=false;render()}};
   const c=$("izin-cek"),l=$("izin-lagi");if(c)c.onclick=()=>kerja(false);if(l)l.onclick=()=>kerja(true)}
@@ -2107,12 +2117,12 @@ async function boot(){if("serviceWorker" in navigator){pasangPembaruan();navigat
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   if(!CFG.supabaseUrl||!CFG.supabaseKey||!window.supabase){render();return}
   // Dari Admin Kolam Koi: login Admin dipakai (satu login + satu kode 2 langkah untuk pemilik/admin). Kasir karyawan tetap "kasir-auth".
-  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:DARI_ADMIN?"kolamkoi-admin-auth":"kasir-auth"}});
+  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:DARI_ADMIN?"kolamkoi-admin-auth":"kasir-auth",detectSessionInUrl:false}});
   if(DARI_ADMIN&&window.KoiBilah)KoiBilah.pasang("kasir");
   if(!daring()&&userTersimpan())S.user=userTersimpan();
   else{const {data,error}=await S.sb.auth.getSession();S.user=data.session&&data.session.user;
     if(!S.user&&error&&putus(error))S.user=userTersimpan()}
-  if(S.user)await mulai("");else render()}
+  if(MG&&MG.hasil)await dariGoogle();else if(S.user)await mulai("");else render()}
 // Layar pemilik (pemilik.js, dimuat sesudah berkas ini) memakai bagian-bagian ini.
 window.KasirApp={S,rpc,esc,rp,toast,errMsg,putus,waktuHP,render,renderTab,pindahTab,muatMe,daring,kerangka,tanya,gbr,gbBatal,gambarAlasan,gambarBarang,getar,goyang,vAturCetak,bindAturCetak,pakaiSetelanLama,muatMember};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();

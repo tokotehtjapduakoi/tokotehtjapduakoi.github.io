@@ -68,6 +68,7 @@
       ["web:laporan_tengah", "Hitung 2 bahan di tengah shift", STOK, HITUNG],
       ["web:laporan_tutup", "Wajib hitung stok saat tutup", STOK, HITUNG],
       ["pengumuman", "Pengumuman saat buka toko", ATUR, "Pengumuman"],
+      ["web:google", "Masuk dengan Google di layar kerja", "#isi:isw-ke-google"],
       ["web:masuk_acc", "Karyawan harus disetujui dulu", ATUR, "Persetujuan masuk"],
       ["web:member_sebut", "Kasir mencari member dari 4 huruf email", ATUR, "Nota member"],
       ["web:member_scan", "Scan kartu member", ATUR, "Nota member"],
@@ -98,7 +99,7 @@
   function html(d) {
     var semua = 0, nyala = 0;
     var isi = GRUP.map(function (G, i) {
-      return '<section class="card skl" aria-labelledby="skl-' + i + '"><h2 id="skl-' + i + '">' + G[0] + "</h2><ul>" + G[2].map(function (b) {
+      return '<section class="card skl" aria-labelledby="skl-' + i + '"><h2 id="skl-' + i + '">' + G[0] + "</h2><ul>" + G[2].filter(function (b) { return b[0] !== "web:google" || b[0] in d; }).map(function (b) {
         var k = keadaan(b, d[b[0]]); semua++; if (k[0]) nyala++;
         return '<li><a href="' + esc(b[2]) + '" data-skl="' + b[0] + '" class="' + (k[0] ? "nyala" : k[0] === null ? "ragu" : i ? "" : "awas") + '">' + LAMPION + "<span><b>" + esc(b[1]) + "</b><small>" + esc(tempat(b)) + "</small></span><em>" + k[1] + '</em><i aria-hidden="true">›</i></a></li>';
       }).join("") + "</ul></section>";
@@ -110,7 +111,7 @@
   function muat(rpc, setelan) {
     var coba = function (f, a) { return rpc(f, a).catch(function () { return null; }); };
     return Promise.all([rpc("kk_sakelar_semua"), coba("game_tutup_baca", {}), coba("isi_baca", { p_situs: "koi" }), coba("pos_sakelar", {}),
-      coba("booth_admin_overview", { p_days: 1 }), coba("pos_stok_setelan_hitung", { p: {} }), setelan().catch(function () { return null; }), coba("pos_nota_lama_atur", {}), coba("pos_masuk_atur", {}), coba("pos_member_atur", {})]).then(function (h) {
+      coba("booth_admin_overview", { p_days: 1 }), coba("pos_stok_setelan_hitung", { p: {} }), setelan().catch(function () { return null; }), coba("pos_nota_lama_atur", {}), coba("pos_masuk_atur", {}), coba("pos_member_atur", {}), coba("isi_draf", { p_situs: "koi" })]).then(function (h) {
       var d = Object.assign({}, h[0]), p = h[2] && ((h[2].isi || {}).pengumuman || {});
       var s = h[3] || {}, a = s.antrean || {};
       if (s.online) d["web:online"] = !s.online.ditutup;
@@ -124,6 +125,8 @@
       var n = h[7] || {}; d["web:nota_lama"] = n.cari; d["web:layar_nyala"] = n.layar; d["web:masuk_acc"] = (h[8] || {}).nyala; d["web:member_sebut"] = (h[9] || {}).sebut; d["web:member_scan"] = (h[9] || {}).scan;
       if (Array.isArray(h[1])) d["web:game"] = !h[1].length;
       if (p) d["web:pengumuman"] = !!(p.nyala && p.judul && Date.parse(p.sampai) > Date.now());
+      // Barisnya baru tampil sesudah isi/google-kerja.sql dipasang; sebelum itu tombolnya belum ada untuk dituju.
+      var w = h[10]; if (w && (w.kolom || []).some(function (x) { return x.bagian === "masuk" && x.kolom === "google"; })) d["web:google"] = !(w.terbit && w.terbit.masuk && w.terbit.masuk.google === false);
       return html(d);
     });
   }

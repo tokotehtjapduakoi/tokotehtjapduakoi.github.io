@@ -190,6 +190,21 @@ def test_pasang_ulang_dan_batal(db, bos):
     assert baca(db) == {"versi": 1, "isi": WA}
 
 
+def test_google_kerja(db, bos):
+    """isi/google-kerja.sql: satu sakelar baru, hak ubah tetap hanya pemilik dengan langkah kedua."""
+    with pytest.raises(SqlError, match="tidak dikenal"):
+        simpan(db, bos, {"masuk": {"google": False}})
+    for _ in range(2):  # aman diulang
+        db._psql(db.nama, (AKAR / "isi" / "google-kerja.sql").read_text(encoding="utf-8"))
+    with pytest.raises(SqlError):
+        simpan(db, bos, {"masuk": {"google": "mati"}})
+    for siapa in ({"role": "anon"}, db.user("kasir3@x.id", peran="kasir"), aal2(db.user("admin3@x.id", peran="admin")), {**bos, "aal": "aal1"}):
+        with pytest.raises(SqlError):
+            simpan(db, siapa, {"masuk": {"google": False}}, 0)
+    terbit(db, bos, {"masuk": {"google": False}})
+    assert baca(db)["isi"] == {"masuk": {"google": False}}
+
+
 def test_toko_buka(db, bos):
     """isi/toko-buka.sql: satu sakelar baru, hak ubah tetap hanya pemilik dengan langkah kedua."""
     with pytest.raises(SqlError, match="tidak dikenal"):

@@ -11,11 +11,11 @@ def cek(ok, p):
     print("ok   " if ok else "GAGAL", p, flush=True)
     if not ok: gagal.append(p)
 HAL = """<!doctype html><html lang="id" class="admin"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="../kolam.css"><link rel="stylesheet" href="admin.css"><link rel="stylesheet" href="../../assets/isi.css"><link rel="stylesheet" href="isi.css"><link rel="stylesheet" href="../../assets/karavan/layar.css"><body><main class="app" id="app"></main><script src="sakelar.js"></script><script src="isi.js"></script><script>
+<link rel="stylesheet" href="../kolam.css"><link rel="stylesheet" href="admin.css"><link rel="stylesheet" href="../../assets/isi.css"><link rel="stylesheet" href="isi.css"><link rel="stylesheet" href="../../assets/karavan/layar.css"><body><main class="app" id="app"></main><script src="../masuk-google.js"></script><script src="sakelar.js"></script><script src="isi.js"></script><script>
 const S = window.S = { no: +sessionStorage.getItem("no") || 0, isi: {}, terbit: {}, tutup: [], riw: [], gr: [], log: [], putus: false, hpLain: false, n: 0 }, salin = x => JSON.parse(JSON.stringify(x));
 window.toastT = ""; const rpc = async (fn, a) => { S.log.push(fn); await new Promise(r => setTimeout(r, 60)); if (S.putus) throw new Error("Sinyal lemah, coba lagi.");
   const beda = () => { const e = new Error("Baru saja diubah di HP lain. Muat ulang dulu."); e.code = "PT409"; throw e; }, catat = (L, u) => L.unshift({ id: ++S.n, pada: new Date(Date.now() + S.n).toISOString(), oleh: "Sari", dikembalikan_dari: null, perubahan: u });
-  if (fn === "isi_draf") return { isi: salin(S.isi), no: S.no, versi_terbit: 0, terbit: salin(S.terbit), belum_terbit: [], kolom: sessionStorage.getItem("toko") ? [{ bagian: "toko", kolom: "segera" }] : [] };
+  if (fn === "isi_draf") return { isi: salin(S.isi), no: S.no, versi_terbit: 0, terbit: salin(S.terbit), belum_terbit: [], kolom: [...(sessionStorage.getItem("toko") ? [{ bagian: "toko", kolom: "segera" }] : []), ...(sessionStorage.getItem("google") ? [{ bagian: "masuk", kolom: "google" }] : [])] };
   if (fn === "isi_draf_simpan") { if (S.hpLain || a.p_dari !== S.no) beda(); S.isi = salin(a.p_isi); return { no: ++S.no }; }
   if (fn === "isi_terbitkan") { if (a.p_draf !== S.no) beda(); const l = S.terbit.pengumuman || {}, b = S.isi.pengumuman || {}; catat(S.riw, Object.keys(b).filter(k => JSON.stringify(l[k]) !== JSON.stringify(b[k])).map(k => ({ kunci: "pengumuman." + k, nama: k === "nyala" ? "Pengumuman" : "Isian " + k, sebelum: l[k] ?? null, sesudah: b[k] }))); S.terbit = salin(S.isi); return { versi: 1, baru: true }; }
   if (fn === "isi_riwayat") return salin(S.riw).map(r => (r.perubahan.forEach(u => u.sekarang = (S.terbit.pengumuman || {})[u.kunci.split(".")[1]] ?? null), r)); if (fn === "game_tutup_riwayat") return salin(S.gr).map(r => (r.perubahan.forEach(u => { const x = S.tutup.find(y => y.id === u.kunci); u.sekarang = { tutup: !!x, pesan: x ? x.pesan : "" }; }), r)); if (fn === "game_tutup_baca") return salin(S.tutup);
@@ -62,6 +62,12 @@ def main(br, lebar, mode):
     cek(g.evaluate("document.activeElement.id") == "isw-ke-pengumuman", f"{w}: dari Semua sakelar langsung ke tombolnya, walau terakhir membuka Riwayat"); g.evaluate("document.getElementById('dari').remove()")
     cek(g.locator("#isw-ke-game").count() + g.locator("#isw-ke-pengumuman").count() == 2, f"{w}: tujuan sorotannya ada")
     cek(not g.galat, f"{w}: tanpa error {g.galat}"); c.close()
+def google(br, lebar, mode):
+    w = f"{lebar} {mode} google"; c, g = buka(br, lebar, mode); cek(not g.locator("#isw-ke-google").count(), f"{w}: isiannya belum ada di database = pintunya tidak tampil")
+    g.evaluate("sessionStorage.setItem('google', 1)"); g.reload(); g.wait_for_selector("#isw-ke-google"); cek("Menyala" in g.inner_text("#isw-ke-google"), f"{w}: bawaan menyala"); ukur(g, f"{w} depan", f"{lebar}-9-pintu-google")
+    g.click("#isw-ke-google"); g.wait_for_selector("#isw-google"); cek(g.get_attribute("#isw-google", "aria-checked") == "true" and g.locator("#isw-terbit").is_disabled(), f"{w}: mulai menyala, belum ada yang diterbitkan"); ukur(g, f"{w} menyala", f"{lebar}-10-google")
+    g.click("#isw-google"); g.wait_for_timeout(1200); cek(g.evaluate("S.isi.masuk.google") is False and g.evaluate("!S.terbit.masuk") and not g.locator("#isw-contoh").count() and "belum punya kata sandi" in g.inner_text("#app"), f"{w}: draf tersimpan, peringatan tampil, layar kerja belum berubah"); ukur(g, f"{w} mati", f"{lebar}-11-google-mati")
+    g.click("#isw-terbit"); g.wait_for_selector("dialog[open]"); cek("Tombol Google" in g.inner_text("dialog") and "mati" in g.inner_text("dialog"), f"{w}: yang akan terbit disebut"); g.click("dialog button[type=submit]"); g.wait_for_function("window.toastT.includes('berlaku')"); cek(g.evaluate("S.terbit.masuk.google") is False and not g.galat, f"{w}: terbit {g.galat}"); c.close()
 def toko(br, lebar, mode):
     w = f"{lebar} {mode} toko"; c, g = buka(br, lebar, mode); cek(not g.locator("#isw-ke-toko").count(), f"{w}: isiannya belum ada di database = pintunya tidak tampil")
     g.evaluate("sessionStorage.setItem('toko', 1)"); g.reload(); g.wait_for_selector("#isw-ke-toko"); cek("Segera buka" in g.inner_text("#isw-ke-toko"), f"{w}: bawaan Segera buka"); ukur(g, f"{w} depan", f"{lebar}-7-pintu-toko")
@@ -71,5 +77,5 @@ def toko(br, lebar, mode):
     g.click("dialog button[type=submit]"); g.wait_for_function("window.toastT.includes('tampil')"); cek(g.evaluate("S.terbit.toko.segera") is False and not g.galat, f"{w}: terbit {g.galat}")
     g.wait_for_timeout(300); g.click("#isw-toko"); g.click("[data-isw='']"); g.wait_for_selector("#isw-ke-pengumuman"); g.click("#isw-ke-pengumuman"); g.wait_for_selector("#isw-terbit"); g.click("#isw-terbit"); g.wait_for_selector("dialog[open]"); cek("Halaman depan" in g.inner_text("dialog"), f"{w}: menerbitkan dari layar Pengumuman tetap menyebut Toko buka yang ikut terbit"); c.close()
 with sync_playwright() as p:
-    br = p.chromium.launch(channel="msedge"); main(br, 390, "dark"); main(br, 320, "light"); toko(br, 393, "dark"); toko(br, 320, "light"); br.close()
+    br = p.chromium.launch(channel="msedge"); main(br, 390, "dark"); main(br, 320, "light"); toko(br, 393, "dark"); toko(br, 320, "light"); google(br, 393, "dark"); google(br, 320, "light"); br.close()
 print("SEMUA LULUS" if not gagal else f"GAGAL {len(gagal)}"); raise SystemExit(bool(gagal))

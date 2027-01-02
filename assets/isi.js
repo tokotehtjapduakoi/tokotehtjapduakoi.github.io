@@ -30,11 +30,26 @@
   var d = g.document, L = letak(g.location.pathname), C = g.KOLAM_CONFIG || g.KASIR_CONFIG || {}, URL_SB = C.supabaseUrl || "https://trqjrhgtvvfviwcdhccp.supabase.co", KUNCI = C.supabaseKey || "sb_publishable_u1ddXj_2pbs27cqPpJi9Zg_Q78So7lr";
   function el(t, k, isi) { var e = d.createElement(t); if (k) e.className = k; if (isi) e.textContent = isi; return e; }
   function gambar(src, l, t) { var i = el("img"); i.src = src; i.alt = ""; i.width = l; i.height = t; return i; }
-  function gaya() { if (d.getElementById("isi-gaya")) return; var s = el("link"); s.id = "isi-gaya"; s.rel = "stylesheet"; s.href = "/assets/isi.css?v=1"; d.head.appendChild(s); }
+  function gaya() { if (d.getElementById("isi-gaya")) return; var s = el("link"); s.id = "isi-gaya"; s.rel = "stylesheet"; s.href = "/assets/isi.css?v=2"; d.head.appendChild(s); }
+  // Sudahkah isi beranda digambar di layar? Catatan "paint" browser datang terlambat, jadi dipakai bingkai pertama yang memuat gambar ruko.
+  var tampak = false;
+  function tunggu() { if (d.querySelector(".hero")) tampak = true; else g.requestAnimationFrame(tunggu); }
   function pasangPengumuman(p) {
-    var lama = d.getElementById("isi-pita"); if (lama) lama.remove(); if (!p) return; gaya();
+    var lama = d.getElementById("isi-pita"), rumah = L.tempat === "beranda", telat = lama ? lama.classList.contains("isi-atas") : rumah && tampak;
+    // Beranda, pengumuman baru dimatikan: tempatnya jadi langit malam sampai halaman dibuka lagi, supaya isi tidak naik mendadak.
+    if (lama && !p && rumah && !telat) { lama.textContent = ""; lama.className = "isi-langit"; lama.removeAttribute("id"); lama.removeAttribute("role"); return; }
+    if (lama) lama.remove(); if (!p) return; gaya();
     var b = el("aside", "isi-pita isi-" + p.jenis); b.id = "isi-pita"; b.setAttribute("role", p.jenis === "gangguan" ? "alert" : "status"); b.appendChild(gambar("/assets/adegan/kucing-duduk.svg", 52, 52));
     var k = el("div"); k.appendChild(el("b", "", p.judul)); if (p.isi) k.appendChild(el("p", "", p.isi)); b.appendChild(k); d.body.insertBefore(b, d.body.firstChild);
+    if (rumah) lipat(b, k, telat);
+  }
+  // Beranda: pita yang siap sebelum halaman tampil berada di atas isi. Yang datang terlambat menempati langit gambar ruko, jadi isi tidak terdorong. Teks yang tidak muat dibuka dengan satu ketukan.
+  function lipat(b, k, telat) {
+    var t = el("button", "isi-buka"); t.type = "button"; t.hidden = true; b.classList.add("isi-lipat"); if (telat) b.classList.add("isi-atas");
+    function pasang(buka) { b.classList.toggle("isi-penuh", buka); t.setAttribute("aria-expanded", String(buka)); t.setAttribute("aria-label", buka ? "Ringkas pengumuman" : "Baca semua pengumuman"); }
+    function ukur() { if (b.classList.contains("isi-penuh")) return; t.hidden = true; t.hidden = !Array.prototype.some.call(k.children, function (x) { return x.scrollHeight > x.clientHeight + 1; }); }
+    pasang(false); t.addEventListener("click", function () { pasang(!b.classList.contains("isi-penuh")); ukur(); }); b.appendChild(t); ukur();
+    g.addEventListener("resize", ukur); if (d.fonts && d.fonts.ready) d.fonts.ready.then(ukur);
   }
   // Menutupi game, bukan menghapusnya: permainan yang tersimpan tetap ada saat game dibuka lagi.
   function pasangTutup(x) {
@@ -60,8 +75,9 @@
       cek(); d.addEventListener("visibilitychange", function () { if (!d.hidden) cek(); }); return;
     }
     if (!L.tempat) return;
+    if (L.tempat === "beranda") g.requestAnimationFrame(tunggu);
     pasangPengumuman(pengumuman(baca(), L.tempat, Date.now()));
-    ambil("isi_baca", { p_situs: "koi" }).then(function (x) { var isi = x && x.isi && typeof x.isi === "object" ? x.isi : {}; simpan(isi); pasangToko(isi); pasangPengumuman(pengumuman(isi, L.tempat, Date.now())); }, function () {});
+    ambil("isi_baca", { p_situs: "koi" }).then(function (x) { var isi = x && x.isi && typeof x.isi === "object" ? x.isi : {}; simpan(isi); if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", function () { pasangToko(isi); }); else pasangToko(isi); pasangPengumuman(pengumuman(isi, L.tempat, Date.now())); }, function () {});
   }
   jalan();
 })(typeof window === "object" ? window : globalThis);

@@ -34,26 +34,28 @@ function barang(P){const dipesan={};for(const d of (P.draf&&P.draf.draf)||[])if(
   return ((P.hari&&P.hari.shopping)||[]).map(b=>{const i=per[b.name]||{},isi=Number(i.buy_qty)||1;
     return {nama:b.name,satuan:b.unit,sisa:Number(b.level),pakai:Number(b.per_day),hari:b.days_left,min:Number(i.min_qty)||0,isi,kemasan:isi>1&&b.buy_unit?b.buy_unit:b.unit,toko:b.supplier||"",dipesan:dipesan[i.id]||0}})}
 
-function html(P){const lap=P.hari,lalu=P.minggu;siapkan(lap);S.belanja=barang(P);
+const sepi=(j,k,isi)=>`<details class="sepi"><summary><b>${j}</b><span>${k}</span></summary>${isi}</details>`;
+function html(P,ubin=[],bon="",nBon=0){const lap=P.hari,lalu=P.minggu;siapkan(lap);S.belanja=barang(P);
   const now=new Date(Date.now()+8*36e5),hari=HARI[now.getUTCDay()];
-  const tindak=[];
+  const tindak=nBon?[[nBon,"Bon masuk","Catatan yang menunggu kamu","#catatan"]]:[];
   const vd=Array.isArray(P.batal)?P.batal:[];if(vd.length)tindak.push([vd.length,"Batal nota menunggu",vd.slice(0,2).map(n=>n.no).join(", "),"../../kasir/?dari=admin#setujui"]);
   const hp=Array.isArray(P.hp)?P.hp.filter(d=>d.status==="pending"&&!(window.MasukAdmin&&MasukAdmin.minta(String(d.id)))):[] /* HP-nya ikut disetujui bersama orangnya */;if(hp.length)tindak.push([hp.length,"HP baru minta izin",hp.slice(0,2).map(d=>d.label||"tanpa nama").join(", "),"../../kasir/?dari=admin#setujui"]);
   if(P.cek&&(P.cek.belum||[]).length)tindak.push(["!","Cek barang belum dilakukan",`${P.cek.belum.length} jadwal hari ini`,"../../kasir/cek-barang/pemilik.html"]);
+  for(let i=ubin.length-1;i>=0;i--)if(ubin[i].includes(" awas")){const m=ubin[i].match(/href="([^"]*)"><b>(.*?)<\/b><span>(.*?)<\/span>/);if(m&&!/^Rp/.test(m[2])){tindak.push([m[2],m[3][0].toUpperCase()+m[3].slice(1),"",m[1]]);ubin.splice(i,1)}}
   const kosong=!lap||!Number(lap.notas);
   const shift=((lap&&lap.shifts)||[]).filter(s=>!s.practice);
   const buka=shift.length?shift.reduce((a,b)=>a.opened_at<b.opened_at?a:b):null,tutup=shift.find(s=>s.closed_at&&!shift.some(x=>!x.closed_at));
   const cek=buka&&Array.isArray(P.spot)?P.spot.filter(c=>c.requested_at>=buka.opened_at).pop():null; // daftar terbaru dulu: pop = cek pertama hari ini
   return `<div class="bsl">
-  <section class="card" aria-labelledby="bsl-uang"><h2 id="bsl-uang">Hari ini · ${esc(hari)}</h2>
-    ${lap?`<div class="bsl-uang"><span class="besar">${rp(lap.omzet)}</span><span class="kecil"><b>${esc(lap.notas||0)}</b> nota</span><span class="kecil">rata-rata <b>${rp(lap.avg)}</b></span></div>
-    <p class="small muted">${esc(banding(lap,lalu,hari))}${kosong?" Belum ada nota di Kasir Koi hari ini; selama jualan masih di ESB, angka ini kosong.":""}</p>`
-    :`<p class="small muted">Angka uang belum termuat.</p>`}
-    ${tindak.length?`<ul class="bsl-tindak" aria-label="Perlu tindakanmu">${tindak.map(([n,j,k,h])=>`<li><a href="${h}"><span class="n">${esc(n)}</span><span class="t">${esc(j)} <small>· ${esc(k)}</small></span><span aria-hidden="true">›</span></a></li>`).join("")}</ul>`
-      :`<p class="small muted bsl-tenang">Tidak ada nota atau cek barang yang menunggu.</p>`}</section>
-  ${P.kontrol||P.batas?vKontrol(P):""}
+  ${tindak.length?`<section class="bsl-perlu" aria-labelledby="bsl-perlu-j"><h2 id="bsl-perlu-j">Perlu kamu</h2><ul class="bsl-tindak">${tindak.map(([n,j,k,h])=>`<li><a href="${h}"><span class="n">${esc(n)}</span><span class="t">${esc(j)}${k?` <small>${esc(k)}</small>`:""}</span><span aria-hidden="true">›</span></a></li>`).join("")}</ul></section>`:""}
+  <section class="bsl-utama" aria-labelledby="bsl-uang"><h2 id="bsl-uang">Hari ini, ${esc(hari)}</h2>
+    ${lap?`<b class="besar">${rp(lap.omzet)}</b><p>${esc(lap.notas||0)} nota, rata-rata ${rp(lap.avg)}</p>
+    <p class="banding">${esc(banding(lap,lalu,hari))}${kosong?" Selama jualan masih di ESB, angka ini kosong.":""}</p>`
+    :`<p>Angka uang belum termuat.</p>`}</section>
+  ${tindak.length?"":`<p class="sepi beres"><b>Tidak ada yang menunggu kamu</b><span aria-hidden="true">✓</span></p>`}
+  ${P.kontrol||P.batas?P.kontrol&&P.kontrol.tanda?vKontrol(P):sepi("Kontrol uang",P.kontrol?"semua wajar":"dimatikan",vKontrol(P)):""}
+  ${lap&&P.stok?perluBeli().length?vBelanja():sepi("Belanja besok","tidak ada",vBelanja()):""}${bon}
   ${lap?vPutar(kosong,lap):""}
-  ${lap&&P.stok?vBelanja():""}
   ${shift.length?`<section class="card"><h2>Langkah kru hari ini</h2><div class="bsl-langkah">
     <span class="ok">Buka ${esc(jamWita(buka.opened_at))}${buka.cashier?" · "+esc(buka.cashier):""}</span>
     ${cek&&cek.done_at?`<span class="ok">Tengah shift ${esc(jamWita(cek.done_at))}${cek.by?" · "+esc(cek.by):""}</span>`:`<span class="belum">Tengah shift ${cek&&cek.late?"terlewat":"belum"}</span>`}

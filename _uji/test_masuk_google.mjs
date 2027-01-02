@@ -8,7 +8,7 @@ import vm from "node:vm";
 const KODE = readFileSync(new URL("../kolam/masuk-google.js", import.meta.url), "utf8");
 function muat(url, simpan = {}) {
   const u = new URL(url), pergi = [];
-  const window = { location: { origin: u.origin, pathname: u.pathname, search: u.search, hash: u.hash, href: u.href, assign: (x) => pergi.push(x) } };
+  const window = { location: { origin: u.origin, pathname: u.pathname, search: u.search, hash: u.hash, href: u.href, assign: (x) => pergi.push(x), replace: (x) => pergi.push(x) } };
   const ctx = { window, location: window.location, URL, URLSearchParams, TextEncoder, crypto: webcrypto, Uint8Array, Date, JSON, Array,
     sessionStorage: { getItem: (k) => simpan[k] ?? null, setItem: (k, v) => { simpan[k] = String(v); }, removeItem: (k) => { delete simpan[k]; } },
     history: { replaceState: (a, b, x) => { const n = new URL(x, u.origin); Object.assign(window.location, { pathname: n.pathname, search: n.search, hash: n.hash, href: n.href }); } } };
@@ -35,7 +35,7 @@ test("alamat Google: hanya id_token, izin nama + email, alamat kembali tetap, no
 test("jawaban Google: state wajib cocok, sekali pakai, alamat dibersihkan, kode ajak kembali", () => {
   const isi = (t = Date.now()) => ({ "kolam.google": JSON.stringify({ state: "s1", nonce: "n1", mode: "masuk", cari: "?ref=ABC", t }) });
   const ok = muat(D + "#state=s1&id_token=T", isi());
-  assert.deepEqual({ ...ok.M.hasil }, { mode: "masuk", token: "T", nonce: "n1" });
+  assert.deepEqual({ ...ok.M.hasil }, { mode: "masuk", bawa: null, token: "T", nonce: "n1" });
   assert.equal(ok.L.search + ok.L.hash, "?ref=ABC");
   assert.equal(ok.simpan["kolam.google"], undefined);
   for (const [url, s] of [["#state=lain&id_token=T", isi()], ["#state=s1&id_token=T", {}], ["#state=s1&id_token=T", isi(Date.now() - 11 * 60e3)]]) {
@@ -74,4 +74,29 @@ test("alamat kembali: tiap halaman kembali ke dirinya, halaman lain ke Kolam", a
     await M.mulai("klien-uji", "masuk");
     assert.equal(new URL(pergi[0]).searchParams.get("redirect_uri"), "https://koi.dkandco.id" + ke);
   }
+});
+
+test("layar karyawan: Google kembali ke /kolam/, lalu diteruskan ke halaman asal saja", async () => {
+  const A = "https://koi.dkandco.id";
+  for (const dari of ["/kasir/", "/kasir/index.html", "/booth/", "/booth/meja/", "/booth/pemilik/"]) {
+    const { M, pergi, simpan } = muat(A + dari + "?dari=admin");
+    await M.mulai("klien-uji", "masuk", { baru: true, kode: "12345678" });
+    assert.equal(new URL(pergi[0]).searchParams.get("redirect_uri"), D);
+    assert.ok(!pergi[0].includes("12345678"), "kode undangan tidak ikut ke Google");
+    const hash = "#state=" + JSON.parse(simpan["kolam.google"]).state + "&id_token=T", asal = dari.replace("index.html", "");
+    const lewat = muat(D + hash, simpan);
+    assert.deepEqual(lewat.pergi, [asal + "?dari=admin"], "bukti tidak ikut di alamat");
+    assert.equal(lewat.M.hasil, null, "Kolam tidak memakai bukti milik karyawan");
+    const tiba = muat(A + lewat.pergi[0], simpan);
+    assert.equal(tiba.M.hasil.token, "T"); assert.equal(tiba.M.hasil.bawa.kode, "12345678");
+    assert.equal(tiba.L.search + tiba.L.hash, "?dari=admin"); assert.equal(tiba.simpan["kolam.google"], undefined);
+    const basi = { "kolam.google": JSON.stringify({ state: "s", nonce: "n", mode: "masuk", balik: asal, t: Date.now(), titip: { token: "T", t: Date.now() - 3 * 60e3 } }) };
+    const telat = muat(A + asal, basi); assert.ok(telat.M.hasil.galat && !telat.M.hasil.token); assert.equal(telat.simpan["kolam.google"], undefined);
+  }
+});
+
+test("penerusan tidak bisa dibelokkan", () => {
+  const s = (balik, state = "s1") => ({ "kolam.google": JSON.stringify({ state, nonce: "n", mode: "masuk", cari: "", balik, t: Date.now() }) });
+  for (const b of ["https://jahat.com/", "//jahat.com/", "/kolam/x/", "/booth", "javascript:alert(1)", null]) assert.deepEqual(muat(D + "#state=s1&id_token=T", s(b)).pergi, [], String(b));
+  const r = muat(D + "#state=s1&id_token=T", s("/kasir/", "lain")); assert.deepEqual(r.pergi, []); assert.ok(r.M.hasil.galat && !r.M.hasil.token);
 });

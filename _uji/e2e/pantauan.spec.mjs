@@ -16,7 +16,7 @@ async function masukPemilik(page, server) {
   await page.getByLabel("Email").fill("pemilik@uji.id");
   await page.getByLabel("Kata sandi").fill(SANDI);
   await page.locator("#ab").click();
-  await page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
+  await page.locator(".bsl-utama").waitFor();
 }
 
 test("pemilik: Dua usaha (Koi + Kenari otomatis dari pesanan) dan Lihat sebagai", async () => {
@@ -40,7 +40,7 @@ test("pemilik: Dua usaha (Koi + Kenari otomatis dari pesanan) dan Lihat sebagai"
     const galat = [];
     page.on("pageerror", (e) => galat.push(e.message));
     await masukPemilik(page, server);
-    await page.locator(".pintu-grid").getByRole("link", { name: /^Keuangan/ }).click();
+    await page.locator("#tabs").getByRole("button", { name: "Keuangan" }).click();
 
     await page.getByRole("heading", { name: /^DK & Co/ }).waitFor();
     const kenari = page.locator(".keu-dua .card", { hasText: "Atelier Dua Kenari" });
@@ -68,16 +68,18 @@ test("pemilik: Dua usaha (Koi + Kenari otomatis dari pesanan) dan Lihat sebagai"
     await page.getByRole("heading", { name: "Laba rugi" }).waitFor();
 
     // Lihat sebagai Admin booth: menu admin saja, pita, Keuangan & Staf hilang, simpan ditolak di browser
-    await page.locator("#tabs").getByRole("button", { name: "Beranda" }).click();
+    await page.locator("#tabs").getByRole("button", { name: "Menu" }).click();
     await page.locator(".pintu-grid").getByRole("link", { name: /^Karyawan/ }).click();
     await page.getByRole("heading", { name: "Lihat sebagai" }).waitFor();
     const rpcSebelum = [];
     page.on("request", (r) => { if (r.url().includes("/rpc/")) rpcSebelum.push(r.url().split("/rpc/")[1]); });
     await page.locator("[data-lihat-j='admin_booth']").click();
     await page.getByRole("status").filter({ hasText: "Kamu melihat sebagai Admin booth" }).waitFor();
+    await page.locator("#tabs").getByRole("button", { name: "Menu" }).click();
+    await page.locator(".pintu-grid").waitFor();
     assert.equal(await page.locator(".pintu-grid").getByRole("link", { name: /^Keuangan/ }).count(), 0, "Keuangan tersembunyi");
     assert.equal(await page.locator(".pintu-grid").getByRole("link", { name: /^Karyawan/ }).count(), 0, "Staf tersembunyi");
-    assert.equal(await page.locator("#tabs").getByRole("button", { name: "Voucher" }).count(), 0, "admin booth tanpa modul kolam");
+    assert.equal(await page.locator("#tabs").getByRole("button", { name: /Kolam|Voucher|Keuangan/ }).count(), 0, "admin booth tanpa modul kolam");
     await page.waitForTimeout(400);
     await page.screenshot({ path: path.join(LAYAR, "pantauan-lihat-sebagai.png"), fullPage: true });
     const tulis = rpcSebelum.filter((f) => /_(set|simpan|tambah|hapus|catat|bayar|lunas|selesai)$|^kk_set_/.test(f));

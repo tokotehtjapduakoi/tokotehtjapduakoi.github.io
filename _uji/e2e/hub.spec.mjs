@@ -42,35 +42,30 @@ test("pemilik: Beranda, modul Booth dengan bilah, beri peran admin; admin hanya 
   const { context, page, galat } = await halaman(browser, server);
   await page.goto(server.url + "/kolam/admin/");
   await masuk(page, "pemilik@uji.id");
-  await page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
+  await page.locator(".bsl-utama").waitFor();
   await page.getByText("omzet kemarin").waitFor();
-  await page.getByText(/stok (aman|kritis)/).waitFor();
-  for (const n of ["Kolam Koi", "Booth foto", "Kasir", "Keuangan", "Musik", "Cek Barang", "Game", "Karyawan & peran admin"])
-    await page.getByRole("link", { name: new RegExp("^" + n) }).first().waitFor();
-  assert.equal(await page.locator(".pintu-grid").getByRole("link", { name: /^Kasir/ }).getAttribute("href"), "../../kasir/?dari=admin#setujui");
-  assert.equal(await page.locator(".lencana-peran").textContent(), "Pemilik");
-  assert.equal(await page.locator(".terkunci").count(), 0, "pemilik tidak melihat gembok");
-  // bilah pindah modul yang sama juga ada di Admin Kolam Koi (dulu hanya di Kasir/Booth/Cek Barang)
-  const bilahAdmin = page.getByRole("navigation", { name: "Modul pemilik" });
-  assert.deepEqual(await bilahAdmin.getByRole("link").allTextContents(), ["Admin", "Kolam Koi", "Booth", "Kasir", "Cek Barang", "Musik", "Keuangan", "Game"]);
-  assert.equal(await bilahAdmin.getByRole("link", { name: "Admin" }).getAttribute("aria-current"), "page");
-  await bilahAdmin.getByRole("link", { name: "Kolam Koi" }).click();
-  await page.locator('#tabs [data-k="member"][aria-current="page"]').waitFor();
-  assert.equal(await bilahAdmin.getByRole("link", { name: "Kolam Koi" }).getAttribute("aria-current"), "page");
-  await page.screenshot({ path: path.join(LAYAR, "5-bilah-admin.png") });
-  await bilahAdmin.getByRole("link", { name: "Admin" }).click();
-  await page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
+  await page.getByText(/stok (aman|kritis)/i).waitFor();
+  assert.equal(await page.getByRole("navigation", { name: "Modul pemilik" }).count(), 0, "di Admin hanya ada bilah bawah");
   await page.screenshot({ path: path.join(LAYAR, "1-beranda.png"), fullPage: true });
-
-  // ukuran HP biasa: tombol "Keluar dari admin" tidak menjorok keluar layar
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "kepala Admin muat di layar HP");
-  // layar sempit 280 px: tidak ada geser ke samping
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Beranda muat di layar HP");
   await page.setViewportSize({ width: 280, height: 653 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 281), "Beranda muat di 280 px");
   await page.setViewportSize(HP);
+  await page.locator("#tabs").getByRole("button", { name: "Menu" }).click();
+  for (const n of ["Kolam Koi", "Booth foto", "Kasir", "Keuangan", "Musik", "Cek Barang", "Game", "Karyawan", "Semua sakelar"])
+    await page.locator(".pintu-grid").getByRole("link", { name: new RegExp("^" + n) }).waitFor();
+  assert.equal(await page.locator(".pintu-grid").getByRole("link", { name: /^Kasir/ }).getAttribute("href"), "../../kasir/?dari=admin#setujui");
+  assert.equal(await page.locator(".terkunci").count(), 0, "pemilik tidak melihat gembok");
+  await page.screenshot({ path: path.join(LAYAR, "5-menu-admin.png") });
+
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Menu muat di layar HP");
+  // layar sempit 280 px: tidak ada geser ke samping
+  await page.setViewportSize({ width: 280, height: 653 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 281), "Menu muat di 280 px");
+  await page.setViewportSize(HP);
 
   // Staf & peran admin: Ocha jadi admin Booth + Cek Barang (tanpa laporan keuangan)
-  await page.getByRole("link", { name: /Karyawan & peran admin/ }).click();
+  await page.getByRole("link", { name: /^Karyawan/ }).click();
   const baris = page.locator(".orang", { hasText: "Ocha" });
   await baris.getByRole("button", { name: "Atur peran" }).click();
   await baris.getByRole("button", { name: /^Supervisor/ }).waitFor();          // jabatan siap pakai (kolam/jabatan.sql)
@@ -108,7 +103,7 @@ test("pemilik: Beranda, modul Booth dengan bilah, beri peran admin; admin hanya 
   await page.setViewportSize(HP);
 
   // Modul Booth: satu login (tanpa masuk lagi), bilah bersama di atas
-  await page.goto(server.url + "/kolam/admin/#beranda");
+  await page.goto(server.url + "/kolam/admin/#menu");
   await page.getByRole("link", { name: /^Booth foto/ }).click();
   await page.waitForURL(/\/booth\/pemilik\/$/);
   await page.getByRole("heading", { name: "Ringkasan" }).waitFor();
@@ -116,7 +111,7 @@ test("pemilik: Beranda, modul Booth dengan bilah, beri peran admin; admin hanya 
   assert.equal(await bilah.getByRole("link", { name: "Booth" }).getAttribute("aria-current"), "page");
   await page.screenshot({ path: path.join(LAYAR, "2-modul-booth.png") });
   await bilah.getByRole("link", { name: "Admin" }).click();
-  await page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
+  await page.locator(".bsl-utama").waitFor();
 
   // Kasir dari Admin: login yang sama, langsung ke Laporan
   await page.goto(server.url + "/kasir/?dari=admin#laporan");
@@ -130,19 +125,22 @@ test("pemilik: Beranda, modul Booth dengan bilah, beri peran admin; admin hanya 
   await a.page.goto(server.url + "/kolam/admin/");
   await masuk(a.page, "ocha@uji.id");
   await a.page.getByRole("heading", { name: "Ringkasan pagi" }).waitFor();
-  await a.page.getByRole("link", { name: /^Booth foto/ }).waitFor();
-  await a.page.locator(".pintu-grid").getByRole("link", { name: /^Cek Barang/ }).waitFor();
-  // bilah admin: hanya modul yang dicentang pemilik (tanpa Kasir/Keuangan), juga di halaman Booth
-  assert.deepEqual(await a.page.getByRole("navigation", { name: "Modul pemilik" }).getByRole("link").allTextContents(), ["Admin", "Booth", "Cek Barang"]);
-  for (const n of [/^Kasir/, /^Keuangan/, /^Mahjong/, /^Karyawan/, /^Kolam Koi/])
-    assert.equal(await a.page.getByRole("link", { name: n }).count(), 0, String(n));
+  await a.page.getByText(/cek barang/).first().waitFor();
   assert.equal(await a.page.getByText("omzet kemarin").count(), 0, "angka keuangan tidak tampil");
+  await a.page.screenshot({ path: path.join(LAYAR, "4-beranda-admin.png"), fullPage: true });
+  // bilah bawah dan Menu: hanya modul yang dicentang pemilik; Nota terbuka untuk semua selama nota manual menyala
+  assert.deepEqual(await a.page.locator("#tabs > *").allTextContents(), ["Beranda", "Nota", "Menu"]);
+  await a.page.locator("#tabs").getByRole("button", { name: "Menu" }).click();
+  await a.page.locator(".pintu-grid").getByRole("link", { name: /^Booth foto/ }).waitFor();
+  await a.page.locator(".pintu-grid").getByRole("link", { name: /^Cek Barang/ }).waitFor();
+  for (const n of [/^Kasir/, /^Keuangan/, /^Game/, /^Mahjong/, /^Karyawan/, /^Kolam Koi/])
+    assert.equal(await a.page.getByRole("link", { name: n }).count(), 0, String(n));
   // fitur khusus pemilik tampil terkunci (gembok), bukan tautan; label peran di kepala
   for (const k of ["kasir", "keuangan", "staf"])
     await a.page.locator(`.pintu.terkunci[data-modul="${k}"]`).getByText("khusus pemilik").waitFor();
-  assert.equal(await a.page.locator(".lencana-peran").textContent(), "Admin");
-  await a.page.getByText(/cek barang/).first().waitFor();
-  await a.page.screenshot({ path: path.join(LAYAR, "4-beranda-admin.png"), fullPage: true });
+  await a.page.locator(".kepala-akun").click();
+  await a.page.getByRole("heading", { name: "Admin", exact: true }).waitFor();
+  assert.match(await a.page.locator("#app").innerText(), /ocha@uji\.id/);
   // server: Booth boleh, laporan uang ditolak
   const r = await a.page.evaluate(async (url) => {
     const t = JSON.parse(localStorage.getItem("kolamkoi-admin-auth")).access_token;
@@ -198,6 +196,7 @@ test("Atur ulang authenticator (sesi aal2): semua faktor lama dihapus, lalu QR b
   page.on("dialog", (d) => d.accept());
   await page.goto(server.url + "/kolam/admin/");
   await masuk(page, "pemilik@uji.id");
+  await page.locator(".kepala-akun").click();
   await page.getByRole("button", { name: "Atur ulang authenticator" }).click();
   await page.getByAltText("QR verifikasi 2 langkah").waitFor();
   assert.equal(hapus, 2, "dua faktor lama dihapus");

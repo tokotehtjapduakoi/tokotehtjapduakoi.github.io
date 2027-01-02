@@ -3,7 +3,7 @@
    persetujuan → katalog → bayar/tiket → bentuk struk → frame → kamera (+ Motion) → tinjau/ulang → unggah → QR. */
 (function(){
 "use strict";
-const CFG=window.BOOTH_CONFIG||{},I=window.BoothInti,K=window.BoothKamera,R=window.BoothKomposisi;
+const MG=window.MasukGoogle||null,CFG=window.BOOTH_CONFIG||{},I=window.BoothInti,K=window.BoothKamera,R=window.BoothKomposisi;
 const $=id=>document.getElementById(id);
 // Umpan balik ketukan (assets/gerak.js). Gagal dimuat = semua no-op.
 const G=window.Gerak||{goyang(){},stempel(){},centang(){},getar(){},layar(){},pop(){}};
@@ -192,24 +192,24 @@ const V={
   muat:()=>`<div class="layar-penuh pemuat" role="status"><div class="tinta" aria-hidden="true"><img src="../assets/logo.png" alt=""></div><p class="muted">Membuka iPadBooth…</p></div>`,
   masuk:()=>`<div class="panel-staf">${brand()}<img class="kru-gambar" src="../assets/adegan/booth.svg" alt="" width="780" height="440"><h1>Masuk kru</h1>
     <p class="muted">Cukup sekali. Setelah itu ${ALAT} siap dipakai pelanggan.</p>
-    <form id="fm"><label>Email<input id="em" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <form id="fm">${MG?MG.blok(CFG.googleClientId,"","Alat ini dipakai bersama. Pakai akun karyawan, jangan akun pemilik."):""}<label>Email<input id="em" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
     <label>Kata sandi<input id="pw" name="password" type="password" autocomplete="current-password" required></label>
     <label>Nama perangkat (opsional)<input id="nm" name="perangkat" maxlength="40" autocomplete="off" placeholder="mis. iPad Lampion / HP kru…"></label>
     ${S.galat?`<p class="err" role="alert">${esc(S.galat)}</p>`:""}
     <button class="btn" id="fb">Masuk</button>
-    <p class="small muted minta-akun">Butuh akun? Minta ke pemilik (Kasir Koi → Atur → Karyawan).</p></form></div>`,
+    <p class="small muted minta-akun">Butuh akun? Minta ke pemilik (Kasir Koi → Atur → Karyawan).</p>${MG?MG.lepas():""}</form></div>`,
   tunggu:()=>{const cabut=S.kiosk&&S.kiosk.device==="revoked";
     return `<div class="panel-staf">${brand()}<h1>${cabut?ALAT+" ini diblokir":"Menunggu persetujuan pemilik"}</h1>
     <p class="muted">${cabut?"Minta pemilik membuka blokir di Pemilik Booth → Perangkat.":`Minta pemilik menyetujui ${ALAT} ini di Pemilik Booth → Perangkat, lalu tekan Cek lagi.`}</p>
     <p class="kode">Kode ${ALAT}: ${esc(S.device.slice(0,4).toUpperCase())}-${esc(S.device.slice(4,8).toUpperCase())}</p>
     ${S.galat?`<p class="err" role="alert">${esc(S.galat)}</p>`:""}
-    <div class="baris"><button class="btn" id="cek">Cek lagi</button><button class="btn ghost" id="keluar">Keluar</button></div></div>`},
+    <div class="baris"><button class="btn" id="cek">Cek lagi</button><button class="btn ghost" id="keluar">Keluar</button></div>${MG?MG.lepas():""}</div>`},
   izin:()=>{const r=IZ.r||{},[g,judul,teks]=(LAYAR_IZIN[r.status]||LAYAR_IZIN.tunggu)(esc(r.nama||"Akun ini")),cek=!r.status||!LAYAR_IZIN[r.status]||["tunggu","blokir"].includes(r.status),pulang=r.status==="pulang",mati=IZ.sibuk?" disabled":"";
     return `<div class="panel-staf izin" data-izin="${esc(r.status||"")}">${brand()}<img class="kru-gambar" src="../assets/adegan/masuk-${g}.svg?v=1" alt="" width="780" height="440"><h1 role="status">${judul}</h1><p class="muted">${teks}</p>
     ${r.status==="tunggu"&&r.diminta?`<p class="izin-jam"><b>${esc(jamToko(r.diminta))}</b><span>Permintaan ${esc(r.nama||"kru")} sudah sampai</span></p>`:""}
     ${S.galat?`<p class="err" role="alert">${esc(S.galat)}</p>`:""}
     <div class="baris">${cek?`<button type="button" class="btn" id="izin-cek"${mati}>Cek lagi</button>`:`<button type="button" class="btn${pulang?" ghost":""}" id="izin-lagi"${mati}>Minta lagi</button>`}<button type="button" class="btn${pulang?"":" ghost"}" id="izin-ganti"${mati}>Ganti akun</button></div>
-    <p class="small muted">Kode ${ALAT} ${esc(S.device.slice(0,4).toUpperCase())}-${esc(S.device.slice(4,8).toUpperCase())}</p></div>`},
+    <p class="small muted">Kode ${ALAT} ${esc(S.device.slice(0,4).toUpperCase())}-${esc(S.device.slice(4,8).toUpperCase())}</p>${MG?MG.lepas():""}</div>`},
   panggil:()=>`<div class="layar-penuh sambut galat-layar panggil-layar">${brand()}<img class="kru-gambar" src="../assets/adegan/masuk-tunggu.svg?v=1" alt="" width="780" height="440"><h1 role="status">${esc(ta("panggil"))}</h1>
     ${IZ.kode?`<p class="kode-qris" aria-label="${esc(IZ.kode.split("").join(" "))}">${esc(IZ.kode)}</p>`:""}<p class="muted galat-bantu">${esc(ta(IZ.kode?"panggilKode":"panggilBelum"))}</p>
     <div class="baris"><button type="button" class="btn ghost" id="panggil-batal">${esc(t("batal"))}</button><button type="button" class="btn" id="panggil-kru">${esc(ta("panggilKru"))}</button></div></div>`,
@@ -466,7 +466,7 @@ const kanvasCetak=()=>S.layout==="receipt"?R.rangkai((o=>Object.assign(o,{cetak:
 
 /* ---------- Pengikat ---------- */
 const B={
-  masuk(){$("fm").onsubmit=async e=>{e.preventDefault();if(S.sibuk)return;S.sibuk=true;const fb=$("fb");fb.disabled=true;fb.classList.add("g-sibuk");fb.setAttribute("aria-busy","true");S.galat="";
+  masuk(){if(MG)MG.ikat(CFG.googleClientId,()=>({alat:$("nm").value.trim()}),m=>{S.galat=m;render()});$("fm").onsubmit=async e=>{e.preventDefault();if(S.sibuk)return;S.sibuk=true;const fb=$("fb");fb.disabled=true;fb.classList.add("g-sibuk");fb.setAttribute("aria-busy","true");S.galat="";
     try{const r=await S.sb.auth.signInWithPassword({email:$("em").value.trim(),password:$("pw").value});
       if(r.error)throw r.error;S.user=r.data.user;IZ.nama=$("nm").value.trim();await segarkan()}
     catch(err){S.galat=/invalid login|credentials/i.test(err.message)?"Email atau kata sandi salah.":pesanGalat(err);render()}
@@ -604,7 +604,7 @@ const jamToko=s=>new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Makassar",hour:
 const labelAlat=()=>("iPadBooth · "+(IZ.nama||labelUA())).slice(0,80);
 async function mintaIzin(lagi){IZ.terakhir=Date.now();
   try{const r=await rpc("pos_masuk",{p_device:S.device,p_label:labelAlat(),p_lagi:!!lagi});IZ.r=r&&r.nyala?r:null}
-  catch(e){if(!/PGRST202|schema cache|could not find the function|^Khusus kasir/i.test((e.code||"")+(e.message||"")))throw e;IZ.r=null} // belum dipasang, atau bukan karyawan: booth_kiosk yang menjawab
+  catch(e){if(!/PGRST202|schema cache|could not find the function|Khusus kasir/i.test((e.code||"")+(e.message||"")))throw e;IZ.r=null} // belum dipasang, atau bukan karyawan: booth_kiosk yang menjawab
   return !IZ.r||IZ.r.status==="boleh"}
 const tertahan=e=>/Khusus staf/.test((e&&e.message)||"");
 function panggilKru(lanjut,kode){IZ.lanjut=lanjut;IZ.kode=kode||S.tiket||"";ke("panggil")}
@@ -1059,10 +1059,12 @@ if(WINDOWS){document.documentElement.classList.add("windows");const tamu=()=>!["
 async function mulai(){
   if(!CFG.supabaseUrl||!CFG.supabaseKey){$("app").innerHTML=`<div class="panel-staf"><h1>Belum dipasang</h1><p class="muted">Isi booth/config.js.</p></div>`;return}
   S.device=deviceId();
-  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"booth.auth"},...(window.Gerak&&Gerak.fetchBatas?{global:{fetch:((biasa,lama)=>(u,o)=>(String(u).includes("/kirim-kenangan")?lama:biasa)(u,o))(Gerak.fetchBatas(20000),Gerak.fetchBatas(85000))}}:{})}); // email membawa berkas foto: diberi waktu lebih lama
+  S.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"booth.auth",detectSessionInUrl:false},...(window.Gerak&&Gerak.fetchBatas?{global:{fetch:((biasa,lama)=>(u,o)=>(String(u).includes("/kirim-kenangan")?lama:biasa)(u,o))(Gerak.fetchBatas(20000),Gerak.fetchBatas(85000))}}:{})}); // email membawa berkas foto: diberi waktu lebih lama
   logo=await R.muatGambar("../assets/logo.png").catch(()=>null);
   jagaLayar();
   const {data}=await S.sb.auth.getSession();
+  if(MG&&MG.hasil){const b=MG.hasil.bawa||{};
+    try{S.user=await MG.masukkanBersama(S.sb);IZ.nama=b.alat||"";await segarkan()}catch(e){S.galat=pesanGalat(e);await S.sb.auth.signOut({scope:"local"}).catch(()=>{});S.user=null;ke("masuk")}return}
   if(!data||!data.session){ke("masuk");return}
   S.user=data.session.user;
   // Halaman dimuat ulang di tengah sesi: lepas tiketnya sekarang, tidak menunggu 30 menit.
