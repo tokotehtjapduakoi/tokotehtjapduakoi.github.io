@@ -30,6 +30,12 @@ def periksa(kelompok):
                 pg.goto(f"https://koi.uji/kolam/{g}/", wait_until="load"); pg.wait_for_timeout(500)
                 pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())"); pg.wait_for_timeout(150)
             try:
+                # HP dimiringkan: gambar, kalimat, dan tombol Cara main terlihat bersamaan
+                pg.set_viewport_size({"width": 844, "height": 340}); pg.goto(f"https://koi.uji/kolam/{g}/", wait_until="load"); pg.wait_for_timeout(500)
+                if pg.locator("dialog.gm-tutor[open]").count():
+                    lewat = pg.evaluate("[...document.querySelectorAll('.gm-tutor[open] :is(.gm-tutor-gambar,h2,.gm-tutor-teks,.gm-dialog-aksi .btn)')].filter(e=>e.offsetHeight).filter(e=>{const r=e.getBoundingClientRect();return r.top<0||r.bottom>innerHeight||e.matches('.btn')&&r.height>80}).map(e=>e.className)")
+                    catat(not lewat, "HP miring: Cara main muat satu layar" + (f" {lewat}" if lewat else ""))
+                pg.evaluate("localStorage.clear()"); pg.set_viewport_size({"width": 390, "height": 844})
                 buka(); t = pg.inner_text("body"); m = SALAH.search(t); catat(not m, "tidak bilang belum dibuka" + (f" ({m[0]})" if m else ""))
                 if g in SERVER: 
                     catat("sinyal lemah" in t.lower(), "ada pesan sinyal")

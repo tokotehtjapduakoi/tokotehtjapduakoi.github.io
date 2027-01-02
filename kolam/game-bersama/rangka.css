@@ -265,3 +265,10 @@
 @media (max-width:359px){.gm-hibur{grid-template-columns:68px minmax(0,1fr)}}
 /* alas polos di belakang jam iPhone (html, karena body::before sudah dipakai latar layar lebar) */
 @media (hover:none) and (pointer:coarse){html::before{content:"";position:fixed;top:0;left:0;right:0;height:max(6px,env(safe-area-inset-top,0px));background:var(--bg);z-index:26;pointer-events:none}}
+/* HP miring: Cara main dua kolom, supaya gambar, kalimat, dan tombol terlihat bersamaan */
+@media (orientation:landscape) and (min-width:560px) and (max-height:480px){
+  .gm-tutor[open]{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr auto;column-gap:18px;width:min(92vw,720px);padding:14px 16px}
+  .gm-tutor>*{grid-column:2}
+  .gm-tutor>.gm-tutor-gambar{grid-area:1/1/-1/2;align-self:start;margin:0;max-height:calc(88dvh - 36px);width:100%}
+  .gm-tutor>.gm-dialog-aksi{grid-row:5;align-self:end;margin-top:10px;flex-wrap:nowrap}
+}
