@@ -1,4 +1,5 @@
 """kasir/foto-tunai.sql: tunai lunas tanpa foto; QRIS, transfer, dan campur tetap wajib; sakelar hanya pemilik."""
+import itertools
 import json
 
 import pytest
@@ -18,8 +19,11 @@ def toko(db):
     return t
 
 
+NOMOR = itertools.product("ABCDEFGH", repeat=3)
+
+
 def tanpa(toko, **ubah):
-    return toko.payload(foto=False, photo_path=None, **ubah)
+    return toko.payload(foto=False, photo_path=None, code="ABCDE23" + "".join(next(NOMOR)), **ubah)
 
 
 def sakelar(db, nyala, siapa):
