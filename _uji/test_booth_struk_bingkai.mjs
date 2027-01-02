@@ -81,7 +81,7 @@ test("kalender: saran Baik untuk / Hindari berganti tiap hari WITA, muat di kolo
   assert.equal(new Set(semua).size, 42, "tidak ada saran yang berulang dalam seminggu");
   assert.equal(S.isiTeks("{b1}", new Date("2026-12-22T15:59:00Z"), "1", "id"), isi(2)[0]); // 23.59 WITA masih Selasa
   assert.equal(S.isiTeks("{b1}", new Date("2026-12-22T16:01:00Z"), "1", "id"), isi(3)[0]); // 00.01 WITA sudah Rabu
-  for (const a of ["v", "h"]) for (const mm of [58, 80]) for (const k of ["w", "c"]) for (const j of ["kal", "kal1", "kal2", "kal3", "kal4"]) if (!D[`${j}-${a}-${mm}${j === "kal" ? "" : "p"}-${k}`].qr?.d) assert.equal(D[`${j}-${a}-${mm}${j === "kal" ? "" : "p"}-${k}`].teks.filter(t => /^\{[bh][123]\}$/.test(t.t) && (j === "kal" ? t.a === "center" : t.m > 0)).length, 6, `${j} ${a} ${mm} ${k}`);
+  for (const a of ["v", "h"]) for (const mm of [58, 80]) for (const k of ["w", "c"]) for (const j of ["kal1", "kal2", "kal3", "kal4"]) if (!D[`${j}-${a}-${mm}${j === "kal" ? "" : "p"}-${k}`].qr?.d) assert.equal(D[`${j}-${a}-${mm}${j === "kal" ? "" : "p"}-${k}`].teks.filter(t => /^\{[bh][123]\}$/.test(t.t) && (j === "kal" ? t.a === "center" : t.m > 0)).length, 6, `${j} ${a} ${mm} ${k}`);
 });
 
 test('gambar contoh di "Mau foto apa?" diunduh lebih dulu, frame lain hanya yang tampil di kipas', async () => { // Safari 4G: 86 gambar sekaligus membuat contohnya kosong ±6 detik

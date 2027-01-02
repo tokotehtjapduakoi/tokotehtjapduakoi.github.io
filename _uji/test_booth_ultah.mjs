@@ -99,14 +99,13 @@ test('batal mengembalikan keadaan semula', async () => {
 })
 
 const potong = (b, a, z) => b.slice(b.indexOf(a), b.indexOf(z, b.indexOf(a)))
-test('bingkai ulang tahun tidak pernah muncul di pilihan biasa, dan voucher ulang tahun hanya melihat bingkainya sendiri', async () => {
+test('bingkai ulang tahun tidak pernah muncul di pilihan biasa, dan voucher ulang tahun tidak pernah melihat daftar kosong', async () => {
   const { createRequire } = await import('node:module'), SB = createRequire(import.meta.url)('../booth/struk-bingkai.js'), b = baca('booth/booth.js').replace(/\r/g, '')
   for (const k of [undefined, '58', '80', 'st', '4r', 'pt']) for (const n of [1, 2, 3, 4, 5, 6, 7]) assert.ok(!SB.untuk(n, k).some(SB.ultah), `${n} ${k}`)
   const layar = S => new Function('S', 'SB', potong(b, 'const frameSini=', '\nconst isiFrame=') + ';return{frameSini,jumlahSini}')(S, SB)
   for (const [k, n] of [['struk', 4], ['4r', 4], ['st', 3], ['pt', 7]]) {
     const biasa = layar({ kertas: k }), u = layar({ kertas: k, ultah: { gaya: ['ulk', 'uld'] } }); assert.deepEqual(biasa.jumlahSini(), SB.jumlah(k)); assert.equal(u.jumlahSini().length, n, k)
-    for (const i of u.jumlahSini()) assert.deepEqual(u.frameSini(i).map(j => j.slice(0, 3)), ['ulk', 'uld'])
-    assert.equal(layar({ kertas: k, ultah: { gaya: [] } }).frameSini(2).length, 4)
+    for (const i of u.jumlahSini()) assert.deepEqual(u.frameSini(i), biasa.frameSini(i)) // bingkainya disimpan di luar booth: voucher ulang tahun tetap jalan dengan bingkai biasa, tidak pernah kosong
   }
 })
 test('nama ulang tahun: bersih, muat, dan foto ulang tahun tidak ikut tampil di TV', async () => {

@@ -46,7 +46,7 @@ test('laju kirim ke printer: bawaan tetap menunggu balasan; hanya halaman uji ya
   assert.deepEqual([...new Set(a.jalur)], ['w']); assert.deepEqual([...new Set(b.jalur)], ['t']); assert.deepEqual(a.isi, [...D]); assert.deepEqual(b.isi, [...D])
 })
 test('2 kartu berpasangan (nomor 8): kartu atas terbalik, foto, tulisan, dan QR-nya ikut terbalik', () => {
-  const J = [...SB.untuk(8, 'pt'), ...SB.untukUltah(8, 'pt')]; assert.equal(J.length, KONSEP + 4)
+  const J = SB.untuk(8, 'pt'); assert.equal(J.length, KONSEP)
   for (const j of J) { assert.equal(SB.jepret(j, 'pt'), 2)
     for (const a of ['v', 'h']) { const k = `${j}-${a}-pt`, m = D[k + '-w']; assert.ok(m, k); assert.deepEqual([m.w, m.h], a === 'v' ? [1200, 1800] : [1800, 1200], k)
       assert.deepEqual(m.foto.map(f => f.i), [0, 1], k); assert.deepEqual(m.label, [0, 1], k); assert.equal(m.qr.length, 2, k); for (const q of m.qr) assert.ok(q.s >= 100, `${k} QR ${q.s}`)
@@ -59,10 +59,10 @@ test('2 kartu berpasangan (nomor 8): kartu atas terbalik, foto, tulisan, dan QR-
   for (const l of b.match(/pt:\{2:\[.*?\]\}/g)) assert.match(l, /8:\["/)
 })
 test('semua konsep punya 44 bentuk: struk 16, 4R 8, strip 6, potong 14', () => {
-  const T = [...new Set([...SB.URUT, ...Object.keys(SB.DESAIN).filter(SB.ultah)].filter(j => /\d$/.test(j)).map(j => j.slice(0, -1)))]; assert.equal(T.length, KONSEP + 4)
+  const T = [...new Set([...SB.URUT, ...Object.keys(SB.DESAIN).filter(SB.ultah)].filter(j => /\d$/.test(j)).map(j => j.slice(0, -1)))]; assert.equal(T.length, KONSEP + SB.ULTAH.length)
   for (const t of T) { let n = 0; for (const a of ['v', 'h']) { for (const j of [1, 2, 3, 4]) for (const m of ['58p', '80p', '4r', 'st']) n += !!(D[`${t}${j}-${a}-${m}-w`] || (m.endsWith('p') && D[`${t}-${a}-${m}-w`])); for (const j of [2, 3, 4, 5, 6, 7, 8]) n += !!D[`${t}${j}-${a}-pt-w`] } assert.equal(n, 44, t) }
 })
 test('nomor 8: Salah Masuk Lukisan memakai lukisannya masing-masing, nama yang ulang tahun hanya di kartu yang tegak', () => {
   for (const a of ['v', 'h']) { if (!D[`luk8-${a}-pt-w`].qr[0].d) assert.deepEqual(D[`luk8-${a}-pt-w`].foto.map(f => f.l), [0, 1])
-    for (const u of ['ulk', 'ulp', 'ull', 'uld']) { const m = D[`${u}8-${a}-pt-w`]; assert.equal(m.nama.length, 1, u); const n = m.nama[0]; assert.ok(a === 'v' ? n.y > 900 && n.y + n.h < 1800 : n.x + n.w < 900, `${u} ${a}`) } }
+    for (const u of SB.ULTAH) { const m = D[`${u}8-${a}-pt-w`]; assert.equal(m.nama.length, 1, u); const n = m.nama[0]; assert.ok(a === 'v' ? n.y > 900 && n.y + n.h < 1800 : n.x + n.w < 900, `${u} ${a}`) } }
 })

@@ -1,7 +1,7 @@
 // Strip kembar dan foto 4R di booth (harga pemilik 26 Des 2026: Rp25.000 dan Rp38.000). Jalankan dari _uji/.
 import { PGlite } from '@electric-sql/pglite'
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -45,15 +45,14 @@ test('struk 30 cm: tiap jumlah foto punya 19 desain, lengkap berwarna dan cetak'
     for (const j of J) for (const a of ['v', 'h']) for (const k of ['w', 'c']) { const x = `${j}-${a}-${mm}p-${k}`, f = D[x]?.foto || []; assert.equal(new Set(f.map((q, i) => q.i ?? i)).size, n, x) } }
   assert.ok(!SB.untuk(1).includes('kar') && SB.untuk(1).includes('kar1') && SB.untuk(1, '4r').includes('kar1'))
 })
-test('struk lama dimatikan, tidak dihapus (pemilik 26 Des 2026): berkasnya utuh dan bisa dinyalakan lewat PANJANG=""', () => {
-  const mod = { exports: {} }; new Function('module', 'globalThis', baca('booth/struk-bingkai.js').replace('PANJANG="p"', 'PANJANG=""').replace('typeof window!=="undefined"?window:globalThis', '{}'))(mod, {}); const L = mod.exports; assert.equal(L.PANJANG, ''); assert.equal(SB.PANJANG, 'p')
-  assert.ok(L.untuk(1).includes('kar') && !L.untuk(1).includes('kar1')); assert.equal(L.contoh('kar', 'v', 80), 'kar-v-besar')
-  for (const n of [1, 2, 3, 4]) { const lama = L.untuk(n).filter(j => !/^(cat|mah|oli|adm|omb|ter|ins|rap|ber|ban|gru|pas|mej|kep)\d$/.test(j)); assert.equal(lama.length, 19); for (const j of lama) for (const a of ['v', 'h']) for (const mm of [58, 80]) for (const k of ['w', 'c']) { const x = `${j}-${a}-${mm}-${k}`; assert.equal(D[x]?.foto.length, n, x); assert.ok(existsSync(new URL(`../booth/struk/${x}.webp`, import.meta.url)), x) } }
+test('gambar lama dan bingkai ulang tahun sudah keluar dari booth, tidak ada baris tanpa gambar atau gambar tanpa baris', () => {
+  const ada = readdirSync(new URL('../booth/struk/', import.meta.url)).filter(f => /-(w|c)\.webp$/.test(f) && !/^lukisan-/.test(f)).map(f => f.slice(0, -5)).sort()
+  assert.deepEqual(ada, Object.keys(D).sort()); assert.ok(!ada.some(k => /^ul[kpld]|-(58|80)-/.test(k)))
 })
 test('Kalender Sobek isi 2-4: hari ini, kemarin, dan besok ikut tanggal, juga saat ganti bulan', () => {
   const w = new Date('2027-03-01T04:00:00Z'), t = s => SB.isiTeks(s, w, '0001', 'id')
   assert.deepEqual(['{tgl}', '{hari}', '{tgl-1}', '{hari-1}', '{tgl+1}', '{hari+1}'].map(t), ['1', 'SENIN', '28', 'MINGGU', '2', 'SELASA']); assert.equal(t('kalender {Bulan} {thn}'), 'kalender Maret 2027')
-  for (const k0 of ['kal3-v-58-w', 'kal3-v-80-w', 'kal3-v-st-w']) { if (D[k0].qr?.d) { assert.ok(D[k0].teks.some(x => /@d\+0\}/.test(x.t)), k0); continue } const T = D[k0].teks.map(x => x.t); for (const k of ['{tgl}', '{tgl-1}', '{tgl+1}', '{hari}', '{hari-1}', '{hari+1}']) assert.ok(T.includes(k), `${k0} ${k}`) }
+  for (const k0 of ['kal3-v-58p-w', 'kal3-v-80p-w', 'kal3-v-st-w']) { if (D[k0].qr?.d) { assert.ok(D[k0].teks.some(x => /@d\+0\}/.test(x.t)), k0); continue } const T = D[k0].teks.map(x => x.t); for (const k of ['{tgl}', '{tgl-1}', '{tgl+1}', '{hari}', '{hari-1}', '{hari+1}']) assert.ok(T.includes(k), `${k0} ${k}`) }
 })
 test('voucher: pemilik memilih apakah boleh untuk strip dan 4R; halaman lama tetap menghasilkan voucher struk', async () => {
   const db = new PGlite({ extensions: { pgcrypto } }); for (const f of ['_uji/supabase_tiruan.sql', 'kolam/setup.sql', 'kasir/setup.sql', 'booth/setup.sql', 'booth/voucher-hidup.sql', 'booth/voucher-jenis.sql', 'booth/voucher-jenis.sql']) await db.exec(baca(f))

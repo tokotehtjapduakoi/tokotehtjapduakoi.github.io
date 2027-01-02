@@ -14,16 +14,17 @@ for(const [j,id,en] of [["pos","Pos Kolam","Pond Post"],["jen","Kopitiam 98","Ko
 for(const j of ["kar","kop","kon","pes","kap","kor","kas","res","mus","kal","luk"])for(const n of [1,2,3,4])DESAIN[j+n]=[DESAIN[j][0],DESAIN[j][1],n,n===DESAIN[j][2]];
 /* Nomor 5-7 hanya ada di lembar 4R yang dipotong ("pt", pemilik 26 Des 2026): 2 = 2 kartu isi 1 foto, 3 = 1 besar + 2 kecil, 4 dan 6 = 2 kartu dengan foto yang sama, 5 = 4 kartu kecil, 7 = 1 strip isi 4 + 2 kartu kecil. */
 /* Bingkai ulang tahun (pemilik 26 Des 2026: gratis, tetapi terkunci voucher ulang tahun). Tidak ikut daftar biasa: hanya muncul lewat untukUltah(). */
-const ULTAH=["ulk","ulp","ull","uld"],ultah=j=>/^ul[kpld]\d$/.test(j);
-for(const [j,id,en] of [["ulk","Kue Bertingkat","Layer Cake"],["ulp","Eau de Kamu","Eau de You"],["ull","Naik Level","Level Up"],["uld","Kado Rapi","Neat Gift"]])for(const n of [1,2,3,4])DESAIN[j+n]=[id,en,n];
+/* Disimpan di luar booth (pemilik 31 Des 2026): gambarnya di RANCANGAN/koi/booth-desain-cetak/arsip/bingkai-lama-31des2026.zip. Kembalikan gambar + barisnya di daftar.json, lalu isi lagi: ["ulk","ulp","ull","uld"]. */
+const ULTAH=[],ultah=j=>/^ul[kpld]\d$/.test(j);
+for(const [j,id,en] of [["ulk","Kue Bertingkat","Layer Cake"],["ulp","Eau de Kamu","Eau de You"],["ull","Naik Level","Level Up"],["uld","Kado Rapi","Neat Gift"]])if(ULTAH.includes(j))for(const n of [1,2,3,4])DESAIN[j+n]=[id,en,n];
 for(const j of [...URUT_KONSEP,...ULTAH])for(const n of [5,6,7])DESAIN[j+n]=[DESAIN[j+1][0],DESAIN[j+1][1],n];
 /* 8 = 2 kartu berpasangan: gambarnya bersambung di garis potong, foto 2 di kartu yang terbalik ("v"). Semua konsep punya sejak 29 Des 2026. */
 for(const j of [...URUT_KONSEP,...ULTAH])DESAIN[j+8]=[DESAIN[j+1][0],DESAIN[j+1][1],8];
-/* Semua struk panjangnya tetap 30 cm (pemilik 26 Des 2026: isi 1 foto jangan terasa rugi). Struk lama yang panjangnya beda-beda DIMATIKAN, tidak dihapus:
-   berkas dan daftarnya masih ada di struk/. Ganti PANJANG jadi "" untuk menyalakannya lagi. */
+/* Semua struk panjangnya tetap 30 cm (pemilik 26 Des 2026: isi 1 foto jangan terasa rugi). Struk lama yang panjangnya beda-beda dikeluarkan 2 Jan 2027, cadangannya di arsip yang sama.
+   Menyalakannya lagi: kembalikan berkas dan barisnya di daftar.json, lalu ganti PANJANG jadi "". */
 const PANJANG="p",kini=j=>PANJANG&&!/\d$/.test(j)?j+DESAIN[j][2]:j;
 const SEMUA=Object.keys(DESAIN),URUT=SEMUA.filter(j=>!ultah(j));let D=null,janji=null;const gambar={};
-const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json?v=57").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>{D=d;if(g.BoothLukisan)g.BoothLukisan.lubangi(Object.keys(d).some(k=>/^luk\d-/.test(k)&&d[k].foto.some(f=>f.o)));return d}).catch(e=>{janji=null;throw e}));
+const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json?v=58").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>{D=d;if(g.BoothLukisan)g.BoothLukisan.lubangi(Object.keys(d).some(k=>/^luk\d-/.test(k)&&d[k].foto.some(f=>f.o)));return d}).catch(e=>{janji=null;throw e}));
 // no-cache: gambar sisa 10 menit di peramban + letak QR baru = QR rusak. Jangan pakai ?v= di gambar: muatan pertama gagal di Edge.
 const muatGambar=n=>gambar[n]||(gambar[n]=fetch("struk/"+n+".webp",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(b);i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no(0)};i.src=u})).catch(()=>{delete gambar[n];throw new Error("Gambar struk gagal dimuat")}));
 /* mm = kertas: 58/80 = struk; "4r" = lembar 10x15 utuh, "st" = strip 5x15 (dicetak kembar dua di satu lembar 10x15), "pt" = lembar 10x15 yang dipotong jadi 2-4 kartu. Kertas foto hanya punya gambar berwarna. */
@@ -31,7 +32,7 @@ const FOTO=["4r","st","pt"],kunci=(j,arah,mm)=>`${j}-${arah==="h"?"h":"v"}-${FOT
 const contoh=(j,arah,mm,ukuran="besar")=>`${kini(j)}-${arah==="h"?"h":"v"}${FOTO.includes(mm)?"-"+mm:PANJANG&&"-30"}-${ukuran}`; // gambar kecil untuk layar pilih
 // Bingkai yang dimatikan pemilik (Pemilik Booth, Sakelar). Kalau semua mati, daftar penuh dipakai supaya booth tidak kosong.
 let mati=new Set();const konsep=j=>j.replace(/\d$/,""),matikan=a=>{mati=new Set(Array.isArray(a)?a:[])};
-const ada=j=>!!DESAIN[j],pilih=(daftar,n,mm)=>daftar.filter(j=>DESAIN[j][2]===n&&(mm==="pt"?/[2-8]$/.test(j):n<5&&(FOTO.includes(mm)||PANJANG?/\d$/.test(j)&&(mm!=="st"||n>1):!DESAIN[j][3]))),untuk=(n,mm)=>{const a=pilih(URUT,n,mm),b=a.filter(j=>!mati.has(konsep(j)));return b.length?b:a},untukUltah=(n,mm)=>pilih(SEMUA.filter(ultah),n,mm),jepret=(j,mm)=>mm==="pt"?{2:2,3:3,4:2,5:4,6:3,7:4,8:2}[DESAIN[j][2]]:DESAIN[j][2];
+const ada=j=>!!DESAIN[j],pilih=(daftar,n,mm)=>daftar.filter(j=>DESAIN[j][2]===n&&(mm==="pt"?/[2-8]$/.test(j):n<5&&(FOTO.includes(mm)||PANJANG?/\d$/.test(j)&&(mm!=="st"||n>1):!DESAIN[j][3]))),untuk=(n,mm)=>{const a=pilih(URUT,n,mm),b=a.filter(j=>!mati.has(konsep(j)));return b.length?b:a},untukUltah=(n,mm)=>{const a=pilih(SEMUA.filter(ultah),n,mm);return a.length?a:untuk(n,mm)},jepret=(j,mm)=>mm==="pt"?{2:2,3:3,4:2,5:4,6:3,7:4,8:2}[DESAIN[j][2]]:DESAIN[j][2];
 const jumlah=mm=>[...new Set(URUT.map(j=>DESAIN[j][2]))].filter(n=>untuk(n,mm).length).sort((a,b)=>a-b),siap=()=>!!D;
 // Dipanggil sebelum sesi foto: sinyal putus setelah ini tidak mengganggu tamu.
 async function siapkan(j,arah,mm){await muatDaftar();if(g.BoothLukisan&&g.BoothLukisan.aktif(j))await g.BoothLukisan.muat();const k=kunci(j,arah,mm),[w,c]=await Promise.all([muatGambar(k+"-w"),FOTO.includes(mm)?null:muatGambar(k+"-c")]);
