@@ -23,7 +23,7 @@ for(const j of [...URUT_KONSEP,...ULTAH])DESAIN[j+8]=[DESAIN[j+1][0],DESAIN[j+1]
    berkas dan daftarnya masih ada di struk/. Ganti PANJANG jadi "" untuk menyalakannya lagi. */
 const PANJANG="p",kini=j=>PANJANG&&!/\d$/.test(j)?j+DESAIN[j][2]:j;
 const SEMUA=Object.keys(DESAIN),URUT=SEMUA.filter(j=>!ultah(j));let D=null,janji=null;const gambar={};
-const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json?v=50").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>{D=d;if(g.BoothLukisan)g.BoothLukisan.lubangi(Object.keys(d).some(k=>/^luk\d-/.test(k)&&d[k].foto.some(f=>f.o)));return d}).catch(e=>{janji=null;throw e}));
+const muatDaftar=()=>janji||(janji=fetch("struk/daftar.json?v=51").then(r=>{if(!r.ok)throw new Error("daftar struk "+r.status);return r.json()}).then(d=>{D=d;if(g.BoothLukisan)g.BoothLukisan.lubangi(Object.keys(d).some(k=>/^luk\d-/.test(k)&&d[k].foto.some(f=>f.o)));return d}).catch(e=>{janji=null;throw e}));
 // no-cache: gambar sisa 10 menit di peramban + letak QR baru = QR rusak. Jangan pakai ?v= di gambar: muatan pertama gagal di Edge.
 const muatGambar=n=>gambar[n]||(gambar[n]=fetch("struk/"+n+".webp",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(b);i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no(0)};i.src=u})).catch(()=>{delete gambar[n];throw new Error("Gambar struk gagal dimuat")}));
 /* mm = kertas: 58/80 = struk; "4r" = lembar 10x15 utuh, "st" = strip 5x15 (dicetak kembar dua di satu lembar 10x15), "pt" = lembar 10x15 yang dipotong jadi 2-4 kartu. Kertas foto hanya punya gambar berwarna. */
