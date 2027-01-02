@@ -42,7 +42,7 @@ test('foto cetak strip dan 4R memakai bingkainya, bukan lembar polos', () => {
 })
 test('struk 30 cm: tiap jumlah foto punya 19 desain, lengkap berwarna dan cetak', () => {
   for (const n of [1, 2, 3, 4]) for (const mm of [58, 80]) { const J = SB.untuk(n, mm); assert.equal(J.length, KONSEP, `${n} foto`); assert.equal(new Set(J.map(j => SB.DESAIN[j][0])).size, KONSEP)
-    for (const j of J) for (const a of ['v', 'h']) for (const k of ['w', 'c']) assert.equal(D[`${j}-${a}-${mm}p-${k}`]?.foto.length, n, `${j}-${a}-${mm}p-${k}`) }
+    for (const j of J) for (const a of ['v', 'h']) for (const k of ['w', 'c']) { const x = `${j}-${a}-${mm}p-${k}`, f = D[x]?.foto || []; assert.equal(new Set(f.map((q, i) => q.i ?? i)).size, n, x) } }
   assert.ok(!SB.untuk(1).includes('kar') && SB.untuk(1).includes('kar1') && SB.untuk(1, '4r').includes('kar1'))
 })
 test('struk lama dimatikan, tidak dihapus (pemilik 26 Des 2026): berkasnya utuh dan bisa dinyalakan lewat PANJANG=""', () => {
